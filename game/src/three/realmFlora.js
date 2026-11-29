@@ -119,6 +119,31 @@ export function createRealmFlora(ctx, wind) {
 
   // Ground cover and boulders: one geometry per recipe, built on first use.
   const coverMaterial = sway(new THREE.MeshStandardMaterial({ name: 'flora-cover', vertexColors: true, side: THREE.DoubleSide, roughness: .85, metalness: 0 }), .05);
+  // Each tuft disappears at a stable point in the distance band, so an entire
+  // cell does not pop when crossing its activation boundary. Cover casts no shadows.
+  if (wind.coverRange) {
+    const compileSway = coverMaterial.onBeforeCompile;
+    coverMaterial.onBeforeCompile = (shader) => {
+      compileSway(shader);
+      shader.uniforms.coverRange = wind.coverRange;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform float coverRange;\nvarying float vCoverKeep;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+          vec2 tuft = (modelMatrix * instanceMatrix[3]).xz;
+          vec2 offset = tuft - cameraPosition.xz;
+          float roll = fract(sin(dot(tuft, vec2(12.9898, 78.233))) * 43758.5453);
+          float cutoff = coverRange * mix(.75, 1., roll);
+          vCoverKeep = cutoff * cutoff - dot(offset, offset);
+          #else
+          vCoverKeep = 1.;
+          #endif`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vCoverKeep;')
+        .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (vCoverKeep < 0.) discard;');
+    };
+    coverMaterial.customProgramCacheKey = () => 'realm-flora-cover-range';
+  }
   const rockMaterial = new THREE.MeshStandardMaterial({ name: 'flora-boulder', vertexColors: true, roughness: .96, metalness: 0 });
   const coverCache = new Map(), boulderShapes = [];
   function coverGeometry(biome, index) {

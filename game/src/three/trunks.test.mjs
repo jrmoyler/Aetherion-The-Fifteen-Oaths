@@ -24,3 +24,19 @@ test('tree trunks stop a walking body and report where a camera ray meets them',
     assert.equal(world.trunkHit(x - 6, z + 40, x + 6, z + 40) <= 1, true);
   } finally { world.dispose(); }
 });
+
+test('world streaming prioritizes a teleport and evicts its old collision cells', async () => {
+  const scene = new THREE.Scene(), player = { position: { x: -1120, z: -500 } };
+  const world = await initWorld({ scene, player, quality: { name: 'low' } });
+  try {
+    await world.ready(player.position.x, player.position.z);
+    const [x, z] = scene.children.find(node => node.userData.trunks?.length).userData.trunks[0];
+    assert.ok(world.trunkHit(x - 5, z, x + 5, z) < 1);
+    assert.ok(world.stats().coverCells > 0);
+    player.position = { x: 1600, z: 1440 };
+    world.update(0);
+    assert.equal(world.trunkHit(x - 5, z, x + 5, z), 1);
+    assert.equal(world.stats().terrainNodes, 1);
+    assert.ok(scene.getObjectByName('Terrain 10,9'), 'the first post-teleport tile is underfoot');
+  } finally { world.dispose(); }
+});
