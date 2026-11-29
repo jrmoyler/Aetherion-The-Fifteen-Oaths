@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {heightAt,normalAt,sampleTerrain,lavaAt,SEA_LEVEL,MARSH_LEVEL,waterLevelAt,noise2} from '@shared/terrain.js';
-import {regionAt,OATH_BY_ID} from '@shared/oaths.js';
+import {heightAt,normalAt,sampleTerrain,lavaAt,SEA_LEVEL,waterLevelAt,noise2} from '@shared/terrain.js';
+import {regionAt} from '@shared/oaths.js';
 import {terrainMaterial,realmWater} from './worldMaterials.js';
 import {paintGround,updateRealmGround} from './realmGround.js';
 import {buildSanctuaries} from './worldArchitecture.js';
@@ -9,9 +9,9 @@ import {terrainResolution,addTerrainSkirt,terrainSkirtDepth} from './terrain-det
 import {createBiomeDetails} from './biomeDetails.js';
 import {createRealmLandmarks} from './realmLandmarks.js';
 import {createRealmCreatures} from './realmCreatures.js';
+import {createCoverCells,detailRanges,updateTreeDetail} from './world-detail.js';
+import {createTrunkGrid} from './trunk-grid.js';
 const TILE=160;
-// Tiles this close to the player draw full trees; farther tiles draw baked cards.
-const NEAR_BAND=1;
 // Height above which each cold realm's ground is snow-covered.
 const SNOW_LINE={glacial:34,alpine:150,highland:104};
 // Share of candidate spots that grow a tree in each realm.
@@ -19,11 +19,14 @@ const DENSITY={forest:1,marsh:.9,meadow:.6,coast:.7,cliffs:.75,glacial:.55,alpin
 const colors={volcanic:0x45413b,glacial:0xc5d1cd,alpine:0x727d6a,coast:0x9c9a72,canyon:0x9a805a,cliffs:0x78866b,forest:0x4a6840,marsh:0x526a45,meadow:0x6e8150,highland:0x7a7966,badlands:0x74695b,crimson:0x76504a,terraces:0x77755e,plateau:0x817b60,industrial:0x6a6a5a};
 const seed=(x,z)=>{let v=Math.imul(x|0,374761393)^Math.imul(z|0,668265263);v=Math.imul(v^(v>>>13),1274126177);return((v^(v>>>16))>>>0)/4294967296;};
 export async function initWorld(ctx){
-  const scene=ctx.scene, low=ctx.quality?.name==='low', medium=ctx.quality?.name==='medium', chunks=new Map(), jobs=[];
+  const scene=ctx.scene, tier=ctx.quality?.name, low=tier==='low', medium=tier==='medium';
+  const chunks=new Map(), jobs=[], trunks=createTrunkGrid();
+  let focusX=0, focusZ=0, cell='', disposed=false;
+  let viewX=0, viewZ=0, ranges=detailRanges(tier,ctx.camera);
   const details=createBiomeDetails(ctx);
   const landmarks=createRealmLandmarks(ctx);
   const terrainMat=terrainMaterial(ctx.quality?.name);
-  const wind={time:{value:0}};
+  const wind={time:{value:0},coverRange:{value:ranges.cover}};
   const flora=createRealmFlora(ctx,wind);
   scene.fog=new THREE.FogExp2('#b5c7c4',.00165);scene.background=new THREE.Color('#b5c7c4');
   const rocks=new Map(),rockOf=biome=>{if(!rocks.has(biome))rocks.set(biome,realmRock(biome));return rocks.get(biome);},snowColour=new THREE.Color('#e6ecee');
@@ -51,12 +54,24 @@ export async function initWorld(ctx){
     g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('terrainMask',new THREE.BufferAttribute(masks,3));g.setAttribute('kind',new THREE.BufferAttribute(kinds,1));g.setAttribute('btRealm',new THREE.BufferAttribute(realms,1));g.computeVertexNormals();if(size===TILE)addTerrainSkirt(g,res,terrainSkirtDepth(x,z,size,ctx.quality?.name,heightAt));
     const m=new THREE.Mesh(g,terrainMat);m.position.set(x,0,z);m.receiveShadow=true;return m;
   }
-  function build(ix,iz){
-    const key=ix+','+iz;const existing=chunks.get(key);
-    if(existing){const resolution=terrainResolution(ctx.quality?.name,Math.max(Math.abs(ix-Math.floor(focusX/TILE)),Math.abs(iz-Math.floor(focusZ/TILE))));const old=existing.children[0];const replacement=terrain((ix+.5)*TILE,(iz+.5)*TILE,TILE,resolution);existing.remove(old);existing.children.unshift(replacement);replacement.parent=existing;old.geometry.dispose();existing.userData.resolution=resolution;return;}
-    const group=new THREE.Group(),x=(ix+.5)*TILE,z=(iz+.5)*TILE;const band=Math.max(Math.abs(ix-Math.floor(focusX/TILE)),Math.abs(iz-Math.floor(focusZ/TILE)));
-    const resolution=terrainResolution(ctx.quality?.name,band);
-    group.add(terrain(x,z,TILE,resolution));group.userData.resolution=resolution;
+  function updateTileDetail(tile) {
+    updateTreeDetail(tile, viewX, viewZ, ranges.trees);
+    tile.visibleCoverCells = tile.updateCover(viewX, viewZ, ranges.cover);
+  }
+  function build({ix, iz, resolution}) {
+    const key=ix+','+iz, existing=chunks.get(key);
+    const x=(ix+.5)*TILE, z=(iz+.5)*TILE;
+    if (existing) {
+      const replacement=terrain(x,z,TILE,resolution);
+      existing.group.remove(existing.surface);
+      existing.group.add(replacement);
+      existing.surface.geometry.dispose();
+      existing.surface=replacement;
+      existing.resolution=resolution;
+      return;
+    }
+    const group=new THREE.Group(), surface=terrain(x,z,TILE,resolution);
+    group.add(surface);
     const plants=[],rocks=[],cover=[];const count=low?48:medium?90:150;
     for(let i=0;i<count;i++){
       const px=ix*TILE+seed(ix*971+i,iz*43)*TILE,pz=iz*TILE+seed(ix*103+i,iz*239)*TILE;
@@ -77,52 +92,125 @@ export async function initWorld(ctx){
       const r=seed(i,ix+iz),index=flora.chooseCover(o.biome,seed(i+5,ix*3+iz*11),seed(i+9,ix*13+iz*5));if(index==null)continue;
       cover.push({biome:o.biome,index,x:px,y:s.h-.03,z:pz,scale:1.1+r*.9,turn:r*7});
     }
-    group.add(flora.cover(cover),flora.boulders(rocks));
-    const veg=flora.tile(plants);group.add(veg.near,veg.far);group.userData.flora=veg;veg.near.visible=band<=NEAR_BAND;veg.far.visible=!veg.near.visible;
-    // Trunk footprints (x, z, radius) for movement and camera: trees are solid, though they live outside the collision world
-    // because tiles stream in and out.
-    group.userData.trunks=veg.trunks;
+    group.add(flora.boulders(rocks));
+    const {near, far, trunks: footprints}=flora.tile(plants);
+    near.visible=false;
+    group.add(near,far);
+    group.userData.trunks=footprints;
     details.build(ix,iz,TILE,group);
-    group.name='Terrain '+key;scene.add(group);chunks.set(key,group);
+    const tile={
+      ix, iz, group, surface, resolution, near, far,
+      bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
+      updateCover:createCoverCells(group,cover,flora.cover),
+      removeTrunks:trunks.add(footprints),
+    };
+    updateTileDetail(tile);
+    group.name='Terrain '+key;
+    scene.add(group);
+    chunks.set(key,tile);
   }
-  let focusX=0,focusZ=0,cell='';
-  function focus(x,z){
-    if(!Number.isFinite(x)||!Number.isFinite(z))return;
-    focusX=x;focusZ=z;const ix=Math.floor(x/TILE),iz=Math.floor(z/TILE),next=ix+','+iz;if(next===cell)return;cell=next;jobs.length=0;
+  function unload(tile) {
+    tile.removeTrunks();
+    scene.remove(tile.group);
+    tile.surface.geometry.dispose();
+    tile.group.traverse(mesh=>{if(mesh.isInstancedMesh)mesh.dispose();});
+  }
+  function focus(x,z) {
+    if(disposed||!Number.isFinite(x)||!Number.isFinite(z))return;
+    focusX=x; focusZ=z;
+    const ix=Math.floor(x/TILE), iz=Math.floor(z/TILE), next=ix+','+iz;
+    if(next===cell)return;
+    cell=next;
+    jobs.length=0;
     const radius=low||medium?2:3;
-    for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){const old=chunks.get((ix+dx)+','+(iz+dz));const resolution=terrainResolution(ctx.quality?.name,Math.max(Math.abs(dx),Math.abs(dz)));if(!old||old.userData.resolution!==resolution)jobs.push([ix+dx,iz+dz,dx*dx+dz*dz]);}
-    jobs.sort((a,b)=>a[2]-b[2]);
-    // Swap each tile between full trees and cards as the player moves.
-    for(const[k,g]of chunks){const veg=g.userData.flora;if(!veg)continue;const[a,b]=k.split(',').map(Number);const near=Math.max(Math.abs(a-ix),Math.abs(b-iz))<=NEAR_BAND;veg.near.visible=near;veg.far.visible=!near;}
-    for(const[k,g]of chunks){const[a,b]=k.split(',').map(Number);if(Math.abs(a-ix)>radius+1||Math.abs(b-iz)>radius+1){scene.remove(g);g.children[0].geometry.dispose();g.traverse(m=>{if(m.isInstancedMesh)m.dispose();});chunks.delete(k);}}
+    for(let dz=-radius;dz<=radius;dz++){
+      for(let dx=-radius;dx<=radius;dx++){
+        const tx=ix+dx, tz=iz+dz, old=chunks.get(tx+','+tz);
+        const band=Math.max(Math.abs(dx),Math.abs(dz));
+        const resolution=terrainResolution(tier,band);
+        if(old?.resolution===resolution)continue;
+        // Fill missing ground and restore near detail before reducing resident meshes.
+        const phase=band<=1 && (!old || old.resolution<resolution) ? 0 : old ? 2 : 1;
+        jobs.push({ix:tx,iz:tz,resolution,phase,distance:dx*dx+dz*dz});
+      }
+    }
+    jobs.sort((a,b)=>a.phase-b.phase||a.distance-b.distance);
+    for(const [key,tile] of chunks){
+      if(Math.abs(tile.ix-ix)>radius+1||Math.abs(tile.iz-iz)>radius+1){
+        unload(tile);
+        chunks.delete(key);
+      }
+    }
+  }
+  function updateView(x,z) {
+    if(!Number.isFinite(x)||!Number.isFinite(z))return;
+    const next=detailRanges(tier,ctx.camera);
+    if(viewX===x&&viewZ===z&&next.trees===ranges.trees)return;
+    viewX=x; viewZ=z; ranges=next;
+    wind.coverRange.value=ranges.cover;
+    for(const tile of chunks.values())updateTileDetail(tile);
   }
   // Ocean extends beyond the entire continent; land clips the surface naturally.
   // Sea and marsh pool are Biome Triad water; the sea takes the look of the realm the player stands in.
-  const water=realmWater(ctx),marsh=OATH_BY_ID['oath-08'].center;
+  const water=realmWater(ctx);
   const architecture=buildSanctuaries(ctx);
   // Coarse continent underlay closes the horizon while near tiles stream in.
   const horizon=terrain(0,0,5800,low?64:medium?96:128);horizon.position.y=-1.8;horizon.name='Continuous distant continent';scene.add(horizon);
   // Each realm's ambient wildlife, from its Biome Triad world (scenery only: no collision, no targeting, no simulation).
   const creatures=createRealmCreatures(ctx);
   let t=0;
-  function update(dt){architecture.update(dt);t+=Math.min(dt,.1);wind.time.value=t;updateRealmGround(ctx,t);details.update(t);
-    // Terrain build is bounded to one tile per frame, with nearest tiles first.
-    if(jobs.length){const job=jobs.shift();build(job[0],job[1]);}
-    const target=ctx.actors?.player?.position||ctx.actors?.player?.root?.position||ctx.player?.position||ctx.player?.root?.position||ctx.camera?.position;if(target)focus(target.x,target.z);landmarks.update(dt,focusX,focusZ);
+  function update(dt) {
+    if(disposed)return;
+    architecture.update(dt);
+    t+=Math.min(dt,.1);
+    wind.time.value=t;
+    updateRealmGround(ctx,t);
+    details.update(t);
+    const player=ctx.actors?.player ?? ctx.player;
+    const playerPosition=player?.position ?? player?.root?.position;
+    const cameraPosition=ctx.camera?.position;
+    const target=playerPosition ?? cameraPosition;
+    if(playerPosition||(!cell&&target))focus(target.x,target.z);
+    updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
+    // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.
+    if(jobs.length)build(jobs.shift());
+    landmarks.update(dt,focusX,focusZ);
     water.update(Math.min(dt,.1),regionAt(focusX,focusZ).biome,target);
     creatures.update(dt,target);
   }
-  function eachTrunkNear(x,z,fn){const cx=Math.floor(x/TILE),cz=Math.floor(z/TILE);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const list=chunks.get((cx+dx)+','+(cz+dz))?.userData.trunks;if(list)for(const t of list)fn(t);}}
-  /** Push a body of radius r out of any tree trunk it overlaps. Returns true when it was moved. */
-  function resolveTrunks(pos,r=.45){let moved=false;eachTrunkNear(pos.x,pos.z,t=>{const dx=pos.x-t[0],dz=pos.z-t[1],min=r+t[2],d2=dx*dx+dz*dz;if(d2>=min*min)return;const d=Math.sqrt(d2);if(d<1e-4){pos.x+=min;moved=true;return;}const out=min+.002;pos.x=t[0]+dx/d*out;pos.z=t[1]+dz/d*out;moved=true;});return moved;}
-  /** Fraction (0..1) along the segment a->b at which it first enters a trunk widened by `pad`, or 1 when clear. */
-  function trunkHit(ax,az,bx,bz,pad=.25){let best=1;const ex=bx-ax,ez=bz-az,len2=ex*ex+ez*ez;if(len2<1e-6)return 1;
-    eachTrunkNear((ax+bx)/2,(az+bz)/2,t=>{const fx=ax-t[0],fz=az-t[1],r=t[2]+pad,b=2*(fx*ex+fz*ez),c=fx*fx+fz*fz-r*r;if(c<=0)return; // starting inside is the mover's problem, not the camera's
-      const disc=b*b-4*len2*c;if(disc<0)return;const k=(-b-Math.sqrt(disc))/(2*len2);if(k>0&&k<best)best=k;});return best;}
-  async function ready(x=focusX,z=focusZ){focus(x,z);let n=0;while(jobs.length&&n<9){const j=jobs.shift();build(j[0],j[1]);n++;if(n%2===0)await new Promise(r=>setTimeout(r,0));}return true;}
+  async function ready(x=focusX,z=focusZ) {
+    if(disposed)return false;
+    focus(x,z);
+    updateView(focusX,focusZ);
+    const requestedCell=cell;
+    for(let n=0;n<9&&jobs.length&&cell===requestedCell&&!disposed;n++){
+      build(jobs.shift());
+      if(n%2===1)await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    return !disposed&&cell===requestedCell;
+  }
   const isWater=(x,z)=>heightAt(x,z)<waterLevelAt(x,z);
   const stopUpdate=ctx.addUpdate?.(update,40);
-  function dispose(){stopUpdate?.();details.dispose();landmarks.dispose();for(const g of chunks.values()){scene.remove(g);g.traverse(m=>{if(m.isInstancedMesh)m.dispose();});g.children[0].geometry.dispose();}chunks.clear();jobs.length=0;water.dispose();scene.remove(architecture,horizon);creatures.dispose();flora.dispose();horizon.geometry.dispose();terrainMat.dispose();architecture.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});}
-  return {dispose,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks,trunkHit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats:()=>({terrainNodes:chunks.size,pending:jobs.length}),wind:{gust:0}};
+  function dispose(){
+    if(disposed)return;
+    disposed=true;
+    stopUpdate?.();
+    details.dispose();
+    landmarks.dispose();
+    for(const tile of chunks.values())unload(tile);
+    chunks.clear();jobs.length=0;
+    water.dispose();scene.remove(architecture,horizon);creatures.dispose();flora.dispose();
+    horizon.geometry.dispose();terrainMat.dispose();
+    architecture.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
+  }
+  function stats() {
+    let fullTreeTiles=0, coverCells=0;
+    for(const tile of chunks.values()){
+      if(tile.near.visible&&tile.near.children.length)fullTreeTiles++;
+      coverCells+=tile.visibleCoverCells;
+    }
+    return {terrainNodes:chunks.size,pending:jobs.length,fullTreeTiles,coverCells};
+  }
+  return {dispose,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
 }
 export const init=initWorld;
