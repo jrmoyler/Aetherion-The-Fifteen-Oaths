@@ -305,3 +305,17 @@ test('lunge offsets the body root forward and returns it exactly; creature death
   assert.equal(deathProgress(1.5, 2.0), 0, 'sink waits for a 2 s death clip');
   assert.ok(deathProgress(2.5, 2.0) > 0);
 });
+
+test('retriggering an active cast keeps one mixer slot and the current blend weight', () => {
+  const g = synthetic(LEGACY);
+  const graph = new AnimGraph(g.scene, g, { kind: 'player', quality: 'high' });
+  graph.playAnim('cast_release');
+  graph.update(1 / 30);
+  const weight = graph.slots[0].w;
+  graph.playAnim('cast_release');
+  assert.equal(graph.slots.length, 1);
+  assert.equal(graph.slots[0].w, weight);
+  assert.equal(graph.slots[0].t, 0);
+  for (let i = 0; i < 60; i++) graph.update(1 / 30);
+  assert.equal(graph.slots.length, 0);
+});

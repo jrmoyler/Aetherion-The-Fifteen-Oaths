@@ -118,9 +118,13 @@ export class AnimGraph {
     const loop = opts.loop ?? clipName === 'cast_channel';
     const fade = actionFade(clipName);
     const fin = opts.blend ?? fade.in;
+    // A Three mixer has one action per clip. Restart its phase at the current
+    // blended weight when prediction and confirmation request that clip again.
+    const previousIndex = this.slots.findIndex(slot => slot.e === e);
+    const weight = previousIndex < 0 ? 0 : this.slots.splice(previousIndex, 1)[0].w;
     for (const s of this.slots) { s.target = 0; s.rate = 1 / Math.max(0.02, fin); s.ending = true; }
     const speed = Math.max(0.05, Math.abs(opts.speed ?? 1));
-    this.slots.push({ name: clipName, e, t: Math.min(opts.time ?? 0, e.dur), w: 0, target: 1, rate: 1 / Math.max(0.02, fin), loop, speed, dur: e.dur, out: fade.out, ending: false,
+    this.slots.push({ name: clipName, e, t: Math.min(opts.time ?? 0, e.dur), w: weight, target: 1, rate: 1 / Math.max(0.02, fin), loop, speed, dur: e.dur, out: fade.out, ending: false,
       hold: loop ? Math.max(2.5, e.dur / speed) : e.dur / speed, age: 0 });
     this.action = POSE_ACTIONS[clipName] ?? (isCombatMove(clipName) ? clipName : null);
     this.lastMove = clipName;
