@@ -158,7 +158,11 @@ export async function initVFX(ctx) {
     get sourceStats(){return source.stats;},
     get fx(){return fx;},
     get fxStats(){return fx.stats;},
-    get hasActiveSourceEffects(){return source.activeCount>0 || source.stats.sessions>0 || fx.distorting;},
+    get renderPasses() {
+      const passes = source.renderPasses;
+      passes.distortion ||= fx.distorting;
+      return passes;
+    },
     get activeCount(){return active.size+source.activeCount;},
     dispose(){this.stopAll();landing.dispose();fx.dispose();source.dispose();},
   };

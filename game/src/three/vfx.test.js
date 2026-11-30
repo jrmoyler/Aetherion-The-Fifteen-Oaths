@@ -144,3 +144,19 @@ test('landing burst reads the surface and reuses a single draw across repeated c
   vfx.dispose(); land(6);
   assert.equal(scene.children.length, 0);
 });
+
+test('cached source geometry requests only the render passes its visible draws consume', async () => {
+  const { sourceRenderPasses } = await import('./source-abilities.js');
+  const root = new Group();
+  const emitter = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+  const refractor = emitter.clone();
+  refractor.layers.set(2);
+  root.add(emitter, refractor);
+  emitter.material.uniforms = { uSceneDepth: { value: null } };
+  refractor.material = new MeshStandardMaterial();
+  assert.deepEqual(sourceRenderPasses(root), { depth: true, distortion: true });
+  refractor.visible = false;
+  assert.deepEqual(sourceRenderPasses(root), { depth: true, distortion: false });
+  emitter.geometry.setDrawRange(0, 0);
+  assert.deepEqual(sourceRenderPasses(root), { depth: false, distortion: false });
+});

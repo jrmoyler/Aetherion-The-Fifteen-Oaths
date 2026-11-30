@@ -129,7 +129,7 @@ async function startClient() {
     if(document.hidden || suspended) return;
     const dt = Math.min(Math.max(raw / 1000, .001), .05);
     frameMs = frameMs * .92 + raw * .08;
-    if(ctx.clock.time > 8 && budget.sample(raw) !== null) resize();
+    if(budget.sample(raw) !== null) resize();
     const simDt = ctx.net?.paused ? 0 : dt;
     ctx.clock.dt = simDt; ctx.clock.time += simDt; ctx.clock.frame++;
     ctx.input.poll();
@@ -137,7 +137,7 @@ async function startClient() {
     for(const u of updaters) if (simDt > 0 || u.order <= 0 || u.order >= 60) u.fn(simDt);
     const p = ctx.actors?.player?.position ?? camera.position;
     trackKeyLight(p, atmosphere.sunOffset);
-    postprocessing.render(simDt, !!ctx.vfx?.hasActiveSourceEffects);
+    postprocessing.render(simDt, ctx.vfx?.renderPasses);
     ctx.input.endFrame();
   });
   ctx.setLoading(1, 'Your covenant awaits');

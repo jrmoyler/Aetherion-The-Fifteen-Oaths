@@ -25,6 +25,14 @@ export function buildSanctuaries(ctx) {
   const metas=computeMetas(), cache=new Map(), anims=[];
   const low=ctx.quality?.name==='low';
   const texSize=low?256:512,scroll=new Set(),lavaScroll=new Set();
+  // One sheet supplies all fifteen standards. UV views share its decoded image.
+  const standards = typeof document === 'undefined' ? null : new THREE.TextureLoader().loadAsync(
+    (import.meta.env?.BASE_URL ?? '/') + 'ui/covenant-standards.webp'
+  ).then(texture => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(4, ctx.renderer?.capabilities.getMaxAnisotropy() ?? 1);
+    return texture;
+  }).catch(() => null);
   function material(id) {
     if(cache.has(id))return cache.get(id);
     const def=matDef(id)||{},key=def.key||id,opts=def.opts||{};
@@ -35,7 +43,21 @@ export function buildSanctuaries(ctx) {
     if(oath){
       // woven oath banner: field, trim border and the oath emblem
       const b=meta.style.banner;
-      mat=new THREE.MeshStandardMaterial({map:bannerTexture(emblemPolys(oath.id),b.color,b.trim,b.emblem),roughness:.88,side:THREE.DoubleSide});
+      mat=new THREE.MeshStandardMaterial({color:b.color,roughness:.88,side:THREE.DoubleSide});
+      const fallback = () => bannerTexture(emblemPolys(oath.id),b.color,b.trim,b.emblem);
+      if (standards) standards.then(sheet => {
+        if (sheet) {
+          const view = sheet.clone(), index = oath.index - 1;
+          // Half-texel inset keeps neighbouring threads out of the hem.
+          view.repeat.set(159 / 800, 351 / 1056);
+          view.offset.set((index % 5 * 160 + .5) / 800, ((2 - Math.floor(index / 5)) * 352 + .5) / 1056);
+          view.needsUpdate = true;
+          mat.map = view;
+        } else mat.map = fallback();
+        mat.color.set(0xffffff);
+        mat.needsUpdate = true;
+      });
+      else { mat.map = fallback(); mat.color.set(0xffffff); }
       const cloth=surfaceMaps('cloth','',256);mat.normalMap=cloth.normalMap;mat.normalScale.set(.6,.6);
     } else if(liquid){
       const fm=fallMaps(low?128:256);

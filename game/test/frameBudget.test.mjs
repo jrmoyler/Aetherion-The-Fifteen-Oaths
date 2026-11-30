@@ -16,3 +16,8 @@ test('background gaps and invalid samples do not degrade resolution', () => {
   assert.equal(b.scale,0.6);
   b.reset(); assert.equal(b.scale,0.6);
 });
+test('sustained casting stalls trigger relief even below four frames per second', () => {
+  const budget = createFrameBudget();
+  for (let frame = 0; frame < 6; frame++) budget.sample(310);
+  assert.equal(budget.scale, .84);
+});

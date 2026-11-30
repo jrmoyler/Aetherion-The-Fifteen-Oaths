@@ -304,3 +304,19 @@
 .ae-reduce #ui .ae-slot:active { transform: none; }
 @keyframes aej-fade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes aej-fadein { from { opacity: 0; } }
+
+/* Matte lacquer keeps the two meters legible over sunlit limestone. */
+#ui .ae-unit .ae-bar--hp .ae-bar__fill {
+  background: linear-gradient(180deg, #d96e63 0 12%, #af423e 14%, #84302e);
+}
+#ui .ae-unit .ae-bar--mp .ae-bar__fill {
+  background: linear-gradient(180deg, #88b8cb 0 12%, #477994 14%, #315971);
+}
+#ui .ae-hotbar .ae-slot .key, #ui .ae-belt__slot .qty {
+  padding: 1px 4px;
+  border: 1px solid #b49b704f;
+  border-radius: 2px;
+  background: #101921ed;
+  color: #f6ecd8;
+  font-variant-numeric: tabular-nums;
+}

@@ -37,6 +37,24 @@ export const SOURCE_ABILITY_IDS = Object.freeze(Object.values(ABILITIES_BY_OATH)
 const known = new Set(SOURCE_ABILITY_IDS);
 const position = p => new Vector3(p?.x ?? 0, p?.y ?? 0, p?.z ?? 0);
 
+// A session owns reusable meshes long after its cast finishes. Inspect visible draws
+// so lingering particles still get soft intersections and empty refraction layers cost nothing.
+export function sourceRenderPasses(root) {
+  let depth = false, distortion = false;
+  root.traverseVisible(node => {
+    if (!node.geometry || node.geometry.drawRange.count === 0 ||
+        node.count === 0 || node.geometry.instanceCount === 0) return;
+    const inspect = material => {
+      if (!material?.visible) return;
+      if (node.layers.isEnabled(2)) distortion = true;
+      if (material.uniforms?.uSceneDepth) depth = true;
+    };
+    if (Array.isArray(node.material)) node.material.forEach(inspect);
+    else inspect(node.material);
+  });
+  return { depth, distortion };
+}
+
 export async function createSourceAbilities(ctx) {
   const modules = Object.fromEntries(await Promise.all(Object.entries(LOADERS).map(async ([key, load]) => [key, await load()])));
   const root = new Group(); root.name = 'AbilityMatrix:original-source'; ctx.scene.add(root);
@@ -252,6 +270,7 @@ export async function createSourceAbilities(ctx) {
   }
   function stopAll(){for(const h of [...handles])h.stop();for(const s of [...sessions.values()])clearSession(s);targetReactions.reset();boostAuras.reset();lights.reset();}
   return { cast, update, stopAll, dispose(){stopAll();lights.dispose();farDepth.dispose();root.removeFromParent();},
+    get renderPasses() { return sourceRenderPasses(root); },
     get activeCount(){return [...handles].filter(h=>!h.done).length;},
     /** Additive hook: the shared point-light pool, borrowed (a few at a time) by the action-FX layer. */
     get lightPool(){return lights;},

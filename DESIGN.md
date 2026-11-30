@@ -45,3 +45,7 @@ The title puts the local story first. Oath and discipline selection lead into an
 A single objective sits below the player vitals. Show an action verb, a camera-relative bearing with distance and one input hint for the current action. The map and world beacon mark the same destination. Put context and optional tasks in the journal. Keep the upper-right map compact and leave the middle of the screen clear for enemies and terrain. The lower-left stick and lower-right actions reserve independent thumb zones on touch. Use charcoal ink, warm text and restrained gold for shared story cues. Use the oath accent for the hero and abilities.
 
 The opening is complete when a first-time player can choose a hero, find the marked contact, win both fights and report back using the controls and guidance shown in the game. Verify the route with regular inputs and check portrait, compact landscape and desktop. Retain save compatibility for existing characters and the online realm.
+
+### Field controls
+
+Movement, targeting and interaction use ivory silhouettes on dark steel, with one brass detail per symbol. Spell slots retain their covenant artwork. Captions sit below utility symbols and remain visible during play. Keyboard focus and pressed states use the outer rim so the image stays readable.

@@ -3,6 +3,7 @@ import './game-shell.css';
 import './hud-juice.css';
 import { createTimeline } from 'animejs';
 import { h, esc, fmtNum, rgbTriplet, prefersReducedMotion } from './dom.js';
+import { artHTML } from './art.js';
 import { emblemSVG } from './emblems.js';
 import { hotbarView, slotHTML } from './abilityView.js';
 import { statusIcon } from './icons.js';
@@ -391,7 +392,7 @@ export function createHud(ui) {
     pf.name.textContent = c.name;
     covenantLabel.textContent = `${o.name} · ${c.cls === 'sorcerer' ? 'Sorcerer' : 'Ninja'}`;
     pf.sub.textContent = o[c.cls]?.title || c.cls;
-    pf.portrait.innerHTML = emblemSVG(o.id, { title: false });
+    pf.portrait.innerHTML = artHTML(o.id, c.cls);
     pf.portrait.append(pf.lvl);
     pf.hp.set(gs.hp, gs.mhp); pf.mp.set(gs.mp, gs.mmp);
       root.classList.toggle('is-critical', gs.alive && gs.hp / Math.max(1,gs.mhp) < .25); pf.hp.snap(); pf.mp.snap();
