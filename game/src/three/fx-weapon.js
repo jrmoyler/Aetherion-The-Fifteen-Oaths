@@ -25,7 +25,15 @@ const _axis = new Vector3();
 export function handSocket(actor, side = 'R') {
   const s = actor?.body?.sockets;
   if (!s) return null;
-  return s[`socket.hand.${side}`] ?? s[`hand.${side}`] ?? s[`Hand${side === 'R' ? 'Right' : 'Left'}`] ?? s[side === 'R' ? 'RightHand' : 'LeftHand'] ?? null;
+  const direct = s[`socket.hand.${side}`] ?? s[`hand.${side}`] ?? s[side === 'R' ? 'RightHand' : 'LeftHand'];
+  if (direct) return direct;
+  // rigs that name the bone differently (mixamorigRightHand, hand_r, Hand.R ...): search once, cache
+  const cache = actor.body._fxHands ??= {};
+  if (!(side in cache)) {
+    const re = side === 'R' ? /(right.?hand|hand[._]?r)$/i : /(left.?hand|hand[._]?l)$/i;
+    cache[side] = Object.entries(s).find(([k]) => re.test(k))?.[1] ?? null;
+  }
+  return cache[side];
 }
 
 /** World grip and tip of the weapon. Returns false (outputs untouched) without a hand socket. */

@@ -278,7 +278,7 @@ class Rig:
             tw_u = swing_twist_y(B['upperarm.' + s])
             B['upperarm_twist.' + s] = Quaternion(Vector((0, 1, 0)), -0.5 * clamp_twist(tw_u))
             tw_t = swing_twist_y(B['thigh.' + s])
-            B['thigh_twist.' + s] = Quaternion(Vector((0, 1, 0)), -0.5 * clamp_twist(tw_t))
+            B['thigh_twist.' + s] = Quaternion(Vector((0, 1, 0)), -0.35 * clamp_twist(tw_t))
         return B, self.hloc.copy(), {'drop': drop}
 
     @staticmethod

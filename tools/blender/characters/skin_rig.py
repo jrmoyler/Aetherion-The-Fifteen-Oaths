@@ -348,7 +348,7 @@ def redistribute(sk, hands, log):
         # thigh: hip half follows the counter-rotating twist bone
         a, b = sk.bone('thigh.' + sd)
         t = seg_t(P, a, b)
-        share = (1 - smoothstep(0.05, 0.55, t)) * 0.6
+        share = (1 - smoothstep(0.05, 0.55, t)) * 0.5
         src, dst = col['thigh.' + sd], col['thigh_twist.' + sd]
         mv = Ww[:, src] * share * shell
         Ww[:, src] -= mv
