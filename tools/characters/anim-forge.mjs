@@ -234,21 +234,35 @@ export function transplant({ source, rigGlb, weights, rig }) {
   skin.joints = [...skin.joints, ...added];
   // 4. weights (vertex order: primitives concatenated, as Blender imported them)
   const prims = json.meshes[json.nodes[meshNode].mesh].primitives;
-  const total = prims.reduce((s, p) => s + json.accessors[p.attributes.POSITION].count, 0);
-  if (total !== rig.vertices) throw new Error(`vertex count ${total} != rig ${rig.vertices}`);
   const nv = rig.vertices;
   const wj = new Uint16Array(weights.buffer.slice(weights.byteOffset, weights.byteOffset + nv * 8));
   const ww = new Float32Array(weights.buffer.slice(weights.byteOffset + nv * 8, weights.byteOffset + nv * 24));
+  const wp = new Float32Array(weights.buffer.slice(weights.byteOffset + nv * 24, weights.byteOffset + nv * 36));
   const remap = rig.joints.map((n) => jointNames.indexOf(n));
   if (remap.some((i) => i < 0)) throw new Error('weight joint missing from skin');
-  // probe positions confirm the vertex order
-  const posAll = [];
-  for (const p of prims) posAll.push(accessorFloats(src, p.attributes.POSITION));
-  const pos = Float32Array.from(posAll.flatMap((a) => Array.from(a)));
-  let probe = 0;
-  for (const [k, v] of Object.entries(rig.probe_positions)) probe = Math.max(probe, maxDiff(v, Array.from(pos.subarray(+k * 3, +k * 3 + 3))));
-  report.checks.vertexOrderProbeMaxDiff = probe;
-  if (probe > 1e-3) throw new Error(`vertex order mismatch ${probe}`);
+  // Blender may merge duplicate vertices on import: map every glTF vertex to the Blender vertex at the
+  // same position (weights are welded per position anyway)
+  const key = (x, y, z) => `${Math.round(x * 1e5)},${Math.round(y * 1e5)},${Math.round(z * 1e5)}`;
+  const byPos = new Map();
+  for (let i = 0; i < nv; i++) { const k = key(wp[i * 3], wp[i * 3 + 1], wp[i * 3 + 2]); if (!byPos.has(k)) byPos.set(k, i); }
+  const vmap = [];
+  let unmatched = 0;
+  for (const p of prims) {
+    const P = accessorFloats(src, p.attributes.POSITION);
+    for (let v = 0; v < P.length / 3; v++) {
+      let i = byPos.get(key(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
+      if (i === undefined) {
+        // tolerate float rounding across the 1e-5 grid
+        let best = -1, bd = 1e9;
+        for (let j = 0; j < nv; j++) { const d = Math.abs(wp[j * 3] - P[v * 3]) + Math.abs(wp[j * 3 + 1] - P[v * 3 + 1]) + Math.abs(wp[j * 3 + 2] - P[v * 3 + 2]); if (d < bd) { bd = d; best = j; } }
+        if (bd > 1e-4) unmatched++;
+        i = best;
+      }
+      vmap.push(i);
+    }
+  }
+  report.checks.unmatchedVertices = unmatched;
+  if (unmatched) throw new Error(`${unmatched} glTF vertices have no Blender vertex`);
   // 5. rebuild buffers: keep every non-animation bufferView, rewrite skin attributes
   const animAcc = new Set();
   for (const a of json.animations || []) for (const s of a.samplers) { animAcc.add(s.input); animAcc.add(s.output); }
@@ -298,8 +312,9 @@ export function transplant({ source, rigGlb, weights, rig }) {
     const J = ja.componentType === 5121 ? new Uint8Array(n * 4) : new Uint16Array(n * 4);
     const Wt = new Float32Array(n * 4);
     for (let v = 0; v < n; v++) for (let k = 0; k < 4; k++) {
-      const w = ww[(off + v) * 4 + k];
-      const j = w > 0 ? remap[wj[(off + v) * 4 + k]] : 0;
+      const bv = vmap[off + v];
+      const w = ww[bv * 4 + k];
+      const j = w > 0 ? remap[wj[bv * 4 + k]] : 0;
       if (ja.componentType === 5121 && j > 255) throw new Error('joint index overflows u8');
       J[v * 4 + k] = j; Wt[v * 4 + k] = w;
       maxJoint = Math.max(maxJoint, j);
@@ -533,7 +548,11 @@ async function main() {
     }
     const rig = JSON.parse(readFileSync(join(build, `${id}.rig.json`), 'utf8'));
     const source = sourceGLB(id, rig.source_rev);
-    const { glb, report, jointNames } = transplant({ source, rigGlb: readFileSync(join(build, `${id}.rig.glb`)), weights: readFileSync(join(build, `${id}.weights.bin`)), rig });
+    let out;
+    try {
+      out = transplant({ source, rigGlb: readFileSync(join(build, `${id}.rig.glb`)), weights: readFileSync(join(build, `${id}.weights.bin`)), rig });
+    } catch (error) { console.error(id, 'FAILED', error.message); failed++; continue; }
+    const { glb, report, jointNames } = out;
     const v = validate(glb, { source });
     const growth = glb.length / source.length - 1;
     if (!v.ok || growth > 0.25) { console.error(id, 'FAILED', v.errors, `growth ${(growth * 100).toFixed(1)}%`); failed++; continue; }

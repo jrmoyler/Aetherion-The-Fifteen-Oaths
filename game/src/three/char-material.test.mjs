@@ -41,11 +41,11 @@ test('costume kinds map onto known classes and the kind table packs two vec4 per
   assert.equal(t.A[0 * 4 + 3], 0, 'cloth samples the weave channel'); assert.equal(t.A[8 * 4 + 3], 2, 'polished metal samples brushed streaks');
 });
 
-test('tiers: low drops sheen and clearcoat and keeps one detail tap; medium keeps sheen only', () => {
+test('tiers: low drops sheen and clearcoat and keeps one detail tap; medium keeps both lobes', () => {
   assert.equal(TIERS.low.physical, false); assert.equal(TIERS.low.detailTaps, 1);
   const low = kindTable('low'), med = kindTable('medium');
-  for (let i = 0; i < 15; i++) { assert.equal(low.A[i * 4], 0); assert.equal(low.A[i * 4 + 1], 0); assert.equal(med.A[i * 4 + 1], 0); }
-  assert.ok(med.A[0] > 0);
+  for (let i = 0; i < 15; i++) { assert.equal(low.A[i * 4], 0); assert.equal(low.A[i * 4 + 1], 0); }
+  assert.ok(med.A[0] > 0 && med.A[11 * 4 + 1] > .5, 'medium: cloth sheen and lacquer coat (gameplay default)');
   assert.equal(classParams('metal', 'low').edge, 0);
   assert.equal(classParams('unknown-class', 'high').sheen, MATERIAL_CLASSES.cloth.sheen, 'unknown classes fall back to cloth');
 });
@@ -104,17 +104,17 @@ test('the shared detail texture is reference counted per material and released o
 test('costume material: one program per tier, physical lobes only where the tier has them', () => {
   const low = costumeMaterial(null, 'low'), med = costumeMaterial(null, 'medium'), high = costumeMaterial(null, 'high');
   assert.ok(low.isMeshStandardMaterial && !low.isMeshPhysicalMaterial);
-  assert.ok(med.isMeshPhysicalMaterial && med.sheen > 0 && med.clearcoat === 0);
+  assert.ok(med.isMeshPhysicalMaterial && med.sheen > 0 && med.clearcoat > 0);
   assert.ok(high.isMeshPhysicalMaterial && high.sheen > 0 && high.clearcoat > 0);
   const keys = new Set([low, med, high].map((m) => m.customProgramCacheKey()));
-  assert.equal(keys.size, 3);
+  assert.equal(keys.size, 2, 'medium and high share one program');
   assert.equal(costumeMaterial(null, 'high').customProgramCacheKey(), high.customProgramCacheKey(), 'same tier, same program');
   for (const [m, taps] of [[low, 1], [high, 3]]) {
     const shader = STUB(); m.onBeforeCompile(shader);
     assert.ok(shader.fragmentShader.includes(`#define CM_DETAIL_TAPS ${taps}`));
     assert.ok(shader.fragmentShader.includes('uniform vec4 cmKindA[15]') && shader.uniforms.cmKindA.value.length === 60);
     assert.ok(shader.fragmentShader.includes('material.sheenColor') && shader.fragmentShader.includes('cmRimColor'));
-    assert.ok(shader.vertexShader.includes('vCmN = normal'));
+    assert.ok(shader.vertexShader.includes('vCmN = normal') && shader.vertexShader.includes('vCmAo = cmAo'));
     assert.ok(shader.fragmentShader.includes('* cmPulse'), 'ember inlays pulse');
   }
   const pulse = { value: .5 }, shared = costumeMaterial(null, 'high', pulse), shader = STUB(); shared.onBeforeCompile(shader);
@@ -191,3 +191,19 @@ test('skin and eye finishing: two-lobe skin and wet eyes on high, single lobe on
 });
 
 const awaitThree = await import('three');
+
+test('layer occlusion: a shell in front of a surface darkens it, open surfaces stay open', async () => {
+  const { bakeOcclusion, ensureOcclusion } = await import('./char-material-ao.js');
+  // a 10x10 cm sheet facing +z, with a belt strip 1.5 cm in front of its middle facing back at it
+  const P = [], N = [];
+  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) { P.push(x * .01, y * .01, 0); N.push(0, 0, 1); }
+  for (let x = 0; x < 11; x++) for (let y = 4; y < 7; y++) { P.push(x * .01, y * .01, .015); N.push(0, 0, -1); }
+  const ao = bakeOcclusion(new Float32Array(P), new Float32Array(N));
+  const under = ao[5 * 11 + 5], open = ao[0 * 11 + 5];
+  assert.ok(under > .3 && under > open * 2, `under the belt ${under}, open ${open}`);
+  assert.ok([...ao].every((v) => v >= 0 && v <= 1));
+  const { BufferGeometry, Float32BufferAttribute } = awaitThree;
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('normal', new Float32BufferAttribute(N, 3));
+  ensureOcclusion(g); const first = g.attributes.cmAo; ensureOcclusion(g);
+  assert.ok(first && g.attributes.cmAo === first && first.count === P.length / 3);
+});

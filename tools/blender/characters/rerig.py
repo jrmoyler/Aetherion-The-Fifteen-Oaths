@@ -7,7 +7,7 @@ finger bones (skin_rig.py), repairs and redistributes the skin weights, bakes ev
 anim_clips.py on the extended rig, runs the deformation gate (deform_gate_heroes.py) and writes
 into --out (default: tools/blender/characters/build/):
   <id>.rig.glb       armature + baked animations exported by Blender's glTF exporter
-  <id>.weights.bin   uint16 joints[nv*4] + float32 weights[nv*4] in original glTF vertex order
+  <id>.weights.bin   uint16 joints[nv*4] + float32 weights[nv*4] + float32 positions[nv*3] (glTF axes)
   <id>.rig.json      bone list, new-bone parents, clip table (duration, contact), skin audit, gate
 The shipped GLB is then rebuilt by tools/characters/anim-forge.mjs, which transplants bones,
 weights and clips into the original file so mesh, UVs, materials and textures stay byte-identical.
@@ -34,9 +34,10 @@ import anim_clips
 import deform_gate_heroes as gate
 
 FPS = anim_forge.FPS
-# The forge GLBs as last exported by forge.py + refine_glb.py. Every rebuild starts from these bytes, so
+# The hero GLBs as they stood before the re-rig (forge.py + refine_glb.py + the Blender costume
+# reconstruction of oath-01/03/14 sorcerers, commit 7e574a9). Every rebuild starts from these bytes, so
 # re-running never stacks bones or clips on an already re-rigged file.
-SOURCE_REV = 'f0dcdac87ceeb78392265cf199d5fbae8300b729'
+SOURCE_REV = '6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8'
 
 
 def source_glb(hid, out_dir):
@@ -223,6 +224,9 @@ def run(hid, out_dir, review=False):
     with open(os.path.join(out_dir, f'{hid}.weights.bin'), 'wb') as f:
         f.write(J.astype('<u2').tobytes())
         f.write(Wt.astype('<f4').tobytes())
+        # Blender vertex positions in glTF axes: the importer may merge duplicate vertices of some
+        # primitives, so anim-forge.mjs maps weights back to glTF vertices by position
+        f.write(np.stack([sk.co[:, 0], sk.co[:, 2], -sk.co[:, 1]], 1).astype('<f4').tobytes())
     bones = {n: dict(parent=arm.data.bones[n].parent.name if arm.data.bones[n].parent else None,
                      head=[round(x, 5) for x in arm.data.bones[n].head_local],
                      tail=[round(x, 5) for x in arm.data.bones[n].tail_local]) for n in skin_rig.NEW_BONES}

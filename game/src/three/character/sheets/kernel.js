@@ -214,3 +214,74 @@ export function frame(origin, x, y, z = new Vector3().crossVectors(x, y)) {
 }
 
 export const colour = (hex) => new Color(hex);
+
+// ---------------------------------------------------------------------------------------------------------
+// Twist distribution for re-rigged heroes (upperarm_twist / forearm_twist / thigh_twist helpers).
+//
+// Costume parts are weighted to the 23 primary joints. When the skeleton carries twist helpers, the weight a
+// vertex gives a limb bone is shared with its helper by position along the limb, so a rolled wrist or humerus
+// spreads its twist over the segment instead of wrapping the sleeve like candy at one joint:
+//   upperarm → upperarm_twist toward the shoulder (the helper counter-rotates half the humerus twist)
+//   forearm  → forearm_twist toward the wrist      (the helper carries half the hand roll)
+//   thigh    → thigh_twist toward the hip          (the helper counter-rotates part of the femur twist)
+// Rigs without helpers are left untouched.
+export const TWIST_LIMBS = [
+  { bone: 'upperarm', child: 'forearm', helper: 'upperarm_twist', proximal: true },
+  { bone: 'forearm', child: 'hand', helper: 'forearm_twist', proximal: false },
+  { bone: 'thigh', child: 'shin', helper: 'thigh_twist', proximal: true },
+];
+
+/** Helper share 0..1 for a vertex at parameter t (0 = limb root, 1 = child joint). */
+export function twistShare(t, proximal) {
+  const s = smooth(.08, .92, t);
+  return proximal ? 1 - s : s;
+}
+
+/**
+ * Rewrite skinIndex/skinWeight in place. `index` bone name → skeleton index (sided primaries as "upperarm.L",
+ * helpers as GLTFLoader names "upperarm_twistL"); `J` bind-space joint positions by the same names.
+ * Returns the number of vertices changed.
+ */
+export function distributeTwist(geometry, index, J) {
+  const limbs = [];
+  for (const limb of TWIST_LIMBS) for (const side of ['L', 'R']) {
+    const b = index[`${limb.bone}.${side}`], h = index[`${limb.helper}${side}`] ?? index[`${limb.helper}.${side}`];
+    const a = J[`${limb.bone}.${side}`], c = J[`${limb.child}.${side}`];
+    if (b === undefined || h === undefined || !a || !c) continue;
+    const axis = new Vector3().subVectors(c, a), len2 = axis.lengthSq();
+    if (len2 < 1e-8) continue;
+    limbs.push({ b, h, a, axis, len2, proximal: limb.proximal });
+  }
+  if (!limbs.length) return 0;
+  const byBone = new Map(limbs.map(l => [l.b, l]));
+  const { position, skinIndex, skinWeight } = geometry.attributes;
+  const p = new Vector3(), pairs = [];
+  let changed = 0;
+  for (let i = 0; i < position.count; i++) {
+    pairs.length = 0;
+    let touched = false;
+    p.fromBufferAttribute(position, i);
+    for (let k = 0; k < 4; k++) {
+      const bi = skinIndex.getComponent(i, k), w = skinWeight.getComponent(i, k);
+      if (w <= 0) continue;
+      const limb = byBone.get(bi);
+      if (!limb) { pairs.push([bi, w]); continue; }
+      const t = clamp(p.clone().sub(limb.a).dot(limb.axis) / limb.len2, 0, 1);
+      const share = twistShare(t, limb.proximal);
+      if (share > 1e-3) touched = true;
+      pairs.push([limb.h, w * share], [bi, w * (1 - share)]);
+    }
+    if (!touched) continue;
+    const merged = new Map();
+    for (const [bi, w] of pairs) merged.set(bi, (merged.get(bi) ?? 0) + w);
+    const top = [...merged].filter(e => e[1] > 1e-4).sort((x, y) => y[1] - x[1]).slice(0, 4);
+    const total = top.reduce((sum, e) => sum + e[1], 0) || 1;
+    for (let k = 0; k < 4; k++) {
+      skinIndex.setComponent(i, k, top[k] ? top[k][0] : 0);
+      skinWeight.setComponent(i, k, top[k] ? top[k][1] / total : 0);
+    }
+    changed++;
+  }
+  skinIndex.needsUpdate = true; skinWeight.needsUpdate = true;
+  return changed;
+}

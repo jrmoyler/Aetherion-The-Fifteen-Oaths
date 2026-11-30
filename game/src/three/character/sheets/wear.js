@@ -10,6 +10,7 @@ import { buildCostume } from './costume.js';
 import { costumeDepthMaterial, costumeMaterial } from './material.js';
 import { heldWeaponIndices } from './weapon-islands.js';
 import { applyTailoring } from './tailoring.js';
+import { distributeTwist } from './kernel.js';
 import { bindDigits, registerDigits } from './digits.js';
 import { recipeFor } from './recipes/index.js';
 import { probeRim } from '../../char-material-rim.js';
@@ -32,11 +33,14 @@ export function rigOf(body) {
   return need.every((name) => J[name]) ? { mesh, J, index } : null;
 }
 
+const HAND_OWNER = /^(thumb|fingers?|index|middle|ring|pinky|little|forearm_twist)\d*\.?([LR])$/;
+
 /** Regions of the baked surface a recipe may keep. Each answers: does this vertex stay? */
 const KEEP = {
   // Hands, and whatever is rigidly held in them (the baked weapon), from the wrist outward.
   hands: ({ owner, point, J }) => {
-    const side = owner === 'hand.L' ? 'L' : owner === 'hand.R' ? 'R' : null; if (!side) return false;
+    // Re-rigged hands: the thumb and grouped finger chains (and the wrist end of forearm_twist) own hand skin too.
+    const side = owner === 'hand.L' ? 'L' : owner === 'hand.R' ? 'R' : (HAND_OWNER.exec(owner ?? '')?.[2] ?? null); if (!side) return false;
     const wrist = J[`hand.${side}`], along = new Vector3().subVectors(wrist, J[`forearm.${side}`]).normalize();
     return point.sub(wrist).dot(along) > -.012;
   },
@@ -90,7 +94,10 @@ export function wearSheet(body, desc, quality = 'high') {
   const key = `${recipe.id}|${quality}|${(rig.H ?? 0).toFixed(3)}|${rig.J.head.y.toFixed(3)}|${rig.unarmed}`;
   if (!variants.has(key)) {
     const digits = registerDigits(rig);
-    variants.set(key, { ...buildCostume(recipe, rig, quality), digits });
+    const costume = { ...buildCostume(recipe, rig, quality), digits };
+    // Share limb weight with the twist helpers of re-rigged heroes (no-op on the 23-joint rig).
+    distributeTwist(costume.geometry, rig.index, rig.J);
+    variants.set(key, costume);
   }
   const costume = variants.get(key);
   hideBaked(body, rig, recipe);

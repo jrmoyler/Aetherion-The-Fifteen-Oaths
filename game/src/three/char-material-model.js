@@ -17,12 +17,12 @@ export const DETAIL_CHANNEL = Object.freeze({ none: -1, weave: 0, grain: 1, brus
  * detail tile (one tile = 256 texels); edge = how strongly convex edges wear (metal brightens, coats chip).
  */
 export const MATERIAL_CLASSES = Object.freeze({
-  cloth:   { roughness: [.62, .98], metalness: 0,   specular: .35, sheen: .85, sheenRoughness: .62, clearcoat: 0,   clearcoatRoughness: .5, anisotropy: 0,   detail: 'weave',    detailScale: .045, detailStrength: 1,   edge: .15 },
-  leather: { roughness: [.4, .82],  metalness: 0,   specular: .5,  sheen: .18, sheenRoughness: .45, clearcoat: .12, clearcoatRoughness: .45, anisotropy: 0, detail: 'grain',    detailScale: .06,  detailStrength: .9,  edge: .55 },
+  cloth:   { roughness: [.62, .98], metalness: 0,   specular: .3,  sheen: 1,   sheenRoughness: .62, clearcoat: 0,   clearcoatRoughness: .5, anisotropy: 0,   detail: 'weave',    detailScale: .045, detailStrength: 1,   edge: .15 },
+  leather: { roughness: [.4, .82],  metalness: 0,   specular: .6,  sheen: .18, sheenRoughness: .45, clearcoat: .2,  clearcoatRoughness: .45, anisotropy: 0, detail: 'grain',    detailScale: .06,  detailStrength: .9,  edge: .55 },
   metal:   { roughness: [.16, .55], metalness: 1,   specular: 1,   sheen: 0,   sheenRoughness: .5,  clearcoat: 0,   clearcoatRoughness: .3, anisotropy: .45, detail: 'brushed',  detailScale: .12,  detailStrength: .7,  edge: 1 },
   forged:  { roughness: [.28, .72], metalness: .9,  specular: 1,   sheen: 0,   sheenRoughness: .5,  clearcoat: 0,   clearcoatRoughness: .3, anisotropy: .15, detail: 'hammered', detailScale: .09,  detailStrength: 1,   edge: .9 },
-  lacquer: { roughness: [.32, .7],  metalness: 0,   specular: .5,  sheen: 0,   sheenRoughness: .5,  clearcoat: .85, clearcoatRoughness: .14, anisotropy: 0, detail: 'none',     detailScale: .1,   detailStrength: 0,   edge: .7 },
-  ceramic: { roughness: [.22, .8],  metalness: 0,   specular: .5,  sheen: 0,   sheenRoughness: .5,  clearcoat: .45, clearcoatRoughness: .22, anisotropy: 0, detail: 'none',     detailScale: .1,   detailStrength: 0,   edge: .6 },
+  lacquer: { roughness: [.32, .7],  metalness: 0,   specular: .5,  sheen: 0,   sheenRoughness: .5,  clearcoat: 1,   clearcoatRoughness: .07, anisotropy: 0, detail: 'none',     detailScale: .1,   detailStrength: 0,   edge: .7 },
+  ceramic: { roughness: [.22, .8],  metalness: 0,   specular: .5,  sheen: 0,   sheenRoughness: .5,  clearcoat: .8,  clearcoatRoughness: .1,  anisotropy: 0, detail: 'none',     detailScale: .1,   detailStrength: 0,   edge: .6 },
   wood:    { roughness: [.4, .92],  metalness: 0,   specular: .4,  sheen: .08, sheenRoughness: .7,  clearcoat: .1,  clearcoatRoughness: .4, anisotropy: 0, detail: 'grain',    detailScale: .14,  detailStrength: .35, edge: .35 },
   skin:    { roughness: [.42, .78], metalness: 0,   specular: .5,  sheen: .1,  sheenRoughness: .6,  clearcoat: 0,   clearcoatRoughness: .5, anisotropy: 0,   detail: 'none',     detailScale: .1,   detailStrength: 0,   edge: 0 },
   hair:    { roughness: [.45, .88], metalness: 0,   specular: .25, sheen: .2,  sheenRoughness: .5,  clearcoat: 0,   clearcoatRoughness: .5, anisotropy: 0,   detail: 'none',     detailScale: .1,   detailStrength: 0,   edge: 0 },
@@ -106,7 +106,7 @@ export const GARMENT_CLASSIFY = /* glsl */`
 /** Rendering tiers. `physical` false = MeshStandard-equivalent path (no sheen/clearcoat defines). */
 export const TIERS = Object.freeze({
   low:    { physical: false, sheen: false, clearcoat: false, detail: 'planar',    detailTaps: 1, edgeWear: false, rim: true, pulse: true,  sss: false },
-  medium: { physical: true,  sheen: true,  clearcoat: false, detail: 'triplanar', detailTaps: 3, edgeWear: true,  rim: true, pulse: true,  sss: true },
+  medium: { physical: true,  sheen: true,  clearcoat: true,  detail: 'triplanar', detailTaps: 3, edgeWear: true,  rim: true, pulse: true,  sss: true },
   high:   { physical: true,  sheen: true,  clearcoat: true,  detail: 'triplanar', detailTaps: 3, edgeWear: true,  rim: true, pulse: true,  sss: true },
   ultra:  { physical: true,  sheen: true,  clearcoat: true,  detail: 'triplanar', detailTaps: 3, edgeWear: true,  rim: true, pulse: true,  sss: true },
 });
@@ -153,14 +153,16 @@ export function rimParams({ keyY = .5, keyIntensity = 2, keyColor = [1, 1, 1], s
   // Ambient is what flattens a silhouette against the backdrop; the darker the scene, the more of a kicker the
   // hero needs to stay readable (but never a glow outline).
   const ambient = clamp01(hemiIntensity / .8);
-  const strength = .08 + (1 - day) * .34 + (1 - ambient) * .05;
+  // Low sun (dusk, dawn) rakes the silhouette: a golden kicker reads strongly then.
+  const low = day * (1 - s(.12, .45, keyY));
+  const strength = .2 + (1 - day) * .95 + low * .45 + (1 - ambient) * .1;
   // Day: the sun's own colour wrapped around the silhouette. Night: cool sky/moon light.
   const keyN = Math.max(...keyColor, 1e-3), skyN = Math.max(...skyColor, 1e-3);
   const color = [0, 1, 2].map((i) => {
     const dayC = keyColor[i] / keyN, nightC = (skyColor[i] / skyN) * .6 + [.2, .27, .4][i];
     return (dayC * day + nightC * (1 - day)) * strength * (.8 + .4 * day * Math.min(1, keyIntensity / 3));
   });
-  return { color, strength, power: 2.2 + day * .8 };
+  return { color, strength, power: 1.8 + day * (1 - low) * .9 };
 }
 
 /** Emissive inlay pulse: a slow breath at rest, a quicker swell while the actor is in combat (0..1 combat). */

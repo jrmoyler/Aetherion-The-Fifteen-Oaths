@@ -47,6 +47,9 @@ export function withClassDetail(material, { quality = 'high', cls = 'forged', cl
   {
     ${weights}
     ${blend}
+    // class contrast at distance: polished metal tighter, hide darker and satin, broad albedo breakup
+    roughnessFactor = mix(roughnessFactor, roughnessFactor * .72, cmW.x);
+    diffuseColor.rgb *= (1. - .2 * cmW.z) * (1. + (texture2D(cmDetailTex, vCmP.xy * .9 + vCmP.z * .37).g - .5) * .12);
     float h = cmCh > -.5 ? cmPick(cmDetail(vCmP, vCmN, cmD.x), cmCh) * cmD.z : 0.;
     cmH = h * cmD.x * (cmCh > 2.5 ? .006 : cmCh > 1.5 ? .0012 : .003);
     roughnessFactor = clamp(roughnessFactor + h * (cmCh > 1.5 ? .08 : .04), .05, 1.);
@@ -83,7 +86,7 @@ export function withClassDetail(material, { quality = 'high', cls = 'forged', cl
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${LOBES}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float lum = dot(totalEmissiveRadiance, vec3(.2126, .7152, .0722));
-          totalEmissiveRadiance = mix(totalEmissiveRadiance, cmInlay * lum * 1.3, .35) * cmPulse; }`);
+          totalEmissiveRadiance = mix(totalEmissiveRadiance, cmInlay * lum * 1.3, .35) * cmPulse * 1.6; }`);
   };
   material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|cmc:${classify ? 'atlas' : cls}:${tier.detailTaps}${tier.edgeWear ? 'e' : ''}`;
   material.needsUpdate = true;
