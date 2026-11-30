@@ -4,7 +4,8 @@
 // To wear one, the piece is measured against the wearer's own skeleton in its bind pose, wrapped onto the
 // matching bones, and given skin weights so it bends with elbows, knees and spine instead of floating on a socket.
 // Forge surfaces share two meshes (metal and matte). A fitted field garment adds one cloth-and-metal mesh.
-import { BufferAttribute, BufferGeometry, Matrix3, Matrix4, MeshStandardMaterial, SkinnedMesh, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Matrix3, Matrix4, SkinnedMesh, Vector3 } from 'three';
+import { forgeMaterial } from './char-material-forge.js';
 import { buildFieldArmor } from './character/field-armor.js';
 import { recipeFor } from './character/sheets/recipes/index.js';
 import { costumeDepthMaterial, costumeMaterial } from './character/sheets/material.js';
@@ -459,7 +460,7 @@ export async function wearArmor(body, ids, wearer) {
     if (piece.field) {
       const { geometry } = buildFieldArmor(hero, piece.field, rig);
       const motion = geometry.userData.motion;
-      const mesh = bind(geometry, costumeMaterial(motion), `field-${piece.field}`);
+      const mesh = bind(geometry, costumeMaterial(motion, body.materialQuality ?? 'high', body.cmPulse), `field-${piece.field}`);
       mesh.customDepthMaterial = costumeDepthMaterial(motion);
     } else collect(piece, rig, out);
   }
@@ -472,7 +473,7 @@ export async function wearArmor(body, ids, wearer) {
     geometry.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(data.skinIndex), 4));
     geometry.setAttribute('skinWeight', new BufferAttribute(new Float32Array(data.skinWeight), 4));
     geometry.setIndex(data.count > 65535 ? new BufferAttribute(new Uint32Array(data.index), 1) : new BufferAttribute(new Uint16Array(data.index), 1));
-    const material = new MeshStandardMaterial({ name: `arsenal-${kind}`, vertexColors: true, metalness: kind === 'metal' ? .88 : 0, roughness: clamp(data.roughness / data.weight, .32, .95) });
+    const material = forgeMaterial(kind, clamp(data.roughness / data.weight, .32, .95), body.materialQuality ?? 'high');
     bind(geometry, material, kind);
   }
   return {

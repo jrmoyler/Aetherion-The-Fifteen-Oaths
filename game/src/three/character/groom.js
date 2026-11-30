@@ -7,13 +7,17 @@
 //     shading with rest-space micro detail (no more uniform plastic gloss).
 // Geometry is cached per hero and quality tier; materials are per actor so
 // fades never leak between actors.
-import { Group, Mesh, Vector3, MeshPhysicalMaterial, Color } from 'three';
+import { Group, Mesh, Vector3, Color } from 'three';
+import { OATH_BY_ID } from '@shared/oaths.js';
+import { garmentMaterial } from '../char-material-forge.js';
+import { finishSkin, finishEye, finishHeadPart } from '../char-material-skin.js';
+import { probeRim } from '../char-material-rim.js';
+import { inlayPulse } from '../char-material-model.js';
 import { profileFor, sheetProfile, sheetHeadSize } from './profiles.js';
 import { buildHead, skinMaterial, eyeMaterial } from './head.js';
 import { buildGroom, hairMaterial, leafTufts } from './hair.js';
 import { buildGear, gearCoverage } from './gear.js';
 import { recipeFor } from './sheets/recipes/index.js';
-import { withSurface } from './surface.js';
 import { buildReferenceHair } from './reference-hair.js';
 import { applyReferenceFace, applySheetPortrait } from './reference-face.js';
 import { withPrimitiveIndices } from './primitive-geometry.js';
@@ -79,41 +83,12 @@ function cullHead(mesh, center, H) {
   variants.set(key, mesh.geometry);
 }
 
-// Garment atlas: rest-space weave on cloth, brushed wear on metal, leather
-// grain between, a roughness floor so cloth never reads as wet plastic, and
-// albedo-tinted sheen for fabric.
-const GARMENT = /* glsl */`
-  #ifdef USE_METALNESSMAP
-    float gm=texture2D(metalnessMap,vMetalnessMapUv).b;
-  #else
-    float gm=metalness;
-  #endif
-  float lod=csLod(vCsP,.003);
-  vec3 q=vCsP*1500.;
-  float warp=sin(q.x+q.z*.7+q.y*.05)*.5+.5, weft=sin(q.y+q.z*.3)*.5+.5;
-  float sel=smoothstep(.25,.75,sin(q.x*.5)*sin(q.y*.5)*.5+.5);
-  float thread=mix(warp,weft,sel);
-  float slub=csFbm(vCsP*vec3(50.,180.,50.));
-  float streak=csNoise(vCsP*vec3(4.,1600.,4.))*csLod(vCsP,.001);
-  float wear=smoothstep(.3,.85,csFbm(vCsP*22.));
-  float cloth=1.-smoothstep(.35,.65,gm);
-  csH=mix(streak*.25-wear*.2,(thread-.5)*.5*lod+slub*.35,cloth);
-  diffuseColor.rgb*=mix(.92+streak*.05+wear*.16,.95+thread*.05*lod+slub*.08,cloth);
-  float grime=smoothstep(.45,.05,vCsP.y)*.22+csFbm(vCsP*7.)*.06;
-  diffuseColor.rgb*=1.-grime*cloth;
-  roughnessFactor=mix(clamp(roughnessFactor+streak*.05-wear*.12,.18,.75),clamp(max(roughnessFactor,.58)+thread*.06,.55,.98),cloth);
-`;
-
-function garment(material) {
+// Garment atlas: each texel is classified from its base colour and ORM sample into metal, lacquer, leather,
+// skin or cloth (char-material-model.js classifyTexel), which picks its detail channel, lobes and edge wear
+// (char-material-forge.js). Emissive inlays take the Oath's element colour and breathe with body.cmPulse.
+function garment(material, quality, pulse, inlay) {
   if (material.userData.garment) return material;
-  const m = new MeshPhysicalMaterial();
-  for (const k of ['name', 'map', 'normalMap', 'normalScale', 'aoMap', 'aoMapIntensity', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'emissive', 'emissiveIntensity', 'side', 'vertexColors', 'color', 'roughness', 'metalness', 'transparent', 'opacity']) if (material[k] !== undefined) m[k] = material[k]?.clone && !material[k].isTexture ? material[k].clone() : material[k];
-  m.sheen = .6; m.sheenRoughness = .55; m.sheenColor = new Color(.32, .32, .32); m.sheenColorMap = material.map ?? null;
-  m.specularIntensity = .5;
-  if (m.normalScale) m.normalScale.multiplyScalar(.85);
-  withSurface(m, 'hair', 1, GARMENT);
-  m.userData.garment = true;
-  return m;
+  return garmentMaterial(material, quality, { pulse, inlay });
 }
 
 // `wears` lets a sheet costume take over the hair and face gear ({ hair: false, gear: false }).
@@ -133,6 +108,10 @@ export function applyGroom(body, desc, quality = 'high', wears = null) {
   const center = new Vector3(bindPos.x, bindPos.y + H * .41, bindPos.z + H * .05);
   const kit = kitFor(key, H, quality, desc.kind === 'npc' ? desc.identity : '', !!wears?.sheet);
   const q = quality;
+  // Shared per actor: the inlay pulse (emissive breath, swells while attacking or casting) and the tier, read by
+  // the sheet costume and by arsenal armor fitted later.
+  body.materialQuality = quality;
+  const pulse = body.cmPulse ??= { value: 1 };
   // 1. cull original head + painted eyes
   for (const m of body.meshes) {
     if (!m.isSkinnedMesh) continue;
@@ -148,6 +127,7 @@ export function applyGroom(body, desc, quality = 'high', wears = null) {
   const added = [];
   const add = (geo, material, opts = {}) => {
     if (!geo) return null;
+    if (!material.userData.cmRim) finishHeadPart(material, q);
     const mesh = new Mesh(geo, material); mesh.castShadow = opts.shadow !== false; mesh.receiveShadow = true; mesh.renderOrder = opts.order ?? 0;
     (opts.parent ?? rig).add(mesh); added.push(mesh); return mesh;
   };
@@ -156,8 +136,8 @@ export function applyGroom(body, desc, quality = 'high', wears = null) {
   const skin = wears?.sheet
     ? applySheetPortrait(sculptMaterial, recipeFor(key)?.sheet, H)
     : applyReferenceFace(sculptMaterial, key, H);
-  add(kit.head.skinGeo, skin);
-  const eyeMat = own(eyeMaterial(prof.eye, new Vector3(), prof.sheet ? 1.3 * (prof.irisScale ?? 1) : 1));
+  probeRim(add(kit.head.skinGeo, finishSkin(skin, q)));
+  const eyeMat = finishEye(own(eyeMaterial(prof.eye, new Vector3(), prof.sheet ? 1.3 * (prof.irisScale ?? 1) : 1)), q);
   const eyeMeshes=[];
   for (const e of kit.head.eyes) { const m = add(e.geo, eyeMat, { shadow: false }); m.position.copy(e.center);eyeMeshes.push(m); }
   const lidMeshes=kit.head.lids.map(geo=>add(geo,skin));
@@ -174,15 +154,20 @@ export function applyGroom(body, desc, quality = 'high', wears = null) {
   if (ownGear && kit.leaves) add(kit.leaves, own(hairMaterial('#56702c', true, q)), { order: 1 });
   bone.add(anchor);
   // 3. garment material
+  const inlay = new Color(OATH_BY_ID[desc.oath]?.accent ?? '#c9a866');
   for (const m of body.meshes) {
     if (!m.isSkinnedMesh || m.userData.groomHidden) continue;
-    if (Array.isArray(m.material)) m.material = m.material.map(x => (x.map ? garment(x) : x));
-    else if (m.material.map) { const old = m.material; m.material = garment(old); old.dispose(); }
+    if (Array.isArray(m.material)) m.material = m.material.map(x => (x.map ? garment(x, q, pulse, inlay) : x));
+    else if (m.material.map) { const old = m.material; m.material = garment(old, q, pulse, inlay); old.dispose(); }
   }
   body.meshes.push(...added);
   body.groom = { anchor, meshes: added, H, key };
   const update=body.animator.update.bind(body.animator);let blinkTime=(prof.variant??Number(desc.oath.slice(-2)))*.31;
+  // Combat swell for the inlays: any attack or cast clip raises it, and it settles over ~2 s.
+  let combat=0;const play=body.animator.playAnim?.bind(body.animator);
+  if(play)body.animator.playAnim=(name,opts)=>{if(/^(attack|cast)/.test(name))combat=1;return play(name,opts);};
   body.animator.update=(dt)=>{const advanced=update(dt);if(!Number.isFinite(dt)||dt<=0)return advanced;blinkTime+=dt;
+    combat=Math.max(0,combat-dt*.45);pulse.value=inlayPulse(blinkTime,Math.min(1,combat*1.4));
     const phase=blinkTime%(3.6+(prof.variant??0)*.13),blink=body.animator.state==='dead'?0:phase<.18?Math.sin(Math.PI*phase/.18):0;
     for(const lid of lidMeshes)lid.morphTargetInfluences[0]=blink;
     for(const eye of eyeMeshes)eye.scale.y=Math.max(.03,1-blink);

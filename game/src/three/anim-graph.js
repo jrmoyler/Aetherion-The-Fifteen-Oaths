@@ -1,0 +1,328 @@
+// Layered animation graph for skinned heroes and creatures (replaces the single-crossfade animator from models.js
+// for every GLB body spawned by actors.js; it keeps that animator's public surface, so the controller, combat,
+// cinematics and dev tools drive it unchanged).
+//
+//   base layer    one of: locomotion blend space (anim-blend.js, foot-phase synced) | jump | fall | land | dodge |
+//                 swim | dead | pose (emote, sit, victory…), crossfaded with per-transition times (anim-moves.js)
+//   action layer  attacks / casts / reactions. Each clip is split by bone mask (anim-rig.js): standing still the
+//                 whole body plays it, while moving only the upper body (everything under spine1) does, so a
+//                 sorcerer can run and cast and a ninja can swing on the move.
+//   procedural    lean, directed flinch, look-at, foot IK + hip drop, secondary springs (anim-procedural.js)
+//
+// The mixer never advances time on its own: every action's time and weight is written here and the mixer only
+// evaluates (update(0)). That keeps phase sync exact and lets hit-stop scale the whole graph.
+import { AnimationMixer, LoopRepeat, Vector3 } from 'three';
+import { BASE_CLIPS, GAIT_SPEED } from './character/locomotion.js';
+import { waterClips } from './character/water-motion.js';
+import { prepareCombatClips, contactTime } from './combat-clips.js';
+import { discoverRig, splitClip } from './anim-rig.js';
+import { footPhase, strikeContact } from './anim-analysis.js';
+import { locomotionWeights, phaseRate, damp, approach, smooth01, clamp } from './anim-blend.js';
+import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
+import { ProceduralPose } from './anim-procedural.js';
+
+const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco' };
+const ONCE_STATES = new Set(['jump', 'land', 'dodge', 'dead']);
+const POSE_ACTIONS = { emote: 'emote', emote_bow: 'emote', victory: 'emote', sit: 'emote', interact: 'emote' };
+
+export class AnimGraph {
+  /**
+   * @param root   cloned body scene (its bones are driven)
+   * @param gltf   { scene, animations } as loaded
+   * @param opts   { kind:'player'|'mob'|'npc', quality:'low'|..., ground(x,z,y), height }
+   */
+  constructor(root, gltf, opts = {}) {
+    this.root = root;
+    this.kind = opts.kind ?? 'player';
+    this.quality = opts.quality ?? 'high';
+    this.ground = opts.ground ?? null;
+    this.height = opts.height ?? 1.8;
+    // public animator surface (models.js compatible)
+    this.state = 'loco'; this.stateT = 0; this.speed = 0; this.yawVel = 0; this.lateral = 0; this.forward = 1; this.backwards = false;
+    this.channel = false; this.action = null; this.interval = 0; this.accum = 0;
+    this.combatHold = 0; this.lookAt = null; this.lookWeight = 1; this.near = true; this.baseY = null; this.actor = null;
+    this.combo = new ComboTracker();
+    this.rig = discoverRig(root);
+    this.humanoid = this.kind !== 'mob' && this.rig.biped;
+    this.mask = this.humanoid && this.rig.upper.size ? this.rig.upper : null;
+    const raw = gltf.animations ?? [];
+    const clips = this.kind === 'mob' ? raw : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
+    this.gltfScene = gltf.scene;
+    this.clips = new Map(clips.map(c => [c.name.toLowerCase(), c]));
+    this.mixer = new AnimationMixer(root);
+    this.entries = new Map();
+    this.has = name => this.clips.has(name) || ((name === 'swim' || name === 'tread_water') && this.kind !== 'mob' && this.loadWater());
+    // base layer
+    this.sources = new Map([['loco', { w: 1, target: 1, rate: 8, t: 0, clip: null }]]);
+    this.baseKey = 'loco';
+    this.locoW = {}; this.phase = 0; this.idleT = 0; this.combatW = 0; this.turnW = 0;
+    // gait durations + measured heel-strike phases (shared phase sync)
+    this.gaitDur = {}; this.gaitPhase = {};
+    for (const name of BASE_CLIPS) {
+      const c = this.clips.get(name); if (!c) continue;
+      this.gaitDur[name] = c.duration;
+      this.gaitPhase[name] = GAIT_SPEED[name] ? footPhase(root, c, this.rig) : 0;
+    }
+    // action layer: [{name, e, t, w, target, rate, loop, dur, speed, ending}]
+    this.slots = [];
+    this.move = 0; // 0 = full-body actions, 1 = upper-body only (smoothed from locomotion)
+    this.proc = new ProceduralPose(root, this.rig, clips, { quality: this.quality, humanoid: this.humanoid });
+    this.lunge = null;
+    this.evaluate(0);
+  }
+
+  loadWater() {
+    if (this.waterLoaded) return this.clips.has('swim');
+    this.waterLoaded = true;
+    try { for (const clip of waterClips(this.gltfScene, this.height)) if (!this.clips.has(clip.name)) this.clips.set(clip.name, clip); } catch { /* optional */ }
+    return this.clips.has('swim');
+  }
+
+  /** Lazily build the lower/upper actions for a clip. */
+  entry(name) {
+    let e = this.entries.get(name);
+    if (e) return e;
+    const clip = this.clips.get(name);
+    if (!clip) return null;
+    const split = this.mask ? splitClip(clip, this.mask) : { lower: clip, upper: null };
+    const mk = c => { if (!c) return null; const a = this.mixer.clipAction(c); a.setLoop(LoopRepeat, Infinity); a.enabled = true; a.setEffectiveWeight(0); a.play(); return a; };
+    e = { name, clip, dur: clip.duration, lower: mk(split.lower), upper: mk(split.upper) };
+    this.entries.set(name, e);
+    return e;
+  }
+
+  // ------------------------------------------------------------------ public API (models.js compatible)
+  setState(name) {
+    if (this.state === name) return;
+    if (name === 'loco' && this.state === 'land' && this.stateT < (this.clips.get('land')?.duration ?? 0) * 0.6) return;
+    const prev = this.state;
+    this.state = name; this.stateT = 0;
+    if (name === 'dead' || name === 'dodge' || name === 'jump' || name === 'swim' || (name === 'loco' && prev === 'dead')) this.clearActions(name === 'dead' ? 0.12 : 0.08);
+    const key = STATE_SOURCE[name] ?? (this.has(resolveClip(name, this.has) ?? '') ? 'pose' : 'loco');
+    this.switchBase(key, name);
+  }
+
+  /** Play a one-shot (or looping cast_channel) on the action layer. opts: { loop, speed, blend, time } */
+  playAnim(name, opts = {}) {
+    if (this.state === 'dead' && name !== 'death' && name !== 'dead') return;
+    if (name === 'dead' || name === 'death') return this.setState('dead');
+    const clipName = resolveClip(name, this.has);
+    if (!clipName) return;
+    const top = this.slots.at(-1);
+    // An ordinary hit never cancels a swing or cast in flight: it lands as the additive flinch instead.
+    if (clipName === 'hit') {
+      if (top && !top.ending && (isCombatMove(top.name) || top.name === 'hit') && top.t < top.dur * 0.85) return;
+    }
+    if (isCombatMove(clipName)) this.combatHold = 3;
+    const e = this.entry(clipName); if (!e) return;
+    const loop = opts.loop ?? clipName === 'cast_channel';
+    const fade = actionFade(clipName);
+    const fin = opts.blend ?? fade.in;
+    for (const s of this.slots) { s.target = 0; s.rate = 1 / Math.max(0.02, fin); s.ending = true; }
+    const speed = Math.max(0.05, Math.abs(opts.speed ?? 1));
+    this.slots.push({ name: clipName, e, t: Math.min(opts.time ?? 0, e.dur), w: 0, target: 1, rate: 1 / Math.max(0.02, fin), loop, speed, dur: e.dur, out: fade.out, ending: false,
+      hold: loop ? Math.max(2.5, e.dur / speed) : e.dur / speed, age: 0 });
+    this.action = POSE_ACTIONS[clipName] ?? (isCombatMove(clipName) ? clipName : null);
+    this.lastMove = clipName;
+    return e;
+  }
+
+  /** Compatibility with the models.js animator (tests / tools call select(name).loop). Plays on the base layer. */
+  select(name) {
+    const clipName = resolveClip(name, this.has) ?? name;
+    if (STATE_SOURCE[name]) this.setState(name);
+    const e = this.entry(clipName);
+    return e?.lower ?? null;
+  }
+
+  /** Next basic-attack step (1..4) for this body, honouring the combo window. */
+  nextCombo(now) {
+    const max = this.clips.has('attack_4') ? 4 : 3;
+    return this.combo.next(now, max, step => this.clips.get(`attack_${step}`)?.duration ?? 0.6);
+  }
+
+  /** Directed bone-level flinch. (lx, lz) blow direction in body space, k 0..1. Heavy blows play hit_heavy/stagger. */
+  react(lx, lz, k = 0.5) {
+    if (this.state === 'dead') return;
+    this.proc.flinch(lx, lz, k);
+    const top = this.slots.at(-1);
+    const busy = top && !top.ending && isCombatMove(top.name) && top.t < top.dur * 0.7;
+    if (k < 0.8 || busy) return;
+    if (this.clips.has('stagger') || this.clips.has('hit_heavy')) this.playAnim(k >= 0.95 && this.clips.has('stagger') ? 'stagger' : 'hit_heavy');
+    else if (this.clips.has('hit')) this.playAnim('hit', { speed: 0.72 }); // no authored stagger: a slower, deeper hit
+  }
+
+  /** Presentation lunge (body-space metres along +Z) for a strike; read by juice-react via actor._lunge. */
+  strikeLunge(clipName) { const c = this.clips.get(clipName); return c ? { clip: clipName, dur: c.duration, contact: contactTime(clipName) ?? c.duration * 0.35 } : null; }
+
+  clearActions(fadeTime = 0.1) {
+    for (const s of this.slots) { s.target = 0; s.rate = 1 / Math.max(0.02, fadeTime); s.ending = true; }
+    this.action = null; this.channel = false;
+  }
+
+  switchBase(key, stateName) {
+    const prevKind = this.baseKey;
+    let src = this.sources.get(key);
+    if (!src) { src = { w: 0, target: 0, rate: 8, t: 0, clip: null }; this.sources.set(key, src); }
+    const fade = blendTime(prevKind, key);
+    for (const [k, s] of this.sources) { s.target = k === key ? 1 : 0; s.rate = 1 / Math.max(0.02, fade); }
+    src.t = 0; src.state = stateName;
+    this.setHandsFree?.(key === 'swim');
+    if (key === 'pose') src.clip = resolveClip(stateName, this.has);
+    this.baseKey = key;
+  }
+
+  // ------------------------------------------------------------------ frame
+  update(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) return false;
+    this.stateT += dt;
+    this.accum += dt;
+    if (this.accum + 1e-9 < this.interval) return false;
+    dt = this.accum; this.accum = 0;
+    this.combatHold = Math.max(0, this.combatHold - dt);
+    // jump_start → loop, land → loco
+    if (this.state === 'jump' && this.baseKey === 'jump' && this.stateT >= (this.clips.get('jump_start')?.duration ?? 0)) this.switchBase('fall', 'fall');
+    if (this.state === 'fall' && this.baseKey !== 'fall') this.switchBase('fall', 'fall');
+    if (this.state === 'land' && this.stateT >= (this.clips.get('land')?.duration ?? 0.2)) { this.state = 'loco'; this.stateT = 0; this.switchBase('loco', 'loco'); }
+    this.evaluate(dt);
+    return true;
+  }
+
+  evaluate(dt) {
+    // weights of base sources
+    for (const [k, s] of this.sources) {
+      s.w = approach(s.w, s.target, dt * s.rate);
+      if (s.w <= 0 && s.target <= 0 && k !== 'loco') this.sources.delete(k);
+    }
+    // action slots
+    let A = 0;
+    for (const s of this.slots) {
+      s.age += dt;
+      if (!s.ending) {
+        s.t += dt * s.speed;
+        if (s.loop) { if (s.t >= s.dur) s.t %= s.dur; if (s.age >= s.hold) { s.ending = true; s.target = 0; s.rate = 1 / s.out; } }
+        else if (s.t >= s.dur - s.out * s.speed * 0.6) { s.ending = true; s.target = 0; s.rate = 1 / s.out; }
+      } else if (!s.loop) s.t = Math.min(s.dur, s.t + dt * s.speed);
+      s.w = approach(s.w, s.target, dt * s.rate);
+      A += s.w;
+    }
+    for (let i = this.slots.length - 1; i >= 0; i--) { const s = this.slots[i]; if (s.w <= 0 && s.target <= 0) { this.zero(s.e); this.slots.splice(i, 1); } }
+    const top = this.slots.at(-1);
+    const live = top && !top.ending ? top : null;
+    this.action = live ? (POSE_ACTIONS[live.name] ?? (isCombatMove(live.name) ? live.name : null)) : null;
+    this.channel = !!live && live.name === 'cast_channel';
+    if (A > 1) { for (const s of this.slots) s.w /= A; A = 1; }
+    // full-body vs upper-body actions
+    const travelling = this.state !== 'loco' || this.speed > 0.6;
+    const wantMove = this.mask ? (this.state === 'dead' ? 0 : this.state !== 'loco' ? 1 : smooth01((this.speed - 0.35) / 1.4)) : 0;
+    this.move = dt > 0 ? damp(this.move, wantMove, travelling ? 14 : 8, dt) : wantMove;
+    const m = this.move;
+    const baseUpper = 1 - A, baseLower = 1 - A * (1 - m);
+
+    // base sources → clip weights
+    const want = this._want ??= new Map(); want.clear();
+    const addW = (name, w, t) => { if (w <= 1e-4 || !name) return; const e = this.entry(name); if (!e) return; const cur = want.get(e); if (cur) cur.w += w; else want.set(e, { w, t }); };
+    for (const [k, s] of this.sources) {
+      if (s.w <= 1e-4) continue;
+      if (k === 'loco') { this.locomotion(dt, s.w, addW); continue; }
+      s.t += dt;
+      let name;
+      if (k === 'jump') name = 'jump_start';
+      else if (k === 'fall') name = this.has('jump_loop') ? 'jump_loop' : 'jump_start';
+      else if (k === 'land') name = 'land';
+      else if (k === 'dodge') name = 'dodge';
+      else if (k === 'dead') name = 'death';
+      else if (k === 'swim') name = this.has('swim') ? (this.speed < 0.32 && this.has('tread_water') ? 'tread_water' : 'swim') : 'walk';
+      else name = s.clip;
+      if (!this.has(name)) name = 'idle';
+      const c = this.clips.get(name); if (!c) continue;
+      const once = ONCE_STATES.has(k);
+      const t = once ? Math.min(s.t, c.duration - 1e-4) : s.t % c.duration;
+      addW(name, s.w, t);
+    }
+    // write the mixer
+    const seen = this._seen ??= new Set(); seen.clear();
+    for (const [e, v] of want) {
+      seen.add(e);
+      this.set(e.lower, v.w * baseLower, v.t);
+      this.set(e.upper, v.w * baseUpper, v.t);
+    }
+    for (const s of this.slots) {
+      if (seen.has(s.e)) { // the same clip is also a base source (rare): action wins
+        const v = want.get(s.e); this.set(s.e.lower, v.w * baseLower + s.w * (1 - m), s.t); this.set(s.e.upper, v.w * baseUpper + s.w, s.t); continue;
+      }
+      seen.add(s.e);
+      this.set(s.e.lower, s.w * (1 - m), s.t);
+      this.set(s.e.upper, s.w, s.t);
+    }
+    for (const e of this.entries.values()) if (!seen.has(e)) this.zero(e);
+    this.proc.reset();
+    this.mixer.update(0);
+    this.proc.capture();
+    if (dt > 0) {
+      this.proc.apply(dt, {
+        state: this.state, speed: this.speed, yawVel: this.yawVel, lookAt: this.lookAt, lookWeight: this.lookWeight,
+        ground: this.ground, baseY: this.baseY ?? this.root.parent?.getWorldPosition?.(_tmp).y ?? 0, near: this.near,
+      });
+      this.poseHands?.(dt, top && !top.ending ? top.name : this.dominantBase(want));
+    }
+  }
+
+  dominantBase(want) { let best = null, bw = -1; for (const [e, v] of want) if (v.w > bw) { bw = v.w; best = e.name; } return best; }
+
+  set(action, w, t) {
+    if (!action) return;
+    if (w <= 1e-4) { if (action.weight !== 0) action.setEffectiveWeight(0); return; }
+    action.time = clamp(t, 0, action.getClip().duration - 1e-4);
+    action.setEffectiveWeight(w);
+  }
+  zero(e) { if (!e) return; if (e.lower && e.lower.weight) e.lower.setEffectiveWeight(0); if (e.upper && e.upper.weight) e.upper.setEffectiveWeight(0); }
+
+  /** Locomotion blend space with shared foot phase, turn-in-place stepping and the combat idle. */
+  locomotion(dt, sw, addW) {
+    const has = n => this.clips.has(n);
+    this.combatW = damp(this.combatW, this.combatHold > 0 ? 1 : 0, 3, dt);
+    const pivot = this.speed < 0.35 ? smooth01((Math.abs(this.yawVel) - 0.9) / 2.2) * 0.75 : 0;
+    this.turnW = damp(this.turnW, pivot, 10, dt);
+    const target = locomotionWeights({ speed: this.speed, forward: this.forward ?? (this.backwards ? -1 : 1), lateral: this.lateral ?? 0, combat: this.combatW, turn: this.turnW }, has);
+    // Smooth each clip's weight so direction flips cross through the blend instead of popping.
+    const lw = this.locoW;
+    for (const k in target) if (!(k in lw)) lw[k] = 0;
+    let sum = 0;
+    for (const k in lw) { lw[k] = dt > 0 ? damp(lw[k], target[k] ?? 0, 12, dt) : (target[k] ?? 0); if (lw[k] < 1e-3 && !(k in target)) delete lw[k]; else sum += lw[k]; }
+    if (sum <= 0) return;
+    const turnRate = Math.abs(this.yawVel) * 0.55 * this.turnW;
+    const rate = phaseRate(lw, this.gaitDur, this.speed, turnRate * GAIT_SPEED.walk);
+    this.phase = (this.phase + rate * dt) % 1;
+    this.idleT += dt;
+    for (const k in lw) {
+      const w = lw[k] / sum * sw;
+      const dur = this.gaitDur[k] ?? this.clips.get(k)?.duration ?? 1;
+      const t = GAIT_SPEED[k] ? ((this.phase + (this.gaitPhase[k] ?? 0)) % 1) * dur : this.idleT % dur;
+      addW(k, w, t);
+    }
+  }
+
+  dispose() { try { this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root); } catch { /* ignore */ } }
+}
+const _tmp = new Vector3();
+
+/**
+ * Swap a GLB body's animator for the layered graph. Hand-pose hooks installed by the costume code are carried over,
+ * and the graph is disposed with the body. Returns the graph (or null when the body has no clips).
+ */
+export function installAnimGraph(body, gltf, opts = {}) {
+  if (!body?.root || !gltf?.animations?.length) return null;
+  const old = body.animator;
+  const graph = new AnimGraph(body.root, gltf, { ...opts, height: body.height });
+  if (old) {
+    if (old.poseHands) graph.poseHands = old.poseHands;
+    if (old.setHandsFree) graph.setHandsFree = old.setHandsFree;
+    // The replaced animator's idle must not keep a binding on the skeleton.
+    old.interval = Infinity;
+  }
+  body.animator = graph;
+  const dispose = body.dispose.bind(body);
+  body.dispose = () => { graph.dispose(); dispose(); };
+  return graph;
+}

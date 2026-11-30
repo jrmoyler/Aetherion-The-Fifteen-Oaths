@@ -5,16 +5,21 @@ import { Bus } from '../core/bus.js';
 import { initVFX, ELEMENT_STYLES } from './vfx.js';
 import { SOURCE_ABILITY_IDS } from './source-abilities.js';
 
-test('cosmetic impacts remain bounded and never move actors', async()=>{
+test('cosmetic effects remain bounded and never move actors', async()=>{
   const scene=new Scene();let tick;const vfx=await initVFX({scene,addUpdate(fn){tick=fn;}});
   const position=new Vector3(3,4,5), target=new Vector3(10,4,15);
-  const caster={position};for(let i=0;i<90;i++)vfx.play('basic:ninja',{caster,target,element:'frost'});
+  const caster={position};for(let i=0;i<90;i++)vfx.play('burst:frost',{caster,target,element:'frost'});
   assert.equal(vfx.activeCount,64);
+  for(let i=0;i<90;i++)vfx.play('basic:ninja',{caster,target,element:'frost'});
+  assert.ok(vfx.fxStats.trails<=8,'weapon trails come from a fixed pool');
   tick(.08);assert.deepEqual(position.toArray(),[3,4,5]);assert.deepEqual(target.toArray(),[10,4,15]);
-  vfx.stopAll();assert.equal(vfx.activeCount,0);
-  for(const element of Object.keys(ELEMENT_STYLES))vfx.impact(element,position);
-  assert.equal(vfx.activeCount,15);for(let i=0;i<15;i++)tick(.1);
-  assert.equal(vfx.activeCount,0);vfx.dispose();assert.equal(scene.children.length,0);
+  vfx.stopAll();assert.equal(vfx.activeCount,0);assert.equal(vfx.fxStats.effects,0);assert.equal(vfx.fxStats.trails,0);
+  for(const element of Object.keys(ELEMENT_STYLES))vfx.impact(element,position,1);
+  assert.ok(vfx.fxStats.flashes>0&&vfx.fxStats.decals>0);
+  for(let i=0;i<110;i++)tick(.1);
+  assert.equal(vfx.fxStats.effects,0,'every impact layer, decals included, retires');
+  assert.equal(vfx.fxStats.decals,0);assert.equal(vfx.fxStats.lights,0);
+  vfx.dispose();assert.equal(scene.children.length,0);
 });
 
 test('source casts use original geometry and source pool eviction cannot cancel a reused instance',async()=>{
@@ -66,41 +71,38 @@ test('three original boosts bind and restore body material hooks through cast ca
   vfx.dispose();assert.deepEqual(caster.position.toArray(),[2,5,3]);
 });
 
-test('confirmed impacts expand and projectiles carry a bounded directional trail', async () => {
-  const scene = new Scene(), camera = new PerspectiveCamera(); let tick;
+test('confirmed impacts expand and projectiles carry a ribbon that catches up after arrival', async () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(); camera.position.set(0, 5, 12); let tick;
   const vfx = await initVFX({ scene, camera, addUpdate(fn) { tick = fn; } });
   vfx.play('basic:sorcerer', { element: 'fire', pos: new Vector3(), target: new Vector3(10, 0, 0) });
-  const projectile = scene.getObjectByName('CombatEffect:projectile:fire');
-  assert.ok(projectile, 'explicit element is respected for basic attacks');
-  const wake = projectile.getObjectByName('ProjectileWake');
-  assert.ok(wake);
-  vfx.impact('earth', new Vector3(3, 0, 2));
-  const wave = scene.getObjectByName('ImpactShockwave');
-  tick(.05); const first = wave.scale.x;
-  tick(.05); assert.ok(wave.scale.x > first);
-  const length = wake.material.uniforms.lengthTravelled.value;
-  assert.ok(length > 0 && length <= projectile.position.x, 'wake is limited to distance already travelled');
-  assert.deepEqual(wake.material.uniforms.direction.value.toArray(), [1, 0, 0]);
-  for (let i = 0; i < 5; i++) tick(.1);
-  assert.equal(wake.visible, false, 'the tail catches up after arrival');
+  const ribbon = scene.getObjectByName('ActionFX').children.find(o => o.name === 'FxProjectileRibbon');
+  assert.ok(ribbon, 'basic bolts draw a projectile ribbon');
+  vfx.impact('earth', new Vector3(3, 0, 2), .65);
+  const wave = scene.getObjectByName('ActionFX').children.find(o => o.name.startsWith('FxShockRing') && o.visible);
+  assert.ok(wave, 'a medium hit lays a shock ring');
+  tick(.05); const first = wave.material.uniforms.uFront.value;
+  tick(.05); assert.ok(wave.material.uniforms.uFront.value > first);
+  assert.equal(ribbon.visible, true);
+  for (let i = 0; i < 8; i++) tick(.1);
+  assert.equal(ribbon.visible, false, 'the ribbon tail catches up after arrival');
   vfx.dispose(); assert.equal(scene.children.length, 0);
 });
 
-test('confirmed strikes tilt to the ground, scale streaks by quality and preserve remote melee shape', async () => {
+test('confirmed strikes tilt to the ground, scale sparks by quality and draw melee as a weapon trail', async () => {
   const scene = new Scene();
   let tick;
   const vfx = await initVFX({scene, world: {heightAt: x => x * .4}, quality: {particles: .35}, addUpdate(fn){ tick = fn; }});
-  vfx.castEffect({id:'basic/ninja', kind:'basic'}, {element:'earth'});
-  assert.ok(scene.getObjectByName('MeleeArc'));
-  vfx.impact('fire', new Vector3());
-  const wave = scene.getObjectByName('ImpactShockwave');
-  const normal = new Vector3(0, 0, 1).applyQuaternion(wave.quaternion);
+  assert.equal(vfx.fx.tier.name, 'low');
+  vfx.castEffect({id:'basic/ninja', kind:'basic'}, {element:'earth', caster: {position: new Vector3()}, dir: {x: 0, z: 1}});
+  tick(.1); tick(.05);
+  const trail = scene.getObjectByName('ActionFX').children.find(o => o.name === 'FxWeaponTrail' && o.visible);
+  assert.ok(trail, 'melee swings leave a ribbon');
+  vfx.impact('fire', new Vector3(), .65);
+  const wave = scene.getObjectByName('ActionFX').children.find(o => o.name.startsWith('FxShockRing') && o.visible);
+  const normal = new Vector3(0, 1, 0).applyQuaternion(wave.quaternion);
   assert.ok(normal.distanceTo(new Vector3(-.4, 1, 0).normalize()) < 1e-6);
-  const spray = scene.getObjectByName('ImpactSpray');
-  assert.equal(spray.geometry.attributes.position.count, 12);
-  tick(.1);
-  const p = spray.geometry.attributes.position;
-  assert.ok(p.getY(0) > p.getY(1), 'streak spans an earlier point on its flight path');
+  assert.equal(vfx.fxStats.sparks, 5, 'low tier keeps a third of the sparks');
+  assert.equal(vfx.fxStats.lights, 0, 'low tier never borrows point lights');
   vfx.dispose();
 });
 

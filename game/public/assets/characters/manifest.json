@@ -6,7 +6,7 @@
   "file": "oath-01-ninja.glb",
   "height": 1.809,
   "build_seconds": 157.7,
-  "bytes": 3315176,
+  "bytes": 3712808,
   "tris": 24073,
   "clips": [
    "idle",
@@ -24,16 +24,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-01-sorcerer",
@@ -42,7 +52,7 @@
   "file": "oath-01-sorcerer.glb",
   "height": 1.614,
   "build_seconds": 209.7,
-  "bytes": 2886064,
+  "bytes": 3280360,
   "tris": 26098,
   "clips": [
    "idle",
@@ -60,16 +70,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-02-ninja",
@@ -77,8 +97,8 @@
   "cls": "ninja",
   "file": "oath-02-ninja.glb",
   "height": 1.726,
-  "build_seconds": 116.0,
-  "bytes": 3474328,
+  "build_seconds": 116,
+  "bytes": 3869948,
   "tris": 24067,
   "clips": [
    "idle",
@@ -96,16 +116,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-02-sorcerer",
@@ -114,7 +144,7 @@
   "file": "oath-02-sorcerer.glb",
   "height": 2.045,
   "build_seconds": 241.7,
-  "bytes": 2787848,
+  "bytes": 3191056,
   "tris": 24051,
   "clips": [
    "idle",
@@ -132,16 +162,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-03-ninja",
@@ -150,7 +190,7 @@
   "file": "oath-03-ninja.glb",
   "height": 1.992,
   "build_seconds": 122.9,
-  "bytes": 2455892,
+  "bytes": 2857456,
   "tris": 24100,
   "clips": [
    "idle",
@@ -168,16 +208,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-03-sorcerer",
@@ -186,7 +236,7 @@
   "file": "oath-03-sorcerer.glb",
   "height": 1.708,
   "build_seconds": 170.3,
-  "bytes": 2759960,
+  "bytes": 3155868,
   "tris": 26087,
   "clips": [
    "idle",
@@ -204,16 +254,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-04-ninja",
@@ -222,7 +282,7 @@
   "file": "oath-04-ninja.glb",
   "height": 1.725,
   "build_seconds": 72.7,
-  "bytes": 2683456,
+  "bytes": 3079068,
   "tris": 24126,
   "clips": [
    "idle",
@@ -240,16 +300,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-04-sorcerer",
@@ -258,7 +328,7 @@
   "file": "oath-04-sorcerer.glb",
   "height": 1.774,
   "build_seconds": 96.2,
-  "bytes": 2677432,
+  "bytes": 3074016,
   "tris": 26090,
   "clips": [
    "idle",
@@ -276,16 +346,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-05-ninja",
@@ -293,8 +373,8 @@
   "cls": "ninja",
   "file": "oath-05-ninja.glb",
   "height": 1.836,
-  "build_seconds": 110.0,
-  "bytes": 2830236,
+  "build_seconds": 110,
+  "bytes": 3227876,
   "tris": 25099,
   "clips": [
    "idle",
@@ -312,16 +392,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-05-sorcerer",
@@ -330,7 +420,7 @@
   "file": "oath-05-sorcerer.glb",
   "height": 1.74,
   "build_seconds": 112.4,
-  "bytes": 2608604,
+  "bytes": 3004480,
   "tris": 26072,
   "clips": [
    "idle",
@@ -348,16 +438,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-06-ninja",
@@ -366,7 +466,7 @@
   "file": "oath-06-ninja.glb",
   "height": 1.747,
   "build_seconds": 56.8,
-  "bytes": 2706700,
+  "bytes": 3102676,
   "tris": 23925,
   "clips": [
    "idle",
@@ -384,16 +484,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-06-sorcerer",
@@ -402,7 +512,7 @@
   "file": "oath-06-sorcerer.glb",
   "height": 1.975,
   "build_seconds": 114.7,
-  "bytes": 2688072,
+  "bytes": 3089928,
   "tris": 26089,
   "clips": [
    "idle",
@@ -420,16 +530,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-07-ninja",
@@ -438,7 +558,7 @@
   "file": "oath-07-ninja.glb",
   "height": 1.856,
   "build_seconds": 106.2,
-  "bytes": 2971936,
+  "bytes": 3370516,
   "tris": 25064,
   "clips": [
    "idle",
@@ -456,16 +576,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-07-sorcerer",
@@ -474,7 +604,7 @@
   "file": "oath-07-sorcerer.glb",
   "height": 1.584,
   "build_seconds": 115.8,
-  "bytes": 2999892,
+  "bytes": 3393132,
   "tris": 25462,
   "clips": [
    "idle",
@@ -492,16 +622,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-08-ninja",
@@ -510,7 +650,7 @@
   "file": "oath-08-ninja.glb",
   "height": 1.792,
   "build_seconds": 99.2,
-  "bytes": 2586040,
+  "bytes": 2982760,
   "tris": 24715,
   "clips": [
    "idle",
@@ -528,16 +668,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-08-sorcerer",
@@ -546,7 +696,7 @@
   "file": "oath-08-sorcerer.glb",
   "height": 1.77,
   "build_seconds": 108.2,
-  "bytes": 3103436,
+  "bytes": 3500016,
   "tris": 25933,
   "clips": [
    "idle",
@@ -564,16 +714,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-09-ninja",
@@ -582,7 +742,7 @@
   "file": "oath-09-ninja.glb",
   "height": 1.785,
   "build_seconds": 61.4,
-  "bytes": 2985088,
+  "bytes": 3381328,
   "tris": 24072,
   "clips": [
    "idle",
@@ -600,16 +760,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-09-sorcerer",
@@ -618,7 +788,7 @@
   "file": "oath-09-sorcerer.glb",
   "height": 1.829,
   "build_seconds": 123.5,
-  "bytes": 2617900,
+  "bytes": 3015776,
   "tris": 26097,
   "clips": [
    "idle",
@@ -636,16 +806,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-10-ninja",
@@ -654,7 +834,7 @@
   "file": "oath-10-ninja.glb",
   "height": 2.198,
   "build_seconds": 170.4,
-  "bytes": 3523716,
+  "bytes": 3929476,
   "tris": 27852,
   "clips": [
    "idle",
@@ -672,16 +852,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-10-sorcerer",
@@ -690,7 +880,7 @@
   "file": "oath-10-sorcerer.glb",
   "height": 1.614,
   "build_seconds": 131.3,
-  "bytes": 2797036,
+  "bytes": 3191324,
   "tris": 28097,
   "clips": [
    "idle",
@@ -708,16 +898,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-11-ninja",
@@ -725,8 +925,8 @@
   "cls": "ninja",
   "file": "oath-11-ninja.glb",
   "height": 1.731,
-  "build_seconds": 77.0,
-  "bytes": 2636708,
+  "build_seconds": 77,
+  "bytes": 3032312,
   "tris": 24065,
   "clips": [
    "idle",
@@ -744,16 +944,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-11-sorcerer",
@@ -762,7 +972,7 @@
   "file": "oath-11-sorcerer.glb",
   "height": 1.927,
   "build_seconds": 124.3,
-  "bytes": 2367552,
+  "bytes": 2767996,
   "tris": 24084,
   "clips": [
    "idle",
@@ -780,16 +990,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-12-ninja",
@@ -798,7 +1018,7 @@
   "file": "oath-12-ninja.glb",
   "height": 1.872,
   "build_seconds": 84.8,
-  "bytes": 2869624,
+  "bytes": 3268888,
   "tris": 24874,
   "clips": [
    "idle",
@@ -816,16 +1036,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-12-sorcerer",
@@ -834,7 +1064,7 @@
   "file": "oath-12-sorcerer.glb",
   "height": 1.752,
   "build_seconds": 121.6,
-  "bytes": 3023212,
+  "bytes": 3419412,
   "tris": 25896,
   "clips": [
    "idle",
@@ -852,16 +1082,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-13-ninja",
@@ -870,7 +1110,7 @@
   "file": "oath-13-ninja.glb",
   "height": 1.811,
   "build_seconds": 63.9,
-  "bytes": 2532224,
+  "bytes": 2929848,
   "tris": 24118,
   "clips": [
    "idle",
@@ -888,16 +1128,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-13-sorcerer",
@@ -906,7 +1156,7 @@
   "file": "oath-13-sorcerer.glb",
   "height": 1.761,
   "build_seconds": 52.9,
-  "bytes": 2422556,
+  "bytes": 2818776,
   "tris": 24115,
   "clips": [
    "idle",
@@ -924,16 +1174,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-14-ninja",
@@ -942,7 +1202,7 @@
   "file": "oath-14-ninja.glb",
   "height": 1.832,
   "build_seconds": 68.2,
-  "bytes": 2597992,
+  "bytes": 2995636,
   "tris": 25102,
   "clips": [
    "idle",
@@ -960,16 +1220,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-14-sorcerer",
@@ -978,7 +1248,7 @@
   "file": "oath-14-sorcerer.glb",
   "height": 1.723,
   "build_seconds": 69.5,
-  "bytes": 2709688,
+  "bytes": 3105604,
   "tris": 27118,
   "clips": [
    "idle",
@@ -996,16 +1266,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-15-ninja",
@@ -1014,7 +1294,7 @@
   "file": "oath-15-ninja.glb",
   "height": 1.766,
   "build_seconds": 106.2,
-  "bytes": 3215384,
+  "bytes": 3611336,
   "tris": 25876,
   "clips": [
    "idle",
@@ -1032,16 +1312,26 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  },
  {
   "id": "oath-15-sorcerer",
@@ -1050,7 +1340,7 @@
   "file": "oath-15-sorcerer.glb",
   "height": 1.926,
   "build_seconds": 94.5,
-  "bytes": 2704024,
+  "bytes": 3104124,
   "tris": 26927,
   "clips": [
    "idle",
@@ -1068,15 +1358,25 @@
    "attack_1",
    "attack_2",
    "attack_3",
+   "attack_4",
+   "heavy_slam",
+   "dash_strike",
    "cast_channel",
    "cast_release",
    "cast_aoe",
+   "cast_projectile",
+   "cast_buff",
    "hit",
+   "hit_heavy",
+   "stagger",
    "death",
    "interact",
    "emote_bow",
-   "sit"
+   "sit",
+   "victory"
   ],
-  "refinementVersion": 1
+  "refinementVersion": 1,
+  "bones": 41,
+  "animForgeVersion": 2
  }
 ]

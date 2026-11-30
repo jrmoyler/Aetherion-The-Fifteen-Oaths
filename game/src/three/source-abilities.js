@@ -253,6 +253,8 @@ export async function createSourceAbilities(ctx) {
   function stopAll(){for(const h of [...handles])h.stop();for(const s of [...sessions.values()])clearSession(s);targetReactions.reset();boostAuras.reset();lights.reset();}
   return { cast, update, stopAll, dispose(){stopAll();lights.dispose();farDepth.dispose();root.removeFromParent();},
     get activeCount(){return [...handles].filter(h=>!h.done).length;},
+    /** Additive hook: the shared point-light pool, borrowed (a few at a time) by the action-FX layer. */
+    get lightPool(){return lights;},
     get stats(){return { supportedIds:SOURCE_ABILITY_IDS, loadedPacks:Object.keys(modules), active:handles.size, sessions:sessions.size, models:Object.keys(models) };},
   };
 }

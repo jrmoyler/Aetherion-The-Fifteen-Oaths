@@ -217,9 +217,9 @@ export async function init(ctx) {
       if (ab.kind === 'basic') anim = ab.shape === 'melee' ? `attack_${(state.combo++ % 3) + 1}` : 'cast_release';
       else if (castTime >= 0.4) anim = 'cast_channel';
       else anim = ab.shape === 'zone' ? 'cast_aoe' : 'cast_release';
-      try { p.playAnim?.(anim, { speed: 1 }); p.lastActionAt = now / 1000; } catch { /* optional */ }
+      try { p.playAnim?.(anim, { speed: 1, ability: ab, ultimate: slot === 5, target: tgt ?? aim }); p.lastActionAt = now / 1000; } catch { /* optional */ }
       cancelRelease();
-      if (castTime >= 0.4) releaseTimer = setTimeout(() => { releaseTimer = null; if (p.alive === false || p !== player()) return; try { p.playAnim?.(ab.shape === 'zone' ? 'cast_aoe' : 'cast_release'); } catch { /* ignore */ } }, castTime * 1000);
+      if (castTime >= 0.4) releaseTimer = setTimeout(() => { releaseTimer = null; if (p.alive === false || p !== player()) return; try { p.playAnim?.(ab.shape === 'zone' ? 'cast_aoe' : 'cast_release', { ability: ab, ultimate: slot === 5 }); } catch { /* ignore */ } }, castTime * 1000);
       // visuals
       const element = ab.element ?? elementOfActor(p) ?? OATH_BY_ID[state.character?.oath]?.element ?? 'arcane';
       const ult = slot === 5;

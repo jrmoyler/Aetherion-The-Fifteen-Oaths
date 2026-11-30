@@ -2,6 +2,9 @@ import { setTravelDirection } from './character/locomotion.js';
 // Actor: one character/creature in the world (local player, remote player, mob, NPC).
 import { Group } from 'three';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
+import { selectMove, isStrike, lungeDistance } from './anim-moves.js';
+import { contactTime } from './combat-clips.js';
+import { startLunge } from './juice-react.js';
 
 const KIND = { p: 'player', m: 'mob', n: 'npc' };
 export const INTERP_DELAY = 0.12;
@@ -52,10 +55,40 @@ export class Actor {
     if (!s) return this.root;
     return s[`socket.${name}`] ?? s[name] ?? (name === 'chest' ? s['socket.chest'] : null) ?? this.root;
   }
+  /**
+   * Play a move. With `opts.ability` (catalog entry) the move is chosen from the ability's shape/school
+   * (anim-moves.selectMove): basic melee runs the attack_1→4 combo, zones slam or cast_aoe, lines throw or dash,
+   * buffs cast_buff. A plain 'attack_N' / 'attack' request also continues the combo. Melee strikes add a short
+   * presentation lunge toward `opts.target` (an Actor or {x,z}); the sim position is never touched.
+   */
   playAnim(name, opts = {}) {
     if (!this.body) return;
-    this.lastActionAt = performance.now() / 1000;
-    this.body.animator.playAnim(name, opts);
+    const now = performance.now() / 1000;
+    this.lastActionAt = now;
+    const an = this.body.animator;
+    const has = an.has ? n => an.has(n) : () => true;
+    let clip = name;
+    if (name !== 'cast_channel' && (opts.ability || /^attack(_\d)?$/.test(name))) {
+      const ab = opts.ability ?? { kind: 'basic', shape: 'melee' };
+      const melee = ab.kind === 'basic' && (ab.shape === 'melee' || this.kind === 'mob');
+      const comboStep = melee && an.nextCombo ? an.nextCombo(now) : +(name.match(/_(\d)$/)?.[1] ?? 1);
+      clip = selectMove(ab, { cls: this.cls, ultimate: !!opts.ultimate, has, comboStep }).clip;
+      // Remote sorcerer casts arrive as release requests: keep an explicit cast_aoe / cast_release choice when the
+      // ability itself is unknown.
+      if (!opts.ability && this.kind === 'mob') clip = has('attack') ? 'attack' : clip;
+    }
+    an.playAnim(clip, opts);
+    this.lastMove = clip;
+    if (isStrike(clip) && this.alive !== false) this.lungeFor(clip, opts.target);
+  }
+  lungeFor(clip, target) {
+    const body = this.body; if (!body) return;
+    const t = target?.position ?? target ?? null;
+    const gap = t && Number.isFinite(t.x) ? Math.hypot(t.x - this.root.position.x, t.z - this.root.position.z) : Infinity;
+    const reach = (this.radius ?? 0.4) + (target?.radius ?? 0.45) * (target?.root?.scaling?.x || 1) + 0.15;
+    const dist = lungeDistance(clip === 'attack' ? 'attack' : clip, gap, reach);
+    const dur = body.animator.clips?.get?.(clip)?.duration ?? 0.6;
+    startLunge(this, dist, contactTime(clip) ?? dur * 0.35, dur);
   }
   /** facing helper for combat (local player) */
   faceToward(x, z, dur) { if (this.controller) this.controller.faceToward(x, z, dur); else this.targetRy = Math.atan2(x - this.root.position.x, z - this.root.position.z); }

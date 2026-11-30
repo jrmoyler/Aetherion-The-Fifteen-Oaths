@@ -1,0 +1,190 @@
+// Procedural pose layer, applied after the mixer each evaluated frame (presentation only):
+//   lean into turns and on starts/stops · directed additive hit flinch · head/spine look-at ·
+//   two-bone foot IK with hip drop on uneven ground · spring secondary motion on helper bones.
+// Every stage discovers its bones by name (anim-rig.js) and silently skips what a rig does not have.
+// Phones (q=low) run lean + flinch only; IK, look-at and springs are skipped there and for distant actors.
+import { Quaternion, Vector3 } from 'three';
+import { Spring, clamp, damp } from './anim-blend.js';
+import { applyWorldRotation, legIK } from './anim-ik.js';
+import { springParams, norm } from './anim-rig.js';
+
+const UP = new Vector3(0, 1, 0);
+const _q = new Quaternion(), _q2 = new Quaternion(), _bq = new Quaternion(), _inv = new Quaternion();
+const _v = new Vector3(), _v2 = new Vector3(), _fwd = new Vector3(), _left = new Vector3();
+const _f = { L: new Vector3(), R: new Vector3() }, _t = new Vector3(), _n = new Vector3(), _pole = new Vector3();
+
+export class ProceduralPose {
+  constructor(root, rig, clips, { quality = 'high', humanoid = true } = {}) {
+    this.root = root; this.rig = rig; this.humanoid = humanoid;
+    this.full = quality !== 'low';
+    // The mixer only rewrites a property when its animated value changed since the last frame, so anything this
+    // layer writes would otherwise stick (and accumulate). Every bone it may touch is snapshotted right after the
+    // mixer evaluates and restored before the next evaluation; untracked helper bones thus stay at bind + spring.
+    const touched = new Set([rig.hips, ...rig.spine, rig.neck, rig.head].filter(Boolean));
+    for (const side of ['L', 'R']) { const l = rig.legs[side]; if (l) { touched.add(l.thigh); touched.add(l.shin); touched.add(l.foot); } }
+    for (const chain of rig.springs) for (const b of chain) touched.add(b);
+    this.rest = [...touched].map(b => ({ b, q: b.quaternion.clone(), p: b.position.clone() }));
+    void clips;
+    // Lean / flinch / look springs.
+    this.roll = new Spring(60); this.pitch = new Spring(60);
+    this.hitP = new Spring(150, 11); this.hitR = new Spring(150, 11);
+    this.look = { yaw: 0, pitch: 0, w: 0 };
+    this.ik = { w: 0, drop: 0, off: { L: 0, R: 0 } };
+    this.springs = rig.springs.map(chain => chain.map(b => ({ b, tip: null, vel: new Vector3(), p: springParams(norm(b.name)), child: b.children.find(c => c.isBone) ?? null })));
+    this.lastSpeed = 0;
+  }
+
+  /** Undo last frame's procedural edits (back to the animated pose) before the mixer evaluates. */
+  reset() { for (const r of this.rest) { r.b.quaternion.copy(r.q); r.b.position.copy(r.p); } }
+  /** Snapshot the freshly evaluated animated pose. */
+  capture() { for (const r of this.rest) { r.q.copy(r.b.quaternion); r.p.copy(r.b.position); } }
+
+  /** Directed flinch: (lx, lz) blow direction in body space (+z forward, +x left), k severity 0..1. */
+  flinch(lx, lz, k) {
+    const s = 7 * clamp(k, 0, 1.4);
+    this.hitP.kick(lz * s); this.hitR.kick(-lx * s);
+  }
+
+  /**
+   * @param {number} dt  evaluated step
+   * @param {object} o   { state, speed, yawVel, lookAt:Vector3|null, lookWeight, ground(x,z,y), baseY, near, ikWeight }
+   */
+  apply(dt, o) {
+    if (!(dt > 0)) return;
+    const root = this.root, rig = this.rig;
+    root.updateWorldMatrix(true, true);
+    root.getWorldQuaternion(_bq);
+    _fwd.set(0, 0, 1).applyQuaternion(_bq); _left.set(1, 0, 0).applyQuaternion(_bq);
+    const alive = o.state !== 'dead';
+    // ---- lean into turns (roll) and onto acceleration (pitch)
+    const accel = (o.speed - this.lastSpeed) / dt; this.lastSpeed = o.speed;
+    const loco = o.state === 'loco' && alive;
+    const roll = loco ? clamp(-o.speed * o.yawVel * 0.016, -0.2, 0.2) : 0;
+    const pitch = loco ? clamp(accel * 0.018, -0.1, 0.13) + clamp(o.speed * 0.006, 0, 0.05) : 0;
+    const r = this.roll.step(roll, dt), p = this.pitch.step(pitch, dt);
+    const hp = this.hitP.step(0, dt), hr = this.hitR.step(0, dt);
+    if (this.humanoid && rig.spine.length) {
+      if (rig.hips && Math.abs(r) > 1e-4) applyWorldRotation(rig.hips, _q.setFromAxisAngle(_fwd, r * 0.6));
+      const n = rig.spine.length;
+      for (const b of rig.spine) {
+        _q.setFromAxisAngle(_left, (p + hp) / n);
+        _q2.setFromAxisAngle(_fwd, (r * 0.4 + hr) / n);
+        applyWorldRotation(b, _q.premultiply(_q2));
+      }
+      if (rig.neck && (Math.abs(hp) + Math.abs(hr)) > 1e-3) applyWorldRotation(rig.neck, _q.setFromAxisAngle(_left, -hp * 0.35)); // head lags the chest
+    } else if (rig.spine.length && (Math.abs(hp) + Math.abs(hr)) > 1e-4) {
+      // Creatures: flinch through the spine only.
+      for (const b of rig.spine) applyWorldRotation(b, _q.setFromAxisAngle(_left, hp * 0.4).premultiply(_q2.setFromAxisAngle(_fwd, hr * 0.4)));
+    }
+    if (!this.full || !o.near) { this.look.w = 0; this.ik.w = 0; return; }
+    this.lookAt(dt, o, alive);
+    if (this.humanoid && rig.biped) this.feet(dt, o, alive);
+    if (this.springs.length) this.secondary(dt);
+  }
+
+  lookAt(dt, o, alive) {
+    const rig = this.rig, L = this.look;
+    const { chain, share } = this.lookChain ??= (() => {
+      const c = [...rig.spine.slice(1), rig.neck, rig.head].filter(Boolean);
+      const spines = c.filter(b => b !== rig.neck && b !== rig.head);
+      const raw = c.map(b => (b === rig.head ? (rig.neck ? 0.4 : 0.6) : b === rig.neck ? 0.3 : 0.3 / spines.length));
+      const total = raw.reduce((x, y) => x + y, 0);
+      return { chain: c, share: raw.map(v => v / total) };
+    })();
+    if (!chain.length || !rig.head) return;
+    let wantW = 0, yaw = L.yaw, pitch = L.pitch;
+    if (o.lookAt && alive) {
+      rig.head.getWorldPosition(_v);
+      _v2.subVectors(o.lookAt, _v);
+      _inv.copy(_bq).invert(); _v2.applyQuaternion(_inv);
+      const horiz = Math.hypot(_v2.x, _v2.z);
+      const y = Math.atan2(_v2.x, _v2.z), pt = Math.atan2(_v2.y, Math.max(0.3, horiz));
+      // Fade out for targets behind the shoulder instead of snapping the neck round.
+      wantW = (o.lookWeight ?? 1) * clamp((2.3 - Math.abs(y)) / 0.6, 0, 1);
+      yaw = clamp(y, -1.2, 1.2); pitch = clamp(pt, -0.55, 0.45);
+    }
+    L.w = damp(L.w, wantW, 6, dt); L.yaw = damp(L.yaw, yaw, 9, dt); L.pitch = damp(L.pitch, pitch, 9, dt);
+    if (L.w < 1e-3) return;
+    for (let i = 0; i < chain.length; i++) {
+      const k = share[i] * L.w;
+      _q.setFromAxisAngle(UP, L.yaw * k);
+      _q2.setFromAxisAngle(_left, -L.pitch * k);
+      applyWorldRotation(chain[i], _q.multiply(_q2));
+    }
+  }
+
+  feet(dt, o, alive) {
+    const rig = this.rig, ik = this.ik;
+    const planted = alive && (o.state === 'loco' || o.state === 'land' || o.state === 'emote');
+    const want = planted && o.ground ? (o.ikWeight ?? 1) * (o.speed > 3 ? 0.65 : 1) : 0;
+    ik.w = damp(ik.w, want, 10, dt);
+    if (ik.w < 0.01 || !o.ground) { ik.drop = 0; ik.off.L = ik.off.R = 0; return; }
+    const baseY = o.baseY;
+    let lo = 0;
+    for (const side of ['L', 'R']) {
+      const leg = rig.legs[side];
+      leg.foot.getWorldPosition(_f[side]);
+      let g = o.ground(_f[side].x, _f[side].z, baseY + 0.6);
+      if (!Number.isFinite(g)) g = baseY;
+      ik.off[side] = damp(ik.off[side], clamp(g - baseY, -0.42, 0.42), 16, dt);
+      lo = Math.min(lo, ik.off[side]);
+    }
+    ik.drop = damp(ik.drop, lo, 14, dt);
+    // Hip drop: lower the pelvis so the downhill foot can reach; the uphill knee bends instead.
+    if (rig.hips && ik.drop < -1e-3) {
+      const parent = rig.hips.parent;
+      _v.set(0, ik.drop * ik.w, 0);
+      if (parent) { parent.getWorldQuaternion(_q); _v.applyQuaternion(_q.invert()); parent.getWorldScale(_v2); _v.divide(_v2); }
+      rig.hips.position.add(_v);
+      rig.hips.updateMatrixWorld(true);
+    }
+    for (const side of ['L', 'R']) {
+      const leg = rig.legs[side];
+      _t.copy(_f[side]); _t.y += ik.off[side];
+      leg.shin.getWorldPosition(_pole).sub(_f[side]).add(_fwd); // knee keeps pointing forward-ish
+      legIK(leg, _t, _pole, ik.w);
+      // Ankle: tilt the planted foot onto the slope.
+      const lift = _f[side].y - baseY;
+      if (lift < 0.16 && o.ground) {
+        const x = _t.x, z = _t.z, e = 0.18, gy = _t.y - lift;
+        const hx = o.ground(x + e, z, gy + 0.5) - o.ground(x - e, z, gy + 0.5);
+        const hz = o.ground(x, z + e, gy + 0.5) - o.ground(x, z - e, gy + 0.5);
+        if (Number.isFinite(hx) && Number.isFinite(hz)) {
+          _n.set(-hx / (2 * e), 1, -hz / (2 * e)).normalize();
+          if (_n.y > 0.7) {
+            _q.setFromUnitVectors(UP, _n).slerp(_q2.identity(), 1 - 0.75 * ik.w * (1 - lift / 0.16));
+            applyWorldRotation(leg.foot, _q);
+          }
+        }
+      }
+    }
+  }
+
+  secondary(dt) {
+    const h = Math.min(dt, 1 / 30);
+    for (const chain of this.springs) for (const s of chain) {
+      const b = s.b;
+      b.getWorldPosition(_v);
+      // Animated tip: the child joint, or a short virtual tip along the bone's local +Y.
+      if (s.child) s.child.getWorldPosition(_v2); else _v2.set(0, 0.12, 0).applyMatrix4(b.matrixWorld);
+      if (!s.tip || s.tip.distanceTo(_v2) > 2) { s.tip = _v2.clone(); s.vel.set(0, 0, 0); continue; }
+      const { k, c, max, g } = s.p;
+      let n = Math.max(1, Math.ceil(dt / h)); const st = dt / n;
+      while (n--) {
+        s.vel.addScaledVector(_t.subVectors(_v2, s.tip), k * st).addScaledVector(s.vel, -c * st);
+        s.vel.y -= 9.8 * g * st;
+        s.tip.addScaledVector(s.vel, st);
+      }
+      // Rotate the bone toward the simulated tip, limited to `max` radians from the animated pose.
+      _t.subVectors(_v2, _v).normalize(); _n.subVectors(s.tip, _v);
+      const len = _n.length(); if (len < 1e-5) continue;
+      _n.multiplyScalar(1 / len);
+      _q.setFromUnitVectors(_t, _n);
+      const ang = 2 * Math.acos(clamp(_q.w, -1, 1));
+      if (ang > max) _q.slerp(_q2.identity(), 1 - max / ang);
+      applyWorldRotation(b, _q);
+      // Keep the simulated tip at bone length so the chain never stretches.
+      s.tip.copy(_v).addScaledVector(_n, _v2.distanceTo(_v));
+    }
+  }
+}

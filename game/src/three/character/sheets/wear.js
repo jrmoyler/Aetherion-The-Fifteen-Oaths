@@ -12,6 +12,7 @@ import { heldWeaponIndices } from './weapon-islands.js';
 import { applyTailoring } from './tailoring.js';
 import { bindDigits, registerDigits } from './digits.js';
 import { recipeFor } from './recipes/index.js';
+import { probeRim } from '../../char-material-rim.js';
 
 const SIDED = /^(shoulder|upperarm|forearm|hand|thigh|shin|foot|toe)\.?([LR])$/;
 const boneName = (name) => name.replace(SIDED, '$1.$2');
@@ -101,9 +102,10 @@ export function wearSheet(body, desc, quality = 'high') {
     body.animator.setHandsFree(false);
   }
   const motion = costume.geometry.userData.motion;
-  const cloth = applyTailoring(costumeMaterial(motion), recipe.id, costume.form);
+  const cloth = applyTailoring(costumeMaterial(motion, quality, body.cmPulse), recipe.id, costume.form);
   const mesh = new SkinnedMesh(costume.geometry, cloth);
   mesh.userData.sheetCostume = true;
+  probeRim(mesh);
   mesh.customDepthMaterial = costumeDepthMaterial(motion);
   mesh.name = `sheet-costume-${recipe.id}`; mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   mesh.position.copy(rig.mesh.position); mesh.quaternion.copy(rig.mesh.quaternion); mesh.scale.copy(rig.mesh.scale);

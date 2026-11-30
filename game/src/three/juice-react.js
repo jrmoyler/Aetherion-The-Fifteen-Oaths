@@ -1,5 +1,7 @@
+import { lungeCurve } from './anim-moves.js';
 // Body-level hit reactions layered on top of the skeletal animation, presentation only:
-// knockback lean + squash on hits, and a sink-and-dissolve for fallen creatures. Offsets are applied to
+// knockback lean + squash on hits, the forward lunge of melee strikes (actor._lunge, see anim-moves.js), and a
+// topple-sink-and-dissolve for fallen creatures that waits for their death clip to finish. Offsets are applied to
 // the body's scene root (never the actor root, which interpolation owns), and fully restored.
 
 const DEATH_HOLD = 1.15;   // s of death animation before the body starts to sink
@@ -30,9 +32,15 @@ export function reactionCurve(t) {
   return Math.cos(u * Math.PI * 1.15) * (1 - u) ** 1.5;
 }
 
-/** Death sink/dissolve progress 0..1 for a creature `deadT` seconds after it fell. */
-export function deathProgress(deadT) {
-  return Math.max(0, Math.min(1, (deadT - DEATH_HOLD) / DEATH_SINK));
+/** Death sink/dissolve progress 0..1 for a creature `deadT` seconds after it fell (`hold` = death clip length). */
+export function deathProgress(deadT, hold = DEATH_HOLD) {
+  return Math.max(0, Math.min(1, (deadT - Math.max(DEATH_HOLD, hold)) / DEATH_SINK));
+}
+
+/** Start a presentation lunge: `dist` metres forward (body space) peaking at `contact` s, back to 0 by `dur` s. */
+export function startLunge(actor, dist, contact, dur) {
+  if (!actor || !(dist > 0.01)) return;
+  actor._lunge = { t: 0, dist, contact, dur };
 }
 
 /**
@@ -45,8 +53,11 @@ export function applyReaction(actor, dt, scale = 1) {
   const r = actor._react;
   const reacting = r && r.t < 0.4;
   const sinking = actor.kind === 'mob' && actor.alive === false;
+  const L = actor._lunge;
+  const lunging = !!L && L.t < L.dur && actor.alive !== false;
+  if (L && !lunging) actor._lunge = null;
   const base = body._jx;
-  if (!reacting && !sinking) {
+  if (!reacting && !sinking && !lunging) {
     if (base?.touched) restore(body);
     return 1;
   }
@@ -61,12 +72,25 @@ export function applyReaction(actor, dt, scale = 1) {
     lean = e * 0.32; squash = e * 0.1; shove = e * 0.14;
   }
   const h = body.height ?? 1.8;
-  const sink = sinking ? deathProgress(actor.deadT ?? 0) : 0;
+  const sink = sinking ? deathProgress(actor.deadT ?? 0, actor.deathHold) : 0;
+  // A fallen creature keeps toppling the way the killing blow travelled while it sinks.
+  if (sinking && r) {
+    const ry = actor.root?.rotation?.y ?? 0, c = Math.cos(ry), s = Math.sin(ry);
+    const tl = Math.min(1, (actor.deadT ?? 0) / 0.6) * 0.16 + sink * 0.22;
+    if (!reacting) { lx = r.dx * c - r.dz * s; lz = r.dx * s + r.dz * c; }
+    lean += tl;
+  }
+  let fwd = 0;
+  if (lunging) {
+    L.t += dt * scale;
+    const sc = actor.root?.scaling?.z || actor.root?.scale?.z || 1;
+    fwd = lungeCurve(L.t, L.contact, L.dur) * L.dist / sc;
+  }
   body.root.rotation.x = b.rx + lz * lean;
   body.root.rotation.z = b.rz - lx * lean;
   body.root.scale.set(b.sx * (1 + squash * 0.5), b.sy * (1 - squash), b.sz * (1 + squash * 0.5));
   body.root.position.x = b.px + lx * shove;
-  body.root.position.z = b.pz + lz * shove;
+  body.root.position.z = b.pz + lz * shove + fwd;
   body.root.position.y = b.py - sink * sink * h * 0.55;
   if (sink > 0) { b.faded = true; return 1 - sink; }
   return 1;
