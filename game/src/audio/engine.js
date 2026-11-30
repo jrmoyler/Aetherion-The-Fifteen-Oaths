@@ -1,7 +1,17 @@
 // WebAudio core: context (created on first user gesture), buses, procedural noise and reverb.
+//
+// Signal flow
+//   music → musicDuck → musicTone(lowpass) ┐
+//   sfx ───────────────────────────────────┼→ master → glue comp → limiter → soft clip → trim → out
+//   amb ───────────────────────────────────┘
+//   reverbSend → convolver → master
+// Gain staging: individual voices are written to peak well below 1.0; the glue compressor
+// (-18 dB, 3:1) evens out the mix, the limiter (-3 dB, 20:1, 1 ms) catches transients and the
+// tanh soft clip (unity slope, saturates at ±0.95) guarantees the output never hard-clips.
 export function createEngine() {
   const E = {
-    ac: null, master: null, music: null, sfx: null, amb: null, reverb: null, reverbSend: null, comp: null,
+    ac: null, master: null, music: null, sfx: null, amb: null, reverb: null, reverbSend: null, comp: null, limiter: null,
+    musicDuck: null, musicTone: null,
     noise: {}, ready: false, vol: { master: 0.8, music: 0.55, sfx: 0.8, ambience: 0.7 },
   };
 
@@ -34,25 +44,47 @@ export function createEngine() {
     return buf;
   }
 
+  function makeClipCurve(n = 2048) {
+    const c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = 0.95 * Math.tanh(x / 0.95); }
+    return c;
+  }
+
+  /** Build the bus graph on an existing context (also used for OfflineAudioContext level tests). */
+  E.build = (ac, destination = ac.destination) => {
+    E.ac = ac;
+    const comp = ac.createDynamicsCompressor(); // glue
+    comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.22;
+    const lim = ac.createDynamicsCompressor(); // brickwall-ish limiter
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+    const makeup = ac.createGain(); makeup.gain.value = 1.35; // ≈ +2.6 dB after the glue
+    const clip = ac.createWaveShaper(); clip.curve = makeClipCurve(); clip.oversample = '2x';
+    const trim = ac.createGain(); trim.gain.value = 0.98;
+    E.comp = comp; E.limiter = lim;
+    E.master = ac.createGain();
+    E.master.connect(comp); comp.connect(makeup); makeup.connect(lim); lim.connect(clip); clip.connect(trim); trim.connect(destination);
+    E.music = ac.createGain(); E.sfx = ac.createGain(); E.amb = ac.createGain();
+    E.musicDuck = ac.createGain(); E.musicTone = ac.createBiquadFilter(); E.musicTone.type = 'lowpass'; E.musicTone.frequency.value = 20000; E.musicTone.Q.value = 0.5;
+    E.music.connect(E.musicDuck); E.musicDuck.connect(E.musicTone); E.musicTone.connect(E.master);
+    E.sfx.connect(E.master); E.amb.connect(E.master);
+    E.reverb = ac.createConvolver(); E.reverb.buffer = makeIR(ac);
+    E.reverbSend = ac.createGain(); E.reverbSend.gain.value = 0.9;
+    E.sfxSend = ac.createGain(); E.sfxSend.connect(E.reverbSend);
+    E.musicSend = ac.createGain(); E.musicSend.connect(E.reverbSend);
+    E.ambSend = ac.createGain(); E.ambSend.connect(E.reverbSend);
+    E.reverbSend.connect(E.reverb); E.reverb.connect(E.master);
+    E.noise.white = makeNoise(ac, 'white'); E.noise.pink = makeNoise(ac, 'pink'); E.noise.brown = makeNoise(ac, 'brown');
+    E.applyVolumes(true);
+    E.ready = true;
+    return E;
+  };
+
   E.unlock = () => {
     try {
       if (!E.ac) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return false;
-        const ac = new AC({ latencyHint: 'interactive' });
-        E.ac = ac;
-        E.comp = ac.createDynamicsCompressor();
-        E.comp.threshold.value = -14; E.comp.knee.value = 12; E.comp.ratio.value = 3; E.comp.attack.value = 0.005; E.comp.release.value = 0.25;
-        E.master = ac.createGain(); E.master.connect(E.comp); E.comp.connect(ac.destination);
-        E.music = ac.createGain(); E.sfx = ac.createGain(); E.amb = ac.createGain();
-        E.music.connect(E.master); E.sfx.connect(E.master); E.amb.connect(E.master);
-        E.reverb = ac.createConvolver(); E.reverb.buffer = makeIR(ac);
-        E.reverbSend = ac.createGain(); E.reverbSend.gain.value = 0.9;
-        E.sfxSend = ac.createGain(); E.sfxSend.connect(E.reverbSend);
-        E.reverbSend.connect(E.reverb); E.reverb.connect(E.master);
-        E.noise.white = makeNoise(ac, 'white'); E.noise.pink = makeNoise(ac, 'pink'); E.noise.brown = makeNoise(ac, 'brown');
-        E.applyVolumes();
-        E.ready = true;
+        E.build(new AC({ latencyHint: 'interactive' }));
       }
       if (E.ac.state === 'suspended') E.ac.resume();
       return true;
@@ -60,15 +92,39 @@ export function createEngine() {
   };
 
   E.setVolumes = (v) => { Object.assign(E.vol, v); E.applyVolumes(); };
-  E.applyVolumes = () => {
+  const sq = (x) => Math.max(0, Math.min(1, Number(x) || 0)) ** 1.6; // perceptual curve
+  E.level = (k) => sq(E.vol[k]);
+  /** True when the user can hear this bus at all (used to skip scheduling while muted). */
+  E.audible = (k) => E.vol.master > 0.001 && (k == null || E.vol[k] > 0.001);
+  E.applyVolumes = (instant = false) => {
     if (!E.ac) return;
     const t = E.ac.currentTime;
-    const sq = (x) => Math.max(0, Math.min(1, x)) ** 1.6; // perceptual curve
-    E.master.gain.setTargetAtTime(sq(E.vol.master), t, 0.05);
-    E.music.gain.setTargetAtTime(sq(E.vol.music) * 0.55, t, 0.05);
-    E.sfx.gain.setTargetAtTime(sq(E.vol.sfx), t, 0.05);
-    E.sfxSend?.gain.setTargetAtTime(sq(E.vol.sfx), t, 0.05);
-    E.amb.gain.setTargetAtTime(sq(E.vol.ambience) * 0.7, t, 0.05);
+    const set = (p, v) => (instant ? (p.value = v) : p.setTargetAtTime(v, t, 0.05));
+    set(E.master.gain, sq(E.vol.master));
+    set(E.music.gain, sq(E.vol.music) * 0.8);
+    set(E.musicSend.gain, sq(E.vol.music) * 0.8);
+    set(E.sfx.gain, sq(E.vol.sfx));
+    set(E.sfxSend.gain, sq(E.vol.sfx));
+    set(E.amb.gain, sq(E.vol.ambience) * 0.7);
+    set(E.ambSend.gain, sq(E.vol.ambience) * 0.7);
+  };
+
+  /** Duck the music by `depth` (0..1) for stingers / big moments. */
+  E.duck = (depth = 0.5, hold = 0.6, release = 0.8) => {
+    if (!E.musicDuck) return;
+    const g = E.musicDuck.gain, t = E.now(), v = Math.max(0.05, 1 - depth);
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(Math.min(g.value, v), t + 0.04);
+    g.setValueAtTime(Math.min(g.value, v), t + 0.04 + hold);
+    g.linearRampToValueAtTime(1, t + 0.04 + hold + release);
+  };
+  /** Briefly muffle the music (player took a heavy hit). */
+  E.muffle = (freq = 900, dur = 0.35) => {
+    if (!E.musicTone) return;
+    const f = E.musicTone.frequency, t = E.now();
+    f.cancelScheduledValues(t); f.setValueAtTime(Math.min(f.value, 20000), t);
+    f.exponentialRampToValueAtTime(Math.max(200, freq), t + 0.03);
+    f.setTargetAtTime(20000, t + 0.03 + dur * 0.3, dur * 0.6);
   };
 
   /** Looping noise source. */

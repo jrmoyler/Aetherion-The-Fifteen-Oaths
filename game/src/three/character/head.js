@@ -309,10 +309,11 @@ const SSS_GLSL = /* glsl */`
 for(int i=0;i<NUM_DIR_LIGHTS;i++){
   vec3 L=directionalLights[i].direction; float nl=dot(normal,L);
   float w=max(0.,(nl+.45)/1.45)-max(0.,nl);
-  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*vec3(.85,.3,.22)*w*.28;
+  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*vec3(.85,.3,.22)*w*.36;
 }
 #endif
-reflectedLight.indirectDiffuse*=vec3(1.02,.985,.975);
+// skin never takes the ambient's grey: blood under the epidermis warms the fill light
+reflectedLight.indirectDiffuse*=vec3(1.07,.97,.94);
 `;
 
 const skinMaterialCache = new Map();

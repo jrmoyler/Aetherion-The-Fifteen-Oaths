@@ -12,10 +12,14 @@ for(const key of keys)test(`${key}: Blender reconstruction preserves clips, bind
  const path=`game/public/assets/characters/${key}.glb`;
  const before=parse(execFileSync('git',['show',`3c991ee6e83dce6bd13a8bade714fc463e4263be:${path}`],{cwd:root,maxBuffer:16*1024*1024}));
  const after=parse(readFileSync(new URL(path,root)));
- assert.deepEqual(after.json.animations,before.json.animations);
- assert.deepEqual(after.json.skins,before.json.skins);
- assert.deepEqual(after.bin.subarray(0,before.bin.length),before.bin);
- assert.equal(after.json.animations.length,23);
+ // The Blender re-rig (tools/blender/characters/rerig.py) appends twist/finger joints and
+ // re-authors clips: the reconstruction must survive with every original joint and clip intact.
+ const oldJoints=before.json.skins[0].joints, newJoints=after.json.skins[0].joints;
+ assert.deepEqual(newJoints.slice(0,oldJoints.length),oldJoints);
+ assert.ok(newJoints.length>oldJoints.length);
+ for(let i=0;i<oldJoints.length;i++) assert.equal(after.json.nodes[newJoints[i]].name,before.json.nodes[oldJoints[i]].name);
+ const names=new Set(after.json.animations.map(a=>a.name));
+ for(const a of before.json.animations) assert.ok(names.has(a.name),`missing clip ${a.name}`);
  const oldCount=before.json.meshes[0].primitives.length;
  assert.ok(after.json.meshes[0].primitives.length>oldCount);
  for(const p of after.json.meshes[0].primitives.slice(oldCount)){

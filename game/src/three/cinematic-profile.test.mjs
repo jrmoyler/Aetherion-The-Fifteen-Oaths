@@ -31,3 +31,17 @@ test('lighting dims in daylight and excludes distant fixtures', () => {
  assert.ok(p.slots[0].light.intensity<.61);
  assert.equal(p.slots.filter(s=>s.source).length,1);
 });
+import { REALM_MOOD, realmMood, hexRGB, CinematicGrade } from './cinematic-profile.js';
+import { OATHS } from '../../../shared/oaths.js';
+test('every Oath realm has a distinct, bounded mood', () => {
+ const horizons=new Set();
+ for (const oath of OATHS) {
+  const m=REALM_MOOD[oath.biome];assert.ok(m,oath.biome);horizons.add(m.horizon);
+  assert.ok(m.alt>.3&&m.alt<1.1,'sun never stands overhead');
+  assert.ok(m.contrast>=0&&m.contrast<=.6&&m.vignette<=.45&&m.sat>.8&&m.sat<1.2&&m.exposure>.85&&m.exposure<1.1);
+  for (const key of ['horizon','glow','sun','sky','ground','shadow','light'])assert.ok(hexRGB(m[key]).every(v=>v>=0&&v<=1));
+ }
+ assert.equal(horizons.size,OATHS.length);
+ assert.equal(realmMood('nowhere'),REALM_MOOD.meadow);
+ assert.ok(CinematicGrade.uniforms.shadowTint&&CinematicGrade.fragmentShader.includes('vignette'));
+});

@@ -25,6 +25,8 @@ export const ELEMENT_STYLES = {
 import { createLandingParticles } from './landing-particles.js';
 import { projectileWake, impactSpray, groundNormal } from './combat-trails.js';
 import { createSourceAbilities } from './source-abilities.js';
+import { createFxLayer } from './fx-layer.js';
+import { fxKey } from './fx-palette.js';
 import { PALETTES } from '../vfx/palettes.generated.js';
 
 const STATUS_ELEMENT = { burning:'fire', chilled:'frost', shocked:'storm', soaked:'water', rooted:'nature', poisoned:'poison', gravity:'cosmic', cursed:'shadow', bleeding:'blood', hexed:'arcane', slowed:'time', sundered:'earth', shielded:'light', haste:'wind', blessed:'nature', empowered:'tech' };
@@ -35,6 +37,8 @@ const vec = (p) => new Vector3(p?.x ?? 0, p?.y ?? 0, p?.z ?? 0);
 export async function initVFX(ctx) {
   const source = await createSourceAbilities(ctx);
   const landing = createLandingParticles(ctx);
+  // Action-FX layer (trails, charge-ups, layered impacts, projectiles, status bodies) around the source casts.
+  const fx = createFxLayer(ctx, { getLightPool: () => source.lightPool });
   const active = new Set(); const MAX_EFFECTS = 64;
   const scene = ctx.scene;
   function glowMaterial(color) {
@@ -137,17 +141,29 @@ export async function initVFX(ctx) {
     active.add(handle);return handle;
   }
   const api = {
-    castEffect(ab, opts={}) { const original=source.cast(ab,opts);if(original)return original;const shape=ab.shape??(ab.id==='basic/ninja'?'melee':'projectile');const kind=shape==='line'?'projectile':shape==='self'||shape==='summon'?'burst':shape;return make(opts.element??ab.element??'arcane',kind,{...opts,palette:PALETTES[ab.id],abilityId:ab.id,radius:ab.radius??opts.radius??(opts.ultimate?5:2)}); },
-    play(key,opts={}) {const parts=String(key).split(':');let element=opts.element??parts.find(p=>ELEMENT_STYLES[p])??(key==='heal'?'nature':'light');let kind=parts[0];if(kind==='basic')kind=parts[1]==='ninja'?'melee':'projectile';if(kind==='ultimate')kind='zone';return make(element,kind,{...opts,ultimate:parts[0]==='ultimate',duration:opts.duration??(key==='levelup'?2.2:undefined)});},
-    impact(element,pos,strength=1,opts={}) { return make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
-    status(actor,kind,duration=3){return make(STATUS_ELEMENT[kind]??'arcane','status',{caster:actor,duration:Math.min(60,duration),radius:1});},
-    stopAll(){landing.stop();source.stopAll();for(const h of [...active])h.stop();},
+    castEffect(ab, opts={}) {
+      const original=source.cast(ab,opts);
+      if(original){try{fx.cast(ab,opts,original);}catch(err){console.warn('[fx] cast',err);}return original;}
+      const key=fxKey(ab.school,opts.element??ab.element);
+      if(ab.id==='basic/ninja'||ab.shape==='melee'){const h=fx.melee(key,opts);if(h)return h;}
+      else if(ab.id==='basic/sorcerer'||(ab.kind==='basic'&&(!ab.shape||ab.shape==='projectile'))){const h=fx.projectile(key,opts);if(h)return h;}
+      const shape=ab.shape??(ab.id==='basic/ninja'?'melee':'projectile');const kind=shape==='line'?'projectile':shape==='self'||shape==='summon'?'burst':shape;return make(opts.element??ab.element??'arcane',kind,{...opts,palette:PALETTES[ab.id],abilityId:ab.id,radius:ab.radius??opts.radius??(opts.ultimate?5:2)}); },
+    play(key,opts={}) {const parts=String(key).split(':');let element=opts.element??parts.find(p=>ELEMENT_STYLES[p])??(key==='heal'?'nature':'light');let kind=parts[0];if(kind==='basic'){kind=parts[1]==='ninja'?'melee':'projectile';const h=kind==='melee'?fx.melee(fxKey(null,element),opts):fx.projectile(fxKey(null,element),opts);if(h)return h;}if(kind==='ultimate')kind='zone';return make(element,kind,{...opts,ultimate:parts[0]==='ultimate',duration:opts.duration??(key==='levelup'?2.2:undefined)});},
+    // Layered per-school impact (flash, shock ring, sparks, debris, decal, light, distortion); the
+    // legacy single-mesh impact stays available as `legacyImpact` for the review tools.
+    impact(element,pos,strength=1,opts={}) { return fx.impact(element,pos,strength,opts) ?? make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
+    legacyImpact(element,pos,strength=1,opts={}) { return make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
+    status(actor,kind,duration=3){return fx.status(actor,kind,duration) ?? make(STATUS_ELEMENT[kind]??'arcane','status',{caster:actor,duration:Math.min(60,duration),radius:1});},
+    stopAll(){landing.stop();source.stopAll();fx.stopAll();for(const h of [...active])h.stop();},
     get sourceStats(){return source.stats;},
-    get hasActiveSourceEffects(){return source.activeCount>0 || source.stats.sessions>0;},
+    get fx(){return fx;},
+    get fxStats(){return fx.stats;},
+    get hasActiveSourceEffects(){return source.activeCount>0 || source.stats.sessions>0 || fx.distorting;},
     get activeCount(){return active.size+source.activeCount;},
-    dispose(){this.stopAll();landing.dispose();source.dispose();},
+    dispose(){this.stopAll();landing.dispose();fx.dispose();source.dispose();},
   };
-  ctx.addUpdate?.(dt=>{landing.update(dt);source.update(Math.min(.1,Math.max(0,dt)));for(const h of [...active])h.update(Math.min(.1,Math.max(0,dt)));},35);
+  ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);fx.update(d);for(const h of [...active])h.update(d);},35);
+  if (typeof window !== 'undefined' && import.meta.env?.DEV) window.__fx = api; // dev/QA handle (FX lab, screenshots)
   return api;
 }
 export const init = initVFX;

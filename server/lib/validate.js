@@ -10,6 +10,7 @@ const oneOf = (v, list) => typeof v === 'string' && list.includes(v);
 const CHANNELS = ['say', 'world', 'oath', 'party', 'whisper'];
 const PARTY_OPS = ['invite', 'accept', 'decline', 'leave', 'kick', 'lead', 'disband'];
 const DUEL_OPS = ['challenge', 'accept', 'decline', 'forfeit'];
+const MASTERY_OPS = ['buy', 'get'];
 const TRADE_OPS = ['request', 'accept', 'decline', 'offer', 'lock', 'unlock', 'confirm', 'cancel'];
 
 const V = {
@@ -34,6 +35,9 @@ const V = {
     && (m.gold === undefined || (Number.isInteger(m.gold) && m.gold >= 0 && m.gold <= 1e9))
     && { t: 'trade', op: m.op, target: m.target ?? undefined, from: m.from ?? undefined, items: m.items ? [...m.items] : undefined, gold: m.gold ?? undefined },
   pvp: (m) => typeof m.on === 'boolean' && { t: 'pvp', on: m.on },
+  // Oath Mastery (shared/protocol.js "RIFTS & MASTERY"): perk ids are re-validated in shared/sim/mastery.js
+  mastery: (m) => oneOf(m.op, MASTERY_OPS) && (m.op !== 'buy' || (str(m.perk, 24) && /^[a-z]+$/.test(m.perk)))
+    && { t: 'mastery', op: m.op, perk: m.op === 'buy' ? m.perk : undefined },
   interact: (m) => str(m.id, 64) && optStr(m.option, 32) && { t: 'interact', id: m.id, option: m.option ?? undefined },
   dialog: (m) => str(m.npc, 64) && str(m.option, 32) && { t: 'dialog', npc: m.npc, option: m.option },
   travel: (m) => str(m.shrine, 16) && { t: 'travel', shrine: m.shrine },

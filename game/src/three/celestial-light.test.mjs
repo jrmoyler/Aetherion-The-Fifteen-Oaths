@@ -56,3 +56,17 @@ test('vertical lights remain finite and shadowless tiers track the focus exactly
   tracker(focus, offset);
   assert.ok(light.target.position.equals(focus));
 });
+
+test('the solar arc peaks at the realm altitude and sets below the horizon at night', async () => {
+  const { solarDirection } = await import('./celestial-light.js');
+  const v = new Vector3();
+  for (let h = 0; h < 24; h += .25) {
+    solarDirection(h, 1.2, .6, v);
+    assert.ok(Math.abs(v.length() - 1) < 1e-9);
+    assert.ok(Math.asin(v.y) <= .6 + 1e-9);
+  }
+  assert.ok(Math.abs(Math.asin(solarDirection(12, 1.2, .6, v).y) - .6) < 1e-9);
+  assert.ok(solarDirection(0, 1.2, .6, v).y < 0);
+  const morning = solarDirection(8, 0, .6, v.clone()), evening = solarDirection(16, 0, .6, new Vector3());
+  assert.ok(Math.abs(morning.y - evening.y) < 1e-9 && morning.x < 0 && evening.x > 0);
+});

@@ -27,7 +27,7 @@ export function createStoryObjective(ui) {
   const el = h('button', { class: 'ae-story-objective', type: 'button', hidden: true, 'aria-label': 'Open story journal' }, chapter, action, navigation, hint);
   el.addEventListener('click', () => ui.toggleWindow('journal'));
   let device = ui.touchMode ? 'touch' : 'kbm';
-  let elapsed = 0;
+  let elapsed = 0, lastLabel = null;
   function refresh(dt = .2) {
     elapsed += dt;
     if (elapsed < .15) return;
@@ -41,7 +41,12 @@ export function createStoryObjective(ui) {
     const guidance = objectiveGuidance(position, gs.heading(), waypoint);
     const actionLabel = quest.objective || quest.waypoint.label || quest.title;
     const actionText = quest.goal > 1 ? `${actionLabel} (${quest.progress}/${quest.goal})` : actionLabel;
-    if (action.textContent !== actionText) action.textContent = actionText;
+    if (action.textContent !== actionText) {
+      // A fresh objective (not just a counter tick) slides in so the player notices the story moved on.
+      const fresh = actionLabel !== lastLabel; lastLabel = actionLabel;
+      action.textContent = actionText;
+      el.classList.remove('is-new', 'is-tick'); void el.offsetWidth; el.classList.add(fresh ? 'is-new' : 'is-tick');
+    }
     chapter.textContent = quest.storyStep && quest.storyTotal
       ? `${quest.chapter} · ${quest.storyStep} of ${quest.storyTotal}` : quest.chapter;
     bearing.hidden = !guidance || guidance.distance <= 8;

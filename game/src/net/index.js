@@ -13,7 +13,7 @@
 // Snapshots on the wire are deltas (protocol.js "Snapshot deltas"); this module re-hydrates them so every
 // net:snap carries complete EntityState objects for all entities in the interest radius. Hydrated entity
 // objects are stable (mutated in place across snapshots) until the entity appears in `gone`.
-const PAUSED_MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip']);
+const PAUSED_MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery']);
 import { PROTOCOL_VERSION } from '@shared/protocol.js';
 import { createLocalServer } from './localServer.js';
 import { createSocialStore } from './social.js';

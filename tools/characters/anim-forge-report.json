@@ -1,0 +1,9077 @@
+{
+ "version": 2,
+ "heroes": {
+  "oath-01-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3315176,
+   "bytes": 3798736,
+   "growth": 0.1459,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 555,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 26052,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 555,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 26052,
+     "zero_weight": 0
+    },
+    "despiked": 4,
+    "smoothedVertices": 242
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.615,
+    "worst_ring_old": 0.615,
+    "worst_volume_loss_new": 0.555,
+    "worst_volume_loss_old": 0.582,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.952,
+      "forearm.R": 0.912,
+      "upperarm.L": 0.615,
+      "upperarm.R": 0.668,
+      "wrist.L": 0.877,
+      "wrist.R": 0.85
+     },
+     "old": {
+      "forearm.L": 0.999,
+      "forearm.R": 0.943,
+      "upperarm.L": 0.615,
+      "upperarm.R": 0.668,
+      "wrist.L": 0.829,
+      "wrist.R": 0.732
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.985,
+      "elbow.L": 0.895,
+      "elbow.R": 0.907,
+      "hip.L": 0.858,
+      "hip.R": 0.973,
+      "knee.L": 0.926,
+      "knee.R": 1.006,
+      "shoulder.L": 0.445,
+      "shoulder.R": 0.529,
+      "wrist.L": 0.954,
+      "wrist.R": 0.913
+     },
+     "old": {
+      "chest": 0.984,
+      "elbow.L": 0.895,
+      "elbow.R": 0.907,
+      "hip.L": 0.852,
+      "hip.R": 0.976,
+      "knee.L": 0.926,
+      "knee.R": 1.006,
+      "shoulder.L": 0.418,
+      "shoulder.R": 0.497,
+      "wrist.L": 0.866,
+      "wrist.R": 0.803
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.633,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 6.061,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 6,
+     "stance_speed_median": 8.492,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 3.972,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 3.972,
+     "target": 4
+    },
+    "walk": {
+     "samples": 26,
+     "stance_speed_median": 2.217,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.7,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000009238759217988779,
+    "inverseBindRecomputeMaxDiff": 0.0000035585445133033385,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-01-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3970332,
+   "bytes": 4447744,
+   "growth": 0.1202,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 2626,
+     "seam_mismatch": 0,
+     "spikes": 2,
+     "unnormalized": 0,
+     "vertices": 32683,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 2626,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 32683,
+     "zero_weight": 0
+    },
+    "despiked": 5,
+    "smoothedVertices": 441
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.764,
+    "worst_ring_old": 0.692,
+    "worst_volume_loss_new": 0.388,
+    "worst_volume_loss_old": 0.366,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.916,
+      "forearm.R": 0.923,
+      "upperarm.L": 0.764,
+      "upperarm.R": 0.904,
+      "wrist.L": 0.844,
+      "wrist.R": 0.864
+     },
+     "old": {
+      "forearm.L": 0.949,
+      "forearm.R": 0.955,
+      "upperarm.L": 0.692,
+      "upperarm.R": 0.886,
+      "wrist.L": 0.735,
+      "wrist.R": 0.768
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.988,
+      "elbow.L": 0.909,
+      "elbow.R": 0.901,
+      "hip.L": 0.612,
+      "hip.R": 0.925,
+      "knee.L": 0.985,
+      "knee.R": 1.01,
+      "shoulder.L": 0.708,
+      "shoulder.R": 0.72,
+      "wrist.L": 0.85,
+      "wrist.R": 0.955
+     },
+     "old": {
+      "chest": 0.988,
+      "elbow.L": 0.927,
+      "elbow.R": 0.901,
+      "hip.L": 0.634,
+      "hip.R": 0.906,
+      "knee.L": 0.985,
+      "knee.R": 1.01,
+      "shoulder.L": 0.683,
+      "shoulder.R": 0.698,
+      "wrist.L": 0.803,
+      "wrist.R": 0.837
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 14,
+     "stance_speed_median": 3.548,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 5.931,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.411,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 11,
+     "stance_speed_median": 4.029,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 11,
+     "stance_speed_median": 4.029,
+     "target": 4
+    },
+    "walk": {
+     "samples": 26,
+     "stance_speed_median": 2.175,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.5,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.433333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008622419942483361,
+    "inverseBindRecomputeMaxDiff": 0.0000034166305047264546,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 252
+   }
+  },
+  "oath-02-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3474328,
+   "bytes": 3953456,
+   "growth": 0.1379,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 506,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 27512,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 506,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 27512,
+     "zero_weight": 0
+    },
+    "despiked": 3,
+    "smoothedVertices": 553
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.479,
+    "worst_ring_old": 0.479,
+    "worst_volume_loss_new": 0.291,
+    "worst_volume_loss_old": 0.303,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.931,
+      "forearm.R": 0.928,
+      "thigh.L": 0.907,
+      "upperarm.L": 0.597,
+      "upperarm.R": 0.479,
+      "wrist.L": 0.776,
+      "wrist.R": 0.812
+     },
+     "old": {
+      "forearm.L": 0.971,
+      "forearm.R": 0.968,
+      "thigh.L": 0.897,
+      "upperarm.L": 0.597,
+      "upperarm.R": 0.479,
+      "wrist.L": 0.746,
+      "wrist.R": 0.751
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 1.001,
+      "elbow.L": 0.9,
+      "elbow.R": 0.89,
+      "hip.L": 0.852,
+      "hip.R": 0.969,
+      "knee.L": 0.856,
+      "knee.R": 0.84,
+      "shoulder.L": 0.725,
+      "shoulder.R": 0.709,
+      "wrist.L": 0.905,
+      "wrist.R": 0.916
+     },
+     "old": {
+      "chest": 1.001,
+      "elbow.L": 0.9,
+      "elbow.R": 0.891,
+      "hip.L": 0.837,
+      "hip.R": 0.969,
+      "knee.L": 0.856,
+      "knee.R": 0.84,
+      "shoulder.L": 0.707,
+      "shoulder.R": 0.697,
+      "wrist.L": 0.842,
+      "wrist.R": 0.825
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.45,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000009027144785067609,
+    "inverseBindRecomputeMaxDiff": 0.0000034866125388052956,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-02-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2787848,
+   "bytes": 3282632,
+   "growth": 0.1775,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 517,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 20563,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 517,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 20563,
+     "zero_weight": 0
+    },
+    "despiked": 2,
+    "smoothedVertices": 264
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.756,
+    "worst_ring_old": 0.721,
+    "worst_volume_loss_new": 0.697,
+    "worst_volume_loss_old": 0.699,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.949,
+      "forearm.R": 0.949,
+      "upperarm.L": 0.854,
+      "upperarm.R": 0.863,
+      "wrist.L": 0.77,
+      "wrist.R": 0.756
+     },
+     "old": {
+      "forearm.L": 0.989,
+      "forearm.R": 0.993,
+      "upperarm.L": 0.854,
+      "upperarm.R": 0.847,
+      "wrist.L": 0.727,
+      "wrist.R": 0.721
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 1,
+      "elbow.L": 0.927,
+      "elbow.R": 0.914,
+      "hip.L": 0.469,
+      "hip.R": 0.303,
+      "shoulder.L": 0.797,
+      "shoulder.R": 0.806,
+      "wrist.L": 0.876,
+      "wrist.R": 0.933
+     },
+     "old": {
+      "chest": 1,
+      "elbow.L": 0.928,
+      "elbow.R": 0.932,
+      "hip.L": 0.469,
+      "hip.R": 0.301,
+      "shoulder.L": 0.802,
+      "shoulder.R": 0.811,
+      "wrist.L": 0.779,
+      "wrist.R": 0.818
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 18,
+     "stance_speed_median": 3.581,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 10,
+     "stance_speed_median": 5.946,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 7,
+     "stance_speed_median": 8.475,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 14,
+     "stance_speed_median": 4.006,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 14,
+     "stance_speed_median": 4.006,
+     "target": 4
+    },
+    "walk": {
+     "samples": 30,
+     "stance_speed_median": 2.202,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.75,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.75,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008467535439926621,
+    "inverseBindRecomputeMaxDiff": 0.000003239569001636756,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-03-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2455892,
+   "bytes": 2948292,
+   "growth": 0.2005,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 677,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 18017,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 677,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 18017,
+     "zero_weight": 0
+    },
+    "despiked": 0,
+    "smoothedVertices": 609
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.772,
+    "worst_ring_old": 0.714,
+    "worst_volume_loss_new": 0.253,
+    "worst_volume_loss_old": 0.253,
+    "ringMin": {
+     "new": {
+      "forearm.R": 0.941,
+      "upperarm.L": 0.772,
+      "upperarm.R": 0.832,
+      "wrist.L": 0.86
+     },
+     "old": {
+      "forearm.R": 0.988,
+      "upperarm.L": 0.768,
+      "upperarm.R": 0.831,
+      "wrist.L": 0.714
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.984,
+      "elbow.L": 0.747,
+      "elbow.R": 0.762,
+      "hip.L": 0.864,
+      "hip.R": 0.958,
+      "knee.L": 1.004,
+      "knee.R": 1.007,
+      "shoulder.L": 0.801,
+      "shoulder.R": 0.789,
+      "wrist.L": 0.988,
+      "wrist.R": 0.964
+     },
+     "old": {
+      "chest": 0.982,
+      "elbow.L": 0.747,
+      "elbow.R": 0.762,
+      "hip.L": 0.86,
+      "hip.R": 0.969,
+      "knee.L": 1.004,
+      "knee.R": 1.007,
+      "shoulder.L": 0.811,
+      "shoulder.R": 0.79,
+      "wrist.L": 0.921,
+      "wrist.R": 0.88
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.6,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.733333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.733333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.783333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008579513027906494,
+    "inverseBindRecomputeMaxDiff": 0.0000035122142358276487,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-03-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 4935720,
+   "bytes": 5415808,
+   "growth": 0.0973,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 5393,
+     "seam_mismatch": 0,
+     "spikes": 2,
+     "unnormalized": 0,
+     "vertices": 48530,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 5393,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 48530,
+     "zero_weight": 0
+    },
+    "despiked": 4,
+    "smoothedVertices": 371
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.772,
+    "worst_ring_old": 0.737,
+    "worst_volume_loss_new": 0.34,
+    "worst_volume_loss_old": 0.359,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.912,
+      "forearm.R": 0.904,
+      "upperarm.L": 0.825,
+      "upperarm.R": 0.772,
+      "wrist.L": 0.822,
+      "wrist.R": 0.851
+     },
+     "old": {
+      "forearm.L": 0.942,
+      "forearm.R": 0.93,
+      "upperarm.L": 0.8,
+      "upperarm.R": 0.771,
+      "wrist.L": 0.737,
+      "wrist.R": 0.742
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.939,
+      "elbow.L": 0.886,
+      "elbow.R": 0.872,
+      "hip.L": 0.846,
+      "hip.R": 0.966,
+      "knee.L": 0.95,
+      "knee.R": 0.993,
+      "shoulder.L": 0.66,
+      "shoulder.R": 0.709,
+      "wrist.L": 0.954,
+      "wrist.R": 0.977
+     },
+     "old": {
+      "chest": 0.928,
+      "elbow.L": 0.928,
+      "elbow.R": 0.905,
+      "hip.L": 0.836,
+      "hip.R": 0.97,
+      "knee.L": 0.95,
+      "knee.R": 0.993,
+      "shoulder.L": 0.641,
+      "shoulder.R": 0.692,
+      "wrist.L": 0.989,
+      "wrist.R": 0.924
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.5,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.45,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008598169211448958,
+    "inverseBindRecomputeMaxDiff": 0.0000035092801212349744,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-04-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2683456,
+   "bytes": 3164232,
+   "growth": 0.1792,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 1578,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19841,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 1578,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19841,
+     "zero_weight": 0
+    },
+    "despiked": 2,
+    "smoothedVertices": 961
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.814,
+    "worst_ring_old": 0.734,
+    "worst_volume_loss_new": 0.212,
+    "worst_volume_loss_old": 0.205,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.924,
+      "forearm.R": 0.944,
+      "thigh.L": 0.951,
+      "thigh.R": 0.987,
+      "upperarm.L": 0.814,
+      "upperarm.R": 0.823,
+      "wrist.L": 0.862,
+      "wrist.R": 0.848
+     },
+     "old": {
+      "forearm.L": 0.966,
+      "forearm.R": 0.969,
+      "thigh.L": 0.95,
+      "thigh.R": 0.982,
+      "upperarm.L": 0.814,
+      "upperarm.R": 0.823,
+      "wrist.L": 0.734,
+      "wrist.R": 0.738
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.998,
+      "elbow.L": 0.871,
+      "elbow.R": 0.849,
+      "hip.L": 0.905,
+      "hip.R": 0.962,
+      "knee.L": 1.001,
+      "knee.R": 1.006,
+      "shoulder.L": 0.812,
+      "shoulder.R": 0.788,
+      "wrist.L": 0.954,
+      "wrist.R": 0.95
+     },
+     "old": {
+      "chest": 0.997,
+      "elbow.L": 0.87,
+      "elbow.R": 0.848,
+      "hip.L": 0.897,
+      "hip.R": 0.961,
+      "knee.L": 1.001,
+      "knee.R": 1.006,
+      "shoulder.L": 0.824,
+      "shoulder.R": 0.795,
+      "wrist.L": 0.87,
+      "wrist.R": 0.859
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 18,
+     "stance_speed_median": 3.591,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 9,
+     "stance_speed_median": 5.965,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.41,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 14,
+     "stance_speed_median": 3.993,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 14,
+     "stance_speed_median": 3.993,
+     "target": 4
+    },
+    "walk": {
+     "samples": 32,
+     "stance_speed_median": 2.223,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008620712326878888,
+    "inverseBindRecomputeMaxDiff": 0.000003529784481224392,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-04-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2677432,
+   "bytes": 3160932,
+   "growth": 0.1806,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 746,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19642,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 746,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19642,
+     "zero_weight": 0
+    },
+    "despiked": 0,
+    "smoothedVertices": 1240
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.806,
+    "worst_ring_old": 0.722,
+    "worst_volume_loss_new": 0.996,
+    "worst_volume_loss_old": 0.994,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.907,
+      "forearm.R": 0.912,
+      "upperarm.L": 0.85,
+      "upperarm.R": 0.831,
+      "wrist.L": 0.806,
+      "wrist.R": 0.814
+     },
+     "old": {
+      "forearm.L": 0.945,
+      "forearm.R": 0.949,
+      "upperarm.L": 0.847,
+      "upperarm.R": 0.787,
+      "wrist.L": 0.724,
+      "wrist.R": 0.722
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.977,
+      "elbow.L": 0.854,
+      "elbow.R": 0.876,
+      "hip.L": 0.004,
+      "hip.R": 0.187,
+      "knee.L": 0.631,
+      "knee.R": 0.457,
+      "shoulder.L": 0.819,
+      "shoulder.R": 0.815,
+      "wrist.L": 0.969,
+      "wrist.R": 1.014
+     },
+     "old": {
+      "chest": 0.976,
+      "elbow.L": 0.854,
+      "elbow.R": 0.876,
+      "hip.L": 0.006,
+      "hip.R": 0.214,
+      "knee.L": 0.631,
+      "knee.R": 0.457,
+      "shoulder.L": 0.818,
+      "shoulder.R": 0.808,
+      "wrist.L": 0.941,
+      "wrist.R": 0.99
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.552,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 5.924,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.608,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 3.982,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 3.982,
+     "target": 4
+    },
+    "walk": {
+     "samples": 25,
+     "stance_speed_median": 2.22,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008742348430124114,
+    "inverseBindRecomputeMaxDiff": 0.0000033985201253747873,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-05-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2830236,
+   "bytes": 3314836,
+   "growth": 0.1712,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 607,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 21296,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 607,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 21296,
+     "zero_weight": 0
+    },
+    "despiked": 3,
+    "smoothedVertices": 126
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.768,
+    "worst_ring_old": 0.701,
+    "worst_volume_loss_new": 0.267,
+    "worst_volume_loss_old": 0.286,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.956,
+      "forearm.R": 0.957,
+      "upperarm.L": 0.768,
+      "upperarm.R": 0.838,
+      "wrist.L": 0.969,
+      "wrist.R": 0.989
+     },
+     "old": {
+      "forearm.L": 1,
+      "forearm.R": 0.995,
+      "upperarm.L": 0.701,
+      "upperarm.R": 0.801,
+      "wrist.L": 0.94,
+      "wrist.R": 0.967
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.979,
+      "elbow.L": 0.938,
+      "elbow.R": 0.928,
+      "hip.L": 0.86,
+      "hip.R": 0.978,
+      "knee.L": 0.995,
+      "knee.R": 0.996,
+      "shoulder.L": 0.733,
+      "shoulder.R": 0.75,
+      "wrist.L": 0.848,
+      "wrist.R": 0.949
+     },
+     "old": {
+      "chest": 0.979,
+      "elbow.L": 0.954,
+      "elbow.R": 0.95,
+      "hip.L": 0.854,
+      "hip.R": 0.975,
+      "knee.L": 0.995,
+      "knee.R": 0.996,
+      "shoulder.L": 0.714,
+      "shoulder.R": 0.733,
+      "wrist.L": 0.867,
+      "wrist.R": 0.857
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 12,
+     "stance_speed_median": 3.566,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 6,
+     "stance_speed_median": 5.949,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.598,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 10,
+     "stance_speed_median": 4.016,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 10,
+     "stance_speed_median": 4.016,
+     "target": 4
+    },
+    "walk": {
+     "samples": 20,
+     "stance_speed_median": 2.19,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.566667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.716667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008445263764145228,
+    "inverseBindRecomputeMaxDiff": 0.0000034350028225137988,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-05-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2608604,
+   "bytes": 3090656,
+   "growth": 0.1848,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 721,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19524,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 721,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19524,
+     "zero_weight": 0
+    },
+    "despiked": 0,
+    "smoothedVertices": 1760
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.738,
+    "worst_ring_old": 0.724,
+    "worst_volume_loss_new": 0.843,
+    "worst_volume_loss_old": 0.843,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.876,
+      "forearm.R": 0.864,
+      "upperarm.L": 0.738,
+      "upperarm.R": 0.81,
+      "wrist.L": 0.857,
+      "wrist.R": 0.87
+     },
+     "old": {
+      "forearm.L": 0.899,
+      "forearm.R": 0.883,
+      "upperarm.L": 0.738,
+      "upperarm.R": 0.817,
+      "wrist.L": 0.724,
+      "wrist.R": 0.724
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.975,
+      "elbow.L": 0.856,
+      "elbow.R": 0.875,
+      "hip.L": 0.733,
+      "hip.R": 0.797,
+      "knee.L": 0.157,
+      "knee.R": 0.289,
+      "shoulder.L": 0.74,
+      "shoulder.R": 0.712,
+      "wrist.L": 0.891,
+      "wrist.R": 1.011
+     },
+     "old": {
+      "chest": 0.975,
+      "elbow.L": 0.905,
+      "elbow.R": 0.922,
+      "hip.L": 0.721,
+      "hip.R": 0.781,
+      "knee.L": 0.157,
+      "knee.R": 0.289,
+      "shoulder.L": 0.715,
+      "shoulder.R": 0.695,
+      "wrist.L": 0.871,
+      "wrist.R": 0.923
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008598166985618327,
+    "inverseBindRecomputeMaxDiff": 0.0000035466854547334427,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-06-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2706700,
+   "bytes": 3188164,
+   "growth": 0.1779,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 934,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19869,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 934,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19869,
+     "zero_weight": 0
+    },
+    "despiked": 2,
+    "smoothedVertices": 632
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.741,
+    "worst_ring_old": 0.735,
+    "worst_volume_loss_new": 0.271,
+    "worst_volume_loss_old": 0.275,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.945,
+      "forearm.R": 0.967,
+      "thigh.L": 0.741,
+      "upperarm.L": 0.772,
+      "upperarm.R": 0.836,
+      "wrist.L": 0.859,
+      "wrist.R": 0.913
+     },
+     "old": {
+      "forearm.L": 0.968,
+      "forearm.R": 0.986,
+      "thigh.L": 0.735,
+      "upperarm.L": 0.773,
+      "upperarm.R": 0.837,
+      "wrist.L": 0.751,
+      "wrist.R": 0.748
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.987,
+      "elbow.L": 0.815,
+      "elbow.R": 0.8,
+      "hip.L": 0.729,
+      "hip.R": 0.951,
+      "knee.L": 1.005,
+      "knee.R": 1.005,
+      "shoulder.L": 0.856,
+      "shoulder.R": 0.768,
+      "wrist.L": 0.948,
+      "wrist.R": 0.915
+     },
+     "old": {
+      "chest": 0.987,
+      "elbow.L": 0.815,
+      "elbow.R": 0.799,
+      "hip.L": 0.725,
+      "hip.R": 0.948,
+      "knee.L": 1.005,
+      "knee.R": 1.005,
+      "shoulder.L": 0.859,
+      "shoulder.R": 0.784,
+      "wrist.L": 0.871,
+      "wrist.R": 0.838
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 18,
+     "stance_speed_median": 3.634,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 9,
+     "stance_speed_median": 6.035,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.509,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 14,
+     "stance_speed_median": 4.04,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 14,
+     "stance_speed_median": 4.04,
+     "target": 4
+    },
+    "walk": {
+     "samples": 30,
+     "stance_speed_median": 2.195,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.00000909834432549772,
+    "inverseBindRecomputeMaxDiff": 0.0000035249969909216528,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-06-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2688072,
+   "bytes": 3180420,
+   "growth": 0.1832,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 570,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 20291,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 570,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 20291,
+     "zero_weight": 0
+    },
+    "despiked": 0,
+    "smoothedVertices": 1088
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.807,
+    "worst_ring_old": 0.717,
+    "worst_volume_loss_new": 0.968,
+    "worst_volume_loss_old": 0.991,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.851,
+      "forearm.R": 0.864,
+      "upperarm.L": 0.807,
+      "upperarm.R": 0.828,
+      "wrist.L": 0.862,
+      "wrist.R": 0.882
+     },
+     "old": {
+      "forearm.L": 0.864,
+      "forearm.R": 0.883,
+      "upperarm.L": 0.807,
+      "upperarm.R": 0.827,
+      "wrist.L": 0.717,
+      "wrist.R": 0.717
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.983,
+      "elbow.L": 0.881,
+      "elbow.R": 0.86,
+      "hip.L": 0.12,
+      "hip.R": 0.032,
+      "knee.L": 0.118,
+      "knee.R": 0.329,
+      "shoulder.L": 0.779,
+      "shoulder.R": 0.799,
+      "wrist.L": 0.83,
+      "wrist.R": 0.785
+     },
+     "old": {
+      "chest": 0.983,
+      "elbow.L": 0.891,
+      "elbow.R": 0.865,
+      "hip.L": 0.111,
+      "hip.R": 0.009,
+      "knee.L": 0.118,
+      "knee.R": 0.329,
+      "shoulder.L": 0.782,
+      "shoulder.R": 0.795,
+      "wrist.L": 0.758,
+      "wrist.R": 0.73
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.649,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 9,
+     "stance_speed_median": 6.076,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 6,
+     "stance_speed_median": 8.414,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 3.955,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 3.955,
+     "target": 4
+    },
+    "walk": {
+     "samples": 30,
+     "stance_speed_median": 2.218,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.6,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.733333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.733333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.766667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008337874594255279,
+    "inverseBindRecomputeMaxDiff": 0.0000033396569919302496,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-07-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2971936,
+   "bytes": 3457880,
+   "growth": 0.1635,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 430,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 22472,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 430,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 22472,
+     "zero_weight": 0
+    },
+    "despiked": 4,
+    "smoothedVertices": 257
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.792,
+    "worst_ring_old": 0.722,
+    "worst_volume_loss_new": 0.241,
+    "worst_volume_loss_old": 0.264,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.938,
+      "forearm.R": 0.933,
+      "upperarm.L": 0.855,
+      "upperarm.R": 0.841,
+      "wrist.L": 0.871,
+      "wrist.R": 0.792
+     },
+     "old": {
+      "forearm.L": 0.978,
+      "forearm.R": 0.972,
+      "upperarm.L": 0.817,
+      "upperarm.R": 0.836,
+      "wrist.L": 0.722,
+      "wrist.R": 0.732
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.983,
+      "elbow.L": 0.875,
+      "elbow.R": 0.862,
+      "hip.L": 0.871,
+      "hip.R": 0.985,
+      "knee.L": 0.904,
+      "knee.R": 1.007,
+      "shoulder.L": 0.759,
+      "shoulder.R": 0.775,
+      "wrist.L": 0.84,
+      "wrist.R": 0.889
+     },
+     "old": {
+      "chest": 0.982,
+      "elbow.L": 0.907,
+      "elbow.R": 0.886,
+      "hip.L": 0.865,
+      "hip.R": 0.988,
+      "knee.L": 0.904,
+      "knee.R": 1.007,
+      "shoulder.L": 0.736,
+      "shoulder.R": 0.765,
+      "wrist.L": 0.845,
+      "wrist.R": 0.811
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.566667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.5,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.716667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008965063538035611,
+    "inverseBindRecomputeMaxDiff": 0.000003517649947923471,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-07-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2999892,
+   "bytes": 3475752,
+   "growth": 0.1586,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 671,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 23284,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 671,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 23284,
+     "zero_weight": 0
+    },
+    "despiked": 0,
+    "smoothedVertices": 1426
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.699,
+    "worst_ring_old": 0.678,
+    "worst_volume_loss_new": 0.761,
+    "worst_volume_loss_old": 0.761,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.824,
+      "forearm.R": 0.816,
+      "upperarm.L": 0.747,
+      "upperarm.R": 0.699,
+      "wrist.L": 0.711,
+      "wrist.R": 0.897
+     },
+     "old": {
+      "forearm.L": 0.831,
+      "forearm.R": 0.823,
+      "upperarm.L": 0.701,
+      "upperarm.R": 0.678,
+      "wrist.L": 0.711,
+      "wrist.R": 0.743
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.983,
+      "elbow.L": 0.761,
+      "elbow.R": 0.782,
+      "knee.L": 0.239,
+      "knee.R": 0.415,
+      "shoulder.L": 0.658,
+      "shoulder.R": 0.687,
+      "wrist.L": 0.745,
+      "wrist.R": 0.661
+     },
+     "old": {
+      "chest": 0.975,
+      "elbow.L": 0.759,
+      "elbow.R": 0.786,
+      "knee.L": 0.239,
+      "knee.R": 0.415,
+      "shoulder.L": 0.628,
+      "shoulder.R": 0.648,
+      "wrist.L": 0.648,
+      "wrist.R": 0.653
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 13,
+     "stance_speed_median": 3.6,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 6.018,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 5,
+     "stance_speed_median": 8.554,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 11,
+     "stance_speed_median": 3.952,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 11,
+     "stance_speed_median": 3.952,
+     "target": 4
+    },
+    "walk": {
+     "samples": 25,
+     "stance_speed_median": 2.192,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.416667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008394794206501022,
+    "inverseBindRecomputeMaxDiff": 0.000003405228039482641,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-08-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2586040,
+   "bytes": 3069232,
+   "growth": 0.1868,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 638,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19281,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 638,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19281,
+     "zero_weight": 0
+    },
+    "despiked": 4,
+    "smoothedVertices": 231
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.741,
+    "worst_ring_old": 0.656,
+    "worst_volume_loss_new": 0.224,
+    "worst_volume_loss_old": 0.242,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.921,
+      "forearm.R": 0.916,
+      "upperarm.L": 0.833,
+      "upperarm.R": 0.741,
+      "wrist.L": 0.775,
+      "wrist.R": 0.838
+     },
+     "old": {
+      "forearm.L": 0.957,
+      "forearm.R": 0.949,
+      "upperarm.L": 0.789,
+      "upperarm.R": 0.656,
+      "wrist.L": 0.726,
+      "wrist.R": 0.73
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.968,
+      "elbow.L": 0.912,
+      "elbow.R": 0.907,
+      "hip.L": 0.862,
+      "hip.R": 0.983,
+      "knee.L": 0.98,
+      "knee.R": 1.013,
+      "shoulder.L": 0.776,
+      "shoulder.R": 0.804,
+      "wrist.L": 0.901,
+      "wrist.R": 0.922
+     },
+     "old": {
+      "chest": 0.967,
+      "elbow.L": 0.934,
+      "elbow.R": 0.908,
+      "hip.L": 0.859,
+      "hip.R": 0.983,
+      "knee.L": 0.98,
+      "knee.R": 1.013,
+      "shoulder.L": 0.758,
+      "shoulder.R": 0.782,
+      "wrist.L": 0.82,
+      "wrist.R": 0.806
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.593,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 5.992,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 6,
+     "stance_speed_median": 8.396,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 4.028,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 4.028,
+     "target": 4
+    },
+    "walk": {
+     "samples": 26,
+     "stance_speed_median": 2.192,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.7,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000009255371061722695,
+    "inverseBindRecomputeMaxDiff": 0.0000035997053087401948,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-08-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3103436,
+   "bytes": 3586932,
+   "growth": 0.1558,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 590,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 23746,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 590,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 23746,
+     "zero_weight": 0
+    },
+    "despiked": 1,
+    "smoothedVertices": 951
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.735,
+    "worst_ring_old": 0.733,
+    "worst_volume_loss_new": 0.995,
+    "worst_volume_loss_old": 0.995,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.94,
+      "forearm.R": 0.936,
+      "upperarm.L": 0.796,
+      "upperarm.R": 0.862,
+      "wrist.L": 0.812,
+      "wrist.R": 0.735
+     },
+     "old": {
+      "forearm.L": 0.981,
+      "forearm.R": 0.974,
+      "upperarm.L": 0.797,
+      "upperarm.R": 0.864,
+      "wrist.L": 0.736,
+      "wrist.R": 0.733
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.977,
+      "elbow.L": 0.877,
+      "elbow.R": 0.879,
+      "hip.L": 0.29,
+      "hip.R": 0.12,
+      "knee.L": 0.08,
+      "knee.R": 0.005,
+      "shoulder.L": 0.696,
+      "shoulder.R": 0.713,
+      "wrist.L": 0.905,
+      "wrist.R": 0.926
+     },
+     "old": {
+      "chest": 0.976,
+      "elbow.L": 0.877,
+      "elbow.R": 0.879,
+      "hip.L": 0.286,
+      "hip.R": 0.123,
+      "knee.L": 0.08,
+      "knee.R": 0.005,
+      "shoulder.L": 0.663,
+      "shoulder.R": 0.676,
+      "wrist.L": 0.796,
+      "wrist.R": 0.8
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.552,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 5.924,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.608,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 3.982,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 3.982,
+     "target": 4
+    },
+    "walk": {
+     "samples": 27,
+     "stance_speed_median": 2.22,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008195276579803235,
+    "inverseBindRecomputeMaxDiff": 0.000003355887949227517,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-09-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2985088,
+   "bytes": 3467556,
+   "growth": 0.1616,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 569,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 22092,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 569,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 22092,
+     "zero_weight": 0
+    },
+    "despiked": 3,
+    "smoothedVertices": 621
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.651,
+    "worst_ring_old": 0.65,
+    "worst_volume_loss_new": 0.574,
+    "worst_volume_loss_old": 0.574,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.936,
+      "forearm.R": 0.94,
+      "thigh.L": 0.651,
+      "thigh.R": 0.779,
+      "upperarm.L": 0.783,
+      "upperarm.R": 0.781,
+      "wrist.L": 0.864,
+      "wrist.R": 0.814
+     },
+     "old": {
+      "forearm.L": 0.973,
+      "forearm.R": 0.977,
+      "thigh.L": 0.65,
+      "thigh.R": 0.802,
+      "upperarm.L": 0.782,
+      "upperarm.R": 0.78,
+      "wrist.L": 0.74,
+      "wrist.R": 0.747
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.967,
+      "elbow.L": 0.914,
+      "elbow.R": 0.921,
+      "hip.L": 0.426,
+      "hip.R": 0.499,
+      "knee.L": 0.99,
+      "knee.R": 1.001,
+      "shoulder.L": 1.038,
+      "shoulder.R": 0.896,
+      "wrist.L": 0.877,
+      "wrist.R": 0.882
+     },
+     "old": {
+      "chest": 0.969,
+      "elbow.L": 0.913,
+      "elbow.R": 0.932,
+      "hip.L": 0.426,
+      "hip.R": 0.508,
+      "knee.L": 0.99,
+      "knee.R": 1.001,
+      "shoulder.L": 1.04,
+      "shoulder.R": 0.93,
+      "wrist.L": 0.815,
+      "wrist.R": 0.78
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008775435355989902,
+    "inverseBindRecomputeMaxDiff": 0.0000034637627698486844,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-09-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2617900,
+   "bytes": 3103744,
+   "growth": 0.1856,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 621,
+     "seam_mismatch": 0,
+     "spikes": 1,
+     "unnormalized": 0,
+     "vertices": 19303,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 621,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19303,
+     "zero_weight": 0
+    },
+    "despiked": 1,
+    "smoothedVertices": 1300
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.761,
+    "worst_ring_old": 0.716,
+    "worst_volume_loss_new": 0.948,
+    "worst_volume_loss_old": 0.948,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.854,
+      "forearm.R": 0.841,
+      "upperarm.L": 0.761,
+      "upperarm.R": 0.866,
+      "wrist.L": 0.887,
+      "wrist.R": 0.871
+     },
+     "old": {
+      "forearm.L": 0.868,
+      "forearm.R": 0.851,
+      "upperarm.L": 0.766,
+      "upperarm.R": 0.866,
+      "wrist.L": 0.716,
+      "wrist.R": 0.717
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.993,
+      "elbow.L": 0.825,
+      "elbow.R": 0.817,
+      "hip.L": 0.384,
+      "hip.R": 0.502,
+      "knee.L": 0.052,
+      "knee.R": 0.537,
+      "shoulder.L": 1.001,
+      "shoulder.R": 1.072,
+      "wrist.L": 0.924,
+      "wrist.R": 0.745
+     },
+     "old": {
+      "chest": 0.989,
+      "elbow.L": 0.822,
+      "elbow.R": 0.809,
+      "hip.L": 0.379,
+      "hip.R": 0.498,
+      "knee.L": 0.052,
+      "knee.R": 0.537,
+      "shoulder.L": 1.006,
+      "shoulder.R": 1.094,
+      "wrist.L": 0.768,
+      "wrist.R": 0.733
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.566,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 9,
+     "stance_speed_median": 5.949,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 6,
+     "stance_speed_median": 8.587,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 4.016,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 4.016,
+     "target": 4
+    },
+    "walk": {
+     "samples": 27,
+     "stance_speed_median": 2.19,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.566667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.716667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.00000849183908768758,
+    "inverseBindRecomputeMaxDiff": 0.0000034020676888796807,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-10-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3523716,
+   "bytes": 4022664,
+   "growth": 0.1416,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 578,
+     "seam_mismatch": 0,
+     "spikes": 1,
+     "unnormalized": 0,
+     "vertices": 29430,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 578,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 29430,
+     "zero_weight": 0
+    },
+    "despiked": 4,
+    "smoothedVertices": 0
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.684,
+    "worst_ring_old": 0.626,
+    "worst_volume_loss_new": 0.31,
+    "worst_volume_loss_old": 0.311,
+    "ringMin": {
+     "new": {
+      "upperarm.R": 0.684,
+      "wrist.R": 0.838
+     },
+     "old": {
+      "upperarm.R": 0.626,
+      "wrist.R": 0.717
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 1.002,
+      "elbow.L": 0.87,
+      "elbow.R": 0.878,
+      "hip.L": 0.69,
+      "hip.R": 0.922,
+      "knee.L": 0.974,
+      "knee.R": 0.959,
+      "shoulder.L": 0.876,
+      "shoulder.R": 0.853,
+      "wrist.L": 0.895,
+      "wrist.R": 0.888
+     },
+     "old": {
+      "chest": 1.002,
+      "elbow.L": 0.882,
+      "elbow.R": 0.9,
+      "hip.L": 0.689,
+      "hip.R": 0.925,
+      "knee.L": 0.974,
+      "knee.R": 0.959,
+      "shoulder.L": 0.895,
+      "shoulder.R": 0.861,
+      "wrist.L": 0.838,
+      "wrist.R": 0.743
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.65,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.85,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.0000069714832126588355,
+    "inverseBindRecomputeMaxDiff": 0.0000029496760868744478,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-10-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2797036,
+   "bytes": 3274276,
+   "growth": 0.1706,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 684,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 21088,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 684,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 21088,
+     "zero_weight": 0
+    },
+    "despiked": 0,
+    "smoothedVertices": 1869
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.769,
+    "worst_ring_old": 0.708,
+    "worst_volume_loss_new": 0.983,
+    "worst_volume_loss_old": 0.983,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.866,
+      "forearm.R": 0.875,
+      "upperarm.L": 0.769,
+      "upperarm.R": 0.812,
+      "wrist.L": 0.838,
+      "wrist.R": 0.857
+     },
+     "old": {
+      "forearm.L": 0.887,
+      "forearm.R": 0.894,
+      "upperarm.L": 0.708,
+      "upperarm.R": 0.79,
+      "wrist.L": 0.721,
+      "wrist.R": 0.72
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.961,
+      "elbow.L": 0.812,
+      "elbow.R": 0.812,
+      "knee.L": 0.017,
+      "knee.R": 0.045,
+      "shoulder.L": 0.754,
+      "shoulder.R": 0.788,
+      "wrist.L": 0.954,
+      "wrist.R": 0.967
+     },
+     "old": {
+      "chest": 0.958,
+      "elbow.L": 0.792,
+      "elbow.R": 0.787,
+      "knee.L": 0.017,
+      "knee.R": 0.045,
+      "shoulder.L": 0.749,
+      "shoulder.R": 0.787,
+      "wrist.L": 0.845,
+      "wrist.R": 0.843
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 14,
+     "stance_speed_median": 3.548,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 5.931,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.411,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 11,
+     "stance_speed_median": 4.029,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 11,
+     "stance_speed_median": 4.029,
+     "target": 4
+    },
+    "walk": {
+     "samples": 26,
+     "stance_speed_median": 2.175,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.5,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.433333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008755531366366753,
+    "inverseBindRecomputeMaxDiff": 0.0000034486743076079856,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-11-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2636708,
+   "bytes": 3117480,
+   "growth": 0.1823,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 610,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19696,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 610,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 19696,
+     "zero_weight": 0
+    },
+    "despiked": 1,
+    "smoothedVertices": 442
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.764,
+    "worst_ring_old": 0.74,
+    "worst_volume_loss_new": 0.32,
+    "worst_volume_loss_old": 0.325,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.923,
+      "forearm.R": 0.925,
+      "thigh.R": 0.962,
+      "upperarm.L": 0.767,
+      "upperarm.R": 0.838,
+      "wrist.L": 0.764,
+      "wrist.R": 0.872
+     },
+     "old": {
+      "forearm.L": 0.96,
+      "forearm.R": 0.966,
+      "thigh.R": 0.986,
+      "upperarm.L": 0.766,
+      "upperarm.R": 0.8,
+      "wrist.L": 0.758,
+      "wrist.R": 0.74
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.962,
+      "elbow.L": 0.776,
+      "elbow.R": 0.794,
+      "hip.L": 0.68,
+      "hip.R": 0.924,
+      "knee.L": 0.828,
+      "knee.R": 0.86,
+      "shoulder.L": 0.867,
+      "shoulder.R": 0.824,
+      "wrist.L": 0.842,
+      "wrist.R": 0.919
+     },
+     "old": {
+      "chest": 0.957,
+      "elbow.L": 0.776,
+      "elbow.R": 0.794,
+      "hip.L": 0.675,
+      "hip.R": 0.923,
+      "knee.L": 0.828,
+      "knee.R": 0.86,
+      "shoulder.L": 0.892,
+      "shoulder.R": 0.84,
+      "wrist.L": 0.867,
+      "wrist.R": 0.832
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.585,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 5.973,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.41,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 3.993,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 3.993,
+     "target": 4
+    },
+    "walk": {
+     "samples": 28,
+     "stance_speed_median": 2.223,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.00000857848389090865,
+    "inverseBindRecomputeMaxDiff": 0.0000035150265435725117,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-11-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2367552,
+   "bytes": 2857508,
+   "growth": 0.2069,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 570,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 17087,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 570,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 17087,
+     "zero_weight": 0
+    },
+    "despiked": 2,
+    "smoothedVertices": 423
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.813,
+    "worst_ring_old": 0.718,
+    "worst_volume_loss_new": 0.596,
+    "worst_volume_loss_old": 0.598,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.891,
+      "forearm.R": 0.873,
+      "upperarm.L": 0.813,
+      "upperarm.R": 0.859,
+      "wrist.L": 0.854,
+      "wrist.R": 0.881
+     },
+     "old": {
+      "forearm.L": 0.918,
+      "forearm.R": 0.895,
+      "upperarm.L": 0.806,
+      "upperarm.R": 0.847,
+      "wrist.L": 0.719,
+      "wrist.R": 0.718
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.982,
+      "elbow.L": 0.799,
+      "elbow.R": 0.814,
+      "hip.L": 0.404,
+      "hip.R": 0.491,
+      "shoulder.L": 0.785,
+      "shoulder.R": 0.784,
+      "wrist.L": 0.913,
+      "wrist.R": 0.803
+     },
+     "old": {
+      "chest": 0.979,
+      "elbow.L": 0.8,
+      "elbow.R": 0.826,
+      "hip.L": 0.402,
+      "hip.R": 0.491,
+      "shoulder.L": 0.772,
+      "shoulder.R": 0.782,
+      "wrist.L": 0.74,
+      "wrist.R": 0.697
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.555,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 9,
+     "stance_speed_median": 5.92,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 6,
+     "stance_speed_median": 8.479,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 4.037,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 4.037,
+     "target": 4
+    },
+    "walk": {
+     "samples": 29,
+     "stance_speed_median": 2.209,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.6,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.7,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.7,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.75,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.00000861340699120916,
+    "inverseBindRecomputeMaxDiff": 0.0000033628837888497473,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-12-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2869624,
+   "bytes": 3355916,
+   "growth": 0.1695,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 545,
+     "seam_mismatch": 0,
+     "spikes": 4,
+     "unnormalized": 0,
+     "vertices": 22275,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 545,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 22275,
+     "zero_weight": 0
+    },
+    "despiked": 6,
+    "smoothedVertices": 340
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.804,
+    "worst_ring_old": 0.715,
+    "worst_volume_loss_new": 0.182,
+    "worst_volume_loss_old": 0.178,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.952,
+      "forearm.R": 0.951,
+      "upperarm.L": 0.804,
+      "upperarm.R": 0.805,
+      "wrist.L": 0.865,
+      "wrist.R": 0.864
+     },
+     "old": {
+      "forearm.L": 0.994,
+      "forearm.R": 0.993,
+      "upperarm.L": 0.748,
+      "upperarm.R": 0.746,
+      "wrist.L": 0.715,
+      "wrist.R": 0.716
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.95,
+      "elbow.L": 0.918,
+      "elbow.R": 0.913,
+      "hip.L": 0.877,
+      "hip.R": 0.964,
+      "knee.L": 0.85,
+      "knee.R": 0.925,
+      "shoulder.L": 0.818,
+      "shoulder.R": 0.828,
+      "wrist.L": 0.97,
+      "wrist.R": 0.973
+     },
+     "old": {
+      "chest": 0.949,
+      "elbow.L": 0.917,
+      "elbow.R": 0.92,
+      "hip.L": 0.87,
+      "hip.R": 0.966,
+      "knee.L": 0.85,
+      "knee.R": 0.925,
+      "shoulder.L": 0.822,
+      "shoulder.R": 0.822,
+      "wrist.L": 0.965,
+      "wrist.R": 0.918
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 14,
+     "stance_speed_median": 3.645,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 6.081,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 6,
+     "stance_speed_median": 8.477,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 4.005,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 4.005,
+     "target": 4
+    },
+    "walk": {
+     "samples": 26,
+     "stance_speed_median": 2.188,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.566667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.5,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.733333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008971534163682016,
+    "inverseBindRecomputeMaxDiff": 0.000003491871902381021,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-12-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3023212,
+   "bytes": 3505592,
+   "growth": 0.1596,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 370,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 23734,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 370,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 23734,
+     "zero_weight": 0
+    },
+    "despiked": 1,
+    "smoothedVertices": 1485
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.816,
+    "worst_ring_old": 0.728,
+    "worst_volume_loss_new": 0.656,
+    "worst_volume_loss_old": 0.654,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.868,
+      "forearm.R": 0.887,
+      "upperarm.L": 0.816,
+      "upperarm.R": 0.838,
+      "wrist.L": 0.884,
+      "wrist.R": 0.875
+     },
+     "old": {
+      "forearm.L": 0.885,
+      "forearm.R": 0.91,
+      "upperarm.L": 0.814,
+      "upperarm.R": 0.835,
+      "wrist.L": 0.728,
+      "wrist.R": 0.871
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.964,
+      "elbow.L": 0.815,
+      "elbow.R": 0.786,
+      "hip.L": 0.358,
+      "hip.R": 0.344,
+      "shoulder.L": 0.791,
+      "shoulder.R": 0.784,
+      "wrist.L": 0.807,
+      "wrist.R": 1.03
+     },
+     "old": {
+      "chest": 0.963,
+      "elbow.L": 0.813,
+      "elbow.R": 0.776,
+      "hip.L": 0.359,
+      "hip.R": 0.346,
+      "shoulder.L": 0.783,
+      "shoulder.R": 0.761,
+      "wrist.L": 0.651,
+      "wrist.R": 0.995
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.628,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 6.043,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 4,
+     "stance_speed_median": 8.509,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 4.04,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 4.04,
+     "target": 4
+    },
+    "walk": {
+     "samples": 27,
+     "stance_speed_median": 2.195,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000009004049377869805,
+    "inverseBindRecomputeMaxDiff": 0.0000034971365495551753,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-13-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2532224,
+   "bytes": 3015776,
+   "growth": 0.191,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": true,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 591,
+     "seam_mismatch": 0,
+     "spikes": 2,
+     "unnormalized": 0,
+     "vertices": 18426,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 591,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 18426,
+     "zero_weight": 0
+    },
+    "despiked": 4,
+    "smoothedVertices": 226
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.825,
+    "worst_ring_old": 0.787,
+    "worst_volume_loss_new": 0.357,
+    "worst_volume_loss_old": 0.352,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.95,
+      "forearm.R": 0.949,
+      "upperarm.L": 0.825,
+      "upperarm.R": 0.854,
+      "wrist.L": 0.931,
+      "wrist.R": 0.987
+     },
+     "old": {
+      "forearm.L": 0.994,
+      "forearm.R": 0.99,
+      "upperarm.L": 0.787,
+      "upperarm.R": 0.853,
+      "wrist.L": 0.927,
+      "wrist.R": 0.974
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.977,
+      "elbow.L": 0.957,
+      "elbow.R": 0.966,
+      "hip.L": 0.643,
+      "hip.R": 0.965,
+      "knee.L": 0.951,
+      "knee.R": 0.972,
+      "shoulder.L": 0.795,
+      "shoulder.R": 0.807,
+      "wrist.L": 0.956,
+      "wrist.R": 0.953
+     },
+     "old": {
+      "chest": 0.976,
+      "elbow.L": 0.969,
+      "elbow.R": 0.988,
+      "hip.L": 0.648,
+      "hip.R": 0.965,
+      "knee.L": 0.951,
+      "knee.R": 0.972,
+      "shoulder.L": 0.79,
+      "shoulder.R": 0.803,
+      "wrist.L": 0.883,
+      "wrist.R": 0.898
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.633,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 8,
+     "stance_speed_median": 6.061,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 6,
+     "stance_speed_median": 8.492,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 12,
+     "stance_speed_median": 3.972,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 12,
+     "stance_speed_median": 3.972,
+     "target": 4
+    },
+    "walk": {
+     "samples": 26,
+     "stance_speed_median": 2.217,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.7,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000009236683658486733,
+    "inverseBindRecomputeMaxDiff": 0.0000035585445133033385,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-13-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2422556,
+   "bytes": 2904956,
+   "growth": 0.1991,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 322,
+     "seam_mismatch": 0,
+     "spikes": 2,
+     "unnormalized": 0,
+     "vertices": 17740,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 322,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 17740,
+     "zero_weight": 0
+    },
+    "despiked": 4,
+    "smoothedVertices": 387
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.835,
+    "worst_ring_old": 0.739,
+    "worst_volume_loss_new": 0.264,
+    "worst_volume_loss_old": 0.252,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.928,
+      "forearm.R": 0.925,
+      "upperarm.L": 0.835,
+      "upperarm.R": 0.853,
+      "wrist.L": 0.888,
+      "wrist.R": 0.9
+     },
+     "old": {
+      "forearm.L": 0.974,
+      "forearm.R": 0.971,
+      "upperarm.L": 0.835,
+      "upperarm.R": 0.855,
+      "wrist.L": 0.773,
+      "wrist.R": 0.739
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.989,
+      "elbow.L": 0.872,
+      "elbow.R": 0.867,
+      "hip.L": 0.894,
+      "hip.R": 0.736,
+      "knee.L": 0.96,
+      "knee.R": 0.963,
+      "shoulder.L": 0.767,
+      "shoulder.R": 0.807,
+      "wrist.L": 0.924,
+      "wrist.R": 0.984
+     },
+     "old": {
+      "chest": 0.988,
+      "elbow.L": 0.872,
+      "elbow.R": 0.866,
+      "hip.L": 0.887,
+      "hip.R": 0.748,
+      "knee.L": 0.96,
+      "knee.R": 0.963,
+      "shoulder.L": 0.772,
+      "shoulder.R": 0.82,
+      "wrist.L": 0.889,
+      "wrist.R": 1.001
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000009119236271892817,
+    "inverseBindRecomputeMaxDiff": 0.0000034686346798845635,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-14-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2597992,
+   "bytes": 3082596,
+   "growth": 0.1865,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 652,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 18915,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 652,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 18915,
+     "zero_weight": 0
+    },
+    "despiked": 3,
+    "smoothedVertices": 223
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.811,
+    "worst_ring_old": 0.72,
+    "worst_volume_loss_new": 0.248,
+    "worst_volume_loss_old": 0.248,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.912,
+      "forearm.R": 0.872,
+      "upperarm.L": 0.824,
+      "upperarm.R": 0.811,
+      "wrist.L": 0.843,
+      "wrist.R": 0.907
+     },
+     "old": {
+      "forearm.L": 0.948,
+      "forearm.R": 0.913,
+      "upperarm.L": 0.764,
+      "upperarm.R": 0.763,
+      "wrist.L": 0.723,
+      "wrist.R": 0.72
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.963,
+      "elbow.L": 0.772,
+      "elbow.R": 0.752,
+      "hip.L": 0.815,
+      "hip.R": 0.955,
+      "knee.L": 0.933,
+      "knee.R": 0.939,
+      "shoulder.L": 0.826,
+      "shoulder.R": 0.806,
+      "wrist.L": 0.893,
+      "wrist.R": 0.954
+     },
+     "old": {
+      "chest": 0.962,
+      "elbow.L": 0.772,
+      "elbow.R": 0.752,
+      "hip.L": 0.81,
+      "hip.R": 0.954,
+      "knee.L": 0.933,
+      "knee.R": 0.939,
+      "shoulder.L": 0.838,
+      "shoulder.R": 0.812,
+      "wrist.L": 0.867,
+      "wrist.R": 0.868
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 16,
+     "stance_speed_median": 3.566,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 9,
+     "stance_speed_median": 5.949,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 6,
+     "stance_speed_median": 8.587,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 10,
+     "stance_speed_median": 4.016,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 10,
+     "stance_speed_median": 4.016,
+     "target": 4
+    },
+    "walk": {
+     "samples": 26,
+     "stance_speed_median": 2.19,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.566667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.55,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.483333,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.716667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000009003498310011793,
+    "inverseBindRecomputeMaxDiff": 0.000003565415112642689,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-14-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3267220,
+   "bytes": 3747732,
+   "growth": 0.1471,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 1349,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 26777,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 1349,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 26777,
+     "zero_weight": 0
+    },
+    "despiked": 1,
+    "smoothedVertices": 247
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.815,
+    "worst_ring_old": 0.768,
+    "worst_volume_loss_new": 0.47,
+    "worst_volume_loss_old": 0.47,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.948,
+      "forearm.R": 0.948,
+      "upperarm.L": 0.815,
+      "upperarm.R": 0.819,
+      "wrist.L": 0.986,
+      "wrist.R": 0.988
+     },
+     "old": {
+      "forearm.L": 1,
+      "forearm.R": 1,
+      "upperarm.L": 0.814,
+      "upperarm.R": 0.768,
+      "wrist.L": 0.99,
+      "wrist.R": 0.979
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.976,
+      "elbow.L": 0.949,
+      "elbow.R": 0.958,
+      "hip.L": 0.838,
+      "hip.R": 0.53,
+      "knee.L": 0.736,
+      "knee.R": 0.761,
+      "shoulder.L": 0.759,
+      "shoulder.R": 0.78,
+      "wrist.L": 0.935,
+      "wrist.R": 0.963
+     },
+     "old": {
+      "chest": 0.975,
+      "elbow.L": 0.994,
+      "elbow.R": 1.001,
+      "hip.L": 0.835,
+      "hip.R": 0.53,
+      "knee.L": 0.736,
+      "knee.R": 0.761,
+      "shoulder.L": 0.749,
+      "shoulder.R": 0.778,
+      "wrist.L": 0.93,
+      "wrist.R": 0.94
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.45,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.616667,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.666667,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008870443518049775,
+    "inverseBindRecomputeMaxDiff": 0.0000034866125388052956,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-15-ninja": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3215384,
+   "bytes": 3696828,
+   "growth": 0.1497,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": false
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 932,
+     "seam_mismatch": 0,
+     "spikes": 2,
+     "unnormalized": 0,
+     "vertices": 25647,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 932,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 25647,
+     "zero_weight": 0
+    },
+    "despiked": 8,
+    "smoothedVertices": 835
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.838,
+    "worst_ring_old": 0.839,
+    "worst_volume_loss_new": 0.259,
+    "worst_volume_loss_old": 0.284,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.948,
+      "forearm.R": 0.944,
+      "upperarm.L": 0.838,
+      "upperarm.R": 0.869,
+      "wrist.L": 0.972,
+      "wrist.R": 0.952
+     },
+     "old": {
+      "forearm.L": 0.992,
+      "forearm.R": 0.986,
+      "upperarm.L": 0.839,
+      "upperarm.R": 0.87,
+      "wrist.L": 0.949,
+      "wrist.R": 0.945
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.969,
+      "elbow.L": 0.942,
+      "elbow.R": 0.917,
+      "hip.L": 0.85,
+      "hip.R": 0.983,
+      "knee.L": 0.876,
+      "knee.R": 0.995,
+      "shoulder.L": 0.741,
+      "shoulder.R": 0.75,
+      "wrist.L": 0.867,
+      "wrist.R": 0.908
+     },
+     "old": {
+      "chest": 0.964,
+      "elbow.L": 0.961,
+      "elbow.R": 0.917,
+      "hip.L": 0.843,
+      "hip.R": 0.981,
+      "knee.L": 0.876,
+      "knee.R": 0.995,
+      "shoulder.L": 0.716,
+      "shoulder.R": 0.733,
+      "wrist.L": 0.85,
+      "wrist.R": 0.829
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_2": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.231
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.58
+    },
+    "backpedal": {
+     "duration": 0.533333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.466667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.633333,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.683333,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000009143596253924358,
+    "inverseBindRecomputeMaxDiff": 0.0000034699399756241145,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  },
+  "oath-15-sorcerer": {
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 2704024,
+   "bytes": 3193296,
+   "growth": 0.1809,
+   "bones": 41,
+   "newBones": [
+    "upperarm_twist.L",
+    "forearm_twist.L",
+    "thigh_twist.L",
+    "upperarm_twist.R",
+    "forearm_twist.R",
+    "thigh_twist.R",
+    "thumb.01.L",
+    "thumb.02.L",
+    "thumb.03.L",
+    "fingers.01.L",
+    "fingers.02.L",
+    "fingers.03.L",
+    "thumb.01.R",
+    "thumb.02.R",
+    "thumb.03.R",
+    "fingers.01.R",
+    "fingers.02.R",
+    "fingers.03.R"
+   ],
+   "thumbFromMesh": {
+    "L": false,
+    "R": true
+   },
+   "skin": {
+    "before": {
+     "label": "source",
+     "over4": 0,
+     "rigid_islands_vertices": 632,
+     "seam_mismatch": 0,
+     "spikes": 1,
+     "unnormalized": 0,
+     "vertices": 20589,
+     "zero_weight": 0
+    },
+    "after": {
+     "label": "output",
+     "over4": 0,
+     "rigid_islands_vertices": 632,
+     "seam_mismatch": 0,
+     "spikes": 0,
+     "unnormalized": 0,
+     "vertices": 20589,
+     "zero_weight": 0
+    },
+    "despiked": 1,
+    "smoothedVertices": 76
+   },
+   "gate": {
+    "passed": true,
+    "worst_ring_new": 0.843,
+    "worst_ring_old": 0.789,
+    "worst_volume_loss_new": 0.607,
+    "worst_volume_loss_old": 0.605,
+    "ringMin": {
+     "new": {
+      "forearm.L": 0.947,
+      "forearm.R": 0.947,
+      "upperarm.L": 0.859,
+      "upperarm.R": 0.843,
+      "wrist.L": 0.992,
+      "wrist.R": 0.995
+     },
+     "old": {
+      "forearm.L": 1,
+      "forearm.R": 1,
+      "upperarm.L": 0.822,
+      "upperarm.R": 0.789,
+      "wrist.L": 0.984,
+      "wrist.R": 0.99
+     }
+    },
+    "regionMinVolume": {
+     "new": {
+      "chest": 0.989,
+      "elbow.L": 0.961,
+      "elbow.R": 0.96,
+      "hip.L": 0.422,
+      "hip.R": 0.393,
+      "knee.L": 0.808,
+      "knee.R": 0.608,
+      "shoulder.L": 0.807,
+      "shoulder.R": 0.783,
+      "wrist.L": 0.909,
+      "wrist.R": 0.972
+     },
+     "old": {
+      "chest": 0.989,
+      "elbow.L": 0.975,
+      "elbow.R": 0.982,
+      "hip.L": 0.421,
+      "hip.R": 0.395,
+      "knee.L": 0.808,
+      "knee.R": 0.608,
+      "shoulder.L": 0.791,
+      "shoulder.R": 0.763,
+      "wrist.L": 0.822,
+      "wrist.R": 0.924
+     }
+    }
+   },
+   "feet": {
+    "backpedal": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 3.6
+    },
+    "run": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 6
+    },
+    "sprint": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 8.5
+    },
+    "strafe_l": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "strafe_r": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 4
+    },
+    "walk": {
+     "samples": 0,
+     "stance_speed_median": null,
+     "target": 2.2
+    }
+   },
+   "clips": {
+    "attack_1": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_2": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.245
+    },
+    "attack_3": {
+     "duration": 0.966667,
+     "loop": false,
+     "contact": 0.3673
+    },
+    "attack_4": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.56
+    },
+    "backpedal": {
+     "duration": 0.583333,
+     "loop": true,
+     "contact": null
+    },
+    "cast_aoe": {
+     "duration": 1,
+     "loop": false,
+     "contact": 0.43
+    },
+    "cast_buff": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": 0.572
+    },
+    "cast_channel": {
+     "duration": 1.2,
+     "loop": true,
+     "contact": null
+    },
+    "cast_projectile": {
+     "duration": 0.7,
+     "loop": false,
+     "contact": 0.28
+    },
+    "cast_release": {
+     "duration": 0.666667,
+     "loop": false,
+     "contact": 0.264
+    },
+    "dash_strike": {
+     "duration": 0.8,
+     "loop": false,
+     "contact": 0.32
+    },
+    "death": {
+     "duration": 1.8,
+     "loop": false,
+     "contact": 0.144
+    },
+    "dodge": {
+     "duration": 0.55,
+     "loop": false,
+     "contact": 0.22
+    },
+    "emote_bow": {
+     "duration": 1.6,
+     "loop": false,
+     "contact": null
+    },
+    "heavy_slam": {
+     "duration": 1.3,
+     "loop": false,
+     "contact": 0.65
+    },
+    "hit": {
+     "duration": 0.5,
+     "loop": false,
+     "contact": 0.125
+    },
+    "hit_heavy": {
+     "duration": 0.9,
+     "loop": false,
+     "contact": 0.108
+    },
+    "idle": {
+     "duration": 4,
+     "loop": true,
+     "contact": null
+    },
+    "idle_combat": {
+     "duration": 2,
+     "loop": true,
+     "contact": null
+    },
+    "interact": {
+     "duration": 1.1,
+     "loop": false,
+     "contact": null
+    },
+    "jump_loop": {
+     "duration": 0.8,
+     "loop": true,
+     "contact": null
+    },
+    "jump_start": {
+     "duration": 0.466667,
+     "loop": false,
+     "contact": 0.3667
+    },
+    "land": {
+     "duration": 0.4,
+     "loop": false,
+     "contact": 0.08
+    },
+    "run": {
+     "duration": 0.566667,
+     "loop": true,
+     "contact": null
+    },
+    "sit": {
+     "duration": 3,
+     "loop": true,
+     "contact": null
+    },
+    "sprint": {
+     "duration": 0.516667,
+     "loop": true,
+     "contact": null
+    },
+    "stagger": {
+     "duration": 1.4,
+     "loop": false,
+     "contact": 0.14
+    },
+    "strafe_l": {
+     "duration": 0.7,
+     "loop": true,
+     "contact": null
+    },
+    "strafe_r": {
+     "duration": 0.7,
+     "loop": true,
+     "contact": null
+    },
+    "victory": {
+     "duration": 2.2,
+     "loop": false,
+     "contact": null
+    },
+    "walk": {
+     "duration": 0.75,
+     "loop": true,
+     "contact": null
+    }
+   },
+   "checks": {
+    "restPoseMaxDiff": 0.000008600370652644962,
+    "inverseBindRecomputeMaxDiff": 0.0000035045745047788046,
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
+   }
+  }
+ }
+}

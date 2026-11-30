@@ -28,3 +28,6 @@ game/node_modules/
 game/dist/
 server/node_modules/
 server/data/
+
+# Blender re-rig intermediates (tools/blender/characters/rerig.py)
+tools/blender/characters/build/

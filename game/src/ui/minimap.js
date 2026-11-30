@@ -1,6 +1,7 @@
 // Minimap: terrain tiles rasterized off-thread (shared/terrain.js heightAt), roads,
 // sanctuaries, shrines, nearby entities and the player arrow. Redraws at ~15 Hz.
-import { h, clamp } from './dom.js';
+import { h, clamp, prefersReducedMotion } from './dom.js';
+import { riftMarkers } from './hud-feedback.js';
 import { requestRaster, rasterToCanvas } from './terrainService.js';
 import { sanctuaries, ROUTE_SEGMENTS, ENTITY_STYLE } from './mapData.js';
 import { emblemImage, emblemSVG, emblemRect } from './emblems.js';
@@ -36,6 +37,11 @@ export function createMinimap(ui) {
   zout.addEventListener('click', () => { zoom = Math.min(ZOOMS.length - 1, zoom + 1); ui.sfx('click'); });
   mapBtn.addEventListener('click', () => { ui.toggleWindow('map'); });
   view.addEventListener('click', () => ui.toggleWindow('map'));
+
+  // Rifts (owned by the loop module): `ctx.rifts` and/or `rifts:changed`. Both are optional.
+  let rifts = null;
+  ctx.bus?.on?.('rifts:changed', (list) => { rifts = riftMarkers(list); });
+  const riftList = () => rifts ?? riftMarkers(ctx.rifts);
 
   const tiles = new Map(); // key -> {canvas|null, used}
   let inflight = 0;
@@ -158,6 +164,37 @@ export function createMinimap(ui) {
     grad.addColorStop(0, 'rgba(255,240,200,.18)'); grad.addColorStop(1, 'rgba(255,240,200,0)');
     g.fillStyle = grad; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 70, -Math.PI / 2 - 0.6, -Math.PI / 2 + 0.6); g.closePath(); g.fill();
     g.restore();
+    // rifts: pulsing violet diamonds, pinned to the frame edge when out of view
+    const rl = riftList();
+    if (rl.length) {
+      const rotation = rotate ? -head : 0, still = prefersReducedMotion();
+      const t = performance.now() / 1000;
+      for (const r of rl) {
+        const dx = (r.x - p.x) * s, dy = -(r.z - p.z) * s;
+        const x = dx * Math.cos(rotation) - dy * Math.sin(rotation);
+        const y = dx * Math.sin(rotation) + dy * Math.cos(rotation);
+        const edge = Math.min(1, (cw / 2 - 9) / Math.max(1, Math.abs(x)), (chh / 2 - 9) / Math.max(1, Math.abs(y)));
+        const off = edge < 1;
+        const k = still || !r.active ? 0.5 : 0.5 + 0.5 * Math.sin(t * 4 + String(r.id ?? '').length);
+        const size = (off ? 4.5 : 5.5) + (r.tier - 1) * 0.6;
+        g.save(); g.translate(cw / 2 + x * edge, chh / 2 + y * edge);
+        if (r.active && !off) {
+          g.globalAlpha = 0.55 * (1 - k);
+          g.strokeStyle = '#c99bff'; g.lineWidth = 1.5;
+          const ring = size + 3 + k * 7;
+          g.beginPath(); g.moveTo(0, -ring); g.lineTo(ring, 0); g.lineTo(0, ring); g.lineTo(-ring, 0); g.closePath(); g.stroke();
+          g.globalAlpha = 1;
+        }
+        g.shadowColor = 'rgba(176,120,255,.9)'; g.shadowBlur = r.active ? 6 + k * 6 : 0;
+        g.beginPath(); g.moveTo(0, -size); g.lineTo(size, 0); g.lineTo(0, size); g.lineTo(-size, 0); g.closePath();
+        g.fillStyle = r.active ? '#a46bff' : 'rgba(120,96,160,.7)';
+        g.strokeStyle = '#140a24'; g.lineWidth = 1.5; g.fill(); g.stroke();
+        g.shadowBlur = 0;
+        g.fillStyle = r.active ? '#f3e8ff' : 'rgba(230,220,250,.6)';
+        g.beginPath(); g.arc(0, 0, 1.6, 0, Math.PI * 2); g.fill();
+        g.restore();
+      }
+    }
     const goal = trackedObjective(gs.quests);
     if (goal?.chapter) {
       const waypoint = routedWaypoint(p, goal.waypoint);

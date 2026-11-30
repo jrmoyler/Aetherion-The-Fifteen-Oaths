@@ -13,6 +13,9 @@ import { AssetLibrary } from './models.js';
 import { OrbitCamera } from './camera.js';
 import { PlayerController, TUNING } from '../actors/controller.js';
 import { Nameplates } from './nameplates.js';
+import { startReaction, applyReaction } from './juice-react.js';
+import { installAnimGraph } from './anim-graph.js';
+import { ABILITY_BY_ID } from '@shared/abilities.js';
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
 const CAPS = { low: { visible: 10, shadows: 0 }, medium: { visible: 24, shadows: 8 }, high: { visible: 70, shadows: 16 }, ultra: { visible: 110, shadows: 24 } };
@@ -38,6 +41,9 @@ function createActors(ctx) {
   const shadowSet = new Set();
   const shadowGround = (x, z, y, step) => ctx.collision?.groundAt(x, z, y, step) ?? heightAt(x, z);
   const shadowWater = (x, z) => ctx.world?.waterLevelAt?.(x, z) ?? -Infinity;
+  // Foot IK ground: structures (plazas, stairs) through collision, terrain (shared heightfield) otherwise.
+  const animGround = (x, z, y) => { const g = ctx.collision?.groundAt?.(x, z, y); return Number.isFinite(g) ? g : heightAt(x, z); };
+  const IK_TIER = ctx.quality?.name !== 'low';
   let sortT = 0;
   let snapOffset = null;
   const pending = [];
@@ -151,6 +157,9 @@ function createActors(ctx) {
     if (actor.disposed || actor.bodyUrl === url) return;
     try {
       const nb = factory.createGltf(container, desc, actor.root);
+      // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
+      // models.js animator when it cannot be built.
+      try { installAnimGraph(nb, container, { kind: actor.kind, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
       const old = actor.body;
       // Promote assets without resetting an in-flight jump, cast, visibility or fade.
       const previous = old?.animator;
@@ -160,6 +169,7 @@ function createActors(ctx) {
       nb.animator.yawVel = previous?.yawVel ?? 0;
       nb.animator.backwards = previous?.backwards ?? false;
       nb.animator.lateral = previous?.lateral ?? 0;
+      nb.animator.forward = previous?.forward ?? 1;
       nb.animator.channel = previous?.channel ?? false;
       nb.setVisible(actor.visible);
       nb.setFade(actor === player ? 1 : actor.fade);
@@ -308,18 +318,22 @@ function createActors(ctx) {
       case 'dead': setAlive(a, false); break;
       case 'jump': case 'fall': case 'dodge': case 'swim': case 'emote': an.setState(anim); break;
       case 'attack': triggerAttack(a); break;
-      case 'cast': if (a.kind === 'mob') a.playAnim('attack'); else if (a.cls === 'sorcerer') { a.playAnim('cast_channel'); a.castAnim = 'release'; } else triggerAttack(a); break;
+      case 'cast': if (a.kind === 'mob') a.playAnim('attack', { target: lookActor(a) }); else if (a.cls === 'sorcerer') { a.playAnim('cast_channel'); a.castAnim = 'release'; } else triggerAttack(a); break;
       case 'hit': a.playAnim('hit'); break;
       default:
         if (an.state !== 'loco' && an.state !== 'dead') an.setState('loco');
-        if (prev === 'cast' && a.castAnim) { a.playAnim('cast_release'); a.castAnim = null; an.channel = false; }
+        if (prev === 'cast' && a.castAnim) { a.playAnim('cast_release', { ability: ABILITY_BY_ID[a.castAbility] }); a.castAnim = null; an.channel = false; }
     }
   }
-  function triggerAttack(a) {
-    if (a.kind === 'mob') return a.playAnim('attack');
-    if (a.cls === 'sorcerer') return a.playAnim(a.atkN++ % 3 === 2 ? 'cast_aoe' : 'cast_release');
-    a.playAnim(`attack_${(a.atkN++ % 3) + 1}`);
+  // Remote strikes: the ability (when the event names one) picks the move; plain 'attack' snapshots run the combo.
+  const BASIC = { ninja: { kind: 'basic', shape: 'melee' }, sorcerer: { kind: 'basic', shape: 'projectile' } };
+  function abilityOf(a, id) { return (id && ABILITY_BY_ID[id]) ?? (id?.startsWith?.('basic/') || !id ? BASIC[a.cls] : null) ?? BASIC[a.cls]; }
+  function lookActor(a) { return a.lookId != null && performance.now() / 1000 < (a.lookUntil ?? 0) ? api.get(a.lookId) : null; }
+  function triggerAttack(a, e = null) {
+    if (a.kind === 'mob') return a.playAnim('attack', { target: lookActor(a) });
+    a.playAnim('attack', { ability: abilityOf(a, e?.ability), ultimate: e?.slot === 5, target: (e?.target && api.get(e.target)) || e?.aim || lookActor(a) });
   }
+  function noteLook(a, id, secs = 5) { if (a && id != null && id !== a.id) { a.lookId = id; a.lookUntil = performance.now() / 1000 + secs; } }
   on('net:ev', (ev) => {
     const e = ev?.e ?? ev;
     if (!e?.type) return;
@@ -335,16 +349,53 @@ function createActors(ctx) {
         if (!a) break;
         if (a === player && now - (player.lastActionAt ?? 0) < 0.35) break; // combat already animated it
         if (a === player && e.aim) controller?.faceToward(e.aim.x, e.aim.z, 0.6);
-        if (e.castTime > 0.25 && a.kind !== 'mob') { a.playAnim('cast_channel'); a.castUntil = now + e.castTime; }
-        else triggerAttack(a);
+        noteLook(a, e.target, 4);
+        if (e.release && a.castUntil) { a.castUntil = now; break; } // the update loop plays the release move
+        if (e.castTime > 0.25 && a.kind !== 'mob') { a.playAnim('cast_channel'); a.castUntil = now + e.castTime; a.castAbility = e.ability; a.castSlot = e.slot; }
+        else triggerAttack(a, e);
         break;
       }
-      case 'hit': { const a = api.get(e.dst); if (a && a.alive) a.playAnim('hit'); break; }
-      case 'death': { const a = api.get(e.id); if (a) setAlive(a, false); break; }
+      case 'hit': {
+        const a = api.get(e.dst); if (!a) break;
+        noteLook(a, e.src); noteLook(api.get(e.src), e.dst);
+        if (a.alive) a.playAnim('hit');
+        // Presentation-only knockback lean / squash, scaled by the share of max HP the blow took.
+        if ((e.amount ?? 0) > 0 && !e.dot) {
+          const src = api.get(e.src), share = (e.amount ?? 0) / Math.max(1, a.mhp ?? 100);
+          const k = Math.min(1, 0.25 + share * 2.2 + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
+          startReaction(a, k, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
+          boneFlinch(a, src, k);
+        }
+        break;
+      }
+      case 'death': {
+        const a = api.get(e.id); if (!a) break;
+        const src = api.get(e.killer);
+        boneFlinch(a, src, 1);
+        setAlive(a, false);
+        // The sink/dissolve waits for the authored death clip to play out.
+        a.deathHold = (a.body?.animator?.clips?.get?.('death')?.duration ?? 1) + 0.1;
+        startReaction(a, 1, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
+        break;
+      }
+      case 'riftClear': {
+        // Private to each participant: the local hero strikes a victory pose (falls back to the bow).
+        if (player?.alive !== false && player?.body) { player.playAnim('victory'); player.body.animator.combatHold = 0; }
+        break;
+      }
       case 'level': { const a = api.get(e.id); if (a) a.level = e.level; break; }
       default: break;
     }
   });
+  // Directed bone-level flinch on the animation graph (the root lean above is the coarse layer).
+  function boneFlinch(a, src, k) {
+    const g = a?.body?.animator; if (!g?.react) return;
+    let dx = src ? a.position.x - src.position.x : 0, dz = src ? a.position.z - src.position.z : 0;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-3) { dx = -Math.sin(a.root.rotation.y); dz = -Math.cos(a.root.rotation.y); } else { dx /= d; dz /= d; }
+    const ry = a.root.rotation.y, c = Math.cos(ry), s = Math.sin(ry);
+    g.react(dx * c - dz * s, dx * s + dz * c, k);
+  }
   on('combat:target', (t) => plates.setTarget(t?.id ?? null));
   on('game:start', (ch) => {
     ensurePlayer(ch);
@@ -460,7 +511,7 @@ function createActors(ctx) {
       if (!a.local) a.interpolate(rt, dt);
       a.animHold += dt;
       if (!a.alive) a.deadT += dt;
-      if (a.castUntil && now > a.castUntil) { a.castUntil = 0; a.body?.animator && (a.body.animator.channel = false); a.playAnim('cast_release'); }
+      if (a.castUntil && now > a.castUntil) { a.castUntil = 0; a.body?.animator && (a.body.animator.channel = false); a.playAnim('cast_release', { ability: ABILITY_BY_ID[a.castAbility] ?? undefined, ultimate: a.castSlot === 5, target: lookActor(a) }); }
       // fade in / out
       if (a.fadeDir > 0 && a.fade < 1) { a.fade = Math.min(1, a.fade + dt * 2.5); a.body?.setFade(a.fade); }
       else if (a.fadeDir < 0) {
@@ -472,13 +523,22 @@ function createActors(ctx) {
       // animation LOD
       const d = a.dist;
       a.body.animator.interval = d < 22 ? 0 : d < 45 ? 1 / 30 : d < 80 ? 1 / 15 : 1 / 8;
-      a.body.animator.update(dt);
+      feedGraph(a, d < 22);
+      const hs = ctx.juice?.animScale?.(a) ?? 1;
+      a.body.animator.update(dt * hs);
+      if (d < 45) {
+        const m = applyReaction(a, dt, hs);
+        if (m !== (a._jxFade ?? 1)) { a._jxFade = m; a.body.setFade(Math.max(0, a.fade) * m); }
+      }
     }
     for (const a of pending) finalize(a);
     pending.length = 0;
     if (player?.body) {
       player.contactShadow?.update(shadowGround, shadowWater, now);
-      player.body.animator.interval = 0; player.body.animator.update(dt); if (!player.alive) player.deadT += dt;
+      const hs = ctx.juice?.animScale?.(player) ?? 1;
+      player.body.animator.interval = 0; feedGraph(player, true);
+      player.body.animator.update(dt * hs); if (!player.alive) player.deadT += dt;
+      applyReaction(player, dt, hs);
       // camera pulled into the body (walls, corners): fade instead of clipping the near plane
       const bf = orbit.bodyFade ?? 1;
       if (bf < 1 || player.nearFaded) { player.body.setFade(Math.min(player.fade ?? 1, bf)); player.nearFaded = bf < 1; }
@@ -486,6 +546,21 @@ function createActors(ctx) {
     plates.update(dt, orbit.cam, player);
   }
   ctx.addUpdate(update, 20);
+
+  // Per-frame inputs of the animation graph: detail tier, ground reference and the look / aim target.
+  function feedGraph(a, near) {
+    const g = a.body?.animator; if (!g?.proc) return;
+    g.near = near && IK_TIER;
+    g.baseY = a.root.position.y;
+    let t = null;
+    if (a === player) { const id = ctx.combat?.target; t = id != null ? api.get(id) : null; if (!t) t = lookActor(a); }
+    else t = lookActor(a);
+    if (t && t !== a && t.alive !== false && t.root && t.position.distanceTo(a.position) < 28) {
+      const v = a._lookV ?? (a._lookV = new Vector3());
+      v.copy(t.position); v.y += (t.headY ?? 1.7) * 0.85;
+      g.lookAt = v; g.lookWeight = a.kind === 'mob' ? 0.7 : 1;
+    } else g.lookAt = null;
+  }
 
   // if the character is already known (late init), spawn immediately
   if (ctx.character) ensurePlayer(ctx.character);

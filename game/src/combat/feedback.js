@@ -9,22 +9,28 @@ export const STATUS_VISUAL = {
   slow: 'slowed', sunder: 'sundered', shield: 'shielded', invuln: 'shielded', haste: 'haste', regen: 'blessed', empower: 'empowered',
 };
 const IGNORE = new Set(['combat', 'stagger', 'radiant']);
+const WHITE = new Color(0xffffff);
 
 export class HitFlashes {
   constructor() { this.list = []; }
   // Private material clones prevent one hit from flashing every actor sharing a GLTF material.
-  flash(actor, color = new Color(0xffffff), strength = 0.65, dur = 0.18) {
+  // `white`: the first third of the pulse is a white-hot emissive "pop" before it cools to the element tint.
+  flash(actor, color = new Color(0xffffff), strength = 0.65, dur = 0.18, white = false) {
     actor?.root?.traverse?.((m) => {
-      if (!m.isMesh || !m.material) return;
+      if (!m.isMesh || !m.material || m.isPoints || m.isSprite) return;
       const old = this.list.find((f) => f.m === m);
-      if (old) { old.t = 0; old.dur = dur; old.s = strength; old.c.copy(color); return; }
+      if (old) { old.s = Math.max(strength, old.s * (1 - old.t / old.dur)); old.t = 0; old.dur = dur; old.c.copy(color); old.white = white; return; }
       const original = m.material;
-      const materials = (Array.isArray(original) ? original : [original]).map((mat) => mat.clone());
+      const list = Array.isArray(original) ? original : [original];
+      if (!list.some((mat) => mat.emissive)) return; // unlit materials cannot pulse; skip the clone
+      const materials = list.map((mat) => mat.clone());
       m.material = Array.isArray(original) ? materials : materials[0];
-      this.list.push({ m, t: 0, dur, s: strength, c: color.clone(), original, materials,
+      this.list.push({ m, t: 0, dur, s: strength, c: color.clone(), white, original, materials,
         base: materials.map((mat) => ({ color: mat.emissive?.clone(), intensity: mat.emissiveIntensity ?? 1 })) });
     });
   }
+  /** Restore every flashed mesh immediately (teardown). */
+  clear() { for (const f of this.list) { f.m.material = f.original; f.materials.forEach((m) => m.dispose()); } this.list.length = 0; }
   update(dt) {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const f = this.list[i]; f.t += dt;
@@ -32,9 +38,14 @@ export class HitFlashes {
         f.m.material = f.original; f.materials.forEach((m) => m.dispose());
         this.list.splice(i, 1); continue;
       }
-      const k = f.s * (1 - f.t / f.dur) ** 2;
+      const u = f.t / f.dur;
+      const k = f.s * (1 - u) ** 2;
+      const hot = f.white ? Math.max(0, 1 - u / 0.35) : 0;
       f.materials.forEach((mat, j) => {
-        if (mat.emissive) { mat.emissive.copy(f.base[j].color).lerp(f.c, k); mat.emissiveIntensity = f.base[j].intensity + k * 2; }
+        if (!mat.emissive) return;
+        mat.emissive.copy(f.base[j].color).lerp(f.c, k);
+        if (hot > 0) mat.emissive.lerp(WHITE, hot * 0.9);
+        mat.emissiveIntensity = f.base[j].intensity + k * 2 + hot * 1.5;
       });
     }
   }

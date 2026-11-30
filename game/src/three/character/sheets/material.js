@@ -2,8 +2,12 @@
 // (roughness, metalness, kind); the fragment program adds woven, fired, tanned or forged surface detail in the
 // mesh's rest space, so it stays glued to the cloth while the rig moves. No textures, no canvas: it also
 // constructs in Node.
-import { DoubleSide, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking } from 'three';
+import { Color, DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RGBADepthPacking } from 'three';
 import { NOISE } from '../surface.js';
+import { kindTable, tierOf } from '../../char-material-model.js';
+import { DETAIL_GLSL, bindDetail } from '../../char-material-detail.js';
+import { withRim } from '../../char-material-rim.js';
+import { ensureOcclusion } from '../../char-material-ao.js';
 import { MOTION_PARS, MOTION_VERTEX, motionUniforms } from './clearance.js';
 import { FOLD_FRAGMENT, FOLD_FRAGMENT_PARS, FOLD_VERTEX, FOLD_VERTEX_PARS } from './folds.js';
 
@@ -89,11 +93,68 @@ const DETAIL = /* glsl */`
   }
 `;
 
+// Shared physical-class pass (char-material-model.js): rest-space detail tile, worn convex edges.
+const CLASS_DETAIL = /* glsl */`
+  {
+    int ki = int(clamp(vSm.z + .5, 0., 14.));
+    vec4 kA = cmKindA[ki], kB = cmKindB[ki];
+    // Class contrast that survives gameplay distance: body-sized albedo/roughness breakup, polished metal held
+    // smooth enough to catch the sun, dark satin leather, soft matte cloth (the coats glint via the clear coat).
+    float big = csFbm(vCsP * 1.35 + 5.3);
+    diffuseColor.rgb *= clamp(1. + big * .36, .78, 1.22);   // +-22 % value breakup over body-sized patches
+    roughnessFactor = clamp(roughnessFactor + big * .14, .04, 1.);
+    // large-scale form shading: undersides and the lower body sit in their own shade, so layers read by day
+    diffuseColor.rgb *= mix(.8, 1., smoothstep(-.7, .35, normalize(vCmN).y)) * (.9 + .1 * smoothstep(.25, 1.15, vCsP.y));
+    if (ki == 8) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .15), .85);   // trim sparkles in sun
+    else if (ki == 3) roughnessFactor = min(roughnessFactor, .5);
+    else if (ki == 2) { diffuseColor.rgb *= .7; roughnessFactor = clamp(roughnessFactor, .4, .56); }
+    else if (ki == 0) roughnessFactor = max(roughnessFactor, .74);
+    // baked layer occlusion (char-material-ao.js): under belts, plates, collars and in deep folds
+    diffuseColor.rgb *= 1. - vCmAo * .75;
+    if (kA.w > -.5) {
+      float h = cmPick(cmDetail(vCsP, vCmN, kB.x), kA.w) * kB.y;
+      csH += h * (kA.w > 2.5 ? .3 : .12);
+      // brushed streaks and peen facets break the specular up; weave and grain only a little
+      roughnessFactor = clamp(roughnessFactor + h * (kA.w > 1.5 ? .07 : .035), .05, 1.);
+      diffuseColor.rgb *= 1. + h * (kA.w > 1.5 ? .03 : .045);
+    }
+  #if CM_EDGE
+    float edge = cmEdge(normalize(vNormal), -vViewPosition) * kB.z * (.6 + .4 * mid);
+    if (ki == 3 || ki == 8) {          // metal: handled edges rub bright and smooth
+      diffuseColor.rgb *= 1. + edge * .45; roughnessFactor = clamp(roughnessFactor - edge * .22, .08, 1.);
+    } else if (ki == 1 || ki == 2 || ki == 11) {   // glaze, hide, lacquer: worn pale and dull at the rims
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + .015, edge * .5); roughnessFactor = clamp(roughnessFactor + edge * .18, .05, 1.);
+      cmCoat *= 1. - edge * .7;
+    }
+  #endif
+  }
+`;
+
+// Per-kind secondary lobes, after three has filled the physical material struct.
+const CLASS_LOBES = /* glsl */`
+  {
+    int ki = int(clamp(vSm.z + .5, 0., 14.));
+    vec4 kA = cmKindA[ki], kB = cmKindB[ki];
+    // dielectric specular level per class (cloth scatters, it does not mirror); metals keep F0 = albedo
+    material.specularColor *= mix(kB.w, 1., metalnessFactor);
+    // polished metal glints a little hotter than albedo F0 (still under the bloom input cap after exposure)
+    if (ki == 8) { material.specularColor = min(material.specularColor * 1.45 + .04, vec3(1.)); material.specularF90 = 1.; }
+  #ifdef USE_SHEEN
+    material.sheenColor = mix(vec3(.12), diffuseColor.rgb * 3. + .06, .6) * kA.x;
+    material.sheenRoughness = .62;
+  #endif
+  #ifdef USE_CLEARCOAT
+    material.clearcoat = saturate(kA.y * cmCoat);
+    material.clearcoatRoughness = min(max(kA.z + geometryRoughness * .5, .0525), 1.);   // a sharp coat glint
+  #endif
+  }
+`;
+
 // Effects that need the surface normal: inner light, glass rims, crystal facets, nacre's turning colour.
 const OPTICS = /* glsl */`
   {
     float k = vSm.z; vec3 viewDir = normalize(vViewPosition);
-    if (k > 6.5 && k < 7.5) totalEmissiveRadiance += vColor.rgb * 2.2;
+    if (k > 6.5 && k < 7.5) totalEmissiveRadiance += vColor.rgb * 3.4 * cmPulse;
     else if (k > 11.5 && k < 12.5) {
       float rim = pow(1. - abs(dot(normal, viewDir)), 2.2);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .85, .9), rim * .55);
@@ -112,23 +173,46 @@ const OPTICS = /* glsl */`
   }
 `;
 
-/** @param motion per-costume numbers from clearance.js (leg joints, bones and radii); null leaves cloth as skinned */
-export function costumeMaterial(motion = null) {
-  const material = new MeshStandardMaterial({ name: 'sheet-costume', vertexColors: true, side: DoubleSide, roughness: 1, metalness: 0 });
+const tables = new Map();
+function tableUniforms(quality) {
+  if (!tables.has(quality)) { const t = kindTable(quality); tables.set(quality, { cmKindA: { value: t.A }, cmKindB: { value: t.B } }); }
+  return tables.get(quality);
+}
+
+/**
+ * @param motion per-costume numbers from clearance.js (leg joints, bones and radii); null leaves cloth as skinned
+ * @param quality render tier: low keeps the standard (no sheen/clearcoat) path and one detail tap
+ * @param pulse optional shared `{ value }` uniform driving ember inlays (combat swell, see groom.js)
+ */
+export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
+  const tier = tierOf(quality);
+  const params = { name: 'sheet-costume', vertexColors: true, side: DoubleSide, roughness: 1, metalness: 0 };
+  // Lobes exist only where the tier wants them; the per-kind table then dials them per surface.
+  const material = tier.physical
+    ? new MeshPhysicalMaterial({ ...params, sheen: tier.sheen ? 1 : 0, sheenColor: new Color(1, 1, 1), sheenRoughness: .62, clearcoat: tier.clearcoat ? 1 : 0, clearcoatRoughness: .2, specularIntensity: 1 })
+    : new MeshStandardMaterial(params);
+  const detail = bindDetail(material);
+  const kinds = tableUniforms(quality), pulseU = pulse ?? { value: 1 };
+  material.userData.cmPulse = pulseU;
+  const defines = `#define CM_DETAIL_TAPS ${tier.detailTaps}\n#define CM_EDGE ${tier.edgeWear ? 1 : 0}\n`;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, motionUniforms(motion));
+    Object.assign(shader.uniforms, motionUniforms(motion), kinds, { cmDetailTex: { value: detail }, cmPulse: pulseU });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec3 sm;\nvarying vec3 vSm;\nvarying vec3 vCsP;\n${MOTION_PARS}${FOLD_VERTEX_PARS}`)
+      .replace('#include <common>', `#include <common>\nattribute vec3 sm;\nattribute float cmAo;\nvarying float vCmAo;\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\n${MOTION_PARS}${FOLD_VERTEX_PARS}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCsP = position; vSm = sm; ${FOLD_VERTEX}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCsP = position; vSm = sm; vCmN = normal; vCmAo = cmAo; ${FOLD_VERTEX}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vSm;\nvarying vec3 vCsP;\n${FOLD_FRAGMENT_PARS}${NOISE}`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nfloat csH = 0.;\n{${DETAIL}}\n{${FOLD_FRAGMENT}}`)
+      .replace('#include <common>', `${defines}#include <common>\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\nvarying float vCmAo;\nuniform vec4 cmKindA[15];\nuniform vec4 cmKindB[15];\nuniform float cmPulse;\nfloat cmCoat = 1.;\n${FOLD_FRAGMENT_PARS}${NOISE}${DETAIL_GLSL}`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nfloat csH = 0.;\n{${DETAIL}\n${CLASS_DETAIL}}\n{${FOLD_FRAGMENT}}`)
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${CLASS_LOBES}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = csBump(-vViewPosition, normal, csH * .0011);')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${OPTICS}`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${OPTICS}`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1. - vCmAo * .55; reflectedLight.indirectSpecular *= 1. - vCmAo * .7;');
   };
-  material.customProgramCacheKey = () => 'sheet-costume-8';
-  return material;
+  // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
+  material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
+  material.customProgramCacheKey = () => `sheet-costume-10|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  return withRim(material);
 }
 
 /** Depth material for the shadow pass that moves cloth the same way, so shadows follow the settled garment. */

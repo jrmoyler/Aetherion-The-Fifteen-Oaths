@@ -1,5 +1,6 @@
-import { Group, Mesh, MeshStandardMaterial, Shape, ExtrudeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, BoxGeometry, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three';
+import { Group, Mesh, MeshStandardMaterial, Color, Shape, ExtrudeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, BoxGeometry, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { physicalTwin, withClassDetail } from './char-material-forge.js';
 // Equipment is modelled in metres in the authored hand socket's local space.
 export function attachWeapon(body, desc) {
   // Canon character GLBs already include their weapon bound to the skeleton.
@@ -10,10 +11,13 @@ export function attachWeapon(body, desc) {
   const oath = OATH_BY_ID[desc.oath], weapon = oath?.[desc.cls]?.weapon ?? 'short sword';
   const group = new Group(); group.name = weapon; hand.add(group);
   const accent = oath?.accent ?? '#b9c6dd';
-  const steel = new MeshStandardMaterial({ color: '#b8c0c8', metalness: .88, roughness: .27 });
-  const dark = new MeshStandardMaterial({ color: oath?.palette.primary ?? '#25201c', metalness: .2, roughness: .8 });
-  const gold = new MeshStandardMaterial({ color: oath?.palette.trim ?? '#a98b52', metalness: .8, roughness: .32 });
-  const glow = new MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: .4, metalness: .45, roughness: .22 });
+  // Physical classes (char-material-model.js): brushed steel, leather-wrapped grip, polished trim, element inlay.
+  const q = body.materialQuality ?? 'high', pulse = body.cmPulse ??= { value: 1 }, inlay = new Color(accent);
+  const finish = (source, cls, lobes) => withClassDetail(physicalTwin(source, q, lobes), { quality: q, cls, pulse, inlay });
+  const steel = finish(new MeshStandardMaterial({ color: '#b8c0c8', metalness: .9, roughness: .3 }), 'metal');
+  const dark = finish(new MeshStandardMaterial({ color: oath?.palette.primary ?? '#25201c', metalness: 0, roughness: .72 }), 'leather', { sheen: true });
+  const gold = finish(new MeshStandardMaterial({ color: oath?.palette.trim ?? '#a98b52', metalness: .9, roughness: .34 }), 'metal');
+  const glow = finish(new MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: .55, metalness: 0, roughness: .2 }), 'lacquer', { clearcoat: true });
   const mesh = (g, m, x=0, y=0, z=0) => { const n=new Mesh(g,m); n.position.set(x,y,z); n.castShadow=true; group.add(n); return n; };
   const rod = (r,h,y,m=dark,x=0,z=0) => mesh(new CylinderGeometry(r,r,h,10),m,x,y,z);
   const ring = (r,x,y,z=0) => mesh(new TorusGeometry(r,.009,6,24),gold,x,y,z);

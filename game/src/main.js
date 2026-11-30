@@ -31,8 +31,10 @@ async function startClient() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.name !== 'low', powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  // Without shadow maps every surface is in full sun; a lower exposure keeps pale paving from clipping to white.
-  renderer.toneMappingExposure = quality.shadows ? .93 : .74;
+  // Base exposure; the atmosphere scales it per realm and by night. Ambient is kept well under the sun key
+  // (atmosphere.js), so pale paving holds its value without a dim, washed-out exposure. Shadowless tiers sit a
+  // touch lower because every surface there is in full sun.
+  renderer.toneMappingExposure = quality.shadows ? .95 : .86;
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -47,7 +49,7 @@ async function startClient() {
   scene.environment = envTarget.texture;
   scene.environmentIntensity = .32;
   environment.dispose(); pmrem.dispose();
-  const hemi = new THREE.HemisphereLight('#d5e8ff', '#574a38', 1.2); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight('#a9c4e4', '#4a3e2c', .8); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#fff0ce', 2.3);
   sun.position.set(-90, 140, 75); sun.castShadow = quality.shadows;
   sun.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);

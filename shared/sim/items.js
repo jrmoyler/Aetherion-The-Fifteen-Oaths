@@ -3,6 +3,7 @@ import { OATH_BY_ID, CLASSES, MAX_LEVEL } from '../oaths.js';
 import { RARITIES, GEAR_SLOTS, SLOT_NOUNS, RARITY_ADJ, CONSUMABLES, OATH_LEADERS, RESOURCES } from './data.js';
 import { clamp } from './util.js';
 import { arsenalForGear } from '../arsenal.js';
+import { masteryBonuses } from './mastery.js';
 
 let uid = 0;
 const nextUid = (rng) => `i${(++uid).toString(36)}${Math.floor(rng() * 1e6).toString(36)}`;
@@ -91,15 +92,18 @@ export function computeStats(p) {
     for (const k in it.stats) g[k] = (g[k] || 0) + it.stats[k];
   }
   const L = p.lvl;
-  p.mhp = Math.round(c.hp + c.hpPerLevel * (L - 1) + g.hp);
+  // Oath Mastery (shared/sim/mastery.js): permanent perks bought with Weave Shards.
+  const mb = masteryBonuses(p.mastery);
+  p.mhp = Math.round((c.hp + c.hpPerLevel * (L - 1) + g.hp) * (1 + mb.hpPct));
   p.mmp = Math.round(c.mp + c.mpPerLevel * (L - 1) + g.mp);
   p.stats = {
-    power: Math.round((1 + 0.06 * (L - 1)) * 100 + g.power) / 100, // damage multiplier
-    armor: Math.round(4 + L * 1.5 + g.armor),
-    crit: Math.min(0.5, 0.05 + g.crit / 100),
+    power: Math.round(((1 + 0.06 * (L - 1)) * 100 + g.power) * (1 + mb.dmgPct)) / 100, // damage multiplier
+    armor: Math.round((4 + L * 1.5 + g.armor) * (1 + mb.armorPct)),
+    crit: Math.min(0.6, Math.min(0.5, 0.05 + g.crit / 100) + mb.crit),
     haste: Math.min(0.4, g.haste / 100),
     speed: c.moveSpeed,
   };
+  if (mb.cdr) p.stats.cdr = Math.round(mb.cdr * 1000) / 1000; // cooldown reduction (castFor)
   if (p.hp > p.mhp) p.hp = p.mhp;
   if (p.mp > p.mmp) p.mp = p.mmp;
 }

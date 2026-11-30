@@ -1,86 +1,209 @@
-// Synthesized UI sounds, per-element spell casts / impacts and footsteps.
+// Synthesized SFX: UI sounds, per-element casts / impacts, kills, player-hurt, footsteps and
+// musical stingers (level-up, quest, loot by rarity, rift omen / start / wave / clear / fail).
+//
+// Every sound is a "voice": one gain → panner chain (plus optional reverb send) that owns its
+// sources and tears its whole graph down when the last source ends. Voices go through a priority
+// voice limiter (adaptive.js) with a 32-voice global budget and per-category caps, so a 20-mob
+// brawl never stacks more than a handful of impacts. Each voice gets a small random pitch offset.
+//
+// Level plan (pre-bus peak): UI ≤ 0.15 · footsteps ≤ 0.12 · impacts ≈ 0.45 (crit ≈ 0.7) ·
+// kill ≈ 0.6 · hurt ≈ 0.6 · stingers ≈ 0.4–0.6 (and they duck the music). The master limiter
+// in engine.js catches the sum.
+import { createVoiceLimiter, jitter, rarityRank } from './adaptive.js';
+
 const R = (a, b) => a + Math.random() * (b - a);
+const CAPS = { impact: 8, 'cast-remote': 5, foot: 2, ui: 4, stinger: 4, kill: 3, hurt: 2, warn: 2, misc: 6 };
+const PRIO = { foot: 0, 'cast-remote': 1, impact: 2, ui: 2, misc: 2, cast: 3, kill: 3, warn: 3, hurt: 4, stinger: 5 };
 
 export function createSfx(E) {
   const out = () => E.sfx;
   const voices = new Set();
-  function attach(dest, source, nodes) {
-    dest._sources?.add(source);
+  const limiter = createVoiceLimiter({ max: 32, caps: CAPS });
+  const byId = new Map();
+  let cur = null; // voice currently being built
+  let pm = 1; // pitch multiplier for the voice being built
+  let key = { root: 48, intervals: [0, 2, 4, 5, 7, 9, 11] };
+
+  function reg(source, nodes) {
+    const v = cur; if (!v) return;
+    v._sources.add(source);
     source.onended = () => {
-      for (const node of [source, ...nodes]) { try { node.disconnect(); } catch {} }
-      dest._sources?.delete(source);
-      if (dest._sources?.size === 0) dest._dispose?.();
+      for (const node of [source, ...nodes]) { try { node.disconnect(); } catch { /* ignore */ } }
+      v._sources.delete(source);
+      if (v._sources.size === 0) v._dispose();
     };
   }
 
-  function chain(dest, pan = 0, gain = 1, wet = 0) {
-    while (voices.size >= 32) voices.values().next().value._dispose();
+  /** Create a voice. Returns its input gain, or null when the limiter refuses it. */
+  function chain(dest, pan = 0, gain = 1, wet = 0, cat = 'misc', prio = PRIO[cat] ?? 2, pitchCents = 35) {
+    const slot = limiter.acquire(cat, prio);
+    if (!slot) return null;
+    for (const id of slot.evict) byId.get(id)?._dispose();
     const g = E.ac.createGain(); g.gain.value = gain;
     const nodes = []; g._sources = new Set();
+    let disposed = false;
     g._dispose = () => {
-      for (const source of g._sources) { try { source.stop(); source.disconnect(); } catch {} }
+      if (disposed) return; disposed = true;
+      for (const source of g._sources) { try { source.stop(); source.disconnect(); } catch { /* ignore */ } }
       g._sources.clear();
-      for (const node of [g, ...nodes]) { try { node.disconnect(); } catch {} }
-      voices.delete(g);
+      for (const node of [g, ...nodes]) { try { node.disconnect(); } catch { /* ignore */ } }
+      voices.delete(g); byId.delete(slot.id); limiter.release(slot.id);
     };
-    voices.add(g);
+    voices.add(g); byId.set(slot.id, g);
     const p = E.ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
     g.connect(p); p.connect(dest || out()); nodes.push(p);
     if (wet > 0) { const w = E.ac.createGain(); w.gain.value = wet; g.connect(w); w.connect(E.sfxSend || E.reverbSend); nodes.push(w); }
+    cur = g; pm = pitchCents > 0 ? jitter(pitchCents) : 1;
     return g;
   }
-  function tone(dest, { type = 'sine', f0, f1 = f0, t = E.now(), a = 0.005, d = 0.2, g = 0.2, det = 0, curve = 'exp' }) {
-    const o = E.ac.createOscillator(); o.type = type; o.detune.value = det; o.frequency.setValueAtTime(f0, t);
-    if (f1 !== f0) curve === 'exp' ? o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + a + d) : o.frequency.linearRampToValueAtTime(f1, t + a + d);
+  /** Sub-mix gain inside the current voice (e.g. a quieter element tail). */
+  function sub(dest, gain) { const g = E.ac.createGain(); g.gain.value = gain; g.connect(dest); return g; }
+
+  function tone(dest, { type = 'sine', f0, f1 = f0, t = E.now(), a = 0.005, d = 0.2, g = 0.2, det = 0, curve = 'exp', fixed = false }) {
+    const k = fixed ? 1 : pm;
+    const o = E.ac.createOscillator(); o.type = type; o.detune.value = det; o.frequency.setValueAtTime(f0 * k, t);
+    if (f1 !== f0) curve === 'exp' ? o.frequency.exponentialRampToValueAtTime(Math.max(1, f1 * k), t + a + d) : o.frequency.linearRampToValueAtTime(f1 * k, t + a + d);
     const e = E.ac.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
-    attach(dest, o, [e]); o.connect(e); e.connect(dest); o.start(t); o.stop(t + a + d + 0.05);
+    reg(o, [e]); o.connect(e); e.connect(dest); o.start(t); o.stop(t + a + d + 0.05);
     return o;
   }
   function noise(dest, { kind = 'white', type = 'bandpass', f0 = 1000, f1 = f0, q = 1, t = E.now(), a = 0.005, d = 0.2, g = 0.2 }) {
     const s = E.ac.createBufferSource(); s.buffer = E.noise[kind];
-    const f = E.ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t);
-    if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + a + d);
+    const f = E.ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0 * pm, t);
+    if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * pm), t + a + d);
     const e = E.ac.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
-    attach(dest, s, [f, e]); s.connect(f); f.connect(e); e.connect(dest); s.start(t, Math.random() * 2); s.stop(t + a + d + 0.05);
+    reg(s, [f, e]); s.connect(f); f.connect(e); e.connect(dest); s.start(t, Math.random() * 2); s.stop(t + a + d + 0.05);
   }
-  function fm(dest, { f, ratio = 2, index = 2, t = E.now(), a = 0.005, d = 0.5, g = 0.15 }) {
+  function fm(dest, { f, ratio = 2, index = 2, t = E.now(), a = 0.005, d = 0.5, g = 0.15, fixed = false }) {
+    const k = fixed ? 1 : pm;
     const c = E.ac.createOscillator(); const m = E.ac.createOscillator(); const mg = E.ac.createGain();
-    c.frequency.value = f; m.frequency.value = f * ratio; mg.gain.setValueAtTime(f * index, t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + d);
+    c.frequency.value = f * k; m.frequency.value = f * k * ratio; mg.gain.setValueAtTime(f * k * index, t); mg.gain.exponentialRampToValueAtTime(f * k * 0.05, t + d);
     m.connect(mg); mg.connect(c.frequency);
     const e = E.ac.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
-    attach(dest, c, [e]); attach(dest, m, [mg]); c.connect(e); e.connect(dest); c.start(t); m.start(t); c.stop(t + a + d + 0.05); m.stop(t + a + d + 0.05);
+    reg(c, [e]); reg(m, [mg]); c.connect(e); e.connect(dest); c.start(t); m.start(t); c.stop(t + a + d + 0.05); m.stop(t + a + d + 0.05);
+  }
+  /** Filtered detuned-saw "brass" note with a swelling filter. */
+  function brass(dest, { f, t = E.now(), a = 0.03, d = 0.6, g = 0.06, bright = 5, hold = 0 }) {
+    const lp = E.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.5;
+    lp.frequency.setValueAtTime(f * 1.2, t); lp.frequency.exponentialRampToValueAtTime(f * bright, t + a + 0.06); lp.frequency.exponentialRampToValueAtTime(f * 1.6, t + a + hold + d);
+    const e = E.ac.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a);
+    if (hold > 0) e.gain.setValueAtTime(g, t + a + hold);
+    e.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + d);
+    const end = t + a + hold + d + 0.05;
+    const o1 = E.ac.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f; o1.detune.value = -8;
+    const o2 = E.ac.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f; o2.detune.value = 8;
+    o1.connect(lp); o2.connect(lp); lp.connect(e); e.connect(dest);
+    reg(o1, [lp, e]); reg(o2, []); o1.start(t); o2.start(t); o1.stop(end); o2.stop(end);
   }
   const crackle = (dest, n, t, dur, f = 3000, g = 0.08) => { for (let i = 0; i < n; i++) noise(dest, { f0: f * R(0.7, 1.4), q: 4, t: t + Math.random() * dur, a: 0.001, d: 0.015, g: g * R(0.5, 1) }); };
+  const boom = (c, t, g = 0.45, f = 90) => { tone(c, { f0: f, f1: f * 0.4, t, a: 0.002, d: 0.6, g, fixed: true }); noise(c, { kind: 'brown', type: 'lowpass', f0: 400, f1: 80, t, a: 0.004, d: 0.9, g: g * 0.6 }); };
+  const crash = (c, t, g = 0.08, d = 1.6) => noise(c, { kind: 'white', type: 'highpass', f0: 5000, q: 0.5, t, a: 0.002, d, g });
 
-  // ---------------- UI
+  // music key helpers: semitone offsets from the current music root (kept in a bright register)
+  const kroot = () => { let r = key.root; while (r < 57) r += 12; while (r > 68) r -= 12; return r; };
+  const kf = (semi, oct = 0) => E.mtof(kroot() + semi + 12 * oct);
+  const kdeg = (deg, oct = 0) => { const m = key.intervals, n = m.length; const o = Math.floor(deg / n); return kf(m[((deg % n) + n) % n] + 12 * o, oct); };
+
+  // ---------------- UI + stingers
   const UI = {
-    hover: () => tone(chain(null, 0, 1), { f0: 2600, f1: 2400, d: 0.03, g: 0.025 }),
-    click: () => { const c = chain(null, 0, 1); tone(c, { type: 'triangle', f0: 1400, f1: 900, d: 0.05, g: 0.08 }); noise(c, { f0: 4000, q: 2, d: 0.02, g: 0.04 }); },
-    open: () => noise(chain(null, 0, 1, 0.2), { kind: 'pink', f0: 300, f1: 2400, q: 1.2, a: 0.02, d: 0.22, g: 0.12 }),
-    close: () => noise(chain(null, 0, 1, 0.1), { kind: 'pink', f0: 2000, f1: 300, q: 1.2, a: 0.01, d: 0.18, g: 0.1 }),
-    confirm: () => { const c = chain(null, 0, 1, 0.3); const t = E.now(); tone(c, { type: 'triangle', f0: 660, t, d: 0.4, g: 0.1 }); tone(c, { type: 'triangle', f0: 990, t: t + 0.09, d: 0.6, g: 0.09 }); },
-    error: () => { const c = chain(null, 0, 1); const t = E.now(); tone(c, { type: 'square', f0: 140, t, d: 0.08, g: 0.05 }); tone(c, { type: 'square', f0: 120, t: t + 0.11, d: 0.1, g: 0.05 }); },
-    chat: () => tone(chain(null, 0, 1), { f0: 1800, f1: 2200, d: 0.05, g: 0.03 }),
-    target: () => tone(chain(null, 0, 1), { type: 'triangle', f0: 1200, f1: 1600, d: 0.05, g: 0.05 }),
-    quest: () => { const c = chain(null, 0, 1, 0.4); const t = E.now(); [72, 76, 79].forEach((n, i) => tone(c, { type: 'triangle', f0: E.mtof(n), t: t + i * 0.12, d: 0.5, g: 0.07 })); },
-    questDone: () => { const c = chain(null, 0, 1, 0.5); const t = E.now(); [72, 76, 79, 84].forEach((n, i) => fm(c, { f: E.mtof(n), ratio: 3.5, index: 1, t: t + i * 0.1, d: 1.2, g: 0.06 })); },
-    levelup: () => {
-      const c = chain(null, 0, 1, 0.6); const t = E.now();
-      [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(c, { type: 'triangle', f0: E.mtof(n), t: t + i * 0.07, d: 1.4, g: 0.06 }));
-      [48, 55, 60].forEach((n) => tone(c, { type: 'sawtooth', f0: E.mtof(n), t: t + 0.4, a: 0.3, d: 2.2, g: 0.025 }));
-      noise(c, { kind: 'pink', type: 'highpass', f0: 4000, t: t + 0.3, a: 0.4, d: 1.8, g: 0.05 });
+    hover: () => { const c = chain(null, 0, 1, 0, 'ui', 1, 60); if (c) tone(c, { f0: 2600, f1: 2400, d: 0.03, g: 0.022 }); },
+    click: () => { const c = chain(null, 0, 1, 0, 'ui'); if (!c) return; tone(c, { type: 'triangle', f0: 1400, f1: 900, d: 0.05, g: 0.08 }); noise(c, { f0: 4000, q: 2, d: 0.02, g: 0.04 }); },
+    open: () => { const c = chain(null, 0, 1, 0.2, 'ui'); if (c) noise(c, { kind: 'pink', f0: 300, f1: 2400, q: 1.2, a: 0.02, d: 0.22, g: 0.12 }); },
+    close: () => { const c = chain(null, 0, 1, 0.1, 'ui'); if (c) noise(c, { kind: 'pink', f0: 2000, f1: 300, q: 1.2, a: 0.01, d: 0.18, g: 0.1 }); },
+    confirm: () => { const c = chain(null, 0, 1, 0.3, 'ui', 2, 0); if (!c) return; const t = E.now(); tone(c, { type: 'triangle', f0: kf(7, 0), t, d: 0.4, g: 0.1 }); tone(c, { type: 'triangle', f0: kf(12, 0), t: t + 0.09, d: 0.6, g: 0.09 }); },
+    error: () => { const c = chain(null, 0, 1, 0, 'ui'); if (!c) return; const t = E.now(); tone(c, { type: 'square', f0: 140, t, d: 0.08, g: 0.05 }); tone(c, { type: 'square', f0: 120, t: t + 0.11, d: 0.1, g: 0.05 }); },
+    chat: () => { const c = chain(null, 0, 1, 0, 'ui'); if (c) tone(c, { f0: 1800, f1: 2200, d: 0.05, g: 0.03 }); },
+    target: () => { const c = chain(null, 0, 1, 0, 'ui'); if (!c) return; const t = E.now(); tone(c, { type: 'triangle', f0: 1200, f1: 1600, t, d: 0.05, g: 0.05 }); tone(c, { f0: 180, f1: 120, t, d: 0.06, g: 0.08 }); },
+    quest: () => { const c = chain(null, 0, 1, 0.4, 'stinger', 3, 0); if (!c) return; const t = E.now(); [0, 4, 7].forEach((s, i) => tone(c, { type: 'triangle', f0: kf(s, 1), t: t + i * 0.12, d: 0.5, g: 0.07 })); },
+    questDone: () => {
+      const c = chain(null, 0, 1, 0.5, 'stinger', 5, 0); if (!c) return; const t = E.now(); E.duck?.(0.45, 0.8, 1);
+      [0, 4, 7, 12].forEach((s, i) => fm(c, { f: kf(s, 1), ratio: 3.5, index: 1, t: t + i * 0.1, d: 1.3, g: 0.07, fixed: true }));
+      [0, 4, 7].forEach((s) => brass(c, { f: kf(s, -1), t: t + 0.32, a: 0.08, hold: 0.25, d: 1, g: 0.035, bright: 4 }));
+      tone(c, { f0: kf(0, -2), t: t + 0.32, a: 0.01, d: 0.5, g: 0.2, fixed: true });
     },
-    loot: () => { const c = chain(null, 0, 1, 0.5); const t = E.now(); [88, 91, 96].forEach((n, i) => fm(c, { f: E.mtof(n), ratio: 2.76, index: 0.8, t: t + i * 0.06, d: 0.7, g: 0.04 })); },
-    region: () => { const c = chain(null, 0, 1, 0.9); const t = E.now(); fm(c, { f: 65, ratio: 1.41, index: 2.5, t, a: 0.01, d: 3.5, g: 0.12 }); noise(c, { kind: 'pink', type: 'highpass', f0: 3000, t: t + 0.2, a: 1, d: 2, g: 0.03 }); },
-    death: () => { const c = chain(null, 0, 1, 0.8); const t = E.now(); tone(c, { type: 'sawtooth', f0: 110, f1: 40, t, a: 0.2, d: 3, g: 0.08 }); tone(c, { type: 'sine', f0: 220, f1: 80, t, a: 0.1, d: 2.5, g: 0.06 }); },
-    travel: () => { const c = chain(null, 0, 1, 0.8); const t = E.now(); noise(c, { kind: 'pink', f0: 200, f1: 6000, q: 2, t, a: 0.6, d: 0.9, g: 0.12 }); [84, 88, 91].forEach((n, i) => tone(c, { f0: E.mtof(n), t: t + 0.4 + i * 0.08, d: 1, g: 0.04 })); },
+    levelup: () => {
+      const c = chain(null, 0, 1, 0.55, 'stinger', 5, 0); if (!c) return; const t = E.now(); E.duck?.(0.65, 1.6, 1.4);
+      // da-da-DAAA fanfare in the current music key (major triad over the region root)
+      brass(c, { f: kf(0), t, a: 0.015, d: 0.12, g: 0.07, bright: 6 });
+      brass(c, { f: kf(0), t: t + 0.14, a: 0.015, d: 0.12, g: 0.07, bright: 6 });
+      brass(c, { f: kf(7), t: t + 0.28, a: 0.02, d: 0.25, g: 0.075, bright: 6 });
+      [0, 4, 7, 12].forEach((s) => brass(c, { f: kf(s), t: t + 0.5, a: 0.04, hold: 0.5, d: 1.2, g: 0.05, bright: 7 }));
+      brass(c, { f: kf(0, -1), t: t + 0.5, a: 0.04, hold: 0.5, d: 1.2, g: 0.06, bright: 4 });
+      boom(c, t + 0.5, 0.45, 80); crash(c, t + 0.5, 0.07, 2);
+      [12, 16, 19, 24, 28, 31].forEach((s, i) => fm(c, { f: kf(s), ratio: 2.76, index: 0.6, t: t + 0.6 + i * 0.06, d: 1.1, g: 0.03, fixed: true }));
+      noise(c, { kind: 'pink', type: 'highpass', f0: 4000, t: t + 0.45, a: 0.4, d: 1.6, g: 0.04 });
+    },
+    loot: () => api.loot('common'),
+    region: () => { const c = chain(null, 0, 1, 0.9, 'stinger', 3, 0); if (!c) return; const t = E.now(); fm(c, { f: 65, ratio: 1.41, index: 2.5, t, a: 0.01, d: 3.5, g: 0.12, fixed: true }); noise(c, { kind: 'pink', type: 'highpass', f0: 3000, t: t + 0.2, a: 1, d: 2, g: 0.03 }); },
+    death: () => {
+      const c = chain(null, 0, 1, 0.8, 'stinger', 5, 0); if (!c) return; const t = E.now(); E.duck?.(0.8, 2.5, 2);
+      boom(c, t, 0.5, 70);
+      tone(c, { type: 'sawtooth', f0: 110, f1: 40, t, a: 0.2, d: 3, g: 0.06, fixed: true }); tone(c, { type: 'sine', f0: 220, f1: 80, t, a: 0.1, d: 2.5, g: 0.06, fixed: true });
+      [7, 3, 0, -1].forEach((s, i) => brass(c, { f: kf(s, -1), t: t + 0.3 + i * 0.35, a: 0.06, d: 0.7, g: 0.04, bright: 3 }));
+    },
+    travel: () => { const c = chain(null, 0, 1, 0.8, 'stinger', 3, 0); if (!c) return; const t = E.now(); noise(c, { kind: 'pink', f0: 200, f1: 6000, q: 2, t, a: 0.6, d: 0.9, g: 0.12 }); [84, 88, 91].forEach((n, i) => tone(c, { f0: E.mtof(n), t: t + 0.4 + i * 0.08, d: 1, g: 0.04 })); },
   };
 
-  // ---------------- elements: cast (release) & impact
+  const STINGERS = {
+    /** A rift tears open nearby: low dissonant swell, boom, tolling bell. */
+    riftOpen(gain = 1) {
+      const c = chain(null, 0, gain, 0.8, 'stinger', 5, 0); if (!c) return; const t = E.now(); E.duck?.(0.5 * gain, 1.8, 1.5);
+      noise(c, { kind: 'pink', type: 'bandpass', f0: 200, f1: 2400, q: 2, t, a: 1.1, d: 0.25, g: 0.14 }); // reverse-style swell
+      boom(c, t + 1.2, 0.5, 60);
+      for (const s of [0, 1, 6]) brass(c, { f: kf(s, -2), t: t + 1.15, a: 0.3, hold: 0.5, d: 1.6, g: 0.05, bright: 3 }); // minor 2nd + tritone cluster
+      for (let i = 0; i < 2; i++) fm(c, { f: kf(1, 0), ratio: 1.41, index: 3, t: t + 1.25 + i * 0.9, d: 1.8, g: 0.05, fixed: true });
+    },
+    /** Rift begins: war horn + three taiko hits. */
+    riftStart() {
+      const c = chain(null, 0, 1, 0.6, 'stinger', 5, 0); if (!c) return; const t = E.now(); E.duck?.(0.6, 1.2, 0.8);
+      brass(c, { f: kf(0, -2), t, a: 0.25, hold: 0.5, d: 0.8, g: 0.09, bright: 5 });
+      brass(c, { f: kf(7, -2), t: t + 0.8, a: 0.1, hold: 0.4, d: 1, g: 0.09, bright: 6 });
+      brass(c, { f: kf(0, -1), t: t + 0.8, a: 0.1, hold: 0.4, d: 1, g: 0.06, bright: 6 });
+      [0, 0.3, 0.8].forEach((dt, i) => boom(c, t + dt, i === 2 ? 0.5 : 0.35, 85));
+      crash(c, t + 0.8, 0.07, 1.8);
+    },
+    /** New wave: boom + rising stab (higher each wave). */
+    riftWave(wave = 1, waves = 3) {
+      const c = chain(null, 0, 1, 0.4, 'stinger', 4, 0); if (!c) return; const t = E.now(); E.duck?.(0.35, 0.3, 0.6);
+      const up = Math.min(7, Math.round((wave / Math.max(1, waves)) * 7));
+      boom(c, t, 0.42, 90);
+      [0, 7].forEach((s) => brass(c, { f: kf(s + up, -1), t, a: 0.01, d: 0.45, g: 0.06, bright: 7 }));
+      noise(c, { kind: 'white', type: 'highpass', f0: 3000, f1: 8000, t, a: 0.002, d: 0.3, g: 0.06 });
+    },
+    /** Rift cleared: rising triumphant progression, crash and bell cascade. */
+    riftClear() {
+      const c = chain(null, 0, 1, 0.6, 'stinger', 5, 0); if (!c) return; const t = E.now(); E.duck?.(0.8, 2.6, 2);
+      const prog = [[0, 4, 7], [5, 9, 12], [7, 11, 14], [12, 16, 19]];
+      prog.forEach((ch, i) => { const ti = t + i * 0.3; const last = i === prog.length - 1;
+        ch.forEach((s) => brass(c, { f: kf(s, -1), t: ti, a: 0.02, hold: last ? 0.8 : 0.05, d: last ? 1.6 : 0.25, g: 0.045, bright: 7 })); });
+      brass(c, { f: kf(0, -2), t: t + 0.9, a: 0.03, hold: 0.8, d: 1.6, g: 0.07, bright: 4 });
+      boom(c, t, 0.35, 85); boom(c, t + 0.9, 0.5, 75); crash(c, t + 0.9, 0.09, 2.4);
+      for (let i = 0; i < 10; i++) fm(c, { f: kdeg(i + 7, 0), ratio: 2.76, index: 0.5, t: t + 1 + i * 0.07, d: 1.2, g: 0.028, fixed: true });
+    },
+    /** Rift failed: falling minor line into a low wash. */
+    riftFail() {
+      const c = chain(null, 0, 1, 0.8, 'stinger', 5, 0); if (!c) return; const t = E.now(); E.duck?.(0.8, 2, 2.2);
+      [7, 3, 1, 0].forEach((s, i) => brass(c, { f: kf(s, -1), t: t + i * 0.32, a: 0.04, d: i === 3 ? 1.8 : 0.4, hold: i === 3 ? 0.4 : 0, g: 0.055, bright: 3 }));
+      brass(c, { f: kf(0, -2), t: t + 0.96, a: 0.2, hold: 0.5, d: 2, g: 0.06, bright: 2 });
+      boom(c, t + 0.96, 0.5, 55);
+      noise(c, { kind: 'brown', type: 'lowpass', f0: 900, f1: 120, t: t + 0.9, a: 0.1, d: 2.6, g: 0.25 });
+    },
+    mastery() {
+      const c = chain(null, 0, 1, 0.6, 'stinger', 4, 0); if (!c) return; const t = E.now();
+      [0, 7, 12, 16, 19].forEach((s, i) => fm(c, { f: kf(s, 1), ratio: 3.01, index: 0.7, t: t + i * 0.05, d: 1.2, g: 0.04, fixed: true }));
+    },
+    /** Boss phase shift. */
+    phase() {
+      const c = chain(null, 0, 1, 0.6, 'stinger', 4, 0); if (!c) return; const t = E.now(); E.duck?.(0.4, 0.6, 0.8);
+      boom(c, t, 0.5, 65); [0, 1, 6].forEach((s) => brass(c, { f: kf(s, -1), t, a: 0.02, d: 0.9, g: 0.05, bright: 6 }));
+    },
+  };
+
+  // ---------------- elements: cast (release) & impact tails
   const CAST = {
     fire: (c, t, k) => { noise(c, { kind: 'pink', type: 'bandpass', f0: 300, f1: 1800, q: 0.8, t, a: 0.05, d: 0.45 * k, g: 0.22 }); crackle(c, 10, t, 0.4, 2500, 0.06); tone(c, { type: 'sawtooth', f0: 90, f1: 60, t, d: 0.4, g: 0.05 }); },
     frost: (c, t, k) => { fm(c, { f: R(1800, 2400), ratio: 3.01, index: 1.4, t, d: 0.6 * k, g: 0.06 }); noise(c, { f0: 6000, f1: 3000, q: 3, t, d: 0.3, g: 0.08 }); },
-    storm: (c, t, k) => { tone(c, { type: 'sawtooth', f0: 1800, f1: 80, t, a: 0.002, d: 0.18 * k, g: 0.12 }); crackle(c, 16, t, 0.25, 4500, 0.09); noise(c, { kind: 'white', f0: 2000, q: 0.5, t, a: 0.002, d: 0.12, g: 0.1 }); },
+    storm: (c, t, k) => { tone(c, { type: 'sawtooth', f0: 1800, f1: 80, t, a: 0.002, d: 0.18 * k, g: 0.1 }); crackle(c, 16, t, 0.25, 4500, 0.09); noise(c, { kind: 'white', f0: 2000, q: 0.5, t, a: 0.002, d: 0.12, g: 0.1 }); },
     water: (c, t, k) => { noise(c, { kind: 'pink', type: 'lowpass', f0: 400, f1: 2400, q: 4, t, a: 0.08, d: 0.4 * k, g: 0.2 }); for (let i = 0; i < 5; i++) tone(c, { f0: R(500, 900), f1: R(1200, 1800), t: t + i * 0.05, d: 0.06, g: 0.04 }); },
     earth: (c, t, k) => { tone(c, { f0: 80, f1: 40, t, a: 0.005, d: 0.35 * k, g: 0.25 }); noise(c, { kind: 'brown', type: 'lowpass', f0: 600, f1: 120, t, d: 0.5, g: 0.3 }); crackle(c, 6, t + 0.05, 0.2, 1200, 0.06); },
     wind: (c, t, k) => noise(c, { kind: 'pink', type: 'bandpass', f0: 400, f1: 3000, q: 1.6, t, a: 0.12, d: 0.45 * k, g: 0.2 }),
@@ -96,44 +219,191 @@ export function createSfx(E) {
     basic_ninja: (c, t) => noise(c, { kind: 'pink', type: 'bandpass', f0: 1200, f1: 4000, q: 1.5, t, a: 0.02, d: 0.14, g: 0.16 }),
     basic_sorcerer: (c, t) => { tone(c, { type: 'triangle', f0: 600, f1: 1400, t, d: 0.15, g: 0.06 }); noise(c, { f0: 2500, q: 2, t, d: 0.15, g: 0.05 }); },
   };
+  // whoosh colour per element: [start Hz, end Hz, Q]
+  const WHOOSH = {
+    fire: [250, 1400, 0.9], frost: [1500, 5000, 2], storm: [800, 6000, 1.2], water: [300, 1200, 1.5], earth: [120, 500, 1],
+    wind: [400, 3500, 1.8], nature: [600, 2600, 1], poison: [300, 900, 3], light: [2000, 7000, 1.2], cosmic: [150, 900, 2.5],
+    shadow: [1200, 200, 2], blood: [200, 800, 2], arcane: [900, 4500, 3], time: [3000, 900, 4], tech: [500, 3000, 2.5],
+    basic_ninja: [900, 4200, 1.4], basic_sorcerer: [600, 2600, 1.6],
+  };
+  const whoosh = (c, t, el, k = 1) => { const [a, b, q] = WHOOSH[el] || WHOOSH.arcane; noise(c, { kind: 'pink', type: 'bandpass', f0: a, f1: b, q, t, a: 0.05, d: 0.2 * k, g: 0.16 }); };
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   /** pos -> {pan, gain} relative to listener, or null when too far. */
-  function spatial(pos, listener) {
+  function spatial(pos, listener, range = 90) {
     if (!pos || !listener) return { pan: 0, gain: 1 };
     const dx = pos.x - listener.x, dz = pos.z - listener.z; const d = Math.hypot(dx, dz);
-    if (d > 90) return null;
+    if (d > range) return null;
     const rel = Math.atan2(dx, dz) - listener.heading;
     return { pan: clamp(Math.sin(rel) * 0.8, -1, 1), gain: 1 / (1 + d / 14) };
   }
+  const safe = (fn) => { try { fn(); } catch { /* ignore */ } finally { cur = null; } };
 
-  return {
-    dispose() { for (const voice of [...voices]) voice._dispose(); },
+  const api = {
+    dispose() { for (const voice of [...voices]) voice._dispose(); limiter.clear(); },
     get activeVoices() { return voices.size; },
-    ui(name) { if (!E.ready) return; try { UI[name]?.(); } catch { /* ignore */ } },
+    /** Current music key so stingers sit in the region's harmony. */
+    setKey(k) { if (k?.root != null && Array.isArray(k.intervals)) key = k; },
+    ui(name) { if (!E.ready) return; safe(() => (UI[name] || STINGERS[name])?.()); },
+    stinger(name, ...args) { if (!E.ready) return; safe(() => STINGERS[name]?.(...args)); },
     cast(element, pos, listener, scale = 1) {
       if (!E.ready) return; const s = spatial(pos, listener); if (!s) return;
-      try { (CAST[element] || CAST.arcane)(chain(null, s.pan, s.gain * 0.9, 0.25), E.now() + 0.01, scale); } catch { /* ignore */ }
+      const remote = !!(pos && listener);
+      safe(() => {
+        const c = chain(null, s.pan, s.gain * 0.9, 0.25, remote ? 'cast-remote' : 'cast'); if (!c) return;
+        const t = E.now() + 0.01;
+        if (!remote || s.gain > 0.4) whoosh(c, t, element, scale);
+        (CAST[element] || CAST.arcane)(c, t, scale);
+      });
     },
-    impact(element, pos, listener, crit = false) {
+    /**
+     * Layered impact: transient click + body thump + element-coloured tail. Crits are louder,
+     * brighter and longer. opts.mine = the local player dealt it (gets priority).
+     */
+    impact(element, pos, listener, crit = false, opts = {}) {
       if (!E.ready) return; const s = spatial(pos, listener); if (!s) return;
-      try {
-        const c = chain(null, s.pan, s.gain * (crit ? 1.2 : 0.8), 0.2); const t = E.now() + 0.01;
-        tone(c, { f0: crit ? 160 : 120, f1: 45, t, d: 0.18, g: 0.22 });
-        noise(c, { kind: 'pink', type: 'lowpass', f0: 2500, f1: 400, t, d: 0.12, g: 0.18 });
-        (CAST[element] || (() => {}))(c, t, 0.45);
-      } catch { /* ignore */ }
+      safe(() => {
+        const prio = opts.mine ? 3 : 1;
+        const c = chain(null, s.pan, s.gain * (crit ? 1 : 0.75), crit ? 0.3 : 0.16, 'impact', prio, crit ? 25 : 70); if (!c) return;
+        const t = E.now() + 0.005;
+        // transient
+        noise(c, { kind: 'white', type: 'highpass', f0: crit ? 4500 : 3500, q: 0.7, t, a: 0.0005, d: 0.014, g: crit ? 0.38 : 0.26 });
+        tone(c, { type: 'triangle', f0: 2600, f1: 700, t, a: 0.0005, d: 0.022, g: 0.1 });
+        // body
+        tone(c, { f0: crit ? 200 : 155, f1: 46, t, a: 0.001, d: crit ? 0.24 : 0.15, g: crit ? 0.5 : 0.4 });
+        noise(c, { kind: 'pink', type: 'lowpass', f0: crit ? 3200 : 2200, f1: 280, t, a: 0.001, d: crit ? 0.14 : 0.09, g: 0.22 });
+        // element tail
+        const tail = CAST[element];
+        if (tail) tail(sub(c, crit ? 0.7 : 0.5), t + 0.012, crit ? 0.7 : 0.4);
+        if (crit) {
+          fm(c, { f: 1800, ratio: 2.41, index: 3, t, a: 0.001, d: 0.3, g: 0.07 });
+          noise(c, { kind: 'white', type: 'highpass', f0: 6500, t: t + 0.005, a: 0.001, d: 0.12, g: 0.12 });
+          tone(c, { f0: 75, f1: 34, t, a: 0.002, d: 0.32, g: 0.28, fixed: true });
+        }
+      });
+    },
+    /** The local player got hit. frac = damage / max hp (0..1). */
+    hurt(frac = 0.1, crit = false) {
+      if (!E.ready) return;
+      const f = clamp(frac, 0, 1);
+      safe(() => {
+        const c = chain(null, 0, 0.75 + f * 0.6, 0.12, 'hurt', 4, 40); if (!c) return;
+        const t = E.now() + 0.005;
+        tone(c, { f0: 105, f1: 38, t, a: 0.002, d: 0.26, g: 0.45 });
+        noise(c, { kind: 'brown', type: 'lowpass', f0: 900, f1: 140, t, a: 0.002, d: 0.22, g: 0.35 });
+        noise(c, { kind: 'pink', type: 'bandpass', f0: 1400, f1: 500, q: 2.5, t, a: 0.004, d: 0.12, g: 0.12 }); // "oof" formant
+        if (crit || f > 0.2) noise(c, { kind: 'white', type: 'highpass', f0: 5000, t, a: 0.0005, d: 0.02, g: 0.2 });
+      });
+      E.muffle?.(1500 - 900 * f, 0.25 + f * 0.6);
+    },
+    /** Low-health heartbeat (two thumps). */
+    heartbeat(level = 1) {
+      if (!E.ready) return;
+      safe(() => {
+        const c = chain(null, 0, 0.5 + 0.4 * level, 0, 'hurt', 3, 0); if (!c) return; const t = E.now() + 0.01;
+        tone(c, { f0: 62, f1: 40, t, a: 0.004, d: 0.14, g: 0.5, fixed: true });
+        tone(c, { f0: 56, f1: 38, t: t + 0.24, a: 0.004, d: 0.18, g: 0.38, fixed: true });
+      });
+    },
+    /** Kill "crunch": bone crackle + low drop + element tail + a bright confirm tick. */
+    kill(element, pos, listener, { mine = false, big = false } = {}) {
+      if (!E.ready) return; const s = spatial(pos, listener, 110); if (!s) return;
+      safe(() => {
+        const c = chain(null, s.pan, s.gain * (big ? 1.1 : 0.9), 0.35, 'kill', mine ? 4 : 2, 50); if (!c) return;
+        const t = E.now() + 0.01;
+        for (let i = 0; i < 9; i++) noise(c, { kind: 'white', type: 'bandpass', f0: R(900, 3200), q: 5, t: t + i * 0.008 + Math.random() * 0.01, a: 0.0005, d: 0.02, g: R(0.12, 0.22) });
+        tone(c, { f0: big ? 95 : 120, f1: 30, t, a: 0.002, d: big ? 0.5 : 0.32, g: 0.5 });
+        noise(c, { kind: 'pink', type: 'lowpass', f0: 2000, f1: 180, t, a: 0.002, d: 0.3, g: 0.28 });
+        const tail = CAST[element]; if (tail) tail(sub(c, 0.45), t + 0.03, 0.8);
+        if (mine) fm(c, { f: kf(12, 1), ratio: 2.76, index: 0.6, t: t + 0.06, d: 0.45, g: 0.045, fixed: true });
+        if (big) { boom(c, t, 0.4, 70); crash(c, t, 0.06, 1.4); }
+      });
+      if (mine) E.duck?.(big ? 0.5 : 0.2, big ? 0.5 : 0.08, big ? 1 : 0.35);
+    },
+    /** Combo milestone: a rising pluck in key (count drives pitch). */
+    combo(count = 1) {
+      if (!E.ready) return;
+      safe(() => {
+        const c = chain(null, 0, 1, 0.3, 'misc', 2, 0); if (!c) return; const t = E.now() + 0.005;
+        const deg = Math.min(14, Math.floor(count / 2));
+        tone(c, { type: 'triangle', f0: kdeg(deg, 0), t, a: 0.002, d: 0.18, g: 0.07, fixed: true });
+        tone(c, { type: 'sine', f0: kdeg(deg + 2, 1), t: t + 0.04, a: 0.002, d: 0.22, g: 0.04, fixed: true });
+      });
+    },
+    /** Incoming telegraphed attack near the player: a rising warning whine over `dur` seconds. */
+    warn(pos, listener, dur = 1) {
+      if (!E.ready) return; const s = spatial(pos, listener, 40); if (!s) return;
+      safe(() => {
+        const d = clamp(dur, 0.3, 2);
+        const c = chain(null, s.pan, Math.min(1, s.gain * 1.6), 0.2, 'warn', 3, 0); if (!c) return; const t = E.now() + 0.01;
+        tone(c, { type: 'sawtooth', f0: 220, f1: 660, t, a: d * 0.85, d: d * 0.15 + 0.05, g: 0.025, curve: 'lin', fixed: true });
+        noise(c, { kind: 'pink', type: 'bandpass', f0: 500, f1: 4000, q: 3, t, a: d * 0.9, d: 0.08, g: 0.08 });
+      });
+    },
+    /** Boss roar. */
+    roar(pos, listener) {
+      if (!E.ready) return; const s = spatial(pos, listener, 140); if (!s) return;
+      safe(() => {
+        const c = chain(null, s.pan, Math.min(1, s.gain * 2), 0.5, 'stinger', 4, 30); if (!c) return; const t = E.now() + 0.01;
+        fm(c, { f: 68, ratio: 1.5, index: 6, t, a: 0.15, d: 1.4, g: 0.22 });
+        noise(c, { kind: 'brown', type: 'bandpass', f0: 300, f1: 160, q: 1.5, t, a: 0.12, d: 1.3, g: 0.4 });
+        noise(c, { kind: 'pink', type: 'bandpass', f0: 1200, f1: 700, q: 3, t, a: 0.1, d: 1, g: 0.1 });
+      });
+    },
+    heal(pos, listener) {
+      if (!E.ready) return; const s = spatial(pos, listener, 40); if (!s) return;
+      safe(() => {
+        const c = chain(null, s.pan, s.gain, 0.5, 'misc', 1, 0); if (!c) return; const t = E.now() + 0.01;
+        [0, 4, 7].forEach((st, i) => tone(c, { type: 'sine', f0: kf(st, 1), t: t + i * 0.05, a: 0.03, d: 0.5, g: 0.035, fixed: true }));
+      });
+    },
+    interrupt() {
+      if (!E.ready) return;
+      safe(() => {
+        const c = chain(null, 0, 1, 0.1, 'misc', 3); if (!c) return; const t = E.now() + 0.005;
+        tone(c, { type: 'square', f0: 600, f1: 120, t, a: 0.002, d: 0.15, g: 0.05 }); noise(c, { kind: 'white', type: 'highpass', f0: 3000, f1: 800, t, d: 0.12, g: 0.08 });
+      });
+    },
+    /** Loot pickup, escalating by rarity; legendary gets a long shimmer. */
+    loot(rarity = 'common') {
+      if (!E.ready) return;
+      const r = rarityRank(rarity);
+      safe(() => {
+        const c = chain(null, 0, 1, 0.3 + r * 0.12, 'stinger', 3 + Math.min(2, r), 0); if (!c) return; const t = E.now() + 0.005;
+        // coin tick (every rarity)
+        tone(c, { type: 'triangle', f0: 1900 * jitter(60), t, a: 0.001, d: 0.06, g: 0.06, fixed: true });
+        tone(c, { type: 'triangle', f0: 2550 * jitter(60), t: t + 0.05, a: 0.001, d: 0.09, g: 0.05, fixed: true });
+        if (r >= 1) [7, 12, 16].forEach((s, i) => fm(c, { f: kf(s, 1), ratio: 2.76, index: 0.8, t: t + 0.08 + i * 0.06, d: 0.7, g: 0.04, fixed: true }));
+        if (r >= 2) [0, 4, 7, 12, 16].forEach((s, i) => tone(c, { type: 'triangle', f0: kf(s, 1), t: t + 0.12 + i * 0.05, a: 0.003, d: 0.6, g: 0.035, fixed: true }));
+        if (r >= 3) {
+          E.duck?.(0.4 + 0.2 * (r - 3), 0.8 + r * 0.3, 1);
+          [0, 4, 7].forEach((s) => brass(c, { f: kf(s, -1), t: t + 0.25, a: 0.12, hold: 0.3, d: 1.2, g: 0.035, bright: 5 }));
+          tone(c, { f0: kf(0, -2), t: t + 0.25, a: 0.01, d: 0.6, g: 0.22, fixed: true });
+        }
+        if (r >= 4) { // legendary shimmer: a dense, slowly beating cloud of high partials + sparkle
+          for (let i = 0; i < 10; i++) {
+            const st = [0, 4, 7, 11, 12, 14, 16, 19, 23, 24][i];
+            tone(c, { type: 'sine', f0: kf(st, 1) * jitter(12), t: t + 0.35 + i * 0.04, a: 0.4, d: 2.4, g: 0.018, fixed: true });
+          }
+          noise(c, { kind: 'white', type: 'highpass', f0: 7000, t: t + 0.3, a: 0.6, d: 2, g: 0.05 });
+          crackle(c, 14, t + 0.4, 1.6, 6000, 0.05);
+          boom(c, t + 0.25, 0.35, 70);
+        }
+      });
     },
     footstep(surface, speed = 1) {
       if (!E.ready) return;
-      const c = chain(null, R(-0.12, 0.12), 0.5 + speed * 0.15); const t = E.now() + 0.005;
-      switch (surface) {
-        case 'snow': noise(c, { kind: 'white', f0: 2500, q: 0.7, t, a: 0.01, d: 0.12, g: 0.06 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 500, t, d: 0.08, g: 0.08 }); break;
-        case 'sand': noise(c, { kind: 'pink', type: 'lowpass', f0: 900, q: 0.5, t, a: 0.015, d: 0.12, g: 0.07 }); break;
-        case 'water': noise(c, { kind: 'pink', type: 'bandpass', f0: 900, f1: 1800, q: 2, t, a: 0.01, d: 0.16, g: 0.08 }); break;
-        case 'stone': tone(c, { f0: 180, f1: 90, t, d: 0.05, g: 0.08 }); noise(c, { f0: 3200, q: 3, t, a: 0.001, d: 0.03, g: 0.05 }); break;
-        default: tone(c, { f0: 110, f1: 60, t, d: 0.07, g: 0.08 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 1200, t, d: 0.06, g: 0.06 });
-      }
+      safe(() => {
+        const c = chain(null, R(-0.12, 0.12), 0.5 + speed * 0.15, 0, 'foot', 0, 80); if (!c) return; const t = E.now() + 0.005;
+        switch (surface) {
+          case 'snow': noise(c, { kind: 'white', f0: 2500, q: 0.7, t, a: 0.01, d: 0.12, g: 0.06 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 500, t, d: 0.08, g: 0.08 }); break;
+          case 'sand': noise(c, { kind: 'pink', type: 'lowpass', f0: 900, q: 0.5, t, a: 0.015, d: 0.12, g: 0.07 }); break;
+          case 'water': noise(c, { kind: 'pink', type: 'bandpass', f0: 900, f1: 1800, q: 2, t, a: 0.01, d: 0.16, g: 0.08 }); break;
+          case 'stone': tone(c, { f0: 180, f1: 90, t, d: 0.05, g: 0.08 }); noise(c, { f0: 3200, q: 3, t, a: 0.001, d: 0.03, g: 0.05 }); break;
+          default: tone(c, { f0: 110, f1: 60, t, d: 0.07, g: 0.08 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 1200, t, d: 0.06, g: 0.06 });
+        }
+      });
     },
   };
+  return api;
 }

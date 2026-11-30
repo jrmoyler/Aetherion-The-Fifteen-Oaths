@@ -32,3 +32,20 @@ test('ended sounds disconnect their entire graph and wet sound uses SFX volume b
   assert.equal(sfx.activeVoices, 0);
   assert.ok(sources.every(s => s.disconnected));
 });
+
+test('category caps: remote casts and impacts never flood the budget; stingers all build', () => {
+  const { E } = fixture(), sfx = createSfx(E);
+  const L = { x: 0, z: 0, heading: 0 };
+  for (let i = 0; i < 40; i++) sfx.cast('fire', { x: 3, z: 3 }, L);
+  assert.equal(sfx.activeVoices, 5, 'remote casts capped');
+  for (let i = 0; i < 40; i++) sfx.impact('storm', { x: 1, z: 1 }, L, i % 3 === 0);
+  assert.equal(sfx.activeVoices, 5 + 8, 'impacts capped');
+  assert.equal(sfx.impact('fire', { x: 500, z: 0 }, L), undefined, 'out of range is silent');
+  for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) sfx.loot(r);
+  for (const s of ['riftOpen', 'riftStart', 'riftWave', 'riftClear', 'riftFail', 'mastery', 'phase']) sfx.stinger(s);
+  for (const u of ['levelup', 'questDone', 'death', 'hover', 'click', 'confirm']) sfx.ui(u);
+  sfx.hurt(0.3, true); sfx.kill('blood', { x: 2, z: 2 }, L, { mine: true, big: true }); sfx.heartbeat(1); sfx.combo(10); sfx.warn({ x: 1, z: 1 }, L, 1);
+  assert.ok(sfx.activeVoices <= 32);
+  sfx.dispose();
+  assert.equal(sfx.activeVoices, 0);
+});

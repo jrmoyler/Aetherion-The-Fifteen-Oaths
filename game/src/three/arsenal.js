@@ -4,6 +4,7 @@
 import { Group, Box3, Vector3, Quaternion, Euler } from 'three';
 import { loadModel } from './models.js';
 import { ARSENAL_WEAPONS, canonWeapon, arsenalForGear } from '@shared/arsenal.js';
+import { arsenalWeaponMaterial } from './char-material-forge.js';
 
 const base = () => `${import.meta.env?.BASE_URL ?? '/'}assets/arsenal/`;
 const AXES = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
@@ -29,7 +30,14 @@ export async function slingWeapon(body, id, { lod = 1, actorRoot = body.root } =
   try { gltf = await loadModel(base() + entry.lods[lod].path); } catch (error) { console.warn('[arsenal] Weapon unavailable', id, error); return null; }
   if (!socket.parent) return null; // body was replaced while the model loaded
   const model = gltf.scene.clone(true);
-  model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = false; } });
+  // Forged metal response (brushed/hammered detail, worn edges, rim); upgraded materials are shared per source
+  // material and tier, like the GLB's own, so they are never disposed per actor.
+  const quality = body.materialQuality ?? 'high';
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    node.castShadow = true; node.receiveShadow = false;
+    node.material = Array.isArray(node.material) ? node.material.map((m) => arsenalWeaponMaterial(m, quality)) : arsenalWeaponMaterial(node.material, quality);
+  });
   // Lay the weapon's longest measured side along the carry line and keep its thinnest side against the back.
   const size = new Box3().setFromObject(model).getSize(new Vector3()).toArray();
   const long = size.indexOf(Math.max(...size)), thin = size.indexOf(Math.min(...size));

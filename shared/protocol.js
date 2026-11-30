@@ -138,6 +138,39 @@
 // when (a) duelling each other after the countdown, or (b) both are effectively flagged (flag or war zone), neither is inside a
 // sanctuary's 150 m safe radius, and they are not in the same party (pets follow their owner). PvP damage x0.6; stun/root/slow
 // from players diminish x1, x0.5, x0.25 then immune (15 s window). PvP death: normal shrine respawn, no item loss.
+//
+// ---------------------------------------------------------------------------------------------
+// RIFTS & MASTERY: the repeatable loop (shared/sim/rifts.js, shared/sim/mastery.js). Additive; old clients ignore it.
+// Fracture Rifts open near players in the wilds (one ~6 s after the story's opening fight - campaign step 4 - then
+// every 90-150 s while outside a sanctuary; <= 2 per region, <= 24 world-wide). Stepping within 9 m starts it: 3 waves of
+// the region's creatures (the last led by a "Rift Warden" elite) under a 150 s limit; participants are players inside
+// the 48 m arena. Tier = 1 + floor((level-1)/3), max 10. Clear: XP, gold, 1-2 gear items (uncommon..legendary by tier) and
+// Weave Shards; fail (timeout / every participant dead / nobody in the arena for 8 s): +1 shard and a little XP.
+// Only kills clear a wave: a wave creature that leash-resets is replaced.
+//
+// CLIENT -> SERVER
+//   { t:'mastery', op:'buy', perk }     buy the next rank of a perk (validated: unknown/max/locked/shards)
+//   { t:'mastery', op:'get' }           re-send the 'mastery' event
+//   Per-player token bucket: 4 burst, 2/s. Answered while the offline world is paused (like loadout/equip).
+//   Offline-only chat command /rift opens a rift next to you (QA).
+//
+// SERVER -> CLIENT
+//   welcome.world.rifts: [RiftState]   RiftState {id, x, y, z, tier, oath, expiresAt, active, wave, waves, timeLimit, deadline}
+//     (expiresAt/deadline are server ms like cooldowns; deadline 0 while open)
+//   PlayerState.mastery {shards, perks:{[perkId]: rank}}, PlayerState.riftClears (sent when changed)
+//   GameEvents:
+//   'riftOpen'     {id, x, y, z, tier, oath, expiresAt}                          global
+//   'riftStart'    {id, waves, timeLimit, deadline, tier, x, z}                  global
+//   'riftWave'     {id, wave, waves, count}                                      near the rift (interest radius)
+//   'riftProgress' {id, wave, left, total}                                       near the rift: a wave creature died
+//   'riftClear'    {id, tier, xp, shards, gold, first, items:[{id,name,rarity,slot}]}   private, each participant
+//   'riftFail'     {id, reason:'timeout'|'defeat'|'fled', xp, shards}            private, each participant
+//   'riftClose'    {id, reason:'clear'|'fail'|'expired'}                         global: remove the marker
+//   'mastery'      {id, shards, perks, result?:{ok, perk, rank?, cost?, reason?:'unknown'|'max'|'locked'|'shards'}}
+//                  private: on join/resume, after every purchase attempt, and whenever shards change
+// Perks (shared/sim/mastery.js PERKS; tiers unlock at 0 / 5 / 12 ranks bought; cost per rank 2,4,6,9,13 + 2 per tier above 1):
+//   vigor +4% max HP, edge +4% damage, bulwark +6% armor (tier 1, 5 ranks); focus -3% cooldowns, sight +2% crit (5 ranks),
+//   binder +15% shards (3) (tier 2); hunger heal 3% max HP on kill (3), riftborn +5% damage & HP (2) (tier 3).
 
 export const PROTOCOL_VERSION = 1;
 export const TICK_HZ = 20;
@@ -151,4 +184,5 @@ export const ANIMS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'dodge', 
 // Social (see "SOCIAL" above). Authoritative values live in shared/sim/social.js; welcome.world.social mirrors them.
 export const SOCIAL_MESSAGES = ['party', 'duel', 'trade', 'pvp'];
 export const SOCIAL_EVENTS = ['invite', 'party', 'duel', 'pvp', 'warzone', 'honor', 'trade'];
+export const RIFT_EVENTS = ['riftOpen', 'riftStart', 'riftWave', 'riftProgress', 'riftClear', 'riftFail', 'riftClose', 'mastery'];
 export const CHAT_CHANNELS = ['say', 'world', 'oath', 'party', 'whisper'];

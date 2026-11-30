@@ -1,5 +1,6 @@
 import { Mesh, MeshStandardMaterial, LatheGeometry, Vector2, TorusGeometry, SphereGeometry, CanvasTexture, RepeatWrapping, Color } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { physicalTwin, withClassDetail } from './char-material-forge.js';
 let weave;
 function fabricTexture() {
   if (weave || typeof document === 'undefined') return weave;
@@ -17,10 +18,13 @@ export function equipArmor(body, desc) {
   if (desc.kind === 'mob' || !body.sockets.spine2) return;
   const oath = OATH_BY_ID[desc.oath], accent = new Color(oath?.accent ?? '#c6b181');
   const number = Number(desc.oath?.slice(-2)) || 1, mage = desc.cls === 'sorcerer';
-  const alloy = new MeshStandardMaterial({ color: accent.clone().lerp(new Color('#343b42'), .72), metalness: .72, roughness: .4 });
-  const trim = new MeshStandardMaterial({ color: accent.clone().lerp(new Color('#bf9d62'), .55), metalness: .86, roughness: .28 });
-  const cloth = new MeshStandardMaterial({ color: accent.clone().multiplyScalar(.16), roughness: .92, metalness: .03, map: fabricTexture(), bumpMap: fabricTexture(), bumpScale: .0015 });
-  const emissive = new MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: .7, roughness: .28, metalness: .65 });
+  // Physical classes (char-material-model.js): hammered alloy, polished trim, woven cloth, element inlay.
+  const q = body.materialQuality ?? 'high', pulse = body.cmPulse ??= { value: 1 };
+  const finish = (source, cls, lobes) => withClassDetail(physicalTwin(source, q, lobes), { quality: q, cls, pulse, inlay: accent });
+  const alloy = finish(new MeshStandardMaterial({ color: accent.clone().lerp(new Color('#343b42'), .72), metalness: .85, roughness: .46 }), 'forged');
+  const trim = finish(new MeshStandardMaterial({ color: accent.clone().lerp(new Color('#bf9d62'), .55), metalness: .9, roughness: .28 }), 'metal');
+  const cloth = finish(new MeshStandardMaterial({ color: accent.clone().multiplyScalar(.16), roughness: .92, metalness: 0, map: fabricTexture() }), 'cloth', { sheen: true });
+  const emissive = finish(new MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: .7, roughness: .24, metalness: 0 }), 'lacquer', { clearcoat: true });
   const parts = [];
   function fitted(bone, profile, depth, material, offset = [0, 0, 0], sides = 20) {
     if (!body.sockets[bone]) return null;

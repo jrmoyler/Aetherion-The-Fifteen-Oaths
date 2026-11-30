@@ -11,6 +11,7 @@ import { createArenas } from './arenas.js';
 import { ActionBuffer, reconcileCooldown } from './timing.js';
 import { replaceHotbar } from './loadout.js';
 import { gameplayInputAllowed, readCombatActions } from './input-actions.js';
+import { createJuice } from './juice.js';
 
 const ELEMENT_FLASH = {
   fire: '#ff8a3c', frost: '#bfefff', storm: '#cfe0ff', water: '#8fe6ff', earth: '#ffd7a0', wind: '#e6fbff', nature: '#c8ff9a', poison: '#b6ff3d',
@@ -48,6 +49,8 @@ export async function init(ctx) {
   const elementOfActor = (a) => (a?.element ?? OATH_BY_ID[a?.oath]?.element ?? null);
   const groundY = (x, z, fallback = 0) => { try { const h = ctx.world?.heightAt?.(x, z); return Number.isFinite(h) ? h : fallback; } catch { return fallback; } };
   const warnings = createStrikeWarnings(ctx, groundY);
+  let juice = null;
+  try { juice = createJuice(ctx, { isSelf, actorOf, elementOfActor }); ctx.juice = juice; } catch (err) { console.warn('[combat] juice', err); }
   const toast = (text) => { const t = nowMs(); if (t - toastAt < 900) return; toastAt = t; try { ctx.ui?.toast?.(text, 'warn'); } catch { /* ui optional */ } };
 
   function setHotbar(character, selectedIds, authoritative) {
@@ -214,9 +217,9 @@ export async function init(ctx) {
       if (ab.kind === 'basic') anim = ab.shape === 'melee' ? `attack_${(state.combo++ % 3) + 1}` : 'cast_release';
       else if (castTime >= 0.4) anim = 'cast_channel';
       else anim = ab.shape === 'zone' ? 'cast_aoe' : 'cast_release';
-      try { p.playAnim?.(anim, { speed: 1 }); p.lastActionAt = now / 1000; } catch { /* optional */ }
+      try { p.playAnim?.(anim, { speed: 1, ability: ab, ultimate: slot === 5, target: tgt ?? aim }); p.lastActionAt = now / 1000; } catch { /* optional */ }
       cancelRelease();
-      if (castTime >= 0.4) releaseTimer = setTimeout(() => { releaseTimer = null; if (p.alive === false || p !== player()) return; try { p.playAnim?.(ab.shape === 'zone' ? 'cast_aoe' : 'cast_release'); } catch { /* ignore */ } }, castTime * 1000);
+      if (castTime >= 0.4) releaseTimer = setTimeout(() => { releaseTimer = null; if (p.alive === false || p !== player()) return; try { p.playAnim?.(ab.shape === 'zone' ? 'cast_aoe' : 'cast_release', { ability: ab, ultimate: slot === 5 }); } catch { /* ignore */ } }, castTime * 1000);
       // visuals
       const element = ab.element ?? elementOfActor(p) ?? OATH_BY_ID[state.character?.oath]?.element ?? 'arcane';
       const ult = slot === 5;
@@ -320,12 +323,14 @@ export async function init(ctx) {
     // Server hit events are authoritative. Local dodge prediction must never hide damage.
     const p = player();
     const amount = Math.round(e.amount ?? 0);
+    let feel = { combo: 0 };
+    try { feel = juice?.onHit(e, dst) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
     if (amount <= 0 && !e.absorbed) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: 'Miss', kind: 'miss', element, taken: selfDst });
-    else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot });
+    else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo });
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });
     if (e.counter && selfSrc) bus.emit('combat:floater', { x: hx, y: hy + 0.95, z: hz, text: 'Counterstrike', kind: 'crit', own: true });
     if (e.rx) bus.emit('combat:floater', { x: hx, y: hy + 0.6, z: hz, text: e.rx, kind: 'status', element });
-    if (dst) flashes.flash(dst, new Color(ELEMENT_FLASH[element] ?? '#ffffff'), e.crit ? 0.85 : e.dot ? 0.35 : 0.6, e.crit ? 0.24 : 0.16);
+    if (dst && (amount > 0 || e.absorbed)) flashes.flash(dst, new Color(ELEMENT_FLASH[element] ?? '#ffffff'), e.crit ? 1 : e.dot ? 0.35 : 0.75, e.crit ? 0.26 : e.dot ? 0.12 : 0.18, !e.dot);
     // Anchor a restrained impact to the confirmed victim. Predicted travel effects
     // cannot suppress all subsequent hits from this caster for three seconds.
     const castShown = e.src != null && now - (recentFxBySrc.get(e.src) ?? -1e9) < 3000 && !e.dot;
@@ -334,8 +339,8 @@ export async function init(ctx) {
       lastImpactAt.set(e.dst, now);
       ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : castShown ? 0.35 : 0.65, { shake: false });
     }
-    if (selfDst && amount > 0) bus.emit('camera:shake', { strength: Math.min(0.6, 0.12 + amount / Math.max(1, p?.mhp ?? state.you?.mhp ?? 150) * 1.6), duration: 0.25 });
-    else if (selfSrc && amount > 0 && !e.dot) bus.emit('camera:shake', { strength: e.crit ? 0.18 : 0.08, duration: 0.15 });
+    // Camera shake / kick and hit-stop are scaled by damage in juice.js (camera:shake, camera:kick).
+    if (!juice && selfDst && amount > 0) bus.emit('camera:shake', { strength: Math.min(0.6, 0.12 + amount / Math.max(1, p?.mhp ?? state.you?.mhp ?? 150) * 1.6), duration: 0.25 });
   }
 
   function onEvent(e) {
@@ -366,6 +371,7 @@ export async function init(ctx) {
         if (isSelf(e.id)) { cancelRelease(); actionBuffer.clear(); state.castBar = null; for (const lc of localCasts.values()) lc.handle?.stop?.(); localCasts.clear(); }
         const a = actorOf(e.id);
         statuses.clear(e.id);
+        try { juice?.onDeath(e); } catch (err) { console.warn('[combat] juice death', err); }
         if (a) ctx.vfx?.play?.(`death:${elementOfActor(a) ?? 'shadow'}`, { pos: a.position.clone() });
         if (e.id === state.target) setTimeout(() => { if (state.target === e.id) setTarget(null); }, 1200);
         break;
@@ -439,12 +445,13 @@ export async function init(ctx) {
       warnings.update(dt);
       flashes.update(dt);
       statuses.update();
+      juice?.update(dt);
     } catch (err) { console.warn('[combat] update', err); }
   }, 30);
 
   return {
     hotbar: state.hotbar,
-    dispose() { warnings.dispose(); arenas?.dispose(); cancelRelease(); actionBuffer.clear(); },
+    dispose() { warnings.dispose(); arenas?.dispose(); juice?.dispose(); flashes.clear?.(); cancelRelease(); actionBuffer.clear(); },
     get target() { return state.target; },
     set target(id) { setTarget(id); },
     setTarget,
