@@ -101,14 +101,16 @@ const CLASS_DETAIL = /* glsl */`
     // Class contrast that survives gameplay distance: body-sized albedo/roughness breakup, polished metal held
     // smooth enough to catch the sun, dark satin leather, soft matte cloth (the coats glint via the clear coat).
     float big = csFbm(vCsP * 1.35 + 5.3);
-    diffuseColor.rgb *= 1. + big * .16;
-    roughnessFactor = clamp(roughnessFactor + big * .1, .04, 1.);
-    if (ki == 8) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .26), .8);
-    else if (ki == 3) roughnessFactor = min(roughnessFactor, .6);
+    diffuseColor.rgb *= clamp(1. + big * .36, .78, 1.22);   // +-22 % value breakup over body-sized patches
+    roughnessFactor = clamp(roughnessFactor + big * .14, .04, 1.);
+    // large-scale form shading: undersides and the lower body sit in their own shade, so layers read by day
+    diffuseColor.rgb *= mix(.8, 1., smoothstep(-.7, .35, normalize(vCmN).y)) * (.9 + .1 * smoothstep(.25, 1.15, vCsP.y));
+    if (ki == 8) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .15), .85);   // trim sparkles in sun
+    else if (ki == 3) roughnessFactor = min(roughnessFactor, .5);
     else if (ki == 2) { diffuseColor.rgb *= .7; roughnessFactor = clamp(roughnessFactor, .4, .56); }
     else if (ki == 0) roughnessFactor = max(roughnessFactor, .74);
     // baked layer occlusion (char-material-ao.js): under belts, plates, collars and in deep folds
-    diffuseColor.rgb *= 1. - vCmAo * .6;
+    diffuseColor.rgb *= 1. - vCmAo * .75;
     if (kA.w > -.5) {
       float h = cmPick(cmDetail(vCsP, vCmN, kB.x), kA.w) * kB.y;
       csH += h * (kA.w > 2.5 ? .3 : .12);
@@ -135,13 +137,15 @@ const CLASS_LOBES = /* glsl */`
     vec4 kA = cmKindA[ki], kB = cmKindB[ki];
     // dielectric specular level per class (cloth scatters, it does not mirror); metals keep F0 = albedo
     material.specularColor *= mix(kB.w, 1., metalnessFactor);
+    // polished metal glints a little hotter than albedo F0 (still under the bloom input cap after exposure)
+    if (ki == 8) { material.specularColor = min(material.specularColor * 1.45 + .04, vec3(1.)); material.specularF90 = 1.; }
   #ifdef USE_SHEEN
     material.sheenColor = mix(vec3(.12), diffuseColor.rgb * 3. + .06, .6) * kA.x;
     material.sheenRoughness = .62;
   #endif
   #ifdef USE_CLEARCOAT
     material.clearcoat = saturate(kA.y * cmCoat);
-    material.clearcoatRoughness = min(max(kA.z + geometryRoughness, .0525), 1.);
+    material.clearcoatRoughness = min(max(kA.z + geometryRoughness * .5, .0525), 1.);   // a sharp coat glint
   #endif
   }
 `;

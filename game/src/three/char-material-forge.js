@@ -48,7 +48,7 @@ export function withClassDetail(material, { quality = 'high', cls = 'forged', cl
     ${weights}
     ${blend}
     // class contrast at distance: polished metal tighter, hide darker and satin, broad albedo breakup
-    roughnessFactor = mix(roughnessFactor, roughnessFactor * .72, cmW.x);
+    roughnessFactor = mix(roughnessFactor, roughnessFactor * .6, cmW.x);
     diffuseColor.rgb *= (1. - .2 * cmW.z) * (1. + (texture2D(cmDetailTex, vCmP.xy * .9 + vCmP.z * .37).g - .5) * .12);
     float h = cmCh > -.5 ? cmPick(cmDetail(vCmP, vCmN, cmD.x), cmCh) * cmD.z : 0.;
     cmH = h * cmD.x * (cmCh > 2.5 ? .006 : cmCh > 1.5 ? .0012 : .003);
