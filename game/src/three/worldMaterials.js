@@ -13,7 +13,10 @@ export function naturalMaterial(color, roughness = .92, masonry = false) {
       varying vec3 vStonePosition;
       float grain(vec3 p){return fract(sin(dot(floor(p),vec3(127.1,311.7,74.7)))*43758.5453);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float g = grain(vStonePosition * 23.0);
+      vec3 samplePos = vStonePosition * 23.0;
+      vec3 footprint = fwidth(samplePos);
+      float detail = 1. - smoothstep(.35, 1., max(footprint.x, max(footprint.y, footprint.z)));
+      float g = mix(.5, grain(samplePos), detail);
       float strata = sin(vStonePosition.y * 5.4 + sin(vStonePosition.x*.17)*2.0);
       vec2 masonry = vec2(vStonePosition.x + vStonePosition.z, vStonePosition.y) / vec2(1.8,.65);
       masonry.x += mod(floor(masonry.y),2.)*.5;
@@ -21,7 +24,7 @@ export function naturalMaterial(color, roughness = .92, masonry = false) {
       float seam = 1.-smoothstep(.012,.04,min(edge.x,edge.y));
       diffuseColor.rgb *= (.88 + g*.08 + strata*.035) * (1.-seam*.15*${masonry ? '1.' : '0.'});`);
   };
-  mat.customProgramCacheKey = () => `natural-world-v2-${masonry ? "masonry" : "mineral"}`;
+  mat.customProgramCacheKey = () => `natural-world-v3-${masonry ? "masonry" : "mineral"}`;
   return mat;
 }
 /**

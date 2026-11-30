@@ -128,10 +128,10 @@ function paving(N, p, seed, H, T, R) {
     // foot-polished wear in the middle of slabs, darker grime toward joints
     const wear = Math.sin(Math.PI * c.u) * Math.sin(Math.PI * c.v);
     H[i] = face * (0.8 + 0.08 * m + 0.05 * g + (r - 0.5) * 0.06) - crack * 0.18;
-    T[i] = face * (1 - p.contrast * 0.5 + p.contrast * r + (m - 0.5) * 0.12 + (g - 0.5) * 0.08 + (l - 0.5) * 0.12 + wear * 0.04 - crack * 0.25 - (1 - smooth(0, bevel * 3, e - joint)) * 0.07) + (1 - face) * 0.42;
+    T[i] = face * (1 - p.contrast * 0.5 + p.contrast * r + (m - 0.5) * 0.12 + (g - 0.5) * 0.08 + (l - 0.5) * 0.12 + wear * 0.04 - crack * 0.25 - (1 - smooth(0, bevel * 3, e - joint)) * 0.07) + (1 - face) * (0.63 + 0.10 * l);
     R[i] = face * (p.rough - wear * 0.12 + (g - 0.5) * 0.12) + (1 - face);
   }
-  return { tile: p.tile, normal: 1, strength: 3 };
+  return { tile: p.tile, normal: 0.75, strength: 2.4 };
 }
 function hexTiles(N, seed, H, T, R) {
   const { mid, hi, lo } = tables(N); const tile = 3.4642; const ppm = N / tile; const s = 0.5 * ppm; // hex circumradius 0.5 m; tile = 2*sqrt3*... periodic
@@ -143,7 +143,7 @@ function hexTiles(N, seed, H, T, R) {
     for (let jy = qy - 1; jy <= qy + 1; jy++) { const off = (jy & 1) * w / 2; const qx = Math.floor((px - off) / w); for (let jx = qx - 1; jx <= qx + 1; jx++) { const cx = jx * w + off, cy = jy * 1.5 * r; const d = Math.hypot(px - cx, py - cy); if (d < best) { second = best; best = d; bid = ((jx % 4) + 4) % 4 * 31 + ((jy % 4) + 4) % 4; } else if (d < second) second = d; } }
     const e = (second - best) * ppm * 0.5; const face = smooth(0.012 * ppm, 0.04 * ppm, e);
     const rr = hash(bid, 9, seed), g = tap(hi, N, x, y), m = tap(mid, N, x, y);
-    H[i] = face * (0.8 + 0.1 * m); T[i] = face * (0.86 + rr * 0.2 + (m - 0.5) * 0.12 + (g - 0.5) * 0.06 + (tap(lo, N, x, y) - 0.5) * 0.1) + (1 - face) * 0.42; R[i] = face * (0.72 + (g - 0.5) * 0.1) + (1 - face);
+    H[i] = face * (0.8 + 0.1 * m); T[i] = face * (0.86 + rr * 0.2 + (m - 0.5) * 0.12 + (g - 0.5) * 0.06 + (tap(lo, N, x, y) - 0.5) * 0.1) + (1 - face) * (0.63 + 0.10 * l); R[i] = face * (0.72 + (g - 0.5) * 0.1) + (1 - face);
   }
   void s; return { tile, normal: 1, strength: 3 };
 }

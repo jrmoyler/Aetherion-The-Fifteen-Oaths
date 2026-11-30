@@ -37,7 +37,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   if (enabled) {
     const target = new WebGLRenderTarget(1, 1, {
       type: HalfFloatType,
-      samples: Math.min(quality.msaa || 0, renderer.capabilities.maxSamples),
+      samples: quality.msaa > 1 ? Math.min(quality.msaa, renderer.capabilities.maxSamples) : 0,
     });
     composer = new EffectComposer(renderer, target);
     scenePass = new RenderPass(scene, camera);
@@ -82,13 +82,13 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     /** Live uniforms of the finishing grade (null without the HDR chain); the atmosphere drives them per realm. */
     grade: grade?.uniforms ?? null,
     features: { hdr: enabled, ambientOcclusion: Boolean(ao), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) },
-    render(dt, activeSourceEffects = false) {
-      if (activeSourceEffects) {
+    render(dt, passes = {}) {
+      if (passes.depth) {
         auxiliary(depthTarget, 0, depthMaterial, 0xffffff, 1);
-        if (enabled) auxiliary(distortionTarget, 2, null, distortionClear, 0);
       }
+      if (enabled && passes.distortion) auxiliary(distortionTarget, 2, null, distortionClear, 0);
       if (composer) {
-        distortionPass.enabled = activeSourceEffects;
+        distortionPass.enabled = Boolean(passes.distortion);
         grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
         composer.render(dt);
       } else renderer.render(scene, camera);

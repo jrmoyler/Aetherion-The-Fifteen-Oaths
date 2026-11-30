@@ -1,8 +1,13 @@
 // Touch input keeps movement, camera and held actions on independent pointer captures.
 import { h, clamp } from './dom.js';
-import { ICONS } from './icons.js';
 import { slotHTML } from './abilityView.js';
 import './touch.css';
+
+const fieldIcons = ['jump', 'dodge', 'target', 'interact', 'map', 'bag', 'quest', 'gear', 'chat'];
+function fieldIcon(id) {
+  return h('span', { class: 'ae-field-icon', 'aria-hidden': 'true',
+    style: { backgroundPositionX: (100 * fieldIcons.indexOf(id) / (fieldIcons.length - 1)) + '%' } });
+}
 
 const KNOB_TRAVEL = 28;
 const MOVE_DEADZONE = 6;
@@ -171,7 +176,7 @@ export function createTouch(ui) {
   }
 
   for (const { id, label, held } of ACTIONS) {
-    const button = h('button', { class: `ae-tbtn ae-tbtn--${id}`, type: 'button', 'aria-label': label, html: ICONS[id] });
+    const button = h('button', { class: `ae-tbtn ae-tbtn--${id}`, type: 'button', 'aria-label': label }, fieldIcon(id));
     button.append(caption(label));
     bindAction(button, id, { held });
     cluster.append(button);
@@ -182,7 +187,7 @@ export function createTouch(ui) {
     const links = [['map', 'map', 'Map'], ['character', 'bag', 'Gear'], middle, ['settings', 'gear', 'Menu']];
     top.replaceChildren();
     for (const [id, icon, label] of links) {
-      const button = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': id === 'map' ? 'World map' : label, html: ICONS[icon] });
+      const button = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': id === 'map' ? 'World map' : label }, fieldIcon(icon));
       button.append(caption(label));
       button.addEventListener('click', () => {
         if (id === 'chat') ui.chat.focus();
