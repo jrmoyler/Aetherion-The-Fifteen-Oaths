@@ -53,7 +53,7 @@ function moveToward(S, m, tx, tz, speed, dt, stopAt = 0) {
 function face(m, t) { m.ry = Math.atan2(t.x - m.x, t.z - m.z); }
 
 export function resetMob(S, m) {
-  m.state = 'return'; m.tgt = null; m.casting = null;
+  m.state = 'return'; m.tgt = null; m.casting = null; m.strikeUntil = 0; m.counterOpening = null;
   for (const add of [...S.mobs]) if (add.encounterOwner === m.id) S.despawnMob(add);
   m.threat.clear(); m.credit.clear();
   m.invuln = true; clearStatuses(m);
@@ -184,6 +184,7 @@ export function thinkMob(S, m, dt) {
       if (m.role === 'boss') bossPhase(S, m);
       const range = attackRange(m, t);
       const d = Math.hypot(t.x - m.x, t.z - m.z);
+      if (m.strikeUntil > S.t) break;
       if ((m.role === 'elite' || m.role === 'boss') && S.t >= m.specialReady && d < 22) {
         const interval = m.camp?.storyEncounter === 'breach' ? 5400 : m.role === 'boss' ? 6500 - m.phase * 1200 : 9000;
         m.specialReady = S.t + interval + S.rng() * 2000;
@@ -200,8 +201,12 @@ export function thinkMob(S, m, dt) {
           m.atkReady = S.t + (m.camp?.storyEncounter === 'ambush' ? 2300 : m.role === 'boss' ? 2100 : 1700);
           const ability = m.ranged ? 'mob/bolt' : 'mob/claw';
           m.anim = 'attack';
-          S.ev({ type: 'cast', src: m.id, ability, slot: -1, target: t.id, aim: { x: t.x, y: t.y, z: t.z }, dir: { x: Math.sin(m.ry), z: Math.cos(m.ry) }, castTime: 0, element: m.element }, m.x, m.z);
-          schedule(S, m.ranged ? d / 22 : 0.25, { kind: 'hit', src: m.id, team: m.team, dst: t.id, amount: mobDmg(m.lvl, m.role), element: m.element, ability, reach: m.ranged ? null : range + 0.65, opts: { statusMul: m.role === 'common' ? 0.3 : 0.6 } });
+          const dir = { x: Math.sin(m.ry), z: Math.cos(m.ry) };
+          const windup = m.ranged ? 0 : m.camp?.storyEncounter === 'ambush' ? 0.8 : 0.55;
+          const strike = m.ranged ? undefined : { x: m.x, z: m.z, reach: range + 0.65, halfAngle: Math.PI / 3 };
+          m.strikeUntil = S.t + windup * 1000;
+          S.ev({ type: 'cast', src: m.id, ability, slot: -1, target: t.id, aim: { x: t.x, y: t.y, z: t.z }, dir, castTime: windup, strike, element: m.element }, m.x, m.z);
+          schedule(S, m.ranged ? d / 22 : windup, { kind: 'hit', src: m.id, team: m.team, dst: t.id, amount: mobDmg(m.lvl, m.role), element: m.element, ability, strike, dir, opts: { statusMul: m.role === 'common' ? 0.3 : 0.6 } });
         } else if (m.anim === 'run') m.anim = 'idle';
       }
       break;
