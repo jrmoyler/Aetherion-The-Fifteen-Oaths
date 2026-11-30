@@ -77,7 +77,7 @@ export function initAtmosphere(ctx){
     // Ambient is held well under the key so sunlit and shaded faces separate: form and depth instead of grey wash.
     scene.environmentIntensity=(.06+daylight*.22)*(1-intensity*.25);
     hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#2a3a5c'),night*.85);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
-    hemi.intensity=(.28+daylight*.62)*(1-intensity*.15);
+    hemi.intensity=(.24+daylight*.54)*(1-intensity*.15);
     if(ctx.renderer)ctx.renderer.toneMappingExposure=baseExposure*moodNow.exposure*(1+night*.3)*(1+intensity*.08);
     if(scene.fog){
       // Aerial perspective: the realm's horizon by day, its warm sunset band at twilight, and in-scattered sunlight
@@ -90,7 +90,7 @@ export function initAtmosphere(ctx){
     }
     u.uSkyTint.value.copy(moodCol.zenith[0]).lerp(warm.set(1,1,1),night*.7+intensity*.6);
     u.uGlow.value.copy(moodCol.glow[0]).multiplyScalar(daylight*(1-intensity*.8)*(.55+twilight*.6));
-    if(grade){grade.saturation.value=moodNow.sat*(1-night*.22)*(1-intensity*.12);grade.contrast.value=moodNow.contrast;grade.vignette.value=moodNow.vignette+night*.08;
+    if(grade){grade.saturation.value=moodNow.sat*(1-night*.22)*(1-intensity*.12);grade.contrast.value=Math.min(.6,moodNow.contrast+.06);grade.vignette.value=moodNow.vignette+night*.08;
       grade.shadowTint.value=night>.5?[.1,.14,.26]:gradeCol.shadow[0];grade.lightTint.value=gradeCol.light[0];grade.split.value=.55+twilight*.2;}
     if(!realmSky){u.turbidity.value=3.8+intensity*6;u.mieCoefficient.value=.006+intensity*.008;}
     const p=ctx.actors?.player?.root?.position||ctx.camera?.position;

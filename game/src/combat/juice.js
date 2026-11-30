@@ -18,6 +18,9 @@ const FREEZE_SCALE = 0.04; // animation rate during a hit-stop (not a dead stop:
 export function createJuice(ctx, { isSelf, actorOf, elementOfActor }) {
   const bus = ctx.bus;
   const now = () => performance.now();
+  // The streak runs on presentation time (sum of clamped frame dt): it pauses with the game and a
+  // long hitch cannot silently drop it. Hit-stop stays on the wall clock (it is measured in ms).
+  let showClock = 0;
   const combo = new ComboTracker();
   const freezes = new Map(); // actor id -> until (ms, wall clock)
   let globalFreezeUntil = 0;
@@ -50,7 +53,7 @@ export function createJuice(ctx, { isSelf, actorOf, elementOfActor }) {
     const mhp = Math.max(1, dst?.mhp ?? 100);
     const crit = !!e.crit, dot = !!e.dot;
     let count = 0;
-    if (selfSrc && !selfDst && !dot) { count = combo.hit(now()); bus.emit('juice:combo', { count }); overlay?.combo(count); }
+    if (selfSrc && !selfDst && !dot) { count = combo.hit(showClock); bus.emit('juice:combo', { count }); overlay?.combo(count); }
     const severity = hitSeverity({ dmg: amount, mhp, crit });
     const src = actorOf(e.src);
     let dir = null;
@@ -80,17 +83,18 @@ export function createJuice(ctx, { isSelf, actorOf, elementOfActor }) {
     freeze([e.id, e.killer], 90);
     globalFreezeUntil = now() + (boss ? 160 : 70);
     camera(cameraFor({ dmg: 1, mhp: 1, kill: true }), null);
-    bus.emit('combat:floater', { x, y: y + (a.headY ?? 1.7) + 0.5, z, text: boss ? 'VANQUISHED' : 'KILL', kind: 'kill', own: true, element });
+    bus.emit('combat:floater', { x, y: y + (a.headY ?? 1.7) + 1.1, z, text: boss ? 'VANQUISHED' : 'KILL', kind: 'kill', own: true, element });
     bus.emit('juice:kill', { id: e.id, x, y, z, element, boss });
   }
 
   function update(dt) {
     const t = now();
-    if (combo.expire(t)) { bus.emit('juice:combo', { count: 0 }); overlay?.combo(0); }
+    showClock += Math.max(0, dt) * 1000;
+    if (combo.expire(showClock)) { bus.emit('juice:combo', { count: 0 }); overlay?.combo(0); }
     if (freezes.size) for (const [id, until] of freezes) if (t >= until) freezes.delete(id);
     try { bursts?.update(dt * (t < globalFreezeUntil ? 0.15 : 1)); } catch (err) { console.warn('[juice] bursts', err); bursts = null; }
     const p = ctx.actors?.player;
-    overlay?.update(dt, { hp: p?.hp, mhp: p?.mhp, comboLeft: combo.remaining(t) });
+    overlay?.update(dt, { hp: p?.hp, mhp: p?.mhp, comboLeft: combo.remaining(showClock) });
   }
 
   const api = {

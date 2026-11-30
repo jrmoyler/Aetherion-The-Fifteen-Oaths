@@ -34,7 +34,7 @@ async function startClient() {
   // Base exposure; the atmosphere scales it per realm and by night. Ambient is kept well under the sun key
   // (atmosphere.js), so pale paving holds its value without a dim, washed-out exposure. Shadowless tiers sit a
   // touch lower because every surface there is in full sun.
-  renderer.toneMappingExposure = quality.shadows ? .95 : .88;
+  renderer.toneMappingExposure = quality.shadows ? .95 : .86;
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
