@@ -63,7 +63,7 @@ export function campaignStart(saved) {
   return movedBeyondOpening ? null : 1;
 }
 
-export function campaignQuest(S, oath, index) {
+export function campaignQuest(S, oath, index, decision) {
   const i = OATH_BY_ID[oath].index - 1;
   const witness = OATH_CIVICS[i], keeper = OATH_LEADERS[i], seat = SEATS[i];
   const basis = {
@@ -92,21 +92,33 @@ export function campaignQuest(S, oath, index) {
     case 3: return {
       ...basis, kind: 'kill', encounter: 'breach', oath,
       title: 'The Fracture Breach', objective: 'Defeat the fracture guardian',
-      text: 'The evacuees are clear. The fragment pulls toward a tear farther up the same road. A guardian stands over a ward record inside it.',
+      text: 'The walking wounded are inside. The others wait by the gate for transport. The fragment pulls toward a tear farther up the road. A guardian stands over a ward record inside it.',
       reward: { xpf: 0.75, gold: 18 },
     };
     case 4: return {
       ...basis, ...talk('oathkeeper'), returning: true,
       title: 'What Broke the Ward', objective: `Bring the record to ${keeper}`,
       text: 'The guardian is down and you have the ward record. The pressure mark matches your fragment. Take both back to the Oathkeeper.',
-      dialogue: 'An ordinary failure wouldn’t leave a pressure mark like this. Someone drew power through the ward while people were crossing. Relay the record at the sanctuary shrine. Ask the next sanctuary whether they’ve seen the same mark.',
+      dialogue: 'See this thumbprint in the wax? Someone held the ward open. The shrine can send one message before its glass cools. Send the record to catch whoever did this, or call for wagons. We still have people on the roadside who cannot walk.',
+      choices: [
+        { id: 'story-evidence', label: 'Send the evidence · claim a weapon' },
+        { id: 'story-relief', label: 'Call for relief · claim armor' },
+      ],
     };
-    case 5: return {
-      ...basis, kind: 'interact', shrine: oath,
-      title: 'A Record for the Road', objective: 'Relay the testimony at the shrine',
-      text: `Interact with the shrine in ${seat} to send the recovered record to the neighboring sanctuary.`,
-      reward: { xpf: 0.65, gold: 24, item: 'uncommon' },
-    };
+    case 5:
+      if (decision === 'relief') return {
+        ...basis, ...talk('quartermaster'),
+        title: 'Wheels for the Wounded', objective: 'Dispatch the relief wagons',
+        text: 'The Oathkeeper sent the call for aid. Find the sanctuary quartermaster and release the wagons before the next shift closes the gate.',
+        dialogue: 'I set aside two carts for the injured. Take my spare coat. When you reach the next shrine, ask whether the wagons made it through.',
+        reward: { xpf: 0.65, gold: 24, item: 'uncommon', slot: 'chest' },
+      };
+      return {
+        ...basis, kind: 'interact', shrine: oath,
+        title: 'A Record for the Road', objective: 'Relay the testimony at the shrine',
+        text: `Interact with the shrine in ${seat} to send the recovered record to the neighboring sanctuary.`,
+        reward: { xpf: 0.65, gold: 24, item: 'uncommon' },
+      };
     case 6:
     case 7: {
       const roadTo = S.storyEncounters?.find(site => site.oath === oath && site.storyEncounter === 'ambush')?.roadTo;
@@ -115,14 +127,15 @@ export function campaignQuest(S, oath, index) {
       if (index === 6) return {
         ...basis, kind: 'discover', shrine: neighbor.id,
         title: 'An Open Road', objective: `Reach the shrine at ${destination}`,
-        text: `${secondWitness} saw the same pattern before your relay arrived. Follow the covenant road to ${destination} and attune at its shrine. You can explore along the way.`,
+        text: decision === 'relief' ? `The wagons left at first light. Travel to ${destination} and attune at its shrine to find out who arrived.` : `${secondWitness} saw the same pattern before your relay arrived. Follow the covenant road to ${destination} and attune at its shrine. You can explore along the way.`,
         reward: { xpf: 0.65, gold: 20 },
       };
       return {
         ...basis, ...talk('chronicler', neighbor.id),
-        title: 'The Second Record', objective: `Present the record to ${secondWitness}`,
-        text: 'An independent account may reveal whether both sanctuaries were struck by the same fracture. Find the chronicler on the plaza approach.',
-        dialogue: 'Two records, from two different sanctuaries. The marks start out on the road, before either ward failed. Keep both accounts. The covenants need to hear what happened before anyone decides who gets to hold that fragment.',
+        title: decision === 'relief' ? 'The Names on the Wagon' : 'The Second Record',
+        objective: decision === 'relief' ? `Check the arrivals with ${secondWitness}` : `Present the record to ${secondWitness}`,
+        text: decision === 'relief' ? 'The wagons reached the plaza. Find the chronicler and compare the arrival list with the names from the road.' : 'An independent account may reveal whether both sanctuaries were struck by the same fracture. Find the chronicler on the plaza approach.',
+        dialogue: decision === 'relief' ? 'Count the blankets hanging from the rail. One for each person the wagons carried here. Someone signed the route order before the ward fell. I copied their seal onto the arrival list for you.' : 'Two records, from two different sanctuaries. The marks start out on the road, before either ward failed. Keep both accounts. The covenants need to hear what happened before anyone decides who gets to hold that fragment.',
         reward: { xpf: 0.85, gold: 35, item: 'uncommon' },
       };
     }

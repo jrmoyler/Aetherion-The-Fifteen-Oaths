@@ -21,8 +21,10 @@ export function createStoryObjective(ui) {
   const chapter = h('span', { class: 'ae-story-objective__chapter' });
   const action = h('span', { class: 'ae-story-objective__action', 'aria-live': 'polite' });
   const direction = h('span', { class: 'ae-story-objective__direction' });
+  const bearing = h('span', { class: 'ae-story-objective__bearing', 'aria-hidden': 'true', hidden: true });
+  const navigation = h('span', { class: 'ae-story-objective__navigation' }, bearing, direction);
   const hint = h('span', { class: 'ae-story-objective__hint' });
-  const el = h('button', { class: 'ae-story-objective', type: 'button', hidden: true, 'aria-label': 'Open story journal' }, chapter, action, direction, hint);
+  const el = h('button', { class: 'ae-story-objective', type: 'button', hidden: true, 'aria-label': 'Open story journal' }, chapter, action, navigation, hint);
   el.addEventListener('click', () => ui.toggleWindow('journal'));
   let device = ui.touchMode ? 'touch' : 'kbm';
   let elapsed = 0;
@@ -40,7 +42,10 @@ export function createStoryObjective(ui) {
     const actionLabel = quest.objective || quest.waypoint.label || quest.title;
     const actionText = quest.goal > 1 ? `${actionLabel} (${quest.progress}/${quest.goal})` : actionLabel;
     if (action.textContent !== actionText) action.textContent = actionText;
-    chapter.textContent = quest.chapter;
+    chapter.textContent = quest.storyStep && quest.storyTotal
+      ? `${quest.chapter} · ${quest.storyStep} of ${quest.storyTotal}` : quest.chapter;
+    bearing.hidden = !guidance || guidance.distance <= 8;
+    if (!bearing.hidden) bearing.style.transform = `rotate(${guidance.angle}deg)`;
     direction.textContent = waypoint !== quest.waypoint && guidance
       ? `Sanctuary road · ${Math.round(guidance.distance)} m${guidance.distance > 8 ? ' · ' + guidance.label.split(' · ')[0] : ''}`
       : guidance?.label || '';

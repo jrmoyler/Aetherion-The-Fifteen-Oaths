@@ -6,6 +6,7 @@ import { Vector3, Vector2, Raycaster, Color } from 'three';
 import { hotbarFor, ABILITY_BY_ID } from '@shared/abilities.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { HitFlashes, StatusVisuals } from './feedback.js';
+import { createStrikeWarnings } from './strike-warning.js';
 import { createArenas } from './arenas.js';
 import { ActionBuffer, reconcileCooldown } from './timing.js';
 import { replaceHotbar } from './loadout.js';
@@ -46,6 +47,7 @@ export async function init(ctx) {
   const actorOf = (id) => { try { return id == null ? null : (isSelf(id) ? player() : ctx.actors?.get?.(id)) ?? null; } catch { return null; } };
   const elementOfActor = (a) => (a?.element ?? OATH_BY_ID[a?.oath]?.element ?? null);
   const groundY = (x, z, fallback = 0) => { try { const h = ctx.world?.heightAt?.(x, z); return Number.isFinite(h) ? h : fallback; } catch { return fallback; } };
+  const warnings = createStrikeWarnings(ctx, groundY);
   const toast = (text) => { const t = nowMs(); if (t - toastAt < 900) return; toastAt = t; try { ctx.ui?.toast?.(text, 'warn'); } catch { /* ui optional */ } };
 
   function setHotbar(character, selectedIds, authoritative) {
@@ -286,6 +288,7 @@ export async function init(ctx) {
     if (e.release && remoteFx.has(key) && now - remoteFx.get(key) < ((e.castTime ?? 0) + 3) * 1000) { remoteFx.delete(key); return; }
     const aimV = e.aim ? new Vector3(e.aim.x, e.aim.y ?? 0, e.aim.z) : null;
     const tActor = actorOf(e.target);
+    if (e.strike && isSelf(e.target)) warnings.show(e);
     const tpos = tActor?.position?.clone() ?? aimV;
     const pos = caster?.position?.clone() ?? (e.ability?.startsWith('world/') ? aimV : null);
     const element = e.element ?? elementOfActor(caster) ?? 'arcane';
@@ -307,6 +310,7 @@ export async function init(ctx) {
   }
 
   function onHit(e) {
+    if (e.ability === 'mob/claw' && !e.dot) warnings.clear(e.src);
     const dst = actorOf(e.dst); const now = nowMs();
     const hx = Number.isFinite(e.x) ? e.x : dst?.position?.x; const hz = Number.isFinite(e.z) ? e.z : dst?.position?.z;
     if (!Number.isFinite(hx)) return;
@@ -319,6 +323,7 @@ export async function init(ctx) {
     if (amount <= 0 && !e.absorbed) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: 'Miss', kind: 'miss', element, taken: selfDst });
     else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot });
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });
+    if (e.counter && selfSrc) bus.emit('combat:floater', { x: hx, y: hy + 0.95, z: hz, text: 'Counterstrike', kind: 'crit', own: true });
     if (e.rx) bus.emit('combat:floater', { x: hx, y: hy + 0.6, z: hz, text: e.rx, kind: 'status', element });
     if (dst) flashes.flash(dst, new Color(ELEMENT_FLASH[element] ?? '#ffffff'), e.crit ? 0.85 : e.dot ? 0.35 : 0.6, e.crit ? 0.24 : 0.16);
     // Anchor a restrained impact to the confirmed victim. Predicted travel effects
@@ -338,6 +343,13 @@ export async function init(ctx) {
     switch (e.type) {
       case 'cast': playRemoteCast(e); break;
       case 'hit': onHit(e); break;
+      case 'opening': {
+        if (!isSelf(e.dst)) break;
+        warnings.clear(e.src);
+        const a = actorOf(e.src);
+        if (a) bus.emit('combat:floater', { x: a.position.x, y: a.position.y + (a.headY ?? 1.7), z: a.position.z, text: 'Counter now', kind: 'status', own: true });
+        break;
+      }
       case 'heal': {
         const dst = actorOf(e.dst); if (!dst) break;
         // Passive regeneration ticks a point or two at a time; numbering each one buries the fight in +1s.
@@ -350,6 +362,7 @@ export async function init(ctx) {
         break;
       }
       case 'death': {
+        warnings.clear(e.id);
         if (isSelf(e.id)) { cancelRelease(); actionBuffer.clear(); state.castBar = null; for (const lc of localCasts.values()) lc.handle?.stop?.(); localCasts.clear(); }
         const a = actorOf(e.id);
         statuses.clear(e.id);
@@ -392,7 +405,7 @@ export async function init(ctx) {
     bus.on('net:you', (p) => { try { onYou(p?.you ?? p); } catch (err) { console.warn('[combat] you', err); } });
     bus.on('net:ev', (p) => { try { onEvent(p?.e ?? p); } catch (err) { console.warn('[combat] ev', err); } });
     bus.on('net:snap', (p) => { try { onSnap(p); } catch (err) { console.warn('[combat] snap', err); } });
-    bus.on('actor:despawn', (p) => { const id = p?.id ?? p; statuses.clear(id); if (id === state.target) setTarget(null); });
+    bus.on('actor:despawn', (p) => { const id = p?.id ?? p; statuses.clear(id); warnings.clear(id); if (id === state.target) setTarget(null); });
   } catch (err) { console.warn('[combat] wiring failed', err); }
 
   let arenas = null;
@@ -423,6 +436,7 @@ export async function init(ctx) {
         for (const map of [remoteFx, recentFxBySrc, lastImpactAt]) for (const [id, time] of map) if (now - time > 15000) map.delete(id);
         for (const [slot, entry] of localCasts) if (now - entry.t > 15000) localCasts.delete(slot);
       }
+      warnings.update(dt);
       flashes.update(dt);
       statuses.update();
     } catch (err) { console.warn('[combat] update', err); }
@@ -430,6 +444,7 @@ export async function init(ctx) {
 
   return {
     hotbar: state.hotbar,
+    dispose() { warnings.dispose(); arenas?.dispose(); cancelRelease(); actionBuffer.clear(); },
     get target() { return state.target; },
     set target(id) { setTarget(id); },
     setTarget,

@@ -109,3 +109,20 @@
  #ui .ae-btn { transition:none; }
 }
 .ae-reduce #ui .ae-btn { transition:none; }
+
+/* Keep the evacuation visible beyond the title, even before the world camera settles. */
+#ui .ae-title {
+  background-color: #10141a;
+  background-image: linear-gradient(90deg, #090d12ef, #090d12b5 35%, #090d1210 72%),
+    var(--chapter-art);
+  background-size: cover;
+  background-position: center, 65% center;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #ui .ae-title {
+    justify-content: flex-end;
+    background-image: linear-gradient(0deg, #090d12 3%, #090d12eb 30%, #090d1230 73%), var(--chapter-art);
+    background-position: center, 72% top;
+  }
+  #ui .ae-title__content { margin-block: auto 0; }
+}

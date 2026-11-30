@@ -58,3 +58,16 @@
   border-color: #e3bd74;
   background: #29394d;
 }
+
+.ae-story-objective__navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ae-story-objective__bearing {
+  flex: 0 0 12px;
+  height: 15px;
+  background: #f2cc83;
+  clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
+}
+.ae-story-objective__bearing[hidden] { display: none; }

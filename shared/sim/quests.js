@@ -37,7 +37,7 @@ export function questWaypoint(S, p, q) {
     const sanctuary = S.sanctuaries.find((s) => s.oathId === q.oath);
     point = sanctuary?.npcs.find((n) => n.role === q.role);
     const i = (OATH_BY_ID[q.oath]?.index ?? 1) - 1;
-    label = q.role === 'oathkeeper' ? OATH_LEADERS[i] : q.role === 'chronicler' ? OATH_CIVICS[i] : q.role;
+    label = q.role === 'oathkeeper' ? OATH_LEADERS[i] : q.role === 'chronicler' ? OATH_CIVICS[i] : point?.name ?? q.role;
     if (q.returning) approach = S.storyEncounters?.find((site) => site.oath === q.oath && site.storyEncounter === 'breach')?.approach;
   } else if (q.kind === 'discover' || q.kind === 'interact') {
     point = S.sanctuaries.find((s) => s.oathId === q.shrine)?.shrine;
@@ -92,7 +92,7 @@ export function addQuest(S, p, def) {
 export function restoreCampaignQuest(S, p) {
   if (p.campaignStep > 2) S.resolveStorySite(p.oath, 'ambush');
   if (p.campaignStep > 3) S.resolveStorySite(p.oath, 'breach');
-  const def = campaignQuest(S, p.oath, p.campaignStep);
+  const def = campaignQuest(S, p.oath, p.campaignStep, p.wardDecision);
   const savedQuest = def && p.quests.get(def.id);
   for (const [id, q] of p.quests) {
     if (q.campaignIndex || (def && q.step)) p.quests.delete(id);
@@ -115,7 +115,7 @@ function complete(S, p, q) {
   if (r.gold) p.gold += r.gold;
   const items = [];
   if (r.item) {
-    const it = makeGear(S.rng, { oath: p.oath, cls: p.cls, lvl: p.lvl + 1, slot: 'weapon', rarity: r.item });
+    const it = makeGear(S.rng, { oath: p.oath, cls: p.cls, lvl: p.lvl + 1, slot: r.slot ?? 'weapon', rarity: r.item });
     if (S.giveItem(p, it)) items.push(it);
   }
   if (items.length || r.gold) S.evTo(p, { type: 'loot', id: p.id, gold: r.gold ?? 0, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
@@ -125,7 +125,7 @@ function complete(S, p, q) {
   if (q.campaignIndex) {
     if (q.encounter) S.resolveStorySite(p.oath, q.encounter);
     p.campaignStep = q.campaignIndex + 1;
-    if (p.campaignStep < CAMPAIGN_END) addQuest(S, p, campaignQuest(S, p.oath, p.campaignStep));
+    if (p.campaignStep < CAMPAIGN_END) addQuest(S, p, campaignQuest(S, p.oath, p.campaignStep, p.wardDecision));
     else addQuest(S, p, chainStep(S, p.oath, p.chainStep));
   } else if (q.step) {
     p.chainStep = q.step + 1;
@@ -159,11 +159,21 @@ export function onKill(S, p, mob) {
   }
 }
 
-export function onTalk(S, p, npc) {
+export function onTalk(S, p, npc, option) {
   let dialogue = null;
   for (const q of [...p.quests.values()]) {
     if (q.kind === 'talk' && q.role === npc.role && q.oath === npc.oath) {
-      dialogue ??= q.dialogue ?? null;
+      if (q.choices) {
+        if (!option) return { text: q.dialogue, options: q.choices };
+        if (!q.choices.some(choice => choice.id === option)) return null;
+        p.wardDecision = option === 'story-relief' ? 'relief' : 'evidence';
+        dialogue = p.wardDecision === 'relief'
+          ? 'I’ll send for help. Take the gate order to the quartermaster.'
+          : 'Here is my seal. Press it into the shrine beside the record to transmit the evidence.';
+      } else {
+        if (option) continue;
+        dialogue ??= q.dialogue ?? null;
+      }
       progress(S, p, q);
     }
   }

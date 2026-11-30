@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveAbility, processDelayed, tickStatuses } from '../../shared/sim/combat.js';
+import { dealDamage, resolveAbility, processDelayed, tickStatuses } from '../../shared/sim/combat.js';
 
 function fixture() {
   const src = { id: 'caster', team: 1, st: [], x: 0, y: 0, z: 0, ry: 0, alive: true };
@@ -66,4 +66,32 @@ test('every element has an explicit tactical self profile', async () => {
   for (const element of Object.keys(ELEMENT_STATUS)) assert.ok(SELF_BUFF[element]?.length, element);
   assert.notDeepEqual(SELF_BUFF.nature, SELF_BUFF.earth);
   assert.notDeepEqual(SELF_BUFF.wind, SELF_BUFF.fire);
+});
+
+test('leaving the committed claw sector opens one counter for the threatened player', () => {
+  const { S, src: player, dst: mob, events } = fixture();
+  Object.assign(player, { k: 'p', hp: 100, mhp: 100, x: 1, z: 0 });
+  Object.assign(mob, { k: 'm', z: 0, state: 'chase' });
+  S.delayed.push({ at: S.t, kind: 'hit', team: 2, src: mob.id, dst: player.id, ability: 'mob/claw',
+    amount: 10, strike: { x: 0, z: 0, reach: 3, halfAngle: Math.PI / 3 }, dir: { x: 0, z: 1 } });
+  processDelayed(S);
+  assert.equal(player.hp, 100);
+  assert.equal(events.at(-1).type, 'opening');
+  const other = { ...player, id: 'other' };
+  assert.equal(dealDamage(S, other, mob, 10, null, 'basic/test'), 10);
+  assert.equal(dealDamage(S, player, mob, 10, null, 'tick', { dot: true }), 10);
+  assert.equal(dealDamage(S, player, mob, 10, null, 'basic/test'), 15);
+  assert.equal(events.at(-1).counter, true);
+  assert.equal(dealDamage(S, player, mob, 10, null, 'basic/test'), 10);
+});
+
+test('standing inside the strike takes damage and an expired opening grants no bonus', () => {
+  const { S, src: player, dst: mob } = fixture();
+  Object.assign(player, { k: 'p', hp: 100, mhp: 100, x: 0, z: 2 });
+  Object.assign(mob, { k: 'm', z: 0, state: 'chase', counterOpening: { player: player.id, until: S.t } });
+  S.delayed.push({ at: S.t, kind: 'hit', team: 2, src: mob.id, dst: player.id,
+    amount: 10, strike: { x: 0, z: 0, reach: 3, halfAngle: Math.PI / 3 }, dir: { x: 0, z: 1 } });
+  processDelayed(S);
+  assert.equal(player.hp, 90);
+  assert.equal(dealDamage(S, player, mob, 10, null, 'basic/test'), 10);
 });

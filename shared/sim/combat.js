@@ -117,6 +117,12 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (src && !hostile(src, dst)) return 0;
   let mul = 1;
   let rx = null;
+  const opening = dst.counterOpening;
+  const counter = opening && src?.id === opening.player && S.t < opening.until && !opts.dot;
+  if (counter) {
+    mul *= 1.5;
+    dst.counterOpening = null;
+  }
   if (src) {
     const emp = hasStatus(src, 'empower'); if (emp) mul *= 1 + emp.mag;
     const wk = hasStatus(src, 'weaken'); if (wk) mul *= 1 - wk.mag;
@@ -173,6 +179,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     }
   }
   const hit = { type: 'hit', src: src?.id ?? null, dst: dst.id, ability: abilityId, amount, crit, element: element ?? null, x: Math.round(dst.x * 100) / 100, y: Math.round((dst.y + (dst.headY ?? 1.6)) * 100) / 100, z: Math.round(dst.z * 100) / 100 };
+  if (counter) hit.counter = true;
   if (absorbed) hit.absorbed = absorbed;
   if (rx) hit.rx = rx;
   if (opts.dot) hit.dot = true;
@@ -226,9 +233,21 @@ export function processDelayed(S) {
     if (!it.world && it.team === TEAM_MOB && (!src?.alive || src.state === 'return')) continue;
     if (it.kind === 'hit') {
       const dst = S.ents.get(it.dst);
-      // A claw strike checks reach at impact, letting movement/dodge beat its windup.
-      if (it.reach != null && (!src || !dst || Math.hypot(dst.x - src.x, dst.z - src.z) > it.reach)) continue;
       if (!dst?.alive) continue;
+      if (it.strike) {
+        if (!src || !hostile(src, dst) || isStunned(src)) continue;
+        const { x, z, reach, halfAngle } = it.strike;
+        const dx = dst.x - x, dz = dst.z - z;
+        const distance = Math.hypot(dx, dz);
+        if (distance > reach || dx * it.dir.x + dz * it.dir.z < distance * Math.cos(halfAngle)) {
+          if (dst.k === 'p') {
+            src.counterOpening = { player: dst.id, until: S.t + 1600 };
+            S.ev({ type: 'opening', src: src.id, dst: dst.id }, src.x, src.z);
+          }
+          continue;
+        }
+      }
+      if (it.reach != null && (!src || Math.hypot(dst.x - src.x, dst.z - src.z) > it.reach)) continue;
       // Sweeps occupy a corridor, not a homing lock. A target that sidesteps
       // during travel must be able to avoid the hit on the authoritative server.
       if (it.corridor) {

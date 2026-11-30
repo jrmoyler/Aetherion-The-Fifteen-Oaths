@@ -206,6 +206,7 @@ class Sim {
       inventory: [], equipment: {}, stats: null, hotbar: restoreLoadout(oath, cls, saved?.loadout), loadoutAt: -Infinity,
       cds: new Array(6).fill(0), gcd: 0, casting: null, potionCd: 0,
       discovered: new Set([home]), quests: new Map(), chainStep: saved?.chainStep ?? 1,
+      wardDecision: saved?.wardDecision === 'relief' || saved?.wardDecision === 'evidence' ? saved.wardDecision : null,
       campaignStep: this.opts.campaign && !extra.bot ? campaignStart(saved) : null,
       combatUntil: 0, stunImmune: 0, deadAt: 0, regenAt: 0,
       budget: 20, budgetT: 0, corrAt: 0, corrGrace: 0, lastSeq: -1, violations: 0,
@@ -327,6 +328,7 @@ class Sim {
       hp: Math.ceil(p.hp), mp: Math.floor(p.mp), inventory: p.inventory, equipment: p.equipment,
       quests: [...p.quests.values()], discovered: [...p.discovered], chainStep: p.chainStep, bountiesDone: p.bountiesDone ?? 0, honor: p.honor ?? 0, pvpKills: p.pvpKills ?? 0,
       ...(p.campaignStep != null && { campaignStep: p.campaignStep }),
+      ...(p.wardDecision && { wardDecision: p.wardDecision }),
       pos: p.alive ? { x: q2(p.x), y: q2(p.y), z: q2(p.z) } : null, savedAt: this.serverTime(),
     };
   }
@@ -600,10 +602,15 @@ class Sim {
     }
     const n = this.nearNpc(p, id);
     if (!n) return this.sysTo(p, 'Too far away.');
-    const storyLine = onTalk(this, p, n);
-    if (storyLine) {
-      this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, text: storyLine, options: [{ id: 'bye', label: 'Continue' }] });
-    } else this.dialog(p, n, null);
+    if (!this.storyDialog(p, n)) this.dialog(p, n, null);
+  }
+
+  storyDialog(p, n, option) {
+    const response = onTalk(this, p, n, option);
+    if (!response) return false;
+    const content = typeof response === 'string' ? { text: response, options: [{ id: 'bye', label: 'Continue' }] } : response;
+    this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, ...content });
+    return true;
   }
 
   dialog(p, n, result) {
@@ -641,6 +648,10 @@ class Sim {
     const n = this.nearNpc(p, msg.npc);
     if (!n) return;
     const opt = String(msg.option ?? '');
+    if (opt.startsWith('story-')) {
+      if (p.alive) this.storyDialog(p, n, opt);
+      return;
+    }
     const o = OATH_BY_ID[n.oath];
     let r = null;
     switch (opt) {
