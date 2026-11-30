@@ -27,7 +27,7 @@ export function createTitle(root, { onPlay, onChangeHero, onOnline, onSettings, 
 
   const el = h('section', { class: 'ae-title', hidden: true, 'aria-label': 'Title screen' },
     h('div', { class: 'ae-title__content' }, h('div', { class: 'ae-title__crest' }, logo), chapter, synopsis, menu, iosHint), foot);
-  el.style.setProperty('--chapter-art', `url("${import.meta.env.BASE_URL}ui/broken-ward.webp")`);
+  el.style.setProperty('--chapter-art', `url("${new URL('./ui/broken-ward.webp', document.baseURI).href}")`);
   root.append(el);
 
   const refreshInstall = () => { install.hidden = !pwa.available; };

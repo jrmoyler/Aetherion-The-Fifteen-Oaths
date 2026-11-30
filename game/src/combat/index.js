@@ -444,6 +444,7 @@ export async function init(ctx) {
 
   return {
     hotbar: state.hotbar,
+    dispose() { warnings.dispose(); arenas?.dispose(); cancelRelease(); actionBuffer.clear(); },
     get target() { return state.target; },
     set target(id) { setTarget(id); },
     setTarget,

@@ -48,6 +48,6 @@ export function createStrikeWarnings(ctx, groundY) {
       else warning.mesh.material.opacity = 0.55 + 0.42 * fraction * fraction;
     }
   }
-  ctx.scene.onDisposeObservable?.addOnce(() => { for (const id of active.keys()) clear(id); });
-  return { show, update, clear };
+  function dispose() { for (const id of active.keys()) clear(id); }
+  return { show, update, clear, dispose };
 }
