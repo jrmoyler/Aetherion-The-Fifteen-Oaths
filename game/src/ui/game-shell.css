@@ -126,3 +126,21 @@
   }
   #ui .ae-title__content { margin-block: auto 0; }
 }
+
+.ae-dossier__landscape {
+  width: 100%;
+  aspect-ratio: 32 / 9;
+  background-image: url('/ui/realm-vistas.webp');
+  background-size: 300% 500%;
+  background-repeat: no-repeat;
+  border-block: 1px solid #a98e5d;
+}
+
+.ae-class-portrait {
+  float: right;
+  width: clamp(44px, 5vw, 72px);
+  aspect-ratio: 1;
+  margin: 0 0 6px 8px;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}

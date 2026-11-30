@@ -2,6 +2,7 @@
 import { h, anim, esc, rgbTriplet, pad2, prefersReducedMotion } from './dom.js';
 import { OATHS, OATH_BY_ID, ROUTES } from '@shared/oaths.js';
 import { COVENANT_TERMS } from './lore.js';
+import { artHTML } from './art.js';
 import { emblemSVG } from './emblems.js';
 import { hotbarView, slotHTML, shapeLabel } from './abilityView.js';
 import { loadCharacter, saveCharacter } from './prefs.js';
@@ -153,6 +154,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
         <div class="ae-dossier__emblem">${emblemSVG(o.id, { ring: true })}</div>
         <div><div class="kicker">Oath ${pad2(o.index)} of XV</div><h2>${esc(o.name)}</h2><div class="elem">${esc(o.elementLabel)}</div></div>
       </div>
+      <div class="ae-dossier__landscape" role="img" aria-label="${esc(o.name)} sanctuary" style="background-position:${((o.index - 1) % 3) * 50}% ${Math.floor((o.index - 1) / 3) * 25}%"></div>
       <dl class="ae-facts">
         <div><dt>Realm</dt><dd>${esc(biomeLabel(o.biome))}</dd></div>
       </dl>
@@ -170,7 +172,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
     clsCards.forEach((b) => {
       const c = b.dataset.cls; const d = o[c]; const ninja = c === 'ninja';
       b.setAttribute('aria-pressed', String(c === state.cls));
-      b.innerHTML = `<div class="ae-class-kind">${ninja ? 'Ninja' : 'Sorcerer'}</div><div class="t">${esc(d.title)}</div>
+      b.innerHTML = `<div class="ae-class-portrait" aria-hidden="true">${artHTML(o.id, c)}</div><div class="ae-class-kind">${ninja ? 'Ninja' : 'Sorcerer'}</div><div class="t">${esc(d.title)}</div>
         <p>${ninja ? 'Close the gap and strike fast.' : 'Cast from range and control space.'}</p><div class="w">${esc(d.weapon)}</div>`;
     });
   }

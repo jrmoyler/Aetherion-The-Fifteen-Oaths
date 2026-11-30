@@ -1,5 +1,6 @@
 // Raster atlas coordinates are fixed to ability identity, never hotbar position.
 import { PAINTED_TILES } from './painted-tiles.js';
+import { TECHNIQUE_CELLS } from './technique-tiles.js';
 const base = import.meta.env?.BASE_URL ?? '/';
 export const EQUIPMENT_ATLAS = `${base}ui/equipment-atlas.webp`;
 export const ABILITY_ATLAS = `${base}ui/ability-atlas.webp`;
@@ -29,6 +30,8 @@ export function sigilHTML(ability) {
 }
 export function abilityIcon(ability, cls = 'ninja') {
   const tile = ABILITY_TILES[ability?.id];
+  const technique = TECHNIQUE_CELLS[ability?.id];
+  if (Number.isInteger(technique)) return tileHTML(technique, ability.name, base + 'ui/technique-atlas.webp', 12, 11);
   if (!tile && ability?.glyph) return sigilHTML(ability);
   if (!tile) return tileHTML(cls === 'sorcerer' ? 16 : 15, ability?.name || 'Basic attack');
   return tileHTML(tile.row * 10 + tile.col, ability.name, ABILITY_ATLAS, 10, 15);
