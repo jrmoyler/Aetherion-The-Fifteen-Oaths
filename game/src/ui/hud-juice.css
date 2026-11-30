@@ -259,7 +259,9 @@
   /* the centred action bar reaches the right edge: stack above it instead */
   #ui:not(.is-touch) .ae-loot.ae-lootstack { bottom: calc(var(--sab) + 190px); width: 230px; }
 }
-#ui.is-touch .ae-loot.ae-lootstack { left: auto; right: var(--touch-right); top: auto; bottom: calc(var(--touch-bottom) + var(--touch-grid-height) + 12px); width: min(210px, 52vw); transform: none; }
+#ui.is-touch .ae-loot.ae-lootstack { left: var(--touch-left); right: auto; top: auto; bottom: calc(var(--touch-bottom) + var(--touch-move-height) + 12px); width: min(196px, 48vw); transform: none; }
+#ui.is-touch .ae-lootcard { animation-name: aej-slidein-l; }
+@keyframes aej-slidein-l { from { opacity: 0; transform: translateX(-24px); } }
 #ui.is-touch .ae-lootcard { padding: 4px 8px 4px 4px; gap: 7px; }
 #ui.is-touch .ae-lootcard .ae-item-ic { width: 28px; height: 28px; padding: 4px; }
 #ui.is-touch .ae-lootcard__name { font-size: 13px; }
@@ -272,7 +274,7 @@
   #ui.is-touch .ae-moment { padding: 6px 12px; }
   #ui.is-touch .ae-moment__num { font-size: clamp(48px, 13vh, 72px); }
   #ui.is-touch .ae-moment__burst { display: none; }
-  #ui.is-touch .ae-loot.ae-lootstack { bottom: auto; top: calc(var(--touch-top) + var(--touch-map-height) + 14px); width: min(200px, 30vw); }
+  #ui.is-touch .ae-loot.ae-lootstack { left: auto; right: var(--touch-right); bottom: auto; top: calc(var(--touch-top) + var(--touch-map-height) + 14px); width: min(200px, 30vw); }
 }
 
 /* ---------- reduced motion: keep the information, drop the travel ---------- */
