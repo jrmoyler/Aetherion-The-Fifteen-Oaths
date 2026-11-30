@@ -39,6 +39,16 @@ node loadtest.mjs --clients 300 --duration 60   # boots a server, 300 headless c
 node bench.mjs --players 300 --seconds 60       # same workload against the sim without networking (CPU per tick)
 ```
 
+## Core loop: Fracture Rifts and Oath Mastery
+
+`shared/sim/rifts.js` opens rifts near players in the wilds (first one ~6 s after the story's opening fight,
+then every 90-150 s; at most 2 per region and 24 world-wide). Entering one starts three waves of the region's
+creatures under a 150 s limit; clearing pays XP, gold, rarity gear and Weave Shards. `shared/sim/mastery.js`
+holds the perk tree bought with shards (`{t:'mastery', op:'buy', perk}`), applied in `items.computeStats`,
+`castFor` (cooldowns) and `kill` (heal on kill). Mastery is saved with the character as `mastery:{shards, perks}`
+(older saves load with an empty tree). Sim options for tests: `rifts:false`, `riftFirstMs`, `riftIntroMs`,
+`riftIntervalMs`. Full event contract: `shared/protocol.js` "RIFTS & MASTERY". Tests: `test/rifts.test.js`.
+
 ## Client connection
 
 The client (`game/src/net`) connects to `?server=wss://host/ws` when given, otherwise same-origin `/ws`.

@@ -230,11 +230,15 @@
 #ui .ae-loading__word { margin: 0; padding-left: .28em; font: 500 clamp(28px, 6vw, 42px)/1.1 var(--serif); letter-spacing: .28em; text-transform: uppercase; color: var(--j-white);
   text-shadow: 0 2px 18px rgba(0, 0, 0, .8); }
 #ui .ae-loading__sub { margin: 6px 0 24px; padding-left: .36em; font: 600 11px/1.3 var(--sans); letter-spacing: .36em; text-transform: uppercase; color: var(--j-brass); }
-#ui .ae-progress { container-type: inline-size; height: 6px; padding: 0; border: 0; border-radius: 3px; background: rgba(241, 234, 216, .12); overflow: visible; }
+#ui .ae-progress { height: 6px; padding: 0; border: 0; border-radius: 3px; background: rgba(241, 234, 216, .12); overflow: visible; }
 #ui .ae-progress__fill { border-radius: 3px; background: linear-gradient(90deg, #6e5021, var(--j-brass) 70%, #f6e2a8); }
 #ui .ae-progress__spark { position: absolute; left: 0; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, #fffaf0, rgba(230, 205, 142, .7) 40%, transparent 70%); transition: transform .5s cubic-bezier(.2, .7, .2, 1);
-  animation: aej-breathe 1.4s ease-in-out infinite; }
+  background: radial-gradient(circle, #fffaf0, rgba(230, 205, 142, .7) 40%, transparent 70%); transition: left .5s cubic-bezier(.2, .7, .2, 1);
+  animation: aej-glow 1.4s ease-in-out infinite; }
+@keyframes aej-glow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+#ui .ae-loading .ae-quote, #ui .ae-loading__tip, #ui .ae-loading__ring .core { opacity: 1; }
+#ui .ae-loading .core.is-in { animation: aej-corein .6s var(--j-out); }
+@keyframes aej-corein { from { transform: scale(.86); } }
 #ui .ae-loading__meta { margin-top: 10px; font: 500 12px/1.4 var(--sans); font-variant: normal; letter-spacing: .06em; color: var(--j-stone); }
 #ui .ae-loading__meta .ae-num { color: var(--j-white); }
 #ui .ae-loading__tip { display: flex; gap: 12px; align-items: baseline; margin: 26px auto 0; max-width: 540px; padding: 12px 16px; text-align: left;
@@ -275,7 +279,7 @@
   #ui .ae-bar.is-gain .ae-bar__glint, #ui .ae-bar--hp.is-gain, #ui .ae-bar.is-loss .ae-bar__fill, #ui .ae-portrait.is-levelup::after, #ui .ae-portrait.is-levelup .lvl,
   #ui .ae-slot.is-flash, #ui .ae-slot.is-denied, #ui .ae-slot.is-ready .glyph, #ui .ae-lootcard::after, #ui .ae-xpbar.is-levelup .ae-bar,
   #ui .ae-story-objective.is-new, #ui .ae-story-objective.is-tick .ae-story-objective__action, #ui .ae-quest.is-advanced .qt,
-  #ui .ae-sigil__orbit, #ui .ae-sigil__halo, #ui .ae-progress__spark,
+  #ui .ae-sigil__orbit, #ui .ae-sigil__halo, #ui .ae-progress__spark, #ui .ae-loading .is-in,
   #ui .ae-hud.is-critical .ae-unit--player .ae-bar--hp .ae-bar__fill, #ui .ae-vignette.is-hit { animation: none; }
   #ui .ae-hud.is-critical .ae-vignette { animation: none; opacity: .45; }
   #ui .ae-slot.is-ready::after { animation: aej-fade .6s ease-out forwards; }
@@ -287,7 +291,7 @@
 .ae-reduce #ui .ae-bar.is-gain .ae-bar__glint, .ae-reduce #ui .ae-bar--hp.is-gain, .ae-reduce #ui .ae-bar.is-loss .ae-bar__fill, .ae-reduce #ui .ae-portrait.is-levelup::after, .ae-reduce #ui .ae-portrait.is-levelup .lvl,
 .ae-reduce #ui .ae-slot.is-flash, .ae-reduce #ui .ae-slot.is-denied, .ae-reduce #ui .ae-slot.is-ready .glyph, .ae-reduce #ui .ae-lootcard::after, .ae-reduce #ui .ae-xpbar.is-levelup .ae-bar,
 .ae-reduce #ui .ae-story-objective.is-new, .ae-reduce #ui .ae-story-objective.is-tick .ae-story-objective__action, .ae-reduce #ui .ae-quest.is-advanced .qt,
-.ae-reduce #ui .ae-sigil__orbit, .ae-reduce #ui .ae-sigil__halo, .ae-reduce #ui .ae-progress__spark,
+.ae-reduce #ui .ae-sigil__orbit, .ae-reduce #ui .ae-sigil__halo, .ae-reduce #ui .ae-progress__spark, .ae-reduce #ui .ae-loading .is-in,
 .ae-reduce #ui .ae-hud.is-critical .ae-unit--player .ae-bar--hp .ae-bar__fill, .ae-reduce #ui .ae-vignette.is-hit { animation: none; }
 .ae-reduce #ui .ae-hud.is-critical .ae-vignette { animation: none; opacity: .45; }
 .ae-reduce #ui .ae-slot.is-ready::after { animation: aej-fade .6s ease-out forwards; }

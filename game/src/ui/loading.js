@@ -42,11 +42,11 @@ export function createLoading(root) {
     const [t, c] = QUOTES[qi % QUOTES.length]; qi++;
     qText.textContent = `“${t}”`; qCite.textContent = c;
     tipText.textContent = tipAt(device, ti++);
-    anim([quote, tip], { opacity: [0, 1], translateY: [6, 0], duration: 700, ease: 'outCubic' });
+    // Text appears at full opacity: a fade stalls half-visible while shaders compile on the main thread.
+    for (const n of [core]) { n.classList.remove('is-in'); void n.offsetWidth; n.classList.add('is-in'); }
     coreIdx = (coreIdx + 1) % OATHS.length;
     core.innerHTML = emblemSVG(OATHS[coreIdx].id);
     setOath(OATHS[coreIdx]);
-    anim(core, { opacity: [0, 1], scale: [0.86, 1], duration: 800, ease: 'outCubic' });
   };
   const startQuotes = () => { if (!timer) { nextQuote(); timer = setInterval(nextQuote, 7000); } };
   startQuotes();
@@ -58,7 +58,7 @@ export function createLoading(root) {
     set(p, text) {
       value = clamp(Number(p) || 0, 0, 1);
       fill.style.transform = `scaleX(${value})`;
-      spark.style.transform = `translateX(${(value * 100).toFixed(1)}cqw)`;
+      spark.style.left = `${(value * 100).toFixed(1)}%`;
       progress.setAttribute('aria-valuenow', Math.round(value * 100));
       pct.textContent = `${Math.round(value * 100)}%`;
       if (text) label.textContent = text;
