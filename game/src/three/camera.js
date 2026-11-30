@@ -24,6 +24,8 @@ export class OrbitCamera {
     this.pivot = new Vector3(0, 0, 0); this.pivotInit = false;
     this.target = null; // actor
     this.shake = 0; this.shakeDur = 0; this.shakeT = 0;
+    // Hit kick: a short pull along the boom + look nudge, and a brief FOV narrowing on heavy blows.
+    this.kick = 0; this.kickDir = { x: 0, z: 0 }; this.fovPunch = 0; this.fovSmooth = null;
     this.bodyFade = 1;
     this.intro = null;
     this.lookIdle = 10;
@@ -38,7 +40,7 @@ export class OrbitCamera {
       this.baseFov = Math.max(40, Math.min(80, Number(prefs.get('cameraFov')) || 52));
       this.shakeScale = Math.max(0, Math.min(1, Number(prefs.get('cameraShake')) || 0));
       this.leadEnabled = Boolean(prefs.get('cameraLead'));
-      if (this.reducedMotion) { this.shake = 0; this.intro = null; }
+      if (this.reducedMotion) { this.shake = 0; this.intro = null; this.kick = 0; this.fovPunch = 0; }
     };
     refresh(); this.cleanup.push(prefs.subscribe(refresh));
     media?.addEventListener?.('change', refresh);
@@ -46,6 +48,8 @@ export class OrbitCamera {
     this.lead = new Vector3(); this.previousPosition = null;
     const offShake = ctx.bus?.on('camera:shake', (e) => { if (this.reducedMotion) return; const s = e?.strength ?? 0.3; if (s >= this.shake * 0.7) { this.shake = Math.min(1.5, s); this.shakeDur = e?.duration ?? 0.35; this.shakeT = 0; } });
     if (offShake) this.cleanup.push(offShake);
+    const offKick = ctx.bus?.on('camera:kick', (e) => this.punch(e?.strength ?? 0.1, e?.fov ?? 0, e?.dir));
+    if (offKick) this.cleanup.push(offKick);
     // left-drag orbits the camera (input only tracks right-drag / pointer lock)
     const canvas = ctx.canvas;
     if (canvas?.addEventListener) {
@@ -69,6 +73,14 @@ export class OrbitCamera {
     if (this.disposed) return; this.disposed = true;
     for (const off of this.cleanup.splice(0)) off();
      this.target = null; this.drag = null;
+  }
+
+  /** Impact kick (presentation only). Respects reduced motion and scales with the camera-shake setting. */
+  punch(strength = 0.1, fov = 0, dir = null) {
+    if (this.reducedMotion || !(this.shakeScale > 0)) return;
+    const s = Math.min(0.6, Math.max(0, strength)) * this.shakeScale;
+    if (s >= this.kick * 0.6) { this.kick = s; this.kickDir.x = dir?.x ?? 0; this.kickDir.z = dir?.z ?? 0; }
+    if (fov > 0) this.fovPunch = Math.min(6, Math.max(this.fovPunch, fov * this.shakeScale));
   }
 
   addLook(dx, dy, sens) {
@@ -213,6 +225,13 @@ export class OrbitCamera {
       lx += Math.sin(t * 0.9 + 2) * s * 0.5; ly += Math.cos(t * 1.5) * s * 0.5;
       if (f <= 0) this.shake = 0;
     }
+    // kick: pull toward the shoulder pivot along the (already collision-tested) boom, nudge the look
+    if (this.kick > 0.0005) {
+      const pull = Math.min(this.kick * 0.9, Math.max(0, d - NEAR_PLANE * 2));
+      cx -= bx * pull; cy -= by * pull; cz -= bz * pull;
+      lx += this.kickDir.x * this.kick * 0.35; lz += this.kickDir.z * this.kick * 0.35; ly -= this.kick * 0.12;
+      this.kick *= Math.exp(-16 * dt);
+    } else this.kick = 0;
     cam.position.set(cx, cy, cz);
     // Preserve the view direction when a tight corner retracts the boom to zero.
     if (d < 0.05) { lx -= bx * 0.05; ly -= by * 0.05; lz -= bz * 0.05; }
@@ -222,6 +241,9 @@ export class OrbitCamera {
     this.bodyFade = Math.max(0, Math.min(1, (d - NEAR_PLANE * 1.5) / (BODY_FADE_DIST - NEAR_PLANE * 1.5)));
     // FOV kick
     const fovT = this.baseFov + (a.sprinting && !this.reducedMotion ? 5 : 0);
-    cam.fov += (fovT - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    if (this.fovSmooth == null) this.fovSmooth = cam.fov;
+    this.fovSmooth += (fovT - this.fovSmooth) * Math.min(1, dt * 4);
+    this.fovPunch = this.fovPunch > 0.01 ? this.fovPunch * Math.exp(-9 * dt) : 0;
+    cam.fov = this.fovSmooth - this.fovPunch; cam.updateProjectionMatrix();
   }
 }

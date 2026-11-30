@@ -40,7 +40,7 @@ export function buildSanctuaries() {
   });
 }
 
-function landOk(x, z) {
+export function landOk(x, z) {
   if (Math.abs(x) > WORLD_HALF - 60 || Math.abs(z) > WORLD_HALF - 60) return null;
   const h = heightAt(x, z);
   if (h < Math.max(1.5, waterLevelAt(x, z) + 0.4)) return null; // water / shoreline

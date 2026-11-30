@@ -13,6 +13,7 @@ import { AssetLibrary } from './models.js';
 import { OrbitCamera } from './camera.js';
 import { PlayerController, TUNING } from '../actors/controller.js';
 import { Nameplates } from './nameplates.js';
+import { startReaction, applyReaction } from './juice-react.js';
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
 const CAPS = { low: { visible: 10, shadows: 0 }, medium: { visible: 24, shadows: 8 }, high: { visible: 70, shadows: 16 }, ultra: { visible: 110, shadows: 24 } };
@@ -339,8 +340,24 @@ function createActors(ctx) {
         else triggerAttack(a);
         break;
       }
-      case 'hit': { const a = api.get(e.dst); if (a && a.alive) a.playAnim('hit'); break; }
-      case 'death': { const a = api.get(e.id); if (a) setAlive(a, false); break; }
+      case 'hit': {
+        const a = api.get(e.dst); if (!a) break;
+        if (a.alive) a.playAnim('hit');
+        // Presentation-only knockback lean / squash, scaled by the share of max HP the blow took.
+        if ((e.amount ?? 0) > 0 && !e.dot) {
+          const src = api.get(e.src), share = (e.amount ?? 0) / Math.max(1, a.mhp ?? 100);
+          const k = Math.min(1, 0.25 + share * 2.2 + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
+          startReaction(a, k, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
+        }
+        break;
+      }
+      case 'death': {
+        const a = api.get(e.id); if (!a) break;
+        setAlive(a, false);
+        const src = api.get(e.killer);
+        startReaction(a, 1, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
+        break;
+      }
       case 'level': { const a = api.get(e.id); if (a) a.level = e.level; break; }
       default: break;
     }
@@ -472,13 +489,20 @@ function createActors(ctx) {
       // animation LOD
       const d = a.dist;
       a.body.animator.interval = d < 22 ? 0 : d < 45 ? 1 / 30 : d < 80 ? 1 / 15 : 1 / 8;
-      a.body.animator.update(dt);
+      const hs = ctx.juice?.animScale?.(a) ?? 1;
+      a.body.animator.update(dt * hs);
+      if (d < 45) {
+        const m = applyReaction(a, dt, hs);
+        if (m !== (a._jxFade ?? 1)) { a._jxFade = m; a.body.setFade(Math.max(0, a.fade) * m); }
+      }
     }
     for (const a of pending) finalize(a);
     pending.length = 0;
     if (player?.body) {
       player.contactShadow?.update(shadowGround, shadowWater, now);
-      player.body.animator.interval = 0; player.body.animator.update(dt); if (!player.alive) player.deadT += dt;
+      const hs = ctx.juice?.animScale?.(player) ?? 1;
+      player.body.animator.interval = 0; player.body.animator.update(dt * hs); if (!player.alive) player.deadT += dt;
+      applyReaction(player, dt, hs);
       // camera pulled into the body (walls, corners): fade instead of clipping the near plane
       const bf = orbit.bodyFade ?? 1;
       if (bf < 1 || player.nearFaded) { player.body.setFade(Math.min(player.fade ?? 1, bf)); player.nearFaded = bf < 1; }

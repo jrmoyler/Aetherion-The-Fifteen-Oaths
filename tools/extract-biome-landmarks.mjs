@@ -222,8 +222,23 @@ function lazyTexture(name, paint) { let made; Object.defineProperty(tex, name, {
 `;
 const body = ordered.map((def) => `// --- ${def.names.join(', ')} (index.html:${lineOf(def.at)}; for ${reason.get(def)})\n${html.slice(def.at, def.end)}`).join('\n\n');
 const recipeBlock = recipes.map((recipe) => `/** ${recipe.world} build(): ${recipe.out.join(', ')}. */\nfunction ${recipe.name}(${recipe.env.length ? `{ ${recipe.env.join(', ')} }` : ''}) {\n${recipe.text}\n  return { ${recipe.out.join(', ')} };\n}`).join('\n\n');
+// Shader fixes applied to the copied text. The source only ever drew plantMat on InstancedMesh; Aetherion also
+// gives it to plain meshes, where `instanceMatrix` is undeclared and the program fails to compile. Each fix must
+// match exactly once, so a changed source fails loudly instead of silently shipping the broken shader.
+const SHADER_FIXES = [
+  ['      vec3 ipw = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;\n',
+    '      #ifdef USE_INSTANCING\n        vec3 ipw = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;\n      #else\n        vec3 ipw = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n      #endif\n'],
+];
+function applyShaderFixes(text) {
+  for (const [from, to] of SHADER_FIXES) {
+    const count = text.split(from).length - 1;
+    if (count !== 1) throw new Error(`shader fix expected once, found ${count}: ${from.trim().slice(0, 60)}`);
+    text = text.replace(from, () => to);
+  }
+  return text;
+}
 const target = join(repo, 'game/src/three/biome-landmarks.generated.js');
-writeFileSync(target, `${prelude}\n${lazy.join('\n')}\n\n${body}\n\n// ===== Recipes: statement runs from each world's build(k) =====\n${recipeBlock}\n\nexport { ${exported.join(', ')}, tex, OWNED };\nexport const RECIPES = { ${recipes.map((recipe) => recipe.name).join(', ')} };\n`);
+writeFileSync(target, applyShaderFixes(`${prelude}\n${lazy.join('\n')}\n\n${body}\n\n// ===== Recipes: statement runs from each world's build(k) =====\n${recipeBlock}\n\nexport { ${exported.join(', ')}, tex, OWNED };\nexport const RECIPES = { ${recipes.map((recipe) => recipe.name).join(', ')} };\n`));
 execFileSync(process.execPath, ['--check', target]);
 if (process.argv.includes('--list')) for (const def of ordered) console.log(String(lineOf(def.at)).padStart(6), String(def.end - def.at).padStart(6), def.names.join(',').slice(0, 50).padEnd(50), '<-', reason.get(def));
 console.log(commit, ordered.length, 'definitions', recipes.length, 'recipes', `${(readFileSync(target).length / 1024).toFixed(0)} kB`);

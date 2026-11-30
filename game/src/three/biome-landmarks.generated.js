@@ -259,7 +259,11 @@ function plantMat({ color=0xffffff, roughness=0.8, wind=0.05, back=1.0, map=null
   m.onBeforeCompile = function(sh){
     Object.assign(sh.uniforms, { uWind:WIND, uFar:this.userData.far, uSunView:VU.uSunView, uSunCol:VU.uSunCol, ...SU });
     sh.vertexShader = 'uniform vec2 uWind; uniform float uFar; varying vec4 vSurf;\n' + SURF_GLSL + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vec3 ipw = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+      #ifdef USE_INSTANCING
+        vec3 ipw = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+      #else
+        vec3 ipw = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+      #endif
       vec4 sA, sB; surfAt(ipw, sA, sB);
       float dmg = max(sB.y, sA.w);   // burnt or trampled: plants flatten, then are gone
       ${rock ? '' : 'transformed.y *= 1.0 - 0.6*smoothstep(0.08, 0.45, dmg); transformed *= 1.0 - smoothstep(0.4, 0.85, dmg);'}

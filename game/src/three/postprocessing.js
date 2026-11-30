@@ -58,7 +58,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     }
     output = new OutputPass();
     capBloomInput(bloom, BLOOM_INPUT_CEILING);
-    for (const pass of [scenePass, ao, distortionPass, bloom, grade, output, fxaa].filter(Boolean)) composer.addPass(pass);
+    // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
+    for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa].filter(Boolean)) composer.addPass(pass);
   }
   function auxiliary(target, layer, override, color, alpha) {
     const background = scene.background, material = scene.overrideMaterial;
@@ -78,6 +79,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   }
   return {
     enabled, depthTexture: depthTarget.texture,
+    /** Live uniforms of the finishing grade (null without the HDR chain); the atmosphere drives them per realm. */
+    grade: grade?.uniforms ?? null,
     features: { hdr: enabled, ambientOcclusion: Boolean(ao), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) },
     render(dt, activeSourceEffects = false) {
       if (activeSourceEffects) {
@@ -86,6 +89,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       }
       if (composer) {
         distortionPass.enabled = activeSourceEffects;
+        grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
         composer.render(dt);
       } else renderer.render(scene, camera);
     },

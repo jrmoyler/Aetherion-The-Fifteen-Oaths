@@ -24,6 +24,7 @@ import { createGamepadUI } from './gamepad.js';
 import { enterImmersive } from './pwa.js';
 import { createAudio } from '../audio/index.js';
 import { createSocial } from './social/index.js';
+import { createRifts } from './rifts.js';
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 
@@ -169,6 +170,7 @@ function build(ctx) {
   windows.journal = { win: quests.journal, onOpen: quests.refresh };
   winLayer.append(scrim, worldmap.win, charpanel.win, settings.win, quests.journal, dialogs.win);
   try { ui.social = createSocial(ui); } catch (err) { console.warn('[ui] social UI unavailable', err); }
+  try { ui.rifts = createRifts(ui); } catch (err) { console.warn('[ui] rifts UI unavailable', err); }
 
   // ---------- title & creation
   let titlePlay = null;

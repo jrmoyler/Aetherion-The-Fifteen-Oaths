@@ -5,7 +5,7 @@ import { createSim } from '../../../shared/sim/index.js';
 import { TICK_HZ } from '../../../shared/protocol.js';
 
 export const LOCAL_PLAYER_ID = 'c1';
-const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip']);
+const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery']);
 
 /** emit(batch: object[]) receives every server->client message for the local player. */
 export function createHost({ seed = 15015, bots = 30, emit }) {

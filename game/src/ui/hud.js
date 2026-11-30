@@ -1,5 +1,6 @@
 // HUD core: unit frames, buffs, compass, region banner, hotbar with cooldown sweeps, cast bar, XP bar.
 import './game-shell.css';
+import './hud-juice.css';
 import { createTimeline } from 'animejs';
 import { h, esc, fmtNum, rgbTriplet, prefersReducedMotion } from './dom.js';
 import { emblemSVG } from './emblems.js';
@@ -10,28 +11,40 @@ import { CREATURES } from '@shared/creatures.js';
 import { biomeLabel } from './create.js';
 import { createBelt } from './belt.js';
 import { sanctuaries } from './mapData.js';
+import { barDelta, conTier, xpLabel } from './hud-feedback.js';
 
 const CREATURE_BY_NAME = Object.fromEntries(CREATURES.map((c) => [c.name, c]));
 const setText = (el, v) => { const t = String(v); if (el._t !== t) { el._t = t; el.textContent = t; } };
 
 /** Resource bar with smooth drain trail. */
-export function makeBar(kind, { thin = false, text = true } = {}) {
+export function makeBar(kind, { thin = false, text = true, gain = 0.04 } = {}) {
   const fill = h('div', { class: 'ae-bar__fill' });
   const trail = h('div', { class: 'ae-bar__trail' });
+  const glint = h('div', { class: 'ae-bar__glint', 'aria-hidden': 'true' });
   const txt = text ? h('div', { class: 'ae-bar__txt ae-num' }) : null;
-  const el = h('div', { class: `ae-bar ae-bar--${kind}${thin ? ' ae-bar--thin' : ''}`, role: 'meter', 'aria-label': ({hp:'Health',mp:'Mana',xp:'Experience',cast:'Cast progress'})[kind] || kind, 'aria-valuemin': 0 }, trail, fill, txt);
-  let target = 1, shown = 1, trailV = 1, hold = 0, lastTxt = '', lastF = -1, lastT = -1;
-  return {
+  const el = h('div', { class: `ae-bar ae-bar--${kind}${thin ? ' ae-bar--thin' : ''}`, role: 'meter', 'aria-label': ({hp:'Health',mp:'Mana',xp:'Experience',cast:'Cast progress'})[kind] || kind, 'aria-valuemin': 0 }, trail, fill, glint, txt);
+  let target = 1, shown = 1, trailV = 1, hold = 0, lastTxt = '', lastF = -1, lastT = -1, primed = false;
+  // Restartable one-shot classes: a heal shimmers, a hit flashes the bar.
+  const pulse = (cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const api = {
     el,
+    onChange: null,
     set(cur, max, label) {
       const m = Math.max(1, max || 1);
       const t = Math.max(0, Math.min(1, (cur || 0) / m));
       if (t < target - 0.001) hold = 0.45;
+      const change = primed && kind !== 'cast' ? barDelta(target, t, { gain }) : null;
+      primed = true;
+      if (change) { pulse(change === 'gain' ? 'is-gain' : 'is-loss'); api.onChange?.(change, t - target); }
       target = t;
+      el.classList.toggle('is-empty', t <= 0.001);
       const s = label ?? `${fmtNum(cur)} / ${fmtNum(m)}`;
       if (txt && s !== lastTxt) { txt.textContent = s; lastTxt = s; el.setAttribute('aria-valuenow', Math.round(cur || 0)); el.setAttribute('aria-valuemax', Math.round(m)); }
     },
     snap() { shown = trailV = target; },
+    reset() { primed = false; },
+    pulse,
+    get value() { return target; },
     tick(dt) {
       if (target < shown) shown = target; else shown += (target - shown) * Math.min(1, dt * 6);
       if (trailV > shown) { if (hold > 0) hold -= dt; else trailV += (shown - trailV) * Math.min(1, dt * 3.2); } else trailV = shown;
@@ -40,6 +53,7 @@ export function makeBar(kind, { thin = false, text = true } = {}) {
       if (Math.abs(trailV - lastT) > 0.0015) { trail.style.transform = `scaleX(${trailV.toFixed(4)})`; lastT = trailV; }
     },
   };
+  return api;
 }
 
 function unitFrame(kind) {
@@ -62,9 +76,13 @@ export function createHud(ui) {
   const root = h('div', { class: 'ae-hud is-hidden' });
 
   // ----- unit frames
+  // Screen-edge wound vignette: flashes on a hit, breathes while health is critical.
+  const vignette = h('div', { class: 'ae-vignette', 'aria-hidden': 'true' });
   const pf = unitFrame('player');
   const tf = unitFrame('target');
   tf.el.hidden = true;
+  const hitVignette = () => { vignette.classList.remove('is-hit'); void vignette.offsetWidth; vignette.classList.add('is-hit'); };
+  pf.hp.onChange = (change, d) => { if (change === 'loss' && d <= -0.03) hitVignette(); };
   const buffs = h('div', { class: 'ae-buffs', 'aria-label': 'Status effects' });
 
   // ----- compass + region chip
@@ -90,10 +108,23 @@ export function createHud(ui) {
 
   // ----- hotbar / xp / cast
   const hotbar = h('div', { class: 'ae-hotbar ae-int', role: 'toolbar', 'aria-label': 'Abilities' });
-  const xpBar = makeBar('xp', { text: false });
+  const xpBar = makeBar('xp', { text: false, gain: 0.0001 });
   const xpL = h('span', { class: 'ae-num' }, 'Level 1');
   const xpR = h('span', { class: 'ae-num' }, '0 / 0');
-  const xpWrap = h('div', { class: 'ae-xpbar' }, xpBar.el, h('div', { class: 'ae-xpbar__lbl' }, xpL, xpR));
+  const xpTicks = h('div', { class: 'ae-xpticks', 'aria-hidden': 'true' });
+  const xpWrap = h('div', { class: 'ae-xpbar' }, xpBar.el, xpTicks, h('div', { class: 'ae-xpbar__lbl' }, xpL, xpR));
+  // "+N XP" rises off the bar's leading edge; bursts inside 300 ms merge into one tick.
+  let xpTick = null, xpTickAmt = 0, xpTickAt = 0;
+  function spawnXpTick(amount) {
+    const now = performance.now();
+    if (xpTick?.isConnected && now - xpTickAt < 300) { xpTickAmt += amount; xpTick.textContent = xpLabel(xpTickAmt); xpTickAt = now; return; }
+    xpTickAmt = amount; xpTickAt = now;
+    xpTick = h('span', { class: 'ae-xptick ae-num' }, xpLabel(amount));
+    xpTick.style.left = `${Math.max(4, Math.min(96, xpBar.value * 100)).toFixed(1)}%`;
+    xpTicks.append(xpTick);
+    while (xpTicks.children.length > 4) xpTicks.firstElementChild.remove();
+    const t = xpTick; setTimeout(() => t.remove(), prefersReducedMotion() ? 1600 : 1500);
+  }
   const covenantLabel = h('div', {class:'ae-actionbar__covenant'});
   const belt = createBelt(ui);
   const actionbar = h('div', { class: 'ae-actionbar ae-panel ae-panel--glass' }, covenantLabel, h('div', { class: 'ae-hotrow' }, hotbar, belt.el), xpWrap);
@@ -109,7 +140,7 @@ export function createHud(ui) {
     commands.append(button);
   }
   root.append(commands);
-  root.append(pf.el, tf.el, buffs, compass, regionChip, banner, actionbar, cast, fps);
+  root.append(vignette, pf.el, tf.el, buffs, compass, regionChip, banner, actionbar, cast, fps);
 
   let combatUntil = 0, wasFighting = false;
   ctx.bus.on('net:ev', (payload) => {
@@ -117,6 +148,9 @@ export function createHud(ui) {
     if (me == null || !e) return;
     if ((e.type === 'hit' && (e.src === me || e.dst === me) && (e.amount ?? 0) > 0) || (e.type === 'cast' && e.src === me && e.slot >= 0))
       combatUntil = (ctx.gameplayNow?.() ?? performance.now()) + 6000;
+    const mine = e.id == null || ctx.net?.selfId == null || e.id === me || gs.isSelf?.(e.id);
+    if (e.type === 'xp' && mine && e.amount > 0) spawnXpTick(e.amount);
+    if (e.type === 'level' && mine) { xpWrap.classList.remove('is-levelup'); void xpWrap.offsetWidth; xpWrap.classList.add('is-levelup'); pf.portrait.classList.remove('is-levelup'); void pf.portrait.offsetWidth; pf.portrait.classList.add('is-levelup'); }
   });
   // ----- hotbar build & cooldown state
   let view = [];
@@ -130,7 +164,10 @@ export function createHud(ui) {
       if (i === 5) hotbar.append(h('span', { class: 'sep' }));
       const s = h('button', { class: `ae-slot${v.ult ? ' is-ult' : ''}`, type: 'button', title: `${v.name} (${v.key})`, 'aria-label': `${v.name}, key ${v.key}`,
         style: `--ab:${v.accent};--ab-rgb:${v.accentRgb}`, html: slotHTML(v) });
-      s.addEventListener('click', () => { ctx.input?.press?.(`slot${i}`); flash(i); });
+      s.addEventListener('click', () => {
+        ctx.input?.press?.(`slot${i}`);
+        if (cds[i]?.active || s._oom) { s.classList.remove('is-denied'); void s.offsetWidth; s.classList.add('is-denied'); } else flash(i);
+      });
       s.addEventListener('mouseenter', () => ui.showAbilityTip?.(v, s));
       s.addEventListener('mouseleave', () => ui.hideTip?.());
       s.addEventListener('focus', () => ui.showAbilityTip?.(v, s));
@@ -195,6 +232,9 @@ export function createHud(ui) {
       const role = cr?.role;
       tf.role.hidden = !(role === 'elite' || role === 'boss' || role === 'veteran');
       tf.role.textContent = role || '';
+      tf.el.classList.toggle('is-elite', role === 'elite' || role === 'veteran');
+      tf.el.classList.toggle('is-boss', role === 'boss');
+      tf.hp.reset(); tf.mp.reset();
       const accent = oath?.accent || (a.kind === 'mob' ? '#e05a50' : '#c9a866');
       tf.el.style.setProperty('--accent', accent); tf.el.style.setProperty('--accent-rgb', rgbTriplet(accent));
       tf.portrait.innerHTML = oath ? emblemSVG(oath.id, { title: false }) : '';
@@ -202,7 +242,10 @@ export function createHud(ui) {
       tf.el.classList.toggle('is-hostile', a.kind === 'mob');
       tf.hp.snap();
     }
-    setText(tf.lvl, a.level ?? a.lvl ?? '?');
+    const tl = a.level ?? a.lvl ?? '?';
+    setText(tf.lvl, tl);
+    const con = a.kind === 'mob' ? conTier(gs.level, tl) : 'even';
+    if (tf.lvl.dataset.con !== con) tf.lvl.dataset.con = con;
     tf.hp.set(a.hp ?? 0, a.mhp ?? 1);
     if (Number.isFinite(a.mp) && a.mmp) { tf.mp.el.hidden = false; tf.mp.set(a.mp, a.mmp); } else tf.mp.el.hidden = true;
   }
@@ -306,8 +349,9 @@ export function createHud(ui) {
           const rem = (c.end - now) / 1000;
           if (rem <= 0) {
             c.active = false; s.style.setProperty('--cd', '0'); setText(s.lastChild, '');
-            s.classList.remove('is-ready'); void s.offsetWidth; s.classList.add('is-ready');
+            s.classList.remove('is-cooling', 'is-ready'); void s.offsetWidth; s.classList.add('is-ready');
           } else {
+            if (!s.classList.contains('is-cooling')) s.classList.add('is-cooling');
             s.style.setProperty('--cd', (rem / c.total).toFixed(3));
             setText(s.lastChild, rem >= 1.5 ? Math.ceil(rem) : rem.toFixed(1));
           }

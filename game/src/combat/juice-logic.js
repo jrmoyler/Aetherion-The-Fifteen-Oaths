@@ -1,0 +1,137 @@
+// Pure combat-feel maths (no DOM, no three): combo timing, hit-stop / camera scaling and damage-number
+// styling. Everything here is deterministic so it can be unit tested with `node --test`.
+
+/** Element → readable accent colour for numbers, flashes and death bursts. */
+export const ELEMENT_COLOR = {
+  fire: '#ff9a4a', frost: '#bfeaff', storm: '#c9c2ff', water: '#8fe3ff', earth: '#e8c48e', wind: '#e8fbff', nature: '#b8f07a',
+  poison: '#c8ff5a', light: '#fff0a8', cosmic: '#c4a8ff', shadow: '#b890ff', blood: '#ff6a78', arcane: '#ee9cff', time: '#ffd890', tech: '#8fe8ff',
+};
+export const elementColor = (element, fallback = '#ffe6c0') => ELEMENT_COLOR[element] ?? fallback;
+
+export const COMBO_WINDOW_MS = 2500;
+/** Combo tiers: the counter escalates its look at these hit counts. */
+export const COMBO_TIERS = [
+  { at: 2, name: 'combo', color: '#f2e6c8' },
+  { at: 5, name: 'fierce', color: '#ffd27a' },
+  { at: 10, name: 'savage', color: '#ff9a4a' },
+  { at: 20, name: 'relentless', color: '#ff5a5a' },
+  { at: 40, name: 'oathbound', color: '#e8a8ff' },
+];
+export function comboTier(count) {
+  let tier = null, index = -1;
+  COMBO_TIERS.forEach((t, i) => { if (count >= t.at) { tier = t; index = i; } });
+  return tier ? { ...tier, index } : null;
+}
+
+/** Consecutive hits landed within `windowMs` of each other build a streak; a gap resets it. */
+export class ComboTracker {
+  constructor(windowMs = COMBO_WINDOW_MS) { this.windowMs = windowMs; this.count = 0; this.last = -Infinity; this.best = 0; }
+  /** Register one landed hit at time `now` (ms). Returns the new count. */
+  hit(now) {
+    this.count = now - this.last <= this.windowMs ? this.count + 1 : 1;
+    this.last = now; this.best = Math.max(this.best, this.count);
+    return this.count;
+  }
+  /** True once the streak has lapsed (call every frame; resets the count). */
+  expire(now) {
+    if (this.count > 0 && now - this.last > this.windowMs) { this.count = 0; return true; }
+    return false;
+  }
+  /** 1 → just hit, 0 → about to drop. */
+  remaining(now) { return this.count > 0 ? Math.max(0, 1 - (now - this.last) / this.windowMs) : 0; }
+  reset() { this.count = 0; this.last = -Infinity; }
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/** 0..1 weight of a hit: damage relative to the victim's max HP, with crits and kills pushed up. */
+export function hitSeverity({ dmg = 0, mhp = 100, crit = false, kill = false } = {}) {
+  if (!(dmg > 0)) return 0;
+  const share = dmg / Math.max(1, mhp);
+  let s = clamp(share / 0.35, 0, 1);
+  if (crit) s = Math.max(s, 0.55) + 0.15;
+  if (kill) s = Math.max(s, 0.85);
+  return clamp(s, 0, 1);
+}
+
+/**
+ * Presentation freeze for a heavy hit, in ms (0 = none). Light hits never stop, heavy / crit hits
+ * land in 40..90 ms, killing blows take the full 90. DoT ticks never stop.
+ */
+export function hitStopMs({ dmg = 0, mhp = 100, crit = false, kill = false, dot = false } = {}) {
+  if (dot || !(dmg > 0)) return 0;
+  const s = hitSeverity({ dmg, mhp, crit, kill });
+  if (kill) return 90;
+  if (!crit && s < 0.3) return 0;
+  return Math.round(clamp(40 + (s - 0.3) / 0.7 * 50, 40, 90));
+}
+
+/** Camera response to a hit: `taken` hits shake, dealt hits kick (short directional punch). */
+export function cameraFor({ dmg = 0, mhp = 100, crit = false, kill = false, taken = false, dot = false } = {}) {
+  if (!(dmg > 0)) return { shake: 0, duration: 0, kick: 0, fov: 0 };
+  const s = hitSeverity({ dmg, mhp, crit, kill });
+  if (taken) return { shake: +(0.14 + s * 0.6).toFixed(3), duration: +(0.18 + s * 0.2).toFixed(3), kick: dot ? 0 : +(0.05 + s * 0.15).toFixed(3), fov: 0 };
+  if (dot) return { shake: 0, duration: 0, kick: 0, fov: 0 };
+  return {
+    shake: +(crit || kill ? 0.12 + s * 0.22 : 0.04 + s * 0.08).toFixed(3),
+    duration: +(crit || kill ? 0.2 : 0.12).toFixed(3),
+    kick: +(0.04 + s * 0.16).toFixed(3),
+    fov: crit || kill ? +(1.2 + s * 1.8).toFixed(2) : 0,
+  };
+}
+
+/**
+ * Damage-number style. Returns size/lifetime/motion for one floater.
+ * `f` is a combat:floater payload: {kind, text, element, taken, own, dot, amount, mhp, combo}.
+ */
+export function floaterStyle(f = {}) {
+  const kind = f.kind || 'damage';
+  const crit = kind === 'crit';
+  const amount = Number(f.amount ?? parseFloat(f.text)) || 0;
+  const share = amount > 0 && f.mhp > 0 ? clamp(amount / f.mhp, 0, 1) : 0;
+  const combo = Math.max(0, f.combo ?? 0);
+  let scale = 1, life = 1.15, rise = 54, arc = 26, pop = 1.35, color = '';
+  switch (kind) {
+    case 'crit': scale = 1.15; life = 1.5; rise = 70; arc = 34; pop = 1.75; break;
+    case 'kill': scale = 1.6; life = 1.6; rise = 84; arc = 0; pop = 2.1; break;
+    case 'heal': scale = 0.95; life = 1.25; rise = 60; arc = 10; pop = 1.25; break;
+    case 'xp': scale = 0.9; life = 1.9; rise = 46; arc = 0; pop = 1.15; break;
+    case 'status': scale = 0.85; life = 1.5; rise = 40; arc = 0; pop = 1.15; break;
+    case 'miss': scale = 0.85; life = 0.95; rise = 34; arc = 16; pop = 1.1; break;
+    default: break;
+  }
+  if (kind === 'damage' || crit) {
+    scale *= 1 + share * 0.6 + Math.min(combo, 30) * 0.008;
+    if (f.dot) { scale *= 0.72; life *= 0.8; rise *= 0.6; arc *= 0.4; pop = 1.05; }
+    color = f.taken ? '#ff6a5a' : crit ? '#ffd24a' : elementColor(f.element, '#ffe6c0');
+    if (f.taken && crit) color = '#ff3b3b';
+  } else if (kind === 'heal') color = '#8cf08a';
+  else if (kind === 'kill') color = '#fff2d0';
+  // Numbers from fights that do not involve you stay small so your own read first.
+  if (!f.taken && !f.own && (kind === 'damage' || crit)) scale *= 0.78;
+  return { kind, scale: +scale.toFixed(3), life: +life.toFixed(3), rise: Math.round(rise), arc: Math.round(arc), pop, color };
+}
+
+/** Scale curve for a floater at progress k (0..1): snap in with overshoot, settle, then shrink as it fades. */
+export function popScale(k, pop = 1.35) {
+  if (k < 0.08) return 0.35 + (pop - 0.35) * (k / 0.08);
+  if (k < 0.22) return pop + (1 - pop) * ((k - 0.08) / 0.14);
+  if (k > 0.8) return 1 - (k - 0.8) / 0.2 * 0.25;
+  return 1;
+}
+
+/** Screen-space arc offset (px) at progress k: rises fast, drifts sideways, then sags slightly. */
+export function arcOffset(k, rise, arc, side) {
+  const e = 1 - (1 - k) ** 3;
+  const y = -rise * e + Math.max(0, k - 0.6) ** 2 * rise * 0.35;
+  return { x: side * arc * Math.sqrt(k), y };
+}
+
+/** Low-HP warning: 0 above 35 %, rising to 1 at 0 HP. Beat period shortens as HP drops. */
+export function lowHpPulse(hp, mhp) {
+  if (!(mhp > 0) || !(hp > 0)) return { level: 0, period: 1 };
+  const f = hp / mhp;
+  if (f >= 0.35) return { level: 0, period: 1 };
+  const level = clamp(1 - f / 0.35, 0, 1);
+  return { level: +level.toFixed(3), period: +(1.1 - level * 0.5).toFixed(3) };
+}

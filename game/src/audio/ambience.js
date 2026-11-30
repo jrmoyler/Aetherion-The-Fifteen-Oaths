@@ -125,13 +125,13 @@ export function createAmbience(E) {
       const t = E.now() + 0.05; const o = E.ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(R(60, 90), t); o.frequency.linearRampToValueAtTime(R(40, 70), t + 1.2);
       const bp = E.ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 400; bp.Q.value = 8; const g = E.ac.createGain();
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv * 0.05, t + 0.3); g.gain.linearRampToValueAtTime(0, t + 1.3);
-      o.connect(bp); bp.connect(g); g.connect(out); g.connect(E.reverbSend); o.start(t); o.stop(t + 1.4);
+      o.connect(bp); bp.connect(g); g.connect(out); g.connect(E.ambSend || E.reverbSend); o.start(t); o.stop(t + 1.4);
     } },
     thunder: { every: [14, 40], fn(out, lv) {
       const t = E.now() + 0.05; const s = E.noiseSrc('brown'); const lp = E.ac.createBiquadFilter(); lp.type = 'lowpass';
       lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(70, t + 4);
       const g = E.ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv * 0.9, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + R(3.5, 6));
-      s.connect(lp); lp.connect(g); g.connect(out); g.connect(E.reverbSend); s.start(t); s.stop(t + 6.5);
+      s.connect(lp); lp.connect(g); g.connect(out); g.connect(E.ambSend || E.reverbSend); s.start(t); s.stop(t + 6.5);
     } },
     chimes: { every: [3, 10], fn(out, lv) {
       const scale = [0, 2, 4, 7, 9]; const base = 84;
@@ -143,7 +143,7 @@ export function createAmbience(E) {
       c.frequency.value = R(180, 400); m.frequency.value = c.frequency.value * 2.76; mg.gain.value = c.frequency.value * 3;
       m.connect(mg); mg.connect(c.frequency); const g = E.ac.createGain(); g.gain.setValueAtTime(lv * 0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
       const pan = E.ac.createStereoPanner(); pan.pan.value = R(-0.7, 0.7);
-      c.connect(g); g.connect(pan); pan.connect(out); g.connect(E.reverbSend); c.start(t); m.start(t); c.stop(t + 0.7); m.stop(t + 0.7);
+      c.connect(g); g.connect(pan); pan.connect(out); g.connect(E.ambSend || E.reverbSend); c.start(t); m.start(t); c.stop(t + 0.7); m.stop(t + 0.7);
     } },
     tick: { every: [0.9, 1.1], fn(out, lv) { const t = E.now() + 0.02; click(out, t, 3200, lv * 0.035); click(out, t + 0.5, 2400, lv * 0.03); } },
     pulse: { every: [1.1, 1.3], fn(out, lv) { const t = E.now() + 0.02; thump(out, t, 55, lv * 0.12); thump(out, t + 0.28, 50, lv * 0.08); } },
@@ -158,7 +158,7 @@ export function createAmbience(E) {
     for (const [mul, gm] of [[1, 1], [2.76, 0.4], [5.4, 0.2]]) {
       const o = E.ac.createOscillator(); o.frequency.value = f * mul; const g = E.ac.createGain();
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain * gm, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / mul);
-      o.connect(g); g.connect(out); g.connect(E.reverbSend); o.start(t); o.stop(t + dur);
+      o.connect(g); g.connect(out); g.connect(E.ambSend || E.reverbSend); o.start(t); o.stop(t + dur);
     }
   }
   function click(out, t, f, gain) { burst(out, 'white', 'bandpass', f, 12, 0.001, 0.03, gain, t); }

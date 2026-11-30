@@ -32,6 +32,8 @@ import {
   rewardRecipients, onPvpKill, duelDefeat, isPvp, PARTY_MAX, TRADE_MAX_ITEMS, TRADE_RANGE, DUEL_RING, PVP_DAMAGE_MUL, PVP_TOGGLE_CD_MS,
 } from './social.js';
 import { botInvited, botTrade, botWhispered } from './bots.js';
+import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
+import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
 
 const DAY_SECONDS = 2400; // one in-game day = 40 real minutes
 const SNAP_EVERY = Math.max(1, Math.round(TICK_HZ / SNAP_HZ)); // 2 at 20/10 Hz; players are staggered across phases
@@ -103,6 +105,7 @@ class Sim {
     this.populate();
     initEvents(this, opts);
     initSocial(this);
+    initRifts(this, opts);
     this.botInvited = (b, inv) => botInvited(this, b, inv);
     this.botTrade = (b, tr, state) => botTrade(this, b, tr, state);
     this.botWhispered = (b, from, text) => botWhispered(this, b, from, text);
@@ -215,6 +218,10 @@ class Sim {
     };
     p.phase = this.players.size % SNAP_EVERY;
     initPlayerSocial(p, saved);
+    // Oath Mastery + rift record (absent in older saves: empty mastery)
+    p.mastery = restoreMastery(saved?.mastery);
+    p.riftClears = Number.isInteger(saved?.riftClears) && saved.riftClears > 0 ? saved.riftClears : 0;
+    p.mastTokens = 4; p.mastT = 0;
     if (saved) {
       p.inventory = Array.isArray(saved.inventory) ? saved.inventory.slice(0, 40) : [];
       p.equipment = saved.equipment && typeof saved.equipment === 'object' ? saved.equipment : {};
@@ -261,6 +268,7 @@ class Sim {
     p.lastSeq = -1;
     p.budgetT = this.t; p.corrGrace = this.t + 500;
     p.youDirty = false;
+    if (!p.bot) this.evTo(p, masteryEvent(p));
     return {
       t: 'welcome', id: p.id, token: p.token, tick: this.tickN, serverTime: this.serverTime(), you: this.youState(p),
       world: {
@@ -270,6 +278,7 @@ class Sim {
         lairs: this.lairs.map((l) => ({ oath: l.oath, boss: l.boss, x: q2(l.x), y: q2(l.y), z: q2(l.z), level: l.level })),
         storySites: this.storyEncounters.map(({ storyEncounter, x, z }) => ({ kind: storyEncounter, x: q2(x), z: q2(z) })),
         warZones: WAR_ZONES,
+        rifts: listRifts(this),
         social: { partyMax: PARTY_MAX, tradeMaxItems: TRADE_MAX_ITEMS, tradeRange: TRADE_RANGE, duelRing: DUEL_RING, pvpDamageMul: PVP_DAMAGE_MUL, pvpToggleCdMs: PVP_TOGGLE_CD_MS, safeRadius: SAFE_RADIUS },
       },
     };
@@ -289,6 +298,8 @@ class Sim {
     if (!partial || qSig !== p.sentQ) { y.quests = [...p.quests.values()].map((q) => questView(q, this, p)); y.discovered = [...p.discovered]; p.sentQ = qSig; }
     const loadoutSig = p.hotbar.map((a) => a.id).join('|');
     if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
+    const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}`;
+    if (!partial || p.sentMastery !== mSig) { y.mastery = masteryView(p.mastery); y.riftClears = p.riftClears; p.sentMastery = mSig; }
     if (partial) y.partial = true;
     return y;
   }
@@ -326,6 +337,7 @@ class Sim {
       loadout: p.hotbar.slice(1).map((a) => a.id),
       v: 1, token: p.token, name: p.name, oath: p.oath, cls: p.cls, lvl: p.lvl, xp: Math.floor(p.xp), gold: p.gold,
       hp: Math.ceil(p.hp), mp: Math.floor(p.mp), inventory: p.inventory, equipment: p.equipment,
+      mastery: masteryView(p.mastery), riftClears: p.riftClears ?? 0,
       quests: [...p.quests.values()], discovered: [...p.discovered], chainStep: p.chainStep, bountiesDone: p.bountiesDone ?? 0, honor: p.honor ?? 0, pvpKills: p.pvpKills ?? 0,
       ...(p.campaignStep != null && { campaignStep: p.campaignStep }),
       ...(p.wardDecision && { wardDecision: p.wardDecision }),
@@ -343,6 +355,7 @@ class Sim {
     const p = this.players.get(id);
     if (!p) return null;
     removeSocial(this, p);
+    riftPlayerLeft(this, p);
     const data = p.bot ? null : this.serialize(p);
     this.persist(p);
     for (const pet of p.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
@@ -395,6 +408,7 @@ class Sim {
       case 'use': return this.useItem(p, msg.item);
       case 'drop': { const i = p.inventory.findIndex((it) => it.id === msg.item); if (i >= 0) { p.inventory.splice(i, 1); p.youDirty = true; p.saveDirty = true; } return; }
       case 'party': case 'duel': case 'trade': case 'pvp': return handleSocial(this, p, msg);
+      case 'mastery': return this.onMastery(p, msg);
       case 'hello': return;
       case 'ping': this.send(p, { t: 'pong', c: isNum(msg.c) ? msg.c : 0, s: this.serverTime() }); return;
       default: this.send(p, { t: 'error', msg: `unknown message type` });
@@ -454,6 +468,27 @@ class Sim {
     p.youDirty = true;
   }
 
+  /** Oath Mastery purchase ({t:'mastery', op:'buy', perk}) or state request (op:'get'). Token bucket: 4 burst, 2/s. */
+  onMastery(p, msg) {
+    if (!p.bot) {
+      p.mastTokens = Math.min(4, p.mastTokens + (this.t - p.mastT) / 500);
+      p.mastT = this.t;
+      if (p.mastTokens < 1) return;
+      p.mastTokens -= 1;
+    }
+    if (msg.op !== 'buy') { this.evTo(p, masteryEvent(p)); return; }
+    const perk = String(msg.perk ?? '');
+    const check = checkPurchase(p.mastery, perk);
+    if (!check.ok) { this.evTo(p, { ...masteryEvent(p), result: { ok: false, perk, reason: check.reason, cost: check.cost ?? null } }); return; }
+    const rank = buyPerk(p.mastery, perk);
+    const ratio = p.mhp > 0 ? p.hp / p.mhp : 1;
+    computeStats(p);
+    if (p.alive) p.hp = Math.max(1, Math.min(p.mhp, Math.round(p.mhp * ratio)));
+    p.youDirty = true; p.saveDirty = true;
+    this.evTo(p, { ...masteryEvent(p), result: { ok: true, perk, rank, cost: check.cost } });
+    this.persist(p);
+  }
+
   fail(p, slot, reason) { this.evTo(p, { type: 'fail', id: p.id, slot, reason }); }
 
   setLoadout(p, msg) {
@@ -500,7 +535,7 @@ class Sim {
     if (msg.aim && isNum(msg.aim.x) && isNum(msg.aim.z)) aim = { x: msg.aim.x, y: isNum(msg.aim.y) ? msg.aim.y : p.y, z: msg.aim.z };
     if (msg.dir && isNum(msg.dir.x) && isNum(msg.dir.z)) { const l = Math.hypot(msg.dir.x, msg.dir.z); if (l > 1e-3) dir = { x: msg.dir.x / l, z: msg.dir.z / l }; }
     const haste = 1 - (p.stats.haste ?? 0) - (hasStatus(p, 'haste')?.mag ?? 0) * 0.5;
-    p.cds[slot] = this.t + (ab.cooldown ?? 1) * 1000 * Math.max(0.5, haste);
+    p.cds[slot] = this.t + (ab.cooldown ?? 1) * 1000 * Math.max(0.5, haste - (p.stats.cdr ?? 0));
     if (slot > 0) p.gcd = this.t + 400;
     p.mp -= ab.mana ?? 0;
     p.tgt = target ? target.id : p.tgt;
@@ -562,6 +597,10 @@ class Sim {
     } else if (cmd === 'stuck') {
       if (p.combatUntil > this.t) return this.sysTo(p, 'Not while in combat.');
       this.respawn(p, true);
+    } else if (cmd === 'rift' && this.allowSpawn) {
+      // offline-only QA helper: open a rift next to you
+      const spot = findRiftSpot(this, p);
+      if (spot) openRift(this, spot, p); else this.sysTo(p, 'No room for a rift here.');
     } else if (cmd === 'events') {
       const ev = activeEvents(this);
       this.sysTo(p, ev.length ? ev.map((e) => `${e.kind} in ${OATH_BY_ID[e.region].name}`).join('; ') : 'The world is quiet.');
@@ -855,6 +894,12 @@ class Sim {
     clearStatuses(dst);
     const credit = src && src.own ? this.ents.get(src.own) : src;
     this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null }, dst.x, dst.z);
+    if (dst.k === 'm' && dst.rift) onRiftMobKilled(this, dst);
+    // Oath Mastery 'Weave Hunger': the killing player heals a share of maximum health
+    if (dst.k === 'm' && !dst.own && credit?.k === 'p' && credit.alive && credit.mastery) {
+      const kh = masteryBonuses(credit.mastery).killHeal;
+      if (kh > 0) heal(this, credit, credit, credit.mhp * kh);
+    }
     if (dst.k === 'p') {
       this.stats.deaths++;
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
@@ -1051,6 +1096,7 @@ class Sim {
     }
 
     tickEvents(this);
+    tickRifts(this);
     tickSocial(this);
     if (this.t >= this.nextBotCheck) this.balanceBots();
 

@@ -101,3 +101,23 @@ test('look-right turns toward screen-right at any starting heading', () => {
   }
   camera.dispose();
 });
+
+test('hit kick pulls the camera in briefly, narrows the lens, then recovers; reduced motion ignores it', () => {
+  const { ctx, camera } = setup(); camera.intro = null;
+  try {
+    for (let i = 0; i < 400; i++) camera.update(1 / 60);
+    const rest = camera.cam.position.distanceTo(camera.pivot), fov = camera.cam.fov;
+    ctx.bus = null;
+    camera.punch(0.3, 3, { x: 1, z: 0 });
+    camera.update(1 / 60);
+    assert.ok(camera.cam.position.distanceTo(camera.pivot) < rest - 0.05);
+    assert.ok(camera.cam.fov < fov - 1);
+    for (let i = 0; i < 60; i++) camera.update(1 / 60);
+    assert.ok(Math.abs(camera.cam.position.distanceTo(camera.pivot) - rest) < 0.01);
+    assert.ok(Math.abs(camera.cam.fov - fov) < 0.05);
+    prefs.set('reduceMotion', true);
+    camera.punch(0.5, 4); assert.equal(camera.kick, 0); assert.equal(camera.fovPunch, 0);
+    prefs.set('reduceMotion', false); prefs.set('cameraShake', 0);
+    camera.punch(0.5, 4); assert.equal(camera.kick, 0);
+  } finally { camera.dispose(); for (const k of ['reduceMotion', 'cameraShake']) prefs.set(k, DEFAULTS[k]); }
+});

@@ -2,6 +2,7 @@
 import { h, esc } from './dom.js';
 import { ICONS } from './icons.js';
 import { objectiveGuidance, trackedObjective } from './questNavigation.js';
+import { questTransition } from './hud-feedback.js';
 
 export function createQuests(ui) {
   const { gs } = ui;
@@ -48,6 +49,12 @@ export function createQuests(ui) {
       ${goal ? `<div class="qp"><div class="ae-bar ae-bar--xp"><div class="ae-bar__fill" style="transform:scaleX(${(prog / goal).toFixed(3)})"></div></div><span class="ae-num">${prog} / ${goal}</span></div>` : ''}`;
   }
 
+  // Progress ticks flash the row so a kill reads as advancing the task.
+  function pulse(id) {
+    const row = els.get(id)?.el; if (!row) return;
+    row.classList.remove('is-advanced'); void row.offsetWidth; row.classList.add('is-advanced');
+  }
+
   function refresh() {
     for (const q of gs.quests.values()) render(q);
     for (const [id, row] of els) if (!gs.quests.has(id)) { row.el.remove(); els.delete(id); }
@@ -79,23 +86,23 @@ export function createQuests(ui) {
     upsert(q) {
       if (!q?.id) return;
       const prev = gs.quests.get(q.id);
+      const change = questTransition(prev, q);
       gs.quests.set(q.id, { ...prev, ...q });
       refresh();
+      const moment = (o) => (ui.notify?.celebrate ? ui.notify.celebrate(o) : ui.toast(`${o.kicker}: ${o.title}`, 'good'));
       if (q.chapter) {
-        if (q.done && !prev?.done) {
-          if (q.storyStep === q.storyTotal) ui.toast(`${q.chapter} complete`, 'good');
-          ui.sfx('questDone');
-          gs.quests.delete(q.id);
-          refresh();
-        }
-        else if (prev?.storyStep !== q.storyStep || prev?.chapter !== q.chapter) ui.sfx('quest');
+        if (change === 'chapterDone') moment({ kind: 'chapter', kicker: 'Chapter complete', title: q.chapter, sub: q.objective || q.title || '' });
+        else if (change === 'done') moment({ kind: 'quest', kicker: `${q.chapter} · ${q.storyStep ?? ''}${q.storyTotal ? ` of ${q.storyTotal}` : ''}`.replace(/ · $/, ''), title: q.objective || q.title || 'Objective complete', sub: 'Objective complete' });
+        else if (change === 'step' || change === 'new') ui.sfx('quest');
+        if (q.done && !prev?.done) { gs.quests.delete(q.id); refresh(); }
+        if (change === 'progress') pulse(q.id);
         return;
       }
-      if (!prev) { ui.toast(`New task: ${q.title}`, 'info'); ui.sfx('quest'); }
-      else if (q.done && !prev.done) {
-        ui.toast(`Task complete: ${q.title}`, 'good'); ui.sfx('questDone');
+      if (change === 'new') { ui.toast(`New task: ${q.title}`, 'info'); ui.sfx('quest'); }
+      else if (change === 'done') {
+        moment({ kind: 'quest', kicker: 'Task complete', title: q.title || 'Task', sub: q.text || '' });
         setTimeout(() => { const cur = gs.quests.get(q.id); if (cur?.done) { gs.quests.delete(q.id); refresh(); } }, 12000);
-      }
+      } else if (change === 'progress') pulse(q.id);
     },
   };
 }
