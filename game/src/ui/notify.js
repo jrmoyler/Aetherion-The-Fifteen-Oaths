@@ -36,7 +36,7 @@ export function createNotify(ui) {
   function lootCard(content, tier, life) {
     const card = h('div', { class: `ae-lootcard is-${tier}` }, ...content);
     loot.append(card);
-    while (loot.children.length > 5) loot.firstElementChild.remove();
+    while (loot.children.length > 4) loot.firstElementChild.remove();
     setTimeout(() => leave(card, 360), life);
     return card;
   }
