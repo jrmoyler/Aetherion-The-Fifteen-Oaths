@@ -2,7 +2,7 @@
  "version": 2,
  "heroes": {
   "oath-01-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 3315176,
    "bytes": 3798736,
    "growth": 0.1459,
@@ -300,14 +300,15 @@
    "checks": {
     "restPoseMaxDiff": 0.000009238759217988779,
     "inverseBindRecomputeMaxDiff": 0.0000035585445133033385,
-    "vertexOrderProbeMaxDiff": 0.0000049800372123737224
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-01-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
-   "sourceBytes": 2886064,
-   "bytes": 3363312,
-   "growth": 0.1654,
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3970332,
+   "bytes": 4447744,
+   "growth": 0.1202,
    "bones": 41,
    "newBones": [
     "upperarm_twist.L",
@@ -337,21 +338,21 @@
     "before": {
      "label": "source",
      "over4": 0,
-     "rigid_islands_vertices": 1000,
+     "rigid_islands_vertices": 2626,
      "seam_mismatch": 0,
      "spikes": 2,
      "unnormalized": 0,
-     "vertices": 21919,
+     "vertices": 32683,
      "zero_weight": 0
     },
     "after": {
      "label": "output",
      "over4": 0,
-     "rigid_islands_vertices": 1000,
+     "rigid_islands_vertices": 2626,
      "seam_mismatch": 0,
      "spikes": 0,
      "unnormalized": 0,
-     "vertices": 21919,
+     "vertices": 32683,
      "zero_weight": 0
     },
     "despiked": 5,
@@ -361,8 +362,8 @@
     "passed": true,
     "worst_ring_new": 0.764,
     "worst_ring_old": 0.692,
-    "worst_volume_loss_new": 0.292,
-    "worst_volume_loss_old": 0.317,
+    "worst_volume_loss_new": 0.388,
+    "worst_volume_loss_old": 0.366,
     "ringMin": {
      "new": {
       "forearm.L": 0.916,
@@ -386,8 +387,8 @@
       "chest": 0.988,
       "elbow.L": 0.909,
       "elbow.R": 0.901,
-      "hip.L": 0.917,
-      "hip.R": 0.913,
+      "hip.L": 0.612,
+      "hip.R": 0.925,
       "knee.L": 0.985,
       "knee.R": 1.01,
       "shoulder.L": 0.708,
@@ -399,8 +400,8 @@
       "chest": 0.988,
       "elbow.L": 0.927,
       "elbow.R": 0.901,
-      "hip.L": 0.89,
-      "hip.R": 0.9,
+      "hip.L": 0.634,
+      "hip.R": 0.906,
       "knee.L": 0.985,
       "knee.R": 1.01,
       "shoulder.L": 0.683,
@@ -602,11 +603,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008622419942483361,
     "inverseBindRecomputeMaxDiff": 0.0000034166305047264546,
-    "vertexOrderProbeMaxDiff": 0.000004980895519257622
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 252
    }
   },
   "oath-02-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 3474328,
    "bytes": 3953456,
    "growth": 0.1379,
@@ -906,11 +908,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000009027144785067609,
     "inverseBindRecomputeMaxDiff": 0.0000034866125388052956,
-    "vertexOrderProbeMaxDiff": 0.000004834918975835101
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-02-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2787848,
    "bytes": 3282632,
    "growth": 0.1775,
@@ -1204,11 +1207,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008467535439926621,
     "inverseBindRecomputeMaxDiff": 0.000003239569001636756,
-    "vertexOrderProbeMaxDiff": 0.000004701662063594236
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-03-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2455892,
    "bytes": 2948292,
    "growth": 0.2005,
@@ -1502,14 +1506,15 @@
    "checks": {
     "restPoseMaxDiff": 0.000008579513027906494,
     "inverseBindRecomputeMaxDiff": 0.0000035122142358276487,
-    "vertexOrderProbeMaxDiff": 0.000004930153414607185
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-03-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
-   "sourceBytes": 2759960,
-   "bytes": 3239968,
-   "growth": 0.1739,
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 4935720,
+   "bytes": 5415808,
+   "growth": 0.0973,
    "bones": 41,
    "newBones": [
     "upperarm_twist.L",
@@ -1539,21 +1544,21 @@
     "before": {
      "label": "source",
      "over4": 0,
-     "rigid_islands_vertices": 688,
+     "rigid_islands_vertices": 5393,
      "seam_mismatch": 0,
      "spikes": 2,
      "unnormalized": 0,
-     "vertices": 20546,
+     "vertices": 48530,
      "zero_weight": 0
     },
     "after": {
      "label": "output",
      "over4": 0,
-     "rigid_islands_vertices": 688,
+     "rigid_islands_vertices": 5393,
      "seam_mismatch": 0,
      "spikes": 0,
      "unnormalized": 0,
-     "vertices": 20546,
+     "vertices": 48530,
      "zero_weight": 0
     },
     "despiked": 4,
@@ -1804,11 +1809,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008598169211448958,
     "inverseBindRecomputeMaxDiff": 0.0000035092801212349744,
-    "vertexOrderProbeMaxDiff": 0.000004453713893889932
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-04-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2683456,
    "bytes": 3164232,
    "growth": 0.1792,
@@ -2110,11 +2116,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008620712326878888,
     "inverseBindRecomputeMaxDiff": 0.000003529784481224392,
-    "vertexOrderProbeMaxDiff": 0.000004271125793486874
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-04-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2677432,
    "bytes": 3160932,
    "growth": 0.1806,
@@ -2412,11 +2419,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008742348430124114,
     "inverseBindRecomputeMaxDiff": 0.0000033985201253747873,
-    "vertexOrderProbeMaxDiff": 0.000005150260925290695
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-05-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2830236,
    "bytes": 3314836,
    "growth": 0.1712,
@@ -2714,11 +2722,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008445263764145228,
     "inverseBindRecomputeMaxDiff": 0.0000034350028225137988,
-    "vertexOrderProbeMaxDiff": 0.000004988994598442709
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-05-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2608604,
    "bytes": 3090656,
    "growth": 0.1848,
@@ -3016,11 +3025,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008598166985618327,
     "inverseBindRecomputeMaxDiff": 0.0000035466854547334427,
-    "vertexOrderProbeMaxDiff": 0.000004420039653778296
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-06-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2706700,
    "bytes": 3188164,
    "growth": 0.1779,
@@ -3320,11 +3330,12 @@
    "checks": {
     "restPoseMaxDiff": 0.00000909834432549772,
     "inverseBindRecomputeMaxDiff": 0.0000035249969909216528,
-    "vertexOrderProbeMaxDiff": 0.0000029012882709483767
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-06-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2688072,
    "bytes": 3180420,
    "growth": 0.1832,
@@ -3622,11 +3633,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008337874594255279,
     "inverseBindRecomputeMaxDiff": 0.0000033396569919302496,
-    "vertexOrderProbeMaxDiff": 0.000004568710327168546
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-07-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2971936,
    "bytes": 3457880,
    "growth": 0.1635,
@@ -3924,11 +3936,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008965063538035611,
     "inverseBindRecomputeMaxDiff": 0.000003517649947923471,
-    "vertexOrderProbeMaxDiff": 0.000005847892761229323
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-07-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2999892,
    "bytes": 3475752,
    "growth": 0.1586,
@@ -4222,11 +4235,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008394794206501022,
     "inverseBindRecomputeMaxDiff": 0.000003405228039482641,
-    "vertexOrderProbeMaxDiff": 0.0000043707728385952715
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-08-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2586040,
    "bytes": 3069232,
    "growth": 0.1868,
@@ -4524,11 +4538,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000009255371061722695,
     "inverseBindRecomputeMaxDiff": 0.0000035997053087401948,
-    "vertexOrderProbeMaxDiff": 0.000004460691213608453
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-08-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 3103436,
    "bytes": 3586932,
    "growth": 0.1558,
@@ -4826,11 +4841,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008195276579803235,
     "inverseBindRecomputeMaxDiff": 0.000003355887949227517,
-    "vertexOrderProbeMaxDiff": 0.000004944292306900688
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-09-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2985088,
    "bytes": 3467556,
    "growth": 0.1616,
@@ -5132,11 +5148,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008775435355989902,
     "inverseBindRecomputeMaxDiff": 0.0000034637627698486844,
-    "vertexOrderProbeMaxDiff": 0.000004386100769027124
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-09-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2617900,
    "bytes": 3103744,
    "growth": 0.1856,
@@ -5434,11 +5451,12 @@
    "checks": {
     "restPoseMaxDiff": 0.00000849183908768758,
     "inverseBindRecomputeMaxDiff": 0.0000034020676888796807,
-    "vertexOrderProbeMaxDiff": 0.000005200614929146141
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-10-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 3523716,
    "bytes": 4022664,
    "growth": 0.1416,
@@ -5728,11 +5746,12 @@
    "checks": {
     "restPoseMaxDiff": 0.0000069714832126588355,
     "inverseBindRecomputeMaxDiff": 0.0000029496760868744478,
-    "vertexOrderProbeMaxDiff": 0.0000042796993255656
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-10-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2797036,
    "bytes": 3274276,
    "growth": 0.1706,
@@ -6026,11 +6045,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008755531366366753,
     "inverseBindRecomputeMaxDiff": 0.0000034486743076079856,
-    "vertexOrderProbeMaxDiff": 0.000004309444427530451
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-11-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2636708,
    "bytes": 3117480,
    "growth": 0.1823,
@@ -6330,11 +6350,12 @@
    "checks": {
     "restPoseMaxDiff": 0.00000857848389090865,
     "inverseBindRecomputeMaxDiff": 0.0000035150265435725117,
-    "vertexOrderProbeMaxDiff": 0.0000047564578056352724
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-11-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2367552,
    "bytes": 2857508,
    "growth": 0.2069,
@@ -6628,11 +6649,12 @@
    "checks": {
     "restPoseMaxDiff": 0.00000861340699120916,
     "inverseBindRecomputeMaxDiff": 0.0000033628837888497473,
-    "vertexOrderProbeMaxDiff": 0.000005137672424382345
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-12-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2869624,
    "bytes": 3355916,
    "growth": 0.1695,
@@ -6930,11 +6952,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008971534163682016,
     "inverseBindRecomputeMaxDiff": 0.000003491871902381021,
-    "vertexOrderProbeMaxDiff": 0.0000049073028565160826
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-12-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 3023212,
    "bytes": 3505592,
    "growth": 0.1596,
@@ -7228,11 +7251,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000009004049377869805,
     "inverseBindRecomputeMaxDiff": 0.0000034971365495551753,
-    "vertexOrderProbeMaxDiff": 0.000004502029419040099
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-13-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2532224,
    "bytes": 3015776,
    "growth": 0.191,
@@ -7530,11 +7554,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000009236683658486733,
     "inverseBindRecomputeMaxDiff": 0.0000035585445133033385,
-    "vertexOrderProbeMaxDiff": 0.000004767475128120147
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-13-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2422556,
    "bytes": 2904956,
    "growth": 0.1991,
@@ -7832,11 +7857,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000009119236271892817,
     "inverseBindRecomputeMaxDiff": 0.0000034686346798845635,
-    "vertexOrderProbeMaxDiff": 0.0000032987213134383353
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-14-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2597992,
    "bytes": 3082596,
    "growth": 0.1865,
@@ -8134,14 +8160,15 @@
    "checks": {
     "restPoseMaxDiff": 0.000009003498310011793,
     "inverseBindRecomputeMaxDiff": 0.000003565415112642689,
-    "vertexOrderProbeMaxDiff": 0.000004480240344995057
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-14-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
-   "sourceBytes": 2709688,
-   "bytes": 3190120,
-   "growth": 0.1773,
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
+   "sourceBytes": 3267220,
+   "bytes": 3747732,
+   "growth": 0.1471,
    "bones": 41,
    "newBones": [
     "upperarm_twist.L",
@@ -8171,21 +8198,21 @@
     "before": {
      "label": "source",
      "over4": 0,
-     "rigid_islands_vertices": 742,
+     "rigid_islands_vertices": 1349,
      "seam_mismatch": 0,
      "spikes": 0,
      "unnormalized": 0,
-     "vertices": 20177,
+     "vertices": 26777,
      "zero_weight": 0
     },
     "after": {
      "label": "output",
      "over4": 0,
-     "rigid_islands_vertices": 742,
+     "rigid_islands_vertices": 1349,
      "seam_mismatch": 0,
      "spikes": 0,
      "unnormalized": 0,
-     "vertices": 20177,
+     "vertices": 26777,
      "zero_weight": 0
     },
     "despiked": 1,
@@ -8195,8 +8222,8 @@
     "passed": true,
     "worst_ring_new": 0.815,
     "worst_ring_old": 0.768,
-    "worst_volume_loss_new": 0.442,
-    "worst_volume_loss_old": 0.445,
+    "worst_volume_loss_new": 0.47,
+    "worst_volume_loss_old": 0.47,
     "ringMin": {
      "new": {
       "forearm.L": 0.948,
@@ -8220,8 +8247,8 @@
       "chest": 0.976,
       "elbow.L": 0.949,
       "elbow.R": 0.958,
-      "hip.L": 0.836,
-      "hip.R": 0.558,
+      "hip.L": 0.838,
+      "hip.R": 0.53,
       "knee.L": 0.736,
       "knee.R": 0.761,
       "shoulder.L": 0.759,
@@ -8233,8 +8260,8 @@
       "chest": 0.975,
       "elbow.L": 0.994,
       "elbow.R": 1.001,
-      "hip.L": 0.832,
-      "hip.R": 0.555,
+      "hip.L": 0.835,
+      "hip.R": 0.53,
       "knee.L": 0.736,
       "knee.R": 0.761,
       "shoulder.L": 0.749,
@@ -8436,11 +8463,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000008870443518049775,
     "inverseBindRecomputeMaxDiff": 0.0000034866125388052956,
-    "vertexOrderProbeMaxDiff": 0.000003967133685946547
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-15-ninja": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 3215384,
    "bytes": 3696828,
    "growth": 0.1497,
@@ -8738,11 +8766,12 @@
    "checks": {
     "restPoseMaxDiff": 0.000009143596253924358,
     "inverseBindRecomputeMaxDiff": 0.0000034699399756241145,
-    "vertexOrderProbeMaxDiff": 0.0000051401710510212695
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   },
   "oath-15-sorcerer": {
-   "sourceRev": "f0dcdac87ceeb78392265cf199d5fbae8300b729",
+   "sourceRev": "6e5a2587dc2a9e891fbb8a2b9497fd1e20ba3cb8",
    "sourceBytes": 2704024,
    "bytes": 3193296,
    "growth": 0.1809,
@@ -9040,7 +9069,8 @@
    "checks": {
     "restPoseMaxDiff": 0.000008600370652644962,
     "inverseBindRecomputeMaxDiff": 0.0000035045745047788046,
-    "vertexOrderProbeMaxDiff": 0.000004836578369138422
+    "unmatchedVertices": 0,
+    "unreferencedVertices": 0
    }
   }
  }

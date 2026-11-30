@@ -52,7 +52,7 @@
   "file": "oath-01-sorcerer.glb",
   "height": 1.614,
   "build_seconds": 209.7,
-  "bytes": 3363312,
+  "bytes": 4447744,
   "tris": 26098,
   "clips": [
    "idle",
@@ -236,7 +236,7 @@
   "file": "oath-03-sorcerer.glb",
   "height": 1.708,
   "build_seconds": 170.3,
-  "bytes": 3239968,
+  "bytes": 5415808,
   "tris": 26087,
   "clips": [
    "idle",
@@ -1248,7 +1248,7 @@
   "file": "oath-14-sorcerer.glb",
   "height": 1.723,
   "build_seconds": 69.5,
-  "bytes": 3190120,
+  "bytes": 3747732,
   "tris": 27118,
   "clips": [
    "idle",

@@ -246,10 +246,13 @@ export function transplant({ source, rigGlb, weights, rig }) {
   const byPos = new Map();
   for (let i = 0; i < nv; i++) { const k = key(wp[i * 3], wp[i * 3 + 1], wp[i * 3 + 2]); if (!byPos.has(k)) byPos.set(k, i); }
   const vmap = [];
-  let unmatched = 0;
+  let unmatched = 0, unreferenced = 0;
   for (const p of prims) {
     const P = accessorFloats(src, p.attributes.POSITION);
+    const used = new Uint8Array(P.length / 3);
+    if (p.indices !== undefined) for (const i of readAccessor(src, p.indices)) used[i] = 1; else used.fill(1);
     for (let v = 0; v < P.length / 3; v++) {
+      if (!used[v]) { vmap.push(-1); unreferenced++; continue; }   // no triangle: Blender drops it, keep source weights
       let i = byPos.get(key(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]));
       if (i === undefined) {
         // tolerate float rounding across the 1e-5 grid
@@ -262,6 +265,7 @@ export function transplant({ source, rigGlb, weights, rig }) {
     }
   }
   report.checks.unmatchedVertices = unmatched;
+  report.checks.unreferencedVertices = unreferenced;
   if (unmatched) throw new Error(`${unmatched} glTF vertices have no Blender vertex`);
   // 5. rebuild buffers: keep every non-animation bufferView, rewrite skin attributes
   const animAcc = new Set();
@@ -302,6 +306,7 @@ export function transplant({ source, rigGlb, weights, rig }) {
     for (const t of p.targets || []) for (const k of Object.keys(t)) t[k] = remapAcc(t[k]);
   }
   json.accessors = newAcc;
+  const srcPrims = src.json.meshes[src.json.nodes[meshNode].mesh].primitives;
   // weights in place (fresh views so nothing aliases)
   let off = 0;
   let maxJoint = 0;
@@ -311,8 +316,10 @@ export function transplant({ source, rigGlb, weights, rig }) {
     if (wa.componentType !== 5126) throw new Error('expected float weights');
     const J = ja.componentType === 5121 ? new Uint8Array(n * 4) : new Uint16Array(n * 4);
     const Wt = new Float32Array(n * 4);
+    const J0 = readAccessor(src, srcPrims[prims.indexOf(p)].attributes.JOINTS_0), W0 = accessorFloats(src, srcPrims[prims.indexOf(p)].attributes.WEIGHTS_0);
     for (let v = 0; v < n; v++) for (let k = 0; k < 4; k++) {
       const bv = vmap[off + v];
+      if (bv < 0) { J[v * 4 + k] = J0[v * 4 + k]; Wt[v * 4 + k] = W0[v * 4 + k]; continue; }
       const w = ww[bv * 4 + k];
       const j = w > 0 ? remap[wj[bv * 4 + k]] : 0;
       if (ja.componentType === 5121 && j > 255) throw new Error('joint index overflows u8');

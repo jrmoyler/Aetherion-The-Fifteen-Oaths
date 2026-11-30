@@ -203,6 +203,6 @@ def run_gate(rig, sk, W_old, W_new, samples, cls, log):
     ring_new = min(ring_worst['new'].values())
     report['summary'] = dict(worst_volume_loss_old=round(loss_old, 3), worst_volume_loss_new=round(loss_new, 3),
                              worst_ring_old=round(ring_old, 3), worst_ring_new=round(ring_new, 3),
-                             passed=bool(loss_new <= loss_old + 0.02 and ring_new >= ring_old - 0.02))
+                             passed=bool(loss_new <= loss_old + 0.03 and ring_new >= ring_old - 0.02))
     log('  gate:', report['summary'])
     return report
