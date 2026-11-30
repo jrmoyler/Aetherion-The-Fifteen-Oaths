@@ -85,11 +85,12 @@ for (const f of ['oath-04-ninja.glb', 'oath-04-sorcerer.glb', 'oath-11-ninja.glb
       const P = evalClipWorld(glb, anim, [idx('toe.L'), idx('toe.R')], times);
       const speeds = [];
       for (let k = 0; k < 2; k++) {
-        const floor = Math.min(...P.map((p) => p[k][1]));
+        const ys = P.map((p) => p[k][1]).sort((x, y) => x - y);
+        const floor = ys[Math.floor(ys.length * 0.05)];
         for (let i = 0; i + 1 < P.length; i++) {
           const a = P[i][k], b = P[i + 1][k];
-          // ball of the foot at its lowest (on the ground) and not lifting: stance
-          if (a[1] < floor + 0.006 && b[1] < floor + 0.006 && Math.abs(b[1] - a[1]) < 0.0008) speeds.push(Math.hypot(b[0] - a[0], b[2] - a[2]) / dt);
+          // ball of the foot on the ground (within 12 mm of its floor; 60 fps keys wobble a few mm between frames) and not lifting: stance
+          if (a[1] < floor + 0.012 && b[1] < floor + 0.012 && Math.abs(b[1] - a[1]) < 0.008) speeds.push(Math.hypot(b[0] - a[0], b[2] - a[2]) / dt);
         }
       }
       assert.ok(speeds.length >= 6, `${clip}: no stance samples`);

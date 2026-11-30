@@ -47,12 +47,12 @@
      "over4": 0,
      "rigid_islands_vertices": 555,
      "seam_mismatch": 0,
-     "spikes": 4,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 26052,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 4,
     "smoothedVertices": 242
    },
    "gate": {
@@ -91,7 +91,7 @@
       "shoulder.L": 0.445,
       "shoulder.R": 0.529,
       "wrist.L": 0.954,
-      "wrist.R": 0.914
+      "wrist.R": 0.913
      },
      "old": {
       "chest": 0.984,
@@ -349,12 +349,12 @@
      "over4": 0,
      "rigid_islands_vertices": 1000,
      "seam_mismatch": 0,
-     "spikes": 3,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 21919,
      "zero_weight": 0
     },
-    "despiked": 2,
+    "despiked": 5,
     "smoothedVertices": 441
    },
    "gate": {
@@ -651,12 +651,12 @@
      "over4": 0,
      "rigid_islands_vertices": 506,
      "seam_mismatch": 0,
-     "spikes": 3,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 27512,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 3,
     "smoothedVertices": 553
    },
    "gate": {
@@ -696,7 +696,7 @@
       "knee.R": 0.84,
       "shoulder.L": 0.725,
       "shoulder.R": 0.709,
-      "wrist.L": 0.906,
+      "wrist.L": 0.905,
       "wrist.R": 0.916
      },
      "old": {
@@ -955,12 +955,12 @@
      "over4": 0,
      "rigid_islands_vertices": 517,
      "seam_mismatch": 0,
-     "spikes": 2,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 20563,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 2,
     "smoothedVertices": 264
    },
    "gate": {
@@ -996,8 +996,8 @@
       "hip.R": 0.303,
       "shoulder.L": 0.797,
       "shoulder.R": 0.806,
-      "wrist.L": 0.875,
-      "wrist.R": 0.931
+      "wrist.L": 0.876,
+      "wrist.R": 0.933
      },
      "old": {
       "chest": 1,
@@ -1551,12 +1551,12 @@
      "over4": 0,
      "rigid_islands_vertices": 688,
      "seam_mismatch": 0,
-     "spikes": 2,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 20546,
      "zero_weight": 0
     },
-    "despiked": 2,
+    "despiked": 4,
     "smoothedVertices": 371
    },
    "gate": {
@@ -1594,8 +1594,8 @@
       "knee.R": 0.993,
       "shoulder.L": 0.66,
       "shoulder.R": 0.709,
-      "wrist.L": 0.947,
-      "wrist.R": 0.976
+      "wrist.L": 0.954,
+      "wrist.R": 0.977
      },
      "old": {
       "chest": 0.928,
@@ -1853,12 +1853,12 @@
      "over4": 0,
      "rigid_islands_vertices": 1578,
      "seam_mismatch": 0,
-     "spikes": 2,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 19841,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 2,
     "smoothedVertices": 961
    },
    "gate": {
@@ -1900,7 +1900,7 @@
       "knee.R": 1.006,
       "shoulder.L": 0.812,
       "shoulder.R": 0.788,
-      "wrist.L": 0.953,
+      "wrist.L": 0.954,
       "wrist.R": 0.95
      },
      "old": {
@@ -2461,12 +2461,12 @@
      "over4": 0,
      "rigid_islands_vertices": 607,
      "seam_mismatch": 0,
-     "spikes": 3,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 21296,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 3,
     "smoothedVertices": 126
    },
    "gate": {
@@ -2505,7 +2505,7 @@
       "shoulder.L": 0.733,
       "shoulder.R": 0.75,
       "wrist.L": 0.848,
-      "wrist.R": 0.947
+      "wrist.R": 0.949
      },
      "old": {
       "chest": 0.979,
@@ -3065,12 +3065,12 @@
      "over4": 0,
      "rigid_islands_vertices": 934,
      "seam_mismatch": 0,
-     "spikes": 2,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 19869,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 2,
     "smoothedVertices": 632
    },
    "gate": {
@@ -3671,12 +3671,12 @@
      "over4": 0,
      "rigid_islands_vertices": 430,
      "seam_mismatch": 0,
-     "spikes": 4,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 22472,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 4,
     "smoothedVertices": 257
    },
    "gate": {
@@ -3714,8 +3714,8 @@
       "knee.R": 1.007,
       "shoulder.L": 0.759,
       "shoulder.R": 0.775,
-      "wrist.L": 0.828,
-      "wrist.R": 0.89
+      "wrist.L": 0.84,
+      "wrist.R": 0.889
      },
      "old": {
       "chest": 0.982,
@@ -4271,12 +4271,12 @@
      "over4": 0,
      "rigid_islands_vertices": 638,
      "seam_mismatch": 0,
-     "spikes": 4,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 19281,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 4,
     "smoothedVertices": 231
    },
    "gate": {
@@ -4573,12 +4573,12 @@
      "over4": 0,
      "rigid_islands_vertices": 590,
      "seam_mismatch": 0,
-     "spikes": 1,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 23746,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 1,
     "smoothedVertices": 951
    },
    "gate": {
@@ -4617,7 +4617,7 @@
       "shoulder.L": 0.696,
       "shoulder.R": 0.713,
       "wrist.L": 0.905,
-      "wrist.R": 0.928
+      "wrist.R": 0.926
      },
      "old": {
       "chest": 0.976,
@@ -4875,12 +4875,12 @@
      "over4": 0,
      "rigid_islands_vertices": 569,
      "seam_mismatch": 0,
-     "spikes": 3,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 22092,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 3,
     "smoothedVertices": 621
    },
    "gate": {
@@ -4923,7 +4923,7 @@
       "shoulder.L": 1.038,
       "shoulder.R": 0.896,
       "wrist.L": 0.877,
-      "wrist.R": 0.883
+      "wrist.R": 0.882
      },
      "old": {
       "chest": 0.969,
@@ -5483,12 +5483,12 @@
      "over4": 0,
      "rigid_islands_vertices": 578,
      "seam_mismatch": 0,
-     "spikes": 3,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 29430,
      "zero_weight": 0
     },
-    "despiked": 1,
+    "despiked": 4,
     "smoothedVertices": 0
    },
    "gate": {
@@ -6075,12 +6075,12 @@
      "over4": 0,
      "rigid_islands_vertices": 610,
      "seam_mismatch": 0,
-     "spikes": 1,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 19696,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 1,
     "smoothedVertices": 442
    },
    "gate": {
@@ -6379,12 +6379,12 @@
      "over4": 0,
      "rigid_islands_vertices": 570,
      "seam_mismatch": 0,
-     "spikes": 2,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 17087,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 2,
     "smoothedVertices": 423
    },
    "gate": {
@@ -6420,7 +6420,7 @@
       "hip.R": 0.491,
       "shoulder.L": 0.785,
       "shoulder.R": 0.784,
-      "wrist.L": 0.912,
+      "wrist.L": 0.913,
       "wrist.R": 0.803
      },
      "old": {
@@ -6677,12 +6677,12 @@
      "over4": 0,
      "rigid_islands_vertices": 545,
      "seam_mismatch": 0,
-     "spikes": 2,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 22275,
      "zero_weight": 0
     },
-    "despiked": 4,
+    "despiked": 6,
     "smoothedVertices": 340
    },
    "gate": {
@@ -6979,12 +6979,12 @@
      "over4": 0,
      "rigid_islands_vertices": 370,
      "seam_mismatch": 0,
-     "spikes": 1,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 23734,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 1,
     "smoothedVertices": 1485
    },
    "gate": {
@@ -7277,12 +7277,12 @@
      "over4": 0,
      "rigid_islands_vertices": 591,
      "seam_mismatch": 0,
-     "spikes": 2,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 18426,
      "zero_weight": 0
     },
-    "despiked": 2,
+    "despiked": 4,
     "smoothedVertices": 226
    },
    "gate": {
@@ -7321,7 +7321,7 @@
       "shoulder.L": 0.795,
       "shoulder.R": 0.807,
       "wrist.L": 0.956,
-      "wrist.R": 0.954
+      "wrist.R": 0.953
      },
      "old": {
       "chest": 0.976,
@@ -7579,12 +7579,12 @@
      "over4": 0,
      "rigid_islands_vertices": 322,
      "seam_mismatch": 0,
-     "spikes": 2,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 17740,
      "zero_weight": 0
     },
-    "despiked": 2,
+    "despiked": 4,
     "smoothedVertices": 387
    },
    "gate": {
@@ -7622,7 +7622,7 @@
       "knee.R": 0.963,
       "shoulder.L": 0.767,
       "shoulder.R": 0.807,
-      "wrist.L": 0.922,
+      "wrist.L": 0.924,
       "wrist.R": 0.984
      },
      "old": {
@@ -7881,12 +7881,12 @@
      "over4": 0,
      "rigid_islands_vertices": 652,
      "seam_mismatch": 0,
-     "spikes": 3,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 18915,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 3,
     "smoothedVertices": 223
    },
    "gate": {
@@ -8183,12 +8183,12 @@
      "over4": 0,
      "rigid_islands_vertices": 742,
      "seam_mismatch": 0,
-     "spikes": 1,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 20177,
      "zero_weight": 0
     },
-    "despiked": 0,
+    "despiked": 1,
     "smoothedVertices": 247
    },
    "gate": {
@@ -8227,7 +8227,7 @@
       "shoulder.L": 0.759,
       "shoulder.R": 0.78,
       "wrist.L": 0.935,
-      "wrist.R": 0.961
+      "wrist.R": 0.963
      },
      "old": {
       "chest": 0.975,
@@ -8485,12 +8485,12 @@
      "over4": 0,
      "rigid_islands_vertices": 932,
      "seam_mismatch": 0,
-     "spikes": 6,
+     "spikes": 0,
      "unnormalized": 0,
      "vertices": 25647,
      "zero_weight": 0
     },
-    "despiked": 2,
+    "despiked": 8,
     "smoothedVertices": 835
    },
    "gate": {
@@ -8528,8 +8528,8 @@
       "knee.R": 0.995,
       "shoulder.L": 0.741,
       "shoulder.R": 0.75,
-      "wrist.L": 0.866,
-      "wrist.R": 0.909
+      "wrist.L": 0.867,
+      "wrist.R": 0.908
      },
      "old": {
       "chest": 0.964,

@@ -467,6 +467,9 @@ def build_weights(sk, hands, log):
     stats = redistribute(sk, hands, log)
     nsm = joint_smooth(sk, log)
     sk.Ww = limit_normalize(sk.Ww)
+    # the finger/thumb split can leave single misclassified vertices: despike again, then re-limit
+    nsp += despike(sk, log)
+    sk.Ww = limit_normalize(sk.Ww)
     sk.Ww[sk.rigid] = rigid_before
     sk.W = sk.Ww[sk.inv]
     after = audit(sk, sk.W, 'output')

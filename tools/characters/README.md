@@ -16,3 +16,37 @@ Validation compares all animation accessors and inverse bind matrices byte-for-b
 `docs/qa/character-refinement/` contains deterministic CPU triangle rasterizations of the actual GLBs. These use base-color textures, interpolated normals and simple directional lighting; they are **not Three.js screenshots, PBR render acceptance, or reference-exact sign-off**. `rasterize_review.py input.glb output.png` reproduces those diagnostic images. Browser/PBR validation belongs to the separate Three.js capture harness.
 
 The original reference faces and hair silhouettes remain substantially more detailed than the mesh. This pass does not claim reference-exact facial reconstruction, final hair grooming or AAA character acceptance. Existing UV/texture and topology limitations remain visible in the closeups.
+
+# Re-rig, skin repair and animation (anim-forge)
+
+The 30 heroes are re-rigged and re-animated by a Blender + Node pipeline that never touches mesh, UVs,
+materials or textures:
+
+```sh
+# Blender 5.2: rig extension, skin repair, clip bake, deformation gate -> tools/blender/characters/build/
+blender -b --factory-startup --python tools/blender/characters/rerig.py -- all [--review]
+# transplant bones / weights / clips into the shipped GLBs, validate, update manifest + report
+node tools/characters/anim-forge.mjs all          # --check validates the shipped files only
+node --test tools/characters/anim-forge.test.mjs
+```
+
+Both steps start from the forge GLBs pinned at `SOURCE_REV` in `rerig.py` (read with `git show`), so
+re-running is idempotent and byte-for-byte deterministic.
+
+* `skin_rig.py` adds 18 deform bones (`upperarm_twist`, `forearm_twist`, `thigh_twist`, `thumb.01-03`,
+  `fingers.01-03`, each `.L/.R`; the forge hands are mittens, so the four fingers are one chain), welds
+  seam weights, despikes, splits limb weight into the twist/finger bones, smooths only the shoulder,
+  elbow, wrist, hip and knee regions and limits to 4 influences. Rigid islands (held weapons,
+  bracers, eyes) are never edited, so the runtime's held-weapon detection still works.
+* `anim_forge.py` / `anim_clips.py` author 31 clips on that rig: hip-led poses with per-channel lag
+  (overlap), IK legs (planted feet, automatic hip drop), phase-driven gaits whose stance feet move at
+  `GAIT_SPEED`, optional arm IK, twist bones derived from hand/upper-arm/thigh roll.
+* `deform_gate_heroes.py` compares the source and repaired weights with linear-blend skinning on
+  extreme poses and every baked clip (region volume, twist-ring radius, inverted triangles).
+* `anim-forge.mjs` appends the new bones after the 23 forge joints (existing joint indices, inverse
+  binds and rest transforms unchanged), rewrites `JOINTS_0`/`WEIGHTS_0`, stores rotations as
+  normalized int16 quaternions (60 fps for gaits and strikes, 30 fps elsewhere) and writes
+  `anim-forge-report.json` (sizes, skin audit, gate, foot speeds, clip durations and contact times).
+
+`verify_refinement.py` compares animation accessors with the pre-anim-forge source, so it no longer
+applies to the shipped files.
