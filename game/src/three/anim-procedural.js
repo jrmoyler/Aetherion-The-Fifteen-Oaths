@@ -14,7 +14,7 @@ const _v = new Vector3(), _v2 = new Vector3(), _fwd = new Vector3(), _left = new
 const _f = { L: new Vector3(), R: new Vector3() }, _t = new Vector3(), _n = new Vector3(), _pole = new Vector3();
 
 export class ProceduralPose {
-  constructor(root, rig, clips, { quality = 'high', humanoid = true } = {}) {
+  constructor(root, rig, clips, { quality = 'high', humanoid = true, extraBones = [], baked = false } = {}) {
     this.root = root; this.rig = rig; this.humanoid = humanoid;
     this.full = quality !== 'low';
     // The mixer only rewrites a property when its animated value changed since the last frame, so anything this
@@ -22,7 +22,9 @@ export class ProceduralPose {
     // mixer evaluates and restored before the next evaluation; untracked helper bones thus stay at bind + spring.
     const touched = new Set([rig.hips, ...rig.spine, rig.neck, rig.head].filter(Boolean));
     for (const side of ['L', 'R']) { const l = rig.legs[side]; if (l) { touched.add(l.thigh); touched.add(l.shin); touched.add(l.foot); } }
-    for (const chain of rig.springs) for (const b of chain) touched.add(b);
+    const chains = baked ? [] : rig.springs;
+    for (const chain of chains) for (const b of chain) touched.add(b);
+    for (const bone of extraBones) touched.add(bone);
     this.rest = [...touched].map(b => ({ b, q: b.quaternion.clone(), p: b.position.clone() }));
     void clips;
     // Lean / flinch / look springs.
@@ -30,7 +32,7 @@ export class ProceduralPose {
     this.hitP = new Spring(150, 11); this.hitR = new Spring(150, 11);
     this.look = { yaw: 0, pitch: 0, w: 0 };
     this.ik = { w: 0, drop: 0, off: { L: 0, R: 0 } };
-    this.springs = rig.springs.map(chain => chain.map(b => ({ b, tip: null, vel: new Vector3(), p: springParams(norm(b.name)), child: b.children.find(c => c.isBone) ?? null })));
+    this.springs = chains.map(chain => chain.map(b => ({ b, tip: null, vel: new Vector3(), p: springParams(norm(b.name)), child: b.children.find(c => c.isBone) ?? null })));
     this.lastForward = 0;
     this.lastLateral = 0;
     this.landing = new Spring(240, 23);
@@ -108,7 +110,7 @@ export class ProceduralPose {
     }
     if (!this.full || !o.near) { this.look.w = 0; this.ik.w = 0; return; }
     this.lookAt(dt, o, alive);
-    if (this.humanoid && rig.biped) this.feet(dt, o, alive);
+    if (rig.biped) this.feet(dt, o, alive);
     if (this.springs.length) this.secondary(dt);
   }
 
@@ -148,7 +150,8 @@ export class ProceduralPose {
   feet(dt, o, alive) {
     const rig = this.rig, ik = this.ik;
     const planted = alive && (o.state === 'loco' || o.state === 'land' || o.state === 'emote');
-    const want = planted && o.ground ? (o.ikWeight ?? 1) * (o.speed > 3 ? 0.65 : 1) : 0;
+    const contact = this.humanoid ? 1 : 1 - (o.actionWeight ?? 0);
+    const want = planted && o.ground ? contact * (o.ikWeight ?? 1) * (o.speed > 3 ? 0.65 : 1) : 0;
     ik.w = damp(ik.w, want, 10, dt);
     if (ik.w < 0.01 || !o.ground) { ik.drop = 0; ik.off.L = ik.off.R = 0; return; }
     const baseY = o.baseY;

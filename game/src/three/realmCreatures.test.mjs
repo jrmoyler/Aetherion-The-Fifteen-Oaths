@@ -110,3 +110,22 @@ test('without a canvas (server-side tests) the system still runs and simply leav
   for (let i = 0; i < 5; i++) creatures.update(1 / 30, { x: marsh.center[0] + 300, y: 5, z: marsh.center[1] });
   assert.equal(creatures.stats().animals, 0); creatures.dispose();
 });
+
+test('oath markings change shared hides once and preserve ambient animation data', async () => {
+  const { paintWildCoats } = await import('./wildCoats.js');
+  for (const geometry of [BT.taigaDeerGeo(true), BT.taigaDeerGeo(false), BT.gullGeo(), BT.savannaAnimalGeo(BT.savannaBeasts.giraffe)]) {
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(geometry), new THREE.Mesh(geometry));
+    const { color, position } = geometry.attributes;
+    const before = color.array.slice(), vertices = position.array.slice(), version = color.version;
+    paintWildCoats(group, OATHS[0].palette);
+    assert.equal(color.version, version + 1);
+    assert.notDeepEqual(color.array, before);
+    assert.ok(color.array.every(Number.isFinite));
+    const first = color.array.slice();
+    paintWildCoats(group, OATHS[1].palette);
+    paintWildCoats(group, OATHS[0].palette);
+    assert.deepEqual(color.array, first);
+    assert.deepEqual(position.array, vertices);
+  }
+});

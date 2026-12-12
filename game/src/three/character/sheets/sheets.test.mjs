@@ -141,3 +141,19 @@ test('common field armor leaves the hands and feet clear for each oath and class
     geometry.dispose();
   }
 });
+
+import { residentRecipe } from './residents.js';
+test('sanctuary clothing has finite geometry and normalized joint weights across roles', () => {
+  for (const [role, id] of Object.entries({ warden: '01-ninja', trainer: '05-ninja', quartermaster: '08-ninja',
+    artisan: '04-sorcerer', chronicler: '09-sorcerer', oathkeeper: '11-sorcerer' })) {
+    const recipe = residentRecipe(RECIPES['oath-' + id], role);
+    const { geometry, triangles, hanging } = buildCostume(recipe, { ...rig(), unarmed: true });
+    const { position, normal, skinWeight } = geometry.attributes;
+    assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite), role);
+    assert.ok(hanging > 0 && triangles < 40000, role + ' ' + triangles + ' triangles, ' + hanging + ' hanging');
+    for (let i = 0; i < skinWeight.count; i++) {
+      const sum = skinWeight.getX(i) + skinWeight.getY(i) + skinWeight.getZ(i) + skinWeight.getW(i);
+      if (Math.abs(sum - 1) > .001) assert.fail(role + ' unnormalized vertex ' + i);
+    }
+  }
+});

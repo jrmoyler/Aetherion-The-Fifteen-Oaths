@@ -111,7 +111,7 @@ export class Actor {
     const reach = (this.radius ?? 0.4) + (target?.radius ?? 0.45) * (target?.root?.scaling?.x || 1) + 0.15;
     const dist = lungeDistance(clip === 'attack' ? 'attack' : clip, gap, reach);
     const dur = body.animator.clips?.get?.(clip)?.duration ?? 0.6;
-    startLunge(this, dist, contactTime(clip) ?? dur * 0.35, dur);
+    startLunge(this, dist, body.animator.strikeLunge?.(clip)?.contact ?? contactTime(clip) ?? dur * 0.35, dur);
   }
   /** facing helper for combat (local player) */
   faceToward(x, z, dur) { if (this.controller) this.controller.faceToward(x, z, dur); else this.targetRy = Math.atan2(x - this.root.position.x, z - this.root.position.z); }

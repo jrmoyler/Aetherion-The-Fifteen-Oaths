@@ -19,6 +19,7 @@ import { discoverRig, splitClip } from './anim-rig.js';
 import { footPhase, strikeContact } from './anim-analysis.js';
 import { locomotionWeights, phaseRate, damp, smooth01, clamp } from './anim-blend.js';
 import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
+import { DenizenMotion, creatureClips } from './creature-motion.js';
 import { ProceduralPose } from './anim-procedural.js';
 
 const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco' };
@@ -61,9 +62,10 @@ export class AnimGraph {
     this.combo = new ComboTracker();
     this.rig = discoverRig(root);
     this.humanoid = this.kind !== 'mob' && this.rig.biped;
-    this.mask = this.humanoid && this.rig.upper.size ? this.rig.upper : null;
+    this.denizen = this.kind === 'player' ? null : new DenizenMotion(this.rig, opts.creature, opts.role);
+    this.mask = (this.humanoid || (this.rig.biped && opts.creature)) && this.rig.upper.size ? this.rig.upper : null;
     const raw = gltf.animations ?? [];
-    const clips = this.kind === 'mob' ? raw : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
+    const clips = this.kind === 'mob' ? creatureClips(raw) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
     this.gltfScene = gltf.scene;
     this.clips = new Map(clips.map(c => [c.name.toLowerCase(), c]));
     this.mixer = new AnimationMixer(root);
@@ -83,7 +85,13 @@ export class AnimGraph {
     // action layer: [{name, e, t, w, target, rate, loop, dur, speed, ending}]
     this.slots = [];
     this.move = 0; // 0 = full-body actions, 1 = upper-body only (smoothed from locomotion)
-    this.proc = new ProceduralPose(root, this.rig, clips, { quality: this.quality, humanoid: this.humanoid });
+    // Serpent tails carry the slither, and wraith cloth already has baked
+    // flutter. Adding loose appendage gravity pulls both through the floor.
+    const baked = ['serpent', 'wraith'].includes(this.denizen?.family);
+    this.proc = new ProceduralPose(root, this.rig, clips, {
+      quality: this.quality, humanoid: this.humanoid,
+      extraBones: this.denizen?.joints.values(), baked,
+    });
     this.lunge = null;
     this.evaluate(0);
   }
@@ -176,7 +184,7 @@ export class AnimGraph {
   }
 
   /** Presentation lunge (body-space metres along +Z) for a strike; read by juice-react via actor._lunge. */
-  strikeLunge(clipName) { const c = this.clips.get(clipName); return c ? { clip: clipName, dur: c.duration, contact: contactTime(clipName) ?? c.duration * 0.35 } : null; }
+  strikeLunge(clipName) { const c = this.clips.get(clipName); return c ? { clip: clipName, dur: c.duration, contact: contactTime(clipName) ?? c.duration * (this.denizen?.contact ?? .35) } : null; }
 
   clearActions(fadeTime = 0.1) {
     for (const s of this.slots) { fadeTo(s, 0, fadeTime); s.ending = true; }
@@ -290,6 +298,13 @@ export class AnimGraph {
     this.mixer.update(0);
     this.proc.capture();
     if (dt > 0) {
+      this.denizen?.apply(this, dt, top, A);
+      if (this.strikeLights) {
+        const phase = live?.name === 'attack' ? live.t / live.dur : 1;
+        const impact = this.denizen.contact;
+        const charge = phase < impact ? smooth01(phase / impact) : smooth01((impact + .18 - phase) / .18);
+        for (const { material, idle } of this.strikeLights) material.emissiveIntensity = idle * (1 + charge * 1.65);
+      }
       this.proc.apply(dt, {
         state: this.state, speed: this.speed, forward: this.forward, lateral: this.lateral,
         yawVel: this.yawVel, lookAt: this.lookAt, lookWeight: this.lookWeight,
@@ -316,7 +331,7 @@ export class AnimGraph {
     this.combatW = damp(this.combatW, this.combatHold > 0 ? 1 : 0, 3, dt);
     const pivot = this.speed < 0.35 ? smooth01((Math.abs(this.yawVel) - 0.9) / 2.2) * 0.75 : 0;
     this.turnW = damp(this.turnW, pivot, 10, dt);
-    const target = locomotionWeights({ speed: this.speed, forward: this.forward ?? (this.backwards ? -1 : 1), lateral: this.lateral ?? 0, combat: this.combatW, turn: this.turnW }, has);
+    const target = locomotionWeights({ speed: this.speed, forward: this.forward ?? (this.backwards ? -1 : 1), lateral: this.lateral ?? 0, combat: this.combatW, turn: this.turnW }, has, this.denizen?.gait);
     // Smooth each clip's weight so direction flips cross through the blend instead of popping.
     const lw = this.locoW;
     for (const k in target) if (!(k in lw)) lw[k] = 0;
@@ -324,7 +339,7 @@ export class AnimGraph {
     for (const k in lw) { lw[k] = dt > 0 ? damp(lw[k], target[k] ?? 0, 12, dt) : (target[k] ?? 0); if (lw[k] < 1e-3 && !(k in target)) delete lw[k]; else sum += lw[k]; }
     if (sum <= 0) return;
     const turnRate = Math.abs(this.yawVel) * 0.55 * this.turnW;
-    const rate = phaseRate(lw, this.gaitDur, this.speed, turnRate * GAIT_SPEED.walk);
+    const rate = phaseRate(lw, this.gaitDur, this.speed, turnRate * (this.denizen?.gait?.walk ?? GAIT_SPEED.walk), this.denizen?.gait);
     this.phase = (this.phase + rate * dt) % 1;
     this.idleT += dt;
     for (const k in lw) {
@@ -353,6 +368,7 @@ export function installAnimGraph(body, gltf, opts = {}) {
     // The replaced animator's idle must not keep a binding on the skeleton.
     old.interval = Infinity;
   }
+  graph.strikeLights = body.strikeLights;
   body.animator = graph;
   const dispose = body.dispose.bind(body);
   body.dispose = () => { graph.dispose(); dispose(); };

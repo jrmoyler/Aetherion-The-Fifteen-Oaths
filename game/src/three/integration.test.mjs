@@ -23,16 +23,59 @@ test('Matrix impacts propagate in the local Biome Triad window and expire',()=>{
   assert.equal(scene.children.length,0);
 });
 
-test('all four residents retain a skeleton and both gesture and idle tracks',()=>{
-  let size=0;
-  for(const name of ['Mage','Knight','Rogue_Hooded','Barbarian']){
-    const data=readFileSync(new URL('../../public/assets/residents/'+name+'.glb',import.meta.url));
-    size+=data.length;
-    const model=JSON.parse(data.subarray(20,20+data.readUInt32LE(12)));
-    assert.equal(model.scenes[0].extras.aetherion.presentation,'authored-v1');
-    assert.ok(model.skins[0].joints.length>20);
-    assert.deepEqual(model.animations.map(a=>a.name).sort(),['idle','interact']);
-    assert.ok(model.animations.every(a=>a.channels.length>20));
+const { NPC_ROLES, CREATURES } = await import('@shared/creatures.js');
+const { OATHS } = await import('@shared/oaths.js');
+const { residentClass, dressDenizen } = await import('./denizens.js');
+const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+const { Bone, Group } = await import('three');
+const asset = path => readFileSync(new URL('../../public/assets/' + path, import.meta.url));
+function glb(path) {
+  const data = asset(path + '.glb');
+  return JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)));
+}
+
+test('all sanctuary roles retain animated idle and interaction on each native rig', () => {
+  for (const oath of OATHS) for (const cls of new Set(NPC_ROLES.map(residentClass))) {
+    const model = glb('characters/' + oath.id + '-' + cls);
+    assert.ok(model.skins[0].joints.length > 20);
+    for (const name of ['idle', 'interact']) {
+      assert.ok(model.animations.find(a => a.name === name)?.channels.length > 20);
+    }
   }
-  assert.ok(size<1300000);
+});
+
+test('each role and creature has a fitted Blender set and isolated materials', async () => {
+  const data = asset('denizens.glb');
+  assert.ok(data.length < 2e6);
+  const kit = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '');
+  const files = new Set(JSON.parse(asset('creatures/manifest.json')).map(e => e.id));
+  const check = (desc, path, key) => {
+    const rig = glb(path);
+    const root = new Group(), sockets = {};
+    root.scale.setScalar(2.6);
+    root.rotation.y = .87;
+    for (const id of rig.skins[0].joints) {
+      const bone = sockets[rig.nodes[id].name] = new Bone();
+      bone.rotation.x = 1;
+      root.add(bone);
+    }
+    const body = { root, sockets, meshes: [] };
+    dressDenizen(body, desc, kit);
+    assert.ok(body.meshes.length >= 2 && body.meshes.length <= 3, key);
+    for (const piece of body.meshes) {
+      assert.ok(piece.name.startsWith(key + '__'));
+      assert.ok(piece.geometry.attributes.uv);
+      assert.ok(piece.material.map && piece.material.normalMap && piece.material.roughnessMap);
+      assert.ok(piece.castShadow && piece.receiveShadow);
+      assert.equal(piece.parent, sockets[piece.name.split('__')[1]]);
+      assert.ok(Math.abs(piece.scale.x - 1) < 1e-6);
+      assert.notEqual(piece.material, kit.scene.getObjectByName(piece.name).material);
+    }
+  };
+  for (const role of NPC_ROLES) check({ kind: 'npc', role, oath: 'oath-01' }, 'characters/oath-01-' + residentClass(role), role);
+  for (const c of CREATURES) {
+    const local = c.archetype + '-' + c.oath;
+    check({ kind: 'mob', model: c.id }, 'creatures/' + (files.has(local) ? local : c.archetype), c.role === 'boss' ? c.id : c.archetype);
+  }
 });

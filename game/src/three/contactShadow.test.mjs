@@ -45,3 +45,23 @@ test('shadow chooses an accessible platform above water and skips culled actors 
   assert.equal(calls, afterLanding); assert.equal(shadow.mesh.visible, false);
   shadow.dispose();
 });
+
+test('boss contact follows scaled animated toes, fades on lift and respects the near budget', () => {
+  const scene = new Group(), root = new Group(), toe = new Group();
+  scene.add(root); root.add(toe); root.scale.setScalar(2.4);
+  const actor = { root, visible: true, creature: { archetype:'drake' }, body: { sockets:{ ftoe_L:toe } } };
+  const shadow = addContactShadow(actor,.55,true);
+  const update = () => shadow.update(()=>0,()=>-Infinity,0);
+  toe.position.set(.4,.05,.6);
+  update();
+  assert.ok(shadow.mesh.scale.x > 4);
+  const c = shadow.mesh.material.uniforms.contacts.value[0];
+  assert.ok(c.x>0 && c.y<0 && c.w===1);
+  toe.position.y=1;
+  update();
+  assert.equal(c.w,0);
+  actor.dist=28;
+  update();
+  assert.equal(shadow.mesh.visible,false);
+  shadow.dispose();
+});

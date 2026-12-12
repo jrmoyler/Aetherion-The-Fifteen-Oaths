@@ -12,6 +12,7 @@ import { heldWeaponIndices } from './weapon-islands.js';
 import { applyTailoring } from './tailoring.js';
 import { distributeTwist } from './kernel.js';
 import { bindDigits, registerDigits } from './digits.js';
+import { residentRecipe } from './residents.js';
 import { recipeFor } from './recipes/index.js';
 import { probeRim } from '../../char-material-rim.js';
 
@@ -85,13 +86,13 @@ function hideBaked(body, rig, recipe) {
 
 /** Dress a body from its sheet recipe. Returns a handle, or null when the hero has no recipe or no usable rig. */
 export function wearSheet(body, desc, quality = 'high') {
-  const recipe = sheetRecipe(desc); if (!recipe) return null;
+  const recipe = residentRecipe(sheetRecipe(desc), desc.kind === 'npc' ? desc.role : null); if (!recipe) return null;
   const rig = rigOf(body); if (!rig) return null;
   rig.H = body.groom?.H;
   rig.unarmed = Boolean(desc.noWeapon);
   let variants = built.get(rig.mesh.geometry);
   if (!variants) { variants = new Map(); built.set(rig.mesh.geometry, variants); }
-  const key = `${recipe.id}|${quality}|${(rig.H ?? 0).toFixed(3)}|${rig.J.head.y.toFixed(3)}|${rig.unarmed}`;
+  const key = `${recipe.id}|${quality}|${(rig.H ?? 0).toFixed(3)}|${rig.J.head.y.toFixed(3)}|${rig.unarmed}|${recipe.role ?? 'hero'}`;
   if (!variants.has(key)) {
     const digits = registerDigits(rig);
     const costume = { ...buildCostume(recipe, rig, quality), digits };

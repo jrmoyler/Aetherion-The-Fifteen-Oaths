@@ -15,7 +15,7 @@ Regions are the vertices whose dominant weight is a given deform bone. "Torso-fr
 gated hard: any of them losing more than LOSS_MAX of its volume fails the clip, as does any
 inverted triangle anywhere on the organic skin.
 
-  /opt/blender-venv/bin/python tools/blender/creatures/deform_gate.py <id> [...]   # prints a table
+  blender -b -t 2 --python-exit-code 1 -P tools/blender/creatures/deform_gate.py -- <id> [...]   # prints a table
 """
 import os
 import sys
@@ -265,7 +265,7 @@ def corrective_pass(arm, mesh_ob, actions, iters=30, rings=3, smooth_iters=4, lo
     for act, f in frames:
         if ad.action != act:
             ad.action = act
-            if act.slots:
+            if getattr(act, 'slots', None):
                 ad.action_slot = act.slots[0]
         bpy.context.scene.frame_set(f)
         mats.append(skin_mats(arm, mesh_ob, g.bones))
@@ -582,7 +582,7 @@ def gate_glb(path):
         a = acts[clip]
         if ad.action != a:
             ad.action = a
-            if a.slots:
+            if getattr(a, 'slots', None):
                 ad.action_slot = a.slots[0]
         bpy.context.scene.frame_set(f)
 
@@ -604,11 +604,14 @@ def table(cid, rep):
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     out = os.environ.get("FORGE_OUT", os.path.join(here, "..", "..", "..", "game", "public", "assets", "creatures"))
-    ids = [a for a in sys.argv[1:] if not a.startswith("--")]
+    args = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else sys.argv[1:]
+    ids = [a for a in args if not a.startswith("--")]
+    if not ids:
+        raise ValueError("Expected one or more creature IDs, e.g. hound drake")
     res = {}
     for cid in ids:
         rep = gate_glb(os.path.join(out, f"{cid}.glb"))
         res[cid] = rep
         print(table(cid, rep), flush=True)
-    if "--json" in sys.argv:
+    if "--json" in args:
         print(json.dumps(res))

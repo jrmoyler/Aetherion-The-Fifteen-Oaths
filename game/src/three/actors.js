@@ -17,11 +17,7 @@ import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
-// KayKit residents keep their own armature and gesture clips. Story leads
-// retain the original Oath silhouettes and animation graph.
-const residents = new Map([
-  ['warden', 'Knight'], ['artisan', 'Mage'], ['trainer', 'Barbarian'], ['quartermaster', 'Rogue_Hooded'],
-]);
+import { residentClass, dressDenizen } from './denizens.js';
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
 const CAPS = { low: { visible: 10, shadows: 0 }, medium: { visible: 24, shadows: 8 }, high: { visible: 70, shadows: 16 }, ultra: { visible: 110, shadows: 24 } };
@@ -165,23 +161,24 @@ function createActors(ctx) {
     });
   }
   async function tryUpgrade(actor, desc) {
+    const resident = actor.kind === 'npc';
+    if (resident) desc = { ...desc, role: actor.title, cls: residentClass(actor.title), noWeapon: true };
     let url = null;
     if (actor.kind === 'mob') { const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
-    else url = assets.characterUrl(outfitKey(actor.oath, actor.cls));
+    else url = assets.characterUrl(outfitKey(actor.oath, desc.cls));
     if (!url) return;
-    const resident = actor.kind === 'npc' && residents.get(actor.title);
-    const local = resident && assets.base + 'residents/' + resident + '.glb';
-    let container = local && await assets.load(local);
-    const useResident = !!container;
-    if (useResident) url = local;
-    else container = await assets.load(url);
+    const [container, wardrobe] = await Promise.all([
+      assets.load(url),
+      resident || actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null,
+    ]);
     if (!container) { if (actor.isSelf) throw new Error('Your character model could not load. Please retry when connected.'); return; }
     if (actor.disposed || actor.bodyUrl === url) return;
     try {
       const nb = factory.createGltf(container, desc, actor.root);
+      if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe);
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
-      if (!useResident) try { installAnimGraph(nb, container, { kind: actor.kind, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
+      try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
       const old = actor.body;
       // Promote assets without resetting an in-flight jump, cast, visibility or fade.
       const previous = old?.animator;
@@ -196,6 +193,7 @@ function createActors(ctx) {
       nb.setVisible(actor.visible);
       nb.setFade(actor === player ? 1 : actor.fade);
       shadowSet.delete(actor); removeShadows(old);
+      if (actor !== player) removeShadows(nb); // Wait for the distance-sorted caster budget.
       old?.dispose();
       actor.body = nb; actor.bodyUrl = url; actor.radius = nb.radius;
       if (actor === player) { if (controller) controller.actor = player; addShadows(nb); }
@@ -212,7 +210,7 @@ function createActors(ctx) {
   function spawn(st, local = false) {
     if (entities.has(st.id)) return entities.get(st.id);
     const a = new Actor(scene, st, { actionTime });
-    if (!ctx.quality?.shadows) a.contactShadow = addContactShadow(a, a.creature?.radius ?? .55);
+    a.contactShadow = addContactShadow(a, a.creature?.radius ?? .55, !!ctx.quality?.shadows);
     a.local = local;
     if (st.x != null) { a.root.position.set(st.x, st.y ?? heightAt(st.x, st.z), st.z); a.prevX = st.x; a.prevZ = st.z; }
     makeBody(a);
@@ -243,7 +241,7 @@ function createActors(ctx) {
     const ch = character ?? ctx.character ?? { name: 'Wayfarer', oath: previewOath.id, cls: 'ninja' };
     const st = { id: selfId ?? 'self', k: 'p', name: ch.name, oath: ch.oath, cls: ch.cls, lvl: 1, hp: CLASSES[ch.cls]?.hp ?? 120, mhp: CLASSES[ch.cls]?.hp ?? 120 };
     player = new Actor(scene, st, { isSelf: true, actionTime });
-    if (!ctx.quality?.shadows) player.contactShadow = addContactShadow(player, player.creature?.radius ?? .55);
+    player.contactShadow = addContactShadow(player, .55, !!ctx.quality?.shadows);
     makeBody(player);
     player.body.setFade(1);
     controller = new PlayerController(ctx, player, () => orbit.yaw);
@@ -367,8 +365,10 @@ function createActors(ctx) {
     switch (e.type) {
       case 'npc': {
         const npc = api.get(e.npc);
-        if (npc?.bodyUrl?.includes('/residents/') && !orbit.reducedMotion)
+        if (npc?.kind === 'npc' && npc.bodyUrl && !orbit.reducedMotion) {
+          noteLook(npc, player?.id, 3);
           npc.body.animator.playAnim('interact', { blend: .18 });
+        }
         break;
       }
       case 'fail':
@@ -561,8 +561,7 @@ function createActors(ctx) {
         a.fade -= dt * 2; a.body?.setFade(Math.max(0, a.fade));
         if (a.fade <= 0) { pending.push(a); continue; }
       }
-      a.contactShadow?.update(shadowGround, shadowWater, now, a.fade);
-      if (!a.visible || !a.body) continue;
+      if (!a.visible || !a.body) { a.contactShadow.mesh.visible = false; continue; }
       // animation LOD
       const d = a.dist;
       a.body.animator.interval = d < 22 ? 0 : d < 45 ? 1 / 30 : d < 80 ? 1 / 15 : 1 / 8;
@@ -573,15 +572,16 @@ function createActors(ctx) {
         const m = applyReaction(a, dt, hs);
         if (m !== (a._jxFade ?? 1)) { a._jxFade = m; a.body.setFade(Math.max(0, a.fade) * m); }
       }
+      a.contactShadow.update(shadowGround, shadowWater, now, a.fade);
     }
     for (const a of pending) finalize(a);
     pending.length = 0;
     if (player?.body) {
-      player.contactShadow?.update(shadowGround, shadowWater, now);
       const hs = ctx.juice?.animScale?.(player) ?? 1;
       player.body.animator.interval = 0; feedGraph(player, true);
       player.body.animator.update(dt * hs); if (!player.alive) player.deadT += dt;
       applyReaction(player, dt, hs);
+      player.contactShadow?.update(shadowGround, shadowWater, now);
       // camera pulled into the body (walls, corners): fade instead of clipping the near plane
       const bf = orbit.bodyFade ?? 1;
       if (bf < 1 || player.nearFaded) { player.body.setFade(Math.min(player.fade ?? 1, bf)); player.nearFaded = bf < 1; }

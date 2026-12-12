@@ -17,16 +17,28 @@ const DETAIL = /* glsl */`
   float macro = csFbm(vCsP * 4.6 + 1.7) * .5 + .5;      // hand-sized patches: soot, kiln flashing, handling
   float mid = csFbm(vCsP * 27.);                         // finger-sized mottling
   float fine = csNoise(vCsP * 150.);
+  // Damask floats follow the bind-space warp. Evaluate the pixel footprint
+  // before the material branch so derivatives remain valid at cloth seams.
+  vec3 jacquardP = vCsP * vec3(10., 7., 10.);
+  float jacquardPixel = length(fwidth(jacquardP));
   if (kind < .5) {            // dyed twill: subpixel yarns integrate to the dye colour
     vec3 q = vCsP * 2100.;
+    // Blend the front and side looms across the roll of a sleeve. Resolve
+    // the lattice only while its narrowest threads span enough pixels.
+    float jacquardLOD = 1. - smoothstep(.045, .18, jacquardPixel);
+    vec3 scroll = cos(6.283185 * jacquardP + mid * .36);
+    vec2 lobes = scroll.xz + scroll.y + .34 * (2. * scroll.xz * scroll.xz - 1.) * scroll.y;
+    vec2 silk = 1. - smoothstep(vec2(.035), vec2(.16 + 3. * jacquardPixel), abs(lobes));
+    float brocade = mix(silk.x, silk.y, smoothstep(.25, .92, abs(vCmN.x))) * jacquardLOD;
+    diffuseColor.rgb *= 1. + vec3(.33, .27, .2) * brocade;
     float warp = sin(q.x + q.y * .62 + q.z * .8);
     float weft = sin(q.y * 1.3 - q.x * .2 + q.z * .4);
     float resolved = csLod(vCsP, .0025);
     float yarn = mix(warp, weft, .35) * resolved;
     float slub = csNoise(vCsP * vec3(40., 260., 40.)) * lod;
-    csH = yarn * .065 + slub * .06 + mid * .1;
+    csH = brocade * .28 + yarn * .065 + slub * .06 + mid * .1;
     diffuseColor.rgb *= .98 + (macro - .5) * .07 + mid * .034 + yarn * .036;
-    roughnessFactor = clamp(roughnessFactor + slub * .025, .66, .98);
+    roughnessFactor = clamp(roughnessFactor - .14 * brocade + slub * .025, .66, .98);
   } else if (kind < 1.5) {    // fired ceramic: pitted, chipped pale at the rims, flashed dark by the kiln
     float pits = smoothstep(.45, .8, csNoise(vCsP * 95.)) * csLod(vCsP, .02), pores = smoothstep(.5, .9, csNoise(vCsP * 300.)) * lod;
     float chip = smoothstep(.5, .62, csFbm(vCsP * 34. + 9.));
@@ -69,7 +81,7 @@ const DETAIL = /* glsl */`
     roughnessFactor = clamp(roughnessFactor + tarnish * .3 + brush * .05, .12, .8);
   } else if (kind < 9.5) {    // wood: long grain with rings and the odd knot
     vec3 g = vCsP * vec3(70., 7., 70.); float ringv = fract(length(g.xz + csFbm(vCsP * 9.) * 1.8) * 1.3);
-    float grain = csNoise(vCsP * vec3(700., 30., 700.)) * lod, line = smoothstep(.0, .12, ringv) * smoothstep(.55, .2, ringv);
+    float grain = csNoise(vCsP * vec3(700., 30., 700.)) * lod, line = smoothstep(.0, .12, ringv) * (1. - smoothstep(.2, .55, ringv));
     csH = line * .7 + grain * .35;
     diffuseColor.rgb *= .62 + line * .42 + grain * .1 + macro * .12;
     roughnessFactor = clamp(roughnessFactor + line * .12, .4, .95);
@@ -211,7 +223,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-10|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-11|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 
