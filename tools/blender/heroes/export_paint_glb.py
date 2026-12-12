@@ -37,8 +37,14 @@ def main():
     art = {'attributes': attrs, 'indices': w.acc(inv.astype(np.uint32), 'SCALAR', 34963), 'material': len(d['materials']) - 1}
     keep = weapon_indices(g).astype(np.uint32)
     weap = dict(prim); weap['indices'] = w.acc(keep, 'SCALAR', 34963)
-    # The painted face carries its own eyes; the old iris/pupil shells would stare out of it.
-    d['meshes'][0]['primitives'] = [art] + ([weap] if len(keep) else [])
+    # The eyes stay real geometry, the iris tinted like the art's; the painted face is registered on them.
+    import json
+    hero = json.loads((Path(__file__).resolve().parent / 'heroes.json').read_text()).get(Path(base).stem.split('.')[0], {})
+    eyes = d['meshes'][0]['primitives'][1:3]
+    if 'iris_srgb' in hero:
+        lin = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in hero['iris_srgb']]
+        d['materials'][eyes[0]['material']]['pbrMetallicRoughness']['baseColorFactor'] = lin + [1]
+    d['meshes'][0]['primitives'] = [art] + ([weap] if len(keep) else []) + eyes
     d['scenes'][d.get('scene', 0)].setdefault('extras', {})['aetherion'] = {'presentation': 'authored-v1', 'source': 'turnaround-art'}
     w.save(out)
     print('WROTE', out, 'verts', len(src), 'tris', len(inv) // 3)

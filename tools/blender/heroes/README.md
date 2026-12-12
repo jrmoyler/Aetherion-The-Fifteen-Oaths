@@ -1,0 +1,22 @@
+# Heroes from turnaround art (Blender 5.3.1, local only)
+
+Builds a hero GLB from its concept sheet in `assets/references/<ref>/original.png`. Nothing leaves the machine.
+Per-hero settings (reference, height, eye landmarks in the face panel, iris and collar-lining colours) live in `heroes.json`.
+
+```
+PY=/opt/blender/blender-5.3.1-linux-x64/5.3/python/bin/python3.13
+BL=/opt/blender/blender-5.3.1-linux-x64/blender
+# 1. cut the sheet into views and masks
+$PY art_masks.py reference-088 work/art
+# 2. fit the rigged base mesh to the art's outline in every view (skin and clips untouched)
+$PY reshape_base.py base/oath-02-sorcerer.glb work/art 2.02 base/oath-02-sorcerer.reshaped.glb 14
+# 3. project the art onto the reshaped mesh and bake a 2048 albedo
+$BL -b --factory-startup -noaudio --python-exit-code 1 -P paint_base.py -- base/oath-02-sorcerer.reshaped.glb work/art 2.02 work/paint
+# 4. write the authored-v1 GLB the game loads instead of the code-built costume
+$PY export_paint_glb.py base/oath-02-sorcerer.reshaped.glb work/paint ../../../game/public/assets/characters/oath-02-sorcerer.glb
+# 5. look at it in the game: front, side, back and a walk frame
+cd ../../../game && node qa/hero-shot.mjs /tmp/hero.png oath-02-sorcerer front side rear front:walk:9
+```
+
+`base/oath-02-sorcerer.glb` is the untouched original; `art_hull.py`, `bake_art.py` and `export_art_glb.py` hold the
+first, visual-hull approach (kept for its helpers).

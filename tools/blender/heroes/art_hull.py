@@ -33,7 +33,7 @@ def load(d, face=False):
     return out
 
 
-def calibrate(views, H):
+def calibrate(views, H, eyes=None):
     """Scale from the figure height; horizontal offset from the head (front/back) or feet (side, 3/4)."""
     for name, v in views.items():
         if name == 'face':
@@ -45,7 +45,17 @@ def calibrate(views, H):
         # Every view is registered on the skull: its centre is x = 0, z = SKULL_Z in the rig.
         cols = np.where(m[v['top'] + 6:v['top'] + 30].any(0))[0]
         v['cu'] = (cols[0] + cols[-1]) / 2 - v['s'] * (np.array([0, 0, SKULL_Z]) @ r)
-    if 'face' in views:
+    if 'face' in views and eyes is not None:
+        # The portrait, registered on the eyes: art pupils (px) onto the rig's eye centres (m).
+        (pl, pr), (ml, mr) = eyes
+        p = views['face']
+        pl, pr, ml, mr = map(np.asarray, (pl, pr, ml, mr))
+        p['s'] = np.linalg.norm(pr - pl) / abs(mr[0] - ml[0])
+        p['c'], p['r'] = axes(0.)
+        mid_px, mid_m = (pl + pr) / 2, (ml + mr) / 2
+        p['cu'] = mid_px[0] - p['s'] * mid_m[0]
+        p['bottom'] = mid_px[1] + p['s'] * mid_m[1]
+    elif 'face' in views:
         # The portrait: same front camera, larger scale. Register on skull top and skull width.
         f, p = views['front'], views['face']
         def skull(v, span):
@@ -138,7 +148,7 @@ def surface(occ, grid, vox):
     return verts.astype(np.float32), faces.astype(np.int32), normals.astype(np.float32)
 
 
-def colour(views, verts, normals, vox):
+def colour(views, verts, normals, vox, edge_px=4, part=None, sharp=6, mirror_w=.5):
     """Blend each view where the surface faces it and is not hidden from it (splat depth test)."""
     acc = np.zeros((len(verts), 3)); wsum = np.zeros(len(verts))
     flip = np.array([-1., 1., 1.])
@@ -157,26 +167,42 @@ def colour(views, verts, normals, vox):
         np.maximum.at(zbuf, (wi, ui), depth)
         zbuf = ndi.maximum_filter(zbuf, 3)
         visible = depth > zbuf[wi, ui] - 2.5 * vox
+        # Where one body part overlaps another in this view (a sleeve over the vest) the art's edge and
+        # the mesh's edge never line up exactly: take nothing from this view near those borders.
+        edge = np.zeros((h, wd), bool)
+        if part is not None and name != 'face':
+            order = np.argsort(depth)
+            pm = np.full((h, wd), -1); pm[wi[order], ui[order]] = part[order]
+            pm = ndi.grey_dilation(pm, 2)
+            b = np.zeros((h, wd), bool)
+            for dy, dx in ((0, 1), (1, 0)):
+                q = np.roll(pm, (dy, dx), (0, 1))
+                b |= (pm >= 0) & (q >= 0) & (pm != q)
+            edge = ndi.binary_dilation(b, iterations=edge_px)
         facing = np.clip(N @ v['c'], 0, 1)
-        weight = facing ** 6 * visible * {'three_quarter': .6, 'side': 1., 'front': 1.6, 'back': 1.6, 'face': 12.}[name] * (1. if sgn > 0 else .5)
+        weight = facing ** sharp * visible * ~edge[wi, ui] * {'three_quarter': .6, 'side': 1., 'front': 1.6, 'back': 1.6, 'face': 6.}[name] * (1. if sgn > 0 else mirror_w)
         if name == 'face':
-            weight *= np.clip((P[:, 1] - (v['bottom'] - v['mask'].shape[0] * .78) / v['s']) / .04, 0, 1) * 0 + (P[:, 1] > 1.6)
+            weight *= (P[:, 1] > 1.6) & (facing > .55)
         col, inside = sample(v['rgb'], u, w)
         msk, _ = sample(inner[name], u, w)
         weight = weight * inside * msk
+        # The masks keep the floor shadow round the feet: down there only dark cloth and leather count.
+        weight = weight * ~((P[:, 1] < .12) & (col.mean(1) > .45))
         acc += col * weight[:, None]; wsum += weight
     missing = wsum < 1e-4
     col = acc / np.maximum(wsum, 1e-6)[:, None]
     return col.astype(np.float32), missing, wsum
 
 
-def fill(col, wsum, faces, n):
+def fill(col, wsum, faces, n, part=None):
     """Diffuse colour into weakly seen vertices (crown, armpits, under the hem) from their neighbours."""
     from scipy import sparse
     e = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    if part is not None:                                 # never bleed a sleeve onto the vest
+        e = e[part[e[:, 0]] == part[e[:, 1]]]
     A = sparse.coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr()
     A.data[:] = 1
-    deg = np.asarray(A.sum(1)).ravel()
+    deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
     conf = np.clip(wsum / .05, 0, 1)[:, None]
     c = col * conf; w = conf.copy()
     for _ in range(80):
@@ -203,3 +229,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

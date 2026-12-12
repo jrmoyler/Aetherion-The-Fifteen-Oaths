@@ -62,15 +62,53 @@ hm = high.data
 hv = np.zeros(len(hm.vertices) * 3, np.float32); hm.vertices.foreach_get('co', hv); hv = hv.reshape(-1, 3)
 hn = np.zeros(len(hm.vertices) * 3, np.float32); hm.vertices.foreach_get('normal', hn); hn = hn.reshape(-1, 3)
 
-views = AH.load(masks, face=True); AH.calibrate(views, H)
+import json
+hero = json.loads((HERE / 'heroes.json').read_text()).get(Path(base).stem.split('.')[0], {})
+eyes = None
+if 'face_eyes_px' in hero and len(g.doc['meshes'][0]['primitives']) > 1:
+    ip = g.doc['meshes'][0]['primitives'][1]
+    E = g.accessor(ip['attributes']['POSITION']).astype(np.float64)
+    Ej = g.accessor(ip['attributes']['JOINTS_0'])[:, 0]
+    E = np.einsum('nij,nj->ni', M[Ej], np.c_[E, np.ones(len(E))])[:, :3]
+    # Image right is the character's left (+X): the pupil on the image's left is the character's right eye.
+    eyes = (hero['face_eyes_px'], (E[E[:, 0] < 0].mean(0)[[0, 1]], E[E[:, 0] > 0].mean(0)[[0, 1]]))
+views = AH.load(masks, face=True); AH.calibrate(views, H, eyes)
 print('FACE', {k: round(views['face'][k], 2) for k in ('s', 'cu', 'top', 'bottom')})
-col, missing, wsum = AH.colour(views, hv, hn, .006)
-hf = np.zeros(len(hm.polygons) * 4, np.int32)
-hm.loop_triangles.foreach_get if False else None
 bpy.context.view_layer.objects.active = high
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT')
 ft = np.zeros(len(hm.polygons) * 3, np.int32); hm.polygons.foreach_get('vertices', ft); ft = ft.reshape(-1, 3)
-col = AH.fill(col, wsum, ft, len(hv))
+# Body part of every vertex (0 body, 1 left arm, 2 right arm), carried to the subdivided mesh.
+from scipy.spatial import cKDTree
+def arm(side):
+    return [i for i, nm in enumerate(g.names) if nm.endswith('.' + side) and nm.split('.')[0] in
+            ('upperarm', 'forearm', 'hand', 'upperarm_twist', 'forearm_twist', 'thumb', 'fingers')]
+dom = Jt[np.arange(len(Jt)), Wt.argmax(1)]
+part_low = np.where(np.isin(dom, arm('L')), 1, np.where(np.isin(dom, arm('R')), 2, 0))
+part = part_low[cKDTree(PA).query(hv)[1]]
+col, missing, wsum = AH.colour(views, hv, hn, .006, part=part, sharp=12, edge_px=8)
+col = AH.fill(col, wsum, ft, len(hv), part)
+# The sheet's boots sit in the floor shadow the masks drop: paint them from the darkest leather tone.
+dark = np.array([.075, .07, .072])
+for side in 'LR':
+    a, b = D[f'foot.{side}'][:3, 3], D[f'toe.{side}'][:3, 3]
+    b = b + (b - a) * .6
+    ab = b - a; tt = np.clip(((hv - a) @ ab) / (ab @ ab), 0, 1)
+    dist = np.linalg.norm(hv - (a + tt[:, None] * ab), axis=1)
+    boot = (dist < .085) & (hv[:, 1] < a[1] + .03)
+    shade = .85 + .3 * np.clip(hn[:, 1], 0, 1)
+    col[boot] = dark * shade[boot, None]
+# The collar's lining faces the neck, so no turnaround view sees it; the face panel shows its colour.
+if 'collar_lining_srgb' in hero:
+    a, b = D['neck'][:3, 3], D['head'][:3, 3]
+    ax = (b - a) / np.linalg.norm(b - a)
+    rel = hv - a; along = rel @ ax
+    radial = rel - along[:, None] * ax
+    rad = np.linalg.norm(radial, axis=1)
+    inward = -(hn * radial).sum(1) / np.maximum(rad, 1e-6)
+    lining = (along > -.16) & (along < .2) & (rad > .075) & (rad < .2) & (inward > .35) & (part == 0)
+    tone = np.clip(.75 + .5 * (hn[:, 1] + 1) / 2, .7, 1.2)
+    col[lining] = np.asarray(hero['collar_lining_srgb']) * tone[lining, None]
+    print('LINING', int(lining.sum()))
 lin = np.where(col <= .04045, col / 12.92, ((col + .055) / 1.055) ** 2.4).astype(np.float32)
 ca = hm.color_attributes.new('art', 'FLOAT_COLOR', 'POINT')
 ca.data.foreach_set('color', np.c_[lin, np.ones(len(lin), np.float32)].ravel())
