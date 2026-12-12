@@ -294,7 +294,7 @@
  "construct": {
   "id": "construct",
   "file": "game/public/assets/creatures/construct.glb",
-  "bytes": 1181608,
+  "bytes": 1650160,
   "animations": [
    "attack",
    "death",
@@ -320,7 +320,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 7944,
+  "tris": 10428,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -394,18 +394,18 @@
   },
   "bones": 26,
   "bbox_min": [
-   -0.87,
-   -0.6,
+   -0.853,
+   -0.619,
    0.005
   ],
   "bbox_max": [
-   0.87,
-   0.494,
-   2.398
+   0.853,
+   0.479,
+   2.392
   ],
-  "height": 2.398,
+  "height": 2.392,
   "faces_plus_z": true,
-  "death_end_height": 0.734,
+  "death_end_height": 0.655,
   "deform": {
    "regions": [
     "chest",
@@ -434,16 +434,16 @@
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 6516,
+   "organic_tris": 8820,
    "clips": {
     "attack": {
      "front_loss": 0.0,
      "front_loss_region": "neck",
      "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "neck",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -456,11 +456,11 @@
     "death": {
      "front_loss": 0.0,
      "front_loss_region": "neck",
-     "front_loss_frame": 12,
+     "front_loss_frame": 13,
      "any_loss": 0.0,
-     "any_loss_region": "neck",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -473,11 +473,11 @@
     "hit": {
      "front_loss": 0.0,
      "front_loss_region": "neck",
-     "front_loss_frame": 11,
+     "front_loss_frame": 9,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "foot_R",
      "max_gain": 0.0,
-     "max_gain_region": "toe_L",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -492,9 +492,9 @@
      "front_loss_region": "neck",
      "front_loss_frame": 50,
      "any_loss": 0.0,
-     "any_loss_region": "head",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "hand_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -507,11 +507,11 @@
     "roar": {
      "front_loss": 0.0,
      "front_loss_region": "neck",
-     "front_loss_frame": 45,
+     "front_loss_frame": 5,
      "any_loss": 0.0,
-     "any_loss_region": "neck",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "chest",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -523,12 +523,12 @@
     },
     "run": {
      "front_loss": 0.0,
-     "front_loss_region": "chest",
+     "front_loss_region": "shoulder_L",
      "front_loss_frame": 2,
      "any_loss": 0.0,
-     "any_loss_region": "chest",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -541,11 +541,11 @@
     "walk": {
      "front_loss": 0.0,
      "front_loss_region": "neck",
-     "front_loss_frame": 5,
+     "front_loss_frame": 21,
      "any_loss": 0.0,
-     "any_loss_region": "neck",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "hand_R",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -577,7 +577,7 @@
  "construct-oath-13": {
   "id": "construct-oath-13",
   "file": "game/public/assets/creatures/construct-oath-13.glb",
-  "bytes": 1348544,
+  "bytes": 2025316,
   "animations": [
    "attack",
    "death",
@@ -603,7 +603,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 6784,
+  "tris": 10274,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -677,18 +677,18 @@
   },
   "bones": 26,
   "bbox_min": [
-   -0.863,
-   -0.591,
-   0.004
+   -0.824,
+   -0.618,
+   0.003
   ],
   "bbox_max": [
-   0.86,
+   0.833,
    0.571,
    2.395
   ],
   "height": 2.395,
   "faces_plus_z": true,
-  "death_end_height": 0.767,
+  "death_end_height": 0.762,
   "deform": {
    "regions": [
     "chest",
@@ -717,14 +717,14 @@
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 5215,
+   "organic_tris": 8664,
    "clips": {
     "attack": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
+     "front_loss_region": "shoulder_L",
      "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "hand_R",
+     "any_loss_region": "forearm_L",
      "max_gain": 0.0,
      "max_gain_region": "thigh_L",
      "flips": 0,
@@ -738,8 +738,25 @@
     },
     "death": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
+     "front_loss_region": "shoulder_L",
      "front_loss_frame": 13,
+     "any_loss": 0.0,
+     "any_loss_region": "hand_L",
+     "max_gain": 0.0,
+     "max_gain_region": "thigh_L",
+     "flips": 0,
+     "flip_frame": null,
+     "flip_bones": [],
+     "min_edge_ratio": 1.0,
+     "max_edge_ratio": 1.0,
+     "p01_edge_ratio": 1.0,
+     "ok": true,
+     "reasons": []
+    },
+    "hit": {
+     "front_loss": 0.0,
+     "front_loss_region": "shoulder_L",
+     "front_loss_frame": 10,
      "any_loss": 0.0,
      "any_loss_region": "hand_R",
      "max_gain": 0.0,
@@ -753,27 +770,10 @@
      "ok": true,
      "reasons": []
     },
-    "hit": {
-     "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 7,
-     "any_loss": 0.0,
-     "any_loss_region": "hand_R",
-     "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
-     "flips": 0,
-     "flip_frame": null,
-     "flip_bones": [],
-     "min_edge_ratio": 1.0,
-     "max_edge_ratio": 1.0,
-     "p01_edge_ratio": 1.0,
-     "ok": true,
-     "reasons": []
-    },
     "idle": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 9,
+     "front_loss_region": "shoulder_L",
+     "front_loss_frame": 23,
      "any_loss": 0.0,
      "any_loss_region": "hand_L",
      "max_gain": 0.0,
@@ -789,10 +789,10 @@
     },
     "roar": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 5,
+     "front_loss_region": "shoulder_L",
+     "front_loss_frame": 52,
      "any_loss": 0.0,
-     "any_loss_region": "hand_R",
+     "any_loss_region": "hand_L",
      "max_gain": 0.0,
      "max_gain_region": "toe_L",
      "flips": 0,
@@ -806,12 +806,12 @@
     },
     "run": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 12,
+     "front_loss_region": "shoulder_L",
+     "front_loss_frame": 2,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "hand_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "shin_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -823,12 +823,12 @@
     },
     "walk": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 12,
+     "front_loss_region": "shoulder_L",
+     "front_loss_frame": 28,
      "any_loss": 0.0,
      "any_loss_region": "hand_L",
      "max_gain": 0.0,
-     "max_gain_region": "foot_R",
+     "max_gain_region": "shin_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -859,7 +859,7 @@
  "construct-oath-14": {
   "id": "construct-oath-14",
   "file": "game/public/assets/creatures/construct-oath-14.glb",
-  "bytes": 1459968,
+  "bytes": 1937232,
   "animations": [
    "attack",
    "death",
@@ -885,7 +885,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 10738,
+  "tris": 13222,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -959,30 +959,25 @@
   },
   "bones": 27,
   "bbox_min": [
-   -0.87,
-   -0.6,
+   -0.853,
+   -0.619,
    0.005
   ],
   "bbox_max": [
-   0.87,
-   0.494,
-   2.398
+   0.853,
+   0.479,
+   2.392
   ],
-  "height": 2.398,
+  "height": 2.392,
   "faces_plus_z": true,
-  "death_end_height": 0.734,
+  "death_end_height": 0.655,
   "deform": {
    "regions": [
     "chest",
-    "foot_L",
-    "foot_R",
     "forearm_L",
     "forearm_R",
-    "hand_L",
-    "hand_R",
     "head",
     "hips",
-    "neck",
     "pendulum",
     "shin_L",
     "shin_R",
@@ -990,26 +985,23 @@
     "shoulder_R",
     "spine1",
     "thigh_L",
-    "thigh_R",
-    "toe_L",
-    "toe_R"
+    "thigh_R"
    ],
    "front_regions": [
     "chest",
-    "neck",
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 8184,
+   "organic_tris": 7022,
    "clips": {
     "attack": {
      "front_loss": 0.0,
-     "front_loss_region": "neck",
+     "front_loss_region": "shoulder_R",
      "front_loss_frame": 20,
      "any_loss": 0.0,
      "any_loss_region": "pendulum",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "chest",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1021,12 +1013,12 @@
     },
     "death": {
      "front_loss": 0.0,
-     "front_loss_region": "neck",
-     "front_loss_frame": 2,
+     "front_loss_region": "shoulder_L",
+     "front_loss_frame": 13,
      "any_loss": 0.0,
      "any_loss_region": "pendulum",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1038,12 +1030,12 @@
     },
     "hit": {
      "front_loss": 0.0,
-     "front_loss_region": "neck",
-     "front_loss_frame": 11,
+     "front_loss_region": "shoulder_R",
+     "front_loss_frame": 7,
      "any_loss": 0.0,
      "any_loss_region": "pendulum",
      "max_gain": 0.0,
-     "max_gain_region": "toe_L",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1055,12 +1047,12 @@
     },
     "idle": {
      "front_loss": 0.0,
-     "front_loss_region": "neck",
+     "front_loss_region": "shoulder_R",
      "front_loss_frame": 50,
      "any_loss": 0.0,
      "any_loss_region": "pendulum",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "head",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1072,12 +1064,12 @@
     },
     "roar": {
      "front_loss": 0.0,
-     "front_loss_region": "neck",
-     "front_loss_frame": 45,
+     "front_loss_region": "shoulder_L",
+     "front_loss_frame": 52,
      "any_loss": 0.0,
      "any_loss_region": "pendulum",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1089,12 +1081,12 @@
     },
     "run": {
      "front_loss": 0.0,
-     "front_loss_region": "chest",
-     "front_loss_frame": 2,
+     "front_loss_region": "shoulder_R",
+     "front_loss_frame": 15,
      "any_loss": 0.0,
      "any_loss_region": "pendulum",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "head",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1106,12 +1098,12 @@
     },
     "walk": {
      "front_loss": 0.0,
-     "front_loss_region": "neck",
-     "front_loss_frame": 21,
+     "front_loss_region": "shoulder_R",
+     "front_loss_frame": 12,
      "any_loss": 0.0,
      "any_loss_region": "pendulum",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_L",
+     "max_gain_region": "chest",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1729,7 +1721,7 @@
  "golem": {
   "id": "golem",
   "file": "game/public/assets/creatures/golem.glb",
-  "bytes": 1582880,
+  "bytes": 2054684,
   "animations": [
    "attack",
    "death",
@@ -1754,7 +1746,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 8038,
+  "tris": 10438,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -1811,18 +1803,18 @@
   },
   "bones": 26,
   "bbox_min": [
-   -1.411,
-   -1.133,
-   -0.033
+   -1.422,
+   -1.043,
+   0.004
   ],
   "bbox_max": [
-   1.404,
-   0.637,
-   3.201
+   1.422,
+   0.889,
+   3.194
   ],
-  "height": 3.201,
+  "height": 3.194,
   "faces_plus_z": true,
-  "death_end_height": 0.895,
+  "death_end_height": 1.134,
   "deform": {
    "regions": [
     "chest",
@@ -1849,16 +1841,16 @@
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 6639,
+   "organic_tris": 9392,
    "clips": {
     "attack": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 4,
+     "front_loss_region": "chest",
+     "front_loss_frame": 8,
      "any_loss": 0.0,
-     "any_loss_region": "thigh_R",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1870,12 +1862,12 @@
     },
     "death": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 18,
+     "front_loss_region": "chest",
+     "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "thigh_R",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "hips",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1887,12 +1879,12 @@
     },
     "hit": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 12,
+     "front_loss_region": "chest",
+     "front_loss_frame": 3,
      "any_loss": 0.0,
      "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1904,12 +1896,12 @@
     },
     "idle": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 13,
+     "front_loss_region": "chest",
+     "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "foot_R",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1921,12 +1913,12 @@
     },
     "roar": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 5,
+     "front_loss_region": "chest",
+     "front_loss_frame": 40,
      "any_loss": 0.0,
      "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1941,9 +1933,9 @@
      "front_loss_region": "shoulder_L",
      "front_loss_frame": 11,
      "any_loss": 0.0,
-     "any_loss_region": "foot_R",
+     "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "hips",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1955,12 +1947,12 @@
     },
     "walk": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 1,
+     "front_loss_region": "chest",
+     "front_loss_frame": 2,
      "any_loss": 0.0,
      "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "shoulder_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -1992,7 +1984,7 @@
  "golem-oath-02": {
   "id": "golem-oath-02",
   "file": "game/public/assets/creatures/golem-oath-02.glb",
-  "bytes": 1546900,
+  "bytes": 1991796,
   "animations": [
    "attack",
    "death",
@@ -2017,7 +2009,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 8966,
+  "tris": 11366,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -2074,18 +2066,18 @@
   },
   "bones": 26,
   "bbox_min": [
-   -1.267,
-   -1.018,
-   -0.029
+   -1.422,
+   -1.043,
+   0.004
   ],
   "bbox_max": [
-   1.261,
-   0.572,
+   1.422,
+   0.889,
    3.194
   ],
   "height": 3.194,
   "faces_plus_z": true,
-  "death_end_height": 0.804,
+  "death_end_height": 1.134,
   "deform": {
    "regions": [
     "chest",
@@ -2112,16 +2104,16 @@
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 7387,
+   "organic_tris": 10184,
    "clips": {
     "attack": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 31,
+     "front_loss_region": "chest",
+     "front_loss_frame": 8,
      "any_loss": 0.0,
-     "any_loss_region": "thigh_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "chest",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2133,12 +2125,12 @@
     },
     "death": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 15,
+     "front_loss_region": "chest",
+     "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "toe_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "hips",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2150,12 +2142,12 @@
     },
     "hit": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 12,
+     "front_loss_region": "chest",
+     "front_loss_frame": 3,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2167,12 +2159,12 @@
     },
     "idle": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
+     "front_loss_region": "chest",
      "front_loss_frame": 20,
      "any_loss": 0.0,
      "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2184,12 +2176,12 @@
     },
     "roar": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 52,
+     "front_loss_region": "chest",
+     "front_loss_frame": 40,
      "any_loss": 0.0,
      "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2204,7 +2196,7 @@
      "front_loss_region": "shoulder_L",
      "front_loss_frame": 11,
      "any_loss": 0.0,
-     "any_loss_region": "toe_L",
+     "any_loss_region": "thigh_R",
      "max_gain": 0.0,
      "max_gain_region": "hips",
      "flips": 0,
@@ -2218,12 +2210,12 @@
     },
     "walk": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
+     "front_loss_region": "chest",
      "front_loss_frame": 2,
      "any_loss": 0.0,
      "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "chest",
+     "max_gain_region": "shoulder_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2254,7 +2246,7 @@
  "golem-oath-05": {
   "id": "golem-oath-05",
   "file": "game/public/assets/creatures/golem-oath-05.glb",
-  "bytes": 1644380,
+  "bytes": 2126008,
   "animations": [
    "attack",
    "death",
@@ -2279,7 +2271,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 8358,
+  "tris": 10758,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -2336,18 +2328,18 @@
   },
   "bones": 26,
   "bbox_min": [
-   -1.346,
-   -1.033,
-   -0.029
+   -1.431,
+   -1.043,
+   0.004
   ],
   "bbox_max": [
-   1.28,
-   0.667,
+   1.422,
+   0.889,
    3.194
   ],
   "height": 3.194,
   "faces_plus_z": true,
-  "death_end_height": 0.831,
+  "death_end_height": 1.134,
   "deform": {
    "regions": [
     "chest",
@@ -2374,16 +2366,16 @@
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 6639,
+   "organic_tris": 9392,
    "clips": {
     "attack": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 30,
+     "front_loss_region": "chest",
+     "front_loss_frame": 8,
      "any_loss": 0.0,
-     "any_loss_region": "hand_R",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_R",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2395,12 +2387,12 @@
     },
     "death": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 15,
+     "front_loss_region": "chest",
+     "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "hand_R",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_R",
+     "max_gain_region": "hips",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2412,12 +2404,12 @@
     },
     "hit": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 11,
+     "front_loss_region": "chest",
+     "front_loss_frame": 3,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_R",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2429,12 +2421,12 @@
     },
     "idle": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
+     "front_loss_region": "chest",
      "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "toe_R",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2446,12 +2438,12 @@
     },
     "roar": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 45,
+     "front_loss_region": "chest",
+     "front_loss_frame": 40,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "foot_L",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2463,12 +2455,12 @@
     },
     "run": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 5,
+     "front_loss_region": "shoulder_L",
+     "front_loss_frame": 11,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_R",
+     "max_gain_region": "hips",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2480,12 +2472,12 @@
     },
     "walk": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 30,
+     "front_loss_region": "chest",
+     "front_loss_frame": 2,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "thigh_R",
+     "max_gain_region": "shoulder_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2516,7 +2508,7 @@
  "golem-oath-10": {
   "id": "golem-oath-10",
   "file": "game/public/assets/creatures/golem-oath-10.glb",
-  "bytes": 1691952,
+  "bytes": 2159896,
   "animations": [
    "attack",
    "death",
@@ -2541,7 +2533,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 9562,
+  "tris": 11962,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -2598,18 +2590,18 @@
   },
   "bones": 30,
   "bbox_min": [
-   -1.739,
-   -1.595,
-   -0.033
+   -1.641,
+   -1.505,
+   0.004
   ],
   "bbox_max": [
-   1.404,
-   1.331,
-   3.201
+   1.422,
+   1.256,
+   3.194
   ],
-  "height": 3.201,
+  "height": 3.194,
   "faces_plus_z": true,
-  "death_end_height": 2.005,
+  "death_end_height": 1.907,
   "deform": {
    "regions": [
     "chest",
@@ -2639,16 +2631,16 @@
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 7800,
+   "organic_tris": 10198,
    "clips": {
     "attack": {
      "front_loss": 0.0,
      "front_loss_region": "chest",
-     "front_loss_frame": 4,
+     "front_loss_frame": 28,
      "any_loss": 0.0,
-     "any_loss_region": "thigh_R",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2660,12 +2652,12 @@
     },
     "death": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 12,
+     "front_loss_region": "chest",
+     "front_loss_frame": 18,
      "any_loss": 0.0,
-     "any_loss_region": "thigh_R",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "orb3",
+     "max_gain_region": "hips",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2677,12 +2669,12 @@
     },
     "hit": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 12,
+     "front_loss_region": "chest",
+     "front_loss_frame": 11,
      "any_loss": 0.0,
      "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2694,12 +2686,12 @@
     },
     "idle": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 3,
+     "front_loss_region": "chest",
+     "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "foot_R",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "orb2",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2711,12 +2703,12 @@
     },
     "roar": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 45,
+     "front_loss_region": "chest",
+     "front_loss_frame": 40,
      "any_loss": 0.0,
      "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "orb3",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2728,12 +2720,12 @@
     },
     "run": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 11,
+     "front_loss_region": "shoulder_R",
+     "front_loss_frame": 5,
      "any_loss": 0.0,
-     "any_loss_region": "foot_R",
+     "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "orb3",
+     "max_gain_region": "orb1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2745,12 +2737,12 @@
     },
     "walk": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_R",
-     "front_loss_frame": 37,
+     "front_loss_region": "chest",
+     "front_loss_frame": 2,
      "any_loss": 0.0,
      "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "orb3",
+     "max_gain_region": "head",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2781,7 +2773,7 @@
  "golem-oath-15": {
   "id": "golem-oath-15",
   "file": "game/public/assets/creatures/golem-oath-15.glb",
-  "bytes": 1007560,
+  "bytes": 1701384,
   "animations": [
    "attack",
    "death",
@@ -2806,7 +2798,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 4836,
+  "tris": 11148,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -2863,18 +2855,18 @@
   },
   "bones": 26,
   "bbox_min": [
-   -1.344,
-   -1.105,
-   -0.0
+   -1.422,
+   -1.042,
+   0.004
   ],
   "bbox_max": [
-   1.342,
-   0.646,
+   1.422,
+   0.889,
    3.194
   ],
   "height": 3.194,
   "faces_plus_z": true,
-  "death_end_height": 0.878,
+  "death_end_height": 1.134,
   "deform": {
    "regions": [
     "chest",
@@ -2901,16 +2893,16 @@
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 2860,
+   "organic_tris": 8068,
    "clips": {
     "attack": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 29,
+     "front_loss_region": "chest",
+     "front_loss_frame": 8,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "forearm_R",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2922,12 +2914,12 @@
     },
     "death": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 12,
+     "front_loss_region": "chest",
+     "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "hips",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2939,12 +2931,12 @@
     },
     "hit": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 12,
+     "front_loss_region": "chest",
+     "front_loss_frame": 3,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2956,12 +2948,12 @@
     },
     "idle": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 6,
+     "front_loss_region": "chest",
+     "front_loss_frame": 20,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2973,12 +2965,12 @@
     },
     "roar": {
      "front_loss": 0.0,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 5,
+     "front_loss_region": "chest",
+     "front_loss_frame": 40,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "head",
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -2991,11 +2983,11 @@
     "run": {
      "front_loss": 0.0,
      "front_loss_region": "shoulder_L",
-     "front_loss_frame": 5,
+     "front_loss_frame": 11,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "thigh_R",
      "max_gain": 0.0,
-     "max_gain_region": "shoulder_R",
+     "max_gain_region": "hips",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -3010,9 +3002,9 @@
      "front_loss_region": "chest",
      "front_loss_frame": 2,
      "any_loss": 0.0,
-     "any_loss_region": "hand_L",
+     "any_loss_region": "toe_R",
      "max_gain": 0.0,
-     "max_gain_region": "toe_L",
+     "max_gain_region": "shoulder_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
@@ -5360,7 +5352,7 @@
  "treant": {
   "id": "treant",
   "file": "game/public/assets/creatures/treant.glb",
-  "bytes": 1544160,
+  "bytes": 2019852,
   "animations": [
    "attack",
    "death",
@@ -5386,7 +5378,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 14088,
+  "tris": 14480,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -5462,7 +5454,7 @@
   "bbox_min": [
    -1.149,
    -1.096,
-   -0.006
+   -0.007
   ],
   "bbox_max": [
    1.136,
@@ -5490,7 +5482,6 @@
     "spine1",
     "thigh_L",
     "thigh_R",
-    "toe_L",
     "toe_R"
    ],
    "front_regions": [
@@ -5498,124 +5489,124 @@
     "shoulder_L",
     "shoulder_R"
    ],
-   "organic_tris": 9476,
+   "organic_tris": 6978,
    "clips": {
     "attack": {
-     "front_loss": 0.1071,
+     "front_loss": 0.0927,
      "front_loss_region": "shoulder_L",
      "front_loss_frame": 13,
-     "any_loss": 0.1071,
+     "any_loss": 0.0927,
      "any_loss_region": "shoulder_L",
-     "max_gain": 0.0671,
+     "max_gain": 0.0674,
      "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
-     "min_edge_ratio": 0.1787,
-     "max_edge_ratio": 2.6119,
-     "p01_edge_ratio": 0.637,
+     "min_edge_ratio": 0.2056,
+     "max_edge_ratio": 2.5762,
+     "p01_edge_ratio": 0.635,
      "ok": true,
      "reasons": []
     },
     "death": {
-     "front_loss": 0.0603,
+     "front_loss": 0.0666,
      "front_loss_region": "chest",
-     "front_loss_frame": 13,
-     "any_loss": 0.0693,
+     "front_loss_frame": 14,
+     "any_loss": 0.0816,
      "any_loss_region": "shin_L",
-     "max_gain": 0.0065,
+     "max_gain": 0.0072,
      "max_gain_region": "shoulder_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
-     "min_edge_ratio": 0.1653,
-     "max_edge_ratio": 2.4147,
-     "p01_edge_ratio": 0.6731,
+     "min_edge_ratio": 0.1693,
+     "max_edge_ratio": 2.2594,
+     "p01_edge_ratio": 0.6782,
      "ok": true,
      "reasons": []
     },
     "hit": {
-     "front_loss": 0.0049,
+     "front_loss": 0.0011,
      "front_loss_region": "shoulder_L",
      "front_loss_frame": 2,
-     "any_loss": 0.0156,
-     "any_loss_region": "thigh_L",
-     "max_gain": 0.0538,
+     "any_loss": 0.0145,
+     "any_loss_region": "forearm_L",
+     "max_gain": 0.0575,
      "max_gain_region": "chest",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
-     "min_edge_ratio": 0.5339,
-     "max_edge_ratio": 1.7597,
-     "p01_edge_ratio": 0.833,
+     "min_edge_ratio": 0.5897,
+     "max_edge_ratio": 1.576,
+     "p01_edge_ratio": 0.8439,
      "ok": true,
      "reasons": []
     },
     "idle": {
-     "front_loss": 0.0044,
+     "front_loss": 0.0063,
      "front_loss_region": "chest",
-     "front_loss_frame": 15,
-     "any_loss": 0.0044,
+     "front_loss_frame": 16,
+     "any_loss": 0.0063,
      "any_loss_region": "chest",
-     "max_gain": 0.0036,
+     "max_gain": 0.0046,
      "max_gain_region": "shoulder_R",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
-     "min_edge_ratio": 0.7792,
-     "max_edge_ratio": 1.2387,
-     "p01_edge_ratio": 0.9467,
+     "min_edge_ratio": 0.8155,
+     "max_edge_ratio": 1.1627,
+     "p01_edge_ratio": 0.9478,
      "ok": true,
      "reasons": []
     },
     "roar": {
-     "front_loss": 0.0204,
+     "front_loss": 0.0083,
      "front_loss_region": "shoulder_L",
      "front_loss_frame": 28,
-     "any_loss": 0.0271,
+     "any_loss": 0.0319,
      "any_loss_region": "shin_L",
-     "max_gain": 0.0713,
+     "max_gain": 0.0764,
      "max_gain_region": "chest",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
-     "min_edge_ratio": 0.3544,
-     "max_edge_ratio": 2.6348,
-     "p01_edge_ratio": 0.7399,
+     "min_edge_ratio": 0.4301,
+     "max_edge_ratio": 2.2117,
+     "p01_edge_ratio": 0.7562,
      "ok": true,
      "reasons": []
     },
     "run": {
-     "front_loss": 0.0199,
+     "front_loss": 0.0203,
      "front_loss_region": "chest",
      "front_loss_frame": 23,
-     "any_loss": 0.0806,
+     "any_loss": 0.0974,
      "any_loss_region": "shin_L",
-     "max_gain": 0.0112,
-     "max_gain_region": "toe_L",
+     "max_gain": 0.0129,
+     "max_gain_region": "spine1",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
-     "min_edge_ratio": 0.272,
-     "max_edge_ratio": 2.5816,
-     "p01_edge_ratio": 0.7234,
+     "min_edge_ratio": 0.2668,
+     "max_edge_ratio": 2.1929,
+     "p01_edge_ratio": 0.7382,
      "ok": true,
      "reasons": []
     },
     "walk": {
-     "front_loss": 0.0072,
-     "front_loss_region": "shoulder_L",
-     "front_loss_frame": 1,
-     "any_loss": 0.0336,
-     "any_loss_region": "thigh_L",
-     "max_gain": 0.0393,
+     "front_loss": 0.005,
+     "front_loss_region": "shoulder_R",
+     "front_loss_frame": 23,
+     "any_loss": 0.0349,
+     "any_loss_region": "thigh_R",
+     "max_gain": 0.0347,
      "max_gain_region": "thigh_L",
      "flips": 0,
      "flip_frame": null,
      "flip_bones": [],
-     "min_edge_ratio": 0.3424,
-     "max_edge_ratio": 2.5241,
-     "p01_edge_ratio": 0.8009,
+     "min_edge_ratio": 0.3805,
+     "max_edge_ratio": 2.0641,
+     "p01_edge_ratio": 0.8016,
      "ok": true,
      "reasons": []
     }
@@ -5641,7 +5632,7 @@
  "wisp": {
   "id": "wisp",
   "file": "game/public/assets/creatures/wisp.glb",
-  "bytes": 995352,
+  "bytes": 1253984,
   "animations": [
    "attack",
    "death",
@@ -5667,7 +5658,7 @@
   "extensionsUsed": [
    "KHR_materials_emissive_strength"
   ],
-  "tris": 4254,
+  "tris": 5258,
   "max_influences": 4,
   "materials_detail": {
    "body": {
@@ -5741,24 +5732,24 @@
   },
   "bones": 30,
   "bbox_min": [
-   -0.644,
-   -0.561,
-   0.412
+   -0.632,
+   -0.551,
+   0.319
   ],
   "bbox_max": [
-   0.644,
-   0.797,
+   0.632,
+   0.803,
    1.6
   ],
   "height": 1.6,
   "faces_plus_z": true,
-  "death_end_height": 0.639,
+  "death_end_height": 0.674,
   "deform": {
    "regions": [
     "core"
    ],
    "front_regions": [],
-   "organic_tris": 3584,
+   "organic_tris": 3368,
    "clips": {
     "attack": {
      "front_loss": 0.0,
