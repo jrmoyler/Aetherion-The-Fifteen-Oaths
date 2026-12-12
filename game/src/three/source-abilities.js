@@ -87,15 +87,16 @@ export async function createSourceAbilities(ctx) {
   if (typeof window !== 'undefined' && ctx.renderer) {
     const loader = new GLTFLoader();
     const base = `${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/handcast/models/`;
-    const [drone, monowheel, phoenix] = await Promise.all(['drone.glb','monowheelArmyBot.glb','phoenix_bird.glb'].map(name => loader.loadAsync(base + name)));
-    models.drone = buildDroneRig(drone.scene, { span: modules.handcast.settings.drone.size });
-    models.monowheel = buildMonowheelRig(monowheel.scene, { height: modules.handcast.settings.monowheel.size });
-    models.phoenix = buildPhoenixRig(phoenix, { wingspan: modules.handcast.settings.phoenix.wingspan });
     const castingBase = `${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/casting/models/`;
-    const [shark,wolf,dragon,gyro,amethyst,tome,reliquary,serpent] = await Promise.all([
+    ctx.setLoading?.(.55, 'Binding covenant spirits');
+    const [drone, monowheel, phoenix, shark, wolf, dragon, gyro, amethyst, tome, reliquary, serpent] = await Promise.all([
+      ...['drone.glb','monowheelArmyBot.glb','phoenix_bird.glb'].map(name => loader.loadAsync(base + name)),
       ...['shark','wolf','dragon','magical_gyroscope','amethyst_stones','arcane_tome','wildroot_reliquary'].map(name=>loader.loadAsync(castingBase+name+'.glb')),
       loader.loadAsync(`${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/linear-extended/models/snake.glb`),
     ]);
+    models.drone = buildDroneRig(drone.scene, { span: modules.handcast.settings.drone.size });
+    models.monowheel = buildMonowheelRig(monowheel.scene, { height: modules.handcast.settings.monowheel.size });
+    models.phoenix = buildPhoenixRig(phoenix, { wingspan: modules.handcast.settings.phoenix.wingspan });
     const settings=modules.casting.settings;
     // DragonRig drops the export's presentation nodes (Plane, Hemi) but keeps the idle clip that
     // still animates them; strip those dead tracks so binding the clip does not warn on every cast.

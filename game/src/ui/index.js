@@ -399,7 +399,7 @@ function build(ctx) {
       gs.setCharacter(ch);
       const o = OATH_BY_ID[ch.oath];
       root.style.setProperty('--accent', o.accent); root.style.setProperty('--accent-rgb', rgbTriplet(o.accent));
-      loading.show(`Crossing into ${o.name}`, 0.92);
+      loading.show(`Crossing into ${o.name}`, 0.04);
       return ch;
     },
     async beginArrival() {

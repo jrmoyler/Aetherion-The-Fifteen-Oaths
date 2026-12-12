@@ -1,3 +1,4 @@
+import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
 // nameplates, selection ring. API per game/CONTRACTS.md.
 import { slingWeapon, arsenalWeaponOf } from './arsenal.js';
@@ -74,7 +75,15 @@ function createActors(ctx) {
     orbit,
     factory,
     assets,
-    async ready() { if (player) await player.ready; },
+    async ready() {
+      if (!player) return;
+      await player.ready;
+      // Stage a fresh local hero facing the contact before the first arrival shot.
+      // Preserve the saved stance and authoritative online orientation.
+      if (ctx.net?.mode !== 'offline' || ctx.resumingStory) return;
+      const heading = storyHeading(player.position, ctx.ui?.state?.quests);
+      if (heading != null) controller.yaw = player.root.rotation.y = heading;
+    },
     dispose() { disposed = true; for (const off of cleanup) off(); orbit.dispose(); assets.dispose(); for (const actor of [...entities.values()]) finalize(actor); player?.contactShadow?.dispose(); player?.dispose(); },
     lineup,
   };
@@ -399,9 +408,11 @@ function createActors(ctx) {
   on('combat:target', (t) => plates.setTarget(t?.id ?? null));
   on('game:start', (ch) => {
     ensurePlayer(ch);
-    const center = OATH_BY_ID[ch.oath]?.center;
-    if (center && player) orbit.yaw = Math.atan2(center[0] - player.position.x, center[1] - 43 - player.position.z);
-    orbit.startIntro();
+    // Never run a second orbit after arrival or when resuming a save.
+    orbit.intro = null;
+    const heading = storyHeading(player?.position, ctx.ui?.state?.quests);
+    if (heading != null) orbit.yaw = heading;
+    orbit.update(0);
   });
 
   // --------------------------------------------------------------- picking

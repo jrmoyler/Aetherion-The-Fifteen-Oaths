@@ -43,3 +43,12 @@ export function objectiveGuidance(position, heading, waypoint) {
   const direction = Math.abs(angle) < 25 ? 'Ahead' : Math.abs(angle) > 145 ? 'Behind you' : angle > 0 ? 'Turn right' : 'Turn left';
   return { distance, angle, label: distance <= 8 ? 'Destination reached' : `${direction} · ${Math.round(distance)} m` };
 }
+
+// Resolve the same leg as the compass, including intermediate sanctuary gates.
+export function storyHeading(position, quests) {
+  const quest = trackedObjective(quests);
+  if (!quest?.chapter || !Number.isFinite(position?.x) || !Number.isFinite(position?.z)) return null;
+  const goal = routedWaypoint(position, quest.waypoint);
+  const dx = goal.x - position.x, dz = goal.z - position.z;
+  return Math.hypot(dx, dz) > .5 ? Math.atan2(dx, dz) : null;
+}

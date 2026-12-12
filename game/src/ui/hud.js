@@ -339,7 +339,7 @@ export function createHud(ui) {
     belt.update();
     // While blows are being traded the guidance and task panels step back so the fight has the screen.
     const fighting = now < combatUntil;
-    if (fighting !== wasFighting) { wasFighting = fighting; document.getElementById('ui')?.classList.toggle('in-combat', fighting); }
+    if (fighting !== wasFighting) { wasFighting = fighting; gs.inCombat = fighting; document.getElementById('ui')?.classList.toggle('in-combat', fighting); }
     // cooldown sweeps at ~30 Hz
     if (acc >= 1 / 30) {
       acc = 0;

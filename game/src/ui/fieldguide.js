@@ -99,7 +99,9 @@ export function createFieldGuide(ui) {
     }
     start = { ...p };
     elapsed += dt;
-    if (elapsed >= .2) {
+    // Resolve at the moment of interaction, even between prompt refreshes.
+    const interacting = ctx.input?.consume?.('interact');
+    if (interacting || elapsed >= .2) {
       elapsed = 0; updateDestination(p); nearby = null; let distance = Infinity;
       gs.forEachEntity((a) => {
         if (a.kind !== 'npc' || !a.position) return;
@@ -114,7 +116,7 @@ export function createFieldGuide(ui) {
       prompt.hidden = !nearby;
       if (nearby) prompt.textContent = `${device === 'kbm' ? '[F] ' : device === 'gamepad' ? '[D-pad →] ' : ''}${nearby.label}`;
     }
-    if (ctx.input?.consume?.('interact')) {
+    if (interacting) {
       if (nearby) ctx.net?.send?.({ t: 'interact', id: nearby.id });
       else ui.toast('Move closer to a citizen or shrine to interact.', 'info');
     }

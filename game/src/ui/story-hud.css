@@ -71,3 +71,13 @@
   clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
 }
 .ae-story-objective__bearing[hidden] { display: none; }
+.ae-story-objective__navigation { flex-wrap: wrap; row-gap: 3px; }
+.ae-story-objective__focus {
+  margin-left: auto;
+  padding: 2px 6px;
+  font: 600 11px/1.25 var(--sans);
+  color: #f6d697;
+  border: 1px solid #d9b86f70;
+  background: #d9b86f12;
+}
+.ae-story-objective:hover .ae-story-objective__focus { background: #d9b86f30; }

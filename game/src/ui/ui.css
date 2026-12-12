@@ -840,3 +840,16 @@
   #ui:not(.is-touch) .ae-onboarding .ae-onboarding__timeline, #ui:not(.is-touch) .ae-onboarding .ae-guide__progress { display:none; }
 }
 /* Touch: the belt needs no key caps, and chat sits above the bar instead of on it. */
+
+/* Keep the character and interaction prompt clear on short desktop viewports. */
+@media (min-width: 840px) and (max-height: 680px) {
+  #ui:not(.is-touch) .ae-actionbar { bottom: calc(8px + var(--sab)); }
+  #ui:not(.is-touch) .ae-actionbar__covenant { display: none; }
+  #ui:not(.is-touch) .ae-command-dock {
+    left: auto; right: calc(8px + var(--sar)); transform: none;
+    display: grid; grid-template-columns: auto auto; gap: 0;
+  }
+  #ui:not(.is-touch) .ae-command { padding: 0 6px; gap: 5px; }
+  #ui:not(.is-touch) .ae-castbar { bottom: calc(105px + var(--sab)); }
+  #ui:not(.is-touch) .ae-interact { bottom: calc(110px + var(--sab)); }
+}

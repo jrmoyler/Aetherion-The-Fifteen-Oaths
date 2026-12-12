@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { objectiveGuidance, routedWaypoint, trackedObjective } from './questNavigation.js';
+import { objectiveGuidance, routedWaypoint, storyHeading, trackedObjective } from './questNavigation.js';
 const origin = {x:0,z:0};
 test('quest guidance follows camera yaw including wrapped rotations', () => {
   assert.equal(objectiveGuidance(origin,0,{x:0,z:100}).label,'Ahead · 100 m');
@@ -45,4 +45,13 @@ test('travel across realms guides through the departure and destination gates', 
   assert.equal(routedWaypoint({ x: 0, z: 500 }, shrine), arrival.gate);
   assert.equal(routedWaypoint({ x: 0, z: 846 }, shrine), arrival.inner);
   assert.equal(routedWaypoint({ x: 0, z: 961 }, shrine), shrine);
+});
+
+test('arrival and focus face the current story leg, ignoring side tasks and coincident points', () => {
+  const quest = { chapter: 'Ward', waypoint: { x: 14, z: -1 } };
+  assert.equal(storyHeading(origin, [quest]), Math.atan2(14, -1));
+  assert.equal(storyHeading(quest.waypoint, [quest]), null);
+  assert.equal(storyHeading(origin, [{ waypoint: quest.waypoint }]), null);
+  quest.waypoint.approach = { origin, inner: { x: 0, z: 44 }, gate: { x: 0, z: 155 } };
+  assert.equal(storyHeading(origin, [quest]), 0);
 });

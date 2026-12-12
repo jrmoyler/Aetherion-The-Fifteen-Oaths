@@ -1,3 +1,4 @@
+import { createGuidingThread } from './guidingThread.js';
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, OctahedronGeometry, RingGeometry } from 'three';
 import { routedWaypoint, trackedObjective } from '../ui/questNavigation.js';
 import { initStoryScenery } from './storyScenery.js';
@@ -9,6 +10,8 @@ export function trackedDestination(quests) {
 // The 3D signal follows the same route as the objective HUD, including city gates.
 export function initObjectiveBeacon(ctx) {
   const scenery = initStoryScenery(ctx);
+  const thread = createGuidingThread(ctx);
+  ctx.scene.add(thread.mesh);
   const group = new Group();
   group.name = 'Tracked covenant destination';
   group.visible = false;
@@ -27,21 +30,27 @@ export function initObjectiveBeacon(ctx) {
   let lastX = NaN, lastZ = NaN;
   const off = ctx.addUpdate((dt) => {
     const state = ctx.ui?.state, player = ctx.actors?.player;
-    const destination = trackedDestination(state?.quests);
+    const quest = trackedObjective(state?.quests);
+    const destination = quest?.waypoint;
+    thread.mesh.visible = false;
     if (!state?.inGame || !player?.alive || !destination || ctx.cinematicActive) {
       group.visible = false;
       return;
     }
     const target = routedWaypoint(player.position, destination);
     const distance = Math.hypot(player.position.x - target.x, player.position.z - target.z);
+    const still = ctx.actors.orbit?.reducedMotion;
+    phase = still ? 0 : phase + dt;
+    if (quest.chapter) thread.update(player.position, target, distance, phase, dt,
+      state.inCombat || (quest.kind === 'kill' && target === destination && distance <= 32));
     group.visible = distance < 265;
     if (!group.visible) return;
     if (lastX !== target.x || lastZ !== target.z) {
-      group.position.set(target.x, ctx.world.heightAt(target.x, target.z) + .14, target.z);
+      group.position.set(target.x, ctx.world.groundAt(target.x, target.z, ctx.world.heightAt(target.x, target.z) + 1) + .14, target.z);
       lastX = target.x;
       lastZ = target.z;
     }
-    phase += dt;
+
     ground.visible = distance < 45;
     ground.material.opacity = .52 + Math.sin(phase * 2) * .12;
     pointer.position.y = 2.9 + Math.min(1.8, distance * .011) + Math.sin(phase * 2.5) * .12;
@@ -50,7 +59,7 @@ export function initObjectiveBeacon(ctx) {
   }, 58);
 
   return { dispose() {
-    off(); scenery.dispose(); group.removeFromParent();
+    off(); thread.dispose(); scenery.dispose(); group.removeFromParent();
     for (const mesh of [ground, pointer]) { mesh.geometry.dispose(); mesh.material.dispose(); }
   } };
 }

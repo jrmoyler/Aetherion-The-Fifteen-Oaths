@@ -103,25 +103,8 @@ async function startClient() {
   const offPause = bus.on('ui:pause', ({ paused }) => { menuPaused = !!paused; syncPause(); });
   document.addEventListener('visibilitychange', onVisibility);
   ctx.ui = await UI.init(ctx);
-  ctx.setLoading(.1, 'Shaping the continent');
-  ctx.world = await initWorld(ctx);
-  const atmosphere = initAtmosphere(ctx);
-  ctx.surface = initSurfaceState(ctx);
-  Object.defineProperty(ctx.render, 'timeOfDay', { get: () => atmosphere.timeOfDay, configurable: true });
-  ctx.render.setTimeOfDay = (hour) => {
-    atmosphere.setTimeOfDay(hour); atmosphere.update(0);
-    const p = ctx.actors?.player?.position ?? camera.position;
-    trackKeyLight(p, atmosphere.sunOffset);
-  };
-  ctx.render.setTimeScale = atmosphere.setTimeScale;
-  ctx.render.setWeather = atmosphere.setWeather;
-  Object.defineProperty(ctx.render, 'weather', { get: () => atmosphere.weather, configurable: true });
   ctx.net = await Net.init(ctx);
-  const home = OATH_BY_ID['oath-09'].center;
-  const h = heightAt(home[0], home[1]);
-  camera.position.set(home[0] + 45, h + 28, home[1] + 65);
-  camera.lookAt(home[0], h + 5, home[1]);
-  ctx.world.focus(home[0], home[1]);
+  let worldVisible = false;
   let last = performance.now();
   renderer.setAnimationLoop(now => {
     if(stopped) return;
@@ -129,6 +112,14 @@ async function startClient() {
     if(document.hidden || suspended) return;
     const dt = Math.min(Math.max(raw / 1000, .001), .05);
     frameMs = frameMs * .92 + raw * .08;
+    if (!worldVisible) {
+      // The title and picker cover the canvas. Keep gamepad navigation responsive
+      // without generating tiles, compiling shaders or rendering a hidden scene.
+      ctx.input.poll();
+      for (const u of updaters) if (u.order <= 0) u.fn(0);
+      ctx.input.endFrame();
+      return;
+    }
     if(budget.sample(raw) !== null) resize();
     const simDt = ctx.net?.paused ? 0 : dt;
     ctx.clock.dt = simDt; ctx.clock.time += simDt; ctx.clock.frame++;
@@ -144,26 +135,50 @@ async function startClient() {
   const character = await ctx.ui.chooseCharacter();
   ctx.character = character;
   const center = OATH_BY_ID[character.oath].center;
+  ctx.setLoading(.1, 'Shaping the continent');
+  ctx.world = await initWorld(ctx);
+  const atmosphere = initAtmosphere(ctx);
+  ctx.surface = initSurfaceState(ctx);
+  Object.defineProperty(ctx.render, 'timeOfDay', { get: () => atmosphere.timeOfDay, configurable: true });
+  ctx.render.setTimeOfDay = (hour) => {
+    atmosphere.setTimeOfDay(hour); atmosphere.update(0);
+    const p = ctx.actors?.player?.position ?? camera.position;
+    trackKeyLight(p, atmosphere.sunOffset);
+  };
+  ctx.render.setTimeScale = atmosphere.setTimeScale;
+  ctx.render.setWeather = atmosphere.setWeather;
+  Object.defineProperty(ctx.render, 'weather', { get: () => atmosphere.weather, configurable: true });
+  const elevation = heightAt(center[0], center[1]);
+  camera.position.set(center[0] + 45, elevation + 28, center[1] + 65);
+  camera.lookAt(center[0], elevation + 5, center[1]);
+  ctx.setLoading(.24, 'Raising the sanctuary');
   // Display the title and hero picker before loading the full castable library.
   // The playfield still waits for the authored effects before accepting input.
   await Promise.all([sourceEnvironmentReady, ctx.world.ready(center[0], center[1])]);
-  ctx.setLoading(.94, 'Preparing combat techniques');
+  ctx.setLoading(.4, 'Preparing combat techniques');
   ctx.vfx = await initVFX(ctx);
+  ctx.setLoading(.78, 'Equipping your hero');
   ctx.actors = await initActors(ctx);
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
   bus.emit('game:character', character);
+  ctx.setLoading(.86, 'Joining the realm');
   await ctx.net.connect(character);
   // Keep the offline world still while the chosen hero finishes loading.
   ctx.net.setPaused(true);
+  ctx.setLoading(.94, 'Preparing your arrival');
   await ctx.actors.ready?.();
+  ctx.world.update(0);
+  worldVisible = true;
+  last = performance.now();
+  frameMs = 16.7;
+  ctx.setLoading(1, 'The ward is calling');
   if (ctx.params.get('cinematic') !== '0' && !ctx.resumingStory) {
     await ctx.ui.beginArrival();
     try { await playArrival(ctx, character); } catch (error) { console.warn('[arrival] Continuing to the realm', error); }
   }
   ctx.ui.enterGame(); ctx.input.setEnabled(true);
   bus.emit('game:start', character);
-  if (ctx.params.get('cinematic') !== '0' && ctx.actors.orbit) ctx.actors.orbit.intro = null;
   syncPause();
   ctx.dispose = () => {
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
