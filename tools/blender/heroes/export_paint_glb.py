@@ -36,7 +36,18 @@ def main():
              'WEIGHTS_0': w.acc(A['WEIGHTS_0'][src].astype(np.float32), 'VEC4')}
     art = {'attributes': attrs, 'indices': w.acc(inv.astype(np.uint32), 'SCALAR', 34963), 'material': len(d['materials']) - 1}
     keep = weapon_indices(g).astype(np.uint32)
-    weap = dict(prim); weap['indices'] = w.acc(keep, 'SCALAR', 34963)
+    # The weapon keeps its own material but only its own vertices.
+    wv, wi = np.unique(keep, return_inverse=True)
+    weap = dict(prim)
+    weap['attributes'] = {}
+    for k, arr in A.items():
+        if k.startswith('_'):
+            continue
+        sub = np.ascontiguousarray(arr[wv])
+        if sub.dtype == np.uint8:
+            sub = sub.astype(np.uint16)
+        weap['attributes'][k] = w.acc(sub, {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[sub.shape[1]], minmax=(k == 'POSITION'))
+    weap['indices'] = w.acc(wi.astype(np.uint32), 'SCALAR', 34963)
     # The eyes stay real geometry, the iris tinted like the art's; the painted face is registered on them.
     import json
     hero = json.loads((Path(__file__).resolve().parent / 'heroes.json').read_text()).get(Path(base).stem.split('.')[0], {})
@@ -44,7 +55,10 @@ def main():
     if 'iris_srgb' in hero:
         lin = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in hero['iris_srgb']]
         d['materials'][eyes[0]['material']]['pbrMetallicRoughness']['baseColorFactor'] = lin + [1]
-    d['meshes'][0]['primitives'] = [art] + ([weap] if len(keep) else []) + eyes
+    extra = [p for p in d['meshes'][0]['primitives'] if p.get('extras', {}).get('role') == 'beard']
+    if not hero.get('eyes_in_head', False):
+        eyes = []          # a head built from the art carries its eyes in its own relief and paint
+    d['meshes'][0]['primitives'] = [art] + ([weap] if len(keep) else []) + eyes + extra
     d['scenes'][d.get('scene', 0)].setdefault('extras', {})['aetherion'] = {'presentation': 'authored-v1', 'source': 'turnaround-art'}
     w.save(out)
     print('WROTE', out, 'verts', len(src), 'tris', len(inv) // 3)

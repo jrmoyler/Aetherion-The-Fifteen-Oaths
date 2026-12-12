@@ -84,8 +84,15 @@ def arm(side):
             ('upperarm', 'forearm', 'hand', 'upperarm_twist', 'forearm_twist', 'thumb', 'fingers')]
 dom = Jt[np.arange(len(Jt)), Wt.argmax(1)]
 part_low = np.where(np.isin(dom, arm('L')), 1, np.where(np.isin(dom, arm('R')), 2, 0))
-part = part_low[cKDTree(PA).query(hv)[1]]
-col, missing, wsum = AH.colour(views, hv, hn, .006, part=part, sharp=12, edge_px=8)
+near = cKDTree(PA).query(hv)[1]
+part = part_low[near]
+region = None
+if '_REGION' in prim['attributes']:
+    region = g.accessor(prim['attributes']['_REGION']).ravel()[tri].astype(np.float64)
+    rv = np.zeros(len(P)); rv[tri.ravel()] = region.ravel()
+    region = rv[near]
+    part = np.where(region > 0, 4, part)                # head and ears are one part of their own
+col, missing, wsum = AH.colour(views, hv, hn, .006, part=part, sharp=12, edge_px=8, region=region)
 col = AH.fill(col, wsum, ft, len(hv), part)
 # The sheet's boots sit in the floor shadow the masks drop: paint them from the darkest leather tone.
 dark = np.array([.075, .07, .072])

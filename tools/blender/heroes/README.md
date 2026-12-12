@@ -10,11 +10,14 @@ BL=/opt/blender/blender-5.3.1-linux-x64/blender
 $PY art_masks.py reference-088 work/art
 # 2. fit the rigged base mesh to the art's outline in every view (skin and clips untouched)
 $PY reshape_base.py base/oath-02-sorcerer.glb work/art 2.02 base/oath-02-sorcerer.reshaped.glb 14
-# 3. project the art onto the reshaped mesh and bake a 2048 albedo
-$BL -b --factory-startup -noaudio --python-exit-code 1 -P paint_base.py -- base/oath-02-sorcerer.reshaped.glb work/art 2.02 work/paint
-# 4. write the authored-v1 GLB the game loads instead of the code-built costume
-$PY export_paint_glb.py base/oath-02-sorcerer.reshaped.glb work/paint ../../../game/public/assets/characters/oath-02-sorcerer.glb
-# 5. look at it in the game: front, side, back and a walk frame
+# 3. replace the head: lofted from the face portrait and side profile, relief from the portrait's shading,
+#    ears from its outline, and a beard of strand cards (beard_cards.py) shaped by heroes.json
+$PY head_from_art.py base/oath-02-sorcerer.reshaped.glb work/art 2.02 base/oath-02-sorcerer.head.glb
+# 4. project the art onto the new mesh and bake a 2048 albedo
+$BL -b --factory-startup -noaudio --python-exit-code 1 -P paint_base.py -- base/oath-02-sorcerer.head.glb work/art 2.02 work/paint
+# 5. write the authored-v1 GLB the game loads instead of the code-built costume
+$PY export_paint_glb.py base/oath-02-sorcerer.head.glb work/paint ../../../game/public/assets/characters/oath-02-sorcerer.glb
+# 6. look at it in the game: front, side, back and a walk frame
 cd ../../../game && node qa/hero-shot.mjs /tmp/hero.png oath-02-sorcerer front side rear front:walk:9
 ```
 

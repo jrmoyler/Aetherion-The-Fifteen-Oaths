@@ -158,7 +158,56 @@ class Writer:
             a['min'] = arr.min(0).tolist(); a['max'] = arr.max(0).tolist()
         self.doc['accessors'].append(a); return len(self.doc['accessors']) - 1
 
+    def compact(self):
+        """Drop accessors and buffer views nothing refers to any more (replaced attributes, old heads)."""
+        d = self.doc
+        used = set()
+        for m in d.get('meshes', []):
+            for p in m['primitives']:
+                used |= set(p['attributes'].values())
+                if 'indices' in p: used.add(p['indices'])
+                for t in p.get('targets', []): used |= set(t.values())
+        for sk in d.get('skins', []):
+            if 'inverseBindMatrices' in sk: used.add(sk['inverseBindMatrices'])
+        for an in d.get('animations', []):
+            for sm in an['samplers']: used |= {sm['input'], sm['output']}
+        amap = {o: n for n, o in enumerate(sorted(used))}
+        d['accessors'] = [d['accessors'][o] for o in sorted(used)]
+        for m in d.get('meshes', []):
+            for p in m['primitives']:
+                p['attributes'] = {k: amap[v] for k, v in p['attributes'].items()}
+                if 'indices' in p: p['indices'] = amap[p['indices']]
+                p['targets'] = [{k: amap[v] for k, v in t.items()} for t in p.get('targets', [])] or p.pop('targets', None) or []
+                if not p['targets']: p.pop('targets')
+        for sk in d.get('skins', []):
+            if 'inverseBindMatrices' in sk: sk['inverseBindMatrices'] = amap[sk['inverseBindMatrices']]
+        for an in d.get('animations', []):
+            for sm in an['samplers']: sm['input'], sm['output'] = amap[sm['input']], amap[sm['output']]
+        imgs = [i for i, im in enumerate(d.get('images', []))]
+        texused = set()
+        for mt in d.get('materials', []):
+            for k, v in mt.get('pbrMetallicRoughness', {}).items():
+                if isinstance(v, dict) and 'index' in v: texused.add(v['index'])
+            for k in ('normalTexture', 'occlusionTexture', 'emissiveTexture'):
+                if k in mt: texused.add(mt[k]['index'])
+        views = {a['bufferView'] for a in d['accessors'] if 'bufferView' in a}
+        views |= {d['images'][d['textures'][t]['source']]['bufferView'] for t in texused if 'bufferView' in d['images'][d['textures'][t]['source']]}
+        views |= {im['bufferView'] for im in d.get('images', []) if 'bufferView' in im}
+        vmap, nb, nviews = {}, bytearray(), []
+        for o in sorted(views):
+            v = dict(d['bufferViews'][o]); off = v.get('byteOffset', 0)
+            data = self.bin[off:off + v['byteLength']]
+            v['byteOffset'] = len(nb); nb += data
+            while len(nb) % 4: nb.append(0)
+            vmap[o] = len(nviews); nviews.append(v)
+        for a in d['accessors']:
+            if 'bufferView' in a: a['bufferView'] = vmap[a['bufferView']]
+        for im in d.get('images', []):
+            if 'bufferView' in im: im['bufferView'] = vmap[im['bufferView']]
+        d['bufferViews'] = nviews; self.bin = nb
+
     def save(self, path):
+        self.compact()
         self.doc['buffers'] = [{'byteLength': len(self.bin)}]
         js = json.dumps(self.doc, separators=(',', ':')).encode()
         while len(js) % 4: js += b' '

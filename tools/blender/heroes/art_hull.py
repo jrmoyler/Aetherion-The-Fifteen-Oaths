@@ -148,7 +148,7 @@ def surface(occ, grid, vox):
     return verts.astype(np.float32), faces.astype(np.int32), normals.astype(np.float32)
 
 
-def colour(views, verts, normals, vox, edge_px=4, part=None, sharp=6, mirror_w=.5):
+def colour(views, verts, normals, vox, edge_px=4, part=None, sharp=6, mirror_w=.5, region=None):
     """Blend each view where the surface faces it and is not hidden from it (splat depth test)."""
     acc = np.zeros((len(verts), 3)); wsum = np.zeros(len(verts))
     flip = np.array([-1., 1., 1.])
@@ -182,7 +182,18 @@ def colour(views, verts, normals, vox, edge_px=4, part=None, sharp=6, mirror_w=.
         facing = np.clip(N @ v['c'], 0, 1)
         weight = facing ** sharp * visible * ~edge[wi, ui] * {'three_quarter': .6, 'side': 1., 'front': 1.6, 'back': 1.6, 'face': 6.}[name] * (1. if sgn > 0 else mirror_w)
         if name == 'face':
-            weight *= (P[:, 1] > 1.6) & (facing > .55)
+            weight *= (P[:, 1] > 1.6) & (facing > (.55 if region is None else np.where(region > 0, .2, .55)))
+        if region is not None:
+            # A head built from the art is coloured by the portrait in front, the side view on its flanks
+            # and the back view behind; ears by the portrait and the back view only.
+            if name in ('front', 'three_quarter'):
+                weight *= region == 0
+            if name == 'side':
+                weight *= region != 2
+            if name in ('side', 'back'):
+                # behind and beside the head these views also show the tall collar: skin only
+                skin = v.setdefault('skin', ndi.binary_erosion(classes(v['rgb']) & v['mask'], iterations=1))
+                weight *= (region == 0) | skin[wi, ui]
         col, inside = sample(v['rgb'], u, w)
         msk, _ = sample(inner[name], u, w)
         weight = weight * inside * msk
@@ -211,6 +222,14 @@ def fill(col, wsum, faces, n, part=None):
         c = np.where(keep, col * conf, np.maximum(c, c2) * 0 + c2 * (1 - conf) + col * conf)
         w = np.where(keep, conf, w2 * (1 - conf) + conf)
     out = c / np.maximum(w, 1e-6)
+    if part is not None:
+        # Whatever no view reached and the diffusion did not get to takes its part's typical colour.
+        seen = conf[:, 0] > .5
+        for pid in np.unique(part):
+            m = part == pid
+            if (m & seen).any():
+                lost = m & (w[:, 0] < .05)
+                out[lost] = np.median(col[m & seen], 0)
     return out.astype(np.float32)
 
 
