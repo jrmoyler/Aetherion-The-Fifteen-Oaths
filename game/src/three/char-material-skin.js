@@ -13,8 +13,8 @@ export function skinLobes(quality = 'high') {
   const t = tierOf(quality);
   return {
     sheen: t.sheen ? null : 0,                 // null keeps the profile's own (peach-fuzz) sheen
-    clearcoat: t.clearcoat ? .12 : 0,          // the oily second lobe
-    clearcoatRoughness: .34,
+    clearcoat: t.clearcoat ? .18 : 0,          // the oily second lobe
+    clearcoatRoughness: .3,
     cavity: t.physical ? .55 : .35,
   };
 }

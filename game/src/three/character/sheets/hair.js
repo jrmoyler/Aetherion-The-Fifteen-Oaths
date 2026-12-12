@@ -34,13 +34,23 @@ const polyline = (pts) => (s) => { const f = clamp(s, 0, 1) * (pts.length - 1), 
 
 const LEGACY = { spiky: 'tousled', bun: 'updo' };
 const DEFAULTS = {
-  tousled: { top: .3, side: .16, back: .18, bang: .2, lift: .035, flick: .25, mess: .5, count: 150 },
-  bob: { length: .62, bang: .2, count: 110 },
-  long: { length: 1, count: 110 },
-  updo: { count: 80 }, braid: { count: 70 },
+  tousled: { top: .3, side: .16, back: .18, bang: .2, lift: .035, flick: .25, mess: .5, count: 230 },
+  bob: { length: .62, bang: .2, count: 165 },
+  long: { length: 1, count: 165 },
+  updo: { count: 120 }, braid: { count: 105 },
   coils: { top: .03, curl: .026, count: 300 },
   buzz: {}, locs: { length: .55, count: 44 }, cornrows: { rows: 9 }, twists: { rows: 16 }, none: {},
 };
+
+/**
+ * Tag a lock's vertices with where they sit on it, for the strand shading in material.js: hair is never metal, so
+ * the metalness slot carries 2 + across (0..1) and the kind slot 5 + .8 * (along - .5), which still reads as hair
+ * everywhere the kind is tested. Vertices are laid out by grid(2, rows): three per row, root row first.
+ */
+function lockCoords(bag, first) {
+  const n = bag.count - first, rows = n / 3 - 1; if (rows < 1) return;
+  for (let k = 0; k < n; k++) { const at = (first + k) * 3; bag.sm[at + 1] = 2 + (k % 3) / 2; bag.sm[at + 2] = 5 + .8 * (Math.floor(k / 3) / rows - .5); }
+}
 
 export function hair(c, raw) {
   const legacy = raw.style ?? 'spiky', style = LEGACY[legacy] ?? legacy;
@@ -64,16 +74,17 @@ export function hair(c, raw) {
 
   /** One lock: a ribbon along path(s) in head space, `width` at the root tapering to the tip, spine raised along `normalAt`. */
   const lock = (path, width, normalAt, { rows = 5, taper = .8, shade = tone(), skin = HEAD, tip = 1.4, root = .6, belly = 0 } = {}) => {
-    const a = new Vector3(), b = new Vector3(), light = shade.clone().multiplyScalar(tip), dark = shade.clone().multiplyScalar(root);
+    const a = new Vector3(), b = new Vector3(), light = shade.clone().multiplyScalar(tip), dark = shade.clone().multiplyScalar(root), first = c.bag.count;
     c.bag.grid(2, Math.max(3, Math.round(rows * Math.min(1, .5 + .5 * q))), (u, v) => {
       const p = path(v), ahead = a.copy(path(Math.min(1, v + .05))).sub(b.copy(path(Math.max(0, v - .05)))).normalize(), n = normalAt(p, v), side = new Vector3().crossVectors(ahead, n);
       if (side.lengthSq() < 1e-8) side.set(1, 0, 0); side.normalize();
       const rootWidth = .18 + .82 * smooth(0, .20, v);
       const w = rootWidth * width * ((1 - v) ** taper * (1 + belly * Math.sin(PI * v)) + .04), across = (u - .5) * 2, ridge = 1 - Math.abs(across);
-      const colour = dark.clone().lerp(shade, smooth(0, .3, v)).lerp(light, v * v).multiplyScalar(.72 + .28 * ridge);
+      const colour = dark.clone().lerp(shade, smooth(0, .3, v)).lerp(light, v * v).multiplyScalar(.58 + .42 * ridge);
       const world = place(p.clone().addScaledVector(side, across * w).addScaledVector(n, ridge * w * (o.ridge ?? .23)));
       return { p: world, n: n.clone().addScaledVector(side, across * .11).normalize(), skin: typeof skin === 'function' ? skin(world) : skin, c: colour };
     }, { color: shade, mat: MAT.hair, inside: C });
+    lockCoords(c.bag, first);
   };
   /** A round rope along centre(s): plaits, locs, twists and tails. `pattern` (a, v) -> brightness gives the winding. */
   const rope = (centre, radius, { nu = 7, nv = 10, shade = col, skin = HEAD, pattern = null, swell = null, flat = 1 } = {}) => {
@@ -138,7 +149,7 @@ export function hair(c, raw) {
   };
   const knotOf = (k, fallback) => ({ at: V(...(k?.at ?? fallback)), r: k?.radius ?? .15, kind: k?.kind ?? 'coil', tie: k?.tie ?? null });
   /** Hair combed over the scalp into `at`. */
-  const combed = (at, count, { wave = 0, width = .045, lift = .011 } = {}) => {
+  const combed = (at, count, { wave = 0, width = .037, lift = .011 } = {}) => {
     const target = at.clone().normalize();
     // The hairline itself: fine locks rooted just under the undercoat's edge, so the brow line is hair and not a cut.
     for (let i = 0, n = Math.round(o.edge ?? count * .7); i < n; i++) {
@@ -148,7 +159,7 @@ export function hair(c, raw) {
     for (let i = 0; i < count; i++) {
       const f = (i + .5) / count, phi = i * GOLD, h = line(phi), y = lerp(.49, h + .008, f ** .8), from = dirOf(phi, y), ph = c.rand() * TAU;
       lock((s) => onScalp(from.clone().lerp(target, s * .96).normalize(), lift + .014 * Math.sin(s * PI) + wave * .5 * (1 + Math.sin(s * 14 + ph)) * Math.sin(s * PI)).lerp(at, smooth(.75, 1, s) * .6),
-        width + c.rand() * .022, (p) => p.clone().normalize(), { rows: 6, taper: .5, tip: 1.15, root: .8, belly: .2 });
+        width + c.rand() * .018, (p) => p.clone().normalize(), { rows: 6, taper: .5, tip: 1.15, root: .8, belly: .2 });
     }
   };
   /** The knot hair is gathered into. */
@@ -242,7 +253,7 @@ export function hair(c, raw) {
         lift0: .016 + (isBang ? .02 : 0), lift: o.lift * (.4 + top) * (.6 + c.rand() * .8), flick: (isBang ? .12 : o.flick) * (.5 + c.rand()), n: 6 });
       // Fringe: several narrow strands of uneven length with rounded tips, so the edge over the brow is organic.
       if (isBang) { for (let k = 0; k < 2; k++) { const d2 = dirOf(phi + rnd(.09), y + rnd(.02)); lock(flowPath(d2, { lay: len * (.55 + c.rand() * .75), K: V(...(o.part ?? [0, .9, -.1])).normalize(), grav: 1.1, swirl: rnd(o.mess * 1.2) + (o.sweep ?? 0), lift0: .03 + c.rand() * .012, lift: o.lift * .5, flick: .1 * c.rand(), n: 6 }), .022 + c.rand() * .022, (p) => p.clone().normalize(), { rows: 6, taper: .4, belly: .6 }); } return; }
-      lock(path, .05 + c.rand() * .04, (p) => p.clone().normalize(), { rows: 5, taper: .6, belly: .35 });
+      lock(path, .04 + c.rand() * .03, (p) => p.clone().normalize(), { rows: 5, taper: .6, belly: .35 });
     });
   } else if (style === 'bob' || style === 'long') {
     const part = V(...(o.part ?? [0, 1, -.05])).normalize();
@@ -256,7 +267,7 @@ export function hair(c, raw) {
       const total = isBang ? o.bang * (.85 + c.rand() * .3) : o.length * (.85 + c.rand() * .25) * (.6 + .4 * smooth(-.3, .3, y)), lay = Math.min(total, isBang ? total : .22 + .3 * smooth(.1, .45, y));
       // Hair falls to either side of the parting, like curtains, and not down over the face.
       const away = isBang ? part : V(0, d.y, d.z + .02).addScaledVector(part, .25).normalize();
-      lock(flowPath(d, { lay, K: away, grav: .9, swirl: rnd(.12), lift0: .018 + (isBang ? .018 : 0), lift: o.lift ?? .02, hangLen: total - lay, keep: o.keep ?? .37, n: 6 }), .075 + c.rand() * .04, outward, { rows: 8, taper: isBang ? .35 : .45, skin: total > .7 ? hang : HEAD, belly: .15 });
+      lock(flowPath(d, { lay, K: away, grav: .9, swirl: rnd(.12), lift0: .018 + (isBang ? .018 : 0), lift: o.lift ?? .02, hangLen: total - lay, keep: o.keep ?? .37, n: 6 }), .058 + c.rand() * .032, outward, { rows: 8, taper: isBang ? .35 : .45, skin: total > .7 ? hang : HEAD, belly: .15 });
     }, { arc: o.arc ?? null });
     if (o.tail) tail(V(...(o.knot?.at ?? [0, -.22, -.44])), o.tail);
   } else if (style === 'updo' || style === 'braid') {

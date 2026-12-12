@@ -308,12 +308,15 @@ const SSS_GLSL = /* glsl */`
 #if NUM_DIR_LIGHTS > 0
 for(int i=0;i<NUM_DIR_LIGHTS;i++){
   vec3 L=directionalLights[i].direction; float nl=dot(normal,L);
-  float w=max(0.,(nl+.45)/1.45)-max(0.,nl);
-  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*vec3(.85,.3,.22)*w*.36;
+  // wrapped diffuse minus Lambert: the light that scatters through the skin past the terminator
+  float w=max(0.,(nl+.6)/1.6)-max(0.,nl);
+  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*vec3(.95,.34,.24)*w*.62;
+  // and a little blood-warm bleed on the lit side so faces never read as grey clay
+  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*vec3(.12,.03,.01)*max(0.,nl);
 }
 #endif
 // skin never takes the ambient's grey: blood under the epidermis warms the fill light
-reflectedLight.indirectDiffuse*=vec3(1.07,.97,.94);
+reflectedLight.indirectDiffuse*=vec3(1.1,.96,.92);
 `;
 
 const skinMaterialCache = new Map();
@@ -332,8 +335,8 @@ export function skinMaterial(profile, H, origin) {
   // of its modelling and read as a pale blank.
   const base = new Color(profile.skin); if (profile.sheet) base.multiplyScalar(SHEET_SKIN_LEVEL);
   const m = new MeshPhysicalMaterial({
-    color: base, roughness: .62, metalness: 0, specularIntensity: .28, specularColor: new Color('#fff6f0'),
-    sheen: profile.sheet ? .06 : .18, sheenRoughness: .6, sheenColor: base.clone().lerp(new Color('#ff7a5a'), .55).multiplyScalar(.6),
+    color: base, roughness: .5, metalness: 0, specularIntensity: .5, specularColor: new Color('#fff6f0'),
+    sheen: profile.sheet ? .14 : .2, sheenRoughness: .55, sheenColor: base.clone().lerp(new Color('#ff7a5a'), .55).multiplyScalar(.6),
   });
   m.name = 'skin';
   const stubble = profile.sex === 'm' && !profile.beard ? .55 : profile.beard ? .7 : 0;
@@ -361,7 +364,7 @@ export function skinMaterial(profile, H, origin) {
     }
     shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\n' + decl).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SSS_GLSL);
   };
-  if (profile.sheet) { const cacheKey = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => cacheKey() + '|sheet-face-6'; }
+  if (profile.sheet) { const cacheKey = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => cacheKey() + '|sheet-face-7'; }
   // Subsurface approximation: soften the terminator and lift red in shadow.
   m.userData.sss = true;
   skinMaterialCache.set(key, m);

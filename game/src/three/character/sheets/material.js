@@ -68,9 +68,24 @@ const DETAIL = /* glsl */`
     diffuseColor.rgb *= (.94 + macro * .1 + mid * .04) * .58;      // same level as the head's skin (head.js SHEET_SKIN_LEVEL)
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, .88, .84), smoothstep(.3, .8, mid * .5 + .5) * .3);
   } else if (kind < 5.5) {    // hair: strands along the lock
+    metalnessFactor = 0.;
     float strand = csNoise(vCsP * vec3(700., 160., 700.)) * lod, band_ = csNoise(vCsP * vec3(120., 30., 120.));
-    csH = band_ * .35; diffuseColor.rgb *= .75 + strand * .2 + band_ * .3 + macro * .2;
-    roughnessFactor = clamp(roughnessFactor + .12 + strand * .1 - band_ * .08, .45, .85);
+    if (vSm.y > 1.5) {
+      // A lock (sheets/hair.js lockCoords): split it into a few strand bundles with dark partings between them,
+      // fine filaments along each, so a lock reads as hair and not as a painted ribbon.
+      float across = vSm.y - 2., along = (kind - 5.) / .8 + .5;
+      float g = across * 4.5 + csNoise(vec3(along * 1.8, vCsP.y * 9., vCsP.x * 9.)) * .45;
+      float aa = clamp(fwidth(g) * 1.5, 0., 1.);
+      float part = mix(smoothstep(.62, 1., abs(fract(g) - .5) * 2.), .3, aa);
+      float fil = csNoise(vec3(across * 16., along * 2.5, vCsP.z * 12.)) * (1. - aa);
+      cmHairLock = 1.; cmHairGloss = (1. - part * .8) * (.75 + fil * .25);
+      csH = -part * .22;   // the costume bump is ~10x the head's: a deep groove here turns into sparkle
+      diffuseColor.rgb *= (1. - part * .55) * (.9 + fil * .16) * (.88 + macro * .24);
+      roughnessFactor = clamp(roughnessFactor + part * .25 + fil * .05, .3, .9);
+    } else {
+      csH = band_ * .35; diffuseColor.rgb *= .75 + strand * .2 + band_ * .3 + macro * .2;
+      roughnessFactor = clamp(roughnessFactor + .12 + strand * .1 - band_ * .08, .45, .85);
+    }
   } else if (kind < 6.5) {    // hollow: the dark inside of a vent or buckle
     diffuseColor.rgb *= .25;
   } else if (kind < 7.5) {    // ember: lit from within (see the emissive pass)
@@ -101,7 +116,10 @@ const DETAIL = /* glsl */`
     diffuseColor.rgb = diffuseColor.rgb * (.5 + veil * .5) + vec3(crack * .25);
     csH = crack * 1.2; roughnessFactor = clamp(roughnessFactor + veil * .2, .05, .5);
   } else {                    // nacre: mother-of-pearl, colour turns with the viewing angle (emissive pass)
-    csH = csNoise(vCsP * 120.) * .2; diffuseColor.rgb *= .8 + macro * .2;
+    // Pearl-white albedo clips to flat white in sun; hold it lower and let growth bands and the turning colour
+    // (emissive pass) carry it, so shell reads as shell.
+    float growth = sin(dot(vCsP, vec3(70., 110., 55.)) + csFbm(vCsP * 18.) * 3.) * .5 + .5;
+    csH = csNoise(vCsP * 120.) * .15 + growth * .25; diffuseColor.rgb *= (.6 + macro * .14) * (.88 + growth * .16);
   }
 `;
 
@@ -163,6 +181,32 @@ const CLASS_LOBES = /* glsl */`
 `;
 
 // Effects that need the surface normal: inner light, glass rims, crystal facets, nacre's turning colour.
+// Kajiya-Kay highlights along each hair lock: the strand direction is the screen-space gradient of the lock's
+// along coordinate, so the two lobes band across the hair the way they do on real hair instead of a plastic dot.
+const HAIR_LOBES = /* glsl */`
+#if NUM_DIR_LIGHTS > 0
+  {
+    float aV = (vSm.z - 5.) / .8 + .5; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+    float ax = dFdx(aV), ay = dFdy(aV);
+    if (cmHairLock > .5) {
+      vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1);
+      vec3 T = (ax * r1 + ay * r2) * sign(det); T = T - normal * dot(T, normal);
+      if (dot(T, T) > 1e-12) {
+        T = normalize(T); vec3 Vv = normalize(vViewPosition);
+        vec3 T1 = normalize(T - normal * .1), T2 = normalize(T + normal * .2);
+        for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+          vec3 L = directionalLights[i].direction, Hh = normalize(L + Vv);
+          float d1 = dot(T1, Hh), d2 = dot(T2, Hh);
+          float s1 = pow(sqrt(max(0., 1. - d1 * d1)), 90.), s2 = pow(sqrt(max(0., 1. - d2 * d2)), 24.);
+          float wrap = clamp(dot(normal, L) * .8 + .2, 0., 1.);
+          reflectedLight.directSpecular += directionalLights[i].color * (vec3(1., .96, .9) * s1 * .16 + s2 * .7 * diffuseColor.rgb) * wrap * cmHairGloss;
+        }
+      }
+    }
+  }
+#endif
+`;
+
 const OPTICS = /* glsl */`
   {
     float k = vSm.z; vec3 viewDir = normalize(vViewPosition);
@@ -180,7 +224,7 @@ const OPTICS = /* glsl */`
     } else if (k > 13.5) {
       float turn = dot(normal, viewDir);
       vec3 sheenC = .5 + .5 * cos(6.2832 * (turn * 1.4 + csNoise(vCsP * 18.) * .35 + vec3(.0, .33, .67)));
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (.6 + sheenC * .8), .55);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (.5 + sheenC * .9), .7);
     }
   }
 `;
@@ -214,16 +258,16 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCsP = position; vSm = sm; vCmN = normal; vCmAo = cmAo; ${FOLD_VERTEX}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `${defines}#include <common>\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\nvarying float vCmAo;\nuniform vec4 cmKindA[15];\nuniform vec4 cmKindB[15];\nuniform float cmPulse;\nfloat cmCoat = 1.;\n${FOLD_FRAGMENT_PARS}${NOISE}${DETAIL_GLSL}`)
+      .replace('#include <common>', `${defines}#include <common>\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\nvarying float vCmAo;\nuniform vec4 cmKindA[15];\nuniform vec4 cmKindB[15];\nuniform float cmPulse;\nfloat cmCoat = 1.;\nfloat cmHairLock = 0., cmHairGloss = 0.;\n${FOLD_FRAGMENT_PARS}${NOISE}${DETAIL_GLSL}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nfloat csH = 0.;\n{${DETAIL}\n${CLASS_DETAIL}}\n{${FOLD_FRAGMENT}}`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${CLASS_LOBES}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = csBump(-vViewPosition, normal, csH * .0011);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${OPTICS}`)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= 1. - vCmAo * .55; reflectedLight.indirectSpecular *= 1. - vCmAo * .7;');
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${HAIR_LOBES}\nreflectedLight.indirectDiffuse *= 1. - vCmAo * .55; reflectedLight.indirectSpecular *= 1. - vCmAo * .7;`);
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-11|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-12|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 
