@@ -1,20 +1,49 @@
-# Aetherion cast review
+# The Fifteen Oaths · cast review
 
-[Sanctuary roles](residents.jpg) · [All 60 encounters, grouped by Oath](creatures.jpg)
+[Bosses](bosses.jpg) · [All 60 encounters](creatures.jpg) · [Six residents](residents.jpg) · [All 30 playable outfits](heroes.jpg) · [Motion study](motion.webp)
 
-These are Chromium captures of the Three.js body factory under common studio lighting. Each cell is framed individually. Compare silhouettes and materials here, and judge encounter scale and readability in the world. Each row of the creature sheet ends with that Oath's boss.
+The sheets use the Three.js body factory, animation graph, a studio floor and fixed lighting in Chromium. Each portrait is framed independently. Creature rows follow campaign order, with the boss at right. The motion study shows 14 samples at 100 ms intervals, played back at 7 fps for inspection. The top row shows Furnace Wyrm Vahl, the Glacier Librarian and the Archive Wraith. Below are the Warden, Oathkeeper and Kiln Ninja. These are staged views. They do not measure world scale or frame rate.
 
-## Construction
+## Blender 5.3.1 review
 
-The native character and creature rigs retain their geometry, skeletons and clips. The four imported KayKit residents have been retired. The six civic roles draw from the same two bodies as the local Oath, with stable identity variations, unarmed tailoring and attached regalia. The first visit may download the second discipline's full character file. The optional shared Blender file contains only original fittings. Rebuild from the repository root with Blender 4.3.
+The fitting library was rebuilt with Blender 5.3.1 (Linux build 6dba84d904e6). The creature pass uses Blender’s BVH to cast short rays across neighboring layers in bind space. The result is baked into vertex color, excluding emissive surfaces. The runtime cost is a color attribute on previously uncolored opaque primitives. The bake adds no texture samples or draw calls. It records its version in asset.extras.cavityBake to avoid accumulating shading on repeat runs.
+
+Hero clothes are generated at runtime. The shared tailoring shader follows each hero’s torso proportions and uses the realm palette for woven piping. Ninjas have an angular motif and sorcerers a curved one. The source hero GLBs were imported and checked in 5.3.1, with their original skinning and clip data retained. Re-exporting those bodies would leave the visible garments unchanged.
+
+The Blender gate evaluated 1,091 clip midpoints across 53 rigs. It checks finite vertex positions and gross deformation bounds. It cannot detect every collision between layers. The browser check loaded six residents and fifteen bosses in an offline low-quality world.
+
+## Asset pipeline
+
+The 60 encounters use 23 skinned GLBs from 12 families. The finishing scripts reshape animal meshes in bind space and add joint-weighted parts to giants and spirits. They preserve the native skeletons and actions. Six resident garments use the character rig and its skin weights. The 30 playable costumes retain their own designs and share the revised fabric shading. The Blender library supplies rigid headwear and creature ornamentation, with a separate set for every boss. Fittings use three material groups per set. Metric UVs and vertex shading ship in the GLB. Three.js adds shared normal, color and packed occlusion, roughness and metalness textures.
+
+From the repository root, use Blender 5.3.1 and gltfpack 1.3.0 for the fittings. The python scripts require NumPy and work on fresh creature forge exports. They skip already finished bodies. To change an existing sculpt, restore the corresponding unprocessed forge export in a clean worktree before running the finishing scripts.
 
 ```sh
-blender -b -t 4 -P tools/blender/denizens.py
-node --test game/src/three/{integration,model-contract,realmCreatures}.test.mjs
+npm install --prefix /tmp/denizen-tools gltfpack@1.3.0
+GLTFPACK=/tmp/denizen-tools/node_modules/.bin/gltfpack blender -b -t 4 --python-exit-code 1 -P tools/blender/denizens.py
+python3 tools/blender/creatures/sculpt_beasts.py
+python3 tools/blender/creatures/sculpt_giants.py
+blender -b -t 4 --python-exit-code 1 -P tools/blender/creatures/cavity.py
+blender -b -t 4 --python-exit-code 1 -P tools/blender/check_cast.py
+blender -b -t 2 --python-exit-code 1 -P tools/blender/creatures/deform_gate.py -- hound hound-oath-01 hound-oath-02 hound-oath-15 drake drake-oath-01 boar stag serpent spider raptor
 ```
 
-Parts are named for the role, archetype or boss ID, the attachment joint and the material. Each set adds up to three meshes. Bone attachment keeps rigid details aligned during animation. Long panels do not simulate cloth or collisions. Ambient animals keep their instanced geometry and animation with realm markings painted from the original vertex colors.
+## Review commands
 
-## Remaining review
+The reconstruction tests also need the historical commit 3c991ee6e83dce6bd13a8bade714fc463e4263be. Use Playwright Chromium or set CHROMIUM to a compatible local executable. The capture harness starts a temporary Vite server.
 
-Inspect close conversation poses across the fifteen costume sets for clipping, especially high collars and waist props. Check boss outlines against bright ability effects. Verify crowd frame time and first-load cost on physical mobile hardware.
+```sh
+npm ci --prefix runtime/ability-matrix
+cd game
+npm ci
+node --test $(find src -name '*.test.mjs' -o -name '*.test.js')
+npm run build
+node qa/world-check.mjs
+CAST_FRAMES=/tmp/cast-review node qa/world-check.mjs warden oathkeeper furnace-wyrm-vahl glacier-librarian thunderhead-colossus
+node qa/capture.mjs
+node qa/capture.mjs oath-{01..15}-{ninja,sorcerer}
+node qa/sheets.mjs
+FRAMES=14 OUT=/tmp/actions node qa/capture.mjs furnace-wyrm-vahl glacier-librarian archive-wraith warden oathkeeper oath-01-ninja
+```
+
+The offline world check spawns each role and boss separately, validates the loaded attachments and graph, advances a greeting or attack and renders a low-tier frame. It does not exercise campaign progression, multiplayer replication or a populated mobile battlefield. Inspect layered cuffs, robes, hand clearance and wing edges during blended actions. The contact pass approximates a local ground plane, so steep ledges and uneven stairs still warrant inspection on device.

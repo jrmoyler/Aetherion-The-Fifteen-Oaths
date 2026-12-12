@@ -27,6 +27,7 @@ const { NPC_ROLES, CREATURES } = await import('@shared/creatures.js');
 const { OATHS } = await import('@shared/oaths.js');
 const { residentClass, dressDenizen } = await import('./denizens.js');
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
 const { Bone, Group } = await import('three');
 const asset = path => readFileSync(new URL('../../public/assets/' + path, import.meta.url));
 function glb(path) {
@@ -47,7 +48,7 @@ test('all sanctuary roles retain animated idle and interaction on each native ri
 test('each role and creature has a fitted Blender set and isolated materials', async () => {
   const data = asset('denizens.glb');
   assert.ok(data.length < 2e6);
-  const kit = await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '');
+  const kit = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), '');
   const files = new Set(JSON.parse(asset('creatures/manifest.json')).map(e => e.id));
   const check = (desc, path, key) => {
     const rig = glb(path);
@@ -64,6 +65,9 @@ test('each role and creature has a fitted Blender set and isolated materials', a
     assert.ok(body.meshes.length >= 2 && body.meshes.length <= 3, key);
     for (const piece of body.meshes) {
       assert.ok(piece.name.startsWith(key + '__'));
+      assert.ok(piece.geometry.attributes.uv);
+      assert.ok(piece.material.map && piece.material.normalMap && piece.material.roughnessMap);
+      assert.ok(piece.castShadow && piece.receiveShadow);
       assert.equal(piece.parent, sockets[piece.name.split('__')[1]]);
       assert.ok(Math.abs(piece.scale.x - 1) < 1e-6);
       assert.notEqual(piece.material, kit.scene.getObjectByName(piece.name).material);

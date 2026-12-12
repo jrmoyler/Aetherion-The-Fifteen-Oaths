@@ -2,6 +2,7 @@
 // immutable geometry and textures remain shared to keep crowds within mobile budgets.
 import { Group, AnimationMixer, LoopOnce, LoopRepeat, Box3, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { equipArmor } from './actor-armor.js';
 import { attachWeapon } from './actor-weapons.js';
@@ -11,7 +12,7 @@ import { prepareCombatClips } from './combat-clips.js';
 import { applyGroom } from './character/groom.js';
 import { sheetRecipe, wearSheet } from './character/sheets/wear.js';
 const cache = new Map();
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 export function loadModel(url) {
   if (!cache.has(url)) cache.set(url, loader.loadAsync(url).catch(error => { cache.delete(url); throw error; }));
   return cache.get(url);
@@ -93,7 +94,8 @@ export function createModelBody(gltf, parent, combatTiming = false) {
       hold = loop ? Math.max(2, selected.getClip().duration / speed) : selected.getClip().duration / speed;
     },
     select(name, once = false, opts = {}) {
-      name = aliases[name] ?? name;
+      // A creature has a native attack. Only humanoid rigs need the numbered alias.
+      if (name !== 'attack' || !actions.has(name)) name = aliases[name] ?? name;
       if ((name === 'swim' || name === 'tread_water') && !waterLoaded && combatTiming) {
         for (const clip of waterClips(gltf.scene, size.y)) {
           if (!actions.has(clip.name)) actions.set(clip.name, mixer.clipAction(clip));
