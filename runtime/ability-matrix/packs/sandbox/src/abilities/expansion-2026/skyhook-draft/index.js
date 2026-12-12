@@ -1,3 +1,4 @@
+import { airMaterial, airMesh, helixFunnel, leafCloud, ramp as windRamp } from '../../../assets/codex/signatures/WindAir.js';
 import { Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
 import { bindExpansionCombat } from '../StandaloneCombat.js';
 import { impactForce } from '../ImpactForce.js';
@@ -224,6 +225,21 @@ export class Ability extends BaseAbility {
     this.core.frustumCulled = false;
     this.core.renderOrder = 5;
     this.hook.add(this.core);
+
+    // 1b · the air the hook stands in: swept streamers winding up the stem and the leaves and grit
+    // they carry. Wind has no solid mass, so this is what the eye reads; the tube is its axis.
+    this.airMat = own(airMaterial());
+    this.airMat.uniforms.uLanes.value = 3;
+    this.airMat.uniforms.uHead.value = 0.5;
+    this.airMat.uniforms.uFlow.value = 1.6;
+    this.airFunnel = airMesh(own(helixFunnel({ n: 6, turns: 1.7, r0: 0.34, r1: 0.9, grow: 1.1, hw: 0.07, bulge: 0.06 })), this.airMat, 7);
+    this.hook.add(this.airFunnel);
+    const leaves = leafCloud(64);
+    this.airLeaves = leaves.mesh;
+    own(leaves.geometry);
+    own(leaves.material);
+    this.airLeavesMat = leaves.material;
+    this.hook.add(this.airLeaves);
 
     // 4 · torn plates — solid, lit, shadowed (world layer).
     this.plateMat = own(new MeshStandardMaterial({ color: 0x4b5866, roughness: 0.88, metalness: 0.05, flatShading: true }));
@@ -775,6 +791,25 @@ export class Ability extends BaseAbility {
       hs.fade = 1 - smooth((fadeT - 0.6) / 0.4);
     }
     this.hook.visible = hs.fade > 0.001;
+    {
+      const air = hs.fade * hs.grow;
+      const au = this.airMat.uniforms;
+      au.uTime.value = clock;
+      au.uOpacity.value = 0.85 * air;
+      windRamp(this.airMat, c.deepColor, c.bodyColor, c.tintColor);
+      const rad = Math.max(0.6, c.hookFlare * 0.95);
+      this.airFunnel.scale.set(rad, c.hookHeight * 1.05, rad);
+      this.airFunnel.rotation.y = clock * 1.8;
+      const lu = this.airLeavesMat.uniforms;
+      lu.uTime.value = clock;
+      lu.uRadius.value = rad * 1.05;
+      lu.uHeight.value = c.hookHeight * 1.1;
+      lu.uSize.value = 0.13;
+      lu.uSwirl.value = 3;
+      lu.uOpacity.value = Math.min(1, air * 1.1);
+      this.airLeaves.visible = air > 0.02;
+      this.airFunnel.visible = air > 0.02;
+    }
     this.coreMat.userData.sync(hs);
     this.sheathMat.userData.sync(hs);
     // The point the hoisted bodies hang from: just under the barb, in the

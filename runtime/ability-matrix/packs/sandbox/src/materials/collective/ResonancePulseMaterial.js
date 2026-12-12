@@ -1113,6 +1113,15 @@ const HULL_FRAGMENT = /* glsl */ `
               + mix(uColorTint, uColorRim, uCrestHot) * crest * uCrest * (0.6 + 0.4 * lam)
               + uColorBody * vBead * fres * 0.25 * uEdge;
 
+    // Narrow compression fronts sweep back through the dust. Each ridge has
+    // a shadow just behind it, so motion is visible on the middle of the
+    // hull as well as its outer rim when viewed down the line of travel.
+    float wave = fract(vAlong * 1.1 - uTime * 1.7 + flow * 0.075);
+    float ridge = 1.0 - smoothstep(0.025, 0.11, abs(wave - 0.46));
+    float lee = 1.0 - smoothstep(0.04, 0.16, abs(wave - 0.62));
+    base *= 1.0 - 0.32 * lee;
+    emit += mix(uColorHull, uColorTint, 0.66) * ridge * (0.12 + 0.46 * fres + 0.18 * vBead) * uEdge;
+
     // The tail breaks into ragged turbulence.
     float thr = max(uDissolve * pow(1.0 - vT, 1.3), uBurst * 1.05);
     // Holes stretched along the body, so the wake tears into streaming tendrils.

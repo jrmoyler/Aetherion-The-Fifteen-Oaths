@@ -1,3 +1,5 @@
+import { poseSignature } from './poseSignature.js';
+import { createSignature } from '../../assets/codex/signatures/SinterPlate.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
@@ -103,6 +105,8 @@ export class SinterPlateAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createSinterPlateHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -212,6 +216,7 @@ export class SinterPlateAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -357,8 +362,7 @@ export class SinterPlateAbility extends Ability {
     this.voiceMaterial.userData.sync(st);
     this.detailMaterial.userData.sync(st);
     this.heroMaterial.userData.sync(st);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    poseSignature(this, TWIST, ZONE, st, c, g);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -788,6 +792,7 @@ export class SinterPlateAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -800,6 +805,7 @@ export class SinterPlateAbility extends Ability {
   }
 
   dispose() {
+    this.signature.dispose();
     this.detail.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();

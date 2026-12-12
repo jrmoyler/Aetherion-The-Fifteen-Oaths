@@ -1,5 +1,6 @@
 import { IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { installVoidIdentity } from '../void-identity/VoidRigs.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
@@ -119,6 +120,8 @@ const MAX_MARKS = 12;
 export class HollowVolleyAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Void identity: black hollows, tears and eaten edges replace the generic rig's look.
+    installVoidIdentity(this, 'volley');
   }
 
   get handlesOwnHits() {

@@ -266,7 +266,7 @@ const SPINE_FRAGMENT = /* glsl */ `
     float fresh = exp(-max(uReveal - a, 0.0) * 3.0) * step(uReveal, 6.27);
     float across = abs(cos(vUv.y * 6.2831853 * 0.5));
     float pulses = pow(0.5 + 0.5 * sin(a * uPulses - uTime * uPulseSpeed), 8.0);
-    float k = (0.55 + 0.45 * pulses + fresh * 1.5) * shown * uIntensity;
+    float k = (0.38 + 0.22 * across + 0.5 * pulses + fresh * 1.5) * shown * uIntensity;
     vec3 col = mix(uColorB, uColorA, clamp(pulses * 0.6 + fresh, 0.0, 1.0));
     gl_FragColor = vec4(col * k * uGlow * uGlobalGlow * uShaderIntensity, 1.0);
   }

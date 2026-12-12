@@ -206,7 +206,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.25, 0.0, abs(fract(rad * 5.0 - uTime * 0.40) - 0.5));
+    float pat = (1.0 - smoothstep(0.0, 0.25, abs(fract(rad * 5.0 - uTime * 0.40) - 0.5)));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -872,11 +872,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.08, 0.0, abs(fract(x * 3.0 - along * 0.6) - 0.5)) * 0.6;
+    float seam = (1.0 - smoothstep(0.0, 0.08, abs(fract(x * 3.0 - along * 0.6) - 0.5))) * 0.6;
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1061,8 +1061,8 @@ const WIND_FRAGMENT = /* glsl */ `
     // Body: torn, translucent mass; thicker low on the front and at the rotor's core.
     float tear = snoise(vec3(across * 6.0, flow * 0.5, uSeed + 3.0)) * 0.5 + 0.5;
     // Edges: fade at the horns / ends and at the floor; the front's lip stays crisp.
-    float sideFade = mix(smoothstep(0.0, 0.14, vU) * smoothstep(1.0, 0.86, vU), smoothstep(0.0, 0.14, vV) * smoothstep(1.0, 0.86, vV), uKind);
-    float frontEnds = mix(smoothstep(0.0, 0.08, vV) * (0.55 + 0.45 * smoothstep(1.0, 0.9, vV)), 1.0, uKind);
+    float sideFade = mix(smoothstep(0.0, 0.14, vU) * (1.0 - smoothstep(0.86, 1.0, vU)), smoothstep(0.0, 0.14, vV) * (1.0 - smoothstep(0.86, 1.0, vV)), uKind);
+    float frontEnds = mix(smoothstep(0.0, 0.08, vV) * (0.55 + 0.45 * (1.0 - smoothstep(0.9, 1.0, vV))), 1.0, uKind);
     float mass = sideFade * frontEnds * (0.45 + 0.55 * tear);
     // Dissolve: the wind tears apart.
     float dn = snoise(vLocal * 2.2 + uSeed) * 0.5 + 0.5;
@@ -1089,7 +1089,7 @@ const WIND_FRAGMENT = /* glsl */ `
     float h = mix(vV * vV, 0.3 + 0.3 * sin(vU * 6.2831 * 1.5 + vV * 3.0), uKind);
     vec3 col = gradient4(uColorDeep, uColorBody, uColorTint, uColorCore, clamp(h * 0.7 + streak * 0.3, 0.0, 1.0));
     col *= 0.55 + 0.45 * tear;
-    float lip = (1.0 - uKind) * smoothstep(0.86, 0.97, vV) * smoothstep(1.0, 0.97, vV);
+    float lip = (1.0 - uKind) * smoothstep(0.86, 0.97, vV) * (1.0 - smoothstep(0.97, 1.0, vV));
     // On the roll the ribbons are quieter, so the body inside carries the read.
     vec3 glow = (uColorTint * streak * uStreak * (1.0 - 0.45 * uKind) + uColorCore * lip * 1.4 + uColorBody * fres) * uShaderIntensity;
     float alpha = clamp(mass * uOpacity * (0.55 + 0.45 * fres) + streak * uStreak * 0.25 * sideFade, 0.0, 1.0) * keep;
@@ -1229,12 +1229,12 @@ const SCOUR_FRAGMENT = /* glsl */ `
           float g1 = snoise(vec3(a * 0.22, across * 13.0, s * 5.0 + 1.0));
           float g2 = snoise(vec3(a * 0.5 + 7.0, across * 31.0, s * 5.0 + 3.0));
           float cmb = smoothstep(0.15, 0.75, g1) * 0.7 + smoothstep(0.4, 0.9, g2) * 0.45;
-          float gg = smoothstep(0.8, 0.1, x);
-          float lp = smoothstep(0.5, 0.82, x) * smoothstep(1.0, 0.84, x) * (0.55 + 0.45 * snoise(vec3(a * 2.3, s, 5.0)));
+          float gg = (1.0 - smoothstep(0.1, 0.8, x));
+          float lp = smoothstep(0.5, 0.82, x) * (1.0 - smoothstep(0.84, 1.0, x)) * (0.55 + 0.45 * snoise(vec3(a * 2.3, s, 5.0)));
           // The blades fly clear of the floor off the hand and bite into it as they
           // close on the group, so the floor keeps an X centred on the crossing.
           float bite = smoothstep(b0, b0 + 1.2, a);
-          cover = max(cover, smoothstep(1.0, 0.82, x) * bite);
+          cover = max(cover, (1.0 - smoothstep(0.82, 1.0, x)) * bite);
           gouge = max(gouge, gg);
           lip = max(lip, lp);
           comb = max(comb, cmb * gg);
@@ -1250,7 +1250,7 @@ const SCOUR_FRAGMENT = /* glsl */ `
       if (r < 1.0) {
         float th = atan(e.y, e.x);
         float arm = sin(th * 4.0 + log(max(r, 0.02)) * 3.5 - uEddySpin);
-        float rag = smoothstep(1.0, 0.6, r + 0.25 * snoise(vec3(e * 2.0, 8.0)));
+        float rag = (1.0 - smoothstep(0.6, 1.0, r + 0.25 * snoise(vec3(e * 2.0, 8.0))));
         cover = max(cover, rag);
         gouge = max(gouge, rag * (0.55 + 0.45 * smoothstep(0.0, 0.8, arm)));
         comb = max(comb, smoothstep(0.3, 0.9, arm) * rag * 0.8);
@@ -1363,7 +1363,7 @@ const CORE_FRAGMENT = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorld);
     float facing = abs(dot(N, V));
     float swirl = snoise(vec3(vU * 5.0, vV * 6.0, uSeed + uTime * 0.6)) * 0.5 + 0.5;
-    float ends = smoothstep(0.0, 0.18, vU) * smoothstep(1.0, 0.82, vU);
+    float ends = smoothstep(0.0, 0.18, vU) * (1.0 - smoothstep(0.82, 1.0, vU));
     float dn = snoise(vLocal * 2.0 + uSeed) * 0.5 + 0.5;
     float keep = smoothstep(uDissolve * 1.1 - 0.05, uDissolve * 1.1 + 0.05, dn);
     if (keep < 0.01) discard;
@@ -1500,7 +1500,7 @@ const BLADE_FRAGMENT = /* glsl */ `
     float keep = smoothstep(uDissolve * 1.1 - 0.06, uDissolve * 1.1 + 0.06, dn);
     if (keep < 0.01) discard;
     float cut = smoothstep(0.72, 0.98, vV);   // outer cutting edge
-    float spine = smoothstep(0.14, 0.0, vV);  // inner edge
+    float spine = (1.0 - smoothstep(0.0, 0.14, vV));  // inner edge
     vec3 N = vNormalW / max(1e-4, length(vNormalW));
     vec3 V = normalize(cameraPosition - vWorld);
     float fres = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 2.0) * uFresnel;
@@ -1518,6 +1518,7 @@ const BLADE_FRAGMENT = /* glsl */ `
     glow += uColorTint * burn * 1.2 * uShaderIntensity;
     float alpha = uOpacity * (0.78 + 0.22 * streak) * (1.0 - 0.5 * fray) * smoothstep(0.0, 0.04, vU);
     alpha = max(alpha, cut * keep);
+    col *= mix(vec3(.43,.66,.67),vec3(1.07),clamp(fres * .55 + streak * .35 + cut,0.0,1.0));
     gl_FragColor = vec4((col + glow) * uGlobalGlow, clamp(alpha * keep, 0.0, 1.0));
   }
 `;

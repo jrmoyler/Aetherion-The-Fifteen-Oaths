@@ -434,7 +434,8 @@ const ICE_FRAGMENT = /* glsl */ `
     col += uRim * glint;
 
     // The seat flash: a plate locking on rings white, then cools.
-    col += uCore * vState.y * 1.6 * uShaderIntensity;
+    float lockSeam = smoothstep(0.62, 0.96, max(abs(vUv.x * 2.0 - 1.0), abs(vUv.y * 2.0 - 1.0)));
+    col += mix(uIce, uCore, lockSeam) * vState.y * (0.14 + 0.96 * lockSeam) * uShaderIntensity;
 
     // Cracks: a voronoi network revealed from the plate's foot as z rises.
     float cn = crackNet(vUv * vec2(3.0, 5.0) * uScale + seed * 11.0);

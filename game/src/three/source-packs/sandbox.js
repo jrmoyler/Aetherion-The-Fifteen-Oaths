@@ -8,3 +8,4 @@ export { settings, CastShape, castShapeOf, zoneRadiusOf } from '../../../../runt
 export { DEFAULT_SETTINGS, ELEMENT_META } from '../../../../runtime/ability-matrix/packs/sandbox/src/config/settings.js';
 export { ELEMENT_OF } from '../../../../runtime/ability-matrix/packs/sandbox/src/config/elements.js';
 export { expansionRoster } from '../../../../runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ProductionRoster.js';
+export { atelierRoster } from '../../../../runtime/ability-matrix/packs/sandbox/src/atelier/roster.js';

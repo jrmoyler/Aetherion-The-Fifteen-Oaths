@@ -211,7 +211,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.25, 0.05, abs(rad - 0.45)) * grain;
+    float pat = (1.0 - smoothstep(0.05, 0.25, abs(rad - 0.45))) * grain;
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -877,11 +877,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.12, 0.0, abs(x - 0.55)) * grain;
+    float seam = (1.0 - smoothstep(0.0, 0.12, abs(x - 0.55))) * grain;
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1045,7 +1045,7 @@ const SEED_COLOR = /* glsl */ `
     gSeedSeam = smoothstep(slit + 0.22, slit, gSeedLobe) * (1.0 - smoothstep(0.3, 0.46, abs(y)));
     float grain = snoise(vSeedLocal * 9.0) * 0.5 + 0.5;
     vec3 shell = mix(uColorShell, uColorLit, smoothstep(-0.2, 1.0, gSeedLobe) * 0.75 + 0.15 * grain);
-    diffuseColor.rgb = shell;
+    diffuseColor.rgb = shell * mix(vec3(.68,.76,.90), vec3(1.10), gSeedSeam);
   }
 `;
 const SEED_EMISSIVE = /* glsl */ `
@@ -1134,7 +1134,7 @@ export function createHollowVolleyLipMaterial() {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLipLocal = position;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${LIP_FRAGMENT_PARS}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>\n  diffuseColor.rgb = uColorStone * (0.7 + 0.5 * (snoise(vLipLocal * 7.0) * 0.5 + 0.5));`)
+        .replace('#include <color_fragment>', `#include <color_fragment>\n  diffuseColor.rgb = mix(uColorStone, uColorSeam, 0.16 + 0.13 * smoothstep(0.03, 0.17, vLipLocal.y)) * (0.7 + 0.5 * (snoise(vLipLocal * 7.0) * 0.5 + 0.5));`)
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
@@ -1270,7 +1270,7 @@ const WELL_FRAGMENT = /* glsl */ `
     vec3 col = uColorDeep;
     col = mix(col, uColorArm * uGlow * (0.6 + 0.8 * uHeat), arm * (0.35 + 0.65 * smoothstep(0.2, 0.7, r)));
     float band = smoothstep(0.7, 0.9, r) * (1.0 - smoothstep(0.9, 1.0, r));
-    col += uColorRim * band * uGlow * 0.12 * uHeat * (0.5 + 0.5 * n);
+    col += uColorRim * band * uGlow * (0.15 + 0.18 * uHeat) * (0.5 + 0.5 * n);
     col *= 1.0 - 0.6 * hole * (1.0 - arm);
     float alpha = uOpacity * (1.0 - smoothstep(0.9, 1.0, r)) * clamp(0.85 + hole + arm * 0.3, 0.0, 1.0);
     gl_FragColor = vec4(col, alpha);

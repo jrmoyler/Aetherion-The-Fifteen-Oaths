@@ -243,6 +243,7 @@ const ROCK_FRAGMENT = /* glsl */ `
     color = mix(color, color * 0.4, clamp(glowT, 0.0, 1.0));
     color += glowCol * glow * uGlobalGlow;
 
+    color += uColorRock * .12 * smoothstep(.15,.85,ndl) * (1.0 - clamp(glowT,0.0,1.0));
     gl_FragColor = vec4(color, 1.0);
   }
 `;

@@ -1,3 +1,5 @@
+import { fieldLines, FIELD_PALETTES } from './WorldshapeExpansionArt.js';
+import { floodChannel } from './WorldshapeFormations.js';
 import { BufferGeometry, Float32BufferAttribute, Mesh, Points } from 'three';
 import { LAYER } from '../../../core/Layers.js';
 import { MECHANIC_PRESETS, MECHANIC_VARIANTS } from './presets.js';
@@ -124,14 +126,20 @@ export function createWorldshapeHero(slug) {
       ribbon(points, 0.018);
     }
   } else if (slug === 'the-living-floodplain') {
-    // Seven meandering channels running across the disc.
-    for (let k = -3; k <= 3; k++) {
-      const x = k * 0.18, span = Math.sqrt(0.77 * 0.77 - x * x), points = [];
-      for (let i = 0; i <= 24; i++) {
-        const z = -span + (i / 24) * 2 * span;
-        points.push([x + Math.sin((i / 24) * Math.PI * 2 + k) * 0.045, z]);
+    // Short foam tongues follow the bends of the water mesh. Gaps between
+    // tongues leave room for the uninterrupted body of water and its shoals.
+    for (let lane = -3; lane <= 3; lane++) {
+      const span = Math.sqrt(0.83 ** 2 - (lane * 0.185) ** 2);
+      for (let interval = 0; interval < 2; interval++) {
+        const start = interval * 0.43 + 0.06 + hash(lane + interval * 3) * 0.11;
+        const length = 0.09 + hash(lane + 7 * interval) * 0.17;
+        const points = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = start + length * i / 12;
+          points.push([floodChannel(lane, t) - 0.015, (2*t-1)*span]);
+        }
+        ribbon(points, 0.009 + 0.004 * hash(lane + interval));
       }
-      ribbon(points, 0.027);
     }
   } else if (slug === 'the-glass-labyrinth') {
     // Seven sectors of broken arcs with a radial corridor through each.
@@ -147,7 +155,7 @@ export function createWorldshapeHero(slug) {
       }
       ribbon([[0, 0], [Math.sin(a) * 0.76, Math.cos(a) * 0.76]], 0.018);
     }
-  } else {
+  } else if (!fieldLines(slug,ribbon)) {
     // Continental: five rough contour rings, a topographic survey of the uplift.
     for (let k = 0; k < 5; k++) {
       const r = 0.18 + k * 0.145, points = [];
@@ -264,7 +272,7 @@ function vfxPoints(geometry, material, parent, name, radius) {
  * Add every shader layer of a field to `group` (the presentation's item
  * root). Returns false when the uid has no hero or the radius is invalid.
  */
-export function addWorldshapeHero(v, group, uid, radius) {
+export function addWorldshapeHero(v, group, uid, radius, direction) {
   const slug = (uid ?? MECHANIC_PRESETS.worldshape.uid).split('/').at(-1);
   if (!WORLDSHAPE_HEROES.includes(slug) || !Number.isFinite(radius) || radius <= 0) return false;
   const terrain = WORLDSHAPE_TERRAINS[slug];
@@ -278,6 +286,7 @@ export function addWorldshapeHero(v, group, uid, radius) {
     ensure('mat', v, `worldshapeHeroMaterial:${slug}`, () => createWorldshapeLinesMaterial(slug, clock, elevation)),
     group, `worldshapeHero:${slug}`);
   lines.scale.set(radius, 1, radius);
+  if ((terrain === 'floodplain' || FIELD_PALETTES[terrain]) && direction) lines.rotation.y = Math.atan2(direction[0], direction[2]);
   attachWorldshapeFx(lines, v, fx('lines'));
 
   // 2 · Ground treatment, a hair inside the rim.

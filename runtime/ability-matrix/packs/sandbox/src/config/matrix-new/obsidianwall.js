@@ -14,7 +14,7 @@ export default {
   id: 'obsidianwall',
   meta: {
     label: "Obsidian Wall",
-    accent: '#9a8cff',
+    accent: '#8a8f9c',
     key: 'N',
     hint: "Earth — a black-glass wall erupts down the line, stands, then fans out as spinning shards",
     cast: 'line',
@@ -30,12 +30,12 @@ export default {
     castAnim: "cast1",
 
     /* --- light --- */
-    lightColor: "#9a8cff",
+    lightColor: "#a9b4c8",
     lightIntensity: 6,
     lightRadius: 9,
     lightHeight: 1.4, // metres above the wall
     eruptLight: 3, // punch per slab as it breaks the floor
-    breakLight: 22, // punch when the wall comes apart
+    breakLight: 10, // punch when the wall comes apart
 
     /* ================================================================ */
     /* 1 · THE WALL                                                      */
@@ -44,16 +44,16 @@ export default {
     slabSpacing: 1.05, // metres between slabs in one row (count follows the length)
     slabHeight: 2.4, // metres (at the caster's end — see wallRamp)
     slabWidth: 1.45, // metres along the wall
-    slabThickness: 0.7, // metres across it
+    slabThickness: 0.95, // metres across it
     heightJitter: 0.28, // ± fraction
     widthJitter: 0.2,
     lateralJitter: 0.18, // metres off the line
     leanJitter: 0.14, // radians each leans
     yawJitter: 0.35, // radians each turns off the run of the wall
     crestShape: 0.2, // 0 flat crest .. 1 tallest in the middle
-    slabJag: 0.35, // how ragged each top is (rebuild)
-    slabLumps: 0.12, // facet wander (rebuild)
-    slabTaper: 0.35, // narrower at the top (rebuild)
+    slabJag: 0.5, // how ragged each top is (rebuild)
+    slabLumps: 0.2, // facet wander (rebuild)
+    slabTaper: 0.18, // narrower at the top (rebuild)
 
     /* --- two rows and a crown (the mass seen from behind) --- */
     wallRows: 2, // 1 a single file, 2 staggered rows either side of the rift
@@ -82,8 +82,8 @@ export default {
     landBurst: 3.4, // EARTH shell end radius, metres
     landShock: 6.5, // shockwave radius, metres
     landShake: 0.55,
-    landFlash: 0.3,
-    landLight: 26,
+    landFlash: 0.12,
+    landLight: 12,
     landGrit: 110,
     landDust: 36,
 
@@ -107,20 +107,20 @@ export default {
     ridgeStrength: 0.2, // conchoidal ripples in the facets
     ridgeFrequency: 3.2, // shells per metre
     ridgeReach: 0.65, // metres they spread from their origin
-    crackScale: 2.2, // crack features per metre
-    crackWidth: 0.06,
-    crackGlow: 1.6, // violet in the surface cracks
-    deepGlow: 0.7, // the glow trapped inside the glass
+    crackScale: 1.5, // crack features per metre
+    crackWidth: 0.045,
+    crackGlow: 0.6, // violet in the surface cracks
+    deepGlow: 0.3, // the glow trapped inside the glass
     deepDepth: 0.12, // metres behind the surface it sits
-    rootGlow: 0.7, // 0 even .. 1 hottest at the root
+    rootGlow: 0.95, // 0 even .. 1 hottest at the root
     crackPulse: 0.3, // throb of the cracks
-    rimGlow: 0.25,
+    rimGlow: 0.08,
     heatDecay: 1.6, // per second the fresh-erupted glow cools
     colorGlass: "#07060b",
-    colorSheen: "#d8dcff",
-    colorCrack: "#9a6bff",
-    colorDeep: "#5a2fd0",
-    colorRim: "#6a5ad8",
+    colorSheen: "#c9ced6",
+    colorCrack: "#9aa6bd",
+    colorDeep: "#2b2a3a",
+    colorRim: "#59607a",
 
     /* ================================================================ */
     /* 3 · FISSURE                                                       */
@@ -130,18 +130,18 @@ export default {
     fissureBranch: 1.3, // how far side cracks reach, metres
     fissureBranchScale: 2.2,
     fissureWander: 0.22, // metres the rift zigzags
-    fissureGlow: 4,
+    fissureGlow: 2.6,
     fissureDark: 0.9,
     fissureCool: 2.4, // seconds the rift takes to cool
     fissureErode: 0.7,
     colorFissure: "#050409",
-    colorFissureGlow: "#a070ff",
+    colorFissureGlow: "#7d86ad",
     colorScorch: "#1a1620",
     ringIntensity: 0.6, // dust ring per slab
     ringRadius: 1.3,
     ringLife: 1.2,
-    colorRingA: "#3c3646",
-    colorRingB: "#7c7484",
+    colorRingA: "#4a4038",
+    colorRingB: "#8a7a6a",
 
     /* ================================================================ */
     /* 4 · DUST + GRIT                                                   */
@@ -159,10 +159,10 @@ export default {
     gritLifetime: 1.1,
     gritGravity: -14,
     standDust: 50, // puffs/second sifting off the standing wall
-    colorDustA: "#5a5462",
-    colorDustB: "#433d4a",
-    colorDustC: "#2e2a34",
-    colorDustD: "#1c1a20",
+    colorDustA: "#6e6154",
+    colorDustB: "#524840",
+    colorDustC: "#38312b",
+    colorDustD: "#1f1b18",
     colorGritA: "#2a2633",
     colorGritB: "#18151e",
     colorGritC: "#0c0a10",
@@ -174,14 +174,14 @@ export default {
     chargeTime: 0.6, // seconds before the break the cracks light up
     chargeShiver: 0.025, // metres the slabs shiver
     chargeRumble: 0.4,
-    emberRate: 120, // violet sparks rising off the cracks, per second
+    emberRate: 50, // ember sparks rising off the cracks, per second
     emberSize: 0.05,
     emberSpeed: 1.6,
     emberLifetime: 0.8,
-    colorEmberA: "#ffffff",
-    colorEmberB: "#c8a8ff",
-    colorEmberC: "#7a4cff",
-    colorEmberD: "#2a1460",
+    colorEmberA: "#d9d2c8",
+    colorEmberB: "#a8a0a0",
+    colorEmberC: "#8a5a40",
+    colorEmberD: "#1e1612",
 
     /* ================================================================ */
     /* 6 · THE SHARDS                                                    */
@@ -208,15 +208,15 @@ export default {
     shardKillSpin: 2,
     breakShake: 0.5,
     breakShakeDuration: 0.5,
-    breakFlash: 0.25,
+    breakFlash: 0.1,
     breakBurst: 1.8, // metres, a shell at a few points down the wall
     breakBursts: 3,
     breakShellFrom: 0.35, // shells only from this fraction of the wall on (not at the camera)
     breakGrit: 1.6, // × grit per slab
     trailRate: 260, // dust trailing the shards, per second
-    colorFlash: "#c8b8ff",
-    colorBurstA: "#b8a0ff",
-    colorBurstB: "#3a2478",
-    colorBurstC: "#1a1428"
+    colorFlash: "#b8c0cc",
+    colorBurstA: "#b49a82",
+    colorBurstB: "#5a4636",
+    colorBurstC: "#241c16"
   }
 };

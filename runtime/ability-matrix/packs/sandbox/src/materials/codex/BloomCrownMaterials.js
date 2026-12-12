@@ -180,13 +180,14 @@ const PETAL_FRAGMENT = /* glsl */ `
     // a grey pastel — it is what grounds the blossoms on the dark floor.
     float shade = uAmbient + uDiffuse * wrap;
     vec3 color = mix(uColorDeep, albedo * shade, mix(1.0, smoothstep(0.05, 0.8, shade), uDeep));
-    color = mix(color, uColorDeep, uDeep * 0.45 * smoothstep(0.55, 0.0, s) * (1.0 - vPetal.x * 0.6) * step(0.5, 1.0 - vPetal.z));
+    color = mix(color, uColorDeep, uDeep * 0.45 * (1.0 - smoothstep(0.0, 0.55, s)) * (1.0 - vPetal.x * 0.6) * step(0.5, 1.0 - vPetal.z));
     color += albedo * sss;
     color += uColorRim * rim * (0.4 + 0.6 * s);
     color += uColorHeart * uHeartGlow * exp(-s * 11.0) * vPetal.x;
     // The charge: white-hot from the heart out as the crown gathers to strike.
     float charge = vPetal.z;
-    color += uColorCharge * charge * uChargeGlow * (0.4 + 0.6 * smoothstep(1.0, 0.0, s - charge * 0.6));
+    color += uColorCharge * charge * uChargeGlow * (0.4 + 0.6 * (1.0 - smoothstep(0.0, 1.0, s - charge * 0.6)));
+    color *= mix(vec3(.67,.45,.60),vec3(1.06),clamp(wrap * .55 + vein * .24 + charge * .6 + rim * .44,0.0,1.0));
     gl_FragColor = vec4(color * uGlobalGlow, 1.0);
   }
 `;
@@ -462,7 +463,7 @@ const GARLAND_FRAGMENT = /* glsl */ `
     float th = vRing.x * 6.2831853;
     // Leaf glints: little almond lights strung along the vine, chasing round.
     float lp = fract(vRing.x * uLeaves - uTime * uChase);
-    float leaf = smoothstep(0.35, 0.0, abs(lp - 0.5)) * (0.5 + 0.5 * sin(vRing.y * 6.2831853 * 2.0));
+    float leaf = (1.0 - smoothstep(0.0, 0.35, abs(lp - 0.5))) * (0.5 + 0.5 * sin(vRing.y * 6.2831853 * 2.0));
     float n = snoise(vec3(th * 3.0, vRing.y * 4.0, uTime * 0.6)) * 0.5 + 0.5;
     vec3 col = mix(uColorVine, uColorLeaf, leaf);
     float bright = uGlow * (0.4 + 0.6 * core) * (0.7 + 0.5 * n) + leaf * uGlow * 1.2;

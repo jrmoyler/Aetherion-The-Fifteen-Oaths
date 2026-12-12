@@ -76,14 +76,14 @@ export default {
     /* 2 · THE RESONATOR — fork and stem                                 */
     /* ================================================================ */
     forkScale: 1.9, // the whole resonator, × — 1.9 stands it ~3 m, over a body
-    forkThickness: 2.1, // tine and stem girth, × (on top of forkScale)
+    forkThickness: 1.67, // tine and stem girth, × (on top of forkScale)
     forkHeight: 1, // metres off the floor the tines centre at (× forkScale)
-    forkSpread: 0.25, // metres the three tines stand from the axis (× forkScale)
+    forkSpread: 0.46, // metres the three tines stand from the axis (× forkScale)
     forkTurn: 0.25, // radians/second the tines slowly turn
     forkBuzz: 0.02, // metres the tines vibrate when struck
     strikeDecay: 0.18, // seconds a strike's jump takes to settle
     resonatorGlow: 1, // nodal-band and rim glow
-    metalColor: '#3d5a54', // brushed steel, the lit body tone (deep green-steel)
+    metalColor: '#52716d', // brushed steel, the lit body tone (deep green-steel)
     metalDeep: '#050f0e', // the steel's deep stop: shadow side and foot
     colorDeep: '#07302b', // the cast's deep stop (wake edges, ring ends, burst shell)
 
@@ -94,14 +94,14 @@ export default {
     frontHeight: 0.3, // crest height, metres
     frontLobes: 6, // lobes round the fundamental (+2 per harmonic)
     frontRipple: 0.08, // lobe amplitude, metres
-    frontGlow: 1, // emissive gain
+    frontGlow: 0.83, // emissive gain
     frontFadeOut: 0.65, // how much a front dims by the time it reaches `radius`
 
     /* ================================================================ */
     /* 4 · THE PLATE — Chladni figures on the floor                      */
     /* ================================================================ */
     plateGlow: 1, // emissive gain
-    plateOpacity: 0.5, // strength of the nodal lines
+    plateOpacity: 0.43, // strength of the nodal lines
     plateLine: 0.08, // nodal line thickness
     plateSpin: 0.15, // radians/second the figure turns
 

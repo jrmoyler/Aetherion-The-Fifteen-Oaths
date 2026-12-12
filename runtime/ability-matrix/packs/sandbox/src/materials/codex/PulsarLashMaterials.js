@@ -100,7 +100,7 @@ const STAR_FRAGMENT = /* glsl */ `
     float heat = clamp(facing * 0.75 + (n * 0.5 + 0.5) * 0.3 + crack * 0.25 + pole, 0.0, 1.0);
     vec3 col = gradient4(uColorA, uColorB, uColorC, uColorD, 1.0 - heat);
     float rim = pow(1.0 - facing, 2.2);
-    vec3 color = col * uGlow * (0.55 + 0.6 * heat) + uColorA * pole * uHotspot + uColorC * rim * uGlow * 0.6;
+    vec3 color = col * uGlow * (0.55 + 0.6 * heat) + uColorA * pole * (0.64 + 0.36 * pole) * uHotspot + uColorC * rim * uGlow * 0.6;
     gl_FragColor = vec4(color * uPower * uGlobalGlow, clamp(uPower, 0.0, 1.0));
   }
 `;
@@ -269,7 +269,8 @@ const BEAM_FRAGMENT = /* glsl */ `
     // Radio pulses: bright bands racing outward from the star.
     float pulse = pow(0.5 + 0.5 * sin(6.2831853 * (d / max(uPulseSpacing, 0.05) - uPulse)), 8.0);
     float n = fbm3(vec3(d * uFlowScale - uFlow, cos(vAng) * 0.8 + uSeed, sin(vAng) * 0.8)) * 0.5 + 0.5;
-    float heat = core * 0.7 + pulse * 0.3 + n * 0.25 * uShaderIntensity + uFlare * 0.3;
+    // Narrow radio-white pulse peaks ride a broader violet beam.
+    float heat = core * core * 0.61 + pulse * 0.22 + n * 0.19 * uShaderIntensity + uFlare * 0.21;
     vec3 col = gradient4(uColorA, uColorB, uColorC, uColorD, 1.0 - clamp(heat, 0.0, 1.0));
     float fall = mix(1.0, 0.25, pow(vS, max(uFalloff, 0.05)));
     float bright = (uEdgeGlow * (1.0 - core) + uCoreGlow * core) * (1.0 + pulse * uPulseGlow) * fall * (0.7 + 0.6 * n) * (1.0 + uFlare);
@@ -280,7 +281,7 @@ const BEAM_FRAGMENT = /* glsl */ `
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     mask *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (mask < 0.004) discard;
-    gl_FragColor = vec4(col * bright * uGlobalGlow, clamp(mask, 0.0, 1.0));
+    gl_FragColor = vec4(col * (bright / (1.0 + 0.21 * bright)) * uGlobalGlow, clamp(mask, 0.0, 1.0));
   }
 `;
 
@@ -532,7 +533,7 @@ const STROBE_FRAGMENT = /* glsl */ `
     // Hard diffraction spikes, turning with the beams.
     float spikes = pow(abs(cos((a - uRayAngle) * max(uRays, 1.0) * 0.5)), 60.0) * exp(-r * 2.2);
     float flick = 0.75 + 0.25 * snoise(vec3(a * 3.0, uTime * 9.0, uSeed));
-    vec3 col = uColorHalo * (halo * 0.8 + spikes * 1.6 * flick) + uColorCore * core * 2.5;
+    vec3 col = uColorHalo * (halo * 0.44 + spikes * 1.24 * flick) + uColorCore * core * 1.75;
     float m = clamp(halo + spikes + core, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, r));
     gl_FragColor = vec4(col * uIntensity * uGlobalGlow, m);
   }

@@ -103,7 +103,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = smoothstep(0.15, 0.85, length(vUv - 0.5) + 0.25 * sin(uTime * 1.15 + vLocal * 9.00));
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC, uColorA, carved) * (0.20 + 0.80 * carved);
     col += uColorB * (1.0 - carved) * 0.25;
     col *= 1.0 + uPhrase * 0.18;
@@ -205,7 +205,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.25, 0.05, abs(rad - 0.45)) * grain;
+    float pat = (1.0 - smoothstep(0.05, 0.25, abs(rad - 0.45))) * grain;
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
@@ -691,6 +691,376 @@ export function createNullWellDetailMaterial(rig = false) {
     u.uColorA.value.copy(getColor(c['color' + K + 'A']));
     u.uColorB.value.copy(getColor(c['color' + K + 'B']));
     u.uColorC.value.copy(getColor(c['color' + K + 'C']));
+  };
+  return material;
+}
+
+/* -------------------------------------------------------------------- */
+/* The null point — cast-local hero shaders                              */
+/* -------------------------------------------------------------------- */
+
+/**
+ * The null point: a sphere that is black because nothing comes back off it.
+ * No key light, no albedo: only a thin lensed rim at the silhouette, where
+ * bands of light are wound inward and swallowed. Opaque, LAYER.WORLD, so it
+ * stands in front of what is behind it and throws a shadow.
+ */
+const CORE_VERTEX = /* glsl */ `
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vLocal;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vNormalW = normalize(mat3(modelMatrix) * normal);
+    vLocal = position;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const CORE_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform vec3 uDeep;
+  uniform vec3 uRim;
+  uniform vec3 uHot;
+  uniform float uRimGlow;
+  uniform float uSwirl;
+  uniform float uSeed;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vLocal;
+  ${noiseGLSL}
+  void main() {
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 N = normalize(vNormalW);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float edge = 1.0 - ndv;
+    // Bands wound round the silhouette, running inward.
+    float a = atan(vLocal.z, vLocal.x) + vLocal.y * 2.0;
+    float band = snoise01(vec3(a * 2.0, edge * 6.0 + uTime * uSwirl * 2.5, uSeed));
+    float rim = pow(edge, 5.0);
+    float caustic = pow(0.5 + 0.5 * cos(a * 3.0 + ndv * 19.0 + band * 2.8), 7.0);
+    vec3 color = uDeep + uRim * caustic * smoothstep(0.28, 0.88, edge) * 0.23 * uRimGlow * uGlobalGlow;
+    color += uRim * rim * (0.5 + 0.9 * band) * uRimGlow * uGlobalGlow;
+    color += uHot * pow(edge, 11.0) * uRimGlow * uGlobalGlow;
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+export function createNullWellCoreMaterial() {
+  const material = new ShaderMaterial({
+    transparent: false,
+    depthWrite: true,
+    depthTest: true,
+    toneMapped: false,
+    uniforms: sharedUniforms({
+      uDeep: { value: new Color() },
+      uRim: { value: new Color() },
+      uHot: { value: new Color() },
+      uRimGlow: { value: 1 },
+      uSwirl: { value: 1 },
+      uSeed: { value: 0 }
+    }),
+    vertexShader: CORE_VERTEX,
+    fragmentShader: CORE_FRAGMENT
+  });
+  material.userData.sync = (seed, glow) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uDeep.value.copy(getColor(c.colorCoreDeep));
+    u.uRim.value.copy(getColor(c.colorCoreRim));
+    u.uHot.value.copy(getColor(c.colorCoreHot));
+    u.uRimGlow.value = c.coreRim * glow * g.glow;
+    u.uSwirl.value = c.coreSwirl * g.animationSpeed;
+    u.uSeed.value = seed;
+  };
+  return material;
+}
+
+/**
+ * The swallowed light round the null point: a camera-facing disc of streaks
+ * that run inward and vanish at the black edge. Brightest just outside the
+ * core, gone by `uOuter`. Additive, LAYER.VFX.
+ */
+const HALO_VERTEX = /* glsl */ `
+  uniform vec3 uCenter;
+  uniform float uSize;
+  varying vec2 vP;
+  void main() {
+    vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+    vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+    vec3 world = uCenter + (right * position.x + up * position.y) * uSize * 2.0;
+    vP = position.xy * 2.0;
+    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+  }
+`;
+
+const HALO_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform float uInner;
+  uniform float uGlow;
+  uniform float uFlow;
+  uniform float uSeed;
+  uniform vec3 uRim;
+  uniform vec3 uHot;
+  varying vec2 vP;
+  ${noiseGLSL}
+  void main() {
+    float r = length(vP);
+    if (r > 1.0 || r < uInner * 0.98) discard;
+    float a = atan(vP.y, vP.x);
+    float t = (r - uInner) / max(0.01, 1.0 - uInner);
+    // Streaks drawn in along log-spirals: they crawl toward the core.
+    float s = snoise01(vec3(a * 3.0 + log(r) * 4.0, log(r) * 6.0 + uTime * uFlow * 3.0, uSeed));
+    float streak = smoothstep(0.45, 0.9, s);
+    float fall = pow(1.0 - t, 3.0);
+    vec3 color = mix(uRim, uHot, pow(1.0 - t, 10.0));
+    float k = (0.25 * fall + streak * fall * 1.1 + pow(1.0 - t, 14.0) * 1.5) * uGlow * uGlobalGlow;
+    gl_FragColor = vec4(color * k, 1.0);
+  }
+`;
+
+export function createNullWellHaloMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: sharedUniforms({
+      uCenter: { value: new Vector3() },
+      uSize: { value: 1 },
+      uInner: { value: 0.4 },
+      uGlow: { value: 1 },
+      uFlow: { value: 1 },
+      uSeed: { value: 0 },
+      uRim: { value: new Color() },
+      uHot: { value: new Color() }
+    }),
+    vertexShader: HALO_VERTEX,
+    fragmentShader: HALO_FRAGMENT
+  });
+  material.userData.sync = (center, coreR, seed, glow) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    const outer = Math.max(coreR * 1.05, coreR * c.haloReach);
+    u.uCenter.value.copy(center);
+    u.uSize.value = outer;
+    u.uInner.value = coreR / outer;
+    u.uGlow.value = c.haloGlow * glow * g.glow;
+    u.uFlow.value = c.haloFlow * g.animationSpeed;
+    u.uSeed.value = seed;
+    u.uRim.value.copy(getColor(c.colorCoreRim));
+    u.uHot.value.copy(getColor(c.colorCoreHot));
+  };
+  return material;
+}
+
+/**
+ * The siphon: an open, tapering column of dark matter wound up from the
+ * floor into the null point. Smoky and dark, with thin violet threads that
+ * spiral upward. `position.y` 0..1 is floor..core. Normal blend, LAYER.VFX.
+ */
+const SIPHON_VERTEX = /* glsl */ `
+  uniform float uBase;
+  uniform float uNeck;
+  uniform float uHeight;
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  void main() {
+    vUv = uv;
+    float h = uv.y;
+    // Flared at the floor, drawn thin into the core.
+    float r = mix(uBase, uNeck, pow(h, 0.45));
+    vec2 dir = normalize(position.xz + vec2(1e-5));
+    vec3 p = vec3(dir.x * r, h * uHeight, dir.y * r);
+    vec4 world = modelMatrix * vec4(p, 1.0);
+    vWorld = world.xyz;
+    vNormalW = normalize(mat3(modelMatrix) * vec3(dir.x, 0.3, dir.y));
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const SIPHON_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform float uOpacity;
+  uniform float uGlow;
+  uniform float uFlow;
+  uniform float uRise;
+  uniform float uSeed;
+  uniform vec3 uDeep;
+  uniform vec3 uRim;
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  ${noiseGLSL}
+  void main() {
+    float h = vUv.y;
+    if (h > uRise) discard;
+    float a = vUv.x * 6.2831853;
+    float flow = uTime * uFlow;
+    float smoke = snoise01(vec3(a * 1.5 + h * 6.0 - flow * 1.5, h * 3.0 - flow * 2.0, uSeed));
+    float thread = smoothstep(0.82, 0.97, snoise01(vec3(a * 3.0 + h * 9.0 - flow * 3.0, h * 1.5 - flow * 3.5, uSeed + 5.0)));
+    vec3 V = normalize(cameraPosition - vWorld);
+    float ndv = abs(dot(normalize(vNormalW), V));
+    vec3 color = uDeep + uRim * thread * uGlow * uGlobalGlow;
+    float alpha = (0.35 + 0.65 * smoke) * (0.45 + 0.55 * (1.0 - ndv));
+    alpha = max(alpha, thread);
+    alpha *= smoothstep(0.0, 0.12, h) * (1.0 - smoothstep(uRise - 0.08, uRise, h));
+    gl_FragColor = vec4(color, alpha * uOpacity);
+  }
+`;
+
+export function createNullWellSiphonMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: sharedUniforms({
+      uOpacity: { value: 1 },
+      uGlow: { value: 1 },
+      uFlow: { value: 1 },
+      uRise: { value: 1 },
+      uSeed: { value: 0 },
+      uBase: { value: 1 },
+      uNeck: { value: 0.3 },
+      uHeight: { value: 2 },
+      uDeep: { value: new Color() },
+      uRim: { value: new Color() }
+    }),
+    vertexShader: SIPHON_VERTEX,
+    fragmentShader: SIPHON_FRAGMENT
+  });
+  material.userData.sync = (rise, alpha, seed, base, neck, height) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uBase.value = base;
+    u.uNeck.value = neck;
+    u.uHeight.value = height;
+    u.uOpacity.value = c.siphonOpacity * alpha * g.opacity;
+    u.uGlow.value = c.siphonGlow * g.glow;
+    u.uFlow.value = c.siphonFlow * g.animationSpeed;
+    u.uRise.value = rise;
+    u.uSeed.value = seed;
+    u.uDeep.value.copy(getColor(c.colorCoreDeep));
+    u.uRim.value.copy(getColor(c.colorCoreRim));
+  };
+  return material;
+}
+
+/**
+ * The drained floor: a filled disc. Inside the drain front the floor is
+ * black, faint spiral threads crawling in toward the eye; at the front a
+ * band of the floor's light being lifted off; beyond it a dark skirt. It
+ * stays black after the null point is gone — it does not give it back.
+ */
+const DRAIN_VERTEX = /* glsl */ `
+  varying vec2 vXZ;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vXZ = position.xy;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const DRAIN_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform float uSpan;
+  uniform float uDrain;
+  uniform float uBand;
+  uniform float uBandGlow;
+  uniform float uThreads;
+  uniform float uFlow;
+  uniform float uOpacity;
+  uniform float uSeed;
+  uniform vec3 uDeep;
+  uniform vec3 uBody;
+  uniform vec3 uRim;
+  varying vec2 vXZ;
+  ${noiseGLSL}
+  void main() {
+    vec2 p = vXZ * 2.0 * uSpan;
+    float r = length(p);
+    float a = atan(p.y, p.x);
+    float R = max(uDrain, 0.001);
+    float flow = uTime * uFlow;
+    float grain = snoise01(vec3(a * 4.0, r * 1.5 + flow * 1.2, uSeed));
+    // Inside: black, with threads wound in toward the eye.
+    float spiral = sin(a * 6.0 + log(max(r, 0.05)) * 5.0 + flow * 6.0 + uSeed);
+    float thread = smoothstep(0.86, 1.0, spiral) * smoothstep(0.1, 0.8, r / R) * uThreads;
+    float inside = 1.0 - smoothstep(R - 0.25, R + 0.05, r);
+    vec3 color = uDeep + uRim * thread * 0.6 * uGlobalGlow * (0.5 + grain);
+    // The front: the floor's light being lifted off, broken up.
+    float d = (r - R) / max(0.05, uBand);
+    float band = exp(-d * d) * (0.55 + 0.45 * grain);
+    color = mix(color, uRim * uBandGlow * uGlobalGlow, clamp(band * 1.2, 0.0, 1.0));
+    // Beyond: a dark skirt pulled toward the front.
+    float skirt = (1.0 - smoothstep(R, R + 1.6 * uBand + 0.6, r)) * 0.55 * (0.6 + 0.4 * grain);
+    color = mix(color, uBody, (1.0 - inside) * (1.0 - band) * 0.6);
+    float alpha = max(max(inside * 0.97, band), skirt);
+    alpha *= 1.0 - smoothstep(uSpan * 0.88, uSpan, r);
+    gl_FragColor = vec4(color, alpha * uOpacity);
+  }
+`;
+
+export function createNullWellDrainMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+    uniforms: sharedUniforms({
+      uSpan: { value: 1 },
+      uDrain: { value: 0 },
+      uBand: { value: 0.4 },
+      uBandGlow: { value: 1 },
+      uThreads: { value: 1 },
+      uFlow: { value: 1 },
+      uOpacity: { value: 1 },
+      uSeed: { value: 0 },
+      uDeep: { value: new Color() },
+      uBody: { value: new Color() },
+      uRim: { value: new Color() }
+    }),
+    vertexShader: DRAIN_VERTEX,
+    fragmentShader: DRAIN_FRAGMENT
+  });
+  material.userData.sync = (span, drain, bandGlow, threads, alpha, seed) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uSpan.value = span;
+    u.uDrain.value = drain;
+    u.uBand.value = Math.max(0.05, c.drainBand);
+    u.uBandGlow.value = c.drainGlow * bandGlow * g.glow;
+    u.uThreads.value = c.drainThreads * threads;
+    u.uFlow.value = c.drainFlow * g.animationSpeed;
+    u.uOpacity.value = c.drainOpacity * alpha * g.opacity;
+    u.uSeed.value = seed;
+    u.uDeep.value.copy(getColor(c.colorCoreDeep));
+    u.uBody.value.copy(getColor(c.colorDrainSkirt));
+    u.uRim.value.copy(getColor(c.colorCoreRim));
   };
   return material;
 }

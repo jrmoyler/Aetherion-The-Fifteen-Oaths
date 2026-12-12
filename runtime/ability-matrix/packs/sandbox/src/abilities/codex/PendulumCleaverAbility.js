@@ -1,5 +1,7 @@
 import { Mesh, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { createMotionRig } from '../motion/MotionKit.js';
+import { motionSpec } from '../motion/MotionBind.js';
 import {
   createBladeGeometry,
   createRodGeometry,
@@ -10,6 +12,7 @@ import {
 import {
   MAX_SCARS,
   createBladeMaterial,
+  createBladeGhostMaterial,
   createRodMaterial,
   createPivotMaterial,
   createSmearMaterial,
@@ -43,6 +46,9 @@ const _local = new Vector3();
 const _up = new Vector3(0, 1, 0);
 const _force = { impulse: 0, lift: 0, spin: 0 };
 const _targets = [];
+const GHOSTS = 7;
+const GHOST_STEP = 0.035;
+const GHOST_LIFE = 0.3;
 
 /** Push one particle system's gradient and the globals through. */
 function syncSystem(p, c, prefix, glow, turb) {
@@ -162,6 +168,39 @@ export class PendulumCleaverAbility extends Ability {
     this.pivotGlow = this._mesh(this.quadGeometry, this.pivotGlowMaterial, LAYER.VFX, 13);
     this.warpMaterial = createWarpMaterial();
     this.warp = this._mesh(this.quadGeometry, this.warpMaterial, LAYER.DISTORTION, 0);
+
+    // Motion identity: the crescent leaves a chain of gold afterimages along its arc
+    // (the same vertex-stage blade replayed from snapshots) and speed lines peel off
+    // its edge, driven by the edge's own velocity.
+    this.motion = createMotionRig({ ghosts: 0, streaks: 40 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
+    this._ms.streak.follow = true;
+    this._ms.streak.point = new Vector3();
+    this._ms.streak.minSpeed = 2.5;
+    this._ms.streak.maxSpeed = 11;
+    this._ms.streak.len = 3.4;
+    this._ms.streak.spread = 1.4;
+    this._ms.streak.width = 0.07;
+    this._ms.streak.rise = 0.6;
+    this._ms.ramp[0] = '#fff6dc';
+    this._ms.ramp[1] = '#ffd27a';
+    this._ms.ramp[2] = '#ffb244';
+    this._ms.ramp[3] = '#4a2a0c';
+    this._ghosts = [];
+    for (let k = 0; k < GHOSTS; k++) {
+      const material = createBladeGhostMaterial();
+      const mesh = this._mesh(this.bladeGeometry, material, LAYER.VFX, 5);
+      this._ghosts.push({
+        material,
+        mesh,
+        born: -1e9,
+        snap: { attach: new Vector3(), across: new Vector3(), down: new Vector3(), flat: new Vector3(), pivot: new Vector3(), reveal: 0, heat: 0, halo: 0, seed: 0 }
+      });
+    }
+    this._ghostHead = 0;
+    this._ghostAt = -1e9;
+    this._motionClock = 0;
 
     /* Scratch state handed to the materials — one object apiece, reused. */
     this._metal = {
@@ -345,6 +384,13 @@ export class PendulumCleaverAbility extends Ability {
     const c = settings[ID];
     this.sparkEmitter.reset();
     this.moteEmitter.reset();
+    this.motion.reset();
+    for (let k = 0; k < this._ghosts.length; k++) {
+      this._ghosts[k].born = -1e9;
+      this._ghosts[k].mesh.visible = false;
+    }
+    this._ghostAt = -1e9;
+    this._motionClock = 0;
 
     this._seed = Math.random() * 100;
     this._sign = Math.random() < 0.5 ? 1 : -1;
@@ -427,6 +473,7 @@ export class PendulumCleaverAbility extends Ability {
     this.bladeMaterial.userData.sync(m);
     this.rodMaterial.userData.sync(m);
     this.pivotMaterial.userData.sync(m);
+    this._motion(dt, c, g);
 
     const sm = this._smearState;
     sm.pivot.copy(m.pivot);
@@ -467,6 +514,49 @@ export class PendulumCleaverAbility extends Ability {
     this.dust.uniforms.uOpacity.value = c.dustOpacity * g.opacity;
     this.dust.uniforms.uGravity.value.set(0, 0.2, 0);
     this.dust.uniforms.uSwirl.value = 0.6;
+  }
+
+  /**
+   * Afterimages and speed lines, scaled by how fast the blade is really going:
+   * a stalled blade leaves nothing, the released stroke leaves the most.
+   */
+  _motion(dt, c, g) {
+    this._motionClock += dt;
+    const speed = Math.abs(this._thetaDot);
+    const gain = smoothstep(0.5, 3.2, speed) * (1 - this._fadeK) * (this.isActive ? 1 : 0);
+    const m = this._metal;
+    if (this.isActive && dt > 0 && this._motionClock - this._ghostAt >= GHOST_STEP && gain > 0.05) {
+      this._ghostAt = this._motionClock;
+      this._ghostHead = (this._ghostHead + 1) % this._ghosts.length;
+      const gh = this._ghosts[this._ghostHead];
+      gh.born = this._motionClock;
+      gh.snap.attach.copy(m.attach);
+      gh.snap.across.copy(m.across);
+      gh.snap.down.copy(m.down);
+      gh.snap.flat.copy(m.flat);
+      gh.snap.pivot.copy(m.pivot);
+      gh.snap.reveal = m.reveal;
+      gh.snap.heat = Math.max(m.heat, 0.5);
+      gh.snap.halo = m.halo;
+      gh.snap.seed = m.seed;
+    }
+    for (let k = 0; k < this._ghosts.length; k++) {
+      const gh = this._ghosts[k];
+      const age = (this._motionClock - gh.born) / (GHOST_LIFE * (0.6 + 0.4 * Math.min(1, speed / 3)));
+      const life = age >= 1 || age < 0.02 || k === this._ghostHead && age < 0.35 * GHOST_STEP / GHOST_LIFE ? 0 : Math.pow(1 - age, 1.3);
+      gh.mesh.visible = life > 0.015 && this.isActive;
+      if (gh.mesh.visible) {
+        gh.material.userData.sync(gh.snap);
+        gh.material.uniforms.uGhost.value = Math.min(1, life * 0.85) * g.opacity;
+      }
+    }
+    const sk = this._ms.streak;
+    sk.on = this.isActive && gain > 0.01;
+    sk.strength = gain;
+    sk.point.copy(this._edge);
+    this._ms.glow = g.glow;
+    this._ms.opacity = g.opacity;
+    this.motion.update(dt, this._ms);
   }
 
   /* ------------------------------------------------------------------ */
@@ -851,6 +941,8 @@ export class PendulumCleaverAbility extends Ability {
     this.warp.visible = false;
     this._scarCount = 0;
     this._shockT = -1;
+    this.motion.hide();
+    for (let k = 0; k < this._ghosts.length; k++) this._ghosts[k].mesh.visible = false;
   }
 
   dispose() {
@@ -868,6 +960,8 @@ export class PendulumCleaverAbility extends Ability {
     this.haloMaterial.dispose();
     this.pivotGlowMaterial.dispose();
     this.warpMaterial.dispose();
+    this.motion.dispose();
+    for (let k = 0; k < this._ghosts.length; k++) this._ghosts[k].material.dispose();
     super.dispose();
   }
 }

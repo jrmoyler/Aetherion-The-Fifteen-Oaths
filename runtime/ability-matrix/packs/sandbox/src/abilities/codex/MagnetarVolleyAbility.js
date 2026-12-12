@@ -1,4 +1,4 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { Euler, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
@@ -6,13 +6,24 @@ import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
 import { createMagnetarVolleyPieceGeometry, createMagnetarVolleyHeroGeometry } from '../../assets/codex/MagnetarVolleyGeometry.js';
 import {
+  createMagnetarCoreGeometry,
+  createMagnetarJetGeometry,
+  createMagnetarFieldGeometry,
+  createMagnetarArcGeometry
+} from '../../assets/codex/MagnetarVolleySignatureGeometry.js';
+import {
   createMagnetarVolleyBodyMaterial,
   createMagnetarVolleyLensMaterial,
   createMagnetarVolleyGroundMaterial,
   createMagnetarVolleyVoiceMaterial,
   createMagnetarVolleyDetailMaterial,
   createMagnetarVolleyTrailMaterial,
-  createMagnetarVolleyScarMaterial
+  createMagnetarVolleyScarMaterial,
+  createMagnetarCoreMaterial,
+  createMagnetarJetMaterial,
+  createMagnetarFieldMaterial,
+  createMagnetarFloorMaterial,
+  createMagnetarArcMaterial
 } from '../../materials/codex/MagnetarVolleyMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -50,6 +61,21 @@ const _up = new Vector3(0, 1, 0);
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
 
+/** Pairs of seeds (each lands as one magnetar); two seeds per pair. */
+const MAX_PAIRS = 6;
+const MAX_SEEDS = MAX_PAIRS * 2;
+const _hand = new Vector3();
+const _land = new Vector3();
+const _p2 = new Vector3();
+const _axis = new Vector3();
+const _m4 = new Matrix4();
+const _qa = new Quaternion();
+const _qs = new Quaternion();
+const _qc = new Quaternion();
+const _eu = new Euler(0, 0, 0, 'YXZ');
+const _sc = new Vector3();
+const _zero = new Matrix4().makeScale(0, 0, 0);
+
 /**
  * MAGNETAR VOLLEY — cosmic, line cast.
  *
@@ -75,6 +101,37 @@ const MAX_MARKS = 12;
  *      element's look over `markTime` and it sheds motes for `markLife`.
  *
  * The cast leaves the fist in a flare of sparks (`handFlare`, `handSparks`).
+ *
+ * ## The magnetars (cast-local signature, `15 · Seeds`, `16 · Magnetars`, `17 · Field on the floor`)
+ *
+ * The template layers above are switched off through their own keys (the
+ * curtains that stood round the caster and hid him, voice, lens, field,
+ * detail pieces, rig, ribbon, scar, wake discs, burst shell, arc decal,
+ * shock and dust rings). What carries the read is the spell's noun:
+ *
+ *   - **seeds** — one dense seed (a small core, `seedSize`) per part, in
+ *     pairs: the two seeds of a pair leave the hand together, braiding
+ *     (`seedBraid`, `seedTwists`) on high arcs (`seedArc`) and splitting to
+ *     their strike points either side of the line. Each arrives exactly as
+ *     its part is struck (the hits are unchanged), the pairs staggered down
+ *     the line, and leaves its arc hanging as a trail that cools to plum.
+ *   - **landing** — each seed bursts into a magnetar: a dense crusted core
+ *     (near-black plates, lit by the sun, magenta pressing up through the
+ *     fractures, a hot pale limb), swelling in `coreGrow`; a bright-cored
+ *     burst with a deep plum edge, sparks fired both ways along its axis, a
+ *     small punch.
+ *   - **paired flares** — two polar jets out of the core (`jetLength`,
+ *     `jetWidth`), leaning `jetTilt` off vertical: hot pale down the axis,
+ *     magenta body, a dark plum edge drawn over the scene.
+ *   - **field** — dipole field lines (r = L sin²θ) round the axis, light
+ *     running pole to pole; and on the floor, a dark burn with the dipole's
+ *     own filings pattern written into it.
+ *   - **linger** — every axis leans away from the line and sweeps round
+ *     that lean (`precessRate`, `precessSwing`) like a lighthouse, so the
+ *     near pair never leans over the caster; the field turns with it and the
+ *     filings on the floor turn too, cooling from magenta to plum.
+ *   - **exit** — from `collapseAt` the flares gutter out, the field draws in
+ *     and the cores collapse to nothing (`collapseEnd`); the burns fade last.
  *
  * Every metre, rate and colour is read from `settings.magnetar` each frame.
  * A cast only captures a seed and an integrated spin.
@@ -159,6 +216,52 @@ export class MagnetarVolleyAbility extends Ability {
     this.trail = new LineTrail(TWIST, this.trailMaterial, this.scarMaterial);
     this.trail.onWake = (point, lane, s) => this._wake(point, lane, s);
     this.group.add(this.trail.scarMesh, this.trail.trailMesh);
+    this._buildMagnetars();
+  }
+
+  _instanced(geometry, material, count, layer, order, stateSize = 4) {
+    const mesh = new InstancedMesh(geometry, material, count);
+    mesh.layers.set(layer);
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    if (stateSize) {
+      const attr = new InstancedBufferAttribute(new Float32Array(count * stateSize), stateSize);
+      geometry.setAttribute('aState', attr);
+    }
+    for (let i = 0; i < count; i++) mesh.setMatrixAt(i, _zero);
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  /** Cores (and seed heads), flares, field, floor burns, seed arcs. */
+  _buildMagnetars() {
+    this.coreGeometry = createMagnetarCoreGeometry();
+    this.coreMaterial = createMagnetarCoreMaterial();
+    this.cores = this._instanced(this.coreGeometry, this.coreMaterial, MAX_SEEDS * 2, LAYER.SHAPED, 14);
+    this.cores.castShadow = true;
+    this.jetGeometry = createMagnetarJetGeometry();
+    this.jetMaterial = createMagnetarJetMaterial();
+    this.jets = this._instanced(this.jetGeometry, this.jetMaterial, MAX_SEEDS, LAYER.VFX, 16);
+    this.fieldGeometry = createMagnetarFieldGeometry();
+    this.fieldMaterial = createMagnetarFieldMaterial();
+    this.fields = this._instanced(this.fieldGeometry, this.fieldMaterial, MAX_SEEDS, LAYER.VFX, 15);
+    this.floorGeometry = new PlaneGeometry(1, 1, 1, 1);
+    this.floorMaterial = createMagnetarFloorMaterial();
+    this.floors = this._instanced(this.floorGeometry, this.floorMaterial, MAX_SEEDS, LAYER.VFX, 2);
+    this.arcGeometry = createMagnetarArcGeometry();
+    this.arcA = new InstancedBufferAttribute(new Float32Array(MAX_SEEDS * 4), 4);
+    this.arcB = new InstancedBufferAttribute(new Float32Array(MAX_SEEDS * 4), 4);
+    this.arcC = new InstancedBufferAttribute(new Float32Array(MAX_SEEDS * 4), 4);
+    this.arcGeometry.setAttribute('aA', this.arcA);
+    this.arcGeometry.setAttribute('aB', this.arcB);
+    this.arcGeometry.setAttribute('aC', this.arcC);
+    this.arcMaterial = createMagnetarArcMaterial();
+    this.arcs = this._instanced(this.arcGeometry, this.arcMaterial, MAX_SEEDS, LAYER.VFX, 17, 0);
+    this._seedLanded = new Float32Array(MAX_SEEDS);
+    this._seedDice = new Float32Array(MAX_SEEDS);
+    this._mag = { dt: 0 };
+    this._sparkEmitter = new RateEmitter();
   }
 
   _mesh(geometry, material, layer, order) {
@@ -241,6 +344,7 @@ export class MagnetarVolleyAbility extends Ability {
     this.lens.visible = false;
     this.ground.visible = false;
     this._releaseMarks();
+    this._resetMagnetars();
     this._palette();
     this._hand();
     if (ZONE) this._telegraph();
@@ -289,6 +393,7 @@ export class MagnetarVolleyAbility extends Ability {
   }
 
   _pose(committed, fadeT) {
+    this._magnetarPose(committed, fadeT);
     const u = this.u;
     
     
@@ -303,6 +408,247 @@ export class MagnetarVolleyAbility extends Ability {
     const phrase = committed ? (fadeT < 1 ? 1 : 2) : 0;
     this._groundPose(committed, fadeT);
     this._write(open, grow, along, dissolve, fade, phrase);
+  }
+
+  _resetMagnetars() {
+    for (let j = 0; j < MAX_SEEDS; j++) {
+      this._seedLanded[j] = -1;
+      this._seedDice[j] = Math.random();
+    }
+    this._sparkEmitter.reset();
+    this._mag.dt = 0;
+    this._hideMagnetars();
+  }
+
+  _hideMagnetars() {
+    this.cores.visible = false;
+    this.jets.visible = false;
+    this.fields.visible = false;
+    this.floors.visible = false;
+    this.arcs.visible = false;
+  }
+
+  /** How many parts strike, and so how many pairs land. */
+  _partCount() {
+    return Math.max(1, Math.min(12, Math.round(settings[ID].count)));
+  }
+
+  /** The seed of pair `k`, lane `lane`, `x` of the way along its arc (as the shader bends it). */
+  _arcPoint(x, lane, out) {
+    const c = settings[ID];
+    out.copy(_hand).lerp(_land, x);
+    out.y += 4 * c.seedArc * x * (1 - x);
+    let lx = -(_land.z - _hand.z);
+    let lz = _land.x - _hand.x;
+    const l = Math.hypot(lx, lz) || 1;
+    lx /= l;
+    lz /= l;
+    const env = Math.sin(Math.PI * x);
+    const ang = x * c.seedTwists * Math.PI * 2 + lane * Math.PI;
+    out.x += lx * Math.cos(ang) * c.seedBraid * env;
+    out.z += lz * Math.cos(ang) * c.seedBraid * env;
+    out.y += Math.sin(ang) * c.seedBraid * env;
+    return out;
+  }
+
+  /**
+   * Every frame: the seeds on their arcs, the magnetars they land as (core,
+   * paired flares, field, floor burn), precessing through the linger and
+   * collapsing on the exit.
+   */
+  _magnetarPose(committed, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const dt = this._mag.dt;
+    const n = this._partCount();
+    const seeds = Math.min(MAX_SEEDS, n);
+    const pairs = Math.ceil(seeds / 2);
+    const collapse = committed && fadeT >= 1 ? saturate((fadeT - c.collapseAt) / Math.max(0.05, c.collapseEnd - c.collapseAt)) : 0;
+    const floorAlpha = committed && fadeT >= 1 ? 1 - saturate((fadeT - 1.5) / 0.48) : 1;
+    _hand.copy(this.origin).addScaledVector(this.direction, c.handForward).addScaledVector(this.side, c.handSide);
+    _hand.y = c.handHeight;
+    const coreState = this.cores.geometry.attributes.aState.array;
+    const jetState = this.jets.geometry.attributes.aState.array;
+    const fieldState = this.fields.geometry.attributes.aState.array;
+    const floorState = this.floors.geometry.attributes.aState.array;
+    const A = this.arcA.array;
+    const B = this.arcB.array;
+    const C = this.arcC.array;
+    let flying = 0;
+    let anyLanded = false;
+    let anyArc = false;
+    for (let j = 0; j < MAX_SEEDS; j++) {
+      const head = MAX_SEEDS + j;
+      if (j >= seeds) {
+        this.cores.setMatrixAt(j, _zero);
+        this.cores.setMatrixAt(head, _zero);
+        this.jets.setMatrixAt(j, _zero);
+        this.fields.setMatrixAt(j, _zero);
+        this.floors.setMatrixAt(j, _zero);
+        C[j * 4] = 0;
+        continue;
+      }
+      const k = Math.floor(j / 2);
+      const lane = j % 2;
+      const dice = this._seedDice[j];
+      this._partPoint(j, n, _land);
+      _land.y = c.coreHeight;
+      // It lands when its part is struck (the hit path decides; we only follow it).
+      if (this._seedLanded[j] < 0 && !this._parts[j].armed) {
+        this._seedLanded[j] = this.age;
+        this._landing(j, _land);
+      }
+      const landed = this._seedLanded[j] >= 0;
+      const uLand = (j + 0.98) / n;
+      const x = landed ? 1 : saturate(this.u / uLand);
+      const since = landed ? this.age - this._seedLanded[j] : -1;
+      // The arc.
+      const trail = landed ? Math.exp(-since / Math.max(0.05, c.seedTrailLife)) : 1;
+      A[j * 4] = _hand.x;
+      A[j * 4 + 1] = _hand.y;
+      A[j * 4 + 2] = _hand.z;
+      A[j * 4 + 3] = c.seedArc;
+      B[j * 4] = _land.x;
+      B[j * 4 + 1] = _land.y;
+      B[j * 4 + 2] = _land.z;
+      B[j * 4 + 3] = x;
+      C[j * 4] = x > 0.001 ? trail * (1 - collapse) : 0;
+      C[j * 4 + 1] = dice;
+      C[j * 4 + 2] = lane;
+      C[j * 4 + 3] = 1;
+      if (C[j * 4] > 0.01) anyArc = true;
+      // The seed's own dense core, riding the head of its arc.
+      if (!landed && x > 0.001) {
+        this._arcPoint(x, lane, _pos);
+        _sc.setScalar(c.seedSize);
+        _qs.identity();
+        this.cores.setMatrixAt(head, _m4.compose(_pos, _qs, _sc));
+        coreState[head * 4] = 1;
+        coreState[head * 4 + 1] = 0.15;
+        coreState[head * 4 + 2] = dice * 10;
+        coreState[head * 4 + 3] = 0;
+        flying++;
+        const ns = dt > 0 ? Math.round(this._sparkEmitter.tick(dt, c.seedSparks) * g.particleCount) : 0;
+        if (ns > 0) {
+          _dir.copy(_pos).sub(_hand).setY(0).normalize().multiplyScalar(-1).setY(0.3);
+          this._fillEmit(_pos, 0.05, _dir, c.streakSpeed * 0.4, 0.6, 0.05, c.streakLife * 0.8, 2);
+          this.streaks.emit(ns, _emit);
+        }
+      } else {
+        this.cores.setMatrixAt(head, _zero);
+      }
+      if (!landed) {
+        this.cores.setMatrixAt(j, _zero);
+        this.jets.setMatrixAt(j, _zero);
+        this.fields.setMatrixAt(j, _zero);
+        this.floors.setMatrixAt(j, _zero);
+        continue;
+      }
+      anyLanded = true;
+      const size = c.nearScale + (1 - c.nearScale) * (pairs > 1 ? k / (pairs - 1) : 1);
+      const growK = saturate(since / Math.max(0.02, c.coreGrow));
+      const grow = growK < 1 ? Easing.outCubic(growK) * (1 + 0.25 * Math.sin(growK * Math.PI)) : 1;
+      const phi = this._seedAzimuth(j, since);
+      const tilt = c.jetTilt;
+      _axis.set(Math.sin(tilt) * Math.cos(phi), Math.cos(tilt), Math.sin(tilt) * Math.sin(phi));
+      _qa.setFromUnitVectors(_up, _axis);
+      const coreK = 1 - collapse * collapse;
+      // Core.
+      _qs.setFromAxisAngle(_up, since * c.coreSpin * g.animationSpeed);
+      _qc.copy(_qa).multiply(_qs);
+      _sc.setScalar(Math.max(0.0001, c.coreRadius * size * grow * coreK));
+      this.cores.setMatrixAt(j, _m4.compose(_land, _qc, _sc));
+      const ci = j * 4;
+      coreState[ci] = (1 - collapse) * (0.75 + 0.25 * Math.sin(this.age * 9 + j));
+      coreState[ci + 1] = Math.exp(-since / 0.15);
+      coreState[ci + 2] = dice * 10;
+      coreState[ci + 3] = 0;
+      // Paired flares.
+      const jetK = (1 - saturate(collapse * 1.6)) * grow;
+      const flick = 1 - c.jetFlicker + c.jetFlicker * (0.5 + 0.5 * Math.sin(this.age * 17 + j * 2.1));
+      _sc.set(c.jetWidth * size * jetK, Math.max(0.0001, c.jetLength * size * jetK * flick), c.jetWidth * size * jetK);
+      if (jetK > 0.01) this.jets.setMatrixAt(j, _m4.compose(_land, _qa, _sc));
+      else this.jets.setMatrixAt(j, _zero);
+      jetState[ci] = jetK;
+      jetState[ci + 1] = dice * 10;
+      // Field lines.
+      const fieldK = 1 - collapse;
+      _sc.setScalar(Math.max(0.0001, c.fieldSize * size * grow * (1 - 0.7 * collapse)));
+      if (fieldK > 0.01) this.fields.setMatrixAt(j, _m4.compose(_land, _qa, _sc));
+      else this.fields.setMatrixAt(j, _zero);
+      fieldState[ci] = fieldK * growK;
+      fieldState[ci + 1] = dice;
+      fieldState[ci + 2] = this.age * c.fieldFlow * g.animationSpeed + dice;
+      // The field burned on the floor, its axis the flares' axis.
+      _eu.set(-Math.PI / 2, -phi, 0, 'YXZ');
+      _qs.setFromEuler(_eu);
+      _pos.set(_land.x, 0.04 + j * 0.002, _land.z);
+      _sc.setScalar(c.floorRadius * 2 * size * Math.max(0.3, Easing.outCubic(saturate(since / 0.25))));
+      this.floors.setMatrixAt(j, _m4.compose(_pos, _qs, _sc));
+      floorState[ci] = (0.2 + 0.8 * Math.exp(-since / Math.max(0.05, c.floorHeatLife))) * (1 - 0.5 * collapse);
+      floorState[ci + 1] = floorAlpha;
+      floorState[ci + 2] = dice * 10;
+    }
+    for (const mesh of [this.cores, this.jets, this.fields, this.floors]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.geometry.attributes.aState.needsUpdate = true;
+    }
+    this.arcA.needsUpdate = true;
+    this.arcB.needsUpdate = true;
+    this.arcC.needsUpdate = true;
+    this.coreMaterial.userData.sync();
+    this.jetMaterial.userData.sync();
+    this.fieldMaterial.userData.sync();
+    this.floorMaterial.userData.sync();
+    this.arcMaterial.userData.sync();
+    this.cores.visible = flying > 0 || (anyLanded && collapse < 0.999);
+    this.jets.visible = anyLanded && collapse < 0.62 && c.jetOpacity > 0.01;
+    this.fields.visible = anyLanded && collapse < 0.999 && c.fieldGlow > 0.01;
+    this.floors.visible = anyLanded && floorAlpha > 0.01 && c.floorOpacity > 0.01;
+    this.arcs.visible = anyArc && c.seedTrailGlow > 0.01;
+  }
+
+  /**
+   * The flare axis's azimuth: it leans away from the line on its own side
+   * (so the near pair never leans over the caster) and rocks round that
+   * lean (`precessSwing`) at `precessRate` — the pulsar's sweep.
+   */
+  _seedAzimuth(j, since) {
+    const c = settings[ID];
+    const out = j % 2 === 0 ? -1 : 1;
+    const base = Math.atan2(this.side.z * out, this.side.x * out) + (this._seedDice[j] - 0.5) * 0.6;
+    const t = Math.max(0, since);
+    return base + c.precessSwing * Math.sin(t * c.precessRate * settings.global.animationSpeed + this._seedDice[j] * 6.283);
+  }
+
+  /** A seed lands: a bright-cored burst with a deep edge, sparks both ways along the axis, a punch. */
+  _landing(j, at) {
+    const c = settings[ID];
+    const g = settings.global;
+    const power = g.explosionIntensity;
+    this.ctx.shake.add(c.landShake * power * g.cameraShake, 5, 20);
+    this.lightBoost += c.landLight * power;
+    if (c.landBurst > 0.01) {
+      this.ctx.bursts.spawn(BurstMode.STORM, at, {
+        radius: 0.1,
+        endRadius: c.landBurst * power,
+        life: 0.35,
+        intensity: 0.75,
+        opacity: 0.45 * g.opacity,
+        squash: 1,
+        colorA: getColor(c.colorMagSeam),
+        colorB: getColor(c.colorMagDeep),
+        colorC: getColor(c.colorCoreDeep)
+      });
+    }
+    const sparks = Math.round(c.landSparks * g.particleCount);
+    const phi = this._seedAzimuth(j, 0);
+    _axis.set(Math.sin(c.jetTilt) * Math.cos(phi), Math.cos(c.jetTilt), Math.sin(c.jetTilt) * Math.sin(phi));
+    for (let i = 0; i < sparks; i++) {
+      _dir.copy(_axis).multiplyScalar(i % 2 === 0 ? 1 : -1);
+      this._fillEmit(at, 0.1, _dir, c.streakSpeed * 1.4, 0.25, 0.07, c.streakLife * 1.2, 2);
+      this.streaks.emit(1, _emit);
+    }
   }
 
   /**
@@ -367,13 +713,15 @@ export class MagnetarVolleyAbility extends Ability {
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
     this.trail.show(this.isActive);
+    this.trail.trailMesh.visible = this.trail.trailMesh.visible && c.trailOpacity > 0.01;
+    this.trail.scarMesh.visible = this.trail.scarMesh.visible && c.scarOpacity > 0.01;
     this.detail.update(TWIST, ZONE, st, c, this.age);
     this.rig.update(st, c, this.age);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
-    this.body.visible = show;
-    this.voice.visible = show;
+    this.body.visible = show && c.bodyOpacity > 0.01;
+    this.voice.visible = show && c.voiceOpacity > 0.01;
     this.lens.visible = show && c.lensWarp > 0.01;
-    this.ground.visible = st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
+    this.ground.visible = c.groundOpacity > 0.01 && st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
     this.position.copy(_focus);
     this.position.y = c.height * 0.45;
   }
@@ -695,7 +1043,7 @@ export class MagnetarVolleyAbility extends Ability {
       colorB: getColor(c.colorGroundA),
       height: 0.025
     });
-    this.ctx.decals.spawn(DecalType.ARC, _end, {
+    if (c.shockRadius > 0.01) this.ctx.decals.spawn(DecalType.ARC, _end, {
       radius: c.shockRadius * (ZONE ? 1 : 0.65) * power,
       life: c.shockLife,
       width: 0.08,
@@ -745,7 +1093,7 @@ export class MagnetarVolleyAbility extends Ability {
     this._aim(_end);
     this.ctx.shake.add(c.aftershockShake * power * g.cameraShake, 3, 12);
     this.lightBoost += c.aftershockLight * power;
-    this.ctx.decals.spawn(DecalType.DUSTRING, _end, {
+    if (c.aftershockRadius > 0.01) this.ctx.decals.spawn(DecalType.DUSTRING, _end, {
       radius: c.aftershockRadius * power,
       life: c.aftershockLife,
       width: 0.06,
@@ -783,6 +1131,7 @@ export class MagnetarVolleyAbility extends Ability {
   }
 
   onTravel(dt) {
+    this._mag.dt = dt;
     const c = settings[ID];
     const g = settings.global;
     this._spin += dt * c.spinSpeed * g.animationSpeed;
@@ -801,6 +1150,7 @@ export class MagnetarVolleyAbility extends Ability {
   }
 
   onFade(dt, t) {
+    this._mag.dt = dt;
     const c = settings[ID];
     const g = settings.global;
     const fade = t < 1 ? 1 : 1 - (t - 1);
@@ -833,9 +1183,15 @@ export class MagnetarVolleyAbility extends Ability {
     this.detail.hide();
     this.rig.hide();
     this.trail.hide();
+    this._hideMagnetars();
   }
 
   dispose() {
+    for (const mesh of [this.cores, this.jets, this.fields, this.floors, this.arcs]) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+      mesh.dispose();
+    }
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();
@@ -865,6 +1221,7 @@ export function buildEditor(gui, c, Editor) {
   R(cast, c, 'cooldown', 0, 8, 0.05, 'cooldown');
   R(cast, c, 'impactTime', 0.05, 3, 0.01, 'impact (s)');
   R(cast, c, 'fadeTime', 0.05, 4, 0.01, 'fade (s)');
+  R(cast, c, 'zoneRadius', 0, 12, 0.05, 'circle (m, unused by a line)');
   
   Editor.castAnimation(cast, c);
 
@@ -1036,6 +1393,58 @@ export function buildEditor(gui, c, Editor) {
   R(trail, c, 'wakeRadius', 0, 4, 0.01, 'wake decal (m)');
   R(trail, c, 'wakeLife', 0.05, 6, 0.05, 'wake life (s)');
   R(trail, c, 'wakeChips', 0, 40, 1, 'wake chips');
+
+  const seeds = folder.addFolder('15 · Seeds');
+  R(seeds, c, 'seedArc', 0, 8, 0.05, 'arc height (m)');
+  R(seeds, c, 'seedBraid', 0, 1.5, 0.01, 'braid (m)');
+  R(seeds, c, 'seedTwists', 0, 8, 0.1, 'braids per flight');
+  R(seeds, c, 'seedSize', 0.02, 0.6, 0.005, 'seed core (m)');
+  R(seeds, c, 'seedTrailWidth', 0, 0.6, 0.005, 'trail width (m)');
+  R(seeds, c, 'seedTrailLife', 0.05, 3, 0.01, 'trail lingers (s)');
+  R(seeds, c, 'seedTrailGlow', 0, 5, 0.05, 'trail glow');
+  R(seeds, c, 'seedSparks', 0, 600, 1, 'sparks / s');
+
+  const mags = folder.addFolder('16 · Magnetars');
+  R(mags, c, 'coreRadius', 0.05, 1.5, 0.01, 'core (m)');
+  R(mags, c, 'coreHeight', 0.2, 4, 0.01, 'core height (m)');
+  R(mags, c, 'coreGrow', 0.02, 1, 0.01, 'swells in (s)');
+  R(mags, c, 'coreSpin', -12, 12, 0.1, 'crust turn (rad/s)');
+  R(mags, c, 'coreSeamGlow', 0, 6, 0.05, 'fracture glow');
+  R(mags, c, 'coreRimGlow', 0, 6, 0.05, 'limb glow');
+  R(mags, c, 'coreSpecular', 0, 4, 0.05, 'specular');
+  R(mags, c, 'nearScale', 0.2, 1.5, 0.01, 'first one size');
+  R(mags, c, 'jetLength', 0, 6, 0.05, 'flare length (m)');
+  R(mags, c, 'jetWidth', 0.02, 2, 0.01, 'flare width (m)');
+  R(mags, c, 'jetTilt', 0, 1.5, 0.01, 'axis lean (rad)');
+  R(mags, c, 'jetFlicker', 0, 1, 0.01, 'flare pulse');
+  R(mags, c, 'jetGlow', 0, 5, 0.05, 'flare glow');
+  R(mags, c, 'jetOpacity', 0, 1.5, 0.01, 'flare opacity');
+  R(mags, c, 'precessRate', -10, 10, 0.05, 'sweep (rad/s)');
+  R(mags, c, 'precessSwing', 0, 3.2, 0.01, 'sweep reach (rad)');
+  R(mags, c, 'fieldSize', 0.1, 4, 0.01, 'field reach (m)');
+  R(mags, c, 'fieldThickness', 0.005, 0.2, 0.001, 'field line (m)');
+  R(mags, c, 'fieldGlow', 0, 5, 0.05, 'field glow');
+  R(mags, c, 'fieldFlow', -6, 6, 0.05, 'field flow');
+  R(mags, c, 'landBurst', 0, 5, 0.01, 'landing burst (m)');
+  R(mags, c, 'landSparks', 0, 300, 1, 'landing sparks');
+  R(mags, c, 'landShake', 0, 2, 0.01, 'landing punch');
+  R(mags, c, 'landLight', 0, 30, 0.5, 'landing light');
+  R(mags, c, 'collapseAt', 1, 1.95, 0.01, 'collapses at (fade)');
+  R(mags, c, 'collapseEnd', 1.05, 2, 0.01, 'gone by (fade)');
+  mags.addColor(c, 'colorCoreDeep').name('crust, deep');
+  mags.addColor(c, 'colorCore').name('crust');
+  mags.addColor(c, 'colorMagSeam').name('fracture / flare');
+  mags.addColor(c, 'colorMagDeep').name('flare, deep edge');
+  mags.addColor(c, 'colorMagHot').name('flare, hot');
+
+  const burn = folder.addFolder('17 · Field on the floor');
+  R(burn, c, 'floorRadius', 0.1, 5, 0.01, 'radius (m)');
+  R(burn, c, 'floorOpacity', 0, 1.5, 0.01, 'opacity');
+  R(burn, c, 'floorGlow', 0, 5, 0.05, 'filings glow');
+  R(burn, c, 'floorLines', 1, 16, 0.1, 'filing lines');
+  R(burn, c, 'floorHeatLife', 0.05, 5, 0.05, 'heat life (s)');
+  burn.addColor(c, 'colorFloorDeep').name('burn, deep');
+  burn.addColor(c, 'colorFloor').name('burn');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

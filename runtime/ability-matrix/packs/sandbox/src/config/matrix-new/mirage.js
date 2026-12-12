@@ -90,11 +90,11 @@ export default {
 
     /* --- 2 · afterimages: the chromatic ghosts trailing the copy --- */
     afterCount: 2, // 0..2
-    afterSplit: 0.08, // metres either side of the copy, across the view (× its size)
-    afterLag: 0.1, // metres they drift behind it
+    afterSplit: 0.2, // metres either side of the copy, across the view (× its size)
+    afterLag: 0.3, // metres they drift behind it
     afterWobble: 0.05, // metres of slow sway
     afterWobbleRate: 1.3, // sways per second
-    afterOpacity: 0.45,
+    afterOpacity: 0.6,
     afterDrift: 2.2, // how far apart they drift over the stand (× split)
     colorAfterA: '#ff5ad0',
     colorAfterB: '#4ff2ff',
@@ -138,10 +138,10 @@ export default {
     /* ================================================================ */
     /* 3c · THE HEAT VEIL (the authored hero shape)                      */
     /* ================================================================ */
-    veilCount: 11, // tongues of heat (max 16)
+    veilCount: 9, // tongues of heat (max 16)
     veilSeat: 0.62, // × zoneRadius
-    veilHeight: 4.2, // metres
-    veilWidth: 1.15, // metres at the foot
+    veilHeight: 3.4, // metres
+    veilWidth: 1.7, // metres at the foot (wide, so each tongue reads as a hanging pane of silvered glass)
     veilSway: 0.22, // metres
     veilSwayFreq: 1.1, // waves up a ribbon
     veilSwaySpeed: 3.2,
@@ -150,13 +150,13 @@ export default {
     veilDelay: 0.15, // seconds after landing they start to stand
     veilRiseTime: 0.6,
     veilBlowTime: 0.6, // the burst blows them out and thins them over this
-    veilGlow: 1.3,
-    veilOpacity: 0.55,
-    veilBands: 5, // interference bands up a ribbon
+    veilGlow: 0.8,
+    veilOpacity: 0.5,
+    veilBands: 9, // interference bands up a ribbon
     veilCover: 0.4, // how much the smoky tips cover the sky behind (deep stop)
-    colorVeil: '#6f7cff', // body
-    colorVeilTint: '#e8d4ff', // pale tint
-    colorVeilDeep: '#24106a', // deep violet the tongues smoke out to
+    colorVeil: '#b9c8d8', // body (silvered glass, not flame)
+    colorVeilTint: '#f4fbff', // pale tint
+    colorVeilDeep: '#1c2438', // deep slate the panes smoke out to
 
     /* ================================================================ */
     /* 4 · HEAT HAZE (screen-space)                                      */

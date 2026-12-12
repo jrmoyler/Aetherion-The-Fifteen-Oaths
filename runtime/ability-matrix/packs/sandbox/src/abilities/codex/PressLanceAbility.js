@@ -1,3 +1,4 @@
+import { createSignature } from '../../assets/codex/signatures/PressLance.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
@@ -23,6 +24,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing } from '../../utils/math.js';
+import { installForceImpact } from '../force-identity/ForceImpact.js';
 
 export const ID = 'presslance';
 
@@ -106,6 +108,8 @@ export class PressLanceAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createPressLanceHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -220,6 +224,7 @@ export class PressLanceAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -366,9 +371,25 @@ export class PressLanceAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
+    this.trailMaterial.uniforms.uOpacity.value *= 0.18;
+    this.scarMaterial.uniforms.uOpacity.value *= 0.42;
     this.trail.show(this.isActive);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    // Retain the original rig as impact debris during the first beat.
+    if (st.phrase === 1 && st.beat < 0.7) {
+      this.detail.update(TWIST, ZONE, st, c, this.age);
+      this.detail.mesh.count = Math.min(4, this.detail.mesh.count);
+      this.rig.update(st, c, this.age);
+      this.rig.mesh.scale.multiplyScalar(0.16 * (1 - st.beat));
+    } else {
+      this.detail.hide();
+      this.rig.hide();
+    }
+    this.signature.update(this, st, c, g);
+    // Leave a faint energy envelope around the moving solid.
+    this.bodyMaterial.uniforms.uOpacity.value *= 0.055;
+    this.voiceMaterial.uniforms.uOpacity.value *= 0.045;
+    this.groundMaterial.uniforms.uOpacity.value *= 0.38;
+    this.lensMaterial.uniforms.uWarp.value *= 0.12;
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -821,6 +842,7 @@ export class PressLanceAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -834,6 +856,7 @@ export class PressLanceAbility extends Ability {
   }
 
   dispose() {
+    this.signature.dispose();
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();
@@ -1048,3 +1071,6 @@ export function buildEditor(gui, c, Editor) {
   R(light, c, 'lightFlicker', 0, 1, 0.01, 'flicker');
   R(light, c, 'impactLight', 0, 40, 0.5, 'light punch');
 }
+
+/** Force identity: every Force cast lands with a shock front, a fracture star and thrown slabs. */
+installForceImpact(PressLanceAbility, { hot: '#ffd9a0', mid: '#f46d25', deep: '#3a1206', shard: '#5a4a42', dust: '#5b4a40', radius: (c) => c.config.sweep * 3.6, strength: 1.2 });

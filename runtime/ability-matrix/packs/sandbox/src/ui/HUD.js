@@ -204,6 +204,41 @@ export class LoadingScreen {
     setTimeout(() => this.element.classList.add('is-hidden'), 220);
   }
 
+  /**
+   * Bring the veil back over a running arena (a lost GPU context). After
+   * `reloadAfter` ms still veiled, it offers a reload, since by then the
+   * browser is not giving the context back.
+   */
+  veil(message, { reloadAfter = 0 } = {}) {
+    clearTimeout(this._reloadTimer);
+    this.element.classList.remove('is-hidden');
+    this.element.classList.add('is-veil');
+    this.status.style.color = '';
+    this.status.textContent = message;
+    this._reload?.remove();
+    this._reload = null;
+    if (reloadAfter > 0) {
+      this._reloadTimer = setTimeout(() => {
+        this.status.textContent = 'The graphics card did not come back.';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'loader__reload';
+        button.textContent = 'Reload the arena';
+        button.addEventListener('click', () => location.reload());
+        this.status.insertAdjacentElement('afterend', button);
+        this._reload = button;
+      }, reloadAfter);
+    }
+  }
+
+  unveil() {
+    clearTimeout(this._reloadTimer);
+    this._reload?.remove();
+    this._reload = null;
+    this.element.classList.add('is-hidden');
+    setTimeout(() => this.element.classList.remove('is-veil'), 700);
+  }
+
   fail(message) {
     this.status.textContent = message;
     this.status.style.color = '#ff7a6a';

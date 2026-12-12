@@ -59,11 +59,14 @@ export async function create(host) {
 
   const assets = new AssetLoader();
   const m = runtime.models;
-  const drone = await assets.loadGLTF('./models/drone.glb');
+  // The three rigs download and parse side by side.
+  const [drone, monowheel, phoenix] = await Promise.all([
+    assets.loadGLTF('./models/drone.glb'),
+    assets.loadGLTF('./models/monowheelArmyBot.glb'),
+    assets.loadGLTF('./models/phoenix_bird.glb')
+  ]);
   m.drone = buildDroneRig(drone.scene, { span: settings.drone.size });
-  const monowheel = await assets.loadGLTF('./models/monowheelArmyBot.glb');
   m.monowheel = buildMonowheelRig(monowheel.scene, { height: settings.monowheel.size });
-  const phoenix = await assets.loadGLTF('./models/phoenix_bird.glb');
   await assets.settled?.();
   m.phoenix = buildPhoenixRig(phoenix, { wingspan: settings.phoenix.wingspan });
 
@@ -91,6 +94,7 @@ export async function create(host) {
    * null when nothing happened. `cooldowns` is the host's per-ability map.
    */
   runtime.toggleSummon = (id, cooldowns) => {
+    runtime.lastSummonChanged = false;
     const label = ELEMENT_META[id]?.label ?? id;
     if (deployed()) {
       if (id !== summonId) {
@@ -98,6 +102,7 @@ export async function create(host) {
       } else {
         if (summon.state === DroneState.RECALL) return null;
         summon.recall();
+        runtime.lastSummonChanged = true;
         cooldowns?.(id, settings[id].cooldown);
         return `${label} recalled`;
       }
@@ -108,6 +113,7 @@ export async function create(host) {
     _heading.set(Math.sin(yaw), 0, Math.cos(yaw));
     const cast = runtime.manager.cast(host.character.position, _heading, settings[id].range, id);
     if (!cast) return null;
+    runtime.lastSummonChanged = true;
     summon = cast;
     summonId = id;
     mouseFiring = keysFiring = keySteering = false;

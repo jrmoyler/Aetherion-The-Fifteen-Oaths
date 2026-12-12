@@ -285,6 +285,25 @@ export class DummyField {
     this._standGenerations.set(dummy, this.standGeneration(dummy) + 1);
   }
 
+  /** A thin pressure ring at the feet of a respawned body as it burns in (see Dummy#_materializeStep). */
+  _arrive(dummy) {
+    const bursts = this.fx?.bursts;
+    if (!bursts || !(settings.dummies.materializeTime > 0)) return;
+    _point.copy(dummy.position);
+    _point.y = 0.08;
+    bursts.spawn(BurstMode.AIR, _point, {
+      radius: 0.2,
+      endRadius: 1.0 * (dummy.hitRadius ? dummy.hitRadius / settings.dummies.bodyRadius : 1),
+      life: 0.45,
+      intensity: 0.9,
+      opacity: 0.3,
+      squash: 0.14,
+      colorA: getSparkColor('#e8f6ff'),
+      colorB: getSparkColor('#6fc8ff'),
+      colorC: getSparkColor('#2a6dff')
+    });
+  }
+
   _slotIndexOf(dummy) {
     const own = this.ownSlots;
     const at = own.findIndex((slot) => slot.dummy === dummy);
@@ -321,7 +340,7 @@ export class DummyField {
    * @param {import('three').Vector3} anchor the caster: the centre of the ring,
    *   and what a standing body turns to watch
    */
-  update(dt, anchor) {
+  update(dt, anchor, terrain = null) {
     const config = settings.dummies;
     this.group.visible = config.enabled;
     if (!config.enabled) return;
@@ -333,13 +352,25 @@ export class DummyField {
     const own = this.ownSlots;
     own.forEach((slot, index) => {
       const dummy = slot.dummy;
-      dummy.update(dt, anchor);
+      dummy.update(dt, anchor, terrain);
+      // A body whose position has gone non-finite, or that a solver flung off
+      // the stage, is never drawn again and never `finished` either — so it
+      // would never stand back up. Stand it up now instead.
+      if (dummy.root?.position && dummy.state !== 'gone' && lostBody(dummy.root.position)) {
+        slot.wait = 0;
+        this._stand(dummy, index, own.length);
+        return;
+      }
 
       if (!dummy.finished) return;
       slot.wait += dt;
       if (slot.wait < config.respawnDelay) return;
       slot.wait = 0;
       this._stand(dummy, index, own.length);
+      // A respawn burns in with a ring at its feet; a reset or the first
+      // stand-up is instant (a reset is a test rig, and wants bodies now).
+      dummy.materialize?.();
+      this._arrive(dummy);
     });
   }
 
@@ -587,6 +618,12 @@ export class DummyField {
  */
 const _sparkColors = new Map();
 /** One cached Color per spark hex, so a hail of blows allocates nothing. */
+/** Not a place a body can be: not a number, or far off the stage. */
+function lostBody(p) {
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) return true;
+  return Math.abs(p.y) > 400 || Math.abs(p.x) > 5000 || Math.abs(p.z) > 5000;
+}
+
 function getSparkColor(hex) {
   let color = _sparkColors.get(hex);
   if (!color) _sparkColors.set(hex, (color = new Color(hex)));

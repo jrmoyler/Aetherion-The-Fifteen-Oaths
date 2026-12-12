@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { clone as cloneRigged } from 'three/addons/utils/SkeletonUtils.js';
 import { Ability, AbilityPhase } from '../Ability.js';
+import { installEcho } from '../illusion/IllusionEcho.js';
 import {
   createMirageBodyMaterial,
   createMiragePoolMaterial,
@@ -142,6 +143,8 @@ const _spin = new Quaternion();
 export class MirageConstructAbility extends Ability {
   constructor(context) {
     super(ID, context);
+    // Illusion signature: the projection is seen twice, misregistered (see IllusionEcho).
+    installEcho(this, ID, (a) => [a.veil, a.shards, a.road]);
   }
 
   /** The burst picks its victims, at the moment it bursts. */

@@ -1,5 +1,6 @@
+import { createSignature } from '../../assets/codex/signatures/PlumbSwing.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
-import { Ability } from '../Ability.js';
+import { Ability as BaseAbility } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
@@ -24,7 +25,11 @@ import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, Easing } from '../../utils/math.js';
 
+import { withGravitySignature, buildGravitySignatureEditor } from '../gravity/GravitySignature.js';
 export const ID = 'plumbswing';
+
+/** The cast's own class, with the gravity signature (sheet, lens, warp, infall) layered under it. */
+const Ability = withGravitySignature(BaseAbility, ID, { follow: 'front' });
 
 const TWIST = 'hinge';
 const ARCH = 'pendulum';
@@ -106,6 +111,8 @@ export class PlumbSwingAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createPlumbSwingHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -220,6 +227,7 @@ export class PlumbSwingAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -366,9 +374,25 @@ export class PlumbSwingAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
+    this.trailMaterial.uniforms.uOpacity.value *= 0.18;
+    this.scarMaterial.uniforms.uOpacity.value *= 0.42;
     this.trail.show(this.isActive);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    // Retain the original rig as impact debris during the first beat.
+    if (st.phrase === 1 && st.beat < 0.7) {
+      this.detail.update(TWIST, ZONE, st, c, this.age);
+      this.detail.mesh.count = Math.min(4, this.detail.mesh.count);
+      this.rig.update(st, c, this.age);
+      this.rig.mesh.scale.multiplyScalar(0.16 * (1 - st.beat));
+    } else {
+      this.detail.hide();
+      this.rig.hide();
+    }
+    this.signature.update(this, st, c, g);
+    // Leave a faint energy envelope around the moving solid.
+    this.bodyMaterial.uniforms.uOpacity.value *= 0.055;
+    this.voiceMaterial.uniforms.uOpacity.value *= 0.045;
+    this.groundMaterial.uniforms.uOpacity.value *= 0.38;
+    this.lensMaterial.uniforms.uWarp.value *= 0.12;
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -822,6 +846,7 @@ export class PlumbSwingAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -835,6 +860,7 @@ export class PlumbSwingAbility extends Ability {
   }
 
   dispose() {
+    this.signature.dispose();
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();
@@ -855,6 +881,7 @@ export class PlumbSwingAbility extends Ability {
 
 export function buildEditor(gui, c, Editor) {
   const folder = gui.addFolder('Plumb Swing');
+  buildGravitySignatureEditor(folder, c, Editor);
   const R = Editor.range;
 
   const cast = folder.addFolder('The cast');

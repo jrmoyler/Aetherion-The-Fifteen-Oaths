@@ -1,4 +1,6 @@
-import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, Shape, Vector2, Vector3 } from 'three';
+import { buildWaveGuard, counterPalettes, counterStyles } from './CounterWaveArt.js';
+import { BufferGeometry, EdgesGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, LatheGeometry, LineBasicMaterial, LineSegments, MeshStandardMaterial, Shape, Vector2, Vector3 } from 'three';
+import { buildCounterImpact, poseCounterImpact, returnPath } from './CounterReturns.js';
 import { createCounterHeroGeometry, COUNTER_HERO_SLUGS } from './CounterHeroGeometry.js';
 import {
   addGround,
@@ -54,13 +56,13 @@ import { MECHANIC_PRESETS, MECHANIC_VARIANTS } from './presets.js';
  *
  * ## The return (`reversal` cue, 0.7 s)
  *
- *   1. **trail** — eight shader segments from defender to attacker, revealed by
+ *   1. **trail** — eight shader segments on the move’s own trajectory, revealed by
  *      the projectile as it passes and then bleeding out.
  *   2. **projectile** — the hero surface, scaled down and turned to face its
  *      travel, with a solid core and a mote wake.
- *   3. **impact** — solid rings and the element's shards at the move's real
- *      footprint / splash radius, a shockwave and its distortion twin, a floor
- *      mark and a burst of motes; scaled in on the hit and out before removal.
+ *   3. **impact** — the move’s own articulated sculpture at its footprint or
+ *      splash radius. A secondary floor mark, distortion and motes support
+ *      the silhouette as its parts unfold and settle.
  *   4. **beat feedback** — camera shake, a flash in the move's edge colour and
  *      a point-light punch on the landing tick (`ConvergenceCounterStanceFeedback.js`).
  *
@@ -75,47 +77,48 @@ import { MECHANIC_PRESETS, MECHANIC_VARIANTS } from './presets.js';
 /* ------------------------------------------------------------------------ */
 
 const PALETTE = {
+  ...counterPalettes,
   'backdraft-reprisal': { core: '#ff8a3a', edge: '#ffd27a' },
-  'feedback-execution': { core: '#b9a5ff', edge: '#f2ecff' },
+  'feedback-execution': { core: '#7756dd', edge: '#e1cfff' },
   'undertow-reversal': { core: '#3cc4f0', edge: '#bff1ff' },
   'faultline-retort': { core: '#d29a5e', edge: '#ffcf73' },
-  'facet-reprisal': { core: '#e3c2ff', edge: '#9ef3ff' },
+  'facet-reprisal': { core: '#8047b9', edge: '#69dce9' },
   'shatterpoint-reversal': { core: '#a8eaff', edge: '#ffffff' }
 };
 
 export const COUNTER_LOOK = registerLook('counter', {
   /* --- hero veil --- */
-  glow: 1.2, // emissive multiplier on veil, trail, shock and motes (× global.glow)
-  perfectGlow: 1.7, // extra burn while the perfect window is open
+  glow: 1.65, // emissive multiplier on veil, trail, shock and motes (× global.glow)
+  perfectGlow: 2.2, // extra burn while the perfect window is open
   opacity: 1.0, // master alpha (× global.opacity)
-  fresnel: 1.1, // rim on the veil (× global.fresnel)
-  filamentSpeed: 1.4, // filaments run faster than on other families: it is a reflex
+  fresnel: 1.45, // rim on the veil (× global.fresnel)
+  filamentSpeed: 1.5, // filaments run faster than on other families: it is a reflex
   noiseScale: 1.0,
-  noiseAmount: 1.0,
+  noiseAmount: 1.05,
   dissolveEdge: 0.08,
   /* --- envelope (seconds) --- */
   introTime: 0.08, // the guard snaps up: the whole window is under half a second
-  outroTime: 0.3, // exit of the return's impact layers
-  exitTime: 0.12, // guard dissolve / sink before the window closes
+  outroTime: 0.34, // exit of the return's impact layers
+  exitTime: 0.14, // guard dissolve / sink before the window closes
   /* --- motes --- */
-  moteSize: 1.0,
-  moteSpeed: 1.2,
+  moteSize: 1.5,
+  moteSpeed: 1.3,
   moteDensity: 1.0,
   /* --- ward mark --- */
-  groundOpacity: 0.7,
-  groundGlow: 1.2,
-  wardRadius: 1.4, // metres around the caster's feet
+  groundOpacity: 0.92,
+  groundGlow: 1.65,
+  wardRadius: 2.15, // metres around the caster's feet
   /* --- return --- */
-  trailBleed: 0.3, // seconds for the trail to bleed out after the hit
-  shockTime: 0.3,
-  shockWidth: 0.16,
-  warp: 1.0,
+  trailBleed: 0.38, // seconds for the trail to bleed out after the hit
+  shockTime: 0.34,
+  shockWidth: 0.22,
+  warp: 1.25,
   /* --- beat feedback on the return's landing (× global.explosionIntensity) --- */
-  shakeAmount: 0.22, // camera trauma (× global.cameraShake)
-  shakeTime: 0.3, // seconds for the shake to settle
-  flashStrength: 0.22, // screen flash in the move's edge colour
-  lightIntensity: 6, // point-light punch (× global.lightIntensity)
-  lightRadius: 8, // its reach in metres (× global.lightRadius)
+  shakeAmount: 0.28, // camera trauma (× global.cameraShake)
+  shakeTime: 0.34, // seconds for the shake to settle
+  flashStrength: 0.28, // screen flash in the move's edge colour
+  lightIntensity: 9.5, // point-light punch (× global.lightIntensity)
+  lightRadius: 11, // its reach in metres (× global.lightRadius)
   palette: PALETTE
 });
 
@@ -173,18 +176,17 @@ const _dir = new Vector3();
 
 /** Matches the presentation's reversal cue duration. */
 const REVERSAL_LIFE = 0.7;
-/** Fraction of the reversal spent travelling (seconds). */
-const TRAVEL = 0.24;
 const TRAIL_SEGMENTS = 8;
 
 /** Solid material, floor mark and mote behaviour of each counter. */
 const STYLE = {
-  'backdraft-reprisal': { solid: 'fire', ground: GROUND_PATTERN.SCORCH, motes: MOTE_STYLE.RISE, shard: 'fang' },
-  'feedback-execution': { solid: 'storm', ground: GROUND_PATTERN.ARC, motes: MOTE_STYLE.ORBIT, shard: 'box' },
-  'undertow-reversal': { solid: 'water', ground: GROUND_PATTERN.RIPPLE, motes: MOTE_STYLE.ORBIT, shard: 'sphere' },
-  'faultline-retort': { solid: 'strata', ground: GROUND_PATTERN.FRACTURE, motes: MOTE_STYLE.RISE, shard: 'shard' },
-  'facet-reprisal': { solid: 'ice', ground: GROUND_PATTERN.FACET, motes: MOTE_STYLE.FALL, shard: 'shard' },
-  'shatterpoint-reversal': { solid: 'ice', ground: GROUND_PATTERN.RIME, motes: MOTE_STYLE.FALL, shard: 'shard' }
+  ...counterStyles,
+  'backdraft-reprisal': { solid: 'fire', ground: GROUND_PATTERN.SCORCH, motes: MOTE_STYLE.RISE },
+  'feedback-execution': { solid: 'storm', ground: GROUND_PATTERN.ARC, motes: MOTE_STYLE.ORBIT },
+  'undertow-reversal': { solid: 'water', ground: GROUND_PATTERN.RIPPLE, motes: MOTE_STYLE.ORBIT },
+  'faultline-retort': { solid: 'strata', ground: GROUND_PATTERN.FRACTURE, motes: MOTE_STYLE.RISE },
+  'facet-reprisal': { solid: 'ice', ground: GROUND_PATTERN.FACET, motes: MOTE_STYLE.FALL },
+  'shatterpoint-reversal': { solid: 'ice', ground: GROUND_PATTERN.RIME, motes: MOTE_STYLE.FALL }
 };
 
 const slugOf = (uid) => uid?.split('/').at(-1);
@@ -212,6 +214,45 @@ const FORMS = {
     const g = new ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 20 });
     g.translate(0, -0.55, -0.03);
     return g;
+  },
+  cutGem: () => {
+    const stone = new LatheGeometry([[0, -0.66], [0.38, 0.05], [0.36, 0.12], [0.21, 0.36], [0, 0.36]].map(([x, y]) => new Vector2(x, y)), 7).toNonIndexed();
+    stone.computeVertexNormals();
+    return stone;
+  },
+  faultSlab: () => {
+    const face = new Shape();
+    face.moveTo(-0.38, -0.6);
+    face.lineTo(-0.52, 0.18);
+    face.lineTo(-0.28, 0.56);
+    face.lineTo(0.03, 0.45);
+    face.lineTo(0.3, 0.76);
+    face.lineTo(0.46, 0.54);
+    face.lineTo(0.4, -0.24);
+    face.lineTo(0.21, -0.58);
+    face.closePath();
+    return new ExtrudeGeometry(face, { depth: 0.28, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.09, bevelSegments: 1 });
+  },
+  fork: () => {
+    const face = new Shape();
+    face.moveTo(-0.07, -0.65);
+    face.lineTo(0.22, 0.04);
+    face.lineTo(0.045, 0.02);
+    face.lineTo(0.27, 0.62);
+    face.lineTo(-0.16, -0.08);
+    face.lineTo(0.005, -0.07);
+    face.closePath();
+    return new ExtrudeGeometry(face, { depth: 0.06, bevelEnabled: false });
+  },
+  breaker: () => {
+    // A hollow curling lip with an open lee side, cut in section like a wave.
+    const lip = new Shape();
+    lip.moveTo(-1, -0.45);
+    lip.bezierCurveTo(-0.14, -0.4, -0.38, 0.81, 0.49, 0.76);
+    lip.bezierCurveTo(0.81, 0.74, 0.88, 0.48, 0.71, 0.35);
+    lip.bezierCurveTo(0.71, 0.64, 0.43, 0.65, 0.32, 0.42);
+    lip.bezierCurveTo(0.06, -0.28, -0.05, -0.6, -1, -0.45);
+    return new ExtrudeGeometry(lip, { depth: 0.1, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 16 });
   },
   /** A curved fang: a slim lathe bent forward toward its tip. */
   fang: () => {
@@ -281,6 +322,7 @@ const mark = (node, type, phase = 0) => {
 
 /** Element-specific orbiting pieces. All on the presentation's shared pools. */
 function guardPieces(v, g, orbit, slug) {
+  if (buildWaveGuard(v, orbit, slug, mark)) return;
   if (slug === 'backdraft-reprisal') {
     for (let i = 0; i < 11; i++) {
       const a = (i / 10 - 0.5) * Math.PI;
@@ -292,27 +334,32 @@ function guardPieces(v, g, orbit, slug) {
   } else if (slug === 'feedback-execution') {
     for (let i = 0; i < 7; i++) {
       const a = (i / 6 - 0.5) * Math.PI * 0.9;
-      const bolt = v.mesh('box', 'storm', orbit, Math.sin(a) * 1.05, 1.1, Math.cos(a) * 1.05, 0.1, 1.1, 0.1);
-      bolt.rotation.z = (i % 2 ? 1 : -1) * 0.45;
+      const bolt = v.mesh(form(v, 'fork'), i % 2 ? 'terrainStorm' : 'storm', orbit, Math.sin(a) * 1.05, 1.05 + 0.12 * Math.cos(a), Math.cos(a) * 1.05, 0.85, 0.9, 1);
+      bolt.rotation.z = -a * 0.36;
       mark(bolt, 'bolt', i);
       mark(v.mesh('shard', 'storm', orbit, Math.sin(a) * 1.05, 1.75, Math.cos(a) * 1.05, 0.1, 0.22, 0.1), 'bolt', i + 0.5);
     }
     mark(v.ring(g, 'storm', 0.8, 0.12), 'ring', 0);
   } else if (slug === 'undertow-reversal') {
-    for (let i = 0; i < 4; i++) {
-      const ring = v.ring(orbit, 'water', 0.55 + i * 0.2, 0.45 + i * 0.35);
-      ring.rotation.y = i * 0.36;
-      mark(ring, 'ring', i);
+    for (const side of [-1, 1]) {
+      const wave = v.mesh(form(v, 'breaker'), 'water', orbit, side * 0.66, 0.86, 0.88, side * 0.78, 1.2, 1);
+      wave.rotation.y = -side * 0.32;
+      mark(wave, 'swell', side);
+      const foam = v.mesh(form(v, 'breaker'), 'ice', orbit, side * 0.68, 1.06, 0.8, side * 0.68, 0.99, 0.32);
+      mark(foam, 'swell', side + 0.25);
     }
     for (let i = 0; i < 8; i++) {
       const a = (i * TAU) / 8;
-      mark(v.mesh('sphere', 'water', orbit, Math.sin(a) * 0.9, 0.8 + (i % 3) * 0.4, Math.cos(a) * 0.9, 0.13), 'droplet', i);
+      const drop = v.mesh(form(v, 'fang'), 'water', orbit, Math.sin(a) * 1.03, 1.05 + 0.4 * Math.cos(a), Math.cos(a) * 0.72, 0.12, 0.19 + i % 3 * 0.05, 0.12);
+      drop.rotation.z = -Math.sin(a) * 0.9;
+      mark(drop, 'droplet', i);
     }
   } else if (slug === 'faultline-retort') {
     for (let i = 0; i < 7; i++) {
       const a = (i / 6 - 0.5) * Math.PI;
-      const rock = v.mesh('ridge', i % 2 ? 'strata' : 'rock', orbit, Math.sin(a) * 1.1, 0.5, Math.cos(a) * 1.1, 0.35, 0.42, 0.35);
-      rock.rotation.y = i * 0.65;
+      const height = 0.58 + 0.38 * Math.abs(Math.sin(a)) + 0.12 * (i % 2);
+      const rock = v.mesh(form(v, 'faultSlab'), i % 2 ? 'strata' : 'rock', orbit, Math.sin(a) * 1.12, 0.55 * height, Math.cos(a) * 1.05, 0.48, height, 0.8);
+      rock.rotation.set(-0.12, a * 0.55, -0.28 * Math.sin(a));
       mark(rock, 'rock', i);
       mark(v.mesh('shard', 'gold', orbit, Math.sin(a) * 1.05, 0.8, Math.cos(a) * 1.05, 0.06, 0.35, 0.06), 'spark', i);
     }
@@ -325,16 +372,41 @@ function guardPieces(v, g, orbit, slug) {
     }
     mark(v.mesh('shield', 'steel', g, 0, 1.3, 1.1, 0.65, 0.7, 0.5), 'facet', 0);
   } else {
-    // facet-reprisal
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 8 - 0.5) * Math.PI;
-      const facet = v.mesh('shard', i % 2 ? 'ice' : 'steel', orbit, Math.sin(a) * 1.05, 1.2, Math.cos(a) * 1.05, 0.23, 0.6, 0.12);
-      facet.rotation.y = a;
-      mark(facet, 'facet', i);
+    const amethyst = poolMaterial(v, 'counterAmethyst', () => new MeshStandardMaterial({
+      color: 0x542484, roughness: 0.22, metalness: 0.32, emissive: 0x220f39
+    }));
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 6 - 0.5) * Math.PI;
+      const size = 0.66 + 0.26 * Math.abs(Math.sin(a));
+      const x = Math.sin(a) * 1.15, z = Math.cos(a) * 1.06;
+      const gem = v.mesh(form(v, 'cutGem'), amethyst, orbit, x, 1.22 + Math.cos(a) * 0.3, z, size, size, size * 0.65);
+      gem.rotation.set(0.12, a + i * 0.32, a * 0.5);
+      mark(gem, 'facet', i);
+      const crown = v.mesh(form(v, 'cutGem'), 'terrainGlass', gem, 0, 0.16, 0, 0.58, 0.61, 0.58);
+      crown.rotation.y = 0.45;
     }
-    mark(v.ring(g, 'ice', 0.7, 0.2), 'ring', 0);
-    mark(v.ring(g, 'steel', 1.1, 0.15), 'ring', 1);
+    mark(v.ring(g, 'iron', 0.84, 0.15), 'ring', 0);
+    mark(v.ring(g, 'terrainGlass', 1.05, 0.13), 'ring', 1);
   }
+}
+
+/** A caught hit crosses two plates. A missed guard sheds three broken pieces. */
+export function buildCounterOutcome(v, g, data, phase) {
+  const style = STYLE[slugOf(data.uid)];
+  if (!style) return false;
+  if (phase === 'partial') {
+    for (const side of [-1, 1]) {
+      const plate = v.mesh(form(v, 'crescent'), style.solid, g, side * 0.24, 1.2, 0.8, 0.68, 0.8, 1);
+      plate.rotation.z = side * 0.85;
+    }
+  } else {
+    for (const side of [-1, 0, 1]) {
+      const chip = v.mesh('shard', style.solid, g, side * 0.54, 0.22 + Math.abs(side) * 0.1, 0.76, 0.09, 0.3, 0.1);
+      chip.rotation.z = side * 1.15;
+    }
+  }
+  g.rotation.y = Math.atan2(data.direction?.[0] ?? 0, data.direction?.[2] ?? 1);
+  return true;
 }
 
 /** Build the guard rig for `uid`. Returns false for a counter it does not know. */
@@ -352,19 +424,27 @@ export function buildCounterGuard(v, g, uid) {
   hero.renderOrder = 5;
   bindVfx(v, hero, 'counter', { role: 'surface', seed: COUNTER_HERO_SLUGS.indexOf(slug) });
   // 1. Solid guard: crescent plate behind the veil, then the orbiting pieces.
-  const plate = v.mesh(form(v, 'crescent'), style.solid, g, 0, 1.3, 0.98, 0.95, 0.8, 1);
-  mark(plate, 'plate', 0);
+  if (slug === 'shatterpoint-reversal' || slug === 'backdraft-reprisal') {
+    const plate = v.mesh(form(v, 'crescent'), style.solid, g, 0, 1.3, 0.98, 0.95, 0.8, 1);
+    mark(plate, 'plate', 0);
+  }
   const orbit = new Group();
   orbit.name = 'counter-orbit';
   g.add(orbit);
   mark(orbit, 'orbit', slug === 'undertow-reversal' ? 1 : 0);
   guardPieces(v, g, orbit, slug);
   // 3 + 4. Ward mark at the feet (resized live by animateNode) and the guard motes.
-  const ward = addGround(v, g, 'counter', r.ground, COUNTER_LOOK.wardRadius, { name: 'counter-ward', seed: 2 });
+  const ward = addGround(v, g, 'counter', r.ground, COUNTER_LOOK.wardRadius, { name: 'counter-ward', seed: 2, strength: slug === 'facet-reprisal' ? 0.42 : 0.78 });
   ward.userData.counterWard = true;
+  // Presentation only: the sigil's circle is the whole spell, so it is drawn wider than the shared ward.
+  ward.userData.counterWardK = slug === 'sigil-interception' ? 2.0 : 1;
+  ward.scale.set(COUNTER_LOOK.wardRadius * ward.userData.counterWardK, 1, COUNTER_LOOK.wardRadius * ward.userData.counterWardK);
   addMotes(v, g, 'counter', r.ring, r.moteMat, { name: 'counter-guard-motes', seed: COUNTER_HERO_SLUGS.indexOf(slug) });
   // The solid plate and pieces sink out with the window (the shader layers
   // above dissolve on the same rig exit).
+  // A newly active guard is already able to reflect. Its silhouette and ward
+  // must therefore read on the opening frame, even on a three-tick window.
+  g.traverse(node => { if (node.userData.vfx) node.userData.vfx.introFloor = 0.82; });
   bindRigSolids(v, g, 'counter');
   return true;
 }
@@ -373,31 +453,73 @@ export function buildCounterGuard(v, g, uid) {
 /* Return                                                                   */
 /* ------------------------------------------------------------------------ */
 
+function addRestoredFacet(v, root, data) {
+  const outcome = data.facetReturn;
+  if (!outcome || outcome.restored <= 0) return;
+  const glass = poolMaterial(v, 'facet-restored-glass', () => new MeshStandardMaterial({
+    color: 0x59dce1, emissive: 0x287f97, emissiveIntensity: .70,
+    roughness: .23, metalness: .28, transparent: true, opacity: .58, depthWrite: false
+  }));
+  const outline = poolMaterial(v, 'facet-restored-rim', () => new LineBasicMaterial({ color: 0xc4ffff }));
+  const edges = poolGeometry(v, 'facet-restored-edges', () => new EdgesGeometry(v.geo.shield, 35));
+  const panel = v.mesh('shield', glass, root, 0, 0, 0, .84, .81, .75);
+  panel.name = 'facet-restored-armour';
+  panel.castShadow = panel.receiveShadow = false;
+  panel.rotation.set(-.14, Math.atan2(data.direction[0], data.direction[2]) + .43, -.12, 'YXZ');
+  panel.add(new LineSegments(v.geo[edges], v.mat[outline]));
+  v.mesh('shard', 'ice', panel, 0, .04, -.13, .10, .32, .09).castShadow = false;
+  root.userData.facetArmour = { panel, outcome, direction: data.direction };
+}
+
+function poseRestoredFacet(root) {
+  const armour = root.userData.facetArmour;
+  if (!armour) return;
+  const { panel, outcome, direction } = armour;
+  const wearer = rigView(root).s.m.entities.get(outcome.defenderId);
+  panel.visible = !!wearer?.alive && wearer.shields > outcome.shieldBefore;
+  if (!panel.visible) return;
+  // Offset a short distance onto the outside of the forearm. The reversal
+  // root remains on the reflected target, even if either combatant moves.
+  const [x, y, z] = wearer.position, [dx, , dz] = direction;
+  panel.position.set(x - .40*dz - .09*dx, y + 1.02, z + .40*dx - .09*dz)
+    .sub(root.position).divide(root.scale);
+}
+
 /** Coordinates are relative to the attacker (the cue's impact position). */
 export function buildCounterReversal(v, g, data, profile) {
   const slug = slugOf(data.uid);
   const style = STYLE[slug];
   if (!style || !Array.isArray(data.from) || !Array.isArray(data.position)) return false;
-  const start = new Vector3(data.from[0] - data.position[0], 1.15, data.from[2] - data.position[2]);
+  const start = new Vector3().fromArray(data.from).sub(new Vector3().fromArray(data.position));
+  start.y += 1.15;
   const end = new Vector3(0, 1.15, 0);
   const distance = start.distanceTo(end);
-  if (!Number.isFinite(distance) || distance > 30) return false;
+  if (!Number.isFinite(distance) || Math.hypot(start.x, start.z) > 30) return false;
   g.userData.counterReversal = true;
+  // The intercepted event queues its reply for the next simulation step.
+  // The residual trail lasts longer, but contact and feedback land on that step.
+  g.userData.counterTravel = 1 / v.s.m.budget.tickRate;
   g.userData.counterSlug = slug;
   g.userData.counterLanded = false;
   registerRig(v, g);
+  addRestoredFacet(v, g, data);
+  if (data.facetReturn && !data.facetReturn.recipientId) {
+    g.userData.counterLanded = true;
+    return true;
+  }
   const r = resources(v, slug);
   const seed = COUNTER_HERO_SLUGS.indexOf(slug);
 
   // 1. Trail: a fixed eight segments keeps a long return as cheap as a short one.
-  _dir.copy(end).sub(start).normalize();
+  const path = returnPath(slug, start, end, TRAIL_SEGMENTS);
   for (let i = 0; i < TRAIL_SEGMENTS; i++) {
-    _a.copy(start).lerp(end, i / TRAIL_SEGMENTS);
-    _b.copy(start).lerp(end, (i + 1) / TRAIL_SEGMENTS);
+    _a.copy(path[i]);
+    _b.copy(path[i + 1]);
+    _dir.copy(_b).sub(_a).normalize();
     _mid.copy(_a).add(_b).multiplyScalar(0.5);
-    // Each segment is 35% longer than its span so the feathered ends overlap
+    // Each segment overlaps its neighbors so the feathered ends connect
     // and the chain reads as one continuous streak.
-    const segment = v.mesh(form(v, 'trail'), r.trail, g, _mid.x, _mid.y, _mid.z, 0.34, Math.max(0.01, _a.distanceTo(_b) * 1.35), 0.34);
+    const segment = v.mesh(form(v, 'trail'), r.trail, g, _mid.x, _mid.y, _mid.z, 0.14, Math.max(0.01, _a.distanceTo(_b) * 1.15), 0.14);
     segment.quaternion.setFromUnitVectors(UP, _dir);
     segment.userData.counterTrail = i;
     bindVfx(v, segment, 'counter', { role: 'surface', life: REVERSAL_LIFE, seed: seed + i * 0.3 });
@@ -406,29 +528,22 @@ export function buildCounterReversal(v, g, data, profile) {
   // 2. Projectile: the hero surface, facing its travel, with a solid core and a wake.
   const orb = v.mesh(heroGeometry(v, data.uid), r.veil, g, start.x, start.y, start.z, 0.26, 0.26, 0.26);
   orb.quaternion.setFromUnitVectors(FORWARD, _dir);
-  orb.userData.counterProjectile = { start, end };
+  orb.userData.counterProjectile = { start, end, path };
   bindVfx(v, orb, 'counter', { role: 'surface', life: REVERSAL_LIFE, seed });
   const core = v.mesh('sphere', style.solid, orb, 0, 0.9, 0, 0.55);
   core.castShadow = false;
   addMotes(v, orb, 'counter', r.wake, r.moteMat, { name: 'counter-wake', life: REVERSAL_LIFE, seed });
 
-  // 3. Impact at the attacker, sized to the move's real footprint / splash.
+  // 3. Face the sculpture along the return and size it to the real footprint.
   const impact = new Group();
   impact.name = 'counter-impact';
   impact.userData.counterImpact = true;
   g.add(impact);
   const radius = profile?.footprint ?? profile?.splash ?? 1.2;
-  v.ring(impact, style.solid, radius, 0.12);
-  v.ring(impact, style.solid, radius * 0.62, 0.18);
-  const shardGeo = style.shard === 'fang' ? form(v, 'fang') : style.shard;
-  for (let i = 0; i < 10; i++) {
-    const a = (i * TAU) / 10;
-    const shard = v.mesh(shardGeo, style.solid, impact, Math.sin(a) * radius * 0.65, 0.2, Math.cos(a) * radius * 0.65, 0.1, 0.35 + (i % 3) * 0.1, 0.1);
-    shard.rotation.z = Math.sin(a) * 0.7;
-    shard.rotation.x = Math.cos(a) * 0.7;
-  }
-  const timed = { life: REVERSAL_LIFE, delay: TRAVEL, seed };
-  addShock(v, impact, 'counter', r.shock, r.warp, radius * 1.15, { ...timed, name: 'counter-shock' });
+  impact.rotation.y = Math.atan2(-start.x, -start.z);
+  buildCounterImpact(v, impact, slug, radius, name => form(v, name));
+  const timed = { life: REVERSAL_LIFE, delay: g.userData.counterTravel, seed };
+  addShock(v, impact, 'counter', r.shock, r.warp, radius, { ...timed, name: 'counter-shock', strength: 0.32 });
   addGround(v, impact, 'counter', r.ground, radius, { ...timed, name: 'counter-impact-ground' });
   addMotes(v, impact, 'counter', r.burst, r.burstMat, { ...timed, name: 'counter-burst' });
   return true;
@@ -442,9 +557,10 @@ const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 // Per-call state for the traversal below: module scratch instead of a closure,
 // so animating a rig allocates nothing per frame.
-let _age = 0, _reduced = false, _progress = 0, _burn = 1, _bleed = 1;
+let _travel = 0, _age = 0, _reduced = false, _progress = 0, _burn = 1, _bleed = 1;
 
 function animateNode(node) {
+  if (node.userData.counterImpactMotion) poseCounterImpact(node, _age - _travel, _reduced);
   const m = node.userData.counterMotion;
   if (m && !_reduced) {
     const w = Math.sin(_age * (m.type === 'bolt' ? 22 : 7) + m.phase * 1.7);
@@ -452,9 +568,10 @@ function animateNode(node) {
       node.rotation.y = m.rotation.y + Math.sin(_age * 3) * 0.12;
       // The guard snaps up with a small overshoot.
       const t = clamp01(_age / 0.12);
-      node.scale.setScalar(1 + 0.12 * Math.sin(t * Math.PI) - (1 - t) * 0.6);
+      node.scale.setScalar(1 + 0.08 * Math.sin(t * Math.PI) - (1 - t) * 0.08);
     } else if (m.type === 'ring') node.rotation.z = m.rotation.z + _age * (m.phase % 2 ? -1 : 1) * 0.6;
     else if (m.type === 'droplet') node.position.y = m.position.y + w * 0.14;
+    else if (m.type === 'swell') node.position.y = m.position.y + w * 0.06;
     else if (m.type === 'rock') node.position.y = m.position.y + w * 0.045;
     else if (m.type === 'facet') node.rotation.z = m.rotation.z + w * 0.09;
     else if (m.type === 'plate') node.rotation.x = m.rotation.x - 0.25 * (1 - clamp01(_age / 0.12));
@@ -462,24 +579,29 @@ function animateNode(node) {
   }
   const vfx = node.userData.vfx;
   if (vfx && m?.type === 'hero') vfx.strength = _burn;
-  if (node.userData.counterWard) node.scale.set(COUNTER_LOOK.wardRadius, 1, COUNTER_LOOK.wardRadius);
+  if (node.userData.counterWard) {
+    const wk = COUNTER_LOOK.wardRadius * (node.userData.counterWardK ?? 1);
+    node.scale.set(wk, 1, wk);
+  }
   if (node.userData.counterTrail !== undefined) {
     node.visible = _progress >= node.userData.counterTrail / TRAIL_SEGMENTS;
     // A true fade (alpha and colour), not the strength accent.
     if (vfx) vfx.fade = _bleed;
   }
   if (node.userData.counterProjectile) {
-    const { start, end } = node.userData.counterProjectile;
-    node.position.copy(start).lerp(end, _progress);
+    const { path } = node.userData.counterProjectile;
+    const step = _progress * TRAIL_SEGMENTS;
+    const index = Math.min(TRAIL_SEGMENTS - 1, Math.floor(step));
+    node.position.lerpVectors(path[index], path[index + 1], step - index);
     node.visible = _progress < 1;
   }
   if (node.userData.counterImpact) {
     node.visible = _progress >= 1;
     if (_reduced) node.scale.setScalar(1);
     else {
-      const grow = clamp01((_age - TRAVEL) / 0.16);
+      const grow = clamp01((_age - _travel) / 0.16);
       const exit = clamp01((REVERSAL_LIFE - _age) / 0.15);
-      node.scale.setScalar(Math.max(0.01, Math.min(grow, exit)));
+      node.scale.setScalar(Math.max(0.01, Math.min(0.78 + 0.22 * grow, exit)));
     }
   }
 }
@@ -488,20 +610,22 @@ function animateNode(node) {
  * Drive one counter rig (guard or return) at `age` seconds. Called by the
  * presentation every update; allocation-free and a pure function of `age`.
  */
-export function animateCounterVisual(root, age, reducedMotion = false) {
+export function animateCounterVisual(root, age, reducedMotion = false, perfectOpen = age < root.userData.counterPerfect) {
+  poseRestoredFacet(root);
   _age = age;
   _reduced = reducedMotion;
-  _progress = reducedMotion ? 1 : clamp01(age / TRAVEL);
+  _travel = root.userData.counterTravel ?? 0;
+  _progress = reducedMotion || !_travel ? 1 : clamp01(age / _travel);
   // The guard burns hotter while the perfect window is open.
-  _burn = root.userData.counterPerfect !== undefined && age < root.userData.counterPerfect ? COUNTER_LOOK.perfectGlow : 1;
+  _burn = perfectOpen ? COUNTER_LOOK.perfectGlow : 1;
   // The trail bleeds out once the return has landed.
-  _bleed = 1 - clamp01((age - TRAVEL) / Math.max(0.02, COUNTER_LOOK.trailBleed));
+  _bleed = 1 - clamp01((age - _travel) / Math.max(0.02, COUNTER_LOOK.trailBleed));
   if (root.userData.counterGuard && !reducedMotion) {
     // Snap up with a small overshoot, then draw in over the window's exit.
     const v = rigView(root);
     const exit = v ? rigExit(v, root, COUNTER_LOOK.exitTime) : 0;
     const t = clamp01(age / Math.max(0.02, COUNTER_LOOK.introTime));
-    const enter = 0.82 + 0.18 * t + 0.08 * Math.sin(t * Math.PI);
+    const enter = 0.95 + 0.05 * t + 0.06 * Math.sin(t * Math.PI);
     root.scale.setScalar(Math.max(0.01, enter * (1 - 0.45 * exit * exit)));
   }
   root.traverse(animateNode);

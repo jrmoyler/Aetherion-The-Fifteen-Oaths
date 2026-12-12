@@ -53,7 +53,7 @@ export default {
     height: 2.6, // how tall the body stands, metres
     sweep: 1.1, // lateral reach, metres
     lean: 0.45, // how far the body opens on the beat
-    bodyOpacity: 0.5,
+    bodyOpacity: 0, // the old shear placement (0 = off: the curtain is the body now)
     edgeGlow: 1.28,
     softFade: 0.4, // soft intersection with the floor and bodies, metres
     bodyGlow: 0.26,
@@ -65,25 +65,25 @@ export default {
     lensWarp: 0.42, // strength of the distortion it writes
 
     /* --- 2 · the voice --- */
-    voiceOpacity: 0.5, // strength of the second placement
+    voiceOpacity: 0, // strength of the second placement (0 = off)
     colorVoiceA: '#be702d',
     colorVoiceB: '#fffaf0',
 
     /* --- 3 · the ground --- */
     groundWidth: 2.4, // footprint width, metres
-    groundGlow: 1.4,
+    groundGlow: 0.15,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
-    groundHeat: 1.1, // how hot the fresh field and its landing lip glow, cooling through the fade
-    groundCoat: 0.12, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
+    groundOpacity: 0.4, // strength of the field
+    groundHeat: 0.05, // how hot the fresh field and its landing lip glow, cooling through the fade
+    groundCoat: 0.05, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
     groundStain: 0.9, // strength of the residue decal left at the beat
     groundStainReach: 0.9, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#be702d',
-    colorGroundB: '#33200f',
+    colorGroundA: '#4a3019',
+    colorGroundB: '#1c120a',
     colorGroundStain: '#3a2a1a', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
-    detailCount: 14, // pieces thrown (max 48)
+    detailCount: 0, // pieces thrown (max 48; 0 = off, the silt is read through the curtain and the drift)
     detailSize: 0.55, // mean piece size, metres
     detailSizeJitter: 0.35, // ± fraction of that
     detailSpread: 0.8, // reach of the pieces, × the cast reach
@@ -109,7 +109,7 @@ export default {
     heroSwing: 1, // how far the rig folds its parts, × authored swing
     heroGlow: 0.88, // rim light on the rig
     heroEdge: 1.2, // light along the rig arrises
-    heroOpacity: 1, // how solid the rig is
+    heroOpacity: 0, // how solid the rig is (0 = off: the curtain and the drift are the hero)
     heroDeep: 0.75, // 0..1 how far the rig falls from body to deep tone across its form (colour depth)
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroMinSpan: 1.5, // line rigs grow to at least this cross-section, metres (heroSize is the floor)
@@ -122,15 +122,15 @@ export default {
 
     /* --- 6 · shed --- */
     dustRate: 104, // puffs per second
-    dustSize: 0.22,
+    dustSize: 0.32,
     dustSpeed: 3.5,
     dustLife: 0.8,
-    dustOpacity: 0.55,
-    colorDustA: '#efe0c4',
-    colorDustB: '#be702d',
-    colorDustC: '#33200f',
+    dustOpacity: 0.75,
+    colorDustA: '#c9a575',
+    colorDustB: '#8a5b2e',
+    colorDustC: '#3a2412',
     colorDustD: '#1a140e',
-    streakRate: 54, // sparks per second
+    streakRate: 12, // sparks per second
     streakSize: 0.045,
     streakSpeed: 8,
     streakLife: 0.35,
@@ -160,7 +160,7 @@ export default {
 
     /* --- 8 · the beat --- */
     impactShake: 0.72, // camera punch on the beat
-    impactFlash: 0.13, // screen flash on the beat
+    impactFlash: 0.06, // screen flash on the beat
     colorFlash: '#efe0c4',
     burstRadius: 2, // burst size, metres
     burstLife: 0.7,
@@ -170,9 +170,9 @@ export default {
     colorBurstA: '#fffaf0',
     colorBurstB: '#be702d',
     colorBurstC: '#33200f',
-    shockRadius: 3.2, // decal size, metres
+    shockRadius: 0, // decal size, metres (0 = no dust ring round the group)
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
+    shockRing: 0, // strength of the thin shock ring on the beat (0 = none)
     colorShockA: '#be702d',
     colorShockB: '#fffaf0',
 
@@ -204,19 +204,69 @@ export default {
     /* --- 12 · the trail --- */
     trailWidth: 0.6, // ribbon width at the head, metres
     trailLife: 1.3, // seconds a point of ribbon lasts after the head crosses it
-    trailOpacity: 0.85, // strength of the ribbon
+    trailOpacity: 0, // strength of the ribbon (0 = off)
     trailGlow: 0.88, // brightness of the ribbon
     trailCore: 0.8, // 0..1 how white the fresh middle of the ribbon runs
     trailBreakup: 1.25, // how hard the ribbon breaks up as it ages
     scarWidth: 1.4, // width of the scar on the floor, metres
     scarLife: 2.6, // seconds the scar takes to cool and go
-    scarOpacity: 0.85, // strength of the scar
+    scarOpacity: 0, // strength of the scar (0 = off: the drift buries the line)
     scarGlow: 1.28, // brightness of its hot seam
     colorScarA: '#be702d',
     colorScarB: '#33200f',
-    wakeSpacing: 2, // metres between wake decals along the path (0 = none)
+    wakeSpacing: 0, // metres between wake decals along the path (0 = none)
     wakeRadius: 1, // size of each wake decal, metres
     wakeLife: 1.6, // seconds each wake decal lingers
-    wakeChips: 6 // fragments thrown at each wake
+    wakeChips: 6, // fragments thrown at each wake
+
+    /* --- 15 · the curtain (upgrade) --- */
+    curtainWidth: 5.6, // width of the wall of silt, metres
+    curtainHeight: 3.3, // height of the wall, metres
+    curtainStart: 2.2, // metres in front of the hand it rises (it never stands over the caster)
+    curtainGrow: 0.24, // seconds it takes to rise to full height
+    curtainPleat: 0.14, // depth of its pleats, metres
+    curtainPleats: 5, // pleats across it
+    curtainBelly: 0.6, // how far its middle bellies forward, metres
+    curtainFray: 0.5, // how ragged and billowed its top is
+    curtainChurn: 0.8, // how fast the silt boils up through it
+    curtainSkew: 0.35, // radians it is turned off square while it runs; it swings across as it goes
+    curtainSnapYaw: 1.15, // radians it snaps round its hinge end on the beat
+    curtainSnapTime: 0.2, // seconds the snap takes
+    curtainSnapCrack: 0.25, // metres the whip-crack ripple runs across it on the snap
+    curtainFallTime: 0.5, // seconds it takes to slam down over the group after the snap begins
+    curtainHinge: -1, // which end it snaps round: -1 left, 1 right
+    curtainLit: 1, // how much the sun models its billows
+    curtainOpacity: 1, // strength of the wall
+    curtainDepth: 1.1, // metres behind the front wall a second, looser wall of dust stands
+    curtainBackOpacity: 0.6, // strength of that second wall
+    colorSiltCore: '#e2d0b2', // sunlit dust
+    colorSiltTint: '#b0916c', // pale silt
+    colorSiltBody: '#6a4a2d', // ochre
+    colorSiltDeep: '#1b120a', // heavy dark silt at the hem
+
+    /* --- 16 · the drift (upgrade) --- */
+    driftStart: 3.4, // metres in front of the caster the drift starts (it stays out from under their feet)
+    driftHeight: 1, // height of the dunes laid along the line, × their authored profile (0.3–0.8 m, rising toward the group)
+    driftWidth: 1, // width of the drift field, × its authored profile (3.2 m across, dunes 0.7–1.8 m wide)
+    moundHeight: 1.3, // height of the heap over the group, × its authored profile (1.35 m)
+    moundSize: 1.3, // spread of the heap, × its authored profile (2.3 m radius)
+    moundRise: 0.3, // seconds the heap takes to pile up under the falling curtain
+    driftSlump: 0.22, // 0..1 how far the drift and heap settle through the linger
+    driftSinkAt: 1.5, // fade progress they start to sink into the floor
+    driftRough: 1, // roughness of the lit silt
+    driftShadow: 1, // 1 = the drift and heap cast shadows
+    colorDriftA: '#c4a273', // crest
+    colorDriftB: '#7d5532', // body
+    colorDriftC: '#2a190c', // troughs
+
+    /* --- 17 · the pall (upgrade) --- */
+    hemDust: 220, // dust puffs per second rolled out along the floor from the curtain's hem
+    hemSize: 1.7, // size of a hem puff
+    slamDust: 70, // dust puffs thrown out when the curtain slams down
+    slamShake: 0.45, // camera punch of the slam
+    pallRate: 45, // dust puffs per second smoking off the drift through the linger
+    pallSize: 1.5, // size of a pall puff
+    pallRise: 0.9, // metres/second the pall lifts
+    trickleRate: 40 // grains per second slipping down the heap's slip face
   }
 };

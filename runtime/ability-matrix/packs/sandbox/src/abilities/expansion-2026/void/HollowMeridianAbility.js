@@ -1,5 +1,6 @@
 import { Group, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability, AbilityPhase } from '../../Ability.js';
+import { installVoidIdentity } from '../../void-identity/VoidRigs.js';
 import { LAYER } from '../../../core/Layers.js';
 import { CAST_ANIMATIONS, settings } from '../../../config/settings.js';
 import { getColor } from '../../../utils/color.js';
@@ -114,6 +115,8 @@ const _warpState = { width: 1, height: 1, strength: 0, flow: 0 };
 export class HollowMeridianAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Void identity: three black mouths and a lit-lip seam replace the generic look.
+    installVoidIdentity(this, 'meridian');
   }
 
   /** Breaches pick their own targets through the combat bridge. */

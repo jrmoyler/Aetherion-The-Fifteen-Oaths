@@ -20,6 +20,7 @@ export default {
     glyph: '<path d="M18 70Q34 30 50 70"/><path d="M34 70Q50 24 66 70"/><path d="M50 70Q66 30 82 70"/><path d="M36 36L64 64M64 36L36 64"/><path d="M78 62V74M72 68H84M73 63L83 73M83 63L73 73"/>'
   },
   settings: {
+    radiance: 1, // gain of the additive light shafts, spokes and lens flares (0 = off)
     /* --- the cast itself --- */
     range: 18, // maximum cast distance, metres
     minRange: 2, // closer than this and the cast is refused
@@ -94,9 +95,9 @@ export default {
     detailSwing: 1, // how far each piece folds its parts, × authored swing
     detailEdge: 1, // light along the piece arrises
     detailDeep: 0.7, // 0..1 how far the pieces fall from body to deep tone across their form
-    colorDetailA: '#fff8dc',
-    colorDetailB: '#ffcd3d',
-    colorDetailC: '#957004',
+    colorDetailA: '#ffffff',
+    colorDetailB: '#fff1b8',
+    colorDetailC: '#c9a65a',
 
     /* --- 5 · hero rig --- */
     heroSize: 1.4, // scale of the hero rig, metres per authored unit
@@ -110,9 +111,9 @@ export default {
     heroDeep: 0.5, // 0..1 how far the rig falls from body to deep tone across its form (colour depth)
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroMinSpan: 1.5, // line rigs grow to at least this cross-section, metres (heroSize is the floor)
-    colorHeroA: '#fff8dc',
-    colorHeroB: '#ffcd3d',
-    colorHeroC: '#957004',
+    colorHeroA: '#ffffff',
+    colorHeroB: '#fff1b8',
+    colorHeroC: '#b99a52',
 
     /* --- 6 · shed --- */
     dustRate: 32, // puffs per second

@@ -134,7 +134,7 @@ const PEARL_FRAGMENT = /* glsl */ `
     float spec = pow(max(dot(N, H), 0.0), 90.0) * uSpecular;
     vec3 sky = skyAt(reflect(-V, N)) * uEnvAmt;
 
-    vec3 col = body * (1.0 - through * 0.55) + core;
+    vec3 col = body * (0.78 + 0.22 * wrap) * (1.0 - through * 0.55) + core;
     col += irid * fres * uIrid;
     col += sky * (0.2 + fres * 0.8);
     col += uColorD * spec;

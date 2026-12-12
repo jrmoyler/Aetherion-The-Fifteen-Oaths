@@ -3,6 +3,8 @@ import { Ability } from '../Ability.js';
 import { rng } from '../../assets/codex/RigKit.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
+import { createMotionRig } from '../motion/MotionKit.js';
+import { motionSpec, driveCodex } from '../motion/MotionBind.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
 import { createSlingVolleyPieceGeometry, createSlingVolleyHeroGeometry } from '../../assets/codex/SlingVolleyGeometry.js';
@@ -338,6 +340,28 @@ export class SlingVolleyAbility extends Ability {
     this.craterGeometry = new PlaneGeometry(1, 1, 1, 1).rotateX(-Math.PI / 2);
     this.craterMaterial = createSlingCraterMaterial();
     this.crater = this._mesh(this.craterGeometry, this.craterMaterial, LAYER.VFX, 2);
+    // Motion identity: afterimages of the stones along their flight, speed lines off the
+    // volley's real velocity, and skid grooves scored down the throw.
+    this.motion = createMotionRig({ ghostSource: this.stones, ghosts: 8, streaks: 48 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
+    this._look2 = {
+      ramp: ['colorB', 'colorDetailA', 'colorA', 'colorC'],
+      follow: true,
+      line: true,
+      ring: false,
+      len: 4.2,
+      spread: 1.9,
+      width: 0.08,
+      rise: 1.1,
+      skidWidth: 2.6,
+      lanes: 11,
+      minSpeed: 2,
+      maxSpeed: 12,
+      hero: this.stones,
+      ghostInterval: 0.03,
+      ghostLife: 0.36
+    };
 
     this._stones = Array.from({ length: MAX_STONES }, () => ({ land: -1, seed: 0 }));
     this._fadeT = 0;
@@ -421,6 +445,7 @@ export class SlingVolleyAbility extends Ability {
     this.streakEmitter.reset();
     this.chipEmitter.reset();
     this.moteEmitter.reset();
+    this.motion.reset();
     this.detail.reseed(this._seed);
     this.trail.reset();
     this.detail.hide();
@@ -505,6 +530,7 @@ export class SlingVolleyAbility extends Ability {
     const phrase = committed ? (fadeT < 1 ? 1 : 2) : 0;
     this._groundPose(committed, fadeT);
     this._write(open, grow, along, dissolve, fade, phrase);
+    driveCodex(this, this.motion, this._ms, committed, fadeT, settings[ID], settings.global, this._look2);
   }
 
   /**
@@ -1045,6 +1071,7 @@ export class SlingVolleyAbility extends Ability {
     this.blur.count = 0;
     this.cord.visible = false;
     this.crater.visible = false;
+    this.motion.hide();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1302,6 +1329,7 @@ export class SlingVolleyAbility extends Ability {
   }
 
   dispose() {
+    this.motion.dispose();
     this.stoneGeometry.dispose();
     this.stoneMaterial.dispose();
     this.stones.dispose();

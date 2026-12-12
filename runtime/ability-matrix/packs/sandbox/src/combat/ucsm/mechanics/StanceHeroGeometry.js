@@ -1,3 +1,6 @@
+import { SOVEREIGN_ART, sculptMantle } from './SovereignArt.js';
+import { addStanceInsignia } from './StanceRelease.js';
+import { Group, RingGeometry } from 'three';
 import {
   addGround,
   addMotes,
@@ -24,14 +27,13 @@ import {
  *
  *  - crown-of-the-first-ember — a crown of nine flame tongues over the head,
  *    a halo band and two ember trails spiralling down the body.
- *  - the-pale-monarch — a ring of frost facets, a tall thin crown, and three
- *    hanging rime veils behind the shoulders like a cape.
- *  - thundergod-conduction — eight vertical conduction zig-zags caged by three
+ *  - the-pale-monarch — frost facets, a narrow crown and two swept streamers.
+ *  - thundergod-conduction — six vertical conduction zig-zags caged by three
  *    crackling horizontal rings.
- *  - leviathans-mantle — six helical currents winding up the body and two
+ *  - leviathans-mantle — four helical currents winding up the body and two
  *    foam crests.
- *  - titan-of-the-deep-strata — paired plates of stone round the body,
- *    stacked strata bands and two shoulder boulders.
+ *  - titan-of-the-deep-strata — fracture seams along the shoulder slabs,
+ *    greave inlays and a split ankle ward.
  *  - aegis-exemplar — six ward facets, a sweep of short guard arcs at the
  *    feet and a halo of force over the head.
  *
@@ -45,20 +47,23 @@ export const STANCE_HEROES = Object.freeze([
   'thundergod-conduction',
   'leviathans-mantle',
   'titan-of-the-deep-strata',
-  'aegis-exemplar'
+  'aegis-exemplar',
+  ...Object.values(SOVEREIGN_ART).map(spec => spec.slug)
 ]);
 
 /** Core / edge colours (live values live in STANCE_LOOK.palette). */
 export const STANCE_HERO_COLORS = Object.freeze({
+  ...Object.fromEntries(Object.values(SOVEREIGN_ART).map(spec => [spec.slug, spec.palette])),
   'crown-of-the-first-ember': ['#ff7730', '#ffd27a'],
-  'the-pale-monarch': ['#a7eaff', '#ffffff'],
+  'the-pale-monarch': ['#397695', '#b7e6ed'],
   'thundergod-conduction': ['#b8a6ff', '#f1ebff'],
   'leviathans-mantle': ['#42c9f2', '#c7f3ff'],
-  'titan-of-the-deep-strata': ['#c99762', '#ffd08a'],
+  'titan-of-the-deep-strata': ['#785137', '#c88e57'],
   'aegis-exemplar': ['#a5e7f5', '#f0fdff']
 });
 
 const MOTES = Object.freeze({
+  ...Object.fromEntries(Object.values(SOVEREIGN_ART).map(spec => [spec.slug, [MOTE_STYLE.RISE, GROUND_PATTERN[spec.ground]]])),
   'crown-of-the-first-ember': [MOTE_STYLE.RISE, GROUND_PATTERN.SCORCH],
   'the-pale-monarch': [MOTE_STYLE.FALL, GROUND_PATTERN.RIME],
   'thundergod-conduction': [MOTE_STYLE.ORBIT, GROUND_PATTERN.ARC],
@@ -103,63 +108,68 @@ function ember(b) {
 }
 
 function paleMonarch(b) {
-  for (let k = 0; k < 10; k++) {
-    const a = (k * Math.PI) / 5;
-    b.facet(Math.sin(a) * 0.78, 1.25, Math.cos(a) * 0.78, 0.12, 0.65 + (k % 3) * 0.13, 0.12, Math.sin(a) * 0.12, a);
+  for (let k = 0; k < 6; k++) {
+    const a = Math.PI * (0.55 + k * 0.18);
+    b.facet(Math.sin(a) * 0.76, 1.58, Math.cos(a) * 0.46, 0.044, 0.23 + (k % 3) * 0.07, 0.052, Math.sin(a) * 0.27, a);
   }
   // A tall, thin crown of six spires.
   for (let k = 0; k < 6; k++) {
     const a = (k * TAU) / 6 + 0.3;
     b.facet(Math.sin(a) * 0.32, 2.35, Math.cos(a) * 0.32, 0.05, 0.3 + (k % 2) * 0.12, 0.05, Math.sin(a) * 0.05, a);
   }
-  // Three rime veils hanging behind the shoulders.
-  for (let k = -1; k <= 1; k++) {
-    const a = Math.PI + k * 0.45;
-    const veil = [];
-    for (let i = 0; i <= 13; i++) {
-      const t = i / 13;
-      const r = 0.55 + t * 0.35;
-      veil.push([Math.sin(a) * r, 2.0 - t * 1.6, Math.cos(a) * r]);
+  // Sweep the two narrow streamer tails beyond the shoulders so they never
+  // form a curtain across the face when the camera moves behind the guard.
+  for (const side of [-1, 1]) {
+    const streamer = [];
+    for (let i = 0; i <= 18; i++) {
+      const t = i / 18;
+      streamer.push([side * (0.63 + 0.41 * Math.sin(t * 1.8)), 1.7 - t * 1.15, -0.23 - 0.38 * t]);
     }
-    b.ribbon(veil, 0.16, 'radial', 0.5);
+    b.ribbon(streamer, 0.055, 'radial', 0.38);
   }
 }
 
 function thundergod(b) {
-  for (let k = 0; k < 8; k++) {
-    const a = (k * Math.PI) / 4;
+  for (let k = 0; k < 6; k++) {
+    const a = k * TAU / 6;
     const bolt = [];
     for (let i = 0; i <= 16; i++) {
       const t = i / 16, r = 0.8 + (i % 2 ? 1 : -1) * 0.1;
       bolt.push([Math.sin(a) * r, 0.15 + t * 2.2, Math.cos(a) * r]);
     }
-    b.ribbon(bolt, 0.04, 'xy');
+    b.ribbon(bolt, 0.027, 'xy');
   }
   for (let ring = 0; ring < 3; ring++) band(b, 0.6 + ring * 0.7, 0.95, 0.03, 0.85, ring * 2.1, 0.09);
 }
 
 function leviathan(b) {
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 4; k++) {
     const current = [];
     for (let i = 0; i <= 28; i++) {
-      const t = i / 28, a = (k * Math.PI) / 3 + t * Math.PI * 1.1, r = 0.93 + 0.07 * Math.sin(t * 8 + k);
+      const t = i / 28, a = (k * Math.PI) / 2 + t * Math.PI * 0.92, r = 0.93 + 0.07 * Math.sin(t * 8 + k);
       current.push([Math.sin(a) * r, 0.15 + t * 2.15, Math.cos(a) * r]);
     }
-    b.ribbon(current, 0.08, 'xy');
+    b.ribbon(current, 0.052, 'xy');
   }
   band(b, 0.3, 1.12, 0.07, 1, 0, 0.06);
   band(b, 1.9, 0.82, 0.05, 0.8, 1.7, 0.08);
 }
 
 function titan(b) {
-  for (let k = 0; k < 8; k++) {
-    const a = (k * Math.PI) / 4;
-    b.facet(Math.sin(a), 1.0, Math.cos(a), 0.22, 0.62, 0.17, Math.sin(a) * 0.08, a);
-    b.facet(Math.sin(a) * 1.05, 0.32, Math.cos(a) * 1.05, 0.18, 0.28, 0.15, 0, a);
+  for (const side of [-1, 1]) {
+    for (let layer = 0; layer < 3; layer++) {
+      const seam = [];
+      for (let i = 0; i <= 16; i++) {
+        const t = i / 16;
+        seam.push([side * (0.27 + t * 0.5), 1.45 - layer * 0.14 - t * 0.36 + 0.03 * Math.sin(t * 11),
+          0.24 - 0.57 * t + 0.08 * Math.sin(Math.PI * t)]);
+      }
+      b.ribbon(seam, 0.025, 'xy', 0.4);
+    }
+    b.facet(side * 0.38, 0.48, 0.42, 0.065, 0.29, 0.055, side * 0.035, 0.25 * side);
+    b.facet(side * 0.65, 1.24, -0.11, 0.066, 0.25, 0.07, side * 0.18, -0.3 * side);
   }
-  for (let s = 0; s < 3; s++) band(b, 0.5 + s * 0.5, 1.12 + s * 0.03, 0.035, 0.9, s * 1.3, 0.02);
-  // Shoulder boulders.
-  for (const side of [-1, 1]) b.facet(side * 0.55, 1.95, 0, 0.28, 0.24, 0.26, side * 0.05, side);
+  band(b, 0.22, 0.95, 0.035, 0.83, 0.56, 0.018);
 }
 
 function aegis(b) {
@@ -180,6 +190,7 @@ function aegis(b) {
 }
 
 const AUTHORS = {
+  ...Object.fromEntries(Object.entries(SOVEREIGN_ART).map(([element, spec]) => [spec.slug, b => sculptMantle(b, element)])),
   'crown-of-the-first-ember': ember,
   'the-pale-monarch': paleMonarch,
   'thundergod-conduction': thundergod,
@@ -206,6 +217,7 @@ export function addStanceHero(v, group, uid) {
   const slug = (uid ?? 'mechanics/stance/aegis-exemplar').split('/').at(-1);
   if (!STANCE_HEROES.includes(slug)) return false;
   // The regalia is built by now: bind its solid pieces to sink out with the rig.
+  addStanceInsignia(v, group, v.s.preset({ family: 'stance', uid }).element);
   registerRig(v, group);
   bindRigSolids(v, group, 'stance');
   const [core, edge] = STANCE_HERO_COLORS[slug];
@@ -232,5 +244,25 @@ export function addStanceHero(v, group, uid) {
   addMotes(v, group, 'stance', points, pointMat, { name: points, seed: identity });
   addGround(v, group, 'stance', ground, 1.35, { name: 'stance-aura', seed: identity, strength: 0.7 });
   addMotes(v, group, 'stance', orbit, orbitMat, { name: 'stance-orbit-motes', seed: identity + 0.5 });
+
+  // Each quarter seals as damage is banked. Per-owner transforms keep the
+  // readout independent even when two forms share geometry and material.
+  poolGeometry(v, 'stanceBankQuarter', () => {
+    const arc = new RingGeometry(1.37, 1.47, 18, 1, 0.06, Math.PI / 2 - 0.12);
+    const uv = arc.getAttribute('uv');
+    for (let row = 0; row < 2; row++) {
+      for (let i = 0; i <= 18; i++) uv.setXY(row * 19 + i, i / 18, row);
+    }
+    return arc.rotateX(-Math.PI / 2);
+  });
+  const seals = new Group();
+  seals.name = 'bank-quarters';
+  group.add(seals);
+  for (let i = 0; i < 4; i++) {
+    const arc = v.mesh('stanceBankQuarter', mat, seals, 0, 0.045);
+    arc.rotation.y = i * Math.PI / 2;
+    arc.visible = false;
+    bindVfx(v, arc, 'stance', { role: 'surface', seed: identity });
+  }
   return true;
 }

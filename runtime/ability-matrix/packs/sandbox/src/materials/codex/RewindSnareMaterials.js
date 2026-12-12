@@ -210,7 +210,7 @@ const FILM_FRAGMENT = /* glsl */ `
     // A ghost image in every frame: different for each, strobing as it runs.
     vec2 fp = vec2(fu - 0.5, vV * 0.6);
     float img = fbm3(vec3(fp * uImageScale * 2.0, frameIdx * 1.7 + uSeed));
-    float figure = smoothstep(0.25, 0.0, length(fp * vec2(1.6, 1.0) - vec2(0.0, 0.08))) * 0.6;
+    float figure = (1.0 - smoothstep(0.0, 0.25, length(fp * vec2(1.6, 1.0) - vec2(0.0, 0.08)))) * 0.6;
     img = clamp(img * 0.6 + 0.4 + figure, 0.0, 1.0);
     float strobe = 1.0 - uFlicker * uRun * step(0.55, hash11(frameIdx * 3.1 + floor(uTime * 14.0)));
 
@@ -409,7 +409,7 @@ const CLASP_FRAGMENT = /* glsl */ `
     float rivets = smoothstep(0.75, 0.95, cos(vBand.x * 6.2831853 * 12.0)) * (1.0 - smoothstep(0.0, 0.4, abs(vBand.y)));
     float a = edge * uFade;
     if (a < 0.004) discard;
-    gl_FragColor = vec4(uColor * uGlow * (0.7 + rivets * 1.5) * a * uGlobalGlow, a);
+    gl_FragColor = vec4(uColor * uGlow * (0.46 + 0.30 * smoothstep(0.12, 0.74, abs(vBand.y)) + rivets * 1.5) * a * uGlobalGlow, a);
   }
 `;
 

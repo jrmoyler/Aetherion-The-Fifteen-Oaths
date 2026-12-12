@@ -254,7 +254,7 @@ const GLASS_FRAGMENT = /* glsl */ `
     // Lit from behind: brightest toward the relic, the bottom of each pane.
     float back = 0.65 + 0.35 * (1.0 - p.y / max(uHeight, 0.1));
     float flicker = 0.9 + 0.1 * sin(uTime * 3.0 + c.y * 30.0);
-    vec3 col = glass * mottle * back * flicker * uGlow * uPower;
+    vec3 col = glass * mottle * (1.0 - lead * 0.28) * back * flicker * uGlow * uPower;
     col = mix(col, uColorLead, lead);
     float a = mix(uOpacity * (0.5 + 0.5 * uPower), 1.0, lead);
     gl_FragColor = vec4(col * uGlobalGlow, a);

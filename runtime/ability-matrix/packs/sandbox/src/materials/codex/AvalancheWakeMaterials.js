@@ -224,6 +224,7 @@ const SHELL_FRAGMENT = /* glsl */ `
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     alpha *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFadeDist);
     if (alpha < 0.004) discard;
+    color *= mix(vec3(.40,.55,.72),vec3(1.02),smoothstep(.24,.87,vBillow * .78 + wisp * .22));
     gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
   }
 `;

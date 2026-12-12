@@ -15,6 +15,7 @@ import {
   createRelayWarpMaterial,
   createRelayProngMaterial
 } from '../../materials/atlas/ArcRelayMaterials.js';
+import { ForkBolts, STORM_CYAN, STORM_VIOLET } from '../storm-identity/ForkBolts.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
 import { DecalType } from '../../effects/GroundDecals.js';
@@ -263,6 +264,9 @@ export class ArcRelayAbility extends Ability {
     this.prongs.frustumCulled = false;
     this.prongs.count = 0;
     this.group.add(this.prongs);
+
+    /* ---- layer 1b: forked lightning over every tether, and rod-to-core arcs ---- */
+    this.forks = new ForkBolts(this.group, { capacity: 1500, name: 'RelayForks', renderOrder: 18 });
 
     /** Reused by `DummyField#findTargets`, so polling allocates nothing. */
     this._targets = [];
@@ -711,6 +715,56 @@ export class ArcRelayAbility extends Ability {
     return saturate(this._dischargeAge / Math.max(0.05, span));
   }
 
+  /**
+   * The braid is the tether; the *lightning* is this: a jagged, forking bolt
+   * re-struck 15x a second along every standing link, and short arcs jumping
+   * from the cage's rod points into the node core. Hot under overload, a
+   * blinding fork on the discharge.
+   */
+  _writeForks(overload) {
+    const fb = this.forks;
+    fb.begin();
+    const tick = Math.floor(this.age * 15);
+    for (let i = 0; i < MAX_TETHERS; i++) {
+      const t = this.tethers[i];
+      if (!t.active) continue;
+      const s = t.state;
+      const k = Math.min(1, s.grow);
+      if (k < 0.04) continue;
+      const level = Math.min(3.2, s.level);
+      const punch = Math.max(0, level - 1);
+      fb.bolt(
+        s.from.x, s.from.y, s.from.z,
+        s.from.x + (s.to.x - s.from.x) * k, s.from.y + (s.to.y - s.from.y) * k, s.from.z + (s.to.z - s.from.z) * k,
+        {
+          seed: tick * 11 + i * 53, width: (t.leader ? 0.028 : 0.04) + 0.02 * overload + 0.03 * punch, jag: 0.1, segs: 12,
+          forks: t.leader ? 2 : 3, forkLen: 0.24, intensity: (t.leader ? 1.2 : 1.0) * (0.8 + 0.9 * overload + 0.9 * punch) * (1 - 0.5 * s.snap),
+          color: overload > 0.5 ? STORM_VIOLET : STORM_CYAN, flash: Math.min(1, punch)
+        }
+      );
+    }
+    // Rod-to-core arcs inside each cage.
+    const dis = this._mode === Mode.DISCHARGED;
+    for (let i = 0; i < this._nodeCount; i++) {
+      const n = this.nodes[i];
+      if (!n.core.visible) continue;
+      const cp = n.core.position;
+      const live = (0.55 + 1.3 * overload) * (dis ? 0 : 1) + (dis ? 2.2 * Math.exp(-6 * this._dischargeAge) : 0);
+      if (live <= 0.02) continue;
+      const rods = 3;
+      for (let r = 0; r < rods; r++) {
+        const a = (r / rods) * TAU + n.cagePhase + tick * 0.3;
+        fb.bolt(
+          n.point.x + Math.cos(a) * 0.62, n.point.y + 0.62, n.point.z + Math.sin(a) * 0.62,
+          cp.x, cp.y, cp.z,
+          { seed: tick * 7 + i * 19 + r * 5, width: 0.026, jag: 0.17, segs: 6, forks: 1, forkLen: 0.3, intensity: live, color: STORM_CYAN, taper: 0.9 }
+        );
+      }
+      fb.blob(cp.x, cp.y, cp.z, 0.9 + 0.5 * overload, 1.2 * live, 0.55, 0.65, 1);
+    }
+    fb.end();
+  }
+
   _updateTether(tether, dt, overload) {
     const c = settings.relay;
     const g = settings.global;
@@ -1054,6 +1108,7 @@ export class ArcRelayAbility extends Ability {
     }
     for (let i = 0; i < this._nodeCount; i++) this._updateNode(this.nodes[i], dt, overload);
     this._updateCage(overload);
+    this._writeForks(overload);
 
     const live = this._mode === Mode.GROW || this._mode === Mode.OVERLOAD ? 1 + overload * 2 : 0;
     this._nodeFx(dt, live);
@@ -1089,6 +1144,8 @@ export class ArcRelayAbility extends Ability {
     this._targets.length = 0;
     this._mode = Mode.GROUNDED;
     this.prongs.count = 0;
+    this.forks.begin();
+    this.forks.end();
   }
 
   dispose() {
@@ -1103,6 +1160,7 @@ export class ArcRelayAbility extends Ability {
     this.floorGeometry.dispose();
     this.prongGeometry.dispose();
     this.prongMaterial.dispose();
+    this.forks.dispose();
     super.dispose();
   }
 }

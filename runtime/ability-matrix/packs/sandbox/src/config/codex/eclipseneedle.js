@@ -29,7 +29,7 @@ export default {
     castAnim: 'cast3', // which clip in `CAST_ANIMATIONS` the body throws
 
     /* --- light --- */
-    lightColor: '#e6dcff',
+    lightColor: '#8a68ff',
     lightIntensity: 8, // rides the eclipse
     lightRadius: 9,
     lightFlicker: 0.2,
@@ -60,17 +60,17 @@ export default {
     /* 3 · THE ECLIPSE                                                   */
     /* ================================================================ */
     moonRadius: 0.3, // metres, the black body at the point
-    limbGlow: 3.5, // the hair of light round it
+    limbGlow: 2.2, // the hair of light round it
     coronaSize: 1.15, // metres, the corona billboard's radius in flight
-    coronaGlow: 2.4,
+    coronaGlow: 1.3,
     coronaReach: 0.38, // how far the streamers reach, share of the billboard
     streamers: 14, // streamers round the corona
     beadGlow: 1.0, // the diamond ring's brightness in flight
     beadSpin: 1.2, // turns per second the bead runs round the limb
     lensStrength: 0.9, // light bent round the moon
     colorMoon: '#000000',
-    colorLimb: '#f4efff',
-    colorCorona: '#9a76ff',
+    colorLimb: '#b9a3ff',
+    colorCorona: '#5a34c8',
     colorBead: '#ffffff',
 
     /* ================================================================ */
@@ -81,7 +81,7 @@ export default {
     strandTurns: 3.2, // turns along their length
     strandWidth: 0.028, // metres
     strandGlow: 3.2,
-    colorStrandA: '#ffffff',
+    colorStrandA: '#c2b0ff',
     colorStrandB: '#7a4cff',
 
     /* ================================================================ */
@@ -102,10 +102,10 @@ export default {
     /* ================================================================ */
     /* 6 · SMOKE & SPARKS                                                */
     /* ================================================================ */
-    smokeRate: 90, // per second, shed along the wake
+    smokeRate: 150, // per second, shed along the wake
     smokeSize: 0.5,
     smokeLife: 1.4,
-    smokeOpacity: 0.5,
+    smokeOpacity: 0.8,
     sparkRate: 200, // per second, thrown off the point in a spiral
     sparkSize: 0.035,
     sparkSpeed: 5,
@@ -117,7 +117,7 @@ export default {
     colorSmokeB: '#100a20',
     colorSmokeC: '#090612',
     colorSmokeD: '#030208',
-    colorSparkA: '#ffffff',
+    colorSparkA: '#c2b0ff',
     colorSparkB: '#e0d2ff',
     colorSparkC: '#8a5cff',
     colorSparkD: '#2a1060',
@@ -126,21 +126,21 @@ export default {
     /* 7 · TOTALITY                                                      */
     /* ================================================================ */
     totalityTime: 0.75, // seconds the impact holds before the wake collapses
-    coronaFlare: 3.6, // metres the corona flares to
-    flareGlow: 2.6, // × the corona's glow at the peak
+    coronaFlare: 2.6, // metres the corona flares to
+    flareGlow: 1.15, // × the corona's glow at the peak
     impactSparks: 160,
     impactShake: 0.6,
     shakeDuration: 0.4,
-    impactFlash: 0.4,
+    impactFlash: 0.12,
     impactLight: 3.2, // × lightIntensity
     shockRadius: 5.5,
     burstSize: 1.8,
     burstIntensity: 1.2,
-    colorFlash: '#d8ccff',
-    colorBurstA: '#ffffff',
-    colorBurstB: '#a080ff',
+    colorFlash: '#7a5cff',
+    colorBurstA: '#a98cff',
+    colorBurstB: '#4a26b0',
     colorBurstC: '#2a1060',
     colorShockA: '#8a60ff',
-    colorShockB: '#f4efff'
+    colorShockB: '#9a80ff'
   }
 };

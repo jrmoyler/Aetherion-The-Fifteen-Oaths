@@ -1,4 +1,5 @@
 import { Vector2 } from 'three';
+import { TouchCasting, touchCastingEnabled } from './TouchCasting.js';
 
 /**
  * On-screen move / look / cast for any pointer that is not a mouse.
@@ -92,11 +93,23 @@ export class TouchControls {
       event.stopPropagation();
       this.app.locomotion?.requestDash();
     });
+    // A coarse primary pointer (a phone or tablet) gets drag-to-aim on Cast,
+    // a Cancel target and the quick-slot bar (TouchCasting). Anything else
+    // keeps the plain tap-to-cast button.
+    if (touchCastingEnabled()) {
+      this.casting = new TouchCasting(this, this._cast);
+      return;
+    }
     this._cast.addEventListener('click', (event) => {
       event.stopPropagation();
       const rect = this.app.canvas.getBoundingClientRect();
       this._castAt(rect.left + rect.width * 0.5, rect.top + rect.height * 0.62);
     });
+  }
+
+  /** The slot changed (App#_select): the quick-slot bar keeps it. */
+  onSelect(uid) {
+    this.casting?.noteSlot(uid);
   }
 
   _localNDC(clientX, clientY) {
@@ -109,7 +122,7 @@ export class TouchControls {
 
   async _castAt(clientX, clientY) {
     const mechanics = this.app.combat?.mechanics;
-    if (this.app.combat?.enabled && mechanics?.selected) {
+    if (this.app.combat?.enabled && (mechanics?.selected || mechanics?.royalHeld?.())) {
       mechanics.castAt(clientX, clientY);
       return;
     }
@@ -209,6 +222,8 @@ export class TouchControls {
   }
 
   dispose() {
+    this.casting?.dispose();
+    this.casting = null;
     this._actions?.remove();
     this._root?.remove();
     this._actions = null;

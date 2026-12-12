@@ -178,9 +178,9 @@ const COLUMN_FRAGMENT = /* glsl */ `
     float streak = snoise(vec3(cos(ang) * 6.0, sin(ang) * 6.0, vY * 0.12 - uSurge * 0.5));
     streak = smoothstep(0.3, 0.9, streak);
     float bands = fbm3(sp);
-    float foam = smoothstep(0.05, 0.45, bands) * uFoam;
+    float foam = smoothstep(0.12, 0.51, bands) * uFoam;
     foam += (1.0 - smoothstep(0.0, 0.9, vY)) * 0.8;                   // the churn at the foot
-    foam += smoothstep(0.35, 1.0, vCrown) * 0.9;                      // the crown breaking up
+    foam += smoothstep(0.55, 1.0, vCrown) * 0.54;                      // the crown breaking up
 
     // The crown tears into ragged tongues of spray at its edge.
     float tear = snoise(vec3(ang * 3.0, vCrown * 4.0, uSeed + 3.0)) * 0.5 + 0.5;
@@ -189,13 +189,14 @@ const COLUMN_FRAGMENT = /* glsl */ `
     vec3 sky = skyAt(reflect(-V, N)) * uEnvAmt;
     float diff = clamp(dot(N, uLightDir) * 0.5 + 0.5, 0.0, 1.0);
     vec3 body = mix(uColorDeep, uColorBrine, diff * 0.7 + streak * 0.3) * uGlow;
-    vec3 core = uColorBrine * pow(facing, 3.0) * uCoreGlow * uShaderIntensity * (0.6 + 0.4 * streak);
-    vec3 col = body + core + sky * (0.2 + fres) + uColorFoam * clamp(foam, 0.0, 1.2) * 1.2;
+    vec3 core = uColorBrine * pow(facing, 3.0) * uCoreGlow * uShaderIntensity * (0.32 + 0.52 * streak);
+    vec3 col = body + core + sky * (0.2 + fres) + uColorFoam * clamp(foam, 0.0, 1.0) * 0.86;
 
     float a = (uOpacity * (0.5 + 0.5 * fres) + foam * 0.6 + streak * 0.15) * uFade;
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     a *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, 0.3);
     if (a < 0.004) discard;
+    col *= mix(vec3(.39,.59,.70),vec3(1.06),clamp(foam + bands * .42 + fres * .35,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(a, 0.0, 1.0));
   }
 `;
@@ -534,7 +535,7 @@ const CRYSTAL_FRAGMENT = /* glsl */ `
     float spec = pow(max(dot(N, H), 0.0), 50.0);
 
     // Milky salt, a teal heart deep inside, glitter on the facets.
-    float heart = smoothstep(0.9, 0.0, length(vLocal.xz) * 2.0) * (1.0 - vLocal.y * 0.6);
+    float heart = (1.0 - smoothstep(0.0, 0.9, length(vLocal.xz) * 2.0)) * (1.0 - vLocal.y * 0.6);
     float glit = pow(snoise01(vec3(vWorld * 18.0 + vec3(0.0, uTime * 0.5, vCrystal.x))), 18.0) * uSparkle;
     vec3 col = uColorSalt * (0.35 + 0.65 * diff);
     col += uColorHeart * heart * uHeart * (0.4 + 0.6 * facing);

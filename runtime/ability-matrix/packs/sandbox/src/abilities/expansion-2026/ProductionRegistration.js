@@ -1,10 +1,11 @@
 import { settings, DEFAULT_SETTINGS, ELEMENT_META, ELEMENTS } from '../../config/settings.js';
 import { ELEMENT_OF } from '../../config/elements.js';
 import { Editor } from '../../ui/Editor.js';
+import { atelierRoster } from '../../atelier/roster.js';
 import { expansionRoster } from './ProductionRoster.js';
 
 /** Install only quality-approved moves. No registration occurs for candidate status. */
-export function installProductionExpansion(app, roster = expansionRoster()) {
+export function installProductionExpansion(app, roster = [...expansionRoster(), ...atelierRoster()]) {
   const live = roster.filter((c) => c.status === 'live');
   const byUid = new Map(), byId = new Map(), installed = [];
   if (app.expansionLive) throw new Error('Expansion already installed');

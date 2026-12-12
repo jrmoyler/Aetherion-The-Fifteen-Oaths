@@ -20,9 +20,9 @@ for (const entry of catalog.abilities) {
   castables.push({ sourceCatalog: entry, sourcePreset: read(`presets/${entry.uid}.json`) });
 }
 if (process.argv.includes('--expansion')) {
-  for (const entry of read('presets/expansion/catalog.json').abilities) {
+  for (const pack of ['expansion', 'atelier']) for (const entry of read(`presets/${pack}/catalog.json`).abilities) {
     if (entry.status !== 'live') continue;
-    castables.push({ sourceCatalog: entry, sourcePreset: read(`presets/expansion/${entry.uid.split('/')[1]}.json`) });
+    castables.push({ sourceCatalog: entry, sourcePreset: read(`presets/${pack}/${entry.uid.split('/')[1]}.json`) });
   }
 }
 const missing = registry.castables.filter((c) => !catalog.abilities.some((a) => a.uid === c.sourceCatalog.uid && a.status === 'live'));

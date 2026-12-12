@@ -88,7 +88,7 @@ export default {
     bodyMottleScale: 2.2, // size of those cells (higher = smaller)
     bodyShade: 0.5, // 0..1 how much the sun shades the lens like a volume
     bodyTone: 0.16, // 0..1 how far the filled body climbs from the deep stop toward the body violet
-    ringShellOpacity: 0.0, // 0..1 the old per-ring lens shells (end-on they read as a ring stack; the hull carries the train now)
+    ringShellOpacity: 1.0, // 0..1 the old per-ring lens shells (end-on they read as a ring stack; the hull carries the train now)
     ringWarp: 0.35, // refraction left at each ring, × warpStrength (the hull bends the frame now)
 
     /* ================================================================ */
@@ -99,7 +99,7 @@ export default {
        into turbulence, and a bead of compression swelling through it for
        every later ring. It is long along the line, so from the camera
        behind the caster it reads as a volume, not as nested rims. */
-    hullOpacity: 1.0, // 0..1 opacity of the body at its front
+    hullOpacity: 0.5, // 0..1 opacity of the body at its front
     hullLength: 5.6, // metres of sheath behind the front (the wake)
     hullWidth: 0.9, // lateral half-width, × the rings' radius at that point
     hullAspect: 0.72, // height / width of the cross-section (it hugs the floor)
@@ -110,7 +110,7 @@ export default {
     hullWakeSpread: 0.9, // how much wider the wake gets toward its tail — a bow wave opening behind the front
     hullWakeFlat: 0.7, // 0..0.95 how much flatter it gets toward its tail (it lies down on the floor)
     hullWake: 1.0, // 0..1 how much the sheath keeps the front's width instead of narrowing back toward the hand
-    hullTurb: 0.32, // turbulent displacement of the sheath, × its radius (grows toward the tail)
+    hullTurb: 0.08, // turbulent displacement of the sheath, × its radius (grows toward the tail)
     hullTurbScale: 1.1, // size of that turbulence (higher = smaller)
     hullTurbSpeed: 3.2, // how fast it boils
     hullFlow: 0.95, // 0..1 streaks of air running back along the body
@@ -120,7 +120,7 @@ export default {
     hullEdgePower: 3.6, // fresnel power of that edge
     hullCrest: 3.5, // brightness of the hot crest round the bulge front
     hullCrestWidth: 0.09, // width of that crest, × the front radius
-    hullDissolve: 0.34, // 0..1 how much of the tail breaks into ragged turbulence
+    hullDissolve: 0.12, // 0..1 how much of the tail breaks into ragged turbulence
     hullBeads: 0.2, // how much each trailing ring swells the sheath as it runs through
     hullBeadWidth: 0.55, // metres — length of one swell
     hullCompress: 0.25, // 0..1 how much the body shortens as the train piles into the target
@@ -129,8 +129,8 @@ export default {
     hullBurst: 1.0, // 0..1 how hard it bursts (blows out, lies down, tears into holes)
     hullWarp: 1.2, // refraction strength of the body's edge and front
     hullSoftFade: 0.5, // metres it feathers out where it ploughs into the floor
-    colorHull: '#6e6152', // the lit mid tone of the shoved air (dusty, dark)
-    colorHullDeep: '#17130f', // the hull's own dark stop (dust-laden air, no violet)
+    colorHull: '#b9a8ff', // the lit mid tone of the shoved air (dusty, dark)
+    colorHullDeep: '#241052', // the hull's own dark stop (dust-laden air, no violet)
     hullCrestHot: 0.85, // 0..1 how far the crest goes from the tint stop to white-hot
 
     /* --- dust peeled off the floor under the body --- */
@@ -144,8 +144,8 @@ export default {
     gritSize: 0.09,
     gritSpeed: 4.2,
     gritLife: 0.9,
-    colorGritA: '#8c7a8f',
-    colorGritB: '#4f4258',
+    colorGritA: '#e8dcff',
+    colorGritB: '#9a84e0',
     colorGritC: '#2b2233',
     colorGritD: '#120c18',
 
@@ -169,10 +169,10 @@ export default {
     dustDrag: 2.4,
     dustOpacity: 0.55,
     dustTurbulence: 1.0,
-    colorDustA: '#a09281',
-    colorDustB: '#6e6152',
-    colorDustC: '#3d342b',
-    colorDustD: '#16120e',
+    colorDustA: '#e6dcff',
+    colorDustB: '#a592e8',
+    colorDustC: '#5a3fa8',
+    colorDustD: '#1c0c40',
 
     /* ================================================================ */
     /* 4 · RIPPLES — the floor answering each ring                       */
@@ -182,7 +182,7 @@ export default {
     rippleRadius: 0.9, // ripple radius, × the ring's radius
     rippleLife: 1.2,
     rippleWidth: 0.07,
-    rippleIntensity: 0.0,
+    rippleIntensity: 0.7,
     colorRippleA: '#ffe6f6',
     colorRippleB: '#3a2060',
 
@@ -195,8 +195,8 @@ export default {
     muzzleSpeed: 2.4,
     muzzleGlow: 0.5,
     colorMuzzleA: '#cbbfd6',
-    colorMuzzleB: '#6e6152',
-    colorMuzzleC: '#2e2720',
+    colorMuzzleB: '#a592e8',
+    colorMuzzleC: '#4a2f95',
     colorMuzzleD: '#0e0816',
 
     /* ================================================================ */
@@ -206,21 +206,21 @@ export default {
     boomBurstLife: 0.7,
     boomBurstIntensity: 0.45,
     boomBurstOpacity: 0.22,
-    colorBurstA: '#6e6152',
-    colorBurstB: '#2e2720',
-    colorBurstC: '#0e0b08',
+    colorBurstA: '#b9a8ff',
+    colorBurstB: '#5a3fa8',
+    colorBurstC: '#1c0c40',
     shockRadius: 6.5, // SHOCKWAVE decal radius, metres
     shockLife: 0.75,
-    shockIntensity: 0.0, // strength of the bright SHOCKWAVE outline (0 = off; the dust ring carries the boom)
+    shockIntensity: 1.0, // strength of the bright SHOCKWAVE outline (0 = off; the dust ring carries the boom)
     shockWidth: 0.07,
     colorShockA: '#ffffff',
     colorShockB: '#8e1fe0',
     floorRadius: 9.0, // how far the floor ripple runs, metres
     floorTime: 1.5, // seconds it takes to get there
-    floorRings: 1, // wavelets in the ripple train (capped at 6)
+    floorRings: 4, // wavelets in the ripple train (capped at 6)
     floorWavelength: 0.85, // metres between them
     floorWidth: 0.4, // width of one wavelet, metres
-    floorIntensity: 0.2,
+    floorIntensity: 0.7,
     floorChroma: 0.0, // RGB split across a wavelet, metres
     floorWake: 0.9, // 0..1 opacity of the filled dark pressure band behind the crest
     floorWakeLength: 3.4, // metres of that band
@@ -252,7 +252,7 @@ export default {
     humFill: 0.8, // body fill, × the rings'
     boomDomeFill: 1.0, // body fill of the boom domes, × the rings'
     boomDomeGlow: 3.0, // body glow of the boom domes, × the rings' — the boom's light
-    boomDomeShow: 0.0, // 0..1 the old filled domes and hum (the boom is a dark burst + crater now)
+    boomDomeShow: 1.0, // 0..1 the old filled domes and hum (the boom is a dark burst + crater now)
 
     /* ================================================================ */
     /* 7 · CHLADNI PLATE — the floor sorts into the sound's figure       */
@@ -265,16 +265,16 @@ export default {
     plateMorphTime: 1.4, // seconds per morph (it swings back and forth)
     plateLineWidth: 0.16, // width of the sand ridges, in pattern units
     plateGrain: 34, // sand grain frequency
-    plateStain: 0.9, // dark stain where the floor shakes
-    plateGlow: 0.1, // ridge glow on each beat
-    plateBodyMix: 0.05, // 0..1 how far the stain lifts from the deep stop toward the body violet
-    plateRimGlow: 0.1, // glow of the pressed crater lip round the plate
+    plateStain: 0.55, // dark stain where the floor shakes
+    plateGlow: 0.8, // ridge glow on each beat
+    plateBodyMix: 0.45, // 0..1 how far the stain lifts from the deep stop toward the body violet
+    plateRimGlow: 0.8, // glow of the pressed crater lip round the plate
     plateRimWidth: 0.06, // width of that lip, × the plate radius
     laneWidth: 0.85, // lane half-width, × the rings' end radius
     laneStripe: 0.9, // lane wavelength along the line, metres
     laneAcross: 0, // nodes across the lane (0 = ripples straight across)
     laneStain: 0.22, // dark stain under the lane
-    laneLines: 0.0, // strength of the sorted ridges in the lane, × the plate's
+    laneLines: 0.8, // strength of the sorted ridges in the lane, × the plate's
 
     /* ================================================================ */
     /* 8 · CRATER — the floor heaved into a lip round the plate         */
@@ -283,13 +283,13 @@ export default {
     craterWidth: 0.42, // width of the lip, × plateRadius
     craterHeight: 0.65, // metres the lip stands
     craterRise: 0.16, // seconds it takes to heave up
-    craterLump: 0.4, // 0..1 lumpiness of the heaved earth
+    craterLump: 0.04, // 0..1 lumpiness of the heaved earth
     craterLight: 0.75, // how far the sun-lit side lifts from the deep stop
-    craterGlow: 0.35, // violet in the cracks on each hum beat
+    craterGlow: 1.0, // violet in the cracks on each hum beat
     craterBreath: 0.1, // how much the lip rises and falls with the hum, fraction
     craterSink: 1.0, // 0..1 how far it sinks back on the way out
-    craterPuffs: 7, // dust puffs a second leaking off the lip through the linger
-    colorCrater: '#5e5246', // the lit earth tone of the lip
+    craterPuffs: 0, // dust puffs a second leaking off the lip through the linger
+    colorCrater: '#8a74d6', // the lit earth tone of the lip
 
     /* --- the light --- */
     lightColor: '#ffd1f0',

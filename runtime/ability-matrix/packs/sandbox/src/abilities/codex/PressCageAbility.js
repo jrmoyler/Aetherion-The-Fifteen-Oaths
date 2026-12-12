@@ -13,6 +13,8 @@ import {
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
+import { createMotionRig } from '../motion/MotionKit.js';
+import { motionSpec, driveCodex } from '../motion/MotionBind.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { createPressCagePieceGeometry, createPressCageHeroGeometry } from '../../assets/codex/PressCageGeometry.js';
 import {
@@ -271,6 +273,28 @@ export class PressCageAbility extends Ability {
     this.skidMaterial = createPressCageSkidMaterial();
     this.skid = this._mesh(this.skidGeometry, this.skidMaterial, LAYER.VFX, 2);
     this.skid.rotation.x = -Math.PI / 2;
+    // Motion identity: afterimages of the rams sliding home, speed lines driven inward
+    // at the squeeze, and a skid strip down the line the bars were thrown along.
+    this.motion = createMotionRig({ ghostSource: this.rams, ghosts: 8, streaks: 44 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
+    this._look2 = {
+      ramp: ['colorB', 'colorDetailA', 'colorA', 'colorC'],
+      follow: false,
+      line: true,
+      ring: false,
+      fit: 1,
+      len: 2.8,
+      spread: 1,
+      width: 0.075,
+      rise: 1.0,
+      skidWidth: 2.2,
+      lanes: 9,
+      orbit: { dir: 1, speed: 3.2, radial: 1, cx: 0, cz: 0, radius: 1, cy: 0.9 },
+      hero: this.rams,
+      ghostInterval: 0.04,
+      ghostLife: 0.4
+    };
     this._ramSpin = 0;
     this._ramNow = 1; // metres from the centre the bars have reached (deepest)
     this._ramR = 1;
@@ -357,6 +381,7 @@ export class PressCageAbility extends Ability {
     this.streakEmitter.reset();
     this.chipEmitter.reset();
     this.moteEmitter.reset();
+    this.motion.reset();
     this.detail.reseed(this._seed);
     this.detail.hide();
     this.rig.hide();
@@ -443,6 +468,8 @@ export class PressCageAbility extends Ability {
     this._groundPose(committed, fadeT);
     this._write(open, grow, along, dissolve, fade, phrase);
     this._press(committed, fadeT);
+    this._look2.radius = Math.max(0.5, settings[ID].zoneRadius * settings[ID].ramFit) * 0.98;
+    driveCodex(this, this.motion, this._ms, committed, fadeT, settings[ID], settings.global, this._look2);
   }
 
   /** Seconds since the beat (−1 before it). */
@@ -1241,9 +1268,11 @@ export class PressCageAbility extends Ability {
     this.rig.hide();
     this.rams.visible = false;
     this.skid.visible = false;
+    this.motion.hide();
   }
 
   dispose() {
+    this.motion.dispose();
     this.ramGeometry.dispose();
     this.ramMaterial.dispose();
     this.rams.dispose?.();

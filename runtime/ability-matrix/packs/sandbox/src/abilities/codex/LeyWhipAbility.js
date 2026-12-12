@@ -1,10 +1,13 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { Euler, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, Vector3, Vector4 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
+import { createArcaneSeal } from '../../assets/arcane/ArcaneSeal.js';
+import { sealPose } from '../../assets/arcane/wearSeal.js';
 import { createLeyWhipPieceGeometry, createLeyWhipHeroGeometry } from '../../assets/codex/LeyWhipGeometry.js';
+import { createLeyWhipCordGeometry, createLeyWhipSlabGeometry, WHIP_RINGS, WHIP_SIDES } from '../../assets/codex/LeyWhipSignatureGeometry.js';
 import {
   createLeyWhipBodyMaterial,
   createLeyWhipLensMaterial,
@@ -12,7 +15,12 @@ import {
   createLeyWhipVoiceMaterial,
   createLeyWhipDetailMaterial,
   createLeyWhipTrailMaterial,
-  createLeyWhipScarMaterial
+  createLeyWhipScarMaterial,
+  createLeyWhipCordMaterial,
+  createLeyWhipHaloMaterial,
+  createLeyWhipFissureMaterial,
+  createLeyWhipSlabMaterial,
+  MAX_BRANCHES
 } from '../../materials/codex/LeyWhipMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -45,10 +53,26 @@ const _dir = new Vector3();
 const _end = new Vector3();
 const _focus = new Vector3();
 const _body = new Vector3();
+const _mid = new Vector3();
 const _up = new Vector3(0, 1, 0);
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
+
+/** Sideways cracks along the line; the last `FAN` are the fan at the tip. */
+const FAN = 3;
+const MAX_SLABS = MAX_BRANCHES * 2;
+const _a = new Vector3();
+const _b = new Vector3();
+const _t = new Vector3();
+const _n = new Vector3();
+const _bn = new Vector3();
+const _ref = new Vector3();
+const _m4 = new Matrix4();
+const _q = new Quaternion();
+const _eu = new Euler(0, 0, 0, 'YXZ');
+const _sc = new Vector3();
+const _zero = new Matrix4().makeScale(0, 0, 0);
 
 /**
  * LEY WHIP — arcane, line cast.
@@ -75,6 +99,37 @@ const MAX_MARKS = 12;
  *      element's look over `markTime` and it sheds motes for `markLife`.
  *
  * The cast leaves the fist in a flare of sparks (`handFlare`, `handSparks`).
+ *
+ * ## The whip and the fissure (cast-local signature, `15 · Whip`, `16 · Fissure`, `17 · Slabs`)
+ *
+ * The template layers above are switched off through their own keys (body,
+ * voice, lens, field, detail pieces, rig, ribbon, scar, wake discs, burst
+ * shell, arc decal, shock and dust rings). What carries the read is a whip
+ * made of a ley line, and the floor it splits:
+ *
+ *   - **the cord** — a tapered tube (`LeyWhipSignatureGeometry.js`) rebuilt
+ *     every frame along the whip's curve: a braided sheath of deep indigo,
+ *     lit by the sun, with two ley strands twisted round it whose seams glow
+ *     body blue and pulses running down to a hot tip; a soft additive halo
+ *     round it. It leaves the hand and lashes down the line in an overhead
+ *     arc (`whipCrest`) with a ripple running to the tip (`lashAmp`).
+ *   - **travel** — the tip runs the line with the head (hits land as it
+ *     passes, unchanged); behind it the ley path splits open along a snaking
+ *     line (`whipAmp`, `whipWavelength`), and as the head passes each
+ *     `branchSpacing` metres a crack runs out *sideways* (`branchLength`,
+ *     `branchAngle`) — the spell's name — throwing dust.
+ *   - **the crack (impact)** — at the end the cord slams flat into the split
+ *     (`slamTime`), the tip cracks sideways (`flickAmp`) in a fan of sparks,
+ *     a small dark-blue burst, a camera punch and a light punch, and three
+ *     more cracks fan out from the tip.
+ *   - **the slabs** — beside every sideways crack the floor heaves: plates of
+ *     dark lit stone shoved up and tipped away from the crack (`slabHeave`,
+ *     `slabTilt`), their broken edges lit from below by the ley light.
+ *   - **linger** — the cord lies writhing in the split (`writheAmp`) while
+ *     ley pulses run out along every crack; the seams cool from white-hot
+ *     through pale and body blue to deep indigo; the slabs settle back.
+ *   - **exit** — the cord is eaten into the crack (`whipSinkAt`), the slabs
+ *     sink back (`slabSinkAt`) and the fissure seals (`fissureLetGo`).
  *
  * Every metre, rate and colour is read from `settings.leywhip` each frame.
  * A cast only captures a seed and an integrated spin.
@@ -104,6 +159,10 @@ export class LeyWhipAbility extends Ability {
     this.heroMaterial = createLeyWhipDetailMaterial(true);
     this.detail = new DetailLayer(createLeyWhipPieceGeometry(), this.detailMaterial);
     this.group.add(this.detail.mesh);
+    // Arcane identity: the whip lands on a ley circle, and bands of glyphs turn about its end.
+    this.arcaneSeal = createArcaneSeal({ rings: 2 });
+    this.group.add(this.arcaneSeal.group);
+    this._sealPose = {};
     this.rig = new RigHero(createLeyWhipHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
@@ -159,6 +218,66 @@ export class LeyWhipAbility extends Ability {
     this.trail = new LineTrail(TWIST, this.trailMaterial, this.scarMaterial);
     this.trail.onWake = (point, lane, s) => this._wake(point, lane, s);
     this.group.add(this.trail.scarMesh, this.trail.trailMesh);
+    this._buildWhip();
+  }
+
+  /** The cord, its halo, the fissure and the slabs, with their reusable state. */
+  _buildWhip() {
+    this.cordGeometry = createLeyWhipCordGeometry();
+    this.cordMaterial = createLeyWhipCordMaterial();
+    this.haloMaterial = createLeyWhipHaloMaterial();
+    this.cord = new Mesh(this.cordGeometry, this.cordMaterial);
+    this.cord.layers.set(LAYER.SHAPED);
+    this.cord.castShadow = true;
+    this.cord.receiveShadow = false;
+    this.cord.frustumCulled = false;
+    this.cord.renderOrder = 14;
+    this.cord.visible = false;
+    this.halo = this._mesh(this.cordGeometry, this.haloMaterial, LAYER.VFX, 15);
+    this.group.add(this.cord);
+    this.fissureGeometry = new PlaneGeometry(1, 1, 1, 1);
+    this.fissureMaterial = createLeyWhipFissureMaterial();
+    this.fissure = this._mesh(this.fissureGeometry, this.fissureMaterial, LAYER.VFX, 2);
+    this.fissure.rotation.order = 'YXZ';
+    this.slabGeometry = createLeyWhipSlabGeometry();
+    this.slabMaterial = createLeyWhipSlabMaterial();
+    this.slabs = new InstancedMesh(this.slabGeometry, this.slabMaterial, MAX_SLABS);
+    this.slabs.layers.set(LAYER.SHAPED);
+    this.slabs.castShadow = true;
+    this.slabs.receiveShadow = true;
+    this.slabs.frustumCulled = false;
+    this.slabs.renderOrder = 13;
+    this.slabs.visible = false;
+    this.group.add(this.slabs);
+    this._curve = new Float32Array(WHIP_RINGS * 3);
+    this._radii = new Float32Array(WHIP_RINGS);
+    // Per-crack dice (four each) and the moment the head crossed it.
+    this._branchDice = new Float32Array(MAX_BRANCHES * 4);
+    this._branchBorn = new Float32Array(MAX_BRANCHES);
+    this._branchDust = new Uint8Array(MAX_BRANCHES);
+    this._whip = { phase: 0, slammed: false, since: -1, dt: 0, tipX: 0, tipY: 0, tipZ: 0, sink: 0 };
+    this._cordSync = { len: 1, sink: 0, slam: 0, seed: 0 };
+    this._fissureSync = {
+      origin: new Vector3(),
+      dir: new Vector3(),
+      side: new Vector3(),
+      front: 0,
+      amp: 0,
+      wave: 1,
+      phase: 0,
+      ramp: 1,
+      open: 0,
+      heat: 0,
+      seal: 0,
+      alpha: 0,
+      seed: 0,
+      count: 0,
+      branchA: Array.from({ length: MAX_BRANCHES }, () => new Vector4()),
+      branchB: Array.from({ length: MAX_BRANCHES }, () => new Vector4())
+    };
+    this._slabSync = { heat: 0, seed: 0 };
+    this._tipEmitter = new RateEmitter();
+    this._seamEmitter = new RateEmitter();
   }
 
   _mesh(geometry, material, layer, order) {
@@ -241,6 +360,7 @@ export class LeyWhipAbility extends Ability {
     this.lens.visible = false;
     this.ground.visible = false;
     this._releaseMarks();
+    this._resetWhip();
     this._palette();
     this._hand();
     if (ZONE) this._telegraph();
@@ -289,6 +409,7 @@ export class LeyWhipAbility extends Ability {
   }
 
   _pose(committed, fadeT) {
+    this._whipPose(committed, fadeT);
     const u = this.u;
     const rise = committed ? 1 : Easing.outCubic(saturate(u));
     
@@ -303,6 +424,354 @@ export class LeyWhipAbility extends Ability {
     const phrase = committed ? (fadeT < 1 ? 1 : 2) : 0;
     this._groundPose(committed, fadeT);
     this._write(open, grow, along, dissolve, fade, phrase);
+  }
+
+  _resetWhip() {
+    const w = this._whip;
+    w.phase = this._seed > 5 ? Math.PI : 0;
+    w.slammed = false;
+    w.since = -1;
+    w.dt = 0;
+    w.sink = 0;
+    for (let i = 0; i < MAX_BRANCHES; i++) {
+      this._branchDice[i * 4] = Math.random();
+      this._branchDice[i * 4 + 1] = Math.random();
+      this._branchDice[i * 4 + 2] = Math.random();
+      this._branchDice[i * 4 + 3] = Math.random();
+      this._branchBorn[i] = -1;
+      this._branchDust[i] = 0;
+    }
+    this._tipEmitter.reset();
+    this._seamEmitter.reset();
+    this._hideWhip();
+  }
+
+  _hideWhip() {
+    this.cord.visible = false;
+    this.halo.visible = false;
+    this.fissure.visible = false;
+    this.slabs.visible = false;
+  }
+
+  /** Seconds since the beat (negative in flight). */
+  _since(committed, fadeT) {
+    if (!committed) return -1;
+    return fadeT < 1 ? fadeT * this.impactDuration : this.impactDuration + (fadeT - 1) * this.fadeDuration;
+  }
+
+  /** The ley path's sideways offset `s` metres down the line. */
+  _lat(s) {
+    const c = settings[ID];
+    const w = (Math.PI * 2) / Math.max(0.5, c.whipWavelength);
+    const ramp = Math.max(0.05, c.whipRamp);
+    const x = saturate(s / ramp);
+    return c.whipAmp * x * x * (3 - 2 * x) * Math.sin(s * w + this._whip.phase);
+  }
+
+  /**
+   * The whip, every frame: the cord's curve (lash in flight, slam and crack
+   * on the beat, writhe in the split, sink on the exit), the fissure and its
+   * sideways cracks, and the heaved slabs.
+   */
+  _whipPose(committed, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const w = this._whip;
+    const dt = w.dt;
+    const since = this._since(committed, fadeT);
+    if (committed && !w.slammed) {
+      w.slammed = true;
+      this._crack();
+    }
+    const length = Math.max(0.3, this.length);
+    const sHand = c.handForward;
+    const front = committed ? length : Math.max(this.front, sHand + 0.4);
+    const slam = committed ? Easing.outCubic(saturate(since / Math.max(0.02, c.slamTime))) : 0;
+    const sink = committed && fadeT >= 1 ? saturate((fadeT - c.whipSinkAt) / Math.max(0.05, c.whipSinkEnd - c.whipSinkAt)) : 0;
+    w.sink = sink;
+    const grow = committed ? 1 : 0.3 + 0.7 * Easing.outCubic(saturate(this.age / 0.1));
+    const flick = committed ? c.flickAmp * Math.sin(since * c.flickRate) * Math.exp(-since / Math.max(0.02, c.flickDecay)) : 0;
+    const writhe = committed ? c.writheAmp * saturate(since / 0.3) : 0;
+    const t = this.age * g.animationSpeed;
+
+    // The curve.
+    const P = this._curve;
+    const R = this._radii;
+    const n = WHIP_RINGS;
+    for (let r = 0; r < n; r++) {
+      const q = r / (n - 1);
+      const s = sHand + (front - sHand) * q;
+      const path = this._lat(s);
+      const blend = saturate(q * 4);
+      const handLat = c.handSide + (path - c.handSide) * blend * blend * (3 - 2 * blend);
+      const env = Math.sin(Math.PI * q);
+      const lash = c.lashAmp * env * Math.sin(q * Math.PI * 2.6 - t * c.lashRate);
+      const flightLat = handLat + lash;
+      const flightY = c.handHeight + (c.whipTipHeight - c.handHeight) * q + c.whipCrest * Math.pow(env, 1.3);
+      const rad = (c.whipRadius + (c.whipTipRadius - c.whipRadius) * Math.pow(q, 0.8)) * grow;
+      const lieY = rad * 0.85 - sink * 0.4;
+      let lat = flightLat + (path - flightLat) * slam;
+      lat += flick * q * q * q * q;
+      lat += writhe * Math.sin(s * 2.6 - t * c.writheRate);
+      const y = flightY + (lieY - flightY) * slam;
+      P[r * 3] = this.origin.x + this.direction.x * s + this.side.x * lat;
+      P[r * 3 + 1] = y;
+      P[r * 3 + 2] = this.origin.z + this.direction.z * s + this.side.z * lat;
+      R[r] = rad;
+    }
+    this._writeCord();
+    w.tipX = P[(n - 1) * 3];
+    w.tipY = P[(n - 1) * 3 + 1];
+    w.tipZ = P[(n - 1) * 3 + 2];
+    const cs = this._cordSync;
+    cs.len = front - sHand;
+    cs.sink = sink;
+    cs.slam = committed ? Math.exp(-since / 0.12) : 0;
+    cs.seed = this._seed;
+    this.cordMaterial.userData.sync(cs);
+    this.haloMaterial.userData.sync(cs);
+    this.cord.visible = sink < 0.999;
+    this.halo.visible = this.cord.visible && c.whipHalo > 0.001 && c.whipHaloGlow > 0.01;
+
+    this._fissurePose(committed, fadeT, since, length, front);
+    this._whipShed(dt, committed, since, sink);
+  }
+
+  /** Rebuild the tube round the curve: a parallel-transport-free frame off the up axis. */
+  _writeCord() {
+    const P = this._curve;
+    const R = this._radii;
+    const n = WHIP_RINGS;
+    const pos = this.cordGeometry.attributes.position.array;
+    const nor = this.cordGeometry.attributes.normal.array;
+    for (let r = 0; r < n; r++) {
+      const r0 = Math.max(0, r - 1);
+      const r1 = Math.min(n - 1, r + 1);
+      _t.set(P[r1 * 3] - P[r0 * 3], P[r1 * 3 + 1] - P[r0 * 3 + 1], P[r1 * 3 + 2] - P[r0 * 3 + 2]);
+      if (_t.lengthSq() < 1e-10) _t.copy(this.direction);
+      _t.normalize();
+      _ref.set(0, 1, 0);
+      if (Math.abs(_t.y) > 0.95) _ref.copy(this.side);
+      _n.crossVectors(_t, _ref).normalize();
+      _bn.crossVectors(_n, _t).normalize();
+      const rad = R[r];
+      for (let k = 0; k < WHIP_SIDES; k++) {
+        const a = (k / WHIP_SIDES) * Math.PI * 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const nx = _n.x * ca + _bn.x * sa;
+        const ny = _n.y * ca + _bn.y * sa;
+        const nz = _n.z * ca + _bn.z * sa;
+        const i = (r * WHIP_SIDES + k) * 3;
+        pos[i] = P[r * 3] + nx * rad;
+        pos[i + 1] = P[r * 3 + 1] + ny * rad;
+        pos[i + 2] = P[r * 3 + 2] + nz * rad;
+        nor[i] = nx;
+        nor[i + 1] = ny;
+        nor[i + 2] = nz;
+      }
+    }
+    this.cordGeometry.attributes.position.needsUpdate = true;
+    this.cordGeometry.attributes.normal.needsUpdate = true;
+  }
+
+  /** How many sideways cracks run along this line (the fan at the tip is extra). */
+  _branchCount(length) {
+    const c = settings[ID];
+    return Math.max(0, Math.min(MAX_BRANCHES - FAN, Math.floor(length / Math.max(0.3, c.branchSpacing))));
+  }
+
+  /** The fissure's clock: the main split, each sideways crack and its slabs. */
+  _fissurePose(committed, fadeT, since, length, front) {
+    const c = settings[ID];
+    const g = settings.global;
+    const f = this._fissureSync;
+    const heatLife = Math.max(0.05, c.fissureHeatLife);
+    const seal = committed && fadeT >= 1 ? saturate((fadeT - c.fissureLetGo) / Math.max(0.05, 2 - c.fissureLetGo)) : 0;
+    f.origin.copy(this.origin);
+    f.dir.copy(this.direction);
+    f.side.copy(this.side);
+    f.front = committed ? length : this.front;
+    f.amp = c.whipAmp;
+    f.wave = (Math.PI * 2) / Math.max(0.5, c.whipWavelength);
+    f.phase = this._whip.phase;
+    f.ramp = Math.max(0.05, c.whipRamp);
+    f.open = committed ? 0.6 + 0.4 * Easing.outCubic(saturate(since / 0.15)) : 0.6;
+    f.heat = committed ? 0.18 + 0.82 * Math.exp(-since / heatLife) : 1;
+    f.seal = seal * seal;
+    f.alpha = saturate(1 - seal * 1.15);
+    f.seed = this._seed;
+
+    // The sideways cracks: born as the head crosses them, the fan on the beat.
+    const nb = this._branchCount(length);
+    const spacing = Math.max(0.3, c.branchSpacing);
+    const settleK = committed ? saturate(since / 1.2) : 0;
+    const slabSink = committed && fadeT >= 1 ? saturate((fadeT - c.slabSinkAt) / Math.max(0.05, 1.9 - c.slabSinkAt)) : 0;
+    const slabsPer = Math.max(0, Math.min(2, Math.round(c.slabCount)));
+    let count = 0;
+    let slab = 0;
+    for (let j = 0; j < nb + FAN; j++) {
+      const d0 = this._branchDice[j * 4];
+      const d1 = this._branchDice[j * 4 + 1];
+      const d2 = this._branchDice[j * 4 + 2];
+      const d3 = this._branchDice[j * 4 + 3];
+      const fan = j >= nb;
+      let sAt;
+      let sign;
+      let slant;
+      let len;
+      if (!fan) {
+        sAt = (j + 0.5 + (d0 - 0.5) * 0.6) * spacing;
+        if (sAt < 1 || sAt > length - 0.2) continue;
+        sign = (j % 2 === 0 ? 1 : -1) * (d1 < 0.18 ? -1 : 1);
+        slant = c.branchAngle * (0.5 + d2);
+        len = c.branchLength * (0.6 + 0.6 * d3);
+      } else {
+        const k = j - nb;
+        sAt = length;
+        sign = k === 0 ? 1 : k === 1 ? -1 : (d1 < 0.5 ? 1 : -1);
+        slant = k === 2 ? 1.25 : c.branchAngle * (1 + d2);
+        len = c.branchLength * (0.5 + 0.35 * d3);
+      }
+      // Born when the head crosses it (the fan on the beat).
+      if (this._branchBorn[j] < 0 && ((committed) || (!fan && this.front >= sAt))) this._branchBorn[j] = this.age;
+      const born = this._branchBorn[j];
+      const growK = born < 0 ? 0 : Easing.outCubic(saturate((this.age - born) / Math.max(0.02, c.branchGrow)));
+      const path = this._lat(sAt);
+      _a.copy(this.origin).addScaledVector(this.direction, sAt).addScaledVector(this.side, path);
+      // Square to the line, slanted away from the caster.
+      _b.copy(this.side).multiplyScalar(sign * Math.cos(slant)).addScaledVector(this.direction, Math.sin(slant)).normalize();
+      const age = born < 0 ? 0 : this.age - born;
+      const heat = (0.18 + 0.82 * Math.exp(-age / heatLife)) * (1 - seal);
+      f.branchA[count].set(_a.x, _a.z, _b.x, _b.z);
+      f.branchB[count].set(len, growK, heat, d0 * 10 + j);
+      count++;
+      if (growK > 0.01 && this._branchDust[j] === 0) {
+        this._branchDust[j] = 1;
+        this._crackDust(_a, _b, len);
+      }
+      // The slabs heaved beside it.
+      for (let k = 0; k < slabsPer && slab < MAX_SLABS; k++) {
+        const side = k === 0 ? 1 : -1;
+        const along = len * growK * (0.42 + 0.2 * ((d2 + k * 0.37) % 1));
+        const off = c.branchWidth * 1.6 + c.slabSize * 0.32;
+        const px = _a.x + _b.x * along + -_b.z * side * off;
+        const pz = _a.z + _b.z * along + _b.x * side * off;
+        const heave = c.slabHeave * growK * (1 - c.slabSettle * settleK) * (0.75 + 0.5 * d3);
+        const wobble = committed ? Math.sin(since * 9 + j) * Math.exp(-since / 0.35) * 0.08 : 0;
+        const tilt = (c.slabTilt * growK * (1 - c.slabSettle * 0.6 * settleK) + wobble) * side;
+        const yaw = Math.atan2(-_b.z, _b.x) + (d1 - 0.5) * 0.4;
+        const sz = c.slabSize * (0.8 + 0.45 * ((d0 + k * 0.53) % 1));
+        const y = heave - slabSink * (c.slabThickness + c.slabHeave + 0.12) + 0.02;
+        _eu.set(tilt, yaw, 0, 'YXZ');
+        _q.setFromEuler(_eu);
+        _pos.set(px, y, pz);
+        _sc.set(sz, Math.max(0.02, c.slabThickness), sz);
+        if (growK < 0.01 || slabSink >= 0.999) this.slabs.setMatrixAt(slab, _zero);
+        else this.slabs.setMatrixAt(slab, _m4.compose(_pos, _q, _sc));
+        slab++;
+      }
+    }
+    for (let i = count; i < MAX_BRANCHES; i++) f.branchB[i].set(0, 0, 0, 0);
+    f.count = count;
+    this.fissureMaterial.userData.sync(f);
+    const width = 2 * (c.whipAmp + c.branchLength * 1.3 + c.fissureBed + 0.6);
+    _mid.copy(this.origin).addScaledVector(this.direction, length * 0.5 + 0.6);
+    this.fissure.position.set(_mid.x, 0.035, _mid.z);
+    this.fissure.rotation.set(-Math.PI / 2, Math.atan2(this.direction.x, this.direction.z), 0);
+    this.fissure.scale.set(width, length + c.branchLength * 1.4 + 1.2, 1);
+    this.fissure.visible = f.alpha > 0.01 && c.fissureOpacity > 0.01;
+
+    this.slabs.count = slab;
+    this.slabs.instanceMatrix.needsUpdate = true;
+    this.slabs.visible = slab > 0 && slabSink < 0.999;
+    const ss = this._slabSync;
+    ss.heat = committed ? (0.2 + 0.8 * Math.exp(-since / heatLife)) * (1 - seal) : 1;
+    ss.seed = this._seed;
+    this.slabMaterial.userData.sync(ss);
+  }
+
+  /** A crack runs out: dust and chips thrown along it. */
+  _crackDust(at, dir, len) {
+    const c = settings[ID];
+    const g = settings.global;
+    const n = Math.round(c.fissureDust * 0.25 * g.particleCount);
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / Math.max(1, n);
+      _pos.copy(at).addScaledVector(dir, len * k * 0.9).setY(0.08);
+      _dir.copy(dir).multiplyScalar(0.6).setY(0.8);
+      this._fillEmit(_pos, 0.15, _dir, c.dustSpeed * 0.5, 0.5, 0.5, c.dustLife * 1.4, 0.4);
+      this.dust.emit(1, _emit);
+    }
+    const chips = Math.round(c.fissureDust * 0.15 * g.particleCount);
+    if (chips > 0) {
+      _pos.copy(at).addScaledVector(dir, len * 0.3).setY(0.1);
+      this._fillEmit(_pos, len * 0.25, _up, c.chipSpeed * 0.7, 0.6, c.chipSize * 1.2, c.chipLife, 6);
+      this.chips.emit(chips, _emit);
+    }
+  }
+
+  /** The tip cracks sideways on the beat: a fan of sparks, a small dark burst, a punch. */
+  _crack() {
+    const c = settings[ID];
+    const g = settings.global;
+    const power = g.explosionIntensity;
+    this.pointAt(1, _pos).addScaledVector(this.side, this._lat(this.length)).setY(0.35);
+    this.ctx.shake.add(c.crackShake * power * g.cameraShake, 6, 24);
+    this.lightBoost += c.crackLight * power;
+    if (c.crackBurst > 0.01) {
+      this.ctx.bursts.spawn(BurstMode.STORM, _pos, {
+        radius: 0.12,
+        endRadius: c.crackBurst * power,
+        life: 0.3,
+        intensity: 0.7,
+        opacity: 0.45 * g.opacity,
+        squash: 0.55,
+        colorA: getColor(c.colorWhipHot),
+        colorB: getColor(c.colorWhipSeam),
+        colorC: getColor(c.colorWhipDeep)
+      });
+    }
+    const sparks = Math.round(c.crackSparks * g.particleCount);
+    for (let i = 0; i < sparks; i++) {
+      const sign = i % 2 === 0 ? 1 : -1;
+      _dir.copy(this.side).multiplyScalar(sign).addScaledVector(this.direction, 0.35).setY(0.35);
+      this._fillEmit(_pos, 0.1, _dir, c.streakSpeed * 1.5, 0.35, 0.07, c.streakLife * 1.1, 2);
+      this.streaks.emit(1, _emit);
+    }
+  }
+
+  /** Sparks off the tip in flight; motes rising off the open seams in the linger. */
+  _whipShed(dt, committed, since, sink) {
+    const c = settings[ID];
+    const g = settings.global;
+    const w = this._whip;
+    if (!committed) {
+      const n = Math.round(this._tipEmitter.tick(dt, c.whipSparks) * g.particleCount);
+      if (n > 0) {
+        _pos.set(w.tipX, w.tipY, w.tipZ);
+        _dir.copy(this.direction).multiplyScalar(-0.6).setY(0.5);
+        this._fillEmit(_pos, 0.12, _dir, c.streakSpeed * 0.8, 0.7, 0.06, c.streakLife, 2);
+        this.streaks.emit(n, _emit);
+      }
+    }
+    const f = this._fissureSync;
+    const rate = c.fissureMotes * (committed ? Math.max(0.15, f.heat) * (1 - f.seal) : 0.4);
+    const m = Math.round(this._seamEmitter.tick(dt, rate) * g.particleCount);
+    for (let i = 0; i < m; i++) {
+      const pick = Math.floor(Math.random() * Math.max(1, f.count + 1));
+      if (pick < f.count && f.branchB[pick].y > 0.05) {
+        const A = f.branchA[pick];
+        const B = f.branchB[pick];
+        const along = Math.random() * B.x * B.y;
+        _pos.set(A.x + A.z * along, 0.06, A.y + A.w * along);
+      } else {
+        const along = 1 + Math.random() * Math.max(0.1, f.front - 1);
+        _pos.copy(this.origin).addScaledVector(this.direction, along).addScaledVector(this.side, this._lat(along)).setY(0.06);
+      }
+      this._fillEmit(_pos, 0.06, _up, c.moteSpeed, 0.3, 0.07, c.moteLife, 1);
+      this.motes.emit(1, _emit);
+    }
   }
 
   /**
@@ -367,15 +836,27 @@ export class LeyWhipAbility extends Ability {
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
     this.trail.show(this.isActive);
+    this.trail.trailMesh.visible = this.trail.trailMesh.visible && c.trailOpacity > 0.01;
+    this.trail.scarMesh.visible = this.trail.scarMesh.visible && c.scarOpacity > 0.01;
     this.detail.update(TWIST, ZONE, st, c, this.age);
     this.rig.update(st, c, this.age);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
-    this.body.visible = show;
-    this.voice.visible = show;
+    this.body.visible = show && c.bodyOpacity > 0.01;
+    this.voice.visible = show && c.voiceOpacity > 0.01;
     this.lens.visible = show && c.lensWarp > 0.01;
-    this.ground.visible = st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
+    this.ground.visible = c.groundOpacity > 0.01 && st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
     this.position.copy(_focus);
     this.position.y = c.height * 0.45;
+    this._wearSeal(st, g);
+  }
+
+  /** The ley circle opens under the point the whip is reaching, and holds at the target. */
+  _wearSeal(st, g) {
+    this.pointAt(1, _end);
+    const o = sealPose(this._sealPose, this, _end.x, _end.z, Math.max(2.4, st.radius * 2.2), st.fade, st.spin, g, 2);
+    o.ringRadius = 0.62;
+    o.ringLift = 1.0;
+    this.arcaneSeal.update(o);
   }
 
   _palette() {
@@ -695,7 +1176,7 @@ export class LeyWhipAbility extends Ability {
       colorB: getColor(c.colorGroundA),
       height: 0.025
     });
-    this.ctx.decals.spawn(DecalType.ARC, _end, {
+    if (c.shockRadius > 0.01) this.ctx.decals.spawn(DecalType.ARC, _end, {
       radius: c.shockRadius * (ZONE ? 1 : 0.65) * power,
       life: c.shockLife,
       width: 0.08,
@@ -745,7 +1226,7 @@ export class LeyWhipAbility extends Ability {
     this._aim(_end);
     this.ctx.shake.add(c.aftershockShake * power * g.cameraShake, 3, 12);
     this.lightBoost += c.aftershockLight * power;
-    this.ctx.decals.spawn(DecalType.DUSTRING, _end, {
+    if (c.aftershockRadius > 0.01) this.ctx.decals.spawn(DecalType.DUSTRING, _end, {
       radius: c.aftershockRadius * power,
       life: c.aftershockLife,
       width: 0.06,
@@ -783,6 +1264,7 @@ export class LeyWhipAbility extends Ability {
   }
 
   onTravel(dt) {
+    this._whip.dt = dt;
     const c = settings[ID];
     const g = settings.global;
     this._spin += dt * c.spinSpeed * g.animationSpeed;
@@ -801,6 +1283,7 @@ export class LeyWhipAbility extends Ability {
   }
 
   onFade(dt, t) {
+    this._whip.dt = dt;
     const c = settings[ID];
     const g = settings.global;
     const fade = t < 1 ? 1 : 1 - (t - 1);
@@ -833,9 +1316,21 @@ export class LeyWhipAbility extends Ability {
     this.detail.hide();
     this.rig.hide();
     this.trail.hide();
+    this._hideWhip();
+    this.arcaneSeal.hide();
   }
 
   dispose() {
+    this.arcaneSeal.group.removeFromParent();
+    this.arcaneSeal.dispose();
+    this.cordGeometry.dispose();
+    this.cordMaterial.dispose();
+    this.haloMaterial.dispose();
+    this.fissureGeometry.dispose();
+    this.fissureMaterial.dispose();
+    this.slabGeometry.dispose();
+    this.slabMaterial.dispose();
+    this.slabs.dispose();
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();
@@ -865,6 +1360,7 @@ export function buildEditor(gui, c, Editor) {
   R(cast, c, 'cooldown', 0, 8, 0.05, 'cooldown');
   R(cast, c, 'impactTime', 0.05, 3, 0.01, 'impact (s)');
   R(cast, c, 'fadeTime', 0.05, 4, 0.01, 'fade (s)');
+  R(cast, c, 'zoneRadius', 0, 12, 0.05, 'circle (m, unused by a line)');
   
   Editor.castAnimation(cast, c);
 
@@ -1036,6 +1532,72 @@ export function buildEditor(gui, c, Editor) {
   R(trail, c, 'wakeRadius', 0, 4, 0.01, 'wake decal (m)');
   R(trail, c, 'wakeLife', 0.05, 6, 0.05, 'wake life (s)');
   R(trail, c, 'wakeChips', 0, 40, 1, 'wake chips');
+
+  const whip = folder.addFolder('15 · Whip');
+  R(whip, c, 'whipRadius', 0.02, 0.6, 0.005, 'cord radius (m)');
+  R(whip, c, 'whipTipRadius', 0.005, 0.3, 0.005, 'tip radius (m)');
+  R(whip, c, 'whipCrest', 0, 4, 0.01, 'lash arc (m)');
+  R(whip, c, 'whipTipHeight', 0, 2.5, 0.01, 'tip height (m)');
+  R(whip, c, 'whipAmp', 0, 3, 0.01, 'path snake (m)');
+  R(whip, c, 'whipWavelength', 0.5, 20, 0.1, 'snake wavelength (m)');
+  R(whip, c, 'whipRamp', 0.05, 6, 0.05, 'snake ramps in (m)');
+  R(whip, c, 'lashAmp', 0, 3, 0.01, 'lash ripple (m)');
+  R(whip, c, 'lashRate', -60, 60, 0.5, 'lash rate (rad/s)');
+  R(whip, c, 'slamTime', 0.02, 1, 0.01, 'slam (s)');
+  R(whip, c, 'flickAmp', 0, 4, 0.01, 'crack sideways (m)');
+  R(whip, c, 'flickRate', 0, 80, 0.5, 'crack rate (rad/s)');
+  R(whip, c, 'flickDecay', 0.02, 2, 0.01, 'crack dies (s)');
+  R(whip, c, 'writheAmp', 0, 1, 0.005, 'writhe (m)');
+  R(whip, c, 'writheRate', -20, 20, 0.1, 'writhe rate (rad/s)');
+  R(whip, c, 'whipSinkAt', 1, 1.95, 0.01, 'sinks at (fade)');
+  R(whip, c, 'whipSinkEnd', 1.05, 2, 0.01, 'gone by (fade)');
+  R(whip, c, 'whipSeamGlow', 0, 6, 0.05, 'seam glow');
+  R(whip, c, 'whipPulseGlow', 0, 8, 0.05, 'pulse glow');
+  R(whip, c, 'whipPulseRate', -10, 10, 0.05, 'pulses / s');
+  R(whip, c, 'whipRimGlow', 0, 4, 0.05, 'rim glow');
+  R(whip, c, 'whipHalo', 0, 0.6, 0.005, 'halo (m)');
+  R(whip, c, 'whipHaloGlow', 0, 4, 0.05, 'halo glow');
+  whip.addColor(c, 'colorWhipDeep').name('sheath, deep');
+  whip.addColor(c, 'colorWhip').name('sheath');
+  whip.addColor(c, 'colorWhipSeam').name('seam');
+  whip.addColor(c, 'colorWhipHot').name('seam, hot');
+  R(whip, c, 'whipSparks', 0, 600, 1, 'tip sparks / s');
+  R(whip, c, 'crackSparks', 0, 400, 1, 'crack sparks');
+  R(whip, c, 'crackBurst', 0, 4, 0.01, 'crack burst (m)');
+  R(whip, c, 'crackShake', 0, 2, 0.01, 'crack punch');
+  R(whip, c, 'crackLight', 0, 40, 0.5, 'crack light');
+
+  const fissure = folder.addFolder('16 · Fissure');
+  R(fissure, c, 'fissureOpacity', 0, 1.5, 0.01, 'opacity');
+  R(fissure, c, 'fissureGlow', 0, 6, 0.05, 'seam glow');
+  R(fissure, c, 'fissureWidth', 0.02, 1.5, 0.01, 'main crack (m)');
+  R(fissure, c, 'fissureBed', 0.1, 5, 0.01, 'heaved bed (m)');
+  R(fissure, c, 'branchSpacing', 0.3, 6, 0.05, 'cracks every (m)');
+  R(fissure, c, 'branchLength', 0.1, 6, 0.05, 'crack length (m)');
+  R(fissure, c, 'branchAngle', 0, 1.4, 0.01, 'crack slant (rad)');
+  R(fissure, c, 'branchWidth', 0.02, 0.8, 0.005, 'crack width (m)');
+  R(fissure, c, 'branchGrow', 0.02, 2, 0.01, 'crack runs out (s)');
+  R(fissure, c, 'branchJag', 0, 1, 0.01, 'jag (m)');
+  R(fissure, c, 'fissureHeatLife', 0.05, 5, 0.05, 'heat life (s)');
+  R(fissure, c, 'fissurePulseRate', -8, 8, 0.05, 'ley pulses / s');
+  R(fissure, c, 'fissurePulseGlow', 0, 6, 0.05, 'pulse glow');
+  R(fissure, c, 'fissureLetGo', 1, 1.95, 0.01, 'seals at (fade)');
+  R(fissure, c, 'fissureMotes', 0, 200, 1, 'motes / s');
+  R(fissure, c, 'fissureDust', 0, 120, 1, 'dust per crack');
+  fissure.addColor(c, 'colorFissureDeep').name('bed, deep');
+  fissure.addColor(c, 'colorFissure').name('bed');
+
+  const slabs = folder.addFolder('17 · Slabs');
+  R(slabs, c, 'slabCount', 0, 2, 1, 'per crack');
+  R(slabs, c, 'slabSize', 0.1, 3, 0.01, 'size (m)');
+  R(slabs, c, 'slabThickness', 0.02, 1, 0.01, 'thickness (m)');
+  R(slabs, c, 'slabHeave', 0, 1.5, 0.01, 'heave (m)');
+  R(slabs, c, 'slabTilt', 0, 1.4, 0.01, 'tilt (rad)');
+  R(slabs, c, 'slabSettle', 0, 1, 0.01, 'settles back');
+  R(slabs, c, 'slabSinkAt', 1, 1.95, 0.01, 'sinks at (fade)');
+  R(slabs, c, 'slabEdgeGlow', 0, 6, 0.05, 'edge glow');
+  slabs.addColor(c, 'colorSlabDeep').name('stone, deep');
+  slabs.addColor(c, 'colorSlab').name('stone');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

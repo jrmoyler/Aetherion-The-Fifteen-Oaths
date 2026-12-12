@@ -217,6 +217,35 @@ export default {
     wakeSpacing: 2.5, // metres between wake decals along the path (0 = none)
     wakeRadius: 0.6, // size of each wake decal, metres
     wakeLife: 1.6, // seconds each wake decal lingers
-    wakeChips: 4.8 // fragments thrown at each wake
+    wakeChips: 4.8, // fragments thrown at each wake
+
+    /* --- gravity signature: the bent-space layer every gravity cast shares --- */
+    gsWell: 1, // sheet strength, 0..1
+    gsRadius: 2.9, // sheet radius for line casts, metres
+    gsReach: 1.2, // sheet reach x zone radius
+    gsDepth: 0.6, // metres the sheet sags
+    gsThroat: 0.3, // funnel throat
+    gsBowl: 0.55, // bowl vs funnel
+    gsPit: 0, // black pit radius, 0 = none
+    gsRings: 9, // grid rings
+    gsSpokes: 24, // grid spokes
+    gsLine: 0.011, // grid line width
+    gsGlow: 2, // grid brightness
+    gsFlow: 0.5, // inward flow, rings/s
+    gsTwist: 0.7, // spiral wind per s
+    gsLens: 0.9, // warp strength
+    gsRing: 0.6, // Einstein ring brightness, 0 = none
+    gsRingSize: 1.4, // ring half-size, metres
+    gsRingHeight: 1.5, // ring height, metres
+    gsCore: 0, // black core 0..1
+    gsDisc: 0, // accretion band 0..1
+    gsPull: 30, // infall streaks per second
+    gsPullSpeed: 4.5, // infall speed m/s
+    gsPullSize: 0.06, // infall streak width
+    gsDebris: 9, // infall chips per second
+    gsColorA: '#fff6dc', // white-hot
+    gsColorB: '#f0cf84', // pale gold tint
+    gsColorC: '#7b4ce0', // violet body
+    gsColorD: '#0b0720' // deep
   }
 };

@@ -849,6 +849,7 @@ const GEO_FRAGMENT = /* glsl */ `
       + mix(uBed, uCrystal, 0.35 + 0.4 * n) * crystal;
     vec3 color = albedo * (0.2 + 1.15 * ndl);
     color += albedo * 0.22 * (0.5 + 0.5 * N.y);
+    color += mix(uRind, uBed, 0.48) * rind * (0.26 + 0.44 * strata) * (0.45 + 0.55 * ndl);
     float spec = pow(max(dot(N, H), 0.0), mix(14.0, 70.0, crystal + bed * 0.5));
     color += mix(vec3(0.25), mix(uCrystal, vec3(1.0), 0.25), crystal + bed * 0.4) * spec * uSpecular * (0.3 + 0.6 * (crystal + bed));
     color += uGlow * pow(1.0 - ndv, 3.0) * uRimGlow * (crystal + 0.3 * bed) * uGlobalGlow;
@@ -858,10 +859,11 @@ const GEO_FRAGMENT = /* glsl */ `
     color += mix(uGlow, uHot, heat * 0.6) * seam * heat * uSeamGlow * pulse * uGlobalGlow * (0.6 + 0.6 * grit);
     float tipward = clamp(length(vLocal) * 1.2, 0.0, 1.0);
     float inner = vGeo.w;
-    color += mix(uGlow, uHot, tipward * heat) * crystal * (0.12 + inner * (0.3 + 0.9 * heat) * tipward) * uCrystalGlow * uGlobalGlow;
+    color += mix(uGlow, uHot, tipward * heat) * crystal * (0.055 + inner * (0.10 + 0.40 * heat) * tipward) * (0.52 + 0.48 * ndl) * uCrystalGlow * uGlobalGlow;
     color += uGlow * bed * inner * 0.12 * heat * uCrystalGlow * uGlobalGlow;
 
     color = mix(color, uHot * 2.0 * uGlobalGlow, burn);
+    color *= mix(vec3(.60,.48,.70),vec3(1.08),clamp(crystal * .58 + seam * .56 + inner * .27 + burn,0.0,1.0));
     gl_FragColor = vec4(color, 1.0);
   }
 `;

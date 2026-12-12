@@ -76,5 +76,17 @@
     "upstreamSHA256": "5b5e51bfe4dd81ed0a6c823efe488d339b2caec74cd32a6a38bcea00f147d8f9",
     "sha256": "6bf064fc4bf6a8f7d91fb674a5a5277d0cd60d341642b182891b80925cd3b753",
     "reason": "Skip redundant toNonIndexed() on Three r180 polyhedra (already non-indexed) so casts stop emitting console warnings; geometry is byte-identical."
+  },
+  {
+    "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/shots/createShotRuntime.js",
+    "reason": "Accept the game-owned renderer and local floor group for elevated casts.",
+    "upstreamSHA256": "9b64e616322e02550767976f647bd3345b4b8025764aeb208dae9cd81e33c388",
+    "sha256": "015b01d750c312fe47a0057748602490b0a34af6bac504eaa48de69380aab87d"
+  },
+  {
+    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/loaders/ModelCache.js",
+    "reason": "Use the four shipped models under the relative game asset base and reuse them across sessions.",
+    "upstreamSHA256": "974adb8c5be23737d7943328267692606c7a2ae39c78f0e96bbc71315c4f4fcf",
+    "sha256": "d0310debd0ebdc8d9168bec79d9cc8d0240d208a0763a9032c6e2f55d8d1c88e"
   }
 ]

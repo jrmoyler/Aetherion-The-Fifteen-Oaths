@@ -30,6 +30,9 @@ import { LAYER } from '../core/Layers.js';
 import { JOINT_NAMES, Ragdoll, collideRagdolls, stripNamespace } from './Ragdoll.js';
 import { ARCHETYPES, blowScale, bodyScale, freshState, resolveBlow, runnerOffset, stepArchetype } from './DummyArchetypes.js';
 
+/** Seconds a frozen body waits for its `vanish` before the field takes it back. */
+const FROZEN_LIMIT = 20;
+
 /**
  * The pieces a body can be torn into, besides what is left of it.
  *
@@ -1219,6 +1222,7 @@ export class Dummy {
     this.state = 'alive';
     this.timer = 0;
     this.dissolve = 0;
+    this._materialize = 0;
     this._consumed = 0;
     this._corroded = 0;
     this._corrodeLook = null;
@@ -1263,6 +1267,8 @@ export class Dummy {
 
     this.state = 'dead';
     this.timer = 0;
+    // Cut short mid-materialize: the body is whole from here on.
+    if (this._materialize > 0) { this._materialize = 0; this.dissolve = 0; }
 
     // Nothing fades: the pose the clip is on *is* the ragdoll's first frame, so
     // the skeleton is brought fully up to date — ancestors included — before it
@@ -1327,6 +1333,8 @@ export class Dummy {
     if (this.bubble) this.bubble.visible = false;
     this.state = 'frozen';
     this.timer = 0;
+    // Cut short mid-materialize: the body is whole from here on.
+    if (this._materialize > 0) { this._materialize = 0; this.dissolve = 0; }
     this.mixer.stopAllAction();
     this.root.updateWorldMatrix(true, true);
     return true;
@@ -1921,7 +1929,7 @@ export class Dummy {
    * @param {number} dt simulation delta — the corpse freezes with the sandbox
    * @param {import('three').Vector3|null} watch where to look, while it still can
    */
-  update(dt, watch = null) {
+  update(dt, watch = null, terrain = null) {
     if (this.state === 'gone') return;
     this._clock += dt;
     // Frozen: the statue standing in for it is drawn by whoever froze it, and
@@ -1931,15 +1939,25 @@ export class Dummy {
     // bakes a statue still disappears rather than standing there stopped.
     if (this.state === 'frozen') {
       this.root.visible = false;
+      // Whoever froze it owes the field a `vanish`. A cast cleared, replaced or
+      // disposed mid-statue never pays it, and a frozen body is neither alive
+      // nor finished — so the slot used to stay empty, hidden, until reload.
+      // No statue in the sandbox stands this long; past it the body is let go
+      // and the field stands it back up like any other.
+      this.timer += Math.max(0, dt);
+      if (this.timer > FROZEN_LIMIT) this.state = 'gone';
       return;
     }
+    if (this.state === 'alive') this._materializeStep(dt);
     this._syncMaterials();
 
     const config = settings.dummies;
 
     if (this.state === 'alive') {
+      const combat = this.__ucsmAdapter;
+      const mobility = combat?.enabled ? combat.mechanics?.systems?.speed?.(combat._ids.get(this)) ?? 1 : 1;
       if (this.arch && dt > 0) {
-        const step = stepArchetype(this.arch, dt, config.archetypes);
+        const step = stepArchetype(this.arch, dt, config.archetypes, mobility);
         if (step.shieldRaised) this.onBlow?.(this, 'shield');
         if (this.archetype === 'runner' && this._home) {
           const offset = runnerOffset(this.arch, config.archetypes);
@@ -1953,15 +1971,17 @@ export class Dummy {
           this.bubble.scale.set(0.62 * pulse, 1.05 * pulse, 0.62 * pulse);
         }
       }
-      if (config.watch && watch) this._turnToward(watch, dt);
-      this.mixer.timeScale = settings.global.animationSpeed;
-      this.mixer.update(dt);
+      if (mobility > 0) {
+        if (config.watch && watch) this._turnToward(watch, dt);
+        this.mixer.timeScale = settings.global.animationSpeed;
+        this.mixer.update(dt);
+      }
       return;
     }
 
     // Down: the solver owns the bones, and the clock only decides when the body
     // stops being scenery. Two solvers, if it came apart.
-    for (const part of this.parts) part.ragdoll?.update(dt);
+    for (const part of this.parts) part.ragdoll?.update(dt, terrain);
     // And two solvers that know nothing of each other, so the torso would fall
     // straight through the legs it was cut off. This is the only thing that
     // puts the halves in each other's way, and it runs here rather than inside
@@ -1998,6 +2018,25 @@ export class Dummy {
 
     this.state = 'gone';
     this.root.visible = false;
+  }
+
+  /**
+   * A fresh body assembles out of its own burn: the dissolve threshold runs
+   * from fully eaten back to whole, so the glowing edge sweeps over the body
+   * and leaves it solid. It is alive (hittable) the whole time; a blow before
+   * it finishes hands the dissolve back to the fall.
+   */
+  /** Burn in from here rather than pop in (a respawn; see `_materializeStep`). */
+  materialize() {
+    if (this.state === 'alive') this._materialize = Math.max(0, settings.dummies.materializeTime ?? 0);
+  }
+
+  _materializeStep(dt) {
+    if (!(this._materialize > 0)) return;
+    const total = Math.max(1e-3, settings.dummies.materializeTime ?? 0.55);
+    this._materialize = Math.max(0, this._materialize - Math.max(0, dt));
+    const left = this._materialize / total;
+    this.dissolve = left > 0 ? Math.min(1, left * left * (3 - 2 * left)) : 0;
   }
 
   /** Face the caster, slowly enough that it reads as a turn rather than a snap. */

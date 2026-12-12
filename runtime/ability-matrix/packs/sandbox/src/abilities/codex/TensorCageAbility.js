@@ -1,3 +1,5 @@
+import { poseSignature } from './poseSignature.js';
+import { createSignature } from '../../assets/codex/signatures/TensorCage.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
@@ -20,6 +22,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing } from '../../utils/math.js';
+import { installForceImpact } from '../force-identity/ForceImpact.js';
 
 export const ID = 'tensor';
 
@@ -103,6 +106,8 @@ export class TensorCageAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createTensorCageHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -212,6 +217,7 @@ export class TensorCageAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -357,8 +363,7 @@ export class TensorCageAbility extends Ability {
     this.voiceMaterial.userData.sync(st);
     this.detailMaterial.userData.sync(st);
     this.heroMaterial.userData.sync(st);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    poseSignature(this, TWIST, ZONE, st, c, g);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -779,6 +784,7 @@ export class TensorCageAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -791,6 +797,7 @@ export class TensorCageAbility extends Ability {
   }
 
   dispose() {
+    this.signature.dispose();
     this.detail.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();
@@ -985,3 +992,6 @@ export function buildEditor(gui, c, Editor) {
   R(light, c, 'lightFlicker', 0, 1, 0.01, 'flicker');
   R(light, c, 'impactLight', 0, 40, 0.5, 'light punch');
 }
+
+/** Force identity: every Force cast lands with a shock front, a fracture star and thrown slabs. */
+installForceImpact(TensorCageAbility, { hot: '#ffd9a0', mid: '#f46d25', deep: '#3a1206', shard: '#5a4a42', dust: '#5b4a40', radius: (c) => c.config.zoneRadius * 0.95 });

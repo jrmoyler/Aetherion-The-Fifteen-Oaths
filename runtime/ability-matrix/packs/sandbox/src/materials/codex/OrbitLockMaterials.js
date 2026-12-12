@@ -258,7 +258,7 @@ const PLANET_FRAGMENT = /* glsl */ `
     crack = pow(crack, mix(24.0, 6.0, clamp(uFissure, 0.0, 1.0)));
     float seam = max(crack, smoothstep(0.92, 1.0, bands) * 0.6);
     vec3 fissure = mix(uColorBand, uColorCore, seam) * seam * uGlow * 2.2;
-    vec3 col = rock + fissure + uColorRim * fres * uRim;
+    vec3 col = rock * (0.73 + 0.27 * bands) + fissure + uColorRim * fres * uRim;
     col += mix(uColorBand, uColorCore, uHeat) * uHeat * 2.5 * (0.4 + seam);
 
     // Burning into the floor: noise threshold with a hot edge.
@@ -820,7 +820,7 @@ const LENS_FRAGMENT = /* glsl */ `
     vec2 pull = -vec2(dir.x * c - dir.y * s, dir.x * s + dir.y * c);
     float strength = uStrength * uShaderIntensity * bend;
     if (strength < 0.002) discard;
-    gl_FragColor = vec4(pull * 0.5 + 0.5, strength, smoothstep(1.0, 0.7, r));
+    gl_FragColor = vec4(pull * 0.5 + 0.5, strength, (1.0 - smoothstep(0.7, 1.0, r)));
   }
 `;
 

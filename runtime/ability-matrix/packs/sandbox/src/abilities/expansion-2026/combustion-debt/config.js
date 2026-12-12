@@ -77,8 +77,8 @@ export default {
     colorTint: '#ffb347', // yellow-orange
     colorBody: '#ff4a0c', // saturated flame
     colorDeep: '#3a0703', // dull red-black
-    ironColor: '#2a2220', // cold forged iron
-    charColor: '#0d0806', // scorched floor
+    ironColor: '#504039', // cold forged iron
+    charColor: '#201610', // scorched floor
 
     /* --- 1 · the coil (lit iron, world layer) --- */
     coilOuter: 0.92, // outer turn radius (× zone radius)
@@ -90,9 +90,9 @@ export default {
     beadFreq: 70, // forged beads along the tube (the tally of the debt)
     beadDepth: 0.16, // bead swell (× tube radius)
     ironMetalness: 0.6,
-    ironRoughness: 0.52,
-    heatGlow: 1.5, // emissive of the hot length
-    frontGlow: 2.4, // the white-hot leading edge
+    ironRoughness: 0.41,
+    heatGlow: 1.22, // emissive of the hot length
+    frontGlow: 1.94, // the white-hot leading edge
     heatCrawl: 1.4, // speed of the hot spots crawling along the iron
     heatGrain: 5, // hot-spot density
     tickFlash: 0.8, // the whole coil flares on a tick
@@ -135,6 +135,11 @@ export default {
     brandOpacity: 0.95,
 
     /* --- 6 · particles --- */
+    flameRate: 420, // flame licks per second streaming off the heated coil
+    flameSize: 0.85,
+    flameLife: 0.9,
+    flameRise: 2.2,
+    flameGlow: 2.6,
     emberRate: 80, // embers per second off the hot length
     emberSize: 0.07,
     emberLife: 1.1,

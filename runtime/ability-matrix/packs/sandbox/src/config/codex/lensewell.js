@@ -53,7 +53,7 @@ export default {
     height: 3.05, // how tall the body stands, metres
     sweep: 1.45, // lateral reach, metres
     lean: 0.65, // how far the body opens on the beat
-    bodyOpacity: 0.2,
+    bodyOpacity: 0, // the template body; off — the lens and its column are the body now
     edgeGlow: 1.32,
     softFade: 0.4, // soft intersection with the floor and bodies, metres
     bodyGlow: 0.42,
@@ -62,10 +62,10 @@ export default {
     colorA: '#8d68f3',
     colorB: '#fffdf8',
     colorC: '#200a5c',
-    lensWarp: 0.77, // strength of the distortion it writes
+    lensWarp: 0, // strength of the distortion it writes (off with the body)
 
     /* --- 2 · the voice --- */
-    voiceOpacity: 0.5, // strength of the second placement
+    voiceOpacity: 0, // strength of the second placement (off: the bezel replaces it)
     colorVoiceA: '#8d68f3',
     colorVoiceB: '#fffdf8',
 
@@ -73,19 +73,19 @@ export default {
     groundWidth: 9, // footprint width, metres
     groundGlow: 1.4,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
+    groundOpacity: 0, // strength of the template field (off: the well replaces the pale disc)
     groundLand: 0.32, // seconds the field takes to land out to the rim after the beat
     groundHeat: 1.1, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.55, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
     groundTelegraph: 0.32, // how strongly the footprint shows before the beat
-    groundStain: 0.9, // strength of the residue decal left at the beat
+    groundStain: 0.55, // strength of the residue decal left at the beat
     groundStainReach: 1.05, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#8d68f3',
+    colorGroundA: '#4a2a9a',
     colorGroundB: '#200a5c',
     colorGroundStain: '#2a2440', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
-    detailCount: 18, // pieces thrown (max 48)
+    detailCount: 0, // pieces thrown (max 48); off — the bezel shards are the crystal now
     detailSize: 0.6, // mean piece size, metres
     detailSizeJitter: 0.35, // ± fraction of that
     detailSpread: 0.8, // reach of the pieces, × the cast reach
@@ -111,7 +111,7 @@ export default {
     heroSwing: 1, // how far the rig folds its parts, × authored swing
     heroGlow: 1.43, // rim light on the rig
     heroEdge: 1.2, // light along the rig arrises
-    heroOpacity: 1, // how solid the rig is
+    heroOpacity: 0, // how solid the template rig is (off: the lens and column replace the obelisk)
     heroDeep: 0.75, // 0..1 how far the rig falls from body to deep tone across its form (colour depth)
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroFit: 0.72, // mass rigs grow to at least this share of the circle radius (heroSize is the floor)
@@ -123,30 +123,30 @@ export default {
     colorHeroC: '#200a5c',
 
     /* --- 6 · shed --- */
-    dustRate: 40, // puffs per second
+    dustRate: 10, // puffs per second
     dustSize: 0.22,
     dustSpeed: 3.5,
     dustLife: 0.8,
     dustOpacity: 0.55,
-    colorDustA: '#efe4ff',
-    colorDustB: '#8d68f3',
+    colorDustA: '#5a4a80',
+    colorDustB: '#2e1f5a',
     colorDustC: '#200a5c',
     colorDustD: '#1a140e',
-    streakRate: 126, // sparks per second
+    streakRate: 30, // sparks per second
     streakSize: 0.045,
     streakSpeed: 8,
     streakLife: 0.35,
     streakStretch: 1.4,
-    colorStreakA: '#fffdf8',
+    colorStreakA: '#e6d8ff',
     colorStreakB: '#efe4ff',
     colorStreakC: '#8d68f3',
-    colorStreakD: '#8d68f3',
-    chipRate: 46.8, // fragments per second
+    colorStreakD: '#3a1a8a',
+    chipRate: 6, // fragments per second
     chipSize: 0.08,
     chipSpeed: 6,
     chipLife: 0.7,
-    colorChipA: '#8d68f3',
-    colorChipB: '#efe4ff',
+    colorChipA: '#5a34c0',
+    colorChipB: '#9a7ae8',
     colorChipC: '#200a5c',
     colorChipD: '#2a241c',
 
@@ -155,28 +155,28 @@ export default {
     moteSize: 0.06,
     moteSpeed: 1.6, // metres/second they drift at
     moteLife: 1.1,
-    colorMoteA: '#fffdf8',
+    colorMoteA: '#e6d8ff',
     colorMoteB: '#efe4ff',
     colorMoteC: '#8d68f3',
-    colorMoteD: '#8d68f3',
+    colorMoteD: '#3a1a8a',
 
     /* --- 8 · the beat --- */
     impactShake: 0.5, // camera punch on the beat
-    impactFlash: 0.18, // screen flash on the beat
+    impactFlash: 0.06, // screen flash on the beat (kept low: the column carries the light)
     colorFlash: '#efe4ff',
     burstRadius: 3.5, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.12, // strength of the burst shell; matter keeps it low and hits with debris instead
-    impactChips: 44, // fragments thrown up and out on the beat
+    burstOpacity: 0.05, // strength of the burst shell; matter keeps it low and hits with debris instead
+    impactChips: 24, // fragments thrown up and out on the beat
     impactDust: 13, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#fffdf8',
+    colorBurstA: '#c6a8ff',
     colorBurstB: '#8d68f3',
     colorBurstC: '#200a5c',
-    shockRadius: 6.5, // decal size, metres
+    shockRadius: 5, // decal size, metres
     shockLife: 0.85,
     shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
-    colorShockA: '#8d68f3',
-    colorShockB: '#fffdf8',
+    colorShockA: '#2e1a6a',
+    colorShockB: '#6a48c8',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)
@@ -201,6 +201,65 @@ export default {
     markRimGlow: 2.08, // rim light on a marked body
     colorMarkEdge: '#efe4ff',
     markEdgeGlow: 3.38, // brightness of the marked edge
-    markEdgeWidth: 0.05 // width of the marked edge
+    markEdgeWidth: 0.05, // width of the marked edge
+
+    /* --- 14 · the lens and its bezel (the cast's own hero) --- */
+    lensSize: 0.6, // lens radius, × the circle
+    lensDome: 0.5, // height of the lens dome, metres
+    lensSink: 0.45, // metres the lens sits below the floor before it surfaces
+    lensRise: 0.25, // seconds it takes to surface on the beat
+    bezelShards: 11, // crystals standing round the lens (max 16)
+    bezelRing: 0.84, // where they stand, × the circle radius
+    shardHeight: 1.7, // crystal height, metres
+    shardVary: 0.35, // 0..1 height jitter between crystals
+    shardWidth: 2.2, // crystal girth, × the authored 0.16 m
+    shardRise: 0.3, // seconds each takes to break the floor on the beat
+    shardStagger: 0.03, // seconds between one crystal and the next
+    shardTiltIn: 0.4, // radians the crystals lean in over the lens as it drinks
+    shardSplay: 0.55, // radians they are thrown back outward when the column fires
+    shardChips: 6, // chips each throws as it breaks the floor
+    crystalGlow: 1.0, // brightness of the light stored in the crystal
+    crystalBase: 0.1, // how much of each crystal glows (0 = only its seams and tips)
+    crystalRim: 0.6, // violet fresnel rim on the dark crystal
+    crystalRough: 0.12,
+    crystalMetal: 0.2,
+    colorCrystal: '#1c0b44', // the dark crystal albedo (the deep that carries the mass)
+    colorCrystalCore: '#f2eaff', // white-hot glare core
+    colorCrystalTint: '#b896ff', // pale lilac
+    colorCrystalBody: '#6a36e6', // saturated violet
+    colorCrystalDeep: '#1e0758', // deep violet
+
+    /* --- 15 · the column of glare --- */
+    columnAt: 0.5, // impact clock (0..1) the column fires at; the lens charges until then
+    columnRise: 0.14, // seconds the column takes to shoot up
+    columnHeight: 5.2, // column height, metres (kept under heroMaxHeight + 1)
+    columnWidth: 1.0, // sheath radius, metres
+    coreWidth: 0.3, // white core radius, metres
+    columnFlare: 1.45, // how wide it punches out on firing, × its width
+    columnGlow: 0.85, // brightness of the sheath
+    coreGlow: 0.8, // brightness of the core
+    columnFlow: 2.6, // how fast the glare streams up
+    columnRipple: 0.12, // ripple running up the sheath, × its width
+    columnThin: 0.6, // share of its width it loses through the linger
+    columnEnd: 1.55, // fade clock it lifts off the lens and burns out by (1 = fade start, 2 = end)
+    columnShake: 0.4, // camera punch when it fires
+    columnLight: 16, // light punch when it fires
+    columnChips: 34, // crystal chips blown up the column when it fires
+    inhaleMotes: 150, // motes per second drawn in across the floor into the lens while it drinks
+    inhaleDust: 30, // dark dust puffs per second pulled in along the floor
+    sinkFrom: 1.55, // fade clock the lens and crystals start sinking at
+
+    /* --- 16 · the well and the seed --- */
+    wellOpacity: 0.92, // strength of the dark well on the circle
+    wellReach: 1.08, // well radius, × the circle
+    wellTelegraph: 0.35, // share of the well open before the beat
+    wellGlow: 1.0, // brightness of its streaks and caustics
+    wellFlow: 1.5, // how fast the streaks run inward
+    wellCaustic: 1.0, // strength of the caustic net the column leaves on the floor
+    colorWellVoid: '#07040f', // the near-black of the well
+    seedSize: 1.1, // the crystal thrown from the hand, metres
+    seedArc: 1.6, // how high it arcs, metres
+    seedSpin: 9, // radians/second it tumbles
+    seedSparks: 110 // sparks per second it sheds in flight
   }
 };

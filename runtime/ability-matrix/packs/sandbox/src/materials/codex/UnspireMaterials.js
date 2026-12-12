@@ -215,7 +215,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.25, 0.05, abs(rad - 0.45)) * grain;
+    float pat = (1.0 - smoothstep(0.05, 0.25, abs(rad - 0.45))) * grain;
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
@@ -425,7 +425,9 @@ const DETAIL_FRAGMENT = /* glsl */ `
     vec3 col = mix(uColorC, uColorB, mix(1.0, form, uDeep));
     col *= 0.86 + 0.28 * fract(vInfo.y * 0.61803 + vInfo.x * 0.37);
     col = mix(col, uColorC, pat * 0.35 * uDeep);
-    col += uColorB * pat * 0.22 * uGlow;
+    float fall = pow(0.5 + 0.5 * cos(vSpan * 8.0 + uTime * 4.4), 3.0);
+    col *= 0.74 + 0.26 * lit;
+    col += uColorB * pat * fall * 0.32 * uGlow;
     // The fresnel shell.
     col += mix(uColorB, uColorA, rim) * rim * uRim * uGlow * 1.15;
     // Hot core parts breathe.

@@ -208,7 +208,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.12, 0.0, abs(vUv.y - 0.5) - 0.08) + smoothstep(0.12, 0.0, abs(vUv.x - 0.5) - 0.08);
+    float pat = (1.0 - smoothstep(0.0, 0.12, abs(vUv.y - 0.5) - 0.08)) + (1.0 - smoothstep(0.0, 0.12, abs(vUv.x - 0.5) - 0.08));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -934,11 +934,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.12, 0.0, abs(fract(along * 3.0) - 0.5) * x * 2.0 + x * 0.1);
+    float seam = (1.0 - smoothstep(0.0, 0.12, abs(fract(along * 3.0) - 0.5) * x * 2.0 + x * 0.1));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1107,7 +1107,7 @@ float maulHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719)))
   vec3 ramp = mix(uDeep, uBody, smoothstep(0.0, 0.35, h));
   ramp = mix(ramp, uHot, smoothstep(0.35, 0.8, h));
   ramp = mix(ramp, vec3(1.0, 0.92, 0.8) * 1.6, smoothstep(0.95, 1.4, h));
-  totalEmissiveRadiance += ramp * h * uGlow * flick;
+  totalEmissiveRadiance += ramp * h * smoothstep(0.05, 0.84, h) * uGlow * flick;
   vec3 V = normalize(vViewPosition);
   float fres = pow(1.0 - abs(dot(normalize(normal), V)), 3.0);
   totalEmissiveRadiance += uRimColor * fres * uRim;
@@ -1163,15 +1163,15 @@ const CRATER_FRAGMENT = /* glsl */ `
     float a = atan(vP.y, vP.x);
     float n = snoise(vec3(vP * 3.2, uSeed));
     // A filled bowl: dark and heavy, darkest in the pit, a raised lip at 0.55.
-    float bowl = smoothstep(1.0, 0.55, r + n * 0.08);
+    float bowl = (1.0 - smoothstep(0.55, 1.0, r + n * 0.08));
     float lip = exp(-pow((r - 0.5 - n * 0.05) / 0.09, 2.0));
     // Radial fissures: jagged, uneven, running out from the pit with uOpen.
     float k = uCracks;
     float wob = snoise(vec3(r * 4.0, a * 2.0, uSeed + 3.0)) * 0.22;
     float spoke = abs(fract((a / 6.2831853) * k + wob + uSeed) - 0.5) * 2.0;
     float width = mix(0.08, 0.02, r);
-    float crack = smoothstep(width, 0.0, spoke * (0.6 + r)) * step(r, uOpen) * smoothstep(1.0, 0.75, r);
-    float pit = smoothstep(0.32, 0.0, r + n * 0.06);
+    float crack = smoothstep(width, 0.0, spoke * (0.6 + r)) * step(r, uOpen) * (1.0 - smoothstep(0.75, 1.0, r));
+    float pit = (1.0 - smoothstep(0.0, 0.32, r + n * 0.06));
     float hot = (crack + pit * 0.8) * uHeat;
     // Four-stop ramp: white-hot -> hot -> body -> deep.
     vec3 col = mix(uDeep, uBody * 0.55, lip * 0.6 + pit * 0.25);

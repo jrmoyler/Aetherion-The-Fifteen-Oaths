@@ -5,6 +5,7 @@ import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
 import { createLoessCurtainPieceGeometry, createLoessCurtainHeroGeometry } from '../../assets/codex/LoessCurtainGeometry.js';
+import { createLoessCurtainGeometry, createLoessRidgeGeometry, createLoessMoundGeometry } from '../../assets/codex/LoessCurtainSignatureGeometry.js';
 import {
   createLoessCurtainBodyMaterial,
   createLoessCurtainLensMaterial,
@@ -12,7 +13,9 @@ import {
   createLoessCurtainVoiceMaterial,
   createLoessCurtainDetailMaterial,
   createLoessCurtainTrailMaterial,
-  createLoessCurtainScarMaterial
+  createLoessCurtainScarMaterial,
+  createLoessCurtainSheetMaterial,
+  createLoessDriftMaterial
 } from '../../materials/codex/LoessCurtainMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -46,6 +49,8 @@ const _end = new Vector3();
 const _focus = new Vector3();
 const _body = new Vector3();
 const _up = new Vector3(0, 1, 0);
+const _zAxis = new Vector3(0, 0, 1);
+const _hem = new Vector3();
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
@@ -56,6 +61,30 @@ const MAX_MARKS = 12;
  * Earth — a curtain of loess snaps sideways and buries the line.
  *
  * The curtain is a sideways sheet. The burial is the lateral shear; the line itself is only the hinge.
+ *
+ * ## The curtain and the drift (upgrade)
+ *
+ * Loess is windblown silt, so the hero is a **curtain of it**: a 5.6 m wide,
+ * 3.3 m tall wall of dust standing on a dark, heavy hem
+ * (`createLoessCurtainGeometry`, hung in `createLoessCurtainSheetMaterial`'s
+ * vertex stage), pleated, bellied forward, its top boiling into billows. It
+ * rises a couple of metres in front of the caster (never over them) and runs
+ * down the line with the hit front, turned off square and swinging across as
+ * it goes, rolling dust out of its hem and laying a **drift** behind it — a lit,
+ * shadow-casting dune with a gentle windward side, a steep slip face and wind
+ * ripples (`createLoessRidgeGeometry`, `createLoessDriftMaterial`).
+ *
+ * On the beat it **snaps sideways**: it whips round its hinge end
+ * (`curtainSnapYaw`) with a crack running across its pleats, then slams down
+ * over the group (`curtainFallTime`) and turns to settling dust while a heap
+ * of silt (`createLoessMoundGeometry`) piles up under it, burying them — a
+ * second punch of shake and dust on the slam. Through the linger the drift and
+ * the heap settle and slump, a dust pall smokes off them and grains slip
+ * down the heap's slip face; then they sink into the floor. The template
+ * ground field stays as the silt stain under it all.
+ *
+ * The template layers (shear placement, voice, rig, pieces, ribbon, scar, wake
+ * cracks) are off by default through their own opacity / count keys.
  *
  * The read is `shear`: hit timing `travel`, blow `side`.
  *
@@ -159,6 +188,33 @@ export class LoessCurtainAbility extends Ability {
     this.trail = new LineTrail(TWIST, this.trailMaterial, this.scarMaterial);
     this.trail.onWake = (point, lane, s) => this._wake(point, lane, s);
     this.group.add(this.trail.scarMesh, this.trail.trailMesh);
+    // The curtain of silt and the drift it lays.
+    this.curtainGeometry = createLoessCurtainGeometry();
+    this.curtainMaterial = createLoessCurtainSheetMaterial();
+    this.curtain = this._mesh(this.curtainGeometry, this.curtainMaterial, LAYER.VFX, 11);
+    // A second wall of dust behind the first, so the haboob has depth.
+    this.curtainBackMaterial = createLoessCurtainSheetMaterial();
+    this.curtainBack = this._mesh(this.curtainGeometry, this.curtainBackMaterial, LAYER.VFX, 10);
+    this.driftMaterial = createLoessDriftMaterial();
+    this.ridgeGeometry = createLoessRidgeGeometry();
+    this.moundGeometry = createLoessMoundGeometry();
+    this.ridge = this._solid(this.ridgeGeometry);
+    this.mound = this._solid(this.moundGeometry);
+    this._beatAt = -1;
+    this._slammed = false;
+  }
+
+  /** A lit, shadow-casting silt solid whose vertex stage is patched (LAYER.SHAPED). */
+  _solid(geometry) {
+    const mesh = new Mesh(geometry, this.driftMaterial);
+    mesh.layers.set(LAYER.SHAPED);
+    mesh.customDepthMaterial = this.driftMaterial.userData.depth;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    this.group.add(mesh);
+    return mesh;
   }
 
   _mesh(geometry, material, layer, order) {
@@ -204,6 +260,9 @@ export class LoessCurtainAbility extends Ability {
     this.streakEmitter = new RateEmitter();
     this.chipEmitter = new RateEmitter();
     this.moteEmitter = new RateEmitter();
+    this.hemEmitter = new RateEmitter();
+    this.pallEmitter = new RateEmitter();
+    this.trickleEmitter = new RateEmitter();
   }
 
   get impactDuration() {
@@ -232,6 +291,15 @@ export class LoessCurtainAbility extends Ability {
     this.streakEmitter.reset();
     this.chipEmitter.reset();
     this.moteEmitter.reset();
+    this.hemEmitter.reset();
+    this.pallEmitter.reset();
+    this.trickleEmitter.reset();
+    this._beatAt = -1;
+    this._slammed = false;
+    this.curtain.visible = false;
+    this.curtainBack.visible = false;
+    this.ridge.visible = false;
+    this.mound.visible = false;
     this.detail.reseed(this._seed);
     this.trail.reset();
     this.detail.hide();
@@ -366,16 +434,181 @@ export class LoessCurtainAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
-    this.trail.show(this.isActive);
+    this.trail.show(this.isActive && (c.trailOpacity > 0.01 || c.scarOpacity > 0.01));
     this.detail.update(TWIST, ZONE, st, c, this.age);
     this.rig.update(st, c, this.age);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
-    this.body.visible = show;
-    this.voice.visible = show;
+    this.body.visible = show && c.bodyOpacity > 0.01;
+    this.voice.visible = show && c.voiceOpacity > 0.01;
     this.lens.visible = show && c.lensWarp > 0.01;
-    this.ground.visible = st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
+    this.ground.visible = c.groundOpacity > 0.01 && st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
     this.position.copy(_focus);
     this.position.y = c.height * 0.45;
+    this._silt(phrase > 0, phrase === 2 ? 1 + (1 - fade) : phrase === 1 ? 0.5 : 0);
+  }
+
+  /** Seconds since the beat (0 before it). */
+  _sinceBeat() {
+    return this._beatAt < 0 ? 0 : Math.max(0, this.age - this._beatAt);
+  }
+
+  /** Metres down the line the curtain stands at. */
+  _curtainAt() {
+    const c = settings[ID];
+    return Math.max(c.curtainStart, this.isActive && this.phase === 'travel' ? Math.min(this.length, this.front) : this.length);
+  }
+
+  /**
+   * Pose the curtain, the drift and the heap. Travel: the curtain rises in
+   * front of the caster and runs with the hit front, swinging across; the
+   * drift is laid behind it. After the beat: the curtain snaps round its
+   * hinge end, slams down over the group and turns to dust; the heap piles up
+   * under it; drift and heap settle through the linger and sink at the end.
+   * Presentation only: hits keep their own clock.
+   */
+  _silt(committed, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const L = Math.max(0.5, this.length);
+    const since = this._sinceBeat();
+    const life = Math.max(0.1, this.impactDuration + this.fadeDuration);
+    const speed = Math.max(1, c.speed * g.speed);
+    const at = this._curtainAt();
+
+    // The curtain.
+    const cu = this.curtainMaterial.uniforms;
+    this.curtainMaterial.userData.sync();
+    const grow = Easing.outCubic(saturate((this.front - c.curtainStart * 0.5) / Math.max(0.2, speed * c.curtainGrow)));
+    const snapT = committed ? saturate(since / Math.max(0.02, c.curtainSnapTime)) : 0;
+    const fallStart = c.curtainSnapTime * 0.5;
+    const fall = committed ? Easing.inQuad(saturate((since - fallStart) / Math.max(0.05, c.curtainFallTime))) : 0;
+    const hinge = c.curtainHinge < 0 ? -1 : 1;
+    const skew = c.curtainSkew * (committed ? -1 : 1 - 2 * this.u);
+    cu.uCenter.value.copy(this.origin).addScaledVector(this.direction, at);
+    cu.uDir.value.copy(this.direction);
+    cu.uSide.value.copy(this.side);
+    cu.uGrow.value = committed ? 1 : grow;
+    cu.uYaw.value = (skew + (committed ? c.curtainSnapYaw * Easing.outBack(snapT) : 0)) * -hinge;
+    cu.uFall.value = fall;
+    cu.uSnap.value = committed ? c.curtainSnapCrack * Math.sin(Math.PI * saturate(since / Math.max(0.02, c.curtainSnapTime * 2))) : 0;
+    cu.uSeed.value = this._seed;
+    cu.uDissolve.value = 0;
+    this.curtain.visible = this.isActive && c.curtainOpacity > 0.01 && grow > 0.01 && fall < 0.995;
+    const bu = this.curtainBackMaterial.uniforms;
+    this.curtainBackMaterial.userData.sync();
+    bu.uCenter.value.copy(cu.uCenter.value).addScaledVector(this.direction, -c.curtainDepth);
+    bu.uDir.value.copy(cu.uDir.value);
+    bu.uSide.value.copy(cu.uSide.value);
+    bu.uGrow.value = cu.uGrow.value * 1.1;
+    bu.uYaw.value = cu.uYaw.value;
+    bu.uFall.value = Math.min(1, fall * 1.1);
+    bu.uSnap.value = cu.uSnap.value;
+    bu.uSeed.value = this._seed + 3.7;
+    bu.uDissolve.value = 0;
+    bu.uOpacity.value *= c.curtainBackOpacity;
+    this.curtainBack.visible = this.curtain.visible && c.curtainBackOpacity > 0.01 && c.curtainDepth > 0.01;
+
+    // The drift along the line, laid behind the curtain.
+    const dm = this.driftMaterial.userData.uniforms;
+    this.driftMaterial.userData.sync();
+    const start = Math.max(c.curtainStart, c.driftStart);
+    const ridgeLen = Math.max(0.5, L - start - 0.6);
+    const laid = committed ? 1 : saturate((at - 0.7 - start) / ridgeLen);
+    dm.uReveal.value = laid;
+    dm.uSlump.value = committed ? c.driftSlump * Easing.outQuad(saturate(since / life)) : 0;
+    const sink = committed && fadeT > c.driftSinkAt ? Easing.inQuad(saturate((fadeT - c.driftSinkAt) / Math.max(0.05, 2 - c.driftSinkAt))) : 0;
+    dm.uSink.value = sink * 1.3 * Math.max(c.driftHeight, c.moundHeight);
+    const shadow = c.driftShadow >= 0.5;
+    this.ridge.position.copy(this.origin).addScaledVector(this.direction, start);
+    this.ridge.quaternion.setFromUnitVectors(_zAxis, this.direction);
+    this.ridge.scale.set(c.driftWidth, c.driftHeight, ridgeLen);
+    this.ridge.castShadow = shadow;
+    this.ridge.visible = this.isActive && laid > 0.005 && sink < 0.999;
+
+    // The heap over the group, piled up as the curtain comes down.
+    const pile = committed ? Easing.outBack(saturate((since - fallStart - c.curtainFallTime * 0.4) / Math.max(0.05, c.moundRise))) : 0;
+    this.pointAt(1, this.mound.position);
+    this.mound.quaternion.setFromUnitVectors(_zAxis, this.direction);
+    this.mound.scale.set(c.moundSize, Math.max(0.001, c.moundHeight * pile), c.moundSize);
+    this.mound.castShadow = shadow;
+    this.mound.visible = this.isActive && pile > 0.01 && sink < 0.999;
+    if (committed && !this._slammed && fall > 0.85) {
+      this._slammed = true;
+      this._slam();
+    }
+  }
+
+  /** The curtain slams down over the group: a second punch and a roll of dust. */
+  _slam() {
+    const c = settings[ID];
+    const g = settings.global;
+    const power = g.explosionIntensity;
+    this.ctx.shake.add(c.slamShake * power * g.cameraShake, 5, 16);
+    this.lightBoost += c.impactLight * 0.35 * power;
+    this.pointAt(1, _end);
+    const n = Math.round(c.slamDust * g.particleCount);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / Math.max(1, n)) * Math.PI * 2 + this._seed;
+      _dir.set(Math.cos(ang), 0.18, Math.sin(ang));
+      _hem.copy(_end).addScaledVector(_dir, 0.8 + Math.random() * 1.6).setY(0.3);
+      this._fillEmit(_hem, 0.5, _dir, c.dustSpeed * 1.6, 0.35, c.hemSize * 1.2, c.dustLife * 2, 0.4);
+      this.dust.emit(1, _emit);
+    }
+  }
+
+  /**
+   * Dust rolled out of the curtain's hem along the floor while it runs; after
+   * the slam a pall smoking off the drift and the heap, and grains slipping
+   * down the heap.
+   */
+  _pall(dt, strength, committed) {
+    const c = settings[ID];
+    const g = settings.global;
+    if (!committed) {
+      const at = this._curtainAt();
+      const n = Math.round(this.hemEmitter.tick(dt, c.hemDust * strength) * g.particleCount);
+      for (let i = 0; i < n; i++) {
+        const v = Math.random() * 2 - 1;
+        _hem.copy(this.origin).addScaledVector(this.direction, at + 0.2 + Math.random() * 0.6).addScaledVector(this.side, v * c.curtainWidth * 0.55);
+        // Rolling out under and ahead of the hem at varied heights.
+        _hem.y = 0.1 + Math.random() * Math.random() * 0.9;
+        _dir.copy(this.direction).multiplyScalar(0.8).addScaledVector(this.side, v * 0.7).setY(0.04);
+        this._fillEmit(_hem, 0.3, _dir, c.dustSpeed, 0.4, c.hemSize, c.dustLife * 1.5, 0.3);
+        this.dust.emit(1, _emit);
+      }
+      return;
+    }
+    const L = this.length;
+    const n = Math.round(this.pallEmitter.tick(dt, c.pallRate * strength) * g.particleCount);
+    for (let i = 0; i < n; i++) {
+      const onMound = Math.random() < 0.55;
+      if (onMound) {
+        const ang = Math.random() * Math.PI * 2;
+        const r = Math.random() * 2.2 * c.moundSize;
+        this.pointAt(1, _hem);
+        _hem.x += Math.cos(ang) * r;
+        _hem.z += Math.sin(ang) * r;
+        _hem.y = 0.5 * c.moundHeight;
+      } else {
+        const d = c.curtainStart + Math.random() * Math.max(0.5, L - c.curtainStart - 1);
+        _hem.copy(this.origin).addScaledVector(this.direction, d).addScaledVector(this.side, (Math.random() - 0.5) * 2);
+        _hem.y = 0.35 * c.driftHeight;
+      }
+      _dir.set((Math.random() - 0.5) * 0.6, 1, (Math.random() - 0.5) * 0.6);
+      this._fillEmit(_hem, 0.4, _dir, c.pallRise, 0.5, c.pallSize, c.dustLife * 2.4, 0.2);
+      this.dust.emit(1, _emit);
+    }
+    const t = Math.round(this.trickleEmitter.tick(dt, c.trickleRate * strength) * g.particleCount);
+    for (let i = 0; i < t; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      this.pointAt(1, _hem);
+      _hem.x += Math.cos(ang) * 1.2 * c.moundSize;
+      _hem.z += Math.sin(ang) * 1.2 * c.moundSize;
+      _hem.y = 0.6 * c.moundHeight;
+      _dir.set(Math.cos(ang), -0.3, Math.sin(ang));
+      this._fillEmit(_hem, 0.3, _dir, 1.2, 0.3, c.chipSize, c.chipLife, 4);
+      this.chips.emit(1, _emit);
+    }
   }
 
   _palette() {
@@ -789,6 +1022,7 @@ export class LoessCurtainAbility extends Ability {
     this._pose(false, 0);
     this._palette();
     this._shed(dt, 0.35 + 0.65 * this._state.grow);
+    this._pall(dt, 1, false);
     this.trail.tick(dt, this._state.along, this._state, c.wakeSpacing);
     if (WHEN === 'travel' || WHEN === 'part' || WHEN === 'late') this._strike(false);
     this._updateMarks(dt);
@@ -796,6 +1030,7 @@ export class LoessCurtainAbility extends Ability {
   }
 
   onImpact() {
+    this._beatAt = this.age;
     this._beat();
     if (WHEN === 'commit' || WHEN === 'part') this._strike(true);
   }
@@ -808,6 +1043,7 @@ export class LoessCurtainAbility extends Ability {
     this._pose(true, t);
     this._palette();
     this._shed(dt, fade * 0.7);
+    this._pall(dt, Math.max(0, 1 - Math.max(0, t - 1) * 1.2), true);
     this.trail.tick(dt, 1, this._state, c.wakeSpacing);
     if (WHEN === 'return') this._strike(false);
     if (!this._settled && t > c.aftershockAt) {
@@ -830,6 +1066,10 @@ export class LoessCurtainAbility extends Ability {
     this.voice.visible = false;
     this.lens.visible = false;
     this.ground.visible = false;
+    this.curtain.visible = false;
+    this.curtainBack.visible = false;
+    this.ridge.visible = false;
+    this.mound.visible = false;
     this.detail.hide();
     this.rig.hide();
     this.trail.hide();
@@ -850,6 +1090,12 @@ export class LoessCurtainAbility extends Ability {
     this.lensMaterial.dispose();
     this.groundMaterial.dispose();
     this.voiceMaterial.dispose();
+    this.curtainGeometry.dispose();
+    this.curtainMaterial.dispose();
+    this.curtainBackMaterial.dispose();
+    this.ridgeGeometry.dispose();
+    this.moundGeometry.dispose();
+    this.driftMaterial.dispose();
     super.dispose();
   }
 }
@@ -1042,6 +1288,56 @@ export function buildEditor(gui, c, Editor) {
   R(trail, c, 'wakeRadius', 0, 4, 0.01, 'wake decal (m)');
   R(trail, c, 'wakeLife', 0.05, 6, 0.05, 'wake life (s)');
   R(trail, c, 'wakeChips', 0, 40, 1, 'wake chips');
+
+  const curtain = folder.addFolder('15 · The curtain');
+  R(curtain, c, 'curtainWidth', 0.5, 14, 0.05, 'width (m)');
+  R(curtain, c, 'curtainHeight', 0.3, 8, 0.05, 'height (m)');
+  R(curtain, c, 'curtainStart', 0, 6, 0.05, 'rises at (m)');
+  R(curtain, c, 'curtainGrow', 0.02, 1.5, 0.01, 'rise (s)');
+  R(curtain, c, 'curtainPleat', 0, 1.5, 0.01, 'pleat depth (m)');
+  R(curtain, c, 'curtainPleats', 0, 20, 0.5, 'pleats');
+  R(curtain, c, 'curtainBelly', -2, 2, 0.01, 'belly (m)');
+  R(curtain, c, 'curtainFray', 0, 1.5, 0.01, 'ragged top');
+  R(curtain, c, 'curtainChurn', 0, 4, 0.01, 'boil');
+  R(curtain, c, 'curtainSkew', -1.5, 1.5, 0.01, 'skew (rad)');
+  R(curtain, c, 'curtainSnapYaw', -3, 3, 0.01, 'snap (rad)');
+  R(curtain, c, 'curtainSnapTime', 0.02, 1, 0.01, 'snap (s)');
+  R(curtain, c, 'curtainSnapCrack', 0, 1.5, 0.01, 'crack (m)');
+  R(curtain, c, 'curtainFallTime', 0.05, 2, 0.01, 'fall (s)');
+  R(curtain, c, 'curtainHinge', -1, 1, 2, 'hinge end');
+  R(curtain, c, 'curtainLit', 0, 2, 0.01, 'sun modelling');
+  R(curtain, c, 'curtainOpacity', 0, 1.5, 0.01, 'opacity');
+  R(curtain, c, 'curtainDepth', 0, 4, 0.01, 'second wall behind (m)');
+  R(curtain, c, 'curtainBackOpacity', 0, 1.5, 0.01, 'second wall opacity');
+  curtain.addColor(c, 'colorSiltCore').name('sunlit');
+  curtain.addColor(c, 'colorSiltTint').name('pale');
+  curtain.addColor(c, 'colorSiltBody').name('ochre');
+  curtain.addColor(c, 'colorSiltDeep').name('hem');
+
+  const drift = folder.addFolder('16 · The drift');
+  R(drift, c, 'driftStart', 0, 8, 0.05, 'drift starts (m)');
+  R(drift, c, 'driftHeight', 0, 3, 0.01, 'drift height');
+  R(drift, c, 'driftWidth', 0.1, 3, 0.01, 'drift width');
+  R(drift, c, 'moundHeight', 0, 3, 0.01, 'heap height');
+  R(drift, c, 'moundSize', 0.1, 3, 0.01, 'heap spread');
+  R(drift, c, 'moundRise', 0.02, 2, 0.01, 'heap rise (s)');
+  R(drift, c, 'driftSlump', 0, 0.9, 0.01, 'settle');
+  R(drift, c, 'driftSinkAt', 1, 1.95, 0.01, 'sinks at');
+  R(drift, c, 'driftRough', 0, 1, 0.01, 'roughness');
+  R(drift, c, 'driftShadow', 0, 1, 1, 'cast shadow');
+  drift.addColor(c, 'colorDriftA').name('crest');
+  drift.addColor(c, 'colorDriftB').name('body');
+  drift.addColor(c, 'colorDriftC').name('trough');
+
+  const pall = folder.addFolder('17 · The pall');
+  R(pall, c, 'hemDust', 0, 500, 1, 'hem dust / s');
+  R(pall, c, 'hemSize', 0.05, 4, 0.01, 'hem puff size');
+  R(pall, c, 'slamDust', 0, 300, 1, 'slam dust');
+  R(pall, c, 'slamShake', 0, 2, 0.01, 'slam punch');
+  R(pall, c, 'pallRate', 0, 300, 1, 'pall / s');
+  R(pall, c, 'pallSize', 0.05, 4, 0.01, 'pall puff size');
+  R(pall, c, 'pallRise', 0, 5, 0.01, 'pall rise (m/s)');
+  R(pall, c, 'trickleRate', 0, 300, 1, 'grains / s');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

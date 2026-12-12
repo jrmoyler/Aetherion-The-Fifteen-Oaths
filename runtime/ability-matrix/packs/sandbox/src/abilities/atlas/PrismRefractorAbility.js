@@ -1,5 +1,6 @@
 import { Color, Mesh, Quaternion, Vector3 } from 'three';
 import { Ability, AbilityPhase } from '../Ability.js';
+import { createBenchRig, updateBenchRig } from './RefractorBenchRig.js';
 import {
   createPrismGeometry,
   createSegmentRibbonGeometry,
@@ -155,6 +156,9 @@ export class PrismRefractorAbility extends Ability {
     this.prism.renderOrder = 14;
     this.prism.visible = false;
     this.group.add(this.prism);
+    // The machine the prism is clamped into (hard-surface tech silhouette).
+    this.bench = createBenchRig();
+    this.group.add(this.bench.root);
 
     /* ---- layers 3, 4: beams and their sigils ---- */
     this.beams = [];
@@ -418,6 +422,7 @@ export class PrismRefractorAbility extends Ability {
     this.position.copy(this._hand);
     this.lance.visible = true;
     this.prism.visible = false;
+    this.bench.root.visible = false;
     this.path.visible = false;
     this.scar.visible = false;
     this.pool.visible = false;
@@ -890,6 +895,18 @@ export class PrismRefractorAbility extends Ability {
     cs.seed = this._seed;
     this.crystalMaterial.userData.sync(cs);
     this.prism.visible = cs.shatter < 0.999;
+    updateBenchRig(this.bench, {
+      x: this._prismPoint.x,
+      z: this._prismPoint.z,
+      centreY: this._prismPoint.y,
+      form: cs.form,
+      shatter: cs.shatter,
+      dt,
+      time: frame.uTime.value,
+      armed: struck && !this._shattered,
+      strikeAge: this._strikeAge,
+      beams: this.beams
+    });
 
     /* --- the lens --- */
     const ws = this._warpState;
@@ -1018,6 +1035,7 @@ export class PrismRefractorAbility extends Ability {
   onDestroy() {
     this.lance.visible = false;
     this.prism.visible = false;
+    this.bench.root.visible = false;
     this.path.visible = false;
     this.scar.visible = false;
     this.pool.visible = false;
@@ -1040,6 +1058,7 @@ export class PrismRefractorAbility extends Ability {
     this.floorGeometry.dispose();
     this.quadGeometry.dispose();
     this.prism.geometry.dispose();
+    this.bench.dispose();
     this.lanceMaterial.dispose();
     this.crystalMaterial.dispose();
     for (const beam of this.beams) {

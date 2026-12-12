@@ -195,7 +195,7 @@ const CLOUD_FRAGMENT = /* glsl */ `
     float fres = pow(1.0 - abs(dot(N, V)), 2.5);
 
     float roil = fbm4(vLocal * 0.55 + vec3(0.0, -uChurn, uSeed)) * 0.5 + 0.5;
-    vec3 col = mix(uColorMid, uColorTop, smoothstep(-0.2, 0.7, N.y));
+    vec3 col = mix(uColorMid, uColorTop, smoothstep(-0.2, 0.7, N.y)) * (0.72 + 0.28 * roil);
     col *= 0.7 + 0.6 * roil;
 
     // The belly is lit from inside: throbs wander through it.

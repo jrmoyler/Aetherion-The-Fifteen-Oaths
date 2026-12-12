@@ -129,10 +129,11 @@ const WALL_FRAGMENT = /* glsl */ `
     float foam = smoothstep(0.2, 0.7, snoise(vec3(vA * 90.0, vY * 6.0, uTime * 3.0 + vVoice))) * crest;
     float heat = clamp(vY * 0.5 + streak * 0.35 + crest * 0.5, 0.0, 1.0);
     vec3 col = gradient4(uColorA, uColorB, uColorC, uColorD, 1.0 - heat) * uGlow;
-    col += uColorA * (crest * uCrestGlow * 0.5 + foam * uCrestGlow * 0.6) + uColorB * fres;
-    float a = uOpacity * mix(0.35, 1.0, vY) * smoothstep(0.0, 0.1, vY) + crest * 0.3;
+    col += uColorA * (crest * uCrestGlow * 0.19 + foam * uCrestGlow * 0.38) + uColorB * fres;
+    float a = uOpacity * mix(0.24, 0.78, vY) * smoothstep(0.0, 0.1, vY) + crest * 0.12;
     a *= 1.0 - smoothstep(0.85, 1.0, vK);
     if (a < 0.004) discard;
+    col *= mix(vec3(.39,.56,.32), vec3(1.08), clamp(foam + crest * .44 + fres * .31, 0.0, 1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(a, 0.0, 1.0));
   }
 `;
@@ -328,7 +329,7 @@ const FONT_FRAGMENT = /* glsl */ `
     float fres = pow(1.0 - facing, 2.5);
     float swirl = fbm3(vP * 2.2 + vec3(0.0, -uTime * 1.2, uSeed)) * 0.5 + 0.5;
     vec3 col = mix(uColorC, uColorB, swirl) * (0.6 + 0.6 * facing);
-    col += uColorA * (pow(facing, 3.0) * (0.6 + uHeave) + fres * 0.8) * uGlow;
+    col += uColorA * (pow(facing, 6.0) * (0.14 + 0.30 * uHeave) + fres * 0.40) * uGlow;
     float spec = pow(max(dot(reflect(-V, N), normalize(uLightDir)), 0.0), 40.0);
     col += vec3(spec * 1.5);
     float a = (0.82 + 0.18 * fres) * uFade;

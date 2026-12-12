@@ -59,8 +59,8 @@ export class ExpansionAtmosphere {
     const r=Math.max(.2,Math.min(5,Number.isFinite(radius)?radius:1.5));
     const modes={cosmic:BurstMode.STORM,poison:BurstMode.AIR,shadow:BurstMode.AIR,light:BurstMode.STORM,holy:BurstMode.AIR,gravity:BurstMode.EARTH,void:BurstMode.AIR};
     const marks={cosmic:DecalType.ARC,poison:DecalType.DUSTRING,shadow:DecalType.SHOCKWAVE,light:DecalType.ARC,holy:DecalType.SHOCKWAVE,gravity:DecalType.CRACK,void:DecalType.SHOCKWAVE};
-    this.ctx.bursts?.spawn(modes[this.key]??BurstMode.AIR,this.point,{radius:.12,endRadius:r,life:.55,intensity:.55,opacity:.6,colorA:this.colors[0],colorB:this.colors[1],colorC:this.colors[2]});
-    this.ctx.decals?.spawn(marks[this.key]??DecalType.SHOCKWAVE,this.point,{radius:r,life:.7,intensity:.65,width:.06,colorA:this.colors[0],colorB:this.colors[1]});
+    this.ctx.bursts?.spawn(modes[this.key]??BurstMode.AIR,this.point,{radius:.16,endRadius:r,life:.68,intensity:.85,opacity:.85,colorA:this.colors[0],colorB:this.colors[1],colorC:this.colors[2]});
+    this.ctx.decals?.spawn(marks[this.key]??DecalType.SHOCKWAVE,this.point,{radius:r,life:1.35,intensity:.95,width:.095,colorA:this.colors[0],colorB:this.colors[1]});
   }
 }
 

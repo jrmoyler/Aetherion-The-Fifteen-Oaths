@@ -1,5 +1,6 @@
 import { ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Shape, SphereGeometry, Vector2, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { installVoidIdentity } from '../void-identity/VoidRigs.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
@@ -188,6 +189,8 @@ export function createPendulumArmGeometry() {
 export class RiftPendulumAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Void identity: black hollows, tears and eaten edges replace the generic rig's look.
+    installVoidIdentity(this, 'pendulum');
   }
 
   get handlesOwnHits() {

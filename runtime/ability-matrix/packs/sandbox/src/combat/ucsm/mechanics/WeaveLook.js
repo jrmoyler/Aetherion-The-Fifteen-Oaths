@@ -26,90 +26,106 @@ export const WEAVE_LOOK = {
   exitTime: 0.3, // s an anchor / link takes to burn out once its combat record is gone
 
   /* --- Hero ribbons (anchor helix + link braid, one shared shader) ----- */
-  ribbonOpacity: 0.78,
-  ribbonGlow: 1.35, // HDR multiplier; > 1 is what bloom picks up
-  ribbonFlow: 2.4, // filament scroll speed along the ribbon (1/s)
-  ribbonFilaments: 18, // filament count along a unit ribbon
+  ribbonOpacity: 0.92,
+  ribbonGlow: 1.95, // HDR multiplier; > 1 is what bloom picks up
+  ribbonFlow: 2.6, // filament scroll speed along the ribbon (1/s)
+  ribbonFilaments: 20, // filament count along a unit ribbon
   ribbonNoise: 0.55, // 0..1 how much simplex noise breaks the filaments up
   ribbonNoiseScale: 3.2, // noise frequency along the ribbon
   ribbonSway: 0.04, // m of lateral breathing; capped at 0.04 so links stay inside their capsule
   ribbonEdge: 0.6, // 0..1 softness of the ribbon's long edges
 
   /* --- Ground sigil under each anchor ---------------------------------- */
-  sigilRadius: 0.95, // m, the rosette's outer radius
-  sigilOpacity: 0.72,
-  sigilGlow: 1.15,
-  sigilSpin: 0.22, // turns per second of the rune bands (0 in reduced motion)
-  sigilRunes: 14, // rune notches around the band
+  sigilRadius: 1.55, // m, the rosette's outer radius
+  sigilOpacity: 0.94,
+  sigilGlow: 1.85,
+  sigilSpin: 0.24, // turns per second of the rune bands (0 in reduced motion)
+  sigilRunes: 16, // rune notches around the band
   sigilCountdown: 0.9, // 0..1 strength of the remaining-life arc around the rim
   sigilDamage: 0.8, // 0..1 how much a wounded anchor's sigil cracks and stutters
 
   /* --- Anchor motes (GPU points orbiting each pylon) ------------------- */
-  moteSize: 1.0, // × base point size
-  moteOpacity: 0.75,
-  moteRise: 1.6, // m the motes climb before they wrap
-  moteSwirl: 1.0, // × orbit speed
-  moteRadius: 0.55, // m orbit radius at the pylon foot
+  moteSize: 1.55, // × base point size
+  moteOpacity: 0.95,
+  moteRise: 2.35, // m the motes climb before they wrap
+  moteSwirl: 1.15, // × orbit speed
+  moteRadius: 0.72, // m orbit radius at the pylon foot
 
   /* --- Link motes (the twenty points scrolling along each braid) ------- */
-  linkMoteSize: 1.0, // × base point size
-  linkMoteOpacity: 0.75,
+  linkMoteSize: 1.5, // × base point size
+  linkMoteOpacity: 0.95,
 
   /* --- Link sparks (second point system riding each link) -------------- */
-  sparkSize: 1.0,
-  sparkOpacity: 0.85,
-  sparkSpeed: 1.0, // × travel speed along the link
-  sparkScatter: 0.8, // 0..1 how far sparks leave the braid (stays inside the capsule)
+  sparkSize: 1.45,
+  sparkOpacity: 1.0,
+  sparkSpeed: 1.15, // × travel speed along the link
+  sparkScatter: 0.85, // 0..1 how far sparks leave the braid (stays inside the capsule)
 
   /* --- Link ground strip ------------------------------------------------ */
-  scorchOpacity: 0.55,
-  scorchGlow: 0.9,
+  scorchOpacity: 0.88,
+  scorchGlow: 1.65,
   scorchNoise: 2.6, // noise frequency of the burnt / frosted / wet trail
 
   /* --- Cue shockwaves (break, expiry, chain, flood, quake, shatter) ---- */
-  shockWidth: 0.22, // 0..1 band width of the travelling ring
-  shockGlow: 1.6,
-  shockOpacity: 0.9,
-  shockGrowth: 0.35, // extra radius (× cue radius) the ring travels past its start
-  floodOpacity: 0.55, // the flooded triangle's fill
+  shockWidth: 0.25, // 0..1 band width of the travelling ring
+  shockGlow: 2.3,
+  shockOpacity: 0.95,
+  shockGrowth: 0.42, // extra radius (× cue radius) the ring travels past its start
+  floodOpacity: 0.85, // the flooded triangle's fill
 
   /* --- Heat / air shimmer (screen-space distortion proxy) -------------- */
-  shimmerStrength: 0.5,
+  shimmerStrength: 0.65,
   shimmerScale: 2.2,
-  shimmerSpeed: 1.1,
-  shimmerHeight: 1.9, // m the shimmer column rises over a pylon
+  shimmerSpeed: 1.15,
+  shimmerHeight: 2.3, // m the shimmer column rises over a pylon
 
   /* --- Beats: camera, screen and light on the cue that lands ---------- */
   // Shake is trauma (0..1) handed to `app.shake.add`, which applies
   // settings.global.cameraShake itself. Flash is the screen-flash strength,
   // scaled by settings.global.explosionIntensity. A beat at 0 does nothing.
-  arriveShake: 0.04, // an anchor planting
-  breakShake: 0.18, // an anchor shattered by damage — the loudest weave beat
-  breakFlash: 0.32,
-  chainShake: 0.12, // storm arcs jumping between enemies
-  chainFlash: 0.22,
-  quakeShake: 0.3, // tectonic triangulation's quake
-  quakeFlash: 0.16,
-  burstShake: 0.08, // flood, shatter and draft
-  burstFlash: 0.12,
-  expireShake: 0.05, // an anchor running out of time
-  lightPunch: 5.0, // peak intensity of the point light thrown on break / burst
-  lightReach: 7.0, // m reach of that light (× settings.global.lightRadius)
-  decalLife: 1.6, // s the ground mark of a break / burst lingers
-  decalStrength: 0.9, // intensity of that mark
+  arriveShake: 0.07, // an anchor planting
+  breakShake: 0.22, // an anchor shattered by damage — the loudest weave beat
+  breakFlash: 0.36,
+  chainShake: 0.16, // storm arcs jumping between enemies
+  chainFlash: 0.26,
+  quakeShake: 0.34, // tectonic triangulation's quake
+  quakeFlash: 0.2,
+  burstShake: 0.12, // flood, shatter and draft
+  burstFlash: 0.16,
+  expireShake: 0.06, // an anchor running out of time
+  lightPunch: 7.5, // peak intensity of the point light thrown on break / burst
+  lightReach: 9.0, // m reach of that light (× settings.global.lightRadius)
+  decalLife: 1.9, // s the ground mark of a break / burst lingers
+  decalStrength: 1.0, // intensity of that mark
 
   /* --- Palettes: core → mid → edge → tail ------------------------------ */
+  voidA: '#edebfa', voidB: '#a48cc1', voidC: '#514156', voidD: '#27232d',
+  bloodA: '#fff0d3', bloodB: '#ec7968', bloodC: '#97393f', bloodD: '#4a1c27',
+  arcaneA: '#ffefdf', arcaneB: '#cf94ef', arcaneC: '#77558e', arcaneD: '#492d5c',
+  illusionA: '#e7fffd', illusionB: '#90d1c2', illusionC: '#447c86', illusionD: '#294853',
+  timeA: '#fff9d1', timeB: '#efcf75', timeC: '#ad8454', timeD: '#51442f',
+  motionA: '#f6ffdb', motionB: '#c0db69', motionC: '#838f42', motionD: '#384727',
+  techA: '#dcf4fd', techB: '#83c0d5', techC: '#52798d', techD: '#304053',
+  forceA: '#fff0cd', forceB: '#eea967', forceC: '#a66344', forceD: '#513c36',
+  soundA: '#eefffe', soundB: '#90e0db', soundC: '#638e99', soundD: '#263643',
+  natureA: '#e8ffb9', natureB: '#9bc978', natureC: '#427842', natureD: '#183b28',
+  poisonA: '#fff3bc', poisonB: '#c9d451', poisonC: '#949035', poisonD: '#354422',
+  lightA: '#fff7d5', lightB: '#ffb846', lightC: '#bb751c', lightD: '#6b4916',
+  holyA: '#fffff1', holyB: '#f9e0a5', holyC: '#af9168', holyD: '#585047',
+  cosmicA: '#ffebfa', cosmicB: '#e5a4cc', cosmicC: '#915b9a', cosmicD: '#322b57',
+  gravityA: '#e2e3ff', gravityB: '#9cacee', gravityC: '#565f99', gravityD: '#2e344d',
+  shadowA: '#a58aff', shadowB: '#6a3acc', shadowC: '#120a24', shadowD: '#2a1660',
   fireA: '#fff1c2', fireB: '#ffa13a', fireC: '#ff4a12', fireD: '#5a0f04',
-  frostA: '#f3fdff', frostB: '#a5e8ff', frostC: '#3fa7e6', frostD: '#0c2f55',
-  stormA: '#ffffff', stormB: '#c9bcff', stormC: '#7a5cff', stormD: '#241255',
+  frostA: '#c5efff', frostB: '#65c5ed', frostC: '#237fb6', frostD: '#0c2f55',
+  stormA: '#eee4ff', stormB: '#ae88ed', stormC: '#6546ae', stormD: '#241255',
   waterA: '#e9fbff', waterB: '#5fdcff', waterC: '#1a8fd0', waterD: '#062a4a',
   earthA: '#ffe7b0', earthB: '#e0a45e', earthC: '#8f5a2a', earthD: '#2a1709',
-  crystalA: '#ffffff', crystalB: '#e6ccff', crystalC: '#a46cff', crystalD: '#2d0f5a',
-  windA: '#f5fffb', windB: '#baf5df', windC: '#5fd1b8', windD: '#0f3d3a'
+  crystalA: '#f6dfff', crystalB: '#bf83d9', crystalC: '#8746b8', crystalD: '#2d0f5a',
+  windA: '#ddfff0', windB: '#74c7ac', windC: '#338f83', windD: '#0f3d3a'
 };
 
 /** Style order is the `character` index every weave shader branches on. */
-export const WEAVE_STYLES = Object.freeze(['fire', 'frost', 'storm', 'water', 'earth', 'crystal', 'wind']);
+export const WEAVE_STYLES = Object.freeze(['fire', 'frost', 'storm', 'water', 'earth', 'crystal', 'wind', 'sound', 'nature', 'poison', 'light', 'holy', 'cosmic', 'gravity', 'shadow', 'void', 'blood', 'arcane', 'illusion', 'time', 'motion', 'tech', 'force']);
 
 /**
  * One top-level folder in the house style: glyph + label, a sub-folder per

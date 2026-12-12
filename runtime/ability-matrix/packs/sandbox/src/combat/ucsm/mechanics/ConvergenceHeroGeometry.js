@@ -1,3 +1,5 @@
+import { WAVE_PALETTES, waveRibbons } from './ConvergenceWaveForms.js';
+import { CONVERGENCE_WAVE } from './ConvergenceWave.js';
 import {
   addMotes,
   bindVfx,
@@ -29,7 +31,7 @@ import {
  *    over the reaction disc.
  *  - hydrodynamic-synthesis — seven braided streams down the wave capsule and
  *    three curling crests standing up out of it.
- *  - elemental-lithification — a basalt spire, a ring of shards and a strata
+ *  - elemental-lithification — four glowing fracture veins and a strata
  *    band in each eruption disc.
  *  - prismatic-multiplication — three refracted strands per beam with prism
  *    facets riding each beam.
@@ -44,17 +46,19 @@ export const CONVERGENCE_HEROES = Object.freeze([
   'storm-catalyst',
   'hydrodynamic-synthesis',
   'elemental-lithification',
-  'prismatic-multiplication'
+  'prismatic-multiplication',
+  ...CONVERGENCE_WAVE.map(p=>p.uid.split('/').at(-1))
 ]);
 
 /** Core / edge colours of each hero (the live values are in CONVERGENCE_LOOK.palette). */
 export const CONVERGENCE_HERO_COLORS = Object.freeze({
+  ...Object.fromEntries(CONVERGENCE_WAVE.map(p=>[p.uid.split('/').at(-1),WAVE_PALETTES[p.element]])),
   'promethean-ignition': ['#ff842d', '#ff3d0c'],
-  'absolute-crystallization': ['#9adfff', '#e8fbff'],
+  'absolute-crystallization': ['#3578a4', '#8ac8d9'],
   'storm-catalyst': ['#b6a3ff', '#f0e8ff'],
-  'hydrodynamic-synthesis': ['#38bfff', '#c8f4ff'],
-  'elemental-lithification': ['#ce9a61', '#ffcf73'],
-  'prismatic-multiplication': ['#d1bbff', '#9ef3ff']
+  'hydrodynamic-synthesis': ['#177884', '#77ccbe'],
+  'elemental-lithification': ['#875333', '#e8a363'],
+  'prismatic-multiplication': ['#7546a0', '#6ac0bf']
 });
 
 /** How the motes over each hero move. */
@@ -177,13 +181,20 @@ function hydrodynamic(b) {
   }
 }
 
-/** Three eruption discs: spire, shard ring, strata band. */
+/** Three eruption discs: fracture veins and a strata band. */
 function lithification(b) {
   for (const z of [-2.5, 0, 2.5]) {
-    b.facet(0, 1.25, z, 0.74, 1.25, 0.5, z * 0.03, z);
-    for (let k = 0; k < 6; k++) {
-      const a = (k * Math.PI) / 3;
-      b.facet(Math.sin(a) * 0.67, 0.38, z + Math.cos(a) * 0.67, 0.2, 0.38, 0.14, 0.04, k);
+    // Amber veins mark the joints in the opaque basalt rather than covering
+    // its face with a second luminous rock.
+    for (let k = 0; k < 4; k++) {
+      const a = k * TAU / 4 + z;
+      const vein = [];
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11, r = 0.47 - 0.11 * t;
+        const bend = a + 0.11 * Math.sin(i * 2.1 + k);
+        vein.push([Math.cos(bend) * r, 0.12 + 1.52 * t, z + Math.sin(bend) * r]);
+      }
+      b.ribbon(vein, 0.022, 'xy');
     }
     const band = [];
     for (let i = 0; i <= 24; i++) {
@@ -212,6 +223,7 @@ function prismatic(b) {
 }
 
 const AUTHORS = {
+  ...Object.fromEntries(CONVERGENCE_WAVE.map(p=>[p.uid.split('/').at(-1),b=>waveRibbons(p.element,b)])),
   'promethean-ignition': promethean,
   'absolute-crystallization': crystallization,
   'storm-catalyst': storm,
@@ -244,7 +256,9 @@ export function addConvergenceHero(v, group, uid) {
   const [core, edge] = CONVERGENCE_HERO_COLORS[slug];
   const identity = CONVERGENCE_HEROES.indexOf(slug);
   const life = group.userData.convergenceLife ?? 1.8;
-  const strength = group.userData.convergenceStrength ?? 1;
+  const strength = (group.userData.convergenceStrength ?? 1) *
+    (CONVERGENCE_WAVE.some(p=>p.uid===uid)?0.48:1) *
+    ({ 'absolute-crystallization': 0.28, 'hydrodynamic-synthesis': 0.57, 'prismatic-multiplication': 0.50 }[slug] ?? 1);
   const key = `convergenceHero:${slug}`;
   const material = `convergenceHeroMaterial:${slug}`;
   const dots = `convergenceMotes:${slug}`;
@@ -255,7 +269,7 @@ export function addConvergenceHero(v, group, uid) {
   );
   poolGeometry(v, dots, () => createMoteGeometry(v.geo[key].getAttribute('position'), HERO_MOTES));
   poolMaterial(v, dotMat, () =>
-    createMoteMaterial({ clock: v.terrainTime, tint: core, tintB: edge, style: MOTE_STYLES[slug], paletteKey: slug })
+    createMoteMaterial({ clock: v.terrainTime, tint: core, tintB: edge, style: MOTE_STYLES[slug] ?? MOTE_STYLE.RISE, paletteKey: slug })
   );
   const hero = v.mesh(key, material, group);
   hero.name = key;

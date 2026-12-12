@@ -105,7 +105,7 @@ const BODY_FRAGMENT = /* glsl */ `
     float field = abs(sin(vWorld.x * 15.00 + uTime * 1.67) - sin(vWorld.z * 2.39 - uTime * 1.67));
     float rad = length(vUv - 0.5);
     float ring = abs(fract(rad * 15.00 - uTime * 1.67) - 0.5);
-    float carved = smoothstep(0.42, 0.04, ring) + 0.40 * field;
+    float carved = (1.0 - smoothstep(0.04, 0.42, ring)) + 0.40 * field;
     vec3 col = mix(uColorA, uColorB, abs(sin(vLocal * 9.0 + uTime)));
     col = mix(col, uColorC, 1.0 - carved);
     col *= 1.0 + uPhrase * 0.18;
@@ -207,7 +207,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = abs(sin(ang * 3.0 + uTime * 0.50)) * smoothstep(1.0, 0.2, rad);
+    float pat = abs(sin(ang * 3.0 + uTime * 0.50)) * (1.0 - smoothstep(0.2, 1.0, rad));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -873,11 +873,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = abs(sin(along * 2.0 + uTime)) * smoothstep(0.6, 0.0, x);
+    float seam = abs(sin(along * 2.0 + uTime)) * (1.0 - smoothstep(0.0, 0.6, x));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1081,6 +1081,7 @@ const BLADE_FRAGMENT = /* glsl */ `
     float rim = smoothstep(0.82, 1.0, vEdge);
     col += mix(uColorBody * 1.4, uColorCore * 1.5, uHeat) * rim * uEdgeGlow * (0.6 + 0.4 * uHeat) * uShaderIntensity;
     col += uColorCore * bite * 2.5;
+    col *= mix(vec3(.56,.48,.68), vec3(1.10), clamp(film * .42 + rim + spec * .38, 0.0, 1.0));
     gl_FragColor = vec4(col * uGlobalGlow, 1.0);
   }
 `;

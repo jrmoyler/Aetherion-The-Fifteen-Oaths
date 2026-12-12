@@ -203,7 +203,7 @@ export class DetailLayer {
       const frac = (i + 0.5) / n;
       const s = zone ? 1 : frac;
       const appear = zone ? saturate((st.grow - frac * 0.5) * 2) : saturate((st.along - s) * 12 + 0.2);
-      const size = c.detailSize * (1 + (r3 - 0.5) * 2 * c.detailSizeJitter);
+      const size = c.detailSize * 1.24 * (1 + (r3 - 0.5) * 2 * c.detailSizeJitter);
       let scale = size * ease(appear) * life;
       const a = (r1 + frac * GOLDEN) * TAU;
 

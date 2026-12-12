@@ -4,6 +4,23 @@ import { damp } from '../utils/math.js';
 
 const POOL_SIZE = 6;
 
+// All six lights stay in the shader, including released lights. A NaN in
+// just one RGB/position uniform can poison the sum of PBR lighting even at
+// zero intensity. Reset every uploaded field together.
+function extinguish(entry) {
+  entry.target = 0;
+  entry.light.intensity = 0;
+  entry.light.position.set(0, 0, 0);
+  entry.light.color.setRGB(1, 1, 1);
+  entry.light.distance = 10;
+}
+
+function finiteLight({ position, color, distance, intensity }) {
+  return Number.isFinite(position.x) && Number.isFinite(position.y) && Number.isFinite(position.z)
+    && Number.isFinite(color.r) && Number.isFinite(color.g) && Number.isFinite(color.b)
+    && Number.isFinite(distance) && Number.isFinite(intensity);
+}
+
 /**
  * A fixed set of dynamic point lights shared by every ability.
  *
@@ -60,8 +77,13 @@ export class LightPool {
   /** Fade released lights out instead of cutting them. */
   update(dt) {
     for (const entry of this.lights) {
-      if (!entry.inUse && entry.light.intensity > 0.001) {
-        entry.light.intensity = damp(entry.light.intensity, 0, 0.0001, dt);
+      // Some packs mirror lights directly into a handle instead of using
+      // set(). Check after all producers have run and before the color pass.
+      if (!finiteLight(entry.light) || !Number.isFinite(entry.target)) {
+        extinguish(entry);
+      } else if (!entry.inUse && entry.light.intensity > 0) {
+        const value = damp(entry.light.intensity, 0, 0.0001, dt);
+        entry.light.intensity = value > 0.001 ? value : 0;
       }
     }
   }
@@ -69,8 +91,7 @@ export class LightPool {
   reset() {
     for (const entry of this.lights) {
       entry.inUse = false;
-      entry.target = 0;
-      entry.light.intensity = 0;
+      extinguish(entry);
     }
   }
 

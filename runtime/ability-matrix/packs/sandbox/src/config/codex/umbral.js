@@ -30,7 +30,7 @@ export default {
     castAnim: 'cast3', // which clip in `CAST_ANIMATIONS` the body throws
 
     /* --- light --- */
-    lightColor: '#c4b6ff',
+    lightColor: '#8a68ff',
     lightIntensity: 8, // rides the blade
     lightRadius: 9,
     lightFlicker: 0.25,
@@ -41,14 +41,14 @@ export default {
     bladeSize: 1.55, // radius of the crescent's circles, metres (≈ width / 2)
     bladeThickness: 1.0, // × the size, how thick the blade is
     edgeWidth: 0.035, // width of the glowing edge, × the size
-    edgeGlow: 6.0, // brightness of the razor edge (bloom > 1)
+    edgeGlow: 1.9, // brightness of the razor edge (bloom > 1)
     hamonGlow: 1.6, // the temper line a finger's width in
     bladeRim: 1.4, // fresnel rim on the black body
     bruise: 0.8, // the violet moving in the obsidian
     dissolveEdge: 0.08, // width of the burning lip as it forms and goes
     colorBlade: '#06040c',
     colorBruise: '#2a1660',
-    colorEdge: '#f2ecff',
+    colorEdge: '#b8a2ff',
     colorRim: '#9a7aff',
 
     /* ================================================================ */
@@ -71,9 +71,9 @@ export default {
     smearTime: 0.16, // seconds of swing the smear remembers
     smearMax: 1.6, // radians it can span at most
     smearDepth: 0.8, // how far in from the edge it reaches, × the size
-    smearGlow: 3.6,
+    smearGlow: 2.2,
     warpStrength: 0.9, // how hard the swing shoves the air
-    colorSmearA: '#ffffff', // the edge's track
+    colorSmearA: '#b8a2ff', // the edge's track
     colorSmearB: '#6a40ff', // the body of the smear
 
     /* ================================================================ */
@@ -94,7 +94,7 @@ export default {
     burstSize: 2.2, // the AIR shell, metres
     burstIntensity: 1.2,
     colorFlash: '#b49cff',
-    colorBurstA: '#ffffff',
+    colorBurstA: '#a98cff',
     colorBurstB: '#9a7aff',
     colorBurstC: '#2a1060',
     colorShockA: '#7a52ff',
@@ -132,7 +132,7 @@ export default {
     colorSmokeB: '#110c20',
     colorSmokeC: '#0a0714',
     colorSmokeD: '#04030a',
-    colorSparkA: '#ffffff',
+    colorSparkA: '#c2b0ff',
     colorSparkB: '#e2d6ff',
     colorSparkC: '#8a60ff',
     colorSparkD: '#2a1060',
@@ -169,7 +169,7 @@ export default {
     colorPoolDeep: '#030108',
     colorPoolBody: '#24104f',
     colorPoolVein: '#8a5cff',
-    colorWispA: '#f1eaff',
+    colorWispA: '#b8a2ff',
     colorWispB: '#a88cff',
     colorWispC: '#5a2fd0',
     colorWispD: '#1a0840'

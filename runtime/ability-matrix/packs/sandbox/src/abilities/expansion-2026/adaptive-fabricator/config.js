@@ -68,7 +68,7 @@ export default {
     /* ================================================================ */
     telegraphOpacity: 0.35, // how bright the landing circle is during travel
     floorOpacity: 0.75, // multiplier on the deployed scan disc
-    floorGlow: 0.85, // emissive strength of the disc — kept low: the sentry is the read, not the decal
+    floorGlow: 0.66, // emissive strength of the disc — kept low: the sentry is the read, not the decal
     floorColor: '#1c8fd0', // the scan field's body tone (saturated, not the pale core)
     gridScale: 3.2, // hex cells per metre-ish across the disc
     gridOpacity: 0.14, // weight of the hex grid
@@ -88,19 +88,19 @@ export default {
     /* ================================================================ */
     /* 3 · THE SENTRY (housing)                                          */
     /* ================================================================ */
-    housingScale: 1.9, // overall scale of the sentry (1 = 2.25 m to the emitter tips)
+    housingScale: 1.7, // overall scale of the sentry (1 = 2.25 m to the emitter tips)
     buildTime: 0.55, // seconds from the seed landing to fully assembled
     buildEdge: 0.09, // height of the glowing fabrication edge (× sentry)
     buildNoise: 0.18, // raggedness of that edge
     buildGlow: 3, // how hot the edge burns
-    metalColor: '#454a52', // housing plate colour — neutral gunmetal; the cyan lives in the energy, not the steel
-    trimColor: '#2a8fd0', // panel seams and rim light (saturated body stop, used sparingly)
+    metalColor: '#60707c', // housing plate colour — neutral gunmetal; the cyan lives in the energy, not the steel
+    trimColor: '#50a8c9', // panel seams and rim light (saturated body stop, used sparingly)
     panelScale: 3.2, // panel seams per metre
-    panelGlow: 0.14, // how bright the seams glow
+    panelGlow: 0.31, // how bright the seams glow
     rimPower: 2.5, // fresnel falloff on the housing
-    rimStrength: 0.1, // fresnel weight on the housing
+    rimStrength: 0.26, // fresnel weight on the housing
     shine: 1.5, // specular strength
-    grime: 0.45, // fbm grime darkening the plates
+    grime: 0.3, // fbm grime darkening the plates
 
     /* --- the head --- */
     headSpin: 0.6, // radians/second the head turns while scanning

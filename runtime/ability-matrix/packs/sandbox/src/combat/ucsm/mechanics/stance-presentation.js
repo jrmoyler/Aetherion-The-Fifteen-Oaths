@@ -1,3 +1,5 @@
+import { SOVEREIGN_ART } from './SovereignArt.js';
+import { addStanceRelease } from './StanceRelease.js';
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -7,6 +9,7 @@ import {
   IcosahedronGeometry,
   LatheGeometry,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   TorusGeometry,
   TubeGeometry,
   Vector2,
@@ -33,16 +36,15 @@ import { STANCE_HERO_COLORS } from './StanceHeroGeometry.js';
 /**
  * STANCE — the held sovereignty forms and their combat beats.
  *
- * A stance is a **state of the caster**: it follows them, slows them, drains
+ * A stance is a **state of the caster**: it follows them, modifies their speed, drains
  * sovereignty and banks absorbed impact. Its presentation therefore has two
  * parts with different jobs.
  *
  * ## The held rig (`stance` item, persistent, follows the caster)
  *
  *   1. **solid regalia** — `buildStanceRig`: the element's armour silhouette
- *      in the presentation's solid materials (a bronze crown of spikes, frost
- *      fins, conductor rings and bolts, water hoops and droplets, stone plates
- *      with bronze caps), animated by the presentation's orbit and beat hooks.
+ *      in pooled materials: a bronze crown, lapped glacier pauldrons, wound
+ *      field coils, black-pearl fins and braced basalt slabs.
  *   2. **accent forms** — seven element forms (flame sheet, crystal, bolt,
  *      water sheet, rock) circling the feet in the kit's surface shader.
  *   3. **mantle** — `StanceHeroGeometry.js`: the hero ribbons/facets worn on
@@ -80,34 +82,34 @@ import { STANCE_HERO_COLORS } from './StanceHeroGeometry.js';
 
 export const STANCE_LOOK = registerLook('stance', {
   /* --- surfaces (mantle, accents, beat forms, phase surfaces) --- */
-  glow: 1.0, // emissive multiplier (× global.glow)
+  glow: 1.5, // emissive multiplier (× global.glow)
   opacity: 1.0, // master alpha (× global.opacity)
-  fresnel: 1.0, // rim on the surfaces (× global.fresnel)
-  filamentSpeed: 0.9, // a held form breathes slower than a strike
+  fresnel: 1.4, // rim on the surfaces (× global.fresnel)
+  filamentSpeed: 1.05, // a held form breathes slower than a strike
   noiseScale: 1.0,
-  noiseAmount: 1.0,
+  noiseAmount: 1.05,
   dissolveEdge: 0.08,
   /* --- envelope (seconds) --- */
   introTime: 0.25, // mantle / beat reveal
   outroTime: 0.22, // beat exit (never more than 70% of a beat's life)
   exitTime: 0.25, // held rig dissolve / sink before the stance runs out
   /* --- motes --- */
-  moteSize: 1.0,
-  moteSpeed: 1.0,
+  moteSize: 1.45,
+  moteSpeed: 1.15,
   moteDensity: 1.0,
   /* --- floor marks --- */
-  groundOpacity: 0.6,
-  groundGlow: 1.0,
+  groundOpacity: 0.88,
+  groundGlow: 1.55,
   /* --- shockwave --- */
-  shockTime: 0.3,
-  shockWidth: 0.12,
-  warp: 0.9,
+  shockTime: 0.34,
+  shockWidth: 0.18,
+  warp: 1.15,
   /* --- beat feedback at finisher weight; block × 0.3, reversal × 0.6 --- */
-  shakeAmount: 0.26, // camera trauma (× global.cameraShake × explosionIntensity)
-  shakeTime: 0.35, // seconds for the shake to settle
-  flashStrength: 0.24, // screen flash in the element's edge colour
-  lightIntensity: 7, // point-light punch (× global.lightIntensity)
-  lightRadius: 9, // its reach in metres (× global.lightRadius)
+  shakeAmount: 0.3, // camera trauma (× global.cameraShake × explosionIntensity)
+  shakeTime: 0.38, // seconds for the shake to settle
+  flashStrength: 0.28, // screen flash in the element's edge colour
+  lightIntensity: 10, // point-light punch (× global.lightIntensity)
+  lightRadius: 11.5, // its reach in metres (× global.lightRadius)
   /* --- palette: per stance (mantle) and per element (beats) --- */
   palette: {
     ...Object.fromEntries(Object.entries(STANCE_HERO_COLORS).map(([slug, [core, edge]]) => [slug, { core, edge }])),
@@ -157,10 +159,11 @@ export function buildStanceEditor(gui, Editor, c = STANCE_LOOK) {
 /* ------------------------------------------------------------------------ */
 
 const TAU = Math.PI * 2;
-const ELEMENTS = ['fire', 'frost', 'storm', 'water', 'earth', 'force'];
-const ELEMENT_MATERIAL = { fire: 'stanceFire', frost: 'stanceFrost', storm: 'stanceStorm', water: 'stanceWater', earth: 'stanceEarth', force: 'stanceForce' };
-const ELEMENT_FORM = { fire: 'stanceFlameSheet', frost: 'stanceCrystal', storm: 'stanceBolt', water: 'stanceWaterSheet', earth: 'stanceRock', force: 'shield' };
+const ELEMENTS = ['fire', 'frost', 'storm', 'water', 'earth', 'force', ...Object.keys(SOVEREIGN_ART)];
+const ELEMENT_MATERIAL = { ...Object.fromEntries(Object.keys(SOVEREIGN_ART).map(el => [el, 'stance:'+el])), fire: 'stanceFire', frost: 'stanceFrost', storm: 'stanceStorm', water: 'stanceWater', earth: 'stanceEarth', force: 'stanceForce' };
+const ELEMENT_FORM = { ...Object.fromEntries(Object.entries(SOVEREIGN_ART).map(([el, spec]) => [el, spec.accent])), crystal:'stanceCrystal', wind:'stanceNacrePlate', sound:'stanceSpike', nature:'stanceBasaltPlate', poison:'stanceNacrePlate', light:'stanceSpike', holy:'stanceNacrePlate', fire: 'stanceFlameSheet', frost: 'stanceCrystal', storm: 'stanceBolt', water: 'stanceWaterSheet', earth: 'stanceRock', force: 'shield' };
 const ELEMENT_GROUND = {
+  ...Object.fromEntries(Object.entries(SOVEREIGN_ART).map(([el,spec]) => [el, GROUND_PATTERN[spec.ground]])),
   fire: GROUND_PATTERN.SCORCH,
   frost: GROUND_PATTERN.RIME,
   storm: GROUND_PATTERN.ARC,
@@ -171,7 +174,7 @@ const ELEMENT_GROUND = {
 /** Weight of each beat's shake / flash / light, relative to the finisher. */
 const BEAT_WEIGHT = { block: 0.3, reversal: 0.6, finisher: 1 };
 /** Boundary ring colours: crisp and flat, because it is a gameplay readout. */
-const BOUNDARY = { fire: 0xff8a2f, frost: 0x8deaff, storm: 0xcbb4ff, water: 0x37c9ed, earth: 0xc99154, force: 0x95e9fa };
+const BOUNDARY = { ...Object.fromEntries(Object.entries(SOVEREIGN_ART).map(([el,spec]) => [el,spec.palette[0]])), fire: 0xff8a2f, frost: 0x8deaff, storm: 0xcbb4ff, water: 0x37c9ed, earth: 0xc99154, force: 0x95e9fa };
 
 /**
  * Two individually sculpted sheets: a curling flame and a flowing water
@@ -200,6 +203,29 @@ function sheet(style) {
   return g;
 }
 
+// Cross-sections run from the pointed hem to the shoulder. A raised central
+// spine and turned-back edges make the plates readable under arena lighting.
+function armorPlate(widths, ridge, sweep) {
+  const vertices = [], indices = [];
+  for (let row = 0; row < widths.length; row++) {
+    const t = row / (widths.length - 1);
+    for (const across of [-1, -0.68, 0, 0.68, 1]) {
+      const curl = (1 - Math.abs(across)) * ridge + Math.sin(t * Math.PI) * 0.12;
+      vertices.push(across * widths[row], t - 0.5, curl + sweep * t * t);
+    }
+    if (row === 0) continue;
+    for (let col = 0; col < 4; col++) {
+      const a = (row - 1) * 5 + col;
+      indices.push(a, a + 1, a + 5, a + 1, a + 6, a + 5);
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /**
  * Shared per-view assets, built once with the presentation: no per-cast
  * geometry or material to leak. Element materials are the kit's surface
@@ -211,10 +237,20 @@ export function initStanceResources(view) {
     view.geo[name] = value;
     view.resources.push(value);
   };
+  addGeo('stanceGlacierPlate', armorPlate([0.04, 0.21, 0.37, 0.34, 0.17], 0.18, -0.08));
+  addGeo('stanceNacrePlate', armorPlate([0.03, 0.16, 0.28, 0.38, 0.24, 0.09], 0.14, -0.16));
+  addGeo('stanceBasaltPlate', armorPlate([0.1, 0.34, 0.4, 0.38, 0.28], 0.24, -0.06));
+  for (const [key, color, roughness, metalness] of [
+    ['stanceGlacialSteel', 0x1e4964, 0.32, 0.64],
+    ['stanceBlackPearl', 0x0d3443, 0.25, 0.67],
+    ['stanceBasalt', 0x383337, 0.78, 0.15]
+  ]) {
+    poolMaterial(view, key, () => new MeshStandardMaterial({ color, roughness, metalness, emissive: color, emissiveIntensity: 0.3, side: DoubleSide, flatShading: true }));
+  }
   addGeo('stanceFlameSheet', sheet('flame'));
   addGeo('stanceWaterSheet', sheet('water'));
   // The outer edge is exactly unit radius, allowing a true gameplay boundary.
-  addGeo('stanceBoundary', new TorusGeometry(0.985, 0.015, 6, 64));
+  addGeo('stanceBoundary', new TorusGeometry(0.993, 0.007, 6, 80));
   const crystal = new IcosahedronGeometry(1, 0);
   crystal.scale(0.28, 1.15, 0.21);
   addGeo('stanceCrystal', crystal);
@@ -262,13 +298,13 @@ function beatMaterials(view, element) {
  * Layered, element-specific combat beat. The unit boundary is scaled to the
  * gameplay radius by the caller (finisher only).
  */
-export function buildStancePhase(view, g, phase, element) {
+export function buildStancePhase(view, g, phase, element, bankFraction = 0) {
   const el = ELEMENT_MATERIAL[element] ? element : 'force';
   const mat = ELEMENT_MATERIAL[el];
   const primary = ELEMENT_FORM[el];
   const life = STANCE_PHASE_LIFE[phase] ?? 0.5;
   const finisher = phase === 'finisher';
-  const amount = finisher ? 12 : phase === 'anticipation' ? 8 : 6;
+  const amount = finisher ? 5 : phase === 'anticipation' ? 8 : 6;
   registerRig(view, g);
   if (BEAT_WEIGHT[phase]) armBeat(g, 'stance', el, BEAT_WEIGHT[phase]);
 
@@ -280,9 +316,7 @@ export function buildStancePhase(view, g, phase, element) {
   boundary.renderOrder = 6;
   boundary.userData.stanceBoundary = finisher;
   if (finisher) {
-    const inner = view.ring(g, `stanceBoundary:${el}`, 0.54, 0.055);
-    inner.castShadow = false;
-    inner.userData.stanceWave = true;
+    addStanceRelease(view, g, el, life, bankFraction);
   }
 
   // 2. Beat forms: direct children so the presentation's beat hook finds them.
@@ -302,9 +336,12 @@ export function buildStancePhase(view, g, phase, element) {
 
   // 4 + 5. Floor mark and, on the striking beats, the shockwave.
   const m = beatMaterials(view, el);
-  addGround(view, g, 'stance', m.ground, finisher ? 1 : 0.9, { name: `stance-${phase}-ground`, life, strength: finisher ? 1 : 0.6, seed: STANCE_PHASE_LIFE[phase] });
-  if (phase !== 'anticipation')
-    addShock(view, g, 'stance', m.shock, finisher ? m.warp : null, finisher ? 1 : 0.95, { name: `stance-${phase}-shock`, life, seed: 1 });
+  const ground = addGround(view, g, 'stance', m.ground, finisher ? 1 : 0.9, { name: `stance-${phase}-ground`, life, strength: finisher ? 1 : 0.6, seed: STANCE_PHASE_LIFE[phase] });
+  if (finisher) ground.userData.vfx.fade = 0.37;
+  if (phase !== 'anticipation') {
+    const shock = addShock(view, g, 'stance', m.shock, finisher ? m.warp : null, finisher ? 1 : 0.95, { name: `stance-${phase}-shock`, life, seed: 1 });
+    if (finisher) shock.userData.vfx.fade = 0.31;
+  }
 }
 
 /* ------------------------------------------------------------------------ */
@@ -326,69 +363,84 @@ export function buildStanceRig(view, g, element) {
       const spike = mesh('stanceSpike', i % 2 ? 'fire' : 'bronze', g, Math.sin(a) * 0.54, 2.17, Math.cos(a) * 0.54, 0.16, 0.36 + (i % 3) * 0.11, 0.16);
       spike.rotation.z = Math.sin(a) * 0.3;
       spike.rotation.x = -Math.cos(a) * 0.3;
-      const flare = mesh('shard', 'fire', g, Math.sin(a) * 0.92, 0.65 + (i % 2) * 0.4, Math.cos(a) * 0.92, 0.09, 0.42, 0.09);
-      flare.rotation.z = Math.sin(a) * 0.45;
     }
   } else if (element === 'frost') {
-    // Tall frost fins, a steel collar of spikes and an ice skirt.
-    ring(g, 'steel', 0.88, 0.1);
-    ring(g, 'ice', 0.5, 2.2);
+    // Glacier pauldrons: three lapped steel pieces step down each shoulder.
+    // Crystal splinters accent the outer seams, leaving the torso open.
+    ring(g, 'stanceGlacialSteel', 0.47, 2.14);
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 3; j++) {
+        const x = side * (0.48 + j * 0.12), y = 1.72 - j * 0.29;
+        const plate = mesh('stanceGlacierPlate', 'stanceGlacialSteel', g, x, y, -0.06,
+          0.94 - j * 0.1, 0.67 - j * 0.06, 1);
+        plate.rotation.y = side * 0.85;
+        plate.rotation.z = side * (0.32 + j * 0.08);
+        const tooth = mesh('stanceCrystal', 'ice', g, x + side * 0.13, y + 0.17, 0.0, 0.15, 0.26, 0.13);
+        tooth.rotation.z = -side * 0.48;
+      }
+    }
     for (let i = 0; i < 8; i++) {
-      const a = (i * TAU) / 8;
-      const fin = mesh('shard', 'ice', g, Math.sin(a) * 0.85, 1.15, Math.cos(a) * 0.85, 0.18, 0.83, 0.1);
-      fin.rotation.y = a;
-      fin.rotation.z = Math.sin(a) * 0.17;
-      mesh('stanceSpike', 'steel', g, Math.sin(a) * 0.5, 2.18, Math.cos(a) * 0.5, 0.14, 0.27 + (i % 2) * 0.18, 0.14);
+      const a = i * TAU / 8;
+      const prong = mesh('stanceSpike', i%2 ? 'stanceGlacialSteel' : 'ice', g,
+        Math.sin(a)*0.45, 2.13, Math.cos(a)*0.45, 0.11, 0.19+0.23*(1+Math.cos(a))*.5, 0.12);
+      prong.rotation.set(-Math.cos(a)*.24, 0, Math.sin(a)*.24);
     }
-    ring(g, 'ice', 1.1, 0.3);
   } else if (element === 'storm') {
-    // Three conductor rings on independent orbits, and a cage of bolts.
-    for (let j = 0; j < 3; j++) {
-      const r = ring(g, j === 1 ? 'storm' : 'steel', 0.78 + j * 0.14, 0.6 + j * 0.58);
-      r.rotation.y = j * 0.45;
-      r.rotation.z = (j - 1) * 0.4;
-      r.userData.orbit = j + 1;
-      r.userData.orbitBase = r.rotation.z;
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = (i * TAU) / 10;
-      const bolt = mesh('box', 'storm', g, Math.sin(a) * 0.95, 1.1 + (i % 2) * 0.5, Math.cos(a) * 0.95, 0.07, 0.54, 0.07);
-      bolt.rotation.z = (i % 2 ? 1 : -1) * 0.6;
-      mesh('sphere', 'storm', g, Math.sin(a) * 0.9, 0.32 + (i % 3) * 0.56, Math.cos(a) * 0.9, 0.09);
+    // Obsidian field coils frame the shoulders. Electrode tips catch each
+    // violet branch while the opening between the coils exposes the caster.
+    for (const side of [-1, 1]) {
+      const coil = mesh('ring', 'iron', g, side * 0.69, 1.43, -0.1, 0.42, 0.62, 0.34);
+      coil.rotation.set(0.18, side * 0.74, side * 0.42);
+      const winding = mesh('ring', 'bronze', coil, 0, 0, 0.12, 0.89, 0.91, 0.5);
+      winding.rotation.z = side * 0.12;
+      for (let j = 0; j < 4; j++) {
+        const a = j * TAU / 4;
+        mesh('sphere', 'storm', coil, Math.cos(a), Math.sin(a), 0.12, 0.12, 0.08, 0.19);
+      }
+      const electrode = mesh('stanceBolt', 'storm', g, side * 0.82, 0.44, 0.02, 0.78, 0.72, 0.78);
+      electrode.rotation.z = -side * 0.26;
     }
   } else if (element === 'water') {
-    // Four tilted hoops and a rising helix of droplets.
-    for (let j = 0; j < 4; j++) {
-      const r = ring(g, j % 2 ? 'water' : 'steel', 0.75 + j * 0.11, 0.22 + j * 0.48);
-      r.rotation.z = (j - 1.5) * 0.17;
-      r.userData.orbit = j + 1;
-      r.userData.orbitBase = r.rotation.z;
-    }
-    for (let i = 0; i < 12; i++) {
-      const a = (i * TAU) / 12, height = 0.35 + i * 0.12;
-      const drop = mesh('sphere', 'water', g, Math.sin(a) * 0.98, height, Math.cos(a) * 0.98, 0.11, 0.2, 0.11);
-      drop.rotation.z = 0.3 * Math.sin(a);
+    // Shingled black-pearl fins sweep off the shoulders; one steel current
+    // encircles the ankles and droplets trace the wake behind the swimmer.
+    ring(g, 'stanceBlackPearl', 0.8, 0.16);
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 4; j++) {
+        const x = side * (0.46 + 0.12 * j), y = 1.7 - 0.17 * j, z = -0.16 - 0.12 * j;
+        const fin = mesh('stanceNacrePlate', 'stanceBlackPearl', g, x, y, z, 1, 0.78, 1);
+        fin.rotation.set(-0.42, side * 0.55, side * (0.52 + j * 0.09));
+        const rim = mesh('stanceWaterSheet', 'water', g, x + side * 0.09, y + 0.05, z + 0.09, 0.26, 0.36, 0.22);
+        rim.rotation.copy(fin.rotation);
+      }
+      for (let j = 0; j < 4; j++) {
+        mesh('sphere', 'water', g, side * (0.81 - j * 0.1), 0.9 - j * 0.15, -0.4 - j * 0.09, 0.06, 0.1, 0.06);
+      }
     }
   } else if (element === 'earth') {
-    // Stone plates with bronze caps, boulders at the feet and a strata crown.
-    ring(g, 'bronze', 1.1, 0.12);
-    for (let i = 0; i < 7; i++) {
-      const a = (i * TAU) / 7;
-      const plate = mesh('ridge', i % 2 ? 'rock' : 'strata', g, Math.sin(a) * 0.97, 0.92, Math.cos(a) * 0.97, 0.22, 0.55, 0.12);
-      plate.rotation.y = a;
-      const cap = mesh('box', 'bronze', g, Math.sin(a) * 0.97, 1.48, Math.cos(a) * 0.97, 0.32, 0.08, 0.15);
-      cap.rotation.y = a;
-      mesh('shard', 'rock', g, Math.sin(a) * 1.15, 0.22, Math.cos(a) * 1.15, 0.2, 0.25, 0.16);
+    // Cantilevered basalt slabs form two shoulders and staggered greaves.
+    // Narrow bronze fasteners retain the stone along its fracture planes.
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 3; j++) {
+        const x = side * (0.34 + j * 0.14), y = 1.29 - j * 0.14, z = -j * 0.11;
+        const slab = mesh('stanceBasaltPlate', 'stanceBasalt', g, x, y, z, 0.92, 0.54, 0.95);
+        slab.rotation.y = side * 0.64;
+        slab.rotation.z = side * 0.52;
+        const brace = mesh('box', 'bronze', g, x, y + 0.13, z + 0.22, 0.34, 0.035, 0.07);
+        brace.rotation.copy(slab.rotation);
+      }
+      const greave = mesh('stanceBasaltPlate', 'rock', g, side * 0.36, 0.42, 0.26, 0.82, 0.71, 0.85);
+      greave.rotation.y = side * 0.35;
+      mesh('stanceRock', 'stanceBasalt', g, side * 0.5, 0.18, -0.18, 0.33, 0.22, 0.26);
     }
-    ring(g, 'strata', 0.6, 2.0);
-  } else return false;
+  } else if (!SOVEREIGN_ART[element]) return false;
 
   // Accent forms circling the feet, in the element's surface shader.
   const material = ELEMENT_MATERIAL[element];
   const hero = ELEMENT_FORM[element];
   for (let i = 0; i < 7; i++) {
     const a = (i * TAU) / 7, y = element === 'earth' ? 0.45 : 0.18;
-    const part = mesh(hero, material, g, Math.sin(a) * 0.9, y, Math.cos(a) * 0.9, element === 'earth' ? 0.25 : 0.2, element === 'earth' ? 0.33 : 0.75, 0.2);
+    const height = { frost: 0.24, water: 0.33, earth: 0.16 }[element] ?? 0.75;
+    const part = mesh(hero, material, g, Math.sin(a) * 0.9, y, Math.cos(a) * 0.9, 0.16, height, 0.16);
     part.rotation.y = a;
     part.castShadow = false;
     part.userData.stanceBeat = { baseY: y, baseScaleY: part.scale.y, phase: i * 0.9, element };

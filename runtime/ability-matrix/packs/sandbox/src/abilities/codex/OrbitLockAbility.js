@@ -494,11 +494,9 @@ export class OrbitLockAbility extends Ability {
     _emit.life = c.dustLife;
     this.dust.emit(Math.round(60 * g.particleCount), _emit);
 
-    this.planetMesh.visible = true;
-    this.dial.visible = true;
-    this.vortex.visible = true;
-    this.core.visible = true;
-    this.lens.visible = true;
+    // The transition frame renders immediately. Set the initial orbit poses
+    // and visibility before the renderer can sample default or pooled uniforms.
+    this.onFade(0, 0);
     this.lightBoost = c.lightIntensity * 0.6;
   }
 

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 export default defineConfig({
   base: './',
   cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
-  resolve: { dedupe: ['three'], alias: { '@shared': fileURLToPath(new URL('../shared', import.meta.url)) } },
+  resolve: { dedupe: ['three'], alias: { 'lil-gui': 'three/addons/libs/lil-gui.module.min.js', '@shared': fileURLToPath(new URL('../shared', import.meta.url)) } },
   server: { fs: { allow: ['..'] }, proxy: { '/ws': { target: 'ws://localhost:8787', ws: true } } },
   build: { rollupOptions: { input: { game: fileURLToPath(new URL('./index.html', import.meta.url)), review: fileURLToPath(new URL('./review.html', import.meta.url)) } }, target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 6000, assetsInlineLimit: 0 },
   plugins: [

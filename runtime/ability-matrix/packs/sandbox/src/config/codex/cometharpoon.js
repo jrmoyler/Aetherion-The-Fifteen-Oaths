@@ -29,7 +29,7 @@ export default {
     castAnim: 'cast1', // which clip in `CAST_ANIMATIONS` the body throws
 
     /* --- light (rides the coma, then the bloom) --- */
-    lightColor: '#cfe8ff',
+    lightColor: '#d6c8ff',
     lightIntensity: 8,
     lightRadius: 10,
 
@@ -56,8 +56,8 @@ export default {
     veinScale: 6, // seams per metre
     harpoonFresnel: 1.5, // cyan rim
     dissolveEdge: 0.06,
-    colorHarpoonBody: '#16233f',
-    colorHarpoonIce: '#9fd8ff',
+    colorHarpoonBody: '#1a1240',
+    colorHarpoonIce: '#b49cff',
     colorHarpoonHead: '#ffffff',
     colorHarpoonGold: '#ffd27a',
 
@@ -87,10 +87,10 @@ export default {
     iceFresnel: 1.2,
     iceSpecular: 1.4,
     iceAmbient: 0.28,
-    colorIceCore: '#f2fbff',
-    colorIceTint: '#9fd8ff',
-    colorIceBody: '#2a6ae0',
-    colorIceDeep: '#060f2e',
+    colorIceCore: '#f6f0ff',
+    colorIceTint: '#b49cff',
+    colorIceBody: '#5a2fd8',
+    colorIceDeep: '#0b0528',
 
     /* ================================================================ */
     /* 3 · THE COMA                                                      */
@@ -101,7 +101,7 @@ export default {
     comaJets: 5, // flickering jets
     comaFlare: 2.5, // × brightness at the strike
     colorComaCore: '#ffffff',
-    colorComaHalo: '#3f8cff',
+    colorComaHalo: '#7a52ff',
 
     /* ================================================================ */
     /* 4 · THE TAILS                                                     */
@@ -111,8 +111,8 @@ export default {
     ionGlow: 2.6,
     ionStreamers: 7, // combed streamers across it
     ionFlow: 10, // how fast the streamers stream away
-    colorIonA: '#e8f6ff',
-    colorIonB: '#2a6cff',
+    colorIonA: '#efe8ff',
+    colorIonB: '#5a34ff',
     dustLength: 4.5, // metres of curving gold dust tail
     dustWidth: 1.1, // metres across at its far end
     dustBend: 0.55, // how far it curves away, × its length
@@ -136,15 +136,15 @@ export default {
     tetherFlow: 6, // beads/second running down it
     tetherSnap: 0.12, // seconds it takes to go taut at the strike
     frayTime: 0.6, // share of the fade it takes to fray away
-    colorTether: '#6fb6ff',
+    colorTether: '#a58cff',
     colorTetherBead: '#ffffff',
 
     /* ================================================================ */
     /* 6 · THE BLOOM                                                     */
     /* ================================================================ */
-    petals: 7, // per row (max 12)
+    petals: 5, // per row (max 12)
     innerPetals: 1, // 1 adds an inner row, half a step round
-    petalLength: 2.3, // metres
+    petalLength: 1.8, // metres
     petalWidth: 0.6, // metres at the widest
     petalOpenTime: 0.45, // seconds they take to open
     petalHold: 0.9, // seconds they stay open before the fade
@@ -157,9 +157,9 @@ export default {
     petalGlow: 0.8,
     petalVeinGlow: 2.6,
     petalSoftFade: 0.2,
-    colorPetalA: '#cfeaff',
-    colorPetalB: '#5ab0ff',
-    colorPetalC: '#1a3cb0',
+    colorPetalA: '#ece2ff',
+    colorPetalB: '#9a6cff',
+    colorPetalC: '#2c1a9c',
     colorPetalVein: '#ffd27a',
 
     /* ================================================================ */
@@ -174,10 +174,10 @@ export default {
     frostDecal: 0.35, // the engine's FROST decal under the crater
     frostCreep: 0.35, // the frost creeps out this much further over the linger
     crackPulse: 1, // light running out along the cracks through the linger
-    colorCrackHot: '#e8f8ff',
-    colorCrack: '#56b8ff',
+    colorCrackHot: '#f1e8ff',
+    colorCrack: '#8a60ff',
     colorCraterRing: '#ffcf7a',
-    colorCraterChar: '#040a1e',
+    colorCraterChar: '#08041c',
 
     /* ================================================================ */
     /* 8 · PARTICLES                                                     */
@@ -199,9 +199,9 @@ export default {
     sparkGravity: 9,
     sparkGlow: 3.2,
     colorSparkA: '#ffffff',
-    colorSparkB: '#d8f2ff',
-    colorSparkC: '#6cc0ff',
-    colorSparkD: '#1a3c8a',
+    colorSparkB: '#e4d8ff',
+    colorSparkC: '#8a5cff',
+    colorSparkD: '#2a1a7a',
     vaporRate: 40, // puffs per second sublimating off the head
     vaporCount: 26, // the plume at the strike
     vaporSize: 0.55,
@@ -227,12 +227,12 @@ export default {
     impactShake: 0.5,
     shakeDuration: 0.4,
     impactLight: 3, // light punch, × lightIntensity
-    colorBurstA: '#e6f6ff',
-    colorBurstB: '#3a8cff',
-    colorBurstC: '#0a1f6e',
-    colorShockA: '#8fd0ff',
+    colorBurstA: '#efe6ff',
+    colorBurstB: '#6a3cff',
+    colorBurstC: '#1a0a62',
+    colorShockA: '#a88aff',
     colorShockB: '#ffffff',
-    colorFlash: '#d8eeff',
+    colorFlash: '#e6dcff',
 
     /* ================================================================ */
     /* 10 · HITS                                                         */

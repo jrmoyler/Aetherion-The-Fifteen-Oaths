@@ -578,6 +578,7 @@ export class NebulaCollapseAbility extends Ability {
     this.lanes.visible = true;
     this.stars.visible = true;
     this.well.visible = true;
+    this.onFade(0);
   }
 
   onFade(dt) {

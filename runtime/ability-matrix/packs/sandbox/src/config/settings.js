@@ -285,6 +285,11 @@ export const settings = {
     dissolveTime: 1.3,
     /** Seconds before a burnt-away body stands back up somewhere else. */
     respawnDelay: 2.0,
+    /**
+     * Seconds a fresh body takes to burn *in* — its own dissolve run backwards,
+     * edge glowing — rather than popping into place. 0 turns it off.
+     */
+    materializeTime: 0.55,
 
     /**
      * What lands the hit.

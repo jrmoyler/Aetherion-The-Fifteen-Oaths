@@ -1,5 +1,9 @@
+import { poseSignature } from './poseSignature.js';
+import { createSignature } from '../../assets/codex/signatures/NoonBlade.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { attachRadiance } from '../light/LightRadiance.js';
+import { paintNoonBlade } from '../light/choreographies.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
@@ -106,6 +110,9 @@ export class NoonBladeAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createNoonBladeHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.radiance = attachRadiance(this, paintNoonBlade);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -236,6 +243,8 @@ export class NoonBladeAbility extends Ability {
     this.trail.reset();
     this.detail.hide();
     this.rig.hide();
+    this.radiance.hide();
+    this.signature.mesh.visible = false;
     this.body.visible = false;
     this.voice.visible = false;
     this.lens.visible = false;
@@ -364,11 +373,12 @@ export class NoonBladeAbility extends Ability {
     this.voiceMaterial.userData.sync(st);
     this.detailMaterial.userData.sync(st);
     this.heroMaterial.userData.sync(st);
+    this.radiance.update(st, c, g);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
     this.trail.show(this.isActive);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    poseSignature(this, TWIST, ZONE, st, c, g);
+    this.groundMaterial.uniforms.uOpacity.value *= 2.15;
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -822,6 +832,8 @@ export class NoonBladeAbility extends Ability {
     this.ground.visible = false;
     this.detail.hide();
     this.rig.hide();
+    this.radiance.hide();
+    this.signature.mesh.visible = false;
     this.trail.hide();
   }
 
@@ -830,6 +842,7 @@ export class NoonBladeAbility extends Ability {
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();
     this.detail.dispose();
+    this.signature.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();
     this.heroMaterial.dispose();
@@ -840,6 +853,7 @@ export class NoonBladeAbility extends Ability {
     this.lensMaterial.dispose();
     this.groundMaterial.dispose();
     this.voiceMaterial.dispose();
+    this.radiance.dispose();
     super.dispose();
   }
 }
@@ -880,6 +894,7 @@ export function buildEditor(gui, c, Editor) {
   const look = folder.addFolder('3 · Body');
   R(look, c, 'bodyOpacity', 0, 2, 0.01, 'opacity');
   R(look, c, 'bodyGlow', 0, 4, 0.01, 'body glow');
+  R(look, c, 'radiance', 0, 2, 0.01, 'radiance (light shafts)');
   R(look, c, 'edgeGlow', 0, 10, 0.05, 'edge glow');
   R(look, c, 'softFade', 0.01, 2, 0.01, 'soft fade (m)');
   R(look, c, 'bodyPulse', 0, 1, 0.01, 'pulse');

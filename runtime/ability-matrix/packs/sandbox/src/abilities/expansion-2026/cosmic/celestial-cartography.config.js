@@ -55,7 +55,7 @@ export default {
     strikeLight: 1.6, // light punch on the strike, × lightIntensity
 
     /* --- palette --- */
-    chartColor: '#d5bbff', // stars, links and the armillary band
+    chartColor: '#ab98e0', // stars, links and the armillary band
     rayColor: '#ac84ff', // the floor chart, the mark, the rays and the meteor
     coreColor: '#f2eaff', // white-hot cores and the corona
     nebulaColor: '#3a2a7a', // the deep sky behind the chart
@@ -70,7 +70,7 @@ export default {
     /* ================================================================ */
     /* 2 · THE CHART                                                     */
     /* ================================================================ */
-    chartHeight: 2.6, // metres overhead
+    chartHeight: 2.2, // metres overhead
     drawTime: 0.45, // seconds to draw every link, one after another
     collapseStrength: 0.8, // how far the chart shrinks and sinks on its exit (0..1)
     nodeScale: 0.32, // chart star size
@@ -81,17 +81,17 @@ export default {
     meridianScale: 0.6, // the two turning meridian rings, × chart radius
     meridianSpin: 0.3, // radians/second
     meridianGlow: 0.6,
-    floorGlow: 1.6, // the chart projected on the floor
+    floorGlow: 1.1, // the chart projected on the floor
     dustDrift: 0.08, // metres the star dust bobs
     chartTilt: 0.45, // radians the chart leans its far edge up toward the caster
     openOvershoot: 0.12, // how far the chart overshoots as it opens (fraction)
 
     /* --- the hero: the astrolabe rete (solid, lit, casts the chart's shadow) --- */
-    reteScale: 1, // plate radius, × chart radius (1 = pointer tips on the stars)
-    reteThickness: 0.16, // metres
+    reteScale: 0.88, // plate radius, × chart radius (1 = pointer tips on the stars)
+    reteThickness: 0.12, // metres
     reteSpin: 0.25, // radians/second the plate (and the whole sky) turns
     reteStrikeSpin: 3, // extra radians/second the strike kicks into it, winding down
-    reteGlow: 1.4, // engraved light on the plate
+    reteGlow: 0.82, // engraved light on the plate
     reteSweep: 0.12, // turns/second of the pen sweep round the plate
     reteColor: '#3a2c63', // the bronze (deep stop of the ramp)
     reteMetalness: 0.75,

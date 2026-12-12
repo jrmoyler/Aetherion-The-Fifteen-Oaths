@@ -374,8 +374,12 @@ export class GlissandoSweepAbility extends Ability {
     const aP = this.pipes.geometry.getAttribute('aPipe');
     for (let i = 0; i < N; i++) {
       const t = i / (N - 1);
-      const h = tall * Math.pow(short / tall, t);
-      const r = r0 * Math.pow(h / tall, 0.6);
+      const d = (i - head) / w;
+      const run = Math.exp(-d * d) * (0.55 + 0.45 * rk.ring);
+      const speak = Math.min(1, Math.max(run, chord, hum)) * voice;
+      const unplayedHeight = tall * Math.pow(short / tall, t);
+      const h = unplayedHeight + tall * 0.10 * run * voice;
+      const r = r0 * Math.pow(unplayedHeight / tall, 0.6);
       const bow = c.rankBow * (1 - 4 * (t - 0.5) * (t - 0.5));
       _pos.copy(this._sheetAt).addScaledVector(this.side, (t - 0.5) * W * this._sheetSide).addScaledVector(this.direction, bow);
       // The toe sits down in the chest's toe-board.
@@ -383,10 +387,7 @@ export class GlissandoSweepAbility extends Ability {
       _scale.set(r, h, r);
       _m4.compose(_pos, _q2, _scale);
       this.pipes.setMatrixAt(i, _m4);
-      const d = (i - head) / w;
-      const run = Math.exp(-d * d) * (0.55 + 0.45 * rk.ring);
-      const speak = Math.min(1, Math.max(run, chord, hum)) * voice;
-      aP.setXYZW(i, speak, (c.vibFreq * tall) / h, this._seed * 1.7 + i * 2.39, flash);
+      aP.setXYZW(i, speak, (c.vibFreq * tall) / unplayedHeight, this._seed * 1.7 + i * 2.39, flash);
       this._pipeX[i] = _pos.x;
       this._pipeY[i] = _pos.y;
       this._pipeZ[i] = _pos.z;

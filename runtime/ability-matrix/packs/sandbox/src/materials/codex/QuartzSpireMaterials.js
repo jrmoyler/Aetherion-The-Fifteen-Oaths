@@ -177,7 +177,7 @@ const CRYSTAL_FRAGMENT = /* glsl */ `
 
     // Cheap sky reflection and a sharp sun glint.
     vec3 R = reflect(-V, N);
-    col += texture2D(uEnvMap, equirectUv(R)).rgb * uEnv * (0.2 + fres);
+    col += texture2D(uEnvMap, equirectUv(R)).rgb * uEnv * (0.14 + fres) * (0.7 + 0.3 * (1.0 - facing));
     vec3 H = normalize(normalize(uLightDir) + V);
     col += vec3(pow(max(dot(N, H), 0.0), 90.0) * uSpecular);
 

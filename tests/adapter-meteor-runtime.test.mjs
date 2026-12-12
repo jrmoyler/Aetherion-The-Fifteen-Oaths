@@ -31,7 +31,7 @@ test('adapter.cast drives actual MatrixBridge, App aiming, Meteor, and native fi
  assert.ok(nativeFissures instanceof FissureSystem);
  // Source App methods run on a CPU-hosted instance. Renderer/editor construction
  // is intentionally not called. The runtime is already loaded and cached.
- const app=Object.assign(Object.create(App.prototype),h,{runtimes:new Map([['linear',runtime]]),_runtimeLoads:new Map(),nativePack:new Map(),aim:runtime.aim,slot:null,cooldowns:new Map(),paused:false});
+ const app=Object.assign(Object.create(App.prototype),h,{_warmDraw(){},runtimes:new Map([['linear',runtime]]),_runtimeLoads:new Map(),nativePack:new Map(),aim:runtime.aim,slot:null,cooldowns:new Map(),paused:false});
  runtime.aim.on('cast',(origin,direction,distance)=>app._castVendor(runtime,origin,direction,distance));
  const old=Object.fromEntries(['window','location','requestAnimationFrame'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  globalThis.window=new EventTarget();globalThis.location=new URL('http://localhost/');
@@ -67,7 +67,7 @@ test('destination App load seam preserves source-owned fissures for native route
  const camera=new PerspectiveCamera(),environment=new Environment({ gl: { shadowMap: {} } }, camera),scene=environment.scene;
  const h={scene,camera,environment,lights:new LightPool(scene),shake:new CameraShake({shakeOffset:new Vector3(),shakeRoll:0}),flash:new ScreenFlash(),character:new SandboxCharacter(environment),dummies:new DummyField(environment),settings,frame};
  const runtime=await create(h);
- const app=Object.assign(Object.create(App.prototype),h,{runtimes:new Map([['linear',runtime]]),_runtimeLoads:new Map()});
+ const app=Object.assign(Object.create(App.prototype),h,{_warmDraw(){},runtimes:new Map([['linear',runtime]]),_runtimeLoads:new Map()});
  try{
   const nativeFissures = runtime.ctx.fissures;
  assert.ok(nativeFissures instanceof FissureSystem);

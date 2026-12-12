@@ -483,6 +483,7 @@ export class GlassTideAbility extends Ability {
     // The glint: a star at the head where the hardening starts.
     this._sheetPoint(0.97, 0.75, this._glintState.center);
     this._glintState.size = c.glintSize;
+    this.glintMaterial.userData.sync(this._glintState);
     this.glint.visible = true;
 
     _floor.copy(this.position).setY(0);

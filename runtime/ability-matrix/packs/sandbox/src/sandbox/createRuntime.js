@@ -1,3 +1,5 @@
+import { hostBursts, shapeSerpent, shapeTowerDust } from './vendorPresentation.js';
+
 /**
  * Hosts one source pack's engine inside the sandbox scene.
  *
@@ -54,6 +56,7 @@ export function createRuntime(spec) {
   const particles = new spec.ParticleEngine(scene);
   const decals = new spec.DecalSystem(scene);
   const bursts = new spec.BurstSystem(scene);
+  const detachBursts = hostBursts(pack, bursts);
   const models = {};
   /** Pack-only systems its abilities read off ctx; hosted here so they exist. */
   const systems = Object.entries(spec.systems ?? {}).map(([name, System]) => [name, new System(scene)]);
@@ -88,7 +91,10 @@ export function createRuntime(spec) {
       const src = theirs[key];
       if (!src) continue;
       const value = src.value;
-      if (value && typeof value.copy === 'function' && ours[key].value && typeof ours[key].value.copy === 'function') {
+      // GPU resources are shared by identity. Texture.copy(texture) increments its
+      // version, forcing the renderer to upload the HDR/depth resource again.
+      if (ours[key].value === value) continue;
+      if (!value?.isTexture && value && typeof value.copy === 'function' && typeof ours[key].value?.copy === 'function') {
         ours[key].value.copy(value);
       } else {
         ours[key].value = value;
@@ -146,6 +152,17 @@ export function createRuntime(spec) {
 
     /** Build one instance of an ability now, so its first cast does not hitch. */
     prewarm(id) {
+      // These source warmers prepare every concurrent slot (up to four full
+      // rigs). The shared catalog only needs the next cast on selection.
+      if (pack === 'linear' || pack === 'vfx-shots' || pack === 'vfx-shots-2') {
+        const pool = manager.pools.get(id);
+        if (!pool) return null;
+        const ability = pool.acquire();
+        pool.release(ability);
+        // The shot's TSL rig lives on a different renderer. Its first live
+        // draw compiles it; the WebGL warm draw cannot prepare that layer.
+        return pack === 'linear' ? ability : null;
+      }
       return manager.prewarm?.(id) ?? null;
     },
 
@@ -162,6 +179,8 @@ export function createRuntime(spec) {
       syncFrame();
       syncGlobals();
       manager.update(dt);
+      if (pack === 'linear-ext') shapeTowerDust(particles, settings);
+      if (pack === 'linear-extended') shapeSerpent(manager.active, settings);
     },
 
     /** After the dummies have been stepped: hits, then anything drawn on bodies. */
@@ -237,6 +256,7 @@ export function createRuntime(spec) {
       manager.dispose();
       particles.dispose();
       decals.dispose();
+      detachBursts();
       bursts.dispose();
       for (const [, system] of systems) system.dispose();
       aim.dispose();

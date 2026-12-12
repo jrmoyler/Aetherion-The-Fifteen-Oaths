@@ -24,6 +24,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing } from '../../utils/math.js';
+import { installForceImpact } from '../force-identity/ForceImpact.js';
 
 export const ID = 'impulse';
 
@@ -1311,3 +1312,6 @@ export function buildEditor(gui, c, Editor) {
   R(light, c, 'lightFlicker', 0, 1, 0.01, 'flicker');
   R(light, c, 'impactLight', 0, 40, 0.5, 'light punch');
 }
+
+/** Force identity: every Force cast lands with a shock front, a fracture star and thrown slabs. */
+installForceImpact(ImpulseWellAbility, { hot: '#ffd9a0', mid: '#f46d25', deep: '#3a1206', shard: '#5a4a42', dust: '#5b4a40', radius: (c) => c.config.zoneRadius * 0.9, strength: 0.8 });

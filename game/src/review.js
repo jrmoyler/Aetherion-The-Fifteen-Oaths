@@ -53,12 +53,12 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 let previous=performance.now();function tick(dt,draw=true){for(const update of updates)update(dt);controls.update();if(draw)post.render(dt,vfx?.renderPasses);frame++;}
 if(!AUDIT)renderer.setAnimationLoop(now=>{const dt=Math.min(.1,(now-previous)/1000);previous=now;tick(dt);});
 function frames(count){return new Promise((resolve,reject)=>{const start=frame,deadline=performance.now()+20000;function poll(){if(frame>=start+count)return resolve();if(performance.now()>deadline)return reject(Error('Renderer frames stalled'));requestAnimationFrame(poll);}poll();});}
-async function cast(){vfx.stopAll();const ab=abilities[selected];$('identity').textContent=`${ab.id} · ${ab.name}`;const start=performance.now(),before=report.errors.length;try{const handle=vfx.castEffect(ab,{caster,pos:new THREE.Vector3(0,0,8),target:new THREE.Vector3(0,0,0),element:ab.element});await frames(4);const row={id:ab.id,sourceId:handle?.sourceId,sourcePack:handle?.sourcePack,elapsedMs:Math.round(performance.now()-start),frame,errors:report.errors.length-before};report.casts.push(row);if(row.sourceId!==ab.id)throw Error('Source identity mismatch');$('identity').textContent=`${row.sourceId} · ${row.sourcePack} · rendered frame ${frame}`;$('status').textContent=`Rendered ${selected+1}/150: ${ab.name}`;}catch(e){error(e);$('status').textContent=`Failed ${ab.id}: ${e.message}`;}}
+async function cast(){vfx.stopAll();const ab=abilities[selected];$('identity').textContent=`${ab.id} · ${ab.name}`;const start=performance.now(),before=report.errors.length;try{const handle=vfx.castEffect(ab,{caster,pos:new THREE.Vector3(0,0,8),target:new THREE.Vector3(0,0,0),element:ab.element});await handle?.ready;if(!handle?.instance)throw Error("Missing cast instance");await frames(4);const row={id:ab.id,sourceId:handle?.sourceId,sourcePack:handle?.sourcePack,elapsedMs:Math.round(performance.now()-start),frame,errors:report.errors.length-before};report.casts.push(row);if(row.sourceId!==ab.id)throw Error('Source identity mismatch');$('identity').textContent=`${row.sourceId} · ${row.sourcePack} · rendered frame ${frame}`;$('status').textContent=`Rendered ${selected+1}/${abilities.length}: ${ab.name}`;}catch(e){error(e);$('status').textContent=`Failed ${ab.id}: ${e.message}`;}}
 for(const ab of abilities){const option=document.createElement('option');option.value=ab.id;option.textContent=`${ab.name} — ${ab.id}`;$('ability').append(option);}
 $('ability').onchange=()=>{selected=$('ability').selectedIndex;};$('cast').onclick=()=>cast();$('next').onclick=()=>{selected=(selected+1)%abilities.length;$('ability').selectedIndex=selected;cast();};$('stop').onclick=()=>{auto=false;vfx.stopAll();$('status').textContent='Stopped';};
-$('auto').onclick=async()=>{if(auto)return;auto=true;report.casts=[];$('auto').disabled=true;$('cast').disabled=true;try{for(selected=0;selected<abilities.length&&auto;selected++){$('ability').selectedIndex=selected;await cast();await new Promise(r=>setTimeout(r,1800));$('progress').value=selected+1;}if(auto)$('status').textContent=`Review complete: ${report.casts.length}/150 casts; ${report.errors.length} render errors.`;}catch(e){error(e);}finally{auto=false;selected=Math.min(selected,149);$('auto').disabled=false;$('cast').disabled=false;}};
+$('auto').onclick=async()=>{if(auto)return;auto=true;report.casts=[];$('auto').disabled=true;$('cast').disabled=true;try{for(selected=0;selected<abilities.length&&auto;selected++){$('ability').selectedIndex=selected;await cast();await new Promise(r=>setTimeout(r,1800));$('progress').value=selected+1;}if(auto)$('status').textContent=`Review complete: ${report.casts.length}/${abilities.length} casts; ${report.errors.length} render errors.`;}catch(e){error(e);}finally{auto=false;selected=Math.min(selected,abilities.length-1);$('auto').disabled=false;$('cast').disabled=false;}};
 $('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='aetherion-source-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
-try{ctx.sourceEnvironmentTexture=await new RGBELoader().loadAsync(sourceEnvironmentUrl);ctx.sourceEnvironmentTexture.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(ctx.sourceEnvironmentTexture).texture;scene.environmentIntensity=.5;pmrem.dispose();try{await loadSourceDummy();}catch(e){console.warn('Source dummy unavailable, keeping capsule:',e.message);}vfx=await initVFX(ctx);report.sourceModels=vfx.sourceStats.models;report.packs=vfx.sourceStats.loadedPacks;report.postprocessing=post.enabled;for(const id of ['ability','cast','next','auto','stop'])$(id).disabled=false;$('status').textContent=`Ready: 150 source abilities, ${report.sourceModels.length} summon models, HDR ${post.enabled?'enabled':'unavailable'}.`;if(AUDIT)exposeAudit();else await cast();}catch(e){error(e);$('status').textContent=`Asset loading failed: ${e.message}`;}
+try{ctx.sourceEnvironmentTexture=await new RGBELoader().loadAsync(sourceEnvironmentUrl);ctx.sourceEnvironmentTexture.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(ctx.sourceEnvironmentTexture).texture;scene.environmentIntensity=.5;pmrem.dispose();try{await loadSourceDummy();}catch(e){console.warn('Source dummy unavailable, keeping capsule:',e.message);}vfx=await initVFX(ctx);report.sourceModels=vfx.sourceStats.models;report.packs=vfx.sourceStats.loadedPacks;report.postprocessing=post.enabled;for(const id of ['ability','cast','next','auto','stop'])$(id).disabled=false;$('status').textContent=`Ready: ${abilities.length} source abilities, ${report.sourceModels.length} summon models, HDR ${post.enabled?'enabled':'unavailable'}.`;if(AUDIT)exposeAudit();else await cast();}catch(e){error(e);$('status').textContent=`Asset loading failed: ${e.message}`;}
 
 // Audit API: cast by id, advance simulated time at a fixed step (rendering every Nth step), and
 // read back the frame synchronously after a render (no preserveDrawingBuffer needed).
@@ -69,11 +69,21 @@ function exposeAudit(){
   window.__review={report,ids:abilities.map(a=>a.id),post:post.enabled,scene,camera,renderer,THREE,
     rawCapture(){renderer.setRenderTarget(null);renderer.render(scene,camera);return canvas.toDataURL();},
     reset(){vfx.stopAll();for(let i=0;i<3;i++)tick(1/60,false);},
-    cast(id){selected=abilities.findIndex(a=>a.id===id);const ab=abilities[selected];const before=report.errors.length;let handle=null;
+    async cast(id){selected=abilities.findIndex(a=>a.id===id);const ab=abilities[selected];const before=report.errors.length;let handle=null;
       try{handle=window.__review.last=vfx.castEffect(ab,{caster,pos:new THREE.Vector3(0,0,8),target:new THREE.Vector3(0,0,0),element:ab.element});}catch(e){error(e);}
+      await handle?.ready;
       return {id,sourceId:handle?.sourceId??null,sourcePack:handle?.sourcePack??null,errors:report.errors.slice(before).map(e=>e.message)};},
     step(seconds,dt=1/60,renderEvery=4){const n=Math.max(1,Math.round(seconds/dt));for(let i=0;i<n;i++)tick(dt,(i%renderEvery)===renderEvery-1&&i<n-1);},
-    capture(type='image/png',q){tick(0,true);return canvas.toDataURL(type,q);},
+    capture(type='image/png',q){
+      tick(0,true);
+      const layer=document.querySelector('canvas.gpu-layer');
+      if(!layer)return canvas.toDataURL(type,q);
+      const copy=document.createElement('canvas');
+      copy.width=canvas.width;copy.height=canvas.height;
+      const c=copy.getContext('2d');
+      c.drawImage(canvas,0,0);c.drawImage(layer,0,0,copy.width,copy.height);
+      return copy.toDataURL(type,q);
+    },
     get active(){return vfx.activeCount;},
   };
 }

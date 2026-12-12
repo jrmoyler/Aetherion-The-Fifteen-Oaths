@@ -166,6 +166,7 @@ const FOUNTAIN_FRAGMENT = /* glsl */ `
     a *= 1.0 - smoothstep(0.85, 1.0, w);
     a *= smoothstep(0.0, 0.02, vV);
     if (a < 0.004) discard;
+    c *= mix(vec3(.73,.38,.48),vec3(1.05),clamp(fres + spec + abs(streak) * .52 + lip * .4,0.0,1.0));
     gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
   }
 `;

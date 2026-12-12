@@ -207,7 +207,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.2, 0.0, abs(fract(rad * 4.0 - uTime * 0.70) - 0.5));
+    float pat = (1.0 - smoothstep(0.0, 0.2, abs(fract(rad * 4.0 - uTime * 0.70) - 0.5)));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -846,7 +846,7 @@ const TRAIL_FRAGMENT = /* glsl */ `
     float carved = clamp(field, 0.0, 1.0);
     vec3 col = mix(uColorC, uColorA, vAlong);
     col += uColorB * carved * uEdge * 0.5;
-    float core = (1.0 - smoothstep(0.0, 0.32, x)) * (1.0 - vAge);
+    float core = (1.0 - smoothstep(0.06, 0.28, abs(x - 0.18 * sin(vAlong * 3.14159)))) * (1.0 - vAge);
     col = mix(col, uColorB, core * uCore);
     // Breaks up from the tail forward, the way an old beam goes to embers.
     float n = snoise01(vec3(vLocal * uLength * 1.3 - uTime * 0.7, vUv.y * 1.4, uSeed));
@@ -933,11 +933,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.1, 0.0, abs(fract(along * 1.5 - uTime * 0.5) - 0.5));
+    float seam = (1.0 - smoothstep(0.0, 0.1, abs(fract(along * 1.5 - uTime * 0.5) - 0.5)));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1166,14 +1166,14 @@ const ORBIT_FLOOR_FRAGMENT = /* glsl */ `
     // A filled, dark scoured disc; heaviest along the track.
     float track = exp(-pow((r - uRing) / 0.06, 2.0));
     float groove = exp(-pow((r - uRing) / 0.11, 2.0));
-    float body = smoothstep(1.0, 0.8, r + n * 0.1);
+    float body = (1.0 - smoothstep(0.8, 1.0, r + n * 0.1));
     // Scoring: log-spiral gouges swept round by the orbit.
     float sp = fract((a / 6.2831853) * uArms + log(max(r, 0.05)) * 2.2 - uPhase * 0.159 * uArms + n * 0.15);
-    float gouge = smoothstep(0.18, 0.0, abs(sp - 0.5) - 0.32) * smoothstep(0.15, 0.45, r);
+    float gouge = (1.0 - smoothstep(0.0, 0.18, abs(sp - 0.5) - 0.32)) * smoothstep(0.15, 0.45, r);
     // The hot wake trails the bob round the track and cools behind it.
     float behind = mod((uPhase - a) * uSpinDir + 6.2831853 * 4.0, 6.2831853);
     float wake = exp(-behind * 2.6) * track * uHeat;
-    float hub = smoothstep(0.08, 0.0, r) * uHeat * 0.5;
+    float hub = (1.0 - smoothstep(0.0, 0.08, r)) * uHeat * 0.5;
     vec3 col = mix(uDeep, uScore, gouge * 0.55 + groove * 0.3) * (1.0 - groove * 0.45);
     float hot = wake * 1.3 + hub;
     vec3 glow = mix(uBody, uHot, smoothstep(0.25, 0.75, hot));

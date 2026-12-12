@@ -695,3 +695,319 @@ export function createMournHaloDetailMaterial(rig = false) {
   };
   return material;
 }
+
+/* -------------------------------------------------------------------- */
+/* The mourning crown — cast-local hero shaders                          */
+/* -------------------------------------------------------------------- */
+
+/**
+ * The crown's links: dark wrought iron, sun-lit (key light, sky fill and a
+ * hard glint, so it reads as a solid over the heads and on the floor), a
+ * violet rim, and an ember on the candle spikes and the top rail that lives
+ * while that link's candle burns and cools once it is snuffed. Per link:
+ * `aLink` = (seed, heat 0..1). Opaque, instanced, LAYER.WORLD.
+ */
+const LINK_VERTEX = /* glsl */ `
+  attribute vec2 aLink;
+  attribute float aGlow;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vLocal;
+  varying vec2 vLink;
+  varying float vGlow;
+  void main() {
+    mat4 m = modelMatrix * instanceMatrix;
+    vec4 world = m * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vNormalW = normalize(mat3(m) * normal);
+    vLocal = position;
+    vLink = aLink;
+    vGlow = aGlow;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const LINK_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform vec3  uLightDir;
+  uniform float uGlobalGlow;
+  uniform vec3  uDeep;
+  uniform vec3  uBody;
+  uniform vec3  uRim;
+  uniform vec3  uEmber;
+  uniform float uRimGlow;
+  uniform float uSpecular;
+  uniform float uEmberGlow;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vLocal;
+  varying vec2 vLink;
+  varying float vGlow;
+
+  ${noiseGLSL}
+
+  void main() {
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 N = normalize(vNormalW);
+    if (dot(N, V) < 0.0) N = -N;
+    vec3 L = normalize(uLightDir);
+    vec3 H = normalize(L + V);
+    float ndl = max(dot(N, L), 0.0);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    // Hammered iron: a little body colour in the beaten patches.
+    float beat = snoise01(vec3(vLocal.x * 9.0 + vLink.x * 7.0, vLocal.y * 14.0, vLocal.z * 9.0));
+    vec3 albedo = mix(uDeep, uBody, 0.45 + 0.55 * beat);
+    vec3 color = albedo * (0.22 + 1.25 * ndl);
+    color += albedo * 0.3 * (0.5 + 0.5 * N.y);
+    color += vec3(0.75, 0.72, 0.7) * pow(max(dot(N, H), 0.0), 48.0) * uSpecular * (0.4 + 0.6 * beat);
+    color += uRim * pow(1.0 - ndv, 3.0) * uRimGlow * uGlobalGlow * (0.25 + 0.75 * vLink.y);
+    // The ember: hottest at the wick, a dull violet down the spike and rail.
+    float heat = vLink.y * vGlow;
+    vec3 ember = uEmber * (0.35 + 0.65 * pow(vGlow, 2.0));
+    color += ember * heat * uEmberGlow * uGlobalGlow * (0.75 + 0.25 * beat);
+    color *= mix(vec3(.58,.43,.65),vec3(1.11),clamp(ndl * .52 + beat * heat * .6,0.0,1.0));
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+export function createMournHaloLinkMaterial() {
+  const material = new ShaderMaterial({
+    transparent: false,
+    depthWrite: true,
+    depthTest: true,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: sharedUniforms({
+      uDeep: { value: new Color() },
+      uBody: { value: new Color() },
+      uRim: { value: new Color() },
+      uEmber: { value: new Color() },
+      uRimGlow: { value: 1 },
+      uSpecular: { value: 1 },
+      uEmberGlow: { value: 1 }
+    }),
+    vertexShader: LINK_VERTEX,
+    fragmentShader: LINK_FRAGMENT
+  });
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uDeep.value.copy(getColor(c.colorHaloDeep));
+    u.uBody.value.copy(getColor(c.colorHaloBody));
+    u.uRim.value.copy(getColor(c.colorHaloRim));
+    u.uEmber.value.copy(getColor(c.colorHaloEmber));
+    u.uRimGlow.value = c.haloRim * g.fresnel;
+    u.uSpecular.value = c.haloSpecular;
+    u.uEmberGlow.value = c.haloEmber * g.shaderIntensity;
+  };
+  return material;
+}
+
+/**
+ * A candle flame: a teardrop, pale at the root, violet through the body and
+ * dark at the tip, licking in the vertex stage. Per flame: `aFlame` = (seed,
+ * life 0..1). Additive, LAYER.VFX.
+ */
+const FLAME_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform float uFlicker;
+  attribute vec2 aFlame;
+  varying float vH;
+  varying float vRim;
+  varying float vLife;
+  void main() {
+    float h = position.y;
+    float s = aFlame.x;
+    vec3 p = position;
+    float lick = sin(uTime * 13.0 + s * 17.0 + h * 5.0) * 0.5 + sin(uTime * 23.0 + s * 5.0) * 0.5;
+    p.x += lick * uFlicker * 0.35 * h * h;
+    p.z += cos(uTime * 11.0 + s * 9.0) * uFlicker * 0.25 * h * h;
+    p.y *= 1.0 + uFlicker * 0.18 * sin(uTime * 17.0 + s * 3.0);
+    vec4 world = modelMatrix * instanceMatrix * vec4(p, 1.0);
+    vec3 N = normalize(mat3(modelMatrix * instanceMatrix) * normal);
+    vec3 V = normalize(cameraPosition - world.xyz);
+    vRim = abs(dot(N, V));
+    vH = h;
+    vLife = aFlame.y;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const FLAME_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uGlobalGlow;
+  uniform float uGlow;
+  uniform vec3 uCore;
+  uniform vec3 uBody;
+  uniform vec3 uTip;
+  varying float vH;
+  varying float vRim;
+  varying float vLife;
+  void main() {
+    // Shadow-flame: a body of ink (uTip) that eats the light behind it, with
+    // the colour carried only on its rim and licking tip, not through the middle.
+    float edge = pow(1.0 - vRim, 1.4);
+    vec3 ink = uTip;
+    vec3 lit = mix(uBody, uCore, smoothstep(0.35, 1.0, edge) * (1.0 - smoothstep(0.0, 0.7, vH)));
+    vec3 color = mix(ink, lit * uGlow * uGlobalGlow, clamp(edge * 1.4 + smoothstep(0.55, 1.0, vH) * 0.5, 0.0, 1.0));
+    float a = (1.0 - smoothstep(0.62, 1.0, vH)) * smoothstep(0.0, 0.05, vH) * vLife;
+    a *= 0.72 + 0.28 * edge;
+    gl_FragColor = vec4(color, a);
+  }
+`;
+
+export function createMournHaloFlameMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    toneMapped: false,
+    uniforms: sharedUniforms({
+      uFlicker: { value: 0.3 },
+      uGlow: { value: 1 },
+      uCore: { value: new Color() },
+      uBody: { value: new Color() },
+      uTip: { value: new Color() }
+    }),
+    vertexShader: FLAME_VERTEX,
+    fragmentShader: FLAME_FRAGMENT
+  });
+  /** @param {number} gutter 0..1 extra flicker before the snuff */
+  material.userData.sync = (gutter) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uFlicker.value = Math.min(1.5, c.flameFlicker * (1 + 1.6 * gutter));
+    u.uGlow.value = c.flameGlow * g.glow;
+    u.uCore.value.copy(getColor(c.colorFlameCore));
+    u.uBody.value.copy(getColor(c.colorFlameBody));
+    u.uTip.value.copy(getColor(c.colorFlameTip));
+  };
+  return material;
+}
+
+/**
+ * The ash pool: a filled floor quad under the crown. The candle light pooled
+ * in a soft band under the burning ring, a shade inside it, the soot the
+ * crown drags in over the floor as it tightens, and a burned ring where the
+ * dead crown lies. No speckle: soft ash blotches only.
+ */
+const POOL_VERTEX = /* glsl */ `
+  varying vec2 vXZ;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vXZ = position.xy;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const POOL_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uGlobalGlow;
+  uniform float uSpan;
+  uniform float uR;
+  uniform float uR0;
+  uniform float uLit;
+  uniform float uLightW;
+  uniform float uSweep;
+  uniform float uShade;
+  uniform float uBurn;
+  uniform float uRest;
+  uniform float uHeat;
+  uniform float uDark;
+  uniform float uOpacity;
+  uniform float uSeed;
+  uniform vec3 uLight;
+  uniform vec3 uSoot;
+  uniform vec3 uAsh;
+  uniform vec3 uEmber;
+  varying vec2 vXZ;
+  ${noiseGLSL}
+  void main() {
+    vec2 p = vXZ * 2.0 * uSpan;
+    float r = length(p);
+    float blot = snoise01(vec3(p * 0.55, uSeed));
+    float fine = snoise01(vec3(p * 2.1, uSeed + 3.0));
+    // Soot dragged in from where the crown opened to where it is now.
+    float swept = smoothstep(uR - 0.35, uR + 0.25, r) * (1.0 - smoothstep(uR0 + 0.1, uR0 + 0.7, r));
+    float soot = swept * uSweep * (0.55 + 0.45 * blot);
+    // Shade inside the crown.
+    float shade = (1.0 - smoothstep(uR * 0.6, uR + 0.2, r)) * uShade;
+    // The burned ring where it lies.
+    float d = (r - uRest) / 0.32;
+    float burn = exp(-d * d) * uBurn;
+    float dark = max(max(soot, shade * (0.7 + 0.3 * blot)), burn) + uDark * (1.0 - smoothstep(uR0, uR0 + 1.0, r));
+    dark = clamp(dark, 0.0, 0.96);
+    vec3 color = mix(uAsh, uSoot, clamp(burn + 0.5 * fine, 0.0, 1.0));
+    // A last ember in the burn while it is fresh.
+    color += uEmber * burn * uHeat * (0.4 + 0.6 * fine) * uGlobalGlow;
+    // The candle light under the burning crown.
+    float lw = (r - uR) / max(0.05, uLightW);
+    float light = exp(-lw * lw) * uLit * (0.75 + 0.25 * blot);
+    color = mix(color, uLight * 1.6 * uGlobalGlow, light / max(0.001, light + dark));
+    float alpha = max(dark, light * 0.85);
+    alpha *= 1.0 - smoothstep(uSpan * 0.85, uSpan, r);
+    gl_FragColor = vec4(color, alpha * uOpacity);
+  }
+`;
+
+export function createMournHaloPoolMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+    uniforms: sharedUniforms({
+      uSpan: { value: 1 },
+      uR: { value: 1 },
+      uR0: { value: 1 },
+      uLit: { value: 0 },
+      uLightW: { value: 1 },
+      uSweep: { value: 0 },
+      uShade: { value: 0 },
+      uBurn: { value: 0 },
+      uRest: { value: 1 },
+      uHeat: { value: 0 },
+      uDark: { value: 0 },
+      uOpacity: { value: 1 },
+      uSeed: { value: 0 },
+      uLight: { value: new Color() },
+      uSoot: { value: new Color() },
+      uAsh: { value: new Color() },
+      uEmber: { value: new Color() }
+    }),
+    vertexShader: POOL_VERTEX,
+    fragmentShader: POOL_FRAGMENT
+  });
+  /** @param {object} s pool state from the ability */
+  material.userData.sync = (s) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uSpan.value = s.span;
+    u.uR.value = s.r;
+    u.uR0.value = s.r0;
+    u.uLit.value = s.lit * c.poolLight;
+    u.uLightW.value = c.poolWidth;
+    u.uSweep.value = s.sweep * c.poolSoot;
+    u.uShade.value = s.shade * c.poolShade;
+    u.uBurn.value = s.burn * c.poolBurn;
+    u.uRest.value = s.rest;
+    u.uHeat.value = s.heat;
+    u.uDark.value = s.dark;
+    u.uOpacity.value = c.poolOpacity * g.opacity * s.alpha;
+    u.uSeed.value = s.seed;
+    u.uLight.value.copy(getColor(c.colorPoolLight));
+    u.uSoot.value.copy(getColor(c.colorPoolSoot));
+    u.uAsh.value.copy(getColor(c.colorPoolAsh));
+    u.uEmber.value.copy(getColor(c.colorHaloRim));
+  };
+  return material;
+}

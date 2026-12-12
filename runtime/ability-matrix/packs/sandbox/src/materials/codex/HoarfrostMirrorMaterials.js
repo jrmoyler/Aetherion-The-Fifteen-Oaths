@@ -199,8 +199,8 @@ const PANE_FRAGMENT = /* glsl */ `
 
     /* 2 · the charge: a cold heart swelling, and the throw's flash */
     float heart = exp(-length((p - centre) * vec2(1.4, 1.0)) * 1.6);
-    col += uColorGlow * heart * uCharge * uChargeGlow * (0.8 + 0.2 * sin(uTime * 18.0)) * uGlobalGlow * uShaderIntensity;
-    col += uColorGlow * uFlash * uFlashGlow * (0.4 + heart) * uGlobalGlow;
+    col += uColorGlow * heart * heart * uCharge * uChargeGlow * .70 * (0.8 + 0.2 * sin(uTime * 18.0)) * uGlobalGlow * uShaderIntensity;
+    col += uColorGlow * uFlash * uFlashGlow * (heart * heart * .42 + front * .34 + veins * frosted * .055) * uGlobalGlow;
 
     /* 3 · the crack net, spreading from the heart */
     float rc = length(p - centre);
@@ -221,6 +221,7 @@ const PANE_FRAGMENT = /* glsl */ `
       col += uColorCrack * burn * uCrackGlow * 1.5 * uGlobalGlow;
     }
 
+    col *= mix(vec3(.48,.68,.80),vec3(1.08),clamp(glint * .69 + front * .33 + F * .45,0.0,1.0));
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -382,7 +383,7 @@ const CRUST_FRAGMENT = /* glsl */ `
     col += uColorRime * tw * uSparkle * uGlobalGlow;
 
     // Inner cold light, tracking the charge, and the flash of the throw.
-    col += uColorGlow * (uCharge * uGlow * (0.35 + 0.65 * (1.0 - ndv)) + uFlash * uGlow * 1.5) * uGlobalGlow;
+    col += uColorGlow * (uCharge * uGlow * (0.35 + 0.65 * (1.0 - ndv)) + uFlash * uGlow * (.14 * F + .32 * tw)) * uGlobalGlow;
 
     gl_FragColor = vec4(col, 1.0);
   }

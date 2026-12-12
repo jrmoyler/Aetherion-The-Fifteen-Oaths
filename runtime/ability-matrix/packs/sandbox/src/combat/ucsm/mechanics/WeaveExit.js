@@ -25,8 +25,8 @@ import { WEAVE_LOOK } from './WeaveLook.js';
  *    core, strands and markers thin to nothing along their own axes.
  *
  * When the burn completes the ghost removes itself. Nothing is rebuilt — the
- * ghost is the original group with its pooled geometry and materials — and no
- * per-frame work exists outside the draws the ghost already makes.
+ * ghost is the original group with its pooled geometry and materials — and
+ * the presentation also advances off-camera exits until removal.
  *
  * ### When a group does *not* ghost
  *
@@ -64,15 +64,28 @@ class GhostSweeper extends EventDispatcher {
     this.ghosts = new Set();
   }
 
-  dispose() {
+  clear() {
     for (const g of this.ghosts) {
       const st = EXIT.get(g);
       if (st) st.done = true;
       g.parent?.remove(g);
     }
     this.ghosts.clear();
+  }
+
+  dispose() {
+    this.clear();
     this.dispatchEvent({ type: 'dispose' });
   }
+}
+
+export function clearWeaveExits(view) {
+  SWEEPERS.get(view)?.clear();
+}
+
+export function updateWeaveExits(view) {
+  const sweeper = SWEEPERS.get(view);
+  if (sweeper) for (const group of sweeper.ghosts) weaveExit(group);
 }
 
 function sweeperOf(view) {
@@ -187,8 +200,8 @@ function finish(g, st) {
 
 /**
  * 1 while the anchor / link rooted at `g` stands, falling to 0 over
- * `exitTime` as it burns out. Called from every shader hook of the group, so
- * the ghost advances only while it is actually drawn.
+ * `exitTime` as it burns out. Called from every shader hook of the group, and
+ * from the presentation update for groups outside the camera.
  */
 export function weaveExit(g) {
   const st = g && EXIT.get(g);

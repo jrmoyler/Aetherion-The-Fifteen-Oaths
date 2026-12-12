@@ -106,7 +106,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = abs(sin(vWorld.x * 6.00 + uSeed) * sin(vWorld.z * 2.70));
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC, uColorA, pow(clamp(carved, 0.0, 1.0), 0.55));
     col += uColorB * step(0.72, carved) * uEdge;
     col *= 1.0 + uPhrase * 0.18;
@@ -208,8 +208,9 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = step(0.72, abs(sin(ang * 6.0) * sin(rad * 14.0)));
-    pat = clamp(pat, 0.0, 1.0);
+    // Three diverging fractures.
+    float engraving = min(abs(q.x),abs(abs(q.x)-0.12-0.16*vUv.y+0.018*sin(q.y*34.0)))*2.0;
+    float pat = 1.0 - smoothstep(0.012, 0.043 + fwidth(engraving), engraving);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
     float reach = abs(q.x) * 2.0 * (0.8 + 0.4 * rag);
@@ -221,7 +222,10 @@ const GROUND_FRAGMENT = /* glsl */ `
     float lip = foot * (1.0 - smoothstep(0.0, 0.1, abs(lead)));
     // Cooling out: the field breaks up from its edge inward.
     cover *= smoothstep(uErode, uErode + 0.2, (1.0 - reach) * 0.55 + grain * 0.45);
-    float mask = cover * uOpacity * (0.86 + 0.14 * grain);
+    // Taper the hot lane back to the hand; the sides break into grit.
+    float shoulder = 1.0 - smoothstep(0.15, 0.91, abs(q.x)*2.0 + 0.25*rag);
+    float tip = smoothstep(0.0, 0.17, vUv.y) * (1.0-smoothstep(0.92,1.0,vUv.y));
+    float mask = cover * uOpacity * (0.16 + 0.77*pat + 0.14*grain) * shoulder * tip;
     if (mask < 0.01) discard;
     vec3 dark = mix(uColorStain, uColorB, 0.3 + 0.4 * grain);
     vec3 pale = mix(uColorA, vec3(1.0), 0.4);
@@ -936,7 +940,7 @@ const SCAR_FRAGMENT = /* glsl */ `
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;

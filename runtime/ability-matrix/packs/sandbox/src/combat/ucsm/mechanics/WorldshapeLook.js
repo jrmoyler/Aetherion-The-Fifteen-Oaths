@@ -1,3 +1,4 @@
+import { FIELD_PALETTES } from './WorldshapeExpansionArt.js';
 /**
  * WorldshapeLook — every presentation number of the Worldshape family.
  *
@@ -21,65 +22,67 @@ export const WORLDSHAPE_LOOK = {
   /* --- Arrival, pulses and departure ------------------------------------ */
   riseTime: 0.55, // s the field takes to spread out from its centre
   chargeTime: 0.3, // s before each damage pulse the ground gathers light (the pulse telegraph)
-  chargeGlow: 1.1, // extra glow at the peak of a pulse charge
+  chargeGlow: 0.72, // extra glow at the peak of a pulse charge
   warnTime: 2.0, // s before expiry the field starts to gutter
   warnFlicker: 0.5, // 0..1 depth of that guttering
 
   /* --- Field lines (the hero surface) ----------------------------------- */
-  lineOpacity: 0.8,
-  lineGlow: 1.3,
-  lineFlow: 1.0, // × outward flow speed of the line pulses
-  lineNoise: 0.5, // 0..1 noise breakup of the lines
+  lineOpacity: 0.82,
+  lineGlow: 1.45,
+  lineFlow: 1.15, // × outward flow speed of the line pulses
+  lineNoise: 0.55, // 0..1 noise breakup of the lines
 
   /* --- Ground treatment -------------------------------------------------- */
-  groundOpacity: 0.78,
-  groundGlow: 1.0,
+  groundOpacity: 0.84,
+  groundGlow: 1.35,
   groundScale: 1.0, // × feature size of cracks / caustics / facets
-  groundFlow: 1.0, // × animation speed of the ground
-  groundEdge: 0.12, // fraction of the radius the field feathers over at its rim
+  groundFlow: 1.1, // × animation speed of the ground
+  groundEdge: 0.24, // fraction of the radius the field feathers over at its rim
 
   /* --- Boundary veil (the edge telegraph) -------------------------------- */
-  veilHeight: 1.3, // m
-  veilOpacity: 0.45,
-  veilGlow: 1.0,
-  veilBands: 9, // vertical bands around the curtain
+  veilHeight: 1.45, // m
+  veilOpacity: 0.36,
+  veilGlow: 1.85,
+  veilBands: 12, // vertical bands around the curtain
 
   /* --- Rising motes ------------------------------------------------------- */
-  moteSize: 1.0,
-  moteOpacity: 0.65,
-  moteRise: 0.75, // m
+  moteSize: 1.6,
+  moteOpacity: 0.92,
+  moteRise: 1.85, // m
 
   /* --- Drifting spray (ash, snow, sparks, bubbles, glints, dust) --------- */
-  spraySize: 1.0,
-  sprayOpacity: 0.7,
-  sprayHeight: 2.2, // m the spray falls from / rises to
+  spraySize: 1.5,
+  sprayOpacity: 0.92,
+  sprayHeight: 2.8, // m the spray falls from / rises to
 
   /* --- Pulse shockwave ---------------------------------------------------- */
-  shockWidth: 0.16, // 0..1 band width of the ring
-  shockGlow: 1.6,
-  shockOpacity: 0.85,
+  shockWidth: 0.11, // 0..1 band width of the ring
+  shockGlow: 2.4,
+  shockOpacity: 0.9,
 
   /* --- Shimmer (screen-space distortion proxy) --------------------------- */
-  shimmerStrength: 0.45,
+  shimmerStrength: 0.32,
   shimmerScale: 1.6,
-  shimmerSpeed: 0.9,
-  shimmerHeight: 2.4, // m
+  shimmerSpeed: 1.0,
+  shimmerHeight: 2.8, // m
 
   /* --- Beats: camera, screen and light when the ground moves ------------ */
   // Shake is trauma handed to `app.shake.add` (which applies
   // settings.global.cameraShake); flash strength is scaled by
   // settings.global.explosionIntensity. A beat at 0 does nothing.
-  arriveShake: 0.16, // the field heaving up out of the floor
+  arriveShake: 0.24, // the field heaving up out of the floor
   arriveFlash: 0.14,
-  pulseShake: 0.09, // every damage pulse
-  pulseFlash: 0.1,
-  expireShake: 0.05, // the field settling back
-  lightPunch: 6.0, // peak intensity of the light thrown on arrival / pulse
-  lightReach: 9.0, // m (× settings.global.lightRadius)
-  decalLife: 1.4, // s the pulse's ground mark lingers
-  decalStrength: 0.8,
+  pulseShake: 0.13, // every damage pulse
+  pulseFlash: 0.15,
+  expireShake: 0.06, // the field settling back
+  lightPunch: 6.5, // peak intensity of the light thrown on arrival / pulse
+  lightReach: 11.5, // m (× settings.global.lightRadius)
+  decalLife: 1.8, // s the pulse's ground mark lingers
+  decalStrength: 0.95,
 
   /* --- Palettes: core → mid → edge → tail -------------------------------- */
+  ...Object.fromEntries(Object.entries(FIELD_PALETTES).flatMap(([terrain, stops]) =>
+    stops.map((color, i) => [terrain + 'ABCD'[i], color]))),
   scorchedA: '#fff0b8', scorchedB: '#ff762c', scorchedC: '#c2240a', scorchedD: '#1e0904',
   glacierA: '#ffffff', glacierB: '#b3e9ff', glacierC: '#4fa3d6', glacierD: '#0b2a45',
   stormgroundA: '#ffffff', stormgroundB: '#b3a7ff', stormgroundC: '#6a4bff', stormgroundD: '#160c3a',
@@ -95,7 +98,8 @@ export const WORLDSHAPE_TERRAINS = Object.freeze({
   stormground: 'stormground',
   'the-living-floodplain': 'floodplain',
   'the-glass-labyrinth': 'glass',
-  'continental-uprising': 'continental'
+  'continental-uprising': 'continental',
+  ...Object.fromEntries(Object.keys(FIELD_PALETTES).map(style => [style, style]))
 });
 
 /**

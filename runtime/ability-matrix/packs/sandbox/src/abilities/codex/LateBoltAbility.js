@@ -1,10 +1,12 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { InstancedBufferAttribute, InstancedMesh, Mesh, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
 import { createLateBoltPieceGeometry, createLateBoltHeroGeometry } from '../../assets/codex/LateBoltGeometry.js';
+import { createTimeDial } from '../../assets/codex/signatures/TimeKit.js';
+import { createLateBoltBoltGeometry, createLateBoltDialGeometry } from '../../assets/codex/LateBoltSignatureGeometry.js';
 import {
   createLateBoltBodyMaterial,
   createLateBoltLensMaterial,
@@ -12,7 +14,9 @@ import {
   createLateBoltVoiceMaterial,
   createLateBoltDetailMaterial,
   createLateBoltTrailMaterial,
-  createLateBoltScarMaterial
+  createLateBoltScarMaterial,
+  createLateBoltBoltMaterial,
+  createLateBoltDialMaterial
 } from '../../materials/codex/LateBoltMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -49,6 +53,25 @@ const _up = new Vector3(0, 1, 0);
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
+/** Bolts one cast can loose (the template's `count`, max 12). */
+const MAX_BOLTS = 12;
+const TAU = Math.PI * 2;
+const _o = new Object3D();
+const _q = new Quaternion();
+const _qa = new Quaternion();
+const _qb = new Quaternion();
+const _axis = new Vector3();
+const _vel = new Vector3();
+const _from = new Vector3();
+const _land = new Vector3();
+const _hub = new Vector3();
+const _radial = new Vector3();
+
+/** Stable 0..1 dice from a seed and two indices. */
+function dice(seed, i, k) {
+  const h = Math.sin(seed * 91.7 + i * 12.9898 + k * 78.233) * 43758.5453;
+  return h - Math.floor(h);
+}
 
 /**
  * LATE BOLT — time, line cast.
@@ -75,6 +98,34 @@ const MAX_MARKS = 12;
  *      element's look over `markTime` and it sheds motes for `markLife`.
  *
  * The cast leaves the fist in a flare of sparks (`handFlare`, `handSparks`).
+ *
+ * ## The bolts (upgrade pass — the cast's own silhouette)
+ *
+ * The template sheets, voice, lens, glyph rig, cream pieces, ribbon, scar and
+ * wake are off by default (their opacity / count keys are 0). The spell's noun
+ * is now a volley of heavy quarrels of dark lit bronze
+ * (`createLateBoltBoltGeometry`, `createLateBoltBoltMaterial`: square bodkin,
+ * graduation bands, vanes cut like clock hands; `LAYER.WORLD`, shadows; only
+ * the seams glow amber) and the clock faces they keep (`createLateBoltDialMaterial`):
+ *
+ *  - **anticipation — the fan** — at the cast `count` bolts open behind the
+ *    caster as a half clock face (`fan*`), points outward round a filled dial
+ *    whose hand sweeps round as the bolts leave it, trembling while they wait.
+ *  - **travel — late, on staggered arcs** — each bolt waits in the fan until
+ *    `boltFlight` before its own strike, then leaves on its arc (`boltArc`),
+ *    turning point-first. The template strikes its parts from the caster out
+ *    (part *i* at `u = (n − 1 − i + 0.98) / n`), so the bolt that struck first
+ *    is the one that hung nearest the start of the fan, and every bolt lands
+ *    exactly on the frame and the spot its part strikes: the landing is the hit.
+ *  - **impact (each strike)** — the bolt buries `boltBury` of itself at its
+ *    landing angle, white-hot, shuddering (`boltQuiver`): a dark scorched bed,
+ *    a crack, chips, sparks back up the arc, a short shake and light; a filled
+ *    clock face opens on the floor round it.
+ *  - **linger — the clock runs** — every lodged bolt ticks its vanes round
+ *    like a second hand (`boltTick*`), its seams cooling through the ramp; the
+ *    face's hand sweeps the elapsed wedge round to the end of the cast.
+ *  - **exit — rewind** — from `exitFrom` each bolt draws back up its own arc
+ *    and thins away into amber motes; the beds and the template residue stay.
  *
  * Every metre, rate and colour is read from `settings.latebolt` each frame.
  * A cast only captures a seed and an integrated spin.
@@ -159,6 +210,341 @@ export class LateBoltAbility extends Ability {
     this.trail = new LineTrail(TWIST, this.trailMaterial, this.scarMaterial);
     this.trail.onWake = (point, lane, s) => this._wake(point, lane, s);
     this.group.add(this.trail.scarMesh, this.trail.trailMesh);
+    this._buildBolts();
+  }
+
+  /** The bolts and the dials — the cast's own hero (see the class comment). */
+  _buildBolts() {
+    this.boltGeometry = createLateBoltBoltGeometry();
+    this.boltFresh = new InstancedBufferAttribute(new Float32Array(MAX_BOLTS), 1);
+    this.boltGeometry.setAttribute('aFresh', this.boltFresh);
+    this.boltMaterial = createLateBoltBoltMaterial();
+    this.bolts = new InstancedMesh(this.boltGeometry, this.boltMaterial, MAX_BOLTS);
+    this.bolts.count = 0;
+    this.bolts.layers.set(LAYER.WORLD);
+    this.bolts.castShadow = true;
+    this.bolts.receiveShadow = true;
+    this.bolts.frustumCulled = false;
+    this.bolts.visible = false;
+    this.group.add(this.bolts);
+    this.dialGeometry = createLateBoltDialGeometry();
+    this.dialData = new InstancedBufferAttribute(new Float32Array((MAX_BOLTS + 1) * 4), 4);
+    this.dialGeometry.setAttribute('aDial', this.dialData);
+    this.dialMaterial = createLateBoltDialMaterial();
+    this.dials = new InstancedMesh(this.dialGeometry, this.dialMaterial, MAX_BOLTS + 1);
+    this.dials.count = 0;
+    this.dials.layers.set(LAYER.VFX);
+    this.dials.renderOrder = 2;
+    this.dials.frustumCulled = false;
+    this.dials.visible = false;
+    this.group.add(this.dials);
+    // Each lodged bolt keeps a brass clock face under it: bezel, hour blocks, hands that run to the end of the cast.
+    this.brassDials = [];
+    for (let i = 0; i < MAX_BOLTS; i++) {
+      const dial = createTimeDial({ ticks: 24, gearTeeth: 12, emissiveIntensity: 0.3 });
+      this.group.add(dial.group);
+      this.brassDials.push(dial);
+    }
+    /** Per bolt (by strike order): seconds since it struck, −1 while it waits or flies. Dice only. */
+    this._struckAge = new Float32Array(MAX_BOLTS).fill(-1);
+    this._boltEmitter = new RateEmitter();
+    this._rewound = false;
+  }
+
+  /** Bolts in this volley: the template's part count. */
+  _boltCount() {
+    return Math.max(1, Math.min(MAX_BOLTS, Math.round(settings[ID].count)));
+  }
+
+  /** u at which the k-th bolt to strike lands — the frame the template strikes its part. */
+  _landU(k, n) {
+    return Math.min(1, (k + 0.98) / n);
+  }
+
+  /** u at which it leaves the fan: late, only `boltFlight` before it lands. */
+  _launchU(k, n) {
+    return Math.max(0, this._landU(k, n) - settings[ID].boltFlight);
+  }
+
+  /** The hub the fan opens round, behind the caster. */
+  _hubPoint(out) {
+    const c = settings[ID];
+    return out.copy(this.origin).addScaledVector(this.direction, -c.fanBack).addScaledVector(this.side, c.fanSide).setY(c.fanHeight);
+  }
+
+  /** The k-th bolt waiting in the fan: its centre into `out`, its point direction into `_radial`. */
+  _fanAt(k, n, out) {
+    const c = settings[ID];
+    const a = n > 1 ? -c.fanSpread * 0.5 + c.fanSpread * (k / (n - 1)) : 0;
+    _radial.set(0, Math.cos(a), 0).addScaledVector(this.side, Math.sin(a));
+    this._hubPoint(out);
+    return out.addScaledVector(_radial, c.fanRadius + c.boltSize * c.fanScale * 0.5);
+  }
+
+  /**
+   * The k-th bolt at flight fraction f: position into `out`, velocity into
+   * `_vel`. A parabola from its place in the fan to its part's point, its
+   * height derived from the distance so a short throw is a low lob.
+   */
+  _boltAt(k, n, f, out) {
+    const c = settings[ID];
+    this._fanAt(k, n, _from);
+    this._partPoint(n - 1 - k, n, _land).setY(0);
+    const dist = _from.distanceTo(_land);
+    const arc = c.boltArc * Math.min(1, dist / 6) * (0.75 + 0.5 * dice(this._seed, k, 1));
+    out.lerpVectors(_from, _land, f);
+    out.y += arc * 4 * f * (1 - f);
+    _vel.subVectors(_land, _from);
+    _vel.y += arc * 4 * (1 - 2 * f);
+    return out;
+  }
+
+  /** The k-th bolt strikes: a dark bed, a crack, chips, sparks back up the arc, a short shake. */
+  _boltStrike(k, n) {
+    const c = settings[ID];
+    const g = settings.global;
+    this._struckAge[k] = 0;
+    this._partPoint(n - 1 - k, n, _pos).setY(0);
+    this.ctx.decals.spawn(DecalType.SCORCH, _pos, {
+      radius: c.strikeBed * (0.85 + 0.3 * dice(this._seed, k, 2)),
+      life: c.groundLife * g.lifetime,
+      width: 0.5,
+      intensity: 0.95,
+      colorA: getColor(c.colorStrikeBed),
+      colorB: getColor(c.colorStrikeEmber),
+      height: 0.026 + k * 0.0005
+    });
+    this.ctx.decals.spawn(DecalType.CRACK, _pos, {
+      radius: c.strikeCrack,
+      life: c.groundLife * g.lifetime,
+      width: 0.08,
+      intensity: 0.6,
+      colorA: getColor(c.colorStrikeBed),
+      colorB: getColor(c.colorBoltBody),
+      height: 0.03 + k * 0.0005
+    });
+    _pos.y = 0.15;
+    const chips = Math.round(c.strikeChips * g.particleCount * g.explosionIntensity);
+    if (chips > 0) {
+      this._fillEmit(_pos, 0.25, _up, c.chipSpeed * 1.2, 0.75, c.chipSize * 1.5, c.chipLife * 1.2, 8);
+      this.chips.emit(chips, _emit);
+    }
+    const sparks = Math.round(c.strikeSparks * g.particleCount);
+    if (sparks > 0) {
+      this._boltAt(k, n, 1, _end);
+      _dir.copy(_vel).multiplyScalar(-1).normalize();
+      _dir.y = Math.abs(_dir.y) + 0.4;
+      this._fillEmit(_pos, 0.15, _dir, c.streakSpeed * 1.2, 0.5, 0.07, c.streakLife * 1.4, 2);
+      this.streaks.emit(sparks, _emit);
+    }
+    const dust = Math.round(c.strikeDust * g.particleCount);
+    for (let j = 0; j < dust; j++) {
+      const a = (j / Math.max(1, dust)) * TAU + k;
+      _dir.set(Math.cos(a), 0.15, Math.sin(a));
+      this._fillEmit(_pos, 0.2, _dir, c.dustSpeed * 1.2, 0.3, 0.45, c.dustLife, 0.4);
+      this.dust.emit(1, _emit);
+    }
+    this.ctx.shake.add(c.strikeShake * g.cameraShake * g.explosionIntensity, 3, 20);
+    this.lightBoost += c.strikeLight * g.explosionIntensity;
+  }
+
+  /** Strike every bolt whose part the front has reached (the same test the template strikes with). */
+  _boltsDue(forceAll) {
+    const n = this._boltCount();
+    for (let k = 0; k < n; k++) {
+      if (this._struckAge[k] >= 0) continue;
+      if (forceAll || this.u >= this._landU(k, n)) this._boltStrike(k, n);
+    }
+  }
+
+  /** The exit: each lodged bolt starts to rewind, leaving a puff of amber motes. */
+  _rewind() {
+    const c = settings[ID];
+    const g = settings.global;
+    const n = this._boltCount();
+    const m = Math.round(c.rewindMotes * g.particleCount);
+    if (m <= 0) return;
+    for (let k = 0; k < n; k++) {
+      if (this._struckAge[k] < 0) continue;
+      this._partPoint(n - 1 - k, n, _pos).setY(0.4);
+      this._fillEmit(_pos, 0.35, _up, c.moteSpeed, 0.6, 0.1, c.moteLife * 1.2, 1);
+      this.motes.emit(m, _emit);
+    }
+  }
+
+  /** Write one dial instance. */
+  _dial(index, position, quaternion, radius, progress, strength, heat, seed) {
+    _o.position.copy(position);
+    _o.quaternion.copy(quaternion);
+    _o.scale.set(radius, 1, radius);
+    _o.updateMatrix();
+    this.dials.setMatrixAt(index, _o.matrix);
+    const a = this.dialData.array;
+    a[index * 4] = progress;
+    a[index * 4 + 1] = strength;
+    a[index * 4 + 2] = heat;
+    a[index * 4 + 3] = seed;
+  }
+
+  /**
+   * Pose every bolt and dial this frame. Presentation only: the template's
+   * part strikes are the hits.
+   *
+   * @param {number} dt
+   * @param {number} fadeT -1 in travel; the onFade clock (0..2) after the beat
+   */
+  _poseBolts(dt, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const n = this._boltCount();
+    const L = g.lifetime;
+    const len = c.boltSize;
+    const wide = c.boltWidth;
+    const committed = fadeT >= 0;
+    const exit = committed && fadeT > c.exitFrom ? Easing.inOutCubic(saturate((fadeT - c.exitFrom) / Math.max(0.05, 2 - c.exitFrom))) : 0;
+    const total = this.impactDuration + this.fadeDuration;
+    const open = Easing.outBack(saturate(this.age / Math.max(0.02, c.fanGrow)));
+    let bolts = 0;
+    let dials = 0;
+    let launched = 0;
+    for (let k = n; k < MAX_BOLTS; k++) this.brassDials[k].hide();
+    for (let k = 0; k < n; k++) {
+      const age = this._struckAge[k];
+      if (age >= 0) this._struckAge[k] += dt;
+      if (age < 0) this.brassDials[k].hide();
+      const u0 = this._launchU(k, n);
+      if (age < 0) {
+        if (committed) continue;
+        if (this.u < u0) {
+          // Waiting in the fan, point outward, trembling.
+          this._fanAt(k, n, _o.position);
+          _qa.setFromUnitVectors(_up, _radial);
+          _q.setFromAxisAngle(this.direction, c.fanSway * Math.sin(this.age * 31 + k * 2.1));
+          _o.quaternion.copy(_q).multiply(_qa);
+          const s = len * c.fanScale * open;
+          _o.scale.set(s * wide, s, s * wide);
+          _o.updateMatrix();
+          this.bolts.setMatrixAt(bolts, _o.matrix);
+          this.boltFresh.array[bolts] = 0.45;
+          bolts++;
+          continue;
+        }
+        // In flight: leaves late, turns point-first along its arc.
+        launched++;
+        const u1 = this._landU(k, n);
+        const f = saturate((this.u - u0) / Math.max(0.01, u1 - u0));
+        this._fanAt(k, n, _hub);
+        _qa.setFromUnitVectors(_up, _radial);
+        this._boltAt(k, n, f, _o.position);
+        _vel.normalize();
+        _qb.setFromUnitVectors(_up, _vel);
+        _o.quaternion.copy(_qa).slerp(_qb, Easing.outCubic(saturate(f / Math.max(0.02, c.boltTurn))));
+        const s = len * (c.fanScale + (1 - c.fanScale) * Easing.outCubic(saturate(f * 3)));
+        _o.scale.set(s * wide, s, s * wide);
+        _o.updateMatrix();
+        this.bolts.setMatrixAt(bolts, _o.matrix);
+        this.boltFresh.array[bolts] = 0.8;
+        bolts++;
+        continue;
+      }
+      launched++;
+      // Lodged: point buried at its landing angle, shuddering, then ticking.
+      const t = this._struckAge[k];
+      const fresh = 0.25 + 1.25 * Math.exp(-t / Math.max(0.05, c.boltCool * L));
+      const back = c.boltRewind * exit;
+      this._boltAt(k, n, 1 - back, _end);
+      _vel.normalize();
+      const shrink = 1 - exit;
+      // It lodges leaning at `boltLodge` from upright, point in toward the line and
+      // tail out to alternate sides, so the row is seen broadside from behind the caster.
+      _axis.copy(this.side).multiplyScalar(k % 2 === 0 ? -0.9 : 0.9).addScaledVector(this.direction, 0.35).normalize();
+      const lean = c.boltLodge * (1 - back) + Math.acos(Math.min(1, Math.max(-1, -_vel.y))) * back;
+      _vel.copy(_axis).multiplyScalar(Math.sin(lean)).addScaledVector(_up, -Math.cos(lean));
+      _o.position.copy(_end).addScaledVector(_vel, (c.boltBury - 0.5) * len * (1 - exit));
+      _qa.setFromUnitVectors(_up, _vel);
+      const quiver = c.boltQuiver * Math.exp(-t / Math.max(0.02, c.boltQuiverTime * L)) * Math.sin(t * 46 + k);
+      _axis.crossVectors(_vel, _up);
+      if (_axis.lengthSq() < 1e-6) _axis.copy(this.side);
+      _axis.normalize();
+      _q.setFromAxisAngle(_axis, quiver);
+      const every = Math.max(0.05, c.boltTickEvery * L);
+      const ticks = Math.floor(t / every);
+      const snap = Easing.outBack(saturate((t - ticks * every) / Math.max(0.01, c.boltTickSnap)));
+      _qb.setFromAxisAngle(_up, dice(this._seed, k, 3) * TAU + c.boltTick * (ticks - 1 + snap) * (t > every ? 1 : 0));
+      _o.quaternion.copy(_q).multiply(_qa).multiply(_qb);
+      if (shrink > 0.01) {
+        const sw = wide * (0.35 + 0.65 * shrink);
+        _o.scale.set(len * sw, len * (0.6 + 0.4 * shrink), len * sw);
+        _o.updateMatrix();
+        this.bolts.setMatrixAt(bolts, _o.matrix);
+        this.boltFresh.array[bolts] = fresh + 0.8 * exit * (1 - exit) * 4;
+        bolts++;
+      }
+      // Its clock face on the floor: the hand sweeps round to the end of the cast.
+      const since = committed ? Math.max(0, t) : t;
+      const left = Math.max(0.2, total + (this.u < 1 ? (1 - this.u) * this._travelTime() : 0));
+      this._partPoint(n - 1 - k, n, _pos).setY(0.035 + k * 0.001);
+      _q.identity();
+      const strength = Easing.outCubic(saturate(since / Math.max(0.02, c.dialIn))) * (1 - exit);
+      if (strength > 0.01 && c.dialRadius > 0.01) {
+        this._dial(dials, _pos, _q, c.dialRadius * (0.85 + 0.3 * Easing.outBack(saturate(since / Math.max(0.02, c.dialIn)))), saturate(since / left), strength, fresh, dice(this._seed, k, 4));
+        dials++;
+        const run = saturate(since / left);
+        this.brassDials[k].pose(
+          _pos.x,
+          _pos.y + 0.012,
+          _pos.z,
+          c.dialRadius * (0.85 + 0.3 * Easing.outBack(saturate(since / Math.max(0.02, c.dialIn)))) * 0.92,
+          0,
+          dice(this._seed, k, 4) * TAU,
+          -run * TAU * 3,
+          -run * TAU * 0.25,
+          run * TAU * 2,
+          strength * 3
+        );
+      } else {
+        this.brassDials[k].hide();
+      }
+    }
+    // The hub dial behind the caster: its hand counts the bolts away, then it closes.
+    const hubLife = committed ? 0 : 1 - saturate((launched - n + 0.5) / 0.5);
+    const hubStrength = open * (committed ? 0 : 1) * (launched >= n ? 0 : 1);
+    if (hubStrength > 0.01 && c.dialHub > 0.01 && hubLife > 0) {
+      this._hubPoint(_hub);
+      _q.setFromUnitVectors(_up, this.direction);
+      this._dial(dials, _hub, _q, c.dialHub * Math.min(1, open), launched / n, hubStrength, 0.6, this._seed * 0.1);
+      dials++;
+    }
+    this.bolts.count = bolts;
+    this.dials.count = dials;
+    this.bolts.instanceMatrix.needsUpdate = true;
+    this.dials.instanceMatrix.needsUpdate = true;
+    this.boltFresh.needsUpdate = true;
+    this.dialData.needsUpdate = true;
+    this.bolts.visible = bolts > 0 && c.boltSize > 0.01;
+    this.dials.visible = dials > 0 && c.dialOpacity > 0.01;
+    this.boltMaterial.userData.sync();
+    this.dialMaterial.userData.sync();
+  }
+
+  /** Sparks shed off the tails of the bolts in the air. */
+  _boltShed(dt) {
+    const c = settings[ID];
+    const g = settings.global;
+    const n = this._boltCount();
+    const N = Math.round(this._boltEmitter.tick(dt, c.boltSparks) * g.particleCount);
+    for (let j = 0; j < N; j++) {
+      const k = Math.floor(Math.random() * n);
+      if (this._struckAge[k] >= 0) continue;
+      const u0 = this._launchU(k, n);
+      if (this.u < u0) continue;
+      const f = saturate((this.u - u0) / Math.max(0.01, this._landU(k, n) - u0));
+      this._boltAt(k, n, f, _pos);
+      _dir.copy(_vel).normalize().multiplyScalar(-1);
+      _pos.addScaledVector(_dir, c.boltSize * 0.45);
+      this._fillEmit(_pos, 0.08, _dir, c.streakSpeed * 0.4, 0.25, 0.06, c.streakLife, 1);
+      this.streaks.emit(1, _emit);
+    }
   }
 
   _mesh(geometry, material, layer, order) {
@@ -234,6 +620,14 @@ export class LateBoltAbility extends Ability {
     this.moteEmitter.reset();
     this.detail.reseed(this._seed);
     this.trail.reset();
+    this._struckAge.fill(-1);
+    this._boltEmitter.reset();
+    this._rewound = false;
+    this.bolts.count = 0;
+    this.dials.count = 0;
+    this.bolts.visible = false;
+    this.dials.visible = false;
+    for (const d of this.brassDials) d.hide();
     this.detail.hide();
     this.rig.hide();
     this.body.visible = false;
@@ -366,14 +760,14 @@ export class LateBoltAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
-    this.trail.show(this.isActive);
+    this.trail.show(this.isActive && (c.trailOpacity > 0.01 || c.scarOpacity > 0.01));
     this.detail.update(TWIST, ZONE, st, c, this.age);
     this.rig.update(st, c, this.age);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
-    this.body.visible = show;
-    this.voice.visible = show;
+    this.body.visible = show && c.bodyOpacity > 0.01;
+    this.voice.visible = show && c.voiceOpacity > 0.01;
     this.lens.visible = show && c.lensWarp > 0.01;
-    this.ground.visible = st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
+    this.ground.visible = c.groundOpacity > 0.01 && st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
     this.position.copy(_focus);
     this.position.y = c.height * 0.45;
   }
@@ -789,6 +1183,9 @@ export class LateBoltAbility extends Ability {
     this._shed(dt, 0.35 + 0.65 * this._state.grow);
     this.trail.tick(dt, this._state.along, this._state, c.wakeSpacing);
     if (WHEN === 'travel' || WHEN === 'part' || WHEN === 'late') this._strike(false);
+    this._boltsDue(false);
+    this._poseBolts(dt, -1);
+    this._boltShed(dt);
     this._updateMarks(dt);
     this.ctx.shake.rumble(0.035 * c.impactShake * g.cameraShake, dt);
   }
@@ -796,6 +1193,7 @@ export class LateBoltAbility extends Ability {
   onImpact() {
     this._beat();
     if (WHEN === 'commit' || WHEN === 'part') this._strike(true);
+    this._boltsDue(true);
   }
 
   onFade(dt, t) {
@@ -808,6 +1206,11 @@ export class LateBoltAbility extends Ability {
     this._shed(dt, fade * 0.7);
     this.trail.tick(dt, 1, this._state, c.wakeSpacing);
     if (WHEN === 'return') this._strike(false);
+    this._poseBolts(dt, t);
+    if (!this._rewound && t > c.exitFrom) {
+      this._rewound = true;
+      this._rewind();
+    }
     if (!this._settled && t > c.aftershockAt) {
       this._settled = true;
       this._aftershock();
@@ -831,9 +1234,19 @@ export class LateBoltAbility extends Ability {
     this.detail.hide();
     this.rig.hide();
     this.trail.hide();
+    this.bolts.visible = false;
+    this.dials.visible = false;
+    for (const d of this.brassDials) d.hide();
   }
 
   dispose() {
+    for (const d of this.brassDials) d.dispose();
+    this.bolts.dispose();
+    this.dials.dispose();
+    this.boltGeometry.dispose();
+    this.dialGeometry.dispose();
+    this.boltMaterial.dispose();
+    this.dialMaterial.dispose();
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();
@@ -1040,6 +1453,68 @@ export function buildEditor(gui, c, Editor) {
   R(trail, c, 'wakeRadius', 0, 4, 0.01, 'wake decal (m)');
   R(trail, c, 'wakeLife', 0.05, 6, 0.05, 'wake life (s)');
   R(trail, c, 'wakeChips', 0, 40, 1, 'wake chips');
+
+  const bolts = folder.addFolder('15 · The bolts');
+  R(bolts, c, 'boltSize', 0, 5, 0.01, 'length (m)');
+  R(bolts, c, 'boltWidth', 0.2, 4, 0.01, 'girth');
+  R(bolts, c, 'boltArc', 0, 8, 0.05, 'arc (m)');
+  R(bolts, c, 'boltFlight', 0.05, 1, 0.01, 'flight (share of the line)');
+  R(bolts, c, 'boltBury', 0, 0.8, 0.01, 'point buried');
+  R(bolts, c, 'boltLodge', 0, 1.4, 0.01, 'leans when lodged (rad)');
+  R(bolts, c, 'boltTurn', 0.02, 1, 0.01, 'turns point-first over');
+  R(bolts, c, 'boltQuiver', 0, 1, 0.01, 'shudder (rad)');
+  R(bolts, c, 'boltQuiverTime', 0.02, 2, 0.01, 'shudder dies in (s)');
+  R(bolts, c, 'boltTick', 0, 1.6, 0.01, 'tick (rad)');
+  R(bolts, c, 'boltTickEvery', 0.05, 2, 0.01, 'tick every (s)');
+  R(bolts, c, 'boltTickSnap', 0.01, 0.5, 0.01, 'tick snaps in (s)');
+  R(bolts, c, 'boltSparks', 0, 300, 1, 'tail sparks / s');
+  R(bolts, c, 'exitFrom', 1, 1.95, 0.01, 'rewinds from');
+  R(bolts, c, 'boltRewind', 0, 1, 0.01, 'rewinds up its arc');
+  R(bolts, c, 'rewindMotes', 0, 60, 1, 'rewind motes');
+
+  const fan = folder.addFolder('16 · The fan');
+  R(fan, c, 'fanHeight', 0, 4, 0.01, 'hub height (m)');
+  R(fan, c, 'fanBack', -2, 3, 0.01, 'behind the caster (m)');
+  R(fan, c, 'fanSide', -2, 2, 0.01, 'to the shoulder (m)');
+  R(fan, c, 'fanRadius', 0, 3, 0.01, 'hub gap (m)');
+  R(fan, c, 'fanSpread', 0, 6.2, 0.01, 'opens through (rad)');
+  R(fan, c, 'fanScale', 0.1, 1.5, 0.01, 'waiting size');
+  R(fan, c, 'fanSway', 0, 0.5, 0.005, 'tremble (rad)');
+  R(fan, c, 'fanGrow', 0.02, 1, 0.01, 'opens in (s)');
+
+  const strikes = folder.addFolder('17 · The strikes');
+  R(strikes, c, 'strikeBed', 0, 4, 0.05, 'bed (m)');
+  R(strikes, c, 'strikeCrack', 0, 4, 0.05, 'crack (m)');
+  R(strikes, c, 'strikeChips', 0, 60, 1, 'chips');
+  R(strikes, c, 'strikeDust', 0, 40, 1, 'dust');
+  R(strikes, c, 'strikeSparks', 0, 80, 1, 'sparks');
+  R(strikes, c, 'strikeShake', 0, 1, 0.01, 'camera punch');
+  R(strikes, c, 'strikeLight', 0, 20, 0.1, 'light punch');
+  strikes.addColor(c, 'colorStrikeBed').name('bed');
+  strikes.addColor(c, 'colorStrikeEmber').name('bed, embers');
+
+  const dials = folder.addFolder('18 · The dials');
+  R(dials, c, 'dialOpacity', 0, 1.5, 0.01, 'opacity');
+  R(dials, c, 'dialGlow', 0, 6, 0.05, 'glow');
+  R(dials, c, 'dialRadius', 0, 4, 0.01, 'floor dial (m)');
+  R(dials, c, 'dialHub', 0, 4, 0.01, 'fan dial (m)');
+  R(dials, c, 'dialTicks', 1, 60, 1, 'ticks');
+  R(dials, c, 'dialIn', 0.02, 1, 0.01, 'opens in (s)');
+  dials.addColor(c, 'colorDialFace').name('face');
+
+  const bronze = folder.addFolder('19 · The bronze');
+  R(bronze, c, 'boltGlow', 0, 8, 0.05, 'seam glow');
+  R(bronze, c, 'boltCool', 0.05, 4, 0.05, 'cools in (s)');
+  R(bronze, c, 'boltCrawl', 0, 3, 0.01, 'crawl');
+  R(bronze, c, 'boltCrawlRate', 0, 4, 0.05, 'crawl rate');
+  R(bronze, c, 'boltRim', 0, 3, 0.01, 'rim');
+  R(bronze, c, 'boltRough', 0, 1, 0.01, 'roughness');
+  R(bronze, c, 'boltMetal', 0, 1, 0.01, 'metalness');
+  bronze.addColor(c, 'colorBronze').name('bronze');
+  bronze.addColor(c, 'colorBoltCore').name('core');
+  bronze.addColor(c, 'colorBoltTint').name('tint');
+  bronze.addColor(c, 'colorBoltBody').name('body');
+  bronze.addColor(c, 'colorBoltDeep').name('deep');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

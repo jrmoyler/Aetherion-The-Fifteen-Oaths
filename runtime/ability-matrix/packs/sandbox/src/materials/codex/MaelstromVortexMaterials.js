@@ -233,13 +233,13 @@ const FUNNEL_FRAGMENT = /* glsl */ `
     float armFoam = smoothstep(0.55, 0.95, crest) * smoothstep(0.45, 0.8, fn) * uFoamArms
                   * smoothstep(eye, eye + 0.2, x) * step(0.001, uDepth);
     float lap = smoothstep(reach - 0.12, reach - 0.01, x) * smoothstep(0.3, 0.6, fn) * uEdgeFoam;
-    float foam = clamp(rimFoam + armFoam + lap, 0.0, 1.0);
+    float foam = clamp(0.54 * rimFoam + armFoam + 0.65 * lap, 0.0, 1.0);
     float ndl = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
     color = mix(color, uColorFoam * (0.55 + 0.45 * ndl), foam);
 
     // A cold glow along the turning lip.
-    float rg = (x - uRimAt) / max(uFoamRimWidth * 1.8, 0.01);
-    color += uColorRimGlow * exp(-rg * rg) * uRimGlowAmt * uGlobalGlow;
+    float rg = (x - uRimAt) / max(uFoamRimWidth * 0.83, 0.01);
+    color += uColorRimGlow * exp(-rg * rg) * (0.19 + 0.62 * armFoam + 0.22 * fn) * uRimGlowAmt * uGlobalGlow;
 
     // Drying away: in patches, from the edge in.
     float dn = fbm3(vec3(vWorld.xz * 0.9, uSeed * 3.0)) * 0.5 + 0.5;
@@ -263,6 +263,7 @@ const FUNNEL_FRAGMENT = /* glsl */ `
     }
     gl_FragDepth = depthOut;
 
+    color *= mix(vec3(.40,.62,.70),vec3(1.08),clamp(foam * .82 + spec + fres * .29,0.0,1.0));
     gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
   }
 `;

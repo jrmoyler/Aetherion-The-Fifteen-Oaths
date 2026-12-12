@@ -589,8 +589,8 @@ export class DownburstAbility extends Ability {
       endRadius: R * c.burstSize * g.explosionIntensity,
       life: c.burstLife,
       intensity: c.burstIntensity,
-      opacity: c.burstOpacity * g.opacity,
-      squash: c.burstSquash,
+      opacity: c.burstOpacity * g.opacity * 0.29,
+      squash: c.burstSquash * 0.49,
       colorA: getColor(c.colorColumnHot),
       colorB: getColor(c.colorColumnBody),
       colorC: getColor(c.colorColumnDeep)

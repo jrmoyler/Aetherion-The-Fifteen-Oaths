@@ -206,8 +206,9 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.08, 0.0, abs(fract(rad * 9.0 - uTime * 0.80) - 0.5));
-    pat = clamp(pat, 0.0, 1.0);
+    // Compressed wavefronts.
+    float engraving = abs(fract(rad*4.5 + 0.13*cos(7.0*ang) + uTime*0.65)-0.5);
+    float pat = 1.0 - smoothstep(0.012, 0.043 + fwidth(engraving), engraving);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
     float reach = rad * (0.84 + 0.3 * rag);

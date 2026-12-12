@@ -89,25 +89,25 @@ export default {
     vortexHeight: 1.25, // ribbon top (× carapace height)
     vortexWidth: 0.65, // ribbon band height (m)
     vortexGlow: 1.7,
-    vortexOpacity: 0.85,
+    vortexOpacity: 0.67,
     vortexStreaks: 7, // flow streaks along the ribbon
     vortexNoise: 1, // fbm erosion of the breath
 
     /* --- 3 · the carapace (hero) --- */
     domeHeight: 0.78, // carapace height (× zone radius)
-    plateOverlap: 1.32, // plate width over its share of the row (scales overlap above 1)
+    plateOverlap: 1.11, // plate width over its share of the row (scales overlap above 1)
     plateLength: 1.45, // plate length (× row spacing)
     plateThickness: 0.11, // (m)
     plateFlight: 0.42, // a plate flies from the cyclone to its seat in (s)
     plateBreathe: 0.04, // the seated armour breathes by (× size) while it holds
-    plateGlow: 0.5, // inner frost light
-    plateFresnel: 2.2, // rim power
+    plateGlow: 0.34, // inner frost light
+    plateFresnel: 2.75, // rim power
     plateSpecular: 1.4, // sun glint
-    crackGlow: 2.6, // cracks spreading over the plates before the return
+    crackGlow: 1.82, // cracks spreading over the plates before the return
     plateDissolve: 0.65, // fraction of the exit spent dissolving
-    plateColor: '#5aaee6', // ice body
+    plateColor: '#449ac6', // ice body
     plateDeep: '#0e3166', // ice depth
-    plateRim: '#e8f9ff', // rim and glints
+    plateRim: '#acd9ec', // rim and glints
 
     /* --- 4 · the return (shatter) --- */
     shatterSpeed: 6.5, // plates thrown outward (m/s)
@@ -118,7 +118,7 @@ export default {
     /* --- 5 · the floor --- */
     fieldScale: 1.25, // rime field radius (× zone radius)
     fieldGrowTime: 0.5, // rime runs out to the edge in (s)
-    fieldGlow: 1.3,
+    fieldGlow: 0.96,
     fieldOpacity: 0.9,
     fieldCrystals: 1, // size of the frost plates (× noise frequency)
     fieldStreaks: 1, // breath streaks drawn round the floor

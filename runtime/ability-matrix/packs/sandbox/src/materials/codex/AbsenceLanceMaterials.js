@@ -206,7 +206,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.25, 0.05, abs(rad - 0.45)) * grain;
+    float pat = (1.0 - smoothstep(0.05, 0.25, abs(rad - 0.45))) * grain;
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -870,11 +870,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.12, 0.0, abs(x - 0.55)) * grain;
+    float seam = (1.0 - smoothstep(0.0, 0.12, abs(x - 0.55))) * grain;
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1082,6 +1082,7 @@ const LANCE_FRAGMENT = /* glsl */ `
     // The unmaking front burns white, then violet, then into the dark.
     color = mix(color, uHot * 2.2 * uGlobalGlow, edge * edge);
     color += uRim * edge * 1.4 * uGlobalGlow;
+    color *= mix(vec3(.56,.63,.84), vec3(1.10), clamp(ndl * .74 + seam * .52 + edge, 0.0, 1.0));
     gl_FragColor = vec4(color, 1.0);
   }
 `;

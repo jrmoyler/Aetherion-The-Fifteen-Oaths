@@ -116,6 +116,15 @@ const SEAM_FRAGMENT = /* glsl */ `
     float star = (1.0 - smoothstep(0.0, 0.08, cell.x)) * step(0.72, cell.y) * twinkle;
     col += uStar * star * uStars;
 
+    // Gas grazes the lip and winds into the tear. The empty core separates
+    // the two converging arcs even when the breach is small on screen.
+    float azimuth = atan(q.y, q.x + 0.00001);
+    float arm = 0.5 + 0.5 * cos(2.0 * azimuth + r * 11.0 - uFlow * 0.65);
+    float annulus = smoothstep(0.10, 0.27, r) * (1.0 - smoothstep(0.44, 0.93, r));
+    float gas = smoothstep(0.45, 0.96, arm) * annulus * (0.55 + 0.35 * neb);
+    col += mix(uVoid, uEdge, 0.41) * gas * uDepth * uGlobalGlow;
+
+
     // The burning rim — the only part that blooms.
     float rim = 1.0 - smoothstep(0.0, max(uRimWidth, 0.005), d);
     float flicker = 0.75 + 0.25 * snoise(vec3(along * 18.0, uFlow * 2.0, uSeed));

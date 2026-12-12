@@ -135,6 +135,7 @@ const ORB_FRAGMENT = /* glsl */ `
     color *= flick * uIntensity * uGlobalGlow;
     float alpha = clamp(fres + core * 0.7 + fil * 0.5, 0.0, 1.0) * uOpacity;
     if (alpha < 0.003) discard;
+    color *= mix(vec3(.32,.42,.72),vec3(1.05),clamp(fil * .90 + pow(core, 8.0) * .54,0.0,1.0));
     gl_FragColor = vec4(color, alpha);
   }
 `;

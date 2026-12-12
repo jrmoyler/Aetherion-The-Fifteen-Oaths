@@ -841,7 +841,7 @@ export class SunfallPrismAbility extends Ability {
     this.glints.emit(Math.round(c.glintCount * 0.3 * g.particleCount), _emit);
 
     this.ctx.shake.add(c.splitShake * g.explosionIntensity, 1 / Math.max(0.1, c.shakeDuration), 20);
-    this.ctx.flash.trigger(getColor(c.colorFlash), c.splitFlash * g.explosionIntensity);
+    this.ctx.flash.trigger(getColor(c.colorFlash), c.splitFlash * 0.45 * g.explosionIntensity);
     this.lightBoost = c.lightIntensity * 2 * g.explosionIntensity;
   }
 

@@ -158,7 +158,7 @@ const STONE_FRAGMENT = /* glsl */ `
     vec3 base = mix(uStone, uStoneLight, mott * 0.7 + strata * 0.15);
     vec3 L = normalize(uLightDir);
     float diff = max(dot(N, L), 0.0);
-    vec3 color = base * (0.22 + 0.78 * diff) + base * 0.12;
+    vec3 color = base * (0.28 + 0.88 * diff) * (0.75 + 0.25 * strata);
 
     // Runes carved down both broad faces.
     float face = smoothstep(0.6, 0.85, abs(vNormalL.z));
@@ -275,10 +275,10 @@ const ORB_FRAGMENT = /* glsl */ `
     float core = pow(ndv, 4.0);
     vec3 env = texture2D(uEnvMap, equirectUv(reflect(-V, N))).rgb;
 
-    vec3 col = inner * uFacetGlow + uCore * core * uCoreGlow;
+    vec3 col = inner * uFacetGlow * 0.76 + uCore * (core * core) * uCoreGlow * 0.72;
     // Every facet catches the light differently.
     float facet = hash13(floor(N * 9.0) + uSeed);
-    col += uCrystal * facet * 0.6 * uFacetGlow + env * 0.5;
+    col += uCrystal * facet * 0.44 * uFacetGlow + env * (0.16 + 0.28 * facet);
     col += uRimColor * pow(1.0 - ndv, 2.5) * uRimGlow;
     col *= 1.0 + uFlare * 2.0;
     gl_FragColor = vec4(col * uGlobalGlow, 1.0);

@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Mesh, PlaneGeometry, Quaternion, Vector3 } from 'three';
-import { Ability } from '../Ability.js';
+import { Ability as BaseAbility } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
@@ -23,7 +23,11 @@ import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing } from '../../utils/math.js';
 
+import { withGravitySignature, buildGravitySignatureEditor } from '../gravity/GravitySignature.js';
 export const ID = 'perigee';
+
+/** The cast's own class, with the gravity signature (sheet, lens, warp, infall) layered under it. */
+const Ability = withGravitySignature(BaseAbility, ID, {});
 
 const TWIST = 'stamp';
 const ARCH = 'halo';
@@ -1164,6 +1168,7 @@ export class PerigeeHaloAbility extends Ability {
 
 export function buildEditor(gui, c, Editor) {
   const folder = gui.addFolder('Perigee Halo');
+  buildGravitySignatureEditor(folder, c, Editor);
   const R = Editor.range;
 
   const cast = folder.addFolder('The cast');

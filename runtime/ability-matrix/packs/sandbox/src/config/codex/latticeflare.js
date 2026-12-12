@@ -20,6 +20,7 @@ export default {
     glyph: '<path d="M32 86V40L40 28V86"/><path d="M46 86V22L54 12L62 22V86"/><path d="M68 86V40L76 30V86"/><path d="M18 86H82"/><path d="M78 62V74M72 68H84M73 63L83 73M83 63L73 73"/>'
   },
   settings: {
+    radiance: 1, // gain of the additive light shafts, spokes and lens flares (0 = off)
     /* --- the cast itself --- */
     range: 18, // maximum cast distance, metres
     minRange: 2, // closer than this and the cast is refused
@@ -53,7 +54,7 @@ export default {
     height: 2.6, // how tall the body stands, metres
     sweep: 1.1, // lateral reach, metres
     lean: 0.45, // how far the body opens on the beat
-    bodyOpacity: 0.2,
+    bodyOpacity: 0, // the template body; off — the lattice is the body now
     edgeGlow: 1.32,
     softFade: 0.4, // soft intersection with the floor and bodies, metres
     bodyGlow: 0.48,
@@ -62,10 +63,10 @@ export default {
     colorA: '#ffdb3d',
     colorB: '#ffffff',
     colorC: '#957a04',
-    lensWarp: 0.56, // strength of the distortion it writes
+    lensWarp: 0, // strength of the distortion it writes (off with the body)
 
     /* --- 2 · the voice --- */
-    voiceOpacity: 0.5, // strength of the second placement
+    voiceOpacity: 0, // strength of the second placement (off: it drew hatched walls)
     colorVoiceA: '#ffdb3d',
     colorVoiceB: '#ffffff',
 
@@ -73,7 +74,7 @@ export default {
     groundWidth: 9, // footprint width, metres
     groundGlow: 1.4,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
+    groundOpacity: 0, // strength of the template field (off: the pool of light replaces it)
     groundLand: 0.32, // seconds the field takes to land out to the rim after the beat
     groundHeat: 1.5, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.42, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
@@ -82,10 +83,10 @@ export default {
     groundStainReach: 1.05, // residue radius, × the circle (zone) or × the ground width (line)
     colorGroundA: '#ffdb3d',
     colorGroundB: '#957a04',
-    colorGroundStain: '#3a3020', // the dark tone the floor is stained toward
+    colorGroundStain: '#24170a', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
-    detailCount: 14, // pieces thrown (max 48)
+    detailCount: 0, // pieces thrown (max 48); off — the crowns throw real sparks
     detailSize: 0.45, // mean piece size, metres
     detailSizeJitter: 0.35, // ± fraction of that
     detailSpread: 0.8, // reach of the pieces, × the cast reach
@@ -108,7 +109,7 @@ export default {
     heroSwing: 1, // how far the rig folds its parts, × authored swing
     heroGlow: 1.65, // rim light on the rig
     heroEdge: 1.2, // light along the rig arrises
-    heroOpacity: 0.9, // how solid the rig is
+    heroOpacity: 0, // how solid the template rig is (off: the lattice replaces the wire tower)
     heroDeep: 0.5, // 0..1 how far the rig falls from body to deep tone across its form (colour depth)
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroFit: 0.72, // mass rigs grow to at least this share of the circle radius (heroSize is the floor)
@@ -117,25 +118,25 @@ export default {
     colorHeroC: '#957a04',
 
     /* --- 6 · shed --- */
-    dustRate: 32, // puffs per second
+    dustRate: 14, // puffs per second
     dustSize: 0.22,
     dustSpeed: 3.5,
     dustLife: 0.8,
     dustOpacity: 0.55,
-    colorDustA: '#fff7d2',
-    colorDustB: '#ffdb3d',
-    colorDustC: '#957a04',
+    colorDustA: '#8a6a30',
+    colorDustB: '#4a3414',
+    colorDustC: '#2a1c0a',
     colorDustD: '#1a140e',
-    streakRate: 162, // sparks per second
+    streakRate: 50, // sparks per second
     streakSize: 0.045,
     streakSpeed: 8,
     streakLife: 0.35,
     streakStretch: 1.4,
-    colorStreakA: '#ffffff',
+    colorStreakA: '#fff1c4',
     colorStreakB: '#fff7d2',
     colorStreakC: '#ffdb3d',
-    colorStreakD: '#ffdb3d',
-    chipRate: 10.8, // fragments per second
+    colorStreakD: '#b86a08',
+    chipRate: 4, // fragments per second
     chipSize: 0.08,
     chipSpeed: 6,
     chipLife: 0.7,
@@ -149,28 +150,28 @@ export default {
     moteSize: 0.06,
     moteSpeed: 1.6, // metres/second they drift at
     moteLife: 1.1,
-    colorMoteA: '#ffffff',
+    colorMoteA: '#fff1c4',
     colorMoteB: '#fff7d2',
     colorMoteC: '#ffdb3d',
-    colorMoteD: '#ffdb3d',
+    colorMoteD: '#b86a08',
 
     /* --- 8 · the beat --- */
     impactShake: 0.39, // camera punch on the beat
-    impactFlash: 0.22, // screen flash on the beat
+    impactFlash: 0.08, // screen flash on the beat (kept low: the bloom and the light punch carry it)
     colorFlash: '#fff7d2',
     burstRadius: 3.2, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.3, // strength of the burst shell; matter keeps it low and hits with debris instead
-    impactChips: 3, // fragments thrown up and out on the beat
+    burstOpacity: 0.12, // strength of the burst shell; matter keeps it low and hits with debris instead
+    impactChips: 10, // fragments thrown up and out on the beat
     impactDust: 3, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#ffffff',
+    colorBurstA: '#ffe7a0',
     colorBurstB: '#ffdb3d',
     colorBurstC: '#957a04',
     shockRadius: 6.5, // decal size, metres
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
+    shockRing: 0.1, // strength of the thin shock ring on the beat (0 = none)
     colorShockA: '#ffdb3d',
-    colorShockB: '#ffffff',
+    colorShockB: '#ffd36a',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)
@@ -195,6 +196,59 @@ export default {
     markRimGlow: 2.4, // rim light on a marked body
     colorMarkEdge: '#fff7d2',
     markEdgeGlow: 3.9, // brightness of the marked edge
-    markEdgeWidth: 0.05 // width of the marked edge
+    markEdgeWidth: 0.05, // width of the marked edge
+
+    /* --- 14 · the lattice (the cast's own hero) --- */
+    latticeColumns: 8, // gilt posts round the circle (max 12)
+    latticeRing: 0.74, // where they stand, × the circle radius
+    columnHeight: 3.3, // post height, metres
+    columnVary: 0.16, // 0..1 height jitter between posts
+    columnWidth: 1.9, // post girth, × the authored 0.1 m radius
+    columnTease: 0.22, // share of a post through the floor before the beat
+    columnRise: 0.2, // seconds a post takes to stand on the beat
+    columnStagger: 0.025, // seconds between one post and the next
+    strutWidth: 0.15, // lattice bar thickness, metres
+    strutLow: 0.32, // where the cross-braces lock low, × post height
+    strutHigh: 0.88, // where they lock high (and the top ring runs), × post height
+    strutDelay: 0.08, // seconds after its posts that a bay's bars lock in
+    bloomBlades: 6, // flare petals crowning each post (max 8)
+    bladeLength: 1.15, // petal length, metres
+    bladeWidth: 1.5, // petal width, × the authored 0.2 m
+    bloomDelay: 0.12, // seconds after the beat the crowns burst open
+    bloomTime: 0.3, // seconds the petals take to open
+    bloomAngle: 1.2, // radians the petals open out from upright
+    bloomSpin: 0.6, // radians/second the open crowns turn
+    bloomLean: 0.3, // radians the posts lean outward as the lattice blooms
+    bloomSparks: 26, // sparks thrown off each crown as it opens
+    crownMotes: 70, // motes per second shed off the open crowns
+    drainTime: 1.9, // seconds the light takes to drain down the posts, × global lifetime
+    drainLight: 0.75, // share of the light that drains out (tip first)
+    sinkFrom: 1.5, // fade clock (1 = fade start, 2 = end) the lattice starts sinking at
+    latticeGlow: 1.1, // brightness of the light inside the gilt
+    latticeBase: 0.24, // how much of each piece glows (0 = only the joints)
+    latticeFlash: 0.15, // extra light on the beat, decays in 0.3 s
+    latticeRim: 0.35, // gold fresnel rim on the dark gilt
+    latticeRough: 0.35,
+    latticeMetal: 0.65,
+    colorLattice: '#3a2608', // the dark gilt albedo (the deep that carries the mass)
+    colorLatticeCore: '#fff1c4', // white-hot joints
+    colorLatticeTint: '#ffc23a', // pale gold
+    colorLatticeBody: '#e08c10', // saturated gold
+    colorLatticeDeep: '#4a1e02', // deep amber
+
+    /* --- 15 · the floor and the travel --- */
+    floorOpacity: 0.92, // strength of the pool of light on the circle
+    floorReach: 1.08, // pool radius, × the circle
+    floorTelegraph: 0.35, // share of the pool open before the beat
+    floorGlow: 1.0, // brightness of the pool
+    floorLines: 0.35, // strength of the lattice etched into it
+    floorCells: 3, // lattice cells across the radius
+    floorWave: 0.55, // seconds the bloom wave takes to roll out to the rim
+    colorFloorVoid: '#120a03', // the near-black the pool cools toward
+    stakeCount: 7, // small posts that spring up along the floor from hand to circle (max 12)
+    stakeHeight: 1.3, // their height, metres
+    stakeStart: 2.6, // metres past the hand the first one springs
+    stakeLife: 0.3, // seconds each stands before it sinks back
+    stakeSide: 1.3 // metres either side of the line the two files of stakes stand
   }
 };

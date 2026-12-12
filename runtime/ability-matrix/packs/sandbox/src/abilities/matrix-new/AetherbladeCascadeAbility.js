@@ -8,6 +8,7 @@ import {
   Vector3
 } from 'three';
 import { Ability } from '../Ability.js';
+import { createArcaneSeal } from '../../assets/arcane/ArcaneSeal.js';
 import { createAetherbladeGeometry } from '../../assets/matrix-new/AetherbladeCascadeGeometry.js';
 import {
   createAetherCircleMaterial,
@@ -158,6 +159,11 @@ export class AetherbladeCascadeAbility extends Ability {
     this.circles.renderOrder = 3;
     this.circles.count = 0;
     this.group.add(this.circles);
+
+    /* ---- arcane identity: the master seal the last blade is driven through ---- */
+    this.arcaneSeal = createArcaneSeal({ rings: 2 });
+    this.group.add(this.arcaneSeal.group);
+    this._sealPose = {};
 
     /** One record per sword: dice, two event times, one-shot flags. */
     this.blades = [];
@@ -526,6 +532,7 @@ export class AetherbladeCascadeAbility extends Ability {
     let drawn = 0;
     let lightSlot = -1;
     let forming = 0; // swords still materialising — drives the light's throb
+    let sealAlpha = 0;
 
     for (let i = 0; i < SLOTS; i++) {
       if (i >= count && i !== FINAL) continue;
@@ -556,6 +563,26 @@ export class AetherbladeCascadeAbility extends Ability {
       state[drawn * 4 + 1] = shatter > 0 ? Math.max(shatter, this._preCrack) : (info.landed ? this._preCrack : 0);
       state[drawn * 4 + 2] = blade.seed * 10;
       state[drawn * 4 + 3] = flare;
+
+      if (i === FINAL) {
+        const o = this._sealPose;
+        const tSeal = Math.max(0.01, c.formTime) + Math.max(0, c.hoverTime);
+        sealAlpha = 1 - Easing.inQuad(shatter);
+        o.x = _land.x;
+        o.y = 0;
+        o.z = _land.z;
+        o.radius = Math.max(2.2, c.circleRadius * c.finalCircle * 1.55);
+        o.time = this._clock;
+        o.spin = this._circleSpin * 0.5;
+        o.grow = Easing.outCubic(saturate(t / tSeal));
+        o.alpha = sealAlpha * Math.min(1, g.opacity);
+        o.glow = g.glow * (1 + (info.landed ? 1.1 * Math.exp(-info.since * 5) : 0.2));
+        o.rings = 2;
+        o.ringRadius = 0.5;
+        o.ringLift = 0.9;
+        o.ringGap = 1.25;
+        o.ringHeight = 0.7;
+      }
 
       /* its circle */
       // Standing, the circle draws in toward its blade; shattering, it flares out.
@@ -598,6 +625,8 @@ export class AetherbladeCascadeAbility extends Ability {
       if (lightSlot < 0 || blade.calledAt >= this.blades[lightSlot].calledAt) lightSlot = i;
     }
 
+    if (sealAlpha > 0.01) this.arcaneSeal.update(this._sealPose);
+    else this.arcaneSeal.hide();
     this.swords.count = drawn;
     this.cores.count = drawn;
     this.circles.count = drawn;
@@ -857,9 +886,12 @@ export class AetherbladeCascadeAbility extends Ability {
     this.swords.count = 0;
     this.cores.count = 0;
     this.circles.count = 0;
+    this.arcaneSeal.hide();
   }
 
   dispose() {
+    this.arcaneSeal.group.removeFromParent();
+    this.arcaneSeal.dispose();
     this.swords.geometry.dispose();
     this.circleGeometry.dispose();
     this.swordMaterial.dispose();

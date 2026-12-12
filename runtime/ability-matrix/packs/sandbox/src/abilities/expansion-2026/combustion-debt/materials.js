@@ -447,6 +447,104 @@ export function createPlumeMaterial() {
 }
 
 /* -------------------------------------------------------------------- */
+/* 3b · The flame sheath                                                */
+/* -------------------------------------------------------------------- */
+
+const SHEATH_VERTEX = /* glsl */ `
+  attribute vec2 aCoil;
+  uniform float uClock;
+  uniform float uFront;
+  uniform float uTemp;
+  uniform float uLick;
+  varying vec2 vCoil;
+  varying vec3 vNormalW;
+  varying vec3 vViewDir;
+  varying float vLift;
+  ${noiseGLSL}
+  void main() {
+    vCoil = aCoil;
+    float s = aCoil.x;
+    // Flame only wraps the length behind the heat front.
+    float live = (1.0 - smoothstep(uFront - 0.02, uFront + 0.02, s)) * uTemp;
+    float n = snoise01(vec3(s * 38.0, aCoil.y * 3.0, uClock * 2.6));
+    float n2 = snoise01(vec3(s * 90.0 + 4.0, aCoil.y * 5.0, uClock * 4.4));
+    // Tongues leap off the crown of the tube (normal pointing up) and stream upward.
+    float crown = clamp(normal.y * 0.5 + 0.55, 0.0, 1.0);
+    float lift = live * uLick * (0.25 + 1.6 * n * n + 0.6 * n2) * (0.35 + 0.65 * crown);
+    vLift = lift;
+    vec3 p = position + normal * (0.02 + 0.045 * live * (0.5 + n)) + vec3(0.0, lift, 0.0);
+    // Flicker sideways with the heat.
+    p.x += (n2 - 0.5) * 0.05 * live;
+    vec4 world = modelMatrix * vec4(p, 1.0);
+    vNormalW = normalize(mat3(modelMatrix) * normal);
+    vViewDir = cameraPosition - world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const SHEATH_FRAGMENT = /* glsl */ `
+  uniform float uClock;
+  uniform float uFront;
+  uniform float uTemp;
+  uniform float uGlow;
+  uniform float uLick;
+  uniform float uGlobalGlow;
+  uniform float uShaderIntensity;
+  varying vec2 vCoil;
+  varying vec3 vNormalW;
+  varying vec3 vViewDir;
+  varying float vLift;
+  ${noiseGLSL}
+  ${commonGLSL}
+  ${RAMP_GLSL}
+  void main() {
+    float s = vCoil.x;
+    float live = (1.0 - smoothstep(uFront - 0.02, uFront + 0.02, s)) * uTemp;
+    if (live < 0.01) discard;
+    float rim = fresnelTerm(vViewDir, vNormalW, 1.4, 1.0);
+    // Flame body: climbing streaks along the tube, torn into tongues.
+    float up = vLift / max(0.001, uLick * 1.8);
+    float streak = snoise01(vec3(s * 26.0, vCoil.y * 2.0 - uClock * 3.4, uClock * 1.7));
+    float tongue = smoothstep(0.28, 0.85, streak + 0.35 * (1.0 - up));
+    float core = 1.0 - rim * 0.7;
+    float heat = (0.35 + 0.8 * tongue) * (0.55 + 0.6 * core) * (1.0 - up * 0.55);
+    float a = live * tongue * (0.25 + 0.75 * core) * (1.0 - smoothstep(0.55, 1.0, up));
+    if (a < 0.01) discard;
+    gl_FragColor = vec4(heatRamp(heat) * uGlow * uGlobalGlow * uShaderIntensity, clamp(a, 0.0, 1.0));
+  }
+`;
+
+/** A real flame sheath wrapped on the coil's own geometry. Additive. */
+export function createFlameSheathMaterial() {
+  const material = new ShaderMaterial({
+    ...additive({ side: DoubleSide }),
+    uniforms: sharedUniforms({
+      uClock: { value: 0 },
+      uFront: { value: 0 },
+      uTemp: { value: 1 },
+      uGlow: { value: 1.6 },
+      uLick: { value: 0.3 },
+      ...rampUniforms(),
+    }),
+    vertexShader: SHEATH_VERTEX,
+    fragmentShader: SHEATH_FRAGMENT,
+  });
+  /** @param {object} s { front, temp, clock } @param {number} lick flame height (m) */
+  material.userData.sync = (s, lick) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uClock.value = s.clock;
+    u.uFront.value = s.front;
+    u.uTemp.value = Math.min(1, s.temp);
+    u.uLick.value = lick;
+    u.uGlow.value = c.flameGlow * 0.6 * g.glow * g.opacity;
+    syncRamp(u, c);
+  };
+  return material;
+}
+
+/* -------------------------------------------------------------------- */
 /* 4 · The slug                                                         */
 /* -------------------------------------------------------------------- */
 

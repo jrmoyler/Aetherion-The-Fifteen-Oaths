@@ -1,4 +1,4 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { CylinderGeometry, Mesh, PlaneGeometry, SphereGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
@@ -9,7 +9,11 @@ import {
   createNullWellLensMaterial,
   createNullWellGroundMaterial,
   createNullWellVoiceMaterial,
-  createNullWellDetailMaterial
+  createNullWellDetailMaterial,
+  createNullWellCoreMaterial,
+  createNullWellHaloMaterial,
+  createNullWellSiphonMaterial,
+  createNullWellDrainMaterial
 } from '../../materials/codex/NullWellMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -43,6 +47,10 @@ const _end = new Vector3();
 const _focus = new Vector3();
 const _body = new Vector3();
 const _up = new Vector3(0, 1, 0);
+const _hub = new Vector3();
+const _core = new Vector3();
+const _hand = new Vector3();
+const _at = new Vector3();
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
@@ -72,6 +80,27 @@ const MAX_MARKS = 12;
  *      element's look over `markTime` and it sheds motes for `markLife`.
  *
  * The cast leaves the fist in a flare of sparks (`handFlare`, `handSparks`).
+ *
+ * ## The signature — the null point (layers 12–15, this cast's own)
+ *
+ * The template funnel, voice, rig, pieces and floor field are turned off
+ * through their existing keys; the read is a hole in the light:
+ *
+ *  12. **null point** — a sphere that returns no light (`createNullWellCoreMaterial`,
+ *      LAYER.WORLD, shadow-casting): pure black with a thin lensed rim whose
+ *      bands wind inward. It is lobbed from the hand as a black bead dragging
+ *      motes in, opens over the eye at `coreHeight` to `coreRadius`, breathes
+ *      while it drinks, then collapses to a point (`collapseAt`) with a knock.
+ *  13. **swallowed light** — a camera-facing disc round it whose streaks
+ *      crawl inward and vanish at the black edge.
+ *  14. **siphon** — a dark smoky column wound up off the floor into the core,
+ *      violet threads spiralling up it; sucked away on the collapse.
+ *  15. **drained floor** — inside a front that spreads to `drainReach` × the
+ *      circle the floor goes black with threads crawling in; the front is a
+ *      band of the floor's light being lifted off. Motes rise off it into the
+ *      core. After the collapse the floor stays black — it is not given back.
+ *
+ * Presentation only: hits are the template's commit blow on the beat.
  *
  * Every metre, rate and colour is read from `settings.nullwell` each frame.
  * A cast only captures a seed and an integrated spin.
@@ -151,6 +180,160 @@ export class NullWellAbility extends Ability {
     this._marks = Array.from({ length: MAX_MARKS }, () => ({ dummy: null, time: 0, emitter: new RateEmitter() }));
     this._markCount = 0;
     this._look = { color: '#000000', rimColor: '#000000', rimEmissive: 0, edgeColor: '#000000', edgeEmissive: 0, edgeWidth: 0 };
+    this._buildNull();
+  }
+
+  /** The null point, the light it swallows, its siphon and the drained floor. */
+  _buildNull() {
+    this.coreGeometry = new SphereGeometry(1, 48, 32);
+    this.coreMaterial = createNullWellCoreMaterial();
+    this.core = this._mesh(this.coreGeometry, this.coreMaterial, LAYER.WORLD, 6);
+    this.core.castShadow = true;
+    this.haloGeometry = new PlaneGeometry(1, 1, 1, 1);
+    this.haloMaterial = createNullWellHaloMaterial();
+    this.halo = this._mesh(this.haloGeometry, this.haloMaterial, LAYER.VFX, 15);
+    this.siphonGeometry = new CylinderGeometry(1, 1, 1, 48, 24, true);
+    this.siphonMaterial = createNullWellSiphonMaterial();
+    this.siphon = this._mesh(this.siphonGeometry, this.siphonMaterial, LAYER.VFX, 9);
+    this.drainGeometry = new PlaneGeometry(1, 1, 1, 1);
+    this.drainMaterial = createNullWellDrainMaterial();
+    this.drain = this._mesh(this.drainGeometry, this.drainMaterial, LAYER.VFX, 2);
+    this.drain.rotation.x = -Math.PI / 2;
+    this._null = { r: 0, open: 0, shut: 0, done: false };
+    this._pullEmitter = new RateEmitter();
+    this._trailEmitter = new RateEmitter();
+  }
+
+  _resetNull() {
+    this._null.r = 0;
+    this._null.open = 0;
+    this._null.shut = 0;
+    this._null.done = false;
+    this._pullEmitter.reset();
+    this._trailEmitter.reset();
+    this.core.visible = false;
+    this.halo.visible = false;
+    this.siphon.visible = false;
+    this.drain.visible = false;
+  }
+
+  /** Seconds since the beat, from the 0..2 impact + fade clock. */
+  _since(fadeT) {
+    return fadeT < 1 ? fadeT * this.impactDuration : this.impactDuration + (fadeT - 1) * this.fadeDuration;
+  }
+
+  /** Lobbed, opened, drinking, shut. `committed` false is the travel. */
+  _updateNull(dt, committed, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const nl = this._null;
+    this.pointAt(1, _hub);
+    const R = Math.max(0.5, c.zoneRadius * c.drainReach);
+    const since = committed ? this._since(fadeT) : 0;
+    let open = 0;
+    let shut = 0;
+    let drain;
+    let band;
+    let threads = 1;
+    let alpha = 1;
+    if (!committed) {
+      const u = saturate(this.u);
+      _hand.copy(this.origin).addScaledVector(this.direction, c.handForward).addScaledVector(this.side, c.handSide);
+      _core.lerpVectors(_hand, _hub, u);
+      _core.y = c.handHeight + (c.coreHeight - c.handHeight) * Easing.outQuad(u) + c.coreArc * Math.sin(Math.PI * u);
+      nl.r = c.coreSeed;
+      drain = R * 0.22 * Easing.inQuad(u);
+      band = 0.5 * u;
+      this._trail(dt, _core, nl.r);
+    } else {
+      open = Easing.outBack(saturate(since / Math.max(0.05, c.coreOpen)));
+      shut = saturate((since - c.collapseAt) / Math.max(0.02, c.collapseTime));
+      const breathe = 1 + c.coreSwell * Math.sin(since * 7) * saturate(since / 0.4);
+      const full = c.coreRadius * breathe;
+      nl.r = (c.coreSeed + (full - c.coreSeed) * open) * (1 - Easing.inQuad(shut));
+      _core.set(_hub.x, c.coreHeight, _hub.z);
+      drain = R * (0.22 + 0.78 * Easing.outCubic(saturate(since / Math.max(0.05, c.drainTime))));
+      band = shut < 1 ? 1 - (1 - c.drainKeep) * shut : c.drainKeep * Math.max(0, 1 - (fadeT - 1) * 0.8);
+      threads = 1 - 0.7 * shut;
+      alpha = 1 - saturate((fadeT - 1.7) / 0.3);
+      if (shut >= 1 && !nl.done) {
+        nl.done = true;
+        this._shut();
+      }
+      if (shut < 1) this._pull(dt, drain, _core);
+    }
+    nl.open = open;
+    nl.shut = shut;
+    const live = nl.r > 0.025 && c.coreOpacity > 0.01;
+    this.core.visible = live;
+    this.core.position.copy(_core);
+    this.core.scale.setScalar(Math.max(0.001, nl.r));
+    // The rim flares as it pinches shut.
+    const pinch = 1 + 3 * shut * (1 - shut) * 4;
+    this.coreMaterial.userData.sync(this._seed, pinch);
+    this.halo.visible = live;
+    this.haloMaterial.userData.sync(_core, Math.max(0.02, nl.r), this._seed, (committed ? 0.5 + 0.5 * open : 0.7) * pinch);
+    const rise = committed ? saturate((since - 0.08) / Math.max(0.05, c.siphonRise)) : 0;
+    this.siphon.visible = committed && rise > 0.01 && shut < 1 && c.siphonOpacity > 0.01;
+    this.siphon.position.set(_hub.x, 0, _hub.z);
+    this.siphonMaterial.userData.sync(rise, 1 - shut, this._seed, c.siphonBase, Math.max(0.05, nl.r * c.siphonNeck), Math.max(0.2, c.coreHeight - nl.r * 0.6));
+    const span = R + 2.2;
+    this.drain.visible = c.drainOpacity > 0.01 && alpha > 0.01 && drain > 0.05;
+    this.drain.position.set(_hub.x, 0.03, _hub.z);
+    this.drain.scale.set(span * 2, span * 2, 1);
+    this.drainMaterial.userData.sync(span, drain, band, threads, alpha, this._seed);
+    this.position.copy(_core);
+  }
+
+  /** Motes dragged in behind the bead in flight. */
+  _trail(dt, at, r) {
+    const c = settings[ID];
+    const n = Math.round(this._trailEmitter.tick(dt, c.coreTrail) * settings.global.particleCount);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const b = (Math.random() - 0.5) * 2;
+      _dir.set(Math.cos(a) * Math.sqrt(1 - b * b), b, Math.sin(a) * Math.sqrt(1 - b * b));
+      _at.copy(at).addScaledVector(_dir, r + 0.7);
+      _dir.negate();
+      this._fillEmit(_at, 0.05, _dir, 0.7 / Math.max(0.1, c.moteLife * 0.5), 0.1, 0.05, c.moteLife * 0.5, 1);
+      this.motes.emit(1, _emit);
+    }
+  }
+
+  /** Motes lifted off the drained floor and drawn up into the core. */
+  _pull(dt, drain, core) {
+    const c = settings[ID];
+    const n = Math.round(this._pullEmitter.tick(dt, c.drainPull) * settings.global.particleCount);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const rr = drain * (0.35 + 0.65 * Math.sqrt(Math.random()));
+      _at.set(core.x + Math.cos(a) * rr, 0.08, core.z + Math.sin(a) * rr);
+      _dir.subVectors(core, _at);
+      const d = _dir.length();
+      _dir.multiplyScalar(1 / Math.max(0.01, d));
+      // Wound round as it climbs.
+      _dir.x += -Math.sin(a) * 0.35;
+      _dir.z += Math.cos(a) * 0.35;
+      const life = c.moteLife * 1.1;
+      this._fillEmit(_at, 0.1, _dir, d / life, 0.05, 0.07, life, 1);
+      this.motes.emit(1, _emit);
+    }
+  }
+
+  /** It shuts: a knock, the last light drawn in off the floor in one breath. */
+  _shut() {
+    const c = settings[ID];
+    const g = settings.global;
+    this.ctx.shake.add(c.collapseShake * g.cameraShake, 5, 18);
+    this.lightBoost += c.impactLight * 0.4;
+    const n = Math.round(24 * g.particleCount);
+    for (let i = 0; i < n; i++) {
+      const a = (i / Math.max(1, n)) * Math.PI * 2;
+      _at.set(this.position.x + Math.cos(a) * 2.2, 0.2, this.position.z + Math.sin(a) * 2.2);
+      _dir.set(-Math.cos(a), 0.05, -Math.sin(a));
+      this._fillEmit(_at, 0.3, _dir, c.dustSpeed * 1.3, 0.15, 0.6, c.dustLife * 1.2, 0.4);
+      this.dust.emit(1, _emit);
+    }
   }
 
   _mesh(geometry, material, layer, order) {
@@ -208,7 +391,9 @@ export class NullWellAbility extends Ability {
 
   lightShimmer() {
     const f = settings[ID].lightFlicker;
-    return 1 - f + f * Math.sin(this.age * 6.00);
+    // The null point eats the light round it while it is open.
+    const eat = this._null ? 1 - 0.65 * this._null.open * (1 - this._null.shut) : 1;
+    return (1 - f + f * Math.sin(this.age * 6.00)) * Math.max(0.2, eat);
   }
 
   onSpawn() {
@@ -225,6 +410,7 @@ export class NullWellAbility extends Ability {
     this.chipEmitter.reset();
     this.moteEmitter.reset();
     this.detail.reseed(this._seed);
+    this._resetNull();
     this.detail.hide();
     this.rig.hide();
     this.body.visible = false;
@@ -754,6 +940,8 @@ export class NullWellAbility extends Ability {
     const g = settings.global;
     this._spin += dt * c.spinSpeed * g.animationSpeed;
     this._pose(false, 0);
+    this._updateNull(dt, false, 0);
+    this._quiet();
     this._palette();
     this._shed(dt, 0.35 + 0.65 * this._state.grow);
     if (WHEN === 'travel' || WHEN === 'part' || WHEN === 'late') this._strike(false);
@@ -772,6 +960,8 @@ export class NullWellAbility extends Ability {
     const fade = t < 1 ? 1 : 1 - (t - 1);
     this._spin += dt * c.spinSpeed * g.animationSpeed * 0.40;
     this._pose(true, t);
+    this._updateNull(dt, true, t);
+    this._quiet();
     this._palette();
     this._shed(dt, fade * 0.7);
     if (WHEN === 'return') this._strike(false);
@@ -797,9 +987,29 @@ export class NullWellAbility extends Ability {
     this.ground.visible = false;
     this.detail.hide();
     this.rig.hide();
+    this.core.visible = false;
+    this.halo.visible = false;
+    this.siphon.visible = false;
+    this.drain.visible = false;
+  }
+
+  /** Template layers whose keys are set to nothing are not drawn at all. */
+  _quiet() {
+    const c = settings[ID];
+    if (c.bodyOpacity <= 0.001) this.body.visible = false;
+    if (c.voiceOpacity <= 0.001) this.voice.visible = false;
+    if (c.groundOpacity <= 0.001) this.ground.visible = false;
   }
 
   dispose() {
+    this.coreGeometry.dispose();
+    this.coreMaterial.dispose();
+    this.haloGeometry.dispose();
+    this.haloMaterial.dispose();
+    this.siphonGeometry.dispose();
+    this.siphonMaterial.dispose();
+    this.drainGeometry.dispose();
+    this.drainMaterial.dispose();
     this.detail.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();
@@ -980,6 +1190,47 @@ export function buildEditor(gui, c, Editor) {
   mark.addColor(c, 'colorMarkEdge').name('edge');
   R(mark, c, 'markEdgeGlow', 0, 8, 0.05, 'edge glow');
   R(mark, c, 'markEdgeWidth', 0, 0.3, 0.005, 'edge width');
+
+  const core = folder.addFolder('14 · Null point');
+  R(core, c, 'coreRadius', 0.1, 3, 0.01, 'radius (m)');
+  R(core, c, 'coreSeed', 0.05, 1, 0.01, 'in flight (m)');
+  R(core, c, 'coreHeight', 0.5, 5, 0.05, 'height (m)');
+  R(core, c, 'coreArc', 0, 4, 0.05, 'throw arc (m)');
+  R(core, c, 'coreOpen', 0.05, 2, 0.01, 'opens over (s)');
+  R(core, c, 'coreSwell', 0, 0.6, 0.01, 'breathes');
+  R(core, c, 'collapseAt', 0, 4, 0.01, 'shuts at (s)');
+  R(core, c, 'collapseTime', 0.02, 1, 0.01, 'shuts over (s)');
+  R(core, c, 'collapseShake', 0, 2, 0.01, 'shut shake');
+  R(core, c, 'coreRim', 0, 6, 0.05, 'rim');
+  R(core, c, 'coreSwirl', 0, 6, 0.05, 'rim swirl');
+  R(core, c, 'coreTrail', 0, 800, 1, 'motes in flight / s');
+  R(core, c, 'coreOpacity', 0, 1, 1, 'show');
+  core.addColor(c, 'colorCoreDeep').name('null');
+  core.addColor(c, 'colorCoreRim').name('swallowed light');
+  core.addColor(c, 'colorCoreHot').name('rim edge');
+  R(core, c, 'haloReach', 1.05, 6, 0.01, 'light reach × core');
+  R(core, c, 'haloGlow', 0, 4, 0.05, 'light glow');
+  R(core, c, 'haloFlow', 0, 6, 0.05, 'light flow');
+
+  const siphon = folder.addFolder('15 · Siphon');
+  R(siphon, c, 'siphonBase', 0.1, 5, 0.05, 'floor radius (m)');
+  R(siphon, c, 'siphonNeck', 0.05, 1, 0.01, 'neck × core');
+  R(siphon, c, 'siphonRise', 0.05, 2, 0.01, 'climbs over (s)');
+  R(siphon, c, 'siphonOpacity', 0, 1, 0.01, 'density');
+  R(siphon, c, 'siphonGlow', 0, 4, 0.05, 'threads');
+  R(siphon, c, 'siphonFlow', 0, 6, 0.05, 'flow');
+
+  const drain = folder.addFolder('16 · Drained floor');
+  R(drain, c, 'drainReach', 0.2, 2, 0.01, 'reach × circle');
+  R(drain, c, 'drainTime', 0.05, 3, 0.01, 'spreads over (s)');
+  R(drain, c, 'drainBand', 0.05, 2, 0.01, 'front width (m)');
+  R(drain, c, 'drainGlow', 0, 4, 0.05, 'front glow');
+  R(drain, c, 'drainKeep', 0, 1, 0.01, 'front left after');
+  R(drain, c, 'drainThreads', 0, 3, 0.05, 'threads');
+  R(drain, c, 'drainFlow', 0, 6, 0.05, 'flow');
+  R(drain, c, 'drainOpacity', 0, 1, 0.01, 'strength');
+  R(drain, c, 'drainPull', 0, 400, 1, 'motes lifted / s');
+  drain.addColor(c, 'colorDrainSkirt').name('skirt');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

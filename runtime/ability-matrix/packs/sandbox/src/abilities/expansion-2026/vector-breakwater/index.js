@@ -38,6 +38,7 @@ import {
 } from './BreakwaterMaterials.js';
 import { castAnimation, gradient, rangeOf, subFolder } from './EditorKit.js';
 import config from './config.js';
+import { installForceImpact } from '../../force-identity/ForceImpact.js';
 
 export { config };
 export const ID = config.id;
@@ -810,3 +811,6 @@ export function buildEditor(gui, c, Editor) {
 
   return folder;
 }
+
+/** Force identity: each front lands with a shock front, fracture star and thrown slabs. */
+installForceImpact(Ability, { hot: '#ffd9a0', mid: '#f0572a', deep: '#2a0c08', shard: '#4a3d3a', dust: '#54443c', radius: () => 3.4, strength: 0.9 });

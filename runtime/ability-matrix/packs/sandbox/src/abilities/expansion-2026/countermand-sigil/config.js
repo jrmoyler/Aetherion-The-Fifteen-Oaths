@@ -65,11 +65,11 @@ export default {
     lightRadius: 11,
     lightHeight: 2.2, // the light rides the seal this high (m)
     plantLight: 4, // light punch when the seal plants (× explosion intensity)
-    verdictLight: 9, // light punch at the verdict (× explosion intensity)
+    verdictLight: 6.8, // light punch at the verdict (× explosion intensity)
 
     /* --- palette (four-stop ramp: core → tint → body → deep) --- */
     colorCore: '#fff2fd', // white-hot runes, pupil, verdict
-    colorTint: '#f6a6ff', // pale orchid: rims, writ tips, seams
+    colorTint: '#d78ce6', // pale orchid: rims, writ tips, seams
     colorBody: '#a33cff', // saturated arcane violet: rune channels, iris
     colorDeep: '#1a0630', // black-violet: obsidian, char, the floor
 
@@ -99,13 +99,13 @@ export default {
     barAngle: 0.785, // it crosses the ring at this angle (rad, π/4 = the struck-through glyph)
     barHover: 1.6, // before the verdict it hangs this far from the ring along its own axis (× seal radius)
     barDrift: 0.25, // it slides in and out on its axis while waiting (× seal radius)
-    barGlow: 2.8, // the bar's channel at the lock
+    barGlow: 2.09, // the bar's channel at the lock
 
     /* --- 3 · the iris and aura --- */
     irisGlow: 1.6, // the eye membrane inside the ring
     irisSwirl: 0.9, // swirl speed of the membrane
     pupilWidth: 0.22, // slit width at rest (× iris radius) — narrows as the verdict nears
-    auraGlow: 0.55, // the N·V aura shell round the seal
+    auraGlow: 0.34, // the N·V aura shell round the seal
     auraScale: 1.25, // aura size (× seal radius)
 
     /* --- 4 · the writs --- */

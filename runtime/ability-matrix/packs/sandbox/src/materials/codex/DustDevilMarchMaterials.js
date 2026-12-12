@@ -177,6 +177,7 @@ const FUNNEL_FRAGMENT = /* glsl */ `
     col *= 0.75 + 0.35 * n;
     // The skirt is churned floor: darker.
     col = mix(col, uColorDark, exp(-s * H * 2.5) * 0.5);
+    col *= mix(vec3(.67,.51,.34),vec3(1.12),clamp(bands * .46 + lit * .42 + crown * .2,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(a1, 0.0, 1.0));
   }
 `;

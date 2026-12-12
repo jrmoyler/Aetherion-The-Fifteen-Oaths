@@ -33,6 +33,8 @@ export class AimController extends EventEmitter {
   constructor(camera) {
     super();
     this.camera = camera;
+    /** Multiplies the aimed ability's range (a passive's `range.scale`); 1 leaves it as authored. */
+    this.rangeScale = 1;
     this.raycaster = new Raycaster();
     this.raycaster.far = 500;
 
@@ -72,6 +74,12 @@ export class AimController extends EventEmitter {
 
   get object3D() {
     return this.group;
+  }
+
+  /** Reach multiplier from a passive's `range.scale` (framework/SandboxFramework.js); 1 = authored. */
+  get reach() {
+    const scale = Number.isFinite(this.rangeScale) && this.rangeScale > 0 ? this.rangeScale : 1;
+    return this.config.range * scale;
   }
 
   /** Live settings block of the ability being aimed. */
@@ -172,14 +180,14 @@ export class AimController extends EventEmitter {
           this.direction.copy(this._flat).multiplyScalar(1 / raw);
           this.yaw = Math.atan2(this.direction.x, this.direction.z);
           this.valid = raw >= c.minRange;
-          this.distance = MathUtils.clamp(raw, Math.max(0.2, c.minRange), Math.max(0.4, c.range));
+          this.distance = MathUtils.clamp(raw, Math.max(0.2, c.minRange), Math.max(0.4, this.reach));
           return;
         }
       }
     }
 
     this.valid = false;
-    this.distance = MathUtils.clamp(this.distance, Math.max(0.2, c.minRange), Math.max(0.4, c.range));
+    this.distance = MathUtils.clamp(this.distance, Math.max(0.2, c.minRange), Math.max(0.4, this.reach));
   }
 
   /**
@@ -218,7 +226,7 @@ export class AimController extends EventEmitter {
         this.yaw,
         this.distance,
         this.zoneRadius,
-        this.config.range,
+        this.reach,
         this.reveal,
         this.valid
       );

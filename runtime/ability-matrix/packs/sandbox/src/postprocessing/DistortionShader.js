@@ -28,12 +28,25 @@ export const DistortionShader = {
     uniform float uScale;
     varying vec2 vUv;
 
+    // This resample is also the last HDR write before bloom. A non-finite
+    // texel spreads through all five blur levels and their additive composite.
+    // 1024 preserves the scene's HDR range with headroom for that sum in FP16.
+    float bloomChannel(float radiance) {
+      if (isnan(radiance) || isinf(radiance)) return 0.0;
+      return clamp(radiance, 0.0, 1024.0);
+    }
+
     void main() {
-      vec4 d = texture2D(tDistortion, vUv);
-      vec2 offset = (d.rg - 0.5) * 2.0 * d.b * d.a * uScale;
-      // Clamp so a hot spot can never sample outside the frame.
-      vec2 uv = clamp(vUv + offset, vec2(0.0), vec2(1.0));
-      gl_FragColor = texture2D(tDiffuse, uv);
+      vec2 uv = vUv;
+      if (uScale != 0.0) {
+        vec4 d = texture2D(tDistortion, vUv);
+        vec2 offset = (d.rg - 0.5) * 2.0 * d.b * d.a * uScale;
+        if (!any(isnan(offset)) && !any(isinf(offset))) {
+          uv = clamp(vUv + offset, vec2(0.0), vec2(1.0));
+        }
+      }
+      vec4 source = texture2D(tDiffuse, uv);
+      gl_FragColor = vec4(bloomChannel(source.r), bloomChannel(source.g), bloomChannel(source.b), 1.0);
     }
   `
 };

@@ -47,20 +47,25 @@ export async function create(host) {
   const { settings } = config;
   const m = runtime.models;
   const assets = new AssetLoader();
-  const shark = await assets.loadGLTF('./models/shark.glb');
+  // Fetch and parse all seven rigs at once rather than one after another;
+  // the rigs are built only after every texture has landed (`settled`).
+  const optional = (url) => assets.loadGLTF(url).catch(() => null);
+  const [shark, wolf, dragon, gyro, amethyst, tome, reliquary] = await Promise.all([
+    assets.loadGLTF('./models/shark.glb'),
+    optional('./models/wolf.glb'),
+    assets.loadGLTF('./models/dragon.glb'),
+    assets.loadGLTF('./models/magical_gyroscope.glb'),
+    optional('./models/amethyst_stones.glb'),
+    optional('./models/arcane_tome.glb'),
+    optional('./models/wildroot_reliquary.glb')
+  ]);
   await assets.settled?.();
   m.shark = buildSharkRig(shark, { length: settings.shark.length });
-  const wolf = await assets.loadGLTF('./models/wolf.glb').catch(() => null);
-  await assets.settled?.();
   m.wolf = wolf ? buildWolfRig(wolf, { length: settings.wolf.length }) : null;
-  const dragon = await assets.loadGLTF('./models/dragon.glb');
-  await assets.settled?.();
   m.dragon = buildDragonRig(dragon, { wingspan: settings.dragon.wingspan });
-  const gyro = await assets.loadGLTF('./models/magical_gyroscope.glb');
-  await assets.settled?.();
   m.gyro = buildGyroscopeRig(gyro, { height: settings.gyro.size });
-  m.amethyst = buildAmethystRig(await assets.loadGLTF('./models/amethyst_stones.glb').catch(() => null));
-  m.tome = buildTomeRig(await assets.loadGLTF('./models/arcane_tome.glb').catch(() => null));
-  m.reliquary = buildReliquaryRig(await assets.loadGLTF('./models/wildroot_reliquary.glb').catch(() => null));
+  m.amethyst = buildAmethystRig(amethyst);
+  m.tome = buildTomeRig(tome);
+  m.reliquary = buildReliquaryRig(reliquary);
   return runtime;
 }

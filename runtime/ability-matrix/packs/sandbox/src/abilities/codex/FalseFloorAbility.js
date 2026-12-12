@@ -23,6 +23,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing } from '../../utils/math.js';
+import { installEcho, addEchoEditor } from '../illusion/IllusionEcho.js';
 
 export const ID = 'falsefloor';
 
@@ -121,6 +122,8 @@ const MAX_MARKS = 12;
 export class FalseFloorAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Illusion signature: the hero is seen twice, misregistered (see IllusionEcho).
+    installEcho(this, ID, (a) => [a.rig.mesh, a.detail.mesh, a.tiles, a.path, a.pit]);
   }
 
   get handlesOwnHits() {
@@ -1286,6 +1289,8 @@ export function buildEditor(gui, c, Editor) {
   R(wave, c, 'pathSpacing', 0.2, 3, 0.01, 'spacing (m)');
   R(wave, c, 'pathWave', 0.2, 8, 0.05, 'wave length (m)');
   R(wave, c, 'pathLift', 0, 1.5, 0.01, 'heave (m)');
+
+  addEchoEditor(folder, c, Editor);
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

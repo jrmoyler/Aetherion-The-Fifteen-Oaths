@@ -1,3 +1,4 @@
+import { bindGlassReflection } from './mechanics/GlassReflection.js';
 import { Color, Vector3 } from 'three';
 import { Dummy } from '../Dummy.js';
 import { DummyField } from '../DummyField.js';
@@ -9,6 +10,9 @@ import { CombatStateManager, DEFAULT_BUDGET } from './CombatStateManager.js';
 import { resolvePair, pairTable, foldElements } from './reactions.js';
 import { EXPANSION_REGISTRY, MECHANIC_FAMILIES } from './registry.js';
 import { CombatFeed } from './CombatFeed.js';
+import { ComboSpectacle } from '../../effects/ComboSpectacle.js';
+import { ElementVolumetrics } from '../../effects/ElementVolumetrics.js';
+import { hasLimitedGraphicsMemory } from '../../atelier/AtelierCache.js';
 import { MechanicHost } from './mechanics/MechanicHost.js';
 import { ExpansionCombatAdapter } from './ExpansionCombatAdapter.js';
 import { attachStandaloneHitObserver, notifyStandaloneHit } from '../../abilities/expansion-2026/StandaloneCombat.js';
@@ -58,6 +62,12 @@ export class PackAdapter {
   set enabled(value) {
     const next = !!value;
     if (this._enabled !== undefined && next !== this._enabled) {
+      this.manager?.catalyst?.reset();
+      const territory=this.manager?.territory;
+      if(territory) {
+        territory.reset(territory.seed);
+        territory.disabled=!next;
+      }
       this._combatModeEpoch = (this._combatModeEpoch ?? 0) + 1;
       // A pending expansion event belongs to the prior mode even if the user
       // toggles back before the next fixed tick. Preserve legacy events.
@@ -69,6 +79,17 @@ export class PackAdapter {
   constructor(app, budget = {}) {
     this.app = app;
     this.manager = new CombatStateManager(budget);
+    /**
+     * Volumetric layers in each element's character on every cast, landing and
+     * hit. It reads every event the manager is handed, so mechanics and the
+     * expansion get them too, not only the casts tagged below.
+     */
+    this.volumes = new ElementVolumetrics(app, { lowQuality: typeof navigator !== 'undefined' && hasLimitedGraphicsMemory(navigator) });
+    const submit = this.manager.submit.bind(this.manager);
+    this.manager.submit = (event) => {
+      try { this.volumes?.observe(event); } catch (error) { console.warn('[volumes]', error); }
+      return submit(event);
+    };
     this.enabled = true;
     this.cues = true;
     /** The cast (or reaction) a body going down right now belongs to. */
@@ -82,10 +103,14 @@ export class PackAdapter {
     this._tracked = new Set();
     this._nextDummy = 0;
     this.feed = new CombatFeed(document.body);
+    /** What combinations look like: dust becomes a fire tornado, steam, ice, arcs … (presentation only). */
+    this.spectacle = new ComboSpectacle(app);
     this._install();
     this.mechanics = new MechanicHost(this);
     this.expansionCombat = new ExpansionCombatAdapter(this.manager, { enabled: () => this.enabled, modeVersion: () => this.combatModeEpoch, isTargetable: (id) => this._expansionTargetable(id), actorGeneration: (id) => { const dummy = this._byId.get(id); return dummy ? this.app.dummies.standGeneration?.(dummy) : undefined; } });
     app.abilities.ctx.expansionCombat = this.expansionCombat;
+    // Engines loaded before the adapter existed still need their casts seen.
+    for (const runtime of app.runtimes?.values?.() ?? []) this._wrapRuntime(runtime);
   }
 
   /* ------------------------------------------------------------------ */
@@ -194,7 +219,12 @@ export class PackAdapter {
       const meta = { uid, element, origin: [ability.origin.x, 0, ability.origin.z], isLine: (runtime ? runtime.castShapeOf(ability.element) : castShapeOf(ability.element)) !== CastShape.ZONE, castId: `cast:${++castCounter}`, landed: false, runtime, depth: 0 };
       this._meta.set(ability, meta);
       this._tracked.add(ability);
+      const zoneR = meta.isLine ? null : (runtime ? runtime.meta(ability.element)?.zoneRadius : zoneRadiusOf(ability.element));
+      this.volumes?.track(ability, { element, castId: meta.castId, isLine: meta.isLine, radius: zoneR });
       this._wrapUpdate(ability);
+      if (meta.isLine && element === 'light') {
+        bindGlassReflection(ability, () => this.enabled && this.mechanics.systems.worldshape, meta);
+      }
       if (this.enabled) {
         const o = ability.origin;
         this.manager.submit({ type: 'cast-start', element, abilityUid: uid, castId: meta.castId, ownerId: CASTER, teamId: PLAYER, position: [o.x, 0, o.z] });
@@ -205,6 +235,15 @@ export class PackAdapter {
   _wrapUpdate(ability) {
     if (this._wrapped.has(ability)) return;
     this._wrapped.add(ability);
+    if (typeof ability.advance === 'function') {
+      const advance = ability.advance.bind(ability);
+      ability.advance = (dt) => {
+        const draft = this.enabled && this._meta.get(ability)?.isLine
+          ? this.mechanics?.systems?.weave?.draftSpeed(ability.position.x, ability.position.z) ?? 1
+          : 1;
+        return advance(dt * draft);
+      };
+    }
     const original = ability.update.bind(ability);
     ability.update = (dt) => this._within(ability, () => original(dt));
   }
@@ -262,7 +301,8 @@ export class PackAdapter {
   }
 
   /** Every frame, after all hits have been read. */
-  update(dt) {
+  update(dt, combatDelta = dt) {
+    this.volumes?.update(dt);
     if (!this.enabled) {
       if (this._wasEnabled !== false) this.mechanics.clear();
       this._wasEnabled = false;
@@ -297,6 +337,26 @@ export class PackAdapter {
       m.upsertEntity({ id, teamId: d.ucsmTeam ?? TARGETS, position: [d.position.x, 0, d.position.z], alive: d.alive });
     }
 
+    // Rebuilding the practice formation disposes the old bodies. Release
+    // their combat IDs before targeting, badges or delayed impacts can read them.
+    if (this._byId.size > app.dummies.slots.length) {
+      const present = new Set(app.dummies.slots.map(slot => slot.dummy));
+      for (const [id, dummy] of this._byId) {
+        if (present.has(dummy)) continue;
+        this._byId.delete(id);
+        this._ids.delete(dummy);
+        this._dummyGenerations?.delete(dummy);
+        delete dummy.__ucsmAdapter;
+        m.entities.delete(id);
+        m.history.delete(id);
+        m.cancelEvents(event => event.ownerId === id);
+        if (this.mechanics.systems?.actors?.has(id)) {
+          this.mechanics.systems.cancel(id);
+          this.mechanics.systems.actors.delete(id);
+        }
+      }
+    }
+
     // Landings and endings.
     for (const ability of this._tracked) {
       const meta = this._meta.get(ability);
@@ -312,7 +372,7 @@ export class PackAdapter {
 
     if (dt > 0) this.mechanics.beforeStep();
     this.expansionCombat?.filterQueuedTargets();
-    m.step(dt);
+    m.step(combatDelta);
     const { effects, cues } = m.drain();
     for (const effect of effects) this._applyEffect(effect);
     for (const cue of cues) {
@@ -320,6 +380,7 @@ export class PackAdapter {
       if (this.cues) this._present(cue);
     }
     this.mechanics.update();
+    if (this.cues) this.spectacle.update(dt);
     this.feed.update(dt, cues);
     this.feed.badges(app.camera, app.renderer.gl.domElement, m, this._byId);
   }
@@ -341,6 +402,22 @@ export class PackAdapter {
   }
 
   _applyEffect(effect) {
+    if (['weave-step', 'terrain-step', 'convergence-step'].includes(effect.kind)) {
+      if (effect.targetId === CASTER) this.app.character.position.fromArray(effect.position);
+      else {
+        const dummy = this._byId.get(effect.targetId);
+        if (dummy?.alive) {
+          // Move the runner’s patrol with a committed displacement. Its next
+          // strafe update would otherwise snap it back to the old path.
+          if (dummy.archetype === 'runner' && dummy._home && !effect.preserveHome) {
+            dummy._home.x += effect.position[0] - dummy.position.x;
+            dummy._home.z += effect.position[2] - dummy.position.z;
+          }
+          dummy.position.fromArray(effect.position);
+        }
+      }
+      return;
+    }
     if (effect.kind === 'damage') {
       const dummy = this._byId.get(effect.targetId);
       if (dummy && effect.health <= 0 && dummy.alive) {
@@ -357,8 +434,7 @@ export class PackAdapter {
     }
     if (effect.kind !== 'kill') return;
     if (effect.targetId === CASTER) {
-      const caster = this.manager.entities.get(CASTER);
-      caster.health = 0; this.manager.setAlive(CASTER, false);
+      this.manager.confirmDeath(CASTER);
       this.mechanics.systems.cancel(CASTER);
       this.manager.settle(effect.effectId, CASTER);
       return;
@@ -389,7 +465,11 @@ export class PackAdapter {
   /** A cue becomes something you can see. Renderers never deal damage. */
   _present(cue) {
     const app = this.app;
+    if (cue.kind === 'refused') this.spectacle.refused(cue);
+    if (cue.kind === 'region') this.spectacle.observeRegion(cue);
     if (cue.kind === 'reaction') {
+      this.spectacle.reaction(cue);
+      this.volumes?.reaction(cue.elements, cue.position[0], cue.position[2], cue.radius, cue.intensity);
       const [a, b] = cue.elements;
       _a.set(ACCENT[a] ?? '#ffffff');
       _b.set(ACCENT[b] ?? '#ffffff');
@@ -417,6 +497,33 @@ export class PackAdapter {
       mechanics: this.mechanics.systems,
       castMechanic: (family, position, direction, action, uid) => this.mechanics.cast(family, position, direction, action, uid),
       preview: (a, b) => resolvePair(a, b),
+      /**
+       * Draw a combination in front of the caster. Elements added at the same
+       * spot upgrade the scene standing there, so show(['wind','earth']) then
+       * show(['fire']) plays the dust tornado catching fire.
+       */
+      show: (elements, options = {}) => {
+        const list = Array.isArray(elements) ? elements : [elements];
+        const c = this.app.character.position;
+        const dir = _q.set(0, 0, -1).applyQuaternion(this.app.camera.quaternion);
+        dir.y = 0;
+        if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
+        dir.normalize();
+        const d = options.distance ?? 7;
+        const x = options.x ?? c.x + dir.x * d;
+        const z = options.z ?? c.z + dir.z * d;
+        this.spectacle.show(list, { x, z, ...options });
+        return { x, z, active: this.spectacle.active };
+      },
+      spectacle: () => this.spectacle,
+      volumes: () => this.volumes,
+      /** Play one element's volumetric layers (cast | trail | hit | impact) in front of the caster. */
+      volume: (element, event = 'impact', options = {}) => {
+        const c = this.app.character.position;
+        const x = options.x ?? c.x, z = options.z ?? c.z - (options.distance ?? 6);
+        this.volumes.burst(element, event, x, z, options.radius ?? (event === 'impact' ? 1.6 : 0.8));
+        return { x, z, active: this.volumes.active };
+      },
       fold: (order) => foldElements(order),
       pairs: () => pairTable(),
       registry: EXPANSION_REGISTRY,
@@ -432,6 +539,8 @@ export class PackAdapter {
     for (const dummy of this._byId.values()) delete dummy.__ucsmAdapter;
     this.expansionCombat.dispose();
     if (this.app.abilities.ctx.expansionCombat === this.expansionCombat) delete this.app.abilities.ctx.expansionCombat;
+    this.spectacle.dispose();
+    this.volumes?.dispose();
     this.mechanics.dispose(); this.feed.root?.remove(); this.feed.layer?.remove();
   }
 
@@ -440,6 +549,8 @@ export class PackAdapter {
     const folder = gui.addFolder('Combat — unified state');
     folder.add(this, 'enabled').name('on');
     folder.add(this, 'cues').name('reaction VFX');
+    folder.add(this.spectacle, 'enabled').name('combo spectacle');
+    this.volumes?.buildEditor(folder);
     folder.add(this.feed, 'visible').name('reaction feed');
     folder.add(this.feed, 'showBadges').name('status badges');
     const b = this.manager.budget;

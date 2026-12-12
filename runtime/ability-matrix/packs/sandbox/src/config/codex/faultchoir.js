@@ -30,8 +30,8 @@ export default {
     castAnim: 'cast1', // which clip in `CAST_ANIMATIONS` the body throws
 
     /* --- light --- */
-    lightColor: '#ffc77a',
-    lightIntensity: 9, // the light rides the running front, then the lance
+    lightColor: '#ff9450',
+    lightIntensity: 7, // the light rides the running front, then the lance
     lightRadius: 10,
     lightFlicker: 0.3, // 0..1 the song's tremble on the light
 
@@ -44,14 +44,14 @@ export default {
     crackWander: 0.32, // metres the fault zig-zags
     crackWanderScale: 0.4, // zig-zags per metre
     branchAmount: 0.7, // side fractures off the gap
-    crackGlow: 3.4, // the light from deep in the gap (bloom > 1)
+    crackGlow: 3.0, // the light from deep in the gap (bloom > 1)
     songSpacing: 2.2, // metres between the pulses running down the gap
     songSpeed: 1.6, // pulses per second (run toward the target)
     songGlow: 2.2, // how much brighter a pulse is
     crackOpacity: 0.92,
-    colorGap: '#ff9a3c',
-    colorHot: '#fff0c4',
-    colorLip: '#2e2218',
+    colorGap: '#ff4a12',
+    colorHot: '#ffbf70',
+    colorLip: '#1a130e',
     colorDustLip: '#6b5338',
 
     /* ================================================================ */
@@ -61,7 +61,7 @@ export default {
     spikeSpacing: 1.05, // metres between spikes
     spikeHeightMin: 0.9, // metres, the first spike
     spikeHeightMax: 2.5, // metres, the last spike before the lance
-    spikeWidth: 0.42, // metres across the root
+    spikeWidth: 0.5, // metres across the root
     spikeLean: 0.42, // radians each leans toward the target
     spikeSplay: 0.32, // radians each leans out to its side, alternating
     spikeOffset: 0.25, // metres each stands off the crack, alternating
@@ -73,14 +73,14 @@ export default {
     /* ================================================================ */
     /* 3 · THE STONE                                                     */
     /* ================================================================ */
-    veinGlow: 3.2, // resonance veins (bloom > 1)
+    veinGlow: 2.4, // resonance veins (bloom > 1)
     veinScale: 2.0,
-    tipGlow: 2.6, // the singing tip
+    tipGlow: 0.5, // the singing tip
     strata: 5, // bands up a blade
     singTime: 0.7, // seconds a spike sings loudest after it rises
-    colorStoneA: '#3d3024',
-    colorStoneB: '#9c8160',
-    colorVein: '#ffae48',
+    colorStoneA: '#1c1713',
+    colorStoneB: '#74604a',
+    colorVein: '#ff5316',
 
     /* ================================================================ */
     /* 4 · THE LANCE                                                     */
@@ -98,11 +98,11 @@ export default {
     ringSize: 2.0, // metres a spike's ring opens to
     ringTime: 0.55, // seconds it takes
     ringWidth: 0.045, // band width, share of the ring
-    ringBands: 3, // bands per ring (1..4)
-    ringGlow: 2.8,
+    ringBands: 2, // bands per ring (1..4)
+    ringGlow: 0.9,
     ringWarp: 0.8, // how hard each ring pushes the air
     lanceRingSize: 5.5, // metres the lance's ring opens to
-    colorRing: '#ffb860',
+    colorRing: '#c08c58',
 
     /* ================================================================ */
     /* 6 · DEBRIS, DUST & MOTES                                          */
@@ -118,7 +118,7 @@ export default {
     dustOpacity: 0.45,
     moteRate: 70, // resonance motes/second rising from the gap
     moteSize: 0.05,
-    moteGlow: 3.2,
+    moteGlow: 2.2,
     colorChipA: '#b39a78',
     colorChipB: '#8a7356',
     colorChipC: '#5e4a36',
@@ -127,9 +127,9 @@ export default {
     colorDustB: '#7e6a50',
     colorDustC: '#5f4f3c',
     colorDustD: '#3e3428',
-    colorMoteA: '#fff4d0',
-    colorMoteB: '#ffcf80',
-    colorMoteC: '#ff9a3c',
+    colorMoteA: '#ffd9a0',
+    colorMoteB: '#ff9448',
+    colorMoteC: '#e0501a',
     colorMoteD: '#7a3a10',
 
     /* ================================================================ */
@@ -139,17 +139,17 @@ export default {
     crackRadius: 3.4, // radial CRACK decal, metres
     shockRadius: 6.5,
     dustRingRadius: 4.2,
-    impactFlash: 0.35,
+    impactFlash: 0.22,
     impactShake: 0.75,
     shakeDuration: 0.45,
     impactLight: 2.6, // light punch, × lightIntensity
     travelRumble: 0.14, // camera rumble while the fault runs
-    colorShockA: '#ffb860',
-    colorShockB: '#fff0c4',
+    colorShockA: '#a07850',
+    colorShockB: '#ffcf94',
     colorBurstA: '#d9c09a',
     colorBurstB: '#9c8160',
     colorBurstC: '#4a3a2c',
-    colorFlash: '#ffd9a0',
+    colorFlash: '#ffb070',
 
     /* ================================================================ */
     /* 8 · THE SPLIT                                                     */

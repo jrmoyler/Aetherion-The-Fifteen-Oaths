@@ -137,6 +137,12 @@ export default {
     foldFlash: 0.3,
     fieldStrength: 0.04, // glass between the bars (kept low: the bars must stay ruled)
 
+    // ---- illusion echo: the cage is seen twice, misregistered ----
+    echoSplit: 0.45, // ghost split (m)
+    echoAlpha: 0.34, // ghost opacity
+    echoTear: 0.16, // fraction of scanline bands that slide sideways
+    echoGlitch: 1, // strength of the short glitch bursts
+
     // ---- light ----
     lightColor: '#9a5cff',
     lightIntensity: 9,

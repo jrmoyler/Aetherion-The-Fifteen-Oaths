@@ -31,7 +31,7 @@ const LOADERS = {
   collective: () => import('./source-packs/collective.js'),
   sandbox: () => import('./source-packs/sandbox.js'),
 };
-const ALIASES = { codex: 'sandbox', atlas: 'sandbox', 'matrix-new': 'sandbox', 'matrix-expansion': 'sandbox' };
+const ALIASES = { codex: 'sandbox', atlas: 'sandbox', 'matrix-new': 'sandbox', 'matrix-expansion': 'sandbox', 'matrix-atelier': 'sandbox' };
 const BUFFS = { boost: 'ElectricBoost', magic: 'MagicBoost', fire: 'FireBoost' };
 export const SOURCE_ABILITY_IDS = Object.freeze(Object.values(ABILITIES_BY_OATH).flat().map(a => a.id));
 const known = new Set(SOURCE_ABILITY_IDS);
@@ -61,7 +61,7 @@ export async function createSourceAbilities(ctx) {
   // Matrix Expansion casts register on the native sandbox engine exactly as the source app installs them
   // (settings, metadata, element lookup, then one pool per manager); only the editor folders are left out.
   const expansion = new Map();
-  for (const entry of modules.sandbox.expansionRoster?.() ?? []) {
+  for (const entry of [...modules.sandbox.expansionRoster(), ...modules.sandbox.atelierRoster()]) {
     if (entry.status !== 'live' || !known.has(entry.uid)) continue;
     const m = modules.sandbox;
     if (!m.settings[entry.ID]) {
@@ -118,12 +118,67 @@ export async function createSourceAbilities(ctx) {
   const shake = { add(amount) { ctx.bus?.emit?.('camera:shake', { intensity: Math.min(.6, amount) }); }, rumble() {} };
   const flash = { trigger(color, intensity) { ctx.bus?.emit?.('combat:flash', { color, intensity }); } };
 
+  function targetsAt(floor){
+    const targetProxy=actor=>targetReactions.proxy(actor,floor);
+    return {
+      findTargets(x,z,range,out=[]) {
+        out.length=0;
+        const actors = ctx.actors?.entities ?? ctx.actors?.mobs ?? ctx.actors?.all ?? [];
+        for(const actor of actors instanceof Map ? actors.values() : Array.isArray(actors) ? actors : []) {
+          if(actor.kind==='mob' && actor.position && actor.alive !== false && Math.hypot(actor.position.x-x,actor.position.z-z)<=range) out.push(targetProxy(actor));
+        }
+        return out.sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z));
+      },
+    };
+  }
+  let shots, loadingShots, disposed=false;
+  function shotHandle(ab,pack,id,origin,direction,distance,opts) {
+    let stopped=false, runtime, instance, delay=opts.castTime??opts.ant??0;
+    const token={};
+    const floor=Math.round((opts.target?.y??origin.y)*100)/100;
+    const windup=delay;
+    const marker=zoneWindup(root,ctx.world,origin.clone().addScaledVector(direction,distance).setY(floor),ab.radius||5,ab.accent);
+    function launch(){
+      if(stopped||!runtime||instance||delay>0)return;
+      marker.dispose();
+      instance=runtime.cast(id,origin.clone().setY(0),direction,distance);
+      ownership.set(instance,token);
+    }
+    const h={sourceId:ab.id,sourcePack:pack,
+      get instance(){return instance;},
+      get done(){return stopped||!!instance&&(ownership.get(instance)!==token||!instance.isActive);},
+      advance(dt){delay-=dt;if(!instance&&windup>0)marker.update(Math.min(1,1-delay/windup));launch();if(h.done)h.stop();},
+      stop(){
+        if(stopped)return;
+        stopped=true;handles.delete(h);
+        if(!instance){marker.dispose();return;}
+        if(ownership.get(instance)!==token)return;
+        const index=runtime.active.indexOf(instance);
+        if(index>=0){runtime.active.splice(index,1);instance.destroy();runtime.manager.pools.get(id).release(instance);}
+      }
+    };
+    handles.add(h);
+    loadingShots??=import('./source-shots.js').then(m=>m.createShots(ctx,modules.sandbox,shake,flash,targetsAt)).then(layer=>{
+      if(disposed){layer.dispose();return null;}
+      return shots=layer;
+    });
+    h.ready=loadingShots.then(layer=>!stopped&&layer?.session(pack,floor)).then(r=>{runtime=r;launch();})
+      .catch(error=>{h.stop();console.error('Matrix shot failed',ab.id,error);});
+    return h;
+  }
+
   function sessionFor(pack, ground) {
     // Source floor-space effects assume y=0. Each elevation gets a translated
     // scene, so a cast on a bridge never drags ground effects uphill with it.
     const floor = Math.round(ground * 100) / 100;
     const key = `${pack}:${floor}`;
-    if (sessions.has(key)) return sessions.get(key);
+    const cached=sessions.get(key);
+    if(cached){
+      // Release rarely reused pools during long catalogue reviews between casts.
+      if(cached.seen.size<8 || cached.manager.active.length || cached.buffs.size ||
+         [...handles].some(h=>h.sessionKey===key))return cached;
+      clearSession(cached);
+    }
     if(sessions.size>=12) {
       const oldest=[...sessions.values()].sort((a,b)=>a.touched-b.touched)[0];
       for(const handle of [...handles])if(handle.sessionKey===oldest.key)handle.stop();
@@ -136,21 +191,11 @@ export async function createSourceAbilities(ctx) {
       acquire: () => lights.acquire(), release: e => lights.release(e),
       set(e,p,c,i,r,dt) { lights.set(e,position(p).add(new Vector3(0,floor,0)),c,i,r,dt); },
     };
-    const targetProxy=actor=>targetReactions.proxy(actor,floor);
-    const targets = {
-      findTargets(x,z,range,out=[]) {
-        out.length=0;
-        const actors = ctx.actors?.entities ?? ctx.actors?.mobs ?? ctx.actors?.all ?? [];
-        for(const actor of actors instanceof Map ? actors.values() : Array.isArray(actors) ? actors : []) {
-          if(actor.kind==='mob' && actor.position && actor.alive !== false && Math.hypot(actor.position.x-x,actor.position.z-z)<=range) out.push(targetProxy(actor));
-        }
-        return out.sort((a,b)=>Math.hypot(a.position.x-x,a.position.z-z)-Math.hypot(b.position.x-x,b.position.z-z));
-      },
-    };
+    const targets = targetsAt(floor);
     const context = { scene: group, camera, environment, particles, decals, bursts, fissures, lights: localLights, shake, flash, models, dummies: targets };
     const manager = new m.AbilityManager(context);
     if (pack === 'sandbox') for (const entry of expansion.values()) manager.register(entry.ID, entry.Ability);
-    const value = { key, pack, floor, group, context, manager, particles, decals, bursts, fissures, touched: elapsed, buffs: new Set() };
+    const value = { key, pack, floor, group, context, manager, particles, decals, bursts, fissures, touched: elapsed, buffs: new Set(), seen: new Set() };
     sessions.set(key,value); return value;
   }
   function clearSession(s) {
@@ -180,7 +225,8 @@ export async function createSourceAbilities(ctx) {
     const origin=position(opts.pos??opts.caster?.position), target=position(opts.target??origin);
     const direction=target.clone().sub(origin).setY(0); const distance=direction.length();
     if(distance<.001) direction.set(opts.dir?.x??0,0,opts.dir?.z??1); direction.normalize();
-    const s=sessionFor(pack,origin.y); s.touched=elapsed;
+    if(pack.startsWith("vfx-shots"))return shotHandle(ab,pack,id,origin,direction,distance,opts);
+    const s=sessionFor(pack,origin.y); s.seen.add(id); s.touched=elapsed;
     let instance, releaseAura, stopped=false, delay=Math.max(0,opts.castTime??opts.ant??0);
     const windupDuration = delay;
     let marker = delay > 0 && ab.shape === 'zone' && ab.radius > 0
@@ -207,7 +253,7 @@ export async function createSourceAbilities(ctx) {
     };
     const handle={ sourceId:ab.id, sourcePack:pack, sessionKey:s.key,
       get instance(){return instance;}, get done(){return stopped || !!instance && (ownership.get(instance)!==token || (isBuff ? !instance.active : !instance.isActive));},
-      stop(){if(stopped)return;stopped=true;clearMarker();handles.delete(handle);if(!instance || ownership.get(instance)!==token)return;if(isBuff){releaseAura?.();instance.cancel();instance.dispose();s.buffs.delete(instance);}else{const index=s.manager.active.indexOf(instance);if(index>=0){s.manager.active.splice(index,1);instance.destroy();s.manager.pools.get(id)?.release(instance);}}},
+      stop(){if(stopped)return;stopped=true;clearMarker();handles.delete(handle);if(!instance || ownership.get(instance)!==token)return;if(isBuff){releaseAura?.();instance.cancel();instance.dispose();s.buffs.delete(instance);}else{const index=s.manager.active.indexOf(instance);if(index>=0){s.manager.active.splice(index,1);instance.destroy();s.manager.pools.get(expansion.get(ab.id)?.ID??id)?.release(instance);}}},
       advance(dt){if(stopped)return;if(!instance){delay-=dt;if(delay<=0)spawn();else marker?.update(1-delay/windupDuration);}if(isBuff&&instance)instance.update(dt);if(handle.done)handle.stop();},
     };
     handles.add(handle); if(delay===0)spawn();
@@ -266,11 +312,12 @@ export async function createSourceAbilities(ctx) {
       // Keep source particle tails alive; retire idle floor caches instead of leaking GPU pools.
       if(elapsed-s.touched>18)clearSession(s);
     }
+    shots?.update(dt,elapsed);
     boostAuras.update();
     lights.update(dt);
   }
-  function stopAll(){for(const h of [...handles])h.stop();for(const s of [...sessions.values()])clearSession(s);targetReactions.reset();boostAuras.reset();lights.reset();}
-  return { cast, update, stopAll, dispose(){stopAll();lights.dispose();farDepth.dispose();root.removeFromParent();},
+  function stopAll(){shots?.clear();for(const h of [...handles])h.stop();for(const s of [...sessions.values()])clearSession(s);targetReactions.reset();boostAuras.reset();lights.reset();}
+  return { cast, update, stopAll, dispose(){disposed=true;stopAll();shots?.dispose();lights.dispose();farDepth.dispose();root.removeFromParent();},
     get renderPasses() { return sourceRenderPasses(root); },
     get activeCount(){return [...handles].filter(h=>!h.done).length;},
     /** Additive hook: the shared point-light pool, borrowed (a few at a time) by the action-FX layer. */

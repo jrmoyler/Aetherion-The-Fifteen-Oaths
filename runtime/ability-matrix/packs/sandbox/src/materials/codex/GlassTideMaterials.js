@@ -252,6 +252,7 @@ const SHEET_FRAGMENT = /* glsl */ `
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     alpha *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (alpha < 0.004) discard;
+    col *= mix(vec3(.39,.66,.75),vec3(1.10),clamp(caustic * .38 + seam * .68 + foam * .6 + fres * .28,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(alpha, 0.0, 1.0));
   }
 `;

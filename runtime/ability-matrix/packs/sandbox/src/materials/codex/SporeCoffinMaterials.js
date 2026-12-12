@@ -177,7 +177,7 @@ const RIB_FRAGMENT = /* glsl */ `
     float gills = smoothstep(0.7, 1.0, abs(sin(vLen * uGillScale + vAng * 0.5)));
     float mott = fbm3(vec3(vLen * 2.0, vAng, vRnd * 5.0)) * 0.5 + 0.5;
     vec3 col = mix(uColorA, uColorB, clamp(ridges * 0.7 + gills * 0.35 + (1.0 - mott) * 0.35, 0.0, 1.0));
-    col *= lit;
+    col *= lit * (0.66 + 0.21 * ridges + 0.13 * gills);
 
     vec2 sp = voronoi2(vec2(vAng * 1.4, vLen * uSpotScale) + vRnd * 17.0);
     float throb = 0.6 + 0.4 * sin(uTime * 4.0 + sp.y * 6.2831853);

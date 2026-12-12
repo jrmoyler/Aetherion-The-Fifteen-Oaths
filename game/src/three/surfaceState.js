@@ -3,6 +3,9 @@
 // weather act on it, and the cells around the player are mirrored into a small texture that the ground shaders read:
 // wet ground darkens and turns glossy, snow and ice whiten it, fire leaves char and live embers.
 // Presentation and a HUD reading only: damage stays with the authoritative simulation.
+import { ElementalWorldEngine } from '../../../runtime/ability-matrix/packs/sandbox/src/world/genesis/ElementalWorldEngine.js';
+import { regionAt } from '@shared/oaths.js';
+import { REALM_WORLD } from './realmAir.js';
 import * as THREE from 'three';
 import { createBiomeSurfaceLayer, ELEMENTS } from '@shared/biome-surface/index.mjs';
 import { groundMaterialAt, climateAt, describeGround } from '@shared/biome-ground.js';
@@ -97,9 +100,25 @@ export function initSurfaceState(ctx) {
   on('world:weather', (w) => { if (w?.kind) weather = { kind: w.kind, intensity: w.intensity ?? 1 }; });
   on('world:wind', (w) => { if (w?.direction) wind = [w.direction.x * (w.speed ?? 2.5), w.direction.z * (w.speed ?? 2.5)]; });
 
+  // Genesis handles short-range spread. Biome Triad owns the longer-lived
+  // surface and weather. Both write into the same terrain texture.
+  const genesis = new ElementalWorldEngine({
+    cellSize: CELL, maxCells: ctx.quality?.name === 'low' ? 96 : 192,
+    tickRate: 10, maxMutationsPerTick: 16, materialAt: groundMaterialAt,
+  });
+  let remaining = 0;
   function strike(element, x, z, radius, intensity, abilityUid = null) {
     if (!ELEMENTS.includes(element) || !Number.isFinite(x) || !Number.isFinite(z)) return;
-    try { layer.impact({ eventId: `cast:${surface.tick}:${sequence++}`, element, position: [x, 0, z], radius: Math.min(12, Math.max(1.5, radius)), intensity, abilityUid }); }
+    try {
+      const impact = { eventId: `cast:${surface.tick}:${sequence++}`, element, position: [x, 0, z], radius: Math.min(12, Math.max(1.5, radius)), intensity, abilityUid };
+      layer.impact(impact);
+      if (genesis.pending.length < 32) {
+        const biome = REALM_WORLD[regionAt(x, z).biome];
+        if (!remaining) genesis.reset(biome);
+        genesis.enqueue(impact);
+        remaining = 12;
+      }
+    }
     catch (error) { console.warn('[surface] impact refused', error); }
   }
   // Every cast that lands on the ground marks it, for players, adventurers and creatures alike.
@@ -134,6 +153,15 @@ export function initSurfaceState(ctx) {
       pack(c, data, (iz * WINDOW + ix) * 4);
       if (c.burn > .28 && c.flammability > .02) burning.push(c);
     }
+    for (const c of genesis.grid.cells.values()) {
+      const x = Math.floor(c.x / CELL) - cx, z = Math.floor(c.z / CELL) - cz;
+      if (x < 0 || x >= WINDOW || z < 0 || z >= WINDOW) continue;
+      const i = (z * WINDOW + x) * 4, fade = Math.min(1, remaining / 2);
+      data[i] = Math.max(data[i], byte(c.moisture * fade));
+      data[i + 1] = Math.max(data[i + 1], byte(c.ice * fade));
+      data[i + 2] = Math.max(data[i + 2], byte(c.scorch * fade));
+      data[i + 3] = Math.max(data[i + 3], byte(c.burn * fade));
+    }
     map.needsUpdate = true;
     surfaceUniforms.uSurfaceRect.value.set(cx * CELL, cz * CELL, 1 / (WINDOW * CELL), 1 / (WINDOW * CELL));
     surfaceUniforms.uSurfaceAmbient.value.set(a.wetness, Math.max(a.snow, a.ice), 0, 0);
@@ -166,6 +194,12 @@ export function initSurfaceState(ctx) {
       humidity: Math.min(1, climate.humidity + (weather.kind === 'mist' || weather.kind === 'fog' ? .3 : 0)),
       temperature: climate.temperature - (weather.kind === 'snow' ? 6 : 0),
     });
+    if (remaining > 0) {
+      genesis.step(dt);
+      genesis.drain();
+      remaining = Math.max(0, remaining - dt);
+      if (!remaining) genesis.reset();
+    }
     rebuild -= dt;
     if (rebuild <= 0) { rebuild = .12; mirror(p.x, p.z); }
     readingAt -= dt;
@@ -179,7 +213,7 @@ export function initSurfaceState(ctx) {
   return {
     layer, strike, update,
     sample: (x, z) => surface.sample(x, z),
-    get stats() { return { cells: surface.cells.size, tick: surface.tick, flames: flames.count, ambient: { wetness: surface.ambient.wetness, snow: surface.ambient.snow } }; },
+    get stats() { return { genesisCells: genesis.grid.cells.size, cells: surface.cells.size, tick: surface.tick, flames: flames.count, ambient: { wetness: surface.ambient.wetness, snow: surface.ambient.snow } }; },
     dispose() { disposed = true; stop?.(); offs.forEach((off) => off()); ctx.scene.remove(flames, firelight); flameGeo.dispose(); flameMat.dispose(); map.dispose(); surfaceUniforms.uSurfaceMap.value = blank; surfaceUniforms.uSurfaceRect.value.set(0, 0, 0, 0); },
   };
 }

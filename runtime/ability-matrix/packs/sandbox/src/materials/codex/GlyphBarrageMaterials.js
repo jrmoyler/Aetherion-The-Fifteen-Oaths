@@ -733,6 +733,7 @@ const PILLAR_FRAGMENT = /* glsl */ `
     // their own violet instead of summing to a white slab; only the thin
     // axis carries HDR.
     float cover = clamp(a, 0.0, 1.0) * uCover * (0.35 + 0.65 * fres) * (1.0 - axis * 0.7);
+    color *= mix(vec3(.54,.52,.79),vec3(1.06),clamp(axis * coreZone + streak * .4,0.0,1.0));
     gl_FragColor = vec4(color * a * uGlow * uGlobalGlow, cover);
   }
 `;

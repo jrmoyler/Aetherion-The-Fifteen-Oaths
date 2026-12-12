@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { installVoidIdentity } from '../void-identity/VoidRigs.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
@@ -165,6 +166,8 @@ function createLanceGeometry() {
 export class AbsenceLanceAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Void identity: black hollows, tears and eaten edges replace the generic rig's look.
+    installVoidIdentity(this, 'lance');
   }
 
   get handlesOwnHits() {

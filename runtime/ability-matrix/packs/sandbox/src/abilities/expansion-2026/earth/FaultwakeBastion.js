@@ -99,7 +99,7 @@ export const CONFIG = Object.freeze({
     burnEdge: 0.08, // width of the glowing rim on the exit dissolve
     dissolveStart: 0.55, // fraction of the fade before the sinking columns start to crumble
     colorRockDark: '#22150d',
-    colorRockLight: '#6e4a31',
+    colorRockLight: '#866244',
     colorRockDust: '#a48766',
     colorMagma: '#ff5a14',
     colorMagmaCore: '#ffd28a',
@@ -143,7 +143,7 @@ export const CONFIG = Object.freeze({
     /* ================================================================ */
 
     /* --- the debris cloud thrown behind the front (96 GPU points) --- */
-    dustOpacity: 0.7, // opacity of the thrown debris
+    dustOpacity: 0.53, // opacity of the thrown debris
     debrisSize: 1, // chip size multiplier
     debrisLift: 3.2, // launch speed upward, metres/second
     debrisSpread: 1.6, // sideways scatter, metres/second
@@ -157,7 +157,7 @@ export const CONFIG = Object.freeze({
     dustSize: 0.8,
     dustLife: 1.6,
     dustRise: 0.7, // buoyancy, metres/second²
-    plumeOpacity: 0.55,
+    plumeOpacity: 0.39,
     colorDustA: '#b49a7c',
     colorDustB: '#8a6f55',
     colorDustC: '#5a4636',

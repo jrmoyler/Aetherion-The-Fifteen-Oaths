@@ -12,7 +12,7 @@ export default {
   id: 'gale',
   meta: {
     label: "Gale Sever",
-    accent: '#c8e6ff',
+    accent: '#bff5e6',
     key: 'Q',
     hint: "Wind — a crescent of compressed air that slices what it crosses and scars the floor",
     cast: 'line',
@@ -28,7 +28,7 @@ export default {
     castAnim: "cast1", // which clip in `CAST_ANIMATIONS` the body throws
 
     /* --- light --- */
-    lightColor: "#c8e6ff",
+    lightColor: "#bff5e6",
     lightIntensity: 6, // the blade's steady glow
     lightRadius: 9,
     lightFlicker: 0.3, // 0..1 how much it gusts
@@ -65,7 +65,7 @@ export default {
     fringeOffset: 0.07, // where the first fringe band sits, fraction of the body
     fringeWidth: 0.035, // width of each band
     softFade: 0.4, // soft intersection with geometry, metres
-    colorA: "#bfe6ff", // the body (ramp tint)
+    colorA: "#c4f7e8", // the body (ramp tint)
     colorB: "#ffffff", // the cutting edge
     colorFringeR: "#ff4f7a",
     colorFringeG: "#6dffb8",
@@ -79,9 +79,9 @@ export default {
     sheathOpacity: 0.62,
     sheathFresnel: 2.2, // rim power — the rim thins to the pale tint
     sheathNoise: 1, // 0 smooth .. 1 broken into streaming dust
-    colorSheathTint: "#d9f2ff", // lit top (ramp: pale tint)
-    colorSheathBody: "#4f97c6", // body (ramp: saturated)
-    colorSheathDeep: "#0e2234", // underside (ramp: deep)
+    colorSheathTint: "#dcfff3", // lit top (ramp: pale tint)
+    colorSheathBody: "#3fb59c", // body (ramp: saturated)
+    colorSheathDeep: "#0a2f2c", // underside (ramp: deep)
 
     /* ================================================================ */
     /* 2 · DISTORTION                                                    */
@@ -117,10 +117,10 @@ export default {
     ringIntensity: 0.7,
     colorRingA: "#6f6a62",
     colorRingB: "#b9b2a6",
-    colorWakeA: "#e6f0f6",
-    colorWakeB: "#a9bccb",
-    colorWakeC: "#647b8f",
-    colorWakeD: "#1f2c3a",
+    colorWakeA: "#efe3c0",
+    colorWakeB: "#cdb988",
+    colorWakeC: "#85764f",
+    colorWakeD: "#2a2318",
 
     /* ================================================================ */
     /* 4 · WIND LINES                                                    */
@@ -135,9 +135,9 @@ export default {
     streakLifetime: 0.32,
     streakGlow: 2.2,
     colorStreakA: "#ffffff",
-    colorStreakB: "#d6f0ff",
-    colorStreakC: "#9fd2ff",
-    colorStreakD: "#2a5a8a",
+    colorStreakB: "#d4fff1",
+    colorStreakC: "#7fe0c4",
+    colorStreakD: "#1f6b5c",
 
     /* ================================================================ */
     /* 5 · THE CUT SCAR                                                  */
@@ -193,11 +193,11 @@ export default {
     fanStreaks: 9, // how finely it is combed
     colorFan: "#15212b", // fan + scour deep (ramp: deep)
     colorBurstA: "#ffffff",
-    colorBurstB: "#c8e6ff",
-    colorBurstC: "#3f77a8",
-    colorShockA: "#cfe9ff",
+    colorBurstB: "#c4f7e8",
+    colorBurstC: "#2f8c78",
+    colorShockA: "#cffbec",
     colorShockB: "#ffffff",
-    colorFlash: "#dff2ff",
+    colorFlash: "#e0fff6",
 
     /* ================================================================ */
     /* 6b · THE SEVERED VORTICES — the linger                            */

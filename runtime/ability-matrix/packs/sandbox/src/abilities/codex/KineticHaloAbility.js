@@ -2,6 +2,8 @@ import { Group, Mesh, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
+import { createMotionRig } from '../motion/MotionKit.js';
+import { motionSpec, driveCodex } from '../motion/MotionBind.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import {
   createKineticHaloPieceGeometry,
@@ -218,6 +220,30 @@ export class KineticHaloAbility extends Ability {
     this.hub.add(this.wheel, this.smear);
     this.hub.visible = false;
     this.group.add(this.hub);
+    // Motion identity: the wheel's own afterimages (its roll, its precession), speed lines
+    // peeling off it, skid grooves along the throw and concentric scuffs where it lands.
+    this.motion = createMotionRig({ ghostSource: this.wheel, ghosts: 10, streaks: 48 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
+    this._look2 = {
+      ramp: ['colorB', 'colorDetailA', 'colorA', 'colorC'],
+      follow: true,
+      line: true,
+      ring: true,
+      fit: 1,
+      len: 3.4,
+      spread: 1.5,
+      width: 0.075,
+      rise: 0.45,
+      flat: true,
+      skidWidth: 1.9,
+      lanes: 9,
+      ringLanes: 9,
+      orbit: { dir: 1, speed: 3.8, cx: 0, cz: 0, radius: 1, cy: 0.3 },
+      hero: this.hub,
+      ghostInterval: 0.035,
+      ghostLife: 0.45
+    };
     this.scrapeMaterial = createKineticHaloScrapeMaterial();
     this.scrape = this._mesh(this.smearGeometry, this.scrapeMaterial, LAYER.VFX, 2);
     this._wheelShape = [0, 0, 0, 0];
@@ -234,6 +260,7 @@ export class KineticHaloAbility extends Ability {
     this._sparkEmitter.reset();
     this.hub.visible = false;
     this.scrape.visible = false;
+    this.motion.hide();
   }
 
   /** Seconds since the beat, from the 0..2 impact + fade clock. */
@@ -434,6 +461,7 @@ export class KineticHaloAbility extends Ability {
     this.moteEmitter.reset();
     this.detail.reseed(this._seed);
     this._resetWheel();
+    this.motion.reset();
     this.detail.hide();
     this.rig.hide();
     this.body.visible = false;
@@ -503,6 +531,8 @@ export class KineticHaloAbility extends Ability {
     const phrase = committed ? (fadeT < 1 ? 1 : 2) : 0;
     this._groundPose(committed, fadeT);
     this._write(open, grow, along, dissolve, fade, phrase);
+    this._look2.orbit.dir = Math.sign(settings[ID].wheelSpin) || 1;
+    driveCodex(this, this.motion, this._ms, committed, fadeT, settings[ID], settings.global, this._look2);
   }
 
   /**
@@ -1006,6 +1036,7 @@ export class KineticHaloAbility extends Ability {
   }
 
   dispose() {
+    this.motion.dispose();
     this.wheelGeometry.dispose();
     this.wheelMaterial.dispose();
     this.smearGeometry.dispose();

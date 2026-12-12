@@ -80,7 +80,7 @@ export default {
     heartVeinGlow: 2.2, // the veins that flush on every beat
     heartVeinScale: 3.2, // vein density
     heartFresnel: 0.9, // translucent rim
-    heartAmbient: 0.32,
+    heartAmbient: 0.44,
     witherTime: 0.75, // exit: the heart folds and sinks over this fraction of the fade
 
     /* --- 2 · the sepals and the mound --- */
@@ -153,13 +153,13 @@ export default {
     beatShake: 0.05,
     shakeDecay: 7,
     shakeFrequency: 15,
-    impactFlash: 0.12, // (× explosion intensity)
-    impactLight: 7, // light punch at the burst (× explosion intensity)
+    impactFlash: 0.05, // (× explosion intensity)
+    impactLight: 4.6, // light punch at the burst (× explosion intensity)
     beatLight: 2.4, // and on every beat
     burstReach: 0.75, // EARTH shell grows to (× R)
     burstLife: 0.65,
-    burstIntensity: 0.75,
-    burstOpacity: 0.3,
+    burstIntensity: 0.37,
+    burstOpacity: 0.14,
     decalLife: 3.4, // crack and stain stay (s)
     crackIntensity: 1.1,
     dustIntensity: 0.8,
@@ -182,7 +182,7 @@ export default {
     colorSapDeep: '#7a320c',
     colorBark: '#2c2014',
     colorBarkLight: '#6e5434',
-    colorSkin: '#2d4a20', // heart pod skin
+    colorSkin: '#49653b', // heart pod skin
     colorSepal: '#4f8a2e',
     colorMound: '#3a2c1d',
     colorWither: '#4a3a24', // what everything browns to on exit

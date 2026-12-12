@@ -50,6 +50,15 @@ export const EXPANSION_STATUS = Object.freeze({
   'matrix-expansion/temporal-mortgage': 'live',
   'matrix-expansion/impact-dividend': 'live',
   'matrix-expansion/trajectory-hijack': 'live',
-  'matrix-expansion/signal-jack': 'live'
+  'matrix-expansion/signal-jack': 'live',
+  'matrix-expansion/lithic-momentum': 'live',
+  'matrix-expansion/diamond-remembrance': 'live',
+  'matrix-expansion/antiphase': 'live',
+  'matrix-expansion/daybreak-exposure': 'live',
+  'matrix-expansion/absolution': 'live',
+  'matrix-expansion/lagrange-trap': 'live',
+  'matrix-expansion/spatial-excision': 'live',
+  'matrix-expansion/paradox-audience': 'live',
+  'matrix-expansion/inertia-verdict': 'live'
 });
 export const hasLiveExpansion = () => Object.values(EXPANSION_STATUS).includes('live');

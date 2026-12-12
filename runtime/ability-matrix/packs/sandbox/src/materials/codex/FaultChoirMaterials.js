@@ -224,9 +224,21 @@ const STONE_VERTEX = /* glsl */ `
     #ifdef USE_INSTANCING
       model = modelMatrix * instanceMatrix;
     #endif
-    vec4 world = model * vec4(position, 1.0);
+    // Quarried, not turned: the blade is a stack of slabs, each ledge shoved
+    // sideways by its own dice, the edges chipped, the tip snapped off blunt.
+    vec3 pos = position;
+    float band = floor(aH * 7.0);
+    float bf = fract(aH * 7.0);
+    vec2 jit = vec2(fract(sin(band * 12.9898 + aSpike.x * 78.233) * 43758.5453),
+                    fract(sin(band * 39.346 + aSpike.x * 11.135) * 24634.6345)) - 0.5;
+    float body = 1.0 - aH * 0.55;
+    pos.xz += jit * 0.22 * body;
+    pos.xz *= 1.0 + 0.16 * (bf < 0.18 ? 1.0 : 0.0) * body;      // lip of each slab
+    pos.xz *= 1.0 + 0.10 * sin(pos.y * 17.0 + aSpike.x * 9.0);   // chipped edges
+    pos.y = min(pos.y, 0.97);
+    vec4 world = model * vec4(pos, 1.0);
     vWorld = world.xyz;
-    vLocal = position;
+    vLocal = pos;
     vH = aH;
     vSpike = aSpike;
     gl_Position = projectionMatrix * viewMatrix * world;
@@ -265,9 +277,13 @@ const STONE_FRAGMENT = /* glsl */ `
 
     // Sandstone: strata up the blade, grain, darker toward the root.
     vec3 p = vLocal * vec3(3.0, 1.0, 3.0) + vSpike.x * 5.0;
-    float strata = sin(vH * uStrata * 6.2831853 + snoise(p * 1.5) * 1.2) * 0.5 + 0.5;
+    float sband = floor(vH * 7.0);
+    float layer = fract(sin(sband * 5.17 + vSpike.x * 3.1) * 437.5);
+    float strata = smoothstep(0.35, 0.65, sin(vH * uStrata * 6.2831853 + snoise(p * 1.5) * 1.2) * 0.5 + 0.5);
     float grain = fbm3(p * 4.0) * 0.5 + 0.5;
-    vec3 stone = mix(uColorA, uColorB, strata * 0.55 + grain * 0.45);
+    float seam = 1.0 - smoothstep(0.0, 0.10, abs(fract(vH * 7.0) - 0.04));  // dark joint between slabs
+    vec3 stone = mix(uColorA, uColorB, clamp(strata * 0.45 + grain * 0.35 + layer * 0.3, 0.0, 1.0));
+    stone *= 1.0 - 0.7 * seam;
     stone *= mix(0.45, 1.0, smoothstep(0.0, 0.35, vH));
     vec3 col = stone * (0.25 + 0.85 * diff) + stone * rim * 0.4;
 
@@ -278,6 +294,7 @@ const STONE_FRAGMENT = /* glsl */ `
     float sing = vSpike.y * note;
     float tip = smoothstep(0.7, 1.0, vH) * uTipGlow * sing;
     col += uColorVein * (vein * uVeinGlow * (0.25 + 0.75 * sing) + tip) * uShaderIntensity;
+    col *= mix(vec3(.65,.53,.38),vec3(1.11),clamp(diff * .54 + sing * .53 + vein * .38,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, 1.0);
   }
 `;

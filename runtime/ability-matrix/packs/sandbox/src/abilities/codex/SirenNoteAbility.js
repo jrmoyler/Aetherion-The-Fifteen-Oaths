@@ -1,4 +1,5 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { Mesh, MeshStandardMaterial, PlaneGeometry, Vector3 } from 'three';
+import { createSirenHornGeometry } from '../../assets/codex/SoundSignatureGeometry.js';
 import { Ability, AbilityPhase } from '../Ability.js';
 import {
   createSirenSheetMaterial,
@@ -25,6 +26,8 @@ const _pos = new Vector3();
 const _dir = new Vector3();
 const _end = new Vector3();
 const _up = new Vector3(0, 1, 0);
+const _zAxis = new Vector3(0, 0, 1);
+const _negDir = new Vector3();
 
 /** Push one particle system's gradient and the globals through. */
 function syncSystem(p, a, b, cc, d, size, glow, turb) {
@@ -146,6 +149,24 @@ export class SirenNoteAbility extends Ability {
     /* ---- layer 3: the wavefront ---- */
     this.frontMaterial = createSirenFrontMaterial();
     this.frontDisc = this._mesh(this.quadGeometry, this.frontMaterial, LAYER.VFX, 15);
+
+    /* ---- layer 5: the siren horn (cast-local signature) ----
+       A brass bell rides the head of the note, mouth forward: the sheet, the
+       wavefront and the Chladni floor are what it sings. Lit metal on the
+       world layer; it trembles with the note and flares on the scream. */
+    this.hornGeometry = createSirenHornGeometry();
+    this.hornMaterial = new MeshStandardMaterial({
+      color: 0xc29440,
+      metalness: 0.9,
+      roughness: 0.26,
+      emissive: 0x3a2208,
+      emissiveIntensity: 0.8
+    });
+    this.horn = new Mesh(this.hornGeometry, this.hornMaterial);
+    this.horn.frustumCulled = false;
+    this.horn.castShadow = true;
+    this.horn.visible = false;
+    this.group.add(this.horn);
 
     /** Scratch state handed to the materials — one object apiece, reused. */
     this._sheetState = {
@@ -328,6 +349,7 @@ export class SirenNoteAbility extends Ability {
     this.lens.visible = false;
     this.frontDisc.visible = false;
     this.ground.visible = false;
+    this.horn.visible = false;
   }
 
   /** Advance the integrated phases and push every material. */
@@ -364,6 +386,19 @@ export class SirenNoteAbility extends Ability {
     fs.open = frontOpen;
     fs.seed = this._seed;
     this.frontMaterial.userData.sync(fs);
+
+    /* --- the horn rides the head of the note, mouth forward --- */
+    const hornScale = c.hornSize * fade * (1 - shred) * (1 + 0.14 * scream) * (1 + 0.025 * Math.sin(this._phase * 2));
+    // Cast-local: the horn is held at the caster's mouth, mouth forward.
+    this.horn.visible = hornScale > 0.03;
+    if (this.horn.visible) {
+      // Standing at the far end, mouth turned back down the line: from the
+      // caster's side the flared bell and its rolled rim face the camera.
+      this.horn.position.copy(fs.center).addScaledVector(this.direction, 0.95 * hornScale);
+      this.horn.quaternion.setFromUnitVectors(_zAxis, _negDir.copy(this.direction).negate());
+      this.horn.scale.set(hornScale, hornScale, hornScale);
+      this.hornMaterial.emissiveIntensity = (0.5 + 2.4 * scream) * g.glow;
+    }
 
     /* --- the floor --- */
     const gs = this._groundState;
@@ -639,6 +674,7 @@ export class SirenNoteAbility extends Ability {
     this.lens.visible = false;
     this.frontDisc.visible = false;
     this.ground.visible = false;
+    this.horn.visible = false;
   }
 
   dispose() {
@@ -649,6 +685,8 @@ export class SirenNoteAbility extends Ability {
     this.lensMaterial.dispose();
     this.frontMaterial.dispose();
     this.groundMaterial.dispose();
+    this.hornGeometry.dispose();
+    this.hornMaterial.dispose();
     super.dispose();
   }
 }
@@ -707,6 +745,7 @@ export function buildEditor(gui, c, Editor) {
 
   const front = folder.addFolder('3 · Wavefront & scream');
   R(front, c, 'frontSize', 0.1, 5, 0.05, 'radius (m)');
+  R(front, c, 'hornSize', 0, 3, 0.05, 'brass horn size (m)');
   R(front, c, 'frontBands', 1, 12, 0.1, 'arcs');
   R(front, c, 'frontBandWidth', 0.01, 0.5, 0.005, 'arc width');
   R(front, c, 'frontGlow', 0, 10, 0.05, 'glow');

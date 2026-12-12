@@ -782,7 +782,7 @@ const WAVE_FRAGMENT = /* glsl */ `
                  * smoothstep(0.1, 0.6, v) * uStreaks;
     float foam = clamp(max(crest * (0.55 + 0.45 * fn), streak) * uFoam, 0.0, 1.0);
     // More foam as it collapses: a crashed wave is mostly white water.
-    foam = max(foam, uCrash * smoothstep(0.3, 0.7, fn));
+    foam = max(foam, uCrash * smoothstep(0.42, 0.75, fn) * (0.48 + 0.52 * crest));
     col = mix(col, uColorFoam * (1.0 + 0.3 * back), foam);
 
     // Dissolving into the floor on the crash, a foam edge where it goes.

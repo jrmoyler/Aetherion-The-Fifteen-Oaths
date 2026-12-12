@@ -108,7 +108,7 @@ const PUPPET_FRAGMENT = /* glsl */ `
     // the pivots burn where two parts meet
     float joint = exp(-pow(vY / 0.09, 2.0)) + exp(-pow((1.0 - vY) / 0.09, 2.0));
 
-    vec3 col = uColorBody * diff * (1.0 - grain * 0.6);
+    vec3 col = uColorBody * diff * (0.85 - grain * 0.45);
     col += vec3(spec) * 0.6;
     col += uColorRim * fres * uRimGlow * uGlobalGlow;
     col += uColorJoint * joint * uJointGlow * uGlobalGlow * uShaderIntensity;
@@ -328,7 +328,7 @@ const STRING_FRAGMENT = /* glsl */ `
     float halo = exp(-y * 3.0) * 0.35;
     // tension pulses running crown → puppet
     float pulse = pow(0.5 + 0.5 * sin(vRib.x * 14.0 - uTime * uPulseRate + vIdx * 1.7), 10.0);
-    float ends = smoothstep(0.0, 0.03, vRib.x) * smoothstep(1.0, 0.97, vRib.x);
+    float ends = smoothstep(0.0, 0.03, vRib.x) * (1.0 - smoothstep(0.97, 1.0, vRib.x));
     vec3 col = (uColorCore * core + uColorHalo * halo) * uGlow * (1.0 + pulse * uPulseGlow);
     float a = (core + halo) * ends * vAlpha;
     if (a < 0.003) discard;

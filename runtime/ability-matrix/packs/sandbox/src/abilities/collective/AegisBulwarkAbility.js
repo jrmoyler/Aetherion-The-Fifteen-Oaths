@@ -10,6 +10,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing, randRange } from '../../utils/math.js';
+import { installForceImpact } from '../force-identity/ForceImpact.js';
 
 export const ID = 'aegis';
 
@@ -1007,3 +1008,6 @@ export function buildEditor(gui, c, Editor) {
   R(light, c, 'slamLight', 0, 60, 0.5, 'light punch on the slam');
   R(light, c, 'lightHum', 0, 1, 0.01, 'hum');
 }
+
+/** Force identity: every Force cast lands with a shock front, a fracture star and thrown slabs. */
+installForceImpact(AegisBulwarkAbility, { hot: '#e0f4ff', mid: '#3a9cff', deep: '#04122e', shard: '#2a4466', dust: '#44505e', radius: (c) => c.config.zoneRadius * 1.05, strength: 0.7 });

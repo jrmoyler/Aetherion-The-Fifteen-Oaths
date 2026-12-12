@@ -1,9 +1,10 @@
-import { AdditiveBlending, Color, DoubleSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, Color, DoubleSide, MeshStandardMaterial, NormalBlending, ShaderMaterial, Vector3 } from 'three';
 import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../shaders/lib/common.glsl.js';
-import { sharedUniforms } from '../../core/FrameUniforms.js';
+import { frame, sharedUniforms } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
+import { patchOnBeforeCompile } from '../../utils/shaderPatch.js';
 
 const ID = 'latticeflare';
 
@@ -113,7 +114,7 @@ const BODY_FRAGMENT = /* glsl */ `
     float field = pow(abs(sin(vLocal * 14.00 + uTime * 1.89)) * abs(sin(vWorld.y * 3.63)), 0.65);
     float rad = length(vUv - 0.5);
     float ring = abs(fract(rad * 14.00 - uTime * 1.89) - 0.5);
-    float carved = smoothstep(0.42, 0.04, ring) + 0.40 * field;
+    float carved = (1.0 - smoothstep(0.04, 0.42, ring)) + 0.40 * field;
     vec3 col = mix(uColorC, uColorB, carved) + uColorA * uEdge * carved;
     col *= 1.0 + uPhrase * 0.18;
     float mask = uOpacity * (0.22 + 0.78 * clamp(carved, 0.0, 1.0));
@@ -700,6 +701,235 @@ export function createLatticeFlareDetailMaterial(rig = false) {
     u.uColorA.value.copy(getColor(c['color' + K + 'A']));
     u.uColorB.value.copy(getColor(c['color' + K + 'B']));
     u.uColorC.value.copy(getColor(c['color' + K + 'C']));
+  };
+  return material;
+}
+
+/**
+ * The lattice itself (upgrade pass): dark gilt metal lit by the sun
+ * (MeshStandardMaterial, flat-shaded, LAYER.WORLD, shadows), with the light of
+ * the flare running *inside* it. Below a moving level `uFill` (local 0..1 up
+ * the piece) the whole piece glows along the four-stop ramp — deep amber at
+ * the foot → saturated gold → pale gold → white only at the hottest joints
+ * (`aHeat`: collars, finials, blade tips) — so the mass stays a deep amber and
+ * only the joints flare. The level drains from the top down through the
+ * linger. A thin gold fresnel keeps the silhouette off the dark floor.
+ * Instanced (posts, blades, struts) or not.
+ */
+export function createLatticeFlareGiltMaterial() {
+  const material = new MeshStandardMaterial({ color: 0x3a2608, roughness: 0.35, metalness: 0.65, flatShading: true });
+  const uniforms = {
+    uTime: frame.uTime,
+    uFill: { value: 1 },
+    uHeat: { value: 1 },
+    uGlow: { value: 1 },
+    uBase: { value: 0.35 },
+    uRim: { value: 0.3 },
+    uCore: { value: new Color() },
+    uTint: { value: new Color() },
+    uBody: { value: new Color() },
+    uDeep: { value: new Color() }
+  };
+  patchOnBeforeCompile(
+    material,
+    (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aHeat;\nvarying float vLfHeat;\nvarying vec3 vLfLocal;\nvarying float vLfSeed;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vLfHeat = aHeat;
+vLfLocal = position;
+vLfSeed = 0.0;
+#ifdef USE_INSTANCING
+vLfSeed = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.61;
+#endif`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uTime; uniform float uFill; uniform float uHeat; uniform float uGlow; uniform float uBase; uniform float uRim;
+uniform vec3 uCore; uniform vec3 uTint; uniform vec3 uBody; uniform vec3 uDeep;
+varying float vLfHeat; varying vec3 vLfLocal; varying float vLfSeed;
+${noiseGLSL}`
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+{
+  vec3 q = vLfLocal;
+  float level = smoothstep(uFill + 0.04, uFill - 0.04, q.y);
+  float n = snoise(vec3(q.x * 14.0 + vLfSeed, q.y * 6.0 - uTime * 1.3, q.z * 14.0 - vLfSeed));
+  float flick = 0.85 + 0.15 * sin(uTime * 9.0 + q.y * 11.0 + vLfSeed * 5.0);
+  // foot is deep, the body warms toward the top; joints run hotter
+  float s = (uBase * (0.45 + 0.55 * clamp(q.y, 0.0, 1.0)) + vLfHeat * 0.7 + max(n, 0.0) * 0.2) * level * uHeat;
+  vec3 ramp = mix(uDeep, uBody, smoothstep(0.05, 0.45, s));
+  ramp = mix(ramp, uTint, smoothstep(0.6, 1.0, s));
+  ramp = mix(ramp, uCore, smoothstep(1.1, 1.45, s));
+  totalEmissiveRadiance += ramp * s * s * uGlow * flick;
+  // the level itself burns a little brighter as it drains: the line you watch move
+  float line = exp(-pow((q.y - uFill) / 0.025, 2.0)) * step(0.02, uFill) * step(uFill, 0.98);
+  totalEmissiveRadiance += uTint * line * 0.7 * uGlow * uHeat;
+  vec3 V = normalize(vViewPosition);
+  float fres = pow(1.0 - abs(dot(normalize(normal), V)), 3.0);
+  totalEmissiveRadiance += uBody * fres * uRim;
+}`
+        );
+    },
+    'codex-latticeflare-gilt'
+  );
+  material.userData.uniforms = uniforms;
+  /** @param {number} fill 0..1 level the light reaches  @param {number} heat overall strength */
+  material.userData.sync = (fill, heat) => {
+    const c = settings[ID];
+    const g = settings.global;
+    uniforms.uFill.value = fill;
+    uniforms.uHeat.value = heat;
+    uniforms.uGlow.value = c.latticeGlow * g.glow * g.shaderIntensity;
+    uniforms.uBase.value = c.latticeBase;
+    uniforms.uRim.value = c.latticeRim * g.fresnel;
+    uniforms.uCore.value.copy(getColor(c.colorLatticeCore));
+    uniforms.uTint.value.copy(getColor(c.colorLatticeTint));
+    uniforms.uBody.value.copy(getColor(c.colorLatticeBody));
+    uniforms.uDeep.value.copy(getColor(c.colorLatticeDeep));
+    material.color.copy(getColor(c.colorLattice));
+    material.roughness = c.latticeRough;
+    material.metalness = c.latticeMetal;
+  };
+  return material;
+}
+
+const LF_FLOOR_VERTEX = /* glsl */ `
+  varying vec2 vP;
+  void main() {
+    vP = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const LF_FLOOR_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uSeed;
+  uniform float uReach;   // radius the pool covers (1 = its full size)
+  uniform float uHeat;    // 0..1 how hot it is (cools through the linger)
+  uniform float uWave;    // radius of the bloom wave rolling outward (0..1.3)
+  uniform float uErode;   // 0..1 breaking up at the end
+  uniform float uOpacity;
+  uniform float uGlow;
+  uniform float uLines;   // strength of the lattice etched in the pool
+  uniform float uCells;   // lattice cells across the radius
+  uniform float uCount;   // posts in the ring
+  uniform float uRing;    // where they stand, × the pool radius
+  uniform vec3 uCore;
+  uniform vec3 uTint;
+  uniform vec3 uBody;
+  uniform vec3 uDeep;
+  uniform vec3 uVoid;
+  varying vec2 vP;
+  ${noiseGLSL}
+
+  float tri(vec2 p, float a) {
+    vec2 d = vec2(cos(a), sin(a));
+    float f = fract(dot(p, d) * uCells + 0.5);
+    return 1.0 - smoothstep(0.0, 0.07, abs(f - 0.5) - 0.43);
+  }
+
+  void main() {
+    float r = length(vP);
+    if (r > 1.0) discard;
+    float a = atan(vP.y, vP.x);
+    float n = snoise(vec3(vP * 3.1, uSeed + uTime * 0.2));
+    float body = smoothstep(uReach, uReach - 0.14, r + n * 0.05);
+    // The pool of light: warm in the middle, deep amber toward the rim, near-black where it was burnt.
+    float warm = (1.0 - smoothstep(0.0, 0.95, r)) * (0.75 + 0.25 * n);
+    vec3 col = mix(uVoid, uDeep, 0.55 + 0.45 * warm);
+    float lat = max(tri(vP, 0.0), max(tri(vP, 2.0944), tri(vP, 4.18879)));
+    lat *= 0.6 + 0.4 * snoise(vec3(vP * 5.0, uSeed + 7.0));
+    // Hot feet under every post.
+    float feet = 0.0;
+    for (int i = 0; i < 12; i++) {
+      if (float(i) >= uCount) break;
+      float ang = (float(i) / uCount) * 6.2831853 + uSeed;
+      vec2 c = vec2(cos(ang), sin(ang)) * uRing;
+      feet += exp(-dot(vP - c, vP - c) / 0.012);
+    }
+    // The bloom wave: a filled band of light rolling out from the middle on the beat.
+    float wave = exp(-pow((r - uWave) / 0.09, 2.0)) * step(0.01, uWave) * (1.0 - smoothstep(1.0, 1.3, uWave));
+    float lip = exp(-pow((r - uReach + 0.05 + n * 0.03) / 0.05, 2.0)) * step(0.05, uReach);
+    float s = (warm * 0.55 + lat * uLines * (0.4 + 0.6 * warm) + feet * 0.9 + wave * 0.8 + lip * 0.5) * uHeat;
+    vec3 ramp = mix(uDeep, uBody, smoothstep(0.05, 0.45, s));
+    ramp = mix(ramp, uTint, smoothstep(0.6, 1.0, s));
+    ramp = mix(ramp, uCore, smoothstep(1.05, 1.4, s));
+    col += ramp * s * uGlow;
+    float alpha = clamp(body * 0.9 + lip * 0.3, 0.0, 1.0);
+    float erode = smoothstep(uErode * 1.2 - 0.2, uErode * 1.2, r * 0.8 + 0.2 + n * 0.25);
+    alpha *= mix(1.0, 1.0 - erode, step(0.001, uErode));
+    alpha *= uOpacity;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+/**
+ * The floor under the lattice (upgrade pass): a filled pool of light on the
+ * circle, warm gold in the middle cooling to deep amber and near-black at the
+ * rim, a faint lattice etched into it, a hot spot under every post, and the
+ * bloom — a filled band of light that rolls out from the middle on the beat.
+ * It cools through the linger and breaks up from the rim. Normal-blended, so
+ * the deep stop darkens the floor.
+ */
+export function createLatticeFlareFloorMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: NormalBlending,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    uniforms: sharedUniforms({
+      uSeed: { value: 0 },
+      uReach: { value: 1 },
+      uHeat: { value: 1 },
+      uWave: { value: 0 },
+      uErode: { value: 0 },
+      uOpacity: { value: 1 },
+      uGlow: { value: 1 },
+      uLines: { value: 0.3 },
+      uCells: { value: 3 },
+      uCount: { value: 8 },
+      uRing: { value: 0.7 },
+      uCore: { value: new Color() },
+      uTint: { value: new Color() },
+      uBody: { value: new Color() },
+      uDeep: { value: new Color() },
+      uVoid: { value: new Color() }
+    }),
+    vertexShader: LF_FLOOR_VERTEX,
+    fragmentShader: LF_FLOOR_FRAGMENT
+  });
+  material.userData.sync = (seed, reach, heat, wave, erode, ring) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uSeed.value = seed;
+    u.uReach.value = reach;
+    u.uHeat.value = heat;
+    u.uWave.value = wave;
+    u.uErode.value = erode;
+    u.uRing.value = ring;
+    u.uOpacity.value = c.floorOpacity * g.opacity;
+    u.uGlow.value = c.floorGlow * g.glow;
+    u.uLines.value = c.floorLines;
+    u.uCells.value = c.floorCells;
+    u.uCount.value = Math.max(1, Math.min(12, Math.round(c.latticeColumns)));
+    u.uCore.value.copy(getColor(c.colorLatticeCore));
+    u.uTint.value.copy(getColor(c.colorLatticeTint));
+    u.uBody.value.copy(getColor(c.colorLatticeBody));
+    u.uDeep.value.copy(getColor(c.colorLatticeDeep));
+    u.uVoid.value.copy(getColor(c.colorFloorVoid));
   };
   return material;
 }

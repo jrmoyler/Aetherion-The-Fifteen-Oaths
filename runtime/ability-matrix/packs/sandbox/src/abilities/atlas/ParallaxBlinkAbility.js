@@ -27,6 +27,8 @@ import { DecalType } from '../../effects/GroundDecals.js';
 import { BurstMode } from '../../effects/BurstSphere.js';
 import { LAYER } from '../../core/Layers.js';
 import { frame } from '../../core/FrameUniforms.js';
+import { createMotionRig } from '../motion/MotionKit.js';
+import { motionSpec } from '../motion/MotionBind.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, smoothstep, Easing, randRange } from '../../utils/math.js';
@@ -218,6 +220,11 @@ export class ParallaxBlinkAbility extends Ability {
       this.group.add(mesh);
     }
     this._warpState = { size: 1, strength: 0, front: 0.5, sign: 1, rot: 0 };
+
+    /* ---- motion overlay: speed lines racing down the corridor + a skid lane ---- */
+    this.motion = createMotionRig({ ghosts: 0, streaks: 44 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
 
     /* ---- per cast ---- */
     this._target = new Vector3();
@@ -425,6 +432,7 @@ export class ParallaxBlinkAbility extends Ability {
     this._facing = Math.atan2(this.direction.x, this.direction.z);
     this.fragmentEmitter.reset();
     this.transitEmitter.reset();
+    this.motion.reset();
     this.pointAt(1, this._target);
 
     for (const gate of this.gates) {
@@ -530,6 +538,52 @@ export class ParallaxBlinkAbility extends Ability {
     this._updateRings(closeT);
     this._updateBody(dt);
     this._updateWarps();
+    this._motion(c, g, closeT);
+  }
+
+  /** Speed lines + skid grooves that make the transit read as velocity, not just portals. */
+  _motion(c, g, closeT) {
+    const ms = this._ms;
+    ms.ramp[0] = c.colorChrome;
+    ms.ramp[1] = c.colorLip;
+    ms.ramp[2] = c.colorLip;
+    ms.ramp[3] = c.colorChromeDark;
+    ms.glow = g.glow;
+    ms.opacity = g.opacity;
+    const moving = this.age >= this._departTime() && this.u < 1.0;
+    const tail = 1 - closeT;
+    const sk = ms.streak;
+    sk.on = this.isActive && (moving || (this.u >= 1 && closeT < 1));
+    sk.strength = tail * (moving ? 1 : 0.5);
+    sk.follow = false;
+    sk.orbit = null;
+    sk.len = 4.2;
+    sk.spread = Math.max(1.2, c.irisRadius * 1.4);
+    sk.width = 0.07;
+    sk.ox = this.position.x;
+    sk.oy = this.position.y;
+    sk.oz = this.position.z;
+    sk.dx = this.direction.x;
+    sk.dy = 0;
+    sk.dz = this.direction.z;
+    const kd = ms.skid;
+    this._gateCentre(0, _a);
+    this._gateCentre(1, _b);
+    kd.on = this.isActive;
+    kd.mode = 0;
+    kd.x = _a.x;
+    kd.z = _a.z;
+    kd.dx = this.direction.x;
+    kd.dz = this.direction.z;
+    kd.length = Math.max(0.5, this._corridorLength());
+    kd.width = Math.max(1.6, c.irisRadius * 2);
+    kd.lanes = 11;
+    kd.reveal = saturate(this.u) * 1.04;
+    kd.fade = tail;
+    kd.heat = 1;
+    ms.skid2.on = false;
+    ms.ghost.on = false;
+    this.motion.update(frame.uDelta.value, ms);
   }
 
   _updateRings(closeT) {
@@ -850,10 +904,12 @@ export class ParallaxBlinkAbility extends Ability {
     this.pull.visible = false;
     this.push.visible = false;
     this.double.root.visible = false;
+    this.motion.hide();
   }
 
   dispose() {
     this._releaseCharacter();
+    this.motion.dispose();
     this.irisGeometry.dispose();
     this.bezelGeometry.dispose();
     this.bezelMaterial.dispose();

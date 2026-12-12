@@ -1,9 +1,12 @@
+import { poseSignature } from './poseSignature.js';
+import { createSignature } from '../../assets/codex/signatures/VectorLance.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
+import { createMotionRig } from '../motion/MotionKit.js';
 import { createVectorLancePieceGeometry, createVectorLanceHeroGeometry } from '../../assets/codex/VectorLanceGeometry.js';
 import {
   createVectorLanceBodyMaterial,
@@ -46,6 +49,7 @@ const _end = new Vector3();
 const _focus = new Vector3();
 const _body = new Vector3();
 const _up = new Vector3(0, 1, 0);
+const sinceT = (cast) => cast.impactTime + cast.fadeTime;
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
@@ -106,6 +110,20 @@ export class VectorLanceAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createVectorLanceHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
+    // Motion identity: speed lines peeling off the lance, a chain of ghosted
+    // lances along its flight, and parallel skid grooves scored into the floor.
+    this.motion = createMotionRig({ ghostSource: this.signature.mesh, ghosts: 9, streaks: 46 });
+    this.group.add(this.motion.group);
+    this._ms = {
+      ramp: ['#fff6ee', '#ffd0b0', '#fa5638', '#3a0d06'],
+      glow: 1,
+      opacity: 1,
+      streak: { on: false, strength: 0, ox: 0, oy: 1, oz: 0, dx: 0, dz: 1, len: 4.2, width: 0.07, spread: 1.7, rise: 1.0, rate: 1.9, heat: 1, lift: 0 },
+      ghost: { on: false, strength: 0.9, interval: 0.04, life: 0.42 },
+      skid: { on: false, mode: 0, x: 0, z: 0, dx: 0, dz: 1, length: 1, width: 2.4, radius: 1, reveal: 0, fade: 1, heat: 1, lanes: 11, seed: 0, y: 0.035 }
+    };
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -220,6 +238,9 @@ export class VectorLanceAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
+    this.motion.reset();
+    this._ms.skid.seed = Math.random() * 20;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -303,6 +324,47 @@ export class VectorLanceAbility extends Ability {
     const phrase = committed ? (fadeT < 1 ? 1 : 2) : 0;
     this._groundPose(committed, fadeT);
     this._write(open, grow, along, dissolve, fade, phrase);
+    this._motion(committed, fadeT, settings[ID], settings.global);
+  }
+
+  /** Speed lines, afterimage chain and skid grooves — the motion element's own language. */
+  _motion(committed, fadeT, c, g) {
+    const m = this._ms;
+    const u = this.u;
+    const along = committed ? 1 : u;
+    const after = committed ? fadeT : 0;
+    const live = committed ? Math.max(0, 1 - after * 1.15) : 1;
+    m.ramp[0] = c.colorB;
+    m.ramp[1] = c.colorDetailA;
+    m.ramp[2] = c.colorA;
+    m.ramp[3] = c.colorC;
+    m.glow = g.glow;
+    m.opacity = g.opacity;
+    const peak = Math.sin(Math.PI * Math.min(1, along));
+    const pin = committed ? 1 - Math.exp(-sinceT(this) * 5) : 0;
+    const sk = m.streak;
+    sk.on = this.isActive && live > 0.02;
+    sk.strength = live * (0.55 + 0.45 * Math.min(1, u * 3));
+    sk.ox = this.origin.x + this.direction.x * along * this.length;
+    sk.oz = this.origin.z + this.direction.z * along * this.length;
+    sk.oy = 0.66 + peak * 1.16 - pin * 0.46;
+    sk.dx = this.direction.x;
+    sk.dz = this.direction.z;
+    sk.len = 3.4 + 2.2 * (1 - pin);
+    const gh = m.ghost;
+    gh.on = this.isActive && (!committed || after < 1.1);
+    gh.strength = 0.95 * Math.max(0.25, live);
+    const kd = m.skid;
+    kd.on = this.isActive;
+    kd.x = this.origin.x;
+    kd.z = this.origin.z;
+    kd.dx = this.direction.x;
+    kd.dz = this.direction.z;
+    kd.length = Math.max(0.5, this.length);
+    kd.reveal = along * 1.04;
+    kd.fade = committed ? (after < 1 ? 1 : Math.max(0, 1 - (after - 1))) : 1;
+    kd.heat = committed ? Math.max(0, 1 - after * 0.55) : 1;
+    this.motion.update(frame.uDelta.value, m);
   }
 
   /**
@@ -366,9 +428,10 @@ export class VectorLanceAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
+    this.trailMaterial.uniforms.uOpacity.value *= 0.16;
+    this.scarMaterial.uniforms.uOpacity.value *= 0.42;
     this.trail.show(this.isActive);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    poseSignature(this, TWIST, ZONE, st, c, g);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -821,6 +884,8 @@ export class VectorLanceAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
+    this.motion.hide();
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -834,6 +899,8 @@ export class VectorLanceAbility extends Ability {
   }
 
   dispose() {
+    this.signature.dispose();
+    this.motion.dispose();
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();

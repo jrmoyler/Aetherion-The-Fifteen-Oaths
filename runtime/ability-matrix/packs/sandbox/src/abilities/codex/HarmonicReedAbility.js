@@ -5,6 +5,7 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
   Vector3
@@ -17,6 +18,7 @@ import {
   createReedShellMaterial,
   createReedFloorMaterial
 } from '../../materials/codex/HarmonicReedMaterials.js';
+import { createPipeMouthGeometry, createPipeFootGeometry } from '../../assets/codex/SoundSignatureGeometry.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
 import { DecalType } from '../../effects/GroundDecals.js';
@@ -169,6 +171,29 @@ export class HarmonicReedAbility extends Ability {
     this.lens.frustumCulled = false;
     this.lens.visible = false;
     this.group.add(this.lens);
+
+    /* ---- layer 1c: the brass of the pipes (cast-local signature) ----
+       Each air reed is an organ pipe: a stepped brass foot collar and a
+       flared, rolled bell lip the air pours out of. Lit metal on the world
+       layer, so the stand reads as pipes from across the arena. */
+    this.brassMaterial = new MeshStandardMaterial({
+      color: 0xb98a3a,
+      metalness: 0.88,
+      roughness: 0.3,
+      emissive: 0x3a2208,
+      emissiveIntensity: 0.8
+    });
+    this.mouthGeometry = createPipeMouthGeometry();
+    this.footGeometry = createPipeFootGeometry();
+    this.mouths = new InstancedMesh(this.mouthGeometry, this.brassMaterial, MAX_REEDS);
+    this.feet = new InstancedMesh(this.footGeometry, this.brassMaterial, MAX_REEDS);
+    for (const m of [this.mouths, this.feet]) {
+      m.instanceMatrix.setUsage(DynamicDrawUsage);
+      m.frustumCulled = false;
+      m.castShadow = true;
+      m.visible = false;
+      this.group.add(m);
+    }
 
     /* ---- layer 3: sound shells ---- */
     this.shellGeometry = new PlaneGeometry(2, 2, 1, 1);
@@ -350,6 +375,14 @@ export class HarmonicReedAbility extends Ability {
     this.shellAttr.array.fill(0);
     this.shellAttr.needsUpdate = true;
     for (let i = 0; i < MAX_INSTANCES; i++) this.reeds.setMatrixAt(i, _zero);
+    for (let i = 0; i < MAX_REEDS; i++) {
+      this.mouths.setMatrixAt(i, _zero);
+      this.feet.setMatrixAt(i, _zero);
+    }
+    this.mouths.instanceMatrix.needsUpdate = true;
+    this.feet.instanceMatrix.needsUpdate = true;
+    this.mouths.visible = false;
+    this.feet.visible = false;
     for (let i = 0; i < MAX_SHELLS; i++) this.shells.setMatrixAt(i, _zero);
     this.reeds.instanceMatrix.needsUpdate = true;
     this.shells.instanceMatrix.needsUpdate = true;
@@ -417,11 +450,16 @@ export class HarmonicReedAbility extends Ability {
     const uTime = Math.max(0.05, c.unravelTime) * g.lifetime;
     const sources = this.floorMaterial.uniforms.uSources.value;
     let live = 0;
+    const swayT = this.reedMaterial.uniforms.uTime.value;
+    const swayRate = this.reedMaterial.uniforms.uSwayRate.value;
+    const swayAmp = this.reedMaterial.uniforms.uSway.value;
 
     for (let i = 0; i < MAX_REEDS; i++) {
       const rec = this.reedRecs[i];
       if (i >= n || clock < 0) {
         this.reeds.setMatrixAt(i, _zero);
+        this.mouths.setMatrixAt(i, _zero);
+        this.feet.setMatrixAt(i, _zero);
         sources[i].set(0, 0, 0, 0);
         continue;
       }
@@ -461,12 +499,26 @@ export class HarmonicReedAbility extends Ability {
       const radius = lerp(c.radiusMin, c.radiusMax, saturate(full / Math.max(0.2, c.heightCentre))) * (0.85 + 0.3 * rec.rDice);
       if (grow <= 0.001 || unravel >= 0.999) {
         this.reeds.setMatrixAt(i, _zero);
+        this.mouths.setMatrixAt(i, _zero);
+        this.feet.setMatrixAt(i, _zero);
       } else {
         _q.identity();
         _pos.set(rec.x, 0, rec.z);
         _scale.set(radius, rec.h, radius);
         _m.compose(_pos, _q, _scale);
         this.reeds.setMatrixAt(i, _m);
+        // Brass: the foot stands where the reed stands, the bell lip rides the
+        // swaying tip (same sway as the reed shader, in metres).
+        const fade = 1 - unravel;
+        _scale.set(radius * fade, radius * fade, radius * fade);
+        _m.compose(_pos, _q, _scale);
+        this.feet.setMatrixAt(i, _m);
+        const seedA = rec.seed * TAU;
+        const sw = Math.sin(swayT * swayRate + rec.seed * 17) + 0.4 * Math.sin(swayT * swayRate * 2.3 + rec.seed * 5);
+        const off = swayAmp * sw * rec.h * 0.25;
+        _pos.set(rec.x + Math.cos(seedA) * off, rec.h - 0.15 * radius, rec.z + Math.sin(seedA) * off);
+        _m.compose(_pos, _q, _scale);
+        this.mouths.setMatrixAt(i, _m);
         live++;
       }
       const i4 = i * 4;
@@ -489,10 +541,16 @@ export class HarmonicReedAbility extends Ability {
     this._updateSprout(c, g);
     this._live = live;
     this.reeds.instanceMatrix.needsUpdate = true;
+    this.mouths.instanceMatrix.needsUpdate = true;
+    this.feet.instanceMatrix.needsUpdate = true;
     this.stateAttr.needsUpdate = true;
     this.pitchAttr.needsUpdate = true;
     this.reeds.visible = live > 0 || this.phase === AbilityPhase.TRAVEL;
     this.lens.visible = this.reeds.visible;
+    this.mouths.visible = live > 0;
+    this.feet.visible = live > 0;
+    // The brass glows with the chord, so the pipes ring as well as the air.
+    this.brassMaterial.emissiveIntensity = (0.6 + 2.2 * chordGlow) * settings.global.glow;
 
     this._updateShells(c, g);
 
@@ -670,8 +728,8 @@ export class HarmonicReedAbility extends Ability {
       radius: 0.5,
       endRadius: c.burstRadius * power,
       life: c.burstLife,
-      intensity: 1.5,
-      opacity: 0.75 * g.opacity,
+      intensity: 1.0,
+      opacity: 0.22 * g.opacity,
       squash: 0.55,
       colorA: getColor(c.colorBurstA),
       colorB: getColor(c.colorBurstB),
@@ -794,6 +852,11 @@ export class HarmonicReedAbility extends Ability {
     this.shellGeometry.dispose();
     this.floorGeometry.dispose();
     this.reedMaterial.dispose();
+    this.mouthGeometry.dispose();
+    this.footGeometry.dispose();
+    this.brassMaterial.dispose();
+    this.mouths.dispose();
+    this.feet.dispose();
     this.lensMaterial.dispose();
     this.shellMaterial.dispose();
     this.floorMaterial.dispose();

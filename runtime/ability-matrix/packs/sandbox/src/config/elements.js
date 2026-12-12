@@ -64,9 +64,9 @@ export const ELEMENT_OF = {
   /* ---- lightning ---- */
   'linear/thunder': 'storm',
   'linear/snare': 'storm',
-  'linear-ext/electrical': 'storm',
+  'linear-ext/electrical': 'tech',
   'linear-ext/boost': 'storm',
-  'casting/gyro': 'storm',
+  'casting/gyro': 'tech',
   'collective/chain': 'storm',
   'matrix-new/ionstorm': 'storm',
   'atlas/relay': 'storm',
@@ -81,7 +81,7 @@ export const ELEMENT_OF = {
   'codex/riptide': 'water',
 
   /* ---- earth & crystal ---- */
-  'linear-ext/earth': 'earth',
+  'linear-ext/earth': 'crystal',
   'linear-extended/quake': 'earth',
   'casting/amethyst': 'crystal',
   'collective/dune': 'earth',
@@ -114,9 +114,9 @@ export const ELEMENT_OF = {
 
   /* ---- light & holy ---- */
   'linear/beam': 'light',
-  'linear-extended/rend': 'holy',
-  'casting/chains': 'holy',
-  'casting/lance': 'light',
+  'linear-extended/rend': 'light',
+  'casting/chains': 'force',
+  'casting/lance': 'arcane',
   'collective/prism': 'light',
   'matrix-new/starfall': 'light',
   'atlas/sanctuary': 'holy',
@@ -130,22 +130,22 @@ export const ELEMENT_OF = {
   'codex/nebula': 'cosmic',
 
   /* ---- shadow & void ---- */
-  'handcast/voidslash': 'void',
-  'handcast/shard': 'shadow',
+  'handcast/voidslash': 'arcane',
+  'handcast/shard': 'crystal',
   'matrix-new/umbra': 'shadow',
   'matrix-new/voidstep': 'void',
   'codex/nightfall': 'shadow',
   'codex/wraiths': 'shadow',
 
   /* ---- blood ---- */
-  'handcast/flux': 'blood',
+  'handcast/flux': 'arcane',
   'collective/crimson': 'blood',
   'matrix-new/bloodroot': 'blood',
   'codex/sanguine': 'blood',
 
   /* ---- arcane & illusion ---- */
   'linear-ext/magic': 'arcane',
-  'linear-extended/cascade': 'arcane',
+  'linear-extended/cascade': 'crystal',
   'matrix-new/aetherblade': 'arcane',
   'matrix-new/mirage': 'illusion',
   'atlas/echoes': 'illusion',
@@ -165,9 +165,9 @@ export const ELEMENT_OF = {
   'handcast/drone': 'tech',
   'collective/aegis': 'force',
   'atlas/polarity': 'force',
-  'atlas/chakram': 'force',
+  'atlas/chakram': 'motion',
   'atlas/reversal': 'force',
-  'atlas/refractor': 'tech',
+  'atlas/refractor': 'light',
   'codex/railgun': 'tech',
   'codex/orbital': 'tech',
 
@@ -304,6 +304,30 @@ export const ELEMENT_OF = {
   'codex/shearforce': 'force',
   'codex/moment': 'force',
   'codex/presslance': 'force',
+
+  /* ---- VFX Shots + VFX Shots 2: twenty timed WebGPU shots, by what each one is ---- */
+  // Every element above already had its ten; these are on top, so an element
+  // may now hold eleven to thirteen.
+  'vfx-shots/prism': 'light', // a beam split to a spectrum, a stained-glass cathedral
+  'vfx-shots/mercury': 'water', // liquid chrome rearing into serpent necks
+  'vfx-shots/solar': 'light', // a miniature sun in a lotus of molten petals
+  'vfx-shots/chrono': 'time', // a clock dial stops time, the hourglass rewinds it
+  'vfx-shots/aurora': 'light', // a whale breaching a starlit portal, aurora curtains
+  'vfx-shots/djinn': 'earth', // a sand funnel that becomes a djinn and slams the ground
+  'vfx-shots/cryo': 'frost', // frost dendrites and a dome of ice that bursts
+  'vfx-shots/spore': 'nature', // a bioluminescent mushroom erupting in spores
+  'vfx-shots/orbital': 'tech', // a targeting laser and a strike from orbit
+  'vfx-shots/banshee': 'holy', // spectral fire, wraiths, a soul-pulling column
+  'vfx-shots-2/ink': 'water', // inked tentacles out of a glowing seal (as linear-extended/ink)
+  'vfx-shots-2/horizon': 'gravity', // a black hole that drinks the light (as codex Event Horizon)
+  'vfx-shots-2/tempest': 'storm', // a storm crown and discharging lightning pylons
+  'vfx-shots-2/paper': 'illusion', // origami cranes folding into a paper dragon
+  'vfx-shots-2/blades': 'force', // a halo of conjured swords (as Aetherblade Cascade)
+  'vfx-shots-2/eclipse': 'blood', // a red eclipse, crimson slashes, a pillar of blood light
+  'vfx-shots-2/glitch': 'tech', // a wireframe cube corrupting into voxels
+  'vfx-shots-2/sakura': 'nature', // a cherry tree bursting into a storm of petals
+  'vfx-shots-2/starfall': 'fire', // meteors from the sky and a closing fireball
+  'vfx-shots-2/maelstrom': 'water' // a water serpent rising out of a whirlpool
 };
 
 /** The element of a uid, or null for anything not in the map. */

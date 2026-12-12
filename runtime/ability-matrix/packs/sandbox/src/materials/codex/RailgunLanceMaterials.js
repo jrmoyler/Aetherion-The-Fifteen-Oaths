@@ -238,7 +238,7 @@ const COIL_FRAGMENT = /* glsl */ `
     // them, the hot draw-in edge and the derez flare — nothing fills the band.
     float energy = 0.25 + uCharge * uChargeGlow + uFlash * 0.4;
     float hot = wire * energy * uWindGlow;
-    vec3 col = uColorA * hot * scan * uShaderIntensity
+    vec3 col = uColorA * hot * scan * (0.70 + 0.30 * wire) * uShaderIntensity
              + uColorB * (arc * wire * 2.0 + leading * 2.2 + flare * 0.4 + segEdge * 0.15 * energy);
 
     float alpha = uOpacity * seg * drawn * keep * flick

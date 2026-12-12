@@ -195,10 +195,10 @@ const FEATHER_FRAGMENT = /* glsl */ `
 
     // Barbs, raked back from the shaft toward the tip.
     float barb = fract(y * uBarbScale - abs(x) * uBarbSlant + seed * 7.0);
-    barb = smoothstep(0.0, 0.45, barb) * smoothstep(1.0, 0.55, barb);
+    barb = smoothstep(0.0, 0.45, barb) * (1.0 - smoothstep(0.55, 1.0, barb));
     float barbs = mix(1.0, 0.45 + 0.9 * barb, uBarbContrast);
 
-    vec3 color = mix(uColorRoot, uColorBody, smoothstep(0.0, 0.45, y));
+    vec3 color = mix(uColorRoot, uColorBody, smoothstep(0.0, 0.45, y)) * (0.71 + 0.29 * barbs);
     color = mix(color, uColorTip, smoothstep(0.55, 1.0, y));
     color *= barbs;
     // Light moving across the whole wing, in world space so it crosses feathers.
@@ -922,7 +922,7 @@ const DART_FRAGMENT = /* glsl */ `
       float shaft = exp(-x * x * 120.0);
       float vane = 1.0 - smoothstep(0.6, 1.0, d);
       float barb = fract(b * 14.0 - x * 2.0 + vDart.x * 3.0);
-      vane *= 0.6 + 0.4 * smoothstep(0.0, 0.5, barb) * smoothstep(1.0, 0.5, barb);
+      vane *= 0.6 + 0.4 * smoothstep(0.0, 0.5, barb) * (1.0 - smoothstep(0.5, 1.0, barb));
       color = uColor * (vane + shaft * 2.0);
       alpha = max(vane, shaft);
     }

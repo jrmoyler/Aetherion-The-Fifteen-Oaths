@@ -66,6 +66,11 @@ export class Locomotion {
     this._lastStep = 0;
     /** True when the last frame had steering input. */
     this.moving = false;
+    /** Smoothed acceleration (m/s²) and heading rate (rad/s) the body leans with. */
+    this.accel = new Vector3();
+    this._prevVelocity = new Vector3();
+    this._prevFacing = null;
+    this.turnRate = 0;
 
     this.dust = ctx.particles.get('move.dust', {
       capacity: 600,
@@ -95,7 +100,7 @@ export class Locomotion {
    * @param {number} dt simulation delta (0 while paused: nothing moves)
    * @param {object} state { aiming, aimFacing, locked }
    */
-  update(dt, { aiming = false, locked = false, abilities = [], speedMultiplier = 1 } = {}) {
+  update(dt, { aiming = false, locked = false, abilities = [], speedMultiplier = 1, accelerationScale = 1, localGravity, traction = 1 } = {}) {
     const c = settings.move;
     const character = this.ctx.character;
     const keys = this.ctx.input.keys;
@@ -143,6 +148,7 @@ export class Locomotion {
     if (aiming) topSpeed *= c.aimSpeed;
     _wish.multiplyScalar(topSpeed);
 
+    character.gait.aiming = aiming;
     if (dt <= 0) {
       // Paused: hold the pose exactly where it is.
       this._publish(character);
@@ -178,10 +184,16 @@ export class Locomotion {
       }
     } else {
       /* ---- walk / run ---- */
-      const rate = hasInput ? c.acceleration : c.deceleration;
+      const rate = (hasInput ? c.acceleration * accelerationScale : c.deceleration) * traction;
       _dir.copy(_wish).sub(this.velocity);
       const gap = _dir.length();
       if (gap > 1e-5) this.velocity.addScaledVector(_dir, Math.min(1, (rate * dt) / gap));
+      if (localGravity && speedMultiplier>0) {
+        // XZ-only locomotion. Resolve bounded drift before existing body and arena collision.
+        this.velocity.x += localGravity[0]*dt;
+        this.velocity.z += localGravity[2]*dt;
+        this.velocity.clampLength(0, Math.max(1,topSpeed)*1.25);
+      }
       character.position.addScaledVector(this.velocity, dt);
     }
 
@@ -216,7 +228,7 @@ export class Locomotion {
       if (c.footDust && run > 0.5 && !this.dashing) this._footfall(character, half);
     }
 
-    this._publish(character);
+    this._publish(character, dt);
   }
 
   /** 0 at walking pace, 1 at a full run. */
@@ -227,8 +239,25 @@ export class Locomotion {
   }
 
   /** Hand the gait to the character for its bones. */
-  _publish(character) {
+  _publish(character, dt = 0) {
     const gait = character.gait;
+    if (dt > 0) {
+      // Measured from what actually happened this frame, so collisions,
+      // dashes and terrain all read through the lean the same way.
+      const k = 1 - Math.exp(-dt / 0.08);
+      _dir.copy(this.velocity).sub(this._prevVelocity).divideScalar(dt);
+      _dir.y = 0;
+      this.accel.lerp(_dir, k);
+      const facing = character.facing;
+      if (this._prevFacing !== null) {
+        const turn = MathUtils.euclideanModulo(facing - this._prevFacing + Math.PI, TAU) - Math.PI;
+        this.turnRate += (turn / dt - this.turnRate) * k;
+      }
+      this._prevFacing = facing;
+      this._prevVelocity.copy(this.velocity);
+    }
+    gait.accel = this.accel;
+    gait.turnRate = this.turnRate;
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
     gait.weight = this.weight;
     gait.phase = this.phase;
@@ -379,6 +408,9 @@ export class Locomotion {
 
   reset() {
     this.velocity.set(0, 0, 0);
+    this._prevVelocity.set(0, 0, 0);
+    this.accel.set(0, 0, 0);
+    this.turnRate = 0;
     this.weight = 0;
     this._dashTime = -1;
   }

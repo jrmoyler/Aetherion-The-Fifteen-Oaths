@@ -332,6 +332,7 @@ const STROMA_FRAGMENT = /* glsl */ `
     color += uColorClubTip * club * lit * 0.35;
     color += uColorPore * punch * (0.5 + club);
 
+    color *= mix(vec3(.58,.60,.40),vec3(1.09),clamp(pore * .60 + lit * .45 + punch * .38,0.0,1.0));
     gl_FragColor = vec4(color * uGlobalGlow, 1.0);
   }
 `;

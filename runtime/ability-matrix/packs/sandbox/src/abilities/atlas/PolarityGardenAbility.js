@@ -32,6 +32,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing, randRange } from '../../utils/math.js';
+import { installForceImpact } from '../force-identity/ForceImpact.js';
 
 export const ID = 'polarity';
 
@@ -1323,3 +1324,6 @@ export function buildEditor(gui, c, Editor) {
   folder.close();
   return folder;
 }
+
+/** Force identity: every Force cast lands with a shock front, a fracture star and thrown slabs. */
+installForceImpact(PolarityGardenAbility, { hot: '#ffe6e0', mid: '#e0405a', deep: '#220818', shard: '#3a3048', dust: '#4a4048', radius: (c) => c.config.zoneRadius * 1.0, strength: 0.8 });

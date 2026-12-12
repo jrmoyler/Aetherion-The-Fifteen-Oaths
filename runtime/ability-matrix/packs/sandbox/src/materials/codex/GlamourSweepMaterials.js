@@ -209,7 +209,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = abs(sin(ang * 3.0 + uTime * 0.50)) * smoothstep(1.0, 0.2, rad);
+    float pat = abs(sin(ang * 3.0 + uTime * 0.50)) * (1.0 - smoothstep(0.2, 1.0, rad));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -871,11 +871,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = abs(sin(along * 2.0 + uTime)) * smoothstep(0.6, 0.0, x);
+    float seam = abs(sin(along * 2.0 + uTime)) * (1.0 - smoothstep(0.0, 0.6, x));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1057,7 +1057,7 @@ const BLADE_COLOR = /* glsl */ `
     float grain = snoise(vec3(vBlade.x * 30.0, vBlade.y * 4.0, uSeed)) * 0.5 + 0.5;
     // Lacquer: the deep tone over the flat, the lit body toward the thick spine.
     float spine = 1.0 - smoothstep(0.0, 0.5, vBlade.y);
-    diffuseColor.rgb = mix(uColorDeep, uColorBody, 0.35 + 0.45 * spine + 0.2 * grain);
+    diffuseColor.rgb = mix(uColorDeep, uColorBody, 0.20 + 0.56 * spine + 0.24 * grain);
     diffuseColor.rgb *= 1.0 - 0.6 * bladeSeam(vBlade);
     diffuseColor.rgb = mix(diffuseColor.rgb, uColorDeep * 0.6, uGhost * 0.5);
   }

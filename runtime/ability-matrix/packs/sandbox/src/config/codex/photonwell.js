@@ -20,6 +20,7 @@ export default {
     glyph: '<circle cx="50" cy="54" r="22"/><path d="M50 54V18"/><path d="M40 28L50 16L60 28"/><path d="M36 36L64 64M64 36L36 64"/><path d="M78 62V74M72 68H84M73 63L83 73M83 63L73 73"/>'
   },
   settings: {
+    radiance: 1, // gain of the additive light shafts, spokes and lens flares (0 = off)
     /* --- the cast itself --- */
     range: 18, // maximum cast distance, metres
     minRange: 2, // closer than this and the cast is refused
@@ -32,7 +33,7 @@ export default {
     zoneRadius: 4.7, // circle radius for zone casts, metres
 
     /* --- light --- */
-    lightColor: '#ffd93d',
+    lightColor: '#b88d48',
     lightIntensity: 12, // the glow riding the cast
     lightRadius: 11,
     lightFlicker: 0.5, // 0..1 how much it shimmers
@@ -71,18 +72,18 @@ export default {
 
     /* --- 3 · the ground --- */
     groundWidth: 9, // footprint width, metres
-    groundGlow: 1.4,
+    groundGlow: 0.78,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
+    groundOpacity: 1.08, // strength of the field
     groundLand: 0.32, // seconds the field takes to land out to the rim after the beat
-    groundHeat: 1.5, // how hot the fresh field and its landing lip glow, cooling through the fade
+    groundHeat: 0.65, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.42, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
     groundTelegraph: 0.32, // how strongly the footprint shows before the beat
-    groundStain: 0.9, // strength of the residue decal left at the beat
+    groundStain: 0.68, // strength of the residue decal left at the beat
     groundStainReach: 1.05, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#ffd93d',
-    colorGroundB: '#957804',
-    colorGroundStain: '#3a3020', // the dark tone the floor is stained toward
+    colorGroundA: '#f0d48e',
+    colorGroundB: '#26303a',
+    colorGroundStain: '#21393b', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
     detailCount: 18, // pieces thrown (max 48)
@@ -101,7 +102,7 @@ export default {
     colorDetailC: '#957804',
 
     /* --- 5 · hero rig --- */
-    heroSize: 2, // scale of the hero rig, metres per authored unit
+    heroSize: 1.52, // scale of the hero rig, metres per authored unit
     heroReach: 0.7, // ring rigs: share of the circle radius they span
     heroLift: 1.5, // how far the rig rises, drops or arcs, metres
     heroSpin: 0.5, // how fast the rig turns, × body spin
@@ -113,7 +114,7 @@ export default {
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroFit: 0.72, // mass rigs grow to at least this share of the circle radius (heroSize is the floor)
     colorHeroA: '#fff6d0',
-    colorHeroB: '#ffd93d',
+    colorHeroB: '#b88d48',
     colorHeroC: '#957804',
 
     /* --- 6 · shed --- */
@@ -156,21 +157,21 @@ export default {
 
     /* --- 8 · the beat --- */
     impactShake: 0.39, // camera punch on the beat
-    impactFlash: 0.22, // screen flash on the beat
+    impactFlash: 0.06, // screen flash on the beat
     colorFlash: '#fff6d0',
     burstRadius: 3.8, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.3, // strength of the burst shell; matter keeps it low and hits with debris instead
+    burstOpacity: .042, // strength of the burst shell; matter keeps it low and hits with debris instead
     impactChips: 3, // fragments thrown up and out on the beat
     impactDust: 3, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#ffffff',
-    colorBurstB: '#ffd93d',
-    colorBurstC: '#957804',
+    colorBurstA: '#ffe197',
+    colorBurstB: '#b88d48',
+    colorBurstC: '#21393b',
     shockRadius: 6.5, // decal size, metres
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
-    colorShockA: '#ffd93d',
-    colorShockB: '#ffffff',
+    shockRing: 0.22, // strength of the thin shock ring on the beat (0 = none)
+    colorShockA: '#396363',
+    colorShockB: '#b88d48',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)

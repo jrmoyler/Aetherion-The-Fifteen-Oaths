@@ -135,8 +135,8 @@ const WALL_FRAGMENT = /* glsl */ `
     col += uColorBase * base * uBaseGlow;
     col += uColorRing * cut * uCutGlow;
 
-    float a = uOpacity * (inner ? 0.85 : 1.0);
-    a = max(a, clamp(lip + base * 0.5, 0.0, 1.0));
+    float a = uOpacity * (inner ? 0.18 : 0.24) + bands * flick * 0.22 + cut * 0.45;
+    a = max(a, clamp(lip * 0.84 + base * 0.35, 0.0, 1.0));
 
     // Shredding away after the shear, from the cut outward.
     if (uShred > 0.0) {
@@ -147,6 +147,7 @@ const WALL_FRAGMENT = /* glsl */ `
       float edge = 1.0 - smoothstep(thr, thr + 0.06, field);
       col += uColorRing * edge * 5.0;
     }
+    col *= mix(vec3(.47,.41,.69),vec3(1.08),clamp(rim * .43 + lip * .51 + cut * .9,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(a, 0.0, 1.0));
   }
 `;

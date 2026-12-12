@@ -18,8 +18,8 @@ export const commonGLSL = /* glsl */ `
  * Returns 0 where the fragment intersects geometry, 1 when well in front of it.
  */
 float softFade(sampler2D sceneDepth, vec2 screenUV, float fragViewZ, float near, float far, float fadeDist) {
-  float packed = unpackRGBAToDepth(texture2D(sceneDepth, screenUV));
-  float sceneViewZ = perspectiveDepthToViewZ(packed, near, far);
+  float sceneDepthSample = unpackRGBAToDepth(texture2D(sceneDepth, screenUV));
+  float sceneViewZ = perspectiveDepthToViewZ(sceneDepthSample, near, far);
   return clamp((fragViewZ - sceneViewZ) / max(fadeDist, 1e-4), 0.0, 1.0);
 }
 

@@ -12,6 +12,7 @@ import { impactForce } from '../ImpactForce.js';
 import { prefersReducedMotion } from '../ExpansionAtmosphere.js';
 import { routeExpansionTransparency } from '../ExpansionFX.js';
 import { Ability as BaseAbility } from '../../Ability.js';
+import { installVoidIdentity } from '../../void-identity/VoidRigs.js';
 import { BurstMode } from '../../../effects/BurstSphere.js';
 import { DecalType } from '../../../effects/GroundDecals.js';
 import { ParticleShape } from '../../../particles/ParticleSystem.js';
@@ -152,6 +153,8 @@ const _ranked = [];
 export class Ability extends BaseAbility {
   constructor(ctx) {
     super(ID, ctx);
+    // Void identity: a raised black throat swallowing writs replaces the generic look.
+    installVoidIdentity(this, 'pit');
   }
 
   get handlesOwnHits() {
@@ -826,6 +829,14 @@ export class Ability extends BaseAbility {
   /* ------------------------------------------------------------------ */
 
   _burst(system, position, count, radius, size, life, speed, spread, direction) {
+    // Void identity: no violet stretched streaks (they read as lightning); the same beats throw dark ash instead.
+    if (system && system === this.sparks && this.ash) {
+      system = this.ash;
+      size *= 4.5;
+      life *= 1.6;
+      speed *= 0.4;
+      count = Math.ceil(count * 0.5);
+    }
     if (!system || count <= 0) return;
     const g = settings.global;
     const n = Math.min(128, Math.max(0, Math.round(count * g.particleCount)));

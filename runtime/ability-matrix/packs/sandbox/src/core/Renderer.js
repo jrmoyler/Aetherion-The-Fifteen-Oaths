@@ -6,6 +6,10 @@ import {
 } from 'three';
 import { settings } from '../config/settings.js';
 
+/** First wait before asking for a lost context back, ms; doubles each try. */
+const RESTORE_FIRST_MS = 600;
+const RESTORE_TRIES = 6;
+
 /**
  * Thin wrapper around WebGLRenderer that owns canvas sizing, pixel-ratio
  * budgeting and the render-quality knobs the rest of the app never touches.
@@ -47,6 +51,23 @@ export class Renderer {
     this.gl.info.autoReset = false;
 
     this._onResize = null;
+
+    /**
+     * Context loss. A GPU that runs short of memory — a heavy cast's textures
+     * landing on top of the stacked WebGPU layer, a phone backgrounding the tab
+     * — takes the WebGL context away. Everything this canvas draws goes with
+     * it (the floor, the caster, every target) while the WebGPU layer above
+     * keeps drawing the spells, so it reads as the arena vanishing mid-cast.
+     * Calling preventDefault only *allows* a restore; many browsers (mobile
+     * Safari above all) never send one on their own. So the renderer asks for
+     * it back itself, and tells the app, which veils the arena meanwhile.
+     */
+    this.contextLost = false;
+    this._loseContext = this.gl.getContext().getExtension('WEBGL_lose_context');
+    this._restoreTimer = 0;
+    this._restoreTries = 0;
+    /** @type {((lost: boolean) => void) | null} */
+    this.onContextChange = null;
   }
 
   /** Cap the pixel ratio. The pipeline itself does not change with the screen. */
@@ -115,11 +136,39 @@ export class Renderer {
 
   _onLost = (event) => {
     event.preventDefault();
+    this.contextLost = true;
+    this._restoreTries = 0;
+    this.onContextChange?.(true);
+    this._scheduleRestore();
   };
 
+  /** Ask for the context back, a few times, backing off; the app offers a reload past that. */
+  _scheduleRestore() {
+    clearTimeout(this._restoreTimer);
+    if (!this.contextLost || this._restoreTries >= RESTORE_TRIES) return;
+    const wait = RESTORE_FIRST_MS * 2 ** this._restoreTries;
+    this._restoreTries += 1;
+    this._restoreTimer = setTimeout(() => {
+      if (!this.contextLost) return;
+      try {
+        this._loseContext?.restoreContext();
+      } catch {
+        // Not ours to restore (the browser lost it itself): it will send
+        // webglcontextrestored when it can. Keep asking meanwhile.
+      }
+      this._scheduleRestore();
+    }, wait);
+  }
+
   _onRestored = () => {
+    clearTimeout(this._restoreTimer);
+    this.contextLost = false;
+    // three rebuilt its state on this event; every program, buffer and texture
+    // uploads again on the next draw. Shadows have to be asked for once more.
+    this.gl.shadowMap.needsUpdate = true;
     this._w = 0;
     this.applySize();
+    this.onContextChange?.(false);
   };
 
   /** Called once per frame before rendering so the editor can drive exposure. */
@@ -135,6 +184,7 @@ export class Renderer {
     const canvas = this.gl.domElement;
     canvas.removeEventListener('webglcontextlost', this._onLost);
     canvas.removeEventListener('webglcontextrestored', this._onRestored);
+    clearTimeout(this._restoreTimer);
     this.gl.dispose();
   }
 }

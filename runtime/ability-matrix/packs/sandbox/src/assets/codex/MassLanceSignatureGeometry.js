@@ -26,7 +26,8 @@ export function createMassLanceLanceGeometry() {
     [0.001, -0.5], [0.3, -0.496], [0.46, -0.478], [0.5, -0.456], [0.46, -0.436], [0.3, -0.422],
     [0.16, -0.414], [0.19, -0.405], [0.19, -0.33], [0.24, -0.322],
     [0.27, -0.315], [0.55, -0.292], [0.92, -0.258], [1.0, -0.249], [0.97, -0.24], [0.32, -0.232],
-    [0.3, -0.226], [0.26, -0.05], [0.21, 0.1], [0.16, 0.195],
+    [0.44, -0.226], [0.36, -0.19], [0.31, -0.12], [0.38, -0.112], [0.38, -0.094],
+    [0.29, -0.087], [0.25, 0.057], [0.32, 0.063], [0.32, 0.079], [0.23, 0.088], [0.20, 0.195],
     [0.21, 0.2], [0.21, 0.25], [0.14, 0.258], [0.001, 0.26]
   ].map(([r, z]) => new Vector2(r, z));
   const shaft = new LatheGeometry(body, 16);
@@ -52,7 +53,38 @@ export function createMassLanceLanceGeometry() {
   head.rotateX(Math.PI / 2);
   const hp = head.attributes.position;
   for (let i = 0; i < hp.count; i++) hp.setX(i, hp.getX(i) * 0.22); // flatten to a blade
-  const merged = concatNonIndexed([shaft, head]);
+  // Four forged stays curve out of the vamplate and tie back to the
+  // forward shaft. Their open windows keep the upper silhouette distinct
+  // against the dark arena as the head rolls and buries itself.
+  const stays = [];
+  for (let quarter = 0; quarter < 4; quarter++) {
+    const ribs = [];
+    const angle = Math.PI * quarter / 2;
+    const vertex = (radius, width, z) => [
+      Math.cos(angle) * radius - Math.sin(angle) * width,
+      Math.sin(angle) * radius + Math.cos(angle) * width,
+      z,
+    ];
+    const sections = [
+      [-.248, .73, .16], [-.186, 1.06, .15], [-.145, 1.13, .12],
+      [-.103, .96, .105], [-.055, .67, .095], [.055, .25, .055],
+    ];
+    const ring = ([z, r, w]) => [
+      vertex(r - w, 0, z), vertex(r, -w, z), vertex(r + w, 0, z), vertex(r, w, z),
+    ];
+    for (let j = 1; j < sections.length; j++) {
+      const a = ring(sections[j - 1]), b = ring(sections[j]);
+      for (let side = 0; side < 4; side++) {
+        const next = (side + 1) % 4;
+        ribs.push(...a[side], ...a[next], ...b[side], ...a[next], ...b[next], ...b[side]);
+      }
+    }
+    const stay = new BufferGeometry();
+    stay.setAttribute('position', new BufferAttribute(new Float32Array(ribs), 3));
+    stays.push(stay);
+  }
+  const merged = concatNonIndexed([shaft, head, ...stays]);
+  for (const stay of stays) stay.dispose();
   shaft.dispose();
   head.dispose();
   merged.computeVertexNormals();

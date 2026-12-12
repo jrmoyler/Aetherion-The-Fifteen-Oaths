@@ -152,7 +152,20 @@ export class CombatStateManager {
     this.log = [];
     this.effects = [];
     this.cues = [];
-    this.stats = { events: 0, rejected: 0, reactions: 0, refused: 0, kills: 0 };
+    this.stats = { events: 0, rejected: 0, reactions: 0, refused: 0, kills: 0, compositions: 0 };
+    /** Observers of committed events (see `onEvent`). */
+    this._listeners = new Set();
+  }
+
+  /**
+   * Observe every event the tick commits (after validation, in tick order).
+   * Listeners read; anything they want to happen goes back in via `submit`.
+   * @param {(event: object, manager: CombatStateManager) => void} listener
+   * @returns {() => void} unsubscribe
+   */
+  onEvent(listener) {
+    (this._listeners ??= new Set()).add(listener);
+    return () => this._listeners?.delete(listener);
   }
 
   get seconds() {
@@ -167,16 +180,24 @@ export class CombatStateManager {
   /* entities                                                            */
   /* ------------------------------------------------------------------ */
 
-  upsertEntity({ id, kind = 'actor', teamId = 'neutral', position = [0, 0, 0], health = 1, shields = 0, tags = [], alive }) {
+  upsertEntity({ id, kind = 'actor', teamId, position = [0, 0, 0], health = 1, shields = 0, tags = [], alive }) {
     const existing = this.entities.get(id);
     if (existing) {
+      if (teamId !== undefined) existing.teamId = teamId;
       existing.position = position.map(snap);
       if (alive !== undefined) this.setAlive(id, alive);
       return existing;
     }
-    const entity = { id, kind, teamId, position: position.map(snap), health, maxHealth: health, shields, statuses: [], tags: [...tags], resistances: {}, alive: alive ?? true };
+    const entity = { id, kind, teamId: teamId ?? 'neutral', position: position.map(snap), health, maxHealth: health, shields, statuses: [], tags: [...tags], resistances: {}, alive: alive ?? true };
     this.entities.set(id, entity);
     return entity;
+  }
+
+  /** Explicit arena Clear also withdraws imprints which could feed the next cast. */
+  clearTerrainEffects() {
+    this.regions.clear();
+    this.cancelEvents(event => event.type === 'terrain-impact');
+    this.cues = this.cues.filter(cue => cue.kind !== 'region');
   }
 
   setPosition(id, x, y, z) {
@@ -211,7 +232,7 @@ export class CombatStateManager {
    * Queue an event for the next tick (or a later one, via `tick`).
    * Returns its eventId. Ids are assigned here when the caller gives none.
    */
-  submit(event) {
+  submit(event, reaction = null) {
     const tick = Math.max(this.tick, event.tick ?? this.tick);
     const sequence = this.sequence++;
     const out = {
@@ -219,6 +240,7 @@ export class CombatStateManager {
       tick,
       sequence,
       type: event.type,
+      ...(reaction && this.catalyst ? { reaction } : {}),
       actorId: event.actorId ?? event.ownerId ?? null,
       ownerId: event.ownerId ?? null,
       teamId: event.teamId ?? 'neutral',
@@ -237,8 +259,18 @@ export class CombatStateManager {
       durationTicks: event.durationTicks ?? 0,
       parentReactionId: event.parentReactionId ?? null,
       depth: event.depth ?? 0,
+      ...(event.type === 'heal' ? { heal: event.heal } : {}),
       damage: Number.isFinite(event.damage) ? Math.max(0, Math.min(10, event.damage)) : null,
-      consumeRegions: [...(event.consumeRegions ?? [])]
+      consumeRegions: [...(event.consumeRegions ?? [])],
+      // A composed reaction (framework CompositionLayer) rides on its cast-start.
+      ...(event.composition && typeof event.composition.reaction === 'string' ? { composition: {
+        reaction: event.composition.reaction,
+        tier: event.composition.tier,
+        elements: [...(event.composition.elements ?? [])].slice(0, 2),
+        radius: Number.isFinite(event.composition.radius) ? Math.max(0.5, event.composition.radius) : 2,
+        intensity: Number.isFinite(event.composition.intensity) ? event.composition.intensity : 1,
+        from: [...(event.composition.from ?? [])].map(String)
+      } } : {})
     };
     if (this.queue.length >= this.budget.maxQueue) {
       this._reject(out, 'queue full');
@@ -250,8 +282,10 @@ export class CombatStateManager {
 
   /** Remove queued events and invalidate events already extracted for this tick. */
   cancelEvents(predicate) {
-    this.queue = this.queue.filter((event) => !predicate(event));
-    for (const event of this._dueEvents ?? []) if (predicate(event)) this._cancelledEvents.add(event);
+    this.catalyst?.cancelMatching(predicate);
+    const matches = event => predicate(event) || (event.reaction && (predicate(event.reaction) || event.reaction.contributors?.some(predicate)));
+    this.queue = this.queue.filter((event) => !matches(event));
+    for (const event of this._dueEvents ?? []) if (matches(event)) this._cancelledEvents.add(event);
   }
 
   /** Advance by real seconds: as many fixed ticks as fit. */
@@ -259,11 +293,12 @@ export class CombatStateManager {
     this._acc += Math.max(0, dt);
     const step = 1 / this.budget.tickRate;
     let guard = 0;
-    while (this._acc >= step && guard++ < 8) {
-      this._acc -= step;
+    const tolerance = this.catalyst ? 1e-10 : 0;
+    while (this._acc + tolerance >= step && guard++ < 8) {
+      this._acc = Math.max(0, this._acc - step);
       this.advance();
     }
-    if (guard >= 8) this._acc = 0;
+    if (guard >= 8 && !this.catalyst) this._acc = 0;
   }
 
   /** Hand the outbox over and clear it. */
@@ -300,6 +335,7 @@ export class CombatStateManager {
     this._tickReactions = 0;
     this._entityReactions = new Map();
 
+    this.territory?.advance();
     this.mechanics?.beforeTick();
 
     // 1. ingest, in (tick, sequence) order
@@ -316,6 +352,7 @@ export class CombatStateManager {
       if (this._cancelledEvents.has(event)) continue;
       // A listener may replace a pooled target during the same fixed tick.
       this.expansionObserver?.filterEventTargets?.(event);
+      if (event.reaction) this.catalyst.filterTargets(event);
       const reason = this._validate(event);
       if (reason) {
         this._reject(event, reason);
@@ -326,31 +363,153 @@ export class CombatStateManager {
       this.recentEvents.push(event);
       if (this.recentEvents.length > 64) this.recentEvents.shift();
       // 4–7, per event
+      const rawDamage = event.damage;
       this.mechanics?.beforeEvent(event);
-      const contacts = this._apply(event, tick);
-      this._damage(event);
+      if (event.reaction) this.catalyst.filterTargets(event);
+      const contacts = event.reaction ? [] : this._apply(event, tick);
+      if (event.reaction) this.catalyst.applyToTargets(event);
+      this._damage(event, rawDamage);
+      if (event.type === 'heal') this._heal(event);
       for (const contact of contacts) this._react(event, contact, tick);
+      if (event.composition && event.type === 'cast-start') this._composed(event);
       this.mechanics?.afterEvent(event);
+      if (!event.reaction) this.catalyst?.observe(event, contacts);
       this.expansionObserver?.onEvent(event);
+      for (const listener of this._listeners ?? []) {
+        try {
+          listener(event, this);
+        } catch (error) {
+          console.error('[ucsm] event listener failed', error);
+        }
+      }
     }
 
     this._dueEvents = null;
     this._cancelledEvents = null;
+    this.catalyst?.advance();
     this._record(tick);
     this.tick++;
   }
 
-  _damage(event) {
+  /**
+   * Immediate authorized heal. Same checks and ledger as a submitted `heal`
+   * event, committed on this tick so a mechanic that already resolved keeps
+   * its tested timing. Returns `{ ok, amount, reason }`.
+   */
+  commitHeal({ ownerId, targetId, amount, abilityUid, element, castId, mechanic = 'standard', position, tags = [] }) {
+    const patient = this.entities.get(targetId);
+    const event = {
+      eventId: `ev:heal:${this.tick}:${this.sequence++}`,
+      tick: this.tick,
+      sequence: this.sequence,
+      type: 'heal',
+      actorId: ownerId ?? null,
+      ownerId: ownerId ?? null,
+      teamId: this.entities.get(ownerId)?.teamId ?? 'neutral',
+      abilityUid: abilityUid ?? null,
+      castId: castId ?? `heal:${this.tick}:${this.sequence}`,
+      element,
+      mechanic,
+      targetIds: [targetId],
+      position: (position ?? patient?.position ?? [0, 0, 0]).map(snap),
+      shape: null,
+      tags: [...tags, 'authorized-vitality'],
+      intensity: 1,
+      durationTicks: 0,
+      parentReactionId: null,
+      depth: 0,
+      heal: amount,
+      damage: null,
+      consumeRegions: []
+    };
+    const reason = this._validate(event);
+    if (reason) {
+      this._reject(event, reason);
+      return { ok: false, amount: 0, reason };
+    }
+    this._remember(event);
+    this.stats.events++;
+    this.recentEvents.push(event);
+    if (this.recentEvents.length > 64) this.recentEvents.shift();
+    const before = patient.health;
+    this._heal(event);
+    return { ok: true, amount: patient.health - before, reason: null };
+  }
+
+  /**
+   * Voluntary health price (blood forge, convergence deposit). Not a hit:
+   * same-team damage is refused by `_damage`, and a raw write skipped the
+   * ledger. Refused when the owner is dead, protected, or cannot pay.
+   */
+  commitSpend({ ownerId, amount, abilityUid, element, castId, mechanic = 'standard', tags = [] }) {
+    const owner = this.entities.get(ownerId);
+    const paid = Number.isFinite(amount) ? amount : 0;
+    const eventId = `ev:spend:${this.tick}:${this.sequence++}`;
+    const protectedOwner = owner?.invulnerable || owner?.tags?.some((t) => t === 'invulnerable' || t === 'immune:spend');
+    let reason = null;
+    if (!owner?.alive) reason = 'invalid spender';
+    else if (!(paid > 0) || paid - owner.health > 1e-9) reason = 'invalid spend';
+    else if (protectedOwner) reason = 'protected spender';
+    if (reason) {
+      this._reject({ eventId, type: 'spend', ownerId, abilityUid }, reason);
+      return { ok: false, amount: 0, reason };
+    }
+    owner.health -= paid;
+    this.effects.push({
+      kind: 'spend', effectId: `spend:${eventId}`, eventId, amount: paid, health: owner.health,
+      targetId: ownerId, ownerId, teamId: owner.teamId, castId: castId ?? null,
+      abilityUid: abilityUid ?? null, element: element ?? null, mechanic, tags: [...tags, 'authorized-vitality']
+    });
+    return { ok: true, amount: paid, reason: null };
+  }
+
+  /** Structure HP (weave anchors) is not an entity. One writer, one ledger row. */
+  commitStructureDamage(structure, amount, meta = {}) {
+    if (!structure || !Number.isFinite(structure.health)) return { ok: false, amount: 0 };
+    const dealt = Math.min(structure.health, Math.max(0, Number.isFinite(amount) ? amount : 0));
+    if (!(dealt > 0)) return { ok: false, amount: 0 };
+    structure.health -= dealt;
+    this.effects.push({
+      kind: 'structure-damage', amount: dealt, health: structure.health,
+      targetId: structure.id ?? null, ...meta
+    });
+    return { ok: true, amount: dealt };
+  }
+
+  /** Mirror a kill the manager already committed. Not a new damage source. */
+  confirmDeath(id) {
+    const e = this.entities.get(id);
+    if (!e) return;
+    e.health = 0;
+    e.alive = false;
+  }
+
+  _heal(event) {
+    const targetId = event.targetIds[0];
+    const patient = this.entities.get(targetId);
+    const amount = Math.min(patient.maxHealth - patient.health, event.heal);
+    patient.health += amount;
+    this.effects.push({
+      kind: 'heal', effectId: `heal:${event.eventId}:${targetId}`, eventId: event.eventId,
+      amount, rawAmount: event.heal, health: patient.health, targetId,
+      ownerId: event.ownerId, teamId: event.teamId, castId: event.castId,
+      abilityUid: event.abilityUid, element: event.element
+    });
+  }
+
+  _damage(event, rawDamage) {
     if (event.type !== 'hit' || event.damage === null) return;
     for (const id of event.targetIds) {
       const e = this.entities.get(id);
       if (!e?.alive || e.teamId === event.teamId) continue;
-      const amount = event.damageByTarget?.[id] ?? event.damage;
-      const shield = Math.min(e.shields, amount);
+      const base = event.damageByTarget?.[id] ?? event.damage;
+      const amount = this.territory?.damage(event,id,base) ?? base;
+      const phased = event.mechanic === 'stance' && event.abilityUid === 'mechanics/stance/the-unwritten-form' && event.tags.includes('phase-cut');
+      const shield = phased ? 0 : Math.min(e.shields, amount);
       e.shields -= shield; e.health = Math.max(0, e.health - (amount - shield));
       if (e.health === 0) e.alive = false;
       const source = event.sourcePosition ?? event.position;
-      this.effects.push({ kind: 'damage', effectId: `damage:${event.eventId}:${id}`, targetId: id, amount, health: e.health, from: [source[0], source[2]], element: event.element, abilityUid: event.abilityUid, ...(event.hitForce ? {hitForce:{...event.hitForce}} : {}) });
+      this.effects.push({ kind: 'damage', effectId: `damage:${event.eventId}:${id}`, ...(event.reaction ? {reaction: event.reaction} : {}), targetId: id, amount, absorbed: shield, rawAmount: rawDamage, castId: event.castId, health: e.health, from: [source[0], source[2]], element: event.element, abilityUid: event.abilityUid, ...(event.hitForce ? {hitForce:{...event.hitForce}} : {}) });
     }
   }
 
@@ -362,7 +521,28 @@ export class CombatStateManager {
     if (!event.ownerId) return 'no owner';
     if (this._seen.has(event.eventId)) return 'replayed eventId';
     if (event.depth > this.budget.maxDepth) return 'past the reaction depth cap';
+    if (event.type === 'heal') {
+      // Recheck at commitment, after every earlier event in this tick.
+      if (!event.castId || event.targetIds.length !== 1 || event.damage !== null ||
+          !Number.isFinite(event.heal) || event.heal <= 0 || event.heal > 10) return 'invalid heal';
+      const source = this.entities.get(event.ownerId);
+      const target = this.entities.get(event.targetIds[0]);
+      if (this.territory?.values(event.targetIds[0],event.element).healingEligibility === false) return 'territory inhibits healing';
+      if (!source?.alive || source.pendingKill || source.teamId !== event.teamId || source.teamId === 'neutral') return 'invalid healer';
+      if (!target?.alive || target.pendingKill || target.teamId !== source.teamId ||
+          target.health <= 0 || !Number.isFinite(target.health) || !Number.isFinite(target.maxHealth) ||
+          target.health > target.maxHealth) return 'invalid patient';
+      if (target.invulnerable || target.tags.some(t => t === 'invulnerable' || t === 'immune:heal' ||
+          t === 'immune:' + event.element)) return 'protected patient';
+    }
     event.targetIds = [...new Set(event.targetIds.filter((id) => this.entities.has(id)))].sort();
+    if (this.territory && (event.type==='hit' || event.type==='status')) {
+      event.targetIds=event.targetIds.filter(id=>{
+        const target=this.entities.get(id);
+        return !target.invulnerable && !target.tags.includes('invulnerable') &&
+          !target.tags.includes('immune:'+event.element) && !target.tags.includes('immune:'+event.type);
+      });
+    }
     if ((event.type === 'hit' || event.type === 'status') && event.targetIds.length === 0) return `${event.type} with no known target`;
     if ((event.type === 'terrain-impact' || event.type === 'spawn') && !event.shape) return 'impact with no footprint';
     return null;
@@ -396,7 +576,8 @@ export class CombatStateManager {
 
   _addStatus(entity, tag, event, ticks, intensity = 1) {
     const existing = entity.statuses.find((s) => s.tag === tag);
-    const expiresTick = this.tick + ticks;
+    const duration = this.territory?.values(entity.id,event.element).statusDuration ?? 1;
+    const expiresTick = this.tick + (duration===1 ? ticks : Math.max(1, Math.round(ticks*duration)));
     if (existing) {
       existing.stacks = Math.min(this.budget.maxStacks, existing.stacks + 1);
       existing.expiresTick = Math.max(existing.expiresTick, expiresTick);
@@ -427,7 +608,10 @@ export class CombatStateManager {
           if (r.sourceEventId === event.eventId) continue;
           if (shapeContains(r.shape, entity.position[0], entity.position[2])) contacts.push({ kind: 'region', element: r.element, sourceEventId: r.sourceEventId, sourceUid: r.sourceUid, entityId: id, at: [entity.position[0], entity.position[2]], radius: this.budget.contactRadius, area: r.shape });
         }
-        this._addStatus(entity, tag, event, this.ticksFor(this.budget.exposure), event.intensityByTarget?.[id] ?? event.intensity);
+        const ticks = typeof event.abilityUid === 'string' &&
+          event.abilityUid.startsWith('foundry/') && Number.isSafeInteger(event.durationTicks) && event.durationTicks > 0
+          ? Math.min(180, event.durationTicks) : this.ticksFor(this.budget.exposure);
+        this._addStatus(entity, tag, event, ticks, event.intensityByTarget?.[id] ?? event.intensity);
       }
       return contacts;
     }
@@ -440,6 +624,9 @@ export class CombatStateManager {
         // The reaction runs through what was already there: the standing water conducts, the brush burns.
         contacts.push({ kind: 'region', element: r.element, sourceEventId: r.sourceEventId, sourceUid: r.sourceUid, entityId: null, at: meetingPoint(r.shape, shape), radius: Math.max(1.2, Math.min(shapeRadius(r.shape), shapeRadius(shape))), area: r.shape });
       }
+      // The reaction contacts already retain their source footprints. Free consumed
+      // slots first so a full board never evicts unrelated terrain for this exchange.
+      for (const id of event.consumeRegions) this.regions.delete(id);
       this._addRegion(event, shape, event.durationTicks || this.ticksFor(this.budget.regionLife));
     }
     return contacts;
@@ -576,6 +763,27 @@ export class CombatStateManager {
     reaction.presentationCues.push(cue);
     this.cues.push(cue);
     this.log.push(reaction);
+    if (this.log.length > 128) this.log.shift();
+  }
+
+  /**
+   * A composed reaction (two live casts combined by the framework's
+   * CompositionLayer) commits here, on the tick, exactly once per cast id:
+   * a reaction cue (feed line, floor ring) and a log entry. Its damage is a
+   * separate `hit` event, so it goes through `_damage` and the outbox.
+   */
+  _composed(event) {
+    const c = event.composition;
+    const key = `composed:${event.castId ?? event.eventId}`;
+    if (this._committed.has(key)) return;
+    this._commitKey(key);
+    this.stats.compositions = (this.stats.compositions ?? 0) + 1;
+    const elements = c.elements.length === 2 && c.elements.every(isElement) ? c.elements : [event.element, event.element];
+    const intensity = Math.min(this.budget.maxIntensity, c.intensity);
+    const position = [event.position[0], 0, event.position[2]];
+    const cue = { kind: 'reaction', name: c.reaction, tier: c.tier, rule: 'composition', composed: true, elements: [...elements], position, radius: c.radius, intensity, depth: 1, reactionId: event.castId ?? event.eventId };
+    this.cues.push(cue);
+    this.log.push({ reactionId: cue.reactionId, sourceEventIds: [...c.from], participantIds: [], kind: c.reaction, tier: c.tier, composed: true, elements: [...elements], intensity, depth: 1, position, radius: c.radius, statusDeltas: [], worldDeltas: [], emittedEvents: [], presentationCues: [cue] });
     if (this.log.length > 128) this.log.shift();
   }
 

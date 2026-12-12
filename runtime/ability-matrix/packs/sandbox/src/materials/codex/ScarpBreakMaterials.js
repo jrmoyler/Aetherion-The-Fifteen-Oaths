@@ -112,7 +112,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = abs(fract(vWorld.y * 5.00 - uTime * 1.23) - 0.5);
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC, uColorB, carved);
     col += uColorA * pow(1.0 - clamp(carved, 0.0, 1.0), 2.0) * uEdge * 0.35;
     col *= 1.0 + uPhrase * 0.18;
@@ -214,7 +214,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.10, 0.0, abs(fract(ang * 8.0 + grain) - 0.5) - 0.38);
+    float pat = (1.0 - smoothstep(0.0, 0.10, abs(fract(ang * 8.0 + grain) - 0.5) - 0.38));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.

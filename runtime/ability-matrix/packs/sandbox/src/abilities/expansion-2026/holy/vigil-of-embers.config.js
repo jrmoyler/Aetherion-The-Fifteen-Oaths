@@ -53,7 +53,7 @@ export default {
     holyColor: '#ffc45a', // the light of the sanctuary (tint)
     coreColor: '#fff3d2', // white-gold cores and pulse fronts
     giltColor: '#e8a33a', // bells and crown (body)
-    stoneColor: '#c8913f', // the arches' gilded stone, sun side
+    stoneColor: '#a37743', // the arches' gilded stone, sun side
     deepColor: '#3a2209', // dark bronze: shaded stone, shaded gold, the consecrated ground
 
     /* ================================================================ */
@@ -87,7 +87,7 @@ export default {
     bellRadius: 1.5, // metres from the axis
     bellSwing: 0.15, // radians of idle sway
     bellRing: 0.35, // radians of extra swing when a pulse rings them
-    bellGlow: 1,
+    bellGlow: 0.77,
     emberScale: 1, // lamp flame size
     flameHeight: 1.2, // metres: where the lamp flames burn
     flameGlow: 1.4,
@@ -101,11 +101,11 @@ export default {
     /* ================================================================ */
     /* 4 · THE CONSECRATED FLOOR AND THE COLUMN OF LIGHT                 */
     /* ================================================================ */
-    floorGlow: 1,
+    floorGlow: 0.74,
     groundDark: 0.6, // the dark bronze consecrated ground under the sigil
     revealTime: 0.6, // seconds the sigil takes to draw itself round
     sigilSpin: 0.2, // radians/second the sigil turns
-    shaftGlow: 0.45, // the column from the crown to the floor
+    shaftGlow: 0.37, // the column from the crown to the floor
     shaftFoot: 1.6, // foot radius of the column, × crownRadius
     warpStrength: 0.35, // heat shimmer over the lamps (distortion layer)
 
@@ -114,7 +114,7 @@ export default {
     /* ================================================================ */
     waveHeight: 2.2, // metres: height of the expanding curtain
     waveDuration: 0.7, // seconds the curtain takes to reach the boundary
-    curtainGlow: 0.45,
+    curtainGlow: 0.31,
     glyphGlow: 0.75, // the petal glyph and the engine burst / shockwave
     glyphRise: 0.1, // metres the glyph lifts as it burns away
     footprintGlow: 0.8, // the instant full-radius footprint

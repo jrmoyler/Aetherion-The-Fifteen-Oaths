@@ -7,7 +7,6 @@ import {
   HemisphereLight,
   DirectionalLight,
   EquirectangularReflectionMapping,
-  PMREMGenerator,
   PCFShadowMap
 } from 'three';
 import { settings } from '../config/settings.js';
@@ -120,8 +119,7 @@ export class Environment {
     this.sun.target = this.sunTarget;
 
     this.focus = new Vector3();
-    this._envMap = null;
-    this._pmrem = null;
+    this.equirect = null;
     this._rimDir = new Vector3();
   }
 
@@ -129,23 +127,14 @@ export class Environment {
    * Load the HDR probe. It lights the scene (IBL) but is deliberately *not*
    * used as the background — the stage keeps its flat dark backdrop.
    */
-  async loadEnvironment(hdrTexture) {
-    this._pmrem = new PMREMGenerator(this.renderer.gl);
-    this._pmrem.compileEquirectangularShader();
-
+  loadEnvironment(hdrTexture) {
+    // Let Three bake and cache its filtered light probe for each GL context.
+    // A pre-baked render target loses its pixels on context loss. The source
+    // HDR keeps its CPU pixels, so the restored renderer can bake it again.
     hdrTexture.mapping = EquirectangularReflectionMapping;
-    const target = this._pmrem.fromEquirectangular(hdrTexture);
-
-    this._envMap = target.texture;
-    this.scene.environment = this._envMap;
+    this.scene.environment = hdrTexture;
     this.scene.environmentIntensity = settings.environment.envIntensity;
-
-    // Kept as an equirect source for the cheap fake reflections inside the
-    // custom water / wind shaders (they cannot use the PMREM cube directly).
-    this.equirect = hdrTexture;
-
-    this._pmrem.dispose();
-    this._pmrem = null;
+    this.equirect = hdrTexture; // Also sampled directly by water and wind.
   }
 
   /**
@@ -226,7 +215,6 @@ export class Environment {
   }
 
   dispose() {
-    this._envMap?.dispose();
     this.equirect?.dispose();
     this.sun.shadow.dispose();
   }

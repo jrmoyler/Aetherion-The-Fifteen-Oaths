@@ -360,7 +360,7 @@ const SAC_FRAGMENT = /* glsl */ `
     float ndv = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0);
     float beat = 1.0 + uPulse * pow(max(0.0, sin(uTime * 5.5)), 6.0);
     float vein = 1.0 - smoothstep(0.0, 0.1, abs(snoise(vLocal * 4.0 + vec3(0.0, uTime * 0.6, 0.0))));
-    vec3 col = uColor * (0.25 + 0.75 * pow(1.0 - ndv, 1.5)) + uColorCore * ndv * ndv * 0.6 + uColor * vein * 0.8;
+    vec3 col = uColor * (0.25 + 0.75 * pow(1.0 - ndv, 1.5)) + uColorCore * pow(ndv, 4.0) * 0.38 + uColor * vein * 0.8;
     gl_FragColor = vec4(col * uGlow * beat * uFade * uGlobalGlow, 1.0);
   }
 `;
@@ -540,7 +540,10 @@ const SWARM_VERTEX = /* glsl */ `
 
     if (aPart > 2.5) {
       vec4 mv = viewMatrix * vec4(p, 1.0);
-      mv.xy += position.xy * s * uHalo;
+      // Only a few fireflies flare at once; through the rest of the cloud
+      // the individual chitin bodies and wingbeats remain visible.
+      float glint = smoothstep(0.83, 1.0, aRand2.w);
+      mv.xy += position.xy * s * uHalo * (0.20 + 0.38 * glint);
       gl_Position = projectionMatrix * mv;
       return;
     }
@@ -584,19 +587,20 @@ const SWARM_FRAGMENT = /* glsl */ `
     vec3 col;
     float a;
     if (vPart < 0.5) {
-      col = mix(uColorBody, uColorCore, vUv.y) * uBodyGlow;
+      col = mix(uColorBody, uColorCore, pow(vUv.y, 3.0)) * (uBodyGlow / (1.0 + 0.53 * uBodyGlow));
       a = 1.0;
     } else if (vPart < 2.5) {
       // A translucent blade, brightest at the leading edge, gone at the tip.
       a = (1.0 - smoothstep(0.55, 1.0, vUv.y)) * (0.35 + 0.65 * (1.0 - vUv.x)) * 0.7;
-      col = uColorWing * uWingGlow;
+      float vein = exp(-abs(vUv.x - 0.28 - 0.22 * vUv.y) * 12.0);
+      col = mix(uColorWing, uColorCore, 0.36 * vein) * uWingGlow * (0.74 + 0.48 * vein);
     } else {
       float r = length(vUv * 2.0 - 1.0);
       a = exp(-r * r * 4.0) * (1.0 - smoothstep(0.8, 1.0, r));
-      col = uColorHalo * uHaloGlow;
+      col = uColorHalo * uHaloGlow * 0.38;
     }
     // Feeding, they burn brighter.
-    col *= 1.0 + vLock * uFrenzy;
+    col *= 1.0 + vLock * uFrenzy * 0.36;
     a *= vFade * uOpacity;
     if (a < 0.003) discard;
     gl_FragColor = vec4(col * a * uGlobalGlow, a);
@@ -811,8 +815,8 @@ const POOL_FRAGMENT = /* glsl */ `
 
     vec3 col = mix(uColorDeep, uColorToxic * 0.55, liquid * 0.8);
     // The liquid's own glow stays inside the pool: unmasked, it lit the whole quad.
-    vec3 glow = (uColorToxic * liquid * liquid * uPoolGlow * 0.4
-              + uColorEdge * caustic * uCaustic) * inside
+    vec3 glow = (uColorToxic * liquid * liquid * uPoolGlow * 0.22
+              + uColorEdge * caustic * uCaustic * 0.65) * inside
               + uColorFoam * (bubble + popRing * 2.0) * uPoolGlow
               + uColorEdge * meniscus * uEdgeGlow;
     float alpha = inside * uOpacity + meniscus * 0.6 + bubble * 0.4;

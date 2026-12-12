@@ -260,6 +260,32 @@ export default {
     plungeSparks: 70, // red sparks sprayed back up the line by the plunge
     plungeChips: 26, // chips thrown up by the plunge
     plungeDust: 18, // dust thrown up by the plunge
-    plungeCrack: 1.6 // crack under the plunge, metres
+    plungeCrack: 1.6, // crack under the plunge, metres
+
+    /* --- 16 · doppler crests (cosmic identity): wavefronts tight and blue at the head, stretched and red behind --- */
+    dopplerOpacity: 1, // 0 hides the crests
+    dopplerRadius: 0.95, // crest shell radius at the head, metres
+    dopplerFlare: 1.7, // how far the shell opens behind the head
+    dopplerCrests: 11, // crests along the lance
+    dopplerSpeed: 2.2, // crests slide tailward
+    dopplerColorHot: '#ffffff', // head, white-hot
+    dopplerColorBlue: '#9fd0ff', // blueshift
+    dopplerColorBody: '#b04dff', // violet body
+    dopplerColorRed: '#ff3b24', // redshift
+    dopplerColorDeep: '#3a0510', // deep tone
+
+    /* --- 17 · star stream (cosmic identity) --- */
+    cosmicStars: 420, // stars sliding down the lance
+    cosmicSize: 0.12, // star size (m)
+    cosmicSpread: 1, // tube radius multiplier
+    cosmicSpin: 0.6, // field rotation (rad/s)
+    cosmicBright: 1, // star brightness
+    cosmicDust: 0.7, // nebula dust opacity (unused here)
+    cosmicShift: 0, // extra pull toward the shift colour
+    cosmicColorHot: '#fffaf0', // star core
+    cosmicColorTint: '#cdd8ff', // star tint
+    cosmicColorBody: '#9a74ff', // star body
+    cosmicColorDeep: '#1a1250', // dust deep tone
+    cosmicColorShift: '#ff4a2c' // shifted colour
   }
 };

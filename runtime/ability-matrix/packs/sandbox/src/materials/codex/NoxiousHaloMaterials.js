@@ -69,6 +69,9 @@ const TORUS_VERTEX = /* glsl */ `
     float lump = snoise(vec3(cos(a) * uRingR * uLumpScale * 0.5, sin(a) * uRingR * uLumpScale * 0.5, b * 0.6 + uRoll * 0.3 + uSeed));
     float r = uTubeR * uScale * (1.0 + uLumps * lump);
     vec3 world = ringP + n * r;
+    // Heavy pockets of gas sag between the filament's moving charge nodes.
+    float pocket = pow(0.5 + 0.5 * cos(a * 7.0 - uRoll * 0.5), 3.0);
+    world.y -= uTubeR * uScale * pocket * max(0.0, -n.y) * 1.45;
     vUV = vec2(position.x, position.y + uRoll / 6.2831853);
     vNormalW = n;
     vViewDir = cameraPosition - world;
@@ -149,6 +152,7 @@ const GAS_FRAGMENT = /* glsl */ `
     col += uColorB * fres * uRimGlow;
     float a = uOpacity * (0.55 + 0.45 * facing) * (1.0 - fres * 0.5) * uFade;
     if (a < 0.004) discard;
+    col *= mix(vec3(.52,.62,.30),vec3(1.10),clamp(lane * .39 + heat * .53 + fres * .38,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(a, 0.0, 1.0));
   }
 `;
@@ -213,7 +217,7 @@ const CORE_FRAGMENT = /* glsl */ `
   varying float vViewZ;
   void main() {
     float facing = abs(dot(normalize(vNormalW), normalize(vViewDir)));
-    float beads = 0.65 + 0.35 * sin(vUV.x * 6.2831853 * 9.0 - uTime * 6.0);
+    float beads = 0.18 + 0.64 * pow(0.5 + 0.5 * sin(vUV.x * 6.2831853 * 9.0 - uTime * 6.0), 2.0);
     float m = pow(facing, 1.2) * beads * uFade;
     if (m < 0.004) discard;
     gl_FragColor = vec4(uColor * uGlow * m * uGlobalGlow, m);
@@ -477,7 +481,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float stain = max(inside * uStain, edge * uStain * 0.45) * (0.6 + 0.4 * stainN);
 
     vec3 col = uColorStain * (0.7 + 0.5 * stainN);
-    col += (uColorRing * ring * uRingGlow + uColorStreak * streak * uStreakGlow) * uGlobalGlow;
+    col += (uColorRing * ring * uRingGlow * (0.55 + 0.22 * crawl) + uColorStreak * streak * uStreakGlow) * uGlobalGlow;
     float alpha = max(stain * uStainOpacity, max(ring, streak * 0.8));
     float n = snoise(vec3(vXZ * 0.9, uSeed * 5.0)) * 0.5 + 0.5;
     float thr = uFadeT * 1.25 - 0.12;
@@ -578,7 +582,7 @@ const POP_FRAGMENT = /* glsl */ `
     float rag = snoise(vec3(cos(a) * 4.0, sin(a) * 4.0, uSeed + uProgress * 3.0)) * 0.06;
     float w = max(uWidth, 0.02) * (0.4 + 0.6 * uProgress);
     float d = (r - R - rag) / w;
-    float shell = exp(-d * d * 2.0) + smoothstep(0.0, -2.5, d) * exp(d * 0.6) * 0.35;
+    float shell = exp(-d * d * 2.0) + (1.0 - smoothstep(-2.5, 0.0, d)) * exp(d * 0.6) * 0.35;
     float wisps = 0.55 + 0.45 * snoise(vec3(uv * 5.0, uTime * 2.0 + uSeed));
     float fade = pow(1.0 - uProgress, 1.5);
     float m = shell * wisps * fade;

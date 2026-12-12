@@ -234,6 +234,7 @@ const GAS_FRAGMENT = /* glsl */ `
     vec3 lane = mix(uColorDeep, uColorA * 0.45, uLaneLift * (1.0 - body) + uLaneLift * 0.3 * fil);
     gl_FragColor = vec4(lane, clamp(alpha * uLane * (0.6 + 0.4 * body), 0.0, 1.0));
   #else
+    col *= mix(vec3(.53,.44,.67),vec3(1.10),clamp(fil * .50 + heat * .49,0.0,1.0));
     gl_FragColor = vec4(col * bright * uGlobalGlow * uShaderIntensity, clamp(alpha, 0.0, 1.0));
   #endif
   }

@@ -104,7 +104,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = smoothstep(0.0, 1.0, length(vUv - 0.5) * 9.00);
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorB, uColorC, carved);
     col *= 0.55 + 0.45 * (1.0 - carved);
     col *= 1.0 + uPhrase * 0.18;

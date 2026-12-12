@@ -104,10 +104,10 @@ export const CONFIG = Object.freeze({
     /* 3 · LIGHTFALL AND LENS                                            */
     /* ================================================================ */
 
-    causticGlow: 1.2, // caustics thrown on the floor
+    causticGlow: 0.8, // caustics thrown on the floor
     causticScale: 1.6, // caustic web frequency, 1/metres
     causticRadius: 2.2, // pool under the lance, metres
-    fanGlow: 2.2, // the three spectral rays on the floor
+    fanGlow: 1.45, // the three spectral rays on the floor
     fanWidth: 1.1, // ray width at the shard, metres
     lensStrength: 0.5, // the lance bending the scene behind it
     lensSize: 2.4, // lens billboard radius, metres
@@ -176,12 +176,12 @@ export const CONFIG = Object.freeze({
     spireStart: 0.55, // fraction of the split at which the pipes break the floor
     spireGrow: 0.35, // fraction of the split they take to stand
     spireSink: 0.35, // last fraction of the hang over which they sink and burn out
-    spireGlow: 0.9, // the solid's emissive at rest (bloom picks up > 1)
-    spireSing: 1.4, // how loud the choir rings during the hang
+    spireGlow: 0.48, // the solid's emissive at rest (bloom picks up > 1)
+    spireSing: 0.91, // how loud the choir rings during the hang
     spireSingRate: 1.6, // rings per second climbing each pipe
     spireBands: 1, // ring tightness
     spireTint: 0.35, // how much of its hue the quartz body takes
-    spireDeep: 0.22, // body brightness (the deep tone)
+    spireDeep: 0.38, // body brightness (the deep tone)
     spireRoughness: 0.12,
     spireMetalness: 0.25,
     spireChips: 20, // chips each cluster throws as it breaks the floor
@@ -190,7 +190,7 @@ export const CONFIG = Object.freeze({
     rimeRadius: 2.2, // metres round each cluster
     rimeFacets: 2.2, // crystal flagstones per metre
     rimeGlow: 1.1,
-    rimeOpacity: 0.85,
+    rimeOpacity: 0.52,
     fanLinger: 0.65, // the spectral rays keep this much light through the hang
 
     /* ================================================================ */

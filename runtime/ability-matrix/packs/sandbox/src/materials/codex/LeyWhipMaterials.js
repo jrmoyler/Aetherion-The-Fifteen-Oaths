@@ -1,4 +1,4 @@
-import { AdditiveBlending, Color, DoubleSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, Color, DoubleSide, FrontSide, NormalBlending, ShaderMaterial, Vector3, Vector4 } from 'three';
 import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../shaders/lib/common.glsl.js';
 import { sharedUniforms } from '../../core/FrameUniforms.js';
@@ -867,11 +867,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = step(0.55, abs(sin(along * 3.0 + uSeed))) * smoothstep(0.3, 0.0, x);
+    float seam = step(0.55, abs(sin(along * 3.0 + uSeed))) * (1.0 - smoothstep(0.0, 0.3, x));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -985,6 +985,528 @@ export function createLeyWhipScarMaterial() {
     writeTrail(u, st, trail, travel, c.scarLife * g.lifetime, c.scarWidth, c.scarOpacity * g.opacity, c.scarGlow * g.glow);
     u.uColorA.value.copy(getColor(c.colorScarA));
     u.uColorB.value.copy(getColor(c.colorScarB));
+  };
+  return material;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The cast-local signature: the ley cord, its halo, the fissure, the slabs  */
+/* ------------------------------------------------------------------------ */
+
+/** Sideways cracks the fissure shader can draw (the ability fills these). */
+export const MAX_BRANCHES = 20;
+
+const CORD_VERTEX = /* glsl */ `
+  uniform float uInflate;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec2 vUv;
+  void main() {
+    vec3 p = position + normal * uInflate * (1.0 - 0.55 * uv.x);
+    vec4 world = modelMatrix * vec4(p, 1.0);
+    vWorld = world.xyz;
+    vNormalW = normalize(mat3(modelMatrix) * normal);
+    vUv = uv;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+/**
+ * The cord: a braided sheath of deep indigo, lit by the sun, with two ley
+ * strands twisted round it whose seams glow body-blue; pulses of pale light
+ * run down the braid toward the tip, and the tip itself runs hot. On the
+ * exit it is eaten from noise behind a hot edge as it sinks into the crack.
+ */
+const CORD_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform vec3  uLightDir;
+  uniform float uGlobalGlow;
+  uniform vec3  uDeep;
+  uniform vec3  uBody;
+  uniform vec3  uSeam;
+  uniform vec3  uHot;
+  uniform float uSeamGlow;
+  uniform float uPulseGlow;
+  uniform float uPulseRate;
+  uniform float uRimGlow;
+  uniform float uLen;
+  uniform float uSink;
+  uniform float uSlam;
+  uniform float uSeed;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec2 vUv;
+  ${noiseGLSL}
+  void main() {
+    float q = vUv.x;
+    float n = snoise01(vec3(vWorld * 3.1 + uSeed));
+    float eat = uSink * 1.08 - 0.04;
+    if (n < eat) discard;
+    float burn = (1.0 - smoothstep(0.0, 0.06, n - eat)) * step(0.001, uSink);
+
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 N = normalize(vNormalW);
+    if (dot(N, V) < 0.0) N = -N;
+    vec3 L = normalize(uLightDir);
+    float ndl = max(dot(N, L), 0.0);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+
+    // Two strands braided round the cord: the seams between them glow.
+    float metres = q * uLen;
+    float braid = sin(vUv.y * 6.2831853 * 2.0 + metres * 5.5);
+    float seam = 1.0 - smoothstep(0.0, 0.32, abs(braid));
+    float strand = smoothstep(-0.2, 0.9, braid);
+    float grain = snoise01(vec3(vUv.y * 9.0, metres * 3.0, uSeed));
+
+    vec3 albedo = mix(uDeep, uBody, 0.25 + 0.45 * strand * grain);
+    vec3 color = albedo * (0.22 + 1.0 * ndl) + albedo * 0.25 * (0.5 + 0.5 * N.y);
+    color += uSeam * pow(1.0 - ndv, 2.5) * uRimGlow * uGlobalGlow;
+
+    // Pulses run down the braid toward the tip.
+    float ph = fract(metres * 0.32 - uTime * uPulseRate + uSeed);
+    float pulse = smoothstep(0.82, 0.97, ph) * (1.0 - smoothstep(0.97, 1.0, ph));
+    float flick = 0.8 + 0.2 * sin(uTime * 23.0 + metres * 4.0);
+    color = mix(color, uDeep * 0.5 + uSeam * uSeamGlow * flick * uGlobalGlow, seam * 0.85);
+    color += mix(uSeam, uHot, pulse) * pulse * (0.35 + 0.65 * seam) * uPulseGlow * uGlobalGlow;
+
+    // The tip runs hot; the slam flashes the whole braid pale for a moment.
+    float tip = smoothstep(0.86, 1.0, q);
+    color += mix(uSeam, uHot, tip) * tip * 1.2 * uGlobalGlow;
+    color += uHot * seam * uSlam * 1.4 * uGlobalGlow;
+
+    color = mix(color, uHot * 1.6 * uGlobalGlow, burn);
+    color *= mix(vec3(.54,.51,.65),vec3(1.10),clamp(ndl * .45 + pulse * .68 + seam * .36 + burn,0.0,1.0));
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+/** The halo: a soft additive shell round the cord, brightest seen face on. */
+const HALO_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform vec3  uSeam;
+  uniform vec3  uHot;
+  uniform vec3  uDeep;
+  uniform float uGlow;
+  uniform float uLen;
+  uniform float uSink;
+  uniform float uPulseRate;
+  uniform float uSeed;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec2 vUv;
+  void main() {
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 N = normalize(vNormalW);
+    float ndv = abs(dot(N, V));
+    float metres = vUv.x * uLen;
+    float ph = fract(metres * 0.32 - uTime * uPulseRate + uSeed);
+    float pulse = smoothstep(0.75, 0.97, ph) * (1.0 - smoothstep(0.97, 1.0, ph));
+    float a = pow(ndv, 2.2) * (1.0 - uSink) * (0.55 + 0.45 * pulse);
+    vec3 color = mix(uDeep * 2.0 + uSeam * 0.35, uSeam, 0.5 + 0.5 * pulse) * uGlow * uGlobalGlow;
+    gl_FragColor = vec4(color * a, 1.0);
+  }
+`;
+
+function cordUniforms() {
+  return sharedUniforms({
+    uInflate: { value: 0 },
+    uDeep: { value: new Color() },
+    uBody: { value: new Color() },
+    uSeam: { value: new Color() },
+    uHot: { value: new Color() },
+    uSeamGlow: { value: 1 },
+    uPulseGlow: { value: 1 },
+    uPulseRate: { value: 1 },
+    uRimGlow: { value: 0.5 },
+    uGlow: { value: 1 },
+    uLen: { value: 1 },
+    uSink: { value: 0 },
+    uSlam: { value: 0 },
+    uSeed: { value: 0 }
+  });
+}
+
+function writeCord(u, p) {
+  const c = settings[ID];
+  const g = settings.global;
+  u.uDeep.value.copy(getColor(c.colorWhipDeep));
+  u.uBody.value.copy(getColor(c.colorWhip));
+  u.uSeam.value.copy(getColor(c.colorWhipSeam));
+  u.uHot.value.copy(getColor(c.colorWhipHot));
+  u.uSeamGlow.value = c.whipSeamGlow * g.shaderIntensity;
+  u.uPulseGlow.value = c.whipPulseGlow * g.shaderIntensity;
+  u.uPulseRate.value = c.whipPulseRate * g.animationSpeed;
+  u.uRimGlow.value = c.whipRimGlow * g.fresnel;
+  u.uLen.value = p.len;
+  u.uSink.value = p.sink;
+  u.uSlam.value = p.slam;
+  u.uSeed.value = p.seed;
+}
+
+/** The cord itself: opaque, lit, braided. */
+export function createLeyWhipCordMaterial() {
+  const material = new ShaderMaterial({
+    transparent: false,
+    depthWrite: true,
+    depthTest: true,
+    side: FrontSide,
+    toneMapped: false,
+    uniforms: cordUniforms(),
+    vertexShader: CORD_VERTEX,
+    fragmentShader: CORD_FRAGMENT
+  });
+  /** @param {object} p  len, sink, slam, seed */
+  material.userData.sync = (p) => writeCord(material.uniforms, p);
+  return material;
+}
+
+/** The halo round the cord: additive, inflated along the normals. */
+export function createLeyWhipHaloMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: AdditiveBlending,
+    side: FrontSide,
+    toneMapped: false,
+    uniforms: cordUniforms(),
+    vertexShader: CORD_VERTEX,
+    fragmentShader: HALO_FRAGMENT
+  });
+  material.userData.sync = (p) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    writeCord(u, p);
+    u.uInflate.value = c.whipHalo;
+    u.uGlow.value = c.whipHaloGlow * g.glow * g.opacity;
+  };
+  return material;
+}
+
+const FISSURE_VERTEX = /* glsl */ `
+  varying vec3 vWorld;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+/**
+ * The ley line cracked open on the floor. A main crack follows the snaking
+ * ley path the cord lies along, opening behind the head as it passes; from it
+ * the sideways cracks run out (the spell's name), each a jagged seam that
+ * grows from the main line, white-hot at its running tip and cooling through
+ * pale and body blue to a deep indigo wall. Round every crack the floor is
+ * darkened and heaved (a filled bed, not an outline). Through the linger, ley
+ * pulses run out along the cracks; at the end the seams cool and seal.
+ */
+const FISSURE_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform vec3  uOrigin;
+  uniform vec3  uDir;
+  uniform vec3  uSide;
+  uniform float uFront;
+  uniform float uAmp;
+  uniform float uWave;
+  uniform float uPhase;
+  uniform float uRamp;
+  uniform float uMainW;
+  uniform float uBedW;
+  uniform float uOpen;
+  uniform float uHeat;
+  uniform float uCool;
+  uniform float uBranchW;
+  uniform float uJag;
+  uniform float uPulseRate;
+  uniform float uPulseGlow;
+  uniform float uGlow;
+  uniform float uOpacity;
+  uniform float uSeal;
+  uniform float uSeed;
+  uniform int   uBranchCount;
+  uniform vec4  uBranchA[${MAX_BRANCHES}];
+  uniform vec4  uBranchB[${MAX_BRANCHES}];
+  uniform vec3  uDeepC;
+  uniform vec3  uBedC;
+  uniform vec3  uWallC;
+  uniform vec3  uSeamC;
+  uniform vec3  uPaleC;
+  uniform vec3  uHotC;
+  varying vec3 vWorld;
+  ${noiseGLSL}
+
+  // Seam colour from heat: deep wall -> body -> pale -> hot (HDR only at the top).
+  vec3 ramp(float h) {
+    vec3 c = mix(uWallC, uSeamC, smoothstep(0.0, 0.35, h));
+    c = mix(c, uPaleC, smoothstep(0.35, 0.75, h));
+    return mix(c, uHotC * 1.6, smoothstep(0.8, 1.0, h));
+  }
+
+  void main() {
+    vec2 p = vWorld.xz;
+    vec2 d = p - uOrigin.xz;
+    float s = dot(d, uDir.xz);
+    float l = dot(d, uSide.xz);
+    float grain = snoise01(vec3(p * 2.6, uSeed));
+    float mott = snoise01(vec3(p * 0.7, uSeed + 4.0));
+
+    // The main crack along the snaking ley path, open up to the head.
+    float env = smoothstep(0.0, uRamp, s);
+    float path = uAmp * env * sin(s * uWave + uPhase);
+    float jag = (snoise(vec3(s * 1.9, uSeed, 1.0)) * 0.7 + snoise(vec3(s * 5.3, uSeed, 2.0)) * 0.3) * uJag * 0.6;
+    float lat = l - path - jag;
+    float reach = smoothstep(uFront + 0.15, uFront - 0.25, s) * smoothstep(0.15, 0.6, s);
+    float mw = max(uMainW * uOpen, 0.02);
+    float main = (1.0 - smoothstep(0.55, 1.0, abs(lat) / mw)) * reach;
+    float bedW = uBedW * (0.42 + 0.2 * mott + 0.15 * (grain - 0.5));
+    float bed = (1.0 - smoothstep(bedW * 0.5, bedW, abs(lat))) * reach;
+    float age = max(uFront - s, 0.0);
+    float mainHeat = uHeat * (0.45 + 0.55 * exp(-age / max(uCool, 0.05)));
+    float ph = fract(s * 0.28 - uTime * uPulseRate + uSeed);
+    float mainPulse = smoothstep(0.8, 0.97, ph) * (1.0 - smoothstep(0.97, 1.0, ph));
+
+    float crack = main;
+    float heat = mainHeat;
+    float pulse = mainPulse;
+
+    // The sideways cracks.
+    for (int i = 0; i < ${MAX_BRANCHES}; i++) {
+      if (i >= uBranchCount) break;
+      vec4 A = uBranchA[i];
+      vec4 B = uBranchB[i];
+      if (B.y <= 0.001) continue;
+      vec2 e = p - A.xy;
+      float t = dot(e, A.zw);
+      float run = B.x * B.y;
+      if (t < -0.3 || t > run + 0.4) continue;
+      float perp = dot(e, vec2(-A.w, A.z));
+      float bj = (snoise(vec3(t * 2.3, B.w, 3.0)) * 0.7 + snoise(vec3(t * 6.1, B.w, 4.0)) * 0.3) * uJag * smoothstep(0.0, 0.5, t);
+      float off = abs(perp - bj);
+      float w = uBranchW * (1.0 - 0.78 * clamp(t / max(B.x, 0.1), 0.0, 1.0)) * uOpen;
+      float tipCut = smoothstep(run + 0.05, run - 0.15, t) * smoothstep(-0.25, 0.05, t);
+      float bc = (1.0 - smoothstep(0.5, 1.0, off / max(w, 0.015))) * tipCut;
+      float bb = (1.0 - smoothstep(0.4, 1.0, off / max(w * 5.5, 0.08))) * tipCut;
+      bed = max(bed, bb * (0.75 + 0.25 * mott));
+      float bh = B.z * (0.5 + 0.5 * exp(-max(run - t, 0.0) / 0.5));
+      float bp = fract(t * 0.45 - uTime * uPulseRate * 1.3 + B.w);
+      float bpulse = smoothstep(0.78, 0.97, bp) * (1.0 - smoothstep(0.97, 1.0, bp));
+      if (bc > crack) {
+        crack = bc;
+        heat = bh;
+        pulse = bpulse;
+      }
+    }
+
+    // The bed: a filled, darkened and heaved floor round the cracks.
+    vec3 color = mix(uDeepC, uBedC, 0.3 + 0.55 * mott) * (0.55 + 0.45 * grain);
+    float alpha = bed * (0.78 + 0.2 * mott);
+    // The crack: a dark wall with the seam glowing at its bottom.
+    float seam = crack * (1.0 - uSeal);
+    float h = clamp(heat, 0.0, 1.0);
+    vec3 seamCol = ramp(h);
+    color = mix(color, uDeepC * 0.4, crack * 0.85);
+    color += seamCol * seam * (0.35 + 1.3 * h) * uGlow * uGlobalGlow * (0.7 + 0.3 * grain);
+    color += mix(uSeamC, uPaleC, 0.6) * seam * pulse * uPulseGlow * uGlobalGlow;
+    alpha = max(alpha, crack * 0.97);
+
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0) * uOpacity);
+  }
+`;
+
+export function createLeyWhipFissureMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+    uniforms: sharedUniforms({
+      uOrigin: { value: new Vector3() },
+      uDir: { value: new Vector3(0, 0, 1) },
+      uSide: { value: new Vector3(1, 0, 0) },
+      uFront: { value: 0 },
+      uAmp: { value: 0 },
+      uWave: { value: 1 },
+      uPhase: { value: 0 },
+      uRamp: { value: 1 },
+      uMainW: { value: 0.2 },
+      uBedW: { value: 1 },
+      uOpen: { value: 0 },
+      uHeat: { value: 0 },
+      uCool: { value: 1 },
+      uBranchW: { value: 0.1 },
+      uJag: { value: 0.2 },
+      uPulseRate: { value: 1 },
+      uPulseGlow: { value: 1 },
+      uGlow: { value: 1 },
+      uOpacity: { value: 1 },
+      uSeal: { value: 0 },
+      uSeed: { value: 0 },
+      uBranchCount: { value: 0 },
+      uBranchA: { value: Array.from({ length: MAX_BRANCHES }, () => new Vector4()) },
+      uBranchB: { value: Array.from({ length: MAX_BRANCHES }, () => new Vector4()) },
+      uDeepC: { value: new Color() },
+      uBedC: { value: new Color() },
+      uWallC: { value: new Color() },
+      uSeamC: { value: new Color() },
+      uPaleC: { value: new Color() },
+      uHotC: { value: new Color() }
+    }),
+    vertexShader: FISSURE_VERTEX,
+    fragmentShader: FISSURE_FRAGMENT
+  });
+  /**
+   * @param {object} p  origin, dir, side, front, amp, wave, phase, ramp, open,
+   *   heat, seal, alpha, seed, count, branchA[], branchB[] (Vector4 arrays the
+   *   ability owns; copied in, no allocation)
+   */
+  material.userData.sync = (p) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uOrigin.value.copy(p.origin);
+    u.uDir.value.copy(p.dir);
+    u.uSide.value.copy(p.side);
+    u.uFront.value = p.front;
+    u.uAmp.value = p.amp;
+    u.uWave.value = p.wave;
+    u.uPhase.value = p.phase;
+    u.uRamp.value = p.ramp;
+    u.uMainW.value = c.fissureWidth;
+    u.uBedW.value = c.fissureBed;
+    u.uOpen.value = p.open;
+    u.uHeat.value = p.heat;
+    u.uCool.value = Math.max(0.2, c.speed * 0.06);
+    u.uBranchW.value = c.branchWidth;
+    u.uJag.value = c.branchJag * (0.5 + 0.5 * g.noiseStrength);
+    u.uPulseRate.value = c.fissurePulseRate * g.animationSpeed;
+    u.uPulseGlow.value = c.fissurePulseGlow * g.shaderIntensity;
+    u.uGlow.value = c.fissureGlow * g.glow;
+    u.uOpacity.value = c.fissureOpacity * g.opacity * p.alpha;
+    u.uSeal.value = p.seal;
+    u.uSeed.value = p.seed;
+    u.uBranchCount.value = p.count;
+    for (let i = 0; i < MAX_BRANCHES; i++) {
+      u.uBranchA.value[i].copy(p.branchA[i]);
+      u.uBranchB.value[i].copy(p.branchB[i]);
+    }
+    u.uDeepC.value.copy(getColor(c.colorFissureDeep));
+    u.uBedC.value.copy(getColor(c.colorFissure));
+    u.uWallC.value.copy(getColor(c.colorWhipDeep));
+    u.uSeamC.value.copy(getColor(c.colorWhipSeam));
+    u.uPaleC.value.copy(getColor(c.colorWhipHot));
+    u.uHotC.value.copy(getColor(c.colorStreakA));
+  };
+  return material;
+}
+
+const SLAB_VERTEX = /* glsl */ `
+  attribute float aKind;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vLocal;
+  varying float vKind;
+  void main() {
+    mat4 m = modelMatrix;
+    #ifdef USE_INSTANCING
+      m = modelMatrix * instanceMatrix;
+    #endif
+    vec4 world = m * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vNormalW = normalize(mat3(m) * normal);
+    vLocal = position;
+    vKind = aKind;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+/**
+ * The heaved slabs: dark floor stone lit by the sun, its weathered top
+ * grained and its freshly broken edges lit from below by the ley light, hot
+ * while the crack is fresh and cooling to the deep tone.
+ */
+const SLAB_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform vec3  uLightDir;
+  uniform float uGlobalGlow;
+  uniform vec3  uDeep;
+  uniform vec3  uBody;
+  uniform vec3  uSeam;
+  uniform vec3  uHot;
+  uniform float uHeat;
+  uniform float uEdgeGlow;
+  uniform float uSeed;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vLocal;
+  varying float vKind;
+  ${noiseGLSL}
+  void main() {
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 N = normalize(vNormalW);
+    if (dot(N, V) < 0.0) N = -N;
+    vec3 L = normalize(uLightDir);
+    float ndl = max(dot(N, L), 0.0);
+    float top = 1.0 - step(0.5, vKind);
+    float edge = step(0.5, vKind) * (1.0 - step(1.5, vKind));
+    float grain = snoise01(vec3(vWorld * 4.0 + uSeed));
+    float crack = 1.0 - smoothstep(0.0, 0.08, abs(snoise(vec3(vWorld.xz * 2.2, uSeed + 7.0))));
+    vec3 albedo = mix(uDeep, uBody, 0.25 + 0.55 * grain);
+    albedo = mix(albedo, uDeep * 0.6, crack * top * 0.7);
+    vec3 color = albedo * (0.18 + 1.05 * ndl) + albedo * 0.22 * (0.5 + 0.5 * N.y);
+    color += albedo * pow(max(dot(N, normalize(L + V)), 0.0), 24.0) * 0.35;
+    // Broken edges: lit from below by the ley light, strongest low on the edge.
+    float low = 1.0 - smoothstep(-1.0, 0.0, vLocal.y);
+    float lit = edge * (0.35 + 0.65 * low) + top * crack * 0.25;
+    vec3 seamCol = mix(uDeep + uSeam * 0.6, uSeam, clamp(uHeat, 0.0, 1.0));
+    seamCol = mix(seamCol, uHot, clamp(uHeat - 0.7, 0.0, 0.3));
+    color += seamCol * lit * low * (0.2 + 0.8 * uHeat) * uEdgeGlow * uGlobalGlow;
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+export function createLeyWhipSlabMaterial() {
+  const material = new ShaderMaterial({
+    transparent: false,
+    depthWrite: true,
+    depthTest: true,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: sharedUniforms({
+      uDeep: { value: new Color() },
+      uBody: { value: new Color() },
+      uSeam: { value: new Color() },
+      uHot: { value: new Color() },
+      uHeat: { value: 0 },
+      uEdgeGlow: { value: 1 },
+      uSeed: { value: 0 }
+    }),
+    vertexShader: SLAB_VERTEX,
+    fragmentShader: SLAB_FRAGMENT
+  });
+  /** @param {object} p  heat, seed */
+  material.userData.sync = (p) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uDeep.value.copy(getColor(c.colorSlabDeep));
+    u.uBody.value.copy(getColor(c.colorSlab));
+    u.uSeam.value.copy(getColor(c.colorWhipSeam));
+    u.uHot.value.copy(getColor(c.colorWhipHot));
+    u.uHeat.value = p.heat;
+    u.uEdgeGlow.value = c.slabEdgeGlow * g.shaderIntensity;
+    u.uSeed.value = p.seed;
   };
   return material;
 }

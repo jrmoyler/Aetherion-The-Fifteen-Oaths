@@ -17,6 +17,11 @@ import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
+// KayKit residents keep their own armature and gesture clips. Story leads
+// retain the original Oath silhouettes and animation graph.
+const residents = new Map([
+  ['warden', 'Knight'], ['artisan', 'Mage'], ['trainer', 'Barbarian'], ['quartermaster', 'Rogue_Hooded'],
+]);
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
 const CAPS = { low: { visible: 10, shadows: 0 }, medium: { visible: 24, shadows: 8 }, high: { visible: 70, shadows: 16 }, ultra: { visible: 110, shadows: 24 } };
@@ -164,14 +169,19 @@ function createActors(ctx) {
     if (actor.kind === 'mob') { const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
     else url = assets.characterUrl(outfitKey(actor.oath, actor.cls));
     if (!url) return;
-    const container = await assets.load(url);
+    const resident = actor.kind === 'npc' && residents.get(actor.title);
+    const local = resident && assets.base + 'residents/' + resident + '.glb';
+    let container = local && await assets.load(local);
+    const useResident = !!container;
+    if (useResident) url = local;
+    else container = await assets.load(url);
     if (!container) { if (actor.isSelf) throw new Error('Your character model could not load. Please retry when connected.'); return; }
     if (actor.disposed || actor.bodyUrl === url) return;
     try {
       const nb = factory.createGltf(container, desc, actor.root);
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
-      try { installAnimGraph(nb, container, { kind: actor.kind, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
+      if (!useResident) try { installAnimGraph(nb, container, { kind: actor.kind, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
       const old = actor.body;
       // Promote assets without resetting an in-flight jump, cast, visibility or fade.
       const previous = old?.animator;
@@ -355,6 +365,12 @@ function createActors(ctx) {
     if (!e?.type) return;
     const now = actionTime();
     switch (e.type) {
+      case 'npc': {
+        const npc = api.get(e.npc);
+        if (npc?.bodyUrl?.includes('/residents/') && !orbit.reducedMotion)
+          npc.body.animator.playAnim('interact', { blend: .18 });
+        break;
+      }
       case 'fail':
         if (e.id === selfId && player?.predictedCasts.has(e.slot)) player.interruptCast(e.slot);
         break;

@@ -1,5 +1,6 @@
+import { CONVERGENCE_WAVE, orientShape } from './ConvergenceWave.js';
 /**
- * The five authored Convergence moves.
+ * Convergence variants and their authoritative strike geometry.
  *
  * A convergence aims at a live elemental region, consumes up to
  * `maxIngredients` compatible ingredients that overlap its reaction disc
@@ -37,12 +38,14 @@ const preset = (slug, name, element, pattern, opts = {}) =>
 export const CONVERGENCE_VARIANTS = Object.freeze([
   // A single nova of fire that fills the whole reaction disc.
   preset('promethean-ignition', 'Promethean Ignition', 'fire', 'nova', {
+    detail: 'Center the nova on a group standing near water. The entire 3.6 m disc strikes at once.',
     damage: 1.1,
     radius: 3.6,
     ingredientExample: 'water'
   }),
   // A frozen crown: a core disc and six satellite spires around it.
   preset('absolute-crystallization', 'Absolute Crystallization', 'frost', 'crown', {
+    detail: 'Aim the crown at water. Its frozen core and six outer spires strike separately, leaving gaps between the spires.',
     damage: 0.7,
     radius: 4.1,
     cooldown: 7,
@@ -50,6 +53,7 @@ export const CONVERGENCE_VARIANTS = Object.freeze([
   }),
   // A breaking wave: one long capsule that starts behind the cast point.
   preset('hydrodynamic-synthesis', 'Hydrodynamic Synthesis', 'water', 'wave', {
+    detail: 'Aim through a fire imprint along a line of enemies. The wave reaches 2 m behind the aim point and 6 m beyond it.',
     damage: 0.8,
     radius: 4,
     cooldown: 5.5,
@@ -57,6 +61,7 @@ export const CONVERGENCE_VARIANTS = Object.freeze([
   }),
   // Three basalt eruptions in a line along the aim.
   preset('elemental-lithification', 'Elemental Lithification', 'earth', 'eruption', {
+    detail: 'Line enemies up across a frost imprint. Three basalt eruptions strike at the aim point and 2.5 m to either side along your aim.',
     damage: 1,
     radius: 3.4,
     anticipation: 0.65,
@@ -64,11 +69,13 @@ export const CONVERGENCE_VARIANTS = Object.freeze([
   }),
   // A refracted fan: three narrow beams spread ±0.48 rad.
   preset('prismatic-multiplication', 'Prismatic Multiplication', 'crystal', 'fan', {
+    detail: 'Use a storm imprint to split three narrow beams toward a spread of enemies. Each beam reaches 6 m from the aim point.',
     damage: 0.75,
     radius: 3.8,
     cooldown: 5.5,
     ingredientExample: 'storm'
-  })
+  }),
+  ...CONVERGENCE_WAVE
 ]);
 
 const disk = (x, z, r) => ({ kind: 'disc', x, z, r });
@@ -80,6 +87,7 @@ const line = (x, z, dx, dz, n, r) => ({ kind: 'capsule', ax: x, az: z, bx: x + d
  * (presentation names each impact layer by its index).
  */
 export function convergenceStrikeShapes(p, c) {
+  if (p.localShapes) return p.localShapes.map(shape => orientShape(shape,c));
   const [x, , z] = c.position;
   const [dx, , dz] = c.direction;
   switch (p.pattern) {

@@ -72,7 +72,7 @@ export default {
     heartScale: 0.56, // heart height (× zoneRadius)
     heartLift: 1.05, // gap between its tip and the floor (m)
     heartSway: 0.28, // slow sway either side of facing the caster (rad)
-    heartColor: '#e2a447', // gold
+    heartColor: '#c78d43', // gold
     enamelColor: '#4a0f0d', // oxblood enamel in the cleft and the tip
     heartMetalness: 0.92,
     heartRoughness: 0.36,
@@ -93,10 +93,10 @@ export default {
     travelSpin: 7, // it turns while flying (rad/s)
 
     /* --- 2 · the aura --- */
-    auraGlow: 1.8,
+    auraGlow: 1.04,
     auraInflate: 0.05, // shell distance from the gold (heart units)
     auraFresnel: 2.4, // rim sharpness
-    auraOpacity: 0.75,
+    auraOpacity: 0.53,
 
     /* --- 3 · the swords --- */
     swordCount: 7, // swords shown (bound enemies take the nearest slots)
@@ -105,7 +105,7 @@ export default {
     swordWidth: 2.8, // blade breadth (×)
     plungeReach: 0.5, // drawn back before the thrust (× zoneRadius)
     tipDepth: 0.1, // points buried in the heart (× heart size)
-    bladeGlow: 3.4,
+    bladeGlow: 2.42,
     bladeOpacity: 0.95,
     boundBoost: 1.5, // swords of bound enemies burn brighter (×)
     hiltColor: '#8f5f1f',
@@ -134,7 +134,7 @@ export default {
     /* --- 6 · the glory --- */
     gloryScale: 1, // radius of the sunburst (× zoneRadius)
     gloryRays: 28, // rays (even)
-    gloryGlow: 1.2,
+    gloryGlow: 0.94,
     gloryOpacity: 0.5,
     glorySpin: 0.12, // turns at (rad/s)
     gloryGather: 0.08, // brightens per sword
@@ -144,7 +144,7 @@ export default {
     /* --- 7 · the consecrated floor --- */
     floorGlow: 1.5,
     floorFill: 0.6, // sanctified field opacity
-    floorRayGlow: 1.6, // accord rays to the bound
+    floorRayGlow: 1.19, // accord rays to the bound
     sealWidth: 0.07, // line width (m)
     searGlow: 2.0, // the sacrifice's sear ring and cracks
     searTime: 0.5, // the sear runs out over (s)

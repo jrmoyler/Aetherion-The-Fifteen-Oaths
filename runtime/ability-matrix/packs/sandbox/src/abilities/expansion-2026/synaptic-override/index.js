@@ -13,6 +13,7 @@ import { CAST_ANIMATIONS, settings } from '../../../config/settings.js';
 import { getColor } from '../../../utils/color.js';
 import { Easing } from '../../../utils/math.js';
 import { MAX_ARMS, armPoint, armRadius, armTangent } from './crown.js';
+import { ForkBolts, STORM_CYAN, STORM_VIOLET } from '../../storm-identity/ForkBolts.js';
 import {
   createArcGeometry,
   createAxonGeometry,
@@ -215,6 +216,12 @@ export class Ability extends BaseAbility {
     this.root = new Group();
     this.group.add(this.root);
     const quad = own(createQuad());
+    // 5b · forked lightning laid along every dendrite: the crown is a lightning
+    // tree, not a smooth neuron. Local to the root, so it follows the cast.
+    this.forks = new ForkBolts(this.root, { capacity: 1500, name: 'DendriteLightning', renderOrder: 7 });
+    own(this.forks.geometry);
+    own(this.forks.material);
+    this._armPts = new Float32Array(10 * 3);
 
     // 6 · the synaptic field
     this.fieldMat = own(createFieldMaterial());
@@ -880,6 +887,46 @@ export class Ability extends BaseAbility {
       mesh.visible = true;
       mesh.material.userData.sync(arc);
     }
+
+    // 5b · lightning runs down every arm: faint and constant while it grows,
+    // furious while it listens, white on the diversion. Re-struck ~16x a second.
+    const fb = this.forks;
+    const hashN = (n) => { const q = Math.sin(n * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
+    fb.begin();
+    if (!travel && growth > 0.12) {
+      const tick = Math.floor(this.age * (this._calm ? 3 : 16));
+      const pts = this._armPts;
+      const live = growth * (1 - fadeT);
+      for (let i = 0; i < arms; i++) {
+        const seizedArm = this._armTarget[i] >= 0 && this._armTarget[i] < this._seized;
+        const reachS = Math.min(1, growth);
+        for (let k = 0; k < 10; k++) {
+          armPoint(_world, A[i], B[i], m, (k / 9) * reachS);
+          _world.y = Math.max(0.05, _world.y);
+          pts[k * 3] = _world.x; pts[k * 3 + 1] = _world.y; pts[k * 3 + 2] = _world.z;
+        }
+        const hot = 1.5 + 2.2 * listen * (seizedArm ? 1.25 : 0.7) + flashD * 1.6;
+        fb.path(pts, 10, {
+          seed: tick * 13 + i * 31, width: 0.07 + 0.04 * listen, jag: 0.1, forks: seizedArm ? 5 : 4, forkLen: 0.3,
+          intensity: hot * live, color: seizedArm ? STORM_CYAN : STORM_VIOLET, taper: 0.55, flash: flashD * 0.4
+        });
+        // The tip grounds in a small flash where the terminal bites the floor.
+        fb.blob(pts[27], 0.12, pts[29], 0.34 + 0.28 * listen + 0.3 * flashD, (0.9 + listen + flashD) * live, 0.45, 0.45, 1);
+      }
+      fb.blob(0, c.somaHeight, 0, 1.3 + 0.6 * listen + 0.6 * flashD, (1.6 + listen) * live, 0.5, 0.6, 1);
+      // The cell body: a corona of forked bolts leaping off the soma, so the
+      // centre reads as a charged neuron rather than a hub of pipes.
+      const corona = this._calm ? 3 : 6;
+      for (let k = 0; k < corona; k++) {
+        const a = (k / corona) * TAU + tick * 0.7;
+        const rr = c.somaRadius * (1.5 + 0.7 * hashN(tick * 3 + k));
+        fb.bolt(0, c.somaHeight, 0, Math.cos(a) * rr, c.somaHeight + (hashN(tick + k * 5) - 0.4) * 0.9, Math.sin(a) * rr, {
+          seed: tick * 17 + k * 41, width: 0.045, jag: 0.22, segs: 7, forks: 2, forkLen: 0.35,
+          intensity: (1.4 + 1.4 * listen + flashD * 1.5) * live, color: k % 2 ? STORM_CYAN : STORM_VIOLET, taper: 0.5
+        });
+      }
+    }
+    fb.end();
 
     // 6 · the synaptic field
     const fs = this._fieldState;

@@ -53,7 +53,7 @@ export default {
     height: 3.5, // how tall the body stands, metres
     sweep: 1.8, // lateral reach, metres
     lean: 0.85, // how far the body opens on the beat
-    bodyOpacity: 0.5,
+    bodyOpacity: 0, // the template body sheet (off: the whip carries the read)
     edgeGlow: 2.73,
     softFade: 0.4, // soft intersection with the floor and bodies, metres
     bodyGlow: 0.42,
@@ -62,10 +62,10 @@ export default {
     colorA: '#5f70f2',
     colorB: '#ffffff',
     colorC: '#071055',
-    lensWarp: 0.9, // strength of the distortion it writes
+    lensWarp: 0, // off: the body shape it warps is gone
 
     /* --- 2 · the voice --- */
-    voiceOpacity: 0.5, // strength of the second placement
+    voiceOpacity: 0, // strength of the second placement (off)
     colorVoiceA: '#5f70f2',
     colorVoiceB: '#ffffff',
 
@@ -73,17 +73,17 @@ export default {
     groundWidth: 2.4, // footprint width, metres
     groundGlow: 1.4,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
+    groundOpacity: 0, // strength of the template field (off: the fissure is the ground)
     groundHeat: 1.5, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.12, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
-    groundStain: 0.9, // strength of the residue decal left at the beat
+    groundStain: 0.45, // strength of the residue decal left at the beat
     groundStainReach: 0.9, // residue radius, × the circle (zone) or × the ground width (line)
     colorGroundA: '#5f70f2',
     colorGroundB: '#071055',
     colorGroundStain: '#24143a', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
-    detailCount: 14, // pieces thrown (max 48)
+    detailCount: 0, // pieces thrown (max 48; off: the slabs are the pieces)
     detailSize: 0.55, // mean piece size, metres
     detailSizeJitter: 0.35, // ± fraction of that
     detailSpread: 0.8, // reach of the pieces, × the cast reach
@@ -106,7 +106,7 @@ export default {
     heroSwing: 1, // how far the rig folds its parts, × authored swing
     heroGlow: 1.43, // rim light on the rig
     heroEdge: 1.2, // light along the rig arrises
-    heroOpacity: 0.9, // how solid the rig is
+    heroOpacity: 0, // how solid the template rig is (off: the cast-local whip is the hero)
     heroDeep: 0.75, // 0..1 how far the rig falls from body to deep tone across its form (colour depth)
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroMinSpan: 1.5, // line rigs grow to at least this cross-section, metres (heroSize is the floor)
@@ -115,7 +115,7 @@ export default {
     colorHeroC: '#071055',
 
     /* --- 6 · shed --- */
-    dustRate: 40, // puffs per second
+    dustRate: 0, // puffs per second (off: the fissure throws its own)
     dustSize: 0.22,
     dustSpeed: 3.5,
     dustLife: 0.8,
@@ -124,7 +124,7 @@ export default {
     colorDustB: '#5f70f2',
     colorDustC: '#071055',
     colorDustD: '#1a140e',
-    streakRate: 117, // sparks per second
+    streakRate: 0, // sparks per second (off: the whip throws its own)
     streakSize: 0.045,
     streakSpeed: 8,
     streakLife: 0.35,
@@ -133,7 +133,7 @@ export default {
     colorStreakB: '#d5dbff',
     colorStreakC: '#5f70f2',
     colorStreakD: '#5f70f2',
-    chipRate: 14.4, // fragments per second
+    chipRate: 0, // fragments per second (off)
     chipSize: 0.08,
     chipSpeed: 6,
     chipLife: 0.7,
@@ -143,7 +143,7 @@ export default {
     colorChipD: '#2a241c',
 
     /* --- 7 · motes --- */
-    moteRate: 26, // motes per second off the pieces
+    moteRate: 0, // motes per second off the pieces (none: no pieces)
     moteSize: 0.06,
     moteSpeed: 1.6, // metres/second they drift at
     moteLife: 1.1,
@@ -154,25 +154,25 @@ export default {
 
     /* --- 8 · the beat --- */
     impactShake: 0.44, // camera punch on the beat
-    impactFlash: 0.16, // screen flash on the beat
+    impactFlash: 0.05, // screen flash on the beat (a tint, never a full-frame flash)
     colorFlash: '#d5dbff',
     burstRadius: 2.6, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.3, // strength of the burst shell; matter keeps it low and hits with debris instead
-    impactChips: 4, // fragments thrown up and out on the beat
-    impactDust: 4, // dust puffs rolled out along the floor on the beat
+    burstOpacity: 0, // strength of the burst shell; matter keeps it low and hits with debris instead
+    impactChips: 26, // fragments thrown up and out on the beat
+    impactDust: 10, // dust puffs rolled out along the floor on the beat
     colorBurstA: '#ffffff',
     colorBurstB: '#5f70f2',
     colorBurstC: '#071055',
-    shockRadius: 3.2, // decal size, metres
+    shockRadius: 0, // arc decal size, metres (0 = none: the fissure is the mark)
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
+    shockRing: 0, // strength of the thin shock ring on the beat (0 = none)
     colorShockA: '#5f70f2',
     colorShockB: '#ffffff',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)
-    aftershockRadius: 2.4, // aftershock ring size, metres
+    aftershockRadius: 0, // aftershock dust ring size, metres (0 = none)
     aftershockShake: 0.18, // camera punch of the aftershock
     aftershockLight: 7, // light punch of the aftershock
     aftershockLife: 0.9, // seconds the aftershock ring lingers
@@ -198,19 +198,85 @@ export default {
     /* --- 12 · the trail --- */
     trailWidth: 0.68, // ribbon width at the head, metres
     trailLife: 1.3, // seconds a point of ribbon lasts after the head crosses it
-    trailOpacity: 0.85, // strength of the ribbon
+    trailOpacity: 0, // strength of the template ribbon (off: the whip and fissure carry the travel)
     trailGlow: 1.43, // brightness of the ribbon
     trailCore: 0.8, // 0..1 how white the fresh middle of the ribbon runs
     trailBreakup: 1.25, // how hard the ribbon breaks up as it ages
     scarWidth: 1.4, // width of the scar on the floor, metres
     scarLife: 2.6, // seconds the scar takes to cool and go
-    scarOpacity: 0.7, // strength of the scar
+    scarOpacity: 0, // strength of the template scar (off: the fissure is the scar)
     scarGlow: 2.08, // brightness of its hot seam
     colorScarA: '#5f70f2',
     colorScarB: '#071055',
-    wakeSpacing: 2, // metres between wake decals along the path (0 = none)
+    wakeSpacing: 0, // metres between wake decals along the path (0 = none)
     wakeRadius: 1, // size of each wake decal, metres
     wakeLife: 1.6, // seconds each wake decal lingers
-    wakeChips: 1.6 // fragments thrown at each wake
+    wakeChips: 1.6, // fragments thrown at each wake
+
+    /* --- 15 · the whip (cast-local signature) --- */
+    whipRadius: 0.17, // cord radius at the handle, metres
+    whipTipRadius: 0.05, // cord radius at the tip, metres
+    whipCrest: 1.35, // how high the lash arcs over the line in flight, metres
+    whipTipHeight: 0.45, // tip height above the floor in flight, metres
+    whipAmp: 0.75, // how far the ley path snakes side to side, metres
+    whipWavelength: 4.2, // metres per full side-to-side swing of the path
+    whipRamp: 1.4, // metres from the hand over which the snake builds
+    lashAmp: 0.6, // the travelling lash ripple in flight, metres
+    lashRate: 22, // radians/second the lash ripple runs toward the tip
+    slamTime: 0.1, // seconds the cord takes to slam flat on the beat
+    flickAmp: 1.2, // how far the tip cracks sideways on the beat, metres
+    flickRate: 26, // radians/second of the tip's crack
+    flickDecay: 0.22, // seconds the crack takes to die
+    writheAmp: 0.09, // the cord's crawl while it lies in the fissure, metres
+    writheRate: 5, // radians/second of that crawl
+    whipSinkAt: 1.1, // fade progress at which the cord sinks into the fissure
+    whipSinkEnd: 1.55, // fade progress by which it is gone
+    whipSeamGlow: 1.5, // glow of the braided ley seams
+    whipPulseGlow: 2.2, // glow of the pulses running down the cord
+    whipPulseRate: 2.4, // pulses per second
+    whipRimGlow: 0.6, // fresnel rim in the body colour
+    whipHalo: 0.1, // thickness of the energy halo round the cord, metres
+    whipHaloGlow: 0.55, // brightness of that halo
+    colorWhipDeep: '#05082a', // sheath, deep
+    colorWhip: '#1a2370', // sheath, lit
+    colorWhipSeam: '#5f70f2', // braided seam, body
+    colorWhipHot: '#d5dbff', // seam and pulse, hot
+    whipSparks: 140, // sparks per second off the tip in flight
+    crackSparks: 90, // sparks thrown sideways when the tip cracks
+    crackBurst: 1.1, // size of the small burst at the crack, metres
+    crackShake: 0.3, // extra camera punch of the crack
+    crackLight: 10, // extra light punch of the crack
+
+    /* --- 16 · the fissure --- */
+    fissureOpacity: 1, // strength of the cracked floor
+    fissureGlow: 1.5, // glow of the open seams
+    fissureWidth: 0.2, // width of the main crack once open, metres
+    fissureBed: 1.3, // width of the dark heaved bed round it, metres
+    branchSpacing: 1.05, // metres between the sideways cracks
+    branchLength: 2.3, // how far a sideways crack runs, metres
+    branchAngle: 0.45, // radians a crack slants off square to the line
+    branchWidth: 0.13, // width of a sideways crack at its root, metres
+    branchGrow: 0.22, // seconds a sideways crack takes to run out
+    branchJag: 0.22, // how jagged the cracks run, metres
+    fissureHeatLife: 1.1, // seconds the seams stay white-hot
+    fissurePulseRate: 1.6, // ley pulses per second running out along the cracks
+    fissurePulseGlow: 1.2, // brightness of those pulses
+    fissureLetGo: 1.55, // fade progress at which the fissure seals
+    fissureMotes: 30, // motes per second rising off the open seams
+    fissureDust: 22, // dust puffs thrown as each crack runs out
+    colorFissureDeep: '#03040e', // bed, deep
+    colorFissure: '#121733', // bed, lit
+
+    /* --- 17 · the slabs --- */
+    slabCount: 2, // slabs heaved up beside each sideways crack (0..2)
+    slabSize: 0.75, // slab length, metres
+    slabThickness: 0.16, // slab thickness, metres
+    slabHeave: 0.28, // how high the slabs are shoved up, metres
+    slabTilt: 0.42, // radians the slabs tip away from the crack
+    slabSettle: 0.35, // share of the heave they settle back over the linger
+    slabSinkAt: 1.25, // fade progress at which they sink back
+    slabEdgeGlow: 0.9, // ley light along the broken edges
+    colorSlabDeep: '#07080f', // stone, deep
+    colorSlab: '#252a40' // stone, lit
   }
 };

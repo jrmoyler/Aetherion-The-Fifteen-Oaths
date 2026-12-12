@@ -78,7 +78,7 @@ export default {
     colorAirB: '#1b4a4e', // the air
     colorAirC: '#0d2329', // the air's depth
     colorAirD: '#040b0f', // the deep tone: the body's foot and gaps
-    bodyOpacity: 0.6, // opacity of each of the seven body slices
+    bodyOpacity: 0.36, // opacity of each of the seven body slices
     bodyDensity: 0.2, // 0 = even, 1 = packed lumps with gaps
     bodyLight: 0.75, // how much the sun shapes the folds of the body
     bodyRim: 0.08, // grazing-angle brightening of the body
@@ -106,7 +106,7 @@ export default {
     groundStep: 0.35, // metres the grooves jump sideways at every snap
     grooveDensity: 1.6, // grooves per metre
     grooveGlow: 0.3, // fresh grooves glow
-    groundScour: 0.92, // opacity of the scoured band
+    groundScour: 0.42, // opacity of the scoured band
     freshLength: 2.5, // metres of fresh glow behind the wall
     groundFade: 0.9, // seconds the marks take to erode (after the halves are gone)
     groundWidth: 1.15, // band width, × wall width (berms included)
@@ -114,7 +114,7 @@ export default {
     driftSpeed: 1.2, // m/s the loose dust keeps drifting sideways over the band
     driftGlow: 0.32, // brightness of the drifting dust
     lingerDustRate: 70, // dust / second lifting off the band through the linger
-    colorScourDeep: '#020506', // the bare, scoured floor
+    colorScourDeep: '#0b1c20', // the bare, scoured floor
     colorScour: '#111a1b', // the dust combed flat on it
     colorGroove: '#3c4d4b',
     colorBerm: '#4c5a58', // dust heaped at the edges

@@ -267,6 +267,35 @@ export default {
     crushRadius: 2.6, // the crush field round the buried lance, metres
     crushOpacity: 0.85,
     crushGlow: 1.2,
-    crushPull: 0.9 // how fast the striations are dragged in
+    crushPull: 0.9, // how fast the striations are dragged in
+
+    /* --- gravity signature: the bent-space layer every gravity cast shares --- */
+    gsWell: 1, // sheet strength, 0..1
+    gsRadius: 2.6, // sheet radius for line casts, metres
+    gsReach: 1.2, // sheet reach x zone radius
+    gsDepth: 0.6, // metres the sheet sags
+    gsThroat: 0.3, // funnel throat
+    gsBowl: 0.55, // bowl vs funnel
+    gsPit: 0, // black pit radius, 0 = none
+    gsRings: 9, // grid rings
+    gsSpokes: 24, // grid spokes
+    gsLine: 0.011, // grid line width
+    gsGlow: 2, // grid brightness
+    gsFlow: 0.5, // inward flow, rings/s
+    gsTwist: 0.7, // spiral wind per s
+    gsLens: 0.9, // warp strength
+    gsRing: 0.6, // Einstein ring brightness, 0 = none
+    gsRingSize: 1.1, // ring half-size, metres
+    gsRingHeight: 0.9, // ring height, metres
+    gsCore: 0, // black core 0..1
+    gsDisc: 0, // accretion band 0..1
+    gsPull: 42, // infall streaks per second
+    gsPullSpeed: 4.5, // infall speed m/s
+    gsPullSize: 0.06, // infall streak width
+    gsDebris: 9, // infall chips per second
+    gsColorA: '#fff6dc', // white-hot
+    gsColorB: '#f0cf84', // pale gold tint
+    gsColorC: '#7b4ce0', // violet body
+    gsColorD: '#0b0720' // deep
   }
 };

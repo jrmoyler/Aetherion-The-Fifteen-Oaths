@@ -201,6 +201,7 @@ const VESSEL_FRAGMENT = /* glsl */ `
     col += uColorHot * through * uGlobalGlow;
     col += uColorRim * fres * uGlobalGlow + vec3(spec);
     col += uColorHot * fray * 3.0 * uGlobalGlow;
+    col *= mix(vec3(.70,.43,.50), vec3(1.07), clamp(pulse * .7 + spec + through, 0.0, 1.0));
     gl_FragColor = vec4(col, 1.0);
   }
 `;

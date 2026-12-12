@@ -1,3 +1,6 @@
+import { WORLD_DOMAINS } from './WorldDomains.js';
+import { WORLDSHAPE_EXPANSION } from './WorldshapeExpansion.js';
+import { counterWave } from './CounterWave.js';
 import { STANCE_VARIANTS } from './stance-presets.js';
 import { WEAVE_VARIANTS } from './WeaveVariants.js';
 import { CONVERGENCE_VARIANTS } from './ConvergenceVariants.js';
@@ -44,6 +47,7 @@ export const MECHANIC_PRESETS = Object.freeze({
     castAnim: 'cast3'
   }),
   counter: move('counter', 'shatterpoint-reversal', 'Shatterpoint Reversal', 'frost', {
+    detail: 'Perfect timing turns the incoming hit into a frost strike against its source.',
     cost: 12,
     cooldown: 1.3,
     anticipation: 0.1,
@@ -66,6 +70,7 @@ export const MECHANIC_PRESETS = Object.freeze({
     castAnim: 'cast3'
   }),
   convergence: move('convergence', 'storm-catalyst', 'Storm Catalyst', 'storm', {
+    detail: 'Charge a water imprint with storm. The 4 m circle gathers up to three compatible imprints and triggers their elemental reactions.',
     cost: 20,
     cooldown: 6,
     anticipation: 0.5,
@@ -85,13 +90,14 @@ const counter = (slug, name, element, data) => move('counter', slug, name, eleme
   recovery: 0.65, reduction: 0.5, damage: 0.8, range: 24, castAnim: 'cast1', ...data
 });
 export const COUNTER_VARIANTS = Object.freeze([
-  counter('backdraft-reprisal', 'Backdraft Reprisal', 'fire', { damage: 0.85, footprint: 1.8, cooldown: 1.8 }),
-  counter('feedback-execution', 'Feedback Execution', 'storm', { damage: 0.7, splash: 3, splashDamage: 0.45, perfect: 0.1 }),
-  counter('undertow-reversal', 'Undertow Reversal', 'water', { damage: 0.6, footprint: 3, perfect: 0.17, cooldown: 1.8 }),
-  counter('faultline-retort', 'Faultline Retort', 'earth', { damage: 1.1, splash: 2, splashDamage: 0.3, perfect: 0.1, recovery: 0.8 }),
-  counter('facet-reprisal', 'Facet Reprisal', 'crystal', { damage: 0.6, shield: 0.15, partial: 0.25, cooldown: 1.8 })
+  counter('backdraft-reprisal', 'Backdraft Reprisal', 'fire', { detail: 'A perfect return leaves a burning imprint under the attacker.', damage: 0.85, footprint: 1.8, cooldown: 1.8 }),
+  counter('feedback-execution', 'Feedback Execution', 'storm', { detail: 'A perfect return strikes the attacker and arcs to nearby enemies.', damage: 0.7, splash: 3, splashDamage: 0.45, perfect: 0.1 }),
+  counter('undertow-reversal', 'Undertow Reversal', 'water', { detail: 'A perfect return leaves a wide water imprint for a follow-up convergence.', damage: 0.6, footprint: 3, perfect: 0.17, cooldown: 1.8 }),
+  counter('faultline-retort', 'Faultline Retort', 'earth', { detail: 'A perfect return hammers the attacker and shakes enemies within two metres.', damage: 1.1, splash: 2, splashDamage: 0.3, perfect: 0.1, recovery: 0.8 }),
+  counter('facet-reprisal', 'Facet Reprisal', 'crystal', { detail: 'A perfect return strikes the attacker and restores a layer of shield.', damage: 0.6, shield: 0.15, partial: 0.25, cooldown: 1.8 }),
+  ...counterWave(counter)
 ]);
-export const MECHANIC_VARIANTS = Object.freeze(Object.fromEntries([CRYOSTASIS_MESH, ...COUNTER_VARIANTS, ...STANCE_VARIANTS, ...WEAVE_VARIANTS, ...CONVERGENCE_VARIANTS, ...WORLDSHAPE_VARIANTS].map((p) => [p.uid, p])));
+export const MECHANIC_VARIANTS = Object.freeze(Object.fromEntries([CRYOSTASIS_MESH, ...COUNTER_VARIANTS, ...STANCE_VARIANTS, ...WEAVE_VARIANTS, ...CONVERGENCE_VARIANTS, ...WORLDSHAPE_VARIANTS, ...WORLDSHAPE_EXPANSION, ...WORLD_DOMAINS].map((p) => [p.uid, p])));
 export const PLAYABLE_MECHANICS = Object.freeze([...Object.values(MECHANIC_PRESETS), ...Object.values(MECHANIC_VARIANTS)].map((p) => p.uid));
 export const MECHANIC_BUDGET = Object.freeze({
   maxCommands: 64,

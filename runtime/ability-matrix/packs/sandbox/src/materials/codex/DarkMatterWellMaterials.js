@@ -249,6 +249,7 @@ const WELL_FRAGMENT = /* glsl */ `
       depthOut = viewZToPerspectiveDepth(vz, uCameraNear, uCameraFar);
     }
     gl_FragDepth = depthOut;
+    col *= mix(vec3(.62,.51,.76),vec3(1.12),clamp(photon + rim + arm * .30,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(alpha, 0.0, 1.0));
   }
 `;

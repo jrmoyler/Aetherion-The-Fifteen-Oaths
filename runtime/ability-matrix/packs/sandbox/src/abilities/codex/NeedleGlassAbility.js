@@ -1,10 +1,11 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { InstancedBufferAttribute, InstancedMesh, Mesh, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
 import { createNeedleGlassPieceGeometry, createNeedleGlassHeroGeometry } from '../../assets/codex/NeedleGlassGeometry.js';
+import { createNeedleGlassPrismGeometry, createNeedleGlassSheetGeometry } from '../../assets/codex/NeedleGlassSignatureGeometry.js';
 import {
   createNeedleGlassBodyMaterial,
   createNeedleGlassLensMaterial,
@@ -12,7 +13,9 @@ import {
   createNeedleGlassVoiceMaterial,
   createNeedleGlassDetailMaterial,
   createNeedleGlassTrailMaterial,
-  createNeedleGlassScarMaterial
+  createNeedleGlassScarMaterial,
+  createNeedleGlassGlassMaterial,
+  createNeedleGlassSheetMaterial
 } from '../../materials/codex/NeedleGlassMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -49,6 +52,32 @@ const _up = new Vector3(0, 1, 0);
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
+/** Sections the needle can be built of (and shards it breaks into). */
+const MAX_SEG = 12;
+/** Big shards that can burst out at the far stop. */
+const MAX_CLUSTER = 7;
+const MAX_GLASS = MAX_SEG + 1 + MAX_CLUSTER;
+const TAU = Math.PI * 2;
+const _o = new Object3D();
+const _q = new Quaternion();
+const _qa = new Quaternion();
+const _qb = new Quaternion();
+const _hinge = new Vector3();
+const _tip = new Vector3();
+const _axis = new Vector3();
+const _a = new Vector3();
+const _p0 = new Vector3();
+const _p1 = new Vector3();
+const _g = new Vector3();
+const _tilt = new Vector3();
+const _s0 = new Vector3();
+const _s1 = new Vector3();
+
+/** Stable 0..1 dice from a seed and two indices. */
+function dice(seed, i, k) {
+  const h = Math.sin(seed * 91.7 + i * 12.9898 + k * 78.233) * 43758.5453;
+  return h - Math.floor(h);
+}
 
 /**
  * NEEDLE GLASS — crystal, line cast.
@@ -75,6 +104,35 @@ const MAX_MARKS = 12;
  *      element's look over `markTime` and it sheds motes for `markLife`.
  *
  * The cast leaves the fist in a flare of sparks (`handFlare`, `handSparks`).
+ *
+ * ## The needle (upgrade pass — the cast's own silhouette)
+ *
+ * The template body, voice, lens, rig (the stray white arc), pieces, strip
+ * field, ribbon, scar and wake are off by default (their opacity / count keys
+ * are 0). The spell's noun is now a needle of dark smoky amethyst glass
+ * (`createNeedleGlassPrismGeometry` sections, `createNeedleGlassGlassMaterial`:
+ * opaque, glossy, `LAYER.WORLD`, shadows; the light is cut into its arrises
+ * and refracted bands), and the glass it leaves on the floor
+ * (`createNeedleGlassSheetMaterial`):
+ *
+ *  - **travel** — the needle grows out of a hinge stone at the hand and runs
+ *    down the line with its point on the head, `needleSegments` tapering
+ *    sections joined by lit seams, the point swinging a little either side of
+ *    the line as it goes (`needleSway`, well inside `hitRadius`). Under it the
+ *    floor turns to a strip of crazed glass. Hits are unchanged: bodies at the
+ *    head are cut as it passes, thrown along the sweeping blow.
+ *  - **impact** — the point drives into the floor at the end (`plunge*`).
+ *  - **the swing** — then, hinged at the hand, the whole needle swings across
+ *    the cast (`swingShare` × `sweep`), overshooting and settling at the far
+ *    stop; the sheet follows it, a filled, hinge-centred sector of glass.
+ *  - **the shatter (far side)** — at the far stop it breaks: every section
+ *    hops free and lands standing as a shard (`shard*`), a cluster of big
+ *    shards bursts out where the point was (`cluster*`), glass chips and pale
+ *    sparks fly, the camera punches and the light flares — never white.
+ *  - **linger** — the shards stand cooling, refracted light sliding across
+ *    their facets, and settle and lean into the floor; the sheet's seams cool.
+ *  - **exit** — from `exitFrom` the shards crumble into the floor in chips
+ *    and the sheet breaks up pane by pane.
  *
  * Every metre, rate and colour is read from `settings.needleglass` each frame.
  * A cast only captures a seed and an integrated spin.
@@ -159,6 +217,282 @@ export class NeedleGlassAbility extends Ability {
     this.trail = new LineTrail(TWIST, this.trailMaterial, this.scarMaterial);
     this.trail.onWake = (point, lane, s) => this._wake(point, lane, s);
     this.group.add(this.trail.scarMesh, this.trail.trailMesh);
+    this._buildGlass();
+  }
+
+  /** The needle, its shards and the swept sheet — the cast's own hero. */
+  _buildGlass() {
+    this.prismGeometry = createNeedleGlassPrismGeometry();
+    this.glassTaper = new InstancedBufferAttribute(new Float32Array(MAX_GLASS), 1);
+    this.glassFresh = new InstancedBufferAttribute(new Float32Array(MAX_GLASS), 1);
+    this.prismGeometry.setAttribute('aTaper', this.glassTaper);
+    this.prismGeometry.setAttribute('aFresh', this.glassFresh);
+    this.glassMaterial = createNeedleGlassGlassMaterial();
+    this.glass = new InstancedMesh(this.prismGeometry, this.glassMaterial, MAX_GLASS);
+    this.glass.count = 0;
+    this.glass.layers.set(LAYER.WORLD);
+    this.glass.castShadow = true;
+    this.glass.receiveShadow = true;
+    this.glass.customDepthMaterial = this.glassMaterial.userData.depth;
+    this.glass.frustumCulled = false;
+    this.glass.visible = false;
+    this.group.add(this.glass);
+    this.sheetGeometry = createNeedleGlassSheetGeometry();
+    this.sheetMaterial = createNeedleGlassSheetMaterial();
+    this.sheet = this._mesh(this.sheetGeometry, this.sheetMaterial, LAYER.VFX, 2);
+    this._sheetP = { hinge: new Vector3(), dir: new Vector3(0, 0, 1), side: new Vector3(1, 0, 0), reach: 1, swept: 0, heat: 1, erode: 0 };
+    this._shattered = false;
+    this._crumbled = false;
+  }
+
+  /** Seconds since the beat (−1 before it). */
+  _since(fadeT) {
+    if (fadeT < 0) return -1;
+    return fadeT < 1 ? fadeT * this.impactDuration : this.impactDuration + (fadeT - 1) * this.fadeDuration;
+  }
+
+  /** Seconds after the beat the needle shatters at its far stop. */
+  _shatterAt() {
+    const c = settings[ID];
+    const L = settings.global.lifetime;
+    return (c.plungeTime + c.swingDelay + c.swingTime + c.shatterDelay) * L;
+  }
+
+  /** The swing's angle at `since` seconds after the beat: across, overshooting, settling. */
+  _swingAngle(since) {
+    const c = settings[ID];
+    const L = settings.global.lifetime;
+    if (since < 0) return 0;
+    const f = saturate((since - (c.plungeTime + c.swingDelay) * L) / Math.max(0.02, c.swingTime * L));
+    const sn = Math.sin(Math.PI * f);
+    return c.sweep * c.swingShare * (Easing.inOutCubic(f) + c.swingOvershoot * sn * sn * f);
+  }
+
+  /** The radius of the needle at s (0 hinge .. 1 point). */
+  _radiusAt(s) {
+    const c = settings[ID];
+    return c.needleBase * Math.pow(Math.max(0, 1 - s), Math.max(0.05, c.needleTaper));
+  }
+
+  /**
+   * Where the hinge and the point are at `since` (−1 = in flight): the hinge at
+   * the hand, the point on the head (swaying) or, after the beat, plunged and
+   * swung across on the hinge.
+   */
+  _needleEnds(since, hinge, tip) {
+    const c = settings[ID];
+    const L = settings.global.lifetime;
+    hinge.copy(this.origin).addScaledVector(this.direction, c.handForward).addScaledVector(this.side, c.handSide).setY(c.handHeight);
+    if (since < 0) {
+      this.pointAt(this.u, tip);
+      const reach = Math.max(0, this.front - c.handForward);
+      tip.addScaledVector(this.side, c.needleSway * Math.sin(this.age * c.needleSwayRate) * saturate(reach / 4));
+      tip.y = c.needleTipHeight;
+      if (tip.distanceTo(hinge) < 0.4) tip.copy(hinge).addScaledVector(this.direction, 0.4);
+      return;
+    }
+    this.pointAt(1, tip);
+    const plunge = Easing.outCubic(saturate(since / Math.max(0.02, c.plungeTime * L)));
+    const phi = this._swingAngle(since);
+    const dx = tip.x - hinge.x;
+    const dz = tip.z - hinge.z;
+    const along = dx * this.direction.x + dz * this.direction.z;
+    const across = dx * this.side.x + dz * this.side.z;
+    const al = along * Math.cos(phi) - across * Math.sin(phi);
+    const ac = along * Math.sin(phi) + across * Math.cos(phi);
+    tip.copy(hinge).addScaledVector(this.direction, al).addScaledVector(this.side, ac);
+    tip.y = c.needleTipHeight * (1 - plunge) - c.plungeDepth * plunge;
+  }
+
+  /** Pose section k of n of the needle between hinge and point into `_o` (scale and taper too). */
+  _section(k, n, hinge, tip) {
+    const c = settings[ID];
+    _a.subVectors(tip, hinge);
+    const D = Math.max(0.05, _a.length());
+    _a.divideScalar(D);
+    const s0 = k / n;
+    const s1 = (k + 1) / n;
+    const r0 = Math.max(0.01, this._radiusAt(s0));
+    const segLen = (D / n) * (1 - c.needleGap);
+    _o.position.copy(hinge).addScaledVector(_a, D * s0);
+    _o.quaternion.setFromUnitVectors(_up, _a);
+    _o.scale.set(r0, segLen, r0);
+    return k === n - 1 ? 0 : this._radiusAt(s1) / r0;
+  }
+
+  /** Write the current `_o` as glass instance i. */
+  _put(i, taper, fresh) {
+    _o.updateMatrix();
+    this.glass.setMatrixAt(i, _o.matrix);
+    this.glassTaper.array[i] = taper;
+    this.glassFresh.array[i] = fresh;
+  }
+
+  /**
+   * Pose the needle (or its shards) and the sheet this frame. Presentation only.
+   *
+   * @param {number} fadeT -1 in travel; the onFade clock (0..2) after the beat
+   */
+  _poseGlass(fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const L = g.lifetime;
+    const n = Math.max(1, Math.min(MAX_SEG, Math.round(c.needleSegments)));
+    const since = this._since(fadeT);
+    const shatterAt = this._shatterAt();
+    const broken = since >= shatterAt;
+    const exit = fadeT > c.exitFrom ? Easing.inOutCubic(saturate((fadeT - c.exitFrom) / Math.max(0.05, 2 - c.exitFrom))) : 0;
+    const total = this.impactDuration + this.fadeDuration;
+    let count = 0;
+    this._needleEnds(since, _hinge, _tip);
+    if (!broken) {
+      // The needle, whole: sections hinge to point, the point hottest.
+      const grow = Easing.outCubic(saturate(this.age / Math.max(0.02, c.needleGrow)));
+      if (grow < 1) _tip.lerpVectors(_hinge, _tip, grow);
+      const swinging = since >= 0 ? 0.5 + 0.5 * Math.sin(Math.PI * saturate(since / Math.max(0.05, shatterAt))) : 0;
+      for (let k = 0; k < n; k++) {
+        const taper = this._section(k, n, _hinge, _tip);
+        this._put(count++, taper, 0.35 + 0.55 * ((k + 1) / n) + 0.5 * swinging);
+      }
+      // The hinge stone at the hand: a short point turned back, so the needle is double-terminated.
+      _a.subVectors(_tip, _hinge).normalize().multiplyScalar(-1);
+      _o.position.copy(_hinge);
+      _o.quaternion.setFromUnitVectors(_up, _a);
+      const r0 = Math.max(0.01, this._radiusAt(0));
+      _o.scale.set(r0, c.hingeSize, r0);
+      this._put(count++, 0, 0.6);
+    } else {
+      // Shattered: each section hops free and stands as a shard where it fell.
+      const local = since - shatterAt;
+      const f = saturate(local / Math.max(0.02, c.shardFly * L));
+      const settle = saturate((local - c.shardFly * L) / Math.max(0.1, total - shatterAt - c.shardFly * L));
+      const fresh = 0.3 + 1.2 * Math.exp(-local / Math.max(0.05, c.glassCool * L));
+      for (let k = 0; k < n; k++) {
+        const taper0 = this._section(k, n, _hinge, _tip);
+        _s0.copy(_o.position);
+        _qa.copy(_o.quaternion);
+        const len0 = _o.scale.y;
+        const w0 = _o.scale.x;
+        // Where it stands: under the middle of its section, scattered a little off the line.
+        _g.copy(_s0).addScaledVector(_a, len0 * 0.5);
+        _g.addScaledVector(this.side, (dice(this._seed, k, 1) - 0.5) * 0.6).addScaledVector(this.direction, (dice(this._seed, k, 2) - 0.5) * 0.4);
+        _g.y = -0.08 - c.shardSettle * settle - 0.6 * exit;
+        const h = Math.min(c.shardMaxHeight, Math.max(0.45, len0 * c.shardHeight)) * (1 - exit);
+        const w = Math.max(c.shardMinWidth, w0 * 1.15);
+        const ta = dice(this._seed, k, 3) * TAU;
+        _tilt.set(Math.cos(ta), 0, Math.sin(ta));
+        _axis.crossVectors(_up, _tilt).normalize();
+        _qb.setFromAxisAngle(_axis, (c.shardTilt * (0.4 + 0.6 * dice(this._seed, k, 4)) + c.shardLean * settle) * (k % 2 === 0 ? 1 : -1));
+        _q.setFromAxisAngle(_up, dice(this._seed, k, 5) * TAU);
+        _qb.multiply(_q);
+        const e = Easing.outCubic(f);
+        _o.position.lerpVectors(_s0, _g, e);
+        _o.position.y += c.shardHop * 4 * f * (1 - f) * (0.6 + 0.6 * dice(this._seed, k, 6));
+        _o.quaternion.copy(_qa).slerp(_qb, e);
+        _o.scale.set(w0 + (w - w0) * e, len0 + (h - len0) * e, w0 + (w - w0) * e);
+        if (_o.scale.y < 0.02) continue;
+        this._put(count++, taper0 + (c.shardPoint - taper0) * e, fresh);
+      }
+      // The cluster bursting out where the point stopped.
+      const K = Math.max(0, Math.min(MAX_CLUSTER, Math.round(c.clusterShards)));
+      _p1.copy(_tip).setY(0);
+      for (let k = 0; k < K; k++) {
+        const t = local - k * 0.03;
+        if (t <= 0) continue;
+        const pop = Easing.outBack(saturate(t / 0.2));
+        const h = c.clusterHeight * (k === 0 ? 1 : 0.5 + 0.4 * dice(this._seed, k, 7)) * pop * (1 - exit) * (1 - 0.15 * settle);
+        if (h < 0.02) continue;
+        const ang = (k / Math.max(1, K)) * TAU + dice(this._seed, 9, k) * 0.8;
+        _tilt.set(Math.cos(ang), 0, Math.sin(ang));
+        _axis.crossVectors(_up, _tilt).normalize();
+        _o.position.copy(_p1).addScaledVector(_tilt, k === 0 ? 0 : 0.3 + 0.25 * dice(this._seed, k, 8));
+        _o.position.y = -0.12 - 0.5 * exit;
+        _o.quaternion.setFromAxisAngle(_axis, k === 0 ? 0.1 : c.clusterSplay * (0.7 + 0.5 * dice(this._seed, k, 10)));
+        _q.setFromAxisAngle(_up, dice(this._seed, k, 11) * TAU);
+        _o.quaternion.multiply(_q);
+        const w = c.clusterWidth * (k === 0 ? 1 : 0.6 + 0.3 * dice(this._seed, k, 12)) * Math.min(1, pop + 0.2);
+        _o.scale.set(w, h, w);
+        this._put(count++, c.shardPoint, fresh * 1.1);
+      }
+    }
+    this.glass.count = count;
+    this.glass.instanceMatrix.needsUpdate = true;
+    this.glassTaper.needsUpdate = true;
+    this.glassFresh.needsUpdate = true;
+    this.glass.visible = count > 0;
+    this.glassMaterial.userData.sync();
+    // The sheet: a strip under the needle in flight, then the swept sector.
+    const p = this._sheetP;
+    p.hinge.copy(_hinge).setY(0);
+    p.dir.copy(this.direction);
+    p.side.copy(this.side);
+    const reachNow = since < 0 ? Math.max(0.3, this.front - c.handForward) : Math.max(0.3, this.length - c.handForward);
+    p.reach = reachNow + (since < 0 ? 0 : 0.6);
+    p.swept = since < 0 ? 0 : this._swingAngle(Math.min(since, shatterAt));
+    p.heat = since < 0 ? 1 : 0.35 + 0.65 * Math.exp(-since / Math.max(0.05, c.glassCool * 2 * L));
+    p.erode = exit;
+    this.sheetMaterial.userData.sync(p);
+    this.sheet.position.copy(p.hinge).setY(0.03);
+    const size = 2 * (p.reach + 1.5);
+    this.sheet.scale.set(size, 1, size);
+    this.sheet.visible = c.sheetOpacity > 0.01 && exit < 0.999;
+  }
+
+  /** The far stop: the needle breaks — glass chips and pale sparks along it, a crack, a punch. */
+  _shatter() {
+    const c = settings[ID];
+    const g = settings.global;
+    this._needleEnds(this._shatterAt(), _hinge, _tip);
+    const chips = Math.round(c.shatterChips * g.particleCount * g.explosionIntensity);
+    const sparks = Math.round(c.shatterSparks * g.particleCount);
+    const spots = 4;
+    for (let k = 0; k < spots; k++) {
+      _pos.lerpVectors(_hinge, _tip, (k + 0.5) / spots + 0.12);
+      _pos.y = Math.max(0.2, _pos.y);
+      if (chips > 0) {
+        this._fillEmit(_pos, 0.35, _up, c.chipSpeed * 1.2, 0.85, c.chipSize * 1.6, c.chipLife * 1.3, 9);
+        this.chips.emit(Math.ceil(chips / spots), _emit);
+      }
+      if (sparks > 0) {
+        this._fillEmit(_pos, 0.25, _up, c.streakSpeed, 0.9, 0.06, c.streakLife * 1.3, 2);
+        this.streaks.emit(Math.ceil(sparks / spots), _emit);
+      }
+    }
+    _pos.copy(_tip).setY(0);
+    this.ctx.decals.spawn(DecalType.CRACK, _pos, {
+      radius: 1.6,
+      life: c.groundLife * g.lifetime,
+      width: 0.08,
+      intensity: 0.7,
+      colorA: getColor(c.colorGlassDeep),
+      colorB: getColor(c.colorGlassBody),
+      height: 0.034
+    });
+    this.ctx.decals.spawn(DecalType.FROST, _pos, {
+      radius: 1.4,
+      life: c.groundLife * g.lifetime,
+      width: 0.5,
+      intensity: 0.8,
+      colorA: getColor(c.colorSheet),
+      colorB: getColor(c.colorSheetSeam),
+      height: 0.028
+    });
+    this.ctx.shake.add(c.shatterShake * g.cameraShake * g.explosionIntensity, 5, 20);
+    this.lightBoost += c.shatterLight * g.explosionIntensity;
+  }
+
+  /** The exit: every shard crumbles into the floor in chips. */
+  _crumble() {
+    const c = settings[ID];
+    const g = settings.global;
+    const m = Math.round(c.crumbleChips * g.particleCount);
+    if (m <= 0) return;
+    const n = Math.max(1, Math.min(MAX_SEG, Math.round(c.needleSegments)));
+    for (let k = 0; k < n; k++) {
+      _pos.lerpVectors(_hinge, _tip, (k + 0.5) / n).setY(0.5);
+      this._fillEmit(_pos, 0.3, _up, c.chipSpeed * 0.6, 0.7, c.chipSize * 1.2, c.chipLife, 6);
+      this.chips.emit(m, _emit);
+    }
   }
 
   _mesh(geometry, material, layer, order) {
@@ -234,6 +568,11 @@ export class NeedleGlassAbility extends Ability {
     this.moteEmitter.reset();
     this.detail.reseed(this._seed);
     this.trail.reset();
+    this._shattered = false;
+    this._crumbled = false;
+    this.glass.count = 0;
+    this.glass.visible = false;
+    this.sheet.visible = false;
     this.detail.hide();
     this.rig.hide();
     this.body.visible = false;
@@ -366,14 +705,14 @@ export class NeedleGlassAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
-    this.trail.show(this.isActive);
+    this.trail.show(this.isActive && (c.trailOpacity > 0.01 || c.scarOpacity > 0.01));
     this.detail.update(TWIST, ZONE, st, c, this.age);
     this.rig.update(st, c, this.age);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
-    this.body.visible = show;
-    this.voice.visible = show;
+    this.body.visible = show && c.bodyOpacity > 0.01;
+    this.voice.visible = show && c.voiceOpacity > 0.01;
     this.lens.visible = show && c.lensWarp > 0.01;
-    this.ground.visible = st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
+    this.ground.visible = c.groundOpacity > 0.01 && st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
     this.position.copy(_focus);
     this.position.y = c.height * 0.45;
   }
@@ -781,6 +1120,7 @@ export class NeedleGlassAbility extends Ability {
     this._shed(dt, 0.35 + 0.65 * this._state.grow);
     this.trail.tick(dt, this._state.along, this._state, c.wakeSpacing);
     if (WHEN === 'travel' || WHEN === 'part' || WHEN === 'late') this._strike(false);
+    this._poseGlass(-1);
     this._updateMarks(dt);
     this.ctx.shake.rumble(0.035 * c.impactShake * g.cameraShake, dt);
   }
@@ -800,6 +1140,15 @@ export class NeedleGlassAbility extends Ability {
     this._shed(dt, fade * 0.7);
     this.trail.tick(dt, 1, this._state, c.wakeSpacing);
     if (WHEN === 'return') this._strike(false);
+    this._poseGlass(t);
+    if (!this._shattered && this._since(t) >= this._shatterAt()) {
+      this._shattered = true;
+      this._shatter();
+    }
+    if (!this._crumbled && t > c.exitFrom) {
+      this._crumbled = true;
+      this._crumble();
+    }
     if (!this._settled && t > c.aftershockAt) {
       this._settled = true;
       this._aftershock();
@@ -823,9 +1172,16 @@ export class NeedleGlassAbility extends Ability {
     this.detail.hide();
     this.rig.hide();
     this.trail.hide();
+    this.glass.visible = false;
+    this.sheet.visible = false;
   }
 
   dispose() {
+    this.glass.dispose();
+    this.prismGeometry.dispose();
+    this.glassMaterial.dispose();
+    this.sheetGeometry.dispose();
+    this.sheetMaterial.dispose();
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();
@@ -1032,6 +1388,69 @@ export function buildEditor(gui, c, Editor) {
   R(trail, c, 'wakeRadius', 0, 4, 0.01, 'wake decal (m)');
   R(trail, c, 'wakeLife', 0.05, 6, 0.05, 'wake life (s)');
   R(trail, c, 'wakeChips', 0, 40, 1, 'wake chips');
+
+  const needle = folder.addFolder('15 · The needle');
+  R(needle, c, 'needleSegments', 1, 12, 1, 'sections');
+  R(needle, c, 'needleBase', 0.02, 1.5, 0.01, 'radius at the hinge (m)');
+  R(needle, c, 'needleTaper', 0.1, 2, 0.01, 'taper');
+  R(needle, c, 'needleGap', 0, 0.3, 0.005, 'seams');
+  R(needle, c, 'needleTipHeight', 0, 3, 0.01, 'point height (m)');
+  R(needle, c, 'needleSway', 0, 1.1, 0.01, 'point sway (m)');
+  R(needle, c, 'needleSwayRate', 0, 30, 0.1, 'sway rate');
+  R(needle, c, 'hingeSize', 0, 2, 0.01, 'hinge stone (m)');
+  R(needle, c, 'needleGrow', 0.02, 1, 0.01, 'leaves the hand in (s)');
+  R(needle, c, 'plungeDepth', 0, 2, 0.01, 'plunge (m)');
+  R(needle, c, 'plungeTime', 0.02, 0.5, 0.01, 'plunge (s)');
+  R(needle, c, 'swingShare', 0, 1.5, 0.01, 'swing (× sweep)');
+  R(needle, c, 'swingDelay', 0, 0.5, 0.01, 'swings after (s)');
+  R(needle, c, 'swingTime', 0.05, 1.5, 0.01, 'swing (s)');
+  R(needle, c, 'swingOvershoot', 0, 0.6, 0.01, 'overshoot');
+
+  const shatter = folder.addFolder('16 · The shatter');
+  R(shatter, c, 'shatterDelay', 0, 0.6, 0.01, 'at the stop for (s)');
+  R(shatter, c, 'shardFly', 0.02, 1, 0.01, 'shards land in (s)');
+  R(shatter, c, 'shardHop', 0, 3, 0.01, 'hop (m)');
+  R(shatter, c, 'shardHeight', 0.2, 4, 0.01, 'height (× section)');
+  R(shatter, c, 'shardMaxHeight', 0.2, 5, 0.01, 'tallest (m)');
+  R(shatter, c, 'shardMinWidth', 0.02, 1, 0.01, 'thinnest (m)');
+  R(shatter, c, 'shardPoint', 0, 1, 0.01, 'top (× root)');
+  R(shatter, c, 'shardTilt', 0, 1.2, 0.01, 'lean (rad)');
+  R(shatter, c, 'shardSettle', 0, 1.5, 0.01, 'sinks (m)');
+  R(shatter, c, 'shardLean', 0, 1, 0.01, 'leans over (rad)');
+  R(shatter, c, 'clusterShards', 0, 7, 1, 'far-stop shards');
+  R(shatter, c, 'clusterHeight', 0, 5, 0.05, 'their height (m)');
+  R(shatter, c, 'clusterWidth', 0.02, 1.5, 0.01, 'their radius (m)');
+  R(shatter, c, 'clusterSplay', 0, 1.4, 0.01, 'splay (rad)');
+  R(shatter, c, 'shatterChips', 0, 200, 1, 'chips');
+  R(shatter, c, 'shatterSparks', 0, 200, 1, 'sparks');
+  R(shatter, c, 'shatterShake', 0, 2, 0.01, 'camera punch');
+  R(shatter, c, 'shatterLight', 0, 40, 0.5, 'light punch');
+  R(shatter, c, 'exitFrom', 1, 1.95, 0.01, 'crumbles from');
+  R(shatter, c, 'crumbleChips', 0, 60, 1, 'crumble chips');
+
+  const glass = folder.addFolder('17 · The glass');
+  R(glass, c, 'glassGlow', 0, 8, 0.05, 'glow');
+  R(glass, c, 'glassEdge', 0.005, 0.4, 0.005, 'arris width');
+  R(glass, c, 'glassRefract', 0, 3, 0.01, 'refracted bands');
+  R(glass, c, 'glassRefractScale', 0.1, 12, 0.1, 'band scale');
+  R(glass, c, 'glassCool', 0.05, 4, 0.05, 'cools in (s)');
+  R(glass, c, 'glassRim', 0, 3, 0.01, 'rim');
+  R(glass, c, 'glassRough', 0, 1, 0.01, 'roughness');
+  R(glass, c, 'glassMetal', 0, 1, 0.01, 'metalness');
+  glass.addColor(c, 'colorGlass').name('glass');
+  glass.addColor(c, 'colorGlassCore').name('core');
+  glass.addColor(c, 'colorGlassTint').name('tint');
+  glass.addColor(c, 'colorGlassBody').name('body');
+  glass.addColor(c, 'colorGlassDeep').name('deep');
+
+  const sheet = folder.addFolder('18 · The swept sheet');
+  R(sheet, c, 'sheetOpacity', 0, 1.5, 0.01, 'opacity');
+  R(sheet, c, 'sheetGlow', 0, 4, 0.05, 'seam glow');
+  R(sheet, c, 'sheetCells', 0.2, 6, 0.05, 'panes / m');
+  R(sheet, c, 'sheetStrip', 0, 4, 0.05, 'strip half-width (m)');
+  R(sheet, c, 'sheetInner', 0, 4, 0.05, 'bare round the hinge (m)');
+  sheet.addColor(c, 'colorSheet').name('sheet');
+  sheet.addColor(c, 'colorSheetSeam').name('seams');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

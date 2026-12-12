@@ -103,7 +103,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = 1.0 - snoise01(vWorld * 9.00 + vec3(0.0, uTime * 0.57, uSeed * 2.39));
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC * 0.35, uColorA, carved);
     col += uColorB * (1.0 - carved) * 0.15;
     col *= 1.0 + uPhrase * 0.18;
@@ -867,11 +867,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = (1.0 - grain) * smoothstep(0.7, 0.0, x) * 0.5;
+    float seam = (1.0 - grain) * (1.0 - smoothstep(0.0, 0.7, x)) * 0.5;
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
