@@ -56,10 +56,12 @@ export function finishEye(material, quality = 'high') {
     ['#include <lights_fragment_end>', `{
       vec3 ev = normalize(vViewPosition), en = normalize(vNormal);
       vec3 rr = reflect(-ev, en);
-      // a soft key above and to the side of the camera, as a studio or sky would put in every eye
-      float catchL = pow(max(dot(rr, normalize(vec3(-.35, .55, .76))), 0.), 900.);
+      // a key beside the camera, as a studio or the sky puts in every eye: a small disc with a crisp edge, not a
+      // soft blob, under a faint halo, held below white so it never blooms into a smear
+      float ca = dot(rr, normalize(vec3(-.3, .06, .95)));
+      float catchL = smoothstep(.962, .975, ca) * .9 + pow(max(ca, 0.), 120.) * .08;
       float film = pow(1. - clamp(dot(en, ev), 0., 1.), 4.);
-      reflectedLight.directSpecular += vec3(1., .98, .95) * catchL * .9 + vec3(.012, .013, .015) * film;
+      reflectedLight.directSpecular += vec3(1., .98, .95) * catchL + vec3(.012, .013, .015) * film;
     }`],
   ]);
   return withRim(material);

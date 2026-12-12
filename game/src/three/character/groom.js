@@ -14,7 +14,7 @@ import { finishSkin, finishEye, finishHeadPart } from '../char-material-skin.js'
 import { probeRim } from '../char-material-rim.js';
 import { inlayPulse } from '../char-material-model.js';
 import { profileFor, sheetProfile, sheetHeadSize } from './profiles.js';
-import { buildHead, skinMaterial, eyeMaterial } from './head.js';
+import { buildHead, skinMaterial, eyeMaterial, hairlineOf, EYE, EYE_SHEET_R } from './head.js';
 import { buildGroom, hairMaterial, leafTufts } from './hair.js';
 import { buildGear, gearCoverage } from './gear.js';
 import { recipeFor } from './sheets/recipes/index.js';
@@ -26,7 +26,8 @@ const kits = new Map();
 const culled = new WeakMap();
 
 function kitFor(key, H, quality, identity = '', sheet = false) {
-  const profile = sheet ? sheetProfile(profileFor(key, identity)) : profileFor(key, identity);
+  const hairPart = sheet ? recipeFor(key)?.parts?.find((p) => p.use === 'hair') : null;
+  const profile = sheet ? { ...sheetProfile(profileFor(key, identity)), hairline: hairlineOf(hairPart) } : profileFor(key, identity);
   const id = `${key}|${profile.variant ?? 'hero'}|${H.toFixed(3)}|${quality}|${sheet ? 'sheet' : ''}`;
   if (kits.has(id)) return kits.get(id);
   const head = buildHead(profile, H, quality);
@@ -137,9 +138,15 @@ export function applyGroom(body, desc, quality = 'high', wears = null) {
     ? applySheetPortrait(sculptMaterial, recipeFor(key)?.sheet, H)
     : applyReferenceFace(sculptMaterial, key, H);
   probeRim(add(kit.head.skinGeo, finishSkin(skin, q)));
-  const eyeMat = finishEye(own(eyeMaterial(prof.eye, new Vector3(), prof.sheet ? 1.3 * (prof.irisScale ?? 1) : 1)), q);
+  const eyeR = prof.sheet ? EYE_SHEET_R : EYE.r, aperture = [(prof.eyeW ?? (prof.sheet ? .056 : .043)) / eyeR, (prof.eyeOpen ?? .014) / eyeR, prof.eyeTilt ?? .1];
+  const eyeMat = finishEye(own(eyeMaterial(prof.eye, new Vector3(), prof.sheet ? 1.3 * (prof.irisScale ?? 1) : 1, aperture)), q);
   const eyeMeshes=[];
-  for (const e of kit.head.eyes) { const m = add(e.geo, eyeMat, { shadow: false }); m.position.copy(e.center);eyeMeshes.push(m); }
+  // The outer corner is lifted on both sides: the lid line's tilt flips sign from one eye to the other.
+  for (const e of kit.head.eyes) {
+    let mat = eyeMat;
+    if (e.center.x < 0) { mat = own(eyeMat); const prev = mat.onBeforeCompile; mat.onBeforeCompile = (shader, r) => { prev.call(mat, shader, r); shader.uniforms.csEyeA.value = shader.uniforms.csEyeA.value.clone().setZ(-aperture[2]); }; }
+    const m = add(e.geo, mat, { shadow: false }); m.position.copy(e.center); eyeMeshes.push(m);
+  }
   const lidMeshes=kit.head.lids.map(geo=>add(geo,skin));
   const hairColor = prof.hair?.color ?? '#141012';
   const ownHair = wears?.hair !== false, ownGear = wears?.gear !== false;

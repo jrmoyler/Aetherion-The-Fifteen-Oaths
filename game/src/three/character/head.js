@@ -303,21 +303,47 @@ const SHEET_SKIN_GLSL = /* glsl */`
   roughnessFactor-=clamp(tz,0.,1.)*.22;
   float warm=exp(-csP2(q.x/.045)-csP2((q.y+.165)/.04))*front;
   diffuseColor.rgb*=mix(vec3(1.),vec3(1.1,.9,.86),warm*.5);
+  // --- contact shadow under the hairline (sheets/hair.js line()): hair sits on the scalp and shades the skin
+  // just below its edge, so the hair grows out of the head instead of resting on it like a cap ---
+  float ha=abs(atan(q.x,q.z));
+  float hf=csHair.x+csHair.y*exp(-csP2((ha-.62)/.3))-.05*smoothstep(.45,1.,ha);
+  float hl=mix(mix(hf,csHair.z,smoothstep(.75,1.2,ha)),mix(csHair.z-.12,csHair.w,smoothstep(1.6,2.5,ha)),smoothstep(1.2,1.6,ha));
+  float earM=smoothstep(.312,.335,ax)*(1.-smoothstep(.08,.13,q.y));
+  float hairOcc=csHairK*(1.-smoothstep(-.012,.085,hl-q.y))*(1.-earM);
+  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.4,.38),hairOcc*.8);
+  csH-=hairOcc*.35;
+  // skin sheen is uneven: oilier on the forehead, nose and cheekbones, drier at the jaw and the cheeks' hollows
+  roughnessFactor+=mottle*.07+.06*smoothstep(-.15,-.4,q.y)-.06*exp(-csP2((ax-.19)/.06)-csP2((q.y+.04)/.05))*front;
 `;
 const SSS_GLSL = /* glsl */`
+// thin, blood-filled parts: the ears and the nose's tip and wings let light through
+float cmThin=smoothstep(.312,.34,ax)*(1.-smoothstep(.09,.14,q.y))+.55*exp(-csP2(q.x/.075)-csP2((q.y+.19)/.045))*smoothstep(.3,.42,q.z);
 #if NUM_DIR_LIGHTS > 0
 for(int i=0;i<NUM_DIR_LIGHTS;i++){
   vec3 L=directionalLights[i].direction; float nl=dot(normal,L);
   // wrapped diffuse minus Lambert: the light that scatters through the skin past the terminator
-  float w=max(0.,(nl+.6)/1.6)-max(0.,nl);
-  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*vec3(.95,.34,.24)*w*.62;
-  // and a little blood-warm bleed on the lit side so faces never read as grey clay
-  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*vec3(.12,.03,.01)*max(0.,nl);
+  float w=max(0.,(nl+.55)/1.55)-max(0.,nl);
+  // and the red band right at the terminator, where the scattered light is all blood
+  float term=exp(-csP2((nl-.03)/.13));
+  float trans=pow(clamp(dot(-L,normalize(vViewPosition))*.6+.4,0.,1.),3.);
+  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*(vec3(.8,.3,.2)*w*.42+vec3(.3,.07,.03)*term*.3
+    +vec3(.06,.016,.006)*max(0.,nl)+vec3(1.,.26,.14)*cmThin*(trans*.7+w*.6+.12*max(0.,nl)));
 }
 #endif
-// skin never takes the ambient's grey: blood under the epidermis warms the fill light
-reflectedLight.indirectDiffuse*=vec3(1.1,.96,.92);
+// skin never takes the ambient's grey: blood under the epidermis warms the fill light, most in the thin parts
+reflectedLight.indirectDiffuse*=vec3(1.1,.96,.92)+vec3(.12,-.02,-.04)*cmThin;
 `;
+
+/**
+ * The hairline of a sheet hero's hair part (sheets/hair.js: fringe, temple, sideLine, nape) and how dense the
+ * hair at it is, for the contact shadow it casts on the skin. Bald heads and hooded heroes get none.
+ */
+export function hairlineOf(part) {
+  if (!part || part.use !== 'hair') return null;
+  const style = part.style ?? 'spiky';
+  const k = style === 'none' ? 0 : style === 'buzz' ? .35 : part.fade ? .55 : ['coils', 'cornrows', 'twists'].includes(style) ? .8 : 1;
+  return k ? { line: [part.fringe ?? .3, part.temple ?? 0, part.sideLine ?? .13, part.nape ?? -.3], k } : null;
+}
 
 const skinMaterialCache = new Map();
 const lookOf = (profile) => {
@@ -329,14 +355,14 @@ const lookOf = (profile) => {
   };
 };
 export function skinMaterial(profile, H, origin) {
-  const key = `${profile.skin}|${profile.age}|${profile.sex}|${profile.sheet ? 'sheet' + JSON.stringify([profile.look, profile.face, profile.eyeOpen, profile.eyeW, profile.eyeTilt, profile.stubble]) : ''}|${profile.hair?.color}|${H.toFixed(4)}|${origin.toArray().map(v => v.toFixed(4)).join(',')}`;
+  const key = `${profile.skin}|${profile.age}|${profile.sex}|${profile.sheet ? 'sheet' + JSON.stringify([profile.look, profile.face, profile.eyeOpen, profile.eyeW, profile.eyeTilt, profile.stubble, profile.hairline]) : ''}|${profile.hair?.color}|${H.toFixed(4)}|${origin.toArray().map(v => v.toFixed(4)).join(',')}`;
   if (skinMaterialCache.has(key)) return skinMaterialCache.get(key);
   // Sheet heroes: skin albedo is brought down out of the tone-mapper's shoulder, where a bright face lost all
   // of its modelling and read as a pale blank.
   const base = new Color(profile.skin); if (profile.sheet) base.multiplyScalar(SHEET_SKIN_LEVEL);
   const m = new MeshPhysicalMaterial({
-    color: base, roughness: .5, metalness: 0, specularIntensity: .5, specularColor: new Color('#fff6f0'),
-    sheen: profile.sheet ? .14 : .2, sheenRoughness: .55, sheenColor: base.clone().lerp(new Color('#ff7a5a'), .55).multiplyScalar(.6),
+    color: base, roughness: .47, metalness: 0, specularIntensity: .55, specularColor: new Color('#fff6f0'),
+    sheen: profile.sheet ? .07 : .2, sheenRoughness: .55, sheenColor: base.clone().lerp(new Color('#ff7a5a'), .55).multiplyScalar(.6),
   });
   m.name = 'skin';
   const stubble = profile.sex === 'm' && !profile.beard ? .55 : profile.beard ? .7 : 0;
@@ -356,15 +382,16 @@ export function skinMaterial(profile, H, origin) {
         csMake: { value: new Vector4(L.liner, L.shadow, L.blush, L.gloss) }, csShadowC: { value: new Color(...L.shadowColor) }, csCrease: { value: L.crease }, csGaunt: { value: P.gaunt ?? 0 },
         csSkinP: { value: new Vector4(L.freckles, L.frown, L.spots, 0) }, csStub: { value: new Vector4(L.stubble, L.stubbleLine, L.goatee, 0) },
         csStubC: { value: (L.stubbleColor ? new Color(L.stubbleColor) : L.hairC.clone()).multiplyScalar(.5).lerp(base, .22) },
+        csHair: { value: new Vector4(...(profile.hairline?.line ?? [.3, 0, .13, -.3])) }, csHairK: { value: profile.hairline?.k ?? 0 },
       });
-      decl += '\nuniform vec4 csEye,csBrowP,csFace,csLipP,csMake,csSkinP,csStub;\nuniform vec3 csBrow,csLipC,csShadowC,csStubC;\nuniform float csCrease,csGaunt;';
+      decl += '\nuniform vec4 csEye,csBrowP,csFace,csLipP,csMake,csSkinP,csStub,csHair;\nuniform vec3 csBrow,csLipC,csShadowC,csStubC;\nuniform float csCrease,csGaunt,csHairK;';
     } else {
       Object.assign(shader.uniforms, { csLip: { value: profile.sex === 'f' ? .75 : .45 }, csStubble: { value: stubble }, csBrow: { value: new Color(profile.hair?.color ?? '#1a1410').lerp(base, .25) }, csBrowArch: { value: profile.sex === 'f' ? .03 : .018 }, csOpen: { value: profile.eyeOpen ?? .014 } });
       decl += '\nuniform float csLip,csStubble,csBrowArch,csOpen;\nuniform vec3 csBrow;';
     }
     shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\n' + decl).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SSS_GLSL);
   };
-  if (profile.sheet) { const cacheKey = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => cacheKey() + '|sheet-face-7'; }
+  if (profile.sheet) { const cacheKey = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => cacheKey() + '|sheet-face-8'; }
   // Subsurface approximation: soften the terminator and lift red in shadow.
   m.userData.sss = true;
   skinMaterialCache.set(key, m);
@@ -384,7 +411,11 @@ const EYE_GLSL = /* glsl */`
   irisC*=mix(1.,.21,smoothstep(.40,.53,radial));
   float corners=smoothstep(.43,.82,abs(e.x));
   vec3 sclera=mix(vec3(.43,.37,.30),vec3(.29,.17,.14),corners);
-  float lidShade=mix(.63,1.,1.-smoothstep(-.25,.43,e.y));
+  // Lid shadow and occlusion: the upper lid and lashes overhang the eye and shade its top third, and the ball
+  // darkens into the corners and along the lid rims, so the eye sits in the socket instead of on the face.
+  float ap=abs(e.x)/csEyeA.x, ey=(e.y-csEyeA.z*e.x)/(csEyeA.y*(1.-.35*ap*ap*ap));
+  float rimD=length(vec2(ap,ey));
+  float lidShade=(1.-.62*smoothstep(-.35,1.,ey))*(1.-.45*smoothstep(.55,1.05,rimD));
   diffuseColor.rgb=mix(sclera,irisC,iris)*lidShade;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.004,.003,.002),pupil);
   // A small directional glint represents the corneal tear film; the physical
@@ -397,13 +428,14 @@ const EYE_GLSL = /* glsl */`
   roughnessFactor=.19;
 `;
 
-export function eyeMaterial(iris, center, k = 1) {
+/** @param aperture [eye width, opening, tilt * side] over the eyeball radius: where the lids cut the ball (lid shadow) */
+export function eyeMaterial(iris, center, k = 1, aperture = [.86, .23, .1]) {
   const m = new MeshPhysicalMaterial({ color: '#ffffff', roughness: .19, clearcoat: .38, clearcoatRoughness: .12, specularIntensity: .55, ior: 1.376 });
   m.name = 'eye';
   withSurface(m, 'hair', 0, EYE_GLSL);
   const prev = m.onBeforeCompile;
-  m.onBeforeCompile = (shader, r) => { prev(shader, r); shader.uniforms.csIris = { value: new Color(iris) }; shader.uniforms.csEc = { value: center.clone() }; shader.uniforms.csEyeK = { value: k }; shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\nuniform float csEyeK;\nuniform vec3 csIris,csEc;'); };
-  m.customProgramCacheKey = () => 'eye';
+  m.onBeforeCompile = (shader, r) => { prev(shader, r); shader.uniforms.csIris = { value: new Color(iris) }; shader.uniforms.csEc = { value: center.clone() }; shader.uniforms.csEyeK = { value: k }; shader.uniforms.csEyeA = { value: new Vector3(...aperture) }; shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\nuniform float csEyeK;\nuniform vec3 csIris,csEc,csEyeA;'); };
+  m.customProgramCacheKey = () => 'eye-2';
   return m;
 }
 
