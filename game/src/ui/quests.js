@@ -1,4 +1,6 @@
 // Quest tracker fed by `quest` events and PlayerState.quests.
+import { OATH_BY_ID } from '@shared/oaths.js';
+import { witnessRecord } from './witnessRecord.js';
 import { h, esc } from './dom.js';
 import { ICONS } from './icons.js';
 import { objectiveGuidance, trackedObjective } from './questNavigation.js';
@@ -24,10 +26,11 @@ export function createQuests(ui) {
     h('p', null, ui.touchMode
       ? 'Move with the left stick and drag the world to look. Target selects an enemy. Hold Attack for repeated strikes. Tap Dodge to evade. When an interaction appears, tap its prompt.'
       : 'WASD moves, Shift sprints and dragging with the right mouse button turns the camera. Tab targets, 1 attacks, 2–5 cast techniques, R casts your ultimate, C dodges and F interacts. On a controller, use the sticks to move and look, R3 to target, X to attack, B to dodge and D-pad right to interact.'));
+  const record = h('section', { class: 'ae-witness-record', hidden: true });
   const journalTasks = h('div');
   const journal = h('div', { class: 'ae-window ae-panel ae-journal', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Story journal' },
     h('div', { class: 'ae-titlebar' }, h('h2', null, 'Journal'), journalClose),
-    h('div', { class: 'ae-journal__body ae-scroll' }, journalObjective, controls, journalTasks));
+    h('div', { class: 'ae-journal__body ae-scroll' }, record, journalObjective, controls, journalTasks));
   const els = new Map();
   let tracked = null, elapsed = 0, journalSignature = '';
   ui.ctx.addUpdate?.((dt) => {
@@ -68,9 +71,20 @@ export function createQuests(ui) {
 
   function renderJournal() {
     const other = [...gs.quests.values()].filter(q => !q.done && q.id !== tracked?.id);
-    const signature = JSON.stringify([tracked?.id, tracked?.objective, tracked?.text, other.map(q => [q.id, q.title, q.text])]);
+    const { wardDecision, campaignStep, campaignComplete, oath } = gs.you || {};
+    const signature = JSON.stringify([wardDecision, campaignStep, campaignComplete, oath, tracked?.id, tracked?.objective, tracked?.text, other.map(q => [q.id, q.title, q.text])]);
     if (signature === journalSignature) return;
     journalSignature = signature;
+    const entry = witnessRecord(gs.you);
+    record.hidden = !entry;
+    if (entry) {
+      const home = OATH_BY_ID[oath];
+      const cell = (home?.index || 1) - 1;
+      const art = h('div', { class: 'ae-dossier__landscape', 'aria-hidden': 'true' });
+      art.style.backgroundPosition = (cell % 3) * 50 + '% ' + Math.floor(cell / 3) * 25 + '%';
+      record.replaceChildren(art, h('small', { class: 'ae-story-objective__chapter' }, entry.kicker),
+        h('h3', null, entry.title), h('p', null, entry.body));
+    }
     journalObjective.replaceChildren(
       h('small', { class: 'ae-story-objective__chapter' }, tracked?.chapter ? `${tracked.chapter} · ${tracked.storyStep} of ${tracked.storyTotal}` : 'Current objective'),
       h('h3', null, tracked?.objective || tracked?.waypoint?.label || tracked?.title || 'Explore the realms'),
@@ -91,7 +105,10 @@ export function createQuests(ui) {
       refresh();
       const moment = (o) => (ui.notify?.celebrate ? ui.notify.celebrate(o) : ui.toast(`${o.kicker}: ${o.title}`, 'good'));
       if (q.chapter) {
-        if (change === 'chapterDone') moment({ kind: 'chapter', kicker: 'Chapter complete', title: q.chapter, sub: q.objective || q.title || '' });
+        if (change === 'chapterDone' && q.chapter === 'A Second Witness') {
+          moment({ kind: 'chapter', kicker: 'Act I complete', title: q.title,
+            sub: 'Your account is in the journal. The covenant roads remain open.', oath: OATH_BY_ID[gs.you?.oath] });
+        } else if (change === 'chapterDone') moment({ kind: 'chapter', kicker: 'Chapter complete', title: q.chapter, sub: q.objective || q.title || '' });
         else if (change === 'done') moment({ kind: 'quest', kicker: `${q.chapter} · ${q.storyStep ?? ''}${q.storyTotal ? ` of ${q.storyTotal}` : ''}`.replace(/ · $/, ''), title: q.objective || q.title || 'Objective complete', sub: 'Objective complete' });
         else if (change === 'step' || change === 'new') ui.sfx('quest');
         if (q.done && !prev?.done) { gs.quests.delete(q.id); refresh(); }

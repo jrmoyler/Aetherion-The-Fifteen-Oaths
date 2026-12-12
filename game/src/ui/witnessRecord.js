@@ -1,0 +1,20 @@
+/** Build the journal entry from authoritative state, including after a reload. */
+export function witnessRecord(you) {
+  const decision = you?.wardDecision;
+  if (!['evidence', 'relief'].includes(decision)) return null;
+  const aid = decision === 'relief';
+  if (you.campaignComplete) return {
+    kicker: 'Act I complete · A Second Witness',
+    title: aid ? 'The Names on the Wagon' : 'The Second Record',
+    body: aid
+      ? 'A blanket hung on the rail for every passenger we brought home. The chronicler copied a seal for me. Someone signed the wagon order before the ward fell.'
+      : 'I sent the mark through the shrine. The second chronicler had already seen it. I carry both accounts now. The first signs appeared on the road before either ward failed.',
+  };
+  return {
+    kicker: 'The Broken Ward · My decision',
+    title: aid ? 'A call for wagons' : 'A seal for the record',
+    body: aid
+      ? 'The glass held one last message. I spent it on the wounded. At the next sanctuary I’ll ask whose names made the arrival list.'
+      : 'I chose to send the thumbprint in the wax. If someone held our ward open, the other sanctuaries need to know.',
+  };
+}

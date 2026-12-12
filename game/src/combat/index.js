@@ -11,6 +11,7 @@ import { createArenas } from './arenas.js';
 import { ActionBuffer, reconcileCooldown } from './timing.js';
 import { replaceHotbar } from './loadout.js';
 import { gameplayInputAllowed, readCombatActions } from './input-actions.js';
+import { assessLock, compareLocks, lockReach } from './targeting.js';
 import { createJuice } from './juice.js';
 
 const ELEMENT_FLASH = {
@@ -34,13 +35,22 @@ export async function init(ctx) {
   const lastImpactAt = new Map(); // dst -> t
   let toastAt = -Infinity;
   const actionBuffer = new ActionBuffer(180);
-  let releaseTimer = null;
+  let release = null, nextHeldScan = 0;
   let pruneAt = 0;
-  const cancelRelease = () => { clearTimeout(releaseTimer); releaseTimer = null; };
+  const cancelRelease = () => { release = null; };
+  function finishRelease() {
+    const pending = release;
+    release = null;
+    if (!pending || pending.actor !== player() || pending.actor.alive === false) return;
+    const { actor, ab, slot } = pending;
+    try {
+      actor.playAnim?.(ab.shape === 'zone' ? 'cast_aoe' : 'cast_release', { ability: ab, slot, ultimate: slot === 5 });
+    } catch (err) { console.warn('[combat] release animation', err); }
+  }
   ctx.scene.onDisposeObservable?.addOnce(() => { cancelRelease(); actionBuffer.clear(); });
 
   const bus = ctx.bus;
-  bus.on('game:paused', ({ paused }) => { if (paused) { cancelRelease(); actionBuffer.clear(); } });
+  bus.on('game:paused', ({ paused }) => { if (paused) actionBuffer.clear(); });
   const actors = () => ctx.actors;
   const player = () => ctx.actors?.player ?? null;
   const selfId = () => ctx.net?.selfId ?? player()?.id ?? null;
@@ -91,48 +101,27 @@ export async function init(ctx) {
   const canAttackPlayer = (a) => { try { return !!ctx.net?.canAttack?.(a.id); } catch { return false; } };
   const isEnemy = (a) => !!a && a !== player() && a.alive !== false && (a.kind === 'mob' ? !isFriendlyPet(a) : a.kind === 'player' && canAttackPlayer(a));
   const isFriendlyPet = (a) => { const own = ctx.net?.entities?.get?.(a.id)?.own; return own != null && (isSelf(own) || !ctx.net?.canAttack?.(own)); };
-  /** Nearest enemy (creature or attackable player) favouring the camera's facing, like actors.nearestHostile. */
-  function nearestEnemy(maxDist) {
+  function findEnemy(maxDist, minFacing = -1, ability = null, cycle = false) {
     const p = player(); if (!p) return null;
-    let best = null, score = Infinity;
     const forward = camForward();
-    ctx.actors?.forEach?.((a) => {
-      if (a.visible === false || !isEnemy(a)) return;
-      const dx = a.position.x - p.position.x, dz = a.position.z - p.position.z;
-      const distance = Math.hypot(dx, dz);
-      if (distance > maxDist || Math.abs(a.position.y - p.position.y) > 8) return;
-      if (ctx.collision?.blocked?.(p.position.x, p.position.z, a.position.x, a.position.z, p.position.y + 1)) return;
-      const facing = distance > 0.01 ? (dx * forward.x + dz * forward.z) / distance : 1;
-      const candidate = distance * (1 + (1 - facing) * 0.65);
-      if (candidate < score) { score = candidate; best = a; }
+    let best = null;
+    const list = cycle ? [] : null;
+    ctx.actors?.forEach?.((actor) => {
+      if (!isEnemy(actor)) return;
+      const reach = ability ? lockReach(ability, actor) : maxDist;
+      const candidate = assessLock(ctx, p.position, actor, reach, forward, minFacing);
+      if (!candidate) return;
+      if (cycle) list.push(candidate);
+      else if (!best || compareLocks(candidate, best) < 0) best = candidate;
     });
-    return best;
+    if (!cycle) return best?.actor ?? null;
+    if (!list.length) return null;
+    list.sort(compareLocks);
+    const current = list.findIndex(e => e.actor.id === state.target);
+    return list[(current + 1) % list.length].actor;
   }
-  /** Closest enemy within `range` whose bearing from the camera's facing has at least `minFacing` cosine. */
-  function softTarget(range, minFacing) {
-    const p = player(); if (!p) return null;
-    const forward = camForward(); let best = null, score = Infinity;
-    ctx.actors?.forEach?.((a) => {
-      if (a.visible === false || !isEnemy(a)) return;
-      const dx = a.position.x - p.position.x, dz = a.position.z - p.position.z, distance = Math.hypot(dx, dz);
-      if (distance > range || distance < 0.01 || Math.abs(a.position.y - p.position.y) > 8) return;
-      const facing = (dx * forward.x + dz * forward.z) / distance;
-      if (facing < minFacing) return;
-      if (ctx.collision?.blocked?.(p.position.x, p.position.z, a.position.x, a.position.z, p.position.y + 1)) return;
-      const candidate = distance * (1.6 - facing);
-      if (candidate < score) { score = candidate; best = a; }
-    });
-    return best;
-  }
-  function cycleTarget() {
-    const p = player(); if (!p) return;
-    const list = [];
-    try { ctx.actors?.forEach?.((a) => { if (a !== p && a.visible !== false && isEnemy(a)) { const d = a.position.distanceTo(p.position); if (d < 40) list.push({ a, d }); } }); } catch { /* stub */ }
-    if (!list.length) { const n = nearestEnemy(40); if (n) setTarget(n.id); return; }
-    list.sort((x, y) => x.d - y.d);
-    const i = list.findIndex((e) => e.a.id === state.target);
-    setTarget(list[(i + 1) % list.length].a.id);
-  }
+  function nearestEnemy(maxDist = 40) { return findEnemy(maxDist); }
+  function cycleTarget() { setTarget(findEnemy(40, -1, null, true)?.id ?? null); }
   function clickPick() {
     if (ctx.input?.state?.pointerLocked) return;
     const sc = ctx.scene; let a = null;
@@ -157,6 +146,7 @@ export async function init(ctx) {
       const sc = ctx.scene; const locked = ctx.input?.state?.pointerLocked;
       const rect = ctx.canvas.getBoundingClientRect();
       const x = locked ? rect.width / 2 : sc.pointerX; const y = locked ? rect.height * 0.45 : sc.pointerY;
+      if (![x, y].every(Number.isFinite)) return pos.clone().add(camForward().multiplyScalar(Math.min(range, 8)));
       const raycaster = new Raycaster();
       raycaster.setFromCamera(new Vector2(x / rect.width * 2 - 1, 1 - y / rect.height * 2), cam);
       const ray = raycaster.ray;
@@ -175,7 +165,10 @@ export async function init(ctx) {
     let dir; let aim;
     if (ab.shape === 'self' || ab.shape === 'summon') { dir = tgt ? tgt.position.clone().sub(pos) : camForward(); aim = pos.clone(); }
     else if (ab.shape === 'zone') {
-      if (tgt && tgt.position.distanceTo(pos) <= range + 2) aim = tgt.position.clone(); else aim = reticle(range);
+      // Clamp the projected effect to the same cast center the authority uses.
+      aim = tgt ? tgt.position.clone() : reticle(range);
+      const offset = aim.clone().sub(pos); offset.y = 0;
+      if (offset.lengthSq() > range * range) aim.copy(pos).add(offset.setLength(range));
       dir = aim.clone().sub(pos);
     } else { // line / melee / projectile
       if (tgt) { dir = tgt.position.clone().sub(pos); aim = tgt.position.clone(); } else { dir = camForward(); aim = pos.clone().add(dir.clone().multiplyScalar(range)); }
@@ -188,26 +181,37 @@ export async function init(ctx) {
   // ------------------------------------------------------------------------------------------ casting
   function manaOk(ab) { const mp = state.you?.mp; return !(Number.isFinite(mp) && mp < (ab.mana ?? 0)); }
 
-  function cast(slot) {
+  function cast(slot, repeat = false) {
     if (!gameplayInputAllowed(ctx.input)) return false;
     try {
       const ab = state.hotbar[slot]; const p = player();
       if (!ab || !p || p.alive === false) return false;
       const now = nowMs();
       if (state.castBar && now < state.castBar.end) return false;
+      if (release && now >= release.due) finishRelease();
       if ((state.cooldowns[slot] ?? 0) > now + 50) { if (slot > 0) toast(`${ab.name} is not ready yet.`); return false; }
       if (slot > 0 && state.gcdUntil > now + 40) return false;
-      if (!manaOk(ab)) { toast('Not enough mana.'); return false; }
+      if (!manaOk(ab)) { if (!repeat) toast('Not enough mana.'); return false; }
       let tgt = targetActor();
       if (tgt && !isEnemy(tgt)) tgt = null; // friendly players, neutral NPCs and allied pets are never attacked
-      const melee = ab.shape === 'melee';
-      if (tgt && tgt.position.distanceTo(p.position) > (ab.range ?? 12) + (melee ? 1.5 : 10)) tgt = melee ? null : tgt;
-      if (!tgt && (melee || ab.kind === 'basic')) { const n = nearestEnemy((ab.range ?? 3) + (melee ? 1.8 : 0)); if (n) { tgt = n; setTarget(n.id); } }
-      // Soft targeting: a technique thrown with nothing selected takes the enemy you are looking at, if one is in
-      // reach. Under pointer lock the reticle is a deliberate aim, so only an enemy close to it is taken.
-      if (!tgt && ab.kind !== 'basic' && (ab.shape === 'line' || ab.shape === 'zone' || ab.shape === 'projectile')) {
-        const n = softTarget(ab.range ?? 12, ctx.input?.state?.pointerLocked ? 0.94 : 0.35);
-        if (n) { tgt = n; setTarget(n.id); }
+      if (ab.shape !== 'self' && ab.shape !== 'summon') {
+        const locked = tgt;
+        if (tgt && !assessLock(ctx, p.position, tgt, lockReach(ab, tgt), camForward())) tgt = null;
+        if (!tgt) {
+          const melee = ab.shape === 'melee';
+          const cone = melee ? -1 : ctx.input?.state?.pointerLocked ? .94 : .35;
+          // Keep free aiming available. Only an explicit lock gets the projectile
+          // travel allowance. Never let held attacks drain resources into empty air.
+          tgt = findEnemy(ab.range ?? 10, cone, melee ? ab : null);
+          if (tgt) setTarget(tgt.id);
+          else if (locked || repeat) {
+            if (locked && !repeat) {
+              const gap = Math.hypot(locked.position.x - p.position.x, locked.position.z - p.position.z) - lockReach(ab, locked);
+              toast(gap > 0 ? 'Move ' + Math.ceil(gap) + ' m closer.' : 'Find a clear line of sight.');
+            }
+            return false;
+          }
+        }
       }
       const { dir, aim } = computeAim(ab, tgt);
       try { p.faceToward?.(aim.x + dir.x * 0.01, aim.z + dir.z * 0.01, 0.6); } catch { /* optional */ }
@@ -217,15 +221,16 @@ export async function init(ctx) {
       if (ab.kind === 'basic') anim = ab.shape === 'melee' ? `attack_${(state.combo++ % 3) + 1}` : 'cast_release';
       else if (castTime >= 0.4) anim = 'cast_channel';
       else anim = ab.shape === 'zone' ? 'cast_aoe' : 'cast_release';
-      try { p.playAnim?.(anim, { speed: 1, ability: ab, ultimate: slot === 5, target: tgt ?? aim }); p.lastActionAt = now / 1000; } catch { /* optional */ }
+      try { p.playAnim?.(anim, { speed: 1, ability: ab, slot, ultimate: slot === 5, target: tgt ?? aim }); p.lastActionAt = now / 1000; } catch { /* optional */ }
       cancelRelease();
-      if (castTime >= 0.4) releaseTimer = setTimeout(() => { releaseTimer = null; if (p.alive === false || p !== player()) return; try { p.playAnim?.(ab.shape === 'zone' ? 'cast_aoe' : 'cast_release', { ability: ab, ultimate: slot === 5 }); } catch { /* ignore */ } }, castTime * 1000);
+      // Gameplay time freezes with the local realm. A pause must not consume a release.
+      if (castTime >= 0.4) release = { actor: p, ab, slot, due: now + castTime * 1000 };
       // visuals
       const element = ab.element ?? elementOfActor(p) ?? OATH_BY_ID[state.character?.oath]?.element ?? 'arcane';
       const ult = slot === 5;
       const chain = [];
       if (ab.id === 'collective/chain') { try { ctx.actors?.forEach?.((a) => { if (a !== p && a !== tgt && isEnemy(a) && tgt && a.position.distanceTo(tgt.position) < 7.5 && chain.length < 5) chain.push(a); }); } catch { /* ignore */ } }
-      const tpos = tgt ? tgt.position.clone() : aim.clone();
+      const tpos = tgt && ab.shape !== 'zone' ? tgt.position.clone() : aim.clone();
       const handle = ctx.vfx?.castEffect?.(ab, { caster: p, target: tpos, dir: { x: dir.x, z: dir.z }, castTime, element, local: true, shake: true, ultimate: ult, combo: state.combo, chain }) ?? null;
       if (ult) ctx.vfx?.play?.(`ultimate:${state.character?.cls ?? p.cls ?? 'sorcerer'}:${element}`, { caster: p, dir: { x: dir.x, z: dir.z }, target: tpos, local: true, shake: true, ant: castTime + 0.05 });
       // network
@@ -287,11 +292,19 @@ export async function init(ctx) {
   function playRemoteCast(e) {
     const caster = actorOf(e.src);
     const key = `${e.src}|${e.slot}`; const now = nowMs();
-    if (isSelf(e.src) && e.slot >= 0) { const lc = localCasts.get(e.slot); if (lc && now - lc.t < 2500) { lc.confirmed = true; return; } }
+    if (isSelf(e.src) && e.slot >= 0) {
+      const lc = localCasts.get(e.slot);
+      if (lc && now - lc.t < 2500) {
+        lc.confirmed = true;
+        if (e.release && state.castBar?.slot === e.slot) state.castBar = null;
+        if (e.release && release?.slot === e.slot) finishRelease();
+        return;
+      }
+    }
     if (e.release && remoteFx.has(key) && now - remoteFx.get(key) < ((e.castTime ?? 0) + 3) * 1000) { remoteFx.delete(key); return; }
     const aimV = e.aim ? new Vector3(e.aim.x, e.aim.y ?? 0, e.aim.z) : null;
     const tActor = actorOf(e.target);
-    if (e.strike && isSelf(e.target)) warnings.show(e);
+    if ((e.strike && isSelf(e.target)) || (e.telegraph && e.shape === 'zone')) warnings.show(e);
     const tpos = tActor?.position?.clone() ?? aimV;
     const pos = caster?.position?.clone() ?? (e.ability?.startsWith('world/') ? aimV : null);
     const element = e.element ?? elementOfActor(caster) ?? 'arcane';
@@ -373,11 +386,12 @@ export async function init(ctx) {
         statuses.clear(e.id);
         try { juice?.onDeath(e); } catch (err) { console.warn('[combat] juice death', err); }
         if (a) ctx.vfx?.play?.(`death:${elementOfActor(a) ?? 'shadow'}`, { pos: a.position.clone() });
-        if (e.id === state.target) setTimeout(() => { if (state.target === e.id) setTarget(null); }, 1200);
+        if (e.id === state.target) setTarget(null);
         break;
       }
       case 'level': { const a = actorOf(e.id); if (a) ctx.vfx?.play?.('levelup', { pos: a.position.clone(), caster: a, local: isSelf(e.id) }); break; }
       case 'interrupt': {
+        warnings.clear(e.id);
         const a = actorOf(e.id);
         if (isSelf(e.id)) { cancelRelease(); actionBuffer.clear(); const lc = localCasts.get(e.slot); lc?.handle?.stop?.(); state.castBar = null; bus.emit('combat:cast', { slot: e.slot, castTime: 0, interrupted: true }); }
         else a?._fxCast?.stop?.();
@@ -386,7 +400,7 @@ export async function init(ctx) {
       }
       case 'fail': {
         if (!isSelf(e.id)) break;
-        cancelRelease();
+        if (release?.slot === e.slot) cancelRelease();
         const lc = localCasts.get(e.slot);
         if (lc && nowMs() - lc.t < 2000) { lc.handle?.stop?.(); localCasts.delete(e.slot); }
         if (e.reason !== 'cooldown') { state.cooldowns[e.slot] = 0; bus.emit('combat:cooldown', { slot: e.slot, until: 0, duration: 0 }); }
@@ -420,6 +434,7 @@ export async function init(ctx) {
   ctx.addUpdate?.((dt) => {
     try { arenas?.update(dt); } catch (err) { console.warn('[combat] arenas', err); arenas = null; }
     try {
+      if (release && nowMs() >= release.due) finishRelease();
       const inp = ctx.input;
       if (inp) {
         const actions = readCombatActions(inp);
@@ -431,7 +446,11 @@ export async function init(ctx) {
           for (const slot of actions.slots) requestCast(slot);
           const queued = actionBuffer.take(nowMs(), (slot) => readyAt(slot) <= nowMs());
           if (queued !== null) cast(queued);
-          else if (actions.repeatBasic && !actions.slots.includes(0) && readyAt(0) <= nowMs()) cast(0);
+          else if (actions.repeatBasic && !actions.slots.length && !actionBuffer.pending && readyAt(0) <= nowMs() && nowMs() >= nextHeldScan) {
+            // A held attack without a reachable target should not scan the entity
+            // list on every rendered frame. Deliberate taps always bypass this gate.
+            nextHeldScan = cast(0, true) ? 0 : nowMs() + 90;
+          }
         }
       }
       if (state.target != null && !actorOf(state.target)) setTarget(null);

@@ -81,3 +81,7 @@
   background: #d9b86f12;
 }
 .ae-story-objective:hover .ae-story-objective__focus { background: #d9b86f30; }
+.ae-witness-record { padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.ae-witness-record .ae-dossier__landscape { margin-bottom: 14px; }
+.ae-witness-record h3 { font: 600 24px/1.15 var(--serif); margin: 5px 0 8px; }
+.ae-witness-record p { margin: 0; }

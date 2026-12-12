@@ -4,6 +4,8 @@ import { OATHS, ROUTES } from '../../shared/oaths.js';
 import { TICK_HZ } from '../../shared/protocol.js';
 import { heightAt, waterLevelAt } from '../../shared/terrain.js';
 import { createSim } from '../../shared/sim/index.js';
+import { startEvent } from '../../shared/sim/events.js';
+import { CAMPAIGN_END } from '../../shared/sim/campaign.js';
 import { buildStoryEncounters, SAFE_RADIUS } from '../../shared/sim/world.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -80,4 +82,25 @@ test('players can observe the first road fight before initiating it', () => {
   for (let i = 0; i < TICK_HZ * 3; i++) sim.tick(1 / TICK_HZ);
   assert.ok(target.hp < target.mhp, 'the first basic cast reaches a visible defender');
   assert.ok(site.mobs.every(mob => mob.threat.has(id)), 'both defenders engage after a hit');
+});
+
+test('an overlevelled Herald lets a new witness pass but retaliates and still hunts after completion', () => {
+  for (const step of [6, CAMPAIGN_END]) {
+    const sim = createSim({ seed: 15015, campaign: true, firstEventMs: Infinity, campsPerRegion: 0 });
+    const S = sim._S;
+    const event = startEvent(S, 'worldboss', 'oath-01');
+    const boss = S.ents.get(event.mob);
+    const hello = { name: 'Witness', cls: 'sorcerer', oath: 'oath-01' };
+    sim.addPlayer('traveler', hello, { ...hello, campaignStep: step, lvl: 3, pos: { x: boss.x, y: boss.y, z: boss.z } });
+    for (let t = 0; t < 2 * TICK_HZ && boss.state === 'idle'; t++) sim.tick();
+    if (step === CAMPAIGN_END) {
+      assert.equal(boss.state, 'chase');
+      continue;
+    }
+    assert.equal(boss.state, 'idle');
+    sim.handle('traveler', { t: 'cast', slot: 0, target: boss.id });
+    for (let t = 0; t < 2 * TICK_HZ && boss.state === 'idle'; t++) sim.tick();
+    assert.equal(boss.state, 'chase');
+    assert.ok(boss.threat.has('traveler'));
+  }
 });

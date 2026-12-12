@@ -75,3 +75,15 @@ test('all 30 fresh campaign heroes face their assigned chronicler', async () => 
     }
   }
 });
+
+test('returning heroes clear every diagonal gate, including exact and rounded arrival coordinates', async () => {
+  const { buildStoryEncounters } = await import('../../../shared/sim/world.js');
+  for (const { approach, arrival } of buildStoryEncounters()) {
+    for (const route of [approach, arrival]) {
+      const home = { ...route.origin, approach: route, returning: true };
+      const { gate, inner } = route;
+      assert.equal(routedWaypoint(gate, home), inner);
+      assert.equal(routedWaypoint({ x: Math.round(gate.x), z: Math.round(gate.z) }, home), inner);
+    }
+  }
+});

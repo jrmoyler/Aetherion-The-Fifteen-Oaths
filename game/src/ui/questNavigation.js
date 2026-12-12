@@ -17,7 +17,9 @@ function routeThroughGate(position, route, returning) {
   const fromCenter = Math.hypot(x, z);
   const innerDistance = Math.hypot(route.inner.x - route.origin.x, route.inner.z - route.origin.z);
   if (returning) {
-    if (fromCenter > gateDistance - 7 && (forward > gateDistance || lateral > 10)) return route.gate;
+    // Projecting a diagonal gate back onto its axis can put the exact gate
+    // a fraction of a metre outside. Let the bearing advance to the plaza.
+    if (fromCenter > gateDistance - 7 && (forward > gateDistance + 1 || lateral > 10)) return route.gate;
     if (forward > innerDistance + 6 && lateral < 28) return route.inner;
     return null;
   }

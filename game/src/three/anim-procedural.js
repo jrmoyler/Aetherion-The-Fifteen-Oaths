@@ -31,7 +31,9 @@ export class ProceduralPose {
     this.look = { yaw: 0, pitch: 0, w: 0 };
     this.ik = { w: 0, drop: 0, off: { L: 0, R: 0 } };
     this.springs = rig.springs.map(chain => chain.map(b => ({ b, tip: null, vel: new Vector3(), p: springParams(norm(b.name)), child: b.children.find(c => c.isBone) ?? null })));
-    this.lastSpeed = 0;
+    this.lastForward = 0;
+    this.lastLateral = 0;
+    this.landing = new Spring(240, 23);
   }
 
   /** Undo last frame's procedural edits (back to the animated pose) before the mixer evaluates. */
@@ -43,6 +45,16 @@ export class ProceduralPose {
   flinch(lx, lz, k) {
     const s = 7 * clamp(k, 0, 1.4);
     this.hitP.kick(lz * s); this.hitR.kick(-lx * s);
+    // A burst of contacts in one simulation tick must not fold the torso.
+    const scale = Math.min(1, 8 / Math.max(.001, Math.hypot(this.hitP.v, this.hitR.v)));
+    this.hitP.v *= scale; this.hitR.v *= scale;
+  }
+
+  land(impactSpeed) {
+    if (!this.humanoid || !Number.isFinite(impactSpeed)) return;
+    // Add momentum to the torso over the authored knee bend. The impulse
+    // decays through a small rebound without translating the controller.
+    this.landing.kick(clamp((impactSpeed - 3) * .4, 0, 3.6));
   }
 
   /**
@@ -52,16 +64,29 @@ export class ProceduralPose {
   apply(dt, o) {
     if (!(dt > 0)) return;
     const root = this.root, rig = this.rig;
-    root.updateWorldMatrix(true, true);
+    // World-space getters refresh their own ancestor chain. Traversing the
+    // entire dressed skeleton here would also visit every mesh and accessory.
     root.getWorldQuaternion(_bq);
     _fwd.set(0, 0, 1).applyQuaternion(_bq); _left.set(1, 0, 0).applyQuaternion(_bq);
     const alive = o.state !== 'dead';
     // ---- lean into turns (roll) and onto acceleration (pitch)
-    const accel = (o.speed - this.lastSpeed) / dt; this.lastSpeed = o.speed;
-    const loco = o.state === 'loco' && alive;
-    const roll = loco ? clamp(-o.speed * o.yawVel * 0.016, -0.2, 0.2) : 0;
-    const pitch = loco ? clamp(accel * 0.018, -0.1, 0.13) + clamp(o.speed * 0.006, 0, 0.05) : 0;
-    const r = this.roll.step(roll, dt), p = this.pitch.step(pitch, dt);
+    // Acceleration in body space includes lateral cuts and backpedalling.
+    // The yaw term rotates the previous velocity into the current frame, so
+    // simply turning to face a target does not simulate a change of momentum.
+    const forward = o.speed * (o.forward ?? 1), lateral = o.speed * (o.lateral ?? 0);
+    const sin = Math.sin(o.yawVel * dt), cos = Math.cos(o.yawVel * dt);
+    const accelF = (forward - cos * this.lastForward - sin * this.lastLateral) / dt;
+    const accelL = (lateral - cos * this.lastLateral + sin * this.lastForward) / dt;
+    this.lastForward = forward; this.lastLateral = lateral;
+    const loco = o.state === 'loco';
+    const roll = loco ? clamp(-accelL * .013 - lateral * .012, -.2, .2) : 0;
+    const pitch = loco ? clamp(accelF * .013 + forward * .006, -.13, .16) : 0;
+    // Give authored strike and spell poses priority over the running lean.
+    const freedom = 1 - .72 * (o.actionWeight ?? 0);
+    if (!loco && o.state !== 'land') this.landing.reset();
+    const landing = this.landing.step(0, dt);
+    const r = this.roll.step(roll, dt) * freedom;
+    const p = (this.pitch.step(pitch, dt) + landing) * freedom;
     const hp = this.hitP.step(0, dt), hr = this.hitR.step(0, dt);
     if (this.humanoid && rig.spine.length) {
       if (rig.hips && Math.abs(r) > 1e-4) applyWorldRotation(rig.hips, _q.setFromAxisAngle(_fwd, r * 0.6));
@@ -71,7 +96,12 @@ export class ProceduralPose {
         _q2.setFromAxisAngle(_fwd, (r * 0.4 + hr) / n);
         applyWorldRotation(b, _q.premultiply(_q2));
       }
-      if (rig.neck && (Math.abs(hp) + Math.abs(hr)) > 1e-3) applyWorldRotation(rig.neck, _q.setFromAxisAngle(_left, -hp * 0.35)); // head lags the chest
+      // Counter the lean at the neck so the gaze stays level through a cut.
+      if (rig.neck && Math.abs(p) + Math.abs(r) + Math.abs(hp) + Math.abs(hr) > 1e-3) {
+        _q.setFromAxisAngle(_left, -.45 * p - .35 * hp);
+        _q2.setFromAxisAngle(_fwd, -.55 * r - .3 * hr);
+        applyWorldRotation(rig.neck, _q.premultiply(_q2));
+      }
     } else if (rig.spine.length && (Math.abs(hp) + Math.abs(hr)) > 1e-4) {
       // Creatures: flinch through the spine only.
       for (const b of rig.spine) applyWorldRotation(b, _q.setFromAxisAngle(_left, hp * 0.4).premultiply(_q2.setFromAxisAngle(_fwd, hr * 0.4)));
@@ -106,7 +136,9 @@ export class ProceduralPose {
     L.w = damp(L.w, wantW, 6, dt); L.yaw = damp(L.yaw, yaw, 9, dt); L.pitch = damp(L.pitch, pitch, 9, dt);
     if (L.w < 1e-3) return;
     for (let i = 0; i < chain.length; i++) {
-      const k = share[i] * L.w;
+      // Keep tracking with the eyes/head while the authored torso drives a cast.
+      const spine = chain[i] !== rig.neck && chain[i] !== rig.head;
+      const k = share[i] * L.w * (spine ? 1 - .9 * (o.actionWeight ?? 0) : 1);
       _q.setFromAxisAngle(UP, L.yaw * k);
       _q2.setFromAxisAngle(_left, -L.pitch * k);
       applyWorldRotation(chain[i], _q.multiply(_q2));
@@ -136,13 +168,16 @@ export class ProceduralPose {
       _v.set(0, ik.drop * ik.w, 0);
       if (parent) { parent.getWorldQuaternion(_q); _v.applyQuaternion(_q.invert()); parent.getWorldScale(_v2); _v.divide(_v2); }
       rig.hips.position.add(_v);
-      rig.hips.updateMatrixWorld(true);
+      rig.hips.updateWorldMatrix(false, false);
     }
     for (const side of ['L', 'R']) {
       const leg = rig.legs[side];
       _t.copy(_f[side]); _t.y += ik.off[side];
-      leg.shin.getWorldPosition(_pole).sub(_f[side]).add(_fwd); // knee keeps pointing forward-ish
-      legIK(leg, _t, _pole, ik.w);
+      // Do not straighten authored knees by re-solving a leg on level ground.
+      if (Math.abs(ik.off[side]) + Math.abs(ik.drop) > .001) {
+        leg.shin.getWorldPosition(_pole).sub(_f[side]).add(_fwd);
+        legIK(leg, _t, _pole, ik.w);
+      }
       // Ankle: tilt the planted foot onto the slope.
       const lift = _f[side].y - baseY;
       if (lift < 0.16 && o.ground) {
@@ -151,8 +186,8 @@ export class ProceduralPose {
         const hz = o.ground(x, z + e, gy + 0.5) - o.ground(x, z - e, gy + 0.5);
         if (Number.isFinite(hx) && Number.isFinite(hz)) {
           _n.set(-hx / (2 * e), 1, -hz / (2 * e)).normalize();
-          if (_n.y > 0.7) {
-            _q.setFromUnitVectors(UP, _n).slerp(_q2.identity(), 1 - 0.75 * ik.w * (1 - lift / 0.16));
+          if (_n.y > 0.7 && _n.y < .999999) {
+            _q.setFromUnitVectors(UP, _n).slerp(_q2.identity(), 1 - 0.75 * ik.w * clamp(1 - lift / 0.16, 0, 1));
             applyWorldRotation(leg.foot, _q);
           }
         }

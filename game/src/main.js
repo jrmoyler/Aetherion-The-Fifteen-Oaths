@@ -87,7 +87,9 @@ async function startClient() {
     scene.environment = outdoorEnvironment.texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
   ctx.input.setEnabled(false);
+  let redraw = true;
   function resize() {
+    redraw = true;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality.name === 'low' ? 1.25 : 1.75) * budget.scale);
     renderer.setSize(innerWidth, innerHeight, false);
     postprocessing.resize(innerWidth, innerHeight, renderer.getPixelRatio());
@@ -96,7 +98,7 @@ async function startClient() {
   resize(); addEventListener('resize', resize);
   canvas.addEventListener('pointermove', e => { scene.pointerX = e.clientX; scene.pointerY = e.clientY; });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); suspended = true; ctx.input.setEnabled(false); ctx.ui?.toast('Graphics paused. Recovering your view…', 'info'); });
-  canvas.addEventListener('webglcontextrestored', () => { suspended = false; budget.reset(); ctx.input.setEnabled(!!ctx.character); });
+  canvas.addEventListener('webglcontextrestored', () => { suspended = false; redraw = true; budget.reset(); ctx.input.setEnabled(!!ctx.character); });
   let menuPaused = false;
   const syncPause = () => ctx.net?.setPaused(menuPaused || document.hidden);
   const onVisibility = () => { budget.reset(); syncPause(); };
@@ -120,15 +122,21 @@ async function startClient() {
       ctx.input.endFrame();
       return;
     }
-    if(budget.sample(raw) !== null) resize();
+    // Frozen DOM menus still poll input every frame. Keep the last canvas on
+    // screen and redraw after resize/restoration, never suppress cinematics.
+    const frozen = menuPaused && ctx.net?.paused && !ctx.cinematicActive;
+    if (!frozen && budget.sample(raw) !== null) resize();
     const simDt = ctx.net?.paused ? 0 : dt;
     ctx.clock.dt = simDt; ctx.clock.time += simDt; ctx.clock.frame++;
     ctx.input.poll();
     // Keep menu navigation alive while the local simulation and presentation are frozen.
     for(const u of updaters) if (simDt > 0 || u.order <= 0 || u.order >= 60) u.fn(simDt);
-    const p = ctx.actors?.player?.position ?? camera.position;
-    trackKeyLight(p, atmosphere.sunOffset);
-    postprocessing.render(simDt, ctx.vfx?.renderPasses);
+    if (!frozen || redraw) {
+      const p = ctx.actors?.player?.position ?? camera.position;
+      trackKeyLight(p, atmosphere.sunOffset);
+      postprocessing.render(simDt, ctx.vfx?.renderPasses);
+      redraw = false;
+    }
     ctx.input.endFrame();
   });
   ctx.setLoading(1, 'Your covenant awaits');
@@ -167,7 +175,14 @@ async function startClient() {
   // Keep the offline world still while the chosen hero finishes loading.
   ctx.net.setPaused(true);
   ctx.setLoading(.94, 'Preparing your arrival');
-  await ctx.actors.ready?.();
+  const spawn = ctx.actors.player?.position;
+  await Promise.all([
+    ctx.actors.ready?.(),
+    ctx.world.architecture.prepare(spawn),
+    // A resumed hero may be far from the initial oath. Restore missing ground
+    // around that position without waiting for distant terrain.
+    spawn && ctx.world.ready(spawn.x, spawn.z, { nearOnly: true }),
+  ]);
   ctx.world.update(0);
   worldVisible = true;
   last = performance.now();

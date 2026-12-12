@@ -49,7 +49,7 @@ export function applyWorldRotation(bone, q) {
   _wq.premultiply(q);
   if (bone.parent) { bone.parent.getWorldQuaternion(_pq); _wq.premultiply(_pq.invert()); }
   bone.quaternion.copy(_wq);
-  bone.updateMatrixWorld(true);
+  bone.updateWorldMatrix(false, false);
 }
 
 /** Set a bone's world quaternion exactly (used to keep the foot's animated orientation after the leg moved). */
@@ -57,7 +57,7 @@ export function setWorldQuaternion(bone, q) {
   _wq.copy(q);
   if (bone.parent) { bone.parent.getWorldQuaternion(_pq); _wq.premultiply(_pq.invert()); }
   bone.quaternion.copy(_wq);
-  bone.updateMatrixWorld(true);
+  bone.updateWorldMatrix(false, false);
 }
 
 /**

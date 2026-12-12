@@ -29,6 +29,9 @@ function createActors(ctx) {
   const cleanup = [];
   const on = (event, fn) => { const off = ctx.bus.on(event, fn); if (typeof off === 'function') cleanup.push(off); };
   const scene = ctx.scene;
+  // Gameplay animation pauses with the local world. Network interpolation
+  // and entity expiry below deliberately stay on the snapshot wall clock.
+  const actionTime = () => (ctx.gameplayNow?.() ?? performance.now()) / 1000;
   scene.metadata = { ...(scene.metadata ?? {}), quality: ctx.quality?.name };
   const caps = CAPS[ctx.quality?.name] ?? CAPS.high;
   const assets = new AssetLibrary(ctx);
@@ -198,7 +201,7 @@ function createActors(ctx) {
   // --------------------------------------------------------------- spawn / despawn
   function spawn(st, local = false) {
     if (entities.has(st.id)) return entities.get(st.id);
-    const a = new Actor(scene, st);
+    const a = new Actor(scene, st, { actionTime });
     if (!ctx.quality?.shadows) a.contactShadow = addContactShadow(a, a.creature?.radius ?? .55);
     a.local = local;
     if (st.x != null) { a.root.position.set(st.x, st.y ?? heightAt(st.x, st.z), st.z); a.prevX = st.x; a.prevZ = st.z; }
@@ -229,7 +232,7 @@ function createActors(ctx) {
     if (player) { if (pos) controller.teleport(pos.x, pos.y, pos.z, pos.ry); return player; }
     const ch = character ?? ctx.character ?? { name: 'Wayfarer', oath: previewOath.id, cls: 'ninja' };
     const st = { id: selfId ?? 'self', k: 'p', name: ch.name, oath: ch.oath, cls: ch.cls, lvl: 1, hp: CLASSES[ch.cls]?.hp ?? 120, mhp: CLASSES[ch.cls]?.hp ?? 120 };
-    player = new Actor(scene, st, { isSelf: true });
+    player = new Actor(scene, st, { isSelf: true, actionTime });
     if (!ctx.quality?.shadows) player.contactShadow = addContactShadow(player, player.creature?.radius ?? .55);
     makeBody(player);
     player.body.setFade(1);
@@ -283,6 +286,10 @@ function createActors(ctx) {
     if (a.alive === alive) return;
     a.alive = alive;
     a.deadT = 0;
+    if (!alive) {
+      a.predictedCasts?.clear();
+      a.castUntil = 0; a.castAnim = null; a._lunge = null;
+    }
     a.body?.animator.setState(alive ? 'loco' : 'dead');
   }
   on('net:snap', (snap) => {
@@ -337,17 +344,23 @@ function createActors(ctx) {
   // Remote strikes: the ability (when the event names one) picks the move; plain 'attack' snapshots run the combo.
   const BASIC = { ninja: { kind: 'basic', shape: 'melee' }, sorcerer: { kind: 'basic', shape: 'projectile' } };
   function abilityOf(a, id) { return (id && ABILITY_BY_ID[id]) ?? (id?.startsWith?.('basic/') || !id ? BASIC[a.cls] : null) ?? BASIC[a.cls]; }
-  function lookActor(a) { return a.lookId != null && performance.now() / 1000 < (a.lookUntil ?? 0) ? api.get(a.lookId) : null; }
+  function lookActor(a) { return a.lookId != null && actionTime() < (a.lookUntil ?? 0) ? api.get(a.lookId) : null; }
   function triggerAttack(a, e = null) {
     if (a.kind === 'mob') return a.playAnim('attack', { target: lookActor(a) });
     a.playAnim('attack', { ability: abilityOf(a, e?.ability), ultimate: e?.slot === 5, target: (e?.target && api.get(e.target)) || e?.aim || lookActor(a) });
   }
-  function noteLook(a, id, secs = 5) { if (a && id != null && id !== a.id) { a.lookId = id; a.lookUntil = performance.now() / 1000 + secs; } }
+  function noteLook(a, id, secs = 5) { if (a && id != null && id !== a.id) { a.lookId = id; a.lookUntil = actionTime() + secs; } }
   on('net:ev', (ev) => {
     const e = ev?.e ?? ev;
     if (!e?.type) return;
-    const now = performance.now() / 1000;
+    const now = actionTime();
     switch (e.type) {
+      case 'fail':
+        if (e.id === selfId && player?.predictedCasts.has(e.slot)) player.interruptCast(e.slot);
+        break;
+      case 'interrupt':
+        api.get(e.id)?.interruptCast(e.slot);
+        break;
       case 'teleport': {
         if (e.id === selfId || (player && e.id === player.id)) { if (controller) { controller.teleport(e.x, e.y, e.z, e.ry); orbit.pivotInit = false; ctx.world?.focus?.(e.x, e.z); } }
         else { const a = entities.get(e.id); if (a) { a.buf.length = 0; a.root.position.set(e.x, e.y, e.z); a.prevX = e.x; a.prevZ = e.z; if (e.ry != null) a.root.rotation.y = a.targetRy = e.ry; } }
@@ -356,7 +369,7 @@ function createActors(ctx) {
       case 'cast': {
         const a = api.get(e.src);
         if (!a) break;
-        if (a === player && now - (player.lastActionAt ?? 0) < 0.35) break; // combat already animated it
+        if (a === player && a.predictedCast(e)) break;
         if (a === player && e.aim) controller?.faceToward(e.aim.x, e.aim.z, 0.6);
         noteLook(a, e.target, 4);
         if (e.release && a.castUntil) { a.castUntil = now; break; } // the update loop plays the release move
@@ -367,9 +380,9 @@ function createActors(ctx) {
       case 'hit': {
         const a = api.get(e.dst); if (!a) break;
         noteLook(a, e.src); noteLook(api.get(e.src), e.dst);
-        if (a.alive) a.playAnim('hit');
         // Presentation-only knockback lean / squash, scaled by the share of max HP the blow took.
-        if ((e.amount ?? 0) > 0 && !e.dot) {
+        if (a.alive && (e.amount ?? 0) > 0 && !e.dot) {
+          a.playAnim('hit');
           const src = api.get(e.src), share = (e.amount ?? 0) / Math.max(1, a.mhp ?? 100);
           const k = Math.min(1, 0.25 + share * 2.2 + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
           startReaction(a, k, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
@@ -405,6 +418,9 @@ function createActors(ctx) {
     const ry = a.root.rotation.y, c = Math.cos(ry), s = Math.sin(ry);
     g.react(dx * c - dz * s, dx * s + dz * c, k);
   }
+  on('player:land', ({ impactSpeed }) => {
+    if (!orbit.reducedMotion && player?.alive) player.body?.animator?.proc?.land(impactSpeed);
+  });
   on('combat:target', (t) => plates.setTarget(t?.id ?? null));
   on('game:start', (ch) => {
     ensurePlayer(ch);
@@ -496,7 +512,7 @@ function createActors(ctx) {
   function update(dt) {
     if (disposed) return;
     const now = performance.now() / 1000;
-    const rt = now - INTERP_DELAY;
+    const rt = now - INTERP_DELAY, animationNow = actionTime();
     if (controller) controller.update(dt);
     if (!ctx.cinematicActive) orbit.update(dt);
     const cam = orbit.cam.position;
@@ -522,7 +538,7 @@ function createActors(ctx) {
       if (!a.local) a.interpolate(rt, dt);
       a.animHold += dt;
       if (!a.alive) a.deadT += dt;
-      if (a.castUntil && now > a.castUntil) { a.castUntil = 0; a.body?.animator && (a.body.animator.channel = false); a.playAnim('cast_release', { ability: ABILITY_BY_ID[a.castAbility] ?? undefined, ultimate: a.castSlot === 5, target: lookActor(a) }); }
+      if (a.castUntil && animationNow >= a.castUntil) { a.castUntil = 0; a.body?.animator && (a.body.animator.channel = false); a.playAnim('cast_release', { ability: ABILITY_BY_ID[a.castAbility] ?? undefined, ultimate: a.castSlot === 5, target: lookActor(a) }); }
       // fade in / out
       if (a.fadeDir > 0 && a.fade < 1) { a.fade = Math.min(1, a.fade + dt * 2.5); a.body?.setFade(a.fade); }
       else if (a.fadeDir < 0) {

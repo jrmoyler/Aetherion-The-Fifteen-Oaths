@@ -52,3 +52,7 @@ Movement, targeting and interaction use ivory silhouettes on dark steel, with on
 
 ### The guiding thread
 Use the live story waypoint for the arrival camera and the first forward step. The gold bearing row inside the story card doubles as a camera command (G or tap), with Journal remaining in the command bar. A short line of brass glints follows the ground toward the next gate or contact. It fades near the destination and during close combat. Manual look always wins. Reduced motion uses a cut and stationary highlights. Keep the title illustration and character preview independent of terrain streaming.
+
+### Witness record
+
+After the ward decision the journal carries an illustrated record of the choice and its consequences. Use the original home realm panorama, gold chapter label, ivory serif title and the shared journal scroll area. On the final conversation, allow the player to read the witness statement before showing the completion card. Subsequent visits retain the record and the next available tasks without replaying the celebration.

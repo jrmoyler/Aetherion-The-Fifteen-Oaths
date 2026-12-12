@@ -17,13 +17,30 @@ import { waterClips } from './character/water-motion.js';
 import { prepareCombatClips, contactTime } from './combat-clips.js';
 import { discoverRig, splitClip } from './anim-rig.js';
 import { footPhase, strikeContact } from './anim-analysis.js';
-import { locomotionWeights, phaseRate, damp, approach, smooth01, clamp } from './anim-blend.js';
+import { locomotionWeights, phaseRate, damp, smooth01, clamp } from './anim-blend.js';
 import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
 import { ProceduralPose } from './anim-procedural.js';
 
 const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco' };
 const ONCE_STATES = new Set(['jump', 'land', 'dodge', 'dead']);
 const POSE_ACTIONS = { emote: 'emote', emote_bow: 'emote', victory: 'emote', sit: 'emote', interact: 'emote' };
+
+// A new transition starts at the exact pose weights on screen. Subtracting a
+// fixed amount from each outgoing clip loses weight during a three-way blend
+// and makes the mixer pull the character toward its bind pose.
+function fadeTo(source, target, seconds) {
+  source.from = source.w;
+  source.target = target;
+  source.fadeT = 0;
+  source.rate = 1 / Math.max(.02, seconds);
+}
+
+function advanceFade(source, dt) {
+  if (source.w === source.target) return;
+  source.fadeT = Math.min(1, source.fadeT + dt * source.rate);
+  source.w = source.fadeT === 1 ? source.target
+    : source.from + (source.target - source.from) * smooth01(source.fadeT);
+}
 
 export class AnimGraph {
   /**
@@ -97,6 +114,7 @@ export class AnimGraph {
     if (name === 'loco' && this.state === 'land' && this.stateT < (this.clips.get('land')?.duration ?? 0) * 0.6) return;
     const prev = this.state;
     this.state = name; this.stateT = 0;
+    if (name === 'dead') { this.combo.reset(); this.combatHold = 0; }
     if (name === 'dead' || name === 'dodge' || name === 'jump' || name === 'swim' || (name === 'loco' && prev === 'dead')) this.clearActions(name === 'dead' ? 0.12 : 0.08);
     const key = STATE_SOURCE[name] ?? (this.has(resolveClip(name, this.has) ?? '') ? 'pose' : 'loco');
     this.switchBase(key, name);
@@ -111,7 +129,7 @@ export class AnimGraph {
     const top = this.slots.at(-1);
     // An ordinary hit never cancels a swing or cast in flight: it lands as the additive flinch instead.
     if (clipName === 'hit') {
-      if (top && !top.ending && (isCombatMove(top.name) || top.name === 'hit') && top.t < top.dur * 0.85) return;
+      if (top && !top.ending && (isCombatMove(top.name) || top.name === 'hit' || top.name === 'stagger' || top.name === 'hit_heavy')) return;
     }
     if (isCombatMove(clipName)) this.combatHold = 3;
     const e = this.entry(clipName); if (!e) return;
@@ -122,10 +140,11 @@ export class AnimGraph {
     // blended weight when prediction and confirmation request that clip again.
     const previousIndex = this.slots.findIndex(slot => slot.e === e);
     const weight = previousIndex < 0 ? 0 : this.slots.splice(previousIndex, 1)[0].w;
-    for (const s of this.slots) { s.target = 0; s.rate = 1 / Math.max(0.02, fin); s.ending = true; }
+    for (const s of this.slots) { fadeTo(s, 0, fin); s.ending = true; }
     const speed = Math.max(0.05, Math.abs(opts.speed ?? 1));
-    this.slots.push({ name: clipName, e, t: Math.min(opts.time ?? 0, e.dur), w: weight, target: 1, rate: 1 / Math.max(0.02, fin), loop, speed, dur: e.dur, out: fade.out, ending: false,
+    this.slots.push({ name: clipName, e, t: Math.min(opts.time ?? 0, e.dur), w: weight, loop, speed, dur: e.dur, out: fade.out, ending: false,
       hold: loop ? Math.max(2.5, e.dur / speed) : e.dur / speed, age: 0 });
+    fadeTo(this.slots.at(-1), 1, fin);
     this.action = POSE_ACTIONS[clipName] ?? (isCombatMove(clipName) ? clipName : null);
     this.lastMove = clipName;
     return e;
@@ -150,7 +169,7 @@ export class AnimGraph {
     if (this.state === 'dead') return;
     this.proc.flinch(lx, lz, k);
     const top = this.slots.at(-1);
-    const busy = top && !top.ending && isCombatMove(top.name) && top.t < top.dur * 0.7;
+    const busy = top && !top.ending && isCombatMove(top.name) && (top.loop || top.t < top.dur * 0.7);
     if (k < 0.8 || busy) return;
     if (this.clips.has('stagger') || this.clips.has('hit_heavy')) this.playAnim(k >= 0.95 && this.clips.has('stagger') ? 'stagger' : 'hit_heavy');
     else if (this.clips.has('hit')) this.playAnim('hit', { speed: 0.72 }); // no authored stagger: a slower, deeper hit
@@ -160,7 +179,7 @@ export class AnimGraph {
   strikeLunge(clipName) { const c = this.clips.get(clipName); return c ? { clip: clipName, dur: c.duration, contact: contactTime(clipName) ?? c.duration * 0.35 } : null; }
 
   clearActions(fadeTime = 0.1) {
-    for (const s of this.slots) { s.target = 0; s.rate = 1 / Math.max(0.02, fadeTime); s.ending = true; }
+    for (const s of this.slots) { fadeTo(s, 0, fadeTime); s.ending = true; }
     this.action = null; this.channel = false;
   }
 
@@ -169,7 +188,7 @@ export class AnimGraph {
     let src = this.sources.get(key);
     if (!src) { src = { w: 0, target: 0, rate: 8, t: 0, clip: null }; this.sources.set(key, src); }
     const fade = blendTime(prevKind, key);
-    for (const [k, s] of this.sources) { s.target = k === key ? 1 : 0; s.rate = 1 / Math.max(0.02, fade); }
+    for (const [k, s] of this.sources) fadeTo(s, k === key ? 1 : 0, fade);
     src.t = 0; src.state = stateName;
     this.setHandsFree?.(key === 'swim');
     if (key === 'pose') src.clip = resolveClip(stateName, this.has);
@@ -195,7 +214,7 @@ export class AnimGraph {
   evaluate(dt) {
     // weights of base sources
     for (const [k, s] of this.sources) {
-      s.w = approach(s.w, s.target, dt * s.rate);
+      advanceFade(s, dt);
       if (s.w <= 0 && s.target <= 0 && k !== 'loco') this.sources.delete(k);
     }
     // action slots
@@ -204,10 +223,10 @@ export class AnimGraph {
       s.age += dt;
       if (!s.ending) {
         s.t += dt * s.speed;
-        if (s.loop) { if (s.t >= s.dur) s.t %= s.dur; if (s.age >= s.hold) { s.ending = true; s.target = 0; s.rate = 1 / s.out; } }
-        else if (s.t >= s.dur - s.out * s.speed * 0.6) { s.ending = true; s.target = 0; s.rate = 1 / s.out; }
+        if (s.loop) { if (s.t >= s.dur) s.t %= s.dur; if (s.age >= s.hold) { s.ending = true; fadeTo(s, 0, s.out); } }
+        else if (s.t >= s.dur - s.out * s.speed * 0.6) { s.ending = true; fadeTo(s, 0, s.out); }
       } else if (!s.loop) s.t = Math.min(s.dur, s.t + dt * s.speed);
-      s.w = approach(s.w, s.target, dt * s.rate);
+      advanceFade(s, dt);
       A += s.w;
     }
     for (let i = this.slots.length - 1; i >= 0; i--) { const s = this.slots[i]; if (s.w <= 0 && s.target <= 0) { this.zero(s.e); this.slots.splice(i, 1); } }
@@ -226,9 +245,16 @@ export class AnimGraph {
     // base sources → clip weights
     const want = this._want ??= new Map(); want.clear();
     const addW = (name, w, t) => { if (w <= 1e-4 || !name) return; const e = this.entry(name); if (!e) return; const cur = want.get(e); if (cur) cur.w += w; else want.set(e, { w, t }); };
+    // The authored landing compresses at 50ms. Give the legs back to the
+    // shared stride immediately after contact if the player is still moving.
+    // A stationary landing retains the complete authored settle.
+    const land = this.sources.get('land');
+    const stride = land ? land.w * smooth01((this.speed - .5) / 3)
+      * smooth01((land.t + dt - (contactTime('land') ?? .05)) / .11) : 0;
+    const gait = this.sources.get('loco').w + stride;
+    if (gait > 1e-4) this.locomotion(dt, gait, addW);
     for (const [k, s] of this.sources) {
-      if (s.w <= 1e-4) continue;
-      if (k === 'loco') { this.locomotion(dt, s.w, addW); continue; }
+      if (k === 'loco' || s.w <= 1e-4) continue;
       s.t += dt;
       let name;
       if (k === 'jump') name = 'jump_start';
@@ -242,7 +268,7 @@ export class AnimGraph {
       const c = this.clips.get(name); if (!c) continue;
       const once = ONCE_STATES.has(k);
       const t = once ? Math.min(s.t, c.duration - 1e-4) : s.t % c.duration;
-      addW(name, s.w, t);
+      addW(name, k === 'land' ? s.w - stride : s.w, t);
     }
     // write the mixer
     const seen = this._seen ??= new Set(); seen.clear();
@@ -265,7 +291,9 @@ export class AnimGraph {
     this.proc.capture();
     if (dt > 0) {
       this.proc.apply(dt, {
-        state: this.state, speed: this.speed, yawVel: this.yawVel, lookAt: this.lookAt, lookWeight: this.lookWeight,
+        state: this.state, speed: this.speed, forward: this.forward, lateral: this.lateral,
+        yawVel: this.yawVel, lookAt: this.lookAt, lookWeight: this.lookWeight,
+        actionWeight: A,
         ground: this.ground, baseY: this.baseY ?? this.root.parent?.getWorldPosition?.(_tmp).y ?? 0, near: this.near,
       });
       this.poseHands?.(dt, top && !top.ending ? top.name : this.dominantBase(want));

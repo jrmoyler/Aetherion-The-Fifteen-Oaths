@@ -349,12 +349,7 @@ export function createGamepadUI(ui) {
     }
   }
 
-  // ---- gameplay extras: R3 = target nearest hostile
-  ctx.bus.on('input:action', (a) => {
-    if (a !== 'targetNearest' || !gs.inGame) return;
-    try { const n = ctx.actors?.nearestHostile?.(45); if (n?.id != null) { ctx.combat?.setTarget?.(n.id); ui.sfx?.('target'); } } catch { /* ignore */ }
-  });
-
+  // R3 is consumed once by the combat targeting pass, alongside Tab and touch.
   // ---- haptics
   const padActive = () => input.device === 'gamepad';
   ctx.bus.on('net:ev', (p) => {

@@ -60,3 +60,16 @@ export function createCoverCells(group, items, buildCover) {
     return visible;
   };
 }
+
+// A resident tile can be hundreds of metres outside the cover radius. Defer
+// sampling all candidates until at least one of its cells could be visible.
+export function createDeferredCover(x0, z0, size, group, sampleCover, buildCover) {
+  let update;
+  return (x, z, range) => {
+    if (!update) {
+      if (distanceSquared(x, z, x0, z0, x0 + size, z0 + size) > range * range) return 0;
+      update = createCoverCells(group, sampleCover(), buildCover);
+    }
+    return update(x, z, range);
+  };
+}

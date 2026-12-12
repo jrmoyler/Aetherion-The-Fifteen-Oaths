@@ -319,3 +319,102 @@ test('retriggering an active cast keeps one mixer slot and the current blend wei
   for (let i = 0; i < 60; i++) graph.update(1 / 30);
   assert.equal(graph.slots.length, 0);
 });
+
+test('interrupting a partially blended jump preserves total pose weight across three sources', () => {
+  const hero = synthetic(LEGACY);
+  const graph = new AnimGraph(hero.scene, hero);
+  graph.setState('jump');
+  graph.update(.03);
+  graph.setState('dodge');
+  for (let i = 0; i < 10; i++) {
+    graph.update(.01);
+    const total = [...graph.sources.values()].reduce((sum, s) => sum + s.w, 0);
+    assert.ok(Math.abs(total - 1) < 1e-6, 'base weight ' + total);
+  }
+  graph.dispose();
+});
+
+test('running landing returns to a live stride after contact, while a stationary hero settles', () => {
+  for (const speed of [0, 6]) {
+    const hero = synthetic(LEGACY);
+    const graph = new AnimGraph(hero.scene, hero);
+    graph.speed = speed;
+    for (let i = 0; i < 30; i++) graph.update(.02);
+    graph.setState('fall'); graph.update(.2);
+    graph.setState('land'); graph.update(.05);
+    assert.ok(graph.entries.get('land').lower.weight > .999);
+    const phase = graph.phase;
+    for (let i = 0; i < 6; i++) graph.update(.02);
+    if (speed) {
+      assert.notEqual(graph.phase, phase);
+      assert.ok(graph.entries.get('run').lower.weight > .99);
+    } else assert.ok(graph.entries.get('land').lower.weight > .999);
+    graph.dispose();
+  }
+});
+
+test('a late channel hit stays additive and burst flinches remain bounded', () => {
+  const hero = synthetic(LEGACY);
+  const graph = new AnimGraph(hero.scene, hero);
+  graph.playAnim('cast_channel');
+  graph.update(.92);
+  for (let i = 0; i < 25; i++) {
+    graph.playAnim('hit');
+    graph.react(.6, .8, 1);
+  }
+  assert.equal(graph.slots.length, 1);
+  assert.equal(graph.slots[0].name, 'cast_channel');
+  assert.ok(Math.hypot(graph.proc.hitP.v, graph.proc.hitR.v) <= 8.001);
+  graph.update(.04);
+  assert.ok(graph.channel);
+  graph.dispose();
+});
+
+test('body inertia tracks strafe direction, absorbs landings and settles on a shipped sorcerer', async () => {
+  const hero = await loadGlb('characters/oath-09-sorcerer.glb');
+  const graph = new AnimGraph(hero.scene, hero, { quality: 'high', ground: () => 0 });
+  const start = hero.scene.position.clone();
+  graph.forward = 0; graph.speed = 4;
+  for (const lateral of [1, -1]) {
+    graph.lateral = lateral;
+    for (let i = 0; i < 45; i++) graph.update(1 / 60);
+    assert.ok(graph.proc.roll.x * lateral < -.03);
+  }
+  graph.setState('land');
+  graph.proc.land(12);
+  graph.update(.05);
+  assert.ok(graph.proc.landing.x > .04 && graph.proc.landing.x < .16);
+  graph.speed = 0;
+  for (let i = 0; i < 90; i++) graph.update(1 / 60);
+  assert.ok(Math.abs(graph.proc.landing.x) < .001);
+  assert.ok(hero.scene.position.equals(start));
+  for (const bone of graph.rig.bones.values()) assert.ok(Math.abs(bone.quaternion.length() - 1) < .001, bone.name);
+  graph.dispose();
+});
+
+test('local animation deduplicates only matching predicted casts on the gameplay clock', async () => {
+  const { Actor } = await import('./actor.js');
+  let time = 10;
+  const actor = new Actor(new Group(), { k: 'p', cls: 'sorcerer' }, { isSelf: true, actionTime: () => time });
+  const hero = synthetic(LEGACY);
+  const animator = new AnimGraph(hero.scene, hero);
+  actor.body = { animator };
+  const ability = hotbarFor('oath-04', 'sorcerer')[1];
+  actor.playAnim('cast_channel', { ability, slot: 1 });
+  const event = { ability: ability.id, slot: 1 };
+  time += .8;
+  assert.ok(actor.predictedCast(event));
+  assert.ok(actor.predictedCast({ ...event, release: true }));
+  assert.ok(!actor.predictedCast({ ...event, slot: 2 }));
+  assert.ok(!actor.predictedCast({ ...event, ability: 'unrelated' }));
+  animator.update(.4);
+  actor.interruptCast(2);
+  assert.equal(animator.channel, true, 'a stale rejection must not cancel the active slot');
+  actor.interruptCast(1);
+  assert.equal(animator.channel, false);
+  assert.ok(!actor.predictedCast(event));
+  actor.playAnim('cast_channel', { ability, slot: 1 });
+  time += 3;
+  assert.ok(!actor.predictedCast(event));
+  animator.dispose();
+});
