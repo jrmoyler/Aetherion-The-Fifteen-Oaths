@@ -95,3 +95,92 @@ test('standing inside the strike takes damage and an expired opening grants no b
   assert.equal(player.hp, 90);
   assert.equal(dealDamage(S, player, mob, 10, null, 'basic/test'), 10);
 });
+
+// ---------- travelling bolts ----------
+import { launchBolt, BOLT_TURN } from '../../shared/sim/combat.js';
+
+function arena(...extra) {
+  const { S, src, dst, events } = fixture();
+  const all = [src, dst, ...extra];
+  for (const e of extra) S.ents.set(e.id, e);
+  S.grid = { query: (x, z, r, out, filter) => all.filter((e) => Math.hypot(e.x - x, e.z - z) <= r && (!filter || filter(e))) };
+  const run = (seconds, each) => { for (let i = 0; i < seconds * 20; i++) { S.t += 50; each?.(i); processDelayed(S); } };
+  return { S, src, dst, events, run };
+}
+
+const mobBolt = (S, mob, dst) => launchBolt(S, { src: mob.id, team: 2, x: mob.x, z: mob.z, dx: 0, dz: 1, speed: 22,
+  left: Math.hypot(dst.x - mob.x, dst.z - mob.z) + 4, r: 0.35, amount: 10, element: null, ability: 'mob/bolt', home: dst.id, lock: dst.id, turn: BOLT_TURN.mob });
+
+test('an enemy bolt strikes a target that holds still', () => {
+  const { S, src: mob, dst: player, run } = arena();
+  Object.assign(mob, { k: 'm', team: 2, state: 'chase' }); Object.assign(player, { k: 'p', team: 1, z: 14 });
+  mobBolt(S, mob, player);
+  run(1.5);
+  assert.equal(player.hp, 90);
+  assert.equal(S.delayed.length, 0);
+});
+
+test('a dash across an enemy bolt dodges it and opens a counter', () => {
+  const { S, src: mob, dst: player, events, run } = arena();
+  Object.assign(mob, { k: 'm', team: 2, state: 'chase' }); Object.assign(player, { k: 'p', team: 1, z: 14 });
+  mobBolt(S, mob, player);
+  run(1.5, (i) => { if (i === 6) player.x = 6; }); // a 6 m dash about 0.3 s into a 0.64 s flight
+  assert.equal(player.hp, 100);
+  assert.equal(S.delayed.length, 0);
+  assert.equal(events.at(-1).type, 'opening');
+  assert.equal(mob.counterOpening.player, player.id);
+});
+
+test('an ally standing in the path absorbs an enemy bolt', () => {
+  const guard = { id: 'guard', k: 'p', team: 1, st: [], x: 0, y: 0, z: 6, radius: 0.5, hp: 100, mhp: 100, alive: true, fxVer: 0 };
+  const { S, src: mob, dst: player, run } = arena(guard);
+  Object.assign(mob, { k: 'm', team: 2, state: 'chase' }); Object.assign(player, { k: 'p', team: 1, z: 14 });
+  mobBolt(S, mob, player);
+  run(1.5);
+  assert.equal(guard.hp, 90);
+  assert.equal(player.hp, 100);
+});
+
+test('a free-aimed bolt strikes the first hostile on its line and only one', () => {
+  const back = { id: 'back', team: 2, st: [], x: 0, y: 0, z: 11, radius: 0.5, hp: 100, mhp: 100, alive: true, fxVer: 0 };
+  const { S, src, dst, run } = arena(back);
+  resolveAbility(S, src, { id: 'test/bolt', shape: 'projectile', range: 14, damage: 20 }, 1, null, { x: 0, z: 1 }, null);
+  run(1);
+  assert.equal(dst.hp, 80);
+  assert.equal(back.hp, 100);
+});
+
+test('a free-aimed bolt that misses wide expires at its range', () => {
+  const { S, src, dst, run } = arena();
+  resolveAbility(S, src, { id: 'test/bolt', shape: 'projectile', range: 12, damage: 20 }, 1, null, { x: 1, z: 0 }, null);
+  run(1);
+  assert.equal(dst.hp, 100);
+  assert.equal(S.delayed.length, 0);
+});
+
+test('a locked bolt bends after a walking target and passes through others', () => {
+  const screen = { id: 'screen', team: 2, st: [], x: 0, y: 0, z: 4, radius: 0.5, hp: 100, mhp: 100, alive: true, fxVer: 0 };
+  const { S, src, dst, run } = arena(screen);
+  resolveAbility(S, src, { id: 'test/bolt', shape: 'projectile', range: 14, damage: 20 }, 1, null, null, dst);
+  run(1, () => { dst.x += 5 / 20; }); // walking sideways at 5 m/s
+  assert.equal(dst.hp, 80);
+  assert.equal(screen.hp, 100);
+});
+
+test('a bolt whose lock dies flies on and strikes what lies ahead', () => {
+  const back = { id: 'back', team: 2, st: [], x: 0, y: 0, z: 11, radius: 0.5, hp: 100, mhp: 100, alive: true, fxVer: 0 };
+  const { S, src, dst, run } = arena(back);
+  resolveAbility(S, src, { id: 'test/bolt', shape: 'projectile', range: 14, damage: 20 }, 1, null, null, dst);
+  dst.alive = false;
+  run(1);
+  assert.equal(back.hp, 80);
+});
+
+test('an enemy bolt is dropped when its caster dies mid-flight', () => {
+  const { S, src: mob, dst: player, run } = arena();
+  Object.assign(mob, { k: 'm', team: 2, state: 'chase' }); Object.assign(player, { k: 'p', team: 1, z: 14 });
+  mobBolt(S, mob, player);
+  run(0.2); mob.alive = false; run(1);
+  assert.equal(player.hp, 100);
+  assert.equal(S.delayed.length, 0);
+});

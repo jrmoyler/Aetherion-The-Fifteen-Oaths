@@ -4,7 +4,7 @@
   "archetype": "boar",
   "oath": null,
   "file": "/assets/creatures/boar.glb",
-  "bytes": 1844964,
+  "bytes": 1816940,
   "tris": 15988,
   "height": 1.3,
   "clips": [
@@ -22,8 +22,8 @@
   "archetype": "construct",
   "oath": null,
   "file": "/assets/creatures/construct.glb",
-  "bytes": 1714336,
-  "tris": 10972,
+  "bytes": 1720404,
+  "tris": 10924,
   "height": 2.4,
   "clips": [
    "idle",
@@ -40,8 +40,8 @@
   "archetype": "construct",
   "oath": "oath-13",
   "file": "/assets/creatures/construct-oath-13.glb",
-  "bytes": 1889300,
-  "tris": 9812,
+  "bytes": 2118088,
+  "tris": 10770,
   "height": 2.4,
   "clips": [
    "idle",
@@ -58,8 +58,8 @@
   "archetype": "construct",
   "oath": "oath-14",
   "file": "/assets/creatures/construct-oath-14.glb",
-  "bytes": 2005748,
-  "tris": 13766,
+  "bytes": 2021532,
+  "tris": 13718,
   "height": 2.4,
   "clips": [
    "idle",
@@ -76,7 +76,7 @@
   "archetype": "drake",
   "oath": null,
   "file": "/assets/creatures/drake.glb",
-  "bytes": 2231440,
+  "bytes": 2195296,
   "tris": 13968,
   "height": 2.6,
   "clips": [
@@ -94,7 +94,7 @@
   "archetype": "drake",
   "oath": "oath-01",
   "file": "/assets/creatures/drake-oath-01.glb",
-  "bytes": 2580432,
+  "bytes": 2564200,
   "tris": 18524,
   "height": 2.6,
   "clips": [
@@ -112,8 +112,8 @@
   "archetype": "golem",
   "oath": null,
   "file": "/assets/creatures/golem.glb",
-  "bytes": 2153940,
-  "tris": 10974,
+  "bytes": 2125860,
+  "tris": 10878,
   "height": 3.2,
   "clips": [
    "idle",
@@ -130,8 +130,8 @@
   "archetype": "golem",
   "oath": "oath-02",
   "file": "/assets/creatures/golem-oath-02.glb",
-  "bytes": 2122112,
-  "tris": 11902,
+  "bytes": 2066948,
+  "tris": 11806,
   "height": 3.2,
   "clips": [
    "idle",
@@ -148,8 +148,8 @@
   "archetype": "golem",
   "oath": "oath-05",
   "file": "/assets/creatures/golem-oath-05.glb",
-  "bytes": 2218512,
-  "tris": 11294,
+  "bytes": 2200260,
+  "tris": 11198,
   "height": 3.2,
   "clips": [
    "idle",
@@ -166,8 +166,8 @@
   "archetype": "golem",
   "oath": "oath-10",
   "file": "/assets/creatures/golem-oath-10.glb",
-  "bytes": 2266000,
-  "tris": 12498,
+  "bytes": 2233296,
+  "tris": 12402,
   "height": 3.2,
   "clips": [
    "idle",
@@ -184,8 +184,8 @@
   "archetype": "golem",
   "oath": "oath-15",
   "file": "/assets/creatures/golem-oath-15.glb",
-  "bytes": 1566060,
-  "tris": 7772,
+  "bytes": 1763760,
+  "tris": 11588,
   "height": 3.2,
   "clips": [
    "idle",
@@ -202,7 +202,7 @@
   "archetype": "hound",
   "oath": null,
   "file": "/assets/creatures/hound.glb",
-  "bytes": 2087580,
+  "bytes": 2063340,
   "tris": 18302,
   "height": 1.1,
   "clips": [
@@ -220,7 +220,7 @@
   "archetype": "hound",
   "oath": "oath-01",
   "file": "/assets/creatures/hound-oath-01.glb",
-  "bytes": 2150568,
+  "bytes": 2138352,
   "tris": 18650,
   "height": 1.1,
   "clips": [
@@ -238,7 +238,7 @@
   "archetype": "hound",
   "oath": "oath-02",
   "file": "/assets/creatures/hound-oath-02.glb",
-  "bytes": 2206916,
+  "bytes": 2168384,
   "tris": 18686,
   "height": 1.1,
   "clips": [
@@ -256,7 +256,7 @@
   "archetype": "hound",
   "oath": "oath-15",
   "file": "/assets/creatures/hound-oath-15.glb",
-  "bytes": 2179300,
+  "bytes": 2140004,
   "tris": 19502,
   "height": 1.1,
   "clips": [
@@ -274,7 +274,7 @@
   "archetype": "raptor",
   "oath": null,
   "file": "/assets/creatures/raptor.glb",
-  "bytes": 1918256,
+  "bytes": 1895776,
   "tris": 12180,
   "height": 1.9,
   "clips": [
@@ -292,7 +292,7 @@
   "archetype": "serpent",
   "oath": null,
   "file": "/assets/creatures/serpent.glb",
-  "bytes": 1650560,
+  "bytes": 1575428,
   "tris": 11680,
   "height": 1.4,
   "clips": [
@@ -310,8 +310,8 @@
   "archetype": "spider",
   "oath": null,
   "file": "/assets/creatures/spider.glb",
-  "bytes": 2015600,
-  "tris": 17860,
+  "bytes": 1907316,
+  "tris": 17160,
   "height": 1.2,
   "clips": [
    "idle",
@@ -328,8 +328,8 @@
   "archetype": "stag",
   "oath": null,
   "file": "/assets/creatures/stag.glb",
-  "bytes": 1796736,
-  "tris": 14352,
+  "bytes": 1764976,
+  "tris": 14351,
   "height": 2.1,
   "clips": [
    "idle",
@@ -346,8 +346,8 @@
   "archetype": "treant",
   "oath": null,
   "file": "/assets/creatures/treant.glb",
-  "bytes": 1702576,
-  "tris": 16780,
+  "bytes": 2190372,
+  "tris": 17172,
   "height": 3.6,
   "clips": [
    "idle",
@@ -364,8 +364,8 @@
   "archetype": "wisp",
   "oath": null,
   "file": "/assets/creatures/wisp.glb",
-  "bytes": 1355932,
-  "tris": 6454,
+  "bytes": 1439468,
+  "tris": 6138,
   "height": 1.6,
   "clips": [
    "idle",

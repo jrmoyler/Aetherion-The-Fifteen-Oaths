@@ -30,6 +30,11 @@ if (q.get('armor')) {
   if (q.get('clip') || q.get('speed')) for (let i = 0; i < +(q.get('frames') ?? 12); i++) body.animator.update(.05);
   root.updateMatrixWorld(true);
 }
+if (!q.get('armor') && q.get('clip')) {
+  body.animator.playAnim(q.get('clip'));
+  for (let i = 0; i < +(q.get('frames') ?? 12); i++) body.animator.update(.05);
+  root.updateMatrixWorld(true);
+}
 const head = body.groom?.anchor.children[0] ?? body.sockets.head;
 const hp = new THREE.Vector3(); (head ?? root).getWorldPosition(hp);
 const yaw = +(q.get('yaw') ?? .35);

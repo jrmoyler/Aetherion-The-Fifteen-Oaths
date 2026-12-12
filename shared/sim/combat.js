@@ -221,16 +221,123 @@ export function schedule(S, delaySec, item) {
   S.delayed.push(item);
 }
 
+// ---------- projectiles ----------
+// Bolts are simulated in flight instead of resolving as a timed hit. Each tick a bolt
+// sweeps the segment it travelled and strikes the first hostile body it touches, so a
+// target that sidesteps or dashes out of the path is missed, and a body standing in the
+// path takes the shot. Locked bolts steer toward their target at a bounded turn rate.
+
+/** Homing turn rates in rad/s. Player locks follow ordinary movement; enemy bolts can be sidestepped. */
+export const BOLT_TURN = { player: 4.5, mob: 1.1 };
+/** Extra contact radius in metres, so a bolt that grazes a body still connects. */
+export const BOLT_GRACE = 0.25;
+const BOLT_SUBSTEP = 0.05; // s; keeps homing stable when the server steps a long frame
+
+/**
+ * Launch a travelling bolt. Required: src, team, x, z, dx, dz (unit), speed (m/s), left (max
+ * distance, m), r (bolt radius), amount, element, ability. Optional: home (entity id to steer
+ * toward), turn (rad/s), only (strike nothing but this entity while it lives), opts.
+ */
+export function launchBolt(S, bolt) {
+  bolt.kind = 'bolt';
+  bolt.at = S.t;
+  bolt.lastT = S.t;
+  S.delayed.push(bolt);
+  return bolt;
+}
+
+function boltCanHit(S, src, it, e) {
+  if (!e?.alive || e.k === 'n' || e.id === it.src) return false;
+  if (it.only && e.id !== it.only) return false;
+  if (src) return hostile(src, e);
+  // A disconnected caster keeps its launch allegiance: never an ally or a neutral.
+  return it.team != null && e.team !== it.team && e.team !== 0;
+}
+
+/** First body touched along (ax,az)->(bx,bz): returns [entity, u in 0..1] or null. */
+function boltContact(S, src, it, ax, az, bx, bz) {
+  const sx = bx - ax, sz = bz - az;
+  const len2 = sx * sx + sz * sz;
+  const reach = Math.sqrt(len2) / 2 + it.r + BOLT_GRACE + 4;
+  const list = S.grid.query((ax + bx) / 2, (az + bz) / 2, reach, [], (e) => boltCanHit(S, src, it, e));
+  let best = null, bestU = Infinity;
+  for (const e of list) {
+    if (!boltCanHit(S, src, it, e)) continue;
+    const R = it.r + (e.radius ?? 0.5) + BOLT_GRACE;
+    const fx = ax - e.x, fz = az - e.z;
+    const c = fx * fx + fz * fz - R * R;
+    let u;
+    if (c <= 0) u = 0; // already overlapping at the start of the step
+    else {
+      if (len2 < 1e-9) continue;
+      const b = fx * sx + fz * sz;
+      const disc = b * b - len2 * c;
+      if (disc < 0) continue;
+      u = (-b - Math.sqrt(disc)) / len2;
+      if (u < 0 || u > 1) continue;
+    }
+    if (u < bestU) { bestU = u; best = e; }
+  }
+  return best ? [best, bestU] : null;
+}
+
+/** Advance one bolt to S.t. Returns true while it is still in flight. */
+function stepBolt(S, it, src) {
+  let elapsed = (S.t - it.lastT) / 1000;
+  it.lastT = S.t;
+  while (elapsed > 1e-6) {
+    const h = Math.min(BOLT_SUBSTEP, elapsed);
+    elapsed -= h;
+    if (it.home) {
+      const tgt = S.ents.get(it.home);
+      if (tgt?.alive) {
+        const want = Math.atan2(tgt.x - it.x, tgt.z - it.z);
+        const cur = Math.atan2(it.dx, it.dz);
+        let diff = want - cur;
+        diff -= Math.round(diff / (2 * Math.PI)) * 2 * Math.PI;
+        const turn = it.turn ?? 0;
+        const a = cur + clamp(diff, -turn * h, turn * h);
+        it.dx = Math.sin(a); it.dz = Math.cos(a);
+      } else {
+        it.home = null; // the lock is gone: fly straight and strike whatever lies ahead
+        it.only = null;
+      }
+    }
+    const step = Math.min(it.speed * h, it.left);
+    const ex = it.x + it.dx * step, ez = it.z + it.dz * step;
+    const contact = boltContact(S, src, it, it.x, it.z, ex, ez);
+    if (contact) {
+      const [dst, u] = contact;
+      it.x += it.dx * step * u; it.z += it.dz * step * u;
+      dealDamage(S, src, dst, it.amount, it.element, it.ability, it.opts);
+      return false;
+    }
+    it.x = ex; it.z = ez; it.left -= step;
+    if (it.left <= 1e-6) {
+      // An enemy bolt that a player outmanoeuvred opens the same counter window as a dodged claw.
+      const locked = it.lock ? S.ents.get(it.lock) : null;
+      if (src && locked?.alive && locked.k === 'p' && it.team === TEAM_MOB) {
+        src.counterOpening = { player: locked.id, until: S.t + 1600 };
+        S.ev({ type: 'opening', src: src.id, dst: locked.id }, src.x, src.z);
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
 export function processDelayed(S) {
   const d = S.delayed;
   for (let i = d.length - 1; i >= 0; i--) {
     const it = d[i];
     if (it.at > S.t) continue;
-    d[i] = d[d.length - 1]; d.pop();
     const src = S.ents.get(it.src) ?? null;
     // Enemy windups cannot survive a death, leash reset, or despawn. World hazards
     // and already-launched player projectiles retain their existing semantics.
-    if (!it.world && it.team === TEAM_MOB && (!src?.alive || src.state === 'return')) continue;
+    const dropped = !it.world && it.team === TEAM_MOB && (!src?.alive || src.state === 'return');
+    if (it.kind === 'bolt' && !dropped && stepBolt(S, it, src)) continue;
+    d[i] = d[d.length - 1]; d.pop();
+    if (dropped || it.kind === 'bolt') continue;
     if (it.kind === 'hit') {
       const dst = S.ents.get(it.dst);
       if (!dst?.alive) continue;
@@ -316,21 +423,15 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
     for (let i = 0; i < hits.length && i < max; i++) dealDamage(S, c, hits[i][0], base * (i === 0 ? 1 : 0.7), el, ab.id, { statusMul: ab.kind === 'basic' ? 0.5 : 1 });
   } else if (shape === 'projectile') {
     const speed = ab.speed || 34;
-    let dst = target && target.alive && hostile(c, target) && Math.hypot(target.x - c.x, target.z - c.z) <= range + 6 ? target : null;
-    let dd = dst ? Math.hypot(dst.x - c.x, dst.z - c.z) : 0;
-    if (!dst) { // straight shot: first hostile along the path
-      const ex = c.x + d.x * range, ez = c.z + d.z * range;
-      const list = hostilesNear(S, c, (c.x + ex) / 2, (c.z + ez) / 2, range / 2 + 2);
-      let best = Infinity;
-      for (const e of list) {
-        const rr = (ab.radius ?? 0.6) + (e.radius ?? 0.5) + 0.4;
-        if (segDist2(e.x, e.z, c.x, c.z, ex, ez) > rr * rr) continue;
-        const t = (e.x - c.x) * d.x + (e.z - c.z) * d.z;
-        if (t >= 0 && t < best) { best = t; dst = e; }
-      }
-      dd = best;
-    }
-    if (dst) schedule(S, dd / speed, { kind: 'hit', src: c.id, team: c.team, dst: dst.id, amount: base, element: el, ability: ab.id, opts: { statusMul: ab.kind === 'basic' ? 0.5 : 1 } });
+    const lock = target && target.alive && hostile(c, target) && Math.hypot(target.x - c.x, target.z - c.z) <= range + 6 ? target : null;
+    // A locked bolt flies a little past its target so it can chase a short step; a free shot flies its range.
+    const left = lock ? Math.min(range + 6, Math.hypot(lock.x - c.x, lock.z - c.z) + 6) : range;
+    launchBolt(S, {
+      src: c.id, team: c.team, x: c.x, z: c.z, dx: d.x, dz: d.z, speed, left,
+      r: ab.radius ?? 0.6, amount: base, element: el, ability: ab.id,
+      home: lock?.id ?? null, lock: lock?.id ?? null, only: lock?.id ?? null, turn: BOLT_TURN.player,
+      opts: { statusMul: ab.kind === 'basic' ? 0.5 : 1 },
+    });
   } else if (shape === 'line') {
     const len = range, r = Math.max(0.8, ab.radius ?? 1);
     const ex = c.x + d.x * len, ez = c.z + d.z * len;

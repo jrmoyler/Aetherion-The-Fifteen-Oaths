@@ -29,25 +29,42 @@ LEGS = leg_spec()
 
 
 def clay():
+    """Armoured spider: a domed cephalothorax with a raised eye mound and a narrow waist, a big
+    egg-shaped abdomen, and chunky segmented legs -- each article a spindle that swells and
+    tapers, hard-joined to the next so the joints read as crisp rings, not knobs on wires."""
+    from lib import quad
     c = Clay()
-    c.ell((0, 0.14, 0.56), (0.22, 0.27, 0.13), k=0.04)                       # cephalothorax
-    c.ell((0, 0.30, 0.62), (0.14, 0.12, 0.08), k=0.04)                       # head ridge
-    c.cone((0, -0.06, 0.58), (0, -0.16, 0.60), 0.07, 0.07, k=0.03)            # pedicel
-    c.ell((0, -0.55, 0.68), (0.33, 0.46, 0.31), R=rot_to((0, -1, 0.25)), k=0.05)  # abdomen
-    c.ell((0, -0.98, 0.58), (0.10, 0.10, 0.10), k=0.04)                       # spinneret mound
-    for s in (1,):
-        for i, cox, knee, ank, tip in LEGS:
-            c.ell(cox, (0.06, 0.06, 0.05), k=0.03, mirror=True)
-            c.cone(cox, knee, 0.062, 0.045, k=0.02, mirror=True)
-            c.cone(knee, ank, 0.044, 0.03, k=0.018, mirror=True)
-            c.cone(ank, tip, 0.028, 0.009, k=0.012, mirror=True)
-            c.add("sphere", k=0.012, mirror=True, c=knee, r=0.055)
-            c.add("sphere", k=0.01, mirror=True, c=ank, r=0.035)
-            mid = tuple((np.array(cox) + np.array(knee)) / 2)
-            c.ell(mid, (0.07, 0.07, 0.07), k=0.03, mirror=True)
-    c.cone(BODY["palp0"], BODY["palp1"], 0.03, 0.018, k=0.02, mirror=True)
-    c.cone((0.05, 0.38, 0.53), (0.055, 0.44, 0.44), 0.045, 0.035, k=0.02, mirror=True)  # chelicerae base
-    c.lumps(0.003, 30.0, seed=13, n=10)
+    M = quad.muscle
+    c.ell((0, 0.13, 0.56), (0.215, 0.265, 0.12), k=0.06)                      # cephalothorax
+    c.ell((0, 0.27, 0.625), (0.135, 0.12, 0.085), k=0.07)                     # eye mound / head
+    c.ell((0, 0.06, 0.48), (0.17, 0.20, 0.07), k=0.06)                        # sternum
+    c.add("sphere", k=0.03, op="sub", c=(0, 0.06, 0.725), r=0.05)             # fovea (thoracic groove)
+    c.cone((0, -0.06, 0.58), (0, -0.16, 0.60), 0.075, 0.075, k=0.04)           # pedicel
+    c.ell((0, -0.56, 0.68), (0.32, 0.46, 0.30), R=rot_to((0, -1, 0.25)), k=0.06)  # abdomen
+    c.ell((0, -0.95, 0.60), (0.09, 0.08, 0.08), k=0.05)                       # spinneret mound
+    # segment grooves around the abdomen (reads as armoured bands without bolted-on boxes)
+    ax = np.array((0, -1, 0.25)); ax /= np.linalg.norm(ax)
+    ex = np.array((1.0, 0, 0)); ey = np.cross(ax, ex)
+    Rm = np.stack([ex, ey, ax], axis=1)
+    for d in (-0.12, 0.04, 0.19, 0.32):
+        rr = 0.31 * math.sqrt(max(0.0, 1 - (d / 0.46) ** 2))
+        c.add("torus", k=0.012, op="sub", c=tuple(np.array((0, -0.56, 0.68)) + ax * d), R0=rr, r=0.014, Rm=Rm)
+    # carapace rim: a shallow shelf around the cephalothorax
+    c.add("torus", k=0.03, c=(0, 0.12, 0.585), R0=0.19, r=0.03, Rm=np.diag([1.0, 1.25, 1.0]))
+    for i, cox, knee, ank, tip in LEGS:
+        cx = np.array(cox); kn = np.array(knee); an = np.array(ank); tp = np.array(tip)
+        c.ell(cox, (0.065, 0.065, 0.055), k=0.04, mirror=True)                # coxa
+        M(c, cox, knee, 0.064, 0.07, 0.04, 1.0, k=0.03)                       # femur (swollen)
+        c.cone(cox, knee, 0.056, 0.05, k=0.02, mirror=True)
+        c.add("sphere", k=0.004, mirror=True, c=knee, r=0.047)                # patella ring
+        M(c, knee, ank, 0.047, 0.05, 0.05, 0.95, k=0.004)                     # tibia
+        c.cone(knee, ank, 0.040, 0.030, k=0.004, mirror=True)
+        c.add("sphere", k=0.004, mirror=True, c=ank, r=0.031)
+        mt = tuple(an + (tp - an) * 0.62)
+        c.cone(ank, mt, 0.029, 0.021, k=0.004, mirror=True)                   # metatarsus
+        c.cone(mt, tip, 0.020, 0.012, k=0.004, mirror=True)                   # tarsus
+    c.cone(BODY["palp0"], BODY["palp1"], 0.032, 0.02, k=0.02, mirror=True)
+    c.cone((0.05, 0.38, 0.53), (0.055, 0.44, 0.44), 0.05, 0.038, k=0.025, mirror=True)  # chelicerae base
     return c
 
 
@@ -81,19 +98,11 @@ def build(oath=None):
                     up = V((0, 0, 1)) if bn.startswith("femur") else (V((A.x, A.y, 0)).normalized() + V((0, 0, 0.3)))
                     S.part(kit.bristle_clump(f"br{i}{s}{bn[0]}{k}", p, up, d, n=4, length=0.10, r=0.011, spread=0.02, seed=i * 10 + k),
                            bn, "secondary", hair)
-            # armoured knee caps
-            S.part(core.ico(f"kc{i}{s}", 0.05, V(knee) * X + V((0, 0, 0.02)), sub=1, scale=(1, 1, 0.7), flat=True), f"femur{i}_{s}", "accent", plate)
     # dorsal plates on the cephalothorax and banded abdomen scutes
-    S.part(kit.plate("cplate", (0, 0.12, 0.665), (0.30, 0.34, 0.05), rot=(0.05, 0, 0), bevel=0.02, taper=(0.7, 0.75)), "hips", "accent", plate)
     def ztop(y):
         d = y + 0.55
         return 0.68 + 0.31 * math.sqrt(max(0.0, 1 - (d / 0.47) ** 2)) - 0.24 * d
 
-    for j in range(4):
-        y = -0.30 - 0.18 * j
-        z = ztop(y) - 0.005
-        S.part(kit.plate(f"ascute{j}", (0, y, z), (0.44 - 0.06 * j, 0.15, 0.05), rot=(0.25 + 0.15 * j, 0, 0), bevel=0.02, taper=(0.75, 0.8)),
-               "abdomen", "accent", plate)
     for j in range(3):
         y = -0.39 - 0.18 * j
         S.part(core.ico(f"abdglow{j}", 0.035, (0, y, ztop(y) + 0.01), sub=1, scale=(2.6, 0.8, 0.5)), "abdomen", "glow", glow)

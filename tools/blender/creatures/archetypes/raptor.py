@@ -3,7 +3,7 @@ and feathered fore-limbs."""
 import math
 import numpy as np
 from mathutils import Vector
-from lib import core, kit, mats, biped
+from lib import core, kit, mats, biped, quad
 from lib.sdf import Clay, rot_to
 from lib.build import Spec
 
@@ -19,12 +19,16 @@ J = dict(
 
 
 def clay():
+    """Theropod: a deep, laterally narrow torso slung between the hips and a forward chest, huge
+    drumstick thighs merging into the flanks, lean shins and long metatarsals, a muscular tail
+    base tapering smoothly to a whip, an S neck and a boxy, deep-jawed head with a brow shelf."""
     c = Clay()
+    M = quad.muscle
+    # ---- torso and legs (kept close to the gate-proven masses: long tapered leg forms with
+    # generous blends, no separate knee/calf knobs)
     c.ell((0, 0.17, 1.05), (0.17, 0.36, 0.19), k=0.06)                          # torso
     c.ell((0, 0.40, 1.02), (0.14, 0.16, 0.18), k=0.06)                          # chest/furcula
     c.ell((0, -0.08, 1.05), (0.13, 0.18, 0.13), k=0.06)                         # pelvis
-    # leg mass as long tapered forms with generous blends (the old drumstick / calf ellipsoids met
-    # the thin bone cones in hard knobs that read as lumpy, bulbous knees)
     c.cone((0.115, -0.02, 0.93), (0.145, 0.17, 0.66), 0.125, 0.062, k=0.09, mirror=True)       # drumstick
     c.cone(J["hip"], J["knee"], 0.095, 0.058, k=0.08, mirror=True)
     c.cone((0.148, 0.16, 0.60), (0.135, -0.04, 0.38), 0.058, 0.036, k=0.08, mirror=True)       # calf
@@ -33,23 +37,24 @@ def clay():
     for dx, L in ((-0.035, 0.12), (0.0, 0.16), (0.035, 0.13)):
         c.cone((0.12 + dx * 0.4, -0.02, 0.04), (0.12 + dx, -0.02 + L, 0.018), 0.022, 0.013, k=0.015, mirror=True)
     c.cone((0.10, 0.0, 0.06), (0.095, 0.06, 0.10), 0.018, 0.014, k=0.015, mirror=True)  # sickle digit raised
-    # neck S curve + head
-    c.cone((0, 0.44, 1.10), J["n1"], 0.14, 0.085, k=0.06)
-    c.cone(J["n1"], (0, 0.74, 1.455), 0.085, 0.072, k=0.05)
-    c.ell((0, 0.785, 1.485), (0.075, 0.11, 0.082), k=0.04)
-    c.add("flatcone", k=0.035, a=(0, 0.84, 1.475), b=(0, 1.06, 1.425), ra=0.072, rb=0.034, flat=0.72, up=(1, 0, 0))
-    c.cone((0, 0.78, 1.42), (0, 1.035, 1.385), 0.05, 0.025, k=0.03)
+    # ---- neck S curve + head
+    c.cone((0, 0.44, 1.10), J["n1"], 0.14, 0.08, k=0.06)
+    c.cone(J["n1"], (0, 0.74, 1.455), 0.08, 0.07, k=0.06)
+    c.ell((0, 0.785, 1.49), (0.09, 0.11, 0.095), k=0.05)                         # cranium
+    c.ell((0.05, 0.82, 1.45), (0.035, 0.07, 0.05), k=0.04, mirror=True)         # jaw muscles
+    c.add("box", k=0.04, c=(0, 0.95, 1.445), h=(0.046, 0.125, 0.045), r=0.03, R=rot_to((0, 1, -0.15)))  # snout
+    c.cone((0, 0.78, 1.40), (0, 1.035, 1.385), 0.052, 0.026, k=0.035)            # lower jaw
     c.add("box", k=0.008, op="sub", c=(0, 0.95, 1.405), h=(0.08, 0.12, 0.005), R=rot_to((0, 1, -0.2)))
     c.add("sphere", k=0.01, op="sub", c=(0.06, 0.84, 1.505), r=0.017, mirror=True)
-    c.ell((0.05, 0.86, 1.53), (0.024, 0.065, 0.016), k=0.02, mirror=True)        # brow ridge
+    c.ell((0.048, 0.86, 1.532), (0.026, 0.07, 0.018), k=0.025, mirror=True)      # brow ridge
     c.add("sphere", k=0.006, op="sub", c=(0.018, 1.045, 1.44), r=0.008, mirror=True)
-    # arms
+    # ---- arms
     c.cone(J["shoulder"], J["elbow"], 0.04, 0.03, k=0.035, mirror=True)
     c.cone(J["elbow"], J["wrist"], 0.028, 0.02, k=0.025, mirror=True)
     c.cone(J["wrist"], J["hand"], 0.02, 0.014, k=0.015, mirror=True)
-    # tail
-    c.chain([J[f"t{i}"] for i in range(6)], [0.12, 0.095, 0.07, 0.048, 0.03, 0.014], k=0.04)
-    c.lumps(0.003, 30.0, seed=21, n=12)
+    # ---- tail: heavy caudofemoral base, smooth taper
+    quad.tube(c, [J[f"t{i}"] for i in range(6)], [0.12, 0.09, 0.064, 0.042, 0.026, 0.012], k_root=0.08)
+    M(c, J["t0"], J["t2"], 0.10, 0.12, 0.0, 0.8, k=0.10, mirror=False)
     return c
 
 

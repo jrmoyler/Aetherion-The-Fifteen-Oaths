@@ -5,15 +5,17 @@ Keep each assembly on its own joint, consolidated by surface (three draws).
 """
 
 
-def bow(a, b, c, radius, mat=1, taper=.1, flat=1, steps=9):
-    """Tapered quadratic spine with an elliptical section."""
+def bow(a, b, c, radius, mat=1, taper=.1, flat=1, steps=12):
+    """Tapered quadratic spine with an elliptical section. The radius eases
+    in from the root and runs out to a fine point instead of a blunt cone."""
     a, b, c = map(Vector, (a, b, c))
     path = []
     for i in range(steps+1):
         t = i/steps
         p = a*(1-t)**2 + b*(2*t*(1-t)) + c*t*t
-        path.append((*p, radius*((1-t) + t*taper)))
-    sweep(path, mat, 6, flat)
+        swell = .82 + .18*sin(min(1, t*2.2)*pi/2)
+        path.append((*p, radius*swell*((1-t)**1.35 + t*taper)))
+    sweep(path, mat, 8 if flat > .6 else 7, flat)
 
 
 def tine(a, b, c, r, mat=0):
@@ -61,11 +63,14 @@ def fan(root, ends, depth, mat=0):
 # Animals carry narrow, backwards-swept crests. Leave the jaws and ears free.
 begin('hound','head')
 for s in signs:
-    for j in range(5):
-        x = s*(.068+.008*sin(j))
-        y = .035-.027*j
-        bow((x,y,.074),(x*2,y-.035,.01),(s*(.124-.009*j),y+.078-.042*j,-.174),
-            .026,0,.04,.45,6)
+    # Seven layered quills, longest in the middle, each a thin keeled blade.
+    for j in range(7):
+        x = s*(.066+.007*sin(j*.8))
+        y = .04-.0185*j
+        reach = 1-.09*abs(j-2.5)
+        bow((x,y,.07),(x*1.9,y-.03,.006),
+            (s*(.122-.007*j),y+(.07-.03*j)*reach,-.19*reach),
+            .0165,0,.02,.3)
     bow((s*.026,.064,.14),(s*.094,.061,.092),(s*.111,-.016,.015),.009,1,.45)
     jewel(s*.086,.041,.099,.007,.013)
 finish()
@@ -98,7 +103,7 @@ for s in signs:
     for j in range(5):
         y=.074-.019*j
         bow((s*.046,y,.088),(s*.127,y+.16,-.034),(s*.114,y+.123-.053*j,-.411+.029*j),
-            .023,0,.015,.36)
+            .017,0,.015,.3)
     bow((s*.028,.066,.164),(s*.104,.084,.078),(s*.122,.018,-.062),.014,1)
     jewel(s*.084,.069,.093,.009,.019)
 finish()
@@ -123,7 +128,7 @@ for s in signs:
     for j in range(4):
         z = -.19-.137*j
         y = .23+.061*sin(j)
-        bow((s*.032,y,z),(s*.284,y+.157,z-.09),(s*.357,.028,z-.068),.062,0,.24,.52)
+        bow((s*.032,y,z),(s*.284,y+.157,z-.09),(s*.357,.028,z-.068),.046,0,.12,.45)
         bow((s*.041,y+.031,z+.016),(s*.23,y+.18,z-.069),(s*.345,.084,z-.046),.011,1,.48)
         jewel(s*.166,y+.081,z-.024,.024,.034)
 finish()

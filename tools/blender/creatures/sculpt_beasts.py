@@ -25,52 +25,15 @@ def bell(t, center, radius):
 
 
 def form(family, v):
+    """Bind-space reshaping applied on top of the forge export.
+
+    The forge clay now carries the anatomy itself (skull and muzzle, chest, shoulder and hip
+    masses, tapered legs on compact feet, smooth tails), so the old broad-brush warps -- splayed
+    'slipper' pads, inflated skulls, fattened tails -- are gone.  Only the drake's wing fan is still
+    re-lofted here, because stitch_wings() re-seams the membrane in these final coordinates."""
     x, y, z = v.T
     X, Y, Z = v.copy().T
-    # Broaden pads around their own leg centres. Taper the field above
-    # the carpal joint, keeping the heel, toe line and stance on the floor.
-    if family in ('hound', 'stag', 'boar', 'drake', 'raptor'):
-        h, half, front, back, depth, width = {
-            'hound': (.228, .097, .324, -.45, .32, .57),
-            'stag': (.61, .105, .34, -.52, .22, .26),
-            'boar': (.308, .155, .37, -.52, .28, .42),
-            'drake': (.55, .33, .46, -.8, .27, .42),
-            'raptor': (.54, .13, .01, .01, .23, .32),
-        }[family]
-        pads = ramp(y, h, 0)
-        X += width*(x-half*np.tanh(55*x))*pads
-        Z += depth*(z-np.where(z > 0, front, back))*ramp(y, h*.42, 0)
-        Y += .24*y*pads
-    if family == 'hound':
-        # Canine wedge skull, tucked abdomen, dropped hackles and brush.
-        skull = ramp(z, .44, .65)*ramp(y, .61, .79)*ramp(y, 1.01, .92)
-        X += .24*x*skull
-        Y += .20*(y-.91)*skull
-        Z += .06*(z-.54)*skull
-        X -= .13*x*bell(z, .04, .16)*ramp(y, .55, .77)
-        Y += .036*bell(z, -.085, .124)*bell(y, .47, .16)*ramp(z, .10, -.02)
-        tail = ramp(-z, .54, .77)
-        X += .85*x*tail
-        Y += .34*(y - (1.27+z))*tail
-        Z -= .08*tail
-    if family == 'stag':
-        # Elk rack with a wider branching crown, more defined neck and arc.
-        crown = ramp(y, 1.56, 2.12)
-        X += .49*x*crown
-        Z -= .12*crown
-        X += x*.16*ramp(z, .40, .57)
-        Y += .045*bell(z, -.19, .22)*bell(y, .76, .2)
-    if family == 'boar':
-        # Forward-heavy sow with a peaked shoulder and flared tusks.
-        X += x*.28*ramp(z, .59, .9)
-        Y += .09*bell(z, .18, .31)*ramp(y, .88, 1.3)
-        Y -= .055*bell(z, -.4, .25)*ramp(y, .85, 1.12)
-        Z += .065*ramp(z, .62, .96)
     if family == 'drake':
-        skull = ramp(z, .86, 1.22)*ramp(y, 1.75, 2.17)
-        X += .34*x*skull
-        Y += .30*(y-2.30)*skull
-        Z += .17*(z-1.19)*skull
         # Arch leading spar, lift tips, open negative space between the
         # outer digits and body. Let the tail curve opposite the sweep.
         wing = ramp(abs(x), .34, .88)*ramp(y, .86, 1.54)
@@ -80,31 +43,6 @@ def form(family, v):
         tail = ramp(-z, 2.25, 3.41)*ramp(y, 1.1, .72)
         X += .07*tail
         Y += .075*tail
-        Y += .095*bell(z, -.39, .29)*bell(y, .72, .32)*ramp(z, -.13, -.37)
-    if family == 'raptor':
-        skull = ramp(z, .60, .86)*ramp(y, 1.26, 1.52)
-        X += .32*x*skull
-        Z += .21*(z-.82)*skull
-        Y += .25*(y-1.63)*skull
-        X += .15*ramp(-z, .65, 1.79)
-        Y += .16*ramp(-z, 1, 1.79)
-        Y -= .05*bell(z, .01, .3)*bell(y, 1.27, .22)
-    if family == 'serpent':
-        # Hood, broad viper head, S-shaped throat and curling tip.
-        X += x*.27*ramp(abs(x), .19, .37)*ramp(y, .75, 1.11)
-        Z -= .045*bell(y, .67, .22)*ramp(y, 1.05, .88)
-        Z += .04*ramp(z, .71, .90)
-        X += .072*np.sin(2.8*z)*ramp(-z, .10, .66)
-        Y += .06*ramp(-z, 1.86, 2.14)
-    if family == 'spider':
-        # Wasp waist and pronounced chelicerae.
-        abdomen = ramp(-z, .44, .85)*bell(x, 0, .46)
-        X += .24*x*abdomen
-        Z -= .20*abdomen
-        face = ramp(z, .55, .69)*ramp(y, .56, .39)*bell(x, 0, .18)
-        X += .27*x*face
-        Z += .042*face
-        Y -= .055*face*ramp(y, .65, .32)
     return np.column_stack((X, Y, Z))
 
 

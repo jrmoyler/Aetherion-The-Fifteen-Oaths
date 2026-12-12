@@ -20,59 +20,65 @@ J = dict(
 )
 
 
-def paw(c, ball):
+def paw(c, ball, w=1.0):
+    """Compact oval canine paw: a domed pad mass with four knuckled toes tight in front."""
     x, y, z = ball
-    c.ell((x, y, z + 0.008), (0.034, 0.04, 0.03), k=0.02, mirror=True)                      # metacarpal pad
-    for i, dx in enumerate((-0.026, -0.009, 0.009, 0.026)):
-        fy = 0.045 - 0.012 * abs(dx) / 0.026
-        c.ell((x + dx, y + fy, z - 0.004), (0.0125, 0.02, 0.016), k=0.012, mirror=True)       # toes
+    c.ell((x, y + 0.012, z + 0.006), (0.033 * w, 0.046, 0.03), k=0.03, mirror=True)
+    for dx in (-0.021, -0.007, 0.007, 0.021):
+        fy = 0.05 - 0.014 * abs(dx) / 0.021
+        c.ell((x + dx * w, y + fy, z - 0.002), (0.012, 0.017, 0.016), k=0.016, mirror=True)
 
 
 def clay():
+    """Wolf anatomy in a few large, generously blended masses (no surface noise): a deep keeled
+    ribcage, withers sloping to a tucked loin and croup, flat ham/shoulder blades merging into the
+    trunk, lean tapering legs on compact paws, a wedge skull with a clear stop and box muzzle, and
+    a full brush tail."""
     c = Clay()
-    # torso: deep ribcage, keel, tucked waist, hunched withers, croup
-    c.ell((0, 0.15, 0.665), (0.15, 0.26, 0.195), k=0.05)
-    c.ell((0, 0.29, 0.585), (0.10, 0.12, 0.14), k=0.06)                      # brisket
-    c.ell((0, 0.16, 0.82), (0.11, 0.22, 0.09), k=0.07)                       # withers hump / trapezius
-    c.cone((0, 0.10, 0.80), (0, -0.14, 0.76), 0.085, 0.072, k=0.06)          # back musculature
-    c.cone((0, -0.04, 0.70), (0, -0.34, 0.69), 0.07, 0.095, k=0.07)           # loin / tucked waist
-    c.ell((0, -0.40, 0.70), (0.105, 0.14, 0.10), k=0.05)                     # croup
-    for i, (y, z, a) in enumerate(((0.22, 0.62, 0.12), (0.12, 0.60, 0.10), (0.02, 0.62, 0.08), (-0.07, 0.65, 0.06))):
-        c.ell((0.125 - 0.004 * i, y, z), (0.022, 0.03, a + 0.06), R=rot_to((0, -0.35, -1)), k=0.03, mirror=True)  # ribs
-    # hind legs
-    c.ell((0.088, -0.37, 0.56), (0.066, 0.14, 0.15), R=rot_to((0, 0.3, -1)), k=0.06, mirror=True)  # haunch
-    c.cone(J["hip"], J["stifle"], 0.08, 0.05, k=0.05, mirror=True)
-    c.ell((0.105, -0.38, 0.36), (0.038, 0.055, 0.09), R=rot_to((0, -0.9, -1)), k=0.045, mirror=True) # gaskin
-    c.cone(J["stifle"], J["hock"], 0.042, 0.021, k=0.035, mirror=True)
-    c.cone((0.10, -0.43, 0.33), (0.10, -0.53, 0.23), 0.016, 0.013, k=0.03, mirror=True)            # achilles
-    c.cone(J["hock"], J["hball"], 0.022, 0.019, k=0.02, mirror=True)
-    paw(c, (0.095, -0.465, 0.03))
-    # forelegs
-    c.ell((0.095, 0.27, 0.74), (0.048, 0.10, 0.14), R=rot_to((0, 0.4, -1)), k=0.05, mirror=True)   # scapula
-    c.cone(J["shoulder"], J["elbow"], 0.06, 0.042, k=0.05, mirror=True)
-    c.ell((0.10, 0.31, 0.56), (0.05, 0.06, 0.08), k=0.05, mirror=True)                            # deltoid/triceps
-    c.cone((0.105, 0.195, 0.395), (0.105, 0.205, 0.36), 0.026, 0.022, k=0.04, mirror=True)          # olecranon (clear of the brisket crease)
-    c.cone(J["elbow"], J["wrist"], 0.04, 0.022, k=0.03, mirror=True)
-    c.ell((0.105, 0.235, 0.32), (0.034, 0.042, 0.075), k=0.03, mirror=True)                       # forearm muscle
-    c.cone(J["wrist"], J["fball"], 0.022, 0.02, k=0.02, mirror=True)
+    M = quad.muscle
+    # ---- trunk
+    c.ell((0, 0.13, 0.655), (0.128, 0.255, 0.19), k=0.09)                     # ribcage
+    c.ell((0, 0.20, 0.52), (0.088, 0.18, 0.09), k=0.10)                      # keel / brisket
+    c.ell((0, 0.28, 0.63), (0.11, 0.10, 0.15), k=0.09)                        # chest front (prosternum)
+    c.ell((0, 0.10, 0.795), (0.10, 0.25, 0.075), k=0.10)                      # withers / back muscle
+    c.cone((0, -0.02, 0.745), (0, -0.33, 0.72), 0.092, 0.092, k=0.10)          # loin (tucked waist)
+    c.ell((0, -0.40, 0.705), (0.105, 0.135, 0.095), k=0.09)                   # croup
+    # ---- hind leg: broad flat ham merging into the croup, lean gaskin, tendon, hock
+    M(c, (0.085, -0.42, 0.70), J["stifle"], 0.068, 0.112, 0.0, 1.0, k=0.10)    # ham
+    c.cone(J["hip"], J["stifle"], 0.07, 0.046, k=0.07, mirror=True)
+    M(c, J["stifle"], J["hock"], 0.036, 0.05, 0.0, 0.62, k=0.06)               # gaskin
+    c.cone(J["stifle"], J["hock"], 0.040, 0.020, k=0.05, mirror=True)
+    c.cone((0.10, -0.40, 0.36), (0.10, -0.525, 0.235), 0.016, 0.012, k=0.04, mirror=True)  # achilles
+    c.cone(J["hock"], J["hball"], 0.021, 0.017, k=0.025, mirror=True)
+    paw(c, (0.095, -0.47, 0.03), 0.95)
+    # ---- foreleg: flat scapula on the ribcage, upper arm, lean forearm, pastern
+    M(c, (0.085, 0.20, 0.84), J["shoulder"], 0.042, 0.085, 0.0, 1.0, k=0.10)  # scapula
+    M(c, J["shoulder"], J["elbow"], 0.058, 0.075, 0.0, 0.95, k=0.08)           # upper arm / triceps
+    c.cone(J["shoulder"], J["elbow"], 0.052, 0.040, k=0.06, mirror=True)
+    c.cone((0.105, 0.205, 0.42), (0.105, 0.21, 0.375), 0.026, 0.022, k=0.04, mirror=True)  # olecranon
+    M(c, J["elbow"], J["wrist"], 0.033, 0.038, 0.0, 0.55, k=0.05)              # forearm muscle
+    c.cone(J["elbow"], J["wrist"], 0.036, 0.021, k=0.04, mirror=True)
+    c.cone(J["wrist"], J["fball"], 0.021, 0.019, k=0.025, mirror=True)
     paw(c, (0.10, 0.325, 0.03))
-    # neck + head: short thick neck, broad wolf skull, heavy jaw muscles
-    c.cone((0, 0.30, 0.80), J["n1"], 0.13, 0.10, k=0.06)
-    c.cone(J["n1"], (0, 0.55, 0.95), 0.10, 0.08, k=0.05)
-    c.ell((0, 0.45, 0.84), (0.08, 0.10, 0.10), k=0.05)                             # throat
-    c.ell((0, 0.60, 0.955), (0.085, 0.10, 0.078), k=0.04)                          # cranium
-    c.ell((0, 0.585, 0.995), (0.03, 0.08, 0.04), k=0.03)                           # sagittal crest
-    c.ell((0.058, 0.635, 0.93), (0.04, 0.07, 0.048), k=0.035, mirror=True)         # masseter
-    c.add("flatcone", k=0.035, a=(0, 0.66, 0.945), b=(0, 0.855, 0.905), ra=0.058, rb=0.036, flat=0.78)
-    c.ell((0.036, 0.685, 0.985), (0.03, 0.04, 0.018), k=0.025, mirror=True)        # brow ridge
-    c.cone((0, 0.60, 0.89), (0, 0.835, 0.868), 0.042, 0.025, k=0.03)               # mandible
+    # ---- neck: thick, rising from the withers
+    c.cone((0, 0.26, 0.76), J["n1"], 0.13, 0.098, k=0.09)
+    c.cone(J["n1"], (0, 0.56, 0.945), 0.098, 0.078, k=0.07)
+    c.ell((0, 0.43, 0.82), (0.08, 0.10, 0.09), k=0.07)                         # throat
+    # ---- head: broad cranium, zygomatic flare, stop, box muzzle, black nose, heavy jaw
+    c.ell((0, 0.595, 0.962), (0.085, 0.098, 0.08), k=0.05)                    # cranium
+    c.ell((0.056, 0.64, 0.935), (0.044, 0.062, 0.045), k=0.04, mirror=True)      # cheek / zygomatic
+    c.add("box", k=0.04, c=(0, 0.765, 0.915), h=(0.04, 0.097, 0.037), r=0.028,
+          R=rot_to((0, 1, -0.18)))                                               # muzzle
+    c.ell((0, 0.858, 0.913), (0.022, 0.016, 0.019), k=0.015)                   # nose pad
+    c.ell((0.034, 0.685, 0.99), (0.028, 0.035, 0.016), k=0.03, mirror=True)    # brow ridge
+    c.ell((0, 0.58, 1.0), (0.026, 0.07, 0.03), k=0.03)                         # sagittal crest
+    c.cone((0, 0.60, 0.888), (0, 0.835, 0.866), 0.040, 0.022, k=0.035)         # mandible
     c.add("box", k=0.008, op="sub", c=(0, 0.775, 0.884), h=(0.075, 0.095, 0.005))  # mouth line
     c.add("sphere", k=0.01, op="sub", c=(0.052, 0.71, 0.958), r=0.016, mirror=True)  # eye sockets
-    c.add("sphere", k=0.006, op="sub", c=(0.014, 0.866, 0.915), r=0.009, mirror=True) # nostrils
-    c.add("flatcone", k=0.025, a=J["ear0"], b=J["ear1"], ra=0.036, rb=0.006, flat=0.38, up=(1, 0.3, 0), mirror=True)
-    # tail
-    c.chain([J["t0"], J["t1"], J["t2"], J["t3"], J["t4"]], [0.045, 0.04, 0.033, 0.024, 0.013], k=0.03)
-    c.lumps(0.0025, 38.0, seed=3, n=12)
+    c.add("sphere", k=0.006, op="sub", c=(0.012, 0.866, 0.918), r=0.008, mirror=True) # nostrils
+    c.add("flatcone", k=0.025, a=J["ear0"], b=J["ear1"], ra=0.04, rb=0.006, flat=0.36, up=(1, 0.3, 0), mirror=True)
+    # ---- brush tail: thick through the middle, tapering to a point
+    quad.tube(c, [J["t0"], J["t1"], J["t2"], J["t3"], J["t4"]], [0.040, 0.050, 0.056, 0.048, 0.018], k_root=0.07)
     return c
 
 

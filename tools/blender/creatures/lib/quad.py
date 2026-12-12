@@ -7,6 +7,50 @@ from .anim import Leg, env, smooth, step_cycle, ease_in, ease_out
 SIDES = (("L", 1.0), ("R", -1.0))
 
 
+# ------------------------------------------------------------------ clay anatomy helpers
+def muscle(c, a, b, rx, rz, t0=0.0, t1=1.0, k=0.06, mirror=True, op="add"):
+    """Spindle-shaped muscle belly (ellipsoid) spanning the fraction [t0, t1] of segment a->b.
+    rx is the lateral half-width, rz the fore-aft half-depth; the long axis follows the segment,
+    so masses taper into their tendons instead of sitting on the limb as separate knobs."""
+    import numpy as np
+    from .sdf import rot_to
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    pa, pb = a + (b - a) * t0, a + (b - a) * t1
+    L = float(np.linalg.norm(pb - pa))
+    return c.ell(tuple((pa + pb) * 0.5), (rx, 0.5 * L, rz), R=rot_to(tuple(pb - pa)), k=k, mirror=mirror, op=op)
+
+
+def surface_z(clay, voxel, x, y, default=None):
+    """Highest z of the clay surface on the vertical line (x, y), read from the evaluated SDF grid
+    (the grid is cached per voxel size, so asking at the build voxel costs nothing extra).  Lets
+    crests, spurs and plates sit exactly on the skin instead of floating or drowning."""
+    import numpy as np
+    F, lo = clay.evaluate(voxel)
+    i = int(round((x - lo[0]) / voxel)); j = int(round((y - lo[1]) / voxel))
+    if not (0 <= i < F.shape[0] and 0 <= j < F.shape[1]):
+        return default
+    col = F[i, j]
+    inside = np.nonzero(col < 0)[0]
+    if len(inside) == 0:
+        return default
+    k = inside[-1]
+    f0, f1 = col[k], col[k + 1] if k + 1 < len(col) else 0.0
+    return float(lo[2] + (k + f0 / (f0 - f1 + 1e-12)) * voxel)
+
+
+def tube(c, pts, radii, k_root=0.06, k=0.003, **kw):
+    """Tapered tube through pts.  Consecutive round cones share their end spheres, so they are
+    joined with a near-hard union: a smooth union at every joint adds a bead of material there
+    (the 'sausage / caterpillar' look).  Only the root segment blends softly into the body."""
+    for i in range(len(pts) - 1):
+        c.cone(pts[i], pts[i + 1], radii[i], radii[i + 1], k=k_root if i == 0 else k, **kw)
+    return c
+
+
+def lerp3(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
 def mx(p, sgn):
     return Vector((p[0] * sgn, p[1], p[2]))
 

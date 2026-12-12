@@ -13,7 +13,7 @@ from lib.anim import env
 V = Vector
 CTRL = [(0.05, -2.25, 0), (-0.22, -1.95, 0), (-0.32, -1.50, 0), (-0.05, -1.05, 0), (0.28, -0.62, 0), (0.24, -0.18, 0),
         (0.0, 0.14, 0), (0.0, 0.34, 0.36), (0.0, 0.44, 0.78), (0.0, 0.52, 1.10), (0.0, 0.62, 1.28)]
-RAD = [0.02, 0.08, 0.13, 0.17, 0.195, 0.2, 0.195, 0.175, 0.15, 0.12, 0.10]   # neck tapers under the head
+RAD = [0.01, 0.042, 0.08, 0.112, 0.135, 0.145, 0.14, 0.128, 0.11, 0.09, 0.078]   # slim, long taper; neck narrows under the head
 N = 18
 
 
@@ -58,19 +58,24 @@ SNOUT = V((0, 0.97, 1.30))
 
 
 def clay():
+    """One continuous tapering body (hard-joined tube: no bead at each segment), a flat belly where
+    it lies on the ground, a slimmer throat under a broad arrow-shaped viper head with heavy jaw
+    hinges, brow shields and a blunt snout."""
+    from lib import quad
     c = Clay()
-    c.chain(PTS, RADS, k=0.015)
-    c.cone(PTS[-1], HEAD0, RADS[-1], 0.10, k=0.03)
-    # viper/cobra wedge: broad flat skull widest at the jaw hinge, tapering to a narrow snout
-    c.ell((0, 0.71, 1.33), (0.155, 0.13, 0.068), k=0.03)                         # skull (wide, flat)
-    c.add("flatcone", k=0.03, a=(0, 0.76, 1.33), b=(0, 0.965, 1.30), ra=0.12, rb=0.045, flat=0.42)
-    c.ell((0.105, 0.70, 1.30), (0.065, 0.085, 0.06), k=0.03, mirror=True)       # venom glands / jaw hinge
-    c.cone((0, 0.70, 1.28), (0, 0.92, 1.265), 0.06, 0.045, k=0.03)              # jaw
+    quad.tube(c, PTS, RADS, k_root=0.003)
+    c.cone(PTS[-1], HEAD0, RADS[-1], 0.095, k=0.03)
+    # flat ventral scutes on the grounded coils
+    c.add("box", k=0.02, op="sub", c=(0, -0.9, -0.40), h=(1.2, 1.8, 0.40 + 0.012))
+    # viper wedge: broad flat skull widest at the jaw hinge, tapering to a narrow snout
+    c.ell((0, 0.72, 1.335), (0.165, 0.145, 0.075), k=0.035)                       # skull
+    c.add("flatcone", k=0.035, a=(0, 0.76, 1.335), b=(0, 0.965, 1.305), ra=0.115, rb=0.05, flat=0.45)
+    c.ell((0.11, 0.69, 1.30), (0.07, 0.09, 0.065), k=0.035, mirror=True)        # venom glands / jaw hinge
+    c.cone((0, 0.70, 1.28), (0, 0.92, 1.265), 0.065, 0.045, k=0.03)             # jaw
     c.add("box", k=0.008, op="sub", c=(0, 0.88, 1.282), h=(0.1, 0.11, 0.005))
     c.add("sphere", k=0.01, op="sub", c=(0.085, 0.81, 1.355), r=0.02, mirror=True)
-    c.ell((0.07, 0.81, 1.385), (0.035, 0.055, 0.016), k=0.02, mirror=True)        # supraocular scale
+    c.ell((0.07, 0.80, 1.39), (0.04, 0.06, 0.018), k=0.02, mirror=True)          # supraocular shield
     c.add("sphere", k=0.006, op="sub", c=(0.02, 0.975, 1.30), r=0.008, mirror=True)
-    c.lumps(0.003, 25.0, seed=17, n=10)
     return c
 
 
@@ -124,7 +129,7 @@ def build(oath=None):
     for i in range(9):
         u = i / 8                                           # 0 = top (behind the head)
         z = 1.29 - 0.42 * u
-        w = 0.09 + 0.36 * math.sin(math.pi * min(1.0, 0.12 + u * 0.9)) ** 0.8
+        w = 0.09 + 0.29 * math.sin(math.pi * min(1.0, 0.12 + u * 0.9)) ** 0.8
         yc = neck_y(z)
         rows.append([V((x * w, yc + 0.075 - 0.14 * abs(x) ** 1.6, z + 0.015 * (1 - abs(x)))) for x in np.linspace(-1, 1, 11)])
     hood = core.grid_strip("hood", rows, 0.012)
@@ -139,7 +144,7 @@ def build(oath=None):
     for s, g in (("L", 1), ("R", -1)):
         for j in range(4):
             z = 1.24 - 0.10 * j
-            w = 0.09 + 0.36 * math.sin(math.pi * min(1.0, 0.12 + (1.29 - z) / 0.42 * 0.9)) ** 0.8
+            w = 0.09 + 0.29 * math.sin(math.pi * min(1.0, 0.12 + (1.29 - z) / 0.42 * 0.9)) ** 0.8
             yc = neck_y(z)
             S.part(core.horn(f"hrib{s}{j}", [V((0.05 * g, yc + 0.07, z)), V((w * 0.95 * g, yc + 0.075 - 0.13, z))], [0.012, 0.005], segs=5),
                    f"hood_{s}", "accent", fang_m)

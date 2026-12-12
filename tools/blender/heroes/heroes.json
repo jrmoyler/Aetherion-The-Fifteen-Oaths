@@ -1,0 +1,397 @@
+{
+ "oath-02-sorcerer": {
+  "reference": "reference-088",
+  "height": 2.02,
+  "face_eyes_px": [
+   [
+    85,
+    94.5
+   ],
+   [
+    140,
+    94.5
+   ]
+  ],
+  "iris_srgb": [
+   0.4,
+   0.47,
+   0.52
+  ],
+  "collar_lining_srgb": [
+   0.29,
+   0.39,
+   0.44
+  ],
+  "ear_rows": [
+   82,
+   140
+  ],
+  "jaw_row": 164,
+  "nose_mouth_rows": [
+   130,
+   154
+  ],
+  "side_nose_y": 1.865,
+  "nape_y": 1.885,
+  "beard": {
+   "width_y": [
+    1.88,
+    1.85,
+    1.8,
+    1.75,
+    1.65,
+    1.55,
+    1.45,
+    1.38,
+    1.34
+   ],
+   "half_width": [
+    0.06,
+    0.058,
+    0.05,
+    0.04,
+    0.03,
+    0.024,
+    0.017,
+    0.009,
+    0.004
+   ],
+   "tip_y": 1.35,
+   "side_tip_y": 1.62,
+   "root_y": [
+    1.872,
+    1.834
+   ],
+   "nose_y": 1.858,
+   "hang_z": 0.15,
+   "colour": [
+    0.82,
+    0.8,
+    0.76
+   ],
+   "clumps": 1800
+  },
+  "art_cutouts": {
+   "front": [
+    [
+     80,
+     216,
+     140,
+     334
+    ]
+   ],
+   "side": [
+    [
+     82,
+     216,
+     150,
+     334
+    ]
+   ],
+   "back": [
+    [
+     210,
+     214,
+     268,
+     334
+    ]
+   ],
+   "three_quarter": [
+    [
+     118,
+     212,
+     190,
+     334
+    ]
+   ]
+  },
+  "props": [
+   {
+    "type": "folio",
+    "joint": "hips",
+    "centre": [
+     -0.215,
+     1.06,
+     -0.095
+    ],
+    "size": [
+     0.22,
+     0.4,
+     0.075
+    ],
+    "yaw_deg": 35,
+    "clear": 0.012,
+    "replaces": [
+     [
+      -0.3,
+      0.8,
+      -0.09
+     ],
+     [
+      -0.11,
+      1.32,
+      0.18
+     ]
+    ],
+    "cut_box": [
+     [
+      -0.25,
+      0.944,
+      -0.07
+     ],
+     [
+      -0.115,
+      1.218,
+      0.16
+     ]
+    ]
+   },
+   {
+    "type": "bracer",
+    "side": "R"
+   },
+   {
+    "type": "bracer",
+    "side": "L"
+   }
+  ],
+  "bracer": {
+   "from_t": 0.22,
+   "wrap_from": 0.3,
+   "to_t": 0.93,
+   "offset": 0.005,
+   "flare": 0.04,
+   "point": 0.07,
+   "plate_half_deg": 80,
+   "colour": [
+    0.36,
+    0.39,
+    0.43
+   ],
+   "trim": [
+    0.55,
+    0.78,
+    0.86
+   ],
+   "wrap": [
+    0.13,
+    0.1,
+    0.09
+   ]
+  },
+  "props_style": {
+   "pages": [
+    0.56,
+    0.64,
+    0.71
+   ],
+   "streak": [
+    0.48,
+    0.6,
+    0.7
+   ],
+   "iron": [
+    0.3,
+    0.29,
+    0.28
+   ],
+   "strap": [
+    0.17,
+    0.12,
+    0.09
+   ]
+  },
+  "bald": true,
+  "dress": {
+   "fingerless": true,
+   "names": [
+    "robe",
+    "linen",
+    "trim",
+    "leather",
+    "skin",
+    "boot",
+    "head"
+   ],
+   "rules": [
+    "True",
+    "L > .47",
+    "(cool > .035) & (L > .5)",
+    "(warm > .025) & (L < .45)",
+    "(warm > .07) & (L > .42)"
+   ],
+   "belt_y": [
+    1.225,
+    1.29
+   ],
+   "boot_y": 0.12,
+   "quilt": {
+    "above_y": 1.29,
+    "pitch": 0.042,
+    "radius": 0.16,
+    "front": 0.3
+   },
+   "look": {
+    "robe": {
+     "srgb": [
+      0.17,
+      0.185,
+      0.215
+     ],
+     "rough": 0.84
+    },
+    "linen": {
+     "srgb": [
+      0.82,
+      0.8,
+      0.76
+     ],
+     "rough": 0.92
+    },
+    "trim": {
+     "srgb": [
+      0.6,
+      0.8,
+      0.88
+     ],
+     "rough": 0.42
+    },
+    "leather": {
+     "srgb": [
+      0.16,
+      0.115,
+      0.09
+     ],
+     "rough": 0.52
+    },
+    "skin": {
+     "srgb": [
+      0.8,
+      0.62,
+      0.55
+     ],
+     "rough": 0.58
+    },
+    "boot": {
+     "srgb": [
+      0.075,
+      0.07,
+      0.072
+     ],
+     "rough": 0.4
+    },
+    "head": {
+     "rough": 0.6
+    }
+   },
+   "sleeve": {
+    "from_t": 0.22,
+    "material": "linen"
+   },
+   "zones": [
+    [
+     "linen",
+     "(part != 0) | (Z > 0.03) | (Y > 1.225)",
+     "trim"
+    ],
+    [
+     "linen",
+     "(part != 0) | ((Z > 0.03) & (np.abs(X) < 0.095))",
+     "robe"
+    ],
+    [
+     "leather",
+     "(part != 0) | ((Y > 1.2) & (Y < 1.31))",
+     "robe"
+    ],
+    [
+     "skin",
+     "part != 0",
+     "robe"
+    ]
+   ]
+  },
+  "human": {
+   "macro": {
+    "gender": 1.0,
+    "age": 1.0,
+    "muscle": 0.35,
+    "weight": 0.25,
+    "proportions": 0.8,
+    "height": 1.0,
+    "race": {
+     "caucasian": 0.8,
+     "asian": 0.2,
+     "african": 0.0
+    }
+   },
+   "targets": {
+    "head-oval": 0.6,
+    "head-scale-horiz-decr": 0.25,
+    "l-cheek-volume-decr": 1.0,
+    "r-cheek-volume-decr": 1.0,
+    "l-cheek-bones-incr": 0.5,
+    "r-cheek-bones-incr": 0.5,
+    "nose-scale-vert-incr": 0.5,
+    "nose-hump-incr": 0.4,
+    "nose-point-down": 0.3,
+    "nose-scale-depth-incr": 0.3,
+    "chin-prominent-incr": 0.3,
+    "chin-width-decr": 0.3,
+    "forehead-temple-decr": 0.8,
+    "l-eye-bag-incr": 0.8,
+    "r-eye-bag-incr": 0.8,
+    "l-cheek-inner-decr": 0.6,
+    "r-cheek-inner-decr": 0.6,
+    "l-eye-eyefold-down": 0.5,
+    "r-eye-eyefold-down": 0.5,
+    "head-age-incr": 1.0,
+    "head-scale-vert-decr": 0.35
+   },
+   "skin": "old_caucasian_male",
+   "eyes": "high-poly",
+   "eye_colour": "grey",
+   "eyebrows": "eyebrow009",
+   "eyelashes": "eyelashes01",
+   "fit": {
+    "scale": 0.87,
+    "cut_y": 1.56
+   },
+   "collar": {
+    "y": [
+     1.6,
+     1.69,
+     1.8,
+     1.865
+    ],
+    "radius": [
+     0.072,
+     0.076
+    ],
+    "centre": [
+     0.072,
+     0.15
+    ],
+    "open": [
+     0.08,
+     0.75
+    ],
+    "flare": 0.25,
+    "thick": 0.006,
+    "remove_above": 1.765,
+    "flatten_above": 1.715,
+    "outer": [
+     0.035,
+     0.035,
+     0.04
+    ],
+    "lining": [
+     0.22,
+     0.36,
+     0.4
+    ],
+    "base_flare": 0.7
+   }
+  }
+ }
+}

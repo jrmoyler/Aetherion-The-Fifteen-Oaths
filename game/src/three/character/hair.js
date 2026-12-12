@@ -33,15 +33,18 @@ const HAIR_COLOR = /* glsl */`
   diffuseColor.rgb=mix(diffuseColor.rgb,hairTip,smoothstep(.55,1.,along)*.35*vHair.w);
   float alpha=1.;
   if(vHair.w>.5){
-    float N=26.; float id=floor(across*N); float fx=fract(across*N);
+    // Clumps wide enough to read at play distance; only the root core of a card is solid, so
+    // no card reads as a flat paper ribbon and the silhouette breaks into strands towards the tip.
+    float N=11.; float id=floor(across*N); float fx=fract(across*N);
     float h1=fract(sin(id*12.9898+hs*78.233)*43758.5453), h2=fract(sin(id*39.346+hs*11.135)*24634.6345);
-    float wob=csNoise(vec3(id*3.1,along*6.,hs))*.25;
-    float wid=.28+.32*h2;
-    float line=smoothstep(wid,wid*.45,abs(fx-.5+wob*.4));
-    float len=.55+.45*h1;
-    float end=smoothstep(len,len-.18,along);
-    float edge=smoothstep(.5,.38,abs(across-.5));
-    alpha=max(line,.72*(1.-smoothstep(.55,.88,along)))*end*mix(.8,1.,edge)+ (1.-step(.35,abs(across-.5)))*smoothstep(.45,.2,along)*.6;
+    float wob=csNoise(vec3(id*3.1,along*5.,hs))*.3;
+    float wid=.3+.28*h2;
+    float line=smoothstep(wid,wid*.3,abs(fx-.5+wob*.5));
+    float len=.6+.4*h1;
+    float end=smoothstep(len,len-.28,along);
+    float core=smoothstep(.5,.12,abs(across-.5));
+    float body=core*(1.-smoothstep(.12,.62,along));
+    alpha=max(line*end,body)*smoothstep(.5,.4,abs(across-.5));
     alpha=clamp(alpha,0.,1.);
     strand=mix(strand,h1,.6);
     diffuseColor.rgb*=1.+(h2-.5)*.5*spread;
@@ -81,7 +84,7 @@ export function hairMaterial(color, card, quality = 'high') {
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (shader, r) => {
     prev(shader, r);
-    shader.uniforms.hairSpec = { value: .6 }; shader.uniforms.hairTip = { value: base.clone().lerp(new Color('#d8c8a8'), .22).multiplyScalar(1.15) };
+    shader.uniforms.hairSpec = { value: .85 }; shader.uniforms.hairTip = { value: base.clone().lerp(new Color('#d8c8a8'), .22).multiplyScalar(1.15) };
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${HAIR_VERT}\nvarying vec3 vFlowO;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlowV=normalize(normalMatrix*flow); vFlowO=flow; vHair=hairInfo;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${HAIR_FRAG_DECL}\nvarying vec3 vFlowO;\nfloat hairStrand=.5;`)
@@ -174,13 +177,18 @@ function fall(start, dir, len, P, { segs = 8, gravity = .9, R, sway = .15, minR 
 
 // ---------------------------------------------------------------- styles
 function scalpRoots(P, count, R, recede, filter = () => true) {
-  return fib(count * 2).map(d => onScalp(d, P, 0)).filter(p => hairline(p, P, recede) > .01 && filter(p)).slice(0, count).map(p => p.add(V((R() - .5) * .01, 0, (R() - .5) * .01)));
+  // Sample the whole hair-bearing area evenly: taking the first `count` of the top-down spiral left the
+  // temples and nape bald whenever more roots passed the hairline than were asked for.
+  const all = fib(count * 2).map(d => onScalp(d, P, 0)).filter(p => hairline(p, P, recede) > .01 && filter(p));
+  const step = Math.max(1, all.length / count), out = [];
+  for (let i = 0; i < all.length && out.length < count; i += step) out.push(all[Math.floor(i)]);
+  return out.map(p => p.add(V((R() - .5) * .01, 0, (R() - .5) * .01)));
 }
 
 function slicked(cards, P, R, target, count, recede, width = .05) {
   for (const root of scalpRoots(P, count, R, recede)) {
     const path = walk(root, target, P, { lift: .011 + R() * .008, stopR: .06, R, jitter: .25 });
-    if (path.length > 2) cards.add(path, width * (1.3 + R() * .6), { taper: .35, seed: R(), shade: .85 + R() * .3, root: true });
+    if (path.length > 2) cards.add(path, width * (1. + R() * .5), { taper: .45, seed: R(), shade: .85 + R() * .3, root: true });
   }
 }
 
@@ -217,7 +225,7 @@ function shortHair(cards, P, R, count, len, recede, spiky = true) {
       const s = onScalp(p, P, .006); if (p.length() < s.length()) p.copy(s);
       pts.push(p);
     }
-    cards.add(pts, .06 + R() * .03, { taper: spiky ? .9 : .7, seed: R(), shade: .8 + R() * .35 });
+    cards.add(pts, .042 + R() * .024, { taper: spiky ? .9 : .7, seed: R(), shade: .8 + R() * .35 });
   }
 }
 
@@ -236,7 +244,7 @@ function messyHair(cards, P, R, count) {
       if (p.z > .3 && p.y < .2) p.z = Math.max(p.z, sculpt(p.clone().normalize(), P, { cloth: true }).z + .02);
       pts.push(p);
     }
-    cards.add(pts, .075 + R() * .035, { taper: .85, seed: R(), shade: .78 + R() * .4 });
+    cards.add(pts, .052 + R() * .026, { taper: .85, seed: R(), shade: .78 + R() * .4 });
   }
 }
 
@@ -244,7 +252,7 @@ function sweptHair(cards, P, R, count, recede) {
   const target = V(0, -.15, -.95);
   for (const root of scalpRoots(P, count, R, recede)) {
     const path = walk(root, target, P, { lift: .012 + R() * .01, stopR: .05, max: 9 + Math.floor(R() * 5), R, jitter: .3 });
-    if (path.length > 2) cards.add(path, .075 + R() * .03, { taper: .75, seed: R(), shade: .85 + R() * .3, root: true });
+    if (path.length > 2) cards.add(path, .054 + R() * .024, { taper: .75, seed: R(), shade: .85 + R() * .3, root: true });
   }
 }
 
@@ -277,7 +285,7 @@ function longBack(cards, P, R, count, len) {
     const path = walk(root, V(root.x * 1.2, -.55, -.32), P, { lift: .016, stopR: .08, max: 12, R, jitter: .2 });
     const end = path[path.length - 1];
     const tail = fall(end, V(n.x * .3, -1, -.15), len * (.7 + R() * .4), P, { segs: 9, gravity: .6, R, minR: 1.05 });
-    cards.add([...path, ...tail.slice(1)], .06 + R() * .03, { taper: .7, seed: R(), shade: .85 + R() * .3, out: (p) => (p.y > -.5 ? p.clone().normalize() : V(Math.sign(p.x) * .4, 0, -1).normalize()) });
+    cards.add([...path, ...tail.slice(1)], .045 + R() * .024, { taper: .7, seed: R(), shade: .85 + R() * .3, out: (p) => (p.y > -.5 ? p.clone().normalize() : V(Math.sign(p.x) * .4, 0, -1).normalize()) });
   }
 }
 
@@ -345,7 +353,7 @@ function scalpCap(P, recede, quality, flowFn, lift = .007) {
   for (let i = 0; i < p.count; i++) {
     d.fromBufferAttribute(p, i).normalize(); const q = onScalp(d, P, lift); p.setXYZ(i, q.x, q.y, q.z);
     const hl = hairline(q, P, recede), f = flowFn(q);
-    flow.push(f.x, f.y, f.z); info.push(.5, hl, .37, 0); const ao = .7 + .2 * Math.min(1, Math.max(0, hl * 6)); col.push(ao, ao, ao);
+    flow.push(f.x, f.y, f.z); info.push(.5, hl, .37, 0); const ao = .5 + .25 * Math.min(1, Math.max(0, hl * 6)); col.push(ao, ao, ao);
   }
   // drop triangles fully outside the hairline (keep a soft fringe for alpha)
   const idx = g.index.array, keep = [];
@@ -371,27 +379,27 @@ export function buildGroom(key, profile, P, lash, quality = 'high') {
       const b = hair.bun ?? (style === 'topknot' ? [0, .5, -.12] : style === 'ponytail' ? [0, .4, -.3] : [0, .47, -.1]);
       bun = V(...b); const n = bun.clone().normalize(); const sc = onScalp(n, P, 0); bun = sc.addScaledVector(n, style === 'topknot' ? .04 : .07);
       flowFn = (p) => { const n2 = p.clone().normalize(); const f = bun.clone().sub(p); f.addScaledVector(n2, -f.dot(n2)); return f.lengthSq() > 1e-8 ? f.normalize() : V(0, 1, 0); };
-      slicked(cards, P, R, bun, Math.round(300 * dens), recede);
+      slicked(cards, P, R, bun, Math.round(470 * dens), recede);
       if (style === 'bun') bunAt(cards, P, R, bun, hair.coils ? .13 : .11, Math.round(52 * dens));
       if (style === 'topknot' || style === 'long') { bunAt(cards, P, R, bun, .065, Math.round(26 * dens)); for (let i = 0; i < 9; i++) cards.add(fall(bun.clone().add(V(0, .03, 0)), V((R() - .5) * .5, .5, -1), .16, P, { segs: 5, gravity: .5, R }), .035, { taper: .9, seed: R() }); }
       if (style === 'ponytail') { bunAt(cards, P, R, bun, .05, 10); ponytail(cards, P, R, bun, .85); }
-      if (style === 'long') longBack(cards, P, R, Math.round(110 * dens), 1.1);
+      if (style === 'long') longBack(cards, P, R, Math.round(170 * dens), 1.1);
       if (hair.strands) for (const x of [-1, 1]) flyaways(cards, P, R, V(x * .27, .2, .16), Math.ceil(hair.strands / 2), .34);
     } else if (style === 'braid') {
       bun = onScalp(V(0, .05, -1), P, .05);
       flowFn = (p) => { const n2 = p.clone().normalize(); const f = bun.clone().sub(p); f.addScaledVector(n2, -f.dot(n2)); return f.lengthSq() > 1e-8 ? f.normalize() : V(0, -1, 0); };
-      slicked(cards, P, R, bun, Math.round(300 * dens), 0);
+      slicked(cards, P, R, bun, Math.round(470 * dens), 0);
       braid(cards, P, R, bun, 1.75, .07);
     } else if (style === 'short') {
       const coils = hair.coils;
       flowFn = (p) => { const n = p.clone().normalize(); const f = V(0, .55, -.6).add(V(0, 0, Math.max(0, p.z) * 1.2)); return f.addScaledVector(n, -f.dot(n)).normalize(); };
-      if (coils) shortHair(cards, P, R, Math.round(560 * dens), .045, recede, false);
-      else shortHair(cards, P, R, Math.round(420 * dens), .1 * (hair.length ?? .5) + .06, recede);
+      if (coils) shortHair(cards, P, R, Math.round(820 * dens), .045, recede, false);
+      else shortHair(cards, P, R, Math.round(680 * dens), .1 * (hair.length ?? .5) + .06, recede);
     } else if (style === 'messy') {
-      messyHair(cards, P, R, Math.round(460 * dens));
+      messyHair(cards, P, R, Math.round(720 * dens));
     } else if (style === 'swept') {
       flowFn = (p) => { const n = p.clone().normalize(); const f = V(0, -.15, -1); return f.addScaledVector(n, -f.dot(n)).normalize(); };
-      sweptHair(cards, P, R, Math.round(340 * dens), recede);
+      sweptHair(cards, P, R, Math.round(540 * dens), recede);
     }
   }
   if (profile.beard) beard(cards, P, R, profile.beard.style, profile.beard.length ?? .3);

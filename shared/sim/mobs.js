@@ -3,7 +3,7 @@ import { CAMPAIGN_END } from './campaign.js';
 // phases (emitting `cast` events so clients can draw telegraphs), leash + reset, respawn. Pets.
 import { CREATURE_BY_ID, ROLE_STATS, ARCHETYPES, CREATURES } from '../creatures.js';
 import { OATH_BY_ID } from '../oaths.js';
-import { TEAM_MOB, TEAM_PLAYER, dealDamage, isStunned, moveMul, clearStatuses, schedule, hostile } from './combat.js';
+import { TEAM_MOB, TEAM_PLAYER, dealDamage, isStunned, moveMul, clearStatuses, schedule, launchBolt, BOLT_TURN, hostile } from './combat.js';
 import { SAFE_RADIUS } from './world.js';
 import { clamp } from './util.js';
 
@@ -210,7 +210,14 @@ export function thinkMob(S, m, dt) {
           const strike = m.ranged ? undefined : { x: m.x, z: m.z, reach: range + 0.65, halfAngle: Math.PI / 3 };
           m.strikeUntil = S.t + windup * 1000;
           S.ev({ type: 'cast', src: m.id, ability, slot: -1, target: t.id, aim: { x: t.x, y: t.y, z: t.z }, dir, castTime: windup, strike, element: m.element }, m.x, m.z);
-          schedule(S, m.ranged ? d / 22 : windup, { kind: 'hit', src: m.id, team: m.team, dst: t.id, amount: mobDmg(m.lvl, m.role), element: m.element, ability, strike, dir, opts: { statusMul: m.role === 'common' ? 0.3 : 0.6 } });
+          const opts = { statusMul: m.role === 'common' ? 0.3 : 0.6 };
+          if (m.ranged) {
+            // A real bolt: it bends slowly toward its mark, so a sidestep or dash avoids it and an ally can block it.
+            launchBolt(S, { src: m.id, team: m.team, x: m.x, z: m.z, dx: dir.x, dz: dir.z, speed: 22, left: d + 4, r: 0.35,
+              amount: mobDmg(m.lvl, m.role), element: m.element, ability, home: t.id, lock: t.id, turn: BOLT_TURN.mob, opts });
+          } else {
+            schedule(S, windup, { kind: 'hit', src: m.id, team: m.team, dst: t.id, amount: mobDmg(m.lvl, m.role), element: m.element, ability, strike, dir, opts });
+          }
         } else if (m.anim === 'run') m.anim = 'idle';
       }
       break;
