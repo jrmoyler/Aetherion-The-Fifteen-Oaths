@@ -33,6 +33,15 @@ def load(d, face=False):
     return out
 
 
+def cutouts(views, boxes):
+    """Mark the art's props (boxes in view pixels) so the body is neither fitted to nor painted from them."""
+    for name, v in views.items():
+        cut = np.zeros(v['mask'].shape, bool)
+        for x0, y0, x1, y1 in (boxes or {}).get(name, []):
+            cut[y0:y1, x0:x1] = True
+        v['cut'] = cut
+
+
 def calibrate(views, H, eyes=None):
     """Scale from the figure height; horizontal offset from the head (front/back) or feet (side, 3/4)."""
     for name, v in views.items():
@@ -192,11 +201,14 @@ def colour(views, verts, normals, vox, edge_px=4, part=None, sharp=6, mirror_w=.
                 weight *= region != 2
             if name in ('side', 'back'):
                 # behind and beside the head these views also show the tall collar: skin only
-                skin = v.setdefault('skin', ndi.binary_erosion(classes(v['rgb']) & v['mask'], iterations=1))
+                # (and lit skin only: an ear's dark outline also passes the skin hue test)
+                skin = v.setdefault('skin', ndi.binary_erosion(classes(v['rgb']) & v['mask'] & (v['rgb'].mean(-1) > .45), iterations=1))
                 weight *= (region == 0) | skin[wi, ui]
         col, inside = sample(v['rgb'], u, w)
         msk, _ = sample(inner[name], u, w)
         weight = weight * inside * msk
+        if 'cut' in v:
+            weight = weight * ~v['cut'][wi, ui]
         # The masks keep the floor shadow round the feet: down there only dark cloth and leather count.
         weight = weight * ~((P[:, 1] < .12) & (col.mean(1) > .45))
         acc += col * weight[:, None]; wsum += weight

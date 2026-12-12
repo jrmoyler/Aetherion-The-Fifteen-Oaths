@@ -76,7 +76,7 @@ def build(views, hero, eye_y):
     keepb = sy > hero.get('nape_y', 1.885)
     bz_y = np.r_[sy[keepb], 1.84, 1.70]
     bz_v = np.r_[zb_r[keepb], -.004, -.004]
-    zb = rows_profile(ys, bz_y, bz_v, .004)
+    zb = rows_profile(ys, bz_y, bz_v, .012)          # the side view is coarse (~3.6 mm a pixel): smooth the skull's back
     nose0, nose1 = mouth_y + .006, eye_y - .012
     band = (ys > nose0) & (ys < nose1)
     zf_base = zf.copy()
@@ -84,7 +84,7 @@ def build(views, hero, eye_y):
     nose = np.clip(zf - zf_base, 0, None)
     a_y = np.r_[W_, chin_y + .01, chin_y - .015, 1.70]
     a_v = np.r_[skull, skull[np.argmin(W_)] * .85, .049, .05]
-    a = rows_profile(ys, a_y, a_v, .003)
+    a = rows_profile(ys, a_y, a_v, .005)
     return dict(ys=ys, a=a, zf=zf_base, zb=zb, nose=nose, y_top=y_top, W=W_, skull=skull, ear_out=ear_out,
                 mouth_y=mouth_y, chin_y=chin_y, top_zf=zf, fs=fs)
 
@@ -155,19 +155,36 @@ def ears(P, eyes_y):
     m = eo - sk > .004
     yy = W[m]; xi = sk[m] - .006; xo = eo[m]
     order = np.argsort(-yy); yy, xi, xo = yy[order], xi[order], xo[order]
+    # The outline comes one portrait pixel per row: smooth it and loft from fewer rows, or the shading bands.
+    xi, xo = ndi.gaussian_filter1d(xi, 2, mode='nearest'), ndi.gaussian_filter1d(xo, 2, mode='nearest')
+    ny = 18
+    yr = np.linspace(yy[0], yy[-1], ny)
+    xi, xo, yy = np.interp(-yr, -yy, xi), np.interp(-yr, -yy, xo), yr
     zf_at = np.interp(yy, P['ys'], P['zf']); zb_at = np.interp(yy, P['ys'], P['zb'])
-    zat = zb_at + .42 * (zf_at - zb_at)
+    zat = zb_at + .5 * (zf_at - zb_at)
     nt = 7
     t = np.linspace(0, 1, nt)
     V, T = [], []
     for side in (1, -1):
         base = len(V) if not V else sum(len(v) for v in V)
         sheet = []
-        for off in (.0028, -.0028):
+        vrow = (yy.max() - yy) / max(yy.max() - yy.min(), 1e-6)           # 0 at the top of the ear, 1 at the lobe
+        for off in (1, -1):
             for i in range(len(yy)):
-                x = xi[i] + t * (xo[i] - xi[i])
-                z = zat[i] - .3 * (x - xi[i]) + off + .002 * np.sin(t * np.pi)
-                sheet.append(np.c_[side * x, np.full(nt, yy[i]), z])
+                # The ear lies back along the skull: from its root it runs backward and out, so that from the
+                # front it shows the portrait's width; its face looks out and a little forward.
+                p_ = xo[i] - xi[i]
+                # Side outline: round at the top, narrowing to the lobe.
+                v = vrow[i]
+                D = np.clip(p_ / np.tan(np.radians(28)), .024, .04) * (1 - (2 * v - 1) ** 2) ** .35 * (1 - .3 * v) + .004
+                x = xi[i] + t * p_
+                z = zat[i] - t * D
+                nrm = np.array([D, 0, p_]) / np.hypot(D, p_)
+                bowl = .004 * np.sin(np.pi * t) * np.sin(np.pi * min(vrow[i] * 1.15, 1))
+                curl = .005 * t ** 3 + .003 * max(0, .25 - vrow[i]) / .25 * t
+                half = .0013 + .0025 * t ** 2
+                dn = -bowl + curl + off * half
+                sheet.append(np.c_[side * (x + dn * nrm[0]), np.full(nt, yy[i]), z + dn * nrm[2]])
         sheet = np.concatenate(sheet)
         n = len(yy)
         for s_ in range(2):

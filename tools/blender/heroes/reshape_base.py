@@ -86,7 +86,7 @@ def view_push(v, V, N, t, mirror):
     dirn = vec / np.maximum(dist, 1e-9)[:, None]
     # Grow only outward, shrink only inward: the nearest art edge must lie along the outline normal.
     ok = np.where(inA, (dirn * g).sum(1) > .6, (dirn * -g).sum(1) > .3)
-    ok &= outline & (dist > .75) & (dist < 60)
+    ok &= outline & (dist > .75) & (dist < 60) & ~v['cut'][wi, ui]
     push2 = np.where(ok[:, None], g * np.where(inA, dist, -(dirn * -g).sum(1) * dist)[:, None], 0.)
     du, dw = push2[:, 0] / v['s'], push2[:, 1] / v['s']
     d = du[:, None] * v['r'][None] + (-dw)[:, None] * np.array([0., 1., 0.])[None]
@@ -122,7 +122,9 @@ def main():
     np.logical_or.at(lock, inv, np.isin(np.arange(len(P0)), weapon_v))
     lockf = np.zeros(n); np.add.at(lockf, inv, (head | hand).astype(float)); cnt = np.bincount(inv, minlength=n)
     soft = np.where(lockf / np.maximum(cnt, 1) > .5, .25, 1.)   # head and hands move gently
-    views = AH.load(masks); AH.calibrate(views, H)
+    import json
+    hero = json.loads((Path(__file__).resolve().parent / 'heroes.json').read_text()).get(Path(base).stem.split('.')[0], {})
+    views = AH.load(masks); AH.calibrate(views, H); AH.cutouts(views, hero.get('art_cutouts'))
     passes = [('front', 1.), ('back', 1.), ('side', 1.), ('three_quarter', .6)]
     mir = np.array([-1., 1., 1.])
     disp = np.zeros((n, 3))
@@ -178,7 +180,6 @@ def main():
         if key == 'POSITION':
             a['min'] = P1.min(0).tolist(); a['max'] = P1.max(0).tolist()
     write_glb(g.doc, bytes(binb), out)
-    np.savez_compressed(Path(out).with_suffix('.npz'), disp=disp, inv=inv)
     print('WROTE', out, 'max move', round(float(np.linalg.norm(dr, axis=1).max()) * 100, 1), 'cm')
 
 
