@@ -74,14 +74,17 @@ const DETAIL = /* glsl */`
       // A lock (sheets/hair.js lockCoords): split it into a few strand bundles with dark partings between them,
       // fine filaments along each, so a lock reads as hair and not as a painted ribbon.
       float across = vSm.y - 2., along = (kind - 5.) / .8 + .5;
-      float g = across * 4.5 + csNoise(vec3(along * 1.8, vCsP.y * 9., vCsP.x * 9.)) * .45;
-      float aa = clamp(fwidth(g) * 1.5, 0., 1.);
-      float part = mix(smoothstep(.62, 1., abs(fract(g) - .5) * 2.), .3, aa);
-      float fil = csNoise(vec3(across * 16., along * 2.5, vCsP.z * 12.)) * (1. - aa);
-      cmHairLock = 1.; cmHairGloss = (1. - part * .8) * (.75 + fil * .25);
-      csH = -part * .22;   // the costume bump is ~10x the head's: a deep groove here turns into sparkle
-      diffuseColor.rgb *= (1. - part * .55) * (.9 + fil * .16) * (.88 + macro * .24);
-      roughnessFactor = clamp(roughnessFactor + part * .25 + fil * .05, .3, .9);
+      // Bundles keep a constant width in the world while the lock tapers, so partings run out at the lock's edges
+      // the way strands thin out, instead of converging on the tip (which read as a feather or a fish scale).
+      float narrow = pow(max(1. - along, 0.), .6) + .12;
+      float g = (across - .5) * 3.4 / narrow + csNoise(vec3(along * 1.3, vCsP.y * 7., vCsP.x * 7.)) * .3 + .5;
+      float aa = clamp(fwidth(g) * 1.6, 0., 1.);
+      float part = mix(smoothstep(.72, 1., abs(fract(g) - .5) * 2.), .22, aa) * smoothstep(.0, .12, along);
+      float fil = csNoise(vec3(across * 19., along * 2.2, vCsP.z * 13.)) * (1. - aa);
+      cmHairLock = 1.; cmHairGloss = (1. - part * .85) * (.78 + fil * .22);
+      csH = -part * .16;   // the costume bump is ~10x the head's: a deep groove here turns into sparkle
+      diffuseColor.rgb *= (1. - part * .42) * (.92 + fil * .12) * (.9 + macro * .2);
+      roughnessFactor = clamp(roughnessFactor + part * .2 + fil * .05, .42, .9);
     } else {
       csH = band_ * .35; diffuseColor.rgb *= .75 + strand * .2 + band_ * .3 + macro * .2;
       roughnessFactor = clamp(roughnessFactor + .12 + strand * .1 - band_ * .08, .45, .85);
@@ -169,8 +172,12 @@ const CLASS_LOBES = /* glsl */`
     material.specularColor *= mix(kB.w, 1., metalnessFactor);
     // polished metal glints a little hotter than albedo F0 (still under the bloom input cap after exposure)
     if (ki == 8) { material.specularColor = min(material.specularColor * 1.45 + .04, vec3(1.)); material.specularF90 = 1.; }
+    // Hair: the grazing Fresnel of a white dielectric turned dark hair silver (as if greying); fibres reflect
+    // their own pigment, so the grazing lobe is tinted by it and held low.
+    vec3 cmHairHue = diffuseColor.rgb / max(1e-4, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
+    if (ki == 5) { material.specularColor *= cmHairHue; material.specularF90 = .25; }
   #ifdef USE_SHEEN
-    material.sheenColor = mix(vec3(.12), diffuseColor.rgb * 3. + .06, .6) * kA.x;
+    material.sheenColor = ki == 5 ? diffuseColor.rgb * 1.6 * kA.x : mix(vec3(.12), diffuseColor.rgb * 3. + .06, .6) * kA.x;
     material.sheenRoughness = .62;
   #endif
   #ifdef USE_CLEARCOAT
@@ -194,13 +201,24 @@ const HAIR_LOBES = /* glsl */`
       if (dot(T, T) > 1e-12) {
         T = normalize(T); vec3 Vv = normalize(vViewPosition);
         vec3 T1 = normalize(T - normal * .1), T2 = normalize(T + normal * .2);
+        // Both lobes take the hair's own hue: the primary is narrow and only lightly desaturated, the secondary
+        // (light that went through the fibre) is the pigment itself. A white primary read as grey on black hair.
+        vec3 hue = diffuseColor.rgb / max(1e-4, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
+        float value = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+        vec3 c1 = mix(hue, vec3(1.), .25) * (.035 + .25 * value), c2 = diffuseColor.rgb * .8;
         for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
           vec3 L = directionalLights[i].direction, Hh = normalize(L + Vv);
           float d1 = dot(T1, Hh), d2 = dot(T2, Hh);
-          float s1 = pow(sqrt(max(0., 1. - d1 * d1)), 90.), s2 = pow(sqrt(max(0., 1. - d2 * d2)), 24.);
+          float s1 = pow(sqrt(max(0., 1. - d1 * d1)), 160.), s2 = pow(sqrt(max(0., 1. - d2 * d2)), 26.);
           float wrap = clamp(dot(normal, L) * .8 + .2, 0., 1.);
-          reflectedLight.directSpecular += directionalLights[i].color * (vec3(1., .96, .9) * s1 * .16 + s2 * .7 * diffuseColor.rgb) * wrap * cmHairGloss;
+          reflectedLight.directSpecular += directionalLights[i].color * (c1 * s1 + c2 * s2) * wrap * cmHairGloss;
         }
+        // The character rim (char-material-rim.js) adds a neutral grey band at grazing angles; on hair keep only
+        // a pigment-tinted part of it.
+        vec3 rv = normalize(vViewPosition);
+        float fres = pow(1. - clamp(dot(normal, rv), 0., 1.), cmRimPower);
+        float side = clamp(dot(normal, cmRimDir) * .55 + .45, 0., 1.), up = clamp(normal.y * .5 + .65, 0., 1.);
+        reflectedLight.directDiffuse -= cmRimColor * fres * side * up * (.55 - hue * (.12 + .4 * value));
       }
     }
   }
@@ -267,7 +285,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-12|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-13|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 
