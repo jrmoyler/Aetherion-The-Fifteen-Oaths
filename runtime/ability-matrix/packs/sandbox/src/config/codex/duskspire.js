@@ -60,7 +60,7 @@ export default {
     bodyPulse: 0.12, // breathing in brightness, 0..1
     bodyPulseRate: 5, // breaths per second (radians)
     colorA: '#5e40dd',
-    colorB: '#ffffff',
+    colorB: '#b8a2ff',
     colorC: '#0d0821',
     lensWarp: 0, // strength of the distortion it writes (off with the body)
 
@@ -131,7 +131,7 @@ export default {
     streakSpeed: 8,
     streakLife: 0.35,
     streakStretch: 1.4,
-    colorStreakA: '#ffffff',
+    colorStreakA: '#b8a2ff',
     colorStreakB: '#b7a6ff',
     colorStreakC: '#5e40dd',
     colorStreakD: '#5e40dd',
@@ -149,7 +149,7 @@ export default {
     moteSize: 0.06,
     moteSpeed: 1.6, // metres/second they drift at
     moteLife: 1.1,
-    colorMoteA: '#ffffff',
+    colorMoteA: '#b8a2ff',
     colorMoteB: '#b7a6ff',
     colorMoteC: '#5e40dd',
     colorMoteD: '#5e40dd',
@@ -163,7 +163,7 @@ export default {
     burstOpacity: 0.1, // strength of the burst shell; matter keeps it low and hits with debris instead
     impactChips: 24, // fragments thrown up and out on the beat
     impactDust: 12, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#ffffff',
+    colorBurstA: '#a98cff',
     colorBurstB: '#5e40dd',
     colorBurstC: '#0d0821',
     shockRadius: 6.5, // decal size, metres
@@ -225,10 +225,10 @@ export default {
     stoneVeins: 0.09, // width of the vein network, 0..1 of the noise
     stoneFlow: 0.7, // how fast the veins crawl up
     stoneFlash: 0.5, // extra seam light on the beat, decays in 0.25 s
-    stoneRim: 0.35, // violet fresnel rim on the dark stone
-    stoneRough: 0.38,
-    stoneMetal: 0.2,
-    colorStone: '#15101f', // the obsidian albedo (the deep that carries the mass)
+    stoneRim: 0.7, // violet fresnel rim on the dark stone
+    stoneRough: 0.85,
+    stoneMetal: 0,
+    colorStone: '#0a0710', // the obsidian albedo (the deep that carries the mass)
 
     /* --- 15 · the pool and the runner --- */
     poolOpacity: 0.95, // strength of the dark pool on the circle

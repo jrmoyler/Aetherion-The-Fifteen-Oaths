@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
+import { createMotionRig } from '../motion/MotionKit.js';
+import { motionSpec, driveCodex } from '../motion/MotionBind.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
 import {
@@ -312,6 +314,32 @@ export class OrbitPendulumAbility extends Ability {
     this.floorMaterial = createOrbitFloorMaterial();
     this.floor = this._mesh(this.floorGeometry, this.floorMaterial, LAYER.VFX, 2);
     this.floor.rotation.x = -Math.PI / 2;
+    // Motion identity: afterimages of the whirling mass, speed lines off its real
+    // velocity, skid grooves down the line and scuff arcs round the planted post.
+    this.motion = createMotionRig({ ghostSource: this.bob, ghosts: 10, streaks: 46 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
+    this._hubC = new Vector3();
+    this._look2 = {
+      ramp: ['colorB', 'colorDetailA', 'colorA', 'colorC'],
+      follow: true,
+      line: true,
+      ring: true,
+      fit: 1,
+      radius: 2,
+      center: this._hubC,
+      len: 3.6,
+      spread: 1.5,
+      width: 0.08,
+      rise: 1.0,
+      skidWidth: 2.2,
+      lanes: 9,
+      ringLanes: 9,
+      orbit: { dir: 1, speed: 3.6, cx: 0, cz: 0, radius: 1, cy: 0.5 },
+      hero: this.bob,
+      ghostInterval: 0.032,
+      ghostLife: 0.42
+    };
     this._bobPos = new Vector3();
     this._bobVel = new Vector3();
     this._bobQuat = new Quaternion();
@@ -649,6 +677,7 @@ export class OrbitPendulumAbility extends Ability {
     this._bobVel.set(0, 0, 0);
     this._bobQuat.identity();
     this.rollEmitter.reset();
+    this.motion.reset();
     this.bob.visible = false;
     this.anchor.visible = false;
     this.chain.visible = false;
@@ -722,6 +751,9 @@ export class OrbitPendulumAbility extends Ability {
     const phrase = committed ? (fadeT < 1 ? 1 : 2) : 0;
     this._groundPose(committed, fadeT);
     this._write(open, grow, along, dissolve, fade, phrase);
+    this.pointAt(1, this._hubC);
+    this._look2.radius = this._orbitRadius();
+    driveCodex(this, this.motion, this._ms, committed, fadeT, settings[ID], settings.global, this._look2);
   }
 
   /**
@@ -1258,9 +1290,11 @@ export class OrbitPendulumAbility extends Ability {
     this.anchor.visible = false;
     this.chain.visible = false;
     this.floor.visible = false;
+    this.motion.hide();
   }
 
   dispose() {
+    this.motion.dispose();
     this.bobGeometry.dispose();
     this.linkGeometry.dispose();
     this.anchorGeometry.dispose();

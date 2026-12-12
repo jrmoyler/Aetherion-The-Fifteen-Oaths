@@ -88,6 +88,7 @@ const NEEDLE_FRAGMENT = /* glsl */ `
       if (field > thr) discard;
       col += uColorGroove * smoothstep(thr - 0.06, thr, field) * 4.0;
     }
+    col *= mix(vec3(.51,.41,.69),vec3(1.12),clamp(groove * .6 + point + fres * .40,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, 1.0);
   }
 `;

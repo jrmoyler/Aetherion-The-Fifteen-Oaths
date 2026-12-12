@@ -1,3 +1,5 @@
+import { WAVE_STYLE } from './weave-wave.js';
+import { WEAVE_STYLES } from './WeaveLook.js';
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import {
   createWeaveRibbonMaterial,
@@ -46,12 +48,13 @@ import {
  */
 
 /** The seven implemented weave identities, in shader `character` order. */
-export const WEAVE_HERO_STYLES = Object.freeze(['fire', 'frost', 'storm', 'water', 'earth', 'crystal', 'wind']);
+export const WEAVE_HERO_STYLES = WEAVE_STYLES;
 
 const TAU = Math.PI * 2;
 
 /** Resolve a weave uid to its visual style. The default weave is fire. */
 export function weaveStyle(uid = '') {
+  if (WAVE_STYLE[uid]) return WAVE_STYLE[uid];
   if (uid.includes('cryostasis')) return 'frost';
   if (uid.includes('thunder')) return 'storm';
   if (uid.includes('hydrostatic')) return 'water';
@@ -119,7 +122,7 @@ export function createWeaveSurface(style, role) {
         z = t - 0.5;
       } else {
         // Pitch of the helix: wind winds tight, earth barely turns.
-        const pitch = style === 'wind' ? 2.5 : style === 'water' ? 1.4 : style === 'storm' ? 0.8 : 0.4;
+        const pitch = index >= 7 ? 0.5 + (index - 7) * .19 : style === 'wind' ? 2.5 : style === 'water' ? 1.4 : style === 'storm' ? 0.8 : 0.4;
         const a = (n * TAU) / strips + t * Math.PI * pitch;
         // A waist that swells mid-height; earth stays squat and close.
         const radius = 0.22 + 0.28 * Math.sin(Math.PI * t) * (style === 'earth' ? 0.55 : 1);
@@ -252,6 +255,52 @@ export function createWeaveSigil(style) {
     const hex = [];
     for (let i = 0; i <= 6; i++) hex.push(polar((i * TAU) / 6 + Math.PI / 6, 0.5));
     b.stroke(hex, 0.024, 1, true);
+  } else if (style === 'sound') {
+    for (let n = -1; n <= 1; n++) {
+      const path = Array.from({length: 25}, (_, i) => {
+        const t = i / 24;
+        return [(t - .5) * 1.4, n * .22 + .16 * Math.sin(t * TAU * 2) * Math.sin(t * Math.PI)];
+      });
+      b.stroke(path, .03, 1);
+    }
+  } else if (style === 'nature') {
+    for (let i = 0; i < 5; i++) {
+      const a = i * TAU / 5;
+      b.stroke([polar(a, .25), polar(a + .28, .54), polar(a + .18, .83)], .039, 1);
+      b.stroke([polar(a + .25, .52), polar(a - .08, .69)], .025, 1);
+    }
+  } else if (style === 'poison') {
+    for (let i = 0; i < 3; i++) {
+      const a = i * TAU / 3;
+      const lobe = b.circle(.24, 18).map(([x,z]) => [x + Math.sin(a)*.45, z + Math.cos(a)*.45]);
+      b.stroke(lobe, .045, 1, true);
+    }
+  } else if (style === 'light') {
+    for (let i = 0; i < 12; i++) {
+      const a = i * TAU / 12;
+      b.stroke([polar(a, .43), polar(a + .06, i % 2 ? .71 : .84)], .03, 1);
+    }
+  } else if (style === 'holy') {
+    for (let i = 0; i < 4; i++) {
+      const a = i * TAU / 4;
+      b.stroke([polar(a - .32, .38), polar(a, .78), polar(a + .32, .38)], .048, 1);
+    }
+  } else if (style === 'cosmic') {
+    const star = Array.from({length: 11}, (_, i) => polar(i*TAU/10, i%2 ? .35 : .81));
+    b.stroke(star, .034, 1, true);
+  } else if (style === 'gravity') {
+    for (const a of [-.61,.61]) {
+      const orbit = b.circle(.78, 32).map(([x,z]) => [x*Math.cos(a)-z*.44*Math.sin(a), x*Math.sin(a)+z*.44*Math.cos(a)]);
+      b.stroke(orbit, .033, 1, true);
+    }
+  } else if (style === 'shadow') {
+    for (const side of [-1,1]) {
+      const arch = Array.from({length: 23}, (_, i) => {
+        const t=i/22;
+        return [side*(.13+.48*Math.sin(Math.PI*t)), (t-.5)*1.35];
+      });
+      b.stroke(arch, .052, 1);
+    }
   } else {
     // Wind: four swept crescent vanes, a turbine seen from above.
     for (let k = 0; k < 4; k++) {

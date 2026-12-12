@@ -7,6 +7,7 @@ import {
   Vector3
 } from 'three';
 import { Ability } from '../Ability.js';
+import { createTimeDial } from '../../assets/codex/signatures/TimeKit.js';
 import { createStripGeometry, createQuadGeometry } from '../../assets/codex/SecondSelfGeometry.js';
 import {
   createFigureMaterial,
@@ -206,6 +207,9 @@ export class SecondSelfAbility extends Ability {
     this.quadGeometry = createQuadGeometry();
 
     /* ---- 6: the dial at the end of the line ---- */
+    // Time signature: a brass dial stands behind the double, hands sweeping back.
+    this.timeDial = createTimeDial({ ticks: 48, hourBlocks: 12, gearTeeth: 18, emissiveIntensity: 0.4 });
+    this.group.add(this.timeDial.group);
     this.dialMaterial = createDialMaterial();
     this.dial = this._mesh(this.quadGeometry, this.dialMaterial, LAYER.VFX, 3);
     this._dialState = {
@@ -594,16 +598,16 @@ export class SecondSelfAbility extends Ability {
     const sandY = sand <= 0 ? 1e3 : lerp(crown + 0.1, -0.15, sand);
 
     /* the afterimages: the same figure, earlier — they catch up once it stops */
-    const echoes = Math.min(MAX_ECHOES, Math.max(0, Math.round(c.echoes)));
+    const echoes = Math.min(MAX_ECHOES, Math.max(3, Math.round(c.echoes)));
     for (let e = 1; e <= MAX_ECHOES; e++) {
-      const raw = this._raw - speed * c.echoGap * e;
+      const raw = this._raw - speed * c.echoGap * 3.4 * e;
       if (e > echoes || raw <= 0.05) {
         this._hideFigure(e);
         continue;
       }
       const a = Math.min(L, raw);
       const caught = raw >= L ? 1 - smoothstep(0, 0.2, raw - L) : 1;
-      const ef = Math.pow(saturate(c.echoFade), e) * smoothstep(0.05, 0.6, raw) * caught * fade;
+      const ef = Math.pow(saturate(c.echoFade), e * 0.55) * smoothstep(0.05, 0.6, raw) * caught * fade;
       const er = smoothstep(0, 0.8, a) * (raw >= L ? 0 : 1);
       this._pose(a, er, rise * 0.8, 0);
       this._writeFigure(e, ef, 1);
@@ -631,6 +635,19 @@ export class SecondSelfAbility extends Ability {
     rs.fade = 1 - smoothstep(0.3, 1, this._fadeK);
     rs.shadow = fade * (1 - sand) * smoothstep(0, 0.3, this._raw);
     this.runMaterial.userData.sync(rs);
+
+    /* the standing brass dial behind the double: hands run backwards */
+    {
+      const reveal = smoothstep(0.12, 0.5, this._raw) * (1 - smoothstep(0.35, 1, this._fadeK));
+      const back = this._end;
+      const spin = frame.uTime.value;
+      const r = Math.max(2.2, c.finaleRadius * 0.62) * (0.55 + 0.45 * reveal);
+      this.timeDial.pose(
+        back.x + this.direction.x * 1.5, r * 1.02 + 0.25, back.z + this.direction.z * 1.5,
+        r, -Math.PI / 2, Math.atan2(this.direction.x, this.direction.z),
+        -spin * 2.6 + this._hand * 2, -spin * 0.22 + this._hand * 0.17, spin * 1.4, reveal
+      );
+    }
 
     /* the dial: opens on the lub, rewinds through the linger */
     const ds = this._dialState;
@@ -981,6 +998,7 @@ export class SecondSelfAbility extends Ability {
     this.braids[1].visible = false;
     this.wake.visible = false;
     this.dial.visible = false;
+    this.timeDial.hide();
     for (let f = 0; f < FIGURES; f++) this._hideFigure(f);
     this._aFade.needsUpdate = true;
     this._figures = 0;
@@ -998,6 +1016,7 @@ export class SecondSelfAbility extends Ability {
     this.braidMaterials.forEach((m) => m.dispose());
     this.wakeMaterial.dispose();
     this.dialMaterial.dispose();
+    this.timeDial.dispose();
     super.dispose();
   }
 }

@@ -116,7 +116,7 @@ const ICICLE_FRAGMENT = /* glsl */ `
     vec3 L = normalize(uLightDir);
     float ndl = max(dot(N, L), 0.0);
     // Clear at the point, milky toward the root.
-    float milk = smoothstep(0.9, 0.1, along);
+    float milk = (1.0 - smoothstep(0.1, 0.9, along));
     vec3 albedo = mix(uColorIce, uColorMilk, milk * 0.8);
     vec3 col = albedo * (0.35 + 0.65 * ndl);
     col += texture2D(uEnvMap, equirectUv(reflect(-V, N))).rgb * uEnv * (0.25 + 0.75 * F);
@@ -127,7 +127,7 @@ const ICICLE_FRAGMENT = /* glsl */ `
     col += uColorGlow * (1.0 - smoothstep(0.0, 0.25, length(vLocal.xz))) * uCoreGlow * (0.5 + 0.5 * ndv) * uGlobalGlow;
 
     // Falling: the root end burns — a streak's tail.
-    col += uColorGlow * falling * smoothstep(0.7, 0.0, along) * uTrailGlow * uGlobalGlow * uShaderIntensity;
+    col += uColorGlow * falling * (1.0 - smoothstep(0.0, 0.7, along)) * uTrailGlow * uGlobalGlow * uShaderIntensity;
     // Landing: the whole spear flashes.
     col += uColorGlow * land * uLandGlow * uGlobalGlow;
     // The sublimating edge glows.

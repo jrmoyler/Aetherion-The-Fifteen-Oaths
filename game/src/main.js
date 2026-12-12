@@ -87,7 +87,9 @@ async function startClient() {
     scene.environment = outdoorEnvironment.texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
   ctx.input.setEnabled(false);
+  let redraw = true;
   function resize() {
+    redraw = true;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality.name === 'low' ? 1.25 : 1.75) * budget.scale);
     renderer.setSize(innerWidth, innerHeight, false);
     postprocessing.resize(innerWidth, innerHeight, renderer.getPixelRatio());
@@ -96,13 +98,51 @@ async function startClient() {
   resize(); addEventListener('resize', resize);
   canvas.addEventListener('pointermove', e => { scene.pointerX = e.clientX; scene.pointerY = e.clientY; });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); suspended = true; ctx.input.setEnabled(false); ctx.ui?.toast('Graphics paused. Recovering your view…', 'info'); });
-  canvas.addEventListener('webglcontextrestored', () => { suspended = false; budget.reset(); ctx.input.setEnabled(!!ctx.character); });
+  canvas.addEventListener('webglcontextrestored', () => { suspended = false; redraw = true; budget.reset(); ctx.input.setEnabled(!!ctx.character); });
   let menuPaused = false;
   const syncPause = () => ctx.net?.setPaused(menuPaused || document.hidden);
   const onVisibility = () => { budget.reset(); syncPause(); };
   const offPause = bus.on('ui:pause', ({ paused }) => { menuPaused = !!paused; syncPause(); });
   document.addEventListener('visibilitychange', onVisibility);
   ctx.ui = await UI.init(ctx);
+  ctx.net = await Net.init(ctx);
+  let worldVisible = false;
+  let last = performance.now();
+  renderer.setAnimationLoop(now => {
+    if(stopped) return;
+    const raw = now - last; last = now;
+    if(document.hidden || suspended) return;
+    const dt = Math.min(Math.max(raw / 1000, .001), .05);
+    frameMs = frameMs * .92 + raw * .08;
+    if (!worldVisible) {
+      // The title and picker cover the canvas. Keep gamepad navigation responsive
+      // without generating tiles, compiling shaders or rendering a hidden scene.
+      ctx.input.poll();
+      for (const u of updaters) if (u.order <= 0) u.fn(0);
+      ctx.input.endFrame();
+      return;
+    }
+    // Frozen DOM menus still poll input every frame. Keep the last canvas on
+    // screen and redraw after resize/restoration, never suppress cinematics.
+    const frozen = menuPaused && ctx.net?.paused && !ctx.cinematicActive;
+    if (!frozen && budget.sample(raw) !== null) resize();
+    const simDt = ctx.net?.paused ? 0 : dt;
+    ctx.clock.dt = simDt; ctx.clock.time += simDt; ctx.clock.frame++;
+    ctx.input.poll();
+    // Keep menu navigation alive while the local simulation and presentation are frozen.
+    for(const u of updaters) if (simDt > 0 || u.order <= 0 || u.order >= 60) u.fn(simDt);
+    if (!frozen || redraw) {
+      const p = ctx.actors?.player?.position ?? camera.position;
+      trackKeyLight(p, atmosphere.sunOffset);
+      postprocessing.render(simDt, ctx.vfx?.renderPasses);
+      redraw = false;
+    }
+    ctx.input.endFrame();
+  });
+  ctx.setLoading(1, 'Your covenant awaits');
+  const character = await ctx.ui.chooseCharacter();
+  ctx.character = character;
+  const center = OATH_BY_ID[character.oath].center;
   ctx.setLoading(.1, 'Shaping the continent');
   ctx.world = await initWorld(ctx);
   const atmosphere = initAtmosphere(ctx);
@@ -116,54 +156,44 @@ async function startClient() {
   ctx.render.setTimeScale = atmosphere.setTimeScale;
   ctx.render.setWeather = atmosphere.setWeather;
   Object.defineProperty(ctx.render, 'weather', { get: () => atmosphere.weather, configurable: true });
-  ctx.net = await Net.init(ctx);
-  const home = OATH_BY_ID['oath-09'].center;
-  const h = heightAt(home[0], home[1]);
-  camera.position.set(home[0] + 45, h + 28, home[1] + 65);
-  camera.lookAt(home[0], h + 5, home[1]);
-  ctx.world.focus(home[0], home[1]);
-  let last = performance.now();
-  renderer.setAnimationLoop(now => {
-    if(stopped) return;
-    const raw = now - last; last = now;
-    if(document.hidden || suspended) return;
-    const dt = Math.min(Math.max(raw / 1000, .001), .05);
-    frameMs = frameMs * .92 + raw * .08;
-    if(budget.sample(raw) !== null) resize();
-    const simDt = ctx.net?.paused ? 0 : dt;
-    ctx.clock.dt = simDt; ctx.clock.time += simDt; ctx.clock.frame++;
-    ctx.input.poll();
-    // Keep menu navigation alive while the local simulation and presentation are frozen.
-    for(const u of updaters) if (simDt > 0 || u.order <= 0 || u.order >= 60) u.fn(simDt);
-    const p = ctx.actors?.player?.position ?? camera.position;
-    trackKeyLight(p, atmosphere.sunOffset);
-    postprocessing.render(simDt, ctx.vfx?.renderPasses);
-    ctx.input.endFrame();
-  });
-  ctx.setLoading(1, 'Your covenant awaits');
-  const character = await ctx.ui.chooseCharacter();
-  ctx.character = character;
-  const center = OATH_BY_ID[character.oath].center;
+  const elevation = heightAt(center[0], center[1]);
+  camera.position.set(center[0] + 45, elevation + 28, center[1] + 65);
+  camera.lookAt(center[0], elevation + 5, center[1]);
+  ctx.setLoading(.24, 'Raising the sanctuary');
   // Display the title and hero picker before loading the full castable library.
   // The playfield still waits for the authored effects before accepting input.
   await Promise.all([sourceEnvironmentReady, ctx.world.ready(center[0], center[1])]);
-  ctx.setLoading(.94, 'Preparing combat techniques');
+  ctx.setLoading(.4, 'Preparing combat techniques');
   ctx.vfx = await initVFX(ctx);
+  ctx.setLoading(.78, 'Equipping your hero');
   ctx.actors = await initActors(ctx);
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
   bus.emit('game:character', character);
+  ctx.setLoading(.86, 'Joining the realm');
   await ctx.net.connect(character);
   // Keep the offline world still while the chosen hero finishes loading.
   ctx.net.setPaused(true);
-  await ctx.actors.ready?.();
+  ctx.setLoading(.94, 'Preparing your arrival');
+  const spawn = ctx.actors.player?.position;
+  await Promise.all([
+    ctx.actors.ready?.(),
+    ctx.world.architecture.prepare(spawn),
+    // A resumed hero may be far from the initial oath. Restore missing ground
+    // around that position without waiting for distant terrain.
+    spawn && ctx.world.ready(spawn.x, spawn.z, { nearOnly: true }),
+  ]);
+  ctx.world.update(0);
+  worldVisible = true;
+  last = performance.now();
+  frameMs = 16.7;
+  ctx.setLoading(1, 'The ward is calling');
   if (ctx.params.get('cinematic') !== '0' && !ctx.resumingStory) {
     await ctx.ui.beginArrival();
     try { await playArrival(ctx, character); } catch (error) { console.warn('[arrival] Continuing to the realm', error); }
   }
   ctx.ui.enterGame(); ctx.input.setEnabled(true);
   bus.emit('game:start', character);
-  if (ctx.params.get('cinematic') !== '0' && ctx.actors.orbit) ctx.actors.orbit.intro = null;
   syncPause();
   ctx.dispose = () => {
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();

@@ -219,6 +219,7 @@ const RIB_FRAGMENT = /* glsl */ `
     vec3 dried = uColorDry * (uAmbient * hemi + uDiffuse * wrap) * (0.7 + 0.3 * mott);
     color = mix(color, dried, dry);
 
+    color *= mix(vec3(.60,.66,.48),vec3(1.10),clamp(ridge * .58 + sap * .8 + rim * .28,0.0,1.0));
     gl_FragColor = vec4(color * uGlobalGlow, 1.0);
   }
 `;

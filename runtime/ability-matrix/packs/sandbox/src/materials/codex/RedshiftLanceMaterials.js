@@ -106,7 +106,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = abs(fract(vAlong * 8.00 + uTime * 1.77) - 0.5);
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC, uColorA, vAlong);
     col = mix(col, uColorB, carved);
     col *= 1.0 + uPhrase * 0.18;
@@ -872,11 +872,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.55, 1.0, grain) * smoothstep(0.8, 0.0, x);
+    float seam = smoothstep(0.55, 1.0, grain) * (1.0 - smoothstep(0.0, 0.8, x));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1109,7 +1109,7 @@ const LANCE_FRAGMENT = /* glsl */ `
     // Blued steel / obsidian: dark, with a cool sheen and a hard glint.
     float grain = snoise01(vec3(vAlong * 30.0, vAng * 2.0, 1.7));
     vec3 albedo = mix(uSteel, uSheen, 0.15 + 0.35 * grain);
-    vec3 color = albedo * (0.2 + 1.1 * ndl);
+    vec3 color = albedo * (0.22 + 1.12 * ndl) * (0.73 + 0.27 * grain);
     color += albedo * 0.3 * (0.5 + 0.5 * N.y);
     color += mix(uSheen, vec3(1.0), 0.6) * pow(max(dot(N, H), 0.0), 80.0) * uSpecular;
     color += uSheen * pow(1.0 - ndv, 4.0) * 0.35;

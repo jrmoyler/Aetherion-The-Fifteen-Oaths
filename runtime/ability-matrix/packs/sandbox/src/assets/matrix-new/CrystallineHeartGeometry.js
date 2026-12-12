@@ -191,7 +191,7 @@ export const RIB_HEIGHT = 3.4;
  * rib's bearing and scales it to the live ring radius and height. Indexed —
  * the material shades it flat.
  */
-export function createHeartRibGeometry({ sides = 5, rows = 18, seed = 1.7 } = {}) {
+export function createHeartRibGeometry({ sides = 6, rows = 18, seed = 1.7 } = {}) {
   const positions = [];
   const uvs = [];
   const indices = [];
@@ -199,10 +199,27 @@ export function createHeartRibGeometry({ sides = 5, rows = 18, seed = 1.7 } = {}
     const k = Math.pow(s, 2.2);
     return [RIB_FOOT - (RIB_FOOT - RIB_TIP) * k, RIB_HEIGHT * Math.pow(Math.sin((s * Math.PI) / 2), 0.85)];
   };
-  for (let j = 0; j <= rows; j++) {
-    const s = j / rows;
+  // Crystal habit: the rib is a stack of jointed prism growths. Each segment
+  // pinches in at its joint, swells to a shoulder and narrows to the next, and
+  // every joint turns the section so the facets break instead of running on as
+  // one smooth blade. The last segment closes to a point.
+  const SEGMENTS = 6;
+  const profile = (s) => 0.2 * Math.pow(1 - s, 0.62) + 0.02;
+  const rings = [];
+  for (let k = 0; k < SEGMENTS; k++) {
+    const s0 = k / SEGMENTS;
+    const s1 = (k + 1) / SEGMENTS;
+    const turn = k * 0.95 + seed;
+    // Each growth is a spear: it starts narrow, swells to a faceted
+    // shoulder a third of the way up and tapers to its own point.
+    rings.push([s0 + (s1 - s0) * 0.02, profile(s0) * 0.42, turn]);
+    rings.push([s0 + (s1 - s0) * 0.3, profile(s0) * 1.25, turn + 0.1]);
+    rings.push([s1 - (s1 - s0) * 0.02, profile(s1) * 0.3, turn + 0.2]);
+  }
+  rings.push([1, 0, 0]);
+  for (let j = 0; j < rings.length; j++) {
+    const [s, scale, twist] = rings[j];
     const [x, y] = point(s);
-    // Tangent of the arc, for a section square to it.
     const [x2, y2] = point(Math.min(1, s + 0.01));
     const [x1, y1] = point(Math.max(0, s - 0.01));
     let tx = x2 - x1;
@@ -210,21 +227,20 @@ export function createHeartRibGeometry({ sides = 5, rows = 18, seed = 1.7 } = {}
     const tl = Math.hypot(tx, ty) || 1;
     tx /= tl;
     ty /= tl;
-    const nx = -ty; // in-plane normal
+    const nx = -ty;
     const ny = tx;
-    const radius = j === rows ? 0.0 : 0.24 * Math.pow(1 - s, 0.7) + 0.015;
-    const twist = s * 0.9 + seed;
     for (let i = 0; i <= sides; i++) {
       const a = (i / sides) * TAU + twist;
-      const jitter = 1 + 0.12 * (hash11(seed * 13 + i * 3.1 + j * 0.37) - 0.5);
-      const across = Math.cos(a) * radius * 0.65 * jitter; // in the arc's plane (flattened)
-      const out = Math.sin(a) * radius * jitter; // out of the plane
+      const jitter = 1 + 0.16 * (hash11(seed * 13 + (i % sides) * 3.1 + j * 0.37) - 0.5);
+      const across = Math.cos(a) * scale * 0.72 * jitter;
+      const out = Math.sin(a) * scale * jitter;
       positions.push(x + nx * across, y + ny * across, out);
       uvs.push(i / sides, s);
     }
   }
+  const rowsTotal = rings.length - 1;
   const stride = sides + 1;
-  for (let j = 0; j < rows; j++) {
+  for (let j = 0; j < rowsTotal; j++) {
     for (let i = 0; i < sides; i++) {
       const a = j * stride + i;
       indices.push(a, a + 1, a + stride, a + 1, a + stride + 1, a + stride);

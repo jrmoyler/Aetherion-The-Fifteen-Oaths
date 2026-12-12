@@ -140,6 +140,29 @@ export function realmTerrainMaterial(quality = 'high') {
         { // Aetherion's roads and plazas stay legible: trodden earth over rock, strata and shore bands
           float road = clamp(max(vGroundMask.x, vGroundMask.y*0.6), 0.0, 1.0);
           vec3 bed = vColor.rgb*(0.8 + 0.3*n1)*(0.92 + 0.16*n2)*(1.0 - 0.3*sWet);
+          // Worn limestone courses survive where the road is still intact.
+          // Use world metres, the existing erosion samples and a pixel footprint
+          // so streams, distant tiles and the coarse underlay agree at seams.
+          vec2 course = mat2(.8, -.6, .6, .8) * vWP.xz / vec2(.91, .52);
+          vec2 footprint = fwidth(course);
+          float detail = 1.0 - smoothstep(.12, .70, max(footprint.x, footprint.y));
+          float paving = detail * smoothstep(.76, .97, road) * (1.0 - vGroundMask.y);
+          if (paving > .001) {
+            course += vec2(n1-.5, n2-.5)*.075;
+            course.x += th21(vec2(floor(course.y), 13.0))*.74;
+            float block = th21(floor(course));
+            vec2 tile = fract(course)-.5;
+            vec2 corner = max(abs(tile)-.39, 0.0);
+            float edge = .11 - length(corner) - (n4-.5)*.046;
+            float aa = clamp(max(footprint.x,footprint.y)*.46, .012, .18);
+            float joint = 1.0 - smoothstep(.017-aa, .017+aa, edge);
+            float bevel = (1.0 - smoothstep(.018, .078+aa, edge)) * (1.0-joint);
+            float wear = smoothstep(.25, .59, n3*.54 + n1*.25 + block*.21);
+            vec3 stone = mix(bed, vec3(dot(bed,vec3(.21,.72,.07))), .56);
+            stone *= .69 + block*.39 + (n4-.5)*.24;
+            stone *= 1.0 - joint*.65 + bevel*dot(tile,vec2(.49,-.58));
+            bed = mix(bed, stone, paving * wear);
+          }
           diffuseColor.rgb = mix(diffuseColor.rgb, bed, road*0.85*(1.0 - 0.8*sSnow)*(1.0 - sScar));
           // molten rock in Aetherion's lava channels, under the source's cracked crust
           float molten = clamp(vGroundMask.z, 0.0, 1.0);
@@ -148,7 +171,7 @@ export function realmTerrainMaterial(quality = 'high') {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.17, 0.015)*smoothstep(0.35, 0.85, vGroundMask.z)*(0.22 + tvn(vWP.xz*0.8 + vec2(0.0, uT.x*0.05))*0.5);   // a dull red heart: the source's cracks carry the glow`);
   };
-  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v1-${low ? 'low' : 'full'}`;
+  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v2-${low ? 'low' : 'full'}`;
   material.userData.groundUniforms = uniforms;
   return material;
 }

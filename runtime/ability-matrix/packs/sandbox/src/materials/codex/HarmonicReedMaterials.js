@@ -158,7 +158,7 @@ const REED_FRAGMENT = /* glsl */ `
     vec3 col = tint * (rim * uRimGlow + uCoreGlow) * (0.55 + 0.6 * streak);
     col += uColorA * pow(streak, 3.0) * rim * uRimGlow * 0.6;
     col += mix(tint, uColorA, 0.6) * band * uNodeGlow * ring * throb;
-    col += uColorA * lip * uLipGlow * (0.4 + ring);
+    col += uColorA * lip * lip * uLipGlow * (0.18 + ring * 0.5);
 
     float mask = (rim * 0.85 + 0.15 + band * ring * 0.5 + lip) * smoothstep(0.0, 0.03, vY);
 
@@ -177,6 +177,7 @@ const REED_FRAGMENT = /* glsl */ `
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     mask *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (mask < 0.004) discard;
+    col *= mix(vec3(.47,.62,.53),vec3(1.10),clamp(node * .72 + lip * .64 + rim * .3,0.0,1.0));
     gl_FragColor = vec4(col * mask * uGlobalGlow * mix(1.0, uShaderIntensity, 0.5), 1.0);
   }
 `;
@@ -289,7 +290,7 @@ export function createReedLensMaterial() {
     u.uSway.value = c.swayAmp * g.noiseStrength;
     u.uSwayRate.value = c.swayRate * g.noiseSpeed;
     u.uSwell.value = c.lensScale;
-    u.uStrength.value = c.lensWarp * g.distortion;
+    u.uStrength.value = c.lensWarp * g.distortion * 0.48;
   };
 
   return material;
@@ -354,7 +355,7 @@ const SHELL_FRAGMENT = /* glsl */ `
     float fringes = inner * pow(fr, 6.0) * 0.45;
     vec3 tint = pitchColor(vShell.z, uColorB, uColorC, uColorD);
     float fade = (1.0 - progress) * (1.0 - progress);
-    vec3 col = (uColorA * rim + tint * (rim * 0.6 + fringes)) * uGlow * intensity * fade;
+    vec3 col = (uColorA * rim * 0.32 + tint * (rim * 0.34 + fringes * 0.46)) * uGlow * intensity * fade;
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     float soft = softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, 0.25);
     if ((rim + fringes) * intensity * fade * soft < 0.003) discard;

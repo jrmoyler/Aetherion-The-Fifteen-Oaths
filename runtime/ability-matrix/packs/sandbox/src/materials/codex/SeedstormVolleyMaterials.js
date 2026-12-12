@@ -257,8 +257,10 @@ export function createSaplingMaterial(environment) {
                float brown = clamp(wither * 1.4 - (1.0 - along) * 0.4 + (blotch - 0.5) * 0.6, 0.0, 1.0);
                leafCol = mix(leafCol, uColorWither, brown);
                diffuseColor.rgb *= leafCol;
-               glow += uColorLeafTip * uLeafGlow * (0.35 + rim) * alive;
-               glow += uColorGlow * veins * uVeinGlow * 0.6 * alive;
+               // Shaded inner leaves stay cool; light slips through the thin growing tips.
+               float membrane = smoothstep(0.2, 1.0, along) * (0.18 + 0.82 * rim);
+               glow += uColorLeafTip * uLeafGlow * membrane * alive;
+               glow += uColorGlow * veins * uVeinGlow * 0.35 * alive;
              }
 
              glow += uColorGlow * band * uFrontGlow;

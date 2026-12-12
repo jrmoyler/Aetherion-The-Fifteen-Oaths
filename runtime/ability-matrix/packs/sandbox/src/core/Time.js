@@ -10,13 +10,15 @@ export class Time {
     this.maxDelta = maxDelta;
     this.elapsed = 0;
     this.delta = 0;
+    this.wallDelta = 0;
     this._last = performance.now() / 1000;
   }
 
   /** @returns {number} clamped seconds since the previous tick */
   tick() {
     const now = performance.now() / 1000;
-    this.delta = Math.min(now - this._last, this.maxDelta);
+    this.wallDelta = Math.max(0, now - this._last);
+    this.delta = Math.min(this.wallDelta, this.maxDelta);
     this._last = now;
     this.elapsed += this.delta;
     return this.delta;
@@ -26,5 +28,6 @@ export class Time {
   reset() {
     this._last = performance.now() / 1000;
     this.delta = 0;
+    this.wallDelta = 0;
   }
 }

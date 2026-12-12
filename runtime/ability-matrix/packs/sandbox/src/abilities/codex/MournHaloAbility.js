@@ -1,15 +1,19 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { createMournHaloPieceGeometry, createMournHaloHeroGeometry } from '../../assets/codex/MournHaloGeometry.js';
+import { createMournHaloSegmentGeometry, createMournHaloFlameGeometry, MOURN_WICK_HEIGHT } from '../../assets/codex/MournHaloSignatureGeometry.js';
 import {
   createMournHaloBodyMaterial,
   createMournHaloLensMaterial,
   createMournHaloGroundMaterial,
   createMournHaloVoiceMaterial,
-  createMournHaloDetailMaterial
+  createMournHaloDetailMaterial,
+  createMournHaloLinkMaterial,
+  createMournHaloFlameMaterial,
+  createMournHaloPoolMaterial
 } from '../../materials/codex/MournHaloMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -43,6 +47,21 @@ const _end = new Vector3();
 const _focus = new Vector3();
 const _body = new Vector3();
 const _up = new Vector3(0, 1, 0);
+const _hub = new Vector3();
+const _ctr = new Vector3();
+const _off = new Vector3();
+const _tan = new Vector3();
+const _wick = new Vector3();
+const _scale = new Vector3();
+const _axis = new Vector3();
+const _mat = new Matrix4();
+const _qTilt = new Quaternion();
+const _qLink = new Quaternion();
+const _qLean = new Quaternion();
+const _q = new Quaternion();
+
+/** Most links (and candles) in the crown. */
+const MAX_LINKS = 48;
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
@@ -72,6 +91,30 @@ const MAX_MARKS = 12;
  *      element's look over `markTime` and it sheds motes for `markLife`.
  *
  * The cast leaves the fist in a flare of sparks (`handFlare`, `handSparks`).
+ *
+ * ## The signature — the mourning crown (layers 12–15, this cast's own)
+ *
+ * The template ring wall, voice, rig, pieces and floor field are turned off
+ * through their existing keys; the read is a crown of candles:
+ *
+ *  12. **crown** — `haloSegments` links of dark wrought iron
+ *      (`createMournHaloSegmentGeometry`, InstancedMesh, LAYER.WORLD, lit and
+ *      shadow-casting), each with a candle spike. It leaves the hand small,
+ *      tilted and spinning, arcs over and opens to `haloReach` × the circle at
+ *      `haloHeight`, over the heads. After the beat it walks round and
+ *      tightens to `haloTight` × the circle, coming down to `haloLow`.
+ *  13. **candles** — a flame on every spike (InstancedMesh, additive). They
+ *      gutter and lean in, then are snuffed in a wave round the crown
+ *      (`snuffAt`, `snuffSpan`): each goes out with a puff of smoke, the spike
+ *      cools, the light drops, and a smoke ring rolls out along the floor.
+ *  14. **the fall** — the dead crown hangs (`haloHang`), drops, lands with a
+ *      clank of ash and dust, rocks still and sinks while thin smoke wisps
+ *      keep rising off every wick.
+ *  15. **ash pool** — the candle light pooled under the ring, the shade inside
+ *      it, soot dragged over the floor as it tightens and a burned ring where
+ *      it lies (`createMournHaloPoolMaterial`).
+ *
+ * Presentation only: hits are the template's commit blow on the beat.
  *
  * Every metre, rate and colour is read from `settings.mournhalo` each frame.
  * A cast only captures a seed and an integrated spin.
@@ -151,6 +194,306 @@ export class MournHaloAbility extends Ability {
     this._marks = Array.from({ length: MAX_MARKS }, () => ({ dummy: null, time: 0, emitter: new RateEmitter() }));
     this._markCount = 0;
     this._look = { color: '#000000', rimColor: '#000000', rimEmissive: 0, edgeColor: '#000000', edgeEmissive: 0, edgeWidth: 0 };
+    this._buildCrown();
+  }
+
+  /** The crown's links, its candles and the ash pool under it. */
+  _buildCrown() {
+    this.linkGeometry = createMournHaloSegmentGeometry();
+    this.linkAttr = new InstancedBufferAttribute(new Float32Array(MAX_LINKS * 2), 2);
+    this.linkGeometry.setAttribute('aLink', this.linkAttr);
+    this.linkMaterial = createMournHaloLinkMaterial();
+    this.links = new InstancedMesh(this.linkGeometry, this.linkMaterial, MAX_LINKS);
+    this.links.layers.set(LAYER.WORLD);
+    this.links.castShadow = true;
+    this.links.receiveShadow = true;
+    this.links.frustumCulled = false;
+    this.links.renderOrder = 4;
+    this.links.visible = false;
+    this.group.add(this.links);
+    this.flameGeometry = createMournHaloFlameGeometry();
+    this.flameAttr = new InstancedBufferAttribute(new Float32Array(MAX_LINKS * 2), 2);
+    this.flameGeometry.setAttribute('aFlame', this.flameAttr);
+    this.flameMaterial = createMournHaloFlameMaterial();
+    this.flames = new InstancedMesh(this.flameGeometry, this.flameMaterial, MAX_LINKS);
+    this.flames.layers.set(LAYER.VFX);
+    this.flames.frustumCulled = false;
+    this.flames.renderOrder = 14;
+    this.flames.visible = false;
+    this.group.add(this.flames);
+    this.poolGeometry = new PlaneGeometry(1, 1, 1, 1);
+    this.poolMaterial = createMournHaloPoolMaterial();
+    this.pool = this._mesh(this.poolGeometry, this.poolMaterial, LAYER.VFX, 2);
+    this.pool.rotation.x = -Math.PI / 2;
+    this._wicks = Array.from({ length: MAX_LINKS }, () => ({ seed: 0, order: 0, out: false, outAt: 0, wisp: new RateEmitter() }));
+    this._crown = { r: 1, y: 2, lit: 1, gutter: 0, landed: false, snuffed: false, rest: 1, throwSpin: 0, walk: 0 };
+    this._pool = { span: 1, r: 1, r0: 1, lit: 0, sweep: 0, shade: 0, burn: 0, rest: 1, heat: 0, dark: 0, alpha: 1, seed: 0 };
+    this._trailEmitter = new RateEmitter();
+  }
+
+  _resetCrown() {
+    for (let i = 0; i < MAX_LINKS; i++) {
+      const w = this._wicks[i];
+      w.seed = Math.random() * 10;
+      w.out = false;
+      w.outAt = 0;
+      w.wisp.reset();
+    }
+    const cr = this._crown;
+    cr.lit = 1;
+    cr.gutter = 0;
+    cr.landed = false;
+    cr.snuffed = false;
+    cr.throwSpin = Math.random() * Math.PI * 2;
+    cr.walk = 0;
+    this._trailEmitter.reset();
+    this._pool.dark = 0;
+    this.links.visible = false;
+    this.flames.visible = false;
+    this.pool.visible = false;
+  }
+
+  /** Seconds since the beat, from the 0..2 impact + fade clock. */
+  _since(fadeT) {
+    return fadeT < 1 ? fadeT * this.impactDuration : this.impactDuration + (fadeT - 1) * this.fadeDuration;
+  }
+
+  /**
+   * Thrown, opened, tightened, guttered, snuffed, dropped, sunk. `committed`
+   * false is the travel; `fadeT` the 0..2 clock after the beat.
+   */
+  _updateCrown(dt, committed, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const cr = this._crown;
+    const n = Math.max(3, Math.min(MAX_LINKS, Math.round(c.haloSegments)));
+    const R0 = Math.max(0.5, c.zoneRadius * c.haloReach);
+    const R1 = Math.max(0.4, c.zoneRadius * c.haloTight);
+    const band = Math.max(0.1, c.haloBand);
+    this.pointAt(1, _hub);
+    const since = committed ? this._since(fadeT) : 0;
+    let tiltAngle = 0;
+    let wobble = 0;
+    let sink = 0;
+    _axis.copy(this.side);
+    if (!committed) {
+      // The throw: small, tilted toward the caster and spinning, it arcs over and opens.
+      const u = saturate(this.u);
+      _off.copy(this.origin).addScaledVector(this.direction, c.handForward).addScaledVector(this.side, c.handSide);
+      _ctr.lerpVectors(_off, _hub, Easing.outQuad(u));
+      _ctr.y = c.handHeight + (c.haloHeight - c.handHeight) * Easing.inQuad(u) + c.haloThrowArc * Math.sin(Math.PI * u);
+      cr.r = c.haloThrowRadius + (R0 - c.haloThrowRadius) * Easing.inOutCubic(saturate((u - 0.15) / 0.85));
+      tiltAngle = c.haloThrowTilt * (1 - Easing.inOutQuad(u));
+      cr.throwSpin += c.haloThrowSpin * (1 - 0.7 * u) * dt * g.animationSpeed;
+      cr.lit = 1;
+      cr.gutter = 0;
+    } else {
+      // Tighten and come down over the heads, walking round.
+      const k = Easing.inOutCubic(saturate(since / Math.max(0.05, c.haloTightTime)));
+      cr.r = R0 + (R1 - R0) * k;
+      cr.walk += c.haloSpin * (1 - 0.8 * k) * dt * g.animationSpeed;
+      let y = c.haloHeight + (c.haloLow - c.haloHeight) * k;
+      // The candles gutter as the snuff nears.
+      cr.gutter = saturate(1 - Math.abs(since - c.snuffAt) / 0.35);
+      // The drop, once the last candle is out.
+      const restY = 0.16 * band;
+      const dropAt = c.snuffAt + c.snuffSpan + c.haloHang;
+      const td = since - dropAt;
+      const grav = Math.max(1, c.haloGravity);
+      const fall = Math.sqrt((2 * Math.max(0, c.haloLow - restY)) / grav);
+      if (td > 0) {
+        if (td < fall) {
+          y = c.haloLow - 0.5 * grav * td * td;
+          wobble = c.haloWobble * (td / fall);
+        } else {
+          const tb = td - fall;
+          if (!cr.landed) {
+            cr.landed = true;
+            cr.rest = cr.r;
+            this._land();
+          }
+          y = restY + c.haloBounce * Math.abs(Math.sin((tb / 0.22) * Math.PI)) * Math.exp(-tb * 7);
+          wobble = c.haloWobble * Math.cos(tb * 11) * Math.exp(-tb * 3.2);
+        }
+      }
+      sink = c.haloSink * Easing.inQuad(saturate((fadeT - c.haloSinkAt) / Math.max(0.05, 2 - c.haloSinkAt)));
+      _ctr.set(_hub.x, y - sink, _hub.z);
+      tiltAngle = wobble;
+      _axis.copy(this.direction);
+    }
+    cr.y = _ctr.y;
+    _qTilt.setFromAxisAngle(_axis, tiltAngle);
+    const spin = cr.throwSpin + cr.walk;
+    // The snuff runs both ways round from the side facing the caster.
+    const start = Math.atan2(-this.direction.z, -this.direction.x);
+    const snuffT = committed ? (since - c.snuffAt) / Math.max(0.02, c.snuffSpan) : -1;
+    const segLen = ((2 * Math.PI * cr.r) / n) * 1.04;
+    const tipY = MOURN_WICK_HEIGHT * band;
+    let lit = 0;
+    let puffs = 0;
+    for (let i = 0; i < n; i++) {
+      const w = this._wicks[i];
+      const a = (i / n) * Math.PI * 2 + spin;
+      let da = Math.abs(((a - start) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+      w.order = da / Math.PI;
+      if (!w.out && snuffT > w.order) {
+        w.out = true;
+        w.outAt = since;
+        puffs++;
+      }
+      // The link.
+      _off.set(Math.cos(a) * cr.r, 0, Math.sin(a) * cr.r).applyQuaternion(_qTilt);
+      _qLink.setFromAxisAngle(_up, -(a + Math.PI / 2));
+      _q.copy(_qTilt).multiply(_qLink);
+      _pos.copy(_ctr).add(_off);
+      _scale.set(segLen, band, band);
+      _mat.compose(_pos, _q, _scale);
+      this.links.setMatrixAt(i, _mat);
+      const heat = w.out ? Math.exp(-(since - w.outAt) * c.haloCool) : 1;
+      this.linkAttr.setXY(i, w.seed, heat);
+      // The candle on its spike.
+      const life = w.out ? Math.max(0, 1 - (since - w.outAt) / 0.09) : 1;
+      if (!w.out) lit++;
+      _wick.set(0, tipY, 0).applyQuaternion(_q).add(_pos);
+      _tan.set(-Math.sin(a), 0, Math.cos(a)).applyQuaternion(_qTilt);
+      _qLean.setFromAxisAngle(_tan, c.flameLean * cr.gutter * (0.6 + 0.4 * Math.sin(w.seed * 3 + this.age * 9)));
+      _qLean.multiply(_qTilt);
+      const flick = 1 + 0.12 * Math.sin(this.age * 19 + w.seed * 5) * c.flameFlicker;
+      _scale.set(c.flameWidth * life, c.flameSize * life * flick * (1 - 0.25 * cr.gutter), c.flameWidth * life);
+      _mat.compose(_wick, _qLean, _scale);
+      this.flames.setMatrixAt(i, _mat);
+      this.flameAttr.setXY(i, w.seed, life);
+      if (w.out) this._smoke(dt, w, since, _wick);
+      else if (cr.gutter > 0.2) this._gutterSmoke(dt, w, cr.gutter, _wick);
+      else if (!committed) this._trail(dt, n, _wick);
+    }
+    this.links.count = n;
+    this.flames.count = n;
+    this.links.instanceMatrix.needsUpdate = true;
+    this.flames.instanceMatrix.needsUpdate = true;
+    this.linkAttr.needsUpdate = true;
+    this.flameAttr.needsUpdate = true;
+    this.links.visible = c.haloOpacity > 0.01;
+    this.links.castShadow = c.haloShadow > 0.5;
+    this.flames.visible = this.links.visible && lit > 0;
+    cr.lit = lit / n;
+    this.linkMaterial.userData.sync();
+    this.flameMaterial.userData.sync(cr.gutter);
+    if (puffs > 0 && !cr.snuffed) {
+      cr.snuffed = true;
+      this._snuff();
+    }
+    // The light rides the crown and drops as the candles go out.
+    this.position.copy(_ctr);
+    this._updatePool(dt, committed, fadeT, since, R0);
+  }
+
+  /** The ash pool's clock. */
+  _updatePool(dt, committed, fadeT, since, R0) {
+    const c = settings[ID];
+    const cr = this._crown;
+    const p = this._pool;
+    p.span = R0 + c.poolWidth * 1.5 + 0.6;
+    p.r = cr.r;
+    p.r0 = R0;
+    p.seed = this._seed;
+    // The candle light falls off with the crown's height.
+    p.lit = cr.lit * Math.min(1, 2.2 / Math.max(0.6, cr.y)) * (committed ? 1 : saturate((this.u - 0.4) / 0.6));
+    p.sweep = committed ? saturate(since / Math.max(0.05, c.haloTightTime)) : 0;
+    p.shade = committed ? saturate(since / 0.3) : saturate((this.u - 0.5) * 2) * 0.5;
+    p.rest = cr.landed ? cr.rest : cr.r;
+    p.burn = cr.landed ? 1 : 0;
+    p.heat = cr.landed ? Math.max(0, 1 - (fadeT - 1) * 1.2) * 0.6 : 0;
+    p.dark = Math.max(0, p.dark - dt * 0.6);
+    p.alpha = committed ? 1 - saturate((fadeT - 1.6) / 0.4) : 1;
+    this.pool.visible = c.poolOpacity > 0.01 && p.alpha > 0.01;
+    this.pool.position.set(this.position.x, 0.03, this.position.z);
+    this.pool.scale.set(p.span * 2, p.span * 2, 1);
+    this.poolMaterial.userData.sync(p);
+  }
+
+  /** Sparks off the flames in flight. */
+  _trail(dt, n, at) {
+    const c = settings[ID];
+    const k = Math.round(this._trailEmitter.tick(dt, c.flameTrail / n) * settings.global.particleCount);
+    if (k <= 0) return;
+    _dir.copy(this.direction).negate().setY(0.4);
+    this._fillEmit(at, 0.05, _dir, c.streakSpeed * 0.3, 0.5, 0.05, c.streakLife, 1);
+    this.streaks.emit(k, _emit);
+  }
+
+  /** Smoke off a dead wick: a puff as it goes out, thin wisps after. */
+  _smoke(dt, w, since, at) {
+    const c = settings[ID];
+    const g = settings.global;
+    _dir.set(0, 1, 0);
+    if (since - w.outAt < dt * 1.5) {
+      const puff = Math.round(c.smokePuff * g.particleCount);
+      if (puff > 0) {
+        this._fillEmit(at, 0.12, _dir, c.smokeRise * 1.5, 0.35, 0.8, c.dustLife * 1.3, 0.5);
+        this.dust.emit(puff, _emit);
+        this._fillEmit(at, 0.04, _dir, c.moteSpeed * 1.2, 0.8, 0.06, c.moteLife * 0.6, 1);
+        this.motes.emit(2, _emit);
+      }
+    }
+    const left = Math.max(0, 1 - (since - w.outAt) / 2.2);
+    const k = Math.round(w.wisp.tick(dt, c.smokeWisp * left) * g.particleCount);
+    if (k > 0) {
+      this._fillEmit(at, 0.03, _dir, c.smokeRise, 0.1, 0.45, c.dustLife * 1.6, 0.3);
+      this.dust.emit(k, _emit);
+    }
+  }
+
+  /** Sooty wisps off a candle guttering before it goes out. */
+  _gutterSmoke(dt, w, gutter, at) {
+    const c = settings[ID];
+    const k = Math.round(w.wisp.tick(dt, c.smokeGutter * gutter) * settings.global.particleCount);
+    if (k <= 0) return;
+    _dir.set(0, 1, 0);
+    this._fillEmit(at, 0.04, _dir, c.smokeRise * 1.2, 0.15, 0.4, c.dustLife * 1.2, 0.3);
+    this.dust.emit(k, _emit);
+  }
+
+  /** The snuff: the light drops, a thud, and a smoke ring rolls out along the floor. */
+  _snuff() {
+    const c = settings[ID];
+    const g = settings.global;
+    this.ctx.shake.add(c.snuffShake * g.cameraShake, 4, 14);
+    this._pool.dark = 0.35;
+    const n = Math.round(c.smokeRing * g.particleCount);
+    _pos.copy(this.position).setY(0.25);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / Math.max(1, n)) * Math.PI * 2;
+      _dir.set(Math.cos(ang), 0.08, Math.sin(ang));
+      _off.copy(_pos).addScaledVector(_dir, this._crown.r * 0.8);
+      this._fillEmit(_off, 0.3, _dir, c.dustSpeed * 1.2, 0.2, 0.7, c.dustLife * 1.6, 0.4);
+      this.dust.emit(1, _emit);
+    }
+  }
+
+  /** The dead crown hits the floor: a clank, ash chips and a dust roll. */
+  _land() {
+    const c = settings[ID];
+    const g = settings.global;
+    this.ctx.shake.add(c.landShake * g.cameraShake, 5, 18);
+    this.lightBoost += 0.6;
+    const r = this._crown.r;
+    const chips = Math.round(c.landChips * g.particleCount);
+    const dust = Math.round(c.landDust * g.particleCount);
+    for (let i = 0; i < dust; i++) {
+      const ang = (i / Math.max(1, dust)) * Math.PI * 2;
+      _dir.set(Math.cos(ang), 0.1, Math.sin(ang));
+      _off.set(this.position.x + _dir.x * r, 0.15, this.position.z + _dir.z * r);
+      this._fillEmit(_off, 0.2, _dir, c.dustSpeed, 0.4, 0.55, c.dustLife * 1.3, 0.4);
+      this.dust.emit(1, _emit);
+    }
+    for (let i = 0; i < chips; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      _dir.set(Math.cos(ang) * 0.4, 1, Math.sin(ang) * 0.4);
+      _off.set(this.position.x + Math.cos(ang) * r, 0.2, this.position.z + Math.sin(ang) * r);
+      this._fillEmit(_off, 0.1, _dir, c.chipSpeed * 0.7, 0.5, c.chipSize, c.chipLife, 6);
+      this.chips.emit(1, _emit);
+    }
   }
 
   _mesh(geometry, material, layer, order) {
@@ -208,7 +551,9 @@ export class MournHaloAbility extends Ability {
 
   lightShimmer() {
     const f = settings[ID].lightFlicker;
-    return 1 - f + f * Math.sin(this.age * 10.00);
+    // Candle light: it drops away as the candles are snuffed.
+    const lit = this._crown ? 0.18 + 0.82 * this._crown.lit : 1;
+    return (1 - f + f * Math.sin(this.age * 10.00)) * lit;
   }
 
   onSpawn() {
@@ -225,6 +570,7 @@ export class MournHaloAbility extends Ability {
     this.chipEmitter.reset();
     this.moteEmitter.reset();
     this.detail.reseed(this._seed);
+    this._resetCrown();
     this.detail.hide();
     this.rig.hide();
     this.body.visible = false;
@@ -754,6 +1100,8 @@ export class MournHaloAbility extends Ability {
     const g = settings.global;
     this._spin += dt * c.spinSpeed * g.animationSpeed;
     this._pose(false, 0);
+    this._updateCrown(dt, false, 0);
+    this._quiet();
     this._palette();
     this._shed(dt, 0.35 + 0.65 * this._state.grow);
     if (WHEN === 'travel' || WHEN === 'part' || WHEN === 'late') this._strike(false);
@@ -772,6 +1120,8 @@ export class MournHaloAbility extends Ability {
     const fade = t < 1 ? 1 : 1 - (t - 1);
     this._spin += dt * c.spinSpeed * g.animationSpeed * 0.40;
     this._pose(true, t);
+    this._updateCrown(dt, true, t);
+    this._quiet();
     this._palette();
     this._shed(dt, fade * 0.7);
     if (WHEN === 'return') this._strike(false);
@@ -797,9 +1147,28 @@ export class MournHaloAbility extends Ability {
     this.ground.visible = false;
     this.detail.hide();
     this.rig.hide();
+    this.links.visible = false;
+    this.flames.visible = false;
+    this.pool.visible = false;
+  }
+
+  /** Template layers whose keys are set to nothing are not drawn at all. */
+  _quiet() {
+    const c = settings[ID];
+    if (c.bodyOpacity <= 0.001) this.body.visible = false;
+    if (c.voiceOpacity <= 0.001) this.voice.visible = false;
+    if (c.groundOpacity <= 0.001) this.ground.visible = false;
   }
 
   dispose() {
+    this.links.dispose();
+    this.flames.dispose();
+    this.linkGeometry.dispose();
+    this.linkMaterial.dispose();
+    this.flameGeometry.dispose();
+    this.flameMaterial.dispose();
+    this.poolGeometry.dispose();
+    this.poolMaterial.dispose();
     this.detail.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();
@@ -980,6 +1349,71 @@ export function buildEditor(gui, c, Editor) {
   mark.addColor(c, 'colorMarkEdge').name('edge');
   R(mark, c, 'markEdgeGlow', 0, 8, 0.05, 'edge glow');
   R(mark, c, 'markEdgeWidth', 0, 0.3, 0.005, 'edge width');
+
+  const crown = folder.addFolder('14 · Crown');
+  R(crown, c, 'haloSegments', 3, 48, 1, 'links');
+  R(crown, c, 'haloReach', 0.2, 1.5, 0.01, 'opens to × circle');
+  R(crown, c, 'haloTight', 0.1, 1.5, 0.01, 'tightens to × circle');
+  R(crown, c, 'haloHeight', 0.5, 5, 0.05, 'height open (m)');
+  R(crown, c, 'haloLow', 0.3, 5, 0.05, 'height tight (m)');
+  R(crown, c, 'haloBand', 0.2, 3, 0.01, 'band scale');
+  R(crown, c, 'haloSpin', -3, 3, 0.01, 'walk (rad/s)');
+  R(crown, c, 'haloTightTime', 0.05, 2, 0.01, 'tightens over (s)');
+  R(crown, c, 'haloThrowRadius', 0.1, 2, 0.01, 'thrown radius (m)');
+  R(crown, c, 'haloThrowTilt', 0, 1.5, 0.01, 'thrown tilt (rad)');
+  R(crown, c, 'haloThrowArc', 0, 4, 0.05, 'throw arc (m)');
+  R(crown, c, 'haloThrowSpin', -20, 20, 0.1, 'throw spin (rad/s)');
+  R(crown, c, 'haloHang', 0, 1, 0.01, 'hangs dead (s)');
+  R(crown, c, 'haloGravity', 1, 40, 0.5, 'gravity');
+  R(crown, c, 'haloBounce', 0, 0.6, 0.01, 'bounce (m)');
+  R(crown, c, 'haloWobble', 0, 0.6, 0.01, 'rock (rad)');
+  R(crown, c, 'haloSink', 0, 2, 0.01, 'sinks (m)');
+  R(crown, c, 'haloSinkAt', 0, 2, 0.01, 'sinks from');
+  R(crown, c, 'haloEmber', 0, 6, 0.05, 'ember');
+  R(crown, c, 'haloCool', 0, 10, 0.05, 'cools / s');
+  R(crown, c, 'haloRim', 0, 4, 0.05, 'rim light');
+  R(crown, c, 'haloSpecular', 0, 4, 0.05, 'glint');
+  R(crown, c, 'haloOpacity', 0, 1, 1, 'show');
+  R(crown, c, 'haloShadow', 0, 1, 1, 'cast shadow');
+  crown.addColor(c, 'colorHaloDeep').name('iron, deep');
+  crown.addColor(c, 'colorHaloBody').name('iron, lit');
+  crown.addColor(c, 'colorHaloRim').name('rim');
+  crown.addColor(c, 'colorHaloEmber').name('ember');
+
+  const candle = folder.addFolder('15 · Candles');
+  R(candle, c, 'flameSize', 0.05, 1.5, 0.01, 'height (m)');
+  R(candle, c, 'flameWidth', 0.02, 0.8, 0.01, 'width (m)');
+  R(candle, c, 'flameGlow', 0, 6, 0.05, 'glow');
+  R(candle, c, 'flameFlicker', 0, 1, 0.01, 'flicker');
+  R(candle, c, 'flameLean', 0, 1.5, 0.01, 'gutter lean (rad)');
+  R(candle, c, 'flameTrail', 0, 600, 1, 'sparks in flight / s');
+  R(candle, c, 'snuffAt', 0, 3, 0.01, 'snuff at (s)');
+  R(candle, c, 'snuffSpan', 0.02, 2, 0.01, 'snuff runs (s)');
+  candle.addColor(c, 'colorFlameCore').name('root');
+  candle.addColor(c, 'colorFlameBody').name('body');
+  candle.addColor(c, 'colorFlameTip').name('tip');
+
+  const smoke = folder.addFolder('16 · Smoke');
+  R(smoke, c, 'smokePuff', 0, 30, 1, 'puff per wick');
+  R(smoke, c, 'smokeWisp', 0, 20, 0.1, 'wisps / s per wick');
+  R(smoke, c, 'smokeRise', 0, 4, 0.05, 'rise (m/s)');
+  R(smoke, c, 'smokeGutter', 0, 30, 0.1, 'gutter wisps / s');
+  R(smoke, c, 'smokeRing', 0, 120, 1, 'snuff ring puffs');
+  R(smoke, c, 'snuffShake', 0, 2, 0.01, 'snuff shake');
+  R(smoke, c, 'landShake', 0, 2, 0.01, 'landing shake');
+  R(smoke, c, 'landDust', 0, 120, 1, 'landing dust');
+  R(smoke, c, 'landChips', 0, 80, 1, 'landing chips');
+
+  const pool = folder.addFolder('17 · Ash pool');
+  R(pool, c, 'poolLight', 0, 3, 0.01, 'candle light');
+  R(pool, c, 'poolWidth', 0.1, 4, 0.05, 'light width (m)');
+  R(pool, c, 'poolSoot', 0, 1, 0.01, 'soot');
+  R(pool, c, 'poolBurn', 0, 1, 0.01, 'burned ring');
+  R(pool, c, 'poolShade', 0, 1, 0.01, 'shade inside');
+  R(pool, c, 'poolOpacity', 0, 1, 0.01, 'strength');
+  pool.addColor(c, 'colorPoolLight').name('light');
+  pool.addColor(c, 'colorPoolSoot').name('soot');
+  pool.addColor(c, 'colorPoolAsh').name('ash');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

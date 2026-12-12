@@ -53,7 +53,7 @@ export default {
     height: 3.5, // how tall the body stands, metres
     sweep: 1.8, // lateral reach, metres
     lean: 0.85, // how far the body opens on the beat
-    bodyOpacity: 0.5,
+    bodyOpacity: 0, // the template fan sheets; off — the bolts are the body now
     edgeGlow: 2.31,
     softFade: 0.4, // soft intersection with the floor and bodies, metres
     bodyGlow: 0.35,
@@ -62,28 +62,28 @@ export default {
     colorA: '#ed7b26',
     colorB: '#ffffff',
     colorC: '#4c270b',
-    lensWarp: 1.1, // strength of the distortion it writes
+    lensWarp: 0, // strength of the distortion it writes (off with the sheets)
 
     /* --- 2 · the voice --- */
-    voiceOpacity: 0.5, // strength of the second placement
+    voiceOpacity: 0, // strength of the second placement (off)
     colorVoiceA: '#ed7b26',
     colorVoiceB: '#ffffff',
 
     /* --- 3 · the ground --- */
     groundWidth: 2.4, // footprint width, metres
-    groundGlow: 1.4,
+    groundGlow: 0.9,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
+    groundOpacity: 0, // strength of the template strip (off: every strike beds its own dial)
     groundHeat: 1.1, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.2, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
     groundStain: 0.9, // strength of the residue decal left at the beat
     groundStainReach: 0.9, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#ed7b26',
-    colorGroundB: '#4c270b',
+    colorGroundA: '#b4560f',
+    colorGroundB: '#2a1204',
     colorGroundStain: '#3a3024', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
-    detailCount: 12, // pieces thrown (max 48)
+    detailCount: 0, // pieces thrown (max 48); off — the bolts replace the cream capsules
     detailSize: 0.55, // mean piece size, metres
     detailSizeJitter: 0.35, // ± fraction of that
     detailSpread: 0.8, // reach of the pieces, × the cast reach
@@ -109,7 +109,7 @@ export default {
     heroSwing: 1, // how far the rig folds its parts, × authored swing
     heroGlow: 1.21, // rim light on the rig
     heroEdge: 1.2, // light along the rig arrises
-    heroOpacity: 1, // how solid the rig is
+    heroOpacity: 0, // how solid the template rig is (off: the bolts and dials replace the glyph)
     heroDeep: 0.75, // 0..1 how far the rig falls from body to deep tone across its form (colour depth)
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroMinSpan: 1.5, // line rigs grow to at least this cross-section, metres (heroSize is the floor)
@@ -121,7 +121,7 @@ export default {
     colorHeroC: '#4c270b',
 
     /* --- 6 · shed --- */
-    dustRate: 40, // puffs per second
+    dustRate: 14, // puffs per second
     dustSize: 0.22,
     dustSpeed: 3.5,
     dustLife: 0.8,
@@ -130,16 +130,16 @@ export default {
     colorDustB: '#ed7b26',
     colorDustC: '#4c270b',
     colorDustD: '#1a140e',
-    streakRate: 90, // sparks per second
+    streakRate: 16, // sparks per second
     streakSize: 0.045,
     streakSpeed: 8,
     streakLife: 0.35,
     streakStretch: 1.4,
-    colorStreakA: '#ffffff',
+    colorStreakA: '#fff1c8',
     colorStreakB: '#ffe2a8',
     colorStreakC: '#ed7b26',
     colorStreakD: '#ed7b26',
-    chipRate: 18, // fragments per second
+    chipRate: 6, // fragments per second
     chipSize: 0.08,
     chipSpeed: 6,
     chipLife: 0.7,
@@ -149,32 +149,32 @@ export default {
     colorChipD: '#2a241c',
 
     /* --- 7 · motes --- */
-    moteRate: 26, // motes per second off the pieces
+    moteRate: 0, // motes per second off the pieces (none: the pieces are off)
     moteSize: 0.06,
     moteSpeed: 1.6, // metres/second they drift at
     moteLife: 1.1,
-    colorMoteA: '#ffffff',
+    colorMoteA: '#fff1c8',
     colorMoteB: '#ffe2a8',
     colorMoteC: '#ed7b26',
     colorMoteD: '#ed7b26',
 
     /* --- 8 · the beat --- */
     impactShake: 0.39, // camera punch on the beat
-    impactFlash: 0.14, // screen flash on the beat
+    impactFlash: 0.05, // screen flash on the beat (kept low)
     colorFlash: '#ffe2a8',
     burstRadius: 2.6, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.12, // strength of the burst shell; matter keeps it low and hits with debris instead
+    burstOpacity: 0, // strength of the burst shell; matter keeps it low and hits with debris instead
     impactChips: 17, // fragments thrown up and out on the beat
     impactDust: 13, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#ffffff',
+    colorBurstA: '#fff1c8',
     colorBurstB: '#ed7b26',
     colorBurstC: '#4c270b',
-    shockRadius: 3.2, // decal size, metres
+    shockRadius: 1.8, // decal size, metres
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
-    colorShockA: '#ed7b26',
-    colorShockB: '#ffffff',
+    shockRing: 0.06, // strength of the thin shock ring on the beat (0 = none)
+    colorShockA: '#5a2a08',
+    colorShockB: '#c0661a',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)
@@ -204,19 +204,81 @@ export default {
     /* --- 12 · the trail --- */
     trailWidth: 0.26, // ribbon width at the head, metres
     trailLife: 1.1, // seconds a point of ribbon lasts after the head crosses it
-    trailOpacity: 0.85, // strength of the ribbon
+    trailOpacity: 0, // strength of the ribbon (off: the bolts show the travel)
     trailGlow: 1.21, // brightness of the ribbon
     trailCore: 0.8, // 0..1 how white the fresh middle of the ribbon runs
     trailBreakup: 1.25, // how hard the ribbon breaks up as it ages
     scarWidth: 0.35, // width of the scar on the floor, metres
     scarLife: 2.6, // seconds the scar takes to cool and go
-    scarOpacity: 0.85, // strength of the scar
+    scarOpacity: 0, // strength of the scar (off: each strike beds its own dial)
     scarGlow: 1.76, // brightness of its hot seam
     colorScarA: '#ed7b26',
     colorScarB: '#4c270b',
-    wakeSpacing: 2.5, // metres between wake decals along the path (0 = none)
+    wakeSpacing: 0, // metres between wake decals along the path (0 = none)
     wakeRadius: 0.6, // size of each wake decal, metres
     wakeLife: 1.6, // seconds each wake decal lingers
-    wakeChips: 2 // fragments thrown at each wake
+    wakeChips: 2, // fragments thrown at each wake
+
+    /* --- 15 · the bolts (the cast's own hero) --- */
+    boltSize: 2.4, // length of a bolt, metres
+    boltWidth: 1.15, // girth, × the authored proportions (shaft 0.09 m, head 0.21 m across at 1 m long)
+    boltArc: 1.5, // height of a long throw's arc above the fan, metres (short throws lob lower)
+    boltFlight: 0.34, // share of the line a bolt is in the air for (the late ones leave late)
+    boltBury: 0.26, // share of a bolt's length driven into the floor
+    boltLodge: 0.72, // radians from upright a lodged bolt leans, its tail out to alternate sides of the line
+    boltTurn: 0.3, // flight share over which a bolt swings from the fan to point-first
+    boltQuiver: 0.16, // radians a struck bolt shudders through
+    boltQuiverTime: 0.35, // seconds that shudder takes to die, × global lifetime
+    boltTick: 0.5236, // radians a lodged bolt's vanes step round on every tick (a clock's twelfth)
+    boltTickEvery: 0.32, // seconds between ticks
+    boltTickSnap: 0.09, // seconds a tick takes to snap round
+    boltSparks: 70, // sparks per second shed off the tails of bolts in flight
+    exitFrom: 1.5, // fade clock (1 = fade start, 2 = end) from which the bolts rewind
+    boltRewind: 0.22, // share of its arc a bolt draws back up as it rewinds out of the floor
+    rewindMotes: 14, // amber motes each bolt leaves as it rewinds
+
+    /* --- 16 · the fan (the bolts waiting) --- */
+    fanHeight: 3.0, // hub height, metres — above the caster's head so the fan frames him
+    fanBack: -0.5, // how far behind the caster the hub hangs, metres (below 0: ahead of him, away from the camera)
+    fanSide: 0.55, // how far off to his casting shoulder the hub hangs, metres
+    fanRadius: 0.32, // gap between the hub and the bolts' tails, metres
+    fanSpread: 2.5, // radians the fan opens through (π = a half clock face)
+    fanScale: 0.55, // a waiting bolt's size, × boltSize
+    fanSway: 0.05, // radians each waiting bolt trembles through
+    fanGrow: 0.14, // seconds the fan takes to open at the cast
+
+    /* --- 17 · the strikes --- */
+    strikeBed: 1.25, // dark scorched bed round each strike, metres
+    strikeCrack: 1.05, // crack round each strike, metres
+    strikeChips: 12, // chips thrown at each strike
+    strikeDust: 7, // dust puffs rolled out at each strike
+    strikeSparks: 16, // sparks sprayed back up the arc at each strike
+    strikeShake: 0.13, // camera punch of each strike
+    strikeLight: 2.6, // light punch of each strike
+    colorStrikeBed: '#140802', // the deep the floor is scorched toward
+    colorStrikeEmber: '#6a300a', // the embers left in that bed
+
+    /* --- 18 · the dials --- */
+    dialOpacity: 0.9, // strength of the clock faces
+    dialGlow: 0.6, // brightness of their ticks and hands
+    dialRadius: 0.95, // floor dial round each struck bolt, metres
+    dialHub: 0.5, // the dial behind the caster that the fan grows from, metres
+    dialTicks: 12, // ticks round each face
+    dialIn: 0.16, // seconds a floor dial takes to open
+    colorDialFace: '#0e0804', // the filled face
+
+    /* --- 19 · the bronze --- */
+    boltGlow: 1.25, // brightness of the seams (bands, bodkin edges, vane tips)
+    boltCool: 0.55, // seconds for a struck bolt's seams to cool by ~63 %, × global lifetime
+    boltCrawl: 0.9, // strength of the light crawling along each bolt
+    boltCrawlRate: 0.9, // crawls per second
+    boltRim: 0.06, // warm fresnel on the silhouette
+    boltRough: 0.42,
+    boltMetal: 0.7,
+    colorBronze: '#120a05', // the lit metal: near-black bronze carrying the mass
+    colorBoltCore: '#fff1c8', // white-hot core
+    colorBoltTint: '#ffc65a', // pale tint
+    colorBoltBody: '#d0661a', // saturated body
+    colorBoltDeep: '#140602' // dark deep
   }
 };

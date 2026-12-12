@@ -64,7 +64,7 @@ export const CONFIG = Object.freeze({
     fissureSpeed: 2, // how fast heat crawls through them
     crustGrain: 18, // char grain size
     fissureGlow: 2, // crack brightness
-    rimGlow: 0.55, // silhouette ember rim
+    rimGlow: 0.7, // silhouette ember rim
     preheat: 0.25, // seconds before a pulse the body starts to flare
     heatFlare: 1, // extra crack glow at the pulse
     wobble: 0.025, // heat-shimmer sway of the fallback figure (m)
@@ -75,7 +75,7 @@ export const CONFIG = Object.freeze({
     colorRim: '#ff7a2a', // silhouette rim
     colorBurnEdge: '#ffc070', // forming / crumbling edge
     rigEmissive: 0.3, // base emissive on the cloned caster rig (the cracks and rim glow on top)
-    colorRigBody: '#3a2c26', // cloned rig base colour: charcoal ash, lit by the sun
+    colorRigBody: '#514035', // cloned rig base colour: charcoal ash, lit by the sun
     colorRigEmissive: '#4a0e02', // cloned rig emissive (a low smoulder)
     colorRigAsh: '#6b5d55', // pale cooled-ash flecks on the rig
 
@@ -215,8 +215,8 @@ export const CONFIG = Object.freeze({
     /* --- 11 · the cinder field (the torn floor that stays) -------------- */
     fieldScale: 1.25, // radius, × brandRadius
     fieldReveal: 0.28, // seconds the tear runs out from the centre
-    fieldOpacity: 0.94,
-    fieldGlow: 2.2,
+    fieldOpacity: 0.76,
+    fieldGlow: 1.24,
     fieldCool: 2.4, // seconds for the cracks' heat to halve
     fieldCrackScale: 1.6, // plate density
 

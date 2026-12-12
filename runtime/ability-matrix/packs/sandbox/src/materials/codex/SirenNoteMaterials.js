@@ -195,7 +195,7 @@ const SHEET_FRAGMENT = /* glsl */ `
     // The filled body: compressed air, dark teal in the nodes, saturated
     // where it swings hardest. It occludes, so the sheet has mass.
     float press = clamp(anti * swing * 0.75 + abs(vDisp) * 0.35, 0.0, 1.0);
-    vec3 body = mix(uColorDeep, uColorB, smoothstep(0.1, 1.0, press) * 0.7);
+    vec3 body = mix(uColorDeep, uColorB, smoothstep(0.18, 0.87, press) * (0.39 + 0.38 * membrane));
     float fillN = 0.8 + 0.2 * snoise(vec3(vD * 1.3 - uTime * 1.5, vV * 2.0, uSeed + 5.0));
     float fillA = uFill * (0.55 + 0.45 * press) * fillN * (1.0 - front * 0.6);
 
@@ -601,7 +601,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float mk = 0.5 - 0.5 * cos(uMorph);
     float f = mix(fa, fb, mk * 0.65);
     float line = 1.0 - smoothstep(uLineWidth * 0.3, uLineWidth, abs(f));
-    float lobe = smoothstep(0.05, 0.45, f) + 0.45 * smoothstep(-0.05, -0.5, f);
+    float lobe = smoothstep(0.05, 0.45, f) + 0.45 * (1.0 - smoothstep(-0.5, -0.05, f));
 
     float behind = step(vP.x, uReach);
     float lip = smoothstep(uReach - 0.4, uReach, vP.x) * behind;

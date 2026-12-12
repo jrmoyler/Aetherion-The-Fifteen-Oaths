@@ -52,3 +52,19 @@ test('trunk cells handle negative coordinates, long segments, and tile eviction'
   removeNeighbor();
   assert.equal(grid.hit(0, 3, 30, 3), 1);
 });
+
+test('distant cover skips terrain samples and builds only once on approach', async () => {
+  const { createDeferredCover } = await import('./world-detail.js');
+  let samples = 0;
+  const root = new Group();
+  const update = createDeferredCover(-160, 0, 160, root, () => {
+    samples++;
+    return [{ x: -20, z: 10 }];
+  }, () => new Group());
+  assert.equal(update(300, 0, 120), 0);
+  assert.equal(samples, 0);
+  assert.equal(update(100, 0, 120), 1);
+  assert.equal(update(300, 0, 120), 0);
+  assert.equal(update(30, 0, 120), 1);
+  assert.equal(samples, 1);
+});

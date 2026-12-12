@@ -55,7 +55,7 @@ export default {
     /* ================================================================ */
     /* 2 · THE SHEET — water and glass                                   */
     /* ================================================================ */
-    glassOpacity: 0.5, // base opacity looking straight through
+    glassOpacity: 0.72, // base opacity looking straight through
     fresnelPower: 2.4,
     fresnelGlow: 1.6, // bright edge where it turns away
     envAmount: 0.9, // how much of the sky it reflects
@@ -67,8 +67,8 @@ export default {
     crestWidth: 0.09, // metres
     baseFoam: 1.2, // foam where the sheet meets the floor
     softFade: 0.3, // soft intersection with the floor, metres
-    colorDeep: '#14619c',
-    colorShallow: '#8ad6ff',
+    colorDeep: '#08406f',
+    colorShallow: '#3fa8dc',
     colorCrest: '#ffffff',
     colorCaustic: '#d4f4ff',
 
@@ -91,8 +91,8 @@ export default {
     shardGravity: 14, // m/s²
     shardBounce: 0.3, // 0..1 how much they bounce off the floor
     shardLife: 1.2, // seconds before they melt
-    shardOpacity: 0.95,
-    shardGlow: 2.2, // the bright glass rims
+    shardOpacity: 0.82,
+    shardGlow: 1.3, // the bright glass rims
 
     /* ================================================================ */
     /* 4 · REFRACTION                                                    */

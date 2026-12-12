@@ -83,7 +83,27 @@ export class OrbitCamera {
     if (fov > 0) this.fovPunch = Math.min(6, Math.max(this.fovPunch, fov * this.shakeScale));
   }
 
+  faceHeading(heading) {
+    if (!Number.isFinite(heading) || this.ctx.input?.gameplayEnabled === false) return;
+    this.intro = null;
+    this.lookIdle = 0;
+    const delta = heading - this.yaw;
+    this.focusTurn = { yaw: this.yaw, pitch: this.pitch, arc: Math.atan2(Math.sin(delta), Math.cos(delta)), t: 0 };
+    this.advanceFocus(0);
+  }
+
+  advanceFocus(dt) {
+    const turn = this.focusTurn;
+    if (!turn) return;
+    const t = turn.t = this.reducedMotion ? 1 : Math.min(1, turn.t + dt / .36);
+    const eased = t * t * (3 - 2 * t);
+    this.yaw = turn.yaw + turn.arc * eased;
+    this.pitch = turn.pitch + (.24 - turn.pitch) * eased;
+    if (t === 1) this.focusTurn = null;
+  }
+
   addLook(dx, dy, sens) {
+    this.focusTurn = null;
     this.yaw -= dx * sens;
     this.pitch = Math.max(CAM.minPitch, Math.min(CAM.maxPitch, this.pitch + dy * sens));
     this.lookIdle = 0;
@@ -105,7 +125,9 @@ export class OrbitCamera {
   update(dt) {
     const ctx = this.ctx, st = ctx.input?.state;
     this.time += dt;
-    if (ctx.input?.gameplayEnabled === false) this.drag = null;
+    if (ctx.input?.gameplayEnabled === false) {
+      this.drag = this.focusTurn = null;
+    } else this.advanceFocus(dt);
     const a = this.target;
     if (st && ctx.input?.gameplayEnabled !== false) {
       // The opening orbit is presentation only: the first player intent immediately owns the camera.

@@ -24,6 +24,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, smoothstep, Easing } from '../../utils/math.js';
+import { createHolyRadiance } from '../../assets/holy/HolyRadiance.js';
 
 export const ID = 'haloguillotine';
 
@@ -131,6 +132,22 @@ export class HaloGuillotineAbility extends Ability {
     this.smearWarp = this._mesh(this.smearGeometry, this.smearWarpMaterial, LAYER.DISTORTION, 0);
     this.glintMaterial = createGlintMaterial();
     this.glint = this._mesh(this.quadGeometry, this.glintMaterial, LAYER.VFX, 16);
+
+    // HOLY radiance: pillars of light and rising stars stand from the hinge the
+    // halo tips down to, so the ring-then-blade reads as a consecrated halo.
+    this.radiance = createHolyRadiance({
+      halos: false,
+      glyph: 0,
+      pillars: 4,
+      motes: 56,
+      height: 1.5,
+      radius: () => 1.5,
+      zone: false,
+      envelope: (cast) => cast.power
+    });
+    this.group.add(this.radiance.mesh);
+    this._radianceCast = { impactTime: 1, fadeTime: 0, u: 0, length: 0, age: 0, power: 0, isActive: false };
+    this._radianceState = { fade: 1, radius: 1.5 };
 
     this._haloState = { center: new Vector3(), u1: new Vector3(), u2: new Vector3(), axis: new Vector3(), radius: 0.7, spin: 0, power: 0, draw: 0 };
     this._bladeState = {
@@ -404,6 +421,13 @@ export class HaloGuillotineAbility extends Ability {
     cs.cut = Math.max(0, this._cut - c.hingeForward);
     this.cutMaterial.userData.sync(cs);
     this.glintMaterial.userData.sync(this._glintState);
+
+    const rc = this._radianceCast;
+    rc.age = this.age;
+    rc.power = this._haloState.power * (this._haloState.draw > 0.5 ? 1 : 0.45);
+    rc.isActive = this.halo.visible;
+    this.radiance.update(rc, this._radianceState, c, g);
+    this.radiance.mesh.position.set(this._hinge.x, 0, this._hinge.z);
 
     this.motes.setGradient(getColor(c.colorMoteA), getColor(c.colorMoteB), getColor(c.colorMoteC), getColor(c.colorMoteD));
     const m = this.motes.uniforms;
@@ -851,6 +875,7 @@ export class HaloGuillotineAbility extends Ability {
     this.smearWarp.visible = false;
     this.cut.visible = false;
     this.glint.visible = false;
+    this.radiance.mesh.visible = false;
   }
 
   dispose() {
@@ -865,6 +890,7 @@ export class HaloGuillotineAbility extends Ability {
     this.smearMaterial.dispose();
     this.smearWarpMaterial.dispose();
     this.glintMaterial.dispose();
+    this.radiance.dispose();
     super.dispose();
   }
 }

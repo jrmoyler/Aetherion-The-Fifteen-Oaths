@@ -756,3 +756,335 @@ export function createLensWellDetailMaterial(rig = false) {
   };
   return material;
 }
+
+/**
+ * The crystal (upgrade pass): the lens, its bezel shards and the thrown seed —
+ * dark violet crystal lit by the sun (MeshStandardMaterial, flat-shaded, low
+ * roughness so the facets catch the light, LAYER.WORLD, shadows), with the
+ * glare it drinks stored *inside* it. `uFill` (0..1) is how full it is; in
+ * `radial` mode (the lens) the light creeps in from the rim to the apex as it
+ * fills, otherwise (the shards) it climbs from the foot. Seams and tips
+ * (`aHeat`) run hottest along the four-stop ramp — deep violet → saturated
+ * violet → pale lilac → white only at the hottest tips — so the mass stays dark.
+ */
+export function createLensWellCrystalMaterial(radial = false) {
+  const material = new MeshStandardMaterial({ color: 0x1c0b44, roughness: 0.12, metalness: 0.2, flatShading: true });
+  const uniforms = {
+    uTime: frame.uTime,
+    uFill: { value: 1 },
+    uHeat: { value: 1 },
+    uGlow: { value: 1 },
+    uBase: { value: 0.25 },
+    uRim: { value: 0.5 },
+    uRadial: { value: radial ? 1 : 0 },
+    uCore: { value: new Color() },
+    uTint: { value: new Color() },
+    uBody: { value: new Color() },
+    uDeep: { value: new Color() }
+  };
+  patchOnBeforeCompile(
+    material,
+    (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aHeat;\nvarying float vLwHeat;\nvarying vec3 vLwLocal;\nvarying float vLwSeed;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vLwHeat = aHeat;
+vLwLocal = position;
+vLwSeed = 0.0;
+#ifdef USE_INSTANCING
+vLwSeed = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.61;
+#endif`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uTime; uniform float uFill; uniform float uHeat; uniform float uGlow; uniform float uBase; uniform float uRim; uniform float uRadial;
+uniform vec3 uCore; uniform vec3 uTint; uniform vec3 uBody; uniform vec3 uDeep;
+varying float vLwHeat; varying vec3 vLwLocal; varying float vLwSeed;
+${noiseGLSL}`
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+{
+  vec3 q = vLwLocal;
+  float r = length(q.xz);
+  // radial: the light creeps in from the rim to the apex; else it climbs from the foot.
+  float lvR = smoothstep(1.08 - uFill * 1.15 - 0.06, 1.08 - uFill * 1.15 + 0.06, r);
+  float lvY = smoothstep(uFill + 0.05, uFill - 0.05, q.y);
+  float level = mix(lvY, lvR, uRadial) * step(0.001, uFill);
+  float n = snoise(vec3(q.x * 7.0 + vLwSeed, q.y * 5.0 + uTime * 0.6, q.z * 7.0 - vLwSeed));
+  float caustic = 1.0 - smoothstep(0.0, 0.18, abs(n));
+  float flick = 0.85 + 0.15 * sin(uTime * 7.0 + q.y * 13.0 + r * 9.0 + vLwSeed * 4.0);
+  float s = (uBase + vLwHeat * 0.9 + caustic * 0.35) * level * uHeat;
+  vec3 ramp = mix(uDeep, uBody, smoothstep(0.05, 0.45, s));
+  ramp = mix(ramp, uTint, smoothstep(0.6, 1.0, s));
+  ramp = mix(ramp, uCore, smoothstep(1.1, 1.45, s));
+  totalEmissiveRadiance += ramp * s * uGlow * flick;
+  vec3 V = normalize(vViewPosition);
+  float fres = pow(1.0 - abs(dot(normalize(normal), V)), 2.5);
+  totalEmissiveRadiance += mix(uDeep, uBody, 0.8) * fres * fres * uRim;
+}`
+        );
+    },
+    'codex-lensewell-crystal'
+  );
+  material.userData.uniforms = uniforms;
+  /** @param {number} fill 0..1 how full of light  @param {number} heat overall strength */
+  material.userData.sync = (fill, heat) => {
+    const c = settings[ID];
+    const g = settings.global;
+    uniforms.uFill.value = fill;
+    uniforms.uHeat.value = heat;
+    uniforms.uGlow.value = c.crystalGlow * g.glow * g.shaderIntensity;
+    uniforms.uBase.value = c.crystalBase;
+    uniforms.uRim.value = c.crystalRim * g.fresnel;
+    uniforms.uCore.value.copy(getColor(c.colorCrystalCore));
+    uniforms.uTint.value.copy(getColor(c.colorCrystalTint));
+    uniforms.uBody.value.copy(getColor(c.colorCrystalBody));
+    uniforms.uDeep.value.copy(getColor(c.colorCrystalDeep));
+    material.color.copy(getColor(c.colorCrystal));
+    material.roughness = c.crystalRough;
+    material.metalness = c.crystalMetal;
+  };
+  return material;
+}
+
+const LW_COLUMN_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform float uRipple;
+  uniform float uFlow;
+  uniform float uSeed;
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vViewW;
+  void main() {
+    vec3 p = position;
+    float y = p.y;
+    // Flared foot where it leaves the lens, a slight taper up, and a ripple running up.
+    float prof = 1.0 + 0.45 * exp(-y * 14.0) - 0.22 * y;
+    prof *= 1.0 + uRipple * sin(y * 26.0 - uTime * uFlow * 4.0 + uSeed) * (0.4 + 0.6 * y);
+    float tw = y * 1.4 + uTime * 0.6;
+    float c = cos(tw), s = sin(tw);
+    p.xz = mat2(c, -s, s, c) * (p.xz * prof);
+    vLocal = vec3(p.x, y, p.z);
+    vec4 world = modelMatrix * vec4(p, 1.0);
+    vNormalW = normalize(mat3(modelMatrix) * vec3(normal.x, 0.0, normal.z));
+    vViewW = normalize(cameraPosition - world.xyz);
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const LW_COLUMN_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uMode;   // 0 = the violet sheath, 1 = the glare core
+  uniform float uTop;    // 0..1 how far up the column has shot
+  uniform float uBase;   // 0..1 how far its foot has lifted off the lens
+  uniform float uGlow;
+  uniform float uAlpha;
+  uniform float uFlow;
+  uniform float uSeed;
+  uniform vec3 uCore;
+  uniform vec3 uTint;
+  uniform vec3 uBody;
+  uniform vec3 uDeep;
+  varying vec3 vLocal;
+  varying vec3 vNormalW;
+  varying vec3 vViewW;
+  ${noiseGLSL}
+
+  void main() {
+    float y = vLocal.y;
+    if (y > uTop || y < uBase) discard;
+    // Facing: 1 through the middle of the column, 0 at its silhouette.
+    float face = abs(dot(normalize(vNormalW), normalize(vec3(vViewW.x, 0.0, vViewW.z))));
+    float a = atan(vLocal.z, vLocal.x);
+    float n = snoise(vec3(a * 1.6 + uSeed, y * 3.0 - uTime * uFlow, uSeed * 0.3));
+    float bands = 0.6 + 0.4 * smoothstep(-0.3, 0.8, n);
+    // Soft ends: the head feathers out, the foot burns at the lens.
+    float head = smoothstep(uTop, uTop - 0.18, y);
+    float foot = smoothstep(uBase, uBase + 0.06, y);
+    float burn = exp(-(y - uBase) * 9.0);
+    float s;
+    vec3 col;
+    if (uMode < 0.5) {
+      s = (pow(face, 1.6) * 0.75 + 0.12) * bands + burn * 0.5;
+      col = mix(uDeep, uBody, smoothstep(0.1, 0.55, s));
+      col = mix(col, uTint, smoothstep(0.85, 1.25, s));
+    } else {
+      s = (pow(face, 2.5) * 1.1 + 0.2) * (0.75 + 0.25 * bands) + burn * 0.4;
+      col = mix(uBody, uTint, smoothstep(0.2, 0.7, s));
+      col = mix(col, uCore, smoothstep(0.85, 1.25, s));
+    }
+    float alpha = s * head * foot * uAlpha;
+    if (alpha < 0.003) discard;
+    gl_FragColor = vec4(col * alpha * uGlow, 1.0);
+  }
+`;
+
+/**
+ * The column of glare (upgrade pass), one shader in two modes on the same
+ * twisted, rippling tube: the **sheath** (mode 0) is wide and saturated
+ * violet, falling to the deep stop at its silhouette so the column has a dark
+ * edge and a body; the **core** (mode 1) is narrow, pale lilac running to
+ * white only on its axis. Glare streams up it (`uFlow`); `uTop` lets it shoot
+ * up and `uBase` lets it lift off the lens at the end. Additive on LAYER.VFX.
+ */
+export function createLensWellColumnMaterial(mode = 0) {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: sharedUniforms({
+      uMode: { value: mode },
+      uTop: { value: 1 },
+      uBase: { value: 0 },
+      uGlow: { value: 1 },
+      uAlpha: { value: 1 },
+      uFlow: { value: 2 },
+      uRipple: { value: 0.1 },
+      uSeed: { value: 0 },
+      uCore: { value: new Color() },
+      uTint: { value: new Color() },
+      uBody: { value: new Color() },
+      uDeep: { value: new Color() }
+    }),
+    vertexShader: LW_COLUMN_VERTEX,
+    fragmentShader: LW_COLUMN_FRAGMENT
+  });
+  material.userData.sync = (seed, top, base, alpha) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uSeed.value = seed;
+    u.uTop.value = top;
+    u.uBase.value = base;
+    u.uAlpha.value = alpha * g.opacity;
+    u.uGlow.value = (mode === 0 ? c.columnGlow : c.coreGlow) * g.glow * g.shaderIntensity;
+    u.uFlow.value = c.columnFlow * g.animationSpeed;
+    u.uRipple.value = c.columnRipple;
+    u.uCore.value.copy(getColor(c.colorCrystalCore));
+    u.uTint.value.copy(getColor(c.colorCrystalTint));
+    u.uBody.value.copy(getColor(c.colorCrystalBody));
+    u.uDeep.value.copy(getColor(c.colorCrystalDeep));
+  };
+  return material;
+}
+
+const LW_WELL_VERTEX = /* glsl */ `
+  varying vec2 vP;
+  void main() {
+    vP = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const LW_WELL_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uSeed;
+  uniform float uReach;    // radius the well covers (1 = full)
+  uniform float uDrink;    // 0..1 how hard it is drinking (inward streaks)
+  uniform float uCaustic;  // 0..1 the caustic net the column throws on the floor
+  uniform float uHeat;
+  uniform float uErode;
+  uniform float uOpacity;
+  uniform float uGlow;
+  uniform float uFlowRate;
+  uniform float uLens;     // lens radius, × the well
+  uniform vec3 uTint;
+  uniform vec3 uBody;
+  uniform vec3 uDeep;
+  uniform vec3 uVoid;
+  varying vec2 vP;
+  ${noiseGLSL}
+
+  void main() {
+    float r = length(vP);
+    if (r > 1.0) discard;
+    float a = atan(vP.y, vP.x);
+    float n = snoise(vec3(vP * 2.8, uSeed + uTime * 0.15));
+    float body = smoothstep(uReach, uReach - 0.15, r + n * 0.05);
+    // A dark well: deep violet at the rim, near-black toward the lens.
+    vec3 col = mix(uVoid, uDeep, smoothstep(uLens * 0.9, 1.0, r) * 0.7 + 0.15);
+    // Inward streaks: the circle being drunk into the lens.
+    float st = snoise(vec3(a * 5.0 + uSeed, r * 3.0 + uTime * uFlowRate, uSeed * 0.5));
+    float streak = smoothstep(0.35, 0.9, st) * smoothstep(uLens * 0.95, uLens * 1.25, r) * (1.0 - smoothstep(0.7, 1.0, r));
+    // Caustic net: bright crossing ridges of focused glare, cooling.
+    float k1 = 1.0 - smoothstep(0.0, 0.08, abs(snoise(vec3(vP * 3.2, uSeed + uTime * 0.25))));
+    float k2 = 1.0 - smoothstep(0.0, 0.08, abs(snoise(vec3(vP * 5.1 + 3.0, uSeed - uTime * 0.2))));
+    float caustic = max(k1, k2 * 0.7) * (1.0 - smoothstep(0.4, 1.0, r));
+    float lip = exp(-pow((r - uReach + 0.05 + n * 0.03) / 0.045, 2.0)) * step(0.05, uReach);
+    float s = (streak * uDrink * 0.9 + caustic * uCaustic + lip * 0.25) * uHeat;
+    vec3 glow = mix(uBody, uTint, smoothstep(0.6, 1.0, s));
+    col += glow * s * uGlow;
+    float alpha = clamp(body * 0.92 + lip * 0.3, 0.0, 1.0);
+    float erode = smoothstep(uErode * 1.2 - 0.2, uErode * 1.2, r * 0.8 + 0.2 + n * 0.25);
+    alpha *= mix(1.0, 1.0 - erode, step(0.001, uErode));
+    alpha *= uOpacity;
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+/**
+ * The well under the lens (upgrade pass): a filled, near-black violet disc on
+ * the circle with a hot lip. While the lens drinks, streaks run inward across
+ * it into the lens; once the column fires a caustic net of focused glare
+ * crawls over it and cools. Breaks up from the rim at the end. Normal-blended,
+ * so the deep stop darkens the floor.
+ */
+export function createLensWellWellMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: NormalBlending,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    uniforms: sharedUniforms({
+      uSeed: { value: 0 },
+      uReach: { value: 1 },
+      uDrink: { value: 0 },
+      uCaustic: { value: 0 },
+      uHeat: { value: 1 },
+      uErode: { value: 0 },
+      uOpacity: { value: 1 },
+      uGlow: { value: 1 },
+      uFlowRate: { value: 1 },
+      uLens: { value: 0.55 },
+      uTint: { value: new Color() },
+      uBody: { value: new Color() },
+      uDeep: { value: new Color() },
+      uVoid: { value: new Color() }
+    }),
+    vertexShader: LW_WELL_VERTEX,
+    fragmentShader: LW_WELL_FRAGMENT
+  });
+  material.userData.sync = (seed, reach, drink, caustic, heat, erode) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uSeed.value = seed;
+    u.uReach.value = reach;
+    u.uDrink.value = drink;
+    u.uCaustic.value = caustic * c.wellCaustic;
+    u.uHeat.value = heat;
+    u.uErode.value = erode;
+    u.uOpacity.value = c.wellOpacity * g.opacity;
+    u.uGlow.value = c.wellGlow * g.glow;
+    u.uFlowRate.value = c.wellFlow * g.animationSpeed;
+    u.uLens.value = c.lensSize / Math.max(0.2, c.wellReach);
+    u.uTint.value.copy(getColor(c.colorCrystalTint));
+    u.uBody.value.copy(getColor(c.colorCrystalBody));
+    u.uDeep.value.copy(getColor(c.colorCrystalDeep));
+    u.uVoid.value.copy(getColor(c.colorWellVoid));
+  };
+  return material;
+}

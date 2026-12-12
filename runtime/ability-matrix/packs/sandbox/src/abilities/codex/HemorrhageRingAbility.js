@@ -538,7 +538,7 @@ export class HemorrhageRingAbility extends Ability {
       const wk = saturate((tau - race) / rise);
       const fk = saturate((tau - race - hold) / fall);
       ws.radius = R * (1 - Easing.inCubic(fk));
-      ws.height = c.wallHeight * Easing.outBack(wk) * (1 + c.wallClimb * Easing.inQuad(fk)) * (1 - smoothstep(0.85, 1, fk));
+      ws.height = c.wallHeight * 0.72 * Easing.outBack(wk) * (1 + c.wallClimb * Easing.inQuad(fk)) * (1 - smoothstep(0.85, 1, fk));
       ws.lean = c.wallLean * Easing.inQuad(fk) * Math.min(1, ws.radius / Math.max(0.1, c.wallLean * 1.5) + 0.2);
       ws.break = smoothstep(0.7, 1, fk);
       ws.curl = Easing.outQuad(wk) * (1 - 0.6 * fk);

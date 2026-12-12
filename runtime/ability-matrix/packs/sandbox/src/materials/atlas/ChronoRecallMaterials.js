@@ -520,8 +520,8 @@ const DIAL_FRAGMENT = /* glsl */ `
 
     float mA = vDial.x;
     float hA = vDial.y;
-    float handM = 1.0 - smoothstep(0.0, aa, hand(vP, mA, 0.8, w * 0.9));
-    float handH = 1.0 - smoothstep(0.0, aa, hand(vP, hA, 0.5, w * 1.4));
+    float handM = 1.0 - smoothstep(0.0, aa, hand(vP, mA, 0.8, w * 2.6));
+    float handH = 1.0 - smoothstep(0.0, aa, hand(vP, hA, 0.5, w * 3.6));
     float hub = 1.0 - smoothstep(0.05, 0.05 + aa, r);
 
     // A wedge of light trailing the minute hand — on whichever side it came from.

@@ -1,5 +1,6 @@
 import { CylinderGeometry, Group, Mesh, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { createTimeDial } from '../../assets/codex/signatures/TimeKit.js';
 import {
   createBellGeometry,
   createClapperGeometry,
@@ -198,6 +199,14 @@ export class StasisBellAbility extends Ability {
     this.curtain.visible = false;
     this.group.add(this.curtain);
 
+    /* ---- the stopped clock: a brass dial under the fence and an upright clock frozen behind the bodies ---- */
+    this.floorDial = createTimeDial({ gearTeeth: 18 });
+    this.group.add(this.floorDial.group);
+    this.wallDial = createTimeDial({ gearTeeth: 14 });
+    this.group.add(this.wallDial.group);
+    this._clockT = 0;
+    this._clockFrozen = false;
+
     this._bellState = { form: 0, ring: 0, ringPhase: 0, ringAxis: 0, seed: 0 };
     this._partState = { form: 0, ring: 0, ringPhase: 0, ringAxis: 0, seed: 0 };
     this._rim = { center: new Vector3(), spin: 0, riseClock: -10, sink: 0, quiver: 0, quiverPhase: 0, hot: 0, seed: 0 };
@@ -356,6 +365,8 @@ export class StasisBellAbility extends Ability {
     this._sink = 0;
     this._form = 0;
     this._gearTick = 0;
+    this._clockT = 0;
+    this._clockFrozen = false;
     this._airT = -1;
     this._fadeK = 0;
     this._curtainK = 0;
@@ -544,6 +555,7 @@ export class StasisBellAbility extends Ability {
     this._curtainK += (target - this._curtainK) * Math.min(1, dt * (this._released ? 3 : 7));
 
     this._syncRig();
+    this._syncClock();
     this._syncMaterials();
     if (dt > 0) this._holdBodies(dt);
     this._syncParticles();
@@ -595,6 +607,44 @@ export class StasisBellAbility extends Ability {
     // The mouth, world, for the light, the fronts and the air.
     this._mouth.set(0, -0.92 * H, 0);
     this.rig.localToWorld(this._mouth);
+  }
+
+  /**
+   * Time, stopped. Both dials tick with the escapement until the first toll
+   * lands, then stand dead still for as long as the circle holds; when the
+   * hold breaks they lurch on again.
+   */
+  _syncClock() {
+    const c = settings[ID];
+    if (!this._clockFrozen) {
+      this._clockT = this._gearTick;
+      if (this._hold > 0.5) this._clockFrozen = true;
+    } else if (this._released) {
+      this._clockT += 0.35;
+    }
+    const step = Math.floor(this._clockT);
+    const f = this._clockT - step;
+    const tick = step + Easing.outBack(saturate(f / 0.25));
+    const minuteA = -tick * (TAU / 60) * 5;
+    const hourA = -tick * (TAU / 720) * 5 + 0.9;
+    const presence = saturate(this._form * 1.6) * (1 - smoothstep(0.25, 0.9, this._fadeK));
+    const R = Math.max(0.5, c.zoneRadius);
+    const centre = this._rim.center;
+    this.floorDial.pose(centre.x, 0.015, centre.z, R * 1.12 * Easing.outCubic(presence), 0, this._rim.spin, minuteA, hourA, tick * (TAU / 18), presence * 3);
+    // the frozen clock hangs on the far side of the circle, facing the caster
+    const back = R * 0.92;
+    this.wallDial.pose(
+      centre.x + this.direction.x * back,
+      Math.max(2.2, c.tineHeight) + 0.55,
+      centre.z + this.direction.z * back,
+      R * 0.34 * Easing.outBack(presence),
+      -Math.PI / 2,
+      Math.atan2(this.direction.x, this.direction.z),
+      minuteA * 1.3,
+      hourA * 1.3,
+      -tick * (TAU / 14),
+      presence * 3
+    );
   }
 
   _syncMaterials() {
@@ -944,6 +994,8 @@ export class StasisBellAbility extends Ability {
   /* ------------------------------------------------------------------ */
 
   onDestroy() {
+    this.floorDial.hide();
+    this.wallDial.hide();
     this.rig.visible = false;
     this.tines.visible = false;
     this.strings.visible = false;
@@ -968,6 +1020,8 @@ export class StasisBellAbility extends Ability {
     this.quadGeometry.dispose();
     this.curtainGeometry.dispose();
     this.curtainMaterial.dispose();
+    this.floorDial.dispose();
+    this.wallDial.dispose();
     this.bellMaterial.dispose();
     this.clapperMaterial.dispose();
     this.gearMaterial.dispose();

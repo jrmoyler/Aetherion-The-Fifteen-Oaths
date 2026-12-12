@@ -216,7 +216,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.25, 0.05, abs(rad - 0.45)) * grain;
+    float pat = (1.0 - smoothstep(0.05, 0.25, abs(rad - 0.45))) * grain;
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
@@ -786,7 +786,7 @@ const BAR_FRAGMENT = /* glsl */ `
     float row = floor(h * uNotches);
     float inRow = fract(h * uNotches);
     float tick = smoothstep(0.62, 0.7, inRow) * (1.0 - smoothstep(0.86, 0.94, inRow));
-    float face = smoothstep(0.25, 0.05, abs(vLocal.x)) + smoothstep(0.25, 0.05, abs(vLocal.z));
+    float face = (1.0 - smoothstep(0.05, 0.25, abs(vLocal.x))) + (1.0 - smoothstep(0.05, 0.25, abs(vLocal.z)));
     float lit = step(row, vBar.w * uNotches);
     float newest = exp(-max(vBar.w * uNotches - row, 0.0) * 1.2);
     color += mix(uRim, uHot, newest) * tick * min(face, 1.0) * lit * uNotchGlow * (0.4 + newest) * uGlobalGlow;
@@ -798,6 +798,7 @@ const BAR_FRAGMENT = /* glsl */ `
     // The erase front burns white, then violet, then into the dark.
     color = mix(color, uHot * 2.4 * uGlobalGlow, edge * edge);
     color += uRim * edge * 1.5 * uGlobalGlow;
+    color *= mix(vec3(.45,.59,.78),vec3(1.10),clamp(face * .4 + lit * .6 + newest * .55 + edge,0.0,1.0));
     gl_FragColor = vec4(color, 1.0);
   }
 `;

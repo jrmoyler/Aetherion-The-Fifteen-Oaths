@@ -204,11 +204,11 @@ export default {
     markEdgeWidth: 0.05, // width of the marked edge
 
     /* --- 14 · the flywheel (the signature) --- */
-    wheelFit: 0.78, // landed radius of the rim's centre line, × the circle
-    wheelRim: 0.3, // radial half-width of the rim, metres
-    wheelHeight: 0.28, // half-height of the rim, metres
-    wheelTooth: 0.26, // how far a ratchet tooth stands proud, metres
-    wheelThrowRadius: 0.75, // radius while it rolls down the line, metres
+    wheelFit: 0.58, // landed radius of the rim's centre line, × the circle
+    wheelRim: 0.23, // radial half-width of the rim, metres
+    wheelHeight: 0.21, // half-height of the rim, metres
+    wheelTooth: 0.2, // how far a ratchet tooth stands proud, metres
+    wheelThrowRadius: 0.5, // radius while it rolls down the line, metres
     wheelThrowEase: 1.8, // >1: the wheel spends more of the throw near the hand (presentation only)
     wheelThrowArc: 0.6, // extra height at the middle of the throw, metres
     wheelHover: 0.9, // height it drops from on the beat, metres
@@ -232,7 +232,7 @@ export default {
     colorWheelBody: '#3b3d44', // body: the steel in the sun
     colorWheelHot: '#fa5b38', // tint: friction
     colorWheelCore: '#ffe6d4', // core: white-hot dashes
-    smearOpacity: 0.3, // the speed smear in the wheel's plane
+    smearOpacity: 0.22, // the speed smear in the wheel's plane
 
     /* --- 15 · the scraped floor --- */
     scrapeOpacity: 0.9,

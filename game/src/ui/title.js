@@ -44,6 +44,7 @@ export function createTitle(root, { onPlay, onChangeHero, onOnline, onSettings, 
   return {
     el,
     show({ hero, resume, offerOnline } = {}) {
+      el.inert = false;
       refreshInstall();
       const primaryLabel = resume ? 'Continue Story' : 'Begin Story';
       play.textContent = primaryLabel;
@@ -57,6 +58,7 @@ export function createTitle(root, { onPlay, onChangeHero, onOnline, onSettings, 
       play.focus({ preventScroll: true });
     },
     async hide() {
+      el.inert = true;
       await new Promise((resolve) => {
         const animation = anim(el, { opacity: [1, 0], duration: 200, ease: 'inQuad', onComplete: resolve });
         if (!animation) resolve();

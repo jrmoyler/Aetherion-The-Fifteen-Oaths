@@ -1,5 +1,7 @@
+import { poseSignature } from './poseSignature.js';
+import { createSignature } from '../../assets/codex/signatures/ShearOrbit.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
-import { Ability } from '../Ability.js';
+import { Ability as BaseAbility } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
@@ -24,7 +26,11 @@ import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing } from '../../utils/math.js';
 
+import { withGravitySignature, buildGravitySignatureEditor } from '../gravity/GravitySignature.js';
 export const ID = 'shearorbit';
+
+/** The cast's own class, with the gravity signature (sheet, lens, warp, infall) layered under it. */
+const Ability = withGravitySignature(BaseAbility, ID, { follow: 'front' });
 
 const TWIST = 'plant';
 const ARCH = 'volley';
@@ -106,6 +112,8 @@ export class ShearOrbitAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createShearOrbitHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -220,6 +228,7 @@ export class ShearOrbitAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -366,9 +375,10 @@ export class ShearOrbitAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
+    this.trailMaterial.uniforms.uOpacity.value *= 0.16;
+    this.scarMaterial.uniforms.uOpacity.value *= 0.42;
     this.trail.show(this.isActive);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    poseSignature(this, TWIST, ZONE, st, c, g);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -821,6 +831,7 @@ export class ShearOrbitAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -834,6 +845,7 @@ export class ShearOrbitAbility extends Ability {
   }
 
   dispose() {
+    this.signature.dispose();
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();
@@ -854,6 +866,7 @@ export class ShearOrbitAbility extends Ability {
 
 export function buildEditor(gui, c, Editor) {
   const folder = gui.addFolder('Shear Orbit');
+  buildGravitySignatureEditor(folder, c, Editor);
   const R = Editor.range;
 
   const cast = folder.addFolder('The cast');

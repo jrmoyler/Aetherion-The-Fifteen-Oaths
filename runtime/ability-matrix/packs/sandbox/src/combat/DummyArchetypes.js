@@ -288,7 +288,7 @@ export function resolveBlow(state) {
  * @param {object} config `settings.dummies.archetypes`
  * @returns {{shieldRaised: boolean}}
  */
-export function stepArchetype(state, dt, config = {}) {
+export function stepArchetype(state, dt, config = {}, mobility = 1) {
   const out = { shieldRaised: false };
   if (!state || !(dt > 0)) return out;
   state.since += dt;
@@ -305,7 +305,7 @@ export function stepArchetype(state, dt, config = {}) {
       out.shieldRaised = true;
     }
   } else if (state.archetype === 'runner') {
-    state.phase += dt * Math.max(0, config.runnerSpeed ?? 1.1);
+    state.phase += dt * mobility * Math.max(0, config.runnerSpeed ?? 1.1);
   }
   return out;
 }

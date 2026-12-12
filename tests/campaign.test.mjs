@@ -153,3 +153,20 @@ test('choosing relief dispatches wagons and survives a save between chapters', (
   assert.equal(active(sim), undefined);
   assert.ok(sim._S.out.some(o => o.msg.e?.type === 'npc' && /blankets/.test(o.msg.e.text)));
 });
+
+test('relief dispatch stays in the open plaza with no overlapping prompts across all Oaths', () => {
+  const local = create()._S.sanctuaries;
+  const online = create(false)._S.sanctuaries;
+  assert.equal(local.length, OATHS.length);
+  for (const { oathId, center, npcs, shrine } of local) {
+    const clerk = npcs.find(n => n.role === 'quartermaster');
+    const merchant = online.find(s => s.oathId === oathId).npcs.find(n => n.role === 'quartermaster');
+    const radial = n => Math.hypot(n.x - center[0], n.z - center[1]);
+    const separation = n => Math.hypot(n.x - clerk.x, n.z - clerk.z);
+    assert.ok(radial(clerk) < 38, oathId + ' relief dispatch left the plaza');
+    assert.ok(radial(merchant) > 50, oathId + ' online store moved from the market');
+    // NPC prompts trigger at 8 m, shrine prompts at 12 m.
+    assert.ok(separation(shrine) > 20, oathId + ' shrine overlaps dispatch');
+    for (const n of npcs) if (n !== clerk) assert.ok(separation(n) > 16, oathId + ' overlaps ' + n.role);
+  }
+});

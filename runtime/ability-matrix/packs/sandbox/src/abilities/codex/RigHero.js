@@ -125,32 +125,35 @@ export class RigHero {
     const yaw = st.spin * c.heroSpin;
     const R = Math.max(0.2, st.radius * c.heroReach);
     // A mass rig grows to span heroFit of the circle; nothing grows past the height cap.
-    let s = this.ring ? size : Math.max(size, ((c.heroFit ?? 0) * st.radius) / this.halfWidth);
+    const fitBoost = Math.max(0.62, (c.heroFit ?? 0) * 1.18);
+    let s = this.ring ? size * 1.18 : Math.max(size * 1.2, (fitBoost * st.radius) / this.halfWidth);
     s = Math.min(s, maxH / this.top);
-    const across = this.ring ? R : s;
-    let sxz = across;
+    const across = this.ring ? R * 1.06 : s;
+    const breathe = 1 + 0.055 * Math.sin(time * 3.1) * E;
+    let sxz = across * breathe;
     let sy = s;
     let py = 0;
     let turn = yaw;
     switch (this.arch) {
       case 'spire':
-        sy = s * (0.3 + 0.7 * E);
+        sy = s * (0.3 + 0.7 * E) * (1 + 0.06 * Math.sin(time * 2.8) * E);
         py = -(1 - E) * c.heroLift * 0.5;
+        turn = yaw + Math.sin(time * 1.7) * 0.08 * E;
         break;
       case 'halo':
-        sxz = across * (1 - 0.1 * O);
-        py = 0.04 + c.heroLift * 0.05 * (1 + Math.sin(time * 2.4));
-        turn = yaw * 1.6;
+        sxz = across * (1 - 0.1 * O) * (1 + 0.06 * Math.sin(time * 3.4));
+        py = 0.08 + c.heroLift * 0.08 * (1 + Math.sin(time * 2.6));
+        turn = yaw * 1.8 + time * 0.35 * E;
         break;
       case 'well':
-        sxz = across * lerp(1, 0.55, O);
-        sy = Math.min(s * (0.35 + 0.15 * E) * (1 + 2 * O), maxH / this.top);
-        py = -c.heroLift * 0.3 * (1 - E) + c.heroLift * 0.4 * O;
+        sxz = across * lerp(1, 0.58, O) * breathe;
+        sy = Math.min(s * (0.38 + 0.16 * E) * (1 + 2.1 * O), maxH / this.top);
+        py = -c.heroLift * 0.28 * (1 - E) + c.heroLift * 0.44 * O + 0.08 * Math.sin(time * 3.0) * O;
         break;
       case 'cage':
-        py = (1 - E) * c.heroLift;
-        sxz = across * (1 - 0.3 * O);
-        turn = yaw * 0.5;
+        py = (1 - E) * c.heroLift + 0.06 * Math.sin(time * 2.5) * E;
+        sxz = across * (1 - 0.28 * O) * breathe;
+        turn = yaw * 0.65 + Math.sin(time * 2.1) * 0.09 * E;
         break;
       default:
         break;
@@ -169,26 +172,30 @@ export class RigHero {
     let lift = 0;
     let stretch = 1;
     let at = st.center;
+    const pulse = 1 + 0.09 * Math.sin(time * 4.2) * (0.35 + 0.65 * O);
     switch (this.arch) {
       case 'lance':
-        lift = c.heroLift * 0.45;
-        roll = st.spin * c.heroSpin * 2.2;
+        lift = c.heroLift * 0.48 + 0.12 * Math.sin(time * 3.4) * E;
+        roll = st.spin * c.heroSpin * 2.4 + time * 0.9 * E;
+        stretch = 1.12 * pulse;
         break;
       case 'whip':
-        lift = c.heroLift * 0.5;
-        yaw = lerp(-0.7, 0.7, A);
-        roll = Math.sin(time * 5) * 0.12;
-        stretch = 1 + 0.8 * A;
+        lift = c.heroLift * 0.52 + 0.1 * Math.sin(time * 4.2);
+        yaw = lerp(-0.78, 0.78, A) + 0.14 * Math.sin(time * 4.6) * O;
+        roll = Math.sin(time * 5.2) * 0.18;
+        stretch = 1.08 + 0.85 * A;
         break;
       case 'volley':
-        lift = c.heroLift * 4 * A * (1 - A) + 0.3;
+        lift = c.heroLift * 4 * A * (1 - A) + 0.36;
         pitch = Math.atan2(c.heroLift * 4 * (1 - 2 * A), Math.max(1, st.length));
-        roll = st.spin * c.heroSpin;
+        roll = st.spin * c.heroSpin + time * 0.7;
+        stretch = 1.08 * pulse;
         break;
       case 'pendulum':
         at = st.origin;
-        lift = c.heroLift * 0.9;
-        yaw = lerp(-1.1, 1.1, ease(A));
+        lift = c.heroLift * 0.92;
+        yaw = lerp(-1.18, 1.18, ease(A)) + 0.12 * Math.sin(time * 3.6) * O;
+        stretch = 1.08 * pulse;
         break;
       default:
         break;
@@ -215,15 +222,16 @@ export class RigHero {
     const rolls = this.arch === 'lance' || this.arch === 'volley';
     const below = rolls ? this.radial : Math.max(0, -this.bottom);
     const above = rolls ? this.radial : this.top;
-    let base = Math.max(size, (c.heroMinSpan ?? 0) / this.cross);
+    const minSpan = Math.max(1.85, (c.heroMinSpan ?? 0) * 1.18);
+    let base = Math.max(size * 1.28, minSpan / this.cross);
     base = Math.min(base, maxH / Math.max(0.05, below + above));
-    const s = base * (0.6 + 0.4 * E) * shrink;
+    const s = base * (0.65 + 0.35 * E) * shrink;
     // Ride clear of the floor, and keep the top under the cap.
     const floor = s * below * 0.9;
     lift = Math.min(Math.max(lift, floor), Math.max(floor, maxH - s * above));
     mesh.position.set(at.x, lift + 0.02, at.z);
     mesh.quaternion.copy(_q);
-    mesh.scale.set(s, s, s * stretch);
+    mesh.scale.set(s * pulse, s * pulse, s * stretch);
   }
 
   dispose() {

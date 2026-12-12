@@ -1,3 +1,4 @@
+import { createSignature } from '../../assets/codex/signatures/ScarpBreak.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
@@ -103,6 +104,8 @@ export class ScarpBreakAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createScarpBreakHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -212,6 +215,7 @@ export class ScarpBreakAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -357,8 +361,22 @@ export class ScarpBreakAbility extends Ability {
     this.voiceMaterial.userData.sync(st);
     this.detailMaterial.userData.sync(st);
     this.heroMaterial.userData.sync(st);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    // Retain the original rig as impact debris during the first beat.
+    if (st.phrase === 1 && st.beat < 0.7) {
+      this.detail.update(TWIST, ZONE, st, c, this.age);
+      this.detail.mesh.count = Math.min(4, this.detail.mesh.count);
+      this.rig.update(st, c, this.age);
+      this.rig.mesh.scale.multiplyScalar(0.16 * (1 - st.beat));
+    } else {
+      this.detail.hide();
+      this.rig.hide();
+    }
+    this.signature.update(this, st, c, g);
+    // Leave a faint energy envelope around the moving solid.
+    this.bodyMaterial.uniforms.uOpacity.value *= 0.055;
+    this.voiceMaterial.uniforms.uOpacity.value *= 0.045;
+    this.groundMaterial.uniforms.uOpacity.value *= 0.38;
+    this.lensMaterial.uniforms.uWarp.value *= 0.12;
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -788,6 +806,7 @@ export class ScarpBreakAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -800,6 +819,7 @@ export class ScarpBreakAbility extends Ability {
   }
 
   dispose() {
+    this.signature.dispose();
     this.detail.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();

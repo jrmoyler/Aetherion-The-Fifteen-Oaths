@@ -89,10 +89,10 @@ export const CONFIG = Object.freeze({
     seedFlicker: 14, // discharge re-rolls per second
     seedDissolveEdge: 0.12, // width of the burning lip as it dissolves
     shellScale: 1.45, // crackle shell radius (× seed)
-    shellGlow: 0.8,
+    shellGlow: 0.64,
     shellOpacity: 0.7,
     colorSeedCore: '#ffffff', // white-hot filaments
-    colorSeedBody: '#5b3cff', // saturated electric violet
+    colorSeedBody: '#5141be', // saturated electric violet
     colorSeedRim: '#b7a6ff', // pale charge tint at the rim
     colorSeedDeep: '#0a0724', // the dark node the charge lives in
     seedDeep: 0.85, // 0..1 how much of the node's body is the deep stop
@@ -104,7 +104,7 @@ export const CONFIG = Object.freeze({
     crackleRate: 9, // re-strikes per second
     crackleWidth: 0.1, // ribbon half-width, metres
     crackleJag: 0.35, // lateral jag (× seed radius)
-    crackleGlow: 3.0,
+    crackleGlow: 1.9,
     crackleOn: 0.7, // 0..1 share of crackles alight at any re-strike
 
     /* orbits — three broken gyroscope rings */
@@ -120,7 +120,7 @@ export const CONFIG = Object.freeze({
     coronaRate: 0.6, // breaths per second
     coronaSize: 0.66,
     coronaGlow: 1,
-    coronaOpacity: 1,
+    coronaOpacity: 0.58,
 
     /* ================================================================ */
     /* 2 · THE CHAIN (gameplay)                                          */
@@ -152,7 +152,7 @@ export const CONFIG = Object.freeze({
     arcHeight: 1.05, // metres off the floor the arc runs at
     arcFlicker: 14, // re-shapes per second
     arcCore: 0.16, // white core width (× ribbon)
-    arcGlow: 2.6,
+    arcGlow: 2.25,
     arcCrawl: 30, // speed brightness beads crawl down the bolt
     strikeTime: 0.08, // seconds of white return-stroke flare
     colorArcCore: '#ffffff',

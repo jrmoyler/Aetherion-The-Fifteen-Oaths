@@ -49,6 +49,7 @@ import { applyFresnelAura } from '../vendor/linear-ext/materials/FresnelAura.js'
 import { LAYER } from '../vendor/linear-ext/core/Layers.js';
 import { disposeObject } from '../vendor/linear-ext/utils/dispose.js';
 import { settings } from '../config/settings.js';
+import { patchOnBeforeCompile } from '../utils/shaderPatch.js';
 
 const CHARACTER_URL = './models/Soldier.glb';
 /** The cast gestures, as Mixamo FBX exports of another rig. */
@@ -65,6 +66,39 @@ const _pq = new Quaternion();
 const _q = new Quaternion();
 const _scale = new Vector3();
 const _ppos = new Vector3();
+const _fwd = new Vector3();
+const _side = new Vector3();
+const _zero = new Vector3();
+const TAU = Math.PI * 2;
+/** Signed shortest angle, radians. */
+const wrapAngle = (a) => MathUtils.euclideanModulo(a + Math.PI, TAU) - Math.PI;
+/** Frame-rate independent exponential approach: fraction of the gap closed in `dt`. */
+const follow = (dt, seconds) => 1 - Math.exp(-dt / Math.max(1e-3, seconds));
+
+/**
+ * How the body connects its parts while it moves. Angles in radians, times in seconds.
+ *
+ * - **Strafing.** With an ability armed the body keeps facing the aim while the
+ *   legs carry it any way at all. The hips swing toward the direction of travel
+ *   (up to `hipYawMax`), the spine turns back so the shoulders stay on the aim,
+ *   and travelling backwards plays the cycle in reverse: a backpedal rather
+ *   than a forward walk sliding backwards.
+ * - **Lean.** The torso leans into acceleration and banks into turns, so a
+ *   start, a stop and a change of direction read through the body.
+ * - **Whip turn.** A cast turns the body onto its line over `whipTime` instead
+ *   of snapping there on one frame.
+ */
+export const BODY_FEEL = {
+  hipYawMax: 0.95,
+  hipYawTime: 0.12,
+  backpedalAngle: 1.92,
+  spineCarry: 0.85,
+  leanAccel: 0.022,
+  leanBank: 0.05,
+  leanMax: 0.16,
+  leanTime: 0.14,
+  whipTime: 0.07
+};
 
 /** Mixamo short names of every joint the procedural gait touches. */
 const GAIT_BONES = [
@@ -220,6 +254,18 @@ export function retargetClip(source, clip, target) {
   return new AnimationClip(clip.name, clip.duration, tracks);
 }
 
+// The player orbits a fixed stage key. Keep the unlit side of the soldier
+// legible against the floor using its actual painted albedo and normal map.
+// Bright PBR highlights and the self-buff aura already exceed this floor.
+function keepArmorReadable(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+    float facingCamera = max(dot(normal, normalize(vViewPosition)), 0.0);
+    vec3 armorFill = diffuseColor.rgb * (0.14 + 0.14 * facingCamera);
+    outgoingLight = max(outgoingLight, armorFill);
+    #include <opaque_fragment>
+  `);
+}
+
 export class SandboxCharacter extends CharacterController {
   constructor(environment) {
     super(environment);
@@ -237,6 +283,73 @@ export class SandboxCharacter extends CharacterController {
     this._gaitBones = null;
     this._gaitRest = [];
     this._gaitApplied = false;
+    /** Smoothed hip yaw toward the direction of travel, radians. */
+    this._hipYaw = 0;
+    /** Smoothed backpedal blend: 1 while travelling backwards. */
+    this._back = 0;
+    /** Smoothed torso lean. */
+    this._lean = { pitch: 0, bank: 0 };
+    /** Pending whip turn: target heading, or null. */
+    this._whip = null;
+    /** Cycle offsets that put each clip's left footplant at phase 0. */
+    this._plant = { walk: 0, run: 0 };
+    /** The gesture being handed over from: { layers, time } or null. */
+    this._handoff = null;
+  }
+
+  /**
+   * Turn onto `yaw` in a few frames rather than one. Casts aim themselves, so
+   * the body follows the shot instead of teleporting onto its line.
+   */
+  faceQuickly(yaw) {
+    if (!this.model || Math.abs(wrapAngle(yaw - this.facing)) < 0.02) {
+      this.setFacing(yaw);
+      this._whip = null;
+      return;
+    }
+    this._whip = yaw;
+  }
+
+  _applyWhip(dt) {
+    if (this._whip === null || dt <= 0) return;
+    const gap = wrapAngle(this._whip - this.facing);
+    if (Math.abs(gap) < 0.01) {
+      super.setFacing(this._whip);
+      this._whip = null;
+      return;
+    }
+    super.setFacing(this.facing + gap * follow(dt, BODY_FEEL.whipTime));
+  }
+
+  /**
+   * Where in its cycle a looping clip plants the left foot (the lowest point of
+   * the left foot over the cycle), as a fraction 0..1. Sampled once at load on a
+   * throwaway mixer.
+   */
+  _plantPhase(model, clip) {
+    const foot = boneMap(model).get('LeftFoot');
+    if (!foot) return 0;
+    const mixer = new AnimationMixer(model);
+    const action = mixer.clipAction(clip);
+    action.play();
+    const inv = new Matrix4();
+    let best = Infinity;
+    let at = 0;
+    const samples = 48;
+    for (let i = 0; i < samples; i++) {
+      mixer.setTime((i / samples) * clip.duration);
+      model.updateMatrixWorld(true);
+      inv.copy(model.matrixWorld).invert();
+      const y = foot.getWorldPosition(_ppos).applyMatrix4(inv).y;
+      if (y < best) {
+        best = y;
+        at = i / samples;
+      }
+    }
+    action.stop();
+    mixer.uncacheAction(clip);
+    mixer.uncacheRoot(model);
+    return at;
   }
 
   /**
@@ -301,6 +414,10 @@ export class SandboxCharacter extends CharacterController {
     const walk = clips.get('Walk');
     const run = clips.get('Run');
     if (idleClip && walk && run) {
+      // Line the two cycles up on the same footplant, so a walk blending into a
+      // run moves both legs the same way instead of scissoring between them.
+      this._plant.walk = this._plantPhase(model, walk);
+      this._plant.run = this._plantPhase(model, run);
       this.loco = {
         idle: this._loopLayers(idleClip),
         walk: this._loopLayers(walk),
@@ -367,6 +484,7 @@ export class SandboxCharacter extends CharacterController {
         for (const map of [material.map, material.normalMap]) if (map) map.anisotropy = 4;
         this._patched.add(material);
         applyFresnelAura(material, this.environment);
+        patchOnBeforeCompile(material, keepArmorReadable);
       }
     });
   }
@@ -378,16 +496,30 @@ export class SandboxCharacter extends CharacterController {
   playCast(name) {
     if (!this.castLayers.size) return;
     const layers = this.castLayers.get(name) ?? this.castLayers.get(CAST_ANIMATIONS[0]) ?? [...this.castLayers.values()][0];
-    const previous = this._throw;
-    if (previous && previous.layers !== layers) {
-      previous.layers.lower.stop();
-      previous.layers.upper.stop();
+    // A cast thrown over another hands over from it rather than cutting it:
+    // the old gesture holds its pose and fades while the new one comes in.
+    const previous = this._throw?.layers ?? this._fading;
+    if (this._handoff && this._handoff.layers !== previous) this._stopLayers(this._handoff.layers);
+    this._handoff = null;
+    if (previous && previous !== layers) {
+      if (this._castWeight > 0.02) this._handoff = { layers: previous, time: 0 };
+      else this._stopLayers(previous);
     }
+    this._fading = null;
     for (const action of [layers.lower, layers.upper]) {
       action.reset();
       action.play();
     }
-    this._throw = { layers, time: 0, duration: layers.duration };
+    // Start from however much of the body a cast already owns, so a second
+    // cast never drops the arms back to the idle for a frame.
+    this._throw = { layers, time: 0, duration: layers.duration, from: this._castWeight };
+  }
+
+  _stopLayers(layers) {
+    layers.lower.stop();
+    layers.upper.stop();
+    layers.lower.setEffectiveWeight(0);
+    layers.upper.setEffectiveWeight(0);
   }
 
   get isCasting() {
@@ -409,9 +541,18 @@ export class SandboxCharacter extends CharacterController {
       this._fading = cast.layers;
       return;
     }
-    const fadeIn = Math.min(1, cast.time / Math.max(0.01, c.castBlendIn));
-    const fadeOut = Math.min(1, remaining / Math.max(0.01, c.castBlendOut));
-    this._castWeight = Math.min(fadeIn, fadeOut);
+    const k = Math.min(1, cast.time / Math.max(0.01, c.castBlendIn));
+    // Smoothstep rather than linear, so the gesture eases in and out instead of ramping.
+    const fadeIn = cast.from + (1 - cast.from) * k * k * (3 - 2 * k);
+    const out = Math.min(1, remaining / Math.max(0.01, c.castBlendOut));
+    this._castWeight = Math.min(fadeIn, out * out * (3 - 2 * out));
+    if (this._handoff) {
+      this._handoff.time += dt;
+      if (this._handoff.time >= c.castBlendIn) {
+        this._stopLayers(this._handoff.layers);
+        this._handoff = null;
+      }
+    }
   }
 
   /** Set every layer's weight from the gait and the cast envelope. */
@@ -431,17 +572,27 @@ export class SandboxCharacter extends CharacterController {
         this.loco[key].lower.setEffectiveWeight(w[key] * (1 - castLower));
         this.loco[key].upper.setEffectiveWeight(w[key] * (1 - castUpper));
       }
-      // One clip is one gait cycle; scrub both so they never drift apart.
-      const cycle = MathUtils.euclideanModulo(g.phase / (Math.PI * 2), 1);
+      // One clip is one gait cycle; scrub both so they never drift apart. Both
+      // are offset onto the same footplant, and play in reverse while
+      // backpedalling, so the feet step the way the body is actually going.
+      const cycle = MathUtils.euclideanModulo(g.phase / TAU, 1);
+      const back = this._back > 0.5;
       for (const key of ['walk', 'run']) {
         const pair = this.loco[key];
-        pair.lower.time = pair.upper.time = cycle * pair.duration;
+        const t = MathUtils.euclideanModulo((back ? 1 - cycle : cycle) + this._plant[key], 1);
+        pair.lower.time = pair.upper.time = t * pair.duration;
         pair.lower.timeScale = pair.upper.timeScale = 0;
       }
     }
     if (layers) {
-      layers.upper.setEffectiveWeight(castUpper);
-      layers.lower.setEffectiveWeight(castLower);
+      // During a handoff the outgoing gesture keeps a shrinking share of the cast weight.
+      const share = this._handoff ? Math.min(1, this._handoff.time / Math.max(0.01, settings.character.castBlendIn)) : 1;
+      layers.upper.setEffectiveWeight(castUpper * share);
+      layers.lower.setEffectiveWeight(castLower * share);
+      if (this._handoff) {
+        this._handoff.layers.upper.setEffectiveWeight(castUpper * (1 - share));
+        this._handoff.layers.lower.setEffectiveWeight(castLower * (1 - share));
+      }
       if (!this._throw && cast <= 0) {
         layers.lower.stop();
         layers.upper.stop();
@@ -474,24 +625,91 @@ export class SandboxCharacter extends CharacterController {
     if (!this.mixer) return;
 
     const scaled = dt * settings.global.animationSpeed;
+    this._applyWhip(dt);
+    this._updateBodyFeel(dt);
     this._updateCast(scaled);
     this._weighLayers(scaled);
     this.mixer.timeScale = settings.global.animationSpeed;
     this.mixer.update(dt);
 
-    if (this.loco) this._applyDash();
-    else this._applyGait();
+    if (this.loco) {
+      // One snapshot for every additive layer laid over the clips this frame.
+      if (this._findGaitBones()) {
+        this._snapshotGait();
+        this._applyBodyFeel();
+        this._applyDash();
+      }
+    } else this._applyGait();
     // Resolve the pose now: the buffs read bone matrices before the render.
     this.root.updateMatrixWorld(true);
+  }
+
+  /**
+   * Track where the legs are going relative to where the body faces, and how
+   * hard it is speeding up or turning. Smoothed, so nothing pops.
+   */
+  _updateBodyFeel(dt) {
+    if (dt <= 0) return;
+    const g = this.gait;
+    const f = BODY_FEEL;
+    const moving = MathUtils.clamp(g.weight, 0, 1);
+    let yaw = 0;
+    let back = 0;
+    if (moving > 0.05 && g.dash < 0.05) {
+      const travel = Math.atan2(g.dir.x, g.dir.z);
+      const rel = wrapAngle(travel - this.facing);
+      // Only a locked heading backpedals; a free body simply turns to face its way.
+      if (g.aiming && Math.abs(rel) > f.backpedalAngle) {
+        back = 1;
+        yaw = wrapAngle(rel - Math.PI);
+      } else yaw = rel;
+      const max = g.aiming ? f.hipYawMax : f.hipYawMax * 0.35;
+      yaw = MathUtils.clamp(yaw, -max, max) * moving;
+    }
+    this._hipYaw += (yaw - this._hipYaw) * follow(dt, f.hipYawTime);
+    this._back += (back - this._back) * follow(dt, 0.08);
+
+    // Acceleration in the body's own frame: forward drives the pitch, sideways the bank.
+    _fwd.set(Math.sin(this.facing), 0, Math.cos(this.facing));
+    _side.set(_fwd.z, 0, -_fwd.x);
+    const a = g.accel ?? _zero;
+    const lim = f.leanMax;
+    const pitch = MathUtils.clamp(a.dot(_fwd) * f.leanAccel, -lim, lim);
+    // `_side` is the body's left; banking into a pull to the left is a negative turn about forward.
+    const bank = -MathUtils.clamp(a.dot(_side) * f.leanAccel + (g.turnRate ?? 0) * f.leanBank * moving, -lim, lim);
+    const kl = follow(dt, f.leanTime);
+    this._lean.pitch += (pitch - this._lean.pitch) * kl;
+    this._lean.bank += (bank - this._lean.bank) * kl;
+  }
+
+  /** Hip twist toward the travel with the shoulders kept on the aim, then the lean. */
+  _applyBodyFeel() {
+    const b = this._gaitBones;
+    const yaw = this._hipYaw;
+    if (Math.abs(yaw) > 1e-4 && b.Hips) {
+      this._turn(b.Hips, _up, yaw);
+      // Spread the counter-turn up the spine so the torso twists rather than one joint.
+      const carry = -yaw * BODY_FEEL.spineCarry;
+      this._turn(b.Spine, _up, carry * 0.4);
+      this._turn(b.Spine1, _up, carry * 0.35);
+      this._turn(b.Spine2 ?? b.Spine1, _up, carry * 0.25);
+    }
+    const { pitch, bank } = this._lean;
+    if (Math.abs(pitch) + Math.abs(bank) > 1e-4 && b.Spine) {
+      _fwd.set(Math.sin(this.facing), 0, Math.cos(this.facing));
+      // A positive turn about up × forward pitches the upright torso forward.
+      _swingAxis.crossVectors(_up, _fwd).normalize();
+      this._turn(b.Spine, _swingAxis, pitch);
+      this._turn(b.Spine, _fwd, bank);
+    }
   }
 
   /** The clips have no dash: lean the run into it and drop the hips. */
   _applyDash() {
     const g = this.gait;
     if (g.dash < 1e-3) return;
-    const b = this._findGaitBones();
+    const b = this._gaitBones;
     if (!b) return;
-    this._snapshotGait();
     _swingAxis.crossVectors(_up, g.dir);
     if (_swingAxis.lengthSq() < 1e-6) return;
     _swingAxis.normalize();
@@ -504,6 +722,8 @@ export class SandboxCharacter extends CharacterController {
   }
 
   dispose() {
+    this._handoff = null;
+    this._whip = null;
     this.castLayers.clear();
     this.loco = null;
     this._throw = null;

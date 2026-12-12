@@ -42,6 +42,27 @@ test('fifteen native Three cities preserve finite geometry and collision metadat
    for(let step=0;step<40;step++){pos.x+=Math.sin(city.spawn.ry)*.25;pos.z+=Math.cos(city.spawn.ry)*.25;pos.y=collision.groundAt(pos.x,pos.z,pos.y);collision.resolve(pos);}
    assert.ok(Math.hypot(pos.x-city.spawn.x,pos.z-city.spawn.z)>9.5,`${city.oathId}: spawn exit blocked`);
   }
+  // The runtime emits colliders, shrine positions and NPCs for every city,
+  // but a first frame should only pay to materialise visible geometry.
+  const stagedCollision = new CollisionWorld();
+  const staged = buildSanctuaries({scene:new THREE.Scene(), collision:stagedCollision, quality:{name:'high'},camera}, {stream:true});
+  assert.deepEqual(staged.sanctuaries, group.sanctuaries);
+  assert.equal(stagedCollision.count, collision.count);
+  assert.equal(staged.children.filter(c => c.userData.vertices).length, 0);
+  const home = staged.sanctuaries[8].spawn;
+  camera.position.set(home.x, home.y, home.z);
+  await staged.prepare(camera.position);
+  staged.update(.016);
+  assert.ok(staged.children[8].visible);
+  assert.ok(staged.children.filter(c => c.userData.vertices).length < 15);
+  for (let i=0; i<15; i++) {
+    const {x,y,z} = staged.sanctuaries[i].spawn;
+    camera.position.set(x,y,z);
+    staged.update(.016);
+    assert.ok(staged.children[i].visible);
+    assert.deepEqual(staged.children[i].userData, group.children[i].userData);
+  }
+  assert.equal(stagedCollision.count, collision.count);
   group.update(.016);
   const fixtures=group.getObjectByName('Authored sanctuary illumination');
   assert.equal(fixtures.children.length,6,'high tier has exactly six reusable lights');

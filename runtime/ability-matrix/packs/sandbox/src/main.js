@@ -1,12 +1,28 @@
+import { labDock } from './ui/labDock.js';
 import { App } from './core/App.js';
+import { CombatWorldBridge } from './catalyst/CombatWorldBridge.js';
+import { ReactionPresentation } from './catalyst/presentation.js';
+import { installReactionLab } from './catalyst/ReactionLab.js';
 import { installMatrixBridge } from './bridge/MatrixBridge.js';
 import { LoadingScreen } from './ui/HUD.js';
 import { PackAdapter } from './combat/ucsm/PackAdapter.js';
+import { SandboxFramework } from './framework/SandboxFramework.js';
+import { installFrameworkBridge } from './bridge/FrameworkBridge.js';
 import { hasLiveExpansion } from './abilities/expansion-2026/status.js';
 import { Editor } from './ui/Editor.js';
 import { buildMechanicLookEditors } from './combat/ucsm/mechanics/ConvergenceCounterStanceEditor.js';
 import { buildWeaveEditor, WEAVE_LOOK } from './combat/ucsm/mechanics/WeaveLook.js';
 import { buildWorldshapeEditor, WORLDSHAPE_LOOK } from './combat/ucsm/mechanics/WorldshapeLook.js';
+import {
+  createWorldStateEngine,
+  createBiomeTriadAdapter,
+  CastableWorldBridge,
+  ReplayRecorder,
+  resolveDeviceProfile
+} from './world/genesis/index.js';
+import { WorldStateOverlay } from './world/genesis/WorldStateOverlay.js';
+import { WorldStateDebugPanel } from './world/genesis/WorldStateDebugPanel.js';
+import { installWorldStateBridge } from './bridge/WorldStateBridge.js';
 
 /**
  * Entry point.
@@ -25,7 +41,10 @@ async function boot() {
     window.app = app;
     // Every cast, from every pack, reports into one combat state (combat/ucsm).
     app.combat = new PackAdapter(app);
-    app.combat.buildEditor(app.editor.gui);
+    const combatFolder = app.combat.buildEditor(app.editor.gui);
+    // The Ability Framework, live: composed casts, passives, the duel's AI brain.
+    app.framework = new SandboxFramework({ app });
+    app.framework.buildEditor(combatFolder);
     // Look folders for the five mechanic families' presentation.
     buildMechanicLookEditors(app.editor.gui, Editor);
     buildWeaveEditor(app.editor.gui, WEAVE_LOOK, Editor);
@@ -49,6 +68,127 @@ async function boot() {
     app.duel = new Duel(app);
     app.duelPanel = new DuelPanel(app, app.duel);
     installDuelBridge(app, app.duel);
+    app.framework.attachDuel(app.duel);
+    installFrameworkBridge(app, app.framework);
+
+    // Project Genesis — Persistent Elemental World State Engine, Biome Triad
+    // versioned adapter, castable bridge, GPU ground mirror & debug tools.
+    const genesisProfile = resolveDeviceProfile(navigator);
+    const genesisEngine = createWorldStateEngine({
+      biomeId: 'arena',
+      maxCells: genesisProfile.maxCells
+    });
+    const genesisAdapter = createBiomeTriadAdapter(genesisEngine);
+    const genesisBridge = new CastableWorldBridge({
+      manager: app.combat.manager,
+      engine: genesisEngine
+    });
+    app.catalyst = new CombatWorldBridge({
+      manager: app.combat.manager, world: genesisEngine, genesisBridge,
+      presentation: new ReactionPresentation(app.scene),
+      generation: id => app.combat._dummyGenerations.get(app.combat._byId.get(id)) ?? 0,
+      targetable: id => {
+        if (!app.combat._expansionTargetable(id)) return false;
+        const duel = app.duel;
+        if (duel?.mode !== 'duel' || !duel.round) return true;
+        const side = id === 'caster' ? 'player' : id === duel.ownerId ? 'wizard' : null;
+        return !side || (!duel.round.over && duel.round.since[side] >= duel.round.grace);
+      }
+    });
+    const genesisRecorder = new ReplayRecorder(genesisEngine);
+    const genesisOverlay = new WorldStateOverlay(genesisEngine, { device: navigator });
+    app.ground.attachWorldState(genesisOverlay);
+    const genesisPanel = new WorldStateDebugPanel({
+      app,
+      engine: genesisEngine,
+      overlay: genesisOverlay,
+      adapter: genesisAdapter,
+      recorder: genesisRecorder,
+      bridge: genesisBridge
+    });
+    genesisPanel.buildEditor(app.editor.gui);
+    app.worldState = {
+      engine: genesisEngine,
+      adapter: genesisAdapter,
+      bridge: genesisBridge,
+      overlay: genesisOverlay,
+      recorder: genesisRecorder,
+      panel: genesisPanel,
+      tractionAt: (x, z) => genesisEngine.tractionAt(x, z),
+      update: (dt, raw) => {
+        if (!app.combat.enabled) genesisBridge.step(dt);
+        genesisPanel.update(raw);
+      },
+      reset: () => {
+        genesisEngine.reset(genesisEngine.biomeId);
+        genesisOverlay.sync(app.character?.position?.x ?? 0, app.character?.position?.z ?? 0, true);
+      },
+      dispose: () => {
+        genesisBridge.dispose();
+        app.ground.attachWorldState(null);
+        genesisOverlay.dispose();
+        genesisPanel.dispose();
+      }
+    };
+    installWorldStateBridge(app, app.worldState);
+    app.reactionLab = installReactionLab(app);
+    // Project Metamorphosis — the Mutation Laboratory, and opt-in live mutation
+    // of arena casts (off unless the Lab attaches it or ?metamorphosis=1).
+    const [{ installMetamorphosisLab }, { installLiveMetamorphosis }, { CASTABLES }, { createGenomeRegistry }] = await Promise.all([
+      import('./metamorphosis/lab.js'),
+      import('./metamorphosis/live.js'),
+      import('./metamorphosis/data/castables.js'),
+      import('./metamorphosis/genome.js')
+    ]);
+    const mutationRegistry = createGenomeRegistry(CASTABLES);
+    app.metamorphosis = installLiveMetamorphosis(app, { registry: mutationRegistry });
+    app.mutationLab = installMetamorphosisLab(app, { registry: mutationRegistry, live: app.metamorphosis });
+    const metaParams = new URLSearchParams(location.search);
+    const foundry = document.createElement('button');
+    foundry.className = 'catalyst-launch';
+    foundry.type = 'button';
+    foundry.textContent = 'Foundry';
+    foundry.setAttribute('aria-haspopup', 'dialog');
+    foundry.onclick = async () => {
+      foundry.disabled = true;
+      try {
+        (await import('./foundry/editor.js')).openFoundry();
+        const dialog = document.querySelector('dialog.df');
+        if (dialog) {
+          // Keep the hidden arena from simulating or submitting frames under the editor.
+          app.stop();
+          dialog.addEventListener('close', () => app.start(), {once:true});
+        }
+        if (dialog && window.parent !== window) {
+          const notify = open => window.parent.postMessage({matrix:'foundry', open}, location.origin);
+          notify(true);
+          dialog.addEventListener('close', () => notify(false), {once:true});
+        }
+      }
+      finally { foundry.disabled = false; }
+    };
+    labDock().append(foundry);
+    if (metaParams.get('foundry') === '1') foundry.click();
+    if (metaParams.get('metamorphosis') === '1') app.metamorphosis.enable((metaParams.get('mutations') ?? '').split(',').filter(Boolean));
+    if (metaParams.get('sovereignty') === '1') {
+      app.territory = (await import('./sovereignty/arena.js')).installArena(app);
+      window.matrix.territory = app.territory;
+    }
+    window.matrix.metamorphosis = {
+      enable: ids => app.metamorphosis.enable(ids),
+      disable: () => app.metamorphosis.disable(),
+      state: () => app.metamorphosis.state(),
+      lab: app.mutationLab
+    };
+    // Compile and load everything in idle time so the first Cast never waits.
+    window.matrix.warmup = () => ({ ...app.warmup });
+    app.warmEverything();
+    // The framework kit compiles every live castable in idle time, after the
+    // balance data (if the compiler takes it) is in.
+    // presets/balance.json sits two levels up only in the staged site (site/packs/sandbox/);
+    // the bare dev server has no presets folder, so the kit builds on compiler defaults there.
+    const staged = /\/packs\/sandbox\//.test(location.pathname);
+    setTimeout(() => (staged ? app.framework.loadBalance() : Promise.resolve()).finally(() => app.framework.buildKit()), 1500);
   } catch (error) {
     console.error('[boot] failed to start', error);
     new LoadingScreen().fail(

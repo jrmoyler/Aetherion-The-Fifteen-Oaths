@@ -396,6 +396,7 @@ const BRASS_FRAGMENT = /* glsl */ `
     color += uGhost * rim * uGhostGlow * flick * uGlobalGlow;
     color += uRevealColor * rv.y * 4.0 * uGlobalGlow;
 
+    color *= mix(vec3(.71,.57,.35),vec3(1.10),clamp(rings * .43 + rim * .59 + rv.y,0.0,1.0));
     gl_FragColor = vec4(color, 1.0);
   }
 `;

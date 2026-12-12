@@ -538,9 +538,14 @@ const PILLAR_FRAGMENT = /* glsl */ `
     // Clock-hand stripes running down the column, faster at the base.
     float stripes = pow(max(0.0, sin(vUv.x * 6.2831853 * 12.0 + vUv.y * 4.0)), 8.0);
     float ends = smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.4, 1.0, vUv.y));
-    float a = (0.2 + edge + stripes * 0.3) * ends * uPower;
+    // Twelve bright hour marks descend in staggered rows. Open gaps
+    // between the hands keep the landing dial visible through the pillar.
+    float sector = floor(fract(vUv.x) * 12.0);
+    float ticks = fract(vUv.y * 7.0 + mod(sector, 3.0) / 3.0 + uPower * 0.8);
+    float segments = 1.0 - smoothstep(0.38, 0.58, ticks);
+    float a = (0.065 + edge * 0.38 + stripes * (0.21 + 0.66 * segments)) * ends * uPower;
     if (a < 0.003) discard;
-    vec3 col = mix(uShadow, uColor, clamp(1.2 - vUv.y + stripes * 0.3, 0.0, 1.0));
+    vec3 col = mix(uShadow, uColor, clamp(0.48 - vUv.y * 0.28 + stripes * 0.58, 0.0, 1.0));
     gl_FragColor = vec4(col * uGlow * uGlobalGlow, clamp(a, 0.0, 1.0));
   }
 `;

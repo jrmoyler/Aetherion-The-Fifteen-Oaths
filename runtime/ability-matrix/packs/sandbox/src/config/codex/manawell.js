@@ -32,7 +32,7 @@ export default {
     zoneRadius: 4.7, // circle radius for zone casts, metres
 
     /* --- light --- */
-    lightColor: '#5f77f2',
+    lightColor: '#a67eb4',
     lightIntensity: 10.4, // the glow riding the cast
     lightRadius: 11,
     lightFlicker: 0.45, // 0..1 how much it shimmers
@@ -71,18 +71,18 @@ export default {
 
     /* --- 3 · the ground --- */
     groundWidth: 9, // footprint width, metres
-    groundGlow: 1.4,
+    groundGlow: 0.78,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
+    groundOpacity: 1.08, // strength of the field
     groundLand: 0.32, // seconds the field takes to land out to the rim after the beat
-    groundHeat: 1.5, // how hot the fresh field and its landing lip glow, cooling through the fade
+    groundHeat: 0.65, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.12, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
     groundTelegraph: 0.32, // how strongly the footprint shows before the beat
-    groundStain: 0.9, // strength of the residue decal left at the beat
+    groundStain: 0.68, // strength of the residue decal left at the beat
     groundStainReach: 1.05, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#5f77f2',
-    colorGroundB: '#071455',
-    colorGroundStain: '#24143a', // the dark tone the floor is stained toward
+    colorGroundA: '#c09ce0',
+    colorGroundB: '#26303a',
+    colorGroundStain: '#211d36', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
     detailCount: 18, // pieces thrown (max 48)
@@ -101,7 +101,7 @@ export default {
     colorDetailC: '#071455',
 
     /* --- 5 · hero rig --- */
-    heroSize: 2, // scale of the hero rig, metres per authored unit
+    heroSize: 1.52, // scale of the hero rig, metres per authored unit
     heroReach: 0.7, // ring rigs: share of the circle radius they span
     heroLift: 1.65, // how far the rig rises, drops or arcs, metres
     heroSpin: 0.5, // how fast the rig turns, × body spin
@@ -113,7 +113,7 @@ export default {
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroFit: 0.72, // mass rigs grow to at least this share of the circle radius (heroSize is the floor)
     colorHeroA: '#b7c3ff',
-    colorHeroB: '#5f77f2',
+    colorHeroB: '#a67eb4',
     colorHeroC: '#071455',
 
     /* --- 6 · shed --- */
@@ -156,21 +156,21 @@ export default {
 
     /* --- 8 · the beat --- */
     impactShake: 0.44, // camera punch on the beat
-    impactFlash: 0.16, // screen flash on the beat
+    impactFlash: 0.06, // screen flash on the beat
     colorFlash: '#b7c3ff',
     burstRadius: 3.8, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.3, // strength of the burst shell; matter keeps it low and hits with debris instead
+    burstOpacity: .042, // strength of the burst shell; matter keeps it low and hits with debris instead
     impactChips: 4, // fragments thrown up and out on the beat
     impactDust: 4, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#fff6d8',
-    colorBurstB: '#5f77f2',
-    colorBurstC: '#071455',
+    colorBurstA: '#f7c4d9',
+    colorBurstB: '#a67eb4',
+    colorBurstC: '#211d36',
     shockRadius: 6.5, // decal size, metres
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
-    colorShockA: '#5f77f2',
-    colorShockB: '#fff6d8',
+    shockRing: 0.22, // strength of the thin shock ring on the beat (0 = none)
+    colorShockA: '#504064',
+    colorShockB: '#a67eb4',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)

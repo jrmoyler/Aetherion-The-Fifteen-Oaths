@@ -172,7 +172,7 @@ const LANCE_FRAGMENT = /* glsl */ `
     vec3 murk = mix(uColorD, uColorC, smoothstep(-0.45, 0.55, flow * uShaderIntensity));
 
     // Light runs down the troughs of the flutes, in beads.
-    float trough = smoothstep(0.15, -0.85, vGroove);
+    float trough = (1.0 - smoothstep(-0.85, 0.15, vGroove));
     float beads = 0.55 + 0.45 * sin(d * 7.0 + uFlow * 5.0 + vAng);
     float tip = pow(smoothstep(0.78, 1.0, vS), 2.0);
 
@@ -1056,6 +1056,7 @@ const GEYSER_FRAGMENT = /* glsl */ `
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     alpha *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (alpha < 0.004) discard;
+    col *= mix(vec3(.54,.63,.29),vec3(1.12),clamp(vein * .83 + fres * .34 + spec,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(alpha, 0.0, 1.0));
   }
 `;

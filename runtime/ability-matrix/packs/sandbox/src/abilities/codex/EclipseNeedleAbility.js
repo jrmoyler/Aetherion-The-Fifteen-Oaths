@@ -492,11 +492,14 @@ export class EclipseNeedleAbility extends Ability {
     _emit.size = c.sparkSize * 1.2;
     _emit.life = c.sparkLife * 1.4;
     this.sparks.emit(Math.round(c.impactSparks * g.particleCount), _emit);
-    _emit.speed = 1.5;
-    _emit.size = c.smokeSize * 1.4;
-    _emit.life = c.smokeLife;
+    // Totality is a hole in the light: a heave of black ink thrown outward
+    // and held, so the burst reads as darkness spreading, not a flash.
+    _emit.speed = 3.2;
+    _emit.speedVariance = 0.6;
+    _emit.size = c.smokeSize * 2.1;
+    _emit.life = c.smokeLife * 1.5;
     _emit.spin = 0.6;
-    this.smoke.emit(Math.round(24 * g.particleCount), _emit);
+    this.smoke.emit(Math.round(110 * g.particleCount), _emit);
 
     this.ctx.shake.add(c.impactShake * power, 1 / Math.max(0.05, c.shakeDuration), 20);
     this.ctx.flash.trigger(getColor(c.colorFlash), c.impactFlash * power);

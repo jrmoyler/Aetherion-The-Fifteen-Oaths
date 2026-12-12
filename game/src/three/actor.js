@@ -14,6 +14,8 @@ export class Actor {
     this.id = st.id;
     this.kind = KIND[st.k] ?? st.kind ?? 'player';
     this.isSelf = !!opts.isSelf;
+    this.actionTime = opts.actionTime ?? (() => performance.now() / 1000);
+    this.predictedCasts = this.isSelf ? new Map() : null;
     this.name = st.name ?? '';
     this.oath = st.oath ?? 'oath-11';
     this.cls = st.cls ?? 'ninja';
@@ -63,8 +65,11 @@ export class Actor {
    */
   playAnim(name, opts = {}) {
     if (!this.body) return;
-    const now = performance.now() / 1000;
+    const now = this.actionTime();
     this.lastActionAt = now;
+    if (this.predictedCasts && Number.isInteger(opts.slot) && opts.slot >= 0 && opts.ability) {
+      this.predictedCasts.set(opts.slot, { ability: opts.ability.id, at: now });
+    }
     const an = this.body.animator;
     const has = an.has ? n => an.has(n) : () => true;
     let clip = name;
@@ -77,10 +82,28 @@ export class Actor {
       // ability itself is unknown.
       if (!opts.ability && this.kind === 'mob') clip = has('attack') ? 'attack' : clip;
     }
+    if (clip === 'cast_channel') this.channelSlot = opts.slot;
     an.playAnim(clip, opts);
     this.lastMove = clip;
     if (isStrike(clip) && this.alive !== false) this.lungeFor(clip, opts.target);
   }
+  // The combat module owns predicted releases. A matching network echo must
+  // not retrigger a combo step, even after a long pause or a delayed release.
+  predictedCast(event) {
+    const cast = this.predictedCasts?.get(event.slot);
+    return !!cast && cast.ability === event.ability && this.actionTime() - cast.at < 2.5;
+  }
+
+  interruptCast(slot) {
+    this.predictedCasts?.delete(slot);
+    if (this.channelSlot != null && slot != null && slot !== this.channelSlot) return;
+    this.channelSlot = null;
+    this.castUntil = 0;
+    this.castAnim = null;
+    const animator = this.body?.animator;
+    if (animator?.channel || animator?.action === 'cast_channel') animator.clearActions?.(.08);
+  }
+
   lungeFor(clip, target) {
     const body = this.body; if (!body) return;
     const t = target?.position ?? target ?? null;

@@ -1,3 +1,4 @@
+import { SOVEREIGN_ART, sculptPhase, sovereignPalettes } from './SovereignArt.js';
 import {
   addMotes,
   bindVfx,
@@ -31,10 +32,11 @@ import {
  * real damage radius, so the surface ends exactly where the hit does.
  */
 export const STANCE_PHASES = Object.freeze(['anticipation', 'block', 'reversal', 'finisher']);
-export const STANCE_PHASE_ELEMENTS = Object.freeze(['fire', 'frost', 'storm', 'water', 'earth', 'force']);
+export const STANCE_PHASE_ELEMENTS = Object.freeze(['fire', 'frost', 'storm', 'water', 'earth', 'force', ...Object.keys(SOVEREIGN_ART)]);
 
 /** Core / edge colours of each element's phase surfaces. */
 export const STANCE_PHASE_PALETTE = Object.freeze({
+  ...sovereignPalettes,
   fire: ['#ff822d', '#ffd27a'],
   frost: ['#afeaff', '#ffffff'],
   storm: ['#baa9ff', '#f2ecff'],
@@ -61,6 +63,10 @@ export function createStancePhaseSurface(element, phase) {
   if (!STANCE_PHASE_ELEMENTS.includes(element) || !STANCE_PHASES.includes(phase)) throw new Error('Unknown stance phase');
   const b = new FormBuilder();
   const count = COUNT[phase], radius = RADIUS[phase], height = HEIGHT[phase];
+  if (SOVEREIGN_ART[element]) {
+    sculptPhase(b, element, Math.round(count / 2), radius, height);
+    return b.build(`stance-phase:${element}:${phase}`);
+  }
   const faceted = element === 'frost' || element === 'earth' || element === 'force';
   for (let k = 0; k < count; k++) {
     const angle = (k * TAU) / count;
@@ -134,6 +140,9 @@ export function addStancePhaseSurface(v, group, element, phase) {
   hero.name = key;
   hero.renderOrder = 5;
   bindVfx(v, hero, 'stance', { role: 'surface', life, seed: STANCE_PHASES.indexOf(phase) });
+  // The bespoke opaque relief carries the release silhouette. This surface
+  // remains its lower, luminous footprint.
+  if (phase === 'finisher') hero.userData.vfx.fade = 0.28;
   addMotes(v, group, 'stance', points, pointMat, { name: points, life, seed: 1 });
   addMotes(v, group, 'stance', points, burstMat, { name: `${points}:beat`, life, seed: 2, outro: phase !== 'anticipation' });
   return true;

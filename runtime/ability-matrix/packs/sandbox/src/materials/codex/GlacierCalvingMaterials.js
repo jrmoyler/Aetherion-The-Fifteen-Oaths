@@ -185,6 +185,7 @@ const ICE_FRAGMENT = /* glsl */ `
       col += uColorCrack * crack * uCrackGlow * (0.75 + 0.25 * sin(uTime * 20.0 + m.x * 4.0)) * uGlobalGlow;
     }
 
+    col *= mix(vec3(.43,.66,.84),vec3(1.04),clamp(firn * .49 + cap * .44 + F * .32,0.0,1.0));
     gl_FragColor = vec4(col, 1.0);
   }
 `;

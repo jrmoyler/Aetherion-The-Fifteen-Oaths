@@ -1,3 +1,4 @@
+import { storyHeading } from '../ui/questNavigation.js';
 // Arrival is rendered in the live world. No video, image planes, or disconnected scene.
 import * as THREE from 'three';
 import { OATH_BY_ID } from '../../../shared/oaths.js';
@@ -102,11 +103,11 @@ export async function playArrival(ctx, character, { signal, duration = ARRIVAL_S
   if (previousArrival) { previousArrival.cancel(); await previousArrival.closed; }
   const oath = OATH_BY_ID[character?.oath], player = ctx.actors?.player;
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!oath || !player || reduced || ctx.params?.get('nointro') === '1' || signal?.aborted) { if (ctx.actors?.orbit) ctx.actors.orbit.intro = null; return { reason: signal?.aborted ? 'aborted' : 'bypassed' }; }
+  if (!oath || !player || reduced || ctx.actors?.orbit?.reducedMotion || ctx.params?.get('nointro') === '1' || signal?.aborted) { if (ctx.actors?.orbit) ctx.actors.orbit.intro = null; return { reason: signal?.aborted ? 'aborted' : 'bypassed' }; }
   const orbit = ctx.actors.orbit, camera = ctx.camera, wasEnabled = ctx.input?.padCaptureReason?.enabled ?? false;
   const previousFocus = document.activeElement, ui = document.getElementById('ui'), priorInert = ui?.inert;
   const restore = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov };
-  const yaw = Math.atan2(oath.center[0] - player.position.x, oath.center[1] - 43 - player.position.z);
+  const yaw = storyHeading(player.position, ctx.ui?.state?.quests) ?? Math.atan2(oath.center[0] - player.position.x, oath.center[1] - 43 - player.position.z);
   const plan = arrivalPlan(oath, player.position, yaw, Math.max(.1, duration));
   const effect = createCovenantEffect(oath, plan.hero, ctx.quality?.name);
   const overlay = overlayFor(oath), cleanup = [];

@@ -70,7 +70,7 @@ export default {
     archSeamGlow: 1, // glow of the cracks and runes in the stone
     archRunes: 1, // strength of the rune bands marching along the frame
     archGloss: 0.8, // specular sheen of the stone
-    archColor: '#221b33', // the stone itself
+    archColor: '#3a2c49', // the stone itself
     waveTime: 0.55, // seconds a strike wave takes to run caster → front
 
     /* ================================================================ */
@@ -93,7 +93,7 @@ export default {
     weaveDensity: 6, // threads across the corridor
     weaveThread: 0.05, // thread thickness (fraction of a cell)
     weaveGlow: 0.6, // thread brightness (the weave rides on the filled field)
-    fieldGlow: 1.3, // emissive gain of the filled bent-space field
+    fieldGlow: 0.87, // emissive gain of the filled bent-space field
     fieldFlow: 0.6, // how fast its bands drag toward the front
     rimGlow: 1, // the crushed lip along the capsule edge
     waveWidth: 0.45, // metres of the strike wave's bright front
@@ -133,7 +133,7 @@ export default {
     /* ================================================================ */
     compressionScale: 1, // compression ring size
     compressionDuration: 0.5, // seconds a compression wave runs
-    compressionGlow: 1, // emissive gain
+    compressionGlow: 0.82, // emissive gain
     contactScale: 1.3, // contact rosette size, × zoneRadius
     contactDuration: 0.6, // seconds a rosette lasts
     contactGlow: 1.2, // rosette, burst and decal strength
@@ -142,12 +142,12 @@ export default {
     weightFall: 0.22, // seconds it takes to land (burst + crack on landing)
     weightLinger: 1.4, // seconds it settles, sinks and dissolves
     weightSink: 0.55, // how far it sinks into the floor, × its size
-    weightGlow: 1.4, // its seams' flare on landing
+    weightGlow: 0.98, // its seams' flare on landing
     weightShake: 0.12, // trauma on each landing (× explosionIntensity)
     threadLength: 7, // metres of warp thread the weight hangs from
     threadWidth: 0.05, // its radius, metres
     threadSnap: 0.35, // seconds it takes to snap and whip away after landing
-    threadGlow: 1.2, // its brightness
+    threadGlow: 0.75, // its brightness
 
     /* ================================================================ */
     /* 6 · THE LENS — screen-space pull toward the spine                 */
@@ -190,6 +190,35 @@ export default {
     // Four-stop ramp: core (white-hot) → tint → body (saturated) → deep (voidColor).
     gravityColor: '#7b4fe0', // body: bent space, saturated violet
     tintColor: '#c4a8ff', // tint: the pale violet between body and core
-    coreColor: '#f7f1ff' // core: the light the weft carries
+    coreColor: '#f7f1ff', // core: the light the weft carries
+
+    /* --- gravity signature: the bent-space layer every gravity cast shares --- */
+    gsWell: 1, // sheet strength, 0..1
+    gsRadius: 2.6, // sheet radius for line casts, metres
+    gsReach: 1.2, // sheet reach x zone radius
+    gsDepth: 0.7, // metres the sheet sags
+    gsThroat: 0.3, // funnel throat
+    gsBowl: 0.55, // bowl vs funnel
+    gsPit: 0, // black pit radius, 0 = none
+    gsRings: 9, // grid rings
+    gsSpokes: 24, // grid spokes
+    gsLine: 0.011, // grid line width
+    gsGlow: 2, // grid brightness
+    gsFlow: 0.5, // inward flow, rings/s
+    gsTwist: 0.7, // spiral wind per s
+    gsLens: 0.9, // warp strength
+    gsRing: 0.55, // Einstein ring brightness, 0 = none
+    gsRingSize: 1.2, // ring half-size, metres
+    gsRingHeight: 1, // ring height, metres
+    gsCore: 0, // black core 0..1
+    gsDisc: 0, // accretion band 0..1
+    gsPull: 40, // infall streaks per second
+    gsPullSpeed: 4.5, // infall speed m/s
+    gsPullSize: 0.06, // infall streak width
+    gsDebris: 9, // infall chips per second
+    gsColorA: '#fff6dc', // white-hot
+    gsColorB: '#f0cf84', // pale gold tint
+    gsColorC: '#7b4ce0', // violet body
+    gsColorD: '#0b0720' // deep
   }
 };

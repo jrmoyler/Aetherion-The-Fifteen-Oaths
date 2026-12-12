@@ -33,10 +33,10 @@ export default {
 
     /* --- light --- */
     lightColor: '#493be3',
-    lightIntensity: 5.6, // the glow riding the cast
+    lightIntensity: 2.2, // the glow riding the cast (low: the null point eats light)
     lightRadius: 11,
     lightFlicker: 0.25, // 0..1 how much it shimmers
-    impactLight: 6.6, // extra light on the beat, decays on its own
+    impactLight: 2.5, // extra light on the beat, decays on its own
 
     /* --- 0 · the hand --- */
     handForward: 0.55, // metres in front of the caster the hand is
@@ -53,7 +53,7 @@ export default {
     height: 3.05, // how tall the body stands, metres
     sweep: 1.45, // lateral reach, metres
     lean: 0.65, // how far the body opens on the beat
-    bodyOpacity: 0.2,
+    bodyOpacity: 0, // the template funnel: off, the null point carries the read
     edgeGlow: 0.71,
     softFade: 0.4, // soft intersection with the floor and bodies, metres
     bodyGlow: 0.22,
@@ -62,10 +62,10 @@ export default {
     colorA: '#493be3',
     colorB: '#e6e0ff',
     colorC: '#050416',
-    lensWarp: 1.36, // strength of the distortion it writes
+    lensWarp: 0, // strength of the distortion it writes
 
     /* --- 2 · the voice --- */
-    voiceOpacity: 0.5, // strength of the second placement
+    voiceOpacity: 0, // strength of the second placement (off)
     colorVoiceA: '#493be3',
     colorVoiceB: '#e6e0ff',
 
@@ -73,19 +73,19 @@ export default {
     groundWidth: 9, // footprint width, metres
     groundGlow: 1.4,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
+    groundOpacity: 0, // strength of the field (off: the drained floor is the ground)
     groundLand: 0.32, // seconds the field takes to land out to the rim after the beat
     groundHeat: 1.5, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
     groundTelegraph: 0.32, // how strongly the footprint shows before the beat
-    groundStain: 0.9, // strength of the residue decal left at the beat
+    groundStain: 0.6, // strength of the residue decal left at the beat
     groundStainReach: 1.05, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#493be3',
+    colorGroundA: '#1a1540',
     colorGroundB: '#050416',
     colorGroundStain: '#050308', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
-    detailCount: 18, // pieces thrown (max 48)
+    detailCount: 0, // pieces thrown (max 48) — off
     detailSize: 0.6, // mean piece size, metres
     detailSizeJitter: 0.35, // ± fraction of that
     detailSpread: 0.8, // reach of the pieces, × the cast reach
@@ -108,7 +108,7 @@ export default {
     heroSwing: 1, // how far the rig folds its parts, × authored swing
     heroGlow: 0.77, // rim light on the rig
     heroEdge: 1.2, // light along the rig arrises
-    heroOpacity: 0.9, // how solid the rig is
+    heroOpacity: 0, // how solid the rig is — off: the grid-faceted funnel read as a wireframe
     heroDeep: 0.75, // 0..1 how far the rig falls from body to deep tone across its form (colour depth)
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroFit: 0.72, // mass rigs grow to at least this share of the circle radius (heroSize is the floor)
@@ -117,16 +117,16 @@ export default {
     colorHeroC: '#050416',
 
     /* --- 6 · shed --- */
-    dustRate: 96, // puffs per second
+    dustRate: 40, // puffs per second, pulled in along the floor
     dustSize: 0.22,
     dustSpeed: 3.5,
     dustLife: 0.8,
     dustOpacity: 0.55,
-    colorDustA: '#6a5cff',
+    colorDustA: '#3a3266',
     colorDustB: '#493be3',
     colorDustC: '#050416',
     colorDustD: '#1a140e',
-    streakRate: 81, // sparks per second
+    streakRate: 0, // sparks per second (the null point draws its own)
     streakSize: 0.045,
     streakSpeed: 8,
     streakLife: 0.35,
@@ -135,7 +135,7 @@ export default {
     colorStreakB: '#6a5cff',
     colorStreakC: '#493be3',
     colorStreakD: '#493be3',
-    chipRate: 14.4, // fragments per second
+    chipRate: 0, // fragments per second
     chipSize: 0.08,
     chipSpeed: 6,
     chipLife: 0.7,
@@ -156,11 +156,11 @@ export default {
 
     /* --- 8 · the beat --- */
     impactShake: 0.55, // camera punch on the beat
-    impactFlash: 0.096, // screen flash on the beat
+    impactFlash: 0.02, // screen flash on the beat
     colorFlash: '#6a5cff',
     burstRadius: 3.5, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.3, // strength of the burst shell; matter keeps it low and hits with debris instead
+    burstOpacity: 0, // strength of the burst shell; matter keeps it low and hits with debris instead
     impactChips: 4, // fragments thrown up and out on the beat
     impactDust: 10, // dust puffs rolled out along the floor on the beat
     colorBurstA: '#e6e0ff',
@@ -168,9 +168,9 @@ export default {
     colorBurstC: '#050416',
     shockRadius: 6.5, // decal size, metres
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
-    colorShockA: '#493be3',
-    colorShockB: '#e6e0ff',
+    shockRing: 0, // strength of the thin shock ring on the beat (0 = none)
+    colorShockA: '#120e28',
+    colorShockB: '#2a2450',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)
@@ -195,6 +195,49 @@ export default {
     markRimGlow: 1.12, // rim light on a marked body
     colorMarkEdge: '#6a5cff',
     markEdgeGlow: 1.82, // brightness of the marked edge
-    markEdgeWidth: 0.05 // width of the marked edge
+    markEdgeWidth: 0.05, // width of the marked edge
+
+    /* --- 12 · the null point (the signature) --- */
+    coreRadius: 1.05, // radius of the null point once it has opened, metres
+    coreSeed: 0.26, // its radius in flight, metres
+    coreHeight: 2.1, // metres over the eye it hangs at
+    coreArc: 1.1, // metres the throw arcs up
+    coreOpen: 0.35, // seconds after the beat it takes to open
+    coreSwell: 0.15, // how much it swells while it drinks, × its radius
+    collapseAt: 1.25, // seconds after the beat it collapses to a point
+    collapseTime: 0.22, // seconds the collapse takes
+    collapseShake: 0.35, // camera punch when it shuts
+    coreRim: 1.4, // the lensed rim at its edge
+    coreSwirl: 1, // how fast the rim's bands wind in
+    coreTrail: 220, // motes per second it drags in flight
+    coreOpacity: 1, // 0 hides it
+    colorCoreDeep: '#020106', // deep: the null point itself
+    colorCoreRim: '#6d5df0', // body: the swallowed light
+    colorCoreHot: '#d9d2ff', // core: the rim's hottest edge
+
+    /* --- 13 · the swallowed light --- */
+    haloReach: 2.3, // outer edge of the light being drawn in, × the core radius
+    haloGlow: 0.85, // its brightness
+    haloFlow: 1, // how fast it crawls in
+
+    /* --- 14 · the siphon --- */
+    siphonBase: 1.6, // radius of the column at the floor, metres
+    siphonNeck: 0.35, // radius where it meets the core, × the core radius
+    siphonRise: 0.4, // seconds it takes to climb to the core
+    siphonOpacity: 0.8, // how dense it is
+    siphonGlow: 1.8, // its threads
+    siphonFlow: 1, // how fast it winds up
+
+    /* --- 15 · the drained floor --- */
+    drainReach: 1.05, // radius the floor is drunk to, × the circle
+    drainTime: 0.6, // seconds the drain takes to spread to that
+    drainBand: 0.45, // width of the lifted light at the front, metres
+    drainGlow: 0.6, // its brightness while the null point drinks
+    drainKeep: 0.25, // how much of that light is left once it has shut
+    drainThreads: 1, // threads wound in across the black
+    drainFlow: 1, // how fast they crawl
+    drainOpacity: 1, // 0 hides the floor
+    drainPull: 70, // motes per second lifted off the floor into the core
+    colorDrainSkirt: '#0b0918' // the dark skirt round the drained floor
   }
 };

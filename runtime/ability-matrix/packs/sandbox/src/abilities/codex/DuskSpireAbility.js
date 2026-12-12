@@ -184,6 +184,8 @@ export class DuskSpireAbility extends Ability {
     this._hits = 0;
     this._echoed = false;
     this._struck = [];
+    this._tips = [];
+    this._tipLive = [];
     this._carried = [];
     this._parts = Array.from({ length: 12 }, () => ({ armed: true }));
     this._force = { impulse: 0, lift: 0, spin: 0 };
@@ -278,7 +280,13 @@ export class DuskSpireAbility extends Ability {
       _o.scale.set(w, top, w);
       _o.updateMatrix();
       this.columns.setMatrixAt(i, _o.matrix);
+      // Remember where the tip is: the stone exhales black smoke from it.
+      if (!this._tips[i]) this._tips[i] = new Vector3();
+      this._tips[i].copy(_focus).addScaledVector(_radial, ring - Math.sin(Math.max(0, lean)) * top * 0.15);
+      this._tips[i].y = Math.max(0.1, _o.position.y + top * 0.92);
+      this._tipLive[i] = rise > 0.7 && sink < 0.6 ? 1 : 0;
     }
+    this._inkPlumes(dt, n);
     this.columns.count = n;
     this.columns.instanceMatrix.needsUpdate = true;
     this.columns.visible = n > 0 && c.columnHeight > 0.01 && (committed || this.u > 0.02) && sink < 0.999;
@@ -365,6 +373,27 @@ export class DuskSpireAbility extends Ability {
     }
   }
 
+  /**
+   * The columns are not only stone: they drink the light, so the dark leaves
+   * them as smoke. A steady ink plume rises off each standing tip and curls
+   * away, which is what makes the spires read as shadow rather than rock.
+   */
+  _inkPlumes(dt, n) {
+    const c = settings[ID];
+    const g = settings.global;
+    let live = 0;
+    for (let i = 0; i < n; i++) live += this._tipLive[i] || 0;
+    if (!live) { this.inkEmitter.reset(); return; }
+    const k = Math.round(this.inkEmitter.tick(dt, 46 * live) * g.particleCount);
+    for (let j = 0; j < k; j++) {
+      const i = Math.floor(Math.random() * n);
+      if (!this._tipLive[i]) continue;
+      _dir.set((Math.random() - 0.5) * 0.5, 1, (Math.random() - 0.5) * 0.5);
+      this._fillEmit(this._tips[i], 0.14, _dir, 1.15, 0.5, 0.62, c.dustLife * 1.9, 0.5);
+      this.dust.emit(1, _emit);
+    }
+  }
+
   /** On the beat: each column cracks the floor at its foot and throws stone. */
   _erupt() {
     const c = settings[ID];
@@ -433,6 +462,7 @@ export class DuskSpireAbility extends Ability {
       softFade: 0.2
     });
     this.dustEmitter = new RateEmitter();
+    this.inkEmitter = new RateEmitter();
     this.streakEmitter = new RateEmitter();
     this.chipEmitter = new RateEmitter();
     this.moteEmitter = new RateEmitter();
@@ -461,6 +491,7 @@ export class DuskSpireAbility extends Ability {
     this._carried.length = 0;
     for (let i = 0; i < this._parts.length; i++) this._parts[i].armed = true;
     this.dustEmitter.reset();
+    this.inkEmitter.reset();
     this.streakEmitter.reset();
     this.chipEmitter.reset();
     this.moteEmitter.reset();

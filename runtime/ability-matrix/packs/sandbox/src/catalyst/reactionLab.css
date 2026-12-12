@@ -1,0 +1,73 @@
+.catalyst-launch, .catalyst-lab {
+  color: #e7f1f5;
+  font-family: var(--ui-font, system-ui,sans-serif);
+}
+.catalyst-launch {
+  /* Placed by the shared lab dock (ui/labDock.css), not positioned here. */
+  border: 1px solid #496171; border-radius: 6px; padding: 8px 14px;
+  color: #cff2ff; background: #101e2bdc; cursor: pointer;
+}
+.catalyst-lab {
+  width: min(1060px, 96vw); max-height: 92dvh; padding: 0; background: #101923;
+  border: 1px solid #425368; border-radius: 12px; overflow: auto; color-scheme: dark;
+}
+.catalyst-lab::backdrop { background: #03080fd9; }
+.catalyst-lab header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 22px; background: #152230; border-bottom: 1px solid #334657;
+}
+.catalyst-lab header small, .catalyst-lab .lab-metrics {
+  font: 11px/1.5 ui-monospace,monospace; color: #a5c7d8; letter-spacing: .06em;
+}
+.catalyst-lab h1 { margin: 3px 0 0; font-size: clamp(18px,2vw,26px); font-weight: 550; }
+.catalyst-lab h2 { margin: 12px 0 4px; font-size: 15px; font-weight: 600; }
+.catalyst-lab button, .catalyst-lab select, .catalyst-lab input {
+  background: #162331; color: #e4eff6; border: 1px solid #405362; border-radius: 5px; min-height: 36px;
+  font: inherit; font-size: 13px; padding: 5px 8px; min-width: 0;
+}
+.catalyst-lab button { cursor: pointer; }
+.catalyst-lab :focus-visible,.catalyst-launch:focus-visible { outline: 2px solid #86d5f3; outline-offset: 2px; }
+.catalyst-lab button:hover,.catalyst-lab button[aria-pressed="true"] { background:#243b4c;border-color:#7ca5bb; }
+.catalyst-lab [data-inject] { color:#071c25; font-weight:700; background:#9ed4e7;border-color:#c3eafb; }
+.catalyst-lab .lab-layout { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(210px,1fr); }
+.catalyst-lab .lab-work,.catalyst-lab .lab-settings { min-width:0; padding:14px 18px; }
+.catalyst-lab .lab-work { border-right: 1px solid #344352; }
+.catalyst-lab .lab-stage { display: grid; place-items:center; overflow:hidden; width:100%; aspect-ratio:1.95; min-height:128px; background:#0b1420; border:1px solid #35495c; }
+.catalyst-lab .lab-stage canvas { display:block; max-width:100%;max-height:100%; }
+.catalyst-lab .lab-transport,.catalyst-lab nav { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0 4px; }
+.catalyst-lab .lab-status,.catalyst-lab .lab-inspect p { color:#bbcad5; font-size:13px; margin:6px 0; overflow-wrap:anywhere; }
+.catalyst-lab .lab-inspect { min-height:145px; max-height:235px; overflow:auto; scrollbar-gutter:stable; border-top:1px solid #334454; margin-top:8px; padding:0 4px 6px; }
+.catalyst-lab .lab-inspect ol { list-style:none; margin:0; padding:0; }
+.catalyst-lab .lab-inspect li { border-left:2px solid #6fadc5; padding:4px 8px; margin:5px 0 5px calc(10px * var(--depth)); }
+.catalyst-lab .lab-inspect li strong,.catalyst-lab .lab-inspect li small { display:block; }
+.catalyst-lab .lab-inspect li strong {font-size:13px;}
+.catalyst-lab .lab-inspect li small { color:#a7bdca; overflow-wrap:anywhere; }
+.catalyst-lab pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; color:#c3d9e6; }
+.catalyst-lab .lab-pairs { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:4px; }
+.catalyst-lab .lab-pairs button { display:grid; text-align:left; }
+.catalyst-lab .lab-pairs span {color:#b7cbd7;font-size:12px;}
+.catalyst-lab .lab-settings label { display:grid; gap:4px; min-width:0; color:#c3d4df;font-size:12px; }
+.catalyst-lab .lab-row,.catalyst-lab .lab-fields { display:grid; grid-template-columns:1.4fr 1fr; gap:8px; margin:9px 0; }
+.catalyst-lab fieldset { border:0; border-block:1px solid #354657; padding:3px 0; margin:16px 0; }
+.catalyst-lab legend,.catalyst-lab summary { color:#dcebf3; font-size:14px; }
+.catalyst-lab summary {cursor:pointer;padding:8px 0;}
+@media(max-width:700px) {
+  .catalyst-lab {width:98vw;max-width:98vw;max-height:95dvh;}
+  .catalyst-lab header {padding:10px 14px;}
+  .catalyst-lab .lab-layout {display:flex; flex-direction:column;}
+  .catalyst-lab .lab-work,.catalyst-lab .lab-settings {padding:9px 12px;border:0;}
+  .catalyst-lab .lab-stage {aspect-ratio:2.35;}
+  .catalyst-lab .lab-inspect {min-height:70px;max-height:145px;}
+  .catalyst-lab button,.catalyst-lab input,.catalyst-lab select {min-height:40px;}
+}
+.catalyst-lab .lab-path {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center; margin:12px 0; column-gap:12px;}
+.catalyst-lab .lab-path div {position:relative;box-sizing:border-box;padding:5px 8px;border:1px solid #466273;border-radius:4px;background:#172b38;font-size:12px;}
+.catalyst-lab .lab-path div+div::before {content:'';position:absolute;background:#6d929e;height:1px;width:12px;right:100%;top:50%;}
+.catalyst-lab .lab-path small,.catalyst-lab .lab-path span {display:block;overflow-wrap:anywhere;}
+.catalyst-lab .lab-path small {font-size:10px;color:#a6c5d3;}
+.catalyst-lab .lab-tree,.catalyst-lab .lab-tree ul {list-style:none; margin:4px 0; padding-left:14px;}
+.catalyst-lab .lab-tree li {font-size:12px; padding-block:2px;}
+@media(pointer:coarse) {
+  .catalyst-launch,.catalyst-lab button,.catalyst-lab input,.catalyst-lab select,.catalyst-lab summary {min-height:44px;}
+  .catalyst-lab summary {display:list-item;padding-block:12px;}
+}

@@ -32,7 +32,7 @@ export default {
     zoneRadius: 4, // radius of the circle, metres — what the host can reach
 
     /* --- light --- */
-    lightColor: '#9fb4ff',
+    lightColor: '#7a58ff',
     lightIntensity: 6,
     lightRadius: 8,
     lightHeight: 2.2, // metres above the pool the light hangs once it is open
@@ -57,9 +57,9 @@ export default {
     poolRimGlow: 1.6,
     poolHeight: 0.016, // metres above the floor (no z-fighting)
     colorPoolDeep: '#020205',
-    colorPoolMid: '#0e1226',
-    colorPoolSwirl: '#28305a',
-    colorPoolRim: '#9fb4ff',
+    colorPoolMid: '#0b0716',
+    colorPoolSwirl: '#241450',
+    colorPoolRim: '#7a58ff',
 
     /* --- runes --- */
     runeRadius: 0.78, // × the pool radius
@@ -70,7 +70,7 @@ export default {
     runeIgnite: 0.7, // seconds for the runes to light round the ring
     runeSpin: 0.12, // radians/second the ring turns
     runeFlicker: 0.35, // 0..1 how much they waver
-    colorRune: '#cfdcff',
+    colorRune: '#b8a2ff',
 
     /* ================================================================ */
     /* 2 · THE WRAITHS                                                   */
@@ -80,9 +80,9 @@ export default {
     wraithScaleJitter: 0.18,
 
     /* --- shading --- */
-    bodyOpacity: 0.2, // the translucent body
+    bodyOpacity: 0.7, // the shade's body: dark cloak that eats the light, not a glow
     fresnelPower: 2.8, // how tight the rim is
-    rimGlow: 1.5, // brightness of the rim
+    rimGlow: 2.2, // brightness of the rim
     wispScale: 3.0, // wisp features down the cloak
     wispFlow: 1.2, // how fast they stream down it
     tatterDepth: 0.34, // how deep the ragged hem bites, fraction of the figure
@@ -99,10 +99,10 @@ export default {
     eyeHeight: 0.5, // metres above the figure's middle
     faceDark: 0.9, // how dark the hollow of the hood is
     softFade: 0.35,
-    colorA: '#9fb4ff', // the rim
-    colorB: '#ffffff', // the fray as a shade dissolves
-    colorBody: '#2a3870', // the body's haze
-    colorEye: '#d9f2ff',
+    colorA: '#8a68ff', // the rim
+    colorB: '#b8a2ff', // the fray as a shade dissolves
+    colorBody: '#120a28', // the body's haze
+    colorEye: '#e6dcff',
 
     /* --- the rise --- */
     riseDelay: 0.3, // seconds after the pool opens before the first shade claws up
@@ -150,9 +150,9 @@ export default {
     smokeTurbulence: 0.7,
     poolSmoke: 70, // puffs/second boiling off the pool
     vanishSmoke: 70, // puffs each shade becomes as it dissolves
-    colorSmokeA: '#2a3260',
-    colorSmokeB: '#121630',
-    colorSmokeC: '#07081a',
+    colorSmokeA: '#1e1340',
+    colorSmokeB: '#110a24',
+    colorSmokeC: '#080512',
     colorSmokeD: '#020208',
 
     /* ================================================================ */
@@ -169,10 +169,10 @@ export default {
     drainLifetime: 0.6,
     drainStretch: 0.5,
     drainGlow: 3.5,
-    colorMoteA: '#ffffff',
-    colorMoteB: '#cfdcff',
-    colorMoteC: '#6f84d8',
-    colorMoteD: '#151a3a',
+    colorMoteA: '#c2b0ff',
+    colorMoteB: '#a58aff',
+    colorMoteC: '#5a3acc',
+    colorMoteD: '#150a38',
 
     /* ================================================================ */
     /* 5 · THE DRAINING                                                  */
@@ -207,13 +207,13 @@ export default {
     hitBurst: 1.6, // pale shell where a shade passes through, metres
     hitLight: 1.8, // light punch per strike (× intensity)
     travelSmoke: 160, // puffs/second as the shadow creeps to the circle
-    colorBurstA: '#e4ecff',
-    colorBurstB: '#6f84d8',
-    colorBurstC: '#0c1028',
-    colorShockA: '#3a4a86',
-    colorShockB: '#cfdcff',
+    colorBurstA: '#b8a2ff',
+    colorBurstB: '#5a3acc',
+    colorBurstC: '#0c0620',
+    colorShockA: '#3a2a86',
+    colorShockB: '#a58aff',
     colorStainA: '#05060c', // the residue the pool leaves
-    colorStainB: '#3a4a86',
-    colorFlash: '#3a4a86'
+    colorStainB: '#3a2a86',
+    colorFlash: '#3a2a86'
   }
 };

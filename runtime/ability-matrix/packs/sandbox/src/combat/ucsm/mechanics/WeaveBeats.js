@@ -2,7 +2,7 @@ import { Color, Vector3 } from 'three';
 import { DecalType } from '../../../effects/GroundDecals.js';
 import { settings } from '../../../config/settings.js';
 import { getColor } from '../../../utils/color.js';
-import { WEAVE_LOOK } from './WeaveLook.js';
+import { WEAVE_LOOK, WEAVE_STYLES } from './WeaveLook.js';
 import { weaveStyle } from './WeaveHeroGeometry.js';
 
 /**
@@ -61,7 +61,7 @@ const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Palette keys per style, so a beat never builds a string. */
-const KEYS = Object.fromEntries(Object.keys(MARK).map((s) => [s, [`${s}B`, `${s}C`]]));
+const KEYS = Object.fromEntries(WEAVE_STYLES.map((s) => [s, [`${s}B`, `${s}C`]]));
 
 // The magnitudes of the cue being played (one scratch record, rewritten per beat).
 const _beat = { shake: 0, flash: 0, light: false, mark: 0, decay: 3 };
@@ -87,6 +87,8 @@ function magnitudes(cue) {
       b.mark = 1.3;
       return true;
     case 'weave-burst':
+      // Frequent direct crossings get a local mesh response only.
+      if (cue.weaveEffect === 'kindle' || cue.weaveEffect === 'rime') return false;
       b.light = true;
       if (cue.weaveEffect === 'chain') {
         b.shake = c.chainShake;

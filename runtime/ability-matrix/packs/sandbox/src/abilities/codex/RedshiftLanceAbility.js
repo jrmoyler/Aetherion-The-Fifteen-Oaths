@@ -15,6 +15,8 @@ import {
   createRedshiftLanceScarMaterial,
   createRedshiftLanceSpearMaterial
 } from '../../materials/codex/RedshiftLanceMaterials.js';
+import { DopplerWaves } from '../cosmic-identity/CosmicForms.js';
+import { CosmicStars, CosmicMode, addCosmicEditor, cosmicColors, makeBasis } from '../cosmic-identity/CosmicKit.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
 import { DecalType } from '../../effects/GroundDecals.js';
@@ -289,6 +291,18 @@ export class RedshiftLanceAbility extends Ability {
       m.receiveShadow = true;
       m.customDepthMaterial = m.material.userData.depth;
     }
+    // Cosmic identity (cast-local): doppler wavefronts round the lance and a
+    // stream of stars sliding tailward, both shifting from blue-white to red.
+    this.doppler = new DopplerWaves();
+    this.group.add(this.doppler.mesh);
+    this.starStream = new CosmicStars({ capacity: 700, mode: CosmicMode.STREAM, seed: 21 });
+    this.group.add(this.starStream.mesh);
+    this._dopplerColors = { hot: '#fff', blue: '#fff', body: '#fff', red: '#fff', deep: '#fff' };
+    this._starColors = {};
+    this._starBasis = makeBasis();
+    this._starA = new Vector3();
+    this._starB = new Vector3();
+    this._dopplerPhase = 0;
     this._lanceP = { len: 1, shift: 0, heat: 1, brk: 0, drift: 0, sink: 0, dissolve: 0, seed: 0 };
     this._headP = { len: 1, shift: 0, heat: 1, brk: 0, drift: 0, sink: 0, dissolve: 0, seed: 0 };
     this._lanceLen = 0;
@@ -378,6 +392,9 @@ export class RedshiftLanceAbility extends Ability {
     this._streamEmitter.reset();
     this.shaft.visible = false;
     this.head.visible = false;
+    this.doppler.hide();
+    this.starStream.hide();
+    this._dopplerPhase = 0;
     this.detail.hide();
     this.rig.hide();
     this.body.visible = false;
@@ -490,6 +507,8 @@ export class RedshiftLanceAbility extends Ability {
     if (full < 0.05) {
       this.shaft.visible = false;
       this.head.visible = false;
+      this.doppler.hide();
+      this.starStream.hide();
       return;
     }
     _span.divideScalar(full);
@@ -535,6 +554,55 @@ export class RedshiftLanceAbility extends Ability {
     this.head.quaternion.copy(_lq);
     const grow = committed ? 1 : Easing.outCubic(saturate(this.age / 0.12));
     this.head.scale.set(c.lanceHeadWidth * grow, c.lanceHeadWidth * grow, headLen);
+    this._cosmicLance(on, dissolve, committed, full, grow);
+  }
+
+  /** Doppler crests + star stream riding the stretching lance (presentation only). */
+  _cosmicLance(on, dissolve, committed, full, grow) {
+    const c = settings[ID];
+    const g = settings.global;
+    const fade = 1 - dissolve;
+    this._dopplerPhase += (1 / 30) * c.dopplerSpeed * (0.6 + 0.8 * this._shift);
+    const k = on ? fade * grow : 0;
+    const col = this._dopplerColors;
+    col.hot = c.dopplerColorHot;
+    col.blue = c.dopplerColorBlue;
+    col.body = c.dopplerColorBody;
+    col.red = c.dopplerColorRed;
+    col.deep = c.dopplerColorDeep;
+    this.doppler.update({
+      tail: _tail,
+      quaternion: _lq,
+      length: full,
+      radius: c.dopplerRadius * (0.6 + 0.4 * saturate(full / Math.max(0.5, c.lanceStretch))),
+      flare: c.dopplerFlare,
+      crests: c.dopplerCrests,
+      phase: this._dopplerPhase,
+      shift: this._shift,
+      opacity: c.dopplerOpacity * g.opacity * k,
+      dissolve
+    });
+    const b = this._starBasis;
+    // the stream's tube axes are perpendicular to the lance
+    b.x.set(1, 0, 0).addScaledVector(_span, -_span.x);
+    if (b.x.lengthSq() < 1e-4) b.x.set(0, 0, 1);
+    b.x.normalize();
+    b.y.crossVectors(_span, b.x).normalize();
+    this._starA.copy(_tail);
+    this._starB.copy(_tip);
+    this.starStream.update({
+      mode: CosmicMode.STREAM,
+      a: this._starA,
+      b: this._starB,
+      basis: b,
+      extent: [c.dopplerRadius * c.cosmicSpread * 1.2, 1, 0.2],
+      size: c.cosmicSize,
+      speed: 0.35 + 0.1 * c.dopplerSpeed,
+      count: c.cosmicStars * g.particleCount,
+      opacity: c.cosmicBright * g.opacity * k,
+      shift: Math.max(this._shift, c.cosmicShift),
+      colors: cosmicColors(c, this._starColors)
+    });
   }
 
   /** The head plunges into the floor: a red spray back up the line, chips, a crack. */
@@ -1125,9 +1193,13 @@ export class RedshiftLanceAbility extends Ability {
     this.trail.hide();
     this.shaft.visible = false;
     this.head.visible = false;
+    this.doppler.hide();
+    this.starStream.hide();
   }
 
   dispose() {
+    this.doppler.dispose();
+    this.starStream.dispose();
     this.shaftGeometry.dispose();
     this.headGeometry.dispose();
     this.shaftMaterial.dispose();
@@ -1381,6 +1453,19 @@ export function buildEditor(gui, c, Editor) {
   R(lance, c, 'plungeChips', 0, 120, 1, 'plunge chips');
   R(lance, c, 'plungeDust', 0, 120, 1, 'plunge dust');
   R(lance, c, 'plungeCrack', 0, 4, 0.05, 'plunge crack (m)');
+
+  const dop = folder.addFolder('16 · Doppler crests');
+  R(dop, c, 'dopplerOpacity', 0, 2, 0.01, 'shown');
+  R(dop, c, 'dopplerRadius', 0.1, 3, 0.01, 'radius (m)');
+  R(dop, c, 'dopplerFlare', 0, 4, 0.01, 'flare behind the head');
+  R(dop, c, 'dopplerCrests', 2, 40, 1, 'crests');
+  R(dop, c, 'dopplerSpeed', -8, 8, 0.05, 'crest speed');
+  dop.addColor(c, 'dopplerColorHot').name('head, hot');
+  dop.addColor(c, 'dopplerColorBlue').name('blueshift');
+  dop.addColor(c, 'dopplerColorBody').name('violet');
+  dop.addColor(c, 'dopplerColorRed').name('redshift');
+  dop.addColor(c, 'dopplerColorDeep').name('deep');
+  addCosmicEditor(folder, c, Editor, '17 · Star stream');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

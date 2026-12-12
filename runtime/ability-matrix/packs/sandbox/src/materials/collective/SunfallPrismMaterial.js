@@ -151,7 +151,9 @@ const GLASS_FRAGMENT = /* glsl */ `
     vec3 color = mix(through, refl, fres);
     color += fire;
     color += uColorRim * edge * (0.8 + uCharge) * uGlobalGlow;
-    color += uColorRim * uCharge * (0.5 + 0.5 * (1.0 - ndv)) * uGlobalGlow;
+    // Keep the charged glass face coloured while the thin bevels flare.
+    color += mix(uColorDeep, uColorRim, 0.32) * uCharge
+           * (0.05 + 0.28 * pow(1.0 - ndv, 2.0)) * uGlobalGlow;
 
     float alpha = clamp(uOpacity + fres * 0.45 + edge * 0.6 + uCharge * 0.3, 0.0, 1.0) * uFade;
     if (alpha < 0.004) discard;
@@ -372,7 +374,7 @@ export function createPrismBeamMaterial(role = 'spectral') {
       u.uRadiusTarget.value = c.shaftRadius;
       u.uColor.value.copy(getColor(c.colorSun));
       u.uColorCore.value.copy(getColor(c.colorSun));
-      u.uIntensity.value = c.shaftIntensity;
+      u.uIntensity.value = c.shaftIntensity * 0.62;
       u.uOpacity.value = c.shaftOpacity * g.opacity;
       u.uCore.value = c.shaftSoftness;
       u.uEndFade.value = 0.35;
@@ -394,10 +396,10 @@ export function createPrismBeamMaterial(role = 'spectral') {
       u.uSoftFade.value = 0.2;
     } else if (role === 'strike') {
       u.uRadiusSource.value = c.strikeRadius * 1.6;
-      u.uRadiusTarget.value = c.strikeRadius;
+      u.uRadiusTarget.value = c.strikeRadius * 0.67;
       u.uColor.value.copy(getColor(c.colorSun));
       u.uColorCore.value.copy(getColor(c.colorStrike));
-      u.uIntensity.value = c.strikeIntensity;
+      u.uIntensity.value = c.strikeIntensity * 0.48;
       u.uOpacity.value = g.opacity;
       u.uCore.value = 1.4;
       u.uEndFade.value = 0.2;
@@ -408,8 +410,8 @@ export function createPrismBeamMaterial(role = 'spectral') {
       u.uRadiusSource.value = c.beamWidth * 0.55;
       u.uRadiusTarget.value = c.beamWidth;
       u.uColor.value.copy(state.color);
-      u.uColorCore.value.copy(state.color).lerp(getColor(c.colorStrike), 0.55);
-      u.uIntensity.value = c.beamIntensity;
+      u.uColorCore.value.copy(state.color).lerp(getColor(c.colorStrike), 0.13);
+      u.uIntensity.value = c.beamIntensity * 0.55;
       u.uOpacity.value = g.opacity;
       u.uCore.value = c.beamCore;
       u.uEndFade.value = 0.06;

@@ -773,7 +773,7 @@ ${noiseGLSL}`
   vec3 ramp = mix(uDeep, uBody, smoothstep(0.0, 0.4, s));
   ramp = mix(ramp, uTint, smoothstep(0.45, 0.9, s));
   ramp = mix(ramp, uCore * 1.4, smoothstep(1.05, 1.5, s));
-  totalEmissiveRadiance += ramp * s * uGlow * flick;
+  totalEmissiveRadiance += ramp * s * s * uGlow * flick;
   // the fill line itself burns a little brighter: the level you watch move
   float line = exp(-pow((q.y - uFill) / 0.03, 2.0)) * step(0.02, uFill) * step(uFill, 0.98);
   totalEmissiveRadiance += uTint * line * 0.6 * uGlow * uHeat;
@@ -850,7 +850,7 @@ const FLOOR_FRAGMENT = /* glsl */ `
       fil *= 0.8 + 0.2 * snoise(vec3(vP * 3.0, uSeed + 4.0 + uTime * 0.3));
       fil *= smoothstep(0.08, 0.3, r) * body;
       float lip = exp(-pow((r - edge + 0.04 + n * 0.03) / 0.045, 2.0)) * step(0.05, edge);
-      float pit = smoothstep(0.32, 0.0, r);
+      float pit = (1.0 - smoothstep(0.0, 0.32, r));
       col = mix(uVoid, uDeep, 0.35 + 0.35 * (1.0 - r));
       col = mix(col, uVoid * 0.4, pit);
       vec3 glow = mix(uBody, uTint, smoothstep(0.6, 1.0, fil));
@@ -864,7 +864,7 @@ const FLOOR_FRAGMENT = /* glsl */ `
       float ax = abs(vP.x);
       float n = snoise(vec3(vP.x * 2.0, y * uLen * 0.4 - uTime * 2.0, uSeed));
       float w = mix(0.3, 1.0, smoothstep(-1.0, 0.75, y)) * (0.85 + n * 0.15);
-      float head = smoothstep(1.0, 0.82, y + ax * ax * 0.15);
+      float head = (1.0 - smoothstep(0.82, 1.0, y + ax * ax * 0.15));
       float tail = smoothstep(-1.0, -0.4, y);
       float body = smoothstep(w, w - 0.35, ax) * head * tail;
       float streak = smoothstep(0.6, 1.0, 0.5 + 0.5 * sin((y * uLen * 1.4 - uTime * uFlowRate * 3.0) + ax * 3.0 + n * 2.0));

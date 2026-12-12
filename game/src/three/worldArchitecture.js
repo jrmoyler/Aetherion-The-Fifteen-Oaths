@@ -20,7 +20,7 @@ const KEY_COLORS = {
 // Use the full authored city plans: stepped foundries, archive vaults, water
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
-export function buildSanctuaries(ctx) {
+export function buildSanctuaries(ctx, { stream = false } = {}) {
   const group=new THREE.Group();group.name='Fifteen canonical sanctuary cities';
   const metas=computeMetas(), cache=new Map(), anims=[];
   const low=ctx.quality?.name==='low';
@@ -104,28 +104,107 @@ export function buildSanctuaries(ctx) {
   };
   group.sanctuaries=[];
   const lightSources=[];
-  for(const m of metas){
-    const city=new THREE.Group();city.name=m.oath.name+' architectural reconstruction';
-    city.position.set(m.cx,m.Y,m.cz);city.rotation.y=m.theta;group.add(city);m.city=city;
-    const S=makeContext(m,false,env);S.city=city;
-    for(const _ of cityGen(S)){} // deterministic staged plan, built before NPC spawn
+  // Build gameplay data for the entire continent before spawning. Dry *emitters*
+  // skip geometry only: a dry context would also suppress collision and lights.
+  function plan(m, visual) {
+    const context = makeContext(m, false, visual ? env : { ...env, animMesh: null });
+    context.city = m.city;
+    if (!visual) context.b.dry = context.d.dry = context.inst.dry = true;
+    for (const _ of cityGen(context)) {}
+    return context;
+  }
+
+  function* assemble(m, initial) {
+    // Replaying the seeded plan must never add a second set of colliders.
+    const S = initial ?? makeContext(m, false, { ...env, collision: null });
+    const city = S.city = m.city;
+    if (!initial) yield* cityGen(S);
+    // Warm one new material per step while approaching a distant city.
+    for (const id of new Set([...S.b.buckets.keys(), ...S.d.buckets.keys()])) {
+      if (!cache.has(id)) { material(id); yield; }
+    }
+    const main = S.b.build(city, m.id + ':structure', material);
+    yield;
+    const detail = S.d.build(city, m.id + ':detail', material);
+    yield;
+    detail.push(...S.inst.build(city, m.id, getProtos(), material));
+    m.detail = detail.map(p => p.mesh);
+    city.userData = {
+      oathId: m.id, source: 'canonical architecture city plans', meshes: main.length + detail.length,
+      vertices: main.reduce((s,p)=>s+(p.verts||0),0) + detail.reduce((s,p)=>s+(p.verts||0),0),
+      instances: detail.reduce((s,p)=>s+(p.count||0),0),
+    };
+    m.built = true;
+    m.assembly = null;
+  }
+
+  for (const m of metas) {
+    const city = new THREE.Group();
+    city.name = m.oath.name + ' architectural reconstruction';
+    city.position.set(m.cx, m.Y, m.cz);
+    city.rotation.y = m.theta;
+    city.visible = !stream;
+    city.userData.oathId = m.id;
+    group.add(city);
+    m.city = city;
+    const S = plan(m, !stream);
     lightSources.push(...S.lights);
-    const main=S.b.build(city,`${m.id}:structure`,material);
-    const detail=[...S.d.build(city,`${m.id}:detail`,material),...S.inst.build(city,m.id,getProtos(),material)];
-    m.detail=detail.map(p=>p.mesh);
+    if (!stream) for (const _ of assemble(m,S)) {}
     const world=(x,y,z)=>{const [wx,wz]=toWorld(m,x,z);return {x:wx,y:m.Y+y,z:wz};};
     const shrine=S.shrine||{x:0,y:.9,z:31},sp=S.spawn?.local||[0,.16,-12];
     group.sanctuaries.push({oathId:m.id,center:m.oath.center,y:m.Y,shrine:world(shrine.x,shrine.y,shrine.z),spawn:{...world(...sp),ry:m.theta},npcSpots:S.npcs,qa:S.qa});
-    city.userData={oathId:m.id,source:'canonical architecture city plans',meshes:main.length+detail.length,vertices:main.reduce((s,p)=>s+(p.verts||0),0)+detail.reduce((s,p)=>s+(p.verts||0),0),instances:detail.reduce((s,p)=>s+(p.count||0),0)};
+  }
+
+  const radius = low ? 1300 : 1900;
+  // A saved hero may be in a different realm than their home oath. Warm only
+  // cities visible at the actual welcome coordinates and yield to the loader.
+  group.prepare = async position => {
+    if (!position) return;
+    let deadline = performance.now() + 12;
+    for (const m of metas) {
+      if (m.built || Math.hypot(position.x - m.cx, position.z - m.cz) >= radius) continue;
+      const job = m.assembly ??= assemble(m);
+      while (!job.next().done) {
+        if (performance.now() >= deadline) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          deadline = performance.now() + 12;
+        }
+      }
+    }
+  };
+  function updateCities(position) {
+    let next, nearest = radius + 250;
+    for (const m of metas) {
+      const distance = Math.hypot(position.x - m.cx, position.z - m.cz);
+      const visible = distance < radius;
+      if (!m.built && visible) {
+        // A teleport or resumed game can bypass prefetch. Finish before rendering.
+        const job = m.assembly ?? assemble(m);
+        while (!job.next().done) {}
+      } else if (!m.built && distance < nearest && distance < m.lastDistance) {
+        // Only prefetch while actually approaching the city. An idle camera or
+        // a retreat should not compete with a nearby encounter for frame time.
+        nearest = distance;
+        next = m;
+      }
+      m.lastDistance = distance;
+      m.city.visible = visible;
+      const detailed = visible && distance < (low ? 320 : 620);
+      if (m.detailed !== detailed && m.built) {
+        m.detailed = detailed;
+        for (const mesh of m.detail) mesh.visible = detailed;
+      }
+    }
+    if (next) (next.assembly ??= assemble(next)).next();
   }
   const practical=createPracticalLights(ctx.quality,lightSources);group.add(practical.group);
   let time=0;
   group.shrineAt=(x,z)=>group.sanctuaries.find(s=>Math.hypot(x-s.shrine.x,z-s.shrine.z)<12)||null;
   group.update=(dt)=>{
     dt=Math.min(dt||0,.1);time+=dt;
-    const player=ctx.actors?.player,position=player?.root?.position||player?.mesh?.position||ctx.camera?.position;
+    const player=ctx.actors?.player,position=player?.root?.position||player?.mesh?.position||player?.position||ctx.camera?.position;
     practical.update(dt,position,ctx.render?.timeOfDay ?? 12);
-    if(position)for(const m of metas){const distance=Math.hypot(position.x-m.cx,position.z-m.cz);m.city.visible=distance<(low?1300:1900);for(const mesh of m.detail)mesh.visible=distance<(low?320:620);}
+    if (position) updateCities(position);
     for(const a of anims)if(a.city.visible)a.update(a.spin,time,dt);
     for(const fm of scroll){fm.fall.offset.y=(fm.fall.offset.y+dt*.55)%1;fm.ripple.offset.x=(fm.ripple.offset.x+dt*.004)%1;fm.ripple.offset.y=(fm.ripple.offset.y+dt*.0025)%1;}
     for(const lm of lavaScroll){lm.emissiveMap.offset.x=lm.map.offset.x=lm.normalMap.offset.x=(lm.map.offset.x+dt*.006)%1;}

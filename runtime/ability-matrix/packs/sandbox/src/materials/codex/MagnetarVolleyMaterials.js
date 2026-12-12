@@ -1,4 +1,4 @@
-import { AdditiveBlending, Color, DoubleSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, Color, DoubleSide, FrontSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
 import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../shaders/lib/common.glsl.js';
 import { sharedUniforms } from '../../core/FrameUniforms.js';
@@ -877,11 +877,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.55, 1.0, grain) * smoothstep(0.8, 0.0, x);
+    float seam = smoothstep(0.55, 1.0, grain) * (1.0 - smoothstep(0.0, 0.8, x));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -995,6 +995,490 @@ export function createMagnetarVolleyScarMaterial() {
     writeTrail(u, st, trail, travel, c.scarLife * g.lifetime, c.scarWidth, c.scarOpacity * g.opacity, c.scarGlow * g.glow);
     u.uColorA.value.copy(getColor(c.colorScarA));
     u.uColorB.value.copy(getColor(c.colorScarB));
+  };
+  return material;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The cast-local signature: seed arcs, cores, paired flares, field, floor   */
+/* ------------------------------------------------------------------------ */
+
+function instWorld() {
+  return /* glsl */ `
+    mat4 m = modelMatrix;
+    #ifdef USE_INSTANCING
+      m = modelMatrix * instanceMatrix;
+    #endif
+  `;
+}
+
+function magColors(u) {
+  const c = settings[ID];
+  u.uSeam.value.copy(getColor(c.colorMagSeam));
+  u.uDeepE.value.copy(getColor(c.colorMagDeep));
+  u.uHot.value.copy(getColor(c.colorMagHot));
+}
+
+function magUniforms(extra) {
+  return sharedUniforms({
+    uSeam: { value: new Color() },
+    uDeepE: { value: new Color() },
+    uHot: { value: new Color() },
+    ...extra
+  });
+}
+
+const CORE_VERTEX = /* glsl */ `
+  attribute float aCrack;
+  attribute vec4 aState;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vLocal;
+  varying float vCrack;
+  varying vec4 vState;
+  void main() {
+    ${instWorld()}
+    vec4 world = m * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vNormalW = normalize(mat3(m) * normal);
+    vLocal = position;
+    vCrack = aCrack;
+    vState = aState;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+/**
+ * The dense core: a crust of near-black plates lit by the sun, glossy, with
+ * magenta light pressing up through the fracture valleys and a hot pale rim
+ * round its limb. aState: x power (0..1), y heat (landing flash), z seed,
+ * w crust turn.
+ */
+const CORE_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform vec3  uLightDir;
+  uniform float uGlobalGlow;
+  uniform vec3  uDeep;
+  uniform vec3  uBody;
+  uniform vec3  uSeam;
+  uniform vec3  uDeepE;
+  uniform vec3  uHot;
+  uniform float uSeamGlow;
+  uniform float uRimGlow;
+  uniform float uSpecular;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vLocal;
+  varying float vCrack;
+  varying vec4 vState;
+  ${noiseGLSL}
+  void main() {
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 N = normalize(vNormalW);
+    vec3 L = normalize(uLightDir);
+    vec3 H = normalize(L + V);
+    float ndl = max(dot(N, L), 0.0);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float grain = snoise01(vec3(vLocal * 7.0 + vState.z));
+    vec3 albedo = mix(uDeep, uBody, 0.2 + 0.5 * grain);
+    vec3 color = albedo * (0.15 + 1.0 * ndl);
+    color += mix(uBody, vec3(1.0), 0.5) * pow(max(dot(N, H), 0.0), 48.0) * uSpecular;
+    float power = vState.x;
+    float flow = 0.7 + 0.3 * sin(uTime * 7.0 + vLocal.y * 9.0 + vState.z);
+    float seam = smoothstep(0.25, 0.9, vCrack);
+    vec3 seamCol = mix(uDeepE, uSeam, 0.5 + 0.5 * power);
+    seamCol = mix(seamCol, uSeam * 1.3, vState.y * 0.6);
+    color = mix(color, seamCol * uSeamGlow * flow * uGlobalGlow, seam * clamp(0.3 + power, 0.0, 1.0));
+    float rim = pow(1.0 - ndv, 3.0);
+    color += mix(uSeam, uHot, rim) * rim * uRimGlow * (0.4 + 0.6 * power) * uGlobalGlow;
+    color += uSeam * vState.y * 0.35 * uGlobalGlow;
+    color *= mix(vec3(.64,.46,.59),vec3(1.10),clamp(ndl * .46 + seam * power + rim * .30,0.0,1.0));
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+export function createMagnetarCoreMaterial() {
+  const material = new ShaderMaterial({
+    transparent: false,
+    depthWrite: true,
+    depthTest: true,
+    side: FrontSide,
+    toneMapped: false,
+    uniforms: magUniforms({
+      uDeep: { value: new Color() },
+      uBody: { value: new Color() },
+      uSeamGlow: { value: 1 },
+      uRimGlow: { value: 1 },
+      uSpecular: { value: 1 }
+    }),
+    vertexShader: CORE_VERTEX,
+    fragmentShader: CORE_FRAGMENT
+  });
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    magColors(u);
+    u.uDeep.value.copy(getColor(c.colorCoreDeep));
+    u.uBody.value.copy(getColor(c.colorCore));
+    u.uSeamGlow.value = c.coreSeamGlow * g.shaderIntensity;
+    u.uRimGlow.value = c.coreRimGlow * g.fresnel;
+    u.uSpecular.value = c.coreSpecular;
+  };
+  return material;
+}
+
+const JET_VERTEX = /* glsl */ `
+  attribute vec4 aState;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec2 vUv;
+  varying vec4 vState;
+  void main() {
+    ${instWorld()}
+    vec4 world = m * vec4(position, 1.0);
+    vWorld = world.xyz;
+    // The flares are scaled unevenly (length vs width): normals need the inverse transpose.
+    vNormalW = normalize(transpose(inverse(mat3(m))) * normal);
+    vUv = uv;
+    vState = aState;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+/**
+ * The paired flares: drawn over the scene (not added) so their dark edges
+ * darken it — hot pale down the axis, magenta body, a deep plum edge — with
+ * streaks of plasma running out from the core. aState: x strength, y seed.
+ */
+const JET_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform vec3  uSeam;
+  uniform vec3  uDeepE;
+  uniform vec3  uHot;
+  uniform float uGlow;
+  uniform float uOpacity;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec2 vUv;
+  varying vec4 vState;
+  ${noiseGLSL}
+  void main() {
+    vec3 V = normalize(cameraPosition - vWorld);
+    vec3 N = normalize(vNormalW);
+    float ndv = abs(dot(N, V));
+    float along = vUv.y;
+    float streak = snoise01(vec3(vUv.x * 7.0, along * 3.0 - uTime * 4.5, vState.y));
+    float fine = snoise01(vec3(vUv.x * 19.0, along * 8.0 - uTime * 7.0, vState.y + 3.0));
+    // A narrow hot spine down the axis; the body of the flare is deep plum gas.
+    float axis = pow(ndv, 9.0);
+    float heat = axis * (1.0 - along * 0.6) * (0.75 + 0.4 * streak);
+    vec3 color = uDeepE * (0.25 + 0.3 * streak);
+    color = mix(color, uSeam * 0.9, smoothstep(0.5, 0.75, heat));
+    color = mix(color, uHot * 1.4, smoothstep(0.85, 1.0, heat) * (1.0 - along));
+    float tip = smoothstep(0.62, 0.85, along) * (1.0 - smoothstep(0.85, 1.0, along));
+    color += uSeam * tip * fine * 0.35;
+    float mouth = 1.0 - smoothstep(0.6, 1.0, along);
+    float throat = smoothstep(0.0, 0.08, along);
+    float gas = smoothstep(0.25, 0.75, streak * 0.6 + fine * 0.6);
+    float a = (0.3 + 0.7 * ndv) * mouth * throat * (0.45 + 0.55 * gas);
+    a = max(a, smoothstep(0.45, 0.75, heat) * mouth * throat);
+    a *= smoothstep(0.0, 0.3, ndv);
+    gl_FragColor = vec4(color * uGlow * uGlobalGlow, clamp(a, 0.0, 1.0) * uOpacity * vState.x);
+  }
+`;
+
+export function createMagnetarJetMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: magUniforms({ uGlow: { value: 1 }, uOpacity: { value: 1 } }),
+    vertexShader: JET_VERTEX,
+    fragmentShader: JET_FRAGMENT
+  });
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    magColors(u);
+    u.uGlow.value = c.jetGlow * g.glow;
+    u.uOpacity.value = c.jetOpacity * g.opacity;
+  };
+  return material;
+}
+
+const FIELD_VERTEX = /* glsl */ `
+  attribute float aShell;
+  attribute vec4 aState;
+  uniform float uThick;
+  varying vec2 vUv;
+  varying float vShell;
+  varying vec4 vState;
+  void main() {
+    ${instWorld()}
+    // The tube's radius is in metres whatever the loop's scale.
+    float scale = length(m[0].xyz);
+    vec3 p = position + normal * (uThick / max(scale, 0.001));
+    vec4 world = m * vec4(p, 1.0);
+    vUv = uv;
+    vShell = aShell;
+    vState = aState;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+/**
+ * The field lines: thin additive tubes, deep plum at rest with packets of
+ * magenta and pale light running from pole to pole. aState: x strength,
+ * y seed, z flow phase.
+ */
+const FIELD_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uGlobalGlow;
+  uniform vec3  uSeam;
+  uniform vec3  uDeepE;
+  uniform vec3  uHot;
+  uniform float uGlow;
+  varying vec2 vUv;
+  varying float vShell;
+  varying vec4 vState;
+  void main() {
+    float t = vUv.x;
+    float ph = fract(t * 2.0 - vState.z + vShell * 0.37);
+    float packet = smoothstep(0.7, 0.95, ph) * (1.0 - smoothstep(0.95, 1.0, ph));
+    float ends = smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.9, 1.0, t));
+    vec3 color = uDeepE * 0.5 + uSeam * (0.05 + 0.6 * packet);
+    gl_FragColor = vec4(color * uGlow * uGlobalGlow * ends * vState.x * (1.0 - 0.3 * vShell), 1.0);
+  }
+`;
+
+export function createMagnetarFieldMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: AdditiveBlending,
+    side: FrontSide,
+    toneMapped: false,
+    uniforms: magUniforms({ uGlow: { value: 1 }, uThick: { value: 0.03 } }),
+    vertexShader: FIELD_VERTEX,
+    fragmentShader: FIELD_FRAGMENT
+  });
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    magColors(u);
+    u.uGlow.value = c.fieldGlow * g.glow * g.opacity;
+    u.uThick.value = c.fieldThickness;
+  };
+  return material;
+}
+
+const FLOOR_VERTEX = /* glsl */ `
+  attribute vec4 aState;
+  varying vec2 vUv;
+  varying vec4 vState;
+  varying vec3 vWorld;
+  void main() {
+    ${instWorld()}
+    vec4 world = m * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vUv = uv;
+    vState = aState;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+/**
+ * The field burned on the floor under each magnetar: a filled dark burn,
+ * and in it the dipole's own pattern — filings laid along the field lines
+ * (r³/y² constant) of the flare axis, which is the plane's local X — hot
+ * magenta while fresh, cooling to plum, turning with the axis as it sweeps.
+ * aState: x heat, y alpha, z seed.
+ */
+const FLOOR_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform vec3  uSeam;
+  uniform vec3  uDeepE;
+  uniform vec3  uHot;
+  uniform vec3  uBurnDeep;
+  uniform vec3  uBurn;
+  uniform float uGlow;
+  uniform float uOpacity;
+  uniform float uLines;
+  varying vec2 vUv;
+  varying vec4 vState;
+  varying vec3 vWorld;
+  ${noiseGLSL}
+  void main() {
+    vec2 q = (vUv - 0.5) * 2.0;
+    float r = length(q);
+    if (r > 1.0) discard;
+    float grain = snoise01(vec3(vWorld.xz * 3.0, vState.z));
+    float mott = snoise01(vec3(vWorld.xz * 0.9, vState.z + 2.0));
+    float edge = 1.0 - smoothstep(0.55 + 0.2 * mott, 1.0, r);
+    vec3 color = mix(uBurnDeep, uBurn, 0.3 + 0.5 * mott) * (0.6 + 0.4 * grain);
+    float alpha = edge * 0.9;
+    // Dipole field lines along local X: C = r^3 / y^2 is constant on each.
+    float y = max(abs(q.y), 0.02);
+    float C = (r * r * r) / (y * y);
+    float band = fract(log(C + 1e-3) * uLines * 0.4343 + grain * 0.15);
+    float line = 1.0 - smoothstep(0.0, 0.18, abs(band - 0.5) * 2.0 - 0.78);
+    line *= smoothstep(0.12, 0.25, r) * (1.0 - smoothstep(0.6, 0.98, r)) * (0.6 + 0.4 * grain);
+    float heat = vState.x;
+    vec3 lineCol = mix(uDeepE, uSeam, clamp(heat * 0.6, 0.0, 1.0));
+    color = mix(color, uBurnDeep * 0.5, line * 0.4);
+    float filing = smoothstep(0.55, 0.85, line);
+    color += lineCol * filing * (0.05 + 0.6 * heat) * uGlow * uGlobalGlow;
+    // The pole spot under the core.
+    float pole = 1.0 - smoothstep(0.0, 0.16, r);
+    color += uDeepE * pole * heat * 0.6 * uGlow * uGlobalGlow;
+    gl_FragColor = vec4(color, clamp(max(alpha, filing * 0.5), 0.0, 1.0) * uOpacity * vState.y);
+  }
+`;
+
+export function createMagnetarFloorMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+    uniforms: magUniforms({
+      uBurnDeep: { value: new Color() },
+      uBurn: { value: new Color() },
+      uGlow: { value: 1 },
+      uOpacity: { value: 1 },
+      uLines: { value: 5 }
+    }),
+    vertexShader: FLOOR_VERTEX,
+    fragmentShader: FLOOR_FRAGMENT
+  });
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    magColors(u);
+    u.uBurnDeep.value.copy(getColor(c.colorFloorDeep));
+    u.uBurn.value.copy(getColor(c.colorFloor));
+    u.uGlow.value = c.floorGlow * g.glow;
+    u.uOpacity.value = c.floorOpacity * g.opacity;
+    u.uLines.value = c.floorLines;
+  };
+  return material;
+}
+
+const ARC_VERTEX = /* glsl */ `
+  attribute float aX;
+  attribute float aSide;
+  attribute vec4 aA;
+  attribute vec4 aB;
+  attribute vec4 aC;
+  uniform float uWidth;
+  uniform float uBraid;
+  uniform float uTwists;
+  varying float vX;
+  varying float vSide;
+  varying vec4 vB;
+  varying vec4 vC;
+  vec3 arcAt(float x) {
+    vec3 p = mix(aA.xyz, aB.xyz, x);
+    p.y += 4.0 * aA.w * x * (1.0 - x);
+    vec3 run = aB.xyz - aA.xyz;
+    vec3 lateral = normalize(vec3(-run.z, 0.0, run.x) + vec3(1e-4, 0.0, 0.0));
+    float env = sin(3.14159265 * x);
+    float ang = x * uTwists * 6.2831853 + aC.z * 3.14159265;
+    p += lateral * cos(ang) * uBraid * env;
+    p.y += sin(ang) * uBraid * env;
+    return p;
+  }
+  void main() {
+    float x = min(aX, aB.w);
+    vec3 p = arcAt(x);
+    vec3 t = arcAt(min(x + 0.01, 1.0)) - arcAt(max(x - 0.01, 0.0));
+    vec3 view = normalize(cameraPosition - p);
+    vec3 across = normalize(cross(t, view) + vec3(0.0, 1e-4, 0.0));
+    float head = smoothstep(aB.w - 0.25, aB.w, aX);
+    float w = uWidth * aC.w * (0.35 + 0.65 * head);
+    p += across * aSide * w;
+    vX = aX;
+    vSide = aSide;
+    vB = aB;
+    vC = aC;
+    gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  }
+`;
+
+/**
+ * A seed's arc: hot at the head, magenta behind, falling to plum along the
+ * tail, soft across its width. aB.w how far the seed has flown, aC.x fade.
+ */
+const ARC_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uGlobalGlow;
+  uniform vec3  uSeam;
+  uniform vec3  uDeepE;
+  uniform vec3  uHot;
+  uniform float uGlow;
+  varying float vX;
+  varying float vSide;
+  varying vec4 vB;
+  varying vec4 vC;
+  void main() {
+    if (vX > vB.w + 0.001) discard;
+    float k = vB.w - vX;
+    float head = exp(-k * 10.0);
+    float across = abs(vSide);
+    float soft = 1.0 - smoothstep(0.3, 1.0, across);
+    float spine = 1.0 - smoothstep(0.0, 0.3, across);
+    vec3 color = uDeepE * 0.8;
+    color = mix(color, uSeam, spine * exp(-k * 3.0) * smoothstep(0.3, 1.0, vC.x));
+    color = mix(color, uSeam * 1.3, spine * head * smoothstep(0.7, 1.0, vC.x));
+    float a = soft * (0.2 + 0.8 * exp(-k * 2.0)) * vC.x;
+    gl_FragColor = vec4(color * a * uGlow * uGlobalGlow, 1.0);
+  }
+`;
+
+export function createMagnetarArcMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: magUniforms({
+      uGlow: { value: 1 },
+      uWidth: { value: 0.1 },
+      uBraid: { value: 0.2 },
+      uTwists: { value: 2 }
+    }),
+    vertexShader: ARC_VERTEX,
+    fragmentShader: ARC_FRAGMENT
+  });
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    magColors(u);
+    u.uGlow.value = c.seedTrailGlow * g.glow * g.opacity;
+    u.uWidth.value = c.seedTrailWidth;
+    u.uBraid.value = c.seedBraid;
+    u.uTwists.value = c.seedTwists;
   };
   return material;
 }

@@ -120,7 +120,7 @@ const METAL_FRAGMENT = /* glsl */ `
     vec3 F0 = mix(vec3(0.35), base, 0.6);
     vec3 F = F0 + (1.0 - F0) * pow(1.0 - ndv, 5.0);
     vec3 color = base * 0.18 * (0.3 + 0.7 * max(dot(N, L), 0.0));
-    color += env * F * uEnv;
+    color += env * F * uEnv * (1.0 - 0.45 * max(etch, fuller));
     color += base * pow(max(dot(N, H), 0.0), uGloss) * uSpecular;
     color += base * 0.1;
 
@@ -372,6 +372,30 @@ export function createBladeMaterial() {
     u.uThick.value = Math.max(0.005, c.bladeThickness);
   };
 
+  return material;
+}
+
+/**
+ * An afterimage of the crescent: the same vertex-stage blade, redrawn from a
+ * snapshot of where it was a few frames ago, as additive gold light. `uGhost`
+ * (0..1) is its remaining life. Kept as a separate program so the lit blade is
+ * untouched.
+ */
+export function createBladeGhostMaterial() {
+  const material = createBladeMaterial();
+  material.uniforms.uGhost = { value: 0 };
+  material.fragmentShader =
+    'uniform float uGhost;\n' +
+    METAL_FRAGMENT.replace(
+      'gl_FragColor = vec4(color, 1.0);',
+      `float gh = uGhost;
+    vec3 gcol = color * 0.30 + uEdgeHot * (0.20 + 1.6 * edge * edge) + uRim * (0.25 + 1.4 * rim) * 0.9;
+    gl_FragColor = vec4(gcol * gh, gh);`
+    );
+  material.transparent = true;
+  material.depthWrite = false;
+  material.blending = AdditiveBlending;
+  material.needsUpdate = true;
   return material;
 }
 

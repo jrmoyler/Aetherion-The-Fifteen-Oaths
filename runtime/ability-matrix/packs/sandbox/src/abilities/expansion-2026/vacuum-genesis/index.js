@@ -34,6 +34,8 @@ import {
   createWebMaterial,
 } from './materials.js';
 import config from './config.js';
+import { CosmicSignature } from '../../cosmic-identity/CosmicSignature.js';
+import { addCosmicEditor } from '../../cosmic-identity/CosmicKit.js';
 
 export { config };
 export const ID = config.id;
@@ -252,6 +254,17 @@ export class Ability extends BaseAbility {
     this.floor.position.y = 0.03;
     this.floor.renderOrder = 2;
     this.root.add(this.floor);
+    // Cosmic identity (cast-local): a universe being born inside the pocket —
+    // newborn stars on the dome, a spiral galaxy turning in the void, dark dust, a first star.
+    this.cosmic = new CosmicSignature({
+      shell: true,
+      galaxy: true,
+      dust: true,
+      star: true,
+      seed: 41,
+      starColors: { hot: '#fff6ff', body: '#d7b8ff', rim: '#7b3dff', deep: '#12082c' }
+    });
+    this.cosmic.addTo(this.root);
 
     this.lensMat = own(createLensMaterial());
     this.lens = new Mesh(pocket, this.lensMat);
@@ -840,6 +853,21 @@ export class Ability extends BaseAbility {
     fs.lip = s.lip;
     this.floorMat.userData.sync(fs);
 
+    this.cosmic.update(
+      {
+        center: this.root.position,
+        radius: R * 0.9,
+        height: s.height,
+        open: pocketOn ? smooth(Math.min(1, inflate)) : 0,
+        fade: 1 - smooth(exitT / 0.8),
+        spin: this._calm ? 0 : clock,
+        starHeight: s.height * 0.46
+      },
+      c,
+      g
+    );
+    if (!pocketOn) this.cosmic.hide();
+
     this._syncParticles();
   }
 
@@ -922,12 +950,14 @@ export class Ability extends BaseAbility {
     this.seed.visible = false;
     this.root.visible = false;
     this.lens.visible = false;
+    this.cosmic.hide();
   }
 
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
     for (const r of this.resources) r.dispose();
+    this.cosmic.dispose();
     super.dispose();
   }
 }
@@ -976,6 +1006,8 @@ export function buildEditor(gui, c, Editor) {
   R(play, c, 'hitImpulse', 0, 24, 0.1, 'rupture throw');
   R(play, c, 'hitLift', 0, 20, 0.1, 'rupture lift');
   R(play, c, 'hitSpin', 0, 8, 0.05, 'rupture tumble');
+
+  addCosmicEditor(folder, c, Editor, '8 · Newborn universe');
 
   const light = sub(folder, 'Light');
   color(light, c, 'lightColor', 'colour');

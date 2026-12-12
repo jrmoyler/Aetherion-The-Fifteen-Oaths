@@ -204,6 +204,7 @@ const GLOB_FRAGMENT = /* glsl */ `
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     alpha *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (alpha < 0.004) discard;
+    col *= mix(vec3(.51,.61,.30),vec3(1.09),clamp(bubble * .61 + fres * .46 + spec,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(alpha, 0.0, 1.0));
   }
 `;

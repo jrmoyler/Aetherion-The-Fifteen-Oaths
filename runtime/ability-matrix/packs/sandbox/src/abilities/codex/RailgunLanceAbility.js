@@ -1,5 +1,6 @@
 import { IcosahedronGeometry, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability, AbilityPhase } from '../Ability.js';
+import { createRailBarrel, updateRailBarrel } from './RailBarrelRig.js';
 import { createParamGrid, createShockRingGeometry, createHelixGeometry } from '../../assets/codex/RailgunLanceGeometry.js';
 import {
   createRailCoilMaterial,
@@ -154,6 +155,9 @@ export class RailgunLanceAbility extends Ability {
       this.coilBodyMaterials.push(bodyMaterial);
       this.coilBodies.push(body);
     }
+
+    this.barrel = createRailBarrel();
+    this.group.add(this.barrel.root);
 
     /* ---- the impact: dark-bodied shells with a thin hot rim ---- */
     this.shellGeometry = new IcosahedronGeometry(1, 4);
@@ -689,6 +693,25 @@ export class RailgunLanceAbility extends Ability {
       const body = this.coilBodies[i];
       body.visible = mesh.visible && c.coilBodyOpacity > 0;
       body.position.copy(_pos);
+    }
+
+    /* ---- the machined barrel the coils sit in ---- */
+    {
+      const buildB = saturate(this.age / Math.max(0.01, c.ringAppear));
+      const derezB = Math.max(exit, this._fired ? saturate((this._fireAge - c.derezDelay) / Math.max(0.02, c.derezTime * g.lifetime)) : 0);
+      updateRailBarrel(this.barrel, {
+        x: this.origin.x,
+        z: this.origin.z,
+        yaw: Math.atan2(this.direction.x, this.direction.z),
+        height: c.ringHeight,
+        start: c.ringStart - 0.5,
+        end: c.ringStart + (n - 1) * c.ringSpacing + 0.5,
+        lateral: c.ringRadius + 0.15,
+        build: buildB,
+        derez: derezB,
+        heat: this._fired ? Math.exp(-this._fireAge * 1.1) : charge * 0.55,
+        kick
+      });
     }
 
     /* ---- the slug ---- */
@@ -1241,7 +1264,8 @@ export class RailgunLanceAbility extends Ability {
   _syncShell(sh) {
     const k = saturate(sh.age / sh.life);
     const r = lerp(sh.r0, sh.r1, Easing.outCubic(k));
-    sh.mesh.scale.set(r, r * 0.85, r);
+    // A low saucer of blown-out air: it hugs the floor instead of ballooning into a dome.
+    sh.mesh.scale.set(r, r * 0.4, r);
     sh.state.age = k;
     sh.state.level = sh.level * (1 - smoothstep(0.55, 1, k)) * smoothstep(0, 0.06, k + 0.02);
     sh.material.userData.sync(sh.state);
@@ -1363,8 +1387,8 @@ export class RailgunLanceAbility extends Ability {
       radius: c.burstSize * 0.1,
       endRadius: c.burstSize * power * 0.7,
       life: Math.max(0.05, c.burstLife * 0.6),
-      intensity: c.burstIntensity * c.burstFilament,
-      opacity: 0.5 * g.opacity,
+      intensity: c.burstIntensity * c.burstFilament * 0.4,
+      opacity: 0.18 * g.opacity,
       fresnel: 2.2 * g.fresnel,
       displace: 0.3,
       turbulence: g.turbulence,
@@ -1441,6 +1465,7 @@ export class RailgunLanceAbility extends Ability {
   /* ------------------------------------------------------------------ */
 
   onDestroy() {
+    this.barrel.root.visible = false;
     for (let i = 0; i < MAX_RINGS; i++) {
       this.coils[i].visible = false;
       this.coilBodies[i].visible = false;
@@ -1463,6 +1488,7 @@ export class RailgunLanceAbility extends Ability {
   }
 
   dispose() {
+    this.barrel.dispose();
     this.coilGeometry.dispose();
     this.slugGeometry.dispose();
     this.tubeGeometry.dispose();

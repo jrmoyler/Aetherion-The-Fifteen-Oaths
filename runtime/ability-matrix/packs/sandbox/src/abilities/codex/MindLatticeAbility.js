@@ -26,6 +26,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, smoothstep, Easing } from '../../utils/math.js';
+import { installEcho, addEchoEditor } from '../illusion/IllusionEcho.js';
 
 export const ID = 'mindlattice';
 
@@ -160,6 +161,8 @@ function resetEmit() {
 export class MindLatticeAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Illusion signature: the cage is seen twice, misregistered (see IllusionEcho).
+    installEcho(this, ID, (a) => [a.beams, a.nodes]);
   }
 
   /** Beams lit. HUD readout only. */
@@ -897,6 +900,8 @@ export function buildEditor(gui, c, Editor) {
   beat.addColor(c, 'colorBurstC').name('shell, tint');
   R(beat, c, 'foldFlash', 0, 1, 0.01, 'fold flash');
   R(beat, c, 'fieldStrength', 0, 2, 0.01, 'glass between bars');
+
+  addEchoEditor(folder, c, Editor);
 
   const lights = folder.addFolder('Light');
   lights.addColor(c, 'lightColor').name('colour');

@@ -9,7 +9,7 @@ import { DIFFICULTIES } from './DuelAI.js';
  *   window.matrix.duel.watch({ … })  ·  .stop()  ·  .rematch()  ·  .state()
  *   window.matrix.targets.set({ count, formation, mix })  ·  .state()
  *
- *   URL      ?duel=1&cpu=<uid,uid>&difficulty=adept   (&watch=1 for the demo)
+ *   URL      ?duel=1&cpu=<uid,uid>&difficulty=adept   (&watch=1 for the demo, &brain=framework)
  *            &mechanics=<uid,uid>  &targets=12&formation=gauntlet&mix=armored,runner
  *   message  { matrix: 'duel', action: 'start', options: {…} }
  *            { matrix: 'targets', options: { count, formation, mix } }
@@ -64,6 +64,7 @@ export function installDuelBridge(app, duel) {
   if (params.get('duel') === '1' || params.get('watch') === '1') {
     const options = {
       difficulty: params.get('difficulty') ?? 'adept',
+      brain: params.get('brain') ?? undefined,
       castables: parseCpuParam(params.get('cpu')),
       mechanics: parseCpuParam(params.get('mechanics')),
       loadout: params.get('loadout') ?? 'random',

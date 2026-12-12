@@ -26,6 +26,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing } from '../../utils/math.js';
+import { installEcho, addEchoEditor } from '../illusion/IllusionEcho.js';
 
 export const ID = 'glamour';
 
@@ -123,6 +124,8 @@ const MAX_MARKS = 12;
 export class GlamourSweepAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Illusion signature: the hero is seen twice, misregistered (see IllusionEcho).
+    installEcho(this, ID, (a) => [a.rig.mesh, a.detail.mesh, a.blade]);
   }
 
   get handlesOwnHits() {
@@ -1335,6 +1338,8 @@ export function buildEditor(gui, c, Editor) {
   R(cut, c, 'cutShear', 0, 2, 0.01, 'shear marks');
   R(cut, c, 'cutPre', 0, 2, 0.01, 'pre-drawn');
   cut.addColor(c, 'colorCutDeep').name('bed');
+
+  addEchoEditor(folder, c, Editor);
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

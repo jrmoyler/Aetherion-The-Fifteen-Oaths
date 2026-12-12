@@ -32,7 +32,7 @@ export default {
     zoneRadius: 4.7, // circle radius for zone casts, metres
 
     /* --- light --- */
-    lightColor: '#7b55f1',
+    lightColor: '#b7886c',
     lightIntensity: 10.4, // the glow riding the cast
     lightRadius: 11,
     lightFlicker: 0.3, // 0..1 how much it shimmers
@@ -71,18 +71,18 @@ export default {
 
     /* --- 3 · the ground --- */
     groundWidth: 9, // footprint width, metres
-    groundGlow: 1.4,
+    groundGlow: 0.78,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
+    groundOpacity: 1.08, // strength of the field
     groundLand: 0.32, // seconds the field takes to land out to the rim after the beat
-    groundHeat: 1.5, // how hot the fresh field and its landing lip glow, cooling through the fade
+    groundHeat: 0.65, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.1, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
     groundTelegraph: 0.32, // how strongly the footprint shows before the beat
-    groundStain: 0.9, // strength of the residue decal left at the beat
+    groundStain: 0.68, // strength of the residue decal left at the beat
     groundStainReach: 1.05, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#7b55f1',
-    colorGroundB: '#16044e',
-    colorGroundStain: '#141a3a', // the dark tone the floor is stained toward
+    colorGroundA: '#a496c8',
+    colorGroundB: '#26303a',
+    colorGroundStain: '#27263f', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
     detailCount: 14, // pieces thrown (max 48)
@@ -101,7 +101,7 @@ export default {
     colorDetailC: '#16044e',
 
     /* --- 5 · hero rig --- */
-    heroSize: 2.4, // scale of the hero rig, metres per authored unit
+    heroSize: 1.52, // scale of the hero rig, metres per authored unit
     heroReach: 0.8, // ring rigs: share of the circle radius they span
     heroLift: 2.2, // how far the rig rises, drops or arcs, metres
     heroSpin: 0.35, // how fast the rig turns, × body spin
@@ -113,7 +113,7 @@ export default {
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroFit: 0.72, // mass rigs grow to at least this share of the circle radius (heroSize is the floor)
     colorHeroA: '#d4c6ff',
-    colorHeroB: '#7b55f1',
+    colorHeroB: '#b7886c',
     colorHeroC: '#16044e',
 
     /* --- 6 · shed --- */
@@ -156,21 +156,21 @@ export default {
 
     /* --- 8 · the beat --- */
     impactShake: 0.55, // camera punch on the beat
-    impactFlash: 0.19, // screen flash on the beat
+    impactFlash: 0.06, // screen flash on the beat
     colorFlash: '#d4c6ff',
     burstRadius: 3.8, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.3, // strength of the burst shell; matter keeps it low and hits with debris instead
+    burstOpacity: .042, // strength of the burst shell; matter keeps it low and hits with debris instead
     impactChips: 5, // fragments thrown up and out on the beat
     impactDust: 6, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#ffffff',
-    colorBurstB: '#7b55f1',
-    colorBurstC: '#16044e',
+    colorBurstA: '#f2c890',
+    colorBurstB: '#b7886c',
+    colorBurstC: '#27263f',
     shockRadius: 6.5, // decal size, metres
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
-    colorShockA: '#7b55f1',
-    colorShockB: '#ffffff',
+    shockRing: 0.22, // strength of the thin shock ring on the beat (0 = none)
+    colorShockA: '#57547a',
+    colorShockB: '#b7886c',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)
@@ -195,6 +195,24 @@ export default {
     markRimGlow: 2.08, // rim light on a marked body
     colorMarkEdge: '#d4c6ff',
     markEdgeGlow: 3.38, // brightness of the marked edge
-    markEdgeWidth: 0.05 // width of the marked edge
+    markEdgeWidth: 0.05, // width of the marked edge
+
+    /* --- cosmic identity: stars, dust and a plasma star --- */
+    cosmicStars: 560, // stars in the field
+    cosmicSize: 0.12, // star size, metres
+    cosmicSpread: 1, // field radius multiplier
+    cosmicSpin: 0.6, // field rotation, rad/s
+    cosmicBright: 1, // star brightness
+    cosmicDust: 0.7, // nebula dust opacity (0 hides)
+    cosmicShift: 0, // pull every star toward the shift colour
+    cosmicColorHot: '#fffaf0', // star core
+    cosmicColorTint: '#ffe6a8', // star tint
+    cosmicColorBody: '#a58bff', // star body
+    cosmicColorDeep: '#1b0f55', // dust deep tone
+    cosmicColorShift: '#ff5a3c', // shifted colour
+    cosmicTilt: 0.35, // disc tilt toward the camera, radians
+    cosmicLift: 0.12, // disc height above the floor, metres
+    cosmicStarRadius: 0.42, // plasma star radius, metres
+    cosmicStarGlow: 1 // plasma star and flare brightness
   }
 };

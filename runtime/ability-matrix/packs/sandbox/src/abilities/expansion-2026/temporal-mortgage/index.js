@@ -1,4 +1,5 @@
-import { DoubleSide, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { createTimeDial } from '../../../assets/codex/signatures/TimeKit.js';
 import { bindExpansionCombat } from '../StandaloneCombat.js';
 import { impactForce } from '../ImpactForce.js';
 import { prefersReducedMotion } from '../ExpansionAtmosphere.js';
@@ -185,6 +186,45 @@ export class Ability extends BaseAbility {
     this.body = new Group();
     this.root.add(this.body);
     const quad = own(createQuad());
+
+    // Time signature: a tall brass clock face stands behind the coil, with
+    // orbiting coins and an hourglass so the loan reads as borrowed time.
+    this.clockDial = (createTimeDial({ ticks: 48, gearTeeth: 20, emissiveIntensity: 0.45 }));
+    this.root.add(this.clockDial.group);
+    this.cues = new Group();
+    this.root.add(this.cues);
+    const gold = own(new MeshStandardMaterial({ color: 0xf2c25a, metalness: 0.85, roughness: 0.3, emissive: 0x8a5a10, emissiveIntensity: 0.5, transparent: true }));
+    const coinGeo = own(new CylinderGeometry(0.5, 0.5, 0.09, 24));
+    this.coins = [];
+    for (let i = 0; i < 6; i++) {
+      const m = new Mesh(coinGeo, gold);
+      m.layers.set(LAYER.WORLD);
+      m.frustumCulled = false;
+      this.cues.add(m);
+      this.coins.push(m);
+    }
+    const coneGeo = own(new ConeGeometry(0.5, 0.9, 16));
+    const glass = own(new MeshStandardMaterial({ color: 0xd9c7a0, metalness: 0.3, roughness: 0.35, emissive: 0xa87a30, emissiveIntensity: 0.5, transparent: true }));
+    this.glassMat = glass;
+    this.goldMat = gold;
+    this.hourglass = new Group();
+    const top = new Mesh(coneGeo, glass);
+    top.position.y = 0.45;
+    top.rotation.x = Math.PI;
+    const bottom = new Mesh(coneGeo, glass);
+    bottom.position.y = -0.45;
+    const capGeo = own(new CylinderGeometry(0.6, 0.6, 0.1, 16));
+    const capA = new Mesh(capGeo, gold);
+    capA.position.y = 0.92;
+    const capB = new Mesh(capGeo, gold);
+    capB.position.y = -0.92;
+    this.hourglass.add(top, bottom, capA, capB);
+    for (const m of this.hourglass.children) {
+      m.layers.set(LAYER.WORLD);
+      m.frustumCulled = false;
+    }
+    this.cues.add(this.hourglass);
+    this.cues.visible = false;
 
     // 4 · the ledger (floor)
     this.ledgerMat = own(createLedgerMaterial());
@@ -675,6 +715,35 @@ export class Ability extends BaseAbility {
     this.body.scale.setScalar(Math.max(0.001, scale));
     this.body.rotation.set(tilt, -spin, 0, 'YXZ');
 
+    // --- time signature: clock face, coins, hourglass ---
+    {
+      const show = travelling ? 0 : Math.min(1, Easing.outCubic(clamp(t / Math.max(0.05, c.landTime * L)))) * fade;
+      const dr = Math.max(2.4, R * 0.95) * (0.6 + 0.4 * show);
+      const bx = this.direction.x * R * 0.55;
+      const bz = this.direction.z * R * 0.55;
+      this.clockDial.pose(
+        bx, dr * 1.05 + 0.2, bz, dr, -Math.PI / 2, Math.atan2(this.direction.x, this.direction.z),
+        -tau * 1.9, -tau * 0.16, tau * 1.1, show
+      );
+      this.cues.visible = show > 0.02;
+      if (this.cues.visible) {
+        this.goldMat.opacity = show;
+        this.glassMat.opacity = show;
+        for (let i = 0; i < this.coins.length; i++) {
+          const a = tau * 0.7 + (i * TAU) / this.coins.length;
+          const rr = R * 0.78;
+          const m = this.coins[i];
+          m.position.set(Math.cos(a) * rr, 0.7 + 0.55 * Math.abs(Math.sin(a * 2 + tau)), Math.sin(a) * rr);
+          m.rotation.set(a * 1.7, a, 0);
+          m.scale.set(0.55, 1, 0.55);
+        }
+        this.hourglass.position.set(-bx * 0.6 + Math.sin(tau * 0.5) * 0.15, dr * 2.05 + 1.0, -bz * 0.6);
+        this.hourglass.rotation.y = tau * 0.8;
+        this.hourglass.rotation.z = Math.PI * Math.floor(tau * 0.5) + smoothstep(0, 1, (tau * 0.5) % 1) * Math.PI;
+        this.hourglass.scale.setScalar(0.9);
+      }
+    }
+
     // --- 1 · the mainspring ---
     const turns = Math.max(1, c.sweepTurns);
     const tipAngle = this._theta0 + TAU * turns * open;
@@ -836,6 +905,7 @@ export class Ability extends BaseAbility {
     if (this._disposed) return;
     this._disposed = true;
     for (const r of this.resources) r.dispose();
+    this.clockDial.dispose();
     this.ratchetGeom.dispose();
     super.dispose();
   }

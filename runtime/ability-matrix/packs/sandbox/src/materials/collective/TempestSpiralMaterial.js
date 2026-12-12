@@ -316,6 +316,10 @@ const FUNNEL_FRAGMENT = /* glsl */ `
       // Backlit edge: dust thinning at the silhouette catches the sky, so the
       // outline of a dark column reads against a dark sky.
       color += mix(uColorTop, uColorFilament, sb) * pow(rimTerm, 2.5) * uRimLight * smoothstep(0.08, 0.35, vV);
+      // A narrow sunward face on each spiral makes the rotating bands legible
+      // on the side wall when the camera is below the lip.
+      color += uColorTop * smoothstep(0.55, 0.92, sb) * (0.13 + 0.29 * key)
+          * uSunLift * smoothstep(0.04, 0.45, vV);
       // Opaque enough everywhere to be a column of dirt, not a glass sheet.
       alpha = clamp(max(alpha * uDensity, uBodyFloor * envelope), 0.0, 1.0);
       if (alpha < 0.004) discard;

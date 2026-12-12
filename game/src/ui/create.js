@@ -251,6 +251,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
   return {
     el,
     open() {
+      el.inert = false;
       leaving = false;
       setPane(0);
       confirmBtn.disabled = false; confirmBtn.textContent = 'Enter the world';
@@ -264,6 +265,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
       });
     },
     async hide() {
+      el.inert = true;
       leaving = true;
       stage.dispose();
       await new Promise((res) => { const a = anim(el, { opacity: [1, 0], duration: 180, ease: 'inQuad', onComplete: res }); if (!a) res(); else setTimeout(res, 250); });

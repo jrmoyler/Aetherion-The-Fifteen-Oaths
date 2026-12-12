@@ -52,6 +52,9 @@ import {
   createRibbonMaterial,
   createSpeedMoteMaterial,
 } from './materials.js';
+import { createMotionRig } from '../../motion/MotionKit.js';
+import { motionSpec } from '../../motion/MotionBind.js';
+import { frame } from '../../../core/FrameUniforms.js';
 import config from './config.js';
 
 export { config };
@@ -218,6 +221,12 @@ export class Ability extends BaseAbility {
     this.halo.renderOrder = 7;
     this.halo.frustumCulled = false;
     this.mount.add(this.halo);
+    // Motion identity: afterimages of the spinning flywheel, speed lines off its throw and
+    // racing round the dial once momentum is banked, and scuff arcs round the ledger.
+    this.motion = createMotionRig({ ghostSource: this.flywheel, ghosts: 9, streaks: 46 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
+    this._orbit = { dir: 1, speed: 3.6, cx: 0, cz: 0, radius: 1, cy: 0.5 };
     this._wheelState = { charge: 0, heat: 0, flash: 0 };
     this._haloState = { angle: 0, blur: 0, heat: 0, fade: 1, span: 1.35 };
     this._plateState = { charge: 0, wind: 0, spin: 0, scorch: -1, flowX: 0, flowY: 1, fade: 1, dissolve: 0 };
@@ -394,6 +403,7 @@ export class Ability extends BaseAbility {
     this._precession = 0;
     this._visAtRelease = 0;
     this._sparkDebt = 0;
+    this.motion.reset();
     this.root.visible = true;
     this._sync(0);
   }
@@ -697,8 +707,64 @@ export class Ability extends BaseAbility {
     this.halo.scale.setScalar(c.haloSpan * 2);
     this.haloMat.userData.sync(hs);
 
+    this._motion(c, vis, fade, hs.blur, flash);
+
     // The wind-up lights the scene: a slow swell through the bank.
     if (!this._released) this.lightBoost = Math.max(this.lightBoost, vis * c.lightIntensity * 0.9);
+  }
+
+  /** Speed lines, afterimages and scuff arcs (the motion element's own language). */
+  _motion(c, vis, fade, blur, flash) {
+    const g = settings.global;
+    const m = this._ms;
+    const live = this.isActive && this.root.visible;
+    const landed = this.phase !== 'travel';
+    m.ramp[0] = c.colorWheelA;
+    m.ramp[1] = c.colorWheelB;
+    m.ramp[2] = c.colorWheelC;
+    m.ramp[3] = c.colorWheelD;
+    m.glow = g.glow;
+    m.opacity = g.opacity;
+    const sk = m.streak;
+    sk.len = 3.2;
+    sk.spread = 1.6;
+    sk.width = 0.075;
+    sk.rise = 0.9;
+    sk.minSpeed = 2;
+    sk.maxSpeed = 10;
+    if (landed) {
+      const o = this._orbit;
+      o.cx = this._target.x;
+      o.cz = this._target.z;
+      o.radius = c.zoneRadius * 0.85;
+      o.speed = 2.4 + 3.2 * blur;
+      sk.orbit = o;
+      sk.follow = false;
+      sk.on = live && !this._calm;
+      sk.strength = fade * (0.25 + 0.75 * Math.max(vis, blur * 0.7)) + flash * 0.4;
+    } else {
+      sk.orbit = null;
+      sk.follow = true;
+      sk.on = live && !this._calm;
+      sk.strength = 1;
+    }
+    const gh = m.ghost;
+    gh.on = live && !this._calm;
+    gh.strength = 0.85 * fade * (0.35 + 0.65 * blur);
+    gh.interval = 0.03;
+    gh.life = 0.34;
+    m.skid.on = false;
+    const kr = m.skid2;
+    kr.on = live && landed && fade > 0.01;
+    kr.mode = 1;
+    kr.x = this._target.x;
+    kr.z = this._target.z;
+    kr.radius = c.zoneRadius * 0.95;
+    kr.lanes = 9;
+    kr.reveal = Math.min(1.04, clamp(this.impactTime / 0.7) * 1.06);
+    kr.fade = fade;
+    kr.heat = Math.max(0.35, vis);
+    this.motion.update(frame.uDelta.value, m);
   }
 
   /** Coils tether the axle ends to four floor anchors. */
@@ -942,6 +1008,7 @@ export class Ability extends BaseAbility {
   onDestroy() {
     this._scope = null;
     this.root.visible = false;
+    this.motion.hide();
     this.fan.visible = false;
     this.lens.visible = false;
     for (const ring of this.releaseRings) ring.visible = false;
@@ -959,6 +1026,7 @@ export class Ability extends BaseAbility {
     if (this._disposed) return;
     this._disposed = true;
     for (const r of this.resources) r.dispose();
+    this.motion.dispose();
     super.dispose();
   }
 }

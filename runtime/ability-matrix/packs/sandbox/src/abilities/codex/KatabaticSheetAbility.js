@@ -5,6 +5,7 @@ import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { LineTrail } from './LineTrail.js';
 import { createKatabaticSheetPieceGeometry, createKatabaticSheetHeroGeometry } from '../../assets/codex/KatabaticSheetGeometry.js';
+import { createKatabaticBillowGeometry, createKatabaticSlabGeometry, createKatabaticRimeGeometry } from '../../assets/codex/KatabaticSheetSignatureGeometry.js';
 import {
   createKatabaticSheetBodyMaterial,
   createKatabaticSheetLensMaterial,
@@ -12,7 +13,9 @@ import {
   createKatabaticSheetVoiceMaterial,
   createKatabaticSheetDetailMaterial,
   createKatabaticSheetTrailMaterial,
-  createKatabaticSheetScarMaterial
+  createKatabaticSheetScarMaterial,
+  createKatabaticSlabMaterial,
+  createKatabaticRimeMaterial
 } from '../../materials/codex/KatabaticSheetMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -46,6 +49,9 @@ const _end = new Vector3();
 const _focus = new Vector3();
 const _body = new Vector3();
 const _up = new Vector3(0, 1, 0);
+const _crest = new Vector3();
+/** Pose uniforms the haze layer copies from the core each frame. */
+const HAZE_POSE = ['uLength', 'uTail', 'uHead', 'uHeight', 'uSpread', 'uSlump', 'uSlumpF', 'uRoll', 'uSeed', 'uDissolve'];
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
@@ -56,6 +62,30 @@ const MAX_MARKS = 12;
  * Wind — a katabatic sheet slides downhill along the line and shears sideways.
  *
  * The sheet slides as if the line were a slope. The shear is stronger at the far end than at the hand.
+ *
+ * ## The fall wind (upgrade)
+ *
+ * A katabatic wind is cold, dense air pouring downhill under its own weight,
+ * so the cast is a **gravity current**: a dark slab of cold air hugging the
+ * floor (`createKatabaticSlabGeometry`, bent in `createKatabaticSlabMaterial`'s
+ * vertex stage). It leaves the fist as a thin tongue, and as its head runs
+ * down the line it grows into a 2 m rolled head with an overhanging nose and a
+ * white lip, billows rolling back over its back, driven snow streaking along
+ * it and spindrift torn off its crest and thrown sideways. The whole sheet
+ * bends sideways, more the further it goes (`slabShear`).
+ *
+ * On the beat the head piles into the group: shake, a light punch, snow
+ * sprayed out to both sides. Through the linger the head **spreads and
+ * slumps** — it splits into two lobes that slide apart sideways (the shear),
+ * sinks into a low cold pool, and the pool keeps creeping on past the group
+ * while the tail drains forward into it, billows slowing; then it tears apart
+ * on noise. Under it all a **rime field** (`createKatabaticRimeMaterial`)
+ * frosts the strip it crossed and the pool round the group: dark frozen
+ * ground, feathered rime combed sideways, glints, crystals that keep growing
+ * through the linger before the field erodes.
+ *
+ * The template layers (shear placement, voice, rig, pieces, ribbon, scar, wake
+ * rings, floor grid) are off by default through their own opacity / count keys.
  *
  * The read is `shear`: hit timing `travel`, blow `side`.
  *
@@ -159,6 +189,20 @@ export class KatabaticSheetAbility extends Ability {
     this.trail = new LineTrail(TWIST, this.trailMaterial, this.scarMaterial);
     this.trail.onWake = (point, lane, s) => this._wake(point, lane, s);
     this.group.add(this.trail.scarMesh, this.trail.trailMesh);
+    // The fall wind: the slab and the rime it leaves.
+    this.slabGeometry = createKatabaticSlabGeometry();
+    this.slabMaterial = createKatabaticSlabMaterial();
+    this.slab = this._mesh(this.slabGeometry, this.slabMaterial, LAYER.VFX, 11);
+    // A second, looser layer of fog billowing off the core.
+    this.hazeMaterial = createKatabaticSlabMaterial(true);
+    this.billowGeometry = createKatabaticBillowGeometry();
+    this.haze = this._mesh(this.billowGeometry, this.hazeMaterial, LAYER.VFX, 12);
+    this.rimeGeometry = createKatabaticRimeGeometry();
+    this.rimeMaterial = createKatabaticRimeMaterial();
+    this.rime = this._mesh(this.rimeGeometry, this.rimeMaterial, LAYER.VFX, 2);
+    this._roll = 0;
+    this._beatAt = -1;
+    this._slabPose = { head: 0, top: 0 };
   }
 
   _mesh(geometry, material, layer, order) {
@@ -204,6 +248,9 @@ export class KatabaticSheetAbility extends Ability {
     this.streakEmitter = new RateEmitter();
     this.chipEmitter = new RateEmitter();
     this.moteEmitter = new RateEmitter();
+    this.driftEmitter = new RateEmitter();
+    this.mistEmitter = new RateEmitter();
+    this.poolEmitter = new RateEmitter();
   }
 
   get impactDuration() {
@@ -232,6 +279,14 @@ export class KatabaticSheetAbility extends Ability {
     this.streakEmitter.reset();
     this.chipEmitter.reset();
     this.moteEmitter.reset();
+    this.driftEmitter.reset();
+    this.mistEmitter.reset();
+    this.poolEmitter.reset();
+    this._roll = 0;
+    this._beatAt = -1;
+    this.slab.visible = false;
+    this.haze.visible = false;
+    this.rime.visible = false;
     this.detail.reseed(this._seed);
     this.trail.reset();
     this.detail.hide();
@@ -366,16 +421,154 @@ export class KatabaticSheetAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
-    this.trail.show(this.isActive);
+    this.trail.show(this.isActive && (c.trailOpacity > 0.01 || c.scarOpacity > 0.01));
     this.detail.update(TWIST, ZONE, st, c, this.age);
     this.rig.update(st, c, this.age);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
-    this.body.visible = show;
-    this.voice.visible = show;
+    this.body.visible = show && c.bodyOpacity > 0.01;
+    this.voice.visible = show && c.voiceOpacity > 0.01;
     this.lens.visible = show && c.lensWarp > 0.01;
-    this.ground.visible = st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
+    this.ground.visible = c.groundOpacity > 0.01 && st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
     this.position.copy(_focus);
     this.position.y = c.height * 0.45;
+    this._wind(phrase > 0, phrase === 2 ? 1 + (1 - fade) : phrase === 1 ? 0.5 : 0);
+  }
+
+  /** Seconds since the beat (0 before it). */
+  _sinceBeat() {
+    return this._beatAt < 0 ? 0 : Math.max(0, this.age - this._beatAt);
+  }
+
+  /** Metres the sheet is bent sideways at distance `d` down the line. */
+  _shearAt(d) {
+    const s = Math.min(1.3, Math.max(0, d / Math.max(1, this.length)));
+    return settings[ID].slabShear * s * s;
+  }
+
+  /**
+   * Pose the fall wind and its rime. Travel: the head rides the hit front and
+   * the slab grows off the fist. After the beat: the head spreads into two
+   * lobes and slumps into a pool (`slabSettle`), the pool creeps on
+   * (`slabDrain`) while the tail drains forward, the billows slow, and from
+   * `slabExitAt` it tears apart. Presentation only: hits keep their own clock.
+   */
+  _wind(committed, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const L = Math.max(0.5, this.length);
+    const since = this._sinceBeat();
+    const life = Math.max(0.1, this.impactDuration + this.fadeDuration);
+    const drainT = committed ? Easing.outQuad(saturate(since / (life * 0.8))) : 0;
+    const settle = committed ? Easing.outCubic(saturate(since / Math.max(0.05, c.slabSettle * g.lifetime))) : 0;
+    let head = committed ? L + c.slabDrain * drainT : Math.min(L, this.front);
+    let tail = c.slabTail + (committed ? (L - c.slabTail) * c.slabDrainTail * drainT : 0);
+    head = Math.max(head, 0.35);
+    tail = Math.min(tail, head * 0.5);
+    const grow = Easing.outCubic(saturate(this.age / Math.max(0.02, c.slabGrow)));
+    const exit = committed && fadeT > c.slabExitAt ? saturate((fadeT - c.slabExitAt) / Math.max(0.05, 2 - c.slabExitAt)) : 0;
+    const su = this.slabMaterial.uniforms;
+    this.slabMaterial.userData.sync();
+    this.hazeMaterial.userData.sync();
+    su.uOrigin.value.copy(this.origin);
+    su.uDir.value.copy(this.direction);
+    su.uSide.value.copy(this.side);
+    su.uLength.value = L;
+    su.uTail.value = tail;
+    su.uHead.value = head;
+    su.uHeight.value = Math.max(0.05, c.slabHeight * g.shaderIntensity * grow);
+    su.uSpread.value = settle * c.slabSpread;
+    su.uSlump.value = Math.min(0.95, settle * c.slabSlump);
+    su.uSlumpF.value = settle;
+    su.uRoll.value = this._roll;
+    su.uSeed.value = this._seed;
+    su.uDissolve.value = exit;
+    this.slab.visible = this.isActive && c.slabOpacity > 0.01 && exit < 0.995;
+    const hu = this.hazeMaterial.uniforms;
+    for (let i = 0; i < HAZE_POSE.length; i++) hu[HAZE_POSE[i]].value = su[HAZE_POSE[i]].value;
+    hu.uOrigin.value.copy(su.uOrigin.value);
+    hu.uDir.value.copy(su.uDir.value);
+    hu.uSide.value.copy(su.uSide.value);
+    this.haze.visible = this.slab.visible && c.hazeOpacity > 0.01;
+    this._slabPose.head = head;
+    this._slabPose.top = su.uHeight.value * (1 - su.uSlump.value);
+
+    const rm = this.rimeMaterial.uniforms;
+    this.rimeMaterial.userData.sync();
+    rm.uOrigin.value.copy(this.origin);
+    rm.uDir.value.copy(this.direction);
+    rm.uSide.value.copy(this.side);
+    rm.uLength.value = L;
+    rm.uFront.value = committed ? L + c.slabDrain * drainT * 0.6 : this.front;
+    rm.uPool.value = committed ? c.rimePool * Easing.outCubic(saturate(since / 0.45)) * (1 + 0.3 * drainT) : 0;
+    rm.uPoolAt.value = L + c.slabDrain * drainT * 0.45;
+    rm.uGrow.value = committed ? c.rimeGrow * saturate(since / life) : 0;
+    rm.uSeed.value = this._seed;
+    const erode = committed && fadeT > c.rimeErodeAt ? saturate((fadeT - c.rimeErodeAt) / Math.max(0.05, 2 - c.rimeErodeAt)) : 0;
+    rm.uErode.value = erode * 1.1;
+    this.rime.visible = this.isActive && c.rimeOpacity > 0.01 && erode < 0.99;
+  }
+
+  /**
+   * Spindrift torn off the crest of the head and thrown out sideways, cold
+   * mist rolled off the nose along the floor, and — once the head has slumped
+   * — mist rolling out of the pool to both sides.
+   */
+  _spindrift(dt, strength, committed) {
+    const c = settings[ID];
+    const g = settings.global;
+    const head = this._slabPose.head;
+    const top = this._slabPose.top;
+    const driftN = Math.round(this.driftEmitter.tick(dt, c.driftRate * strength) * g.particleCount);
+    for (let i = 0; i < driftN; i++) {
+      const v = Math.random() * 2 - 1;
+      const d = head - Math.random() * c.slabNose * 1.6;
+      _crest.copy(this.origin).addScaledVector(this.direction, d).addScaledVector(this.side, this._shearAt(d) + v * c.slabWidth * 0.35);
+      _crest.y = top * (0.55 + 0.45 * (1 - v * v)) + 0.1;
+      const out = v < 0 ? -1 : 1;
+      // Streamers trail back and out off the crest as the head runs on.
+      _dir.copy(this.side).multiplyScalar(out * (0.4 + Math.random() * 0.6)).addScaledVector(this.direction, -(0.4 + Math.random() * 0.5));
+      _dir.y = 0.3 + Math.random() * 0.35;
+      this._fillEmit(_crest, 0.15, _dir, c.driftSpeed, 0.25, c.driftSize, c.driftLife, 2);
+      this.streaks.emit(1, _emit);
+    }
+    const mistN = Math.round(this.mistEmitter.tick(dt, c.mistRate * strength) * g.particleCount);
+    for (let i = 0; i < mistN; i++) {
+      const v = Math.random() * 2 - 1;
+      const d = head + c.slabNose * 0.5;
+      _crest.copy(this.origin).addScaledVector(this.direction, d).addScaledVector(this.side, this._shearAt(d) + v * c.slabWidth * 0.5);
+      _crest.y = 0.15;
+      _dir.copy(this.direction).addScaledVector(this.side, v * 1.2).setY(0.05);
+      this._fillEmit(_crest, 0.3, _dir, c.mistSpeed, 0.35, c.mistSize, c.dustLife * 1.6, 0.3);
+      this.dust.emit(1, _emit);
+    }
+    if (!committed) return;
+    const poolN = Math.round(this.poolEmitter.tick(dt, c.poolMist * strength) * g.particleCount);
+    for (let i = 0; i < poolN; i++) {
+      const out = Math.random() < 0.5 ? -1 : 1;
+      const d = head - Math.random() * 2;
+      _crest.copy(this.origin).addScaledVector(this.direction, d).addScaledVector(this.side, this._shearAt(d) + out * c.slabWidth * 0.6);
+      _crest.y = 0.12;
+      _dir.copy(this.side).multiplyScalar(out).addScaledVector(this.direction, 0.4).setY(0.03);
+      this._fillEmit(_crest, 0.4, _dir, c.mistSpeed * 0.7, 0.4, c.mistSize * 1.2, c.dustLife * 2, 0.2);
+      this.dust.emit(1, _emit);
+    }
+  }
+
+  /** On the beat the head piles into the group and snow is thrown out to both sides. */
+  _spray() {
+    const c = settings[ID];
+    const g = settings.global;
+    const n = Math.round(c.spraySnow * 0.56 * g.particleCount * g.explosionIntensity);
+    const L = this.length;
+    for (let i = 0; i < n; i++) {
+      const out = i % 2 === 0 ? -1 : 1;
+      _crest.copy(this.origin).addScaledVector(this.direction, L - Math.random() * 1.2).addScaledVector(this.side, this._shearAt(L) + out * Math.random() * c.slabWidth * 0.4);
+      _crest.y = 0.3 + Math.random() * c.slabHeight;
+      _dir.copy(this.side).multiplyScalar(out).addScaledVector(this.direction, 0.3 + Math.random() * 0.5);
+      _dir.y = 0.15 + Math.random() * 0.5;
+      this._fillEmit(_crest, 0.2, _dir, c.driftSpeed * 1.4, 0.35, c.driftSize * 1.2, c.driftLife * 1.4, 2);
+      this.streaks.emit(1, _emit);
+    }
   }
 
   _palette() {
@@ -392,8 +585,8 @@ export class KatabaticSheetAbility extends Ability {
     };
     sync(this.dust, c.colorDustA, c.colorDustB, c.colorDustC, c.colorDustD, c.dustSize, 1, 0.4);
     this.dust.uniforms.uOpacity.value = c.dustOpacity * g.opacity;
-    sync(this.streaks, c.colorStreakA, c.colorStreakB, c.colorStreakC, c.colorStreakD, c.streakSize, 2 * g.glow, 0);
-    this.streaks.uniforms.uStretch.value = c.streakStretch;
+    sync(this.streaks, c.colorStreakA, c.colorStreakB, c.colorStreakC, c.colorStreakD, c.streakSize, 0.84 * g.glow, 0);
+    this.streaks.uniforms.uStretch.value = c.streakStretch * 0.56;
     sync(this.motes, c.colorMoteA, c.colorMoteB, c.colorMoteC, c.colorMoteD, c.moteSize, 1.6 * g.glow, 0.5);
     this.motes.uniforms.uOpacity.value = 0.9 * g.opacity;
     sync(this.chips, c.colorChipA, c.colorChipB, c.colorChipC, c.colorChipD, c.chipSize, 1, -9);
@@ -786,9 +979,11 @@ export class KatabaticSheetAbility extends Ability {
     const c = settings[ID];
     const g = settings.global;
     this._spin += dt * c.spinSpeed * g.animationSpeed;
+    this._roll += dt * c.slabRoll * g.animationSpeed;
     this._pose(false, 0);
     this._palette();
     this._shed(dt, 0.35 + 0.65 * this._state.grow);
+    this._spindrift(dt, 1, false);
     this.trail.tick(dt, this._state.along, this._state, c.wakeSpacing);
     if (WHEN === 'travel' || WHEN === 'part' || WHEN === 'late') this._strike(false);
     this._updateMarks(dt);
@@ -796,7 +991,9 @@ export class KatabaticSheetAbility extends Ability {
   }
 
   onImpact() {
+    this._beatAt = this.age;
     this._beat();
+    this._spray();
     if (WHEN === 'commit' || WHEN === 'part') this._strike(true);
   }
 
@@ -805,9 +1002,12 @@ export class KatabaticSheetAbility extends Ability {
     const g = settings.global;
     const fade = t < 1 ? 1 : 1 - (t - 1);
     this._spin += dt * c.spinSpeed * g.animationSpeed * 0.40;
+    // The billows keep rolling and slow as the pool settles.
+    this._roll += dt * c.slabRoll * g.animationSpeed * Math.max(0.15, 1 - 0.5 * t);
     this._pose(true, t);
     this._palette();
     this._shed(dt, fade * 0.7);
+    this._spindrift(dt, Math.max(0, 1 - t * 0.6) * 0.45, true);
     this.trail.tick(dt, 1, this._state, c.wakeSpacing);
     if (WHEN === 'return') this._strike(false);
     if (!this._settled && t > c.aftershockAt) {
@@ -830,6 +1030,9 @@ export class KatabaticSheetAbility extends Ability {
     this.voice.visible = false;
     this.lens.visible = false;
     this.ground.visible = false;
+    this.slab.visible = false;
+    this.haze.visible = false;
+    this.rime.visible = false;
     this.detail.hide();
     this.rig.hide();
     this.trail.hide();
@@ -850,6 +1053,12 @@ export class KatabaticSheetAbility extends Ability {
     this.lensMaterial.dispose();
     this.groundMaterial.dispose();
     this.voiceMaterial.dispose();
+    this.slabGeometry.dispose();
+    this.slabMaterial.dispose();
+    this.hazeMaterial.dispose();
+    this.billowGeometry.dispose();
+    this.rimeGeometry.dispose();
+    this.rimeMaterial.dispose();
     super.dispose();
   }
 }
@@ -1036,6 +1245,64 @@ export function buildEditor(gui, c, Editor) {
   R(trail, c, 'wakeRadius', 0, 4, 0.01, 'wake decal (m)');
   R(trail, c, 'wakeLife', 0.05, 6, 0.05, 'wake life (s)');
   R(trail, c, 'wakeChips', 0, 40, 1, 'wake chips');
+
+  const wind = folder.addFolder('15 · The fall wind');
+  R(wind, c, 'slabTail', 0, 6, 0.05, 'tail starts (m)');
+  R(wind, c, 'slabHeight', 0.2, 5, 0.05, 'head height (m)');
+  R(wind, c, 'slabWidth', 0.4, 10, 0.05, 'width (m)');
+  R(wind, c, 'slabNose', 0.2, 5, 0.05, 'nose (m)');
+  R(wind, c, 'slabHeadLen', 0.2, 10, 0.05, 'head rise (m)');
+  R(wind, c, 'slabTailHeight', 0, 1, 0.01, 'tail height');
+  R(wind, c, 'slabBodyHeight', 0, 1, 0.01, 'body height');
+  R(wind, c, 'slabBulge', 0, 3, 0.01, 'head roll length');
+  R(wind, c, 'slabOverhang', 0, 1.5, 0.01, 'overhang');
+  R(wind, c, 'slabBillow', 0, 1.5, 0.01, 'billows (m)');
+  R(wind, c, 'slabBillowLength', 0.3, 8, 0.05, 'billow spacing (m)');
+  R(wind, c, 'slabRoll', 0, 20, 0.1, 'billow roll (rad/s)');
+  R(wind, c, 'slabShear', -6, 6, 0.05, 'shear (m)');
+  R(wind, c, 'slabGrow', 0.02, 1, 0.01, 'rise (s)');
+  R(wind, c, 'slabSpread', 0, 3, 0.01, 'spread');
+  R(wind, c, 'slabSlump', 0, 0.95, 0.01, 'slump');
+  R(wind, c, 'slabCleft', 0, 1, 0.01, 'cleft');
+  R(wind, c, 'slabSettle', 0.05, 3, 0.01, 'settle (s)');
+  R(wind, c, 'slabDrain', 0, 8, 0.05, 'pool creep (m)');
+  R(wind, c, 'slabDrainTail', 0, 1, 0.01, 'tail drains');
+  R(wind, c, 'slabExitAt', 1, 1.95, 0.01, 'tears at');
+  R(wind, c, 'slabOpacity', 0, 1.5, 0.01, 'opacity');
+  R(wind, c, 'slabStreaks', 0, 4, 0.01, 'snow streaks');
+  R(wind, c, 'slabFlow', 0, 12, 0.1, 'streak flow');
+  R(wind, c, 'slabFresnel', 0, 3, 0.01, 'fresnel');
+  R(wind, c, 'slabLip', 0, 6, 0.05, 'lip');
+  R(wind, c, 'hazeOffset', 0, 2, 0.01, 'haze layer (m)');
+  R(wind, c, 'hazeOpacity', 0, 1.5, 0.01, 'haze opacity');
+  wind.addColor(c, 'colorAirCore').name('core');
+  wind.addColor(c, 'colorAirTint').name('tint');
+  wind.addColor(c, 'colorAirBody').name('body');
+  wind.addColor(c, 'colorAirDeep').name('deep');
+
+  const rime = folder.addFolder('16 · Rime');
+  R(rime, c, 'rimeWidth', 0.2, 12, 0.05, 'strip width (m)');
+  R(rime, c, 'rimePool', 0, 8, 0.05, 'pool (m)');
+  R(rime, c, 'rimeGrow', 0, 2, 0.01, 'growth');
+  R(rime, c, 'rimeComb', -3, 3, 0.01, 'comb (rad)');
+  R(rime, c, 'rimeScale', 0.2, 6, 0.05, 'crystal density');
+  R(rime, c, 'rimeOpacity', 0, 1.5, 0.01, 'opacity');
+  R(rime, c, 'rimeGlow', 0, 4, 0.01, 'glints');
+  R(rime, c, 'rimeErodeAt', 1, 1.95, 0.01, 'erodes at');
+  rime.addColor(c, 'colorRimeA').name('frost');
+  rime.addColor(c, 'colorRimeB').name('rime');
+  rime.addColor(c, 'colorRimeDeep').name('frozen ground');
+
+  const drift = folder.addFolder('17 · Spindrift');
+  R(drift, c, 'driftRate', 0, 800, 1, 'snow / s');
+  R(drift, c, 'driftSpeed', 0, 20, 0.1, 'snow speed');
+  R(drift, c, 'driftLife', 0.05, 3, 0.01, 'snow life');
+  R(drift, c, 'driftSize', 0.01, 2, 0.01, 'snow size');
+  R(drift, c, 'mistRate', 0, 400, 1, 'nose mist / s');
+  R(drift, c, 'mistSpeed', 0, 12, 0.1, 'mist speed');
+  R(drift, c, 'mistSize', 0.05, 4, 0.01, 'mist size');
+  R(drift, c, 'spraySnow', 0, 800, 1, 'beat spray');
+  R(drift, c, 'poolMist', 0, 300, 1, 'pool mist / s');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

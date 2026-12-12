@@ -11,9 +11,9 @@ export default {
   id: 'sanctuary',
   meta: {
     label: "Dawn Sanctuary",
-    accent: '#85ffc3',
+    accent: '#ffd877',
     key: '',
-    hint: "Support — a brass lotus blooms at the circle and pulses green-gold healing waves through a living floor; fallen bodies rise",
+    hint: "Support — a brass lotus blooms at the circle and pulses gold dawn-light healing waves through a consecrated floor under a halo and pillars of light; fallen bodies rise",
     cast: 'zone',
     glyph: `<path d="M50 80C40 68 40 48 50 28C60 48 60 68 50 80Z"/><path d="M50 80C35 78 23 64 20 48C34 50 46 62 50 80Z"/><path d="M50 80C65 78 77 64 80 48C66 50 54 62 50 80Z"/><path d="M22 86H78" stroke-dasharray="4 5"/><circle cx="50" cy="18" r="4"/>`
   },
@@ -86,8 +86,8 @@ export default {
     colorBrass: '#c9953e',
     colorBrassDeep: '#4a2c10',
     colorBrassSpec: '#fff1c8',
-    colorLight: '#a9ffd2',
-    colorLightHot: '#fff6c4',
+    colorLight: '#ffdf8e',
+    colorLightHot: '#fffaf0',
 
     /* --- the hub and the dawn orb above it --- */
     hubHeight: 0.35, // seed-pod height, × hub radius × 4
@@ -99,7 +99,7 @@ export default {
     orbRays: 9, // rays round the orb
     orbRayLength: 1.6, // ray reach, × orb size
     colorOrbCore: '#fffbe6',
-    colorOrbRim: '#9dffcf',
+    colorOrbRim: '#ffd37a',
 
     /* ================================================================ */
     /* 2 · FLOOR — the living sanctuary floor                            */
@@ -121,13 +121,13 @@ export default {
     rimTicks: 48, // ticks round the boundary
     floorOpacity: 0.9,
     floorHeight: 0.02, // metres the quad floats above the stage
-    colorFloor: '#1fa86a',
-    colorVein: '#e8ff9a',
-    colorLattice: '#79ffc0',
-    colorRim: '#d7ffb0',
+    colorFloor: '#a8731f',
+    colorVein: '#fff0b8',
+    colorLattice: '#ffd169',
+    colorRim: '#fff3c8',
 
     /* ================================================================ */
-    /* 3 · WAVES — rings of green-gold light                              */
+    /* 3 · WAVES — rings of gold light                              */
     /* ================================================================ */
     waveStart: 0.75, // seconds after it lands before the first wave
     waveInterval: 1.15, // seconds between waves
@@ -144,8 +144,8 @@ export default {
     waveLight: 6.0, // light punch per wave
     waveFlash: 0.06, // screen flash per wave
     waveRipple: 1, // 0/1 — a RIPPLE decal under each wave
-    colorWaveA: '#9effc6',
-    colorWaveB: '#ffe58a',
+    colorWaveA: '#fff1c2',
+    colorWaveB: '#ffc24a',
 
     /* ================================================================ */
     /* 4 · MOTES, PETALS & SPARKLE                                         */
@@ -158,16 +158,16 @@ export default {
     moteGlow: 1.6,
     moteTurbulence: 0.6,
     colorMoteA: '#ffffff',
-    colorMoteB: '#c9ffd9',
+    colorMoteB: '#fff0c0',
     colorMoteC: '#ffe27a',
-    colorMoteD: '#2a7a4a',
+    colorMoteD: '#7a4a14',
     petalShed: 14, // light petals shed from the lotus per wave
     petalSize: 0.12,
     petalLife: 2.4,
     colorShedA: '#fffbe0',
-    colorShedB: '#b8ffd8',
+    colorShedB: '#ffeaa8',
     colorShedC: '#ffd977',
-    colorShedD: '#3b7a50',
+    colorShedD: '#7a4a14',
     sparkleCount: 90, // rising streaks along each wave ring
     sparkleSize: 0.05,
     sparkleLife: 0.9,
@@ -175,8 +175,8 @@ export default {
     travelSparkle: 120, // streaks / second off the bead in flight
     colorSparkleA: '#ffffff',
     colorSparkleB: '#fff2a8',
-    colorSparkleC: '#8dffb9',
-    colorSparkleD: '#1d5a3a',
+    colorSparkleC: '#ffd169',
+    colorSparkleD: '#6e4212',
 
     /* ================================================================ */
     /* 5 · HAZE & BLOOM — the gentle warp and the landing                  */
@@ -190,10 +190,10 @@ export default {
     bloomFlash: 0.12,
     bloomLight: 14,
     bloomDust: 1.0, // dust ring at landing, × zoneRadius
-    colorFlash: '#d9ffe6',
+    colorFlash: '#fff4d2',
 
     /* --- the light --- */
-    lightColor: '#85ffc3',
+    lightColor: '#ffd98a',
     lightIntensity: 6,
     lightRadius: 9,
     lightHeight: 1.2, // metres above the floor the light hangs

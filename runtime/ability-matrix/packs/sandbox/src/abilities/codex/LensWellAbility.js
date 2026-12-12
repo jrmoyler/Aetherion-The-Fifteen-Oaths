@@ -1,15 +1,23 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { InstancedMesh, Matrix4, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { createLensWellPieceGeometry, createLensWellHeroGeometry } from '../../assets/codex/LensWellGeometry.js';
 import {
+  createLensWellLensGeometry,
+  createLensWellShardGeometry,
+  createLensWellColumnGeometry
+} from '../../assets/codex/LensWellSignatureGeometry.js';
+import {
   createLensWellBodyMaterial,
   createLensWellLensMaterial,
   createLensWellGroundMaterial,
   createLensWellVoiceMaterial,
-  createLensWellDetailMaterial
+  createLensWellDetailMaterial,
+  createLensWellCrystalMaterial,
+  createLensWellColumnMaterial,
+  createLensWellWellMaterial
 } from '../../materials/codex/LensWellMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -43,6 +51,23 @@ const _end = new Vector3();
 const _focus = new Vector3();
 const _body = new Vector3();
 const _up = new Vector3(0, 1, 0);
+const _m = new Matrix4();
+const _s = new Vector3();
+const _a = new Vector3();
+const _x = new Vector3();
+const _y = new Vector3();
+const _z = new Vector3();
+const _radial = new Vector3();
+const TAU = Math.PI * 2;
+
+/** Crystals the bezel can stand (the `bezelShards` slider is clamped to it). */
+const MAX_SHARDS = 16;
+
+/** Stable 0..1 dice from a seed and an index. */
+function dice(seed, i, k) {
+  const h = Math.sin(seed * 91.7 + i * 12.9898 + k * 78.233) * 43758.5453;
+  return h - Math.floor(h);
+}
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
@@ -72,6 +97,33 @@ const MAX_MARKS = 12;
  *      element's look over `markTime` and it sheds motes for `markLife`.
  *
  * The cast leaves the fist in a flare of sparks (`handFlare`, `handSparks`).
+ *
+ * ## The lens and its column (upgrade pass — the cast's own silhouette)
+ *
+ * The template body, voice, obelisk rig, pieces, field and lens-warp are off
+ * by default (their opacity / count keys are 0). The spell's noun is now a
+ * real crystal lens in the floor that drinks, then fires:
+ *
+ *  - **travel** — a tumbling dark crystal (`seed`, the bezel shard
+ *    geometry, lit) is thrown on an arc from the hand into the circle,
+ *    shedding violet sparks; the dark well starts to open under it.
+ *  - **impact — the drink** — a faceted crystal lens
+ *    (`createLensWellLensGeometry`, dark violet crystal lit by the sun,
+ *    `LAYER.WORLD`, shadows) surfaces in the floor and a bezel of crystals
+ *    (`createLensWellShardGeometry`) breaks the floor round it, leaning in over
+ *    it. The lens fills with light from its rim to its apex while streaks and
+ *    motes are drawn in across the dark well (`inhaleMotes`). Bodies are
+ *    struck and dragged in (unchanged `in` / `carry`).
+ *  - **the column** — at `columnAt` the stored glare fires straight up: a
+ *    twisted, rippling column (`createLensWellColumnMaterial`, violet sheath
+ *    falling to the deep stop at its edge, a narrow pale core) shoots up to
+ *    `columnHeight`, the bezel is thrown back outward, chips blow up the
+ *    column, the floor answers with a caustic net. Shake and light punch.
+ *  - **linger / exit** — the column thins and lifts off the lens by
+ *    `columnEnd`; the lens cools to dark crystal with lit seams, the caustics
+ *    cool, and from `sinkFrom` the lens and the bezel sink back into the floor.
+ *
+ * All placement is derived from `zoneRadius` each frame.
  *
  * Every metre, rate and colour is read from `settings.lensewell` each frame.
  * A cast only captures a seed and an integrated spin.
@@ -151,6 +203,227 @@ export class LensWellAbility extends Ability {
     this._marks = Array.from({ length: MAX_MARKS }, () => ({ dummy: null, time: 0, emitter: new RateEmitter() }));
     this._markCount = 0;
     this._look = { color: '#000000', rimColor: '#000000', rimEmissive: 0, edgeColor: '#000000', edgeEmissive: 0, edgeWidth: 0 };
+
+    // The lens, its bezel, the column and the well — the cast's own hero.
+    this.lensGeometry = createLensWellLensGeometry();
+    this.shardGeometry = createLensWellShardGeometry();
+    this.columnGeometry = createLensWellColumnGeometry();
+    this.crystalMaterial = createLensWellCrystalMaterial(true);
+    this.shardMaterial = createLensWellCrystalMaterial(false);
+    this.seedMaterial = createLensWellCrystalMaterial(false);
+    this.columnMaterial = createLensWellColumnMaterial(0);
+    this.coreMaterial = createLensWellColumnMaterial(1);
+    this.lensMesh = new Mesh(this.lensGeometry, this.crystalMaterial);
+    this.seed = new Mesh(this.shardGeometry, this.seedMaterial);
+    this.shards = new InstancedMesh(this.shardGeometry, this.shardMaterial, MAX_SHARDS);
+    this.shards.count = 0;
+    for (const m of [this.lensMesh, this.seed, this.shards]) {
+      m.layers.set(LAYER.WORLD);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+      m.visible = false;
+      this.group.add(m);
+    }
+    this.column = this._mesh(this.columnGeometry, this.columnMaterial, LAYER.VFX, 14);
+    this.core = this._mesh(this.columnGeometry, this.coreMaterial, LAYER.VFX, 15);
+    this.floorGeometry = new PlaneGeometry(2, 2, 1, 1);
+    this.wellMaterial = createLensWellWellMaterial();
+    this.well = this._mesh(this.floorGeometry, this.wellMaterial, LAYER.VFX, 2);
+    this.well.rotation.x = -Math.PI / 2;
+    this._since = -1;
+    this._fireSince = -1;
+    this._charge = 0;
+    this.inhaleEmitter = new RateEmitter();
+    this.columnEmitter = new RateEmitter();
+    this.seedEmitter = new RateEmitter();
+  }
+
+  /**
+   * Pose the seed, lens, bezel, column and well this frame. Presentation
+   * only: hits and the drag are the template's, untouched.
+   *
+   * @param {number} dt
+   * @param {number} fadeT -1 in travel; the onFade clock (0..2) after the beat
+   */
+  _lensPose(dt, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const R = Math.max(0.2, c.zoneRadius);
+    this.pointAt(1, _focus);
+    const committed = fadeT >= 0;
+    if (committed) this._since += dt;
+    const since = Math.max(0, this._since);
+    if (committed && this._fireSince < 0 && fadeT >= c.columnAt) {
+      this._fireSince = 0;
+      this._fire();
+    } else if (this._fireSince >= 0) this._fireSince += dt;
+    const fired = this._fireSince >= 0;
+    const fireT = Math.max(0, this._fireSince);
+    const sink = committed && fadeT > c.sinkFrom ? Easing.inCubic(saturate((fadeT - c.sinkFrom) / Math.max(0.05, 2 - c.sinkFrom))) : 0;
+    const linger = fired ? saturate((fadeT - c.columnAt) / Math.max(0.05, 2 - c.columnAt)) : 0;
+    this._charge = !committed ? 0.12 * this.u : fired ? 1 : 0.12 + 0.88 * Easing.inOutQuad(saturate(fadeT / Math.max(0.05, c.columnAt)));
+    const burst = fired ? Math.exp(-fireT / 0.25) : 0;
+
+    // The seed: a crystal tumbling on an arc from the hand into the circle.
+    if (!committed && c.seedSize > 0.01 && this.u < 0.985) {
+      this.pointAt(this.u, this.seed.position);
+      this.seed.position.addScaledVector(this.side, c.handSide * (1 - this.u));
+      this.seed.position.y = c.handHeight * (1 - this.u) + c.seedArc * 4 * this.u * (1 - this.u) + 0.2;
+      const spin = this.age * c.seedSpin * g.animationSpeed;
+      this.seed.rotation.set(spin, spin * 0.6 + this._seed, spin * 0.3);
+      this.seed.scale.setScalar(c.seedSize);
+      this.seed.visible = true;
+      this.seedMaterial.userData.sync(1, 1);
+      const n = Math.round(this.seedEmitter.tick(dt, c.seedSparks) * g.particleCount);
+      if (n > 0) {
+        _dir.copy(this.direction).multiplyScalar(-1).setY(0.3).normalize();
+        this._fillEmit(this.seed.position, c.seedSize * 0.3, _dir, c.streakSpeed * 0.35, 0.6, 0.06, c.streakLife, 2);
+        this.streaks.emit(n, _emit);
+      }
+    } else this.seed.visible = false;
+
+    // The lens: surfaces on the beat, fills from the rim in, flares when it fires, cools.
+    const surf = committed ? Easing.outCubic(saturate(since / Math.max(0.02, c.lensRise))) : 0;
+    const lr = R * c.lensSize;
+    this.lensMesh.position.copy(_focus);
+    this.lensMesh.position.y = -c.lensSink * (1 - surf) - sink * (c.lensDome + 0.5);
+    this.lensMesh.rotation.set(0, this._seed, 0);
+    this.lensMesh.scale.set(lr, c.lensDome, lr);
+    this.lensMesh.visible = committed && c.lensSize > 0.01 && sink < 0.999;
+    const lensHeat = fired ? (0.55 + 0.9 * burst) * (1 - 0.35 * linger) : 0.5 + 0.6 * this._charge;
+    this.crystalMaterial.userData.sync(this._charge, lensHeat * (1 - sink * 0.6));
+
+    // The bezel: crystals break the floor round the lens, lean in while it drinks, are thrown back when it fires.
+    const n = Math.max(0, Math.min(MAX_SHARDS, Math.round(c.bezelShards)));
+    const ring = R * c.bezelRing;
+    const splay = fired ? Easing.outBack(saturate(fireT / 0.25)) : 0;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + this._seed + (dice(this._seed, i, 1) - 0.5) * (TAU / n) * 0.4;
+      _radial.set(Math.cos(ang), 0, Math.sin(ang));
+      const h = c.shardHeight * (1 - c.shardVary * 0.5 + c.shardVary * dice(this._seed, i, 2));
+      const rise = committed
+        ? 0.15 + 0.85 * Easing.outBack(saturate((since - i * c.shardStagger) / Math.max(0.02, c.shardRise)))
+        : 0.15 * Easing.outCubic(saturate(this.u * 1.4 - 0.4));
+      const tilt = (-c.shardTiltIn * (committed ? this._charge : 0)) * (1 - splay) + (c.shardSplay + 0.15 * linger) * splay + (dice(this._seed, i, 3) - 0.5) * 0.2;
+      _y.set(_radial.x * Math.sin(tilt), Math.cos(tilt), _radial.z * Math.sin(tilt));
+      _z.copy(_radial).addScaledVector(_y, -_radial.dot(_y)).normalize();
+      _x.crossVectors(_y, _z);
+      _a.copy(_focus).addScaledVector(_radial, ring * (1 + 0.04 * splay));
+      _a.y = -h * (1 - rise) - sink * (h + 0.4);
+      const w = c.shardWidth * (0.85 + 0.3 * dice(this._seed, i, 4));
+      _m.makeBasis(_x, _y, _z).scale(_s.set(w, h, w)).setPosition(_a);
+      this.shards.setMatrixAt(i, _m);
+    }
+    this.shards.count = n;
+    this.shards.instanceMatrix.needsUpdate = true;
+    this.shards.visible = n > 0 && (committed || this.u > 0.3) && sink < 0.999;
+    this.shardMaterial.userData.sync(committed ? (fired ? 1 : 0.2 + 0.8 * this._charge) : 0.1, (fired ? 0.45 + 0.7 * burst : 0.4 + 0.4 * this._charge) * (1 - 0.4 * linger) * (1 - sink * 0.6));
+
+    // The column of glare.
+    const end = Math.max(c.columnAt + 0.1, c.columnEnd);
+    const on = fired && fadeT < end;
+    if (on) {
+      const top = Easing.outExpo(saturate(fireT / Math.max(0.02, c.columnRise)));
+      const lift = Easing.inCubic(saturate((fadeT - (end - 0.3)) / 0.3));
+      const thin = 1 - c.columnThin * saturate((fadeT - c.columnAt) / Math.max(0.05, end - c.columnAt));
+      const punch = 1 + (c.columnFlare - 1) * Math.exp(-fireT / 0.15);
+      const H = Math.min(c.columnHeight, c.heroMaxHeight + 1);
+      const w = c.columnWidth * punch * thin;
+      const cw = c.coreWidth * punch * thin * (1 - 0.4 * lift);
+      for (const [mesh, mat, width, glow] of [[this.column, this.columnMaterial, w, 1], [this.core, this.coreMaterial, cw, 1]]) {
+        mesh.position.copy(_focus);
+        mesh.position.y = c.lensDome * 0.55;
+        mesh.scale.set(width, H, width);
+        mat.userData.sync(this._seed, top, lift * 0.95, glow * (1 - 0.3 * lift));
+        mesh.visible = width > 0.01;
+      }
+      // Glare streaming up inside it.
+      const k = Math.round(this.columnEmitter.tick(dt, c.streakRate * 4 * (1 - lift)) * g.particleCount);
+      if (k > 0) {
+        _pos.copy(_focus).setY(c.lensDome * 0.8);
+        this._fillEmit(_pos, cw, _up, H / Math.max(0.1, c.streakLife * 1.6), 0.08, 0.07, c.streakLife * 1.6, 1);
+        this.streaks.emit(k, _emit);
+      }
+    } else {
+      this.column.visible = false;
+      this.core.visible = false;
+    }
+
+    // The well under it all.
+    let reach;
+    let erode = 0;
+    let drink = 0;
+    let caustic = 0;
+    if (!committed) reach = c.wellTelegraph * Easing.outCubic(saturate(this.u * 1.3 - 0.2));
+    else {
+      reach = Math.max(c.wellTelegraph, Easing.outCubic(saturate(since / Math.max(0.05, c.groundLand))));
+      drink = fired ? Math.exp(-fireT / 0.3) * 0.6 : 0.35 + 0.65 * this._charge;
+      caustic = fired ? (1 - Math.exp(-fireT / 0.08)) * (1 - 0.7 * linger) : 0;
+      erode = fadeT > 1.5 ? saturate((fadeT - 1.5) / 0.5) : 0;
+    }
+    this.well.position.copy(_focus).setY(0.03);
+    this.well.scale.set(R * c.wellReach, R * c.wellReach, 1);
+    this.wellMaterial.userData.sync(this._seed, reach, drink, caustic, 1 + 0.4 * burst, erode);
+    this.well.visible = c.wellOpacity > 0.01 && reach > 0.01 && erode < 0.99;
+
+    // The drink: motes and dark dust drawn in across the floor into the lens.
+    const pull = committed && !fired ? 1 : !committed && this.u > 0.6 ? 0.3 : 0;
+    const m = Math.round(this.inhaleEmitter.tick(dt, c.inhaleMotes * pull) * g.particleCount);
+    for (let i = 0; i < m; i++) {
+      const ang = Math.random() * TAU;
+      const rr = R * (0.85 + Math.random() * 0.35);
+      _pos.set(_focus.x + Math.cos(ang) * rr, 0.08 + Math.random() * 0.35, _focus.z + Math.sin(ang) * rr);
+      _dir.set(_focus.x - _pos.x, 0.25, _focus.z - _pos.z);
+      const d = _dir.length();
+      _dir.multiplyScalar(1 / Math.max(0.01, d));
+      const life = c.moteLife * 0.8;
+      this._fillEmit(_pos, 0.1, _dir, (d - lr * 0.5) / Math.max(0.1, life), 0.06, 0.08, life, 1);
+      if (i % 4 === 0 && c.inhaleDust > 0) this.dust.emit(1, _emit);
+      else this.motes.emit(1, _emit);
+    }
+  }
+
+  /** On the beat each bezel crystal breaks the floor and throws crystal chips. */
+  _bezelBreak() {
+    const c = settings[ID];
+    const g = settings.global;
+    const per = Math.round(c.shardChips * g.particleCount * g.explosionIntensity);
+    const n = Math.max(0, Math.min(MAX_SHARDS, Math.round(c.bezelShards)));
+    if (per <= 0 || n === 0) return;
+    this.pointAt(1, _focus);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + this._seed;
+      _pos.copy(_focus).addScaledVector(_radial.set(Math.cos(ang), 0, Math.sin(ang)), c.zoneRadius * c.bezelRing).setY(0.2);
+      this._fillEmit(_pos, 0.25, _up, c.chipSpeed * 1.2, 0.6, c.chipSize * 1.4, c.chipLife * 1.2, 8);
+      this.chips.emit(per, _emit);
+    }
+  }
+
+  /** The column fires: a punch, a light, chips blown up the column, the floor cracks under the lens. */
+  _fire() {
+    const c = settings[ID];
+    const g = settings.global;
+    const power = g.explosionIntensity;
+    this.pointAt(1, _focus);
+    this.ctx.shake.add(c.columnShake * power * g.cameraShake, 5, 16);
+    this.lightBoost += c.columnLight * power;
+    this.ctx.flash.trigger(getColor(c.colorFlash), c.impactFlash * 0.6 * power);
+    const chips = Math.round(c.columnChips * g.particleCount * power);
+    if (chips > 0) {
+      _pos.copy(_focus).setY(0.5);
+      this._fillEmit(_pos, c.columnWidth * 0.5, _up, c.chipSpeed * 2.2, 0.35, c.chipSize * 1.6, c.chipLife * 1.5, 8);
+      this.chips.emit(chips, _emit);
+    }
+    this.ctx.decals.spawn(DecalType.CRACK, _focus, {
+      radius: Math.max(0.4, c.zoneRadius * c.lensSize * 1.35),
+      life: c.groundLife * g.lifetime,
+      width: 0.08,
+      intensity: 0.8,
+      colorA: getColor(c.colorWellVoid),
+      colorB: getColor(c.colorCrystalBody),
+      height: 0.032
+    });
   }
 
   _mesh(geometry, material, layer, order) {
@@ -231,6 +504,14 @@ export class LensWellAbility extends Ability {
     this.voice.visible = false;
     this.lens.visible = false;
     this.ground.visible = false;
+    this._since = -1;
+    this._fireSince = -1;
+    this._charge = 0;
+    this.inhaleEmitter.reset();
+    this.columnEmitter.reset();
+    this.seedEmitter.reset();
+    this.shards.count = 0;
+    for (const m of [this.lensMesh, this.seed, this.shards, this.column, this.core, this.well]) m.visible = false;
     this._releaseMarks();
     this._palette();
     this._hand();
@@ -360,10 +641,10 @@ export class LensWellAbility extends Ability {
     this.detail.update(TWIST, ZONE, st, c, this.age);
     this.rig.update(st, c, this.age);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
-    this.body.visible = show;
-    this.voice.visible = show;
+    this.body.visible = show && c.bodyOpacity > 0.01;
+    this.voice.visible = show && c.voiceOpacity > 0.01;
     this.lens.visible = show && c.lensWarp > 0.01;
-    this.ground.visible = st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
+    this.ground.visible = c.groundOpacity > 0.01 && st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
     this.position.copy(_focus);
     this.position.y = c.height * 0.45;
   }
@@ -640,7 +921,7 @@ export class LensWellAbility extends Ability {
   _telegraph() {
     const c = settings[ID];
     this.pointAt(1, _end);
-    this.ctx.decals.spawn(DecalType.FROST, _end, {
+    this.ctx.decals.spawn(DecalType.DUSTRING, _end, {
       radius: Math.max(0.4, c.zoneRadius) * 0.85,
       life: Math.max(0.4, c.shockLife),
       width: 0.05,
@@ -679,20 +960,20 @@ export class LensWellAbility extends Ability {
       });
     }
     this._debris(_end);
-    this.ctx.decals.spawn(DecalType.FROST, _end, {
+    this.ctx.decals.spawn(DecalType.SCORCH, _end, {
       radius: Math.max(0.5, c.zoneRadius * c.groundStainReach) * power,
       life: c.groundLife * g.lifetime,
       width: 0.8,
       intensity: c.groundStain,
-      colorA: getColor(c.colorGroundA),
+      colorA: getColor(c.colorGroundStain),
       colorB: getColor(c.colorGroundA),
       height: 0.025
     });
-    this.ctx.decals.spawn(DecalType.FROST, _end, {
+    this.ctx.decals.spawn(DecalType.DUSTRING, _end, {
       radius: c.shockRadius * (ZONE ? 1 : 0.65) * power,
       life: c.shockLife,
       width: 0.08,
-      intensity: 1,
+      intensity: 0.5,
       colorA: getColor(c.colorShockA),
       colorB: getColor(c.colorShockB),
       height: 0.03
@@ -756,6 +1037,7 @@ export class LensWellAbility extends Ability {
     this._pose(false, 0);
     this._palette();
     this._shed(dt, 0.35 + 0.65 * this._state.grow);
+    this._lensPose(dt, -1);
     if (WHEN === 'travel' || WHEN === 'part' || WHEN === 'late') this._strike(false);
     this._updateMarks(dt);
     this.ctx.shake.rumble(0.035 * c.impactShake * g.cameraShake, dt);
@@ -763,6 +1045,8 @@ export class LensWellAbility extends Ability {
 
   onImpact() {
     this._beat();
+    this._since = 0;
+    this._bezelBreak();
     if (WHEN === 'commit' || WHEN === 'part') this._strike(true);
   }
 
@@ -774,6 +1058,7 @@ export class LensWellAbility extends Ability {
     this._pose(true, t);
     this._palette();
     this._shed(dt, fade * 0.7);
+    this._lensPose(dt, t);
     if (WHEN === 'return') this._strike(false);
     if (!this._settled && t > c.aftershockAt) {
       this._settled = true;
@@ -797,9 +1082,21 @@ export class LensWellAbility extends Ability {
     this.ground.visible = false;
     this.detail.hide();
     this.rig.hide();
+    for (const m of [this.lensMesh, this.seed, this.shards, this.column, this.core, this.well]) m.visible = false;
   }
 
   dispose() {
+    this.lensGeometry.dispose();
+    this.shardGeometry.dispose();
+    this.columnGeometry.dispose();
+    this.crystalMaterial.dispose();
+    this.shardMaterial.dispose();
+    this.seedMaterial.dispose();
+    this.columnMaterial.dispose();
+    this.coreMaterial.dispose();
+    this.floorGeometry.dispose();
+    this.wellMaterial.dispose();
+    this.shards.dispose();
     this.detail.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();
@@ -986,6 +1283,65 @@ export function buildEditor(gui, c, Editor) {
   mark.addColor(c, 'colorMarkEdge').name('edge');
   R(mark, c, 'markEdgeGlow', 0, 8, 0.05, 'edge glow');
   R(mark, c, 'markEdgeWidth', 0, 0.3, 0.005, 'edge width');
+
+  const lensF = folder.addFolder('14 · The lens and its bezel');
+  R(lensF, c, 'lensSize', 0.05, 1.2, 0.01, 'lens (× circle)');
+  R(lensF, c, 'lensDome', 0.05, 2, 0.01, 'dome height (m)');
+  R(lensF, c, 'lensSink', 0, 2, 0.01, 'sunk before the beat (m)');
+  R(lensF, c, 'lensRise', 0.02, 1.5, 0.01, 'surfaces in (s)');
+  R(lensF, c, 'bezelShards', 0, 16, 1, 'crystals');
+  R(lensF, c, 'bezelRing', 0.2, 1.4, 0.01, 'ring (× circle)');
+  R(lensF, c, 'shardHeight', 0, 4, 0.05, 'crystal height (m)');
+  R(lensF, c, 'shardVary', 0, 1, 0.01, 'height jitter');
+  R(lensF, c, 'shardWidth', 0.2, 5, 0.05, 'crystal girth (× 0.16 m)');
+  R(lensF, c, 'shardRise', 0.02, 1.5, 0.01, 'breaks the floor in (s)');
+  R(lensF, c, 'shardStagger', 0, 0.2, 0.005, 'stagger (s)');
+  R(lensF, c, 'shardTiltIn', 0, 1.2, 0.01, 'leans in (rad)');
+  R(lensF, c, 'shardSplay', 0, 1.5, 0.01, 'thrown out (rad)');
+  R(lensF, c, 'shardChips', 0, 40, 1, 'chips each');
+  R(lensF, c, 'crystalGlow', 0, 6, 0.05, 'stored light');
+  R(lensF, c, 'crystalBase', 0, 1.5, 0.01, 'body glow (0 = seams only)');
+  R(lensF, c, 'crystalRim', 0, 3, 0.01, 'rim');
+  R(lensF, c, 'crystalRough', 0, 1, 0.01, 'roughness');
+  R(lensF, c, 'crystalMetal', 0, 1, 0.01, 'metalness');
+  lensF.addColor(c, 'colorCrystal').name('crystal');
+  lensF.addColor(c, 'colorCrystalCore').name('light, core');
+  lensF.addColor(c, 'colorCrystalTint').name('light, pale');
+  lensF.addColor(c, 'colorCrystalBody').name('light, body');
+  lensF.addColor(c, 'colorCrystalDeep').name('light, deep');
+
+  const col = folder.addFolder('15 · The column of glare');
+  R(col, c, 'columnAt', 0, 1, 0.01, 'fires at (impact clock)');
+  R(col, c, 'columnRise', 0.02, 1, 0.01, 'shoots up in (s)');
+  R(col, c, 'columnHeight', 0.5, 8, 0.05, 'height (m)');
+  R(col, c, 'columnWidth', 0.05, 3, 0.01, 'sheath (m)');
+  R(col, c, 'coreWidth', 0.01, 1.5, 0.01, 'core (m)');
+  R(col, c, 'columnFlare', 1, 3, 0.01, 'punch on firing');
+  R(col, c, 'columnGlow', 0, 4, 0.05, 'sheath glow');
+  R(col, c, 'coreGlow', 0, 4, 0.05, 'core glow');
+  R(col, c, 'columnFlow', 0, 10, 0.05, 'glare flow');
+  R(col, c, 'columnRipple', 0, 0.5, 0.005, 'ripple');
+  R(col, c, 'columnThin', 0, 1, 0.01, 'thins by');
+  R(col, c, 'columnEnd', 1, 2, 0.01, 'burns out by');
+  R(col, c, 'columnShake', 0, 2, 0.01, 'camera punch');
+  R(col, c, 'columnLight', 0, 40, 0.5, 'light punch');
+  R(col, c, 'columnChips', 0, 200, 1, 'chips up the column');
+  R(col, c, 'inhaleMotes', 0, 500, 1, 'motes drawn in / s');
+  R(col, c, 'inhaleDust', 0, 200, 1, 'dust drawn in / s');
+  R(col, c, 'sinkFrom', 1, 1.95, 0.01, 'sinks from');
+
+  const wellF = folder.addFolder('16 · The well and the seed');
+  R(wellF, c, 'wellOpacity', 0, 1.5, 0.01, 'well opacity');
+  R(wellF, c, 'wellReach', 0.2, 1.6, 0.01, 'well (× circle)');
+  R(wellF, c, 'wellTelegraph', 0, 1, 0.01, 'opens before the beat');
+  R(wellF, c, 'wellGlow', 0, 4, 0.05, 'well glow');
+  R(wellF, c, 'wellFlow', -6, 6, 0.05, 'inward flow');
+  R(wellF, c, 'wellCaustic', 0, 3, 0.05, 'caustic net');
+  wellF.addColor(c, 'colorWellVoid').name('void');
+  R(wellF, c, 'seedSize', 0, 3, 0.01, 'thrown crystal (m)');
+  R(wellF, c, 'seedArc', 0, 6, 0.05, 'arc (m)');
+  R(wellF, c, 'seedSpin', 0, 30, 0.1, 'tumble (rad/s)');
+  R(wellF, c, 'seedSparks', 0, 400, 1, 'sparks / s');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

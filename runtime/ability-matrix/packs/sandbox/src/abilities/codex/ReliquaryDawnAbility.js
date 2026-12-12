@@ -438,6 +438,8 @@ export class ReliquaryDawnAbility extends Ability {
       colorA: getColor(c.colorDustA),
       colorB: getColor(c.colorDustB)
     });
+    // Initialize the visible impact layers in this frame, including on pooled reuse.
+    this.onFade(0, 0);
   }
 
   onFade(dt, t) {

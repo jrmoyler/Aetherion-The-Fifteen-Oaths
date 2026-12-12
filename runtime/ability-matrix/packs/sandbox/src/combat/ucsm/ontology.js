@@ -86,7 +86,7 @@ export const ELEMENT_OF_STATUS = Object.freeze(
 export const MECHANICS = Object.freeze(['standard', 'weave', 'stance', 'counter', 'worldshape', 'convergence']);
 
 /** Lifecycle events a host adapter emits (spec §2, existing-runtimes integration). */
-export const EVENT_TYPES = Object.freeze(['cast-start', 'spawn', 'hit', 'status', 'terrain-impact', 'expire', 'interrupt']);
+export const EVENT_TYPES = Object.freeze(['cast-start', 'spawn', 'hit', 'status', 'terrain-impact', 'expire', 'interrupt', 'heal']);
 
 export function isElement(id) {
   return ELEMENT_IDS.includes(id);

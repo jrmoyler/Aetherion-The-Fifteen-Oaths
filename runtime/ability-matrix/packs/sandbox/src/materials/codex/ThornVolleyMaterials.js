@@ -123,7 +123,7 @@ const THORN_FRAGMENT = /* glsl */ `
     albedo = mix(albedo, mix(uColorLeaf, uColorLeaf * 1.8, rib), isLeaf);
 
     float wrap = clamp(dot(N, L) * 0.6 + 0.4, 0.0, 1.0);
-    vec3 color = albedo * (0.28 + 0.9 * wrap);
+    vec3 color = albedo * (0.28 + 0.9 * wrap) * (0.76 + 0.24 * grain);
     color += vec3(pow(max(dot(N, H), 0.0), uGloss) * uSpecular) * (1.0 - isLeaf * 0.7);
     float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
     color += uColorSap * fres * uRim * (0.3 + glow);

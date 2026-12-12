@@ -207,7 +207,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.10, 0.0, abs(fract(ang * 8.0 + grain) - 0.5) - 0.38);
+    float pat = (1.0 - smoothstep(0.0, 0.10, abs(fract(ang * 8.0 + grain) - 0.5) - 0.38));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -929,11 +929,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.18, 0.0, abs(x - 0.25 * (grain - 0.5)));
+    float seam = (1.0 - smoothstep(0.0, 0.18, abs(x - 0.25 * (grain - 0.5))));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1047,6 +1047,326 @@ export function createLoessCurtainScarMaterial() {
     writeTrail(u, st, trail, travel, c.scarLife * g.lifetime, c.scarWidth, c.scarOpacity * g.opacity, c.scarGlow * g.glow);
     u.uColorA.value.copy(getColor(c.colorScarA));
     u.uColorB.value.copy(getColor(c.colorScarB));
+  };
+  return material;
+}
+
+/* ------------------------------------------------------------------------ */
+/* The silt curtain and the drift — cast-local upgrade shaders.              */
+/* ------------------------------------------------------------------------ */
+
+const CURTAIN_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uCenter;
+  uniform vec3 uDir;
+  uniform vec3 uSide;
+  uniform float uHalfW;
+  uniform float uHeight;
+  uniform float uGrow;
+  uniform float uPleat;
+  uniform float uPleats;
+  uniform float uBelly;
+  uniform float uFray;
+  uniform float uChurn;
+  uniform float uYaw;
+  uniform float uHinge;
+  uniform float uFall;
+  uniform float uSnap;
+  uniform float uSeed;
+  attribute vec2 aGrid;
+  varying vec2 vGrid;
+  varying float vH;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+
+  ${noiseGLSL}
+
+  // The curtain hangs from nothing: it is a wall of silt standing on its hem.
+  // Pleats deepen toward the top, the middle bellies forward, the top boils
+  // into billows; it yaws about one end (the snap) and tips forward (the fall).
+  vec3 curtainPoint(vec2 g) {
+    float x = g.x * uHalfW;
+    float boil = snoise(vec3(g.x * 2.2, g.y * 1.5 - uTime * uChurn, uSeed)) * 0.5 + 0.5;
+    // Three uneven tongues entrain silt from the ground. Arch the hem
+    // between their roots and sweep the outer flanks back into the wake.
+    float roots = 0.5 + 0.5 * cos(g.x * 8.3 + 1.4 * boil + uSeed);
+    float foot = pow(max(0.0, 1.0 - g.y), 2.0);
+    float h = uHeight * uGrow * (g.y + foot * 0.17 * roots * roots);
+    x *= 1.0 - 0.24 * g.y * g.y;
+    // Billowed, ragged top: puffs push the upper edge up and down.
+    float puffTop = 1.0 - abs(snoise(vec3(g.x * 1.6, uTime * uChurn * 0.4, uSeed + 6.0)));
+    h += 0.12 * uFray * uHeight * uGrow * g.y * g.y * (puffTop - 0.5);
+    float pleat = uPleat * sin(g.x * uPleats * 3.1415927 + uSeed * 2.0 + uTime * 1.3) * (0.3 + 0.7 * g.y);
+    float belly = uBelly * (1.0 - g.x * g.x) * sin(3.1415927 * min(1.0, g.y * 0.9));
+    float crack = uSnap * sin(g.x * 9.0 - uTime * 26.0) * g.y;
+    // The hem rolls forward along the floor in a churning dust roll.
+    float hemRoll = pow(1.0 - g.y, 3.0) * (0.5 + 0.5 * sin(g.x * 5.0 - uTime * 3.0 + uSeed));
+    float z = pleat + belly + crack + 0.25 * uFray * (boil - 0.5) * g.y + 0.7 * hemRoll - uHalfW * 0.65 * g.x * g.x;
+    // Tip forward about the hem.
+    float a = uFall * 1.5707963;
+    float y1 = h * cos(a) - z * sin(a);
+    float z1 = h * sin(a) + z * cos(a);
+    // Yaw about the hinge end.
+    float hx = uHinge * uHalfW;
+    float px = x - hx;
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float x2 = px * cy - z1 * sy + hx;
+    float z2 = px * sy + z1 * cy;
+    return uCenter + uSide * x2 + uDir * z2 + vec3(0.0, max(0.0, y1) + 0.01, 0.0);
+  }
+
+  void main() {
+    vec3 p = curtainPoint(aGrid);
+    vec3 pu = curtainPoint(aGrid + vec2(0.03, 0.0));
+    vec3 pv = curtainPoint(aGrid + vec2(0.0, 0.03));
+    vNormalW = normalize(cross(pu - p, pv - p) + vec3(0.0, 1e-4, 0.0));
+    vGrid = aGrid;
+    vH = aGrid.y;
+    vWorld = p;
+    gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  }
+`;
+
+const CURTAIN_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uGlobalGlow;
+  uniform vec3 uLightDir;
+  uniform float uOpacity;
+  uniform float uFray;
+  uniform float uChurn;
+  uniform float uFall;
+  uniform float uDissolve;
+  uniform float uLit;
+  uniform float uSeed;
+  uniform vec3 uColorCore;
+  uniform vec3 uColorTint;
+  uniform vec3 uColorBody;
+  uniform vec3 uColorDeep;
+  varying vec2 vGrid;
+  varying float vH;
+  varying vec3 vNormalW;
+  varying vec3 vWorld;
+
+  ${noiseGLSL}
+
+  void main() {
+    vec3 N = normalize(vNormalW);
+    vec3 V = normalize(cameraPosition - vWorld);
+    if (dot(N, V) < 0.0) N = -N;
+    // Silt boiling up through the wall in rolls, two scales.
+    vec3 fp = vec3(vGrid.x * 1.6, vH * 3.4 - uTime * uChurn, uSeed);
+    float b1 = 1.0 - abs(snoise(fp));
+    float b2 = 1.0 - abs(snoise(fp * 2.4 + 5.0));
+    float puff = b1 * 0.6 + b2 * 0.4;
+    vec3 Nb = normalize(N + vec3(snoise(fp + 9.0), snoise(fp + 13.0), snoise(fp + 21.0)) * 0.5);
+    float lam = clamp(dot(Nb, normalize(uLightDir)), 0.0, 1.0);
+    // Ramp: heavy dark silt at the hem and in the folds, ochre through the
+    // body, pale sunlit dust on the billows near the top.
+    float t = clamp(vH * 0.75 + puff * 0.3 + lam * 0.3 * uLit - 0.35, 0.0, 1.0);
+    vec3 col = mix(uColorDeep, uColorBody, smoothstep(0.05, 0.55, t));
+    col = mix(col, uColorTint, smoothstep(0.55, 0.95, t) * 0.75);
+    col = mix(col, uColorCore, smoothstep(0.85, 1.0, t * lam) * 0.4);
+    // Fine grain speckle through the dust.
+    float grain = snoise(vec3(vWorld * 9.0 + vec3(0.0, uTime * 2.0, uSeed)));
+    col *= 0.9 + 0.12 * grain;
+    // Dense at the hem, ragged billows at the top and the ends.
+    // The top edge is two rows of rounded billows (cauliflower), not tongues.
+    float rag = 1.0 - abs(snoise(vec3(vGrid.x * 1.8, vH * 1.2 - uTime * uChurn * 0.6, uSeed + 2.0)));
+    float bx = vGrid.x * 3.0 + uSeed;
+    float cx = fract(bx) - 0.5;
+    float bh = fract(sin(floor(bx) * 91.7) * 4375.85);
+    float bump = sqrt(max(0.0, 1.0 - cx * cx * 4.0));
+    float bx2 = vGrid.x * 6.3 + uSeed * 1.7 + 0.37;
+    float cx2 = fract(bx2) - 0.5;
+    float bump2 = sqrt(max(0.0, 1.0 - cx2 * cx2 * 4.0));
+    float rise = 0.04 * sin(uTime * uChurn * 1.5 + bh * 6.28);
+    float edge = max(0.7 + 0.24 * uFray * bump * (0.55 + 0.45 * bh), 0.66 + 0.16 * uFray * bump2) + rise;
+    float top = 1.0 - smoothstep(edge - 0.06, edge, vH);
+    float ends = smoothstep(0.0, 0.35, 1.0 - abs(vGrid.x) + (rag - 0.5) * 0.7 - vH * 0.15);
+    // The hem is not a line: it frays into the dust rolling along the floor.
+    float hemN = snoise(vec3(vGrid.x * 4.0 - uTime * 1.2, uSeed + 3.0, uTime * 0.3)) * 0.5 + 0.5;
+    float hemN2 = snoise(vec3(vGrid.x * 9.0 + uTime * 0.8, uSeed + 8.0, 0.0)) * 0.5 + 0.5;
+    float hem = smoothstep(0.0, 0.05 + 0.3 * hemN * hemN2 + 0.1 * hemN, vH);
+    float dust = smoothstep(-0.48, 0.48, snoise(fp * 1.7 + grain * 0.18));
+    col = mix(col, uColorTint, (1.0 - vH) * dust * 0.19);
+    float alpha = uOpacity * top * ends * hem * mix(0.22, 0.92, dust);
+    // As it slams down it turns to settling dust.
+    alpha *= 1.0 - smoothstep(0.6, 1.0, uFall);
+    float dn = snoise(vWorld * 0.8 + vec3(0.0, uTime * 0.5, uSeed)) * 0.5 + 0.5;
+    alpha *= smoothstep(uDissolve * 1.15 - 0.08, uDissolve * 1.15 + 0.05, dn);
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(col * mix(1.0, uGlobalGlow, 0.25), clamp(alpha, 0.0, 1.0));
+  }
+`;
+
+/**
+ * The curtain of loess: a tall wall of windblown silt standing on its hem,
+ * pleated, bellied, boiling at its top, that snaps round one end and slams
+ * down. Dust, not cloth: normal blending, sun-lit through noise-bent normals,
+ * dark silt at the hem, ragged billows at the top. The owner fills the pose
+ * each frame; `sync` reads the look from settings.loess.
+ */
+export function createLoessCurtainSheetMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: sharedUniforms({
+      uCenter: { value: new Vector3() },
+      uDir: { value: new Vector3(0, 0, 1) },
+      uSide: { value: new Vector3(1, 0, 0) },
+      uHalfW: { value: 2.8 },
+      uHeight: { value: 3.4 },
+      uGrow: { value: 1 },
+      uPleat: { value: 0.3 },
+      uPleats: { value: 7 },
+      uBelly: { value: 0.6 },
+      uFray: { value: 0.45 },
+      uChurn: { value: 0.7 },
+      uYaw: { value: 0 },
+      uHinge: { value: -1 },
+      uFall: { value: 0 },
+      uSnap: { value: 0 },
+      uSeed: { value: 0 },
+      uOpacity: { value: 1 },
+      uDissolve: { value: 0 },
+      uLit: { value: 1 },
+      uColorCore: { value: new Color() },
+      uColorTint: { value: new Color() },
+      uColorBody: { value: new Color() },
+      uColorDeep: { value: new Color() }
+    }),
+    vertexShader: CURTAIN_VERTEX,
+    fragmentShader: CURTAIN_FRAGMENT
+  });
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uHalfW.value = Math.max(0.2, c.curtainWidth * 0.5);
+    u.uHeight.value = Math.max(0.2, c.curtainHeight * g.shaderIntensity);
+    u.uPleat.value = c.curtainPleat;
+    u.uPleats.value = c.curtainPleats;
+    u.uBelly.value = c.curtainBelly;
+    u.uFray.value = c.curtainFray * g.turbulence;
+    u.uChurn.value = c.curtainChurn * g.animationSpeed;
+    u.uHinge.value = c.curtainHinge < 0 ? -1 : 1;
+    u.uOpacity.value = c.curtainOpacity * g.opacity;
+    u.uLit.value = c.curtainLit;
+    u.uColorCore.value.copy(getColor(c.colorSiltCore));
+    u.uColorTint.value.copy(getColor(c.colorSiltTint));
+    u.uColorBody.value.copy(getColor(c.colorSiltBody));
+    u.uColorDeep.value.copy(getColor(c.colorSiltDeep));
+  };
+  return material;
+}
+
+const DRIFT_PARS = /* glsl */ `
+  attribute float aAlong;
+  uniform float uReveal;
+  uniform float uSink;
+  uniform float uSlump;
+  varying vec3 vSiltPos;
+`;
+
+const DRIFT_POSITION = /* glsl */ `
+  vec3 transformed = vec3(position);
+  // Laid behind the passing curtain: each stretch rises once the head is past.
+  float laid = smoothstep(aAlong - 0.06, aAlong + 0.005, uReveal);
+  transformed.y = transformed.y * laid * (1.0 - uSlump) - uSink;
+  vSiltPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+`;
+
+const DRIFT_FRAGMENT_PARS = /* glsl */ `
+  uniform vec3 uColorTint;
+  uniform vec3 uColorBody;
+  uniform vec3 uColorDeep;
+  varying vec3 vSiltPos;
+  float siltHash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  float siltNoise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(siltHash(i), siltHash(i + vec3(1, 0, 0)), f.x), mix(siltHash(i + vec3(0, 1, 0)), siltHash(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(siltHash(i + vec3(0, 0, 1)), siltHash(i + vec3(1, 0, 1)), f.x), mix(siltHash(i + vec3(0, 1, 1)), siltHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+  }
+`;
+
+const DRIFT_COLOR = /* glsl */ `
+  // The ramp position, broken up by clumps and grain so it reads as silt.
+  float clumpN = siltNoise(vSiltPos * 1.7) * 0.6 + siltNoise(vSiltPos * 5.3) * 0.4;
+  float grainN = siltNoise(vSiltPos * 23.0);
+  float kk = clamp(vColor.r * (0.7 + 0.5 * clumpN) - 0.12 + 0.18 * grainN, 0.0, 1.0);
+  vec3 rampC = mix(uColorDeep, uColorBody, kk);
+  rampC = mix(rampC, uColorTint, clamp(vColor.g * (0.6 + 0.6 * clumpN), 0.0, 1.0));
+  rampC *= 0.85 + 0.3 * grainN;
+  diffuseColor.rgb *= rampC * mix(vec3(.67,.56,.42), vec3(1.13), clamp(rampC.r, 0.0, 1.0));
+`;
+
+/**
+ * The drift: lit, opaque, shadow-casting silt (MeshStandardMaterial whose
+ * colour attribute is a ramp position resolved against the live colours —
+ * dark troughs, ochre body, pale crest). Patched so the
+ * ridge is laid behind the head (`uReveal`, 0..1 along the line), slumps as it
+ * settles (`uSlump`) and sinks into the floor on the way out (`uSink`, metres);
+ * its depth material carries the same shape so the shadow matches.
+ */
+export function createLoessDriftMaterial(key = 'ridge') {
+  const material = new MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 1,
+    metalness: 0,
+    side: DoubleSide
+  });
+  const uniforms = {
+    uReveal: { value: 1 },
+    uSink: { value: 0 },
+    uSlump: { value: 0 },
+    uColorTint: { value: new Color() },
+    uColorBody: { value: new Color() },
+    uColorDeep: { value: new Color() }
+  };
+  const patch = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${DRIFT_PARS}`)
+      .replace('#include <begin_vertex>', DRIFT_POSITION);
+  };
+  patchOnBeforeCompile(
+    material,
+    (shader) => {
+      patch(shader);
+      // The colour attribute is a ramp position; resolve it against the live colours.
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${DRIFT_FRAGMENT_PARS}`)
+        .replace('#include <color_fragment>', DRIFT_COLOR);
+    },
+    `loess-drift-${key}`
+  );
+  const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
+  patchOnBeforeCompile(depth, patch, `loess-drift-depth-${key}`);
+  material.userData.uniforms = uniforms;
+  material.userData.depth = depth;
+  const baseDispose = material.dispose.bind(material);
+  material.dispose = () => {
+    depth.dispose();
+    baseDispose();
+  };
+  material.userData.sync = () => {
+    const c = settings[ID];
+    material.roughness = c.driftRough;
+    uniforms.uColorTint.value.copy(getColor(c.colorDriftA));
+    uniforms.uColorBody.value.copy(getColor(c.colorDriftB));
+    uniforms.uColorDeep.value.copy(getColor(c.colorDriftC));
   };
   return material;
 }

@@ -104,7 +104,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = abs(fract(vWorld.x * 10.00 + vWorld.z * 1.15) - 0.5);
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC, uColorB, carved);
     col += uColorA * (1.0 - carved) * uEdge * 0.4;
     col *= 1.0 + uPhrase * 0.18;
@@ -206,7 +206,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.12, 0.0, abs(vUv.y - 0.5) - 0.08) + smoothstep(0.12, 0.0, abs(vUv.x - 0.5) - 0.08);
+    float pat = (1.0 - smoothstep(0.0, 0.12, abs(vUv.y - 0.5) - 0.08)) + (1.0 - smoothstep(0.0, 0.12, abs(vUv.x - 0.5) - 0.08));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
@@ -974,7 +974,7 @@ const SLAB_FRAGMENT_PARS = /* glsl */ `
 const SLAB_COLOR = /* glsl */ `
   {
     float grain = snoise(vSlabLocal * 7.0 + uSeed) * 0.5 + 0.5;
-    diffuseColor.rgb = mix(uColorDeep, uColorBody, 0.35 + 0.45 * grain) * (1.0 - 0.35 * vUnder);
+    diffuseColor.rgb = mix(uColorDeep, uColorBody, 0.30 + 0.58 * grain) * (1.0 - 0.55 * vUnder);
   }
 `;
 const SLAB_EMISSIVE = /* glsl */ `

@@ -649,12 +649,14 @@ const VORTEX_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
   #else
     float st = sin(wound * max(uStreams, 1.0) + (n - 0.5) * 3.0);
-    st = pow(0.5 + 0.5 * st, 5.0);
+    // Broad, soft air bands (never hairline white strokes: those read as lightning).
+    st = pow(0.5 + 0.5 * st, 1.4);
     float vol = pow(abs(dot(N, V)), 1.3);
     float rim = pow(1.0 - abs(dot(N, V)), 2.0);
-    vec3 col = mix(uTint, uCore, st) * (st * 0.95 + vol * 0.18 + rim * 0.25 * n);
-    col += uCore * burn * 2.5;
-    float a = (st * 0.85 + vol * 0.2 + rim * 0.2 + burn) * ends * keep * uFade * soft;
+    vec3 streak = mix(uTint, uCore, 0.28 * st);
+    vec3 col = streak * (st * 0.4 + vol * 0.22 + rim * 0.25 * n);
+    col += uTint * burn * 0.9;
+    float a = (st * 0.5 + vol * 0.22 + rim * 0.2 + burn * 0.35) * ends * keep * uFade * soft;
     if (a < 0.004) discard;
     gl_FragColor = vec4(col * uGlow * uGlobalGlow * uShaderIntensity * a, clamp(a, 0.0, 1.0));
   #endif

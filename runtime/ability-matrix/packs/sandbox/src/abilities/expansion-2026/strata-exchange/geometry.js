@@ -60,7 +60,11 @@ export function createPlugGeometry(seed = 7, segments = 44) {
   const crownWobble = outline(random, 4, 0.06);
   // The strata dip: every band boundary is tilted the same way, as real beds are.
   const dipAngle = random() * Math.PI * 2;
-  const dip = 0.06;
+  const dip = 0.10;
+  // These two fracture planes run through all five beds. The cut faces give
+  // each plug a broken rock outline when it rises free of its round socket.
+  const breakAngle = dipAngle + 1.8;
+  const secondBreakAngle = breakAngle + 2.25;
   rows.push({ y: 0.035, r: 0.0, band: 0, seam: 0, root: 0, cap: 1, wob: crownWobble });
   rows.push({ y: 0.03, r: 0.55, band: 0, seam: 0, root: 0, cap: 1, wob: crownWobble });
   rows.push({ y: 0.012, r: 0.93, band: 0, seam: 0, root: 0, cap: 1, wob: crownWobble });
@@ -107,7 +111,10 @@ export function createPlugGeometry(seed = 7, segments = 44) {
       const a = (i / segments) * Math.PI * 2;
       const n = grain[j * segments + (i % segments)];
       const spikes = row.root > 0.5 ? n * 0.4 : n * 0.05;
-      const rad = Math.max(0, row.r * (1 + row.wob(a) + spikes));
+      const uncut = Math.max(0, row.r * (1 + row.wob(a) + spikes));
+      const firstFace = (0.83 + 0.035 * row.band) / Math.max(0.01, Math.cos(a - breakAngle));
+      const secondFace = 0.89 / Math.max(0.01, Math.cos(a - secondBreakAngle));
+      const rad = Math.min(uncut, firstFace, secondFace);
       const k = j * stride + i;
       const tilt = row.tilt ? dip * Math.cos(a - dipAngle) * Math.min(1, rad) : 0;
       pos[k * 3] = Math.cos(a) * rad + (row.sx ?? 0);

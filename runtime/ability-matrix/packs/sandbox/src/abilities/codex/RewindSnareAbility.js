@@ -1,5 +1,6 @@
 import { Mesh, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { createTimeDial } from '../../assets/codex/signatures/TimeKit.js';
 import { createFilmGeometry, createBandGeometry, createQuadGeometry } from '../../assets/codex/RewindSnareGeometry.js';
 import {
   createFilmMaterial,
@@ -134,6 +135,9 @@ export class RewindSnareAbility extends Ability {
     this.warp = this._mesh(this.quadGeometry, this.warpMaterial, LAYER.DISTORTION, 0);
 
     this._center = new Vector3();
+    // The dial the film winds on: brass bezel and hour blocks, hands that whip backward with the reel.
+    this.dial = createTimeDial({ face: false, gearTeeth: 20 });
+    this.group.add(this.dial.group);
     this._T = { unspool: 1, rewind: 1, lock: 1, cinch: 0.2, end: 1 };
     this._film = {
       mode: 1,
@@ -517,6 +521,24 @@ export class RewindSnareAbility extends Ability {
     fl.seed = this._seed;
     this.floorMaterial.userData.sync(fl);
 
+    /* the dial: its hands follow the reel, forward on the feed and whipping back on the rewind */
+    {
+      const presence = saturate(fl.draw * 1.4 - 0.2) * (1 - smoothstep(0.4, 0.95, this._burn));
+      const R = Math.max(0.5, c.zoneRadius);
+      this.dial.pose(
+        this._center.x,
+        0.02,
+        this._center.z,
+        R * 1.06 * Easing.outCubic(presence),
+        0,
+        this._seed,
+        this._spin * 2.5,
+        this._spin * 0.21,
+        -this._spin * 1.3,
+        presence * 3
+      );
+    }
+
     /* the warp */
     const ws = this._warpState;
     ws.center.copy(this._center).setY(1.2);
@@ -773,6 +795,7 @@ export class RewindSnareAbility extends Ability {
   /* ------------------------------------------------------------------ */
 
   onDestroy() {
+    this.dial.hide();
     this.floor.visible = false;
     this.line.visible = false;
     this.spiral.visible = false;
@@ -784,6 +807,7 @@ export class RewindSnareAbility extends Ability {
   }
 
   dispose() {
+    this.dial.dispose();
     this.filmGeometry.dispose();
     this.lineGeometry.dispose();
     this.bandGeometry.dispose();

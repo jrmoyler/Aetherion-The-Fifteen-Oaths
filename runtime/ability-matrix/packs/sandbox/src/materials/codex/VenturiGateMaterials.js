@@ -214,7 +214,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.25, 0.0, abs(fract(rad * 5.0 - uTime * 0.40) - 0.5));
+    float pat = (1.0 - smoothstep(0.0, 0.25, abs(fract(rad * 5.0 - uTime * 0.40) - 0.5)));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
@@ -835,7 +835,7 @@ const WALL_FRAGMENT = /* glsl */ `
     float wrap = 0.5 + 0.5 * dot(N, L);
 
     // A dark teal body, the flutes catching the sun a little.
-    vec3 color = mix(uDeep, uBody, clamp(0.25 + 0.55 * wrap + 0.25 * crest + grain, 0.0, 1.0));
+    vec3 color = mix(uDeep, uBody, clamp(0.15 + 0.49 * wrap + 0.30 * crest + grain, 0.0, 1.0));
     color *= 0.6 + uLight * 0.6 * ndl;
     // Mint only on the flute crests, the rising streaks and the throat.
     float glow = crest * 0.5 + streak * 0.55 + throat * (0.9 + 0.6 * crest);
@@ -980,7 +980,7 @@ const SCOUR_FRAGMENT = /* glsl */ `
     vec3 color = uDeep;
     color = mix(color, uRidgeColor, clamp(ridge * (1.0 - streak * 0.6) + streak * 0.55 * uRidge, 0.0, 1.0));
     // A hot lip at the landing front and a cooling glow down the grooves.
-    float lip = smoothstep(0.1, 0.0, abs(r - uLand)) * step(uLand, 1.1);
+    float lip = (1.0 - smoothstep(0.0, 0.1, abs(r - uLand))) * step(uLand, 1.1);
     color += uHot * (lip * 0.8 + groove * 0.12) * uHeat * uGlobalGlow;
 
     float alpha = uOpacity * mask * (0.62 + 0.38 * groove + 0.2 * streak);

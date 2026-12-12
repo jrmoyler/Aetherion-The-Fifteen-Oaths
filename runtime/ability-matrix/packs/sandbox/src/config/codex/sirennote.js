@@ -83,6 +83,7 @@ export default {
     /* ================================================================ */
     /* 3 · THE WAVEFRONT                                                 */
     /* ================================================================ */
+    hornSize: 1.5, // metres, length and mouth of the brass siren horn the note is sung through (0 hides it)
     frontSize: 1.3, // metres, radius of the pressure disc at the front
     frontBands: 4, // arcs across it
     frontBandWidth: 0.16, // share of an arc's lane

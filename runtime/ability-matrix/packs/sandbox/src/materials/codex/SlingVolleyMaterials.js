@@ -210,7 +210,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.2, 0.0, abs(fract(rad * 4.0 - uTime * 0.70) - 0.5));
+    float pat = (1.0 - smoothstep(0.0, 0.2, abs(fract(rad * 4.0 - uTime * 0.70) - 0.5)));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -936,11 +936,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.1, 0.0, abs(fract(along * 1.5 - uTime * 0.5) - 0.5));
+    float seam = (1.0 - smoothstep(0.0, 0.1, abs(fract(along * 1.5 - uTime * 0.5) - 0.5)));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1140,7 +1140,7 @@ const STONE_FRAGMENT = /* glsl */ `
     // The leading edge (spin): friction heat on the pointed tips.
     float tip = smoothstep(0.62, 1.0, abs(vLocal.x));
 
-    vec3 col = albedo * (uAmbient + ndl * 1.05);
+    vec3 col = albedo * (uAmbient + ndl * 1.05) * (1.0 - 0.32 * pit);
     col += uColorTint * spec * (0.4 + 0.6 * (1.0 - depthT));
     col += uColorBody * fres * 0.8;
     float flicker = 0.75 + 0.25 * sin(uTime * 9.0 + vo.y * 20.0);

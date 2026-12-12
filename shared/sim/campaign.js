@@ -34,6 +34,16 @@ export function stageCampaignWitnesses(sanctuaries) {
     const dx = shrine.x - spawn.x, dz = shrine.z - spawn.z;
     const distance = Math.hypot(dx, dz);
     if (distance === 0) continue;
+    // In the local campaign, dispatch relief from the open plaza. The market
+    // stall sits behind a counter, and several roads face its walled side.
+    // Stay clear of the chronicler and the shrine's interaction radius.
+    const quartermaster = sanctuary.npcs.find(n => n.role === 'quartermaster');
+    if (quartermaster) Object.assign(quartermaster, {
+      x: q2(spawn.x + (dx * 28 + dz * 14) / distance),
+      z: q2(spawn.z + (dz * 28 - dx * 14) / distance),
+      y: spawn.y,
+      ry: Math.atan2(-dz, dx),
+    });
     Object.assign(witness, {
       x: q2(spawn.x + (dx * 11 + dz * 3) / distance),
       z: q2(spawn.z + (dz * 11 - dx * 3) / distance),

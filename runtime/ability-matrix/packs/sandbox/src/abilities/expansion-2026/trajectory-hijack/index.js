@@ -37,6 +37,8 @@ import {
   createTrailMaterial,
   createVaneEdgeMaterial,
 } from './materials.js';
+import { createMotionRig } from '../../motion/MotionKit.js';
+import { motionSpec } from '../../motion/MotionBind.js';
 import config from './config.js';
 
 export { config };
@@ -223,6 +225,13 @@ export class Ability extends BaseAbility {
     this.darts.castShadow = true;
     this.darts.frustumCulled = false;
     this.root.add(this.darts);
+    // Motion identity: afterimage chains of the darts as they bend onto their new heading,
+    // speed lines off the volley's real velocity, and scuff arcs round the stator ring.
+    this.motion = createMotionRig({ ghostSource: this.darts, ghosts: 7, streaks: 46 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
+    this._ms.skid.on = false;
+    this._orbit = { dir: 1, speed: 3.4, cx: 0, cz: 0, radius: 1, cy: 0.7 };
 
     // 2 · the ribbons
     this.trailGeo = own(createTrailGeometry(MAX_DARTS, SAMPLES));
@@ -336,6 +345,7 @@ export class Ability extends BaseAbility {
       d.dummy = null;
       d.targetId = null;
     }
+    this.motion.reset();
     this.root.visible = true;
     this._plan();
     this._sync(0);
@@ -852,6 +862,7 @@ export class Ability extends BaseAbility {
     this._trailState.fade = fade;
     this._trailState.clock = clock;
     this.trailMat.userData.sync(this._trailState);
+    this._motion(c, g, R, fade, seized, sinceImp);
 
     // 4 · the hub: the needle points the next heading.
     const hubRise = smooth((age - c.riseDelay * L) / Math.max(0.05, (c.riseTime + c.sweepTime) * L));
@@ -932,6 +943,56 @@ export class Ability extends BaseAbility {
   }
 
   /** Rebuild the airfoil only when its shape sliders change. */
+  /** Speed lines, afterimages and scuff arcs (the motion element's own language). */
+  _motion(c, g, R, fade, seized, sinceImp) {
+    const m = this._ms;
+    const live = this.isActive && this.root.visible && !this._calm;
+    m.ramp[0] = c.colorCore;
+    m.ramp[1] = c.colorTint;
+    m.ramp[2] = c.colorBody;
+    m.ramp[3] = c.colorDeep;
+    m.glow = g.glow;
+    m.opacity = g.opacity;
+    const sk = m.streak;
+    sk.len = 3.6;
+    sk.spread = 1.8;
+    sk.width = 0.07;
+    sk.rise = 0.8;
+    sk.minSpeed = 2.5;
+    sk.maxSpeed = 12;
+    if (seized && sinceImp > 0.35) {
+      const o = this._orbit;
+      o.cx = this.center.x;
+      o.cz = this.center.z;
+      o.radius = R * 0.8;
+      o.dir = c.entrySide >= 0 ? 1 : -1;
+      sk.orbit = o;
+      sk.follow = false;
+      sk.strength = fade * Math.min(1, (sinceImp - 0.35) * 2) * 0.8;
+    } else {
+      sk.orbit = null;
+      sk.follow = true;
+      sk.strength = 1;
+    }
+    sk.on = live;
+    const gh = m.ghost;
+    gh.on = live && fade > 0.05;
+    gh.strength = 0.9 * fade;
+    gh.interval = 0.03;
+    gh.life = 0.36;
+    const kr = m.skid2;
+    kr.on = live && seized && fade > 0.01;
+    kr.mode = 1;
+    kr.x = this.center.x;
+    kr.z = this.center.z;
+    kr.radius = R * 0.92;
+    kr.lanes = 8;
+    kr.reveal = Math.min(1.04, sat(sinceImp / 0.6) * 1.06);
+    kr.fade = fade;
+    kr.heat = 0.9;
+    this.motion.update(frame.uDelta.value, m);
+  }
+
   _reshapeVanes() {
     const c = this.config;
     const v = this._vaneShape;
@@ -956,6 +1017,7 @@ export class Ability extends BaseAbility {
   onDestroy() {
     this._scope = null;
     this.root.visible = false;
+    this.motion.hide();
     this.lens.visible = false;
     this._tImp = -1;
     for (const d of this._darts) {
@@ -968,6 +1030,7 @@ export class Ability extends BaseAbility {
     if (this._disposed) return;
     this._disposed = true;
     for (const r of this.resources) r.dispose();
+    this.motion.dispose();
     super.dispose();
   }
 }

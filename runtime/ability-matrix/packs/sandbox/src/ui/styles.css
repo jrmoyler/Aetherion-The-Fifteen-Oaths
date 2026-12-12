@@ -131,6 +131,38 @@ body {
   transition: width 0.25s ease;
 }
 
+/* Back over a running arena (lost GPU context): see-through, no sigil or bar. */
+.loader.is-veil {
+  background: radial-gradient(120% 120% at 50% 30%, rgba(22, 32, 44, 0.72) 0%, rgba(5, 7, 10, 0.88) 70%);
+  backdrop-filter: blur(6px);
+}
+
+.loader.is-veil .loader__bar,
+.loader.is-veil .loader__title {
+  display: none;
+}
+
+.loader__reload {
+  margin-top: 18px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgba(127, 214, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(127, 214, 255, 0.12);
+  color: #e8f6ff;
+  font: 600 13px/1 inherit;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.loader__reload:hover,
+.loader__reload:focus-visible {
+  background: rgba(127, 214, 255, 0.24);
+  outline: 2px solid #7fd6ff;
+  outline-offset: 2px;
+}
+
 .loader__status {
   margin: 14px 0 0;
   font-size: 12px;
@@ -1114,4 +1146,243 @@ body:has(.touch-rig) .hud__contact {
   .touch-stick { width: 112px; height: 112px; }
   .touch-btn { min-width: 56px; min-height: 56px; }
   body:has(.touch-rig) .hud__help { --touch-stick: 112px; }
+}
+
+/* ------------------------------------------------------------------ *
+ * Touch casting (input/TouchCasting.js) — coarse primary pointer only.
+ * Press Cast, drag to aim, release to cast; release back on the button
+ * or on the Cancel target to put it away. The quick-slot bar sits right
+ * above the action row, in reach of the casting thumb.
+ *   .touch-slots / .touch-cancel / .touch-cast-status  z 1100 (with actions)
+ * ------------------------------------------------------------------ */
+
+.touch-btn--drag {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.touch-btn:focus-visible,
+.touch-slot:focus-visible {
+  outline: 2px solid #e9b75b;
+  outline-offset: 2px;
+}
+
+.touch-btn--drag.is-pressed {
+  box-shadow: 0 0 0 3px #e9b75b;
+}
+
+.touch-btn--drag.is-cancel {
+  background: #101923;
+  color: #e8edf5;
+  border-color: #e9b75b;
+}
+
+.touch-slots {
+  position: fixed;
+  z-index: 1100;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 76px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* Never over the stick (128px + its inset) on the left. */
+  max-width: min(420px, calc(100vw - max(16px, env(safe-area-inset-left)) - 128px - 12px - max(16px, env(safe-area-inset-right))));
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid #435268;
+  border-radius: 14px;
+  background: rgba(16, 25, 35, 0.82);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-slots__recent {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.touch-slot {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 96px;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid #435268;
+  border-radius: 10px;
+  background: #101923;
+  color: #e8edf5;
+  font: 600 12px/1.15 system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.touch-slot--step {
+  font-size: 20px;
+  padding: 0;
+}
+
+.touch-slot[aria-pressed='true'] {
+  border-color: #e9b75b;
+  color: #e9b75b;
+}
+
+/* While aiming the Cancel target appears at the upper right, well past the
+   120px a drag needs to reach full range, so aiming straight up from Cast
+   never ends on it by accident; dragging back onto Cast cancels too. */
+.touch-cancel {
+  position: fixed;
+  z-index: 1100;
+  right: max(16px, env(safe-area-inset-right));
+  top: calc(max(10px, env(safe-area-inset-top)) + 120px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 1px dashed #435268;
+  border-radius: 14px;
+  background: rgba(16, 25, 35, 0.9);
+  color: #e8edf5;
+  font: 600 13px/1.2 system-ui, sans-serif;
+  pointer-events: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.touch-cancel.is-over {
+  border: 2px solid #e9b75b;
+  color: #e9b75b;
+}
+
+body.is-touch-aiming .touch-cancel { display: flex; }
+body.is-touch-aiming .touch-slots { visibility: hidden; } /* nothing to mis-tap mid-aim */
+
+.touch-cast-status {
+  position: fixed;
+  z-index: 1100;
+  left: 50%;
+  /* Below the title pill, above the side panels. */
+  top: calc(max(10px, env(safe-area-inset-top)) + 64px);
+  transform: translateX(-50%);
+  max-width: min(90vw, 420px);
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #435268;
+  border-radius: 10px;
+  background: rgba(16, 25, 35, 0.86);
+  color: #e8edf5;
+  font: 500 13px/1.3 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+.touch-cast-status:empty { display: none; }
+
+/* Under the duel HP bars (combat/duel/duel.css) rather than on top of them. */
+.matrix-embedded .touch-cast-status {
+  top: calc(max(10px, env(safe-area-inset-top)) + 108px);
+}
+/* Phones: the top center is taken by the panel tabs and the lab dock, so the
+   line sits left-aligned under the tabs, clear of the contact portrait. */
+@media (max-width: 599px) {
+  .matrix-embedded .touch-cast-status {
+    left: max(8px, env(safe-area-inset-left));
+    transform: none;
+    max-width: calc(100vw - max(8px, env(safe-area-inset-left)) - 96px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+    padding: 4px 10px;
+    font-size: 12px;
+    top: calc(max(10px, env(safe-area-inset-top)) + 96px);
+  }
+}
+/* Taller narrow stages keep the duel/Targets tabs in a column (duel.css). */
+@media (max-width: 599px) and (min-height: 421px) and (pointer: coarse) {
+  .matrix-embedded .touch-cast-status {
+    top: calc(max(10px, env(safe-area-inset-top)) + 150px);
+  }
+}
+
+/* The look pad and the contact card make room for the quick-slot bar. */
+body:has(.touch-slots) .touch-look {
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 132px);
+}
+/* The look pad starts under the lab dock's row (ui/labDock.css) so the lab
+   launchers and the Labs toggle stay tappable; on phones it also stops short
+   of the contact portrait's column (66px + its 14px inset + a gap). */
+body:has(.hud-labs) .touch-look {
+  top: calc(max(10px, env(safe-area-inset-top)) + 54px);
+}
+@media (max-width: 479px) {
+  body:has(.touch-slots) .touch-look {
+    right: max(88px, min(360px, max(0px, calc(100% - max(52%, 168px) - 140px))));
+  }
+}
+/* Short phones lay the duel and Targets tabs side by side under Combat
+   mechanics (combat/duel/duel.css), reaching ~236px in: cut that corner out
+   of the look pad (it starts at max(52%, 168px)) so the tabs take the tap. */
+@media (pointer: coarse) and (max-height: 420px) {
+  .matrix-embedded body:has(.hud-labs) .touch-look {
+    --tabs-cut: calc(240px - max(52vw, 168px));
+    clip-path: polygon(var(--tabs-cut) 0, 100% 0, 100% 100%, 0 100%, 0 48px, var(--tabs-cut) 48px);
+  }
+}
+body:has(.touch-slots) .hud__contact {
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 136px);
+}
+
+@media (max-width: 720px) {
+  .touch-slots {
+    max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - 112px - 12px - max(16px, env(safe-area-inset-right)));
+  }
+}
+
+@media (max-width: 600px) {
+  .touch-slot { max-width: 76px; padding: 0 8px; }
+  .touch-slots { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 68px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch-cancel { transition: none; }
+}
+body.touch-reduced-motion .touch-cancel { transition: none; }
+
+/* The Matrix shell can be as small as 302×225 CSS pixels. Reserve two rows
+   at the top for Combat / Labs and Duel / Targets / portrait. The lower
+   corners belong to the stick and two thumb rows, all targets >=44px. */
+@media (pointer: coarse) and (max-width: 399px),
+       (pointer: coarse) and (max-height: 285px) {
+  .matrix-embedded .touch-stick { left: 8px; bottom: 8px; width: 82px; height: 82px; }
+  .matrix-embedded .touch-stick__knob { width: 38px; height: 38px; }
+  .matrix-embedded .touch-actions { bottom: 8px; right: 8px; gap: 6px; }
+  .matrix-embedded .touch-btn { min-width: 56px; min-height: 48px; padding: 0 6px; font-size: 12px; }
+  .matrix-embedded .touch-slots { right: 8px; bottom: 62px; max-width: calc(100vw - 108px); }
+  .matrix-embedded .touch-slots__recent { touch-action: pan-x; }
+  .matrix-embedded body:has(.touch-slots) .touch-look { bottom: 120px; }
+  .matrix-embedded .touch-cancel { min-width: 104px; min-height: 44px; top: auto; bottom: 62px; }
+}
+@media (pointer: coarse) and (max-height: 285px),
+       (pointer: coarse) and (max-height: 420px) and (max-width: 325px) {
+  .matrix-embedded body:has(.touch-slots) .hud__contact.is-collapsed { top: 60px; right: 8px; bottom: auto; }
+  .matrix-embedded .hud__contact.is-collapsed .contact { padding: 4px; }
+  .matrix-embedded .hud__contact.is-collapsed .contact__portrait { flex-basis: 36px; width: 36px; height: 36px; }
+  .matrix-embedded body:has(.touch-slots) .touch-look { right: 60px; }
+  .matrix-embedded .touch-cast-status { max-width: calc(100vw - 76px); }
+}
+@media (pointer: coarse) and (max-height: 255px) {
+  .matrix-embedded .touch-cast-status { top: 108px; max-width: 88px; padding: 3px; }
+}
+@media (pointer: coarse) and (max-height: 255px) and (max-width: 399px) {
+  .matrix-embedded .duel-panel:not([open]) { padding-inline: 5px; }
+  .matrix-embedded body:has(.hud-labs) .touch-look { left: 216px; clip-path: none; }
 }

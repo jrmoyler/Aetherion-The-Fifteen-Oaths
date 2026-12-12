@@ -799,7 +799,7 @@ const ARMOUR_COLOR = /* glsl */ `
     vec3 f = abs(fract(p) - 0.5);
     float groove = 1.0 - smoothstep(0.43, 0.48, max(max(f.x, f.y), f.z));
     float grime = snoise(vArmourLocal * 6.0) * 0.5 + 0.5;
-    diffuseColor.rgb = mix(uColorDeep, uColorBody, 0.55 + 0.35 * grime) * (0.55 + 0.45 * groove);
+    diffuseColor.rgb = mix(uColorDeep, uColorBody, 0.39 + 0.46 * grime) * (0.42 + 0.58 * groove);
   }
 `;
 const ARMOUR_EMISSIVE = /* glsl */ `

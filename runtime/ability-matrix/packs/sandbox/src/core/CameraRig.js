@@ -6,6 +6,11 @@ import { LAYER } from './Layers.js';
 
 const _dir = new Vector3();
 const _desiredTarget = new Vector3();
+const _reach = new Vector3();
+/** How far, in metres across the floor, a cast may pull the look-at from the caster. */
+const MAX_FOCUS_REACH = 14;
+const isFiniteVec = (v) => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+const isFiniteQuat = (q) => Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z) && Number.isFinite(q.w);
 
 /**
  * Third-person orbit rig.
@@ -86,8 +91,23 @@ export class CameraRig {
 
   /** Nudge the look-at point toward an ability. `weight` 0..1, decays on its own. */
   lookAt(point, weight = 1) {
+    // A cast can hand over a point or a progress that is not a number (a
+    // zero-length cast, a shot between phases). One NaN here used to poison the
+    // orbit target for good — NaN never damps back — and the caster and every
+    // target vanished with the camera. Ignore it instead.
+    if (!point || !isFiniteVec(point) || !Number.isFinite(weight)) {
+      this.rejectedFocus = (this.rejectedFocus ?? 0) + 1;
+      return;
+    }
     this.focus.copy(point);
-    this.focusWeight = Math.max(this.focusWeight, weight);
+    // Frame the cast, never at the cost of losing the caster: a bolt flying
+    // off to the horizon pulls the look-at no further than MAX_FOCUS_REACH.
+    _reach.subVectors(this.focus, this.anchor);
+    _reach.y = 0;
+    const reach = _reach.length();
+    if (reach > MAX_FOCUS_REACH) this.focus.addScaledVector(_reach, MAX_FOCUS_REACH / reach - 1);
+    this.focus.y = clamp(this.focus.y, -2, 12);
+    this.focusWeight = Math.max(this.focusWeight, clamp(weight, 0, 1));
   }
 
   update(dt) {
@@ -115,6 +135,7 @@ export class CameraRig {
     this.focusWeight = damp(this.focusWeight, 0, 0.08, dt);
 
     this.controls.update();
+    this._recover();
 
     // Enforce the orbit distance (zoom and the editor slider both land here).
     this.distance = damp(this.distance, cam.distance, cam.zoomDamping, dt);
@@ -122,12 +143,36 @@ export class CameraRig {
     const len = _dir.length() || 1;
     _dir.multiplyScalar(1 / len);
     this.camera.position.copy(this.controls.target).addScaledVector(_dir, this.distance);
+    this._recover();
 
     // Camera shake is additive and applied after the controls have settled.
     if (this.shakeOffset.lengthSq() > 0) {
       this.camera.position.add(this.shakeOffset);
       this.camera.rotateZ(this.shakeRoll);
     }
+  }
+
+  /**
+   * Put the rig back on the caster if anything left it non-finite. The camera
+   * is the one object every draw depends on: if its matrix goes NaN, nothing
+   * in the arena is drawn and it never comes back on its own.
+   */
+  _recover() {
+    const cam = settings.camera;
+    if (!Number.isFinite(this.focusWeight)) this.focusWeight = 0;
+    if (!isFiniteVec(this.focus)) this.focus.copy(this.anchor);
+    if (!Number.isFinite(this.distance) || this.distance <= 0) this.distance = cam.distance;
+    if (!isFiniteVec(this.shakeOffset)) this.shakeOffset.set(0, 0, 0);
+    if (!Number.isFinite(this.shakeRoll)) this.shakeRoll = 0;
+    const target = this.controls.target;
+    if (isFiniteVec(target) && isFiniteVec(this.camera.position) && isFiniteQuat(this.camera.quaternion)) return;
+    const anchor = isFiniteVec(this.anchor) ? this.anchor : this.anchor.set(0, 0, 0);
+    target.set(anchor.x, anchor.y + cam.targetHeight, anchor.z);
+    this.camera.position.set(anchor.x - 6.5, anchor.y + 6.0, anchor.z + 9.5);
+    this.camera.quaternion.identity();
+    this.camera.lookAt(target);
+    this.controls.update();
+    this.recoveries = (this.recoveries ?? 0) + 1;
   }
 
   /** One-finger look. Same orbit the right mouse uses, in pixels. */

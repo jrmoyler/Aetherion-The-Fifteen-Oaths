@@ -214,8 +214,9 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.15, 0.85, rad) * (0.35 + 0.65 * grain);
-    pat = clamp(pat, 0.0, 1.0);
+    // Parallel crushed strata.
+    float engraving = abs(fract((abs(q.x)+abs(q.y))*7.0+grain*0.13)-0.5)*0.42;
+    float pat = 1.0 - smoothstep(0.012, 0.043 + fwidth(engraving), engraving);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
     float reach = rad * (0.84 + 0.3 * rag);

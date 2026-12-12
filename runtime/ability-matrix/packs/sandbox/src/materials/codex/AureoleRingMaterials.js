@@ -784,6 +784,7 @@ const GILT_FRAGMENT = /* glsl */ `
     float band = exp(-pow((vAxis - vRay.z) / 0.09, 2.0));
     color += uHot * band * uFlareGlow * heat * uGlobalGlow;
     color += uBody * heat * uHeatGlow * 0.35 * (0.6 + 0.4 * sin(uTime * 6.0 + vRay.x * 9.0)) * uGlobalGlow;
+    color *= mix(vec3(.61,.51,.32),vec3(1.10),clamp(ndl * .60 + band * heat + edge * .45,0.0,1.0));
     gl_FragColor = vec4(color, 1.0);
   }
 `;

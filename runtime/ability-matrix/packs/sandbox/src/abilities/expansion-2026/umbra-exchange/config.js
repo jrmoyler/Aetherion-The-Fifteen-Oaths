@@ -73,16 +73,16 @@ export default {
     tumble: 1.25, // turns it makes in flight
     plungeDepth: 0.55, // it overshoots this deep, then rebounds (× bury)
     turnAngle: 180, // degrees it turns during the exchange
-    obsidianColor: '#120c1c',
+    obsidianColor: '#33233f',
     obsidianMetalness: 0.35,
     obsidianRoughness: 0.16,
-    veinGlow: 2.2, // the violet veins in the obsidian
+    veinGlow: 1.7, // the violet veins in the obsidian
     veinScale: 3.2, // vein noise frequency
-    rimGlow: 1.4, // fresnel sheen on the vein shell
+    rimGlow: 1.69, // fresnel sheen on the vein shell
     humRate: 2.6, // the veins pulse during the linger (Hz)
 
     /* --- 2 · the chains --- */
-    chainWidth: 0.075, // link thickness (m)
+    chainWidth: 0.095, // link thickness (m)
     chainLinks: 9, // links per metre
     chainSag: 0.6, // slack while paying out (m)
     chainWhip: 0.45, // lateral whip as a chain strikes (m)
@@ -95,8 +95,8 @@ export default {
     /* --- 3 · the pool (floor) --- */
     poolScale: 1.12, // pool radius (× zoneRadius)
     poolSpread: 0.35, // the pool runs out over (s)
-    poolDarkness: 0.86, // how much light it eats (0..1)
-    crackGlow: 1.4, // violet fissures radiating from the anchor
+    poolDarkness: 0.79, // how much light it eats (0..1)
+    crackGlow: 0.55, // violet fissures radiating from the anchor
     crackCount: 9, // fissure spokes
     puddleSize: 0.9, // shadow puddle under a hooked body (m)
     umbraSize: 0.75, // the crawling umbra (m)

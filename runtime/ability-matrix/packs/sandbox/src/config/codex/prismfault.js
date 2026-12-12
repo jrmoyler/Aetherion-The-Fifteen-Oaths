@@ -32,7 +32,7 @@ export default {
     zoneRadius: 0, // circle radius for zone casts, metres
 
     /* --- light --- */
-    lightColor: '#a468f3',
+    lightColor: '#987dbb',
     lightIntensity: 10.4, // the glow riding the cast
     lightRadius: 11,
     lightFlicker: 0.35, // 0..1 how much it shimmers
@@ -71,16 +71,16 @@ export default {
 
     /* --- 3 · the ground --- */
     groundWidth: 2.4, // footprint width, metres
-    groundGlow: 1.4,
+    groundGlow: 0.78,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
-    groundHeat: 1.1, // how hot the fresh field and its landing lip glow, cooling through the fade
+    groundOpacity: 1.08, // strength of the field
+    groundHeat: 0.65, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.55, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
-    groundStain: 0.9, // strength of the residue decal left at the beat
+    groundStain: 0.68, // strength of the residue decal left at the beat
     groundStainReach: 0.9, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#a468f3',
-    colorGroundB: '#2d0a5c',
-    colorGroundStain: '#2a2440', // the dark tone the floor is stained toward
+    colorGroundA: '#81bbb8',
+    colorGroundB: '#26303a',
+    colorGroundStain: '#253444', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
     detailCount: 16, // pieces thrown (max 48)
@@ -102,7 +102,7 @@ export default {
     colorDetailC: '#2d0a5c',
 
     /* --- 5 · hero rig --- */
-    heroSize: 1.8, // scale of the hero rig, metres per authored unit
+    heroSize: 1.52, // scale of the hero rig, metres per authored unit
     heroReach: 1, // ring rigs: share of the circle radius they span
     heroLift: 0.9, // how far the rig rises, drops or arcs, metres
     heroSpin: 1, // how fast the rig turns, × body spin
@@ -117,7 +117,7 @@ export default {
     heroMetal: 0.08, // metalness of the lit rig
     heroShadow: 1, // 1 = the rig casts shadows
     colorHeroA: '#f3e2ff',
-    colorHeroB: '#a468f3',
+    colorHeroB: '#987dbb',
     colorHeroC: '#2d0a5c',
 
     /* --- 6 · shed --- */
@@ -160,21 +160,21 @@ export default {
 
     /* --- 8 · the beat --- */
     impactShake: 0.5, // camera punch on the beat
-    impactFlash: 0.18, // screen flash on the beat
+    impactFlash: 0.06, // screen flash on the beat
     colorFlash: '#f3e2ff',
     burstRadius: 2.3, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.12, // strength of the burst shell; matter keeps it low and hits with debris instead
+    burstOpacity: .042, // strength of the burst shell; matter keeps it low and hits with debris instead
     impactChips: 44, // fragments thrown up and out on the beat
     impactDust: 13, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#ffffff',
-    colorBurstB: '#a468f3',
-    colorBurstC: '#2d0a5c',
+    colorBurstA: '#b3e8dc',
+    colorBurstB: '#987dbb',
+    colorBurstC: '#253444',
     shockRadius: 3.2, // decal size, metres
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
-    colorShockA: '#a468f3',
-    colorShockB: '#ffffff',
+    shockRing: 0.22, // strength of the thin shock ring on the beat (0 = none)
+    colorShockA: '#406b7c',
+    colorShockB: '#987dbb',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)
@@ -204,13 +204,13 @@ export default {
     /* --- 12 · the trail --- */
     trailWidth: 0.42, // ribbon width at the head, metres
     trailLife: 1.6, // seconds a point of ribbon lasts after the head crosses it
-    trailOpacity: 0.85, // strength of the ribbon
+    trailOpacity: 0.24, // strength of the ribbon
     trailGlow: 1.43, // brightness of the ribbon
     trailCore: 0.8, // 0..1 how white the fresh middle of the ribbon runs
     trailBreakup: 1.25, // how hard the ribbon breaks up as it ages
     scarWidth: 0.9, // width of the scar on the floor, metres
     scarLife: 2.6, // seconds the scar takes to cool and go
-    scarOpacity: 0.85, // strength of the scar
+    scarOpacity: 0.49, // strength of the scar
     scarGlow: 2.08, // brightness of its hot seam
     colorScarA: '#a468f3',
     colorScarB: '#2d0a5c',

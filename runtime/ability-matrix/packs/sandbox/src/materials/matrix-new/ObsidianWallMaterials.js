@@ -152,8 +152,15 @@ const GLASS_FRAGMENT = /* glsl */ `
     vec3 color = uColorGlass * (0.15 + uDiffuse * clamp(dot(N, L), 0.0, 1.0));
     color += env * uColorSheen * uEnv * mix(0.04, 1.0, F * uFresnel);
 
-    // 4 · the sun, hard.
-    color += uColorSheen * pow(clamp(dot(N, H), 0.0, 1.0), uGloss) * uSpecular;
+    // 3b · the rind: where the glass met the ground it is still rough tuff —
+    // dull, grainy, lit by the sun and nothing else — grading up into the mirror.
+    float rindN = fbm3(vLocal * 5.5 + seed * 4.0) * 0.5 + 0.5;
+    float rind = (1.0 - smoothstep(0.12, 0.7 + 0.25 * rindN, vV)) * (1.0 - shard);
+    vec3 tuff = vec3(0.20, 0.165, 0.14) * (0.45 + 0.9 * rindN) * (0.35 + 1.1 * clamp(dot(N, L), 0.0, 1.0));
+    color = mix(color, tuff, rind * 0.9);
+
+    // 4 · the sun, hard (muffled where the rind is rough).
+    color += uColorSheen * pow(clamp(dot(N, H), 0.0, 1.0), uGloss) * uSpecular * (1.0 - rind);
 
     // 5 · violet light in the cracks — on the surface, and deeper inside.
     vec3 lp = vLocal * uCrackScale + seed * 7.3;

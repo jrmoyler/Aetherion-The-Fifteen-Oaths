@@ -36,6 +36,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, smoothstep, Easing } from '../../utils/math.js';
+import { installEcho, addEchoEditor } from '../illusion/IllusionEcho.js';
 
 export const ID = 'prismlie';
 
@@ -169,6 +170,8 @@ function resetEmit() {
 export class PrismLieAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Illusion signature: the hero is seen twice, misregistered (see IllusionEcho).
+    installEcho(this, ID, (a) => [...a.prisms.map((p) => p.mesh), a.monolith]);
   }
 
   /** Glass in the air. HUD readout only. */
@@ -1265,6 +1268,8 @@ export function buildEditor(gui, c, Editor) {
   R(beat, c, 'shatterFlash', 0, 1, 0.01, 'flash');
   beat.addColor(c, 'colorFlash').name('flash');
   R(beat, c, 'shatterLight', 0, 80, 0.5, 'light punch');
+
+  addEchoEditor(folder, c, Editor);
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

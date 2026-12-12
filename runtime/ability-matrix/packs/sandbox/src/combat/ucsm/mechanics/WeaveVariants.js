@@ -1,3 +1,4 @@
+import { WEAVE_WAVE } from './weave-wave.js';
 /**
  * Authored additions to the Covenant Weaving family.
  *
@@ -65,11 +66,14 @@ export const WEAVE_VARIANTS = Object.freeze([
   }),
   spec('jetstream-loom', 'Jetstream Loom', 'wind', {
     behavior: 'draft', draftSpeed: 1.35, width: 0.7, damage: 0.4, pulse: 0.7
-  })
+  }),
+  ...WEAVE_WAVE.map(([slug, name, element, behavior, detail, gameplay]) =>
+    spec(slug, name, element, { behavior, detail, wave: true, ...gameplay }))
 ]);
 
 /** Hints describe actual sandbox behaviour, including draft's player-only movement integration. */
 const WEAVE_HINTS = Object.freeze({
+  ...Object.fromEntries(WEAVE_WAVE.map(([slug,,, , detail]) => ['mechanics/weave/' + slug, detail])),
   'mechanics/weave/cryostasis-mesh': 'Place frost anchors; links chill enemies that cross.',
   'mechanics/weave/neural-thunder-grid': 'Place storm anchors; crossing enemies spark chains to nearby foes.',
   'mechanics/weave/hydrostatic-labyrinth': 'Place three water anchors in a triangle to flood enemies within it.',

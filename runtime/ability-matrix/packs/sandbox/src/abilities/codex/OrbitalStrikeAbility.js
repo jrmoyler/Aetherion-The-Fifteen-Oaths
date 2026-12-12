@@ -1,5 +1,6 @@
 import { Mesh, Vector2, Vector3 } from 'three';
 import { Ability, AbilityPhase } from '../Ability.js';
+import { createClampRig, updateClampRig } from './OrbitalClampRig.js';
 import { createOrbitalGrid, createOrbitalGroundQuad } from '../../assets/codex/OrbitalStrikeGeometry.js';
 import {
   createOrbitalLaserMaterial,
@@ -106,6 +107,9 @@ export class OrbitalStrikeAbility extends Ability {
     this.crater = this._mesh(this.quadGeometry, this.craterMaterial, 2, LAYER.VFX);
     this.reticleMaterial = createOrbitalReticleMaterial();
     this.reticle = this._mesh(this.quadGeometry, this.reticleMaterial, 6, LAYER.VFX);
+
+    this.clamps = createClampRig(4);
+    this.group.add(this.clamps.root);
 
     this.laserGeometry = createOrbitalGrid(10, 64);
     this.laserMaterial = createOrbitalLaserMaterial(false);
@@ -351,6 +355,7 @@ export class OrbitalStrikeAbility extends Ability {
 
     this.laser.visible = true;
     this.laserHalo.visible = true;
+    this.clamps.root.visible = false;
     this.reticle.visible = false;
     this.crater.visible = false;
     this.outer.visible = false;
@@ -500,6 +505,29 @@ export class OrbitalStrikeAbility extends Ability {
     this.reticleMaterial.userData.sync(rs);
     // The dot shows during travel even before the reticle exists.
     this.reticle.visible = rs.level > 0.002 || rs.dotLevel > 0.002;
+
+    /* ---- the designator pylons clamping the circle ---- */
+    {
+      const tCut = this._tCut();
+      let rise = clock < 0 ? 0 : smoothstep(0, this._tPaint(), clock);
+      if (clock > tCut) rise *= 1 - smoothstep(tCut, this._tEnd(), clock);
+      const heat = clock < 0 ? 0 : smoothstep(this._tPaint(), this._tLock(), clock);
+      let flare = 0;
+      if (clock >= this._tLock()) flare = 0.35 + 0.15 * Math.sin((clock - this._tLock()) * 40);
+      if (clock >= this._tLand()) flare = Math.exp(-(clock - this._tLand()) * 1.2);
+      updateClampRig(this.clamps, {
+        cx: _centre.x,
+        cz: _centre.z,
+        radius: c.zoneRadius * 1.14,
+        rise,
+        heat,
+        flare,
+        exit,
+        time: frame.uTime.value,
+        trackX: this._spot.x,
+        trackZ: this._spot.z
+      });
+    }
     if (clock < 0) rs.level = 0;
 
     /* ---- the column ---- */
@@ -956,6 +984,7 @@ export class OrbitalStrikeAbility extends Ability {
 
   onDestroy() {
     this._releaseGrips();
+    this.clamps.root.visible = false;
     this.laser.visible = false;
     this.laserHalo.visible = false;
     this.reticle.visible = false;
@@ -967,6 +996,7 @@ export class OrbitalStrikeAbility extends Ability {
   }
 
   dispose() {
+    this.clamps.dispose();
     this.quadGeometry.dispose();
     this.laserGeometry.dispose();
     this.columnGeometry.dispose();

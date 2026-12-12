@@ -114,7 +114,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = abs(sin(atan(vUv.y - 0.5, vUv.x - 0.5) * 9.00 + vLocal * 2.08));
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC, uColorA, carved);
     col += uColorB * step(0.62, carved) * uEdge * 0.8;
     col *= 1.0 + uPhrase * 0.18;
@@ -216,8 +216,9 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = step(0.55, abs(sin(ang * 5.0 + uSeed))) * (1.0 - smoothstep(0.85, 1.05, rad));
-    pat = clamp(pat, 0.0, 1.0);
+    // Forked rune strokes.
+    float engraving = min(abs(rad-0.47-0.16*abs(sin(ang*3.0))), abs(sin(ang*2.5))*rad + 0.09*abs(rad-0.51));
+    float pat = 1.0 - smoothstep(0.012, 0.043 + fwidth(engraving), engraving);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
     float reach = rad * (0.84 + 0.3 * rag);

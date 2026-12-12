@@ -52,8 +52,19 @@ function bladeGeometry(ice) {
         tri(point(0.72, 0, 0.08), point(0.82, 0.018 * sign, 0.08), point(0.88, 0.11 * sign, 0.08));
       }
     } else {
-      tri(point(0.34, -0.075, 0.05), point(0.34, 0.075, 0.05), point(0.76, 0, 0.74 + (i % 2) * 0.16));
-      tri(point(0.48, -0.035, 0.06), point(0.48, 0.035, 0.06), point(0.82, 0, 0.52));
+      // A split crest curls out of a keel. Two shoulders catch different light
+      // as the camera orbits, and the tip leans past the shorter inner tine.
+      const side = i % 2 ? 1 : -1;
+      const left = point(0.34, -0.074, 0.05);
+      const right = point(0.34, 0.074, 0.05);
+      const middle = point(0.52, 0, 0.39);
+      const shoulder = point(0.62, 0.046 * side, 0.52);
+      const tip = point(0.71, 0.11 * side, 0.83 + (i % 3) * 0.12);
+      tri(left, middle, shoulder);
+      tri(middle, right, shoulder);
+      tri(left, shoulder, tip);
+      tri(shoulder, right, tip);
+      tri(point(0.48, -0.032, 0.06), point(0.48, 0.032, 0.06), point(0.77, -0.045 * side, 0.53));
     }
   }
   const g = new BufferGeometry();
@@ -115,7 +126,10 @@ const FIRE_FRAGMENT = /* glsl */ `
     // Heat haze running up the plate, broken by noise so it never bands.
     float heat = 0.5 + (snoise01(vec3(vLocal.xz * 6.0, vUv.y * 2.5) * uNoiseScale - vec3(0.0, 0.0, clock * 2.0)) - 0.5) * uNoiseStrength;
     float alpha = fade * uGlobalOpacity * (1.0 - vUv.y) * (0.35 + 0.65 * energy) * (0.7 + 0.5 * heat);
-    gl_FragColor = vec4(tint * (1.0 + ember + energy + heat * 0.5) * uGlobalGlow, alpha);
+    vec3 normal = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
+    float facet = abs(dot(normal, normalize(vec3(0.40, 0.74, -0.54))));
+    vec3 heated = mix(tint * vec3(0.67, 0.19, 0.08), tint, 0.16 + facet * 0.56 + ember * 0.28);
+    gl_FragColor = vec4(heated * (0.76 + ember + energy + heat * 0.42) * uGlobalGlow, alpha);
   }
 `;
 

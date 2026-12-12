@@ -57,7 +57,7 @@ export default {
 
     /* --- shading --- */
     edgeWidth: 0.055, // metres of the bright cutting line
-    edgeGlow: 5.5, // brightness of that line (bloom > 1)
+    edgeGlow: 3.0, // brightness of that line (bloom > 1)
     edgeHalo: 0.9, // the soft glow just behind it
     bodyOpacity: 0.94, // the inky body
     nebula: 0.75, // violet swirls inside the black
@@ -65,7 +65,7 @@ export default {
     starDensity: 7, // star cells per metre
     starSize: 0.11, // radius of a star, in cells
     starChance: 0.55, // fraction of cells that hold a star
-    starGlow: 3.2, // how bright the flecks are
+    starGlow: 0.9, // how bright the flecks are
     starTwinkle: 4, // twinkle speed
     smokeEdge: 0.42, // fraction of the blade's depth that is smoke at the back
     smokeScale: 2.6, // smoke features across the blade
@@ -73,22 +73,22 @@ export default {
     rimGlow: 1.2, // extra glow when the blade is seen edge-on
     softFade: 0.35, // soft intersection with geometry, metres
     colorA: '#b48cff', // the cutting edge
-    colorB: '#f4ecff', // the edge's white-hot core
+    colorB: '#c9b4ff', // the edge's white-hot core
     colorBody: '#06030d', // the blade's black
-    colorNebula: '#2a1460', // the swirls in it
-    colorStar: '#e9ddff', // the flecks
+    colorNebula: '#120828', // the swirls in it
+    colorStar: '#8f78d0', // the flecks
 
     /* ================================================================ */
     /* 2 · THE SWEEP                                                     */
     /* ================================================================ */
     trailArc: 2.6, // radians of arc the sweep trails behind the blade
     trailOpacity: 0.8,
-    trailGlow: 2.0,
+    trailGlow: 1.2,
     trailEdge: 0.12, // width of the bright tip-path band, fraction of the radius
     trailFalloff: 1.7, // how fast the sweep fades behind the blade
     trailNoise: 0.7, // how smoky the sweep is
     trailScale: 2.4, // smoke features in the sweep
-    colorTrail: '#4a2bb8', // the body of the sweep
+    colorTrail: '#24106a', // the body of the sweep
     colorTrailEdge: '#c9adff', // the tip's path
 
     /* --- distortion --- */
@@ -108,7 +108,7 @@ export default {
     smokeDrag: 1.5,
     smokeTurbulence: 0.8,
     smokeWake: 55, // puffs/second left on the floor along the line
-    colorSmokeA: '#2a1648',
+    colorSmokeA: '#1a0e30',
     colorSmokeB: '#120a22',
     colorSmokeC: '#08050f',
     colorSmokeD: '#030206',
@@ -122,7 +122,7 @@ export default {
     moteSpeed: 1.3,
     moteRise: 0.55,
     moteGlow: 3.2,
-    colorMoteA: '#f4ecff',
+    colorMoteA: '#b8a2ff',
     colorMoteB: '#b48cff',
     colorMoteC: '#6a3fe0',
     colorMoteD: '#1a0d3a',
@@ -136,16 +136,16 @@ export default {
     stainEdgeScale: 0.7, // ragged features per metre
     stainOpacity: 0.86,
     stainRim: 0.14, // width of the violet rim, metres
-    stainRimGlow: 2.0,
-    stainStars: 3.5, // star cells per metre in the stain
-    stainStarGlow: 2.2,
-    stainHot: 3.0, // violet glow fresh behind the blade
+    stainRimGlow: 1.1,
+    stainStars: 1.5, // star cells per metre in the stain
+    stainStarGlow: 0.8,
+    stainHot: 1.2, // violet glow fresh behind the blade
     stainHotLength: 3.0, // metres that glow runs behind the blade
     stainCool: 1.1, // seconds the glow takes to die once the blade has gone
     stainErode: 0.7, // ragged fade at the end
     colorStainDeep: '#040208',
     colorStainMid: '#1a0d33',
-    colorStainRim: '#8a6cff',
+    colorStainRim: '#6a4cd8',
     colorStainStar: '#d9c8ff',
 
     /* ================================================================ */
@@ -162,7 +162,7 @@ export default {
     soulBurst: 26, // motes when a soul is pulled out and when it arrives
     handHeight: 1.35, // where on the caster the souls go, metres
     soulLight: 0.6, // light punch when one arrives (× intensity)
-    colorSoulA: '#ffffff',
+    colorSoulA: '#c2b0ff',
     colorSoulB: '#d8ccff',
     colorSoulC: '#8f6cff',
     colorSoulD: '#2a1660',

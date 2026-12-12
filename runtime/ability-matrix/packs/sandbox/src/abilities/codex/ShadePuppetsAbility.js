@@ -570,6 +570,8 @@ export class ShadePuppetsAbility extends Ability {
     this.spot.visible = true;
     this.puppets.visible = true;
     this.ctx.shake.add(settings[ID].arriveShake, 6, 14);
+    // Initialize the visible impact layers in this frame, including on pooled reuse.
+    this.onFade(0, 0);
   }
 
   onFade(dt, t) {

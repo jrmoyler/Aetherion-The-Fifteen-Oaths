@@ -715,7 +715,7 @@ const CYCLONE_FRAGMENT = /* glsl */ `
     n = mix(0.6, n, clamp(uNoise, 0.0, 1.0));
     float ndl = dot(N, normalize(uLightDir)) * 0.5 + 0.5;
     float fr = fresnelTerm(V, N, uFresnel, 1.0);
-    vec3 col = mix(uDeep, uBodyColor, ndl * (0.35 + 0.8 * n));
+    vec3 col = mix(uDeep, uBodyColor, ndl * (0.24 + 0.72 * n));
     col = mix(col, uTint, clamp(fr * 0.35 + v * 0.15, 0.0, 1.0));
     float alpha = uOpacity * smoothstep(0.25, 0.65, n) * (1.0 - 0.55 * clamp(fr, 0.0, 1.0)) * shape * keep * uFade * soft;
     if (alpha < 0.004) discard;

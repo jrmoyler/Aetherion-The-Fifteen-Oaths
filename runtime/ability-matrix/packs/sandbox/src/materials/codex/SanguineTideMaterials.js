@@ -280,6 +280,7 @@ const WAVE_FRAGMENT = /* glsl */ `
     /* light through the thin lip — strongest seen against the sun */
     float thin = smoothstep(0.47, 0.64, v) * smoothstep(0.3, 0.9, vH) * (0.55 + 0.45 * uCurl);
     float against = pow(clamp(dot(V, -L) * 0.5 + 0.5, 0.0, 1.0), 2.0);
+    color *= 0.7 + 0.3 * smoothstep(0.08, 0.75, v);
     color += uColorLip * thin * (0.3 + 0.9 * against) * uSSS * uGlobalGlow;
 
     /* froth: a band of bubbles riding the crest, spilling down the lip */

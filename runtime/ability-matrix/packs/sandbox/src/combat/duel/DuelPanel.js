@@ -3,6 +3,7 @@ import { ELEMENT_GROUPS, ELEMENT_OF } from '../../config/elements.js';
 import { ARCHETYPES, ARCHETYPE_IDS, FORMATIONS, FORMATION_IDS, MAX_DUMMIES } from '../DummyArchetypes.js';
 import { setTargets } from '../targets.js';
 import { DIFFICULTIES } from './DuelAI.js';
+import { BRAINS, BRAIN_LABEL } from './FrameworkBrain.js';
 import { LOADOUT_PRESETS } from './DuelLoadout.js';
 import { castableRoster, labelOf, mechanicRoster } from './Duel.js';
 import './duel.css';
@@ -30,7 +31,7 @@ export class DuelPanel {
   constructor(app, duel) {
     this.app = app;
     this.duel = duel;
-    this.choice = { preset: 'random', element: ELEMENT_GROUPS[0].id, difficulty: 'adept', custom: new Set(), mechanics: new Set() };
+    this.choice = { preset: 'random', element: ELEMENT_GROUPS[0].id, difficulty: 'adept', brain: 'classic', custom: new Set(), mechanics: new Set() };
 
     this.dock = el('div', { className: 'duel-dock' });
     this.duelPanel = el('details', { className: 'duel-panel' });
@@ -74,6 +75,24 @@ export class DuelPanel {
       return [d.id, b];
     });
     p.append(difficulty);
+
+    // Who picks the casts. Movement, telegraph and aim are the same either way.
+    p.append(el('h3', { textContent: 'Brain' }));
+    const brains = el('div', { className: 'duel-row', role: 'group', 'aria-label': 'Brain' });
+    const hints = {
+      classic: 'Casts the least recently used spell in reach, so the whole loadout gets shown.',
+      framework: 'The Ability Framework AI scores every cast against the live combat state: range, statuses (combos), cooldowns.'
+    };
+    this.brainButtons = BRAINS.map((id) => {
+      const b = el('button', { type: 'button', textContent: BRAIN_LABEL[id], title: hints[id] });
+      b.addEventListener('click', () => {
+        this.choice.brain = id;
+        this._refreshButtons();
+      });
+      brains.append(b);
+      return [id, b];
+    });
+    p.append(brains);
 
     p.append(el('h3', { textContent: 'Loadout' }));
     const presets = el('div', { className: 'duel-row', role: 'group', 'aria-label': 'Loadout preset' });
@@ -171,6 +190,7 @@ export class DuelPanel {
     const c = this.choice;
     return {
       difficulty: c.difficulty,
+      brain: c.brain,
       loadout: c.preset,
       element: c.element,
       castables: c.preset === 'custom' ? [...c.custom] : null,
@@ -194,6 +214,7 @@ export class DuelPanel {
   _refreshButtons() {
     const c = this.choice;
     for (const [id, b] of this.difficultyButtons) b.setAttribute('aria-pressed', String(c.difficulty === id));
+    for (const [id, b] of this.brainButtons) b.setAttribute('aria-pressed', String(c.brain === id));
     for (const [id, b] of this.presetButtons) b.setAttribute('aria-pressed', String(c.preset === id));
     this.presetHint.textContent = LOADOUT_PRESETS.find((p) => p.id === c.preset)?.hint ?? '';
     this.elementSelect.hidden = c.preset !== 'element';

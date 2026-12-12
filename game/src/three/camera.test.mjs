@@ -121,3 +121,27 @@ test('hit kick pulls the camera in briefly, narrows the lens, then recovers; red
     camera.punch(0.5, 4); assert.equal(camera.kick, 0);
   } finally { camera.dispose(); for (const k of ['reduceMotion', 'cameraShake']) prefs.set(k, DEFAULTS[k]); }
 });
+
+test('marker focus turns by the shortest arc and yields to player look', () => {
+  const { camera } = setup();
+  camera.yaw = Math.PI - .1;
+  camera.faceHeading(-Math.PI + .1);
+  assert.equal(camera.intro, null);
+  camera.update(.18);
+  assert.ok(Math.abs(camera.yaw - Math.PI) < .001);
+  camera.addLook(30, 0, .01);
+  camera.update(.3);
+  assert.ok(Math.abs(camera.yaw - (Math.PI - .3)) < .001);
+  camera.dispose();
+});
+
+test('reduced motion cuts directly to the marker and respects input capture', () => {
+  const { camera, ctx } = setup();
+  camera.reducedMotion = true;
+  camera.faceHeading(-1);
+  assert.equal(camera.yaw, -1);
+  ctx.input.gameplayEnabled = false;
+  camera.faceHeading(1);
+  assert.equal(camera.yaw, -1);
+  camera.dispose();
+});

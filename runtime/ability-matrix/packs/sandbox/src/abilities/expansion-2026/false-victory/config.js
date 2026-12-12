@@ -47,6 +47,12 @@ export default {
     hitLift: 4.2,
     hitSpin: 2.2,
 
+    /* --- illusion echo: the staged crowning is seen twice, misregistered --- */
+    echoSplit: 0.45, // ghost split (m)
+    echoAlpha: 0.34, // ghost opacity
+    echoTear: 0.16, // fraction of scanline bands that slide sideways
+    echoGlitch: 1, // strength of the short glitch bursts
+
     /* --- light --- */
     lightColor: '#9a4dff',
     lightIntensity: 4.5,
@@ -63,7 +69,7 @@ export default {
 
     /* --- 1 · the wreath (hero, solid lit lacquer) --- */
     wreathSeat: 0.86, // wreath radius × zoneRadius
-    crownHeight: 2.3, // hovers this high over the dais (m)
+    crownHeight: 2.12, // hovers this high over the dais (m)
     crownSink: 0.6, // drifts down this much during the linger (m)
     crownTilt: 0.42, // rad, tipped toward the caster so the camera reads the ring
     crownTurn: 0.22, // rad/s it turns while it hovers
@@ -80,15 +86,15 @@ export default {
     lacquerRough: 0.28, // lacquer roughness (spec width)
     lacquerSpec: 1.6, // specular strength
     filmStrength: 1.1, // thin-film iridescence at grazing angles
-    lacquerGlow: 0.35, // inner emissive glow in the veins
+    lacquerGlow: 0.26, // inner emissive glow in the veins
     travelHeight: 1.5, // m: the arbor height it is thrown from
     travelArc: 2.2, // m: extra height at the top of the throw
     travelScale: 0.22, // × size while in flight
     travelSpin: 11, // rad/s it spins in flight
 
     /* --- 2 · the kings (effigies, solid lit obsidian) --- */
-    kingHeight: 2.1, // m
-    kingWidth: 0.82, // base radius scale (m)
+    kingHeight: 2.24, // m
+    kingWidth: 0.94, // base radius scale (m)
     kingOffset: 0.55, // m behind the marked enemy, along its fall
     riseTime: 0.32, // s to rise out of the dais
     riseStagger: 0.08, // s between kings, nearest the caster first
@@ -98,13 +104,13 @@ export default {
     toppleTime: 0.42, // s to fall flat
     toppleStagger: 0.05, // s between kings
     toppleBounce: 0.12, // rad of bounce when it lands
-    kingGloss: 1.4, // obsidian specular
+    kingGloss: 1.68, // obsidian specular
     crackGlow: 2.6, // seam glow as the reveal approaches
     shatterTime: 0.55, // s for a king's dissolve after the reveal
 
     /* --- 3 · the dais (floor field) --- */
     tileSize: 0.62, // chessboard tile (m)
-    daisGlow: 0.9,
+    daisGlow: 0.72,
     daisOpacity: 0.92,
     groutGlow: 1.2, // lit grout lines between the tiles
     rimWidth: 0.12, // laurel rim band (× radius)

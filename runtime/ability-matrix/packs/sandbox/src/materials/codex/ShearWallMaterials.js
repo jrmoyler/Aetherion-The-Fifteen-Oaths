@@ -182,7 +182,7 @@ const WALL_FRAGMENT = /* glsl */ `
     seam *= step(0.5 / rows, vUv.y) * step(vUv.y, 1.0 - 0.5 / rows);
     seam *= 1.0 - 0.85 * uRowBlend;
 
-    vec3 col = mix(uColorC, uColorB, flow) * uBodyGlow;
+    vec3 col = mix(uColorC, uColorB, flow * (0.55 + 0.45 * ridge)) * uBodyGlow;
     col += uColorA * pow(flow, 3.0) * uStreakGlow;
     col += uColorA * ridge * uRidgeGlow * (0.5 + 0.5 * flow);
     col += uColorSeam * seam * uSeamGlow * (0.35 + uSeamFlash * 2.5);

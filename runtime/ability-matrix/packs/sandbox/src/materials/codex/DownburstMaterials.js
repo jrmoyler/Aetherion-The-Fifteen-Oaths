@@ -189,6 +189,7 @@ const CLOUD_FRAGMENT = /* glsl */ `
     // catching the light.
     color *= mix(1.0, 0.3 + 0.6 * vUp, uShade);
 
+    color *= mix(vec3(.55,.65,.79),vec3(1.05),clamp(vUp * .65 + cover * .32 + flashPatch * .22,0.0,1.0));
     gl_FragColor = vec4(color * uGlobalGlow, clamp(alpha, 0.0, 1.0));
   }
 `;
@@ -419,7 +420,9 @@ const COLUMN_FRAGMENT = /* glsl */ `
     // The splayed foot is seen face-on from above and stacks up its own
     // layers: thin it, so the column reads as air hitting the floor, not a disc.
     float foot = mix(0.22, 1.0, smoothstep(0.0, 1.4, y));
-    float mask = top * keep * foot * uFade;
+    // Let bodies read through the falling air between streaks.
+    float lanes = mix(0.28, 1.0, smoothstep(0.34, 0.81, lines + 0.20 * rim));
+    float mask = top * keep * foot * lanes * uFade;
     if (mask < 0.004) discard;
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     mask *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);

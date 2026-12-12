@@ -253,7 +253,7 @@ const PETAL_FRAGMENT = /* glsl */ `
     float rim = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), uRimPower) * uRimGlow;
 
     vec3 albedo = mix(base, uColorVein, vein * (1.0 - isSepal * 0.5));
-    vec3 color = albedo * (uAmbient + uDiffuse * wrap);
+    vec3 color = albedo * (uAmbient + uDiffuse * wrap) * (0.73 + 0.27 * smoothstep(0.1, 0.85, s));
     color += uColorSSS * mix(albedo, vec3(1.0), 0.35) * sss;
     color += uColorRim * rim * (0.4 + 0.6 * s);
     // The charge: the throat of the flower lighting up gold before it bursts.

@@ -479,8 +479,10 @@ export class CrimsonBaptismAbility extends Ability {
 
     this._eruptHits();
     this.ctx.shake.add(c.eruptShake * power, 1 / Math.max(0.05, c.shakeDuration), 18);
-    this.ctx.flash.trigger(getColor(c.colorFlash), c.eruptFlash * power);
+    this.ctx.flash.trigger(getColor(c.colorFlash), c.eruptFlash * power * 0.65);
     this.lightBoost = c.lightIntensity * c.eruptLight * power;
+    // The impact can render before its first timed update, including on pool reuse.
+    this.onFade(0, 0);
   }
 
   onFade(dt, t) {
@@ -505,7 +507,7 @@ export class CrimsonBaptismAbility extends Ability {
       const e = saturate(tau / erupt);
       const fall = saturate((tau - erupt - pour) / collapse);
       const surge = 1 + c.pourSurge * Math.sin(tau * TAU * c.pourPulse) * (1 - fall);
-      st.height = c.height * Easing.outBack(e) * (1 - Easing.inQuad(fall)) * surge;
+      st.height = c.height * 0.74 * Easing.outBack(e) * (1 - Easing.inQuad(fall)) * surge;
       st.reach = c.crownReach * lerp(0.2, 1, Easing.outCubic(e)) * (1 + 0.15 * fall);
       st.loft = c.crownLoft * Easing.outCubic(e) * (1 - fall);
       st.break = smoothstep(0.05, 0.85, fall);
@@ -524,7 +526,7 @@ export class CrimsonBaptismAbility extends Ability {
       /* the crown glow */
       const gs = this._glowState;
       gs.size = c.crownGlowSize * (0.6 + 0.4 * e);
-      gs.intensity = (1.6 * Math.exp(-tau * 3) + 0.6) * (1 - fall);
+      gs.intensity = (0.9 * Math.exp(-tau * 3) + 0.34) * (1 - fall);
       this.glow.visible = gs.intensity > 0.01;
 
       if (!this._rained && tau >= rs) {

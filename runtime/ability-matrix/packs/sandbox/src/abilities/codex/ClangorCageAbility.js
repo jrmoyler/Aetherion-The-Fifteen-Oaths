@@ -544,15 +544,19 @@ export class ClangorCageAbility extends Ability {
       _pos.y = fall - dip - sink * c.bellSinkDepth * H;
       // Swinging on the hoop as it falls; leaning in as it closes; a kick on each clang.
       const sway = (1 - p) * c.bellSway * Math.sin(this.age * 7 + d * TAU);
-      const kick = clangRing * c.bellKick * Math.sin(age * 22);
+      const kick = clangRing * c.bellKick * 1.55 * Math.sin(age * 22);
       _axis.set(-_radial.z, 0, _radial.x);
       _q.setFromAxisAngle(_axis, c.bellLean * stepIn + sway + kick);
       _qy.setFromAxisAngle(_up, -ang);
       _q.multiply(_qy);
-      _scale.set(W, H, W);
+      // Each pitch has a different tube length. Anchor its upper collar to
+      // the hoop so the lower end swings free when this chime is struck.
+      const tubeHeight = H * (0.78 + 0.22 * (i % 4) / 3);
+      _tops[i].copy(_pos).addScaledVector(_up, H * 0.97);
+      _pos.copy(_up).applyQuaternion(_q).multiplyScalar(-tubeHeight * 0.97).add(_tops[i]);
+      _scale.set(W, tubeHeight, W);
       _m4.compose(_pos, _q, _scale);
       this.tubes.setMatrixAt(i, _m4);
-      _tops[i].copy(_up).applyQuaternion(_q).multiplyScalar(H * 0.97).add(_pos);
     }
     this._bellClose = n > 0 ? closeSum / n : 0;
     this.tubes.count = n;

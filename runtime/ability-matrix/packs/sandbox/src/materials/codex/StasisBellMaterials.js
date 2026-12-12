@@ -101,9 +101,9 @@ const BRASS_FRAGMENT = /* glsl */ `
     // Inscription bands round the waist and the sound-bow: a row of glyph
     // dashes between two rules.
     float y = vLocal.y;
-    float band1 = smoothstep(0.012, 0.0, abs(y + 0.47) - 0.05);
-    float band2 = smoothstep(0.012, 0.0, abs(y + 0.86) - 0.025);
-    float rules = smoothstep(0.006, 0.0, abs(abs(y + 0.47) - 0.05)) + smoothstep(0.006, 0.0, abs(abs(y + 0.86) - 0.025));
+    float band1 = (1.0 - smoothstep(0.0, 0.012, abs(y + 0.47) - 0.05));
+    float band2 = (1.0 - smoothstep(0.0, 0.012, abs(y + 0.86) - 0.025));
+    float rules = (1.0 - smoothstep(0.0, 0.006, abs(abs(y + 0.47) - 0.05))) + (1.0 - smoothstep(0.0, 0.006, abs(abs(y + 0.86) - 0.025)));
     float glyph = step(0.55, hash13(vec3(floor(vAng * 64.0), floor((y + 0.47) * 40.0), 3.0))) * band1;
     float engr = clamp((rules + glyph * 0.8 + band2 * step(0.5, fract(vAng * 48.0))) * uInscribe, 0.0, 1.0) * uEngrave;
     // Turned rings on everything else.
@@ -120,7 +120,7 @@ const BRASS_FRAGMENT = /* glsl */ `
     vec3 env = texture2D(uEnvMap, equirectUv(reflect(-V, N))).rgb;
     vec3 F0 = mix(vec3(0.04), base, 0.85);
     vec3 F = F0 + (1.0 - F0) * pow(1.0 - ndv, 5.0);
-    vec3 color = base * 0.15 * (0.2 + 0.8 * max(dot(N, L), 0.0));
+    vec3 color = base * (0.15 + 0.12 * (1.0 - engr)) * (0.2 + 0.8 * max(dot(N, L), 0.0));
     color += env * F * uEnv * (1.0 - pat * 0.7);
     color += base * pow(max(dot(N, H), 0.0), uGloss) * uSpecular * (1.0 - pat);
     color += base * 0.1;

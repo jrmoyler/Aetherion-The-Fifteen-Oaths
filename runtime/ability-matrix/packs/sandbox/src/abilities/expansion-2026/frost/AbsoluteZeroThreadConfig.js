@@ -90,11 +90,11 @@ export const CONFIG = Object.freeze({
 
     /* --- 6 · the statues ----------------------------------------------- */
     statueOpacity: 0.78,
-    statueGlow: 0.8, // emissive strength of the ice
+    statueGlow: 0.54, // emissive strength of the ice
     statueFrost: 1.2, // hoarfrost on the ice
     statueRim: 1.4, // grazing-angle glow
     statueCreep: 0.35, // seconds the ice takes to climb the body
-    colorStatue: '#84d9ff',
+    colorStatue: '#4ba0ce',
     colorStatueEmissive: '#12517a',
     colorStatueRim: '#e6fbff',
     ringRadius: 0.8, // the rime rosette round a statue's feet (m)
@@ -181,11 +181,11 @@ export const CONFIG = Object.freeze({
     spineChips: 8, // lit ice chips per crystal as it bursts
     spineRough: 0.22,
     spineGlow: 0.22, // cold glow inside the ice
-    spineRimGlow: 0.6,
+    spineRimGlow: 0.42,
     spineFresnel: 2.6,
-    colorSpine: '#8cc8ec', // tint (lit body)
+    colorSpine: '#428cb9', // tint (lit body)
     colorSpineDeep: '#0b2f5c', // deep
-    colorSpineRim: '#d8f6ff', // pale rim
+    colorSpineRim: '#a9daeb', // pale rim
     colorSpineCore: '#ffffff' // white-hot pulse core
   }
 });

@@ -1,0 +1,141 @@
+dialog.df {
+  --ink:#f5f5f5; --quiet:#aabad0; --line:#253550; --bg:#050a18; --panel:#0d1326; --gold:#d4a843; --teal:#00d9b5;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --left:clamp(210px,17vw,310px); --right:clamp(320px,27vw,490px);
+  position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:var(--bg);border:none;color-scheme:dark;color:var(--ink);font:14px/1.45 'Space Grotesk',system-ui,sans-serif;
+  pointer-events:auto;text-align:left;overflow:hidden;user-select:none;touch-action:auto;
+}
+.df[open] {display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.df::backdrop {background:#050a18}
+.df *,dialog.df {box-sizing:border-box}
+.df :is(main,header,nav,section,footer,div) {min-width:0;min-height:0}
+.df :is(button,input,select) {
+  display:inline-flex;align-items:center;justify-content:center;position:static;min-height:34px;min-width:0;height:auto;max-width:100%;
+  border-radius:4px;border:1px solid #34425e;background:#131e35;color:#eef4ff;font:inherit;font-size:13px;letter-spacing:normal;
+  text-transform:none;line-height:1.25;padding:6px 10px;margin:0;cursor:pointer;box-shadow:none;white-space:nowrap;touch-action:manipulation
+}
+.df button:hover,.df summary:hover {color:white;background:#23344d}
+.df button:disabled {opacity:.45;cursor:not-allowed}
+.df button[aria-pressed=true] {color:var(--teal);background:#102c34;border-color:#26625e}
+.df button.df-gold {background:var(--gold);color:#161005;border-color:transparent;font-weight:700}
+.df button.df-teal {background:var(--teal);color:#031a18;border-color:transparent;font-weight:700}
+.df :focus-visible {outline:2px solid #ffce60;outline-offset:-2px}
+.df :is(input,select) {width:100%;background:#080f20;accent-color:var(--teal);user-select:auto}
+.df input {cursor:text}
+.df input:is([type=checkbox],[type=color],[type=range]) {cursor:pointer}
+.df input[type=checkbox] {width:24px;height:24px;min-height:24px;display:block}
+.df label {display:block;font-size:13px;color:var(--quiet);margin:11px 0}
+.df label :is(input,select) {display:block;margin-top:5px;color:white}
+.df header,.df nav,.df-case,.df-meters {display:flex;align-items:center;gap:6px}
+.df header {background:#0a0f1e;grid-row:1;border-bottom:1px solid var(--line);padding:12px 16px;gap:8px;overflow-x:auto}
+.df .df-brand {color:var(--ink);font-weight:650;font-size:18px;display:flex;align-items:center;gap:14px;line-height:1.25;flex:none;min-width:calc(var(--left) - 24px)}
+.df-brand b {width:22px;height:22px;border:2px solid var(--gold);transform:rotate(45deg);display:grid;place-items:center;margin-left:4px}
+.df-brand b:after {content:'';width:8px;height:8px;border:2px solid var(--gold)}
+.df small,.df h3,.df output,.df-meters,.df-event,.df footer,.df pre {font:12px/1.5 var(--mono);color:var(--quiet)}
+.df small,.df h3,.df-meters {letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+.df small,.df-title strong {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.df .df-title {border-left:1px solid var(--line);padding-left:18px;margin-right:auto}
+.df-title strong {font-size:16px}
+.df-title small {color:var(--gold)}
+.df h3 {color:var(--gold);margin:18px 0 8px;overflow-wrap:anywhere}
+.df h3:first-child {margin-top:2px}
+.df :is(pre,p,summary) {overflow-wrap:anywhere;white-space:pre-wrap;margin:8px 0;user-select:text}
+.df p {color:var(--quiet);font-size:13px}
+.df summary {cursor:pointer;color:var(--teal);padding:5px 0}
+.df nav {overflow:auto;flex:none;gap:3px;padding:6px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.df nav button {flex:none;border:1px solid transparent;background:none;padding:6px 8px}
+.df nav.df-mobile {display:none}
+.df main {grid-row:3;display:grid;grid-template-columns:var(--left) minmax(0,1fr) var(--right);grid-template-rows:100%;overflow:hidden}
+.df .df-source,.df .df-inspect {display:flex;flex-direction:column;background:var(--panel);overflow:auto}
+.df .df-source {border-right:1px solid var(--line);grid-column:1}
+.df .df-source>select {flex:none;border-radius:0;border:0;border-bottom:1px solid var(--line);height:46px;color:#f3c768}
+.df .df-scroll {padding:12px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.df .df-scroll button {white-space:normal;text-align:left;justify-content:flex-start;margin-bottom:5px;overflow-wrap:anywhere}
+.df .df-library button {width:100%}
+.df .df-library > input {margin-bottom:6px}
+.df .df-results button {justify-content:space-between;gap:8px;margin:0;padding-left:2px;background:transparent;border:0;border-bottom:1px solid #192640;border-radius:0}
+.df .df-results button:hover {background:#15233b}
+.df-results span {color:var(--teal);font:11px var(--mono)}
+.df .df-work {grid-column:2;grid-row:1;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+.df .df-toolbar {background:#0a0f1e;flex-wrap:wrap}
+.df .df-toolbar button {min-height:28px;font-size:12px;padding:5px 7px}
+.df .df-board {position:relative;overflow:hidden;touch-action:none;background:radial-gradient(#1a2a47 1px,transparent 1px) 0 0 / 20px 20px var(--bg);cursor:grab}
+.df .df-board:active {cursor:grabbing}
+.df .df-board canvas,.df .df-nodes,.df .df-box {position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0}
+.df .df-board canvas {width:100%;height:100%;display:block}
+.df .df-board output {position:absolute;bottom:6px;left:8px;background:#050a18;padding:2px 5px;pointer-events:none}
+.df .df-box {display:none;border:1px solid var(--gold);background:#d4a84322}
+.df .df-node {position:absolute;width:178px;height:92px;pointer-events:auto;touch-action:none}
+.df .df-node .df-face {cursor:move;touch-action:none;display:block;width:100%;height:100%;text-align:left;padding:9px 16px;background:#0d162d;border:1.5px solid #395777;border-radius:8px;overflow:hidden}
+.df .df-face :is(small,strong,span) {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.df .df-face small {color:#91b7d7;font:12px/1.3 var(--mono)}
+.df .df-face strong {font-size:17px;letter-spacing:-.02em;margin:4px 0}
+.df .df-face span {color:#65e6d1;font:14px/1.4 var(--mono)}
+.df .df-picked .df-face {border:2px solid var(--gold);background:#1d2331}
+.df .df-picked .df-face small {color:#f8c96c}
+.df .df-invalid .df-face {outline:3px solid #ff807c}
+.df button.df-port {position:absolute;min-height:0;width:32px;height:32px;padding:0;background:transparent;border:0;top:15px;left:-16px}
+.df button.df-port:is(.next,.valueOut) {right:-16px;left:auto}
+.df button.df-port:is(.valueOut,.valueIn) {top:53px}
+.df .df-port:after {content:'';width:10px;height:10px;border:2px solid #071424;border-radius:50%;background:var(--teal)}
+.df .df-port:is(.valueIn,.valueOut):after {border-radius:2px;background:var(--gold)}
+.df .df-port:is(.df-live,:hover):after {outline:3px solid white}
+.df .df-timeline {background:#0a0f1e;border-top:1px solid var(--line);padding:0 12px 7px}
+.df .df-timeline nav {padding:6px 0;border-bottom:0}
+.df .df-timeline output {margin-left:auto;white-space:nowrap;color:var(--teal)}
+.df .df-rail {height:42px;position:relative;margin:0 7px;background:repeating-linear-gradient(90deg,#23324b 0 1px,transparent 1px 5%),repeating-linear-gradient(#101b32 0 12px,#080f20 12px 14px)}
+.df .df-rail:after {content:'';position:absolute;left:var(--cursor);top:0;bottom:0;width:1px;background:white;pointer-events:none}
+.df .df-rail button {position:absolute;transform:translateX(-50%);min-height:0;height:12px;width:8px;top:0;padding:0;border:0;background:#a1b8e6;border-radius:1px}
+.df .df-rail button[data-lane="1"] {top:14px;background:var(--gold)}
+.df .df-rail button[data-lane="2"] {top:28px;background:var(--teal)}
+.df .df-timeline input {display:block;padding:0;min-height:24px}
+.df .df-event {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:19px}
+.df .df-inspect {border-left:1px solid var(--line);grid-column:3}
+.df .df-inspect nav {flex-wrap:wrap}
+.df .df-inspect nav button {min-height:28px}
+.df .df-stage {flex:0 0 clamp(180px,30dvh,480px);position:relative;overflow:auto;background:var(--bg)}
+.df .df-stage p {padding:15px;color:#ffa8a8}
+.df .df-case {padding:8px 10px;flex:none}
+.df .df-meters {flex:none;justify-content:space-between;padding:4px 12px 8px;border-bottom:1px solid var(--line)}
+.df .df-meters b {display:block;color:var(--teal);font-size:15px}
+.df .df-details {flex:1;min-height:150px}
+.df .df-details button {margin-right:5px}
+.df footer {grid-row:4;display:block;border-top:1px solid var(--line);color:var(--teal);padding:7px 12px;max-height:70px;overflow:auto;user-select:text;overflow-wrap:anywhere}
+.df .df-error {color:#ffa8a8}
+.df .df-warn {color:#ffda87}
+@media(min-width:921px) and (min-height:541px) {
+  .df.df-no-source {--left:0px}
+  .df.df-no-inspect {--right:0px}
+  .df.df-no-source .df-source,.df.df-no-inspect .df-inspect {display:none}
+}
+@media(max-width:920px),(max-height:540px) {
+  .df header {padding:5px 8px;gap:4px}
+  .df :is(.df-brand,[data-a=sources],[data-a=inspector],.df-title small) {display:none}
+  .df .df-title {padding-left:0;border:0;min-width:72px}
+  .df .df-title strong {font-size:13px}
+  .df header button {font-size:12px;padding:5px}
+  .df nav.df-mobile {display:flex;padding:3px 6px}
+  .df-mobile button {flex:1}
+  .df main {display:block}
+  .df main>section {height:100%;width:100%}
+  .df:not([data-pane=board]) .df-work,.df:not([data-pane=inspect]) .df-inspect,.df:not([data-pane=source]) .df-source {display:none}
+  .df nav.df-toolbar {flex-wrap:nowrap;padding:4px}
+  .df .df-details {min-height:210px}
+  .df .df-timeline {padding:0 8px}
+  .df footer {padding:4px 6px;max-height:44px}
+}
+@media(pointer:coarse) {
+  .df :is(input,select,button),.df .df-toolbar button,.df .df-inspect nav button {min-height:44px}
+  .df .df-board button.df-port {min-height:0}
+  .df .df-rail button {min-height:0}
+}
+@media(max-height:540px) {
+  .df .df-timeline .df-rail,.df .df-event {display:none}
+  .df .df-timeline nav {padding:0}
+  .df .df-timeline input {min-height:18px}
+  .df .df-timeline {display:flex;align-items:center}
+  .df .df-timeline input {width:32%}
+  .df .df-timeline nav {flex:1}
+}

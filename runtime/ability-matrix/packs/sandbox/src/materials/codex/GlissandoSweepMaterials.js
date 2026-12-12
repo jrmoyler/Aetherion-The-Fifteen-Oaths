@@ -106,7 +106,7 @@ const BODY_FRAGMENT = /* glsl */ `
     float field = abs(fract(length(vUv - 0.5) * 16.00 - uTime * 1.46) - 0.5);
     float rad = length(vUv - 0.5);
     float ring = abs(fract(rad * 16.00 - uTime * 0.57) - 0.5);
-    float carved = smoothstep(0.42, 0.04, ring) + 0.40 * field;
+    float carved = (1.0 - smoothstep(0.04, 0.42, ring)) + 0.40 * field;
     vec3 col = mix(uColorC, uColorB, carved);
     col += uColorA * pow(clamp(carved, 0.0, 1.0), 3.0) * uEdge;
     col *= 1.0 + uPhrase * 0.18;
@@ -208,7 +208,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.08, 0.0, abs(fract(rad * 9.0 - uTime * 0.80) - 0.5));
+    float pat = (1.0 - smoothstep(0.0, 0.08, abs(fract(rad * 9.0 - uTime * 0.80) - 0.5)));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -870,11 +870,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.08, 0.0, abs(fract(along * 2.5 - uTime * 0.8) - 0.5));
+    float seam = (1.0 - smoothstep(0.0, 0.08, abs(fract(along * 2.5 - uTime * 0.8) - 0.5)));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1101,7 +1101,7 @@ const SHEET_FRAGMENT = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorld);
     float rim = pow(1.0 - abs(dot(normalize(vNormalW), V)), 2.0);
     col += uTint * rim * 0.25;
-    float sideFade = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+    float sideFade = smoothstep(0.0, 0.12, vUv.x) * (1.0 - smoothstep(0.88, 1.0, vUv.x));
     float alpha = (0.92 + 0.08 * crest) * sideFade * vCentre.w * uOpacity;
     gl_FragColor = vec4(col * uGlow * uGlobalGlow, alpha);
   }
@@ -1271,6 +1271,7 @@ const PIPE_FRAGMENT = /* glsl */ `
     // A thin lime rim on a sounding pipe, and the bronze flare on the beat.
     color += uMouth * pow(1.0 - ndv, 3.0) * uRim * speak * uGlobalGlow;
     color += uShine * vPipe.w * uFlash * (0.3 + shine) * (0.4 + 0.6 * ndl);
+    color *= mix(vec3(.64,.58,.40),vec3(1.09),clamp(ndl * .52 + mouth * speak + shine * .35,0.0,1.0));
     gl_FragColor = vec4(color, 1.0);
   }
 `;
@@ -1371,7 +1372,7 @@ const PRESS_FRAGMENT = /* glsl */ `
   varying float vCrestLife;
   ${noiseGLSL}
   void main() {
-    float sides = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x);
+    float sides = smoothstep(0.0, 0.2, vUv.x) * (1.0 - smoothstep(0.8, 1.0, vUv.x));
     float foot = smoothstep(0.0, 0.12, vUv.y);
     float haze = snoise01(vec3(vUv.x * 9.0, vUv.y * 4.0 - uTime * 2.0, vRip2.w));
     // The crest wanders a little, like a wave top.
@@ -1398,7 +1399,7 @@ const PRESS_LENS_FRAGMENT = /* glsl */ `
   varying vec4 vRip;
   varying vec4 vRip2;
   void main() {
-    float mask = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x) * smoothstep(0.0, 0.15, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
+    float mask = smoothstep(0.0, 0.2, vUv.x) * (1.0 - smoothstep(0.8, 1.0, vUv.x)) * smoothstep(0.0, 0.15, vUv.y) * (1.0 - smoothstep(0.8, 1.0, vUv.y));
     float s = uWarp * mask * vRip.w;
     if (s < 0.01) discard;
     float a = sin(vUv.y * 21.0 + uTime * 11.0 + vRip2.w * 3.0) * 1.6 + vUv.x * 6.0;

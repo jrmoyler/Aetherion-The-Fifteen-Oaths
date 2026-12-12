@@ -201,7 +201,7 @@ const FIGURE_FRAGMENT = /* glsl */ `
     float bands = smoothstep(0.6, 1.0, sin((vWorld.y + uTime * uBandSpeed) * uBandScale * 6.2831853 * 0.25) * 0.5 + 0.5);
     float flick = 1.0 - uFlicker * 0.5 * (0.5 + 0.5 * snoise(vec3(uTime * 9.0, vSeed, 0.0)));
 
-    vec3 col = base * (0.3 + 0.9 * diff) * uBodyGlow;
+    vec3 col = base * (0.28 + 0.92 * diff) * (0.76 + 0.24 * up) * uBodyGlow;
     col += uCore * spec;
     col += uBody * bands * uBandGlow * 0.35 * uShaderIntensity * (0.4 + 0.6 * diff);
     col += uRim * rim * uRimGlow * flick;

@@ -1,3 +1,4 @@
+import { counterHeroAuthors } from './CounterWaveArt.js';
 import { FormBuilder } from './ConvergenceCounterStanceVfx.js';
 
 /**
@@ -30,7 +31,8 @@ export const COUNTER_HERO_SLUGS = Object.freeze([
   'undertow-reversal',
   'faultline-retort',
   'facet-reprisal',
-  'shatterpoint-reversal'
+  'shatterpoint-reversal',
+  ...Object.keys(counterHeroAuthors)
 ]);
 
 const TAU = Math.PI * 2;
@@ -151,6 +153,7 @@ function shatterpoint(b) {
 }
 
 const AUTHORS = {
+  ...counterHeroAuthors,
   'backdraft-reprisal': backdraft,
   'feedback-execution': feedback,
   'undertow-reversal': undertow,

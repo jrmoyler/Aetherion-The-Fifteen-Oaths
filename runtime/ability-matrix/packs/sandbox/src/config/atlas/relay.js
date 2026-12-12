@@ -77,7 +77,7 @@ export default {
     /* ================================================================ */
     /* 2 · RELAY CORES — the overload node over each claimed body        */
     /* ================================================================ */
-    coreSize: 0.8, // billboard half-size, metres
+    coreSize: 0.64, // billboard half-size, metres
     coreBall: 0.32, // the plasma ball's radius, × half-size
     coreBoil: 0.55, // turbulence on the ball's surface
     coreBoilScale: 3.2,
@@ -88,11 +88,11 @@ export default {
     ringWidth: 0.035,
     ringGaps: 6, // breaks in the ring
     ringSpin: 1.8, // radians/second
-    coreIntensity: 3.2, // emissive multiplier
+    coreIntensity: 1.35, // emissive multiplier
     coreFlicker: 0.3, // 0..1
     chargeTime: 0.35, // seconds a new relay takes to come to full charge
     idleCharge: 0.55, // charge a relay holds while the lattice grows, 0..1
-    overloadSwell: 1.55, // core size at the top of the overload, × normal
+    overloadSwell: 1.24, // core size at the top of the overload, × normal
     nodeBob: 0.06, // hover of the core, metres
     nodeLift: 0.45, // pushes the core toward the camera so a body does not cut it, metres
     colorCoreHot: '#ffffff',
@@ -129,7 +129,7 @@ export default {
     cageDischargeHeat: 1.3, // the white-hot spike on the discharge
     cageCoolTime: 0.45, // seconds it takes to cool down the ramp
     cageCrackle: 0.6, // 0..1 how much the heat stutters
-    prongGlow: 2.6, // emissive multiplier of the heat
+    prongGlow: 1.7, // emissive multiplier of the heat
     prongGroove: 0.9, // the insulator grooves' share of the heat
     prongRoughness: 0.3,
     prongMetalness: 0.78,
@@ -170,14 +170,14 @@ export default {
     /* ================================================================ */
     sparkCount: 50, // per relay claimed
     lingerSparkRate: 70, // spat off live relays, per second
-    dischargeSparks: 120, // per relay when the lattice discharges
+    dischargeSparks: 58, // per relay when the lattice discharges
     sparkSpeed: 9.5,
     sparkSize: 0.045,
     sparkLife: 0.45,
     sparkGravity: -9.0,
     sparkDrag: 1.6,
     sparkStretch: 0.12,
-    sparkGlow: 2.4,
+    sparkGlow: 1.35,
     colorSparkA: '#ffffff',
     colorSparkB: '#a9f1ff',
     colorSparkC: '#4f8dff',
@@ -188,7 +188,7 @@ export default {
     moteLife: 0.7,
     moteSpeed: 0.9,
     moteRise: 1.1,
-    moteGlow: 1.7,
+    moteGlow: 0.85,
     moteTurbulence: 1.2,
     colorMoteA: '#e6fbff',
     colorMoteB: '#82e9ff',
@@ -198,9 +198,9 @@ export default {
     /* ================================================================ */
     /* 5 · DISCHARGE — the simultaneous burst                            */
     /* ================================================================ */
-    burstSize: 2.6, // STORM shell at every relay, metres
+    burstSize: 1.55, // STORM shell at every relay, metres
     burstLife: 0.42,
-    burstIntensity: 2.6,
+    burstIntensity: 0.82,
     shockRadius: 2.6, // shockwave ring under every relay, metres
     shockLife: 0.5,
     shockIntensity: 0.75, // so six rings at once read as one blast, not a target board
@@ -234,12 +234,12 @@ export default {
     lightRadius: 10,
     lightFlicker: 0.45, // 0..1 how much the light gutters
     relayLight: 10, // light punch per relay claimed
-    dischargeLight: 45, // light punch on the discharge
+    dischargeLight: 14, // light punch on the discharge
     relayShake: 0.12,
-    relayFlash: 0.12,
+    relayFlash: 0.04,
     overloadRumble: 0.18, // continuous shake while the lattice strains
     dischargeShake: 0.65,
-    dischargeFlash: 0.55,
+    dischargeFlash: 0.09,
     castShake: 0.05,
     colorFlash: '#bdf4ff'
   }

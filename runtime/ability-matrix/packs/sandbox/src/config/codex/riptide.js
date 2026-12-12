@@ -180,16 +180,16 @@ export default {
     riseEnd: 0.42, // 0..1 through the wave it has stood up fully
     crashAt: 0.7, // 0..1 through the wave the lip hits the floor
     crashSurge: 1.6, // metres it surges on as it collapses
-    waveOpacity: 0.8,
+    waveOpacity: 0.9,
     waveFresnel: 1.6,
-    waveTranslucency: 1.4, // sunlight through the thin top of the wave
-    waveFoamStart: 0.62, // 0..1 up the profile the crest foam begins
+    waveTranslucency: 0.7, // sunlight through the thin top of the wave
+    waveFoamStart: 0.74, // 0..1 up the profile the crest foam begins
     waveFoam: 1.0,
     waveFoamScale: 3.2,
-    waveStreaks: 0.6, // foam streaks running down the face
-    colorWaveDeep: '#06467e',
-    colorWaveMid: '#1aa6d8',
-    colorWaveThin: '#7ff7e6',
+    waveStreaks: 0.3, // foam streaks running down the face
+    colorWaveDeep: '#032a4c',
+    colorWaveMid: '#0b6a9c',
+    colorWaveThin: '#3fc4cf',
     colorWaveFoam: '#f3fdff',
 
     /* ================================================================ */

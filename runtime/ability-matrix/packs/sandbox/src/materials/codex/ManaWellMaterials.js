@@ -206,8 +206,9 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = step(0.55, abs(sin(ang * 5.0 + uSeed))) * (1.0 - smoothstep(0.85, 1.05, rad));
-    pat = clamp(pat, 0.0, 1.0);
+    // Triangular reflux seal.
+    float engraving = abs(rad*cos(mod(ang+1.0472,2.0944)-1.0472)-0.37) + 0.019*sin(rad*18.0-uTime);
+    float pat = 1.0 - smoothstep(0.012, 0.043 + fwidth(engraving), engraving);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
     float reach = rad * (0.84 + 0.3 * rag);

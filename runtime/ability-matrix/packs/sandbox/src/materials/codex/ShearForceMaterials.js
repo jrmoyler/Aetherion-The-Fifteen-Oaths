@@ -207,7 +207,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.12, 0.0, abs(vUv.y - 0.5) - 0.08) + smoothstep(0.12, 0.0, abs(vUv.x - 0.5) - 0.08);
+    float pat = (1.0 - smoothstep(0.0, 0.12, abs(vUv.y - 0.5) - 0.08)) + (1.0 - smoothstep(0.0, 0.12, abs(vUv.x - 0.5) - 0.08));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged strip from the hand to the head, landing behind the head.
@@ -929,11 +929,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.12, 0.0, abs(fract(along * 3.0) - 0.5) * x * 2.0 + x * 0.1);
+    float seam = (1.0 - smoothstep(0.0, 0.12, abs(fract(along * 3.0) - 0.5) * x * 2.0 + x * 0.1));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;

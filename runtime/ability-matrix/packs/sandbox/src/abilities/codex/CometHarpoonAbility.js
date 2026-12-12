@@ -701,6 +701,8 @@ export class CometHarpoonAbility extends Ability {
     this.ctx.shake.add(c.impactShake * power, 1 / Math.max(0.05, c.shakeDuration), 24);
     this.ctx.flash.trigger(getColor(c.colorFlash), c.impactFlash * power);
     this.lightBoost = c.lightIntensity * c.impactLight * power;
+    // The impact can render before its first timed update, including on pool reuse.
+    this.onFade(0, 0);
   }
 
   /** Where the tip has been driven to, `k` 0..1 of the way in. */

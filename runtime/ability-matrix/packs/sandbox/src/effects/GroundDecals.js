@@ -355,6 +355,7 @@ export class DecalSystem {
     const decal = this._poolFor(type).acquire();
     const u = decal.material.uniforms;
 
+    decal.generation = (decal.generation ?? 0) + 1;
     decal.age = 0;
     decal.life = Math.max(0.05, life);
     decal.radius = radius;
@@ -376,6 +377,19 @@ export class DecalSystem {
     this.group.add(decal.mesh);
     this.active.push(decal);
     return decal;
+  }
+
+  /** Return a release function scoped to this use of the pooled decal. */
+  spawnOwned(type, position, options) {
+    const decal = this.spawn(type, position, options);
+    const generation = decal.generation;
+    return () => {
+      if (decal.generation !== generation) return;
+      const i = this.active.indexOf(decal);
+      if (i < 0) return;
+      this.active.splice(i, 1);
+      this._poolFor(type).release(decal);
+    };
   }
 
   update(dt) {

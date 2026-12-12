@@ -102,12 +102,14 @@ function fallback(ctx,uid,modeVersion){
 }
 
 /** Route dynamically, so switching the manager off never queries stale snapshots. */
-export function bindExpansionCombat(ctx,uid){
+export function bindExpansionCombat(ctx,uid,ownerId='caster'){
   const bridge=ctx.expansionCombat;
   if(!bridge?.bind)return null;
-  const live=bridge.bind(uid,'caster');
+  const live=bridge.bind(uid,ownerId);
   const standalone=()=>typeof bridge.enabled==='function'&&bridge.enabled()===false;
   const initialStandalone=standalone();
+  // The physical dummy fallback tracks only the player; the duel referee owns CPU damage in this mode.
+  if(initialStandalone && ownerId!=='caster')return null;
   const initialVersion=typeof bridge.modeVersion==='function'?bridge.modeVersion():null;
   const direct=fallback(ctx,uid,initialVersion);
   const stable=()=>standalone()===initialStandalone&&(initialVersion===null||bridge.modeVersion()===initialVersion);

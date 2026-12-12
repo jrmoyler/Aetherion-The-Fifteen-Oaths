@@ -36,6 +36,12 @@ export const CPU_EXCLUSIONS = Object.freeze({
   'atlas/echoes': 'Builds doubles of the caster’s own rig.',
   'matrix-new/mirage': 'Builds a double of the caster’s own rig.',
   'matrix-expansion/ashen-doppelganger': 'Records and replays the caster’s own body.',
+  'matrix-expansion/antiphase': 'Interception field for incoming drill and wizard attacks.',
+  'matrix-expansion/absolution': 'Cleanses allied UCSM statuses and shields the target; never deals a direct hit.',
+  'matrix-expansion/lagrange-trap': 'Orbits incoming drill and wizard attacks before returning them to the source.',
+  'matrix-expansion/spatial-excision': 'Severs incoming fire and obstructs the wizard’s movement.',
+  'matrix-expansion/paradox-audience': 'Redirects the wizard’s target acquisition toward an illusory player.',
+  'matrix-expansion/inertia-verdict': 'Restricts the wizard’s lateral movement while preserving the attack axis.',
   'casting/lance': 'Anchored to the player’s hands every frame (its pack shares one caster).',
   'linear-ext/firePortal': 'Needs a path drawn with the pointer (scribe aim).'
 });

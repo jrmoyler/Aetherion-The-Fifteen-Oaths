@@ -1,11 +1,24 @@
+import { buildWitnessWing } from './witnessCourt.js';
+import { fractureLight } from './fractureLight.js';
 import {
-  BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute,
+  BoxGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute,
   Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, TorusGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const VIEW_DISTANCE = 180;
+const COURT_DISTANCE = 95;
+
+// Only the hero's home rift can be resolved. A saved campaign can rejoin
+// during the second chapter or after returning to the side-quest chain.
+function homeSealed(quests) {
+  if (!quests?.size) return false;
+  for (const q of quests.values()) {
+    if (q.chapter && !q.done) return q.storyTotal === 2 || q.storyStep >= 4;
+  }
+  return true;
+}
 const HALF_PI = Math.PI / 2;
 
 // Bake each roadside prop into one vertex-coloured draw. All realms reuse the same four props.
@@ -31,6 +44,7 @@ function workshop() {
     }
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     pieces.push(geometry);
+    return geometry;
   }
   function plank(size, position, rotation, tint = 0x785343) {
     add(new BoxGeometry(...size), tint, position, rotation);
@@ -122,26 +136,27 @@ function workshop() {
   plank([2.22, .45, 1.96], [0, .18, 0], [0, .06, 0], 0x383542);
   const rib = finish();
 
-  // A narrow jagged ribbon and its lateral split read as torn space even without bloom.
-  const vertices = [];
-  const path = [[-.04, .3, .05], [-.35, 1.55, .14], [.18, 2.87, .24], [-.1, 3.75, .19], [.68, 5.23, .06], [.51, 6.28, 0]];
-  function ribbon(nodes) {
-    for (let i = 1; i < nodes.length; i++) {
-      const [x0, y0, w0] = nodes[i - 1], [x1, y1, w1] = nodes[i];
-      vertices.push(x0-w0,y0,0, x0+w0,y0,0, x1-w1,y1,0, x1-w1,y1,0, x0+w0,y0,0, x1+w1,y1,0);
-    }
+  const seam = new PlaneGeometry(4.2, 7.5, 2, 8);
+  seam.translate(0, 3.75, 0);
+  return { shapes: { cart, standard, rib, seam },
+    wing: (id, side) => buildWitnessWing(id, side, { add, plank, finish }) };
+}
+
+function nearestCourt(sanctuaries, point) {
+  let nearest, min = Infinity;
+  for (const sanctuary of sanctuaries) {
+    if (!sanctuary.center) continue;
+    const distance = Math.hypot(point.x - sanctuary.center[0], point.z - sanctuary.center[1]);
+    if (distance < min) { nearest = sanctuary; min = distance; }
   }
-  ribbon(path); ribbon([[.1, 2.83, .08], [1.02, 3.33, .05], [1.41, 4.32, 0]]);
-  const seam = new BufferGeometry();
-  seam.setAttribute('position', new Float32BufferAttribute(vertices, 3));
-  seam.computeVertexNormals();
-  return { cart, standard, rib, seam };
+  return nearest;
 }
 
 export function initStoryScenery(ctx) {
-  const shapes = workshop();
-  const surface = new MeshStandardMaterial({ vertexColors: true, roughness: .88, side: DoubleSide });
-  const light = new MeshStandardMaterial({ color: 0xffe8d1, emissive: 0xfc886c, emissiveIntensity: 1, side: DoubleSide });
+  const { shapes, wing } = workshop();
+  const surface = new MeshStandardMaterial({ vertexColors: true, roughness: .79, side: DoubleSide });
+  const light = fractureLight();
+  let home;
   let sites = [], time = 0;
   function place(group, geo, dx, dz, turn, scale = 1, mat = surface) {
     const mesh = new Mesh(geo, mat);
@@ -155,38 +170,86 @@ export function initStoryScenery(ctx) {
   }
   function build(site) {
     const group = new Group();
-    group.name = site.kind === 'ambush' ? 'Broken Ward evacuation column' : 'Fracture Breach vault';
     group.position.set(site.x, 0, site.z);
-    if (site.kind === 'ambush') {
-      place(group, shapes.cart, -5.6, 2.6, -.55);
-      place(group, shapes.standard, 5.4, -3.1, -.32);
+    const yaw = site.yaw;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    function local(shape, x, z, turn = 0, scale = 1, material = surface) {
+      return place(group, shape, c*x + s*z, c*z - s*x, yaw + turn, scale, material);
+    }
+    if (site.kind === 'witness') {
+      group.name = 'Portable archive · ' + site.oath;
+      for (const side of [-1, 1]) {
+        const panel = local(wing(site.oath, side), side * 2.75, 1.2, side * .21);
+        if (ctx.world.groundAt) panel.position.y = ctx.world.groundAt(
+          group.position.x + panel.position.x, group.position.z + panel.position.z, site.y);
+      }
+    } else if (site.kind === 'ambush') {
+      group.name = 'Broken Ward evacuation column';
+      local(shapes.cart, -5.6, 2.6, -.55);
+      local(shapes.standard, 5.4, -3.1, -.32);
     } else {
-      place(group, shapes.rib, -4.8, -4, .12);
-      place(group, shapes.rib, 4.8, -4, 2.96, .78);
-      site.seam = place(group, shapes.seam, -.30, -4.05, 0, 1, light);
+      group.name = 'Fracture Breach vault';
+      local(shapes.rib, -4.8, 4, .12);
+      local(shapes.rib, 4.8, 4, 2.96, .78);
+      site.seam = local(shapes.seam, 0, 4.05, 0, 1, light);
     }
     ctx.scene.add(group);
     return group;
   }
+  function release(site) {
+    if (!site.group) return;
+    site.group.removeFromParent();
+    if (site.kind === 'witness') for (const panel of site.group.children) panel.geometry.dispose();
+    site.group = site.seam = null;
+  }
   function clear() {
-    for (const site of sites) site.group?.removeFromParent();
+    for (const site of sites) release(site);
     sites = [];
   }
-  const offWelcome = ctx.bus.on('net:welcome', ({ world }) => {
+  const offWelcome = ctx.bus.on('net:welcome', ({ world, you }) => {
     clear();
+    home = you?.oath ?? ctx.character?.oath;
+    const courts = world?.sanctuaries ?? [];
     sites = (world?.storySites ?? []).filter(({ kind, x, z }) =>
       (kind === 'ambush' || kind === 'breach') && Number.isFinite(x) && Number.isFinite(z)
-    ).map(({ kind, x, z }) => ({ kind, x, z }));
+    ).map(({ kind, x, z }) => {
+      const court = nearestCourt(courts, { x, z });
+      const yaw = court ? Math.atan2(x - court.center[0], z - court.center[1]) : 0;
+      return { kind, x, z, yaw, oath: court?.oathId };
+    });
+    if (!sites.length) return;
+    for (const court of courts) {
+      const npc = court.npcs?.find(n => n.role === 'chronicler');
+      if (!npc || !court.spawn || !Number.isFinite(npc.x) || !Number.isFinite(npc.z)) continue;
+      const yaw = Math.atan2(npc.x - court.spawn.x, npc.z - court.spawn.z);
+      const site = { kind: 'witness', x: npc.x, z: npc.z, y: npc.y, yaw, oath: court.oathId };
+      sites.push(site);
+      // Arrival plays while the offline simulation is paused.
+      if (you && Math.hypot(you.x - site.x, you.z - site.z) < COURT_DISTANCE) site.group = build(site);
+    }
   });
   const offUpdate = ctx.addUpdate((dt) => {
     const player = ctx.actors?.player?.position;
-    time += Math.min(dt, .1);
-    light.emissiveIntensity = 1.2 + .17 * Math.sin(time * 1.8) + .08 * Math.sin(time * 4.7);
+    const still = ctx.actors?.orbit?.reducedMotion;
+    if (!still) time += Math.min(dt, .1);
+    light.uniforms.clock.value = time;
     for (const site of sites) {
-      const visible = !!player && Math.hypot(player.x - site.x, player.z - site.z) < VIEW_DISTANCE;
+      const d2 = player ? (player.x - site.x) ** 2 + (player.z - site.z) ** 2 : Infinity;
+      const range = site.kind === 'witness' ? COURT_DISTANCE : VIEW_DISTANCE;
+      const visible = d2 < range * range;
       if (!site.group && visible) site.group = build(site);
       if (site.group) site.group.visible = visible;
-      if (visible && site.seam) site.seam.rotation.y = Math.atan2(player.x - site.x + .30, player.z - site.z + 4.05);
+      if (site.kind === 'witness' && d2 > 130 * 130) release(site);
+      if (visible && site.seam) {
+        const seam = site.seam;
+        const closed = home && site.oath === home && homeSealed(ctx.ui?.state?.quests);
+        const amount = closed ? 0 : 1;
+        if (site.open == null || still || !closed) site.open = amount;
+        else site.open = Math.max(0, site.open - dt * .82);
+        seam.visible = site.open > 0;
+        seam.scale.set(site.open ** 2, Math.sqrt(site.open), 1);
+        seam.rotation.y = Math.atan2(player.x - site.x - seam.position.x, player.z - site.z - seam.position.z);
+      }
     }
   }, 57);
   return { dispose() {

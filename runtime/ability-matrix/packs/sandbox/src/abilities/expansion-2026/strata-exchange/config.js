@@ -88,14 +88,14 @@ export default {
     settleProud: 0.75, // the plug rests jammed this far proud of the floor — a stepped mesa (m)
     rockRoughness: 0.88,
     rockMetalness: 0.04,
-    rockGrit: 1, // grain strength in the strata
-    strataWarp: 1, // how much the bands wander (× noise)
+    rockGrit: 1.21, // grain strength in the strata
+    strataWarp: 1.27, // how much the bands wander (× noise)
     colorTurf: '#7b6a52', // the crown: the floor's own dusty top
     colorStrataA: '#b98a52', // sandstone band
-    colorStrataB: '#8c4a2a', // iron-red band
-    colorStrataC: '#3c3037', // slate band
+    colorStrataB: '#865b43', // iron-red band
+    colorStrataC: '#44414b', // slate band
     colorRoot: '#1d140e', // the torn root
-    seamGlow: 2.4, // the light between bands (bloom picks up > 1)
+    seamGlow: 1.63, // the light between bands (bloom picks up > 1)
     seamWidth: 1, // how open the seams are (× authored groove)
     seamCharge: 1.6, // extra seam light while the plugs are in the air
 

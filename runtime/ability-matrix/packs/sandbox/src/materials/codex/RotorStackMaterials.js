@@ -214,8 +214,9 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.25, 0.0, abs(fract(rad * 5.0 - uTime * 0.40) - 0.5));
-    pat = clamp(pat, 0.0, 1.0);
+    // Swept vane wash.
+    float engraving = abs(sin(ang*2.5+rad*3.7-uTime*1.4))*rad*0.75;
+    float pat = 1.0 - smoothstep(0.012, 0.043 + fwidth(engraving), engraving);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
     float reach = rad * (0.84 + 0.3 * rag);

@@ -108,7 +108,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = abs(fract((vLocal + uTime * 2.08) * 3.00) - 0.5);
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC, uColorA, carved);
     col += uColorB * abs(sin(uTime * 3.0 + vLocal * 12.0)) * uGlow * 0.35;
     col *= 1.0 + uPhrase * 0.18;
@@ -936,11 +936,11 @@ const SCAR_FRAGMENT = /* glsl */ `
     float x = abs(vUv.y);
     float along = vUv.x * uLength;
     float grain = snoise(vec3(vWorld.xz * 1.1, uSeed)) * 0.5 + 0.5;
-    float seam = smoothstep(0.1, 0.0, abs(fract(along * 1.2 + uTime * 0.3) - 0.5)) * smoothstep(0.7, 0.0, x);
+    float seam = (1.0 - smoothstep(0.0, 0.1, abs(fract(along * 1.2 + uTime * 0.3) - 0.5))) * (1.0 - smoothstep(0.0, 0.7, x));
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1054,6 +1054,208 @@ export function createLateBoltScarMaterial() {
     writeTrail(u, st, trail, travel, c.scarLife * g.lifetime, c.scarWidth, c.scarOpacity * g.opacity, c.scarGlow * g.glow);
     u.uColorA.value.copy(getColor(c.colorScarA));
     u.uColorB.value.copy(getColor(c.colorScarB));
+  };
+  return material;
+}
+
+/* ------------------------------------------------------------------ */
+/* Upgrade pass: the bolts and the dials                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The bolts: heavy quarrels of dark lit bronze (MeshStandardMaterial, metallic,
+ * on `LAYER.WORLD`, casting shadows) patched with this cast's own light. The
+ * light lives only in the seams (`aHeat`: the bodkin's edges and point, the
+ * four graduation bands, the vane tips) and runs the four-stop amber ramp —
+ * deep → body → tint → white core — scaled by each bolt's own clock
+ * (`aFresh`, written per frame: banked while it waits, white-hot the frame it
+ * strikes, cooling through the linger). A band of light crawls tail-to-point
+ * along every bolt on the ticking clock, and a thin warm fresnel draws the
+ * silhouette against the dark floor. Never pale: the mass is dark bronze.
+ */
+export function createLateBoltBoltMaterial() {
+  const material = new MeshStandardMaterial({ color: 0x3a2410, roughness: 0.34, metalness: 0.82, flatShading: true, side: DoubleSide });
+  const uniforms = {
+    uTime: frame.uTime,
+    uGlow: { value: 1 },
+    uCrawl: { value: 1 },
+    uCrawlRate: { value: 1 },
+    uRim: { value: 0.3 },
+    uCore: { value: new Color() },
+    uTint: { value: new Color() },
+    uBody: { value: new Color() },
+    uDeep: { value: new Color() }
+  };
+  patchOnBeforeCompile(
+    material,
+    (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aHeat;\nattribute float aFresh;\nvarying float vBoltHeat;\nvarying float vBoltFresh;\nvarying float vBoltY;\nvarying float vBoltSeed;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+vBoltHeat = aHeat;
+vBoltFresh = aFresh;
+vBoltY = position.y;
+vBoltSeed = 0.0;
+#ifdef USE_INSTANCING
+vBoltSeed = fract(float(gl_InstanceID) * 0.618034);
+#endif`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uTime; uniform float uGlow; uniform float uCrawl; uniform float uCrawlRate; uniform float uRim;
+uniform vec3 uCore; uniform vec3 uTint; uniform vec3 uBody; uniform vec3 uDeep;
+varying float vBoltHeat; varying float vBoltFresh; varying float vBoltY; varying float vBoltSeed;`
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+{
+  float p = clamp(vBoltFresh, 0.0, 2.0);
+  // A band of trapped light crawling tail to point on the bolt's own clock.
+  float g = fract(uTime * uCrawlRate + vBoltSeed) * 1.4 - 0.7;
+  float band = exp(-pow((vBoltY - g) / 0.06, 2.0)) * uCrawl;
+  float s = clamp(vBoltHeat * (0.25 + 0.75 * p) + band * (0.2 + 0.5 * min(p, 1.0)), 0.0, 1.6);
+  vec3 ramp = mix(uDeep, uBody, smoothstep(0.0, 0.35, s));
+  ramp = mix(ramp, uTint, smoothstep(0.45, 0.9, s));
+  ramp = mix(ramp, uCore * 1.25, smoothstep(1.05, 1.5, s));
+  totalEmissiveRadiance += ramp * s * smoothstep(0.08, 0.85, s) * uGlow;
+  vec3 V = normalize(vViewPosition);
+  float fres = pow(1.0 - abs(dot(normalize(normal), V)), 4.0);
+  totalEmissiveRadiance += uBody * fres * uRim * (0.3 + 0.7 * min(p, 1.0));
+}`
+        );
+    },
+    'codex-latebolt-bolt'
+  );
+  material.userData.uniforms = uniforms;
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    uniforms.uGlow.value = c.boltGlow * g.glow * g.shaderIntensity;
+    uniforms.uCrawl.value = c.boltCrawl;
+    uniforms.uCrawlRate.value = c.boltCrawlRate * g.animationSpeed;
+    uniforms.uRim.value = c.boltRim * g.fresnel;
+    uniforms.uCore.value.copy(getColor(c.colorBoltCore));
+    uniforms.uTint.value.copy(getColor(c.colorBoltTint));
+    uniforms.uBody.value.copy(getColor(c.colorBoltBody));
+    uniforms.uDeep.value.copy(getColor(c.colorBoltDeep));
+    material.color.copy(getColor(c.colorBronze));
+    material.roughness = c.boltRough;
+    material.metalness = c.boltMetal;
+  };
+  return material;
+}
+
+const DIAL_VERTEX = /* glsl */ `
+  attribute vec4 aDial;
+  varying vec2 vUv;
+  varying vec4 vDial;
+  void main() {
+    vUv = position.xz;
+    vDial = aDial;
+    vec4 local = vec4(position, 1.0);
+    #ifdef USE_INSTANCING
+      local = instanceMatrix * local;
+    #endif
+    gl_Position = projectionMatrix * viewMatrix * modelMatrix * local;
+  }
+`;
+
+const DIAL_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform float uGlow;
+  uniform float uOpacity;
+  uniform float uTicks;
+  uniform vec3 uFace;
+  uniform vec3 uCore;
+  uniform vec3 uTint;
+  uniform vec3 uBody;
+  uniform vec3 uDeep;
+  varying vec2 vUv;
+  varying vec4 vDial;
+  ${noiseGLSL}
+  void main() {
+    float r = length(vUv);
+    if (r > 1.0) discard;
+    float progress = clamp(vDial.x, 0.0, 1.0);
+    float strength = clamp(vDial.y, 0.0, 1.0);
+    float heat = vDial.z;
+    // Clockwise from the dial's own twelve, turned by its seed.
+    float ang = fract(0.25 - atan(vUv.y, vUv.x) / 6.2831853 + vDial.w);
+    float grain = snoise(vec3(vUv * 6.0, vDial.w * 9.0)) * 0.5 + 0.5;
+    // The face: a filled disc of dark bronze, its edge soft into the floor.
+    vec3 col = mix(uFace, uDeep, 0.35 + 0.3 * grain);
+    float alpha = 0.86 * (1.0 - smoothstep(0.93, 1.0, r));
+    // Elapsed time: a filled wedge behind the hand, saturated body cooling to deep.
+    float swept = step(ang, progress) * step(r, 0.82);
+    col = mix(col, mix(uDeep, uBody, 0.18 + 0.06 * grain) * (0.5 + 0.3 * min(heat, 1.0)), swept * 0.75);
+    // The bezel and the ticks.
+    float bezel = smoothstep(0.86, 0.88, r) * (1.0 - smoothstep(0.91, 0.93, r));
+    col = mix(col, mix(uDeep, uBody, 0.15), bezel);
+    float t = fract(ang * uTicks);
+    float tick = (1.0 - smoothstep(0.0, 0.035, min(t, 1.0 - t))) * step(0.7, r) * step(r, 0.82);
+    float major = (1.0 - smoothstep(0.0, 0.02, min(fract(ang * 4.0), 1.0 - fract(ang * 4.0)))) * step(0.55, r) * step(r, 0.82);
+    vec3 glow = mix(uBody, uTint, 0.4) * max(tick, major) * (0.35 + 0.35 * min(heat, 1.0));
+    // The hand at the elapsed angle: the only white-hot thing on the face.
+    float dh = abs(ang - progress);
+    dh = min(dh, 1.0 - dh) * 6.2831853 * max(r, 0.05);
+    float hand = (1.0 - smoothstep(0.012, 0.035, dh)) * step(r, 0.8) * step(0.0001, progress) * step(progress, 0.9999);
+    glow += uTint * hand * (0.5 + 0.4 * min(heat, 1.0));
+    float hub = 1.0 - smoothstep(0.06, 0.09, r);
+    glow += uBody * hub * (0.4 + 0.4 * min(heat, 1.0));
+    col += glow * uGlow;
+    gl_FragColor = vec4(col, alpha * strength * uOpacity);
+  }
+`;
+
+/**
+ * The dials: filled clock faces (dark bronze, never an outline) — one behind
+ * the caster while the bolts wait, one on the floor round every bolt that
+ * strikes. Each instance carries `aDial` (elapsed share, strength, heat, seed):
+ * the hand sweeps the elapsed wedge round as the linger runs down.
+ */
+export function createLateBoltDialMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
+    uniforms: sharedUniforms({
+      uGlow: { value: 1 },
+      uOpacity: { value: 1 },
+      uTicks: { value: 12 },
+      uFace: { value: new Color() },
+      uCore: { value: new Color() },
+      uTint: { value: new Color() },
+      uBody: { value: new Color() },
+      uDeep: { value: new Color() }
+    }),
+    vertexShader: DIAL_VERTEX,
+    fragmentShader: DIAL_FRAGMENT
+  });
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uGlow.value = c.dialGlow * g.glow * g.shaderIntensity;
+    u.uOpacity.value = c.dialOpacity * g.opacity;
+    u.uTicks.value = Math.max(1, Math.round(c.dialTicks));
+    u.uFace.value.copy(getColor(c.colorDialFace));
+    u.uCore.value.copy(getColor(c.colorBoltCore));
+    u.uTint.value.copy(getColor(c.colorBoltTint));
+    u.uBody.value.copy(getColor(c.colorBoltBody));
+    u.uDeep.value.copy(getColor(c.colorBoltDeep));
   };
   return material;
 }

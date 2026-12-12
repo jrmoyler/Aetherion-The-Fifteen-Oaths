@@ -27,6 +27,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, Easing } from '../../utils/math.js';
+import { createHolyRadiance } from '../../assets/holy/HolyRadiance.js';
 
 export const ID = 'sanctuary';
 
@@ -201,6 +202,16 @@ export class DawnSanctuaryAbility extends Ability {
     this.haze.frustumCulled = false;
     this.haze.visible = false;
     this.group.add(this.haze);
+
+    /* ---- layer 8: holy radiance — pillars of dawn light, halos, rising stars, the consecration seal ---- */
+    this.radiance = createHolyRadiance({
+      pillars: 7,
+      haloSize: 0.5,
+      envelope: (cast) => saturate(cast.impactTime * 2.4) * (1 - Easing.inQuad(cast.closing))
+    });
+    this.group.add(this.radiance.mesh);
+    this._radianceCast = { impactTime: 0, fadeTime: 0, u: 0, length: 0, age: 0, closing: 0, isActive: false };
+    this._radianceState = { fade: 1, radius: 3 };
 
     /* ---- per-cast records ---- */
     /** Waves: when each left, its dice, and its sparkle accumulator. */
@@ -571,6 +582,16 @@ export class DawnSanctuaryAbility extends Ability {
     this.hazeMaterial.userData.sync(hs);
     this.haze.position.set(_centre.x, Math.max(0.3, baseY + len * 0.4), _centre.z);
     this.haze.visible = hs.strength + hs.pulse > 0.004;
+
+    /* ---- holy radiance ---- */
+    const rc = this._radianceCast;
+    rc.impactTime = Math.max(0, this._landed);
+    rc.age = this.age;
+    rc.closing = closing;
+    rc.isActive = !travelling && this._landed >= 0;
+    this._radianceState.radius = c.zoneRadius * c.floorScale;
+    this.radiance.update(rc, this._radianceState, c, g);
+    this.radiance.mesh.position.set(_centre.x, 0, _centre.z);
 
     /* ---- particles ---- */
     this._syncParticles();
@@ -979,6 +1000,7 @@ export class DawnSanctuaryAbility extends Ability {
     this.orb.visible = false;
     this.floor.visible = false;
     this.haze.visible = false;
+    this.radiance.mesh.visible = false;
     for (const curtain of this.curtains) curtain.visible = false;
     this._landed = -1;
   }
@@ -997,6 +1019,7 @@ export class DawnSanctuaryAbility extends Ability {
     this.hazeGeometry.dispose();
     this.hazeMaterial.dispose();
     this.petals.dispose();
+    this.radiance.dispose();
     super.dispose();
   }
 }

@@ -35,6 +35,7 @@ import {
   createSpotMaterial,
 } from './materials.js';
 import config from './config.js';
+import { installEcho, addEchoEditor } from '../../illusion/IllusionEcho.js';
 
 export { config };
 export const ID = config.id;
@@ -137,6 +138,8 @@ const _down = new Vector3(0, -1, 0);
 export class Ability extends BaseAbility {
   constructor(ctx) {
     super(ID, ctx);
+    // Illusion signature: the staged crowning is seen twice, misregistered (see IllusionEcho).
+    installEcho(this, ID, (a) => [a.leaves, a.stems, a.kings]);
   }
 
   get handlesOwnHits() {
@@ -1008,6 +1011,8 @@ export function buildEditor(gui, c, Editor) {
   const mi = sub(folder, '7 · The mirage');
   R(mi, c, 'mirageStrength', 0, 3, 0.01, 'shimmer');
   R(mi, c, 'revealWarp', 0, 3, 0.01, 'reveal pressure ring');
+
+  addEchoEditor(folder, c, Editor);
 
   return folder;
 }

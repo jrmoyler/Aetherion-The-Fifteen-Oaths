@@ -106,7 +106,7 @@ const BODY_FRAGMENT = /* glsl */ `
     float field = abs(sin(vWorld.x * 16.00 + uSeed) * sin(vWorld.z * 4.25));
     float rad = length(vUv - 0.5);
     float ring = abs(fract(rad * 16.00 - uTime * 1.67) - 0.5);
-    float carved = smoothstep(0.42, 0.04, ring) + 0.40 * field;
+    float carved = (1.0 - smoothstep(0.04, 0.42, ring)) + 0.40 * field;
     vec3 col = mix(uColorC, uColorA, pow(clamp(carved, 0.0, 1.0), 0.55));
     col += uColorB * step(0.72, carved) * uEdge;
     col *= 1.0 + uPhrase * 0.18;
@@ -938,7 +938,7 @@ const SCAR_FRAGMENT = /* glsl */ `
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1052,6 +1052,282 @@ export function createNeedleGlassScarMaterial() {
     writeTrail(u, st, trail, travel, c.scarLife * g.lifetime, c.scarWidth, c.scarOpacity * g.opacity, c.scarGlow * g.glow);
     u.uColorA.value.copy(getColor(c.colorScarA));
     u.uColorB.value.copy(getColor(c.colorScarB));
+  };
+  return material;
+}
+
+/* ------------------------------------------------------------------ */
+/* Upgrade pass: the needle, its shards and the swept sheet            */
+/* ------------------------------------------------------------------ */
+
+/** Narrows the prism's top by the per-instance taper (shared with the depth pass). */
+const TAPER_VERTEX = /* glsl */ `
+transformed.xz *= mix(1.0, aTaper, position.y);
+`;
+
+/**
+ * The glass: the needle's sections, its point and the shards it breaks into
+ * share one material — dark smoky amethyst (MeshStandardMaterial, glossy,
+ * flat-shaded, opaque, on `LAYER.WORLD`, casting shadows; never a translucent
+ * bubble). The light is cut into it: the arrises (`aBary`) glow along the
+ * four-stop violet ramp, refracted bands slide across each facet as the view
+ * turns (the glass bending the light it holds), and a pale fresnel draws the
+ * silhouette. Each instance's `aFresh` (written per frame) heats it: the
+ * point while it flies, the whole needle on the swing, every shard white-edged
+ * the frame it breaks free, cooling through the linger.
+ */
+export function createNeedleGlassGlassMaterial() {
+  const material = new MeshStandardMaterial({ color: 0x1c0e36, roughness: 0.08, metalness: 0.3, flatShading: true, side: DoubleSide });
+  const uniforms = {
+    uTime: frame.uTime,
+    uGlow: { value: 1 },
+    uEdge: { value: 0.07 },
+    uRefract: { value: 0.5 },
+    uRefractScale: { value: 3 },
+    uRim: { value: 0.3 },
+    uCore: { value: new Color() },
+    uTint: { value: new Color() },
+    uBody: { value: new Color() },
+    uDeep: { value: new Color() }
+  };
+  patchOnBeforeCompile(
+    material,
+    (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nattribute float aTaper;\nattribute float aFresh;\nattribute vec3 aBary;\nvarying float vGlassFresh;\nvarying vec3 vGlassBary;\nvarying vec3 vGlassWorld;\nvarying float vGlassY;'
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+${TAPER_VERTEX}
+vGlassFresh = aFresh;
+vGlassBary = aBary;
+vGlassY = position.y;
+vec4 glassWorld = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+glassWorld = instanceMatrix * glassWorld;
+#endif
+vGlassWorld = (modelMatrix * glassWorld).xyz;`
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+uniform float uTime; uniform float uGlow; uniform float uEdge; uniform float uRefract; uniform float uRefractScale; uniform float uRim;
+uniform vec3 uCore; uniform vec3 uTint; uniform vec3 uBody; uniform vec3 uDeep;
+varying float vGlassFresh; varying vec3 vGlassBary; varying vec3 vGlassWorld; varying float vGlassY;`
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+{
+  float p = clamp(vGlassFresh, 0.0, 2.0);
+  float e = min(min(vGlassBary.x, vGlassBary.y), vGlassBary.z);
+  float arris = 1.0 - smoothstep(0.0, uEdge, e);
+  vec3 V = normalize(vViewPosition);
+  vec3 N = normalize(normal);
+  float facing = abs(dot(N, V));
+  // Refracted bands: the light the glass holds, bent across each facet as the view turns.
+  float k = dot(vGlassWorld, vec3(0.7, 1.3, 0.5)) * uRefractScale + facing * 6.0 - uTime * 0.6;
+  float bands = pow(0.5 + 0.5 * sin(k), 6.0) * smoothstep(0.15, 0.6, facing);
+  float s = clamp(arris * (0.45 + 0.6 * p) + bands * uRefract * (0.25 + 0.5 * min(p, 1.0)), 0.0, 1.6);
+  vec3 ramp = mix(uDeep, uBody, smoothstep(0.0, 0.35, s));
+  ramp = mix(ramp, uTint, smoothstep(0.45, 0.95, s));
+  ramp = mix(ramp, uCore * 1.2, smoothstep(1.05, 1.5, s));
+  totalEmissiveRadiance += ramp * s * uGlow;
+  float fres = pow(1.0 - facing, 3.0);
+  totalEmissiveRadiance += uTint * fres * fres * uRim * (0.34 + 0.82 * min(p, 1.0));
+}`
+        );
+    },
+    'codex-needleglass-glass'
+  );
+  // The shadow narrows with the glass.
+  const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
+  patchOnBeforeCompile(
+    depth,
+    (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aTaper;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\n${TAPER_VERTEX}`);
+    },
+    'codex-needleglass-glass-depth'
+  );
+  material.userData.depth = depth;
+  const baseDispose = material.dispose.bind(material);
+  material.dispose = () => {
+    depth.dispose();
+    baseDispose();
+  };
+  material.userData.uniforms = uniforms;
+  material.userData.sync = () => {
+    const c = settings[ID];
+    const g = settings.global;
+    uniforms.uGlow.value = c.glassGlow * g.glow * g.shaderIntensity;
+    uniforms.uEdge.value = Math.max(0.005, c.glassEdge);
+    uniforms.uRefract.value = c.glassRefract;
+    uniforms.uRefractScale.value = c.glassRefractScale;
+    uniforms.uRim.value = c.glassRim * g.fresnel;
+    uniforms.uCore.value.copy(getColor(c.colorGlassCore));
+    uniforms.uTint.value.copy(getColor(c.colorGlassTint));
+    uniforms.uBody.value.copy(getColor(c.colorGlassBody));
+    uniforms.uDeep.value.copy(getColor(c.colorGlassDeep));
+    material.color.copy(getColor(c.colorGlass));
+    material.roughness = c.glassRough;
+    material.metalness = c.glassMetal;
+  };
+  return material;
+}
+
+const SHEET_VERTEX = /* glsl */ `
+  varying vec3 vWorld;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+const SHEET_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform float uTime;
+  uniform vec3 uHinge;
+  uniform vec3 uDir;
+  uniform vec3 uSide;
+  uniform float uReach;
+  uniform float uSwept;
+  uniform float uStrip;
+  uniform float uInner;
+  uniform float uCells;
+  uniform float uHeat;
+  uniform float uErode;
+  uniform float uOpacity;
+  uniform float uGlow;
+  uniform vec3 uSheet;
+  uniform vec3 uSeam;
+  uniform vec3 uTint;
+  uniform vec3 uDeep;
+  varying vec3 vWorld;
+  ${noiseGLSL}
+  vec2 hash2(vec2 p) {
+    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+    return fract(sin(p) * 43758.5453);
+  }
+  // Distance to the nearest cell wall (crazed glass).
+  float crazing(vec2 x) {
+    vec2 n = floor(x);
+    vec2 f = fract(x);
+    vec2 mg; vec2 mr;
+    float md = 8.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec2 o = hash2(n + g);
+      vec2 r = g + o - f;
+      float d = dot(r, r);
+      if (d < md) { md = d; mr = r; mg = g; }
+    }
+    md = 8.0;
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+      vec2 g = mg + vec2(float(i), float(j));
+      vec2 o = hash2(n + g);
+      vec2 r = g + o - f;
+      if (dot(mr - r, mr - r) > 0.00001) md = min(md, dot(0.5 * (mr + r), normalize(r - mr)));
+    }
+    return md;
+  }
+  void main() {
+    vec3 d = vWorld - uHinge;
+    float along = dot(d.xz, uDir.xz);
+    float across = dot(d.xz, uSide.xz);
+    float r = length(d.xz);
+    float ang = atan(across, along);
+    // The swept sector from the line to where the needle stands now, plus the
+    // strip laid under it in flight (to the reach the front has made).
+    float sector = step(0.0, ang * sign(uSwept + 1e-5)) * step(abs(ang), abs(uSwept)) * step(r, uReach);
+    float strip = (1.0 - smoothstep(uStrip * 0.7, uStrip, abs(across))) * step(0.0, along) * step(along, uReach);
+    float n = snoise(vec3(vWorld.xz * 0.9, 3.1)) * 0.5 + 0.5;
+    float inner = smoothstep(uInner, uInner + 0.6, r);
+    float rim = 1.0 - smoothstep(uReach - 0.8, uReach + 0.2, r);
+    float cover = max(sector, strip) * inner * rim;
+    // Erosion: the sheet breaks up by its cells from the outside in.
+    float cells = crazing(vWorld.xz * uCells);
+    float id = fract(sin(dot(floor(vWorld.xz * uCells), vec2(12.9898, 78.233))) * 43758.5453);
+    cover *= step(uErode * 1.1, id * 0.85 + n * 0.25);
+    if (cover < 0.01) discard;
+    float seam = 1.0 - smoothstep(0.0, 0.035, cells);
+    vec3 col = mix(uDeep, uSheet, 0.6 + 0.4 * n);
+    col += uSeam * seam * (0.35 + 0.9 * uHeat) * uGlow;
+    col += uTint * seam * smoothstep(0.6, 1.0, uHeat) * 0.4 * uGlow;
+    // A cold glint sliding across the panes.
+    float glint = pow(0.5 + 0.5 * sin(along * 0.9 - across * 0.6 - uTime * 2.0 + id * 6.0), 12.0);
+    col += uTint * glint * 0.25 * uGlow;
+    gl_FragColor = vec4(col, cover * uOpacity * (0.75 + 0.25 * n));
+  }
+`;
+
+/**
+ * The swept sheet: the floor the needle crosses turns to filled, crazed glass —
+ * dark smoky amethyst panes with seams lit by the four-stop ramp, laid as a
+ * strip under the needle in flight and then as a sector, hinge-centred, as the
+ * needle swings across. It cools (`uHeat`) through the linger and breaks up
+ * pane by pane (`uErode`) on the exit.
+ */
+export function createNeedleGlassSheetMaterial() {
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: NormalBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    uniforms: sharedUniforms({
+      uHinge: { value: new Vector3() },
+      uDir: { value: new Vector3(0, 0, 1) },
+      uSide: { value: new Vector3(1, 0, 0) },
+      uReach: { value: 1 },
+      uSwept: { value: 0 },
+      uStrip: { value: 0.9 },
+      uInner: { value: 0.8 },
+      uCells: { value: 1.6 },
+      uHeat: { value: 1 },
+      uErode: { value: 0 },
+      uOpacity: { value: 1 },
+      uGlow: { value: 1 },
+      uSheet: { value: new Color() },
+      uSeam: { value: new Color() },
+      uTint: { value: new Color() },
+      uDeep: { value: new Color() }
+    }),
+    vertexShader: SHEET_VERTEX,
+    fragmentShader: SHEET_FRAGMENT
+  });
+  /** @param {object} p hinge, dir, side, reach, swept, heat, erode */
+  material.userData.sync = (p) => {
+    const c = settings[ID];
+    const g = settings.global;
+    const u = material.uniforms;
+    u.uHinge.value.copy(p.hinge);
+    u.uDir.value.copy(p.dir);
+    u.uSide.value.copy(p.side);
+    u.uReach.value = p.reach;
+    u.uSwept.value = p.swept;
+    u.uHeat.value = p.heat;
+    u.uErode.value = p.erode;
+    u.uStrip.value = c.sheetStrip;
+    u.uInner.value = c.sheetInner;
+    u.uCells.value = c.sheetCells;
+    u.uOpacity.value = c.sheetOpacity * g.opacity;
+    u.uGlow.value = c.sheetGlow * g.glow;
+    u.uSheet.value.copy(getColor(c.colorSheet));
+    u.uSeam.value.copy(getColor(c.colorSheetSeam));
+    u.uTint.value.copy(getColor(c.colorGlassTint));
+    u.uDeep.value.copy(getColor(c.colorGlassDeep));
   };
   return material;
 }

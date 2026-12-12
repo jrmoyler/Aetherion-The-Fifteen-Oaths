@@ -130,7 +130,7 @@ const TISSUE_FRAGMENT = /* glsl */ `
     t += band * uPulseGlow * 0.16 * alive;
     t += uBeat * uBeatGlow * 0.14 * alive * (0.5 + 0.5 * core);
     t = clamp(t * uShaderIntensity * mix(1.0, uGlobalGlow, 0.5), 0.0, 1.0);
-    vec3 color = ramp(skin, t);
+    vec3 color = ramp(skin, t) * (0.74 + 0.26 * wrap) * (1.0 - 0.2 * cap * uCapillaries);
 
     // Wet: a tight, bright highlight from the sun.
     color += vec3(1.0, 0.82, 0.86) * pow(max(dot(N, H), 0.0), uSpecPower) * uSpecular * (0.35 + 0.65 * alive);

@@ -60,7 +60,7 @@ export default {
 
     /* --- the judges (hero) --- */
     judgeRing: 0.72, // judges stand on a triangle at this fraction of the zone radius
-    judgeHeight: 4, // judge height (m); grows if the court is too wide for a steep bow
+    judgeHeight: 3.55, // judge height (m); grows if the court is too wide for a steep bow
     judgeWidth: 1.3, // girth of the slab (× its authored 1 m)
     riseTime: 0.42, // judges erupt from the floor over (s), from the moment of casting
     leanOut: 0.16, // outward lean while they hear the case (rad)
@@ -78,13 +78,13 @@ export default {
     crystalMetalness: 0.35,
 
     /* --- the facet light (shader on each judge) --- */
-    facetGlow: 1.6,
-    facetOpacity: 0.85,
+    facetGlow: 1.12,
+    facetOpacity: 0.68,
     facetFresnel: 2.4, // rim power — lower spreads the spectral rim over the faces
     dispersion: 1, // how far apart the rim's red and violet split
     bandDensity: 5, // light bands climbing inside the crystal (per judge height)
     bandSpeed: 1.6, // their climb speed
-    chargeGlow: 3, // white-hot flash when a judge refracts the bolt
+    chargeGlow: 2.12, // white-hot flash when a judge refracts the bolt
     chargeDecay: 6, // how fast that flash dies (1/s)
 
     /* --- the beams --- */
@@ -96,12 +96,12 @@ export default {
 
     /* --- the verdict column --- */
     columnWidth: 0.95, // radius at its foot (m)
-    columnGlow: 2.8,
+    columnGlow: 1.73,
     columnPulse: 5, // pulse rate while the court stands (rad/s)
     columnLife: 0.6, // the column thins to a thread over the hold (fraction)
 
     /* --- the court seal (floor) --- */
-    sealGlow: 1.6,
+    sealGlow: 1.17,
     sealOpacity: 0.72, // the dark crystal floor inside the court
     sealLine: 1, // brightness of the etched triangle and ring
     causticGlow: 1, // light thrown through the judges onto the floor

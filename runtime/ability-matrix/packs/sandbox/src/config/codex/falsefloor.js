@@ -32,6 +32,12 @@ export default {
     zoneRadius: 4.2, // circle radius for zone casts, metres
 
     /* --- light --- */
+    // ---- illusion echo: the hero is seen twice, misregistered ----
+    echoSplit: 0.45, // ghost split (m)
+    echoAlpha: 0.34, // ghost opacity
+    echoTear: 0.16, // fraction of scanline bands that slide sideways
+    echoGlitch: 1, // strength of the short glitch bursts
+
     lightColor: '#9a5a8e',
     lightIntensity: 3.5, // the glow riding the cast
     lightRadius: 11,

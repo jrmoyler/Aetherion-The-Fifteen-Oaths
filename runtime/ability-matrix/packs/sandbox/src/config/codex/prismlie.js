@@ -190,6 +190,12 @@ export default {
     colorFlash: '#e8ecff',
     shatterLight: 16,
 
+    // ---- illusion echo: the hero is seen twice, misregistered ----
+    echoSplit: 0.45, // ghost split (m)
+    echoAlpha: 0.34, // ghost opacity
+    echoTear: 0.16, // fraction of scanline bands that slide sideways
+    echoGlitch: 1, // strength of the short glitch bursts
+
     // ---- light ----
     lightColor: '#ffffff',
     lightIntensity: 9,

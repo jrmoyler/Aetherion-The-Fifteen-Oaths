@@ -17,7 +17,9 @@ function routeThroughGate(position, route, returning) {
   const fromCenter = Math.hypot(x, z);
   const innerDistance = Math.hypot(route.inner.x - route.origin.x, route.inner.z - route.origin.z);
   if (returning) {
-    if (fromCenter > gateDistance - 7 && (forward > gateDistance || lateral > 10)) return route.gate;
+    // Projecting a diagonal gate back onto its axis can put the exact gate
+    // a fraction of a metre outside. Let the bearing advance to the plaza.
+    if (fromCenter > gateDistance - 7 && (forward > gateDistance + 1 || lateral > 10)) return route.gate;
     if (forward > innerDistance + 6 && lateral < 28) return route.inner;
     return null;
   }
@@ -42,4 +44,13 @@ export function objectiveGuidance(position, heading, waypoint) {
   const angle = ((raw + 180) % 360 + 360) % 360 - 180;
   const direction = Math.abs(angle) < 25 ? 'Ahead' : Math.abs(angle) > 145 ? 'Behind you' : angle > 0 ? 'Turn right' : 'Turn left';
   return { distance, angle, label: distance <= 8 ? 'Destination reached' : `${direction} · ${Math.round(distance)} m` };
+}
+
+// Resolve the same leg as the compass, including intermediate sanctuary gates.
+export function storyHeading(position, quests) {
+  const quest = trackedObjective(quests);
+  if (!quest?.chapter || !Number.isFinite(position?.x) || !Number.isFinite(position?.z)) return null;
+  const goal = routedWaypoint(position, quest.waypoint);
+  const dx = goal.x - position.x, dz = goal.z - position.z;
+  return Math.hypot(dx, dz) > .5 ? Math.atan2(dx, dz) : null;
 }

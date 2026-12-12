@@ -4,7 +4,10 @@ import {
   MeshStandardMaterial,
   RepeatWrapping,
   SRGBColorSpace,
-  Vector2
+  Vector2,
+  DataTexture,
+  RGBAFormat,
+  UnsignedByteType
 } from 'three';
 import { settings } from '../config/settings.js';
 import { getColor } from '../utils/color.js';
@@ -60,6 +63,12 @@ export class Ground {
     this.textures = null;
     this._textured = false;
 
+    this._neutralStateTex = new DataTexture(new Uint8Array([128, 0, 0, 0]), 1, 1, RGBAFormat, UnsignedByteType);
+    this._neutralStateTex.needsUpdate = true;
+    this._neutralDetailTex = new DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, RGBAFormat, UnsignedByteType);
+    this._neutralDetailTex.needsUpdate = true;
+    this._worldOverlay = null;
+
     this.uniforms = {
       uFloorColor: { value: getColor(settings.environment.floorColor).clone() },
       uFloorTint: { value: getColor(settings.environment.floorTint).clone() },
@@ -68,7 +77,16 @@ export class Ground {
       uPool: { value: settings.environment.floorPool },
       uTime: { value: 0 },
       // Caster xz. The ring is centred here, not on the world origin.
-      uFocus: { value: new Vector2(0, 0) }
+      uFocus: { value: new Vector2(0, 0) },
+      // Project Genesis spatial elemental state mirror & debug overlay.
+      uWorldState: { value: this._neutralStateTex },
+      uWorldDetail: { value: this._neutralDetailTex },
+      uWorldOrigin: { value: new Vector2(0, 0) },
+      uWorldExtent: { value: 24.0 },
+      uWorldStrength: { value: 0.0 },
+      uWorldDebugMode: { value: 0.0 },
+      uWorldDebugOpacity: { value: 0.72 },
+      uWorldCellSize: { value: 1.5 }
     };
 
     environment.registerShadowCasterWithPatch(this.material, (shader) => {
@@ -79,6 +97,14 @@ export class Ground {
       shader.uniforms.uPool = this.uniforms.uPool;
       shader.uniforms.uTime = this.uniforms.uTime;
       shader.uniforms.uFocus = this.uniforms.uFocus;
+      shader.uniforms.uWorldState = this.uniforms.uWorldState;
+      shader.uniforms.uWorldDetail = this.uniforms.uWorldDetail;
+      shader.uniforms.uWorldOrigin = this.uniforms.uWorldOrigin;
+      shader.uniforms.uWorldExtent = this.uniforms.uWorldExtent;
+      shader.uniforms.uWorldStrength = this.uniforms.uWorldStrength;
+      shader.uniforms.uWorldDebugMode = this.uniforms.uWorldDebugMode;
+      shader.uniforms.uWorldDebugOpacity = this.uniforms.uWorldDebugOpacity;
+      shader.uniforms.uWorldCellSize = this.uniforms.uWorldCellSize;
 
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vGroundWorld;`)
@@ -99,11 +125,32 @@ export class Ground {
            uniform float uPool;
            uniform float uTime;
            uniform vec2 uFocus;
-           ${noiseGLSL}`
+           uniform sampler2D uWorldState;
+           uniform sampler2D uWorldDetail;
+           uniform vec2 uWorldOrigin;
+           uniform float uWorldExtent;
+           uniform float uWorldStrength;
+           uniform float uWorldDebugMode;
+           uniform float uWorldDebugOpacity;
+           uniform float uWorldCellSize;
+           ${noiseGLSL}
+           vec3 genesisHeatRamp(float t) {
+             vec3 cold = vec3(0.12, 0.56, 0.98);
+             vec3 neutral = vec3(0.09, 0.13, 0.19);
+             vec3 warm = vec3(0.95, 0.42, 0.08);
+             vec3 hot = vec3(1.0, 0.92, 0.62);
+             if (t < 0.5) return mix(cold, neutral, smoothstep(0.0, 0.5, t));
+             if (t < 0.8) return mix(neutral, warm, smoothstep(0.5, 0.8, t));
+             return mix(warm, hot, smoothstep(0.8, 1.0, t));
+           }`
         )
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
+           vec4 gWorldState = vec4(0.5, 0.0, 0.0, 0.0);
+           vec4 gWorldDetail = vec4(0.0);
+           float gWorldMask = 0.0;
+           vec3 gWorldEmissive = vec3(0.0);
            {
              vec3 wp = vGroundWorld;
 
@@ -167,6 +214,99 @@ export class Ground {
              diffuseColor.rgb *= 1.0 + clamp(sheen, -0.04, 0.04);
              diffuseColor.rgb *= 1.0 - seat * 0.028;
              diffuseColor.rgb += diffuseColor.rgb * vec3(0.70, 0.80, 0.95) * mark * 0.065;
+
+             // Project Genesis persistent spatial world state rendering.
+             if (uWorldStrength > 0.001 || uWorldDebugMode > 0.5) {
+               vec2 wuv = (wp.xz - uWorldOrigin) / (2.0 * max(1.0, uWorldExtent)) + 0.5;
+               vec2 edge = smoothstep(0.0, 0.06, wuv) * (1.0 - smoothstep(0.94, 1.0, wuv));
+               gWorldMask = edge.x * edge.y;
+               if (gWorldMask > 0.001) {
+                 gWorldState = texture2D(uWorldState, clamp(wuv, 0.0, 1.0));
+                 gWorldDetail = texture2D(uWorldDetail, clamp(wuv, 0.0, 1.0));
+
+                 float s = gWorldMask * clamp(uWorldStrength, 0.0, 1.5);
+                 float wet = clamp(gWorldState.g * s, 0.0, 1.0);
+                 float elec = clamp(gWorldState.b * s, 0.0, 1.0);
+                 float contam = clamp(gWorldState.a * s, 0.0, 1.0);
+                 float scorch = clamp(gWorldDetail.r * s, 0.0, 1.0);
+                 float ice = clamp(gWorldDetail.g * s, 0.0, 1.0);
+                 float burn = clamp(gWorldDetail.b * s, 0.0, 1.0);
+                 float hot = clamp((gWorldState.r - 0.53) * 2.15 * s, 0.0, 1.0);
+
+                 // Natural physical floor responses when overlay is off (and underneath heatmaps).
+                 float grain = snoise01(wp * 0.75 + vec3(3.1, 0.0, 7.4));
+                 float edgeWarp = (snoise01(wp * 0.32 + vec3(5.2, 0.0, 1.9)) - 0.5) * 0.24;
+                 float cracks = smoothstep(0.42, 0.76, snoise01(wp * 0.55 + vec3(0.0, 0.0, uTime * 0.18)));
+
+                 float wetMask = smoothstep(0.06, 0.75, wet + edgeWarp * step(0.05, wet));
+                 float scorchMask = smoothstep(0.06, 0.72, scorch + edgeWarp * step(0.05, scorch));
+                 float iceMask = smoothstep(0.06, 0.74, ice + edgeWarp * step(0.05, ice));
+                 float contamMask = smoothstep(0.06, 0.74, contam + edgeWarp * step(0.05, contam));
+
+                 // Wet darkened stone with subtle deep-slate cool hue.
+                 diffuseColor.rgb *= mix(1.0, 0.52, wetMask * 0.85);
+                 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.76, 0.88, 1.08), wetMask * 0.35);
+
+                 // Scorched soot & charred seams.
+                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.04, 0.038), scorchMask * 0.78);
+
+                 // Glacial frost / ice sheet glaze.
+                 float frostPattern = mix(0.65, 1.0, grain);
+                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58, 0.80, 0.96), iceMask * frostPattern * 0.62);
+
+                 // Toxic / corrupted contamination veining.
+                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.44, 0.14), contamMask * mix(0.45, 0.95, cracks) * 0.72);
+                 gWorldEmissive += vec3(0.14, 0.48, 0.12) * contamMask * cracks * 0.32;
+
+                 // Live ember cracks & hot stone glow.
+                 float ember = smoothstep(0.08, 0.82, max(burn, hot * 0.65) + edgeWarp * 0.7 * step(0.05, max(burn, hot))) * mix(0.42, 1.0, cracks);
+                 gWorldEmissive += vec3(1.15, 0.34, 0.06) * ember * 0.72;
+
+                 // Electric conductivity surge filaments.
+                 float arcNoise = smoothstep(0.62, 0.92, snoise01(vec3(wp.xz * 1.4, uTime * 3.8)));
+                 gWorldEmissive += vec3(0.24, 0.72, 1.15) * elec * (0.28 + 0.85 * arcNoise) * 0.65;
+
+                 // Calibrated debug heatmap overlay modes (1..6).
+                 if (uWorldDebugMode > 0.5) {
+                   int dm = int(uWorldDebugMode + 0.5);
+                   vec3 hcol = vec3(0.09, 0.13, 0.19);
+                   float hsig = 0.0;
+                   if (dm == 1) {
+                     vec3 tCol = genesisHeatRamp(gWorldState.r);
+                     float tAmt = abs(gWorldState.r - 0.5) * 2.0;
+                     hcol = mix(hcol, tCol, clamp(tAmt * 1.15, 0.0, 1.0));
+                     hcol = mix(hcol, vec3(0.14, 0.62, 0.96), gWorldState.g * 0.75);
+                     hcol = mix(hcol, vec3(0.32, 0.94, 1.0), gWorldState.b * 0.85);
+                     hcol = mix(hcol, vec3(0.45, 0.92, 0.24), gWorldState.a * 0.85);
+                     hsig = max(max(tAmt, gWorldState.g), max(gWorldState.b, gWorldState.a));
+                   } else if (dm == 2) {
+                     hcol = genesisHeatRamp(gWorldState.r);
+                     hsig = abs(gWorldState.r - 0.5) * 2.0;
+                   } else if (dm == 3) {
+                     hcol = mix(vec3(0.08, 0.11, 0.16), vec3(0.10, 0.68, 0.98), gWorldState.g);
+                     hsig = gWorldState.g;
+                   } else if (dm == 4) {
+                     hcol = mix(vec3(0.08, 0.10, 0.18), vec3(0.36, 0.94, 1.0), gWorldState.b);
+                     hsig = gWorldState.b;
+                   } else if (dm == 5) {
+                     hcol = mix(vec3(0.09, 0.11, 0.15), vec3(0.46, 0.95, 0.20), gWorldState.a);
+                     hsig = gWorldState.a;
+                   } else if (dm == 6) {
+                     hcol = mix(vec3(0.09, 0.11, 0.18), vec3(0.92, 0.68, 0.26), gWorldDetail.a);
+                     hsig = gWorldDetail.a;
+                   }
+
+                   // Crisp cell gridlines aligned to spatial grid coordinates.
+                   vec2 gcoord = abs(fract(wp.xz / max(0.25, uWorldCellSize) - 0.5) - 0.5) / max(1e-4, fwidth(wp.xz.x / max(0.25, uWorldCellSize)));
+                   float gline = 1.0 - min(min(gcoord.x, gcoord.y), 1.0);
+                   hcol = mix(hcol, vec3(0.85, 0.91, 0.98), clamp(gline, 0.0, 1.0) * 0.22);
+
+                   float alpha = clamp(uWorldDebugOpacity, 0.0, 1.0) * gWorldMask * mix(0.45, 1.0, clamp(hsig * 1.4, 0.0, 1.0));
+                   diffuseColor.rgb = mix(diffuseColor.rgb, hcol, alpha);
+                   gWorldEmissive = mix(gWorldEmissive, hcol * 0.42, alpha);
+                 }
+               }
+             }
            }`
         )
         .replace(
@@ -178,7 +318,19 @@ export class Ground {
              // of the roughness map when one is present.
              float polish = smoothstep(0.3, 0.85, fbm3(vGroundWorld * 0.06 + 3.0) * 0.5 + 0.5);
              roughnessFactor *= mix(1.0, 0.45, polish * clamp(uSheen, 0.0, 1.0));
+             if (gWorldMask > 0.001 && uWorldStrength > 0.001) {
+               float s = gWorldMask * clamp(uWorldStrength, 0.0, 1.5);
+               float slick = clamp(max(gWorldState.g * 0.88, gWorldDetail.g * 0.95) * s, 0.0, 1.0);
+               float soot = clamp(gWorldDetail.r * s, 0.0, 1.0);
+               roughnessFactor = mix(roughnessFactor, 0.14, slick * 0.78);
+               roughnessFactor = mix(roughnessFactor, 0.96, soot * 0.45);
+             }
            }`
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           totalEmissiveRadiance += gWorldEmissive;`
         );
     });
 
@@ -245,6 +397,21 @@ export class Ground {
     this._textured = on;
   }
 
+  attachWorldState(overlay) {
+    this._worldOverlay = overlay ?? null;
+    if (overlay) {
+      this.uniforms.uWorldState.value = overlay.stateTexture;
+      this.uniforms.uWorldDetail.value = overlay.detailTexture;
+      this.uniforms.uWorldExtent.value = overlay.extent;
+      this.uniforms.uWorldCellSize.value = overlay.engine.cellSize;
+    } else {
+      this.uniforms.uWorldState.value = this._neutralStateTex;
+      this.uniforms.uWorldDetail.value = this._neutralDetailTex;
+      this.uniforms.uWorldStrength.value = 0;
+      this.uniforms.uWorldDebugMode.value = 0;
+    }
+  }
+
   update(elapsed, focus) {
     const env = settings.environment;
     this.uniforms.uTime.value = elapsed;
@@ -257,6 +424,15 @@ export class Ground {
     const x = focus && Number.isFinite(focus.x) ? focus.x : 0;
     const z = focus && Number.isFinite(focus.z) ? focus.z : 0;
     this.uniforms.uFocus.value.set(x, z);
+    if (this._worldOverlay) {
+      this._worldOverlay.sync(x, z);
+      this.uniforms.uWorldOrigin.value.copy(this._worldOverlay.origin);
+      this.uniforms.uWorldExtent.value = this._worldOverlay.extent;
+      this.uniforms.uWorldStrength.value = this._worldOverlay.enabled ? this._worldOverlay.strength : 0;
+      this.uniforms.uWorldDebugMode.value = this._worldOverlay.modeCode;
+      this.uniforms.uWorldDebugOpacity.value = this._worldOverlay.debugOpacity;
+      this.uniforms.uWorldCellSize.value = this._worldOverlay.engine.cellSize;
+    }
     this.material.roughness = env.floorRoughness;
     this.material.normalScale.set(env.floorNormalScale, env.floorNormalScale);
 
@@ -269,6 +445,8 @@ export class Ground {
   dispose() {
     this.mesh.geometry.dispose();
     this.material.dispose();
+    this._neutralStateTex.dispose();
+    this._neutralDetailTex.dispose();
     if (this.textures) {
       for (const texture of Object.values(this.textures)) texture.dispose();
     }

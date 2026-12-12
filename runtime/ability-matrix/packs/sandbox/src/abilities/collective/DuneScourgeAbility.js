@@ -434,10 +434,10 @@ export class DuneScourgeAbility extends Ability {
     _pos.copy(_end).addScaledVector(this.direction, c.crashRun * 0.5).setY(0.4);
     this.ctx.bursts.spawn(BurstMode.EARTH, _pos, {
       radius: c.burstSize * 0.25,
-      endRadius: c.burstSize * g.explosionIntensity,
+      endRadius: c.burstSize * 0.82 * g.explosionIntensity,
       life: 0.8,
       intensity: c.burstIntensity,
-      opacity: 0.8,
+      opacity: 0.28,
       displace: 0.55,
       squash: c.burstSquash,
       colorA: getColor(c.colorBurstA),

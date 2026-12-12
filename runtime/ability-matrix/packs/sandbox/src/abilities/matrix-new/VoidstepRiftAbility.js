@@ -1,5 +1,6 @@
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability, AbilityPhase } from '../Ability.js';
+import { installVoidIdentity } from '../void-identity/VoidRigs.js';
 import {
   createVoidstepRiftMaterial,
   createVoidstepFilamentMaterial,
@@ -16,6 +17,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, Easing, randRange } from '../../utils/math.js';
+import { takeBody, returnBody } from '../../sandbox/BodyLease.js';
 
 export const ID = 'voidstep';
 
@@ -34,18 +36,6 @@ const _exit = new Vector3();
 const _end = new Vector3();
 const _up = new Vector3(0, 1, 0);
 
-/**
- * Which voidstep currently has its hands on the character, if any.
- *
- * Module scope because ownership belongs to the *body*, not to a cast — the
- * same pattern as Blink Step. A re-cast inside the cooldown, or two pooled
- * instances in flight, hand the body over: whoever takes it releases the
- * previous holder first, so exactly one voidstep ever has it hidden or
- * squeezed and the scale it restores is always the body's real one.
- *
- * @type {VoidstepRiftAbility|null}
- */
-let characterOwner = null;
 
 /**
  * VOIDSTEP RIFT — Movement, line cast.
@@ -81,7 +71,8 @@ let characterOwner = null;
  * ## The body
  *
  * Handled exactly like Blink Step's: the character is only ever touched while
- * this cast *owns* it (`characterOwner`). Taking it saves `root.scale` and
+ * this cast *owns* it, through the lease every body-taking cast shares
+ * (`sandbox/BodyLease.js`). Taking it saves `root.scale` and
  * `root.visible`; every way out — stepping out finishing, `destroy` (a clear,
  * or the manager retiring the cast), another voidstep taking the body — goes
  * through `_releaseCharacter`, which puts both back exactly. The move to the
@@ -100,6 +91,8 @@ let characterOwner = null;
 export class VoidstepRiftAbility extends Ability {
   constructor(context) {
     super(ID, context);
+    // Void identity: an entry tear and an exit tear on one black thread.
+    installVoidIdentity(this, 'twin');
   }
 
   /** Only the exit's pulse hits anything — never the line. */
@@ -289,8 +282,7 @@ export class VoidstepRiftAbility extends Ability {
   _takeCharacter() {
     const character = this.ctx.character;
     if (!character?.root) return;
-    if (characterOwner && characterOwner !== this) characterOwner._releaseCharacter();
-    characterOwner = this;
+    takeBody(this);
     this._owns = true;
     this._savedScale.copy(character.root.scale);
     this._savedVisible = character.root.visible;
@@ -305,7 +297,7 @@ export class VoidstepRiftAbility extends Ability {
       character.root.visible = this._savedVisible;
     }
     this._owns = false;
-    if (characterOwner === this) characterOwner = null;
+    returnBody(this);
   }
 
   /** Squeeze / stretch the body relative to its saved scale. */

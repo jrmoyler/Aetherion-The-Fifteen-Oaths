@@ -165,12 +165,14 @@ export class PostProcessing {
     u.uFlashColor.value.copy(flash.color);
 
     this.distortionPass.uniforms.uScale.value = post.enabled ? post.distortion : 0;
-    this.distortionPass.enabled = post.enabled;
+    // Keep the HDR boundary even when distortion is off. The shader skips
+    // its warp sample at zero scale and still feeds finite color to OutputPass.
   }
 
   render() {
     this._renderDepth();
-    this._renderDistortion();
+    if (this.distortionPass.uniforms.uScale.value !== 0) this._renderDistortion();
+    else this.gl.setRenderTarget(null);
     // Tone mapping is applied by OutputPass: three automatically disables the
     // in-material tone mapping while rendering into the composer's targets.
     this.composer.render();

@@ -296,6 +296,11 @@ class Sim {
     const invSig = this.invSig(p), qSig = this.questSig(p);
     if (!partial || invSig !== p.sentInv) { y.inventory = p.inventory; y.equipment = p.equipment; p.sentInv = invSig; }
     if (!partial || qSig !== p.sentQ) { y.quests = [...p.quests.values()].map((q) => questView(q, this, p)); y.discovered = [...p.discovered]; p.sentQ = qSig; }
+    if (y.quests && p.campaignStep != null) {
+      y.campaignStep = p.campaignStep;
+      y.wardDecision = p.wardDecision;
+      y.campaignComplete = p.campaignStep === CAMPAIGN_END;
+    }
     const loadoutSig = p.hotbar.map((a) => a.id).join('|');
     if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
     const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}`;

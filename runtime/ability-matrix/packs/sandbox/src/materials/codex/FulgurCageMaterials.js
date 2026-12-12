@@ -84,6 +84,7 @@ const BOLT_FRAGMENT = /* glsl */ `
     float crawl = 0.65 + 0.35 * sin(s * 40.0 - uTime * uCrawl + seed * 9.0) * sin(s * 13.0 + uTime * uCrawl * 0.7);
     vec3 col = uColorCore * core * 2.2 + uColorBody * body + uColorHalo * halo;
     float k = intensity * crawl * uGlow * uGlobalGlow * uShaderIntensity;
+    col *= mix(vec3(.42,.48,.82),vec3(1.10),clamp(core * .85 + body * .16,0.0,1.0));
     gl_FragColor = vec4(col * k, 1.0);
   }
 `;

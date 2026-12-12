@@ -9,7 +9,7 @@ import {terrainResolution,addTerrainSkirt,terrainSkirtDepth} from './terrain-det
 import {createBiomeDetails} from './biomeDetails.js';
 import {createRealmLandmarks} from './realmLandmarks.js';
 import {createRealmCreatures} from './realmCreatures.js';
-import {createCoverCells,detailRanges,updateTreeDetail} from './world-detail.js';
+import {createDeferredCover,detailRanges,updateTreeDetail} from './world-detail.js';
 import {createTrunkGrid} from './trunk-grid.js';
 const TILE=160;
 // Height above which each cold realm's ground is snow-covered.
@@ -30,19 +30,52 @@ export async function initWorld(ctx){
   const flora=createRealmFlora(ctx,wind);
   scene.fog=new THREE.FogExp2('#b5c7c4',.00165);scene.background=new THREE.Color('#b5c7c4');
   const rocks=new Map(),rockOf=biome=>{if(!rocks.has(biome))rocks.set(biome,realmRock(biome));return rocks.get(biome);},snowColour=new THREE.Color('#e6ecee');
-  function terrain(x,z,size,res){
+  // Pause work only between complete rows. The scene retains the old surface
+  // and collision until a fully populated replacement is ready to publish.
+  function* terrain(x,z,size,res){
     const g=new THREE.PlaneGeometry(size,size,res,res);g.rotateX(-Math.PI/2);
     const p=g.attributes.position, col=new Float32Array(p.count*3), masks=new Float32Array(p.count*3), kinds=new Float32Array(p.count), realms=new Float32Array(p.count), c=new THREE.Color(), dust=new THREE.Color('#a69b81'), painted={};
+    // A 2.5 m central difference lands exactly on neighbouring high/ultra
+    // vertices. Cache full-precision heights, never the rounded GPU attribute.
+    const stride = res + 1;
+    const offset = 2.5 * res / size;
+    const grid = Number.isInteger(offset) ? new Float64Array(p.count) : null;
+    const sample = {};
+    const fields = grid && new Float64Array(p.count * 3);
+    if (grid) {
+      for (let i = 0; i < p.count; i++) {
+        const v = sampleTerrain(x+p.getX(i), z+p.getZ(i), sample);
+        grid[i] = v.h;
+        fields[3*i] = v.roadW;
+        fields[3*i+1] = v.plaza;
+        fields[3*i+2] = v.lava;
+        if (i % stride === res) yield;
+      }
+    }
     for(let i=0;i<p.count;i++){
-      const wx=x+p.getX(i),wz=z+p.getZ(i),s=sampleTerrain(wx,wz,{}),o=regionAt(wx,wz);
-            let y=s.h;
+      const wx=x+p.getX(i),wz=z+p.getZ(i),o=regionAt(wx,wz);
+      let up;
+      if (grid) {
+        sample.h = grid[i]; sample.roadW = fields[i*3]; sample.plaza = fields[i*3+1]; sample.lava = fields[i*3+2];
+        const u = i % stride, v = Math.floor(i / stride);
+        const hx = (u+offset <= res ? grid[i+offset] : heightAt(wx+2.5,wz))
+                 - (u >= offset ? grid[i-offset] : heightAt(wx-2.5,wz));
+        const hz = (v+offset <= res ? grid[i+stride*offset] : heightAt(wx,wz+2.5))
+                 - (v >= offset ? grid[i-stride*offset] : heightAt(wx,wz-2.5));
+        up = 5 / Math.hypot(-hx,5,-hz);
+      } else {
+        sampleTerrain(wx,wz,sample);
+        up = normalAt(wx,wz,2.5)[1];
+      }
+      const s=sample;
+      let y=s.h;
       // The distant underlay is coarse: keep each of its vertices under the real ground around it so it never
       // rises through the detailed tiles in a hollow.
       if(size!==TILE){const e=size/res*.5;y=Math.min(y,heightAt(wx-e,wz),heightAt(wx+e,wz),heightAt(wx,wz-e),heightAt(wx,wz+e),heightAt(wx-e,wz-e),heightAt(wx+e,wz+e),heightAt(wx-e,wz+e),heightAt(wx+e,wz-e))-2;}
       p.setY(i,y);masks.set([s.roadW,s.plaza,s.lava],i*3);
       // Steep ground shows the bedrock of the realm's Biome Triad world; cold realms carry snow on what is not too steep.
       // The realm's Biome Triad world colours its own ground (shore, strata, ice, snow) against these heights and slopes.
-      const up=normalAt(wx,wz,2.5)[1];paintGround(c,o,wx,wz,s.h,up,s.lava,painted);kinds[i]=painted.kind;realms[i]=painted.index;
+      paintGround(c,o,wx,wz,s.h,up,s.lava,painted);kinds[i]=painted.kind;realms[i]=painted.index;
       if(!painted.painted){
         // A world without a colour function keeps the realm's own colour, bedrock on its slopes and snow above its snow line.
         c.setHex(colors[o.biome]||0x727b60);c.lerp(rockOf(o.biome),(1-THREE.MathUtils.smoothstep(up,.72,.9))*.92);
@@ -50,6 +83,7 @@ export async function initWorld(ctx){
         c.multiplyScalar(.9+noise2(wx*.12,wz*.12)*.23);
       }
       c.lerp(dust,Math.min(.8,s.roadW*.8+s.plaza*.35));c.toArray(col,i*3);
+      if (i % stride === res) yield;
     }
     g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('terrainMask',new THREE.BufferAttribute(masks,3));g.setAttribute('kind',new THREE.BufferAttribute(kinds,1));g.setAttribute('btRealm',new THREE.BufferAttribute(realms,1));g.computeVertexNormals();if(size===TILE)addTerrainSkirt(g,res,terrainSkirtDepth(x,z,size,ctx.quality?.name,heightAt));
     const m=new THREE.Mesh(g,terrainMat);m.position.set(x,0,z);m.receiveShadow=true;return m;
@@ -58,21 +92,25 @@ export async function initWorld(ctx){
     updateTreeDetail(tile, viewX, viewZ, ranges.trees);
     tile.visibleCoverCells = tile.updateCover(viewX, viewZ, ranges.cover);
   }
-  function build({ix, iz, resolution}) {
+  function* build({ix, iz, resolution}) {
     const key=ix+','+iz, existing=chunks.get(key);
     const x=(ix+.5)*TILE, z=(iz+.5)*TILE;
     if (existing) {
-      const replacement=terrain(x,z,TILE,resolution);
+      const replacement=yield* terrain(x,z,TILE,resolution);
       existing.group.remove(existing.surface);
       existing.group.add(replacement);
+      // Keep surface first for mesh inspection after crossing LOD boundaries.
+      existing.group.children.unshift(existing.group.children.pop());
+      existing.group.userData.resolution = resolution;
       existing.surface.geometry.dispose();
       existing.surface=replacement;
       existing.resolution=resolution;
       return;
     }
-    const group=new THREE.Group(), surface=terrain(x,z,TILE,resolution);
+    const group=new THREE.Group(), surface=yield* terrain(x,z,TILE,resolution);
     group.add(surface);
-    const plants=[],rocks=[],cover=[];const count=low?48:medium?90:150;
+    group.userData.resolution = resolution;
+    const plants=[],rocks=[];const count=low?48:medium?90:150;
     for(let i=0;i<count;i++){
       const px=ix*TILE+seed(ix*971+i,iz*43)*TILE,pz=iz*TILE+seed(ix*103+i,iz*239)*TILE;
       const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz),d=Math.hypot(px-o.center[0],pz-o.center[1]);
@@ -86,12 +124,17 @@ export async function initWorld(ctx){
       const vary=seed(i+33,ix*19+iz*71);
       plants.push({key:pick.key,x:px,y:s.h-.12,z:pz,height:pick.height*(.72+vary*.56),turn:r*8,colour:flora.tint(o.biome,.86+vary*.28)});
     }
-    for(let i=0;i<(low?220:medium?500:900);i++){
-      const px=ix*TILE+seed(i+892,iz+ix*39)*TILE,pz=iz*TILE+seed(i+352,ix+iz*61)*TILE;const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz);
-      if(s.h<=waterLevelAt(px,pz)+.4||s.road<=6||s.plaza>=.1||s.lava>.1)continue;
-      const r=seed(i,ix+iz),index=flora.chooseCover(o.biome,seed(i+5,ix*3+iz*11),seed(i+9,ix*13+iz*5));if(index==null)continue;
-      cover.push({biome:o.biome,index,x:px,y:s.h-.03,z:pz,scale:1.1+r*.9,turn:r*7});
+    function sampleCover() {
+      const cover = [];
+      for(let i=0;i<(low?220:medium?500:900);i++){
+        const px=ix*TILE+seed(i+892,iz+ix*39)*TILE,pz=iz*TILE+seed(i+352,ix+iz*61)*TILE;const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz);
+        if(s.h<=waterLevelAt(px,pz)+.4||s.road<=6||s.plaza>=.1||s.lava>.1)continue;
+        const r=seed(i,ix+iz),index=flora.chooseCover(o.biome,seed(i+5,ix*3+iz*11),seed(i+9,ix*13+iz*5));if(index==null)continue;
+        cover.push({biome:o.biome,index,x:px,y:s.h-.03,z:pz,scale:1.1+r*.9,turn:r*7});
+      }
+      return cover;
     }
+    yield;
     group.add(flora.boulders(rocks));
     const {near, far, trunks: footprints}=flora.tile(plants);
     near.visible=false;
@@ -101,13 +144,29 @@ export async function initWorld(ctx){
     const tile={
       ix, iz, group, surface, resolution, near, far,
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
-      updateCover:createCoverCells(group,cover,flora.cover),
+      updateCover:createDeferredCover(ix*TILE, iz*TILE, TILE, group, sampleCover, flora.cover),
       removeTrunks:trunks.add(footprints),
     };
     updateTileDetail(tile);
     group.name='Terrain '+key;
     scene.add(group);
     chunks.set(key,tile);
+  }
+  function drain(work) {
+    let step;
+    do { step = work.next(); } while (!step.done);
+    return step.value;
+  }
+  function stream() {
+    const job = jobs[0];
+    if (!job) return;
+    job.work ??= build(job);
+    // Never defer missing ground directly beneath a teleported player.
+    const urgent = job.distance === 0 && !chunks.has(job.ix + ',' + job.iz);
+    const end = performance.now() + 3;
+    do {
+      if (job.work.next().done) { jobs.shift(); break; }
+    } while (urgent || performance.now() < end);
   }
   function unload(tile) {
     tile.removeTrunks();
@@ -153,9 +212,9 @@ export async function initWorld(ctx){
   // Ocean extends beyond the entire continent; land clips the surface naturally.
   // Sea and marsh pool are Biome Triad water; the sea takes the look of the realm the player stands in.
   const water=realmWater(ctx);
-  const architecture=buildSanctuaries(ctx);
+  const architecture=buildSanctuaries(ctx, { stream: true });
   // Coarse continent underlay closes the horizon while near tiles stream in.
-  const horizon=terrain(0,0,5800,low?64:medium?96:128);horizon.position.y=-1.8;horizon.name='Continuous distant continent';scene.add(horizon);
+  const horizon=drain(terrain(0,0,5800,low?64:medium?96:128));horizon.position.y=-1.8;horizon.name='Continuous distant continent';scene.add(horizon);
   // Each realm's ambient wildlife, from its Biome Triad world (scenery only: no collision, no targeting, no simulation).
   const creatures=createRealmCreatures(ctx);
   let t=0;
@@ -173,18 +232,20 @@ export async function initWorld(ctx){
     if(playerPosition||(!cell&&target))focus(target.x,target.z);
     updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
     // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.
-    if(jobs.length)build(jobs.shift());
+    stream();
     landmarks.update(dt,focusX,focusZ);
     water.update(Math.min(dt,.1),regionAt(focusX,focusZ).biome,target);
     creatures.update(dt,target);
   }
-  async function ready(x=focusX,z=focusZ) {
+  async function ready(x=focusX,z=focusZ,{nearOnly=false}={}) {
     if(disposed)return false;
     focus(x,z);
     updateView(focusX,focusZ);
     const requestedCell=cell;
     for(let n=0;n<9&&jobs.length&&cell===requestedCell&&!disposed;n++){
-      build(jobs.shift());
+      if (nearOnly && jobs[0].phase !== 0) break;
+      const job = jobs.shift();
+      drain(job.work ?? build(job));
       if(n%2===1)await new Promise(resolve=>setTimeout(resolve,0));
     }
     return !disposed&&cell===requestedCell;

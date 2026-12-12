@@ -211,9 +211,11 @@ const RIME_FRAGMENT = /* glsl */ `
     float glint = dot0 * step(0.72, sh) * (catchL * 2.0 + twinkle) * max(frost, ferns) * uSparkle;
 
     /* --- colour --- */
-    vec3 col = mix(uColorDeep, uColorB, frost);
-    col = mix(col, uColorA * uGlow, clamp(ferns + arms, 0.0, 1.0));
-    col += uColorFront * band * uFrontGlow;
+    vec3 col = mix(uColorDeep, uColorB, frost * 0.72);
+    col = mix(col, uColorA * uGlow, clamp(ferns * 0.58 + arms * 0.85, 0.0, 1.0));
+    // Blue ice below the rime gives the standing needles a readable silhouette.
+    col *= mix(vec3(0.32, 0.52, 0.70), vec3(0.78, 0.88, 0.97), arms);
+    col += uColorFront * band * uFrontGlow * 0.71;
     col += uColorSparkle * glint;
     float a = max(frost * uOpacity, max(ferns, arms) * 0.95);
     a = max(a, band * 0.9);
@@ -475,7 +477,10 @@ const ICE_FRAGMENT = /* glsl */ `
     // Light gathered at the base, glowing up through the crystal.
     float base = exp(-max(vLocal.y, 0.0) * 2.2) * uGlow * (1.0 + vIce.x);
 
-    vec3 col = body * lambert + uColorA * (fres + spec + cracks * 0.8) + env + uColorB * base;
+    // Let thick faces absorb light; keep thin edges and isolated fractures bright.
+    float transmission = 0.36 + 0.44 * (1.0 - facing) + 0.20 * vLocal.y;
+    vec3 col = body * lambert + uColorA * (fres * 0.72 + spec + cracks * 0.6)
+      + env * transmission + mix(uColorDeep, uColorB, transmission) * base * 0.62;
 
     // Breaking: dissolves on a noise threshold, the broken edge flaring white.
     float crack = vIce.y;
@@ -483,6 +488,7 @@ const ICE_FRAGMENT = /* glsl */ `
     float keep = crack <= 0.0 ? 1.0 : step(crack * 1.05, dn);
     float edge = crack <= 0.0 ? 0.0 : (1.0 - smoothstep(crack * 1.05, crack * 1.05 + 0.08, dn)) * keep;
     if (keep < 0.5) discard;
+    col *= mix(vec3(0.42, 0.66, 0.87), vec3(1.0), clamp(spec + fres * 0.44, 0.0, 1.0));
     col += uColorA * edge * 4.0;
 
     float a = clamp(uOpacity * (0.72 + 0.28 * clamp(fres, 0.0, 1.0)) + cracks * 0.2, 0.0, 1.0) * uFade;

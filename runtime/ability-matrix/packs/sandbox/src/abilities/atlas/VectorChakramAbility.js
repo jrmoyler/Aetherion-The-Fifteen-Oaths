@@ -20,6 +20,8 @@ import { DecalType } from '../../effects/GroundDecals.js';
 import { BurstMode } from '../../effects/BurstSphere.js';
 import { LAYER } from '../../core/Layers.js';
 import { frame } from '../../core/FrameUniforms.js';
+import { createMotionRig } from '../motion/MotionKit.js';
+import { motionSpec } from '../motion/MotionBind.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, Easing } from '../../utils/math.js';
@@ -213,6 +215,11 @@ export class VectorChakramAbility extends Ability {
     this.warp.visible = false;
     this.group.add(this.warp);
 
+    /* ---- motion identity: speed streaks off the blade + afterimage chain ---- */
+    this.motion = createMotionRig({ ghostSource: this.disc, ghosts: 7, streaks: 44 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
+
     /* ---- per-throw state, preallocated ---- */
     this._banks = [];
     for (let i = 0; i < MAX_BANKS; i++) this._banks.push({ point: new Vector3(), dummy: null, age: 0 });
@@ -357,6 +364,7 @@ export class VectorChakramAbility extends Ability {
   /* ------------------------------------------------------------------ */
 
   onSpawn() {
+    this.motion.reset();
     this._flight = Flight.WINDUP;
     this._reported = false;
     this._bankIndex = 0;
@@ -953,6 +961,41 @@ export class VectorChakramAbility extends Ability {
     this._cutThrough();
     this._place(dt);
     this._updateSigils();
+    this._motionLayer();
+  }
+
+  _motionLayer() {
+    const c = settings.chakram;
+    const g = settings.global;
+    const ms = this._ms;
+    ms.ramp[0] = c.colorFlash;
+    ms.ramp[1] = c.colorShockA;
+    ms.ramp[2] = c.colorShockB;
+    ms.ramp[3] = c.colorSigilChar;
+    ms.glow = g.glow;
+    ms.opacity = g.opacity;
+    const live = this._flight !== Flight.WINDUP && this._flight !== Flight.CAUGHT;
+    const sk = ms.streak;
+    sk.on = live;
+    sk.strength = 1;
+    sk.follow = true;
+    sk.point = this.position;
+    sk.orbit = null;
+    sk.flat = true;
+    sk.len = 3.8;
+    sk.spread = 0.9;
+    sk.width = 0.05;
+    sk.rise = 0.35;
+    sk.minSpeed = 2;
+    sk.maxSpeed = 11;
+    const gh = ms.ghost;
+    gh.on = live;
+    gh.strength = 0.85;
+    gh.interval = 0.035;
+    gh.life = 0.36;
+    ms.skid.on = false;
+    ms.skid2.on = false;
+    this.motion.update(frame.uDelta.value, ms);
   }
 
   /* ------------------------------------------------------------------ */
@@ -971,6 +1014,7 @@ export class VectorChakramAbility extends Ability {
   }
 
   onDestroy() {
+    this.motion.hide();
     this.disc.visible = false;
     this.smear.visible = false;
     this.trailMesh.visible = false;
@@ -1000,6 +1044,7 @@ export class VectorChakramAbility extends Ability {
     this.pathMaterial.dispose();
     for (const sigil of this.sigils) sigil.material.dispose();
     this.warpMaterial.dispose();
+    this.motion.dispose();
     super.dispose();
   }
 }

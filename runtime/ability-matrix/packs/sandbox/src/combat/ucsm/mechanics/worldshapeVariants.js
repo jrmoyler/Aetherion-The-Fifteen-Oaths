@@ -23,6 +23,9 @@
  *    cast direction.
  *  - `style` — which rig `worldshapeVisuals` sculpts.
  */
+// Existing floodplain foam elevation in arena metres, shared with the solver.
+export const FLOOD_SURFACE_HEIGHT = 0.105;
+
 const variant = (slug, name, element, settings) => Object.freeze({
   uid: `mechanics/worldshape/${slug}`,
   family: 'worldshape',
@@ -62,3 +65,32 @@ export const WORLDSHAPE_VARIANTS = Object.freeze([
     ridges: [[-2.2, -1.6, 0.65], [2.2, -1.6, 0.65], [-2.2, 1.6, 0.65], [2.2, 1.6, 0.65]], style: 'glass'
   })
 ]);
+
+/** Local right/forward offsets shared by placement checks and aiming. */
+export function worldshapeRidgeLayout(spec) {
+  return spec.ridges ?? [-2.6, 0, 2.6].map(right => [right, 0, spec.ridgeRadius]);
+}
+
+/** Length of the horizontal movement segment submerged in the circular field. */
+export function submergedDistance(from, toX, toZ, center, radius) {
+  const dx = toX - from[0], dz = toZ - from[2];
+  const length = Math.hypot(dx, dz);
+  if (!length) return 0;
+  const x = center[0] - from[0], z = center[2] - from[2];
+  const along = (x * dx + z * dz) / length;
+  const across = (x * dz - z * dx) / length;
+  if (Math.abs(across) >= radius) return 0;
+  const halfChord = Math.sqrt(radius * radius - across * across);
+  return Math.max(0, Math.min(length, along + halfChord) - Math.max(0, along - halfChord));
+}
+
+export function worldshapeHint(spec) {
+  if (spec.detail) return spec.detail + " The field lasts " + spec.life + " s.";
+  const life = `The field lasts ${spec.life} s.`;
+  if (spec.current)
+    return `Aim the chevrons downstream. Moving through water carries actors along the current. ${life}`;
+  const cover = `Place ${worldshapeRidgeLayout(spec).length} ridges on clear ground to block movement and line attacks.`;
+  if (spec.pulse)
+    return `${cover} ${spec.element[0].toUpperCase() + spec.element.slice(1)} pulses every ${spec.pulse} s. ${life}`;
+  return `${cover} The center rises into a walkable ramp. ${life}`;
+}

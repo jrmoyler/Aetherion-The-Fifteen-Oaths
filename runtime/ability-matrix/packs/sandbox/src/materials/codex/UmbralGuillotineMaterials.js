@@ -94,7 +94,7 @@ const BLADE_FRAGMENT = /* glsl */ `
 
     // Obsidian with a slow violet bruise moving through it.
     float n = fbm3(vec3(p * uNoiseScale, uTime * 0.25 + uSeed));
-    vec3 col = uColorBody + uColorBruise * smoothstep(0.1, 0.8, n * 0.5 + 0.5) * uBruise;
+    vec3 col = uColorBody * (0.75 + 0.25 * across) + uColorBruise * smoothstep(0.1, 0.8, n * 0.5 + 0.5) * uBruise;
 
     // The temper line, wavering a little way in from the edge.
     float hamonAt = 0.11 + 0.025 * sin(atan(p.x, R - p.y) * 18.0 + n * 2.0);
@@ -104,10 +104,12 @@ const BLADE_FRAGMENT = /* glsl */ `
     // The horns burn hotter.
     float horn = smoothstep(0.75, 0.98, abs(p.x)) * smoothstep(0.9, 1.25, p.y);
 
-    col += uColorEdge * (edge * uEdgeGlow + horn * uEdgeGlow * 0.5) * (1.0 + uPulse * 2.0);
-    col += uColorRim * hamon * uHamonGlow * (0.6 + 0.4 * sin(uTime * 4.0 - p.x * 6.0));
-    col += uColorRim * fres * uRimGlow;
-    col += uColorRim * uPulse * 1.5 * (1.0 - across);
+    // Light-eating: the blade stays ink-black; only a thin violet rim and a hairline edge catch light.
+    col *= 0.55;
+    col += uColorEdge * (pow(edge, 2.2) * uEdgeGlow * 0.55 + horn * uEdgeGlow * 0.18) * (1.0 + uPulse * 1.2);
+    col += uColorRim * hamon * uHamonGlow * 0.18 * (0.6 + 0.4 * sin(uTime * 4.0 - p.x * 6.0));
+    col += uColorRim * fres * uRimGlow * 0.55;
+    col += uColorRim * uPulse * 0.45 * (1.0 - across);
 
     // Forms and goes on noise, edge last to go.
     if (uDissolve > 0.0) {
@@ -377,8 +379,9 @@ const SMEAR_FRAGMENT = /* glsl */ `
     float m = (edgeTrack + body) * tail * tail * streak * uStrength;
     m *= smoothstep(0.0, 0.06, vSm.x + 0.02) * smoothstep(0.0, 0.15, vSm.y);
     if (m < 0.003) discard;
-    vec3 col = mix(uColorB, uColorA, edgeTrack * tail);
-    gl_FragColor = vec4(col * m * uGlow * uGlobalGlow, clamp(m, 0.0, 1.0));
+    // Smoke, not light: a black swath with only the edge's track faintly violet.
+    vec3 col = mix(vec3(0.012, 0.006, 0.03), uColorA * 0.55, clamp(edgeTrack * tail * 1.4, 0.0, 1.0));
+    gl_FragColor = vec4(col, clamp(m * 1.7 + edgeTrack * tail * 0.2, 0.0, 0.92));
   }
 `;
 
@@ -388,7 +391,7 @@ export function createSmearMaterial() {
     transparent: true,
     depthWrite: false,
     depthTest: true,
-    blending: AdditiveBlending,
+    blending: NormalBlending,
     side: DoubleSide,
     toneMapped: false,
     uniforms: sharedUniforms({

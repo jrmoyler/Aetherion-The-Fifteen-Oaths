@@ -1,15 +1,24 @@
-import { Mesh, PlaneGeometry, Vector3 } from 'three';
+import { InstancedMesh, Matrix4, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { attachRadiance } from '../light/LightRadiance.js';
+import { paintLatticeFlare } from '../light/choreographies.js';
 import { DetailLayer } from './DetailLayer.js';
 import { RigHero } from './RigHero.js';
 import { createSpellBodyGeometry } from './PureBodyGeometries.js';
 import { createLatticeFlarePieceGeometry, createLatticeFlareHeroGeometry } from '../../assets/codex/LatticeFlareGeometry.js';
 import {
+  createLatticeFlareColumnGeometry,
+  createLatticeFlareBladeGeometry,
+  createLatticeFlareStrutGeometry
+} from '../../assets/codex/LatticeFlareSignatureGeometry.js';
+import {
   createLatticeFlareBodyMaterial,
   createLatticeFlareLensMaterial,
   createLatticeFlareGroundMaterial,
   createLatticeFlareVoiceMaterial,
-  createLatticeFlareDetailMaterial
+  createLatticeFlareDetailMaterial,
+  createLatticeFlareGiltMaterial,
+  createLatticeFlareFloorMaterial
 } from '../../materials/codex/LatticeFlareMaterials.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
@@ -43,6 +52,28 @@ const _end = new Vector3();
 const _focus = new Vector3();
 const _body = new Vector3();
 const _up = new Vector3(0, 1, 0);
+const _m = new Matrix4();
+const _s = new Vector3();
+const _a = new Vector3();
+const _b = new Vector3();
+const _x = new Vector3();
+const _y = new Vector3();
+const _z = new Vector3();
+const _radial = new Vector3();
+const TAU = Math.PI * 2;
+
+/** Posts the ring can stand (the `latticeColumns` slider is clamped to it). */
+const MAX_POSTS = 12;
+/** Petals a crown can carry. */
+const MAX_BLADES = 8;
+/** Small posts that can spring along the floor in travel. */
+const MAX_STAKES = 12;
+
+/** Stable 0..1 dice from a seed and an index. */
+function dice(seed, i, k) {
+  const h = Math.sin(seed * 91.7 + i * 12.9898 + k * 78.233) * 43758.5453;
+  return h - Math.floor(h);
+}
 
 /** Felled bodies one cast can keep marked at once. */
 const MAX_MARKS = 12;
@@ -72,6 +103,31 @@ const MAX_MARKS = 12;
  *      element's look over `markTime` and it sheds motes for `markLife`.
  *
  * The cast leaves the fist in a flare of sparks (`handFlare`, `handSparks`).
+ *
+ * ## The lattice (upgrade pass — the cast's own silhouette)
+ *
+ * The template body, voice, wire-tower rig, pieces, field and lens are off by
+ * default (their opacity / count keys are 0). The spell's noun is now a real
+ * lattice of gilt posts that stands up and blooms:
+ *
+ *  - **travel** — small gilt posts (`stakeCount`) spring up out of the floor
+ *    one after another along the line from the hand to the circle, flare and
+ *    sink; inside the circle the post tips and a faint pool of light show.
+ *  - **impact** — `latticeColumns` faceted gilt posts
+ *    (`createLatticeFlareColumnGeometry`, lit dark gilt with light running
+ *    inside, `LAYER.WORLD`, shadows) stand round the circle at `latticeRing`;
+ *    cross-braced bars (`createLatticeFlareStrutGeometry`) lock between them
+ *    bay by bay and a top ring closes the lattice. Then every post's crown of
+ *    flare petals (`createLatticeFlareBladeGeometry`) bursts open, throwing
+ *    sparks, while a band of light rolls out across the pool.
+ *  - **linger — the bloom** — the whole lattice leans outward (`bloomLean`),
+ *    the open crowns turn and shed motes, and the light drains down the posts
+ *    from the tip (`drainTime`), cooling the pool from gold to deep amber.
+ *  - **exit** — from `sinkFrom` the petals fold and the lattice sinks back into
+ *    the floor; the pool breaks up from the rim and the scorch stays.
+ *
+ * All placement is derived from `zoneRadius` each frame. The dark gilt carries
+ * the mass; the gold runs inside it and only the joints go white.
  *
  * Every metre, rate and colour is read from `settings.latticeflare` each frame.
  * A cast only captures a seed and an integrated spin.
@@ -103,6 +159,7 @@ export class LatticeFlareAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createLatticeFlareHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.radiance = attachRadiance(this, paintLatticeFlare);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -151,6 +208,261 @@ export class LatticeFlareAbility extends Ability {
     this._marks = Array.from({ length: MAX_MARKS }, () => ({ dummy: null, time: 0, emitter: new RateEmitter() }));
     this._markCount = 0;
     this._look = { color: '#000000', rimColor: '#000000', rimEmissive: 0, edgeColor: '#000000', edgeEmissive: 0, edgeWidth: 0 };
+
+    // The lattice and its floor — the cast's own hero (see the class comment).
+    this.postGeometry = createLatticeFlareColumnGeometry();
+    this.bladeGeometry = createLatticeFlareBladeGeometry();
+    this.strutGeometry = createLatticeFlareStrutGeometry();
+    this.postMaterial = createLatticeFlareGiltMaterial();
+    this.bladeMaterial = createLatticeFlareGiltMaterial();
+    this.strutMaterial = createLatticeFlareGiltMaterial();
+    this.stakeMaterial = createLatticeFlareGiltMaterial();
+    this.posts = new InstancedMesh(this.postGeometry, this.postMaterial, MAX_POSTS);
+    this.blades = new InstancedMesh(this.bladeGeometry, this.bladeMaterial, MAX_POSTS * MAX_BLADES);
+    this.struts = new InstancedMesh(this.strutGeometry, this.strutMaterial, MAX_POSTS * 3);
+    this.stakes = new InstancedMesh(this.postGeometry, this.stakeMaterial, MAX_STAKES);
+    for (const m of [this.posts, this.blades, this.struts, this.stakes]) {
+      m.count = 0;
+      m.layers.set(LAYER.WORLD);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.frustumCulled = false;
+      m.visible = false;
+      this.group.add(m);
+    }
+    this.floorGeometry = new PlaneGeometry(2, 2, 1, 1);
+    this.floorMaterial = createLatticeFlareFloorMaterial();
+    this.floor = this._mesh(this.floorGeometry, this.floorMaterial, LAYER.VFX, 2);
+    this.floor.rotation.x = -Math.PI / 2;
+    this._since = -1;
+    this._bloomed = false;
+    this._stakeAge = new Float32Array(MAX_STAKES).fill(-1);
+    // Per-post pose this frame: foot, axis and height (struts and crowns hang off them).
+    this._foot = Array.from({ length: MAX_POSTS }, () => new Vector3());
+    this._axis = Array.from({ length: MAX_POSTS }, () => new Vector3(0, 1, 0));
+    this._tall = new Float32Array(MAX_POSTS);
+    this.crownEmitter = new RateEmitter();
+  }
+
+  /** How far the bloom's drain has gone, 0..1 (eased), from the beat's own clock. */
+  _drainT() {
+    if (this._since < 0) return 0;
+    const c = settings[ID];
+    const x = saturate(this._since / Math.max(0.05, c.drainTime * settings.global.lifetime));
+    return 0.5 - 0.5 * Math.cos(Math.PI * x);
+  }
+
+  /** Point `f` (0..1) up post `i` as posed this frame. */
+  _postPoint(i, f, out) {
+    return out.copy(this._foot[i]).addScaledVector(this._axis[i], this._tall[i] * f);
+  }
+
+  /**
+   * Pose the posts, bars, crowns, travel stakes and the pool this frame.
+   * Presentation only: hits are the template's, untouched.
+   *
+   * @param {number} dt
+   * @param {number} fadeT -1 in travel; the onFade clock (0..2) after the beat
+   */
+  _lattice(dt, fadeT) {
+    const c = settings[ID];
+    const g = settings.global;
+    const R = Math.max(0.2, c.zoneRadius);
+    this.pointAt(1, _focus);
+    const committed = fadeT >= 0;
+    if (committed) this._since += dt;
+    const since = Math.max(0, this._since);
+    const drain = this._drainT();
+    const sink = committed && fadeT > c.sinkFrom ? Easing.inCubic(saturate((fadeT - c.sinkFrom) / Math.max(0.05, 2 - c.sinkFrom))) : 0;
+    const flash = committed ? Math.exp(-since / 0.3) : 0;
+    const n = Math.max(0, Math.min(MAX_POSTS, Math.round(c.latticeColumns)));
+    const ring = R * c.latticeRing;
+    const fit = Math.min(1, c.heroMaxHeight / Math.max(0.1, c.columnHeight * (1 + c.columnVary * 0.5) + c.bladeLength));
+
+    // Posts round the circle.
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + this._seed;
+      _radial.set(Math.cos(ang), 0, Math.sin(ang));
+      const h = c.columnHeight * fit * (1 - c.columnVary * 0.5 + c.columnVary * dice(this._seed, i, 2));
+      let rise;
+      let lean = 0;
+      if (!committed) rise = c.columnTease * Easing.outCubic(saturate(this.u * 1.5 - dice(this._seed, i, 4) * 0.4));
+      else {
+        const local = since - i * c.columnStagger;
+        rise = c.columnTease + (1 - c.columnTease) * Easing.outBack(saturate(local / Math.max(0.02, c.columnRise)));
+        lean = c.bloomLean * Easing.outCubic(saturate((since - c.bloomDelay) / Math.max(0.05, c.drainTime * g.lifetime * 0.7)));
+      }
+      const foot = this._foot[i].copy(_focus).addScaledVector(_radial, ring);
+      foot.y = -h * (1 - rise) - sink * (h + 0.5);
+      // Lean outward: the axis tips from up toward the radial.
+      this._axis[i].set(_radial.x * Math.sin(lean), Math.cos(lean), _radial.z * Math.sin(lean));
+      this._tall[i] = h;
+      _y.copy(this._axis[i]);
+      _z.copy(_radial).addScaledVector(_y, -_radial.dot(_y)).normalize();
+      _x.crossVectors(_y, _z);
+      const w = c.columnWidth * (0.9 + 0.2 * dice(this._seed, i, 3));
+      _m.makeBasis(_x, _y, _z).scale(_s.set(w, h, w)).setPosition(foot);
+      this.posts.setMatrixAt(i, _m);
+    }
+    this.posts.count = n;
+    this.posts.instanceMatrix.needsUpdate = true;
+    const standing = n > 0 && (committed || this.u > 0.02) && sink < 0.999;
+    this.posts.visible = standing;
+    const heat = (committed ? 1 + c.latticeFlash * flash : 0.5) * (1 - sink * 0.5);
+    this.postMaterial.userData.sync(committed ? 1 - c.drainLight * drain : 1, heat);
+
+    // Bars: two cross-braces and a top ring per bay, locking in after their posts stand.
+    let k = 0;
+    if (committed && n > 1) {
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const lock = Easing.outCubic(saturate((since - (i + 1) * c.columnStagger - c.columnRise - c.strutDelay) / 0.16));
+        if (lock <= 0.001) continue;
+        for (let b = 0; b < 3; b++) {
+          const f0 = b === 0 ? c.strutLow : c.strutHigh;
+          const f1 = b === 1 ? c.strutLow : c.strutHigh;
+          this._postPoint(i, f0, _a);
+          this._postPoint(j, f1, _b);
+          _y.subVectors(_b, _a);
+          const len = _y.length() * lock;
+          if (len < 0.01) continue;
+          _y.normalize();
+          _z.copy(_a).sub(_focus).setY(0);
+          _z.addScaledVector(_y, -_z.dot(_y));
+          if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1);
+          _z.normalize();
+          _x.crossVectors(_y, _z);
+          _m.makeBasis(_x, _y, _z).scale(_s.set(c.strutWidth, len, c.strutWidth)).setPosition(_a);
+          this.struts.setMatrixAt(k++, _m);
+        }
+      }
+    }
+    this.struts.count = k;
+    this.struts.instanceMatrix.needsUpdate = true;
+    this.struts.visible = k > 0 && sink < 0.999;
+    this.strutMaterial.userData.sync(committed ? 1 - c.drainLight * drain * 0.8 : 1, heat * 0.85);
+
+    // Crowns: petals hinged at each post top, a closed bud until the bloom bursts them open.
+    const blades = Math.max(0, Math.min(MAX_BLADES, Math.round(c.bloomBlades)));
+    let q = 0;
+    for (let i = 0; i < n && blades > 0; i++) {
+      const open = committed ? Easing.outBack(saturate((since - c.bloomDelay - i * c.columnStagger) / Math.max(0.02, c.bloomTime))) : 0;
+      const theta = (0.14 + (c.bloomAngle - 0.14) * open) * (1 - 0.7 * sink);
+      const spin = this._seed * 3 + i + (committed ? c.bloomSpin * g.animationSpeed * Math.max(0, since - c.bloomDelay) : 0);
+      this._postPoint(i, 0.95, _a);
+      const L = c.bladeLength * fit * (committed ? 0.75 + 0.25 * open : 0.6) * (1 - sink * 0.5);
+      for (let b = 0; b < blades; b++) {
+        const phi = (b / blades) * TAU + spin;
+        // The petal's outward direction, square to the post's axis.
+        _radial.set(Math.cos(phi), 0, Math.sin(phi));
+        _radial.addScaledVector(this._axis[i], -_radial.dot(this._axis[i])).normalize();
+        _y.copy(this._axis[i]).multiplyScalar(Math.cos(theta)).addScaledVector(_radial, Math.sin(theta)).normalize();
+        _z.copy(_radial).addScaledVector(_y, -_radial.dot(_y)).normalize();
+        _x.crossVectors(_y, _z);
+        const wide = c.bladeWidth * (0.9 + 0.2 * dice(this._seed, i * 8 + b, 6));
+        _m.makeBasis(_x, _y, _z).scale(_s.set(wide, L, wide)).setPosition(_a);
+        this.blades.setMatrixAt(q++, _m);
+      }
+    }
+    this.blades.count = q;
+    this.blades.instanceMatrix.needsUpdate = true;
+    this.blades.visible = standing && q > 0;
+    // The petals keep their light longest: they drain last.
+    this.bladeMaterial.userData.sync(committed ? 1 - c.drainLight * drain * 0.55 : 1, (committed ? 1 + c.latticeFlash * 1.5 * flash : 0.6) * (1 - sink * 0.5));
+
+    // Travel stakes: small posts springing up along the line from the hand to the circle.
+    const stakes = Math.max(0, Math.min(MAX_STAKES, Math.round(c.stakeCount)));
+    const start = Math.min(c.handForward + c.stakeStart, this.length * 0.5);
+    const end = Math.max(start + 0.1, this.length - R * 1.05);
+    let sCount = 0;
+    for (let i = 0; i < stakes; i++) {
+      const d = stakes > 1 ? start + ((end - start) * i) / (stakes - 1) : start;
+      if (this._stakeAge[i] < 0 && this.front >= d) {
+        this._stakeAge[i] = 0;
+        this._stakeSpark(d);
+      } else if (this._stakeAge[i] >= 0) this._stakeAge[i] += dt;
+      const t = this._stakeAge[i];
+      if (t < 0) continue;
+      const up = Easing.outBack(saturate(t / 0.12)) * (1 - Easing.inCubic(saturate((t - c.stakeLife) / 0.25)));
+      if (up <= 0.001) continue;
+      const h = c.stakeHeight * (0.8 + 0.4 * dice(this._seed, i, 9));
+      this.pointAt(d / Math.max(0.1, this.length), _a);
+      // Stakes stand in two staggered files either side of the line (a lattice fence), never on the aim itself.
+      _a.addScaledVector(this.side, (i % 2 === 0 ? 1 : -1) * c.stakeSide * (0.85 + 0.3 * dice(this._seed, i, 10)));
+      _a.y = -h * (1 - up);
+      _y.copy(this.direction).multiplyScalar(0.18).add(_up).normalize();
+      _z.copy(this.side);
+      _x.crossVectors(_y, _z);
+      _m.makeBasis(_x, _y, _z).scale(_s.set(c.columnWidth * 0.75, h, c.columnWidth * 0.75)).setPosition(_a);
+      this.stakes.setMatrixAt(sCount++, _m);
+    }
+    this.stakes.count = sCount;
+    this.stakes.instanceMatrix.needsUpdate = true;
+    this.stakes.visible = sCount > 0;
+    this.stakeMaterial.userData.sync(1, 1.1);
+
+    // The pool of light on the circle.
+    let reach;
+    let erode = 0;
+    let wave = 0;
+    let fheat;
+    if (!committed) {
+      reach = c.floorTelegraph * Easing.outCubic(saturate(this.u * 1.3 - 0.2));
+      fheat = 0.45;
+    } else {
+      reach = Math.max(c.floorTelegraph, Easing.outCubic(saturate(since / Math.max(0.05, c.groundLand))));
+      wave = saturate((since - c.bloomDelay) / Math.max(0.05, c.floorWave)) * 1.3;
+      fheat = (0.95 + 0.35 * flash) * (1 - 0.4 * drain) * (1 - sink * 0.4);
+      erode = fadeT > 1.7 ? saturate((fadeT - 1.7) / 0.3) : 0;
+    }
+    this.floor.position.copy(_focus).setY(0.03);
+    this.floor.scale.set(R * c.floorReach, R * c.floorReach, 1);
+    this.floorMaterial.userData.sync(this._seed, reach, fheat, wave, erode, c.latticeRing / Math.max(0.2, c.floorReach));
+    this.floor.visible = c.floorOpacity > 0.01 && reach > 0.01 && erode < 0.99;
+  }
+
+  /** A stake springs: a spray of sparks up off its foot. */
+  _stakeSpark(d) {
+    const c = settings[ID];
+    const n = Math.round(c.handSparks * 0.25 * settings.global.particleCount);
+    if (n <= 0) return;
+    this.pointAt(d / Math.max(0.1, this.length), _pos).setY(0.2);
+    _dir.copy(this.direction).multiplyScalar(0.3).add(_up).normalize();
+    this._fillEmit(_pos, 0.15, _dir, c.streakSpeed * 0.8, 0.45, 0.06, c.streakLife, 2);
+    this.streaks.emit(n, _emit);
+  }
+
+  /** The crowns burst: sparks thrown out and up off every post top. */
+  _bloomBurst() {
+    const c = settings[ID];
+    const g = settings.global;
+    const n = Math.max(0, Math.min(MAX_POSTS, Math.round(c.latticeColumns)));
+    const per = Math.round(c.bloomSparks * g.particleCount * g.explosionIntensity);
+    if (per <= 0) return;
+    this.pointAt(1, _focus);
+    for (let i = 0; i < n; i++) {
+      this._postPoint(i, 0.98, _pos);
+      _dir.copy(_pos).sub(_focus).setY(0).normalize().multiplyScalar(0.8).add(_up).normalize();
+      this._fillEmit(_pos, 0.2, _dir, c.streakSpeed * 1.1, 0.75, 0.07, c.streakLife * 1.3, 2);
+      this.streaks.emit(per, _emit);
+    }
+  }
+
+  /** Motes shed off the open crowns through the linger. */
+  _crownMotes(dt, strength) {
+    const c = settings[ID];
+    const g = settings.global;
+    const n = Math.round(this.crownEmitter.tick(dt, c.crownMotes * strength) * g.particleCount);
+    const posts = this.posts.count;
+    if (n <= 0 || posts === 0) return;
+    for (let k = 0; k < n; k++) {
+      const i = Math.floor(Math.random() * posts);
+      this._postPoint(i, 1, _pos);
+      _pos.y += c.bladeLength * 0.4;
+      _dir.set((Math.random() - 0.5) * 0.8, 1, (Math.random() - 0.5) * 0.8);
+      this._fillEmit(_pos, c.bladeLength * 0.5, _dir, c.moteSpeed, 0.6, 0.08, c.moteLife, 1);
+      this.motes.emit(1, _emit);
+    }
   }
 
   _mesh(geometry, material, layer, order) {
@@ -227,10 +539,20 @@ export class LatticeFlareAbility extends Ability {
     this.detail.reseed(this._seed);
     this.detail.hide();
     this.rig.hide();
+    this.radiance.hide();
     this.body.visible = false;
     this.voice.visible = false;
     this.lens.visible = false;
     this.ground.visible = false;
+    this._since = -1;
+    this._bloomed = false;
+    this._stakeAge.fill(-1);
+    this.crownEmitter.reset();
+    for (const m of [this.posts, this.blades, this.struts, this.stakes]) {
+      m.count = 0;
+      m.visible = false;
+    }
+    this.floor.visible = false;
     this._releaseMarks();
     this._palette();
     this._hand();
@@ -357,13 +679,14 @@ export class LatticeFlareAbility extends Ability {
     this.voiceMaterial.userData.sync(st);
     this.detailMaterial.userData.sync(st);
     this.heroMaterial.userData.sync(st);
+    this.radiance.update(st, c, g);
     this.detail.update(TWIST, ZONE, st, c, this.age);
     this.rig.update(st, c, this.age);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
-    this.body.visible = show;
-    this.voice.visible = show;
+    this.body.visible = show && c.bodyOpacity > 0.01;
+    this.voice.visible = show && c.voiceOpacity > 0.01;
     this.lens.visible = show && c.lensWarp > 0.01;
-    this.ground.visible = st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
+    this.ground.visible = c.groundOpacity > 0.01 && st.erode < 0.99 && (st.land > 0.001 || st.pre > 0.01);
     this.position.copy(_focus);
     this.position.y = c.height * 0.45;
   }
@@ -747,6 +1070,7 @@ export class LatticeFlareAbility extends Ability {
     this._pose(false, 0);
     this._palette();
     this._shed(dt, 0.35 + 0.65 * this._state.grow);
+    this._lattice(dt, -1);
     if (WHEN === 'travel' || WHEN === 'part' || WHEN === 'late') this._strike(false);
     this._updateMarks(dt);
     this.ctx.shake.rumble(0.035 * c.impactShake * g.cameraShake, dt);
@@ -754,6 +1078,7 @@ export class LatticeFlareAbility extends Ability {
 
   onImpact() {
     this._beat();
+    this._since = 0;
     if (WHEN === 'commit' || WHEN === 'part') this._strike(true);
   }
 
@@ -765,6 +1090,12 @@ export class LatticeFlareAbility extends Ability {
     this._pose(true, t);
     this._palette();
     this._shed(dt, fade * 0.7);
+    this._lattice(dt, t);
+    if (!this._bloomed && this._since >= c.bloomDelay) {
+      this._bloomed = true;
+      this._bloomBurst();
+    }
+    this._crownMotes(dt, this._bloomed && t < c.sinkFrom ? 1 : 0);
     if (WHEN === 'return') this._strike(false);
     if (!this._settled && t > c.aftershockAt) {
       this._settled = true;
@@ -788,9 +1119,22 @@ export class LatticeFlareAbility extends Ability {
     this.ground.visible = false;
     this.detail.hide();
     this.rig.hide();
+    this.radiance.hide();
+    for (const m of [this.posts, this.blades, this.struts, this.stakes]) m.visible = false;
+    this.floor.visible = false;
   }
 
   dispose() {
+    this.postGeometry.dispose();
+    this.bladeGeometry.dispose();
+    this.strutGeometry.dispose();
+    this.postMaterial.dispose();
+    this.bladeMaterial.dispose();
+    this.strutMaterial.dispose();
+    this.stakeMaterial.dispose();
+    this.floorGeometry.dispose();
+    this.floorMaterial.dispose();
+    for (const m of [this.posts, this.blades, this.struts, this.stakes]) m.dispose();
     this.detail.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();
@@ -802,6 +1146,7 @@ export class LatticeFlareAbility extends Ability {
     this.lensMaterial.dispose();
     this.groundMaterial.dispose();
     this.voiceMaterial.dispose();
+    this.radiance.dispose();
     super.dispose();
   }
 }
@@ -842,6 +1187,7 @@ export function buildEditor(gui, c, Editor) {
   const look = folder.addFolder('3 · Body');
   R(look, c, 'bodyOpacity', 0, 2, 0.01, 'opacity');
   R(look, c, 'bodyGlow', 0, 4, 0.01, 'body glow');
+  R(look, c, 'radiance', 0, 2, 0.01, 'radiance (light shafts)');
   R(look, c, 'edgeGlow', 0, 10, 0.05, 'edge glow');
   R(look, c, 'softFade', 0.01, 2, 0.01, 'soft fade (m)');
   R(look, c, 'bodyPulse', 0, 1, 0.01, 'pulse');
@@ -971,6 +1317,59 @@ export function buildEditor(gui, c, Editor) {
   mark.addColor(c, 'colorMarkEdge').name('edge');
   R(mark, c, 'markEdgeGlow', 0, 8, 0.05, 'edge glow');
   R(mark, c, 'markEdgeWidth', 0, 0.3, 0.005, 'edge width');
+
+  const lattice = folder.addFolder('14 · The lattice');
+  R(lattice, c, 'latticeColumns', 0, 12, 1, 'posts');
+  R(lattice, c, 'latticeRing', 0.2, 1.3, 0.01, 'ring (× circle)');
+  R(lattice, c, 'columnHeight', 0, 6, 0.05, 'post height (m)');
+  R(lattice, c, 'columnVary', 0, 1, 0.01, 'height jitter');
+  R(lattice, c, 'columnWidth', 0.2, 5, 0.05, 'post girth (× 0.1 m)');
+  R(lattice, c, 'columnTease', 0, 0.6, 0.01, 'tips before the beat');
+  R(lattice, c, 'columnRise', 0.02, 1.5, 0.01, 'stands in (s)');
+  R(lattice, c, 'columnStagger', 0, 0.2, 0.005, 'stagger (s)');
+  R(lattice, c, 'strutWidth', 0.02, 0.6, 0.005, 'bar width (m)');
+  R(lattice, c, 'strutLow', 0, 1, 0.01, 'braces lock low');
+  R(lattice, c, 'strutHigh', 0, 1, 0.01, 'braces lock high');
+  R(lattice, c, 'strutDelay', 0, 0.6, 0.01, 'bars lock after (s)');
+  R(lattice, c, 'bloomBlades', 0, 8, 1, 'petals per crown');
+  R(lattice, c, 'bladeLength', 0.1, 3, 0.05, 'petal length (m)');
+  R(lattice, c, 'bladeWidth', 0.2, 4, 0.05, 'petal width (× 0.2 m)');
+  R(lattice, c, 'bloomDelay', 0, 1, 0.01, 'bloom after the beat (s)');
+  R(lattice, c, 'bloomTime', 0.02, 1.5, 0.01, 'petals open in (s)');
+  R(lattice, c, 'bloomAngle', 0.1, 2.2, 0.01, 'petals open (rad)');
+  R(lattice, c, 'bloomSpin', -4, 4, 0.05, 'crown turn (rad/s)');
+  R(lattice, c, 'bloomLean', 0, 1, 0.01, 'lattice leans out (rad)');
+  R(lattice, c, 'bloomSparks', 0, 120, 1, 'sparks per crown');
+  R(lattice, c, 'crownMotes', 0, 300, 1, 'crown motes / s');
+  R(lattice, c, 'drainTime', 0.2, 5, 0.05, 'light drains over (s)');
+  R(lattice, c, 'drainLight', 0, 1, 0.01, 'light drained');
+  R(lattice, c, 'sinkFrom', 1, 1.95, 0.01, 'sinks from');
+  R(lattice, c, 'latticeGlow', 0, 6, 0.05, 'inner light');
+  R(lattice, c, 'latticeBase', 0, 1.5, 0.01, 'body glow (0 = joints only)');
+  R(lattice, c, 'latticeFlash', 0, 3, 0.05, 'flash on the beat');
+  R(lattice, c, 'latticeRim', 0, 3, 0.01, 'rim');
+  R(lattice, c, 'latticeRough', 0, 1, 0.01, 'roughness');
+  R(lattice, c, 'latticeMetal', 0, 1, 0.01, 'metalness');
+  lattice.addColor(c, 'colorLattice').name('gilt');
+  lattice.addColor(c, 'colorLatticeCore').name('light, core');
+  lattice.addColor(c, 'colorLatticeTint').name('light, pale');
+  lattice.addColor(c, 'colorLatticeBody').name('light, body');
+  lattice.addColor(c, 'colorLatticeDeep').name('light, deep');
+
+  const pool = folder.addFolder('15 · The pool and the stakes');
+  R(pool, c, 'floorOpacity', 0, 1.5, 0.01, 'pool opacity');
+  R(pool, c, 'floorReach', 0.2, 1.6, 0.01, 'pool (× circle)');
+  R(pool, c, 'floorTelegraph', 0, 1, 0.01, 'opens before the beat');
+  R(pool, c, 'floorGlow', 0, 4, 0.05, 'pool glow');
+  R(pool, c, 'floorLines', 0, 1.5, 0.01, 'etched lattice');
+  R(pool, c, 'floorCells', 0.5, 10, 0.1, 'lattice cells');
+  R(pool, c, 'floorWave', 0.05, 2, 0.01, 'bloom wave (s)');
+  pool.addColor(c, 'colorFloorVoid').name('burnt');
+  R(pool, c, 'stakeCount', 0, 12, 1, 'travel stakes');
+  R(pool, c, 'stakeHeight', 0.1, 4, 0.05, 'stake height (m)');
+  R(pool, c, 'stakeStart', 0, 4, 0.05, 'first past the hand (m)');
+  R(pool, c, 'stakeSide', 0, 3, 0.05, 'files either side (m)');
+  R(pool, c, 'stakeLife', 0.05, 2, 0.01, 'each stands for (s)');
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

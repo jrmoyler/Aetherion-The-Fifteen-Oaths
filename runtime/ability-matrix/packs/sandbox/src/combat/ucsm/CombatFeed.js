@@ -57,9 +57,12 @@ export class CombatFeed {
       const dots = `<span class="ucsm-dot" style="background:${ACCENT[a]}"></span><span class="ucsm-dot" style="background:${ACCENT[b]}"></span>`;
       const tier = TIER_LABEL[cue.tier ?? 4];
       const depth = cue.depth > 1 ? ` · chain ${cue.depth}` : '';
-      el.innerHTML = `${dots}<b>${cue.name}</b><small>${ELEMENT_LABEL[a]} → ${ELEMENT_LABEL[b]} · ${tier}${depth}${cue.kind === 'refused' ? ' · ' + cue.reason.split(' — ')[1] : ''}</small>`;
+      // Two live casts combined by the framework's CompositionLayer.
+      const composed = cue.composed ? ' · composed' : '';
+      if (cue.composed) el.dataset.composed = '1';
+      el.innerHTML = `${dots}<b>${cue.name}</b><small>${ELEMENT_LABEL[a]} → ${ELEMENT_LABEL[b]} · ${tier}${composed}${depth}${cue.kind === 'refused' ? ' · ' + cue.reason.split(' — ')[1] : ''}</small>`;
       this.root.appendChild(el);
-      this.lines.push({ el, age: 0 });
+      this.lines.push({ el, age: 0, name: cue.name, composed: !!cue.composed });
     }
     while (this.lines.length > MAX_LINES) this.lines.shift().el.remove();
     for (let i = this.lines.length - 1; i >= 0; i--) {

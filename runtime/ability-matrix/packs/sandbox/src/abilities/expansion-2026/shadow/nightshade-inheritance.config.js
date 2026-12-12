@@ -54,7 +54,7 @@ export default {
 
     /* --- palette --- */
     shadowColor: '#68409e', // the shade's body
-    edgeColor: '#c7a7ff', // veins, rims and the ribbon's edges
+    edgeColor: '#a58aff', // veins, rims and the ribbon's edges
     voidColor: '#120a1c', // the darkness the membranes and the pool sink toward
 
     /* ================================================================ */
@@ -137,7 +137,7 @@ export default {
     bellBreath: 0.2, // radians the bell opens on each hunger beat
     bellSpin: 0.12, // radians/second the bell turns
     bellSway: 0.04, // radians of idle sway
-    bellGlow: 1.6, // vein glow on the petals
+    bellGlow: 0.9, // vein glow on the petals
     bellWither: 0.7, // seconds the petals peel open and wither on release/exit
     missHold: 1.1, // seconds a bell stands at an empty circle before it withers
     petalRoughness: 0.32,
@@ -165,7 +165,7 @@ export default {
     tendrilGlow: 2.4,
 
     /* the four-stop shade ramp: pale core → lilac → violet body → void */
-    colorShadeA: '#f3eaff',
+    colorShadeA: '#b8a2ff',
     colorShadeB: '#c7a7ff',
     colorShadeC: '#7b45c9',
     colorShadeD: '#0b0612'

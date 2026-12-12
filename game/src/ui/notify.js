@@ -75,12 +75,18 @@ export function createNotify(ui) {
   const stage = h('div', { class: 'ae-moments', role: 'status', 'aria-live': 'assertive' });
   function enqueue(build, { front = false, ms = 2900 } = {}) {
     (front ? queue.unshift.bind(queue) : queue.push.bind(queue))({ build, ms });
-    if (!busy) next();
+    // Dialogue can arrive later in the same simulation batch as its reward.
+    if (!busy) { busy = true; queueMicrotask(next); }
   }
   let waited = 0;
   function next() {
     if (!queue.length) { busy = false; return; }
     busy = true;
+    // Dialogue owns the player's attention, including the final witness account.
+    if (ui.anyWindow?.()) {
+      setTimeout(next, 250);
+      return;
+    }
     // The region banner shares the upper third; let it finish first (bounded wait).
     const banner = stage.parentElement?.querySelector?.('.ae-banner:not([hidden])');
     if (banner && waited < 5000) { waited += 400; setTimeout(next, 400); return; }

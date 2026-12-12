@@ -1,6 +1,7 @@
 import { EXPANSION_CONFIGS, EXPANSION_ABILITIES } from './index.js';
 import { BATCH_B_CONFIGS, BATCH_B_ABILITIES } from './batch-b.js';
 import { BATCH_C } from './batch-c.js';
+import { FINAL_STANDARD } from './final-standard/index.js';
 import { BATCH_D } from './batch-d.js';
 import { DUAL_CANDIDATES } from './dual-pulse/index.js';
 import { EXPANSION_STATUS } from './status.js';
@@ -11,7 +12,8 @@ export const EXPANSION_CANDIDATES = Object.freeze([
   ...BATCH_B_ABILITIES.map((item, i) => ({ ...item, uid: BATCH_B_CONFIGS[i].uid, config: BATCH_B_CONFIGS[i] })),
   ...BATCH_C.map(({ uid, module }) => ({ ...module, uid })),
   ...BATCH_D.map(({ uid, module }) => ({ ...module, uid })),
-  ...DUAL_CANDIDATES
+  ...DUAL_CANDIDATES,
+  ...FINAL_STANDARD
 ]);
 
 /** Fail closed: every registered candidate needs one unique UID, ID, element and explicit status. */

@@ -160,10 +160,11 @@
   padding: 0;
 }
 
-/* HP: both bars across the top while a round is on, one over the wizard. */
+/* HP: both bars across the top while a round is on, one over the wizard.
+   On wide stages they sit under the lab dock's launcher row (ui/labDock.css). */
 .duel-hud {
   position: fixed;
-  top: 12px;
+  top: calc(max(10px, env(safe-area-inset-top)) + 48px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 28;
@@ -292,5 +293,99 @@
   }
   .duel-hp {
     width: 130px;
+  }
+}
+
+/* Inside the Ability Matrix page (?hud=0): the duel and Targets tabs stack under
+   the Combat mechanics tab in the stage's top-left corner, clear of the caster. */
+.matrix-embedded .duel-dock {
+  left: 10px;
+  top: 48px;
+  width: 290px;
+  max-width: calc(100vw - 20px);
+}
+.matrix-embedded .duel-panel {
+  max-height: calc(100vh - 70px);
+}
+.matrix-embedded .duel-panel:not([open]) {
+  padding: 2px 10px;
+}
+.matrix-embedded .duel-panel:not([open]) summary {
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .matrix-embedded .duel-dock {
+    left: 8px;
+    top: 44px;
+  }
+}
+/* Coarse pointers: 44px tabs. DuelPanel.update() parks the dock 8px under the
+   Combat mechanics tab; on short stages (phones) the duel and Targets tabs sit
+   side by side so the column ends well above the touch stick. An opened panel
+   takes a row of its own. */
+@media (pointer: coarse) {
+  .matrix-embedded .duel-dock {
+    gap: 4px;
+  }
+  .matrix-embedded .duel-panel:not([open]) {
+    padding: 0 10px;
+  }
+  .matrix-embedded .duel-panel:not([open]) summary {
+    min-height: 42px;
+    line-height: 42px;
+  }
+}
+@media (pointer: coarse) and (max-height: 420px) {
+  .matrix-embedded .duel-dock {
+    flex-flow: row wrap;
+    align-items: flex-start;
+  }
+  .matrix-embedded .duel-panel[open] {
+    flex-basis: 100%;
+    box-sizing: border-box;
+  }
+  .matrix-embedded .duel-panel:not([open]) {
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
+/* The HP bars on narrow stages (phones): the lab dock (ui/labDock.css) owns
+   the top-right corner and the Combat mechanics tab (148px) the top-left, so
+   the bars stack in the gap between them instead of spreading across the
+   panel column and the contact portrait. */
+@media (max-width: 599px) {
+  .duel-hud {
+    top: max(8px, env(safe-area-inset-top));
+    left: 160px;
+    right: calc(max(8px, env(safe-area-inset-right)) + 238px);
+    transform: none;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 6px;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  .duel-hud .duel-hp {
+    width: auto;
+  }
+  .duel-hud .duel-hp span {
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .duel-hud .duel-bar {
+    height: 4px;
+    margin-top: 2px;
+  }
+}
+@media (max-width: 479px) {
+  .duel-hud {
+    right: calc(max(8px, env(safe-area-inset-right)) + 80px);
+  }
+}
+/* Very narrow phones: the bars carry the health; the numbers would wrap. */
+@media (max-width: 359px) {
+  .duel-hud .duel-hp b {
+    display: none;
   }
 }

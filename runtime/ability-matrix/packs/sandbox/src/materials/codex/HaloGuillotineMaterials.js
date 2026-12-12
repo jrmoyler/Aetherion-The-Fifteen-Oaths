@@ -102,7 +102,7 @@ const HALO_FRAGMENT = /* glsl */ `
     float bars = step(0.5, fract(h * 3.0 + floor(g.x * 3.0) * 0.37)) * (1.0 - smoothstep(0.32, 0.4, abs(g.x * 3.0 - floor(g.x * 3.0) - 0.5)));
     float band = smoothstep(0.55, 0.8, vOuter);
     float rune = bars * band * (0.6 + 0.4 * sin(uTime * 4.0 + cell));
-    float inner = smoothstep(0.2, -0.6, vOuter);
+    float inner = (1.0 - smoothstep(-0.6, 0.2, vOuter));
     vec3 col = uColorGold * (0.6 + 0.8 * facing) + uColorCore * (inner * 1.5 + rim * 0.8) + uColorRune * rune * uRuneGlow;
     float m = uPower * (0.75 + 0.25 * facing) * (1.0 - smoothstep(uDraw - 0.02, uDraw, vA) * step(uDraw, 0.999));
     if (m < 0.004) discard;
@@ -294,6 +294,7 @@ const BLADE_FRAGMENT = /* glsl */ `
     mask *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (mask < 0.004) discard;
     vec3 color = col * uGlow * (1.0 + uFlare) + uColorEdge * fray * 5.0;
+    color *= mix(vec3(.69,.52,.31),vec3(1.09),clamp(edgeCore * .82 + sheen * .4 + fray * .44,0.0,1.0));
     gl_FragColor = vec4(color * uGlobalGlow, clamp(mask, 0.0, 1.0));
   }
 `;

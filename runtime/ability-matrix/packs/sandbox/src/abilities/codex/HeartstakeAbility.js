@@ -549,6 +549,7 @@ export class HeartstakeAbility extends Ability {
     ss.center.copy(_floor).setY(0.012);
     ss.spread = c.stainRadius * 0.3;
     ss.reach = c.stainRadius * 0.5;
+    this.stainMaterial.userData.sync(ss);
     this.stain.visible = true;
     this.trail.visible = false;
     const th = this._thornState;
@@ -556,6 +557,7 @@ export class HeartstakeAbility extends Ability {
     th.yaw = Math.atan2(this.direction.z, this.direction.x);
     th.grow = c.thornFirst;
     th.ringR = -1;
+    this.thornMaterial.userData.sync(th);
     this.thorns.visible = true;
     this._warpState.center.copy(_floor).setY(0.08);
 

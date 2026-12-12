@@ -537,7 +537,7 @@ const COLUMN_FRAGMENT = /* glsl */ `
     float splash = 1.0 + 1.6 * exp(-y / 1.1);
     float front = 1.0 + 3.0 * exp(-(y - uFront) * 1.5) * step(0.01, uFront);
 
-    vec3 col = mix(uColorOut, uColorIn, body) * energy * splash * front;
+    vec3 col = mix(uColorOut, uColorIn, body * smoothstep(0.12, 0.88, streak)) * energy * splash * front;
     float alpha = uLevel * uOpacity * body * top * clamp(energy, 0.0, 1.5);
     if (alpha < 0.004) discard;
     vec2 screenUV = gl_FragCoord.xy / uResolution;
@@ -689,7 +689,7 @@ const CRATER_FRAGMENT = /* glsl */ `
 
     // Hot, the pool is all molten; cooling, a crust closes over it and only
     // the seams stay open.
-    float crust = smoothstep(0.7, 0.2, h);
+    float crust = (1.0 - smoothstep(0.2, 0.7, h));
     float molten = pool * mix(1.0, crack, crust);
     vec3 emit = heatRamp(h) * uGlow * molten * h;
     emit += heatRamp(h * 0.7 + 0.15) * uCrackGlow * crack * bowl * (1.0 - pool * (1.0 - crust)) * max(h, uHeat * 0.6) * 0.6;

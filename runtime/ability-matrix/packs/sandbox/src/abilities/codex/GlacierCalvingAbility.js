@@ -394,11 +394,13 @@ export class GlacierCalvingAbility extends Ability {
     if (t >= teeterStart) theta = -c.teeterBack * Easing.inOutQuad(kt);
     if (t >= fallStart) theta = lerp(-c.teeterBack, Math.PI / 2, Math.pow(kfall, 2.2));
     this.calf.rotation.set(theta, 0, 0);
-    this.calf.scale.set(W, H, D);
+    // Preserve the falling length as the slab tips down; lower only the upright silhouette.
+    const visibleHeight = H * lerp(0.60, 1, kfall);
+    this.calf.scale.set(W, visibleHeight, D);
     this.calf.visible = !this._slammed;
     this.stump.position.set(0, 0, -D * 0.98);
     this.stump.scale.set(W * 0.97, H * c.stumpHeight, Math.max(0.2, c.stumpDepth));
-    _calfSize.set(W, H, D);
+    _calfSize.set(W, visibleHeight, D);
     _stumpSize.set(W * 0.97, H * c.stumpHeight, Math.max(0.2, c.stumpDepth));
     _calfState.crack = t >= teeterStart ? c.crackClimb * Easing.outCubic(kt) : 0;
     _calfState.wet = 0.2;
@@ -601,8 +603,8 @@ export class GlacierCalvingAbility extends Ability {
       endRadius: c.burstRadius * power,
       life: c.burstLife,
       intensity: 1.4,
-      opacity: 0.85 * g.opacity,
-      squash: 0.35,
+      opacity: 0.32 * g.opacity,
+      squash: 0.28,
       colorA: getColor(c.colorChipA),
       colorB: getColor(c.colorChipB),
       colorC: getColor(c.colorChipD)

@@ -484,7 +484,7 @@ export class BrineGeyserAbility extends Ability {
         const heave = 1 + 0.04 * Math.sin(tau * 11) * (1 - k);
         cs.height = c.columnHeight * heave * (1 - Math.pow(k, 1.6));
       }
-      cs.height *= g.explosionIntensity;
+      cs.height *= g.explosionIntensity * 0.48;
       cs.open = smoothstep(0, Math.max(0.02, c.crownOpen), tau - rT * 0.5) * (1 - smoothstep(0.5, 1, k));
       cs.fade = 1 - smoothstep(0.6, 1, k);
       ks.salt = smoothstep(0, Math.max(0.05, c.saltTime), tau - rT - hT * 0.4);

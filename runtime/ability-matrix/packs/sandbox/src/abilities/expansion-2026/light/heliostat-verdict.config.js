@@ -65,11 +65,11 @@ export default {
     /* ================================================================ */
     /* 2 · THE HELIOSTAT — twelve concave mirror panels on a hub         */
     /* ================================================================ */
-    mirrorHeight: 3.6, // metres above the target the dish hangs
-    mirrorScale: 1.8, // dish size (1 = 2.6 m across)
+    mirrorHeight: 3.05, // metres above the target the dish hangs
+    mirrorScale: 1.52, // dish size (1 = 2.6 m across)
     mirrorSpin: 1.2, // radians/second the dish turns about its axis
     mirrorWobble: 0.12, // radians the dish rocks while it tracks the sun
-    mirrorGlow: 1.3, // emissive strength of the panels
+    mirrorGlow: 0.82, // emissive strength of the panels
     mirrorFresnel: 2.4, // power of the reflective rim
     mirrorShimmer: 0.6, // strength of the caustic shimmer across the glass
     openTime: 0.35, // seconds the dish takes to unfold on arrival
@@ -157,12 +157,12 @@ export default {
     bronzeMetal: 0.85,
     bronzeRough: 0.42,
     bronzeHeat: 0.08, // how warm the bronze glows as the charge builds
-    glassColor: '#dfe8ff', // mirror glass albedo
-    glassGlow: 0.6, // sunlight held in the glass, scaled by the gather
+    glassColor: '#aec2d2', // mirror glass albedo
+    glassGlow: 0.37, // sunlight held in the glass, scaled by the gather
     glassRough: 0.08,
-    glassPunch: 2.5, // flash in every panel on the ray
+    glassPunch: 1.75, // flash in every panel on the ray
     shaftWidth: 1, // reflected shafts, × panel width
-    shaftGlow: 1.3,
+    shaftGlow: 1.02,
     shaftFlow: 2.5, // how fast light runs up the shafts
     shaftLinger: 0.3, // shaft strength while the panels follow the sun afterwards
     shaftMiss: 0.35, // shaft strength when there is nobody to judge

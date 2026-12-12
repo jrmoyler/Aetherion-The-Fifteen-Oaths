@@ -840,7 +840,7 @@ export class Ragdoll {
   /* simulation                                                          */
   /* ------------------------------------------------------------------ */
 
-  update(dt) {
+  update(dt, terrain = null) {
     if (!this.valid || this.asleep || dt <= 0) return;
 
     const config = settings.dummies.ragdoll;
@@ -853,7 +853,7 @@ export class Ragdoll {
       this._accumulator -= STEP;
       steps++;
       this._pinAlpha = steps / planned;
-      this._step(STEP, config);
+      this._step(STEP, config, terrain);
     }
     if (steps === 0) return;
 
@@ -863,7 +863,7 @@ export class Ragdoll {
     this._pose();
   }
 
-  _step(h, config) {
+  _step(h, config, terrain = null) {
     const count = this.px.length;
     const gravity = config.gravity;
     // Air, as a fraction of the velocity lost per second — expressed that way so
@@ -873,11 +873,14 @@ export class Ragdoll {
     const iterations = Math.max(1, Math.round(config.iterations));
 
     // What is left of the body's weight once the water has taken its share.
-    const weight = 1 - Math.min(1, Math.max(0, this.buoyancy));
+    const carried = Math.min(1, Math.max(0, this.buoyancy));
 
     // Predict.
     for (let i = 0; i < count; i++) {
-      this.vy[i] += gravity * weight * h;
+      // A limb can straddle the water or leave the patch while its body is
+      // still carried by an ability. Neither source overwrites the other.
+      const submerged = terrain?.buoyancyAt(this.px[i], this.py[i], this.pz[i], radius) ?? 0;
+      this.vy[i] += gravity * (1 - Math.max(carried, submerged)) * h;
       this.vx[i] *= drag;
       this.vy[i] *= drag;
       this.vz[i] *= drag;

@@ -1,5 +1,6 @@
 import { DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
+import { installVoidIdentity } from '../void-identity/VoidRigs.js';
 import { createCrawlGeometry, createPetalGeometry, createQuadGeometry } from '../../assets/codex/VoidBloomGeometry.js';
 import {
   createPetalMaterial,
@@ -87,6 +88,8 @@ const _up = new Vector3(0, 1, 0);
 export class VoidBloomAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Void identity: black hollows, tears and eaten edges replace the generic rig's look.
+    installVoidIdentity(this, 'bloom');
   }
 
   get handlesOwnHits() {
@@ -444,6 +447,8 @@ export class VoidBloomAbility extends Ability {
     this.veins.visible = true;
     this.petalMesh.visible = true;
     this.lightBoost = c.lightIntensity * 0.5;
+    // Initialize the visible impact layers in this frame, including on pooled reuse.
+    this.onFade(0, 0);
   }
 
   onFade(dt, t) {

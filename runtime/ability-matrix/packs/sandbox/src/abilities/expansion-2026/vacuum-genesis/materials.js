@@ -453,15 +453,27 @@ const VOID_FRAGMENT = /* glsl */ `
     float h = hash13(vec3(id, 3.7));
     vec2 jitter = (hash21(h * 91.7) - 0.5) * 0.6;
     float d = length(f - jitter);
-    float born = step(h, uBirth * 0.55);
+    float born = step(h, uBirth * 0.8);
     float twinkle = 0.6 + 0.4 * sin(uClock * (2.0 + 5.0 * h) + h * 40.0);
     float star = exp(-d * d * 260.0) * born * twinkle * uStars;
-    float neb = fbm3(dir * 2.4 + vec3(uClock * 0.05));
-    neb = smoothstep(0.45, 0.85, neb) * uNebula;
+    // Nebula swirl: spiral arms wound around the pocket's axis, slowly turning,
+    // plus a soft starfield glow; a black core sits where the eye looks in.
+    float az = atan(dir.z, dir.x);
+    float twist = az + dir.y * 4.2 - uClock * 0.12;
+    vec3 sw = vec3(cos(twist), dir.y * 1.6, sin(twist));
+    float neb0 = fbm3(sw * 2.2 + vec3(uClock * 0.04));
+    float arms = 0.5 + 0.5 * sin(twist * 2.0 + neb0 * 3.0);
+    float neb = smoothstep(0.35, 0.8, neb0 * 0.7 + arms * 0.5) * uNebula * 1.5;
+    float coreDark = smoothstep(0.5, 0.92, ndv);
+    float milk = smoothstep(0.45, 0.9, fbm3(dir * 7.0 + 3.0)) * 0.5 * (1.0 - coreDark);
 
     float lipFade = smoothstep(0.0, 0.2, vUv.y);
-    vec3 col = uDeep + uBody * neb * 0.35 + uTint * star * 2.5 + uCore * star * star * 2.0;
+    star *= 1.0 - coreDark * 0.85;
+    neb *= 1.0 - coreDark * 0.9;
+    vec3 col = uDeep + uBody * neb * 0.6 + uTint * neb * arms * 0.35 + uTint * milk * 0.5 + uTint * star * 2.5 + uCore * star * star * 2.0;
+    col *= 1.0 - coreDark * 0.9;
     float a = uDark * (0.6 + 0.4 * ndv) * lipFade;
+    a = max(a, 0.9 * coreDark * lipFade * uFade);
     a = max(a, clamp(star, 0.0, 1.0));
     gl_FragColor = vec4(col * mix(1.0, uGlow * uGlobalGlow, step(0.01, star + neb)), clamp(a * uFade, 0.0, 1.0));
   }

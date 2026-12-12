@@ -74,7 +74,7 @@ export default {
     knotChurn: 1.2, // how hard its surface boils
     fanRadius: 1.25, // weapons hang in a fan this wide over the caster (m)
     fanHeight: 2.35, // centre height of the fan (m)
-    fanSpread: 2.3, // angular spread of the fan (rad)
+    fanSpread: 1.96, // angular spread of the fan (rad)
     fanBack: 0.5, // fan sits this far behind the caster (m)
 
     /* --- 2 · the flight (travel) --- */
@@ -83,24 +83,24 @@ export default {
     flightSpin: 0.6, // turns about its own axis on the way (rev)
 
     /* --- 3 · the weapons (hero, solid hematite) --- */
-    weaponScale: 1.6, // whole weapon size
+    weaponScale: 1.24, // whole weapon size
     ringSeat: 0.8, // sockets sit at this fraction of zoneRadius
     plantDepth: 0.4, // how deep a tip is driven into the floor (m)
     lean: 0.24, // pommels lean outward by (rad)
     seatJitter: 0.18, // angular jitter of the sockets (rad, × randomness)
     quiver: 0.07, // sway a planted weapon settles with (rad)
     quiverRate: 19, // its frequency (rad/s)
-    metalColor: '#5d5a63', // polished hematite
-    metalSheen: '#5a1218', // the red under-sheen of the iron oxide
+    metalColor: '#827b7d', // polished hematite
+    metalSheen: '#69383c', // the red under-sheen of the iron oxide
     metalness: 0.78,
     roughness: 0.3,
     rustColor: '#6b2a14', // spent weapons oxidise to
     rustRoughness: 0.9,
-    fullerGlow: 3.6, // blood in the fuller — its level is the weapon's vitality
+    fullerGlow: 2.21, // blood in the fuller — its level is the weapon's vitality
     fullerFlow: 1.4, // how fast it runs along the channel
     edgeGlow: 1.4, // hot rim on the cutting edges while vitality remains
     rimGlow: 1.1, // wet red fresnel rim of the polished iron (reads it against the dark floor)
-    formGlow: 3, // molten glow while a weapon congeals and on landing
+    formGlow: 1.93, // molten glow while a weapon congeals and on landing
 
     /* --- 4 · the strike --- */
     hoverHeight: 1.9, // a weapon rears this high before it lunges (m)

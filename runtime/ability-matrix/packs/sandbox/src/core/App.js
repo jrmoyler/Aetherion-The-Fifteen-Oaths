@@ -1,3 +1,4 @@
+import { AtelierCache, hasLimitedGraphicsMemory } from '../atelier/AtelierCache.js';
 import { Vector3, MathUtils } from 'three';
 
 import { Renderer } from './Renderer.js';
@@ -19,6 +20,7 @@ import { AssetLoader as CharacterAssets } from '../vendor/linear-ext/loaders/Ass
 import { settings as characterSettings } from '../vendor/linear-ext/config/settings.js';
 import { VENDOR_PACKS, loadVendorRuntime } from '../sandbox/vendors.js';
 import { DummyField } from '../combat/DummyField.js';
+import { bodyLease } from '../sandbox/BodyLease.js';
 
 import { InputManager } from '../input/InputManager.js';
 import { TouchControls } from '../input/TouchControls.js';
@@ -39,6 +41,9 @@ import { Editor } from '../ui/Editor.js';
 
 import { settings, ELEMENTS, ELEMENT_META } from '../config/settings.js';
 import { NATIVE_GROUPS } from '../config/sandbox.js';
+
+/** Seconds a cast may hold the caster's body hidden or reshaped. */
+const BODY_LEASE_LIMIT = 6;
 
 const HDR_URL = './hdri/spruit_sunrise.hdr';
 const SERPENT_URL = './models/snake.glb';
@@ -83,6 +88,8 @@ export class App {
   constructor(canvas) {
     this.canvas = canvas;
     this.time = new Time();
+    this._resetVisibilityClock = () => this.time.reset();
+    document.addEventListener('visibilitychange', this._resetVisibilityClock);
     this.elapsed = 0;
     this.paused = false;
     this._raf = 0;
@@ -92,6 +99,19 @@ export class App {
      * spending one slot never locks the other out.
      */
     this.cooldowns = new Map();
+    /**
+     * Sandbox rule: every cast fires the moment it is asked for. Cooldowns are
+     * still tracked (the HUD sweeps them) but never hold a cast back. Turn off
+     * to play with the authored cooldowns.
+     */
+    this.freeCast = new URLSearchParams(location.search).get('cooldowns') !== '1';
+    /** uids whose first instance has been built and drawn once. */
+    this._warmed = new Set();
+    this.atelierCache = hasLimitedGraphicsMemory(navigator) ? new AtelierCache() : null;
+    /** Background warm-up state (see `warmEverything`). */
+    this.warmup = { done: 0, total: 0, running: false, finished: false };
+    /** Real time (ms) of the last player cast; the warm-up keeps out of its way. */
+    this._lastCastAt = 0;
     /** uid → native group pack, so a native id can be addressed by uid. */
     this.nativePack = new Map();
     for (const group of NATIVE_GROUPS) for (const id of group.ids) this.nativePack.set(id, group.pack);
@@ -217,6 +237,13 @@ export class App {
       this.post.setSize(width, height, pixelRatio);
       this.dust.setPixelRatio(pixelRatio);
     });
+    // The GPU took the context away (see Renderer#_onLost): veil the arena with
+    // a plain word on what is happening rather than leaving it black, and lift
+    // the veil once every body can be drawn again.
+    this.renderer.onContextChange = (lost) => {
+      if (lost) this.loading.veil('Restoring graphics…', { reloadAfter: 12000 });
+      else this.loading.unveil();
+    };
 
     this.input.on('pointer:move', (pointer) => {
       this.aim.point(pointer);
@@ -251,11 +278,15 @@ export class App {
         const uid = this.uidOf(element);
         // Pressing the *same* key again puts an armed cast away, as it does in a
         // MOBA; pressing a different one swaps the slot without disarming.
-        if (this.activeAim.isArmed && uid === this.slot?.uid) this.activeAim.cancel();
+        if (this.activeAim.isArmed && uid === this.slot?.uid) {
+          this.activeAim.cancel();
+          this.territory?.disarm();
+        }
         else this.arm(uid);
         break;
       }
       case 'cancel':
+        this.territory?.disarm();
         this.activeAim.cancel();
         break;
       case 'toggleHelp':
@@ -355,15 +386,20 @@ export class App {
       character: this.character,
       frame,
       settings,
-      input: this.input
+      input: this.input,
+      // The WebGPU packs draw on a canvas stacked over this one.
+      canvas: this.renderer.gl.domElement,
+      renderer: this.renderer,
+      // Raised mechanic terrain, so every renderer shares one ground.
+      terrain: () => this.combat?.mechanics?.presentation?.terrainRoots?.() ?? []
     };
   }
 
   /** Load (once) the engine of a source pack. */
-  loadRuntime(pack) {
+  loadRuntime(pack, { quiet = false } = {}) {
     if (this.runtimes.has(pack)) return Promise.resolve(this.runtimes.get(pack));
     if (this._runtimeLoads.has(pack)) return this._runtimeLoads.get(pack);
-    const loadingNotice = this.hud.showToast(`Loading ${VENDOR_PACKS[pack]?.title ?? pack}…`, 4000);
+    const loadingNotice = quiet ? null : this.hud.showToast(`Loading ${VENDOR_PACKS[pack]?.title ?? pack}…`, 4000);
     const job = loadVendorRuntime(pack, this._vendorHost).then((runtime) => {
       this.runtimes.set(pack, runtime);
       this.combat?._wrapRuntime(runtime);
@@ -377,7 +413,7 @@ export class App {
       return runtime;
     }).finally(() => {
       this._runtimeLoads.delete(pack);
-      this.hud.dismissToast(loadingNotice);
+      if (loadingNotice != null) this.hud.dismissToast(loadingNotice);
     });
     this._runtimeLoads.set(pack, job);
     return job;
@@ -397,24 +433,38 @@ export class App {
    * in the right aim indicator.
    */
   async select(uid, options = {}) {
+    // Background warm-up yields to a selection the player is waiting on.
+    this._selecting = (this._selecting ?? 0) + 1;
+    try {
+      return await this._select(uid, options);
+    } finally {
+      this._selecting -= 1;
+      this._lastCastAt = performance.now();
+    }
+  }
+
+  async _select(uid, options = {}) {
     if (this.combat) { this.combat.mechanics.selected = null; this.combat.mechanics.selectedUid = null; }
     const ref = this.parse(uid);
+    const selection = this.pendingSelection = Symbol();
     const previous = this.activeAim;
 
     if (ref.native) {
       if (!this.abilities.elements.includes(ref.id)) throw new Error(`Unknown ability ${uid}`);
+      if (ref.pack === 'matrix-atelier') this.atelierCache?.select(ref.id, this.abilities, this._warmed);
       this.slot = { ...ref, runtime: null };
       this.abilities.select(ref.id);
       this.aim.setElement(ref.id);
       this.hud.setElement(ref.id, options);
-      if (options.prepare !== false) this._prepare(() => this.abilities.prewarm(ref.id));
+      if (options.prepare !== false) this._prepare(uid, () => this.abilities.prewarm(ref.id));
     } else {
       if (!VENDOR_PACKS[ref.pack]) throw new Error(`Unknown pack ${ref.pack}`);
       const runtime = await this.loadRuntime(ref.pack);
+      if (selection !== this.pendingSelection) return null;
       if (!runtime.ids.includes(ref.id)) throw new Error(`Unknown ability ${uid}`);
       this.slot = { ...ref, runtime };
       runtime.select(ref.id);
-      if (options.prepare !== false) this._prepare(() => runtime.prewarm(ref.id));
+      if (options.prepare !== false) this._prepare(uid, () => runtime.prewarm(ref.id));
     }
 
     if (previous !== this.activeAim) {
@@ -422,6 +472,7 @@ export class App {
       previous.object3D.visible = false;
     }
     this.activeAim.object3D.visible = true;
+    this.touch?.onSelect?.(uid);
     return this.describe(uid);
   }
 
@@ -438,9 +489,93 @@ export class App {
     return runtime ? { uid, pack: ref.pack, id: ref.id, ...runtime.meta(ref.id) } : { uid, pack: ref.pack, id: ref.id };
   }
 
-  _prepare(build) {
+  /**
+   * Build an ability's first instance and draw it once, so its first cast does
+   * not compile shaders mid-frame. Done once per uid: a second selection of the
+   * same ability used to pay for a whole extra pipeline frame again.
+   */
+  _prepare(uid, build) {
+    this._warmed ??= new Set();
+    if (this._warmed.has(uid)) return;
+    this._warmed.add(uid);
     const ability = build();
     if (ability?.group) this._warmDraw([ability.group]);
+  }
+
+  /**
+   * Load every engine and warm every ability in the background, one at a time,
+   * so that no cast ever waits on a download, a geometry build or a shader
+   * compile. Each step is one extra pipeline draw at most, scheduled into idle
+   * time and held off while something is being cast, so it never competes with
+   * a cast in flight.
+   *
+   * `?warm=0` turns it off; devices reporting 2 GB of memory or less load the
+   * engines but skip drawing every ability.
+   */
+  async warmEverything() {
+    if (this.warmup.running || this.warmup.finished) return this.warmup;
+    if (new URLSearchParams(location.search).get('warm') === '0') return this.warmup;
+    this.warmup.running = true;
+    // Safari does not expose deviceMemory. On touch devices with an unknown
+    // budget, compile on selection instead of keeping the entire catalog hot.
+    const lowMemory = hasLimitedGraphicsMemory(navigator);
+    const idle = () => new Promise((resolve) => {
+      const go = () => (window.requestIdleCallback ? requestIdleCallback(() => resolve(), { timeout: 250 }) : setTimeout(resolve, 16));
+      // Keep out of a cast's way: wait until nothing has been cast for a moment.
+      const check = () => (performance.now() - this._lastCastAt < 900 || this.isBusy() ? setTimeout(check, 200) : go());
+      check();
+    });
+    // Every engine is loaded at boot; one that failed then gets a second try
+    // here, before its abilities are warmed with everyone else's.
+    for (const pack of Object.keys(VENDOR_PACKS)) {
+      if (this.runtimes.has(pack)) continue;
+      await idle();
+      try {
+        await this.loadRuntime(pack, { quiet: true });
+      } catch (error) {
+        console.warn(`[warm] ${pack}`, error);
+      }
+    }
+    const uids = this.uids;
+    this.warmup.total = uids.length;
+    const warmOne = async (uid) => {
+      if (this._warmed.has(uid)) {
+        this.warmup.done += 1;
+        return;
+      }
+      await idle();
+      const ref = this.parse(uid);
+      try {
+        if (ref.native) {
+          if (this.abilities.elements.includes(ref.id)) this._prepare(uid, () => this.abilities.prewarm(ref.id));
+          else this._warmed.add(uid);
+        } else {
+          const runtime = this.runtimes.get(ref.pack);
+          if (runtime) this._prepare(uid, () => runtime.prewarm(ref.id));
+        }
+      } catch (error) {
+        console.warn(`[warm] ${uid}`, error);
+      }
+      this.warmup.done += 1;
+    };
+    // Low-memory devices keep every engine loaded but build abilities on use.
+    if (!lowMemory) for (const uid of uids) await warmOne(uid);
+    this.warmup.running = false;
+    this.warmup.finished = true;
+    return this.warmup;
+  }
+
+  /** Whether a cast is still playing out (the warm-up waits for quiet). */
+  isBusy() {
+    if (this._selecting > 0) return true;
+    // A warm draw costs a frame; spend it while the caster stands still, not
+    // mid-stride where a dropped frame reads as lag.
+    const v = this.locomotion?.velocity;
+    if (v && Math.hypot(v.x, v.z) > 0.2) return true;
+    if (this.combat?.mechanics?.auto?._session) return true;
+    if (this.abilities.active.length) return true;
+    for (const runtime of this.runtimes.values()) if (runtime.active.length) return true;
+    return false;
   }
 
   /** Select an ability and arm it, unless it is still cooling down. */
@@ -448,7 +583,13 @@ export class App {
     if (this.combat) { this.combat.mechanics.selected = null; this.combat.mechanics.selectedUid = null; }
     if (!uid) return false;
     if (uid !== this.slot?.uid) await this.select(uid);
-    if ((this.cooldowns.get(uid) ?? 0) > 0) {
+    if (uid !== this.slot?.uid) return false;
+    if (this.territory && !this.territory.allowed(uid)) {
+      this.hud.showToast('Suppressed in this territory');
+      return false;
+    }
+    if (this.freeCast) this.cooldowns.set(uid, 0);
+    else if ((this.cooldowns.get(uid) ?? 0) > 0) {
       this.hud.showToast('Not ready');
       return false;
     }
@@ -456,7 +597,7 @@ export class App {
     if (runtime?.isSummon(this.slot.id)) {
       const line = runtime.toggleSummon(this.slot.id, (id, seconds) => this.cooldowns.set(`${runtime.pack}/${id}`, Math.max(0, seconds)));
       if (line) this.hud.showToast(line, 3200);
-      return true;
+      return runtime.lastSummonChanged;
     }
     if (runtime?.summonOut?.()) {
       this.hud.showToast('Recall the summon first');
@@ -484,36 +625,51 @@ export class App {
   /** A pack's non-slot action (the Linear Ext buffs). */
   async runAction(pack, action) {
     const runtime = await this.loadRuntime(pack);
+    const buff = runtime.buffs?.[action]?.buff;
+    const previous = buff?.active;
     const line = runtime.action?.(action);
     if (line) this.hud.showToast(line);
-    return !!line;
+    return buff ? previous !== buff.active : !!line;
   }
 
   _cast(origin, direction, distance) {
     const element = this.element;
+    if (this.territory && !this.territory.allowed(this.uidOf(element))) return;
+    this.territory?.aim(direction);
     this.abilities.cast(origin, direction, distance, element);
-    this.cooldowns.set(this.uidOf(element), Math.max(0, settings[element].cooldown));
+    this.cooldowns.set(this.uidOf(element), Math.max(0, settings[element].cooldown) * (this.framework?.cooldownScale() ?? 1));
     this._throwBody(this.aim.facing, settings[element].castAnim);
   }
 
   _castVendor(runtime, origin, direction, distance) {
     const id = this.slot?.runtime === runtime ? this.slot.id : null;
     if (!id) return;
+    if (this.territory && !this.territory.allowed(runtime.pack + '/' + id)) return;
+    this.territory?.aim(direction);
     runtime.cast(id, origin, direction, distance);
     const block = runtime.settings[id] ?? {};
-    this.cooldowns.set(`${runtime.pack}/${id}`, Math.max(0, block.cooldown ?? 0));
+    this.cooldowns.set(`${runtime.pack}/${id}`, Math.max(0, block.cooldown ?? 0) * (this.framework?.cooldownScale() ?? 1));
     this._throwBody(runtime.aim.facing, block.castAnim);
   }
 
   /** Snap onto the shot and throw the body into it, with the ability's own gesture. */
   _throwBody(facing, castAnim) {
-    this.character.setFacing(facing);
+    this._lastCastAt = performance.now();
+    this.character.faceQuickly(facing);
     if (castAnim) this.character.playCast(castAnim);
     this.character.castLunge();
   }
 
   clearEffects() {
+    this.territory?.reset(this.territory.seed);
     this.combat?.mechanics.clear();
+    this.combat?.spectacle?.clear();
+    this.combat?.volumes?.clear();
+    this.combat?.manager.clearTerrainEffects();
+    this.catalyst?.reset();
+    this.reactionLab?.reset?.();
+    this.metamorphosis?.reset();
+    this.worldState?.reset();
     this.aim.cancel();
     this.abilities.clear();
     for (const runtime of this.runtimes.values()) runtime.clear();
@@ -527,7 +683,14 @@ export class App {
 
   /* ------------------------------------------------------------------ */
 
-  /** Load assets, warm the shader cache, then start the loop. */
+  /**
+   * Load assets and every engine, warm the shader cache, then start the loop.
+   *
+   * The sandbox is one place: every engine that hosts a castable — the native
+   * one and the seven source packs — is in the scene before the veil lifts, so
+   * no selection or cast ever stops to download, parse or build an engine.
+   * Everything that does not depend on the environment loads side by side.
+   */
   async load() {
     const assets = new AssetLoader();
 
@@ -536,22 +699,76 @@ export class App {
     await this.environment.loadEnvironment(hdr);
     frame.uEnvMap.value = this.environment.equirect;
 
-    this.loading.setProgress(0.35, 'Loading floor…');
-    await this.ground.loadTextures(assets);
+    const packs = Object.keys(VENDOR_PACKS);
+    const jobs = [
+      ['floor', this.ground.loadTextures(assets)],
+      ['character', this.character.load(new CharacterAssets())],
+      ['targets', this.dummies.load(assets)],
+      ...packs.map((pack) => [VENDOR_PACKS[pack].title, this.loadRuntime(pack, { quiet: true })])
+    ];
+    let settled = 0;
+    const pending = new Set(jobs.map(([name]) => name));
+    const report = () => {
+      const next = pending.values().next().value;
+      this.loading.setProgress(0.1 + 0.75 * (settled / jobs.length), next ? `Loading ${next}…` : 'Loading…');
+    };
+    report();
+    const results = await Promise.allSettled(jobs.map(([name, job]) => job.finally(() => {
+      settled += 1;
+      pending.delete(name);
+      report();
+    })));
+    // The floor, caster and targets are the sandbox itself; a failed source
+    // engine is retried on first use instead of taking the whole page down.
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled') return;
+      const [name] = jobs[i];
+      if (i < 3) throw result.reason;
+      console.warn(`[boot] ${name} did not load; it will retry on first use`, result.reason);
+    });
 
-    this.loading.setProgress(0.5, 'Loading character…');
-    await this.character.load(new CharacterAssets());
-
-    this.loading.setProgress(0.72, 'Loading targets…');
-    await this.dummies.load(assets);
+    // How the caster's body looks at rest; see _keepBodyVisible.
+    this._bodyRest = this.character.root?.scale.clone() ?? null;
 
     await this._precompile(0.85, 0.99);
 
     this.loading.setProgress(1, 'Ready');
+    this._introShot();
     this.loading.hide();
     this.hud.reveal();
 
     this.start();
+  }
+
+  /**
+   * The establishing shot: as the veil fades, the camera starts high and wide
+   * and glides down and round onto the caster, so the arena arrives rather
+   * than appears. It is the rig's own zoom easing and orbit damping doing the
+   * move, so any input takes over at once. Off for reduced motion, under
+   * automation (captures expect the resting frame) and with `?intro=0`.
+   */
+  _introShot() {
+    const params = new URLSearchParams(location.search);
+    if (params.get('intro') === '0' || navigator.webdriver) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const { camera, controls } = this.rig;
+    const SWING = 0.55; // radians round the caster the shot starts from
+    const RISE = 0.2; // radians higher than the resting angle
+    // Start off to one side and above the resting framing…
+    const offset = camera.position.clone().sub(controls.target);
+    const radius = offset.length();
+    const theta = Math.atan2(offset.x, offset.z) + SWING;
+    const phi = MathUtils.clamp(Math.acos(MathUtils.clamp(offset.y / radius, -1, 1)) - RISE, 0.15, Math.PI / 2);
+    camera.position.set(
+      controls.target.x + radius * Math.sin(phi) * Math.sin(theta),
+      controls.target.y + radius * Math.cos(phi),
+      controls.target.z + radius * Math.sin(phi) * Math.cos(theta)
+    );
+    controls.update();
+    // …and let the orbit's own damping carry it back, while the zoom eases in.
+    controls.rotateLeft(SWING);
+    controls.rotateUp(-RISE);
+    this.rig.distance = settings.camera.distance * 2.3;
   }
 
   /**
@@ -662,6 +879,7 @@ export class App {
     this.contactShadows.render(this.scene);
     this.post.sync(this.elapsed, this.flash);
     this.post.render();
+    this.renderLayers();
 
     for (const node of hidden) node.visible = false;
     for (const node of culled) node.frustumCulled = true;
@@ -686,6 +904,7 @@ export class App {
     const gl = this.renderer.gl;
     gl.info.reset();
 
+    this.time.wallDelta = null; // Deterministic capture clocks may override tick().
     const raw = this.time.tick();
     const dt = this.paused ? 0 : raw * settings.global.timeScale;
     this.elapsed += dt;
@@ -708,8 +927,16 @@ export class App {
     // caster is *this* frame. A summon out owns WASD and Space instead.
     const aim = this.activeAim;
     const moveFrom = this.character.position.toArray();
+    const worldTraction = this.worldState?.tractionAt ? this.worldState.tractionAt(moveFrom[0], moveFrom[2]) : 1;
+    const territory = this.combat?.enabled && this.territory?.values('caster');
     this.locomotion.update(dt, {
-      speedMultiplier: this.combat?.enabled ? this.combat.mechanics.systems.speed('caster') : 1,
+      accelerationScale: territory?.acceleration ?? 1,
+      localGravity: territory?.gravityVector,
+      speedMultiplier: this.combat?.enabled ? this.combat.mechanics.systems.speed('caster') * (territory?.movementSpeed ?? 1) : 1,
+      traction: Math.min(
+        this.combat?.enabled ? this.combat.mechanics.systems.worldshape.tractionAt(moveFrom) : 1,
+        worldTraction
+      ),
       aiming: aim.isArmed,
       locked: this._summonOut(),
       abilities: this.abilities.active
@@ -728,7 +955,13 @@ export class App {
       this.character.turnToward(aim.facing, settings.character.turnRate, raw);
     }
     this.character.update(dt);
-    if (this.combat?.enabled) this.character.position.y = this.combat.mechanics.systems.worldshape.heightAt(this.character.position.toArray());
+    this._keepBodyVisible();
+    if (this.combat?.enabled) {
+      const systems = this.combat.mechanics.systems;
+      const y = systems.worldshape.heightAt(this.character.position.toArray()) + systems.stance.airStepHeight('caster');
+      // Never write a height that is not a number: the body would not be drawn.
+      if (Number.isFinite(y)) this.character.position.y = y;
+    }
 
     for (const [element, remaining] of this.cooldowns) {
       if (remaining > 0) this.cooldowns.set(element, Math.max(0, remaining - raw));
@@ -747,7 +980,7 @@ export class App {
       const terrain = this.combat.mechanics.systems.worldshape;
       const resolved = terrain.resolveAbilityMovement(beforeAbilityMovement, this.character.position.toArray());
       if (resolved[0] !== beforeAbilityMovement[0] || resolved[2] !== beforeAbilityMovement[2])
-        resolved[1] = terrain.heightAt(resolved);
+        resolved[1] = terrain.heightAt(resolved) + this.combat.mechanics.systems.stance.airStepHeight('caster');
       this.character.position.fromArray(resolved);
     }
     // The targets step first, then read the casts that were just advanced: a
@@ -758,14 +991,23 @@ export class App {
     this.dummies.forward.y = 0;
     if (this.dummies.forward.lengthSq() < 1e-6) this.dummies.forward.set(0, 0, -1);
     this.dummies.forward.normalize();
-    this.dummies.update(dt, this.character.position);
+    const terrain = this.combat?.enabled ? this.combat.mechanics.systems.worldshape : null;
+    this.dummies.update(dt, this.character.position, terrain?.regions.size ? terrain : null);
     this.dummies.applyHits(this.abilities.active);
     for (const runtime of this.runtimes.values()) runtime.afterBodies(dt, this.elapsed);
     // The CPU's hits on the dummies, then the referee's on the player.
     this.duel?.afterBodies(dt);
     this.duelPanel?.update(raw);
     // Every hit is in by now: the combat state steps and issues its reactions.
-    this.combat?.update(dt);
+    const combatDelta = this.catalyst && !this.paused ? (this.time.wallDelta ?? raw) * settings.global.timeScale : dt;
+    this.combat?.update(dt, combatDelta);
+    // Project Genesis spatial elemental world state steps alongside UCSM.
+    this.worldState?.update(dt, raw);
+    // Project Metamorphosis (opt-in): mutated casts step after UCSM, Catalyst and Genesis.
+    this.territory?.render();
+    this.metamorphosis?.update(dt);
+    // The Ability Framework (framework/SandboxFramework.js): composed casts, passives.
+    this.framework?.update(dt);
     this.particles.flush();
     this.decals.update(dt);
     this.bursts.update(dt);
@@ -773,7 +1015,7 @@ export class App {
 
     /* ---- camera ---- */
     const focus = this.slot?.runtime?.focus ?? this.abilities.focus;
-    if (focus) this.rig.lookAt(focus.position, MathUtils.clamp(1 - focus.u * 0.4, 0, 1));
+    if (focus?.position) this.rig.lookAt(focus.position, MathUtils.clamp(1 - (focus.u ?? 0) * 0.4, 0, 1));
     this.rig.setAnchor(this.character.position.x, 0, this.character.position.z);
     this.shake.update(raw);
     this.flash.update(raw);
@@ -787,6 +1029,8 @@ export class App {
     gl.shadowMap.needsUpdate = true;
     this.post.sync(this.elapsed, this.flash);
     this.post.render();
+    // The WebGPU packs (VFX Shots) draw their stacked canvas over this frame.
+    this.renderLayers();
 
     /* ---- readouts ---- */
     for (const element of ELEMENTS) {
@@ -803,14 +1047,59 @@ export class App {
     }));
   }
 
+  /**
+   * The caster is never left hidden or reshaped. A cast may hide or squeeze the
+   * body only while it holds the body lease (sandbox/BodyLease.js); when no
+   * cast holds it, the body is put back to how it loaded, whatever a cast
+   * forgot to restore. A non-finite position is put back on the spot too.
+   */
+  _keepBodyVisible() {
+    const root = this.character.root;
+    if (!root) return;
+    this._bodyRest ??= root.scale.clone();
+    const p = this.character.position;
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) {
+      p.copy(this._lastSafeBody ?? p.set(0, 0, 0));
+    }
+    (this._lastSafeBody ??= p.clone()).copy(p);
+    if (bodyLease.owner) {
+      // No cast keeps the body for more than a second or two. One that is
+      // never stepped again (cleared, pooled, its engine swapped) would keep
+      // it hidden for good, so the lease runs out.
+      if (this._leaseOwner !== bodyLease.owner) {
+        this._leaseOwner = bodyLease.owner;
+        this._leaseSince = this.elapsed;
+      }
+      if (this.elapsed - this._leaseSince < BODY_LEASE_LIMIT) return;
+      try { bodyLease.owner._releaseCharacter?.(); } catch (error) { console.warn('[body] lease release failed', error); }
+      bodyLease.owner = null;
+    }
+    this._leaseOwner = null;
+    if (!root.visible) root.visible = true;
+    if (!root.scale.equals(this._bodyRest)) root.scale.copy(this._bodyRest);
+  }
+
+  /** Hosted engines that draw on their own canvas (the WebGPU layer) draw now. */
+  renderLayers() {
+    for (const runtime of this.runtimes.values()) runtime.afterRender?.();
+  }
+
   /* ------------------------------------------------------------------ */
 
   dispose() {
     this.stop();
+    document.removeEventListener('visibilitychange', this._resetVisibilityClock);
+    this.reactionLab?.dispose?.();
+    this.mutationLab?.dispose?.();
+    this.metamorphosis?.dispose();
+    this.catalyst?.dispose();
+    this.worldState?.dispose();
     this.duelPanel?.dispose();
     this.duel?.dispose();
     this.expansionDev?.dispose();
     this.expansionLive?.dispose();
+    this.framework?.dispose();
+    this.territory?.dispose();
     this.combat?.dispose();
     this.input.dispose();
     this.aim.dispose();

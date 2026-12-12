@@ -1,3 +1,6 @@
+import { poseSignature } from './poseSignature.js';
+import { createSignature } from '../../assets/codex/signatures/SigilVolley.js';
+import { wearSeal } from '../../assets/arcane/wearSeal.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
@@ -106,6 +109,8 @@ export class SigilVolleyAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createSigilVolleyHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = wearSeal(createSignature(), { rings: 2 }, (cast, st, c, g, o) => { o.x = st.center.x; o.z = st.center.z; o.radius = 2.7; o.ringRadius = 0.6; o.ringLift = 1.1; });
+    this.group.add(this.signature.mesh);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -220,6 +225,7 @@ export class SigilVolleyAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -366,9 +372,10 @@ export class SigilVolleyAbility extends Ability {
     this.heroMaterial.userData.sync(st);
     this.trailMaterial.userData.sync(st, this.trail, this._travelTime());
     this.scarMaterial.userData.sync(st, this.trail, this._travelTime());
+    this.trailMaterial.uniforms.uOpacity.value *= 0.16;
+    this.scarMaterial.uniforms.uOpacity.value *= 0.42;
     this.trail.show(this.isActive);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    poseSignature(this, TWIST, ZONE, st, c, g);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -821,6 +828,7 @@ export class SigilVolleyAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -834,6 +842,7 @@ export class SigilVolleyAbility extends Ability {
   }
 
   dispose() {
+    this.signature.dispose();
     this.trail.dispose();
     this.trailMaterial.dispose();
     this.scarMaterial.dispose();

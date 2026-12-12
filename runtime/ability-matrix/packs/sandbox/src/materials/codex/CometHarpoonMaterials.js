@@ -125,6 +125,7 @@ const HARPOON_FRAGMENT = /* glsl */ `
     if (uDissolve > 0.0 && field > thr) discard;
     float edge = uDissolve > 0.0 ? 1.0 - smoothstep(0.0, uDissolveEdge, thr - field) : 0.0;
     col += uColorIce * edge * 6.0;
+    col *= mix(vec3(.47,.65,.80),vec3(1.08),clamp(diff * .47 + seam * .5 + eye + edge,0.0,1.0));
     gl_FragColor = vec4(col * uGlobalGlow, 1.0);
   }
 `;

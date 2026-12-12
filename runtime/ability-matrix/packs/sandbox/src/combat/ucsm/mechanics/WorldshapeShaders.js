@@ -316,6 +316,23 @@ const GROUND_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   ${BURN_GLSL}
 
+  // F2-F1 approaches zero on a fracture between two facets. Track both
+  // nearest sites in one search so dark pane interiors remain uninterrupted.
+  vec2 fracturedCell(vec2 p) {
+    vec2 origin = floor(p), local = fract(p);
+    float nearest = 9.0, next = 9.0, id = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 offset = vec2(float(i), float(j));
+      vec2 site = offset + hash21(dot(origin + offset, vec2(7.13,113.17))) - local;
+      float d = dot(site, site);
+      if (d < nearest) {
+        next = nearest; nearest = d;
+        id = hash11(dot(origin + offset,vec2(31.7,57.1)));
+      } else next = min(next, d);
+    }
+    return vec2(sqrt(next) - sqrt(nearest), id);
+  }
+
   void main() {
     float r = length(vUnit);
     vec2 w = vWorld.xz * uScale;
@@ -327,44 +344,66 @@ const GROUND_FRAGMENT = /* glsl */ `
     int k = int(identity + 0.5);
     if (k == 0) {
       // Scorched: dark crust split by glowing lava seams that breathe.
-      float f = voronoi2(w * 1.3).x;
-      float seam = smoothstep(0.42, 0.66, f + (n - 0.5) * 0.25);
-      body = 0.85;
-      glow = seam * (0.65 + 0.35 * snoise01(vec3(w * 2.0, t * 0.9)));
+      vec2 fractured = fracturedCell(w * 0.95 + vec2(n*0.55,-n*0.32));
+      float seam = 1.0 - smoothstep(0.015,0.09+0.03*n,fractured.x);
+      float heat = 0.5 + 0.5 * sin(t*2.0-dot(w,vec2(2.0,1.4))+3.0*n);
+      body = 0.52 + 0.35 * fractured.y;
+      glow = seam * (0.48 + 0.72 * heat);
     } else if (k == 1) {
       // Glacier: blue-white rime with thin crystalline fracture lines.
-      vec2 cell = voronoi2(w * 1.8);
-      float frac = smoothstep(0.5, 0.62, cell.x);
-      body = 0.55 + 0.45 * n;
+      vec2 cell = fracturedCell(w * vec2(1.45,2.1) + vec2(0.15*n,0.));
+      float frac = 1.0 - smoothstep(0.016, 0.060, cell.x);
+      // Rime lifts the sheet to a milky blue-white; cracks keep the facets.
+      body = 0.62 + 0.38 * cell.y;
       glow = frac * 0.8 + step(0.985, hash13(floor(vec3(w * 14.0, floor(t * 3.0))))) * 1.5;
     } else if (k == 2) {
       // Stormground: an ionised lattice; cells strobe as charge hops across.
-      vec2 grid = abs(fract(w * 0.9) - 0.5);
-      float lattice = 1.0 - smoothstep(0.0, 0.04, min(grid.x, grid.y));
+      float branch = abs(sin(w.x * 2.4 + sin(w.y * 3.3 + n * 1.5) + w.y * 1.5));
+      float fork = abs(sin(w.y * 3.8 - sin(w.x * 4.5) + w.x * 1.2));
+      float lattice = (1.0 - smoothstep(0.025, 0.095, branch)) +
+        (1.0 - smoothstep(0.02, 0.06, fork)) * (1.0-smoothstep(0.1,0.65,branch));
       float strobe = step(0.6, hash13(vec3(floor(w * 0.9), floor(t * 10.0))));
       body = 0.6 + 0.3 * n;
       glow = lattice * (0.25 + 0.9 * strobe);
     } else if (k == 3) {
       // Floodplain: caustics drifting with the actual current direction.
       vec2 drift = uFlowDir * t * 0.6;
-      float caustic = pow(1.0 - voronoi2(w * 1.6 - drift).x, 4.0);
-      float streak = smoothstep(0.6, 1.0, sin(dot(w, uFlowDir) * 6.0 - t * 4.0 + n * 3.0));
-      body = 0.5;
-      glow = caustic * 1.2 + streak * 0.35;
+      vec2 water = w - drift;
+      float current = dot(water,uFlowDir);
+      float crossflow = dot(water,vec2(uFlowDir.y,-uFlowDir.x));
+      float crest = abs(sin(current*3.8 + 1.3*sin(crossflow*2.3 + n*0.7)));
+      float backwash = abs(sin(current*6.8-crossflow*2.6+2.4*n+t*.55));
+      float whitecap = (1.0-smoothstep(0.05,0.22,crest))*smoothstep(0.35,0.9,n+0.2*sin(crossflow));
+      body = 0.35+0.35*n;
+      glow = 0.7*whitecap+0.48*(1.0-smoothstep(0.03,0.15,backwash))*whitecap;
     } else if (k == 4) {
       // Glass: prismatic facets, each cell its own shade, bright facet edges.
-      vec2 cell = voronoi2(w * 1.1);
-      float facetEdge = smoothstep(0.45, 0.6, cell.x);
+      vec2 cell = fracturedCell(vec2(w.x + w.y * 0.35, w.y * 1.3));
+      float facetEdge = 1.0 - smoothstep(0.008, 0.042, cell.x);
       body = 0.4 + 0.6 * cell.y;
       glow = facetEdge + 0.25 * step(0.9, fract(cell.y * 7.0 + t * 0.3));
+    } else if(k >= 6) {
+      float angle = atan(vUnit.y,vUnit.x);
+      float vein;
+      if(k == 6) vein = sin(w.x*4. + sin(w.y*2.-t)*.8);
+      else if(k == 7) vein = cos(r*48.-t*3.) * smoothstep(.40,.47,r);
+      else if(k == 8) vein = cos(angle*7.+r*7.+n*4.);
+      else if(k == 9) vein = 1.-min(1.,fracturedCell(w*2.+vec2(n*.22)).x*7.);
+      else if(k == 10) vein = sin(angle*24.)*smoothstep(.62,.80,r);
+      else if(k == 11) vein = cos((r-.08*cos(4.*angle))*36.);
+      else vein = 1.-min(1.,fracturedCell(w*.75+vec2(t*.045,0.)).x*6.);
+      body = .36+.30*n;
+      glow = smoothstep(.72,.98,vein)*(.27+.20*n);
     } else {
       // Continental: contour strata of raised rock.
-      float contour = abs(fract(r * 9.0 + n * 1.5) - 0.5);
-      body = 0.7 + 0.3 * n;
-      glow = (1.0 - smoothstep(0.0, 0.06, contour)) * 0.45;
+      float slip = dot(vUnit, vec2(0.81,0.59)) + 0.09*sin(w.y*1.9) + 0.15*n;
+      float contour = abs(fract((r + 0.12*sin(w.x*1.2+w.y*.52))*7.1+n*1.4)-0.5);
+      float exposed = (1.0-smoothstep(0.0,0.10,abs(slip))) * (0.35+0.55*n);
+      body = 0.46+0.42*n;
+      glow = (1.0-smoothstep(0.0,0.05,contour))*(0.2+0.36*n)+exposed*0.32;
     }
 
-    float rim = 1.0 - smoothstep(1.0 - max(uEdgeFeather, 0.01), 1.0, r);
+    float rim = 1.0 - smoothstep(1.0 - max(uEdgeFeather, 0.01), 1.0, r + (n - 0.38) * 0.32);
     float shown = smoothstep(0.0, 0.05, uRise * 1.12 - r);
     float front = (1.0 - smoothstep(0.0, 0.07, abs(uRise * 1.12 - r - 0.03))) * (1.0 - smoothstep(0.85, 1.0, uRise));
     vec2 d = burnMask(snoise01(vec3(w * 1.7, identity)), 1.0 - uExit, 0.06);
@@ -374,7 +413,19 @@ const GROUND_FRAGMENT = /* glsl */ `
     vec3 crust = mix(uTail, uEdge, body * 0.45);
     vec3 light = mix(tint, uCore, clamp(glow - 0.4, 0.0, 1.0)) * glow * uGlow * charge * gutter;
     vec3 col = crust + light + uCore * (front + d.y) * 2.0;
-    float alpha = (0.45 * body + 0.55 * clamp(glow, 0.0, 1.0)) * rim * shown * d.x * uOpacity + (front + d.y) * rim;
+    float alpha = (0.19 * body + 0.72 * clamp(glow, 0.0, 1.0)) * rim * shown * d.x * uOpacity + (front + d.y) * rim;
+    if (k == 3) {
+      // A continuous shallow water surface carries the broken crests. Its
+      // banks scallop with the flow, leaving the field rim easy to locate.
+      float along = dot(vUnit,uFlowDir), side = dot(vUnit,vec2(uFlowDir.y,-uFlowDir.x));
+      float shore = length(vec2(side * (1.0+0.16*sin(4.3*along+0.5)),along*0.94)) +
+        0.07*sin(7.0*along-3.0*side) + 0.08*(n-0.5);
+      float wet = 1.0-smoothstep(0.69,0.98,shore);
+      float chop = 0.5+0.5*sin(dot(w,uFlowDir)*4.0-t*2.8+sin(w.y*2.0+3.0*n));
+      float surface = wet * (0.40 + 0.22*chop);
+      col = mix(vec3(0.018,0.105,0.132),vec3(0.030,0.224,0.245),chop*n) + light;
+      alpha = max(alpha, surface * shown * d.x * uOpacity * 1.8);
+    }
     if (alpha < 0.002) discard;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
   }

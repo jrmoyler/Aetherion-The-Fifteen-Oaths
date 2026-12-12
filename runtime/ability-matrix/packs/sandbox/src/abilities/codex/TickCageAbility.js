@@ -1,3 +1,6 @@
+import { poseSignature } from './poseSignature.js';
+import { createSignature } from '../../assets/codex/signatures/TickCage.js';
+import { createTimeDial } from '../../assets/codex/signatures/TimeKit.js';
 import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { Ability } from '../Ability.js';
 import { DetailLayer } from './DetailLayer.js';
@@ -103,6 +106,11 @@ export class TickCageAbility extends Ability {
     this.group.add(this.detail.mesh);
     this.rig = new RigHero(createTickCageHeroGeometry(), this.heroMaterial, ARCH, ZONE);
     this.group.add(this.rig.mesh);
+    this.signature = createSignature();
+    this.group.add(this.signature.mesh);
+    // The clock face the cage closes on: brass dial, hour blocks, ticking hands that meet at the lock.
+    this.dial = createTimeDial();
+    this.group.add(this.dial.group);
     this.body = this._mesh(this.bodyGeometry, this.bodyMaterial, LAYER.VFX, 12);
     this.voice = this._mesh(this.voiceGeometry, this.voiceMaterial, LAYER.VFX, 13);
     this.lens = this._mesh(this.bodyGeometry, this.lensMaterial, LAYER.DISTORTION, 0);
@@ -212,6 +220,7 @@ export class TickCageAbility extends Ability {
   }
 
   onSpawn() {
+    this.signature.mesh.visible = false;
     this._seed = Math.random() * 10;
     this._spin = Math.random() * Math.PI * 2;
     this._hits = 0;
@@ -321,6 +330,27 @@ export class TickCageAbility extends Ability {
     st.erode = fadeT < 1 ? 0 : saturate((fadeT - 1.4) / 0.6);
   }
 
+  /** The dial is the cast's clock: hands tick on the way in and meet at twelve when the bars lock. */
+  _poseDial(st) {
+    const rise = Easing.outCubic(saturate(st.grow * 1.6));
+    const alpha = saturate(st.grow * 3) * saturate(st.fade * 3) * (1 - st.dissolve);
+    const raw = (this.age * 5 + 1) * (1 - st.beat);
+    const tick = Math.floor(raw) + Math.min(1, (raw % 1) * 4);
+    const lock = 1 - st.beat;
+    this.dial.pose(
+      st.center.x,
+      0.02,
+      st.center.z,
+      st.radius * 1.04 * rise,
+      0,
+      this._seed,
+      -tick * (Math.PI / 6) * lock,
+      -tick * (Math.PI / 72) * lock,
+      this.age * 1.4 * lock + st.beat * 0.4,
+      alpha
+    );
+  }
+
   _write(open, grow, along, dissolve, fade, phrase) {
     const c = settings[ID];
     const g = settings.global;
@@ -357,8 +387,8 @@ export class TickCageAbility extends Ability {
     this.voiceMaterial.userData.sync(st);
     this.detailMaterial.userData.sync(st);
     this.heroMaterial.userData.sync(st);
-    this.detail.update(TWIST, ZONE, st, c, this.age);
-    this.rig.update(st, c, this.age);
+    poseSignature(this, TWIST, ZONE, st, c, g);
+    this._poseDial(st);
     const show = fade > 0.02 && (grow > 0.02 || open > 0.02);
     this.body.visible = show;
     this.voice.visible = show;
@@ -779,6 +809,8 @@ export class TickCageAbility extends Ability {
   }
 
   onDestroy() {
+    this.signature.mesh.visible = false;
+    this.dial.hide();
     this._releaseMarks();
     for (let i = 0; i < this._carried.length; i++) this._carried[i].release?.();
     this._carried.length = 0;
@@ -791,6 +823,8 @@ export class TickCageAbility extends Ability {
   }
 
   dispose() {
+    this.dial.dispose();
+    this.signature.dispose();
     this.detail.dispose();
     this.rig.dispose();
     this.detailMaterial.dispose();

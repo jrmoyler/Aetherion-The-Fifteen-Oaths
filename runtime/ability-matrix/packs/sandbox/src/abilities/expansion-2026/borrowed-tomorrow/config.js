@@ -132,9 +132,9 @@ export default {
 
     /* --- 7 · the strike --- */
     releaseTime: 0.55, // shock ring runs out over (s)
-    releaseGlow: 2.4,
-    pillarHeight: 5, // column of light at the strike (m)
-    pillarWidth: 0.7,
+    releaseGlow: 1.68,
+    pillarHeight: 4.4, // column of light at the strike (m)
+    pillarWidth: 0.61,
     pillarLife: 0.45,
     burstReach: 1, // time shell grows to (× radius)
     burstIntensity: 0.8,

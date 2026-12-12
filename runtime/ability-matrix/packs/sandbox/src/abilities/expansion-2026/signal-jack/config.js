@@ -67,7 +67,7 @@ export default {
     colorBody: '#e0177f', // saturated hijack magenta
     colorDeep: '#1c0614', // burnt-in deep
     metalColor: '#8a929e', // machined gunmetal
-    metalDark: '#1b1d22', // anodised dark parts
+    metalDark: '#34343c', // anodised dark parts
     metalness: 0.88,
     roughness: 0.3,
     seamGlow: 2.2, // emissive seam strength on the metal (× glow)
@@ -75,7 +75,7 @@ export default {
     seamSpacing: 3.2, // seams per metre up the spike
 
     /* --- 1 · the spike (travel + plant) --- */
-    spikeHeight: 2.7, // m from the floor to the mast socket
+    spikeHeight: 2.35, // m from the floor to the mast socket
     spikeGirth: 1.9, // radius scale
     threadPitch: 0.16, // drill thread pitch (m)
     throwHeight: 1.5, // m: thrown from this height at the hand
@@ -94,7 +94,7 @@ export default {
     legFlex: 0.05, // rad the claws flex with each bolt (piston kick)
 
     /* --- 3 · the mast and dish --- */
-    mastLift: 1.0, // m the mast telescopes up
+    mastLift: 0.77, // m the mast telescopes up
     mastTime: 0.3, // s it takes
     dishSize: 1.0, // dish radius (m)
     dishPitch: 0.95, // rad it tips toward its target
@@ -108,7 +108,7 @@ export default {
     cableSway: 0.12, // m idle sway during the linger
     swayRate: 2.4, // rad/s
     pulseRate: 3.2, // data pulses per second down each cable
-    pulseGlow: 5, // emissive strength of the pulses
+    pulseGlow: 3.42, // emissive strength of the pulses
     reelTime: 0.35, // s the cables take to reel home in the exit
     jackHeight: 1.3, // m up the body the plug bites
 

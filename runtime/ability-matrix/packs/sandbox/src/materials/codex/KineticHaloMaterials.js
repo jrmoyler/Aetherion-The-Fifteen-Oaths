@@ -209,7 +209,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.2, 0.0, abs(fract(rad * 4.0 - uTime * 0.70) - 0.5));
+    float pat = (1.0 - smoothstep(0.0, 0.2, abs(fract(rad * 4.0 - uTime * 0.70) - 0.5)));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
@@ -799,7 +799,7 @@ const WHEEL_COLOR = /* glsl */ `
     float grain = snoise(vec3(vWheel.x * 90.0, vWheelLocal.y * 6.0, face)) * 0.5 + 0.5;
     // Top and bottom are the lit body, the faces round the edge go to the deep tone.
     float lit = (face == 0.0 || face == 4.0) ? 1.0 : 0.35;
-    diffuseColor.rgb = mix(uColorDeep, uColorBody, lit * (0.75 + 0.25 * grain));
+    diffuseColor.rgb = mix(uColorDeep, uColorBody, lit * (0.55 + 0.42 * grain));
   }
 `;
 const WHEEL_EMISSIVE = /* glsl */ `

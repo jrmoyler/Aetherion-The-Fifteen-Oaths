@@ -641,7 +641,7 @@ export class HoarfrostMirrorAbility extends Ability {
     const power = g.explosionIntensity;
     const R = Math.max(0.5, c.zoneRadius);
     this.ctx.shake.add(c.blastShake * power, 3, 14);
-    this.ctx.flash.trigger(getColor(c.colorFlash), c.blastFlash * power);
+    this.ctx.flash.trigger(getColor(c.colorFlash), c.blastFlash * power * 0.35);
     this.lightBoost = c.blastLight * power;
     _pos.set(_centre.x, c.mirrorHeight * 0.45, _centre.z);
     this.ctx.bursts.spawn(BurstMode.FROST, _pos, {
@@ -649,8 +649,8 @@ export class HoarfrostMirrorAbility extends Ability {
       endRadius: c.burstRadius * power,
       life: c.burstLife,
       intensity: 1.4,
-      opacity: 0.8 * g.opacity,
-      squash: 0.55,
+      opacity: 0.18 * g.opacity,
+      squash: 0.38,
       colorA: getColor(c.colorBlastA),
       colorB: getColor(c.colorBlastB),
       colorC: getColor(c.colorRimeShadow)
@@ -763,8 +763,8 @@ export class HoarfrostMirrorAbility extends Ability {
       endRadius: c.burstRadius * 0.6 * power,
       life: c.burstLife * 0.8,
       intensity: 1,
-      opacity: 0.6 * g.opacity,
-      squash: 0.8,
+      opacity: 0.27 * g.opacity,
+      squash: 0.54,
       colorA: getColor(c.colorShardA),
       colorB: getColor(c.colorShardB),
       colorC: getColor(c.colorShardD)

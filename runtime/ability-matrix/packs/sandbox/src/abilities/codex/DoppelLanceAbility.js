@@ -36,6 +36,7 @@ import { frame } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, Easing } from '../../utils/math.js';
+import { installEcho, addEchoEditor } from '../illusion/IllusionEcho.js';
 
 export const ID = 'doppel';
 
@@ -212,6 +213,8 @@ export function createDecoyShardGeometry() {
 export class DoppelLanceAbility extends Ability {
   constructor(ctx) {
     super(ID, ctx);
+    // Illusion signature: the hero is seen twice, misregistered (see IllusionEcho).
+    installEcho(this, ID, (a) => [a.rig.mesh, a.detail.mesh, a.lance]);
   }
 
   get handlesOwnHits() {
@@ -1525,6 +1528,8 @@ export function buildEditor(gui, c, Editor) {
   R(decoy, c, 'shardLife', 0.1, 4, 0.05, 'lingers (s)');
   decoy.addColor(c, 'colorDecoyBody').name('body');
   decoy.addColor(c, 'colorDecoyEdge').name('edge');
+
+  addEchoEditor(folder, c, Editor);
 
   const light = folder.addFolder('Light');
   light.addColor(c, 'lightColor').name('colour');

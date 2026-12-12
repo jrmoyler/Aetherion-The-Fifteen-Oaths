@@ -25,6 +25,7 @@ import {
 import {
   createBrandMaterial,
   createCoilMaterial,
+  createFlameSheathMaterial,
   createHazeMaterial,
   createHobMaterial,
   createPlumeMaterial,
@@ -208,6 +209,13 @@ export class Ability extends BaseAbility {
     this.coil.layers.set(LAYER.WORLD);
     this.root.add(this.coil);
 
+    // 1b · the flame sheath — a real shader flame wrapped on the coil's own geometry.
+    this.sheathMat = own(createFlameSheathMaterial());
+    this.sheath = new Mesh(this.coilGeometry, this.sheathMat);
+    this.sheath.frustumCulled = false;
+    this.sheath.renderOrder = 5;
+    this.root.add(this.sheath);
+
     // 2 · the hob
     this.hobMat = own(createHobMaterial());
     this.hob = new Mesh(quad, this.hobMat);
@@ -261,6 +269,7 @@ export class Ability extends BaseAbility {
       whipX: 0, whipZ: 0, beadFreq: 70, beadDepth: 0.16,
     };
     this._embers = new RateEmitter();
+    this._flames = new RateEmitter();
     this._trail = new RateEmitter();
     this._clock = 0;
     this._calm = false;
@@ -278,10 +287,12 @@ export class Ability extends BaseAbility {
   createParticles() {
     const p = this.ctx.particles;
     if (!p?.get) {
-      this.embers = this.sparks = this.smoke = this.slag = null;
+      this.embers = this.flames = this.sparks = this.smoke = this.slag = null;
       return;
     }
     this.embers = p.get(`${ID}.embers`, { capacity: 900, shape: ParticleShape.SOFT, additive: true, curl: true, softFade: 0.3 });
+    // Flame licks: tall soft tongues that stream up off the heated iron so the coil burns, not just glows.
+    this.flames = p.get(`${ID}.flames`, { capacity: 800, shape: ParticleShape.SOFT, additive: true, curl: true, softFade: 0.4 });
     this.sparks = p.get(`${ID}.sparks`, { capacity: 700, shape: ParticleShape.STREAK, additive: true, stretch: true });
     this.smoke = p.get(`${ID}.smoke`, { capacity: 200, shape: ParticleShape.SMOKE, additive: false, curl: true, softFade: 0.6 });
     this.slag = p.get(`${ID}.slag`, { capacity: 240, shape: ParticleShape.CHIP, additive: false, lit: true });
@@ -312,6 +323,7 @@ export class Ability extends BaseAbility {
     this._clock = 0;
     this._calm = prefersReducedMotion();
     this._embers.reset();
+    this._flames.reset();
     this._trail.reset();
     this.root.visible = false;
     this.slug.visible = true;
@@ -615,6 +627,21 @@ export class Ability extends BaseAbility {
     this.embers.emit(Math.round(count * g.particleCount), _emit);
   }
 
+  _emitFlames(position, count, radius) {
+    if (!this.flames || count <= 0) return;
+    const c = this.config;
+    const g = settings.global;
+    this._resetEmit(position);
+    _emit.radius = radius;
+    _emit.direction = _up;
+    _emit.spread = 0.3;
+    _emit.speed = c.flameRise;
+    _emit.speedVariance = 0.5;
+    _emit.size = c.flameSize;
+    _emit.life = c.flameLife;
+    this.flames.emit(Math.round(count * g.particleCount), _emit);
+  }
+
   /** Shared particle systems take their look from settings every frame. */
   _syncParticles() {
     const c = this.config;
@@ -633,6 +660,7 @@ export class Ability extends BaseAbility {
       if (u.uSpeedScale) u.uSpeedScale.value = g.particleSpeed;
       if (u.uLifeScale) u.uLifeScale.value = g.particleLifetime;
     };
+    set(this.flames, c.flameGlow, 2.4, 0.9, 0.12, c.colorCore, c.colorTint, c.colorBody, c.colorDeep);
     set(this.embers, c.emberGlow, 0.8, 0.6, 0.3, c.colorCore, c.colorTint, c.colorBody, c.colorDeep);
     set(this.sparks, c.sparkGlow, -6, 0.4, 0.2, c.colorCore, c.colorCore, c.colorTint, c.colorBody);
     set(this.smoke, 1, 0.6, 1.4, 2.6, c.smokeColorA, c.smokeColorB, c.smokeColorB, c.smokeColorB);
@@ -763,6 +791,7 @@ export class Ability extends BaseAbility {
       cs.pulse = pulse;
       cs.clock = clock;
       this.coilMat.userData.sync(cs);
+      this.sheathMat.userData.sync(cs, R * 0.28);
 
       // 2 · the hob
       this.hob.scale.set(R * c.hobScale * 2, R * c.hobScale * 2, 1);
@@ -807,6 +836,16 @@ export class Ability extends BaseAbility {
             _pos.set(this.position.x + _p.x, _p.y + this._k.thick, this.position.z + _p.z);
             this._emitEmbers(_pos, Math.min(per, left), this._k.thick * 1.5, 1);
           }
+        }
+      }
+
+      // 6b · flame licks stream up off every hot turn, thickest at the heat front
+      if (this.flames && !fading) {
+        const nf = this._flames.tick(dt, c.flameRate * front * Math.min(1, temp));
+        for (let i = 0; i < nf; i++) {
+          coilPoint(this._k, Math.random() * front, _p);
+          _pos.set(this.position.x + _p.x, _p.y + this._k.thick, this.position.z + _p.z);
+          this._emitFlames(_pos, 1, this._k.thick * 1.2);
         }
       }
 
@@ -1014,6 +1053,11 @@ export function buildEditor(gui, c, Editor) {
   R(brand, c, 'brandOpacity', 0, 1, 0.01, 'opacity');
 
   const fx = sub(folder, '6 · Particles');
+  R(fx, c, 'flameRate', 0, 600, 1, 'flame licks / s');
+  R(fx, c, 'flameSize', 0.05, 0.8, 0.01, 'flame lick size');
+  R(fx, c, 'flameLife', 0.1, 2, 0.05, 'flame lick life (s)');
+  R(fx, c, 'flameRise', 0, 6, 0.05, 'flame lick rise');
+  R(fx, c, 'flameGlow', 0, 6, 0.05, 'flame lick glow');
   R(fx, c, 'emberRate', 0, 400, 1, 'embers / s');
   R(fx, c, 'emberSize', 0.01, 0.4, 0.005, 'ember size');
   R(fx, c, 'emberLife', 0.1, 4, 0.05, 'ember life (s)');

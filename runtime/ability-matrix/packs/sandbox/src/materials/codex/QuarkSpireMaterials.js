@@ -215,8 +215,9 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = smoothstep(0.5, 1.0, grain) * (1.0 - smoothstep(0.2, 0.9, rad));
-    pat = clamp(pat, 0.0, 1.0);
+    // Interleaved orbit trajectories.
+    float engraving = abs(rad-0.43-0.23*cos(ang*3.0+rad*2.3-uTime*0.85));
+    float pat = 1.0 - smoothstep(0.012, 0.043 + fwidth(engraving), engraving);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
     float reach = rad * (0.84 + 0.3 * rag);

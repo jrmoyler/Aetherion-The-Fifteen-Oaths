@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { objectiveGuidance, routedWaypoint, trackedObjective } from './questNavigation.js';
+import { objectiveGuidance, routedWaypoint, storyHeading, trackedObjective } from './questNavigation.js';
 import './story-hud.css';
 
 function hintFor(quest, device, near) {
@@ -22,10 +22,16 @@ export function createStoryObjective(ui) {
   const action = h('span', { class: 'ae-story-objective__action', 'aria-live': 'polite' });
   const direction = h('span', { class: 'ae-story-objective__direction' });
   const bearing = h('span', { class: 'ae-story-objective__bearing', 'aria-hidden': 'true', hidden: true });
-  const navigation = h('span', { class: 'ae-story-objective__navigation' }, bearing, direction);
+  const focus = h('span', { class: 'ae-story-objective__focus' });
+  const navigation = h('span', { class: 'ae-story-objective__navigation' }, bearing, direction, focus);
   const hint = h('span', { class: 'ae-story-objective__hint' });
-  const el = h('button', { class: 'ae-story-objective', type: 'button', hidden: true, 'aria-label': 'Open story journal' }, chapter, action, navigation, hint);
-  el.addEventListener('click', () => ui.toggleWindow('journal'));
+  const el = h('button', { class: 'ae-story-objective', type: 'button', hidden: true, 'aria-label': 'Face story marker' }, chapter, action, navigation, hint);
+  function faceMarker() {
+    if (el.hidden || ui.anyWindow() || !gs.alive || ctx.cinematicActive) return;
+    ctx.actors?.orbit?.faceHeading(storyHeading(gs.pos(), gs.quests));
+  }
+  el.addEventListener('click', () => { faceMarker(); el.blur(); });
+  ctx.bus.on('input:action', action => { if (action === 'guide') faceMarker(); });
   let device = ui.touchMode ? 'touch' : 'kbm';
   let elapsed = 0, lastLabel = null;
   function refresh(dt = .2) {
@@ -36,6 +42,8 @@ export function createStoryObjective(ui) {
     const showing = gs.inGame && !!quest?.chapter && gs.alive && !ui.anyWindow();
     el.hidden = !showing;
     if (!showing) return;
+    const label = device === 'kbm' ? 'G · Face' : 'Face marker';
+    if (focus.textContent !== label) focus.textContent = label;
     const position = gs.pos();
     const waypoint = routedWaypoint(position, quest.waypoint);
     const guidance = objectiveGuidance(position, gs.heading(), waypoint);
@@ -54,6 +62,7 @@ export function createStoryObjective(ui) {
     direction.textContent = waypoint !== quest.waypoint && guidance
       ? `Sanctuary road · ${Math.round(guidance.distance)} m${guidance.distance > 8 ? ' · ' + guidance.label.split(' · ')[0] : ''}`
       : guidance?.label || '';
+    focus.hidden = guidance?.distance <= 8;
     const near = (guidance?.distance ?? Infinity) <= (quest.kind === 'kill' ? 32 : quest.kind === 'interact' ? 12 : 8);
     hint.textContent = waypoint !== quest.waypoint ? 'Follow the gold marker through the gate.' : hintFor(quest, device, near);
   }

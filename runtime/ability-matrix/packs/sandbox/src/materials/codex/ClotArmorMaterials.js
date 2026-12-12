@@ -168,7 +168,7 @@ const PLATE_FRAGMENT = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorld);
     if (dot(N, V) < 0.0) N = -N;
 
-    float hollow = smoothstep(0.1, -0.35, lump);
+    float hollow = (1.0 - smoothstep(-0.35, 0.1, lump));
     vec3 albedo = mix(uColorCrust, uColorClot, smoothstep(-0.4, 0.5, lump));
     // 3 · wet: fresh red pools in the hollows and over the whole plate.
     albedo = mix(albedo, uColorWet, clamp(hollow * (0.2 + 0.5 * wet) + wet * 0.12, 0.0, 1.0));
@@ -204,6 +204,7 @@ const PLATE_FRAGMENT = /* glsl */ `
 
     vec3 emit = uColorRim * glow + uColorCrack * (cr * uCrackGlow + burn * uEdgeGlow);
     color += emit * uGlobalGlow * uShaderIntensity;
+    color *= mix(vec3(.75,.45,.49),vec3(1.08),clamp(lip * .52 + gloss + cr * .70 + rim * .37,0.0,1.0));
     gl_FragColor = vec4(color, 1.0);
   }
 `;

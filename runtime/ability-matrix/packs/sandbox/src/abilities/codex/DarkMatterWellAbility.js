@@ -407,6 +407,8 @@ export class DarkMatterWellAbility extends Ability {
     this.ctx.shake.add(c.landShake * power, 5, 14);
     this.ctx.flash.trigger(getColor(c.colorFlash), c.landFlash * power);
     this.lightBoost = c.lightIntensity * 0.8;
+    // The impact can render before its first timed update, including on pool reuse.
+    this.onFade(0, 0);
   }
 
   onFade(dt, t) {

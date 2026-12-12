@@ -1,3 +1,4 @@
+import { CAMPAIGN_END } from './campaign.js';
 // Mob creation and AI: idle/wander, aggro, chase, role-based attacks, telegraphed AoEs and boss
 // phases (emitting `cast` events so clients can draw telegraphs), leash + reset, respawn. Pets.
 import { CREATURE_BY_ID, ROLE_STATS, ARCHETYPES, CREATURES } from '../creatures.js';
@@ -167,6 +168,9 @@ export function thinkMob(S, m, dt) {
         let best = null, bd = Infinity;
         S.pgrid.forEachNear(m.x, m.z, ar + 4, (p) => {
           if (!p.alive || p.invis) return;
+          // A level-22 roaming Herald can patrol the required second-witness road.
+          // Give new heroes safe passage until they attack or finish the story.
+          if (m.worldBoss && p.campaignStep != null && p.campaignStep < CAMPAIGN_END && m.lvl > p.lvl + 6) return;
           // much stronger players are ignored at range
           const r = p.lvl > m.lvl + 6 ? ar * 0.4 : ar;
           const d = (p.x - m.x) ** 2 + (p.z - m.z) ** 2;

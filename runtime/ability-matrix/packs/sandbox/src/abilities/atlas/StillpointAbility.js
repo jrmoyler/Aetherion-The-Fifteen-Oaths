@@ -1,5 +1,6 @@
 import { IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Mesh, Object3D, PlaneGeometry, Vector3 } from 'three';
 import { Ability, AbilityPhase } from '../Ability.js';
+import { createTimeDial } from '../../assets/codex/signatures/TimeKit.js';
 import {
   createStillpointFloorMaterial,
   createStillpointGlassMaterial,
@@ -208,6 +209,12 @@ export class StillpointAbility extends Ability {
     this.lens.frustumCulled = false;
     this.lens.visible = false;
     this.group.add(this.lens);
+    // Time held still: a brass dial ring under the dome and a clock frozen in the air above the bodies.
+    this.floorDial = createTimeDial({ face: false, gearTeeth: 18 });
+    this.group.add(this.floorDial.group);
+    this.airDial = createTimeDial({ gearTeeth: 14 });
+    this.group.add(this.airDial.group);
+    this._clockA = 0;
 
     /* ---- per-cast dice ---- */
     this._pieces = [];
@@ -430,6 +437,7 @@ export class StillpointAbility extends Ability {
     this._ringPhase = 0;
     this._lensPhase = 0;
     this._sweep = Math.random() * TAU;
+    this._clockA = 0;
     for (const p of this._pieces) {
       p.angle = Math.random() * TAU;
       p.reach = Math.random();
@@ -503,6 +511,28 @@ export class StillpointAbility extends Ability {
         const tremble = this._trembleAmount();
         cage.scale.multiplyScalar(1 + tremble * 0.015 + flash * 0.06);
       }
+    }
+
+    // The dials run until time is caught, stand dead still while it is held, and lurch on at the release.
+    this._clockA += dt * (this._released ? 9 : 2.6 * (1 - held));
+    {
+      const presence = this._t < 0 ? 0 : Math.min(1, form) * (1 - ss.dissolve);
+      const tickA = Math.round(this._clockA * 2) * 0.5;
+      const step = this._clockA * 2 - Math.floor(this._clockA * 2);
+      const a = (tickA - 0.5 + Easing.outBack(saturate(step * 3)) * 0.5) * (Math.PI / 6) * -1;
+      this.floorDial.pose(_centre.x, 0.03, _centre.z, R * 1.04 * Easing.outCubic(presence), 0, this._seed, a * 4, a / 3, this._clockA * 0.9, presence * 3);
+      this.airDial.pose(
+        _centre.x,
+        Math.max(1.3, H * 0.62),
+        _centre.z,
+        R * 0.3 * Easing.outBack(presence),
+        -Math.PI / 2,
+        Math.atan2(this.direction.x, this.direction.z),
+        a * 4,
+        a / 3,
+        -this._clockA * 0.9,
+        presence * 3
+      );
     }
 
     const fs = this._floorState;
@@ -1066,6 +1096,8 @@ export class StillpointAbility extends Ability {
 
   onDestroy() {
     this._releaseHeld();
+    this.floorDial.hide();
+    this.airDial.hide();
     for (const cage of this.cages) cage.visible = false;
     for (const cage of this.cagesBack) cage.visible = false;
     this.seed.visible = false;
@@ -1105,6 +1137,8 @@ export class StillpointAbility extends Ability {
     this.glassMaterial.dispose();
     this.lensGeometry.dispose();
     this.lensMaterial.dispose();
+    this.floorDial.dispose();
+    this.airDial.dispose();
     super.dispose();
   }
 }

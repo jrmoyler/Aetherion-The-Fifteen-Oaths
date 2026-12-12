@@ -66,3 +66,74 @@
     width: 245px;
   }
 }
+
+.mechanic-controls select {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  color: inherit;
+  background: #1b293b;
+  border: 1px solid #435268;
+  border-radius: 4px;
+  font: inherit;
+}
+.mechanic-controls fieldset {
+  min-inline-size: 0;
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid #435268;
+  padding: 3px 0 0;
+}
+.mechanic-controls legend {
+  color: #efc77c;
+  padding-right: 8px;
+  font-weight: 650;
+}
+
+.mechanic-controls:not([open]) .mechanic-aim-status:not(:empty) {
+  display: block;
+  margin-top: 2px;
+  color: #efc77c;
+  font-size: 12px;
+  font-weight: 500;
+}
+.mechanic-controls[open] .mechanic-aim-status {
+  display: none;
+}
+
+/* Inside the Ability Matrix page (?hud=0) there is no left HUD column to clear,
+   so the panel docks into the stage's top-left corner instead of floating over
+   the caster, and its closed tab stays small. */
+.matrix-embedded .mechanic-controls {
+  left: 10px;
+  top: 10px;
+  width: 280px;
+  max-width: calc(100vw - 20px);
+  max-height: calc(100vh - 20px);
+}
+.matrix-embedded .mechanic-controls:not([open]) {
+  width: auto;
+  padding: 2px 10px;
+}
+.matrix-embedded .mechanic-controls:not([open]) summary {
+  font-size: 12px;
+  line-height: 28px;
+}
+@media (max-width: 900px) {
+  .matrix-embedded .mechanic-controls {
+    top: 8px;
+    left: 8px;
+    max-height: calc(100vh - 16px);
+  }
+}
+/* Coarse pointers: the closed tab is a full 44px touch target. The duel and
+   Targets tabs under it (duel.css) step down by the same 44px + 4px gap. */
+@media (pointer: coarse) {
+  .matrix-embedded .mechanic-controls:not([open]) {
+    padding: 0 10px;
+  }
+  .matrix-embedded .mechanic-controls:not([open]) summary {
+    min-height: 42px;
+    line-height: 42px;
+  }
+}

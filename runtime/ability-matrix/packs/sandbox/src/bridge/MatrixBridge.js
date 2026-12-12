@@ -58,7 +58,8 @@ export function installMatrixBridge(app, packId = 'sandbox') {
   const flat = new Vector3();
   const target = new Vector3();
   let autoTimer = null;
-  let autoUid = null;
+  let autoSession = null;
+  let castRequest;
   let castCount = 0;
   let initialTimer = null;
 
@@ -86,8 +87,12 @@ export function installMatrixBridge(app, packId = 'sandbox') {
     };
   }
 
-  /** Where a "sensible" aim lands: up-screen of the caster, 70% into its reach. */
-  function aimPoint(config, aim, fraction = 0.7) {
+  /**
+   * Where a "sensible" aim lands: up-screen of the caster, 70% into its reach.
+   * `distance` (metres, clamped to the reach) pins it instead, so two casts
+   * can be put on the same spot (matrix.framework.castFused).
+   */
+  function aimPoint(config, aim, fraction = 0.7, distance = undefined) {
     const origin = aim.origin;
     raycaster.setFromCamera(ndc.set(0, 0.25), app.camera);
     if (raycaster.ray.intersectPlane(GROUND, hit)) flat.copy(hit).sub(origin);
@@ -97,20 +102,23 @@ export function installMatrixBridge(app, packId = 'sandbox') {
     flat.normalize();
     const min = config.minRange ?? 0.5;
     const max = config.range ?? min + 6;
-    target.copy(origin).addScaledVector(flat, min + (max - min) * fraction);
+    const reach = Number.isFinite(distance) ? Math.min(Math.max(distance, min), max) : min + (max - min) * fraction;
+    target.copy(origin).addScaledVector(flat, reach);
     target.y = 0;
     return target.clone().project(app.camera);
   }
 
   async function select(uid) {
     cancelInitial();
+    castRequest = null;
     return app.select(uid);
   }
 
   async function arm(uid) {
     cancelInitial();
+    castRequest = null;
     await app.select(uid);
-    if (!app.activeAim.isArmed) await app.arm(uid);
+    if (app.slot.uid === uid && !app.activeAim.isArmed) await app.arm(uid);
   }
 
   // Mechanics use the same spellbook but retain their own ground/self input.
@@ -118,31 +126,77 @@ export function installMatrixBridge(app, packId = 'sandbox') {
   function selectMechanic(uid) {
     cancelInitial();
     stopAuto();
+    if (app.combat && !app.combat.enabled) app.combat.enabled = true;
+    if (app.paused) app.input.emit('action', 'togglePause');
     return armMechanic(app, uid);
+  }
+
+  /**
+   * Perform a mechanic outright, with the terrain and conditions it needs
+   * staged around the caster (combat/ucsm/mechanics/MechanicAutoCast.js).
+   */
+  async function castMechanic(uid) {
+    cancelInitial();
+    stopAuto();
+    if (!app.combat?.mechanics?.auto) throw new Error('Combat mechanics are not available');
+    const result = await app.combat.mechanics.auto.cast(uid);
+    if (result.ok) castCount += 1;
+    if (result.reason !== 'superseded') post({ matrix: 'cast', uid, fired: result.ok, mechanic: true, reason: result.reason, count: castCount });
+    return result;
+  }
+
+  /**
+   * Point the armed aim and fire it on this very frame: resolve the aim from the
+   * pointer now (every engine's aim does that in `update`), rather than waiting
+   * for the next frames to do it. Returns false when an aim needs real frames
+   * (a drawn or snapped aim), and the caller falls back to stepping it.
+   */
+  function fireNow(aim, config, fraction, distance) {
+    aim.setOrigin?.(app.character.position);
+    const point = aimPoint(config, aim, fraction, distance);
+    aim.point(new Vector2(point.x, point.y));
+    aim.update?.(0);
+    return aim.confirm();
   }
 
   async function cast(uid, options = {}) {
     cancelInitial();
+    const request = castRequest = Symbol();
+    app.combat?.mechanics?.auto?.cancel();
     await app.select(uid);
+    const current = () => request === castRequest && app.slot.uid === uid;
+    if (!current()) return false;
     const slot = app.slot;
     const runtime = slot.runtime;
     if (runtime?.isSummon(slot.id)) {
-      await app.arm(uid);
-      post({ matrix: 'cast', uid, summon: true });
+      const fired = await app.arm(uid);
+      post({ matrix: 'cast', uid, summon: true, fired });
+      return fired;
+    }
+    if (app.paused) app.input.emit('action', 'togglePause');
+    // The sandbox casts on demand: a cooldown never holds a cast back.
+    if (app.freeCast) app.cooldowns.set(uid, 0);
+    else for (let i = 0; i < 600 && current() && (app.cooldowns.get(uid) ?? 0) > 0; i++) await wait(50);
+    if (!current()) return false;
+    const config = (runtime ? runtime.settings : settings)[slot.id] ?? {};
+    if (!app.activeAim.isArmed && !(await app.arm(uid))) return false;
+    const aim = app.activeAim;
+    if (fireNow(aim, config, options.fraction ?? 0.7, options.distance)) {
+      castCount += 1;
+      post({ matrix: 'cast', uid, fired: true, count: castCount });
       return true;
     }
-    for (let i = 0; i < 600 && (app.cooldowns.get(uid) ?? 0) > 0; i++) await wait(50);
-    if (app.paused) app.input.emit('action', 'togglePause');
-    const config = (runtime ? runtime.settings : settings)[slot.id] ?? {};
-    if (!app.activeAim.isArmed) await app.arm(uid);
-    const aim = app.activeAim;
+    if (!aim.isArmed && !(await app.arm(uid))) return false;
     await frame();
-    const point = aimPoint(config, aim, options.fraction ?? 0.7);
+    if (!current()) return false;
+    const point = aimPoint(config, aim, options.fraction ?? 0.7, options.distance);
     aim.point(new Vector2(point.x, point.y));
     await frame();
     await frame();
+    if (!current()) return false;
     aim.point(new Vector2(point.x, point.y));
     await frame();
+    if (!current()) return false;
     const fired = aim.confirm();
     if (fired) castCount += 1;
     post({ matrix: 'cast', uid, fired, count: castCount });
@@ -151,23 +205,26 @@ export function installMatrixBridge(app, packId = 'sandbox') {
 
   function stopAuto() {
     cancelInitial();
+    app.combat?.mechanics?.auto?.cancel();
     clearTimeout(autoTimer);
     autoTimer = null;
-    autoUid = null;
+    autoSession = null;
+    castRequest = null;
   }
 
   function auto(uid, seconds = 4) {
     cancelInitial();
     stopAuto();
-    autoUid = uid;
+    const session = autoSession = Symbol();
     const loop = async () => {
-      if (autoUid !== uid) return;
+      if (autoSession !== session) return;
       try {
         await cast(uid);
       } catch (error) {
         post({ matrix: 'error', message: String(error?.message ?? error) });
       }
       const b = await block(uid);
+      if (autoSession !== session) return;
       const cooldown = b.settings[b.id]?.cooldown ?? 0;
       autoTimer = setTimeout(loop, Math.max(seconds, cooldown) * 1000);
     };
@@ -191,6 +248,11 @@ export function installMatrixBridge(app, packId = 'sandbox') {
     const b = await block(uid);
     const data = patch?.settings ?? patch;
     if (!b.settings[b.id] || !data) return false;
+    // Reject the whole import before applying other fields. Zero legitimately
+    // disables a light or gives a Three point light unlimited range.
+    for (const key of ['lightIntensity', 'lightRadius']) {
+      if (Object.hasOwn(data, key) && (!Number.isFinite(data[key]) || data[key] < 0)) return false;
+    }
     b.apply({ [b.id]: data });
     app.editor?.refresh?.();
     return true;
@@ -209,6 +271,7 @@ export function installMatrixBridge(app, packId = 'sandbox') {
     list: () => ({ abilities: app.uids }),
     select,
     selectMechanic,
+    castMechanic,
     arm,
     cast,
     auto,
@@ -256,6 +319,9 @@ export function installMatrixBridge(app, packId = 'sandbox') {
         case 'selectMechanic':
           post({ matrix: 'mechanicSelected', uid, meta: selectMechanic(uid) });
           break;
+        case 'castMechanic':
+          await castMechanic(uid);
+          break;
         case 'arm':
           await arm(uid);
           break;
@@ -275,8 +341,7 @@ export function installMatrixBridge(app, packId = 'sandbox') {
           api.action(data.action, data.slot);
           break;
         case 'runAction':
-          await api.runAction(data.packId, data.action);
-          post({ matrix: 'cast', uid: `${data.packId}/${data.action}`, fired: true });
+          post({ matrix: 'cast', uid: `${data.packId}/${data.action}`, fired: await api.runAction(data.packId, data.action) });
           break;
         case 'move':
           api.move(data.name);

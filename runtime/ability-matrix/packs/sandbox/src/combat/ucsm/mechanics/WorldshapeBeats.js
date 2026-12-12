@@ -36,7 +36,19 @@ const MARK = {
   stormground: DecalType.ARC,
   floodplain: DecalType.RIPPLE,
   glass: DecalType.SHOCKWAVE,
-  continental: DecalType.CRACK
+  continental: DecalType.CRACK,
+  'jetstream-province': DecalType.DUSTRING,
+  'resonant-amphitheater': DecalType.RIPPLE,
+  'primeval-reclamation': DecalType.CRACK,
+  'blight-territory': DecalType.FOAM,
+  'solar-meridian': DecalType.SHOCKWAVE,
+  'consecrated-ground': DecalType.RIPPLE,
+  'celestial-fracture': DecalType.ARC,
+  'the-inverted-expanse': DecalType.SHOCKWAVE, 'the-endless-dusk': DecalType.RIPPLE,
+  'the-hollow-frontier': DecalType.CRACK, 'the-crimson-biome': DecalType.CRACK,
+  'leyline-dominion': DecalType.ARC, 'unreliable-reality': DecalType.RIPPLE,
+  'epoch-overlap': DecalType.RIPPLE, 'kinetic-landscape': DecalType.DUSTRING,
+  'nanoforge-territory': DecalType.ARC, 'bastion-geometry': DecalType.SHOCKWAVE
 };
 
 /** Palette keys per terrain, so a beat never builds a string. */

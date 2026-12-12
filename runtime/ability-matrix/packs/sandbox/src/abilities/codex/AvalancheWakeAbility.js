@@ -536,7 +536,7 @@ export class AvalancheWakeAbility extends Ability {
     p.uSizeScale.value = g.particleSize;
     p.uLifeScale.value = g.particleLifetime;
     p.uSpeedScale.value = g.particleSpeed;
-    p.uOpacity.value = c.powderOpacity * g.opacity;
+    p.uOpacity.value = c.powderOpacity * g.opacity * 0.72;
     p.uTurbulence.value = c.powderTurbulence * g.turbulence;
 
     this.haze.setGradient(getColor(c.colorPowderB), getColor(c.colorPowderB), getColor(c.colorPowderC), getColor(c.colorPowderD));
@@ -607,11 +607,11 @@ export class AvalancheWakeAbility extends Ability {
 
     this.ctx.bursts.spawn(BurstMode.FROST, _pos.copy(_floor).setY(c.frontHeight * 0.35), {
       radius: c.burstSize * 0.2,
-      endRadius: c.burstSize * power,
+      endRadius: c.burstSize * power * 0.62,
       life: 0.8,
       intensity: c.burstIntensity,
-      opacity: 0.55,
-      fresnel: 2.2,
+      opacity: 0.17,
+      fresnel: 3.7,
       displace: 0.4,
       squash: 0.6,
       colorA: getColor(c.colorBurstA),
@@ -650,10 +650,10 @@ export class AvalancheWakeAbility extends Ability {
     _emit.direction = _dir.copy(this.direction).multiplyScalar(0.6).add(_up).normalize();
     _emit.speed = c.powderSpeed * 1.6;
     _emit.spread = 0.9;
-    _emit.size = c.powderSize * 1.2;
+    _emit.size = c.powderSize * 0.76;
     _emit.life = c.powderLifetime * 1.4;
     _emit.spin = 0.4;
-    this.powder.emit(Math.round(c.powderBurst * g.particleCount), _emit);
+    this.powder.emit(Math.round(c.powderBurst * g.particleCount * 0.56), _emit);
 
     _emit.radius = c.frontWidth * 0.8;
     _emit.speed = c.powderSpeed * 1.2;
@@ -868,7 +868,7 @@ export class AvalancheWakeAbility extends Ability {
     const puffs = Math.round(this.powderEmitter.tick(dt, c.powderRate * strength * saturate(fs.scale)) * g.particleCount);
     if (puffs > 0) {
       this._resetEmit(time);
-      _emit.size = c.powderSize * Math.max(0.3, fs.scale);
+      _emit.size = c.powderSize * Math.max(0.3, fs.scale) * 0.72;
       _emit.sizeVariance = 0.5;
       _emit.life = c.powderLifetime;
       _emit.lifeVariance = 0.4;

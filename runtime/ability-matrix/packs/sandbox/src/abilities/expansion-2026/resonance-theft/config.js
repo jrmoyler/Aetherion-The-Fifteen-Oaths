@@ -73,7 +73,7 @@ export default {
     exitTime: 0.6, // the horn coils up and dissolves (s)
 
     /* --- 1 · the horn (hero, lit, solid) --- */
-    hornScale: 1.35, // horn size (× zoneRadius)
+    hornScale: 1.08, // horn size (× zoneRadius)
     hornLift: 0.15, // extra height of the whole horn (m)
     shellSize: 0.55, // the coiled shell at the hand and in flight (m)
     arcHeight: 1.6, // the throw's arc height (m)
@@ -82,7 +82,7 @@ export default {
     hornMetalness: 0.75, // specular share of the lacquer
     hornGloss: 48, // specular tightness
     hornRim: 1.2, // fresnel rim light
-    grooveGlow: 2.4, // brightness of a lit groove band
+    grooveGlow: 1.85, // brightness of a lit groove band
     grooveCount: 14, // bands round the tube from apex to bell
     rippleAmp: 0.035, // standing-wave swell of the tube (× tube radius)
     rippleFreq: 26, // waves along the tube
@@ -102,7 +102,7 @@ export default {
     wakeWidth: 0.08, // the flight wake tether (m)
 
     /* --- 3 · the floor (spectrogram) --- */
-    floorGlow: 1.4,
+    floorGlow: 1.1,
     floorStain: 0.55, // opacity of the dark plum stain
     grooveRings: 46, // record grooves across the circle
     spectrumBins: 56, // spectrum bars round the rim

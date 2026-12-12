@@ -194,7 +194,10 @@ const LASH_FRAGMENT = /* glsl */ `
     mask *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (mask < 0.004) discard;
 
-    vec3 color = col * bright + uColorA * fray * 4.0;
+    // Braided darker channels travel with the whip and leave the crack brightest.
+    float braidPhase = vAng * 2.0 + d * 5.4 - uFlow;
+    float channel = smoothstep(0.18, 0.83, cos(braidPhase)) * (1.0 - core * 0.6);
+    vec3 color = mix(col, col * uColorC, channel * 0.68) * bright + uColorA * fray * 4.0;
     gl_FragColor = vec4(color * uGlobalGlow, clamp(mask, 0.0, 1.0));
   }
 `;
@@ -749,14 +752,14 @@ const FLARE_FRAGMENT = /* glsl */ `
     float r = length(vUv);
     if (r > 1.0 || uIntensity <= 0.001) discard;
     float a = atan(vUv.y, vUv.x);
-    float core = exp(-r * r * 22.0);
+    float core = exp(-r * r * 39.0);
     float halo = exp(-r * 3.2) * (1.0 - smoothstep(0.6, 1.0, r));
     // A corona of rays that flicker on noise, slowly turning.
     float spin = uTime * 0.6 + uSeed;
     float rays = pow(abs(cos(a * max(uRays, 1.0) * 0.5 + spin)), 18.0);
     rays *= (0.5 + 0.5 * snoise(vec3(a * 2.0, uTime * 3.0, uSeed))) * exp(-r * 2.4);
     float tongues = smoothstep(0.2, 0.9, snoise(vec3(cos(a) * 2.0, sin(a) * 2.0, uTime * 2.2 - r * 3.0 + uSeed))) * exp(-r * 4.0);
-    vec3 col = uColorHalo * (halo * 0.9 + rays * 1.4 + tongues * 0.8) + uColorCore * core * 2.0;
+    vec3 col = uColorHalo * (halo * 0.54 + rays * 1.15 + tongues * 0.85) + uColorCore * core * 2.0;
     float mask = clamp(halo + rays + core, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, r));
     gl_FragColor = vec4(col * uIntensity * uGlobalGlow, mask);
   }

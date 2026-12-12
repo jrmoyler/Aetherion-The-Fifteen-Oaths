@@ -112,7 +112,7 @@ const BODY_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   void main() {
     float field = step(0.55, abs(fract(vWorld.y * 6.00 + uTime * 1.77) - 0.5) * 2.0);
-    float carved = smoothstep(0.48, 0.04, field);
+    float carved = (1.0 - smoothstep(0.04, 0.48, field));
     vec3 col = mix(uColorC, uColorA, step(0.5, carved));
     col += uColorB * carved * uGlow;
     col *= 1.0 + uPhrase * 0.18;
@@ -841,7 +841,7 @@ const MACHINE_FRAGMENT = /* glsl */ `
     float grain = snoise(vec3(vLocal.x * 2.0, vLocal.y * 40.0, vLocal.z * 2.0 + vServo.x)) * 0.5 + 0.5;
     float mott = snoise01(vLocal * 3.0 + vServo.x);
     vec3 albedo = mix(uColorDeep, uColorSteel, 0.6 + 0.4 * grain * mott);
-    vec3 col = albedo * (uAmbient + ndl * 1.1);
+    vec3 col = albedo * (uAmbient + ndl * 1.1) * (0.76 + 0.24 * grain);
     col += mix(uColorSteel * 2.0, uColorTint, 0.15) * spec;
     col += uColorBody * fres * 0.35;
 

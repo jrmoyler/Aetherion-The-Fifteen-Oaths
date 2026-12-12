@@ -72,17 +72,17 @@ export default {
     hookCurl: 0.9, // the outer end curls back into a hook (rad)
     hookShare: 0.07, // length of the hook (fraction of the band)
     bandWave: 0.06, // the band ripples in height as it lashes (× height)
-    steelColor: '#1d3560', // blued steel (upper band) — dark: the band is metal, not light
+    steelColor: '#334d70', // blued steel (upper band) — dark: the band is metal, not light
     steelMetalness: 0.3, // moderate: a mirror band reflects the sky as vertical streaks
-    steelEnv: 0.15, // environment reflection strength on the steel
+    steelEnv: 0.29, // environment reflection strength on the steel
     steelRoughness: 0.66, // satin: a sharper highlight read as a white streak down the near coil
     steelEmissive: '#0d3a70',
     steelGlow: 0.12, // emissive under stress (× debt)
     temperColor: '#070b1c', // tempered deep tone on the steel itself (the ramp's deep stop)
-    temperStrength: 0.85, // how dark the foot / inner coils go
+    temperStrength: 0.69, // how dark the foot / inner coils go
     temperHeight: 0.8, // share of the band height over which it lifts from deep to steel
     temperInner: 0.5, // inner (relaxed) coils stay darker than the outer, loaded ones
-    temperSheen: 0.25, // faint temper streak just under the top edge
+    temperSheen: 0.42, // faint temper streak just under the top edge
     sheenColor: '#5a8fd8',
 
     /* --- 2 · the stress glow (shader over the band) --- */
@@ -105,12 +105,12 @@ export default {
     arborWidth: 1, // arbor thickness scale
     ratchetTeeth: 24, // teeth on the ratchet (rebuilt on change)
     ratchetSize: 0.2, // ratchet radius (× radius)
-    keySize: 0.28, // winding key bow (× radius)
+    keySize: 0.37, // winding key bow (× radius)
     keyLift: 0.08, // the key bobs on each click (m)
     repayTicks: 9, // ratchet clicks during the repayment (instalments)
     tickSnap: 0.3, // share of each instalment spent snapping (0 = smooth)
     pawlKick: 0.35, // pawl lift on a click (rad)
-    ironColor: '#1a2233', // arbor, ratchet and key iron
+    ironColor: '#394356', // arbor, ratchet and key iron
     ironRoughness: 0.42,
 
     /* --- 4 · the ledger (floor) --- */

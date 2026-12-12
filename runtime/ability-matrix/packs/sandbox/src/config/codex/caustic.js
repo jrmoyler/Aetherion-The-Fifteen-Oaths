@@ -20,6 +20,7 @@ export default {
     glyph: '<path d="M14 50H70"/><path d="M62 38L86 50L62 62"/><path d="M22 40V60"/><path d="M36 36L64 64M64 36L36 64"/><path d="M78 62V74M72 68H84M73 63L83 73M83 63L73 73"/>'
   },
   settings: {
+    radiance: 1, // gain of the additive light shafts, spokes and lens flares (0 = off)
     /* --- the cast itself --- */
     range: 18, // maximum cast distance, metres
     minRange: 2, // closer than this and the cast is refused
@@ -32,7 +33,7 @@ export default {
     zoneRadius: 0, // circle radius for zone casts, metres
 
     /* --- light --- */
-    lightColor: '#ffd33d',
+    lightColor: '#d6a349',
     lightIntensity: 12, // the glow riding the cast
     lightRadius: 11,
     lightFlicker: 0.5, // 0..1 how much it shimmers
@@ -71,16 +72,16 @@ export default {
 
     /* --- 3 · the ground --- */
     groundWidth: 2.4, // footprint width, metres
-    groundGlow: 1.4,
+    groundGlow: 0.78,
     groundLife: 4.5, // seconds the residue decal stays on the floor after the beat, × global lifetime
-    groundOpacity: 1, // strength of the field
-    groundHeat: 1.5, // how hot the fresh field and its landing lip glow, cooling through the fade
+    groundOpacity: 1.08, // strength of the field
+    groundHeat: 0.65, // how hot the fresh field and its landing lip glow, cooling through the fade
     groundCoat: 0.42, // 0 dark stain/scorch .. 1 pale coat (rime, glare, scoured sand)
-    groundStain: 0.9, // strength of the residue decal left at the beat
+    groundStain: 0.68, // strength of the residue decal left at the beat
     groundStainReach: 0.9, // residue radius, × the circle (zone) or × the ground width (line)
-    colorGroundA: '#ffd33d',
-    colorGroundB: '#957404',
-    colorGroundStain: '#3a3020', // the dark tone the floor is stained toward
+    colorGroundA: '#f5c668',
+    colorGroundB: '#26303a',
+    colorGroundStain: '#304145', // the dark tone the floor is stained toward
 
     /* --- 4 · detail pieces --- */
     detailCount: 16, // pieces thrown (max 48)
@@ -99,7 +100,7 @@ export default {
     colorDetailC: '#957404',
 
     /* --- 5 · hero rig --- */
-    heroSize: 1.8, // scale of the hero rig, metres per authored unit
+    heroSize: 1.52, // scale of the hero rig, metres per authored unit
     heroReach: 1, // ring rigs: share of the circle radius they span
     heroLift: 0.9, // how far the rig rises, drops or arcs, metres
     heroSpin: 1, // how fast the rig turns, × body spin
@@ -111,7 +112,7 @@ export default {
     heroMaxHeight: 5, // the rig is scaled and lowered to keep its top under this, metres
     heroMinSpan: 1.5, // line rigs grow to at least this cross-section, metres (heroSize is the floor)
     colorHeroA: '#fff4c8',
-    colorHeroB: '#ffd33d',
+    colorHeroB: '#d6a349',
     colorHeroC: '#957404',
 
     /* --- 6 · shed --- */
@@ -154,21 +155,21 @@ export default {
 
     /* --- 8 · the beat --- */
     impactShake: 0.39, // camera punch on the beat
-    impactFlash: 0.22, // screen flash on the beat
+    impactFlash: 0.06, // screen flash on the beat
     colorFlash: '#fff4c8',
     burstRadius: 2.6, // burst size, metres
     burstLife: 0.7,
-    burstOpacity: 0.3, // strength of the burst shell; matter keeps it low and hits with debris instead
+    burstOpacity: .042, // strength of the burst shell; matter keeps it low and hits with debris instead
     impactChips: 3, // fragments thrown up and out on the beat
     impactDust: 3, // dust puffs rolled out along the floor on the beat
-    colorBurstA: '#ffffff',
-    colorBurstB: '#ffd33d',
-    colorBurstC: '#957404',
+    colorBurstA: '#ffe689',
+    colorBurstB: '#d6a349',
+    colorBurstC: '#304145',
     shockRadius: 3.2, // decal size, metres
     shockLife: 0.85,
-    shockRing: 0.3, // strength of the thin shock ring on the beat (0 = none)
-    colorShockA: '#ffd33d',
-    colorShockB: '#ffffff',
+    shockRing: 0.22, // strength of the thin shock ring on the beat (0 = none)
+    colorShockA: '#49797b',
+    colorShockB: '#d6a349',
 
     /* --- 9 · the aftershock --- */
     aftershockAt: 1.06, // fade progress the aftershock lands at (1 = fade start)
@@ -198,13 +199,13 @@ export default {
     /* --- 12 · the trail --- */
     trailWidth: 0.46, // ribbon width at the head, metres
     trailLife: 1.6, // seconds a point of ribbon lasts after the head crosses it
-    trailOpacity: 0.85, // strength of the ribbon
+    trailOpacity: 0.24, // strength of the ribbon
     trailGlow: 1.65, // brightness of the ribbon
     trailCore: 0.8, // 0..1 how white the fresh middle of the ribbon runs
     trailBreakup: 1.25, // how hard the ribbon breaks up as it ages
     scarWidth: 0.9, // width of the scar on the floor, metres
     scarLife: 2.6, // seconds the scar takes to cool and go
-    scarOpacity: 0.7, // strength of the scar
+    scarOpacity: 0.49, // strength of the scar
     scarGlow: 2.4, // brightness of its hot seam
     colorScarA: '#ffd33d',
     colorScarB: '#957404',

@@ -216,7 +216,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float rad = length(q) * 2.0;
     float ang = atan(q.y, q.x);
     float grain = snoise(vec3(vWorld.xz * 0.85, uSeed)) * 0.5 + 0.5;
-    float pat = abs(sin(ang * 3.0 + uTime * 0.50)) * smoothstep(1.0, 0.2, rad);
+    float pat = abs(sin(ang * 3.0 + uTime * 0.50)) * (1.0 - smoothstep(0.2, 1.0, rad));
     pat = clamp(pat, 0.0, 1.0);
     float rag = fbm3(vec3(vWorld.xz * 0.45, uSeed * 3.7)) * 0.5 + 0.5;
     // A ragged disc that lands from the centre out.
@@ -791,17 +791,17 @@ vEdge = aEdge; vPane = aPane; vInst = aInst;
   vec3 refl = mix(uDeep, uSky, smoothstep(-0.25, 0.65, Rv.y));
   // A streak that sweeps across the glass in world space.
   float band = fract((vMW.x * 0.31 + vMW.z * 0.27 + vMW.y * 0.55) * 0.6 - uTime * uSweep);
-  float streak = smoothstep(0.07, 0.0, abs(band - 0.5)) * (1.0 - vEdge);
+  float streak = (1.0 - smoothstep(0.0, 0.07, abs(band - 0.5))) * (1.0 - vEdge);
   // The inner frame along the outline, and the bevel walls.
   float px = abs(vPane.x - 0.5);
   float d = min(mirHalf(vPane.y) - px, vPane.y);
-  float frameLine = max(vEdge * 0.2, smoothstep(0.018, 0.005, d));
+  float frameLine = max(vEdge * 0.2, (1.0 - smoothstep(0.005, 0.018, d)));
   // Cracks, per instance.
   float crack = vInst.y;
   float cells = mirCells(vPane * vec2(4.0, 5.5) + vInst.x * 13.0);
   float crackLine = smoothstep(0.09 * crack, 0.0, cells) * step(0.01, crack);
   float pulse = 1.0 + uPulse;
-  totalEmissiveRadiance += refl * uReflect * (1.0 - vEdge * 0.7);
+  totalEmissiveRadiance += refl * uReflect * (0.76 - vEdge * 0.54);
   totalEmissiveRadiance += uRimColor * fres * uRim * pulse;
   totalEmissiveRadiance += uSky * streak * uStreak;
   totalEmissiveRadiance += uEdgeColor * frameLine * uFrame * pulse * (0.85 + 0.15 * sin(uTime * 6.0 + vMW.y * 3.0));
@@ -867,16 +867,16 @@ const POOL_FRAGMENT = /* glsl */ `
     float a = atan(vP.y, vP.x);
     float n = snoise(vec3(vP * 3.0, uSeed));
     // A filled sheet of dark mirror: near-black plum, a cold sheen sliding across it.
-    float body = smoothstep(1.0, 0.86, r + n * 0.06);
-    float sheen = smoothstep(0.22, 0.0, abs(fract(vP.x * 0.35 + vP.y * 0.55 - uTime * uSweep) - 0.5)) * 0.5;
+    float body = (1.0 - smoothstep(0.86, 1.0, r + n * 0.06));
+    float sheen = (1.0 - smoothstep(0.0, 0.22, abs(fract(vP.x * 0.35 + vP.y * 0.55 - uTime * uSweep) - 0.5))) * 0.5;
     float under = exp(-pow((r - uRim) / 0.07, 2.0));   // the wall's foot, where the rim bites the floor
     vec3 col = mix(uDeep, uSky * 0.18, 0.25 + 0.3 * n);
     col += uSky * sheen * 0.35;
     // Radial cracks running out from the centre with uOpen, branching with noise.
     float wob = snoise(vec3(r * 5.0, a * 1.5, uSeed + 2.0)) * 0.18;
     float spoke = abs(fract((a / 6.2831853) * uCracks + wob) - 0.5) * 2.0;
-    float crack = smoothstep(0.06, 0.0, spoke * (0.5 + r * 1.5)) * step(r, uOpen);
-    float ringCrack = smoothstep(0.03, 0.0, abs(r - uOpen * 0.55 - n * 0.04)) * step(0.05, uOpen) * 0.6;
+    float crack = (1.0 - smoothstep(0.0, 0.06, spoke * (0.5 + r * 1.5))) * step(r, uOpen);
+    float ringCrack = (1.0 - smoothstep(0.0, 0.03, abs(r - uOpen * 0.55 - n * 0.04))) * step(0.05, uOpen) * 0.6;
     float hot = (crack + ringCrack) * uHeat + under * 0.06 * uHeat;
     col += mix(uBody, uCrack, smoothstep(0.4, 1.0, hot)) * hot * uGlow;
     float alpha = body * uOpacity * 0.94;

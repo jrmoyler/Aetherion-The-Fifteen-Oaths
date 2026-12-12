@@ -21,6 +21,7 @@ import {
   createGlyphBindMaterial
 } from '../../materials/codex/GlyphBarrageMaterials.js';
 import { createSealGeometry } from '../../assets/codex/GlyphBarrageGeometry.js';
+import { createArcaneSeal } from '../../assets/arcane/ArcaneSeal.js';
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
 import { DecalType } from '../../effects/GroundDecals.js';
@@ -254,6 +255,15 @@ export class GlyphBarrageAbility extends Ability {
     this.seals.count = 0;
     this.group.add(this.seals);
     this._sealSpin = 0;
+
+    /* ---- arcane identity: a filled rune circle under every stamped glyph ---- */
+    this._arcane = [];
+    this._arcanePose = {};
+    for (let i = 0; i < GLYPH_MAX; i++) {
+      const seal = createArcaneSeal({ rings: i < 6 ? 1 : 0 });
+      this.group.add(seal.group);
+      this._arcane.push(seal);
+    }
 
     /* ---- layer 7: the ley line ---- */
     this.leyGeometry = new PlaneGeometry(1, 1, 1, 1);
@@ -571,6 +581,7 @@ export class GlyphBarrageAbility extends Ability {
         rec.sigil.visible = false;
         rec.pillar.visible = false;
         rec.warp.visible = false;
+        this._arcane[i].hide();
         B[i].w = 0;
         continue;
       }
@@ -610,6 +621,23 @@ export class GlyphBarrageAbility extends Ability {
       s.rotC = this._rotC;
       rec.sigilMaterial.userData.sync(s);
       rec.sigil.visible = fadeT < 1;
+
+      /* the rune circle it is stamped into */
+      const ao = this._arcanePose;
+      ao.x = rec.x;
+      ao.y = 0;
+      ao.z = rec.z;
+      ao.radius = R * 2.1;
+      ao.time = this.age + i * 0.7;
+      ao.spin = rec.spin * 0.3 + this.age * 0.45;
+      ao.grow = Easing.outCubic(saturate(sa / Math.max(0.01, c.stampTime * 2.2)));
+      ao.alpha = (1 - fadeT) * (e >= 0 ? lerp(1, 0.55, smoothstep(0, 0.35, e)) : 1) * Math.min(1, g.opacity);
+      ao.glow = g.glow * (1 + throb + (e >= 0 ? 1.2 * Math.exp(-e / 0.12) : 0));
+      ao.rings = 1;
+      ao.ringRadius = 0.55;
+      ao.ringLift = 0.35;
+      ao.ringHeight = 0.42;
+      this._arcane[i].update(ao);
 
       /* the pillar */
       const pt = Math.max(0.05, c.pillarTime);
@@ -1190,6 +1218,7 @@ export class GlyphBarrageAbility extends Ability {
       rec.warp.visible = false;
       rec.bind.visible = false;
     }
+    for (const seal of this._arcane) seal.hide();
     this.runes.visible = false;
     this.ley.visible = false;
     this.runeGeometry.instanceCount = 0;
@@ -1197,6 +1226,10 @@ export class GlyphBarrageAbility extends Ability {
   }
 
   dispose() {
+    for (const seal of this._arcane) {
+      seal.group.removeFromParent();
+      seal.dispose();
+    }
     for (const rec of this._glyphs) {
       rec.sigilMaterial.dispose();
       rec.pillarMaterial.dispose();

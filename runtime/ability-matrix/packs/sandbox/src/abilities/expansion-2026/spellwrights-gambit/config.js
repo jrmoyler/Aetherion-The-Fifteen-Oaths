@@ -53,14 +53,14 @@ export default {
     /* --- palette (four-stop ramp: edge → core/tint → ink/body → deep) --- */
     deepColor: '#150b3a', // the deep tone: the ink pool, scars, blade steel shadows
     inkColor: '#646cff', // the sigil's ink
-    edgeColor: '#eef0ff', // white-hot rims, nibs and footprints
+    edgeColor: '#c9c6f5', // white-hot rims, nibs and footprints
     etchColor: '#9a65ee', // the written linework and motes
     coreColor: '#c2bbff', // the armillary core, releases and beam body
     bandColor: '#8f86ff', // the brass-of-light armillary bands
     beamColor: '#ffffff', // the beam's hot foot
 
     /* --- 1 · the sigil (floor) --- */
-    fieldGlow: 1.3, // ink disc brightness
+    fieldGlow: 0.82, // ink disc brightness
     inkBleed: 1, // how much the brushed ink wanders (fbm)
     inkWash: 0.22, // ink wash that deepens as a beat charges
     etchGlow: 1, // linework brightness
@@ -77,15 +77,15 @@ export default {
     scarCrack: 1, // crack density of the scars (× noise frequency)
 
     /* --- 2 · the footprints (telegraph) --- */
-    footprintGlow: 1.6,
-    footprintOpacity: 1,
+    footprintGlow: 1.12,
+    footprintOpacity: 0.79,
 
     /* --- 3 · the armillary (hero) --- */
     coreSize: 1, // whole armillary scale (multiplies everything below)
     armillaryReach: 0.5, // band radius (× reach) — the armillary is sized from the zone
     gemSize: 1.7, // focus gem scale (1 = 0.84 m tall)
     orbitSpeed: 1, // blades and rings turn at (× clock)
-    heroHeight: 2.7, // hovers at (m) — the armillary's centre
+    heroHeight: 2.36, // hovers at (m) — the armillary's centre
     heroDrop: 0.9, // arrives this much higher and settles down (m)
     descendTime: 0.45, // settle lasts (s)
     heroRise: 1.6, // lifts away on the exit (m)

@@ -128,7 +128,7 @@ const CRYSTAL_FRAGMENT = /* glsl */ `
     // Internal dispersion bands climbing the body.
     float bands = 0.5 + 0.5 * sin(vLocal.y * uIridFreq * 3.0 - uTime * 3.0 + vFacet.x);
 
-    vec3 col = uColor * uBody * (0.25 + fres * 1.5) * (0.7 + 0.3 * bands);
+    vec3 col = uColor * uBody * (0.25 + fres * 1.5) * (0.53 + 0.47 * bands);
     col += film * uIrid * (0.15 + 0.85 * fres) * (0.6 + 0.4 * bands);
     col += mix(uColor, uCore, 0.25) * edge * uEdge;
     col += uColor * fres * uRim;
@@ -346,7 +346,7 @@ const TETHER_FRAGMENT = /* glsl */ `
     float halo = exp(-vAcross * vAcross * 2.0) * 0.35;
     // Static running along the thread, and the ends faded into the prisms.
     float flick = 0.5 + 0.5 * snoise(vec3(vS * 6.0 - uTime * 7.0, vPair * 3.0, uTime * 2.0));
-    float ends = smoothstep(0.0, 0.12, vS) * smoothstep(1.0, 0.88, vS);
+    float ends = smoothstep(0.0, 0.12, vS) * (1.0 - smoothstep(0.88, 1.0, vS));
     vec3 col = mix(a, b, vS) * (core + halo) + uCore * core * 0.6;
     col *= uGlow * uStrength * ends * (0.35 + 0.65 * flick) * uGlobalGlow * uShaderIntensity;
     gl_FragColor = vec4(col, 1.0);

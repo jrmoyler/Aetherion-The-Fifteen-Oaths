@@ -49,7 +49,7 @@ export default {
     lightPunch: 4, // extra intensity punched in as each breach opens
 
     /* --- palette --- */
-    voidColor: '#281b58', // the nebula inside a breach
+    voidColor: '#3e2878', // the nebula inside a breach
     coreColor: '#05020f', // the deepest dark at its centre line
     edgeColor: '#b8a8ff', // the burning rim, cracks and glyphs
     starColor: '#ece6ff', // star points, crack cores and wave heads
@@ -83,7 +83,7 @@ export default {
     seamHeight: 1, // height multiplier (2.8 m at 1)
     seamRagged: 1, // how hard noise tears the rim
     seamSwirl: 1, // how hard the nebula winds into the centre
-    seamStars: 1, // brightness of the star points inside
+    seamStars: 1.26, // brightness of the star points inside
     seamDepth: 0.85, // how much darker the centre line is than the lips
     rimWidth: 0.12, // width of the burning rim, as a fraction of the half-width
     rimGlow: 2.4, // emissive gain of the rim (blooms past 1)
@@ -101,7 +101,7 @@ export default {
     waveRadius: 2.2, // how far the breach wave runs, × zoneRadius
     waveLife: 0.55, // seconds the wave takes
     waveWidth: 0.35, // band width of the wave, fraction of its radius
-    waveGlow: 2, // emissive gain of the wave
+    waveGlow: 1.36, // emissive gain of the wave
 
     /* ================================================================ */
     /* 5 · THE SHARDS — torn fragments hanging round each breach         */

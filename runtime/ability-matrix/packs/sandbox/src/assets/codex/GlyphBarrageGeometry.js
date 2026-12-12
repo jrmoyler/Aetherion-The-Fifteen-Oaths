@@ -53,6 +53,25 @@ export function createSealGeometry({ sides = 8 } = {}) {
       else { tri(a, c, b, p); tri(b, c, d, p); }
     }
   }
+  // An obsidian signet has a pierced handle. Two rising shoulders frame
+  // the hole so the tool retains an identifiable grip against its own
+  // bright pillar. The angular cornice catches the light as the seal tilts.
+  const hoopPoint = (station, facet) => {
+    const a = station * TAU / 16, b = facet * TAU / 5;
+    const section = .107 + .025 * Math.cos(2 * a);
+    return [
+      (.60 + section * Math.cos(b)) * Math.cos(a),
+      1.15 + (.45 + section * Math.cos(b)) * Math.sin(a),
+      section * Math.sin(b),
+    ];
+  };
+  for (let station = 0; station < 16; station++) {
+    for (let facet = 0; facet < 5; facet++) {
+      const a = hoopPoint(station, facet), b = hoopPoint(station + 1, facet);
+      const c = hoopPoint(station, facet + 1), d = hoopPoint(station + 1, facet + 1);
+      tri(a, b, c, 2); tri(b, d, c, 2);
+    }
+  }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(position, 3));
   g.setAttribute('aPart', new Float32BufferAttribute(part, 1));

@@ -133,6 +133,7 @@ const BEAM_FRAGMENT = /* glsl */ `
 
     col *= uGlobalGlow * uShaderIntensity;
     float a = clamp(intensity * 1.5, 0.0, 1.0) * uOpacity;
+    col *= mix(vec3(.52,.42,.70),vec3(1.10),clamp(packet * .81 + head * .5 + rim * .26,0.0,1.0));
     gl_FragColor = vec4(col, a);
   }
 `;

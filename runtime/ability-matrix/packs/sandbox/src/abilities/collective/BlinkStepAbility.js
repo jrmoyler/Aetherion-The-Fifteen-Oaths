@@ -23,9 +23,12 @@ import { DecalType } from '../../effects/GroundDecals.js';
 import { BurstMode } from '../../effects/BurstSphere.js';
 import { LAYER } from '../../core/Layers.js';
 import { frame } from '../../core/FrameUniforms.js';
+import { createMotionRig } from '../motion/MotionKit.js';
+import { motionSpec } from '../motion/MotionBind.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, lerp, smoothstep, Easing, randRange } from '../../utils/math.js';
+import { takeBody, returnBody } from '../../sandbox/BodyLease.js';
 
 export const ID = 'blink';
 
@@ -46,18 +49,6 @@ const _out = new Vector3();
 const _up = new Vector3(0, 1, 0);
 const _dummy = new Object3D();
 
-/**
- * Which blink currently has its hands on the character, if any.
- *
- * Module scope because ownership is a property of the *character*, not of a
- * cast: there is one body and possibly two blinks in flight (a re-cast inside
- * the cooldown, or two pooled instances). Whoever takes the body releases the
- * previous holder first, so exactly one blink ever has it hidden or squeezed,
- * and the saved scale it restores is always the body's real one.
- *
- * @type {BlinkStepAbility|null}
- */
-let characterOwner = null;
 
 /**
  * BLINK STEP — Movement, line cast.
@@ -117,7 +108,8 @@ let characterOwner = null;
  *
  * ## The body
  *
- * The character is only touched while this blink *owns* it (`characterOwner`).
+ * The character is only touched while this blink *owns* it, through the one
+ * lease every body-taking cast shares (`sandbox/BodyLease.js`).
  * Taking it saves `root.scale` and `root.visible`; every way out — the reform
  * finishing, `destroy` (a clear, or the manager retiring the cast), or another
  * blink taking the body — goes through `_releaseCharacter`, which puts both
@@ -237,6 +229,9 @@ export class BlinkStepAbility extends Ability {
     this.scar.renderOrder = 1;
     this.scar.visible = false;
     this.group.add(this.scar);
+    this.motion = createMotionRig({ ghosts: 0, streaks: 40 });
+    this.group.add(this.motion.group);
+    this._ms = motionSpec();
     this._scarState = {
       origin: new Vector3(),
       dir: new Vector3(0, 0, 1),
@@ -344,8 +339,7 @@ export class BlinkStepAbility extends Ability {
   _takeCharacter() {
     const character = this.ctx.character;
     if (!character?.root) return;
-    if (characterOwner && characterOwner !== this) characterOwner._releaseCharacter();
-    characterOwner = this;
+    takeBody(this);
     this._owns = true;
     this._savedScale.copy(character.root.scale);
     this._savedVisible = character.root.visible;
@@ -360,7 +354,7 @@ export class BlinkStepAbility extends Ability {
       character.root.visible = this._savedVisible;
     }
     this._owns = false;
-    if (characterOwner === this) characterOwner = null;
+    returnBody(this);
   }
 
   /** Squeeze / stretch the body relative to its saved scale. */
@@ -384,6 +378,7 @@ export class BlinkStepAbility extends Ability {
     const c = settings.blink;
     const g = settings.global;
 
+    this.motion.reset();
     this._seed = Math.random() * 100;
     this._arriveAge = -1;
     this._moved = false;
@@ -627,6 +622,47 @@ export class BlinkStepAbility extends Ability {
   }
 
   /** The streak, from wherever its tail is to wherever its head is. */
+  /** Speed lines trailing the blinking body + dashed skid grooves along the line it covered. */
+  _motion(c, g, fade) {
+    const ms = this._ms;
+    ms.ramp[0] = c.colorTrailCore;
+    ms.ramp[1] = c.colorTrailMid;
+    ms.ramp[2] = c.colorTrailEdge;
+    ms.ramp[3] = c.colorTrailTail;
+    ms.glow = g.glow;
+    ms.opacity = g.opacity;
+    const sk = ms.streak;
+    sk.on = this.isActive && this.u > 0.02 && this.u < 1.0;
+    sk.strength = fade;
+    sk.follow = false;
+    sk.orbit = null;
+    sk.len = 5.5;
+    sk.spread = 1.6;
+    sk.width = 0.06;
+    sk.ox = this.position.x;
+    sk.oy = this.position.y;
+    sk.oz = this.position.z;
+    sk.dx = this.direction.x;
+    sk.dy = 0;
+    sk.dz = this.direction.z;
+    const kd = ms.skid;
+    kd.on = this.isActive;
+    kd.mode = 0;
+    kd.x = this.origin.x;
+    kd.z = this.origin.z;
+    kd.dx = this.direction.x;
+    kd.dz = this.direction.z;
+    kd.length = Math.max(0.5, this.length);
+    kd.width = 2.2;
+    kd.lanes = 9;
+    kd.reveal = saturate(this.u) * 1.04;
+    kd.fade = fade;
+    kd.heat = 1;
+    ms.skid2.on = false;
+    ms.ghost.on = false;
+    this.motion.update(frame.uDelta.value, ms);
+  }
+
   _updateTrail(fade) {
     const c = settings.blink;
     const state = this._trailState;
@@ -853,6 +889,7 @@ export class BlinkStepAbility extends Ability {
     this._updateShards(c);
     this._updateTrail(1);
     this._updateGhosts();
+    this._motion(c, g, 1);
     this._updateBulge(c);
     this._updateRifts(c, 1);
     this._updateScar(c, 1);
@@ -975,6 +1012,7 @@ export class BlinkStepAbility extends Ability {
 
   onFade(dt) {
     const c = settings.blink;
+    const g = settings.global;
     this._arriveAge += dt;
 
     /* --- the body reforms, overshooting, then is handed back whole --- */
@@ -998,6 +1036,7 @@ export class BlinkStepAbility extends Ability {
     this._updateShards(c);
     this._updateTrail(fade);
     this._updateGhosts();
+    this._motion(c, g, fade);
     this._updateBulge(c);
     this._updateRifts(c, fade);
     this._updateScar(c, fade);
@@ -1020,11 +1059,13 @@ export class BlinkStepAbility extends Ability {
     this.departRift.visible = false;
     this.arriveRift.visible = false;
     this.scar.visible = false;
+    this.motion.hide();
     for (const ghost of this.ghostRecords) ghost.born = -1;
   }
 
   dispose() {
     this._releaseCharacter();
+    this.motion.dispose();
     this.trailGeometry.dispose();
     this.trailMaterial.dispose();
     this.shardGeometry.dispose();

@@ -942,7 +942,7 @@ const SCAR_FRAGMENT = /* glsl */ `
     seam = clamp(seam, 0.0, 1.0);
     float cool = 1.0 - vAge;
     float mask = (1.0 - smoothstep(0.55, 1.0, x + (grain - 0.5) * 0.35)) * (0.45 + 0.55 * grain);
-    mask *= smoothstep(1.0, 0.6, vAge) * uOpacity;
+    mask *= (1.0 - smoothstep(0.6, 1.0, vAge)) * uOpacity;
     if (mask < 0.01) discard;
     // Dark scorched bed, with the element's hot seam cooling out of it.
     vec3 col = uColorB * 0.35 + uColorA * seam * cool * cool * uGlow;
@@ -1126,7 +1126,7 @@ varying float vSigHeat; varying float vSigPlant; varying vec3 vSigLocal; varying
   totalEmissiveRadiance += ramp * s * uGlow;
   vec3 V = normalize(vViewPosition);
   float fres = pow(1.0 - abs(dot(normalize(normal), V)), 2.5);
-  totalEmissiveRadiance += uTint * fres * uRim * (0.4 + 0.6 * min(p, 1.0));
+  totalEmissiveRadiance += uTint * fres * fres * uRim * (0.32 + 0.78 * min(p, 1.0));
 }`
         );
     },

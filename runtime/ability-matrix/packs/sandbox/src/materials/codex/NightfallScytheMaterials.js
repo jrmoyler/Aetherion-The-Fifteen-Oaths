@@ -213,9 +213,9 @@ const BLADE_FRAGMENT = /* glsl */ `
 
     vec3 color = mix(uColorBody, uColorNebula, neb)
                + uColorStar * star * uStarGlow * (1.0 - smokeZone)
-               + uColorEdge * halo * uEdgeHalo * uEdgeGlow * 0.3 * tipHeat
-               + uColorHot * core * uEdgeGlow * tipHeat
-               + uColorEdge * rim * (halo + 0.25)
+               + uColorEdge * halo * uEdgeHalo * uEdgeGlow * 0.14 * tipHeat
+               + uColorEdge * core * uEdgeGlow * 0.38 * tipHeat
+               + uColorEdge * rim * (halo + 0.1) * 0.6
                + uColorEdge * fray * 3.0;
     color *= uGlobalGlow;
 
@@ -226,6 +226,7 @@ const BLADE_FRAGMENT = /* glsl */ `
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     alpha *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (alpha < 0.004) discard;
+    color *= mix(vec3(.51,.40,.67),vec3(1.10),clamp(rim * .42 + core * .75 + tipHeat * .41,0.0,1.0));
     gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
   }
 `;
@@ -418,12 +419,13 @@ const SWEEP_FRAGMENT = /* glsl */ `
     float n = fbm3(vec3(a * uScale * 4.0 + uTime * 0.7, u * uScale * 1.5, uSeed)) * 0.5 + 0.5;
     float smoke = mix(1.0, smoothstep(0.25, 0.85, n), clamp(uNoise, 0.0, 1.0));
 
-    vec3 color = uColorBody * heel * smoke * 0.55 + uColorEdge * tip * (0.6 + 0.4 * n) * 1.6;
-    float mask = age * lead * uFade * uOpacity * (heel * smoke * 0.55 + tip);
+    // Smoke, not light: a black swath whose tip path only faintly catches violet.
+    vec3 color = vec3(0.01, 0.005, 0.025) + uColorEdge * tip * (0.6 + 0.4 * n) * 0.28;
+    float mask = age * lead * uFade * uOpacity * (heel * smoke * 0.95 + tip * 0.5);
     if (mask < 0.003) discard;
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     mask *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
-    gl_FragColor = vec4(color * uGlow * uGlobalGlow, clamp(mask, 0.0, 1.0));
+    gl_FragColor = vec4(color * uGlobalGlow, clamp(mask, 0.0, 0.9));
   }
 `;
 
@@ -433,7 +435,7 @@ export function createNightSweepMaterial() {
     transparent: true,
     depthWrite: false,
     depthTest: true,
-    blending: AdditiveBlending,
+    blending: NormalBlending,
     side: DoubleSide,
     toneMapped: false,
     uniforms: sharedUniforms({
