@@ -22,44 +22,51 @@ J = dict(
 
 def hoof(c, ball):
     x, y, z = ball
-    c.cone((x, y - 0.01, z + 0.07), (x, y + 0.02, z + 0.005), 0.034, 0.03, k=0.02, mirror=True)  # pastern
-    c.ell((x, y + 0.02, z + 0.01), (0.032, 0.035, 0.03), k=0.015, mirror=True)
+    c.cone((x, y - 0.012, z + 0.075), (x, y + 0.015, z + 0.01), 0.033, 0.03, k=0.03, mirror=True)  # pastern
+    c.ell((x, y + 0.018, z + 0.012), (0.033, 0.036, 0.03), k=0.02, mirror=True)
 
 
 def clay():
+    """Wedge-built boar: a towering shoulder hump carrying most of the mass forward, a barrel
+    tapering to narrow hams, short columnar legs, and a long low wedge head ending in a flat
+    snout disc, with heavy jowls and a brow shelf.  Few, broad, smoothly blended masses."""
     c = Clay()
-    c.ell((0, 0.04, 0.72), (0.235, 0.44, 0.26), k=0.06)                         # barrel
-    c.ell((0, 0.24, 0.78), (0.25, 0.24, 0.29), k=0.07)                          # forequarters
-    c.ell((0, 0.17, 0.97), (0.15, 0.24, 0.13), k=0.08)                          # hump
-    c.ell((0, -0.37, 0.76), (0.19, 0.17, 0.17), k=0.07)                         # hams
-    c.ell((0, 0.02, 0.55), (0.18, 0.32, 0.12), k=0.08)                          # belly
-    # legs: short, thick
-    c.ell((0.14, -0.38, 0.62), (0.08, 0.14, 0.16), R=rot_to((0, 0.3, -1)), k=0.06, mirror=True)
-    c.cone(J["hip"], J["stifle"], 0.10, 0.065, k=0.05, mirror=True)
-    c.ell((0.14, -0.40, 0.38), (0.05, 0.065, 0.09), R=rot_to((0, -0.9, -1)), k=0.045, mirror=True)
-    c.cone(J["stifle"], J["hock"], 0.055, 0.032, k=0.035, mirror=True)
-    c.cone(J["hock"], J["hball"], 0.032, 0.03, k=0.025, mirror=True)
+    M = quad.muscle
+    # ---- trunk: forward-heavy wedge
+    c.ell((0, 0.21, 0.79), (0.245, 0.27, 0.30), k=0.09)                        # forequarters
+    c.ell((0, 0.15, 1.03), (0.16, 0.25, 0.13), k=0.12)                          # shoulder hump
+    c.ell((0, -0.10, 0.76), (0.215, 0.36, 0.235), k=0.10)                      # barrel
+    c.ell((0, 0.04, 0.58), (0.16, 0.26, 0.11), k=0.09)                          # belly
+    c.ell((0, -0.40, 0.78), (0.165, 0.16, 0.16), k=0.10)                       # hams / rump
+    # ---- hind leg
+    M(c, (0.13, -0.43, 0.80), J["stifle"], 0.085, 0.12, 0.0, 1.0, k=0.07)       # ham
+    c.cone(J["hip"], J["stifle"], 0.095, 0.062, k=0.07, mirror=True)
+    M(c, J["stifle"], J["hock"], 0.05, 0.062, 0.0, 0.6, k=0.06)                 # gaskin
+    c.cone(J["stifle"], J["hock"], 0.055, 0.032, k=0.05, mirror=True)
+    c.cone(J["hock"], J["hball"], 0.032, 0.029, k=0.03, mirror=True)
     hoof(c, (0.125, -0.455, 0.032))
-    c.ell((0.16, 0.27, 0.72), (0.07, 0.12, 0.17), R=rot_to((0, 0.4, -1)), k=0.06, mirror=True)
-    c.cone(J["shoulder"], J["elbow"], 0.085, 0.06, k=0.05, mirror=True)
-    c.ell((0.15, 0.25, 0.32), (0.045, 0.05, 0.08), k=0.035, mirror=True)
-    c.cone(J["elbow"], J["wrist"], 0.055, 0.032, k=0.035, mirror=True)
-    c.cone(J["wrist"], J["fball"], 0.032, 0.03, k=0.025, mirror=True)
+    # ---- foreleg: thick shoulder slab, short heavy column
+    M(c, (0.13, 0.20, 0.96), J["shoulder"], 0.07, 0.12, 0.0, 1.0, k=0.09)       # shoulder slab
+    M(c, J["shoulder"], J["elbow"], 0.08, 0.09, 0.0, 0.95, k=0.08)              # upper arm
+    c.cone(J["shoulder"], J["elbow"], 0.08, 0.058, k=0.06, mirror=True)
+    M(c, J["elbow"], J["wrist"], 0.05, 0.055, 0.0, 0.6, k=0.06)                 # forearm
+    c.cone(J["elbow"], J["wrist"], 0.054, 0.032, k=0.05, mirror=True)
+    c.cone(J["wrist"], J["fball"], 0.032, 0.029, k=0.03, mirror=True)
     hoof(c, (0.14, 0.33, 0.032))
-    # neck/head: short bull neck, wedge skull, jowls, flat snout disc
-    c.cone((0, 0.30, 0.86), (0, 0.56, 0.76), 0.22, 0.155, k=0.07)
-    c.cone((0, 0.56, 0.76), (0, 0.93, 0.53), 0.14, 0.07, k=0.05)
-    c.ell((0, 0.66, 0.83), (0.11, 0.12, 0.08), k=0.05)                         # brow mass
-    c.ell((0.085, 0.66, 0.64), (0.07, 0.11, 0.09), k=0.05, mirror=True)        # jowls
-    c.cone((0, 0.62, 0.62), (0, 0.90, 0.47), 0.08, 0.045, k=0.04)              # mandible
-    c.ell((0, 0.975, 0.505), (0.07, 0.035, 0.06), R=rot_to((0, 1, -0.55)), k=0.025)  # snout disc
+    # ---- neck/head: no visible neck, a long wedge skull sloping to a flat snout disc
+    c.cone((0, 0.30, 0.86), (0, 0.56, 0.77), 0.23, 0.15, k=0.07)               # bull neck
+    c.cone((0, 0.56, 0.77), (0, 0.93, 0.535), 0.135, 0.07, k=0.07)             # face wedge
+    c.ell((0, 0.66, 0.84), (0.115, 0.13, 0.075), k=0.06)                       # brow shelf
+    c.ell((0.09, 0.66, 0.64), (0.07, 0.12, 0.095), k=0.07, mirror=True)        # jowls
+    c.cone((0, 0.62, 0.62), (0, 0.90, 0.47), 0.08, 0.046, k=0.05)              # mandible
+    c.ell((0, 0.97, 0.505), (0.072, 0.04, 0.062), R=rot_to((0, 1, -0.55)), k=0.03)   # snout disc
+    c.ell((0.055, 0.86, 0.565), (0.03, 0.06, 0.035), k=0.04, mirror=True)      # tusk sockets
     c.add("sphere", k=0.008, op="sub", c=(0.025, 1.0, 0.50), r=0.017, mirror=True)
     c.add("box", k=0.01, op="sub", c=(0, 0.83, 0.515), h=(0.11, 0.12, 0.007), R=rot_to((0, 1, -0.55)))
     c.add("sphere", k=0.01, op="sub", c=(0.088, 0.72, 0.77), r=0.017, mirror=True)
     c.ell((0.07, 0.72, 0.80), (0.035, 0.04, 0.02), k=0.03, mirror=True)        # brow over eye
     c.add("flatcone", k=0.03, a=J["ear0"], b=J["ear1"], ra=0.045, rb=0.01, flat=0.35, up=(1, 0.2, 0.3), mirror=True)
-    c.chain([J["t0"], J["t1"], J["t2"], J["t3"], J["t4"]], [0.03, 0.022, 0.016, 0.012, 0.008], k=0.03)
-    c.lumps(0.004, 22.0, seed=5, n=12)
+    quad.tube(c, [J["t0"], J["t1"], J["t2"], J["t3"], J["t4"]], [0.03, 0.022, 0.016, 0.012, 0.008], k_root=0.04)
     return c
 
 
@@ -96,7 +103,7 @@ def build(oath=None):
     for i in range(18):
         u = i / 17
         y = 0.46 - 0.86 * u
-        z = 0.90 + 0.16 * math.sin(math.pi * min(1, (u + 0.1) * 1.15)) - 0.08 * u
+        z = quad.surface_z(S.clay, S.voxel, 0.0, y, 0.95)    # rooted on the skin
         bn = "neck1" if y > 0.36 else "chest" if y > 0.18 else "spine2" if y > -0.12 else "spine1"
         path.append(((0, y, z), bn))
     if oath == "oath-07":

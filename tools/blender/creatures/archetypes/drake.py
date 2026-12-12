@@ -28,34 +28,51 @@ W = dict(root=(0.18, 0.10, 1.26), elbow=(0.60, -0.02, 1.58), wrist=(0.86, -0.60,
 
 
 def clay():
+    """Heavy reptilian build: a broad deep chest under massive wing/foreleg shoulders, a low slung
+    belly, strong hips, powerful tapering limbs on splayed clawed feet, a neck that thins to a
+    clear throat under a big angular head (brow shelf, long box snout, deep jaw, cheek muscles),
+    and a thick tail tapering in one smooth sweep."""
+    from lib import quad
     c = Clay()
-    c.ell((0, -0.18, 0.94), (0.33, 0.62, 0.34), k=0.08)                        # trunk
-    c.ell((0, 0.22, 0.94), (0.33, 0.32, 0.37), k=0.08)                         # chest
-    c.ell((0, -0.10, 0.72), (0.27, 0.50, 0.16), k=0.08)                        # belly
-    c.ell((0, -0.72, 0.94), (0.26, 0.24, 0.22), k=0.07)                        # hips
-    c.ell((0.25, -0.64, 0.74), (0.13, 0.25, 0.27), R=rot_to((0, 0.3, -1)), k=0.07, mirror=True)
-    c.cone(J["hip"], J["stifle"], 0.17, 0.11, k=0.06, mirror=True)
-    c.ell((0.30, -0.64, 0.44), (0.08, 0.11, 0.15), R=rot_to((0, -0.9, -1)), k=0.05, mirror=True)
-    c.cone(J["stifle"], J["hock"], 0.10, 0.06, k=0.04, mirror=True)
-    c.cone(J["hock"], J["hball"], 0.06, 0.05, k=0.03, mirror=True)
-    c.ell((0.26, -0.64, 0.045), (0.09, 0.12, 0.05), k=0.03, mirror=True)
-    c.ell((0.27, 0.22, 0.92), (0.12, 0.21, 0.25), R=rot_to((0, 0.4, -1)), k=0.07, mirror=True)
-    c.cone(J["shoulder"], J["elbow"], 0.14, 0.10, k=0.06, mirror=True)
-    c.cone(J["elbow"], J["wrist"], 0.095, 0.06, k=0.04, mirror=True)
-    c.cone(J["wrist"], J["fball"], 0.06, 0.05, k=0.03, mirror=True)
-    c.ell((0.28, 0.40, 0.045), (0.09, 0.12, 0.05), k=0.03, mirror=True)
-    # neck and head
-    c.chain([(0, 0.40, 1.10), J["n1"], (0, 0.98, 1.88)], [0.27, 0.19, 0.145], k=0.07)
-    c.ell((0, 1.05, 1.94), (0.13, 0.16, 0.12), k=0.05)                          # skull
-    c.add("flatcone", k=0.04, a=(0, 1.12, 1.92), b=(0, 1.45, 1.85), ra=0.11, rb=0.06, flat=0.75)
-    c.cone((0, 1.04, 1.83), (0, 1.41, 1.77), 0.08, 0.045, k=0.04)               # jaw
-    c.ell((0.08, 1.12, 1.98), (0.05, 0.10, 0.035), k=0.03, mirror=True)        # brow ridge
-    c.ell((0.10, 1.04, 1.86), (0.06, 0.09, 0.07), k=0.04, mirror=True)         # jaw muscle
+    M = quad.muscle
+    # ---- trunk
+    c.ell((0, -0.20, 0.95), (0.31, 0.60, 0.31), k=0.12)                        # trunk
+    c.ell((0, 0.20, 0.92), (0.32, 0.30, 0.36), k=0.12)                         # chest
+    c.ell((0, 0.26, 0.70), (0.22, 0.22, 0.16), k=0.12)                         # keel / breast
+    c.ell((0, -0.06, 0.70), (0.22, 0.38, 0.15), k=0.11)                         # belly
+    c.ell((0, -0.70, 0.95), (0.25, 0.25, 0.21), k=0.12)                        # hips
+    c.ell((0, 0.12, 1.20), (0.22, 0.30, 0.10), k=0.12)                         # wing shoulders / back
+    # ---- hind leg: huge thigh, lean shin, splayed foot
+    M(c, (0.245, -0.74, 0.97), J["stifle"], 0.14, 0.22, 0.0, 1.0, k=0.08)       # thigh
+    c.cone(J["hip"], J["stifle"], 0.15, 0.10, k=0.08, mirror=True)
+    M(c, J["stifle"], J["hock"], 0.085, 0.10, 0.0, 0.62, k=0.07)                # calf
+    c.cone(J["stifle"], J["hock"], 0.095, 0.058, k=0.06, mirror=True)
+    c.cone(J["hock"], J["hball"], 0.058, 0.05, k=0.04, mirror=True)
+    c.ell((0.26, -0.63, 0.05), (0.09, 0.13, 0.05), k=0.04, mirror=True)        # foot
+    # ---- foreleg: heavy shoulder, thick forearm, splayed foot
+    M(c, (0.23, 0.12, 1.12), J["shoulder"], 0.11, 0.18, 0.0, 1.0, k=0.12)       # shoulder
+    M(c, J["shoulder"], J["elbow"], 0.12, 0.13, 0.0, 0.95, k=0.09)              # upper arm
+    c.cone(J["shoulder"], J["elbow"], 0.125, 0.09, k=0.07, mirror=True)
+    M(c, J["elbow"], J["wrist"], 0.085, 0.095, 0.0, 0.6, k=0.06)                # forearm
+    c.cone(J["elbow"], J["wrist"], 0.09, 0.058, k=0.05, mirror=True)
+    c.cone(J["wrist"], J["fball"], 0.058, 0.05, k=0.04, mirror=True)
+    c.ell((0.28, 0.41, 0.05), (0.09, 0.13, 0.05), k=0.04, mirror=True)         # foot
+    # ---- neck: deep base, tapering to a slim throat under the head
+    c.cone((0, 0.36, 1.06), J["n1"], 0.24, 0.14, k=0.12)
+    c.cone(J["n1"], (0, 0.97, 1.86), 0.14, 0.105, k=0.06)
+    # ---- head: angular, big
+    c.ell((0, 1.06, 1.95), (0.16, 0.17, 0.135), k=0.06)                         # cranium
+    c.add("box", k=0.05, c=(0, 1.29, 1.885), h=(0.095, 0.18, 0.07), r=0.05,
+          R=rot_to((0, 1, -0.17)))                                               # snout
+    c.ell((0.085, 1.13, 2.0), (0.055, 0.12, 0.035), k=0.035, mirror=True)      # brow shelf
+    c.ell((0.105, 1.06, 1.86), (0.065, 0.10, 0.075), k=0.05, mirror=True)      # cheek / jaw muscle
+    c.cone((0, 1.04, 1.81), (0, 1.41, 1.765), 0.085, 0.05, k=0.045)            # jaw
+    c.ell((0.04, 1.44, 1.885), (0.03, 0.04, 0.025), k=0.025, mirror=True)      # nostril bosses
     c.add("box", k=0.01, op="sub", c=(0, 1.33, 1.805), h=(0.12, 0.16, 0.007), R=rot_to((0, 1, -0.18)))
     c.add("sphere", k=0.012, op="sub", c=(0.095, 1.16, 1.955), r=0.025, mirror=True)
-    c.add("sphere", k=0.008, op="sub", c=(0.03, 1.46, 1.86), r=0.014, mirror=True)
-    c.chain([J[f"t{i}"] for i in range(7)], [0.25, 0.20, 0.155, 0.115, 0.08, 0.055, 0.03], k=0.06)
-    c.lumps(0.005, 16.0, seed=8, n=12)
+    c.add("sphere", k=0.008, op="sub", c=(0.035, 1.47, 1.875), r=0.013, mirror=True)
+    # ---- tail: one smooth taper
+    quad.tube(c, [J[f"t{i}"] for i in range(7)], [0.25, 0.195, 0.15, 0.11, 0.078, 0.052, 0.028], k_root=0.12)
     return c
 
 
