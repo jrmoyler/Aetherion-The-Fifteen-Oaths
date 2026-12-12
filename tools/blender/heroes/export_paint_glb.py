@@ -74,7 +74,7 @@ def main():
     if 'iris_srgb' in hero:
         lin = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in hero['iris_srgb']]
         d['materials'][eyes[0]['material']]['pbrMetallicRoughness']['baseColorFactor'] = lin + [1]
-    extra = [p for p in d['meshes'][0]['primitives'] if p.get('extras', {}).get('role') in ('beard', 'beard_core', 'prop')]
+    extra = [p for p in d['meshes'][0]['primitives'] if p.get('extras', {}).get('role') in ('human', 'beard', 'beard_core', 'prop')]
     if not hero.get('eyes_in_head', False):
         eyes = []          # a head built from the art carries its eyes in its own relief and paint
     d['meshes'][0]['primitives'] = [art] + ([weap] if len(keep) else []) + eyes + extra

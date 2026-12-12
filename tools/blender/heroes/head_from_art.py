@@ -286,7 +286,7 @@ def main():
         import beard_cards as BC
         cfg = hero['beard']
         body_P = A['POSITION'][np.unique(idx[keep_t])].astype(np.float64)
-        BV, BN, BU, BT, BS, BC0 = BC.build(cfg, V[:len(V) - len(EV)], body_P)
+        BV, BN, BU, BT, BS, BC0, BCol = BC.build(cfg, V[:len(V) - len(EV)], body_P)
         sj = g.names.index('spine2')
         BJ = np.zeros((len(BV), 4), np.uint16); BJ[:, 0], BJ[:, 1], BJ[:, 2] = hj, nj, sj
         BW = np.zeros((len(BV), 4), np.float32)
@@ -299,7 +299,8 @@ def main():
                                 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(dd['textures']) - 1},
                                                          'metallicFactor': 0., 'roughnessFactor': .75}})
         bp = {'attributes': {'POSITION': w.acc(BV.astype(np.float32), 'VEC3', minmax=True), 'NORMAL': w.acc(BN.astype(np.float32), 'VEC3'),
-                             'TEXCOORD_0': w.acc(BU.astype(np.float32), 'VEC2'), 'JOINTS_0': w.acc(BJ, 'VEC4'), 'WEIGHTS_0': w.acc(BW, 'VEC4')},
+                             'TEXCOORD_0': w.acc(BU.astype(np.float32), 'VEC2'), 'JOINTS_0': w.acc(BJ, 'VEC4'), 'WEIGHTS_0': w.acc(BW, 'VEC4'),
+                             'COLOR_0': w.acc(np.repeat(BCol[:, None], 3, 1).astype(np.float32), 'VEC3')},
               'indices': w.acc(BT.astype(np.uint32).ravel(), 'SCALAR', 34963), 'material': len(dd['materials']) - 1, 'extras': {'role': 'beard'}}
         dd['meshes'][0]['primitives'].append(bp)
         # The core sheet behind the cards is opaque: same texture, so its under-tone fills every gap.
