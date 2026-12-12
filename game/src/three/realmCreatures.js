@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { heightAt, SEA_LEVEL, MARSH_LEVEL, WORLD_HALF } from '@shared/terrain.js';
 import { regionAt, OATHS, OATH_BY_ID, SANCTUARY } from '@shared/oaths.js';
 import * as BT from './biome-creatures.generated.js';
+import { paintWildCoats } from './wildCoats.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -465,7 +466,9 @@ export function createRealmCreatures(ctx) {
 
   function wake(id) {
     if (failed.has(id) || (CREATURE_SETS[id].needsCanvas && typeof document === 'undefined')) return null;
-    try { const set = builders[id](); set.id = id; set.e = 0; passive(set.group); root.add(set.group); live.set(id, set); return set; }
+    try {
+      const set = builders[id]();
+      set.id = id; set.e = 0; passive(set.group); root.add(set.group); live.set(id, set); return set; }
     catch (error) { failed.add(id); console.warn(`[creatures] ${id} could not be built:`, error); return null; }
   }
 
@@ -478,7 +481,8 @@ export function createRealmCreatures(ctx) {
     time += dt; env.time = time; BT.WIND.value.x = time;
     const hour = ctx.render?.timeOfDay ?? 14, sunY = Math.sin((hour - 6) / 24 * TAU);
     env.sunDir.y = sunY; env.day = THREE.MathUtils.smoothstep(sunY, -.16, .32); env.night = 1 - env.day;
-    lastBiome = regionAt(P.x, P.z).biome;
+    const realm = regionAt(P.x, P.z);
+    lastBiome = realm.biome;
     const wanted = REALM_LIFE[lastBiome]?.sets ?? [];
     // Build at most one missing set per frame, so crossing a border never stalls.
     for (const id of wanted) if (!live.has(id) && !failed.has(id)) { wake(id); break; }
@@ -486,6 +490,10 @@ export function createRealmCreatures(ctx) {
       const on = wanted.includes(set.id);
       set.e = clamp(set.e + (on ? dt / 2.2 : -dt / 1.6), 0, 1);
       if (set.e <= 0 && !on) { if (set.group.visible) { set.group.visible = false; set.sleep?.(); } continue; }
+      if (on && set.realm !== realm.id && set.id !== 'arcticBones') {
+        paintWildCoats(set.group, realm.palette);
+        set.realm = realm.id;
+      }
       set.group.visible = true;
       set.update(dt, smooth(set.e));
     }
