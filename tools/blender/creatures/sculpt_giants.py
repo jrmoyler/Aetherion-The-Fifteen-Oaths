@@ -171,190 +171,48 @@ class Sculpture:
 
 
 def golem(m):
-    iron = 'oath-15' in m.path.stem
-    ice = 'oath-02' in m.path.stem
-    shell = 'iron' if iron else 'rock'
-
-    def carve(p, bone, slot):
-        x,y,z = p.T
-        # Tuck the flank beneath a projecting shoulder and shorten the rectangular furnace slit.
-        waist = np.exp(-((z-1.52)/.34)**2)
-        x *= 1 - .24*waist*np.isin(bone, ['hips','spine1'])
-        x *= 1 + np.where(np.char.startswith(bone, 'clav_'), .13, 0)
-        arm = np.char.startswith(bone, 'forearm_')
-        x += arm * np.sign(x) * (np.abs(x)-.84) * (.14 + .65*(z-1.25))
-        head = bone == 'head'
-        x[head] *= 1.10
-        y[head] += .046
-        if slot == 'glow':
-            core = (bone == 'chest')
-            x[core] *= 1.48
-            z[core] = 2.16 + .71*(z[core]-2.16)
-            z[head] += .36*(np.abs(x[head])-.085)
-            y[head] += .035
-        return p
-    m.sculpt(carve)
+    """The forge golem is already an armour of plates over a molten core. Frame the heart with a
+    gilded pointed arch and bind each wrist cuff with a bronze ring."""
     s = m.sweep
-    for side, m.sign in [('L',1),('R',-1)]:
-        arm, hand = 'forearm_'+side, 'hand_'+side
-        # Stone courses meet as a pointed arch around the exposed furnace.
+    for side, m.sign in [('L', 1), ('R', -1)]:
+        # Arch rails rising either side of the heart gem to a point under the collar.
+        s('chest', 'ormolu', [(.012, .585, 2.30, .012, .014), (.07, .58, 2.22, .02, .02),
+                              (.085, .575, 2.08, .022, .02), (.05, .57, 1.95, .016, .016),
+                              (.006, .565, 1.90, .006, .006)], 6)
+        arm = 'forearm_' + side
+        s(arm, 'ormolu', [(.84, .280, 1.10, .245, .25), (.84, .284, 1.075, .255, .26),
+                          (.84, .288, 1.05, .245, .25)], 12)
+        # Studs across the brow course.
         for i in range(3):
-            d = .132*i
-            s('chest', shell, [
-                (.64-.05*i,.28,2.39-d,.085,.09),(.46-.05*i,.49,2.37-d,.13,.11),
-                (.27-.04*i,.58,2.35-d*1.1,.11,.089),(.088,.61,2.29-d*1.2,.042,.037)],
-              7, axis=(0,0,1), shade=[.44,.94,1,.60], crisp=True)
-        s('chest','ormolu',[(.023,.61,2.39,.012,.018),(.14,.649,2.23,.028,.022),
-                            (.109,.65,2.08,.02,.021),(.01,.607,1.91,.006,.008)], 6)
-        for k in range(3):
-            z = 1.88 - .158*k
-            s('spine1',shell,[(.35,.16,z+.02,.06,.05),(.23,.39-.045*k,z,.09,.07),
-                              (.002,.46-.046*k,z-.11,.036,.034)], 6, axis=(0,0,1), crisp=True)
-        # Anvil brow, cheek tusks and jaw flutes.
-        s('head', shell,[(.005,.751,2.63,.03,.036),(.147,.702,2.72,.068,.085),
-                         (.235,.51,2.77,.062,.078),(.24,.33,2.79,.011,.01)], 7, axis=(0,0,1), crisp=True)
-        s('head', 'ormolu',[(.114,.668,2.431,.038,.042),(.167,.716,2.51,.043,.038),
-                            (.192,.73,2.65,.003,.004)], 7)
-        for i in range(3):
-            x = .019 + .032*i
-            s('head', shell,[(x,.685,2.57,.024,.03),(x,.763,2.49,.02,.026),
-                              (x,.74,2.34+.029*i,.006,.006)], 6, crisp=True)
-        for i in range(3):
-            dx = .10*i
-            s('clav_'+side, shell, [
-                (.59+dx,.38-.14*i,2.29,.13,.11),(.78+dx,.31-.18*i,2.5,.20,.155),
-                (.91+dx,.20-.18*i,2.61,.145,.14),
-                ((1.02 if ice else 1.23)+dx*.53,-.015-.18*i,2.79-.061*i,.012,.016)],
-                8, shade=[.34,.65,1,.84], crisp=True)
-        # Overlapping vambrace, prominent hooked knuckles and opposing thumb.
-        for i in range(3):
-            h = .169*i
-            s(arm,shell,[(.91,.31,1.02+h,.146,.15),(.94,.28,1.20+h,.235,.24),
-                         (1.15,.13,1.32+h,.12,.132),(1.29,.03,1.43+h,.008,.009)],
-              7, shade=[.38,.84,1,.7], crisp=True)
-        s(arm,shell,[(.84,.275,1.139,.21,.20),(.84,.316,1.008,.183,.182),
-                     (.84,.351,.89,.137,.134)],8,crisp=True)
-        s(arm,'ormolu',[(.84,.311,1.037,.192,.201),(.84,.318,.999,.197,.202),
-                        (.84,.321,.97,.182,.189)],10)
-        s('upperarm_'+side,shell,[(.82,.155,1.54,.15,.149),(.803,.212,1.78,.234,.218),
-                                 (.716,.182,2.033,.176,.163)],8,crisp=True)
-        s('thigh_'+side,shell,[(.348,.186,.81,.147,.131),(.386,.154,1.106,.214,.196),
-                              (.437,.083,1.367,.249,.245),(.515,.002,1.479,.162,.179)],8,crisp=True)
-        s('foot_'+side,shell,[(.401,.122,.083,.228,.238),(.401,.08,.205,.204,.227),
-                             (.401,.012,.347,.175,.164)],8,crisp=True)
-        for i in range(4):
-            x = .674+.113*i
-            z = .054*(i-1.3)**2
-            s(hand,shell,[(x,.5,.84,.055,.073),(x,.62,.69,.08,.077),
-                          (x,.636,.482+z,.066,.061),(x,.498,.43+z,.042,.048)],
-              7, shade=[.47,.86,.96,.30], crisp=True)
-        s(hand,shell,[(.706,.36,.89,.093,.084),(.568,.47,.73,.085,.096),
-                      (.573,.561,.587,.048,.053)], 7, crisp=True)
-        s('shin_'+side,shell,[(.42,.18,.21,.077,.075),(.422,.30,.55,.165,.121),
-                              (.42,.373,.72,.188,.124),(.436,.392,.94,.012,.021)],
-          8, shade=[.58,.85,1,.65], crisp=True)
-        for i in range(3):
-            x = .266+.14*i
-            s('toe_'+side,shell,[(x,.35,.157,.078,.074),(x,.516,.134,.084,.094),
-                                 (x,.65-.03*abs(i-1),.052,.047,.033)], 6, crisp=True)
+            x = .07 + .085 * i
+            s('head', 'ormolu', [(x, .715, 2.735 - .012 * i, .022, .016), (x, .735, 2.73 - .012 * i, .016, .012),
+                                 (x, .745, 2.725 - .012 * i, .004, .004)], 6)
 
 
 def construct(m):
-    folded = 'oath-13' in m.path.stem
-
-    def carve(p, bone, slot):
-        x,y,z = p.T
-        # Pronounced V-shaped cuirass. Recess the brick face and widen the upper arms.
-        trunk = bone == 'chest'
-        x[trunk] *= 1 + .6*np.clip(z[trunk]-1.75,-.4,.15)
-        y[trunk] -= .37*x[trunk]**2
-        x[bone == 'head'] *= 1.16
-        for part, radius, gain in [('upperarm_',.535,.24),('forearm_',.58,.16),('shin_',.26,.18)]:
-            mask = np.char.startswith(bone,part)
-            x[mask] += gain * (x[mask]-np.sign(x[mask])*radius)
-        return p
-    m.sculpt(carve)
+    """The forge construct carries its own panels, hinges and trims. Add gilded bolt heads on the
+    belt and gorget and a gilded crest edge on each pauldron dome."""
     s = m.sweep
-    for side,m.sign in [('L',1),('R',-1)]:
-        # Hip gimbals sit behind the faulds, with paired femoral actuators.
-        s('thigh_'+side,'iron',[(.189,.009,1.139,.128,.125),(.209,.042,1.018,.151,.145),
-                                (.252,.106,.773,.119,.133),(.26,.135,.622,.1,.106)],10)
-        for i in range(2):
-            x=.182+.089*i
-            s('thigh_'+side,'ormolu',[(x,.163,1.049,.031,.025),(x+.026,.201,.95,.033,.022),
-                                      (x+.048,.243,.72,.017,.018)],7)
-            s('foot_'+side,'iron',[(x+.029,.069,.093,.076,.158),(x+.029,.107,.134,.076,.137),
-                                   (x+.023,.045,.203,.06,.072)],7,crisp=True)
-        s('upperarm_'+side,'iron',[(.499,.009,1.88,.123,.137),(.526,.05,1.679,.147,.144),
-                                   (.575,.061,1.377,.09,.098)],8,crisp=True)
-        # Engraved cheek and swept kabuto-shaped brow.
-        s('head','iron',[(.003,.30,2.134,.017,.019),(.084,.30,2.155,.055,.047),
-                         (.145,.195,2.166,.073,.08),(.092,.019,2.121,.062,.061)],8,axis=(0,0,1),crisp=True)
-        s('head','ormolu',[(.04,.305,1.941,.017,.016),(.106,.289,2.045,.039,.021),
-                            (.161,.15,2.091,.048,.042),(.212,.063,2.234,.008,.007)],6,crisp=True)
-        for k in range(3):
-            s('head','iron',[(.021+.019*k,.292,2.04,.008,.013),(.016+.018*k,.314,1.933+.019*k,.006,.007)],6)
-        # Rib plates and a machined open iris around the core.
+
+    def stud(bone, x, y, z, r=.016, d=(0, 1, 0)):
+        d = np.asarray(d, float)
+        p = np.array([x, y, z])
+        s(bone, 'ormolu', [(*p, r, r), (*(p + d * r * .6), r * .8, r * .8), (*(p + d * r), r * .25, r * .25)], 6)
+
+    for side, m.sign in [('L', 1), ('R', -1)]:
         for i in range(3):
-            z = 1.88 - .117*i
-            s('chest','iron',[(.49-.057*i,.095,z,.083,.06),(.308-.029*i,.245,z-.01,.079,.083),
-                              (.151,.32,z-.059,.062,.043),(.073,.342,z-.091,.019,.017)],
-              8, axis=(0,0,1), crisp=True, shade=[.42,1,.85,.38])
-        for i in range(6):
-            t = pi*i/6
-            s('chest','ormolu',[(sin(a)*r,y,1.62+cos(a)*r,w,w) for a,r,y,w in
-                    [(t,.113,.36,.011),(t+.18,.13,.371,.027),(t+.43,.185,.333,.008)]],
-              6,axis=(0,1,0),crisp=True)
-        for k in range(3):
-            s('clav_'+side, 'iron' if k%2==0 else 'ormolu', [
-                (.34+.068*k,.016,1.95-.11*k,.124,.144),(.509+.069*k,.014,2.022-.115*k,.133,.245),
-                (.657+.057*k,-.02,2.029-.119*k,.072,.194),
-                ((.867 if folded else .731)+.044*k,-.085,2.09-.123*k,.012,.049)],
-              8, axis=(0,0,1), crisp=True, shade=[.56,1,.84,.55])
-        for i in range(3):
-            z = 1.197 - i*.103
-            s('thigh_'+side,'iron',[(.233,.071,z,.094,.117),(.309,.067,z-.035,.093,.174),
-                                    (.383+.028*i,.053,z-.171,.022,.115)],8,crisp=True)
-        # Shells over each hydraulic actuator; retain the open windows on the reverse.
-        for bone,x,y,z,h,r in [('forearm_',.59,.16,1.,.4,.175),('shin_',.262,.10,.13,.52,.146)]:
-            s(bone+side,'iron',[(x,y+.09,z,.101,.062),(x,y+.102,z+h*.75,r,.124),
-                                (x,y+.11,z+h,r*.87,.094),(x+.035,y+.158,z+h+.091,.018,.013)],
-              9, shade=[.44,.83,1,.87], crisp=True)
-            s(bone+side,'ormolu',[(x,y+.157,z,.012,.012),(x,y+.23,z+h*.75,.019,.017),
-                                  (x,y+.176,z+h+.084,.009,.009)],6)
-        for i in range(3):
-            x=.484+.091*i
-            s('hand_'+side,'iron',[(x,.288,.957,.044,.042),(x,.353,.872,.046,.048),
-                                   (x,.36,.753,.043,.042),(x,.259,.697,.022,.027)],7,crisp=True)
-        s('hand_'+side,'ormolu',[(.488,.22,.952,.054,.065),(.398,.255,.858,.056,.05),
-                                (.424,.332,.763,.026,.031)],7)
+            stud('hips', .07 + .085 * i, .175 - .01 * i, 1.17)
+            stud('chest', .05 + .06 * i, .225 - .02 * i, 1.94)
+        # Crest edge riding over the pauldron dome, front to back.
+        s('clav_' + side, 'ormolu', [(.58, .25, 1.99, .012, .012), (.60, .14, 2.09, .018, .02),
+                                     (.61, .0, 2.13, .02, .022), (.60, -.14, 2.09, .018, .02),
+                                     (.58, -.24, 1.99, .012, .012)], 6)
 
 
 def wisp(m):
-    def carve(p,bone,slot):
-        x,y,z = p.T
-        if slot == 'glow':
-            heart = bone == 'core'
-            x[heart] *= 1.05
-            z[heart] = 1 + (z[heart]-1)*1.22
-            tail = ~heart
-            x[tail] += .053*np.sin(12*z[tail]) * (.86-z[tail])
-            z[tail] = .89 + 1.38*(z[tail]-.89)
-        return p
-    m.sculpt(carve)
-    # Articulated petals leave a luminous vertical eye between their blades.
+    """The forge wisp carries its heart, light lattice, shell plates and ribbons. Gild a hinged
+    fork on each orbiting shard (following its own spin)."""
     for i in range(10):
-        t = tau*i/10
-        def polar(r, z, w, d, a):
-            return (r*sin(t+a),r*cos(t+a),z,w,d)
-        m.sweep('core','iron',[polar(.055,.739,.025,.019,-.4),polar(.168,.829,.028,.021,-.15),
-                               polar(.21,1,.021,.02,0),polar(.167,1.16,.027,.025,.15),
-                               polar(.064,1.298,.012,.017,.5)],8,axis=(cos(t),-sin(t),0),
-                shade=[.42,.8,.74,1,.52],crisp=True)
-        m.sweep('core','ormolu',[polar(.082,.747,.005,.006,-.4),polar(.207,.828,.014,.015,-.15),
-                                 polar(.246,1,.011,.012,0),polar(.212,1.16,.016,.021,.15),
-                                 polar(.068,1.304,.004,.007,.5)],6,axis=(cos(t),-sin(t),0))
-        # Hinged forks root at each individual orbiting shard and follow its own local spin.
         bone = 'shard'+str(i+1)
         center = m.design(m.origins[[m.names.index(bone)]])[0]
         direction = unit(center-[0,0,1])
