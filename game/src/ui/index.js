@@ -415,7 +415,8 @@ function build(ctx) {
         touch?.show();
         audio?.setScene('game');
         const o = gs.region && ui._regionFromBus ? gs.region : gs.regionHere() || gs.oath();
-        setTimeout(() => hud.setRegion(o), 600);
+        // Arrival already names the realm. Keep the first objective in view.
+        hud.setRegion(o, { announce: false });
         quests.refresh(); storyObjective.refresh();
         if (storyFallback) notify.toast('Online realm unavailable. Playing your local story.', 'info');
         chat.system(`Welcome to Aetherion, ${gs.character?.name}. Press J for the journal, M for the map, I for your character.`);

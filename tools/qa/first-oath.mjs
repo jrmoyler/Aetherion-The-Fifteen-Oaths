@@ -29,6 +29,7 @@ try {
     const c = window.__aetherion;
     return c.scene.getObjectByName('The guiding thread')?.visible && c.clock.frame > 10;
   });
+  assert.equal(await page.locator('.ae-banner:not(.ae-banner--social)').isVisible(), false);
   await shot('courtyard');
   await page.keyboard.down('w');
   try {

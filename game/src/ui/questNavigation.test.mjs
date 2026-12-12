@@ -55,3 +55,23 @@ test('arrival and focus face the current story leg, ignoring side tasks and coin
   quest.waypoint.approach = { origin, inner: { x: 0, z: 44 }, gate: { x: 0, z: 155 } };
   assert.equal(storyHeading(origin, [quest]), 0);
 });
+
+test('all 30 fresh campaign heroes face their assigned chronicler', async () => {
+  const { createSim } = await import('../../../shared/sim/index.js');
+  const { OATHS } = await import('../../../shared/oaths.js');
+  const sim = createSim({ campaign: true, seed: 15015, campsPerRegion: 0 });
+  for (const { id: oath } of OATHS) {
+    for (const cls of ['ninja', 'sorcerer']) {
+      const id = oath + '-' + cls;
+      const { you } = sim.addPlayer(id, { oath, cls, name: 'Traveler' });
+      const quest = trackedObjective(you.quests);
+      assert.equal(quest.kind, 'talk', id);
+      const heading = storyHeading(you, you.quests);
+      assert.ok(Number.isFinite(heading), id);
+      const { distance, angle } = objectiveGuidance(you, heading, quest.waypoint);
+      assert.ok(Math.abs(angle) < .01, id);
+      const ahead = { x: you.x + Math.sin(heading), z: you.z + Math.cos(heading) };
+      assert.ok(objectiveGuidance(ahead, heading, quest.waypoint).distance < distance, id);
+    }
+  }
+});
