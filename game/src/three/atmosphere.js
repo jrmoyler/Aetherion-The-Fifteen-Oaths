@@ -7,6 +7,7 @@ import { realmAir } from './realmAir.js';
 import { updateCelestialKey, solarDirection } from './celestial-light.js';
 import { realmMood, hexRGB } from './cinematic-profile.js';
 import { initRealmSky } from './realmSky.js';
+import { gradeSkyShader, skyGradeUniforms } from './sky-grade.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrapHour=h=>((h%24)+24)%24;
@@ -15,19 +16,13 @@ export function initAtmosphere(ctx){
   const sky=new Sky();sky.name='Preetham atmospheric scattering';sky.scale.setScalar((ctx.camera?.far ?? 1500)*.85);sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);
   // Preetham radiance is calibrated for ~0.5 exposure; at the game's exposure the whole dome
   // sat above the bloom threshold and bloomed into a full-frame haze. Scale the dome and keep
-  // it under the threshold; only the sun disk stays hot enough to bloom.
+  // it under the threshold. The sun disk is capped just under it too: left unbounded it fed the
+  // bloom chain a 2.4 core that veiled everything around the sun on every daylight frame.
   // Each realm then grades the dome: a zenith hue, a horizon band that is exactly the fog colour (so distant
   // terrain melts into the sky instead of meeting it at a grey seam) and a warm halo around the sun.
-  Object.assign(sky.material.uniforms,{skyGain:{value:.5},uSkyTint:{value:new THREE.Color(1,1,1)},uHorizon:{value:new THREE.Color('#b5c7c4')},uGlow:{value:new THREE.Color(0,0,0)},uHaze:{value:.6}});
-  sky.material.fragmentShader=sky.material.fragmentShader.replace('uniform vec3 up;','uniform vec3 up;\nuniform float skyGain, uHaze;\nuniform vec3 uSkyTint, uHorizon, uGlow;')
-    .replace('gl_FragColor = vec4( retColor, 1.0 );',`vec3 skyC = retColor * skyGain * uSkyTint;
-			float sunward = max( cosTheta, 0.0 );
-			float band = 1.0 - smoothstep( -0.03, 0.26, direction.y );
-			vec3 horizonC = uHorizon * ( 1.0 + uHaze * pow( sunward, 5.0 ) );
-			skyC = mix( skyC, horizonC, band * band * ( 3.0 - 2.0 * band ) );
-			skyC += uGlow * ( pow( sunward, 60.0 ) * 1.4 + pow( sunward, 8.0 ) * 0.22 ) * ( 1.0 - sundisk );
-			skyC = mix( min( skyC, vec3( .97 ) ), skyC, sundisk );
-			gl_FragColor = vec4( skyC, 1.0 );`);
+  Object.assign(sky.material.uniforms,skyGradeUniforms(THREE.Color));
+  {const graded=gradeSkyShader(sky.material.fragmentShader);sky.material.fragmentShader=graded.shader;
+    if(!graded.applied)console.warn('atmosphere: unknown Sky.js shader, realm sky grade not applied (sky will bloom)');}
   const u=sky.material.uniforms;u.rayleigh.value=2.1;u.turbidity.value=3.8;u.mieCoefficient.value=.006;u.mieDirectionalG.value=.82;
   // Biome Triad's volumetric clouds, stars, aurora and precipitation; it also drives the dome's Preetham parameters per realm.
   const realmSky=initRealmSky(ctx,sky);ctx.render.realmSky=realmSky;

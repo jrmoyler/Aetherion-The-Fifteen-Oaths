@@ -6,7 +6,7 @@ export function cinematicProfile(quality = {}) {
   return {
     ao: Boolean(quality.ssao && high), aoScale: quality.name === 'ultra' ? .75 : .5,
     aoSamples: quality.name === 'ultra' ? 16 : 8, aoIntensity: .65,
-    bloom: Boolean(quality.bloom), bloomStrength: .32, bloomRadius: .32,
+    bloom: Boolean(quality.bloom), bloomStrength: .26, bloomRadius: .12, bloomThreshold: 1.9,
     contrast: 1.025, saturation: .98, vignette: .08,
     practicalLights: quality.name === 'low' ? 2 : quality.name === 'medium' ? 4 : 6,
   };

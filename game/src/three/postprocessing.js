@@ -46,7 +46,9 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     distortionPass = new ShaderPass(DistortionShader);
     distortionPass.uniforms.tDistortion.value = distortionTarget.texture;
     // HDR highlights bloom; pale architecture and skin retain their contrast.
-    bloom = new UnrealBloomPass(new Vector2(1, 1), profile.bloomStrength, profile.bloomRadius, 1.05);
+    // Only emissive and VFX highlights bloom. At the old 1.05 threshold sunlit stone and the sky
+    // crossed it, and a wide radius spread them into a white veil over every daylight frame.
+    bloom = new UnrealBloomPass(new Vector2(1, 1), profile.bloomStrength, profile.bloomRadius, profile.bloomThreshold ?? 1.9);
     bloom.enabled = profile.bloom;
     grade = new ShaderPass(CinematicGrade);
     fxaa = new ShaderPass(FXAAShader); fxaa.enabled = Boolean(quality.fxaa);
@@ -82,6 +84,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     /** Live uniforms of the finishing grade (null without the HDR chain); the atmosphere drives them per realm. */
     grade: grade?.uniforms ?? null,
     features: { hdr: enabled, ambientOcclusion: Boolean(ao), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) },
+    /** The live passes, for QA and settings (null without the HDR chain). */
+    passes: composer ? { ao, distortion: distortionPass, bloom, output, grade, fxaa } : null,
     render(dt, passes = {}) {
       if (passes.depth) {
         auxiliary(depthTarget, 0, depthMaterial, 0xffffff, 1);
