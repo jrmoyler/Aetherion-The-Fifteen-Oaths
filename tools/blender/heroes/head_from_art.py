@@ -257,6 +257,10 @@ def main():
                                      if (np.abs(V[:, 1] - y_) < .01).sum() > 10]))
     gone |= (owner == nj) & (Pb[:, 1] > 1.76) & (np.hypot(Pb[:, 0], Pb[:, 2] - zc) < .075)
     keep_t = ~gone[idx].any(1)
+    # The collar's rim runs up in spikes beside the jaw: level it off just below the ears.
+    rim = (owner == nj) & ~gone & (Pb[:, 1] > 1.855)
+    A['POSITION'] = A['POSITION'].copy()
+    A['POSITION'][rim, 1] = (1.855 + (Pb[rim, 1] - 1.855) * .25).astype(A['POSITION'].dtype)
     print('removed old head tris', int((~keep_t).sum()))
     n0 = len(A['POSITION'])
     wh = np.clip((V[:, 1] - 1.745) / .05, 0, 1)
@@ -291,7 +295,7 @@ def main():
         dd = w.doc
         dd['images'].append({'name': 'beard_strands', 'mimeType': 'image/png', 'bufferView': w.view(BC.strand_texture(cfg['colour']))})
         dd['textures'].append({'source': len(dd['images']) - 1})
-        dd['materials'].append({'name': 'beard', 'alphaMode': 'MASK', 'alphaCutoff': .4, 'doubleSided': True,
+        dd['materials'].append({'name': 'beard', 'alphaMode': 'MASK', 'alphaCutoff': .35, 'doubleSided': True,
                                 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(dd['textures']) - 1},
                                                          'metallicFactor': 0., 'roughnessFactor': .75}})
         bp = {'attributes': {'POSITION': w.acc(BV.astype(np.float32), 'VEC3', minmax=True), 'NORMAL': w.acc(BN.astype(np.float32), 'VEC3'),
@@ -299,6 +303,8 @@ def main():
               'indices': w.acc(BT.astype(np.uint32).ravel(), 'SCALAR', 34963), 'material': len(dd['materials']) - 1, 'extras': {'role': 'beard'}}
         dd['meshes'][0]['primitives'].append(bp)
         # The core sheet behind the cards is opaque: same texture, so its under-tone fills every gap.
+        dd['images'].append({'name': 'beard_core', 'mimeType': 'image/png', 'bufferView': w.view(BC.strand_texture(cfg['colour'], opaque=True))})
+        dd['textures'].append({'source': len(dd['images']) - 1})
         dd['materials'].append({'name': 'beard_core', 'doubleSided': True,
                                 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(dd['textures']) - 1},
                                                          'metallicFactor': 0., 'roughnessFactor': .8}})

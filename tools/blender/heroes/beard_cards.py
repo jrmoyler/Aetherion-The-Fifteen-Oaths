@@ -10,26 +10,35 @@ from PIL import Image, ImageDraw
 from scipy.spatial import cKDTree
 
 
-def strand_texture(colour, w=256, h=1024, n=420, seed=7):
+def strand_texture(colour, w=512, h=1024, n=2200, seed=7, opaque=False):
+    """Fine strands, many per card: the card reads as a lock of hair, not a ribbon. Tones vary across u so
+    neighbouring locks differ; the under-tone (alpha 0) is what the opaque core shows between them."""
     rng = np.random.default_rng(seed)
     S = 2
-    im = Image.new('RGBA', (w * S, h * S), tuple(int(c * 255 * .6) for c in colour) + (0,))   # under-tone where no strand: the core shows it
+    base = np.array(colour)
+    im = Image.new('RGBA', (w * S, h * S), tuple(int(c * 255 * .78) for c in colour) + (0,))
     d = ImageDraw.Draw(im)
-    warm = np.array([1.06, 1.0, .9])                      # shadowed strands go warm grey, not blue
-    band = np.array([.86, 1.04, .94, 1.08])               # four tonal bands across u: each card samples one
+    warm = np.array([1.05, 1.0, .9])
     for k in range(n):
-        x0 = rng.uniform(0, w * S); amp = rng.uniform(1, 5) * S; ph = rng.uniform(0, 6.3); fr = rng.uniform(1.5, 4)
-        L = rng.uniform(.6, 1.) * h * S; th = rng.uniform(1.4, 3.4) * S
-        # a darker under-layer first, then paler strands on top
-        dark = k < n * .35
-        b = band[min(int(x0 / (w * S) * 4), 3)]
-        f = rng.uniform(.42, .65) if dark else rng.uniform(.82, 1.1)
-        tone = np.clip(np.array(colour) * b * f * (warm if dark else 1) + rng.uniform(-.015, .015, 3), 0, 1)
-        pts = [(x0 + amp * np.sin(ph + fr * t / (h * S) * 6.28) + t * rng.uniform(-.004, .004), t) for t in np.linspace(0, L, 60)]
-        for i in range(len(pts) - 1):
-            a = 235 if pts[i][1] < L * .78 else int(235 * (1 - (pts[i][1] - L * .78) / (L * .22)))
-            d.line([pts[i], pts[i + 1]], fill=tuple(int(c * 255) for c in tone) + (a,), width=int(th))
+        x0 = rng.uniform(0, w * S); amp = rng.uniform(.5, 3) * S; ph = rng.uniform(0, 6.3); fr = rng.uniform(.8, 2.5)
+        L = rng.uniform(.55, 1.) * h * S; y0 = rng.uniform(0, .015) * h * S; th = rng.uniform(.7, 1.8) * S
+        dark = k < n * .3
+        f = rng.uniform(.45, .7) if dark else rng.uniform(.8, 1.12)
+        band = .9 + .2 * np.sin(x0 / (w * S) * 6.28 * 3 + 1.3)
+        tone = np.clip(base * f * band * (warm if dark else 1) + rng.uniform(-.02, .02, 3), 0, 1)
+        ts = np.linspace(y0, y0 + L, 50)
+        pts = [(x0 + amp * np.sin(ph + fr * t / (h * S) * 6.28), t) for t in ts]
+        for q in range(len(pts) - 1):
+            r = (pts[q][1] - y0) / L
+            a = int(240 * min(1, r / .05) * (1 if r < .8 else (1 - r) / .2))
+            d.line([pts[q], pts[q + 1]], fill=tuple(int(c * 255) for c in tone) + (a,), width=max(1, int(th)))
+    if opaque:                                             # the core: strands over a solid under-tone
+        bg = Image.new('RGBA', im.size, tuple(int(c * 255 * .72) for c in colour) + (255,))
+        im = Image.alpha_composite(bg, im)
     im = im.resize((w, h), Image.LANCZOS)
+    if not opaque:                                         # resizing blackens fully clear texels: give them the hair's tone
+        a = np.asarray(im).copy(); a[..., :3] = np.where(a[..., 3:] < 8, (np.array(colour) * 200).astype(np.uint8), a[..., :3])
+        im = Image.fromarray(a)
     buf = io.BytesIO(); im.save(buf, 'PNG')
     return buf.getvalue()
 
@@ -39,7 +48,10 @@ def smooth(t):
 
 
 def build(cfg, head_V, body_P, seed=11):
-    """Returns positions, normals, uvs, triangles and the along-strand parameter of every vertex."""
+    """A beard volume shaped by the art (width row by row, tip), lying on the face and then the chest,
+    with locks of strands laid on its surface. Every card takes the volume's own normal, so the beard is
+    lit as one mass. Returns positions, normals, uvs, triangles, along-strand parameter, and the index of
+    the first core triangle (the core is drawn opaque, the locks alpha-masked)."""
     rng = np.random.default_rng(seed)
     wy, ww = np.array(cfg['width_y']), np.array(cfg['half_width'])
     hw = lambda y: np.interp(y, wy[::-1], ww[::-1])
@@ -50,86 +62,93 @@ def build(cfg, head_V, body_P, seed=11):
     bins = np.arange(1.2, 1.86, .02)
     chest = np.array([np.percentile(body_P[sel & (np.abs(body_P[:, 1] - y) < .02), 2], 92) if (sel & (np.abs(body_P[:, 1] - y) < .02)).sum() > 5 else .14 for y in bins])
     chest_z = lambda y: np.interp(y, bins, chest)
-    face_z = lambda x, y: front[kd.query(np.c_[x, y])[1], 2]
-    cards = []
-    clump_x = {}
-    for layer in range(4):
-        n = (30, 28, 24, 20)[layer]                     # layer 3 lies against the chest: the dense body of the beard
-        for k in range(n):
-            f = (k + rng.uniform(-.3, .3)) / (n - 1) * 2 - 1
-            f = np.clip(f, -1, 1)
-            yr = cfg['root_y'][0] + (cfg['root_y'][1] - cfg['root_y'][0]) * (1 - abs(f) ** 1.5) + rng.uniform(-.004, .004)
-            yt = tip + (1 - (1 - abs(f)) ** .7) * (cfg['side_tip_y'] - tip) * 1.0 + layer * .03 + rng.uniform(-.025, .02)
-            ck = int((f + 1) / 2 * 7)                      # cards fall in clumps that gather toward their tips
-            cl = clump_x.setdefault((layer, ck), (rng.uniform(0, 6.3), rng.uniform(.6, 1.3)))
-            cards.append(dict(f=f, layer=layer, yr=yr, yt=yt, w=rng.uniform(.022, .032) * (1 - .1 * min(layer, 2)),
-                              u0=rng.choice([0., .25, .5, .75]) + rng.uniform(0, .03), dz=rng.uniform(-.004, .01),
-                              clump=((ck + .5) / 7 * 2 - 1, cl[0], cl[1])))
-    for side in (-1, 1):                                   # moustache, drooping past the mouth into the beard
-        for k in range(6):
-            cards.append(dict(f=side * (.15 + .14 * k), layer=0, yr=cfg['nose_y'], yt=cfg['root_y'][0] - .03 - .01 * k,
-                              w=.009, u0=rng.uniform(0, .6), mous=side, x0=side * (.004 + .004 * k)))
+    def face_z(x, y):                                      # the front-most skin at (x, y), not just the nearest point
+        _, ii = kd.query(np.c_[x, y], k=12)
+        return front[ii, 2].max(1) + .002
+    r0, r1 = cfg['root_y']
+
+    def surf(f, s, d):
+        """Point on the beard: f across (-1..1), s from root to tip, d depth (0 on the skin, 1 the outside)."""
+        f, s, d = np.broadcast_arrays(np.asarray(f, float), np.asarray(s, float), np.asarray(d, float))
+        yr = r0 + (r1 - r0) * (1 - np.abs(f) ** 1.5)
+        yt = tip + np.abs(f) ** 1.6 * (cfg['side_tip_y'] - tip) * .55
+        y = yr + (yt - yr) * s
+        x = f * hw(y) * .92
+        zr = face_z(x.ravel(), yr.ravel()).reshape(x.shape)
+        hang = np.maximum(chest_z(y) + .004, cfg['hang_z'] - .02)
+        zb = zr + (hang - zr) * smooth(s / .22)
+        thick = (.006 + .026 * (1 - s) ** .7 * smooth(s / .12 + .3)) * np.sqrt(np.clip(1 - f ** 2, 0, 1))
+        return np.stack([x, y, zb + thick * d], -1)
+
+    def snormal(f, s, d=1.):
+        e = 1e-3
+        du = surf(f + e, s, d) - surf(f - e, s, d); dv = surf(f, s + e, d) - surf(f, s - e, d)
+        n = np.cross(dv, du); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12
+        return n * np.sign(n[..., 2:3] + 1e-9)
+
     V, N, UV, T, S_ = [], [], [], [], []
-    seg = 22
-    for c in cards:
-        s = np.linspace(0, 1, seg + 1)
-        y = c['yr'] + (c['yt'] - c['yr']) * s
-        if 'mous' in c:
-            xo = c['x0'] + c['mous'] * (.017 * smooth(s * 2.2) + .004 * s)
-            x = xo
-            zr = face_z(np.array([c['x0']]), np.array([c['yr']]))[0] + .004
-            z = zr - .006 * smooth(s * 2)
-        else:
-            fc, ph, amp = c['clump']
-            ff = c['f'] + (fc - c['f']) * .55 * smooth(s / .7)
-            x = ff * hw(y) * .78 + .004 * amp * np.sin(s * 7 + ph) * s
-            zr = face_z(x[:1], y[:1])[0] + .002
-            hang = np.maximum(chest_z(y) + .006 + .006 * (3 - c['layer']), cfg['hang_z'] - .008 * c['layer']) + c['dz'] * (1 - s)
-            z = zr + (hang - zr) * smooth(s / .2)
-        C = np.c_[x, y, z]
-        tan = np.gradient(C, axis=0); tan /= np.linalg.norm(tan, axis=1, keepdims=True)
-        phi = c['f'] * .55 + rng.uniform(-.35, .35)
-        across = np.array([np.cos(phi), 0., -np.sin(phi)])
-        across = across - (tan @ across)[:, None] * tan; across /= np.linalg.norm(across, axis=1, keepdims=True)
-        width = c['w'] * (1 - .75 * s ** 1.4)
-        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    seg = 24
+    # Locks: thin cards on the surface, denser and longer toward the middle, gathering toward the tip.
+    nl = 300
+    for k in range(nl):
+        f0 = np.clip(rng.normal(0, .5), -.97, .97)
+        d = rng.uniform(.55, 1.04) if k > nl * .25 else rng.uniform(.3, .7)
+        s1 = np.clip(1 - .35 * abs(f0) * rng.uniform(.3, 1.2) + rng.uniform(-.05, .02), .35, 1.)
+        s0 = rng.uniform(0, .05)
+        s = np.linspace(s0, s1, seg + 1)
+        f = f0 * (1 - .35 * smooth(s)) + .03 * np.sin(s * rng.uniform(4, 9) + rng.uniform(0, 6.3)) * s
+        C = surf(f, s, d)
+        nrm = snormal(f, s)
+        acr = surf(f + .01, s, d) - surf(f - .01, s, d)
+        acr /= np.linalg.norm(acr, axis=-1, keepdims=True) + 1e-12
+        width = rng.uniform(.007, .015) * (1 - .7 * s ** 1.5)
         base = sum(len(v) for v in V)
-        V.append(np.r_[C - across * width[:, None] / 2, C + across * width[:, None] / 2])
-        nrm = np.cross(across, tan); nrm *= np.sign(nrm[:, 2:3] + 1e-9)
+        V.append(np.r_[C - acr * width[:, None] / 2, C + acr * width[:, None] / 2])
         N.append(np.r_[nrm, nrm])
-        v = L / .5
-        UV.append(np.r_[np.c_[np.full(seg + 1, c['u0']), v], np.c_[np.full(seg + 1, c['u0'] + .22), v]])
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+        u0 = rng.uniform(0, .86)
+        UV.append(np.r_[np.c_[np.full(seg + 1, u0), L / .5], np.c_[np.full(seg + 1, u0 + .14), L / .5]])
         S_.append(np.r_[s, s])
         o = seg + 1
         for i in range(seg):
             T += [(base + i, base + o + i, base + o + i + 1), (base + i, base + o + i + 1, base + i + 1)]
-    # Core: one continuous sheet just behind the cards, so no chest shows between them and the beard reads
-    # as one mass of hair. It uses the same strand texture, opaque (see core_mask).
-    nf, seg = 17, 26
+    # Moustache: locks from under the nose drooping past the mouth into the beard.
+    for side in (-1, 1):
+        for k in range(16):
+            x0 = side * (.002 + .0022 * k)
+            s = np.linspace(0, 1, seg + 1)
+            x = x0 + side * (.009 * smooth(s * 1.8) + .003 * s)
+            y = cfg['nose_y'] - (cfg['nose_y'] - (r1 - .02 - .003 * k)) * s
+            z = face_z(np.array([x0]), np.array([cfg['nose_y']]))[0] + .005 - .007 * smooth(s * 1.6)
+            C = np.c_[x, y, z]
+            tan = np.gradient(C, axis=0); tan /= np.linalg.norm(tan, axis=1, keepdims=True)
+            acr = np.cross(tan, [0, 0, 1.]); acr /= np.linalg.norm(acr, axis=1, keepdims=True) + 1e-12
+            nrm = np.cross(acr, tan); nrm *= np.sign(nrm[:, 2:3] + 1e-9)
+            width = .0055 * (1 - .6 * s)
+            base = sum(len(v) for v in V)
+            V.append(np.r_[C - acr * width[:, None] / 2, C + acr * width[:, None] / 2]); N.append(np.r_[nrm, nrm])
+            L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+            u0 = rng.uniform(0, .86)
+            UV.append(np.r_[np.c_[np.full(seg + 1, u0), L / .5], np.c_[np.full(seg + 1, u0 + .14), L / .5]])
+            S_.append(np.r_[s * .3, s * .3])
+            o = seg + 1
+            for i in range(seg):
+                T += [(base + i, base + o + i, base + o + i + 1), (base + i, base + o + i + 1, base + i + 1)]
+    # Core: the volume's outer surface at most of its depth, opaque, so no chest shows between locks.
+    nf, seg_c = 21, 30
+    fs_ = np.linspace(-1, 1, nf); ss = np.linspace(0, 1, seg_c + 1)
+    Fg, Sg = np.meshgrid(fs_, ss, indexing='ij')
+    Cg = surf(Fg, Sg, .62)
+    ng = snormal(Fg, Sg)
     base_core = sum(len(v) for v in V)
-    rows = []
-    for j in range(nf):
-        f = j / (nf - 1) * 2 - 1
-        yr = cfg['root_y'][0] + (cfg['root_y'][1] - cfg['root_y'][0]) * (1 - abs(f) ** 1.5)
-        yt = tip + (1 - (1 - abs(f)) ** .7) * (cfg['side_tip_y'] - tip) + .03
-        s = np.linspace(0, 1, seg + 1)
-        y = yr + (yt - yr) * s
-        x = f * hw(y) * .8
-        zr = face_z(x[:1], y[:1])[0] - .002
-        hang = np.maximum(chest_z(y) + .003, cfg['hang_z'] - .03)
-        z = zr + (hang - zr) * smooth(s / .2)
-        rows.append(np.c_[x, y, z])
-    Cg = np.array(rows)                                    # nf x (seg+1) x 3
-    du = np.gradient(Cg, axis=0); dv = np.gradient(Cg, axis=1)
-    ng = np.cross(dv, du); ng /= np.linalg.norm(ng, axis=2, keepdims=True) + 1e-9; ng *= np.sign(ng[..., 2:3] + 1e-9)
-    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Cg[nf // 2], axis=0), axis=1))]
     V.append(Cg.reshape(-1, 3)); N.append(ng.reshape(-1, 3))
-    UV.append(np.c_[np.repeat(np.linspace(0, 1, nf), seg + 1), np.tile(L / .5, nf)])
-    S_.append(np.tile(s, nf))
-    o = seg + 1
+    Lc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Cg[nf // 2], axis=0), axis=1))]
+    UV.append(np.c_[np.repeat(np.linspace(0, 1, nf), seg_c + 1), np.tile(Lc / .5, nf)])
+    S_.append(np.tile(ss, nf))
+    first = len(T)
+    o = seg_c + 1
     for j in range(nf - 1):
-        for i in range(seg):
+        for i in range(seg_c):
             a = base_core + j * o + i; b = a + o
             T += [(a, b, b + 1), (a, b + 1, a + 1)]
-    core_first_tri = len(T) - (nf - 1) * seg * 2
-    return np.concatenate(V), np.concatenate(N), np.concatenate(UV), np.array(T), np.concatenate(S_), core_first_tri
+    return np.concatenate(V), np.concatenate(N), np.concatenate(UV), np.array(T), np.concatenate(S_), first

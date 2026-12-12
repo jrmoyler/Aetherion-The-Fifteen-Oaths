@@ -56,10 +56,7 @@
    ],
    "tip_y": 1.35,
    "side_tip_y": 1.62,
-   "root_y": [
-    1.833,
-    1.8
-   ],
+   "root_y": [1.868, 1.836],
    "nose_y": 1.86,
    "hang_z": 0.15,
    "colour": [
@@ -200,6 +197,7 @@
   },
   "bald": true,
   "dress": {
+   "fingerless": true,
    "names": [
     "robe",
     "linen",

@@ -74,8 +74,11 @@ def arm(side):
 dom = Jt[np.arange(len(Jt)), Wt.argmax(1)]
 part_low = np.where(np.isin(dom, arm('L')), 1, np.where(np.isin(dom, arm('R')), 2, 0))
 glove_low = np.isin(dom, [i for i, nm in enumerate(g.names) if nm.split('.')[0] in ('forearm', 'forearm_twist', 'hand', 'thumb', 'fingers')])
+# Fingerless gloves (heroes.json dress.fingerless): the middle and end joints of fingers and thumb are bare.
+_fj = [i for i, nm in enumerate(g.names) if nm.split('.')[0] in ('fingers', 'thumb') and nm.split('.')[1] in ('02', '03')]
+finger_low = (Wt * np.isin(Jt, _fj)).sum(1)
 region_low = g.accessor(prim['attributes']['_REGION']).ravel()[src].astype(np.float64) if '_REGION' in prim['attributes'] else None
-for nm_, val in (('k_part', part_low), ('k_glove', glove_low), ('k_region', region_low)):
+for nm_, val in (('k_part', part_low), ('k_glove', glove_low), ('k_region', region_low), ('k_finger', finger_low)):
     if val is not None:
         at = high.data.attributes.new(nm_, 'FLOAT', 'POINT'); at.data.foreach_set('value', np.asarray(val, np.float32))
 bpy.context.view_layer.objects.active = high
@@ -116,6 +119,7 @@ def hattr(nm_):
     v_ = np.zeros(len(hm.vertices), np.float32); hm.attributes[nm_].data.foreach_get('value', v_); return v_
 part = np.rint(hattr('k_part')).astype(int)
 glove = hattr('k_glove') > .5
+finger = hattr('k_finger')
 region = np.rint(hattr('k_region')).astype(np.float64) if region_low is not None else None
 if region is not None:
     part = np.where(region > 0, 4, part)                # head and ears are one part of their own
@@ -152,7 +156,20 @@ if region is not None and hero.get('bald'):
         mott = (Adj @ mott) / deg_
     mott = mott / (np.abs(mott).max() + 1e-9)
     lit = skin_tone * np.array([1.03, 1., .96]) * (.95 + .05 * hn[:, 1:2] + .03 * mott[:, None])
-    col = col * (1 - k) + lit * k
+    # The face keeps the portrait's detail (wrinkles, brows, lips, eyes) but not its light or its tone: the
+    # detail rides on the same normal-shaded skin as the scalp, so face and skull are one skin.
+    detail = np.clip(col / np.maximum(soft, 1e-3), .5, 1.4)
+    region_tone = np.clip(soft / np.maximum(skin_tone, 1e-3), .82, 1.15) ** .5
+    # Where the art's beard hangs (jaw and chin beside and below the mouth) the portrait shows hair and its
+    # dark outline, not skin: plain skin there, which the modelled beard covers.
+    bc_ = hero.get('beard')
+    if bc_:
+        mx = np.clip((np.abs(hv[:, 0]) - .016) / .01, 0, 1) * np.clip((bc_['root_y'][0] + .006 - hv[:, 1]) / .01, 0, 1)
+        mx = np.maximum(mx, np.clip((bc_['root_y'][1] - .006 - hv[:, 1]) / .008, 0, 1))
+        detail = detail * (1 - mx[:, None]) + mx[:, None]
+        region_tone = region_tone * (1 - mx[:, None]) + mx[:, None]
+    face_c = lit * region_tone * detail
+    col = face_c * (1 - k) + lit * k
     # The neck shows above the collar only in a narrow band, where the views see the collar: plain skin.
     neck = headr & (hv[:, 1] < 1.79) & (hn[:, 2] < .6)
     col[neck] = skin_tone * .9
@@ -186,7 +203,16 @@ if 'collar_lining_srgb' in hero:
     radial = rel - along[:, None] * ax
     rad = np.linalg.norm(radial, axis=1)
     inward = -(hn * radial).sum(1) / np.maximum(rad, 1e-6)
-    lining = (along > -.16) & (along < .2) & (rad > .075) & (rad < .2) & (inward > .35) & (part == 0)
+    lining = (along > -.16) & (along < .2) & (rad > .075) & (rad < .2) & (inward > .2) & (part == 0)
+    # One clean surface, not a speckle where the normal hovers about the threshold.
+    from scipy.sparse import coo_matrix as _c2
+    _e2 = np.r_[ft[:, [0, 1]], ft[:, [1, 2]], ft[:, [2, 0]]]
+    _A2 = _c2((np.ones(len(_e2) * 2), (np.r_[_e2[:, 0], _e2[:, 1]], np.r_[_e2[:, 1], _e2[:, 0]])), shape=(len(hv), len(hv))).tocsr()
+    _d2 = np.maximum(np.asarray(_A2.sum(1)).ravel(), 1)
+    lf = lining.astype(np.float64)
+    for _ in range(12):
+        lf = (_A2 @ lf) / _d2
+    lining = (lf > .5) & (along > -.16) & (along < .2) & (rad > .07) & (part == 0)
     tone = np.clip(.75 + .5 * (hn[:, 1] + 1) / 2, .7, 1.2)
     col[lining] = np.asarray(hero['collar_lining_srgb']) * tone[lining, None]
     print('LINING', int(lining.sum()))
@@ -254,6 +280,16 @@ if dress:
     belt = (part == 0) & (y > dress['belt_y'][0]) & (y < dress['belt_y'][1])
     for m in (glove, belt):
         Wm[m, I['leather']] += Wm[m, I['robe']]; Wm[m, I['robe']] = 0
+    # The glove's wraps run from the hand up the forearm to just under the bracer's top; above that the
+    # sleeve shows, with a clean edge between them.
+    tf = np.full(len(hv), 9.)
+    for side, pid in (('L', 1), ('R', 2)):
+        a_, b_ = D[f'forearm.{side}'][:3, 3], D[f'hand.{side}'][:3, 3]
+        tf = np.where(part == pid, ((hv - a_) @ (b_ - a_)) / ((b_ - a_) @ (b_ - a_)), tf)
+    wrap = glove & (tf > .3)
+    cuffless = glove & ~wrap
+    Wm[wrap, I['leather']] += Wm[wrap, I['linen']]; Wm[wrap, I['linen']] = 0
+    Wm[cuffless] = 0; Wm[cuffless, I['linen']] = 1
     # Below the coat's shoulder the upper arm is all sleeve (heroes.json dress.sleeve: from how far down
     # the upper arm, and of what).
     sl = dress.get('sleeve')
@@ -277,6 +313,28 @@ if dress:
         Wm[out_, I[other]] += Wm[out_, I[nm]]; Wm[out_, I[nm]] = 0
     Wm[lining] = 0; Wm[lining, I['trim']] = 1
     Wm[boots] = 0; Wm[boots, I['boot']] = 1
+    if dress.get('fingerless') and 'skin' in I:
+        # Past the knuckles: along the hand from its joint, beyond the finger roots.
+        fk = np.clip((finger - .35) / .3, 0, 1)
+        for side, pid in (('L', 1), ('R', 2)):
+            h0, f1 = D[f'hand.{side}'][:3, 3], D[f'fingers.01.{side}'][:3, 3]
+            ax_ = f1 - h0; tk = ((hv - h0) @ ax_) / (ax_ @ ax_)
+            fk = np.where(part == pid, np.maximum(fk, np.clip((tk - 1.05) / .12, 0, 1)), fk)
+        Wm *= (1 - fk)[:, None]; Wm[:, I['skin']] += fk
+    # The collar: coat outside, ice-blue lining inside, nothing else (the art's highlights there are not trim).
+    if 'collar_lining_srgb' in hero:
+        outer = (along > -.12) & (along < .2) & (rad > .07) & (rad < .2) & (part == 0) & ~lining & (hv[:, 1] > 1.62)
+        Wm[outer, I['robe']] += Wm[outer, I['trim']] + Wm[outer, I['linen']]; Wm[outer, I['trim']] = 0; Wm[outer, I['linen']] = 0
+    # Piping runs in lines; a lone fleck of it on the coat is a highlight in the art. Keep trim only where
+    # enough of it lies round about.
+    if 'trim' in I:
+        share = Wm[:, I['trim']] / np.maximum(Wm.sum(1), 1e-6)
+        ts = share.astype(np.float64)
+        for _ in range(6):
+            ts = (Adj @ ts) / deg.ravel()
+        lone = np.clip(ts / .22, 0, 1)
+        moved = Wm[:, I['trim']] * (1 - lone)
+        Wm[:, I['trim']] -= moved; Wm[:, I['robe']] += moved
     Wm = Wm ** 3
 if region is not None:
     Wm[region > 0] = 0; Wm[region > 0, I['head']] = 1

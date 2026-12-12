@@ -12,7 +12,8 @@ $PY art_masks.py reference-088 work/art
 # 2. fit the rigged base mesh to the art's outline in every view (skin and clips untouched)
 $PY reshape_base.py base/oath-02-sorcerer.glb work/art 2.02 base/oath-02-sorcerer.reshaped.glb 14
 # 3. replace the head: lofted from the face portrait and side profile, relief from the portrait's shading,
-#    ears from its outline, and a beard of strand cards over an opaque core sheet (beard_cards.py) shaped by heroes.json
+#    ears from its outline, and a beard (beard_cards.py): a volume shaped by heroes.json with locks of fine
+#    strands laid on it, all lit by the volume's normal
 $PY head_from_art.py base/oath-02-sorcerer.reshaped.glb work/art 2.02 base/oath-02-sorcerer.head.glb
 # 4. model the props from heroes.json: the caged folio at the hip (replaces the base model's fused book box and
 #    patches the robe under it) and wrap-and-plate bracers sized to each forearm, all skinned to the rig
