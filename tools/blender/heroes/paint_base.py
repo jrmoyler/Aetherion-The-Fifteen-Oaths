@@ -1,0 +1,102 @@
+"""Blender 5.3.1: paint a hero's turnaround art onto its rigged base mesh.
+
+blender -b --factory-startup -noaudio --python-exit-code 1 -P paint_base.py -- base.glb mask_dir height out_dir [tex]
+
+The base mesh is posed like the art (arms lowered to the sheet's angle) only to look the art up; the
+texture is baked into fresh, non-overlapping UVs and the mesh ships with its original skin.
+Writes out_dir/paint.npz (per-corner uv, source vertex, triangles) and out_dir/albedo.png.
+"""
+import sys
+from pathlib import Path
+import numpy as np
+import bpy
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from gltf_rig import Glb
+from art_pose import art_pose
+import art_hull as AH
+from export_art_glb import weapon_indices
+
+args = sys.argv[sys.argv.index('--') + 1:]
+base, masks, H, out = args[0], Path(args[1]), float(args[2]), Path(args[3])
+tex = int(args[4]) if len(args) > 4 else 2048
+out.mkdir(parents=True, exist_ok=True)
+
+g, D = art_pose(base)
+prim = g.doc['meshes'][0]['primitives'][0]
+P = g.accessor(prim['attributes']['POSITION']).astype(np.float64)
+Jt = g.accessor(prim['attributes']['JOINTS_0']).astype(np.int64)
+Wt = g.accessor(prim['attributes']['WEIGHTS_0']).astype(np.float64)
+idx = g.accessor(prim['indices']).ravel().astype(np.int64).reshape(-1, 3)
+weapon = set(map(tuple, weapon_indices(g).reshape(-1, 3).tolist()))
+body = np.array([tuple(t) not in weapon for t in idx.tolist()])
+tri = idx[body]
+# Linear-blend skin into the art pose.
+M = np.stack([D[n] @ g.ibm[i] for i, n in enumerate(g.names)])
+Ph = np.c_[P, np.ones(len(P))]
+PA = np.zeros((len(P), 3))
+for k in range(4):
+    PA += Wt[:, k:k+1] * np.einsum('nij,nj->ni', M[Jt[:, k]], Ph)[:, :3]
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+
+
+def make(name, verts, faces):
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(verts)); me.vertices.foreach_set('co', np.asarray(verts, np.float32).ravel())
+    me.loops.add(faces.size); me.loops.foreach_set('vertex_index', faces.ravel().astype(np.int32))
+    me.polygons.add(len(faces)); me.polygons.foreach_set('loop_start', np.arange(0, faces.size, 3)); me.polygons.foreach_set('loop_total', np.full(len(faces), 3))
+    me.update(); me.validate()
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
+    for p in me.polygons: p.use_smooth = True
+    return ob
+
+low = make('low', PA, tri)
+high = make('high', PA, tri)
+bpy.context.view_layer.objects.active = high
+m = high.modifiers.new('sub', 'SUBSURF'); m.subdivision_type = 'SIMPLE'; m.levels = 2
+bpy.ops.object.modifier_apply(modifier='sub')
+hm = high.data
+hv = np.zeros(len(hm.vertices) * 3, np.float32); hm.vertices.foreach_get('co', hv); hv = hv.reshape(-1, 3)
+hn = np.zeros(len(hm.vertices) * 3, np.float32); hm.vertices.foreach_get('normal', hn); hn = hn.reshape(-1, 3)
+
+views = AH.load(masks, face=True); AH.calibrate(views, H)
+print('FACE', {k: round(views['face'][k], 2) for k in ('s', 'cu', 'top', 'bottom')})
+col, missing, wsum = AH.colour(views, hv, hn, .006)
+hf = np.zeros(len(hm.polygons) * 4, np.int32)
+hm.loop_triangles.foreach_get if False else None
+bpy.context.view_layer.objects.active = high
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT')
+ft = np.zeros(len(hm.polygons) * 3, np.int32); hm.polygons.foreach_get('vertices', ft); ft = ft.reshape(-1, 3)
+col = AH.fill(col, wsum, ft, len(hv))
+lin = np.where(col <= .04045, col / 12.92, ((col + .055) / 1.055) ** 2.4).astype(np.float32)
+ca = hm.color_attributes.new('art', 'FLOAT_COLOR', 'POINT')
+ca.data.foreach_set('color', np.c_[lin, np.ones(len(lin), np.float32)].ravel())
+print('PAINT', len(hv), 'seen', float((wsum > 1e-4).mean()))
+
+bpy.context.view_layer.objects.active = low
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.003, area_weight=.6)
+bpy.ops.object.mode_set(mode='OBJECT')
+img = bpy.data.images.new('albedo', tex, tex, alpha=False)
+for ob, emit in ((high, True), (low, False)):
+    mat = bpy.data.materials.new(ob.name); nt = mat.node_tree; nt.nodes.clear()
+    o = nt.nodes.new('ShaderNodeOutputMaterial'); e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(e.outputs[0], o.inputs[0])
+    if emit:
+        a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'art'; nt.links.new(a.outputs['Color'], e.inputs['Color'])
+    else:
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; nt.nodes.active = t
+    ob.data.materials.append(mat)
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 1
+b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = .004; b.max_ray_distance = .01; b.margin = 6
+bpy.ops.object.select_all(action='DESELECT'); high.select_set(True); low.select_set(True); bpy.context.view_layer.objects.active = low
+bpy.ops.object.bake(type='EMIT')
+img.filepath_raw = str(out / 'albedo.png'); img.file_format = 'PNG'; img.save()
+me = low.data
+n = len(me.loops)
+uv = np.zeros(n * 2, np.float32); me.uv_layers.active.data.foreach_get('uv', uv)
+lv = np.zeros(n, np.int32); me.loops.foreach_get('vertex_index', lv)
+np.savez_compressed(out / 'paint.npz', uv=uv.reshape(-1, 2), loop_vert=lv, tri=tri, pos_art=PA.astype(np.float32))
+print('BAKED', len(tri))
