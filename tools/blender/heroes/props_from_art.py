@@ -28,46 +28,65 @@ PAGES, LEAF, IRON, PLATE, WRAP, STRAP = _cell(0, 0), _cell(1, 0), _cell(2, 0), _
 
 
 def atlas(cfg, n=1152):
-    """Painted atlas: page edges, the pale mottled outer leaves, worn iron, the bracer plate with its
-    ice-blue trim, the dark leather wrap under it and plain strap leather."""
+    """Painted atlas and its PBR maps: page edges, the pale mottled outer leaves, blackened iron, the
+    brushed steel bracer plate with its ice-blue trim, the dark leather wrap under it and strap leather.
+    Returns three JPEGs: base colour, occlusion/roughness/metal (glTF packing) and a tangent normal map."""
     rng = np.random.default_rng(7)
     cw, ch = n // 3, n // 2
-    img = np.zeros((n, n, 3))
+    img = np.zeros((n, n, 3)); hgt = np.zeros((n, n)); mr = np.zeros((n, n, 3)); mr[..., 0] = 1
     yy, xx = np.mgrid[0:ch, 0:cw] / np.array([ch, cw])[:, None, None]
     def noise(scale, amp, aniso=(1, 1)):
         a = ndi.gaussian_filter(rng.standard_normal((ch, cw)), (scale * aniso[0], scale * aniso[1]), mode='wrap')
         return 1 + amp * a / (a.std() + 1e-9)
-    def put(i, j, a):
-        img[j * ch:(j + 1) * ch, i * cw:(i + 1) * cw] = a
+    def put(i, j, a, h, rough, metal):
+        sl = np.s_[j * ch:(j + 1) * ch, i * cw:(i + 1) * cw]
+        img[sl] = a; hgt[sl] = h; mr[sl + (1,)] = rough; mr[sl + (2,)] = metal
     pale = np.array(cfg.get('pages', [.80, .88, .93]))
-    # Page edges: thin leaves, a dark hairline between them, uneven.
-    wob = .2 * ndi.gaussian_filter(rng.standard_normal((ch, cw)), 8, mode='wrap')
-    leaf = np.abs(np.sin(np.pi * (yy * 90 + wob))) ** .3
-    put(0, 0, pale * (.72 + .28 * leaf[..., None]) * noise(2, .03)[..., None])
-    # Outer leaves: pale ice-blue with long blue-grey streaks (the art's mottled pages).
-    streak = noise(10, .5, (3, .25))
+    # Page edges: hundreds of thin leaves, a dark hairline between them, wavy and uneven.
+    wob = .35 * ndi.gaussian_filter(rng.standard_normal((ch, cw)), (2, 14), mode='wrap')
+    leaf = np.abs(np.sin(np.pi * (yy * 140 + wob))) ** .35
+    put(0, 0, pale * (.62 + .38 * leaf[..., None]) * noise(3, .05, (.3, 3))[..., None], leaf * .6, .82, 0)
+    # Outer leaves: pale ice-blue with long blue-grey streaks (the art's mottled pages), softly cockled.
+    streak = noise(6, .6, (.15, 4))
     blue = np.array(cfg.get('streak', [.50, .62, .72]))
-    k = np.clip((streak - 1) * 1.2, 0, 1)[..., None]
-    put(1, 0, (pale * (1 - k) + blue * k) * noise(1.5, .04)[..., None])
-    # Iron: blackened, with lighter wear.
-    put(2, 0, np.array(cfg.get('iron', [.24, .25, .27])) * noise(4, .2)[..., None] * noise(1, .06)[..., None])
-    # Bracer plate: dark blue-grey steel-leather, ice-blue trim round all four edges.
+    k = np.clip((streak - 1) * 1.4, 0, 1)[..., None]
+    cock = noise(16, 1, (1, 1)) - 1
+    rim = np.clip(np.minimum(np.minimum(xx, 1 - xx), np.minimum(yy, 1 - yy)) / .12, 0, 1) ** .5     # grimed toward the cage
+    fine = np.abs(np.sin(np.pi * (xx * 90 + .3 * ndi.gaussian_filter(rng.standard_normal((ch, cw)), (12, 2), mode='wrap')))) ** .4
+    put(1, 0, (pale * (1 - k) + blue * k) * (.72 + .28 * rim)[..., None] * (.85 + .15 * fine)[..., None] * (1 + .06 * cock)[..., None],
+        .5 * cock + .3 * fine, .8, 0)
+    # Iron: blackened and hammered, lighter where hands have worn it.
+    ham = noise(3, 1) - 1
+    put(2, 0, np.array(cfg.get('iron', [.24, .25, .27])) * (1 + .18 * ham)[..., None] * noise(1, .05)[..., None], .5 * ham,
+        np.clip(.5 + .12 * ham, .3, .7), .85)
+    # Bracer plate: brushed steel, an ice-blue enamelled band round all four edges and a rolled rim.
     b = cfg.get('bracer', {})
-    plate = np.array(b.get('colour', [.24, .27, .31])) * noise(7, .12)[..., None] * noise(1.2, .05)[..., None]
+    brush = noise(.6, 1, (40, .02)) - 1
+    plate = np.array(b.get('colour', [.36, .39, .43])) * (1 + .07 * brush)[..., None] * noise(9, .05)[..., None]
     trim = np.array(b.get('trim', [.55, .78, .86]))
     edge = np.minimum(np.minimum(yy, 1 - yy) * 4, np.minimum(xx, 1 - xx))     # v spans a long plate
-    band = (edge > .012) & (edge < .045)
-    plate[band] = trim * noise(2, .1)[band][:, None]
-    plate[edge <= .012] *= .6
-    put(0, 1, plate)
-    # Wrap: dark brown leather in diagonal turns.
-    turns = .5 + .5 * np.sin(2 * np.pi * (yy * 14 + xx * 1.0))
-    wrap = np.array(b.get('wrap', [.13, .10, .09])) * (.75 + .35 * turns[..., None] ** 4) * noise(2, .1)[..., None]
-    put(1, 1, wrap)
-    put(2, 1, np.array(cfg.get('strap', [.17, .12, .09])) * noise(3, .12)[..., None])
-    img = np.clip(img, 0, 1)
-    buf = io.BytesIO(); Image.fromarray((img * 255).astype(np.uint8)).save(buf, 'JPEG', quality=88)   # opaque: JPEG keeps the file small
-    return buf.getvalue()
+    band = (edge > .016) & (edge < .05)
+    plate[band] = trim * noise(2, .06)[band][:, None]
+    plate[edge <= .016] *= .75
+    h = .004 * brush + .9 * np.clip(1 - edge / .016, 0, 1) ** 2 + .35 * band
+    put(0, 1, plate, h, np.where(band, .42, .34), np.where(band, .1, .9))
+    # Wrap: dark brown leather in overlapping diagonal turns.
+    ph = (yy * 14 + xx * 1.0) % 1
+    turns = np.clip(np.sin(np.pi * ph), 0, 1) ** .6
+    grain = noise(1, 1) - 1
+    wrap = np.array(b.get('wrap', [.13, .10, .09])) * (.6 + .5 * turns[..., None]) * (1 + .1 * grain)[..., None]
+    put(1, 1, wrap, turns + .1 * grain, .6, 0)
+    grain = noise(1.2, 1) - 1
+    put(2, 1, np.array(cfg.get('strap', [.17, .12, .09])) * (1 + .12 * grain)[..., None] * noise(3, .1)[..., None], .2 * grain, .58, 0)
+    # Height to a tangent normal map (glTF: +x along u, +y toward the image top).
+    hs = ndi.gaussian_filter(hgt, .8)
+    du = np.gradient(hs, axis=1); dv = np.gradient(hs, axis=0)
+    nrm = np.dstack([-du * 6, dv * 6, np.ones_like(hs)]); nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+    out = []
+    for a in (np.clip(img, 0, 1), mr, nrm * .5 + .5):
+        buf = io.BytesIO(); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(buf, 'JPEG', quality=90)
+        out.append(buf.getvalue())
+    return out
 
 
 def quad_uv(region, s, t):
@@ -132,7 +151,7 @@ def folio(cfg, body):
     m = Mesh()
     pw, ph, pt = w / 2 - .006, h / 2 - .006, t / 2 - .006
     m.cuboid(c, R, [pw, ph, pt], {0: PAGES, 1: PAGES, 2: LEAF})          # page block: leaves on the faces
-    bar = .0045
+    bar = .006
     for s in (-1, 1):
         f0 = c + n * s * (pt + bar)
         for k in (-.42, -.14, .14, .42):                                # vertical cage bars on both faces
@@ -366,10 +385,13 @@ def main():
     body = np.r_[P[used], fpos]
 
     w = Writer(g); dd = w.doc
-    dd['images'].append({'name': 'props', 'mimeType': 'image/jpeg', 'bufferView': w.view(atlas({**hero.get('props_style', {}), 'bracer': hero.get('bracer', {})}))})
-    dd['textures'].append({'source': len(dd['images']) - 1})
-    dd['materials'].append({'name': 'props', 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(dd['textures']) - 1},
-                                                                       'metallicFactor': .15, 'roughnessFactor': .68}})
+    tex = []
+    for nm, data in zip(('props', 'props_mr', 'props_normal'), atlas({**hero.get('props_style', {}), 'bracer': hero.get('bracer', {})})):
+        dd['images'].append({'name': nm, 'mimeType': 'image/jpeg', 'bufferView': w.view(data)})
+        dd['textures'].append({'source': len(dd['images']) - 1}); tex.append({'index': len(dd['textures']) - 1})
+    dd['materials'].append({'name': 'props', 'pbrMetallicRoughness': {'baseColorTexture': tex[0], 'metallicRoughnessTexture': tex[1],
+                                                                       'metallicFactor': 1.0, 'roughnessFactor': 1.0},
+                            'normalTexture': tex[2]})
     mat = len(dd['materials']) - 1
     names = [g.names[k] for k in dom[used]] + ['_fill'] * len(fpos)
     for pc in hero.get('props', []):

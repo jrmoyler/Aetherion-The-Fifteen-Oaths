@@ -85,6 +85,13 @@ def build(views, hero, eye_y):
     a_y = np.r_[W_, chin_y + .01, chin_y - .015, 1.70]
     a_v = np.r_[skull, skull[np.argmin(W_)] * .85, .049, .05]
     a = rows_profile(ys, a_y, a_v, .005)
+    # Above the brow the outline is one coarse pixel a row: smooth the cranium hard, or each step shades
+    # as a ridge round the skull.
+    step = ys[1] - ys[0]
+    wc = np.clip((ys - eye_y - .005) / .03, 0, 1)
+    a = a * (1 - wc) + ndi.gaussian_filter1d(a, .018 / step, mode='nearest') * wc
+    zf_base = zf_base * (1 - wc) + ndi.gaussian_filter1d(zf_base, .012 / step, mode='nearest') * wc
+    zb = zb * (1 - wc) + ndi.gaussian_filter1d(zb, .02 / step, mode='nearest') * wc
     return dict(ys=ys, a=a, zf=zf_base, zb=zb, nose=nose, y_top=y_top, W=W_, skull=skull, ear_out=ear_out,
                 mouth_y=mouth_y, chin_y=chin_y, top_zf=zf, fs=fs)
 
@@ -146,14 +153,17 @@ def relief(V, T, P, F, eyes_m):
     R = ndi.gaussian_filter(R, .7)
     r = ndi.map_coordinates(R, [w, u], order=1, mode='constant')
     r = r * (V[:, 1] > P['mouth_y'] - .004)
-    return V + N * (r * front ** 2)[:, None]
+    # Over the cranium the portrait's light is light, not form: only the brow and forehead keep relief.
+    up = np.clip((V[:, 1] - (eyes_m[0][1] + .05)) / .03, 0, 1)
+    return V + N * (r * front ** 2 * (1 - up * (1 - front ** 4)))[:, None]
 
 
 def ears(P, eyes_y):
     """Thin shells following the portrait's ear outline, set back on the skull's sides and angled back."""
     W, sk, eo = P['W'], P['skull'], P['ear_out']
     m = eo - sk > .004
-    yy = W[m]; xi = sk[m] - .006; xo = eo[m]
+    yy = W[m]; xi = sk[m] - .01; xo = eo[m]
+    xo = xi + (xo - xi) * .62                            # the portrait's ear outline includes its shadow: it stands out less
     order = np.argsort(-yy); yy, xi, xo = yy[order], xi[order], xo[order]
     # The outline comes one portrait pixel per row: smooth it and loft from fewer rows, or the shading bands.
     xi, xo = ndi.gaussian_filter1d(xi, 2, mode='nearest'), ndi.gaussian_filter1d(xo, 2, mode='nearest')
@@ -162,7 +172,7 @@ def ears(P, eyes_y):
     xi, xo, yy = np.interp(-yr, -yy, xi), np.interp(-yr, -yy, xo), yr
     zf_at = np.interp(yy, P['ys'], P['zf']); zb_at = np.interp(yy, P['ys'], P['zb'])
     zat = zb_at + .5 * (zf_at - zb_at)
-    nt = 7
+    nt = 11
     t = np.linspace(0, 1, nt)
     V, T = [], []
     for side in (1, -1):
@@ -176,14 +186,18 @@ def ears(P, eyes_y):
                 p_ = xo[i] - xi[i]
                 # Side outline: round at the top, narrowing to the lobe.
                 v = vrow[i]
-                D = np.clip(p_ / np.tan(np.radians(28)), .024, .04) * (1 - (2 * v - 1) ** 2) ** .35 * (1 - .3 * v) + .004
+                D = np.clip(p_ / np.tan(np.radians(24)), .022, .034) * (1 - (2 * v - 1) ** 2) ** .6 * (1 - .4 * v) + .004
                 x = xi[i] + t * p_
                 z = zat[i] - t * D
                 nrm = np.array([D, 0, p_]) / np.hypot(D, p_)
-                bowl = .004 * np.sin(np.pi * t) * np.sin(np.pi * min(vrow[i] * 1.15, 1))
-                curl = .005 * t ** 3 + .003 * max(0, .25 - vrow[i]) / .25 * t
-                half = .0013 + .0025 * t ** 2
-                dn = -bowl + curl + off * half
+                # Concha: a deep bowl just behind the root; the antihelix folds up across the middle; the helix
+                # rolls forward along the rim. The root is thick and sunk into the skull, the rim thin.
+                vm = np.sin(np.pi * min(vrow[i] * 1.1, 1))
+                bowl = .009 * np.sin(np.pi * np.clip(t / .7, 0, 1)) ** 1.5 * vm
+                anti = .004 * np.exp(-((t - .62) / .1) ** 2) * vm
+                curl = .007 * np.clip((t - .72) / .28, 0, 1) ** 2 + .003 * max(0, .25 - vrow[i]) / .25 * t
+                half = .0045 * (1 - t) ** 2 + .0012 + .0012 * t ** 2
+                dn = -bowl + anti + curl + off * half
                 sheet.append(np.c_[side * (x + dn * nrm[0]), np.full(nt, yy[i]), z + dn * nrm[2]])
         sheet = np.concatenate(sheet)
         n = len(yy)
@@ -236,6 +250,12 @@ def main():
     hj, nj = g.names.index('head'), g.names.index('neck')
     owner = J[np.arange(len(J)), Wt.argmax(1)]
     gone = (owner == hj) & (Wt.max(1) > .5)
+    # The old neck goes too where it stands inside the new head (it pokes through the nape); the collar,
+    # further out, stays.
+    Pb = A['POSITION'].astype(np.float64)
+    zc = np.interp(Pb[:, 1], *zip(*[(y_, np.median(V[np.abs(V[:, 1] - y_) < .01, 2])) for y_ in np.arange(1.7, 1.95, .01)
+                                     if (np.abs(V[:, 1] - y_) < .01).sum() > 10]))
+    gone |= (owner == nj) & (Pb[:, 1] > 1.76) & (np.hypot(Pb[:, 0], Pb[:, 2] - zc) < .075)
     keep_t = ~gone[idx].any(1)
     print('removed old head tris', int((~keep_t).sum()))
     n0 = len(A['POSITION'])
@@ -262,7 +282,7 @@ def main():
         import beard_cards as BC
         cfg = hero['beard']
         body_P = A['POSITION'][np.unique(idx[keep_t])].astype(np.float64)
-        BV, BN, BU, BT, BS = BC.build(cfg, V[:len(V) - len(EV)], body_P)
+        BV, BN, BU, BT, BS, BC0 = BC.build(cfg, V[:len(V) - len(EV)], body_P)
         sj = g.names.index('spine2')
         BJ = np.zeros((len(BV), 4), np.uint16); BJ[:, 0], BJ[:, 1], BJ[:, 2] = hj, nj, sj
         BW = np.zeros((len(BV), 4), np.float32)
@@ -278,6 +298,14 @@ def main():
                              'TEXCOORD_0': w.acc(BU.astype(np.float32), 'VEC2'), 'JOINTS_0': w.acc(BJ, 'VEC4'), 'WEIGHTS_0': w.acc(BW, 'VEC4')},
               'indices': w.acc(BT.astype(np.uint32).ravel(), 'SCALAR', 34963), 'material': len(dd['materials']) - 1, 'extras': {'role': 'beard'}}
         dd['meshes'][0]['primitives'].append(bp)
+        # The core sheet behind the cards is opaque: same texture, so its under-tone fills every gap.
+        dd['materials'].append({'name': 'beard_core', 'doubleSided': True,
+                                'pbrMetallicRoughness': {'baseColorTexture': {'index': len(dd['textures']) - 1},
+                                                         'metallicFactor': 0., 'roughnessFactor': .8}})
+        bp['indices'] = w.acc(BT[:BC0].astype(np.uint32).ravel(), 'SCALAR', 34963)
+        bc = dict(bp); bc['indices'] = w.acc(BT[BC0:].astype(np.uint32).ravel(), 'SCALAR', 34963)
+        bc['material'] = len(dd['materials']) - 1; bc['extras'] = {'role': 'beard_core'}
+        dd['meshes'][0]['primitives'].append(bc)
         print('BEARD cards verts', len(BV), 'tris', len(BT))
     w.save(out)
     print('WROTE', out)

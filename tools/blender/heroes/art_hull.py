@@ -157,9 +157,11 @@ def surface(occ, grid, vox):
     return verts.astype(np.float32), faces.astype(np.int32), normals.astype(np.float32)
 
 
-def colour(views, verts, normals, vox, edge_px=4, part=None, sharp=6, mirror_w=.5, region=None):
-    """Blend each view where the surface faces it and is not hidden from it (splat depth test)."""
-    acc = np.zeros((len(verts), 3)); wsum = np.zeros(len(verts))
+def colour(views, verts, normals, vox, edge_px=4, part=None, sharp=6, mirror_w=.5, region=None, key='rgb'):
+    """Blend each view where the surface faces it and is not hidden from it (splat depth test).
+    key names the per-view image to blend: 'rgb', or any (h, w, k) array such as material weights."""
+    k = next(iter(views.values()))[key].shape[-1]
+    acc = np.zeros((len(verts), k)); wsum = np.zeros(len(verts))
     flip = np.array([-1., 1., 1.])
     passes = [(n, v, 1.) for n, v in views.items()]
     inner = {n: ndi.binary_erosion(v['mask'], iterations=3 if n != 'face' else 8) for n, v in views.items()}
@@ -204,17 +206,30 @@ def colour(views, verts, normals, vox, edge_px=4, part=None, sharp=6, mirror_w=.
                 # (and lit skin only: an ear's dark outline also passes the skin hue test)
                 skin = v.setdefault('skin', ndi.binary_erosion(classes(v['rgb']) & v['mask'] & (v['rgb'].mean(-1) > .45), iterations=1))
                 weight *= (region == 0) | skin[wi, ui]
-        col, inside = sample(v['rgb'], u, w)
+        rgb, inside = sample(v['rgb'], u, w)
+        col = rgb if key == 'rgb' else sample(v[key], u, w)[0]
         msk, _ = sample(inner[name], u, w)
         weight = weight * inside * msk
         if 'cut' in v:
             weight = weight * ~v['cut'][wi, ui]
         # The masks keep the floor shadow round the feet: down there only dark cloth and leather count.
-        weight = weight * ~((P[:, 1] < .12) & (col.mean(1) > .45))
+        weight = weight * ~((P[:, 1] < .12) & (rgb.mean(1) > .45))
         acc += col * weight[:, None]; wsum += weight
     missing = wsum < 1e-4
     col = acc / np.maximum(wsum, 1e-6)[:, None]
     return col.astype(np.float32), missing, wsum
+
+
+def materials(rgb, rules):
+    """Soft per-pixel material weights from the art's colours (heroes.json dress.rules), in rule order."""
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    env = {'L': rgb.mean(-1), 'warm': r - b, 'cool': b - r, 'sat': rgb.max(-1) - rgb.min(-1), 'np': np}
+    k = np.zeros(rgb.shape[:2], int)
+    for i, rule in enumerate(rules):
+        if i:
+            k[eval(rule, {}, env)] = i
+    out = np.eye(len(rules), dtype=np.float32)[k]
+    return ndi.gaussian_filter(out, (.7, .7, 0))
 
 
 def fill(col, wsum, faces, n, part=None):
