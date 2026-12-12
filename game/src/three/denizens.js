@@ -3,6 +3,7 @@ import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { applyFinish } from './denizenSurfaces.js';
 import { probeRim, withRim } from './char-material-rim.js';
+import { bodyBox, grainFor, surfaceFor, withCreatureSkin } from './creatureSkin.js';
 
 const dyes = {
   warden: '#642632', artisan: '#353563', trainer: '#762932',
@@ -34,6 +35,7 @@ export function dressDenizen(body, desc, library) {
     // Preserve the body's per-texel AO, roughness, metal and tangent-space bake.
     // Only the sculpted additions have metric UVs and an explicit finish tag.
     probeRim(body.meshes[0]);
+    const arch = creature.archetype, grain = grainFor(arch), box = bodyBox(body.meshes);
     for (const mesh of body.meshes) {
       const m = mesh.material;
       const finish = m.userData.finish;
@@ -43,7 +45,7 @@ export function dressDenizen(body, desc, library) {
         m.color.copy(light).multiplyScalar(.52);
         m.emissive.copy(light);
         // Leave headroom for highlights on broad, luminous surfaces.
-        m.emissiveIntensity = creature.archetype === 'wisp' ? .55 : 1.14;
+        m.emissiveIntensity = creature.archetype === 'wisp' ? .55 : 1.02;
       } else if (['body', 'secondary', 'accent'].includes(m.name)) {
         m.color.set(tint[m.name] ?? palette[m.name]);
         // Lift dark coats in linear space, keeping the pigment and highlight range.
@@ -59,6 +61,8 @@ export function dressDenizen(body, desc, library) {
         }
         withRim(m);
       }
+      const surface = surfaceFor(arch, m.name, finish);
+      if (surface) withCreatureSkin(m, surface, { grain, box, long: arch === 'stag' ? .6 : arch === 'boar' ? .7 : .85 });
     }
   }
   if (!library || !key) return;
@@ -89,6 +93,9 @@ export function dressDenizen(body, desc, library) {
       }
     }
     applyFinish(piece.material, surface, colors[finish]);
+    // Ornaments wear the same family surface as the body they sit on, at a finer grain.
+    const skin = creature && surfaceFor(creature.archetype, 'ornament', surface);
+    if (skin) withCreatureSkin(piece.material, skin, { grain: grainFor(creature.archetype) * 2.2, box: [-10, 10] });
     piece.castShadow = piece.receiveShadow = true;
     socket.add(piece);
     body.meshes.push(piece);

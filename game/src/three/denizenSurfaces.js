@@ -113,7 +113,8 @@ export function applyFinish(m, kind, color) {
   if (kind === 'inlay') {
     m.emissiveMap = m.map;
     m.emissive.copy(color);
-    m.emissiveIntensity = .64;
+    // Small jewels: lit, but kept well below the bloom threshold so they read as stones, not lamps.
+    m.emissiveIntensity = .5;
   }
   withRim(m);
 }
