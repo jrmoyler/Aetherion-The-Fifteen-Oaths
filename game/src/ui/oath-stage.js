@@ -30,6 +30,17 @@ export function createOathStage() {
     add(new THREE.CylinderGeometry(1.3, 1.48, .18, 32), o.palette.stone, [0, -.13, 0]);
     add(new THREE.CylinderGeometry(1.5, 1.55, .08, 32), o.palette.primary, [0, -.24, 0]);
     add(new THREE.TorusGeometry(1.32, .018, 6, 64), o.accent, [0, -.03, 0], [Math.PI / 2, 0, 0], .6);
+    // A soft contact patch grounds the boots without a second shadow map.
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.18), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      vertexShader: `varying vec2 v;
+        void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 v;
+        void main(){gl_FragColor=vec4(.012,.009,.018,.72*(1.-smoothstep(.02,1.,dot(v,v))));}`,
+    }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = -.034;
+    set.add(shadow);
     // Architectural witnesses frame the silhouette, kept behind the playable model.
     const crystal = ['frost', 'earth', 'cosmic', 'arcane'].includes(o.element);
     const organic = ['nature', 'poison', 'wind'].includes(o.element);
@@ -39,11 +50,12 @@ export function createOathStage() {
       const x = Math.cos(angle) * 2.05, z = -Math.sin(angle) * 1.45 - .25;
       const height = 1.2 + ((i * 7 + o.index * 3) % 9) * .16;
       const geo = crystal ? new THREE.ConeGeometry(.22, height, 5) : organic ? new THREE.CylinderGeometry(.035, .09, height, 6) : new THREE.BoxGeometry(.2 + o.index % 3 * .04, height, .22);
-      add(geo, i % 2 ? o.palette.trim : o.palette.stone, [x, height / 2 - .17, z], [0, angle, organic ? x * -.12 : 0]);
+      add(geo, i % 2 ? o.palette.trim : o.palette.stone, [x, height / 2 - .17, z], [0, angle, organic ? x * -.12 : 0]).material.color.multiplyScalar(.42);
       if (!organic) add(new THREE.BoxGeometry(.1, .05, .24), o.accent, [x, height - .16, z]);
     }
-    scene.background.set(o.palette.primary).multiplyScalar(.26);
-    scene.fog.color.copy(scene.background); rim.color.set(o.accent);
+    el.style.setProperty('--vista-x', ((o.index - 1) % 3) * 50 + '%');
+    el.style.setProperty('--vista-y', Math.floor((o.index - 1) / 3) * 25 + '%');
+    scene.fog.color.set(o.palette.primary).multiplyScalar(.09); rim.color.set(o.accent);
   }
   function resize() {
     if (!renderer) return;
@@ -63,10 +75,10 @@ export function createOathStage() {
   function boot() {
     if (renderer) return true;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'low-power' });
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.4)); renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      scene = new THREE.Scene(); scene.background = new THREE.Color('#080b11'); scene.fog = new THREE.Fog('#080b11', 5, 14);
+      scene = new THREE.Scene(); scene.fog = new THREE.Fog('#080b11', 5, 14);
       camera = new THREE.PerspectiveCamera(35, 1, .05, 30);
       camera.position.set(.2, 1.25, 4.6);
       controls = new OrbitControls(camera, canvas); controls.enablePan = false; controls.enableZoom = false;
@@ -98,7 +110,7 @@ export function createOathStage() {
       body = factory.createGltf(gltf, { oath, cls, kind: 'player' }, anchor);
       const height = Math.max(1.5, body.height);
       controls.target.set(0, height * .52, 0);
-      camera.position.set(.2, height * .62, height * 2.35); controls.update();
+      camera.position.set(.2, height * .62, height * 2.12); controls.update();
       body.animator.update(.016); status.textContent = `${o[cls].weapon} · Ready`; el.dataset.ready = 'true'; el.dataset.status = 'ready'; el.dataset.model = `./assets/characters/${oath}-${cls}.glb`; pose.disabled = false;
     } catch (error) {
       if (!active || request !== version) return;

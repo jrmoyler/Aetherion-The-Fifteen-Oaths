@@ -1,3 +1,4 @@
+import { initOathlight } from './three/oathlight.js';
 // Three.js client: simulation and UI are independent of the render graph.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -169,6 +170,7 @@ async function startClient() {
   ctx.actors = await initActors(ctx);
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
+  const disposeOathlight = initOathlight(ctx);
   bus.emit('game:character', character);
   ctx.setLoading(.86, 'Joining the realm');
   await ctx.net.connect(character);
@@ -197,7 +199,7 @@ async function startClient() {
   syncPause();
   ctx.dispose = () => {
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
-    objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
+    disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     document.removeEventListener('visibilitychange', onVisibility);
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
     ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); outdoorEnvironment?.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);

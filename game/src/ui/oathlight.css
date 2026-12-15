@@ -1,0 +1,47 @@
+/* Brass inlay. The fifteen lozenges catch the light in sequence. */
+#ui .ae-title .ae-logo__word { font-size:clamp(34px,6.65vw,104px); }
+#ui .ae-title .ae-logo__sub { color:#e1bf85; letter-spacing:.23em; font-size:clamp(13px,1.5vw,21px); }
+#ui .ae-inlay { display:flex; align-items:center; gap:9px; height:18px; margin-bottom:14px; }
+.ae-inlay::after { content:''; width:100px; height:1px; background:linear-gradient(90deg,#b79252,transparent); }
+.ae-inlay i { width:4px; height:4px; transform:rotate(45deg); background:#ac8e5a; }
+.ae-inlay i:nth-child(8) { width:10px; height:10px; background:#ffdfa2; outline:1px solid #c69852; outline-offset:3px; margin:0 6px; }
+.ae-cinders { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.ae-cinders i { position:absolute; height:4px; width:2px; background:#ffdf93; box-shadow:0 0 7px 1px #ff9529; opacity:0; }
+#ui .ae-title__chapter { margin:30px 0 10px; letter-spacing:.18em; color:#dab477; }
+#ui .ae-title__synopsis { font:400 18px/1.5 var(--serif); text-wrap:pretty; max-width:390px; color:#ede7dc; text-shadow:0 1px 5px #000; }
+#ui .ae-title__menu { width:min(340px,100%); margin-top:26px; }
+#ui .ae-title__menu .ae-btn--primary {
+ background:linear-gradient(108deg,#e6c88c,#cfa565); box-shadow:inset 0 0 0 3px #e6c68a,inset 0 0 0 4px #78592d;
+ font:600 17px var(--serif); letter-spacing:.055em;
+}
+#ui .ae-title__menu .ae-btn--primary::after {
+ content:''; width:22px; height:27px; background:#342618;
+ clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%,50% 0,50% 17%,14% 50%,50% 83%,86% 50%,50% 17%,50% 35%,63% 50%,50% 65%,37% 50%,50% 35%);
+}
+#ui .ae-title__menu .ae-btn:hover { filter:brightness(1.14); }
+#ui .ae-title__utilities .ae-btn { background:#090e1599; border-color:#cbaa734a; color:#e8d7b7; }
+#ui .ae-title__foot { color:#b2b0aa; }
+@media(prefers-reduced-motion:no-preference) {
+ html:not(.ae-reduce) .ae-cinders i { animation:ward-rise 9s linear infinite; }
+ html:not(.ae-reduce) .ae-inlay i { animation:ward-glint 7s ease-out infinite; }
+ html:not(.ae-reduce) #ui .ae-title__menu .ae-btn { transition:filter .18s, transform .12s; }
+ html:not(.ae-reduce) #ui .ae-title__menu .ae-btn:active { transform:scale(.98); }
+}
+@keyframes ward-rise {
+ 0% {transform:translate(0,8vh);opacity:0}
+ 24% {opacity:.88}
+ 68% {opacity:.4}
+ 100% {transform:translate(6vw,-38vh) rotate(130deg);opacity:0}
+}
+@keyframes ward-glint { 0%,14%,100% {filter:none} 5% {filter:brightness(2) drop-shadow(0 0 5px #ffc45d)} }
+@media(max-width:600px) {
+ #ui .ae-title .ae-logo__word {font-size:9.3vw}
+ #ui .ae-title__synopsis {font-size:16px}
+ #ui .ae-title__chapter {margin-top:18px}
+}
+@media(max-height:560px) {
+ #ui .ae-title .ae-inlay {display:none}
+ #ui .ae-title__menu,#ui .ae-title__chapter {margin-top:10px}
+ #ui .ae-title__synopsis {font-size:15px}
+}
+#ui .ae-title .ae-title__crest { margin:0; width:100%; display:block; justify-items:start; }

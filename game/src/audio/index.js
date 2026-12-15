@@ -80,6 +80,7 @@ export function createAudio(ctx, opts = {}) {
   // ---- bus wiring
   const subscriptions = [];
   const bus = { on(type, fn) { if (ctx.bus?.on) subscriptions.push(ctx.bus.on(type, (p) => { try { fn(p); } catch (err) { console.warn('[audio]', type, err); } })); } };
+  bus.on('weave:chime', ({ arrival }) => sfx.weave(arrival));
   const lastLocalCast = { t: 0 };
   let lastImpactT = -1, lastKill = { id: null, t: -1 };
   let pendingLoot = { rarity: null, t: -1 };
