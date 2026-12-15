@@ -8,6 +8,8 @@
 import { OATHS, ROUTES, OATH_BY_ID, SANCTUARY } from './oaths.js';
 import { BIOME_RELIEF, BIOME_RELIEF_CELLS, BIOME_RELIEF_SPAN } from './biome-relief.generated.js';
 
+export { BIOME_RELIEF, BIOME_RELIEF_SPAN };
+
 export const SEA_LEVEL = 0;
 export const WORLD_SEED = 15015;
 export const WORLD_HALF = 2600; // playable square half-extent in metres

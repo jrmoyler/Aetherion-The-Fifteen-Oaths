@@ -1993,7 +1993,7 @@ function ruinStoneMat(map, o, U){
         tx = mix(tx, texture2D(uStoneMap, vec2(0.5), 12.0).rgb, 0.75*smoothstep(70.0, 200.0, length(vViewPosition)));   // far away the coursing only adds shimmer
         float n1 = tvn(vLP.xz*0.31 + vLP.y*0.53), n2 = tvn(vLP.zy*1.9 + vLP.x*1.3), n4 = tvn(vLP.xy*6.0 + vLP.z*4.0);
         float up = clamp(vRWN.y, 0.0, 1.0), above = step(uUnderY, vRWP.y);
-        vec3 stone = tx*uStoneTint*(0.8 + 0.5*dot(vColor, vec3(0.333)));   // stucco-faced cornices and stairs stay paler than the core masonry
+        vec3 stone = tx*uStoneTint*(0.8 + 0.5*dot(vColor.rgb, vec3(0.333)));   // stucco-faced cornices and stairs stay paler than the core masonry
         float joint = 1.0 - smoothstep(0.16, 0.3, lum/max(dot(uStoneTint, vec3(0.333)), 0.3)*0.7);   // dark mortar lines of the masonry texture
         float streak = smoothstep(0.45, 0.85, tvn(vec2((vLP.x + vLP.z)*2.1, vLP.y*0.12)))*(1.0 - up);
         vec3 aged = stone*(0.56 + 0.34*n1)*(1.0 - 0.35*streak)*vec3(0.95, 0.97, 0.9);
@@ -2001,9 +2001,9 @@ function ruinStoneMat(map, o, U){
         vec3 ruinC = mix(aged, uMossC*(0.55 + 0.6*n2), moss);
         vec3 excC = stone*(0.86 + 0.2*n1);
         #ifdef RUIN_GLY
-          vec3 restC = vColor*(0.5 + 0.75*smoothstep(0.3, 0.7, lum))*(0.95 + 0.1*n2);   // painted relief: the carving reads in the paint
+          vec3 restC = vColor.rgb*(0.5 + 0.75*smoothstep(0.3, 0.7, lum))*(0.95 + 0.1*n2);   // painted relief: the carving reads in the paint
         #else
-          vec3 restC = vColor*(0.86 + 0.12*(n2 - 0.5) + 0.06*(n1 - 0.5))*(1.0 - 0.1*joint)*mix(vec3(1.0), vec3(0.74, 0.7, 0.62), up);   // lime plaster over the coursing; floors a warm lime
+          vec3 restC = vColor.rgb*(0.86 + 0.12*(n2 - 0.5) + 0.06*(n1 - 0.5))*(1.0 - 0.1*joint)*mix(vec3(1.0), vec3(0.74, 0.7, 0.62), up);   // lime plaster over the coursing; floors a warm lime
           restC *= (1.0 - 0.14*streak*smoothstep(0.4, 0.9, n1))*(0.9 + 0.16*tvn(vRWP.xz*0.04 + vRWP.y*0.07));                     // rain grime under the cornices, patchy fading
         #endif
         float rs = uState;

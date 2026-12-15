@@ -7,9 +7,8 @@
 //   - Aetherion's road, plaza and lava masks and its surface-state layer wired into that shader,
 //   - the sea and the marsh pool made by makeWater with the look of the realm the player stands in.
 import * as THREE from 'three';
-import { BIOMES, SEA_LEVEL, MARSH_LEVEL, MARSH_RADIUS, waterLevelAt, heightAt } from '@shared/terrain.js';
+import { BIOME_RELIEF, BIOME_RELIEF_SPAN, BIOMES, SEA_LEVEL, MARSH_LEVEL, MARSH_RADIUS, waterLevelAt, heightAt } from '@shared/terrain.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
-import { BIOME_RELIEF, BIOME_RELIEF_SPAN } from '@shared/biome-relief.generated.js';
 import { WORLD_GROUND, RELIEF_WINDOW, terrainMaterial as biomeTerrainMaterial, makeWater, waters, WIND, VU, SURF_GLSL, setWaterReflection } from './biome-ground.generated.js';
 import { REALM_WORLD } from './realmAir.js';
 import { surfaceUniforms } from './surfaceState.js';

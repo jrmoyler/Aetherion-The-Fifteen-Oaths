@@ -85,15 +85,15 @@ test('players can observe the first road fight before initiating it', () => {
 });
 
 test('an overlevelled Herald lets a new witness pass but retaliates and still hunts after completion', () => {
-  for (const step of [6, CAMPAIGN_END]) {
+  for (const [step, chainStep] of [[6, 1], [CAMPAIGN_END, 7], [CAMPAIGN_END, 9]]) {
     const sim = createSim({ seed: 15015, campaign: true, firstEventMs: Infinity, campsPerRegion: 0 });
     const S = sim._S;
     const event = startEvent(S, 'worldboss', 'oath-01');
     const boss = S.ents.get(event.mob);
     const hello = { name: 'Witness', cls: 'sorcerer', oath: 'oath-01' };
-    sim.addPlayer('traveler', hello, { ...hello, campaignStep: step, lvl: 3, pos: { x: boss.x, y: boss.y, z: boss.z } });
+    sim.addPlayer('traveler', hello, { ...hello, campaignStep: step, chainStep, lvl: 3, pos: { x: boss.x, y: boss.y, z: boss.z } });
     for (let t = 0; t < 2 * TICK_HZ && boss.state === 'idle'; t++) sim.tick();
-    if (step === CAMPAIGN_END) {
+    if (chainStep === 9) {
       assert.equal(boss.state, 'chase');
       continue;
     }

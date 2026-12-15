@@ -37,6 +37,7 @@ export function createSettings(ui) {
   }
 
   // quality
+  const field = h('p', { class: 'ae-note', hidden: true });
   const current = ctx.quality?.name || 'medium';
   let chosen = current;
   const apply = h('button', { class: 'ae-btn ae-btn--sm', type: 'button', hidden: true }, 'Apply & reload');
@@ -61,11 +62,13 @@ export function createSettings(ui) {
       row('Graphics quality', seg, h('span')),
       h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' } }, h('span', { class: 'ae-note' }, 'Changing quality reloads the page.'), apply),
       toggle('showFps', 'Show frame rate', (v) => ui.hud?.showFps(v)),
+      field,
       toggle('reduceMotion', 'Reduce motion', (v) => setForcedReducedMotion(v)),
       toggle('minimapRotate', 'Rotate minimap')),
     sec('02', 'Audio',
       slider('master', 'Master volume', 0, 1, 0.01, pct), slider('music', 'Music', 0, 1, 0.01, pct),
-      slider('sfx', 'Effects', 0, 1, 0.01, pct), slider('ambience', 'Ambience', 0, 1, 0.01, pct)),
+      slider('sfx', 'Effects', 0, 1, 0.01, pct), slider('ambience', 'Ambience', 0, 1, 0.01, pct),
+      h('button', { type: 'button', class: 'ae-btn ae-btn--sm', onclick: () => ui.audio?.previewWarning?.() }, 'Preview dodge warning')),
     sec('03', 'Controls',
       slider('sensitivity', 'Look sensitivity', 0.2, 3, 0.05, (v) => `${v.toFixed(2)}×`),
       toggle('invertY', 'Invert vertical look')),
@@ -77,6 +80,9 @@ export function createSettings(ui) {
   );
 
   return { win, onOpen() {
+    const stats = ctx.engine?.fieldStats?.();
+    field.hidden = !stats;
+    if (stats) field.textContent = `Last ${stats.seconds.toFixed(1)} s of play · ${stats.fps.toFixed(1)} fps · ${ctx.canvas.width} × ${ctx.canvas.height} · 95% of frames within ${Math.ceil(stats.p95)} ms · ${stats.stalls} at 50 ms or longer`;
     returnBar.hidden = !ui.gs.inGame;
     pauseStatus.textContent = ctx.net?.mode === 'online' ? 'Online realm · the world continues while this menu is open.' : (ctx.net?.paused ? 'Realm paused · take your time.' : 'Controls suspended · return to continue your journey.');
   } };

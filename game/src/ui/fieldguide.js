@@ -87,7 +87,7 @@ export function createFieldGuide(ui) {
   let start = null, travelled = 0, elapsed = 0, nearby = null;
   ctx.addUpdate?.((dt) => {
     if (!gs.inGame) return;
-    el.hidden = !!ui.anyWindow() || !gs.alive || !!trackedObjective(gs.quests)?.chapter;
+    el.hidden = !!ui.anyWindow() || !!gs.you?.campaignComplete || !gs.alive || !!trackedObjective(gs.quests)?.chapter;
     if (ui.anyWindow() || !gs.alive || ui.chat?.focused) { prompt.hidden = true; return; }
     const p = gs.pos();
     const objective = trackedObjective(gs.quests);
@@ -111,7 +111,7 @@ export function createFieldGuide(ui) {
       });
       if (!nearby || objective?.kind === 'interact') for (const s of ctx.architecture?.sanctuaries || []) {
         if (s.shrine && Math.hypot(s.shrine.x - p.x, s.shrine.z - p.z) < 12) { nearby = { id: `shrine:${s.oathId}`, label: objective?.kind === 'interact' && Math.hypot(s.shrine.x - objective.waypoint.x, s.shrine.z - objective.waypoint.z) < 2
-          ? 'Relay testimony at shrine' : 'Restore health and mana at shrine' }; break; }
+          ? objective.objective || 'Relay testimony at shrine' : 'Restore health and mana at shrine' }; break; }
       }
       prompt.hidden = !nearby;
       if (nearby) prompt.textContent = `${device === 'kbm' ? '[F] ' : device === 'gamepad' ? '[D-pad →] ' : ''}${nearby.label}`;

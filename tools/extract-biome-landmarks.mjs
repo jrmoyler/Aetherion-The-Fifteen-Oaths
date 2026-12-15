@@ -226,6 +226,10 @@ const recipeBlock = recipes.map((recipe) => `/** ${recipe.world} build(): ${reci
 // gives it to plain meshes, where `instanceMatrix` is undeclared and the program fails to compile. Each fix must
 // match exactly once, so a changed source fails loudly instead of silently shipping the broken shader.
 const SHADER_FIXES = [
+  // Three supports both RGB and RGBA vertex attributes.
+  ['dot(vColor, vec3(0.333))', 'dot(vColor.rgb, vec3(0.333))'],
+  ['vec3 restC = vColor*(0.5 +', 'vec3 restC = vColor.rgb*(0.5 +'],
+  ['vec3 restC = vColor*(0.86 +', 'vec3 restC = vColor.rgb*(0.86 +'],
   ['      vec3 ipw = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;\n',
     '      #ifdef USE_INSTANCING\n        vec3 ipw = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;\n      #else\n        vec3 ipw = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n      #endif\n'],
 ];

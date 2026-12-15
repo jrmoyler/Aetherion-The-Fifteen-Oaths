@@ -1,6 +1,6 @@
 // Offline "LocalServer": the shared simulation running in the browser, preferably in a Web Worker,
 // falling back to the main thread when workers are unavailable. Exposes a socket-like transport.
-import { createHost } from './simHost.js';
+
 
 /**
  * @param {{seed:number, bots:number, onBatch:(msgs:object[])=>void, preferWorker?:boolean}} o
@@ -15,6 +15,7 @@ export async function createLocalServer({ seed = 15015, bots = 30, onBatch, pref
       console.warn('[net] simulation worker unavailable, running in-thread:', e?.message ?? e);
     }
   }
+  const { createHost } = await import('./simHost.js');
   const host = createHost({
     seed, bots,
     // clone so consumers can never mutate simulation-owned objects (matches worker semantics)

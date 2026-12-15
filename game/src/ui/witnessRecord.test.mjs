@@ -11,7 +11,8 @@ test('the journal preserves the outcome on a completed local save without leakin
   const saved = sim.removePlayer('fresh');
   for (const wardDecision of ['relief', 'evidence']) {
     const { you } = sim.addPlayer(wardDecision, hero, { ...saved, wardDecision, campaignStep: CAMPAIGN_END });
-    assert.equal(you.campaignComplete, true);
+    assert.equal(you.actOneComplete, true);
+    assert.equal(you.campaignComplete, false);
     const entry = witnessRecord(you);
     assert.equal(entry.title, wardDecision === 'relief' ? 'The Names on the Wagon' : 'The Second Record');
     assert.notEqual(witnessRecord({wardDecision}).title, entry.title);

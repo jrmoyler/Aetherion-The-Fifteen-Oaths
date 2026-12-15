@@ -40,6 +40,9 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       samples: quality.msaa > 1 ? Math.min(quality.msaa, renderer.capabilities.maxSamples) : 0,
     });
     composer = new EffectComposer(renderer, target);
+    // Pass physical dimensions once instead of reallocating the entire chain
+    // for both the previous CSS size and the new size on every rotation.
+    composer.setPixelRatio(1);
     scenePass = new RenderPass(scene, camera);
     distortionTarget = new WebGLRenderTarget(2, 2, { type: HalfFloatType });
     distortionTarget.texture.generateMipmaps = false;
@@ -48,8 +51,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     // HDR highlights bloom; pale architecture and skin retain their contrast.
     // Only emissive and VFX highlights bloom. At the old 1.05 threshold sunlit stone and the sky
     // crossed it, and a wide radius spread them into a white veil over every daylight frame.
-    bloom = new UnrealBloomPass(new Vector2(1, 1), profile.bloomStrength, profile.bloomRadius, profile.bloomThreshold ?? 1.9);
-    bloom.enabled = profile.bloom;
+    if (profile.bloom) bloom = new UnrealBloomPass(new Vector2(1, 1), profile.bloomStrength, profile.bloomRadius, profile.bloomThreshold ?? 1.9);
+
     grade = new ShaderPass(CinematicGrade);
     fxaa = new ShaderPass(FXAAShader); fxaa.enabled = Boolean(quality.fxaa);
     if (profile.ao) {
@@ -59,7 +62,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       ao.updatePdMaterial({ radius: 4, depthPhi: 2, normalPhi: 3 });
     }
     output = new OutputPass();
-    capBloomInput(bloom, BLOOM_INPUT_CEILING);
+    if (bloom) capBloomInput(bloom, BLOOM_INPUT_CEILING);
     // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
     for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa].filter(Boolean)) composer.addPass(pass);
   }
@@ -98,7 +101,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       } else renderer.render(scene, camera);
     },
     resize(width, height, pixelRatio) {
-      composer?.setPixelRatio(pixelRatio); composer?.setSize(width, height);
+      composer?.setSize(Math.max(1, Math.floor(width * pixelRatio)), Math.max(1, Math.floor(height * pixelRatio)));
       ao?.setSize(Math.max(2, Math.round(width * pixelRatio * profile.aoScale)), Math.max(2, Math.round(height * pixelRatio * profile.aoScale)));
       fxaa?.uniforms.resolution.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
       const w = Math.max(2, Math.floor(width * pixelRatio / 2));

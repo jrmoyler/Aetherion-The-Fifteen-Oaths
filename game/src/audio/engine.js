@@ -65,8 +65,12 @@ export function createEngine() {
     E.master.connect(comp); comp.connect(makeup); makeup.connect(lim); lim.connect(clip); clip.connect(trim); trim.connect(destination);
     E.music = ac.createGain(); E.sfx = ac.createGain(); E.amb = ac.createGain();
     E.musicDuck = ac.createGain(); E.musicTone = ac.createBiquadFilter(); E.musicTone.type = 'lowpass'; E.musicTone.frequency.value = 20000; E.musicTone.Q.value = 0.5;
-    E.music.connect(E.musicDuck); E.musicDuck.connect(E.musicTone); E.musicTone.connect(E.master);
-    E.sfx.connect(E.master); E.amb.connect(E.master);
+    // Keep the warning dry and immediate. A separate envelope leaves the
+    // stinger envelope intact even when a phase change coincides with a slam.
+    E.bed = ac.createGain(); E.bed.connect(E.master);
+    E.crowd = ac.createGain(); E.crowd.connect(E.sfx);
+    E.music.connect(E.musicDuck); E.musicDuck.connect(E.musicTone); E.musicTone.connect(E.bed);
+    E.sfx.connect(E.master); E.amb.connect(E.bed);
     E.reverb = ac.createConvolver(); E.reverb.buffer = makeIR(ac);
     E.reverbSend = ac.createGain(); E.reverbSend.gain.value = 0.9;
     E.sfxSend = ac.createGain(); E.sfxSend.connect(E.reverbSend);
@@ -107,6 +111,21 @@ export function createEngine() {
     set(E.sfxSend.gain, sq(E.vol.sfx));
     set(E.amb.gain, sq(E.vol.ambience) * 0.7);
     set(E.ambSend.gain, sq(E.vol.ambience) * 0.7);
+  };
+
+  // Repeated threats extend the hold. Never change the saved slider gains.
+  let holdUntil = 0;
+  E.focusWarning = duration => {
+    const t = E.now();
+    holdUntil = Math.max(holdUntil, t + duration);
+    for (const [node, level] of [[E.bed, .58], [E.crowd, .38]]) {
+      const g = node.gain;
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t);
+      else { const start = g.value; g.cancelScheduledValues(t); g.setValueAtTime(start, t); }
+      g.linearRampToValueAtTime(level, t + .035);
+      g.setValueAtTime(level, holdUntil);
+      g.linearRampToValueAtTime(1, holdUntil + .36);
+    }
   };
 
   /** Duck the music by `depth` (0..1) for stingers / big moments. */

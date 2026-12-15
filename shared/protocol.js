@@ -76,7 +76,7 @@
 //     stats:{power, armor, crit, haste, speed}, cooldowns:[6 x server-ms ready time | 0], gcd, casting:{slot,until}|null,
 //     inventory:[Item], equipment:{slot: Item}, quests:[Quest], discovered:[oathId], combat:bool, fx:[status]}
 //   Quest: {id, title, text, progress, goal, done, kind, waypoint:{x,z,label}|null}.
-//     Local campaign quest snapshots include campaignStep, wardDecision and campaignComplete on PlayerState.
+//     Local campaign quest snapshots include campaignStep, wardDecision, actOneComplete and campaignComplete on PlayerState.
 //     Story also sends chapter, objective, storyStep, storyTotal. The waypoint can carry a sanctuary
 //     approach {origin, inner, gate} (each {x,z}), a matching arrival route, and returning:true when entering via the approach gate.
 //   Item: {id, kind:'gear'|'consumable'|'material', name, rarity:'common'|'uncommon'|'rare'|'epic'|'legendary', qty,

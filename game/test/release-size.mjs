@@ -1,0 +1,28 @@
+// Run after Vite and Workbox. Count every title module, including preloads,
+// and all emitted JS under assets (workers and review tooling included).
+import { readFileSync, readdirSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import assert from 'node:assert/strict';
+const dist = new URL('../dist/', import.meta.url);
+const read = path => readFileSync(new URL(path, dist));
+const markup = read('index.html').toString();
+const initial = new Set([...markup.matchAll(/(?:src|href)="\.\/assets\/([^"]+\.js)"/g)].map(m => m[1]));
+const modules = readdirSync(new URL('assets/', dist)).filter(name => name.endsWith('.js'));
+const terrain = modules.filter(name => name.startsWith('relief-'));
+assert.equal(terrain.length, 1);
+assert.ok(initial.has(terrain[0]));
+assert.ok(read('sw.js').includes(terrain[0]), 'offline terrain missing');
+const sample = read('assets/' + terrain[0]).subarray(900, 1100);
+let largest = 0, all = 0, title = 0, zipped = 0;
+for (const name of modules) {
+  const data = read('assets/' + name);
+  if (/^(simWorker|terrainWorker)-/.test(name)) assert.ok(data.includes(terrain[0]), name);
+  if (name !== terrain[0]) assert.ok(!data.includes(sample), 'duplicate terrain in ' + name);
+  largest = Math.max(largest, data.length);
+  all += data.length;
+  if (initial.has(name)) { title += data.length; zipped += gzipSync(data).length; }
+}
+console.log({ largest, title, titleGzip: zipped, all });
+assert.ok(largest < 2_700_000, 'individual JS file exceeds budget');
+assert.ok(title < 3_200_000 && zipped < 1_200_000, 'title JS exceeds budget');
+assert.ok(all < 23_500_000, 'combined JS exceeds budget');

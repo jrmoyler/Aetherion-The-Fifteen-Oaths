@@ -85,12 +85,13 @@ export function createQuests(ui) {
       record.replaceChildren(art, h('small', { class: 'ae-story-objective__chapter' }, entry.kicker),
         h('h3', null, entry.title), h('p', null, entry.body));
     }
-    journalObjective.replaceChildren(
+    journalObjective.replaceChildren(...[
       h('small', { class: 'ae-story-objective__chapter' }, tracked?.chapter ? `${tracked.chapter} · ${tracked.storyStep} of ${tracked.storyTotal}` : 'Current objective'),
       h('h3', null, tracked?.objective || tracked?.waypoint?.label || tracked?.title || 'Explore the realms'),
-      tracked?.text ? h('p', null, tracked.text) : null,
-      tracked?.waypoint ? h('button', { type: 'button', class: 'ae-btn', onclick: () => ui.openWindow('map') }, 'View destination on map') : null,
-    );
+      tracked?.text ? h('p', null, tracked.text) : campaignComplete
+        ? h('p', null, 'Visit a warden for a bounty, hunt a regional guardian or travel to another attuned shrine.') : null,
+      tracked?.waypoint || campaignComplete ? h('button', { type: 'button', class: 'ae-btn', onclick: () => ui.openWindow('map') }, tracked ? 'View destination on map' : 'Open world map') : null,
+    ].filter(Boolean));
     journalTasks.replaceChildren(...other.map(q => h('section', { class: 'ae-quest' },
       h('h3', null, q.title), h('p', null, q.text))));
   }
@@ -105,9 +106,12 @@ export function createQuests(ui) {
       refresh();
       const moment = (o) => (ui.notify?.celebrate ? ui.notify.celebrate(o) : ui.toast(`${o.kicker}: ${o.title}`, 'good'));
       if (q.chapter) {
-        if (change === 'chapterDone' && q.chapter === 'A Second Witness') {
+        if (change === 'chapterDone' && q.chapter === 'No Single Witness') {
+          moment({ kind: 'chapter', kicker: 'Campaign complete · Oathbound', title: q.title,
+            sub: 'Your ending is in the journal. The realms remain open.', oath: OATH_BY_ID[gs.you?.oath] });
+        } else if (change === 'chapterDone' && q.chapter === 'A Second Witness') {
           moment({ kind: 'chapter', kicker: 'Act I complete', title: q.title,
-            sub: 'Your account is in the journal. The covenant roads remain open.', oath: OATH_BY_ID[gs.you?.oath] });
+            sub: 'Travel home from the map to show the seal to your Oathkeeper.', oath: OATH_BY_ID[gs.you?.oath] });
         } else if (change === 'chapterDone') moment({ kind: 'chapter', kicker: 'Chapter complete', title: q.chapter, sub: q.objective || q.title || '' });
         else if (change === 'done') moment({ kind: 'quest', kicker: `${q.chapter} · ${q.storyStep ?? ''}${q.storyTotal ? ` of ${q.storyTotal}` : ''}`.replace(/ · $/, ''), title: q.objective || q.title || 'Objective complete', sub: 'Objective complete' });
         else if (change === 'step' || change === 'new') ui.sfx('quest');

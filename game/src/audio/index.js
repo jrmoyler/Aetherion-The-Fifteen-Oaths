@@ -71,7 +71,7 @@ export function createAudio(ctx, opts = {}) {
       if (combat.update(t) === 'exit') pushMusicState();
       if (director.rift) { director.update(t); if (!director.rift) pushMusicState(); }
       // low-health heartbeat
-      if (started && scene === 'game' && hp != null && mhp > 0 && hp > 0 && hp / mhp < 0.3) {
+      if (started && !ctx.net?.paused && scene === 'game' && hp != null && mhp > 0 && hp > 0 && hp / mhp < 0.3) {
         const lvl = 1 - hp / mhp / 0.3; if (throttle.allow('heart', t, 1.05 - 0.3 * lvl)) sfx.heartbeat(lvl);
       }
     } catch (err) { console.warn('[audio] poll', err); }
@@ -215,6 +215,7 @@ export function createAudio(ctx, opts = {}) {
       if (name === 'loot') { const r = nowS() - pendingLoot.t < 1 ? pendingLoot.rarity : 'common'; pendingLoot.t = -1; sfx.loot(r); return; }
       sfx.ui(name);
     },
+    previewWarning() { unlock(); sfx.warn(null, null, 1.5); },
     setVolumes: (v) => E.setVolumes(v),
     setScene(s) { scene = s; if (!E.ready) return; if (s === 'title') { amb.setBiome('title'); music.setProfile('title'); } else applyRegion(region); pushMusicState(); },
     setRegion: applyRegion,

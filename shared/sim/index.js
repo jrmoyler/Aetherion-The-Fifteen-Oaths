@@ -24,7 +24,7 @@ import {
 } from './combat.js';
 import { createMob, thinkMob, engage, spawnPet } from './mobs.js';
 import { chainStep, addQuest, questView, restoreCampaignQuest, onKill, onTalk, onDiscover, onShrineInteract, makeBounty } from './quests.js';
-import { CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
+import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
 import { initEvents, tickEvents, startEvent, activeEvents } from './events.js';
 import {
@@ -299,7 +299,8 @@ class Sim {
     if (y.quests && p.campaignStep != null) {
       y.campaignStep = p.campaignStep;
       y.wardDecision = p.wardDecision;
-      y.campaignComplete = p.campaignStep === CAMPAIGN_END;
+      y.actOneComplete = p.campaignStep === CAMPAIGN_END;
+      y.campaignComplete = campaignFinished(p);
     }
     const loadoutSig = p.hotbar.map((a) => a.id).join('|');
     if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
