@@ -101,3 +101,35 @@ test('expanded guidance leaves both ends of the landscape hotbar reachable', asy
     }
   } finally { await browser.close(); }
 });
+
+test('a narrow keyboard window keeps both ends of the belt and all menus visible', async () => {
+  const styles = await Promise.all(['ui', 'game-shell', 'story-hud', 'touch'].map(name =>
+    readFile(new URL(`../src/ui/${name}.css`, import.meta.url), 'utf8')));
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`<style>${styles.join('\n')}</style><div id="ui"><div class="ae-hud">
+      <div class="ae-unit ae-unit--player"></div><div class="ae-minimap"></div>
+      <div class="ae-actionbar ae-panel"><div class="ae-hotrow">
+        <div class="ae-hotbar">${'<button class="ae-slot"></button>'.repeat(5)}<span class="sep"></span><button class="ae-slot"></button></div>
+        <div class="ae-belt">${'<button class="ae-slot ae-belt__slot"></button>'.repeat(2)}</div>
+      </div><div class="ae-xpbar"></div></div>
+      <div class="ae-chat"><button class="ae-chat__open">Chat<span> · Enter</span></button></div>
+      <nav class="ae-command-dock">${['World map','Character','Journal','Menu'].map(label => '<button class="ae-command">'+label+'</button>').join('')}</nav>
+    </div></div>`);
+    for (const width of [320, 360, 390, 440, 600]) {
+      await page.setViewportSize({ width, height: 844 });
+      const fits = await page.evaluate(() => {
+        const rect = cls => document.querySelector('.ae-' + cls).getBoundingClientRect();
+        return rect('unit').right < rect('minimap').left &&
+          rect('chat').right < rect('command-dock').left &&
+          rect('command-dock').right <= innerWidth &&
+          Array.from(document.querySelectorAll('.ae-slot,.ae-actionbar,.ae-command')).every(el => {
+            const r = el.getBoundingClientRect();
+            return r.width >= 30 && r.left >= 0 && r.right <= innerWidth;
+          });
+      });
+      assert.ok(fits, `controls must fit at ${width}px`);
+    }
+  } finally { await browser.close(); }
+});

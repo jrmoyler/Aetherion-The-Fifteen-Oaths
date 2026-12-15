@@ -19,7 +19,7 @@ export function createChat(ui) {
     b.addEventListener('click', () => setTab(id));
     return b;
   });
-  const open = h('button', { class: 'ae-chat__open', type: 'button', 'aria-expanded': 'false' }, ui.touchMode ? 'Chat' : 'Chat · Enter');
+  const open = h('button', { class: 'ae-chat__open', type: 'button', 'aria-expanded': 'false' }, 'Chat', ui.touchMode ? '' : h('span', null, ' · Enter'));
   const el = h('div', { class: 'ae-chat ae-int' }, open, h('div', { class: 'ae-chat__tabs', role: 'tablist' }, tabEls), log, h('div', { class: 'ae-chat__input' }, chanBtn, input));
   open.addEventListener('click', () => focus());
   const lines = [];

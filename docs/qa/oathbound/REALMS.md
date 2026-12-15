@@ -12,9 +12,9 @@ The game uses [Ability Matrix cc2b508](https://github.com/jrmoyler/Ability-Matri
 | --- | --- |
 | 607 techniques × two classes × five technique slots | 6,070 simulation cases |
 | Named contacts from equipped skills | 69 Catalyst reactions and 46 mutations by ID |
-| [WebGL visibility samples](visibility.csv) | 607 unique casts, minimum 24 and median 304 pixels changed |
+| [WebGL visibility samples](visibility.csv) | 607 unique casts, minimum 20 and median 309 pixels changed |
 
-The visibility check compares a cast to a frozen reference at 160 × 100, checks the effect's source ID and requires at least 20 pixels with a channel change greater than 18. The table includes targeted reruns after correcting missing effects and sampling fast projectiles earlier. It tests whether an effect draws in a controlled scene. It cannot establish readability at every distance, against every surface or during a crowd fight.
+The visibility check compares a cast to a frozen reference at 160 × 100, checks the effect's source ID and requires at least 20 pixels with a channel change greater than 18. The table records the first qualifying sample for each cast in one uninterrupted run. Particle placement varies between runs. It tests whether an effect draws in a controlled scene. It cannot establish readability at every distance, against every surface or during a crowd fight.
 
 ## From the marsh to the Kiln
 
@@ -40,8 +40,15 @@ node --test --test-concurrency=3 $(find game/src game/test game/tests -name '*.t
 node game/test/spell-visibility.browser.mjs
 node game/test/realm-combat.browser.mjs
 node game/test/realm-terrain.browser.mjs
+node --test game/test/mobile-hud-layout.browser.mjs
+```
+
+The in-world effect check runs from Begin Story through hero selection. It creates a separate save for Medium and checks the actual bounds of all eight keyboard slots, the map, player status and menu buttons in a [390-pixel keyboard window](narrow-keyboard.png). For the focused sample, serve the production build on port 4173 and use the command below. Omit the three IDs to run the full catalog. This script uses PLAYWRIGHT_EXECUTABLE_PATH for a custom browser.
+
+```sh
+node tools/qa/source-fidelity-browser.mjs http://127.0.0.1:4173 /tmp/realms matrix-expansion/vigil-of-embers mechanics/stance/crown-of-the-first-ember foundry/mantle-of-kilns
 ```
 
 To refresh the Matrix data from a local checkout, run `node tools/sync-matrix.mjs /path/to/Ability-Matrix` and review the catalog diff.
 
-The production size check passed with the existing limits. The largest script is 2,440,977 bytes. Title scripts and preloads total 2,978,209 bytes (1,107,481 gzip). All JavaScript totals 22,884,274 bytes including workers and review tools. The offline precache is 71,248 KiB. The release checks used Chromium with software WebGL and offline Web Audio. Physical frame rates and speaker output were outside this setup.
+The production size check passed with the existing limits. The largest script is 2,440,977 bytes. Title scripts and preloads total 2,978,223 bytes (1,107,488 gzip). All JavaScript totals 22,884,288 bytes including workers and review tools. The offline precache is 71,249 KiB. The release checks used Chromium with software WebGL and offline Web Audio. Physical frame rates and speaker output were outside this setup.
