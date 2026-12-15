@@ -1,6 +1,7 @@
 // The campaign entry point sits over the live Three.js world.
 import { h, anim } from './dom.js';
 import './game-shell.css';
+import './oathlight.css';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { pwa } from './pwa.js';
 
@@ -9,9 +10,11 @@ export function createTitle(root, { onPlay, onChangeHero, onOnline, onSettings, 
   const word = h('div', { class: 'ae-logo__word', 'aria-hidden': 'true' }, letters);
   const sub = h('div', { class: 'ae-logo__sub' }, 'The Fifteen Oaths');
   const logo = h('h1', { class: 'ae-logo', 'aria-label': 'Aetherion: The Fifteen Oaths', style: { margin: 0, fontWeight: 400 } },
+    h('div', { class: 'ae-inlay', 'aria-hidden': 'true' },
+      Array.from({ length: 15 }, (_, i) => h('i', { style: { animationDelay: i * .085 + 's' } }))),
     word, h('div', { class: 'ae-logo__rule' }, sub));
   const chapter = h('p', { class: 'ae-title__chapter' }, 'Chapter I · The Broken Ward');
-  const synopsis = h('p', { class: 'ae-title__synopsis' }, 'The Archivist is dead. You carry the Weave fragment they died to protect. When your sanctuary’s ward breaks, you must clear the evacuation road and find out who opened the breach.');
+  const synopsis = h('p', { class: 'ae-title__synopsis' }, 'The Archivist is dead. Their last Weave fragment is in your hands. Clear the evacuation road and discover who broke the ward.');
 
   const play = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, 'Begin Story');
   const change = h('button', { class: 'ae-btn', type: 'button', hidden: true }, 'Change Hero');
@@ -26,6 +29,11 @@ export function createTitle(root, { onPlay, onChangeHero, onOnline, onSettings, 
     'To install, tap the Share button, then ', h('b', null, 'Add to Home Screen'), '.');
 
   const el = h('section', { class: 'ae-title', hidden: true, 'aria-label': 'Title screen' },
+    h('div', { class: 'ae-cinders', 'aria-hidden': 'true' },
+      Array.from({ length: 26 }, (_, i) => h('i', { style: {
+        left: 48 + i * 17 % 49 + '%', top: 32 + i * 23 % 76 + '%',
+        animationDelay: -i * 1.73 + 's', animationDuration: 6 + i % 7 + 's',
+      } }))),
     h('div', { class: 'ae-title__content' }, h('div', { class: 'ae-title__crest' }, logo), chapter, synopsis, menu, iosHint), foot);
   el.style.setProperty('--chapter-art', `url("${new URL('./ui/broken-ward.webp', document.baseURI).href}")`);
   root.append(el);

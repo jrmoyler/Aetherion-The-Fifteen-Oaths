@@ -42,8 +42,9 @@ export function createOathStage() {
       add(geo, i % 2 ? o.palette.trim : o.palette.stone, [x, height / 2 - .17, z], [0, angle, organic ? x * -.12 : 0]);
       if (!organic) add(new THREE.BoxGeometry(.1, .05, .24), o.accent, [x, height - .16, z]);
     }
-    scene.background.set(o.palette.primary).multiplyScalar(.26);
-    scene.fog.color.copy(scene.background); rim.color.set(o.accent);
+    el.style.setProperty('--vista-x', ((o.index - 1) % 3) * 50 + '%');
+    el.style.setProperty('--vista-y', Math.floor((o.index - 1) / 3) * 25 + '%');
+    scene.fog.color.set(o.palette.primary).multiplyScalar(.09); rim.color.set(o.accent);
   }
   function resize() {
     if (!renderer) return;
@@ -63,10 +64,10 @@ export function createOathStage() {
   function boot() {
     if (renderer) return true;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true, powerPreference: 'low-power' });
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.4)); renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      scene = new THREE.Scene(); scene.background = new THREE.Color('#080b11'); scene.fog = new THREE.Fog('#080b11', 5, 14);
+      scene = new THREE.Scene(); scene.fog = new THREE.Fog('#080b11', 5, 14);
       camera = new THREE.PerspectiveCamera(35, 1, .05, 30);
       camera.position.set(.2, 1.25, 4.6);
       controls = new OrbitControls(camera, canvas); controls.enablePan = false; controls.enableZoom = false;
@@ -98,7 +99,7 @@ export function createOathStage() {
       body = factory.createGltf(gltf, { oath, cls, kind: 'player' }, anchor);
       const height = Math.max(1.5, body.height);
       controls.target.set(0, height * .52, 0);
-      camera.position.set(.2, height * .62, height * 2.35); controls.update();
+      camera.position.set(.2, height * .62, height * 2.12); controls.update();
       body.animator.update(.016); status.textContent = `${o[cls].weapon} · Ready`; el.dataset.ready = 'true'; el.dataset.status = 'ready'; el.dataset.model = `./assets/characters/${oath}-${cls}.glb`; pose.disabled = false;
     } catch (error) {
       if (!active || request !== version) return;
