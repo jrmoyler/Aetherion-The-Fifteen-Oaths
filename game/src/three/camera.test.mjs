@@ -145,3 +145,16 @@ test('reduced motion cuts directly to the marker and respects input capture', ()
   assert.equal(camera.yaw, -1);
   camera.dispose();
 });
+
+test('sprint lens response is independent of frame subdivision', () => {
+  function sample(hz) {
+    const { camera, actor } = setup();
+    camera.intro = null;
+    actor.sprinting = true;
+    for (let i = 0; i < hz / 2; i++) camera.update(1 / hz);
+    const fov = camera.cam.fov;
+    camera.dispose();
+    return fov;
+  }
+  assert.ok(Math.abs(sample(30) - sample(120)) < 1e-6);
+});

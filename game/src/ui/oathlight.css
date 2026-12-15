@@ -44,4 +44,4 @@
  #ui .ae-title__menu,#ui .ae-title__chapter {margin-top:10px}
  #ui .ae-title__synopsis {font-size:15px}
 }
-#ui .ae-title .ae-title__crest { margin:0; width:100%; display:block; }
+#ui .ae-title .ae-title__crest { margin:0; width:100%; display:block; justify-items:start; }

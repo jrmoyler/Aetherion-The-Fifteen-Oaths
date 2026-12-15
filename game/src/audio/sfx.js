@@ -297,6 +297,19 @@ export function createSfx(E) {
       E.muffle?.(1500 - 900 * f, 0.25 + f * 0.6);
     },
     /** Low-health heartbeat (two thumps). */
+    weave(arrival) {
+      if (!E.ready) return;
+      safe(() => {
+        const c = chain(null, arrival ? 0 : R(-.5, .5), 1, .55, 'misc', 0, 0);
+        if (!c) return;
+        const start = E.now() + .01;
+        const notes = arrival ? [0, 4, 7] : [Math.random() < .5 ? 4 : 7];
+        notes.forEach((degree, i) => tone(c, {
+          type: 'sine', f0: kdeg(degree, 1), t: start + .23*i,
+          a: .035, d: 1.8, g: arrival ? .038 : .016, fixed: true,
+        }));
+      });
+    },
     heartbeat(level = 1) {
       if (!E.ready) return;
       safe(() => {

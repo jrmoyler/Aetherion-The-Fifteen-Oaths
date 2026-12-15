@@ -172,7 +172,7 @@ export class OrbitCamera {
 
     // gentle auto-follow behind the character while moving without look input (helps touch play)
     const moving = (a.controller?.groundSpeed ?? 0) > 1.0;
-    if (moving && this.lookIdle > 1.6 && !this.intro && !(st?.mouseRight)) {
+    if (!this.reducedMotion && moving && this.lookIdle > 1.6 && !this.intro && !(st?.mouseRight)) {
       const ry = a.root.rotation.y;
       let d = (ry - this.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
       if (Math.abs(d) < 1.0) this.yaw += d * Math.min(1, dt * 0.9); // only when running roughly away from the camera
@@ -264,7 +264,7 @@ export class OrbitCamera {
     // FOV kick
     const fovT = this.baseFov + (a.sprinting && !this.reducedMotion ? 5 : 0);
     if (this.fovSmooth == null) this.fovSmooth = cam.fov;
-    this.fovSmooth += (fovT - this.fovSmooth) * Math.min(1, dt * 4);
+    this.fovSmooth += (fovT - this.fovSmooth) * (1 - Math.exp(-dt * (a.sprinting ? 6 : 4)));
     this.fovPunch = this.fovPunch > 0.01 ? this.fovPunch * Math.exp(-9 * dt) : 0;
     cam.fov = this.fovSmooth - this.fovPunch; cam.updateProjectionMatrix();
   }

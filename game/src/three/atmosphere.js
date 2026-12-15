@@ -72,12 +72,12 @@ export function initAtmosphere(ctx){
     // Ambient is held well under the key so sunlit and shaded faces separate: form and depth instead of grey wash.
     scene.environmentIntensity=(.06+daylight*.22)*(1-intensity*.25);
     hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#2a3a5c'),night*.85);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
-    hemi.intensity=(.24+daylight*.54)*(1-intensity*.15);
+    hemi.intensity=(.32+daylight*.58)*(1-intensity*.15);
     if(ctx.renderer)ctx.renderer.toneMappingExposure=baseExposure*moodNow.exposure*(1+night*.3)*(1+intensity*.08);
     if(scene.fog){
       // Aerial perspective: the realm's horizon by day, its warm sunset band at twilight, and in-scattered sunlight
       // when the camera looks toward the sun.
-      scene.fog.color.copy(nightFog).lerp(moodCol.horizon[0],daylight).lerp(sunsetFog,twilight*daylight*.45);
+      scene.fog.color.copy(nightFog).lerp(tmp.copy(moodCol.horizon[0]).multiply(airTint),daylight).lerp(sunsetFog,twilight*daylight*.45);
       if(ctx.camera){ctx.camera.getWorldDirection(view);const toward=Math.max(0,view.dot(direction));scene.fog.color.lerp(tmp.copy(moodCol.glow[0]).multiplyScalar(1.05),Math.pow(toward,3)*.32*daylight*(1-intensity*.7));}
       tmp.setRGB(.62,.64,.66);scene.fog.color.lerp(tmp.multiplyScalar(.4+daylight*.6),intensity*.55);
       scene.fog.density=(.0019+intensity*(kind==='fog'||kind==='mist'?.005:.0014))*airDensity*moodNow.fog;
