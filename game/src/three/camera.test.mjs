@@ -158,3 +158,25 @@ test('sprint lens response is independent of frame subdivision', () => {
   }
   assert.ok(Math.abs(sample(30) - sample(120)) < 1e-6);
 });
+
+test('swimming keeps the camera and boom pivot above the raised marsh, even when looking up', () => {
+  const { ctx, camera, actor } = setup();
+  camera.intro = null;
+  actor.controller.swimming = true;
+  ctx.world.waterLevelAt = () => 3.4;
+  actor.root.position.y = 2.32;
+  camera.pitch = -.44;
+  camera.update(1/60);
+  assert.ok(camera.pivot.y >= 3.8 && camera.cam.position.y >= 3.64);
+  camera.dispose();
+});
+
+test('a standing player leaves room for the hotbar and ground telegraphs', () => {
+  const { camera, actor } = setup();
+  camera.intro = null;
+  camera.update(1/60);
+  camera.cam.updateMatrixWorld();
+  const feet = actor.root.position.clone().project(camera.cam);
+  assert.ok(feet.y > -.42 && feet.y < -.18, feet.y);
+  camera.dispose();
+});

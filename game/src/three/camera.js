@@ -151,7 +151,10 @@ export class OrbitCamera {
     const h = (a.body?.height ?? 1.8) * (a.root.scaling.y || 1);
     const ap = a.root.position;
     const swimming = a.controller?.swimming;
-    const desiredPivotY = ap.y + h * (swimming ? 0.55 : 0.88);
+    const surface = swimming ? ctx.world?.waterLevelAt?.(ap.x, ap.z) ?? ctx.world?.waterLevel : null;
+    const desiredPivotY = swimming && Number.isFinite(surface)
+      ? Math.max(surface + .43, ap.y + h * .7)
+      : ap.y + h * .88;
     if (!this.pivotInit) { this.pivot.set(ap.x, desiredPivotY, ap.z); this.pivotInit = true; }
     const k = 1 - Math.exp(-CAM.lag * dt), ky = 1 - Math.exp(-CAM.lag * 0.6 * dt);
     this.pivot.x += (ap.x - this.pivot.x) * k;
@@ -234,9 +237,11 @@ export class OrbitCamera {
     const gh = world?.heightAt ? world.heightAt(cx, cz) : -1e9;
     if (cy < gh + 0.3) cy = gh + 0.3;
     const wl = world?.waterLevelAt?.(cx, cz) ?? world?.waterLevel;
-    if (wl != null && cy < wl + 0.25 && cy > wl - 0.5) cy = wl + 0.25; // avoid the waterline
-    // look target: pivot + shoulder, slightly ahead
-    let lx = px + this.lead.x, ly = py + 0.08 * Math.min(1, d / 6), lz = pz + this.lead.z;
+    if (wl != null && cy < wl + 0.25 && (swimming || cy > wl - 0.5)) cy = wl + 0.25; // avoid the waterline
+    // Keep feet and nearby danger marks above the hotbar. Ease back to
+    // eye height when a wall pulls the boom in or the hero is swimming.
+    const framing = swimming ? .08 : -.29 * Math.max(0, Math.min(1, (d - 2) / 3));
+    let lx = px + this.lead.x, ly = py + framing * Math.min(1, d / 6), lz = pz + this.lead.z;
     // shake
     if (this.shake > 0) {
       this.shakeT += dt;

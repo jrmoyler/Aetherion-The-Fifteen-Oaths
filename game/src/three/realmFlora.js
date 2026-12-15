@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { SPECIES_DEF, genTree, setCardDensity, tex, bladeClump, papyrusClump, fernPlant, broadleafPlant, boulderGeo, lin } from './biome-flora.generated.js';
 import { BIOME_WORLDS } from './biome-worlds.generated.js';
 import { REALM_WORLD } from './realmAir.js';
+import { UNDERSTORY, plantGeometry, vegetationMotion } from './realmVegetation.js';
 
 // Realm biome -> [species, share, height in metres a typical specimen stands in play].
 // Biome Triad's trees are life-size (a 39 m beech); these heights keep the third-person camera under the crowns.
@@ -60,18 +61,15 @@ export function createRealmFlora(ctx, wind) {
   const cache = new Map(), white = new THREE.Color(1, 1, 1);
   const cardGeometry = crossedCards();
 
-  function sway(material, amount) {
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.windTime = wind.time;
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float windTime;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-        #ifdef USE_INSTANCING
-        float swayPhase = windTime * 1.1 + instanceMatrix[3].x * .17 + instanceMatrix[3].z * .21;
-        transformed.x += sin(swayPhase) * ${amount.toFixed(4)} * max(position.y, 0.);
-        transformed.z += cos(swayPhase * .83) * ${(amount * .6).toFixed(4)} * max(position.y, 0.);
-        #endif`);
-    };
-    return material;
+  const { update, sway } = vegetationMotion(wind);
+  const depthMaterials = new Map();
+  function movingShadows(material, key, height, kind) {
+    if (low) return;
+    const depth = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map: material.map, alphaTest: material.alphaTest, side: material.side,
+    });
+    depthMaterials.set(material, sway(depth, key, height, kind));
   }
 
   /** Generate a species once: full meshes, materials and the baked far card. */
@@ -86,10 +84,13 @@ export function createRealmFlora(ctx, wind) {
       // Leaf atlases and bark are painted on a canvas; without one (tests, a server) trees keep their shape and trunks.
       const canPaint = typeof document !== 'undefined';
       const leafMap = canPaint ? def.leaves() : null, woodMap = canPaint ? (def.barkMap ? def.barkMap() : tex.bark) : null;
-      const leafMaterial = sway(new THREE.MeshStandardMaterial({ name: `flora-leaf-${key}`, map: leafMap, alphaTest: .5, side: THREE.DoubleSide, vertexColors: true, roughness: def.roughness ?? .62, metalness: 0 }), .012);
-      const woodMaterial = sway(new THREE.MeshStandardMaterial({ name: `flora-wood-${key}`, map: woodMap, color: def.bark, vertexColors: true, roughness: .92, metalness: 0 }), .012);
+      const leafMaterial = sway(new THREE.MeshStandardMaterial({ name: `flora-leaf-${key}`, map: leafMap, alphaTest: .36, side: THREE.DoubleSide, vertexColors: true, roughness: def.roughness ?? .62, metalness: 0 }), key, tree.H, 'leaf');
+      const woodMaterial = sway(new THREE.MeshStandardMaterial({ name: `flora-wood-${key}`, map: woodMap, color: def.bark, vertexColors: true, roughness: .92, metalness: 0 }), key, tree.H, 'wood');
       built = { key, wood: tree.wood, leaf: tree.leaf, leafMaterial, woodMaterial, height: tree.H, spread: tree.S, trunk: def.tree?.r ?? .3 };
       built.card = canPaint && ctx.renderer ? bake(built) : { target: null, material: new THREE.MeshStandardMaterial({ name: `flora-card-${key}`, color: 0x4c6240, side: THREE.DoubleSide, roughness: 1 }) };
+      sway(built.card.material, key, 1, 'wood');
+      movingShadows(leafMaterial, key, tree.H, 'leaf');
+      movingShadows(woodMaterial, key, tree.H, 'wood');
     } catch (error) { console.warn('[flora] Species unavailable', key, error); built = null; }
     cache.set(key, built);
     return built;
@@ -104,7 +105,7 @@ export function createRealmFlora(ctx, wind) {
     stage.add(new THREE.HemisphereLight(0xdfeaff, 0x57503f, 2.2));
     const key = new THREE.DirectionalLight(0xfff2d8, 2.4); key.position.set(-.5, 1, .8); stage.add(key);
     const wood = new THREE.Mesh(sp.wood, new THREE.MeshStandardMaterial({ map: sp.woodMaterial.map, color: sp.woodMaterial.color, vertexColors: true, roughness: .92 }));
-    const leaf = new THREE.Mesh(sp.leaf, new THREE.MeshStandardMaterial({ map: sp.leafMaterial.map, alphaTest: .5, side: THREE.DoubleSide, vertexColors: true, roughness: .7 }));
+    const leaf = new THREE.Mesh(sp.leaf, new THREE.MeshStandardMaterial({ map: sp.leafMaterial.map, alphaTest: .36, side: THREE.DoubleSide, vertexColors: true, roughness: .7 }));
     stage.add(wood, leaf);
     const half = sp.spread / 2, camera = new THREE.OrthographicCamera(-half, half, sp.height, 0, .1, sp.spread * 4);
     camera.position.set(0, 0, sp.spread * 2); camera.lookAt(0, 0, 0);
@@ -113,41 +114,22 @@ export function createRealmFlora(ctx, wind) {
     renderer.clear(); renderer.render(stage, camera);
     renderer.setRenderTarget(previous.target); renderer.setClearColor(previous.colour, previous.alpha); renderer.toneMapping = previous.tone; renderer.autoClear = previous.auto;
     wood.material.dispose(); leaf.material.dispose();
-    const material = new THREE.MeshStandardMaterial({ name: `flora-card-${sp.key}`, map: target.texture, alphaTest: .42, side: THREE.DoubleSide, roughness: 1, metalness: 0 });
+    const material = new THREE.MeshStandardMaterial({ name: `flora-card-${sp.key}`, map: target.texture, alphaTest: .32, side: THREE.DoubleSide, roughness: 1, metalness: 0 });
     return { target, material };
   }
 
   // Ground cover and boulders: one geometry per recipe, built on first use.
-  const coverMaterial = sway(new THREE.MeshStandardMaterial({ name: 'flora-cover', vertexColors: true, side: THREE.DoubleSide, roughness: .85, metalness: 0 }), .05);
-  // Each tuft disappears at a stable point in the distance band, so an entire
-  // cell does not pop when crossing its activation boundary. Cover casts no shadows.
-  if (wind.coverRange) {
-    const compileSway = coverMaterial.onBeforeCompile;
-    coverMaterial.onBeforeCompile = (shader) => {
-      compileSway(shader);
-      shader.uniforms.coverRange = wind.coverRange;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float coverRange;\nvarying float vCoverKeep;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-          #ifdef USE_INSTANCING
-          vec2 tuft = (modelMatrix * instanceMatrix[3]).xz;
-          vec2 offset = tuft - cameraPosition.xz;
-          float roll = fract(sin(dot(tuft, vec2(12.9898, 78.233))) * 43758.5453);
-          float cutoff = coverRange * mix(.75, 1., roll);
-          vCoverKeep = cutoff * cutoff - dot(offset, offset);
-          #else
-          vCoverKeep = 1.;
-          #endif`);
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vCoverKeep;')
-        .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (vCoverKeep < 0.) discard;');
-    };
-    coverMaterial.customProgramCacheKey = () => 'realm-flora-cover-range';
-  }
+  const coverMaterial = sway(new THREE.MeshStandardMaterial({ name: 'flora-cover', vertexColors: true, side: THREE.DoubleSide, roughness: .85, metalness: 0 }), null, 1, 'grass');
   const rockMaterial = new THREE.MeshStandardMaterial({ name: 'flora-boulder', vertexColors: true, roughness: .96, metalness: 0 });
   const coverCache = new Map(), boulderShapes = [];
   function coverGeometry(biome, index) {
-    const key = `${biome}:${index}`; if (coverCache.has(key)) return coverCache.get(key);
+    const key = index === 'herb' ? UNDERSTORY[biome] : `${biome}:${index}`;
+    if (coverCache.has(key)) return coverCache.get(key);
+    if (index === 'herb') {
+      const geometry = plantGeometry(key);
+      coverCache.set(key, geometry);
+      return geometry;
+    }
     const [kind, options] = REALM_COVER[biome].kinds[index], seed = 700 + index * 31 + biome.length * 7;
     const lowOptions = low && kind === 'blade' ? { ...options, blades: Math.ceil(options.blades * .6), seg: 2 } : options;
     const geometry = kind === 'blade' ? bladeClump({ ...lowOptions, seed }) : kind === 'fern' ? fernPlant(seed, options) : kind === 'broadleaf' ? broadleafPlant(seed, options) : papyrusClump(seed);
@@ -164,10 +146,12 @@ export function createRealmFlora(ctx, wind) {
       mesh.setMatrixAt(i, dummy.matrix); mesh.setColorAt(i, item.colour);
     }
     mesh.castShadow = shadow; mesh.receiveShadow = shadow; mesh.computeBoundingSphere();
+    if (shadow && depthMaterials.has(material)) mesh.customDepthMaterial = depthMaterials.get(material);
     return mesh;
   }
 
   return {
+    update,
     /** Choose a species for a realm from a 0..1 roll. Returns { key, height } or null when the realm grows nothing. */
     choose(biome, roll) {
       const list = REALM_SPECIES[biome]; if (!list) return null;
@@ -203,10 +187,20 @@ export function createRealmFlora(ctx, wind) {
     /** Pick a ground-cover recipe for a realm from two 0..1 rolls; null where the realm leaves the spot bare. */
     chooseCover(biome, roll, pick) {
       const cover = REALM_COVER[biome]; if (!cover || roll > cover.density) return null;
+      if (pick < .22 && UNDERSTORY[biome]) return 'herb';
+      pick = (pick - .22) / .78;
       let total = 0; for (const kind of cover.kinds) total += kind[2];
       let at = pick * total;
       for (let i = 0; i < cover.kinds.length; i++) { at -= cover.kinds[i][2]; if (at <= 0) return i; }
       return 0;
+    },
+    // Bound triangles per stand. A single detailed poppy needs about the
+    // same geometry as six flax stems, even at WeedsJS's lowest LOD.
+    standSize(biome, roll) {
+      const triangles = coverGeometry(biome, 'herb').index.count / 3;
+      const budget = low ? 200 : medium ? 345 : 580;
+      const desired = low ? 1 + Math.floor(2*roll) : medium ? 2 + Math.floor(2*roll) : 3 + Math.floor(3*roll);
+      return Math.min(desired, Math.max(1, Math.floor(budget / triangles)));
     },
     /** One tile's ground cover from a list of { biome, index, x, y, z, scale, turn }. */
     cover(items) {
@@ -225,6 +219,8 @@ export function createRealmFlora(ctx, wind) {
     stats: () => ({ species: [...cache.entries()].filter(([, value]) => value).map(([key]) => key) }),
     dispose() {
       for (const sp of cache.values()) { if (!sp) continue; sp.wood.dispose(); sp.leaf.dispose(); sp.leafMaterial.dispose(); sp.woodMaterial.dispose(); sp.card.material.dispose(); sp.card.target?.dispose(); }
+      for (const depth of depthMaterials.values()) depth.dispose();
+      depthMaterials.clear();
       cache.clear(); cardGeometry.dispose(); for (const geometry of coverCache.values()) geometry.dispose(); for (const geometry of boulderShapes) geometry?.dispose(); coverMaterial.dispose(); rockMaterial.dispose();
     },
   };

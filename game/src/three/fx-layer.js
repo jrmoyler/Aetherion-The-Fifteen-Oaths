@@ -1,3 +1,4 @@
+import { combatFloor } from '../combat/surface.js';
 // Action-FX layer around the Ability Matrix source effects: weapon trails, cast anticipation
 // (charge glow + ground sigil), muzzle flashes, layered per-school impacts, projectile heads with
 // ribbons, on-body status effects and kill flourishes. Presentation only: it reads confirmed events
@@ -14,7 +15,8 @@ import { Emission } from './fx-pool.js';
 import { createFxSystems } from './fx-systems.js';
 import { TrailBuffer, buildRibbon, billboardRows } from './fx-trail.js';
 import { facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
-import { groundNormal } from './combat-trails.js';
+import { groundNormal, lineWindup, zoneWindup } from './combat-trails.js';
+import { BOLT_GRACE, BOLT_TURN } from '../../../shared/sim/combat.js';
 import { ABILITY_BY_ID } from '../../../shared/abilities.js';
 
 const UP = new Vector3(0, 1, 0);
@@ -96,12 +98,18 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     item.u.uCore.value.set(...c.core); item.u.uRim.value.set(...c.mid);
     item.u.uRays.value = rays || 6; item.u.uRayAmt.value = rayAmt; item.u.uRot.value = Math.random() * 6.28; item.u.uCoreSize.value = coreSize;
     item.mesh.position.set(x, y, z);
-    let age = 0, alive = true;
+    billboard(item.mesh);
+    item.mesh.scale.setScalar(s0);
+    item.u.uIntensity.value = intensity;
+    let age = 0, alive = true, first = true;
     owner.evicted = () => { alive = false; };
     return add({
       update(dt) {
         if (!alive) return false;
-        age += dt; const k = age / life;
+        // A 100 ms frame can otherwise erase a bolt's entire muzzle flash.
+        age += first ? Math.min(dt, life * .22) : dt;
+        first = false;
+        const k = age / life;
         if (k >= 1) { this.stop(); return false; }
         if (follow) follow(item.mesh.position);
         billboard(item.mesh);
@@ -237,11 +245,15 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     ribbon.setColors(c.core, c.mid, c.rim);
     const buf = new TrailBuffer(64), base = new Vector3(), tip = new Vector3();
     const swing = Number.isFinite(opts.combo) ? ((opts.combo - 1) % 3 + 3) % 3 : swingSerial++ % 3;
-    const reach = weaponReach(caster) * (caster?.root?.scale?.x ?? 1);
+    const reach = opts.strike?.reach > .4 ? (opts.strike.reach - .32) / 1.05
+      : weaponReach(caster) * (caster?.root?.scale?.x ?? 1);
     const height = heightOf(caster);
     const ry = facingOf(caster, opts.dir);
-    const DELAY = 0.05, ACTIVE = 0.24, LIFE = 0.2, END = DELAY + ACTIVE + LIFE;
-    let age = 0, alive = true, procedural = !caster?.body?.sockets, pathLen = 0, sparked = false;
+    // The analytic arc crosses forward roughly a third of the way through.
+    // Time enemy claws to cross their warning sector as damage resolves.
+    const DELAY = opts.castTime > 0 ? Math.max(0, opts.castTime - .075) : .05;
+    const ACTIVE = 0.24, LIFE = 0.2, END = DELAY + ACTIVE + LIFE;
+    let age = 0, alive = true, procedural = !!opts.strike || !caster?.body?.sockets, pathLen = 0, sparked = false;
     owner.evicted = () => { alive = false; };
     const sample = (t) => {
       const u = clamp01((t - DELAY) / ACTIVE);
@@ -252,7 +264,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       update(dt) {
         if (!alive) return false;
         const prev = age; age += dt;
-        if (age >= END) { this.stop(); return false; }
+        if (age >= END || caster?.alive === false || caster?.disposed) { this.stop(); return false; }
         const t0 = Math.max(prev, DELAY), t1 = Math.min(age, DELAY + ACTIVE);
         if (t1 > t0 || (age >= DELAY && prev < DELAY)) {
           if (!procedural && weaponSegment(caster, base, tip, reach)) {
@@ -288,14 +300,33 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     if (caster?.position) handPoint(caster, 'R', from); else if (opts.pos) from.set(opts.pos.x, (opts.pos.y ?? 0) + 1.15, opts.pos.z); else return null;
     const to = new Vector3(opts.target?.x ?? from.x, (opts.target?.y ?? from.y - 1.15) + 1.1, opts.target?.z ?? from.z);
     const c = colors(key);
-    const dist = from.distanceTo(to), travel = Math.min(0.9, Math.max(0.12, dist / 30));
+    const mob = caster?.kind === 'mob';
+    const lock = opts.targetActor;
+    const dist = Math.hypot(to.x - from.x, to.z - from.z);
+    const speed = opts.speed > 0 ? opts.speed : mob ? 22 : 34;
+    const size = opts.speed > 0 ? 1.35 : 1;
+    const turn = mob ? BOLT_TURN.mob : BOLT_TURN.player;
+    const contact = (mob ? .35 : .6) + (lock?.body?.radius ?? .5) + BOLT_GRACE;
+    let yaw = Math.atan2(to.x - from.x, to.z - from.z);
+    let left = dist + (lock ? mob ? 4 : 6 : 0);
     const owner = {}, ribbon = sys.projRibbons.claim(owner);
     ribbon.setColors(c.core, c.mid, c.rim);
     const headOwner = {}, head = sys.flashes.claim(headOwner);
     head.u.uCore.value.set(...c.core); head.u.uRim.value.set(...c.mid); head.u.uRays.value = 4; head.u.uRayAmt.value = 0.25; head.u.uCoreSize.value = 10;
     const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), ribbonLife = 0.16;
-    let age = 0, alive = true, arrived = false;
-    owner.evicted = headOwner.evicted = () => { alive = false; };
+    let age = 0, alive = true, arrived = false, arrivedAt = 0;
+    p.copy(from);
+    // Including the launch point keeps even a one-frame, point-blank bolt visible.
+    buf.push(0, p.x, p.y, p.z, p.x, p.y, p.z);
+    head.mesh.position.copy(p);
+    head.mesh.scale.setScalar(.64 * size);
+    head.u.uIntensity.value = 1;
+    billboard(head.mesh);
+    owner.evicted = headOwner.evicted = () => {
+      sys.projRibbons.release(ribbon, owner);
+      sys.flashes.release(head, headOwner);
+      alive = false;
+    };
     flash(c, from.x, from.y, from.z, { life: 0.08, s0: 0.35, s1: 0.75, rays: 5, rayAmt: 0.6 });
     _d.subVectors(to, from).normalize();
     sparks(c, from.x, from.y, from.z, tierCount(4, tier), 0.6, _d.clone(), 0.5);
@@ -304,26 +335,48 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       update(dt) {
         if (!alive) return false;
         age += dt;
-        const u = Math.min(1, age / travel);
-        p.lerpVectors(from, to, u); p.y += Math.sin(Math.PI * u) * dist * 0.04;
         if (!arrived) {
-          buf.push(age, p.x, p.y, p.z, p.x, p.y, p.z, 0.002);
+          // Match the simulation's bounded turn and travel budget. A dodge
+          // can make a bolt miss. Only confirmed hits create impact effects.
+          const tracking = lock?.position && lock.alive !== false && !lock.disposed;
+          if (tracking) to.copy(lock.position).y += heightOf(lock) * .58;
+          for (let remaining = dt; remaining > 1e-6 && !arrived;) {
+            const step = Math.min(.05, remaining);
+            remaining -= step;
+            if (tracking) {
+              const angle = Math.atan2(to.x - p.x, to.z - p.z) - yaw;
+              const delta = Math.atan2(Math.sin(angle), Math.cos(angle));
+              yaw += Math.max(-turn * step, Math.min(turn * step, delta));
+            }
+            const stride = Math.min(left, speed * step);
+            const dx = Math.sin(yaw), dz = Math.cos(yaw);
+            const along = Math.max(0, Math.min(stride, (to.x - p.x) * dx + (to.z - p.z) * dz));
+            const touches = tracking && Math.hypot(to.x - p.x - along * dx, to.z - p.z - along * dz) <= contact;
+            p.x += dx * (touches ? along : stride);
+            p.z += dz * (touches ? along : stride);
+            left -= stride;
+            const u = clamp01((age - remaining) * speed / Math.max(.01, dist));
+            const floor = combatFloor(ctx.world, p.x, p.z, p.y);
+            const arc = from.y + (to.y - from.y) * u + Math.sin(Math.PI * u) * dist * .04;
+            p.y = Number.isFinite(floor) ? Math.max(floor + .38, arc) : arc;
+            buf.push(age - remaining, p.x, p.y, p.z, p.x, p.y, p.z, .002);
+            arrived = touches || left <= 1e-6;
+          }
           head.mesh.position.copy(p); billboard(head.mesh);
-          head.mesh.scale.setScalar(0.55 + 0.08 * Math.sin(age * 60));
+          head.mesh.scale.setScalar(size * (0.72 + 0.08 * Math.sin(age * 60)));
           head.u.uIntensity.value = 1;
           const n = wake.take(70 * tier.particles, dt);
           for (let i = 0; i < n; i++) sys.glow.store.spawn(p.x + rand(-0.05, 0.05), p.y + rand(-0.05, 0.05), p.z + rand(-0.05, 0.05), rand(-0.4, 0.4), rand(-0.2, 0.6), rand(-0.4, 0.4),
             { color: c.glow, life: rand(0.2, 0.4), size: rand(0.05, 0.1), sizeEnd: 0.01, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: DEBRIS_MOTION[kind]?.gravity ?? 0, drag: 2 });
-          if (u >= 1) {
-            arrived = true; sys.flashes.release(head, headOwner);
-            flash(c, to.x, to.y, to.z, { life: 0.09, s0: 0.5, s1: 1, rays: 6, rayAmt: 0.5 });
-            sparks(c, to.x, to.y, to.z, tierCount(6, tier), 0.7, null);
+          if (arrived) {
+            arrivedAt = age;
+            sys.flashes.release(head, headOwner);
           }
         }
         const n = buildRibbon(buf, age, ribbon.rows, { life: ribbonLife, maxSub: 3, maxPoints: ribbon.maxPoints, refSpeed: 1, minWidth: 1, taper: 0 });
-        billboardRows(ribbon.rows, n, sys.eye, 0.16);
+        billboardRows(ribbon.rows, n, sys.eye, .205 * size);
         ribbon.upload(n, 1, clock);
-        if (arrived && age > travel + ribbonLife) { this.stop(); return false; }
+        if (arrived && age > arrivedAt + ribbonLife) { this.stop(); return false; }
         return true;
       },
       stop() { if (!alive) return; alive = false; sys.projRibbons.release(ribbon, owner); if (!arrived) sys.flashes.release(head, headOwner); },
@@ -344,26 +397,81 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const caster = opts.caster;
     if (!caster?.position || !Number.isFinite(caster.position.x)) return null;
     const c = colors(fxKey(ab?.school, opts.element ?? ab?.element));
-    const castTime = Math.max(0, opts.castTime ?? ab?.castTime ?? 0);
+    const castTime = Math.max(0, opts.castTime ?? opts.ant ?? ab?.castTime ?? 0);
     const ult = !!opts.ultimate, ninja = caster.cls === 'ninja';
     const shape = ab?.shape ?? 'line';
-    const charge = castTime >= 0.1;
+    const charge = castTime > 0;
     const dir = new Vector3(opts.dir?.x ?? 0, 0, opts.dir?.z ?? 0);
     if (dir.lengthSq() < 1e-6 && opts.target) dir.set(opts.target.x - caster.position.x, 0, opts.target.z - caster.position.z);
     if (dir.lengthSq() < 1e-6) dir.set(Math.sin(facingOf(caster)), 0, Math.cos(facingOf(caster)));
     dir.normalize();
+    const origin = opts.pos ?? caster.position;
+    const line = shape === 'line' && ab.range > 0;
+    const marker = !charge ? null : line
+      ? lineWindup(root, ctx.world, origin, dir, ab.range, Math.max(.8, ab.radius ?? 1), ab.accent)
+      : shape === 'zone' && opts.target
+        ? zoneWindup(root, ctx.world, opts.target, Math.max(1.5, ab.radius ?? 3), ab.accent)
+        : null;
+    let preview;
+    if (marker) {
+      let time = 0, ended = false;
+      const travel = line && ab.speed > 0 ? Math.min(1, ab.range / ab.speed) : 0;
+      // Keep the preview independent of pooled hand glows. A busy brawl
+      // can recycle a spark, but must never erase a cast's footprint.
+      preview = add({
+        update(dt) {
+          if (ended) return false;
+          time += dt;
+          if (time >= castTime + travel) { this.stop(); return false; }
+          marker.update(clamp01(time / castTime), time < castTime ? -1 : (time - castTime) / travel);
+          return true;
+        },
+        stop() { if (!ended) marker.dispose(); ended = true; },
+      });
+    }
+    // Ground pulses follow server area timing, including the three extra
+    // one-second ticks for an ultimate. This stays readable while a cold TSL
+    // pack is compiling. Mechanics/Foundry provide their own cadence.
+    let pulses;
+    if (shape === 'zone' && opts.target && !ab.family) {
+      const target = new Vector3().copy(opts.target);
+      const distance = Math.hypot(target.x - origin.x, target.z - origin.z);
+      let due = castTime + (ab.speed ? Math.min(1, distance / ab.speed) : .25);
+      let count = ult ? 4 : 1;
+      const normal = groundNormal(ctx.world, target);
+      pulses = add({
+        update(dt) {
+          if (!count) return false;
+          due -= dt;
+          if (due > 1e-6) return true;
+          const radius = Math.max(1.5, ab.radius ?? 3);
+          ring(c, target.x, target.y + .085, target.z, radius, .42, .04, normal);
+          flash(c, target.x, target.y + .45, target.z, { life:.15, s0:.65, s1:1.4, rays:c.pal.sigil[0], rayAmt:.65 });
+          debris(c, c.pal.debris, target.x, target.y + .3, target.z, tierCount(10, tier), .8);
+          due += 1;
+          return --count > 0;
+        },
+        stop() { count = 0; },
+      });
+    }
     const owner = {};
     const sigil = charge || ult ? sys.sigils.claim(owner) : null;
     const glows = [];
     if (charge) for (let i = 0; i < (ninja ? 1 : 2); i++) { const g = sys.flashes.claim(owner); g.u.uCore.value.set(...c.core); g.u.uRim.value.set(...c.mid); g.u.uRays.value = 4; g.u.uRayAmt.value = 0.35; g.u.uCoreSize.value = 12; glows.push(g); }
     const radius = ult ? 2.6 : 1.15 + Math.min(1, castTime) * 0.5;
     if (sigil) {
+      sigil.mesh.quaternion.setFromUnitVectors(UP, groundNormal(ctx.world, caster.position));
       sigil.u.uCore.value.set(...c.core); sigil.u.uMid.value.set(...c.mid);
       sigil.u.uSides.value = c.pal.sigil[0]; sigil.u.uRunes.value = c.pal.sigil[1]; sigil.u.uTime.value = Math.random() * 10;
     }
     const motes = new Emission();
     let age = 0, alive = true, released = !charge, cancelled = false, after = 0;
-    owner.evicted = () => { alive = false; };
+    const releaseGlows = () => { for (const g of glows.splice(0)) sys.flashes.release(g, owner); };
+    owner.evicted = () => {
+      if (sigil) sys.sigils.release(sigil, owner);
+      releaseGlows();
+      alive = false;
+    };
     const releaseBurst = () => {
       const n = focusPoints(caster, ninja, _h, _h2);
       const hp = shape === 'zone' || shape === 'self' || shape === 'summon' ? _h.clone().setY(_h.y + 0.15) : _h;
@@ -381,11 +489,11 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         if (!alive) return false;
         age += dt;
         const p = caster.position;
-        if (!released && age >= castTime) { released = true; releaseBurst(); for (const g of glows.splice(0)) sys.flashes.release(g, owner); }
+        if (!released && age >= castTime) { released = true; releaseGlows(); releaseBurst(); }
         if (released) after += dt;
         if (sigil) {
           const grow = Math.min(1, age / 0.18), k = 1 - (1 - grow) ** 3;
-          sigil.mesh.position.set(p.x, p.y + 0.05, p.z);
+          sigil.mesh.position.set(p.x, p.y + 0.075, p.z);
           sigil.u.uTime.value += dt * (cancelled ? 0.2 : 1 + (released ? 2 : age / Math.max(0.1, castTime)));
           sigil.u.uProgress.value = released ? 1 : clamp01(age / Math.max(0.01, castTime));
           const fadeOut = released ? Math.max(0, 1 - after / (cancelled ? 0.12 : 0.38)) : 1;
@@ -414,13 +522,18 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         }
         return true;
       },
-      stop() { if (!alive) return; alive = false; if (sigil) sys.sigils.release(sigil, owner); for (const g of glows.splice(0)) sys.flashes.release(g, owner); },
-      cancel() { if (!released) { released = true; cancelled = true; for (const g of glows.splice(0)) sys.flashes.release(g, owner); } },
+      stop() { if (!alive) return; alive = false; if (sigil) sys.sigils.release(sigil, owner); releaseGlows(); },
+      cancel() { if (!released) { released = true; cancelled = true; releaseGlows(); } },
       get done() { return !alive; },
     });
     if (handle && typeof handle.stop === 'function') {
       const stop = handle.stop;
-      handle.stop = function stopWithCharge() { effect.cancel(); return stop.call(this ?? handle); };
+      handle.stop = function stopWithCharge() {
+        preview?.stop();
+        if (!released) pulses?.stop();
+        effect.cancel();
+        return stop.call(this ?? handle);
+      };
     }
     return effect;
   }
@@ -434,11 +547,15 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const shell = cfg.shell && sys.shells ? sys.shells.claim(owner) : null;
     if (shell) { shell.u.uColor.value.set(...c.mid); shell.u.uCore.value.set(...c.core); shell.u.uMode.value = SHELL_MODE[cfg.shell] ?? 5; }
     const glyph = cfg.ring ? sys.sigils.claim(owner) : null;
-    if (glyph) { glyph.u.uCore.value.set(...c.mid); glyph.u.uMid.value.set(...c.rim); glyph.u.uSides.value = c.pal.sigil[0]; glyph.u.uRunes.value = c.pal.sigil[1]; glyph.u.uProgress.value = 1; }
+    if (glyph) { glyph.mesh.quaternion.setFromUnitVectors(UP, groundNormal(ctx.world, target.position)); glyph.u.uCore.value.set(...c.mid); glyph.u.uMid.value.set(...c.rim); glyph.u.uSides.value = c.pal.sigil[0]; glyph.u.uRunes.value = c.pal.sigil[1]; glyph.u.uProgress.value = 1; }
     const emit = new Emission(), arcs = new Emission();
     const life = Math.max(0.3, Math.min(60, duration));
     let age = 0, alive = true;
-    owner.evicted = () => { alive = false; };
+    owner.evicted = () => {
+      if (shell) sys.shells.release(shell, owner);
+      if (glyph) sys.sigils.release(glyph, owner);
+      alive = false;
+    };
     const handle = add({
       update(dt) {
         if (!alive) return false;

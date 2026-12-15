@@ -3,13 +3,13 @@
 
 
 /**
- * @param {{seed:number, bots:number, onBatch:(msgs:object[])=>void, preferWorker?:boolean}} o
+ * @param {{seed:number, bots:number, onBatch:(msgs:object[])=>void, preferWorker?:boolean, frameDriven?:boolean}} o
  * @returns {Promise<{kind:'worker'|'inline', send(msg:object):void, close():void}>}
  */
-export async function createLocalServer({ seed = 15015, bots = 30, onBatch, preferWorker = true }) {
+export async function createLocalServer({ seed = 15015, bots = 30, onBatch, preferWorker = true, frameDriven = false }) {
   if (preferWorker && typeof Worker !== 'undefined') {
     try {
-      const t = await startWorker(seed, bots, onBatch);
+      const t = await startWorker(seed, bots, onBatch, frameDriven);
       return t;
     } catch (e) {
       console.warn('[net] simulation worker unavailable, running in-thread:', e?.message ?? e);
@@ -17,7 +17,7 @@ export async function createLocalServer({ seed = 15015, bots = 30, onBatch, pref
   }
   const { createHost } = await import('./simHost.js');
   const host = createHost({
-    seed, bots,
+    seed, bots, frameDriven,
     // clone so consumers can never mutate simulation-owned objects (matches worker semantics)
     emit: (batch) => onBatch(typeof structuredClone === 'function' ? structuredClone(batch) : JSON.parse(JSON.stringify(batch))),
   });
@@ -28,7 +28,7 @@ export async function createLocalServer({ seed = 15015, bots = 30, onBatch, pref
   };
 }
 
-function startWorker(seed, bots, onBatch) {
+function startWorker(seed, bots, onBatch, frameDriven) {
   return new Promise((resolve, reject) => {
     let worker;
     try {
@@ -54,6 +54,6 @@ function startWorker(seed, bots, onBatch) {
       }
       onBatch(batch);
     };
-    worker.postMessage({ t: '__boot', seed, bots });
+    worker.postMessage({ t: '__boot', seed, bots, frameDriven });
   });
 }

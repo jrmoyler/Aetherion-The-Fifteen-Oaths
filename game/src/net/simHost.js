@@ -8,7 +8,7 @@ export const LOCAL_PLAYER_ID = 'c1';
 const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery']);
 
 /** emit(batch: object[]) receives every server->client message for the local player. */
-export function createHost({ seed = 15015, bots = 30, emit }) {
+export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit }) {
   const pid = LOCAL_PLAYER_ID;
   const sim = createSim({
     seed, bots, campaign: true, allowSpawnParam: true, firstEventMs: 75000,
@@ -22,7 +22,7 @@ export function createHost({ seed = 15015, bots = 30, emit }) {
   let saveAt = now() + 15000;
   let timer = null;
 
-  function loop() {
+  function tick() {
     if (!running) return;
     try {
       const out = paused ? [] : sim.tick(dt);
@@ -36,15 +36,26 @@ export function createHost({ seed = 15015, bots = 30, emit }) {
     } catch (e) {
       console.error('[net/local] tick failed', e);
     }
+  }
+
+  function loop() {
+    if (!running) return;
+    tick();
     next += dt * 1000;
     const t = now();
     if (t - next > 1000) next = t; // tab was throttled: skip ahead instead of spiralling
     timer = setTimeout(loop, Math.max(0, next - t));
   }
-  timer = setTimeout(loop, 0);
+  if (!frameDriven) timer = setTimeout(loop, 0);
 
   function receive(msg) {
     if (!msg || typeof msg !== 'object') return;
+    // Story receives one token per fixed simulation step of playable time.
+    // A stalled tab must not resolve attacks behind a frozen frame.
+    if (msg.t === '__step') {
+      if (frameDriven && !paused) tick();
+      return;
+    }
     if (msg.t === '__pause') {
       paused = !!msg.paused;
       emit([{ t: '__paused', paused, time: sim.serverTime() }]);
@@ -68,7 +79,13 @@ export function createHost({ seed = 15015, bots = 30, emit }) {
       const saved = msg.__saved ?? null;
       delete msg.__saved;
       const w = sim.hasPlayer(pid) ? sim.resume(pid) : sim.addPlayer(pid, msg, saved);
-      emit([w]);
+      // The objective and the F prompt are usable as soon as loading ends.
+      // Send the nearby actors in the same batch, before any time can pass.
+      if (frameDriven) {
+        const player = sim._S.players.get(pid);
+        player.known.clear();
+        emit([w, sim._S.snapshotFor(player)]);
+      } else emit([w]);
       return;
     }
     sim.handle(pid, msg);

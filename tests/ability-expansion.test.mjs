@@ -5,14 +5,16 @@ import { ABILITIES_BY_OATH, hotbarFor } from '../shared/abilities.js';
 import { abilityForSlot, restoreLoadout } from '../shared/sim/loadout.js';
 import { SECONDARY_ELEMENT_OATH } from '../tools/generate-mmo-abilities.mjs';
 
-test('catalog covers 423 unique castables: 230 codex casts (ten per element) plus 58 Expansion, 115 Atelier and 20 Shots', () => {
+test('catalog covers 607 unique castables: 230 codex casts (ten per element) plus 58 Expansion, 115 Atelier, 20 Shots, 115 Mechanics and 69 Foundry', () => {
   const all = Object.values(ABILITIES_BY_OATH).flat();
-  assert.equal(all.length, 423);
-  assert.equal(new Set(all.map(a => a.id)).size, 423);
+  assert.equal(all.length, 607);
+  assert.equal(new Set(all.map(a => a.id)).size, 607);
   const paired = new Set(Object.values(SECONDARY_ELEMENT_OATH));
   assert.equal(paired.size, 8);
   for (const [oath, list] of Object.entries(ABILITIES_BY_OATH)) {
-    const core = list.filter(a => !/^(matrix-(expansion|atelier)|vfx-shots(-2)?)\//.test(a.id));
+    assert.equal(list.filter(a => a.kind === 'mechanic').length, paired.has(oath) ? 10 : 5);
+    assert.equal(list.filter(a => a.kind === 'foundry').length, paired.has(oath) ? 6 : 3);
+    const core = list.filter(a => !a.family && !/^(matrix-(expansion|atelier)|vfx-shots(-2)?)\//.test(a.id));
     assert.equal(list.filter(a => a.id.startsWith('matrix-atelier/')).length, paired.has(oath) ? 10 : 5);
     assert.equal(core.length, paired.has(oath) ? 20 : 10, oath);
     // Every element of the current matrix has at least two expansion casts.

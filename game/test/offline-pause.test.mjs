@@ -46,3 +46,39 @@ test('a paused offline world still answers loadout and gear changes made in the 
     assert.equal(player.casting,null);
   } finally {host.stop();}
 });
+
+test('a slow Story renderer cannot lose health to unseen lava ticks', async()=>{
+  const host = createHost({frameDriven:true,bots:0,emit:()=>{}});
+  try {
+    host.receive({t:'hello',name:'Kiln',oath:'oath-01',cls:'ninja',spawn:{x:-1860,z:350}});
+    const s=host.sim._S, p=s.players.get('c1');
+    const hp=p.hp;
+    for(let i=0;i<9;i++) host.receive({t:'__step'});
+    assert.equal(s.tickN,9);
+    await wait(140);
+    assert.equal(s.tickN,9);
+    assert.equal(p.hp,hp);
+    host.receive({t:'__pause',paused:true});
+    host.receive({t:'__step'});
+    assert.equal(s.tickN,9);
+    host.receive({t:'__pause',paused:false});
+    host.receive({t:'__step'});
+    assert.equal(s.tickN,10);
+    assert.ok(p.hp<hp && p.alive);
+  } finally {host.stop();}
+});
+
+test('Story can resolve a nearby NPC on the first playable frame', () => {
+  const messages = [];
+  const host = createHost({ frameDriven: true, bots: 0, emit: batch => messages.push(...batch) });
+  try {
+    host.receive({t:'hello', name:'Rover', oath:'oath-09', cls:'ninja'});
+    const join = messages.findIndex(m => m.t === 'welcome');
+    assert.ok(join >= 0);
+    const first = messages[join + 1];
+    assert.equal(first?.t, 'snap');
+    assert.equal(first.time, messages[join].serverTime);
+    assert.ok(first.ents.some(e => e.k === 'n' && e.name));
+    assert.equal(host.sim._S.tickN, 0);
+  } finally { host.stop(); }
+});

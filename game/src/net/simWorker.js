@@ -8,7 +8,7 @@ self.onmessage = (ev) => {
   const d = ev.data;
   if (d && d.t === '__boot') {
     host?.stop();
-    host = createHost({ seed: d.seed, bots: d.bots, emit: (batch) => self.postMessage(batch) });
+    host = createHost({ seed: d.seed, bots: d.bots, frameDriven: d.frameDriven, emit: (batch) => self.postMessage(batch) });
     self.postMessage([{ t: '__ready' }]);
     return;
   }

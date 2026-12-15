@@ -7,7 +7,7 @@ import * as second from '../../../runtime/ability-matrix/packs/sandbox/src/vendo
 export async function createShots(ctx, sandbox, shake, flash, targetsAt) {
   const host = {
     scene:ctx.scene, canvas:ctx.renderer.domElement, renderer:{gl:ctx.renderer},
-    camera:ctx.camera, environment:{}, settings:sandbox.settings, frame:sandbox.frame, shake, flash,
+    camera:ctx.camera, environment:{equirect:ctx.sourceEnvironmentTexture}, settings:sandbox.settings, frame:sandbox.frame, shake, flash,
     get character(){return ctx.actors?.player;},
     terrain:()=>Array.from(ctx.actors?.entities?.values() ?? []).filter(a=>a.root?.visible).map(a=>a.root)
   };

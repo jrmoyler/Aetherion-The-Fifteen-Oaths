@@ -12,7 +12,8 @@
 // re-hydrates them so bus consumers always see full EntityState objects.
 import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, regionAt } from '../oaths.js';
 import { abilityForSlot, restoreLoadout } from './loadout.js';
-import { heightAt, WORLD_HALF, SEA_LEVEL } from '../terrain.js';
+import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
+import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
 import { makeRng, clamp, q2, randomToken, Grid, Ring } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
@@ -119,7 +120,10 @@ class Sim {
     this.ents.set(e.id, e);
     this.grid.insert(e);
   }
-  groundY(x, z) { const h = heightAt(x, z); return h < SEA_LEVEL ? SEA_LEVEL - 0.6 : h; }
+  groundY(x, z) {
+    const h = heightAt(x, z), surface = waterLevelAt(x, z);
+    return surface - h > SWIM_DEPTH ? surface - 1.8 * FLOAT_RATIO : h;
+  }
   regionOf(x, z) { return regionAt(x, z).id; }
   inSafe(x, z) { for (const s of this.sanctuaries) if ((s.center[0] - x) ** 2 + (s.center[1] - z) ** 2 < SAFE_RADIUS * SAFE_RADIUS) return true; return false; }
   serverTime() { return Math.round(this.wall0 + this.t); }
@@ -215,6 +219,7 @@ class Sim {
       budget: 20, budgetT: 0, corrAt: 0, corrGrace: 0, lastSeq: -1, violations: 0,
       chatTokens: 5, chatT: 0, travelAt: 0, youDirty: true, youAt: 0, saveDirty: false,
       known: new Map(), phase: 0, pets: [], h: 0, hx: NaN, hz: NaN,
+      lava: 0, lavaMs: 0, lavaWarningAt: 0,
     };
     p.phase = this.players.size % SNAP_EVERY;
     initPlayerSocial(p, saved);
@@ -451,18 +456,44 @@ class Sim {
     if (d > p.budget + 0.75) { if (this.t > p.corrGrace) this.correct(p, 'speed'); return; }
     if (Math.abs(x) > WORLD_HALF || Math.abs(z) > WORLD_HALF) { this.correct(p, 'bounds'); return; }
     p.budget -= d;
-    // vertical sanity: cache terrain height while the player stays within ~0.75 m
-    if (!((x - p.hx) ** 2 + (z - p.hz) ** 2 < 0.56)) { p.h = heightAt(x, z); p.hx = x; p.hz = z; }
-    const h = p.h;
+    // Reuse the terrain sample for contact damage. At a channel edge even
+    // sub-metre changes in position can move a character onto safe ground.
+    this.sampleFloor(p, x, z);
+    const h = p.h, surface = waterLevelAt(x, z);
     let y = m.y;
-    const floor = h < SEA_LEVEL ? SEA_LEVEL - 6 : h - 2.5;
-    if (y < floor) y = h < SEA_LEVEL ? SEA_LEVEL - 0.6 : h;
-    if (y > Math.max(h, SEA_LEVEL) + 120) { this.correct(p, 'height'); return; }
+    if (surface - h > SWIM_DEPTH && y < surface - 1.8) y = surface - 1.8 * FLOAT_RATIO;
+    else if (y < h - 2.5) y = h;
+    if (y > Math.max(h, surface) + 120) { this.correct(p, 'height'); return; }
     p.x = x; p.y = y; p.z = z;
     if (isNum(m.ry)) p.ry = m.ry;
     p.anim = ANIMS.includes(m.anim) ? m.anim : 'idle';
     this.grid.move(p); this.pgrid.move(p);
     if (p.casting && p.casting.interruptible && Math.hypot(p.x - p.casting.x0, p.z - p.casting.z0) > 1.5) this.interrupt(p, 'moved');
+  }
+
+  sampleFloor(p, x, z) {
+    if (x === p.hx && z === p.hz) return;
+    const sample = sampleTerrain(x, z);
+    p.h = sample.h; p.lava = sample.lava; p.hx = x; p.hz = z;
+  }
+
+  // Shared by the offline worker and the online server. Charge by simulation
+  // time, never by move packet count or a client-reported animation.
+  tickLava(p, dtMs) {
+    this.sampleFloor(p, p.x, p.z);
+    if (p.invuln || p.lava < MOLTEN_THRESHOLD || p.y > p.h + .25 || p.h < waterLevelAt(p.x, p.z)) {
+      p.lavaMs = 0;
+      return;
+    }
+    if (!p.bot && this.t >= p.lavaWarningAt) {
+      this.sysTo(p, 'Molten ground! Jump clear or head for the paved road.');
+      p.lavaWarningAt = this.t + 10000;
+    }
+    p.lavaMs += dtMs;
+    while (p.alive && p.lavaMs >= 500) {
+      p.lavaMs -= 500;
+      dealDamage(this, null, p, p.mhp * .06 * p.lava, 'fire', 'lava', { dot: true });
+    }
   }
 
   interrupt(p, reason) {
@@ -1069,6 +1100,7 @@ class Sim {
     const regenTick = this.tickN % TICK_HZ;
     for (const p of this.players.values()) {
       if (p.invuln && this.t >= p.invulnUntil) p.invuln = false;
+      if (p.alive) this.tickLava(p, dtMs);
       if (p.alive) {
         if (p.casting && this.t >= p.casting.until) this.finishCast(p);
         if (p.casting && isStunned(p)) this.interrupt(p, 'stunned');

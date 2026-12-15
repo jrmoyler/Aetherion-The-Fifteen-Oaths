@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {fileURLToPath} from 'node:url';
 
 test('biome details preserve navigable paths, stay bounded and release shared resources',async()=>{
-  const server=await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),server:{middlewareMode:true}});
+  const server=await createServer({root:fileURLToPath(new URL('../../',import.meta.url)),server:{middlewareMode:true},optimizeDeps:{noDiscovery:true,include:[]}});
   try {
     const {createBiomeDetails,detailKind}=await server.ssrLoadModule('/src/three/biomeDetails.js');
     const {sampleTerrain}=await server.ssrLoadModule('/@fs'+fileURLToPath(new URL('../../../shared/terrain.js',import.meta.url)));

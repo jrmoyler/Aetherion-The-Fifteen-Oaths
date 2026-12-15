@@ -10,8 +10,12 @@ const registry = read('../CASTABLE_REGISTRY.json');
 const supplement = read('../shared/ability-supplement.json');
 
 test('every playable castable has source-authored colors, including all 323 supplements', () => {
-  assert.equal(Object.keys(PALETTES).length, 423);
+  assert.equal(Object.keys(PALETTES).length, 607);
   assert.deepEqual(Object.keys(PALETTES).sort(), Object.keys(ABILITY_BY_ID).sort());
+  for (const ab of Object.values(ABILITY_BY_ID).filter(a => a.family)) {
+    assert.deepEqual(PALETTES[ab.id].c, [ab.accent]);
+    assert.equal(PALETTES[ab.id].s, ab.speed);
+  }
   for (const entry of [...registry.castables, ...supplement.castables]) {
     const palette = PALETTES[entry.sourceCatalog.uid];
     assert.ok(palette.c.length > 0 && palette.c.length <= 8);

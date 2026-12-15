@@ -5,6 +5,7 @@ import { DODGE_DURATION, setTravelDirection } from '../three/character/locomotio
 import { CLASSES, regionAt } from '@shared/oaths.js';
 import { MOVE_HZ } from '@shared/protocol.js';
 import { WORLD_HALF } from '@shared/terrain.js';
+import { currentAt, windAt, waveHeightAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO } from '@shared/environment.js';
 
 export const TUNING = {
   accelGround: 11, decelGround: 13, accelAir: 2.2,
@@ -12,7 +13,7 @@ export const TUNING = {
   gravity: 24, jumpVel: 7.0, coyote: 0.12, jumpBuffer: 0.14, terminal: 42,
   dodgeTime: DODGE_DURATION, dodgeSpeed: 9.5, dodgeIFrames: [0.06, 0.42], dodgeCooldown: 0.75,
   stepUp: 0.55, stepDown: 0.65, slopeLimitDeg: 48, radius: 0.38,
-  swimDepth: 1.2, swimFactor: 0.55,
+  swimDepth: SWIM_DEPTH, swimFactor: 0.55, swimSprint: 1.24, buoyancy: 8,
 };
 
 const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -23,6 +24,8 @@ export class PlayerController {
     this.actor = actor;
     this.getCameraYaw = getCameraYaw;
     this.vel = { x: 0, y: 0, z: 0 };
+    this.flow = { x: 0, z: 0 };
+    this.clearance = 0;
     this.yaw = actor.root.rotation.y;
     this.grounded = true; this.lastGrounded = 0; this.jumpReq = -1; this.airT = 0;
     this.dodgeT = -1; this.dodgeCd = 0; this.dodgeDir = { x: 0, z: 1 };
@@ -51,6 +54,7 @@ export class PlayerController {
     this.dodgeT = -1; this.dodgeCd = 0;
     this.swimming = false; this.airT = 0; this.jumpReq = -1; this.faceT = 0;
     this.grounded = r.position.y <= g + 0.001;
+    this.clearance = r.position.y - g;
     this.lastGrounded = this.grounded ? this.time : -Infinity;
     this.prevJumpHeld = !!this.ctx.input?.state?.jump;
     this.sendT = this.heartbeatT = this.regionT = 0;
@@ -69,6 +73,13 @@ export class PlayerController {
     return this.ctx.world?.heightAt?.(x, z) ?? 0;
   }
   terrainH(x, z) { return this.ctx.world?.heightAt?.(x, z) ?? this.groundAt(x, z, 1e9); }
+  waterLevel(x, z) { return this.ctx.world?.waterLevelAt?.(x, z) ?? this.ctx.world?.waterLevel ?? -1e9; }
+  clipRise(x, z, y, next, head) {
+    if (next <= y || !this.ctx.collision?.ceilingAt) return next;
+    const ceiling = this.ctx.collision.ceilingAt(x, z, TUNING.radius, y + head, next + head);
+    if (ceiling < Infinity) { this.vel.y = 0; return ceiling - head; }
+    return next;
+  }
   normalY(x, z) {
     const w = this.ctx.world;
     if (w?.normalAt) { const n = w.normalAt(x, z); const ny = n.y ?? n[1]; const nx = n.x ?? n[0]; const nz = n.z ?? n[2]; return { x: nx, y: ny, z: nz }; }
@@ -89,6 +100,7 @@ export class PlayerController {
   step(dt) {
     const ctx = this.ctx, input = ctx.input, a = this.actor, root = a.root, T = TUNING;
     this.time += dt;
+    const envTime = ctx.clock?.time ?? this.time;
     const pos = root.position;
     const alive = a.alive !== false;
     const st = input?.state ?? { moveX: 0, moveY: 0, sprint: false };
@@ -126,7 +138,23 @@ export class PlayerController {
 
     // ---- horizontal velocity
     let tx = wx * speed, tz = wz * speed;
-    if (this.swimming) { tx *= T.swimFactor; tz *= T.swimFactor; }
+    const immersion = this.swimming ? 1 : this.grounded
+      ? Math.max(0, Math.min(1, (this.waterLevel(pos.x, pos.z) - pos.y) / T.swimDepth)) : 0;
+    if (immersion > 0) {
+      const drag = 1 - (1 - T.swimFactor) * immersion;
+      const stroke = this.swimming && st.sprint && !this.walking ? T.swimSprint : 1;
+      tx *= drag * stroke; tz *= drag * stroke;
+      if (alive && !this.frozen) {
+        const flow = currentAt(pos.x, pos.z, envTime, this.flow);
+        tx += flow.x * immersion * immersion; tz += flow.z * immersion * immersion;
+      }
+    } else if (!this.grounded && alive && !this.frozen) {
+      // Little crosswind close to the ground. The longer the fall, the more
+      // drift accumulates, while the player retains air steering.
+      const exposure = Math.min(1, Math.max(0, (this.clearance - .35) / 4));
+      const wind = windAt(pos.x, pos.z, envTime, this.flow);
+      tx += wind.x * exposure * .32; tz += wind.z * exposure * .32;
+    }
     if (this.dodgeT >= 0) {
       this.dodgeT += dt;
       const k = this.dodgeT / T.dodgeTime;
@@ -140,9 +168,9 @@ export class PlayerController {
     }
 
     // ---- slope limit (block uphill component on steep terrain)
-    const n = this.normalY(pos.x + this.vel.x * 0.15, pos.z + this.vel.z * 0.15);
+    const n = this.grounded && !this.swimming && this.normalY(pos.x + this.vel.x * 0.15, pos.z + this.vel.z * 0.15);
     const limit = Math.cos(T.slopeLimitDeg * Math.PI / 180);
-    if (this.grounded && !this.swimming && n.y < limit) {
+    if (n && n.y < limit) {
       const hl = Math.hypot(n.x, n.z) || 1, dx = n.x / hl, dz = n.z / hl; // downhill direction
       const up = -(this.vel.x * dx + this.vel.z * dz);
       if (up > 0) { this.vel.x += up * dx; this.vel.z += up * dz; }
@@ -155,7 +183,7 @@ export class PlayerController {
     let nx = ox + this.vel.x * dt, nz = oz + this.vel.z * dt;
     const tryMove = (x, z) => {
       const g = this.groundAt(x, z, pos.y);
-      if (this.grounded && !this.swimming && g - pos.y > T.stepUp) return false;
+      if ((this.grounded || this.swimming) && g - pos.y > T.stepUp) return false;
       return true;
     };
     if (!tryMove(nx, nz)) {
@@ -167,22 +195,32 @@ export class PlayerController {
     nx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.x)); nz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.z));
 
     // ---- water
-    const wl = ctx.world?.waterLevelAt?.(nx, nz) ?? ctx.world?.waterLevel ?? -1e9;
-    const terr = this.terrainH(nx, nz);
-    const floorG = this.groundAt(nx, nz, pos.y);
-    const depth = wl - terr;
-    const onStructure = floorG > terr + 0.3 && floorG > wl - 0.3;
+    const wl = this.waterLevel(nx, nz);
+    const terrain = ctx.world?.sampleTerrain?.(nx, nz);
+    const terr = terrain?.h ?? this.terrainH(nx, nz);
+    const lava = terrain?.lava ?? ctx.world?.lavaAt?.(nx, nz) ?? 0;
+    const g = ctx.collision?.groundAt ? this.groundAt(nx, nz, pos.y + 0.05) : terr;
+    const depth = wl - g;
     const h = a.body?.height ?? 1.8;
-    if (!this.swimming && depth > T.swimDepth && !onStructure && pos.y < wl - 0.9) this.swimming = true;
-    else if (this.swimming && (depth < T.swimDepth - 0.15 || onStructure)) this.swimming = false;
+    // Predict contact so even a terminal-speed fall can't hit the bed first.
+    if (!this.swimming && depth > T.swimDepth && pos.y + Math.min(0, this.vel.y) * dt < wl - .9) {
+      this.swimming = true; this.dodgeT = -1;
+      ctx.bus?.emit('player:splash', { x: nx, z: nz, y: wl, impactSpeed: Math.max(0, -this.vel.y) });
+      this.vel.y = Math.max(-3, Math.min(1, this.vel.y * .2));
+    } else if (this.swimming && depth < T.swimDepth - .15) this.swimming = false;
 
     // ---- vertical
     let ny = pos.y;
-    const g = this.groundAt(nx, nz, pos.y + 0.05);
     if (this.swimming) {
-      const target = wl - h * 0.6;
-      this.vel.y = 0;
-      ny += (target - ny) * Math.min(1, dt * 4);
+      // Exact critically damped spring for a moving waterline. A submerged
+      // body follows part of the surface displacement, filtering short chop.
+      const target = wl - h * FLOAT_RATIO + waveHeightAt(nx, nz, envTime) * .4;
+      const offset = pos.y - target, rate = T.buoyancy;
+      const impulse = this.vel.y + rate * offset, decay = Math.exp(-rate * dt);
+      ny = target + (offset + impulse * dt) * decay;
+      this.vel.y = (this.vel.y - rate * impulse * dt) * decay;
+      if (ny <= g) { ny = g; this.vel.y = Math.max(0, this.vel.y); }
+      ny = this.clipRise(nx, nz, pos.y, ny, h * .95);
       this.grounded = false; this.airT = 0; this.lastGrounded = this.time;
     } else {
       const canJump = this.time - this.lastGrounded <= T.coyote && this.dodgeT < 0;
@@ -192,13 +230,11 @@ export class PlayerController {
         ctx.bus?.emit('player:jump', {});
       }
       const initialVy = this.vel.y;
-      this.vel.y = Math.max(-T.terminal, initialVy - T.gravity * dt);
+      const lift = !this.grounded && lava > 0 && terr >= wl
+        ? thermalAt(nx, nz, lava) * Math.max(0, 1 - Math.max(0, pos.y - terr) / 18) : 0;
+      this.vel.y = Math.max(-T.terminal, initialVy - (T.gravity - lift) * dt);
       ny = pos.y + (initialVy + this.vel.y) * 0.5 * dt;
-      if (ny > pos.y && ctx.collision?.ceilingAt) {
-        const headHeight = h * 0.95;
-        const ceiling = ctx.collision.ceilingAt(nx, nz, T.radius, pos.y + headHeight, ny + headHeight);
-        if (ceiling < Infinity) { ny = ceiling - headHeight; this.vel.y = 0; }
-      }
+      ny = this.clipRise(nx, nz, pos.y, ny, h * .95);
       if (this.vel.y <= 0 && (ny <= g || (this.grounded && pos.y - g <= T.stepDown))) {
         const wasAir = !this.grounded && this.airT > 0.35;
         const impactSpeed = -this.vel.y;
@@ -217,9 +253,9 @@ export class PlayerController {
         if (!this.grounded && this.dodgeT < 0 && this.airT > 0.12) a.body?.animator.setState(this.vel.y > 0.5 ? 'jump' : 'fall');
       }
       // never fall through the world
-      const terrNow = this.terrainH(nx, nz);
-      if (ny < terrNow - 0.6) { ny = Math.max(g, terrNow); this.vel.y = 0; this.grounded = true; }
+      if (ny < terr - 0.6) { ny = Math.max(g, terr); this.vel.y = 0; this.grounded = true; }
     }
+    this.clearance = ny - g;
     root.position.set(nx, ny, nz);
 
     // ---- facing
@@ -238,7 +274,7 @@ export class PlayerController {
     const anim = a.body?.animator;
     if (anim) {
       setTravelDirection(anim, nx - ox, nz - oz, this.yaw);
-      anim.speed = this.groundSpeed;
+      anim.speed = this.swimming && !mag ? 0 : this.groundSpeed;
       anim.yawVel = anim.yawVel + (yawVel - anim.yawVel) * Math.min(1, dt * 8);
       if (!alive) anim.setState('dead');
       else if (this.swimming) anim.setState('swim');

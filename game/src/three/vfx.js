@@ -26,6 +26,7 @@ import { createLandingParticles } from './landing-particles.js';
 import { projectileWake, impactSpray, groundNormal } from './combat-trails.js';
 import { createSourceAbilities } from './source-abilities.js';
 import { createFxLayer } from './fx-layer.js';
+import { createMatrixAdditions } from './matrix-additions.js';
 import { fxKey } from './fx-palette.js';
 import { PALETTES } from '../vfx/palettes.generated.js';
 
@@ -39,6 +40,7 @@ export async function initVFX(ctx) {
   const landing = createLandingParticles(ctx);
   // Action-FX layer (trails, charge-ups, layered impacts, projectiles, status bodies) around the source casts.
   const fx = createFxLayer(ctx, { getLightPool: () => source.lightPool });
+  const additions = createMatrixAdditions(ctx, fx);
   const active = new Set(); const MAX_EFFECTS = 64;
   const scene = ctx.scene;
   function glowMaterial(color) {
@@ -142,7 +144,14 @@ export async function initVFX(ctx) {
   }
   const api = {
     castEffect(ab, opts={}) {
-      const original=source.cast(ab,opts);
+      if (opts.castTime == null && ab.castTime != null) opts = { ...opts, castTime: opts.ant ?? ab.castTime };
+      const sourceOptions = ab.id?.startsWith('vfx-shots') ? {
+        ...opts,
+        onShotUnavailable: delay => make(opts.element ?? ab.element, 'zone', {
+          ...opts, ant: delay, radius: ab.radius, palette: PALETTES[ab.id], abilityId: ab.id,
+        }),
+      } : opts;
+      const original = source.cast(ab, sourceOptions) ?? additions.cast(ab, opts);
       if(original){try{fx.cast(ab,opts,original);}catch(err){console.warn('[fx] cast',err);}return original;}
       const key=fxKey(ab.school,opts.element??ab.element);
       if(ab.id==='basic/ninja'||ab.shape==='melee'){const h=fx.melee(key,opts);if(h)return h;}
@@ -154,7 +163,7 @@ export async function initVFX(ctx) {
     impact(element,pos,strength=1,opts={}) { return fx.impact(element,pos,strength,opts) ?? make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
     legacyImpact(element,pos,strength=1,opts={}) { return make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
     status(actor,kind,duration=3){return fx.status(actor,kind,duration) ?? make(STATUS_ELEMENT[kind]??'arcane','status',{caster:actor,duration:Math.min(60,duration),radius:1});},
-    stopAll(){landing.stop();source.stopAll();fx.stopAll();for(const h of [...active])h.stop();},
+    stopAll(){landing.stop();source.stopAll();additions.stopAll();fx.stopAll();for(const h of [...active])h.stop();},
     get sourceStats(){return source.stats;},
     get fx(){return fx;},
     get fxStats(){return fx.stats;},
@@ -163,10 +172,10 @@ export async function initVFX(ctx) {
       passes.distortion ||= fx.distorting;
       return passes;
     },
-    get activeCount(){return active.size+source.activeCount;},
-    dispose(){this.stopAll();landing.dispose();fx.dispose();source.dispose();},
+    get activeCount(){return active.size+source.activeCount+additions.activeCount;},
+    dispose(){this.stopAll();landing.dispose();additions.dispose();fx.dispose();source.dispose();},
   };
-  ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);fx.update(d);for(const h of [...active])h.update(d);},35);
+  ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);additions.update(d);fx.update(d);for(const h of [...active])h.update(d);},35);
   if (typeof window !== 'undefined' && import.meta.env?.DEV) window.__fx = api; // dev/QA handle (FX lab, screenshots)
   return api;
 }

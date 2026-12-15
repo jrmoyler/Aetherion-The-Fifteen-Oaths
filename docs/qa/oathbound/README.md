@@ -1,5 +1,7 @@
 # Oathbound release checks
 
+See [Realm and combat checks](REALMS.md) for the expanded spell catalog, world captures and current build sizes.
+
 The local story now ends when the player returns to the Oathkeeper after defeating the echo. The second witness closes Act I. The existing chain IDs carry the next eight objectives. The online chain and group-strength lairs remain separate. An older local save at the second witness continues from its recorded chain step. Partial kill credit is capped one short of the new objective so the player can still trigger its resolution.
 
 ## Campaign

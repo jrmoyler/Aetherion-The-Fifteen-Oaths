@@ -8,7 +8,7 @@
 //
 // Width is motion aware: where the tip moved slowly the ribbon narrows toward the tip edge, so a
 // wind-up or a held blade leaves a thread and only the fast part of a swing reads as a broad sheet.
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, ShaderMaterial, Vector3 } from 'three';
+import { NormalBlending, BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, Mesh, ShaderMaterial, Vector3 } from 'three';
 
 export class TrailBuffer {
   constructor(capacity = 32) {
@@ -179,7 +179,8 @@ const RIBBON_FRAGMENT = /* glsl */`
   varying float vU;
   void main() {
     float edge = mix(vSide, 1.0 - abs(vSide * 2.0 - 1.0), uMode);
-    float fresh = 1.0 - vAge;
+    edge = clamp(edge, 0., 1.);
+    float fresh = clamp(1.0 - vAge, 0., 1.);
     // fibrous streaks along the length, slowly drifting so the sheet never looks like flat plastic
     float streak = 0.74 + 0.26 * sin(vU * 21.0 + edge * 17.0 + sin(edge * 7.0 + uTime * 2.0) * 2.0);
     float heat = pow(edge, mix(3.2, 2.2, uMode)) * fresh;
@@ -187,7 +188,10 @@ const RIBBON_FRAGMENT = /* glsl */`
     col = mix(col, uCore, clamp(heat * 1.6, 0.0, 1.0));
     // weapon sheets are mostly air: opacity gathers toward the cutting edge
     float body = mix(pow(edge, 2.2), smoothstep(0.0, 0.35, edge + 0.08), uMode);
-    float alpha = pow(fresh, 1.5) * body * streak * uOpacity;
+    // A shaded border preserves the silhouette against sun, ice and bloom.
+    float ink = mix(smoothstep(.89, .99, edge), 1. - smoothstep(.04, .22, edge), uMode);
+    col = mix(col, uRim * .18, ink);
+    float alpha = pow(fresh, 1.15) * max(body, ink * .65) * (.5 + .5 * streak) * uOpacity;
     alpha *= smoothstep(0.0, 0.12, vU);
     gl_FragColor = vec4(min(col, vec3(2.0)), clamp(alpha, 0.0, 1.0));
     #include <tonemapping_fragment>
@@ -209,7 +213,7 @@ export function createRibbonMesh(maxPoints = 64, mode = 0) {
   const material = new ShaderMaterial({
     uniforms: { uCore: { value: new Vector3(1, 1, 1) }, uMid: { value: new Vector3(1, 1, 1) }, uRim: { value: new Vector3(1, 1, 1) }, uOpacity: { value: 1 }, uTime: { value: 0 }, uMode: { value: mode } },
     vertexShader: RIBBON_VERTEX, fragmentShader: RIBBON_FRAGMENT,
-    transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
+    transparent: true, depthWrite: false, side: DoubleSide, blending: NormalBlending, forceSinglePass: true,
   });
   const mesh = new Mesh(geometry, material);
   mesh.name = mode ? 'FxProjectileRibbon' : 'FxWeaponTrail';
