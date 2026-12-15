@@ -1,0 +1,81 @@
+// The local continuation shares the eight chain IDs with older saves.
+// Keep the multiplayer chain and its group-strength lairs independent.
+import { OATH_BY_ID } from '../oaths.js';
+import { CREATURES } from '../creatures.js';
+import { OATH_LEADERS, SEATS } from './data.js';
+import { createMob } from './mobs.js';
+
+export function returnQuest(p, step) {
+  const oath = p.oath, i = OATH_BY_ID[oath].index - 1;
+  const leader = OATH_LEADERS[i], seat = SEATS[i];
+  const relief = p.wardDecision === 'relief';
+  const base = {
+    id: `chain-${oath}-${step}`, oath, step, goal: 1,
+    chapter: step <= 4 ? 'The Counterseal' : 'No Single Witness',
+    storyStep: (step - 1) % 4 + 1, storyTotal: 4,
+    reward: { xpf: 1, gold: 40 },
+  };
+  const talk = (title, objective, text, dialogue) => ({
+    ...base, title, objective, text, dialogue, kind: 'talk', role: 'oathkeeper', returning: true,
+  });
+  const fight = (title, objective, text, role, goal, site, reward) => ({
+    ...base, kind: 'kill', encounter: 'return-' + step, site, title, objective, text,
+    goal, target: CREATURES.find(c => c.oath === oath && c.role === role).id, reward,
+  });
+  switch (step) {
+    case 1: return talk('An Order in My Hand', `Return to ${leader}`,
+      `Open the map and travel to the attuned shrine at ${seat}, or retrace the covenant road. Show the Oathkeeper the seal.`,
+      relief ? 'This is my mark. But I never ordered those wagons. Find the pair at the broken signal. Look for wax in their tracks.'
+        : 'Both marks are mine. I pressed my seal once, here in this room. Find the pair at the broken signal. Look for wax in their tracks.');
+    case 2: return fight('Wax in the Dust', 'Drive the pair from the signal',
+      'Break up the pack at the Broken Ward. Recover the pieces of the seal they carry.',
+      'common', 2, 'ambush', { xpf: .9, gold: 25 });
+    case 3: return {
+      ...base, kind: 'interact', shrine: oath, returning: true,
+      title: 'The Other Side', objective: 'Press the wax to the home shrine',
+      text: 'Two halves fit edge to edge. Hold them against the shrine glass. Its light will reveal what pressed the wax from underneath.',
+      reward: { xpf: 1, gold: 40, item: 'uncommon' },
+    };
+    case 4: return fight('A Borrowed Hand', 'Recover the missing die',
+      'The glass showed a second hand moving under the road. Follow its reflection to the breach and take back the stolen die.',
+      'veteran', 1, 'breach', { xpf: 1, gold: 50 });
+    case 5: return talk('The Price of a Signature', `Show the die to ${leader}`,
+      'Someone cut a second seal in reverse. Take it to the Oathkeeper.',
+      'A child made that die for our first night watch. We used to let one keeper open the ward alone. The fracture learned the gesture. Break its two anchors and face what answers. I’ll need your hand beside mine when you get back.');
+    case 6: return fight('The Night Watch', 'Break both living anchors',
+      'Two sentries hold the old signal open. Defeat them at the roadside. The die will draw out the creature behind the glass.',
+      'elite', 2, 'ambush', { xpf: 1.5, gold: 120, item: 'rare' });
+    case 7: {
+      const boss = CREATURES.find(c => c.oath === oath && c.role === 'boss');
+      return fight('The Hand Beneath', `Defeat the echo of ${boss.name}`,
+        'The breach has taken the shape of the regional guardian. Step outside each marked strike. At each change of phase, watch for a second attacker.',
+        'boss', 1, 'breach', { xpf: 2, gold: 250, item: 'epic' });
+    }
+    case 8: return talk('Two Hands on the Glass', `Seal the ward with ${leader}`,
+      'The echo is gone. Carry the fragment back to the plaza and lend your hand to the new ward.',
+      relief ? 'Put your hand here. Hear those wheels? The last wagon is home. Its driver will keep the second seal. From this night on, the gate needs a voice from each side. Welcome home, Oathbound.'
+        : 'Put your hand here. The glass is clear. I’ve ordered a copy of both records hung at every crossing. No keeper may open a gate without a witness again. Welcome home, Oathbound.');
+    default: return null;
+  }
+}
+
+// Reuse the surveyed shoulders of the covenant road. Only the active
+// encounter exists, and a checkpoint never resurrects a credited member.
+export function stageReturn(S, q) {
+  if (!q.site) return;
+  const road = S.storyEncounters.find(s => s.oath === q.oath && s.storyEncounter === q.site);
+  const site = {
+    x: road.x, z: road.z, oath: q.oath, approach: road.approach,
+    storyEncounter: q.encounter, label: q.title, mobs: [],
+  };
+  S.storyEncounters.push(site);
+  const [level, hpMul] = { 2: [3, .85], 4: [4, 1], 6: [3, .32], 7: [4, .155] }[q.step];
+  for (let member = 0; member < q.goal; member++) {
+    if (q.storyMembers?.includes(member)) continue;
+    const offset = q.goal === 1 ? 0 : member ? 4 : -4;
+    const x = site.x + road.direction.x * offset, z = site.z + road.direction.z * offset;
+    site.mobs.push(createMob(S, q.target, x, z, level, {
+      hpMul, fields: { camp: site, storyMember: member, respawnMs: 24000, echo: q.step === 7 },
+    }));
+  }
+}

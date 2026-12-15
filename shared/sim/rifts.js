@@ -1,3 +1,4 @@
+import { campaignFinished } from './campaign.js';
 // Fracture Rifts: the repeatable core loop. Rifts tear open in the open world near players (one is
 // guaranteed a few seconds after the story's opening fight, then every ~90-150 s while the player is
 // out in the wilds). Walking into a rift starts it: three escalating waves of the region's creatures,
@@ -84,11 +85,23 @@ function spotClear(S, x, z, y0) {
 export function findRiftSpot(S, p) {
   const rng = S.rifts.rng;
   const face = p.ry ?? 0;
+  // The second act returns along the same road. A rift placed in front
+  // of a sprinting player used to start three waves during a story fight.
+  const road = p.campaignStep != null && !campaignFinished(p)
+    ? S.storyEncounters.find(s => s.oath === p.oath && s.storyEncounter === 'ambush') : null;
   for (let i = 0; i < 40; i++) {
     const a = i < 12 ? face + (rng() - 0.5) * 1.6 : rng() * Math.PI * 2;
     const d = 28 + rng() * 27;
     const spot = spotClear(S, p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, p.y);
-    if (spot) return spot;
+    if (!spot) continue;
+    if (road) {
+      const origin = road.approach.origin, end = road.arrival.origin;
+      const dx = end.x - origin.x, dz = end.z - origin.z;
+      const u = clamp(((spot.x - origin.x) * dx + (spot.z - origin.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      const lateral = Math.hypot(spot.x - origin.x - u * dx, spot.z - origin.z - u * dz);
+      if (lateral < RIFT.radius + 26) continue;
+    }
+    return spot;
   }
   return null;
 }

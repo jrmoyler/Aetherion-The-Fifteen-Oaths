@@ -13,6 +13,7 @@ export function tileHTML(index, label = '', atlas = EQUIPMENT_ATLAS, columns = 5
   return `<span class="ae-painted-icon" role="img" aria-label="${escape(label)}" style="display:block;width:100%;height:100%;background-image:url('${atlas}');background-repeat:no-repeat;background-size:${columns * 100}% ${rows * 100}%;background-position:${col * 100 / (columns - 1)}% ${row * 100 / (rows - 1)}%"></span>`;
 }
 export function abilityIcon(ability, cls = 'ninja') {
+  if (Number.isInteger(ability?.sigil)) return tileHTML(ability.sigil, ability.name, base + 'ui/matrix-sigils.webp', 8, 23);
   if (ability?.id?.startsWith('matrix-atelier/')) {
     const cell = /--col:(\d+);--row:(\d+)/.exec(ability.glyph);
     if (cell) return tileHTML(Number(cell[2]) * 10 + Number(cell[1]), ability.name,

@@ -29,13 +29,13 @@ function pointsSystem(name, max, material, withAlpha) {
   if (alpha) geometry.setAttribute('aAlpha', alpha);
   const points = new Points(geometry, material);
   points.name = name; points.frustumCulled = false; points.renderOrder = withAlpha ? 3 : 6;
-  let dirty = false;
+  points.visible = false;
   return {
     store, points, material,
     update(dt, time) {
       store.step(dt);
-      if (!store.alive && !dirty) return;
-      dirty = store.alive > 0;
+      points.visible = store.alive > 0;
+      if (!points.visible) return;
       const p = store.p, c = store.c;
       for (let i = 0; i < max; i++) {
         const j = i * 3;
@@ -52,7 +52,7 @@ function pointsSystem(name, max, material, withAlpha) {
       pos.needsUpdate = col.needsUpdate = size.needsUpdate = shape.needsUpdate = seed.needsUpdate = true;
       if (alpha) alpha.needsUpdate = true;
     },
-    clear() { store.clear(); size.array.fill(0); for (let i = 0; i < max; i++) pos.array[i * 3 + 1] = PARK; pos.needsUpdate = size.needsUpdate = true; dirty = false; },
+    clear() { store.clear(); size.array.fill(0); for (let i = 0; i < max; i++) pos.array[i * 3 + 1] = PARK; pos.needsUpdate = size.needsUpdate = true; points.visible = false; },
     dispose() { points.removeFromParent(); geometry.dispose(); material.dispose(); },
   };
 }
@@ -73,13 +73,14 @@ function streakSystem(max) {
   geometry.setDrawRange(0, 0);
   const material = streakMaterial();
   const mesh = new Mesh(geometry, material);
-  mesh.name = 'FxSparkStreaks'; mesh.frustumCulled = false; mesh.renderOrder = 7;
+  mesh.name = 'FxSparkStreaks'; mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 7;
   const head = new Vector3(), tail = new Vector3(), side = new Vector3(), view = new Vector3(), vel = new Vector3();
   return {
     store, mesh,
     update(dt, time, eye) {
       store.step(dt);
-      if (!store.alive) { geometry.setDrawRange(0, 0); return; }
+      mesh.visible = store.alive > 0;
+      if (!mesh.visible) { geometry.setDrawRange(0, 0); return; }
       let q = 0;
       for (let i = 0; i < max; i++) {
         if (!store.isAlive(i)) continue;
@@ -105,7 +106,7 @@ function streakSystem(max) {
       pos.needsUpdate = col.needsUpdate = true;
       geometry.setDrawRange(0, q * 6);
     },
-    clear() { store.clear(); geometry.setDrawRange(0, 0); },
+    clear() { store.clear(); mesh.visible = false; geometry.setDrawRange(0, 0); },
     dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); },
   };
 }

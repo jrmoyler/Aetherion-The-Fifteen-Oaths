@@ -43,7 +43,7 @@ export function flashMaterial() {
         gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
         ${TAIL}
       }`,
-    transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
   });
 }
 
@@ -65,13 +65,13 @@ export function ringMaterial() {
         float band = exp(-(d * d) / (w * w)) * (d > 0.0 ? 1.0 : 0.4);
         float ang = atan(p.y, p.x);
         float breakup = 0.55 + 0.45 * fxNoise(vec2(ang * 5.0 + uSeed, uFront * 6.0));
-        band *= breakup * smoothstep(1.0, 0.85, r);
+        band *= breakup * (1.0 - smoothstep(0.85, 1.0, r));
         vec3 col = mix(uRim, uCore, pow(band, 4.0) * 0.8) * band * uOpacity * 0.7;
         if (band * uOpacity < 0.003) discard;
         gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
         ${TAIL}
       }`,
-    transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
   });
 }
 
@@ -94,30 +94,30 @@ export function decalMaterial() {
         if (r > 1.0) discard;
         float ang = atan(p.y, p.x);
         float n = fxFbm(p * 3.0 + uSeed);
-        float edge = smoothstep(1.0, 0.55, r + (n - 0.5) * 0.55);
+        float edge = (1.0 - smoothstep(0.55, 1.0, r + (n - 0.5) * 0.55));
         vec3 col = uMain; float a = 0.0; float hot = 0.0;
         int v = int(uVariant + 0.5);
         if (v == 0) {        // scorch: char with cooling ember veins
           col = vec3(0.025, 0.02, 0.018); a = edge * 0.82;
           float veins = pow(1.0 - abs(fxNoise(p * 7.0 + uSeed) * 2.0 - 1.0), 7.0);
-          hot = veins * smoothstep(0.85, 0.0, r) * uHot;
+          hot = veins * (1.0 - smoothstep(0.0, 0.85, r)) * uHot;
         } else if (v == 1) { // frost: radial crystal spikes over a pale bloom
-          float spikes = pow(abs(sin(ang * 7.0 + n * 3.0)), 10.0) * smoothstep(1.0, 0.15, r);
+          float spikes = pow(abs(sin(ang * 7.0 + n * 3.0)), 10.0) * (1.0 - smoothstep(0.15, 1.0, r));
           float sparkle = step(0.985, fxHash(floor(p * 40.0) + uSeed));
           col = mix(uMain, vec3(1.0), 0.45); a = (edge * 0.35 + spikes * 0.55) * edge + sparkle * edge * 0.6;
           hot = sparkle * 0.6 * uHot + spikes * 0.25 * uHot;
         } else if (v == 2) { // wet: dark soaked ground with a lighter rim
           col = vec3(0.015, 0.02, 0.026); a = edge * 0.5 + smoothstep(0.7, 0.95, r) * edge * 0.15;
         } else if (v == 3) { // cracks: radial fractures and a crushed centre
-          float cr = pow(1.0 - abs(sin(ang * 4.5 + n * 4.0 + uSeed)), 26.0) * smoothstep(1.0, 0.25, r);
+          float cr = pow(1.0 - abs(sin(ang * 4.5 + n * 4.0 + uSeed)), 26.0) * (1.0 - smoothstep(0.25, 1.0, r));
           float ring = pow(1.0 - abs(fract(r * 2.6 + n * 0.6) * 2.0 - 1.0), 18.0) * step(r, 0.8);
-          col = vec3(0.03, 0.025, 0.02); a = max(cr, ring * 0.7) * 0.9 + smoothstep(0.4, 0.0, r) * 0.45 * edge;
-          hot = cr * smoothstep(0.6, 0.0, r) * uHot;
+          col = vec3(0.03, 0.025, 0.02); a = max(cr, ring * 0.7) * 0.9 + (1.0 - smoothstep(0.0, 0.4, r)) * 0.45 * edge;
+          hot = cr * (1.0 - smoothstep(0.0, 0.6, r)) * uHot;
         } else if (v == 4) { // glyph: burnt sigil rings and rune ticks
-          float rings = smoothstep(0.03, 0.0, abs(r - 0.86)) + smoothstep(0.02, 0.0, abs(r - 0.68));
+          float rings = (1.0 - smoothstep(0.0, 0.03, abs(r - 0.86))) + (1.0 - smoothstep(0.0, 0.02, abs(r - 0.68)));
           float ticks = step(0.82, fract(ang / 6.2831853 * 24.0 + uSeed)) * step(0.7, r) * step(r, 0.84);
           float poly = cos(3.14159265 / uSides) / cos(mod(ang + uSeed, 6.2831853 / uSides) - 3.14159265 / uSides);
-          float star = smoothstep(0.025, 0.0, abs(r - 0.62 * poly));
+          float star = (1.0 - smoothstep(0.0, 0.025, abs(r - 0.62 * poly)));
           float m = clamp(rings + ticks + star, 0.0, 1.0);
           col = mix(vec3(0.04, 0.035, 0.03), uMain, 0.25); a = m * 0.55 + edge * 0.12;
           hot = m * uHot;
@@ -126,17 +126,17 @@ export function decalMaterial() {
           col = mix(uMain * 0.2, uMain * 0.45, n); a = blot * 0.7;
           hot = blot * 0.3 * uHot;
         } else if (v == 6) { // acid: bubbling caustic puddle
-          float bub = smoothstep(0.08, 0.0, abs(fract(fxNoise(p * 9.0 + uSeed) * 3.0) - 0.5) - 0.42);
+          float bub = (1.0 - smoothstep(0.0, 0.08, abs(fract(fxNoise(p * 9.0 + uSeed) * 3.0) - 0.5) - 0.42));
           col = mix(uMain * 0.12, uMain * 0.3, n); a = edge * 0.45;
           hot = (bub * 0.6 + 0.15) * edge * uHot;
         } else if (v == 7) { // blood: splat with satellite drops
-          float splat = smoothstep(0.62, 0.45, r + (fxNoise(vec2(ang * 3.0, uSeed)) - 0.5) * 0.5);
+          float splat = (1.0 - smoothstep(0.45, 0.62, r + (fxNoise(vec2(ang * 3.0, uSeed)) - 0.5) * 0.5));
           float drops = step(0.9, fxNoise(p * 6.0 + uSeed)) * step(0.5, r);
           col = uMain * 0.28; a = max(splat, drops) * 0.85;
         } else if (v == 8) { // void: stain with motes of starlight
           float stars = step(0.992, fxHash(floor(p * 55.0) + uSeed)) * edge;
           col = vec3(0.012, 0.008, 0.02); a = edge * 0.72;
-          hot = (stars * 1.5 + smoothstep(0.9, 0.6, r) * smoothstep(0.3, 0.6, r) * 0.2) * uHot;
+          hot = (stars * 1.5 + (1.0 - smoothstep(0.6, 0.9, r)) * smoothstep(0.3, 0.6, r) * 0.2) * uHot;
         } else {             // swirl: pressure-scoured streaks
           float s = pow(abs(sin(ang * 3.0 + r * 9.0 + n * 2.0)), 8.0) * edge * smoothstep(0.1, 0.4, r);
           col = mix(uMain, vec3(0.6), 0.5) * 0.35; a = s * 0.4;
@@ -164,7 +164,7 @@ export function sigilMaterial() {
       uniform float uProgress, uTime, uSides, uRunes, uOpacity, uPulse;
       varying vec2 vUv;
       ${NOISE}
-      float line(float d, float w) { return smoothstep(w, 0.0, abs(d)); }
+      float line(float d, float w) { return 1.0 - smoothstep(0.0, max(w, fwidth(d)), abs(d)); }
       void main() {
         vec2 p = vUv * 2.0 - 1.0; float r = length(p);
         if (r > 1.0) discard;
@@ -190,7 +190,7 @@ export function sigilMaterial() {
         gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
         ${TAIL}
       }`,
-    transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
 }
@@ -234,7 +234,7 @@ export function shellMaterial() {
           v = fres * 0.45 + smoothstep(0.55, 0.9, fxFbm(q * 1.5 + vec2(0.0, -uTime * 0.5))) * 0.3 * (0.3 + fres);
         } else if (m == 3) { // heat: licking flame tongues climbing the silhouette
           float tongues = fxFbm(vec2(q.x * 2.0, q.y * 1.2 - uTime * 2.4));
-          v = fres * smoothstep(0.35, 0.8, tongues) * 1.4 * smoothstep(1.0, 0.2, vObj.y);
+          v = fres * smoothstep(0.35, 0.8, tongues) * 1.4 * (1.0 - smoothstep(0.2, 1.0, vObj.y));
         } else if (m == 4) { // wet: thin glossy sheen with running streaks
           float run = smoothstep(0.7, 1.0, fxNoise(vec2(q.x * 6.0, q.y * 0.6 + uTime * 0.8)));
           v = fres * 0.45 + run * fres * 0.6;
@@ -270,10 +270,10 @@ export function distortionMaterial() {
         vec2 offset; float window;
         if (uMode < 0.5) {
           float d = r - uFront;
-          window = exp(-(d * d) / 0.012) * smoothstep(1.0, 0.8, r);
+          window = exp(-(d * d) / 0.012) * (1.0 - smoothstep(0.8, 1.0, r));
           offset = (p / r) * sin(d * 40.0);
         } else {
-          window = smoothstep(1.0, 0.3, r);
+          window = (1.0 - smoothstep(0.3, 1.0, r));
           float nx = fxNoise(vec2(p.x * 4.0, p.y * 3.0 - uTime * 3.0)) - 0.5;
           float ny = fxNoise(vec2(p.x * 4.0 + 7.0, p.y * 3.0 - uTime * 3.5)) - 0.5;
           offset = vec2(nx, ny) * 2.0;
@@ -281,7 +281,7 @@ export function distortionMaterial() {
         if (window < 0.004) discard;
         gl_FragColor = vec4(offset * 0.5 + 0.5, uStrength * window, window);
       }`,
-    transparent: true, depthWrite: false, depthTest: false, blending: NormalBlending, side: DoubleSide, toneMapped: false,
+    transparent: true, forceSinglePass: true, depthWrite: false, depthTest: false, blending: NormalBlending, side: DoubleSide, toneMapped: false,
   });
 }
 
@@ -309,11 +309,11 @@ export function glowPointsMaterial() {
         float r = length(p), m;
         int s = int(vShape + 0.5);
         if (s == 0) m = exp(-r * r * 5.0) * (1.0 - r) + exp(-r * r * 40.0);          // ember / mote
-        else if (s == 1) m = smoothstep(1.0, 0.6, r) * (0.55 + 0.45 * smoothstep(0.6, 0.0, length(p + vec2(0.3, -0.3)))); // droplet
-        else if (s == 2) m = smoothstep(1.0, 0.75, abs(q.x) * 2.6 + abs(q.y));          // shard sliver
-        else if (s == 4) m = smoothstep(1.0, 0.8, length(q * vec2(2.2, 1.0)));          // leaf
-        else if (s == 5) m = smoothstep(0.2, 0.0, abs(r - 0.75)) + exp(-r * r * 30.0) * 0.3; // bubble ring
-        else m = smoothstep(1.0, 0.7, r);
+        else if (s == 1) m = (1.0 - smoothstep(0.6, 1.0, r)) * (0.55 + 0.45 * (1.0 - smoothstep(0.0, 0.6, length(p + vec2(0.3, -0.3))))); // droplet
+        else if (s == 2) m = (1.0 - smoothstep(0.75, 1.0, abs(q.x) * 2.6 + abs(q.y)));          // shard sliver
+        else if (s == 4) m = (1.0 - smoothstep(0.8, 1.0, length(q * vec2(2.2, 1.0))));          // leaf
+        else if (s == 5) m = (1.0 - smoothstep(0.0, 0.2, abs(r - 0.75))) + exp(-r * r * 30.0) * 0.3; // bubble ring
+        else m = (1.0 - smoothstep(0.7, 1.0, r));
         if (r > 1.0 || m < 0.01) discard;
         gl_FragColor = vec4(min(vColor * m, vec3(2.0)), 1.0);
         ${TAIL}
@@ -347,11 +347,11 @@ export function softPointsMaterial() {
         if (vShape > 2.5 && vShape < 3.5) {        // rock chunk: hard faceted silhouette, top-lit
           float ang = atan(p.y, p.x) + vSeed * 6.28;
           float rad = 0.62 + 0.25 * fxNoise(vec2(ang * 1.3, vSeed * 11.0));
-          a = smoothstep(rad + 0.06, rad - 0.02, r);
+          a = 1.0 - smoothstep(rad - 0.02, rad + 0.06, r);
           col *= 0.7 + 0.5 * clamp(-p.y * 0.8 + 0.4, 0.0, 1.0);
         } else {                                  // smoke / dust puff
           float n = fxNoise(p * 2.5 + vSeed * 13.0);
-          a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.5) * 0.75;
+          a = (1.0 - smoothstep(0.15, 1.0, r + (n - 0.5) * 0.5)) * 0.75;
         }
         a *= vAlpha;
         if (a < 0.004) discard;
@@ -379,7 +379,7 @@ export function streakMaterial() {
         gl_FragColor = vec4(min(vColor * m, vec3(2.0)), 1.0);
         ${TAIL}
       }`,
-    transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
   });
 }
 

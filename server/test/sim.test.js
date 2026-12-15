@@ -4,10 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim, sanitizeText } from '../../shared/sim/index.js';
 import { dealDamage, applyStatus, hasStatus, resolveAbility, processDelayed, clearStatuses } from '../../shared/sim/combat.js';
-import { createMob } from '../../shared/sim/mobs.js';
+import { createMob, thinkMob } from '../../shared/sim/mobs.js';
 import { OATHS, CLASSES, xpForLevel, OATH_BY_ID } from '../../shared/oaths.js';
 import { abilityForSlot } from '../../shared/sim/loadout.js';
 import { ABILITIES_BY_OATH, hotbarFor } from '../../shared/abilities.js';
+import { CATALYSTS, MUTATIONS } from '../../shared/matrix.js';
 import { CREATURES } from '../../shared/creatures.js';
 
 const DT = 0.05;
@@ -460,10 +461,10 @@ test('world events and AI adventurers', () => {
 });
 
 
-test('all 423 selectable castables produce their shape effect in every class and loadout slot', () => {
+test('all 607 selectable castables produce their shape effect in every class and loadout slot', () => {
   const sim = mkSim(); const S = sim._S;
   let checks = 0;
-  assert.equal(Object.values(ABILITIES_BY_OATH).flat().length, 423);
+  assert.equal(Object.values(ABILITIES_BY_OATH).flat().length, 607);
   for (const oath of OATHS) for (const cls of ['ninja', 'sorcerer']) {
     const { p } = join(sim, `catalog-${oath.id}-${cls}`, oath.id, cls);
     outside(sim, p);
@@ -493,5 +494,104 @@ test('all 423 selectable castables produce their shape effect in every class and
     }
     S.despawnMob(m); sim.removePlayer(p.id);
   }
-  assert.equal(checks, 4230, '423 castables × two classes × five equip slots');
+  assert.equal(checks, 6070, '607 castables × two classes × five equip slots');
+});
+
+test('all 69 Catalyst contacts and 46 mutations can be triggered solo by equipped skills', () => {
+  const sim = mkSim();
+  const S = sim._S;
+  const contacts = new Set(), mutations = new Set();
+  S.ev = e => {
+    if (e.type !== 'hit') return;
+    for (const [id, catalog, seen] of [[e.catalyst, CATALYSTS, contacts], [e.mutation, MUTATIONS, mutations]]) {
+      if (!id) continue;
+      assert.ok(e.rx.split(' · ').includes(catalog.get(id).name));
+      seen.add(id);
+    }
+  };
+  for (const [oath, list] of Object.entries(ABILITIES_BY_OATH)) {
+    const { p } = join(sim, 'matrix-' + oath, oath, 'sorcerer');
+    outside(sim, p);
+    const m = dummy(sim, p, 'reef-serpent', 1, 1);
+    m.mhp = m.hp = 100000;
+    p.tgt = m.id;
+    for (const school of new Set(list.filter(a => a.family).map(a => a.school))) {
+      const equipped = hotbarFor(oath, p.cls, ['weave','worldshape','systemic','signature','convergence']
+        .map(f => list.find(a => a.school === school && a.family === f).id));
+      function cast(slot) {
+        const ab = equipped[slot];
+        resolveAbility(S, p, ab, slot, { x:m.x, z:m.z }, { x:1, z:0 }, m);
+        for (let step = 0; step < 15; step++) {
+          S.t += 50;
+          processDelayed(S);
+          for (const pet of p.pets) thinkMob(S, pet, .05);
+        }
+      }
+      for (const sequence of [[3,4],[1,5],[2,5]]) {
+        S.delayed.length = 0;
+        for (const pet of [...p.pets]) S.despawnMob(pet);
+        p.pets.length = 0;
+        clearStatuses(p); clearStatuses(m);
+        m.x = p.x + 1; m.z = p.z; S.grid.move(m);
+        for (const slot of sequence) cast(slot);
+      }
+    }
+    S.despawnMob(m); sim.removePlayer(p.id);
+  }
+  assert.equal(CATALYSTS.size, 69);
+  assert.equal(MUTATIONS.size, 46);
+  assert.deepEqual(contacts, new Set(CATALYSTS.keys()));
+  assert.deepEqual(mutations, new Set(MUTATIONS.keys()));
+});
+
+test('a counter only returns one direct hit and a stance pulses every third attack', () => {
+  const sim = mkSim();
+  const S = sim._S;
+  const { p } = join(sim);
+  outside(sim, p);
+  p.invuln = false;
+  const m = dummy(sim, p, 'reef-serpent', 1, 1);
+  m.mhp = m.hp = 100000;
+  function cast(family) {
+    const entry = ABILITIES_BY_OATH[p.oath].find(a => a.family === family);
+    resolveAbility(S, p, abilityForSlot(p.oath, p.cls, 1, entry.id), 1);
+  }
+  cast('counter');
+  dealDamage(S, m, p, 10, null, 'test', { dot:true });
+  assert.ok(hasStatus(p, 'counter'));
+  dealDamage(S, m, p, 10, null, 'test');
+  assert.equal(hasStatus(p, 'counter'), null);
+  dealDamage(S, m, p, 10, null, 'test');
+  assert.equal(S.delayed.length, 1);
+  processDelayed(S);
+  assert.ok(m.hp < m.mhp);
+  cast('stance');
+  for (let i = 1; i <= 3; i++) {
+    resolveAbility(S, p, p.hotbar[0], 0, null, null, m);
+    assert.equal(S.delayed.length, i === 3 ? 1 : 0);
+  }
+});
+
+test('a primed combo tells the player its name, grants a shield and expires after four seconds', () => {
+  const sim = mkSim();
+  const S = sim._S;
+  const { p } = join(sim, 'primer', 'oath-01');
+  outside(sim, p);
+  const m = dummy(sim, p);
+  m.hp = m.mhp = 5000;
+  const hits = [];
+  S.ev = e => { if (e.type === 'hit') hits.push(e); };
+  const strike = family => {
+    const a = ABILITIES_BY_OATH[p.oath].find(a => a.family === family);
+    dealDamage(S, p, m, 40, a.element, a.id, { noStatus:true });
+    return hits.at(-1);
+  };
+  assert.equal(strike('weave').primed, 'Kiln Rib');
+  S.t += 4000;
+  assert.equal(strike('convergence').rx, undefined);
+  assert.equal(hasStatus(p, 'shield'), null);
+  strike('weave');
+  S.t += 3999;
+  assert.equal(strike('convergence').rx, 'Kiln Rib');
+  assert.equal(hasStatus(p, 'shield').pool, 10);
 });

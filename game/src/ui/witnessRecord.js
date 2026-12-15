@@ -4,6 +4,13 @@ export function witnessRecord(you) {
   if (!['evidence', 'relief'].includes(decision)) return null;
   const aid = decision === 'relief';
   if (you.campaignComplete) return {
+    kicker: 'Campaign complete · Oathbound',
+    title: 'Two Hands on the Glass',
+    body: aid
+      ? 'We closed the breach together. The last wagon driver keeps the second seal. When the bell calls, someone on the road will always have a say.'
+      : 'We closed the breach together. Both accounts now hang at every crossing. No keeper can open the ward alone, and anyone can read why.',
+  };
+  if (you.actOneComplete) return {
     kicker: 'Act I complete · A Second Witness',
     title: aid ? 'The Names on the Wagon' : 'The Second Record',
     body: aid

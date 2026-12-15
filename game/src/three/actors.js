@@ -30,8 +30,8 @@ function createActors(ctx) {
   const cleanup = [];
   const on = (event, fn) => { const off = ctx.bus.on(event, fn); if (typeof off === 'function') cleanup.push(off); };
   const scene = ctx.scene;
-  // Gameplay animation pauses with the local world. Network interpolation
-  // and entity expiry below deliberately stay on the snapshot wall clock.
+  // Animation, interpolation and entity expiry share the local Story clock.
+  // Online play continues to follow elapsed time.
   const actionTime = () => (ctx.gameplayNow?.() ?? performance.now()) / 1000;
   scene.metadata = { ...(scene.metadata ?? {}), quality: ctx.quality?.name };
   const caps = CAPS[ctx.quality?.name] ?? CAPS.high;
@@ -223,7 +223,7 @@ function createActors(ctx) {
     const a = entities.get(id);
     if (!a) return;
     if (immediate) return finalize(a);
-    a.fadeDir = -1; a.goneAt = performance.now() / 1000;
+    a.fadeDir = -1; a.goneAt = actionTime();
   }
   function finalize(a) {
     entities.delete(a.id);
@@ -302,7 +302,7 @@ function createActors(ctx) {
   }
   on('net:snap', (snap) => {
     if (!snap?.ents) return;
-    const now = performance.now() / 1000;
+    const now = actionTime();
     let t = now;
     if (Number.isFinite(snap.time)) {
       const st = snap.time / 1000, est = now - st;
@@ -527,7 +527,7 @@ function createActors(ctx) {
   // --------------------------------------------------------------- frame update
   function update(dt) {
     if (disposed) return;
-    const now = performance.now() / 1000;
+    const now = actionTime();
     const rt = now - INTERP_DELAY, animationNow = actionTime();
     if (controller) controller.update(dt);
     if (!ctx.cinematicActive) orbit.update(dt);

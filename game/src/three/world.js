@@ -114,7 +114,7 @@ export async function initWorld(ctx){
     for(let i=0;i<count;i++){
       const px=ix*TILE+seed(ix*971+i,iz*43)*TILE,pz=iz*TILE+seed(ix*103+i,iz*239)*TILE;
       const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz),d=Math.hypot(px-o.center[0],pz-o.center[1]);
-      if(s.h<4||s.road<9||d<150)continue;
+      if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150)continue;
       const r=seed(i+17,ix*357+iz),scale=.7+r*.9;
       if(r<.20){rocks.push({biome:o.biome,x:px,y:s.h+scale*.25,z:pz,sx:scale*1.9,sy:scale*1.1,sz:scale*1.5,turn:r*9,shade:.8+seed(i+3,ix+iz*7)*.4});continue;}
       // How thickly each realm is wooded, as the share of candidate spots that grow a tree.
@@ -126,11 +126,27 @@ export async function initWorld(ctx){
     }
     function sampleCover() {
       const cover = [];
+      const offLimits = (s,x,z) => s.h<=waterLevelAt(x,z)+.4||s.road<=6||s.plaza>=.1||s.lava>.1;
       for(let i=0;i<(low?220:medium?500:900);i++){
         const px=ix*TILE+seed(i+892,iz+ix*39)*TILE,pz=iz*TILE+seed(i+352,ix+iz*61)*TILE;const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz);
-        if(s.h<=waterLevelAt(px,pz)+.4||s.road<=6||s.plaza>=.1||s.lava>.1)continue;
+        if(offLimits(s,px,pz))continue;
         const r=seed(i,ix+iz),index=flora.chooseCover(o.biome,seed(i+5,ix*3+iz*11),seed(i+9,ix*13+iz*5));if(index==null)continue;
-        cover.push({biome:o.biome,index,x:px,y:s.h-.03,z:pz,scale:1.1+r*.9,turn:r*7});
+        if (index !== 'herb') {
+          cover.push({biome:o.biome,index,x:px,y:s.h-.03,z:pz,scale:1.1+r*.9,turn:r*7});
+          continue;
+        }
+        // Place rooted stands instead of isolated flowers. Each stem follows
+        // its actual ground height and stays off the road and out of lava.
+        cover.push({biome:o.biome,index:0,x:px,y:s.h-.03,z:pz,scale:.85+r*.48,turn:r*8});
+        const stems = flora.standSize(o.biome, r);
+        for (let j = 0; j < stems; j++) {
+          const angle = 6.28*r + j*2.4, spread = .34*Math.sqrt(j);
+          const x = px+Math.cos(angle)*spread, z = pz+Math.sin(angle)*spread;
+          const soil = j ? sampleTerrain(x,z,{}) : s;
+          if (j && (offLimits(soil,x,z) || Math.abs(soil.h-s.h)>.45)) continue;
+          const shade = seed(313*i+j,ix-iz*11);
+          cover.push({biome:o.biome,index,x,y:soil.h-.03,z,scale:.95+.55*shade,turn:angle,colour:flora.tint(o.biome,.88+.38*shade)});
+        }
       }
       return cover;
     }
@@ -229,6 +245,7 @@ export async function initWorld(ctx){
     const playerPosition=player?.position ?? player?.root?.position;
     const cameraPosition=ctx.camera?.position;
     const target=playerPosition ?? cameraPosition;
+    flora.update(playerPosition,ctx.actors?.orbit?.reducedMotion);
     if(playerPosition||(!cell&&target))focus(target.x,target.z);
     updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
     // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.

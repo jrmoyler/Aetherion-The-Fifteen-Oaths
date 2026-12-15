@@ -36,8 +36,11 @@ const falls = (precip) => !!precip && precip.kind !== 'none' && ((precip.base ??
  */
 export function weatherInputs(kind, intensity, settings) {
   const k = Math.max(0, Math.min(1, intensity || 0)), world = settings?.precip;
-  if (kind === 'storm') return { rainK: k, fogK: 1, precip: world?.kind === 'none' ? {} : null };
-  if (kind === 'rain') return { rainK: k * .65, fogK: 1, precip: world?.kind === 'none' ? {} : world ? { ...world, lightning: false } : { lightning: false } };
+  // Some source worlds explicitly disable rain streaks. A passing front
+  // overrides that detail without converting the world's ambient motes to snow.
+  if (kind === 'rain' || kind === 'storm') {
+    return { rainK: k * (kind === 'storm' ? 1 : .65), fogK: 1, precip: { rainLines: true, lightning: kind === 'storm' } };
+  }
   if (kind === 'snow') return { rainK: k * .5, fogK: 1, precip: { ...(world?.kind === 'snow' && falls(world) ? world : SNOW), rainLines: false, lightning: false } };
   if (kind === 'ash') return { rainK: k * .3, fogK: 1, precip: { ...(world?.kind === 'ash' ? world : ASH), rainLines: false, lightning: false } };
   if (kind === 'fog' || kind === 'mist') return { rainK: 0, fogK: 1 + k * 3, precip: null };
@@ -97,7 +100,7 @@ export function initRealmSky(ctx, sky) {
   }
 
   /** direction: unit vector to the sun. weather: { kind, intensity }. biome: the realm biome under the player. */
-  function update(dt, direction, weather, biome) {
+  function update(dt, direction, weather, biome, wind) {
     if (biome && biome !== biomeNow) enter(biome);
     if (!settings) return;
     const ease = 1 - Math.exp(-dt / 4);
@@ -109,7 +112,23 @@ export function initRealmSky(ctx, sky) {
 
     activeDef.ground = settings.ground;
     const el = Math.asin(Math.max(-1, Math.min(1, direction.y)));
+    const cloudDrift = B.CL.uWind.value, dx = cloudDrift.x, dz = cloudDrift.y;
+    if (ctx.actors?.orbit?.reducedMotion && wx.precip?.lightning) active.precip = { ...wx.precip, lightning: false };
     env = B.update({ sky, sun: cloudSun, hemi: cloudHemi, S, Q, active, activeDef, dt, sunDir: direction, el, rainK: wx.rainK, fogK: wx.fogK });
+    if (wind) {
+      // Density is sampled at p + uWind, hence the minus sign. The cloud
+      // deck runs faster than ground level, especially during squalls.
+      const aloft = dt * (2.4 + wx.rainK * 3);
+      cloudDrift.set(dx - wind.x * aloft, dz - wind.z * aloft);
+      if (B.rain.visible) {
+        // 28 m/s fall speed, 1.4 m streaks. Shear around the eye so a
+        // gust changes the angle without shifting the entire rain field.
+        const sx = (.15 / 1.4) - wind.x / 28, sz = -wind.z / 28;
+        B.rain.matrixAutoUpdate = false;
+        B.rain.matrix.set(1,sx,0,-sx*S.pos.y, 0,1,0,0, 0,sz,1,-sz*S.pos.y, 0,0,0,1);
+        B.rain.matrixWorldNeedsUpdate = true;
+      }
+    }
     hemi.intensity *= 1 + S.flash * 4;   // lightning lifts the game's sky light too, for a fifth of a second
 
     B.moon.position.copy(S.pos).addScaledVector(B.moonDir, 8000 * reach);

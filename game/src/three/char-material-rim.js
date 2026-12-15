@@ -27,8 +27,10 @@ export const RIM_GLSL = /* glsl */`
   float side = clamp(dot(normal, cmRimDir) * .55 + .45, 0., 1.);
   float up = clamp(normal.y * .5 + .65, 0., 1.);
   // Soft sky bounce preserves dark cloth under a backlit key.
-  reflectedLight.indirectDiffuse += cmRimColor * (.035 + .24 * diffuseColor.rgb) * up;
-  reflectedLight.directDiffuse += cmRimColor * fres * side * up * (diffuseColor.rgb * .5 + .55);
+  float darkCloth = 1. - smoothstep(.015, .15, dot(diffuseColor.rgb, vec3(.21,.72,.07)));
+  vec3 fill = max(cmRimColor, vec3(.22,.23,.26));
+  reflectedLight.indirectDiffuse += fill * (.035 + .24 * diffuseColor.rgb + .062 * darkCloth) * up;
+  reflectedLight.directDiffuse += cmRimColor * fres * side * up * (diffuseColor.rgb * .5 + .55 + darkCloth * .52);
 }
 `;
 

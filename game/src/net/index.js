@@ -14,7 +14,7 @@
 // net:snap carries complete EntityState objects for all entities in the interest radius. Hydrated entity
 // objects are stable (mutated in place across snapshots) until the entity appears in `gone`.
 const PAUSED_MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery']);
-import { PROTOCOL_VERSION } from '@shared/protocol.js';
+import { PROTOCOL_VERSION, TICK_HZ } from '@shared/protocol.js';
 import { createLocalServer } from './localServer.js';
 import { createSocialStore } from './social.js';
 
@@ -28,6 +28,8 @@ const LS = {
 
 export async function init(ctx) {
   const { bus } = ctx;
+  const frameDriven = ctx.frameDrivenStory === true;
+  let storyEpoch = 0, sentTicks = 0;
   const params = ctx.params ?? new URLSearchParams(globalThis.location?.search ?? '');
   const forceOffline = params.get('offline') === '1' || globalThis.location?.protocol === 'file:';
   const forceOnline = !forceOffline && (params.has('server') || params.get('offline') === '0');
@@ -102,6 +104,7 @@ export async function init(ctx) {
       }
       case 'welcome': {
         if (state.mode === 'offline') { state.localTime = m.serverTime; state.localStamp = performance.now(); }
+        if (frameDriven && state.mode === 'offline') storyEpoch = m.serverTime - ctx.clock.time * 1000;
         state.selfId = m.id; state.welcome = m; state.you = m.you; token = m.token;
         LS.set(tokenKey(), m.token);
         ents.clear();
@@ -211,7 +214,7 @@ export async function init(ctx) {
   function warmOffline() {
     if (!localPromise) {
       const bots = Number(params.get('bots') ?? 0);
-      localPromise = createLocalServer({ seed: Number(params.get('seed') ?? 15015), bots: Number.isFinite(bots) ? bots : 0, onBatch: (batch) => { for (const m of batch) onMessage(m); } });
+      localPromise = createLocalServer({ frameDriven, seed: Number(params.get('seed') ?? 15015), bots: Number.isFinite(bots) ? bots : 0, onBatch: (batch) => { for (const m of batch) onMessage(m); } });
       localPromise.catch(() => {});
     }
     return localPromise;
@@ -222,6 +225,7 @@ export async function init(ctx) {
     local = await warmOffline();
     state.transport = local.kind;
     token = null;
+    sentTicks = 0;
     local.send(hello());
   }
 
@@ -266,7 +270,15 @@ export async function init(ctx) {
       local?.send({ t: '__pause', paused: next });
       bus.emit('game:paused', { paused: next, mode: state.mode });
     },
-    serverTime: () => state.mode === 'offline' && state.localTime !== null
+    advanceStory() {
+      if (!frameDriven || state.mode !== 'offline' || !local || state.paused || !state.connected) return;
+      const target = Math.floor(ctx.clock.time * TICK_HZ + 1e-8);
+      // Main limits delta to one tick. Ignore time before joining or after a stall.
+      if (target > sentTicks) { sentTicks = target; local.send({t:'__step'}); }
+    },
+    serverTime: () => frameDriven && state.mode === 'offline' && storyEpoch
+      ? storyEpoch + ctx.clock.time * 1000
+      : state.mode === 'offline' && state.localTime !== null
       ? state.localTime + (state.paused ? 0 : performance.now() - state.localStamp)
       : Date.now() + state.offset,
     /** Social state mirror (see net/social.js): party, invites, duel, trade, pvp flag, war zones. */

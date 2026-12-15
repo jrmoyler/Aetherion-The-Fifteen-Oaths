@@ -6,12 +6,17 @@ registerHooks({ resolve(specifier, context, nextResolve) { if (specifier.startsW
 const { ABILITIES_BY_OATH } = await import('../../../shared/abilities.js');
 const { TECHNIQUE_CELLS } = await import('./technique-tiles.js');
 const { ABILITY_TILES, abilityIcon, equipmentTile } = await import('./painted-icons.js');
-test('the 150 painted castables keep their atlas cell; all 273 additional techniques have distinct raster cells', () => {
-  const added = new Set(); const cells = new Set(); const techniques = new Set();
+test('all 607 techniques have distinct atlas cells', () => {
+  const sigils = new Set(); const added = new Set(); const cells = new Set(); const techniques = new Set();
   for (const [oath, abilities] of Object.entries(ABILITIES_BY_OATH)) {
     for (const a of abilities) {
       const tile = ABILITY_TILES[a.id], html = abilityIcon(a);
       assert.ok(!html.includes('<svg'), 'no inline svg in the HUD');
+      if (html.includes('matrix-sigils.webp')) {
+        assert.ok(a.sigil >= 0 && a.sigil < 184 && !sigils.has(a.sigil), a.id);
+        sigils.add(a.sigil);
+        continue;
+      }
       if (/shot-atlas|elemental-atelier/.test(html)) {
         const key=html.match(/background-image:.*?background-position:[^;]+/)[0];
         assert.ok(!added.has(key),a.id);
@@ -27,8 +32,8 @@ test('the 150 painted castables keep their atlas cell; all 273 additional techni
       assert.ok(html.includes('ability-atlas.webp'));
     }
   }
-  assert.equal(added.size,144); assert.equal(cells.size,150); assert.equal(techniques.size,129);
-  for (const filename of ['shot-atlas.webp','../assets/ability-source/elemental-atelier.webp','ability-atlas.webp','equipment-atlas.webp','technique-atlas.webp','covenant-seals.webp','covenant-standards.webp','realm-vistas.webp']) assert.ok(existsSync(new URL(`../../public/ui/${filename}`, import.meta.url)));
+  assert.equal(sigils.size, 184); assert.equal(added.size,144); assert.equal(cells.size,150); assert.equal(techniques.size,129);
+  for (const filename of ['matrix-sigils.webp','shot-atlas.webp','../assets/ability-source/elemental-atelier.webp','ability-atlas.webp','equipment-atlas.webp','technique-atlas.webp','covenant-seals.webp','covenant-standards.webp','realm-vistas.webp']) assert.ok(existsSync(new URL(`../../public/ui/${filename}`, import.meta.url)));
 });
 test('equipment art distinguishes consumables and common armor/weapon categories', () => {
   assert.notEqual(equipmentTile('Health potion'),equipmentTile('Mana potion'));

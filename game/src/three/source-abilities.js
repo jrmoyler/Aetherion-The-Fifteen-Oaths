@@ -17,7 +17,6 @@ import { buildAmethystRig } from '../../../runtime/ability-matrix/packs/casting/
 import { buildTomeRig } from '../../../runtime/ability-matrix/packs/casting/src/assets/TomeRig.js';
 import { buildReliquaryRig } from '../../../runtime/ability-matrix/packs/casting/src/assets/ReliquaryRig.js';
 import { buildSerpentGeometry } from '../../../runtime/ability-matrix/packs/linear-extended/src/assets/SerpentGeometry.js';
-import { zoneWindup } from './combat-trails.js';
 import { createSourceBoostAuras } from './source-boost-aura.js';
 import { createSourceTargetReactions } from './source-targets.js';
 import { ABILITIES_BY_OATH } from '../../../shared/abilities.generated.js';
@@ -120,7 +119,24 @@ export async function createSourceAbilities(ctx) {
 
   function targetsAt(floor){
     const targetProxy=actor=>targetReactions.proxy(actor,floor);
+    let last = -1;
+    const slots = [];
     return {
+      // Standalone Matrix expansions enumerate DummyField slots. Expose the
+      // same body proxies that line/area reactions use, never live entities.
+      get slots() {
+        if (last === elapsed) return slots;
+        last = elapsed;
+        const actors = ctx.actors?.entities ?? ctx.actors?.mobs ?? ctx.actors?.all ?? [];
+        let n = 0;
+        for (const actor of actors instanceof Map ? actors.values() : Array.isArray(actors) ? actors : []) {
+          if (actor.kind !== 'mob' || !actor.position || actor.alive === false || actor.disposed) continue;
+          const slot = slots[n++] ??= {};
+          slot.dummy = targetProxy(actor);
+        }
+        slots.length = n;
+        return slots;
+      },
       findTargets(x,z,range,out=[]) {
         out.length=0;
         const actors = ctx.actors?.entities ?? ctx.actors?.mobs ?? ctx.actors?.all ?? [];
@@ -133,25 +149,30 @@ export async function createSourceAbilities(ctx) {
   }
   let shots, loadingShots, disposed=false;
   function shotHandle(ab,pack,id,origin,direction,distance,opts) {
-    let stopped=false, runtime, instance, delay=opts.castTime??opts.ant??0;
+    let stopped=false, runtime, instance, fallback, delay=opts.castTime??opts.ant??0;
     const token={};
     const floor=Math.round((opts.target?.y??origin.y)*100)/100;
-    const windup=delay;
-    const marker=zoneWindup(root,ctx.world,origin.clone().addScaledVector(direction,distance).setY(floor),ab.radius||5,ab.accent);
+    function recover(error) {
+      if (stopped || fallback) return;
+      console.warn('[vfx] Shot renderer unavailable, using elemental zone', ab.id, error);
+      fallback = opts.onShotUnavailable?.(Math.max(0, delay));
+      if (!fallback) h.stop();
+    }
     function launch(){
-      if(stopped||!runtime||instance||delay>0)return;
-      marker.dispose();
-      instance=runtime.cast(id,origin.clone().setY(0),direction,distance);
-      ownership.set(instance,token);
+      if(stopped||!runtime||instance||fallback||delay>0)return;
+      try {
+        instance=runtime.cast(id,origin.clone().setY(0),direction,distance);
+        ownership.set(instance,token);
+      } catch (error) { recover(error); }
     }
     const h={sourceId:ab.id,sourcePack:pack,
       get instance(){return instance;},
-      get done(){return stopped||!!instance&&(ownership.get(instance)!==token||!instance.isActive);},
-      advance(dt){delay-=dt;if(!instance&&windup>0)marker.update(Math.min(1,1-delay/windup));launch();if(h.done)h.stop();},
+      get done(){return stopped || fallback?.done || !!instance && (ownership.get(instance)!==token || !instance.isActive);},
+      advance(dt){delay-=dt;launch();if(h.done)h.stop();},
       stop(){
         if(stopped)return;
-        stopped=true;handles.delete(h);
-        if(!instance){marker.dispose();return;}
+        stopped=true;handles.delete(h);fallback?.stop();
+        if(!instance)return;
         if(ownership.get(instance)!==token)return;
         const index=runtime.active.indexOf(instance);
         if(index>=0){runtime.active.splice(index,1);instance.destroy();runtime.manager.pools.get(id).release(instance);}
@@ -162,8 +183,11 @@ export async function createSourceAbilities(ctx) {
       if(disposed){layer.dispose();return null;}
       return shots=layer;
     });
-    h.ready=loadingShots.then(layer=>!stopped&&layer?.session(pack,floor)).then(r=>{runtime=r;launch();})
-      .catch(error=>{h.stop();console.error('Matrix shot failed',ab.id,error);});
+    h.ready=loadingShots.then(layer=>!stopped&&layer?.session(pack,floor)).then(r=>{
+      if (stopped) return;
+      if (!r) { recover(new Error('Shot stage retired while loading')); return; }
+      runtime=r;launch();
+    }).catch(recover);
     return h;
   }
 
@@ -193,6 +217,10 @@ export async function createSourceAbilities(ctx) {
     };
     const targets = targetsAt(floor);
     const context = { scene: group, camera, environment, particles, decals, bursts, fissures, lights: localLights, shake, flash, models, dummies: targets };
+    // Select the pack's built-in standalone presentation. Without a bridge
+    // Vigil, Mass Weft and other expansions suppress their own geometry.
+    // No live combat binding is provided. The server still resolves all hits.
+    if (pack === 'sandbox') context.expansionCombat = { enabled: () => false, bind: () => null };
     const manager = new m.AbilityManager(context);
     if (pack === 'sandbox') for (const entry of expansion.values()) manager.register(entry.ID, entry.Ability);
     const value = { key, pack, floor, group, context, manager, particles, decals, bursts, fissures, touched: elapsed, buffs: new Set(), seen: new Set() };
@@ -223,21 +251,28 @@ export async function createSourceAbilities(ctx) {
     const token={};
     const [catalog,id] = ab.id.split('/'), pack=ALIASES[catalog]??catalog;
     const origin=position(opts.pos??opts.caster?.position), target=position(opts.target??origin);
-    const direction=target.clone().sub(origin).setY(0); const distance=direction.length();
-    if(distance<.001) direction.set(opts.dir?.x??0,0,opts.dir?.z??1); direction.normalize();
-    if(pack.startsWith("vfx-shots"))return shotHandle(ab,pack,id,origin,direction,distance,opts);
-    const s=sessionFor(pack,origin.y); s.seen.add(id); s.touched=elapsed;
-    let instance, releaseAura, stopped=false, delay=Math.max(0,opts.castTime??opts.ant??0);
-    const windupDuration = delay;
-    let marker = delay > 0 && ab.shape === 'zone' && ab.radius > 0
-      ? zoneWindup(root, ctx.world, target, ab.radius, ab.accent) : null;
-    function clearMarker() {
-      marker?.dispose();
-      marker = null;
+    const level = ctx.world?.waterLevelAt?.(origin.x, origin.z);
+    if (Number.isFinite(level) && origin.y < level) origin.y = level + .13;
+    const direction=target.clone().sub(origin).setY(0); const aimed=direction.length();
+    if (ab.shape === 'line' && Math.hypot(opts.dir?.x,opts.dir?.z) > .001) {
+      direction.set(opts.dir.x,0,opts.dir.z);
+    } else if (aimed < .001) direction.set(opts.dir?.x ?? 0, 0, opts.dir?.z ?? 1);
+    if (direction.lengthSq() < 1e-8) direction.set(0,0,1);
+    direction.normalize();
+    // Sweeps keep travelling past the first locked enemy. A ground cast
+    // underfoot must never jump forward to maximum range. Matrix classes
+    // require at least 10 cm of travel, so back up their start if necessary.
+    let distance = aimed || ab.range || 4;
+    if (ab.shape === 'line' && ab.range > 0) distance = ab.range;
+    if (ab.shape === 'zone') {
+      distance = Math.max(.1, aimed);
+      if (aimed < .1) origin.copy(target).addScaledVector(direction, -distance);
     }
+    if(pack.startsWith("vfx-shots"))return shotHandle(ab,pack,id,origin,direction,distance,opts);
+    const s=sessionFor(pack,ab.shape === 'zone' ? target.y : origin.y); s.seen.add(id); s.touched=elapsed;
+    let instance, releaseAura, stopped=false, delay=Math.max(0,opts.castTime??opts.ant??0);
     const isBuff=pack==='linear-ext' && BUFFS[id];
     const spawn=()=>{
-      clearMarker();
       if(isBuff) {
         const Type=modules[pack][BUFFS[id]];
         instance=new Type({...s.context,character:characterProxy(opts.caster,s.floor)});
@@ -245,7 +280,7 @@ export async function createSourceAbilities(ctx) {
         releaseAura=boostAuras.claim(opts.caster,token,instance,modules[pack].settings[id]);
       } else {
         s.context.character=characterProxy(opts.caster,s.floor);
-        instance=s.manager.cast(origin.clone().setY(origin.y-s.floor),direction,Math.max(.1,distance||ab.range||4),expansion.get(ab.id)?.ID??id);
+        instance=s.manager.cast(origin.clone().setY(origin.y-s.floor),direction,Math.max(.1,distance),expansion.get(ab.id)?.ID??id);
         if(!instance) throw new Error(`Original source class missing for ${ab.id}`);
         instance.ctx={...s.context};
       }
@@ -253,8 +288,8 @@ export async function createSourceAbilities(ctx) {
     };
     const handle={ sourceId:ab.id, sourcePack:pack, sessionKey:s.key,
       get instance(){return instance;}, get done(){return stopped || !!instance && (ownership.get(instance)!==token || (isBuff ? !instance.active : !instance.isActive));},
-      stop(){if(stopped)return;stopped=true;clearMarker();handles.delete(handle);if(!instance || ownership.get(instance)!==token)return;if(isBuff){releaseAura?.();instance.cancel();instance.dispose();s.buffs.delete(instance);}else{const index=s.manager.active.indexOf(instance);if(index>=0){s.manager.active.splice(index,1);instance.destroy();s.manager.pools.get(expansion.get(ab.id)?.ID??id)?.release(instance);}}},
-      advance(dt){if(stopped)return;if(!instance){delay-=dt;if(delay<=0)spawn();else marker?.update(1-delay/windupDuration);}if(isBuff&&instance)instance.update(dt);if(handle.done)handle.stop();},
+      stop(){if(stopped)return;stopped=true;handles.delete(handle);if(!instance || ownership.get(instance)!==token)return;if(isBuff){releaseAura?.();instance.cancel();instance.dispose();s.buffs.delete(instance);}else{const index=s.manager.active.indexOf(instance);if(index>=0){s.manager.active.splice(index,1);instance.destroy();s.manager.pools.get(expansion.get(ab.id)?.ID??id)?.release(instance);}}},
+      advance(dt){if(stopped)return;if(!instance){delay-=dt;if(delay<=0)spawn();}if(isBuff&&instance)instance.update(dt);if(handle.done)handle.stop();},
     };
     handles.add(handle); if(delay===0)spawn();
     return handle;

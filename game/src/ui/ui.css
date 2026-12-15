@@ -853,3 +853,34 @@
   #ui:not(.is-touch) .ae-castbar { bottom: calc(105px + var(--sab)); }
   #ui:not(.is-touch) .ae-interact { bottom: calc(110px + var(--sab)); }
 }
+
+/* Compact keyboard layout for portrait and split-screen windows. */
+@media (max-width: 760px) {
+  #ui:not(.is-touch) :is(.ae-compass, .ae-region-chip) { display: none; }
+}
+@media (max-width: 600px) {
+  #ui:not(.is-touch) .ae-unit--player {
+    width: min(250px, calc(100vw - 156px));
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: 6px;
+  }
+  #ui:not(.is-touch) .ae-unit--player .ae-portrait { width: 44px; height: 44px; }
+  #ui:not(.is-touch) .ae-unit--player .ae-unit__name small { display: none; }
+  #ui:not(.is-touch) .ae-minimap { width: 130px; }
+  #ui:not(.is-touch) .ae-unit--target {
+    top: calc(var(--sat) + 70px); left: calc(var(--sal) + var(--gut)); transform: none;
+    width: min(250px, calc(100vw - 156px)); grid-template-columns: minmax(0, 1fr);
+  }
+  #ui:not(.is-touch) .ae-unit--target .ae-portrait { display:none; }
+  #ui:not(.is-touch):has(.ae-unit--target:not([hidden])) .ae-story-objective { top: calc(var(--sat) + 136px); }
+  #ui:not(.is-touch) .ae-hotrow { gap: 4px; }
+  #ui:not(.is-touch) :is(.ae-hotbar, .ae-belt) { gap: 3px; }
+  #ui:not(.is-touch) .ae-hotbar .sep { display: none; }
+  #ui:not(.is-touch) .ae-belt { padding-left: 4px; }
+  #ui:not(.is-touch) .ae-hotrow .ae-slot { width: min(44px, calc((100vw - 58px) / 8)); }
+  #ui:not(.is-touch) .ae-xpbar { min-width: 0; }
+  #ui:not(.is-touch) .ae-command-dock { left: auto; right: var(--gut); transform: none; gap: 1px; }
+  #ui:not(.is-touch) .ae-command { padding-inline: 4px; }
+  #ui:not(.is-touch) .ae-chat__open { padding-inline: 7px; }
+  #ui:not(.is-touch) .ae-chat__open span { display: none; }
+}

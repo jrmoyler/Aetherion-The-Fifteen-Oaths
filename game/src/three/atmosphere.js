@@ -6,6 +6,8 @@ import { regionAt, OATH_BY_ID } from '@shared/oaths.js';
 import { realmAir } from './realmAir.js';
 import { updateCelestialKey, solarDirection } from './celestial-light.js';
 import { realmMood, hexRGB } from './cinematic-profile.js';
+import { windAt } from '@shared/environment.js';
+import { realmWeather } from './realmWeather.js';
 import { initRealmSky } from './realmSky.js';
 import { gradeSkyShader, skyGradeUniforms } from './sky-grade.js';
 
@@ -59,6 +61,7 @@ export function initAtmosphere(ctx){
   // An explicit ?time= pins the clock: the simulation's hour (sent with every snapshot) no longer overrides it.
   const pinned=ctx.params?.has?.('time')&&Number.isFinite(initialHour);
   if(bus?.on){offs.push(bus.on('net:snap',snap=>{if(!pinned&&Number.isFinite(snap?.timeOfDay))setTimeOfDay(snap.timeOfDay);}));offs.push(bus.on('net:welcome',welcome=>{if(!pinned&&Number.isFinite(welcome?.world?.timeOfDay))setTimeOfDay(welcome.world.timeOfDay);if(Number.isFinite(welcome?.world?.daySeconds)&&welcome.world.daySeconds>0)daySeconds=welcome.world.daySeconds;}));}
+  const wind = {};
   let weatherClock=0,windClock=0,airDensity=1,airDensityGoal=1,airRegion='';const airTint=new THREE.Color(1,1,1),airGoal=new THREE.Color(1,1,1);
   function update(dt){if(disposed)return;const elapsed=clamp(dt||0,0,.25);time+=elapsed;hour=wrapHour(hour+elapsed*24/daySeconds*scale);
     // Each realm breathes the air of its Biome Triad world and wears its own mood; crossing a border eases from one to the next.
@@ -89,10 +92,34 @@ export function initAtmosphere(ctx){
       grade.shadowTint.value=night>.5?[.1,.14,.26]:gradeCol.shadow[0];grade.lightTint.value=gradeCol.light[0];grade.split.value=.55+twilight*.2;}
     if(!realmSky){u.turbidity.value=3.8+intensity*6;u.mieCoefficient.value=.006+intensity*.008;}
     const p=ctx.actors?.player?.root?.position||ctx.camera?.position;
-    if(p){points.position.copy(p);sky.position.copy(ctx.camera?.position ?? p);{const here=regionAt(p.x,p.z);if(here.id!==airRegion){const first=!airRegion;airRegion=here.id;setMood(here.biome,first);const air=realmAir(here.biome);airGoal.setRGB(air.tint[0],air.tint[1],air.tint[2]);airDensityGoal=air.density;if(first){airTint.copy(airGoal);airDensity=airDensityGoal;}}}weatherClock+=elapsed;if(!manualWeather&&weatherClock>.8){weatherClock=0;const region=regionAt(p.x,p.z);if(region.id!==lastRegion){lastRegion=region.id;const weather={glacial:['snow',.65],marsh:['mist',.4],volcanic:['ash',.35],alpine:['snow',.2]}[region.biome]||['clear',0];applyWeather(...weather);}}
-      if(realmSky){points.visible=false;realmSky.update(elapsed,direction,{kind,intensity},regionAt(p.x,p.z).biome);}}
-    const gust=Math.sin(time*.27)*.5+Math.sin(time*.79)*.2;precipitation.uniforms.time.value=time;precipitation.uniforms.gust.value=gust;
-    if(ctx.world?.wind)ctx.world.wind.gust=gust;windClock+=elapsed;if(windClock>=1){windClock=0;bus?.emit('world:wind',{gust,speed:2.5+gust+intensity*3,direction:{x:.8,z:.6}});}
+    if (!p) return;
+    points.position.copy(p); sky.position.copy(ctx.camera?.position ?? p);
+    const here = regionAt(p.x, p.z);
+    if (here.id !== airRegion) {
+      const first = !airRegion; airRegion = here.id; setMood(here.biome, first);
+      const air = realmAir(here.biome);
+      airGoal.setRGB(...air.tint); airDensityGoal = air.density;
+      if (first) { airTint.copy(airGoal); airDensity = airDensityGoal; }
+    }
+    weatherClock += elapsed;
+    if (!manualWeather && (weatherClock > .8 || here.id !== lastRegion)) {
+      weatherClock = 0; lastRegion = here.id;
+      const [next, amount] = realmWeather(here.biome, hour);
+      if (next !== kind || Math.abs(amount - intensity) > .012) applyWeather(next, amount);
+    }
+    windAt(p.x, p.z, ctx.clock?.time ?? time, wind);
+    const speed = Math.hypot(wind.x, wind.z), gust = clamp((speed - 3.1) / 3, -1, 1);
+    if (realmSky) {
+      points.visible = false;
+      realmSky.update(elapsed, direction, { kind, intensity }, here.biome, wind);
+    }
+    precipitation.uniforms.time.value = time; precipitation.uniforms.gust.value = gust;
+    if (ctx.world?.wind) Object.assign(ctx.world.wind, { gust, ...wind });
+    windClock += elapsed;
+    if (windClock >= 1) {
+      windClock = 0;
+      bus?.emit('world:wind', { gust, speed, direction: { x: wind.x / speed, z: wind.z / speed } });
+    }
   }
   const stop=ctx.addUpdate?.(update,45);update(0);
   const wx=ctx.params?.get?.('weather');if(wx){const[k,a]=wx.split(',');setWeather(k,a==null?1:Number(a));}

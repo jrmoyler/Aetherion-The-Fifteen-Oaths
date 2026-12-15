@@ -13,6 +13,9 @@ let frame=0,auto=false,vfx,selected=0;
 // ?audit=1: deterministic stepping for tools/qa/effects-render-audit.mjs (no free-running loop).
 const AUDIT=new URLSearchParams(location.search).has('audit');window.__reviewReport=report;
 if(AUDIT){document.querySelector('main').style.display='none';}
+const STILL = AUDIT && new URLSearchParams(location.search).has('still');
+$('progress').max = abilities.length;
+$('auto').textContent = 'Auto review all ' + abilities.length;
 function error(value){const message=String(value?.message??value);report.errors.push({ability:abilities[selected]?.id,message});$('errors').textContent=report.errors.map(e=>`${e.ability}: ${e.message}`).join('\n');$('error-count').textContent=report.errors.length;}
 addEventListener('error',e=>error(e.error??e.message));addEventListener('unhandledrejection',e=>error(e.reason));
 const originalError=console.error.bind(console);console.error=(...args)=>{originalError(...args);error(args.join(' '));};
@@ -37,13 +40,13 @@ async function loadSourceDummy(){
   const fbx=await new FBXLoader(manager).loadAsync(sourceDummyUrl);
   const skin=new THREE.MeshStandardMaterial({name:'Dummy',color:'#a2a19c',roughness:.62,metalness:.12,side:THREE.DoubleSide});
   fbx.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(()=>skin):skin;}if(o.isBone)actor.body.sockets[o.name.replace(/^mixamorig:?/i,'')]=o;});
-  if(fbx.animations?.[0]){dummyMixer=new THREE.AnimationMixer(fbx);dummyMixer.clipAction(fbx.animations[0]).play();dummyMixer.update(0);updates.push(dt=>dummyMixer.update(dt));}
+  if(!STILL && fbx.animations?.[0]){dummyMixer=new THREE.AnimationMixer(fbx);dummyMixer.clipAction(fbx.animations[0]).play();dummyMixer.update(0);updates.push(dt=>dummyMixer.update(dt));}
   const height=1.85,box=new THREE.Box3();fbx.updateMatrixWorld(true);box.setFromObject(fbx,true);
   const scale=height/Math.max(.001,box.max.y-box.min.y);fbx.scale.setScalar(scale);fbx.updateMatrixWorld(true);box.setFromObject(fbx,true);
   const c=box.getCenter(new THREE.Vector3());fbx.position.set(-c.x,-box.min.y,-c.z);
   dummy.clear();dummy.add(fbx);actor.body.height=height;
   const casterBody=cloneSkinned(fbx);const casterSkin=skin.clone();casterSkin.color.set('#6f7480');casterBody.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=casterSkin;}});
-  if(fbx.animations?.[0]){const mixer=new THREE.AnimationMixer(casterBody);mixer.clipAction(fbx.animations[0]).play();updates.push(dt=>mixer.update(dt));}
+  if(!STILL && fbx.animations?.[0]){const mixer=new THREE.AnimationMixer(casterBody);mixer.clipAction(fbx.animations[0]).play();updates.push(dt=>mixer.update(dt));}
   casterRoot.add(casterBody);
 }
 
@@ -53,20 +56,35 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 let previous=performance.now();function tick(dt,draw=true){for(const update of updates)update(dt);controls.update();if(draw)post.render(dt,vfx?.renderPasses);frame++;}
 if(!AUDIT)renderer.setAnimationLoop(now=>{const dt=Math.min(.1,(now-previous)/1000);previous=now;tick(dt);});
 function frames(count){return new Promise((resolve,reject)=>{const start=frame,deadline=performance.now()+20000;function poll(){if(frame>=start+count)return resolve();if(performance.now()>deadline)return reject(Error('Renderer frames stalled'));requestAnimationFrame(poll);}poll();});}
-async function cast(){vfx.stopAll();const ab=abilities[selected];$('identity').textContent=`${ab.id} · ${ab.name}`;const start=performance.now(),before=report.errors.length;try{const handle=vfx.castEffect(ab,{caster,pos:new THREE.Vector3(0,0,8),target:new THREE.Vector3(0,0,0),element:ab.element});await handle?.ready;if(!handle?.instance)throw Error("Missing cast instance");await frames(4);const row={id:ab.id,sourceId:handle?.sourceId,sourcePack:handle?.sourcePack,elapsedMs:Math.round(performance.now()-start),frame,errors:report.errors.length-before};report.casts.push(row);if(row.sourceId!==ab.id)throw Error('Source identity mismatch');$('identity').textContent=`${row.sourceId} · ${row.sourcePack} · rendered frame ${frame}`;$('status').textContent=`Rendered ${selected+1}/${abilities.length}: ${ab.name}`;}catch(e){error(e);$('status').textContent=`Failed ${ab.id}: ${e.message}`;}}
+async function cast(){vfx.stopAll();const ab=abilities[selected];$('identity').textContent=`${ab.id} · ${ab.name}`;const start=performance.now(),before=report.errors.length;try{const handle=vfx.castEffect(ab,{caster,pos:new THREE.Vector3(0,0,8),target:new THREE.Vector3(0,0,0),element:ab.element});await handle?.ready;if(!handle || (!ab.family && !handle.instance))throw Error("Missing cast instance");await frames(4);const row={id:ab.id,sourceId:handle?.sourceId,sourcePack:handle?.sourcePack,elapsedMs:Math.round(performance.now()-start),frame,errors:report.errors.length-before};report.casts.push(row);if(row.sourceId!==ab.id)throw Error('Source identity mismatch');$('identity').textContent=`${row.sourceId} · ${row.sourcePack} · rendered frame ${frame}`;$('status').textContent=`Rendered ${selected+1}/${abilities.length}: ${ab.name}`;}catch(e){error(e);$('status').textContent=`Failed ${ab.id}: ${e.message}`;}}
 for(const ab of abilities){const option=document.createElement('option');option.value=ab.id;option.textContent=`${ab.name} — ${ab.id}`;$('ability').append(option);}
 $('ability').onchange=()=>{selected=$('ability').selectedIndex;};$('cast').onclick=()=>cast();$('next').onclick=()=>{selected=(selected+1)%abilities.length;$('ability').selectedIndex=selected;cast();};$('stop').onclick=()=>{auto=false;vfx.stopAll();$('status').textContent='Stopped';};
 $('auto').onclick=async()=>{if(auto)return;auto=true;report.casts=[];$('auto').disabled=true;$('cast').disabled=true;try{for(selected=0;selected<abilities.length&&auto;selected++){$('ability').selectedIndex=selected;await cast();await new Promise(r=>setTimeout(r,1800));$('progress').value=selected+1;}if(auto)$('status').textContent=`Review complete: ${report.casts.length}/${abilities.length} casts; ${report.errors.length} render errors.`;}catch(e){error(e);}finally{auto=false;selected=Math.min(selected,abilities.length-1);$('auto').disabled=false;$('cast').disabled=false;}};
 $('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='aetherion-source-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
-try{ctx.sourceEnvironmentTexture=await new RGBELoader().loadAsync(sourceEnvironmentUrl);ctx.sourceEnvironmentTexture.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(ctx.sourceEnvironmentTexture).texture;scene.environmentIntensity=.5;pmrem.dispose();try{await loadSourceDummy();}catch(e){console.warn('Source dummy unavailable, keeping capsule:',e.message);}vfx=await initVFX(ctx);report.sourceModels=vfx.sourceStats.models;report.packs=vfx.sourceStats.loadedPacks;report.postprocessing=post.enabled;for(const id of ['ability','cast','next','auto','stop'])$(id).disabled=false;$('status').textContent=`Ready: ${abilities.length} source abilities, ${report.sourceModels.length} summon models, HDR ${post.enabled?'enabled':'unavailable'}.`;if(AUDIT)exposeAudit();else await cast();}catch(e){error(e);$('status').textContent=`Asset loading failed: ${e.message}`;}
+try{ctx.sourceEnvironmentTexture=await new RGBELoader().loadAsync(sourceEnvironmentUrl);ctx.sourceEnvironmentTexture.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(ctx.sourceEnvironmentTexture).texture;scene.environmentIntensity=.5;pmrem.dispose();try{await loadSourceDummy();}catch(e){console.warn('Source dummy unavailable, keeping capsule:',e.message);}vfx=await initVFX(ctx);report.sourceModels=vfx.sourceStats.models;report.packs=vfx.sourceStats.loadedPacks;report.postprocessing=post.enabled;for(const id of ['ability','cast','next','auto','stop'])$(id).disabled=false;$('status').textContent=`Ready: ${abilities.length} abilities, ${report.sourceModels.length} summon models, HDR ${post.enabled?'enabled':'unavailable'}.`;if(AUDIT)exposeAudit();else await cast();}catch(e){error(e);$('status').textContent=`Asset loading failed: ${e.message}`;}
 
 // Audit API: cast by id, advance simulated time at a fixed step (rendering every Nth step), and
 // read back the frame synchronously after a render (no preserveDrawingBuffer needed).
 function exposeAudit(){
   const canvas=renderer.domElement;
+  const readback = document.createElement('canvas');
+  const pixels = readback.getContext('2d', {willReadFrequently:true});
   // Closer framing than the interactive default so caster (z=8) and target (origin) both fill the frame.
   camera.position.set(9,6.5,15);controls.target.set(0,1.4,3.6);controls.update();
   window.__review={report,ids:abilities.map(a=>a.id),post:post.enabled,scene,camera,renderer,THREE,
+    rawPixels(){
+      tick(0,false);
+      renderer.setRenderTarget(null);
+      renderer.render(scene,camera);
+      if (readback.width !== canvas.width || readback.height !== canvas.height) {
+        readback.width = canvas.width;
+        readback.height = canvas.height;
+      }
+      pixels.drawImage(canvas,0,0);
+      const layer=document.querySelector('canvas.gpu-layer');
+      if(layer) pixels.drawImage(layer,0,0,readback.width,readback.height);
+      return pixels.getImageData(0,0,readback.width,readback.height).data;
+    },
     rawCapture(){renderer.setRenderTarget(null);renderer.render(scene,camera);return canvas.toDataURL();},
     reset(){vfx.stopAll();for(let i=0;i<3;i++)tick(1/60,false);},
     async cast(id){selected=abilities.findIndex(a=>a.id===id);const ab=abilities[selected];const before=report.errors.length;let handle=null;

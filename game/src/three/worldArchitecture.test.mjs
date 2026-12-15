@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 // winding, scale, shader-program reuse, and missing walkable surfaces.
 test('fifteen native Three cities preserve finite geometry and collision metadata',async()=>{
  const root=fileURLToPath(new URL('../../',import.meta.url));
- const server=await createServer({root,server:{middlewareMode:true}});
+ const server=await createServer({root,server:{middlewareMode:true},optimizeDeps:{noDiscovery:true,include:[]}});
  try {
   const {buildSanctuaries}=await server.ssrLoadModule('/src/three/worldArchitecture.js');
   const {CollisionWorld}=await server.ssrLoadModule('/src/core/collision.js');

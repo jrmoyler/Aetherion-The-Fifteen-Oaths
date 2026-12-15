@@ -48,6 +48,8 @@ export const STATUSES = {
   regen: { kind: 'hot' },
   empower: { kind: 'empower' },
   invuln: { kind: 'invuln' },
+  stance: { kind: 'stance' },
+  counter: { kind: 'counter' },
   combat: { kind: 'none' },
 };
 

@@ -3,6 +3,11 @@ import { objectiveGuidance, routedWaypoint, storyHeading, trackedObjective } fro
 import './story-hud.css';
 
 function hintFor(quest, device, near) {
+  if (quest.chapter === 'The Counterseal' && quest.storyStep === 1 && !near) return 'Open the map and select your home shrine to travel.';
+  if (quest.chapter === 'No Single Witness' && quest.kind === 'kill') {
+    if (!near) return 'Equip your strongest gear and check your potions.';
+    if (quest.storyStep === 3) return 'Dodge the marked ground. Clear each summoned attacker.';
+  }
   if (quest.kind === 'kill') {
     if (!near) return 'Follow the gold marker. Ready your attack.';
     if (device === 'touch') return 'Tap Target, then Attack. Use Dodge to evade.';

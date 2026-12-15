@@ -1,3 +1,5 @@
+import { reliefAsset } from './reliefAsset.js';
+import { abilityChunks } from './abilityChunks.js';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
@@ -7,8 +9,10 @@ export default defineConfig({
   cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
   resolve: { dedupe: ['three'], alias: { 'lil-gui': 'three/addons/libs/lil-gui.module.min.js', '@shared': fileURLToPath(new URL('../shared', import.meta.url)) } },
   server: { fs: { allow: ['..'] }, proxy: { '/ws': { target: 'ws://localhost:8787', ws: true } } },
-  build: { rollupOptions: { input: { game: fileURLToPath(new URL('./index.html', import.meta.url)), review: fileURLToPath(new URL('./review.html', import.meta.url)) } }, target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 6000, assetsInlineLimit: 0 },
+  build: { rollupOptions: { output: { onlyExplicitManualChunks: true, manualChunks: abilityChunks }, input: { game: fileURLToPath(new URL('./index.html', import.meta.url)), review: fileURLToPath(new URL('./review.html', import.meta.url)) } }, target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 3500, assetsInlineLimit: 0 },
+  worker: { format: "es", plugins: () => [reliefAsset()] },
   plugins: [
+    reliefAsset(true),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,

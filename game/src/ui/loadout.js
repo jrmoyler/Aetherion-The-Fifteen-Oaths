@@ -6,7 +6,7 @@ import { describe, schoolLabel } from './abilityView.js';
 /** Draft edits never replace the live kit until the server acknowledges them. */
 export function createLoadout(ui) {
   const title = h('h3', null, 'Shape your covenant');
-  const intro = h('p', null, 'Equip five distinct techniques from your Oath. The final slot becomes your ultimate. Your basic attack stays available. Leave combat and wait for cooldowns before equipping. Pick a slot, then choose from the grimoire below.');
+  const intro = h('p', null, 'Equip five distinct techniques from your Oath. The final slot becomes your ultimate. Your basic attack stays available. Leave combat and wait for cooldowns before equipping. Pick a slot, then choose from the grimoire below. For a combo, open with Weave or Worldshape and land a different technique from that school within 4 seconds.');
   const rows = h('div', { class: 'ae-loadout__slots' });
   const status = h('p', { role: 'status', 'aria-live': 'polite', class: 'ae-loadout__status' });
   const apply = h('button', { type: 'button', class: 'ae-btn ae-btn--primary' }, 'Equip techniques');
@@ -15,7 +15,11 @@ export function createLoadout(ui) {
   const el = h('section', { class: 'ae-loadout ae-scroll', hidden: true }, title, intro, rows, h('div', { class: 'ae-loadout__actions' }, apply, reset), status, grimoire);
   let draft = [], signature = '', pending = false, timeout, activeSlot = 0;
   // Techniques grouped the way the Ability Matrix sorts them: by school, with the Matrix Expansion casts last.
-  const groupOf = (a) => a.id.startsWith('matrix-expansion/') ? 'Matrix Expansion' : schoolLabel(a) || 'Techniques';
+  function groupOf(a) {
+    if (a.family) return schoolLabel(a) + (a.kind === 'foundry' ? ' · Foundry' : ' · Mechanics');
+    return a.id.startsWith('matrix-expansion/') ? 'Matrix Expansion' : schoolLabel(a) || 'Techniques';
+  }
+  const techniqueName = a => a.family ? a.name + ' · ' + a.family[0].toUpperCase() + a.family.slice(1) : a.name;
   function grouped(catalog) {
     const groups = new Map();
     for (const a of catalog) { const g = groupOf(a); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(a); }
@@ -38,7 +42,7 @@ export function createLoadout(ui) {
         const slot = draft.indexOf(a.id);
         const tile = h('button', { type: 'button', class: 'ae-grimoire__tile', title: `${a.name} — ${describe(a, c.cls)}`, 'aria-pressed': String(slot === activeSlot), disabled: pending, 'data-equipped': slot >= 0 ? String(slot) : null },
           h('span', { class: 'ae-grimoire__icon', html: abilityIcon(a, c.cls) }),
-          h('span', { class: 'ae-grimoire__name' }, a.name),
+          h('span', { class: 'ae-grimoire__name' }, techniqueName(a)),
           slot >= 0 ? h('span', { class: 'ae-grimoire__badge' }, slot === 4 ? 'R' : String(slot + 2)) : null);
         tile.onclick = () => assign(activeSlot, a.id);
         grid.append(tile);
@@ -64,7 +68,7 @@ export function createLoadout(ui) {
       const select = h('select', { id: `ae-loadout-${i}`, disabled: pending });
       for (const [name, list] of grouped(catalog)) {
         const group = h('optgroup', { label: name });
-        for (const a of list) group.append(h('option', { value: a.id }, a.name));
+        for (const a of list) group.append(h('option', { value: a.id }, techniqueName(a)));
         select.append(group);
       }
       select.value = id;

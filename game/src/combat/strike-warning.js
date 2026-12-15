@@ -1,3 +1,4 @@
+import { combatFloor } from './surface.js';
 // The simulation locks this sector in world coordinates when the creature plants its feet.
 // Terrain samples keep the rim visible on banks and roads. A brighter fill sweeps out from the
 // creature as the wind-up runs, so the moment the sweep reaches the rim is the moment the blow lands;
@@ -52,7 +53,7 @@ export function createStrikeWarnings(ctx, groundY) {
   });
   let displayed = null;
   // Use walkable ground on bridges and plazas rather than burying the cue below the deck.
-  const floor = (x, z, y) => ctx.world?.groundAt?.(x, z, y) ?? groundY(x, z, y);
+  const floor = (x, z, y) => combatFloor(ctx.world,x,z,y) ?? groundY(x, z, y);
   function clear(id) {
     const warning = active.get(id);
     if (!warning) return;

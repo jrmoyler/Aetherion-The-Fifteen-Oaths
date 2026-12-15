@@ -1,5 +1,7 @@
 // Combat resolution: ability shapes, damage math, element reactions, statuses, threat.
 // Functions take the simulation instance `S` (see index.js) as their first argument.
+import { ABILITY_BY_ID } from '../abilities.js';
+import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
 import { pvpHostile, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
@@ -76,7 +78,7 @@ export function removeStatus(S, dst, id) {
   if (i >= 0) { dst.st.splice(i, 1); dst.fxVer++; }
 }
 
-export function clearStatuses(dst) { if (dst.st.length) { dst.st.length = 0; dst.fxVer++; } }
+export function clearStatuses(dst) { dst.imprint = null; if (dst.st.length) { dst.st.length = 0; dst.fxVer++; } }
 
 /** Per tick: DoT/HoT ticks and expiry for every entity carrying statuses. */
 export function tickStatuses(S) {
@@ -112,11 +114,93 @@ export function heal(S, src, dst, amount) {
 /** Credit owner for pets (kill credit / xp / quests). */
 export const creditOf = (S, e) => (e && e.own ? S.ents.get(e.own) ?? null : e);
 
+// One four-second imprint per victim. A Systemic cast carries its own second
+// material for solo play. Weave and Worldshape prime the other two pairs.
+// Follow-up pulses cannot seed a contact, proc another pulse, or chain counters.
+function matrixContact(S, src, dst, ab, base) {
+  const school = ab.school;
+  const prior = dst.imprint?.until > S.t ? dst.imprint : null;
+  const other = prior?.school === school && prior.id !== ab.id && prior.primer
+    ? prior.primer : ab.secondary ?? prior?.school;
+  const catalystKey = other && school + '/' + other;
+  const contact = catalystKey && CATALYSTS.get(catalystKey);
+  const marked = prior && prior.id !== ab.id;
+  const mutationKey = ab.family === 'systemic' ? school + '/intrinsic'
+    : ab.family === 'signature' && marked ? school + '/reactive' : null;
+  const mutation = mutationKey && MUTATIONS.get(mutationKey);
+  dst.imprint = { school, id: ab.id, primer: ab.primer, until: S.t + 4000 };
+  let factor = 1;
+  const push = (distance) => {
+    if (dst.k !== 'm' || dst.role === 'boss') return;
+    const dx = dst.x - src.x, dz = dst.z - src.z, length = Math.hypot(dx, dz) || 1;
+    S.pushEnt(dst, distance * dx / length, distance * dz / length);
+  };
+  if (contact) {
+    const m = contact.magnitude;
+    switch (contact.effect) {
+      case 'damage': factor += m; break;
+      case 'shield': {
+        applyStatus(S, src, 'shield', 2, m, src);
+        const shield = hasStatus(src, 'shield');
+        if (shield) shield.pool = Math.max(shield.pool || 0, Math.round(base * m));
+        break;
+      }
+      case 'status': applyStatus(S, dst, 'slow', 2, m, src); break;
+      case 'interruption': applyStatus(S, dst, 'stun', .5, 1, src); break;
+      case 'displacement': push(m * 5); break;
+    }
+  }
+  if (ab.family === 'worldshape') applyStatus(S, dst, 'slow', 1.3, .3, src);
+  const detonate = ab.family === 'convergence' && marked;
+  if (detonate) factor += .3;
+  if (mutation) {
+    const echo = (r, max, scale) => schedule(S, .35, {
+      kind:'area', src:src.id, team:src.team, x:dst.x, z:dst.z, r, max,
+      amount:base * scale, element:ab.element, ability:ab.id, opts:{ followup:true, noStatus:true, noCrit:true },
+    });
+    switch (mutation.family) {
+      case 'delivery-metamorphosis': echo(3, 4, .2); break;
+      case 'morphogenesis': applyStatus(S, dst, 'root', .8, 1, src); break;
+      case 'recursive-manifestation': echo(1.6, 2, .3); break;
+      case 'bifurcation': echo(5, 3, .18); break;
+      case 'adaptive-persistence': applyStatus(S, src, 'regen', 3, 0, src, Math.ceil(base * .08)); break;
+      case 'absorption': heal(S, src, src, base * .25); break;
+      case 'reversal': push(-1.2); break;
+      case 'kinetic-adaptation': push(1.5); break;
+      case 'phase-shift': applyStatus(S, src, 'haste', 2, .2, src); break;
+      case 'transmutation': applyStatus(S, dst, 'sunder', 3, .25, src); break;
+      case 'fusion': echo(3.5, 4, .15); break;
+      case 'degradation': applyStatus(S, dst, 'weaken', 3, .15, src); break;
+      case 'resonant-evolution': applyStatus(S, src, 'empower', 3, .15, src); break;
+      case 'targeting-adaptation': applyStatus(S, dst, 'expose', 3, .1, src); break;
+      case 'ascension': factor += .3; break;
+    }
+  }
+  const name = contact && mutation ? contact.name + ' · ' + mutation.name : contact?.name ?? mutation?.name;
+  return { factor, name: name ?? (detonate ? 'Convergence +30%' : ''),
+    catalyst:contact && catalystKey, mutation:mutation && mutationKey };
+}
+
 export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (!dst || !dst.alive || dst.invuln) return 0;
   if (src && !hostile(src, dst)) return 0;
   let mul = 1;
-  let rx = null;
+  let rx = null, matrix = null;
+  const direct = src?.alive && !opts.dot && !opts.followup;
+  const guard = direct && hasStatus(dst, 'counter');
+  if (guard && guard.until > S.t) {
+    removeStatus(S, dst, 'counter');
+    mul *= 1 - guard.mag;
+    schedule(S, 0, { kind:'hit', src:dst.id, team:dst.team, dst:src.id, amount:guard.power,
+      ability:guard.ability, element:guard.element, opts:{ followup:true, retaliation:true } });
+  }
+  if (opts.domain && src?.alive) applyStatus(S, dst, 'slow', 1.3, .3, src);
+  const contactAbility = direct && ABILITY_BY_ID[abilityId === 'pet/strike' ? src.model : abilityId];
+  if (contactAbility?.school) {
+    const result = matrixContact(S, src, dst, contactAbility, base);
+    mul *= result.factor;
+    matrix = result; rx = result.name;
+  }
   const opening = dst.counterOpening;
   const counter = opening && src?.id === opening.player && S.t < opening.until && !opts.dot;
   if (counter) {
@@ -124,18 +208,20 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     dst.counterOpening = null;
   }
   if (src) {
+    const stance = hasStatus(src, 'stance');
+    if (stance && stance.until > S.t) mul *= 1 + stance.mag;
     const emp = hasStatus(src, 'empower'); if (emp) mul *= 1 + emp.mag;
     const wk = hasStatus(src, 'weaken'); if (wk) mul *= 1 - wk.mag;
     if (!opts.raw) mul *= src.pow ?? src.stats?.power ?? 1;
   }
   if (element && dst.element) mul *= 1 + (ELEMENT_MOD[element]?.[dst.element] ?? 0);
   if (element === 'storm' && S.world?.storm && S.regionOf(dst.x, dst.z) === S.world.storm) mul *= 1.2;
-  if (element && !opts.dot) {
+  if (element && !opts.dot && !opts.followup) {
     for (const r of REACTIONS) {
       if (r.el !== element) continue;
       const s = hasStatus(dst, r.on);
       if (!s) continue;
-      mul *= r.mul; rx = r.name;
+      mul *= r.mul; rx ||= r.name;
       if (r.consume) removeStatus(S, dst, r.on);
       if (r.then) applyStatus(S, dst, r.then[0], r.then[1], 1, src);
       break;
@@ -179,9 +265,13 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     }
   }
   const hit = { type: 'hit', src: src?.id ?? null, dst: dst.id, ability: abilityId, amount, crit, element: element ?? null, x: Math.round(dst.x * 100) / 100, y: Math.round((dst.y + (dst.headY ?? 1.6)) * 100) / 100, z: Math.round(dst.z * 100) / 100 };
-  if (counter) hit.counter = true;
+  if (counter || opts.retaliation) hit.counter = true;
+  if (contactAbility?.primedName) hit.primed = contactAbility.primedName;
   if (absorbed) hit.absorbed = absorbed;
+  // Names are not unique (Holy has two different Absolution effects).
   if (rx) hit.rx = rx;
+  if (matrix?.catalyst) hit.catalyst = matrix.catalyst;
+  if (matrix?.mutation) hit.mutation = matrix.mutation;
   if (opts.dot) hit.dot = true;
   S.ev(hit, dst.x, dst.z);
   S.stats.hits++;
@@ -338,7 +428,9 @@ export function processDelayed(S) {
     if (it.kind === 'bolt' && !dropped && stepBolt(S, it, src)) continue;
     d[i] = d[d.length - 1]; d.pop();
     if (dropped || it.kind === 'bolt') continue;
-    if (it.kind === 'hit') {
+    if (it.kind === 'volley') {
+      if (src?.alive) launchBolt(S, it.bolt);
+    } else if (it.kind === 'hit') {
       const dst = S.ents.get(it.dst);
       if (!dst?.alive) continue;
       if (it.strike) {
@@ -407,6 +499,18 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   const ult = slot === 5;
   const range = ab.range ?? 10;
 
+  const stance = hasStatus(c, 'stance');
+  if (stance && stance.until > S.t && ab.family !== 'stance' && ++stance.beat % 3 === 0) {
+    schedule(S, 0, { kind:'area', src:c.id, team:c.team, x:c.x, z:c.z, r:4,
+      amount:stance.power, element:stance.element, ability:stance.ability, max:6 });
+  }
+  const repeat = ab.family === 'weave' ? 3 : ab.family === 'worldshape' ? 4 : ab.repeat ?? 1;
+  const interval = ab.interval ?? 1;
+  // Multiple strikes share the slot budget. Later pulses have a small reward
+  // for keeping the target inside the area and cannot chain status effects.
+  const portion = repeat === 1 ? base : base * 1.25 / repeat;
+  const followup = { followup:true, noStatus:true, noCrit:true };
+
   if (shape === 'melee') {
     const R = range + 0.8;
     const list = hostilesNear(S, c, c.x, c.z, R + 2);
@@ -426,12 +530,16 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
     const lock = target && target.alive && hostile(c, target) && Math.hypot(target.x - c.x, target.z - c.z) <= range + 6 ? target : null;
     // A locked bolt flies a little past its target so it can chase a short step; a free shot flies its range.
     const left = lock ? Math.min(range + 6, Math.hypot(lock.x - c.x, lock.z - c.z) + 6) : range;
-    launchBolt(S, {
+    const bolt = {
       src: c.id, team: c.team, x: c.x, z: c.z, dx: d.x, dz: d.z, speed, left,
-      r: ab.radius ?? 0.6, amount: base, element: el, ability: ab.id,
+      r: ab.radius ?? 0.6, amount: portion, element: el, ability: ab.id,
       home: lock?.id ?? null, lock: lock?.id ?? null, only: lock?.id ?? null, turn: BOLT_TURN.player,
       opts: { statusMul: ab.kind === 'basic' ? 0.5 : 1 },
+    };
+    for (let i = 1; i < repeat; i++) schedule(S, interval * i, {
+      kind:'volley', src:c.id, team:c.team, bolt:{ ...bolt, opts:followup },
     });
+    launchBolt(S, bolt);
   } else if (shape === 'line') {
     const len = range, r = Math.max(0.8, ab.radius ?? 1);
     const ex = c.x + d.x * len, ez = c.z + d.z * len;
@@ -441,7 +549,8 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
       const rr = r + (e.radius ?? 0.5);
       if (segDist2(e.x, e.z, c.x, c.z, ex, ez) > rr * rr) continue;
       const t = Math.max(0, (e.x - c.x) * d.x + (e.z - c.z) * d.z);
-      schedule(S, ab.speed ? Math.min(1, t / ab.speed) : 0, { kind: 'hit', src: c.id, team: c.team, dst: e.id, amount: base, element: el, ability: ab.id, corridor: { x: c.x, z: c.z, ex, ez, radius: r } });
+      for (let i = 0; i < repeat; i++) schedule(S, i * interval + (ab.speed ? Math.min(1, t / ab.speed) : 0), {
+        kind: 'hit', src: c.id, team: c.team, dst: e.id, opts: i ? followup : undefined, amount: portion, element: el, ability: ab.id, corridor: { x: c.x, z: c.z, ex, ez, radius: r } });
       if (++n >= 8) break;
     }
   } else if (shape === 'zone') {
@@ -452,15 +561,27 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
     aim = { x: px, y: S.groundY(px, pz), z: pz };
     const r = Math.max(1.5, ab.radius ?? 3);
     const delay = ab.speed ? Math.min(1, Math.min(l, range) / ab.speed) : 0.25;
-    schedule(S, delay, { kind: 'area', src: c.id, team: c.team, x: px, z: pz, r, amount: base, element: el, ability: ab.id, max: 12 });
-    if (ult) schedule(S, delay + 1, { kind: 'zonetick', src: c.id, team: c.team, x: px, z: pz, r, amount: base * 0.3, element: el, ability: ab.id, left: 3, opts: { noCrit: true, statusMul: 0.6 } });
+    for (let i = 0; i < repeat; i++) schedule(S, delay + i * interval, {
+      kind: 'area', src: c.id, team: c.team, x: px, z: pz, r, opts: i ? { ...followup, domain:ab.family === 'worldshape' } : undefined, amount: portion, element: el, ability: ab.id, max: 12 });
+    if (ult) schedule(S, delay + 1, { kind: 'zonetick', src: c.id, team: c.team, x: px, z: pz, r, amount: base * 0.3, element: el, ability: ab.id, left: 3, opts: { noCrit: true, statusMul: 0.6, followup: !!ab.family } });
   } else if (shape === 'self') {
-    const buffs = SELF_BUFF[el] ?? SELF_BUFF.default;
-    for (const [id, dur, mag] of buffs) {
-      applyStatus(S, c, id, dur, mag, c, id === 'regen' ? Math.max(1, Math.round(c.mhp * mag)) : 0);
-      if (id === 'shield') { const s = hasStatus(c, 'shield'); if (s) s.pool = Math.round(c.mhp * mag + base); }
+    if (ab.family === 'stance' || ab.family === 'counter') {
+      const guard = ab.family === 'counter';
+      applyStatus(S, c, ab.family, guard ? 2 : 8, guard ? .5 : .12, c);
+      Object.assign(hasStatus(c, ab.family), {
+        beat:0, element:el, ability:ab.id, power:Math.round((ult ? 95 : [32,40,52,64][slot-1]) * (guard ? 1 : .55)),
+      });
+    } else if (ab.healing) {
+      heal(S, c, c, c.mhp * (ult ? .16 : .08));
+      applyStatus(S, c, 'regen', 3, 0, c, Math.max(1, Math.round(c.mhp * .02)));
+    } else {
+      const buffs = SELF_BUFF[el] ?? SELF_BUFF.default;
+      for (const [id, dur, mag] of buffs) {
+        applyStatus(S, c, id, dur, mag, c, id === 'regen' ? Math.max(1, Math.round(c.mhp * mag)) : 0);
+        if (id === 'shield') { const s = hasStatus(c, 'shield'); if (s) s.pool = Math.round(c.mhp * mag + base); }
+      }
+      if (base > 0) schedule(S, 0.1, { kind: 'area', src: c.id, team: c.team, x: c.x, z: c.z, r: Math.max(4, ab.radius || 0), amount: base * 0.5, element: el, ability: ab.id, max: 8 });
     }
-    if (base > 0) schedule(S, 0.1, { kind: 'area', src: c.id, team: c.team, x: c.x, z: c.z, r: Math.max(4, ab.radius || 0), amount: base * 0.5, element: el, ability: ab.id, max: 8 });
   } else if (shape === 'summon') {
     S.spawnPet(c, ab, d);
   }

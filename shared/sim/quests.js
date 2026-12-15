@@ -1,3 +1,4 @@
+import { returnQuest, stageReturn } from './return.js';
 // Quests: per-Oath starter chain + repeatable regional bounties.
 // Titles follow AETHERION_CANON/06_NARRATIVE/QUEST_REGISTRY.json (initiation, regional arc,
 // "An Open Road", civilian side story, "No Single Witness").
@@ -41,6 +42,7 @@ export function questWaypoint(S, p, q) {
     if (q.returning) approach = S.storyEncounters?.find((site) => site.oath === q.oath && site.storyEncounter === 'breach')?.approach;
   } else if (q.kind === 'discover' || q.kind === 'interact') {
     point = S.sanctuaries.find((s) => s.oathId === q.shrine)?.shrine;
+    if (q.returning) approach = S.storyEncounters.find(s => s.oath === q.oath && s.storyEncounter === 'ambush')?.approach;
     label = `${OATH_BY_ID[q.shrine]?.name ?? 'Covenant'} shrine`;
   } else if (q.encounter) {
     point = S.storyEncounters?.find((site) => site.oath === q.oath && site.storyEncounter === q.encounter);
@@ -73,7 +75,7 @@ export function questWaypoint(S, p, q) {
 export const questView = (q, S, p) => ({
   id: q.id, title: q.title, text: q.text, progress: q.progress, goal: q.goal,
   done: !!q.done, kind: q.kind, waypoint: questWaypoint(S, p, q),
-  ...(q.campaignIndex && {
+  ...(q.chapter && {
     chapter: q.chapter, objective: q.objective, storyStep: q.storyStep, storyTotal: q.storyTotal,
   }),
 });
@@ -82,6 +84,7 @@ export function addQuest(S, p, def) {
   if (!def || p.quests.has(def.id)) return null;
   const q = { ...def, progress: 0, done: false };
   p.quests.set(q.id, q);
+  if (q.site) stageReturn(S, q);
   S.evTo(p, { type: 'quest', id: p.id, quest: questView(q, S, p) });
   p.youDirty = true; p.saveDirty = true;
   // Discovery is permanent: arriving here after exploration must never strand the chain.
@@ -97,7 +100,21 @@ export function restoreCampaignQuest(S, p) {
   for (const [id, q] of p.quests) {
     if (q.campaignIndex || (def && q.step)) p.quests.delete(id);
   }
-  if (!def) return;
+  if (!def) {
+    const next = returnQuest(p, p.chainStep);
+    if (!next) return;
+    const prior = p.quests.get(next.id);
+    // Retain the chain position on a pre-continuation save, and carry
+    // forward partial kill credit even when the old objective was longer.
+    const credited = Math.min(next.goal - 1, Math.max(0, prior?.progress | 0));
+    const members = new Set((Array.isArray(prior?.storyMembers) ? prior.storyMembers : [])
+      .filter(n => Number.isInteger(n) && n >= 0 && n < next.goal));
+    for (let n = 0; members.size < credited; n++) members.add(n);
+    const q = { ...next, done: false, progress: credited, storyMembers: [...members].slice(0, credited) };
+    p.quests.set(q.id, q);
+    stageReturn(S, q);
+    return;
+  }
   // A finished quest advances the step atomically. A stale payload for an active
   // step must remain winnable even if it lists every defender.
   const members = def.encounter && Array.isArray(savedQuest?.storyMembers) ? savedQuest.storyMembers : [];
@@ -120,16 +137,17 @@ function complete(S, p, q) {
   }
   if (items.length || r.gold) S.evTo(p, { type: 'loot', id: p.id, gold: r.gold ?? 0, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
   S.giveXp(p, xp);
-  if (!q.campaignIndex) S.sysTo(p, `Quest complete: ${q.title}`);
+  if (!q.chapter) S.sysTo(p, `Quest complete: ${q.title}`);
   p.quests.delete(q.id);
   if (q.campaignIndex) {
     if (q.encounter) S.resolveStorySite(p.oath, q.encounter);
     p.campaignStep = q.campaignIndex + 1;
     if (p.campaignStep < CAMPAIGN_END) addQuest(S, p, campaignQuest(S, p.oath, p.campaignStep, p.wardDecision));
-    else addQuest(S, p, chainStep(S, p.oath, p.chainStep));
+    else addQuest(S, p, returnQuest(p, p.chainStep));
   } else if (q.step) {
     p.chainStep = q.step + 1;
-    const next = chainStep(S, p.oath, q.step + 1);
+    if (q.site) S.resolveStorySite(p.oath, q.encounter);
+    const next = q.chapter ? returnQuest(p, p.chainStep) : chainStep(S, p.oath, p.chainStep);
     if (next) addQuest(S, p, next);
     else S.sysTo(p, `${OATH_BY_ID[p.oath].name} acknowledges you as Oathbound. The wider world awaits.`);
   }
@@ -142,7 +160,7 @@ function progress(S, p, q, n = 1) {
   q.progress = Math.min(q.goal, q.progress + n);
   if (q.progress >= q.goal) complete(S, p, q);
   else { S.evTo(p, { type: 'quest', id: p.id, quest: questView(q, S, p) }); p.youDirty = true; p.saveDirty = true; }
-  if (q.campaignIndex) S.persist(p);
+  if (q.chapter) S.persist(p);
 }
 
 export function onKill(S, p, mob) {

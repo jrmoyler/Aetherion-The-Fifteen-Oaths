@@ -22,7 +22,10 @@ const LOCAL_STAKES = [
   'Counterpoise’s safety locks failed together. Workers are stranded at the roadside cut.',
 ];
 
+// Existing saves use 8 as the handoff to the chain. Keep that sentinel stable.
 export const CAMPAIGN_END = 8;
+export const LAST_STEP = 8;
+export const campaignFinished = p => p.campaignStep === CAMPAIGN_END && p.chainStep > LAST_STEP;
 
 // The plaza approach is an open route shared by all fifteen generated city layouts.
 // Move the offline witness off the upper hall steps to meet the player there.

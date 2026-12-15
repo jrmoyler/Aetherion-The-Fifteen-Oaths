@@ -1,3 +1,4 @@
+import { combatFloor } from './surface.js';
 // Combat — targeting, casting, feedback. init(ctx) → { hotbar, target, setTarget, cast, cooldowns, castBar }.
 // Client-side prediction: cooldown/mana pre-checks against the latest `net:you`, local anticipation VFX and
 // animation the instant a slot is pressed, then `{t:'cast'}` to the server. Server events resolve visuals
@@ -12,6 +13,7 @@ import { ActionBuffer, reconcileCooldown } from './timing.js';
 import { replaceHotbar } from './loadout.js';
 import { gameplayInputAllowed, readCombatActions } from './input-actions.js';
 import { assessLock, compareLocks, lockReach } from './targeting.js';
+import { createContacts } from './matrix-contact.js';
 import { createJuice } from './juice.js';
 
 const ELEMENT_FLASH = {
@@ -28,6 +30,7 @@ export async function init(ctx) {
     you: null, character: ctx.character ?? null, combo: 0,
   };
   const flashes = new HitFlashes();
+  const contacts = createContacts(ctx);
   const statuses = new StatusVisuals(ctx);
   const localCasts = new Map(); // slot -> {t, handle, ability}
   const remoteFx = new Map(); // `${src}|${slot}` -> t  (to skip release echoes)
@@ -57,7 +60,7 @@ export async function init(ctx) {
   const isSelf = (id) => id != null && (id === selfId() || id === player()?.id);
   const actorOf = (id) => { try { return id == null ? null : (isSelf(id) ? player() : ctx.actors?.get?.(id)) ?? null; } catch { return null; } };
   const elementOfActor = (a) => (a?.element ?? OATH_BY_ID[a?.oath]?.element ?? null);
-  const groundY = (x, z, fallback = 0) => { try { const h = ctx.world?.heightAt?.(x, z); return Number.isFinite(h) ? h : fallback; } catch { return fallback; } };
+  const groundY = (x, z, fallback = 0) => { try { const h = combatFloor(ctx.world, x, z, fallback); return Number.isFinite(h) ? h : fallback; } catch { return fallback; } };
   const warnings = createStrikeWarnings(ctx, groundY);
   let juice = null;
   try { juice = createJuice(ctx, { isSelf, actorOf, elementOfActor }); ctx.juice = juice; } catch (err) { console.warn('[combat] juice', err); }
@@ -231,8 +234,7 @@ export async function init(ctx) {
       const chain = [];
       if (ab.id === 'collective/chain') { try { ctx.actors?.forEach?.((a) => { if (a !== p && a !== tgt && isEnemy(a) && tgt && a.position.distanceTo(tgt.position) < 7.5 && chain.length < 5) chain.push(a); }); } catch { /* ignore */ } }
       const tpos = tgt && ab.shape !== 'zone' ? tgt.position.clone() : aim.clone();
-      const handle = ctx.vfx?.castEffect?.(ab, { caster: p, target: tpos, dir: { x: dir.x, z: dir.z }, castTime, element, local: true, shake: true, ultimate: ult, combo: state.combo, chain }) ?? null;
-      if (ult) ctx.vfx?.play?.(`ultimate:${state.character?.cls ?? p.cls ?? 'sorcerer'}:${element}`, { caster: p, dir: { x: dir.x, z: dir.z }, target: tpos, local: true, shake: true, ant: castTime + 0.05 });
+      const handle = ctx.vfx?.castEffect?.(ab, { caster: p, target: tpos, targetActor: tgt, dir: { x: dir.x, z: dir.z }, castTime, element, local: true, shake: true, ultimate: ult, combo: state.combo, chain }) ?? null;
       // network
       try { ctx.net?.send?.({ t: 'cast', slot, target: tgt?.id ?? null, aim: { x: +aim.x.toFixed(2), y: +aim.y.toFixed(2), z: +aim.z.toFixed(2) }, dir: { x: +dir.x.toFixed(3), z: +dir.z.toFixed(3) } }); } catch (err) { console.warn('[combat] send', err); }
       localCasts.set(slot, { t: now, handle, ability: ab.id });
@@ -305,11 +307,17 @@ export async function init(ctx) {
     const aimV = e.aim ? new Vector3(e.aim.x, e.aim.y ?? 0, e.aim.z) : null;
     const tActor = actorOf(e.target);
     if ((e.strike && isSelf(e.target)) || (e.telegraph && e.shape === 'zone')) warnings.show(e);
-    const tpos = tActor?.position?.clone() ?? aimV;
+    const ab = ABILITY_BY_ID[e.ability];
+    if (aimV && (ab?.shape ?? e.shape) === 'zone') {
+      aimV.y = groundY(aimV.x, aimV.z, tActor?.position?.y ?? aimV.y);
+    }
+    const tpos = (ab?.shape ?? e.shape) === 'zone' && aimV ? aimV : tActor?.position?.clone() ?? aimV;
     const pos = caster?.position?.clone() ?? (e.ability?.startsWith('world/') ? aimV : null);
     const element = e.element ?? elementOfActor(caster) ?? 'arcane';
-    const ab = ABILITY_BY_ID[e.ability];
-    const common = { caster, pos: pos ?? undefined, target: tpos ?? undefined, dir: e.dir, castTime: e.castTime ?? 0, element };
+    const common = {
+      caster, pos: pos ?? undefined, target: tpos ?? undefined, targetActor: tActor,
+      dir: e.dir, castTime: e.castTime ?? 0, strike: e.strike, element,
+    };
     let h = null;
     if (ab) h = ctx.vfx?.castEffect?.({ ...ab, castTime: e.castTime ?? 0, slot: e.slot >= 1 ? e.slot - 1 : -1 }, { ...common, ultimate: e.slot === 5 });
     else if (String(e.ability).startsWith('basic/')) h = ctx.vfx?.castEffect?.({ id: e.ability, kind: 'basic' }, common);
@@ -317,7 +325,8 @@ export async function init(ctx) {
     else if (/roar|phase/.test(e.ability)) h = ctx.vfx?.play?.(`burst:${element}`, { ...common, pos: pos ?? aimV, radius: e.radius ?? 6 });
     else if (String(e.ability).startsWith('item/')) h = ctx.vfx?.play?.('heal', { ...common, pos: pos ?? aimV, follow: caster ? () => caster.position : undefined });
     else if (tpos && pos) { // mob / pet strike: melee arc if close, bolt otherwise
-      const far = pos.distanceTo(tpos) > 4.5;
+      // A point-blank bolt still travels. A boss claw still sweeps at long reach.
+      const far = e.ability === 'mob/bolt' || (!e.strike && pos.distanceTo(tpos) > 4.5);
       h = ctx.vfx?.play?.(`basic:${far ? 'sorcerer' : 'ninja'}:${element}`, common);
     }
     if (h) { recentFxBySrc.set(e.src, now); if ((e.castTime ?? 0) > 0.05) remoteFx.set(key, now); }
@@ -342,7 +351,13 @@ export async function init(ctx) {
     else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo });
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });
     if (e.counter && selfSrc) bus.emit('combat:floater', { x: hx, y: hy + 0.95, z: hz, text: 'Counterstrike', kind: 'crit', own: true });
-    if (e.rx) bus.emit('combat:floater', { x: hx, y: hy + 0.6, z: hz, text: e.rx, kind: 'status', element });
+    if (e.primed && selfSrc) bus.emit('combat:floater', {
+      x: hx, y: hy + (e.rx ? 1.25 : .62), z: hz, text: e.primed + ' ready · 4s', kind: 'status', own: true, element,
+    });
+    if (e.catalyst || e.mutation) contacts.emit(e, hx, hy - .54, hz);
+    if (e.rx) bus.emit('combat:floater', {
+      x: hx, y: hy + .6, z: hz, text: e.rx, kind: 'status', own: selfSrc, element,
+    });
     if (dst && (amount > 0 || e.absorbed)) flashes.flash(dst, new Color(ELEMENT_FLASH[element] ?? '#ffffff'), e.crit ? 1 : e.dot ? 0.35 : 0.75, e.crit ? 0.26 : e.dot ? 0.12 : 0.18, !e.dot);
     // Anchor a restrained impact to the confirmed victim. Predicted travel effects
     // cannot suppress all subsequent hits from this caster for three seconds.
@@ -350,7 +365,7 @@ export async function init(ctx) {
     const last = lastImpactAt.get(e.dst) ?? -1e9;
     if (element && (amount > 0 || e.absorbed) && now - last > (e.dot ? 900 : 140)) {
       lastImpactAt.set(e.dst, now);
-      ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : castShown ? 0.35 : 0.65, { shake: false });
+      ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.catalyst || e.mutation ? .63 : e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : castShown ? 0.35 : 0.65, { shake: false });
     }
     // Camera shake / kick and hit-stop are scaled by damage in juice.js (camera:shake, camera:kick).
     if (!juice && selfDst && amount > 0) bus.emit('camera:shake', { strength: Math.min(0.6, 0.12 + amount / Math.max(1, p?.mhp ?? state.you?.mhp ?? 150) * 1.6), duration: 0.25 });
@@ -432,6 +447,7 @@ export async function init(ctx) {
   try { arenas = createArenas(ctx); } catch (err) { console.warn('[combat] arenas', err); }
 
   ctx.addUpdate?.((dt) => {
+    contacts.update(dt);
     try { arenas?.update(dt); } catch (err) { console.warn('[combat] arenas', err); arenas = null; }
     try {
       if (release && nowMs() >= release.due) finishRelease();
@@ -470,7 +486,7 @@ export async function init(ctx) {
 
   return {
     hotbar: state.hotbar,
-    dispose() { warnings.dispose(); arenas?.dispose(); juice?.dispose(); flashes.clear?.(); cancelRelease(); actionBuffer.clear(); },
+    dispose() { contacts.dispose(); warnings.dispose(); arenas?.dispose(); juice?.dispose(); flashes.clear?.(); cancelRelease(); actionBuffer.clear(); },
     get target() { return state.target; },
     set target(id) { setTarget(id); },
     setTarget,

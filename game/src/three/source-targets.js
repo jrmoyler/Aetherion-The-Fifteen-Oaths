@@ -56,7 +56,7 @@ export function createSourceTargetReactions(ctx={}) {
   function update(dt){
     dt=clamp(dt,0,.05);
     for(const e of [...entries.values()]){
-      if(e.actor.disposed||e.body!==e.actor.body?.root){clear(e);continue;}
+      if(e.actor.disposed||!e.actor.root||e.body!==e.actor.body?.root){clear(e);continue;}
       e.age+=dt;const recovering=e.age>e.ttl;
       if(recovering){e.offset.multiplyScalar(Math.exp(-dt*10));e.tilt*=Math.exp(-dt*10);e.velocity.set(0,0,0);e.consumed*=Math.exp(-dt*10);e.stain*=Math.exp(-dt*10);e.plane=null;}
       else if(!e.frozen){if(e.pin)e.offset.lerp(e.pin,e.pinWeight??1);else{if(!e.held)e.velocity.y-=dt*9.8;e.offset.addScaledVector(e.velocity,dt);e.velocity.x*=Math.exp(-dt*2);e.velocity.z*=Math.exp(-dt*2);if(!e.held&&e.offset.y<0){e.offset.y=0;e.velocity.y=0;}e.offset.clampLength(0,8);}}

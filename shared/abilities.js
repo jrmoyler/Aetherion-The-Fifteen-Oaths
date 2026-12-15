@@ -1,7 +1,9 @@
-import { ABILITIES_BY_OATH, KITS } from './abilities.generated.js';
+import { withMatrix } from './matrix.js';
+import { ABILITIES_BY_OATH as BASE, KITS } from './abilities.generated.js';
 import { CLASSES } from './oaths.js';
 
-export { ABILITIES_BY_OATH, KITS };
+export const ABILITIES_BY_OATH = withMatrix(BASE);
+export { KITS };
 
 /** Flat ability lookup by uid (e.g. "codex/riptide"). */
 export const ABILITY_BY_ID = Object.fromEntries(

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "vite build",
+    "build": "node --max-old-space-size=4096 ./node_modules/vite/bin/vite.js build",
+    "test:release": "node test/release-size.mjs",
     "preview": "vite preview --host"
   },
   "dependencies": {

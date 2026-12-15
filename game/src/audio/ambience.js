@@ -168,7 +168,7 @@ export function createAmbience(E) {
     o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.35);
   }
 
-  function startBed(name) {
+  function startBed(name, level = 1) {
     const spec = BIOME_BEDS[name] || BIOME_BEDS.meadow;
     const bus = E.ac.createGain(); bus.gain.value = 0; bus.connect(E.amb);
     const layers = []; const timers = [];
@@ -183,9 +183,14 @@ export function createAmbience(E) {
         timers.push(setTimeout(loop, R(0.3, 2) * 1000));
       }
     }
-    const t = E.now(); bus.gain.setValueAtTime(0, t); bus.gain.linearRampToValueAtTime(1, t + 3);
+    const t = E.now(); bus.gain.setValueAtTime(0, t); bus.gain.linearRampToValueAtTime(level, t + 3);
     return {
       name,
+      setLevel(value) {
+        const now = E.now();
+        bus.gain.cancelScheduledValues(now);
+        bus.gain.setTargetAtTime(value, now, .45);
+      },
       stop() {
         alive = false; timers.forEach(clearTimeout);
         const t2 = E.now(); bus.gain.cancelScheduledValues(t2); bus.gain.setValueAtTime(bus.gain.value, t2); bus.gain.linearRampToValueAtTime(0, t2 + 3);
@@ -203,9 +208,11 @@ export function createAmbience(E) {
     },
     setWeather(kind, intensity = 1) {
       if (!E.ready) return;
-      if (weather) { weather.stop(); weather = null; }
-      if (kind === 'rain' || kind === 'storm') weather = startBed(kind === 'storm' ? '__storm' : '__rain');
-      void intensity;
+      const next = kind === 'rain' ? '__rain' : kind === 'storm' ? '__storm' : null;
+      const level = Math.max(0, Math.min(1, intensity));
+      if (weather && weather.name === next && level > 0) { weather.setLevel(level); return; }
+      weather?.stop();
+      weather = next && level > 0 ? startBed(next, level) : null;
     },
     oneShot: { burst, bell, click, thump },
     get current() { return bed?.name; },

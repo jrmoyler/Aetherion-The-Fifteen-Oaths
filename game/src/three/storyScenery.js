@@ -12,7 +12,8 @@ const COURT_DISTANCE = 95;
 
 // Only the hero's home rift can be resolved. A saved campaign can rejoin
 // during the second chapter or after returning to the side-quest chain.
-function homeSealed(quests) {
+function homeSealed(quests, you) {
+  if (you?.actOneComplete) return !quests?.has(`chain-${you.oath}-7`);
   if (!quests?.size) return false;
   for (const q of quests.values()) {
     if (q.chapter && !q.done) return q.storyTotal === 2 || q.storyStep >= 4;
@@ -242,7 +243,7 @@ export function initStoryScenery(ctx) {
       if (site.kind === 'witness' && d2 > 130 * 130) release(site);
       if (visible && site.seam) {
         const seam = site.seam;
-        const closed = home && site.oath === home && homeSealed(ctx.ui?.state?.quests);
+        const closed = home && site.oath === home && homeSealed(ctx.ui?.state?.quests, ctx.ui?.state?.you);
         const amount = closed ? 0 : 1;
         if (site.open == null || still || !closed) site.open = amount;
         else site.open = Math.max(0, site.open - dt * .82);

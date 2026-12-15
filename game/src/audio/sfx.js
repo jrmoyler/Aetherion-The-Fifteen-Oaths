@@ -36,6 +36,7 @@ export function createSfx(E) {
 
   /** Create a voice. Returns its input gain, or null when the limiter refuses it. */
   function chain(dest, pan = 0, gain = 1, wet = 0, cat = 'misc', prio = PRIO[cat] ?? 2, pitchCents = 35) {
+    if (E.audible && !E.audible('sfx')) return null;
     const slot = limiter.acquire(cat, prio);
     if (!slot) return null;
     for (const id of slot.evict) byId.get(id)?._dispose();
@@ -250,7 +251,7 @@ export function createSfx(E) {
       if (!E.ready) return; const s = spatial(pos, listener); if (!s) return;
       const remote = !!(pos && listener);
       safe(() => {
-        const c = chain(null, s.pan, s.gain * 0.9, 0.25, remote ? 'cast-remote' : 'cast'); if (!c) return;
+        const c = chain(remote ? E.crowd : null, s.pan, s.gain * (remote ? .55 : .9), remote ? .12 : .25, remote ? 'cast-remote' : 'cast'); if (!c) return;
         const t = E.now() + 0.01;
         if (!remote || s.gain > 0.4) whoosh(c, t, element, scale);
         (CAST[element] || CAST.arcane)(c, t, scale);
@@ -264,7 +265,8 @@ export function createSfx(E) {
       if (!E.ready) return; const s = spatial(pos, listener); if (!s) return;
       safe(() => {
         const prio = opts.mine ? 3 : 1;
-        const c = chain(null, s.pan, s.gain * (crit ? 1 : 0.75), crit ? 0.3 : 0.16, 'impact', prio, crit ? 25 : 70); if (!c) return;
+        const remote = pos && listener && !opts.mine;
+        const c = chain(remote ? E.crowd : null, s.pan, s.gain * (crit ? 1 : .75) * (remote ? .48 : 1), remote ? .08 : crit ? .3 : .16, 'impact', prio, crit ? 25 : 70); if (!c) return;
         const t = E.now() + 0.005;
         // transient
         noise(c, { kind: 'white', type: 'highpass', f0: crit ? 4500 : 3500, q: 0.7, t, a: 0.0005, d: 0.014, g: crit ? 0.38 : 0.26 });
@@ -348,7 +350,12 @@ export function createSfx(E) {
       if (!E.ready) return; const s = spatial(pos, listener, 40); if (!s) return;
       safe(() => {
         const d = clamp(dur, 0.3, 2);
-        const c = chain(null, s.pan, Math.min(1, s.gain * 1.6), 0.2, 'warn', 3, 0); if (!c) return; const t = E.now() + 0.01;
+        const c = chain(null, s.pan, Math.min(1, s.gain * 1.6), 0.08, 'warn', 5, 0); if (!c) return; const t = E.now() + 0.01;
+        E.focusWarning?.(d);
+        // The rising tone used to peak just before impact. Sound the
+        // first beat on cast start, in a register a phone can reproduce.
+        tone(c, { type: 'triangle', f0: 880, f1: 1320, t, a: .009, d: .18, g: .17, fixed: true });
+        tone(c, { f0: 1320, f1: 1100, t: t + .095, a: .008, d: .14, g: .09, fixed: true });
         tone(c, { type: 'sawtooth', f0: 220, f1: 660, t, a: d * 0.85, d: d * 0.15 + 0.05, g: 0.025, curve: 'lin', fixed: true });
         noise(c, { kind: 'pink', type: 'bandpass', f0: 500, f1: 4000, q: 3, t, a: d * 0.9, d: 0.08, g: 0.08 });
       });

@@ -1,4 +1,4 @@
-import { CAMPAIGN_END } from './campaign.js';
+import { campaignFinished } from './campaign.js';
 // Mob creation and AI: idle/wander, aggro, chase, role-based attacks, telegraphed AoEs and boss
 // phases (emitting `cast` events so clients can draw telegraphs), leash + reset, respawn. Pets.
 import { CREATURE_BY_ID, ROLE_STATS, ARCHETYPES, CREATURES } from '../creatures.js';
@@ -111,9 +111,9 @@ function bossPhase(S, m) {
   S.ev({ type: 'cast', src: m.id, ability: 'mob/phase', slot: -1, aim: { x: m.x, y: m.y, z: m.z }, dir: { x: 0, z: 1 }, castTime: 0, phase: want }, m.x, m.z);
   // summon adds from the region roster
   const add = CREATURES.find((c) => c.oath === m.oath && c.role === 'common');
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (m.echo ? 1 : 2); i++) {
     const a = S.rng() * Math.PI * 2;
-    const ad = createMob(S, add.id, m.x + Math.cos(a) * 6, m.z + Math.sin(a) * 6, Math.max(1, m.lvl - 3), { fields: { temp: true, respawnMs: 0, encounterOwner: m.id } });
+    const ad = createMob(S, add.id, m.x + Math.cos(a) * 6, m.z + Math.sin(a) * 6, Math.max(1, m.lvl - 3), { hpMul: m.echo ? .45 : 1, fields: { temp: true, respawnMs: 0, encounterOwner: m.id } });
     const t = topThreat(S, m); if (t) engage(S, ad, t);
   }
 }
@@ -170,7 +170,7 @@ export function thinkMob(S, m, dt) {
           if (!p.alive || p.invis) return;
           // A level-22 roaming Herald can patrol the required second-witness road.
           // Give new heroes safe passage until they attack or finish the story.
-          if (m.worldBoss && p.campaignStep != null && p.campaignStep < CAMPAIGN_END && m.lvl > p.lvl + 6) return;
+          if (m.worldBoss && p.campaignStep != null && !campaignFinished(p) && m.lvl > p.lvl + 6) return;
           // much stronger players are ignored at range
           const r = p.lvl > m.lvl + 6 ? ar * 0.4 : ar;
           const d = (p.x - m.x) ** 2 + (p.z - m.z) ** 2;
@@ -214,9 +214,9 @@ export function thinkMob(S, m, dt) {
           if (m.ranged) {
             // A real bolt: it bends slowly toward its mark, so a sidestep or dash avoids it and an ally can block it.
             launchBolt(S, { src: m.id, team: m.team, x: m.x, z: m.z, dx: dir.x, dz: dir.z, speed: 22, left: d + 4, r: 0.35,
-              amount: mobDmg(m.lvl, m.role), element: m.element, ability, home: t.id, lock: t.id, turn: BOLT_TURN.mob, opts });
+              amount: mobDmg(m.lvl, m.role) * (m.echo ? .55 : 1), element: m.element, ability, home: t.id, lock: t.id, turn: BOLT_TURN.mob, opts });
           } else {
-            schedule(S, windup, { kind: 'hit', src: m.id, team: m.team, dst: t.id, amount: mobDmg(m.lvl, m.role), element: m.element, ability, strike, dir, opts });
+            schedule(S, windup, { kind: 'hit', src: m.id, team: m.team, dst: t.id, amount: mobDmg(m.lvl, m.role) * (m.echo ? .55 : 1), element: m.element, ability, strike, dir, opts });
           }
         } else if (m.anim === 'run') m.anim = 'idle';
       }

@@ -1,8 +1,9 @@
+import { createFieldStats, fieldPixelRatio } from './core/fieldStats.js';
 import { initOathlight } from './three/oathlight.js';
 // Three.js client: simulation and UI are independent of the render graph.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import sourceEnvironmentUrl from '../../runtime/ability-matrix/packs/handcast/public/hdri/spruit_sunrise.hdr?url';
 import { createGameClock } from './core/gameClock.js';
 import { Bus } from './core/bus.js';
@@ -13,15 +14,12 @@ import { createFrameBudget } from './core/frameBudget.js';
 import * as UI from './ui/index.js';
 import * as Net from './net/index.js';
 import * as Combat from './combat/index.js';
-import { initWorld } from './three/world.js';
 import { createShadowTracker } from './three/celestial-light.js';
 import { initAtmosphere } from './three/atmosphere.js';
 import { initSurfaceState } from './three/surfaceState.js';
 import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
 import { initObjectiveBeacon } from './three/objectiveBeacon.js';
-import { initActors } from './three/actors.js';
-import { initVFX } from './three/vfx.js';
 import { createPostprocessing } from './three/postprocessing.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { heightAt } from '@shared/terrain.js';
@@ -29,7 +27,7 @@ import { heightAt } from '@shared/terrain.js';
 async function startClient() {
   const canvas = document.getElementById('game');
   const bus = new Bus(), quality = detectQuality();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.name !== 'low', powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // Base exposure; the atmosphere scales it per realm and by night. Ambient is kept well under the sun key
@@ -46,7 +44,7 @@ async function startClient() {
   scene.activeCamera = camera;
   const environment = new RoomEnvironment();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTarget = pmrem.fromScene(environment, .05);
+  const envTarget = pmrem.fromScene(environment, .038);
   scene.environment = envTarget.texture;
   scene.environmentIntensity = .32;
   environment.dispose(); pmrem.dispose();
@@ -61,12 +59,16 @@ async function startClient() {
   const trackKeyLight = createShadowTracker(sun);
   const updaters = [];
   const gameClock = createGameClock();
+  const storyStart = performance.now();
   bus.on('game:paused', ({ paused }) => gameClock.setPaused(paused));
+  const fieldStats = createFieldStats();
+  let consecutive = false;
   const budget = createFrameBudget({ maxScale: quality.renderScale });
   let frameMs = 16.7, suspended = false, stopped = false, timeOfDay = 16;
   const ctx = {
-    renderer, scene, camera, canvas, bus, quality, postprocessing, gameplayNow: gameClock.now,
-    engine: { getFps: () => 1000 / frameMs, getRenderWidth: () => canvas.width, getRenderHeight: () => canvas.height },
+    renderer, scene, camera, canvas, bus, quality, postprocessing, frameDrivenStory: true,
+    gameplayNow: () => ctx.net?.mode === 'offline' ? storyStart + ctx.clock.time * 1000 : gameClock.now(),
+    engine: { fieldStats: fieldStats.snapshot, getFps: () => 1000 / frameMs, getRenderWidth: () => canvas.width, getRenderHeight: () => canvas.height },
     input: createInput(canvas, bus), collision: new CollisionWorld(),
     clock: { time: 0, dt: 0, frame: 0 }, params: new URLSearchParams(location.search),
     addUpdate(fn, order = 50) { const item = { fn, order }; updaters.push(item); updaters.sort((a,b) => a.order-b.order); return () => { const i = updaters.indexOf(item); if(i >= 0) updaters.splice(i,1); }; },
@@ -78,31 +80,22 @@ async function startClient() {
   // Source ability shaders sample the unfiltered equirectangular HDR directly;
   // the world's filtered PMREM texture is a different layout and cannot replace it.
   let outdoorEnvironment = null;
-  const sourceEnvironmentReady = new RGBELoader().loadAsync(sourceEnvironmentUrl).then(texture => {
-    texture.mapping = THREE.EquirectangularReflectionMapping;
-    ctx.sourceEnvironmentTexture = texture;
-    // Reuse the shipped outdoor HDR for PBR reflections instead of a generic indoor room.
-    const outdoorPMREM = new THREE.PMREMGenerator(renderer);
-    try { outdoorEnvironment = outdoorPMREM.fromEquirectangular(texture); }
-    finally { outdoorPMREM.dispose(); }
-    scene.environment = outdoorEnvironment.texture;
-  }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
   ctx.input.setEnabled(false);
   let redraw = true;
   function resize() {
     redraw = true;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality.name === 'low' ? 1.25 : 1.75) * budget.scale);
-    renderer.setSize(innerWidth, innerHeight, false);
+    const ratio = fieldPixelRatio(quality, innerWidth, innerHeight, devicePixelRatio, budget.scale);
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
     postprocessing.resize(innerWidth, innerHeight, renderer.getPixelRatio());
     camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix();
   }
   resize(); addEventListener('resize', resize);
   canvas.addEventListener('pointermove', e => { scene.pointerX = e.clientX; scene.pointerY = e.clientY; });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); suspended = true; ctx.input.setEnabled(false); ctx.ui?.toast('Graphics paused. Recovering your view…', 'info'); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); suspended = true; consecutive = false; ctx.input.setEnabled(false); ctx.ui?.toast('Graphics paused. Recovering your view…', 'info'); });
   canvas.addEventListener('webglcontextrestored', () => { suspended = false; redraw = true; budget.reset(); ctx.input.setEnabled(!!ctx.character); });
   let menuPaused = false;
   const syncPause = () => ctx.net?.setPaused(menuPaused || document.hidden);
-  const onVisibility = () => { budget.reset(); syncPause(); };
+  const onVisibility = () => { consecutive = false; budget.reset(); syncPause(); };
   const offPause = bus.on('ui:pause', ({ paused }) => { menuPaused = !!paused; syncPause(); });
   document.addEventListener('visibilitychange', onVisibility);
   ctx.ui = await UI.init(ctx);
@@ -126,12 +119,18 @@ async function startClient() {
     // Frozen DOM menus still poll input every frame. Keep the last canvas on
     // screen and redraw after resize/restoration, never suppress cinematics.
     const frozen = menuPaused && ctx.net?.paused && !ctx.cinematicActive;
-    if (!frozen && budget.sample(raw) !== null) resize();
+    const playing = !ctx.net?.paused && !ctx.cinematicActive;
+    if (playing && consecutive) {
+      fieldStats.record(raw);
+      if (budget.sample(raw) !== null) resize();
+    }
+    consecutive = playing;
     const simDt = ctx.net?.paused ? 0 : dt;
     ctx.clock.dt = simDt; ctx.clock.time += simDt; ctx.clock.frame++;
     ctx.input.poll();
     // Keep menu navigation alive while the local simulation and presentation are frozen.
     for(const u of updaters) if (simDt > 0 || u.order <= 0 || u.order >= 60) u.fn(simDt);
+    if (simDt > 0) ctx.net.advanceStory();
     if (!frozen || redraw) {
       const p = ctx.actors?.player?.position ?? camera.position;
       trackKeyLight(p, atmosphere.sunOffset);
@@ -145,6 +144,19 @@ async function startClient() {
   ctx.character = character;
   const center = OATH_BY_ID[character.oath].center;
   ctx.setLoading(.1, 'Shaping the continent');
+  const sourceEnvironmentReady = new HDRLoader().loadAsync(sourceEnvironmentUrl).then(texture => {
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    ctx.sourceEnvironmentTexture = texture;
+    // Reuse the shipped outdoor HDR for PBR reflections instead of a generic indoor room.
+    const outdoorPMREM = new THREE.PMREMGenerator(renderer);
+    try { outdoorEnvironment = outdoorPMREM.fromEquirectangular(texture); }
+    finally { outdoorPMREM.dispose(); }
+    scene.environment = outdoorEnvironment.texture;
+  }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
+  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }] = await Promise.all([
+    import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
+    import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
+  ]);
   ctx.world = await initWorld(ctx);
   const atmosphere = initAtmosphere(ctx);
   ctx.surface = initSurfaceState(ctx);
@@ -171,6 +183,9 @@ async function startClient() {
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
   const disposeOathlight = initOathlight(ctx);
+  ctx.citizens = initCitizens(ctx);
+  ctx.aquatic = initAquatic(ctx);
+  ctx.elementalWeather = initElementalWeather(ctx);
   bus.emit('game:character', character);
   ctx.setLoading(.86, 'Joining the realm');
   await ctx.net.connect(character);
@@ -199,6 +214,7 @@ async function startClient() {
   syncPause();
   ctx.dispose = () => {
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
+    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     document.removeEventListener('visibilitychange', onVisibility);
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();

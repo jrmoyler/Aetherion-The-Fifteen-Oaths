@@ -7,7 +7,7 @@
 //           riftOpen · riftStart · riftWave · riftClear · riftFail · mastery
 //   net:you (hp / mhp for the low-health heartbeat)
 //   juice:hit · juice:kill · juice:combo (combat juice; de-duplicated against net:ev)
-//   combat:cast · player:region · player:moved · game:start · world:weather · weather
+//   combat:cast · player:region · player:moved · game:start · world:weather · player:splash
 import { createEngine } from './engine.js';
 import { createAmbience } from './ambience.js';
 import { createMusic } from './music.js';
@@ -46,6 +46,8 @@ export function createAudio(ctx, opts = {}) {
   const startAll = () => {
     if (started || !E.ready) return;
     started = true;
+    const weather = ctx.render?.weather;
+    if (weather) amb.setWeather(weather.kind, weather.intensity);
     music.start();
     if (scene === 'title') { amb.setBiome('title'); music.setProfile('title'); } else if (region) applyRegion(region);
     sfx.setKey(music.key());
@@ -71,7 +73,7 @@ export function createAudio(ctx, opts = {}) {
       if (combat.update(t) === 'exit') pushMusicState();
       if (director.rift) { director.update(t); if (!director.rift) pushMusicState(); }
       // low-health heartbeat
-      if (started && scene === 'game' && hp != null && mhp > 0 && hp > 0 && hp / mhp < 0.3) {
+      if (started && !ctx.net?.paused && scene === 'game' && hp != null && mhp > 0 && hp > 0 && hp / mhp < 0.3) {
         const lvl = 1 - hp / mhp / 0.3; if (throttle.allow('heart', t, 1.05 - 0.3 * lvl)) sfx.heartbeat(lvl);
       }
     } catch (err) { console.warn('[audio] poll', err); }
@@ -200,7 +202,12 @@ export function createAudio(ctx, opts = {}) {
     return SURFACE[o.biome] || 'earth';
   }
   bus.on('world:weather', (w) => amb.setWeather(w?.kind, w?.intensity));
-  bus.on('weather', (w) => amb.setWeather(w?.kind, w?.intensity));
+  bus.on('player:splash', ({ impactSpeed = 0 }) => {
+    if (!E.ready) return;
+    const force = Math.min(1, Math.abs(impactSpeed) / 9);
+    amb.oneShot.burst(E.sfx, 'pink', 'lowpass', 1350, .5, .015, .25 + force * .32, .13 + force * .13);
+    amb.oneShot.burst(E.sfx, 'white', 'bandpass', 3200, .7, .045, .35, .04 + force * .05);
+  });
 
   return {
     dispose() {
@@ -215,6 +222,7 @@ export function createAudio(ctx, opts = {}) {
       if (name === 'loot') { const r = nowS() - pendingLoot.t < 1 ? pendingLoot.rarity : 'common'; pendingLoot.t = -1; sfx.loot(r); return; }
       sfx.ui(name);
     },
+    previewWarning() { unlock(); sfx.warn(null, null, 1.5); },
     setVolumes: (v) => E.setVolumes(v),
     setScene(s) { scene = s; if (!E.ready) return; if (s === 'title') { amb.setBiome('title'); music.setProfile('title'); } else applyRegion(region); pushMusicState(); },
     setRegion: applyRegion,
