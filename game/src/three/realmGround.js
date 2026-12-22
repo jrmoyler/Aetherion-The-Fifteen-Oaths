@@ -11,8 +11,8 @@ import { BIOME_RELIEF, BIOME_RELIEF_SPAN, BIOMES, SEA_LEVEL, MARSH_LEVEL, MARSH_
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { WORLD_GROUND, RELIEF_WINDOW, terrainMaterial as biomeTerrainMaterial, makeWater, waters, WIND, VU, SURF_GLSL, setWaterReflection } from './biome-ground.generated.js';
 import { REALM_WORLD } from './realmAir.js';
-import { installSwell, positionSwell } from './swell.js';
 import { surfaceUniforms } from './surfaceState.js';
+import { createWaterBody } from './ground/water.js';
 import { groundLayers, GROUND_GLSL, GROUND_COLOUR, REALM_SOIL, SPAN } from './ground/ground-layers.js';
 
 /** Realm biomes in a fixed order: the index is what each terrain vertex carries to pick its world's shader settings. */
@@ -188,83 +188,43 @@ export function realmTerrainMaterial(quality = 'high') {
  * Reflections (three.js Water, a second render of the scene) run on high quality only, and only while open water is
  * within reach of the viewer; low and medium use the source's own cheap path (scrolling normal map, no extra pass).
  */
-export function createRealmWater(ctx, { seaSize = 12000 } = {}) {
-  const quality = ctx.quality?.name ?? 'high', headless = typeof document === 'undefined';
+export function createRealmWater(ctx, { atlas = null, hidden = [] } = {}) {
   const group = new THREE.Group(); group.name = 'Realm water';
-  const made = [], waveTime = { value: 0 }, skyLight = { value: 1 };
-  function body(look, size, y, x = 0, z = 0, circle = 0) {
-    const place = (mesh) => { installSwell(mesh, !!circle, quality === 'low', waveTime, skyLight); mesh.position.y = y; mesh.renderOrder = 1; group.add(mesh); return mesh; };
-    if (headless) { // no canvas to paint the normal map on (tests, server): plain water of the same colour
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ color: look.color, roughness: .06, metalness: .1, transparent: true, opacity: look.alpha }));
-      mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, 0, z); mesh.userData.cheap = true; mesh.userData.plain = true;
-      return { cheap: place(mesh), mirror: null };
-    }
-    setWaterReflection(0);
-    const cheap = place(makeWater({ size, color: look.color, distortion: look.distortion, scale: look.scale, alpha: Math.min(look.alpha, .96), cx: x, cz: z }));
-    let mirror = null;
-    if (quality === 'high' || quality === 'ultra') { setWaterReflection(512); mirror = place(makeWater({ size, color: look.color, distortion: look.distortion, scale: look.scale, alpha: look.alpha, cx: x, cz: z })); mirror.visible = false; setWaterReflection(0); }
-    return { cheap, mirror };
-  }
-  const coast = realmWaterLook('coast'), marshLook = realmWaterLook('marsh');
-  const sea = body(coast, seaSize, SEA_LEVEL), pool = body(marshLook, MARSH_RADIUS * 2, MARSH_LEVEL, MARSH_CENTRE[0], MARSH_CENTRE[1], MARSH_RADIUS);
-  made.push(sea, pool);
-  ctx.scene.add(group);
+  const colour = (v = 0) => ({ value: new THREE.Color(v, v, v) });
+  const shared = { uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunColour: colour(1), uZenith: colour(.4), uHorizon: colour(.6), uFog: colour(.6), uFogDensity: { value: .0018 } };
+  const hide = () => [group, ...hidden];
+  const sea = createWaterBody(ctx, { pool: false, level: SEA_LEVEL, atlas, shared, hide }), pool = createWaterBody(ctx, { pool: true, level: MARSH_LEVEL, atlas, shared, hide });
+  group.add(sea.mesh, pool.mesh); ctx.scene.add(group);
   // The sea's look follows the viewer from realm to realm.
-  const looks = Object.fromEntries(REALM_ORDER.map((biome) => [biome, realmWaterLook(biome) ?? coast]));
-  const current = { color: new THREE.Color(coast.color), distortion: coast.distortion, scale: coast.scale, alpha: coast.alpha }, target = new THREE.Color();
-  const sunDirection = new THREE.Vector3(0, 1, 0), sunColour = new THREE.Color(1, 1, 1);
+  const coast = realmWaterLook('coast'), looks = Object.fromEntries(REALM_ORDER.map((biome) => [biome, realmWaterLook(biome) ?? coast]));
+  const current = { color: new THREE.Color(coast.color), distortion: coast.distortion }, target = new THREE.Color(), marshColour = new THREE.Color(realmWaterLook('marsh').color);
   let probe = 0, seaNear = true, poolNear = false;
   function openWaterNear(x, z) {
     if (heightAt(x, z) < SEA_LEVEL && waterLevelAt(x, z) === SEA_LEVEL) return true;
-    for (const radius of [30, 90, 180, 300]) for (let k = 0; k < 8; k++) {
+    for (const radius of [30, 90, 180, 300, 480]) for (let k = 0; k < 8; k++) {
       const a = k / 8 * Math.PI * 2 + radius, px = x + Math.cos(a) * radius, pz = z + Math.sin(a) * radius;
       if (heightAt(px, pz) < SEA_LEVEL && waterLevelAt(px, pz) === SEA_LEVEL) return true;
     }
     return false;
   }
-  function apply(pair, look) {
-    const cheap = pair.cheap.material;
-    cheap.color.copy(look.color); cheap.opacity = Math.min(look.alpha, .48);
-    if (cheap.normalScale) cheap.normalScale.setScalar(.35 * look.distortion / 2.5);
-    if (pair.mirror) { const u = pair.mirror.material.uniforms; u.waterColor.value.copy(look.color); u.distortionScale.value = look.distortion; u.size.value = look.scale; u.alpha.value = cheap.opacity; }
-  }
   function update(dt, biome, viewer) {
     const look = looks[biome] ?? coast, k = 1 - Math.exp(-dt * 1.2);
-    current.color.lerp(target.set(look.color), k); current.distortion += (look.distortion - current.distortion) * k; current.scale += (look.scale - current.scale) * k; current.alpha += (look.alpha - current.alpha) * k;
-    apply(sea, current);
-    const sun = ctx.render?.sun;
-    if (sun) { sunDirection.copy(sun.position).sub(sun.target?.position ?? group.position).normalize(); sunColour.copy(sun.color).multiplyScalar(Math.min(1, sun.intensity / 2.5)); }
-    skyLight.value = THREE.MathUtils.clamp((ctx.render?.hemi?.intensity ?? .9) * 1.25, .36, 1.2);
-    if (sea.mirror && viewer && (probe -= dt) <= 0) { probe = .5; seaNear = openWaterNear(viewer.x, viewer.z); poolNear = Math.hypot(viewer.x - MARSH_CENTRE[0], viewer.z - MARSH_CENTRE[1]) < MARSH_RADIUS + 300; }
-    // Never render one mirror inside another while crossing the marsh boundary.
-    if (sea.mirror) {
-      sea.mirror.visible = seaNear && !poolNear;
-      sea.cheap.visible = !sea.mirror.visible;
-      pool.mirror.visible = poolNear;
-      pool.cheap.visible = !poolNear;
-    }
-    waveTime.value = ctx.clock?.time ?? waveTime.value + dt;
-    for (const pair of made) {
-      const poolBody = pair === pool;
-      const nearby = !poolBody || !viewer || Math.hypot(viewer.x - MARSH_CENTRE[0], viewer.z - MARSH_CENTRE[1]) < MARSH_RADIUS * 2;
-      for (const w of [pair.cheap, pair.mirror]) {
-        if (!w) continue;
-        positionSwell(w, nearby ? viewer?.x ?? 0 : MARSH_CENTRE[0], nearby ? viewer?.z ?? 0 : MARSH_CENTRE[1], waveTime.value);
-        if (w.userData.cheap) continue;
-        const wu = w.material.uniforms;
-        wu.time.value += dt * .6; wu.sunDirection.value.copy(sunDirection); wu.sunColor.value.copy(sunColour);
-      }
-    }
+    current.color.lerp(target.set(look.color), k); current.distortion += (look.distortion - current.distortion) * k;
+    shared.uTime.value = ctx.clock?.time ?? shared.uTime.value + dt;
+    const { sun, hemi } = ctx.render ?? {}, fog = ctx.scene.fog;
+    if (sun) { shared.uSun.value.copy(sun.position).sub(sun.target?.position ?? group.position).normalize(); shared.uSunColour.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); }
+    if (fog) { shared.uFog.value.copy(fog.color); shared.uHorizon.value.copy(fog.color); shared.uFogDensity.value = fog.density ?? .0018; }
+    if (hemi) shared.uZenith.value.copy(hemi.color).multiplyScalar(hemi.intensity * .42);
+    if (sea.material.uniforms) { sea.material.uniforms.uDeep.value.copy(current.color).multiplyScalar(.8); sea.material.uniforms.uChop.value = .05 + .014 * current.distortion; pool.material.uniforms.uDeep.value.copy(marshColour).multiplyScalar(1.6); }
+    if (!viewer) return;
+    if ((probe -= dt) <= 0) { probe = .5; poolNear = Math.hypot(viewer.x - MARSH_CENTRE[0], viewer.z - MARSH_CENTRE[1]) < MARSH_RADIUS + 300; seaNear = openWaterNear(viewer.x, viewer.z); }
+    // A sheet that nobody can see still costs a reflection of the whole scene. Out of reach, neither is drawn close up;
+    // near the marsh only the pool keeps its mirror.
+    pool.mesh.visible = poolNear; sea.mesh.visible = seaNear || (ctx.camera?.position.y ?? 0) > 60;
+    const eye = ctx.camera?.position ?? viewer; sea.place(eye.x, eye.z); pool.place(eye.x, eye.z);
   }
-  function dispose() {
-    ctx.scene.remove(group);
-    for (const pair of made) for (const mesh of [pair.cheap, pair.mirror]) {
-      if (!mesh) continue;
-      const at = waters.indexOf(mesh); if (at >= 0) waters.splice(at, 1);
-      mesh.geometry.dispose(); mesh.material.normalMap?.dispose?.(); mesh.material.uniforms?.mirrorSampler?.value?.dispose?.(); mesh.material.dispose();
-    }
-  }
-  return { group, sea, pool, update, dispose, stats: () => ({ reflective: Boolean(sea.mirror?.visible || pool.mirror?.visible), look: { ...current, color: current.color.getHexString() } }) };
+  function dispose() { ctx.scene.remove(group); sea.dispose(); pool.dispose(); }
+  return { group, sea, pool, update, dispose, stats: () => ({ reflective: Boolean((sea.mirror && sea.mesh.visible) || (pool.mirror && pool.mesh.visible)), look: { ...current, color: current.color.getHexString() } }) };
 }
 
 const sunView = new THREE.Vector3(), ORIGIN = new THREE.Vector3();

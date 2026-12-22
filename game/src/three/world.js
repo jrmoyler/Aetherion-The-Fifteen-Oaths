@@ -232,7 +232,7 @@ export async function initWorld(ctx){
   }
   // Ocean extends beyond the entire continent; land clips the surface naturally.
   // Sea and marsh pool are Biome Triad water; the sea takes the look of the realm the player stands in.
-  const water=realmWater(ctx);
+  const water=realmWater(ctx,{atlas:canvas?atlas:null,hidden:grass?[grass.group]:[]});
   const architecture=buildSanctuaries(ctx, { stream: true });
   // Coarse continent underlay closes the horizon while near tiles stream in.
   const horizon=drain(terrain(0,0,5800,low?64:medium?96:128));horizon.position.y=-1.8;horizon.name='Continuous distant continent';scene.add(horizon);

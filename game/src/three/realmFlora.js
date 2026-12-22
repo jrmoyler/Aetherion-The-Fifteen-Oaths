@@ -4,10 +4,11 @@
 // cypress in the marsh, spruce on the ice, acacia and baobab on the plateau). The trees themselves are grown by
 // flora/tree-forms.js and stood in the world by flora/forest.js; this module decides what grows where.
 import * as THREE from 'three';
-import { bladeClump, papyrusClump, fernPlant, broadleafPlant, boulderGeo, lin } from './biome-flora.generated.js';
+import { bladeClump, papyrusClump, fernPlant, boulderGeo, lin } from './biome-flora.generated.js';
 import { BIOME_WORLDS } from './biome-worlds.generated.js';
 import { REALM_WORLD } from './realmAir.js';
 import { createForest } from './flora/forest.js';
+import { boulderMaterial } from './ground/boulders.js';
 import { UNDERSTORY, plantGeometry, vegetationMotion } from './realmVegetation.js';
 
 // Realm biome -> [species, share, height in metres a typical specimen stands in play].
@@ -41,9 +42,9 @@ const OATS = blade([.3, .36, .14], [.74, .72, .42], [.5, 1]), BARLEY = blade([.1
 const TUFT = blade([.3, .26, .14], [.66, .56, .32], [.25, .6], { blades: 8, spread: .2, bend: .7 }), MEADOW = blade([.1, .22, .06], [.36, .56, .16], [.35, .8], { blades: 12 });
 const FROST = blade([.34, .38, .34], [.72, .78, .74], [.2, .45], { blades: 7, spread: .2, bend: .6 }), ASH = blade([.12, .11, .09], [.34, .3, .24], [.2, .5], { blades: 6, spread: .2, bend: .7 });
 const ROSE = blade([.3, .1, .1], [.72, .34, .3], [.3, .7], { blades: 11 });
-const FERN = ['fern', {}, .5], LEAF = ['broadleaf', { len: 1.3 }, .35], PAPYRUS = ['papyrus', {}, .5];
+const FERN = ['fern', {}, .5], PAPYRUS = ['papyrus', {}, .5];
 export const REALM_COVER = Object.freeze({
-  forest: { density: 1, kinds: [SEDGE, FERN, LEAF] }, meadow: { density: 1, kinds: [MEADOW, BARLEY] }, marsh: { density: 1, kinds: [SEDGE, PAPYRUS] },
+  forest: { density: 1, kinds: [SEDGE, FERN] }, meadow: { density: 1, kinds: [MEADOW, BARLEY] }, marsh: { density: 1, kinds: [SEDGE, PAPYRUS] },
   coast: { density: .8, kinds: [SEAGRASS, OATS] }, cliffs: { density: .9, kinds: [MEADOW, OATS, FERN] }, glacial: { density: .3, kinds: [FROST] },
   alpine: { density: .55, kinds: [TUFT, MEADOW] }, highland: { density: .6, kinds: [TUFT, FROST] }, canyon: { density: .4, kinds: [TUFT] },
   badlands: { density: .3, kinds: [TUFT] }, plateau: { density: .7, kinds: [OATS, TUFT] }, volcanic: { density: .18, kinds: [ASH] },
@@ -63,7 +64,7 @@ export function createRealmFlora(ctx, wind) {
 
   // Ground cover and boulders: one geometry per recipe, built on first use.
   const coverMaterial = sway(new THREE.MeshStandardMaterial({ name: 'flora-cover', vertexColors: true, side: THREE.DoubleSide, roughness: .85, metalness: 0 }), null, 1, 'grass');
-  const rockMaterial = new THREE.MeshStandardMaterial({ name: 'flora-boulder', vertexColors: true, roughness: .96, metalness: 0 });
+  const rockMaterial = boulderMaterial(low);
   const coverCache = new Map(), boulderShapes = [];
   function coverGeometry(biome, index) {
     const key = index === 'herb' ? UNDERSTORY[biome] : `${biome}:${index}`;
@@ -75,7 +76,7 @@ export function createRealmFlora(ctx, wind) {
     }
     const [kind, options] = REALM_COVER[biome].kinds[index], seed = 700 + index * 31 + biome.length * 7;
     const lowOptions = low && kind === 'blade' ? { ...options, blades: Math.ceil(options.blades * .6), seg: 2 } : options;
-    const geometry = kind === 'blade' ? bladeClump({ ...lowOptions, seed }) : kind === 'fern' ? fernPlant(seed, options) : kind === 'broadleaf' ? broadleafPlant(seed, options) : papyrusClump(seed);
+    const geometry = kind === 'blade' ? bladeClump({ ...lowOptions, seed }) : kind === 'fern' ? fernPlant(seed, options) : papyrusClump(seed);
     coverCache.set(key, geometry); return geometry;
   }
   function boulder(index) { return boulderShapes[index] ??= boulderGeo(41 + index * 17, low ? 2 : medium ? 3 : 4); }

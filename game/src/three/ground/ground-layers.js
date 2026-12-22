@@ -125,5 +125,7 @@ export const GROUND_COLOUR = /* glsl */`
   vec4 broad = texture(uSoilColour, vec3(vWP.xz / 31., rk > .5 ? 4. : 2.)); float hill = smoothstep(14., 70., far); c.rgb *= mix(1., .55 + broad.g * .9, hill * .55 * (1. - snowy * .7));
   #endif
   diffuseColor.rgb *= clamp(c.rgb * 2., 0., 2.2) * mix(1., r.z, .55);
+  // Water between here and the light takes the reds first, then everything (peat in the marsh, clear sea elsewhere).
+  float under = max(0., -vWP.y); if (under > 0.) diffuseColor.rgb *= exp(-under * 1.5 * (int(vBtRealm + .5) == 7 ? vec3(.5, .62, 1.1) : vec3(.42, .1, .07)));
   groundLift = lift * kindOf.z * (1. - smoothstep(60., 260., far)); soilRough = r.w;
 }`;

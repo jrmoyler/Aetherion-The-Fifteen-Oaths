@@ -64,9 +64,11 @@ export function createForest(ctx, motion) {
     m.onBeforeCompile = (shader, renderer) => {
       before(shader, renderer); shader.uniforms.uTransmit = transmit;
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uTransmit;')
-        // Leaf edges stay as wide in the distance as up close: mipmaps average alpha away, so give it back.
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          { vec2 texel = vMapUv * 1024.; float lod = .5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))); diffuseColor.a *= 1. + max(0., lod) * .15;
+        // Mipmaps melt a spray into one paddle. Read a sharper level than the hardware would, and cut closer as the detail
+        // goes, so gaps between leaves survive for as long as there are pixels to show them.
+        .replace('#include <map_fragment>', `
+          { vec4 leaf = texture2D(map, vMapUv, -1.1); diffuseColor *= leaf; vec2 texel = vMapUv * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))) - 1.1);
+            diffuseColor.a = (diffuseColor.a - .5) * (1. + lod * .3) + .5 - lod * .035;
             // A card seen edge-on is a blade, not a leaf: let it dissolve.
             vec3 plane = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= smoothstep(.02, .3, abs(dot(plane, normalize(vViewPosition)))); }`)
         // The crown decides which way a leaf faces, not which side of the card is seen.

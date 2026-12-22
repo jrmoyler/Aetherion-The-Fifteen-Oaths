@@ -188,7 +188,7 @@ function broadleaf(f, r, seed) {
       dirOut.set(r() - .5, r() * .5 + .25, r() - .5).normalize().lerp(light, .5);
       const shade = lerp(.46, 1, smoothstep(depth, .15, 1.02)) * lerp(.8, 1, smoothstep(light.y, -.9, .3));
       spray(leaf, p, aim, dirOut, size, r() * 4 | 0, light, .66, shade, { width: .95, fold: 0 });
-      if (made++ % 5 === 0) spray(leaf1, p.addScaledVector(aim, -size * .35), aim, dirOut, size * 2.05, r() * 4 | 0, light, .72, shade, { fold: 0, width: .95 });
+      if (made++ % 2 === 0) spray(leaf1, p.addScaledVector(aim, -size * .15), aim, dirOut, size * 1.32, r() * 4 | 0, light, .72, shade, { fold: 0, width: .95 });
     }
   }
   return { wood, leaf, wood1, leaf1, seed };
@@ -211,7 +211,7 @@ function willow(f, r) {
     for (let s = 0; s < segs; s++) {
       dir.lerp(at.set(aim.x * .06, -1, aim.z * .06), [.12, .42, .7][s] ?? .9).normalize(); nn.copy(light).setY(s < 2 ? .8 : light.y * .5 + .2).normalize(); const lit = nn.clone();
       spray(leaf, pos, dir, dirOut, size, r() * 4 | 0, lit, .55, shade * lerp(1.04, .84, s / segs), { width: .78, fold: 0 });
-      if (made % 4 === 0 && s % 2 === 0) spray(leaf1, pos, dir, dirOut, size * 1.9, r() * 4 | 0, lit, .7, shade, { width: 1, fold: 0 });
+      if (made % 2 === 0) spray(leaf1, pos, dir, dirOut, size * 1.3, r() * 4 | 0, lit, .7, shade, { width: 1, fold: 0 });
       pos.addScaledVector(dir, size * .72);
     }
     made++;
