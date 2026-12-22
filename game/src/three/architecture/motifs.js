@@ -210,7 +210,7 @@ export function crystalCluster(S, x, z, s = 1, y = 0) {
 /** Rough rock mass (stack of rotated boxes) e.g. outcrops, mesas. */
 export function rockMass(S, mat, x, z, w, h, o = {}) {
   const rand = S.rand; const y = (o.y ?? S.gy(x, z)) - 2;
-  mat = cliffOf(mat);
+  mat = cliffOf(mat, S.meta?.id === 'oath-10' ? { cover: 'snow' } : undefined); // the forge city's crags stand in the snowfields
   const n = o.n ?? 4;
   for (let i = 0; i < n; i++) {
     const sw = w * (0.55 + rand() * 0.5), sd = w * (0.5 + rand() * 0.5), sh = h * (0.5 + rand() * 0.55);
@@ -283,7 +283,7 @@ export function freeSpots(S, r, prefs, margin = 6) {
 }
 
 /** Natural-rock (stratified cliff) variant of a masonry material id, keeping its tint. */
-export function cliffOf(mat) { const def = matDef(mat); if (!def || !def.key || !/^stone\./.test(def.key) || /marble/.test(def.key)) return mat; return Mat('rock.cliff', { tint: def.opts.tint ?? { 'stone.basalt': '#2e2b28', 'stone.sandstone': '#b8946a', 'stone.limestone': '#c8c0b0', 'stone.darkgranite': '#44464c', 'stone.slate': '#3e434b', 'stone.shale': '#5e5650' }[def.key] ?? '#777068' }); }
+export function cliffOf(mat, more) { const def = matDef(mat); if (!def || !def.key || !/^stone\./.test(def.key) || /marble/.test(def.key)) return mat; return Mat('rock.cliff', { tint: def.opts.tint ?? { 'stone.basalt': '#2e2b28', 'stone.sandstone': '#b8946a', 'stone.limestone': '#c8c0b0', 'stone.darkgranite': '#44464c', 'stone.slate': '#3e434b', 'stone.shale': '#5e5650' }[def.key] ?? '#777068', ...more }); }
 
 /** Horizon crag range: tall stratified rock masses on an arc beyond the city (skyline framing). */
 export function horizonCrags(S, mat, a0, a1, r0, r1, n, w = [30, 60], h = [40, 90], o = {}) {

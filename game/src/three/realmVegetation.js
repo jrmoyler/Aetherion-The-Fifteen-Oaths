@@ -21,7 +21,7 @@ export function plantGeometry(name) {
   for (let i = 0; i < length; i++) {
     position[i] = vertices.getInt16(4 * i, true) / 1000;
     normal[i] = vertices.getInt8(4 * i + 2);
-    color[i] = (vertices.getUint8(4 * i + 3) / 255) ** 2;
+    color[i] = .07 + .93 * (vertices.getUint8(4 * i + 3) / 255) ** 2;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.name = 'WeedsJS ' + name;

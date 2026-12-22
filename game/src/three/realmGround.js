@@ -140,7 +140,7 @@ export function realmTerrainMaterial(quality = 'high') {
     // Noise read straight down from above hangs in curtains on a cliff; leaning it over makes it run across the face too.
     const read = 'float n3 = tfbm(twp*0.045), n1 = tvn(twp*1.1), n2 = tvn(twp*5.3 + 4.1), n4 = tvn(twp*23.0);';
     if (!fragment.includes(read)) throw new Error('Biome Triad terrain shader changed: noise block not found');
-    fragment = fragment.replace(read, `vec2 tws = twp + vTrueY * vec2(.83, .71); ${read.replaceAll('twp', 'tws')}`).replace('vec2 q0 = twp, q1 = twp + vec2(e, 0.0), q2 = twp + vec2(0.0, e);', 'vec2 q0 = tws, q1 = tws + vec2(e, 0.0), q2 = tws + vec2(0.0, e);');
+    fragment = fragment.replace(read, `vec2 tws = twp + vTrueY * vec2(.27, .23); ${read.replaceAll('twp', 'tws')}`).replace('vec2 q0 = twp, q1 = twp + vec2(e, 0.0), q2 = twp + vec2(0.0, e);', 'vec2 q0 = tws, q1 = tws + vec2(e, 0.0), q2 = tws + vec2(0.0, e);');
     // Ripples belong to level sand; stretched over a dune's face they turn into planks.
     fragment = fragment.replace('(1.0 - ice)*uTD.y', '(1.0 - ice)*uTD.y*(1.0 - smoothstep(.02, .1, slope))');
     // Ice glints are crystals, not coins: smaller cells, close by, and no brighter than snow in the sun can flash.

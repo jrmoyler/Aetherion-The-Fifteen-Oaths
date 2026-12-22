@@ -7,7 +7,7 @@ import { regionAt } from '@shared/oaths.js';
 import { cragGeometry } from '../architecture/crag.js';
 import { cliffMaterial } from './cliff.js';
 
-const COVER = { glacial: 'snow', canyon: 'none', badlands: 'none', plateau: 'none', volcanic: 'none', crimson: 'none', industrial: 'none' };
+const COVER = { glacial: 'snow', highland: 'snow', canyon: 'none', badlands: 'none', plateau: 'none', volcanic: 'none', crimson: 'none', industrial: 'none' };
 /** Upward part of the ground normal below which rock shows. */
 export const SHEER = .73;
 const TALL = 14, WIDE = 5, STEP = 5.4;

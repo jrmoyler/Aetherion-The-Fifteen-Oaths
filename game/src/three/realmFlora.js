@@ -19,7 +19,7 @@ export const REALM_SPECIES = Object.freeze({
   marsh: [['marshCypress', 4, 17], ['marshWillow', 3, 10.5], ['marshAlder', 3, 8.5]],
   glacial: [['taigaSpruce', 4, 15], ['taigaSpruceTall', 2, 19], ['taigaKrumm', 3, 5.5]],
   alpine: [['alpineFir', 4, 18], ['alpineLarch', 3, 17], ['alpinePine', 2, 12], ['alpineDwarf', 3, 4]],
-  highland: [['alpinePine', 4, 12], ['taigaBirch', 3, 12], ['alpineDwarf', 3, 4]],
+  highland: [['taigaSpruce', 4, 13], ['alpinePine', 2, 12], ['taigaKrumm', 3, 4.6]],
   coast: [['coconut', 4, 12], ['island', 3, 11], ['datePalm', 2, 11]],
   cliffs: [['vilOak', 3, 14], ['forestBeech', 2, 18], ['vilPoplar', 2, 17], ['shrub', 2, 5]],
   canyon: [['canyonCotton', 3, 13], ['canyonJuniper', 4, 5.5], ['canyonPinyon', 3, 7.5]],
@@ -42,7 +42,8 @@ const OATS = blade([.3, .36, .14], [.74, .72, .42], [.5, 1]), BARLEY = blade([.1
 const TUFT = blade([.3, .26, .14], [.66, .56, .32], [.25, .6], { blades: 8, spread: .2, bend: .7 }), MEADOW = blade([.1, .22, .06], [.36, .56, .16], [.35, .8], { blades: 12 });
 const FROST = blade([.34, .38, .34], [.72, .78, .74], [.2, .45], { blades: 7, spread: .2, bend: .6 });
 const ROSE = blade([.3, .1, .1], [.72, .34, .3], [.3, .7], { blades: 11 });
-const DRY = blade([.36, .27, .14], [.68, .56, .32], [.22, .62], { blades: 38, spread: .13, bend: .95, w: .011 }), CHAR = blade([.06, .05, .04], [.3, .26, .2], [.18, .44], { blades: 26, spread: .12, bend: .9, w: .011 });
+const tussock = (...recipe) => ['tussock', ...blade(...recipe).slice(1)];
+const DRY = tussock([.36, .27, .14], [.68, .56, .32], [.22, .62], { blades: 38, spread: .13, bend: .95, w: .011 }), CHAR = tussock([.06, .05, .04], [.3, .26, .2], [.18, .44], { blades: 26, spread: .12, bend: .9, w: .011 });
 // Bare country: its few plants are dense dry tussocks, and its rocks carry no moss.
 const ARID = new Set(['canyon', 'badlands', 'volcanic', 'plateau', 'crimson', 'industrial']), TUSSOCK = new Set(['canyon', 'badlands', 'volcanic', 'glacial']);
 // Reeds stand in the shallows (index 2 of the marsh, placed by the shore and never by the dice).
@@ -69,7 +70,7 @@ export function createRealmFlora(ctx, wind) {
 
   // Ground cover and boulders: one geometry per recipe, built on first use.
   const coverMaterial = sway(new THREE.MeshStandardMaterial({ name: 'flora-cover', vertexColors: true, side: THREE.DoubleSide, roughness: .85, metalness: 0 }), null, 1, 'grass');
-  const rocks = new Map(), rockMaterial = (biome) => { const cover = biome === 'glacial' ? 'snow' : ARID.has(biome) ? 'none' : 'moss'; if (!rocks.has(cover)) rocks.set(cover, boulderMaterial(low, cover)); return rocks.get(cover); };
+  const rocks = new Map(), rockMaterial = (biome) => { const cover = biome === 'glacial' || biome === 'highland' ? 'snow' : ARID.has(biome) ? 'none' : 'moss'; if (!rocks.has(cover)) rocks.set(cover, boulderMaterial(low, cover)); return rocks.get(cover); };
   const coverCache = new Map(), boulderShapes = [];
   function coverGeometry(biome, index) {
     const key = index === 'herb' ? UNDERSTORY[biome] : `${biome}:${index}`;
@@ -80,8 +81,8 @@ export function createRealmFlora(ctx, wind) {
       return geometry;
     }
     const [kind, options] = REALM_COVER[biome].kinds[index], seed = 700 + index * 31 + biome.length * 7;
-    const lowOptions = low && kind === 'blade' ? { ...options, blades: Math.ceil(options.blades * .6), seg: 2 } : options;
-    const geometry = kind === 'blade' ? bladeClump({ ...lowOptions, seed }) : kind === 'fern' ? fernPlant(seed, options) : papyrusClump(seed);
+    const lowOptions = low && (kind === 'blade' || kind === 'tussock') ? { ...options, blades: Math.ceil(options.blades * .6), seg: 2 } : options;
+    const geometry = kind === 'blade' || kind === 'tussock' ? bladeClump({ ...lowOptions, seed }) : kind === 'fern' ? fernPlant(seed, options) : papyrusClump(seed);
     coverCache.set(key, geometry); return geometry;
   }
   function boulder(index) { return boulderShapes[index] ??= boulderGeo(41 + index * 17, low ? 2 : medium ? 3 : 4); }
@@ -115,7 +116,7 @@ export function createRealmFlora(ctx, wind) {
     /** Pick a ground-cover recipe for a realm from two 0..1 rolls; null where the realm leaves the spot bare. */
     chooseCover(biome, roll, pick) {
       const cover = REALM_COVER[biome]; if (!cover || roll > cover.density) return null;
-      if (TUSSOCK.has(biome)) return 0;
+      if (TUSSOCK.has(biome)) return pick < .22 ? 'herb' : 0;
       if (pick < .22 && UNDERSTORY[biome]) return 'herb';
       pick = (pick - .22) / .78;
       let total = 0; for (const kind of cover.kinds) total += kind[2];
