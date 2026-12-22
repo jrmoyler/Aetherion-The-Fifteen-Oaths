@@ -6,7 +6,7 @@
 // The result is an ordinary AnimationClip under an existing name (attack_1, heavy_slam ...), so combat timing, bone
 // masks, crossfades and foot IK all treat it like an authored clip.
 import { AnimationClip, QuaternionKeyframeTrack, Quaternion, Vector3, VectorKeyframeTrack } from 'three';
-import { MOTION_BANK } from './motion-bank.generated.js';
+import { PERFORMED } from './performances.js';
 import { norm } from './anim-rig.js';
 
 const SOLES = ['foot.L', 'toe.L', 'foot.R', 'toe.R'];
@@ -15,8 +15,8 @@ const decoded = new Map(), fitted = new WeakMap();
 
 function decode(name) {
   if (decoded.has(name)) return decoded.get(name);
-  const clip = MOTION_BANK.clips[name], raw = Uint8Array.from(atob(clip.data), c => c.charCodeAt(0));
-  const data = new Int16Array(raw.buffer), split = clip.frames * MOTION_BANK.joints.length * 4;
+  const clip = PERFORMED.motion.clips[name], raw = Uint8Array.from(atob(clip.data), c => c.charCodeAt(0));
+  const data = new Int16Array(raw.buffer), split = clip.frames * PERFORMED.motion.joints.length * 4;
   const out = { ...clip, q: Float32Array.from(data.subarray(0, split), v => v / 32767), hips: Float32Array.from(data.subarray(split), v => v / 16383) };
   decoded.set(name, out);
   return out;
@@ -25,7 +25,7 @@ function decode(name) {
 /** Names of the performed clips a hero of this class uses, by the clip they stand in for. */
 export function performedMoves(cls) {
   const out = {};
-  for (const key of Object.keys(MOTION_BANK.clips)) {
+  for (const key of Object.keys(PERFORMED.motion.clips)) {
     const [who, name] = key.includes('/') ? key.split('/') : [null, key];
     if (!who || who === cls) out[name] = key;
   }
@@ -36,7 +36,7 @@ function skeletonOf(scene) {
   scene.updateMatrixWorld(true);
   const bones = new Map();
   scene.traverse(node => { if (node.isBone && !bones.has(norm(node.name))) bones.set(norm(node.name), node); });
-  const joints = MOTION_BANK.joints.map(name => bones.get(norm(name)));
+  const joints = PERFORMED.motion.joints.map(name => bones.get(norm(name)));
   if (joints.some(bone => !bone)) return null;
   const at = joints.map(bone => bone.getWorldPosition(new Vector3())), turn = joints.map(bone => bone.getWorldQuaternion(new Quaternion()));
   const parent = joints.map(bone => { for (let p = bone.parent; p; p = p.parent) { const i = joints.indexOf(p); if (i >= 0) return i; } return -1; });
@@ -47,7 +47,7 @@ function skeletonOf(scene) {
 
 /** Turn from the hero's rest limb onto the performer's, per joint. */
 function alignment(skel, rest) {
-  const names = MOTION_BANK.joints, out = names.map(() => new Quaternion()), from = new Vector3(), to = new Vector3();
+  const names = PERFORMED.motion.joints, out = names.map(() => new Quaternion()), from = new Vector3(), to = new Vector3();
   names.forEach((name, i) => {
     const [part, side] = name.split('.'), child = names.indexOf(`${LIMB_CHILD[part]}.${side}`);
     if (child < 0 || !rest[i]) return;
@@ -67,7 +67,7 @@ function twistAbout(q, axis, out) {
 }
 
 function fit(skel, key, name, stand) {
-  const clip = decode(key), names = MOTION_BANK.joints, n = names.length, align = alignment(skel, MOTION_BANK.rest[clip.rest]);
+  const clip = decode(key), names = PERFORMED.motion.joints, n = names.length, align = alignment(skel, PERFORMED.motion.rest[clip.rest]);
   const hipsY = skel.at[0].y, base = align.map((a, i) => a.clone().multiply(skel.turn[i]));
   const times = Float32Array.from({ length: clip.frames }, (_, f) => f / (clip.frames - 1) * clip.duration);
   const values = names.map(() => new Float32Array(clip.frames * 4)), hips = new Float32Array(clip.frames * 3);
@@ -116,7 +116,7 @@ function fit(skel, key, name, stand) {
 
 /** A hero's clips with the performed moves standing in for the authored ones. Cached per model and class. */
 export function withPerformedMoves(scene, clips, cls) {
-  if (!cls || !clips?.length) return clips;
+  if (!cls || !clips?.length || !PERFORMED.motion) return clips;
   let byClass = fitted.get(clips);
   if (!byClass) fitted.set(clips, byClass = new Map());
   if (byClass.has(cls)) return byClass.get(cls);

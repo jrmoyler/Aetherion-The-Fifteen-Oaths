@@ -5,8 +5,10 @@ import { Bone, Group, Quaternion, Vector3, AnimationClip, QuaternionKeyframeTrac
 import { MOTION_BANK } from './motion-bank.generated.js';
 import { HAND_BANK } from './character/sheets/hand-bank.generated.js';
 import { performedMoves, withPerformedMoves } from './motion-moves.js';
+import { loadPerformances } from './performances.js';
 import { COMBAT_TIMING, prepareCombatClips } from './combat-clips.js';
 
+await loadPerformances();
 const dir = new URL('../../public/assets/characters/', import.meta.url);
 /** The skeleton of a shipped hero, straight from the GLB's JSON chunk. */
 function skeleton(file) {

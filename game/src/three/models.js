@@ -11,10 +11,11 @@ import { waterClips } from './character/water-motion.js';
 import { prepareCombatClips } from './combat-clips.js';
 import { applyGroom } from './character/groom.js';
 import { sheetRecipe, wearSheet } from './character/sheets/wear.js';
+import { loadPerformances } from './performances.js';
 const cache = new Map();
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 export function loadModel(url) {
-  if (!cache.has(url)) cache.set(url, loader.loadAsync(url).catch(error => { cache.delete(url); throw error; }));
+  if (!cache.has(url)) cache.set(url, (/\/characters\//.test(url) ? Promise.all([loader.loadAsync(url), loadPerformances()]).then(([gltf]) => gltf) : loader.loadAsync(url)).catch(error => { cache.delete(url); throw error; }));
   return cache.get(url);
 }
 export class AssetLibrary {

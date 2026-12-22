@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Skeleton, SkinnedMesh, Vector3 } from 'three';
 import { bindDigits, registerDigits } from './digits.js';
+import { loadPerformances } from '../../performances.js';
 import { heldWeaponIndices } from './weapon-islands.js';
 
 function actor() {
@@ -17,6 +18,7 @@ function actor() {
   return mesh;
 }
 
+await loadPerformances();
 test('finger skin matrices preserve bind space, mirror flexion and stay independent at distant spawns', () => {
   const mesh = actor(), other = actor();
   const rig = { mesh, index: { 'hand.L': 0, 'hand.R': 1 } };

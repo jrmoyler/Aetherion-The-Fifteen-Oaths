@@ -1,7 +1,7 @@
 // Extend only the costume palette. Baked body and equipment keep their original
 // skin indices and inverse binds, while each actor owns its finger joints.
 import { Bone, Matrix4, Quaternion, Skeleton, Vector3 } from 'three';
-import { HAND_BANK } from './hand-bank.generated.js';
+import { PERFORMED } from '../../performances.js';
 
 const jointName = (digit, joint, side) => `${digit}${joint}.${side}`;
 
@@ -77,7 +77,7 @@ const takes = new Map();
 let nextHands = 0; // people standing together start at different points of the round
 function takeOf(name) {
   if (!takes.has(name)) {
-    const take = HAND_BANK[name], raw = Uint8Array.from(atob(take.data), c => c.charCodeAt(0));
+    const take = PERFORMED.hands[name], raw = Uint8Array.from(atob(take.data), c => c.charCodeAt(0));
     takes.set(name, { ...take, q: Float32Array.from(new Int16Array(raw.buffer), v => v / 32767) });
   }
   return takes.get(name);
@@ -148,7 +148,7 @@ export function bindDigits(mesh, digits) {
       // Which performance the free hand gives now, and where in it we are.
       if (clip !== playing) { playing = clip; clock = 0; }
       clock += dt;
-      const cue = CUES[clip], idle = !cue && (clip === '' || IDLE_CLIPS.test(clip));
+      const ready = PERFORMED.hands, cue = ready && CUES[clip], idle = ready && !cue && (clip === '' || IDLE_CLIPS.test(clip));
       if (cue) {
         take = takeOf(cue.take); takeTime = cue.from + clock * cue.rate;
         if (cue.loop) takeTime %= take.duration;
@@ -158,7 +158,7 @@ export function bindDigits(mesh, digits) {
         if (takeTime >= take.duration) { idleAt = (idleAt + 1) % IDLE.length; take = takeOf(IDLE[idleAt]); takeTime = 0; }
       }
       performed += ((cue ? 1 : idle ? .9 : 0) - performed) * (1 - Math.exp(-dt * (cue ? 26 : 9)));
-      const settle = 1 - Math.exp(-dt * (cue ? 34 : 14)), grip = takeOf('rollgrip'), gripTime = (life += dt * .55) % grip.duration;
+      const settle = 1 - Math.exp(-dt * (cue ? 34 : 14)), grip = ready && takeOf('rollgrip'), gripTime = ready ? (life += dt * .55) % grip.duration : 0;
       for (const joint of joints) {
         const { def } = joint, space = basis[joint.side];
         if (space && take) {
