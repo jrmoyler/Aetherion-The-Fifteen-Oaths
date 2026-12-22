@@ -13,6 +13,7 @@ import { trackedObjective } from './questNavigation.js';
 
 const RES = 768;
 const EXTENT = WORLD_HALF; // metres from origin
+const DEEP = 'rgb(14,32,52)'; // the raster's deepest water, so the survey ends at sea without an edge
 
 export function createWorldMap(ui) {
   const { ctx, gs } = ui;
@@ -31,7 +32,8 @@ export function createWorldMap(ui) {
       h('i', { style: { height: '3px', background: '#e2cc96', boxShadow: '0 0 0 1px #3a2c14' } }), h('span', null, 'Covenant road'),
       h('i', { style: { width: '10px', height: '10px', background: '#e8c870', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — attuned (travel)'),
       h('i', { style: { width: '10px', height: '10px', background: '#a09884', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — unknown'),
-      h('i', { style: { width: '0', height: '0', borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderBottom: '12px solid #fff3d0', margin: '0 3px' } }), h('span', null, 'You')),
+      h('i', { style: { width: '10px', height: '10px', background: 'radial-gradient(circle, #21170c 24%, #f7c777 28%)', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Story marker'),
+      h('i', { style: { width: '0', height: '0', borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderBottom: '12px solid #fff3d0', margin: '0 3px', filter: 'drop-shadow(0 0 1px #3a2c14) drop-shadow(0 0 1px #3a2c14)' } }), h('span', null, 'You')),
     h('p', { class: 'ae-note', style: { color: '#5a5446', margin: '4px 0 0' } }, 'Drag to pan · scroll or pinch to zoom · select an attuned shrine to travel.'));
   const close = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close map', html: ICONS.close });
   const sub = h('span', { class: 'ae-tb-sub' }, '');
@@ -94,12 +96,25 @@ export function createWorldMap(ui) {
     g.save(); g.translate(x, y); g.scale(w / 2, h / 2); g.fillStyle = fade; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
   }
 
+  const sans = () => getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif';
+  /** Find room for a marker of radius r at (x, y). Moved aside, it leaves a dot on the true place and a line back to it. */
+  function pin(x, y, r, color, icons, labels) {
+    const spot = clearSpot(x, y, r, icons, labels, vw, vh) ?? { x, y };
+    const far = Math.hypot(spot.x - x, spot.y - y);
+    if (far) {
+      const ex = spot.x - (spot.x - x) / far * r, ey = spot.y - (spot.y - y) / far * r;
+      for (const [w, c] of [[4, 'rgba(26,20,8,.8)'], [1.6, color]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke(); }
+      g.fillStyle = color; g.strokeStyle = '#1a1408'; g.lineWidth = 1.4; g.beginPath(); g.arc(x, y, 3.6, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    return { ...spot, aside: far > 0 };
+  }
+
   let hover = null;
   const hits = [];
   function draw() {
     dirty = false;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#0b1722'; g.fillRect(0, 0, vw, vh);
+    g.fillStyle = DEEP; g.fillRect(0, 0, vw, vh);
     // ocean texture lines
     g.strokeStyle = 'rgba(160,190,200,.05)'; g.lineWidth = 1;
     for (let y = (cam.z * cam.s) % 14; y < vh; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(vw, y); g.stroke(); }
@@ -107,10 +122,17 @@ export function createWorldMap(ui) {
       const [x0, y0] = toScreen(-EXTENT, EXTENT);
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.drawImage(base, x0, y0, EXTENT * 2 * cam.s, EXTENT * 2 * cam.s);
-      if (sheet && sheet.mpp * cam.s < 3) { const [ax, ay] = toScreen(sheet.minX, sheet.maxZ); g.drawImage(sheet.image, ax, ay, sheet.w * sheet.mpp * cam.s, sheet.h * sheet.mpp * cam.s); }
+      if (sheet && sheet.mpp * cam.s < 3) { const [ax, ay] = toScreen(sheet.minX, sheet.maxZ); g.drawImage(sheet.image, 0, 0, sheet.w, sheet.h, ax, ay, sheet.w * sheet.mpp * cam.s, sheet.h * sheet.mpp * cam.s); }
+      // shallows cut by the edge of the survey fade into open sea
+      const span = EXTENT * 2 * cam.s, fade = 70 * cam.s;
+      for (const [x, y, w, h, tx, ty] of [[x0, y0, fade, span, 1, 0], [x0 + span, y0, -fade, span, -1, 0], [x0, y0, span, fade, 0, 1], [x0, y0 + span, span, -fade, 0, -1]]) {
+        const edge = g.createLinearGradient(x, y, x + tx * fade, y + ty * fade);
+        edge.addColorStop(0, DEEP); edge.addColorStop(1, 'rgba(14,32,52,0)');
+        g.fillStyle = edge; g.fillRect(x - tx, y - ty, w, h);
+      }
       drawMarks(g, toScreen, toWorld, vw, vh, cam.s);
     } else {
-      drawLabel('Surveying the continent…', vw / 2, vh / 2, 20, '#d8cfb8');
+      drawLabel('Surveying the continent…', vw / 2, 26, 15, '#d8cfb8', .08);
     }
     // graticule every 500 m
     g.strokeStyle = 'rgba(233,225,207,.08)'; g.lineWidth = 1;
@@ -165,36 +187,30 @@ export function createWorldMap(ui) {
       g.restore();
       hits.push({ kind: 'shrine', s, x: sx, y: sy - md * 0.9, r: sz + 6, known });
     }
-    // the story marker first, then the player: the arrow steps aside for whatever is already drawn
+    // the story marker first, then the player: each steps aside for whatever is already drawn
     const icons = [...hits], labels = [...placed];
     const goal = trackedObjective(gs.quests);
     if (goal?.chapter) {
-      const [gx, gy] = toScreen(goal.waypoint.x, goal.waypoint.z);
-      g.font = `600 13px ${getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif'}`;
+      const { x: gx, y: gy } = pin(...toScreen(goal.waypoint.x, goal.waypoint.z), 11, '#f7c777', icons, labels);
+      g.font = `600 13px ${sans()}`;
       const words = goal.waypoint.label || goal.objective, wide = g.measureText(words).width + 16;
-      const left = gx + 16 + wide > vw - 8 ? gx - 16 - wide : gx + 16, side = left < gx ? -1 : 1;
+      const side = gx + 16 + wide > vw - 8 ? -1 : 1, left = side > 0 ? gx + 16 : gx - 16 - wide;
       g.strokeStyle = 'rgba(16,20,30,.86)'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx + 5 * side, gy - 6); g.lineTo(gx + 16 * side, gy - 18); g.stroke();
       g.fillStyle = 'rgba(16,20,30,.86)'; g.fillRect(left, gy - 34, wide, 22);
       g.fillStyle = '#ffdda3'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(words, left + 8, gy - 23);
-      g.beginPath(); g.moveTo(gx, gy - 9); g.lineTo(gx + 9, gy); g.lineTo(gx, gy + 9); g.lineTo(gx - 9, gy); g.closePath();
+      g.beginPath(); g.moveTo(gx, gy - 10); g.lineTo(gx + 10, gy); g.lineTo(gx, gy + 10); g.lineTo(gx - 10, gy); g.closePath();
       g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2; g.fill(); g.stroke();
+      g.fillStyle = '#21170c'; g.beginPath(); g.arc(gx, gy, 2.8, 0, Math.PI * 2); g.fill();
       icons.push({ x: gx, y: gy, r: 11 }); labels.push([left, gy - 34, left + wide, gy - 12]);
     }
     const p = gs.pos();
-    const [px, py] = toScreen(p.x, p.z);
-    const spot = clearSpot(px, py, 14, icons, labels, vw, vh) ?? { x: px, y: py };
-    const aside = Math.hypot(spot.x - px, spot.y - py);
-    if (aside) { // a dot where the player stands, joined to the arrow beside it
-      const ux = (spot.x - px) / aside, uy = (spot.y - py) / aside;
-      for (const [w, c] of [[4, 'rgba(26,20,8,.8)'], [1.6, '#fff3d0']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(px, py); g.lineTo(spot.x - ux * 15, spot.y - uy * 15); g.stroke(); }
-      g.fillStyle = '#fff3d0'; g.strokeStyle = '#1a1408'; g.lineWidth = 1.4; g.beginPath(); g.arc(px, py, 3.6, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = 'rgba(16,20,30,.62)'; g.beginPath(); g.arc(spot.x, spot.y, 15, 0, Math.PI * 2); g.fill();
-    }
-    g.save(); g.translate(spot.x, spot.y); g.rotate(gs.self() ? gs.yaw() : gs.heading());
+    const you = pin(...toScreen(p.x, p.z), 14, '#fff3d0', icons, labels);
+    if (you.aside) { g.fillStyle = 'rgba(16,20,30,.62)'; g.beginPath(); g.arc(you.x, you.y, 15, 0, Math.PI * 2); g.fill(); }
+    g.save(); g.translate(you.x, you.y); g.rotate(gs.self() ? gs.yaw() : gs.heading());
     g.fillStyle = '#fff3d0'; g.strokeStyle = '#1a1408'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4.5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke();
     g.restore();
-    g.strokeStyle = 'rgba(255,243,208,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(spot.x, spot.y, 18 + (performance.now() / 60) % 14, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(255,243,208,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(you.x, you.y, 18 + (performance.now() / 60) % 14, 0, Math.PI * 2); g.stroke();
     // compass rose
     const cx = 54, cy = 58;
     g.strokeStyle = 'rgba(240,230,205,.8)'; g.fillStyle = 'rgba(240,230,205,.85)'; g.lineWidth = 1;
@@ -226,7 +242,7 @@ export function createWorldMap(ui) {
     const [wx, wz] = toWorld(sx, sy);
     cam.s = clamp(cam.s * f, minS(), 2.2);
     cam.x = wx - (sx - vw / 2) / cam.s; cam.z = wz + (sy - vh / 2) / cam.s;
-    clampCam(); dirty = true;
+    clampCam(); dirty = true; tip.hidden = true;
   }
   function clampCam() { cam.x = clamp(cam.x, -EXTENT, EXTENT); cam.z = clamp(cam.z, -EXTENT, EXTENT); }
   zin.addEventListener('click', () => { zoomAt(1.4); ui.sfx('click'); });

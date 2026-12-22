@@ -57,9 +57,9 @@ async function readWorld(page) {
   });
 }
 
-async function waitForStage(page, stage) {
+async function waitForStage(page, stage, timeout = actionTimeout) {
   await page.waitForFunction(id => window.__aetherion?.net?.you?.quests?.some(q => q.id === id && !q.done),
-    `story-oath-09-${stage}`, { timeout: actionTimeout });
+    `story-oath-09-${stage}`, { timeout });
   return readWorld(page);
 }
 
@@ -319,7 +319,8 @@ try {
         await resume.waitFor({ timeout: appTimeout });
         await activate(resume);
         await page.waitForFunction(() => window.__aetherion?.ui?.state?.inGame, null, { timeout: appTimeout });
-        record.resumed = await waitForStage(page, 2);
+        // The check polls on frames, and the first one after a reload compiles the whole scene: allow it the loading time.
+        record.resumed = await waitForStage(page, 2, appTimeout);
       }
       assert.deepEqual(record.errors, []);
       assert.deepEqual(record.failedResponses, []);

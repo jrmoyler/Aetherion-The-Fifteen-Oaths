@@ -144,3 +144,20 @@
   border: 1px solid var(--rule);
   overflow: hidden;
 }
+
+/* Windows on phones: the close button keeps its corner, choices get the full row, and short screens spend less on chrome. */
+#ui .ae-window > .ae-titlebar > .ae-x { flex:none; margin-left:auto; }
+#ui .ae-window > .ae-titlebar > .ae-tb-sub + .ae-x { margin-left:0; }
+#ui .ae-keys > div { align-items:center; gap:8px; }
+@media (max-width:600px) {
+ #ui .ae-window > .ae-titlebar > .ae-tb-sub + .ae-x { margin-left:auto; }
+ #ui .ae-map > .ae-titlebar h2 { font-size:18px; letter-spacing:.02em; white-space:nowrap; }
+ #ui .ae-set-row:has(> .ae-seg) { grid-template-columns:1fr; gap:4px; padding:8px 0; }
+ #ui .ae-set-row:has(> .ae-seg) > .v:empty,#ui .ae-set-row > .ae-seg + span:empty { display:none; }
+ #ui .ae-padmap-row { grid-template-columns:72px 1fr auto; }
+}
+@media (max-height:560px) {
+ #ui .ae-window > .ae-titlebar { min-height:52px; padding-block:4px; }
+ #ui .ae-settings__return { padding-block:4px; }
+ #ui .ae-journal__banner { height:64px; }
+}
