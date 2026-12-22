@@ -4,6 +4,8 @@
 import { M as Mat, matDef } from './kit.js';
 import { TAU, polar, rot2, stairs, terrace, colBox, banner, catenary, balustrade, arcPts, hangingLanternProto, proto, deckStrip } from './kit.js';
 import { cragGeometry } from './crag.js';
+import { sampleTerrain } from '@shared/terrain.js';
+import { buildCamps } from '@shared/sim/world.js';
 
 /** Raised terrace spanning x0..x1, z0..z1 with a front staircase (from plaza level y0) at stairX. */
 export function terraceStairs(S, o) {
@@ -207,6 +209,13 @@ export function crystalCluster(S, x, z, s = 1, y = 0) {
   S.col.circle(x, z, s * 1.1, y - 1, y + 3 * s, false);
 }
 
+/** Metres from a spot in the city's frame to the nearest road's edge line. */
+function roadGap(S, x, z) { const [wx, wz] = S.world(x, z); return sampleTerrain(wx, wz, {}).road; }
+
+// Creature camps stand where the simulation puts them, sometimes against a crag: those stay reachable.
+let camps = null;
+function campNear(S, x, z, r) { camps ??= buildCamps(15015); const [wx, wz] = S.world(x, z); return camps.some((c) => Math.hypot(c.x - wx, c.z - wz) < r); }
+
 /** Rough rock mass (stack of rotated boxes) e.g. outcrops, mesas. */
 export function rockMass(S, mat, x, z, w, h, o = {}) {
   const rand = S.rand; const y = (o.y ?? S.gy(x, z)) - 2;
@@ -228,12 +237,15 @@ export function rockMass(S, mat, x, z, w, h, o = {}) {
     if (!S.b.dry) {
       // The plan stands on the ground under its middle; on a slope or a shore the far side needs a deeper root.
       let root = 0; for (let k = 0; k < 8; k++) root = Math.max(root, y + 2 - S.gy(bx + Math.sin(k * TAU / 8) * envelope[0][1], bz + Math.cos(k * TAU / 8) * envelope[0][1]));
-      root = Math.min(root, sh * 1.5); if (root > 1) { for (const at of envelope) at[0] += root; envelope.unshift([0, envelope[0][1] * (1 + Math.min(.35, root / sh * .4))]); } else root = 0;
+      root = Math.min(root, sh * 1.5); if (root > 1) { for (const at of envelope) at[0] += root; envelope.unshift([0, envelope[0][1] * (1 + Math.min(.16, root / sh * .3))]); } else root = 0;
       const g = cragGeometry(envelope, Math.floor(ry * 1e5) + i, S.qDensity < 0.7 ? 0.6 : 1);
       S.b.emit(mat, g.P, g.N, g.P.map(() => 0).slice(0, g.P.length / 3 * 2), g.I, bx, y - root, bz, 0, ry, 0);
     }
     // one oriented collider per block: sides block, the (near-flat) top can be stood on
     colBox(S, bx, bz, sw * 0.85, sd * 0.85, ry, y, y + (sh + 2) * 0.55, true);
+    // The rock is rounder and wider than that block: a second, solid ring at its foot keeps walkers out of the stone,
+    // unless a road or a creature camp is close enough for the ring to touch it.
+    const foot = Math.max(sw, sd) * 0.55 * 0.92; if (roadGap(S, bx, bz) > foot + 7 && !campNear(S, bx, bz, foot + 6)) S.col.circle(bx, bz, foot, y - sh, y + (sh + 2) * 0.4, false);
   }
 }
 

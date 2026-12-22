@@ -34,12 +34,13 @@ export function planOutcrops(ix, iz, tile, share = 1) {
       continue;
     }
     if (up > SHEER || roll(a, b, 8) > (.62 + .5 * (SHEER - up)) * share) continue;
-    const s = sampleTerrain(x, z, sample); if (s.road < 11 || s.plaza > .55 || s.lava > .02 || s.h < -11) continue;
-    const ground = s.h; let top = ground, foot = ground;
+    const s = sampleTerrain(x, z, sample); if (s.road < 4 || s.plaza > .55 || s.lava > .02 || s.h < -11) continue;
+    // A road along the foot keeps its verge; one along the rim may have the rock right under it, never above it.
+    const ground = s.h, near = s.road, verge = near < 11; if (verge && sampleTerrain(x + ux * 3, z + uz * 3, sample).road > near) continue; let top = ground, foot = ground;
     for (let k = 1; k <= 5; k++) top = Math.max(top, heightAt(x + ux * k * 3, z + uz * k * 3));
     for (let k = 1; k <= 5; k++) foot = Math.min(foot, heightAt(x - ux * k * 3, z - uz * k * 3));
     const drop = top - foot, tall = clamp(drop * (.6 + .45 * roll(a, b, 9)), 6, 27), wide = clamp(tall * (.26 + .14 * roll(a, b, 10)), 2.8, 7.5);
-    const summit = Math.min(ground + tall * (.12 + .2 * roll(a, b, 11)), top - .5 + 1.4 * roll(a, b, 12));
+    const summit = Math.min(ground + tall * (.12 + .2 * roll(a, b, 11)), top - (verge ? 2.2 : .5) + 1.4 * roll(a, b, 12));
     // Standing out from the slope, not back into the ground people walk on above it.
     crags.push({ x: x - ux * wide * .35, y: summit - tall, z: z - uz * wide * .35, turn: Math.atan2(ux, uz) + (roll(a, b, 13) - .5) * .7, lean: (roll(a, b, 14) - .3) * .12, wide: wide * (1 + .7 * roll(a, b, 15)), tall, deep: wide, shape: Math.floor(roll(a, b, 16) * 4), biome: regionAt(x, z).biome, ground });
   }
