@@ -85,7 +85,9 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       const fam=familyOf(key);
       const maps=fam?surfaceMaps(fam[0],fam[1],texSize):null;
       const rough=opts.roughness!=null?opts.roughness/.8:undefined;
-      mat=architectureMaterial(color,{maps,metalness:metal?.88:0,roughness:rough,envBoost:metal?3.4:key.startsWith('stone.marble')?1.6:1,
+      // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade.
+      const scuffed=opts.trodden&&metal,floor=scuffed?'#'+new THREE.Color(color).multiplyScalar(.5).getHexString():color;
+      mat=architectureMaterial(floor,{maps,metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:key.startsWith('stone.marble')?1.6:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
       if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.18;mat.transparent=true;mat.opacity=.88;}
       if(opts.mirror){mat.emissive.set('#9fb4d0');mat.emissiveIntensity=.32;mat.metalness=1;}

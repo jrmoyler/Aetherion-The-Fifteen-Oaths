@@ -18,13 +18,15 @@ import { prepareCombatClips, contactTime } from './combat-clips.js';
 import { withPerformedMoves } from './motion-moves.js';
 import { discoverRig, splitClip } from './anim-rig.js';
 import { footPhase, strikeContact } from './anim-analysis.js';
-import { locomotionWeights, phaseRate, damp, smooth01, clamp } from './anim-blend.js';
+import { locomotionWeights, phaseRate, damp, smooth01, clamp, windup } from './anim-blend.js';
 import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
 import { DenizenMotion, creatureClips } from './creature-motion.js';
 import { ProceduralPose } from './anim-procedural.js';
 
 const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco' };
 const ONCE_STATES = new Set(['jump', 'land', 'dodge', 'dead']);
+/** How long each blow hangs at the top of its wind-up before it goes (see windup): the heavier, the longer. */
+const GATHER = { attack_1: .25, attack_2: .3, attack_3: .5, attack_4: .6, heavy_slam: .7, dash_strike: .35, cast_ultimate: .5, cast_aoe: .4, cast_projectile: .3, cast_release: .25 };
 const POSE_ACTIONS = { emote: 'emote', emote_bow: 'emote', victory: 'emote', sit: 'emote', interact: 'emote' };
 
 // A new transition starts at the exact pose weights on screen. Subtracting a
@@ -170,6 +172,7 @@ export class AnimGraph {
     for (const s of this.slots) { fadeTo(s, 0, fin); s.ending = true; }
     const speed = Math.max(0.05, Math.abs(opts.speed ?? 1));
     this.slots.push({ name: clipName, e, t: Math.min(opts.time ?? 0, e.dur), w: weight, loop, speed, dur: e.dur, out: fade.out, ending: false,
+      contact: contactTime(clipName), gather: this.denizen ? 0 : GATHER[clipName] ?? 0,
       hold: loop ? Math.max(2.5, e.dur / speed) : e.dur / speed, age: 0 });
     fadeTo(this.slots.at(-1), 1, fin);
     this.action = POSE_ACTIONS[clipName] ?? (isCombatMove(clipName) ? clipName : null);
@@ -305,12 +308,13 @@ export class AnimGraph {
       this.set(e.upper, v.w * baseUpper, v.t);
     }
     for (const s of this.slots) {
+      const at = windup(s.t, s.contact, s.gather);
       if (seen.has(s.e)) { // the same clip is also a base source (rare): action wins
-        const v = want.get(s.e); this.set(s.e.lower, v.w * baseLower + s.w * (1 - m), s.t); this.set(s.e.upper, v.w * baseUpper + s.w, s.t); continue;
+        const v = want.get(s.e); this.set(s.e.lower, v.w * baseLower + s.w * (1 - m), at); this.set(s.e.upper, v.w * baseUpper + s.w, at); continue;
       }
       seen.add(s.e);
-      this.set(s.e.lower, s.w * (1 - m), s.t);
-      this.set(s.e.upper, s.w, s.t);
+      this.set(s.e.lower, s.w * (1 - m), at);
+      this.set(s.e.upper, s.w, at);
     }
     for (const e of this.entries.values()) if (!seen.has(e)) this.zero(e);
     this.proc.reset();
@@ -328,6 +332,7 @@ export class AnimGraph {
         state: this.state, speed: this.speed, forward: this.forward, lateral: this.lateral,
         yawVel: this.yawVel, lookAt: this.lookAt, lookWeight: this.lookWeight,
         actionWeight: A, idleWeight: gait * ((this.locoW.idle ?? 0) + .55 * (this.locoW.idle_combat ?? 0)) * (1 - this.turnW),
+        guard: gait * (this.locoW.idle_combat ?? 0) * (1 - this.turnW), clock: this.idleT,
         ground: this.ground, baseY: this.baseY ?? this.root.parent?.getWorldPosition?.(_tmp).y ?? 0, near: this.near,
       });
       this.poseHands?.(dt, top && !top.ending ? top.name : this.dominantBase(want));

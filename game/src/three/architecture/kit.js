@@ -27,10 +27,10 @@ export function matDef(id) { return MAT_DEFS.get(id); }
  * instead of z-fighting once the 24-bit depth buffer can no longer resolve a 2–6 cm gap.
  * Factory-backed ids (banners) are returned unchanged.
  */
-export function overlayOf(id, strength = 1) {
+export function overlayOf(id, strength = 1, extra = null) {
   const def = MAT_DEFS.get(id);
   if (!def || !def.key) return id;
-  return M(def.key, { ...def.opts, zOffset: -strength, zOffsetUnits: -4 * strength });
+  return M(def.key, { ...def.opts, ...extra, zOffset: -strength, zOffsetUnits: -4 * strength });
 }
 
 // ------------------------------------------------------------ prototypes for thin instances
@@ -133,7 +133,7 @@ export function plaza(S) {
 }
 
 export function inlay(S) {
-  const { d, style } = S; const mat = overlayOf(S.M.inlay, 2); const y = 0.16; // 2.5 cm proud of the paving
+  const { d, style } = S; const mat = overlayOf(S.M.inlay, 2, { trodden: true }); const y = 0.16; // 2.5 cm proud of the paving
   if (style.plaza === 'square') {
     const h = 36.6;
     for (const [hh, w] of [[h, 0.35], [h - 1.1, 0.14]]) {

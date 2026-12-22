@@ -31,13 +31,14 @@ export function createCharPanel(ui) {
   const doll = h('div', { class: 'ae-paperdoll' }, colL, fig, colR, weap);
   const bag = h('div', { class: 'ae-bag', role: 'grid', 'aria-label': 'Bag' });
   const gold = h('div', { class: 'ae-gold' });
+  const study = h('div', { class: 'ae-study', 'aria-live': 'off' });
   const stats = h('dl', { class: 'ae-statlist' });
   const tip = h('div', { class: 'ae-tooltip ae-panel', hidden: true });
   const win = h('div', { class: 'ae-window ae-char ae-panel', hidden: true, role: 'dialog', 'aria-label': 'Character' },
     h('div', { class: 'ae-titlebar' }, h('span', { class: 'ae-tab-num' }, 'II'), h('h2', null, 'Character'), sub, close),
     h('div', { class: 'ae-char__body' },
       h('div', { class: 'ae-char__col ae-scroll' }, h('div', { class: 'ae-section-label', style: { marginBottom: '10px' } }, h('b', null, '01'), 'Equipment'), doll),
-      h('div', { class: 'ae-char__col ae-scroll' }, h('div', { class: 'ae-section-label', style: { marginBottom: '10px' } }, h('b', null, '02'), 'Bag'), bag, gold),
+      h('div', { class: 'ae-char__col ae-scroll' }, h('div', { class: 'ae-section-label', style: { marginBottom: '10px' } }, h('b', null, '02'), 'Bag'), bag, gold, study),
       h('div', { class: 'ae-char__col ae-scroll' }, h('div', { class: 'ae-section-label', style: { marginBottom: '10px' } }, h('b', null, '03'), 'Attributes'), stats)),
     tip);
   const loadout = createLoadout(ui);
@@ -81,6 +82,7 @@ export function createCharPanel(ui) {
         tip.innerHTML = `<div class="n">${esc(item.name)}</div><div class="r">${r.label}${item.slot ? ` · ${esc(item.slot)}` : ''}${item.lvl ?? item.level ? ` · item level ${item.lvl ?? item.level}` : ''}</div>${st ? `<p>${st}</p>` : ''}${item.text ? `<p><i>${esc(item.text)}</i></p>` : ''}${forgedLine(item) ? `<p class="forge">${esc(forgedLine(item))}</p>` : ''}${actionFor(item, equippedSlot) ? `<p class="act">${actionFor(item, equippedSlot).label}</p>` : ''}`;
         const wr = win.getBoundingClientRect(); const er = el.getBoundingClientRect();
         tip.hidden = false;
+        showStudy(item, label, equippedSlot);
         let x = er.right - wr.left + 8; if (x + 260 > wr.width) x = er.left - wr.left - 258;
         tip.style.left = `${x}px`; tip.style.top = `${Math.max(8, er.top - wr.top)}px`;
       };
@@ -95,6 +97,19 @@ export function createCharPanel(ui) {
       el.addEventListener('mouseleave', () => { tip.hidden = true; }); el.addEventListener('blur', () => { tip.hidden = true; });
     }
     return el;
+  }
+
+  /** The piece under the hand, at reading size, and what it would replace. */
+  function showStudy(item, label = '', equippedSlot = null) {
+    study.innerHTML = '';
+    if (!item) { study.append(h('p', { class: 'hint' }, 'Hover over a piece to study it.')); return; }
+    const r = rarityOf(item.rarity), stats = Object.entries(item.stats || {}), held = !equippedSlot && item.slot ? worn[item.slot] : null;
+    study.style.setProperty('--rc', r.color);
+    study.append(h('div', { class: 'ico', html: itemIcon(item, label) }), h('div', { class: 'txt' },
+      h('strong', null, item.name), h('span', { class: 'r' }, [r.label, item.slot, equippedSlot ? 'worn' : null].filter(Boolean).join(' · ')),
+      item.text ? h('p', null, item.text) : null,
+      stats.length ? h('ul', null, ...stats.map(([k, v]) => { const d = held ? v - (held.stats?.[k] ?? 0) : 0; return h('li', null, `+${v} ${k}`, d ? h('em', { class: d > 0 ? 'up' : 'down' }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`) : null); })) : null,
+      held ? h('p', { class: 'hint' }, `Replaces ${held.name}`) : null));
   }
 
   let sig = '', shown = '';
@@ -122,6 +137,7 @@ caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div clas
     bag.innerHTML = '';
     const items = Array.isArray(inv) ? inv : Object.values(inv);
     for (let i = 0; i < BAG_SLOTS; i++) bag.append(slotEl(items[i] || null, ''));
+    const first = items.find(Boolean); showStudy(eq.weapon || first || null, '', eq.weapon ? 'weapon' : null);
     gold.innerHTML = `<span>Covenant marks</span><span class="ae-num">${fmtNum(you.gold ?? you.coins ?? you.marks ?? 0)}</span>`;
     win.style.setProperty('--accent', o.accent);
   }

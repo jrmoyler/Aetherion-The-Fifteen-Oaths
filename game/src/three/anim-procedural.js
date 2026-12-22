@@ -24,7 +24,7 @@ export class ProceduralPose {
     for (const side of ['L', 'R']) { const l = rig.legs[side]; if (l) { touched.add(l.thigh); touched.add(l.shin); touched.add(l.foot); } }
     this.stance = humanoid && rig.biped ? stance : null; this.stand = 0;
     this.arms = { L: rig.get?.('upperarm.L') ?? null, R: rig.get?.('upperarm.R') ?? null };
-    if (this.stance) for (const b of [this.arms.L, this.arms.R]) if (b) touched.add(b);
+    if (humanoid) for (const b of [this.arms.L, this.arms.R]) if (b) touched.add(b);
     const chains = baked ? [] : rig.springs;
     for (const chain of chains) for (const b of chain) touched.add(b);
     for (const bone of extraBones) touched.add(bone);
@@ -39,6 +39,7 @@ export class ProceduralPose {
     this.lastForward = 0;
     this.lastLateral = 0;
     this.landing = new Spring(240, 23);
+    this.carry = { was: null, spin: new Vector3(), x: new Vector3(), v: new Vector3() };
   }
 
   /** Undo last frame's procedural edits (back to the animated pose) before the mixer evaluates. */
@@ -111,11 +112,38 @@ export class ProceduralPose {
       // Creatures: flinch through the spine only.
       for (const b of rig.spine) applyWorldRotation(b, _q.setFromAxisAngle(_left, hp * 0.4).premultiply(_q2.setFromAxisAngle(_fwd, hr * 0.4)));
     }
+    if (this.humanoid && rig.spine.length) this.momentum(dt, o);
     if (this.stance) this.plant(dt, o);
     if (!this.full || !o.near) { this.look.w = 0; this.ik.w = 0; return; }
     this.lookAt(dt, o, alive);
     if (rig.biped) this.feet(dt, o, alive);
     if (this.springs.length) this.secondary(dt);
+  }
+
+  /**
+   * Weight. An authored blow stops the ribs on one key and holds; a body carries on past it and comes back. The
+   * chest's own change of spin drives a loose spring, so every move overshoots in the direction it was going, by as
+   * much as it was going, with the arms trailing further than the ribs and the head less.
+   */
+  momentum(dt, o) {
+    const C = this.carry, rig = this.rig, w = (o.actionWeight ?? 0) * (o.state === 'dead' ? 0 : 1), chest = rig.spine.at(-1);
+    if (w < .02) { C.was = null; C.spin.set(0, 0, 0); C.x.multiplyScalar(Math.exp(-12 * dt)); C.v.set(0, 0, 0); if (C.x.lengthSq() < 1e-6) return; } else {
+      chest.getWorldQuaternion(_q).premultiply(_inv.copy(_bq).invert());
+      if (C.was) {
+        _q2.copy(C.was).invert().premultiply(_q); if (_q2.w < 0) _q2.set(-_q2.x, -_q2.y, -_q2.z, -_q2.w);
+        _v.set(_q2.x, _q2.y, _q2.z).multiplyScalar(2 / dt).clampLength(0, 16);   // body-space spin, rad/s
+        C.v.addScaledVector(_v2.subVectors(C.spin, _v), .42); C.spin.copy(_v);
+      } else C.was = new Quaternion();
+      C.was.copy(_q);
+      const n = Math.max(1, Math.ceil(dt * 90)), h = dt / n;
+      for (let i = 0; i < n; i++) { C.v.addScaledVector(C.x, -95 * h).multiplyScalar(Math.exp(-8.5 * h)); C.x.addScaledVector(C.v, h); }
+      C.x.clampLength(0, .2);
+    }
+    const a = C.x.length() * Math.max(w, .02); if (a < 1e-3) return;
+    _v.copy(C.x).normalize().applyQuaternion(_bq);
+    const turn = (bone, k) => { if (bone) applyWorldRotation(bone, _q.setFromAxisAngle(_v, a * k)); };
+    for (const b of rig.spine) turn(b, .8 / rig.spine.length);
+    turn(rig.neck, -.45); turn(this.arms.L, .7); turn(this.arms.R, .7);
   }
 
   /**
@@ -134,9 +162,18 @@ export class ProceduralPose {
     // Pelvis: over the back leg, a little lower, turned open.
     const back = lead === 'L' ? -1 : 1;
     _v.set(0, 0, 0).addScaledVector(_left, back * S.shift * h).addScaledVector(UP, -S.sink * h).multiplyScalar(w);
+    // On guard: weight rolls from foot to foot in a slow figure of eight, never quite repeating; the ribs and blade follow late.
+    const g = clamp(o.guard ?? 0, 0, 1) * (1 - (o.actionWeight ?? 0)), t = (o.clock ?? 0) * (1.9 + S.lead * .25);
+    const sway = Math.sin(t) + .3 * Math.sin(t * .37 + 1.3), bob = Math.sin(t * 2 + .6), late = Math.sin(t - .7) + .3 * Math.sin(t * .37 + .9);
+    if (g > .01) _v.addScaledVector(_left, sway * .013 * h * g).addScaledVector(UP, (bob - 1) * .0065 * h * g).addScaledVector(_fwd, Math.cos(t) * .008 * h * g);
     const parent = rig.hips.parent; parent.getWorldQuaternion(_q); _v.applyQuaternion(_q.invert()); parent.getWorldScale(_v2); _v.divide(_v2);
     rig.hips.position.add(_v); rig.hips.updateWorldMatrix(false, false);
     turn(rig.hips, UP, back * S.open); turn(rig.hips, _fwd, -back * S.tilt);
+    if (g > .01) {
+      const roll = (bone, axis, angle) => { if (bone) applyWorldRotation(bone, _q.setFromAxisAngle(axis, angle * g)); };
+      for (const b of rig.spine) { roll(b, UP, late * .045 / rig.spine.length); roll(b, _left, (.5 - .5 * bob) * .035 / rig.spine.length); }
+      roll(rig.neck, UP, -late * .035); roll(this.arms.L, _left, Math.sin(t * 2 - .4) * .035); roll(this.arms.R, _left, Math.sin(t * 2 - .9) * .045);
+    }
     const n = rig.spine.length;
     for (const b of rig.spine) { turn(b, UP, -back * S.open * .72 / n); turn(b, _fwd, back * S.tilt * 1.35 / n); turn(b, _left, S.chest / n); }
     if (rig.neck) { turn(rig.neck, UP, -back * S.open * .28); turn(rig.neck, _fwd, -back * S.tilt * .35); turn(rig.neck, _left, -S.chest * .8); }

@@ -102,7 +102,8 @@ function build(ctx) {
     if (document.pointerLockElement) document.exitPointerLock?.();
     w.onOpen?.();
     if (name !== 'dialog') ui.sfx('open');
-    requestAnimationFrame(() => { const f = w.win.querySelector('.ae-x'); if (f && name !== 'dialog') f.focus({ preventScroll: true }); });
+    // The window itself takes focus: Tab then starts at its first control.
+    requestAnimationFrame(() => { if (name === 'dialog' || w.win.hidden) return; w.win.tabIndex = -1; w.win.focus({ preventScroll: true }); });
   };
   function closeWindow(name, silent = false) {
     const i = stack.indexOf(name); if (i < 0) return;
@@ -249,7 +250,7 @@ function build(ctx) {
       const items = [...topWindow.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')].filter(el => el.getClientRects().length);
       const first = items[0], last = items[items.length - 1];
       if (!items.length) { e.preventDefault(); return; }
-      if (e.shiftKey && (document.activeElement === first || !topWindow.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === topWindow || !topWindow.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && (document.activeElement === last || !topWindow.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
       return;
     }

@@ -102,3 +102,13 @@ export class Spring {
   kick(v) { this.v += v; }
   reset(x = 0) { this.x = x; this.v = 0; }
 }
+
+/**
+ * Retime a blow without moving its contact: into the wind-up quickly, hang there, then snap through. The clip still
+ * passes `contact` at exactly that instant, so the damage number, the sound and the blade agree as before.
+ */
+export function windup(t, contact, amount) {
+  if (!(contact > 0.08) || t <= 0 || t >= contact || !amount) return t;
+  const u = t / contact;
+  return contact * (u + amount * Math.sin(u * Math.PI * 2) / (Math.PI * 2));
+}

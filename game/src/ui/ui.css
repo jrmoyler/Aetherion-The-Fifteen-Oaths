@@ -89,6 +89,7 @@
 .ae-btn[disabled] { opacity: .45; cursor: not-allowed; }
 #ui :focus { outline: none; }
 #ui :focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+#ui .ae-window:focus-visible { outline: none; }
 
 .ae-ornament { display: flex; align-items: center; gap: 12px; color: var(--gold); }
 .ae-ornament::before, .ae-ornament::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--rule-2)); }
@@ -467,7 +468,19 @@
 .ae-eq { position: relative; width: 56px; height: 56px; padding: 10px; border: 1px solid var(--rule); background: rgba(0,0,0,.35); color: var(--muted); cursor: default; }
 .ae-eq.has-item { border-color: var(--rc); color: var(--rc); background: radial-gradient(circle, rgba(255,255,255,.07), rgba(0,0,0,.5)); }
 .ae-eq .lbl { position: absolute; inset: auto 0 -1px 0; font: 600 8px var(--sans); letter-spacing: .1em; text-transform: uppercase; text-align: center; color: var(--muted); }
-.ae-eq.has-item .lbl { display: none; }
+.ae-bag .ae-eq .lbl { display: none; }
+.ae-eq.has-item .lbl { color: var(--text); text-shadow: 0 1px 2px #000; }
+.ae-study { display: grid; grid-template-columns: 72px 1fr; gap: 14px; margin-top: 14px; padding: 14px; border: 1px solid var(--rule-faint); background: linear-gradient(120deg, rgba(255,255,255,.035), transparent 60%); min-height: 102px; align-content: start; }
+.ae-study .ico { width: 72px; height: 72px; padding: 6px; border: 1px solid var(--rc, var(--rule)); background: radial-gradient(circle, rgba(255,255,255,.07), rgba(0,0,0,.5)); display: grid; place-items: center; overflow: hidden; }
+.ae-study .ico > * { max-width: 100%; max-height: 100%; }
+.ae-study .txt { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.ae-study strong { font: 600 16px var(--serif, serif); color: var(--text); }
+.ae-study .r { font: 600 12px var(--sans); color: var(--rc, var(--muted)); text-transform: capitalize; }
+.ae-study p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.ae-study .hint { font-size: 12px; grid-column: 1 / -1; }
+.ae-study .txt .hint { grid-column: auto; }
+.ae-study ul { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; font: 600 13px var(--sans); color: var(--text); }
+.ae-study em { font-style: normal; margin-left: 6px; } .ae-study em.up { color: #8fd18a; } .ae-study em.down { color: #e08a7c; }
 .ae-bag { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .ae-bag .ae-eq { width: auto; aspect-ratio: 1; height: auto; }
 .ae-bag .qty { position: absolute; right: 3px; bottom: 1px; font: 700 11px var(--sans); color: #fff; text-shadow: 0 1px 2px #000; }
