@@ -249,7 +249,8 @@ const OPTICS = /* glsl */`
       totalEmissiveRadiance += vColor.rgb * (.14 + .22 * (1. - rim));
     } else if (k > 13.5) {
       float turn = dot(normal, viewDir);
-      vec3 sheenC = .5 + .5 * cos(6.2832 * (turn * 1.4 + csNoise(vCsP * 18.) * .35 + vec3(.0, .33, .67)));
+      // Shell is cream first: the colour sits low in it and gathers toward grazing angles, never a full rainbow.
+      vec3 sheenC = .5 + (.13 + .2 * pow(1. - abs(turn), 1.5)) * cos(6.2832 * (turn * .9 + csNoise(vCsP * 9.) * .22 + vec3(.0, .33, .67)));
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (.5 + sheenC * .9), .7);
     }
   }

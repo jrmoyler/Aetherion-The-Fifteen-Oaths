@@ -72,6 +72,6 @@ export default {
     { use: 'hands', glove: 'glove', fingerless: true },
     { use: 'boots', top: 1.5, straps: 3, strapColor: 'leatherDark', buckle: 'silver', toeCap: 'silverDark', heelPlate: 'silverDark', plateMat: 'iron', soleHeight: .034 },
     // Short black hair swept across the brow, longer on the right.
-    { use: 'hair', style: 'tousled', streak: 'hairSheen', top: .4, side: .26, back: .24, bang: .3, lift: .055, flick: .3, mess: .5, sweep: .5, part: [-.35, .9, 0], fringe: .33, count: 170 },
+    { use: 'hair', style: 'tousled', streak: 'hairSheen', top: .5, side: .62, back: .6, bang: .42, lift: .055, flick: .3, mess: .5, sweep: .5, part: [-.35, .9, 0], fringe: .33, count: 170 },
   ],
 };

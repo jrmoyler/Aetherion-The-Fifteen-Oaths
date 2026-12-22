@@ -27,7 +27,6 @@ export default {
     { use: 'b.coat', color: 'linen', top: 'belt', hem: .49, flare: 1.34, off: .022, pleats: 26, pleatDepth: .016, open: 16, lining: 'red', trim: 'linenShade', trimWidth: .012 },
     { use: 'b.sleeve', from: -.14, to: 1.84, off: .008, color: 'linen', shape: [[0, .004], [.85, .006], [1.15, .03], [1.84, .1]], droop: .55, lining: 'red', trim: 'linenShade', folds: .002 },
     { use: 'b.bells', at: 1.84, out: .1, count: 4 },
-    { use: 'b.wing', span: .03, depth: .1, tipDepth: .05, rise: .012, color: 'linen', trim: 'linenShade', inset: .5 },
     { use: 'b.collar', color: 'linen', lining: 'red', height: .085, gap: 34, flare: .012, trim: 'linenShade' },
     // Wide laced belt and the pipe carrier on the left flank.
     { use: 'belt', color: 'leatherDark', height: .074, off: .027, buckle: null, keepers: [] },

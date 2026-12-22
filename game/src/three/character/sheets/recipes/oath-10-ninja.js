@@ -38,7 +38,7 @@ export default {
     { use: 'cowl', color: 'indigo', rolls: 3, radius: .056, rise: .055 },
     { use: 'b.coat', color: 'indigo', top: 'belt', hem: .68, flare: 1.1, off: .02, open: 56, folds: 9, lining: 'indigoDark' },
     { use: 'b.hang', at: 0, top: ['belt', 0], bottom: .4, width: [.05, .044], point: .05, lean: .02, color: 'indigoLight', border: 'indigoDark', borderWidth: .008, off: .016, thick: .006, ornaments: [
-      { color: 'silver', ring: .045, width: .005, at: [0, .5] }, { color: 'silver', bar: [0, .64, 0, .97], width: .005 }, { color: 'silver', bar: [-.7, .8, 0, .92], width: .004 }, { color: 'silver', bar: [.7, .8, 0, .92], width: .004 } ] },
+{ color: 'silver', ring: .046, width: .005, at: [0, .52] }, { color: 'silver', disc: .012, at: [0, .52] }, { color: 'silver', bar: [0, .16, 0, .38], width: .004 }, { color: 'silver', bar: [0, .67, 0, .94], width: .004 } ] },
     { use: 'b.hang', at: 180, top: ['belt', 0], bottom: .44, width: [.075, .062], point: .06, color: 'indigoLight', border: 'indigoDark', borderWidth: .008, off: .016, thick: .006, ornaments: [
       { color: 'silver', ring: .05, width: .005, at: [0, .64] }, { color: 'silver', bar: [0, .08, 0, .5], width: .005 }, { color: 'silver', bar: [-.45, .08, -.45, .9], width: .003 }, { color: 'silver', bar: [.45, .08, .45, .9], width: .003 } ] },
     // Tassets: four flared steel plates edged in pale metal over the skirt.

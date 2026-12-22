@@ -35,7 +35,7 @@ export default {
     // Tabard panels front and back, edged in brass, and the big shell tassets at the hips.
     { use: 'panel', color: 'robe', mat: 'cloth', at: 0, from: 'belt', to: .35, width: [.105, .14], off: .006, thick: .005, border: 'brass', borderWidth: .009, round: .11 },
     { use: 'panel', color: 'robe', mat: 'cloth', at: 180, from: 'belt', to: .35, width: [.1, .135], off: .006, thick: .005, border: 'brass', borderWidth: .009, round: .11 },
-    { use: 'a/lines', on: 'coat', paths: [[[0, 'belt-.03'], [0, .37]], [[180, 'belt-.03'], [180, .37]]], color: 'brass', mat: 'brass', width: .004, thick: .002, off: .012, name: 'piping' },
+    { use: 'a/lines', on: 'coat', paths: [[[0, .68], [0, .37]], [[180, 'belt-.03'], [180, .37]]], color: 'brass', mat: 'brass', width: .005, thick: .002, off: .014, n: 60, name: 'piping' },
     { use: 'a/lines', on: 'trunk', paths: [[[0, 'belt'], [0, 'chest+.02']], [[180, 'belt'], [180, 'shoulder-.02']]], color: 'brass', mat: 'brass', width: .004, thick: .002, off: .017, name: 'piping' },
     { use: 'a/kit', name: 'tassets', on: 'coat', side: 'both', y: .64, th: 80, off: .03, items: tasset },
     { use: 'belt', color: 'leather', buckle: 'brass', height: .05, off: .03, buckleSize: [.022, .026], keepers: [62, -62, 150, -150] },

@@ -241,7 +241,7 @@ function hang(c, { at = 0, top = 'belt', bottom = .5, width = [.1, .1], point = 
     const oc = c.pal(o.color), om = M(o.mat ?? 'silver'), lift = off + thick + .0012;
     if (o.ring) { const [a0, b0] = o.at, r = o.ring * s, tw = (o.width ?? .004) * s, [wMid, hh] = metric(a0, b0); c.bag.grid(Math.max(10, 22 * c.q), 3, (u, v) => { const ang = u * TAU, i = Math.round(v * 3), rr = r + [-tw, -tw, tw, tw][i], p = point3(a0 + Math.cos(ang) * rr / wMid, b0 + Math.sin(ang) * rr / hh, lift + [0, .002, .002, 0][i]); return { p, skin: skin(p) }; }, { closeU: true, color: oc, mat: om, inside: inner }); }
     if (o.disc) { const [a0, b0] = o.at, r = o.disc * s, [wMid, hh] = metric(a0, b0); c.bag.grid(Math.max(8, 14 * c.q), 2, (u, v) => { const ang = u * TAU, rr = r * [1, .8, 0][Math.round(v * 2)], p = point3(a0 + Math.cos(ang) * rr / wMid, b0 + Math.sin(ang) * rr / hh, lift + [0, .0025, .003][Math.round(v * 2)]); return { p, skin: skin(p) }; }, { closeU: true, color: oc, mat: om, inside: inner }); }
-    if (o.bar) { const [a0, b0, a1, b1] = o.bar, tw = (o.width ?? .004) * s, wMid = lerp(w0, w1, (b0 + b1) / 2), hh = y1 - y0, dx = (a1 - a0) * wMid, dy = (b1 - b0) * hh, len = Math.hypot(dx, dy) || 1, nxn = -dy / len, nyn = dx / len;
+    if (o.bar) { const [a0, b0, a1, b1] = o.bar, tw = (o.width ?? .004) * s, [wMid, hh] = metric((a0 + a1) / 2, (b0 + b1) / 2), dx = (a1 - a0) * wMid, dy = (b1 - b0) * hh, len = Math.hypot(dx, dy) || 1, nxn = -dy / len, nyn = dx / len;
       c.bag.grid(Math.max(4, Math.round(len * 60 * c.q)), 3, (u, v) => { const i = Math.round(v * 3), e = [-1, -1, 1, 1][i] * tw, p = point3(lerp(a0, a1, u) + nxn * e / wMid, lerp(b0, b1, u) + nyn * e / hh, lift + [0, .002, .002, 0][i]); return { p, skin: skin(p) }; }, { color: oc, mat: om, inside: inner }); }
   }
 }
@@ -347,6 +347,22 @@ function spikes(c, { limb = 'arm', side = 'both', from, to, phi = 90, arc = 60, 
   });
 }
 
+/**
+ * Roots grown over a boot: they stand up as broken stubs round the ankle, run down over the instep and splay past the
+ * sole into toes that grip the ground, with moss between them.
+ */
+function rootFeet(c, { color = 'bark', tip = 'barkLight', moss = 'moss', mossLight = 'mossLight', count = 7, radius = .013 }) {
+  const { leg, foot, k } = c.form, s = scaleOf(c), col = c.pal(color), end = c.pal(tip), z = (f) => lerp(foot.heel, foot.tip, f);
+  sides(c, 'both', () => {
+    for (let i = 0; i < count; i++) {
+      const q = i / (count - 1) * 2 - 1, back = Math.abs(q) > .8, phi = q * (back ? 128 : 74) * DEG, r = radius * s * (.8 + c.rand() * .5), top = 1.76 + c.rand() * .06, ankle = leg.radius(1.9);
+      const a = leg.point(top, phi, leg.radius(top) + .042 * s), b = leg.point(1.9, phi * .9, ankle + .03 * s), mid = foot.at(q * .06 * k, (back ? .06 : .116 - q * q * .05) * k, z(back ? .2 : .54)), toe = foot.at((q * .07 + (c.rand() - .5) * .014) * k, (back ? .035 : .082 - q * q * .03) * k, z(back ? .06 : .84 - q * q * .16)), grip = foot.at(q * (back ? .086 : .074) * k, (back ? .018 : .05 - q * q * .02) * k, z(back ? .03 : 1.02 - q * q * .18)), claw = foot.at(q * (back ? .092 : .074) * k, .002, z(back ? .0 : 1.1 - q * q * .2));
+      sweep(c, [a, b, mid, toe, grip, claw], (v) => r * (v < .12 ? .55 + v * 3.7 : 1.05 - .95 * v ** 5) * (1 + .22 * Math.sin(v * 21 + i * 2)), col, M('bark'), (p) => (p.y > b.y ? leg.skin(1.9) : foot.skin(p)), { n: 6, rows: 13, caps: false, tint: (u, v) => col.clone().lerp(end, .06 + .4 * smooth(.75, 1, v) + .22 * Math.sin(u * TAU)) });
+      for (let m = 0; m < 5; m++) { const root = along([b, mid, toe], .1 + m * .2).add(V(.012 * s * (c.rand() - .5), .004, 0)); leaf(c, root, V(c.rand() - .5, .5 + c.rand() * .5, c.rand() * .8).normalize(), V(q, .4, .6).normalize(), .026 * s, .009 * s, tone(c.pal(moss), .8 + c.rand() * .6), M('moss'), foot.skin(root), { rows: 2, tip: c.pal(mossLight) }); }
+    }
+  });
+}
+
 /** Set stones and studs: glowing sap plugs, enamel inlays, rivets. Each entry is [t, phi] on a limb or [height, angle] on the trunk. */
 function studs(c, { on = 'arm', side = 'both', at, r = .012, height = null, color = 'ember', mat = 'ember', rim = null, rimMat = 'brass', off = .012, oval = 1 }) {
   const s = scaleOf(c), col = c.pal(color);
@@ -438,18 +454,25 @@ function headBand(c, { y = .05, rise = 0, from = 60, to = 300, width = .07, off 
  * Bird-skull mask: a carved shell over the brow and eyes drawn out into a long down-curved beak, painted stripes,
  * dark eye sockets, a pivot disc at each cheek and a strap round the head.
  */
-function beakMask(c, { color = 'bone', stripe = 'red', length = .92, drop = 1.02, width = .46, strap = 'leather', hinge = 'brass', cord = 'red' }) {
+function beakMask(c, { color = 'bone', stripe = 'red', length = 1.12, drop = .98, width = .45, strap = 'leather', hinge = 'brass', cord = 'red' }) {
   const place = headPlace(c), col = c.pal(color), red = c.pal(stripe);
   const spine = (v) => V(0, .13 - drop * v ** 1.7, .24 + length * v ** .92);
   const shell = (v, a, lift = 0) => { const k = (1 - v) ** .62, w = width * k + .012, hT = .27 * k + .012, hB = (.24 * (1 - v) ** 1.3 + .01) * (1 - .35 * smooth(0, .12, v) * 0), sp = spine(v), sn = Math.sin(a), cs = Math.cos(a); return V(sp.x + cs * (w + lift), sp.y + sn * ((sn > 0 ? hT : hB) + lift), sp.z); };
-  c.bag.grid(26 * c.q, 22 * c.q, (u, v) => {
-    const a = u * TAU, vv = v * .995, sn = Math.sin(a);
-    // Paint: a red band across the cheek, red along the underside of the beak, a darkened tip.
-    const band = Math.abs(vv - (.16 + .3 * Math.abs(Math.cos(a)) ** 1.5)) < .04 || Math.abs(vv - (.3 + .3 * Math.abs(Math.cos(a)) ** 1.5)) < .018, under = sn < .08 && vv > .3 && vv < .86, mark = Math.abs(vv - .52) < .02 && sn > .1;
-    return { p: place(shell(vv, a)), skin: HEAD, c: vv > .93 ? tone(col, .45) : band || under || mark ? red : tone(col, .86 + .14 * Math.sin(a * 7 + vv * 31)) };
+  // `t` is the angle down from the ridge of the beak. Red is brushed round the eye, in one streak along the flank that
+  // thins toward the tip, and at the brow; the grain breaks the edge of every stroke.
+  const EYE = [.98, .2], dark = tone(col, .3), under = tone(col, .5);
+  c.bag.grid(44 * c.q, 26 * c.q, (u, v) => {
+    const a = u * TAU, vv = v * .995, t = Math.abs(Math.atan2(Math.sin(a - PI / 2), Math.cos(a - PI / 2))), grain = .5 + .5 * Math.sin(a * 11 + vv * 23 + Math.sin(vv * 40)), rough = (grain - .5) * .14;
+    const eye = Math.hypot((t - EYE[0] - (vv - EYE[1]) * 1.1) / .5, (vv - EYE[1]) / .17), streak = Math.abs(t - lerp(1.35, 1.05, vv)) / lerp(.3, .1, vv) + smooth(.62, .8, vv) * 2 + smooth(.22, .16, vv) * 2;
+    const paint = Math.max(1 - smooth(.86, 1.06, eye + rough), 1 - smooth(.8, 1.1, streak + rough), smooth(.055, .02, vv + rough * .1));
+    const wood = tone(col, .84 + .2 * grain).lerp(under, smooth(1.75, 2.2, t)).lerp(dark, smooth(.86, 1, vv));
+    return { p: place(shell(vv, a)), skin: HEAD, c: wood.lerp(tone(red, .8 + .3 * grain), clamp(paint, 0, 1)) };
   }, { closeU: true, color: col, mat: M('wood'), inside: place(spine(.3)) });
-  // Eye sockets: dark almonds set into the flanks.
-  for (const sx of [-1, 1]) c.bag.grid(10, 2, (u, v) => { const ang = u * TAU, rr = [1, .7, 0][Math.round(v * 2)], a = PI / 2 - sx * (.9 + Math.cos(ang) * .4 * rr), vv = .15 + Math.sin(ang) * .075 * rr + Math.cos(ang) * .05 * rr; return { p: place(shell(vv, a, .004)), skin: HEAD }; }, { closeU: true, color: c.pal('hollow'), mat: M('hollow'), inside: place(spine(.1)) });
+  // Eyes: dark almonds slanting down the flank, with a raised lid.
+  for (const sx of [-1, 1]) for (const [grow, lift, tint, m] of [[1.22, .002, tone(col, .55), 'wood'], [1, .01, c.pal('hollow'), 'leather']]) c.bag.grid(14, 2, (u, v) => {
+    const ang = u * TAU, rr = [1, .7, 0][Math.round(v * 2)] * grow, along = Math.cos(ang) * .1 * rr, across = Math.sin(ang) * Math.abs(Math.sin(ang)) ** .4 * .17 * rr;
+    return { p: place(shell(EYE[1] + along, PI / 2 - sx * (EYE[0] + along * 1.1 + across), lift + (1 - rr) * .006)), skin: HEAD };
+  }, { closeU: true, color: tint, mat: M(m), inside: place(spine(.2)) });
   for (const sx of [-1, 1]) {
     const o = V(sx * (width + .03), .0, .2), fr = (p) => place(V(o.x + sx * p.z, o.y + p.y, o.z + p.x));
     c.bag.solid(dome(.075, .03, 10), fr, HEAD, c.pal(hinge), M('brass'));
@@ -569,10 +592,10 @@ function skullCap(c, { color = 'leather', mat = 'leather', front = .2, side = .0
  * moss growing from its rim.
  */
 function seedMask(c, { color = 'bark', dark = 'barkDark', eye = 'ember', moss = 'moss', mossLight = 'mossLight', height = .66, width = .36, depth = .2, y = -.02, strap = 'leather' }) {
-  const place = headPlace(c), col = c.pal(color), z0 = .3;
+  const place = headPlace(c), col = c.pal(color), z0 = .3, keel = tone(c.pal('barkLight'), 1.15), green = tone(c.pal(moss), 1.2);
   const W = (b) => width * (1 - b * b) ** .62 + .004;
-  const at = (a, b, lift = 0) => V(a * W(b), y + b * height, z0 + lift + depth * (1 - a * a) ** .8 * (1 - b * b * .55) + .035 * (1 - Math.abs(a)) ** 2 + .007 * Math.sin(a * W(b) * 70 + b * 3) * (1 - a * a));
-  c.bag.grid(22 * c.q, 26 * c.q, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return { p: place(at(a, b)), skin: HEAD, c: Math.abs(a) < .08 ? tone(col, 1.25) : tone(col, .7 + .4 * (.5 + .5 * Math.sin(a * W(b) * 70 + b * 3))) }; }, { color: col, mat: M('bark'), inside: c.head.C });
+  const at = (a, b, lift = 0) => V(a * W(b), y + b * height, z0 + lift + depth * (1 - a * a) ** .8 * (1 - b * b * .55) + .075 * smooth(.34, .0, Math.abs(a)) + .007 * Math.sin(a * W(b) * 70 + b * 3) * (1 - a * a));
+  c.bag.grid(22 * c.q, 26 * c.q, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return { p: place(at(a, b)), skin: HEAD, c: tone(col, .7 + .4 * (.5 + .5 * Math.sin(a * W(b) * 70 + b * 3))).lerp(keel, smooth(.3, .2, Math.abs(a) * W(b) / width + .12 * b * b)).lerp(green, smooth(.42, .6, Math.abs(a)) * smooth(.95, .8, Math.abs(a)) * .75) }; }, { color: col, mat: M('bark'), inside: c.head.C });
   c.bag.grid(10, 12, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return { p: place(V(a * W(b), y + b * height, z0 - .03)), skin: HEAD }; }, { color: c.pal(dark), mat: M('bark'), inside: place(V(0, y, z0 + 1)) });
   // Layered rim scales either side.
   for (const sx of [-1, 1]) for (const b0 of [.35, -.05, -.45]) leaf(c, place(at(sx * .96, b0 + .2, -.01)), V(sx * .15, -1, -.1).normalize(), V(sx * .8, 0, .6).normalize(), .34 * c.head.H, .07 * c.head.H, c.pal(dark), M('bark'), HEAD, { cup: .5, rows: 3, tip: col });
@@ -595,23 +618,38 @@ function fringe(c, { from = 20, to = 100, mirror = true, top = ['belt', -.02], b
 function basket(c, { color = 'wicker', rim = 'bark', moss = 'moss', leafColor = 'leaf', leafLight = 'leafLight', stem = 'bark', at = ['chest', -.02], height = .36, top = .19, bottom = .1, out = .15, saplings = 3, grow = .26 }) {
   const A = trunkAnchor(c, at, 180, .0), sk = [['spine2', 1]], col = c.pal(color), s = A.s;
   const place = (p) => A.at(-p.x, p.y, out + p.z), half = height / 2, rAt = (h) => lerp(bottom, top, (h + half) / height);
-  const rows = 9, profile = []; for (let i = 0; i <= rows; i++) { const h = lerp(-half, half, i / rows); profile.push([rAt(h) * (1 + .03 * (i % 2)), h]); }
-  lathe(c, place, [[0, -half], ...profile], col, M('straw'), sk, { n: 22, squash: .82, tint: (u, v) => tone(col, (Math.round(u * 22 * Math.max(.6, c.q)) + Math.round(v * (rows + 1))) % 2 ? 1.12 : .7) });
+  // Woven rows: each stands proud of the stakes on alternate columns, so the weave is relief and not paint.
+  const rows = 12, cols = Math.max(12, Math.round(22 * c.q));
+  c.bag.grid(cols, rows * 2, (u, v) => {
+    const col0 = Math.round(u * cols), row = v * rows, over = (col0 + Math.floor(row - .001)) % 2, bulge = Math.abs(Math.sin(row * PI)), h = lerp(-half, half, v), r = rAt(h) + (over ? .007 : .001) * bulge, a = u * TAU;
+    const p = place(V(Math.cos(a) * r, h, Math.sin(a) * r * .82)); return { p, skin: sk, c: tone(col, (over ? 1.05 : .72) * (.45 + .55 * bulge)) };
+  }, { closeU: true, color: col, mat: M('straw'), inside: place(V(0, 0, 0)) });
+  lathe(c, place, [[0, -half], [bottom, -half]], tone(col, .5), M('straw'), sk, { n: 12, squash: .82 });
   // Rim hoops and the upright stakes the weave runs through.
   for (const [h, rr] of [[half, .014], [half * .35, .008], [-half * .5, .008], [-half, .011]]) lathe(c, place, [[rAt(h) + .004 - rr, h], [rAt(h) + .004, h + rr], [rAt(h) + .004 + rr, h], [rAt(h) + .004, h - rr], [rAt(h) + .004 - rr, h]], c.pal(rim), M('bark'), sk, { n: 22, squash: .82 });
   for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, pA = place(V(Math.cos(a) * (bottom + .006), -half, Math.sin(a) * (bottom + .006) * .82)), pB = place(V(Math.cos(a) * (top + .008), half, Math.sin(a) * (top + .008) * .82)); cyl(c, pA, pB, .006 * s, .006 * s, tone(c.pal(rim), .9), M('bark'), sk, { n: 5, caps: false }); }
   lathe(c, place, [[top - .004, half - .01], [top * .6, half + .012], [0, half + .02]], c.pal(moss), M('moss'), sk, { n: 14, squash: .82 });
   for (let i = 0; i < saplings; i++) {
-    const x = (i - (saplings - 1) / 2) * top * .9, tall = grow * (i === (saplings - 1) / 2 ? 1.15 : .85), base = place(V(x, half + .01, (i % 2) * .02)), tipP = place(V(x * 1.25, half + tall, .0));
-    sweep(c, [base, base.clone().lerp(tipP, .5).add(V(.01 * s * (i - 1), 0, 0)), tipP], (q) => .0065 * s * (1 - q * .7), c.pal(stem), M('bark'), sk, { n: 5, rows: 5 });
-    for (let k = 0; k < 7; k++) { const f = .3 + k / 7 * .7, root = base.clone().lerp(tipP, f), sx = k % 2 ? 1 : -1, d = V(sx * .8, .55, (k % 3 - 1) * .3).normalize(); leaf(c, root, k === 6 ? V(0, 1, 0) : d, V(0, .5, 1).normalize(), .085 * s * (1 - f * .3), .026 * s, c.pal(leafColor), M('moss'), sk, { tip: c.pal(leafLight), cup: .4, rows: 3, droop: .1 }); }
+    const mid = (saplings - 1) / 2, x = (i - mid) * top * .92, tall = grow * (i === mid ? 1.12 : .84), base = place(V(x, half + .01, (i % 2) * .03)), tipP = place(V(x * 1.18 + .015, half + tall, .01)), bend = V(.018 * s * (i - mid || .6), 0, 0);
+    const trunk = [base, base.clone().lerp(tipP, .35).add(bend), base.clone().lerp(tipP, .7).sub(bend), tipP];
+    sweep(c, trunk, (q) => .0075 * s * (1 - q * .72), c.pal(stem), M('bark'), sk, { n: 5, rows: 6 });
+    // Twigs in a rising spiral, each ending in a pair of broad leaves and a bud.
+    for (let k = 0; k < 6; k++) {
+      const f = .32 + k * .125, ang = k * 2.4 + i, root = along(trunk, f), d = V(Math.cos(ang), .75, Math.sin(ang) * .7).normalize(), reach = .055 * s * (1.25 - f), end = k === 5 ? tipP : root.clone().addScaledVector(d, reach);
+      if (k < 5) cyl(c, root, end, .003 * s, .002 * s, c.pal(stem), M('bark'), sk, { n: 4, caps: false });
+      for (const sx of [-1, 1]) { const out = d.clone().add(V(-Math.sin(ang) * sx * .8, .15 + c.rand() * .3, Math.cos(ang) * sx * .6)).normalize(), nrm = V(-out.y * out.x, 1 - out.y * out.y, .45 - out.y * out.z).normalize(); leaf(c, end, out, nrm, (.058 + c.rand() * .018) * s * (1.2 - f * .35), .019 * s, tone(c.pal(leafColor), .8 + c.rand() * .4), M('cloth'), sk, { cup: .5, droop: .18, rows: 4, belly: .3, tip: c.pal(leafLight) }); }
+    }
   }
 }
 
 /** One sealed ampoule in the anchor's frame: glass between two metal caps, with a stopper. */
 function ampoule(c, A, x, y0, len, r, z, sk, glass, capCol, { holder = null } = {}) {
   const P = (yy, zz = z) => A.at(x, yy, zz + r);
-  cyl(c, P(y0), P(y0 + len), r * A.s, r * A.s, glass, M('glow'), sk, { n: 8, caps: false });
+  // Lit liquid fills the lower two thirds; above it the glass is clear and dark, so the vial reads as a vessel.
+  const fill = y0 + len * .64;
+  cyl(c, P(y0), P(fill), r * A.s * .97, r * A.s * .97, tone(glass, .62), M('glass'), sk, { n: 10, caps: false });
+  cyl(c, P(fill), P(fill + len * .03), r * A.s, r * A.s * .98, tone(glass, 1.1), M('glow'), sk, { n: 10, caps: false });
+  cyl(c, P(fill + len * .03), P(y0 + len), r * A.s, r * A.s, tone(glass, .2), M('glass'), sk, { n: 10, caps: false });
   for (const [a, b, k] of [[y0 - r * .5, y0 + len * .14, 1.16], [y0 + len * .86, y0 + len + r * .3, 1.16], [y0 + len + r * .3, y0 + len + r * 1.1, .6]]) cyl(c, P(a), P(b), r * k * A.s, r * k * A.s, capCol, M('brass'), sk, { n: 8 });
   if (holder) c.bag.solid(scaled(moved(roundBox(r * 1.35, len * .16, r * 1.3, r * .4), V(x, y0 + len * .5, z + r * .8)), A.s), A.place, sk, holder, M('leather'));
 }
@@ -827,7 +865,7 @@ function hemOrbs(c, { count = 8, r = .042, drop = .04, metal = 'silver', enamel 
 }
 
 export { M, SURFACE, Yof, scaleOf, tone, cyl, ball, along, sweep, lathe, leaf, trunkAnchor, scaled, turned, drapeOf, plateLoft, crescentPlate, cane, headBand, ampoule };
-export const BUILDERS_B = { torso, sleeve, legs, sash, strip, hang, coat, collar, neck: neckWrap, guard, spikes, studs, cords, shag, wing, headBand, beakMask, tail, reedPipes, bells, pipeCarrier, resonator, hairCap, skullCap, seedMask, fringe, basket, vials, backpack, pouch, respirator, tanks, knot, visor, lotus, fin, moon, helm, astrolabe, orb, hemOrbs };
+export const BUILDERS_B = { torso, sleeve, legs, sash, strip, hang, coat, collar, neck: neckWrap, guard, spikes, rootFeet, studs, cords, shag, wing, headBand, beakMask, tail, reedPipes, bells, pipeCarrier, resonator, hairCap, skullCap, seedMask, fringe, basket, vials, backpack, pouch, respirator, tanks, knot, visor, lotus, fin, moon, helm, astrolabe, orb, hemOrbs };
 /** The same builders under their recipe names (`b.` prefix), for a recipe's `builders` field. */
 export const B = Object.fromEntries(Object.entries(BUILDERS_B).map(([name, build]) => [`b.${name}`, build]));
 void [box, slab, slabY, trunkBand, Quaternion];

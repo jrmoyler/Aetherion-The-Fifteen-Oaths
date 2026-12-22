@@ -5,8 +5,8 @@ import { B } from '../builders-b.js';
 export default {
   id: 'oath-06-ninja', sheet: 'reference-081', title: 'Reed Ninja',
   palette: {
-    linen: '#cdc2ab', linenShade: '#b3a78f', red: '#a23426', cord: '#8e2a20', charcoal: '#3b3937', wrapDark: '#454240',
-    bone: '#b8a888', bamboo: '#b98f4c', leather: '#4a392c', leatherDark: '#2f2620', brass: '#7b5a34', boot: '#3a322c', sole: '#5a4532', iron: '#4a4541', hair: '#191513', cloth: '#3b3937',
+    linen: '#cdc2ab', linenShade: '#b3a78f', red: '#8c3528', cord: '#762a20', charcoal: '#3b3937', wrapDark: '#454240',
+    bone: '#c2b394', bamboo: '#b98f4c', leather: '#4a392c', leatherDark: '#2f2620', brass: '#7b5a34', boot: '#3a322c', sole: '#5a4532', iron: '#4a4541', hair: '#191513', cloth: '#3b3937',
   },
   build: { width: 1.0, depth: 1.0, hips: 1.28, waist: .86, seat: 1.08, bust: .03, arm: .92, leg: 1.1, neck: .92, shoulder: 1.0 },
   keep: ['weapon'],
@@ -33,9 +33,9 @@ export default {
     { use: 'b.legs', color: 'charcoal', to: 1.9, seam: 'wrapDark', off: .006 },
     // Hip drape open at the front, and the red sash tails.
     { use: 'b.coat', color: 'linen', top: ['belt', -.01], hem: .93, flare: 1.03, off: .012, open: 230, folds: 5 },
-    { use: 'b.hang', at: 26, top: ['belt', .0], bottom: .5, width: [.03, .036], point: -.05, skew: .5, color: 'red', off: .008, sway: .006 },
-    { use: 'b.hang', at: 40, top: ['belt', .0], bottom: .36, width: [.028, .034], point: -.05, skew: -.5, color: 'red', off: .012, sway: .008 },
-    { use: 'b.hang', at: 180, top: ['belt', .0], bottom: .52, width: [.03, .036], point: -.05, skew: .4, color: 'red', off: .006, sway: .006 },
+    { use: 'b.hang', at: 26, top: ['belt', .0], bottom: .42, width: [.02, .02], point: -.05, skew: .5, color: 'red', off: .008, sway: .006 },
+    { use: 'b.hang', at: 40, top: ['belt', .0], bottom: .34, width: [.019, .02], point: -.05, skew: -.5, color: 'red', off: .012, sway: .008 },
+    { use: 'b.hang', at: 180, top: ['belt', .0], bottom: .44, width: [.02, .021], point: -.05, skew: .4, color: 'red', off: .006, sway: .006 },
     { use: 'b.guard', limb: 'leg', from: .88, to: 1.13, phi: 0, arc: 78, off: .008, thick: .008, bulge: .014, color: 'leatherDark', mat: 'leather', trim: 'wrapDark' },
     { use: 'wrap', limb: 'leg', from: 1.16, to: 1.76, color: 'wrapDark', off: .004, pitch: .03 },
     { use: 'boots', top: 1.74, color: 'boot', sole: 'sole', straps: 0 },
@@ -50,7 +50,7 @@ export default {
     { use: 'b.reedPipes' },
     { use: 'b.beakMask' },
     { use: 'hair', style: 'updo', fringe: .34, count: 70, knot: { at: [0, .47, -.3], radius: .08, tie: 'red' }, tail: { length: 1.3, width: .11, tie: 'red', count: 18, rise: .16, back: .2 }, beads: 'red', tendrils: [[42, .3, .95, 0, .02], [-42, .3, .95, 0, .02], [64, .2, .8], [-64, .2, .8]] },
-    { use: 'b.tail', tie: 'red' },
+    { use: 'b.tail', tie: 'red', path: [[0, .66, -.56], [0, .25, -.8], [0, -.7, -.76], [0, -1.9, -.66], [0, -2.9, -.58]], radius: [.11, .17, .15, .12, .03] },
     { use: 'hands', glove: 'wrapDark', fingerless: true },
   ],
 };
