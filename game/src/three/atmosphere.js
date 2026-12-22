@@ -74,7 +74,7 @@ export function initAtmosphere(ctx){
     updateCelestialKey(sun, sunOffset, direction, intensity);
     if(direction.y>0)sun.color.multiply(tmp.copy(moodCol.sun[0]).lerp(warm.set(1,1,1),.25));
     // Open shade sits about two and a half stops under the sun, as it does outdoors: form without black holes.
-    scene.environmentIntensity=(2.6-daylight*1.95)*(1-intensity*.2);
+    scene.environmentIntensity=(2.1-daylight*1.45)*(1-intensity*.2);
     hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#3d5484'),night*.85);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
     hemi.intensity=(.95+daylight*.7)*(1-intensity*.12);
     if(ctx.renderer)ctx.renderer.toneMappingExposure=baseExposure*moodNow.exposure*(1+night*.3)*(1+intensity*.08);
@@ -89,7 +89,7 @@ export function initAtmosphere(ctx){
     }
     u.uSkyTint.value.copy(moodCol.zenith[0]).lerp(warm.set(1-night*.55,1-night*.32,1+night*.2),Math.min(1,night*.95+intensity*.6));
     u.uGlow.value.copy(moodCol.glow[0]).multiplyScalar(daylight*(1-intensity*.8)*(.55+twilight*.6));
-    if(grade){grade.saturation.value=moodNow.sat*(1-night*.22)*(1-intensity*.12);grade.contrast.value=moodNow.contrast*.62;grade.vignette.value=moodNow.vignette+night*.08;
+    if(grade){grade.saturation.value=moodNow.sat*(1-night*.52)*(1-intensity*.12);grade.contrast.value=moodNow.contrast*.62;grade.vignette.value=moodNow.vignette+night*.08;
       grade.shadowTint.value=night>.5?[.1,.14,.26]:gradeCol.shadow[0];grade.lightTint.value=gradeCol.light[0];grade.split.value=.55+twilight*.2;}
     if(!realmSky){u.turbidity.value=3.8+intensity*6;u.mieCoefficient.value=.006+intensity*.008;}
     const p=ctx.actors?.player?.root?.position||ctx.camera?.position;

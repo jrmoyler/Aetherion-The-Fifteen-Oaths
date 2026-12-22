@@ -108,17 +108,19 @@ void soil(int layer, vec2 p, out vec4 c, out vec4 r) {
 /** Runs once colour is settled: multiplies in the surface under foot and leaves its slope for the normal. */
 export const GROUND_COLOUR = /* glsl */`
 {
-  vec3 kindOf = uSoil[int(vBtRealm + .5)]; vec4 c, r, c2, r2; float far = length(vViewPosition);
+  vec3 kindOf = uSoil[int(vBtRealm + .5)]; vec4 c, r, c2, r2; float lawn = smoothstep(.35, .8, vTurf) * (kindOf.y == 1. ? 1. : 0.), far = length(vViewPosition);
   float road = clamp(max(vGroundMask.x, vGroundMask.y * .6), 0., 1.), grown = smoothstep(.12, .6, vTurf + (n2 - .5) * .3) * (1. - road);
+  // Ground painted green is turf even where no blade is planted; pebbles in that colour are green cobbles.
+  grown = max(grown, smoothstep(.1, .3, (vColor.g - max(vColor.r, vColor.b)) / (vColor.g + .001)) * (1. - road));
   // A bank is seen from its side as well as from above, or its grass and gravel smear down it in streaks. Turned a quarter,
   // so that wind ripples run across a dune's face and not down it.
   vec3 face = pow(abs(normalize(vWN)), vec3(4.)); face.y *= 1.6; face /= face.x + face.y + face.z; bool bank = face.y < .88; vec2 side = face.x > face.z ? vWP.zy : vWP.xy; float lean = smoothstep(.12, .6, 1. - face.y);
   soil(int(kindOf.x), vWP.xz, c, r); if (bank) { soil(int(kindOf.x), side.yx, c2, r2); c = mix(c, c2, lean); r = mix(r, r2, lean); }
   if (kindOf.y != kindOf.x && grown > .01) { soil(int(kindOf.y), vWP.xz, c2, r2); if (bank) { vec4 c3, r3; soil(int(kindOf.y), side.yx, c3, r3); c2 = mix(c2, c3, lean); r2 = mix(r2, r3, lean); } float t = smoothstep(.35, .65, grown + (c2.a - c.a) * .3); c = mix(c, c2, t); r = mix(r, r2, t); }
-  if (road > .2) { soil(2, vWP.xz * 1.35, c2, r2); float t = smoothstep(.2, .6, road + (c2.a - .4) * .3); c = mix(c, mix(vec4(.5, .5, .5, c2.a), c2, .55), t); r = mix(r, r2, t); }
+  if (road > .2) { soil(2, vWP.xz * 1.35, c2, r2); float t = smoothstep(.2, .6, road + (c2.a - .4) * .3); c = mix(c, mix(vec4(.5, .5, .5, c2.a), c2, .55 - .42 * slabbed), t); r = mix(r, r2, t); }
   float snowy = max(uTF.x * smoothstep(.36, .6, min(vColor.r, vColor.b)) * (1. - road), sSnow);
   if (snowy > .01) { soil(5, vWP.xz, c2, r2); float t = smoothstep(.3, .7, snowy + (c2.a - c.a) * .3); c = mix(c, c2, t); r = mix(r, r2, t); }
-  vec2 slopeXZ = (r.xy * 2. - 1.); vec3 lift = vec3(slopeXZ.x, 0., slopeXZ.y);
+  vec2 slopeXZ = (r.xy * 2. - 1.); vec3 lift = vec3(slopeXZ.x, 0., slopeXZ.y) * (1. - .6 * slabbed) + vec3(slabLift.x, 0., slabLift.y);
   if (rk > .01) { // cliffs take the rock from the side they face
     vec3 an = pow(abs(normalize(vWN)), vec3(5.)); an /= an.x + an.y + an.z; vec4 cr = vec4(0.), rr = vec4(0.); vec3 lr = vec3(0.);
     if (an.x > .06) { soil(4, vWP.zy, c2, r2); cr += c2 * an.x; rr += r2 * an.x; lr += vec3(0., r2.y * 2. - 1., r2.x * 2. - 1.) * an.x; }
@@ -130,6 +132,8 @@ export const GROUND_COLOUR = /* glsl */`
     #endif
     float t = smoothstep(.3, .7, rk + (cr.a - .5) * .3); c = mix(c, cr, t); r = mix(r, rr, t); lift = mix(lift, lr * 1.25, t);
   }
+  // Between standing blades lies thatch in their shade, not a bright carpet of cut ones.
+  c.rgb *= mix(vec3(1.), vec3(.66, .62, .56), grown * lawn * (1. - smoothstep(10., 40., far)));
   // The same surfaces at boulder scale keep hillsides from going flat once the pebbles have blurred away.
   #ifndef SOIL_PLAIN
   vec4 broad = texture(uSoilColour, vec3(vWP.xz / 31., rk > .5 ? 4. : 2.)); if (bank) broad = mix(broad, texture(uSoilColour, vec3(side / 31., rk > .5 ? 4. : 2.)), lean); float hill = smoothstep(14., 70., far); c.rgb *= mix(1., .55 + broad.g * .9, hill * .55 * (1. - snowy * .7));

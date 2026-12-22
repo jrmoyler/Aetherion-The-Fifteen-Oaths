@@ -18,12 +18,12 @@ const S = THREE.MathUtils.smoothstep;
 // u runs around the trunk, v along it. Each returns [height 0..1, tone, warmth].
 const KINDS = {
   // Long ridges that split and rejoin: the furrows are where two stretched noises cross their middle.
-  furrowed(u, v) { const w = (fbm(u, v, 4, 4, 1) - .5) * .11, cleft = (px, py, seed) => Math.abs(noise(u + w, v + w * .5, px, py, seed) - .5) * 2, a = S(cleft(11, 3, 2), .01, .4), b = S(cleft(15, 5, 6), 0, .3), fine = fbm(u + w, v, 26, 9, 4), h = a * b * .8 + fine * .32; return [h, .4 + h * .56 + (fbm(u, v, 5, 5, 8) - .5) * .22, fine]; },
+  furrowed(u, v) { const w = (fbm(u, v, 4, 4, 1) - .5) * .11, cleft = (px, py, seed) => Math.abs(noise(u + w, v + w * .5, px, py, seed) - .5) * 2, a = S(cleft(11, 3, 2), .01, .4), b = S(cleft(15, 5, 6), 0, .3), fine = fbm(u + w, v, 26, 9, 4), h = a * b * .8 + fine * .32; return [h, .53 + h * .36 + (fine - .5) * .22 + (fbm(u, v, 5, 5, 8) - .5) * .3, fine]; },
   // Tall scaly plates: long furrows wander up the trunk, short cracks break the ridges between them, and each plate is a stack of thin flakes.
   plated(u, v) {
     const w = (fbm(u, v, 4, 5, 11) - .5) * .1, [e, id] = cells(u + w, v + w * .7, 9, 3, 12), furrow = S(e, .02, .3), crack = Math.abs(noise(u, v + w, 7, 13, 15) - .5) * 2, split = 1 - (1 - S(crack, .02, .16)) * S(noise(u, v, 11, 5, 16), .45, .6);
     const flake = fbm(u + w, v, 20, 16, 14), lip = (fbm(u + w, v, 9, 9, 17) * 5) % 1, h = furrow * (.72 + id * .28) * (.55 + .45 * split) * (.86 + lip * .14) + flake * .24;
-    return [h, .36 + h * .52 + (id - .5) * .1 + (flake - .5) * .3, id * .6 + flake * .4]; },
+    return [h, .47 + h * .42 + (id - .5) * .1 + (flake - .5) * .3, id * .6 + flake * .4]; },
   smooth(u, v) { const h = fbm(u, v, 5, 4, 21) * .3 + fbm(u, v, 9, 26, 22) * .28, spot = S(fbm(u, v, 7, 7, 25), .56, .7); return [h, .72 + h * .4 + spot * .14, spot]; },
   fibrous(u, v) { const w = (fbm(u, v, 3, 3, 31) - .5) * .1, a = Math.abs(noise(u + w, v, 26, 3, 32) - .5) * 2, b = fbm(u + w, v, 40, 5, 33), h = a * .65 + b * .4; return [h, .5 + h * .55, b]; },
   birch(u, v) { const lent = S(noise(u, v, 5, 46, 41) * noise(u, v, 9, 40, 42), .42, .56), scar = S(fbm(u, v, 3, 4, 43, 3), .66, .75), peel = fbm(u, v, 6, 18, 44); return [.7 - lent * .4 - scar * .6 + peel * .1, (.86 + peel * .16) * (1 - lent * .62) * (1 - scar * .78), peel * .4]; },
@@ -31,7 +31,7 @@ const KINDS = {
 };
 export function barkMaps(kind) {
   if (cache.has(kind)) return cache.get(kind);
-  const height = new Float32Array(N * N), map = new Uint8Array(N * N * 4), normal = new Uint8Array(N * N * 4), depth = { smooth: 2.2, birch: 2.4, palm: 5 }[kind] ?? 7;
+  const height = new Float32Array(N * N), map = new Uint8Array(N * N * 4), normal = new Uint8Array(N * N * 4), depth = { smooth: 2.2, birch: 2.4, palm: 5, furrowed: 5.5 }[kind] ?? 7;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, [h, tone, warm] = KINDS[kind](x / N, y / N), t = Math.min(1.12, tone); height[i] = h; map.set([225 * t * (.96 + warm * .06), 225 * t, 225 * t * (1.02 - warm * .1), 255].map((c) => Math.min(255, c)), i * 4); }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const at = (a, b) => height[(b + N) % N * N + (a + N) % N], dx = (at(x - 1, y) - at(x + 1, y)) * depth, dy = (at(x, y - 1) - at(x, y + 1)) * depth, k = 1 / Math.hypot(dx, dy, 1); normal.set([127.5 + 127.5 * dx * k, 127.5 + 127.5 * dy * k, 127.5 + 127.5 * k, 255], (y * N + x) * 4); }
   const texture = (data, space) => { const t = new THREE.DataTexture(data, N, N); t.colorSpace = space; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };

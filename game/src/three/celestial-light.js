@@ -28,7 +28,7 @@ export function updateCelestialKey(light, offset, solarDirection, weather) {
     const phase = Math.min(1, -elevation / 0.3);
     const night = phase * phase * (3 - 2 * phase);
     light.color.set(0xb4caff);
-    light.intensity = 0.30 * night * cloudTransmission;
+    light.intensity = 0.95 * night * cloudTransmission;
   }
   offset.multiplyScalar(180);
 }

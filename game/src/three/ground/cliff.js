@@ -32,6 +32,8 @@ export function cliffMaterial(color, { low = false, cover = 'turf' } = {}) {
         float run = texture(uSoilColour, vec3((vAt.x + vAt.z) / 9., vAt.y / 61., ${l})).a, steep = 1. - smoothstep(.25, .6, abs(n.y));
         vec3 tone = clamp(a.rgb * 2., .3, 1.8) * mix(vec3(1.), clamp(b.rgb * 2., .35, 1.7), .3 + .45 * near);
         diffuseColor.rgb *= tone * mix(1., ra.w * rb.w, .7) * (1. + .13 * bed) * (1. - .28 * steep * smoothstep(.52, .7, run));
+        // Dust, lichen and bleached beds: no cliff is one hue from foot to brow, and shade is not just less of the same.
+        { float pale = smoothstep(-.1, .75, bed + (a.a - .5) * 1.4) * .34 + .16 * smoothstep(.5, .7, b.a); float grey = dot(diffuseColor.rgb, vec3(.42, .42, .16)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(grey) * vec3(1.5, 1.22, 1.) + vec3(.012, .008, .008), pale); }
         ledge = smoothstep(${cover === 'snow' ? '.34, .56' : '.62, .84'}, n.y + (b.a - .5) * .35 + (a.a - .5) * .3) * ${cover === 'none' ? '0.' : cover === 'snow' ? '.95' : '.85'};
         ${cover === 'turf' ? `vec4 sod = texture(uSoilColour, vec3(vAt.xz / 1.7, ${LAYERS.turf}.)), wide = texture(uSoilColour, vec3(vAt.zx / 7.3, ${LAYERS.turf}.)); ledge *= smoothstep(.25, .6, sod.a * .5 + wide.a * .6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15, .19, .055) * sod.rgb * 2.1 * (.6 + .8 * wide.a), ledge);` : `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${COVER[cover].join(', ')}) * (.7 + .6 * b.a), ledge);`}
@@ -43,5 +45,5 @@ export function cliffMaterial(color, { low = false, cover = 'turf' } = {}) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .42, damp);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * stoneLift * (1. - .7 * ledge));');
   };
-  m.customProgramCacheKey = () => `cliff-5-${low}-${cover}`; return m;
+  m.customProgramCacheKey = () => `cliff-6-${low}-${cover}`; return m;
 }

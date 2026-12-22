@@ -136,7 +136,7 @@ export function realmTerrainMaterial(quality = 'high') {
         #include <project_vertex>`);
     let fragment = shader.fragmentShader;
     if (!fragment.includes(SURF_GLSL)) throw new Error('Biome Triad terrain shader changed: surface block not found');
-    fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\nfloat lavaHeat = 0.0, lavaCrust = 0.0, lavaShine = 0.0;\n`);
+    fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\nfloat lavaHeat = 0.0, lavaCrust = 0.0, lavaShine = 0.0, slabbed = 0.0; vec2 slabLift = vec2(0.0);\n`);
     // Noise read straight down from above hangs in curtains on a cliff; leaning it over makes it run across the face too.
     const read = 'float n3 = tfbm(twp*0.045), n1 = tvn(twp*1.1), n2 = tvn(twp*5.3 + 4.1), n4 = tvn(twp*23.0);';
     if (!fragment.includes(read)) throw new Error('Biome Triad terrain shader changed: noise block not found');
@@ -173,7 +173,10 @@ export function realmTerrainMaterial(quality = 'high') {
             vec3 stone = mix(bed, vec3(dot(bed,vec3(.21,.72,.07))), .56);
             stone *= .69 + block*.39 + (n4-.5)*.24;
             stone *= 1.0 - joint*.65 + bevel*dot(tile,vec2(.49,-.58));
-            bed = mix(bed, stone, paving * wear);
+            stone *= mix(vec3(1.06, 1.0, .92), vec3(.93, .99, 1.05), th21(floor(course) + 5.0));
+            slabbed = paving * wear; bed = mix(bed, stone, slabbed);
+            // Worn edges turn away from the light, joints sink between them.
+            slabLift = slabbed * bevel * (mat2(.8, .6, -.6, .8) * (sign(tile) * smoothstep(.3, .5, abs(tile)))) * .9;
           }
           diffuseColor.rgb = mix(diffuseColor.rgb, bed, road*0.85*(1.0 - 0.8*sSnow)*(1.0 - sScar));
           // molten rock in Aetherion's lava channels, under the source's cracked crust
@@ -198,7 +201,7 @@ export function realmTerrainMaterial(quality = 'high') {
         // Seams run from red at their edge to yellow in the open; the plates between keep a dull heat, and the banks catch the light.
         totalEmissiveRadiance += mix(vec3(1.0, 0.1, 0.008), vec3(1.0, 0.42, 0.06), smoothstep(0.35, 1.0, lavaHeat))*lavaHeat*(2.1 + 0.4*sin(uT.x*0.6 + vWP.x*0.2)) + vec3(0.16, 0.014, 0.002)*lavaCrust + diffuseColor.rgb*vec3(3.2, 0.62, 0.1)*lavaShine;`);
   };
-  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v4-${low ? 'low' : 'full'}`;
+  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v5-${low ? 'low' : 'full'}`;
   material.userData.groundUniforms = uniforms;
   return material;
 }

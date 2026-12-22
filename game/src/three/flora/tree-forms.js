@@ -205,7 +205,7 @@ function willow(f, r) {
   const shoots = nodes.filter((n) => n.parent && n.r < f.r * .22 && n.p.y > f.H * .4);
   for (let i = 0; i < f.cards; i++) {
     const n = shoots[i % shoots.length], p = n.p.clone().lerp(n.parent.p, r()); light.copy(p).sub(centre).normalize(); aim.set(light.x + (r() - .5) * .9, 0, light.z + (r() - .5) * .9).normalize();
-    const radial = Math.hypot(p.x, p.z) / (f.H * f.crown), reach = clamp((p.y - f.H * .07) * (.4 + r() * .6), .8, f.H * .62), size = f.spray * .8, segs = Math.max(1, Math.round(reach / (size * .72))), shade = lerp(.5, 1, smoothstep(radial, .2, .95));
+    const radial = Math.hypot(p.x, p.z) / (f.H * f.crown), long = r(), reach = clamp((p.y - f.H * .03) * (long < .3 ? .72 + r() * .24 : .2 + r() * .5), .8, f.H * .7), size = f.spray * .8, segs = Math.max(1, Math.round(reach / (size * .72))), shade = lerp(.5, 1, smoothstep(radial, .2, .95));
     // A strand springs up from the limb, arches over and hangs: a chain of sprays, each heavier than the last.
     const pos = p.clone(), dir = aim.clone().multiplyScalar(.6).setY(.7).normalize(); dirOut.set(aim.x, .15, aim.z).normalize();
     for (let s = 0; s < segs; s++) {
