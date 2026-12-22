@@ -47,7 +47,7 @@ export function createCloudPanorama(renderer, cloudMat, tier) {
       paint(Math.round(w * slice / slices), Math.round(w * (slice + 1) / slices)); uniforms.uFade.value = (slice + 1) / slices;
       if (++slice === slices) { publish(); uniforms.uFade.value = 0; }
     },
-    repaint: whole,
+    repaint: whole, get texture() { return ready ? shown.texture : null; },
     dispose() { disposed = true; for (const t of [work, shown, before]) t.dispose(); painter.dispose(); lookup.dispose(); quad.geometry.dispose(); },
   };
 }

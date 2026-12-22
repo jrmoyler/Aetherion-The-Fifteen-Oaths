@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { BIOME_RELIEF, BIOME_RELIEF_SPAN, BIOMES, SEA_LEVEL, MARSH_LEVEL, MARSH_RADIUS, waterLevelAt, heightAt } from '@shared/terrain.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
-import { WORLD_GROUND, RELIEF_WINDOW, terrainMaterial as biomeTerrainMaterial, makeWater, waters, WIND, VU, SURF_GLSL, setWaterReflection } from './biome-ground.generated.js';
+import { WORLD_GROUND, RELIEF_WINDOW, terrainMaterial as biomeTerrainMaterial, WIND, VU, SURF_GLSL } from './biome-ground.generated.js';
 import { REALM_WORLD } from './realmAir.js';
 import { surfaceUniforms } from './surfaceState.js';
 import { createWaterBody } from './ground/water.js';
@@ -98,7 +98,7 @@ void surfAt(vec3 wp, out vec4 A, out vec4 B){
 // Where a realm's crags (ground/cliff.js) are cut from a stone of their own, its cliffs and stacks are the same stone.
 const CLIFFS = { coast: { rock: [.74, .71, .64], rows: 0, strata: .35 } };
 const PER_REALM = `
-varying vec3 vGroundMask; flat varying float vBtRealm;
+varying vec3 vGroundMask; varying float vTrueY; flat varying float vBtRealm;
 uniform vec4 uBtRock[${N}], uBtTD[${N}]; uniform vec3 uBtTE[${N}], uBtTF[${N}], uBtGlow[${N}]; uniform vec2 uBtTB[${N}];
 #define uRock uBtRock[int(vBtRealm + 0.5)]
 #define uTD uBtTD[int(vBtRealm + 0.5)]
@@ -130,13 +130,17 @@ export function realmTerrainMaterial(quality = 'high') {
     source(shader);
     Object.assign(shader.uniforms, surfaceUniforms, uniforms);
     // Shore effects (wet band, foam, caustics) are written against water at y = 0: the pool's level is taken off inside it.
-    shader.vertexShader = 'attribute float turf; varying float vTurf; attribute vec3 terrainMask; attribute float btRealm; varying vec3 vGroundMask; flat varying float vBtRealm; uniform vec4 uBtPool;\n'
-      + shader.vertexShader.replace('#include <project_vertex>', `vTurf = turf; vGroundMask = terrainMask; vBtRealm = btRealm;
+    shader.vertexShader = 'attribute float turf; varying float vTurf; attribute vec3 terrainMask; attribute float btRealm; varying vec3 vGroundMask; varying float vTrueY; flat varying float vBtRealm; uniform vec4 uBtPool;\n'
+      + shader.vertexShader.replace('#include <project_vertex>', `vTurf = turf; vGroundMask = terrainMask; vBtRealm = btRealm; vTrueY = vWP.y;
         vWP.y -= uBtPool.w*step(distance(vWP.xz, uBtPool.xy), uBtPool.z);
         #include <project_vertex>`);
     let fragment = shader.fragmentShader;
     if (!fragment.includes(SURF_GLSL)) throw new Error('Biome Triad terrain shader changed: surface block not found');
     fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\n`);
+    // Noise read straight down from above hangs in curtains on a cliff; leaning it over makes it run across the face too.
+    const read = 'float n3 = tfbm(twp*0.045), n1 = tvn(twp*1.1), n2 = tvn(twp*5.3 + 4.1), n4 = tvn(twp*23.0);';
+    if (!fragment.includes(read)) throw new Error('Biome Triad terrain shader changed: noise block not found');
+    fragment = fragment.replace(read, `vec2 tws = twp + vTrueY * vec2(.83, .71); ${read.replaceAll('twp', 'tws')}`).replace('vec2 q0 = twp, q1 = twp + vec2(e, 0.0), q2 = twp + vec2(0.0, e);', 'vec2 q0 = tws, q1 = tws + vec2(e, 0.0), q2 = tws + vec2(0.0, e);');
     const firstLine = fragment.indexOf('\n') + 1;
     fragment = fragment.slice(0, firstLine) + PER_REALM + fragment.slice(firstLine);
     shader.fragmentShader = fragment
@@ -214,7 +218,7 @@ export function createRealmWater(ctx, { atlas = null, hidden = [] } = {}) {
   function update(dt, biome, viewer) {
     const look = looks[biome] ?? coast, k = 1 - Math.exp(-dt * 1.2);
     current.color.lerp(target.set(look.color), k); current.distortion += (look.distortion - current.distortion) * k;
-    current.surf += ((SURF[biome] ?? .12) - current.surf) * k;
+    current.surf += ((SURF[biome] ?? 0) - current.surf) * k;
     shared.uTime.value = ctx.clock?.time ?? shared.uTime.value + dt;
     const { sun, hemi } = ctx.render ?? {}, fog = ctx.scene.fog;
     if (sun) { shared.uSun.value.copy(sun.position).sub(sun.target?.position ?? group.position).normalize(); shared.uSunColour.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); }

@@ -72,7 +72,6 @@ async function startClient() {
   ctx.render.sceneDepth = postprocessing.depthTexture;
   // Source ability shaders sample the unfiltered equirectangular HDR directly;
   // the world's filtered PMREM texture is a different layout and cannot replace it.
-  let outdoorEnvironment = null;
   ctx.input.setEnabled(false);
   let redraw = true;
   function resize() {
@@ -140,11 +139,6 @@ async function startClient() {
   const sourceEnvironmentReady = new HDRLoader().loadAsync(sourceEnvironmentUrl).then(texture => {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
-    // Reuse the shipped outdoor HDR for PBR reflections instead of a generic indoor room.
-    const outdoorPMREM = new THREE.PMREMGenerator(renderer);
-    try { outdoorEnvironment = outdoorPMREM.fromEquirectangular(texture); }
-    finally { outdoorPMREM.dispose(); }
-    scene.environment = outdoorEnvironment.texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
   const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
@@ -211,7 +205,7 @@ async function startClient() {
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     document.removeEventListener('visibilitychange', onVisibility);
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
-    ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); outdoorEnvironment?.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
+    ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
   };
 }
 startClient().catch(err => {

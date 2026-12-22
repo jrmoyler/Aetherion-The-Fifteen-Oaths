@@ -28,8 +28,10 @@ export function cliffMaterial(color, { low = false, cover = 'turf' } = {}) {
         vec3 tone = clamp(a.rgb * 2., .3, 1.8) * mix(vec3(1.), clamp(b.rgb * 2., .35, 1.7), .3 + .45 * near);
         diffuseColor.rgb *= tone * mix(1., ra.w * rb.w, .7) * (1. + .13 * bed) * (1. - .28 * steep * smoothstep(.52, .7, run));
         ledge = smoothstep(${cover === 'snow' ? '.34, .56' : '.62, .84'}, n.y + (b.a - .5) * .35 + (a.a - .5) * .3) * ${cover === 'none' ? '0.' : cover === 'snow' ? '.95' : '.85'};
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${COVER[cover].join(', ')}) * (.7 + .6 * b.a), ledge); }`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${COVER[cover].join(', ')}) * (.7 + .6 * b.a), ledge);
+        // Below the tide it goes the way the sea bed does, reds first, instead of glowing up through the water.
+        diffuseColor.rgb *= exp(min(0., vAt.y) * 1.5 * vec3(.42, .1, .07)); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * stoneLift * (1. - .7 * ledge));');
   };
-  m.customProgramCacheKey = () => `cliff-1-${low}-${cover}`; return m;
+  m.customProgramCacheKey = () => `cliff-2-${low}-${cover}`; return m;
 }

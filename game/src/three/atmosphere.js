@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 // Official Three.js MIT-licensed Preetham daylight implementation, kept as a package import.
 // Upstream: mrdoob/three.js examples/jsm/objects/Sky.js (see dependency LICENSE).
+import { createSkyEnvironment } from './sky-environment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { regionAt, OATH_BY_ID } from '@shared/oaths.js';
 import { realmAir } from './realmAir.js';
@@ -42,7 +43,7 @@ export function initAtmosphere(ctx){
     for(const k in gradeCol){gradeCol[k][1]=hexRGB(m[k]);if(snap)gradeCol[k][0]=gradeCol[k][1].slice();}}
   setMood(OATH_BY_ID[ctx.params?.get?.('oath')]?.biome??'meadow',true);
   const baseExposure=ctx.renderer?.toneMappingExposure??.9,view=new THREE.Vector3(),warm=new THREE.Color(),tmp=new THREE.Color();
-  const grade=ctx.postprocessing?.grade??null;
+  const grade=ctx.postprocessing?.grade??null,haze=new THREE.Color('#b5c7c4'),reflections=ctx.renderer&&typeof document!=='undefined'?createSkyEnvironment(ctx.renderer,scene):null;
   const count=ctx.quality?.name==='low'?180:400,positions=new Float32Array(count*3);
   let seed=16381;const random=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
   for(let i=0;i<count;i++){positions[i*3]=(random()-.5)*54;positions[i*3+1]=random()*32;positions[i*3+2]=(random()-.5)*54;}
@@ -73,20 +74,20 @@ export function initAtmosphere(ctx){
     updateCelestialKey(sun, sunOffset, direction, intensity);
     if(direction.y>0)sun.color.multiply(tmp.copy(moodCol.sun[0]).lerp(warm.set(1,1,1),.25));
     // Open shade sits about two and a half stops under the sun, as it does outdoors: form without black holes.
-    scene.environmentIntensity=(.13+daylight*.3)*(1-intensity*.2);
+    scene.environmentIntensity=(2.6-daylight*1.95)*(1-intensity*.2);
     hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#3d5484'),night*.85);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
     hemi.intensity=(.95+daylight*.7)*(1-intensity*.12);
     if(ctx.renderer)ctx.renderer.toneMappingExposure=baseExposure*moodNow.exposure*(1+night*.3)*(1+intensity*.08);
     if(scene.fog){
       // Aerial perspective: the realm's horizon by day, its warm sunset band at twilight, and in-scattered sunlight
       // when the camera looks toward the sun.
-      scene.fog.color.copy(nightFog).lerp(tmp.copy(moodCol.horizon[0]).multiply(airTint),daylight).lerp(sunsetFog,twilight*daylight*.45);
+      scene.fog.color.copy(nightFog).lerp(tmp.copy(moodCol.horizon[0]).multiply(airTint),daylight).lerp(sunsetFog,twilight*daylight*.45);haze.copy(scene.fog.color);
       if(ctx.camera){ctx.camera.getWorldDirection(view);const toward=Math.max(0,view.dot(direction));scene.fog.color.lerp(tmp.copy(moodCol.glow[0]).multiplyScalar(1.05),Math.pow(toward,3)*.32*daylight*(1-intensity*.7));}
       tmp.setRGB(.62,.64,.66);scene.fog.color.lerp(tmp.multiplyScalar(.4+daylight*.6),intensity*.55);
       scene.fog.density=(.0019+intensity*(kind==='fog'||kind==='mist'?.005:.0014))*airDensity*moodNow.fog;
       u.uHorizon.value.copy(scene.fog.color);
     }
-    u.uSkyTint.value.copy(moodCol.zenith[0]).lerp(warm.set(1,1,1),night*.7+intensity*.6);
+    u.uSkyTint.value.copy(moodCol.zenith[0]).lerp(warm.set(1-night*.55,1-night*.32,1+night*.2),Math.min(1,night*.95+intensity*.6));
     u.uGlow.value.copy(moodCol.glow[0]).multiplyScalar(daylight*(1-intensity*.8)*(.55+twilight*.6));
     if(grade){grade.saturation.value=moodNow.sat*(1-night*.22)*(1-intensity*.12);grade.contrast.value=moodNow.contrast*.62;grade.vignette.value=moodNow.vignette+night*.08;
       grade.shadowTint.value=night>.5?[.1,.14,.26]:gradeCol.shadow[0];grade.lightTint.value=gradeCol.light[0];grade.split.value=.55+twilight*.2;}
@@ -113,6 +114,7 @@ export function initAtmosphere(ctx){
       points.visible = false;
       realmSky.update(elapsed, direction, { kind, intensity }, here.biome, wind);
     }
+    reflections?.update(elapsed, { direction, hemi, key: sun, fog: haze, cloudTexture: realmSky?.cloudTexture });
     precipitation.uniforms.time.value = time; precipitation.uniforms.gust.value = gust;
     if (ctx.world?.wind) Object.assign(ctx.world.wind, { gust, ...wind });
     windClock += elapsed;
@@ -123,5 +125,5 @@ export function initAtmosphere(ctx){
   }
   const stop=ctx.addUpdate?.(update,45);update(0);
   const wx=ctx.params?.get?.('weather');if(wx){const[k,a]=wx.split(',');setWeather(k,a==null?1:Number(a));}
-  return {sky,realmSky,sunOffset,get timeOfDay(){return hour;},get timeScale(){return scale;},get weather(){return{kind,intensity};},setTimeOfDay,setTimeScale,setWeather,update,dispose(){disposed=true;stop?.();offs.forEach(off=>off?.());realmSky?.dispose();scene.remove(sky,points);sky.geometry.dispose();sky.material.dispose();geo.dispose();precipitation.dispose();}};
+  return {sky,realmSky,sunOffset,get timeOfDay(){return hour;},get timeScale(){return scale;},get weather(){return{kind,intensity};},setTimeOfDay,setTimeScale,setWeather,update,dispose(){disposed=true;stop?.();reflections?.dispose();offs.forEach(off=>off?.());realmSky?.dispose();scene.remove(sky,points);sky.geometry.dispose();sky.material.dispose();geo.dispose();precipitation.dispose();}};
 }

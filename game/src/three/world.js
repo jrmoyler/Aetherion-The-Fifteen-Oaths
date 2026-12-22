@@ -122,6 +122,7 @@ export async function initWorld(ctx){
       const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz),d=Math.hypot(px-o.center[0],pz-o.center[1]);
       if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150)continue;
       const r=seed(i+17,ix*357+iz),scale=.7+r*.9;
+      if(normalAt(px,pz,2)[1]<.76)continue;   // nothing roots in, or rests on, a sheer face
       if(r<.20){rocks.push({biome:o.biome,x:px,y:s.h+scale*.25,z:pz,sx:scale*1.9,sy:scale*1.1,sz:scale*1.5,turn:r*9,shade:.8+seed(i+3,ix+iz*7)*.4});continue;}
       // How thickly each realm is wooded, as the share of candidate spots that grow a tree.
       if(r>.2+.8*(DENSITY[o.biome]??.2))continue;

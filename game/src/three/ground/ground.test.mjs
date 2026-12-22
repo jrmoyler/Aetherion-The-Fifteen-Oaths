@@ -52,3 +52,16 @@ test('the ground atlas gives back the heights a tile wrote, across the seam wher
   }
   atlas.dispose();
 });
+
+test('a crag keeps the outline it was given, faces outward everywhere and is the same every time', async () => {
+  const { cragGeometry } = await import('../architecture/crag.js');
+  for (let seed = 1; seed < 30; seed++) {
+    const { P, N, I } = cragGeometry([[0, 20], [30, 14], [50, 10], [62, 7]], seed);
+    for (let k = 0; k < P.length; k += 3) { assert.ok(Math.hypot(P[k], P[k + 2]) < 20 * 1.45 && P[k + 1] > -.01 && P[k + 1] < 62 * 1.08); assert.ok(Math.abs(Math.hypot(N[k], N[k + 1], N[k + 2]) - 1) < 1e-6); }
+    for (let t = 0; t < I.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((q) => new THREE.Vector3().fromArray(P, I[t + q] * 3)), n = [0, 1, 2].reduce((s, q) => s.add(new THREE.Vector3().fromArray(N, I[t + q] * 3)), new THREE.Vector3());
+      assert.ok(b.sub(a).cross(c.sub(a)).dot(n) > -1e-6);
+    }
+    assert.deepEqual(cragGeometry([[0, 20], [30, 14], [50, 10], [62, 7]], seed).P, P);
+  }
+});

@@ -37,12 +37,19 @@ export function cragGeometry(envelope, seed, detail = 1) {
   };
   const P = [], N = [], I = [];
   for (let j = 0; j <= rows; j++) { const y = height * j / rows; for (let i = 0; i <= cols; i++) { const u = i % cols / cols, a = u * TAU, r = shape(u, y), lift = j === rows ? (noise(u * 5, 8, 5, seed + 23) - .5) * height * .05 : 0; P.push(Math.sin(a) * r, y + lift, Math.cos(a) * r); } }
-  const w = cols + 1, body = P.length / 3; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = j * w + i; I.push(k, k + 1, k + w, k + 1, k + w + 1, k + w); }
+  const w = cols + 1; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = j * w + i; I.push(k, k + 1, k + w, k + 1, k + w + 1, k + w); }
   // The summit closes in two rings, uneven like the rest.
   const rim = rows * w; for (const [scale, rise] of [[.62, .02], [.001, .012]]) { const base = P.length / 3; for (let i = 0; i <= cols; i++) { const s = rim + i; P.push(P[s * 3] * scale, height * (1 + rise * (.4 + noise(i % cols / cols * 6, scale * 9, 6, seed + 29))) , P[s * 3 + 2] * scale); } const under = scale === .55 ? rim : base - w; for (let i = 0; i < cols; i++) I.push(under + i, under + i + 1, base + i, under + i + 1, base + i + 1, base + i); }
   for (let k = 0; k < P.length; k++) N.push(0);
   for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; for (const k of [a, b, c]) for (let q = 0; q < 3; q++) N[k + q] += n[q]; }
   for (let j = 0; j < P.length / 3 / w; j++) for (let q = 0; q < 3; q++) { const a = j * w * 3 + q, b = a + cols * 3, s = N[a] + N[b]; N[a] = N[b] = s; }
   for (let k = 0; k < N.length; k += 3) { let l = Math.hypot(N[k], N[k + 1], N[k + 2]); if (l < 1e-9) { N[k + 1] = 1; l = 1; } N[k] /= l; N[k + 1] /= l; N[k + 2] /= l; }
-  return { P, N, I, body };
+  // In a tight fold the smoothed normals can point through the face; such a face keeps its own.
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map((q) => P[b + q] - P[a + q]), v = [0, 1, 2].map((q) => P[c + q] - P[a + q]);
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-9) continue;
+    if (n.reduce((sum, x, q) => sum + x / l * (N[a + q] + N[b + q] + N[c + q]), 0) > .15) continue;
+    [a, b, c].forEach((k, corner) => { I[t + corner] = P.length / 3; P.push(P[k], P[k + 1], P[k + 2]); N.push(n[0] / l, n[1] / l, n[2] / l); });
+  }
+  return { P, N, I };
 }

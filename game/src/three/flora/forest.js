@@ -82,10 +82,11 @@ export function createForest(ctx, motion) {
     return motion.sway(m, sp.key, height, kind);
   }
 
+  const bare = (sp) => { const [r, g, b] = sp.atlas?.mean ?? [0, 0, 0]; return new THREE.Color().setRGB(r * .6, g * .6, b * .6, THREE.SRGBColorSpace); };
   /** Photograph the tree from eight sides: colour in one texture, surface direction in the other. */
   function photograph(sp, tree) {
     const renderer = ctx.renderer, size = low ? 128 : 256, targets = [0, 1].map((i) => { const t = new THREE.WebGLRenderTarget(size * 4, size * 2, { depthBuffer: true, samples: 4 }); t.texture.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.anisotropy = 4; return t; });
-    const half = tree.S / 2, H = tree.H, camera = new THREE.OrthographicCamera(-half, half, H, 0, .1, tree.S * 4), stage = new THREE.Scene(), [r, g, b] = sp.atlas.mean;
+    const half = tree.S / 2, H = tree.H, camera = new THREE.OrthographicCamera(-half, half, H, 0, .1, tree.S * 4), stage = new THREE.Scene();
     const pass = (map, color, cut, normals) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { map: { value: map }, tint: { value: new THREE.Color(color) }, cut: { value: cut } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN, vC; void main(){ vUv = uv; vN = normal; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float cut; varying vec2 vUv; varying vec3 vN, vC; void main(){ vec4 t = texture2D(map, vUv); if (t.a * 1.25 < cut) discard; ${normals ? 'gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.);' : 'gl_FragColor = vec4(t.rgb * tint * vC, 1.);'} }` });
@@ -93,7 +94,7 @@ export function createForest(ctx, motion) {
     renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
     targets.forEach((target, n) => {
       const wood = new THREE.Mesh(tree.near.wood, pass(sp.bark.map, sp.form.wood, 0, n)), leaf = new THREE.Mesh(tree.near.leaf, pass(sp.atlas.map, 0xffffff, .42, n)); stage.clear(); stage.add(wood, leaf);
-      renderer.setRenderTarget(target); renderer.setClearColor(n ? new THREE.Color(.5, .8, .5) : new THREE.Color().setRGB(r * .6, g * .6, b * .6, THREE.SRGBColorSpace), 0); target.viewport.set(0, 0, size * 4, size * 2); renderer.setRenderTarget(target); renderer.clear();
+      renderer.setRenderTarget(target); renderer.setClearColor(n ? new THREE.Color(.5, .8, .5) : bare(sp), 0); target.viewport.set(0, 0, size * 4, size * 2); renderer.setRenderTarget(target); renderer.clear();
       for (let v = 0; v < VIEWS; v++) {
         const a = v / VIEWS * Math.PI * 2; camera.position.set(Math.sin(a) * tree.S * 2, 0, Math.cos(a) * tree.S * 2); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
         target.viewport.set(v % 4 * size, (v >> 2) * size, size, size); target.scissor.copy(target.viewport); target.scissorTest = true; renderer.setRenderTarget(target); renderer.render(stage, camera);
@@ -105,7 +106,7 @@ export function createForest(ctx, motion) {
   }
   const quad = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
   function farMaterial(sp, photos, depth) {
-    const uniforms = { uEye: eye, uNormals: { value: photos?.[1].texture ?? null }, uRange: { value: new THREE.Vector4(midEnd - BLEND, midEnd - BLEND * .5, 1e6, 2e6) }, uTransmit: { value: new THREE.Vector2(.8, sp.key === 'blossom' ? .15 : 1) } };
+    const uniforms = { uEye: eye, uNormals: { value: photos?.[1].texture ?? null }, uBare: { value: bare(sp) }, uRange: { value: new THREE.Vector4(midEnd - BLEND, midEnd - BLEND * .5, 1e6, 2e6) }, uTransmit: { value: new THREE.Vector2(.8, sp.key === 'blossom' ? .15 : 1) } };
     const m = depth ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: photos?.[0].texture ?? null, alphaTest: .4, side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ name: `forest-far-${sp.key}`, map: photos?.[0].texture ?? null, color: photos ? 0xffffff : 0x4c6240, alphaTest: .34, side: THREE.DoubleSide, roughness: .9, metalness: 0 });
     if (!photos) return m;
@@ -122,9 +123,11 @@ export function createForest(ctx, motion) {
           transformed = vec3(own.y * position.x, position.y, -own.x * position.x);
           float turn = fract(atan(own.x, own.y) / 6.2831853 + 1.) * ${VIEWS}.; vCell = vec3(floor(turn), mod(floor(turn) + 1., ${VIEWS}.), smoothstep(.25, .75, fract(turn))); vView = uv; }`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn; uniform sampler2D uNormals; uniform vec2 uTransmit;
+        varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn; uniform sampler2D uNormals; uniform vec2 uTransmit; uniform vec3 uBare;
         vec2 cellUv(float c) { c = floor(c + .5); return (vec2(mod(c, 4.), floor(c / 4.)) + clamp(vView, .004, .996)) * vec2(.25, .5); }`)
-        .replace('#include <map_fragment>', `vec4 photo = mix(texture2D(map, cellUv(vCell.x)), texture2D(map, cellUv(vCell.y)), vCell.z); diffuseColor *= vec4(photo.rgb, min(1., photo.a * 1.25));`)
+        .replace('#include <map_fragment>', `vec4 photo = mix(texture2D(map, cellUv(vCell.x)), texture2D(map, cellUv(vCell.y)), vCell.z);
+          // The backdrop the tree was photographed against is mixed into every edge and mip: take it out, or far crowns are drawn with an outline.
+          photo.rgb = max(vec3(0.), photo.rgb - uBare * (1. - photo.a)) / max(photo.a, .12); diffuseColor *= vec4(photo.rgb, min(1., photo.a * 1.25));`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${depth ? '' : DITHER}`).replace('#include <alphatest_fragment>', EDGE)
         .replace('#include <normal_fragment_begin>', `vec3 surface = mix(texture2D(uNormals, cellUv(vCell.x)).xyz, texture2D(uNormals, cellUv(vCell.y)).xyz, vCell.z) * 2. - 1.;
           surface = vec3(surface.x * vTurn.x - surface.z * vTurn.y, surface.y, surface.x * vTurn.y + surface.z * vTurn.x);

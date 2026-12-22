@@ -2,8 +2,6 @@
 // abilities or a simulation. It loads in seconds, so a landscape can be looked at, changed and looked at again.
 // Driven by qa/world-stage.mjs; everything is the production module, nothing here is a stand-in.
 import * as THREE from 'three';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import environmentUrl from '../../runtime/ability-matrix/packs/handcast/public/hdri/spruit_sunrise.hdr?url';
 import { Bus } from '../src/core/bus.js';
 import { TIERS } from '../src/core/quality.js';
 import { CollisionWorld } from '../src/core/collision.js';
@@ -32,8 +30,6 @@ export async function open({ tier = 'high', oath = 'oath-09', width = 1280, heig
     params: new URLSearchParams(`oath=${oath}`), addUpdate() { return () => {}; }, character: { oath },
     render: { ...lights, addShadowCaster() {}, removeShadowCaster() {}, setWeather() {} } };
   renderer.setPixelRatio(1); renderer.setSize(width, height, false); postprocessing.resize(width, height, 1);
-  const hdr = await new HDRLoader().loadAsync(environmentUrl), pmrem = new THREE.PMREMGenerator(renderer);
-  hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = pmrem.fromEquirectangular(hdr).texture; pmrem.dispose(); hdr.dispose();
   ctx.world = await initWorld(ctx); atmosphere = initAtmosphere(ctx); ctx.surface = initSurfaceState(ctx);
   window.ctx = ctx; return true;
 }

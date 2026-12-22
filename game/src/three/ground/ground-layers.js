@@ -110,8 +110,10 @@ export const GROUND_COLOUR = /* glsl */`
 {
   vec3 kindOf = uSoil[int(vBtRealm + .5)]; vec4 c, r, c2, r2; float far = length(vViewPosition);
   float road = clamp(max(vGroundMask.x, vGroundMask.y * .6), 0., 1.), grown = smoothstep(.12, .6, vTurf + (n2 - .5) * .3) * (1. - road);
-  soil(int(kindOf.x), vWP.xz, c, r);
-  if (kindOf.y != kindOf.x && grown > .01) { soil(int(kindOf.y), vWP.xz, c2, r2); float t = smoothstep(.35, .65, grown + (c2.a - c.a) * .3); c = mix(c, c2, t); r = mix(r, r2, t); }
+  // A bank is seen from its side as well as from above, or its grass and gravel smear down it in streaks.
+  vec3 face = pow(abs(normalize(vWN)), vec3(4.)); face.y *= 1.6; face /= face.x + face.y + face.z; bool bank = face.y < .88; vec2 side = face.x > face.z ? vWP.zy : vWP.xy; float lean = smoothstep(.12, .6, 1. - face.y);
+  soil(int(kindOf.x), vWP.xz, c, r); if (bank) { soil(int(kindOf.x), side, c2, r2); c = mix(c, c2, lean); r = mix(r, r2, lean); }
+  if (kindOf.y != kindOf.x && grown > .01) { soil(int(kindOf.y), vWP.xz, c2, r2); if (bank) { vec4 c3, r3; soil(int(kindOf.y), side, c3, r3); c2 = mix(c2, c3, lean); r2 = mix(r2, r3, lean); } float t = smoothstep(.35, .65, grown + (c2.a - c.a) * .3); c = mix(c, c2, t); r = mix(r, r2, t); }
   if (road > .2) { soil(2, vWP.xz * 1.35, c2, r2); float t = smoothstep(.2, .6, road + (c2.a - .4) * .3); c = mix(c, mix(vec4(.5, .5, .5, c2.a), c2, .55), t); r = mix(r, r2, t); }
   float snowy = max(uTF.x * smoothstep(.36, .6, min(vColor.r, vColor.b)) * (1. - road), sSnow);
   if (snowy > .01) { soil(5, vWP.xz, c2, r2); float t = smoothstep(.3, .7, snowy + (c2.a - c.a) * .3); c = mix(c, c2, t); r = mix(r, r2, t); }
@@ -121,11 +123,15 @@ export const GROUND_COLOUR = /* glsl */`
     if (an.x > .06) { soil(4, vWP.zy, c2, r2); cr += c2 * an.x; rr += r2 * an.x; lr += vec3(0., r2.y * 2. - 1., r2.x * 2. - 1.) * an.x; }
     if (an.z > .06) { soil(4, vWP.xy, c2, r2); cr += c2 * an.z; rr += r2 * an.z; lr += vec3(r2.x * 2. - 1., r2.y * 2. - 1., 0.) * an.z; }
     if (an.y > .06) { soil(4, vWP.xz, c2, r2); cr += c2 * an.y; rr += r2 * an.y; lr += vec3(r2.x * 2. - 1., 0., r2.y * 2. - 1.) * an.y; }
+    #ifndef SOIL_PLAIN // the face as a whole: joints and stained bays three times the size, and beds that sag as they cross it
+    vec4 slab = texture(uSoilColour, vec3(side / 16.1, 4.), 2.); float sag = vTrueY + (slab.a - .5) * 2.2 + 2.2 * sin(vWP.x * .031 + 1.) + 2. * sin(vWP.z * .027);
+    cr.rgb *= clamp(slab.rgb * 2., .4, 1.7) * (1. + .16 * (sin(sag * .83) * .5 + sin(sag * 1.97 + 2.) * .3 + sin(sag * .21 + 4.) * .7)); rr.z *= mix(1., slab.a * 1.6, .35);
+    #endif
     float t = smoothstep(.3, .7, rk + (cr.a - .5) * .3); c = mix(c, cr, t); r = mix(r, rr, t); lift = mix(lift, lr * 1.25, t);
   }
   // The same surfaces at boulder scale keep hillsides from going flat once the pebbles have blurred away.
   #ifndef SOIL_PLAIN
-  vec4 broad = texture(uSoilColour, vec3(vWP.xz / 31., rk > .5 ? 4. : 2.)); float hill = smoothstep(14., 70., far); c.rgb *= mix(1., .55 + broad.g * .9, hill * .55 * (1. - snowy * .7));
+  vec4 broad = texture(uSoilColour, vec3(vWP.xz / 31., rk > .5 ? 4. : 2.)); if (bank) broad = mix(broad, texture(uSoilColour, vec3(side / 31., rk > .5 ? 4. : 2.)), lean); float hill = smoothstep(14., 70., far); c.rgb *= mix(1., .55 + broad.g * .9, hill * .55 * (1. - snowy * .7));
   #endif
   diffuseColor.rgb *= clamp(c.rgb * 2., 0., 2.2) * mix(1., r.z, .55);
   // Water between here and the light takes the reds first, then everything (peat in the marsh, clear sea elsewhere).
