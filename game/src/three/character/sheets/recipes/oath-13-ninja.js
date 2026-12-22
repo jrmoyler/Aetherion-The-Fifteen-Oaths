@@ -18,7 +18,7 @@ export default {
     cloth: '#28262a', charcoal: '#2f2d31', charcoalLight: '#3b393d', plum: '#4a1f47', plumDark: '#33162f', silver: '#b3b0aa', steel: '#8f8b84', steelDark: '#55524e', socket: '#17161c',
     porcelain: '#e9e3d6', porcelainShade: '#c9c2b4', leather: '#2b2828', leatherDark: '#1f1d1e', iron: '#8f8b84', boot: '#1f1d1e', sole: '#141314', glove: '#1a191b', hair: '#16141a', hairSheen: '#2a2731',
   },
-  build: { width: 1.0, depth: 1.0, arm: .94, leg: .98, neck: .96 },
+  build: { width: .95, depth: .97, waist: .92, shoulder: .92, arm: .9, leg: .98, neck: .96 },
   keep: ['weapon'],
   builders: C,
   groom: { hair: false, gear: false, beard: false },
@@ -48,7 +48,7 @@ export default {
     { use: 'c:kit', name: 'pouch', on: { limb: 'leg', t: .42, phi: 80, off: .012 }, parts: [
       { s: 'rbox', d: [.034, .052, .012, .006], at: [0, 0, .01], c: 'charcoalLight', m: 'leather' }, { s: 'rbox', d: [.036, .02, .014, .005], at: [0, .034, .011], c: 'leather', m: 'leather' },
       { s: 'rbox', d: [.006, .008, .003, .001], at: [0, .018, .026], c: 'steel', m: 'steel' } ] },
-    { use: 'boots', top: 1.74, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'steelDark', heelPlate: 'steelDark', plateMat: 'iron', soleHeight: .032 },
+    { use: 'boots', toe: 'point', top: 1.74, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'steelDark', heelPlate: 'steelDark', plateMat: 'iron', soleHeight: .032 },
     // Under-mask in black cloth, the folded porcelain blade over it, and the strap with its side buckles.
     { use: 'c:headShell', top: .16, bottom: -.495, phi: [-96, 96], off: .02, color: 'leatherDark' },
     { use: 'c:kit', name: 'mask', on: { head: [0, 0, .455], turn: [-5, 0, 0] }, parts: [

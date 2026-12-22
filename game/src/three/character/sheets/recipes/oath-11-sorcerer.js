@@ -39,6 +39,6 @@ export default {
     { use: 'belt', height: .026, thick: .006, off: .014, color: 'strap', buckle: 'silver', keepers: [], buckleSize: [.02, .018] },
     { use: 'c:collar', color: 'velvet', lining: 'woolDark', trim: 'silver', trimMat: 'silver', height: .095, back: 0, tip: .02, flare: .045, gap: 30, off: .016 },
     { use: 'hands' },
-    { use: 'boots', top: 1.62, straps: 0, soleHeight: .03 },
+    { use: 'boots', toe: 'point', top: 1.62, straps: 0, soleHeight: .03 },
   ],
 };

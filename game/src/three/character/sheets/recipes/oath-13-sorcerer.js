@@ -24,7 +24,7 @@ export default {
     cloth: '#33202a', aubergine: '#33202a', aubergineLight: '#45293a', aubergineDark: '#261920', plum: '#48203f', mauve: '#8d7584', mauveDark: '#6f5967', silver: '#b6ad9c', silverDark: '#7d7566', pearl: '#ece6da',
     gold: '#a98e62', leather: '#2c1c22', leatherDark: '#22161b', iron: '#b6ad9c', boot: '#2a1a1f', sole: '#1c1215', glove: '#3b2030', hair: '#17151a', hairSheen: '#2c2932',
   },
-  build: { width: .97, depth: .98, bust: .024, waist: .86, hips: 1.1, shoulder: .96, arm: .9, leg: 1.0, neck: .9 },
+  build: { width: .97, depth: .98, bust: .032, waist: .8, hips: 1.17, shoulder: .96, arm: .9, leg: 1.0, neck: .9 },
   keep: ['weapon'],
   builders: { ...C, ...X, ...P },
   groom: { hair: false, gear: false, beard: false },
@@ -70,7 +70,7 @@ export default {
     { use: 'band', limb: 'arm', at: 1.24, width: .022, off: .01, thick: .005, color: 'silverDark', mat: 'iron' },
     { use: 'gloveCuff', from: 1.84, to: 2.05, color: 'glove' },
     { use: 'hands', glove: 'glove', fingerless: true },
-    { use: 'boots', top: 1.5, straps: 3, strapColor: 'leatherDark', buckle: 'silver', toeCap: 'silverDark', heelPlate: 'silverDark', plateMat: 'iron', soleHeight: .034 },
+    { use: 'boots', toe: 'point', top: 1.5, straps: 3, strapColor: 'leatherDark', buckle: 'silver', toeCap: 'silverDark', heelPlate: 'silverDark', plateMat: 'iron', soleHeight: .034 },
     // Short black hair swept across the brow, longer on the right.
     { use: 'hair', style: 'tousled', streak: 'hairSheen', top: .5, side: .62, back: .6, bang: .42, lift: .055, flick: .3, mess: .5, sweep: .5, part: [-.35, .9, 0], fringe: .33, count: 170 },
   ],

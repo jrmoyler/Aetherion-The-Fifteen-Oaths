@@ -50,7 +50,7 @@ export default {
       { s: 'bar', r: .0034, h: .2, at: [.01, .22, .016], color: 'steel', mat: 'steel' }, { s: 'ball', r: .007, at: [.01, .43, .016], color: 'copper', mat: 'copper', seg: 8, rows: 5 },
       { s: 'box', size: [.012, .05, .01], at: [0, -.14, .008], color: 'ceramic', mat: 'glazed', r: .004 } ] },
     { use: 'wrap', limb: 'arm', side: 'L', from: 1.72, to: 1.93, color: 'navy', off: .004, pitch: .014 },
-    { use: 'boots', color: 'boot', sole: 'sole', top: 1.64, heelPlate: 'copper', shinPlate: 'ceramic', cuff: 'ceramic', straps: 3, strapColor: 'leather', buckle: 'copper', bulk: 1.25 },
+    { use: 'boots', toe: 'square', color: 'boot', sole: 'sole', top: 1.64, heelPlate: 'copper', shinPlate: 'ceramic', cuff: 'ceramic', straps: 3, strapColor: 'leather', buckle: 'copper', bulk: 1.25 },
     { use: 'a/lines', on: 'leg', paths: [[[-80, 1.8], [0, 1.83], [80, 1.8]]], color: 'copper', mat: 'copper', width: .006, thick: .003, off: .03, name: 'bootTrim' },
     { use: 'hair', style: 'bob', length: .62, fringe: .37, count: 120, knot: { at: [0, .5, -.2], radius: .085, kind: 'messy', tie: 'copper' }, tendrilWidth: .045, tendrils: [[30, .355, .5, 0, .03], [-30, .355, .54, 0, .03], [12, .37, .3, 0, .06], [-48, .3, .46, 0, .02], [50, .3, .44, 0, .02]] },
     { use: 'hands' },

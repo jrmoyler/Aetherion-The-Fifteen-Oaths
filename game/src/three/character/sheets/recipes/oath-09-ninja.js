@@ -94,7 +94,7 @@ export default {
     { use: 'a/lines', on: 'leg', name: 'legging-seams', color: 'greyDark', off: .008, width: .005, thick: .001,
       paths: [[[86, .26], [53, .53], [27, .79], [-2, .94], [-35, 1.09]],
         [[-35, 1.09], [2, .93], [31, 1.1], [70, 1.42], [86, 1.78]]] },
-    { use: 'boots', top: 1.74, color: 'boot', sole: 'sole', straps: 0 },
+    { use: 'boots', toe: 'point', top: 1.74, color: 'boot', sole: 'sole', straps: 0 },
     { use: 'anklePlates' },
     // Sleeveless grey top, high ivory collar, the ivory sash from the left shoulder, wound waist.
     { use: 'b.torso', from: ['belt', -.03], to: 'base', color: 'grey', off: .006 },

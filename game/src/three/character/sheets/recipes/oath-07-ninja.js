@@ -7,10 +7,10 @@ import { X } from '../builders-x.js';
 export default {
   id: 'oath-07-ninja', density: .9, sheet: 'reference-079', title: 'Graft Ninja',
   palette: {
-    under: '#2c2621', cloth: '#352c24', trouser: '#2f271f', bark: '#5e4632', barkDark: '#3a2c20', barkLight: '#8d7050', green: '#525429', greenDark: '#3d3f22',
-    moss: '#3f4c1b', mossLight: '#5b5f29', straw: '#836a41', leather: '#3e2f24', leatherDark: '#2a211b', iron: '#4a4541', ember: '#a04e06', glove: '#2a231e', boot: '#3f3022', sole: '#231c16', hair: '#1c1512',
+    under: '#2c2621', cloth: '#352c24', trouser: '#2f271f', bark: '#5a4230', barkDark: '#3c2d21', barkLight: '#7d6145', green: '#3f4022', greenDark: '#2f311b',
+    moss: '#262710', mossLight: '#3f3f1a', straw: '#6b5838', leather: '#3e2f24', leatherDark: '#2a211b', iron: '#4a4541', ember: '#a04e06', glove: '#2a231e', boot: '#3f3022', sole: '#231c16', hair: '#1c1512',
   },
-  build: { width: 1.1, depth: 1.04, hips: 1.0, waist: .86, arm: 1.2, upperArm: 1.12, leg: 1.12, neck: 1.08, shoulder: 1.12 },
+  build: { width: .99, depth: .96, hips: .98, waist: .82, arm: 1.12, upperArm: 1.04, leg: 1.08, neck: 1.04, shoulder: 1.02 },
   keep: ['weapon'],
   builders: { ...B, ...X },
   groom: { hair: false, gear: false, beard: false },
@@ -20,13 +20,14 @@ export default {
     { use: 'b.neck', color: 'under', mat: 'cloth', off: .005, ribs: 3 },
     { use: 'band', limb: 'arm', at: .8, width: .03, off: .004, thick: .005, color: 'leather', buckle: { phi: 60 } },
     // Bark breastplate with crossing bark straps and the green sash from the left shoulder.
-    { use: 'b.torso', from: ['waist', -.02], to: ['shoulder', -.01], arc: [-80, 80], color: 'barkDark', mat: 'bark', off: .012 },
-    { use: 'x.shards', at: 0, arc: 78, from: ['shoulder', .0], to: ['waist', .035], rows: 4, cols: 2, off: .014, thick: .012, lift: .026, jitter: .5, point: .66, overlap: .7, ridge: .01, color: 'bark', dark: 'barkDark', mat: 'bark', rim: 'barkLight', seed: 3 },
-    { use: 'x.shards', at: 180, arc: 76, from: ['shoulder', -.02], to: ['waist', .0], rows: 4, cols: 3, off: .012, thick: .01, lift: .02, jitter: .5, point: .6, overlap: .7, ridge: .01, color: 'bark', dark: 'barkDark', mat: 'bark', rim: 'barkLight', seed: 11 },
-    { use: 'b.strip', color: 'barkDark', mat: 'bark', width: .04, thick: .01, closed: true, n: 80, border: 'barkLight', path: [
-      { th: -66, y: ['shoulder', .01], off: .02 }, { th: -20, y: ['chest', .01], off: .054 }, { th: 62, y: ['waist', .03], off: .052 }, { th: 150, y: ['ribs', .0], off: .02 }, { th: 215, y: ['chest', .03], off: .02 }, { th: 268, y: ['armpit', .05], off: .02 } ] },
-    { use: 'b.strip', color: 'green', mat: 'cloth', width: .05, thick: .007, closed: true, n: 80, path: [
-      { th: 62, y: ['shoulder', .012], off: .058 }, { th: 18, y: ['chest', .0], off: .062 }, { th: -62, y: ['waist', .05], off: .058 }, { th: -150, y: ['ribs', .0], off: .056 }, { th: -212, y: ['chest', .04], off: .056 }, { th: -264, y: ['armpit', .05], off: .056 } ] },
+    { use: 'b.torso', from: ['waist', .02], to: ['shoulder', -.01], arc: [-80, 80], color: 'barkDark', mat: 'bark', off: .012 },
+    { use: 'x.shards', at: 0, arc: 78, from: ['shoulder', .0], to: ['waist', .085], rows: 4, cols: 2, off: .014, thick: .009, lift: .016, jitter: .5, point: .66, overlap: .7, ridge: .01, color: 'bark', dark: 'barkDark', mat: 'bark', rim: 'barkLight', seed: 3 },
+    { use: 'x.shards', at: 180, arc: 76, from: ['shoulder', -.02], to: ['waist', .06], rows: 4, cols: 3, off: .012, thick: .008, lift: .014, jitter: .5, point: .6, overlap: .7, ridge: .01, color: 'bark', dark: 'barkDark', mat: 'bark', rim: 'barkLight', seed: 11 },
+    // Bark planks and the green cloth beside them run the same way: from the right shoulder down to the left hip.
+    { use: 'b.strip', color: 'bark', mat: 'bark', width: .075, thick: .01, closed: true, n: 64, border: 'barkLight', path: [
+      { th: -78, y: ['shoulder', .0], off: .024 }, { th: -34, y: ['chest', .0], off: .044 }, { th: 48, y: ['waist', .03], off: .042 }, { th: 140, y: ['ribs', .0], off: .024 }, { th: 215, y: ['chest', .03], off: .024 }, { th: 262, y: ['armpit', .05], off: .024 } ] },
+    { use: 'b.strip', color: 'green', mat: 'cloth', width: .05, thick: .006, closed: true, n: 56, path: [
+      { th: -58, y: ['shoulder', .014], off: .03 }, { th: -12, y: ['chest', .03], off: .046 }, { th: 62, y: ['waist', .085], off: .044 }, { th: 145, y: ['ribs', .06], off: .03 }, { th: 212, y: ['chest', .08], off: .03 }, { th: 270, y: ['shoulder', .0], off: .03 } ] },
     { use: 'trousers', color: 'trouser', gather: 1.2, bag: .04, pockets: [], pleats: 11 },
     { use: 'band', limb: 'leg', at: 1.19, width: .04, color: 'leather', trim: 'green' },
     { use: 'wrap', limb: 'leg', from: 1.22, to: 1.8, color: 'barkDark', off: .005, pitch: .05, depth: .005, mat: 'leather' },
@@ -36,19 +37,19 @@ export default {
     { use: 'b.shag', on: 'leg', side: 'both', from: 1.24, to: 1.5, phi: 75, arc: 40, count: 14, length: .034, width: .011, off: .014 },
     // Waist: wound green and bark-brown sashes, straw tassets bordered in green, bark centre panels.
     { use: 'b.sash', bands: [
-      { y: ['belt', .04], h: .06, tilt: .018, phase: 0, off: .02, color: 'green' }, { y: ['belt', -.01], h: .05, tilt: -.02, phase: 30, off: .024, color: 'barkDark', mat: 'leather' }, { y: ['belt', .02], h: .034, tilt: .03, phase: 100, off: .03, color: 'greenDark' } ] },
-    { use: 'b.hang', at: 180, top: ['belt', 0], bottom: .64, width: [.07, .075], color: 'cloth', off: .01, lean: .03 },
-    { use: 'b.hang', at: 50, top: ['belt', 0], bottom: .62, width: [.07, .1], color: 'straw', mat: 'straw', border: 'green', borderWidth: .02, off: .03, lean: .075, weave: 6, point: .05, skew: -.6 },
-    { use: 'b.hang', at: -50, top: ['belt', 0], bottom: .62, width: [.07, .1], color: 'straw', mat: 'straw', border: 'green', borderWidth: .02, off: .03, lean: .075, weave: 6, point: .05, skew: .6 },
-    { use: 'b.hang', at: 130, top: ['belt', 0], bottom: .74, width: [.07, .085], color: 'straw', mat: 'straw', border: 'green', borderWidth: .016, off: .014, lean: .04, weave: 6 },
-    { use: 'b.hang', at: -130, top: ['belt', 0], bottom: .74, width: [.07, .085], color: 'straw', mat: 'straw', border: 'green', borderWidth: .016, off: .014, lean: .04, weave: 6 },
-    { use: 'b.hang', at: 0, top: ['belt', .01], bottom: .74, width: [.042, .03], point: .05, color: 'barkDark', mat: 'bark', border: 'bark', off: .02, lean: .03, thick: .008 },
+      { y: ['belt', .055], h: .075, tilt: .02, phase: 0, off: .022, color: 'greenDark' }, { y: ['belt', -.015], h: .045, tilt: -.03, phase: 60, off: .036, thick: .006, color: 'barkDark', mat: 'leather' }, { y: ['belt', .03], h: .05, tilt: .034, phase: 100, off: .03, thick: .006, color: 'green' }, { y: ['belt', .005], h: .036, tilt: -.036, phase: 80, off: .038, thick: .006, color: 'green' } ] },
+    { use: 'b.hang', at: 180, top: ['belt', 0], bottom: .72, width: [.05, .05], color: 'barkDark', mat: 'leather', off: .012, lean: .035, point: .02 },
+    { use: 'b.hang', at: 54, top: ['belt', 0], bottom: .66, width: [.045, .07], color: 'straw', mat: 'straw', border: 'green', borderWidth: .022, off: .034, lean: .075, point: .07, skew: -.8 },
+    { use: 'b.hang', at: -48, top: ['belt', 0], bottom: .62, width: [.05, .085], color: 'straw', mat: 'straw', border: 'green', borderWidth: .024, off: .034, lean: .075, point: .08, skew: .8 },
+    { use: 'b.hang', at: 118, top: ['belt', 0], bottom: .68, width: [.05, .075], color: 'straw', mat: 'straw', border: 'green', borderWidth: .02, off: .024, lean: .045, point: .05, skew: .7 },
+    { use: 'b.hang', at: -124, top: ['belt', 0], bottom: .66, width: [.05, .075], color: 'straw', mat: 'straw', border: 'green', borderWidth: .02, off: .024, lean: .045, point: .06, skew: -.7 },
+    { use: 'b.hang', at: 14, top: ['belt', .01], bottom: .84, width: [.085, .035], point: .06, skew: .5, color: 'bark', mat: 'bark', border: 'barkLight', borderWidth: .007, off: .034, lean: .02, thick: .01 },
     // Right shoulder: layered bark shards. Left shoulder and chest: a mantle of moss.
-    { use: 'x.shards', limb: 'arm', side: 'R', from: -.5, to: .5, phi: 90, arc: 100, rows: 4, cols: 2, off: .016, thick: .012, lift: .036, jitter: .4, point: .6, overlap: .9, ridge: .016, color: 'bark', dark: 'barkDark', mat: 'bark', rim: 'barkLight', seed: 2, skin: [['shoulder.L', .5], ['upperarm.L', .5]] },
+    { use: 'x.shards', limb: 'arm', side: 'R', from: -.3, to: .5, phi: 90, arc: 95, rows: 4, cols: 2, off: .016, thick: .012, lift: .03, jitter: .4, point: .6, overlap: .9, ridge: .016, color: 'bark', dark: 'barkDark', mat: 'bark', rim: 'barkLight', seed: 2, skin: [['shoulder.L', .5], ['upperarm.L', .5]] },
     { use: 'b.studs', on: 'arm', side: 'R', at: [[.02, 60]], r: .016, off: .034, color: 'ember', rim: 'barkDark', rimMat: 'bark', oval: 1.4 },
-    { use: 'b.guard', limb: 'arm', side: 'L', from: -.42, to: .5, phi: 90, arc: 105, off: .012, thick: .01, bulge: .016, color: 'moss', mat: 'moss', skin: [['shoulder.L', .5], ['upperarm.L', .5]] },
-    { use: 'b.shag', on: 'arm', side: 'L', from: -.42, to: .58, phi: 90, arc: 115, count: 150, length: .06, width: .016, off: .024 },
-    { use: 'b.shag', on: 'trunk', y: [['chest', .02], ['shoulder', .0]], th: [18, 165], count: 90, length: .055, width: .016, off: .026 },
+    { use: 'b.guard', limb: 'arm', side: 'L', from: -.3, to: .5, phi: 90, arc: 105, off: .012, thick: .01, bulge: .016, color: 'moss', mat: 'moss', skin: [['shoulder.L', .5], ['upperarm.L', .5]] },
+    { use: 'b.shag', on: 'arm', side: 'L', from: -.42, to: .58, phi: 90, arc: 115, count: 170, length: .072, width: .02, off: .018, fern: 4 },
+    { use: 'b.shag', on: 'trunk', y: [['chest', .02], ['shoulder', .0]], th: [18, 165], count: 80, length: .066, width: .018, off: .02, fern: 4 },
     // Forearms: bark guards bristling with branch stubs, set with sap plugs.
     { use: 'b.guard', limb: 'arm', from: 1.12, to: 1.92, arc: 180, off: .012, thick: .01, flare: .012, color: 'barkDark', mat: 'bark', grooves: 5 },
     { use: 'x.shards', limb: 'arm', from: 1.08, to: 1.86, phi: 90, arc: 120, rows: 3, cols: 2, off: .02, thick: .01, lift: .02, jitter: .45, point: .6, overlap: .7, ridge: .012, color: 'bark', dark: 'barkDark', mat: 'bark', rim: 'barkLight', seed: 8 },

@@ -29,6 +29,13 @@ const DETAIL = /* glsl */`
     float fade = smoothstep(.42, .85, macro + mid * .18), soot = smoothstep(.5, .1, macro + mid * .12);
     csH = yarn * .14 + twill * .13 + slub * .08 * lod + mid * .09;
     diffuseColor.rgb *= 1. + yarn * .2 + twill * .13 + slub * .16 * lod + mid * .1;
+    if (abs(vSm.x - .88) < .004) {   // straw and burlap: a plait coarse enough to count, each strand rounding over the next
+      vec2 q = loom / .0085, f_ = fract(q) - .5; float over_ = mod(floor(q.x) + floor(q.y), 2.), plaited = csLod(vCsP, .005);
+      vec2 t_ = over_ > .5 ? f_.yx : f_.xy;                       // x across the strand on top, y along it
+      float strand = sqrt(max(0., 1. - t_.x * t_.x * 4.)) * (1. - t_.y * t_.y * 1.9);
+      csH += strand * 1.1 * plaited;
+      diffuseColor.rgb *= mix(1., .42 + strand * .78 + csNoise(vec3(floor(q), 4.)) * .1, plaited);
+    }
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.16 + .006, fade * .55);   // worn soft where it is handled
     diffuseColor.rgb *= 1. - soot * .3;
     // No dye is a hole: black cloth still returns a little cool light, so its folds and seams stay readable.
@@ -102,6 +109,16 @@ const DETAIL = /* glsl */`
     csH = brush * .03 + mid * .05;
     diffuseColor.rgb *= (.9 + brush * .12) * (1. - tarnish * .42);
     roughnessFactor = clamp(roughnessFactor + tarnish * .3 + brush * .05, .12, .8);
+  } else if (kind < 9.5 && vSm.x > .85) {   // bark: long fissures running up the trunk, plates between them broken across
+    vec3 g = vCsP + vec3(.012, 0., .012) * csFbm(vCsP * vec3(9., 7., 9.));
+    float deepN = csNoise(g * vec3(46., 5.5, 46.)), fineN = csNoise(g * vec3(130., 13., 130.) + 7.), near = csLod(vCsP, .004);
+float wide_ = length(fwidth(vCsP)) * 22.;   // edges never sharper than a pixel, or the bump breaks up into specks
+    float split = smoothstep(.24 + wide_, .0, abs(deepN)), crack = smoothstep(.34, .0, abs(fineN)) * csLod(vCsP, .009);
+float across_ = smoothstep(.12 + wide_, .0, abs(csNoise(vCsP * vec3(16., 52., 16.) + 3.))) * smoothstep(.15, .5, csNoise(vCsP * 24.)) * csLod(vCsP, .012);
+    float fibre = csNoise(vCsP * vec3(620., 46., 620.)) * near;
+csH = -split * 1.5 - crack * .4 - across_ * .5 + fibre * .15 + deepN * .5;
+    diffuseColor.rgb *= (.92 + deepN * .3 + fineN * .1 + fibre * .12 + macro * .14) * (1. - split * .62) * (1. - crack * .3) * (1. - across_ * .35);
+    roughnessFactor = .95;
   } else if (kind < 9.5) {    // wood: long grain with rings and the odd knot
     vec3 g = vCsP * vec3(70., 7., 70.); float ringv = fract(length(g.xz + csFbm(vCsP * 9.) * 1.8) * 1.3);
     float grain = csNoise(vCsP * vec3(700., 30., 700.)) * lod, line = smoothstep(.0, .12, ringv) * (1. - smoothstep(.2, .55, ringv));
@@ -262,6 +279,20 @@ function tableUniforms(quality) {
   return tables.get(quality);
 }
 
+// A bell sleeve that has settled round the arm no longer flares, so it must not keep the flared normal: that
+// tips the whole cuff at the sky and it reads as thin, washed-out cloth.
+const SLEEVE_NORMAL = /* glsl */`
+#if defined(USE_SKINNING) && !defined(FLAT_SHADED)
+{
+  float csStand = length(sv);
+  if (csStand > .0005) {
+    vec3 csRound = normalize(normalMatrix * (bindMatrixInverse * (skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW) * bindMatrix * vec4(sv, 0.)).xyz);
+    vNormal = normalize(mix(vNormal, csRound * (dot(vNormal, csRound) < 0. ? -1. : 1.), .75 * smoothstep(0., .03, csStand)));
+  }
+}
+#endif
+`;
+
 /**
  * @param motion per-costume numbers from clearance.js (leg joints, bones and radii); null leaves cloth as skinned
  * @param quality render tier: low keeps the standard (no sheen/clearcoat) path and one detail tap
@@ -285,7 +316,8 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
       .replace('#include <common>', `#include <common>\nattribute vec3 sm;\nattribute float cmAo;\nvarying float vCmAo;\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\n${MOTION_PARS}${FOLD_VERTEX_PARS}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n${LAYER_VERTEX}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCsP = position; vSm = sm; vCmN = normal; vCmAo = cmAo; ${FOLD_VERTEX}`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCsP = position; vSm = sm; vCmN = normal; vCmAo = cmAo; ${FOLD_VERTEX}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${SLEEVE_NORMAL}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `${defines}#include <common>\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\nvarying float vCmAo;\nuniform vec4 cmKindA[15];\nuniform vec4 cmKindB[15];\nuniform float cmPulse;\nfloat cmCoat = 1.;\nfloat cmHairLock = 0., cmHairGloss = 0.;\n${FOLD_FRAGMENT_PARS}${NOISE}${DETAIL_GLSL}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nfloat csH = 0.;\n{${DETAIL}\n${CLASS_DETAIL}}\n{${FOLD_FRAGMENT}}`)
@@ -296,7 +328,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-26|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-28|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 

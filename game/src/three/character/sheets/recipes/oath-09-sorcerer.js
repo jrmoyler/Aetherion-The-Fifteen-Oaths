@@ -23,7 +23,7 @@ export default {
     // Ivory outer coat hanging open at the sides and back, grey robe over it, wide grey sleeves cuffed in gold.
     { use: 'b.torso', from: ['belt', -.03], to: 'base', color: 'grey', off: .012, slack: .002 },
     { use: 'b.coat', color: 'grey', top: 'belt', hem: .3, flare: 1.3, off: .022, open: 0, folds: 9, trim: 'gold', trimMat: 'gold', trimWidth: .005 },
-    { use: 'b.sleeve', from: -.14, to: 1.62, off: .012, color: 'grey', shape: [[0, .014], [.8, .03], [1.62, .062]], droop: .5, lining: 'greyDark', trim: 'gold', trimWidth: .008, folds: .002 },
+    { use: 'b.sleeve', from: -.14, to: 1.62, off: .012, color: 'grey', shape: [[0, .014], [.8, .03], [1.62, .055]], droop: -.3, lining: 'greyDark', trim: 'gold', trimWidth: .008, folds: .002 },
     { use: 'b.collar', color: 'grey', lining: 'ivory', height: .05, gap: 26, flare: .006, off: .012, trim: 'gold', trimMat: 'gold' },
     // Ivory scapular front and back with its pointed shoulders, piped in gold.
     { use: 'b.hang', at: 0, top: ['base', -.03], bottom: .34, width: [.075, .105], color: 'ivory', border: 'gold', borderWidth: .006, thick: .006, off: .008 },

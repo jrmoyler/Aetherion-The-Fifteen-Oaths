@@ -75,7 +75,7 @@ export default {
     gauntlet,
     { use: 'gloveCuff', from: 1.9, to: 2.06, color: 'steelDark', off: .012 },
     { use: 'hands', glove: 'steelDark', knuckles: 'steel', scale: 1.12 },
-    { use: 'boots', top: 1.56, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'graphiteLight', heelPlate: 'orangeDark', cuff: 'orangeDark', plateMat: 'ceramic', soleHeight: .044, bulk: 1.14 },
+    { use: 'boots', toe: 'square', top: 1.56, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'graphiteLight', heelPlate: 'orangeDark', cuff: 'orangeDark', plateMat: 'ceramic', soleHeight: .044, bulk: 1.14 },
     { use: 'hair', style: 'coils', top: .035, curl: .024, fade: { to: .05, from: .22, min: .35 }, fringe: .35, count: 300, beard: { style: 'goatee', length: .035, moustache: .04, width: .1, count: 150 } },
   ],
 };
