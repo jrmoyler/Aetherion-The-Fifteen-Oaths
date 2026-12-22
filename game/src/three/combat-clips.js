@@ -38,7 +38,7 @@ export function prepareCombatClips(clips, measure = null) {
   const prepared=clips.map(source=>{
     const timing=COMBAT_TIMING[source.name.toLowerCase()];
     if(!timing || !(source.duration>0)) return source;
-    let fraction=timing.authoredContact;
+    let fraction=source.userData?.contact ?? timing.authoredContact; // a performed clip knows its own contact
     if(fraction==='auto') fraction=measure ? measure(source, timing.guess) : timing.guess;
     fraction=Math.min(.9,Math.max(.05,fraction));
     const clip=source.clone(), pivot=source.duration*fraction;
@@ -46,7 +46,7 @@ export function prepareCombatClips(clips, measure = null) {
       const t=track.times[i];
       track.times[i]=t<=pivot ? t/pivot*timing.contact : timing.contact+(t-pivot)/(source.duration-pivot)*(timing.duration-timing.contact);
     }
-    clip.duration=timing.duration;return clip;
+    clip.duration=timing.duration;clip.userData={...source.userData};return clip;
   });
   store.set(clips,prepared);return prepared;
 }

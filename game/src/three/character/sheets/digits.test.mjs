@@ -90,16 +90,22 @@ test('re-rigged hands: costume digits keep their knuckles and follow the native 
   assert.deepEqual(digits.map(d => d.follow), ['fingers01L', 'fingers02L', 'fingers03L', 'fingers01R']);
   const hand = bindDigits(mesh, digits);
   const own = n => hand.skeleton.bones.find(b => b.name === n);
-  hand.pose(1, 'idle');
+  // Blows follow the body clip; idle hands perform their own takes (hand-bank), checked next.
+  hand.pose(1, 'attack_1');
   const rest1 = own('index1.L').quaternion.clone();
   // The clip curls the native mitten chain: the costume joint follows about its own axis.
   mesh.getObjectByName('fingers02L').rotateX(1);
-  hand.pose(1, 'idle');
+  hand.pose(1, 'attack_1');
   assert.ok(Math.abs(own('index1.L').quaternion.angleTo(rest1) - .92) < .02, 'follows the native flexion');
   // The weapon fist does not follow (its geometry is already closed).
   mesh.getObjectByName('fingers01R').rotateX(1.2);
-  const before = own('index0.R').quaternion.clone(); hand.pose(1, 'idle');
+  const before = own('index0.R').quaternion.clone(); hand.pose(1, 'attack_1');
   assert.ok(own('index0.R').quaternion.angleTo(before) < .1);
+  // An idle open hand performs: its fingers travel over a few seconds with no help from the body clip, and stay small.
+  let low = Infinity, high = 0;
+  const open = own('index1.L').quaternion.clone();
+  for (let i = 0; i < 480; i++) { hand.pose(1 / 30, 'idle'); const a = own('index1.L').quaternion.angleTo(open); low = Math.min(low, a); high = Math.max(high, a); }
+  assert.ok(high - low > .05, 'idle fingers move'); assert.ok(high < 2.4, 'and never fold back on themselves');
   // 23-joint rig: unchanged behaviour.
   const old = { mesh: actor(), index: { 'hand.L': 0, 'hand.R': 1 } };
   assert.deepEqual(nativeDigitChains(old), {});

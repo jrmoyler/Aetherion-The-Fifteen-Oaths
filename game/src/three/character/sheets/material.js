@@ -66,20 +66,25 @@ const DETAIL = /* glsl */`
     metalnessFactor = 0.;
     float strand = csNoise(vCsP * vec3(700., 160., 700.)) * lod, band_ = csNoise(vCsP * vec3(120., 30., 120.));
     if (vSm.y > 1.5) {
-      // A lock (sheets/hair.js lockCoords): split it into a few strand bundles with dark partings between them,
-      // fine filaments along each, so a lock reads as hair and not as a painted ribbon.
-      float across = vSm.y - 2., along = (kind - 5.) / .8 + .5;
-      // Bundles keep a constant width in the world while the lock tapers, so partings run out at the lock's edges
-      // the way strands thin out, instead of converging on the tip (which read as a feather or a fish scale).
-      float narrow = pow(max(1. - along, 0.), .6) + .12;
-      float g = (across - .5) * 3.4 / narrow + csNoise(vec3(along * 1.3, vCsP.y * 7., vCsP.x * 7.)) * .3 + .5;
-      float aa = clamp(fwidth(g) * 1.6, 0., 1.);
-      float part = mix(smoothstep(.72, 1., abs(fract(g) - .5) * 2.), .22, aa) * smoothstep(.0, .12, along);
-      float fil = csNoise(vec3(across * 19., along * 2.2, vCsP.z * 13.)) * (1. - aa);
-      cmHairLock = 1.; cmHairGloss = (1. - part * .85) * (.78 + fil * .22);
-      csH = -part * .16;   // the costume bump is ~10x the head's: a deep groove here turns into sparkle
-      diffuseColor.rgb *= (1. - part * .42) * (.92 + fil * .12) * (.9 + macro * .2);
-      roughnessFactor = clamp(roughnessFactor + part * .2 + fil * .05, .42, .9);
+      // A lock (sheets/hair.js lockCoords) is a bunch of strands. Each strand has its own length and tapers to a
+      // point, longer in the middle of the bunch than at its edges, so a lock frays into hair instead of ending in
+      // a cut ribbon. The method (sub-clumps, fibre grooves, alpha-cut taper) follows Mesh2Hair's strand shader
+      // (MIT, see public/licenses/character-tools.txt), rewritten for locks that carry no texture.
+      float packed_ = vSm.y - 2., own = floor(packed_ / 4. + .01), across = packed_ - own * 4., along = clamp((kind - 5.) / .8 + .5, 0., 1.);
+      float edge = abs(across - .5) * 2., bunch = 6. + mod(own, 3.);
+      float s_ = across * bunch + sin(along * 7. + own) * .3 * along, id = floor(s_), f_ = fract(s_) - .5, aa = fwidth(s_);
+      float rnd = fract(sin(dot(vec2(id, own), vec2(12.9898, 78.233))) * 43758.5453), seen = 1. - smoothstep(.3, .75, aa);
+      float reach = 1. - .4 * rnd * (.35 + .65 * edge) - .1 * edge;
+      float halfW = .56 * sqrt(clamp((reach - along) / .4, 0., 1.));
+      #ifdef CM_STRANDS
+        if (mix(halfW * 2. - .55, halfW - abs(f_), seen) < 0.) discard;
+      #endif
+      float groove = smoothstep(.18, .5, abs(f_)) * seen * smoothstep(0., .12, along);
+      float fine_ = csNoise(vec3(across * bunch * 2.6, own * 3.7, along * 1.6)) * (1. - smoothstep(.12, .45, fwidth(across) * bunch * 2.6));
+      cmHairLock = 1.; cmHairGloss = (1. - groove * .6) * (.5 + rnd * .45 + fine_ * .3);
+      csH = -groove * .1;   // the costume bump is ~10x the head's: a deep groove here turns into sparkle
+      diffuseColor.rgb *= (1. - groove * .25) * (.8 + rnd * .34 * seen + .17 * (1. - seen) + fine_ * .1) * (.9 + macro * .2);
+      roughnessFactor = clamp(roughnessFactor + groove * .15 + fine_ * .05, .42, .9);
     } else {
       csH = band_ * .35; diffuseColor.rgb *= .75 + strand * .2 + band_ * .3 + macro * .2;
       roughnessFactor = clamp(roughnessFactor + .12 + strand * .1 - band_ * .08, .45, .85);
@@ -213,7 +218,9 @@ const HAIR_LOBES = /* glsl */`
         vec3 rv = normalize(vViewPosition);
         float fres = pow(1. - clamp(dot(normal, rv), 0., 1.), cmRimPower);
         float side = clamp(dot(normal, cmRimDir) * .55 + .45, 0., 1.), up = clamp(normal.y * .5 + .65, 0., 1.);
-        reflectedLight.directDiffuse -= cmRimColor * fres * side * up * (.55 - hue * (.12 + .4 * value));
+        reflectedLight.directDiffuse -= min(cmRimColor * fres * side * up * (.55 - hue * (.12 + .4 * value)), reflectedLight.directDiffuse * .6);
+        // Light passes through a lock: its far side is never a black cut-out.
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * hue * .16;
       }
     }
   }
@@ -260,6 +267,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   const material = tier.physical
     ? new MeshPhysicalMaterial({ ...params, sheen: tier.sheen ? 1 : 0, sheenColor: new Color(1, 1, 1), sheenRoughness: .62, clearcoat: tier.clearcoat ? 1 : 0, clearcoatRoughness: .2, specularIntensity: 1 })
     : new MeshStandardMaterial(params);
+  if (quality !== 'low') material.defines = { ...material.defines, CM_STRANDS: '' }; // hair frays into strands
   const detail = bindDetail(material);
   const kinds = tableUniforms(quality), pulseU = pulse ?? { value: 1 };
   material.userData.cmPulse = pulseU;
@@ -281,7 +289,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-17|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-20|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 

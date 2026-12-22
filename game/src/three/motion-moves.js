@@ -1,0 +1,127 @@
+// Performed fighting and casting motion, laid onto a hero's own skeleton.
+//
+// motion-bank.generated.js holds a few takes as body-space joint orientations (tools/blender/motion/bake_moves.py).
+// Every hero has a slightly different rest pose and different proportions, so the takes are fitted once per model:
+// limbs are turned to match the performer's, and the hips are placed so the lower foot keeps the performed clearance.
+// The result is an ordinary AnimationClip under an existing name (attack_1, heavy_slam ...), so combat timing, bone
+// masks, crossfades and foot IK all treat it like an authored clip.
+import { AnimationClip, QuaternionKeyframeTrack, Quaternion, Vector3, VectorKeyframeTrack } from 'three';
+import { MOTION_BANK } from './motion-bank.generated.js';
+import { norm } from './anim-rig.js';
+
+const SOLES = ['foot.L', 'toe.L', 'foot.R', 'toe.R'];
+const LIMB_CHILD = { shoulder: 'upperarm', upperarm: 'forearm', forearm: 'hand', thigh: 'shin', shin: 'foot', foot: 'toe' };
+const decoded = new Map(), fitted = new WeakMap();
+
+function decode(name) {
+  if (decoded.has(name)) return decoded.get(name);
+  const clip = MOTION_BANK.clips[name], raw = Uint8Array.from(atob(clip.data), c => c.charCodeAt(0));
+  const data = new Int16Array(raw.buffer), split = clip.frames * MOTION_BANK.joints.length * 4;
+  const out = { ...clip, q: Float32Array.from(data.subarray(0, split), v => v / 32767), hips: Float32Array.from(data.subarray(split), v => v / 16383) };
+  decoded.set(name, out);
+  return out;
+}
+
+/** Names of the performed clips a hero of this class uses, by the clip they stand in for. */
+export function performedMoves(cls) {
+  const out = {};
+  for (const key of Object.keys(MOTION_BANK.clips)) {
+    const [who, name] = key.includes('/') ? key.split('/') : [null, key];
+    if (!who || who === cls) out[name] = key;
+  }
+  return out;
+}
+
+function skeletonOf(scene) {
+  scene.updateMatrixWorld(true);
+  const bones = new Map();
+  scene.traverse(node => { if (node.isBone && !bones.has(norm(node.name))) bones.set(norm(node.name), node); });
+  const joints = MOTION_BANK.joints.map(name => bones.get(norm(name)));
+  if (joints.some(bone => !bone)) return null;
+  const at = joints.map(bone => bone.getWorldPosition(new Vector3())), turn = joints.map(bone => bone.getWorldQuaternion(new Quaternion()));
+  const parent = joints.map(bone => { for (let p = bone.parent; p; p = p.parent) { const i = joints.indexOf(p); if (i >= 0) return i; } return -1; });
+  // Offset from the parent joint in the parent joint's own frame.
+  const offset = at.map((p, i) => parent[i] < 0 ? p.clone() : p.clone().sub(at[parent[i]]).applyQuaternion(turn[parent[i]].clone().invert()));
+  return { bones, joints, at, turn, parent, offset };
+}
+
+/** Turn from the hero's rest limb onto the performer's, per joint. */
+function alignment(skel, rest) {
+  const names = MOTION_BANK.joints, out = names.map(() => new Quaternion()), from = new Vector3(), to = new Vector3();
+  names.forEach((name, i) => {
+    const [part, side] = name.split('.'), child = names.indexOf(`${LIMB_CHILD[part]}.${side}`);
+    if (child < 0 || !rest[i]) return;
+    from.copy(skel.at[child]).sub(skel.at[i]); to.fromArray(rest[i]);
+    if (part === 'foot') from.y = to.y = 0; // both stand flat: only the toe-out differs
+    out[i].setFromUnitVectors(from.normalize(), to.normalize());
+  });
+  for (const side of ['L', 'R']) out[names.indexOf(`hand.${side}`)].copy(out[names.indexOf(`forearm.${side}`)]);
+  return out;
+}
+
+const _t = new Quaternion();
+/** The part of `q` that turns about unit `axis`. */
+function twistAbout(q, axis, out) {
+  const d = q.x * axis.x + q.y * axis.y + q.z * axis.z;
+  return out.set(axis.x * d, axis.y * d, axis.z * d, q.w).normalize();
+}
+
+function fit(skel, key, name, stand) {
+  const clip = decode(key), names = MOTION_BANK.joints, n = names.length, align = alignment(skel, MOTION_BANK.rest[clip.rest]);
+  const hipsY = skel.at[0].y, base = align.map((a, i) => a.clone().multiply(skel.turn[i]));
+  const times = Float32Array.from({ length: clip.frames }, (_, f) => f / (clip.frames - 1) * clip.duration);
+  const values = names.map(() => new Float32Array(clip.frames * 4)), hips = new Float32Array(clip.frames * 3);
+  const world = names.map(() => new Quaternion()), at = names.map(() => new Vector3()), local = new Quaternion(), rootTurn = new Quaternion(), rootInverse = skel.joints[0].parent.matrixWorld.clone().invert();
+  skel.joints[0].parent.getWorldQuaternion(rootTurn).invert();
+  const soles = SOLES.map(s => names.indexOf(s)), place = new Vector3();
+  const twists = ['L', 'R'].map(side => {
+    const bone = skel.bones.get(norm(`forearm_twist.${side}`)), hand = names.indexOf(`hand.${side}`), fore = names.indexOf(`forearm.${side}`);
+    return bone && bone.parent === skel.joints[fore] ? { bone, hand, axis: skel.offset[hand].clone().normalize(), rest: skel.joints[hand].quaternion.clone().invert(), values: new Float32Array(clip.frames * 4) } : null;
+  }).filter(Boolean);
+  for (let f = 0; f < clip.frames; f++) {
+    for (let i = 0; i < n; i++) {
+      const p = skel.parent[i];
+      world[i].fromArray(clip.q, (f * n + i) * 4).normalize().multiply(base[i]);
+      if (p < 0) at[i].set(0, 0, 0); else at[i].copy(skel.offset[i]).applyQuaternion(world[p]).add(at[p]);
+      // Joints between two listed bones (none on the shipped rig) would keep their rest turn.
+      local.copy(p < 0 ? rootTurn : _t.copy(world[p]).invert()).multiply(world[i]);
+      if (f && local.x * values[i][f * 4 - 4] + local.y * values[i][f * 4 - 3] + local.z * values[i][f * 4 - 2] + local.w * values[i][f * 4 - 1] < 0) local.set(-local.x, -local.y, -local.z, -local.w);
+      local.toArray(values[i], f * 4);
+    }
+    let low = Infinity;
+    for (const s of soles) low = Math.min(low, at[s].y - skel.at[s].y);
+    place.set(skel.at[0].x + clip.hips[f * 3] * hipsY, clip.hips[f * 3 + 1] * hipsY - low, skel.at[0].z + clip.hips[f * 3 + 2] * hipsY).applyMatrix4(rootInverse).toArray(hips, f * 3);
+    // The wrist's roll is shared with the forearm helper so sleeves and bracers do not wring at the cuff.
+    for (const t of twists) {
+      local.fromArray(values[t.hand], f * 4).multiply(t.rest);
+      twistAbout(local, t.axis, _t); if (_t.w < 0) _t.set(-_t.x, -_t.y, -_t.z, -_t.w);
+      local.identity().slerp(_t, .5).multiply(t.bone.quaternion).toArray(t.values, f * 4);
+    }
+  }
+  const tracks = [new VectorKeyframeTrack(`${skel.joints[0].name}.position`, times, hips)];
+  names.forEach((_, i) => tracks.push(new QuaternionKeyframeTrack(`${skel.joints[i].name}.quaternion`, times, values[i])));
+  for (const t of twists) tracks.push(new QuaternionKeyframeTrack(`${t.bone.name}.quaternion`, times, t.values));
+  // Fingers, and any helper the performer has no counterpart for, keep the hero's own authored clip.
+  if (stand) {
+    const taken = new Set(tracks.map(t => t.name));
+    for (const track of stand.tracks) if (!taken.has(track.name) && !track.name.endsWith('.scale')) {
+      const own = track.clone(); for (let i = 0; i < own.times.length; i++) own.times[i] *= clip.duration / stand.duration;
+      tracks.push(own);
+    }
+  }
+  const made = new AnimationClip(name, clip.duration, tracks);
+  made.userData = { contact: clip.contact, performed: key };
+  return made;
+}
+
+/** A hero's clips with the performed moves standing in for the authored ones. Cached per model and class. */
+export function withPerformedMoves(scene, clips, cls) {
+  if (!cls || !clips?.length) return clips;
+  let byClass = fitted.get(clips);
+  if (!byClass) fitted.set(clips, byClass = new Map());
+  if (byClass.has(cls)) return byClass.get(cls);
+  const skel = skeletonOf(scene), moves = performedMoves(cls);
+  const out = skel ? clips.map(clip => { const name = clip.name.toLowerCase(); return moves[name] ? fit(skel, moves[name], clip.name, clip) : clip; }) : clips;
+  byClass.set(cls, out);
+  return out;
+}

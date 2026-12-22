@@ -49,7 +49,9 @@ const DEFAULTS = {
  */
 function lockCoords(bag, first) {
   const n = bag.count - first, rows = n / 3 - 1; if (rows < 1) return;
-  for (let k = 0; k < n; k++) { const at = (first + k) * 3; bag.sm[at + 1] = 2 + (k % 3) / 2; bag.sm[at + 2] = 5 + .8 * (Math.floor(k / 3) / rows - .5); }
+  // Each lock also carries a number of its own (in steps of 4, above the across coordinate), so no two split alike.
+  const own = 4 * ((bag.lockCount = (bag.lockCount ?? 0) + 1) * 11 % 32);
+  for (let k = 0; k < n; k++) { const at = (first + k) * 3; bag.sm[at + 1] = 2 + own + (k % 3) / 2; bag.sm[at + 2] = 5 + .8 * (Math.floor(k / 3) / rows - .5); }
 }
 
 export function hair(c, raw) {

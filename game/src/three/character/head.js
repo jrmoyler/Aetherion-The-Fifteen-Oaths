@@ -300,7 +300,7 @@ const SHEET_SKIN_GLSL = /* glsl */`
   diffuseColor.rgb=mix(diffuseColor.rgb,csStubC,clamp(stub,0.,1.)*(.55+.45*csNoise(vCsP*2600.)));
   roughnessFactor+=stub*.15;
   float tz=exp(-csP2(q.x/.07))*smoothstep(-.2,.3,q.y)*smoothstep(.3,.42,q.z)+exp(-csP2(q.x/.03)-csP2((q.y+.17)/.03));
-  roughnessFactor-=clamp(tz,0.,1.)*.22;
+  roughnessFactor-=clamp(tz,0.,1.)*.13;
   float warm=exp(-csP2(q.x/.045)-csP2((q.y+.165)/.04))*front;
   diffuseColor.rgb*=mix(vec3(1.),vec3(1.1,.9,.86),warm*.5);
   // --- contact shadow under the hairline (sheets/hair.js line()): hair sits on the scalp and shades the skin
@@ -312,6 +312,18 @@ const SHEET_SKIN_GLSL = /* glsl */`
   float hairOcc=csHairK*(1.-smoothstep(-.012,.085,hl-q.y))*(1.-earM);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.4,.38),hairOcc*.8);
   csH-=hairOcc*.35;
+  // --- what keeps skin from looking moulded: relief a few millimetres wide (it breaks the highlight up at talking
+  // distance), pores where the face is oily, and the three colour bands of a face: sallow brow, ruddy middle,
+  // cooler jaw. The zones follow charbaby's ten-zone skin (MIT, public/licenses/character-tools.txt). ---
+  float oily=clamp(tz+exp(-csP2((ax-.12)/.07)-csP2((q.y+.13)/.07))*front*.8,0.,1.);
+  float grain=csNoise(vCsP*250.)*csLod(vCsP,.004), leath=abs(csNoise(vCsP*vec3(560.,430.,560.)))*csLod(vCsP,.0019);
+  float pore=smoothstep(.3,.8,csNoise(vCsP*820.))*csLod(vCsP,.0013);
+  csH+=(grain*.34*(.6+ageK*.7)-leath*.42*(.5+ageK*.8)-pore*(.25+oily*.95))*(1.-lips);
+  diffuseColor.rgb*=1.-pore*oily*.1-leath*.05;
+  roughnessFactor+=(grain*.09+pore*.12)*(1.-lips*.7);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(1.03,1.,.9),smoothstep(.09,.2,q.y)*front*.7);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(1.09,.93,.9),exp(-csP2((q.y+.1)/.09))*front*.6);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.95,.98,1.02),smoothstep(-.3,-.42,q.y)*front*.6);
   // skin sheen is uneven: oilier on the forehead, nose and cheekbones, drier at the jaw and the cheeks' hollows
   roughnessFactor+=mottle*.07+.06*smoothstep(-.15,-.4,q.y)-.06*exp(-csP2((ax-.19)/.06)-csP2((q.y+.04)/.05))*front;
 `;
@@ -391,7 +403,7 @@ export function skinMaterial(profile, H, origin) {
     }
     shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\n' + decl).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SSS_GLSL);
   };
-  if (profile.sheet) { const cacheKey = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => cacheKey() + '|sheet-face-8'; }
+  if (profile.sheet) { const cacheKey = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => cacheKey() + '|sheet-face-9'; }
   // Subsurface approximation: soften the terminator and lift red in shadow.
   m.userData.sss = true;
   skinMaterialCache.set(key, m);
@@ -400,7 +412,18 @@ export function skinMaterial(profile, H, origin) {
 
 const EYE_GLSL = /* glsl */`
   vec3 e=normalize(vCsP-csEc);
-  float radial=acos(clamp(e.z,-1.,1.))*csEyeK;
+  // The iris lies behind the clear cornea: bend the line of sight into the eye and read the iris where it lands, so
+  // it sits deep and slides under the lens as the head turns (corneal parallax as in charbaby's eye, MIT).
+  {
+    vec3 dPx=dFdx(-vViewPosition),dPy=dFdy(-vViewPosition),dQx=dFdx(vCsP),dQy=dFdy(vCsP),Vv=normalize(vViewPosition);
+    float size=dot(dPx,dPx)/max(1e-12,dot(dQx,dQx)); vec3 Np=cross(dPx,dPy),Nq=cross(dQx,dQy);
+    float d11=dot(dPx,dPx),d12=dot(dPx,dPy),d22=dot(dPy,dPy),v1=dot(Vv,dPx),v2=dot(Vv,dPy),det=max(1e-20,d11*d22-d12*d12);
+    vec3 Vq=normalize((dQx*((d22*v1-d12*v2)/det)+dQy*((d11*v2-d12*v1)/det))*sqrt(size)+Nq/max(1e-12,length(Nq))*dot(Vv,Np/max(1e-12,length(Np))));
+    vec3 inside=refract(-Vq,e,1./1.376);
+    float lens=1.-smoothstep(.45,.62,acos(clamp(e.z,-1.,1.))*csEyeK);
+    e=normalize(e+(inside-e*dot(inside,e))*.2*lens);
+  }
+  float radial=acos(clamp(e.z,-1.,1.))*csEyeK,irisGlow=0.;
   float iris=1.-smoothstep(.49,.55,radial);
   float pupil=1.-smoothstep(.17,.215,radial);
   float polar=atan(e.y,e.x);
@@ -410,7 +433,9 @@ const EYE_GLSL = /* glsl */`
   irisC+=vec3(.027,.014,.005)*(1.-smoothstep(.23,.35,radial));
   irisC*=mix(1.,.21,smoothstep(.40,.53,radial));
   float corners=smoothstep(.43,.82,abs(e.x));
-  vec3 sclera=mix(vec3(.43,.37,.30),vec3(.29,.17,.14),corners);
+  vec3 sclera=mix(vec3(.60,.545,.49),vec3(.37,.235,.20),corners);
+  float veins=smoothstep(.72,1.,1.-abs(csNoise(vec3(e.x*9.,e.y*26.,2.))))*smoothstep(.35,.8,abs(e.x));
+  sclera*=mix(vec3(1.),vec3(.95,.72,.68),veins*.5);
   // Lid shadow and occlusion: the upper lid and lashes overhang the eye and shade its top third, and the ball
   // darkens into the corners and along the lid rims, so the eye sits in the socket instead of on the face.
   float ap=abs(e.x)/csEyeA.x, ey=(e.y-csEyeA.z*e.x)/(csEyeA.y*(1.-.35*ap*ap*ap));
@@ -418,6 +443,12 @@ const EYE_GLSL = /* glsl */`
   float lidShade=(1.-.62*smoothstep(-.35,1.,ey))*(1.-.45*smoothstep(.55,1.05,rimD));
   diffuseColor.rgb=mix(sclera,irisC,iris)*lidShade;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.004,.003,.002),pupil);
+  // Light that enters the cornea on one side pools on the far side of the iris.
+  #if NUM_DIR_LIGHTS > 0
+    vec3 inL=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);
+    irisGlow=iris*(1.-pupil)*smoothstep(.1,.5,radial)*(1.-smoothstep(.42,.54,radial))*max(0.,dot(normalize(e.xy+1e-4),-normalize(inL.xy+1e-4)));
+    diffuseColor.rgb+=csIris*irisGlow*1.1*lidShade;
+  #endif
   // A small directional glint represents the corneal tear film; the physical
   // environment reflection still follows the camera when no sun is present.
   #if NUM_DIR_LIGHTS > 0
@@ -435,7 +466,7 @@ export function eyeMaterial(iris, center, k = 1, aperture = [.86, .23, .1]) {
   withSurface(m, 'hair', 0, EYE_GLSL);
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (shader, r) => { prev(shader, r); shader.uniforms.csIris = { value: new Color(iris) }; shader.uniforms.csEc = { value: center.clone() }; shader.uniforms.csEyeK = { value: k }; shader.uniforms.csEyeA = { value: new Vector3(...aperture) }; shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\nuniform float csEyeK;\nuniform vec3 csIris,csEc,csEyeA;'); };
-  m.customProgramCacheKey = () => 'eye-2';
+  m.customProgramCacheKey = () => 'eye-3';
   return m;
 }
 

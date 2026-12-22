@@ -1,6 +1,7 @@
 // Extend only the costume palette. Baked body and equipment keep their original
 // skin indices and inverse binds, while each actor owns its finger joints.
 import { Bone, Matrix4, Quaternion, Skeleton, Vector3 } from 'three';
+import { HAND_BANK } from './hand-bank.generated.js';
 
 const jointName = (digit, joint, side) => `${digit}${joint}.${side}`;
 
@@ -55,6 +56,50 @@ const FOLLOW = { thumb: .7, index: .92, middle: 1, ring: 1.04, little: 1.08 };
 const _p = new Vector3(), _s = new Vector3();
 const FLEX = { thumb: .18, index: .48, middle: .56, ring: .63, little: .67 };
 
+
+// Performed hands (hand-bank.generated.js). A cue plays one take: `from` is where in the take the clip starts, `rate`
+// its speed, chosen so the fingers open or close on the clip's own contact.
+const DIGIT_ORDER = ['thumb', 'index', 'middle', 'ring', 'little'];
+const CUES = {
+  cast_projectile: { take: 'toss', from: .72, rate: 1.7 },
+  cast_release: { take: 'flick', from: .95, rate: 1.7 },
+  cast_aoe: { take: 'fan', from: .05, rate: 1.5 },
+  cast_buff: { take: 'gather', from: .55, rate: 1.6 },
+  cast_channel: { take: 'ripple', from: .2, rate: .85, loop: true },
+  interact: { take: 'press', from: .1, rate: 1.1 },
+  victory: { take: 'resolve', from: .5, rate: 1.1 },
+  sit: { take: 'drum', from: 0, rate: .8, loop: true },
+};
+// Standing about: mostly breathing hands, now and then a stretch or a fidget. Every take starts and ends relaxed.
+const IDLE = ['rest', 'rest', 'rest', 'stretch', 'rest', 'rest', 'fidget'];
+const IDLE_CLIPS = /^(idle|idle_combat|walk)$/;
+const takes = new Map();
+let nextHands = 0; // people standing together start at different points of the round
+function takeOf(name) {
+  if (!takes.has(name)) {
+    const take = HAND_BANK[name], raw = Uint8Array.from(atob(take.data), c => c.charCodeAt(0));
+    takes.set(name, { ...take, q: Float32Array.from(new Int16Array(raw.buffer), v => v / 32767) });
+  }
+  return takes.get(name);
+}
+/** Turn of one phalanx at time t of a take, in hand space. */
+function readTake(take, t, slot, out) {
+  const at = Math.min(Math.max(t / take.duration, 0), 1) * (take.frames - 1), f = Math.min(take.frames - 2, Math.floor(at)), k = at - f;
+  const a = (f * 15 + slot) * 3, b = a + 45, q = take.q;
+  const x = q[a] + (q[b] - q[a]) * k, y = q[a + 1] + (q[b + 1] - q[a + 1]) * k, z = q[a + 2] + (q[b + 2] - q[a + 2]) * k;
+  return out.set(x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)));
+}
+
+/** Hand space to model space, from the knuckles: fingertips, thumb side, and the axis across both. */
+function handBasis(digits, side, wrist) {
+  const at = (digit) => digits.find(d => d.digit === digit && d.joint === 0 && d.name.endsWith(`.${side}`))?.position;
+  const index = at('index'), middle = at('middle'), little = at('little');
+  if (!index || !middle || !little || !wrist) return null;
+  const tips = middle.clone().sub(wrist).normalize(), across = index.clone().sub(little);
+  across.addScaledVector(tips, -across.dot(tips)).normalize();
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(tips, across, new Vector3().crossVectors(tips, across)));
+}
+
 export function bindDigits(mesh, digits) {
   const bones = [...mesh.skeleton.bones], inverses = [...mesh.skeleton.boneInverses];
   const local = new Matrix4(), delta = new Quaternion(), restQ = new Quaternion(), scratch = new Matrix4();
@@ -79,8 +124,17 @@ export function bindDigits(mesh, digits) {
         follow = { bone: nb, rest: restQ.clone() };
       }
     }
-    return { def, bone, rest: bone.quaternion.clone(), angle: 0, follow };
+    return { def, bone, rest: bone.quaternion.clone(), angle: 0, follow, side: def.name.at(-1), slot: DIGIT_ORDER.indexOf(def.digit) * 3 + def.joint, turn: new Quaternion() };
   });
+  const toGeometry = new Matrix4().copy(mesh.bindMatrix).invert(), basis = {}, back = {};
+  for (const side of ['L', 'R']) {
+    const i = bones.findIndex(b => b.name === `hand${side}` || b.name === `hand.${side}`);
+    const wrist = i < 0 ? null : new Vector3().setFromMatrixPosition(scratch.copy(inverses[i]).invert().premultiply(toGeometry));
+    basis[side] = handBasis(digits, side, wrist);
+    back[side] = basis[side]?.clone().invert();
+  }
+  let playing = '', clock = 0, performed = 0, life = 0, idleAt = nextHands++ % IDLE.length, take = null, takeTime = 0;
+  const turn = new Quaternion(), full = new Quaternion();
   const skeleton = new Skeleton(bones, inverses);
   return {
     skeleton,
@@ -91,15 +145,37 @@ export function bindDigits(mesh, digits) {
       const brace = clip.startsWith('attack') || clip.startsWith('dodge') || clip === 'hit';
       const run = clip === 'sprint' || clip === 'run';
       const blend = 1 - Math.exp(-dt * (release ? 22 : 12));
+      // Which performance the free hand gives now, and where in it we are.
+      if (clip !== playing) { playing = clip; clock = 0; }
+      clock += dt;
+      const cue = CUES[clip], idle = !cue && (clip === '' || IDLE_CLIPS.test(clip));
+      if (cue) {
+        take = takeOf(cue.take); takeTime = cue.from + clock * cue.rate;
+        if (cue.loop) takeTime %= take.duration;
+      } else if (idle) {
+        if (!take || take !== takeOf(IDLE[idleAt])) { take = takeOf(IDLE[idleAt]); takeTime = 0; }
+        takeTime += dt * .8;
+        if (takeTime >= take.duration) { idleAt = (idleAt + 1) % IDLE.length; take = takeOf(IDLE[idleAt]); takeTime = 0; }
+      }
+      performed += ((cue ? 1 : idle ? .9 : 0) - performed) * (1 - Math.exp(-dt * (cue ? 26 : 9)));
+      const settle = 1 - Math.exp(-dt * (cue ? 34 : 14)), grip = takeOf('rollgrip'), gripTime = (life += dt * .55) % grip.duration;
       for (const joint of joints) {
-        const { def } = joint;
+        const { def } = joint, space = basis[joint.side];
+        if (space && take) {
+          // A closed hand keeps its hold and only works the grip a little; an open one takes the whole performance.
+          readTake(def.closed ? grip : take, def.closed ? gripTime : takeTime, joint.slot, turn);
+          if (joint.side === 'R') turn.set(-turn.x, -turn.y, turn.z, turn.w);
+          full.copy(space).multiply(turn).multiply(back[joint.side]);
+          joint.turn.slerp(full, settle);
+        }
+        const share = def.closed ? (idle ? .7 : 0) : performed;
         // The weapon hand is sculpted around its grip. The free hand shapes the spell.
         let target = 0;
         if (joint.follow) {
           // Flexion of the native joint from its rest pose (the clips only ever curl mitten digits).
           target = Math.min(1.7, joint.follow.bone.quaternion.angleTo(joint.follow.rest)) * FOLLOW[def.digit];
           joint.angle += (target - joint.angle) * (1 - Math.exp(-dt * 40));
-          joint.bone.quaternion.copy(joint.rest).multiply(delta.setFromAxisAngle(def.curlAxis, joint.angle));
+          joint.bone.quaternion.copy(joint.rest).multiply(delta.setFromAxisAngle(def.curlAxis, joint.angle).slerp(joint.turn, share));
           continue;
         }
         if (swimming && def.closed) target = -.55 * CURL[def.digit];
@@ -109,7 +185,7 @@ export function bindDigits(mesh, digits) {
         else if (brace || run) target = FLEX[def.digit] * (brace ? 1 : .62);
         target *= def.joint === 2 ? .67 : 1;
         joint.angle += (target - joint.angle) * blend;
-        joint.bone.quaternion.copy(joint.rest).multiply(delta.setFromAxisAngle(def.curlAxis, joint.angle));
+        joint.bone.quaternion.copy(joint.rest).multiply(delta.setFromAxisAngle(def.curlAxis, joint.angle).slerp(joint.turn, share));
       }
     },
     dispose() {

@@ -15,6 +15,7 @@ import { AnimationMixer, LoopRepeat, Vector3 } from 'three';
 import { BASE_CLIPS, GAIT_SPEED } from './character/locomotion.js';
 import { waterClips } from './character/water-motion.js';
 import { prepareCombatClips, contactTime } from './combat-clips.js';
+import { withPerformedMoves } from './motion-moves.js';
 import { discoverRig, splitClip } from './anim-rig.js';
 import { footPhase, strikeContact } from './anim-analysis.js';
 import { locomotionWeights, phaseRate, damp, smooth01, clamp } from './anim-blend.js';
@@ -81,7 +82,8 @@ export class AnimGraph {
     this.humanoid = this.kind !== 'mob' && this.rig.biped;
     this.denizen = this.kind === 'player' ? null : new DenizenMotion(this.rig, opts.creature, opts.role);
     this.mask = (this.humanoid || (this.rig.biped && opts.creature)) && this.rig.upper.size ? this.rig.upper : null;
-    const raw = gltf.animations ?? [];
+    const cls = this.kind === 'mob' ? null : /ninja|sorcerer/.exec(opts.identity ?? '')?.[0];
+    const raw = withPerformedMoves(gltf.scene, gltf.animations ?? [], cls);
     const clips = this.kind === 'mob' ? creatureClips(raw) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
     this.gltfScene = gltf.scene;
     this.clips = new Map(clips.map(c => [c.name.toLowerCase(), c]));
