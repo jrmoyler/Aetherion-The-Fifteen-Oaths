@@ -5,6 +5,7 @@
 import { Group, Vector3, Vector2, PerspectiveCamera, DataTexture, RGBAFormat, UnsignedByteType } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LightPool } from '../../../runtime/ability-matrix/packs/linear/src/effects/LightPool.js';
+import { stageFlagship, tuneFlagships } from './flagship-staging.js';
 import { stageAtelier } from './atelier-staging.js';
 import { patchOnBeforeCompile } from '../../../runtime/ability-matrix/packs/sandbox/src/utils/shaderPatch.js';
 import { buildDroneRig } from '../../../runtime/ability-matrix/packs/handcast/src/assets/DroneRig.js';
@@ -57,6 +58,7 @@ export function sourceRenderPasses(root) {
 
 export async function createSourceAbilities(ctx) {
   const modules = Object.fromEntries(await Promise.all(Object.entries(LOADERS).map(async ([key, load]) => [key, await load()])));
+  tuneFlagships(modules);
   const root = new Group(); root.name = 'AbilityMatrix:original-source'; ctx.scene.add(root);
   // Matrix Expansion casts register on the native sandbox engine exactly as the source app installs them
   // (settings, metadata, element lookup, then one pool per manager); only the editor folders are left out.
@@ -289,7 +291,7 @@ export async function createSourceAbilities(ctx) {
         s.context.character=characterProxy(opts.caster,s.floor);
         instance=s.manager.cast(origin.clone().setY(origin.y-s.floor),direction,Math.max(.1,distance),expansion.get(ab.id)?.ID??id);
         if(!instance) throw new Error(`Original source class missing for ${ab.id}`);
-        if(catalog==='matrix-atelier')stageAtelier(id,instance);
+        if(catalog==='matrix-atelier')stageAtelier(id,instance);else stageFlagship(id,instance);
         instance.ctx={...s.context};
       }
       ownership.set(instance,token);
