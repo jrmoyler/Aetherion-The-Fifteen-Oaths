@@ -148,6 +148,16 @@ export async function createSourceAbilities(ctx) {
     };
   }
   let shots, loadingShots, disposed=false;
+  function loadShots() {
+    return loadingShots??=import('./source-shots.js').then(m=>m.createShots(ctx,modules.sandbox,shake,flash,targetsAt)).then(layer=>{
+      if(disposed){layer.dispose();return null;}
+      return shots=layer;
+    });
+  }
+  /** Fetch the second renderer while a kit that needs it is equipped, so its first cast is not late. */
+  function prepare(abilities=[]) {
+    if(!disposed && abilities.some(ab=>ab?.id?.startsWith('vfx-shots')))loadShots().catch(()=>{}); // a cast reports and falls back
+  }
   function shotHandle(ab,pack,id,origin,direction,distance,opts) {
     let stopped=false, runtime, instance, fallback, delay=opts.castTime??opts.ant??0;
     const token={};
@@ -179,11 +189,7 @@ export async function createSourceAbilities(ctx) {
       }
     };
     handles.add(h);
-    loadingShots??=import('./source-shots.js').then(m=>m.createShots(ctx,modules.sandbox,shake,flash,targetsAt)).then(layer=>{
-      if(disposed){layer.dispose();return null;}
-      return shots=layer;
-    });
-    h.ready=loadingShots.then(layer=>!stopped&&layer?.session(pack,floor)).then(r=>{
+    h.ready=loadShots().then(layer=>!stopped&&layer?.session(pack,floor)).then(r=>{
       if (stopped) return;
       if (!r) { recover(new Error('Shot stage retired while loading')); return; }
       runtime=r;launch();
@@ -352,7 +358,7 @@ export async function createSourceAbilities(ctx) {
     lights.update(dt);
   }
   function stopAll(){shots?.clear();for(const h of [...handles])h.stop();for(const s of [...sessions.values()])clearSession(s);targetReactions.reset();boostAuras.reset();lights.reset();}
-  return { cast, update, stopAll, dispose(){disposed=true;stopAll();shots?.dispose();lights.dispose();farDepth.dispose();root.removeFromParent();},
+  return { cast, prepare, update, stopAll, dispose(){disposed=true;stopAll();shots?.dispose();lights.dispose();farDepth.dispose();root.removeFromParent();},
     get renderPasses() { return sourceRenderPasses(root); },
     get activeCount(){return [...handles].filter(h=>!h.done).length;},
     /** Additive hook: the shared point-light pool, borrowed (a few at a time) by the action-FX layer. */

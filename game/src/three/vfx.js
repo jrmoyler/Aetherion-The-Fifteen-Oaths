@@ -37,6 +37,8 @@ const vec = (p) => new Vector3(p?.x ?? 0, p?.y ?? 0, p?.z ?? 0);
 
 export async function initVFX(ctx) {
   const source = await createSourceAbilities(ctx);
+  const offKit = ctx.bus?.on?.('combat:hotbar', ({ hotbar }) => source.prepare(hotbar));
+  source.prepare(ctx.combat?.hotbar);
   const landing = createLandingParticles(ctx);
   // Action-FX layer (trails, charge-ups, layered impacts, projectiles, status bodies) around the source casts.
   const fx = createFxLayer(ctx, { getLightPool: () => source.lightPool });
@@ -173,7 +175,7 @@ export async function initVFX(ctx) {
       return passes;
     },
     get activeCount(){return active.size+source.activeCount+additions.activeCount;},
-    dispose(){this.stopAll();landing.dispose();additions.dispose();fx.dispose();source.dispose();},
+    dispose(){offKit?.();this.stopAll();landing.dispose();additions.dispose();fx.dispose();source.dispose();},
   };
   ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);additions.update(d);fx.update(d);for(const h of [...active])h.update(d);},35);
   if (typeof window !== 'undefined' && import.meta.env?.DEV) window.__fx = api; // dev/QA handle (FX lab, screenshots)

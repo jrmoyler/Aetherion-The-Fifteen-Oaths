@@ -86,6 +86,13 @@ export function createWorldMap(ui) {
     try { g.letterSpacing = '0px'; } catch { /* ignore */ }
   }
 
+  /** A soft shadow under a place name, so a road running through it never strikes the letters out. */
+  function drawPlate(x, y, w, h) {
+    const fade = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    fade.addColorStop(0, 'rgba(58,60,46,.8)'); fade.addColorStop(.45, 'rgba(58,60,46,.6)'); fade.addColorStop(.75, 'rgba(58,60,46,.22)'); fade.addColorStop(1, 'rgba(58,60,46,0)');
+    g.save(); g.translate(x, y); g.scale(w / 2, h / 2); g.fillStyle = fade; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+
   let hover = null;
   const hits = [];
   function draw() {
@@ -140,6 +147,8 @@ export function createWorldMap(ui) {
       const rect = [x - lw / 2, ly - labelSize * 0.6, x + lw / 2, ly + labelSize * (cam.s > 0.24 ? 1.9 : 0.6)];
       if (!placed.some((r) => rect[0] < r[2] && rect[2] > r[0] && rect[1] < r[3] && rect[3] > r[1]) || here) {
         placed.push(rect);
+        const deep = cam.s > 0.24;
+        drawPlate(x, ly + (deep ? labelSize * .55 : 0), lw * 1.24, labelSize * (deep ? 4 : 2.3));
         drawLabel(s.oath.name.toUpperCase(), x, ly, labelSize, here ? '#fff6dc' : '#f3ead2');
         if (cam.s > 0.24) drawLabel(biomeLabel(s.oath.biome), x, y + md / 2 + labelSize * 2.1, labelSize * 0.62, 'rgba(230,220,196,.8)', 0.12);
       }

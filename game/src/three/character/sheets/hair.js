@@ -30,7 +30,13 @@ import { MAT, TAU, V, clamp, lerp, ring, smooth } from './kernel.js';
 const PI = Math.PI, GOLD = 2.39996323, DOWN = V(0, -1, 0);
 const dirOf = (phi, y) => { const cy = clamp(2 * y, -1, 1), st = Math.sqrt(1 - cy * cy); return V(st * Math.sin(phi), cy, st * Math.cos(phi)); };
 const wrapA = (phi) => Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi)));
-const polyline = (pts) => (s) => { const f = clamp(s, 0, 1) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)); return pts[i].clone().lerp(pts[i + 1], f - i); };
+/** A smooth curve through the points (Catmull-Rom): hair bends, it does not fold. */
+const polyline = (pts) => (s) => {
+  const f = clamp(s, 0, 1) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), t = f - i;
+  const a = pts[Math.max(0, i - 1)], b = pts[i], d = pts[i + 1], e = pts[Math.min(pts.length - 1, i + 2)];
+  const h = (k) => .5 * (2 * b[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * t * t * t);
+  return V(h('x'), h('y'), h('z'));
+};
 
 const LEGACY = { spiky: 'tousled', bun: 'updo' };
 const DEFAULTS = {
@@ -45,14 +51,18 @@ const DEFAULTS = {
 /**
  * Tag a lock's vertices with where they sit on it, for the strand shading in material.js: hair is never metal, so
  * the metalness slot carries 2 + across (0..1) and the kind slot 5 + .8 * (along - .5), which still reads as hair
- * everywhere the kind is tested. Vertices are laid out by grid(2, rows): three per row, root row first.
+ * everywhere the kind is tested. Vertices are laid out by grid(1, rows): two per row, root row first. The across
+ * slot also holds a number of the lock's own in steps of 4, so no two split alike; that number modulo 4 says how
+ * many strands the lock is wide (material.js), chosen from its real width so hair is equally fine everywhere.
  */
-function lockCoords(bag, first) {
-  const n = bag.count - first, rows = n / 3 - 1; if (rows < 1) return;
-  // Each lock also carries a number of its own (in steps of 4, above the across coordinate), so no two split alike.
-  const own = 4 * ((bag.lockCount = (bag.lockCount ?? 0) + 1) * 11 % 32);
-  for (let k = 0; k < n; k++) { const at = (first + k) * 3; bag.sm[at + 1] = 2 + own + (k % 3) / 2; bag.sm[at + 2] = 5 + .8 * (Math.floor(k / 3) / rows - .5); }
+function lockCoords(bag, first, width) {
+  const n = bag.count - first, rows = n / 2 - 1; if (rows < 1) return;
+  bag.lockCount = (bag.lockCount ?? 0) + 1;
+  const own = 4 * (4 * (bag.lockCount * 5 % 8) + (width < .008 ? 0 : width < .017 ? 1 : width < .034 ? 2 : 3));
+  for (let k = 0; k < n; k++) { const at = (first + k) * 3; bag.sm[at + 1] = 2 + own + k % 2; bag.sm[at + 2] = 5 + .8 * (Math.floor(k / 2) / rows - .5); }
 }
+/** Hair on a surface that thins out: `thin` (0 full .. 1 bare) per vertex rides in the metalness slot (material.js). */
+function thinOut(bag, first, thin) { for (let k = first; k < bag.count; k++) bag.sm[k * 3 + 1] = clamp(thin[k - first] ?? 0, 0, 1); }
 
 export function hair(c, raw) {
   const legacy = raw.style ?? 'spiky', style = LEGACY[legacy] ?? legacy;
@@ -73,22 +83,23 @@ export function hair(c, raw) {
   };
   const tone = (grey = o.streak ? o.grey : 0) => col.clone().lerp(other, c.rand() < grey ? .48 : .07).multiplyScalar(.72 + c.rand() * .5);
   c.bag.part = 'hair';
+  const pale = (col.r + col.g + col.b) / 3 > .3;
 
   /** One lock: a ribbon along path(s) in head space, `width` at the root tapering to the tip, spine raised along `normalAt`. */
-  const lock = (path, width, normalAt, { rows = 5, taper = .8, shade = tone(), skin = HEAD, tip = 1.4, root = .6, belly = 0, round = 0 } = {}) => {
+  const lock = (path, width, normalAt, { rows = 5, taper = .8, shade = tone(), skin = HEAD, tip = pale ? 1.12 : 1.35, root = pale ? .78 : .6, belly = 0, round = 0 } = {}) => {
     const a = new Vector3(), b = new Vector3(), light = shade.clone().multiplyScalar(tip), dark = shade.clone().multiplyScalar(root), first = c.bag.count;
-    c.bag.grid(2, Math.max(3, Math.round(rows * Math.min(1, .5 + .5 * q))), (u, v) => {
+    c.bag.grid(1, Math.max(4, Math.round(rows * 1.9 * Math.min(1, .5 + .5 * q))), (u, v) => {
       const p = path(v), ahead = a.copy(path(Math.min(1, v + .05))).sub(b.copy(path(Math.max(0, v - .05)))).normalize(), n = normalAt(p, v), side = new Vector3().crossVectors(ahead, n);
       if (side.lengthSq() < 1e-8) side.set(1, 0, 0); side.normalize();
       const rootWidth = .18 + .82 * smooth(0, .20, v);
       // `round` closes the last part of the lock in a rounded end instead of a cut, blunt wedge.
       const end = round ? Math.sqrt(Math.max(0, 1 - smooth(1 - round, 1.02, v) ** 2)) : 1;
-      const w = rootWidth * width * ((1 - v) ** taper * (1 + belly * Math.sin(PI * v)) + .04) * end, across = (u - .5) * 2, ridge = 1 - Math.abs(across);
-      const colour = dark.clone().lerp(shade, smooth(0, .3, v)).lerp(light, v * v).multiplyScalar(.58 + .42 * ridge);
-      const world = place(p.clone().addScaledVector(side, across * w).addScaledVector(n, ridge * w * (o.ridge ?? .23)));
-      return { p: world, n: n.clone().addScaledVector(side, across * .11).normalize(), skin: typeof skin === 'function' ? skin(world) : skin, c: colour };
+      const w = rootWidth * width * ((1 - v) ** taper * (1 + belly * Math.sin(PI * v)) + .04) * end, across = (u - .5) * 2;
+      const colour = dark.clone().lerp(shade, smooth(0, .3, v)).lerp(light, v * v);
+      const world = place(p.clone().addScaledVector(side, across * w).addScaledVector(n, w * (o.ridge ?? .23) * .5));
+      return { p: world, n: n.clone().addScaledVector(side, across * .3).normalize(), skin: typeof skin === 'function' ? skin(world) : skin, c: colour };
     }, { color: shade, mat: MAT.hair, inside: C });
-    lockCoords(c.bag, first);
+    lockCoords(c.bag, first, width);
   };
   /** A round rope along centre(s): plaits, locs, twists and tails. `pattern` (a, v) -> brightness gives the winding. */
   const rope = (centre, radius, { nu = 7, nv = 10, shade = col, skin = HEAD, pattern = null, swell = null, flat = 1 } = {}) => {
@@ -106,7 +117,8 @@ export function hair(c, raw) {
   const band = (at, r, tie, thick = .014, tilt = 0) => c.bag.solid(ring(r, r, thick, 12, 5), (p) => place(V(at.x + p.x, at.y + p.z * Math.cos(tilt) - p.y * Math.sin(tilt), at.z + p.y * Math.cos(tilt) + p.z * Math.sin(tilt))), hang(place(at)), c.pal(tie), /gold|brass|bead|copper|ring|steel|silver/i.test(tie) ? MAT.gold : MAT.leather, 1);
 
   /** Undercoat: close to the scalp, dark, so gaps between locks read as depth. `fade` blends it into skin (shaved sides). */
-  const pale = (col.r + col.g + col.b) / 3 > .3, cap = ({ off = .012, shade = col.clone().multiplyScalar(pale ? .62 : .34), bump = null, low = line, top = .499 } = {}) => {
+  const cap = ({ off = .012, shade = col.clone().multiplyScalar(pale ? .62 : .34), bump = null, low = line, top = .499 } = {}) => {
+    const first = c.bag.count, thin = [];
     c.bag.grid(34 * q, 12 * q, (u, v) => {
       const phi = u * TAU;
       const hairline = low(phi) + .008 * Math.sin(phi * 11) + .004 * Math.sin(phi * 23 + 2);
@@ -116,9 +128,11 @@ export function hair(c, raw) {
       if (o.fade) { const k = smooth(o.fade.to ?? o.sideLine, o.fade.from ?? .3, y) * (1 - .0 * Math.cos(phi)); colour = skinTone.clone().lerp(shade, lerp(o.fade.min ?? .25, 1, k)); }
       // Sparse hair at the temples lets skin show between the first roots.
       // Under a fringe the roots are dense: skin showing between them there turns the fringe into a comb.
-      colour = colour.clone().lerp(skinTone, .76 * (1 - smooth(0, .14, v)) * (1 - (o.bang ? .6 : 0) * smooth(.35, .85, Math.cos(phi))));
+      colour = colour.clone().lerp(skinTone, .5 * (1 - smooth(0, .14, v)) * (1 - (o.bang ? .6 : 0) * smooth(.35, .85, Math.cos(phi))));
+      thin.push(.95 * (1 - smooth(0, .12, v)) * (1 - (o.bang ? .5 : 0) * smooth(.35, .85, Math.cos(phi))));
       return { p: place(p), n: p.clone().normalize(), skin: HEAD, c: colour };
     }, { closeU: true, color: shade, mat: MAT.hair, inside: C });
+    thinOut(c.bag, first, thin);
   };
   /** A lock that lies on the scalp for `lay`, flowing away from K under gravity, then hangs free for `hangLen`. */
   const flowPath = (d0, { lay, K, grav = .5, swirl = 0, lift0 = .016, lift = .03, flick = 0, hangLen = 0, n = 7, keep = .4, fwd = 0 }) => {
@@ -132,10 +146,10 @@ export function hair(c, raw) {
       d.addScaledVector(t, lay / n / .42).normalize();
     }
     if (hangLen > 0) {
-      const m = Math.max(2, Math.ceil(hangLen / .09)), p = pts[n].clone(), v = pts[n].clone().sub(pts[n - 1]).normalize();
+      const m = Math.max(2, Math.ceil(hangLen / .09)), p = pts[n].clone(), v = pts[n].clone().sub(pts[n - 1]).normalize(), own = Math.hypot(p.x, p.z);
       for (let k = 1; k <= m; k++) {
         v.lerp(DOWN, .5).normalize(); p.addScaledVector(v, hangLen / m); p.z += fwd * hangLen / m;
-        const reach = Math.hypot(p.x, p.z), need = keep + .06 * smooth(-.3, -1, p.y); if (reach < need) { const push = need / Math.max(.05, reach); p.x *= push; p.z *= push; }
+        const reach = Math.hypot(p.x, p.z), need = lerp(Math.min(own, keep), keep, smooth(0, .22, hangLen * k / m)) + .06 * smooth(-.3, -1, p.y); if (reach < need) { const push = need / Math.max(.05, reach); p.x *= push; p.z *= push; }
         pts.push(p.clone());
       }
     }
@@ -165,11 +179,11 @@ export function hair(c, raw) {
     // The hairline itself: fine locks rooted just under the undercoat's edge, so the brow line is hair and not a cut.
     for (let i = 0, n = Math.round(o.edge ?? count * .5); i < n; i++) {
       const phi = lerp(-1.9, 1.9, (i + c.rand()) / n), from = dirOf(phi, line(phi) - .006 + rnd(.008)), ph = c.rand() * TAU;
-      lock((s) => onScalp(from.clone().lerp(target, s * .5).normalize(), .013 + .012 * Math.sin(s * PI) + wave * .4 * (1 + Math.sin(s * 9 + ph)) * Math.sin(s * PI)), .018 + c.rand() * .012, (p) => p.clone().normalize(), { rows: 4, taper: .64, tip: 1.1, root: .9, belly: .5 });
+      lock((s) => onScalp(from.clone().lerp(target, s * .5).normalize(), lerp(.004, .013, smooth(0, .25, s)) + .012 * Math.sin(s * PI) + wave * .4 * (1 + Math.sin(s * 9 + ph)) * Math.sin(s * PI)), .018 + c.rand() * .012, (p) => p.clone().normalize(), { rows: 4, taper: .64, tip: 1.1, root: .9, belly: .5 });
     }
     for (let i = 0; i < count; i++) {
       const f = (i + .5) / count, phi = i * GOLD, h = line(phi), y = lerp(.49, h + .008, f ** .8), from = dirOf(phi, y), ph = c.rand() * TAU;
-      lock((s) => onScalp(from.clone().lerp(target, s * .96).normalize(), lift + .014 * Math.sin(s * PI) + wave * .5 * (1 + Math.sin(s * 14 + ph)) * Math.sin(s * PI)).lerp(at, smooth(.75, 1, s) * .6),
+      lock((s) => onScalp(from.clone().lerp(target, s * .96).normalize(), lerp(.001, lift, smooth(0, .3, s)) + .014 * Math.sin(s * PI) + wave * .5 * (1 + Math.sin(s * 14 + ph)) * Math.sin(s * PI)).lerp(at, smooth(.75, 1, s) * .6),
         width + c.rand() * .018, (p) => p.clone().normalize(), { rows: 6, taper: .5, tip: 1.15, root: .8, belly: .2 });
     }
   };
@@ -280,8 +294,8 @@ export function hair(c, raw) {
       const a = wrapA(phi), h = line(phi), front = Math.cos(phi), top = smooth(.22, .42, y), isBang = front > .25 && y < h + .16 && a < 1, overEar = a > .9 && a < 2.1 && y < .16;
       const len = (isBang ? o.bang : lerp(a > 2 ? o.back : o.side, o.top, top)) * (overEar ? .7 : 1) * (.75 + c.rand() * .5);
       if (len < .02 || isBang) return;
-      const path = flowPath(d, { lay: len, K: isBang ? V(...(o.part ?? [0, .9, -.1])).normalize() : K, grav: isBang ? 1.1 : .45 + .4 * (1 - top), swirl: rnd(o.mess) + (o.sweep ?? 0) * (isBang || top > .5 ? 1 : .3),
-        lift0: .016 + (isBang ? .02 : 0), lift: o.lift * (.4 + top) * (.6 + c.rand() * .8), flick: (isBang ? .12 : o.flick) * (.5 + c.rand()), n: 6 });
+      const path = flowPath(d, { lay: len, K: isBang ? V(...(o.part ?? [0, .9, -.1])).normalize() : K, grav: isBang ? 1.1 : .45 + .4 * (1 - top) + .9 * smooth(.1, -.2, y), swirl: rnd(o.mess * lerp(.3, 1, smooth(-.2, .12, y))) + (o.sweep ?? 0) * (isBang || top > .5 ? 1 : .3),
+        lift0: .016 + (isBang ? .02 : 0), lift: o.lift * (.4 + top) * (.6 + c.rand() * .8), flick: (isBang ? .12 : o.flick * lerp(.15, 1, smooth(-.2, .12, y))) * (.5 + c.rand()), n: 6 });
       lock(offEyes(path), .032 + c.rand() * .026, (p) => p.clone().normalize(), { rows: 5, taper: .5, belly: .35, round: .2 });
     });
     if (o.bang > .03) fringe(o.bang);
@@ -364,9 +378,11 @@ export function hair(c, raw) {
     c.bag.part = 'beard';
     const bc = c.pal(B.color), bo = B.streak ? c.pal(B.streak) : other, shadeB = () => (c.rand() < (B.streak ? B.grey ?? .4 : B.grey) ? bo : bc).clone().multiplyScalar(.75 + c.rand() * .45);
     const whisker = (x, y, len, dir, w = .028, rows = 4, opts = {}) => {
-      const root = faceAt(x, y), n = faceNormal(x, y), bend = opts.bend ?? V(0, -.5, 0), goal = opts.goal ?? null;
+      const root = faceAt(x, y), n = faceNormal(x, y);
+      if (Math.abs(root.x) < Math.abs(x) - .012) return;   // past the edge of the jaw: there is no face there to grow from
+      const bend = opts.bend ?? V(0, -.5, 0), goal = opts.goal ?? null;
       lock((s) => { const p = root.clone().addScaledVector(n, .006 + (opts.puff ?? .012) * Math.sin(PI * Math.min(1, s * 1.5))).addScaledVector(dir, len * s).addScaledVector(bend, len * s * s); return goal ? p.lerp(V(goal.x + (root.x) * .25, p.y, Math.max(p.z, goal.z)), smooth(.2, 1, s) * .8) : p; },
-        w * (.36 + c.rand() * .24), () => n, { rows, taper: opts.taper ?? .6, shade: shadeB(), tip: 1.12, root: .85, skin: opts.skin ?? HEAD, round: opts.round ?? 0 });
+        Math.min(w, len * .42) * (.36 + c.rand() * .24), () => n, { rows, taper: opts.taper ?? .6, shade: shadeB(), tip: 1.12, root: .85, skin: opts.skin ?? HEAD, round: opts.round ?? 0 });
     };
     const cheekLine = (ax) => (B.cheek ?? -.27) + .3 * (ax / .3) ** 2.2;
     const inRegion = (x, y) => {
@@ -390,11 +406,14 @@ export function hair(c, raw) {
     // It thins into the skin towards its edges (colour and height), so there is no cut line.
     if (B.coat !== false) {
       const under = bc.clone().multiplyScalar(pale || (bc.r + bc.g + bc.b) / 3 > .3 ? .7 : .5);
+      const first = c.bag.count, thin = [];
       c.bag.grid(22 * q, 15 * q, (u, v) => {
         const x = lerp(-X, X, u) || .001, top = topOf(x), y = lerp(-.515, top, v), p = faceAt(x, y);
-        const fade = smooth(1, .7, v) * smooth(1, .86, Math.abs(x) / X), th = .002 + (.005 + .012 * Math.min(1, B.length * 6) * smooth(-.2, -.4, y)) * (.25 + .75 * fade);
+        const fade = smooth(1, .7, v) * smooth(1, .78, Math.abs(x) / X); thin.push(1 - fade);
+        const th = .002 + (.005 + .012 * Math.min(1, B.length * 6) * smooth(-.2, -.4, y)) * (.25 + .75 * fade);
         return { p: place(p.addScaledVector(faceNormal(x, y), th)), skin: HEAD, c: skinTone.clone().lerp(under, .35 + .65 * fade).multiplyScalar(.8 + .4 * c.rand()) };
       }, { color: under, mat: MAT.hair, inside: C });
+      thinOut(c.bag, first, thin);
     }
     for (let i = 0; i < count; i++) {
       const x = rnd(X), y = lerp(-.5, full ? -.08 : -.34, c.rand() ** 1.25);
