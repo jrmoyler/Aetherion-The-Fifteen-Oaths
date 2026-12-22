@@ -81,7 +81,7 @@ export function hair(c, raw) {
     const a = wrapA(phi), front = o.fringe + o.temple * Math.exp(-(((a - .62) / .3) ** 2)) - .05 * smooth(.45, 1, a);
     return lerp(lerp(front, o.sideLine, smooth(.75, 1.2, a)), lerp(o.sideLine - .12, o.nape, smooth(1.6, 2.5, a)), smooth(1.2, 1.6, a));
   };
-  const tone = (grey = o.streak ? o.grey : 0) => col.clone().lerp(other, c.rand() < grey ? .48 : .07).multiplyScalar(.72 + c.rand() * .5);
+  const tone = (grey = o.streak ? o.grey : 0) => col.clone().lerp(other, c.rand() < grey ? .34 : .1).multiplyScalar(.86 + c.rand() * .24); // most of the variety is strand by strand, in material.js
   c.bag.part = 'hair';
   const pale = (col.r + col.g + col.b) / 3 > .3;
 

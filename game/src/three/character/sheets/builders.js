@@ -57,13 +57,46 @@ function limbFrame(chain, t, phi, off = 0, radius = chain.radius) {
 // ---------------------------------------------------------------------------------------------------------
 // Body
 
+/**
+ * Where a bare arm leaves a sleeveless top: for each angle round the arm, the place along it at which its surface
+ * comes out through the cloth. Returns t(phi), smoothed into the one flowing curve a cutter would draw.
+ */
+export function armhole(c, pad = .011) {
+  const { arm, trunk } = c.form, key = `armhole${pad}`; if (c.form[key]) return c.form[key];
+  const n = 36, from = arm.bare.reach, line = [];
+  for (let i = 0; i < n; i++) {
+    const phi = i / n * TAU; let t = .7;
+    for (; t > from; t -= .008) {
+      const p = arm.point(t, phi, arm.bare.narrow(t) * (arm.radius(t) + arm.muscle(t, phi)));
+      if (p.y < trunk.top && trunk.inside(p.x, p.y, p.z, pad)) break;
+    }
+    line.push(Math.max(from, -.17, t));
+  }
+  for (let pass = 0; pass < 3; pass++) { const was = line.slice(); for (let i = 0; i < n; i++) line[i] = (was[(i + n - 1) % n] + 2 * was[i] + was[(i + 1) % n]) / 4; }
+  return c.form[key] = (phi) => { const u = ((phi / TAU) % 1 + 1) % 1 * n, i = Math.floor(u); return lerp(line[i % n], line[(i + 1) % n], u - i); };
+}
+/** Skin inside the garment is drawn in, so no shred of it shows through the cloth beside the armhole. */
+export const tucked = (c) => { const hole = armhole(c); return (t, phi) => { const e = hole(phi); return .25 + .75 * smooth(e - .2, e - .03, t); }; };
+
+/** Bound armhole of a sleeveless top: a rolled hem lying where the arm comes out of it. */
+export function binding(c, { color = 'cloth', radius = .0085, pad = .011, side = 'both', mat = 'cloth', shift = 0 }) {
+  const { arm } = c.form, hole = armhole(c, pad), col = c.pal(color), k = c.form.k;
+  c.bag.part = 'binding';
+  const base = (t, phi) => arm.bare.narrow(t) * (arm.radius(t) + arm.muscle(t, phi)), per = 1 / (arm.metres(1) - arm.metres(0));
+  sides(c, side, () => c.bag.grid(28 * c.q, 6, (u, v) => {
+    const phi = u * TAU, a = v * TAU, t = hole(phi) + shift + Math.cos(a) * radius * 1.5 * k * per;
+    return { p: arm.point(t, phi, base(t, phi) + (Math.sin(a) + .25) * radius * k), skin: arm.bare.skin(t), c: col.clone().multiplyScalar(.8 + .25 * Math.sin(a)) };
+  }, { closeU: true, color: col, mat: MAT[mat], inside: (p) => arm.centre(clamp(arm.step(0, p.clone().sub(arm.points[0]).dot(arm.seg[0].along)), -.2, 1)) }));
+}
+
 /** Bare limb: the form itself, in skin. */
 export function skinLimb(c, { limb = 'arm', side = 'both', from = 0, to = 2, color = 'skin' }) {
   const chain = limbOf(c, limb), bare = limb === 'arm' && from <= .1, t0 = bare ? chain.bare.reach : from;
   // A bare limb slips in under the sleeve that covers its upper end; a bare shoulder narrows into the trunk, so its
   // open end is buried under the vest and the deltoid rises out of the armhole.
+  const tuck = bare ? tucked(c) : null;
   sides(c, side, () => tube(c, chain, { t0, t1: to, nu: 18, nv: 12 * Math.max(.5, to - t0), skin: bare ? chain.bare.skin : null,
-    radius: (t, phi) => (bare ? chain.bare.narrow(t) : 1) * (chain.radius(t) + (chain.muscle ? chain.muscle(t, phi) : 0)) - (from > .1 ? .012 * smooth(from + .16, from + .06, t) : 0), color: c.pal(color), mat: MAT.skin }));
+    radius: (t, phi) => (bare ? chain.bare.narrow(t) * tuck(t, phi) : 1) * (chain.radius(t) + (chain.muscle ? chain.muscle(t, phi) : 0)) - (from > .1 ? .012 * smooth(from + .16, from + .06, t) : 0), color: c.pal(color), mat: MAT.skin }));
 }
 
 /** Bare neck from the collar line up into the head. */
@@ -187,7 +220,7 @@ function merge(shapes) {
  * direction (metres along the cloth), so an asymmetric capelet is just a longer run over one shoulder.
  * The cloth is laid over the form: it rests where the shoulders and arms carry it and hangs where they do not.
  */
-export function capelet(c, { color = 'cloth', long = .42, short = .11, toward = -90, sharp = 1.3, trim = null, trimWidth = .016, over = .034, lift = .012, ripple = .008 }) {
+export function capelet(c, { color = 'cloth', long = .42, short = .11, toward = -90, sharp = 1.3, trim = null, trimWidth = .016, over = .034, lift = .012, ripple = .008, bell = 0, follow = .82 }) {
   const { trunk, J, S } = c.form, col = c.pal(color), aim = toward * DEG;
   c.bag.part = 'capelet';
   const nu = Math.round(64 * c.q), nv = Math.round(18 * c.q), yNeck = trunk.Y.base + .028;
@@ -213,7 +246,7 @@ export function capelet(c, { color = 'cloth', long = .42, short = .11, toward = 
     const want = column.L * v, path = column.path; let k = 1; while (k < path.length - 1 && path[k].arc < want) k++;
     const a = path[k - 1], b = path[k], f = clamp((want - a.arc) / Math.max(1e-6, b.arc - a.arc), 0, 1);
     const hang = v ** 1.5 * smooth(.08, .3, column.L), wave = Math.sin(column.th * 5 + seed) + .5 * Math.sin(column.th * 8 + seed * 2.3);
-    const d = lerp(a.d, b.d, f) + ripple * hang * wave + .005 * v, y = lerp(a.y, b.y, f) - .5 * ripple * hang * Math.cos(column.th * 5 + seed);
+    const d = lerp(a.d, b.d, f) + ripple * hang * wave + .005 * v + bell * v ** 1.6 * (.55 + .45 * Math.abs(column.sn)), y = lerp(a.y, b.y, f) - .5 * ripple * hang * Math.cos(column.th * 5 + seed);
     return V(column.sn * d, y, column.zc + column.cs * d);
   };
   // Neighbouring runs of cloth are blended, so the hem is one flowing line rather than a step per column.
@@ -224,7 +257,7 @@ export function capelet(c, { color = 'cloth', long = .42, short = .11, toward = 
     return out.multiplyScalar(1 / total);
   };
   const skin = (p) => {
-    const side = p.x >= 0 ? 'L' : 'R', onArm = smooth(S - .05, S + .05, Math.abs(p.x)) * smooth(J['upperarm.L'].y + .06, J['upperarm.L'].y - .02, p.y) * .82;
+    const side = p.x >= 0 ? 'L' : 'R', onArm = smooth(S - .05, S + .05, Math.abs(p.x)) * smooth(J['upperarm.L'].y + .06, J['upperarm.L'].y - .02, p.y) * follow;
     const girdle = (1 - onArm) * smooth(S * .5, S, Math.abs(p.x)) * .4, neckK = smooth(J.neck.y - .01, J.neck.y + .04, p.y) * .5;
     const lowArm = onArm * smooth(J['forearm.L'].y + .1, J['forearm.L'].y - .02, p.y) * .0;
     return [['spine2', (1 - onArm - girdle) * (1 - neckK)], ['neck', (1 - onArm - girdle) * neckK], [`shoulder.${side}`, girdle], [`upperarm.${side}`, onArm - lowArm]];
@@ -677,5 +710,5 @@ export function halfMask(c, { color = 'iron', slat = 'ceramic', vents = 5, top =
   }, { color: c.pal(strap), mat: MAT.leather, inside: c.head.C });
 }
 
-export const BUILDERS = { skinLimb, neck, shirt, trousers, wrap, band, capelet, cowl, chestPlates, belt, strap, bracer, blockBracer, gloveCuff, boots, halfMask, hair, hands, skirt, panel, limbPlate, kilnPack };
+export const BUILDERS = { skinLimb, binding, neck, shirt, trousers, wrap, band, capelet, cowl, chestPlates, belt, strap, bracer, blockBracer, gloveCuff, boots, halfMask, hair, hands, skirt, panel, limbPlate, kilnPack };
 export { slab, slabY, trunkBand, trunkBandPatch, limbBand, limbFrame, tube, sides, merge, buckleShape, headPlace, face, scalp, HEAD };

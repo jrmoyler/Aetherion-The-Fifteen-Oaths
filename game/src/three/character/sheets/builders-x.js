@@ -14,7 +14,7 @@
 import { Vector3 } from 'three';
 import { TAU, V, clamp, dome, frame, lerp, smooth } from './kernel.js';
 import { cranium } from '../head.js';
-import { HEAD, headPlace, sides } from './builders.js';
+import { HEAD, headPlace, sides, tucked } from './builders.js';
 import { M, Yof, along, drapeOf, scaleOf, scaled, tone } from './builders-b.js';
 
 const PI = Math.PI, DEG = PI / 180;
@@ -178,6 +178,7 @@ function physique(c, { part = 'arm', side = 'both', from = -.16, to = 2, color =
   const bump = (t, t0, w) => Math.exp(-(((t - t0) / w) ** 2));
   if (part === 'arm') {
     const chain = c.form.arm, bare = from <= .1; if (bare) from = chain.bare.reach;
+    const tuck = bare ? tucked(c) : null;
     const m0 = chain.metres(from), m1 = chain.metres(to);
     const relief = (t, phi) => {
       const out = Math.max(0, Math.sin(phi)), fr = Math.max(0, Math.cos(phi)), bk = Math.max(0, -Math.cos(phi)), inn = Math.max(0, -Math.sin(phi));
@@ -194,7 +195,7 @@ function physique(c, { part = 'arm', side = 'both', from = -.16, to = 2, color =
         - .003 * bump(t, 1.34, .2) * bump(phi, 2.2, .3));                                                         // furrow down the back of the forearm                                                                           // elbow point
     };
     sides(c, side, () => c.bag.grid(Math.round(24 * c.q), Math.round(30 * Math.max(.4, (to - from) / 2.2) * c.q), (u, v) => {
-      const t = chain.step(0, lerp(m0, m1, v)), phi = u * TAU, r = (chain.radius(t) * (1 + girth) + relief(t, phi)) * (bare ? chain.bare.narrow(t) : 1), p = chain.point(t, phi, r);
+      const t = chain.step(0, lerp(m0, m1, v)), phi = u * TAU, r = (chain.radius(t) * (1 + girth) + relief(t, phi)) * (bare ? chain.bare.narrow(t) * tuck(t, phi) : 1), p = chain.point(t, phi, r);
       // Shade by how the relief curves: grooves between the muscle groups darken, their crowns lift a little.
       const e = .06, lap = relief(t, phi) - (relief(t - e, phi) + relief(t + e, phi) + relief(t, phi - .35) + relief(t, phi + .35)) / 4;
       return { p, skin: bare ? chain.bare.skin(t) : chain.skin(t), c: tone(col, 1 + clamp(lap / (.0022 * k * power), -1, 1) * (lap < 0 ? .34 : .1) * define) };

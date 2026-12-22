@@ -784,8 +784,8 @@ function helm(c, { color = 'meteor', mat = 'meteor', band = 'bronze', slit = 'sl
  * Astrolabe collar: a broad ring of metal and enamel standing round the neck, an inner ring against the throat,
  * and a jointed quadrant arm rising behind one shoulder to carry an orb over the head.
  */
-function astrolabe(c, { metal = 'silver', enamel = 'violet', radius = .15, arm = 'L', reach = .5, orb = .03, tall = 1.8 }) {
-  const { J, trunk } = c.form, s = scaleOf(c), k = c.form.k, R = radius * k, sk = [['spine2', 1]], y = trunk.Y.base + .028 * s, zc = J.neck.z + .012, tl = -.16;
+function astrolabe(c, { metal = 'silver', enamel = 'violet', radius = .15, arm = 'L', reach = .5, orb = .03, tall = 1.55 }) {
+  const { J, trunk } = c.form, s = scaleOf(c), k = c.form.k, R = radius * k, sk = [['spine2', 1]], y = trunk.Y.base + .02 * s, zc = J.neck.z + .012, tl = .27; // it dips at the throat and rises behind the head, so the face is clear
   const ring_ = (p) => V(p.x, y + p.y * tall * Math.cos(tl) - p.z * Math.sin(tl), zc + p.z * Math.cos(tl) + p.y * tall * Math.sin(tl)), place = (p) => V(p.x, y + p.y * Math.cos(tl) - p.z * Math.sin(tl), zc + p.z * Math.cos(tl) + p.y * Math.sin(tl)), fe = c.pal(metal), u = s;
   lathe(c, ring_, [[R - .034 * u, -.004 * u], [R - .03 * u, .02 * u], [R - .006 * u, .03 * u], [R + .014 * u, .022 * u], [R + .02 * u, .004 * u], [R + .012 * u, -.014 * u], [R - .02 * u, -.016 * u], [R - .034 * u, -.004 * u]], fe, M('silver'), sk, { n: 30 });
   lathe(c, ring_, [[R + .0215 * u, -.002 * u], [R + .0225 * u, .004 * u], [R + .0205 * u, .011 * u]], c.pal(enamel), M('enamel'), sk, { n: 30 });

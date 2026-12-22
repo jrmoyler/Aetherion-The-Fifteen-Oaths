@@ -29,8 +29,8 @@ export const RIM_GLSL = /* glsl */`
   // Soft sky bounce preserves dark cloth under a backlit key.
   float darkCloth = 1. - smoothstep(.015, .15, dot(diffuseColor.rgb, vec3(.21,.72,.07)));
   vec3 fill = max(cmRimColor, vec3(.22,.23,.26));
-  reflectedLight.indirectDiffuse += fill * (.035 + .24 * diffuseColor.rgb + .062 * darkCloth) * up;
-  reflectedLight.directDiffuse += cmRimColor * fres * side * up * (diffuseColor.rgb * .5 + .55 + darkCloth * .52);
+  reflectedLight.indirectDiffuse += fill * (.035 + .24 * diffuseColor.rgb + .022 * darkCloth) * up;
+  reflectedLight.directDiffuse += cmRimColor * fres * side * up * (diffuseColor.rgb * .9 + .26 + darkCloth * .2);
 }
 `;
 
@@ -48,7 +48,7 @@ export function withRim(material) {
       .replace('#include <common>', `#include <common>\n${RIM_PARS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${RIM_GLSL}`);
   };
-  material.customProgramCacheKey = () => `${key ? key() : ''}|rim1`;
+  material.customProgramCacheKey = () => `${key ? key() : ''}|rim2`;
   material.userData.cmRim = true;
   material.needsUpdate = true;
   return material;

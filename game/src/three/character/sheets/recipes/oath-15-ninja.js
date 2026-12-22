@@ -42,7 +42,7 @@ export default {
   groom: { hair: false, gear: false, beard: false },
   parts: [
     { use: 'skinLimb', limb: 'arm', from: -.15, to: 1.16 },
-    { use: 'c:kit', name: 'skinLimb', side: 'both', on: { bone: 'upperarm.L' }, parts: [{ s: 'ball', d: [.069, .066, .069, 14, 9], c: 'skin', m: 'skin' }] },
+    { use: 'binding', color: 'graphite' },
     // Sleeveless graphite suit zipped to a high collar; webbing harness; burnt orange ceramic over chest and spine.
     { use: 'shirt', color: 'graphite', sleeve: 0, collar: 'neck', off: .007 },
     { use: 'c:collar', color: 'graphite', gap: 0, height: .07, flare: -.016, off: .005, thick: .004 },

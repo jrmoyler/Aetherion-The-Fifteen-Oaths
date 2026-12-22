@@ -17,11 +17,11 @@ export default {
   parts: [
     { use: 'neck' },
     { use: 'x.physique', part: 'arm', from: -.2, to: 2, power: .9 },
+    { use: 'binding', color: 'navyDark' },
     { use: 'a/bodysuit', color: 'navy', trunk: ['crotch', 'belt+.03'], legs: [-.155, 1.74], off: .011 },
     { use: 'a/bodysuit', color: 'navy', trunk: ['belt-.02', 'base'], off: .008, ease: .004 },
     { use: 'a/collar', color: 'navy', height: .062, flare: .003, off: .01, from: 'base-.014' },
-    // Arm-hole binding and the copper-piped seams of the top.
-    { use: 'a/lines', on: 'trunk', both: true, paths: [[[52, 'shoulder-.02'], [66, 'armpit+.01'], [90, 'armpit-.035'], [116, 'armpit+.01'], [130, 'shoulder-.02']]], color: 'navyDark', width: .014, thick: .003, off: .009, name: 'binding' },
+    // Copper-piped seams of the top.
     { use: 'a/lines', on: 'trunk', paths: [[[24, 'belt+.02'], [14, 'ribs'], [-6, 'chest'], [-22, 'shoulder-.04']], [[-30, 'belt+.02'], [-34, 'ribs'], [-40, 'chest']], [[160, 'belt+.02'], [170, 'chest'], [176, 'shoulder-.03']], [[200, 'belt+.02'], [190, 'chest'], [184, 'shoulder-.03']]], color: 'copper', width: .0035, off: .0098, name: 'piping' },
     // Bandolier from the right shoulder to the left hip; it carries the relay mount on the back.
     { use: 'strap', color: 'leather', width: .032, path: [

@@ -53,7 +53,7 @@ export default {
     { use: 'strap', color: 'leather', width: .018, thick: .004, anchor: { at: .2, size: .012, color: 'brass' }, path: [
       { th: -50, y: 'shoulder', dy: -.03, off: .013 }, { th: 24, y: 'ribs', dy: .02, off: .014 }, { th: 92, y: 'waist', dy: .01, off: .014 },
       { th: 168, y: 'ribs', dy: .0, off: .014 }, { th: 228, y: 'shoulder', dy: -.03, off: .013 }, { th: 270, y: 'shoulder', dy: .004, off: .014 } ] },
-    { use: 'p.scallops', side: 'R', tiers: 3, size: [.15, .1, .145], shift: [.005, .035, 0], step: .046, out: .028, ribs: 7, ribDepth: .014, scallop: .09, flare: .03, color: 'nacre', dark: 'nacreWarm', mat: 'nacre', rim: 'brass', rimMat: 'brass' },
+    { use: 'p.scallops', side: 'R', tiers: 3, size: [.108, .074, .112], shift: [-.004, .022, 0], step: .05, out: .01, ribs: 7, ribDepth: .008, scallop: .12, flare: .012, hold: .3, color: 'nacre', dark: 'nacreWarm', mat: 'nacre', rim: 'brass', rimMat: 'brass' },
     { use: 'x.shards', at: -62, arc: 30, from: ['shoulder', .03], to: ['armpit', .01], rows: 2, cols: 2, off: .014, thick: .007, lift: .02, jitter: .2, round: .92, overlap: .7, ridge: .01, color: 'nacre', dark: 'nacreWarm', mat: 'nacre', rim: 'brass', rimMat: 'brass', seed: 9 },
     { use: 'b.studs', on: 'trunk', at: [[['chest', .03], 2]], r: .02, height: .008, off: .016, color: 'brass', mat: 'brass', rim: 'brass', rimMat: 'brass' },
     { use: 'strap', color: 'leather', width: .018, thick: .004, path: [

@@ -44,6 +44,7 @@ export default {
   parts: [
     { use: 'neck' },
     { use: 'skinLimb', limb: 'arm', from: -.15, to: 1.0 },
+    { use: 'binding', color: 'graphite' },
     // Sleeveless graphite leather body with a zip; teal panels with brass piping over the chest and shoulders.
     { use: 'shirt', color: 'graphite', sleeve: 0, off: .007 },
     { use: 'c:patch', name: 'zip', color: 'brassDark', mat: 'brass', off: .009, thick: .002, quads: [[[-1.6, 'base', 0], [1.6, 'base', 0], [1.6, 'belt', .03], [-1.6, 'belt', .03]]] },

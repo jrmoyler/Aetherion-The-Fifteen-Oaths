@@ -23,10 +23,10 @@ export default {
   parts: [
     { use: 'neck' },
     { use: 'x.physique', part: 'arm', from: -.2, to: 2, power: 1.7 },
+    { use: 'binding', color: 'sand' },
     { use: 'skinLimb', limb: 'leg', from: 1.0, to: 1.6 },
     { use: 'trousers', color: 'tunicDark', gather: 1.04, bag: .02, pleats: 9, pockets: [], pipingPaths: [], from: .44 },
     { use: 'a/bodysuit', color: 'tunic', trunk: ['belt-.03', 'base'], off: .011, ease: .004, zones: [{ on: 'trunk', both: true, a: [28, 62], b: ['waist-.03', 'armpit+.03'], color: 'sand' }] },
-    { use: 'a/lines', on: 'trunk', both: true, paths: [[[52, 'shoulder-.02'], [68, 'armpit+.01'], [90, 'armpit-.04'], [114, 'armpit+.01'], [130, 'shoulder-.02']]], color: 'sand', width: .012, thick: .003, off: .012, name: 'binding' },
     { use: 'a/collar', color: 'tunic', lining: 'tunicDark', height: .045, flare: .006, open: 26, off: .013, trim: 'sand', from: 'base-.014' },
     { use: 'skirt', color: 'tunic', hem: .64, flare: 1.14, off: .02, folds: 9 },
     // Layered leather flaps at the hips, three shale plates down the front and one down the back.

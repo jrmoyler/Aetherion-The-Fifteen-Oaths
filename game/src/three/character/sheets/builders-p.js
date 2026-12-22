@@ -61,7 +61,7 @@ function shell(c, { on = { head: true }, side = 'L', plates, name = 'shell', ...
  * each next one peeking out below it and reaching further out. Each shell fans from a hinge near the neck over
  * the shoulder; ribs are real relief, the free edge is scalloped between them, and a metal rim follows it.
  */
-function scallops(c, { side = 'R', tiers = 3, size = [.15, .1, .14], shift = [.0, .03, 0], step = .055, out = .03, ribs = 7, ribDepth = .012, scallop = .16, sweep = [100, -34], wrap = 96, thick = .009, flare = .03, color = 'nacre', dark = null, mat = 'nacre', rim = null, rimMat = null, boss = null }) {
+function scallops(c, { side = 'R', tiers = 3, hold = 0, size = [.15, .1, .14], shift = [.0, .03, 0], step = .055, out = .03, ribs = 7, ribDepth = .012, scallop = .16, sweep = [100, -34], wrap = 96, thick = .009, flare = .03, color = 'nacre', dark = null, mat = 'nacre', rim = null, rimMat = null, boss = null }) {
   const { J, arm } = c.form, s = scaleOf(c), col = c.pal(color), dk = dark ? c.pal(dark) : tone(col, .7);
   c.bag.part = 'pauldron';
   sides(c, side, () => {
@@ -76,7 +76,7 @@ function scallops(c, { side = 'R', tiers = 3, size = [.15, .1, .14], shift = [.0
         const lift = ribDepth * s * rib * smooth(0, .3, v) + flare * s * vv ** 2.2 + face * thick * s * .5;
         return C.clone().addScaledVector(X, (size[0] * s * k + lift) * Math.cos(be) * Math.cos(al)).addScaledVector(Y, (size[1] * s * k + lift) * Math.sin(be) * Math.cos(al)).addScaledVector(Z, (size[2] * s * k + lift) * Math.sin(al));
       };
-      const w = [.7, .45, .25, .15][Math.min(3, L)], sk = [['shoulder.L', w], ['upperarm.L', 1 - w]], inner = C.clone().addScaledVector(Y, -.06 * s);
+      const w = [.7, .45, .25, .15][Math.min(3, L)] + hold * (1 - L * .25), sk = [['shoulder.L', w], ['upperarm.L', 1 - w]], inner = C.clone().addScaledVector(Y, -.06 * s);
       const nu = Math.max(10, Math.round(ribs * 4 * c.q)), nv = Math.max(6, Math.round(10 * c.q));
       c.bag.grid(nu, nv, (u, v) => { const a = u * 2 - 1, rib = Math.abs(Math.cos(a * ribs * PI / 2)); return { p: pos(a, v, 1), skin: sk, c: col.clone().lerp(dk, (1 - rib) * .6 + .2 * v * (L % 2)) }; }, { color: col, mat: M(mat), inside: inner });
       c.bag.grid(nu, nv, (u, v) => ({ p: pos(u * 2 - 1, v, -1), skin: sk }), { color: tone(dk, .55), mat: M(mat), inside: inner, flip: true });

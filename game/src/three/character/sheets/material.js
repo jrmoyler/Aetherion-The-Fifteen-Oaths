@@ -27,12 +27,12 @@ const DETAIL = /* glsl */`
     float twill = sin((loom.x + loom.y) * 760. + mid * 1.2) * mill * .5;
     float slub = csNoise(vec3(loom.x * 34., loom.y * 420., 3.)) * .5 + csNoise(vec3(loom.x * 420., loom.y * 34., 8.)) * .5;
     float fade = smoothstep(.42, .85, macro + mid * .18), soot = smoothstep(.5, .1, macro + mid * .12);
-    csH = yarn * .1 + twill * .09 + slub * .05 * lod + mid * .07;
-    diffuseColor.rgb *= 1. + yarn * .1 + twill * .05 + slub * .07 * lod + mid * .05;
+    csH = yarn * .14 + twill * .13 + slub * .08 * lod + mid * .09;
+    diffuseColor.rgb *= 1. + yarn * .2 + twill * .13 + slub * .16 * lod + mid * .1;
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.16 + .006, fade * .55);   // worn soft where it is handled
-    diffuseColor.rgb *= 1. - soot * .16;
+    diffuseColor.rgb *= 1. - soot * .3;
     // No dye is a hole: black cloth still returns a little cool light, so its folds and seams stay readable.
-    diffuseColor.rgb += vec3(.0125, .0135, .017) * (1. - smoothstep(0., .05, dot(diffuseColor.rgb, vec3(.33))));
+    diffuseColor.rgb += vec3(.0045, .005, .0065) * (1. - smoothstep(0., .05, dot(diffuseColor.rgb, vec3(.33))));
     roughnessFactor = clamp(roughnessFactor + .04 - fade * .05, .72, 1.);
   } else if (kind < 1.5) {    // fired ceramic: pitted, chipped pale at the rims, flashed dark by the kiln
     float pits = smoothstep(.45, .8, csNoise(vCsP * 95.)) * csLod(vCsP, .02), pores = smoothstep(.5, .9, csNoise(vCsP * 300.)) * lod;
@@ -84,7 +84,7 @@ const DETAIL = /* glsl */`
       float fine_ = csNoise(vec3(across * bunch * 2.6, own * 3.7, along * 1.6)) * (1. - smoothstep(.12, .45, fwidth(across) * bunch * 2.6));
       cmHairLock = 1.; cmHairGloss = (1. - groove * .6) * (.5 + rnd * .45 + fine_ * .3);
       csH = -groove * .1;   // the costume bump is ~10x the head's: a deep groove here turns into sparkle
-      diffuseColor.rgb *= (1. - .34 * edge * edge) * (1. - groove * .16) * (.84 + rnd * .24 * seen + .12 * (1. - seen) + fine_ * .16) * (.9 + macro * .2);
+      diffuseColor.rgb *= (1. - .34 * edge * edge) * (1. - groove * .16) * (.7 + rnd * .52 * seen + .26 * (1. - seen) + fine_ * .2) * (.9 + macro * .2);
       roughnessFactor = clamp(roughnessFactor + groove * .15 + fine_ * .05, .42, .9);
     } else {
       #ifdef CM_STRANDS
@@ -146,9 +146,10 @@ const CLASS_DETAIL = /* glsl */`
     if (ki == 8) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .15), .85);   // trim sparkles in sun
     else if (ki == 3) roughnessFactor = min(roughnessFactor, .5);
     else if (ki == 2) { diffuseColor.rgb *= .7; roughnessFactor = clamp(roughnessFactor, .4, .56); }
-    else if (ki == 0) roughnessFactor = max(roughnessFactor, .74);
+    else if (ki == 0) roughnessFactor = max(roughnessFactor, .8);
+    else if (ki == 1) { cmCoat = 0.; roughnessFactor = max(roughnessFactor, .78); }   // fired clay is dry: only glazes (11) are coated
     // baked layer occlusion (char-material-ao.js): under belts, plates, collars and in deep folds
-    diffuseColor.rgb *= 1. - vCmAo * .75;
+    diffuseColor.rgb *= 1. - vCmAo * (ki == 0 || ki == 2 ? .92 : .78);
     if (kA.w > -.5) {
       float h = cmPick(cmDetail(vCsP, vCmN, kB.x), kA.w) * kB.y;
       csH += h * (kA.w > 2.5 ? .3 : .12);
@@ -182,7 +183,7 @@ const CLASS_LOBES = /* glsl */`
     vec3 cmHairHue = diffuseColor.rgb / max(1e-4, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
     if (ki == 5) { material.specularColor *= cmHairHue; material.specularF90 = .25; }
   #ifdef USE_SHEEN
-    material.sheenColor = ki == 5 ? diffuseColor.rgb * 1.6 * kA.x : mix(vec3(.12), diffuseColor.rgb * 3. + .06, .6) * kA.x;
+    material.sheenColor = ki == 5 ? diffuseColor.rgb * 1.6 * kA.x : mix(vec3(.03), diffuseColor.rgb * 2.4 + .012, .7) * kA.x;
     material.sheenRoughness = .62;
   #endif
   #ifdef USE_CLEARCOAT
@@ -294,7 +295,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-23|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-26|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 

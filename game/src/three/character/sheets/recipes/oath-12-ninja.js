@@ -29,6 +29,7 @@ export default {
   parts: [
     // Bare arms from the shoulder: modelled deltoid, biceps, triceps and forearm.
     { use: 'x.physique', part: 'arm', from: -.2, to: 1.2, power: 1.45, define: 1.4 },
+    { use: 'binding', color: 'under' },
     // Dark woven undershirt, high in the neck; the oxblood leather vest is cut over it.
     { use: 'shirt', color: 'under', sleeve: 0, collar: 'neck', off: .006 },
     { use: 'neck', color: 'under' },

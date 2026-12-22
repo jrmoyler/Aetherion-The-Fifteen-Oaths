@@ -34,7 +34,7 @@ export default {
     { use: 'a/kit', name: 'pouches', on: 'trunk', side: 'both', y: 'belt-.012', th: 58, off: .04, items: pouch },
     { use: 'a/kit', name: 'pouches', on: 'trunk', side: 'both', y: 'belt-.012', th: 128, off: .04, items: pouch },
     // Insulating cape under the riveted copper collar, with four antennae standing off its back.
-    { use: 'capelet', color: 'navy', trim: 'copper', long: .56, short: .56, toward: 0, trimWidth: .016, ripple: .016 },
+    { use: 'capelet', color: 'navy', trim: 'copper', long: .53, short: .53, toward: 0, trimWidth: .016, ripple: .02, bell: .11, follow: .5 },
     { use: 'a/collar', color: 'navyDark', height: .06, flare: .004, off: .012 },
     { use: 'a/yoke', color: 'copper', mat: 'copper', inner: .082, outer: .2, off: .034, thick: .014, drop: .8, rivets: 14, rivetColor: 'tube' },
     { use: 'a/kit', name: 'antennae', on: 'trunk', side: 'both', y: 'shoulder+.03', th: 180, off: .03, bone: 'spine2', items: [
