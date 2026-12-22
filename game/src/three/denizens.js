@@ -3,6 +3,7 @@ import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { applyFinish } from './denizenSurfaces.js';
 import { probeRim, withRim } from './char-material-rim.js';
+import { shapeCreature } from './creatureForm.js';
 import { bodyBox, grainFor, surfaceFor, withCreatureSkin } from './creatureSkin.js';
 
 const dyes = {
@@ -34,6 +35,7 @@ export function dressDenizen(body, desc, library) {
   if (creature) {
     // Preserve the body's per-texel AO, roughness, metal and tangent-space bake.
     // Only the sculpted additions have metric UVs and an explicit finish tag.
+    shapeCreature(body, creature);
     probeRim(body.meshes[0]);
     const arch = creature.archetype, grain = grainFor(arch), box = bodyBox(body.meshes);
     for (const mesh of body.meshes) {
@@ -51,7 +53,7 @@ export function dressDenizen(body, desc, library) {
         // Lift dark coats in linear space, keeping the pigment and highlight range.
         const peak = Math.max(m.color.r, m.color.g, m.color.b);
         const dark = Math.max(0, 1 - peak);
-        m.color.multiplyScalar(1 + .16 * dark / Math.sqrt(.012 + peak)).addScalar(.014 * dark);
+        m.color.multiplyScalar(1 + .34 * dark / Math.sqrt(.012 + peak)).addScalar(.024 * dark);
         if (m.name === 'body') {
           const arch = creature.archetype;
           const frost = arch === 'golem' && creature.oath === 'oath-02';

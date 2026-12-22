@@ -200,7 +200,7 @@ export function drape(c, { from = -180, to = 180, top = 'belt', dy = 0, hem = .5
   const point = (u, v, extra = 0) => { const th = lerp(a0, a1, u); return surf(lerp(yTop, yHem(th), v), th, extra); };
   const inner = (p) => V(0, p.y, zc), nu = Math.max(3, Math.round(52 * c.q * span / TAU)), nv = Math.max(4, Math.round(18 * c.q));
   c.bag.grid(nu, nv, (u, v) => { const p = point(u, v); return { p, skin: skin(p) }; }, { closeU: closed, color: col, mat: m, inside: inner });
-  if (lining) c.bag.grid(nu, nv, (u, v) => { const p = point(u, v, -.011); return { p, skin: skin(p) }; }, { closeU: closed, color: c.pal(lining), mat: MAT.cloth, inside: inner, flip: true });
+  if (lining) c.bag.grid(nu, nv, (u, v) => { const p = point(u, v, -.016); return { p, skin: skin(p) }; }, { closeU: closed, color: c.pal(lining), mat: MAT.cloth, inside: inner, flip: true });
   if (!trim) return;
   const tc = c.pal(trim), tm = matOf(trimMat), rows = [[0, 0], [.12, 1], [.88, 1], [1, 0]];
   if (hemTrim) c.bag.grid(nu, 3, (u, v) => {

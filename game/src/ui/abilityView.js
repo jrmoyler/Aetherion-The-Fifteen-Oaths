@@ -31,7 +31,7 @@ export function describe(a, cls) {
   switch (a.shape) {
     case 'line': return `Unleashes a ${v} line that travels up to ${r(a.range)} m, striking every foe within ${r(a.radius)} m of its path.`;
     case 'zone': return `Calls a ${v} zone of ${r(a.radius)} m radius at a point up to ${r(a.range)} m away, harming all enemies caught inside.`;
-    case 'self': return `Wreathes you in a ${v} covenant ward, empowering you and anything within ${r(a.radius)} m.`;
+    case 'self': return `Wreathes you in a ${v} covenant ward, empowering you${a.radius ? ` and allies within ${r(a.radius)} m` : ''}.`;
     case 'summon': return `Binds a ${v} servant at a point up to ${r(a.range)} m away to fight at your side.`;
     case 'melee': return `A close strike within ${r(a.range)} m.`;
     default: return `A ${v} technique with ${r(a.range)} m reach.`;

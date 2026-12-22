@@ -97,17 +97,44 @@ export function foldAttributes(bag, form) {
  * the fragment program lights the folds from the same chart, per pixel.
  */
 export function drapeCloth(bag, { fd, drape }, strength = 1) {
-  const P = bag.position, tiles = foldTiles(); let moved = 0;
+  const P = bag.position, tiles = foldTiles(), lift = new Float32Array(bag.count); let moved = 0;
   for (let i = 0; i < bag.count; i++) {
     const k = drape.k[i] * strength; if (k < .01) continue;
     const code = fd[i * 4 + 3], repeat = Math.floor(code / 2), loose = code - repeat * 2, hang = bag.hang[i] > 0;
     const h = foldHeight(tiles, Math.atan2(fd[i * 4 + 2], fd[i * 4 + 1]) / TAU * repeat, fd[i * 4], loose, drape.ring[i], drape.pleat[i], hang) * k;
     // Cloth may stand away from the body freely but only sinks as far as the room there is under it.
-    const lift = h < 0 && !hang ? Math.max(h, -Math.max(0, loose * .04 - .002)) : h;
-    for (let a = 0; a < 3; a++) P[i * 3 + a] += drape.out[i * 3 + a] * lift;
-    moved++;
+    lift[i] = h < 0 && !hang ? Math.max(h, -Math.max(0, loose * .04 - .002)) : h;
   }
+  layer(bag, drape.out, lift);
+  for (let i = 0; i < bag.count; i++) if (lift[i]) { for (let a = 0; a < 3; a++) P[i * 3 + a] += drape.out[i * 3 + a] * lift[i]; moved++; }
   return moved;
+}
+
+/**
+ * Keep the layers of an outfit in order: a shirt cannot rise through the vest buckled over it, and a coat cannot sink
+ * into the robe under it. Each side of a gap may use a little under half of it.
+ */
+function layer(bag, out, lift) {
+  const P = bag.position, CELL = .03, REACH = .036, cells = new Map(), key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512;
+  for (let i = 0; i < bag.count; i++) {
+    const id = key(Math.floor(P[i * 3] / CELL), Math.floor(P[i * 3 + 1] / CELL), Math.floor(P[i * 3 + 2] / CELL));
+    const cell = cells.get(id); if (cell) cell.push(i); else cells.set(id, [i]);
+  }
+  for (let i = 0; i < bag.count; i++) {
+    if (Math.abs(lift[i]) < .0008) continue;
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], ox = out[i * 3], oy = out[i * 3 + 1], oz = out[i * 3 + 2], mine = bag.owner[i], up = lift[i] > 0;
+    let gap = Infinity; const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL), cz = Math.floor(z / CELL);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) {
+      const cell = cells.get(key(cx + a, cy + b, cz + d)); if (!cell) continue;
+      for (const j of cell) {
+        if (bag.owner[j] === mine) continue;
+        const dx = P[j * 3] - x, dy = P[j * 3 + 1] - y, dz = P[j * 3 + 2] - z, s = (dx * ox + dy * oy + dz * oz) * (up ? 1 : -1);
+        if (s < .0004 || s > REACH || s >= gap) continue;
+        if (dx * dx + dy * dy + dz * dz - s * s < .00075) gap = s;
+      }
+    }
+    if (gap < Infinity) lift[i] = up ? Math.min(lift[i], gap * .42) : Math.max(lift[i], -gap * .42);
+  }
 }
 const UP = new Vector3(0, 1, 0), TAU = Math.PI * 2;
 

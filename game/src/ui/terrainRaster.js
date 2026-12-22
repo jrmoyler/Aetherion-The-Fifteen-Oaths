@@ -62,6 +62,9 @@ export function rasterize(rect) {
         let r = 62 + (14 - 62) * t, g = 118 + (32 - 118) * t, b = 128 + (52 - 128) * t;
         if (d < 1.4) { const f = 1 - d / 1.4; r += (150 - r) * f * 0.6; g += (178 - g) * f * 0.6; b += (170 - b) * f * 0.6; }
         const ripple = (n - 0.5) * 6;
+        if (rect.ink) {   // water lines that follow the shore, fading out to sea
+          for (const band of [1.6, 4.2, 8]) if ((d < band) !== (SEA_LEVEL - hs[k + 1] < band) || (d < band) !== (SEA_LEVEL - hs[k + W] < band)) { const f = .34 - band * .03; r += (190 - r) * f; g += (212 - g) * f; b += (208 - b) * f; }
+        }
         rgba[o] = r + ripple; rgba[o + 1] = g + ripple; rgba[o + 2] = b + ripple; rgba[o + 3] = 255;
         continue;
       }
@@ -81,8 +84,15 @@ export function rasterize(rect) {
       const nx = -dx, ny = 1, nz = -dz; const nl = Math.hypot(nx, ny, nz);
       const sh = Math.max(0, (nx * lx + ny * ly + nz * lz) / nl);
       const slope = 1 - ny / nl;
+      let ink = 0;
+      if (rect.ink) {
+        r += (212 - r) * .3; g += (194 - g) * .3; b += (152 - b) * .3;
+        const step = mpp > 3 ? 20 : mpp > 1 ? 10 : 5, level = Math.floor(ht / step), east = Math.floor(hs[k + 1] / step), south = Math.floor(hs[k + W] / step);
+        if (level !== east || level !== south) ink = Math.max(level, east, south) % 5 ? .16 : .32;
+        if (hs[k + 1] < SEA_LEVEL || hs[k - 1] < SEA_LEVEL || hs[k + W] < SEA_LEVEL || hs[k - W] < SEA_LEVEL) ink = .78;
+      }
       const lit = 0.5 + sh * 0.72 - slope * 0.12 + (n - 0.5) * 0.05;
-      rgba[o] = r * lit; rgba[o + 1] = g * lit; rgba[o + 2] = b * lit; rgba[o + 3] = 255;
+      rgba[o] = r * lit * (1 - ink) + 46 * ink; rgba[o + 1] = g * lit * (1 - ink) + 32 * ink; rgba[o + 2] = b * lit * (1 - ink) + 18 * ink; rgba[o + 3] = 255;
     }
   }
   return { rgba, heights };

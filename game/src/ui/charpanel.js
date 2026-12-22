@@ -3,6 +3,8 @@ import { h, esc, fmtNum } from './dom.js';
 import { emblemSVG } from './emblems.js';
 import { ICONS, itemIcon, rarityOf } from './icons.js';
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
+import { createOathStage } from './oath-stage.js';
+import { ARMOR_SLOTS, dressBody } from '../three/equipBody.js';
 import { createLoadout } from './loadout.js';
 import { ARSENAL_WEAPONS, FAMILY_LABEL, arsenalEntry, arsenalLength } from '@shared/arsenal.js';
 import { biomeLabel } from './create.js';
@@ -12,13 +14,18 @@ const LEFT = [['head', 'Head'], ['chest', 'Chest'], ['hands', 'Hands']];
 const RIGHT = [['legs', 'Legs'], ['feet', 'Feet'], ['trinket', 'Trinket']];
 const WEAP = [['weapon', 'Weapon']];
 const BAG_SLOTS = 30;
+/** The simulation keeps chances as fractions; older saves sent whole percentages. */
+export const percent = (value, base) => `${Math.round((value ?? base / 100) * (value > 1 ? 1 : 100))}%`;
 
 export function createCharPanel(ui) {
   const { gs } = ui;
   const close = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close', html: ICONS.close });
   const sub = h('span', { class: 'ae-tb-sub' });
   const colL = h('div', { class: 'colL' }); const colR = h('div', { class: 'colR' }); const weap = h('div', { class: 'weap' });
-  const fig = h('div', { class: 'fig' });
+  // The hero as they stand in the world, wearing what they wear.
+  let worn = {};
+  const stage = createOathStage({ fps: 30, dress: (body, look, root) => dressBody(body, look, worn, root) });
+  const caption = h('div', { class: 'cap' }), fig = h('div', { class: 'fig' }, stage.el, caption);
   const doll = h('div', { class: 'ae-paperdoll' }, colL, fig, colR, weap);
   const bag = h('div', { class: 'ae-bag', role: 'grid', 'aria-label': 'Bag' });
   const gold = h('div', { class: 'ae-gold' });
@@ -87,7 +94,7 @@ export function createCharPanel(ui) {
     return el;
   }
 
-  let sig = '';
+  let sig = '', shown = '';
   function render() {
     const you = gs.you || {};
     const c = gs.character || {};
@@ -105,7 +112,10 @@ export function createCharPanel(ui) {
     LEFT.forEach(([k, l]) => colL.append(slotEl(eq[k], l, eq[k] ? k : null)));
     RIGHT.forEach(([k, l]) => colR.append(slotEl(eq[k], l, eq[k] ? k : null)));
     WEAP.forEach(([k, l]) => weap.append(slotEl(eq[k], l, eq[k] ? k : null)));
-    fig.innerHTML = `${emblemSVG(o.id, { ring: true })}<div class="t">${esc(o[c.cls]?.title || '')}</div><div class="s">${esc(o.name)}</div><div class="s" style="margin-top:6px;text-transform:none;letter-spacing:.02em;font-size:12px;font-style:italic;padding:0 8px;text-align:center">${esc(o[c.cls]?.weapon || '')}</div>`;
+caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div class="s">${esc(eq.weapon?.name || o[c.cls]?.weapon || '')}</div>`;
+    worn = eq;
+    const look = JSON.stringify([c.oath, c.cls, eq.weapon?.arsenal, ARMOR_SLOTS.map((slot) => eq[slot]?.arsenal)]);
+    if (look !== shown && c.oath && c.cls) { shown = look; stage.update(c.oath, c.cls); }
     bag.innerHTML = '';
     const items = Array.isArray(inv) ? inv : Object.values(inv);
     for (let i = 0; i < BAG_SLOTS; i++) bag.append(slotEl(items[i] || null, ''));
@@ -118,12 +128,12 @@ export function createCharPanel(ui) {
     const rows = [
       ['Discipline', base.label], ['Element', o.elementLabel], ['Realm', biomeLabel(o.biome)], ['Level', gs.level],
       ['Health', `${fmtNum(gs.hp)} / ${fmtNum(gs.mhp)}`], ['Mana', `${fmtNum(gs.mp)} / ${fmtNum(gs.mmp)}`],
-      ['Power', s.power ?? s.atk ?? base.basicDamage + gs.level * 2], ['Ward', s.ward ?? s.armor ?? s.def ?? Math.round(gs.level * 3.5)],
-      ['Critical', `${s.crit ?? 5}%`], ['Haste', `${s.haste ?? 0}%`], ['Move speed', `${(s.speed ?? base.moveSpeed).toFixed ? (s.speed ?? base.moveSpeed).toFixed(1) : s.speed} m/s`],
+      ['Damage', s.power ? `${Math.round(s.power * 100)}%` : '100%'], ['Ward', s.ward ?? s.armor ?? s.def ?? Math.round(gs.level * 3.5)],
+      ['Critical', percent(s.crit, 5)], ['Haste', percent(s.haste, 0)], ['Move speed', `${(s.speed ?? base.moveSpeed).toFixed ? (s.speed ?? base.moveSpeed).toFixed(1) : s.speed} m/s`],
       ['Experience', `${fmtNum(gs.xp)} / ${fmtNum(gs.next)}`], ['Shrines attuned', `${gs.shrines.size} / 15`],
     ];
     stats.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   }
 
-  return { win, render, onOpen: () => { sig = ''; render(); } };
+  return { win, render, onOpen: () => { sig = ''; stage.show(); render(); }, onClose: () => stage.dispose() };
 }

@@ -4,12 +4,13 @@ import { h, clamp, esc } from './dom.js';
 import { requestRaster, rasterToCanvas } from './terrainService.js';
 import { sanctuaries, ROUTE_SEGMENTS } from './mapData.js';
 import { emblemImage, emblemSVG, emblemRect } from './emblems.js';
+import { drawMarks } from './mapGlyphs.js';
 import { ICONS } from './icons.js';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { biomeLabel } from './create.js';
 import { trackedObjective } from './questNavigation.js';
 
-const RES = 640;
+const RES = 768;
 const EXTENT = WORLD_HALF; // metres from origin
 
 export function createWorldMap(ui) {
@@ -46,10 +47,22 @@ export function createWorldMap(ui) {
   function ensureBase() {
     if (base || loading) return;
     loading = true;
-    requestRaster({ minX: -EXTENT, maxZ: EXTENT, mpp: (EXTENT * 2) / RES, w: RES, h: RES })
+    requestRaster({ minX: -EXTENT, maxZ: EXTENT, mpp: (EXTENT * 2) / RES, w: RES, h: RES, ink: true })
       .then((r) => { base = rasterToCanvas(r); dirty = true; })
       .catch((e) => console.warn('[ui] world map raster', e))
       .finally(() => { loading = false; });
+  }
+
+  // Close up, the ground in view is surveyed again at screen resolution, once the map has come to rest.
+  let sheet = null, surveying = false, restAt = 0, restKey = '';
+  function survey(now) {
+    const key = `${cam.x.toFixed(1)}:${cam.z.toFixed(1)}:${cam.s.toFixed(4)}:${vw}:${vh}`;
+    if (key !== restKey) { restKey = key; restAt = now; return; }
+    if (surveying || now - restAt < 160 || !base || 1 / cam.s > (EXTENT * 2) / RES * .7 || sheet?.key === key) return;
+    const wide = vw * 1.2, high = vh * 1.2, mpp = Math.max(1 / (cam.s * Math.min(dpr, 1.5)), Math.sqrt(wide * high / (cam.s * cam.s) / 900000));
+    const rect = { minX: cam.x - wide / cam.s / 2, maxZ: cam.z + high / cam.s / 2, mpp, w: Math.ceil(wide / cam.s / mpp), h: Math.ceil(high / cam.s / mpp), ink: true };
+    surveying = true;
+    requestRaster(rect).then((r) => { sheet = { ...rect, key, image: rasterToCanvas(r) }; dirty = true; }).catch((e) => console.warn('[ui] map survey', e)).finally(() => { surveying = false; });
   }
 
   function resize() {
@@ -86,6 +99,8 @@ export function createWorldMap(ui) {
       const [x0, y0] = toScreen(-EXTENT, EXTENT);
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
       g.drawImage(base, x0, y0, EXTENT * 2 * cam.s, EXTENT * 2 * cam.s);
+      if (sheet && sheet.mpp * cam.s < 3) { const [ax, ay] = toScreen(sheet.minX, sheet.maxZ); g.drawImage(sheet.image, ax, ay, sheet.w * sheet.mpp * cam.s, sheet.h * sheet.mpp * cam.s); }
+      drawMarks(g, toScreen, toWorld, vw, vh, cam.s);
     } else {
       drawLabel('Surveying the continent…', vw / 2, vh / 2, 20, '#d8cfb8');
     }
@@ -155,7 +170,9 @@ export function createWorldMap(ui) {
       g.beginPath(); g.moveTo(0, -9); g.lineTo(9, 0); g.lineTo(0, 9); g.lineTo(-9, 0); g.closePath();
       g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2;
       g.fill(); g.stroke(); g.restore();
-      drawLabel(goal.waypoint.label || goal.objective, gx, gy + 20, 12, '#ffdda3', 0);
+      const words = goal.waypoint.label || goal.objective; g.font = `600 13px ${getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif'}`; const long = g.measureText(words).width;
+      g.fillStyle = 'rgba(16,20,30,.86)'; g.fillRect(gx + 16, gy - 34, long + 16, 22); g.fillStyle = '#ffdda3'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(words, gx + 24, gy - 23);
+      g.strokeStyle = 'rgba(16,20,30,.86)'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx + 5, gy - 6); g.lineTo(gx + 16, gy - 18); g.stroke();
     }
     // compass rose
     const cx = 54, cy = 58;
@@ -296,6 +313,7 @@ export function createWorldMap(ui) {
   let raf = 0, lastPulse = 0, centred = false;
   function loop(now) {
     if (win.hidden) { raf = 0; return; }
+    survey(now);
     if (now - lastPulse > 50) { lastPulse = now; dirty = true; }
     if (dirty) { try { draw(); } catch (e) { console.warn('[ui] map draw', e); } }
     raf = requestAnimationFrame(loop);
