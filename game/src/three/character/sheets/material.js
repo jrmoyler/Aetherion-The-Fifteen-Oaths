@@ -8,7 +8,7 @@ import { kindTable, tierOf } from '../../char-material-model.js';
 import { DETAIL_GLSL, bindDetail } from '../../char-material-detail.js';
 import { withRim } from '../../char-material-rim.js';
 import { ensureOcclusion } from '../../char-material-ao.js';
-import { MOTION_PARS, MOTION_VERTEX, motionUniforms } from './clearance.js';
+import { LAYER_VERTEX, MOTION_PARS, MOTION_VERTEX, motionUniforms } from './clearance.js';
 import { foldUniforms, FOLD_FRAGMENT, FOLD_FRAGMENT_PARS, FOLD_NORMAL, FOLD_VERTEX, FOLD_VERTEX_PARS } from './folds.js';
 
 const DETAIL = /* glsl */`
@@ -269,6 +269,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec3 sm;\nattribute float cmAo;\nvarying float vCmAo;\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\n${MOTION_PARS}${FOLD_VERTEX_PARS}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${LAYER_VERTEX}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCsP = position; vSm = sm; vCmN = normal; vCmAo = cmAo; ${FOLD_VERTEX}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `${defines}#include <common>\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\nvarying float vCmAo;\nuniform vec4 cmKindA[15];\nuniform vec4 cmKindB[15];\nuniform float cmPulse;\nfloat cmCoat = 1.;\nfloat cmHairLock = 0., cmHairGloss = 0.;\n${FOLD_FRAGMENT_PARS}${NOISE}${DETAIL_GLSL}`)
@@ -280,7 +281,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-16|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-17|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 
@@ -291,6 +292,6 @@ export function costumeDepthMaterial(motion = null) {
     Object.assign(shader.uniforms, motionUniforms(motion));
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${MOTION_PARS}`).replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`);
   };
-  material.customProgramCacheKey = () => 'sheet-costume-depth-1';
+  material.customProgramCacheKey = () => 'sheet-costume-depth-2';
   return material;
 }

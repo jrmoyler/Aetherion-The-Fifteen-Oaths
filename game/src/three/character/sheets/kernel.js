@@ -56,7 +56,7 @@ export class Bag {
     this.position = []; this.normal = []; this.color = []; this.sm = []; this.skinIndex = []; this.skinWeight = []; this.tris = [];
     this.loose = false; this.free = [];   // free: emitted by a builder of loose sleeves (their cloth, lining and trim may hang)
     this.hang = [];   // per vertex: how freely it hangs from the hips (0 = not hanging cloth), see clearance.js
-    this.sewn = []; this.piece = 0; this.pieceCloth = new Set(); this.rigid = 0; this.solids = 0;   // per vertex: 0 = sheet, n = nth hard shape
+    this.sewn = []; this.sheet = []; this.sheets = 0; this.piece = 0; this.pieceCloth = new Set(); this.rigid = 0; this.solids = 0;   // per vertex: 0 = sheet, n = nth hard shape
     this.owner = []; this.partOf = {};
     this.count = 0; this.parts = {};
   }
@@ -64,7 +64,7 @@ export class Bag {
     const sx = this.mirror ? -1 : 1;
     this.position.push(p.x * sx, p.y, p.z); this.normal.push(n.x * sx, n.y, n.z);
     this.color.push(color.r, color.g, color.b); this.sm.push(mat[0], mat[1], mat[2]); this.hang.push(skin.hang ?? 0); this.free.push(this.loose ? 1 : 0);
-    this.sewn.push(this.rigid); this.owner.push(this.piece); if (mat[2] === 0 && !this.rigid) this.pieceCloth.add(this.piece);
+    this.sewn.push(this.rigid); this.sheet.push(this.sheets); this.owner.push(this.piece); if (mat[2] === 0 && !this.rigid) this.pieceCloth.add(this.piece);
     const pairs = skin.filter((pair) => pair[1] > 1e-4).sort((x, y) => y[1] - x[1]).slice(0, 4);
     const total = pairs.reduce((sum, pair) => sum + pair[1], 0) || 1;
     for (let k = 0; k < 4; k++) {
@@ -84,6 +84,7 @@ export class Bag {
    * function of the vertex) orients the sheet so its front faces away from that point.
    */
   grid(nu, nv, fn, o = {}) {
+    this.sheets++;
     nu = Math.max(o.closeU ? 3 : 1, Math.round(nu)); nv = Math.max(1, Math.round(nv));
     const cols = o.closeU ? nu : nu + 1, rows = nv + 1, P = [], given = [];
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const r = fn(i / nu, j / nv); P.push({ p: r.p.clone(), skin: r.skin, c: r.c ?? o.color, n: r.n?.clone() }); given.push(!!r.n); }
@@ -118,6 +119,7 @@ export class Bag {
    * map from the shape's frame to bind space: a bone frame, or a wrap around the trunk or a limb).
    */
   solid(shape, place, skin, color, mat, edge = mat[2] === 1 ? .5 : mat[2] === 3 ? .7 : mat[2] === 2 ? .6 : mat[2] === 8 ? .72 : mat[2] === 9 ? .65 : 1) {
+    this.sheets++;
     const dark = edge < 1 ? color.clone().multiplyScalar(edge) : color;
     const eps = 1e-3, t1 = new Vector3(), t2 = new Vector3(), w0 = new Vector3(), w1 = new Vector3(), w2 = new Vector3(), q = new Vector3();
     const P = shape.verts.map(({ p, n, e }) => {

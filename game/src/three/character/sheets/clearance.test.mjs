@@ -30,7 +30,7 @@ function pose(geometry, mats, each) {
   for (let i = 0; i < position.count; i++) {
     blend.elements.fill(0); for (let k = 0; k < 4; k++) { const w = skinWeight.getComponent(i, k); if (w) { const E = mats[skinIndex.getComponent(i, k)].elements; for (let x = 0; x < 16; x++) blend.elements[x] += E[x] * w; } }
     p.fromBufferAttribute(position, i).applyMatrix4(blend); q.copy(p);
-    settle(p, blend, posed, hg.array.subarray(i * 4, i * 4 + 4), sv.array.subarray(i * 3, i * 3 + 3), motion);
+    settle(p, blend, posed, hg.array.subarray(i * 4, i * 4 + 4), sv.array.subarray(i * 3, i * 3 + 3), motion, undefined, position.getY(i));
     each(i, q, p, posed, motion);
   }
 }

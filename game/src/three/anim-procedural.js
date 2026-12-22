@@ -85,7 +85,7 @@ export class ProceduralPose {
     this.lastForward = forward; this.lastLateral = lateral;
     const loco = o.state === 'loco';
     const roll = loco ? clamp(-accelL * .013 - lateral * .012, -.2, .2) : 0;
-    const pitch = loco ? clamp(accelF * .013 + forward * .006, -.13, .16) : 0;
+    const pitch = loco ? clamp(accelF * .013 + forward * .013, -.13, .17) : 0;
     // Give authored strike and spell poses priority over the running lean.
     const freedom = 1 - .72 * (o.actionWeight ?? 0);
     if (!loco && o.state !== 'land') this.landing.reset();

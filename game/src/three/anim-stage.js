@@ -32,7 +32,7 @@ export async function createAnimStage({ id = 'oath-04-ninja', creature = null, s
   const gltf = await loadModel(url);
   const factory = new BodyFactory({ quality: { name: quality } });
   const body = factory.createGltf(gltf, { kind: creature ? 'mob' : 'p', oath: id.slice(0, 7), cls: id.slice(8) }, actorRoot);
-  const graph = installAnimGraph(body, gltf, { kind: creature ? 'mob' : 'player', quality, ground: (x, z) => ground(x, z) });
+  const graph = installAnimGraph(body, gltf, { kind: creature ? 'mob' : 'player', quality, identity: creature ? undefined : id, ground: (x, z) => ground(x, z) });
   graph.baseY = ground(0);
   actorRoot.position.y = ground(0);
   const marker = new THREE.Mesh(new THREE.SphereGeometry(0.08), new THREE.MeshBasicMaterial({ color: '#ff5a3c' })); marker.visible = false; scene.add(marker);
@@ -57,7 +57,7 @@ export async function createAnimStage({ id = 'oath-04-ninja', creature = null, s
     feet() {
       actorRoot.updateMatrixWorld(true);
       const out = {};
-      for (const s of ['L', 'R']) { const f = graph.rig.legs[s]?.foot; if (!f) continue; const p = f.getWorldPosition(new THREE.Vector3()); out[s] = { x: +p.x.toFixed(3), y: +p.y.toFixed(3), ground: +ground(p.x).toFixed(3) }; }
+      for (const s of ['L', 'R']) { const f = graph.rig.legs[s]?.foot; if (!f) continue; const p = f.getWorldPosition(new THREE.Vector3()); out[s] = { x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(4), ground: +ground(p.x).toFixed(3) }; }
       return out;
     },
   };
