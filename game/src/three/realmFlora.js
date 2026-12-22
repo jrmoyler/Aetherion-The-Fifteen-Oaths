@@ -47,7 +47,7 @@ const DRY = tussock([.36, .27, .14], [.68, .56, .32], [.22, .62], { blades: 38, 
 // Bare country: its few plants are dense dry tussocks, and its rocks carry no moss.
 const ARID = new Set(['canyon', 'badlands', 'volcanic', 'plateau', 'crimson', 'industrial']), TUSSOCK = new Set(['canyon', 'badlands', 'volcanic', 'glacial']);
 // Reeds stand in the shallows (index 2 of the marsh, placed by the shore and never by the dice).
-export const REED = 2; const REEDS = [...blade([.12, .17, .05], [.5, .5, .2], [1.1, 2.5], { blades: 24, seg: 4, spread: .42, bend: .22, w: .017, ear: .16, earW: .016, earCol: lin(.36, .22, .1) }).slice(0, 2), 0];
+export const REED = 2; const REEDS = [...blade([.12, .17, .05], [.5, .5, .2], [1.1, 2.5], { blades: 24, seg: 4, spread: .42, bend: .22, w: .017, ear: .19, earW: .011, earCol: lin(.27, .19, .11) }).slice(0, 2), 0];
 const FERN = ['fern', {}, .5], PAPYRUS = ['papyrus', {}, .5];
 export const REALM_COVER = Object.freeze({
   forest: { density: 1, kinds: [SEDGE, FERN] }, meadow: { density: 1, kinds: [MEADOW, BARLEY] }, marsh: { density: 1, kinds: [SEDGE, PAPYRUS, REEDS] },

@@ -318,7 +318,7 @@ export async function initWorld(ctx){
     for(const tile of chunks.values()){
       coverCells+=tile.visibleCoverCells;
     }
-    return {terrainNodes:chunks.size,pending:jobs.length,trees:flora.stats(),coverCells};
+    return {terrainNodes:chunks.size,pending:jobs.length,trees:flora.stats(),coverCells,landmarks:landmarks.stats().pending};
   }
   return {dispose,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
 }

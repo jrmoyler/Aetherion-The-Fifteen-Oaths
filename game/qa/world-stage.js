@@ -46,7 +46,7 @@ export async function shot({ oath, eye, look, hour = 15, fov = 53, abs = false, 
     ctx.clock.time = time; for (let i = 0; i < 50; i++) { atmosphere.setTimeOfDay(hour); atmosphere.update(.25); } atmosphere.realmSky?.repaint();
   } else ctx.clock.time += step;
   ctx.world.update(step || .001); atmosphere.update(step);
-  while (ctx.world.stats().pending) ctx.world.update(0);
+  for (let s = ctx.world.stats(); s.pending || s.landmarks; s = ctx.world.stats()) ctx.world.update(0);
   // The game's key light follows the hero, a few metres in front of the camera.
   const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize().multiplyScalar(8).add(camera.position);
   d.y = Math.max(heightAt(d.x, d.z), 0);

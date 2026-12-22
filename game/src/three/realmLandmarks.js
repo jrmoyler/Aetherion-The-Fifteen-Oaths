@@ -511,6 +511,13 @@ const UNIQUE = {
   archipelago(it, kits, own) {
     const haven = BT.RECIPES.havenArchipelago(), holder = new THREE.Group();
     haven.group.position.set(0, 0, 300); haven.group.traverse((node) => { if (node.isSprite) node.visible = false; if (node.geometry) own.push(node.geometry); });
+    // The haze lies on the ground. Islands this high are seen through a third of it, or they flatten into paper cones.
+    const airy = new Set(); haven.group.traverse((node) => { for (const m of [node.material].flat()) if (m?.isMaterial && m.fog) airy.add(m); });
+    for (const m of airy) {
+      const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? '';
+      m.onBeforeCompile = (shader, renderer) => { before.call(m, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replaceAll('vFogDepth', '(vFogDepth * .55)')); };
+      m.customProgramCacheKey = () => `${key}-aloft`; m.needsUpdate = true;
+    }
     holder.add(haven.group); holder.position.set(it.x, it.y, it.z); holder.rotation.y = it.ry; holder.scale.set(...it.s); holder.userData.rings = haven.rings;
     return holder;
   },
