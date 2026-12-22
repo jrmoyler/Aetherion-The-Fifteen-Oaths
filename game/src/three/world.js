@@ -9,7 +9,7 @@ import {terrainResolution,addTerrainSkirt,terrainSkirtDepth} from './terrain-det
 import {createBiomeDetails} from './biomeDetails.js';
 import {createRealmLandmarks} from './realmLandmarks.js';
 import {createRealmCreatures} from './realmCreatures.js';
-import {createDeferredCover,detailRanges,updateTreeDetail} from './world-detail.js';
+import {createDeferredCover,detailRanges} from './world-detail.js';
 import {createTrunkGrid} from './trunk-grid.js';
 const TILE=160;
 // Height above which each cold realm's ground is snow-covered.
@@ -89,7 +89,6 @@ export async function initWorld(ctx){
     const m=new THREE.Mesh(g,terrainMat);m.position.set(x,0,z);m.receiveShadow=true;return m;
   }
   function updateTileDetail(tile) {
-    updateTreeDetail(tile, viewX, viewZ, ranges.trees);
     tile.visibleCoverCells = tile.updateCover(viewX, viewZ, ranges.cover);
   }
   function* build({ix, iz, resolution}) {
@@ -152,13 +151,11 @@ export async function initWorld(ctx){
     }
     yield;
     group.add(flora.boulders(rocks));
-    const {near, far, trunks: footprints}=flora.tile(plants);
-    near.visible=false;
-    group.add(near,far);
+    const {trunks: footprints, remove: fell}=flora.plant(plants);
     group.userData.trunks=footprints;
     details.build(ix,iz,TILE,group);
     const tile={
-      ix, iz, group, surface, resolution, near, far,
+      ix, iz, group, surface, resolution, fell,
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
       updateCover:createDeferredCover(ix*TILE, iz*TILE, TILE, group, sampleCover, flora.cover),
       removeTrunks:trunks.add(footprints),
@@ -186,6 +183,7 @@ export async function initWorld(ctx){
   }
   function unload(tile) {
     tile.removeTrunks();
+    tile.fell();
     scene.remove(tile.group);
     tile.surface.geometry.dispose();
     tile.group.traverse(mesh=>{if(mesh.isInstancedMesh)mesh.dispose();});
@@ -220,7 +218,7 @@ export async function initWorld(ctx){
   function updateView(x,z) {
     if(!Number.isFinite(x)||!Number.isFinite(z))return;
     const next=detailRanges(tier,ctx.camera);
-    if(viewX===x&&viewZ===z&&next.trees===ranges.trees)return;
+    if(viewX===x&&viewZ===z&&next.cover===ranges.cover)return;
     viewX=x; viewZ=z; ranges=next;
     wind.coverRange.value=ranges.cover;
     for(const tile of chunks.values())updateTileDetail(tile);
@@ -245,7 +243,7 @@ export async function initWorld(ctx){
     const playerPosition=player?.position ?? player?.root?.position;
     const cameraPosition=ctx.camera?.position;
     const target=playerPosition ?? cameraPosition;
-    flora.update(playerPosition,ctx.actors?.orbit?.reducedMotion);
+    flora.update(playerPosition,ctx.actors?.orbit?.reducedMotion,cameraPosition);
     if(playerPosition||(!cell&&target))focus(target.x,target.z);
     updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
     // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.
@@ -282,12 +280,11 @@ export async function initWorld(ctx){
     architecture.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
   }
   function stats() {
-    let fullTreeTiles=0, coverCells=0;
+    let coverCells=0;
     for(const tile of chunks.values()){
-      if(tile.near.visible&&tile.near.children.length)fullTreeTiles++;
       coverCells+=tile.visibleCoverCells;
     }
-    return {terrainNodes:chunks.size,pending:jobs.length,fullTreeTiles,coverCells};
+    return {terrainNodes:chunks.size,pending:jobs.length,trees:flora.stats(),coverCells};
   }
   return {dispose,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
 }

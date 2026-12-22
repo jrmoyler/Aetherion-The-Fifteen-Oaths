@@ -1,0 +1,76 @@
+// Key light, sky fill and shadows, shared by the game loop and the review stage.
+//
+// The sun carries two shadow maps: a sharp one around the hero and a wide one that reaches the middle distance, so
+// woods and walls keep casting shadows where a single map used to end. The second map belongs to a companion light of
+// zero intensity; the directional block of three's lighting chunk is patched once to blend the two for every material.
+import * as THREE from 'three';
+import { createShadowTracker } from './celestial-light.js';
+
+const FAR_REACH = { medium: 150, high: 230, ultra: 280 }, NEAR_REACH = { medium: 46, high: 40, ultra: 44 };
+let patched = false;
+/** Blend the companion cascade in. `keyShadow` (0 shaded .. 1 lit) stays in scope for materials that need it. */
+export function patchCascades() {
+  if (patched) return; patched = true;
+  const chunk = THREE.ShaderChunk.lights_fragment_begin, start = chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
+  const end = chunk.indexOf('#endif', chunk.indexOf('#pragma unroll_loop_end', start)) + 6;
+  if (start < 0 || end < start) { console.warn('[light] three.js lighting chunk changed; distant shadows are off'); return; }
+  THREE.ShaderChunk.lights_fragment_begin = `${chunk.slice(0, start)}
+float keyShadow = 1.0;
+#if ( NUM_DIR_LIGHTS > 1 ) && defined( RE_Direct ) && defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS == 2 )
+  {
+    getDirectionalLightInfo( directionalLights[ 0 ], directLight );
+    if ( receiveShadow ) {
+      vec3 nearUv = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w, farUv = vDirectionalShadowCoord[ 1 ].xyz / vDirectionalShadowCoord[ 1 ].w;
+      float inNear = 1.0 - smoothstep( .40, .49, max( abs( nearUv.x - .5 ), abs( nearUv.y - .5 ) ) );
+      float inFar = 1.0 - smoothstep( .42, .49, max( abs( farUv.x - .5 ), abs( farUv.y - .5 ) ) );
+      float nearShadow = 1.0, farShadow = 1.0;
+      if ( inNear > 0.0 ) nearShadow = getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
+      if ( inNear < 1.0 && inFar > 0.0 ) farShadow = mix( 1.0, getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ), inFar );
+      keyShadow = mix( farShadow, nearShadow, inNear );
+    }
+    directLight.color *= keyShadow;
+    RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+  }
+#else
+${chunk.slice(start, end).replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow(', 'keyShadow = ( directLight.visible && receiveShadow ) ? getShadow(').replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;)/, '$1\n\t\tdirectLight.color *= keyShadow;')}
+#endif${chunk.slice(end)}`;
+}
+
+export function createWorldLights(scene, quality) {
+  patchCascades();
+  const hemi = new THREE.HemisphereLight('#a9c4e4', '#4a3e2c', .8);
+  const make = (reach, size, bias, normalBias, depth) => {
+    const light = new THREE.DirectionalLight('#fff0ce', 2.3);
+    light.position.set(-90, 140, 75); light.castShadow = quality.shadows;
+    light.shadow.mapSize.set(size, size);
+    Object.assign(light.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: depth });
+    light.shadow.bias = bias; light.shadow.normalBias = normalBias;
+    light.shadow.camera.updateProjectionMatrix();
+    return light;
+  };
+  const near = NEAR_REACH[quality.name] ?? 60, far = FAR_REACH[quality.name] ?? 0;
+  const sun = make(near, quality.shadowSize, -.0003, .035, 400);
+  scene.add(hemi, sun, sun.target);
+  const followNear = createShadowTracker(sun);
+  let distant = null, followFar = null;
+  if (quality.shadows && far) {
+    distant = make(far, Math.min(quality.shadowSize, 2048), -.0012, .35, 900);
+    distant.color.setScalar(0); distant.intensity = 0; distant.shadow.autoUpdate = false;
+    scene.add(distant, distant.target); followFar = createShadowTracker(distant);
+  }
+  const ahead = new THREE.Vector3(), centre = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0), lastSun = new THREE.Vector3(), sunUnit = new THREE.Vector3(), wide = new THREE.Vector3();
+  let age = 0;
+  /** Follow the hero. Both maps lean toward where the camera looks: shadows behind the camera are wasted texels. */
+  function track(focus, offset, camera) {
+    ahead.set(0, 0, 0);
+    if (camera) { camera.getWorldDirection(ahead); ahead.y = 0; if (ahead.lengthSq() > 1e-4) ahead.normalize(); }
+    followNear(centre.copy(focus).addScaledVector(ahead, near * .55), offset);
+    if (!distant) return;
+    centre.copy(focus).addScaledVector(ahead, far * .5); sunUnit.copy(offset).normalize();
+    // The wide map only redraws when it has something new to show, or a few times a second for swaying crowns.
+    if (++age < 24 && centre.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6) return;
+    age = 0; last.copy(centre); lastSun.copy(sunUnit);
+    followFar(centre, wide.copy(sunUnit).multiplyScalar(430)); distant.updateMatrixWorld(); distant.shadow.needsUpdate = true;
+  }
+  return { hemi, sun, distant, track };
+}
