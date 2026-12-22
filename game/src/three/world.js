@@ -11,6 +11,9 @@ import {createRealmLandmarks} from './realmLandmarks.js';
 import {createRealmCreatures} from './realmCreatures.js';
 import {createDeferredCover,detailRanges} from './world-detail.js';
 import {createTrunkGrid} from './trunk-grid.js';
+import {createGroundAtlas} from './ground/ground-atlas.js';
+import {growthAt} from './ground/growth.js';
+import {createGrass} from './ground/grass.js';
 const TILE=160;
 // Height above which each cold realm's ground is snow-covered.
 const SNOW_LINE={glacial:34,alpine:150,highland:104};
@@ -28,13 +31,14 @@ export async function initWorld(ctx){
   const terrainMat=terrainMaterial(ctx.quality?.name);
   const wind={time:{value:0},coverRange:{value:ranges.cover}};
   const flora=createRealmFlora(ctx,wind);
+  const canvas=typeof document!=='undefined', atlas=createGroundAtlas(), grass=canvas?createGrass(ctx,atlas,wind):null;
   scene.fog=new THREE.FogExp2('#b5c7c4',.00165);scene.background=new THREE.Color('#b5c7c4');
   const rocks=new Map(),rockOf=biome=>{if(!rocks.has(biome))rocks.set(biome,realmRock(biome));return rocks.get(biome);},snowColour=new THREE.Color('#e6ecee');
   // Pause work only between complete rows. The scene retains the old surface
   // and collision until a fully populated replacement is ready to publish.
   function* terrain(x,z,size,res){
     const g=new THREE.PlaneGeometry(size,size,res,res);g.rotateX(-Math.PI/2);
-    const p=g.attributes.position, col=new Float32Array(p.count*3), masks=new Float32Array(p.count*3), kinds=new Float32Array(p.count), realms=new Float32Array(p.count), c=new THREE.Color(), dust=new THREE.Color('#a69b81'), painted={};
+    const p=g.attributes.position, col=new Float32Array(p.count*3), masks=new Float32Array(p.count*3), kinds=new Float32Array(p.count), realms=new Float32Array(p.count), turf=new Float32Array(p.count), blades=new Float32Array(p.count), c=new THREE.Color(), dust=new THREE.Color('#a69b81'), painted={};
     // A 2.5 m central difference lands exactly on neighbouring high/ultra
     // vertices. Cache full-precision heights, never the rounded GPU attribute.
     const stride = res + 1;
@@ -82,10 +86,13 @@ export async function initWorld(ctx){
         const line=SNOW_LINE[o.biome];if(line!=null)c.lerp(snowColour,THREE.MathUtils.smoothstep(s.h,line,line+26)*THREE.MathUtils.smoothstep(up,.6,.82)*.88);
         c.multiplyScalar(.9+noise2(wx*.12,wz*.12)*.23);
       }
+      const grown=growthAt(o.biome,wx,wz,s.h-waterLevelAt(wx,wz),up,s,c);turf[i]=grown.density;blades[i]=grown.height;c.lerp(grown.rgb,grown.density*.78);
       c.lerp(dust,Math.min(.8,s.roadW*.8+s.plaza*.35));c.toArray(col,i*3);
       if (i % stride === res) yield;
     }
-    g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('terrainMask',new THREE.BufferAttribute(masks,3));g.setAttribute('kind',new THREE.BufferAttribute(kinds,1));g.setAttribute('btRealm',new THREE.BufferAttribute(realms,1));g.computeVertexNormals();if(size===TILE)addTerrainSkirt(g,res,terrainSkirtDepth(x,z,size,ctx.quality?.name,heightAt));
+    g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('terrainMask',new THREE.BufferAttribute(masks,3));g.setAttribute('kind',new THREE.BufferAttribute(kinds,1));g.setAttribute('btRealm',new THREE.BufferAttribute(realms,1));g.setAttribute('turf',new THREE.BufferAttribute(turf,1));
+    if(canvas){const heights=new Float32Array(p.count);for(let i=0;i<p.count;i++)heights[i]=p.getY(i);if(size===TILE)atlas.write(Math.round(x/TILE-.5),Math.round(z/TILE-.5),res,heights,turf,blades,col);else atlas.setFar(heights,res,size);}
+    g.computeVertexNormals();if(size===TILE)addTerrainSkirt(g,res,terrainSkirtDepth(x,z,size,ctx.quality?.name,heightAt));
     const m=new THREE.Mesh(g,terrainMat);m.position.set(x,0,z);m.receiveShadow=true;return m;
   }
   function updateTileDetail(tile) {
@@ -246,6 +253,7 @@ export async function initWorld(ctx){
     flora.update(playerPosition,ctx.actors?.orbit?.reducedMotion,cameraPosition);
     if(playerPosition||(!cell&&target))focus(target.x,target.z);
     updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
+    grass?.update(ctx.camera,playerPosition,wind.now,ctx.actors?.orbit?.reducedMotion);
     // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.
     stream();
     landmarks.update(dt,focusX,focusZ);
@@ -275,7 +283,7 @@ export async function initWorld(ctx){
     landmarks.dispose();
     for(const tile of chunks.values())unload(tile);
     chunks.clear();jobs.length=0;
-    water.dispose();scene.remove(architecture,horizon);creatures.dispose();flora.dispose();
+    water.dispose();scene.remove(architecture,horizon);creatures.dispose();flora.dispose();grass?.dispose();atlas.dispose();
     horizon.geometry.dispose();terrainMat.dispose();
     architecture.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
   }

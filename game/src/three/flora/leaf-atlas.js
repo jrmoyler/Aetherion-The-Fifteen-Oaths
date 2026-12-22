@@ -14,14 +14,14 @@ const OUTLINES = {
   lobed: (t) => { const body = .34 * Math.pow(Math.sin(Math.PI * Math.pow(t * .97 + .015, 1.25)), .72); return body * (.72 + .28 * Math.cos(t * 25)); },
   small: (t) => .26 * Math.pow(Math.sin(Math.PI * t), .8),
 };
-function leafPath(g, shape, x, y, a, len) {
+export function leafPath(g, shape, x, y, a, len) {
   const w = OUTLINES[shape], n = shape === 'lobed' ? 22 : 9, c = Math.cos(a), s = Math.sin(a);
   g.beginPath(); g.moveTo(x, y);
   for (let i = 1; i <= n; i++) { const t = i / n, u = t * len, v = w(t) * len; g.lineTo(x + c * u - s * v, y + s * u + c * v); }
   for (let i = n; i > 0; i--) { const t = i / n, u = t * len, v = -w(t) * len; g.lineTo(x + c * u - s * v, y + s * u + c * v); }
   g.closePath();
 }
-const nrm = (x, y) => { const k = 1 / Math.hypot(x, y, 1); return `rgb(${Math.round(127.5 + 127.5 * x * k)},${Math.round(127.5 - 127.5 * y * k)},${Math.round(127.5 + 127.5 * k)})`; };
+export const nrm = (x, y) => { const k = 1 / Math.hypot(x, y, 1); return `rgb(${Math.round(127.5 + 127.5 * x * k)},${Math.round(127.5 - 127.5 * y * k)},${Math.round(127.5 + 127.5 * k)})`; };
 
 /** One spray inside a CELL square, rooted at the bottom centre and growing up. */
 function paintSpray(g, n, o, r) {

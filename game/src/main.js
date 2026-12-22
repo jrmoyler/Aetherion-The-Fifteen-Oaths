@@ -14,7 +14,7 @@ import { createFrameBudget } from './core/frameBudget.js';
 import * as UI from './ui/index.js';
 import * as Net from './net/index.js';
 import * as Combat from './combat/index.js';
-import { createShadowTracker } from './three/celestial-light.js';
+import { createWorldLights } from './three/world-lights.js';
 import { initAtmosphere } from './three/atmosphere.js';
 import { initSurfaceState } from './three/surfaceState.js';
 import { playArrival } from './three/cinematics.js';
@@ -48,15 +48,8 @@ async function startClient() {
   scene.environment = envTarget.texture;
   scene.environmentIntensity = .32;
   environment.dispose(); pmrem.dispose();
-  const hemi = new THREE.HemisphereLight('#a9c4e4', '#4a3e2c', .8); scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff0ce', 2.3);
-  sun.position.set(-90, 140, 75); sun.castShadow = quality.shadows;
-  sun.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
-  Object.assign(sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 1, far: 400 });
-  sun.shadow.bias = -.0003; sun.shadow.normalBias = .035;
-  scene.add(sun, sun.target);
-  sun.shadow.camera.updateProjectionMatrix();
-  const trackKeyLight = createShadowTracker(sun);
+  // Sky fill, the sun and its two shadow maps: crisp near the player, carried on to the far trees (world-lights.js).
+  const { hemi, sun, track: trackKeyLight } = createWorldLights(scene, quality);
   const updaters = [];
   const gameClock = createGameClock();
   const storyStart = performance.now();
@@ -133,7 +126,7 @@ async function startClient() {
     if (simDt > 0) ctx.net.advanceStory();
     if (!frozen || redraw) {
       const p = ctx.actors?.player?.position ?? camera.position;
-      trackKeyLight(p, atmosphere.sunOffset);
+      trackKeyLight(p, atmosphere.sunOffset, camera);
       postprocessing.render(simDt, ctx.vfx?.renderPasses);
       redraw = false;
     }
@@ -164,7 +157,7 @@ async function startClient() {
   ctx.render.setTimeOfDay = (hour) => {
     atmosphere.setTimeOfDay(hour); atmosphere.update(0);
     const p = ctx.actors?.player?.position ?? camera.position;
-    trackKeyLight(p, atmosphere.sunOffset);
+    trackKeyLight(p, atmosphere.sunOffset, camera);
   };
   ctx.render.setTimeScale = atmosphere.setTimeScale;
   ctx.render.setWeather = atmosphere.setWeather;

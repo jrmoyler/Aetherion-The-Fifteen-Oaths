@@ -13,6 +13,7 @@ import { WORLD_GROUND, RELIEF_WINDOW, terrainMaterial as biomeTerrainMaterial, m
 import { REALM_WORLD } from './realmAir.js';
 import { installSwell, positionSwell } from './swell.js';
 import { surfaceUniforms } from './surfaceState.js';
+import { groundLayers, GROUND_GLSL, GROUND_COLOUR, REALM_SOIL, SPAN } from './ground/ground-layers.js';
 
 /** Realm biomes in a fixed order: the index is what each terrain vertex carries to pick its world's shader settings. */
 export const REALM_ORDER = Object.freeze(Object.keys(REALM_WORLD));
@@ -115,24 +116,25 @@ export function realmTerrainMaterial(quality = 'high') {
   for (const biome of REALM_ORDER) {
     const d = grounds[biome]?.detail ?? DEFAULTS;
     colour.setRGB(d.rock[0], d.rock[1], d.rock[2], THREE.SRGBColorSpace);
-    rock.push(new THREE.Vector4(colour.r, colour.g, colour.b, d.rockLo)); td.push(new THREE.Vector4(d.bump, d.ripple, d.wet, d.rows));
-    te.push(new THREE.Vector3(d.foam, d.caustic, d.grain)); tf.push(new THREE.Vector3(d.snow, d.glow, d.strata));
+    rock.push(new THREE.Vector4(colour.r, colour.g, colour.b, d.rockLo)); td.push(new THREE.Vector4(d.bump * .4, d.ripple * .12, d.wet, d.rows)); // the noise relief only undulates; ground-layers.js carries the grain
+    te.push(new THREE.Vector3(0, d.caustic, d.grain)); tf.push(new THREE.Vector3(d.snow, d.glow, d.strata));
     tb.push(new THREE.Vector2(d.band[0] ? Math.PI * 2 / d.band[0] : 0, d.band[1])); glow.push(new THREE.Vector3(...d.glowCol));
   }
-  const uniforms = { uBtRock: { value: rock }, uBtTD: { value: td }, uBtTE: { value: te }, uBtTF: { value: tf }, uBtTB: { value: tb }, uBtGlow: { value: glow },
+  const layers = typeof document === 'undefined' ? null : groundLayers(low ? 256 : 512); if (layers) material.map = null;
+  const uniforms = { uSoilColour: { value: layers?.colour ?? null }, uSoilRelief: { value: layers?.relief ?? null }, uSoilSpan: { value: SPAN }, uSoil: { value: REALM_ORDER.map((biome) => new THREE.Vector3(...REALM_SOIL[biome])) }, uBtRock: { value: rock }, uBtTD: { value: td }, uBtTE: { value: te }, uBtTF: { value: tf }, uBtTB: { value: tb }, uBtGlow: { value: glow },
     uBtPool: { value: new THREE.Vector4(MARSH_CENTRE[0], MARSH_CENTRE[1], MARSH_RADIUS, MARSH_LEVEL - SEA_LEVEL) } };
   material.onBeforeCompile = (shader) => {
     if (low) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '');
     source(shader);
     Object.assign(shader.uniforms, surfaceUniforms, uniforms);
     // Shore effects (wet band, foam, caustics) are written against water at y = 0: the pool's level is taken off inside it.
-    shader.vertexShader = 'attribute vec3 terrainMask; attribute float btRealm; varying vec3 vGroundMask; flat varying float vBtRealm; uniform vec4 uBtPool;\n'
-      + shader.vertexShader.replace('#include <project_vertex>', `vGroundMask = terrainMask; vBtRealm = btRealm;
+    shader.vertexShader = 'attribute float turf; varying float vTurf; attribute vec3 terrainMask; attribute float btRealm; varying vec3 vGroundMask; flat varying float vBtRealm; uniform vec4 uBtPool;\n'
+      + shader.vertexShader.replace('#include <project_vertex>', `vTurf = turf; vGroundMask = terrainMask; vBtRealm = btRealm;
         vWP.y -= uBtPool.w*step(distance(vWP.xz, uBtPool.xy), uBtPool.z);
         #include <project_vertex>`);
     let fragment = shader.fragmentShader;
     if (!fragment.includes(SURF_GLSL)) throw new Error('Biome Triad terrain shader changed: surface block not found');
-    fragment = fragment.replace(SURF_GLSL, SURFACE_BRIDGE);
+    fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\n`);
     const firstLine = fragment.indexOf('\n') + 1;
     fragment = fragment.slice(0, firstLine) + PER_REALM + fragment.slice(firstLine);
     shader.fragmentShader = fragment
@@ -167,11 +169,15 @@ export function realmTerrainMaterial(quality = 'high') {
           // molten rock in Aetherion's lava channels, under the source's cracked crust
           float molten = clamp(vGroundMask.z, 0.0, 1.0);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.055, 0.025), molten*0.85); }
+        ${GROUND_COLOUR}
         #include <roughnessmap_fragment>`)
+      .replace('#include <lights_physical_fragment>', `normal = normalize(normal + mat3(viewMatrix) * groundLift * .85); roughnessFactor = min(roughnessFactor, soilRough);
+        #include <lights_physical_fragment>
+        material.specularF90 = mix(material.specularF90, .3, .8);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.17, 0.015)*smoothstep(0.35, 0.85, vGroundMask.z)*(0.22 + tvn(vWP.xz*0.8 + vec2(0.0, uT.x*0.05))*0.5);   // a dull red heart: the source's cracks carry the glow`);
   };
-  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v2-${low ? 'low' : 'full'}`;
+  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v3-${low ? 'low' : 'full'}`;
   material.userData.groundUniforms = uniforms;
   return material;
 }

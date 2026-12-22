@@ -74,5 +74,5 @@ export const CinematicGrade = {
     vec2 p=vUv*2.-1.; float edge=smoothstep(.3,1.5,dot(p,p*vec2(.82,1.)));
     c=mix(c,c*(.55+shadowTint*1.2),edge*vignette);
     c+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
-    gl_FragColor=vec4(c,tex.a);}`,
+    gl_FragColor=vec4(c,1.);}`,
 };

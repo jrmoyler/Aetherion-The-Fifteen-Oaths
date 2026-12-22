@@ -28,6 +28,14 @@ const TRANSMIT = /* glsl */`
 // A crown normal may point away from the eye, where Fresnel would turn the leaf to chrome: keep the sheen of a leaf.
 const MATTE = /* glsl */`#include <lights_physical_fragment>
   material.specularF90 = .12; material.specularColor *= .6;`;
+// Every overlapping card drops the same sub-samples for the same alpha, so wide soft edges line up through a whole crown
+// and let the sky glitter through. Keep the soft band to a sliver of the cut-out: smooth outlines, closed crowns.
+const EDGE = /* glsl */`
+  #ifdef ALPHA_TO_COVERAGE
+    { float soft = min(fwidth(diffuseColor.a), .3); diffuseColor.a = smoothstep(alphaTest - soft, alphaTest + soft * .4, diffuseColor.a); if (diffuseColor.a < .01) discard; }
+  #else
+    if (diffuseColor.a < alphaTest) discard;
+  #endif`;
 const DITHER = /* glsl */`
   { float mark = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
     if (vFade.x < mark || 1. - vFade.y < mark) discard; }`;
@@ -63,7 +71,7 @@ export function createForest(ctx, motion) {
             vec3 plane = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= smoothstep(.02, .3, abs(dot(plane, normalize(vViewPosition)))); }`)
         // The crown decides which way a leaf faces, not which side of the card is seen.
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
-        .replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', TRANSMIT);
+        .replace('#include <alphatest_fragment>', EDGE).replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', TRANSMIT);
     };
     m.customProgramCacheKey = () => 'forest-leaf'; return m;
   }
@@ -115,7 +123,7 @@ export function createForest(ctx, motion) {
         varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn; uniform sampler2D uNormals; uniform vec2 uTransmit;
         vec2 cellUv(float c) { return (vec2(mod(c, 4.), floor(c / 4.)) + clamp(vView, .004, .996)) * vec2(.25, .5); }`)
         .replace('#include <map_fragment>', `vec4 photo = mix(texture2D(map, cellUv(vCell.x)), texture2D(map, cellUv(vCell.y)), vCell.z); diffuseColor *= vec4(photo.rgb, min(1., photo.a * 1.25));`)
-        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${depth ? '' : DITHER}`)
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${depth ? '' : DITHER}`).replace('#include <alphatest_fragment>', EDGE)
         .replace('#include <normal_fragment_begin>', `vec3 surface = mix(texture2D(uNormals, cellUv(vCell.x)).xyz, texture2D(uNormals, cellUv(vCell.y)).xyz, vCell.z) * 2. - 1.;
           surface = vec3(surface.x * vTurn.x - surface.z * vTurn.y, surface.y, surface.x * vTurn.y + surface.z * vTurn.x);
           vec3 normal = normalize((viewMatrix * vec4(surface, 0.)).xyz), nonPerturbedNormal = normal;`)

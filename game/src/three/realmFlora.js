@@ -113,8 +113,9 @@ export function createRealmFlora(ctx, wind) {
       pick = (pick - .22) / .78;
       let total = 0; for (const kind of cover.kinds) total += kind[2];
       let at = pick * total;
-      for (let i = 0; i < cover.kinds.length; i++) { at -= cover.kinds[i][2]; if (at <= 0) return i; }
-      return 0;
+      // Blades are the ground's own business now (ground/grass.js); only plants with a shape of their own stand here.
+      for (let i = 0; i < cover.kinds.length; i++) { at -= cover.kinds[i][2]; if (at <= 0) return cover.kinds[i][0] === 'blade' ? null : i; }
+      return null;
     },
     // Bound triangles per stand. A single detailed poppy needs about the
     // same geometry as six flax stems, even at WeedsJS's lowest LOD.

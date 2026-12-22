@@ -58,7 +58,7 @@ export function vegetationMotion(wind) {
   // ripple on the GPU breaks up the response without ticking individual trees.
   function update(target, reduced) {
     const t = wind.time.value;
-    windAt(target?.x ?? 0, target?.z ?? 0, t, velocity);
+    windAt(target?.x ?? 0, target?.z ?? 0, t, velocity); wind.now = velocity;
     const gain = reduced ? 0 : .25;
     // Vary time between gusts and stagger the growth habits slightly.
     let pulse = t + .9 * Math.sin(.47 * t) + .43 * Math.sin(.83 * t);
