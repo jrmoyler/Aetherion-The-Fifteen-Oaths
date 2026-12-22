@@ -144,7 +144,7 @@ export const FOLIAGE = {
   fever: { needles: 18, needleDensity: .5, needleWidth: 3.8, shoots: 7, side: .44, fork: 1, h: [66, 16], s: 40, l: [28, 43], twig: 4, needleAngle: 1.35, twigColour: '#7a8048' },
   baobab: { shape: 'ovate', leaf: 58, gap: .8, shoots: 5, side: .42, fork: .95, reach: .8, h: [70, 20], s: 34, l: [22, 37], twig: 8 },
   palm: { frond: true, h: [72, 18], s: 36, l: [23, 40] },
-  blossom: { shape: 'ovate', leaf: 32, gap: .85, shoots: 7, side: .44, fork: .95, h: [70, 22], s: 32, l: [27, 40], twigColour: '#4a3530', flower: { share: .95, size: 20, h: [338, 14], s: 52, l: [76, 89] } },
+  blossom: { shape: 'ovate', leaf: 26, gap: 1.25, shoots: 6, side: .46, fork: 1, reach: .8, h: [58, 30], s: 30, l: [34, 50], twig: 5, twigColour: '#4a3530', flower: { share: .9, size: 17, h: [338, 14], s: 52, l: [76, 89] } },
 };
 
 const cache = new Map();

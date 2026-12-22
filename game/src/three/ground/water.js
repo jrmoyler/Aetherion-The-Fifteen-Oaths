@@ -53,7 +53,7 @@ const VERTEX = /* glsl */`
 uniform float uTime, uSwell; varying vec3 vWorld; ${SWELL_GLSL}
 void main() { vec4 w = modelMatrix * vec4(position, 1.); w.y += swellAt(w.xz, uTime).x * uSwell * (1. - smoothstep(14., 24., length(position.xz))); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const FRAGMENT = /* glsl */`
-uniform float uTime, uSwell, uLevel, uChop, uFogDensity, uGroundFarSpan, uReach; uniform bool uPool; uniform vec2 uMarsh; uniform vec3 uSun, uSunColour, uZenith, uHorizon, uFog, uDeep, uAbsorb;
+uniform float uTime, uSwell, uLevel, uChop, uSurf, uFogDensity, uGroundFarSpan, uReach; uniform bool uPool; uniform vec2 uMarsh; uniform vec3 uSun, uSunColour, uZenith, uHorizon, uFog, uDeep, uAbsorb;
 uniform sampler2D uWaves; uniform highp sampler2D uGroundFar; varying vec3 vWorld;
 #ifdef MIRROR
 uniform sampler2D uMirror; uniform mat4 uMirrorMatrix;
@@ -91,7 +91,7 @@ void main() {
   vec2 slope = swellAt(xz, uTime).yz * uSwell * smoothstep(0., 1.2, depth) + sa * amp.x + sb * amp.y + sc * amp.z;
   float lost = dot(max(vec3(a.z, b.z, c.z) * 9.1 - vec3(dot(sa, sa), dot(sb, sb), dot(sc, sc)), 0.), amp * amp), rough = sqrt(lost * .5 + .00012);
   // --- surf: lines of broken water that roll in as the bed rises
-  float open = uPool ? 0. : 1., wander = a.a * 1.3 + b.x * 1.6, roll = depth * 5.2 + uTime * .85 + wander, crest = pow(.5 + .5 * sin(roll), 5.) * smoothstep(1.5, .25, depth);
+  float open = uPool ? 0. : uSurf, wander = a.a * 1.3 + b.x * 1.6, roll = depth * 5.2 + uTime * .85 + wander, crest = pow(.5 + .5 * sin(roll), 5.) * smoothstep(1.5, .25, depth) * uSurf;
   float lace = max(texture2D(uWaves, xz / 3.1 + slope * .05).a, .8 * texture2D(uWaves, xz.yx / 1.27 - uTime * .01).a), edge = smoothstep(.17, .02, depth);
   float foam = open * smoothstep(.12, .62, crest * (.35 + .95 * lace) + edge * (.25 + .7 * lace) - .22) * smoothstep(0., .03, depth);
   foam = max(foam, open * smoothstep(.62, .95, lace * gust * length(slope) * 3.) * .5 * smoothstep(260., 40., away)); slope *= 1. - .6 * foam;
@@ -139,7 +139,7 @@ export function createWaterBody(ctx, { pool, level, atlas, shared, hide }) {
   // Without a canvas (tests, server) the same sheet in a stock material.
   const material = plain ? new THREE.MeshStandardMaterial({ roughness: .06, transparent: true, opacity: .8 }) : new THREE.ShaderMaterial({
     name: pool ? 'marsh water' : 'sea water', vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    defines: reflective ? { MIRROR: 1 } : {}, uniforms: { ...shared, ...atlas.uniforms, uWaves: { value: waveTexture() }, uPool: { value: pool }, uMarsh: { value: marsh }, uLevel: { value: level }, uSwell: { value: pool ? .18 : 1 }, uChop: { value: pool ? .022 : .085 },
+    defines: reflective ? { MIRROR: 1 } : {}, uniforms: { ...shared, ...atlas.uniforms, uWaves: { value: waveTexture() }, uPool: { value: pool }, uMarsh: { value: marsh }, uLevel: { value: level }, uSwell: { value: pool ? .18 : 1 }, uSurf: { value: 1 }, uChop: { value: pool ? .022 : .085 },
       uDeep: { value: new THREE.Color() }, uAbsorb: { value: pool ? new THREE.Vector3(.5, .62, 1.1) : new THREE.Vector3(.42, .1, .07) }, uReach: { value: quality === 'low' || quality === 'medium' ? 300 : 440 }, uMirror: { value: mirror?.target.texture ?? null }, uMirrorMatrix: { value: mirror?.matrix ?? new THREE.Matrix4() } },
   });
   const mesh = new THREE.Mesh(geometry, material); mesh.name = pool ? 'Marsh pool' : 'Sea'; mesh.position.y = level; mesh.renderOrder = 1; mesh.frustumCulled = false;

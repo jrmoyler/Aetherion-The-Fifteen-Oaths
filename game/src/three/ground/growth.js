@@ -18,7 +18,7 @@ export function growthAt(biome, x, z, dry, up, s, c) {
   const g = REALM_GROWTH[biome] ?? REALM_GROWTH.meadow, n = noise2(x / g.patch, z / g.patch), m = noise2(x / 4.3 + 40, z / 4.3), wide = noise2(x / 95, z / 95 + 9);
   // Patches: a realm with little cover grows in islands, one with much is broken only by clearings.
   let d = smooth(n * .75 + m * .35 + wide * .3 + (g.cover * 2 - 1) * .95, -.35, .3) * Math.min(1, g.cover * 1.35);
-  d *= smooth(up, .74, .9) * (biome === 'marsh' ? smooth(dry, -.25, .15) : smooth(dry, .25, 1.5)) * (1 - smooth(s.roadW, .05, .5)) * (1 - smooth(s.plaza, .02, .2)) * (1 - smooth(s.lava, .01, .08));
+  d *= smooth(up, .74, .9) * (biome === 'marsh' ? smooth(dry, -.25, .15) : smooth(dry, .25, 1.5)) * (1 - smooth(s.roadW, .05, .5)) * (1 - smooth(s.plaza, .5, .82)) * (1 - smooth(s.lava, .01, .08));
   if (c) d *= 1 - smooth(Math.min(c.r, c.g, c.b), .42, .62);
   out.density = d; out.height = g.height * (.72 + .5 * (m * .5 + .5) + .3 * wide); out.rgb = g.rgb; return out;
 }

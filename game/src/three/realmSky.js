@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { BIOME_SKY, BIOME_CLOUD_DEFAULT, BIOME_CLOUD_STEPS, createBiomeSky } from './biome-sky.generated.js';
 import { BIOME_WORLDS } from './biome-worlds.generated.js';
 import { REALM_WORLD } from './realmAir.js';
+import { createCloudPanorama } from './cloud-panorama.js';
 
 /** Cloud march steps per Aetherion quality tier: the source's Fast / Balanced / Ultra presets. */
 export const CLOUD_STEPS = Object.freeze({ low: BIOME_CLOUD_STEPS.fast, medium: BIOME_CLOUD_STEPS.balanced, high: BIOME_CLOUD_STEPS.ultra, ultra: BIOME_CLOUD_STEPS.ultra });
@@ -75,6 +76,9 @@ export function initRealmSky(ctx, sky) {
     .replace(write, 'u *= uGain; { float m = max(u.r, max(u.g, u.b)); u *= uCeil*(1.0 - exp(-m/uCeil))/max(m, 1e-4); }\n      ' + write);
   B.cloudMat.needsUpdate = true;
 
+  const panorama = ctx.renderer ? createCloudPanorama(ctx.renderer, B.cloudMat, tier) : null;
+  if (panorama) B.clouds.material = panorama.material;
+
   // The source draws its stars and moon 8 to 9 km out; Aetherion's far plane is nearer, so they are scaled in.
   const reach = Math.min(1, camera.far * .9 / 9000);
   B.stars.scale.setScalar(reach); B.moon.scale.setScalar(380 * reach);
@@ -87,7 +91,7 @@ export function initRealmSky(ctx, sky) {
   // The clouds are lit by the source's own light model (its sun, moon and sky bounce), computed into these
   // stand-ins; Aetherion's scene lights are left as the game sets them.
   const cloudSun = { color: new THREE.Color(), intensity: 0 }, cloudHemi = { color: new THREE.Color(), groundColor: new THREE.Color(), intensity: 0 };
-  let settings = null, biomeNow = '', aurora = null, auroraK = 0, auroraGoal = 0, env = { day: 1, golden: 0, night: 0 };
+  let painted = false, settings = null, biomeNow = '', aurora = null, auroraK = 0, auroraGoal = 0, env = { day: 1, golden: 0, night: 0 };
   const goalClouds = { ...BIOME_CLOUD_DEFAULT }, goalSky = {};
 
   function enter(biome) {
@@ -129,6 +133,7 @@ export function initRealmSky(ctx, sky) {
         B.rain.matrixWorldNeedsUpdate = true;
       }
     }
+    if (dt > 0 || !painted) { panorama?.update(camera.position, direction, Q.cloud); painted = true; }
     hemi.intensity *= 1 + S.flash * 4;   // lightning lifts the game's sky light too, for a fifth of a second
 
     B.moon.position.copy(S.pos).addScaledVector(B.moonDir, 8000 * reach);
@@ -144,6 +149,7 @@ export function initRealmSky(ctx, sky) {
   }
 
   function dispose() {
+    panorama?.dispose(); B.cloudMat.dispose();
     for (const object of [B.clouds, B.stars, B.moon, B.rain, B.flakes, aurora]) {
       if (!object) continue;
       scene.remove(object); if (!object.isSprite) object.geometry?.dispose?.(); object.material?.dispose?.();
@@ -151,7 +157,7 @@ export function initRealmSky(ctx, sky) {
     B.tex.glow?.dispose(); B.tex.flake?.dispose();
   }
   return {
-    update, dispose, source: B,
+    update, dispose, source: B, repaint: () => panorama?.repaint(),
     get settings() { return settings; },
     get state() { return { biome: biomeNow, world: settings?.world, clouds: { ...B.cloudState }, sky: { ...skyNow }, cover: B.CL.uCover.value, dark: B.CL.uDark.value, steps: Q.cloud, night: env.night, stars: B.stars.material.opacity, aurora: aurora?.material.uniforms.uInt.value ?? 0, flakes: B.flakes.visible ? B.flakes.geometry.drawRange.count : 0, rain: B.rain.visible }; },
   };

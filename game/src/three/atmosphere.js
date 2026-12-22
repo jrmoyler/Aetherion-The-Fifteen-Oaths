@@ -73,9 +73,9 @@ export function initAtmosphere(ctx){
     updateCelestialKey(sun, sunOffset, direction, intensity);
     if(direction.y>0)sun.color.multiply(tmp.copy(moodCol.sun[0]).lerp(warm.set(1,1,1),.25));
     // Open shade sits about two and a half stops under the sun, as it does outdoors: form without black holes.
-    scene.environmentIntensity=(.07+daylight*.36)*(1-intensity*.2);
-    hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#2a3a5c'),night*.85);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
-    hemi.intensity=(.4+daylight*1.25)*(1-intensity*.12);
+    scene.environmentIntensity=(.13+daylight*.3)*(1-intensity*.2);
+    hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#3d5484'),night*.85);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
+    hemi.intensity=(.95+daylight*.7)*(1-intensity*.12);
     if(ctx.renderer)ctx.renderer.toneMappingExposure=baseExposure*moodNow.exposure*(1+night*.3)*(1+intensity*.08);
     if(scene.fog){
       // Aerial perspective: the realm's horizon by day, its warm sunset band at twilight, and in-scattered sunlight

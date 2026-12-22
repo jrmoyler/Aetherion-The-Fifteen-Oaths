@@ -95,6 +95,8 @@ void surfAt(vec3 wp, out vec4 A, out vec4 B){
   A = vec4(s.r, s.g, 0.0, s.b); B = vec4(s.a, 0.0, 0.0, 0.0);
 }
 `;
+// Where a realm's crags (ground/cliff.js) are cut from a stone of their own, its cliffs and stacks are the same stone.
+const CLIFFS = { coast: { rock: [.74, .71, .64], rows: 0, strata: .35 } };
 const PER_REALM = `
 varying vec3 vGroundMask; flat varying float vBtRealm;
 uniform vec4 uBtRock[${N}], uBtTD[${N}]; uniform vec3 uBtTE[${N}], uBtTF[${N}], uBtGlow[${N}]; uniform vec2 uBtTB[${N}];
@@ -114,7 +116,7 @@ export function realmTerrainMaterial(quality = 'high') {
   const material = biomeTerrainMaterial({}), source = material.onBeforeCompile, low = quality === 'low';
   const rock = [], td = [], te = [], tf = [], tb = [], glow = [], colour = new THREE.Color();
   for (const biome of REALM_ORDER) {
-    const d = grounds[biome]?.detail ?? DEFAULTS;
+    const d = { ...(grounds[biome]?.detail ?? DEFAULTS), ...CLIFFS[biome] };
     colour.setRGB(d.rock[0], d.rock[1], d.rock[2], THREE.SRGBColorSpace);
     rock.push(new THREE.Vector4(colour.r, colour.g, colour.b, d.rockLo)); td.push(new THREE.Vector4(d.bump * .4, d.ripple * .12, d.wet, d.rows)); // the noise relief only undulates; ground-layers.js carries the grain
     te.push(new THREE.Vector3(0, d.caustic, d.grain)); tf.push(new THREE.Vector3(d.snow, d.glow, d.strata));
@@ -188,6 +190,8 @@ export function realmTerrainMaterial(quality = 'high') {
  * Reflections (three.js Water, a second render of the scene) run on high quality only, and only while open water is
  * within reach of the viewer; low and medium use the source's own cheap path (scrolling normal map, no extra pass).
  */
+// Waves only break where there is a sea to raise them; a tarn just laps at its bank.
+const SURF = { coast: 1, cliffs: 1, industrial: .5 };
 export function createRealmWater(ctx, { atlas = null, hidden = [] } = {}) {
   const group = new THREE.Group(); group.name = 'Realm water';
   const colour = (v = 0) => ({ value: new THREE.Color(v, v, v) });
@@ -197,7 +201,7 @@ export function createRealmWater(ctx, { atlas = null, hidden = [] } = {}) {
   group.add(sea.mesh, pool.mesh); ctx.scene.add(group);
   // The sea's look follows the viewer from realm to realm.
   const coast = realmWaterLook('coast'), looks = Object.fromEntries(REALM_ORDER.map((biome) => [biome, realmWaterLook(biome) ?? coast]));
-  const current = { color: new THREE.Color(coast.color), distortion: coast.distortion }, target = new THREE.Color(), marshColour = new THREE.Color(realmWaterLook('marsh').color);
+  const current = { color: new THREE.Color(coast.color), distortion: coast.distortion, surf: 1 }, target = new THREE.Color(), marshColour = new THREE.Color(realmWaterLook('marsh').color);
   let probe = 0, seaNear = true, poolNear = false;
   function openWaterNear(x, z) {
     if (heightAt(x, z) < SEA_LEVEL && waterLevelAt(x, z) === SEA_LEVEL) return true;
@@ -210,12 +214,13 @@ export function createRealmWater(ctx, { atlas = null, hidden = [] } = {}) {
   function update(dt, biome, viewer) {
     const look = looks[biome] ?? coast, k = 1 - Math.exp(-dt * 1.2);
     current.color.lerp(target.set(look.color), k); current.distortion += (look.distortion - current.distortion) * k;
+    current.surf += ((SURF[biome] ?? .12) - current.surf) * k;
     shared.uTime.value = ctx.clock?.time ?? shared.uTime.value + dt;
     const { sun, hemi } = ctx.render ?? {}, fog = ctx.scene.fog;
     if (sun) { shared.uSun.value.copy(sun.position).sub(sun.target?.position ?? group.position).normalize(); shared.uSunColour.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); }
     if (fog) { shared.uFog.value.copy(fog.color); shared.uHorizon.value.copy(fog.color); shared.uFogDensity.value = fog.density ?? .0018; }
     if (hemi) shared.uZenith.value.copy(hemi.color).multiplyScalar(hemi.intensity * .42);
-    if (sea.material.uniforms) { sea.material.uniforms.uDeep.value.copy(current.color).multiplyScalar(.8); sea.material.uniforms.uChop.value = .05 + .014 * current.distortion; pool.material.uniforms.uDeep.value.copy(marshColour).multiplyScalar(1.6); }
+    if (sea.material.uniforms) { sea.material.uniforms.uDeep.value.copy(current.color).multiplyScalar(.8); sea.material.uniforms.uSurf.value = current.surf; sea.material.uniforms.uChop.value = .05 + .014 * current.distortion; pool.material.uniforms.uDeep.value.copy(marshColour).multiplyScalar(1.6); }
     if (!viewer) return;
     if ((probe -= dt) <= 0) { probe = .5; poolNear = Math.hypot(viewer.x - MARSH_CENTRE[0], viewer.z - MARSH_CENTRE[1]) < MARSH_RADIUS + 300; seaNear = openWaterNear(viewer.x, viewer.z); }
     // A sheet that nobody can see still costs a reflection of the whole scene. Out of reach, neither is drawn close up;

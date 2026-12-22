@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 import { OATHS, regionAt } from '../../../shared/oaths.js';
 import { BIOMES, sampleTerrain, waterLevelAt } from '../../../shared/terrain.js';
 import { windAt } from '../../../shared/environment.js';
-import { createRealmFlora } from './realmFlora.js';
+import { REALM_COVER, createRealmFlora } from './realmFlora.js';
 import { UNDERSTORY, leaderOffset, plantGeometry } from './realmVegetation.js';
 import { LEADERS, PLANTS } from './vegetation.generated.js';
 
@@ -40,7 +40,11 @@ test('a stand batches into one draw, reuses geometry across cells and disposes i
   let disposed = 0;
   for (const [biome, name] of Object.entries(UNDERSTORY)) {
     assert.equal(flora.chooseCover(biome, 0, .1), 'herb');
-    assert.equal(typeof flora.chooseCover(biome, 0, .8), 'number');
+    // Everything else at a spot is either a plant with a shape of its own or left to the grass (ground/grass.js).
+    for (let pick = .25; pick < 1; pick += .05) {
+      const index = flora.chooseCover(biome, 0, pick);
+      if (index !== null) assert.notEqual(REALM_COVER[biome].kinds[index][0], 'blade', biome);
+    }
     const batch = flora.cover([herb(biome), herb(biome)]);
     assert.equal(batch.children.length, 1);
     const mesh = batch.children[0];
@@ -69,9 +73,11 @@ test('Living Trees gusts interpolate, settle and wrap without a jump', () => {
 
 test('cards, crowns and shadow casters share wind while grass reacts to the player and respects reduced motion', () => {
   const wind = field();
-  const flora = createRealmFlora({ quality: { name: 'high' } }, wind);
-  const tile = flora.tile([{ key: 'forestOak', x: -2, y: 0, z: 31, turn: 1, height: 12 }]);
-  const [trunk, leaf] = tile.near.children;
+  const scene = new Scene(), flora = createRealmFlora({ scene, quality: { name: 'high', shadows: true } }, wind);
+  const stand = flora.plant([{ key: 'forestOak', x: -2, y: 0, z: 31, turn: 1, height: 12 }]);
+  flora.update({ x: 0, y: 0, z: 0 }, false, { x: 0, y: 2, z: 0 });
+  const meshes = []; scene.traverse(o => { if (o.isInstancedMesh) meshes.push(o); });
+  const trunk = meshes.find(m => m.material.name === 'forest-wood-forestOak'), leaves = meshes.filter(m => m.material.name === 'forest-leaf-forestOak');
   const grass = flora.cover([herb('terraces')]).children[0];
   const cover = compile(grass.material).uniforms;
   const wood = compile(trunk.material).uniforms;
@@ -82,14 +88,15 @@ test('cards, crowns and shadow casters share wind while grass reacts to the play
   assert.equal(cover.coverRange, wind.coverRange);
   assert.ok(cover.plantBend.value.length() > wood.plantBend.value.length());
   assert.ok(Math.abs(wood.plantBend.value.x * flow.z - wood.plantBend.value.y * flow.x) < 1e-9);
-  for (const material of [leaf.material, tile.far.children[0].material, leaf.customDepthMaterial, trunk.customDepthMaterial]) {
+  assert.equal(leaves.length, 2, 'a near and a middle crown');
+  for (const material of [...leaves.flatMap(leaf => [leaf.material, leaf.customDepthMaterial]), trunk.customDepthMaterial]) {
     assert.equal(compile(material).uniforms.plantBend, wood.plantBend);
   }
   flora.update(player, true);
   assert.equal(wood.plantBend.value.length(), 0);
   assert.equal(cover.plantBend.value.length(), 0);
   assert.ok(cover.walkerPosition.value.length() > 10000);
-  flora.dispose();
+  stand.remove(); flora.dispose();
 });
 
 test('all fifteen streamed realms grow their stand on dry walkable soil even on low', async () => {

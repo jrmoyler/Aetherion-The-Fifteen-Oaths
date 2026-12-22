@@ -4,6 +4,7 @@ import { computeMetas, makeContext, cityGen, toWorld } from './architecture/gen.
 import { Frame, Builder } from './architecture/builder.js';
 import { matDef, getProtos } from './architecture/kit.js';
 import { architectureMaterial } from './worldMaterials.js';
+import { cliffMaterial } from './ground/cliff.js';
 import { surfaceMaps, familyOf, bannerTexture, fallMaps, lavaMaps } from './architecture/surfaces.js';
 import { emblemPolys } from './architecture/emblems.js';
 
@@ -77,6 +78,9 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     } else if(glow||key.startsWith('glass.')||key.startsWith('crystal.')){
       mat=architectureMaterial(color,{roughness:glow?.6:.08,metalness:.1,envBoost:glow?1:3,macro:.04,wear:0,grime:0});
       if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.42;}
+    } else if(key==='rock.cliff'){
+      const tone=new THREE.Color(color),pale=Math.min(tone.r,tone.g,tone.b)>.7;   // the snow-capped ranges are tinted almost white
+      mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35?'none':'turf'});
     } else {
       const fam=familyOf(key);
       const maps=fam?surfaceMaps(fam[0],fam[1],texSize):null;

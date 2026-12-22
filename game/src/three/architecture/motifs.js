@@ -3,6 +3,7 @@
 // sails...) composed from kit primitives. Shared by the per-oath city styles.
 import { M as Mat, matDef } from './kit.js';
 import { TAU, polar, rot2, stairs, terrace, colBox, banner, catenary, balustrade, arcPts, hangingLanternProto, proto, deckStrip } from './kit.js';
+import { cragGeometry } from './crag.js';
 
 /** Raised terrace spanning x0..x1, z0..z1 with a front staircase (from plaza level y0) at stairX. */
 export function terraceStairs(S, o) {
@@ -216,10 +217,20 @@ export function rockMass(S, mat, x, z, w, h, o = {}) {
     const bx = x + (rand() - 0.5) * w * 0.5, bz = z + (rand() - 0.5) * w * 0.5, ry = rand() * TAU;
     // crag: tapered, faceted frusta stacked with offsets and a slight lean (pyramidal, weathered silhouette)
     let yy = y, rr = Math.max(sw, sd) * 0.55, ox = 0, oz = 0; const tiers = [0.5, 0.32, 0.22]; const seg = 6 + Math.floor(rand() * 3);
+    const envelope = [[0, rr]];
     for (let t = 0; t < tiers.length; t++) {
       const th = (sh + 2) * tiers[t]; const r1 = rr * (0.58 + rand() * 0.14);
-      S.b.cyl(mat, bx + ox, yy, bz + oz, rr, r1, th + 0.3, seg, { ry: ry + t * 0.7, rx: (rand() - 0.5) * 0.08, rz: (rand() - 0.5) * 0.08 });
+      const lean = { ry: ry + t * 0.7, rx: (rand() - 0.5) * 0.08, rz: (rand() - 0.5) * 0.08 };
+      if (S.b.dry) S.b.cyl(mat, bx + ox, yy, bz + oz, rr, r1, th + 0.3, seg, lean);
       yy += th; rr = r1 * (0.92 + rand() * 0.1); ox += (rand() - 0.5) * sw * 0.1; oz += (rand() - 0.5) * sd * 0.1;
+      envelope.push([yy - y, (r1 + rr) / 2]);
+    }
+    if (!S.b.dry) {
+      // The plan stands on the ground under its middle; on a slope or a shore the far side needs a deeper root.
+      let root = 0; for (let k = 0; k < 8; k++) root = Math.max(root, y + 2 - S.gy(bx + Math.sin(k * TAU / 8) * envelope[0][1], bz + Math.cos(k * TAU / 8) * envelope[0][1]));
+      root = Math.min(root, sh * 1.5); if (root > 1) { for (const at of envelope) at[0] += root; envelope.unshift([0, envelope[0][1] * (1 + Math.min(.35, root / sh * .4))]); } else root = 0;
+      const g = cragGeometry(envelope, Math.floor(ry * 1e5) + i, S.qDensity < 0.7 ? 0.6 : 1);
+      S.b.emit(mat, g.P, g.N, g.P.map(() => 0).slice(0, g.P.length / 3 * 2), g.I, bx, y - root, bz, 0, ry, 0);
     }
     // one oriented collider per block: sides block, the (near-flat) top can be stood on
     colBox(S, bx, bz, sw * 0.85, sd * 0.85, ry, y, y + (sh + 2) * 0.55, true);

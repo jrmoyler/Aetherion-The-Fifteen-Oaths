@@ -46,8 +46,11 @@ const FIELDS = {
     const t = .5 + (h - .2) * .3 + (g - .5) * .2; return [h, t * 1.01, t, t * .98, .92];
   },
   rock(u, v) {
-    const wx = (fbm(u, v, 4, 4, 81, 4) - .5) * .2, wy = (fbm(u, v, 4, 4, 82, 4) - .5) * .2, [e, id] = cells(u + wx, v + wy, 4, 6, 83), [e2] = cells(u + wx * .6, v + wy * .6, 11, 13, 84), body = fbm(u + wx * .3, v, 5, 7, 85, 6), h = S(e, 0, .12) * .42 + S(e2, 0, .08) * .16 + body * .55 + id * .16;
-    const lichen = S(fbm(u, v, 7, 7, 86, 4), .58, .7), t = (.24 + body * .5) * (.55 + .45 * S(e, 0, .09)) * (.8 + .2 * S(e2, 0, .06)) + id * .07;
+    // Broken faces stepping against each other, a few deep fractures, and the grain of the stone itself. Cracks come and
+    // go along their length: an unbroken net of them reads as dried mud.
+    const wx = (fbm(u, v, 3, 3, 81, 5) - .5) * .34, wy = (fbm(u, v, 3, 3, 82, 5) - .5) * .34, [e, id] = cells(u + wx, v + wy, 3, 7, 83), [e2, id2] = cells(u + wx * .8, v + wy * .8, 7, 17, 84), body = fbm(u + wx * .3, v, 4, 6, 85, 6), grain = fbm(u, v, 40, 48, 88, 3), here = S(fbm(u, v, 3, 3, 87, 3), .42, .62);
+    const deep = (1 - S(e, 0, .07)) * here, hair = (1 - S(e2, 0, .05)) * (1 - here) * .5, h = id * .3 + id2 * .13 + body * .5 + grain * .1 - deep * .3 - hair * .12;
+    const lichen = S(fbm(u, v, 7, 7, 86, 4), .58, .7), t = (.27 + body * .42 + grain * .14) * (1 - deep * .5) * (1 - hair * .3) + id * .07 + id2 * .05;
     return [h, t * (1 + lichen * .1), t * (1 + lichen * .16), t * (1 - lichen * .08), .86];
   },
   snow(u, v) { const h = fbm(u, v, 3, 4, 91, 5) * .6 + fbm(u, v, 26, 26, 92, 2) * .06, t = .5 + (h - .32) * .14; return [h, t * .985, t, t * 1.02, .62]; },

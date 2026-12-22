@@ -32,7 +32,7 @@ const MATTE = /* glsl */`#include <lights_physical_fragment>
 // and let the sky glitter through. Keep the soft band to a sliver of the cut-out: smooth outlines, closed crowns.
 const EDGE = /* glsl */`
   #ifdef ALPHA_TO_COVERAGE
-    { float soft = min(fwidth(diffuseColor.a), .3); diffuseColor.a = smoothstep(alphaTest - soft, alphaTest + soft * .4, diffuseColor.a); if (diffuseColor.a < .01) discard; }
+    { float soft = clamp(fwidth(diffuseColor.a), .002, .3); diffuseColor.a = smoothstep(alphaTest - soft, alphaTest + soft * .4, diffuseColor.a); if (diffuseColor.a < .01) discard; }
   #else
     if (diffuseColor.a < alphaTest) discard;
   #endif`;
@@ -47,7 +47,7 @@ export function createForest(ctx, motion) {
 
   /** Fade range [in from, in to, out from, out to] in metres from the eye, read by both the vertex and the pools. */
   function fading(material, from, to) {
-    const sway = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? '', range = { value: new THREE.Vector4(from ? from - BLEND : -2, from ? from : -1, to - BLEND, to) };
+    const sway = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? '', range = { value: new THREE.Vector4(from ? from - BLEND : -2, from ? from - BLEND * .5 : -1, to - BLEND * .5, to) };
     material.onBeforeCompile = (shader, renderer) => {
       sway?.call(material, shader, renderer); shader.uniforms.uEye = eye; shader.uniforms.uRange = range;
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
@@ -105,7 +105,7 @@ export function createForest(ctx, motion) {
   }
   const quad = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
   function farMaterial(sp, photos, depth) {
-    const uniforms = { uEye: eye, uNormals: { value: photos?.[1].texture ?? null }, uRange: { value: new THREE.Vector4(midEnd - BLEND, midEnd, 1e6, 2e6) }, uTransmit: { value: new THREE.Vector2(.8, sp.key === 'blossom' ? .15 : 1) } };
+    const uniforms = { uEye: eye, uNormals: { value: photos?.[1].texture ?? null }, uRange: { value: new THREE.Vector4(midEnd - BLEND, midEnd - BLEND * .5, 1e6, 2e6) }, uTransmit: { value: new THREE.Vector2(.8, sp.key === 'blossom' ? .15 : 1) } };
     const m = depth ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: photos?.[0].texture ?? null, alphaTest: .4, side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ name: `forest-far-${sp.key}`, map: photos?.[0].texture ?? null, color: photos ? 0xffffff : 0x4c6240, alphaTest: .34, side: THREE.DoubleSide, roughness: .9, metalness: 0 });
     if (!photos) return m;
@@ -123,7 +123,7 @@ export function createForest(ctx, motion) {
           float turn = fract(atan(own.x, own.y) / 6.2831853 + 1.) * ${VIEWS}.; vCell = vec3(floor(turn), mod(floor(turn) + 1., ${VIEWS}.), smoothstep(.25, .75, fract(turn))); vView = uv; }`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
         varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn; uniform sampler2D uNormals; uniform vec2 uTransmit;
-        vec2 cellUv(float c) { return (vec2(mod(c, 4.), floor(c / 4.)) + clamp(vView, .004, .996)) * vec2(.25, .5); }`)
+        vec2 cellUv(float c) { c = floor(c + .5); return (vec2(mod(c, 4.), floor(c / 4.)) + clamp(vView, .004, .996)) * vec2(.25, .5); }`)
         .replace('#include <map_fragment>', `vec4 photo = mix(texture2D(map, cellUv(vCell.x)), texture2D(map, cellUv(vCell.y)), vCell.z); diffuseColor *= vec4(photo.rgb, min(1., photo.a * 1.25));`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${depth ? '' : DITHER}`).replace('#include <alphatest_fragment>', EDGE)
         .replace('#include <normal_fragment_begin>', `vec3 surface = mix(texture2D(uNormals, cellUv(vCell.x)).xyz, texture2D(uNormals, cellUv(vCell.y)).xyz, vCell.z) * 2. - 1.;

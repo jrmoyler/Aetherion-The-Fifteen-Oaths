@@ -17,7 +17,8 @@ export function cells(u, v, px, py, seed) {
 const S = THREE.MathUtils.smoothstep;
 // u runs around the trunk, v along it. Each returns [height 0..1, tone, warmth].
 const KINDS = {
-  furrowed(u, v) { const w = (fbm(u, v, 4, 3, 1) - .5) * .16, [e, id] = cells(u + w, v, 9, 3, 2), fine = fbm(u, v, 24, 8, 4), h = S(e, .02, .34) * .8 + fine * .3; return [h, .42 + h * .62 + (id - .5) * .14, fine]; },
+  // Long ridges that split and rejoin: the furrows are where two stretched noises cross their middle.
+  furrowed(u, v) { const w = (fbm(u, v, 4, 4, 1) - .5) * .11, cleft = (px, py, seed) => Math.abs(noise(u + w, v + w * .5, px, py, seed) - .5) * 2, a = S(cleft(11, 3, 2), .01, .4), b = S(cleft(15, 5, 6), 0, .3), fine = fbm(u + w, v, 26, 9, 4), h = a * b * .8 + fine * .32; return [h, .4 + h * .56 + (fbm(u, v, 5, 5, 8) - .5) * .22, fine]; },
   plated(u, v) { const w = (fbm(u, v, 5, 5, 11) - .5) * .12, [e, id] = cells(u + w, v + w, 7, 5, 12), flake = fbm(u, v, 14, 22, 14), h = S(e, .015, .13) * (.6 + id * .35) + flake * .18; return [h, .46 + h * .5 + (id - .5) * .2, id]; },
   smooth(u, v) { const h = fbm(u, v, 5, 4, 21) * .3 + fbm(u, v, 9, 26, 22) * .28, spot = S(fbm(u, v, 7, 7, 25), .56, .7); return [h, .72 + h * .4 + spot * .14, spot]; },
   fibrous(u, v) { const w = (fbm(u, v, 3, 3, 31) - .5) * .1, a = Math.abs(noise(u + w, v, 26, 3, 32) - .5) * 2, b = fbm(u + w, v, 40, 5, 33), h = a * .65 + b * .4; return [h, .5 + h * .55, b]; },

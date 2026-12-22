@@ -47,7 +47,7 @@ export async function shot({ oath, eye, look, hour = 15, fov = 53, abs = false, 
     ctx.world.focus(E[0], E[2]); while (ctx.world.stats().pending) await ctx.world.ready(E[0], E[2]);
     atmosphere.setWeather(weather?.[0] ?? 'clear', weather?.[1] ?? 0); atmosphere.setTimeScale(0);
     for (let i = 0; i < 3; i++) ctx.world.update(.1);
-    ctx.clock.time = time; for (let i = 0; i < 50; i++) { atmosphere.setTimeOfDay(hour); atmosphere.update(.25); }
+    ctx.clock.time = time; for (let i = 0; i < 50; i++) { atmosphere.setTimeOfDay(hour); atmosphere.update(.25); } atmosphere.realmSky?.repaint();
   } else ctx.clock.time += step;
   ctx.world.update(step || .001); atmosphere.update(step);
   while (ctx.world.stats().pending) ctx.world.update(0);

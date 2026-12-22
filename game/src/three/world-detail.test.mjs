@@ -1,24 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group, PerspectiveCamera, OrthographicCamera } from 'three';
-import { createCoverCells, detailRanges, updateTreeDetail } from './world-detail.js';
+import { Group, PerspectiveCamera, OrthographicCamera, Scene } from 'three';
+import { createCoverCells, detailRanges } from './world-detail.js';
+import { createForest } from './flora/forest.js';
 import { createTrunkGrid } from './trunk-grid.js';
 
-test('near tree detail stays stable across tile edges and responds to camera FOV', () => {
-  const { trees } = detailRanges('low', new PerspectiveCamera(60));
-  const tile = { near: new Group(), far: new Group(), bounds: [-160, 0, 0, 160] };
-  tile.near.visible = false;
-  updateTreeDetail(tile, trees + 1, 80, trees);
-  assert.equal(tile.far.visible, true);
-  updateTreeDetail(tile, trees - 1, 80, trees);
-  assert.equal(tile.near.visible, true);
-  updateTreeDetail(tile, trees + 1, 80, trees);
-  assert.equal(tile.near.visible, true, 'the exit radius prevents flicker');
-  updateTreeDetail(tile, trees + 19, 80, trees);
-  assert.equal(tile.far.visible, true);
-  assert.ok(detailRanges('low', new PerspectiveCamera(40)).trees > trees);
-  assert.ok(detailRanges('low', new PerspectiveCamera(80)).trees < trees);
-  assert.equal(detailRanges('low', new OrthographicCamera()).trees, trees);
+test('cover range follows the camera FOV and ignores cameras without one', () => {
+  const { cover } = detailRanges('low', new PerspectiveCamera(60));
+  assert.ok(detailRanges('low', new PerspectiveCamera(40)).cover > cover);
+  assert.ok(detailRanges('low', new PerspectiveCamera(80)).cover < cover);
+  assert.equal(detailRanges('low', new OrthographicCamera()).cover, cover);
+});
+
+test('a tree is always drawn at some distance, overlaps only while cross-fading, and leaves with its tile', () => {
+  const motion = { sway: material => material }, scene = new Scene();
+  const forest = createForest({ scene, quality: { name: 'high' } }, motion);
+  const stand = forest.plant([{ key: 'forestOak', x: 0, y: 0, z: 0, height: 17, turn: 0 }]);
+  assert.equal(stand.trunks.length, 1);
+  for (let d = 0; d < 400; d += 4) {
+    forest.view({ x: d, y: 2, z: 0 });
+    const { near, mid, far } = forest.stats(), shown = near + mid + far;
+    assert.ok(shown === 1 || shown === 2, `${shown} versions at ${d} m`);
+    if (d < 20) assert.equal(near, 1);
+    if (d > 160) assert.deepEqual([near, mid, far], [0, 0, 1]);
+  }
+  stand.remove(); forest.view({ x: 0, y: 2, z: 0 });
+  assert.deepEqual(forest.stats(), { near: 0, mid: 0, far: 0 });
+  forest.dispose(); assert.equal(scene.children.length, 0);
 });
 
 test('ground cover only builds nearby cells and reuses batches on reentry', () => {
