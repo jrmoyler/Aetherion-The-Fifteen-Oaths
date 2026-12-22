@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer, preview } from 'vite';
-import { routedWaypoint } from '../src/ui/questNavigation.js';
+import { routedWaypoint, storyHeading } from '../src/ui/questNavigation.js';
 import { createSim } from '../../shared/sim/index.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -267,7 +267,14 @@ try {
       const objective = page.locator('.ae-story-objective:visible');
       assert.match(await objective.innerText(), /The Broken Ward/i);
       await capture(page, `${device}-first-objective`);
+      // The objective turns the camera to the story marker; the journal has its own key and menu button.
       await activate(objective);
+      await page.waitForFunction(heading => {
+        const off = window.__aetherion.actors.orbit.yaw - heading;
+        return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < .05;
+      }, storyHeading(spawn, [spawn.active]), { timeout: actionTimeout });
+      if (touch) await activate(page.getByRole('navigation', { name: 'Game menus' }).getByRole('button', { name: 'Journal' }));
+      else await page.keyboard.press('KeyJ');
       const journal = page.getByRole('dialog', { name: 'Story journal' });
       assert.match(await journal.innerText(), /The Broken Ward/i);
       await activate(journal.getByRole('button', { name: 'Close journal' }));
