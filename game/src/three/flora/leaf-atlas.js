@@ -23,8 +23,8 @@ export function leafPath(g, shape, x, y, a, len) {
 }
 export const nrm = (x, y) => { const k = 1 / Math.hypot(x, y, 1); return `rgb(${Math.round(127.5 + 127.5 * x * k)},${Math.round(127.5 - 127.5 * y * k)},${Math.round(127.5 + 127.5 * k)})`; };
 
-/** One spray inside a CELL square, rooted at the bottom centre and growing up. */
-function paintSpray(g, n, o, r) {
+/** One spray inside a CELL square, rooted at the bottom centre and growing up. Painted in steps of a few leaves. */
+function* paintSpray(g, n, o, r) {
   const hsl = (h, s, l) => `hsl(${h.toFixed(1)},${s.toFixed(1)}%,${l.toFixed(1)}%)`;
   // --- twigs
   const shoots = [];
@@ -53,9 +53,11 @@ function paintSpray(g, n, o, r) {
   // --- leaves, back layer first so the front ones are lighter and lie on top
   if (o.needles) {
     drawTwigs();
+    let painted = 0;
     for (const s of shoots) {
       const count = Math.round(s.len * (o.needleDensity ?? .55));
       for (let i = 0; i < count; i++) {
+        if (++painted % 400 === 0) yield;
         const f = i / count, q = s.pts[Math.min(s.pts.length - 1, Math.floor(f * s.pts.length))], q2 = s.pts[Math.min(s.pts.length - 1, Math.floor(f * s.pts.length) + 1)], u = f * s.pts.length % 1;
         if (o.tuft && f < (s.depth ? .45 : .62)) continue;
         const x = q[0] + (q2[0] - q[0]) * u, y = q[1] + (q2[1] - q[1]) * u, side = i % 2 ? 1 : -1;
@@ -82,7 +84,9 @@ function paintSpray(g, n, o, r) {
     }
   }
   leaves.sort((a, b) => a.z - b.z);
+  let painted = 0;
   for (const f of leaves) {
+    if (++painted % 40 === 0) yield;
     const petiole = f.len * .14, x = f.x + Math.cos(f.a) * petiole, y = f.y + Math.sin(f.a) * petiole, turned = r();
     const h = o.h[0] + r() * o.h[1], s = o.s * (.85 + r() * .3), l = (o.l[0] + (o.l[1] - o.l[0]) * f.z) * (.9 + r() * .2);
     // A soft contact shadow under each leaf separates the layers of the spray.
@@ -109,7 +113,7 @@ function paintSpray(g, n, o, r) {
   }
 }
 /** A whole pinnate palm frond: rachis with leaflets that hang and split toward the tip. */
-function paintFrond(g, n, o, r) {
+function* paintFrond(g, n, o, r) {
   const cx = CELL / 2, y0 = CELL - 2, len = CELL * .97;
   for (let i = 0; i < 88; i++) {
     const f = .1 + .9 * i / 88, y = y0 - len * f, reach = CELL * .46 * Math.pow(Math.sin(Math.PI * Math.min(1, .16 + f * .84)), .55) * (.86 + r() * .2);
@@ -148,24 +152,28 @@ export const FOLIAGE = {
 };
 
 const cache = new Map();
-/** { map, normalMap } for a foliage kind, cached for the session. */
-export function leafAtlas(kind, size = 1024) {
+/** { map, normalMap } for a foliage kind, cached for the session and painted one spray per step. */
+export function* paintingLeaves(kind, size = 1024) {
   const key = `${kind}:${size}`; if (cache.has(key)) return cache.get(key);
   const o = FOLIAGE[kind], sheets = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = CELL * 2; return c.getContext('2d', { willReadFrequently: true }); });
   sheets[1].fillStyle = 'rgb(128,128,255)'; sheets[1].fillRect(0, 0, CELL * 2, CELL * 2);
   for (let i = 0; i < 4; i++) {
     for (const g of sheets) { g.save(); g.translate(i % 2 * CELL, (i >> 1) * CELL); g.beginPath(); g.rect(1, 1, CELL - 2, CELL - 2); g.clip(); }
-    (o.frond ? paintFrond : paintSpray)(sheets[0], sheets[1], o, rng(811 + i * 97 + kind.length * 13));
+    yield* (o.frond ? paintFrond : paintSpray)(sheets[0], sheets[1], o, rng(811 + i * 97 + kind.length * 13));
     for (const g of sheets) g.restore();
+    yield;
   }
   // Colour under transparent texels: without it mipmaps fringe every leaf with black.
   const image = sheets[0].getImageData(0, 0, CELL * 2, CELL * 2), d = image.data; let R = 0, G = 0, B = 0, N = 0;
   for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) { R += d[i]; G += d[i + 1]; B += d[i + 2]; N++; }
   R /= N; G /= N; B /= N;
+  yield;
   const data = new Uint8Array(d.length);
   for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; data[i] = d[i] * a + R * (1 - a); data[i + 1] = d[i + 1] * a + G * (1 - a); data[i + 2] = d[i + 2] * a + B * (1 - a); data[i + 3] = d[i + 3]; }
   const flip = (src, w) => { const out = new Uint8Array(src.length), row = w * 4; for (let y = 0; y < w; y++) out.set(src.subarray(y * row, y * row + row), (w - 1 - y) * row); return out; };
   const texture = (bytes, space) => { const t = new THREE.DataTexture(flip(bytes, CELL * 2), CELL * 2, CELL * 2); t.colorSpace = space; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
-  const made = { map: texture(data, THREE.SRGBColorSpace), normalMap: texture(new Uint8Array(sheets[1].getImageData(0, 0, CELL * 2, CELL * 2).data.buffer), THREE.NoColorSpace), canvas: sheets[0].canvas, frond: Boolean(o.frond), mean: [R / 255, G / 255, B / 255] };
+  const map = texture(data, THREE.SRGBColorSpace);
+  yield;
+  const made = { map, normalMap: texture(new Uint8Array(sheets[1].getImageData(0, 0, CELL * 2, CELL * 2).data.buffer), THREE.NoColorSpace), canvas: sheets[0].canvas, frond: Boolean(o.frond), mean: [R / 255, G / 255, B / 255] };
   cache.set(key, made); return made;
 }

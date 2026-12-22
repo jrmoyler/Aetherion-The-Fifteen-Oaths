@@ -81,7 +81,9 @@ export function createRealmFlora(ctx, wind) {
       return geometry;
     }
     const [kind, options] = REALM_COVER[biome].kinds[index], seed = 700 + index * 31 + biome.length * 7;
-    const lowOptions = low && (kind === 'blade' || kind === 'tussock') ? { ...options, blades: Math.ceil(options.blades * .6), seg: 2 } : options;
+    // Without multisampling a stem thinner than a pixel breaks into dots: fewer pixels, stouter reeds.
+    const thick = (low || medium) && options.w < .02 ? { w: options.w * 2.2 } : null;
+    const lowOptions = low && (kind === 'blade' || kind === 'tussock') ? { ...options, blades: Math.ceil(options.blades * .6), seg: 2, ...thick } : { ...options, ...thick };
     const geometry = kind === 'blade' || kind === 'tussock' ? bladeClump({ ...lowOptions, seed }) : kind === 'fern' ? fernPlant(seed, options) : papyrusClump(seed);
     coverCache.set(key, geometry); return geometry;
   }
@@ -104,6 +106,8 @@ export function createRealmFlora(ctx, wind) {
     update(target, reduced, eye) { motion.update(target, reduced); forest.view(eye ?? target); },
     /** Stand one tile's trees: a list of { key, x, y, z, height, turn, colour }, height in metres. */
     plant: (plants) => forest.plant(plants),
+    /** Grow the species these plants need, a step at a time (yield* it before `plant`). */
+    prepare: (plants) => forest.prepare(new Set(plants.map((plant) => plant.key))),
     /** Choose a species for a realm from a 0..1 roll. Returns { key, height } or null when the realm grows nothing. */
     choose(biome, roll) {
       const list = REALM_SPECIES[biome]; if (!list) return null;

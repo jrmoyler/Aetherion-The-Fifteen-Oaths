@@ -6,8 +6,8 @@
 // Neighbouring ranges overlap by a few metres and trade pixels through a dither, so no tree ever pops.
 import * as THREE from 'three';
 import { growTree } from './tree-forms.js';
-import { leafAtlas, FOLIAGE } from './leaf-atlas.js';
-import { barkMaps } from './bark.js';
+import { paintingLeaves, FOLIAGE } from './leaf-atlas.js';
+import { paintingBark } from './bark.js';
 
 const RANGE = { low: [0, 48], medium: [24, 82], high: [38, 125], ultra: [55, 170] }, BLEND = 7, VIEWS = 8;
 // Boughs that carry snow: the taiga's conifers stand in nothing else.
@@ -94,15 +94,16 @@ export function createForest(ctx, motion) {
   }
 
   /** Photograph the tree from eight sides: colour in one texture, surface direction in the other. */
-  function photograph(sp, tree) {
+  function* photograph(sp, tree) {
     const renderer = ctx.renderer, size = low ? 128 : 256, targets = [0, 1].map((i) => { const t = new THREE.WebGLRenderTarget(size * 4, size * 2, { depthBuffer: true, samples: 4 }); t.texture.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.anisotropy = 4; return t; });
     const half = tree.S / 2, H = tree.H, camera = new THREE.OrthographicCamera(-half, half, H, 0, .1, tree.S * 4), stage = new THREE.Scene();
     const pass = (map, color, cut, normals) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { map: { value: map }, tint: { value: new THREE.Color(color) }, cut: { value: cut } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN, vC, vAt; void main(){ vUv = uv; vN = normal; vC = color; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float cut; varying vec2 vUv; varying vec3 vN, vC, vAt; ${SNOW} void main(){ vec4 t = texture2D(map, vUv); if (t.a * 1.25 < cut) discard; ${normals ? 'gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.);' : `gl_FragColor = vec4(${cut && SNOWY.test(sp.key) ? 'snowed(t.rgb * tint * vC, vAt, vC.g)' : 't.rgb * tint * vC'}, 1.);`} }` });
+    for (const [n, target] of targets.entries()) {
+    yield;
     const save = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new THREE.Color()), auto: renderer.autoClear, shadow: renderer.shadowMap.autoUpdate };
     renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
-    targets.forEach((target, n) => {
       const wood = new THREE.Mesh(tree.near.wood, pass(sp.bark.map, sp.form.wood, 0, n)), leaf = new THREE.Mesh(tree.near.leaf, pass(sp.atlas.map, 0xffffff, .42, n)); stage.clear(); stage.add(wood, leaf);
       renderer.setRenderTarget(target); renderer.setClearColor(0x000000, 0); target.viewport.set(0, 0, size * 4, size * 2); renderer.setRenderTarget(target); renderer.clear();
       for (let v = 0; v < VIEWS; v++) {
@@ -110,8 +111,8 @@ export function createForest(ctx, motion) {
         target.viewport.set(v % 4 * size, (v >> 2) * size, size, size); target.scissor.copy(target.viewport); target.scissorTest = true; renderer.setRenderTarget(target); renderer.render(stage, camera);
       }
       target.scissorTest = false; wood.material.dispose(); leaf.material.dispose();
-    });
     renderer.setRenderTarget(save.target); renderer.setClearColor(save.colour, save.alpha); renderer.autoClear = save.auto; renderer.shadowMap.autoUpdate = save.shadow;
+    }
     return targets;
   }
   const quad = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
@@ -160,23 +161,28 @@ export function createForest(ctx, motion) {
     return p;
   }
 
-  function species(key) {
-    if (kinds.has(key)) return kinds.get(key);
+  function* making(key) {
     let sp = null;
     try {
       const tree = growTree(key); if (!tree) throw new Error('no recipe');
-      const form = tree.form; sp = { key, form, height: tree.H, spread: tree.S, trunk: tree.trunk, needle: Boolean(FOLIAGE[form.leaf].needles), atlas: canPaint ? leafAtlas(form.leaf) : null, bark: canPaint ? barkMaps(form.bark) : null, parts: [], resources: [] };
+      const form = tree.form; yield;
+      const atlas = canPaint ? yield* paintingLeaves(form.leaf) : null, bark = canPaint ? yield* paintingBark(form.bark) : null;
+      sp = { key, form, height: tree.H, spread: tree.S, trunk: tree.trunk, needle: Boolean(FOLIAGE[form.leaf].needles), atlas, bark, parts: [], resources: [] };
       const add = (tint, geometry, kind, from, to, cast) => {
         const m = kind === 'leaf' ? leafMaterial(`forest-leaf-${key}`, sp, tree.H) : motion.sway(new THREE.MeshStandardMaterial({ name: `forest-wood-${key}`, map: sp.bark?.map ?? null, normalMap: sp.bark?.normalMap ?? null, color: tint, vertexColors: true, roughness: .93, metalness: 0 }), key, tree.H, 'wood');
         fading(m, from, to); const p = pool(geometry, m, cast ? depthMaterial(m, sp, tree.H, kind) : null, cast); sp.parts.push({ pool: p, from: from ? from - BLEND : -1, to }); sp.resources.push(m, geometry, ...(p.depth ? [p.depth] : []));
       };
       if (nearEnd) { add(form.wood, tree.near.wood, 'wood', 0, nearEnd, shadows); add(0, tree.near.leaf, 'leaf', 0, nearEnd, shadows); }
       add(form.wood, tree.mid.wood, 'wood', nearEnd, midEnd, shadows); add(0, tree.mid.leaf, 'leaf', nearEnd, midEnd, shadows);
-      const photos = canPaint && ctx.renderer ? photograph(sp, tree) : null, m = farMaterial(sp, photos, false), d = shadows && photos ? farMaterial(sp, photos, true) : null;
+      const photos = canPaint && ctx.renderer ? yield* photograph(sp, tree) : null, m = farMaterial(sp, photos, false), d = shadows && photos ? farMaterial(sp, photos, true) : null;
       sp.photos = photos; sp.far = pool(quad, m, d, Boolean(d)); sp.parts.push({ pool: sp.far, from: midEnd - BLEND, to: Infinity, card: true }); sp.resources.push(m, ...(d ? [d] : []), ...(photos ?? []));
     } catch (error) { console.warn('[forest] species unavailable', key, error); sp = null; }
-    kinds.set(key, sp); return sp;
+    kinds.set(key, sp); underway.delete(key);
   }
+  // A species is grown, painted and photographed once, in steps. Whoever asks first starts it; anyone may finish it.
+  const underway = new Map();
+  function step(key) { let work = underway.get(key); if (!work) underway.set(key, work = making(key)); work.next(); }
+  function species(key) { while (!kinds.has(key)) step(key); return kinds.get(key); }
 
   const last = new THREE.Vector3(1e9, 0, 0); let stale = true;
   function sort() {
@@ -194,6 +200,8 @@ export function createForest(ctx, motion) {
   }
   return {
     species, root,
+    /** Make every species a tile is about to plant, one short step per call. */
+    *prepare(keys) { for (const key of keys) while (!kinds.has(key)) { step(key); yield; } },
     /** Plant a tile. Returns { trunks: [x, z, radius][], remove() }. */
     plant(list) {
       const stand = [], trunks = [];

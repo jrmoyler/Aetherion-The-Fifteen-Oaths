@@ -88,6 +88,7 @@ export function makeContext(m, dry, env) {
   S.anim = (fn) => { if (!dry) S.anims.push(fn); };
   /** QA landmarks (world space) for walkway tests: S.qaMark('viaduct', [[x,y,z],...]) in frame coords. */
   S.qa = {};
+  S.carving = [];
   S.qaMark = (kind, pts) => { if (dry) return; (S.qa[kind] ??= []).push(pts.map(([x, y, z]) => { const [wx, wz] = S.world(x, z); return [+wx.toFixed(2), +(Y + F.oy + y).toFixed(2), +wz.toFixed(2)]; })); };
   /** Separate animated mesh: build(fn(builder)) around a pivot; update(node, t) animates it. */
   S.animMesh = (name, x, y, z, ry, build, update) => { if (!dry && env.animMesh) env.animMesh(S, name, x, y, z, ry, build, update); };
@@ -113,6 +114,7 @@ export function* cityGen(S) {
   yield;
   shrine(S, 0, st.shrineZ ?? 31, st.shrine || {});
   placeNpcs(S);
+  for (const carve of S.carving.splice(0)) { yield; carve(); }
 }
 
 function rimFurniture(S) {

@@ -127,9 +127,9 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     for (const id of new Set([...S.b.buckets.keys(), ...S.d.buckets.keys()])) {
       if (!cache.has(id)) { material(id); yield; }
     }
-    const main = S.b.build(city, m.id + ':structure', material);
+    const main = yield* S.b.building(city, m.id + ':structure', material);
     yield;
-    const detail = S.d.build(city, m.id + ':detail', material);
+    const detail = yield* S.d.building(city, m.id + ':detail', material);
     yield;
     detail.push(...S.inst.build(city, m.id, getProtos(), material));
     m.detail = detail.map(p => p.mesh);

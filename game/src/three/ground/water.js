@@ -102,6 +102,9 @@ void main() {
   // --- mirror: a rough surface seen at a slant never reaches the full Fresnel, and smears what it shows up and down
   float F = .02 + .98 * pow(1. - facing, 5. * exp(-2.69 * rough)) / (1. + 22.7 * pow(rough, 1.5)); vec2 along = normalize(V.xz + 1e-5);
   float smear = max(rough * 1.1, .012); vec3 sky = mirrored(slope, V) * .4 + mirrored(slope + along * smear, V) * .3 + mirrored(slope - along * smear, V) * .3;
+  #ifndef MIRROR
+    sky *= mix(.42, 1., smoothstep(.3, 1., lee)); // no mirror to see them in: high banks still shade the water between them
+  #endif
   vec3 H = normalize(V + uSun); float nh = clamp(dot(N, H), .001, 1.), s2 = rough * rough * .5 + .0011, tan2 = (1. - nh * nh) / (nh * nh);
   vec3 glitter = uSunColour * min(exp(-tan2 / (2. * s2)) / (12.566 * s2 * nh * nh * nh * nh) * (.02 + .98 * pow(1. - clamp(dot(V, H), 0., 1.), 5.)) * smoothstep(0., .08, uSun.y) / max(.25, facing), 9.);
   #ifdef MIRROR

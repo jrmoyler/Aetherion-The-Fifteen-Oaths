@@ -238,8 +238,12 @@ export function rockMass(S, mat, x, z, w, h, o = {}) {
       // The plan stands on the ground under its middle; on a slope or a shore the far side needs a deeper root.
       let root = 0; for (let k = 0; k < 8; k++) root = Math.max(root, y + 2 - S.gy(bx + Math.sin(k * TAU / 8) * envelope[0][1], bz + Math.cos(k * TAU / 8) * envelope[0][1]));
       root = Math.min(root, sh * 1.5); if (root > 1) { for (const at of envelope) at[0] += root; envelope.unshift([0, envelope[0][1] * (1 + Math.min(.16, root / sh * .3))]); } else root = 0;
-      const g = cragGeometry(envelope, Math.floor(ry * 1e5) + i, S.qDensity < 0.7 ? 0.6 : 1);
-      S.b.emit(mat, g.P, g.N, g.P.map(() => 0).slice(0, g.P.length / 3 * 2), g.I, bx, y - root, bz, 0, ry, 0);
+      // Everything random is drawn by now, so the sculpting itself can wait: `cityGen` carves one rock per step.
+      const { ox: fx, oy: fy, oz: fz, yaw } = S.F, id = Math.floor(ry * 1e5) + i;
+      S.carving.push(() => {
+        const g = cragGeometry(envelope, id, S.qDensity < 0.7 ? 0.6 : 1), F = S.F; F.push(); Object.assign(F, { ox: fx, oy: fy, oz: fz, yaw, c: Math.cos(yaw), s: Math.sin(yaw) });
+        S.b.emit(mat, g.P, g.N, new Array(g.P.length / 3 * 2).fill(0), g.I, bx, y - root, bz, 0, ry, 0); F.pop();
+      });
     }
     // one oriented collider per block: sides block, the (near-flat) top can be stood on
     colBox(S, bx, bz, sw * 0.85, sd * 0.85, ry, y, y + (sh + 2) * 0.55, true);

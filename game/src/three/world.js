@@ -183,6 +183,7 @@ export async function initWorld(ctx){
     yield;
     const stands=outcrops.build(crags);group.add(stands);rocks.push(...blocks);
     group.add(flora.boulders(rocks));
+    yield* flora.prepare(plants);
     const {trunks: footprints, remove: fell}=flora.plant(plants);
     group.userData.trunks=footprints;
     details.build(ix,iz,TILE,group);

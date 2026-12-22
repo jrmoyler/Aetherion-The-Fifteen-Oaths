@@ -29,10 +29,12 @@ const KINDS = {
   birch(u, v) { const lent = S(noise(u, v, 5, 46, 41) * noise(u, v, 9, 40, 42), .42, .56), scar = S(fbm(u, v, 3, 4, 43, 3), .66, .75), peel = fbm(u, v, 6, 18, 44); return [.7 - lent * .4 - scar * .6 + peel * .1, (.86 + peel * .16) * (1 - lent * .62) * (1 - scar * .78), peel * .4]; },
   palm(u, v) { const n = (fbm(u, v, 6, 6, 51) - .5) * .06, ring = ((v + n) * 9) % 1, h = S(ring, 0, .16) * (1 - ring * .55) + fbm(u, v, 30, 9, 52) * .25; return [h, .46 + h * .56, ring]; },
 };
-export function barkMaps(kind) {
+/** Paints a bark a few rows per step, so a new species never holds up a frame. Returns { map, normalMap }. */
+export function* paintingBark(kind) {
   if (cache.has(kind)) return cache.get(kind);
   const height = new Float32Array(N * N), map = new Uint8Array(N * N * 4), normal = new Uint8Array(N * N * 4), depth = { smooth: 2.2, birch: 2.4, palm: 5, furrowed: 5.5 }[kind] ?? 7;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, [h, tone, warm] = KINDS[kind](x / N, y / N), t = Math.min(1.12, tone); height[i] = h; map.set([225 * t * (.96 + warm * .06), 225 * t, 225 * t * (1.02 - warm * .1), 255].map((c) => Math.min(255, c)), i * 4); }
+  for (let y = 0; y < N; y++) { if (y % 12 === 11) yield; for (let x = 0; x < N; x++) { const i = y * N + x, [h, tone, warm] = KINDS[kind](x / N, y / N), t = Math.min(1.12, tone); height[i] = h; map.set([225 * t * (.96 + warm * .06), 225 * t, 225 * t * (1.02 - warm * .1), 255].map((c) => Math.min(255, c)), i * 4); } }
+  yield;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const at = (a, b) => height[(b + N) % N * N + (a + N) % N], dx = (at(x - 1, y) - at(x + 1, y)) * depth, dy = (at(x, y - 1) - at(x, y + 1)) * depth, k = 1 / Math.hypot(dx, dy, 1); normal.set([127.5 + 127.5 * dx * k, 127.5 + 127.5 * dy * k, 127.5 + 127.5 * k, 255], (y * N + x) * 4); }
   const texture = (data, space) => { const t = new THREE.DataTexture(data, N, N); t.colorSpace = space; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
   const made = { map: texture(map, THREE.SRGBColorSpace), normalMap: texture(normal, THREE.NoColorSpace) }; cache.set(kind, made); return made;
