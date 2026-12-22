@@ -67,7 +67,7 @@
 .ae-tab-num { font-variant-numeric: lining-nums tabular-nums; font-size: .82em; color: var(--gold); letter-spacing: .06em; min-width: 1.6em; }
 
 .ae-x { margin-left: 8px; width: 30px; height: 30px; display: grid; place-items: center; background: transparent; border: 1px solid var(--rule); cursor: pointer; font-size: 24px; line-height: 1; color: var(--text-2); }
-.ae-x > * { font-size: 26px; line-height: 1; }
+#ui .ae-x > * { font: 300 28px/1 var(--sans); margin: 0; padding: 0; }
 .ae-x:hover { color: var(--text); border-color: var(--rule-2); }
 
 .ae-btn {
@@ -892,3 +892,9 @@
   #ui:not(.is-touch) .ae-chat__open { padding-inline: 7px; }
   #ui:not(.is-touch) .ae-chat__open span { display: none; }
 }
+
+/* An empty equipment slot shows the shape of what belongs there. */
+#ui .ae-paperdoll .ae-eq[data-empty]::before { content:''; position:absolute; inset:5px 5px 14px; background:var(--shape) center / contain no-repeat; filter:grayscale(1) brightness(1.5) contrast(.8); mix-blend-mode:screen; opacity:.34; pointer-events:none; }
+/* The place name sits over sky, snow and lit stone alike, so it carries its own shade. */
+#ui .ae-region-chip { background:linear-gradient(90deg, transparent, rgba(5,8,14,.66) 22%, rgba(5,8,14,.66) 78%, transparent); }
+#ui .ae-seg button { text-transform:capitalize; }

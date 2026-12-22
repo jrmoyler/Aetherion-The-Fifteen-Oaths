@@ -13,6 +13,8 @@ import { biomeLabel } from './create.js';
 const LEFT = [['head', 'Head'], ['chest', 'Chest'], ['hands', 'Hands']];
 const RIGHT = [['legs', 'Legs'], ['feet', 'Feet'], ['trinket', 'Trinket']];
 const WEAP = [['weapon', 'Weapon']];
+/** The forged piece whose outline stands in an empty slot. */
+const SHAPES = { Head: 'armor-helmet-01', Chest: 'armor-chest-01', Hands: 'armor-glove-01', Legs: 'armor-legs-01', Feet: 'armor-boot-01', Trinket: 'armor-accessory-01' };
 const BAG_SLOTS = 30;
 /** The simulation keeps chances as fractions; older saves sent whole percentages. */
 export const percent = (value, base) => `${Math.round((value ?? base / 100) * (value > 1 ? 1 : 100))}%`;
@@ -69,6 +71,7 @@ export function createCharPanel(ui) {
     const r = item ? rarityOf(item.rarity) : null;
     const el = h('div', { class: `ae-eq${item ? ' has-item' : ''}`, tabindex: item ? '0' : '-1', style: r ? `--rc:${r.color}` : '', 'aria-label': item ? item.name : `${label} (empty)`,
       html: item ? itemIcon(item, label) : '' });
+    if (!item && SHAPES[label]) { el.dataset.empty = ''; el.style.setProperty('--shape', `url("${new URL(`./assets/arsenal/previews/${SHAPES[label]}.webp`, document.baseURI)}")`); }
     el.append(h('span', { class: 'lbl' }, label));
     if (item && (item.qty ?? 1) > 1) el.append(h('span', { class: 'qty ae-num' }, item.qty));
     if (item) {

@@ -26,6 +26,23 @@ function capBloomInput(bloom, ceiling) {
   m.needsUpdate = true;
 }
 
+// The filmic curve bleaches any colour far over white: a stack of additive fire or lightning became one white blob.
+// Highlights are first rolled off by their strongest channel, all three together, so the core stays the spell's colour.
+export const HIGHLIGHT_KNEE = 0.95, HIGHLIGHT_LIMIT = 1.8;
+export function keepHighlightHue(output) {
+  output.material.fragmentShader = output.material.fragmentShader.replace('gl_FragColor = texture2D( tDiffuse, vUv );',
+    `gl_FragColor = texture2D( tDiffuse, vUv );
+			float peak = max( gl_FragColor.r, max( gl_FragColor.g, gl_FragColor.b ) );
+			if ( peak > ${HIGHLIGHT_KNEE} ) {
+				const float room = ${(HIGHLIGHT_LIMIT - HIGHLIGHT_KNEE).toFixed(3)};
+				float top = ${HIGHLIGHT_KNEE} + room * ( 1.0 - exp( ( ${HIGHLIGHT_KNEE} - peak ) / room ) );
+				// The curve mixes the channels a little; the hotter the core, the more of its own colour it is given back.
+				vec3 hue = gl_FragColor.rgb / peak;
+				gl_FragColor.rgb = top * pow( hue, vec3( 1.0 + 0.9 * smoothstep( ${HIGHLIGHT_KNEE}, 3.0, peak ) ) );
+			}`);
+  output.material.needsUpdate = true;
+}
+
 export function createPostprocessing(renderer, scene, camera, quality) {
   const depthTarget = new WebGLRenderTarget(2, 2);
   depthTarget.texture.generateMipmaps = false;
@@ -70,6 +87,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     }
     output = new OutputPass();
     if (bloom) capBloomInput(bloom, BLOOM_INPUT_CEILING);
+    if (output) keepHighlightHue(output);
     // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
     for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa].filter(Boolean)) composer.addPass(pass);
   }

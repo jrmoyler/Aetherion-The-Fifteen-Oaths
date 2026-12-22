@@ -149,6 +149,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       drop(); anchor.rotation.y = .12; decorate(o);
       body = factory.createGltf(gltf, { oath, cls, kind: 'player' }, anchor);
       installAnimGraph(body, gltf, { kind: 'player', identity: `${oath}-${cls}`, quality: 'high', ground: () => 0 });
+      if (dress) status.textContent = '';
       if (dress) { const made = body, off = await dress(body, selection, anchor); if (!active || request !== version || body !== made) { if (body === made) undress = off; else off?.(); return; } undress = off; }
       anchor.traverse((node) => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
       stature = Math.max(1.5, body.height); camera.position.set(.3, stature * .56, 4.4); controls.target.set(0, stature * .5, 0); resize();

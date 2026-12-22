@@ -1,5 +1,6 @@
 import { reliefAsset } from './reliefAsset.js';
 import { abilityChunks } from './abilityChunks.js';
+import { burstForm } from './burstForm.js';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
@@ -12,14 +13,14 @@ export default defineConfig({
   build: { rollupOptions: { output: { onlyExplicitManualChunks: true, manualChunks: abilityChunks }, input: { game: fileURLToPath(new URL('./index.html', import.meta.url)), review: fileURLToPath(new URL('./review.html', import.meta.url)) } }, target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 3500, assetsInlineLimit: 0 },
   worker: { format: "es", plugins: () => [reliefAsset()] },
   plugins: [
-    reliefAsset(true),
+    reliefAsset(true), burstForm(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
       manifest: false, // public/manifest.webmanifest is authored by hand (ui owner)
       workbox: {
         globPatterns: [
-          '**/*.{js,css,html,webmanifest,woff2}', 'icons/*.png', 'ui/*.webp',
+          '**/*.{js,css,html,webmanifest,woff2}', 'icons/*.png', 'ui/*.webp', 'ui/realm/*.webp',
           'assets/**/manifest.json', 'assets/*.hdr', 'textures/**/*.{png,jpg,jpeg,webp}',
           // The renderer loads these summon rigs before the title screen becomes interactive.
           'assets/ability-source/{handcast,casting}/models/*.glb',
