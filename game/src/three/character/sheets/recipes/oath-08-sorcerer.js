@@ -37,7 +37,7 @@ export default {
     { use: 'b.tanks', r: .088, spread: 1.14, lift: .045 },
     { use: 'b.guard', limb: 'arm', from: 1.12, to: 1.92, arc: 180, off: .008, thick: .008, flare: .02, color: 'brass', mat: 'brass', trim: 'brassDark', trimMat: 'brass', trimWidth: .008 },
     { use: 'gloveCuff', color: 'glove', from: 1.88, to: 2.05, off: .007 },
-    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .4, fringe: .2, combed: false, edge: 46, knot: { at: [0, -.08, -.5], radius: .16, kind: 'coil' }, tendrils: [[62, .2, .3, .02, .01], [-62, .2, .3, .02, .01], [36, .26, .14, .02, .03], [-82, .1, .2, .02]] },
+    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .4, fringe: .2, combed: false, edge: 46, knot: { at: [0, -.08, -.5], radius: .16, kind: 'coil' }, tendrils: [[40, .24, .6, .008], [-40, .24, .66, .008], [66, .18, .5, .012], [-66, .18, .46, .012], [84, .1, .36, .012], [-84, .1, .4, .012]] },
     { use: 'b.skullCap', color: 'cap', front: .27, side: .1, nape: .02, off: .042, seams: 2, seam: 'gold', band: 'cap' },
     { use: 'hands', glove: 'glove' },
   ],

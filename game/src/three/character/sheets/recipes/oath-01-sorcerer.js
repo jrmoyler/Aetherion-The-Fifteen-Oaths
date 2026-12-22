@@ -32,6 +32,6 @@ export default {
     { use: 'gloveCuff', from: 1.84, to: 2.05, off: .02, strap: 'leather' },
     { use: 'hands', glove: 'glove', scale: 1.12 },
     { use: 'boots', top: 1.8, toeCap: 'bootPlate', heelPlate: 'bootPlate', cuff: 'bootPlate', straps: 2, bulk: 1.3, soleHeight: .034 },
-    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .27, wave: .035, fringe: .33, count: 70, knot: { at: [0, .52, -.18], radius: .14, kind: 'messy', tie: 'tie' }, tendrilWidth: .04, tendrils: [[58, .22, .34, .03, 0], [-58, .22, .36, .03, 0], [36, .31, .2, .03, .02], [-34, .31, .22, .03, .02], [84, .1, .26, .03], [-84, .1, .26, .03], [150, -.12, .2, .025], [-150, -.12, .2, .025]] },
+    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .4, wave: .012, volume: .055, drape: .7, fringe: .33, count: 64, knot: { at: [0, .5, -.3], radius: .19, kind: 'messy', tie: 'tie' }, tendrils: [[16, .35, .6, .022], [-18, .35, .66, .022], [70, .18, .5, .025], [-70, .18, .54, .025], [84, .08, .4, .025], [-84, .08, .4, .025], [150, -.12, .25, .02], [-150, -.12, .25, .02]] },
   ],
 };

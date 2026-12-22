@@ -45,7 +45,7 @@ export default {
     { use: 'b.studs', on: 'trunk', at: [[['belt', .02], 180], [['chest', .0], 44], [['chest', .0], -44]], r: .016, off: .04, color: 'ember', rim: 'bark', rimMat: 'bark', oval: 1.3 },
     { use: 'band', limb: 'arm', at: 1.9, width: .016, off: .004, thick: .005, color: 'straw', mat: 'cloth' },
     { use: 'b.basket', at: ['chest', .07], height: .52, top: .235, bottom: .12, out: .17, grow: .24 },
-    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .5, fringe: .35, temple: .03, count: 56, knot: { at: [0, .02, -.5], radius: .14, kind: 'coil', tie: 'tie' }, tendrils: [[72, .15, .16], [-72, .15, .16]] },
+    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .5, volume: .05, drape: 1, fringe: .33, edge: 34, count: 46, knot: { at: [0, .02, -.52], radius: .17, kind: 'coil', tie: 'tie' }, tendrils: [[66, .2, .55], [-66, .2, .5]] },
     { use: 'hands' },
   ],
 };

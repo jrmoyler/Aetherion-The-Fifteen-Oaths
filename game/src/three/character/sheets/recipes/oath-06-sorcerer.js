@@ -36,6 +36,6 @@ export default {
     { use: 'b.pipeCarrier', at: 64, length: .25 },
     { use: 'b.resonator', height: .17 },
     { use: 'hands' },
-    { use: 'hair', style: 'updo', color: 'hair', streak: 'hairGrey', grey: .3, fringe: .38, temple: .07, count: 60, knot: { at: [0, .56, -.1], radius: .09, kind: 'coil' }, tendrils: [[78, .13, .2], [-78, .13, .2], [150, -.14, .16], [-150, -.14, .16]], beard: { style: 'goatee', length: .13, moustache: .06, width: .07 } },
+    { use: 'hair', style: 'updo', color: 'hair', streak: 'hairGrey', grey: .3, volume: .045, fringe: .36, temple: .05, count: 60, knot: { at: [0, .55, -.2], radius: .13, kind: 'coil' }, tendrils: [[64, .22, .5], [-64, .22, .55], [82, .1, .4], [-82, .1, .36], [150, -.14, .24], [-150, -.14, .24]], beard: { style: 'goatee', length: .13, moustache: .06, width: .07 } },
   ],
 };

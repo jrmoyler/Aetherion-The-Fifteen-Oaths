@@ -76,7 +76,8 @@ const DETAIL = /* glsl */`
       float s_ = across * bunch + csNoise(vec3(own * 7.31, across * 2.2, along * 2.4)) * min(1.3, bunch * .16) * smoothstep(0., .3, along), id = floor(s_), f_ = fract(s_) - .5, aa = fwidth(s_);
       float rnd = fract(sin(dot(vec2(id, own), vec2(12.9898, 78.233))) * 43758.5453), seen = 1. - smoothstep(.3, .75, aa);
       float reach = 1. - .4 * rnd * (.35 + .65 * edge) - .1 * edge;
-      float halfW = .56 * sqrt(clamp((reach - along) / .4, 0., 1.));
+      // roots are staggered too, so a hairline is made of hairs and not of the square ends of locks
+      float halfW = .56 * sqrt(clamp((reach - along) / .4, 0., 1.)) * sqrt(clamp((along - .1 * fract(rnd * 7.3)) / .05 + .1, 0., 1.));
       #ifdef CM_STRANDS
         if (mix(halfW * 2. - .55, halfW - abs(f_), seen) < 0.) discard;
       #endif

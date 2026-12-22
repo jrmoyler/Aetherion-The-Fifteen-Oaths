@@ -66,7 +66,7 @@ export default {
     { use: 'hands' },
     { use: 'boots', top: 1.56, straps: 3, strapColor: 'leather', buckle: 'brass', toeCap: 'brassDark', heelPlate: 'brassDark', plateMat: 'iron', soleHeight: .034 },
     // Braids drawn back into a low knot, with brass beads and earrings.
-    { use: 'hair', style: 'cornrows', rows: 9, beads: 'bead', streak: 'hairWarm', fringe: .36, knot: { at: [0, -.06, -.5], radius: .17, kind: 'braid' }, tendrils: [[56, .26, .3, .035, .02], [-56, .26, .32, .035, .02]] },
+    { use: 'hair', style: 'cornrows', rows: 15, beads: 'bead', streak: 'hairWarm', fringe: .36, knot: { at: [0, -.06, -.5], radius: .17, kind: 'braid' }, tendrils: [[56, .26, .55, .025], [-56, .26, .6, .025], [76, .14, .4, .025], [-76, .14, .4, .025]] },
     { use: 'c:kit', name: 'earring', side: 'both', on: { head: [.35, -.2, -.02] }, parts: [{ s: 'ring', d: [.022, .022, .006, 10, 5], rot: [0, 90, 0], c: 'bead', m: 'brass' }] },
   ],
 };

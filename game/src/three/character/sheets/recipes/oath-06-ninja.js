@@ -49,8 +49,7 @@ export default {
     { use: 'b.guard', limb: 'arm', side: 'L', from: -.34, to: .44, phi: 90, arc: 66, off: .012, thick: .01, bulge: .012, flareEnd: .008, color: 'red', mat: 'wood', trim: 'bone', trimWidth: .01, grooves: 5, skin: [['shoulder.L', .55], ['upperarm.L', .45]] },
     { use: 'b.reedPipes' },
     { use: 'b.beakMask' },
-    { use: 'hair', style: 'updo', fringe: .34, count: 70, knot: { at: [0, .47, -.3], radius: .08, tie: 'red' }, tail: { length: 1.3, width: .11, tie: 'red', count: 18, rise: .16, back: .2 }, beads: 'red', tendrils: [[42, .3, .95, 0, .02], [-42, .3, .95, 0, .02], [64, .2, .8], [-64, .2, .8]] },
-    { use: 'b.tail', tie: 'red', path: [[0, .66, -.56], [0, .25, -.8], [0, -.7, -.76], [0, -1.9, -.66], [0, -2.9, -.58]], radius: [.11, .17, .15, .12, .03] },
+    { use: 'hair', style: 'updo', volume: .035, drape: .6, fringe: .33, count: 56, knot: { at: [0, .47, -.3], radius: .08, tie: 'red' }, tail: { length: 2.7, width: .1, tie: 'red', count: 22, rise: .2, back: .26 }, beads: 'red', tendrils: [[42, .3, .95, 0, .02], [-42, .3, .95, 0, .02], [64, .2, .8], [-64, .2, .8]] },
     { use: 'hands', glove: 'wrapDark', fingerless: true },
   ],
 };

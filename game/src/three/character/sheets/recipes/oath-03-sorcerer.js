@@ -50,7 +50,7 @@ export default {
     { use: 'boots', color: 'boot', sole: 'sole', top: 1.32, toeCap: 'ceramic', heelPlate: 'webbing', cuff: 'copper', plateMat: 'ceramic', straps: 3, strapColor: 'copper', buckle: 'copper', bulk: 1.6, soleHeight: .056 },
     { use: 'a/kit', name: 'ankle', on: 'foot', side: 'both', at: [.058, .105, -.012], items: [
       { s: 'cyl', r: .03, h: .014, rot: [0, 90, 0], color: 'copper', mat: 'copper' }, { s: 'cyl', r: .016, h: .02, rot: [0, 90, 0], color: 'tube', mat: 'steel', sides: 10 } ] },
-    { use: 'hair', style: 'updo', wave: .02, fringe: .36, count: 80, curl: .03, knot: { at: [0, .56, -.12], radius: .2, kind: 'puff' } },
+    { use: 'hair', style: 'updo', wave: .01, volume: .03, fringe: .35, count: 60, curl: .03, knot: { at: [0, .56, -.18], radius: .2, kind: 'puff' } },
     { use: 'hands', glove: 'glove', fingerless: true, scale: 1.1 },
   ],
 };

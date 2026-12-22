@@ -134,10 +134,10 @@ function sheetFace(X, Y, P, opts) {
   if (!opts.noSocket) dz -= .03 * g2((ax - eyeX) / .08, (Y + .002) / .05) + .016 * g2((ax - .078) / .034, (Y - .012) / .04) + .008 * gaunt * g2((ax - eyeX) / .1, (Y + .04) / .05);
   dz += .007 * g2((ax - eyeX) / .07, (Y + .068) / .022) - .006 * old * g2((ax - eyeX * .92) / .07, (Y + .092) / .014);
   // nose: a rounded ridge from the nasion to the tip, the bulb, the wings and the nostrils under them
-  const t = sm(.06, -.175, Y), ridge = (.007 + .05 * t ** 1.35) * P.nose * sm(-.235, -.19, Y) * sm(.12, .03, Y);
+  const t = sm(.06, -.175, Y), ridge = (.007 + .05 * t ** 1.35) * P.nose * sm(-.25, -.168, Y) * sm(.12, .03, Y);   // turns under in a curve, not in a beak
   dz += ridge * Math.exp(-((ax / ((.021 + .016 * t) * (.6 + .4 * nw))) ** 2.2));
   dz += .012 * (P.bridge ?? 0) * g2(X / .028, (Y + .04) / .045);
-  dz += (.03 + .012 * (P.tip ?? 0)) * P.nose * g2(X / (.046 * nw), (Y + .186) / .042);
+  dz += ((P.f ? .021 : .026) + .012 * (P.tip ?? 0)) * P.nose * g2(X / (.046 * nw), (Y + (P.f ? .178 : .183)) / .048);
   const wing = g2((ax - .054 * nw) / .024, (Y + .192) / .026); dz += .03 * wing; dx += sgn * .008 * wing;
   dz -= .014 * g2((ax - .028 * nw) / .014, (Y + .218) / .01) + .012 * g2((ax - .085 * nw) / .014, (Y + .185) / .03);
   // cheekbone, the apple of the cheek, the hollow under it
@@ -151,9 +151,9 @@ function sheetFace(X, Y, P, opts) {
   dz -= (.004 + .013 * old + .006 * fat) * fold; dz += .006 * old * gx(ax - (.115 * nw + (-.2 - Y) * .38), .03) * sm(-.36, -.3, Y) * sm(-.19, -.23, Y);
   dx += sgn * .02 * old * g2((ax - .2) / .06, (Y + .33) / .07); dz -= .008 * old * gx(ax - (.11 * mw + (-.31 - Y) * .25), .012) * sm(-.44, -.39, Y) * sm(-.3, -.33, Y);
   // muzzle, philtrum, lips (cupid's bow, tubercle, fuller lower lip), the line between them, the corners
-  dz += .03 * g2(X / .15, (Y + .29) / .11);
+  dz += (P.f ? .024 : .03) * g2(X / .15, (Y + .29) / .11);
   dz -= .006 * g2(X / .011, (Y + .247) / .018); dz += .004 * g2((ax - .02) / .009, (Y + .25) / .02);
-  const tp = Math.max(0, 1 - .62 * (ax / (.1 * mw)) ** 2), L = P.lip * tp, bow = -.272 - .007 * gx(X, .018) + .01 * (ax / (.1 * mw)) ** 2;
+  const tp = Math.max(0, 1 - .62 * (ax / (.1 * mw)) ** 2), L = P.lip * tp * (P.f ? .74 : 1), bow = -.272 - .007 * gx(X, .018) + .01 * (ax / (.1 * mw)) ** 2;
   dz += .024 * L * Math.exp(-((X / (.094 * mw)) ** 4)) * gx(Y - bow, .013 + .005 * L) + .007 * L * g2(X / .026, (Y + .283) / .011);
   dz += .03 * L * Math.exp(-((X / (.08 * mw)) ** 4)) * gx(Y + .324, .017 + .006 * L);
   dz -= .015 * Math.exp(-((X / (.098 * mw)) ** 4)) * gx(Y + .3 - .003 * (ax / (.1 * mw)) ** 2, .0065) + .012 * g2((ax - .104 * mw) / .014, (Y + .304) / .014);

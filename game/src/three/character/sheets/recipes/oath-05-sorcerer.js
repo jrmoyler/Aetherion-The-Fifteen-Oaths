@@ -54,7 +54,7 @@ export default {
       { s: 'rock', size: [.085, .07, .085], seed: 3, at: [-.29, .45, .06], color: 'sand', mat: 'stone' },
       vein(-.33, .3, .16, .034, .15, [40, 0, 20]), vein(-.27, .2, .15, .026, .12, [50, 0, -30]), vein(-.36, .3, -.03, .036, .13, [-60, 0, 22]), vein(-.3, .2, -.03, .03, .11, [-70, 0, -14]), vein(-.27, .32, -.03, .024, .09, [-62, 0, -34]), vein(-.42, .2, .05, .03, .1, [0, 0, 74]),
       { s: 'box', size: [.05, .014, .014], at: [-.2, .32, .04], color: 'leather', mat: 'leather' }, { s: 'box', size: [.05, .014, .014], at: [-.2, .2, .04], color: 'leather', mat: 'leather' } ] },
-    { use: 'hair', style: 'updo', wave: .03, fringe: .33, knot: { at: [0, -.02, -.5], radius: .16, kind: 'coil', tie: 'tie' }, tendrils: [[48, .28, .3, .03, .02], [-48, .28, .32, .03, .02], [72, .15, .22, .025], [-72, .15, .2, .025]] },
+    { use: 'hair', style: 'updo', wave: .016, volume: .05, drape: .8, fringe: .34, count: 64, knot: { at: [0, -.06, -.52], radius: .19, kind: 'coil' }, tendrils: [[20, .34, .62, .022], [-22, .34, .7, .022], [74, .14, .42, .025], [-74, .14, .4, .025]] },
     { use: 'hands', glove: 'glove', fingerless: true, scale: 1.08 },
   ],
 };

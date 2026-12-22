@@ -36,7 +36,7 @@ export default {
     { use: 'b.orb', at: 180, off: .046, r: .03, tag: false },
     { use: 'b.astrolabe', reach: .36, radius: .165 },
     { use: 'b.hemOrbs', r: .06, drop: .03 },
-    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .45, fringe: .34, count: 70, knot: { at: [0, .55, -.12], radius: .17, kind: 'coil', tie: 'tie' }, tendrils: [[72, .15, .14], [-72, .15, .14]] },
+    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .45, volume: .06, fringe: .33, edge: 40, count: 44, knot: { at: [0, .56, -.2], radius: .19, kind: 'coil', tie: 'tie' }, tendrils: [[62, .24, .5, .01], [-62, .24, .54, .01]] },
     { use: 'hands' },
   ],
 };

@@ -37,7 +37,7 @@ export default {
     { use: 'belt', color: 'leatherDark', buckle: 'iron', height: .04, off: .019, keepers: [38, -38, 140, -140] },
     { use: 'a/collar', color: 'felt', lining: 'lining', height: .085, flare: .016, off: .016, trim: 'lining' },
     { use: 'a/hood', color: 'felt', lining: 'lining' },
-    { use: 'hair', style: 'bob', length: .46, bang: .2, fringe: .34, arc: 72, count: 170, keep: .35 },
+    { use: 'hair', style: 'bob', length: .6, volume: .03, bang: .34, swept: .5, frame: 1.1, lift: .03, fringe: .34, arc: 72, count: 170, keep: .35 },
     // Rime laminate bracers on their strap mounts.
     { use: 'band', limb: 'arm', at: 1.32, width: .022, off: .008, thick: .004, color: 'webbing', buckle: { phi: 20, color: 'buckle' } },
     { use: 'band', limb: 'arm', at: 1.7, width: .022, off: .008, thick: .004, color: 'webbing', buckle: { phi: 20, color: 'buckle' } },

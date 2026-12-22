@@ -79,6 +79,6 @@ export default {
     { use: 'c:headBand', name: 'visor', y: -.062, height: .034, phi: [-80, 80], off: .058, thick: .016, color: 'brass', mat: 'brass' },
     { use: 'c:headBand', name: 'visor', y: .0, height: .09, phi: [80, 280], off: .03, thick: .012, color: 'leatherDark' },
     { use: 'c:kit', name: 'visor', side: 'both', on: { head: [.375, 0, .06] }, parts: [{ s: 'cyl', d: [.05, .014, .05, 12], rot: [0, 0, 90], c: 'brass', m: 'brass' }, { s: 'cyl', d: [.022, .02, .022, 8], rot: [0, 0, 90], c: 'brassDark', m: 'brass' }] },
-    { use: 'hair', style: 'coils', top: .09, curl: .028, fade: { to: .06, from: .24, min: .3 }, fringe: .34, count: 300 },
+    { use: 'hair', style: 'coils', top: .09, curl: .036, fade: { to: .06, from: .24, min: .3 }, fringe: .34, count: 300 },
   ],
 };
