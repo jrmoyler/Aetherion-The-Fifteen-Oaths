@@ -24,7 +24,7 @@ export const TREE_FORMS = {
   taigaKrumm: { H: 5.5, leaf: 'spruce', form: 'conifer', spray: 0.73, bark: 'plated', wood: 0x6a5a4c, r: .13, base: .02, crown: .33, droop: .18, whorls: 17, per: 5, lean: .13 },
   taigaBirch: { H: 12, leaf: 'birch', spray: 0.86, bark: 'birch', wood: 0xffffff, r: .15, base: .26, crown: .21, lobes: 13, lobe: .42, tall: 1.3, cards: 1615, leader: .7, rise: .3, lean: .06 },
   alpineFir: { H: 18, leaf: 'fir', form: 'conifer', spray: 1.1, bark: 'plated', wood: 0x6f6256, r: .28, base: .06, crown: .175, droop: .12, whorls: 38, per: 5 },
-  alpineLarch: { H: 17, leaf: 'larch', form: 'conifer', spray: 0.99, bark: 'plated', wood: 0x7d6350, r: .24, base: .16, crown: .2, droop: .2, whorls: 26, per: 4 },
+  alpineLarch: { H: 17, leaf: 'larch', form: 'conifer', spray: 1.05, bark: 'plated', wood: 0x7d6350, r: .22, base: .12, crown: .2, droop: .36, whorls: 36, per: 5 },
   alpinePine: { H: 12, leaf: 'pine', spray: 0.9, bark: 'plated', wood: 0x9a6a4a, r: .24, base: .42, crown: .3, lobes: 12, lobe: .4, flat: .55, cards: 1444, leader: .5, lean: .12 },
   alpineDwarf: { H: 4, leaf: 'pine', spray: 0.65, bark: 'plated', wood: 0x7d6350, r: .11, base: .12, crown: .55, lobes: 10, lobe: .42, flat: .7, cards: 988, lean: .3, stems: 3, step: .05 },
   coconut: { H: 12, leaf: 'palm', form: 'palm', bark: 'palm', wood: 0x9c8c74, r: .17, frond: 4.4, fronds: 25, lean: .28, nuts: 7 },
@@ -235,17 +235,19 @@ function conifer(f, r) {
         if (made++ % 2 === 0) spray(leaf1, p, aim, light.clone(), size * 1.5, r() * 4 | 0, light, .7, shade, { fold: 0, width: 1 }); continue; }
       // Boughs leave the stem near level, sag under their weight and lift again at the tip.
       const rise = lerp(.05, .75, t * t) - f.droop * .35, bough = (s) => new V(root.x + ox * L * s, root.y + L * (rise * s - f.droop * (s * s - .72 * s * s * s)), root.z + oz * L * s);
-      const br = Math.max(.012, radius(t) * .24); if (L > .7) limb(wood, [0, .33, .66, .95].map((s) => ({ p: bough(s), r: br * (1 - s * .8), c: lerp(.5, .8, s) })), 4);
-      const cards = Math.max(1, Math.round(L / f.spray * 2.3));
+      const br = Math.max(.01, radius(t) * .17); if (L > .9) limb(wood, [0, .25, .5, .72].map((s) => ({ p: bough(s), r: br * (1 - s * .8), c: lerp(.45, .6, s) })), 4);
+      const cards = Math.max(2, Math.round(L / f.spray * 3));
       for (let j = 0; j <= cards; j++) {
         const s = j === cards ? .82 : lerp(.12, .8, (j + r() * .6) / cards), hand = j === cards ? 0 : j % 2 ? 1 : -1, ang = a + hand * (.62 + r() * .35), p = bough(s), size = f.spray * (j === cards ? .95 : lerp(1.05, .72, s)) * (.85 + r() * .3) * clamp(L / f.spray * .8 + .25, .45, 1);
         aim.set(Math.cos(ang), rise * .45 - f.droop * lerp(.4, .15, s) - (hand ? .1 : 0), Math.sin(ang)).normalize(); light.set(ox * .75, .72, oz * .75).normalize(); dirOut.set((r() - .5) * 1.6, 1, (r() - .5) * 1.6).normalize();
         const reach = clamp(Math.hypot(p.x - root.x + aim.x * size * .6, p.z - root.z + aim.z * size * .6) / (f.H * f.crown * envelope + .3), 0, 1), shade = lerp(.42, 1.04, smoothstep(reach, .1, .95)) * (.88 + r() * .2);
         spray(leaf, p, aim, dirOut, size, r() * 4 | 0, light, .5, shade, { fold: 0, width: .95 });
-        if (r() < f.droop * 2.4) spray(leaf, p, aim.setY(aim.y - 1.1).normalize(), light.clone(), size * .8, r() * 4 | 0, light, .6, shade * .72, { fold: 0, width: .8 });
+        if (r() < .3 + f.droop * 1.6) spray(leaf, p, aim.setY(aim.y - 1.1).normalize(), light.clone(), size * .85, r() * 4 | 0, light, .6, shade * .72, { fold: 0, width: .8 });
       }
       // The middle distance keeps the bough as one long card and one hanging one.
-      if (k % 1 === 0) { aim.copy(bough(1)).sub(bough(0)).normalize(); light.set(ox * .75, .72, oz * .75).normalize(); spray(leaf1, bough(.06), aim, dirOut.set(0, 1, 0), L * 1.12 + .25, r() * 4 | 0, light, .6, .86, { fold: .4, width: 1.05 }); }
+      if (k % 1 === 0) { aim.copy(bough(1)).sub(bough(0)).normalize(); light.set(ox * .75, .72, oz * .75).normalize(); spray(leaf1, bough(.06), aim, dirOut.set(0, 1, 0), L * 1.12 + .25, r() * 4 | 0, light, .6, .86, { fold: .4, width: 1.15 });
+        // Seen edge-on a flat bough vanishes and leaves the bare pole: hang a second one from it.
+        light.set(ox, .35, oz).normalize(); aim.set(-oz * (b % 2 ? 1 : -1), -.75 - f.droop, ox * (b % 2 ? 1 : -1)).normalize(); spray(leaf1, bough(.45), aim, light.clone(), Math.min(L * .9, f.spray * 1.7), r() * 4 | 0, light, .6, .66, { fold: 0, width: 1.2 }); }
     }
   }
   if (!column) for (let i = 0; i < 3; i++) for (const [m, k] of [[leaf, 1], [leaf1, 1.1]]) { light.set(Math.cos(i * 2.1), .6, Math.sin(i * 2.1)).normalize(); spray(m, stem(.93), aim.set(0, 1, 0), dirOut.set(Math.cos(i * 2.1), 0, Math.sin(i * 2.1)), f.H * .085 * k, i, light.clone(), .6, 1, { fold: 0, width: .7 }); }

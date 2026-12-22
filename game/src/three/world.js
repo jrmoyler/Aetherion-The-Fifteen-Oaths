@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import {planOutcrops,createOutcrops} from './ground/outcrops.js';
 import {heightAt,normalAt,sampleTerrain,lavaAt,SEA_LEVEL,waterLevelAt,noise2} from '@shared/terrain.js';
 import {regionAt} from '@shared/oaths.js';
 import {terrainMaterial,realmWater} from './worldMaterials.js';
 import {paintGround,updateRealmGround} from './realmGround.js';
 import {buildSanctuaries} from './worldArchitecture.js';
-import {createRealmFlora,realmRock} from './realmFlora.js';
+import {REED,createRealmFlora,realmRock} from './realmFlora.js';
 import {terrainResolution,addTerrainSkirt,terrainSkirtDepth} from './terrain-detail.js';
 import {createBiomeDetails} from './biomeDetails.js';
 import {createRealmLandmarks} from './realmLandmarks.js';
@@ -34,6 +35,15 @@ export async function initWorld(ctx){
   const canvas=typeof document!=='undefined', atlas=createGroundAtlas(), grass=canvas?createGrass(ctx,atlas,wind):null;
   scene.fog=new THREE.FogExp2('#b5c7c4',.00165);scene.background=new THREE.Color('#b5c7c4');
   const rocks=new Map(),rockOf=biome=>{if(!rocks.has(biome))rocks.set(biome,realmRock(biome));return rocks.get(biome);},snowColour=new THREE.Color('#e6ecee');
+  // Bare rock as the terrain paints it on a face, for the buttresses that stand in one.
+  const PAINTED={canyon:.18,badlands:.2,crimson:.6,volcanic:.3};
+  const outcrops=createOutcrops(tier,(c,spot)=>{
+    const {biome}=spot,region=regionAt(spot.x,spot.z),own=rockOf(biome);
+    if(biome==='coast'){c.set('#d6cebd');return;}
+    if(PAINTED[biome]&&paintGround(c,region,spot.x,spot.z,Math.max(spot.ground,1),.3,0,facePaint).painted)c.lerp(own,1-PAINTED[biome]);else c.copy(own);
+    c.multiplyScalar((biome==='volcanic'?1.9:1)*(.9+.25*seed(spot.x*7,spot.z*7)));
+  });
+  const facePaint={};
   // Pause work only between complete rows. The scene retains the old surface
   // and collision until a fully populated replacement is ready to publish.
   function* terrain(x,z,size,res){
@@ -123,9 +133,11 @@ export async function initWorld(ctx){
       if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150)continue;
       const r=seed(i+17,ix*357+iz),scale=.7+r*.9;
       if(normalAt(px,pz,2)[1]<.76)continue;   // nothing roots in, or rests on, a sheer face
-      if(r<.20){rocks.push({biome:o.biome,x:px,y:s.h+scale*.25,z:pz,sx:scale*1.9,sy:scale*1.1,sz:scale*1.5,turn:r*9,shade:.8+seed(i+3,ix+iz*7)*.4});continue;}
+      if(r<.20){const seat=Math.min(s.h,heightAt(px+scale,pz),heightAt(px-scale,pz),heightAt(px,pz+scale),heightAt(px,pz-scale));rocks.push({biome:o.biome,x:px,y:seat+scale*.12,z:pz,sx:scale*1.9,sy:scale*1.1,sz:scale*1.5,turn:r*9,shade:.8+seed(i+3,ix+iz*7)*.4});continue;}
       // How thickly each realm is wooded, as the share of candidate spots that grow a tree.
       if(r>.2+.8*(DENSITY[o.biome]??.2))continue;
+      // A pillar in the sea holds scrub, not a full-grown tree.
+      if([[13,0],[-13,0],[0,13],[0,-13]].some(([a,b])=>heightAt(px+a,pz+b)<Math.min(1,s.h-5)))continue;
       // Species and size come from the Biome Triad world this realm corresponds to.
       const pick=flora.choose(o.biome,seed(i+91,ix*77+iz*13));if(!pick)continue;
       const vary=seed(i+33,ix*19+iz*71);
@@ -155,9 +167,18 @@ export async function initWorld(ctx){
           cover.push({biome:o.biome,index,x,y:soil.h-.03,z,scale:.95+.55*shade,turn:angle,colour:flora.tint(o.biome,.88+.38*shade)});
         }
       }
+      // Reeds hide the line where the marsh's banks go under.
+      if(regionAt((ix+.5)*TILE,(iz+.5)*TILE).biome==='marsh')for(let i=0;i<(low?500:medium?1600:3200);i++){
+        const px=(ix+seed(i+41,iz*7+ix*51))*TILE,pz=(iz+seed(i+613,ix*5+iz*29))*TILE,depth=waterLevelAt(px,pz)-heightAt(px,pz);
+        if(depth>.75||depth<-.3||noise2(px*.06+3,pz*.06)<-.15+Math.abs(depth-.2)*.4)continue;
+        const r=seed(i,ix-iz);cover.push({biome:'marsh',index:REED,x:px,y:waterLevelAt(px,pz)-depth-.03,z:pz,scale:.7+r*.55,turn:r*9});
+      }
       return cover;
     }
     yield;
+    const {crags,blocks}=planOutcrops(ix,iz,TILE,low?.55:1);
+    yield;
+    group.add(outcrops.build(crags));rocks.push(...blocks);
     group.add(flora.boulders(rocks));
     const {trunks: footprints, remove: fell}=flora.plant(plants);
     group.userData.trunks=footprints;
@@ -284,7 +305,7 @@ export async function initWorld(ctx){
     landmarks.dispose();
     for(const tile of chunks.values())unload(tile);
     chunks.clear();jobs.length=0;
-    water.dispose();scene.remove(architecture,horizon);creatures.dispose();flora.dispose();grass?.dispose();atlas.dispose();
+    water.dispose();scene.remove(architecture,horizon);creatures.dispose();flora.dispose();outcrops.dispose();grass?.dispose();atlas.dispose();
     horizon.geometry.dispose();terrainMat.dispose();
     architecture.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});
   }

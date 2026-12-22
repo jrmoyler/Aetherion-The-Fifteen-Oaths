@@ -10,6 +10,13 @@ import { leafAtlas, FOLIAGE } from './leaf-atlas.js';
 import { barkMaps } from './bark.js';
 
 const RANGE = { low: [0, 48], medium: [24, 82], high: [38, 125], ultra: [55, 170] }, BLEND = 7, VIEWS = 8;
+// Boughs that carry snow: the taiga's conifers stand in nothing else.
+const SNOWY = /^taiga(Spruce|Krumm)/;
+const SNOW = /* glsl */`
+  float snowDot(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+  float snowPatch(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(1., 0.);
+    return mix(mix(mix(snowDot(i), snowDot(i + e.xyy), f.x), mix(snowDot(i + e.yxy), snowDot(i + e.xxy), f.x), f.y), mix(mix(snowDot(i + e.yyx), snowDot(i + e.xyx), f.x), mix(snowDot(i + e.yxx), snowDot(i + e.xxx), f.x), f.y), f.z); }
+  vec3 snowed(vec3 leaf, vec3 at, float shade) { return mix(leaf, vec3(.8, .86, .95) * (.55 + .45 * shade), .92 * smoothstep(.72, 1.02, shade * .75 + snowPatch(at * vec3(1.5, 2.6, 1.5)) * .5)); }`;
 const canPaint = typeof document !== 'undefined';
 
 /** Leaves let light through: brightest looking up at the sun, still glowing on the shaded side of a lit crown. */
@@ -63,6 +70,10 @@ export function createForest(ctx, motion) {
     const before = m.onBeforeCompile, transmit = { value: new THREE.Vector2(sp.needle ? .75 : 1.25, sp.key === 'blossom' ? .15 : 1) };
     m.onBeforeCompile = (shader, renderer) => {
       before(shader, renderer); shader.uniforms.uTransmit = transmit;
+      if (SNOWY.test(sp.key)) {
+        shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vBough;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBough = vec4(position, color.g);');
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vBough;\n${SNOW}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = snowed(diffuseColor.rgb, vBough.xyz, vBough.w);');
+      }
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uTransmit;')
         // Mipmaps melt a spray into one paddle. Read a sharper level than the hardware would, and cut closer as the detail
         // goes, so gaps between leaves survive for as long as there are pixels to show them.
@@ -75,7 +86,7 @@ export function createForest(ctx, motion) {
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
         .replace('#include <alphatest_fragment>', EDGE).replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', TRANSMIT);
     };
-    m.customProgramCacheKey = () => `forest-leaf${sp.needle ? '-needle' : ''}`; return m;
+    m.customProgramCacheKey = () => `forest-leaf${sp.needle ? '-needle' : ''}${SNOWY.test(sp.key) ? '-snow' : ''}`; return m;
   }
   function depthMaterial(source, sp, height, kind) {
     const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: source.map, alphaTest: kind === 'leaf' ? .4 : 0, side: kind === 'leaf' ? THREE.DoubleSide : THREE.FrontSide });
@@ -88,8 +99,8 @@ export function createForest(ctx, motion) {
     const renderer = ctx.renderer, size = low ? 128 : 256, targets = [0, 1].map((i) => { const t = new THREE.WebGLRenderTarget(size * 4, size * 2, { depthBuffer: true, samples: 4 }); t.texture.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.anisotropy = 4; return t; });
     const half = tree.S / 2, H = tree.H, camera = new THREE.OrthographicCamera(-half, half, H, 0, .1, tree.S * 4), stage = new THREE.Scene();
     const pass = (map, color, cut, normals) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { map: { value: map }, tint: { value: new THREE.Color(color) }, cut: { value: cut } },
-      vertexShader: 'varying vec2 vUv; varying vec3 vN, vC; void main(){ vUv = uv; vN = normal; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float cut; varying vec2 vUv; varying vec3 vN, vC; void main(){ vec4 t = texture2D(map, vUv); if (t.a * 1.25 < cut) discard; ${normals ? 'gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.);' : 'gl_FragColor = vec4(t.rgb * tint * vC, 1.);'} }` });
+      vertexShader: 'varying vec2 vUv; varying vec3 vN, vC, vAt; void main(){ vUv = uv; vN = normal; vC = color; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float cut; varying vec2 vUv; varying vec3 vN, vC, vAt; ${SNOW} void main(){ vec4 t = texture2D(map, vUv); if (t.a * 1.25 < cut) discard; ${normals ? 'gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.);' : `gl_FragColor = vec4(${cut && SNOWY.test(sp.key) ? 'snowed(t.rgb * tint * vC, vAt, vC.g)' : 't.rgb * tint * vC'}, 1.);`} }` });
     const save = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new THREE.Color()), auto: renderer.autoClear, shadow: renderer.shadowMap.autoUpdate };
     renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
     targets.forEach((target, n) => {

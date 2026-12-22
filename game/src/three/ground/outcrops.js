@@ -1,0 +1,73 @@
+// The heightfield can only lean: a cliff in it is a smooth ramp a few vertices wide. Wherever the ground is too steep
+// to hold soil, sculpted buttresses of the realm's own stone stand in the slope, so a face breaks into ledges, joints
+// and an uneven rim, with fallen blocks at its foot. Scenery only: walking still follows the shared heightfield.
+import * as THREE from 'three';
+import { heightAt, sampleTerrain } from '@shared/terrain.js';
+import { regionAt } from '@shared/oaths.js';
+import { cragGeometry } from '../architecture/crag.js';
+import { cliffMaterial } from './cliff.js';
+
+const COVER = { glacial: 'snow', canyon: 'none', badlands: 'none', plateau: 'none', volcanic: 'none', crimson: 'none', industrial: 'none' };
+/** Upward part of the ground normal below which rock shows. */
+export const SHEER = .73;
+const TALL = 14, WIDE = 5, STEP = 5.4;
+const roll = (a, b, c) => { let v = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/**
+ * Where one tile's buttresses and fallen blocks go. Pure: the same tile always answers the same.
+ * Returns { crags: [{ x, y, z, turn, lean, wide, tall, deep, shape, biome, ground }], blocks: [boulder items] }.
+ */
+export function planOutcrops(ix, iz, tile, share = 1) {
+  const crags = [], blocks = [], cells = Math.round(tile / STEP), size = tile / cells, sample = {};
+  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+    const a = ix * cells + i, b = iz * cells + j, x = (a + .15 + .7 * roll(a, b, 1)) * size, z = (b + .15 + .7 * roll(a, b, 2)) * size;
+    const gx = (heightAt(x + 3, z) - heightAt(x - 3, z)) / 6, gz = (heightAt(x, z + 3) - heightAt(x, z - 3)) / 6, slope = Math.hypot(gx, gz), up = 1 / Math.hypot(slope, 1);
+    if (slope < .12) continue;
+    const ux = gx / slope, uz = gz / slope;
+    if (up > SHEER + .08) {
+      // Level enough to stand on: fallen blocks lie here if a face rises just above.
+      if (roll(a, b, 3) > .5 * share || heightAt(x + ux * 9, z + uz * 9) - heightAt(x + ux * 4, z + uz * 4) < 5.4) continue;
+      const s = sampleTerrain(x, z, sample); if (s.road < 9 || s.plaza > .25 || s.lava > .05) continue;
+      const big = .5 + 1.5 * roll(a, b, 4) ** 2;
+      blocks.push({ biome: regionAt(x, z).biome, x, y: s.h - big * .12, z, sx: big * 1.5, sy: big * (.9 + .4 * roll(a, b, 5)), sz: big * 1.2, turn: roll(a, b, 6) * 9, shade: .8 + roll(a, b, 7) * .35 });
+      continue;
+    }
+    if (up > SHEER || roll(a, b, 8) > (.62 + .5 * (SHEER - up)) * share) continue;
+    const s = sampleTerrain(x, z, sample); if (s.road < 11 || s.plaza > .55 || s.lava > .02 || s.h < -11) continue;
+    const ground = s.h; let top = ground, foot = ground;
+    for (let k = 1; k <= 5; k++) top = Math.max(top, heightAt(x + ux * k * 3, z + uz * k * 3));
+    for (let k = 1; k <= 5; k++) foot = Math.min(foot, heightAt(x - ux * k * 3, z - uz * k * 3));
+    const drop = top - foot, tall = clamp(drop * (.6 + .45 * roll(a, b, 9)), 6, 27), wide = clamp(tall * (.26 + .14 * roll(a, b, 10)), 2.8, 7.5);
+    const summit = Math.min(ground + tall * (.12 + .2 * roll(a, b, 11)), top - .5 + 1.4 * roll(a, b, 12));
+    // Standing out from the slope, not back into the ground people walk on above it.
+    crags.push({ x: x - ux * wide * .35, y: summit - tall, z: z - uz * wide * .35, turn: Math.atan2(ux, uz) + (roll(a, b, 13) - .5) * .7, lean: (roll(a, b, 14) - .3) * .12, wide: wide * (1 + .7 * roll(a, b, 15)), tall, deep: wide, shape: Math.floor(roll(a, b, 16) * 4), biome: regionAt(x, z).biome, ground });
+  }
+  return { crags, blocks };
+}
+
+/** paint(colour, region biome entry, x, z, height) fills in the bare rock colour the terrain shows at a spot. */
+export function createOutcrops(tier, paint) {
+  const low = tier === 'low', shapes = [], materials = new Map(), dummy = new THREE.Object3D(), colour = new THREE.Color();
+  const shape = (n) => shapes[n] ??= (() => {
+    const { P, N, I } = cragGeometry([[0, WIDE * 1.06], [TALL * .4, WIDE], [TALL * .68, WIDE * .9], [TALL * .82, WIDE * .7], [TALL * .93, WIDE * .42], [TALL, WIDE * .16]], 71 + n * 29, low ? .5 : 1.6), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.name = `outcrop-${n}`; return g;
+  })();
+  const stone = (cover) => { if (!materials.has(cover)) { const m = cliffMaterial('#ffffff', { low, cover }); m.name = `outcrop-${cover}`; materials.set(cover, m); } return materials.get(cover); };
+  return {
+    build(crags) {
+      const group = new THREE.Group(), sets = new Map(); group.name = 'Outcrops';
+      for (const c of crags) { const key = `${c.shape}:${COVER[c.biome] ?? 'turf'}`; if (!sets.has(key)) sets.set(key, []); sets.get(key).push(c); }
+      for (const [key, list] of sets) {
+        const [n, cover] = key.split(':'), mesh = new THREE.InstancedMesh(shape(+n), stone(cover), list.length); mesh.name = `outcrop-${key}`;
+        list.forEach((c, i) => {
+          dummy.position.set(c.x, c.y, c.z); dummy.rotation.set(c.lean, c.turn, 0, 'YXZ'); dummy.scale.set(c.wide / WIDE, c.tall / TALL, c.deep / WIDE); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
+          paint(colour, c); mesh.setColorAt(i, colour);
+        });
+        mesh.castShadow = !low; mesh.receiveShadow = !low; mesh.computeBoundingSphere(); group.add(mesh);
+      }
+      return group;
+    },
+    dispose() { for (const g of shapes) g?.dispose(); for (const m of materials.values()) m.dispose(); },
+  };
+}

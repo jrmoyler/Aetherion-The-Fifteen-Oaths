@@ -17,7 +17,7 @@ export const REALM_SPECIES = Object.freeze({
   forest: [['forestOak', 4, 17], ['forestBeech', 3, 19], ['forestElder', 2, 21], ['shrub', 2, 5]],
   meadow: [['vilOak', 4, 14], ['vilApple', 3, 6.5], ['vilPoplar', 2, 18], ['vilWillow', 2, 10]],
   marsh: [['marshCypress', 4, 17], ['marshWillow', 3, 10.5], ['marshAlder', 3, 8.5]],
-  glacial: [['taigaSpruce', 4, 15], ['taigaSpruceTall', 2, 19], ['taigaKrumm', 3, 5.5], ['taigaBirch', 2, 12]],
+  glacial: [['taigaSpruce', 4, 15], ['taigaSpruceTall', 2, 19], ['taigaKrumm', 3, 5.5]],
   alpine: [['alpineFir', 4, 18], ['alpineLarch', 3, 17], ['alpinePine', 2, 12], ['alpineDwarf', 3, 4]],
   highland: [['alpinePine', 4, 12], ['taigaBirch', 3, 12], ['alpineDwarf', 3, 4]],
   coast: [['coconut', 4, 12], ['island', 3, 11], ['datePalm', 2, 11]],
@@ -40,14 +40,19 @@ const blade = (colA, colB, h, extra = {}) => ['blade', { blades: 9, seg: 3, h, w
 const SEDGE = blade([.09, .16, .04], [.4, .47, .15], [.5, 1.3], { blades: 14 }), SEAGRASS = blade([.05, .2, .1], [.3, .6, .25], [.6, 1.3], { blades: 10 });
 const OATS = blade([.3, .36, .14], [.74, .72, .42], [.5, 1]), BARLEY = blade([.1, .2, .05], [.42, .58, .14], [.55, .8], { blades: 7, seg: 2, spread: .22, bend: .35, ear: .12, earCol: lin(.5, .58, .2) });
 const TUFT = blade([.3, .26, .14], [.66, .56, .32], [.25, .6], { blades: 8, spread: .2, bend: .7 }), MEADOW = blade([.1, .22, .06], [.36, .56, .16], [.35, .8], { blades: 12 });
-const FROST = blade([.34, .38, .34], [.72, .78, .74], [.2, .45], { blades: 7, spread: .2, bend: .6 }), ASH = blade([.12, .11, .09], [.34, .3, .24], [.2, .5], { blades: 6, spread: .2, bend: .7 });
+const FROST = blade([.34, .38, .34], [.72, .78, .74], [.2, .45], { blades: 7, spread: .2, bend: .6 });
 const ROSE = blade([.3, .1, .1], [.72, .34, .3], [.3, .7], { blades: 11 });
+const DRY = blade([.36, .27, .14], [.68, .56, .32], [.22, .62], { blades: 38, spread: .13, bend: .95, w: .011 }), CHAR = blade([.06, .05, .04], [.3, .26, .2], [.18, .44], { blades: 26, spread: .12, bend: .9, w: .011 });
+// Bare country: its few plants are dense dry tussocks, and its rocks carry no moss.
+const ARID = new Set(['canyon', 'badlands', 'volcanic', 'plateau', 'crimson', 'industrial']), TUSSOCK = new Set(['canyon', 'badlands', 'volcanic', 'glacial']);
+// Reeds stand in the shallows (index 2 of the marsh, placed by the shore and never by the dice).
+export const REED = 2; const REEDS = [...blade([.12, .17, .05], [.5, .5, .2], [1.1, 2.5], { blades: 24, seg: 4, spread: .42, bend: .22, w: .017, ear: .16, earW: .016, earCol: lin(.36, .22, .1) }).slice(0, 2), 0];
 const FERN = ['fern', {}, .5], PAPYRUS = ['papyrus', {}, .5];
 export const REALM_COVER = Object.freeze({
-  forest: { density: 1, kinds: [SEDGE, FERN] }, meadow: { density: 1, kinds: [MEADOW, BARLEY] }, marsh: { density: 1, kinds: [SEDGE, PAPYRUS] },
-  coast: { density: .8, kinds: [SEAGRASS, OATS] }, cliffs: { density: .9, kinds: [MEADOW, OATS, FERN] }, glacial: { density: .3, kinds: [FROST] },
-  alpine: { density: .55, kinds: [TUFT, MEADOW] }, highland: { density: .6, kinds: [TUFT, FROST] }, canyon: { density: .4, kinds: [TUFT] },
-  badlands: { density: .3, kinds: [TUFT] }, plateau: { density: .7, kinds: [OATS, TUFT] }, volcanic: { density: .18, kinds: [ASH] },
+  forest: { density: 1, kinds: [SEDGE, FERN] }, meadow: { density: 1, kinds: [MEADOW, BARLEY] }, marsh: { density: 1, kinds: [SEDGE, PAPYRUS, REEDS] },
+  coast: { density: .8, kinds: [SEAGRASS, OATS] }, cliffs: { density: .9, kinds: [MEADOW, OATS, FERN] }, glacial: { density: .12, kinds: [DRY] },
+  alpine: { density: .55, kinds: [TUFT, MEADOW] }, highland: { density: .6, kinds: [TUFT, FROST] }, canyon: { density: .4, kinds: [DRY] },
+  badlands: { density: .3, kinds: [DRY] }, plateau: { density: .7, kinds: [OATS, TUFT] }, volcanic: { density: .18, kinds: [CHAR] },
   crimson: { density: .8, kinds: [ROSE, TUFT] }, terraces: { density: .8, kinds: [BARLEY, MEADOW] }, industrial: { density: .25, kinds: [TUFT] },
 });
 /** Bedrock colour of a realm's Biome Triad world, as a THREE.Color (falls back to neutral grey stone). */
@@ -64,7 +69,7 @@ export function createRealmFlora(ctx, wind) {
 
   // Ground cover and boulders: one geometry per recipe, built on first use.
   const coverMaterial = sway(new THREE.MeshStandardMaterial({ name: 'flora-cover', vertexColors: true, side: THREE.DoubleSide, roughness: .85, metalness: 0 }), null, 1, 'grass');
-  const rockMaterial = boulderMaterial(low);
+  const rocks = new Map(), rockMaterial = (biome) => { const cover = biome === 'glacial' ? 'snow' : ARID.has(biome) ? 'none' : 'moss'; if (!rocks.has(cover)) rocks.set(cover, boulderMaterial(low, cover)); return rocks.get(cover); };
   const coverCache = new Map(), boulderShapes = [];
   function coverGeometry(biome, index) {
     const key = index === 'herb' ? UNDERSTORY[biome] : `${biome}:${index}`;
@@ -110,6 +115,7 @@ export function createRealmFlora(ctx, wind) {
     /** Pick a ground-cover recipe for a realm from two 0..1 rolls; null where the realm leaves the spot bare. */
     chooseCover(biome, roll, pick) {
       const cover = REALM_COVER[biome]; if (!cover || roll > cover.density) return null;
+      if (TUSSOCK.has(biome)) return 0;
       if (pick < .22 && UNDERSTORY[biome]) return 'herb';
       pick = (pick - .22) / .78;
       let total = 0; for (const kind of cover.kinds) total += kind[2];
@@ -136,13 +142,13 @@ export function createRealmFlora(ctx, wind) {
     /** One tile's boulders from a list of { biome, x, y, z, sx, sy, sz, turn, shade }, tinted to the realm's bedrock. */
     boulders(items) {
       const group = new THREE.Group(), byShape = new Map(); group.name = 'Flora (boulders)';
-      for (const item of items) { const shape = Math.floor(item.turn * 7) % 3; item.colour = realmRock(item.biome).multiplyScalar(1.7 * item.shade); if (!byShape.has(shape)) byShape.set(shape, []); byShape.get(shape).push(item); }
-      for (const [shape, list] of byShape) group.add(instances(boulder(shape), rockMaterial, list, (item) => [item.sx, item.sy, item.sz], !low));
+      for (const item of items) { const shape = `${Math.floor(item.turn * 7) % 3}:${item.biome}`; item.colour = realmRock(item.biome).multiplyScalar(1.7 * item.shade); if (!byShape.has(shape)) byShape.set(shape, []); byShape.get(shape).push(item); }
+      for (const [shape, list] of byShape) group.add(instances(boulder(parseInt(shape)), rockMaterial(list[0].biome), list, (item) => [item.sx, item.sy, item.sz], !low));
       return group;
     },
     stats: () => forest.stats(),
     dispose() {
-      forest.dispose(); for (const geometry of coverCache.values()) geometry.dispose(); for (const geometry of boulderShapes) geometry?.dispose(); coverMaterial.dispose(); rockMaterial.dispose();
+      forest.dispose(); for (const geometry of coverCache.values()) geometry.dispose(); for (const geometry of boulderShapes) geometry?.dispose(); coverMaterial.dispose(); for (const material of rocks.values()) material.dispose();
     },
   };
 }

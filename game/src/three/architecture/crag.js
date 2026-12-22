@@ -32,8 +32,10 @@ export function cragGeometry(envelope, seed, detail = 1) {
     const top = height * (tops[k] * blend + tops[next] * (1 - blend)) + (noise(u * 9, 5, 9, seed + 13) - .5) * height * .09, over = y - top, r = envelopeAt(y);
     // Past its own top a buttress steps back to the body behind it; loose ground banks up at the foot.
     const cut = step(-.03 * height, .035 * height, over) * .34, scree = Math.pow(1 - y / height, 7) * .16;
+    // Joints and beds cut the face into blocks; each has slipped or lost a skin of its own.
+    const course = Math.floor(u * joints * 2.6 + hash(b, seed, 27) * 3), block = (hash(course, b, seed + 29) - .5) * .17 * step(.03, .2, climb);
     const rough = (noise(u * 14, y / 3.4, 14, seed + 17) - .5) * .11 + (noise(u * 31, y / 1.7, 31, seed + 19) - .5) * .05;
-    return Math.max(.16 * foot, r * (own * (1 - cut) - gully * .13 + (proud - .5) * .12 + rough + scree + .06));
+    return Math.max(.16 * foot, r * (own * (1 - cut) - gully * .13 + (proud - .5) * .17 + block + rough + scree + .06));
   };
   const P = [], N = [], I = [];
   for (let j = 0; j <= rows; j++) { const y = height * j / rows; for (let i = 0; i <= cols; i++) { const u = i % cols / cols, a = u * TAU, r = shape(u, y), lift = j === rows ? (noise(u * 5, 8, 5, seed + 23) - .5) * height * .05 : 0; P.push(Math.sin(a) * r, y + lift, Math.cos(a) * r); } }
@@ -44,12 +46,14 @@ export function cragGeometry(envelope, seed, detail = 1) {
   for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; for (const k of [a, b, c]) for (let q = 0; q < 3; q++) N[k + q] += n[q]; }
   for (let j = 0; j < P.length / 3 / w; j++) for (let q = 0; q < 3; q++) { const a = j * w * 3 + q, b = a + cols * 3, s = N[a] + N[b]; N[a] = N[b] = s; }
   for (let k = 0; k < N.length; k += 3) { let l = Math.hypot(N[k], N[k + 1], N[k + 2]); if (l < 1e-9) { N[k + 1] = 1; l = 1; } N[k] /= l; N[k + 1] /= l; N[k + 2] /= l; }
-  // In a tight fold the smoothed normals can point through the face; such a face keeps its own.
+  // Stone breaks: every facet keeps most of its own direction, softened a little toward its neighbours. In a tight
+  // fold the softened normals would point through the face; such a facet keeps its own entirely.
+  const Q = [], M = [];
   for (let t = 0; t < I.length; t += 3) {
-    const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map((q) => P[b + q] - P[a + q]), v = [0, 1, 2].map((q) => P[c + q] - P[a + q]);
+    const k = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map((q) => P[k[1] + q] - P[k[0] + q]), v = [0, 1, 2].map((q) => P[k[2] + q] - P[k[0] + q]);
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-9) continue;
-    if (n.reduce((sum, x, q) => sum + x / l * (N[a + q] + N[b + q] + N[c + q]), 0) > .15) continue;
-    [a, b, c].forEach((k, corner) => { I[t + corner] = P.length / 3; P.push(P[k], P[k + 1], P[k + 2]); N.push(n[0] / l, n[1] / l, n[2] / l); });
+    const own = n.map((x) => x / l), soft = own.reduce((sum, x, q) => sum + x * (N[k[0] + q] + N[k[1] + q] + N[k[2] + q]), 0) > .15 ? .42 : 0;
+    for (const c of k) { const m = own.map((x, q) => x * (1 - soft) + N[c + q] * soft), d = Math.hypot(...m) || 1; Q.push(P[c], P[c + 1], P[c + 2]); M.push(m[0] / d, m[1] / d, m[2] / d); }
   }
-  return { P, N, I };
+  return { P: Q, N: M, I: Array.from({ length: Q.length / 3 }, (_, k) => k) };
 }

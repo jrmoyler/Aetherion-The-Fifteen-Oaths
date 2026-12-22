@@ -63,7 +63,7 @@ export function paintGround(colour, region, x, z, h, up, lava = 0, out = { index
   const ground = grounds[region.biome];
   out.index = ground?.index ?? 0; out.kind = 0; out.painted = false;
   // Molten channels are Aetherion's: the crust beside them takes the source's glowing-crack look (kind 1.2 .. 2).
-  if (lava > .02) out.kind = 1.2 + .8 * Math.min(1, lava);
+  if (lava > .02) out.kind = 1.2 + .8 * Math.max(0, Math.min(1, lava) - .7) / .3;
   if (!ground?.painted || broken.has(ground.world)) return out;
   const paint = painterOf(ground.world);
   if (!paint) { broken.add(ground.world); return out; }
@@ -136,7 +136,7 @@ export function realmTerrainMaterial(quality = 'high') {
         #include <project_vertex>`);
     let fragment = shader.fragmentShader;
     if (!fragment.includes(SURF_GLSL)) throw new Error('Biome Triad terrain shader changed: surface block not found');
-    fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\n`);
+    fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\nfloat lavaHeat = 0.0, lavaCrust = 0.0, lavaShine = 0.0;\n`);
     // Noise read straight down from above hangs in curtains on a cliff; leaning it over makes it run across the face too.
     const read = 'float n3 = tfbm(twp*0.045), n1 = tvn(twp*1.1), n2 = tvn(twp*5.3 + 4.1), n4 = tvn(twp*23.0);';
     if (!fragment.includes(read)) throw new Error('Biome Triad terrain shader changed: noise block not found');
@@ -177,17 +177,28 @@ export function realmTerrainMaterial(quality = 'high') {
           }
           diffuseColor.rgb = mix(diffuseColor.rgb, bed, road*0.85*(1.0 - 0.8*sSnow)*(1.0 - sScar));
           // molten rock in Aetherion's lava channels, under the source's cracked crust
-          float molten = clamp(vGroundMask.z, 0.0, 1.0);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.055, 0.025), molten*0.85); }
+          // It lies in the bed of its channel; the banks are scorched, not molten.
+          float bank = smoothstep(0.02, 0.6, vGroundMask.z), molten = smoothstep(0.78, 0.92, vGroundMask.z + (n2 - 0.5)*0.1);
+          diffuseColor.rgb *= 1.0 - 0.45*bank;
+          if (molten > 0.0) {
+            vec2 q = twp*0.42 + vec2(tvn(twp*0.11), tvn(twp*0.11 + 7.0))*2.2 + uT.x*vec2(0.012, 0.007), cell = floor(q); float f1 = 9.0, f2 = 9.0, id = 0.0;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = cell + vec2(i, j); float r = th21(g); vec2 d = g + vec2(r, th21(g + 19.7)) - q; float l = dot(d, d); if (l < f1) { f2 = f1; f1 = l; id = r; } else if (l < f2) f2 = l; }
+            float seam = sqrt(f2) - sqrt(f1), core = smoothstep(0.88, 1.0, vGroundMask.z), far = smoothstep(60.0, 260.0, length(vViewPosition));
+            float open = smoothstep(0.2 + 0.16*core, 0.02, seam) + 0.8*step(0.8, id)*core*smoothstep(0.5, 0.2, seam + n1*0.3);
+            lavaHeat = molten * mix(clamp(open, 0.0, 1.2), 0.42, far*0.7); lavaCrust = molten;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.017, 0.016)*(0.7 + 0.6*n2), molten);
+          }
+          lavaShine = (1.0 - molten)*bank*(0.6 + 0.4*n3); }
         ${GROUND_COLOUR}
         #include <roughnessmap_fragment>`)
       .replace('#include <lights_physical_fragment>', `normal = normalize(normal + mat3(viewMatrix) * groundLift * .85); roughnessFactor = min(roughnessFactor, soilRough);
         #include <lights_physical_fragment>
         material.specularF90 = mix(material.specularF90, .3, .8);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(1.0, 0.17, 0.015)*smoothstep(0.35, 0.85, vGroundMask.z)*(0.22 + tvn(vWP.xz*0.8 + vec2(0.0, uT.x*0.05))*0.5);   // a dull red heart: the source's cracks carry the glow`);
+        // Seams run from red at their edge to yellow in the open; the plates between keep a dull heat, and the banks catch the light.
+        totalEmissiveRadiance += mix(vec3(1.0, 0.1, 0.008), vec3(1.0, 0.42, 0.06), smoothstep(0.35, 1.0, lavaHeat))*lavaHeat*(2.1 + 0.4*sin(uT.x*0.6 + vWP.x*0.2)) + vec3(0.16, 0.014, 0.002)*lavaCrust + diffuseColor.rgb*vec3(3.2, 0.62, 0.1)*lavaShine;`);
   };
-  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v3-${low ? 'low' : 'full'}`;
+  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v4-${low ? 'low' : 'full'}`;
   material.userData.groundUniforms = uniforms;
   return material;
 }
