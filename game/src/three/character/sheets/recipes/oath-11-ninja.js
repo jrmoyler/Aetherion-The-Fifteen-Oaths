@@ -49,7 +49,7 @@ export default {
     { use: 'boots', top: 1.74, straps: 2, strapColor: 'leather', soleHeight: .03 },
     // Half mask: black cloth with the bone-white panel over the right cheek.
     { use: 'c:headShell', top: [[-104, -.01], [-45, -.085], [0, -.07], [45, -.085], [104, -.01]], off: .024, color: 'cloth' },
-    { use: 'c:headShell', phi: [-104, 5], top: [[-104, -.01], [-45, -.085], [0, -.07], [5, -.07]], bottom: [[-104, -.46], [-60, -.44], [-20, -.3], [5, -.14]], off: .032, color: 'bone', n: [16, 8] },
+    { use: 'c:headShell', phi: [-104, 5], top: [[-104, -.01], [-45, -.085], [0, -.07], [5, -.07]], bottom: [[-104, -.46], [-60, -.44], [-20, -.3], [5, -.14]], off: .034, color: 'bone', n: [30, 16] },
     // High ponytail tied in pale cloth, with loose locks left at the temples.
     { use: 'hair', style: 'updo', streak: 'hairSheen', volume: .045, drape: .5, fringe: .34, count: 60, knot: { at: [0, .44, -.4], radius: .08, tie: 'tie' }, tail: { length: 2.3, width: .16, tie: 'tie', count: 30, rise: .2, back: .26 }, tendrils: [[4, .38, .7], [-10, .37, .8], [22, .35, .82], [-24, .35, .9], [66, .2, .7], [-66, .2, .75]] },
   ],

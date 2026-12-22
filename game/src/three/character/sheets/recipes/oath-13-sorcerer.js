@@ -69,7 +69,7 @@ export default {
     cuff,
     { use: 'band', limb: 'arm', at: 1.24, width: .022, off: .01, thick: .005, color: 'silverDark', mat: 'iron' },
     { use: 'gloveCuff', from: 1.84, to: 2.05, color: 'glove' },
-    { use: 'hands', glove: 'glove', fingerless: true },
+    { use: 'hands', glove: 'glove', fingerless: true, hold: { side: 'L', prop: [.018, 0, -.046] } },
     { use: 'boots', top: 1.5, straps: 3, strapColor: 'leatherDark', buckle: 'silver', toeCap: 'silverDark', heelPlate: 'silverDark', plateMat: 'iron', soleHeight: .034 },
     // Short black hair swept across the brow, longer on the right.
     { use: 'hair', style: 'tousled', streak: 'hairSheen', volume: .06, top: .5, side: .62, back: .4, bang: .42, lean: .35, partAt: .42, swept: .92, frame: .5, lift: .055, flick: .2, mess: .4, crown: [.42, .9, .1], keep: .4, fringe: .34, count: 150 },

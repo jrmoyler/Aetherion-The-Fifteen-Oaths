@@ -67,6 +67,9 @@ function hideBaked(body, rig, recipe) {
     const { position, skinIndex, skinWeight } = geometry.attributes, names = mesh.skeleton.bones.map((bone) => boneName(bone.name));
     if (recipe.keep?.length === 1 && recipe.keep[0] === 'weapon') {
       mesh.geometry = withPrimitiveIndices(geometry, heldWeaponIndices(geometry, names, recipe.weaponBone));
+      // A prop held flat under the palm stands behind the hand; the baked one has the old hand sunk into its cover.
+      const hold = recipe.parts.find((part) => part.use === 'hands')?.hold;
+      if (hold) mesh.geometry.setAttribute('position', position.clone().applyMatrix4(new Matrix4().makeTranslation(...hold.prop)));
       variants.set(recipe.id, mesh.geometry);
       continue;
     }

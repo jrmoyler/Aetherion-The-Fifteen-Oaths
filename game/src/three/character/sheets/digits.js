@@ -168,7 +168,7 @@ export function bindDigits(mesh, digits) {
           full.copy(space).multiply(turn).multiply(back[joint.side]);
           joint.turn.slerp(full, settle);
         }
-        const share = def.closed ? (idle ? .7 : 0) : performed;
+        const share = def.closed ? (idle ? .7 : 0) : performed * (cue ? 1 : .6);   // the takes rest wider than a relaxed hand
         // The weapon hand is sculpted around its grip. The free hand shapes the spell.
         let target = 0;
         if (joint.follow) {

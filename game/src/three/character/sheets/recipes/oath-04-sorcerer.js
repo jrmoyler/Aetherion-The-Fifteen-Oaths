@@ -45,7 +45,7 @@ export default {
     { use: 'cowl', color: 'robe', rolls: 2, radius: .036, rise: .034 },
     { use: 'a/yoke', color: 'robe', mat: 'cloth', inner: .1, outer: .215, off: .016, thick: .008, discs: { count: 9, r: .064, at: .66, lift: .01, color: 'nacre', rim: 'brass', phase: 0 } },
     { use: 'boots', color: 'boot', sole: 'sole', top: 1.6, toeCap: 'brass', heelPlate: 'brass', cuff: 'brass', plateMat: 'iron', straps: 3, strapColor: 'leather', buckle: 'brass', bulk: 1.2 },
-    { use: 'hair', style: 'tousled', color: 'hair', streak: 'hairGrey', volume: .05, top: .17, side: .13, back: .15, bang: 0, lift: .06, flick: .5, mess: 2.2, fringe: .34, count: 210, temple: .03, beard: { style: 'full', count: 260, length: .1, moustache: .08, cheek: -.28 } },
+    { use: 'hair', style: 'coils', color: 'hair', top: .07, curl: .037, fringe: .34, count: 560, temple: .03, beard: { style: 'full', count: 260, length: .1, moustache: .08, cheek: -.28 } },
     { use: 'hands', scale: 1.08 },
   ],
 };
