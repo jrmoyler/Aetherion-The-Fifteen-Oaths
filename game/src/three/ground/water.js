@@ -71,7 +71,8 @@ vec3 mirrored(vec2 slope, vec3 V) {
     // The point of still water that would show the same direction.
     vec3 q = cameraPosition + vec3(r.x, -r.y, r.z) * ((cameraPosition.y - uLevel) / r.y); q = mix(vec3(vWorld.x, uLevel, vWorld.z), q, .8);
     vec4 p = uMirrorMatrix * vec4(q, 1.); vec2 uv = p.xy / p.w; vec3 c = texture2D(uMirror, clamp(uv, .002, .998)).rgb;
-    vec2 e = smoothstep(vec2(.5), vec2(.62), abs(uv - .5)); return min(mix(c, skyward(r), max(e.x, e.y) * step(0., p.w)), vec3(6.));
+    // Past the picture's rim its last pixel is still the best guess: under a cliff that is cliff, not open sky.
+    vec2 e = smoothstep(vec2(.55), vec2(1.1), abs(uv - .5)); return min(mix(c, skyward(r), max(e.x, e.y) * step(0., p.w)), vec3(6.));
   #else
     return skyward(r);
   #endif
@@ -86,9 +87,11 @@ void main() {
   }
   // --- slopes: two swells, then three scales of wind waves crossing each other
   vec4 a = texture2D(uWaves, xz / 23. - uTime * vec2(.021, .012)), b = texture2D(uWaves, mat2(.8, .6, -.6, .8) * xz / 7.3 - uTime * vec2(.052, -.018)), c = texture2D(uWaves, mat2(.28, -.96, .96, .28) * xz / 2.7 + uTime * vec2(.03, .1));
-  float gust = .72 + .56 * smoothstep(.3, .7, texture2D(uWaves, xz / 310. + uTime * .0016).x), chop = uChop * gust * mix(.4, 1., smoothstep(.05, 1.6, depth));
+  // Waves need room to grow: with land close on several sides the wind passes over and the water lies quiet.
+  vec4 banks = smoothstep(-4., 3., vec4(farGround(xz + vec2(75., 20.)), farGround(xz + vec2(-20., 75.)), farGround(xz - vec2(75., 20.)), farGround(xz - vec2(-20., 75.)))); float lee = uPool ? 1. : mix(1., .3, smoothstep(.8, 2.6, dot(banks, vec4(1.))));
+  float gust = .72 + .56 * smoothstep(.3, .7, texture2D(uWaves, xz / 310. + uTime * .0016).x), chop = uChop * gust * mix(.4, 1., smoothstep(.05, 1.6, depth)) * lee;
   vec3 amp = vec3(1., .72, .5) * chop; vec2 sa = (a.xy - .5) * 6., sb = mat2(.8, -.6, .6, .8) * ((b.xy - .5) * 6.), sc = mat2(.28, .96, -.96, .28) * ((c.xy - .5) * 6.);
-  vec2 slope = swellAt(xz, uTime).yz * uSwell * smoothstep(0., 1.2, depth) + sa * amp.x + sb * amp.y + sc * amp.z;
+  vec2 slope = swellAt(xz, uTime).yz * uSwell * lee * smoothstep(0., 1.2, depth) + sa * amp.x + sb * amp.y + sc * amp.z;
   float lost = dot(max(vec3(a.z, b.z, c.z) * 9.1 - vec3(dot(sa, sa), dot(sb, sb), dot(sc, sc)), 0.), amp * amp), rough = sqrt(lost * .5 + .00012);
   // --- surf: lines of broken water that roll in as the bed rises
   float open = uPool ? 0. : uSurf, wander = a.a * 1.3 + b.x * 1.6, roll = depth * 5.2 + uTime * .85 + wander, crest = pow(.5 + .5 * sin(roll), 5.) * smoothstep(1.5, .25, depth) * uSurf;
@@ -101,6 +104,10 @@ void main() {
   float smear = max(rough * 1.1, .012); vec3 sky = mirrored(slope, V) * .4 + mirrored(slope + along * smear, V) * .3 + mirrored(slope - along * smear, V) * .3;
   vec3 H = normalize(V + uSun); float nh = clamp(dot(N, H), .001, 1.), s2 = rough * rough * .5 + .0011, tan2 = (1. - nh * nh) / (nh * nh);
   vec3 glitter = uSunColour * min(exp(-tan2 / (2. * s2)) / (12.566 * s2 * nh * nh * nh * nh) * (.02 + .98 * pow(1. - clamp(dot(V, H), 0., 1.), 5.)) * smoothstep(0., .08, uSun.y) / max(.25, facing), 9.);
+  #ifdef MIRROR
+    // The sun only glitters where the water can see the sky: a mirror full of dark cliff hides it.
+    const vec3 LUM = vec3(.3, .59, .11); glitter *= smoothstep(.3, .75, dot(sky, LUM) / max(1e-4, dot(skyward(reflect(-V, N)), LUM)));
+  #endif
   // --- body: what light the water itself sends back, and how much of the bed still shows
   float path = depth / max(.62, sqrt(1. - (1. - V.y * V.y) * .566)), through = exp(-path * uAbsorb.y * 1.7); vec3 light = uSunColour * max(0., uSun.y) + uZenith * 1.2;
   vec3 body = uDeep * light * (1. - through) * (1. + .5 * clamp(slope.x * uSun.x + slope.y * uSun.z, -.4, .6));

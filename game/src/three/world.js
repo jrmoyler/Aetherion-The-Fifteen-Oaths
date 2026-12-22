@@ -107,6 +107,9 @@ export async function initWorld(ctx){
   }
   function updateTileDetail(tile) {
     tile.visibleCoverCells = tile.updateCover(viewX, viewZ, ranges.cover);
+    const [x0,z0,x1,z1]=tile.bounds,away=Math.hypot(Math.max(x0-viewX,0,viewX-x1),Math.max(z0-viewZ,0,viewZ-z1));
+    // A band between the two distances keeps a tile from flickering back and forth at its edge.
+    const far=away>(tile.coarse?95:115);if(far!==tile.coarse){tile.coarse=far;outcrops.detail(tile.stands,far);}
   }
   function* build({ix, iz, resolution}) {
     const key=ix+','+iz, existing=chunks.get(key);
@@ -178,13 +181,13 @@ export async function initWorld(ctx){
     yield;
     const {crags,blocks}=planOutcrops(ix,iz,TILE,low?.55:1);
     yield;
-    group.add(outcrops.build(crags));rocks.push(...blocks);
+    const stands=outcrops.build(crags);group.add(stands);rocks.push(...blocks);
     group.add(flora.boulders(rocks));
     const {trunks: footprints, remove: fell}=flora.plant(plants);
     group.userData.trunks=footprints;
     details.build(ix,iz,TILE,group);
     const tile={
-      ix, iz, group, surface, resolution, fell,
+      ix, iz, group, surface, resolution, fell, stands,
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
       updateCover:createDeferredCover(ix*TILE, iz*TILE, TILE, group, sampleCover, flora.cover),
       removeTrunks:trunks.add(footprints),
