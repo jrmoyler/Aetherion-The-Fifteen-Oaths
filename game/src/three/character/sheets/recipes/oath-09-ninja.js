@@ -88,6 +88,7 @@ export default {
   groom: { hair: false, gear: false, beard: false },
   parts: [
     { use: 'x.physique', part: 'arm', from: -.2, to: 1.0, power: 1.0 },
+    { use: 'binding', color: 'grey' },
     { use: 'b.neck', color: 'grey', mat: 'cloth', off: .003 },
     { use: 'b.legs', color: 'grey', to: 1.9, off: .006 },
     { use: 'a/lines', on: 'leg', name: 'legging-seams', color: 'greyDark', off: .008, width: .005, thick: .001,

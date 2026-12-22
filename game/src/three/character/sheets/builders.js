@@ -76,7 +76,7 @@ export function armhole(c, pad = .011) {
   return c.form[key] = (phi) => { const u = ((phi / TAU) % 1 + 1) % 1 * n, i = Math.floor(u); return lerp(line[i % n], line[(i + 1) % n], u - i); };
 }
 /** Skin inside the garment is drawn in, so no shred of it shows through the cloth beside the armhole. */
-export const tucked = (c) => { const hole = armhole(c); return (t, phi) => { const e = hole(phi); return .25 + .75 * smooth(e - .2, e - .03, t); }; };
+export const tucked = (c) => { const hole = armhole(c); return (t, phi) => { const e = hole(phi); return .04 + .96 * smooth(e - .16, e - .03, t); }; };
 
 /** Bound armhole of a sleeveless top: a rolled hem lying where the arm comes out of it. */
 export function binding(c, { color = 'cloth', radius = .0085, pad = .011, side = 'both', mat = 'cloth', shift = 0 }) {

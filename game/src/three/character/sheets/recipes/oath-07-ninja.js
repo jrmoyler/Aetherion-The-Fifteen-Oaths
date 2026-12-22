@@ -58,7 +58,7 @@ export default {
     { use: 'b.studs', on: 'arm', at: [[1.42, 30], [1.68, 20]], r: .014, off: .024, color: 'ember', rim: 'barkDark', rimMat: 'bark', oval: 1.5 },
     { use: 'band', limb: 'arm', at: 1.16, width: .022, off: .024, thick: .005, color: 'leatherDark', buckle: { phi: -40 } },
     { use: 'gloveCuff', color: 'glove', from: 1.9, to: 2.05, off: .007 },
-    { use: 'hair', style: 'coils', top: .03, curl: .024, fade: { to: .05, from: .25, min: .35 }, fringe: .34, count: 300 },
+    { use: 'hair', style: 'coils', res: [56, 19], top: .03, curl: .024, fade: { to: .05, from: .25, min: .35 }, fringe: .34, count: 300 },
     { use: 'b.seedMask', height: .7 },
     { use: 'hands', glove: 'glove', fingerless: true },
   ],

@@ -10,7 +10,7 @@
 //          'long'     locks falling from the crown to `length`; add `tail` to tie them back
 //          'updo'     combed over the scalp into a knot: `knot: { at, radius, kind: 'coil'|'puff'|'braid'|'messy'|'twist', tie }`
 //                     (+ `tail` for a ponytail falling from the knot, `wave` for curly combed hair)
-//          'coils'    tight curls: a bumpy cap covered in small coils, `top` height of a high-top, `curl` size
+//          'coils'    tight curls: a cap sculpted into rounded clumps of curls, `top` height of a high-top, `curl` size
 //          'buzz'     clipped to the scalp (only the undercoat, shaded as stubble)
 //          'locs'     ropes rooted on the crown and falling to `length`
 //          'cornrows' raised plaits from the front hairline back to a braided knot at the nape
@@ -44,7 +44,7 @@ const DEFAULTS = {
   bob: { length: .62, bang: .2, count: 165 },
   long: { length: 1, count: 165 },
   updo: { count: 120 }, braid: { count: 105 },
-  coils: { top: .03, curl: .026, count: 300 },
+  coils: { top: .03, curl: .026 },
   buzz: {}, locs: { length: .55, count: 44 }, cornrows: { rows: 9 }, twists: { rows: 16 }, none: {},
 };
 
@@ -117,9 +117,9 @@ export function hair(c, raw) {
   const band = (at, r, tie, thick = .014, tilt = 0) => c.bag.solid(ring(r, r, thick, 12, 5), (p) => place(V(at.x + p.x, at.y + p.z * Math.cos(tilt) - p.y * Math.sin(tilt), at.z + p.y * Math.cos(tilt) + p.z * Math.sin(tilt))), hang(place(at)), c.pal(tie), /gold|brass|bead|copper|ring|steel|silver/i.test(tie) ? MAT.gold : MAT.leather, 1);
 
   /** Undercoat: close to the scalp, dark, so gaps between locks read as depth. `fade` blends it into skin (shaved sides). */
-  const cap = ({ off = .012, shade = col.clone().multiplyScalar(pale ? .62 : .34), bump = null, low = line, top = .499 } = {}) => {
+  const cap = ({ off = .012, shade = col.clone().lerp(other, o.streak ? .55 * o.grey + .1 : 0).multiplyScalar(pale ? .62 : o.streak ? .5 : .34), bump = null, low = line, top = .499, res = [34, 12], relief = false } = {}) => {
     const first = c.bag.count, thin = [];
-    c.bag.grid(34 * q, 12 * q, (u, v) => {
+    c.bag.grid(res[0] * q, res[1] * q, (u, v) => {
       const phi = u * TAU;
       const hairline = low(phi) + .008 * Math.sin(phi * 11) + .004 * Math.sin(phi * 23 + 2);
       const y = lerp(hairline, top, v);
@@ -130,6 +130,7 @@ export function hair(c, raw) {
       // Under a fringe the roots are dense: skin showing between them there turns the fringe into a comb.
       colour = colour.clone().lerp(skinTone, .5 * (1 - smooth(0, .14, v)) * (1 - (o.bang ? .6 : 0) * smooth(.35, .85, Math.cos(phi))));
       thin.push(.95 * (1 - smooth(0, .12, v)) * (1 - (o.bang ? .5 : 0) * smooth(.35, .85, Math.cos(phi))));
+      if (relief) return { p: place(p), skin: HEAD, c: colour.clone().multiplyScalar(clamp(.45 + relief(phi, y) * 26, .4, 1.5)) };
       return { p: place(p), n: p.clone().normalize(), skin: HEAD, c: colour };
     }, { closeU: true, color: shade, mat: MAT.hair, inside: C });
     thinOut(c.bag, first, thin);
@@ -219,7 +220,6 @@ export function hair(c, raw) {
     lock((s) => base.clone().addScaledVector(d, h * s * .8).addScaledVector(tu, Math.cos(ph + s * TAU * turns) * size * (1 - s * .3)).addScaledVector(tv, Math.sin(ph + s * TAU * turns) * size * (1 - s * .3)),
       size * .38, (p) => p.clone().sub(base).addScaledVector(d, size * .6).normalize(), { rows: 8, taper: .55, shade, tip: 1.4, root: .7 });
   }
-  const scalpCoil = (phi, y, lift, size) => { const d = dirOf(phi, y), p = onScalp(d, lift); coil(V(), p.clone().normalize(), p.length(), size); };
   /** A bundle of locks hanging from the knot (ponytail). */
   const tail = (at, spec) => {
     const len = spec.length ?? .9, w = spec.width ?? .1, n = N(spec.count ?? 16), rise = spec.rise ?? .12, back = spec.back ?? .16;
@@ -279,11 +279,21 @@ export function hair(c, raw) {
       }
     }
   };
+  /** Relief of a head of tight curls: rounded clumps with creases between them, no two the same height. */
+  const curls = (phi, y) => {
+    // One rounded clump per cell of a jittered lattice wrapped round the head.
+    const across = 26, X = phi / TAU * across, Yy = y * 24; let d1 = 9, d2 = 9, high = 0;
+    for (let j = Math.floor(Yy) - 1; j <= Math.floor(Yy) + 1; j++) for (let i = Math.floor(X) - 1; i <= Math.floor(X) + 1; i++) {
+      const h = (k) => { const v = Math.sin((((i % across) + across) % across) * 127.1 + j * 311.7 + k * 74.7) * 43758.5; return v - Math.floor(v); };
+      const d = Math.hypot(X - i - .15 - .7 * h(1), Yy - j - .15 - .7 * h(2)); if (d < d1) { d2 = d1; d1 = d; high = h(3); } else if (d < d2) d2 = d;
+    }
+    return .034 * Math.sqrt(clamp((d2 - d1) * 1.3, 0, 1)) * (.6 + .5 * high);
+  };
   // ---- the styles ----
   if (style !== 'none' || o.stubble) {
     if (style === 'none') cap({ off: .004, shade: skinTone.clone().lerp(col, .35) });
     else if (style === 'buzz') cap({ off: .006, shade: skinTone.clone().lerp(col, o.cover ?? .7), bump: (phi, y) => .002 * Math.sin(phi * 40) * Math.sin(y * 90) });
-    else if (style === 'coils') cap({ off: .014, bump: (phi, y) => (o.top ?? 0) * smooth(o.fade?.from ?? .2, .42, y) + .006 * Math.sin(phi * 23 + y * 40) * Math.sin(y * 60 - phi * 9) });
+    else if (style === 'coils') cap({ off: .014, bump: (phi, y) => (o.top ?? 0) * smooth(o.fade?.from ?? .2, .42, y) + curls(phi, y) * smooth(o.fade ? .12 : -.2, .3, y), res: o.res ?? [72, 25], relief: curls });
     else if (style === 'cornrows' || style === 'twists') cap({ off: .006, shade: skinTone.clone().lerp(col, .55) });
     else if (gatheredWaves) wavedScalp();
     else cap();
@@ -324,9 +334,6 @@ export function hair(c, raw) {
       rope((s) => k.at.clone().add(V(Math.sin(s * 5) * .02, -len * s, -.05 * Math.sin(s * PI) - .04 * s)), (v) => w * (1 - v * .5), { nu: 10, nv: links * 4, skin: hang, ...plait(links) });
       if (spec.tie) for (const s of [.02, .95]) band(k.at.clone().add(V(0, -len * s, -.04 * s)), w * (1 - s * .5), spec.tie, .016, PI / 2);
     } else if (o.tail) { tail(k.at, o.tail); if (k.tie) band(k.at.clone(), .07, k.tie, .02, 1.1); } else knot(k);
-  } else if (style === 'coils') {
-    const size = o.curl, lowY = o.fade ? (o.fade.from ?? .2) - .06 : -1;
-    roots(N(o.count * .5), (phi, y) => scalpCoil(phi, y, .012 + (o.top ?? 0) * smooth(o.fade?.from ?? .2, .42, y), size * (.8 + c.rand() * .5)), { minY: lowY, margin: .0 });
   } else if (style === 'locs') {
     const base = o.fade?.from ?? .14, n = N(o.count);
     for (let i = 0; i < n; i++) {

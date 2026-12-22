@@ -51,6 +51,7 @@ export function sculpt(d, P, opts = {}) {
   let X = c * sx * rx;
   let Z = c * sz * (sz > 0 ? rzf : rzb) + .06 * sm(.04, -.45, y) - .03;
   let Y = y;
+  if (P.sheetNose) X += (Math.sign(X) || 1) * sideForm(Math.abs(X), Y, Z, P) * (opts.cloth ? .5 : 1);
   const fr = sm(-.05, .55, sz) * (opts.noFace ? 0 : 1);
   if (fr > 0 && P.sheetNose && !opts.cloth) { const [dx, dz] = sheetFace(X, Y, P, opts); X += dx * fr; Z += dz * fr; }
   else if (fr > 0) {
@@ -100,6 +101,21 @@ export function sculpt(d, P, opts = {}) {
     X += dx * fr; Z += dz * fr;
   }
   return new Vector3(X, Y, Z);
+}
+
+// The side of a sheet hero's head, where the face turns the corner: temple, the cheekbone's arch running back to the
+// ear, the hollow of the cheek under it, the angle of the jaw below the ear and the edge of the jawbone, under
+// which the head draws in to the neck. How square, hollow or full each is comes from the hero's own proportions.
+function sideForm(ax, Y, Z, P) {
+  const side = sm(.1, .24, ax); if (side <= 0 || Z < -.2) return 0;
+  const fat = P.fat ?? 0, gaunt = P.gaunt ?? 0, square = Math.max(0, P.jaw - .54);
+  let d = -(.016 + .014 * gaunt - .01 * fat) * g2((Z - .17) / .1, (Y - .115) / .07);                                   // temple
+  d += (.007 + .01 * (P.cheek - 1)) * g2((Y + .04 + .1 * (Z - .15)) / .05, 0) * sm(.02, .13, Z) * sm(.36, .22, Z);    // arch
+  d -= (.015 + .022 * gaunt - .024 * fat) * g2((Z - .13) / .085, (Y + .17) / .07);                                      // hollow
+  d += (.01 + .085 * square) * g2((Z - .015) / .08, (Y + .265) / .065);                                                 // angle of the jaw
+  const edge = -.315 - .42 * Math.max(0, Z);
+  d -= (.036 - .02 * fat) * sm(edge + .012, edge - .055, Y) * sm(-.12, -.02, Z);                                        // under the jawbone
+  return d * side;
 }
 
 // The face of a sheet hero: every form is a smooth blended field (no planes, no ramps with corners), so the
@@ -491,9 +507,16 @@ export function buildHead(profile, H, quality = 'high') {
   // ears
   const ears = [];
   for (const s of [-1, 1]) {
-    const e = displace(new SphereGeometry(1, 32, 24), d => { const out = d.x * s > 0, r = Math.hypot(d.y, d.z + .1), rim = profile.sheet && out ? .016 * Math.exp(-(((r - .82) / .16) ** 2)) - .014 * Math.exp(-((r / .5) ** 2)) : 0; return new Vector3(d.x * .032 + (out ? .012 * (1 - d.y * d.y) + rim * s : 0), d.y * .125 * (1 - .3 * Math.max(0, -d.y)), d.z * .068 * (1 - .35 * Math.max(0, -d.y))); });
+    // Pinna: broad above, narrowing to the lobe; a rolled helix, the fold inside it, the bowl and the tragus.
+    const e = profile.sheet ? displace(new SphereGeometry(1, 36, 28), d => {
+      const out = d.x * s > 0, wide = .062 * (1 + .2 * d.y - .16 * Math.max(0, -d.y)), r = Math.hypot(d.y, d.z), front = sm(.1, .8, d.z);
+      const helix = Math.exp(-(((r - .86) / .12) ** 2)) * (1 - front) * sm(-.75, -.3, d.y), fold = Math.exp(-(((r - .56) / .1) ** 2)) * sm(.35, -.2, d.z) * sm(-.6, -.2, d.y);
+      const bowl = g2((d.z - .16) / .34, (d.y + .06) / .36), tragus = g2((d.z - .62) / .16, (d.y + .1) / .16);
+      const relief = out ? .02 * helix + .009 * fold - .024 * bowl + .01 * tragus : 0;
+      return new Vector3(d.x * .024 + s * relief, d.y * .102 + d.z * d.z * .004, d.z * wide - d.y * .016);
+    }) : displace(new SphereGeometry(1, 32, 24), d => { const out = d.x * s > 0, r = Math.hypot(d.y, d.z + .1), rim = profile.sheet && out ? .016 * Math.exp(-(((r - .82) / .16) ** 2)) - .014 * Math.exp(-((r / .5) ** 2)) : 0; return new Vector3(d.x * .032 + (out ? .012 * (1 - d.y * d.y) + rim * s : 0), d.y * .125 * (1 - .3 * Math.max(0, -d.y)), d.z * .068 * (1 - .35 * Math.max(0, -d.y))); });
     e.rotateY(s * -.42); e.rotateZ(s * .12);
-    e.translate(s * (.33 * P.build), -.035, -.04); ears.push(e);
+    e.translate(s * (.33 * P.build), -.035, profile.sheet ? -.02 : -.04); ears.push(e);
   }
   // neck
   const nk = (profile.sex === 'f' ? .9 : 1) * (1 + .3 * (P.fat ?? 0)) * (profile.neck ?? 1), neck = new CylinderGeometry(.215 * nk, .25 * nk, .42, 40, 6, true); neck.scale(1, 1, 1.05); neck.translate(0, -.5, -.07);
