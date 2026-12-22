@@ -26,8 +26,9 @@ export function createCharPanel(ui) {
   const colL = h('div', { class: 'colL' }); const colR = h('div', { class: 'colR' }); const weap = h('div', { class: 'weap' });
   // The hero as they stand in the world, wearing what they wear.
   let worn = {};
-  const stage = createOathStage({ fps: 30, dress: (body, look, root) => dressBody(body, look, worn, root) });
-  const caption = h('div', { class: 'cap' }), fig = h('div', { class: 'fig' }, stage.el, caption);
+  let stage = null; // built when the window first opens
+  const newStage = () => { const made = createOathStage({ fps: 30, dress: (body, look, root) => dressBody(body, look, worn, root) }); made.el.setAttribute('aria-label', 'Your hero'); caption.before(made.el); return made; };
+  const caption = h('div', { class: 'cap' }), fig = h('div', { class: 'fig' }, caption);
   const doll = h('div', { class: 'ae-paperdoll' }, colL, fig, colR, weap);
   const bag = h('div', { class: 'ae-bag', role: 'grid', 'aria-label': 'Bag' });
   const gold = h('div', { class: 'ae-gold' });
@@ -133,7 +134,7 @@ export function createCharPanel(ui) {
 caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div class="s">${esc(eq.weapon?.name || o[c.cls]?.weapon || '')}</div>`;
     worn = eq;
     const look = JSON.stringify([c.oath, c.cls, eq.weapon?.arsenal, ARMOR_SLOTS.map((slot) => eq[slot]?.arsenal)]);
-    if (look !== shown && c.oath && c.cls) { shown = look; stage.update(c.oath, c.cls); }
+    if (stage && look !== shown && c.oath && c.cls) { shown = look; stage.update(c.oath, c.cls); }
     bag.innerHTML = '';
     const items = Array.isArray(inv) ? inv : Object.values(inv);
     for (let i = 0; i < BAG_SLOTS; i++) bag.append(slotEl(items[i] || null, ''));
@@ -154,5 +155,5 @@ caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div clas
     stats.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   }
 
-  return { win, render, onOpen: () => { sig = ''; stage.show(); render(); }, onClose: () => stage.dispose() };
+  return { win, render, onOpen: () => { sig = ''; (stage ??= newStage()).show(); render(); }, onClose: () => stage?.dispose() };
 }

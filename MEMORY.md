@@ -112,3 +112,12 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Sky:** `cloud-panorama.js` marches the clouds into a panorama, one slice a frame, and frays the edges at lookup.
 - **Looking at it:** `cd game && node qa/world-stage.mjs OUT SPEC.json` renders any realm, hour, weather and tier without the game loop. For a film use `frames` with `move`; separate shots each re-settle the world for 12 s and are not consecutive frames. Do not edit source while it or a play test runs: Vite reloads the page.
 - **Not verified:** frame rate on a real GPU.
+
+## Characters, motion, spells and UI rebuild (22 Dec 2026)
+- **Heads and hands** (`three/character/head.js`, `sheets/hair.js`, `hands.js`, `digits.js`): sculpted ears and jaw, eyes with corneal depth, hair in strand-shaded locks. The approach was studied in Humanoit, charbaby and Mesh2Hair; notices and what was used are in `game/public/licenses/character-tools.txt`.
+- **Costumes** (`sheets/recipes/oath-NN-*.js` over `sheets/builders*.js`): compare any change with its turnaround sheet (`assets/references/reference-062..091`) in `inspect.html?id=…&view=…`. A hero must stay under 40,000 triangles and 2.1 m; several sit within 400 triangles of the limit.
+- **Performed motion:** Motion Lab takes and Handcraft hands are baked in Blender 5.3.1 (`tools/blender/motion/`) into `motion-bank.generated.js` and `sheets/hand-bank.generated.js`. `motion-moves.js` fits them to each hero under the existing clip names, so combat timing is unchanged. The banks load with the first hero (`performances.js`), because they do not compress and would break the title-size budget. Tests that need them call `await loadPerformances()`.
+- **Spells:** imported packs stay as imported. `atelier-staging.js` and `flagship-staging.js` retune them from the game side, so each spell's own sculpture leads the shared glow and rings.
+- **Residents** (`citizenForms.js`, `citizensRig.js`): six jobs, instanced; about 44,000 triangles for a crowd sample of six.
+- **UI:** below 980 px wide or 560 px high the character window scrolls as one page. Columns with their own scroll collapse to strips in an auto-row grid.
+- **Not verified:** frame rate on a real GPU, real phones.
