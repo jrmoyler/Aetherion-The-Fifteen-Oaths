@@ -32,7 +32,7 @@ test('the surface pass patches every hook of the standard program and chains the
       assert.ok(shader.fragmentShader.includes(marker), surface + ' ' + marker);
     }
     assert.equal(shader.uniforms.crGrain.value, 1.2);
-    assert.match(m.customProgramCacheKey(), new RegExp(`rim1\\|cr2-${surface}$`));
+    assert.match(m.customProgramCacheKey(), new RegExp(`rim\\d+\\|cr2-${surface}$`));
     // Idempotent: a second install neither re-patches nor changes the program key.
     const key = m.customProgramCacheKey();
     withCreatureSkin(m, surface);

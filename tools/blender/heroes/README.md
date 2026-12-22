@@ -41,3 +41,5 @@ mpfb.zip`), then unzip the CC0 asset packs `makehuman_system_assets_cc0`, `skins
 `base/oath-02-sorcerer.glb` is the untouched original; `head_from_art.py` is the earlier lofted head (kept for
 reference); `art_hull.py`, `bake_art.py` and `export_art_glb.py` hold the
 first, visual-hull approach (kept for its helpers).
+
+`transfer_albedo.py` re-projects a painted albedo from one UV layout to another when a mesh is rebuilt after step 5.
