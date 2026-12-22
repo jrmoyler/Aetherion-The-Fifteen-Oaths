@@ -5,6 +5,7 @@ import { requestRaster, rasterToCanvas } from './terrainService.js';
 import { sanctuaries, ROUTE_SEGMENTS } from './mapData.js';
 import { emblemImage, emblemSVG, emblemRect } from './emblems.js';
 import { drawMarks } from './mapGlyphs.js';
+import { clearSpot } from './mapSpot.js';
 import { ICONS } from './icons.js';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { biomeLabel } from './create.js';
@@ -58,7 +59,7 @@ export function createWorldMap(ui) {
   function survey(now) {
     const key = `${cam.x.toFixed(1)}:${cam.z.toFixed(1)}:${cam.s.toFixed(4)}:${vw}:${vh}`;
     if (key !== restKey) { restKey = key; restAt = now; return; }
-    if (surveying || now - restAt < 160 || !base || 1 / cam.s > (EXTENT * 2) / RES * .7 || sheet?.key === key) return;
+    if (surveying || now - restAt < 160 || !base || (EXTENT * 2) / RES * cam.s * Math.min(dpr, 1.5) < 1.1 || sheet?.key === key) return;
     const wide = vw * 1.2, high = vh * 1.2, mpp = Math.max(1 / (cam.s * Math.min(dpr, 1.5)), Math.sqrt(wide * high / (cam.s * cam.s) / 900000));
     const rect = { minX: cam.x - wide / cam.s / 2, maxZ: cam.z + high / cam.s / 2, mpp, w: Math.ceil(wide / cam.s / mpp), h: Math.ceil(high / cam.s / mpp), ink: true };
     surveying = true;
@@ -164,25 +165,36 @@ export function createWorldMap(ui) {
       g.restore();
       hits.push({ kind: 'shrine', s, x: sx, y: sy - md * 0.9, r: sz + 6, known });
     }
-    // player
-    const p = gs.pos();
-    const [px, py] = toScreen(p.x, p.z);
-    g.save(); g.translate(px, py); g.rotate(gs.self() ? gs.yaw() : gs.heading());
-    g.fillStyle = '#fff3d0'; g.strokeStyle = '#1a1408'; g.lineWidth = 1.6;
-    g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4.5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke();
-    g.restore();
-    g.strokeStyle = 'rgba(255,243,208,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(px, py, 18 + (performance.now() / 60) % 14, 0, Math.PI * 2); g.stroke();
+    // the story marker first, then the player: the arrow steps aside for whatever is already drawn
+    const icons = [...hits], labels = [...placed];
     const goal = trackedObjective(gs.quests);
     if (goal?.chapter) {
       const [gx, gy] = toScreen(goal.waypoint.x, goal.waypoint.z);
-      g.save(); g.translate(gx, gy);
-      g.beginPath(); g.moveTo(0, -9); g.lineTo(9, 0); g.lineTo(0, 9); g.lineTo(-9, 0); g.closePath();
-      g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2;
-      g.fill(); g.stroke(); g.restore();
-      const words = goal.waypoint.label || goal.objective; g.font = `600 13px ${getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif'}`; const long = g.measureText(words).width;
-      g.fillStyle = 'rgba(16,20,30,.86)'; g.fillRect(gx + 16, gy - 34, long + 16, 22); g.fillStyle = '#ffdda3'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(words, gx + 24, gy - 23);
-      g.strokeStyle = 'rgba(16,20,30,.86)'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx + 5, gy - 6); g.lineTo(gx + 16, gy - 18); g.stroke();
+      g.font = `600 13px ${getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif'}`;
+      const words = goal.waypoint.label || goal.objective, wide = g.measureText(words).width + 16;
+      const left = gx + 16 + wide > vw - 8 ? gx - 16 - wide : gx + 16, side = left < gx ? -1 : 1;
+      g.strokeStyle = 'rgba(16,20,30,.86)'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx + 5 * side, gy - 6); g.lineTo(gx + 16 * side, gy - 18); g.stroke();
+      g.fillStyle = 'rgba(16,20,30,.86)'; g.fillRect(left, gy - 34, wide, 22);
+      g.fillStyle = '#ffdda3'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(words, left + 8, gy - 23);
+      g.beginPath(); g.moveTo(gx, gy - 9); g.lineTo(gx + 9, gy); g.lineTo(gx, gy + 9); g.lineTo(gx - 9, gy); g.closePath();
+      g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2; g.fill(); g.stroke();
+      icons.push({ x: gx, y: gy, r: 11 }); labels.push([left, gy - 34, left + wide, gy - 12]);
     }
+    const p = gs.pos();
+    const [px, py] = toScreen(p.x, p.z);
+    const spot = clearSpot(px, py, 14, icons, labels, vw, vh) ?? { x: px, y: py };
+    const aside = Math.hypot(spot.x - px, spot.y - py);
+    if (aside) { // a dot where the player stands, joined to the arrow beside it
+      const ux = (spot.x - px) / aside, uy = (spot.y - py) / aside;
+      for (const [w, c] of [[4, 'rgba(26,20,8,.8)'], [1.6, '#fff3d0']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(px, py); g.lineTo(spot.x - ux * 15, spot.y - uy * 15); g.stroke(); }
+      g.fillStyle = '#fff3d0'; g.strokeStyle = '#1a1408'; g.lineWidth = 1.4; g.beginPath(); g.arc(px, py, 3.6, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(16,20,30,.62)'; g.beginPath(); g.arc(spot.x, spot.y, 15, 0, Math.PI * 2); g.fill();
+    }
+    g.save(); g.translate(spot.x, spot.y); g.rotate(gs.self() ? gs.yaw() : gs.heading());
+    g.fillStyle = '#fff3d0'; g.strokeStyle = '#1a1408'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4.5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    g.strokeStyle = 'rgba(255,243,208,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(spot.x, spot.y, 18 + (performance.now() / 60) % 14, 0, Math.PI * 2); g.stroke();
     // compass rose
     const cx = 54, cy = 58;
     g.strokeStyle = 'rgba(240,230,205,.8)'; g.fillStyle = 'rgba(240,230,205,.85)'; g.lineWidth = 1;
