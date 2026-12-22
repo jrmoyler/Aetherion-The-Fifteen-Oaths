@@ -141,6 +141,10 @@ export function realmTerrainMaterial(quality = 'high') {
     const read = 'float n3 = tfbm(twp*0.045), n1 = tvn(twp*1.1), n2 = tvn(twp*5.3 + 4.1), n4 = tvn(twp*23.0);';
     if (!fragment.includes(read)) throw new Error('Biome Triad terrain shader changed: noise block not found');
     fragment = fragment.replace(read, `vec2 tws = twp + vTrueY * vec2(.83, .71); ${read.replaceAll('twp', 'tws')}`).replace('vec2 q0 = twp, q1 = twp + vec2(e, 0.0), q2 = twp + vec2(0.0, e);', 'vec2 q0 = tws, q1 = tws + vec2(e, 0.0), q2 = tws + vec2(0.0, e);');
+    // Ripples belong to level sand; stretched over a dune's face they turn into planks.
+    fragment = fragment.replace('(1.0 - ice)*uTD.y', '(1.0 - ice)*uTD.y*(1.0 - smoothstep(.02, .1, slope))');
+    // Ice glints are crystals, not coins: smaller cells, close by, and no brighter than snow in the sun can flash.
+    fragment = fragment.replace('floor(vWP*24.0)', 'floor(vWP*110.0)').replace('step(0.988, hgl)', 'step(0.9955, hgl)').replace('smoothstep(4.0, 30.0, length(vViewPosition))) * smoothstep(0.0', 'smoothstep(2.0, 14.0, length(vViewPosition))) * smoothstep(0.0').replace('gl * uTF.x * 2.5', 'gl * uTF.x * .9');
     const firstLine = fragment.indexOf('\n') + 1;
     fragment = fragment.slice(0, firstLine) + PER_REALM + fragment.slice(firstLine);
     shader.fragmentShader = fragment
@@ -205,7 +209,7 @@ export function createRealmWater(ctx, { atlas = null, hidden = [] } = {}) {
   group.add(sea.mesh, pool.mesh); ctx.scene.add(group);
   // The sea's look follows the viewer from realm to realm.
   const coast = realmWaterLook('coast'), looks = Object.fromEntries(REALM_ORDER.map((biome) => [biome, realmWaterLook(biome) ?? coast]));
-  const current = { color: new THREE.Color(coast.color), distortion: coast.distortion, surf: 1 }, target = new THREE.Color(), marshColour = new THREE.Color(realmWaterLook('marsh').color);
+  const current = { color: new THREE.Color(coast.color), distortion: coast.distortion, surf: 1 }; let settled = false; const target = new THREE.Color(), marshColour = new THREE.Color(realmWaterLook('marsh').color);
   let probe = 0, seaNear = true, poolNear = false;
   function openWaterNear(x, z) {
     if (heightAt(x, z) < SEA_LEVEL && waterLevelAt(x, z) === SEA_LEVEL) return true;
@@ -216,7 +220,7 @@ export function createRealmWater(ctx, { atlas = null, hidden = [] } = {}) {
     return false;
   }
   function update(dt, biome, viewer) {
-    const look = looks[biome] ?? coast, k = 1 - Math.exp(-dt * 1.2);
+    const look = looks[biome] ?? coast, k = settled ? 1 - Math.exp(-dt * 1.2) : 1; settled = true;
     current.color.lerp(target.set(look.color), k); current.distortion += (look.distortion - current.distortion) * k;
     current.surf += ((SURF[biome] ?? 0) - current.surf) * k;
     shared.uTime.value = ctx.clock?.time ?? shared.uTime.value + dt;

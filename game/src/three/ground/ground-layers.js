@@ -110,10 +110,11 @@ export const GROUND_COLOUR = /* glsl */`
 {
   vec3 kindOf = uSoil[int(vBtRealm + .5)]; vec4 c, r, c2, r2; float far = length(vViewPosition);
   float road = clamp(max(vGroundMask.x, vGroundMask.y * .6), 0., 1.), grown = smoothstep(.12, .6, vTurf + (n2 - .5) * .3) * (1. - road);
-  // A bank is seen from its side as well as from above, or its grass and gravel smear down it in streaks.
+  // A bank is seen from its side as well as from above, or its grass and gravel smear down it in streaks. Turned a quarter,
+  // so that wind ripples run across a dune's face and not down it.
   vec3 face = pow(abs(normalize(vWN)), vec3(4.)); face.y *= 1.6; face /= face.x + face.y + face.z; bool bank = face.y < .88; vec2 side = face.x > face.z ? vWP.zy : vWP.xy; float lean = smoothstep(.12, .6, 1. - face.y);
-  soil(int(kindOf.x), vWP.xz, c, r); if (bank) { soil(int(kindOf.x), side, c2, r2); c = mix(c, c2, lean); r = mix(r, r2, lean); }
-  if (kindOf.y != kindOf.x && grown > .01) { soil(int(kindOf.y), vWP.xz, c2, r2); if (bank) { vec4 c3, r3; soil(int(kindOf.y), side, c3, r3); c2 = mix(c2, c3, lean); r2 = mix(r2, r3, lean); } float t = smoothstep(.35, .65, grown + (c2.a - c.a) * .3); c = mix(c, c2, t); r = mix(r, r2, t); }
+  soil(int(kindOf.x), vWP.xz, c, r); if (bank) { soil(int(kindOf.x), side.yx, c2, r2); c = mix(c, c2, lean); r = mix(r, r2, lean); }
+  if (kindOf.y != kindOf.x && grown > .01) { soil(int(kindOf.y), vWP.xz, c2, r2); if (bank) { vec4 c3, r3; soil(int(kindOf.y), side.yx, c3, r3); c2 = mix(c2, c3, lean); r2 = mix(r2, r3, lean); } float t = smoothstep(.35, .65, grown + (c2.a - c.a) * .3); c = mix(c, c2, t); r = mix(r, r2, t); }
   if (road > .2) { soil(2, vWP.xz * 1.35, c2, r2); float t = smoothstep(.2, .6, road + (c2.a - .4) * .3); c = mix(c, mix(vec4(.5, .5, .5, c2.a), c2, .55), t); r = mix(r, r2, t); }
   float snowy = max(uTF.x * smoothstep(.36, .6, min(vColor.r, vColor.b)) * (1. - road), sSnow);
   if (snowy > .01) { soil(5, vWP.xz, c2, r2); float t = smoothstep(.3, .7, snowy + (c2.a - c.a) * .3); c = mix(c, c2, t); r = mix(r, r2, t); }

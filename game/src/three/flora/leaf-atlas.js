@@ -136,7 +136,7 @@ export const FOLIAGE = {
   shrub: { shape: 'small', leaf: 36, gap: .62, shoots: 7, side: .42, fork: .95, h: [74, 28], s: 34, l: [19, 36] },
   spruce: { needles: 13, needleDensity: 1, needleWidth: 2.4, shoots: 8, side: .46, fork: .85, sweep: .35, twigs: 2, taper: true, h: [104, 26], s: 26, l: [14, 28], twig: 5, needleAngle: .95 },
   fir: { needles: 13, needleDensity: 1.05, needleWidth: 2.6, shoots: 9, side: .44, fork: .95, sweep: .25, twigs: 2, taper: true, h: [98, 28], s: 27, l: [15, 30], twig: 5, needleAngle: 1 },
-  larch: { needles: 15, needleDensity: .8, needleWidth: 1.7, shoots: 9, side: .44, fork: .95, sweep: .3, twigs: 2, taper: true, h: [74, 14], s: 36, l: [24, 40], twig: 4, needleAngle: 1.05 },
+  larch: { needles: 11, needleDensity: .85, needleWidth: 1.6, shoots: 8, side: .5, fork: .95, sweep: .3, twigs: 1, taper: true, h: [78, 14], s: 32, l: [22, 38], twig: 4, needleAngle: 1.05 },
   pine: { needles: 62, needleDensity: .8, needleWidth: 1.8, tuft: true, shoots: 6, side: .42, fork: .85, reach: .78, h: [84, 24], s: 28, l: [18, 36], twig: 7, needleAngle: .95 },
   juniper: { needles: 13, needleDensity: 1.1, needleWidth: 3, shoots: 7, side: .42, fork: .75, twigs: 2, h: [78, 28], s: 22, l: [21, 36], twig: 5, needleAngle: .7 },
   column: { needles: 12, needleDensity: 1.1, needleWidth: 3.2, shoots: 8, side: .34, fork: .5, twigs: 2, h: [92, 24], s: 28, l: [16, 30], twig: 4, needleAngle: .6 },

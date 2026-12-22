@@ -294,6 +294,28 @@ export function horizonCrags(S, mat, a0, a1, r0, r1, n, w = [30, 60], h = [40, 9
     rockMass(S, mat, x, z, w[0] + rand() * (w[1] - w[0]), h[0] + rand() * (h[1] - h[0]), { n: 3 + Math.floor(rand() * 2), y: o.y ?? g });
   }
 }
+/** One tower of a skyline: battered foot, three stages stepping in behind corner buttresses, lancets, corbelled parapet, spire. */
+function tower(S, m, x, g, z, ry, w, d, H, spired) {
+  const slit = Mat('stone.basalt', { tint: '#16181d' }), trim = S.M.trim, B = S.b, marks = [0, .44, .78, 1], turned = (dx, dz) => [x + dx * Math.cos(ry) + dz * Math.sin(ry), z - dx * Math.sin(ry) + dz * Math.cos(ry)];
+  B.box(m, x, g - 6, z, w + 1.6, 8.4, d + 1.6, { ry }); B.box(trim, x, g + 2.4, z, w + 1.2, .5, d + 1.2, { ry });
+  let W = w, D = d;
+  for (let k = 0; k < 3; k++) {
+    const y0 = g + H * marks[k] + (k ? 0 : 2), h = g + H * marks[k + 1] - y0; W = w * (1 - k * .1); D = d * (1 - k * .1);
+    B.box(m, x, y0, z, W, h, D, { ry });
+    if (k < 2) for (const sx of [1, -1]) for (const sz of [1, -1]) { const [bx, bz] = turned(sx * W * .47, sz * D * .47), t = w * (.2 - k * .05); B.box(m, bx, y0, bz, t, h * .86, t, { ry }); B.box(trim, bx, y0 + h * .86, bz, t * .7, .8, t * .7, { ry }); }
+    B.box(trim, x, y0 + h - .35, z, W + .7, .55, D + .7, { ry });
+    // Lancets in pairs, tall in the belfry stage, their sills proud of the wall.
+    const rows = k === 2 ? 1 : Math.max(1, Math.round(h / 9)), tall = k === 2 ? h * .5 : 2.6, wide = w * .085;
+    for (let r = 0; r < rows; r++) for (let side = 0; side < 4; side++) for (const off of [-1, 1]) {
+      const deep = side % 2 ? W / 2 : D / 2, span = (side % 2 ? D : W) * .15 * off, y = y0 + h * (r + .5) / rows - tall / 2, out = side < 2 ? 1 : -1, [wx, wz] = side % 2 ? turned(out * deep, span) : turned(span, out * deep), yaw = ry + (side % 2 ? Math.PI / 2 : 0);
+      B.box(slit, wx, y, wz, wide, tall, .16, { ry: yaw }); B.box(trim, wx, y - .28, wz, wide * 1.7, .28, .42, { ry: yaw });
+    }
+  }
+  const top = g + H; B.box(trim, x, top, z, W + 1.5, .7, D + 1.5, { ry });
+  for (let side = 0; side < 4; side++) for (let k = -1; k <= 1; k++) { const out = side < 2 ? 1 : -1, [mx, mz] = side % 2 ? turned(out * (W / 2 + .5), k * D * .42) : turned(k * W * .42, out * (D / 2 + .5)); B.box(m, mx, top + .7, mz, w * .13, 1.3, w * .13, { ry }); }
+  if (spired) { B.cyl(S.M.roof ?? trim, x, top + .7, z, Math.min(W, D) * .56, .08, w * 1.9, 8, { ry: ry + Math.PI / 8 }); for (const sx of [1, -1]) for (const sz of [1, -1]) { const [px, pz] = turned(sx * W * .42, sz * D * .42); B.cyl(S.M.roof ?? trim, px, top + 1.8, pz, w * .09, .04, w * .5, 6); } }
+  else { B.box(m, x, top + .7, z, W * .62, H * .12, D * .62, { ry }); B.box(trim, x, top + .7 + H * .12, z, W * .7, .5, D * .7, { ry }); }
+}
 /** Distant skyline of towers / spires / stacks (simple massing, cornice + crown) on an arc. */
 export function skyline(S, mats, a0, a1, r0, r1, n, hRange, kind = 'spire') {
   const rand = S.rand;
@@ -303,9 +325,7 @@ export function skyline(S, mats, a0, a1, r0, r1, n, hRange, kind = 'spire') {
     const m = mats[i % mats.length];
     if (kind === 'stack') { S.b.cyl(m, x, g - 2, z, w * 0.35, w * 0.28, H + 2, 12); S.b.cyl(S.M.trim, x, g + H - 1, z, w * 0.33, w * 0.33, 1.2, 12); }
     else {
-      S.b.box(m, x, g - 2, z, w, H + 2, w * (0.7 + rand() * 0.5), { ry: a }); S.b.box(S.M.trim, x, g + H, z, w + 0.8, 0.9, w + 0.6, { ry: a });
-      if (kind === 'spire') S.b.cyl(S.M.roof ?? S.M.trim, x, g + H + 0.9, z, w * 0.42, 0.1, w * 1.4, 4, { ry: a + Math.PI / 4 });
-      else S.b.box(m, x, g + H + 0.9, z, w * 0.6, H * 0.18, w * 0.5, { ry: a });
+      tower(S, m, x, g, z, a, w, w * (0.7 + rand() * 0.5), H, kind === 'spire');
     }
   }
 }

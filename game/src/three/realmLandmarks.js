@@ -13,6 +13,8 @@ import { heightAt, MARSH_LEVEL, SEA_LEVEL, waterLevelAt } from '@shared/terrain.
 import { OATHS, OATH_BY_ID, ROUTES, SANCTUARY, regionAt } from '@shared/oaths.js';
 import * as BT from './biome-landmarks.generated.js';
 import { REALM_WORLD } from './realmAir.js';
+import { cragGeometry } from './architecture/crag.js';
+import { cliffMaterial } from './ground/cliff.js';
 
 const TAU = Math.PI * 2;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -23,6 +25,13 @@ const CENTRES = OATHS.map((oath) => oath.center);
 const ROADS = ROUTES.map(([a, b]) => [...OATH_BY_ID[a].center, ...OATH_BY_ID[b].center]);
 const MARSH = OATH_BY_ID['oath-08'].center;
 /** Clear ground kept between a landmark's footprint and a city ring, and between it and a road's centreline. */
+function stackGeometry(seed) {
+  const { P, N, I } = cragGeometry([[0, 6.4], [6, 5.6], [15, 4.3], [21, 3.4], [24, 2.2]], seed), g = new THREE.BufferGeometry(), kx = 1 / 6.4, ky = 5.7 / 24;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P.map((v, i) => i % 3 === 1 ? (v - 12) * ky : v * kx), 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N.map((v, i) => i % 3 === 1 ? v / ky : v / kx), 3)); g.normalizeNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); return g;
+}
+
 export const CITY_MARGIN = 25, ROAD_MARGIN = 30;
 export { waterLevelAt };
 export function cityDistance(x, z) { let best = 1e9; for (const c of CENTRES) best = Math.min(best, Math.hypot(x - c[0], z - c[1])); return best; }
@@ -430,9 +439,11 @@ export const planAll = () => OATHS.map((oath) => planRealm(oath.id));
 // --- drawing ---------------------------------------------------------------------------------------------------
 const once = (make) => { let made; return () => (made ??= make()); };
 /** Biome Triad's geometry and materials for each world, made the first time a realm needs them and then shared. */
-function makeKits() {
+function makeKits(ctx) {
   const R = BT.RECIPES, far = (mat) => { if (mat.userData.far) mat.userData.far.value = 1e6; return mat; };
   const kits = {
+    // The same stone as the crags ashore, cut at life size (6 m by 24 m) and handed over in the unit box the plan scales.
+    stacks: once(() => [[1, 2, 3].map((n) => stackGeometry(n * 37)), cliffMaterial('#d9d2c2', { low: ctx?.quality?.name === 'low' })]),
     sea: once(() => { const kit = R.seaRockKit(); far(kit.lMat); return kit; }),
     arctic: once(() => R.arcticIceKit()),
     volcano: once(() => R.volcanoRockKit()),
@@ -452,7 +463,7 @@ const INSTANCED = {
   colonnade: (k) => [k.volcano().colG, k.volcano().basMat], ledge: (k) => [k.volcano().crG, k.volcano().wallRock], buttress: (k) => [k.volcano().crG, k.volcano().wallRock], snag: (k) => [k.volcano().snagG, k.volcano().charMat],
   berg: (k) => [k.arctic().bergG, k.arctic().bergM], floe: (k) => [k.arctic().floeG, k.arctic().floeMat], inukshuk: (k) => [[k.arctic().inG], k.arctic().stoneMat], cabin: (k) => [[k.alpine().cabin], k.alpine().woodMat],
   serac: (k) => [k.alpine().serac, k.alpine().iceM], iceblock: (k) => [k.alpine().ice, k.alpine().iceM], cairn: (k) => [[k.alpine().cairn], k.arctic().stoneMat],
-  seastack: (k) => [k.sea().stGeo, k.sea().seaRock], headland: (k) => [k.sea().hdGeo, k.sea().seaRock], driftwood: (k) => [[k.sea().lG], k.sea().lMat],
+  seastack: (k) => k.stacks(), headland: (k) => [k.sea().hdGeo, k.sea().seaRock], driftwood: (k) => [[k.sea().lG], k.sea().lMat],
   hoodoo: (k) => [k.canyon().hooG, k.canyon().hooMat], log: (k) => [k.forest().logG, k.forest().logMat],
   marshsnag: (k) => [[BT.marshSnagGeo(6622)], k.marsh().woodMat], knee: (k) => [[BT.marshKneeGeo(6621)], k.marsh().kneeMat],
   fallen: (k) => [k.taiga().logG, k.taiga().capWood], stump: (k) => [k.taiga().stG, k.taiga().capWood],
@@ -556,7 +567,7 @@ function realmBuilder(plan, kits, quality) {
  */
 export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150, showRange = 1500 } = {}) {
   const collision = ctx.collision, canDraw = typeof document !== 'undefined' && !!ctx.scene;
-  const kits = canDraw ? makeKits() : null, planned = new Map(), realms = new Map(), queue = [];
+  const kits = canDraw ? makeKits(ctx) : null, planned = new Map(), realms = new Map(), queue = [];
   const tmp = new THREE.Vector3();
   let time = 0, solids = 0;
   function plan(oath) {

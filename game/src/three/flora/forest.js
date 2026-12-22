@@ -68,14 +68,14 @@ export function createForest(ctx, motion) {
         // goes, so gaps between leaves survive for as long as there are pixels to show them.
         .replace('#include <map_fragment>', `
           { vec4 leaf = texture2D(map, vMapUv, -1.1); diffuseColor *= leaf; vec2 texel = vMapUv * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))) - 1.1);
-            diffuseColor.a = (diffuseColor.a - .5) * (1. + lod * .3) + .5 - lod * .035;
+            diffuseColor.a = (diffuseColor.a - .5) * (1. + lod * .3) + .5 - lod * ${sp.needle ? '.12' : '.035'};
             // A card seen edge-on is a blade, not a leaf: let it dissolve.
             vec3 plane = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= smoothstep(.02, .3, abs(dot(plane, normalize(vViewPosition)))); }`)
         // The crown decides which way a leaf faces, not which side of the card is seen.
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
         .replace('#include <alphatest_fragment>', EDGE).replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', TRANSMIT);
     };
-    m.customProgramCacheKey = () => 'forest-leaf'; return m;
+    m.customProgramCacheKey = () => `forest-leaf${sp.needle ? '-needle' : ''}`; return m;
   }
   function depthMaterial(source, sp, height, kind) {
     const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: source.map, alphaTest: kind === 'leaf' ? .4 : 0, side: kind === 'leaf' ? THREE.DoubleSide : THREE.FrontSide });
