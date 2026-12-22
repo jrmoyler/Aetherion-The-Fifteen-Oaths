@@ -37,7 +37,7 @@ export const TREE_FORMS = {
   savBush: { H: 3.4, leaf: 'acacia', spray: 0.65, bark: 'smooth', wood: 0x6d5c4a, r: .055, base: .08, crown: .52, lobes: 8, lobe: .46, cards: 798, stems: 5, step: .055 },
   savBaobab: { H: 14, leaf: 'baobab', spray: 0.99, bark: 'smooth', wood: 0x9a8574, r: 1.05, taper: .72, base: .56, crown: .44, lobes: 15, lobe: .28, flat: .6, cards: 620, leader: .1 },
   savFever: { H: 13, leaf: 'fever', spray: 0.95, bark: 'smooth', wood: 0xa7a45e, r: .24, base: .5, crown: .4, lobes: 14, lobe: .4, flat: .55, cards: 1710, lean: .1 },
-  blossom: { H: 10, leaf: 'blossom', spray: 0.86, bark: 'birch', wood: 0x6b4c45, r: .26, base: .25, crown: .5, lobes: 15, lobe: .38, flat: .75, cards: 2185, lean: .16 },
+  blossom: { H: 10, leaf: 'blossom', spray: 0.86, bark: 'birch', wood: 0x6b4c45, r: .26, base: .33, crown: .5, lobes: 15, lobe: .38, flat: .75, cards: 2185, lean: .16 },
   cypress: { H: 15, leaf: 'column', form: 'column', spray: 0.99, bark: 'fibrous', wood: 0x7b6654, r: .2, base: .05, crown: .085, whorls: 46, per: 6 },
 };
 
@@ -164,9 +164,9 @@ function broadleaf(f, r, seed) {
   const nearest = (p) => { let best = lobes[0], d = 1e9; for (const l of lobes) { const k = inLobe(l, p); if (k < d) { d = k; best = l; } } return best; };
   for (const chain of chains(root)) {
     const trunk = chain[0] === root, first = chain[1] ?? chain[0], points = chain.map((n, i) => ({ p: n.p, r: i === 0 && !trunk ? Math.min(n.r, first.r * 1.25) : n.r, c: n.p.y > f.H * f.base ? lerp(1, .55, clamp(1.15 - depthOf(n.p), 0, 1)) : 1 }));
-    const R = first.r, seg = R > .5 ? 18 : R > .16 ? 12 : R > .06 ? 7 : R > .022 ? 5 : 3;
+    const R = first.r, seg = trunk ? 20 : R > .16 ? 12 : R > .06 ? 7 : R > .022 ? 5 : 3;
     if (points.length > 1) {
-      const thin = R < .03 ? points.filter((_, i) => i % 2 === 0 || i === points.length - 1) : points, flare = trunk ? f.flare ?? .75 : 0;
+      const thin = R < .03 ? points.filter((_, i) => i % 2 === 0 || i === points.length - 1) : points, flare = trunk ? f.flare ?? 1.15 : 0;
       if (trunk) { const p1 = points[1]; thin.splice(1, 0, ...[.03, .1, .22, .45].map((k) => ({ p: points[0].p.clone().lerp(p1.p, k), r: lerp(points[0].r, p1.r, k), c: lerp(.62, 1, k) }))); thin[0] = { ...thin[0], c: .5 }; }
       if (trunk) thin.unshift({ p: new V(0, -.5, 0), r: points[0].r * 1.1, c: .45 });
       limb(wood, thin, seg, { flare, phase: r() }); if (R > .045) limb(wood1, points.filter((_, i) => i % 2 === 0 || i === points.length - 1), R > .16 ? 6 : 3, { flare: trunk ? (f.flare ?? .75) * .5 : 0 });

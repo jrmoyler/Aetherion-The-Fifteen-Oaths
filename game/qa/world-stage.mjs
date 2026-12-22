@@ -1,7 +1,9 @@
-// node qa/world-stage.mjs OUT SPEC.json   (from game/). SPEC: [{ oath, tier?, shots: [{ name, eye, look, hour, frames?, step? ... }] }]
+// node qa/world-stage.mjs OUT SPEC.json   (from game/). SPEC: [{ oath, tier?, shots: [{ name, eye, look, hour, frames?, step?, move? ... }] }]
+// move: metres [dx, dy, dz] the camera travels per frame; look moves with it.
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const along = ({ eye, look, move }, f) => move ? { eye: eye.map((v, i) => v + move[i] * f), look: look.map((v, i) => v + move[i] * f) } : {};
 const [out, specFile] = process.argv.slice(2), only = process.env.ONLY && new RegExp(process.env.ONLY);
 const width = +(process.env.W || 960), height = +(process.env.H || 540), jobs = +(process.env.J || 3);
 const spec = JSON.parse(readFileSync(specFile, 'utf8')).map((row) => ({ ...row, shots: row.shots.filter((s) => !only || only.test(s.name)) })).filter((row) => row.shots.length);
@@ -22,7 +24,7 @@ await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () 
       await page.evaluate(async (o) => { window.stage = await import('/qa/world-stage.js'); await window.stage.open(o); }, { tier: row.tier || process.env.Q || 'high', oath: row.oath, width, height });
       const loaded = Date.now();
       for (const s of row.shots) for (let f = 0; f < (s.frames || 1); f++) {
-        const r = await page.evaluate((o) => window.stage.shot(o), { oath: row.oath, ...s, settle: f === 0, step: f ? s.step || 1 / 30 : 0 });
+        const r = await page.evaluate((o) => window.stage.shot(o), { oath: row.oath, ...s, ...along(s, f), settle: f === 0, step: f ? s.step || 1 / 30 : 0 });
         writeFileSync(`${out}/${row.name || row.oath}-${s.name}${s.frames > 1 ? `-${String(f).padStart(3, '0')}` : ''}.png`, Buffer.from(r.px, 'base64'));
         if (!f) console.log(row.oath, s.name, `${r.ms}ms`, r.calls, 'calls', (r.tris / 1e6).toFixed(2), 'Mtri', r.eye.join(','));
       }
