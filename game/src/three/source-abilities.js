@@ -5,6 +5,7 @@
 import { Group, Vector3, Vector2, PerspectiveCamera, DataTexture, RGBAFormat, UnsignedByteType } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LightPool } from '../../../runtime/ability-matrix/packs/linear/src/effects/LightPool.js';
+import { stageAtelier } from './atelier-staging.js';
 import { patchOnBeforeCompile } from '../../../runtime/ability-matrix/packs/sandbox/src/utils/shaderPatch.js';
 import { buildDroneRig } from '../../../runtime/ability-matrix/packs/handcast/src/assets/DroneRig.js';
 import { buildMonowheelRig } from '../../../runtime/ability-matrix/packs/handcast/src/assets/MonowheelRig.js';
@@ -288,6 +289,7 @@ export async function createSourceAbilities(ctx) {
         s.context.character=characterProxy(opts.caster,s.floor);
         instance=s.manager.cast(origin.clone().setY(origin.y-s.floor),direction,Math.max(.1,distance),expansion.get(ab.id)?.ID??id);
         if(!instance) throw new Error(`Original source class missing for ${ab.id}`);
+        if(catalog==='matrix-atelier')stageAtelier(id,instance);
         instance.ctx={...s.context};
       }
       ownership.set(instance,token);
