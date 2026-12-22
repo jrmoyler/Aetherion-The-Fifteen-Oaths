@@ -177,10 +177,11 @@ function physique(c, { part = 'arm', side = 'both', from = -.16, to = 2, color =
   const col = c.pal(color), k = c.form.k;
   const bump = (t, t0, w) => Math.exp(-(((t - t0) / w) ** 2));
   if (part === 'arm') {
-    const chain = c.form.arm, m0 = chain.metres(from), m1 = chain.metres(to);
+    const chain = c.form.arm, bare = from <= .1; if (bare) from = chain.bare.reach;
+    const m0 = chain.metres(from), m1 = chain.metres(to);
     const relief = (t, phi) => {
       const out = Math.max(0, Math.sin(phi)), fr = Math.max(0, Math.cos(phi)), bk = Math.max(0, -Math.cos(phi)), inn = Math.max(0, -Math.sin(phi));
-      return k * power * (.02 * bump(t, .08, .2) * (out ** .6 + .35 * fr + .35 * bk) * (1 - .5 * inn)          // deltoid cap
+      return k * power * (.013 * bump(t, .2, .2) * (out ** .6 + .35 * fr + .35 * bk) * (1 - .5 * inn)          // deltoid cap
         - .007 * bump(t, .34, .05) * out                                                                          // groove under the deltoid
         + .016 * bump(t, .56, .2) * fr ** 1.2 + .012 * bump(t, .5, .24) * bk ** 1.2                               // biceps, triceps
         - .005 * bump(t, .55, .3) * Math.max(0, Math.sin(phi * 2)) ** 2                                           // groove between them, outside
@@ -193,10 +194,10 @@ function physique(c, { part = 'arm', side = 'both', from = -.16, to = 2, color =
         - .003 * bump(t, 1.34, .2) * bump(phi, 2.2, .3));                                                         // furrow down the back of the forearm                                                                           // elbow point
     };
     sides(c, side, () => c.bag.grid(Math.round(24 * c.q), Math.round(30 * Math.max(.4, (to - from) / 2.2) * c.q), (u, v) => {
-      const t = chain.step(0, lerp(m0, m1, v)), phi = u * TAU, r = chain.radius(t) * (1 + girth) + relief(t, phi), p = chain.point(t, phi, r);
+      const t = chain.step(0, lerp(m0, m1, v)), phi = u * TAU, r = (chain.radius(t) * (1 + girth) + relief(t, phi)) * (bare ? chain.bare.narrow(t) : 1), p = chain.point(t, phi, r);
       // Shade by how the relief curves: grooves between the muscle groups darken, their crowns lift a little.
       const e = .06, lap = relief(t, phi) - (relief(t - e, phi) + relief(t + e, phi) + relief(t, phi - .35) + relief(t, phi + .35)) / 4;
-      return { p, skin: chain.skin(t), c: tone(col, 1 + clamp(lap / (.0022 * k * power), -1, 1) * (lap < 0 ? .34 : .1) * define) };
+      return { p, skin: bare ? chain.bare.skin(t) : chain.skin(t), c: tone(col, 1 + clamp(lap / (.0022 * k * power), -1, 1) * (lap < 0 ? .34 : .1) * define) };
     }, { closeU: true, color: col, mat: M('skin'), inside: (p) => chain.centre(chain.step(0, clamp(p.clone().sub(chain.points[0]).dot(chain.seg[0].along), m0, m1))) }));
   } else {
     const { trunk } = c.form, y0 = Yof(c, bottom), y1 = Yof(c, top), Y = trunk.Y, half = arc * DEG;

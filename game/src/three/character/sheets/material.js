@@ -9,7 +9,7 @@ import { DETAIL_GLSL, bindDetail } from '../../char-material-detail.js';
 import { withRim } from '../../char-material-rim.js';
 import { ensureOcclusion } from '../../char-material-ao.js';
 import { MOTION_PARS, MOTION_VERTEX, motionUniforms } from './clearance.js';
-import { FOLD_FRAGMENT, FOLD_FRAGMENT_PARS, FOLD_VERTEX, FOLD_VERTEX_PARS } from './folds.js';
+import { foldUniforms, FOLD_FRAGMENT, FOLD_FRAGMENT_PARS, FOLD_NORMAL, FOLD_VERTEX, FOLD_VERTEX_PARS } from './folds.js';
 
 const DETAIL = /* glsl */`
   float kind = vSm.z; roughnessFactor = vSm.x; metalnessFactor = vSm.y;
@@ -17,28 +17,23 @@ const DETAIL = /* glsl */`
   float macro = csFbm(vCsP * 4.6 + 1.7) * .5 + .5;      // hand-sized patches: soot, kiln flashing, handling
   float mid = csFbm(vCsP * 27.);                         // finger-sized mottling
   float fine = csNoise(vCsP * 150.);
-  // Damask floats follow the bind-space warp. Evaluate the pixel footprint
-  // before the material branch so derivatives remain valid at cloth seams.
-  vec3 jacquardP = vCsP * vec3(10., 7., 10.);
-  float jacquardPixel = length(fwidth(jacquardP));
-  if (kind < .5) {            // dyed twill: subpixel yarns integrate to the dye colour
-    vec3 q = vCsP * 2100.;
-    // Blend the front and side looms across the roll of a sleeve. Resolve
-    // the lattice only while its narrowest threads span enough pixels.
-    float jacquardLOD = 1. - smoothstep(.045, .18, jacquardPixel);
-    vec3 scroll = cos(6.283185 * jacquardP + mid * .36);
-    vec2 lobes = scroll.xz + scroll.y + .34 * (2. * scroll.xz * scroll.xz - 1.) * scroll.y;
-    vec2 silk = 1. - smoothstep(vec2(.035), vec2(.16 + 3. * jacquardPixel), abs(lobes));
-    float brocade = mix(silk.x, silk.y, smoothstep(.25, .92, abs(vCmN.x))) * jacquardLOD;
-    diffuseColor.rgb *= 1. + vec3(.33, .27, .2) * brocade;
-    float warp = sin(q.x + q.y * .62 + q.z * .8);
-    float weft = sin(q.y * 1.3 - q.x * .2 + q.z * .4);
-    float resolved = csLod(vCsP, .0025);
-    float yarn = mix(warp, weft, .35) * resolved;
-    float slub = csNoise(vCsP * vec3(40., 260., 40.)) * lod;
-    csH = brocade * .28 + yarn * .065 + slub * .06 + mid * .1;
-    diffuseColor.rgb *= .98 + (macro - .5) * .07 + mid * .034 + yarn * .036;
-    roughnessFactor = clamp(roughnessFactor - .14 * brocade + slub * .025, .66, .98);
+  if (kind < .5) {            // woven cloth: twill you can read up close, heathered and faded at arm's length
+    // Dominant-axis loom coordinates, so the weave lies flat on the front, the side and the top of a sleeve.
+    vec3 w = abs(normalize(vCmN)); vec2 loom = w.x > w.z ? vCsP.zy : vCsP.xy; if (w.y > max(w.x, w.z)) loom = vCsP.xz;
+    float near = csLod(vCsP, .0014), mill = csLod(vCsP, .004);
+    vec2 yarnP = loom * vec2(2300., 2300.);
+    float warp = sin(yarnP.x + .5 * sin(yarnP.y * .5)), weft = sin(yarnP.y), over = step(0., sin(yarnP.x * .5 + yarnP.y * .5));
+    float yarn = mix(warp, weft, over) * near;
+    float twill = sin((loom.x + loom.y) * 760. + mid * 1.2) * mill * .5;
+    float slub = csNoise(vec3(loom.x * 34., loom.y * 420., 3.)) * .5 + csNoise(vec3(loom.x * 420., loom.y * 34., 8.)) * .5;
+    float fade = smoothstep(.42, .85, macro + mid * .18), soot = smoothstep(.5, .1, macro + mid * .12);
+    csH = yarn * .1 + twill * .09 + slub * .05 * lod + mid * .07;
+    diffuseColor.rgb *= 1. + yarn * .1 + twill * .05 + slub * .07 * lod + mid * .05;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.16 + .006, fade * .55);   // worn soft where it is handled
+    diffuseColor.rgb *= 1. - soot * .16;
+    // No dye is a hole: black cloth still returns a little cool light, so its folds and seams stay readable.
+    diffuseColor.rgb += vec3(.0125, .0135, .017) * (1. - smoothstep(0., .05, dot(diffuseColor.rgb, vec3(.33))));
+    roughnessFactor = clamp(roughnessFactor + .04 - fade * .05, .72, 1.);
   } else if (kind < 1.5) {    // fired ceramic: pitted, chipped pale at the rims, flashed dark by the kiln
     float pits = smoothstep(.45, .8, csNoise(vCsP * 95.)) * csLod(vCsP, .02), pores = smoothstep(.5, .9, csNoise(vCsP * 300.)) * lod;
     float chip = smoothstep(.5, .62, csFbm(vCsP * 34. + 9.));
@@ -270,7 +265,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   material.userData.cmPulse = pulseU;
   const defines = `#define CM_DETAIL_TAPS ${tier.detailTaps}\n#define CM_EDGE ${tier.edgeWear ? 1 : 0}\n`;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, motionUniforms(motion), kinds, { cmDetailTex: { value: detail }, cmPulse: pulseU });
+    Object.assign(shader.uniforms, motionUniforms(motion), kinds, { cmDetailTex: { value: detail }, cmPulse: pulseU }, foldUniforms());
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec3 sm;\nattribute float cmAo;\nvarying float vCmAo;\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\n${MOTION_PARS}${FOLD_VERTEX_PARS}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`)
@@ -279,13 +274,13 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
       .replace('#include <common>', `${defines}#include <common>\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\nvarying float vCmAo;\nuniform vec4 cmKindA[15];\nuniform vec4 cmKindB[15];\nuniform float cmPulse;\nfloat cmCoat = 1.;\nfloat cmHairLock = 0., cmHairGloss = 0.;\n${FOLD_FRAGMENT_PARS}${NOISE}${DETAIL_GLSL}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nfloat csH = 0.;\n{${DETAIL}\n${CLASS_DETAIL}}\n{${FOLD_FRAGMENT}}`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${CLASS_LOBES}`)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = csBump(-vViewPosition, normal, csH * .0011);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FOLD_NORMAL}\nnormal = csBump(-vViewPosition, normal, csH * .0011);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${OPTICS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${HAIR_LOBES}\nreflectedLight.indirectDiffuse *= 1. - vCmAo * .55; reflectedLight.indirectSpecular *= 1. - vCmAo * .7;`);
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-13|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-16|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 

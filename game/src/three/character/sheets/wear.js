@@ -9,7 +9,6 @@ import { withPrimitiveIndices } from '../primitive-geometry.js';
 import { buildCostume } from './costume.js';
 import { costumeDepthMaterial, costumeMaterial } from './material.js';
 import { heldWeaponIndices } from './weapon-islands.js';
-import { applyTailoring } from './tailoring.js';
 import { distributeTwist } from './kernel.js';
 import { bindDigits, registerDigits } from './digits.js';
 import { residentRecipe } from './residents.js';
@@ -110,7 +109,7 @@ export function wearSheet(body, desc, quality = 'high') {
     body.animator.setHandsFree(false);
   }
   const motion = costume.geometry.userData.motion;
-  const cloth = applyTailoring(costumeMaterial(motion, quality, body.cmPulse), recipe.id, costume.form);
+  const cloth = costumeMaterial(motion, quality, body.cmPulse);
   const mesh = new SkinnedMesh(costume.geometry, cloth);
   mesh.userData.sheetCostume = true;
   probeRim(mesh);

@@ -178,7 +178,7 @@ function createActors(ctx) {
       if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe);
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
-      try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
+      try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, identity: desc.oath && desc.cls ? `${desc.oath}-${desc.cls}` : desc.role ?? desc.name ?? actor.id, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
       const old = actor.body;
       // Promote assets without resetting an in-flight jump, cast, visibility or fade.
       const previous = old?.animator;

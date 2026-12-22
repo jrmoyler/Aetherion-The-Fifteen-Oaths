@@ -136,7 +136,7 @@ export function makeForm(rig, build = {}) {
   const legR = curve([[-.2, .082], [0, .086], [.3, .08], [.7, .064], [1, .052], [1.2, .049], [1.36, .051], [1.7, .037], [2, .032], [2.2, .032]].map(([t, r]) => [t, r * k * b.leg * (t < .8 ? b.thigh : t > 1.15 && t < 1.8 ? b.calf : 1)]));
   // Muscle: how far the surface of a bare limb swells beyond its tube at (t, phi). Garments ignore it; skin uses it.
   const bump = (t, t0, w) => Math.exp(-(((t - t0) / w) ** 2));
-  const armMuscle = (t, phi) => (.012 * bump(t, .1, .2) * Math.max(0, Math.sin(phi)) ** .7                 // deltoid, outside of the shoulder
+  const armMuscle = (t, phi) => (.007 * bump(t, .3, .17) * Math.max(0, Math.sin(phi)) ** .7                 // deltoid, outside of the shoulder
     + .009 * bump(t, .5, .2) * Math.max(0, Math.cos(phi)) + .006 * bump(t, .55, .22) * Math.max(0, -Math.cos(phi))   // biceps in front, triceps behind
     + .007 * bump(t, 1.2, .16) * Math.max(0, Math.sin(phi + .5)) - .003 * bump(t, .82, .08)) * k * b.arm;          // forearm extensor, pinch above the elbow
   const legMuscle = (t, phi) => (.01 * bump(t, .4, .3) * Math.max(0, Math.cos(phi - .3)) + .008 * bump(t, 1.3, .15) * Math.max(0, -Math.cos(phi))
@@ -146,9 +146,13 @@ export function makeForm(rig, build = {}) {
   // the hinge. Move these landmarks along with every article worn over them.
   const wristFlat = curve([[.95, 0], [1.35, .22], [1.68, .62], [1.97, 1]]);
   const elbowPoint = curve([[.68, 0], [.91, .52], [1, 1], [1.12, .35], [1.38, 0]]);
+  const shoulderTop = curve([[-.25, -.34], [-.05, -.3], [.12, -.12], [.3, .05], [.48, .03], [.7, 0]]), shoulderFlat = curve([[-.2, -.1], [.1, -.06], [.4, 0]]);
   const armContour = (t, front, outer) =>
     wristFlat(t) * (.12 * front * front - .22 * outer * outer) +
-    elbowPoint(t) * (.13 * Math.max(0, -front) ** 3 - .055 * outer * outer);
+    elbowPoint(t) * (.13 * Math.max(0, -front) ** 3 - .055 * outer * outer) +
+    // The shoulder is not a ball on the end of the collarbone: its top is flat where the trapezius runs into it,
+    // and its mass sits a hand's breadth lower, on the outside of the arm.
+    shoulderTop(t) * Math.max(0, outer) ** 1.5 + shoulderFlat(t) * front * front;
 
   // The staggered medial/lateral calf heads taper into an Achilles tendon.
   // The shin has a narrow forward ridge between two flatter planes.
@@ -190,6 +194,9 @@ export function makeForm(rig, build = {}) {
     return best;
   };
   arm.muscle = armMuscle; leg.muscle = legMuscle;
+  // A bare shoulder: its open end narrows and stays with the ribcage while the arm swings, so it is always buried
+  // under the armhole. `reach` is where bare arms start.
+  arm.bare = { reach: -.3, narrow: (t) => .3 + .7 * smooth(-.3, .14, t) ** .8, skin: (t) => { const w = smooth(-.22, .2, t); return w > .995 ? arm.skin(t) : [['shoulder.L', (1 - w) * .4], ['spine2', (1 - w) * .6], ['upperarm.L', w]]; } };
   return { J, S, k, build: b, trunk, arm, leg, foot, over, spineZ };
 }
 

@@ -118,10 +118,10 @@ function sheetFace(X, Y, P, opts) {
   if (!opts.noSocket) dz -= .03 * g2((ax - eyeX) / .08, (Y + .002) / .05) + .016 * g2((ax - .078) / .034, (Y - .012) / .04) + .008 * gaunt * g2((ax - eyeX) / .1, (Y + .04) / .05);
   dz += .007 * g2((ax - eyeX) / .07, (Y + .068) / .022) - .006 * old * g2((ax - eyeX * .92) / .07, (Y + .092) / .014);
   // nose: a rounded ridge from the nasion to the tip, the bulb, the wings and the nostrils under them
-  const t = sm(.06, -.175, Y), ridge = (.005 + .082 * t ** 1.7) * P.nose * sm(-.235, -.19, Y) * sm(.12, .03, Y);
+  const t = sm(.06, -.175, Y), ridge = (.007 + .05 * t ** 1.35) * P.nose * sm(-.235, -.19, Y) * sm(.12, .03, Y);
   dz += ridge * Math.exp(-((ax / ((.021 + .016 * t) * (.6 + .4 * nw))) ** 2.2));
   dz += .012 * (P.bridge ?? 0) * g2(X / .028, (Y + .04) / .045);
-  dz += (.046 + .014 * (P.tip ?? 0)) * P.nose * g2(X / (.042 * nw), (Y + .176) / .036);
+  dz += (.03 + .012 * (P.tip ?? 0)) * P.nose * g2(X / (.046 * nw), (Y + .186) / .042);
   const wing = g2((ax - .054 * nw) / .024, (Y + .192) / .026); dz += .03 * wing; dx += sgn * .008 * wing;
   dz -= .014 * g2((ax - .028 * nw) / .014, (Y + .218) / .01) + .012 * g2((ax - .085 * nw) / .014, (Y + .185) / .03);
   // cheekbone, the apple of the cheek, the hollow under it
@@ -326,12 +326,12 @@ for(int i=0;i<NUM_DIR_LIGHTS;i++){
   // and the red band right at the terminator, where the scattered light is all blood
   float term=exp(-csP2((nl-.03)/.13));
   float trans=pow(clamp(dot(-L,normalize(vViewPosition))*.6+.4,0.,1.),3.);
-  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*(vec3(.8,.3,.2)*w*.42+vec3(.3,.07,.03)*term*.3
-    +vec3(.06,.016,.006)*max(0.,nl)+vec3(1.,.26,.14)*cmThin*(trans*.7+w*.6+.12*max(0.,nl)));
+  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*(vec3(.62,.34,.25)*w*.36+vec3(.2,.07,.04)*term*.26
+    +vec3(.06,.016,.006)*max(0.,nl)+vec3(.7,.24,.15)*cmThin*(trans*.6+w*.35+.08*max(0.,nl)));
 }
 #endif
 // skin never takes the ambient's grey: blood under the epidermis warms the fill light, most in the thin parts
-reflectedLight.indirectDiffuse*=vec3(1.1,.96,.92)+vec3(.12,-.02,-.04)*cmThin;
+reflectedLight.indirectDiffuse*=vec3(1.04,.985,.955)+vec3(.1,-.02,-.04)*cmThin;
 `;
 
 /**

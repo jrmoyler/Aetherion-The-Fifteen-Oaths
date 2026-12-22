@@ -161,7 +161,7 @@ export function hair(c, raw) {
   const combed = (at, count, { wave = 0, width = .037, lift = .011 } = {}) => {
     const target = at.clone().normalize();
     // The hairline itself: fine locks rooted just under the undercoat's edge, so the brow line is hair and not a cut.
-    for (let i = 0, n = Math.round(o.edge ?? count * .7); i < n; i++) {
+    for (let i = 0, n = Math.round(o.edge ?? count * .5); i < n; i++) {
       const phi = lerp(-1.9, 1.9, (i + c.rand()) / n), from = dirOf(phi, line(phi) - .006 + rnd(.008)), ph = c.rand() * TAU;
       lock((s) => onScalp(from.clone().lerp(target, s * .5).normalize(), .013 + .012 * Math.sin(s * PI) + wave * .4 * (1 + Math.sin(s * 9 + ph)) * Math.sin(s * PI)), .018 + c.rand() * .012, (p) => p.clone().normalize(), { rows: 4, taper: .64, tip: 1.1, root: .9, belly: .5 });
     }
@@ -243,6 +243,26 @@ export function hair(c, raw) {
         .0035 + c.rand() * .003, outward, { rows: 3, shade: tone(), taper: .6 });
     }
   }
+  /**
+   * The fringe: a few broad sheaves, each a fan of overlapping locks that share one tip, laid in two layers. Hair
+   * falls in clumps that close at the root and part at the ends; evenly spaced thin strands read as a comb.
+   */
+  const fringe = (reach, arc = 1.12) => {
+    const sweep = o.sweep ?? .3, sheaves = N(8);
+    for (let layer = 0; layer < 2; layer++) for (let i = 0; i < sheaves; i++) {
+      const f = (i + .5 + rnd(.28) + layer * .5) / sheaves, phi = lerp(-arc, arc, f), edge = Math.abs(f * 2 - 1);
+      const away = sweep + (phi - sweep * .6) * .32 + rnd(.07), len = reach * (.5 + .62 * edge ** 1.4 + rnd(.3) + (phi * sweep > 0 ? .16 : 0)) * (layer ? .72 : 1.05), y0 = line(phi);
+      const tipPhi = phi + away * .55, tipY = y0 - len, curl = rnd(.05), fan = 5;
+      for (let k = 0; k < fan; k++) {
+        const g = (k + .5) / fan * 2 - 1, d0 = dirOf(phi + g * .15 + rnd(.02), y0 + (layer ? .13 : .06) + rnd(.02)), short = 1 - Math.abs(g) * (.05 + c.rand() * .45), wide = .034 + c.rand() * .02;
+        const path = (s) => {
+          const t = s * short, a = lerp(phi + g * .15 * (1 - .75 * t), tipPhi, t * t * .55 + t * .45) + curl * Math.sin(t * 5), y = lerp(clamp(d0.y / 2, -.5, .49), tipY, t ** 1.12);
+          return onScalp(dirOf(a, Math.max(-.46, y)), .02 + layer * .013 + (o.lift ?? .02) * 1.1 * Math.sin(PI * Math.min(1, t * 1.05)) + .018 * t * (1 - Math.abs(g)));
+        };
+        lock(offEyes(path), wide, (p) => p.clone().normalize(), { rows: 7, taper: .42, belly: .22, round: .16 });
+      }
+    }
+  };
   // ---- the styles ----
   if (style !== 'none' || o.stubble) {
     if (style === 'none') cap({ off: .004, shade: skinTone.clone().lerp(col, .35) });
@@ -254,17 +274,15 @@ export function hair(c, raw) {
   }
   const K = V(...(o.crown ?? [0, .82, -.55])).normalize();
   if (style === 'tousled') {
-    roots(N(o.count * 1.25), (phi, y, d) => {   // narrower locks, so more of them
+    roots(N(o.count * 1.05), (phi, y, d) => {   // narrower locks, so more of them
       const a = wrapA(phi), h = line(phi), front = Math.cos(phi), top = smooth(.22, .42, y), isBang = front > .25 && y < h + .16 && a < 1, overEar = a > .9 && a < 2.1 && y < .16;
       const len = (isBang ? o.bang : lerp(a > 2 ? o.back : o.side, o.top, top)) * (overEar ? .7 : 1) * (.75 + c.rand() * .5);
-      if (len < .02) return;
+      if (len < .02 || isBang) return;
       const path = flowPath(d, { lay: len, K: isBang ? V(...(o.part ?? [0, .9, -.1])).normalize() : K, grav: isBang ? 1.1 : .45 + .4 * (1 - top), swirl: rnd(o.mess) + (o.sweep ?? 0) * (isBang || top > .5 ? 1 : .3),
         lift0: .016 + (isBang ? .02 : 0), lift: o.lift * (.4 + top) * (.6 + c.rand() * .8), flick: (isBang ? .12 : o.flick) * (.5 + c.rand()), n: 6 });
-      // Fringe: several narrow strands of uneven length with rounded tips, so the edge over the brow is organic.
-      // Thin strands with rounded, uneven ends break the edge up; none of them may hang over the eyes.
-      if (isBang) { for (let k = 0; k < 4; k++) { const d2 = dirOf(phi + rnd(.1), y + rnd(.02)); lock(offEyes(flowPath(d2, { lay: len * (.45 + c.rand() * .8), K: V(...(o.part ?? [0, .9, -.1])).normalize(), grav: 1.1, swirl: rnd(o.mess * 1.2) + (o.sweep ?? 0), lift0: .03 + c.rand() * .012, lift: o.lift * .5, flick: .1 * c.rand(), n: 6 })), .01 + c.rand() * .012, (p) => p.clone().normalize(), { rows: 7, taper: .3, belly: .45, round: .4 }); } return; }
       lock(offEyes(path), .032 + c.rand() * .026, (p) => p.clone().normalize(), { rows: 5, taper: .5, belly: .35, round: .2 });
     });
+    if (o.bang > .03) fringe(o.bang);
   } else if (style === 'bob' || style === 'long') {
     const part = V(...(o.part ?? [0, 1, -.05])).normalize();
     roots(N(o.count), (phi, y, d) => {
@@ -277,10 +295,10 @@ export function hair(c, raw) {
       const total = isBang ? o.bang * (.85 + c.rand() * .3) : o.length * (.85 + c.rand() * .25) * (.6 + .4 * smooth(-.3, .3, y)), lay = Math.min(total, isBang ? total : .22 + .3 * smooth(.1, .45, y));
       // Hair falls to either side of the parting, like curtains, and not down over the face.
       const away = isBang ? part : V(0, d.y, d.z + .02).addScaledVector(part, .25).normalize();
-      // A cut fringe is several narrow strands of uneven length with rounded ends, held above the eyes.
-      if (isBang) { for (let k = 0; k < 7; k++) { const d2 = dirOf(phi + rnd(.09), y + rnd(.015)), t2 = total * (.5 + c.rand() * .65); lock(offEyes(flowPath(d2, { lay: t2, K: away, grav: .9, swirl: rnd(.14), lift0: .036, lift: o.lift ?? .02, n: 6 })), .007 + c.rand() * .009, outward, { rows: 8, taper: .25, belly: .3, round: .4 }); } return; }
+      if (isBang) return;
       lock(flowPath(d, { lay, K: away, grav: .9, swirl: rnd(.12), lift0: .018, lift: o.lift ?? .02, hangLen: total - lay, keep: o.keep ?? .37, n: 6 }), .058 + c.rand() * .032, outward, { rows: 8, taper: .45, skin: total > .7 ? hang : HEAD, belly: .15, round: .12 });
     }, { arc: o.arc ?? null });
+    if (o.bang) fringe(o.bang);
     if (o.tail) tail(V(...(o.knot?.at ?? [0, -.22, -.44])), o.tail);
   } else if (style === 'updo' || style === 'braid') {
     const k = knotOf(o.knot ?? o.bun, style === 'braid' ? [0, -.2, -.44] : [0, .4, -.3]);

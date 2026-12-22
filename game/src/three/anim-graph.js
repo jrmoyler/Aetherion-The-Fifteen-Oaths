@@ -43,6 +43,23 @@ function advanceFade(source, dt) {
     : source.from + (source.target - source.from) * smooth01(source.fadeT);
 }
 
+/**
+ * Stance per character (fractions of body height, radians). Ninja stand low and open, weight ready to move;
+ * sorcerers stand tall with the heels closer; residents just stand. The rest is seeded by who they are.
+ */
+export function stanceFor(identity, kind, height = 1.8) {
+  if (kind === 'mob' || !identity) return null;
+  let seed = 2166136261; for (const ch of String(identity)) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const r = (i, a, b) => a + (b - a) * ((Math.imul(seed ^ (i * 2654435761), 1597334677) >>> 0) / 4294967296);
+  const side = r(1, 0, 1) < .5 ? -1 : 1, ninja = /ninja/.test(identity), hero = ninja || /sorcerer/.test(identity);
+  return {
+    height, lead: side * (ninja ? r(2, .03, .058) : hero ? r(2, .025, .055) : r(2, .01, .04)),
+    wide: ninja ? r(3, .045, .066) : hero ? r(3, .022, .042) : r(3, .008, .028), sink: ninja ? r(4, .008, .014) : r(4, .004, .009),
+    shift: r(5, .008, .017), open: r(6, .12, ninja ? .34 : .24), tilt: r(7, .02, .055), toes: r(8, .14, .3),
+    chest: -r(9, .03, .08), arms: ninja ? r(10, .16, .26) : r(10, .06, .14), swing: r(11, -.1, .1),
+  };
+}
+
 export class AnimGraph {
   /**
    * @param root   cloned body scene (its bones are driven)
@@ -90,7 +107,7 @@ export class AnimGraph {
     const baked = ['serpent', 'wraith'].includes(this.denizen?.family);
     this.proc = new ProceduralPose(root, this.rig, clips, {
       quality: this.quality, humanoid: this.humanoid,
-      extraBones: this.denizen?.joints.values(), baked,
+      extraBones: this.denizen?.joints.values(), baked, stance: stanceFor(opts.identity, this.kind, this.height),
     });
     this.lunge = null;
     this.evaluate(0);
@@ -308,7 +325,7 @@ export class AnimGraph {
       this.proc.apply(dt, {
         state: this.state, speed: this.speed, forward: this.forward, lateral: this.lateral,
         yawVel: this.yawVel, lookAt: this.lookAt, lookWeight: this.lookWeight,
-        actionWeight: A,
+        actionWeight: A, idleWeight: gait * ((this.locoW.idle ?? 0) + .55 * (this.locoW.idle_combat ?? 0)) * (1 - this.turnW),
         ground: this.ground, baseY: this.baseY ?? this.root.parent?.getWorldPosition?.(_tmp).y ?? 0, near: this.near,
       });
       this.poseHands?.(dt, top && !top.ending ? top.name : this.dominantBase(want));

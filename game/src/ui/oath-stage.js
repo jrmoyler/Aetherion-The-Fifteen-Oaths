@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BodyFactory, loadModel } from '../three/models.js';
+import { installAnimGraph } from '../three/anim-graph.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { h, prefersReducedMotion } from './dom.js';
 import './oath-stage.css';
@@ -108,6 +109,7 @@ export function createOathStage() {
       const gltf = await loadModel(`./assets/characters/${oath}-${cls}.glb`);
       if (!active || request !== version) return;
       body = factory.createGltf(gltf, { oath, cls, kind: 'player' }, anchor);
+      installAnimGraph(body, gltf, { kind: 'player', identity: `${oath}-${cls}`, quality: 'high', ground: () => 0 });
       const height = Math.max(1.5, body.height);
       controls.target.set(0, height * .52, 0);
       camera.position.set(.2, height * .62, height * 2.12); controls.update();

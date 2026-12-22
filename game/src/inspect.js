@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadModel, BodyFactory } from './three/models.js';
+import { referenceFacesReady } from './three/character/reference-face.js';
+import { installAnimGraph } from './three/anim-graph.js';
 const q = new URLSearchParams(location.search), id = q.get('id') ?? 'oath-04-ninja', view = q.get('view') ?? 'face';
 const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false);
@@ -16,9 +18,10 @@ const camera = new THREE.PerspectiveCamera(view === 'face' ? 22 : 30, innerWidth
 const root = new THREE.Group(); scene.add(root);
 const gltf = await loadModel(`./assets/characters/${id}.glb`);
 const body = new BodyFactory({ quality: { name: q.get('q') ?? 'high' } }).createGltf(gltf, { kind: 'p', oath: id.slice(0, 7), cls: id.slice(8) }, root);
+if (!q.has('plain')) installAnimGraph(body, gltf, { kind: 'player', identity: id, ground: () => 0 });
 body.animator.update(.016);
 for (const m of body.meshes) { const n = m.material?.name ?? ''; if ((q.has('nogear') && n.startsWith('gear')) || (q.has('nohair') && n.startsWith('hair'))) m.visible = false; }
-for (let i = 0; i < 20; i++) body.animator.update(.05);
+for (let i = 0; i < 40; i++) body.animator.update(.05);
 root.updateMatrixWorld(true);
 if (q.get('arsenal')) { const { slingWeapon } = await import('./three/arsenal.js'); await slingWeapon(body, `arsenal:${q.get('arsenal')}`, { lod: +(q.get('lod') ?? 1), actorRoot: root }); root.updateMatrixWorld(true); }
 if (q.get('armor')) {
@@ -35,6 +38,7 @@ if (!q.get('armor') && q.get('clip')) {
   for (let i = 0; i < +(q.get('frames') ?? 12); i++) body.animator.update(.05);
   root.updateMatrixWorld(true);
 }
+await referenceFacesReady();
 const head = body.groom?.anchor.children[0] ?? body.sockets.head;
 const hp = new THREE.Vector3(); (head ?? root).getWorldPosition(hp);
 const yaw = +(q.get('yaw') ?? .35);
@@ -45,7 +49,7 @@ else if (view === 'at') { const [x, y, z] = (q.get('look') ?? '0,1,0').split(','
 else if (view === 'side') { camera.position.set(4.6, 1.2, .3); camera.lookAt(0, .95, 0); }
 else if (view === 'rear') { camera.position.set(-1.2, 1.3, -4.6); camera.lookAt(0, .95, 0); }
 else if (view === 'front') { camera.position.set(0, 1.1, 4.7); camera.lookAt(0, .95, 0); }
-else { camera.position.set(1.2, 1.3, 4.6); camera.lookAt(0, .95, 0); }
+else { const d = +(q.get('dist') ?? 4.75); camera.position.set(Math.sin(yaw * .72) * d, 1.3, Math.cos(yaw * .72) * d); camera.lookAt(0, +(q.get('up') ?? .95), 0); }
 renderer.render(scene, camera);
 window.__info = { meshes: body.meshes.map(m => ({ name: m.name, mat: m.material.name, map: !!m.material.map, nmap: !!m.material.normalMap, color: m.material.color?.getHexString(), r: m.material.roughness, mt: m.material.metalness, verts: m.geometry.attributes.position.count })), hp: hp.toArray() };
 window.__done = true;

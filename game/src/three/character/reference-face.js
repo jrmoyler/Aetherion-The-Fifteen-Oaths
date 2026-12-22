@@ -74,16 +74,21 @@ export function applySheetPortrait(material, sheet, H) {
       vec2 origin = vec2(mod(csPortraitTile, 6.), 4. - floor(csPortraitTile / 6.));
       vec3 pigment = texture2D(csPortraits, (origin + tileUv) / vec2(6., 5.)).rgb;
       float faceCenter = 1. - smoothstep(.22, .31, abs(facePos.x));
-      float hairline = 1. - smoothstep(.17, .29, facePos.y);
+      float hairline = 1. - smoothstep(.075, .15, facePos.y);   // above the brows the plates show painted strands
       float chin = smoothstep(-.49, -.39, facePos.y);
       vec2 eyelid = vec2((abs(facePos.x) - .148) / .073, (facePos.y + .005) / .034);
       float eyeMargin = smoothstep(.84, 1.40, length(eyelid));
       float blend = .82 * csPortraitReady * smoothstep(.18, .32, facePos.z)
                     * faceCenter * hairline * chin * eyeMargin;
+      // The plates were painted under warm light: take that cast out, and hold the features at the skin tone of the rest
+      // of the head, so the face is not a redder mask set into it.
+      float ink = dot(pigment, vec3(.3, .59, .11)), own = dot(diffuseColor.rgb, vec3(.3, .59, .11));
+      vec3 tint = diffuseColor.rgb / max(own, 1e-3);
+      pigment = mix(pigment, tint * ink, .55);
       diffuseColor.rgb = mix(diffuseColor.rgb, pigment * .66, blend);
       #include <metalnessmap_fragment>
     `);
   };
-  material.customProgramCacheKey = () => cacheKey() + '|sheet-portrait-1';
+  material.customProgramCacheKey = () => cacheKey() + '|sheet-portrait-2';
   return material;
 }

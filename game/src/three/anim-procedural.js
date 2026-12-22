@@ -14,7 +14,7 @@ const _v = new Vector3(), _v2 = new Vector3(), _fwd = new Vector3(), _left = new
 const _f = { L: new Vector3(), R: new Vector3() }, _t = new Vector3(), _n = new Vector3(), _pole = new Vector3();
 
 export class ProceduralPose {
-  constructor(root, rig, clips, { quality = 'high', humanoid = true, extraBones = [], baked = false } = {}) {
+  constructor(root, rig, clips, { quality = 'high', humanoid = true, extraBones = [], baked = false, stance = null } = {}) {
     this.root = root; this.rig = rig; this.humanoid = humanoid;
     this.full = quality !== 'low';
     // The mixer only rewrites a property when its animated value changed since the last frame, so anything this
@@ -22,6 +22,9 @@ export class ProceduralPose {
     // mixer evaluates and restored before the next evaluation; untracked helper bones thus stay at bind + spring.
     const touched = new Set([rig.hips, ...rig.spine, rig.neck, rig.head].filter(Boolean));
     for (const side of ['L', 'R']) { const l = rig.legs[side]; if (l) { touched.add(l.thigh); touched.add(l.shin); touched.add(l.foot); } }
+    this.stance = humanoid && rig.biped ? stance : null; this.stand = 0;
+    this.arms = { L: rig.get?.('upperarm.L') ?? null, R: rig.get?.('upperarm.R') ?? null };
+    if (this.stance) for (const b of [this.arms.L, this.arms.R]) if (b) touched.add(b);
     const chains = baked ? [] : rig.springs;
     for (const chain of chains) for (const b of chain) touched.add(b);
     for (const bone of extraBones) touched.add(bone);
@@ -108,10 +111,43 @@ export class ProceduralPose {
       // Creatures: flinch through the spine only.
       for (const b of rig.spine) applyWorldRotation(b, _q.setFromAxisAngle(_left, hp * 0.4).premultiply(_q2.setFromAxisAngle(_fwd, hr * 0.4)));
     }
+    if (this.stance) this.plant(dt, o);
     if (!this.full || !o.near) { this.look.w = 0; this.ik.w = 0; return; }
     this.lookAt(dt, o, alive);
     if (rig.biped) this.feet(dt, o, alive);
     if (this.springs.length) this.secondary(dt);
+  }
+
+  /**
+   * How this hero stands. The authored idle is a neutral attention pose shared by everyone; at rest the feet are
+   * set apart and turned out, the weight goes onto one leg, hips and shoulders counter-rotate and the arms hang
+   * clear of the body. It fades with the first step, a strike or a cast, so no authored move is altered.
+   */
+  plant(dt, o) {
+    const S = this.stance, rig = this.rig;
+    const want = o.state === 'loco' ? (o.idleWeight ?? 0) * (1 - (o.actionWeight ?? 0)) : 0;
+    this.stand = damp(this.stand, want, want > this.stand ? 5 : 12, dt);
+    const w = this.stand; if (w < .004) return;
+    const turn = (bone, axis, angle) => { if (bone) applyWorldRotation(bone, _q.setFromAxisAngle(axis, angle * w)); };
+    for (const side of ['L', 'R']) rig.legs[side].foot.getWorldPosition(_f[side]);
+    const lead = S.lead >= 0 ? 'L' : 'R', far = Math.abs(S.lead), h = S.height;
+    // Pelvis: over the back leg, a little lower, turned open.
+    const back = lead === 'L' ? -1 : 1;
+    _v.set(0, 0, 0).addScaledVector(_left, back * S.shift * h).addScaledVector(UP, -S.sink * h).multiplyScalar(w);
+    const parent = rig.hips.parent; parent.getWorldQuaternion(_q); _v.applyQuaternion(_q.invert()); parent.getWorldScale(_v2); _v.divide(_v2);
+    rig.hips.position.add(_v); rig.hips.updateWorldMatrix(false, false);
+    turn(rig.hips, UP, back * S.open); turn(rig.hips, _fwd, -back * S.tilt);
+    const n = rig.spine.length;
+    for (const b of rig.spine) { turn(b, UP, -back * S.open * .72 / n); turn(b, _fwd, back * S.tilt * 1.35 / n); turn(b, _left, S.chest / n); }
+    if (rig.neck) { turn(rig.neck, UP, -back * S.open * .28); turn(rig.neck, _fwd, -back * S.tilt * .35); turn(rig.neck, _left, -S.chest * .8); }
+    for (const side of ['L', 'R']) {
+      const s = side === 'L' ? 1 : -1, leg = rig.legs[side];
+      _t.copy(_f[side]).addScaledVector(_left, s * S.wide * h * w).addScaledVector(_fwd, (side === lead ? 1 : -.45) * far * h * w);
+      leg.shin.getWorldPosition(_pole).sub(_f[side]).add(_fwd).addScaledVector(_left, s * .35);
+      legIK(leg, _t, _pole, 1);
+      turn(leg.foot, UP, s * S.toes * (side === lead ? .6 : 1.25));
+      const arm = this.arms[side]; turn(arm, _fwd, s * S.arms * (side === lead ? 1 : .8)); turn(arm, _left, S.swing * (side === lead ? 1 : -.7));
+    }
   }
 
   lookAt(dt, o, alive) {

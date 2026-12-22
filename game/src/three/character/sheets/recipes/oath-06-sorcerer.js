@@ -22,7 +22,7 @@ export default {
     { use: 'band', limb: 'leg', at: 1.9, width: .034, off: .01, thick: .004, color: 'red', mat: 'cloth' },
     { use: 'boots', top: 1.95, color: 'boot', sole: 'sole', toeCap: 'boot', plateMat: 'leather', straps: 0 },
     // Red under-robe showing at the hem, the front opening and inside the sleeves.
-    { use: 'b.coat', color: 'red', top: 'belt', hem: .455, flare: 1.2, off: .012, folds: 9 },
+    { use: 'b.coat', color: 'red', top: 'belt', hem: .455, flare: 1.14, off: .004, folds: 9 },
     { use: 'b.torso', from: ['belt', -.03], to: 'base', color: 'linen', off: .011, ribs: 30, ribDepth: .003, stripes: { color: 'red', at: 96, half: 13 } },
     { use: 'b.coat', color: 'linen', top: 'belt', hem: .49, flare: 1.34, off: .022, pleats: 26, pleatDepth: .016, open: 16, lining: 'red', trim: 'linenShade', trimWidth: .012 },
     { use: 'b.sleeve', from: -.14, to: 1.84, off: .008, color: 'linen', shape: [[0, .004], [.85, .006], [1.15, .03], [1.84, .1]], droop: .55, lining: 'red', trim: 'linenShade', folds: .002 },

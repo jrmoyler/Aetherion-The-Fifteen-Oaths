@@ -56,12 +56,15 @@ export class Bag {
     this.position = []; this.normal = []; this.color = []; this.sm = []; this.skinIndex = []; this.skinWeight = []; this.tris = [];
     this.loose = false; this.free = [];   // free: emitted by a builder of loose sleeves (their cloth, lining and trim may hang)
     this.hang = [];   // per vertex: how freely it hangs from the hips (0 = not hanging cloth), see clearance.js
+    this.sewn = []; this.piece = 0; this.pieceCloth = new Set(); this.rigid = 0; this.solids = 0;   // per vertex: 0 = sheet, n = nth hard shape
+    this.owner = []; this.partOf = {};
     this.count = 0; this.parts = {};
   }
   vert(p, n, color, mat, skin) {
     const sx = this.mirror ? -1 : 1;
     this.position.push(p.x * sx, p.y, p.z); this.normal.push(n.x * sx, n.y, n.z);
     this.color.push(color.r, color.g, color.b); this.sm.push(mat[0], mat[1], mat[2]); this.hang.push(skin.hang ?? 0); this.free.push(this.loose ? 1 : 0);
+    this.sewn.push(this.rigid); this.owner.push(this.piece); if (mat[2] === 0 && !this.rigid) this.pieceCloth.add(this.piece);
     const pairs = skin.filter((pair) => pair[1] > 1e-4).sort((x, y) => y[1] - x[1]).slice(0, 4);
     const total = pairs.reduce((sum, pair) => sum + pair[1], 0) || 1;
     for (let k = 0; k < 4; k++) {
@@ -122,7 +125,9 @@ export class Bag {
       w0.copy(place(q.copy(p))); w1.copy(place(q.copy(p).addScaledVector(t1, eps))).sub(w0); w2.copy(place(q.copy(p).addScaledVector(t2, eps))).sub(w0);
       return { p: w0.clone(), n: new Vector3().crossVectors(w1, w2).normalize(), e };
     });
+    this.rigid = ++this.solids;
     const ids = P.map((v) => this.vert(v.p, v.n, v.e ? dark : color, mat, typeof skin === 'function' ? skin(v.p) : skin));
+    this.rigid = 0;
     for (const [a, b, c, d] of shape.quads) {
       a3.subVectors(P[c].p, P[a].p); b3.subVectors(P[d].p, P[b].p); c3.crossVectors(a3, b3);
       const agree = c3.dot(P[a].n) + c3.dot(P[b].n) + c3.dot(P[c].n) + c3.dot(P[d].n) >= 0;
