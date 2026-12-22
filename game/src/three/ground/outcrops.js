@@ -14,13 +14,22 @@ const TALL = 14, WIDE = 5, STEP = 5.4;
 const roll = (a, b, c) => { let v = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/** Whether rock of this reach and summit would come up through a road anywhere under it. */
+function breaksRoad(x, z, reach, summit) {
+  for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, r = reach * (k % 3 + 1) / 3, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, s = sampleTerrain(px, pz, {}); if (s.road < 5.5 && summit > s.h - .3) return true; }
+  return false;
+}
+
 /**
  * Where one tile's buttresses and fallen blocks go. Pure: the same tile always answers the same.
  * Returns { crags: [{ x, y, z, turn, lean, wide, tall, deep, shape, biome, ground }], blocks: [boulder items] }.
  */
-export function planOutcrops(ix, iz, tile, share = 1) {
+export function planOutcrops(...tile) { const work = planningOutcrops(...tile); let step; do step = work.next(); while (!step.done); return step.value; }
+
+/** The same plan a row at a time, so a streaming world never stops for it. */
+export function* planningOutcrops(ix, iz, tile, share = 1) {
   const crags = [], blocks = [], cells = Math.round(tile / STEP), size = tile / cells, sample = {};
-  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+  for (let j = 0; j < cells; j++, yield) for (let i = 0; i < cells; i++) {
     const a = ix * cells + i, b = iz * cells + j, x = (a + .15 + .7 * roll(a, b, 1)) * size, z = (b + .15 + .7 * roll(a, b, 2)) * size;
     const gx = (heightAt(x + 3, z) - heightAt(x - 3, z)) / 6, gz = (heightAt(x, z + 3) - heightAt(x, z - 3)) / 6, slope = Math.hypot(gx, gz), up = 1 / Math.hypot(slope, 1);
     if (slope < .12) continue;
@@ -41,6 +50,7 @@ export function planOutcrops(ix, iz, tile, share = 1) {
     for (let k = 1; k <= 5; k++) foot = Math.min(foot, heightAt(x - ux * k * 3, z - uz * k * 3));
     const drop = top - foot, tall = clamp(drop * (.6 + .45 * roll(a, b, 9)), 6, 27), wide = clamp(tall * (.26 + .14 * roll(a, b, 10)), 2.8, 7.5);
     const summit = Math.min(ground + tall * (.12 + .2 * roll(a, b, 11)), top - (verge ? 2.2 : .5) + 1.4 * roll(a, b, 12));
+    if (near < 26 && breaksRoad(x - ux * wide * .35, z - uz * wide * .35, wide * 1.75, summit)) continue;
     // Standing out from the slope, not back into the ground people walk on above it.
     crags.push({ x: x - ux * wide * .35, y: summit - tall, z: z - uz * wide * .35, turn: Math.atan2(ux, uz) + (roll(a, b, 13) - .5) * .7, lean: (roll(a, b, 14) - .3) * .12, wide: wide * (1 + .7 * roll(a, b, 15)), tall, deep: wide, shape: Math.floor(roll(a, b, 16) * 4), biome: regionAt(x, z).biome, ground });
   }

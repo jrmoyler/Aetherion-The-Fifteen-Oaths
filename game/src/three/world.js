@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {planOutcrops,createOutcrops} from './ground/outcrops.js';
+import {planningOutcrops,createOutcrops} from './ground/outcrops.js';
 import {heightAt,normalAt,sampleTerrain,lavaAt,SEA_LEVEL,waterLevelAt,noise2} from '@shared/terrain.js';
 import {regionAt} from '@shared/oaths.js';
 import {terrainMaterial,realmWater} from './worldMaterials.js';
@@ -179,7 +179,7 @@ export async function initWorld(ctx){
       return cover;
     }
     yield;
-    const {crags,blocks}=planOutcrops(ix,iz,TILE,low?.55:1);
+    const {crags,blocks}=yield* planningOutcrops(ix,iz,TILE,low?.55:1);
     yield;
     const stands=outcrops.build(crags);group.add(stands);rocks.push(...blocks);
     group.add(flora.boulders(rocks));
