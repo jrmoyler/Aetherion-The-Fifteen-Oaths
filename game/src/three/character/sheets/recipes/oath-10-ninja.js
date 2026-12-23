@@ -7,7 +7,7 @@ import { X } from '../builders-x.js';
 export default {
   id: 'oath-10-ninja', density: 0.74, sheet: 'reference-073', title: 'Tidal Ninja',
   palette: {
-    cloth: '#25273e', indigo: '#262842', indigoDark: '#191a2b', indigoLight: '#2d2f4c', black: '#1d1c1f', steel: '#5a575a', steelDark: '#454348', steelLight: '#767276', rim: '#8e867a', silver: '#a09b92', bronze: '#5e4a34', brass: '#5e4a34', violet: '#4a2ab0', dye: '#6f6b6c', moon: '#b9b2a6', slit: '#d8d0ff',
+    cloth: '#25273e', indigo: '#262842', indigoDark: '#191a2b', indigoLight: '#2d2f4c', black: '#1d1c1f', steel: '#5a575a', steelDark: '#454348', steelLight: '#767276', rim: '#8e867a', silver: '#a09b92', bronze: '#5e4a34', brass: '#5e4a34', violet: '#4a2ab0', dye: '#6f6b6c', moon: '#8d8a88', slit: '#d8d0ff',
     leather: '#33271f', leatherDark: '#211a16', iron: '#454240', glove: '#161517', boot: '#1c1b1c', sole: '#101011', bootPlate: '#2e2d2e',
   },
   build: { width: 1.04, depth: 1.08, hips: 1.02, waist: 1.04, arm: 1.04, leg: 1.1, neck: 1.0, belly: .0 },

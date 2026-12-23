@@ -16,7 +16,7 @@ function shells(c) {
   const { trunk, k } = c.form, drape = drapeOf(c), yTop = trunk.Y.belt - .05 * k, yEnd = trunk.Y.belt - .56 * k, nacre = c.pal('nacre'), brass = c.pal('brass');
   const wide = (v) => 34 * Math.sin(Math.PI * Math.min(1, .16 + .84 * v) ** 1.25) ** .62 + 5 * (1 - v);
   for (const side of [1, -1]) {
-    const at = (x, v, lift) => drape.at(lerp(yTop, yEnd, v + .02 * (1 - x * x)), side * (84 + x * wide(v)) * Math.PI / 180, (lift + .012 * (1 - x * x)) * k);
+    const at = (x, v, lift) => drape.at(lerp(yTop, yEnd, v + .02 * (1 - x * x)), side * (74 + x * wide(v)) * Math.PI / 180, (lift + .012 * (1 - x * x)) * k);
     const inside = (p) => V(0, p.y, c.form.spineZ(trunk.Y.hip));
     c.bag.grid(12, 16, (u, v) => {
       const x = u * 2 - 1, ring = Math.sin(TAU * 5.5 * Math.hypot(v, x * .32)), p = at(x, v, .034 + .0022 * ring);

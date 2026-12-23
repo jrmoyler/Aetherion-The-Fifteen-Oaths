@@ -99,9 +99,9 @@ export function skinLimb(c, { limb = 'arm', side = 'both', from = 0, to = 2, col
     radius: (t, phi) => (bare ? chain.bare.narrow(t) * tuck(t, phi) : 1) * (chain.radius(t) + (chain.muscle ? chain.muscle(t, phi) : 0)) - (from > .1 ? .012 * smooth(from + .16, from + .06, t) : 0), color: c.pal(color), mat: MAT.skin }));
 }
 
-/** Bare neck from the collar line up into the head. */
-export function neck(c, { color = 'skin', from = null } = {}) {
-  const { trunk, J } = c.form, y0 = from ?? trunk.Y.base - .01, y1 = J.head.y + .045;
+/** Bare neck from the collar line up into the head; `rise` starts it higher, inside a collar its flared foot would show under. */
+export function neck(c, { color = 'skin', from = null, rise = -.01 } = {}) {
+  const { trunk, J } = c.form, y0 = from ?? trunk.Y.base + rise, y1 = J.head.y + .045;
   c.bag.grid(20 * c.q, 5, (u, v) => { const y = lerp(y0, y1, v), p = trunk.at(Math.min(y, trunk.Y.neck), u * TAU, 0); p.y = y; if (y > trunk.Y.neck) p.z += (y - trunk.Y.neck) * .35; return { p, skin: [['neck', 1 - v * .6], ['head', v * .6]] }; },
     { closeU: true, color: c.pal(color), mat: color === 'skin' ? MAT.skin : MAT.cloth, inside: V(0, (y0 + y1) / 2, J.neck.z) });
 }

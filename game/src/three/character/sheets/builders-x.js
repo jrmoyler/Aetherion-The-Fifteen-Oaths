@@ -202,7 +202,8 @@ function physique(c, { part = 'arm', side = 'both', from = -.16, to = 2, color =
       return lerp(chain.muscle?.(t, phi) ?? 0, k * power * .8 * (sum ** .2 - .004 * smooth(.05, .3, t) * smooth(1.75, 1.45, t) - .003 * bump(t, .95, .07) * Math.max(0, Math.cos(phi))), free);
     };
     sides(c, side, () => c.bag.grid(Math.round(24 * dense * c.q), Math.round(30 * dense * Math.max(.4, (to - from) / 2.2) * c.q), (u, v) => {
-      const t = chain.step(0, lerp(m0, m1, v)), phi = u * TAU, r = (chain.radius(t) * (1 + girth) + relief(t, phi)) * (bare ? chain.bare.narrow(t) * tuck(t, phi) * Math.sqrt(smooth(-.22, -.08, t)) : 1), p = chain.point(t, phi, r);
+      const t = chain.step(0, lerp(m0, m1, v)), phi = u * TAU, r = (chain.radius(t) * (1 + girth) + relief(t, phi)) * (bare ? chain.bare.narrow(t) * tuck(t, phi) : 1), p = chain.point(t, phi, r);
+      if (bare && t < -.03) p.lerp(chain.centre(t), 1 - smooth(-.17, -.03, t));      // the buried end closes to a point: open, it stood up out of the shoulder seam
       // Shade by how the relief curves: grooves between the muscle groups darken, their crowns lift a little.
       const e = .06, lap = relief(t, phi) - (relief(t - e, phi) + relief(t + e, phi) + relief(t, phi - .35) + relief(t, phi + .35)) / 4;
       const shade = tone(col, 1 + clamp(lap / (.0022 * k * power), -1, 1) * (lap < 0 ? .3 : .1) * define), joint = bump(t, 1, .07) * Math.max(0, -Math.cos(phi));
