@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { FLAGSHIP, aegisLattice, pyreSpire, sinkMaelstrom, stageFlagship, tempestDust, tuneFlagships } from './flagship-staging.js';
+import { FLAGSHIP, aegisLattice, pyreSpire, sinkMaelstrom, sinkWell, stageFlagship, tempestDust, tuneFlagships } from './flagship-staging.js';
 
 const pack = new URL('../../../runtime/ability-matrix/packs/', import.meta.url);
 const read = (path) => readFile(new URL(path, pack), 'utf8');
@@ -26,6 +26,8 @@ test('the shader patches still find their anchors, and apply once', async () => 
   assert.match(aegisLattice(await read('collective/src/materials/collective/AegisBulwarkMaterial.js')), /seam \*=[^;]+vViewDir/);
   const pool = await read('sandbox/src/materials/codex/MaelstromVortexMaterials.js'), [vertex, fragment] = sinkMaelstrom(pool, pool);
   assert.match(vertex, /vMouth = modelMatrix/); assert.match(fragment, /length\(mouth\)/);
+  const well = await read('collective/src/materials/collective/GravitonCollapseMaterials.js'), [throat, floor] = sinkWell(well, well);
+  assert.match(throat, /vSunk = world/); assert.match(floor, /length\(mouth\) \/ uReach/);
   const lash = { fragmentShader: await read('sandbox/src/materials/codex/SolarLashMaterials.js'), userData: {} };
   stageFlagship('solarlash', { lashMaterial: lash });
   const once = lash.fragmentShader; assert.match(once, /uSnapFlash \* 0\.2/);

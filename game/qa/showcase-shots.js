@@ -103,7 +103,7 @@ export const SHOTS = {
   open: { ...walkOn({ who: '01-ninja', plate: '01', seconds: 3.4, speed: 1.45, start: [0, -3], follow: .72, light: { key: [-40, 30], keyPower: 3.6, rimPower: 3, rimColor: '#ffb27a' },
     from: { az: -8, el: 1, dist: 6.2, look: [-.75, 1.05, 0], fov: 30 }, to: { az: -16, el: 0, dist: 5, look: [-.75, 1.1, 0] },
     title: titles(3.4, 500, 118) }), fade: (t) => smooth(t / .5) },
-  'walk-rime': walkOn({ who: '02-sorcerer', plate: '02', seconds: 2.4, speed: 1.5, heading: -24, start: [1.2, -2], from: { az: -10, el: 3, dist: 4.9, look: [-.35, 1, 0], fov: 28 }, to: { az: 8, el: 2, dist: 4.1, look: [-.3, 1.02, 0] } }),
+  'walk-rime': walkOn({ who: '02-sorcerer', plate: '02', seconds: 2.4, speed: 1.5, heading: -24, start: [1.2, -2], from: { az: -10, el: 3, dist: 4.9, look: [-.35, 1, 0], fov: 28 }, to: { az: 8, el: 2, dist: 4.5, look: [-.3, .98, 0] } }),
   'run-storm': walkOn({ who: '03-ninja', plate: '03', seconds: 2, speed: 6, heading: 62, start: [-6.5, -2.4], from: { az: 12, el: 3, dist: 5, look: [.1, .98, 0], fov: 30 }, to: { az: 30, el: 2, dist: 4.5, look: [.1, 1, 0] } }),
   'face-daybreak': close({ who: '09-sorcerer', plate: '09', from: { az: -26, el: 2, dist: 1.3, look: [-.1, -.035, 0], fov: 24 }, to: { az: -14, dist: 1.16 }, glance: [[-1.2, 1.6, 3], [0, 1.6, 3]] }),
   'face-escapement': close({ who: '14-sorcerer', plate: '14', from: { az: 22, el: 1, dist: 1.25, look: [-.1, -.03, 0], fov: 24 }, to: { az: 12, dist: 1.14 }, glance: [[1.6, 1.6, 3], [.4, 1.65, 3]] }),

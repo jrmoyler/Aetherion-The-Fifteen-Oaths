@@ -105,6 +105,19 @@ export function sinkMaelstrom(vertex, fragment) {
   return [v, swap(f, 'cameraPosition.y / (cameraPosition.y - vWorld.y)', '(cameraPosition.y - vMouth.y) / (cameraPosition.y - vWorld.y)')];
 }
 
+/** The gravity well likewise: its throat is deeper than its near lip is wide, so the tip hung out below the disc. */
+export function sinkWell(vertex, fragment) {
+  const v = swap(swap(vertex, 'varying vec3  vNormalW;', 'varying vec3  vNormalW; varying vec3 vSunk; varying vec3 vMouth;'), 'vec3 eye = cameraPosition;', 'vec3 eye = cameraPosition; vSunk = world; vMouth = uCentre + vec3(0.0, uLift, 0.0);');
+  const f = swap(fragment, 'varying vec3  vNormalW;', 'varying vec3  vNormalW; varying vec3 vSunk; varying vec3 vMouth;');
+  // The rim is feathered into the floor, so what is seen through the feathered part has to fade with it.
+  return [v, swap(f, 'if (alpha < 0.003) discard;', `if (vSunk.y < vMouth.y - 0.02) {
+      vec3 sight = vSunk - cameraPosition;
+      vec2 mouth = cameraPosition.xz + sight.xz * clamp((vMouth.y - cameraPosition.y) / min(sight.y, -1e-4), 0.0, 1.0) - vMouth.xz;
+      alpha *= 1.0 - smoothstep(1.0 - uFeather * 1.5, 1.0 - uFeather * 0.7, length(mouth) / uReach);
+    }
+    if (alpha < 0.003) discard;`)];
+}
+
 /** Seams burn at the dome's edge and thin to threads where they cross whoever is inside. */
 export function aegisLattice(fragment) {
   return swap(fragment, 'float edgeLight = seam * uEdgeBright * (1.0 + impact * 1.5);', `seam *= mix(0.2, 1.0, pow(1.0 - abs(dot(normalize(vNormalW), normalize(vViewDir))), 1.4));
@@ -136,5 +149,6 @@ export function stageFlagship(id, instance, options) {
   if (id === 'pyre') return lightPyre(instance, options);
   if (id === 'tempest') for (const m of [instance.outerMaterial, instance.innerMaterial, instance.devilMaterial]) once(m, () => { m.fragmentShader = tempestDust(m.fragmentShader); });
   if (id === 'aegis') once(instance.domeMaterial, m => { m.fragmentShader = aegisLattice(m.fragmentShader); });
+  if (id === 'graviton') once(instance.wellMaterial, m => { [m.vertexShader, m.fragmentShader] = sinkWell(m.vertexShader, m.fragmentShader); });
   if (id === 'maelstrom') once(instance.funnelMaterial, m => { [m.vertexShader, m.fragmentShader] = sinkMaelstrom(m.vertexShader, m.fragmentShader); });
 }
