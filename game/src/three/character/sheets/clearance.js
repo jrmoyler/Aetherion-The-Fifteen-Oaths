@@ -9,6 +9,9 @@
 //     In any pose they are pushed along that direction until they stand that far beyond the thigh and shin of
 //     both legs again (four tapered capsules whose radii are measured from what the legs wear). Layers keep
 //     their order because each keeps its own distance along the same line; in the bind pose nothing moves.
+//     Cloth does not stretch: what a leg pushes out is drawn back up toward the hips to the length it hung, so a
+//     striding foot leaves the hem behind instead of dragging it along the floor in a tongue. A second pass lays
+//     what was drawn back on the leg again.
 //  2. Sleeve hang. Loose cloth standing off the forearm (a sleeve mouth, a cuff flare) carries its stand-off
 //     vector. Each frame that vector is turned toward the ground: the top of the mouth draws in toward the arm
 //     and the rest hangs below it, whichever way the arm points.
@@ -19,7 +22,7 @@
 //     upper layer wins.
 //
 // The same arithmetic exists twice on purpose: GLSL for the game, plain JS (settle) for tests and the Node preview.
-import { BufferAttribute, Matrix4, Vector3 } from 'three';
+import { BufferAttribute, Matrix4, Vector2, Vector3 } from 'three';
 import { clamp, smooth } from './kernel.js';
 
 /** How far a vertex may be kept from a leg, however far away it was hanging in the bind pose. */
@@ -27,8 +30,11 @@ const CAP = .05, SOFT = .6, DEEPEST = -.09, SNUG = .012;
 /** Metres over and under the knee between which the shin takes hold of cloth. */
 const LIFT = [.07, .01];
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const LEG = ['thigh.L', 'shin.L', 'foot.L', 'thigh.R', 'shin.R', 'foot.R'];
-const HEEL = 1.26;   // the lower leg runs on past the ankle, so a kicked-up heel is covered too
+export const LEG = ['thigh.L', 'shin.L', 'foot.L', 'thigh.R', 'shin.R', 'foot.R'];
+const HEEL = 1.12;   // the lower leg runs on past the ankle to the heel; the foot itself steps out from under the hem
+const BESIDE = [.05, .13];   // metres over which cloth beside a thigh, and beside a shin, still follows it outward
+const SLACK = 1.1;  // cloth pushed out by a leg may end this much further from the hips than it hung, no more
+const GIVE = [LIFT[0], SLACK];
 const SEGMENTS = [[0, 1, 0], [1, 2, 1], [3, 4, 0], [4, 5, 1]];   // joint a, joint b, index of the first radius
 
 /**
@@ -57,7 +63,18 @@ function capsuleGap(p, a, b, ra, rb) {
   return q.copy(a).addScaledVector(ab, h).distanceTo(p) - (ra + (rb - ra) * h);
 }
 // Strictly increasing, so layers worn over each other keep their order however far out they hang.
-const kept = (d) => Math.max(DEEPEST, d < CAP ? d : CAP + (d - CAP) * SOFT);
+export const kept = (d) => Math.max(DEEPEST, d < CAP ? d : CAP + (d - CAP) * SOFT);
+
+/** How far beyond each leg a point of cloth hangs along its own outward direction; the least of these is what it keeps. */
+export function clearanceOf(p, out, joints, radii) {
+  let beyond = FAR;
+  for (const [a, b, r] of SEGMENTS) {
+    const e2 = sub.subVectors(joints[b], joints[a]).multiplyScalar(r ? HEEL : 1), h = clamp(ap.subVectors(p, joints[a]).dot(e2) / e2.lengthSq(), 0, 1), R = radii[r] + (radii[r + 1] - radii[r]) * h;
+    ap.subVectors(p, q.copy(joints[a]).addScaledVector(e2, h)); const bq = ap.dot(out), side = Math.sqrt(Math.max(0, ap.lengthSq() - bq * bq));
+    if (side < R + .05) beyond = Math.min(beyond, bq - Math.sqrt(Math.max(0, R * R - side * side)));
+  }
+  return beyond;
+}
 
 /**
  * After a costume is built: measure the legs as dressed, give every hanging vertex its bind-pose clearance and
@@ -90,11 +107,7 @@ export function finishMotion(bag, form) {
     p.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
     if (hang[i] > 0) {
       let dx = p.x, dz = p.z - zc; const len = Math.hypot(dx, dz); if (len < .02) { dx = 0; dz = dz >= 0 ? 1 : -1; } else { dx /= len; dz /= len; }
-      // How far beyond each leg it hangs along its own outward direction; the least of these is what it keeps.
-      out.set(dx, 0, dz); let beyond = FAR;
-      for (const [a, b, r] of SEGMENTS) { const e2 = sub.subVectors(joints[b], joints[a]).multiplyScalar(r ? HEEL : 1), h = clamp(ap.subVectors(p, joints[a]).dot(e2) / e2.lengthSq(), 0, 1), R = radii[r] + (radii[r + 1] - radii[r]) * h;
-        ap.subVectors(p, q.copy(joints[a]).addScaledVector(e2, h)); const bq = ap.dot(out), side = Math.sqrt(Math.max(0, ap.lengthSq() - bq * bq)); if (side < R + .05) beyond = Math.min(beyond, bq - Math.sqrt(Math.max(0, R * R - side * side))); }
-      const gap = beyond;
+      const gap = clearanceOf(p, out.set(dx, 0, dz), joints, radii);
       hg[i * 4] = dx * hang[i]; hg[i * 4 + 1] = laid[i]; hg[i * 4 + 2] = dz * hang[i]; hg[i * 4 + 3] = kept(gap); hanging++;
       continue;
     }
@@ -146,6 +159,7 @@ attribute vec3 sv;
 uniform vec3 csJoint[6];
 uniform float csBone[6];
 uniform vec3 csRadii;
+uniform vec2 csGive; // how far over the knee a shin lifts cloth, how far past its hung length it may end
 float csOver = 0.;
 vec3 csOut = vec3(0.);
 `;
@@ -164,24 +178,32 @@ export const MOTION_VERTEX = /* glsl */`
       transformed += normalize(sd + down * (1.2 * g)) * (csLoose * mix(.4, 1.15, g)) - S;
     }
     if (csHang > .001) {
-      vec3 dir = normalize((csSkin * vec4(hg.x, 0., hg.z, 0.)).xyz), jp[6];
+      vec3 dir = (csSkin * vec4(hg.x, 0., hg.z, 0.)).xyz, jp[6];
+      dir.y = max(dir.y, 0.); dir = normalize(dir); // a leg swung back pushes its cloth out, never down into the floor
       csOver = hg.y; csOut = dir;
       for (int i = 0; i < 6; i++) jp[i] = (bindMatrixInverse * getBoneMatrix(csBone[i]) * bindMatrix * vec4(csJoint[i], 1.)).xyz;
       // A calf kicked up behind lifts the cloth that hangs past the knee, not a hip plate that ends above it.
-      float push = 0., past = 1. - smoothstep(csJoint[1].y - ${LIFT[1]}, csJoint[1].y + ${LIFT[0]}, position.y);
-      for (int s = 0; s < 4; s++) {
-        int ia = s < 2 ? s : s + 1; vec3 a = jp[ia], e = (jp[ia + 1] - a) * ((s == 1 || s == 3) ? ${HEEL} : 1.);
-        float ra = (s == 0 || s == 2) ? csRadii.x : csRadii.y, rb = (s == 0 || s == 2) ? csRadii.y : csRadii.z, t = 0.;
-        // How far along dir the vertex must go to stand hg.w beyond the capsule. The nearest point on the axis
-        // moves as the vertex does, so walk there in three steps. A capsule passing beside the vertex fades out.
-        for (int it = 0; it < 3; it++) {
-          vec3 p = transformed + dir * t; float h = clamp(dot(p - a, e) / dot(e, e), 0., 1.), R = mix(ra, rb, h);
-          vec3 d = transformed - (a + e * h); float bq = dot(d, dir), side = sqrt(max(0., dot(d, d) - bq * bq));
-          t = max(0., (-bq + sqrt(max(0., R * R - side * side)) + hg.w) * (1. - smoothstep(R, R + .05, side)));
+      float past = 1. - smoothstep(csJoint[1].y - ${LIFT[1]}, csJoint[1].y + csGive.x, position.y);
+      vec3 hip = (jp[0] + jp[3]) * .5; float fall = length(transformed - hip) * csGive.y;
+      for (int pass = 0; pass < 2; pass++) {
+        float push = 0.;
+        for (int s = 0; s < 4; s++) {
+          int ia = s < 2 ? s : s + 1; vec3 a = jp[ia], e = (jp[ia + 1] - a) * ((s == 1 || s == 3) ? ${HEEL} : 1.);
+          float ra = (s == 0 || s == 2) ? csRadii.x : csRadii.y, rb = (s == 0 || s == 2) ? csRadii.y : csRadii.z, t = 0.;
+          // How far along dir the vertex must go to stand hg.w beyond the capsule. The nearest point on the axis
+          // moves as the vertex does, so walk there in three steps. A capsule passing beside the vertex fades out.
+          for (int it = 0; it < 3; it++) {
+            vec3 p = transformed + dir * t; float h = clamp(dot(p - a, e) / dot(e, e), 0., 1.), R = mix(ra, rb, h);
+            vec3 d = transformed - (a + e * h); float bq = dot(d, dir), side = sqrt(max(0., dot(d, d) - bq * bq));
+            t = max(0., (-bq + sqrt(max(0., R * R - side * side)) + hg.w) * (1. - smoothstep(R, R + ((s == 1 || s == 3) ? ${BESIDE[1]} : ${BESIDE[0]}), side)));
+          }
+          push = max(push, (s == 1 || s == 3) ? t * past : t);
         }
-        push = max(push, (s == 1 || s == 3) ? t * past : t);
+        transformed += dir * push * csHang;
+        // Drawn back to its length the cloth may meet the leg again; the second pass lays it on.
+        float wide = length(transformed - hip); if (pass == 1 || wide <= fall) break;
+        transformed = hip + (transformed - hip) * (fall / wide);
       }
-      transformed += dir * push * csHang;
     }
   }
 }
@@ -203,6 +225,7 @@ export function motionUniforms(motion) {
   return {
     csJoint: { value: motion ? Array.from({ length: 6 }, (_, i) => new Vector3(motion.joints[i * 3], motion.joints[i * 3 + 1], motion.joints[i * 3 + 2])) : Array.from({ length: 6 }, () => new Vector3()) },
     csBone: { value: motion ? motion.bones.slice() : [0, 0, 0, 0, 0, 0] },
+    csGive: { value: new Vector2(...(motion?.give ?? GIVE)) },
     csRadii: { value: motion ? new Vector3(...motion.radii) : new Vector3(.08, .06, .04) },
   };
 }
@@ -210,7 +233,7 @@ export function motionUniforms(motion) {
 // ---------------------------------------------------------------------------------------------------------
 // The same passes in JS, for tests and the software preview.
 
-const rot = new Matrix4(), S = new Vector3(), sd = new Vector3(), nd = new Vector3(), dir = new Vector3(), pp = new Vector3(), e = new Vector3(), d = new Vector3(), c = new Vector3();
+const rot = new Matrix4(), S = new Vector3(), sd = new Vector3(), nd = new Vector3(), dir = new Vector3(), pp = new Vector3(), e = new Vector3(), d = new Vector3(), c = new Vector3(), mid = new Vector3();
 /**
  * Settle one skinned vertex. `p` is its skinned position (changed in place), `skin` the blended bone matrix that
  * skinned it (Matrix4, mesh space), `posed` the six leg joints in the pose (Vector3[]), `hg` / `sv` its attributes.
@@ -223,14 +246,20 @@ export function settle(p, skin, posed, hg, sv, motion, down = new Vector3(0, -1,
     p.addScaledVector(nd, loose * (.4 + .75 * g)).sub(S);
   }
   if (hang > .001) {
-    dir.set(hg[0], 0, hg[2]).applyMatrix4(rot.copy(skin).setPosition(0, 0, 0)).normalize();
-    let push = 0; const knee = motion.joints[4], past = 1 - sstep(knee - LIFT[1], knee + LIFT[0], restY);
-    for (const [ia, ib, r] of SEGMENTS) {
-      let t = 0;
-      for (let it = 0; it < 3; it++) t = Math.max(0, reach(pp.copy(p).addScaledVector(dir, t), p, dir, posed[ia], posed[ib], motion.radii[r], motion.radii[r + 1], hg[3], r ? HEEL : 1));
-      push = Math.max(push, r ? t * past : t);
+    dir.set(hg[0], 0, hg[2]).applyMatrix4(rot.copy(skin).setPosition(0, 0, 0)); dir.y = Math.max(dir.y, 0); dir.normalize();
+    const knee = motion.joints[4], past = 1 - sstep(knee - LIFT[1], knee + (motion.give ?? GIVE)[0], restY);
+    const hip = mid.addVectors(posed[0], posed[3]).multiplyScalar(.5), fall = p.distanceTo(hip) * (motion.give ?? GIVE)[1];
+    for (let pass = 0; pass < 2; pass++) {
+      let push = 0;
+      for (const [ia, ib, r] of SEGMENTS) {
+        let t = 0;
+        for (let it = 0; it < 3; it++) t = Math.max(0, reach(pp.copy(p).addScaledVector(dir, t), p, dir, posed[ia], posed[ib], motion.radii[r], motion.radii[r + 1], hg[3], r));
+        push = Math.max(push, r ? t * past : t);
+      }
+      p.addScaledVector(dir, push * hang);
+      // Drawn back to its length the cloth may meet the leg again; the second pass lays it on.
+      if (!pass) p.sub(hip).multiplyScalar(Math.min(1, fall / Math.max(p.length(), 1e-4))).add(hip);
     }
-    p.addScaledVector(dir, push * hang);
   }
   return p;
 }
@@ -238,12 +267,12 @@ export function settle(p, skin, posed, hg, sv, motion, down = new Vector3(0, -1,
 /**
  * How far along dir the point `from` must travel to stand `keep` beyond the capsule a-b, judged at the axis point
  * nearest `at` (where the vertex currently is on its way out). Negative when it is already further out than that.
- * A capsule that passes beside the line of travel fades out over 5 cm instead of switching off.
+ * A capsule that passes beside the line of travel fades out instead of switching off, a shin more gently than a thigh.
  */
-function reach(at, from, dir, a, b, ra, rb, keep, run) {
-  e.subVectors(b, a).multiplyScalar(run); const h = clamp(d.subVectors(at, a).dot(e) / e.lengthSq(), 0, 1), R = ra + (rb - ra) * h;
+function reach(at, from, dir, a, b, ra, rb, keep, shin) {
+  e.subVectors(b, a).multiplyScalar(shin ? HEEL : 1); const h = clamp(d.subVectors(at, a).dot(e) / e.lengthSq(), 0, 1), R = ra + (rb - ra) * h;
   d.subVectors(from, c.copy(a).addScaledVector(e, h)); const bq = d.dot(dir), side = Math.sqrt(Math.max(0, d.lengthSq() - bq * bq));
-  return (-bq + Math.sqrt(Math.max(0, R * R - side * side)) + keep) * (1 - sstep(R, R + .05, side));
+  return (-bq + Math.sqrt(Math.max(0, R * R - side * side)) + keep) * (1 - sstep(R, R + BESIDE[shin], side));
 }
 
 /** How deep p sits inside the posed leg capsules (0 when outside), ignoring the clearance it is entitled to. */
