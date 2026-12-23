@@ -2,15 +2,15 @@
 // joint space. The graph snapshots these joints with its other procedural bones.
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, smooth01 } from './anim-blend.js';
-import { legIK, rotateBoneToward } from './anim-ik.js';
+import { applyWorldRotation, legIK, rotateBoneToward } from './anim-ik.js';
 
 // Walk / run translation in metres per second at asset scale (approximate
 // velocity of the toes during stance), and normalized strike frame in the
 // forge's quad, biped, hover, serpent and spider attack curves.
 const MOTION = {
-  hound: [.40, 2.4, .38], stag: [.52, 2.9, .38], boar: [.48, 2.5, .38],
-  drake: [.61, 2.9, .38], raptor: [1.22, 5, .43], spider: [.96, 3.25, .44],
-  treant: [.49, 1.94, .48], golem: [.82, 3.16, .48], construct: [.92, 3.14, .48],
+  hound: [.40, 2.4, .38], stag: [.52, 3.6, .38], boar: [.48, 2.5, .38],
+  drake: [.61, 2.6, .38], raptor: [1.22, 5, .43], spider: [.96, 3.25, .44],
+  treant: [.49, 1.7, .48], golem: [.82, 2.75, .48], construct: [.92, 2.8, .48],
   serpent: [1.35, 4, .46], wraith: [1.7, 4.8, .44], wisp: [1.8, 5, .46],
 };
 
@@ -74,6 +74,7 @@ const ACCENTS = {
 
 const pole = new Vector3(), target = new Vector3();
 const left = new Vector3(), right = new Vector3(), axis = new Vector3(), wrist = new Vector3();
+const facing = new Quaternion(), swing = new Quaternion(), ahead = new Vector3();
 const sides = ['L', 'R'];
 
 export class DenizenMotion {
@@ -83,11 +84,13 @@ export class DenizenMotion {
     this.boss = creature?.role === 'boss';
     const [walk, run, contact] = MOTION[this.family] ?? [];
     const scale = creature?.scale ?? 1;
-    this.gait = walk ? { walk: walk * scale, run: run * scale } : undefined;
+    this.gait = walk ? { walk: walk * scale, run: run * scale, quickest: 2 } : undefined;
     this.contact = contact;
     this.time = 0;
     this.joints = new Map();
     this.legs = [];
+    this.strides = [];
+    this.reach = 1; this.flex = 0;
     const use = name => {
       const bone = rig.get(name);
       if (bone) this.joints.set(name, bone);
@@ -112,7 +115,45 @@ export class DenizenMotion {
         pair('femur' + i, 'tibia' + i, 'tarsus' + i, side);
       for (const name of ['ear', 'wing1', 'wing2', 'palp', 'hood', 'upperarm', 'forearm', 'hand']) use(name + side);
     }
+    for (const side of sides) for (const [upper, tip, fore] of [['thigh', 'toe', 0], ['thigh', 'htoe', 0], ['upper', 'ftoe', 1]]) {
+      if (rig.get(tip + side) && rig.get(upper + side)) this.strides.push({ upper: use(upper + side), tip: rig.get(tip + side), fore, rest: null, off: 0 });
+    }
+    if (this.strides.length === 4) { use('spine1'); use('spine2'); }
     for (const name of ['head', 'neck2', 'chest', 'core', 'abdomen', 'spine7', 'orbit_a', 'orbit_b']) use(name);
+  }
+
+  // The native strides are short: at a full chase the paws skated about a third of the ground they crossed. Past what
+  // a quicker cadence can carry, swing each leg wider about its own mean angle, and let a four-legged back gather
+  // and stretch with the legs under it.
+  stride(graph, weight, dt) {
+    if (!this.strides.length || !graph.root) return;
+    let covered = 0, gait = 0;
+    for (const k of ['walk', 'run']) {
+      const w = graph.locoW[k] ?? 0;
+      covered += w * this.gait[k] * graph.gaitDur[k]; gait += w;
+    }
+    covered *= graph.gaitCadence ?? 0;
+    const want = gait > .5 && covered > .01 && (graph.forward ?? 1) > .5 ? clamp(graph.speed / covered, 1, 1.9) : 1;
+    this.reach = damp(this.reach, want, 8, dt);
+    if (weight < .01) return;
+    graph.root.getWorldQuaternion(facing);
+    axis.set(1, 0, 0).applyQuaternion(facing); ahead.set(0, 0, 1).applyQuaternion(facing);
+    let fore = 0, hind = 0;
+    for (const s of this.strides) {
+      s.upper.getWorldPosition(left); s.tip.getWorldPosition(right).sub(left);
+      const angle = Math.atan2(right.dot(ahead), -right.y);
+      s.rest = s.rest === null ? angle : damp(s.rest, angle, 1.5, dt);
+      s.off = angle - s.rest;
+      if (s.fore) fore += s.off; else hind += s.off;
+      const extra = clamp((this.reach - 1) * s.off, -.6, .6) * weight * gait;
+      if (Math.abs(extra) > .001) applyWorldRotation(s.upper, swing.setFromAxisAngle(axis, -extra));
+    }
+    const back = this.joints.get('spine1'), chest = this.joints.get('chest');
+    if (!back || !chest) return;
+    const run = graph.locoW.run ?? 0;
+    this.flex = damp(this.flex, clamp((fore - hind) * .11, -.13, .13) * run * weight, 18, dt);
+    applyWorldRotation(back, swing.setFromAxisAngle(axis, -this.flex));
+    applyWorldRotation(chest, swing.setFromAxisAngle(axis, this.flex * .8));
   }
 
   // Retain the authored lift and bend plane. Correct only the height difference
@@ -172,6 +213,7 @@ export class DenizenMotion {
       j.get('handL')?.rotateY(turn * greet);
       return;
     }
+    if (this.gait) this.stride(graph, 1 - weight, dt);
     this.plant(graph, (1 - weight) * (graph.speed > 3 ? .45 : .85), dt);
     if (!this.contact) return;
     const impact = this.contact;

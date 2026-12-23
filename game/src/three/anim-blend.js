@@ -76,7 +76,7 @@ export function locomotionWeights({ speed = 0, forward = 1, lateral = 0, combat 
 export function gaitRate(clip, speed, nominal = GAIT_SPEED) {
   const n = nominal[clip];
   if (!n) return 1;
-  return clamp(speed / n, 0.55, 1.7);
+  return clamp(speed / n, 0.55, nominal.quickest ?? 1.7);
 }
 
 /** Cycles per second of the shared phase: the weighted stride frequency of the active gait clips. */
