@@ -74,7 +74,7 @@ const ACCENTS = {
 
 const pole = new Vector3(), target = new Vector3();
 const left = new Vector3(), right = new Vector3(), axis = new Vector3(), wrist = new Vector3();
-const facing = new Quaternion(), swing = new Quaternion(), ahead = new Vector3();
+const facing = new Quaternion(), swing = new Quaternion(), ahead = new Vector3(), up = new Vector3(0, 1, 0);
 const sides = ['L', 'R'];
 
 export class DenizenMotion {
@@ -119,6 +119,13 @@ export class DenizenMotion {
       if (rig.get(tip + side) && rig.get(upper + side)) this.strides.push({ upper: use(upper + side), tip: rig.get(tip + side), fore, rest: null, off: 0 });
     }
     if (this.strides.length === 4) { use('spine1'); use('spine2'); }
+    // The serpent from its hips out, as [bone, next bone, height its next joint lies at].
+    this.body = [];
+    if (this.family === 'serpent') for (const names of [['spine1', 'spine2', 'spine3', 'spine4', 'spine5', 'spine6', 'spine7', 'spine8', 'spine9', 'neck_end', 'head', 'jaw'],
+      ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6', 'tail7']]) for (let i = 0; i < names.length - 1; i++) {
+      const bone = use(names[i]), next = rig.get(names[i + 1]);
+      if (bone && next) this.body.push({ bone, next, rest: names[0] === 'tail1' ? .11 - .013 * i : .13, way: names[0] === 'tail1' ? -1 : 1, bend: Math.sin(i * .9) * (names[0] === 'tail1' ? .15 : .42) });
+    }
     for (const name of ['head', 'neck2', 'chest', 'core', 'abdomen', 'spine7', 'orbit_a', 'orbit_b']) use(name);
   }
 
@@ -154,6 +161,28 @@ export class DenizenMotion {
     this.flex = damp(this.flex, clamp((fore - hind) * .11, -.13, .13) * run * weight, 18, dt);
     applyWorldRotation(back, swing.setFromAxisAngle(axis, -this.flex));
     applyWorldRotation(chest, swing.setFromAxisAngle(axis, this.flex * .8));
+  }
+
+  // The authored death rolls the serpent over with its neck still a metre in the air. Lay every joint down in turn,
+  // from the hips out, in a loose S.
+  collapse(graph) {
+    const death = graph.sources.get('dead');
+    if (!death || !this.body.length) return;
+    const k = death.w * smooth01((death.t / (graph.clips.get('death')?.duration ?? 1.6) - .16) / .5);
+    if (k < .001) return;
+    graph.root.getWorldPosition(right);
+    const base = graph.baseY ?? right.y, size = graph.root.getWorldScale(wrist).y;
+    for (const { bone, next, rest, way, bend } of this.body) {
+      bone.getWorldPosition(left); next.getWorldPosition(right);
+      const length = left.distanceTo(right), floor = graph.ground?.(right.x, right.z, base + .6);
+      const drop = clamp((Number.isFinite(floor) ? floor : base) + rest * size - left.y, -length * .95, length * .95);
+      // The way it already lay, turned a little; a joint standing upright falls the way the animal faces.
+      graph.root.getWorldQuaternion(facing);
+      ahead.set(0, 0, way).applyQuaternion(facing);
+      target.subVectors(right, left).setY(0).addScaledVector(ahead, length * .6).normalize();
+      target.applyAxisAngle(up, bend).multiplyScalar(Math.sqrt(length * length - drop * drop)).setY(drop).add(left);
+      rotateBoneToward(bone, left, right, target, k);
+    }
   }
 
   // Retain the authored lift and bend plane. Correct only the height difference
@@ -201,6 +230,7 @@ export class DenizenMotion {
 
   apply(graph, dt, top, weight) {
     this.time += dt;
+    if (graph.state === 'dead') return this.collapse(graph);
     if (graph.state !== 'loco') return;
     const j = this.joints;
     const t = this.time, idle = (1 - weight) / (1 + graph.speed);
