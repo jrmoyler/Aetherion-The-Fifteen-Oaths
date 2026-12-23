@@ -58,7 +58,7 @@
 .ae-panel--glass { background: linear-gradient(180deg, rgba(var(--slate-2), .78), rgba(var(--slate), .82)); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
 .ae-titlebar {
-  position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 7px 14px;
+  position: relative; flex: none; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 7px 14px;
   background: linear-gradient(180deg, var(--navy-2), var(--navy)); border-bottom: 1px solid var(--rule-2);
   font-variant: small-caps; letter-spacing: .14em; font-size: 18px; color: #efe8d8;
 }
