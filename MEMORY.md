@@ -120,4 +120,7 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Spells:** imported packs stay as imported. `atelier-staging.js` and `flagship-staging.js` retune them from the game side, so each spell's own sculpture leads the shared glow and rings.
 - **Residents** (`citizenForms.js`, `citizensRig.js`): six jobs, instanced; about 44,000 triangles for a crowd sample of six.
 - **UI:** below 980 px wide or 560 px high the character window scrolls as one page. Columns with their own scroll collapse to strips in an auto-row grid.
+- **Imported hero:** 02-sorcerer arrives finished in its GLB (`authored-v1`), so its recipe is not worn. `character/authored-repairs.js` mends its mesh on load and `character/baked-robe.js` frees its welded hem. It has about 51,000 triangles and the recipe budget test does not see it.
+- **Robes:** hems hang from the hips (`sheets/clearance.js`), never from foot or toe bones.
+- **Captures:** `game/qa/README.md` explains the showcase stills, film and before/after sheets. Do not edit `game/src` while a capture runs: hot reload breaks the shot.
 - **Not verified:** frame rate on a real GPU, real phones.
