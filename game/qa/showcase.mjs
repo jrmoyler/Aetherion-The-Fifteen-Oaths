@@ -2,7 +2,7 @@
 //   node qa/showcase.mjs list
 //   node qa/showcase.mjs film   --shot NAME [--from N] [--to M] [--every K] [--size 1920x1080] [--ss 1] [--force]
 //   node qa/showcase.mjs stills [--only 07-ninja,12] [--view full|face] [--force]
-//   node qa/showcase.mjs all    [--jobs 3] [--chunk 60] [--minutes 9] [--size WxH] [--stills | --film]
+//   node qa/showcase.mjs all    [--jobs 3] [--chunk 105] [--minutes 9] [--size WxH] [--stills | --film]
 //   node qa/showcase.mjs status | sheet | encode [--crf 16]
 // Every finished frame is a whole file on disk and is never drawn twice, so any command can be stopped and run again.
 import { spawn, spawnSync } from 'node:child_process';
@@ -43,14 +43,15 @@ if (command === 'film') {
       save(still(name), (await page.evaluate(() => window.shootFrame(0, { type: 'image/png' }))).data); await page.close(); console.log(`${name} ${((Date.now() - start) / 1000).toFixed(1)}s, sun at ${info.sun}`); } await browser.close(); await close(); }
 } else if (command === 'all') {
   // A pool of short independent jobs. `--minutes` ends the run cleanly for shells with a time limit: run it again to go on.
-  const chunk = +(opt.chunk ?? 60), queue = [], deadline = Date.now() + +(opt.minutes ?? 1e6) * 60000;
+  const chunk = +(opt.chunk ?? 105), queue = [], deadline = Date.now() + Math.min(+(opt.minutes ?? 1e4), 1e4) * 60000;
   if (!opt.stills) for (const name of CUT.filter((n) => SHOTS[n])) for (let n = 0; n < frames(name); n += chunk) { const end = Math.min(n + chunk, frames(name)); for (let i = n; i < end; i++) if (!existsSync(file(name, i))) { queue.push(['film', '--shot', name, '--from', String(n), '--to', String(end), ...(opt.size ? ['--size', opt.size] : []), ...(opt.dir ? ['--dir', opt.dir] : [])]); break; } }
   if (!opt.film) for (const id of HEROES) if (!existsSync(still(`full-${id}`)) || !existsSync(still(`face-${id}`))) queue.push(['stills', '--only', id]);
-  const { base, close } = await serve(), total = queue.length, start = Date.now(), live = new Set(); let done = 0;
+  const { base, close } = await serve(), total = queue.length, start = Date.now(), failed = []; let done = 0;
   await Promise.all(Array.from({ length: +(opt.jobs ?? 3) }, async () => { while (queue.length && Date.now() < deadline) { const job = queue.shift();
-    await new Promise((resolve) => { const child = spawn(process.execPath, [process.argv[1], ...job], { env: { ...process.env, BASE: base }, stdio: ['ignore', 'inherit', 'inherit'] }); live.add(child);
-      const timer = setTimeout(() => child.kill(), Math.max(1000, deadline - Date.now())); child.on('exit', (code) => { clearTimeout(timer); live.delete(child); done++; console.log(`[${done}/${total}] ${job.join(' ')} exit ${code ?? 'stopped'} at ${Math.round((Date.now() - start) / 60000)} min`); resolve(); }); }); } }));
-  await close(); if (queue.length || Date.now() >= deadline) { console.log('More to do: run the same command again.'); process.exitCode = 3; }
+    await new Promise((resolve) => { const child = spawn(process.execPath, [process.argv[1], ...job], { env: { ...process.env, BASE: base }, stdio: ['ignore', 'inherit', 'inherit'] }); 
+      const timer = setTimeout(() => child.kill(), Math.max(1000, deadline - Date.now())); child.on('exit', (code) => { clearTimeout(timer); done++; if (code) failed.push(job.join(' ')); console.log(`[${done}/${total}] ${job.join(' ')} exit ${code ?? 'stopped'} at ${Math.round((Date.now() - start) / 60000)} min`); resolve(); }); }); } }));
+  await close(); if (failed.length) { console.log(`Failed, run again: ${failed.join('; ')}`); process.exitCode = 1; }
+  if (queue.length || Date.now() >= deadline) { console.log('More to do: run the same command again.'); process.exitCode = 3; }
 } else if (command === 'sheet') {
   // 5 x 6 line-up: ninja and sorcerer side by side, three Oaths a row, five rows.
   for (const view of ['full', 'face']) { const files = HEROES.map((id) => still(`${view}-${id}`)).filter(existsSync); if (!files.length) continue;

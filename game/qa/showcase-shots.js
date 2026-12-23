@@ -29,6 +29,13 @@ const caption = (title, sub, accent, seconds) => (pen, w, h, t) => {
   pen.fillStyle = accent; pen.fillRect(x, y + 17 * u, 64 * u * smooth((t - .2) / .6), 3 * u);
   pen.fillStyle = '#e4dfd6'; pen.font = `400 ${23 * u}px ${SANS}`; if ('letterSpacing' in pen) pen.letterSpacing = `${1.2 * u}px`; pen.fillText(sub, x, y + 54 * u); pen.restore();
 };
+/** The name of the game: x is its left edge, or null for the middle of the frame. */
+const titles = (seconds, y, x = null, from = .35) => (pen, w, h, t) => {
+  const a = Math.min(smooth((t - from) / .6), smooth((seconds - .2 - t) / .4)), u = h / 1080; if (a <= 0) return; pen.save(); pen.globalAlpha = a; pen.textAlign = x === null ? 'center' : 'left'; const at = x === null ? w / 2 : x * u;
+  if (x === null) { pen.save(); pen.translate(at, y * u); pen.scale(1, .3); const veil = pen.createRadialGradient(0, 0, 0, 0, 0, 760 * u); veil.addColorStop(0, 'rgba(6,8,12,.62)'); veil.addColorStop(1, 'rgba(6,8,12,0)'); pen.fillStyle = veil; pen.fillRect(-w, -900 * u, 2 * w, 1800 * u); pen.restore(); }
+  pen.shadowColor = 'rgba(0,0,0,.55)'; pen.shadowBlur = 26 * u; pen.fillStyle = '#f7f2e8'; pen.font = `400 ${104 * u}px ${SERIF}`; pen.fillText('Aetherion', at, y * u);
+  pen.font = `400 ${40 * u}px ${SERIF}`; pen.fillStyle = '#e9dcc4'; pen.fillText('The Fifteen Oaths', at + (x === null ? 0 : 6 * u), (y + 60) * u); pen.restore();
+};
 const heroCard = (id, seconds) => { const { title, oath, accent } = hero(id); return caption(title, oath, accent, seconds); };
 const path = (points) => (t) => { const [x0, z0, vx, vz] = points; return [x0 + vx * t, z0 + vz * t, Math.atan2(vx, vz)]; };
 
@@ -93,8 +100,7 @@ const close = ({ who, plate, seconds = 2, turn = 0, from, to, light, ry = 0, gla
 export const SHOTS = {
   open: { ...walkOn({ who: '01-ninja', plate: '01', seconds: 3.4, speed: 1.45, start: [0, -3], follow: .72, light: { key: [-40, 30], keyPower: 3.6, rimPower: 3, rimColor: '#ffb27a' },
     from: { az: -8, el: 1, dist: 6.2, look: [-.75, 1.05, 0], fov: 30 }, to: { az: -16, el: 0, dist: 5, look: [-.75, 1.1, 0] },
-    title: (pen, w, h, t) => { const a = Math.min(smooth((t - .35) / .6), smooth((3.2 - t) / .4)), u = h / 1080; if (a <= 0) return; pen.save(); pen.globalAlpha = a; pen.textAlign = 'left'; pen.fillStyle = '#f7f2e8'; pen.shadowColor = 'rgba(0,0,0,.55)'; pen.shadowBlur = 26 * u;
-      pen.font = `400 ${104 * u}px ${SERIF}`; pen.fillText('Aetherion', 118 * u, 500 * u); pen.font = `400 ${40 * u}px ${SERIF}`; pen.fillStyle = '#e9dcc4'; pen.fillText('The Fifteen Oaths', 124 * u, 560 * u); pen.restore(); } }), fade: (t) => smooth(t / .5) },
+    title: titles(3.4, 500, 118) }), fade: (t) => smooth(t / .5) },
   'walk-rime': walkOn({ who: '02-sorcerer', plate: '02', seconds: 2.4, speed: 1.5, heading: -24, start: [1.2, -2], from: { az: -10, el: 3, dist: 4.9, look: [-.35, 1, 0], fov: 28 }, to: { az: 8, el: 2, dist: 4.1, look: [-.3, 1.02, 0] } }),
   'run-storm': walkOn({ who: '03-ninja', plate: '03', seconds: 2, speed: 6, heading: 62, start: [-6.5, -2.4], from: { az: 12, el: 3, dist: 5, look: [.1, .98, 0], fov: 30 }, to: { az: 30, el: 2, dist: 4.5, look: [.1, 1, 0] } }),
   'face-daybreak': close({ who: '09-sorcerer', plate: '09', from: { az: -26, el: 2, dist: 1.3, look: [-.1, -.035, 0], fov: 24 }, to: { az: -14, dist: 1.16 }, glance: [[-1.2, 1.6, 3], [0, 1.6, 3]] }),
@@ -105,7 +111,7 @@ export const SHOTS = {
     await s.realm('11', { blur: .6, light: { ...LIGHT, key: [-44, 38] } }); const a = await s.hero('oath-11-ninja', { ry: -.35 }), an = a.body.animator; an.combatHold = 99;
     return { events: [[.3, 1], [.86, 2], [1.42, 3], [2.05, 4]].map(([at, n]) => ({ at, run: () => a.playAnim(`attack_${n}`) })), overlay: heroCard('11-ninja', 3), camera: move(3, { az: -30, el: 3, dist: 4.5, look: [-.1, 1.05, .25], fov: 30, reach: 2.4 }, { az: 4, el: 2, dist: 4.2, look: [-.1, 1.08, .4] }) };
   } },
-  'spell-phoenix': spell({ who: '01-sorcerer', plate: '01', id: 'handcast/phoenix', foe: 'slag-golem', foeScale: .8, seconds: 3 }),
+  'spell-phoenix': spell({ who: '01-sorcerer', plate: '01', id: 'handcast/phoenix', foe: 'slag-golem', foeScale: .8, seconds: 3.4 }),
   'spell-glacier': spell({ who: '02-ninja', plate: '02', id: 'linear/glacier', foe: 'frost-golem', foeScale: .8, seconds: 2.8 }),
   'spell-ion': spell({ who: '03-sorcerer', plate: '03', id: 'matrix-new/ionstorm', foe: 'relay-construct', seconds: 2.6 }),
   'spell-kraken': spell({ who: '04-sorcerer', plate: '04', id: 'linear-ext/kraken', foe: 'tideshell-skitterer', seconds: 2.8 }),
@@ -119,14 +125,14 @@ export const SHOTS = {
       .map(([job, x, z, yaw, walk], i) => ({ job, x, z, yaw, walk, skin: skin[i], hair: hair[i], coat: dye[i], lining: dye[(i + 2) % 6], beard: i === 4, greeting: i === 1 ? 2.6 : 0 }));
     await s.townsfolk(folk); return { overlay: caption('Townsfolk', 'Reed Resonance', '#e8f2ff', 2.8), camera: move(2.8, { az: -10, el: 4, dist: 6.2, look: [-.2, .98, 0], fov: 30, reach: 4.5 }, { az: 8, el: 3, dist: 5.5, look: [.2, 1, 0] }) };
   } },
-  'beast-drake': beast({ model: 'cinder-drake', plate: '01', play: [.5, 'attack'], light: { key: [-30, 40], keyPower: 6, rimPower: 6, rimColor: '#ffb27a', fill: 1.2, ambient: 1.8 }, from: { az: -36, el: 5, dist: 9.6, look: [-.2, 1.55, 0] }, to: { az: -22, el: 3, dist: 8.8 }, title: ['Cinder Drake', 'Kiln Oath', '#ff7a2a'] }),
+  'beast-drake': beast({ model: 'cinder-drake', plate: '01', play: [.5, 'attack'], light: { key: [-30, 40], keyPower: 6, rimPower: 6, rimColor: '#ffb27a', fill: 1.2, ambient: 1.8 }, from: { az: -36, el: 5, dist: 10.6, look: [-.3, 1.75, 0] }, to: { az: -22, el: 3, dist: 10 }, title: ['Cinder Drake', 'Kiln Oath', '#ff7a2a'] }),
   'beast-stag': beast({ model: 'gilded-stag', plate: '09', walk: 1.1, heading: -48, from: { az: -4, el: 3, dist: 6.4, look: [0, 1.15, 0] }, to: { az: 10, el: 2, dist: 5.8 }, title: ['Gilded Stag', 'Oath of Daybreak', '#ffe08a'] }),
   'beast-treant': beast({ model: 'root-treant', plate: '07', play: [.5, 'attack'], from: { az: -26, el: 2, dist: 9.6, look: [0, 1.75, 0] }, to: { az: -12, el: 0, dist: 9 }, title: ['Root Treant', 'Graft Sanctuary', '#ffc04a'] }),
   finale: { seconds: 4.6, settle: 2.4, async set(s) {
-    await s.realm('09', { blur: .6, light: LIGHT });
+    await s.realm('09', { blur: .6, light: { ...LIGHT, keyPower: 3.6 } }); s.uniforms.sharp.value.set(6, 8.8);
     const row = [['09-sorcerer', 0, .5], ['01-ninja', -1.05, .1], ['04-sorcerer', 1.05, .1], ['11-ninja', -2.1, -.45], ['07-ninja', 2.1, -.45], ['12-sorcerer', -3.15, -1.1], ['02-ninja', 3.15, -1.1], ['05-sorcerer', -4.2, -1.8], ['03-ninja', 4.2, -1.8]];
     for (const [id, x, z] of row) await s.hero(`oath-${id}`, { at: [x, z], ry: -x * .09 });
-    return { camera: move(4.6, { az: -9, el: 3, dist: 7.6, look: [0, 1.05, 0], fov: 34, reach: 5.6 }, { az: 4, el: 7, dist: 12.4, look: [0, 1.3, 0], fov: 34, reach: 5.6 }), fade: (t) => smooth((4.6 - t) / .7) };
+    return { overlay: titles(4.6, 940, null, 2.2), camera: move(4.6, { az: -9, el: 1, dist: 5, look: [0, 1.15, 0], fov: 34, reach: 5.6 }, { az: 3, el: 4, dist: 9, look: [0, .9, 0] }), fade: (t) => smooth((4.6 - t) / .7) };
   } },
 };
 function beast({ model, plate, seconds = 2, play, walk, heading = 0, from, to, title, turn = 0, light }) {
