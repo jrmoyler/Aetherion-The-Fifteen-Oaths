@@ -582,22 +582,27 @@ export function gloveCuff(c, { side = 'both', color = 'glove', from = 1.9, to = 
 
 /**
  * Boots: welted sole, a lofted foot, a shaft up the shin to `top` (1 = knee, 2 = ankle), and optional plates:
- * `toeCap`, `shinPlate`, `heelPlate` (colours), plus `straps` across instep and shaft.
+ * `toeCap`, `shinPlate`, `heelPlate` (colours), plus `straps` across instep and shaft. `toe` picks the last: round,
+ * point (a dress boot, low and tapering, with a cut-in heel) or square (a work boot with a tall, broad toe box).
  */
-export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = null, shinPlate = null, heelPlate = null, straps = 2, strapColor = 'leather', buckle = 'iron', cuff = null, plateMat = 'ceramic', soleHeight = .028, bulk = 1 }) {
-  const { leg, foot, k } = c.form;
+const LASTS = {   // plan half-widths and dorsal heights from the ball forward, how late the end rounds off, waist lift
+  round: { plan: [[.58, .040], [.71, .049], [.82, .046], [.93, .037], [1, .014]], rise: [[.75, .044], [.87, .036], [.96, .027], [1, .006]], end: .955, waist: .006 },
+  point: { plan: [[.58, .037], [.70, .043], [.82, .035], [.93, .021], [1, .009]], rise: [[.75, .040], [.87, .029], [.96, .021], [1, .008]], end: .97, waist: .014 },
+  square: { plan: [[.58, .041], [.71, .051], [.82, .051], [.93, .047], [1, .036]], rise: [[.75, .052], [.87, .050], [.96, .043], [1, .016]], end: .965, waist: .008 },
+};
+export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = null, shinPlate = null, heelPlate = null, straps = 2, strapColor = 'leather', buckle = 'iron', cuff = null, plateMat = 'ceramic', soleHeight = .028, bulk = 1, toe = 'round' }) {
+  const { leg, foot, k } = c.form, last = LASTS[toe];
   c.bag.part = 'boots';
   sides(c, 'both', () => {
     const z0 = foot.heel - .004, z1 = foot.tip - .004, zm = (z0 + z1) / 2;
-    // Plan outline: narrow heel, broad ball, blunt toe.
-    const shoeWidth = curve([[0, .023], [.08, .033], [.24, .035], [.39, .031],
-      [.58, .040], [.71, .049], [.82, .046], [.93, .037], [1, .014]]);
+    // Plan outline: narrow heel, broad ball, then the toe of the chosen last.
+    const shoeWidth = curve([[0, .023], [.08, .033], [.24, .035], [.39, .031], ...last.plan]);
     const progress = z => clamp((z - z0) / (z1 - z0), 0, 1);
     const halfWidth = z => k * bulk * shoeWidth(progress(z));
     // Curve the toe toward the hallux and narrow the medial waist of the shoe.
     const centreX = z => k * (.003 * Math.sin(progress(z) * PI) - .009 * smooth(.67, 1, progress(z)));
     const spring = f => k * (.003 * (1 - smooth(0, .15, f)) + .012 * smooth(.75, 1, f));
-    const waist = f => k * .006 * smooth(.21, .36, f) * (1 - smooth(.4, .58, f));
+    const waist = f => k * Math.min(last.waist, soleHeight * .6) * smooth(.21, .36, f) * (1 - smooth(.4, .58, f));
     const skin = (p) => foot.skin(p);
     // A single closed outsole. Its squared heel, recessed midfoot and toe
     // spring remain visible when the foot rolls over the toe or leaves ground.
@@ -605,7 +610,7 @@ export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = n
     const outline = a => {
       // Parallel sides joined by a rounded toe and heel, matching the upper.
       const f = (1 - Math.cos(a)) / 2, z = lerp(z0, z1, f);
-      const end = smooth(0, .045, f) * (1 - smooth(.955, 1, f));
+      const end = smooth(0, .045, f) * (1 - smooth(last.end, 1, f));
       const side = Math.sign(Math.sin(a)) * Math.sqrt(end);
       return { f, z, side };
     };
@@ -625,15 +630,17 @@ export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = n
     // The instep and ankle sit high over the arch, but the toe box has a
     // flatter dorsal surface and a short rounded nose.
     const height = curve([[0, .012], [.055, .062], [.16, .091], [.32, .112], [.47, .10],
-      [.61, .070], [.75, .044], [.87, .036], [.96, .027], [1, .006]]);
+      [.61, .070], ...last.rise]);
     const upper = (z, a, lift = 0) => {
-      const f = progress(z), end = Math.sqrt(smooth(0, .045, f) * (1 - smooth(.955, 1, f)));
+      const f = progress(z), end = Math.sqrt(smooth(0, .045, f) * (1 - smooth(last.end, 1, f)));
       const width = halfWidth(z) * end - .0006 + lift;
       const across = -Math.cos(a), arch = Math.sin(a) ** .67;
       return foot.at(centreX(z) + across * width, spring(f) + soleHeight - .003 + arch * (height(f) * k + lift), z);
     };
     const zs = (v) => lerp(z0 + .003, z1 - .003, v);
-    c.bag.grid(10 * c.q, 16 * c.q, (u, v) => { const p = upper(zs(v), u * PI); return { p, skin: skin(p) }; }, { color: c.pal(color), mat: MAT.leather, inside: foot.at(0, .04, zm) });
+    c.boot = { upper, z: (f) => lerp(z0, z1, f), halfWidth, centreX, sole: soleHeight };   // for what is worn over the boot
+    // The first and last rows gather to a point on the sole, so the upper is closed at heel and toe.
+    c.bag.grid(10 * c.q, 16 * c.q, (u, v) => { const z = zs(v), p = v > 0 && v < 1 ? upper(z, u * PI) : foot.at(centreX(z), spring(progress(z)) + soleHeight - .003, z); return { p, skin: skin(p) }; }, { color: c.pal(color), mat: MAT.leather, inside: foot.at(0, .04, zm) });
     // Shaft.
     const shaft = (t, phi) => leg.radius(t) + (.009 + .011 * smooth(1.8, 2.1, t)) * bulk + .004 * smooth(top + .06, top, t) + .0025 * Math.sin(chainFold(leg, t) * 60) * smooth(1.7, 1.95, t);
     tube(c, leg, { t0: top, t1: 2.1, nv: 12, radius: shaft, color: c.pal(color), mat: MAT.leather, skin: (t, p) => foot.skin(p) });
@@ -641,7 +648,7 @@ export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = n
     // Plates.
     if (toeCap) {
       const from = z1 - .07 * k;
-      c.bag.grid(12 * c.q, 8, (u, v) => { const z = lerp(from, z1 - .0035, v), p = upper(z, u * PI, .0055 * Math.min(1, v * 6 + .25)); return { p, skin: skin(p) }; }, { color: c.pal(toeCap), mat: MAT[plateMat], inside: foot.at(0, .04, zm) });
+      c.bag.grid(12 * c.q, 8, (u, v) => { const z = lerp(from, z1 - .0035, v), p = v < 1 ? upper(z, u * PI, .0055 * Math.min(1, v * 6 + .25)) : foot.at(centreX(z), spring(progress(z)) + soleHeight, z + .004); return { p, skin: skin(p) }; }, { color: c.pal(toeCap), mat: MAT[plateMat], inside: foot.at(0, .04, zm) });
       c.bag.grid(12 * c.q, 1, (u, v) => { const p = upper(from, u * PI, v ? .0055 * .25 : -.002); return { p, skin: skin(p) }; }, { color: c.pal(toeCap).clone().multiplyScalar(.6), mat: MAT[plateMat], inside: foot.at(0, .04, z1) });
     }
     if (heelPlate) c.bag.grid(10 * c.q, 5, (u, v) => { const a = lerp(-.62, .62, u) * PI, rr = .0, t = lerp(2.02, 2.3, v); void rr; void t; const z = z0 + .004 + (1 - Math.cos(a)) * .03, w = Math.sin(a) * (halfWidth(z0 + .04) + .006); const p = foot.at(centreX(z) + w, soleHeight + lerp(.004, .07 * k, v), z - .004 * (1 - v)); return { p, skin: skin(p) }; },

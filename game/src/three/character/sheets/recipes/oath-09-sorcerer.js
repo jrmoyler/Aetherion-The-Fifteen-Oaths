@@ -23,15 +23,15 @@ export default {
     // Ivory outer coat hanging open at the sides and back, grey robe over it, wide grey sleeves cuffed in gold.
     { use: 'b.torso', from: ['belt', -.03], to: 'base', color: 'grey', off: .012, slack: .002 },
     { use: 'b.coat', color: 'grey', top: 'belt', hem: .3, flare: 1.3, off: .022, open: 0, folds: 9, trim: 'gold', trimMat: 'gold', trimWidth: .005 },
-    { use: 'b.sleeve', from: -.14, to: 1.62, off: .012, color: 'grey', shape: [[0, .014], [.8, .03], [1.62, .062]], droop: .5, lining: 'greyDark', trim: 'gold', trimWidth: .008, folds: .002 },
+    { use: 'b.sleeve', from: -.14, to: 1.62, off: .012, color: 'grey', shape: [[0, .014], [.8, .03], [1.62, .055]], droop: -.3, lining: 'greyDark', trim: 'gold', trimWidth: .008, folds: .002 },
     { use: 'b.collar', color: 'grey', lining: 'ivory', height: .05, gap: 26, flare: .006, off: .012, trim: 'gold', trimMat: 'gold' },
     // Ivory scapular front and back with its pointed shoulders, piped in gold.
     { use: 'b.hang', at: 0, top: ['base', -.03], bottom: .34, width: [.075, .105], color: 'ivory', border: 'gold', borderWidth: .006, thick: .006, off: .008 },
     { use: 'b.hang', at: 180, top: ['base', -.03], bottom: .3, width: [.085, .11], color: 'ivory', border: 'gold', borderWidth: .006, thick: .006, off: .008 },
     { use: 'b.hang', at: 62, top: ['belt', .0], bottom: .21, width: [.05, .075], point: .03, skew: .9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .012 },
     { use: 'b.hang', at: -62, top: ['belt', .0], bottom: .21, width: [.05, .075], point: .03, skew: -.9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .012 },
-    { use: 'b.hang', at: 128, top: ['belt', .0], bottom: .2, width: [.06, .09], point: .03, skew: -.9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .012 },
-    { use: 'b.hang', at: -128, top: ['belt', .0], bottom: .2, width: [.06, .09], point: .03, skew: .9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .012 },
+    { use: 'b.hang', at: 128, top: ['belt', .0], bottom: .2, width: [.06, .09], point: .03, skew: -.9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .024 },
+    { use: 'b.hang', at: -128, top: ['belt', .0], bottom: .2, width: [.06, .09], point: .03, skew: .9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .024 },
     { use: 'b.wing', span: .1, depth: .13, tipDepth: .045, rise: -.005, inset: .3, lift: .05, color: 'ivory', trim: 'gold', trimMat: 'gold', trimWidth: .007, thick: .007 },
     // Belt with gold fittings, the lotus dock, its hanging tab and the reliquary at the right hip.
     { use: 'belt', color: 'greyDark', height: .06, off: .05, thick: .007, buckle: null, keepers: [34, -34, 146, -146, 90, -90] },

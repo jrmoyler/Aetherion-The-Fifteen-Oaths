@@ -50,7 +50,7 @@ export default {
       { s: 'bar', r: .0034, h: .2, at: [.01, .22, .016], color: 'steel', mat: 'steel' }, { s: 'ball', r: .007, at: [.01, .43, .016], color: 'copper', mat: 'copper', seg: 8, rows: 5 },
       { s: 'box', size: [.012, .05, .01], at: [0, -.14, .008], color: 'ceramic', mat: 'glazed', r: .004 } ] },
     { use: 'wrap', limb: 'arm', side: 'L', from: 1.72, to: 1.93, color: 'navy', off: .004, pitch: .014 },
-    { use: 'boots', color: 'boot', sole: 'sole', top: 1.64, heelPlate: 'copper', shinPlate: 'ceramic', cuff: 'ceramic', straps: 3, strapColor: 'leather', buckle: 'copper', bulk: 1.25 },
+    { use: 'boots', toe: 'square', color: 'boot', sole: 'sole', top: 1.64, heelPlate: 'copper', shinPlate: 'ceramic', cuff: 'ceramic', straps: 3, strapColor: 'leather', buckle: 'copper', bulk: 1.25 },
     { use: 'a/lines', on: 'leg', paths: [[[-80, 1.8], [0, 1.83], [80, 1.8]]], color: 'copper', mat: 'copper', width: .006, thick: .003, off: .03, name: 'bootTrim' },
     { use: 'hair', style: 'updo', volume: .035, fringe: .35, temple: .03, count: 60, drape: .5, knot: { at: [0, .47, -.34], radius: .1, kind: 'burst', tie: 'copper' }, bang: .3, frame: 1.2, clumps: 6, swing: 1.4, tendrils: [[112, .1, .42], [-112, .1, .42], [150, -.05, .3], [-150, -.05, .3]] },
     { use: 'hands' },

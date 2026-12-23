@@ -8,7 +8,7 @@ export default {
     cloth: '#252427', scarf: '#2a292c', grey: '#5d5c61', greyDark: '#47464b', wrap: '#222124', leather: '#34302e', leatherDark: '#262322', iron: '#5a5852',
     caseFace: '#2b2b2f', bone: '#d8d1c3', boot: '#1a1818', sole: '#3a2e24', glove: '#1b1a1b', hair: '#17151a', hairSheen: '#2b2830', tie: '#d9d3c8',
   },
-  build: { width: .95, depth: .97, bust: .024, waist: .86, hips: 1.1, seat: 1.06, arm: .9, leg: .98, neck: .92 },
+  build: { width: .95, depth: .97, bust: .03, waist: .8, hips: 1.17, seat: 1.06, arm: .9, leg: .98, neck: .92 },
   keep: ['weapon'],
   builders: C,
   groom: { hair: false, gear: false, beard: false },
@@ -46,7 +46,7 @@ export default {
       { s: 'rbox', d: [.034, .008, .018, .003], at: [0, .06, .012], c: 'iron', m: 'iron' }, { s: 'rbox', d: [.034, .008, .018, .003], at: [0, -.06, .012], c: 'iron', m: 'iron' },
       { s: 'dome', d: [.004, .003], at: [.024, .084, .027], c: 'iron' }, { s: 'dome', d: [.004, .003], at: [-.024, .084, .027], c: 'iron' }, { s: 'dome', d: [.004, .003], at: [.024, -.084, .027], c: 'iron' }, { s: 'dome', d: [.004, .003], at: [-.024, -.084, .027], c: 'iron' },
     ] },
-    { use: 'boots', top: 1.74, straps: 2, strapColor: 'leather', soleHeight: .03 },
+    { use: 'boots', toe: 'point', top: 1.74, straps: 2, strapColor: 'leather', soleHeight: .03 },
     // Half mask: black cloth with the bone-white panel over the right cheek.
     { use: 'c:headShell', top: [[-104, -.01], [-45, -.085], [0, -.07], [45, -.085], [104, -.01]], off: .024, color: 'cloth' },
     { use: 'c:headShell', phi: [-104, 5], top: [[-104, -.01], [-45, -.085], [0, -.07], [5, -.07]], bottom: [[-104, -.46], [-60, -.44], [-20, -.3], [5, -.14]], off: .034, color: 'bone', n: [30, 16] },

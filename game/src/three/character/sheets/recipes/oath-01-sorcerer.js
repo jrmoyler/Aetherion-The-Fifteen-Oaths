@@ -31,7 +31,7 @@ export default {
     { use: 'limbPlate', limb: 'arm', at: 1.48, length: .17, arc: .075, color: 'ceramic', border: 'trim', off: .046 },
     { use: 'gloveCuff', from: 1.84, to: 2.05, off: .02, strap: 'leather' },
     { use: 'hands', glove: 'glove', scale: 1.12 },
-    { use: 'boots', top: 1.8, toeCap: 'bootPlate', heelPlate: 'bootPlate', cuff: 'bootPlate', straps: 2, bulk: 1.3, soleHeight: .034 },
+    { use: 'boots', toe: 'square', top: 1.8, toeCap: 'bootPlate', heelPlate: 'bootPlate', cuff: 'bootPlate', straps: 2, bulk: 1.3, soleHeight: .034 },
     { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .4, wave: .012, volume: .055, drape: .7, fringe: .33, count: 64, knot: { at: [0, .5, -.3], radius: .19, kind: 'messy', tie: 'tie' }, tendrils: [[16, .35, .6, .022], [-18, .35, .66, .022], [70, .18, .5, .025], [-70, .18, .54, .025], [84, .08, .4, .025], [-84, .08, .4, .025], [150, -.12, .25, .02], [-150, -.12, .25, .02]] },
   ],
 };

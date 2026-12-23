@@ -80,7 +80,7 @@ export default {
       { spine: [[-.03, .0, -.01], [-.04, .08, .02], [-.05, .16, .06], [-.055, .21, .11]], width: [[0, .034], [.35, .046], [1, .004]], cup: .45, ridge: .008, color: 'green', dark: 'greenDark', mat: 'nacre' },
       { spine: [[.03, .0, -.01], [.04, .07, .015], [.05, .13, .05], [.055, .17, .09]], width: [[0, .03], [.35, .04], [1, .004]], cup: .45, color: 'greenDark', dark: 'greenDark', mat: 'nacre', edge: null } ] },
     { use: 'band', limb: 'leg', at: 1.84, width: .022, off: .008, thick: .005, color: 'brass', mat: 'iron' },
-    { use: 'boots', color: 'boot', sole: 'sole', top: 1.9, toeCap: 'brass', heelPlate: 'brass', plateMat: 'iron', straps: 1, strapColor: 'leather', buckle: 'brass', soleHeight: .03 },
+    { use: 'boots', toe: 'point', color: 'boot', sole: 'sole', top: 1.9, toeCap: 'brass', heelPlate: 'brass', plateMat: 'iron', straps: 1, strapColor: 'leather', buckle: 'brass', soleHeight: .03 },
     { use: 'gloveCuff', color: 'glove', from: 1.92, to: 2.05, off: .004 },
     { use: 'hands', glove: 'glove', scale: .95 },
   ],

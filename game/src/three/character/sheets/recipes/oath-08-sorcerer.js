@@ -8,14 +8,14 @@ export default {
     cloth: '#231f24', coat: '#272228', purple: '#3c2a40', gold: '#9a7a3a', leather: '#4a3426', leatherDark: '#2a1f1a', brass: '#8f6e36', brassDark: '#5e4826',
     glass: '#4f7a06', glassPale: '#aeb39a', iron: '#4a4541', glove: '#1a181b', boot: '#201c1d', sole: '#131011', hair: '#55524f', hairGrey: '#96938e', tie: '#3c2a40', cap: '#2e2431',
   },
-  build: { width: 1.02, depth: 1.0, bust: .024, hips: 1.14, waist: .87, arm: .9, leg: .96, neck: .92 },
+  build: { width: 1.02, depth: 1.0, bust: .024, hips: 1.17, waist: .82, arm: .9, leg: .96, neck: .92 },
   keep: ['weapon'],
   builders: B,
   groom: { hair: false, gear: false, beard: false },
   parts: [
     { use: 'b.neck' },
     { use: 'b.legs', color: 'cloth', to: 1.4, off: .007 },
-    { use: 'boots', top: 1.22, color: 'boot', sole: 'sole', toeCap: 'brass', heelPlate: 'brass', plateMat: 'iron', straps: 2, strapColor: 'leatherDark', buckle: 'brass', soleHeight: .04 },
+    { use: 'boots', toe: 'point', top: 1.22, color: 'boot', sole: 'sole', toeCap: 'brass', heelPlate: 'brass', plateMat: 'iron', straps: 2, strapColor: 'leatherDark', buckle: 'brass', soleHeight: .04 },
     // Long fitted oilskin coat, open down the front from the waist, piped in gold and lined in purple.
     { use: 'b.torso', from: ['belt', -.03], to: 'base', color: 'coat', mat: 'oilskin', off: .01 },
     { use: 'b.coat', color: 'coat', mat: 'oilskin', top: 'belt', hem: .075, flare: 1.26, off: .018, open: 24, folds: 8, lining: 'purple', edge: 'gold', edgeWidth: .006, trim: 'gold', trimWidth: .006, trimMat: 'gold' },
