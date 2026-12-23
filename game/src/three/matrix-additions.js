@@ -1,85 +1,20 @@
 import { combatFloor } from '../combat/surface.js';
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { fxKey } from './fx-palette.js';
+import { fieldMesh } from './matrix-forms.js';
 
-const TAU = Math.PI * 2;
 const at = p => new Vector3(p?.x ?? 0, p?.y ?? 0, p?.z ?? 0);
 
-// A whole field, its stonework and its animated tracer share one draw. Geometry
-// follows terrain once at placement. Moving wards instead follow their actor.
-function seal(world, ab, center, radius) {
-  const vertices = [], facets = [], indices = [];
-  const ward = ab.shape === 'self';
-  const { family } = ab;
-  const n = family === 'weave' ? 3 : family === 'counter' ? 6 : 7 + Math.floor(ab.sigil / 8) % 6;
+// A field follows the terrain once, at placement. Moving wards follow their actor instead and stay flat.
+function field(ctx, ab, school, center, radius) {
+  const ward = ab.shape === 'self', { world } = ctx;
   const height = combatFloor(world, center.x, center.z, center.y);
   const conform = !ward && Number.isFinite(height) && Math.abs(height - center.y) < 1;
-  function point(a, r, lift, bright) {
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const y = conform ? combatFloor(world, center.x + x, center.z + z, center.y) - center.y : 0;
-    vertices.push(x, .105 + (Number.isFinite(y) ? y : 0), z);
-    facets.push(lift, bright, a);
-    return vertices.length / 3 - 1;
-  }
-  function ribbon(count, r, width, lift, turn = 0) {
-    for (let i = 0; i <= count; i++) {
-      const a = i / count * TAU + turn;
-      const p = point(a, r, lift, .15);
-      point(a, r - width, lift, .95);
-      if (i) indices.push(p-2,p-1,p, p-1,p+1,p);
-    }
-  }
-  ribbon(64, radius, .065, ward ? .33 : 0);
-  if (family === 'weave' || family === 'convergence' || family === 'signature') {
-    ribbon(n, radius, .085, .23);
-    ribbon(n, radius * .78, .055, .33, Math.PI / n);
-  }
-  if (ward) ribbon(n, radius * .92, .07, family === 'counter' ? 1.45 : 1.92);
-  const tall = family === 'worldshape' || family === 'weave';
-  for (let i = 0; i < n; i++) {
-    const a = i / n * TAU;
-    const r = radius * (ward ? .93 : .87);
-    const width = (tall ? .31 : .16) / Math.max(1, r);
-    const h = (tall ? 1.8 : ward ? 1.35 : .95) * (1 + .25 * Math.sin(i * 31 + ab.sigil));
-    const foot = point(a, r, 0, .08);
-    point(a-width, r, h*.38, .2);
-    point(a, r-.18, h*.46, 1);
-    point(a+width, r, h*.38, .34);
-    point(a, r+.08, h, 1);
-    for (const k of [0,1,2,0,2,3,1,2,4,2,3,4]) indices.push(foot + k);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
-  geometry.setAttribute('facet', new Float32BufferAttribute(facets, 3));
-  geometry.setIndex(indices);
-  const material = new ShaderMaterial({
-    uniforms: { tint:{ value:new Color(ab.accent) }, age:{ value:0 }, opacity:{ value:1 } },
-    vertexShader: `
-      attribute vec3 facet;
-      uniform float age;
-      varying float light;
-      void main() {
-        float sweep = pow(max(0.,cos(age * 4. - facet.z)), 7.);
-        light = facet.y * .63 + sweep * .36;
-        vec3 p = position;
-        p.y += facet.x * smoothstep(0.,.18,age) * (.8 + .22*sweep + .13*cos(age * 6.283));
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
-      }`,
-    fragmentShader: `
-      uniform vec3 tint;
-      uniform float opacity;
-      varying float light;
-      void main() {
-        gl_FragColor = vec4(mix(tint * (.24 + light),vec3(1.),pow(light,3.)), opacity * (.51 + light*.48));
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-    side:DoubleSide, transparent:true, depthWrite:false, forceSinglePass:true,
+  const mesh = fieldMesh(ab, school, {
+    radius, ward, detail: ctx.quality?.particles ?? 1, reduced: ctx.actors?.orbit?.reducedMotion,
+    floorAt(x, z) { const y = conform ? combatFloor(world, center.x + x, center.z + z, center.y) - center.y : 0; return Number.isFinite(y) ? y : 0; },
   });
-  const mesh = new Mesh(geometry, material);
   mesh.position.copy(center);
-  mesh.name = 'Matrix:' + ab.id;
-  mesh.frustumCulled = false;
   return mesh;
 }
 
@@ -112,7 +47,7 @@ export function createMatrixAdditions(ctx, fx) {
     const ultimate = opts.ultimate && shape === 'zone';
     const life = windup + travel + Math.max(ultimate ? 3 : 0, gap * (count-1)) +
       (family === 'stance' ? 8 : family === 'counter' ? 2 : ab.healing ? 3 : .95);
-    let age = 0, emitted = 0, extra = 0, done = false, mesh;
+    let age = 0, emitted = 0, extra = 0, struck = -9, done = false, mesh;
     const bolts = [];
     const handle = {
       sourceId: ab.id, sourcePack: ab.id.split('/')[0],
@@ -121,18 +56,24 @@ export function createMatrixAdditions(ctx, fx) {
         age += dt;
         if (age >= life) return handle.stop();
         const phase = age - windup - (shot ? 0 : travel);
-        if (phase < 0) return;
+        if (age < windup) return; // an interrupted cast leaves nothing behind
         if (!shot && !mesh) {
-          mesh = seal(ctx.world, ab, center, radius);
+          mesh = field(ctx, ab, key, center, radius);
           ctx.scene.add(mesh);
+        }
+        if (phase < 0) {
+          // The outline is drawn while the spell is still on its way, so it never lands out of nowhere.
+          if (mesh) mesh.material[0].uniforms.omen.value = .7 * Math.min(1, (age - windup) / Math.min(.3, travel));
+          return;
         }
         if (mesh) {
           if (self) {
             if (opts.caster?.position) mesh.position.copy(opts.caster.position);
             mesh.rotation.y = phase * .95;
           }
-          mesh.material.uniforms.age.value = phase;
-          mesh.material.uniforms.opacity.value = Math.min(1, (life-age)/.45);
+          mesh.material[0].uniforms.age.value = phase;
+          mesh.material[0].uniforms.beat.value = phase - struck;
+          mesh.material[0].uniforms.opacity.value = Math.min(1, (life-age)/.45);
         }
         if (ultimate && extra < 3 && phase >= extra + 1) {
           extra++;
@@ -145,6 +86,7 @@ export function createMatrixAdditions(ctx, fx) {
             bolts.push(fx.projectile(key, { ...opts, speed:ab.speed, pos:origin, target,
               targetActor: shape === 'line' ? null : opts.targetActor }));
           } else {
+            struck = phase;
             fx.impact(key, mesh.position, opts.ultimate ? .85 : .52, { shake:false });
           }
         }
@@ -157,7 +99,7 @@ export function createMatrixAdditions(ctx, fx) {
         if (mesh) {
           mesh.removeFromParent();
           mesh.geometry.dispose();
-          mesh.material.dispose();
+          for (const material of mesh.material) material.dispose();
         }
       },
     };

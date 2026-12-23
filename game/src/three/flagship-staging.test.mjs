@@ -28,3 +28,14 @@ test('the shader patches still find their anchors, and apply once', async () => 
   stageFlagship('solarlash', { lashMaterial: lash });
   assert.equal(lash.fragmentShader, once);
 });
+
+test('the geode cools with its hollow instead of going dark in one frame', async () => {
+  const states = [];
+  const shellMaterial = { userData: { sync: state => states.push(state.crack) } };
+  const glowMaterial = { fragmentShader: await read('sandbox/src/materials/matrix-new/GeodeEruptionMaterials.js') };
+  const geode = { shellMaterial, glowMaterial };
+  stageFlagship('geode', geode); stageFlagship('geode', geode);
+  assert.match(glowMaterial.fragmentShader, /smoothstep\(-0\.46/);
+  shellMaterial.userData.sync({ crack: 1, open: 1 }); shellMaterial.userData.sync({ crack: 0, open: .93 });
+  assert.deepEqual(states, [1, .93]);
+});

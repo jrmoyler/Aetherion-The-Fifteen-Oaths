@@ -364,6 +364,7 @@ export class AnimGraph {
     if (sum <= 0) return;
     const turnRate = Math.abs(this.yawVel) * 0.55 * this.turnW;
     const rate = phaseRate(lw, this.gaitDur, this.speed, turnRate * (this.denizen?.gait?.walk ?? GAIT_SPEED.walk), this.denizen?.gait);
+    this.gaitCadence = rate;
     this.phase = (this.phase + rate * dt) % 1;
     this.idleT += dt;
     for (const k in lw) {
