@@ -26,8 +26,10 @@ export function createCharPanel(ui) {
   const colL = h('div', { class: 'colL' }); const colR = h('div', { class: 'colR' }); const weap = h('div', { class: 'weap' });
   // The hero as they stand in the world, wearing what they wear.
   let worn = {};
+  // The hero stands between the slots and over the name, whatever shape the window has.
+  const clear = () => { const f = fig.getBoundingClientRect(), l = colL.getBoundingClientRect(), r = colR.getBoundingClientRect(); return { left: Math.max(f.left, l.right), right: r.left, top: f.top + 10, bottom: caption.getBoundingClientRect().top }; };
   let stage = null; // built when the window first opens
-  const newStage = () => { const made = createOathStage({ fps: 30, dress: (body, look, root) => dressBody(body, look, worn, root) }); made.el.setAttribute('aria-label', 'Your hero'); caption.before(made.el); return made; };
+  const newStage = () => { const made = createOathStage({ fps: 30, focus: clear, dress: (body, look, root) => dressBody(body, look, worn, root) }); made.el.setAttribute('aria-label', 'Your hero'); caption.before(made.el); return made; };
   const caption = h('div', { class: 'cap' }), fig = h('div', { class: 'fig' }, caption);
   const doll = h('div', { class: 'ae-paperdoll' }, colL, fig, colR, weap);
   const bag = h('div', { class: 'ae-bag', role: 'grid', 'aria-label': 'Bag' });

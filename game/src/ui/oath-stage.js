@@ -79,6 +79,13 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     });
     motes.material.color.set(o.accent); rim.color.set(o.accent).lerp(new THREE.Color('#ffffff'), .45);
   }
+  /** The hero as dressed, crown of hat or horns to sole: the bare model's height leaves the headwear out. */
+  function standing() {
+    const all = new THREE.Box3(), one = new THREE.Box3(); body.root.updateWorldMatrix(true, true);
+    body.root.traverseVisible((n) => { if (n.isSkinnedMesh) { n.computeBoundingBox(); all.union(one.copy(n.boundingBox).applyMatrix4(n.matrixWorld)); } });
+    return all.isEmpty() ? body.height : THREE.MathUtils.clamp(all.max.y, 1.5, 2.6);
+  }
+  function frameHero() { stature = standing(); camera.position.set(.3, stature * .56, 4.4); controls.target.set(0, stature * .5, 0); resize(); }
   /** Fit the hero to the part of the stage no panel covers. */
   function resize() {
     if (!renderer) return;
@@ -86,7 +93,8 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     const cx = free ? (free.left + free.right) / 2 - box.left : width / 2, top = free ? free.top - box.top : height * .04, low = free ? free.bottom - box.top : height * .96, tall = Math.max(80, low - top);
     el.style.setProperty('--tools-y', `${Math.round(height - low - 56)}px`);
     renderer.setSize(width, height, false); camera.aspect = width / height;
-    const reach = stature * 1.1 * height / tall / (2 * Math.tan(camera.fov * Math.PI / 360)), away = camera.position.clone().sub(controls.target).setLength(reach);
+    const wide = free ? Math.max(80, free.right - free.left) : width, room = Math.max(stature * 1.1 / tall, stature * .5 / wide);   // metres per pixel
+    const reach = room * height / (2 * Math.tan(camera.fov * Math.PI / 360)), away = camera.position.clone().sub(controls.target).setLength(reach);
     controls.target.set(0, stature * .5, 0); camera.position.copy(controls.target).add(away);
     camera.setViewOffset(width, height, width / 2 - cx, height / 2 - (top + low) / 2, width, height); controls.update();
   }
@@ -149,12 +157,13 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       drop(); anchor.rotation.y = .12; decorate(o);
       body = factory.createGltf(gltf, { oath, cls, kind: 'player' }, anchor);
       installAnimGraph(body, gltf, { kind: 'player', identity: `${oath}-${cls}`, quality: 'high', ground: () => 0 });
+      frameHero(); // dressing can take seconds on a phone and the hero is already in view
       if (dress) status.textContent = '';
       if (dress) { const made = body, off = await dress(body, selection, anchor); if (!active || request !== version || body !== made) { if (body === made) undress = off; else off?.(); return; } undress = off; }
       anchor.traverse((node) => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
-      stature = Math.max(1.5, body.height); camera.position.set(.3, stature * .56, 4.4); controls.target.set(0, stature * .5, 0); resize();
       for (let i = 0; i < 24; i++) body.animator.update(.05);
-      status.textContent = o[cls].weapon; el.dataset.ready = 'true'; el.dataset.status = 'ready'; el.dataset.model = `./assets/characters/${oath}-${cls}.glb`; pose.disabled = false;
+      frameHero();
+      status.textContent = dress ? '' : o[cls].weapon; el.dataset.ready = 'true'; el.dataset.status = 'ready'; el.dataset.model = `./assets/characters/${oath}-${cls}.glb`; pose.disabled = false;
     } catch (error) {
       if (!active || request !== version) return;
       drop(); el.dataset.status = 'error'; status.textContent = 'Your hero could not load. Retry to restore the preview.'; retry.hidden = false;
