@@ -48,7 +48,10 @@ export function stageAtelier(id, instance) {
   if (cue) air.cue = function quietCue(position, radius) { if (!line) cue.call(this, position, radius * .55); };
   const bent = instance.art?.bent;
   if (bent?.defaults) bent.defaults = { ...bent.defaults, gsGlow: .5, gsLine: .006, gsRings: Math.min(8, bent.defaults.gsRings ?? 9), gsSpokes: 18, gsWell: .7, gsMassSize: 1.3, gsColorA: '#e8b978', gsColorB: '#a9713f', gsColorC: '#4b2f7c' };
-  if (id === 'ruby-diving-bell') thinShell(instance.art?.canopy?.children[0]?.material);
+  if (id === 'ruby-diving-bell') {
+    let own = instance.art; while (own && !own.canopy) own = own.art; // each layer of the pack wraps the last one's sculpture
+    thinShell(own?.canopy.children[0]?.material);
+  }
   const rig = instance.voidRig;
   // A rip in the air is a sliver. As wide as it is drawn in the pack it reads as a pine tree.
   rig?.tearGeo?.scale?.(.26, 1.15, 1);
