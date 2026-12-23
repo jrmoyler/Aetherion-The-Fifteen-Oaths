@@ -1,5 +1,6 @@
 // The two TSL packs share a transparent renderer. Only load it for a shot.
 import { Group } from 'three';
+import { ownCircles } from './shot-circles.js';
 import { GpuLayer } from '../../../runtime/ability-matrix/packs/sandbox/src/sandbox/shots/GpuLayer.js';
 import * as first from '../../../runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/vfx-shots.js';
 import * as second from '../../../runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/vfx-shots-2.js';
@@ -36,6 +37,8 @@ export async function createShots(ctx, sandbox, shake, flash, targetsAt) {
         record.ready=factory.create({...host,shotLayer:layer,shotStage:stage,dummies:targetsAt(floor)})
           .then(runtime=>{
             if(disposed || sessions.get(key)!==record){runtime.dispose();return null;}
+            const mark=ownCircles(pack,runtime.ctx.runes), cast=runtime.cast;
+            runtime.cast=(id,...rest)=>{mark(id);return cast(id,...rest);};
             record.runtime=runtime;
             return runtime;
           }).catch(error=>{stage.removeFromParent();if(sessions.get(key)===record)sessions.delete(key);throw error;});
