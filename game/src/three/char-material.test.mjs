@@ -1,4 +1,5 @@
 import test from 'node:test';
+import * as awaitThree from 'three';
 import assert from 'node:assert/strict';
 import { MeshStandardMaterial, MeshPhysicalMaterial, Color } from 'three';
 import {
@@ -190,7 +191,6 @@ test('skin and eye finishing: two-lobe skin and wet eyes on high, single lobe on
   assert.equal(finishEye(new MeshPhysicalMaterial({ clearcoat: .4 }), 'low').clearcoat, 0);
 });
 
-const awaitThree = await import('three');
 
 test('layer occlusion: a shell in front of a surface darkens it, open surfaces stay open', async () => {
   const { bakeOcclusion, ensureOcclusion } = await import('./char-material-ao.js');
