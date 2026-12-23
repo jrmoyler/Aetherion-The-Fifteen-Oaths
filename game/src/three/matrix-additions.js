@@ -56,10 +56,15 @@ export function createMatrixAdditions(ctx, fx) {
         age += dt;
         if (age >= life) return handle.stop();
         const phase = age - windup - (shot ? 0 : travel);
-        if (phase < 0) return;
+        if (age < windup) return; // an interrupted cast leaves nothing behind
         if (!shot && !mesh) {
           mesh = field(ctx, ab, key, center, radius);
           ctx.scene.add(mesh);
+        }
+        if (phase < 0) {
+          // The outline is drawn while the spell is still on its way, so it never lands out of nowhere.
+          if (mesh) mesh.material[0].uniforms.omen.value = .7 * Math.min(1, (age - windup) / Math.min(.3, travel));
+          return;
         }
         if (mesh) {
           if (self) {

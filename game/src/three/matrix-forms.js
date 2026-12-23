@@ -218,7 +218,7 @@ export function fieldGeometry({ school, family, radius, sigil = 0, ward = false,
 
 const VERTEX = `
   attribute vec3 foot; attribute vec4 facet;
-  uniform float age, beat, still, gather; uniform int motion;
+  uniform float age, beat, still, gather, omen; uniform int motion;
   varying float light, veil; varying vec2 bed; varying vec3 solid;
   void main() {
     float phase = facet.y, h = facet.z, piece = step(.0001, abs(foot.x) + abs(foot.z)), t = age * still;
@@ -241,7 +241,7 @@ const VERTEX = `
     solid = vec4(modelMatrix * vec4(p, 1.)).xyz * piece;
     bed = vec2(phase, piece > .5 || facet.w > .9 ? 0. : 1. + length(position.xz));
     light = clamp(facet.x + flash + exp(-beat * 5.) * .45, 0., 1.);
-    veil = facet.w * mix(clamp(age * 6., 0., 1.), 1., piece);
+    veil = facet.w * mix(max(clamp(age * 6., 0., 1.), omen), 1., piece);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
   }`;
 const FRAGMENT = `
@@ -268,7 +268,7 @@ function formMaterial(school, tint, reduced, gather = 0, floorUniforms = null) {
   const palette = FX_PALETTE[school] ?? FX_PALETTE.arcane;
   return new ShaderMaterial({
     uniforms: floorUniforms ?? { tint: { value: new Color(tint ?? palette.mid) }, deep: { value: new Color(...linear(palette.rim)) }, core: { value: new Color(...linear(palette.core)) },
-      age: { value: 0 }, beat: { value: 9 }, opacity: { value: 1 }, still: { value: reduced ? .15 : 1 }, gather: { value: gather },
+      age: { value: 0 }, beat: { value: 9 }, opacity: { value: 1 }, omen: { value: 0 }, still: { value: reduced ? .15 : 1 }, gather: { value: gather },
       motion: { value: (SCHOOL_FORMS[school] ?? SCHOOL_FORMS.arcane).motion } },
     vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, transparent: true, depthWrite: !!floorUniforms, forceSinglePass: true,
   });

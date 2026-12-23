@@ -14,7 +14,9 @@ export const FLAGSHIP = {
     // Plate 015: a breaking front full of tumbling ice, over a rutted trail rather than a carpet.
     avalanche: { frontCurl: .95, frontHeight: 2.9, frontBillow: .8, frontBillowScale: 1.5, shellErode: .8, shellAmbient: .38, colorShellShadow: '#6f92c4', colorShellDeep: '#34568c',
       boulderSize: .46, boulderSizeJitter: .3, boulderSpread: 1.05, boulderBack: .5, boulderBounce: 1.1, driftWidth: 2.3, driftHeight: .2, driftEdge: .95, driftNoise: .26, driftNoiseScale: 1.7,
-      rutDepth: .2, rutWidth: .32, colorDriftLit: '#a9bedb', colorDriftShadow: '#3d5680' }
+      rutDepth: .2, rutWidth: .32, colorDriftLit: '#a9bedb', colorDriftShadow: '#3d5680' },
+    // The open seams drowned the stone they run through, and whoever stood inside it.
+    geode: { seamGlow: 3.4, innerLightSize: .9 }
   },
   'linear-ext': {
     // Plate 012: a polished black ball cracked with gold, throwing long arcs down to the platform.
@@ -60,9 +62,21 @@ function crackQuietly({ lashMaterial: lash } = {}) {
   lash.userData.quiet = true; lash.needsUpdate = true;
 }
 
+// Two one-frame pops at the burst: the seams went dark the instant the shell broke, and the heart's light, a card facing
+// the camera, was sliced along the floor. The seams now cool with the hollow, and the card fades out before it lands.
+function settleGeode({ shellMaterial: shell, glowMaterial: glow } = {}) {
+  if (!shell || !glow || shell.userData.settled) return;
+  const { sync } = shell.userData;
+  shell.userData.sync = state => sync({ ...state, crack: Math.max(state.crack, state.open) });
+  glow.fragmentShader = swap(glow.fragmentShader, 'float light = core * 1.6 + halo * 0.7 + rays * uRays * 1.4;',
+    'float light = (core * 1.6 + halo * 0.7 + rays * uRays * 1.4) * smoothstep(-0.46, -0.08, vLocal.y);');
+  shell.userData.settled = true; glow.needsUpdate = true;
+}
+
 /** Patch one pooled pyre's blades; safe to call on every cast. */
 export function stageFlagship(id, instance) {
   if (id === 'solarlash') return crackQuietly(instance);
+  if (id === 'geode') return settleGeode(instance);
   if (id !== 'pyre' || !instance?.group) return;
   instance.group.traverse(({ material }) => {
     if (!material?.uniforms?.uFlameStretch || material.userData.flame) return;
