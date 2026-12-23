@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FX_KEYS } from './fx-palette.js';
+import { ABILITY_BY_ID } from '../../../shared/abilities.js';
 import { SCHOOL_FORMS, boltBodies, fieldGeometry } from './matrix-forms.js';
 import { SHOT_CIRCLES, ownCircles } from './shot-circles.js';
 
-const FAMILIES = ['weave', 'worldshape', 'convergence', 'stance', 'counter', 'tactical', 'systemic', 'signature', 'bolt'];
+const FAMILIES = ['weave', 'worldshape', 'convergence', 'stance', 'counter', 'tactical', 'systemic', 'signature', 'landing', 'bolt'];
 
 test('every school has pieces of its own, sound in every family and light enough for a crowd', () => {
   assert.deepEqual(Object.keys(SCHOOL_FORMS).sort(), [...FX_KEYS].sort());
@@ -48,4 +49,20 @@ test('a shot lights a circle of its own shape and colour, whatever gold the pack
   const drawn = calls.length; mark('cryo'); assert.equal(calls.length, drawn); // the same spell again costs no redraw
   mark('solar'); assert.ok(calls.length > drawn);
   const all = Object.values(SHOT_CIRCLES).flatMap(p => Object.values(p).map(m => m.color)); assert.equal(all.length, 20); assert.equal(new Set(all).size, 20);
+});
+
+test('spells of one school that leave a field each lay it out their own way', () => {
+  const seen = new Map();
+  for (const ab of Object.values(ABILITY_BY_ID)) if (ab.family) {
+    const line = ab.shape === 'line', g = fieldGeometry({ school: 'frost', family: ab.shape === 'projectile' ? 'landing' : ab.family, radius: 3, sigil: ab.sigil, strikes: ab.repeat ?? 1, gap: ab.interval ?? 0, length: line ? ab.range : 0, pace: 1 });
+    for (const a of Object.values(g.attributes)) assert.ok(a.array.every(Number.isFinite), ab.id);
+    assert.ok(g.index.count / 3 < 14000, `${ab.id} ${g.index.count / 3}`);
+    const { foot, position } = g.attributes; let mark = position.count + ':'; for (let i = 0; i < foot.array.length; i += 97) mark += (foot.array[i] + position.array[i]).toFixed(1);
+    const key = ab.school + mark; assert.ok(!seen.has(key), `${ab.id} repeats ${seen.get(key)}`); seen.set(key, ab.id);
+  }
+});
+
+test('later strikes raise later pieces', () => {
+  const { born } = fieldGeometry({ school: 'time', family: 'signature', radius: 3.5, sigil: 159, strikes: 3, gap: 1 }).attributes;
+  assert.deepEqual([...new Set(born.array)].sort(), [0, 1, 2]);
 });

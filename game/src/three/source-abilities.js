@@ -291,7 +291,7 @@ export async function createSourceAbilities(ctx) {
         s.context.character=characterProxy(opts.caster,s.floor);
         instance=s.manager.cast(origin.clone().setY(origin.y-s.floor),direction,Math.max(.1,distance),expansion.get(ab.id)?.ID??id);
         if(!instance) throw new Error(`Original source class missing for ${ab.id}`);
-        if(catalog==='matrix-atelier')stageAtelier(id,instance);else stageFlagship(id,instance);
+        if(catalog==='matrix-atelier')stageAtelier(id,instance);else stageFlagship(id,instance,{reduced:ctx.actors?.orbit?.reducedMotion,detail:ctx.quality?.particles??1});
         instance.ctx={...s.context};
       }
       ownership.set(instance,token);

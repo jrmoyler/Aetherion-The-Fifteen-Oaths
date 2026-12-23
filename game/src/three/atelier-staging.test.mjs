@@ -25,3 +25,11 @@ test('three voids stand on their own sculpture instead of one black hole', () =>
   cast.voidRig = rig; stageAtelier('blank-monument', cast);
   assert.equal(rig.o.keepOriginal, true); assert.equal(rig.masses.length, 0); assert.equal(masses[0].group.visible, false);
 });
+
+test('the diving bell is glass over its own shader, patched once', () => {
+  const cast = instance(true), ran = [], material = { userData: {}, onBeforeCompile: () => ran.push(1), customProgramCacheKey: () => 'own' };
+  cast.art = { canopy: { children: [{ material }] } }; stageAtelier('ruby-diving-bell', cast); stageAtelier('ruby-diving-bell', cast);
+  const shader = { fragmentShader: '#include <opaque_fragment>' }; material.onBeforeCompile(shader);
+  assert.equal(ran.length, 1); assert.equal(material.transparent, true); assert.equal(material.customProgramCacheKey(), 'own|thin');
+  assert.equal(shader.fragmentShader.match(/float edge/g).length, 1);
+});

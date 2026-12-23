@@ -381,6 +381,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             { color: c.glow, life: rand(0.2, 0.4), size: rand(0.05, 0.1), sizeEnd: 0.01, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: DEBRIS_MOTION[kind]?.gravity ?? 0, drag: 2 });
           if (arrived) {
             arrivedAt = age;
+            const floor = combatFloor(ctx.world, p.x, p.z, p.y);
+            this.landed = new Vector3(p.x, Number.isFinite(floor) ? floor : opts.target?.y ?? 0, p.z);
             body.removeFromParent();
             sys.flashes.release(head, headOwner);
           }

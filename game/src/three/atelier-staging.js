@@ -11,6 +11,22 @@ function scaled(object, method, change) {
   object[method] = function staged(...args) { const out = base.apply(this, args); change.call(this, ...args); return out; };
 }
 
+/** The diving bell is blown from blood, not cast in plastic: thin where you look through it, thick at its edge. Whoever it
+ *  has caught can be seen inside. */
+function thinShell(material) {
+  if (!material || material.userData.thin) return; material.userData.thin = true;
+  const compile = material.onBeforeCompile, key = material.customProgramCacheKey;
+  material.transparent = true; material.depthWrite = false; material.needsUpdate = true;
+  material.onBeforeCompile = function (shader, renderer) {
+    compile?.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float edge = 1. - abs(dot(normalize(normal), normalize(vViewPosition)));
+      diffuseColor.a *= mix(.16, .92, smoothstep(.25, .95, edge));
+      #include <opaque_fragment>`);
+  };
+  material.customProgramCacheKey = function () { return `${key?.call(this) ?? ''}|thin`; };
+}
+
 /** Rebalance one cast instance. Pooled instances are staged once. */
 export function stageAtelier(id, instance) {
   if (!instance?.groundField || instance.staged) return instance; instance.staged = true;
@@ -32,6 +48,7 @@ export function stageAtelier(id, instance) {
   if (cue) air.cue = function quietCue(position, radius) { if (!line) cue.call(this, position, radius * .55); };
   const bent = instance.art?.bent;
   if (bent?.defaults) bent.defaults = { ...bent.defaults, gsGlow: .5, gsLine: .006, gsRings: Math.min(8, bent.defaults.gsRings ?? 9), gsSpokes: 18, gsWell: .7, gsMassSize: 1.3, gsColorA: '#e8b978', gsColorB: '#a9713f', gsColorC: '#4b2f7c' };
+  if (id === 'ruby-diving-bell') thinShell(instance.art?.canopy?.children[0]?.material);
   const rig = instance.voidRig;
   // A rip in the air is a sliver. As wide as it is drawn in the pack it reads as a pine tree.
   rig?.tearGeo?.scale?.(.26, 1.15, 1);

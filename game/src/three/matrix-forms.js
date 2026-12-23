@@ -114,32 +114,63 @@ export const SCHOOL_FORMS = {
   }, rim: a => 1, gap: a => (a * 7 / TAU) % 1 > .45 + sin(floor(a * 7 / TAU) * 5) * .3 },
 };
 
-// Where the pieces stand: angle, share of the radius, size, lean (toward the centre when positive), lift off the floor.
-function stand(family, n, rnd) {
+// Where the pieces stand: angle, share of the radius, size, lean (toward the centre when positive), lift off the floor,
+// and the strike that raises them. The family gives the idea; the ability's own number picks its arrangement, count and
+// heights, so the eight spells of one school are eight places and not one place eight times.
+function stand(family, sigil, strikes, rnd) {
+  const pick = floor(sigil / 8) + sigil * 3, n = 6 + floor(sigil / 8) % 5;
   const ring = (count, r, size, lean = 0, lift = 0, turn = 0) => Array.from({ length: count }, (_, i) => ({ a: (i + turn) / count * TAU + .3, r, size: typeof size === 'function' ? size(i) : size, lean, lift }));
-  if (family === 'weave') return ring(3, .93, 1.55, .1);
-  if (family === 'worldshape') return [
-    ...ring(n + 3, .93, i => 1.05 + (i * 5 % 4) * .22, -.08).map(s => ({ ...s, a: s.a + (rnd() - .5) * .3, r: s.r - rnd() * .12 })),
-    ...ring(6, .56, i => .42 + (i % 3) * .12, 0, 0, .4).map(s => ({ ...s, a: s.a + (rnd() - .5) * .6, r: s.r + (rnd() - .5) * .25, small: true })),
-  ];
-  if (family === 'convergence') return ring(n + 2, .84, i => i % 2 ? .62 : .95, .5);
-  if (family === 'stance') return ring(3, .92, .62, 0, .12);
-  if (family === 'counter') return ring(6, .84, .68, -.42);
-  if (family === 'signature') return [...ring(6, .9, 1.35, .06), ...ring(6, .66, .55, .25, 0, .5).map(s => ({ ...s, small: true }))];
-  if (family === 'systemic') return ring(4, .86, 1.05, .16);
-  return ring(5, .84, .85, .2); // tactical
+  // A group of pieces standing together, the tallest in the middle.
+  const stack = (a, r, size, lean = 0, spread = .17) => [{ a, r, size, lean }, { a: a + spread, r: r * .96, size: size * .55, lean: lean + .12 }, { a: a - spread * .8, r: r * .86, size: size * .4, lean: lean - .1, small: true }];
+  if (family === 'weave') return ring(3, .93, i => 1.35 + (pick + i) % 3 * .25, .1);
+  if (family === 'worldshape') { // a landscape: a few great outcrops, never evenly spaced, with open ground between them
+    const peaks = 4 + pick % 2;
+    return Array.from({ length: peaks }, (_, i) => stack((i + (rnd() - .5) * .55) / peaks * TAU, .8 + rnd() * .13, i === pick % peaks ? 2.5 : 1.15 + rnd() * .75, -.06, .15 + rnd() * .1)).flat()
+      .concat(ring(17 - peaks * 3, .5, i => .3 + i % 3 * .12, 0, 0, .4).map(s => ({ ...s, a: s.a + (rnd() - .5) * .8, r: s.r + (rnd() - .5) * .3, small: true })));
+  }
+  if (family === 'convergence') { // arms winding inward, each step lower than the last
+    const arms = 3 + pick % 3, turn = pick % 2 ? 1 : -1;
+    return Array.from({ length: arms * 4 }, (_, i) => { const k = i % 4; return { a: floor(i / 4) / arms * TAU + turn * k * .34, r: .94 - k * .2, size: 1.25 - k * .27, lean: .35, root: !k }; });
+  }
+  if (family === 'stance') { const c = 2 + pick % 4; return ring(c, .92, .6, 0).map((s, i) => ({ ...s, lift: .15 + i / c * 1.05 })); } // circling the body at climbing heights
+  if (family === 'counter') { const c = 5 + pick % 3; return Array.from({ length: c }, (_, i) => { const t = i / (c - 1) * 2 - 1; return { a: Math.PI / 2 + t * 1.15, r: .98, size: 1.05 - abs(t) * .4, lean: -.42 }; }); } // a raised guard, to the front only
+  if (family === 'landing') { const c = 3 + pick % 4; return ring(c, .5, i => .5 + (i * 3 + pick) % 3 * .16, -.55, 0, rnd()); }
+  if (family === 'signature') {
+    const waves = list => list.map((s, i) => ({ ...s, wave: floor(i / list.length * strikes) }));
+    switch (pick % 5) {
+      case 0: return waves(ring(6 + strikes % 3, .9, i => i % 2 ? .8 : 1.55, .08)); // a crown
+      case 1: { const rows = 3 + min(3, strikes); return waves(Array.from({ length: rows * 2 }, (_, i) => { const z = (floor(i / 2) + .5) / rows * 1.7 - .85, x = i % 2 ? .46 : -.46; return { a: Math.atan2(z, x), r: hypot(x, z), size: 1 + floor(i / 2) / rows * .8, lean: 0, face: i % 2 ? 0 : Math.PI }; })); } // an avenue
+      case 2: { const c = 9 + strikes; return waves(Array.from({ length: c }, (_, i) => ({ a: i * .62, r: .3 + i / c * .64, size: .45 + (i / c) ** 1.5 * 1.45, lean: .1 }))); } // one long spiral, climbing as it opens
+      case 3: return waves(Array.from({ length: 3 + strikes % 3 }, (_, i, q = 3 + strikes % 3) => stack(i / q * TAU + .4, .84, 1.6, .05)).flat()); // clusters
+      default: return waves([[.92, 7, 1.5], [.68, 5, .95], [.45, 3, .55]].flatMap(([r, c, size]) => Array.from({ length: c }, (_, i) => ({ a: -Math.PI / 2 + (i / (c - 1) - .5) * 2.7, r, size, lean: .04 })))); // tiers, open toward the caster
+    }
+  }
+  if (family === 'systemic') { const c = 6 + pick % 4; return ring(c, .88, i => .5 + i / c * 1.1, .12).map((s, i) => ({ ...s, wave: floor(i / c * strikes) })); } // a stair going round
+  // tactical: one quick mark, a pinch, a claw or a tight ring
+  if (pick % 3 === 0) return [0, Math.PI].flatMap(a => stack(a + .5, .86, 1.15, .45));
+  if (pick % 3 === 1) return ring(3, .88, 1.25, .5);
+  return Array.from({ length: 5 }, (_, i) => ({ a: -Math.PI / 2 + (i - 2) * .42, r: .9, size: 1.2 - abs(i - 2) * .22, lean: .4 }));
+}
+
+/** A line spell leaves its pieces along the way it went: `length` metres down +z, each raised as the bolt goes by. */
+function furrow(length, sigil, strikes, rnd) {
+  const pick = floor(sigil / 8) + sigil * 3, step = 1.05 + pick % 3 * .3, count = min(16, floor((length - 1.4) / step));
+  return Array.from({ length: max(1, count) }, (_, i) => {
+    const t = i / max(1, count - 1), side = i % 2 ? 1 : -1, wide = pick % 2 ? .3 + t * .5 : .5;
+    return { x: side * wide * (.85 + rnd() * .3), z: 1.4 + i * step, size: pick % 2 ? .4 + t * .7 : .55 + (i % 3) * .2, lean: -.25, along: t, wave: i % strikes, small: i % 3 === 2 };
+  });
 }
 
 /** Build one field, or with `family: 'bolt'` a single piece lying along +y around the origin. `floorAt(x, z)` gives the ground under a point, relative to the field's own height. */
-export function fieldGeometry({ school, family, radius, sigil = 0, ward = false, floorAt = () => 0, detail = 1 }) {
+export function fieldGeometry({ school, family, radius, sigil = 0, ward = false, floorAt = () => 0, detail = 1, strikes = 1, gap = 0, length = 0, pace = 0 }) {
   const form = SCHOOL_FORMS[school] ?? SCHOOL_FORMS.arcane, rnd = scatter(sigil * 131 + 17), sides = form.round ? 8 : 4;
-  const position = [], foot = [], facet = [], index = [];
+  const position = [], foot = [], facet = [], born = [], index = [];
   let frame = null; // the piece being drawn: foot, axes, size, phase
   const put = (v, bright, alpha = 1) => {
     const [x, y, z] = v, { at, side, out, size, lean, phase } = frame;
     const Z = z - y * lean; // lean slides a point inward as it rises
     position.push((side[0] * x + out[0] * Z) * size, y * size, (side[1] * x + out[1] * Z) * size);
-    foot.push(...at); facet.push(bright, phase, y, alpha);
+    foot.push(...at); facet.push(bright, phase, y, alpha); born.push(frame.born ?? 0);
     return position.length / 3 - 1;
   };
   const rod = (spine, width, flat, closed) => {
@@ -166,7 +197,7 @@ export function fieldGeometry({ school, family, radius, sigil = 0, ward = false,
   if (family === 'bolt') { frame = { side: [1, 0], out: [0, 1], size: 1, lean: 0, phase: 0, at: [.001, -.6, 0] }; form.draw(pen); return finish(0); }
 
   // The floor: the school's own outline, not a compass circle, with a soft bed of light just inside it.
-  const steps = 144, rows = ward ? 1 : form.rows ?? 1, still = { side: [1, 0], out: [0, 1], size: 1, lean: 0, phase: 0 };
+  const steps = length ? 0 : 144, rows = length ? 0 : ward || family === 'landing' ? 1 : form.rows ?? 1, still = { side: [1, 0], out: [0, 1], size: 1, lean: 0, phase: 0 };
   for (let row = 0; row < rows; row++) {
     const inner = 1 - row * .09, width = (ward ? .045 : .07) * (row ? .5 : 1);
     let was = null;
@@ -183,10 +214,10 @@ export function fieldGeometry({ school, family, radius, sigil = 0, ward = false,
     }
   }
   const floorEnd = index.length;
-  const n = 6 + floor(sigil / 8) % 5, places = stand(family, n, rnd).filter(s => detail >= .5 || !s.small);
+  const places = (length ? furrow(length, sigil, strikes, rnd) : stand(family, sigil, strikes, rnd)).filter(s => detail >= .5 || !s.small);
   for (const s of places) {
-    const x = cos(s.a) * s.r * radius, z = sin(s.a) * s.r * radius;
-    frame = { at: [x, .04 + floorAt(x, z) + s.lift, z], side: [-sin(s.a), cos(s.a)], out: [cos(s.a), sin(s.a)], size: s.size * (.92 + rnd() * .16), lean: s.lean, phase: s.a };
+    const x = s.x ?? cos(s.a) * s.r * radius, z = s.z ?? sin(s.a) * s.r * radius, a = s.face ?? (s.a ?? (s.x > 0 ? 0 : Math.PI));
+    frame = { at: [x, .04 + floorAt(x, z) + (s.lift ?? 0), z], side: [-sin(a), cos(a)], out: [cos(a), sin(a)], size: s.size * (.92 + rnd() * .16), lean: s.lean, phase: s.a ?? s.z, born: (s.wave ?? 0) * gap + (s.along ?? 0) * pace };
     form.draw(pen);
   }
   if (family === 'weave') { // the web itself: strands slung from anchor to anchor
@@ -197,7 +228,7 @@ export function fieldGeometry({ school, family, radius, sigil = 0, ward = false,
       rod(along(10, t => { const pull = 1 - sin(t * Math.PI) * .22; return [(a[0] + (b[0] - a[0]) * t) * pull, a[1] + (b[1] - a[1]) * t + h - sin(t * Math.PI) * sag, (a[2] + (b[2] - a[2]) * t) * pull]; }), w, 1, false);
     }
   }
-  if (family === 'convergence') for (const s of places) { // furrows drawn to the middle
+  if (family === 'convergence') for (const s of places.filter(s => s.root)) { // furrows drawn to the middle
     const x = cos(s.a), z = sin(s.a);
     frame = { ...still, at: [0, .06, 0], phase: s.a };
     rod([.78, .5, .16].map(k => [x * k * radius, floorAt(x * k * radius, z * k * radius), z * k * radius]), [0, .035, 0], .3, false);
@@ -208,22 +239,23 @@ export function fieldGeometry({ school, family, radius, sigil = 0, ward = false,
     geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
     geometry.setAttribute('foot', new Float32BufferAttribute(foot, 3));
     geometry.setAttribute('facet', new Float32BufferAttribute(facet, 4));
+    geometry.setAttribute('born', new Float32BufferAttribute(born, 1));
     geometry.setIndex(index);
     // Two draws: the floor lies open to whatever marks the ground, the pieces hide what stands behind them.
     if (split) geometry.addGroup(0, split, 0);
-    geometry.addGroup(split, index.length - split, split ? 1 : 0);
+    geometry.addGroup(split, index.length - split, split || length ? 1 : 0);
     return geometry;
   }
 }
 
 const VERTEX = `
-  attribute vec3 foot; attribute vec4 facet;
+  attribute vec3 foot; attribute vec4 facet; attribute float born;
   uniform float age, beat, still, gather, omen; uniform int motion;
   varying float light, veil; varying vec2 bed; varying vec3 solid;
   void main() {
     float phase = facet.y, h = facet.z, piece = step(.0001, abs(foot.x) + abs(foot.z)), t = age * still;
     vec3 p = position, f = foot;
-    float grow = clamp((age - (.5 + .5 * sin(phase * 5.)) * .12) / .26, 0., 1.);
+    float grow = clamp((age - born - (.5 + .5 * sin(phase * 5.)) * .12) / .26, 0., 1.);
     grow = 1. - pow(1. - grow, 3.); grow *= 1. + .12 * sin(grow * 3.1416);
     float turn = 0., flash = 0.;
     if (motion == 1) { p.xz += vec2(sin(h * 5. - t * 8. + phase * 3.), cos(h * 4. - t * 6.5 + phase)) * .13 * h * h * piece; p.y *= mix(1., .86 + .2 * sin(t * 9. + phase * 7.), piece); }
@@ -277,7 +309,7 @@ function formMaterial(school, tint, reduced, gather = 0, floorUniforms = null) {
 /** The mesh for one cast; `mesh.material[0].uniforms` drives both of its materials. Colours sit well under the bloom cap: the pieces are lit, not lamps. */
 export function fieldMesh(ab, school, options) {
   const ground = formMaterial(school, ab.accent, options.reduced, ab.family === 'convergence' ? .4 : 0);
-  const mesh = new Mesh(fieldGeometry({ school, family: ab.family, sigil: ab.sigil, ...options }), [ground, formMaterial(school, null, false, 0, ground.uniforms)]);
+  const mesh = new Mesh(fieldGeometry({ school, family: options.family ?? ab.family, sigil: ab.sigil, strikes: ab.repeat ?? 1, gap: ab.interval ?? 0, ...options }), [ground, formMaterial(school, null, false, 0, ground.uniforms)]);
   mesh.name = 'Matrix:' + ab.id; mesh.frustumCulled = false;
   return mesh;
 }
