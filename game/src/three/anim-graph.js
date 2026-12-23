@@ -26,7 +26,7 @@ import { ProceduralPose } from './anim-procedural.js';
 const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco' };
 const ONCE_STATES = new Set(['jump', 'land', 'dodge', 'dead']);
 /** How long each blow hangs at the top of its wind-up before it goes (see windup): the heavier, the longer. */
-const GATHER = { attack_1: .25, attack_2: .3, attack_3: .5, attack_4: .6, heavy_slam: .7, dash_strike: .35, cast_ultimate: .5, cast_aoe: .4, cast_projectile: .3, cast_release: .25 };
+const GATHER = { attack_1: .25, attack_2: .3, attack_3: .5, attack_4: .6, heavy_slam: .7, dash_strike: .35, cast_ultimate: .5, cast_aoe: 0, cast_projectile: .3, cast_release: .25 };
 const POSE_ACTIONS = { emote: 'emote', emote_bow: 'emote', victory: 'emote', sit: 'emote', interact: 'emote' };
 
 // A new transition starts at the exact pose weights on screen. Subtracting a
