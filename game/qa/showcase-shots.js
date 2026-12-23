@@ -42,6 +42,8 @@ const path = (points) => (t) => { const [x0, z0, vx, vz] = points; return [x0 + 
 // ------------------------------------------------------------------ stills
 /** Per hero: what the default framing or light does not suit. */
 const POSE = Object.fromEntries(['01-ninja', '01-sorcerer', '03-ninja', '03-sorcerer', '05-ninja', '05-sorcerer', '10-ninja', '12-ninja'].map((id) => [id, { light: { keyPower: 4.2, ambient: 1.05 } }]));
+// The Folded Theatre's court has a white field with a black border: these two stand with the plain paving behind them.
+POSE['13-ninja'] = POSE['13-sorcerer'] = { turn: 180 };
 const LIGHT = { key: [-36, 40], keyPower: 3.2, rim: [152, 30], rimPower: 1.8, fill: .35, ambient: .8 };
 export const HEROES = OATHS.flatMap((o) => ['ninja', 'sorcerer'].map((cls) => `${o.id.slice(5)}-${cls}`));
 const portrait = (id, view) => ({
@@ -61,7 +63,7 @@ export const STILLS = Object.fromEntries(HEROES.flatMap((id) => [[`full-${id}`, 
 // ------------------------------------------------------------------ spells: caster left and nearer, target right and deeper
 const DUEL = { caster: [-3.1, 1.5], target: [3, -1.7] };
 /** Opens on the caster's front three-quarter, then swings wide as the spell leaves the hand. */
-const spell = ({ who, plate, id, foe, seconds = 2.8, at = .4, from, to, swing = [.3, 1], light, turn = 0, foeScale, clip, title, delay }) => ({
+const spell = ({ who, plate, id, foe, seconds = 2.8, at = .4, from, to, swing = [.3, 1], light, turn = 0, foeScale, clip, title, sub, delay }) => ({
   seconds, settle: 1.6, spell: true,
   async set(s) {
     const [cx, cz] = DUEL.caster, [tx, tz] = DUEL.target, ry = Math.atan2(tx - cx, tz - cz);
@@ -71,7 +73,7 @@ const spell = ({ who, plate, id, foe, seconds = 2.8, at = .4, from, to, swing = 
     const { ABILITY_BY_ID } = await import('@shared/abilities.js'), h = hero(who);
     const A = { az: 40, el: 4, dist: 4.9, look: [-2.3, 1.1, 1], fov: 32, reach: 5.6, ...from }, B = { az: 4, el: 8, dist: 11, look: [-.2, 1.25, -.3], ...to };
     const wide = move(seconds, { ...A, ...B }, { ...B, az: B.az - 7, dist: B.dist * .95 }), near = move(seconds, A, { ...A, az: A.az - 6 });
-    return { events: [{ at, run: () => s.castSpell(id, a, b, { clip, delay }) }], overlay: caption(title ?? ABILITY_BY_ID[id].name, `${h.title}, ${h.oath}`, h.accent, seconds),
+    return { events: [{ at, run: () => s.castSpell(id, a, b, { clip, delay }) }], overlay: caption(title ?? ABILITY_BY_ID[id].name, sub ?? `${h.title}, ${h.oath}`, h.accent, seconds),
       camera: (t) => { const k = smooth((t - swing[0]) / swing[1]), n = near(t), w = wide(t); return { eye: mix(n.eye, w.eye, k), look: mix(n.look, w.look, k), fov: mix(n.fov, w.fov, k), reach: 5.6, centre: [0, 1, 0], focus: [0, 0, 0] }; } };
   },
 });
@@ -111,7 +113,7 @@ export const SHOTS = {
     await s.realm('11', { blur: .6, light: { ...LIGHT, key: [-44, 38] } }); const a = await s.hero('oath-11-ninja', { ry: -.35 }), an = a.body.animator; an.combatHold = 99;
     return { events: [[.3, 1], [.86, 2], [1.42, 3], [2.05, 4]].map(([at, n]) => ({ at, run: () => a.playAnim(`attack_${n}`) })), overlay: heroCard('11-ninja', 3), camera: move(3, { az: -30, el: 3, dist: 4.5, look: [-.1, 1.05, .25], fov: 30, reach: 2.4 }, { az: 4, el: 2, dist: 4.2, look: [-.1, 1.08, .4] }) };
   } },
-  'spell-phoenix': spell({ who: '01-sorcerer', plate: '01', id: 'handcast/phoenix', foe: 'slag-golem', foeScale: .8, seconds: 3.4 }),
+  'spell-phoenix': spell({ who: '01-sorcerer', plate: '01', id: 'handcast/phoenix', foe: 'slag-golem', foeScale: .8, seconds: 3.4, title: 'Kiln Sorcerer', sub: 'Kiln Oath' }),
   'spell-glacier': spell({ who: '02-ninja', plate: '02', id: 'linear/glacier', foe: 'frost-golem', foeScale: .8, seconds: 2.8 }),
   'spell-ion': spell({ who: '03-sorcerer', plate: '03', id: 'matrix-new/ionstorm', foe: 'relay-construct', seconds: 2.6 }),
   'spell-kraken': spell({ who: '04-sorcerer', plate: '04', id: 'linear-ext/kraken', foe: 'tideshell-skitterer', seconds: 2.8 }),
