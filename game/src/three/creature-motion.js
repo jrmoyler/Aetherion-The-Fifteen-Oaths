@@ -14,6 +14,11 @@ const MOTION = {
   serpent: [1.35, 4, .46], wraith: [1.7, 4.8, .44], wisp: [1.8, 5, .46],
 };
 
+// Four-legged strikes: metres the body draws back and sinks before the blow, and is thrown forward in it.
+const LUNGE = { hound: [.2, .11, .42], boar: [.16, .04, .3], stag: [.16, .08, .3] };
+// The upright part of a serpent, which rears and throws itself at the target.
+const RISE = ['spine3', 'spine4', 'spine5', 'spine6'];
+
 const cached = new WeakMap();
 const limb = /^(?:half_)?(?:thigh|shin|meta|foot|toe|htoe|upper|fore|carp|ftoe|scap)_[LR]\.quaternion$/;
 // A few IK keys reverse the knee in one frame (e.g. the stag's right shin
@@ -105,7 +110,7 @@ export class DenizenMotion {
     const pair = (a, b, c, side) => {
       const thigh = use(a + side), shin = use(b + side), foot = use(c + side);
       if (thigh && shin?.parent === thigh && foot?.parent === shin) {
-        this.legs.push({ thigh, shin, foot, offset: 0 });
+        this.legs.push({ thigh, shin, foot, offset: 0, fore: a === 'upper', held: new Vector3() });
       }
     };
     for (const side of sides) {
@@ -134,7 +139,9 @@ export class DenizenMotion {
       if (rig.get('clav' + side)) lay(['upperarm' + side, 'forearm' + side, 'hand' + side], i => ({ rest: .3 - .1 * i, limb: true, bend: (side === 'L' ? .5 : -.35) * (1 - i) }));
       if (this.family === 'drake') lay(['wing1' + side, 'wing2' + side, 'fing2' + side], i => ({ rest: .3 - .15 * i, way: -1, bend: side === 'L' ? .6 : -.6 }));
     }
-    for (const name of ['head', 'neck2', 'chest', 'core', 'abdomen', 'spine7', 'orbit_a', 'orbit_b']) use(name);
+    for (const name of ['head', 'neck2', 'chest', 'core', 'abdomen', 'spine7', 'orbit_a', 'orbit_b', ...(LUNGE[this.family] ? ['hips'] : [])]) use(name);
+    if (this.family === 'serpent') for (const name of RISE) use(name);
+    this.size = scale;
   }
 
   // The native strides are short: at a full chase the paws skated about a third of the ground they crossed. Past what
@@ -169,6 +176,33 @@ export class DenizenMotion {
     this.flex = damp(this.flex, clamp((fore - hind) * .11, -.13, .13) * run * weight, 18, dt);
     applyWorldRotation(back, swing.setFromAxisAngle(axis, -this.flex));
     applyWorldRotation(chest, swing.setFromAxisAngle(axis, this.flex * .8));
+  }
+
+  // The native bites are played from the neck alone. Gather the whole body behind the blow and throw it forward: the
+  // hind paws stay where they stand and push, the forepaws leave the ground with the chest.
+  lunge(graph, coil, snap) {
+    const hips = this.joints.get('hips'), [back, sink, throwAhead] = LUNGE[this.family];
+    if (!hips?.parent || coil + snap < .001) return;
+    graph.root.getWorldQuaternion(facing);
+    axis.set(1, 0, 0).applyQuaternion(facing); ahead.set(0, 0, 1).applyQuaternion(facing);
+    for (const leg of this.legs) leg.foot.getWorldPosition(leg.held);
+    hips.getWorldPosition(target).addScaledVector(ahead, (throwAhead * snap - back * coil) * this.size).addScaledVector(up, -(sink * coil + sink * .4 * snap) * this.size);
+    hips.position.copy(hips.parent.worldToLocal(target)); hips.updateWorldMatrix(false, true);
+    applyWorldRotation(hips, swing.setFromAxisAngle(axis, .1 * coil - .16 * snap)); hips.updateWorldMatrix(false, true);
+    for (const leg of this.legs) {
+      leg.shin.getWorldPosition(pole).sub(leg.held).normalize();
+      legIK(leg, leg.held, pole, leg.fore ? 1 - Math.min(1, snap) * .85 : 1);
+    }
+  }
+
+  // A snake strikes with the length of its neck: it rears, then falls on the target with its head held level.
+  rear(graph, sweep) {
+    if (Math.abs(sweep) < .001) return;
+    graph.root.getWorldQuaternion(facing); axis.set(1, 0, 0).applyQuaternion(facing);
+    const angle = sweep > 0 ? -.11 * sweep : -.17 * sweep;
+    for (const name of RISE) { const bone = this.joints.get(name); if (bone) applyWorldRotation(bone, swing.setFromAxisAngle(axis, angle)); }
+    const head = this.joints.get('head');
+    if (head) { head.updateWorldMatrix(true, false); applyWorldRotation(head, swing.setFromAxisAngle(axis, -angle * RISE.length * .85)); }
   }
 
   // The authored deaths leave a serpent's neck a metre in the air, a drake's wings standing like sails, and push a
@@ -269,6 +303,7 @@ export class DenizenMotion {
     const breath = idle * Math.sin(t * (this.boss ? 1.8 : 2.7));
     switch (this.family) {
       case 'hound': case 'stag': case 'boar':
+        this.lunge(graph, coil, snap);
         j.get('earL')?.rotateZ(.22 * coil + .21 * idle * Math.max(0, Math.sin(2.1 * t)) ** 12);
         j.get('earR')?.rotateZ(-.22 * coil - .16 * idle * Math.max(0, Math.sin(2.1 * t - .55)) ** 12);
         j.get('neck2')?.rotateZ((this.family === 'boar' ? .14 : .065) * sweep + .04 * breath);
@@ -285,6 +320,7 @@ export class DenizenMotion {
         j.get('forearmR')?.rotateX(.32 * sweep);
         break;
       case 'serpent':
+        this.rear(graph, sweep);
         j.get('spine7')?.rotateZ(.1 * breath + .12 * sweep);
         j.get('hoodL')?.rotateZ(.16 * coil); j.get('hoodR')?.rotateZ(-.16 * coil);
         break;

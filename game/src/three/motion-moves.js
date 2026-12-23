@@ -11,6 +11,7 @@ import { norm } from './anim-rig.js';
 
 const SOLES = ['foot.L', 'toe.L', 'foot.R', 'toe.R'];
 const LIMB_CHILD = { shoulder: 'upperarm', upperarm: 'forearm', forearm: 'hand', thigh: 'shin', shin: 'foot', foot: 'toe' };
+const WRIST = 1.1; // how far (radians) a weapon hand may bend from its guard to keep the weapon on line
 const decoded = new Map(), fitted = new WeakMap();
 
 function decode(name) {
@@ -66,7 +67,37 @@ function twistAbout(q, axis, out) {
   return out.set(axis.x * d, axis.y * d, axis.z * d, q.w).normalize();
 }
 
-function fit(skel, key, name, stand) {
+/** Body-space turn of a joint in the first frame of a clip: each bone's own track where it has one, else its rest turn. */
+function turnIn(clip, bone, out = new Quaternion()) {
+  out.identity();
+  for (let b = bone; b; b = b.parent) {
+    const track = clip.tracks.find(t => t.name === `${b.name}.quaternion`);
+    out.premultiply(track ? _t.fromArray(track.values) : b.quaternion);
+  }
+  return out;
+}
+
+/**
+ * The spells were performed with empty hands, palm out, which would lay a held weapon across the chest or stand a
+ * staff on its head. The weapon hand keeps the performed reach but holds its weapon as the hero's guard does: the
+ * same way round to the body, with the wrist never far from how the guard bends it.
+ */
+function weaponHold(skel, guard) {
+  const names = PERFORMED.motion.joints, hand = names.indexOf('hand.R'), fore = names.indexOf('forearm.R');
+  const held = turnIn(guard, skel.joints[hand]), bend = turnIn(guard, skel.joints[fore]).invert().multiply(held), axis = skel.offset[hand].clone().normalize();
+  const wrist = new Quaternion(), roll = new Quaternion();
+  return (world) => {
+    wrist.copy(world[fore]).invert().multiply(held);
+    // Roll belongs to the forearm, as in an arm: take it out of the wrist and turn the bone instead.
+    twistAbout(wrist.multiply(_t.copy(bend).invert()), axis, roll); world[fore].multiply(roll);
+    wrist.premultiply(roll.invert());
+    const angle = 2 * Math.acos(Math.min(1, Math.abs(wrist.w)));
+    if (angle > WRIST) { if (wrist.w < 0) wrist.set(-wrist.x, -wrist.y, -wrist.z, -wrist.w); _t.identity(); wrist.slerp(_t, 1 - WRIST / angle); }
+    world[hand].copy(world[fore]).multiply(wrist).multiply(bend);
+  };
+}
+
+function fit(skel, key, name, stand, guard) {
   const clip = decode(key), names = PERFORMED.motion.joints, n = names.length, align = alignment(skel, PERFORMED.motion.rest[clip.rest]);
   const hipsY = skel.at[0].y, base = align.map((a, i) => a.clone().multiply(skel.turn[i]));
   const times = Float32Array.from({ length: clip.frames }, (_, f) => f / (clip.frames - 1) * clip.duration);
@@ -78,10 +109,12 @@ function fit(skel, key, name, stand) {
     const bone = skel.bones.get(norm(`forearm_twist.${side}`)), hand = names.indexOf(`hand.${side}`), fore = names.indexOf(`forearm.${side}`);
     return bone && bone.parent === skel.joints[fore] ? { bone, hand, axis: skel.offset[hand].clone().normalize(), rest: skel.joints[hand].quaternion.clone().invert(), values: new Float32Array(clip.frames * 4) } : null;
   }).filter(Boolean);
+  const hold = /^cast_/.test(name) && guard ? weaponHold(skel, guard) : null;
   for (let f = 0; f < clip.frames; f++) {
+    for (let i = 0; i < n; i++) world[i].fromArray(clip.q, (f * n + i) * 4).normalize().multiply(base[i]);
+    hold?.(world);
     for (let i = 0; i < n; i++) {
       const p = skel.parent[i];
-      world[i].fromArray(clip.q, (f * n + i) * 4).normalize().multiply(base[i]);
       if (p < 0) at[i].set(0, 0, 0); else at[i].copy(skel.offset[i]).applyQuaternion(world[p]).add(at[p]);
       // Joints between two listed bones (none on the shipped rig) would keep their rest turn.
       local.copy(p < 0 ? rootTurn : _t.copy(world[p]).invert()).multiply(world[i]);
@@ -120,8 +153,8 @@ export function withPerformedMoves(scene, clips, cls) {
   let byClass = fitted.get(clips);
   if (!byClass) fitted.set(clips, byClass = new Map());
   if (byClass.has(cls)) return byClass.get(cls);
-  const skel = skeletonOf(scene), moves = performedMoves(cls);
-  const out = skel ? clips.map(clip => { const name = clip.name.toLowerCase(); return moves[name] ? fit(skel, moves[name], clip.name, clip) : clip; }) : clips;
+  const skel = skeletonOf(scene), moves = performedMoves(cls), guard = clips.find(c => c.name.toLowerCase() === 'idle');
+  const out = skel ? clips.map(clip => { const name = clip.name.toLowerCase(); return moves[name] ? fit(skel, moves[name], clip.name, clip, guard) : clip; }) : clips;
   byClass.set(cls, out);
   return out;
 }

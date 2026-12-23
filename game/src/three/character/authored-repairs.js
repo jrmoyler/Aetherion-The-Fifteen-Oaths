@@ -42,6 +42,23 @@ export function relaxBand(geometry, { y0, y1, x, feather = .03, passes = 44 }) {
   P.needsUpdate = N.needsUpdate = true;
 }
 
+/**
+ * Keep one ribbon in `every`, with half its segments, and widen those that stay to cover the same chin. The beard came
+ * as 2,020 ribbons of ten segments: 40,400 triangles, more than a whole hero is allowed.
+ */
+export function thinStrands(geometry, { every = 4, rings = 11, wider = 2.1 } = {}) {
+  const P = geometry.attributes.position, index = geometry.index, ribbon = (rings - 1) * 6, kept = [];
+  for (let s = 0; s * ribbon < index.count; s += every) {
+    const a = index.getX(s * ribbon);
+    for (let r = 0; r < rings; r++) {
+      const i = a + r, j = i + rings, m = [P.getX(i) + P.getX(j), P.getY(i) + P.getY(j), P.getZ(i) + P.getZ(j)].map((v) => v / 2);
+      for (const v of [i, j]) P.setXYZ(v, ...[P.getX(v), P.getY(v), P.getZ(v)].map((c, k) => m[k] + (c - m[k]) * wider));
+    }
+    for (let r = 0; r + 2 < rings; r += 2) kept.push(a + r, a + r + rings, a + r + rings + 2, a + r, a + r + rings + 2, a + r + 2);
+  }
+  geometry.setIndex(kept); P.needsUpdate = true;
+}
+
 /** Comb a beard of separate strands loose: uneven lengths, strands straying and waving more toward their ends. */
 export function loosenStrands(geometry) {
   const P = geometry.attributes.position, index = geometry.index, parent = Int32Array.from({ length: P.count }, (_, i) => i);
@@ -84,7 +101,7 @@ const REPAIRS = {
       relaxBand(g, { y0: .98, y1: 1.125, x: .36 }); const m = mesh.material;
       for (const t of new Set([m.map, m.normalMap, m.aoMap, m.roughnessMap, m.metalnessMap])) patchTexture(t, [{ from: [.185, .625], to: [.185, .598], size: [.14, .027] }]);
     },
-    beard: loosenStrands, beard_core: slimCore,
+    beard: (g) => { thinStrands(g, { every: 3, wider: 1.8 }); loosenStrands(g); }, beard_core: slimCore,
   },
 };
 
