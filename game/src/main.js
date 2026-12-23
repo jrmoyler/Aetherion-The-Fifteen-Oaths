@@ -14,7 +14,7 @@ import { createFrameBudget } from './core/frameBudget.js';
 import * as UI from './ui/index.js';
 import * as Net from './net/index.js';
 import * as Combat from './combat/index.js';
-import { createShadowTracker } from './three/celestial-light.js';
+import { createWorldLights } from './three/world-lights.js';
 import { initAtmosphere } from './three/atmosphere.js';
 import { initSurfaceState } from './three/surfaceState.js';
 import { playArrival } from './three/cinematics.js';
@@ -48,15 +48,8 @@ async function startClient() {
   scene.environment = envTarget.texture;
   scene.environmentIntensity = .32;
   environment.dispose(); pmrem.dispose();
-  const hemi = new THREE.HemisphereLight('#a9c4e4', '#4a3e2c', .8); scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff0ce', 2.3);
-  sun.position.set(-90, 140, 75); sun.castShadow = quality.shadows;
-  sun.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
-  Object.assign(sun.shadow.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 1, far: 400 });
-  sun.shadow.bias = -.0003; sun.shadow.normalBias = .035;
-  scene.add(sun, sun.target);
-  sun.shadow.camera.updateProjectionMatrix();
-  const trackKeyLight = createShadowTracker(sun);
+  // Sky fill, the sun and its two shadow maps: crisp near the player, carried on to the far trees (world-lights.js).
+  const { hemi, sun, track: trackKeyLight } = createWorldLights(scene, quality);
   const updaters = [];
   const gameClock = createGameClock();
   const storyStart = performance.now();
@@ -79,7 +72,6 @@ async function startClient() {
   ctx.render.sceneDepth = postprocessing.depthTexture;
   // Source ability shaders sample the unfiltered equirectangular HDR directly;
   // the world's filtered PMREM texture is a different layout and cannot replace it.
-  let outdoorEnvironment = null;
   ctx.input.setEnabled(false);
   let redraw = true;
   function resize() {
@@ -133,7 +125,7 @@ async function startClient() {
     if (simDt > 0) ctx.net.advanceStory();
     if (!frozen || redraw) {
       const p = ctx.actors?.player?.position ?? camera.position;
-      trackKeyLight(p, atmosphere.sunOffset);
+      trackKeyLight(p, atmosphere.sunOffset, camera);
       postprocessing.render(simDt, ctx.vfx?.renderPasses);
       redraw = false;
     }
@@ -147,11 +139,6 @@ async function startClient() {
   const sourceEnvironmentReady = new HDRLoader().loadAsync(sourceEnvironmentUrl).then(texture => {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
-    // Reuse the shipped outdoor HDR for PBR reflections instead of a generic indoor room.
-    const outdoorPMREM = new THREE.PMREMGenerator(renderer);
-    try { outdoorEnvironment = outdoorPMREM.fromEquirectangular(texture); }
-    finally { outdoorPMREM.dispose(); }
-    scene.environment = outdoorEnvironment.texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
   const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
@@ -164,7 +151,7 @@ async function startClient() {
   ctx.render.setTimeOfDay = (hour) => {
     atmosphere.setTimeOfDay(hour); atmosphere.update(0);
     const p = ctx.actors?.player?.position ?? camera.position;
-    trackKeyLight(p, atmosphere.sunOffset);
+    trackKeyLight(p, atmosphere.sunOffset, camera);
   };
   ctx.render.setTimeScale = atmosphere.setTimeScale;
   ctx.render.setWeather = atmosphere.setWeather;
@@ -218,7 +205,7 @@ async function startClient() {
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     document.removeEventListener('visibilitychange', onVisibility);
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
-    ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); outdoorEnvironment?.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
+    ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
   };
 }
 startClient().catch(err => {

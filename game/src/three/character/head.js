@@ -51,6 +51,7 @@ export function sculpt(d, P, opts = {}) {
   let X = c * sx * rx;
   let Z = c * sz * (sz > 0 ? rzf : rzb) + .06 * sm(.04, -.45, y) - .03;
   let Y = y;
+  if (P.sheetNose) X += (Math.sign(X) || 1) * sideForm(Math.abs(X), Y, Z, P) * (opts.cloth ? .5 : 1);
   const fr = sm(-.05, .55, sz) * (opts.noFace ? 0 : 1);
   if (fr > 0 && P.sheetNose && !opts.cloth) { const [dx, dz] = sheetFace(X, Y, P, opts); X += dx * fr; Z += dz * fr; }
   else if (fr > 0) {
@@ -102,6 +103,21 @@ export function sculpt(d, P, opts = {}) {
   return new Vector3(X, Y, Z);
 }
 
+// The side of a sheet hero's head, where the face turns the corner: temple, the cheekbone's arch running back to the
+// ear, the hollow of the cheek under it, the angle of the jaw below the ear and the edge of the jawbone, under
+// which the head draws in to the neck. How square, hollow or full each is comes from the hero's own proportions.
+function sideForm(ax, Y, Z, P) {
+  const side = sm(.1, .24, ax); if (side <= 0 || Z < -.2) return 0;
+  const fat = P.fat ?? 0, gaunt = P.gaunt ?? 0, square = Math.max(0, P.jaw - .54);
+  let d = -(.016 + .014 * gaunt - .01 * fat) * g2((Z - .17) / .1, (Y - .115) / .07);                                   // temple
+  d += (.007 + .01 * (P.cheek - 1)) * g2((Y + .04 + .1 * (Z - .15)) / .05, 0) * sm(.02, .13, Z) * sm(.36, .22, Z);    // arch
+  d -= (.015 + .022 * gaunt - .024 * fat) * g2((Z - .13) / .085, (Y + .17) / .07);                                      // hollow
+  d += (.01 + .085 * square) * g2((Z - .015) / .08, (Y + .265) / .065);                                                 // angle of the jaw
+  const edge = -.315 - .42 * Math.max(0, Z);
+  d -= (.036 - .02 * fat) * sm(edge + .012, edge - .055, Y) * sm(-.12, -.02, Z);                                        // under the jawbone
+  return d * side;
+}
+
 // The face of a sheet hero: every form is a smooth blended field (no planes, no ramps with corners), so the
 // surface has continuous curvature and takes smooth normals: brow flowing into the nasal bridge, deep sockets,
 // a rounded nose with bulb, wings and nostrils, philtrum, lips with a cupid's bow, cheeks, folds, chin.
@@ -118,10 +134,10 @@ function sheetFace(X, Y, P, opts) {
   if (!opts.noSocket) dz -= .03 * g2((ax - eyeX) / .08, (Y + .002) / .05) + .016 * g2((ax - .078) / .034, (Y - .012) / .04) + .008 * gaunt * g2((ax - eyeX) / .1, (Y + .04) / .05);
   dz += .007 * g2((ax - eyeX) / .07, (Y + .068) / .022) - .006 * old * g2((ax - eyeX * .92) / .07, (Y + .092) / .014);
   // nose: a rounded ridge from the nasion to the tip, the bulb, the wings and the nostrils under them
-  const t = sm(.06, -.175, Y), ridge = (.005 + .082 * t ** 1.7) * P.nose * sm(-.235, -.19, Y) * sm(.12, .03, Y);
+  const t = sm(.06, -.175, Y), ridge = (.007 + .05 * t ** 1.35) * P.nose * sm(-.25, -.168, Y) * sm(.12, .03, Y);   // turns under in a curve, not in a beak
   dz += ridge * Math.exp(-((ax / ((.021 + .016 * t) * (.6 + .4 * nw))) ** 2.2));
   dz += .012 * (P.bridge ?? 0) * g2(X / .028, (Y + .04) / .045);
-  dz += (.046 + .014 * (P.tip ?? 0)) * P.nose * g2(X / (.042 * nw), (Y + .176) / .036);
+  dz += ((P.f ? .021 : .026) + .012 * (P.tip ?? 0)) * P.nose * g2(X / (.046 * nw), (Y + (P.f ? .178 : .183)) / .048);
   const wing = g2((ax - .054 * nw) / .024, (Y + .192) / .026); dz += .03 * wing; dx += sgn * .008 * wing;
   dz -= .014 * g2((ax - .028 * nw) / .014, (Y + .218) / .01) + .012 * g2((ax - .085 * nw) / .014, (Y + .185) / .03);
   // cheekbone, the apple of the cheek, the hollow under it
@@ -135,9 +151,9 @@ function sheetFace(X, Y, P, opts) {
   dz -= (.004 + .013 * old + .006 * fat) * fold; dz += .006 * old * gx(ax - (.115 * nw + (-.2 - Y) * .38), .03) * sm(-.36, -.3, Y) * sm(-.19, -.23, Y);
   dx += sgn * .02 * old * g2((ax - .2) / .06, (Y + .33) / .07); dz -= .008 * old * gx(ax - (.11 * mw + (-.31 - Y) * .25), .012) * sm(-.44, -.39, Y) * sm(-.3, -.33, Y);
   // muzzle, philtrum, lips (cupid's bow, tubercle, fuller lower lip), the line between them, the corners
-  dz += .03 * g2(X / .15, (Y + .29) / .11);
+  dz += (P.f ? .024 : .03) * g2(X / .15, (Y + .29) / .11);
   dz -= .006 * g2(X / .011, (Y + .247) / .018); dz += .004 * g2((ax - .02) / .009, (Y + .25) / .02);
-  const tp = Math.max(0, 1 - .62 * (ax / (.1 * mw)) ** 2), L = P.lip * tp, bow = -.272 - .007 * gx(X, .018) + .01 * (ax / (.1 * mw)) ** 2;
+  const tp = Math.max(0, 1 - .62 * (ax / (.1 * mw)) ** 2), L = P.lip * tp * (P.f ? .74 : 1), bow = -.272 - .007 * gx(X, .018) + .01 * (ax / (.1 * mw)) ** 2;
   dz += .024 * L * Math.exp(-((X / (.094 * mw)) ** 4)) * gx(Y - bow, .013 + .005 * L) + .007 * L * g2(X / .026, (Y + .283) / .011);
   dz += .03 * L * Math.exp(-((X / (.08 * mw)) ** 4)) * gx(Y + .324, .017 + .006 * L);
   dz -= .015 * Math.exp(-((X / (.098 * mw)) ** 4)) * gx(Y + .3 - .003 * (ax / (.1 * mw)) ** 2, .0065) + .012 * g2((ax - .104 * mw) / .014, (Y + .304) / .014);
@@ -300,7 +316,7 @@ const SHEET_SKIN_GLSL = /* glsl */`
   diffuseColor.rgb=mix(diffuseColor.rgb,csStubC,clamp(stub,0.,1.)*(.55+.45*csNoise(vCsP*2600.)));
   roughnessFactor+=stub*.15;
   float tz=exp(-csP2(q.x/.07))*smoothstep(-.2,.3,q.y)*smoothstep(.3,.42,q.z)+exp(-csP2(q.x/.03)-csP2((q.y+.17)/.03));
-  roughnessFactor-=clamp(tz,0.,1.)*.22;
+  roughnessFactor-=clamp(tz,0.,1.)*.13;
   float warm=exp(-csP2(q.x/.045)-csP2((q.y+.165)/.04))*front;
   diffuseColor.rgb*=mix(vec3(1.),vec3(1.1,.9,.86),warm*.5);
   // --- contact shadow under the hairline (sheets/hair.js line()): hair sits on the scalp and shades the skin
@@ -312,6 +328,18 @@ const SHEET_SKIN_GLSL = /* glsl */`
   float hairOcc=csHairK*(1.-smoothstep(-.012,.085,hl-q.y))*(1.-earM);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.4,.38),hairOcc*.8);
   csH-=hairOcc*.35;
+  // --- what keeps skin from looking moulded: relief a few millimetres wide (it breaks the highlight up at talking
+  // distance), pores where the face is oily, and the three colour bands of a face: sallow brow, ruddy middle,
+  // cooler jaw. The zones follow charbaby's ten-zone skin (MIT, public/licenses/character-tools.txt). ---
+  float oily=clamp(tz+exp(-csP2((ax-.12)/.07)-csP2((q.y+.13)/.07))*front*.8,0.,1.);
+  float grain=csNoise(vCsP*250.)*csLod(vCsP,.004), leath=abs(csNoise(vCsP*vec3(560.,430.,560.)))*csLod(vCsP,.0019);
+  float pore=smoothstep(.3,.8,csNoise(vCsP*820.))*csLod(vCsP,.0013);
+  csH+=(grain*.34*(.6+ageK*.7)-leath*.42*(.5+ageK*.8)-pore*(.25+oily*.95))*(1.-lips);
+  diffuseColor.rgb*=1.-pore*oily*.1-leath*.05;
+  roughnessFactor+=(grain*.09+pore*.12)*(1.-lips*.7);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(1.03,1.,.9),smoothstep(.09,.2,q.y)*front*.7);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(1.09,.93,.9),exp(-csP2((q.y+.1)/.09))*front*.6);
+  diffuseColor.rgb*=mix(vec3(1.),vec3(.95,.98,1.02),smoothstep(-.3,-.42,q.y)*front*.6);
   // skin sheen is uneven: oilier on the forehead, nose and cheekbones, drier at the jaw and the cheeks' hollows
   roughnessFactor+=mottle*.07+.06*smoothstep(-.15,-.4,q.y)-.06*exp(-csP2((ax-.19)/.06)-csP2((q.y+.04)/.05))*front;
 `;
@@ -326,12 +354,12 @@ for(int i=0;i<NUM_DIR_LIGHTS;i++){
   // and the red band right at the terminator, where the scattered light is all blood
   float term=exp(-csP2((nl-.03)/.13));
   float trans=pow(clamp(dot(-L,normalize(vViewPosition))*.6+.4,0.,1.),3.);
-  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*(vec3(.8,.3,.2)*w*.42+vec3(.3,.07,.03)*term*.3
-    +vec3(.06,.016,.006)*max(0.,nl)+vec3(1.,.26,.14)*cmThin*(trans*.7+w*.6+.12*max(0.,nl)));
+  reflectedLight.directDiffuse+=directionalLights[i].color*diffuseColor.rgb*(vec3(.62,.34,.25)*w*.36+vec3(.2,.07,.04)*term*.26
+    +vec3(.06,.016,.006)*max(0.,nl)+vec3(.7,.24,.15)*cmThin*(trans*.6+w*.35+.08*max(0.,nl)));
 }
 #endif
 // skin never takes the ambient's grey: blood under the epidermis warms the fill light, most in the thin parts
-reflectedLight.indirectDiffuse*=vec3(1.1,.96,.92)+vec3(.12,-.02,-.04)*cmThin;
+reflectedLight.indirectDiffuse*=vec3(1.04,.985,.955)+vec3(.1,-.02,-.04)*cmThin;
 `;
 
 /**
@@ -391,7 +419,7 @@ export function skinMaterial(profile, H, origin) {
     }
     shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\n' + decl).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + SSS_GLSL);
   };
-  if (profile.sheet) { const cacheKey = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => cacheKey() + '|sheet-face-8'; }
+  if (profile.sheet) { const cacheKey = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => cacheKey() + '|sheet-face-9'; }
   // Subsurface approximation: soften the terminator and lift red in shadow.
   m.userData.sss = true;
   skinMaterialCache.set(key, m);
@@ -400,7 +428,18 @@ export function skinMaterial(profile, H, origin) {
 
 const EYE_GLSL = /* glsl */`
   vec3 e=normalize(vCsP-csEc);
-  float radial=acos(clamp(e.z,-1.,1.))*csEyeK;
+  // The iris lies behind the clear cornea: bend the line of sight into the eye and read the iris where it lands, so
+  // it sits deep and slides under the lens as the head turns (corneal parallax as in charbaby's eye, MIT).
+  {
+    vec3 dPx=dFdx(-vViewPosition),dPy=dFdy(-vViewPosition),dQx=dFdx(vCsP),dQy=dFdy(vCsP),Vv=normalize(vViewPosition);
+    float size=dot(dPx,dPx)/max(1e-12,dot(dQx,dQx)); vec3 Np=cross(dPx,dPy),Nq=cross(dQx,dQy);
+    float d11=dot(dPx,dPx),d12=dot(dPx,dPy),d22=dot(dPy,dPy),v1=dot(Vv,dPx),v2=dot(Vv,dPy),det=max(1e-20,d11*d22-d12*d12);
+    vec3 Vq=normalize((dQx*((d22*v1-d12*v2)/det)+dQy*((d11*v2-d12*v1)/det))*sqrt(size)+Nq/max(1e-12,length(Nq))*dot(Vv,Np/max(1e-12,length(Np))));
+    vec3 inside=refract(-Vq,e,1./1.376);
+    float lens=1.-smoothstep(.45,.62,acos(clamp(e.z,-1.,1.))*csEyeK);
+    e=normalize(e+(inside-e*dot(inside,e))*.2*lens);
+  }
+  float radial=acos(clamp(e.z,-1.,1.))*csEyeK,irisGlow=0.;
   float iris=1.-smoothstep(.49,.55,radial);
   float pupil=1.-smoothstep(.17,.215,radial);
   float polar=atan(e.y,e.x);
@@ -410,7 +449,9 @@ const EYE_GLSL = /* glsl */`
   irisC+=vec3(.027,.014,.005)*(1.-smoothstep(.23,.35,radial));
   irisC*=mix(1.,.21,smoothstep(.40,.53,radial));
   float corners=smoothstep(.43,.82,abs(e.x));
-  vec3 sclera=mix(vec3(.43,.37,.30),vec3(.29,.17,.14),corners);
+  vec3 sclera=mix(vec3(.60,.545,.49),vec3(.37,.235,.20),corners);
+  float veins=smoothstep(.72,1.,1.-abs(csNoise(vec3(e.x*9.,e.y*26.,2.))))*smoothstep(.35,.8,abs(e.x));
+  sclera*=mix(vec3(1.),vec3(.95,.72,.68),veins*.5);
   // Lid shadow and occlusion: the upper lid and lashes overhang the eye and shade its top third, and the ball
   // darkens into the corners and along the lid rims, so the eye sits in the socket instead of on the face.
   float ap=abs(e.x)/csEyeA.x, ey=(e.y-csEyeA.z*e.x)/(csEyeA.y*(1.-.35*ap*ap*ap));
@@ -418,6 +459,12 @@ const EYE_GLSL = /* glsl */`
   float lidShade=(1.-.62*smoothstep(-.35,1.,ey))*(1.-.45*smoothstep(.55,1.05,rimD));
   diffuseColor.rgb=mix(sclera,irisC,iris)*lidShade;
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.004,.003,.002),pupil);
+  // Light that enters the cornea on one side pools on the far side of the iris.
+  #if NUM_DIR_LIGHTS > 0
+    vec3 inL=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);
+    irisGlow=iris*(1.-pupil)*smoothstep(.1,.5,radial)*(1.-smoothstep(.42,.54,radial))*max(0.,dot(normalize(e.xy+1e-4),-normalize(inL.xy+1e-4)));
+    diffuseColor.rgb+=csIris*irisGlow*1.1*lidShade;
+  #endif
   // A small directional glint represents the corneal tear film; the physical
   // environment reflection still follows the camera when no sun is present.
   #if NUM_DIR_LIGHTS > 0
@@ -435,7 +482,7 @@ export function eyeMaterial(iris, center, k = 1, aperture = [.86, .23, .1]) {
   withSurface(m, 'hair', 0, EYE_GLSL);
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (shader, r) => { prev(shader, r); shader.uniforms.csIris = { value: new Color(iris) }; shader.uniforms.csEc = { value: center.clone() }; shader.uniforms.csEyeK = { value: k }; shader.uniforms.csEyeA = { value: new Vector3(...aperture) }; shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\nuniform float csEyeK;\nuniform vec3 csIris,csEc,csEyeA;'); };
-  m.customProgramCacheKey = () => 'eye-2';
+  m.customProgramCacheKey = () => 'eye-3';
   return m;
 }
 
@@ -460,12 +507,25 @@ export function buildHead(profile, H, quality = 'high') {
   // ears
   const ears = [];
   for (const s of [-1, 1]) {
-    const e = displace(new SphereGeometry(1, 32, 24), d => { const out = d.x * s > 0, r = Math.hypot(d.y, d.z + .1), rim = profile.sheet && out ? .016 * Math.exp(-(((r - .82) / .16) ** 2)) - .014 * Math.exp(-((r / .5) ** 2)) : 0; return new Vector3(d.x * .032 + (out ? .012 * (1 - d.y * d.y) + rim * s : 0), d.y * .125 * (1 - .3 * Math.max(0, -d.y)), d.z * .068 * (1 - .35 * Math.max(0, -d.y))); });
+    // Pinna: broad above, narrowing to the lobe; a rolled helix, the fold inside it, the bowl and the tragus.
+    const e = profile.sheet ? displace(new SphereGeometry(1, 36, 28), d => {
+      const out = d.x * s > 0, wide = .062 * (1 + .2 * d.y - .16 * Math.max(0, -d.y)), r = Math.hypot(d.y, d.z), front = sm(.1, .8, d.z);
+      const helix = Math.exp(-(((r - .86) / .12) ** 2)) * (1 - front) * sm(-.75, -.3, d.y), fold = Math.exp(-(((r - .56) / .1) ** 2)) * sm(.35, -.2, d.z) * sm(-.6, -.2, d.y);
+      const bowl = g2((d.z - .16) / .34, (d.y + .06) / .36), tragus = g2((d.z - .62) / .16, (d.y + .1) / .16);
+      const relief = out ? .02 * helix + .009 * fold - .024 * bowl + .01 * tragus : 0;
+      return new Vector3(d.x * .024 + s * relief, d.y * .102 + d.z * d.z * .004, d.z * wide - d.y * .016);
+    }) : displace(new SphereGeometry(1, 32, 24), d => { const out = d.x * s > 0, r = Math.hypot(d.y, d.z + .1), rim = profile.sheet && out ? .016 * Math.exp(-(((r - .82) / .16) ** 2)) - .014 * Math.exp(-((r / .5) ** 2)) : 0; return new Vector3(d.x * .032 + (out ? .012 * (1 - d.y * d.y) + rim * s : 0), d.y * .125 * (1 - .3 * Math.max(0, -d.y)), d.z * .068 * (1 - .35 * Math.max(0, -d.y))); });
     e.rotateY(s * -.42); e.rotateZ(s * .12);
-    e.translate(s * (.33 * P.build), -.035, -.04); ears.push(e);
+    e.translate(s * (.33 * P.build), -.035, profile.sheet ? -.02 : -.04); ears.push(e);
   }
   // neck
   const nk = (profile.sex === 'f' ? .9 : 1) * (1 + .3 * (P.fat ?? 0)) * (profile.neck ?? 1), neck = new CylinderGeometry(.215 * nk, .25 * nk, .42, 40, 6, true); neck.scale(1, 1, 1.05); neck.translate(0, -.5, -.07);
+  // Under a closed collar the head's own neck is a stub that draws in below the jaw. It is a plain cylinder riding the
+  // head bone, a little deeper than the cloth is in front, so at full width it came out through every high collar.
+  if (profile.neckCovered) {
+    const p = neck.attributes.position;
+    for (let i = 0; i < p.count; i++) { const f = 1 - .42 * sm(-.3, -.46, p.getY(i)); p.setX(i, p.getX(i) * f); p.setZ(i, (p.getZ(i) + .07) * f - .07); }
+  }
   // Almond eye apertures with continuous lid-to-cheek annuli. A complete
   // exposed sphere plus detached spherical lids made the old eyes look glued on.
   const eyes = [], lids = [], lash = [];

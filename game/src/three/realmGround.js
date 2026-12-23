@@ -9,10 +9,11 @@
 import * as THREE from 'three';
 import { BIOME_RELIEF, BIOME_RELIEF_SPAN, BIOMES, SEA_LEVEL, MARSH_LEVEL, MARSH_RADIUS, waterLevelAt, heightAt } from '@shared/terrain.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
-import { WORLD_GROUND, RELIEF_WINDOW, terrainMaterial as biomeTerrainMaterial, makeWater, waters, WIND, VU, SURF_GLSL, setWaterReflection } from './biome-ground.generated.js';
+import { WORLD_GROUND, RELIEF_WINDOW, terrainMaterial as biomeTerrainMaterial, WIND, VU, SURF_GLSL } from './biome-ground.generated.js';
 import { REALM_WORLD } from './realmAir.js';
-import { installSwell, positionSwell } from './swell.js';
 import { surfaceUniforms } from './surfaceState.js';
+import { createWaterBody } from './ground/water.js';
+import { groundLayers, GROUND_GLSL, GROUND_COLOUR, REALM_SOIL, SPAN } from './ground/ground-layers.js';
 
 /** Realm biomes in a fixed order: the index is what each terrain vertex carries to pick its world's shader settings. */
 export const REALM_ORDER = Object.freeze(Object.keys(REALM_WORLD));
@@ -62,7 +63,7 @@ export function paintGround(colour, region, x, z, h, up, lava = 0, out = { index
   const ground = grounds[region.biome];
   out.index = ground?.index ?? 0; out.kind = 0; out.painted = false;
   // Molten channels are Aetherion's: the crust beside them takes the source's glowing-crack look (kind 1.2 .. 2).
-  if (lava > .02) out.kind = 1.2 + .8 * Math.min(1, lava);
+  if (lava > .02) out.kind = 1.2 + .8 * Math.max(0, Math.min(1, lava) - .7) / .3;
   if (!ground?.painted || broken.has(ground.world)) return out;
   const paint = painterOf(ground.world);
   if (!paint) { broken.add(ground.world); return out; }
@@ -94,8 +95,10 @@ void surfAt(vec3 wp, out vec4 A, out vec4 B){
   A = vec4(s.r, s.g, 0.0, s.b); B = vec4(s.a, 0.0, 0.0, 0.0);
 }
 `;
+// Where a realm's crags (ground/cliff.js) are cut from a stone of their own, its cliffs and stacks are the same stone.
+const CLIFFS = { coast: { rock: [.74, .71, .64], rows: 0, strata: .35 } };
 const PER_REALM = `
-varying vec3 vGroundMask; flat varying float vBtRealm;
+varying vec3 vGroundMask; varying float vTrueY; flat varying float vBtRealm;
 uniform vec4 uBtRock[${N}], uBtTD[${N}]; uniform vec3 uBtTE[${N}], uBtTF[${N}], uBtGlow[${N}]; uniform vec2 uBtTB[${N}];
 #define uRock uBtRock[int(vBtRealm + 0.5)]
 #define uTD uBtTD[int(vBtRealm + 0.5)]
@@ -113,26 +116,35 @@ export function realmTerrainMaterial(quality = 'high') {
   const material = biomeTerrainMaterial({}), source = material.onBeforeCompile, low = quality === 'low';
   const rock = [], td = [], te = [], tf = [], tb = [], glow = [], colour = new THREE.Color();
   for (const biome of REALM_ORDER) {
-    const d = grounds[biome]?.detail ?? DEFAULTS;
+    const d = { ...(grounds[biome]?.detail ?? DEFAULTS), ...CLIFFS[biome] };
     colour.setRGB(d.rock[0], d.rock[1], d.rock[2], THREE.SRGBColorSpace);
-    rock.push(new THREE.Vector4(colour.r, colour.g, colour.b, d.rockLo)); td.push(new THREE.Vector4(d.bump, d.ripple, d.wet, d.rows));
-    te.push(new THREE.Vector3(d.foam, d.caustic, d.grain)); tf.push(new THREE.Vector3(d.snow, d.glow, d.strata));
+    rock.push(new THREE.Vector4(colour.r, colour.g, colour.b, d.rockLo)); td.push(new THREE.Vector4(d.bump * .4, d.ripple * .12, d.wet, d.rows)); // the noise relief only undulates; ground-layers.js carries the grain
+    te.push(new THREE.Vector3(0, d.caustic, d.grain)); tf.push(new THREE.Vector3(d.snow, d.glow, d.strata));
     tb.push(new THREE.Vector2(d.band[0] ? Math.PI * 2 / d.band[0] : 0, d.band[1])); glow.push(new THREE.Vector3(...d.glowCol));
   }
-  const uniforms = { uBtRock: { value: rock }, uBtTD: { value: td }, uBtTE: { value: te }, uBtTF: { value: tf }, uBtTB: { value: tb }, uBtGlow: { value: glow },
+  const layers = typeof document === 'undefined' ? null : groundLayers(low ? 256 : 512); if (layers) material.map = null;
+  const uniforms = { uSoilColour: { value: layers?.colour ?? null }, uSoilRelief: { value: layers?.relief ?? null }, uSoilSpan: { value: SPAN }, uSoil: { value: REALM_ORDER.map((biome) => new THREE.Vector3(...REALM_SOIL[biome])) }, uBtRock: { value: rock }, uBtTD: { value: td }, uBtTE: { value: te }, uBtTF: { value: tf }, uBtTB: { value: tb }, uBtGlow: { value: glow },
     uBtPool: { value: new THREE.Vector4(MARSH_CENTRE[0], MARSH_CENTRE[1], MARSH_RADIUS, MARSH_LEVEL - SEA_LEVEL) } };
   material.onBeforeCompile = (shader) => {
     if (low) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '');
     source(shader);
     Object.assign(shader.uniforms, surfaceUniforms, uniforms);
     // Shore effects (wet band, foam, caustics) are written against water at y = 0: the pool's level is taken off inside it.
-    shader.vertexShader = 'attribute vec3 terrainMask; attribute float btRealm; varying vec3 vGroundMask; flat varying float vBtRealm; uniform vec4 uBtPool;\n'
-      + shader.vertexShader.replace('#include <project_vertex>', `vGroundMask = terrainMask; vBtRealm = btRealm;
+    shader.vertexShader = 'attribute float turf; varying float vTurf; attribute vec3 terrainMask; attribute float btRealm; varying vec3 vGroundMask; varying float vTrueY; flat varying float vBtRealm; uniform vec4 uBtPool;\n'
+      + shader.vertexShader.replace('#include <project_vertex>', `vTurf = turf; vGroundMask = terrainMask; vBtRealm = btRealm; vTrueY = vWP.y;
         vWP.y -= uBtPool.w*step(distance(vWP.xz, uBtPool.xy), uBtPool.z);
         #include <project_vertex>`);
     let fragment = shader.fragmentShader;
     if (!fragment.includes(SURF_GLSL)) throw new Error('Biome Triad terrain shader changed: surface block not found');
-    fragment = fragment.replace(SURF_GLSL, SURFACE_BRIDGE);
+    fragment = fragment.replace(SURF_GLSL, `${SURFACE_BRIDGE}\n#define SOILS ${N}\n${quality === 'high' || quality === 'ultra' ? '' : '#define SOIL_PLAIN\n'}${GROUND_GLSL}\nfloat lavaHeat = 0.0, lavaCrust = 0.0, lavaShine = 0.0, slabbed = 0.0; vec2 slabLift = vec2(0.0);\n`);
+    // Noise read straight down from above hangs in curtains on a cliff; leaning it over makes it run across the face too.
+    const read = 'float n3 = tfbm(twp*0.045), n1 = tvn(twp*1.1), n2 = tvn(twp*5.3 + 4.1), n4 = tvn(twp*23.0);';
+    if (!fragment.includes(read)) throw new Error('Biome Triad terrain shader changed: noise block not found');
+    fragment = fragment.replace(read, `vec2 tws = twp + vTrueY * vec2(.27, .23); ${read.replaceAll('twp', 'tws')}`).replace('vec2 q0 = twp, q1 = twp + vec2(e, 0.0), q2 = twp + vec2(0.0, e);', 'vec2 q0 = tws, q1 = tws + vec2(e, 0.0), q2 = tws + vec2(0.0, e);');
+    // Ripples belong to level sand; stretched over a dune's face they turn into planks.
+    fragment = fragment.replace('(1.0 - ice)*uTD.y', '(1.0 - ice)*uTD.y*(1.0 - smoothstep(.02, .1, slope))');
+    // Ice glints are crystals, not coins: smaller cells, close by, and no brighter than snow in the sun can flash.
+    fragment = fragment.replace('floor(vWP*24.0)', 'floor(vWP*110.0)').replace('step(0.988, hgl)', 'step(0.9955, hgl)').replace('smoothstep(4.0, 30.0, length(vViewPosition))) * smoothstep(0.0', 'smoothstep(2.0, 14.0, length(vViewPosition))) * smoothstep(0.0').replace('gl * uTF.x * 2.5', 'gl * uTF.x * .9');
     const firstLine = fragment.indexOf('\n') + 1;
     fragment = fragment.slice(0, firstLine) + PER_REALM + fragment.slice(firstLine);
     shader.fragmentShader = fragment
@@ -161,17 +173,35 @@ export function realmTerrainMaterial(quality = 'high') {
             vec3 stone = mix(bed, vec3(dot(bed,vec3(.21,.72,.07))), .56);
             stone *= .69 + block*.39 + (n4-.5)*.24;
             stone *= 1.0 - joint*.65 + bevel*dot(tile,vec2(.49,-.58));
-            bed = mix(bed, stone, paving * wear);
+            stone *= mix(vec3(1.06, 1.0, .92), vec3(.93, .99, 1.05), th21(floor(course) + 5.0));
+            slabbed = paving * wear; bed = mix(bed, stone, slabbed);
+            // Worn edges turn away from the light, joints sink between them.
+            slabLift = slabbed * bevel * (mat2(.8, .6, -.6, .8) * (sign(tile) * smoothstep(.3, .5, abs(tile)))) * .9;
           }
           diffuseColor.rgb = mix(diffuseColor.rgb, bed, road*0.85*(1.0 - 0.8*sSnow)*(1.0 - sScar));
           // molten rock in Aetherion's lava channels, under the source's cracked crust
-          float molten = clamp(vGroundMask.z, 0.0, 1.0);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.055, 0.025), molten*0.85); }
+          // It lies in the bed of its channel; the banks are scorched, not molten.
+          float bank = smoothstep(0.02, 0.6, vGroundMask.z), molten = smoothstep(0.78, 0.92, vGroundMask.z + (n2 - 0.5)*0.1);
+          diffuseColor.rgb *= 1.0 - 0.45*bank;
+          if (molten > 0.0) {
+            vec2 q = twp*0.42 + vec2(tvn(twp*0.11), tvn(twp*0.11 + 7.0))*2.2 + uT.x*vec2(0.012, 0.007), cell = floor(q); float f1 = 9.0, f2 = 9.0, id = 0.0;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = cell + vec2(i, j); float r = th21(g); vec2 d = g + vec2(r, th21(g + 19.7)) - q; float l = dot(d, d); if (l < f1) { f2 = f1; f1 = l; id = r; } else if (l < f2) f2 = l; }
+            float seam = sqrt(f2) - sqrt(f1), core = smoothstep(0.88, 1.0, vGroundMask.z), far = smoothstep(60.0, 260.0, length(vViewPosition));
+            float open = smoothstep(0.2 + 0.16*core, 0.02, seam) + 0.8*step(0.8, id)*core*smoothstep(0.5, 0.2, seam + n1*0.3);
+            lavaHeat = molten * mix(clamp(open, 0.0, 1.2), 0.42, far*0.7); lavaCrust = molten;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.017, 0.016)*(0.7 + 0.6*n2), molten);
+          }
+          lavaShine = (1.0 - molten)*bank*(0.6 + 0.4*n3); }
+        ${GROUND_COLOUR}
         #include <roughnessmap_fragment>`)
+      .replace('#include <lights_physical_fragment>', `normal = normalize(normal + mat3(viewMatrix) * groundLift * .85); roughnessFactor = min(roughnessFactor, soilRough);
+        #include <lights_physical_fragment>
+        material.specularF90 = mix(material.specularF90, .3, .8);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(1.0, 0.17, 0.015)*smoothstep(0.35, 0.85, vGroundMask.z)*(0.22 + tvn(vWP.xz*0.8 + vec2(0.0, uT.x*0.05))*0.5);   // a dull red heart: the source's cracks carry the glow`);
+        // Seams run from red at their edge to yellow in the open; the plates between keep a dull heat, and the banks catch the light.
+        totalEmissiveRadiance += mix(vec3(1.0, 0.1, 0.008), vec3(1.0, 0.42, 0.06), smoothstep(0.35, 1.0, lavaHeat))*lavaHeat*(2.1 + 0.4*sin(uT.x*0.6 + vWP.x*0.2)) + vec3(0.16, 0.014, 0.002)*lavaCrust + diffuseColor.rgb*vec3(3.2, 0.62, 0.1)*lavaShine;`);
   };
-  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v2-${low ? 'low' : 'full'}`;
+  material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v5-${low ? 'low' : 'full'}`;
   material.userData.groundUniforms = uniforms;
   return material;
 }
@@ -182,83 +212,46 @@ export function realmTerrainMaterial(quality = 'high') {
  * Reflections (three.js Water, a second render of the scene) run on high quality only, and only while open water is
  * within reach of the viewer; low and medium use the source's own cheap path (scrolling normal map, no extra pass).
  */
-export function createRealmWater(ctx, { seaSize = 12000 } = {}) {
-  const quality = ctx.quality?.name ?? 'high', headless = typeof document === 'undefined';
+// Waves only break where there is a sea to raise them; a tarn just laps at its bank.
+const SURF = { coast: 1, cliffs: 1, industrial: .5 };
+export function createRealmWater(ctx, { atlas = null, hidden = [] } = {}) {
   const group = new THREE.Group(); group.name = 'Realm water';
-  const made = [], waveTime = { value: 0 }, skyLight = { value: 1 };
-  function body(look, size, y, x = 0, z = 0, circle = 0) {
-    const place = (mesh) => { installSwell(mesh, !!circle, quality === 'low', waveTime, skyLight); mesh.position.y = y; mesh.renderOrder = 1; group.add(mesh); return mesh; };
-    if (headless) { // no canvas to paint the normal map on (tests, server): plain water of the same colour
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ color: look.color, roughness: .06, metalness: .1, transparent: true, opacity: look.alpha }));
-      mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, 0, z); mesh.userData.cheap = true; mesh.userData.plain = true;
-      return { cheap: place(mesh), mirror: null };
-    }
-    setWaterReflection(0);
-    const cheap = place(makeWater({ size, color: look.color, distortion: look.distortion, scale: look.scale, alpha: Math.min(look.alpha, .96), cx: x, cz: z }));
-    let mirror = null;
-    if (quality === 'high' || quality === 'ultra') { setWaterReflection(512); mirror = place(makeWater({ size, color: look.color, distortion: look.distortion, scale: look.scale, alpha: look.alpha, cx: x, cz: z })); mirror.visible = false; setWaterReflection(0); }
-    return { cheap, mirror };
-  }
-  const coast = realmWaterLook('coast'), marshLook = realmWaterLook('marsh');
-  const sea = body(coast, seaSize, SEA_LEVEL), pool = body(marshLook, MARSH_RADIUS * 2, MARSH_LEVEL, MARSH_CENTRE[0], MARSH_CENTRE[1], MARSH_RADIUS);
-  made.push(sea, pool);
-  ctx.scene.add(group);
+  const colour = (v = 0) => ({ value: new THREE.Color(v, v, v) });
+  const shared = { uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunColour: colour(1), uZenith: colour(.4), uHorizon: colour(.6), uFog: colour(.6), uFogDensity: { value: .0018 } };
+  const hide = () => [group, ...hidden];
+  const sea = createWaterBody(ctx, { pool: false, level: SEA_LEVEL, atlas, shared, hide }), pool = createWaterBody(ctx, { pool: true, level: MARSH_LEVEL, atlas, shared, hide });
+  group.add(sea.mesh, pool.mesh); ctx.scene.add(group);
   // The sea's look follows the viewer from realm to realm.
-  const looks = Object.fromEntries(REALM_ORDER.map((biome) => [biome, realmWaterLook(biome) ?? coast]));
-  const current = { color: new THREE.Color(coast.color), distortion: coast.distortion, scale: coast.scale, alpha: coast.alpha }, target = new THREE.Color();
-  const sunDirection = new THREE.Vector3(0, 1, 0), sunColour = new THREE.Color(1, 1, 1);
+  const coast = realmWaterLook('coast'), looks = Object.fromEntries(REALM_ORDER.map((biome) => [biome, realmWaterLook(biome) ?? coast]));
+  const current = { color: new THREE.Color(coast.color), distortion: coast.distortion, surf: 1 }; let settled = false; const target = new THREE.Color(), marshColour = new THREE.Color(realmWaterLook('marsh').color);
   let probe = 0, seaNear = true, poolNear = false;
   function openWaterNear(x, z) {
     if (heightAt(x, z) < SEA_LEVEL && waterLevelAt(x, z) === SEA_LEVEL) return true;
-    for (const radius of [30, 90, 180, 300]) for (let k = 0; k < 8; k++) {
+    for (const radius of [30, 90, 180, 300, 480]) for (let k = 0; k < 8; k++) {
       const a = k / 8 * Math.PI * 2 + radius, px = x + Math.cos(a) * radius, pz = z + Math.sin(a) * radius;
       if (heightAt(px, pz) < SEA_LEVEL && waterLevelAt(px, pz) === SEA_LEVEL) return true;
     }
     return false;
   }
-  function apply(pair, look) {
-    const cheap = pair.cheap.material;
-    cheap.color.copy(look.color); cheap.opacity = Math.min(look.alpha, .48);
-    if (cheap.normalScale) cheap.normalScale.setScalar(.35 * look.distortion / 2.5);
-    if (pair.mirror) { const u = pair.mirror.material.uniforms; u.waterColor.value.copy(look.color); u.distortionScale.value = look.distortion; u.size.value = look.scale; u.alpha.value = cheap.opacity; }
-  }
   function update(dt, biome, viewer) {
-    const look = looks[biome] ?? coast, k = 1 - Math.exp(-dt * 1.2);
-    current.color.lerp(target.set(look.color), k); current.distortion += (look.distortion - current.distortion) * k; current.scale += (look.scale - current.scale) * k; current.alpha += (look.alpha - current.alpha) * k;
-    apply(sea, current);
-    const sun = ctx.render?.sun;
-    if (sun) { sunDirection.copy(sun.position).sub(sun.target?.position ?? group.position).normalize(); sunColour.copy(sun.color).multiplyScalar(Math.min(1, sun.intensity / 2.5)); }
-    skyLight.value = THREE.MathUtils.clamp((ctx.render?.hemi?.intensity ?? .9) * 1.25, .36, 1.2);
-    if (sea.mirror && viewer && (probe -= dt) <= 0) { probe = .5; seaNear = openWaterNear(viewer.x, viewer.z); poolNear = Math.hypot(viewer.x - MARSH_CENTRE[0], viewer.z - MARSH_CENTRE[1]) < MARSH_RADIUS + 300; }
-    // Never render one mirror inside another while crossing the marsh boundary.
-    if (sea.mirror) {
-      sea.mirror.visible = seaNear && !poolNear;
-      sea.cheap.visible = !sea.mirror.visible;
-      pool.mirror.visible = poolNear;
-      pool.cheap.visible = !poolNear;
-    }
-    waveTime.value = ctx.clock?.time ?? waveTime.value + dt;
-    for (const pair of made) {
-      const poolBody = pair === pool;
-      const nearby = !poolBody || !viewer || Math.hypot(viewer.x - MARSH_CENTRE[0], viewer.z - MARSH_CENTRE[1]) < MARSH_RADIUS * 2;
-      for (const w of [pair.cheap, pair.mirror]) {
-        if (!w) continue;
-        positionSwell(w, nearby ? viewer?.x ?? 0 : MARSH_CENTRE[0], nearby ? viewer?.z ?? 0 : MARSH_CENTRE[1], waveTime.value);
-        if (w.userData.cheap) continue;
-        const wu = w.material.uniforms;
-        wu.time.value += dt * .6; wu.sunDirection.value.copy(sunDirection); wu.sunColor.value.copy(sunColour);
-      }
-    }
+    const look = looks[biome] ?? coast, k = settled ? 1 - Math.exp(-dt * 1.2) : 1; settled = true;
+    current.color.lerp(target.set(look.color), k); current.distortion += (look.distortion - current.distortion) * k;
+    current.surf += ((SURF[biome] ?? 0) - current.surf) * k;
+    shared.uTime.value = ctx.clock?.time ?? shared.uTime.value + dt;
+    const { sun, hemi } = ctx.render ?? {}, fog = ctx.scene.fog;
+    if (sun) { shared.uSun.value.copy(sun.position).sub(sun.target?.position ?? group.position).normalize(); shared.uSunColour.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); }
+    if (fog) { shared.uFog.value.copy(fog.color); shared.uHorizon.value.copy(fog.color); shared.uFogDensity.value = fog.density ?? .0018; }
+    if (hemi) shared.uZenith.value.copy(hemi.color).multiplyScalar(hemi.intensity * .42);
+    if (sea.material.uniforms) { sea.material.uniforms.uDeep.value.copy(current.color).multiplyScalar(.8); sea.material.uniforms.uSurf.value = current.surf; sea.material.uniforms.uChop.value = .05 + .014 * current.distortion; pool.material.uniforms.uDeep.value.copy(marshColour).multiplyScalar(1.6); }
+    if (!viewer) return;
+    if ((probe -= dt) <= 0) { probe = .5; poolNear = Math.hypot(viewer.x - MARSH_CENTRE[0], viewer.z - MARSH_CENTRE[1]) < MARSH_RADIUS + 300; seaNear = openWaterNear(viewer.x, viewer.z); }
+    // A sheet that nobody can see still costs a reflection of the whole scene. Out of reach, neither is drawn close up;
+    // near the marsh only the pool keeps its mirror.
+    pool.mesh.visible = poolNear; sea.mesh.visible = seaNear || (ctx.camera?.position.y ?? 0) > 60;
+    const eye = ctx.camera?.position ?? viewer; sea.place(eye.x, eye.z); pool.place(eye.x, eye.z);
   }
-  function dispose() {
-    ctx.scene.remove(group);
-    for (const pair of made) for (const mesh of [pair.cheap, pair.mirror]) {
-      if (!mesh) continue;
-      const at = waters.indexOf(mesh); if (at >= 0) waters.splice(at, 1);
-      mesh.geometry.dispose(); mesh.material.normalMap?.dispose?.(); mesh.material.uniforms?.mirrorSampler?.value?.dispose?.(); mesh.material.dispose();
-    }
-  }
-  return { group, sea, pool, update, dispose, stats: () => ({ reflective: Boolean(sea.mirror?.visible || pool.mirror?.visible), look: { ...current, color: current.color.getHexString() } }) };
+  function dispose() { ctx.scene.remove(group); sea.dispose(); pool.dispose(); }
+  return { group, sea, pool, update, dispose, stats: () => ({ reflective: Boolean((sea.mirror && sea.mesh.visible) || (pool.mirror && pool.mesh.visible)), look: { ...current, color: current.color.getHexString() } }) };
 }
 
 const sunView = new THREE.Vector3(), ORIGIN = new THREE.Vector3();

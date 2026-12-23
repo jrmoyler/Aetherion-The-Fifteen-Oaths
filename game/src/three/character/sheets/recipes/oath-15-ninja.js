@@ -1,6 +1,7 @@
 // 15 NINJA - TECH & FORCE - Impulse Foundry. Read from assets/references/reference-063 (burnt orange ceramic plate,
 // graphite cloth, brushed steel; attachments: hip hose coupling, knee actuator).
 import { C } from '../builders-c.js';
+import { X } from '../builders-x.js';
 
 const strapOver = (s) => ({ use: 'strap', color: 'webbing', closed: false, width: .03, n: 36, anchor: { at: .16, size: .016, color: 'steel' }, path: [
   { th: s * 34, y: 'belt', dy: .05, off: .028 }, { th: s * 36, y: 'chest', dy: 0, off: .028 }, { th: s * 44, y: 'armpit', dy: .03, off: .024 }, { th: s * 66, y: 'shoulder', dy: .012, off: .022 },
@@ -36,13 +37,13 @@ export default {
     cloth: '#2f2e2f', graphite: '#2f2e2f', graphiteLight: '#434244', graphiteDark: '#1f1f21', orange: '#c2571f', orangeDark: '#8e3f17', steel: '#9d9a94', steelDark: '#5c5a57', cyan: '#1fb8d6', white: '#f4f8fa',
     webbing: '#3a3632', leather: '#3a3632', leatherDark: '#262423', iron: '#9d9a94', rubber: '#1b1b1c', boot: '#2a2929', sole: '#1c1c1d', glove: '#1d1d1e', hair: '#15110f', plate: '#18181a',
   },
-  build: { width: 1.08, depth: 1.06, bust: .024, waist: .96, hips: 1.12, arm: 1.18, leg: 1.16, shoulder: 1.04 },
+  build: { width: 1.08, depth: 1.06, bust: .034, waist: .86, hips: 1.2, arm: 1.18, leg: 1.16, shoulder: 1.04 },
   keep: ['weapon'],
-  builders: C,
+  builders: { ...C, ...X },
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'skinLimb', limb: 'arm', from: -.15, to: 1.16 },
-    { use: 'c:kit', name: 'skinLimb', side: 'both', on: { bone: 'upperarm.L' }, parts: [{ s: 'ball', d: [.069, .066, .069, 14, 9], c: 'skin', m: 'skin' }] },
+    { use: 'x.physique', part: 'arm', from: -.2, to: 1.16, power: 1.15, dense: 1.15 },
+    { use: 'binding', color: 'graphite' },
     // Sleeveless graphite suit zipped to a high collar; webbing harness; burnt orange ceramic over chest and spine.
     { use: 'shirt', color: 'graphite', sleeve: 0, collar: 'neck', off: .007 },
     { use: 'c:collar', color: 'graphite', gap: 0, height: .07, flare: -.016, off: .005, thick: .004 },
@@ -72,7 +73,7 @@ export default {
     pouch,
     { use: 'c:kit', name: 'kneepad', side: 'both', on: { limb: 'leg', t: 1.0, phi: 0, off: .04 }, parts: [{ s: 'rbox', d: [.044, .05, .01, .008], c: 'graphiteDark', m: 'leather' }, { s: 'rbox', d: [.03, .014, .006, .003], at: [0, -.03, .008], c: 'graphiteLight', m: 'leather' }] },
     ...knee,
-    { use: 'boots', top: 1.62, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'orange', heelPlate: 'orange', cuff: 'orangeDark', plateMat: 'ceramic', soleHeight: .046, bulk: 1.14 },
+    { use: 'boots', toe: 'square', top: 1.62, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'orange', heelPlate: 'orange', cuff: 'orangeDark', plateMat: 'ceramic', soleHeight: .046, bulk: 1.14 },
     // Faceplate with a lit chevron, ear couplings, and locks gathered on the crown above cropped sides.
     { use: 'c:headShell', name: 'faceplate', phi: [-92, 92], top: [[-92, .1], [-40, .2], [0, .23], [40, .2], [92, .1]], bottom: [[-92, -.3], [-50, -.44], [0, -.499], [50, -.44], [92, -.3]], off: .04, color: 'plate', mat: 'lacquer', rim: 'graphiteLight', rimMat: 'steel', n: [26, 16] },
     { use: 'c:kit', name: 'faceplate', on: { head: [0, .02, .455] }, parts: [

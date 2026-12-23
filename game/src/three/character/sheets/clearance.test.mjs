@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { foldTexture, foldTiles, GRADIENT, PERIOD, sampleFold } from './fold-chart.js';
 import { RECIPES } from './recipes/index.js';
 import { buildCostume } from './costume.js';
 import { costumeDepthMaterial, costumeMaterial } from './material.js';
@@ -29,7 +30,7 @@ function pose(geometry, mats, each) {
   for (let i = 0; i < position.count; i++) {
     blend.elements.fill(0); for (let k = 0; k < 4; k++) { const w = skinWeight.getComponent(i, k); if (w) { const E = mats[skinIndex.getComponent(i, k)].elements; for (let x = 0; x < 16; x++) blend.elements[x] += E[x] * w; } }
     p.fromBufferAttribute(position, i).applyMatrix4(blend); q.copy(p);
-    settle(p, blend, posed, hg.array.subarray(i * 4, i * 4 + 4), sv.array.subarray(i * 3, i * 3 + 3), motion);
+    settle(p, blend, posed, hg.array.subarray(i * 4, i * 4 + 4), sv.array.subarray(i * 3, i * 3 + 3), motion, undefined, position.getY(i));
     each(i, q, p, posed, motion);
   }
 }
@@ -84,5 +85,23 @@ test('fold weights reach cloth and soft leather only: skin, hair, metal and ston
   assert.ok(cloth > 50000, `only ${cloth} cloth vertices carry folds`);
   const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <skinning_vertex>\n', fragmentShader: '#include <common>\n#include <metalnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>\n' };
   costumeMaterial().onBeforeCompile(shader);
-  assert.ok(shader.vertexShader.includes('vFd = fd') && shader.fragmentShader.includes('vFf.x * ring'));
+  assert.ok(shader.vertexShader.includes('vFd = fd') && shader.fragmentShader.includes('textureGrad(foldGradient') && shader.fragmentShader.includes('fdBend(-vViewPosition'));
+  assert.ok(shader.uniforms.foldGradient?.value.isTexture && shader.uniforms.foldHeightMap?.value.isTexture, 'the drapery chart is bound');
+});
+
+test('the drapery chart repeats without a seam and its lit gradient is the slope of the displaced height', () => {
+  for (const tile of Object.values(foldTiles())) {
+    let peak = 0;
+    for (let i = 0; i < 40; i++) {
+      const u = i / 40, y = i * .0171;
+      assert.ok(Math.abs(sampleFold(tile, u, y) - sampleFold(tile, u + 1, y + PERIOD)) < 1e-5, 'periodic both ways');
+      peak = Math.max(peak, Math.abs(sampleFold(tile, u, y)));
+    }
+    assert.ok(peak > .1 && peak < 1.2, `folds stand ${peak}`);
+  }
+  const { data, width: w } = foldTexture().image, tile = foldTiles().long;
+  for (let i = 5; i < w - 5; i += 9) {
+    const j = 60, lit = (data[(j * w + i) * 4] / 255 * 2 - 1) * GRADIENT, slope = (tile[j * w + i + 1] - tile[j * w + i - 1]) * w / 2;
+    assert.ok(Math.abs(lit - Math.max(-GRADIENT, Math.min(GRADIENT, slope))) < GRADIENT / 100, `texel ${i}: ${lit} against ${slope}`);
+  }
 });

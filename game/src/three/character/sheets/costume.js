@@ -6,7 +6,7 @@ import { Bag, rng } from './kernel.js';
 import { makeForm } from './form.js';
 import { BUILDERS } from './builders.js';
 import { finishMotion, motionAttributes } from './clearance.js';
-import { foldAttributes, setFoldAttributes } from './folds.js';
+import { drapeCloth, foldAttributes, setFoldAttributes } from './folds.js';
 
 const DENSITY = { low: .6, medium: .8, high: 1 };
 /** Builders whose sleeves are loose cloth: what they emit on the forearm hangs toward the ground (clearance.js). */
@@ -35,11 +35,12 @@ export function buildCostume(recipe, rig, quality = 'high', builders = BUILDERS)
   const all = recipe.builders ? { ...builders, ...recipe.builders } : builders;
   for (const { use, ...params } of recipe.parts) {
     const build = all[use]; if (!build) throw new Error(`recipe ${recipe.id}: unknown builder "${use}"`);
-    bag.part = use; bag.loose = LOOSE.test(use); build(context, params);
+    bag.part = use; bag.piece++; bag.partOf[bag.piece] = use; bag.loose = LOOSE.test(use); build(context, params);
   }
   // Hanging cloth and loose sleeves learn how to give way to the body in motion (see clearance.js).
+  // Cloth learns where it rucks and where it falls in folds, and the large folds are modelled (see folds.js).
+  const folds = foldAttributes(bag, form); drapeCloth(bag, folds, recipe.drape ?? 1);
   const geometry = bag.geometry(), motion = finishMotion(bag, form); motionAttributes(geometry, motion);
-  // Cloth learns where it rucks and where it falls in folds (see folds.js).
-  setFoldAttributes(geometry, foldAttributes(bag, form));
+  setFoldAttributes(geometry, folds);
   return { geometry, triangles: bag.triangles, parts: bag.parts, form, hanging: motion.hanging, loose: motion.loose };
 }

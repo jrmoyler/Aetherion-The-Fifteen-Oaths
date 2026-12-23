@@ -9,12 +9,15 @@ import { attachWeapon } from './actor-weapons.js';
 import { GAIT_SPEED, groundClip, isForwardGait } from './character/locomotion.js';
 import { waterClips } from './character/water-motion.js';
 import { prepareCombatClips } from './combat-clips.js';
+import { repairAuthored } from './character/authored-repairs.js';
 import { applyGroom } from './character/groom.js';
+import { freeRobe } from './character/baked-robe.js';
 import { sheetRecipe, wearSheet } from './character/sheets/wear.js';
+import { loadPerformances } from './performances.js';
 const cache = new Map();
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 export function loadModel(url) {
-  if (!cache.has(url)) cache.set(url, loader.loadAsync(url).catch(error => { cache.delete(url); throw error; }));
+  if (!cache.has(url)) cache.set(url, (/\/characters\//.test(url) ? Promise.all([loader.loadAsync(url), loadPerformances()]).then(([gltf]) => gltf) : loader.loadAsync(url)).catch(error => { cache.delete(url); throw error; }));
   return cache.get(url);
 }
 export class AssetLibrary {
@@ -188,7 +191,7 @@ export class BodyFactory {
     // A complete replacement owns its face, hair, costume and PBR materials.
     // Read the exported scene extras explicitly: mesh count/names cannot tell
     // a reconstruction apart from the legacy procedural forge assets.
-    if (gltf.scene.userData?.aetherion?.presentation === 'authored-v1') return body;
+    if (gltf.scene.userData?.aetherion?.presentation === 'authored-v1') { repairAuthored(gltf.scene, `${desc.oath}-${desc.cls}`); freeRobe(body); return body; }
     equipArmor(body, desc); attachWeapon(body, desc);
     // Heroes with a sheet recipe wear a code-built costume in place of the baked one (see character/sheets).
     const sheet = sheetRecipe(desc);

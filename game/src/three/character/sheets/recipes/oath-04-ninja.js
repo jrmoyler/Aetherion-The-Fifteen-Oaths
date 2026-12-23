@@ -32,28 +32,26 @@ export default {
     { use: 'a/lines', on: 'trunk', both: true, paths: [[[10, 'base-.02'], [30, 'chest'], [12, 'waist'], [22, 'belt-.03'], [44, 'hip-.02']], [[34, 'shoulder-.03'], [52, 'chest+.02'], [58, 'ribs']]], color: 'brass', mat: 'brass', width: .003, thick: .0014, off: .006, name: 'piping' },
     { use: 'a/lines', on: 'leg', paths: [[[20, .06], [8, .5], [26, .86]], [[20, 1.22], [-6, 1.5], [8, 1.86]], [[180, .1], [172, .5], [180, .86]]], color: 'brass', mat: 'brass', width: .003, thick: .0014, off: .006, name: 'piping' },
     { use: 'a/lines', on: 'arm', paths: [[[10, .14], [-4, .5], [12, .9]], [[150, 1.06], [170, 1.5], [158, 1.9]]], color: 'brass', mat: 'brass', width: .003, thick: .0014, off: .006, name: 'piping' },
-    { use: 'b.neck', color: 'suitDark', mat: 'cloth', off: .005 },
-    { use: 'a/collar', color: 'suitDark', height: .085, flare: .004, off: .009 },
+    { use: 'b.neck', color: 'suitDark', mat: 'cloth', off: .014 },
+    { use: 'a/collar', color: 'suitDark', height: .125, flare: .012, off: .009 },
     { use: 'a/helm', color: 'suit', visor: 'visor', trim: 'brass', crest: null, under: 'green', band: 'brass' },
-    // Layered shell crest (head units): a broad bill plate swept from the crown out over the visor to a point, a
-    // cheek plate down each side swept back to a tail, a rear plate kicked up behind the crown, and the sea-green
-    // fin standing between them.
-    { use: 'p.shell', name: 'crest', on: { head: true }, color: 'nacre', dark: 'nacreWarm', mat: 'nacre', edge: 'brass', edgeMat: 'brass', thick: .03, plates: [
-      { spine: [[0, .5, -.5], [0, .68, -.12], [0, .66, .3], [0, .5, .66], [0, .34, .92]], width: [[0, .2], [.25, .5], [.55, .56], [.8, .36], [1, .02]], cup: .42, ribs: 5, ribDepth: .03, ridge: .05, nu: 8, nv: 16 },
-      { spine: [[0, .66, -.1], [0, .62, -.6], [0, .74, -1.08]], width: [[0, .4], [.5, .36], [1, .02]], cup: .5, ribs: 3, ribDepth: .025, ridge: .04 },
-      { spine: [[0, .7, -.42], [0, .8, -.05], [0, .76, .3], [0, .66, .58]], width: [[0, .14], [.35, .34], [.7, .28], [1, .02]], cup: .4, ribs: 3, ribDepth: .025, ridge: .04 },
+    // Shell crest (head units), as drawn: one blade over the crown, its front a beak above the visor and its back kicked
+    // up to a point clear of the skull; one crescent each side from the same beak, along the brow and down behind the
+    // jaw; the sea-green cap shows between them.
+    { use: 'p.shell', name: 'crest', on: { head: true }, color: 'nacre', dark: 'nacreWarm', mat: 'nacre', edge: 'brass', edgeMat: 'brass', thick: .028, plates: [
+      { spine: [[0, .98, -.86], [0, .87, -.46], [0, .8, -.05], [0, .68, .4], [0, .47, .76], [0, .26, 1.02]], width: [[0, .01], [.2, .15], [.5, .3], [.75, .24], [1, .01]], cup: .5, ribs: 3, ribDepth: .016, ridge: .06, nu: 8, nv: 18 },
     ] },
-    { use: 'p.shell', name: 'crest', on: { head: true }, side: 'both', color: 'nacre', dark: 'nacreWarm', mat: 'nacre', edge: 'brass', edgeMat: 'brass', thick: .03, plates: [
-      { spine: [[.5, .34, .42], [.6, .2, .05], [.58, .1, -.4], [.46, .16, -.86]], across: [0, 1, 0], width: [[0, .1], [.3, .26], [.65, .24], [1, .02]], cup: .3, ribs: 3, ribDepth: .025 },
+    { use: 'p.shell', name: 'crest', on: { head: true }, side: 'both', color: 'nacre', dark: 'nacreWarm', mat: 'nacre', edge: 'brass', edgeMat: 'brass', thick: .028, plates: [
+      { spine: [[.0, .27, .98], [.3, .4, .7], [.53, .36, .26], [.61, .14, -.14], [.55, -.2, -.36], [.42, -.46, -.3]], across: [0, .72, -.7], width: [[0, .01], [.2, .13], [.5, .22], [.78, .17], [1, .02]], cup: .3, ribs: 3, ribDepth: .014, nu: 6, nv: 18 },
     ] },
-    { use: 'p.shell', name: 'crest', on: { head: true }, color: 'green', dark: 'greenDark', mat: 'nacre', thick: .02, plates: [
-      { spine: [[0, .7, .2], [0, .84, -.3], [0, .78, -.9]], across: [0, 1, 0], width: [[0, .02], [.4, .13], [.8, .1], [1, .01]], cup: 0 },
+    { use: 'p.shell', name: 'crest', on: { head: true }, color: 'green', dark: 'greenDark', mat: 'nacre', edge: 'brass', edgeMat: 'brass', thick: .02, plates: [
+      { spine: [[0, .3, -.94], [0, .56, -.66], [0, .7, -.3], [0, .7, .1]], width: [[0, .01], [.4, .26], [1, .34]], cup: .42, nu: 6, nv: 9 },
     ] },
     // Layered shell pauldron on the right shoulder, hung on a brass boss and a strap across the chest.
     { use: 'strap', color: 'leather', width: .018, thick: .004, anchor: { at: .2, size: .012, color: 'brass' }, path: [
       { th: -50, y: 'shoulder', dy: -.03, off: .013 }, { th: 24, y: 'ribs', dy: .02, off: .014 }, { th: 92, y: 'waist', dy: .01, off: .014 },
       { th: 168, y: 'ribs', dy: .0, off: .014 }, { th: 228, y: 'shoulder', dy: -.03, off: .013 }, { th: 270, y: 'shoulder', dy: .004, off: .014 } ] },
-    { use: 'p.scallops', side: 'R', tiers: 3, size: [.15, .1, .145], shift: [.005, .035, 0], step: .046, out: .028, ribs: 7, ribDepth: .014, scallop: .09, flare: .03, color: 'nacre', dark: 'nacreWarm', mat: 'nacre', rim: 'brass', rimMat: 'brass' },
+    { use: 'p.scallops', side: 'R', tiers: 3, size: [.108, .074, .112], shift: [-.004, .022, 0], step: .05, out: .01, ribs: 7, ribDepth: .008, scallop: .12, flare: .012, hold: .3, color: 'nacre', dark: 'nacreWarm', mat: 'nacre', rim: 'brass', rimMat: 'brass' },
     { use: 'x.shards', at: -62, arc: 30, from: ['shoulder', .03], to: ['armpit', .01], rows: 2, cols: 2, off: .014, thick: .007, lift: .02, jitter: .2, round: .92, overlap: .7, ridge: .01, color: 'nacre', dark: 'nacreWarm', mat: 'nacre', rim: 'brass', rimMat: 'brass', seed: 9 },
     { use: 'b.studs', on: 'trunk', at: [[['chest', .03], 2]], r: .02, height: .008, off: .016, color: 'brass', mat: 'brass', rim: 'brass', rimMat: 'brass' },
     { use: 'strap', color: 'leather', width: .018, thick: .004, path: [
@@ -82,7 +80,7 @@ export default {
       { spine: [[-.03, .0, -.01], [-.04, .08, .02], [-.05, .16, .06], [-.055, .21, .11]], width: [[0, .034], [.35, .046], [1, .004]], cup: .45, ridge: .008, color: 'green', dark: 'greenDark', mat: 'nacre' },
       { spine: [[.03, .0, -.01], [.04, .07, .015], [.05, .13, .05], [.055, .17, .09]], width: [[0, .03], [.35, .04], [1, .004]], cup: .45, color: 'greenDark', dark: 'greenDark', mat: 'nacre', edge: null } ] },
     { use: 'band', limb: 'leg', at: 1.84, width: .022, off: .008, thick: .005, color: 'brass', mat: 'iron' },
-    { use: 'boots', color: 'boot', sole: 'sole', top: 1.9, toeCap: 'brass', heelPlate: 'brass', plateMat: 'iron', straps: 1, strapColor: 'leather', buckle: 'brass', soleHeight: .03 },
+    { use: 'boots', toe: 'point', color: 'boot', sole: 'sole', top: 1.9, toeCap: 'brass', heelPlate: 'brass', plateMat: 'iron', straps: 1, strapColor: 'leather', buckle: 'brass', soleHeight: .03 },
     { use: 'gloveCuff', color: 'glove', from: 1.92, to: 2.05, off: .004 },
     { use: 'hands', glove: 'glove', scale: .95 },
   ],

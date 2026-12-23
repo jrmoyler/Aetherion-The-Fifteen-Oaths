@@ -95,7 +95,7 @@ export function createMapOverlays(env) {
     const half = env.worldHalf ?? E;
     const s = xf.size / (half * 2);
     const X = (x) => xf.x0 + (x + half) * s, Y = (z) => xf.y0 + (half - z) * s;
-    g.font = '600 11px var(--sans), sans-serif'; g.textAlign = 'center';
+    g.font = `600 12px ${getComputedStyle(document.documentElement).getPropertyValue('--sans') || 'sans-serif'}`; g.textAlign = 'center';
     for (const z of s0.warZones ?? []) {
       g.strokeStyle = `${WAR}.9)`; g.fillStyle = `${WAR}.14)`; g.lineWidth = 1.5; g.setLineDash([5, 4]);
       g.beginPath(); g.arc(X(z.x), Y(z.z), Math.max(6, z.r * s), 0, Math.PI * 2); g.fill(); g.stroke(); g.setLineDash([]);

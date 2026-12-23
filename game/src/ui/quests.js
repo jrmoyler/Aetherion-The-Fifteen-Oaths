@@ -85,7 +85,12 @@ export function createQuests(ui) {
       record.replaceChildren(art, h('small', { class: 'ae-story-objective__chapter' }, entry.kicker),
         h('h3', null, entry.title), h('p', null, entry.body));
     }
+    const realm = OATH_BY_ID[oath || gs.character?.oath], banner = h('div', { class: 'ae-journal__banner', 'aria-hidden': 'true' });
+    banner.style.backgroundImage = `url("${new URL(`./ui/realm/${(realm?.id ?? 'oath-09').slice(5)}.webp`, document.baseURI).href}")`;
+    const pips = tracked?.storyTotal ? h('div', { class: 'ae-journal__pips', role: 'img', 'aria-label': `Step ${tracked.storyStep} of ${tracked.storyTotal}` },
+      Array.from({ length: tracked.storyTotal }, (_, i) => h('i', { class: i + 1 < tracked.storyStep ? 'is-done' : i + 1 === tracked.storyStep ? 'is-now' : '' }))) : null;
     journalObjective.replaceChildren(...[
+      banner, pips,
       h('small', { class: 'ae-story-objective__chapter' }, tracked?.chapter ? `${tracked.chapter} · ${tracked.storyStep} of ${tracked.storyTotal}` : 'Current objective'),
       h('h3', null, tracked?.objective || tracked?.waypoint?.label || tracked?.title || 'Explore the realms'),
       tracked?.text ? h('p', null, tracked.text) : campaignComplete

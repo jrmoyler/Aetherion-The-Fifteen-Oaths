@@ -49,7 +49,7 @@ export default {
   builders: C,
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'neck' },
+    { use: 'neck', color: 'graphite' },
     { use: 'shirt', color: 'graphite', sleeve: 1.16, flare: .014, off: .013, cap: .02, slack: .004 },
     // Layered shoulder caps and the sleeve's hem, piped in orange.
     { use: 'c:bellSleeve', name: 'shoulder', color: 'graphite', trim: 'orange', trimWidth: .006, from: -.13, to: .34, wide: .024, drop: 0, off: .024, power: 1 },
@@ -75,7 +75,7 @@ export default {
     gauntlet,
     { use: 'gloveCuff', from: 1.9, to: 2.06, color: 'steelDark', off: .012 },
     { use: 'hands', glove: 'steelDark', knuckles: 'steel', scale: 1.12 },
-    { use: 'boots', top: 1.56, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'graphiteLight', heelPlate: 'orangeDark', cuff: 'orangeDark', plateMat: 'ceramic', soleHeight: .044, bulk: 1.14 },
-    { use: 'hair', style: 'coils', top: .035, curl: .024, fade: { to: .05, from: .22, min: .35 }, fringe: .35, count: 300, beard: { style: 'goatee', length: .035, moustache: .04, width: .1, coat: false, count: 150 } },
+    { use: 'boots', toe: 'square', top: 1.56, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'graphiteLight', heelPlate: 'orangeDark', cuff: 'orangeDark', plateMat: 'ceramic', soleHeight: .044, bulk: 1.14 },
+    { use: 'hair', style: 'coils', top: .06, curl: .034, fade: { to: .05, from: .22, min: .35 }, fringe: .35, count: 300, beard: { style: 'goatee', length: .035, moustache: .04, width: .1, count: 150 } },
   ],
 };

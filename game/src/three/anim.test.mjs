@@ -418,3 +418,11 @@ test('local animation deduplicates only matching predicted casts on the gameplay
   assert.ok(!actor.predictedCast(event));
   animator.dispose();
 });
+
+test('the ground cast drops over several frames, and still lands its spell on time', async () => {
+  const { prepareCombatClips, COMBAT_TIMING } = await import('./combat-clips.js');
+  const clip = new AnimationClip('cast_aoe', 1, [new VectorKeyframeTrack('hips.position', [0, .31, .39, .46, 1], new Array(15).fill(0))]);
+  const [cast] = prepareCombatClips([clip]), [, raised, contact, down, end] = cast.tracks[0].times;
+  assert.ok(Math.abs(contact - COMBAT_TIMING.cast_aoe.contact) < 1e-5);
+  assert.ok(down - raised > .2, 'at least six frames at 30 fps'); assert.ok(Math.abs(end - COMBAT_TIMING.cast_aoe.duration) < 1e-5);
+});

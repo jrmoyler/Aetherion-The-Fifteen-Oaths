@@ -1,6 +1,6 @@
 // Uses Three.js r180 HDR passes and the original Ability Matrix refraction shader.
 // Scene depth is packed exactly as the source soft-particle shaders expect.
-import { Color, HalfFloatType, MeshDepthMaterial, RGBADepthPacking, Vector2, WebGLRenderTarget } from 'three';
+import { Color, DepthTexture, HalfFloatType, UnsignedIntType, MeshDepthMaterial, RGBADepthPacking, Vector2, WebGLRenderTarget } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -24,6 +24,23 @@ function capBloomInput(bloom, ceiling) {
     .replace('uniform float smoothWidth;', 'uniform float smoothWidth;\nuniform float bloomCeiling;')
     .replace('gl_FragColor = mix( outputColor, texel, alpha );', 'texel.rgb = max( texel.rgb, vec3( 0.0 ) ) * min( 1.0, bloomCeiling / max( v, 1e-4 ) );\n\t\t\tgl_FragColor = mix( outputColor, texel, alpha );');
   m.needsUpdate = true;
+}
+
+// The filmic curve bleaches any colour far over white: a stack of additive fire or lightning became one white blob.
+// Highlights are first rolled off by their strongest channel, all three together, so the core stays the spell's colour.
+export const HIGHLIGHT_KNEE = 0.95, HIGHLIGHT_LIMIT = 1.8;
+export function keepHighlightHue(output) {
+  output.material.fragmentShader = output.material.fragmentShader.replace('gl_FragColor = texture2D( tDiffuse, vUv );',
+    `gl_FragColor = texture2D( tDiffuse, vUv );
+			float peak = max( gl_FragColor.r, max( gl_FragColor.g, gl_FragColor.b ) );
+			if ( peak > ${HIGHLIGHT_KNEE} ) {
+				const float room = ${(HIGHLIGHT_LIMIT - HIGHLIGHT_KNEE).toFixed(3)};
+				float top = ${HIGHLIGHT_KNEE} + room * ( 1.0 - exp( ( ${HIGHLIGHT_KNEE} - peak ) / room ) );
+				// The curve mixes the channels a little; the hotter the core, the more of its own colour it is given back.
+				vec3 hue = gl_FragColor.rgb / peak;
+				gl_FragColor.rgb = top * pow( hue, vec3( 1.0 + 0.9 * smoothstep( ${HIGHLIGHT_KNEE}, 3.0, peak ) ) );
+			}`);
+  output.material.needsUpdate = true;
 }
 
 export function createPostprocessing(renderer, scene, camera, quality) {
@@ -54,15 +71,23 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     if (profile.bloom) bloom = new UnrealBloomPass(new Vector2(1, 1), profile.bloomStrength, profile.bloomRadius, profile.bloomThreshold ?? 1.9);
 
     grade = new ShaderPass(CinematicGrade);
+    // Leaf edges leave partial alpha behind (alpha to coverage); the finished picture is opaque, or the canvas would
+    // blend those pixels with the page and speckle every tree. CinematicGrade writes alpha 1.
     fxaa = new ShaderPass(FXAAShader); fxaa.enabled = Boolean(quality.fxaa);
     if (profile.ao) {
       ao = new GTAOPass(scene, camera, 2, 2);
       ao.blendIntensity = profile.aoIntensity;
+      // Occlusion reads the depth the scene pass already wrote (normals are rebuilt from it) instead of drawing the
+      // world a second time: that copy ignored leaf cut-outs and wind, and it cost as much as the picture itself.
+      const depths = [composer.renderTarget1, composer.renderTarget2].map((t) => (t.depthTexture = new DepthTexture(1, 1, UnsignedIntType)));
+      ao.setGBuffer(depths[0]); const draw = ao.render;
+      ao.render = function (gl, writeBuffer, readBuffer, ...rest) { this.gtaoMaterial.uniforms.tDepth.value = this.pdMaterial.uniforms.tDepth.value = readBuffer.depthTexture; draw.call(this, gl, writeBuffer, readBuffer, ...rest); };
       ao.updateGtaoMaterial({ radius: 2.2, thickness: 1, distanceExponent: 1.2, distanceFallOff: 1, samples: profile.aoSamples });
       ao.updatePdMaterial({ radius: 4, depthPhi: 2, normalPhi: 3 });
     }
     output = new OutputPass();
     if (bloom) capBloomInput(bloom, BLOOM_INPUT_CEILING);
+    if (output) keepHighlightHue(output);
     // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
     for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa].filter(Boolean)) composer.addPass(pass);
   }

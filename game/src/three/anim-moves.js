@@ -141,11 +141,14 @@ const TO = { loco: 0.18, jump: 0.08, fall: 0.15, land: 0.05, dodge: 0.06, swim: 
 export function blendTime(from, to) {
   return PAIR[`${from}>${to}`] ?? TO[to] ?? 0.15;
 }
-/** Action-layer fade in / out per move. Strikes snap in, casts ease, reactions are fast. */
+/**
+ * Action-layer fade in / out per move. Strikes snap in and rise out of their crouch over about a quarter second (the ease hides both ends), casts ease,
+ * reactions are fast. A new move or a step cuts into the way out at once, so a long one costs no response.
+ */
 export function actionFade(name) {
-  if (isStrike(name)) return { in: 0.05, out: 0.16 };
+  if (isStrike(name)) return { in: 0.05, out: 0.36 };
   if (name === 'cast_channel') return { in: 0.12, out: 0.12 };
-  if (isCast(name)) return { in: 0.07, out: 0.2 };
+  if (isCast(name)) return { in: 0.07, out: 0.3 };
   if (/^(hit|stagger)/.test(name)) return { in: 0.03, out: 0.14 };
   if (name === 'victory' || name === 'emote_bow' || name === 'sit') return { in: 0.25, out: 0.35 };
   return { in: 0.1, out: 0.2 };

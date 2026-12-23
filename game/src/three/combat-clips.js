@@ -16,7 +16,9 @@ export const COMBAT_TIMING = Object.freeze({
   cast_projectile: {duration:.60, contact:.22, authoredContact:.40},
   cast_buff: {duration:1.0, contact:.50, authoredContact:.52},
   cast_release: {duration:.55, contact:.18, authoredContact:.40},
-  cast_aoe: {duration:.82, contact:.30, authoredContact:.43},
+  // Raise, then drive the palms down. The authored drop lasts a tenth of a second and read as a jump cut, so it is
+  // spread over a fifth, [authored fraction, gameplay second], with the spell still going off mid-drive at .30.
+  cast_aoe: {duration:.82, contact:.30, authoredContact:.39, keys:[[.31,.16],[.39,.30],[.46,.40]]},
   hit: {duration:.28, contact:.055, authoredContact:.25},
   hit_heavy: {duration:.70, contact:.08, authoredContact:.12},
   stagger: {duration:1.2, contact:.12, authoredContact:.10},
@@ -38,15 +40,18 @@ export function prepareCombatClips(clips, measure = null) {
   const prepared=clips.map(source=>{
     const timing=COMBAT_TIMING[source.name.toLowerCase()];
     if(!timing || !(source.duration>0)) return source;
-    let fraction=timing.authoredContact;
+    let fraction=source.userData?.contact ?? timing.authoredContact; // a performed clip knows its own contact
     if(fraction==='auto') fraction=measure ? measure(source, timing.guess) : timing.guess;
     fraction=Math.min(.9,Math.max(.05,fraction));
-    const clip=source.clone(), pivot=source.duration*fraction;
+    const clip=source.clone();
+    const keys=[[0,0],...(timing.keys && !source.userData?.performed ? timing.keys : [[fraction,timing.contact]]),[1,timing.duration]];
     for(const track of clip.tracks) for(let i=0;i<track.times.length;i++) {
-      const t=track.times[i];
-      track.times[i]=t<=pivot ? t/pivot*timing.contact : timing.contact+(t-pivot)/(source.duration-pivot)*(timing.duration-timing.contact);
+      const t=track.times[i]/source.duration;
+      let k=1; while(k<keys.length-1 && t>keys[k][0]) k++;
+      const [t0,s0]=keys[k-1], [t1,s1]=keys[k];
+      track.times[i]=s0+(t-t0)/(t1-t0)*(s1-s0);
     }
-    clip.duration=timing.duration;return clip;
+    clip.duration=timing.duration;clip.userData={...source.userData};return clip;
   });
   store.set(clips,prepared);return prepared;
 }

@@ -13,12 +13,13 @@ import { rimParams } from './char-material-model.js';
 export const RIM_UNIFORMS = {
   cmRimColor: { value: new Color(.16, .18, .22) },
   cmRimDir: { value: new Vector3(.6, .45, -.66).normalize() },
+  cmKeyDir: { value: new Vector3(-.5, .7, .5).normalize() },
   cmRimPower: { value: 2.8 },
 };
 
 /** GLSL, inserted after <lights_fragment_end>. Adds to directDiffuse so it is shadow-free and tone-mapped. */
 export const RIM_PARS = /* glsl */`
-uniform vec3 cmRimColor; uniform vec3 cmRimDir; uniform float cmRimPower;
+uniform vec3 cmRimColor; uniform vec3 cmRimDir; uniform vec3 cmKeyDir; uniform float cmRimPower;
 `;
 export const RIM_GLSL = /* glsl */`
 {
@@ -29,8 +30,12 @@ export const RIM_GLSL = /* glsl */`
   // Soft sky bounce preserves dark cloth under a backlit key.
   float darkCloth = 1. - smoothstep(.015, .15, dot(diffuseColor.rgb, vec3(.21,.72,.07)));
   vec3 fill = max(cmRimColor, vec3(.22,.23,.26));
-  reflectedLight.indirectDiffuse += fill * (.035 + .24 * diffuseColor.rgb + .062 * darkCloth) * up;
-  reflectedLight.directDiffuse += cmRimColor * fres * side * up * (diffuseColor.rgb * .5 + .55 + darkCloth * .52);
+  reflectedLight.indirectDiffuse += fill * (.035 + .24 * diffuseColor.rgb + .022 * darkCloth) * up;
+  // The player looks at their hero's back, which the key seldom reaches: ground light opens up that side only.
+  float away = smoothstep(.25, -.7, dot(normal, cmKeyDir));
+  // Dark cloth gains the most, so a black coat reads without white linen glowing.
+  reflectedLight.indirectDiffuse += fill * away * diffuseColor.rgb * (.7 + .5 / sqrt(max(dot(diffuseColor.rgb, vec3(.21,.72,.07)), .008)));
+  reflectedLight.directDiffuse += cmRimColor * fres * side * up * (diffuseColor.rgb * .9 + .26 + darkCloth * .2);
 }
 `;
 
@@ -48,7 +53,7 @@ export function withRim(material) {
       .replace('#include <common>', `#include <common>\n${RIM_PARS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${RIM_GLSL}`);
   };
-  material.customProgramCacheKey = () => `${key ? key() : ''}|rim1`;
+  material.customProgramCacheKey = () => `${key ? key() : ''}|rim3`;
   material.userData.cmRim = true;
   material.needsUpdate = true;
   return material;
@@ -77,6 +82,7 @@ export function updateRim(renderer, scene, camera) {
     keyY = lv.y; keyIntensity = key.intensity; keyColor = [key.color.r, key.color.g, key.color.b];
     // Kicker in view space: opposite the key across the screen, from slightly above and behind the subject.
     lv.transformDirection(camera.matrixWorldInverse);
+    RIM_UNIFORMS.cmKeyDir.value.copy(lv);
     RIM_UNIFORMS.cmRimDir.value.set(-lv.x || .6, .45, -.55).normalize();
   }
   const r = rimParams({

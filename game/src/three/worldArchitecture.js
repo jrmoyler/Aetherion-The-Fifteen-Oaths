@@ -4,6 +4,7 @@ import { computeMetas, makeContext, cityGen, toWorld } from './architecture/gen.
 import { Frame, Builder } from './architecture/builder.js';
 import { matDef, getProtos } from './architecture/kit.js';
 import { architectureMaterial } from './worldMaterials.js';
+import { cliffMaterial } from './ground/cliff.js';
 import { surfaceMaps, familyOf, bannerTexture, fallMaps, lavaMaps } from './architecture/surfaces.js';
 import { emblemPolys } from './architecture/emblems.js';
 
@@ -77,11 +78,16 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     } else if(glow||key.startsWith('glass.')||key.startsWith('crystal.')){
       mat=architectureMaterial(color,{roughness:glow?.6:.08,metalness:.1,envBoost:glow?1:3,macro:.04,wear:0,grime:0});
       if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.42;}
+    } else if(key==='rock.cliff'){
+      const tone=new THREE.Color(color),pale=Math.min(tone.r,tone.g,tone.b)>.7;   // the snow-capped ranges are tinted almost white
+      mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.09?'none':'turf')});
     } else {
       const fam=familyOf(key);
       const maps=fam?surfaceMaps(fam[0],fam[1],texSize):null;
       const rough=opts.roughness!=null?opts.roughness/.8:undefined;
-      mat=architectureMaterial(color,{maps,metalness:metal?.88:0,roughness:rough,envBoost:metal?3.4:key.startsWith('stone.marble')?1.6:1,
+      // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade.
+      const scuffed=opts.trodden&&metal,floor=scuffed?'#'+new THREE.Color(color).multiplyScalar(.5).getHexString():color;
+      mat=architectureMaterial(floor,{maps,metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:key.startsWith('stone.marble')?1.6:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
       if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.18;mat.transparent=true;mat.opacity=.88;}
       if(opts.mirror){mat.emissive.set('#9fb4d0');mat.emissiveIntensity=.32;mat.metalness=1;}
@@ -123,9 +129,9 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     for (const id of new Set([...S.b.buckets.keys(), ...S.d.buckets.keys()])) {
       if (!cache.has(id)) { material(id); yield; }
     }
-    const main = S.b.build(city, m.id + ':structure', material);
+    const main = yield* S.b.building(city, m.id + ':structure', material);
     yield;
-    const detail = S.d.build(city, m.id + ':detail', material);
+    const detail = yield* S.d.building(city, m.id + ':detail', material);
     yield;
     detail.push(...S.inst.build(city, m.id, getProtos(), material));
     m.detail = detail.map(p => p.mesh);

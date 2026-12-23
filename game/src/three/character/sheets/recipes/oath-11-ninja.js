@@ -8,7 +8,7 @@ export default {
     cloth: '#252427', scarf: '#2a292c', grey: '#5d5c61', greyDark: '#47464b', wrap: '#222124', leather: '#34302e', leatherDark: '#262322', iron: '#5a5852',
     caseFace: '#2b2b2f', bone: '#d8d1c3', boot: '#1a1818', sole: '#3a2e24', glove: '#1b1a1b', hair: '#17151a', hairSheen: '#2b2830', tie: '#d9d3c8',
   },
-  build: { width: .95, depth: .97, bust: .024, waist: .86, hips: 1.1, seat: 1.06, arm: .9, leg: .98, neck: .92 },
+  build: { width: .95, depth: .97, bust: .03, waist: .8, hips: 1.17, seat: 1.06, arm: .9, leg: .98, neck: .92 },
   keep: ['weapon'],
   builders: C,
   groom: { hair: false, gear: false, beard: false },
@@ -46,11 +46,11 @@ export default {
       { s: 'rbox', d: [.034, .008, .018, .003], at: [0, .06, .012], c: 'iron', m: 'iron' }, { s: 'rbox', d: [.034, .008, .018, .003], at: [0, -.06, .012], c: 'iron', m: 'iron' },
       { s: 'dome', d: [.004, .003], at: [.024, .084, .027], c: 'iron' }, { s: 'dome', d: [.004, .003], at: [-.024, .084, .027], c: 'iron' }, { s: 'dome', d: [.004, .003], at: [.024, -.084, .027], c: 'iron' }, { s: 'dome', d: [.004, .003], at: [-.024, -.084, .027], c: 'iron' },
     ] },
-    { use: 'boots', top: 1.74, straps: 2, strapColor: 'leather', soleHeight: .03 },
+    { use: 'boots', toe: 'point', top: 1.74, straps: 2, strapColor: 'leather', soleHeight: .03 },
     // Half mask: black cloth with the bone-white panel over the right cheek.
     { use: 'c:headShell', top: [[-104, -.01], [-45, -.085], [0, -.07], [45, -.085], [104, -.01]], off: .024, color: 'cloth' },
-    { use: 'c:headShell', phi: [-104, 5], top: [[-104, -.01], [-45, -.085], [0, -.07], [5, -.07]], bottom: [[-104, -.46], [-60, -.44], [-20, -.3], [5, -.14]], off: .032, color: 'bone', n: [16, 8] },
+    { use: 'c:headShell', phi: [-104, 5], top: [[-104, -.01], [-45, -.085], [0, -.07], [5, -.07]], bottom: [[-104, -.46], [-60, -.44], [-20, -.3], [5, -.14]], off: .034, color: 'bone', n: [30, 16] },
     // High ponytail tied in pale cloth, with loose locks left at the temples.
-    { use: 'hair', style: 'updo', streak: 'hairSheen', fringe: .33, count: 70, knot: { at: [0, .45, -.36], radius: .08, tie: 'tie' }, tail: { length: 1.5, width: .13, tie: 'tie', count: 20, rise: .2, back: .2 }, tendrilWidth: .05, tendrils: [[38, .31, .5, 0, .03], [-38, .31, .5, 0, .03], [62, .2, .42], [-62, .2, .42], [16, .345, .24, 0, .05], [-18, .345, .26, 0, .05]] },
+    { use: 'hair', style: 'updo', streak: 'hairSheen', volume: .045, drape: .5, fringe: .34, count: 60, knot: { at: [0, .44, -.4], radius: .08, tie: 'tie' }, tail: { length: 2.3, width: .16, tie: 'tie', count: 30, rise: .2, back: .26 }, tendrils: [[4, .38, .7], [-10, .37, .8], [22, .35, .82], [-24, .35, .9], [66, .2, .7], [-66, .2, .75]] },
   ],
 };

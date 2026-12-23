@@ -18,44 +18,64 @@ export function detailKind(biome,sample,distance,random){
 }
 function colored(g,color){const c=new THREE.Color(color),p=g.attributes.position,a=new Float32Array(p.count*3);for(let i=0;i<p.count;i++)c.toArray(a,i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g;}
 function combine(parts){const g=mergeGeometries(parts);parts.forEach(p=>p.dispose());g.computeBoundingSphere();return g;}
+/** Collects triangles that are all lit as leaves are: from above, whichever side is seen. */
+function foliage(){
+  const pos=[],cols=[],nor=[],ink=new THREE.Color();
+  return {
+    tri(p,q,r,color,shade,n=[0,1,0]){pos.push(...p,...q,...r);ink.set(color).multiplyScalar(shade);for(let j=0;j<3;j++){cols.push(ink.r,ink.g,ink.b);nor.push(...n);}},
+    done(){const g=new THREE.BufferGeometry();for(const [name,list]of [['position',pos],['color',cols],['normal',nor]])g.setAttribute(name,new THREE.Float32BufferAttribute(list,3));return g;}
+  };
+}
+// Nine arching fronds, each a thin midrib with close, narrow leaflets that shorten to the tip and droop from the rib.
 function fernGeometry(){
-  const pos=[],cols=[],a=new THREE.Color('#344832'),b=new THREE.Color('#718653');
-  const tri=(p,q,r,c)=>{pos.push(...p,...q,...r);for(let j=0;j<3;j++)cols.push(c.r,c.g,c.b);};
-  for(let leaf=0;leaf<7;leaf++){
-    const angle=leaf*2.39996,len=.55+(leaf%3)*.17,dx=Math.cos(angle),dz=Math.sin(angle);
-    for(let j=0;j<6;j++){
-      const u=j/6,v=(j+1)/6,wp=Math.sin(u*Math.PI)*.12,wq=Math.sin(v*Math.PI)*.12;
-      const center=t=>[dx*t*len,Math.sin(t*Math.PI*.8)*.38,dz*t*len];
-      const p=center(u),q=center(v),c=a.clone().lerp(b,u);
-      tri([p[0]-dz*wp,p[1],p[2]+dx*wp],[p[0]+dz*wp,p[1],p[2]-dx*wp],[q[0]-dz*wq,q[1],q[2]+dx*wq],c);
-      tri([p[0]+dz*wp,p[1],p[2]-dx*wp],[q[0]+dz*wq,q[1],q[2]-dx*wq],[q[0]-dz*wq,q[1],q[2]+dx*wq],c);
+  const f=foliage();
+  for(let leaf=0;leaf<9;leaf++){
+    const angle=leaf*2.39996,len=.62+(leaf%3)*.16,lift=.62-(leaf%4)*.09,dx=Math.cos(angle),dz=Math.sin(angle),pairs=17;
+    const rib=t=>[dx*len*t*(.72+.28*t),lift*Math.sin(t*2.3)*(1-.2*t)*len*1.2,dz*len*t*(.72+.28*t)];
+    for(let j=0;j<pairs;j++){
+      const t=.12+.88*j/pairs,p=rib(t),out=.2*len*Math.sin(Math.PI*Math.min(1,.24+t*.76))+.012,shade=.6+.5*t,w=out*.13;
+      for(const side of [-1,1]){
+        const ox=-dz*side*.9+dx*.42,oz=dx*side*.9+dz*.42,n=[dx*.25-dz*side*.3,.9,dz*.25+dx*side*.3],color=j%2?'#5f7d3f':'#69874a';
+        const mid=[p[0]+ox*out*.4,p[1]-out*.04,p[2]+oz*out*.4],a=[mid[0]-dx*w,mid[1],mid[2]-dz*w],b=[mid[0]+dx*w,mid[1],mid[2]+dz*w];
+        f.tri(p,a,b,color,shade*.85,n);f.tri(a,[p[0]+ox*out,p[1]-out*.34,p[2]+oz*out],b,color,shade,n);
+      }
+      const q=rib(Math.min(1,t+.06)),r=.005;f.tri([p[0]-dz*r,p[1],p[2]+dx*r],[p[0]+dz*r,p[1],p[2]-dx*r],q,'#6d7440',shade);
     }
   }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();return g;
+  return f.done();
 }
 function reedGeometry(){const parts=[];for(let i=0;i<5;i++){
   const a=i*2.39996,x=Math.cos(a)*.22,z=Math.sin(a)*.22,h=.8+i*.17;
   const stem=new THREE.CylinderGeometry(.016,.024,h,4);stem.translate(x,h/2,z);parts.push(colored(stem,'#68754a'));
   const head=new THREE.CylinderGeometry(.052,.045,.26,5);head.translate(x,h,z);parts.push(colored(head,'#56452f'));
 }return combine(parts);}
-function flowerGeometry(){const parts=[];for(let i=0;i<4;i++){
-  const a=i*2.4,x=Math.cos(a)*.22,z=Math.sin(a)*.22,h=.27+i*.10;
-  const stem=new THREE.CylinderGeometry(.012,.018,h,4);stem.translate(x,h/2,z);parts.push(colored(stem,'#4d6c3c'));
-  const blossom=new THREE.CircleGeometry(.105,5);blossom.rotateX(-Math.PI/2);blossom.translate(x,h,z);parts.push(colored(blossom,i%2?'#e1cda1':'#b3b6ce'));
-  const core=new THREE.SphereGeometry(.03,5,3);core.translate(x,h+.012,z);parts.push(colored(core,'#ceaa56'));
-}return combine(parts);}
+// Five stems with narrow leaves; each head is a cupped ring of eight petals round a raised eye, tipped to the light.
+function flowerGeometry(){
+  const f=foliage();
+  for(let i=0;i<5;i++){
+    const a=i*2.4,x=Math.cos(a)*(.07+i*.035),z=Math.sin(a)*(.07+i*.035),h=.24+(i*37%5)*.07,bx=x*1.6,bz=z*1.6,w=.006;
+    for(const [u,v]of [[w,0],[0,w]])f.tri([x-u,0,z-v],[x+u,0,z+v],[bx,h,bz],'#5c7a40',.85);
+    for(let k=0;k<3;k++){const b=a+k*2.1,at=.12+k*.2,l=.13-k*.02,px=x+(bx-x)*at,pz=z+(bz-z)*at,y=h*at,c=Math.cos(b),s=Math.sin(b),m=[px+c*l*.5,y+l*.55,pz+s*l*.5];
+      f.tri([px,y,pz],[m[0]-s*.014,m[1],m[2]+c*.014],[m[0]+s*.014,m[1],m[2]-c*.014],'#58763c',.8);f.tri([m[0]-s*.014,m[1],m[2]+c*.014],[m[0]+s*.014,m[1],m[2]-c*.014],[px+c*l,y+l*.62,pz+s*l],'#66854a',.95);}
+    const R=.052+(i%3)*.009,tone=i%2?'#ece0c4':'#b9b6d6',tx=Math.cos(a)*.3,tz=Math.sin(a)*.3,at=(r,b,up)=>[bx+Math.cos(b)*r,h+up-(Math.cos(b)*tx+Math.sin(b)*tz)*r,bz+Math.sin(b)*r];
+    for(let k=0;k<8;k++){const b=k*Math.PI/4,q=.3;f.tri(at(R*.18,b,0),at(R*.72,b-q,.012),at(R*.72,b+q,.012),tone,.86);f.tri(at(R*.72,b-q,.012),at(R,b,.008),at(R*.72,b+q,.012),tone,1);
+      f.tri(at(R*.26,b,.006),at(R*.26,b+Math.PI/4,.006),[bx,h+.02,bz],'#d0a63c',.95);}
+  }
+  return f.done();
+}
 function crystalGeometry(){const parts=[];for(let i=0;i<3;i++){
   const a=i*2.4,h=.3+i*.18,g=new THREE.CylinderGeometry(0,.11,h,5,1);g.rotateZ((i-1)*.23);g.translate(Math.cos(a)*.13,h/2,Math.sin(a)*.13);parts.push(colored(g,'#a4c9cc'));
 }return combine(parts);}
 export function createBiomeDetails(ctx){
   const low=ctx.quality?.name==='low',medium=ctx.quality?.name==='medium';
-  const time={value:0},geometries={fern:fernGeometry(),reed:reedGeometry(),flower:flowerGeometry(),crystal:crystalGeometry(),scree:colored(weatheredRock(low?1:3,2),'#8f8879')};
+  const time={value:0},geometries={fern:fernGeometry(),reed:reedGeometry(),flower:flowerGeometry(),crystal:crystalGeometry(),scree:colored(weatheredRock(1,2),'#8f8879')};
   const plant=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,side:THREE.DoubleSide});
   plant.onBeforeCompile=s=>{s.uniforms.detailTime=time;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float detailTime;').replace('#include <begin_vertex>',`#include <begin_vertex>
     #ifdef USE_INSTANCING
     transformed.x+=sin(detailTime*1.4+instanceMatrix[3].x*.21+instanceMatrix[3].z*.13)*position.y*position.y*.06;
-    #endif`);};
-  plant.customProgramCacheKey=()=> 'aetherion-undergrowth-wind-v1';
+    #endif`);
+    s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'));};
+  plant.customProgramCacheKey=()=> 'aetherion-undergrowth-wind-v2';
   const mineral=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,metalness:.08});
   const transform=new THREE.Object3D(),tint=new THREE.Color();let disposed=false;
   function build(ix,iz,size,parent){

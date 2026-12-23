@@ -23,6 +23,14 @@ export function plantGeometry(name) {
     normal[i] = vertices.getInt8(4 * i + 2);
     color[i] = (vertices.getUint8(4 * i + 3) / 255) ** 2;
   }
+  // Lower leaves are baked almost black; daylight passing through a living leaf keeps them green. Lift them without
+  // changing their hue. Stems and leaves are a pale blue-green in the source: pull those toward leaf green too.
+  for (let i = 0; i < length; i += 3) {
+    const [r, g, b] = color.subarray(i, i + 3), lift = Math.min(6, Math.max(1, .11 / Math.max(.004, r, g, b))), stem = g >= r && g >= b ? 1 : 0;
+    color[i] = Math.min(1, r * lift * (stem ? .8 : 1) + .012); color[i + 1] = Math.min(1, g * lift * (stem ? .9 : 1) + .02); color[i + 2] = Math.min(1, b * lift * (stem ? .5 : 1) + .006);
+  }
+  // A leaf is lit from above whichever way its triangle was wound.
+  for (let i = 0; i < length; i += 3) if (normal[i + 1] < 0) for (let k = 0; k < 3; k++) normal[i + k] = Math.min(127, -normal[i + k]);
   const geometry = new THREE.BufferGeometry();
   geometry.name = 'WeedsJS ' + name;
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -58,7 +66,7 @@ export function vegetationMotion(wind) {
   // ripple on the GPU breaks up the response without ticking individual trees.
   function update(target, reduced) {
     const t = wind.time.value;
-    windAt(target?.x ?? 0, target?.z ?? 0, t, velocity);
+    windAt(target?.x ?? 0, target?.z ?? 0, t, velocity); wind.now = velocity;
     const gain = reduced ? 0 : .25;
     // Vary time between gusts and stagger the growth habits slightly.
     let pulse = t + .9 * Math.sin(.47 * t) + .43 * Math.sin(.83 * t);
@@ -109,6 +117,7 @@ export function vegetationMotion(wind) {
         float cutoff = coverRange * mix(.75, 1., roll);
         transformed *= 1. - smoothstep(.82 * cutoff, cutoff, distance(anchorXZ, cameraPosition.xz));` : ''}
         #endif`);
+      if (grass) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     };
     return material;
   }

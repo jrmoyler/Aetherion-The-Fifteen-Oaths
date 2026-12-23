@@ -1,7 +1,7 @@
 import { arsenalEntry } from '@shared/arsenal.js';
 import { esc } from './dom.js';
 import { tileHTML, equipmentTile } from './painted-icons.js';
-const label = (text) => `<span class="ico ae-text-icon" aria-hidden="true">${esc(text)}</span>`;
+const label = (text) => `<span class="ico ae-text-icon${/^[^\p{L}\p{N}]$/u.test(text) ? ' ae-text-icon--sign' : ''}" aria-hidden="true">${esc(text)}</span>`;
 const UTILITY = {
   map: [27, 'Map'], bag: [29, 'Gear'], gear: [32, 'Menu'], chat: [33, 'Chat'], quest: [31, 'Tasks'],
   compass: [28, 'North'], skull: [37, 'Fallen'], shrine: [34, 'Rest'], target: [30, 'Target'], interact: [39, 'Interact'],

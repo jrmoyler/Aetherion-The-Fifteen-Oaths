@@ -76,7 +76,7 @@ export function locomotionWeights({ speed = 0, forward = 1, lateral = 0, combat 
 export function gaitRate(clip, speed, nominal = GAIT_SPEED) {
   const n = nominal[clip];
   if (!n) return 1;
-  return clamp(speed / n, 0.55, 1.7);
+  return clamp(speed / n, 0.55, nominal.quickest ?? 1.7);
 }
 
 /** Cycles per second of the shared phase: the weighted stride frequency of the active gait clips. */
@@ -101,4 +101,14 @@ export class Spring {
   }
   kick(v) { this.v += v; }
   reset(x = 0) { this.x = x; this.v = 0; }
+}
+
+/**
+ * Retime a blow without moving its contact: into the wind-up quickly, hang there, then snap through. The clip still
+ * passes `contact` at exactly that instant, so the damage number, the sound and the blade agree as before.
+ */
+export function windup(t, contact, amount) {
+  if (!(contact > 0.08) || t <= 0 || t >= contact || !amount) return t;
+  const u = t / contact;
+  return contact * (u + amount * Math.sin(u * Math.PI * 2) / (Math.PI * 2));
 }

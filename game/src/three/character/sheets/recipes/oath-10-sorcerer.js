@@ -14,7 +14,7 @@ export default {
   builders: B,
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'b.neck' },
+    { use: 'b.neck', color: 'navyDark', mat: 'cloth', off: .006 },
     { use: 'trousers', color: 'black', gather: 1.76, bag: .04, pleats: 9, pockets: [], from: 1.0 },
     { use: 'boots', top: 1.7, color: 'boot', sole: 'sole', toeCap: 'bootCap', plateMat: 'iron', straps: 3, strapColor: 'leatherDark', buckle: 'gold', bulk: 1.2, cuff: 'bootCap', soleHeight: .042 },
     // Midnight wool robe: bell skirt banded in silver, wide banded sleeves, pointed shoulders.
@@ -36,7 +36,7 @@ export default {
     { use: 'b.orb', at: 180, off: .046, r: .03, tag: false },
     { use: 'b.astrolabe', reach: .36, radius: .165 },
     { use: 'b.hemOrbs', r: .06, drop: .03 },
-    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .45, fringe: .34, count: 70, knot: { at: [0, .55, -.12], radius: .17, kind: 'coil', tie: 'tie' }, tendrils: [[72, .15, .14], [-72, .15, .14]] },
+    { use: 'hair', style: 'updo', streak: 'hairGrey', grey: .45, volume: .06, fringe: .33, edge: 40, count: 44, knot: { at: [0, .56, -.2], radius: .19, kind: 'coil', tie: 'tie' }, tendrils: [[62, .24, .5, .01], [-62, .24, .54, .01]] },
     { use: 'hands' },
   ],
 };

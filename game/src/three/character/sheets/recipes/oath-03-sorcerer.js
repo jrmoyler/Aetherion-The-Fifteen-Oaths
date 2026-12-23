@@ -34,7 +34,7 @@ export default {
     { use: 'a/kit', name: 'pouches', on: 'trunk', side: 'both', y: 'belt-.012', th: 58, off: .04, items: pouch },
     { use: 'a/kit', name: 'pouches', on: 'trunk', side: 'both', y: 'belt-.012', th: 128, off: .04, items: pouch },
     // Insulating cape under the riveted copper collar, with four antennae standing off its back.
-    { use: 'capelet', color: 'navy', trim: 'copper', long: .56, short: .56, toward: 0, trimWidth: .016, ripple: .016 },
+    { use: 'capelet', color: 'navy', trim: 'copper', long: .53, short: .53, toward: 0, trimWidth: .016, ripple: .02, bell: .11, follow: .5 },
     { use: 'a/collar', color: 'navyDark', height: .06, flare: .004, off: .012 },
     { use: 'a/yoke', color: 'copper', mat: 'copper', inner: .082, outer: .2, off: .034, thick: .014, drop: .8, rivets: 14, rivetColor: 'tube' },
     { use: 'a/kit', name: 'antennae', on: 'trunk', side: 'both', y: 'shoulder+.03', th: 180, off: .03, bone: 'spine2', items: [
@@ -47,10 +47,10 @@ export default {
     { use: 'band', limb: 'arm', at: 1.2, width: .05, off: .011, thick: .008, color: 'leather', mat: 'leather' },
     { use: 'gloveCuff', color: 'glove', from: 1.86, to: 2.05, off: .012, strap: 'leatherDark' },
     // Ceramic-shafted boots on heavy black soles, copper banded, with a copper boss at the ankle.
-    { use: 'boots', color: 'boot', sole: 'sole', top: 1.32, toeCap: 'ceramic', heelPlate: 'webbing', cuff: 'copper', plateMat: 'ceramic', straps: 3, strapColor: 'copper', buckle: 'copper', bulk: 1.6, soleHeight: .056 },
+    { use: 'boots', toe: 'square', color: 'boot', sole: 'sole', top: 1.32, toeCap: 'ceramic', heelPlate: 'webbing', cuff: 'copper', plateMat: 'ceramic', straps: 3, strapColor: 'copper', buckle: 'copper', bulk: 1.6, soleHeight: .056 },
     { use: 'a/kit', name: 'ankle', on: 'foot', side: 'both', at: [.058, .105, -.012], items: [
       { s: 'cyl', r: .03, h: .014, rot: [0, 90, 0], color: 'copper', mat: 'copper' }, { s: 'cyl', r: .016, h: .02, rot: [0, 90, 0], color: 'tube', mat: 'steel', sides: 10 } ] },
-    { use: 'hair', style: 'updo', wave: .02, fringe: .36, count: 80, curl: .03, knot: { at: [0, .56, -.12], radius: .2, kind: 'puff' } },
+    { use: 'hair', style: 'updo', wave: .01, volume: .03, fringe: .35, count: 60, curl: .03, knot: { at: [0, .56, -.18], radius: .2, kind: 'puff' } },
     { use: 'hands', glove: 'glove', fingerless: true, scale: 1.1 },
   ],
 };

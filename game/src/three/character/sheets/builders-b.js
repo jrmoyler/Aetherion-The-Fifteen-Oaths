@@ -17,7 +17,7 @@ const PI = Math.PI, DEG = PI / 180;
 const SURFACE = {
   ...MAT,
   bark: [.92, 0, 9],
-  meteor: [.55, .05, 3], bone: [.5, 0, 11], moss: [1, 0, 0], straw: [.9, 0, 0], glow: [.5, 0, 7], oilskin: [.6, 0, 0],
+  meteor: [.55, .05, 3], bone: [.5, 0, 11], moss: [1, 0, 0], straw: [.88, 0, 0], glow: [.5, 0, 7], oilskin: [.6, 0, 0],
 };
 const M = (name) => { const m = SURFACE[name]; if (!m) throw new Error(`unknown surface "${name}"`); return m; };
 const scaleOf = (c) => c.form.J.hips.y / .998;
@@ -72,10 +72,10 @@ function lathe(c, place, profile, col, mat, skin, { n = 14, tint = null, squash 
 }
 
 /** A pointed blade (leaf, petal, moss frond, hair lock): root, direction, face normal, length, half width. */
-function leaf(c, root, dir, normal, len, width, col, mat, skin, { cup = .3, droop = 0, rows = 4, tip = null, belly = .45 } = {}) {
+function leaf(c, root, dir, normal, len, width, col, mat, skin, { cup = .3, droop = 0, rows = 4, tip = null, belly = .45, fern = false } = {}) {
   const side = new Vector3().crossVectors(dir, normal).normalize(), n = Math.max(2, Math.round(rows * Math.max(.6, c.q))), end = tip ?? col;
   c.bag.grid(2, n, (u, v) => {
-    const a = (u - .5) * 2, w = width * Math.sin(PI * (belly + (1 - belly) * v) ) ** .8 * (v >= 1 ? 0 : 1);
+    const a = (u - .5) * 2, w = width * Math.sin(PI * (belly + (1 - belly) * v) ) ** .8 * (v >= 1 ? 0 : 1) * (fern && Math.round(v * n) % 2 === 0 ? .38 : 1);   // a fern's edge steps in between its leaflets
     const p = root.clone().addScaledVector(dir, len * v).addScaledVector(V(0, -1, 0), droop * len * v * v).addScaledVector(side, a * w).addScaledVector(normal, (1 - Math.abs(a)) * w * cup + .002);
     return { p, skin: typeof skin === 'function' ? skin(p) : skin, c: col.clone().lerp(end, v) };
   }, { color: col, mat, inside: root.clone().addScaledVector(normal, -.2) });
@@ -115,7 +115,7 @@ function sleeve(c, { side = 'both', from = -.14, to = 1, off = .006, color = 'cl
   const m0 = arm.metres(from), m1 = arm.metres(to), nv = Math.max(4, (m1 - m0) * 70 * c.q);
   sides(c, side, () => {
     c.bag.grid(20 * c.q, nv, (u, v) => { const t = arm.step(0, lerp(m0, m1, v)), phi = u * TAU; return { p: arm.point(t, phi, radius(t, phi)), skin: arm.skin(t) }; }, { closeU: true, color: col, mat: M(mat), inside: arm.centre((from + to) / 2) });
-    if (hem && mat !== 'skin') c.bag.grid(20 * c.q, 2, (u, v) => { const t = arm.step(0, m1 - v * (lining ? .09 * s : .012)), phi = u * TAU; return { p: arm.point(t, phi, radius(t, phi) - .004 - v * .004), skin: arm.skin(t) }; }, { closeU: true, color: lining ? c.pal(lining) : tone(col, .5), mat: M(mat), inside: arm.centre(to), flip: true });
+    if (hem && mat !== 'skin') c.bag.grid(20 * c.q, 2, (u, v) => { const t = arm.step(0, m1 - v * (lining ? .09 * s : .012)), phi = u * TAU; return { p: arm.point(t, phi, radius(t, phi) - v * (lining ? .009 : .004) - .004), skin: arm.skin(t) }; }, { closeU: true, color: lining ? c.pal(lining) : tone(col, .5), mat: M(mat), inside: arm.centre(to), flip: true });
     if (trim) limbBand(c, arm, { t: arm.step(to, -trimWidth * s / 2 - .001), width: trimWidth * s, off: .0015, thick: .0024, color: c.pal(trim), mat: M(mat === 'skin' ? 'cloth' : mat), radius });
   });
 }
@@ -211,17 +211,19 @@ function drapeOf(c, flare = 1.06, off = .012) {
  * top and bottom; `point` drops the middle of the lower edge into a point (negative cuts a swallowtail);
  * `skew` slides the point sideways; `border` raises a trim along the sides and the lower edge.
  */
-function hang(c, { at = 0, top = 'belt', bottom = .5, width = [.1, .1], point = 0, skew = 0, color = 'cloth', mat = 'cloth', border = null, borderWidth = .012, thick = .004, off = .012, flare = 1.06, sway = 0, lean = 0, topBorder = false, ornaments = [], rigid = null, stripe = null, weave = 0 }) {
+function hang(c, { at = 0, top = 'belt', bottom = .5, width = [.1, .1], point = 0, skew = 0, color = 'cloth', mat = 'cloth', border = null, borderWidth = .012, thick = .004, off = .012, flare = 1.06, sway = 0, lean = 0, topBorder = false, ornaments = [], rigid = null, stripe = null, weave = 0, measured = false }) {
   const { trunk } = c.form, col = c.pal(color), s = scaleOf(c), k = c.form.k, centre = at * DEG, y1 = Yof(c, top), y0 = Yof(c, bottom), drape = drapeOf(c, flare);
   const w0 = width[0] * k, w1 = width[1] * k, pt = point * s, seed = c.rand() * TAU;
   const rho = (y) => trunk.rho(clamp(y, trunk.Y.hip, trunk.top), centre);
+  // `measured` keeps the panel's width in metres where the drape under it flares; without it the panel flares too.
+  const metresPerTurn = (y) => (measured ? drape.at(y, centre + .06, off).distanceTo(drape.at(y, centre - .06, off)) / .12 : rho(y));
   const point3 = (a, b, lift) => {
     const w = lerp(w0, w1, b), y = lerp(y1, y0, b) - pt * b * (1 - Math.abs(a - skew * b) ** 1.4), under = smooth(trunk.Y.hip, y0, y);
     // Cloth hung at the belt pools at its attachment and opens into
     // broader folds below. Trim and sewn ornaments use this same surface.
     const roll = mat === 'cloth' && !rigid ? Math.min(w * .085, .009 * s) * smooth(0, .65, b)
       * (.6 + .4 * Math.cos(a * 3.6 + b * .8 + seed) + .25 * Math.sin(a * 6.8 - b)) : 0;
-    const p = drape.at(y, centre + a * w / rho(y), lift + roll + lean * s * under + sway * s * under * Math.sin(a * 2.2 + b * 5 + seed));
+    const p = drape.at(y, centre + a * w / metresPerTurn(y), lift + roll + lean * s * under + sway * s * under * Math.sin(a * 2.2 + b * 5 + seed));
     return p;
   };
   const skin = rigid ? () => rigid : (p) => drape.skin(p), inner = (p) => V(0, p.y, c.form.spineZ(trunk.Y.hip));
@@ -237,21 +239,28 @@ function hang(c, { at = 0, top = 'belt', bottom = .5, width = [.1, .1], point = 
   // Inlaid marks: rings and bars laid on the panel in its own (across, down) coordinates.
   // Metres per unit of the panel's own coordinates at a point, so a ring stays round where the cloth flares.
   const metric = (a0, b0) => [point3(a0 + .05, b0, 0).distanceTo(point3(a0 - .05, b0, 0)) / .1, point3(a0, Math.min(1, b0 + .03), 0).distanceTo(point3(a0, Math.max(0, b0 - .03), 0)) / (Math.min(1, b0 + .03) - Math.max(0, b0 - .03))];
+  // Where the panel's coordinates shear (a skewed point, a flare) a ring needs both slopes, not one scale per axis.
+  const flat = (a0, b0) => {
+    const e = .04, p = point3(a0, b0, 0), da = point3(a0 + e, b0, 0).sub(p), db = point3(a0, b0 + e, 0).sub(p), x = da.clone().setY(0).normalize();
+    const ax = da.dot(x) / e, ay = da.y / e, bx = db.dot(x) / e, by = db.y / e, det = ax * by - bx * ay || 1e-6;
+    return (dx, dy) => [a0 + (dx * by - dy * bx) / det, b0 + (dy * ax - dx * ay) / det];
+  };
   for (const o of ornaments) {
-    const oc = c.pal(o.color), om = M(o.mat ?? 'silver'), lift = off + thick + .0012;
-    if (o.ring) { const [a0, b0] = o.at, r = o.ring * s, tw = (o.width ?? .004) * s, [wMid, hh] = metric(a0, b0); c.bag.grid(Math.max(10, 22 * c.q), 3, (u, v) => { const ang = u * TAU, i = Math.round(v * 3), rr = r + [-tw, -tw, tw, tw][i], p = point3(a0 + Math.cos(ang) * rr / wMid, b0 + Math.sin(ang) * rr / hh, lift + [0, .002, .002, 0][i]); return { p, skin: skin(p) }; }, { closeU: true, color: oc, mat: om, inside: inner }); }
+    const oc = c.pal(o.color), om = M(o.mat ?? (o.paint ? mat : 'silver')), lift = off + thick + (o.paint ? .0022 : .0012), proud = o.paint ? 0 : .002;   // paint and embroidery lie in the cloth, metal stands on it
+    // `narrow`: a panel hung between the thighs is drawn wider when the hero stands with feet apart, so its ring is set narrower.
+    if (o.ring) { const to = flat(...o.at), r = o.ring * s, tw = (o.width ?? .004) * s, narrow = o.narrow ?? 1; c.bag.grid(Math.max(16, 26 * c.q), 3, (u, v) => { const ang = u * TAU, i = Math.round(v * 3), rr = r + [-tw, -tw, tw, tw][i], p = point3(...to(Math.cos(ang) * rr * narrow, Math.sin(ang) * rr), lift + [0, proud, proud, 0][i]); return { p, skin: skin(p) }; }, { closeU: true, color: oc, mat: om, inside: inner }); }
     if (o.disc) { const [a0, b0] = o.at, r = o.disc * s, [wMid, hh] = metric(a0, b0); c.bag.grid(Math.max(8, 14 * c.q), 2, (u, v) => { const ang = u * TAU, rr = r * [1, .8, 0][Math.round(v * 2)], p = point3(a0 + Math.cos(ang) * rr / wMid, b0 + Math.sin(ang) * rr / hh, lift + [0, .0025, .003][Math.round(v * 2)]); return { p, skin: skin(p) }; }, { closeU: true, color: oc, mat: om, inside: inner }); }
-    if (o.bar) { const [a0, b0, a1, b1] = o.bar, tw = (o.width ?? .004) * s, wMid = lerp(w0, w1, (b0 + b1) / 2), hh = y1 - y0, dx = (a1 - a0) * wMid, dy = (b1 - b0) * hh, len = Math.hypot(dx, dy) || 1, nxn = -dy / len, nyn = dx / len;
-      c.bag.grid(Math.max(4, Math.round(len * 60 * c.q)), 3, (u, v) => { const i = Math.round(v * 3), e = [-1, -1, 1, 1][i] * tw, p = point3(lerp(a0, a1, u) + nxn * e / wMid, lerp(b0, b1, u) + nyn * e / hh, lift + [0, .002, .002, 0][i]); return { p, skin: skin(p) }; }, { color: oc, mat: om, inside: inner }); }
+    if (o.bar) { const [a0, b0, a1, b1] = o.bar, tw = (o.width ?? .004) * s, [wMid, hh] = metric((a0 + a1) / 2, (b0 + b1) / 2), dx = (a1 - a0) * wMid, dy = (b1 - b0) * hh, len = Math.hypot(dx, dy) || 1, nxn = -dy / len, nyn = dx / len;
+      c.bag.grid(Math.max(4, Math.round(len * 60 * c.q)), 3, (u, v) => { const i = Math.round(v * 3), e = [-1, -1, 1, 1][i] * tw, p = point3(lerp(a0, a1, u) + nxn * e / wMid, lerp(b0, b1, u) + nyn * e / hh, lift + [0, proud, proud, 0][i]); return { p, skin: skin(p) }; }, { color: oc, mat: om, inside: inner }); }
   }
 }
 
 /**
  * Skirt of a coat or robe, optionally open down the front. Continues the trunk below the hips and flares to the
  * hem. `pleats` presses knife pleats into it; `lining` shows on the inside; `edge` trims the opening and hem.
- * Later parts lay panels on it through c.coat.
+ * Later parts lay panels on it through c.coat. `vent` splits the back over that many degrees, up to `ventTop` of its height.
  */
-function coat(c, { color = 'cloth', mat = 'cloth', top = 'belt', hem = .38, flare = 1.25, off = .02, open = 0, vent = 0, pleats = 0, pleatDepth = .012, folds = 7, lining = null, edge = null, edgeWidth = .012, trim = null, trimWidth = .018, trimMat = null, dip = 0 }) {
+function coat(c, { color = 'cloth', mat = 'cloth', top = 'belt', hem = .38, flare = 1.25, off = .02, open = 0, vent = 0, ventTop = .55, pleats = 0, pleatDepth = .012, folds = 7, lining = null, edge = null, edgeWidth = .012, trim = null, trimWidth = .018, trimMat = null, dip = 0 }) {
   const { trunk, J, leg } = c.form, col = c.pal(color), s = scaleOf(c), yTop = Yof(c, top), yHip = trunk.Y.hip, yHem0 = Yof(c, hem), seed = c.rand() * TAU;
   const a0 = open * DEG / 2, a1 = TAU - open * DEG / 2;
   const legReach = (y) => { const t = clamp((J['thigh.L'].y - y) / leg.seg[0].length, 0, 1.6); return leg.centre(Math.min(t, 2)).x + leg.radius(Math.min(t, 2)) + .04; };
@@ -270,10 +279,10 @@ function coat(c, { color = 'cloth', mat = 'cloth', top = 'belt', hem = .38, flar
   const skin = hangSkin(c.form);
   const inner = (p) => V(0, p.y, c.form.spineZ(yHip)), nu = Math.max(24, (pleats ? pleats * 4 : 46) * c.q), nv = Math.max(8, (yTop - yHem0) * 26 * c.q), closed = !open;
   const shade = (th) => (pleats ? tone(col, .8 + .2 * (2 * Math.abs(((th * pleats / TAU) % 1 + 1) % 1 - .5))) : col);
-  const ventHalf = vent * DEG / 2, skip = vent ? (u, v) => Math.abs(lerp(a0, a1, u) - PI) < ventHalf && v < .55 : null;
+  const ventHalf = vent * DEG / 2, skip = vent ? (u, v) => Math.abs(lerp(a0, a1, u) - PI) < ventHalf && v < ventTop : null;
   c.bag.grid(nu, nv, (u, v) => { const th = lerp(a0, a1, u), p = at(lerp(yHem(th), yTop, v), th); return { p, skin: skin(p), c: shade(th) }; }, { closeU: closed, color: col, mat: M(mat), inside: inner, skip });
   // Inside face: the lining, or the cloth's shadowed back.
-  c.bag.grid(pleats ? nu / 2 : nu, nv, (u, v) => { const th = lerp(a0, a1, u), p = at(lerp(yHem(th), yTop, v), th, -.005); return { p, skin: skin(p) }; }, { closeU: closed, color: lining ? c.pal(lining) : tone(col, .45), mat: M(mat), inside: inner, flip: true, skip });
+  c.bag.grid(pleats ? nu / 2 : nu, nv, (u, v) => { const th = lerp(a0, a1, u), p = at(lerp(yHem(th), yTop, v), th, -.011); return { p, skin: skin(p) }; }, { closeU: closed, color: lining ? c.pal(lining) : tone(col, .45), mat: M(mat), inside: inner, flip: true, skip });
   const raised = (rows, fn, colour, material) => c.bag.grid(rows, 3, (u, v) => { const i = Math.round(v * 3), p = fn(u, [0, .12, .88, 1][i], .0035 * [0, 1, 1, 0][i] + .0006); return { p, skin: skin(p) }; }, { color: colour, mat: material, inside: inner });
   if (trim) { const tw = trimWidth * s, tm = M(trimMat ?? mat); c.bag.grid(nu, 3, (u, v) => { const i = Math.round(v * 3), th = lerp(a0, a1, u), p = at(yHem(th) + .008 * s + tw * [0, .06, .94, 1][i], th, .0035 * [0, 1, 1, 0][i] + .0006); return { p, skin: skin(p) }; }, { closeU: closed, color: c.pal(trim), mat: tm, inside: inner }); }
   if (edge && open) { const ew = edgeWidth * s, em = M(trimMat ?? mat); for (const sgn of [1, -1]) raised(Math.max(8, nv), (u, e, lift) => { const y = lerp(yHem0, yTop, u), th = (sgn > 0 ? a0 : a1) + sgn * (.004 + e * ew) / Math.max(.05, trunk.rho(Math.max(y, yHip), 0)); return at(y, th, lift); }, c.pal(edge), em); }
@@ -347,12 +356,51 @@ function spikes(c, { limb = 'arm', side = 'both', from, to, phi = 90, arc = 60, 
   });
 }
 
+/**
+ * Roots grown over a boot. A few stout roots leave the ankle at uneven angles, wander over the upper, fork where
+ * they thicken and run off its edge to grip the ground; broken stubs stand up round the shaft and moss sits in the
+ * forks. Each root lists its way as [f along the boot, angle over it from the inner welt (0) to the outer (1)] and
+ * ends on the ground at [f, distance across in half widths of the sole]. Forks leave their parent at `from`.
+ */
+const ROOTS = [
+  { r: 1.25, top: [1.72, 18], way: [[.44, .54], [.56, .42], [.7, .36], [.84, .24]], ground: [.9, -1.3], forks: [
+    { r: .85, from: .5, way: [[.7, .56], [.85, .5]], ground: [1.05, .15] }, { r: .55, from: .66, way: [[.86, .36]], ground: [1.02, -.65] } ] },
+  { r: 1.05, top: [1.8, 74], way: [[.34, .74], [.46, .8], [.6, .9]], ground: [.68, 1.42], forks: [
+    { r: .8, from: .4, way: [[.62, .68], [.78, .74], [.88, .86]], ground: [.95, 1.25] }, { r: .5, from: .72, way: [[.52, .95]], ground: [.46, 1.5] } ] },
+  { r: .95, top: [1.77, -58], way: [[.36, .3], [.44, .17], [.5, .07]], ground: [.56, -1.55], forks: [
+    { r: .55, from: .45, way: [[.32, .08]], ground: [.26, -1.5] } ] },
+  { r: .7, top: [1.84, -18], way: [[.42, .4], [.5, .62], [.57, .78], [.7, .92]], ground: [.8, 1.35] },
+  { r: .9, top: [1.7, 146], way: [[.12, .74], [.06, .86]], ground: [-.02, 1.5], forks: [{ r: .5, from: .55, way: [[.2, .93]], ground: [.24, 1.5] }] },
+  { r: .75, top: [1.79, -140], way: [[.1, .3], [.03, .2]], ground: [-.05, -1.25] },
+];
+function rootFeet(c, { color = 'bark', tip = 'barkLight', moss = 'moss', mossLight = 'mossLight', radius = .019 }) {
+  const { leg, foot, k } = c.form, s = scaleOf(c), col = c.pal(color), end = c.pal(tip), { upper, z, halfWidth, centreX } = c.boot;
+  sides(c, 'both', () => {
+    const jit = (w) => (c.rand() - .5) * w, skin = (p) => (p.y > foot.ankle.y ? leg.skin(1.9) : foot.skin(p));
+    const over = ([f, a], r) => upper(z(f + jit(.03)), clamp(a + jit(.05), .02, .98) * PI, r * .45);
+    const grip = ([f, x], r) => { const zz = z(f), w = halfWidth(z(clamp(f, .06, .94))); return [foot.at(centreX(zz) + x * w * .92, r * 1.3 + .008, zz), foot.at(centreX(zz) + x * w * 1.05, r * .3, zz + (f - .45) * .03 * k)]; };
+    const grow = (root, start) => {
+      const r = radius * s * root.r * (.9 + c.rand() * .2), pts = [...start, ...root.way.map((w) => over(w, r)), ...grip(root.ground, r * .55)], seed = c.rand() * TAU, fork = !root.top;
+      // Swollen at the knuckles, tapering all the way to the tip; a root is never quite round.
+      const girth = (v) => r * (fork ? 1 : .5 + .5 * smooth(0, .22, v)) * lerp(1.15, .14, v ** 2.4) * (1 + .16 * Math.sin(v * 17 + seed) + .1 * Math.sin(v * 31 + seed * 2));
+      sweep(c, pts, girth, col, M('bark'), skin, { n: 6, rows: 4 + pts.length * 1.5, flat: .7, caps: false, tint: (u, v) => tone(col, .8 + .28 * Math.sin(u * TAU + seed)).lerp(end, .1 + .5 * smooth(.7, 1, v) * (.5 + .5 * Math.sin(u * TAU))) });
+      const n = fork ? 2 : 4;
+      for (let m = 0; m < n; m++) { const at = along(pts, .25 + (m + c.rand()) / n * .5); at.y += r * .5; for (let i = 0; i < 2; i++) leaf(c, at, V(jit(1.6), .5 + c.rand() * .5, jit(1.6)).normalize(), V(jit(1), .7, .5).normalize(), (.018 + c.rand() * .014) * s, .007 * s, tone(c.pal(moss), .8 + c.rand() * .6), M('moss'), foot.skin(at), { rows: 2, tip: c.pal(mossLight) }); }
+      for (const f of root.forks ?? []) grow(f, [along(pts, Math.max(0, f.from - .12)), along(pts, f.from)]);
+    };
+    for (const root of ROOTS) {
+      const [t, deg] = root.top, phi = deg * DEG, lift = (tt, d) => leg.point(tt, phi, leg.radius(tt) + d * s);
+      grow(root, [lift(t, .05), lift(t + .09, .026), lift(1.96, .03)]);
+    }
+  });
+}
+
 /** Set stones and studs: glowing sap plugs, enamel inlays, rivets. Each entry is [t, phi] on a limb or [height, angle] on the trunk. */
-function studs(c, { on = 'arm', side = 'both', at, r = .012, height = null, color = 'ember', mat = 'ember', rim = null, rimMat = 'brass', off = .012, oval = 1 }) {
+function studs(c, { on = 'arm', side = 'both', at, r = .012, height = null, color = 'ember', mat = 'ember', rim = null, rimMat = 'brass', off = .012, oval = 1, bead = .22, n = 9 }) {
   const s = scaleOf(c), col = c.pal(color);
   const set = (place, sk) => {
-    c.bag.solid(scaled({ quads: dome(r, height ?? r * .7, 9).quads, verts: dome(r, height ?? r * .7, 9).verts.map(({ p, n }) => ({ p: V(p.x, p.y * oval, p.z), n })) }, s), place, sk, col, M(mat), 1);
-    if (rim) c.bag.solid(scaled(ring(r * 1.12, r * 1.12 * oval, r * .22, 14, 5), s), place, sk, c.pal(rim), M(rimMat));
+    c.bag.solid(scaled({ quads: dome(r, height ?? r * .7, n).quads, verts: dome(r, height ?? r * .7, n).verts.map(({ p, n: m }) => ({ p: V(p.x, p.y * oval, p.z), n: m })) }, s), place, sk, col, M(mat), 1);
+    if (rim) c.bag.solid(scaled(ring(r * 1.12, r * 1.12 * oval, r * bead, Math.max(14, n), 5), s), place, sk, c.pal(rim), M(rimMat));
   };
   if (on === 'trunk') for (const [y, th] of at) { const A = trunkAnchor(c, y, th, off); set(frame(A.o, A.x, A.y, A.z), c.form.trunk.skin(A.o)); }
   else { const chain = c.form[on]; sides(c, side, () => { for (const [t, ph] of at) set(limbFrame(chain, t, ph * DEG, off * s), chain.skin(t)); }); }
@@ -371,12 +419,12 @@ function cords(c, { limb = 'leg', side = 'both', from, to, turns = 2, color = 'c
 }
 
 /** A fringe of fronds over a region: moss on a shoulder, a straw skirt, leaves on a mask strap. */
-function shag(c, { on = 'arm', side = 'L', from, to, phi = 90, arc = 100, count = 60, length = .05, width = .012, off = .01, color = 'moss', tips = 'mossLight', mat = 'moss', droop = .6, out = .5, th = null, y = null }) {
+function shag(c, { on = 'arm', side = 'L', from, to, phi = 90, arc = 100, count = 60, length = .05, width = .012, off = .01, color = 'moss', tips = 'mossLight', mat = 'moss', droop = .6, out = .5, th = null, y = null, fern = 0 }) {
   const s = scaleOf(c), col = c.pal(color), end = c.pal(tips), n = Math.round(count * (.5 + .5 * c.q));
   const blade = (root, normal, sk) => {
     const down = V(0, -1, 0).addScaledVector(normal, normal.y).normalize(), dir = normal.clone().multiplyScalar(out).addScaledVector(down, 1 - out).add(V((c.rand() - .5) * .7, (c.rand() - .5) * .3, (c.rand() - .5) * .7)).normalize();
     const shade = .6 + c.rand() * .7;
-    leaf(c, root, dir, normal, length * s * (.6 + c.rand() * .8), width * s * (.7 + c.rand() * .6), tone(col, shade), M(mat), sk, { droop, tip: tone(end, shade), rows: 3, cup: .5 });
+    leaf(c, root, dir, normal, length * s * (.6 + c.rand() * .8), width * s * (.7 + c.rand() * .6), tone(col, shade), M(mat), sk, { droop, tip: tone(end, shade), rows: fern || 3, cup: .5, fern: fern > 0 });
   };
   if (on === 'trunk') { const { trunk } = c.form, y0 = Yof(c, y[0]), y1 = Yof(c, y[1]); for (let i = 0; i < n; i++) { const yy = lerp(y0, y1, c.rand()), a = lerp(th[0], th[1], c.rand()) * DEG, p = trunk.at(yy, a, off * s), nrm = trunk.at(yy, a, off * s + .02).sub(p).normalize(); blade(p, nrm, trunk.skin(p)); } return; }
   const chain = c.form[on];
@@ -438,18 +486,25 @@ function headBand(c, { y = .05, rise = 0, from = 60, to = 300, width = .07, off 
  * Bird-skull mask: a carved shell over the brow and eyes drawn out into a long down-curved beak, painted stripes,
  * dark eye sockets, a pivot disc at each cheek and a strap round the head.
  */
-function beakMask(c, { color = 'bone', stripe = 'red', length = .92, drop = 1.02, width = .46, strap = 'leather', hinge = 'brass', cord = 'red' }) {
+function beakMask(c, { color = 'bone', stripe = 'red', length = 1.12, drop = .98, width = .45, strap = 'leather', hinge = 'brass', cord = 'red' }) {
   const place = headPlace(c), col = c.pal(color), red = c.pal(stripe);
   const spine = (v) => V(0, .13 - drop * v ** 1.7, .24 + length * v ** .92);
   const shell = (v, a, lift = 0) => { const k = (1 - v) ** .62, w = width * k + .012, hT = .27 * k + .012, hB = (.24 * (1 - v) ** 1.3 + .01) * (1 - .35 * smooth(0, .12, v) * 0), sp = spine(v), sn = Math.sin(a), cs = Math.cos(a); return V(sp.x + cs * (w + lift), sp.y + sn * ((sn > 0 ? hT : hB) + lift), sp.z); };
-  c.bag.grid(26 * c.q, 22 * c.q, (u, v) => {
-    const a = u * TAU, vv = v * .995, sn = Math.sin(a);
-    // Paint: a red band across the cheek, red along the underside of the beak, a darkened tip.
-    const band = Math.abs(vv - (.16 + .3 * Math.abs(Math.cos(a)) ** 1.5)) < .04 || Math.abs(vv - (.3 + .3 * Math.abs(Math.cos(a)) ** 1.5)) < .018, under = sn < .08 && vv > .3 && vv < .86, mark = Math.abs(vv - .52) < .02 && sn > .1;
-    return { p: place(shell(vv, a)), skin: HEAD, c: vv > .93 ? tone(col, .45) : band || under || mark ? red : tone(col, .86 + .14 * Math.sin(a * 7 + vv * 31)) };
+  // `t` is the angle down from the ridge of the beak. Red is brushed round the eye, in one streak along the flank that
+  // thins toward the tip, and at the brow; the grain breaks the edge of every stroke.
+  const EYE = [.98, .2], dark = tone(col, .3), under = tone(col, .5);
+  c.bag.grid(44 * c.q, 26 * c.q, (u, v) => {
+    const a = u * TAU, vv = v * .995, t = Math.abs(Math.atan2(Math.sin(a - PI / 2), Math.cos(a - PI / 2))), grain = .5 + .5 * Math.sin(a * 11 + vv * 23 + Math.sin(vv * 40)), rough = (grain - .5) * .14;
+    const eye = Math.hypot((t - EYE[0] - (vv - EYE[1]) * 1.1) / .5, (vv - EYE[1]) / .17), streak = Math.abs(t - lerp(1.35, 1.05, vv)) / lerp(.3, .1, vv) + smooth(.62, .8, vv) * 2 + smooth(.22, .16, vv) * 2;
+    const paint = Math.max(1 - smooth(.86, 1.06, eye + rough), 1 - smooth(.8, 1.1, streak + rough), smooth(.055, .02, vv + rough * .1));
+    const wood = tone(col, .84 + .2 * grain).lerp(under, smooth(1.75, 2.2, t)).lerp(dark, smooth(.86, 1, vv));
+    return { p: place(shell(vv, a)), skin: HEAD, c: wood.lerp(tone(red, .8 + .3 * grain), clamp(paint, 0, 1)) };
   }, { closeU: true, color: col, mat: M('wood'), inside: place(spine(.3)) });
-  // Eye sockets: dark almonds set into the flanks.
-  for (const sx of [-1, 1]) c.bag.grid(10, 2, (u, v) => { const ang = u * TAU, rr = [1, .7, 0][Math.round(v * 2)], a = PI / 2 - sx * (.9 + Math.cos(ang) * .4 * rr), vv = .15 + Math.sin(ang) * .075 * rr + Math.cos(ang) * .05 * rr; return { p: place(shell(vv, a, .004)), skin: HEAD }; }, { closeU: true, color: c.pal('hollow'), mat: M('hollow'), inside: place(spine(.1)) });
+  // Eyes: dark almonds slanting down the flank, with a raised lid.
+  for (const sx of [-1, 1]) for (const [grow, lift, tint, m] of [[1.22, .002, tone(col, .55), 'wood'], [1, .01, c.pal('hollow'), 'leather']]) c.bag.grid(14, 2, (u, v) => {
+    const ang = u * TAU, rr = [1, .7, 0][Math.round(v * 2)] * grow, along = Math.cos(ang) * .1 * rr, across = Math.sin(ang) * Math.abs(Math.sin(ang)) ** .4 * .17 * rr;
+    return { p: place(shell(EYE[1] + along, PI / 2 - sx * (EYE[0] + along * 1.1 + across), lift + (1 - rr) * .006)), skin: HEAD };
+  }, { closeU: true, color: tint, mat: M(m), inside: place(spine(.2)) });
   for (const sx of [-1, 1]) {
     const o = V(sx * (width + .03), .0, .2), fr = (p) => place(V(o.x + sx * p.z, o.y + p.y, o.z + p.x));
     c.bag.solid(dome(.075, .03, 10), fr, HEAD, c.pal(hinge), M('brass'));
@@ -569,10 +624,10 @@ function skullCap(c, { color = 'leather', mat = 'leather', front = .2, side = .0
  * moss growing from its rim.
  */
 function seedMask(c, { color = 'bark', dark = 'barkDark', eye = 'ember', moss = 'moss', mossLight = 'mossLight', height = .66, width = .36, depth = .2, y = -.02, strap = 'leather' }) {
-  const place = headPlace(c), col = c.pal(color), z0 = .3;
+  const place = headPlace(c), col = c.pal(color), z0 = .3, keel = tone(c.pal('barkLight'), 1.15), green = tone(c.pal(moss), 1.2);
   const W = (b) => width * (1 - b * b) ** .62 + .004;
-  const at = (a, b, lift = 0) => V(a * W(b), y + b * height, z0 + lift + depth * (1 - a * a) ** .8 * (1 - b * b * .55) + .035 * (1 - Math.abs(a)) ** 2 + .007 * Math.sin(a * W(b) * 70 + b * 3) * (1 - a * a));
-  c.bag.grid(22 * c.q, 26 * c.q, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return { p: place(at(a, b)), skin: HEAD, c: Math.abs(a) < .08 ? tone(col, 1.25) : tone(col, .7 + .4 * (.5 + .5 * Math.sin(a * W(b) * 70 + b * 3))) }; }, { color: col, mat: M('bark'), inside: c.head.C });
+  const at = (a, b, lift = 0) => V(a * W(b), y + b * height, z0 + lift + depth * (1 - a * a) ** .8 * (1 - b * b * .55) + .075 * smooth(.34, .0, Math.abs(a)) + .007 * Math.sin(a * W(b) * 70 + b * 3) * (1 - a * a));
+  c.bag.grid(22 * c.q, 26 * c.q, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return { p: place(at(a, b)), skin: HEAD, c: tone(col, .7 + .4 * (.5 + .5 * Math.sin(a * W(b) * 70 + b * 3))).lerp(keel, smooth(.3, .2, Math.abs(a) * W(b) / width + .12 * b * b)).lerp(green, smooth(.42, .6, Math.abs(a)) * smooth(.95, .8, Math.abs(a)) * .75) }; }, { color: col, mat: M('bark'), inside: c.head.C });
   c.bag.grid(10, 12, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1; return { p: place(V(a * W(b), y + b * height, z0 - .03)), skin: HEAD }; }, { color: c.pal(dark), mat: M('bark'), inside: place(V(0, y, z0 + 1)) });
   // Layered rim scales either side.
   for (const sx of [-1, 1]) for (const b0 of [.35, -.05, -.45]) leaf(c, place(at(sx * .96, b0 + .2, -.01)), V(sx * .15, -1, -.1).normalize(), V(sx * .8, 0, .6).normalize(), .34 * c.head.H, .07 * c.head.H, c.pal(dark), M('bark'), HEAD, { cup: .5, rows: 3, tip: col });
@@ -586,7 +641,12 @@ function fringe(c, { from = 20, to = 100, mirror = true, top = ['belt', -.02], b
   const drape = drapeOf(c), s = scaleOf(c), col = c.pal(color), y1 = Yof(c, top), yb = Yof(c, bottom), inner = (p) => V(0, p.y, c.form.spineZ(c.form.trunk.Y.hip));
   for (const sgn of mirror ? [1, -1] : [1]) for (let i = 0; i < count; i++) {
     const th = sgn * lerp(from, to, (i + .5) / count) * DEG, y0 = lerp(y1, yb, 1 - vary * c.rand()), lift = off * s * (1 + .5 * c.rand()), shade = tone(col, .75 + c.rand() * .5), w = width * s, rho = c.form.trunk.rho(c.form.trunk.Y.hip, th);
-    c.bag.grid(1, Math.max(6, knots * 2), (u, v) => { const y = lerp(y1, y0, v), k = .55 + .45 * Math.abs(Math.sin(v * knots * PI)), p = drape.at(y, th + (u - .5) * 2 * w * k / rho, lift + .004 * s * k * (1 - Math.abs(u - .5) * 2)); return { p, skin: drape.skin(p), c: tone(shade, .7 + .4 * k) }; }, { color: shade, mat: M(mat), inside: inner });
+    // A knotted chain: each link swells to an open loop (dark through the middle) and pinches to a knot that stands proud.
+    const n = Math.max(4, Math.round(knots * (.6 + .4 * c.q) * (.85 + c.rand() * .3))), sway = (c.rand() - .5) * .05;
+    c.bag.grid(2, n * 3, (u, v) => {
+      const y = lerp(y1, y0, v), row = Math.round(v * n * 3) % 3, k = [.42, 1, .9][row], mid = Math.abs(u - .5) < .1, p = drape.at(y, th + sway * v * v + (u - .5) * 2 * w * k / rho, lift + s * (mid ? (row ? .003 : .009) : .0045));
+      return { p, skin: drape.skin(p), c: tone(shade, mid ? (row ? .3 : 1.15) : .95) };
+    }, { color: shade, mat: M(mat), inside: inner });
     if (bead && i % 2 === 0) { const p = drape.at(y0 - .012 * s, th, lift + .004); ball(c, p, .011 * s, c.pal(bead), M(beadMat), drape.skin(p), { squash: [.8, 1.3, .8], n: 7 }); }
   }
 }
@@ -595,23 +655,38 @@ function fringe(c, { from = 20, to = 100, mirror = true, top = ['belt', -.02], b
 function basket(c, { color = 'wicker', rim = 'bark', moss = 'moss', leafColor = 'leaf', leafLight = 'leafLight', stem = 'bark', at = ['chest', -.02], height = .36, top = .19, bottom = .1, out = .15, saplings = 3, grow = .26 }) {
   const A = trunkAnchor(c, at, 180, .0), sk = [['spine2', 1]], col = c.pal(color), s = A.s;
   const place = (p) => A.at(-p.x, p.y, out + p.z), half = height / 2, rAt = (h) => lerp(bottom, top, (h + half) / height);
-  const rows = 9, profile = []; for (let i = 0; i <= rows; i++) { const h = lerp(-half, half, i / rows); profile.push([rAt(h) * (1 + .03 * (i % 2)), h]); }
-  lathe(c, place, [[0, -half], ...profile], col, M('straw'), sk, { n: 22, squash: .82, tint: (u, v) => tone(col, (Math.round(u * 22 * Math.max(.6, c.q)) + Math.round(v * (rows + 1))) % 2 ? 1.12 : .7) });
+  // Woven rows: each stands proud of the stakes on alternate columns, so the weave is relief and not paint.
+  const rows = 12, cols = Math.max(12, Math.round(22 * c.q));
+  c.bag.grid(cols, rows * 2, (u, v) => {
+    const col0 = Math.round(u * cols), row = v * rows, over = (col0 + Math.floor(row - .001)) % 2, bulge = Math.abs(Math.sin(row * PI)), h = lerp(-half, half, v), r = rAt(h) + (over ? .007 : .001) * bulge, a = u * TAU;
+    const p = place(V(Math.cos(a) * r, h, Math.sin(a) * r * .82)); return { p, skin: sk, c: tone(col, (over ? 1.05 : .72) * (.45 + .55 * bulge)) };
+  }, { closeU: true, color: col, mat: M('straw'), inside: place(V(0, 0, 0)) });
+  lathe(c, place, [[0, -half], [bottom, -half]], tone(col, .5), M('straw'), sk, { n: 12, squash: .82 });
   // Rim hoops and the upright stakes the weave runs through.
   for (const [h, rr] of [[half, .014], [half * .35, .008], [-half * .5, .008], [-half, .011]]) lathe(c, place, [[rAt(h) + .004 - rr, h], [rAt(h) + .004, h + rr], [rAt(h) + .004 + rr, h], [rAt(h) + .004, h - rr], [rAt(h) + .004 - rr, h]], c.pal(rim), M('bark'), sk, { n: 22, squash: .82 });
   for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, pA = place(V(Math.cos(a) * (bottom + .006), -half, Math.sin(a) * (bottom + .006) * .82)), pB = place(V(Math.cos(a) * (top + .008), half, Math.sin(a) * (top + .008) * .82)); cyl(c, pA, pB, .006 * s, .006 * s, tone(c.pal(rim), .9), M('bark'), sk, { n: 5, caps: false }); }
   lathe(c, place, [[top - .004, half - .01], [top * .6, half + .012], [0, half + .02]], c.pal(moss), M('moss'), sk, { n: 14, squash: .82 });
   for (let i = 0; i < saplings; i++) {
-    const x = (i - (saplings - 1) / 2) * top * .9, tall = grow * (i === (saplings - 1) / 2 ? 1.15 : .85), base = place(V(x, half + .01, (i % 2) * .02)), tipP = place(V(x * 1.25, half + tall, .0));
-    sweep(c, [base, base.clone().lerp(tipP, .5).add(V(.01 * s * (i - 1), 0, 0)), tipP], (q) => .0065 * s * (1 - q * .7), c.pal(stem), M('bark'), sk, { n: 5, rows: 5 });
-    for (let k = 0; k < 7; k++) { const f = .3 + k / 7 * .7, root = base.clone().lerp(tipP, f), sx = k % 2 ? 1 : -1, d = V(sx * .8, .55, (k % 3 - 1) * .3).normalize(); leaf(c, root, k === 6 ? V(0, 1, 0) : d, V(0, .5, 1).normalize(), .085 * s * (1 - f * .3), .026 * s, c.pal(leafColor), M('moss'), sk, { tip: c.pal(leafLight), cup: .4, rows: 3, droop: .1 }); }
+    const mid = (saplings - 1) / 2, x = (i - mid) * top * .92, tall = grow * (i === mid ? 1.12 : .84), base = place(V(x, half + .01, (i % 2) * .03)), tipP = place(V(x * 1.18 + .015, half + tall, .01)), bend = V(.018 * s * (i - mid || .6), 0, 0);
+    const trunk = [base, base.clone().lerp(tipP, .35).add(bend), base.clone().lerp(tipP, .7).sub(bend), tipP];
+    sweep(c, trunk, (q) => .0075 * s * (1 - q * .72), c.pal(stem), M('bark'), sk, { n: 5, rows: 6 });
+    // Twigs in a rising spiral, each ending in a pair of broad leaves and a bud.
+    for (let k = 0; k < 6; k++) {
+      const f = .32 + k * .125, ang = k * 2.4 + i, root = along(trunk, f), d = V(Math.cos(ang), .75, Math.sin(ang) * .7).normalize(), reach = .055 * s * (1.25 - f), end = k === 5 ? tipP : root.clone().addScaledVector(d, reach);
+      if (k < 5) cyl(c, root, end, .003 * s, .002 * s, c.pal(stem), M('bark'), sk, { n: 4, caps: false });
+      for (const sx of [-1, 1]) { const out = d.clone().add(V(-Math.sin(ang) * sx * .8, .15 + c.rand() * .3, Math.cos(ang) * sx * .6)).normalize(), nrm = V(-out.y * out.x, 1 - out.y * out.y, .45 - out.y * out.z).normalize(); leaf(c, end, out, nrm, (.058 + c.rand() * .018) * s * (1.2 - f * .35), .019 * s, tone(c.pal(leafColor), .8 + c.rand() * .4), M('cloth'), sk, { cup: .5, droop: .18, rows: 4, belly: .3, tip: c.pal(leafLight) }); }
+    }
   }
 }
 
 /** One sealed ampoule in the anchor's frame: glass between two metal caps, with a stopper. */
 function ampoule(c, A, x, y0, len, r, z, sk, glass, capCol, { holder = null } = {}) {
   const P = (yy, zz = z) => A.at(x, yy, zz + r);
-  cyl(c, P(y0), P(y0 + len), r * A.s, r * A.s, glass, M('glow'), sk, { n: 8, caps: false });
+  // Lit liquid fills the lower two thirds; above it the glass is clear and dark, so the vial reads as a vessel.
+  const fill = y0 + len * .64;
+  cyl(c, P(y0), P(fill), r * A.s * .97, r * A.s * .97, tone(glass, .62), M('glass'), sk, { n: 10, caps: false });
+  cyl(c, P(fill), P(fill + len * .03), r * A.s, r * A.s * .98, tone(glass, 1.1), M('glow'), sk, { n: 10, caps: false });
+  cyl(c, P(fill + len * .03), P(y0 + len), r * A.s, r * A.s, tone(glass, .2), M('glass'), sk, { n: 10, caps: false });
   for (const [a, b, k] of [[y0 - r * .5, y0 + len * .14, 1.16], [y0 + len * .86, y0 + len + r * .3, 1.16], [y0 + len + r * .3, y0 + len + r * 1.1, .6]]) cyl(c, P(a), P(b), r * k * A.s, r * k * A.s, capCol, M('brass'), sk, { n: 8 });
   if (holder) c.bag.solid(scaled(moved(roundBox(r * 1.35, len * .16, r * 1.3, r * .4), V(x, y0 + len * .5, z + r * .8)), A.s), A.place, sk, holder, M('leather'));
 }
@@ -763,8 +838,10 @@ function fin(c, { side = 'R', spine = [[.0, .0], [.15, .1], [.26, .28], [.28, .5
 }
 
 /** A crescent plate hung on the body: the moon worn at the hip. Angles are in the plane of the plate (0 points along the body's girth). */
-function moon(c, { at = 62, y = ['belt', -.1], r = .11, a0 = 110, a1 = 320, width = .075, thick = .012, off = .03, color = 'silver', mat = 'silver', edge = null, inlay = { color: 'violet', from: .3, to: .7 }, bone = null }) {
+function moon(c, { at = 62, y = ['belt', -.1], r = .11, a0 = 110, a1 = 320, width = .075, thick = .012, off = .03, color = 'silver', mat = 'silver', edge = null, inlay = { color: 'violet', from: .3, to: .7 }, bone = null, disc = null }) {
   const A = trunkAnchor(c, y, at, off), sk = bone ?? [['hips', .6], [at > 0 ? 'thigh.L' : 'thigh.R', .4]];
+  // The dark of the moon behind the lit crescent.
+  if (disc) c.bag.grid(28, 2, (u, v) => { const a = u * TAU, q = r * .97 * lerp(1, .02, v); return { p: A.at(Math.cos(a) * q, Math.sin(a) * q, -.002 + .004 * v), skin: sk }; }, { closeU: true, color: c.pal(disc), mat: M(mat), inside: A.at(0, 0, -.2) });
   crescentPlate(c, (p) => A.at(p.x, p.y, p.z), sk, { r, a0, a1, width, thick, color, mat, edge, inlay, n: 26 });
 }
 
@@ -784,8 +861,8 @@ function helm(c, { color = 'meteor', mat = 'meteor', band = 'bronze', slit = 'sl
  * Astrolabe collar: a broad ring of metal and enamel standing round the neck, an inner ring against the throat,
  * and a jointed quadrant arm rising behind one shoulder to carry an orb over the head.
  */
-function astrolabe(c, { metal = 'silver', enamel = 'violet', radius = .15, arm = 'L', reach = .5, orb = .03, tall = 1.8 }) {
-  const { J, trunk } = c.form, s = scaleOf(c), k = c.form.k, R = radius * k, sk = [['spine2', 1]], y = trunk.Y.base + .028 * s, zc = J.neck.z + .012, tl = -.16;
+function astrolabe(c, { metal = 'silver', enamel = 'violet', radius = .15, arm = 'L', reach = .5, orb = .03, tall = 1.55 }) {
+  const { J, trunk } = c.form, s = scaleOf(c), k = c.form.k, R = radius * k, sk = [['spine2', 1]], y = trunk.Y.base + .02 * s, zc = J.neck.z + .012, tl = .27; // it dips at the throat and rises behind the head, so the face is clear
   const ring_ = (p) => V(p.x, y + p.y * tall * Math.cos(tl) - p.z * Math.sin(tl), zc + p.z * Math.cos(tl) + p.y * tall * Math.sin(tl)), place = (p) => V(p.x, y + p.y * Math.cos(tl) - p.z * Math.sin(tl), zc + p.z * Math.cos(tl) + p.y * Math.sin(tl)), fe = c.pal(metal), u = s;
   lathe(c, ring_, [[R - .034 * u, -.004 * u], [R - .03 * u, .02 * u], [R - .006 * u, .03 * u], [R + .014 * u, .022 * u], [R + .02 * u, .004 * u], [R + .012 * u, -.014 * u], [R - .02 * u, -.016 * u], [R - .034 * u, -.004 * u]], fe, M('silver'), sk, { n: 30 });
   lathe(c, ring_, [[R + .0215 * u, -.002 * u], [R + .0225 * u, .004 * u], [R + .0205 * u, .011 * u]], c.pal(enamel), M('enamel'), sk, { n: 30 });
@@ -827,7 +904,7 @@ function hemOrbs(c, { count = 8, r = .042, drop = .04, metal = 'silver', enamel 
 }
 
 export { M, SURFACE, Yof, scaleOf, tone, cyl, ball, along, sweep, lathe, leaf, trunkAnchor, scaled, turned, drapeOf, plateLoft, crescentPlate, cane, headBand, ampoule };
-export const BUILDERS_B = { torso, sleeve, legs, sash, strip, hang, coat, collar, neck: neckWrap, guard, spikes, studs, cords, shag, wing, headBand, beakMask, tail, reedPipes, bells, pipeCarrier, resonator, hairCap, skullCap, seedMask, fringe, basket, vials, backpack, pouch, respirator, tanks, knot, visor, lotus, fin, moon, helm, astrolabe, orb, hemOrbs };
+export const BUILDERS_B = { torso, sleeve, legs, sash, strip, hang, coat, collar, neck: neckWrap, guard, spikes, rootFeet, studs, cords, shag, wing, headBand, beakMask, tail, reedPipes, bells, pipeCarrier, resonator, hairCap, skullCap, seedMask, fringe, basket, vials, backpack, pouch, respirator, tanks, knot, visor, lotus, fin, moon, helm, astrolabe, orb, hemOrbs };
 /** The same builders under their recipe names (`b.` prefix), for a recipe's `builders` field. */
 export const B = Object.fromEntries(Object.entries(BUILDERS_B).map(([name, build]) => [`b.${name}`, build]));
 void [box, slab, slabY, trunkBand, Quaternion];

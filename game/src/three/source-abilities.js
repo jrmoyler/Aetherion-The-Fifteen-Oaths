@@ -5,6 +5,8 @@
 import { Group, Vector3, Vector2, PerspectiveCamera, DataTexture, RGBAFormat, UnsignedByteType } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LightPool } from '../../../runtime/ability-matrix/packs/linear/src/effects/LightPool.js';
+import { stageFlagship, tuneFlagships } from './flagship-staging.js';
+import { stageAtelier } from './atelier-staging.js';
 import { patchOnBeforeCompile } from '../../../runtime/ability-matrix/packs/sandbox/src/utils/shaderPatch.js';
 import { buildDroneRig } from '../../../runtime/ability-matrix/packs/handcast/src/assets/DroneRig.js';
 import { buildMonowheelRig } from '../../../runtime/ability-matrix/packs/handcast/src/assets/MonowheelRig.js';
@@ -56,6 +58,7 @@ export function sourceRenderPasses(root) {
 
 export async function createSourceAbilities(ctx) {
   const modules = Object.fromEntries(await Promise.all(Object.entries(LOADERS).map(async ([key, load]) => [key, await load()])));
+  tuneFlagships(modules);
   const root = new Group(); root.name = 'AbilityMatrix:original-source'; ctx.scene.add(root);
   // Matrix Expansion casts register on the native sandbox engine exactly as the source app installs them
   // (settings, metadata, element lookup, then one pool per manager); only the editor folders are left out.
@@ -148,6 +151,16 @@ export async function createSourceAbilities(ctx) {
     };
   }
   let shots, loadingShots, disposed=false;
+  function loadShots() {
+    return loadingShots??=import('./source-shots.js').then(m=>m.createShots(ctx,modules.sandbox,shake,flash,targetsAt)).then(layer=>{
+      if(disposed){layer.dispose();return null;}
+      return shots=layer;
+    });
+  }
+  /** Fetch the second renderer while a kit that needs it is equipped, so its first cast is not late. */
+  function prepare(abilities=[]) {
+    if(!disposed && abilities.some(ab=>ab?.id?.startsWith('vfx-shots')))loadShots().catch(()=>{}); // a cast reports and falls back
+  }
   function shotHandle(ab,pack,id,origin,direction,distance,opts) {
     let stopped=false, runtime, instance, fallback, delay=opts.castTime??opts.ant??0;
     const token={};
@@ -179,11 +192,7 @@ export async function createSourceAbilities(ctx) {
       }
     };
     handles.add(h);
-    loadingShots??=import('./source-shots.js').then(m=>m.createShots(ctx,modules.sandbox,shake,flash,targetsAt)).then(layer=>{
-      if(disposed){layer.dispose();return null;}
-      return shots=layer;
-    });
-    h.ready=loadingShots.then(layer=>!stopped&&layer?.session(pack,floor)).then(r=>{
+    h.ready=loadShots().then(layer=>!stopped&&layer?.session(pack,floor)).then(r=>{
       if (stopped) return;
       if (!r) { recover(new Error('Shot stage retired while loading')); return; }
       runtime=r;launch();
@@ -282,6 +291,7 @@ export async function createSourceAbilities(ctx) {
         s.context.character=characterProxy(opts.caster,s.floor);
         instance=s.manager.cast(origin.clone().setY(origin.y-s.floor),direction,Math.max(.1,distance),expansion.get(ab.id)?.ID??id);
         if(!instance) throw new Error(`Original source class missing for ${ab.id}`);
+        if(catalog==='matrix-atelier')stageAtelier(id,instance);else stageFlagship(id,instance,{reduced:ctx.actors?.orbit?.reducedMotion,detail:ctx.quality?.particles??1});
         instance.ctx={...s.context};
       }
       ownership.set(instance,token);
@@ -352,7 +362,7 @@ export async function createSourceAbilities(ctx) {
     lights.update(dt);
   }
   function stopAll(){shots?.clear();for(const h of [...handles])h.stop();for(const s of [...sessions.values()])clearSession(s);targetReactions.reset();boostAuras.reset();lights.reset();}
-  return { cast, update, stopAll, dispose(){disposed=true;stopAll();shots?.dispose();lights.dispose();farDepth.dispose();root.removeFromParent();},
+  return { cast, prepare, update, stopAll, dispose(){disposed=true;stopAll();shots?.dispose();lights.dispose();farDepth.dispose();root.removeFromParent();},
     get renderPasses() { return sourceRenderPasses(root); },
     get activeCount(){return [...handles].filter(h=>!h.done).length;},
     /** Additive hook: the shared point-light pool, borrowed (a few at a time) by the action-FX layer. */

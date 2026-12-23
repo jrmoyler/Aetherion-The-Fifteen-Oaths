@@ -1,6 +1,7 @@
 // 14 NINJA - TIME & MOTION - Escapement Road. Read from assets/references/reference-065 (woven petrol teal,
 // graphite leather, aged brass; attachments: hip flywheel axle, ankle strut).
 import { C } from '../builders-c.js';
+import { X } from '../builders-x.js';
 
 const TAU = Math.PI * 2;
 const around = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * TAU, i / n * 360));
@@ -39,12 +40,12 @@ export default {
   },
   build: { width: 1.1, depth: 1.06, waist: 1.06, arm: 1.2, leg: 1.1, neck: 1.06, shoulder: 1.06 },
   keep: ['weapon'],
-  builders: C,
+  builders: { ...C, ...X },
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'neck' },
-    { use: 'skinLimb', limb: 'arm', from: -.15, to: 1.0 },
-    { use: 'c:kit', name: 'skinLimb', side: 'both', on: { bone: 'upperarm.L' }, parts: [{ s: 'ball', d: [.07, .067, .07, 14, 9], c: 'skin', m: 'skin' }] },
+    { use: 'neck', color: 'graphite' },
+    { use: 'x.physique', part: 'arm', from: -.2, to: 1.0, power: 1.4, dense: 1.25 },
+    { use: 'binding', color: 'graphite' },
     // Sleeveless graphite leather body with a zip; teal panels with brass piping over the chest and shoulders.
     { use: 'shirt', color: 'graphite', sleeve: 0, off: .007 },
     { use: 'c:patch', name: 'zip', color: 'brassDark', mat: 'brass', off: .009, thick: .002, quads: [[[-1.6, 'base', 0], [1.6, 'base', 0], [1.6, 'belt', .03], [-1.6, 'belt', .03]]] },
@@ -79,6 +80,6 @@ export default {
     { use: 'c:headBand', name: 'visor', y: -.062, height: .034, phi: [-80, 80], off: .058, thick: .016, color: 'brass', mat: 'brass' },
     { use: 'c:headBand', name: 'visor', y: .0, height: .09, phi: [80, 280], off: .03, thick: .012, color: 'leatherDark' },
     { use: 'c:kit', name: 'visor', side: 'both', on: { head: [.375, 0, .06] }, parts: [{ s: 'cyl', d: [.05, .014, .05, 12], rot: [0, 0, 90], c: 'brass', m: 'brass' }, { s: 'cyl', d: [.022, .02, .022, 8], rot: [0, 0, 90], c: 'brassDark', m: 'brass' }] },
-    { use: 'hair', style: 'coils', top: .09, curl: .028, fade: { to: .06, from: .24, min: .3 }, fringe: .34, count: 300 },
+    { use: 'hair', style: 'coils', top: .09, curl: .036, fade: { to: .06, from: .24, min: .3 }, fringe: .34, count: 300 },
   ],
 };

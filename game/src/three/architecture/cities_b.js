@@ -232,7 +232,7 @@ export default {
     mats: {
       pave: ['paving.slab', { tint: '#454857', roughness: 0.36 }], border: ['stone.darkgranite', { tint: '#2c2d36' }], ground: ['paving.flagstone', { tint: '#3a3c46', roughness: 0.5 }],
       wall: ['stone.darkgranite', { tint: '#5c606e' }], trim: ['stone.darkgranite', { tint: '#6c707e' }], metal: ['metal.steel', { tint: '#b8bcc8' }],
-      inlay: ['metal.steel', { tint: '#b4b8c4' }], roof: ['metal.steel', { tint: '#8a8ea0' }], meteor: ['metal.iron', { tint: '#3a3a46' }],
+      inlay: ['metal.steel', { tint: '#8f94a6' }], roof: ['metal.steel', { tint: '#8a8ea0' }], meteor: ['metal.iron', { tint: '#3a3a46' }],
       house: ['stone.darkgranite', { tint: '#3b3c45' }], found: ['stone.darkgranite', { tint: '#2e2f37' }],
     },
     inlayExtra(S, mat, y) {

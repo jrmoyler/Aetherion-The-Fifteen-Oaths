@@ -39,10 +39,9 @@ function palm(c, place, appearance) {
 const fingerProfile = [[0, 1.05], [.35, 1.02], [.84, .89], [1, 1.01], [1.20, .90],
   [1.78, .81], [2, .89], [2.28, .79], [2.70, .75], [2.89, .61], [2.97, .36], [3, .035]];
 
-function digit(c, place, start, directions, lengths, radius, appearance, fingerless, side, name, closed) {
+function digit(c, place, start, directions, lengths, radius, appearance, fingerless, side, name, closed, axis) {
   const ends = [start];
   directions.forEach((d, i) => ends.push(ends[i].clone().addScaledVector(d, lengths[i])));
-  const axis = c.form.arm.seg[1].Z.clone().negate();
   const joints = directions.map((_, j) => c.rig.digit?.(side, name, j, place(ends[j]), axis.clone(), closed) ?? handWeight);
   const rings = fingerProfile.map(([at, width]) => {
     const seg = Math.min(2, Math.floor(at)), f = at - seg;
@@ -77,33 +76,43 @@ function digit(c, place, start, directions, lengths, radius, appearance, fingerl
   } else surface(0, rings.length - 1, appearance.glove || appearance.skin);
 }
 
-export function hands(c, { glove = null, fingerless = false, skin = 'skin', fist = 'R', scale = 1, knuckles = null }) {
+/**
+ * `fist` is the hand sculpted closed round a grip. `hold` is a hand laid flat on something too broad to close on (a
+ * book): turned palm to the back, fingers along the cover. It names the side and how far the prop stands behind it.
+ */
+export function hands(c, { glove = null, fingerless = false, skin = 'skin', fist = 'R', scale = 1, knuckles = null, hold = null }) {
   const { arm, k } = c.form;
   const seg = arm.seg[1], size = .88 * k * scale;
-  const toBind = frame(arm.points[2], seg.Z, seg.along, seg.X);
-  const place = p => toBind(p.clone().multiplyScalar(size));
   const appearance = { skin: { color: c.pal(skin), mat: MAT.skin },
     glove: glove && { color: c.pal(glove), mat: MAT.leather } };
   c.bag.part = 'hands';
   for (const side of ['L', 'R']) {
     c.bag.mirror = side === 'R';
-    const closed = !c.rig.unarmed && (fist === 'both' || fist === side);
+    const holds = !c.rig.unarmed && hold?.side === side;
+    const grips = !c.rig.unarmed && !holds && (fist === 'both' || fist === side);
+    const closed = grips || holds;   // sculpted to its prop: the clips only work the hold a little
+    // Toward the thumb and out of the back of the hand.
+    const [thumbward, back] = holds ? [seg.X.clone().negate(), seg.Z] : [seg.Z, seg.X];
+    const toBind = frame(arm.points[2], thumbward, seg.along, back), axis = thumbward.clone().negate();
+    const place = p => toBind(p.clone().multiplyScalar(size));
     palm(c, place, appearance.glove || appearance.skin);
     if (knuckles && glove) {
       c.bag.solid(moved(roundBox(.034, .010, .004, .003), V(0, .078, .014)), place, handWeight, c.pal(knuckles), MAT.leather);
     }
     for (let i = 0; i < 4; i++) {
       const length = [.94, 1, .95, .76][i], x = .030 - i * .02;
-      const bend = closed ? [1.03, 2.46, 3.76] : [.17, .44, .72];
-      const dirs = bend.map(a => V((1.45 - i) * (closed ? .025 : .074),
-        Math.cos(a + i * .085), -Math.sin(a + i * .085)).normalize());
+      // At rest the fingers lie together and curl more toward the little finger.
+      const bend = grips ? [1.03, 2.46, 3.76] : holds ? [.08, .2, .36] : [.3, .74, 1.12];
+      const cascade = i * (holds ? .02 : .085), spread = grips ? .025 : holds ? .035 : .03;
+      const dirs = bend.map(a => V((1.45 - i) * spread, Math.cos(a + cascade), -Math.sin(a + cascade)).normalize());
       digit(c, place, V(x, [.087, .090, .088, .080][i], .001), dirs,
-        [.040, .025, .019].map(v => v * length), .0095 - i * .00048, appearance, glove && fingerless, side, ['index', 'middle', 'ring', 'little'][i], closed);
+        [.040, .025, .019].map(v => v * length), .0102 - i * .0005, appearance, glove && fingerless, side, ['index', 'middle', 'ring', 'little'][i], closed, axis);
     }
-    const thumb = closed ? [V(.76, .46, -.54), V(.22, .61, -.77), V(-.67, .54, -.51)]
-      : [V(.75, .55, -.30), V(.55, .80, -.22), V(.28, .93, -.23)];
+    const thumb = grips ? [V(.76, .46, -.54), V(.22, .61, -.77), V(-.67, .54, -.51)]
+      : holds ? [V(.72, .68, -.12), V(.6, .8, -.1), V(.46, .88, -.14)]
+        : [V(.56, .72, -.40), V(.34, .90, -.28), V(.12, .95, -.28)];
     digit(c, place, V(.026, .026, -.003), thumb.map(d => d.normalize()),
-      [.026, .024, .019], .0114, appearance, glove && fingerless, side, 'thumb', closed);
+      [.026, .024, .019], .0114, appearance, glove && fingerless, side, 'thumb', closed, axis);
   }
   c.bag.mirror = false;
 }

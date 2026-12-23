@@ -9,11 +9,11 @@ const harness = (s) => ({ use: 'strap', color: 'webbing', closed: false, width: 
 export default {
   id: 'oath-02-ninja', sheet: 'reference-089', title: 'Rime Ninja',
   palette: {
-    felt: '#2a2c30', feltDark: '#1d1f22', vest: '#cdc9bf', lining: '#d6d2c8', stitch: '#8f8b83', webbing: '#5f6062', buckle: '#8d8e90', piping: '#7b7d80',
+    felt: '#2a2c30', feltDark: '#1d1f22', vest: '#cdc9bf', lining: '#9a968d', stitch: '#8f8b83', webbing: '#5f6062', buckle: '#8d8e90', piping: '#7b7d80',
     leather: '#232427', leatherDark: '#18191b', iron: '#77797c', ice: '#cfe3ec', frost: '#eef3f4', boot: '#222326', sole: '#b4b0a7', bumper: '#9d9a92', glove: '#1a1b1d',
     hair: '#16151a',
   },
-  build: { width: 1.08, depth: 1.06, hips: 1.24, waist: .98, bust: .028, leg: 1.3, arm: 1.2, shoulder: 1.04 },
+  build: { width: 1.08, depth: 1.06, hips: 1.24, waist: .9, bust: .034, leg: 1.3, arm: 1.2, shoulder: 1.04 },
   keep: ['weapon'],
   builders: A,
   groom: { hair: false, gear: false, beard: false },
@@ -37,7 +37,7 @@ export default {
     { use: 'belt', color: 'leatherDark', buckle: 'iron', height: .04, off: .019, keepers: [38, -38, 140, -140] },
     { use: 'a/collar', color: 'felt', lining: 'lining', height: .085, flare: .016, off: .016, trim: 'lining' },
     { use: 'a/hood', color: 'felt', lining: 'lining' },
-    { use: 'hair', style: 'bob', length: .46, bang: .2, fringe: .34, arc: 72, count: 170, keep: .35 },
+    { use: 'hair', style: 'bob', length: .6, volume: .03, bang: .34, swept: .5, frame: 1.1, lift: .03, fringe: .34, arc: 72, count: 170, keep: .35 },
     // Rime laminate bracers on their strap mounts.
     { use: 'band', limb: 'arm', at: 1.32, width: .022, off: .008, thick: .004, color: 'webbing', buckle: { phi: 20, color: 'buckle' } },
     { use: 'band', limb: 'arm', at: 1.7, width: .022, off: .008, thick: .004, color: 'webbing', buckle: { phi: 20, color: 'buckle' } },

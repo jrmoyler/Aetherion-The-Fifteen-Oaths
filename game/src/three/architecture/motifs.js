@@ -3,6 +3,9 @@
 // sails...) composed from kit primitives. Shared by the per-oath city styles.
 import { M as Mat, matDef } from './kit.js';
 import { TAU, polar, rot2, stairs, terrace, colBox, banner, catenary, balustrade, arcPts, hangingLanternProto, proto, deckStrip } from './kit.js';
+import { cragGeometry } from './crag.js';
+import { sampleTerrain } from '@shared/terrain.js';
+import { buildCamps } from '@shared/sim/world.js';
 
 /** Raised terrace spanning x0..x1, z0..z1 with a front staircase (from plaza level y0) at stairX. */
 export function terraceStairs(S, o) {
@@ -206,23 +209,47 @@ export function crystalCluster(S, x, z, s = 1, y = 0) {
   S.col.circle(x, z, s * 1.1, y - 1, y + 3 * s, false);
 }
 
+/** Metres from a spot in the city's frame to the nearest road's edge line. */
+function roadGap(S, x, z) { const [wx, wz] = S.world(x, z); return sampleTerrain(wx, wz, {}).road; }
+
+// Creature camps stand where the simulation puts them, sometimes against a crag: those stay reachable.
+let camps = null;
+function campNear(S, x, z, r) { camps ??= buildCamps(15015); const [wx, wz] = S.world(x, z); return camps.some((c) => Math.hypot(c.x - wx, c.z - wz) < r); }
+
 /** Rough rock mass (stack of rotated boxes) e.g. outcrops, mesas. */
 export function rockMass(S, mat, x, z, w, h, o = {}) {
   const rand = S.rand; const y = (o.y ?? S.gy(x, z)) - 2;
-  mat = cliffOf(mat);
+  mat = cliffOf(mat, S.meta?.id === 'oath-10' ? { cover: 'snow' } : undefined); // the forge city's crags stand in the snowfields
   const n = o.n ?? 4;
   for (let i = 0; i < n; i++) {
     const sw = w * (0.55 + rand() * 0.5), sd = w * (0.5 + rand() * 0.5), sh = h * (0.5 + rand() * 0.55);
     const bx = x + (rand() - 0.5) * w * 0.5, bz = z + (rand() - 0.5) * w * 0.5, ry = rand() * TAU;
     // crag: tapered, faceted frusta stacked with offsets and a slight lean (pyramidal, weathered silhouette)
     let yy = y, rr = Math.max(sw, sd) * 0.55, ox = 0, oz = 0; const tiers = [0.5, 0.32, 0.22]; const seg = 6 + Math.floor(rand() * 3);
+    const envelope = [[0, rr]];
     for (let t = 0; t < tiers.length; t++) {
       const th = (sh + 2) * tiers[t]; const r1 = rr * (0.58 + rand() * 0.14);
-      S.b.cyl(mat, bx + ox, yy, bz + oz, rr, r1, th + 0.3, seg, { ry: ry + t * 0.7, rx: (rand() - 0.5) * 0.08, rz: (rand() - 0.5) * 0.08 });
+      const lean = { ry: ry + t * 0.7, rx: (rand() - 0.5) * 0.08, rz: (rand() - 0.5) * 0.08 };
+      if (S.b.dry) S.b.cyl(mat, bx + ox, yy, bz + oz, rr, r1, th + 0.3, seg, lean);
       yy += th; rr = r1 * (0.92 + rand() * 0.1); ox += (rand() - 0.5) * sw * 0.1; oz += (rand() - 0.5) * sd * 0.1;
+      envelope.push([yy - y, (r1 + rr) / 2]);
+    }
+    if (!S.b.dry) {
+      // The plan stands on the ground under its middle; on a slope or a shore the far side needs a deeper root.
+      let root = 0; for (let k = 0; k < 8; k++) root = Math.max(root, y + 2 - S.gy(bx + Math.sin(k * TAU / 8) * envelope[0][1], bz + Math.cos(k * TAU / 8) * envelope[0][1]));
+      root = Math.min(root, sh * 1.5); if (root > 1) { for (const at of envelope) at[0] += root; envelope.unshift([0, envelope[0][1] * (1 + Math.min(.16, root / sh * .3))]); } else root = 0;
+      // Everything random is drawn by now, so the sculpting itself can wait: `cityGen` carves one rock per step.
+      const { ox: fx, oy: fy, oz: fz, yaw } = S.F, id = Math.floor(ry * 1e5) + i;
+      S.carving.push(() => {
+        const g = cragGeometry(envelope, id, S.qDensity < 0.7 ? 0.6 : 1), F = S.F; F.push(); Object.assign(F, { ox: fx, oy: fy, oz: fz, yaw, c: Math.cos(yaw), s: Math.sin(yaw) });
+        S.b.emit(mat, g.P, g.N, new Array(g.P.length / 3 * 2).fill(0), g.I, bx, y - root, bz, 0, ry, 0); F.pop();
+      });
     }
     // one oriented collider per block: sides block, the (near-flat) top can be stood on
     colBox(S, bx, bz, sw * 0.85, sd * 0.85, ry, y, y + (sh + 2) * 0.55, true);
+    // The rock is rounder and wider than that block: a second, solid ring at its foot keeps walkers out of the stone,
+    // unless a road or a creature camp is close enough for the ring to touch it.
+    const foot = Math.max(sw, sd) * 0.55 * 0.92; if (roadGap(S, bx, bz) > foot + 7 && !campNear(S, bx, bz, foot + 6)) S.col.circle(bx, bz, foot, y - sh, y + (sh + 2) * 0.4, false);
   }
 }
 
@@ -272,7 +299,7 @@ export function freeSpots(S, r, prefs, margin = 6) {
 }
 
 /** Natural-rock (stratified cliff) variant of a masonry material id, keeping its tint. */
-export function cliffOf(mat) { const def = matDef(mat); if (!def || !def.key || !/^stone\./.test(def.key) || /marble/.test(def.key)) return mat; return Mat('rock.cliff', { tint: def.opts.tint ?? { 'stone.basalt': '#2e2b28', 'stone.sandstone': '#b8946a', 'stone.limestone': '#c8c0b0', 'stone.darkgranite': '#44464c', 'stone.slate': '#3e434b', 'stone.shale': '#5e5650' }[def.key] ?? '#777068' }); }
+export function cliffOf(mat, more) { const def = matDef(mat); if (!def || !def.key || !/^stone\./.test(def.key) || /marble/.test(def.key)) return mat; return Mat('rock.cliff', { tint: def.opts.tint ?? { 'stone.basalt': '#2e2b28', 'stone.sandstone': '#b8946a', 'stone.limestone': '#c8c0b0', 'stone.darkgranite': '#44464c', 'stone.slate': '#3e434b', 'stone.shale': '#5e5650' }[def.key] ?? '#777068', ...more }); }
 
 /** Horizon crag range: tall stratified rock masses on an arc beyond the city (skyline framing). */
 export function horizonCrags(S, mat, a0, a1, r0, r1, n, w = [30, 60], h = [40, 90], o = {}) {
@@ -283,6 +310,28 @@ export function horizonCrags(S, mat, a0, a1, r0, r1, n, w = [30, 60], h = [40, 9
     rockMass(S, mat, x, z, w[0] + rand() * (w[1] - w[0]), h[0] + rand() * (h[1] - h[0]), { n: 3 + Math.floor(rand() * 2), y: o.y ?? g });
   }
 }
+/** One tower of a skyline: battered foot, three stages stepping in behind corner buttresses, lancets, corbelled parapet, spire. */
+function tower(S, m, x, g, z, ry, w, d, H, spired) {
+  const slit = Mat('stone.basalt', { tint: '#16181d' }), trim = S.M.trim, B = S.b, marks = [0, .44, .78, 1], turned = (dx, dz) => [x + dx * Math.cos(ry) + dz * Math.sin(ry), z - dx * Math.sin(ry) + dz * Math.cos(ry)];
+  B.box(m, x, g - 6, z, w + 1.6, 8.4, d + 1.6, { ry }); B.box(trim, x, g + 2.4, z, w + 1.2, .5, d + 1.2, { ry });
+  let W = w, D = d;
+  for (let k = 0; k < 3; k++) {
+    const y0 = g + H * marks[k] + (k ? 0 : 2), h = g + H * marks[k + 1] - y0; W = w * (1 - k * .1); D = d * (1 - k * .1);
+    B.box(m, x, y0, z, W, h, D, { ry });
+    if (k < 2) for (const sx of [1, -1]) for (const sz of [1, -1]) { const [bx, bz] = turned(sx * W * .47, sz * D * .47), t = w * (.2 - k * .05); B.box(m, bx, y0, bz, t, h * .86, t, { ry }); B.box(trim, bx, y0 + h * .86, bz, t * .7, .8, t * .7, { ry }); }
+    B.box(trim, x, y0 + h - .35, z, W + .7, .55, D + .7, { ry });
+    // Lancets in pairs, tall in the belfry stage, their sills proud of the wall.
+    const rows = k === 2 ? 1 : Math.max(1, Math.round(h / 9)), tall = k === 2 ? h * .5 : 2.6, wide = w * .085;
+    for (let r = 0; r < rows; r++) for (let side = 0; side < 4; side++) for (const off of [-1, 1]) {
+      const deep = side % 2 ? W / 2 : D / 2, span = (side % 2 ? D : W) * .15 * off, y = y0 + h * (r + .5) / rows - tall / 2, out = side < 2 ? 1 : -1, [wx, wz] = side % 2 ? turned(out * deep, span) : turned(span, out * deep), yaw = ry + (side % 2 ? Math.PI / 2 : 0);
+      B.box(slit, wx, y, wz, wide, tall, .16, { ry: yaw }); B.box(trim, wx, y - .28, wz, wide * 1.7, .28, .42, { ry: yaw });
+    }
+  }
+  const top = g + H; B.box(trim, x, top, z, W + 1.5, .7, D + 1.5, { ry });
+  for (let side = 0; side < 4; side++) for (let k = -1; k <= 1; k++) { const out = side < 2 ? 1 : -1, [mx, mz] = side % 2 ? turned(out * (W / 2 + .5), k * D * .42) : turned(k * W * .42, out * (D / 2 + .5)); B.box(m, mx, top + .7, mz, w * .13, 1.3, w * .13, { ry }); }
+  if (spired) { B.cyl(S.M.roof ?? trim, x, top + .7, z, Math.min(W, D) * .56, .08, w * 1.9, 8, { ry: ry + Math.PI / 8 }); for (const sx of [1, -1]) for (const sz of [1, -1]) { const [px, pz] = turned(sx * W * .42, sz * D * .42); B.cyl(S.M.roof ?? trim, px, top + 1.8, pz, w * .09, .04, w * .5, 6); } }
+  else { B.box(m, x, top + .7, z, W * .62, H * .12, D * .62, { ry }); B.box(trim, x, top + .7 + H * .12, z, W * .7, .5, D * .7, { ry }); }
+}
 /** Distant skyline of towers / spires / stacks (simple massing, cornice + crown) on an arc. */
 export function skyline(S, mats, a0, a1, r0, r1, n, hRange, kind = 'spire') {
   const rand = S.rand;
@@ -292,9 +341,7 @@ export function skyline(S, mats, a0, a1, r0, r1, n, hRange, kind = 'spire') {
     const m = mats[i % mats.length];
     if (kind === 'stack') { S.b.cyl(m, x, g - 2, z, w * 0.35, w * 0.28, H + 2, 12); S.b.cyl(S.M.trim, x, g + H - 1, z, w * 0.33, w * 0.33, 1.2, 12); }
     else {
-      S.b.box(m, x, g - 2, z, w, H + 2, w * (0.7 + rand() * 0.5), { ry: a }); S.b.box(S.M.trim, x, g + H, z, w + 0.8, 0.9, w + 0.6, { ry: a });
-      if (kind === 'spire') S.b.cyl(S.M.roof ?? S.M.trim, x, g + H + 0.9, z, w * 0.42, 0.1, w * 1.4, 4, { ry: a + Math.PI / 4 });
-      else S.b.box(m, x, g + H + 0.9, z, w * 0.6, H * 0.18, w * 0.5, { ry: a });
+      tower(S, m, x, g, z, a, w, w * (0.7 + rand() * 0.5), H, kind === 'spire');
     }
   }
 }

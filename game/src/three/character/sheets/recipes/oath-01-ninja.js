@@ -35,6 +35,6 @@ export default {
     { use: 'gloveCuff', strap: 'leather' },
     { use: 'hands', glove: 'glove', fingerless: true },
     { use: 'halfMask' },
-    { use: 'hair', style: 'tousled', top: .36, side: .2, back: .24, bang: .25, lift: .05, flick: .3, mess: .6, fringe: .34, count: 170 },
+    { use: 'hair', style: 'tousled', volume: .055, top: .38, side: .34, back: .32, bang: .34, swept: .3, frame: .8, lift: .045, flick: .34, mess: .6, fringe: .34, count: 150 },
   ],
 };

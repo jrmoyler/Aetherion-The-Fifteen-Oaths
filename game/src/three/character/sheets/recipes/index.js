@@ -38,3 +38,6 @@ export const RECIPES = Object.fromEntries([
   oath13Ninja, oath13Sorcerer, oath14Ninja, oath14Sorcerer, oath15Ninja, oath15Sorcerer,
 ].map((recipe) => [recipe.id, recipe]));
 export const recipeFor = (id) => RECIPES[id] ?? null;
+/** Does the costume close over the throat? Then the head's own bare neck must not come through it (head.js). */
+export const coversNeck = (recipe) => !!recipe?.parts.some((p) => p.use === 'cowl' || p.collar === 'neck'
+  || (p.use === 'a/collar' && !p.open) || (/collar$/.test(p.use) && p.gap === 0) || (/neck$/.test(p.use) && (p.color ?? 'skin') !== 'skin'));

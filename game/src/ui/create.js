@@ -42,7 +42,8 @@ export function createCharacterScreen(root, { sfx } = {}) {
   const state = { oath: last?.oath ?? 'oath-09', cls: last?.cls ?? 'ninja', name: last?.name ?? 'Wayfarer', slot: 1, pane: 0 };
   let resolveFn = null;
   let leaving = false;
-  const stage = createOathStage();
+  const stage = createOathStage({ focus: () => { if (mobileStage.matches) return null; const c = col2.getBoundingClientRect(), d = dossier.getBoundingClientRect(); return { left: c.left, right: c.right, top: c.top + 74, bottom: d.top - 58 }; } });
+  const mobileStage = matchMedia('(max-width: 1100px), (max-height: 720px)');
 
   // --- column 1: oath grid
   const cards = OATHS.map((o) => {
@@ -87,16 +88,16 @@ export function createCharacterScreen(root, { sfx } = {}) {
   nameInput.setAttribute('aria-describedby', 'ae-name-err');
   const dice = h('button', { class: 'ae-btn ae-btn--sm ae-btn--ghost', type: 'button', title: 'Suggest a name' }, 'Suggest');
   const confirmBtn = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, 'Enter the world');
-  const techniques = h('details', { class: 'ae-cc__techniques' }, h('summary', null, 'Preview techniques'),
+  const techniques = h('details', { class: 'ae-cc__techniques' }, h('summary', null, 'Techniques'),
     h('div', { class: 'ae-bar-preview' }, slotsEl, abDetail, ledger));
   const col3 = h('div', { class: 'ae-cc__col', 'data-pane': '2' },
     h('div', { class: 'ae-panel' },
       h('div', { class: 'ae-titlebar' }, h('h2', null, 'Choose a Fighting Style')),
       h('div', { class: 'ae-scroll', style: { flex: 1, minHeight: 0 } },
         h('div', { class: 'ae-cls', role: 'group', 'aria-label': 'Fighting style' }, clsCards),
+        techniques,
         h('div', { class: 'ae-name-row' },
-          h('div', { class: 'ae-field' }, h('label', { for: 'ae-name' }, 'Hero name'), h('div', { class: 'ae-cc__name-input' }, nameInput, dice), nameErr)),
-        techniques)));
+          h('div', { class: 'ae-field' }, h('label', { for: 'ae-name' }, 'Hero name'), h('div', { class: 'ae-cc__name-input' }, nameInput, dice), nameErr)))));
 
   // --- steps / nav
   const steps = ['Oath', 'Lore', 'Hero'].map((t, i) => {
@@ -113,10 +114,11 @@ export function createCharacterScreen(root, { sfx } = {}) {
     h('div', { class: 'ae-cc__body' }, col1, col2, col3), nav);
   root.append(el);
   el.classList.add('ae-cc--live');
-  const mobileStage = matchMedia('(max-width: 1100px), (max-height: 720px)');
   function placeStage() {
-    if (mobileStage.matches) el.insertBefore(stage.el, el.querySelector('.ae-cc__body'));
-    else col2.prepend(stage.el);
+    // Wide screens give the hero the whole view and hang the panels over it; small ones stack.
+    if (mobileStage.matches) el.insertBefore(stage.el, el.querySelector('.ae-cc__body')); else el.prepend(stage.el);
+    if (!mobileStage.matches) techniques.open = true;
+    stage.resize();
     setPane(state.pane);
   }
   const cols = [col1, col2, col3];
@@ -161,9 +163,10 @@ export function createCharacterScreen(root, { sfx } = {}) {
       <div class="ae-terms">
         <div><div class="ae-section-label"><b>i.</b>The Service</div><p>${esc(terms[0])}</p></div>
         <div><div class="ae-section-label"><b>ii.</b>The Price</div><p>${esc(terms[1])}</p></div>
+        <div class="ae-dossier__realm"><div class="ae-section-label">The Realm</div><p>${esc(biomeLabel(o.biome))}</p></div>
       </div>
-      <div class="ae-section-label"><b>iii.</b>Roads lead to</div>
-      <div class="ae-roads">${roads.map((r) => `<span><i>${emblemSVG(r.id, { title: false })}</i>${esc(r.name)}</span>`).join('')}</div>
+      <div class="ae-section-label ae-dossier__roads"><b>iii.</b>Roads lead to</div>
+      <div class="ae-roads ae-dossier__roads">${roads.map((r) => `<span><i>${emblemSVG(r.id, { title: false })}</i>${esc(r.name)}</span>`).join('')}</div>
       <div class="ae-dossier__mark" aria-hidden="true">${emblemSVG(o.id, { title: false })}</div>`;
   }
 

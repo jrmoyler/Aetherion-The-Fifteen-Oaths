@@ -18,12 +18,12 @@ export default {
     cloth: '#28262a', charcoal: '#2f2d31', charcoalLight: '#3b393d', plum: '#4a1f47', plumDark: '#33162f', silver: '#b3b0aa', steel: '#8f8b84', steelDark: '#55524e', socket: '#17161c',
     porcelain: '#e9e3d6', porcelainShade: '#c9c2b4', leather: '#2b2828', leatherDark: '#1f1d1e', iron: '#8f8b84', boot: '#1f1d1e', sole: '#141314', glove: '#1a191b', hair: '#16141a', hairSheen: '#2a2731',
   },
-  build: { width: 1.0, depth: 1.0, arm: .94, leg: .98, neck: .96 },
+  build: { width: .95, depth: .97, waist: .92, shoulder: .92, arm: .9, leg: .98, neck: .96 },
   keep: ['weapon'],
   builders: C,
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'shirt', color: 'charcoal', sleeve: 1.95, flare: .004, off: .009, cap: .012, slack: .003, collar: 'neck' },
+    { use: 'shirt', color: 'charcoal', sleeve: 1.95, flare: .004, off: .009, cap: .001, slack: .001, collar: 'neck' },
     // Plum satin wrap from the right shoulder across the chest and over the back, piped in silver.
     { use: 'c:patch', color: 'plum', mat: 'velvet', trim: 'silver', trimMat: 'silver', trimWidth: .004, edges: [1, 2], off: .012, quads: [[[-80, 'shoulder', -.01], [-22, 'base', -.01], [38, 'belt', .06], [-74, 'belt', .14]]] },
     { use: 'c:patch', color: 'plum', mat: 'velvet', trim: 'silver', trimMat: 'silver', trimWidth: .004, edges: [1, 3], off: .012, quads: [[[-152, 'base', -.01], [-100, 'shoulder', -.01], [-160, 'belt', .05], [-218, 'belt', .05]]] },
@@ -48,7 +48,7 @@ export default {
     { use: 'c:kit', name: 'pouch', on: { limb: 'leg', t: .42, phi: 80, off: .012 }, parts: [
       { s: 'rbox', d: [.034, .052, .012, .006], at: [0, 0, .01], c: 'charcoalLight', m: 'leather' }, { s: 'rbox', d: [.036, .02, .014, .005], at: [0, .034, .011], c: 'leather', m: 'leather' },
       { s: 'rbox', d: [.006, .008, .003, .001], at: [0, .018, .026], c: 'steel', m: 'steel' } ] },
-    { use: 'boots', top: 1.74, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'steelDark', heelPlate: 'steelDark', plateMat: 'iron', soleHeight: .032 },
+    { use: 'boots', toe: 'point', top: 1.74, straps: 3, strapColor: 'leatherDark', buckle: 'steel', toeCap: 'steelDark', heelPlate: 'steelDark', plateMat: 'iron', soleHeight: .032 },
     // Under-mask in black cloth, the folded porcelain blade over it, and the strap with its side buckles.
     { use: 'c:headShell', top: .16, bottom: -.495, phi: [-96, 96], off: .02, color: 'leatherDark' },
     { use: 'c:kit', name: 'mask', on: { head: [0, 0, .455], turn: [-5, 0, 0] }, parts: [
@@ -58,6 +58,6 @@ export default {
     { use: 'c:headBand', y: .09, height: .07, phi: [62, 298], off: .03, thick: .012, color: 'leather' },
     { use: 'c:kit', name: 'mask', side: 'both', on: { head: [.2, .1, .36], turn: [0, 40, 0] }, parts: [{ s: 'rbox', d: [.05, .04, .012, .006], c: 'steel', m: 'steel' }, { s: 'rbox', d: [.026, .02, .006, .003], at: [0, 0, .01], c: 'steelDark', m: 'steel' }] },
     { use: 'c:kit', name: 'mask', on: { head: [0, .09, -.5] }, parts: [{ s: 'ring', d: [.04, .04, .013, 12, 5], c: 'steel', m: 'steel' }] },
-    { use: 'hair', style: 'tousled', streak: 'hairSheen', top: .36, side: .24, back: .3, bang: .26, lift: .05, flick: .6, mess: .8, fringe: .34, count: 170 },
+    { use: 'hair', style: 'tousled', streak: 'hairSheen', volume: .055, top: .42, side: .34, back: .38, bang: .32, clear: .42, swept: .8, frame: .6, lift: .035, flick: .3, mess: .6, fringe: .34, count: 150 },
   ],
 };

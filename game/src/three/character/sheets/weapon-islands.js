@@ -30,3 +30,41 @@ export function heldWeaponIndices(geometry, names, mount) {
   }
   return source.filter(i => !reject[root(i)]);
 }
+
+/**
+ * The forge left the heads of the staffs (orb, crystal, blossom, orrery, leaves) hanging two to five centimetres off
+ * the end of the shaft. Slide each one down until it sits on it. Returns a corrected position attribute, or null.
+ */
+export function seatHeads(position, indices, { reach = .08, bite = .006, least = 12 } = {}) {
+  const groups = new Map(), parent = new Map(), key = (i) => `${Math.round(position.getX(i) * 1e5)},${Math.round(position.getY(i) * 1e5)},${Math.round(position.getZ(i) * 1e5)}`;
+  const root = (k) => { while (parent.get(k) !== k) k = parent.get(k); return k; };
+  const used = [...new Set(indices)], keys = new Map(used.map((i) => [i, key(i)]));
+  for (const k of keys.values()) parent.set(k, k);
+  for (let i = 0; i < indices.length; i += 3) for (const j of [1, 2]) parent.set(root(keys.get(indices[i + j])), root(keys.get(indices[i])));
+  for (const i of used) { const r = root(keys.get(i)); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); }
+  const islands = [...groups.values()].filter((list) => list.length >= least).map((list) => {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const i of list) for (let a = 0; a < 3; a++) { const v = position.getComponent(i, a); lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); }
+    return { list, lo, hi, long: Math.hypot(...hi.map((v, a) => v - lo[a])) };
+  }).sort((a, b) => b.long - a.long);
+  if (islands.length < 2) return null;
+  // Pieces that enclose one another (a sphere in its rings) are one head and move together.
+  const [shaft, ...rest] = islands, heads = [];
+  for (const piece of rest) {
+    const met = heads.find((h) => h.lo.every((v, a) => v <= piece.hi[a] && piece.lo[a] <= h.hi[a]));
+    if (!met) { heads.push({ list: [...piece.list], lo: piece.lo, hi: piece.hi }); continue; }
+    met.list.push(...piece.list); met.lo = met.lo.map((v, a) => Math.min(v, piece.lo[a])); met.hi = met.hi.map((v, a) => Math.max(v, piece.hi[a]));
+  }
+  let out = null;
+  for (const head of heads) {
+    let best = Infinity, from = 0, to = 0;
+    for (const i of head.list) for (const j of shaft.list) {
+      const d = Math.hypot(position.getX(i) - position.getX(j), position.getY(i) - position.getY(j), position.getZ(i) - position.getZ(j));
+      if (d < best) { best = d; from = i; to = j; }
+    }
+    if (best < bite * 1.05 || best > reach) continue; // already on, or nothing to do with the shaft
+    out ??= position.clone(); const move = 1 + bite / best;
+    for (const i of head.list) for (let a = 0; a < 3; a++) out.setComponent(i, a, position.getComponent(i, a) + (position.getComponent(to, a) - position.getComponent(from, a)) * move);
+  }
+  return out;
+}

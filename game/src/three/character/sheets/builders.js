@@ -57,17 +57,53 @@ function limbFrame(chain, t, phi, off = 0, radius = chain.radius) {
 // ---------------------------------------------------------------------------------------------------------
 // Body
 
-/** Bare limb: the form itself, in skin. */
-export function skinLimb(c, { limb = 'arm', side = 'both', from = 0, to = 2, color = 'skin' }) {
-  const chain = limbOf(c, limb);
-  sides(c, side, () => tube(c, chain, { t0: from, t1: to, nu: 18, nv: 12 * Math.max(.5, to - from), radius: (t, phi) => chain.radius(t) + (chain.muscle ? chain.muscle(t, phi) : 0), color: c.pal(color), mat: MAT.skin }));
+/**
+ * Where a bare arm leaves a sleeveless top: for each angle round the arm, the place along it at which its surface
+ * comes out through the cloth. Returns t(phi), smoothed into the one flowing curve a cutter would draw.
+ */
+export function armhole(c, pad = .011) {
+  const { arm, trunk } = c.form, key = `armhole${pad}`; if (c.form[key]) return c.form[key];
+  const n = 36, from = arm.bare.reach, line = [];
+  for (let i = 0; i < n; i++) {
+    const phi = i / n * TAU; let t = .7;
+    for (; t > from; t -= .008) {
+      const p = arm.point(t, phi, arm.bare.narrow(t) * (arm.radius(t) + arm.muscle(t, phi)));
+      if (p.y < trunk.top && trunk.inside(p.x, p.y, p.z, pad)) break;
+    }
+    line.push(Math.max(from, -.17, t));
+  }
+  for (let pass = 0; pass < 3; pass++) { const was = line.slice(); for (let i = 0; i < n; i++) line[i] = (was[(i + n - 1) % n] + 2 * was[i] + was[(i + 1) % n]) / 4; }
+  return c.form[key] = (phi) => { const u = ((phi / TAU) % 1 + 1) % 1 * n, i = Math.floor(u); return lerp(line[i % n], line[(i + 1) % n], u - i); };
+}
+/** Skin inside the garment is drawn in, so no shred of it shows through the cloth beside the armhole. */
+export const tucked = (c) => { const hole = armhole(c); return (t, phi) => { const e = hole(phi); return .04 + .96 * smooth(e - .16, e - .03, t); }; };
+
+/** Bound armhole of a sleeveless top: a rolled hem lying where the arm comes out of it. */
+export function binding(c, { color = 'cloth', radius = .0085, pad = .011, side = 'both', mat = 'cloth', shift = 0 }) {
+  const { arm } = c.form, hole = armhole(c, pad), col = c.pal(color), k = c.form.k;
+  c.bag.part = 'binding';
+  const base = (t, phi) => arm.bare.narrow(t) * (arm.radius(t) + arm.muscle(t, phi)), per = 1 / (arm.metres(1) - arm.metres(0));
+  sides(c, side, () => c.bag.grid(28 * c.q, 6, (u, v) => {
+    const phi = u * TAU, a = v * TAU, t = hole(phi) + shift + Math.cos(a) * radius * 1.5 * k * per;
+    return { p: arm.point(t, phi, base(t, phi) + (Math.sin(a) + .25) * radius * k), skin: arm.bare.skin(t), c: col.clone().multiplyScalar(.8 + .25 * Math.sin(a)) };
+  }, { closeU: true, color: col, mat: MAT[mat], inside: (p) => arm.centre(clamp(arm.step(0, p.clone().sub(arm.points[0]).dot(arm.seg[0].along)), -.2, 1)) }));
 }
 
-/** Bare neck from the collar line up into the head. */
-export function neck(c, { color = 'skin', from = null } = {}) {
-  const { trunk, J } = c.form, y0 = from ?? trunk.Y.base - .01, y1 = J.head.y + .045;
+/** Bare limb: the form itself, in skin. */
+export function skinLimb(c, { limb = 'arm', side = 'both', from = 0, to = 2, color = 'skin' }) {
+  const chain = limbOf(c, limb), bare = limb === 'arm' && from <= .1, t0 = bare ? chain.bare.reach : from;
+  // A bare limb slips in under the sleeve that covers its upper end; a bare shoulder narrows into the trunk, so its
+  // open end is buried under the vest and the deltoid rises out of the armhole.
+  const tuck = bare ? tucked(c) : null;
+  sides(c, side, () => tube(c, chain, { t0, t1: to, nu: 18, nv: 12 * Math.max(.5, to - t0), skin: bare ? chain.bare.skin : null,
+    radius: (t, phi) => (bare ? chain.bare.narrow(t) * tuck(t, phi) : 1) * (chain.radius(t) + (chain.muscle ? chain.muscle(t, phi) : 0)) - (from > .1 ? .012 * smooth(from + .16, from + .06, t) : 0), color: c.pal(color), mat: MAT.skin }));
+}
+
+/** Bare neck from the collar line up into the head; `rise` starts it higher, inside a collar its flared foot would show under. */
+export function neck(c, { color = 'skin', from = null, rise = -.01 } = {}) {
+  const { trunk, J } = c.form, y0 = from ?? trunk.Y.base + rise, y1 = J.head.y + .045;
   c.bag.grid(20 * c.q, 5, (u, v) => { const y = lerp(y0, y1, v), p = trunk.at(Math.min(y, trunk.Y.neck), u * TAU, 0); p.y = y; if (y > trunk.Y.neck) p.z += (y - trunk.Y.neck) * .35; return { p, skin: [['neck', 1 - v * .6], ['head', v * .6]] }; },
-    { closeU: true, color: c.pal(color), mat: MAT.skin, inside: V(0, (y0 + y1) / 2, J.neck.z) });
+    { closeU: true, color: c.pal(color), mat: color === 'skin' ? MAT.skin : MAT.cloth, inside: V(0, (y0 + y1) / 2, J.neck.z) });
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -80,7 +116,7 @@ export function neck(c, { color = 'skin', from = null } = {}) {
 export function shirt(c, { color = 'cloth', sleeve = .6, flare = .008, off = .007, hem = 'belt', trim = null, trimWidth = .014, collar = 'base', slack = .004, cap: pad = 0, bell = false }) {
   const { trunk, arm } = c.form, y0 = typeof hem === 'number' ? hem : trunk.Y[hem] - .03, y1 = trunk.Y[collar] ?? collar, col = c.pal(color);
   c.bag.part = 'shirt';
-  c.bag.grid(44 * c.q, 26 * c.q, (u, v) => {
+  c.bag.grid(48 * c.q, 25 * c.q, (u, v) => {
     const y = lerp(y0, y1, v), th = u * TAU;
     // Soft vertical creases where the cloth is cinched at the waist.
     const crease = slack * Math.sin(th * 9 + Math.sin(y * 31) * 1.3) * smooth(trunk.Y.chest, trunk.Y.waist, y);
@@ -94,10 +130,10 @@ export function shirt(c, { color = 'cloth', sleeve = .6, flare = .008, off = .00
   const loose = (t, phi) => flare * smooth(.05, sleeve, t) * (bell ? 1 : .3 + 1.1 * Math.max(0, -Math.sin(phi)) ** 1.5);
   const radius = (t, phi) => (t < 0 ? wide(0) * Math.sqrt(Math.max(0, 1 - (t / cap) ** 2)) * .98 + .001 : wide(t) + loose(t, phi) + slack * .8 * Math.sin(phi * 5 + t * 7) * smooth(0, sleeve * .6, t));
   sides(c, 'both', () => {
-    tube(c, arm, { t0: cap, t1: sleeve, nv: 4 + 12 * sleeve, radius, color: col });
+    tube(c, arm, { t0: cap, t1: sleeve, nu: 24, nv: 5 + 14 * sleeve, radius, color: col });
     // The cuff turns in on itself so the sleeve has an edge with thickness.
     const end = arm.metres(sleeve);
-    c.bag.grid(18 * c.q, 2, (u, v) => { const t = arm.step(0, end - v * .012), phi = u * TAU; return { p: arm.point(t, phi, radius(sleeve, phi) - v * .008), skin: arm.skin(t) }; }, { closeU: true, color: col.clone().multiplyScalar(.55), mat: MAT.cloth, inside: arm.centre(sleeve), flip: true });
+    c.bag.grid(26 * c.q, 2, (u, v) => { const t = arm.step(0, end - v * .012), phi = u * TAU; return { p: arm.point(t, phi, radius(sleeve, phi) - v * .008), skin: arm.skin(t) }; }, { closeU: true, color: col.clone().multiplyScalar(.55), mat: MAT.cloth, inside: arm.centre(sleeve), flip: true });
     if (trim) limbBand(c, arm, { t: arm.step(sleeve, -trimWidth / 2 - .001), width: trimWidth, off: .0015, thick: .0022, color: c.pal(trim), mat: MAT.cloth, radius });
   });
 }
@@ -112,7 +148,7 @@ export function trousers(c, { color = 'cloth', gather = 1.14, bag = .046, pleats
   // `from` starts the legs lower down, for trousers worn under a long coat: no seat and no thigh to push through it.
   if (from === null) c.bag.grid(40 * c.q, 12 * c.q, (u, v) => {
     const y = lerp(trunk.Y.crotch - .03, yTop, v), th = u * TAU, shut = smooth(trunk.Y.crotch + .03, trunk.Y.crotch - .03, y);
-    const p = trunk.at(Math.max(y, trunk.Y.crotch), th, .011); p.y = y; p.x *= 1 - shut * .75; p.z = lerp(p.z, c.form.spineZ(y), shut * .6);
+    const p = trunk.at(Math.max(y, trunk.Y.crotch), th, .011 + bag * .5 * smooth(trunk.Y.belt - .01, trunk.Y.hip + .01, y)); p.y = y; p.x *= 1 - shut * .75; p.z = lerp(p.z, c.form.spineZ(y), shut * .6);
     return { p, skin: trunk.skin(p) };
   }, { closeU: true, color: col, mat: MAT.cloth, inside: V(0, trunk.Y.hip, c.form.spineZ(trunk.Y.hip)) });
   // Fullest at mid-thigh, then tapering to the knee where the pleats take up what is left.
@@ -131,11 +167,11 @@ export function trousers(c, { color = 'cloth', gather = 1.14, bag = .046, pleats
   };
   const light = col.clone().multiplyScalar(1.7), dark = col.clone().multiplyScalar(.3);
   // Sewn lines riding on the leg: [from angle, to angle, from t, to t, colour, width, lift].
-  const start = from ?? -.155, lines = [[92, 88, Math.max(0, start), gather - .03, light, .0045, .0016], [-88, -92, Math.max(.16, start), gather - .03, light, .004, .0014]];
+  const start = from ?? -.155, lines = [[92, 88, Math.max(0, start), gather - .03, light, .0045, .0028]];   // the inseam is left out: thigh rubs thigh there and a strip that thin tears
   for (const pocket of pockets) lines.push([pocket[0], pocket[1], pocket[2], pocket[3], dark, .011, .0012]);
   if (piping) for (const path of pipingPaths) lines.push([...path, c.pal(piping), .0065, .0026]);
   sides(c, 'both', () => {
-    tube(c, leg, { t0: start, t1: gather, nu: 28, nv: 30 * (gather - start) / 1.3, radius, color: col });
+    tube(c, leg, { t0: start, t1: gather, nu: 32, nv: 31 * (gather - start) / 1.3, radius, color: col });
     for (const [a0, a1, tA, tB, tone, width, lift] of lines) c.bag.grid(1, 16 * c.q, (u, v) => {
       const t = lerp(tA, tB, v), phi = lerp(a0, a1, smooth(0, 1, v) * .6 + v * .4) * DEG + (u - .5) * width / leg.radius(t);
       return { p: leg.point(t, phi, radius(t, phi) + lift), skin: leg.skin(t) };
@@ -184,7 +220,7 @@ function merge(shapes) {
  * direction (metres along the cloth), so an asymmetric capelet is just a longer run over one shoulder.
  * The cloth is laid over the form: it rests where the shoulders and arms carry it and hangs where they do not.
  */
-export function capelet(c, { color = 'cloth', long = .42, short = .11, toward = -90, sharp = 1.3, trim = null, trimWidth = .016, over = .034, lift = .012, ripple = .008 }) {
+export function capelet(c, { color = 'cloth', long = .42, short = .11, toward = -90, sharp = 1.3, trim = null, trimWidth = .016, over = .034, lift = .012, ripple = .008, bell = 0, follow = .82 }) {
   const { trunk, J, S } = c.form, col = c.pal(color), aim = toward * DEG;
   c.bag.part = 'capelet';
   const nu = Math.round(64 * c.q), nv = Math.round(18 * c.q), yNeck = trunk.Y.base + .028;
@@ -210,7 +246,7 @@ export function capelet(c, { color = 'cloth', long = .42, short = .11, toward = 
     const want = column.L * v, path = column.path; let k = 1; while (k < path.length - 1 && path[k].arc < want) k++;
     const a = path[k - 1], b = path[k], f = clamp((want - a.arc) / Math.max(1e-6, b.arc - a.arc), 0, 1);
     const hang = v ** 1.5 * smooth(.08, .3, column.L), wave = Math.sin(column.th * 5 + seed) + .5 * Math.sin(column.th * 8 + seed * 2.3);
-    const d = lerp(a.d, b.d, f) + ripple * hang * wave + .005 * v, y = lerp(a.y, b.y, f) - .5 * ripple * hang * Math.cos(column.th * 5 + seed);
+    const d = lerp(a.d, b.d, f) + ripple * hang * wave + .005 * v + bell * v ** 1.6 * (.55 + .45 * Math.abs(column.sn)), y = lerp(a.y, b.y, f) - .5 * ripple * hang * Math.cos(column.th * 5 + seed);
     return V(column.sn * d, y, column.zc + column.cs * d);
   };
   // Neighbouring runs of cloth are blended, so the hem is one flowing line rather than a step per column.
@@ -221,7 +257,7 @@ export function capelet(c, { color = 'cloth', long = .42, short = .11, toward = 
     return out.multiplyScalar(1 / total);
   };
   const skin = (p) => {
-    const side = p.x >= 0 ? 'L' : 'R', onArm = smooth(S - .05, S + .05, Math.abs(p.x)) * smooth(J['upperarm.L'].y + .06, J['upperarm.L'].y - .02, p.y) * .82;
+    const side = p.x >= 0 ? 'L' : 'R', onArm = smooth(S - .05, S + .05, Math.abs(p.x)) * smooth(J['upperarm.L'].y + .06, J['upperarm.L'].y - .02, p.y) * follow;
     const girdle = (1 - onArm) * smooth(S * .5, S, Math.abs(p.x)) * .4, neckK = smooth(J.neck.y - .01, J.neck.y + .04, p.y) * .5;
     const lowArm = onArm * smooth(J['forearm.L'].y + .1, J['forearm.L'].y - .02, p.y) * .0;
     return [['spine2', (1 - onArm - girdle) * (1 - neckK)], ['neck', (1 - onArm - girdle) * neckK], [`shoulder.${side}`, girdle], [`upperarm.${side}`, onArm - lowArm]];
@@ -546,22 +582,27 @@ export function gloveCuff(c, { side = 'both', color = 'glove', from = 1.9, to = 
 
 /**
  * Boots: welted sole, a lofted foot, a shaft up the shin to `top` (1 = knee, 2 = ankle), and optional plates:
- * `toeCap`, `shinPlate`, `heelPlate` (colours), plus `straps` across instep and shaft.
+ * `toeCap`, `shinPlate`, `heelPlate` (colours), plus `straps` across instep and shaft. `toe` picks the last: round,
+ * point (a dress boot, low and tapering, with a cut-in heel) or square (a work boot with a tall, broad toe box).
  */
-export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = null, shinPlate = null, heelPlate = null, straps = 2, strapColor = 'leather', buckle = 'iron', cuff = null, plateMat = 'ceramic', soleHeight = .028, bulk = 1 }) {
-  const { leg, foot, k } = c.form;
+const LASTS = {   // plan half-widths and dorsal heights from the ball forward, how late the end rounds off, waist lift
+  round: { plan: [[.58, .040], [.71, .049], [.82, .046], [.93, .037], [1, .014]], rise: [[.75, .044], [.87, .036], [.96, .027], [1, .006]], end: .955, waist: .006 },
+  point: { plan: [[.58, .037], [.70, .043], [.82, .035], [.93, .021], [1, .009]], rise: [[.75, .040], [.87, .029], [.96, .021], [1, .008]], end: .97, waist: .014 },
+  square: { plan: [[.58, .041], [.71, .051], [.82, .051], [.93, .047], [1, .036]], rise: [[.75, .052], [.87, .050], [.96, .043], [1, .016]], end: .965, waist: .008 },
+};
+export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = null, shinPlate = null, heelPlate = null, straps = 2, strapColor = 'leather', buckle = 'iron', cuff = null, plateMat = 'ceramic', soleHeight = .028, bulk = 1, toe = 'round' }) {
+  const { leg, foot, k } = c.form, last = LASTS[toe];
   c.bag.part = 'boots';
   sides(c, 'both', () => {
     const z0 = foot.heel - .004, z1 = foot.tip - .004, zm = (z0 + z1) / 2;
-    // Plan outline: narrow heel, broad ball, blunt toe.
-    const shoeWidth = curve([[0, .023], [.08, .033], [.24, .035], [.39, .031],
-      [.58, .040], [.71, .049], [.82, .046], [.93, .037], [1, .014]]);
+    // Plan outline: narrow heel, broad ball, then the toe of the chosen last.
+    const shoeWidth = curve([[0, .023], [.08, .033], [.24, .035], [.39, .031], ...last.plan]);
     const progress = z => clamp((z - z0) / (z1 - z0), 0, 1);
     const halfWidth = z => k * bulk * shoeWidth(progress(z));
     // Curve the toe toward the hallux and narrow the medial waist of the shoe.
     const centreX = z => k * (.003 * Math.sin(progress(z) * PI) - .009 * smooth(.67, 1, progress(z)));
     const spring = f => k * (.003 * (1 - smooth(0, .15, f)) + .012 * smooth(.75, 1, f));
-    const waist = f => k * .006 * smooth(.21, .36, f) * (1 - smooth(.4, .58, f));
+    const waist = f => k * Math.min(last.waist, soleHeight * .6) * smooth(.21, .36, f) * (1 - smooth(.4, .58, f));
     const skin = (p) => foot.skin(p);
     // A single closed outsole. Its squared heel, recessed midfoot and toe
     // spring remain visible when the foot rolls over the toe or leaves ground.
@@ -569,7 +610,7 @@ export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = n
     const outline = a => {
       // Parallel sides joined by a rounded toe and heel, matching the upper.
       const f = (1 - Math.cos(a)) / 2, z = lerp(z0, z1, f);
-      const end = smooth(0, .045, f) * (1 - smooth(.955, 1, f));
+      const end = smooth(0, .045, f) * (1 - smooth(last.end, 1, f));
       const side = Math.sign(Math.sin(a)) * Math.sqrt(end);
       return { f, z, side };
     };
@@ -589,15 +630,17 @@ export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = n
     // The instep and ankle sit high over the arch, but the toe box has a
     // flatter dorsal surface and a short rounded nose.
     const height = curve([[0, .012], [.055, .062], [.16, .091], [.32, .112], [.47, .10],
-      [.61, .070], [.75, .044], [.87, .036], [.96, .027], [1, .006]]);
+      [.61, .070], ...last.rise]);
     const upper = (z, a, lift = 0) => {
-      const f = progress(z), end = Math.sqrt(smooth(0, .045, f) * (1 - smooth(.955, 1, f)));
+      const f = progress(z), end = Math.sqrt(smooth(0, .045, f) * (1 - smooth(last.end, 1, f)));
       const width = halfWidth(z) * end - .0006 + lift;
       const across = -Math.cos(a), arch = Math.sin(a) ** .67;
       return foot.at(centreX(z) + across * width, spring(f) + soleHeight - .003 + arch * (height(f) * k + lift), z);
     };
     const zs = (v) => lerp(z0 + .003, z1 - .003, v);
-    c.bag.grid(10 * c.q, 16 * c.q, (u, v) => { const p = upper(zs(v), u * PI); return { p, skin: skin(p) }; }, { color: c.pal(color), mat: MAT.leather, inside: foot.at(0, .04, zm) });
+    c.boot = { upper, z: (f) => lerp(z0, z1, f), halfWidth, centreX, sole: soleHeight };   // for what is worn over the boot
+    // The first and last rows gather to a point on the sole, so the upper is closed at heel and toe.
+    c.bag.grid(10 * c.q, 16 * c.q, (u, v) => { const z = zs(v), p = v > 0 && v < 1 ? upper(z, u * PI) : foot.at(centreX(z), spring(progress(z)) + soleHeight - .003, z); return { p, skin: skin(p) }; }, { color: c.pal(color), mat: MAT.leather, inside: foot.at(0, .04, zm) });
     // Shaft.
     const shaft = (t, phi) => leg.radius(t) + (.009 + .011 * smooth(1.8, 2.1, t)) * bulk + .004 * smooth(top + .06, top, t) + .0025 * Math.sin(chainFold(leg, t) * 60) * smooth(1.7, 1.95, t);
     tube(c, leg, { t0: top, t1: 2.1, nv: 12, radius: shaft, color: c.pal(color), mat: MAT.leather, skin: (t, p) => foot.skin(p) });
@@ -605,7 +648,7 @@ export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = n
     // Plates.
     if (toeCap) {
       const from = z1 - .07 * k;
-      c.bag.grid(12 * c.q, 8, (u, v) => { const z = lerp(from, z1 - .0035, v), p = upper(z, u * PI, .0055 * Math.min(1, v * 6 + .25)); return { p, skin: skin(p) }; }, { color: c.pal(toeCap), mat: MAT[plateMat], inside: foot.at(0, .04, zm) });
+      c.bag.grid(12 * c.q, 8, (u, v) => { const z = lerp(from, z1 - .0035, v), p = v < 1 ? upper(z, u * PI, .0055 * Math.min(1, v * 6 + .25)) : foot.at(centreX(z), spring(progress(z)) + soleHeight, z + .004); return { p, skin: skin(p) }; }, { color: c.pal(toeCap), mat: MAT[plateMat], inside: foot.at(0, .04, zm) });
       c.bag.grid(12 * c.q, 1, (u, v) => { const p = upper(from, u * PI, v ? .0055 * .25 : -.002); return { p, skin: skin(p) }; }, { color: c.pal(toeCap).clone().multiplyScalar(.6), mat: MAT[plateMat], inside: foot.at(0, .04, z1) });
     }
     if (heelPlate) c.bag.grid(10 * c.q, 5, (u, v) => { const a = lerp(-.62, .62, u) * PI, rr = .0, t = lerp(2.02, 2.3, v); void rr; void t; const z = z0 + .004 + (1 - Math.cos(a)) * .03, w = Math.sin(a) * (halfWidth(z0 + .04) + .006); const p = foot.at(centreX(z) + w, soleHeight + lerp(.004, .07 * k, v), z - .004 * (1 - v)); return { p, skin: skin(p) }; },
@@ -674,5 +717,5 @@ export function halfMask(c, { color = 'iron', slat = 'ceramic', vents = 5, top =
   }, { color: c.pal(strap), mat: MAT.leather, inside: c.head.C });
 }
 
-export const BUILDERS = { skinLimb, neck, shirt, trousers, wrap, band, capelet, cowl, chestPlates, belt, strap, bracer, blockBracer, gloveCuff, boots, halfMask, hair, hands, skirt, panel, limbPlate, kilnPack };
+export const BUILDERS = { skinLimb, binding, neck, shirt, trousers, wrap, band, capelet, cowl, chestPlates, belt, strap, bracer, blockBracer, gloveCuff, boots, halfMask, hair, hands, skirt, panel, limbPlate, kilnPack };
 export { slab, slabY, trunkBand, trunkBandPatch, limbBand, limbFrame, tube, sides, merge, buckleShape, headPlace, face, scalp, HEAD };

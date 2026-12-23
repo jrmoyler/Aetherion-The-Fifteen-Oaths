@@ -8,8 +8,8 @@ import { kindTable, tierOf } from '../../char-material-model.js';
 import { DETAIL_GLSL, bindDetail } from '../../char-material-detail.js';
 import { withRim } from '../../char-material-rim.js';
 import { ensureOcclusion } from '../../char-material-ao.js';
-import { MOTION_PARS, MOTION_VERTEX, motionUniforms } from './clearance.js';
-import { FOLD_FRAGMENT, FOLD_FRAGMENT_PARS, FOLD_VERTEX, FOLD_VERTEX_PARS } from './folds.js';
+import { LAYER_VERTEX, MOTION_PARS, MOTION_VERTEX, motionUniforms } from './clearance.js';
+import { foldUniforms, FOLD_FRAGMENT, FOLD_FRAGMENT_PARS, FOLD_NORMAL, FOLD_VERTEX, FOLD_VERTEX_PARS } from './folds.js';
 
 const DETAIL = /* glsl */`
   float kind = vSm.z; roughnessFactor = vSm.x; metalnessFactor = vSm.y;
@@ -17,28 +17,30 @@ const DETAIL = /* glsl */`
   float macro = csFbm(vCsP * 4.6 + 1.7) * .5 + .5;      // hand-sized patches: soot, kiln flashing, handling
   float mid = csFbm(vCsP * 27.);                         // finger-sized mottling
   float fine = csNoise(vCsP * 150.);
-  // Damask floats follow the bind-space warp. Evaluate the pixel footprint
-  // before the material branch so derivatives remain valid at cloth seams.
-  vec3 jacquardP = vCsP * vec3(10., 7., 10.);
-  float jacquardPixel = length(fwidth(jacquardP));
-  if (kind < .5) {            // dyed twill: subpixel yarns integrate to the dye colour
-    vec3 q = vCsP * 2100.;
-    // Blend the front and side looms across the roll of a sleeve. Resolve
-    // the lattice only while its narrowest threads span enough pixels.
-    float jacquardLOD = 1. - smoothstep(.045, .18, jacquardPixel);
-    vec3 scroll = cos(6.283185 * jacquardP + mid * .36);
-    vec2 lobes = scroll.xz + scroll.y + .34 * (2. * scroll.xz * scroll.xz - 1.) * scroll.y;
-    vec2 silk = 1. - smoothstep(vec2(.035), vec2(.16 + 3. * jacquardPixel), abs(lobes));
-    float brocade = mix(silk.x, silk.y, smoothstep(.25, .92, abs(vCmN.x))) * jacquardLOD;
-    diffuseColor.rgb *= 1. + vec3(.33, .27, .2) * brocade;
-    float warp = sin(q.x + q.y * .62 + q.z * .8);
-    float weft = sin(q.y * 1.3 - q.x * .2 + q.z * .4);
-    float resolved = csLod(vCsP, .0025);
-    float yarn = mix(warp, weft, .35) * resolved;
-    float slub = csNoise(vCsP * vec3(40., 260., 40.)) * lod;
-    csH = brocade * .28 + yarn * .065 + slub * .06 + mid * .1;
-    diffuseColor.rgb *= .98 + (macro - .5) * .07 + mid * .034 + yarn * .036;
-    roughnessFactor = clamp(roughnessFactor - .14 * brocade + slub * .025, .66, .98);
+  if (kind < .5) {            // woven cloth: twill you can read up close, heathered and faded at arm's length
+    // Dominant-axis loom coordinates, so the weave lies flat on the front, the side and the top of a sleeve.
+    vec3 w = abs(normalize(vCmN)); vec2 loom = w.x > w.z ? vCsP.zy : vCsP.xy; if (w.y > max(w.x, w.z)) loom = vCsP.xz;
+    float near = csLod(vCsP, .0014), mill = csLod(vCsP, .004);
+    vec2 yarnP = loom * vec2(2300., 2300.);
+    float warp = sin(yarnP.x + .5 * sin(yarnP.y * .5)), weft = sin(yarnP.y), over = step(0., sin(yarnP.x * .5 + yarnP.y * .5));
+    float yarn = mix(warp, weft, over) * near;
+    float twill = sin((loom.x + loom.y) * 760. + mid * 1.2) * mill * .5;
+    float slub = csNoise(vec3(loom.x * 34., loom.y * 420., 3.)) * .5 + csNoise(vec3(loom.x * 420., loom.y * 34., 8.)) * .5;
+    float fade = smoothstep(.42, .85, macro + mid * .18), soot = smoothstep(.5, .1, macro + mid * .12);
+    csH = yarn * .14 + twill * .13 + slub * .08 * lod + mid * .09;
+    diffuseColor.rgb *= 1. + yarn * .2 + twill * .13 + slub * .16 * lod + mid * .1;
+    if (abs(vSm.x - .88) < .004) {   // straw and burlap: a plait coarse enough to count, each strand rounding over the next
+      vec2 q = loom / .0085, f_ = fract(q) - .5; float over_ = mod(floor(q.x) + floor(q.y), 2.), plaited = csLod(vCsP, .005);
+      vec2 t_ = over_ > .5 ? f_.yx : f_.xy;                       // x across the strand on top, y along it
+      float strand = sqrt(max(0., 1. - t_.x * t_.x * 4.)) * (1. - t_.y * t_.y * 1.9);
+      csH += strand * 1.1 * plaited;
+      diffuseColor.rgb *= mix(1., .42 + strand * .78 + csNoise(vec3(floor(q), 4.)) * .1, plaited);
+    }
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.16 + .006, fade * .55);   // worn soft where it is handled
+    diffuseColor.rgb *= 1. - soot * .3;
+    // No dye is a hole: black cloth still returns a little cool light, so its folds and seams stay readable.
+    diffuseColor.rgb += vec3(.0045, .005, .0065) * (1. - smoothstep(0., .05, dot(diffuseColor.rgb, vec3(.33))));
+    roughnessFactor = clamp(roughnessFactor + .04 - fade * .05, .72, 1.);
   } else if (kind < 1.5) {    // fired ceramic: pitted, chipped pale at the rims, flashed dark by the kiln
     float pits = smoothstep(.45, .8, csNoise(vCsP * 95.)) * csLod(vCsP, .02), pores = smoothstep(.5, .9, csNoise(vCsP * 300.)) * lod;
     float chip = smoothstep(.5, .62, csFbm(vCsP * 34. + 9.));
@@ -64,28 +66,50 @@ const DETAIL = /* glsl */`
     metalnessFactor *= 1. - rust * .55; roughnessFactor = clamp(roughnessFactor + rust * .3 + pits * .2 - (1. - rust) * .12, .28, .95);
   } else if (kind < 4.5) {    // skin
     float pores = smoothstep(.4, .9, csNoise(vCsP * 1100.)) * csLod(vCsP, .0018);
-    csH = -pores * .08 + mid * .04;
+    // Seen at arm's length skin is a net of fine creases with pores at the crossings, never a smooth coat.
+    float net = 1. - abs(csNoise(vCsP * vec3(420., 300., 420.))), hide = csNoise(vCsP * 210.) * csLod(vCsP, .005);
+    net = pow(net, 5.) * csLod(vCsP, .0028);
+    float flush = smoothstep(-.1, .55, csFbm(vCsP * 13. + 6.)), sallow = smoothstep(0., .6, csFbm(vCsP * 9. - 3.)), mole = smoothstep(.8, .86, csNoise(vCsP * 88.)) * csLod(vCsP, .006);
+    csH = -pores * .1 - net * .13 + hide * .1 + mid * .06;
     diffuseColor.rgb *= (.94 + macro * .1 + mid * .04) * .58;      // same level as the head's skin (head.js SHEET_SKIN_LEVEL)
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, .88, .84), smoothstep(.3, .8, mid * .5 + .5) * .3);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.07, .84, .78), flush * .5);        // blood near the surface
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.95, .93, .78), sallow * .4);
+    diffuseColor.rgb *= (1. - net * .1) * (1. - pores * .12) * (1. + hide * .07) * (1. - mole * .4);
+    roughnessFactor = clamp(roughnessFactor - .1 + net * .08 + pores * .08 + macro * .08, .42, .8);       // a little oil, broken by the grain
   } else if (kind < 5.5) {    // hair: strands along the lock
     metalnessFactor = 0.;
     float strand = csNoise(vCsP * vec3(700., 160., 700.)) * lod, band_ = csNoise(vCsP * vec3(120., 30., 120.));
     if (vSm.y > 1.5) {
-      // A lock (sheets/hair.js lockCoords): split it into a few strand bundles with dark partings between them,
-      // fine filaments along each, so a lock reads as hair and not as a painted ribbon.
-      float across = vSm.y - 2., along = (kind - 5.) / .8 + .5;
-      // Bundles keep a constant width in the world while the lock tapers, so partings run out at the lock's edges
-      // the way strands thin out, instead of converging on the tip (which read as a feather or a fish scale).
-      float narrow = pow(max(1. - along, 0.), .6) + .12;
-      float g = (across - .5) * 3.4 / narrow + csNoise(vec3(along * 1.3, vCsP.y * 7., vCsP.x * 7.)) * .3 + .5;
-      float aa = clamp(fwidth(g) * 1.6, 0., 1.);
-      float part = mix(smoothstep(.72, 1., abs(fract(g) - .5) * 2.), .22, aa) * smoothstep(.0, .12, along);
-      float fil = csNoise(vec3(across * 19., along * 2.2, vCsP.z * 13.)) * (1. - aa);
-      cmHairLock = 1.; cmHairGloss = (1. - part * .85) * (.78 + fil * .22);
-      csH = -part * .16;   // the costume bump is ~10x the head's: a deep groove here turns into sparkle
-      diffuseColor.rgb *= (1. - part * .42) * (.92 + fil * .12) * (.9 + macro * .2);
-      roughnessFactor = clamp(roughnessFactor + part * .2 + fil * .05, .42, .9);
+      // A lock (sheets/hair.js lockCoords) is a bunch of strands. Each strand has its own length and tapers to a
+      // point, longer in the middle of the bunch than at its edges, so a lock frays into hair instead of ending in
+      // a cut ribbon. The method (sub-clumps, fibre grooves, alpha-cut taper) follows Mesh2Hair's strand shader
+      // (MIT, see public/licenses/character-tools.txt), rewritten for locks that carry no texture.
+      float packed_ = vSm.y - 2., own = floor(packed_ / 4. + .01), across = packed_ - own * 4., along = clamp((kind - 5.) / .8 + .5, 0., 1.);
+      float edge = abs(across - .5) * 2., wide = mod(own, 4.), bunch = wide < .5 ? 2. : wide < 1.5 ? 4. : wide < 2.5 ? 7. : 11.;
+      // strands wander across the lock instead of running like ruled lines
+      float s_ = across * bunch + csNoise(vec3(own * 7.31, across * 2.2, along * 2.4)) * min(1.3, bunch * .16) * smoothstep(0., .3, along), id = floor(s_), f_ = fract(s_) - .5, aa = fwidth(s_);
+      float rnd = fract(sin(dot(vec2(id, own), vec2(12.9898, 78.233))) * 43758.5453), seen = 1. - smoothstep(.3, .75, aa);
+      float reach = 1. - .4 * rnd * (.35 + .65 * edge) - .1 * edge;
+      // roots are staggered too, so a hairline is made of hairs and not of the square ends of locks
+      float halfW = .56 * sqrt(clamp((reach - along) / .4, 0., 1.)) * sqrt(clamp((along - .1 * fract(rnd * 7.3)) / .05 + .1, 0., 1.));
+      #ifdef CM_STRANDS
+        // Soft to a pixel's width: with multisampling the end of a lock is a tone, not a staircase.
+        float cover = clamp(mix(halfW * 2. - .55, halfW - abs(f_), seen) / (mix(fwidth(along) * 5., aa, seen) + .01) + .5, 0., 1.);
+        if (cover < .06) discard; diffuseColor.a *= cover;
+      #endif
+      float groove = smoothstep(.18, .5, abs(f_)) * seen * smoothstep(0., .12, along);
+      float fine_ = csNoise(vec3(across * bunch * 2.6, own * 3.7, along * 1.6)) * (1. - smoothstep(.12, .45, fwidth(across) * bunch * 2.6));
+      cmHairLock = 1.; cmHairGloss = (1. - groove * .6) * (.5 + rnd * .45 + fine_ * .3);
+      csH = -groove * .1;   // the costume bump is ~10x the head's: a deep groove here turns into sparkle
+      diffuseColor.rgb *= (1. - .34 * edge * edge) * (1. - groove * .16) * (.7 + rnd * .52 * seen + .26 * (1. - seen) + fine_ * .2) * (.9 + macro * .2);
+      roughnessFactor = clamp(roughnessFactor + groove * .15 + fine_ * .05, .42, .9);
     } else {
+      #ifdef CM_STRANDS
+        // Where hair ends on skin it thins out hair by hair (sheets/hair.js thinOut).
+        float left_ = vSm.y > .02 ? clamp((csNoise(vCsP * vec3(900., 190., 900.)) * lod * .5 + .5 - vSm.y) * 6. + .5, 0., 1.) : 1.;
+        if (left_ < .06) discard; diffuseColor.a *= left_;
+      #endif
       csH = band_ * .35; diffuseColor.rgb *= .75 + strand * .2 + band_ * .3 + macro * .2;
       roughnessFactor = clamp(roughnessFactor + .12 + strand * .1 - band_ * .08, .45, .85);
     }
@@ -94,9 +118,29 @@ const DETAIL = /* glsl */`
   } else if (kind < 7.5) {    // ember: lit from within (see the emissive pass)
   } else if (kind < 8.5) {    // polished metal: brass, gold, bronze, steel, silver, copper
     float brush = csNoise(vCsP * vec3(60., 900., 60.)) * lod, tarnish = smoothstep(.35, .85, macro * .55 + mid * .5);
-    csH = brush * .12 + mid * .12;
+    csH = brush * .03 + mid * .05;
     diffuseColor.rgb *= (.9 + brush * .12) * (1. - tarnish * .42);
     roughnessFactor = clamp(roughnessFactor + tarnish * .3 + brush * .05, .12, .8);
+    if (vSm.x > .42) {        // gunmetal: smoky oxide in broad patches, brown where it gathers, pale hairline scratches
+      float smoke = smoothstep(-.35, .6, csFbm(vCsP * 11. + 4.)), scratch = 0.;
+      vec3 q = vCsP * vec3(60., 190., 60.) + csNoise(vCsP * 14.) * 9.;
+      scratch = pow(1. - abs(csNoise(q)), 30.) * smoothstep(.3, .65, csNoise(vCsP * 21. + 2.)) * csLod(vCsP, .004);
+      diffuseColor.rgb *= .78 + smoke * .4 + mid * .12;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, .82, .62), tarnish * .55);
+      diffuseColor.rgb += scratch * .1;
+      csH += mid * .16 - scratch * .2 + csNoise(vCsP * 60.) * .05;
+      roughnessFactor = clamp(vSm.x + (1. - smoke) * .14 - scratch * .12 + tarnish * .06, .38, .7);
+    }
+  } else if (kind < 9.5 && vSm.x > .85) {   // bark: long fissures running up the trunk, plates between them broken across
+    vec3 g = vCsP + vec3(.012, 0., .012) * csFbm(vCsP * vec3(9., 7., 9.));
+    float deepN = csNoise(g * vec3(46., 5.5, 46.)), fineN = csNoise(g * vec3(130., 13., 130.) + 7.), near = csLod(vCsP, .004);
+float wide_ = length(fwidth(vCsP)) * 22.;   // edges never sharper than a pixel, or the bump breaks up into specks
+    float split = smoothstep(.24 + wide_, .0, abs(deepN)), crack = smoothstep(.34, .0, abs(fineN)) * csLod(vCsP, .009);
+float across_ = smoothstep(.12 + wide_, .0, abs(csNoise(vCsP * vec3(16., 52., 16.) + 3.))) * smoothstep(.15, .5, csNoise(vCsP * 24.)) * csLod(vCsP, .012);
+    float fibre = csNoise(vCsP * vec3(620., 46., 620.)) * near;
+csH = -split * 1.5 - crack * .4 - across_ * .5 + fibre * .15 + deepN * .5;
+    diffuseColor.rgb *= (.92 + deepN * .3 + fineN * .1 + fibre * .12 + macro * .14) * (1. - split * .62) * (1. - crack * .3) * (1. - across_ * .35);
+    roughnessFactor = .95;
   } else if (kind < 9.5) {    // wood: long grain with rings and the odd knot
     vec3 g = vCsP * vec3(70., 7., 70.); float ringv = fract(length(g.xz + csFbm(vCsP * 9.) * 1.8) * 1.3);
     float grain = csNoise(vCsP * vec3(700., 30., 700.)) * lod, line = smoothstep(.0, .12, ringv) * (1. - smoothstep(.2, .55, ringv));
@@ -138,14 +182,16 @@ const CLASS_DETAIL = /* glsl */`
     roughnessFactor = clamp(roughnessFactor + big * .14, .04, 1.);
     // large-scale form shading: undersides and the lower body sit in their own shade, so layers read by day
     diffuseColor.rgb *= mix(.8, 1., smoothstep(-.7, .35, normalize(vCmN).y)) * (.9 + .1 * smoothstep(.25, 1.15, vCsP.y));
-    if (ki == 8) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .15), .85);   // trim sparkles in sun
+    if (ki == 8 && vSm.x < .42) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .15), .85);   // trim sparkles in sun
     else if (ki == 3) roughnessFactor = min(roughnessFactor, .5);
     else if (ki == 2) { diffuseColor.rgb *= .7; roughnessFactor = clamp(roughnessFactor, .4, .56); }
-    else if (ki == 0) roughnessFactor = max(roughnessFactor, .74);
+    else if (ki == 0) roughnessFactor = max(roughnessFactor, .8);
+    else if (ki == 1) { cmCoat = 0.; roughnessFactor = max(roughnessFactor, .78); }   // fired clay is dry: only glazes (11) are coated
     // baked layer occlusion (char-material-ao.js): under belts, plates, collars and in deep folds
-    diffuseColor.rgb *= 1. - vCmAo * .75;
+    diffuseColor.rgb *= 1. - vCmAo * (ki == 0 || ki == 2 ? .92 : .78);
     if (kA.w > -.5) {
       float h = cmPick(cmDetail(vCsP, vCmN, kB.x), kA.w) * kB.y;
+      float worn_ = ki == 8 && vSm.x > .42 ? .3 : 1.; h *= worn_;    // a brushed grain reads as weave on dull plate
       csH += h * (kA.w > 2.5 ? .3 : .12);
       // brushed streaks and peen facets break the specular up; weave and grain only a little
       roughnessFactor = clamp(roughnessFactor + h * (kA.w > 1.5 ? .07 : .035), .05, 1.);
@@ -153,7 +199,9 @@ const CLASS_DETAIL = /* glsl */`
     }
   #if CM_EDGE
     float edge = cmEdge(normalize(vNormal), -vViewPosition) * kB.z * (.6 + .4 * mid);
-    if (ki == 3 || ki == 8) {          // metal: handled edges rub bright and smooth
+    if (ki == 8 && vSm.x > .42) {      // gunmetal: the blacking is gone from every edge
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.7 + vec3(.05, .046, .04), clamp(edge * .9, 0., 1.)); roughnessFactor = clamp(roughnessFactor - edge * .1, .34, 1.);
+    } else if (ki == 3 || ki == 8) {   // metal: handled edges rub bright and smooth
       diffuseColor.rgb *= 1. + edge * .45; roughnessFactor = clamp(roughnessFactor - edge * .22, .08, 1.);
     } else if (ki == 1 || ki == 2 || ki == 11) {   // glaze, hide, lacquer: worn pale and dull at the rims
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + .015, edge * .5); roughnessFactor = clamp(roughnessFactor + edge * .18, .05, 1.);
@@ -171,13 +219,13 @@ const CLASS_LOBES = /* glsl */`
     // dielectric specular level per class (cloth scatters, it does not mirror); metals keep F0 = albedo
     material.specularColor *= mix(kB.w, 1., metalnessFactor);
     // polished metal glints a little hotter than albedo F0 (still under the bloom input cap after exposure)
-    if (ki == 8) { material.specularColor = min(material.specularColor * 1.45 + .04, vec3(1.)); material.specularF90 = 1.; }
+    if (ki == 8 && vSm.x < .42) { material.specularColor = min(material.specularColor * 1.45 + .04, vec3(1.)); material.specularF90 = 1.; }
     // Hair: the grazing Fresnel of a white dielectric turned dark hair silver (as if greying); fibres reflect
     // their own pigment, so the grazing lobe is tinted by it and held low.
     vec3 cmHairHue = diffuseColor.rgb / max(1e-4, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
     if (ki == 5) { material.specularColor *= cmHairHue; material.specularF90 = .25; }
   #ifdef USE_SHEEN
-    material.sheenColor = ki == 5 ? diffuseColor.rgb * 1.6 * kA.x : mix(vec3(.12), diffuseColor.rgb * 3. + .06, .6) * kA.x;
+    material.sheenColor = ki == 5 ? diffuseColor.rgb * 1.6 * kA.x : mix(vec3(.03), diffuseColor.rgb * 2.4 + .012, .7) * kA.x;
     material.sheenRoughness = .62;
   #endif
   #ifdef USE_CLEARCOAT
@@ -218,7 +266,9 @@ const HAIR_LOBES = /* glsl */`
         vec3 rv = normalize(vViewPosition);
         float fres = pow(1. - clamp(dot(normal, rv), 0., 1.), cmRimPower);
         float side = clamp(dot(normal, cmRimDir) * .55 + .45, 0., 1.), up = clamp(normal.y * .5 + .65, 0., 1.);
-        reflectedLight.directDiffuse -= cmRimColor * fres * side * up * (.55 - hue * (.12 + .4 * value));
+        reflectedLight.directDiffuse -= min(cmRimColor * fres * side * up * (.55 - hue * (.12 + .4 * value)), reflectedLight.directDiffuse * .6);
+        // Light passes through a lock: its far side is never a black cut-out.
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * hue * .16;
       }
     }
   }
@@ -241,7 +291,8 @@ const OPTICS = /* glsl */`
       totalEmissiveRadiance += vColor.rgb * (.14 + .22 * (1. - rim));
     } else if (k > 13.5) {
       float turn = dot(normal, viewDir);
-      vec3 sheenC = .5 + .5 * cos(6.2832 * (turn * 1.4 + csNoise(vCsP * 18.) * .35 + vec3(.0, .33, .67)));
+      // Shell is cream first: the colour sits low in it and gathers toward grazing angles, never a full rainbow.
+      vec3 sheenC = .5 + (.13 + .2 * pow(1. - abs(turn), 1.5)) * cos(6.2832 * (turn * .9 + csNoise(vCsP * 9.) * .22 + vec3(.0, .33, .67)));
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (.5 + sheenC * .9), .7);
     }
   }
@@ -252,6 +303,20 @@ function tableUniforms(quality) {
   if (!tables.has(quality)) { const t = kindTable(quality); tables.set(quality, { cmKindA: { value: t.A }, cmKindB: { value: t.B } }); }
   return tables.get(quality);
 }
+
+// A bell sleeve that has settled round the arm no longer flares, so it must not keep the flared normal: that
+// tips the whole cuff at the sky and it reads as thin, washed-out cloth.
+const SLEEVE_NORMAL = /* glsl */`
+#if defined(USE_SKINNING) && !defined(FLAT_SHADED)
+{
+  float csStand = length(sv);
+  if (csStand > .0005) {
+    vec3 csRound = normalize(normalMatrix * (bindMatrixInverse * (skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW) * bindMatrix * vec4(sv, 0.)).xyz);
+    vNormal = normalize(mix(vNormal, csRound * (dot(vNormal, csRound) < 0. ? -1. : 1.), .75 * smoothstep(0., .03, csStand)));
+  }
+}
+#endif
+`;
 
 /**
  * @param motion per-costume numbers from clearance.js (leg joints, bones and radii); null leaves cloth as skinned
@@ -265,27 +330,30 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   const material = tier.physical
     ? new MeshPhysicalMaterial({ ...params, sheen: tier.sheen ? 1 : 0, sheenColor: new Color(1, 1, 1), sheenRoughness: .62, clearcoat: tier.clearcoat ? 1 : 0, clearcoatRoughness: .2, specularIntensity: 1 })
     : new MeshStandardMaterial(params);
+  if (quality !== 'low') { material.defines = { ...material.defines, CM_STRANDS: '' }; material.alphaToCoverage = true; } // hair frays into strands
   const detail = bindDetail(material);
   const kinds = tableUniforms(quality), pulseU = pulse ?? { value: 1 };
   material.userData.cmPulse = pulseU;
   const defines = `#define CM_DETAIL_TAPS ${tier.detailTaps}\n#define CM_EDGE ${tier.edgeWear ? 1 : 0}\n`;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, motionUniforms(motion), kinds, { cmDetailTex: { value: detail }, cmPulse: pulseU });
+    Object.assign(shader.uniforms, motionUniforms(motion), kinds, { cmDetailTex: { value: detail }, cmPulse: pulseU }, foldUniforms());
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec3 sm;\nattribute float cmAo;\nvarying float vCmAo;\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\n${MOTION_PARS}${FOLD_VERTEX_PARS}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCsP = position; vSm = sm; vCmN = normal; vCmAo = cmAo; ${FOLD_VERTEX}`);
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${LAYER_VERTEX}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCsP = position; vSm = sm; vCmN = normal; vCmAo = cmAo; ${FOLD_VERTEX}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${SLEEVE_NORMAL}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `${defines}#include <common>\nvarying vec3 vSm;\nvarying vec3 vCsP;\nvarying vec3 vCmN;\nvarying float vCmAo;\nuniform vec4 cmKindA[15];\nuniform vec4 cmKindB[15];\nuniform float cmPulse;\nfloat cmCoat = 1.;\nfloat cmHairLock = 0., cmHairGloss = 0.;\n${FOLD_FRAGMENT_PARS}${NOISE}${DETAIL_GLSL}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nfloat csH = 0.;\n{${DETAIL}\n${CLASS_DETAIL}}\n{${FOLD_FRAGMENT}}`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${CLASS_LOBES}`)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = csBump(-vViewPosition, normal, csH * .0011);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FOLD_NORMAL}\nnormal = csBump(-vViewPosition, normal, csH * .0011);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${OPTICS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${HAIR_LOBES}\nreflectedLight.indirectDiffuse *= 1. - vCmAo * .55; reflectedLight.indirectSpecular *= 1. - vCmAo * .7;`);
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-13|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-31|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 
@@ -296,6 +364,6 @@ export function costumeDepthMaterial(motion = null) {
     Object.assign(shader.uniforms, motionUniforms(motion));
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${MOTION_PARS}`).replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`);
   };
-  material.customProgramCacheKey = () => 'sheet-costume-depth-1';
+  material.customProgramCacheKey = () => 'sheet-costume-depth-4';
   return material;
 }

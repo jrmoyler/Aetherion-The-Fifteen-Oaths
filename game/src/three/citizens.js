@@ -145,6 +145,8 @@ export function initCitizens(ctx) {
   function obscuresView(person,player) {
     const camera = ctx.camera?.position;
     if (!camera) return false;
+    // A hat brushing the lens is as bad as a body in the way.
+    if (Math.hypot(person.x-camera.x,person.z-camera.z)<2.1 && camera.y>person.y-.1 && camera.y<person.y+4.2) return true;
     const dx = camera.x-player.x, dz = camera.z-player.z;
     const t = clamp(((person.x-player.x)*dx+(person.z-player.z)*dz)/(dx*dx+dz*dz || 1),0,1);
     const h = (1-t)*(player.y+1.2)+t*camera.y;

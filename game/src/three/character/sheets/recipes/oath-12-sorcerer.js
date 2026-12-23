@@ -13,7 +13,7 @@ export default {
     cloth: '#5a1f24', burgundy: '#5a1f24', burgundyDark: '#3e1519', brocade: '#6b252a', charcoal: '#322d2c', charcoalDark: '#262222', brass: '#a8844a', brassDark: '#6f5730',
     blood: '#8f1218', bloodGlow: '#c2161d', leather: '#3a2c26', leatherDark: '#2a211e', iron: '#a8844a', boot: '#2b2320', sole: '#3a2d24', hair: '#1b1614', hairWarm: '#3a2a20', bead: '#b08c4c',
   },
-  build: { width: 1.06, depth: 1.06, bust: .028, waist: .92, hips: 1.14, arm: 1.0, leg: 1.04, neck: .95 },
+  build: { width: 1.06, depth: 1.06, bust: .036, waist: .84, hips: 1.2, arm: 1.0, leg: 1.04, neck: .95 },
   keep: ['weapon'],
   builders: C,
   groom: { hair: false, gear: false, beard: false },
@@ -66,7 +66,7 @@ export default {
     { use: 'hands' },
     { use: 'boots', top: 1.56, straps: 3, strapColor: 'leather', buckle: 'brass', toeCap: 'brassDark', heelPlate: 'brassDark', plateMat: 'iron', soleHeight: .034 },
     // Braids drawn back into a low knot, with brass beads and earrings.
-    { use: 'hair', style: 'cornrows', rows: 9, beads: 'bead', streak: 'hairWarm', fringe: .36, knot: { at: [0, -.06, -.5], radius: .17, kind: 'braid' }, tendrils: [[56, .26, .3, .035, .02], [-56, .26, .32, .035, .02]] },
+    { use: 'hair', style: 'cornrows', rows: 15, beads: 'bead', streak: 'hairWarm', fringe: .36, knot: { at: [0, -.06, -.5], radius: .17, kind: 'braid' }, tendrils: [[56, .26, .55, .025], [-56, .26, .6, .025], [76, .14, .4, .025], [-76, .14, .4, .025]] },
     { use: 'c:kit', name: 'earring', side: 'both', on: { head: [.35, -.2, -.02] }, parts: [{ s: 'ring', d: [.022, .022, .006, 10, 5], rot: [0, 90, 0], c: 'bead', m: 'brass' }] },
   ],
 };

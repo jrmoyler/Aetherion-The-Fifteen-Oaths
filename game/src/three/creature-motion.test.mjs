@@ -154,3 +154,48 @@ test('heavy overhead attacks keep the wrists apart through windup and impact', a
     graph.dispose();
   }
 });
+
+test('a dead serpent lies along the floor, turned and scaled', async () => {
+  const gltf = await load('creatures/serpent');
+  gltf.scene.rotation.y = 1.1; gltf.scene.scale.setScalar(2);
+  const graph = new AnimGraph(gltf.scene, gltf, { kind: 'mob', creature: { archetype: 'serpent' }, ground: () => 0 });
+  graph.baseY = 0;
+  const y = name => graph.rig.get(name).getWorldPosition(new Vector3()).y;
+  graph.update(1 / 30); const standing = y('head');
+  graph.setState('dead');
+  let last = y('head'), step = 0;
+  for (let i = 0; i < 70; i++) { graph.update(1 / 30); step = Math.max(step, Math.abs(y('head') - last)); last = y('head'); }
+  assert.ok(standing > 2 && y('head') < .5, String(y('head')));
+  assert.ok(step < .5, 'no one-frame drop');
+  for (const name of ['spine5', 'spine8', 'neck_end', 'tail3', 'tail6', 'tail7']) assert.ok(y(name) > 0 && y(name) < .5, name + ' ' + y(name));
+  graph.dispose();
+});
+
+test('a hunting pack plants its paws: the legs reach farther than the clip at chase speed', async () => {
+  const sweep = async speed => {
+    const gltf = await load('creatures/hound');
+    const graph = new AnimGraph(gltf.scene, gltf, { kind: 'mob', creature: { archetype: 'hound' }, ground: () => 0 });
+    graph.baseY = 0; graph.speed = speed;
+    let low = 9, high = -9; const v = new Vector3();
+    for (let i = 0; i < 90; i++) { graph.update(1 / 60); if (i < 40) continue; graph.rig.get('htoeL').getWorldPosition(v); low = Math.min(low, v.z); high = Math.max(high, v.z); }
+    graph.dispose();
+    return high - low;
+  };
+  assert.ok(await sweep(6.15) > 1.15 * await sweep(2.4));
+});
+
+test('fallen giants and drakes come to rest on the ground without a snap', async () => {
+  for (const [archetype, joints] of [['golem', ['forearmL', 'handL', 'handR']], ['treant', ['handL', 'handR']], ['construct', ['handL', 'handR']], ['drake', ['wing2L', 'wing2R', 'fing2L', 'fing2R']]]) {
+    const gltf = await load('creatures/' + archetype);
+    const graph = new AnimGraph(gltf.scene, gltf, { kind: 'mob', creature: { archetype }, ground: () => 0 });
+    graph.baseY = 0; graph.update(1 / 30); graph.setState('dead');
+    const at = name => graph.rig.get(name).getWorldPosition(new Vector3());
+    const last = joints.map(at);
+    for (let i = 0; i < 70; i++) {
+      graph.update(1 / 30);
+      joints.forEach((name, k) => { const now = at(name); assert.ok(now.distanceTo(last[k]) < .6, archetype + ' ' + name + ' ' + now.distanceTo(last[k])); last[k] = now; });
+    }
+    joints.forEach((name, k) => assert.ok(last[k].y > -.05 && last[k].y < .9, archetype + ' ' + name + ' ' + last[k].y));
+    graph.dispose();
+  }
+});

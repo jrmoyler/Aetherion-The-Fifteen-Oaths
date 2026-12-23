@@ -12,6 +12,7 @@ import {
   DEBRIS_MOTION, DEBRIS_SHAPE, DECAL_VARIANT, fxKey, fxPalette, fxTier, hdr, impactLevel, statusFx, tierCount,
 } from './fx-palette.js';
 import { Emission } from './fx-pool.js';
+import { boltBodies } from './matrix-forms.js';
 import { createFxSystems } from './fx-systems.js';
 import { TrailBuffer, buildRibbon, billboardRows } from './fx-trail.js';
 import { facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
@@ -23,6 +24,8 @@ const UP = new Vector3(0, 1, 0);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const SHELL_MODE = { ice: 0, shield: 1, miasma: 2, heat: 3, wet: 4, glow: 5 };
+// Ribbon width behind a bolt. A thrown solid leaves a scratch in the air; a flame or a curse leaves a wake.
+const WAKE = { frost: .055, crystal: .055, earth: .07, tech: .045, light: .05, storm: .05, sound: .06, motion: .05, time: .06, fire: .15, shadow: .13, void: .13, poison: .12 };
 const SMOKY = new Set(['earth', 'fire', 'force', 'gravity', 'shadow', 'poison', 'void', 'storm', 'tech']);
 
 function colorsFor(key) {
@@ -42,6 +45,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   const root = new Group(); root.name = 'ActionFX'; ctx.scene.add(root);
   const sys = createFxSystems(root, tier, { getLightPool });
   const effects = new Set();
+  const bodies = boltBodies(ctx.actors?.orbit?.reducedMotion);
   let clock = 0;
   const camera = () => ctx.camera ?? ctx.actors?.camera ?? null;
   const pixelHeight = () => ctx.renderer?.domElement?.height ?? 720;
@@ -322,7 +326,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     head.mesh.scale.setScalar(.64 * size);
     head.u.uIntensity.value = 1;
     billboard(head.mesh);
+    // The bolt is a thing of its school, a shard or a tongue of flame, inside a smaller glow.
+    const body = bodies.take(c.key), aim = new Vector3(), was = from.clone();
+    body.scale.setScalar(.72 * size); body.position.copy(p); body.quaternion.setFromUnitVectors(UP, aim.subVectors(to, from).normalize());
+    root.add(body);
     owner.evicted = headOwner.evicted = () => {
+      body.removeFromParent();
       sys.projRibbons.release(ribbon, owner);
       sys.flashes.release(head, headOwner);
       alive = false;
@@ -363,23 +372,28 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             arrived = touches || left <= 1e-6;
           }
           head.mesh.position.copy(p); billboard(head.mesh);
-          head.mesh.scale.setScalar(size * (0.72 + 0.08 * Math.sin(age * 60)));
-          head.u.uIntensity.value = 1;
+          head.mesh.scale.setScalar(size * (0.5 + 0.04 * Math.sin(age * 60)));
+          head.u.uIntensity.value = .32;
+          if (aim.subVectors(p, was).lengthSq() > 1e-6) body.quaternion.setFromUnitVectors(UP, aim.normalize());
+          was.copy(p); body.position.copy(p);
           const n = wake.take(70 * tier.particles, dt);
           for (let i = 0; i < n; i++) sys.glow.store.spawn(p.x + rand(-0.05, 0.05), p.y + rand(-0.05, 0.05), p.z + rand(-0.05, 0.05), rand(-0.4, 0.4), rand(-0.2, 0.6), rand(-0.4, 0.4),
             { color: c.glow, life: rand(0.2, 0.4), size: rand(0.05, 0.1), sizeEnd: 0.01, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: DEBRIS_MOTION[kind]?.gravity ?? 0, drag: 2 });
           if (arrived) {
             arrivedAt = age;
+            const floor = combatFloor(ctx.world, p.x, p.z, p.y);
+            this.landed = new Vector3(p.x, Number.isFinite(floor) ? floor : opts.target?.y ?? 0, p.z);
+            body.removeFromParent();
             sys.flashes.release(head, headOwner);
           }
         }
         const n = buildRibbon(buf, age, ribbon.rows, { life: ribbonLife, maxSub: 3, maxPoints: ribbon.maxPoints, refSpeed: 1, minWidth: 1, taper: 0 });
-        billboardRows(ribbon.rows, n, sys.eye, .205 * size);
+        billboardRows(ribbon.rows, n, sys.eye, (WAKE[c.key] ?? .09) * size);
         ribbon.upload(n, 1, clock);
         if (arrived && age > arrivedAt + ribbonLife) { this.stop(); return false; }
         return true;
       },
-      stop() { if (!alive) return; alive = false; sys.projRibbons.release(ribbon, owner); if (!arrived) sys.flashes.release(head, headOwner); },
+      stop() { if (!alive) return; alive = false; body.removeFromParent(); sys.projRibbons.release(ribbon, owner); if (!arrived) sys.flashes.release(head, headOwner); },
       get done() { return !alive; },
     });
   }
@@ -618,7 +632,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
 
   // ---- frame ----------------------------------------------------------------------------------
   function update(dt) {
-    clock += dt;
+    clock += dt; bodies.update(clock);
     for (const e of [...effects]) { try { if (!e.update(dt)) effects.delete(e); } catch (err) { console.warn('[fx] effect', err); e.stop?.(); effects.delete(e); } }
     sys.update(dt, camera(), pixelHeight());
   }
@@ -636,6 +650,6 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         distortion: sys.distorts?.inUse ?? 0, trails: sys.weaponRibbons.inUse, ribbons: sys.projRibbons.inUse, lights: sys.lightsInUse,
       };
     },
-    dispose() { stopAll(); for (const off of offs.splice(0)) off(); sys.dispose(); root.removeFromParent(); },
+    dispose() { stopAll(); for (const off of offs.splice(0)) off(); sys.dispose(); bodies.dispose(); root.removeFromParent(); },
   };
 }

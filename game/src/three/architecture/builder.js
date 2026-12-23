@@ -491,9 +491,14 @@ export class Builder {
 
   /** Create meshes. Returns array of {mesh, mat}. */
   build(scene, name, resolveMat, opts = {}) {
+    const work = this.building(scene, name, resolveMat, opts); let step; do step = work.next(); while (!step.done); return step.value;
+  }
+  /** The same, one material's mesh per step. */
+  *building(scene, name, resolveMat, opts = {}) {
     const out = [];
     for (const [mat, b] of this.buckets) {
       if (!b.i.length) continue;
+      if (out.length) yield;
       const mesh = new THREE.Mesh(geometry(b), resolveMat(mat));
       mesh.name=`${name}:${mat}`; place(mesh,scene,opts);
       out.push({ mesh, mat, verts: b.p.length / 3 });

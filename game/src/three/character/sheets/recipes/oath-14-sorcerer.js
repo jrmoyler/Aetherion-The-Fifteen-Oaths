@@ -44,7 +44,7 @@ export default {
     cloth: '#28444e', teal: '#28444e', tealDark: '#1c333b', ivory: '#d8cfba', ivoryShade: '#b9b09b', brass: '#96773a', brassDark: '#6a5329', glass: '#2c2b28', charcoal: '#2c2927',
     leather: '#3b2d24', leatherDark: '#27201c', iron: '#b28c46', boot: '#2a2421', sole: '#70562a', glove: '#221f1e', hair: '#1c1817', hairWarm: '#34292a', tie: '#1c1817',
   },
-  build: { width: .98, depth: 1.0, bust: .024, waist: .88, hips: 1.1, arm: .94, leg: 1.02, neck: .92 },
+  build: { width: .98, depth: 1.0, bust: .032, waist: .81, hips: 1.17, arm: .94, leg: 1.02, neck: .92 },
   keep: ['weapon'],
   builders: C,
   groom: { hair: false, gear: false, beard: false },
@@ -78,6 +78,6 @@ export default {
     pendulum,
     { use: 'boots', top: 1.56, straps: 3, strapColor: 'leather', buckle: 'brass', toeCap: 'brassDark', heelPlate: 'brassDark', plateMat: 'iron', soleHeight: .04 },
     // Hair twisted up into a loose knot on the crown, strands left free at the temples and nape.
-    { use: 'hair', style: 'updo', streak: 'hairWarm', fringe: .34, count: 70, knot: { at: [0, .57, -.14], radius: .15, kind: 'messy', tie: 'tie' }, tendrils: [[40, .31, .3, .012, .03], [-42, .31, .34, .012, .03], [78, .12, .3], [-78, .12, .32], [150, -.05, .2], [-150, -.05, .22]] },
+    { use: 'hair', style: 'updo', streak: 'hairWarm', volume: .055, drape: .9, fringe: .32, count: 64, knot: { at: [0, .56, -.22], radius: .19, kind: 'messy' }, tendrils: [[10, .36, 1], [-12, .36, 1.1], [20, .35, .8], [-24, .35, .75], [78, .12, .6], [-78, .12, .66]] },
   ],
 };

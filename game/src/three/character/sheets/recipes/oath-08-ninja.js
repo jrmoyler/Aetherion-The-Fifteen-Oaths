@@ -7,7 +7,7 @@ export default {
   id: 'oath-08-ninja', sheet: 'reference-077', title: 'Bitterglass Ninja',
   palette: {
     under: '#1d1b1c', cloth: '#242123', oilskin: '#1c1a1c', purple: '#2c2230', leather: '#3c2c24', leatherDark: '#261d19', brass: '#8a6a34', brassDark: '#5e4826',
-    glass: '#4f7a06', iron: '#4a4541', glove: '#19171a', boot: '#221c1a', bootCap: '#2c2420', sole: '#141110', hair: '#1c1714',
+    glass: '#7ea312', iron: '#4a4541', glove: '#19171a', boot: '#221c1a', bootCap: '#2c2420', sole: '#141110', hair: '#1c1714',
   },
   build: { width: 1.08, depth: 1.06, arm: 1.12, leg: 1.06, shoulder: 1.08 },
   keep: ['weapon'],
@@ -19,7 +19,7 @@ export default {
     { use: 'b.legs', color: 'oilskin', mat: 'oilskin', from: -.155, to: .84, off: .014, shape: [[-.2, .01], [.2, .018], [.84, .03]], hem: true, folds: .004, seam: 'leatherDark' },
     { use: 'b.guard', limb: 'leg', from: .9, to: 1.15, phi: 0, arc: 76, off: .009, thick: .009, bulge: .016, color: 'leather', mat: 'leather', trim: 'brass', trimMat: 'brass', trimWidth: .007 },
     { use: 'band', limb: 'leg', at: 1.17, width: .022, off: .006, thick: .005, color: 'leatherDark' },
-    { use: 'boots', top: 1.6, color: 'boot', sole: 'sole', toeCap: 'bootCap', plateMat: 'leather', straps: 3, strapColor: 'leather', buckle: 'brass', bulk: 1.14, cuff: 'brass', soleHeight: .042 },
+    { use: 'boots', toe: 'square', top: 1.6, color: 'boot', sole: 'sole', toeCap: 'bootCap', plateMat: 'leather', straps: 3, strapColor: 'leather', buckle: 'brass', bulk: 1.14, cuff: 'brass', soleHeight: .042 },
     // Oilskin jacket with purple breast and shoulder panels.
     { use: 'b.torso', from: ['belt', -.05], to: 'base', color: 'oilskin', mat: 'oilskin', off: .011, slack: .002 },
     { use: 'b.torso', from: ['waist', .0], to: ['armpit', .03], arc: [-64, 64], color: 'purple', mat: 'oilskin', off: .014 },
@@ -27,9 +27,9 @@ export default {
     { use: 'b.sleeve', from: -.14, to: 1.2, off: .01, color: 'oilskin', mat: 'oilskin', folds: .0025 },
     { use: 'b.sleeve', from: -.14, to: .36, off: .014, color: 'purple', mat: 'oilskin', hem: false, trim: 'leatherDark' },
     // Harness: braces over both shoulders, crossed chest straps, a waist strap.
-    { use: 'b.strip', color: 'leather', width: .03, thick: .006, closed: true, n: 80, border: 'brass', studs: 0, path: [
+    { use: 'b.strip', color: 'leather', width: .046, thick: .007, closed: true, n: 64, border: 'brass', path: [
       { th: 34, y: ['waist', .0], off: .02 }, { th: 36, y: ['chest', .02], off: .024 }, { th: 62, y: ['shoulder', .012], off: .02 }, { th: 118, y: ['shoulder', .01], off: .02 }, { th: 146, y: ['chest', .0], off: .022 }, { th: 148, y: ['waist', .0], off: .02 }, { th: 90, y: ['belt', .05], off: .02 } ] },
-    { use: 'b.strip', color: 'leather', width: .03, thick: .006, closed: true, n: 80, border: 'brass', path: [
+    { use: 'b.strip', color: 'leather', width: .046, thick: .007, closed: true, n: 64, border: 'brass', path: [
       { th: -34, y: ['waist', .0], off: .02 }, { th: -36, y: ['chest', .02], off: .024 }, { th: -62, y: ['shoulder', .012], off: .02 }, { th: -118, y: ['shoulder', .01], off: .02 }, { th: -146, y: ['chest', .0], off: .022 }, { th: -148, y: ['waist', .0], off: .02 }, { th: -90, y: ['belt', .05], off: .02 } ] },
     { use: 'b.strip', color: 'leatherDark', width: .022, thick: .005, n: 40, path: [{ th: -40, y: ['chest', .04], off: .03 }, { th: 0, y: ['ribs', .03], off: .03 }, { th: 40, y: ['waist', .05], off: .028 }] },
     { use: 'b.strip', color: 'leatherDark', width: .022, thick: .005, n: 40, path: [{ th: 40, y: ['chest', .04], off: .032 }, { th: 0, y: ['ribs', .03], off: .034 }, { th: -40, y: ['waist', .05], off: .03 }] },
@@ -42,8 +42,12 @@ export default {
     { use: 'gloveCuff', color: 'glove', from: 1.88, to: 2.05, off: .008 },
     // Ampoule belt, thigh pouches and the pack.
     { use: 'belt', color: 'leatherDark', height: .05, off: .018, buckle: 'brass', keepers: [] },
-    { use: 'b.vials', at: [22, 38, 54, -22, -38, -54, 152, 168, -152, -168], y: ['belt', .0], length: .066, r: .015, off: .028 },
-    { use: 'b.pouch', limb: 'leg', at: .4, phi: 80, size: [.05, .07, .02], off: .058 },
+    { use: 'b.vials', at: [21, 36, 51, -21, -36, -51, 146, 161, -146, -161], y: ['belt', .0], length: .094, r: .0205, off: .026 },
+    // Cargo pouches on the shorts, each hung from the belt by a buckled loop.
+    { use: 'b.pouch', limb: 'leg', at: .36, phi: 62, size: [.05, .082, .026], off: .034 },
+    { use: 'b.pouch', limb: 'leg', at: .4, phi: 118, size: [.042, .066, .02], off: .034 },
+    { use: 'b.strip', color: 'leather', width: .03, thick: .005, n: 8, border: 'brass', path: [{ th: 66, y: ['belt', -.0], off: .03 }, { th: 66, y: ['belt', -.11], off: .05 }] },
+    { use: 'b.strip', color: 'leather', width: .03, thick: .005, n: 8, border: 'brass', path: [{ th: -66, y: ['belt', -.0], off: .03 }, { th: -66, y: ['belt', -.11], off: .05 }] },
     { use: 'b.backpack' },
     { use: 'hair', style: 'buzz', fringe: .33, temple: .02 },
     { use: 'b.skullCap', color: 'leatherDark', seam: 'leather', front: .2, side: .06, nape: -.08, off: .03, seams: 4, band: 'leatherDark' },

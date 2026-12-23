@@ -1,10 +1,10 @@
 // Based on LumixEngine's camera LOD scaling and terrain grass quads.
 // Three.js still culls each instance batch independently for the camera and shadow passes.
 const DETAIL = {
-  low: { trees: 95, cover: 65 },
-  medium: { trees: 120, cover: 96 },
-  high: { trees: 150, cover: 135 },
-  ultra: { trees: 170, cover: 165 },
+  low: { cover: 65 },
+  medium: { cover: 96 },
+  high: { cover: 135 },
+  ultra: { cover: 165 },
 };
 const COVER_CELL = 80;
 const HYSTERESIS = 18;
@@ -16,19 +16,12 @@ function distanceSquared(x, z, minX, minZ, maxX, maxZ) {
 }
 
 export function detailRanges(tier, camera) {
-  const { trees, cover } = DETAIL[tier] ?? DETAIL.high;
+  const { cover } = DETAIL[tier] ?? DETAIL.high;
   const fov = camera?.isPerspectiveCamera && camera.fov > 0 ? camera.fov : 60;
   // Lumix multiplies squared distance by (fov / 60)^2. Bound the linear
   // equivalent so temporary sprint/aim FOVs cannot empty or flood nearby cells.
   const scale = Math.max(.8, Math.min(1.25, 60 / fov));
-  return { trees: trees * scale, cover: cover * scale };
-}
-
-export function updateTreeDetail(tile, x, z, range) {
-  const { near, far, bounds } = tile;
-  const limit = range + (near.visible ? HYSTERESIS : 0);
-  near.visible = distanceSquared(x, z, ...bounds) <= limit * limit;
-  far.visible = !near.visible;
+  return { cover: cover * scale };
 }
 
 export function createCoverCells(group, items, buildCover) {

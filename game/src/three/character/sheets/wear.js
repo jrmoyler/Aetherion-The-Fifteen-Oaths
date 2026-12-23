@@ -8,8 +8,7 @@ import { Matrix4, SkinnedMesh, Vector3 } from 'three';
 import { withPrimitiveIndices } from '../primitive-geometry.js';
 import { buildCostume } from './costume.js';
 import { costumeDepthMaterial, costumeMaterial } from './material.js';
-import { heldWeaponIndices } from './weapon-islands.js';
-import { applyTailoring } from './tailoring.js';
+import { heldWeaponIndices, seatHeads } from './weapon-islands.js';
 import { distributeTwist } from './kernel.js';
 import { bindDigits, registerDigits } from './digits.js';
 import { residentRecipe } from './residents.js';
@@ -67,7 +66,12 @@ function hideBaked(body, rig, recipe) {
     }
     const { position, skinIndex, skinWeight } = geometry.attributes, names = mesh.skeleton.bones.map((bone) => boneName(bone.name));
     if (recipe.keep?.length === 1 && recipe.keep[0] === 'weapon') {
-      mesh.geometry = withPrimitiveIndices(geometry, heldWeaponIndices(geometry, names, recipe.weaponBone));
+      const held = heldWeaponIndices(geometry, names, recipe.weaponBone), seated = seatHeads(position, held);
+      mesh.geometry = withPrimitiveIndices(geometry, held);
+      if (seated) mesh.geometry.setAttribute('position', seated);
+      // A prop held flat under the palm stands behind the hand; the baked one has the old hand sunk into its cover.
+      const hold = recipe.parts.find((part) => part.use === 'hands')?.hold;
+      if (hold) mesh.geometry.setAttribute('position', (seated ?? position).clone().applyMatrix4(new Matrix4().makeTranslation(...hold.prop)));
       variants.set(recipe.id, mesh.geometry);
       continue;
     }
@@ -110,7 +114,7 @@ export function wearSheet(body, desc, quality = 'high') {
     body.animator.setHandsFree(false);
   }
   const motion = costume.geometry.userData.motion;
-  const cloth = applyTailoring(costumeMaterial(motion, quality, body.cmPulse), recipe.id, costume.form);
+  const cloth = costumeMaterial(motion, quality, body.cmPulse);
   const mesh = new SkinnedMesh(costume.geometry, cloth);
   mesh.userData.sheetCostume = true;
   probeRim(mesh);

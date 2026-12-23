@@ -14,7 +14,7 @@
 import { Vector3 } from 'three';
 import { TAU, V, clamp, dome, frame, lerp, smooth } from './kernel.js';
 import { cranium } from '../head.js';
-import { HEAD, headPlace, sides } from './builders.js';
+import { HEAD, armhole, headPlace, sides, tucked } from './builders.js';
 import { M, Yof, along, drapeOf, scaleOf, scaled, tone } from './builders-b.js';
 
 const PI = Math.PI, DEG = PI / 180;
@@ -167,36 +167,48 @@ function shards(c, { limb = null, side = 'both', at = 0, arc = 60, phi = 90, fro
   }
 }
 
+const ARM_BELLIES = [
+  [.13, .36, 38, 90, 40, .011], [.17, .37, 90, 0, 38, .0145], [.13, .35, 146, -90, 40, .011],     // deltoid: three heads drawing together
+  [.62, .33, 0, -20, 50, .0165], [.76, .22, 72, -30, 24, .0085],                                   // biceps, brachialis
+  [.47, .33, 140, 20, 36, .0135], [.53, .38, 204, -20, 42, .0125],                                 // triceps: outer and long heads
+  [1.12, .36, 52, -90, 32, .0125], [1.27, .4, 112, 30, 36, .0115], [1.24, .42, -52, 30, 50, .012],  // brachioradialis, extensors, flexors
+  [1.0, .075, 180, 0, 30, .008], [1.96, .07, 118, 0, 24, .004],                                    // point of the elbow, wrist bone
+];
+
 /**
  * Modelled anatomy for bare skin. `part: 'arm'` draws the arm from the shoulder cap to the wrist with separated
  * deltoid, biceps, triceps and forearm groups; `part: 'chest'` draws the bare chest between two heights over
  * `arc` degrees either side of the front, with pectorals, a sternum line and abdominal blocks. `power` scales
  * the relief (1 lean, 2 heroic).
  */
-function physique(c, { part = 'arm', side = 'both', from = -.16, to = 2, color = 'skin', power = 1.5, girth = 0, top = 'base', bottom = 'belt', arc = 180, define = 1 }) {
+function physique(c, { part = 'arm', side = 'both', from = -.16, to = 2, color = 'skin', power = 1.5, girth = 0, top = 'base', bottom = 'belt', arc = 180, define = 1, dense = 1 }) {
   const col = c.pal(color), k = c.form.k;
   const bump = (t, t0, w) => Math.exp(-(((t - t0) / w) ** 2));
   if (part === 'arm') {
-    const chain = c.form.arm, m0 = chain.metres(from), m1 = chain.metres(to);
+    const chain = c.form.arm, bare = from <= .1; if (bare) from = chain.bare.reach;
+    const tuck = bare ? tucked(c) : null, hole = bare ? armhole(c) : null;
+    const m0 = chain.metres(from), m1 = chain.metres(to);
+    // Each muscle is a belly lying along the arm: [middle, half length, angle at its middle, twist per t, half width,
+    // height]. The surface is their union, so a groove runs wherever two meet, as it does under skin.
+    const bellies = ARM_BELLIES, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     const relief = (t, phi) => {
-      const out = Math.max(0, Math.sin(phi)), fr = Math.max(0, Math.cos(phi)), bk = Math.max(0, -Math.cos(phi)), inn = Math.max(0, -Math.sin(phi));
-      return k * power * (.02 * bump(t, .08, .2) * (out ** .6 + .35 * fr + .35 * bk) * (1 - .5 * inn)          // deltoid cap
-        - .007 * bump(t, .34, .05) * out                                                                          // groove under the deltoid
-        + .016 * bump(t, .56, .2) * fr ** 1.2 + .012 * bump(t, .5, .24) * bk ** 1.2                               // biceps, triceps
-        - .005 * bump(t, .55, .3) * Math.max(0, Math.sin(phi * 2)) ** 2                                           // groove between them, outside
-        - .006 * bump(t, .93, .07)                                                                                // pinch above the elbow
-        + .012 * bump(t, 1.2, .17) * Math.max(0, Math.sin(phi + .7)) ** 1.2 + .008 * bump(t, 1.25, .2) * Math.max(0, -Math.sin(phi + .4))   // forearm extensors, flexors
-        + .003 * bump(t, 1, .04) * bk
-        - .004 * bump(t, .3, .045) * fr                                                                           // where the deltoid tucks in over the biceps
-        - .0035 * bump(t, .6, .22) * bump(Math.abs(Math.sin(phi)), 1, .22) * inn                                  // biceps / triceps split on the inside
-        + .005 * bump(t, 1.12, .1) * bump(phi, .9, .5)                                                            // brachioradialis running over the elbow
-        - .003 * bump(t, 1.34, .2) * bump(phi, 2.2, .3));                                                         // furrow down the back of the forearm                                                                           // elbow point
+      // At the armhole the arm is the plain one the garment was cut round, so no muscle comes through its shoulder.
+      const free = hole ? smooth(hole(phi), hole(phi) + .2, t) : 1; if (free === 0) return chain.muscle?.(t, phi) ?? 0;
+      let sum = 0;
+      for (const [t0, L, a, twist, W, h] of bellies) {
+        const d = (t - t0) / L, w = wrap(phi - (a + twist * (t - t0)) * DEG) / (W * DEG), q = 1 - d * d - w * w;
+        if (q > 0) sum += (h * q ** .62) ** 5;                       // soft maximum
+      }
+      return lerp(chain.muscle?.(t, phi) ?? 0, k * power * .8 * (sum ** .2 - .004 * smooth(.05, .3, t) * smooth(1.75, 1.45, t) - .003 * bump(t, .95, .07) * Math.max(0, Math.cos(phi))), free);
     };
-    sides(c, side, () => c.bag.grid(Math.round(24 * c.q), Math.round(30 * Math.max(.4, (to - from) / 2.2) * c.q), (u, v) => {
-      const t = chain.step(0, lerp(m0, m1, v)), phi = u * TAU, r = chain.radius(t) * (1 + girth) + relief(t, phi), p = chain.point(t, phi, r);
+    sides(c, side, () => c.bag.grid(Math.round(24 * dense * c.q), Math.round(30 * dense * Math.max(.4, (to - from) / 2.2) * c.q), (u, v) => {
+      const t = chain.step(0, lerp(m0, m1, v)), phi = u * TAU, r = (chain.radius(t) * (1 + girth) + relief(t, phi)) * (bare ? chain.bare.narrow(t) * tuck(t, phi) : 1), p = chain.point(t, phi, r);
+      if (bare && t < -.03) p.lerp(chain.centre(t), 1 - smooth(-.17, -.03, t));      // the buried end closes to a point: open, it stood up out of the shoulder seam
       // Shade by how the relief curves: grooves between the muscle groups darken, their crowns lift a little.
       const e = .06, lap = relief(t, phi) - (relief(t - e, phi) + relief(t + e, phi) + relief(t, phi - .35) + relief(t, phi + .35)) / 4;
-      return { p, skin: chain.skin(t), c: tone(col, 1 + clamp(lap / (.0022 * k * power), -1, 1) * (lap < 0 ? .34 : .1) * define) };
+      const shade = tone(col, 1 + clamp(lap / (.0022 * k * power), -1, 1) * (lap < 0 ? .3 : .1) * define), joint = bump(t, 1, .07) * Math.max(0, -Math.cos(phi));
+      shade.g *= 1 - .14 * joint; shade.b *= 1 - .18 * joint;       // the elbow is always the reddest part of an arm
+      return { p, skin: bare ? chain.bare.skin(t) : chain.skin(t), c: shade };
     }, { closeU: true, color: col, mat: M('skin'), inside: (p) => chain.centre(chain.step(0, clamp(p.clone().sub(chain.points[0]).dot(chain.seg[0].along), m0, m1))) }));
   } else {
     const { trunk } = c.form, y0 = Yof(c, bottom), y1 = Yof(c, top), Y = trunk.Y, half = arc * DEG;

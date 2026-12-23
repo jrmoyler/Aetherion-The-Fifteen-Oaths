@@ -46,3 +46,14 @@ test('all Matrix additions emit a finite terrain seal or volley and clean up', (
   assert.equal(count, 184);
   layer.dispose();
 });
+
+test('a bolt leaves its mark where it came down, a line along its way, the clock in its well', () => {
+  for (const [id, name] of [['foundry/orchard-kiln', 4], ['foundry/cinder-tack', 0], ['foundry/sunken-clock', 4]]) {
+    const scene = new Scene(), ab = ABILITY_BY_ID[id];
+    const layer = createMatrixAdditions({ scene, world:{ heightAt:() => 0 } }, { projectile:() => ({ landed:new Vector3(4, 0, 0) }), impact() {} });
+    layer.cast(ab, { caster:{ position:new Vector3() }, target:new Vector3(4, 0, 0) });
+    layer.update(.1); layer.update(.1);
+    assert.equal(scene.children[0]?.name, 'Matrix:' + id); assert.equal(scene.children[0].position.x, name);
+    layer.stopAll(); assert.equal(scene.children.length, 0);
+  }
+});

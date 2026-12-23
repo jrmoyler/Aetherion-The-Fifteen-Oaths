@@ -15,15 +15,18 @@ import { AnimationMixer, LoopRepeat, Vector3 } from 'three';
 import { BASE_CLIPS, GAIT_SPEED } from './character/locomotion.js';
 import { waterClips } from './character/water-motion.js';
 import { prepareCombatClips, contactTime } from './combat-clips.js';
+import { withPerformedMoves } from './motion-moves.js';
 import { discoverRig, splitClip } from './anim-rig.js';
 import { footPhase, strikeContact } from './anim-analysis.js';
-import { locomotionWeights, phaseRate, damp, smooth01, clamp } from './anim-blend.js';
+import { locomotionWeights, phaseRate, damp, smooth01, clamp, windup } from './anim-blend.js';
 import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
 import { DenizenMotion, creatureClips } from './creature-motion.js';
 import { ProceduralPose } from './anim-procedural.js';
 
 const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco' };
 const ONCE_STATES = new Set(['jump', 'land', 'dodge', 'dead']);
+/** How long each blow hangs at the top of its wind-up before it goes (see windup): the heavier, the longer. */
+const GATHER = { attack_1: .25, attack_2: .3, attack_3: .5, attack_4: .6, heavy_slam: .7, dash_strike: .35, cast_ultimate: .5, cast_aoe: 0, cast_projectile: .3, cast_release: .25 };
 const POSE_ACTIONS = { emote: 'emote', emote_bow: 'emote', victory: 'emote', sit: 'emote', interact: 'emote' };
 
 // A new transition starts at the exact pose weights on screen. Subtracting a
@@ -41,6 +44,23 @@ function advanceFade(source, dt) {
   source.fadeT = Math.min(1, source.fadeT + dt * source.rate);
   source.w = source.fadeT === 1 ? source.target
     : source.from + (source.target - source.from) * smooth01(source.fadeT);
+}
+
+/**
+ * Stance per character (fractions of body height, radians). Ninja stand low and open, weight ready to move;
+ * sorcerers stand tall with the heels closer; residents just stand. The rest is seeded by who they are.
+ */
+export function stanceFor(identity, kind, height = 1.8) {
+  if (kind === 'mob' || !identity) return null;
+  let seed = 2166136261; for (const ch of String(identity)) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const r = (i, a, b) => a + (b - a) * ((Math.imul(seed ^ (i * 2654435761), 1597334677) >>> 0) / 4294967296);
+  const side = r(1, 0, 1) < .5 ? -1 : 1, ninja = /ninja/.test(identity), hero = ninja || /sorcerer/.test(identity);
+  return {
+    height, lead: side * (ninja ? r(2, .03, .058) : hero ? r(2, .025, .055) : r(2, .01, .04)),
+    wide: ninja ? r(3, .045, .066) : hero ? r(3, .022, .042) : r(3, .008, .028), sink: ninja ? r(4, .008, .014) : r(4, .004, .009),
+    shift: r(5, .008, .017), open: r(6, .12, ninja ? .34 : .24), tilt: r(7, .02, .055), toes: r(8, .14, .3),
+    chest: -r(9, .03, .08), arms: ninja ? r(10, .16, .26) : r(10, .06, .14), swing: r(11, -.1, .1),
+  };
 }
 
 export class AnimGraph {
@@ -64,7 +84,8 @@ export class AnimGraph {
     this.humanoid = this.kind !== 'mob' && this.rig.biped;
     this.denizen = this.kind === 'player' ? null : new DenizenMotion(this.rig, opts.creature, opts.role);
     this.mask = (this.humanoid || (this.rig.biped && opts.creature)) && this.rig.upper.size ? this.rig.upper : null;
-    const raw = gltf.animations ?? [];
+    const cls = this.kind === 'mob' ? null : /ninja|sorcerer/.exec(opts.identity ?? '')?.[0];
+    const raw = withPerformedMoves(gltf.scene, gltf.animations ?? [], cls);
     const clips = this.kind === 'mob' ? creatureClips(raw) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
     this.gltfScene = gltf.scene;
     this.clips = new Map(clips.map(c => [c.name.toLowerCase(), c]));
@@ -90,7 +111,7 @@ export class AnimGraph {
     const baked = ['serpent', 'wraith'].includes(this.denizen?.family);
     this.proc = new ProceduralPose(root, this.rig, clips, {
       quality: this.quality, humanoid: this.humanoid,
-      extraBones: this.denizen?.joints.values(), baked,
+      extraBones: this.denizen?.joints.values(), baked, stance: stanceFor(opts.identity, this.kind, this.height),
     });
     this.lunge = null;
     this.evaluate(0);
@@ -151,6 +172,7 @@ export class AnimGraph {
     for (const s of this.slots) { fadeTo(s, 0, fin); s.ending = true; }
     const speed = Math.max(0.05, Math.abs(opts.speed ?? 1));
     this.slots.push({ name: clipName, e, t: Math.min(opts.time ?? 0, e.dur), w: weight, loop, speed, dur: e.dur, out: fade.out, ending: false,
+      contact: contactTime(clipName), gather: this.denizen ? 0 : GATHER[clipName] ?? 0,
       hold: loop ? Math.max(2.5, e.dur / speed) : e.dur / speed, age: 0 });
     fadeTo(this.slots.at(-1), 1, fin);
     this.action = POSE_ACTIONS[clipName] ?? (isCombatMove(clipName) ? clipName : null);
@@ -232,7 +254,7 @@ export class AnimGraph {
       if (!s.ending) {
         s.t += dt * s.speed;
         if (s.loop) { if (s.t >= s.dur) s.t %= s.dur; if (s.age >= s.hold) { s.ending = true; fadeTo(s, 0, s.out); } }
-        else if (s.t >= s.dur - s.out * s.speed * 0.6) { s.ending = true; fadeTo(s, 0, s.out); }
+        else if (s.t >= s.dur - s.out * s.speed * 0.45) { s.ending = true; fadeTo(s, 0, s.out); }
       } else if (!s.loop) s.t = Math.min(s.dur, s.t + dt * s.speed);
       advanceFade(s, dt);
       A += s.w;
@@ -286,12 +308,13 @@ export class AnimGraph {
       this.set(e.upper, v.w * baseUpper, v.t);
     }
     for (const s of this.slots) {
+      const at = windup(s.t, s.contact, s.gather);
       if (seen.has(s.e)) { // the same clip is also a base source (rare): action wins
-        const v = want.get(s.e); this.set(s.e.lower, v.w * baseLower + s.w * (1 - m), s.t); this.set(s.e.upper, v.w * baseUpper + s.w, s.t); continue;
+        const v = want.get(s.e); this.set(s.e.lower, v.w * baseLower + s.w * (1 - m), at); this.set(s.e.upper, v.w * baseUpper + s.w, at); continue;
       }
       seen.add(s.e);
-      this.set(s.e.lower, s.w * (1 - m), s.t);
-      this.set(s.e.upper, s.w, s.t);
+      this.set(s.e.lower, s.w * (1 - m), at);
+      this.set(s.e.upper, s.w, at);
     }
     for (const e of this.entries.values()) if (!seen.has(e)) this.zero(e);
     this.proc.reset();
@@ -308,7 +331,8 @@ export class AnimGraph {
       this.proc.apply(dt, {
         state: this.state, speed: this.speed, forward: this.forward, lateral: this.lateral,
         yawVel: this.yawVel, lookAt: this.lookAt, lookWeight: this.lookWeight,
-        actionWeight: A,
+        actionWeight: A, idleWeight: gait * ((this.locoW.idle ?? 0) + .55 * (this.locoW.idle_combat ?? 0)) * (1 - this.turnW),
+        guard: gait * (this.locoW.idle_combat ?? 0) * (1 - this.turnW), clock: this.idleT,
         ground: this.ground, baseY: this.baseY ?? this.root.parent?.getWorldPosition?.(_tmp).y ?? 0, near: this.near,
       });
       this.poseHands?.(dt, top && !top.ending ? top.name : this.dominantBase(want));
@@ -340,6 +364,7 @@ export class AnimGraph {
     if (sum <= 0) return;
     const turnRate = Math.abs(this.yawVel) * 0.55 * this.turnW;
     const rate = phaseRate(lw, this.gaitDur, this.speed, turnRate * (this.denizen?.gait?.walk ?? GAIT_SPEED.walk), this.denizen?.gait);
+    this.gaitCadence = rate;
     this.phase = (this.phase + rate * dt) % 1;
     this.idleT += dt;
     for (const k in lw) {

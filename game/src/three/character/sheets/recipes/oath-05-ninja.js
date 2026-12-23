@@ -57,7 +57,7 @@ export default {
     { use: 'band', limb: 'arm', at: 1.72, width: .028, off: .01, thick: .006, color: 'leather', buckle: { phi: 20 } },
     { use: 'a/plates', on: 'arm', flat: true, list: [{ at: [95, 1.5], size: [.16, .27] }], color: 'shale', border: 'sand', thick: .05, off: .018, borderWidth: .013, name: 'slabs' },
     { use: 'gloveCuff', color: 'glove', strap: 'leather' },
-    { use: 'boots', color: 'boot', sole: 'sole', top: 1.62, toeCap: 'shale', heelPlate: 'sand', cuff: 'sand', plateMat: 'ceramic', straps: 3, strapColor: 'leather', bulk: 1.5, soleHeight: .05 },
+    { use: 'boots', toe: 'square', color: 'boot', sole: 'sole', top: 1.62, toeCap: 'shale', heelPlate: 'sand', cuff: 'sand', plateMat: 'ceramic', straps: 3, strapColor: 'leather', bulk: 1.5, soleHeight: .05 },
     { use: 'a/plates', on: 'leg', flat: true, list: [{ at: [0, 1.8], size: [.11, .14] }], color: 'shale', border: 'sand', thick: .028, off: .04, borderWidth: .011, name: 'greaves' },
     { use: 'hands', glove: 'glove', fingerless: true, scale: 1.12 },
   ],

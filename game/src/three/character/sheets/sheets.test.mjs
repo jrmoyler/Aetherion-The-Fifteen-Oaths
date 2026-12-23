@@ -157,3 +157,13 @@ test('sanctuary clothing has finite geometry and normalized joint weights across
     }
   }
 });
+
+test('a staff head that floats off its shaft is seated on it, rings and sphere together', async () => {
+  const { seatHeads } = await import('./weapon-islands.js'), { BufferAttribute } = await import('three');
+  const points = [], indices = [], bar = (x, y0, y1, r) => { const at = points.length / 3; for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI * 2; points.push(x + Math.cos(a) * r, i < 6 ? y0 : y1, Math.sin(a) * r); } for (let i = 0; i < 10; i++) indices.push(at + i, at + i + 1, at + i + 2); };
+  bar(0, 0, 1.5, .01); bar(0, 1.54, 1.64, .04); bar(0, 1.56, 1.6, .03); bar(3, 0, .1, .02);
+  const position = new BufferAttribute(new Float32Array(points), 3), out = seatHeads(position, indices);
+  const drop = (i) => position.getY(i) - out.getY(i);
+  assert.equal(drop(0), 0); assert.ok(drop(12) > .03); assert.ok(Math.abs(drop(12) - drop(24)) < 1e-6); assert.equal(drop(36), 0, 'something far away is not a head');
+  assert.equal(seatHeads(out, indices), null, 'nothing left to move');
+});
