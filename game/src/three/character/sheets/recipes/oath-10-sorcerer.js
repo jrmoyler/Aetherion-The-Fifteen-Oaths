@@ -14,7 +14,7 @@ export default {
   builders: B,
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'b.neck' },
+    { use: 'b.neck', color: 'navyDark', mat: 'cloth', off: .006 },
     { use: 'trousers', color: 'black', gather: 1.76, bag: .04, pleats: 9, pockets: [], from: 1.0 },
     { use: 'boots', top: 1.7, color: 'boot', sole: 'sole', toeCap: 'bootCap', plateMat: 'iron', straps: 3, strapColor: 'leatherDark', buckle: 'gold', bulk: 1.2, cuff: 'bootCap', soleHeight: .042 },
     // Midnight wool robe: bell skirt banded in silver, wide banded sleeves, pointed shoulders.
