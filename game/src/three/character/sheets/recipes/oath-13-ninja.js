@@ -23,7 +23,7 @@ export default {
   builders: C,
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'shirt', color: 'charcoal', sleeve: 1.95, flare: .004, off: .009, cap: .012, slack: .003, collar: 'neck' },
+    { use: 'shirt', color: 'charcoal', sleeve: 1.95, flare: .004, off: .009, cap: .001, slack: .001, collar: 'neck' },
     // Plum satin wrap from the right shoulder across the chest and over the back, piped in silver.
     { use: 'c:patch', color: 'plum', mat: 'velvet', trim: 'silver', trimMat: 'silver', trimWidth: .004, edges: [1, 2], off: .012, quads: [[[-80, 'shoulder', -.01], [-22, 'base', -.01], [38, 'belt', .06], [-74, 'belt', .14]]] },
     { use: 'c:patch', color: 'plum', mat: 'velvet', trim: 'silver', trimMat: 'silver', trimWidth: .004, edges: [1, 3], off: .012, quads: [[[-152, 'base', -.01], [-100, 'shoulder', -.01], [-160, 'belt', .05], [-218, 'belt', .05]]] },

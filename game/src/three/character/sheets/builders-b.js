@@ -239,9 +239,16 @@ function hang(c, { at = 0, top = 'belt', bottom = .5, width = [.1, .1], point = 
   // Inlaid marks: rings and bars laid on the panel in its own (across, down) coordinates.
   // Metres per unit of the panel's own coordinates at a point, so a ring stays round where the cloth flares.
   const metric = (a0, b0) => [point3(a0 + .05, b0, 0).distanceTo(point3(a0 - .05, b0, 0)) / .1, point3(a0, Math.min(1, b0 + .03), 0).distanceTo(point3(a0, Math.max(0, b0 - .03), 0)) / (Math.min(1, b0 + .03) - Math.max(0, b0 - .03))];
+  // Where the panel's coordinates shear (a skewed point, a flare) a ring needs both slopes, not one scale per axis.
+  const flat = (a0, b0) => {
+    const e = .04, p = point3(a0, b0, 0), da = point3(a0 + e, b0, 0).sub(p), db = point3(a0, b0 + e, 0).sub(p), x = da.clone().setY(0).normalize();
+    const ax = da.dot(x) / e, ay = da.y / e, bx = db.dot(x) / e, by = db.y / e, det = ax * by - bx * ay || 1e-6;
+    return (dx, dy) => [a0 + (dx * by - dy * bx) / det, b0 + (dy * ax - dx * ay) / det];
+  };
   for (const o of ornaments) {
     const oc = c.pal(o.color), om = M(o.mat ?? (o.paint ? mat : 'silver')), lift = off + thick + (o.paint ? .0022 : .0012), proud = o.paint ? 0 : .002;   // paint and embroidery lie in the cloth, metal stands on it
-    if (o.ring) { const [a0, b0] = o.at, r = o.ring * s, tw = (o.width ?? .004) * s, [wMid, hh] = metric(a0, b0); c.bag.grid(Math.max(10, 22 * c.q), 3, (u, v) => { const ang = u * TAU, i = Math.round(v * 3), rr = r + [-tw, -tw, tw, tw][i], p = point3(a0 + Math.cos(ang) * rr / wMid, b0 + Math.sin(ang) * rr / hh, lift + [0, proud, proud, 0][i]); return { p, skin: skin(p) }; }, { closeU: true, color: oc, mat: om, inside: inner }); }
+    // `narrow`: a panel hung between the thighs is drawn wider when the hero stands with feet apart, so its ring is set narrower.
+    if (o.ring) { const to = flat(...o.at), r = o.ring * s, tw = (o.width ?? .004) * s, narrow = o.narrow ?? 1; c.bag.grid(Math.max(16, 26 * c.q), 3, (u, v) => { const ang = u * TAU, i = Math.round(v * 3), rr = r + [-tw, -tw, tw, tw][i], p = point3(...to(Math.cos(ang) * rr * narrow, Math.sin(ang) * rr), lift + [0, proud, proud, 0][i]); return { p, skin: skin(p) }; }, { closeU: true, color: oc, mat: om, inside: inner }); }
     if (o.disc) { const [a0, b0] = o.at, r = o.disc * s, [wMid, hh] = metric(a0, b0); c.bag.grid(Math.max(8, 14 * c.q), 2, (u, v) => { const ang = u * TAU, rr = r * [1, .8, 0][Math.round(v * 2)], p = point3(a0 + Math.cos(ang) * rr / wMid, b0 + Math.sin(ang) * rr / hh, lift + [0, .0025, .003][Math.round(v * 2)]); return { p, skin: skin(p) }; }, { closeU: true, color: oc, mat: om, inside: inner }); }
     if (o.bar) { const [a0, b0, a1, b1] = o.bar, tw = (o.width ?? .004) * s, [wMid, hh] = metric((a0 + a1) / 2, (b0 + b1) / 2), dx = (a1 - a0) * wMid, dy = (b1 - b0) * hh, len = Math.hypot(dx, dy) || 1, nxn = -dy / len, nyn = dx / len;
       c.bag.grid(Math.max(4, Math.round(len * 60 * c.q)), 3, (u, v) => { const i = Math.round(v * 3), e = [-1, -1, 1, 1][i] * tw, p = point3(lerp(a0, a1, u) + nxn * e / wMid, lerp(b0, b1, u) + nyn * e / hh, lift + [0, proud, proud, 0][i]); return { p, skin: skin(p) }; }, { color: oc, mat: om, inside: inner }); }
@@ -389,11 +396,11 @@ function rootFeet(c, { color = 'bark', tip = 'barkLight', moss = 'moss', mossLig
 }
 
 /** Set stones and studs: glowing sap plugs, enamel inlays, rivets. Each entry is [t, phi] on a limb or [height, angle] on the trunk. */
-function studs(c, { on = 'arm', side = 'both', at, r = .012, height = null, color = 'ember', mat = 'ember', rim = null, rimMat = 'brass', off = .012, oval = 1 }) {
+function studs(c, { on = 'arm', side = 'both', at, r = .012, height = null, color = 'ember', mat = 'ember', rim = null, rimMat = 'brass', off = .012, oval = 1, bead = .22, n = 9 }) {
   const s = scaleOf(c), col = c.pal(color);
   const set = (place, sk) => {
-    c.bag.solid(scaled({ quads: dome(r, height ?? r * .7, 9).quads, verts: dome(r, height ?? r * .7, 9).verts.map(({ p, n }) => ({ p: V(p.x, p.y * oval, p.z), n })) }, s), place, sk, col, M(mat), 1);
-    if (rim) c.bag.solid(scaled(ring(r * 1.12, r * 1.12 * oval, r * .22, 14, 5), s), place, sk, c.pal(rim), M(rimMat));
+    c.bag.solid(scaled({ quads: dome(r, height ?? r * .7, n).quads, verts: dome(r, height ?? r * .7, n).verts.map(({ p, n: m }) => ({ p: V(p.x, p.y * oval, p.z), n: m })) }, s), place, sk, col, M(mat), 1);
+    if (rim) c.bag.solid(scaled(ring(r * 1.12, r * 1.12 * oval, r * bead, Math.max(14, n), 5), s), place, sk, c.pal(rim), M(rimMat));
   };
   if (on === 'trunk') for (const [y, th] of at) { const A = trunkAnchor(c, y, th, off); set(frame(A.o, A.x, A.y, A.z), c.form.trunk.skin(A.o)); }
   else { const chain = c.form[on]; sides(c, side, () => { for (const [t, ph] of at) set(limbFrame(chain, t, ph * DEG, off * s), chain.skin(t)); }); }
@@ -831,8 +838,10 @@ function fin(c, { side = 'R', spine = [[.0, .0], [.15, .1], [.26, .28], [.28, .5
 }
 
 /** A crescent plate hung on the body: the moon worn at the hip. Angles are in the plane of the plate (0 points along the body's girth). */
-function moon(c, { at = 62, y = ['belt', -.1], r = .11, a0 = 110, a1 = 320, width = .075, thick = .012, off = .03, color = 'silver', mat = 'silver', edge = null, inlay = { color: 'violet', from: .3, to: .7 }, bone = null }) {
+function moon(c, { at = 62, y = ['belt', -.1], r = .11, a0 = 110, a1 = 320, width = .075, thick = .012, off = .03, color = 'silver', mat = 'silver', edge = null, inlay = { color: 'violet', from: .3, to: .7 }, bone = null, disc = null }) {
   const A = trunkAnchor(c, y, at, off), sk = bone ?? [['hips', .6], [at > 0 ? 'thigh.L' : 'thigh.R', .4]];
+  // The dark of the moon behind the lit crescent.
+  if (disc) c.bag.grid(28, 2, (u, v) => { const a = u * TAU, q = r * .97 * lerp(1, .02, v); return { p: A.at(Math.cos(a) * q, Math.sin(a) * q, -.002 + .004 * v), skin: sk }; }, { closeU: true, color: c.pal(disc), mat: M(mat), inside: A.at(0, 0, -.2) });
   crescentPlate(c, (p) => A.at(p.x, p.y, p.z), sk, { r, a0, a1, width, thick, color, mat, edge, inlay, n: 26 });
 }
 

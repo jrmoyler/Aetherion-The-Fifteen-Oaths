@@ -244,11 +244,11 @@ export function hair(c, raw) {
     }
     if (tie) band(V(at.x, at.y - r * .62, at.z + .03), r * .6, tie);
   };
-  /** One small coil standing on a surface point: a ribbon wound in a helix. */
+  /** One small coil standing on a surface point: a ribbon wound inward to its own middle, so no hole shows from outside. */
   function coil(centre, d, radius, size, turns = 1.3, shade = tone()) {
     const base = centre.clone().addScaledVector(d, radius), tu = new Vector3().crossVectors(d, Math.abs(d.y) > .9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(), tv = new Vector3().crossVectors(d, tu), ph = c.rand() * TAU, h = size * (1 + c.rand() * .6);
-    lock((s) => base.clone().addScaledVector(d, h * s * .8).addScaledVector(tu, Math.cos(ph + s * TAU * turns) * size * (1 - s * .3)).addScaledVector(tv, Math.sin(ph + s * TAU * turns) * size * (1 - s * .3)),
-      size * .5, (p) => p.clone().sub(base).addScaledVector(d, size * .6).normalize(), { rows: 6, taper: .4, shade, tip: pale ? 1.05 : 1.4, root: .7 });
+    lock((s) => base.clone().addScaledVector(d, h * s * .8).addScaledVector(tu, Math.cos(ph + s * TAU * turns) * size * (1 - s * .85)).addScaledVector(tv, Math.sin(ph + s * TAU * turns) * size * (1 - s * .85)),
+      size * .62, (p) => p.clone().sub(base).addScaledVector(d, size * .6).normalize(), { rows: 6, taper: .4, shade, tip: pale ? 1.05 : 1.4, root: .7 });
   }
   /** A bundle of locks hanging from the knot (ponytail). */
   const tail = (at, spec) => {
