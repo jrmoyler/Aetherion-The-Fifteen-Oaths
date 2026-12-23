@@ -254,7 +254,7 @@ export class AnimGraph {
       if (!s.ending) {
         s.t += dt * s.speed;
         if (s.loop) { if (s.t >= s.dur) s.t %= s.dur; if (s.age >= s.hold) { s.ending = true; fadeTo(s, 0, s.out); } }
-        else if (s.t >= s.dur - s.out * s.speed * 0.6) { s.ending = true; fadeTo(s, 0, s.out); }
+        else if (s.t >= s.dur - s.out * s.speed * 0.45) { s.ending = true; fadeTo(s, 0, s.out); }
       } else if (!s.loop) s.t = Math.min(s.dur, s.t + dt * s.speed);
       advanceFade(s, dt);
       A += s.w;
