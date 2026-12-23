@@ -520,6 +520,12 @@ export function buildHead(profile, H, quality = 'high') {
   }
   // neck
   const nk = (profile.sex === 'f' ? .9 : 1) * (1 + .3 * (P.fat ?? 0)) * (profile.neck ?? 1), neck = new CylinderGeometry(.215 * nk, .25 * nk, .42, 40, 6, true); neck.scale(1, 1, 1.05); neck.translate(0, -.5, -.07);
+  // Under a closed collar the head's own neck is a stub that draws in below the jaw. It is a plain cylinder riding the
+  // head bone, a little deeper than the cloth is in front, so at full width it came out through every high collar.
+  if (profile.neckCovered) {
+    const p = neck.attributes.position;
+    for (let i = 0; i < p.count; i++) { const f = 1 - .42 * sm(-.3, -.46, p.getY(i)); p.setX(i, p.getX(i) * f); p.setZ(i, (p.getZ(i) + .07) * f - .07); }
+  }
   // Almond eye apertures with continuous lid-to-cheek annuli. A complete
   // exposed sphere plus detached spherical lids made the old eyes look glued on.
   const eyes = [], lids = [], lash = [];

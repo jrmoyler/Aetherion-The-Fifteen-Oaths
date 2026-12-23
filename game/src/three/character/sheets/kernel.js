@@ -39,6 +39,8 @@ export const MAT = {
   skin: [.62, 0, 4], hair: [.42, 0, 5], hollow: [1, 0, 6], ember: [.7, 0, 7],
   // Worked, polished metal (kind 8): clean reflections, fine brushing, tarnish in the recesses, no rust.
   brass: [.3, 1, 8], gold: [.24, 1, 8], bronze: [.4, 1, 8], steel: [.28, 1, 8], silver: [.22, 1, 8], copper: [.34, 1, 8],
+  // Struck plate that has been worn, not polished: the roughness (over .42) tells the shader to scratch it and dull it.
+  gunmetal: [.46, .88, 8],
   wood: [.68, 0, 9], bamboo: [.46, 0, 10],
   // Glossy coats (kind 11): fired enamel, porcelain glaze, lacquer.
   enamel: [.2, 0, 11], porcelain: [.24, 0, 11], lacquer: [.16, 0, 11],

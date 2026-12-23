@@ -16,7 +16,7 @@ export default {
   groom: { hair: false, gear: false, beard: false },
   parts: [
     { use: 'neck' },
-    { use: 'x.physique', part: 'arm', from: -.2, to: 2, power: .9 },
+    { use: 'x.physique', part: 'arm', from: -.2, to: 2, power: 1.15, dense: 1.35 },
     { use: 'binding', color: 'navyDark' },
     { use: 'a/bodysuit', color: 'navy', trunk: ['crotch', 'belt+.03'], legs: [-.155, 1.74], off: .011 },
     { use: 'a/bodysuit', color: 'navy', trunk: ['belt-.02', 'base'], off: .008, ease: .004 },

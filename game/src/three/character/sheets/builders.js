@@ -103,7 +103,7 @@ export function skinLimb(c, { limb = 'arm', side = 'both', from = 0, to = 2, col
 export function neck(c, { color = 'skin', from = null } = {}) {
   const { trunk, J } = c.form, y0 = from ?? trunk.Y.base - .01, y1 = J.head.y + .045;
   c.bag.grid(20 * c.q, 5, (u, v) => { const y = lerp(y0, y1, v), p = trunk.at(Math.min(y, trunk.Y.neck), u * TAU, 0); p.y = y; if (y > trunk.Y.neck) p.z += (y - trunk.Y.neck) * .35; return { p, skin: [['neck', 1 - v * .6], ['head', v * .6]] }; },
-    { closeU: true, color: c.pal(color), mat: MAT.skin, inside: V(0, (y0 + y1) / 2, J.neck.z) });
+    { closeU: true, color: c.pal(color), mat: color === 'skin' ? MAT.skin : MAT.cloth, inside: V(0, (y0 + y1) / 2, J.neck.z) });
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -167,7 +167,7 @@ export function trousers(c, { color = 'cloth', gather = 1.14, bag = .046, pleats
   };
   const light = col.clone().multiplyScalar(1.7), dark = col.clone().multiplyScalar(.3);
   // Sewn lines riding on the leg: [from angle, to angle, from t, to t, colour, width, lift].
-  const start = from ?? -.155, lines = [[92, 88, Math.max(0, start), gather - .03, light, .0045, .0016], [-88, -92, Math.max(.16, start), gather - .03, light, .004, .0014]];
+  const start = from ?? -.155, lines = [[92, 88, Math.max(0, start), gather - .03, light, .0045, .0028]];   // the inseam is left out: thigh rubs thigh there and a strip that thin tears
   for (const pocket of pockets) lines.push([pocket[0], pocket[1], pocket[2], pocket[3], dark, .011, .0012]);
   if (piping) for (const path of pipingPaths) lines.push([...path, c.pal(piping), .0065, .0026]);
   sides(c, 'both', () => {

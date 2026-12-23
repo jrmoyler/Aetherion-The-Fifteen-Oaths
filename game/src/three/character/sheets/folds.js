@@ -37,6 +37,7 @@ export function foldAttributes(bag, form) {
   const bone = (name) => bag.index[name], group = new Map();
   for (const side of ['L', 'R']) { for (const b of ['upperarm', 'forearm', 'hand']) group.set(bone(`${b}.${side}`), 'arm'); for (const b of ['thigh', 'shin']) group.set(bone(`${b}.${side}`), 'leg'); for (const b of ['foot', 'toe']) group.set(bone(`${b}.${side}`), 'foot'); group.set(bone(`shoulder.${side}`), 'trunk'); }
   for (const b of ['hips', 'spine', 'spine1', 'spine2']) group.set(bone(b), 'trunk');
+  const lefts = new Set([bone('thigh.L'), bone('shin.L')]);
   const p = new Vector3(), c = new Vector3(), d = new Vector3();
   const onChain = (chain) => {
     // Nearest point on the two-bone chain: metres along it, and the direction around it in the chain's frame.
@@ -53,7 +54,11 @@ export function foldAttributes(bag, form) {
     if (!cloth && !sewn) continue;
     const share = { arm: 0, leg: 0, trunk: 0, foot: 0 };
     for (let k = 0; k < 4; k++) { const g = group.get(bag.skinIndex[i * 4 + k]); if (g) share[g] += bag.skinWeight[i * 4 + k]; }
-    p.set(Math.abs(P[i * 3]), P[i * 3 + 1], P[i * 3 + 2]); const sx = P[i * 3] < 0 ? -1 : 1;
+    // Mirrored onto the left side. A leg says which side it is: full trousers cross the midline between the thighs, and
+    // judged by place alone the cloth there took the other leg's folds and tore into stripes.
+    let sx = P[i * 3] < 0 ? -1 : 1;
+    if (share.leg >= .5 && bag.hang[i] <= 0) { let left = 0; for (let k = 0; k < 4; k++) if (lefts.has(bag.skinIndex[i * 4 + k])) left += bag.skinWeight[i * 4 + k]; sx = left >= share.leg / 2 ? 1 : -1; }
+    p.set(P[i * 3] * sx, P[i * 3 + 1], P[i * 3 + 2]);
     let along = 0, cos = 1, sin = 0, loose = 0, ring = 0, pleat = 0, frame = null, hold = 1;
     const drapes = DRAPES.test(bag.partOf[bag.owner[i]] ?? '') && bag.hang[i] <= 0;
     if (bag.hang[i] > 0) {

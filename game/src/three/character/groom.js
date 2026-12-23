@@ -17,7 +17,7 @@ import { profileFor, sheetProfile, sheetHeadSize } from './profiles.js';
 import { buildHead, skinMaterial, eyeMaterial, hairlineOf, EYE, EYE_SHEET_R } from './head.js';
 import { buildGroom, hairMaterial, leafTufts } from './hair.js';
 import { buildGear, gearCoverage } from './gear.js';
-import { recipeFor } from './sheets/recipes/index.js';
+import { coversNeck, recipeFor } from './sheets/recipes/index.js';
 import { buildReferenceHair } from './reference-hair.js';
 import { applyReferenceFace, applySheetPortrait } from './reference-face.js';
 import { withPrimitiveIndices } from './primitive-geometry.js';
@@ -27,7 +27,7 @@ const culled = new WeakMap();
 
 function kitFor(key, H, quality, identity = '', sheet = false) {
   const hairPart = sheet ? recipeFor(key)?.parts?.find((p) => p.use === 'hair') : null;
-  const profile = sheet ? { ...sheetProfile(profileFor(key, identity)), hairline: hairlineOf(hairPart) } : profileFor(key, identity);
+  const profile = sheet ? { ...sheetProfile(profileFor(key, identity)), hairline: hairlineOf(hairPart), neckCovered: coversNeck(recipeFor(key)) } : profileFor(key, identity);
   const id = `${key}|${profile.variant ?? 'hero'}|${H.toFixed(3)}|${quality}|${sheet ? 'sheet' : ''}`;
   if (kits.has(id)) return kits.get(id);
   const head = buildHead(profile, H, quality);

@@ -411,8 +411,13 @@ export function yoke(c, { color = 'copper', mat = 'copper', inner = .078, outer 
     c.bag.grid(44 * c.q, rows.length - 1, (u, v) => { const [f, lift] = rows[Math.round(v * (rows.length - 1))], p = at(u * TAU, f, lift); return { p, skin: skin(p), c: lift < 0 ? col.clone().multiplyScalar(.45) : col }; }, { closeU: true, color: col, mat: m, inside });
     for (let i = 0; i < rivets; i++) { const th = (i + .5) / rivets * TAU, o = at(th, .5), n = new Vector3().crossVectors(at(th + .05, .5).sub(o), at(th, .6).sub(o)).normalize(); if (n.y < 0) n.negate(); const x = at(th + .05, .5).sub(o).normalize(); c.bag.solid(dome(.0075, .0055, 7), frame(o, x, new Vector3().crossVectors(n, x), n), skin(o), c.pal(rivetColor), SURFACE.iron); }
   }
+  // Discs are set a disc apart along the ring itself: it is far longer over the shoulders than across the throat.
+  const spaced = []; if (discs) {
+    const n = 120, run = [0], pts = Array.from({ length: n + 1 }, (_, i) => at(i / n * TAU, discs.at ?? .6)); for (let i = 1; i <= n; i++) run.push(run[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    for (let i = 0; i < discs.count; i++) { const want = (i + (discs.phase ?? .5)) / discs.count * run[n]; let j = 1; while (run[j] < want) j++; spaced.push((j - 1 + (want - run[j - 1]) / (run[j] - run[j - 1])) / n * TAU); }
+  }
   if (discs) for (let i = 0; i < discs.count; i++) {
-    const th = (i + (discs.phase ?? .5)) / discs.count * TAU, v = discs.at ?? .6, o = at(th, v, discs.lift ?? .006), x = at(th + .05, v).sub(at(th - .05, v)).normalize(), n = new Vector3().crossVectors(x, at(th, v + .15).sub(at(th, v - .15))).normalize(); if (n.y < 0) n.negate();
+    const th = spaced[i], v = discs.at ?? .6, o = at(th, v, discs.lift ?? .006), x = at(th + .05, v).sub(at(th - .05, v)).normalize(), n = new Vector3().crossVectors(x, at(th, v + .15).sub(at(th, v - .15))).normalize(); if (n.y < 0) n.negate();
     const place = frame(o, x, new Vector3().crossVectors(n, x), n), r = discs.r * k * (1 - (discs.shrink ?? 0) * Math.abs(Math.cos(th)));
     c.bag.solid(cyl(r * 1.08, .005, 16), place, skin(o), c.pal(discs.rim ?? 'brass'), SURFACE.brass);
     c.bag.solid(moved(ball(r * .94, r * .94, .011, 14, 5), V(0, 0, .006)), place, skin(o), c.pal(discs.color ?? 'nacre'), surface(discs.mat ?? 'nacre'));

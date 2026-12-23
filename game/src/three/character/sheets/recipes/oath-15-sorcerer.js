@@ -49,7 +49,7 @@ export default {
   builders: C,
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'neck' },
+    { use: 'neck', color: 'graphite' },
     { use: 'shirt', color: 'graphite', sleeve: 1.16, flare: .014, off: .013, cap: .02, slack: .004 },
     // Layered shoulder caps and the sleeve's hem, piped in orange.
     { use: 'c:bellSleeve', name: 'shoulder', color: 'graphite', trim: 'orange', trimWidth: .006, from: -.13, to: .34, wide: .024, drop: 0, off: .024, power: 1 },

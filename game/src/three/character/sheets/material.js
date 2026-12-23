@@ -66,9 +66,17 @@ const DETAIL = /* glsl */`
     metalnessFactor *= 1. - rust * .55; roughnessFactor = clamp(roughnessFactor + rust * .3 + pits * .2 - (1. - rust) * .12, .28, .95);
   } else if (kind < 4.5) {    // skin
     float pores = smoothstep(.4, .9, csNoise(vCsP * 1100.)) * csLod(vCsP, .0018);
-    csH = -pores * .08 + mid * .04;
+    // Seen at arm's length skin is a net of fine creases with pores at the crossings, never a smooth coat.
+    float net = 1. - abs(csNoise(vCsP * vec3(420., 300., 420.))), hide = csNoise(vCsP * 210.) * csLod(vCsP, .005);
+    net = pow(net, 5.) * csLod(vCsP, .0028);
+    float flush = smoothstep(-.1, .55, csFbm(vCsP * 13. + 6.)), sallow = smoothstep(0., .6, csFbm(vCsP * 9. - 3.)), mole = smoothstep(.8, .86, csNoise(vCsP * 88.)) * csLod(vCsP, .006);
+    csH = -pores * .1 - net * .13 + hide * .1 + mid * .06;
     diffuseColor.rgb *= (.94 + macro * .1 + mid * .04) * .58;      // same level as the head's skin (head.js SHEET_SKIN_LEVEL)
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, .88, .84), smoothstep(.3, .8, mid * .5 + .5) * .3);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.07, .84, .78), flush * .5);        // blood near the surface
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.95, .93, .78), sallow * .4);
+    diffuseColor.rgb *= (1. - net * .1) * (1. - pores * .12) * (1. + hide * .07) * (1. - mole * .4);
+    roughnessFactor = clamp(roughnessFactor - .1 + net * .08 + pores * .08 + macro * .08, .42, .8);       // a little oil, broken by the grain
   } else if (kind < 5.5) {    // hair: strands along the lock
     metalnessFactor = 0.;
     float strand = csNoise(vCsP * vec3(700., 160., 700.)) * lod, band_ = csNoise(vCsP * vec3(120., 30., 120.));
@@ -86,7 +94,9 @@ const DETAIL = /* glsl */`
       // roots are staggered too, so a hairline is made of hairs and not of the square ends of locks
       float halfW = .56 * sqrt(clamp((reach - along) / .4, 0., 1.)) * sqrt(clamp((along - .1 * fract(rnd * 7.3)) / .05 + .1, 0., 1.));
       #ifdef CM_STRANDS
-        if (mix(halfW * 2. - .55, halfW - abs(f_), seen) < 0.) discard;
+        // Soft to a pixel's width: with multisampling the end of a lock is a tone, not a staircase.
+        float cover = clamp(mix(halfW * 2. - .55, halfW - abs(f_), seen) / (mix(fwidth(along) * 5., aa, seen) + .01) + .5, 0., 1.);
+        if (cover < .06) discard; diffuseColor.a *= cover;
       #endif
       float groove = smoothstep(.18, .5, abs(f_)) * seen * smoothstep(0., .12, along);
       float fine_ = csNoise(vec3(across * bunch * 2.6, own * 3.7, along * 1.6)) * (1. - smoothstep(.12, .45, fwidth(across) * bunch * 2.6));
@@ -97,7 +107,8 @@ const DETAIL = /* glsl */`
     } else {
       #ifdef CM_STRANDS
         // Where hair ends on skin it thins out hair by hair (sheets/hair.js thinOut).
-        if (vSm.y > .02 && csNoise(vCsP * vec3(900., 190., 900.)) * lod * .5 + .5 < vSm.y) discard;
+        float left_ = vSm.y > .02 ? clamp((csNoise(vCsP * vec3(900., 190., 900.)) * lod * .5 + .5 - vSm.y) * 6. + .5, 0., 1.) : 1.;
+        if (left_ < .06) discard; diffuseColor.a *= left_;
       #endif
       csH = band_ * .35; diffuseColor.rgb *= .75 + strand * .2 + band_ * .3 + macro * .2;
       roughnessFactor = clamp(roughnessFactor + .12 + strand * .1 - band_ * .08, .45, .85);
@@ -110,6 +121,16 @@ const DETAIL = /* glsl */`
     csH = brush * .03 + mid * .05;
     diffuseColor.rgb *= (.9 + brush * .12) * (1. - tarnish * .42);
     roughnessFactor = clamp(roughnessFactor + tarnish * .3 + brush * .05, .12, .8);
+    if (vSm.x > .42) {        // gunmetal: smoky oxide in broad patches, brown where it gathers, pale hairline scratches
+      float smoke = smoothstep(-.35, .6, csFbm(vCsP * 11. + 4.)), scratch = 0.;
+      vec3 q = vCsP * vec3(60., 190., 60.) + csNoise(vCsP * 14.) * 9.;
+      scratch = pow(1. - abs(csNoise(q)), 30.) * smoothstep(.3, .65, csNoise(vCsP * 21. + 2.)) * csLod(vCsP, .004);
+      diffuseColor.rgb *= .78 + smoke * .4 + mid * .12;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.05, .82, .62), tarnish * .55);
+      diffuseColor.rgb += scratch * .1;
+      csH += mid * .16 - scratch * .2 + csNoise(vCsP * 60.) * .05;
+      roughnessFactor = clamp(vSm.x + (1. - smoke) * .14 - scratch * .12 + tarnish * .06, .38, .7);
+    }
   } else if (kind < 9.5 && vSm.x > .85) {   // bark: long fissures running up the trunk, plates between them broken across
     vec3 g = vCsP + vec3(.012, 0., .012) * csFbm(vCsP * vec3(9., 7., 9.));
     float deepN = csNoise(g * vec3(46., 5.5, 46.)), fineN = csNoise(g * vec3(130., 13., 130.) + 7.), near = csLod(vCsP, .004);
@@ -161,7 +182,7 @@ const CLASS_DETAIL = /* glsl */`
     roughnessFactor = clamp(roughnessFactor + big * .14, .04, 1.);
     // large-scale form shading: undersides and the lower body sit in their own shade, so layers read by day
     diffuseColor.rgb *= mix(.8, 1., smoothstep(-.7, .35, normalize(vCmN).y)) * (.9 + .1 * smoothstep(.25, 1.15, vCsP.y));
-    if (ki == 8) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .15), .85);   // trim sparkles in sun
+    if (ki == 8 && vSm.x < .42) roughnessFactor = mix(roughnessFactor, min(roughnessFactor, .15), .85);   // trim sparkles in sun
     else if (ki == 3) roughnessFactor = min(roughnessFactor, .5);
     else if (ki == 2) { diffuseColor.rgb *= .7; roughnessFactor = clamp(roughnessFactor, .4, .56); }
     else if (ki == 0) roughnessFactor = max(roughnessFactor, .8);
@@ -170,6 +191,7 @@ const CLASS_DETAIL = /* glsl */`
     diffuseColor.rgb *= 1. - vCmAo * (ki == 0 || ki == 2 ? .92 : .78);
     if (kA.w > -.5) {
       float h = cmPick(cmDetail(vCsP, vCmN, kB.x), kA.w) * kB.y;
+      float worn_ = ki == 8 && vSm.x > .42 ? .3 : 1.; h *= worn_;    // a brushed grain reads as weave on dull plate
       csH += h * (kA.w > 2.5 ? .3 : .12);
       // brushed streaks and peen facets break the specular up; weave and grain only a little
       roughnessFactor = clamp(roughnessFactor + h * (kA.w > 1.5 ? .07 : .035), .05, 1.);
@@ -177,7 +199,9 @@ const CLASS_DETAIL = /* glsl */`
     }
   #if CM_EDGE
     float edge = cmEdge(normalize(vNormal), -vViewPosition) * kB.z * (.6 + .4 * mid);
-    if (ki == 3 || ki == 8) {          // metal: handled edges rub bright and smooth
+    if (ki == 8 && vSm.x > .42) {      // gunmetal: the blacking is gone from every edge
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.7 + vec3(.05, .046, .04), clamp(edge * .9, 0., 1.)); roughnessFactor = clamp(roughnessFactor - edge * .1, .34, 1.);
+    } else if (ki == 3 || ki == 8) {   // metal: handled edges rub bright and smooth
       diffuseColor.rgb *= 1. + edge * .45; roughnessFactor = clamp(roughnessFactor - edge * .22, .08, 1.);
     } else if (ki == 1 || ki == 2 || ki == 11) {   // glaze, hide, lacquer: worn pale and dull at the rims
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + .015, edge * .5); roughnessFactor = clamp(roughnessFactor + edge * .18, .05, 1.);
@@ -195,7 +219,7 @@ const CLASS_LOBES = /* glsl */`
     // dielectric specular level per class (cloth scatters, it does not mirror); metals keep F0 = albedo
     material.specularColor *= mix(kB.w, 1., metalnessFactor);
     // polished metal glints a little hotter than albedo F0 (still under the bloom input cap after exposure)
-    if (ki == 8) { material.specularColor = min(material.specularColor * 1.45 + .04, vec3(1.)); material.specularF90 = 1.; }
+    if (ki == 8 && vSm.x < .42) { material.specularColor = min(material.specularColor * 1.45 + .04, vec3(1.)); material.specularF90 = 1.; }
     // Hair: the grazing Fresnel of a white dielectric turned dark hair silver (as if greying); fibres reflect
     // their own pigment, so the grazing lobe is tinted by it and held low.
     vec3 cmHairHue = diffuseColor.rgb / max(1e-4, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
@@ -306,7 +330,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   const material = tier.physical
     ? new MeshPhysicalMaterial({ ...params, sheen: tier.sheen ? 1 : 0, sheenColor: new Color(1, 1, 1), sheenRoughness: .62, clearcoat: tier.clearcoat ? 1 : 0, clearcoatRoughness: .2, specularIntensity: 1 })
     : new MeshStandardMaterial(params);
-  if (quality !== 'low') material.defines = { ...material.defines, CM_STRANDS: '' }; // hair frays into strands
+  if (quality !== 'low') { material.defines = { ...material.defines, CM_STRANDS: '' }; material.alphaToCoverage = true; } // hair frays into strands
   const detail = bindDetail(material);
   const kinds = tableUniforms(quality), pulseU = pulse ?? { value: 1 };
   material.userData.cmPulse = pulseU;
@@ -329,7 +353,7 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-28|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-29|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 

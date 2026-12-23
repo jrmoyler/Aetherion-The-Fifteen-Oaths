@@ -1,6 +1,7 @@
 // 15 NINJA - TECH & FORCE - Impulse Foundry. Read from assets/references/reference-063 (burnt orange ceramic plate,
 // graphite cloth, brushed steel; attachments: hip hose coupling, knee actuator).
 import { C } from '../builders-c.js';
+import { X } from '../builders-x.js';
 
 const strapOver = (s) => ({ use: 'strap', color: 'webbing', closed: false, width: .03, n: 36, anchor: { at: .16, size: .016, color: 'steel' }, path: [
   { th: s * 34, y: 'belt', dy: .05, off: .028 }, { th: s * 36, y: 'chest', dy: 0, off: .028 }, { th: s * 44, y: 'armpit', dy: .03, off: .024 }, { th: s * 66, y: 'shoulder', dy: .012, off: .022 },
@@ -38,10 +39,10 @@ export default {
   },
   build: { width: 1.08, depth: 1.06, bust: .034, waist: .86, hips: 1.2, arm: 1.18, leg: 1.16, shoulder: 1.04 },
   keep: ['weapon'],
-  builders: C,
+  builders: { ...C, ...X },
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'skinLimb', limb: 'arm', from: -.15, to: 1.16 },
+    { use: 'x.physique', part: 'arm', from: -.2, to: 1.16, power: 1.15, dense: 1.15 },
     { use: 'binding', color: 'graphite' },
     // Sleeveless graphite suit zipped to a high collar; webbing harness; burnt orange ceramic over chest and spine.
     { use: 'shirt', color: 'graphite', sleeve: 0, collar: 'neck', off: .007 },

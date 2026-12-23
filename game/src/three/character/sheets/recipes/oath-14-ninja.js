@@ -1,6 +1,7 @@
 // 14 NINJA - TIME & MOTION - Escapement Road. Read from assets/references/reference-065 (woven petrol teal,
 // graphite leather, aged brass; attachments: hip flywheel axle, ankle strut).
 import { C } from '../builders-c.js';
+import { X } from '../builders-x.js';
 
 const TAU = Math.PI * 2;
 const around = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * TAU, i / n * 360));
@@ -39,11 +40,11 @@ export default {
   },
   build: { width: 1.1, depth: 1.06, waist: 1.06, arm: 1.2, leg: 1.1, neck: 1.06, shoulder: 1.06 },
   keep: ['weapon'],
-  builders: C,
+  builders: { ...C, ...X },
   groom: { hair: false, gear: false, beard: false },
   parts: [
-    { use: 'neck' },
-    { use: 'skinLimb', limb: 'arm', from: -.15, to: 1.0 },
+    { use: 'neck', color: 'graphite' },
+    { use: 'x.physique', part: 'arm', from: -.2, to: 1.0, power: 1.4, dense: 1.25 },
     { use: 'binding', color: 'graphite' },
     // Sleeveless graphite leather body with a zip; teal panels with brass piping over the chest and shoulders.
     { use: 'shirt', color: 'graphite', sleeve: 0, off: .007 },
