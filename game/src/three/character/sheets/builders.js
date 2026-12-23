@@ -639,7 +639,8 @@ export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = n
     };
     const zs = (v) => lerp(z0 + .003, z1 - .003, v);
     c.boot = { upper, z: (f) => lerp(z0, z1, f), halfWidth, centreX, sole: soleHeight };   // for what is worn over the boot
-    c.bag.grid(10 * c.q, 16 * c.q, (u, v) => { const p = upper(zs(v), u * PI); return { p, skin: skin(p) }; }, { color: c.pal(color), mat: MAT.leather, inside: foot.at(0, .04, zm) });
+    // The first and last rows gather to a point on the sole, so the upper is closed at heel and toe.
+    c.bag.grid(10 * c.q, 16 * c.q, (u, v) => { const z = zs(v), p = v > 0 && v < 1 ? upper(z, u * PI) : foot.at(centreX(z), spring(progress(z)) + soleHeight - .003, z); return { p, skin: skin(p) }; }, { color: c.pal(color), mat: MAT.leather, inside: foot.at(0, .04, zm) });
     // Shaft.
     const shaft = (t, phi) => leg.radius(t) + (.009 + .011 * smooth(1.8, 2.1, t)) * bulk + .004 * smooth(top + .06, top, t) + .0025 * Math.sin(chainFold(leg, t) * 60) * smooth(1.7, 1.95, t);
     tube(c, leg, { t0: top, t1: 2.1, nv: 12, radius: shaft, color: c.pal(color), mat: MAT.leather, skin: (t, p) => foot.skin(p) });
@@ -647,7 +648,7 @@ export function boots(c, { color = 'boot', sole = 'sole', top = 1.56, toeCap = n
     // Plates.
     if (toeCap) {
       const from = z1 - .07 * k;
-      c.bag.grid(12 * c.q, 8, (u, v) => { const z = lerp(from, z1 - .0035, v), p = upper(z, u * PI, .0055 * Math.min(1, v * 6 + .25)); return { p, skin: skin(p) }; }, { color: c.pal(toeCap), mat: MAT[plateMat], inside: foot.at(0, .04, zm) });
+      c.bag.grid(12 * c.q, 8, (u, v) => { const z = lerp(from, z1 - .0035, v), p = v < 1 ? upper(z, u * PI, .0055 * Math.min(1, v * 6 + .25)) : foot.at(centreX(z), spring(progress(z)) + soleHeight, z + .004); return { p, skin: skin(p) }; }, { color: c.pal(toeCap), mat: MAT[plateMat], inside: foot.at(0, .04, zm) });
       c.bag.grid(12 * c.q, 1, (u, v) => { const p = upper(from, u * PI, v ? .0055 * .25 : -.002); return { p, skin: skin(p) }; }, { color: c.pal(toeCap).clone().multiplyScalar(.6), mat: MAT[plateMat], inside: foot.at(0, .04, z1) });
     }
     if (heelPlate) c.bag.grid(10 * c.q, 5, (u, v) => { const a = lerp(-.62, .62, u) * PI, rr = .0, t = lerp(2.02, 2.3, v); void rr; void t; const z = z0 + .004 + (1 - Math.cos(a)) * .03, w = Math.sin(a) * (halfWidth(z0 + .04) + .006); const p = foot.at(centreX(z) + w, soleHeight + lerp(.004, .07 * k, v), z - .004 * (1 - v)); return { p, skin: skin(p) }; },

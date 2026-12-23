@@ -39,10 +39,10 @@ export default {
     { use: 'b.sash', bands: [
       { y: ['belt', .055], h: .075, tilt: .02, phase: 0, off: .022, color: 'greenDark' }, { y: ['belt', -.015], h: .045, tilt: -.03, phase: 60, off: .036, thick: .006, color: 'barkDark', mat: 'leather' }, { y: ['belt', .03], h: .05, tilt: .034, phase: 100, off: .03, thick: .006, color: 'green' }, { y: ['belt', .005], h: .036, tilt: -.036, phase: 80, off: .038, thick: .006, color: 'green' } ] },
     { use: 'b.hang', at: 180, top: ['belt', 0], bottom: .72, width: [.05, .05], color: 'barkDark', mat: 'leather', off: .012, lean: .035, point: .02 },
-    { use: 'b.hang', at: 54, top: ['belt', 0], bottom: .66, width: [.045, .07], color: 'straw', mat: 'straw', border: 'green', borderWidth: .022, off: .034, lean: .075, point: .07, skew: -.8 },
-    { use: 'b.hang', at: -48, top: ['belt', 0], bottom: .62, width: [.05, .085], color: 'straw', mat: 'straw', border: 'green', borderWidth: .024, off: .034, lean: .075, point: .08, skew: .8 },
-    { use: 'b.hang', at: 118, top: ['belt', 0], bottom: .68, width: [.05, .075], color: 'straw', mat: 'straw', border: 'green', borderWidth: .02, off: .024, lean: .045, point: .05, skew: .7 },
-    { use: 'b.hang', at: -124, top: ['belt', 0], bottom: .66, width: [.05, .075], color: 'straw', mat: 'straw', border: 'green', borderWidth: .02, off: .024, lean: .045, point: .06, skew: -.7 },
+    { use: 'b.hang', at: 54, top: ['belt', 0], bottom: .66, width: [.045, .07], color: 'straw', mat: 'straw', border: 'green', borderWidth: .022, off: .03, lean: .03, point: .07, skew: -.8 },
+    { use: 'b.hang', at: -48, top: ['belt', 0], bottom: .62, width: [.05, .085], color: 'straw', mat: 'straw', border: 'green', borderWidth: .024, off: .03, lean: .03, point: .08, skew: .8 },
+    { use: 'b.hang', at: 118, top: ['belt', 0], bottom: .68, width: [.05, .075], color: 'straw', mat: 'straw', border: 'green', borderWidth: .02, off: .022, lean: .015, point: .05, skew: .7 },
+    { use: 'b.hang', at: -124, top: ['belt', 0], bottom: .66, width: [.05, .075], color: 'straw', mat: 'straw', border: 'green', borderWidth: .02, off: .022, lean: .015, point: .06, skew: -.7 },
     { use: 'b.hang', at: 14, top: ['belt', .01], bottom: .84, width: [.085, .035], point: .06, skew: .5, color: 'bark', mat: 'bark', border: 'barkLight', borderWidth: .007, off: .034, lean: .02, thick: .01 },
     // Right shoulder: layered bark shards. Left shoulder and chest: a mantle of moss.
     { use: 'x.shards', limb: 'arm', side: 'R', from: -.3, to: .5, phi: 90, arc: 95, rows: 4, cols: 2, off: .016, thick: .012, lift: .03, jitter: .4, point: .6, overlap: .9, ridge: .016, color: 'bark', dark: 'barkDark', mat: 'bark', rim: 'barkLight', seed: 2, skin: [['shoulder.L', .5], ['upperarm.L', .5]] },

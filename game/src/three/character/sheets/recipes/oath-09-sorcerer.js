@@ -30,8 +30,8 @@ export default {
     { use: 'b.hang', at: 180, top: ['base', -.03], bottom: .3, width: [.085, .11], color: 'ivory', border: 'gold', borderWidth: .006, thick: .006, off: .008 },
     { use: 'b.hang', at: 62, top: ['belt', .0], bottom: .21, width: [.05, .075], point: .03, skew: .9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .012 },
     { use: 'b.hang', at: -62, top: ['belt', .0], bottom: .21, width: [.05, .075], point: .03, skew: -.9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .012 },
-    { use: 'b.hang', at: 128, top: ['belt', .0], bottom: .2, width: [.06, .09], point: .03, skew: -.9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .012 },
-    { use: 'b.hang', at: -128, top: ['belt', .0], bottom: .2, width: [.06, .09], point: .03, skew: .9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .012 },
+    { use: 'b.hang', at: 128, top: ['belt', .0], bottom: .2, width: [.06, .09], point: .03, skew: -.9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .024 },
+    { use: 'b.hang', at: -128, top: ['belt', .0], bottom: .2, width: [.06, .09], point: .03, skew: .9, color: 'ivory', border: 'gold', borderWidth: .006, thick: .005, off: .024 },
     { use: 'b.wing', span: .1, depth: .13, tipDepth: .045, rise: -.005, inset: .3, lift: .05, color: 'ivory', trim: 'gold', trimMat: 'gold', trimWidth: .007, thick: .007 },
     // Belt with gold fittings, the lotus dock, its hanging tab and the reliquary at the right hip.
     { use: 'belt', color: 'greyDark', height: .06, off: .05, thick: .007, buckle: null, keepers: [34, -34, 146, -146, 90, -90] },
