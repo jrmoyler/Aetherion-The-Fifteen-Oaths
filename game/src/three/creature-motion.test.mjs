@@ -183,3 +183,19 @@ test('a hunting pack plants its paws: the legs reach farther than the clip at ch
   };
   assert.ok(await sweep(6.15) > 1.15 * await sweep(2.4));
 });
+
+test('fallen giants and drakes come to rest on the ground without a snap', async () => {
+  for (const [archetype, joints] of [['golem', ['forearmL', 'handL', 'handR']], ['treant', ['handL', 'handR']], ['construct', ['handL', 'handR']], ['drake', ['wing2L', 'wing2R', 'fing2L', 'fing2R']]]) {
+    const gltf = await load('creatures/' + archetype);
+    const graph = new AnimGraph(gltf.scene, gltf, { kind: 'mob', creature: { archetype }, ground: () => 0 });
+    graph.baseY = 0; graph.update(1 / 30); graph.setState('dead');
+    const at = name => graph.rig.get(name).getWorldPosition(new Vector3());
+    const last = joints.map(at);
+    for (let i = 0; i < 70; i++) {
+      graph.update(1 / 30);
+      joints.forEach((name, k) => { const now = at(name); assert.ok(now.distanceTo(last[k]) < .6, archetype + ' ' + name + ' ' + now.distanceTo(last[k])); last[k] = now; });
+    }
+    joints.forEach((name, k) => assert.ok(last[k].y > -.05 && last[k].y < .9, archetype + ' ' + name + ' ' + last[k].y));
+    graph.dispose();
+  }
+});

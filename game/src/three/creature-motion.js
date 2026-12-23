@@ -119,12 +119,20 @@ export class DenizenMotion {
       if (rig.get(tip + side) && rig.get(upper + side)) this.strides.push({ upper: use(upper + side), tip: rig.get(tip + side), fore, rest: null, off: 0 });
     }
     if (this.strides.length === 4) { use('spine1'); use('spine2'); }
-    // The serpent from its hips out, as [bone, next bone, height its next joint lies at].
+    // What has to come to rest when it dies, from the body out: the height each next joint lies at, the way it falls
+    // if it was upright, and how far it turns aside. A `limb` is only kept out of the ground.
     this.body = [];
-    if (this.family === 'serpent') for (const names of [['spine1', 'spine2', 'spine3', 'spine4', 'spine5', 'spine6', 'spine7', 'spine8', 'spine9', 'neck_end', 'head', 'jaw'],
-      ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6', 'tail7']]) for (let i = 0; i < names.length - 1; i++) {
-      const bone = use(names[i]), next = rig.get(names[i + 1]);
-      if (bone && next) this.body.push({ bone, next, rest: names[0] === 'tail1' ? .11 - .013 * i : .13, way: names[0] === 'tail1' ? -1 : 1, bend: Math.sin(i * .9) * (names[0] === 'tail1' ? .15 : .42) });
+    const lay = (names, row) => names.slice(1).forEach((name, i) => {
+      const bone = use(names[i]), next = rig.get(name);
+      if (bone && next) this.body.push({ bone, next, way: 1, bend: 0, ...row(i) });
+    });
+    if (this.family === 'serpent') {
+      lay(['spine1', 'spine2', 'spine3', 'spine4', 'spine5', 'spine6', 'spine7', 'spine8', 'spine9', 'neck_end', 'head', 'jaw'], i => ({ rest: .13, bend: Math.sin(i * .9) * .42 }));
+      lay(['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6', 'tail7'], i => ({ rest: .11 - .013 * i, way: -1, bend: Math.sin(i * .9) * .15 }));
+    }
+    for (const side of sides) {
+      if (rig.get('clav' + side)) lay(['upperarm' + side, 'forearm' + side, 'hand' + side], i => ({ rest: .3 - .1 * i, limb: true, bend: (side === 'L' ? .5 : -.35) * (1 - i) }));
+      if (this.family === 'drake') lay(['wing1' + side, 'wing2' + side, 'fing2' + side], i => ({ rest: .3 - .15 * i, way: -1, bend: side === 'L' ? .6 : -.6 }));
     }
     for (const name of ['head', 'neck2', 'chest', 'core', 'abdomen', 'spine7', 'orbit_a', 'orbit_b']) use(name);
   }
@@ -163,8 +171,8 @@ export class DenizenMotion {
     applyWorldRotation(chest, swing.setFromAxisAngle(axis, this.flex * .8));
   }
 
-  // The authored death rolls the serpent over with its neck still a metre in the air. Lay every joint down in turn,
-  // from the hips out, in a loose S.
+  // The authored deaths leave a serpent's neck a metre in the air, a drake's wings standing like sails, and push a
+  // golem's arms through the floor. Lay those joints down in turn, from the body out.
   collapse(graph) {
     const death = graph.sources.get('dead');
     if (!death || !this.body.length) return;
@@ -172,16 +180,19 @@ export class DenizenMotion {
     if (k < .001) return;
     graph.root.getWorldPosition(right);
     const base = graph.baseY ?? right.y, size = graph.root.getWorldScale(wrist).y;
-    for (const { bone, next, rest, way, bend } of this.body) {
+    for (const { bone, next, rest, way, bend, limb } of this.body) {
       bone.getWorldPosition(left); next.getWorldPosition(right);
       const length = left.distanceTo(right), floor = graph.ground?.(right.x, right.z, base + .6);
+      // A limb is lifted by how deep it has sunk, so nothing snaps as it crosses the line.
+      const w = limb ? k * clamp(((Number.isFinite(floor) ? floor : base) + rest * size - right.y) / (.25 * size), 0, 1) : k;
+      if (w < .001) continue;
       const drop = clamp((Number.isFinite(floor) ? floor : base) + rest * size - left.y, -length * .95, length * .95);
       // The way it already lay, turned a little; a joint standing upright falls the way the animal faces.
       graph.root.getWorldQuaternion(facing);
       ahead.set(0, 0, way).applyQuaternion(facing);
       target.subVectors(right, left).setY(0).addScaledVector(ahead, length * .6).normalize();
       target.applyAxisAngle(up, bend).multiplyScalar(Math.sqrt(length * length - drop * drop)).setY(drop).add(left);
-      rotateBoneToward(bone, left, right, target, k);
+      rotateBoneToward(bone, left, right, target, w);
     }
   }
 
