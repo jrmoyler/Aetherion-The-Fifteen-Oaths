@@ -49,7 +49,7 @@ if (command === 'film') {
   const { base, close } = await serve(), total = queue.length, start = Date.now(), failed = []; let done = 0;
   await Promise.all(Array.from({ length: +(opt.jobs ?? 3) }, async () => { while (queue.length && Date.now() < deadline) { const job = queue.shift();
     await new Promise((resolve) => { const child = spawn(process.execPath, [process.argv[1], ...job], { env: { ...process.env, BASE: base }, stdio: ['ignore', 'inherit', 'inherit'] }); 
-      const timer = setTimeout(() => child.kill(), Math.max(1000, deadline - Date.now())); child.on('exit', (code) => { clearTimeout(timer); done++; if (code) failed.push(job.join(' ')); console.log(`[${done}/${total}] ${job.join(' ')} exit ${code ?? 'stopped'} at ${Math.round((Date.now() - start) / 60000)} min`); resolve(); }); }); } }));
+      const timer = setTimeout(() => child.kill(), Math.max(1000, deadline - Date.now())); child.on('exit', (code) => { clearTimeout(timer); done++; if (code && Date.now() < deadline) failed.push(job.join(' ')); console.log(`[${done}/${total}] ${job.join(' ')} exit ${code ?? 'stopped'} at ${Math.round((Date.now() - start) / 60000)} min`); resolve(); }); }); } }));
   await close(); if (failed.length) { console.log(`Failed, run again: ${failed.join('; ')}`); process.exitCode = 1; }
   if (queue.length || Date.now() >= deadline) { console.log('More to do: run the same command again.'); process.exitCode = 3; }
 } else if (command === 'sheet') {
