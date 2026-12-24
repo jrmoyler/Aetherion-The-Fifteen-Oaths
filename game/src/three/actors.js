@@ -165,7 +165,7 @@ function createActors(ctx) {
     if (resident) desc = { ...desc, role: actor.title, cls: residentClass(actor.title), noWeapon: true };
     let url = null;
     if (actor.kind === 'mob') { const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
-    else url = assets.characterUrl(outfitKey(actor.oath, desc.cls));
+    else url = assets[resident ? 'residentUrl' : 'characterUrl'](outfitKey(actor.oath, desc.cls));
     if (!url) return;
     const [container, wardrobe] = await Promise.all([
       assets.load(url),

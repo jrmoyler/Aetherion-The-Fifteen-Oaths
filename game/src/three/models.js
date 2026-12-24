@@ -25,6 +25,8 @@ export class AssetLibrary {
   start() { for (const fn of this.listeners) fn(); }
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   characterUrl(key) { return `${this.base}characters/${key}.glb`; }
+  // Townsfolk are dressed in code over the forged bodies the heroes used to share; the heroes themselves are finished meshes.
+  residentUrl(key) { return `${this.base}characters/residents/${key}.glb`; }
   async creatureUrl(arch, oath) {
     const dir = `${this.base}creatures/`;
     this.creatureFiles ??= fetch(`${dir}manifest.json`).then(async response => {
@@ -191,7 +193,7 @@ export class BodyFactory {
     // A complete replacement owns its face, hair, costume and PBR materials.
     // Read the exported scene extras explicitly: mesh count/names cannot tell
     // a reconstruction apart from the legacy procedural forge assets.
-    if (gltf.scene.userData?.aetherion?.presentation === 'authored-v1') { repairAuthored(gltf.scene, `${desc.oath}-${desc.cls}`); freeRobe(body); return body; }
+    if (gltf.scene.userData?.aetherion?.presentation === 'authored-v1') { repairAuthored(gltf.scene, `${desc.oath}-${desc.cls}`); freeRobe(body); body.emptyHands = gltf.scene.userData.aetherion.hands === 'empty'; return body; }
     equipArmor(body, desc); attachWeapon(body, desc);
     // Heroes with a sheet recipe wear a code-built costume in place of the baked one (see character/sheets).
     const sheet = sheetRecipe(desc);

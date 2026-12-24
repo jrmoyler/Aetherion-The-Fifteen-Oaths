@@ -4,10 +4,10 @@
   "oath": "oath-01",
   "cls": "ninja",
   "file": "oath-01-ninja.glb",
-  "height": 1.809,
-  "build_seconds": 157.7,
-  "bytes": 3798736,
-  "tris": 24073,
+  "height": 1.823,
+  "build_seconds": 9.2,
+  "bytes": 3737456,
+  "tris": 34614,
   "clips": [
    "idle",
    "idle_combat",
@@ -50,10 +50,10 @@
   "oath": "oath-01",
   "cls": "sorcerer",
   "file": "oath-01-sorcerer.glb",
-  "height": 1.614,
-  "build_seconds": 209.7,
-  "bytes": 4447744,
-  "tris": 26098,
+  "height": 1.624,
+  "build_seconds": 18.7,
+  "bytes": 5059396,
+  "tris": 34182,
   "clips": [
    "idle",
    "idle_combat",
@@ -88,7 +88,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -96,10 +96,10 @@
   "oath": "oath-02",
   "cls": "ninja",
   "file": "oath-02-ninja.glb",
-  "height": 1.726,
-  "build_seconds": 116,
-  "bytes": 3953456,
-  "tris": 24067,
+  "height": 1.752,
+  "build_seconds": 7.2,
+  "bytes": 3715292,
+  "tris": 34282,
   "clips": [
    "idle",
    "idle_combat",
@@ -142,10 +142,10 @@
   "oath": "oath-02",
   "cls": "sorcerer",
   "file": "oath-02-sorcerer.glb",
-  "height": 2.045,
-  "build_seconds": 241.7,
-  "bytes": 3282632,
-  "tris": 24051,
+  "height": 2.051,
+  "build_seconds": 21.3,
+  "bytes": 5048792,
+  "tris": 33860,
   "clips": [
    "idle",
    "idle_combat",
@@ -180,7 +180,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -188,10 +188,10 @@
   "oath": "oath-03",
   "cls": "ninja",
   "file": "oath-03-ninja.glb",
-  "height": 1.992,
-  "build_seconds": 122.9,
-  "bytes": 2948292,
-  "tris": 24100,
+  "height": 2.004,
+  "build_seconds": 7.3,
+  "bytes": 3868364,
+  "tris": 34339,
   "clips": [
    "idle",
    "idle_combat",
@@ -234,10 +234,10 @@
   "oath": "oath-03",
   "cls": "sorcerer",
   "file": "oath-03-sorcerer.glb",
-  "height": 1.708,
-  "build_seconds": 170.3,
-  "bytes": 5415808,
-  "tris": 26087,
+  "height": 1.731,
+  "build_seconds": 7.5,
+  "bytes": 4245952,
+  "tris": 34496,
   "clips": [
    "idle",
    "idle_combat",
@@ -280,10 +280,10 @@
   "oath": "oath-04",
   "cls": "ninja",
   "file": "oath-04-ninja.glb",
-  "height": 1.725,
-  "build_seconds": 72.7,
-  "bytes": 3164232,
-  "tris": 24126,
+  "height": 1.737,
+  "build_seconds": 7.2,
+  "bytes": 4104580,
+  "tris": 34328,
   "clips": [
    "idle",
    "idle_combat",
@@ -326,10 +326,10 @@
   "oath": "oath-04",
   "cls": "sorcerer",
   "file": "oath-04-sorcerer.glb",
-  "height": 1.774,
-  "build_seconds": 96.2,
-  "bytes": 3160932,
-  "tris": 26090,
+  "height": 1.785,
+  "build_seconds": 15.8,
+  "bytes": 5231528,
+  "tris": 34257,
   "clips": [
    "idle",
    "idle_combat",
@@ -364,7 +364,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -372,10 +372,10 @@
   "oath": "oath-05",
   "cls": "ninja",
   "file": "oath-05-ninja.glb",
-  "height": 1.836,
-  "build_seconds": 110,
-  "bytes": 3314836,
-  "tris": 25099,
+  "height": 1.868,
+  "build_seconds": 7.7,
+  "bytes": 4509392,
+  "tris": 34327,
   "clips": [
    "idle",
    "idle_combat",
@@ -418,10 +418,10 @@
   "oath": "oath-05",
   "cls": "sorcerer",
   "file": "oath-05-sorcerer.glb",
-  "height": 1.74,
-  "build_seconds": 112.4,
-  "bytes": 3090656,
-  "tris": 26072,
+  "height": 1.762,
+  "build_seconds": 17.6,
+  "bytes": 5012768,
+  "tris": 34323,
   "clips": [
    "idle",
    "idle_combat",
@@ -456,7 +456,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -464,10 +464,10 @@
   "oath": "oath-06",
   "cls": "ninja",
   "file": "oath-06-ninja.glb",
-  "height": 1.747,
-  "build_seconds": 56.8,
-  "bytes": 3188164,
-  "tris": 23925,
+  "height": 1.766,
+  "build_seconds": 14.7,
+  "bytes": 4663060,
+  "tris": 34656,
   "clips": [
    "idle",
    "idle_combat",
@@ -502,7 +502,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 56,
   "animForgeVersion": 2
  },
  {
@@ -510,10 +510,10 @@
   "oath": "oath-06",
   "cls": "sorcerer",
   "file": "oath-06-sorcerer.glb",
-  "height": 1.975,
-  "build_seconds": 114.7,
-  "bytes": 3180420,
-  "tris": 26089,
+  "height": 1.981,
+  "build_seconds": 15.6,
+  "bytes": 5059344,
+  "tris": 33865,
   "clips": [
    "idle",
    "idle_combat",
@@ -548,7 +548,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -556,10 +556,10 @@
   "oath": "oath-07",
   "cls": "ninja",
   "file": "oath-07-ninja.glb",
-  "height": 1.856,
-  "build_seconds": 106.2,
-  "bytes": 3457880,
-  "tris": 25064,
+  "height": 1.873,
+  "build_seconds": 14.2,
+  "bytes": 5039328,
+  "tris": 34233,
   "clips": [
    "idle",
    "idle_combat",
@@ -594,7 +594,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 62,
   "animForgeVersion": 2
  },
  {
@@ -602,10 +602,10 @@
   "oath": "oath-07",
   "cls": "sorcerer",
   "file": "oath-07-sorcerer.glb",
-  "height": 1.584,
-  "build_seconds": 115.8,
-  "bytes": 3475752,
-  "tris": 25462,
+  "height": 1.731,
+  "build_seconds": 17.8,
+  "bytes": 5168344,
+  "tris": 33091,
   "clips": [
    "idle",
    "idle_combat",
@@ -640,7 +640,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -648,10 +648,10 @@
   "oath": "oath-08",
   "cls": "ninja",
   "file": "oath-08-ninja.glb",
-  "height": 1.792,
-  "build_seconds": 99.2,
-  "bytes": 3069232,
-  "tris": 24715,
+  "height": 1.817,
+  "build_seconds": 7.6,
+  "bytes": 3872280,
+  "tris": 34501,
   "clips": [
    "idle",
    "idle_combat",
@@ -694,10 +694,10 @@
   "oath": "oath-08",
   "cls": "sorcerer",
   "file": "oath-08-sorcerer.glb",
-  "height": 1.77,
-  "build_seconds": 108.2,
-  "bytes": 3586932,
-  "tris": 25933,
+  "height": 1.772,
+  "build_seconds": 19.8,
+  "bytes": 4375916,
+  "tris": 34260,
   "clips": [
    "idle",
    "idle_combat",
@@ -732,7 +732,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -740,10 +740,10 @@
   "oath": "oath-09",
   "cls": "ninja",
   "file": "oath-09-ninja.glb",
-  "height": 1.785,
-  "build_seconds": 61.4,
-  "bytes": 3467556,
-  "tris": 24072,
+  "height": 1.804,
+  "build_seconds": 13.0,
+  "bytes": 4403760,
+  "tris": 34197,
   "clips": [
    "idle",
    "idle_combat",
@@ -778,7 +778,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 56,
   "animForgeVersion": 2
  },
  {
@@ -786,10 +786,10 @@
   "oath": "oath-09",
   "cls": "sorcerer",
   "file": "oath-09-sorcerer.glb",
-  "height": 1.829,
-  "build_seconds": 123.5,
-  "bytes": 3103744,
-  "tris": 26097,
+  "height": 1.838,
+  "build_seconds": 46.4,
+  "bytes": 4980896,
+  "tris": 33987,
   "clips": [
    "idle",
    "idle_combat",
@@ -824,7 +824,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 73,
   "animForgeVersion": 2
  },
  {
@@ -832,10 +832,10 @@
   "oath": "oath-10",
   "cls": "ninja",
   "file": "oath-10-ninja.glb",
-  "height": 2.198,
-  "build_seconds": 170.4,
-  "bytes": 4022664,
-  "tris": 27852,
+  "height": 2.152,
+  "build_seconds": 19.0,
+  "bytes": 5185244,
+  "tris": 34250,
   "clips": [
    "idle",
    "idle_combat",
@@ -870,7 +870,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -878,10 +878,10 @@
   "oath": "oath-10",
   "cls": "sorcerer",
   "file": "oath-10-sorcerer.glb",
-  "height": 1.614,
-  "build_seconds": 131.3,
-  "bytes": 3274276,
-  "tris": 28097,
+  "height": 1.619,
+  "build_seconds": 42.0,
+  "bytes": 5461456,
+  "tris": 34103,
   "clips": [
    "idle",
    "idle_combat",
@@ -916,7 +916,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 73,
   "animForgeVersion": 2
  },
  {
@@ -924,10 +924,10 @@
   "oath": "oath-11",
   "cls": "ninja",
   "file": "oath-11-ninja.glb",
-  "height": 1.731,
-  "build_seconds": 77,
-  "bytes": 3117480,
-  "tris": 24065,
+  "height": 1.743,
+  "build_seconds": 19.6,
+  "bytes": 4818772,
+  "tris": 34346,
   "clips": [
    "idle",
    "idle_combat",
@@ -962,7 +962,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -970,10 +970,10 @@
   "oath": "oath-11",
   "cls": "sorcerer",
   "file": "oath-11-sorcerer.glb",
-  "height": 1.927,
-  "build_seconds": 124.3,
-  "bytes": 2857508,
-  "tris": 24084,
+  "height": 1.942,
+  "build_seconds": 35.0,
+  "bytes": 4782980,
+  "tris": 33843,
   "clips": [
    "idle",
    "idle_combat",
@@ -1008,7 +1008,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 73,
   "animForgeVersion": 2
  },
  {
@@ -1016,10 +1016,10 @@
   "oath": "oath-12",
   "cls": "ninja",
   "file": "oath-12-ninja.glb",
-  "height": 1.872,
-  "build_seconds": 84.8,
-  "bytes": 3355916,
-  "tris": 24874,
+  "height": 1.893,
+  "build_seconds": 20.2,
+  "bytes": 5422520,
+  "tris": 34433,
   "clips": [
    "idle",
    "idle_combat",
@@ -1054,7 +1054,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -1062,10 +1062,10 @@
   "oath": "oath-12",
   "cls": "sorcerer",
   "file": "oath-12-sorcerer.glb",
-  "height": 1.752,
-  "build_seconds": 121.6,
-  "bytes": 3505592,
-  "tris": 25896,
+  "height": 1.763,
+  "build_seconds": 37.2,
+  "bytes": 5370336,
+  "tris": 34237,
   "clips": [
    "idle",
    "idle_combat",
@@ -1100,7 +1100,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 73,
   "animForgeVersion": 2
  },
  {
@@ -1108,10 +1108,10 @@
   "oath": "oath-13",
   "cls": "ninja",
   "file": "oath-13-ninja.glb",
-  "height": 1.811,
-  "build_seconds": 63.9,
-  "bytes": 3015776,
-  "tris": 24118,
+  "height": 1.822,
+  "build_seconds": 14.2,
+  "bytes": 4593764,
+  "tris": 34240,
   "clips": [
    "idle",
    "idle_combat",
@@ -1146,7 +1146,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 59,
   "animForgeVersion": 2
  },
  {
@@ -1154,10 +1154,10 @@
   "oath": "oath-13",
   "cls": "sorcerer",
   "file": "oath-13-sorcerer.glb",
-  "height": 1.761,
-  "build_seconds": 52.9,
-  "bytes": 2904956,
-  "tris": 24115,
+  "height": 1.775,
+  "build_seconds": 14.4,
+  "bytes": 4685400,
+  "tris": 33999,
   "clips": [
    "idle",
    "idle_combat",
@@ -1192,7 +1192,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 59,
   "animForgeVersion": 2
  },
  {
@@ -1200,10 +1200,10 @@
   "oath": "oath-14",
   "cls": "ninja",
   "file": "oath-14-ninja.glb",
-  "height": 1.832,
-  "build_seconds": 68.2,
-  "bytes": 3082596,
-  "tris": 25102,
+  "height": 1.85,
+  "build_seconds": 16.1,
+  "bytes": 5293964,
+  "tris": 34375,
   "clips": [
    "idle",
    "idle_combat",
@@ -1238,7 +1238,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 59,
   "animForgeVersion": 2
  },
  {
@@ -1246,10 +1246,10 @@
   "oath": "oath-14",
   "cls": "sorcerer",
   "file": "oath-14-sorcerer.glb",
-  "height": 1.723,
-  "build_seconds": 69.5,
-  "bytes": 3747732,
-  "tris": 27118,
+  "height": 1.734,
+  "build_seconds": 18.8,
+  "bytes": 5531664,
+  "tris": 33857,
   "clips": [
    "idle",
    "idle_combat",
@@ -1284,7 +1284,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  },
  {
@@ -1292,10 +1292,10 @@
   "oath": "oath-15",
   "cls": "ninja",
   "file": "oath-15-ninja.glb",
-  "height": 1.766,
-  "build_seconds": 106.2,
-  "bytes": 3696828,
-  "tris": 25876,
+  "height": 1.785,
+  "build_seconds": 7.4,
+  "bytes": 4938440,
+  "tris": 34446,
   "clips": [
    "idle",
    "idle_combat",
@@ -1338,10 +1338,10 @@
   "oath": "oath-15",
   "cls": "sorcerer",
   "file": "oath-15-sorcerer.glb",
-  "height": 1.926,
-  "build_seconds": 94.5,
-  "bytes": 3193296,
-  "tris": 26927,
+  "height": 1.943,
+  "build_seconds": 18.1,
+  "bytes": 5226792,
+  "tris": 34218,
   "clips": [
    "idle",
    "idle_combat",
@@ -1376,7 +1376,7 @@
    "victory"
   ],
   "refinementVersion": 1,
-  "bones": 41,
+  "bones": 65,
   "animForgeVersion": 2
  }
 ]

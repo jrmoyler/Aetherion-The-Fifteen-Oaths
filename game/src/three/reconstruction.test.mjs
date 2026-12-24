@@ -8,25 +8,31 @@ import {PROFILES} from './character/profiles.js';
 const keys=['oath-01-sorcerer','oath-03-sorcerer','oath-14-sorcerer'];
 const root=new URL('../../../',import.meta.url);
 function parse(b){const n=b.readUInt32LE(12);return {json:JSON.parse(b.subarray(20,20+n)),bin:b.subarray(28+n)};}
-for(const key of keys)test(`${key}: Blender reconstruction preserves clips, bind matrices and original buffers`,()=>{
- const path=`game/public/assets/characters/${key}.glb`;
+// The 30 heroes are finished meshes made from their turnaround sheets (see MEMORY.md). They replaced the Blender-forged
+// bodies, so what must survive is the contract the game relies on: the same joints in the same order, every clip, one skinned
+// authored body inside the budgets, and hands left empty for the equipped weapon.
+const HEROES=JSON.parse(readFileSync(new URL('game/public/assets/characters/manifest.json',root)));
+test('the manifest lists all 30 heroes',()=>assert.equal(HEROES.length,30));
+for(const hero of HEROES)test(`${hero.id}: keeps the joints and clips of the hero it replaced`,()=>{
+ const path=`game/public/assets/characters/${hero.id}.glb`;
  const before=parse(execFileSync('git',['show',`3c991ee6e83dce6bd13a8bade714fc463e4263be:${path}`],{cwd:root,maxBuffer:16*1024*1024}));
- const after=parse(readFileSync(new URL(path,root)));
- // The Blender re-rig (tools/blender/characters/rerig.py) appends twist/finger joints and
- // re-authors clips: the reconstruction must survive with every original joint and clip intact.
- const oldJoints=before.json.skins[0].joints, newJoints=after.json.skins[0].joints;
- assert.deepEqual(newJoints.slice(0,oldJoints.length),oldJoints);
- assert.ok(newJoints.length>oldJoints.length);
- for(let i=0;i<oldJoints.length;i++) assert.equal(after.json.nodes[newJoints[i]].name,before.json.nodes[oldJoints[i]].name);
+ const file=readFileSync(new URL(path,root)),after=parse(file);
+ const oldJoints=before.json.skins[0].joints,newJoints=after.json.skins[0].joints;
+ for(let i=0;i<oldJoints.length;i++)assert.equal(after.json.nodes[newJoints[i]].name,before.json.nodes[oldJoints[i]].name);
  const names=new Set(after.json.animations.map(a=>a.name));
- for(const a of before.json.animations) assert.ok(names.has(a.name),`missing clip ${a.name}`);
- const oldCount=before.json.meshes[0].primitives.length;
- assert.ok(after.json.meshes[0].primitives.length>oldCount);
- for(const p of after.json.meshes[0].primitives.slice(oldCount)){
-   assert.ok(p.attributes.JOINTS_0!==undefined);assert.ok(p.attributes.WEIGHTS_0!==undefined);
-   const a=after.json.accessors[p.attributes.JOINTS_0],v=after.json.bufferViews[a.bufferView];
-   for(let i=0;i<a.count;i++)assert.ok(after.bin.readUInt16LE(v.byteOffset+i*8)<after.json.skins[0].joints.length);
+ for(const a of before.json.animations)assert.ok(names.has(a.name),`missing clip ${a.name}`);
+ assert.deepEqual([...names].sort(),[...hero.clips].sort());
+ const mark=after.json.scenes[after.json.scene??0].extras.aetherion;
+ assert.equal(mark.presentation,'authored-v1');assert.equal(mark.hands,'empty');
+ assert.equal(file.length,hero.bytes);assert.equal(newJoints.length,hero.bones);
+ let tris=0;
+ for(const p of after.json.meshes.flatMap(m=>m.primitives)){
+  tris+=after.json.accessors[p.indices].count/3;
+  const a=after.json.accessors[p.attributes.JOINTS_0],v=after.json.bufferViews[a.bufferView],wide=a.componentType===5123,at=(v.byteOffset??0)+(a.byteOffset??0),step=v.byteStride??(wide?8:4);
+  assert.ok(p.attributes.WEIGHTS_0!==undefined);
+  for(let i=0;i<a.count;i++)for(let k=0;k<4;k++)assert.ok((wide?after.bin.readUInt16LE(at+i*step+k*2):after.bin[at+i*step+k])<newJoints.length);
  }
+ assert.equal(tris,hero.tris);assert.ok(tris<40000,`${tris} triangles`);
 });
 test('reference hair is finite volume geometry in every quality tier',()=>{
  const counts=[];
