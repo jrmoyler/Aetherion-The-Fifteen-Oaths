@@ -5,6 +5,7 @@ import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
+import { resolveWeaponBasic, blockFactor } from './armory.js'; // arsenal-sim
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
 /**
@@ -195,6 +196,8 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     schedule(S, 0, { kind:'hit', src:dst.id, team:dst.team, dst:src.id, amount:guard.power,
       ability:guard.ability, element:guard.element, opts:{ followup:true, retaliation:true } });
   }
+  const block = direct && dst.guard ? blockFactor(src, dst) : 1; // arsenal-sim: a raised shield, from the front
+  mul *= block;
   if (opts.domain && src?.alive) applyStatus(S, dst, 'slow', 1.3, .3, src);
   const contactAbility = direct && ABILITY_BY_ID[abilityId === 'pet/strike' ? src.model : abilityId];
   if (contactAbility?.school) {
@@ -269,6 +272,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (counter || opts.retaliation) hit.counter = true;
   if (contactAbility?.primedName) hit.primed = contactAbility.primedName;
   if (absorbed) hit.absorbed = absorbed;
+  if (block < 1) hit.block = true;
   // Names are not unique (Holy has two different Absolution effects).
   if (rx) hit.rx = rx;
   if (matrix?.catalyst) hit.catalyst = matrix.catalyst;
@@ -512,7 +516,8 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   const portion = repeat === 1 ? base : base * 1.25 / repeat;
   const followup = { followup:true, noStatus:true, noCrit:true };
 
-  if (shape === 'melee') {
+  if (ab.form === 'thrust' || ab.form === 'deploy') resolveWeaponBasic(S, c, ab, d, target, el); // arsenal-sim: weapon-class forms
+  else if (shape === 'melee') {
     const R = range + 0.8;
     const list = hostilesNear(S, c, c.x, c.z, R + 2);
     const hits = [];
@@ -520,22 +525,23 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
       const dx = e.x - c.x, dz = e.z - c.z, l = Math.hypot(dx, dz);
       const reach = R + (e.radius ?? 0.5);
       if (l > reach) continue;
-      if (e !== target && l > 0.8 && (dx * d.x + dz * d.z) / l < 0.34) continue; // ~140 deg arc
+      if (e !== target && l > 0.8 && (dx * d.x + dz * d.z) / l < (ab.arcCos ?? 0.34)) continue; // ~140 deg arc, or the weapon class's
       hits.push([e, l]);
     }
     hits.sort((a, b) => (a[0] === target ? -1 : b[0] === target ? 1 : a[1] - b[1]));
-    const max = ab.kind === 'basic' ? 2 : 4;
-    for (let i = 0; i < hits.length && i < max; i++) dealDamage(S, c, hits[i][0], base * (i === 0 ? 1 : 0.7), el, ab.id, { statusMul: ab.kind === 'basic' ? 0.5 : 1 });
+    const max = ab.targets ?? (ab.kind === 'basic' ? 2 : 4);
+    for (let i = 0; i < hits.length && i < max; i++) dealDamage(S, c, hits[i][0], base * (i === 0 ? 1 : ab.falloff ?? 0.7), el, ab.id, { statusMul: ab.statusMul ?? (ab.kind === 'basic' ? 0.5 : 1) });
   } else if (shape === 'projectile') {
     const speed = ab.speed || 34;
     const lock = target && target.alive && hostile(c, target) && Math.hypot(target.x - c.x, target.z - c.z) <= range + 6 ? target : null;
     // A locked bolt flies a little past its target so it can chase a short step; a free shot flies its range.
-    const left = lock ? Math.min(range + 6, Math.hypot(lock.x - c.x, lock.z - c.z) + 6) : range;
+    const past = ab.form === 'thrown' ? 2 : 6; // a thrown weapon drops soon after its mark
+    const left = lock ? Math.min(range + past, Math.hypot(lock.x - c.x, lock.z - c.z) + past) : range;
     const bolt = {
       src: c.id, team: c.team, x: c.x, z: c.z, dx: d.x, dz: d.z, speed, left,
       r: ab.radius ?? 0.6, amount: portion, element: el, ability: ab.id,
-      home: lock?.id ?? null, lock: lock?.id ?? null, only: lock?.id ?? null, turn: BOLT_TURN.player,
-      opts: { statusMul: ab.kind === 'basic' ? 0.5 : 1 },
+      home: lock?.id ?? null, lock: lock?.id ?? null, only: lock?.id ?? null, turn: ab.turn ?? BOLT_TURN.player,
+      opts: { statusMul: ab.statusMul ?? (ab.kind === 'basic' ? 0.5 : 1) },
     };
     for (let i = 1; i < repeat; i++) schedule(S, interval * i, {
       kind:'volley', src:c.id, team:c.team, bolt:{ ...bolt, opts:followup },

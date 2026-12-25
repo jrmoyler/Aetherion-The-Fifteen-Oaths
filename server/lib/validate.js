@@ -52,7 +52,9 @@ const V = {
   covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), saga: (m) => openWorld(m),
   respawn: () => ({ t: 'respawn' }),
   ping: (m) => num(m.c, 1e15) && { t: 'ping', c: m.c },
-  equip: (m) => str(m.item, 48) && { t: 'equip', item: m.item },
+  // arsenal-sim: `slot` names where it goes when that is not the item's own slot ('weapon2' stows a weapon, 'offhand'/'weapon' moves a shield)
+  equip: (m) => str(m.item, 48) && optStr(m.slot, 12) && { t: 'equip', item: m.item, slot: m.slot ?? undefined },
+  swap: () => ({ t: 'swap' }), // arsenal-sim: drawn and stowed weapon change places
   use: (m) => str(m.item, 48) && { t: 'use', item: m.item },
   drop: (m) => str(m.item, 48) && { t: 'drop', item: m.item },
   unequip: (m) => str(m.slot, 12) && { t: 'unequip', slot: m.slot },
