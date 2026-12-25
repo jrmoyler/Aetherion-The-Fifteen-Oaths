@@ -25,6 +25,7 @@ import { enterImmersive } from './pwa.js';
 import { createAudio } from '../audio/index.js';
 import { createSocial } from './social/index.js';
 import { createRifts } from './rifts.js';
+import { createOpenWorldUI } from './openworld/index.js';
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 
@@ -173,6 +174,13 @@ function build(ctx) {
   try { ui.social = createSocial(ui); } catch (err) { console.warn('[ui] social UI unavailable', err); }
   try { ui.rifts = createRifts(ui); } catch (err) { console.warn('[ui] rifts UI unavailable', err); }
 
+  const openworld = createOpenWorldUI(ui);
+  for (const [id, s] of Object.entries(openworld.screens)) { windows[id] = { win: s.win, onOpen: s.onOpen }; winLayer.append(s.win); }
+  openworld.mount(hud.el);
+  quests.journalBody.insertBefore(openworld.journal.el, quests.journalTasks);
+  windows.journal.onOpen = () => { quests.refresh(); openworld.journal.onOpen(); };
+  ui.on('quests', () => { quests.refresh(); storyObjective.refresh(); openworld.journal.refresh(true); });
+
   // ---------- title & creation
   let titlePlay = null;
   const chooseTitleAction = (action) => {
@@ -263,6 +271,9 @@ function build(ctx) {
     if (e.code === 'KeyJ') { done(); ui.toggleWindow('journal'); }
     else if (e.code === 'KeyM') { done(); ui.toggleWindow('map'); }
     else if (e.code === 'KeyI' || e.code === 'KeyB') { done(); ui.toggleWindow('character'); }
+    else if (e.code === 'KeyO') { done(); ui.toggleWindow('covenant'); }
+    else if (e.code === 'KeyL') { done(); ui.toggleWindow('wilds'); }
+    else if (e.code === 'KeyH') { done(); ui.toggleWindow('camp'); }
   }, true);
 
   // ---------- bus: loading / fatal
@@ -298,11 +309,11 @@ function build(ctx) {
   ctx.bus.on('net:welcome', (w) => {
     if (!w) return;
     if (w.id != null) gs.selfId = w.id;
-    gs.applyYou(w.you);
+    gs.applyYou(w.you); openworld.told();
     setNet({ mode: ctx.net?.mode || gs.net.mode, connected: true });
   });
   ctx.bus.on('net:you', (p) => {
-    gs.applyYou(p?.you ?? p);
+    gs.applyYou(p?.you ?? p); openworld.told();
     quests.refresh(); storyObjective.refresh();
     if (!charpanel.win.hidden) charpanel.render();
   });
@@ -420,7 +431,7 @@ function build(ctx) {
         hud.setRegion(o, { announce: false });
         quests.refresh(); storyObjective.refresh();
         if (storyFallback) notify.toast('Online realm unavailable. Playing your local story.', 'info');
-        chat.system(`Welcome to Aetherion, ${gs.character?.name}. Press J for the journal, M for the map, I for your character.`);
+        chat.system(`Welcome to Aetherion, ${gs.character?.name}. Press J for the journal, M for the map, I for your character, O for your covenant.`);
         setTimeout(() => { minimap.resize(); minimap.prefetch(); }, 50);
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2500));
         idle(() => worldmap.prefetch(), { timeout: 4000 });

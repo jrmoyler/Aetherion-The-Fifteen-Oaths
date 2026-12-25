@@ -1,11 +1,16 @@
+/**
+ * The one objective the marker leads to. A tale of the saga (`saga`, see openworldView.sagaObjective) leads when the player
+ * chose to follow it, or when the campaign has no thread of its own.
+ */
 export function trackedObjective(quests) {
-  let fallback = null;
+  let fallback = null, chapter = null, tale = null;
   for (const quest of quests instanceof Map ? quests.values() : quests || []) {
     if (quest.done || !Number.isFinite(quest.waypoint?.x) || !Number.isFinite(quest.waypoint?.z)) continue;
-    if (quest.chapter) return quest;
+    if (quest.saga) { if (quest.follow) return quest; tale ??= quest; continue; }
+    if (quest.chapter) { chapter ??= quest; continue; }
     fallback ??= quest;
   }
-  return fallback;
+  return chapter ?? tale ?? fallback;
 }
 
 function routeThroughGate(position, route, returning) {

@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ABILITIES_BY_OATH } from '../../../shared/abilities.js';
+import { related, techniqueDepth } from '../../../shared/covenant.js';
+import { MATERIALS, RECIPES } from '../../../shared/crafting.js';
+import * as V from './openworldView.js';
+
+const own = 'oath-07', kin = related(own, 'kin')[0], opposed = related(own, 'opposed')[0];
+const lesson = ABILITIES_BY_OATH[kin].find((a) => techniqueDepth(a.id) === 1).id;
+const cov = (o = {}) => ({ loyalty: 30, suspicion: 0, rank: { id: 'oathsworn', name: 'Oathsworn', index: 4 }, standing: { [own]: 30, [kin]: 10, [opposed]: -10 }, accords: [], attune: { [own]: { xp: 200, tier: 1, next: 700 } }, learned: [], foreignSlots: 1, log: [], ...o });
+
+test('the covenant view lists all fifteen realms with their relation and says what the next rank asks', () => {
+  const v = V.covenantView(cov(), own);
+  assert.equal(v.realms.length, 15);
+  assert.equal(v.realms[0].id, own);
+  assert.equal(new Set(v.realms.map((r) => r.relation)).size, 4);
+  assert.equal(v.next.name, 'Adept');
+  assert.match(v.next.need, /15 more loyalty/);
+  assert.equal(V.covenantView(null, own), null);
+});
+test('a fallen rank explains the way back', () => {
+  const v = V.covenantView(cov({ loyalty: 5, suspicion: 60, rank: { id: 'suspect', name: 'Suspect', index: 1 } }), own);
+  assert.equal(v.next.name, 'Questioned');
+  assert.match(v.next.need, /suspicion below 55 \(it is 60\)/);
+  assert.ok(v.amends.length >= 3);
+  assert.match(v.amends[0], /Oathkeeper/);
+});
+test('accord terms name exactly what is missing, and nothing when it can be asked for', () => {
+  const at = (o, g) => V.covenantView(cov(o), own, { gold: g }).realms.find((r) => r.id === kin);
+  assert.match(at({}, 0).accordText, /loyalty 45, standing 50 here and 250 gold/);
+  const ready = at({ loyalty: 50, standing: { [own]: 50, [kin]: 55 } }, 400);
+  assert.equal(ready.accordReady, true);
+  assert.match(at({ accords: [kin] }, 0).accordText, /raises no suspicion/);
+});
+test('the log reads as sentences with signed changes; falling suspicion is good news', () => {
+  const v = V.covenantView(cov({ log: [{ at: 0, text: 'You made amends.', delta: -10, stat: 'suspicion' }, { at: 0, text: 'You helped.', delta: 3, stat: 'standing', oath: kin }] }), own, { now: 3 * 3600000 });
+  assert.equal(v.log[0].good, true); assert.equal(v.log[0].change, '-10 suspicion'); assert.equal(v.log[0].when, '3 h ago');
+  assert.match(v.log[1].change, /^\+3 with /);
+});
+test('the loadout refuses too many foreign techniques and an unmastered foreign ultimate, in words', () => {
+  const two = ABILITIES_BY_OATH[kin].filter((a) => techniqueDepth(a.id) === 1).slice(0, 2).map((a) => a.id);
+  const f = V.foreignLoadout({ level: 5, covenant: cov({ learned: two }) }, own), home = ABILITIES_BY_OATH[own].map((a) => a.id);
+  assert.equal(f.refuse([two[0], ...home.slice(0, 4)]), '');
+  assert.match(f.refuse([...two, ...home.slice(0, 3)]), /1 foreign technique for now, and this draft holds 2/);
+  assert.match(f.refuse([...home.slice(0, 4), two[0]]), /can be your ultimate only when/);
+  assert.equal(V.foreignLoadout({}, own), null);
+});
+test('recipes say what is missing: skill, station, realm or stock', () => {
+  const wilds = { materials: { timber: 5, fibre: 9, meat: 2 }, skills: { crafting: 1, hunting: 1, gathering: 2 }, xp: { gathering: 30 }, quota: {} };
+  const of = (v, id) => v.stations.flatMap((s) => s.recipes).find((r) => r.id === id);
+  const v = V.wildsView(wilds, { stations: [], camps: [], nearCamp: null });
+  assert.equal(of(v, 'camp-kit').max, 1); assert.equal(of(v, 'camp-kit').ready, true);
+  assert.match(of(v, 'salve').why, /Short 2 Herbs/);
+  assert.match(of(v, 'roast').why, /fire ring close by/);
+  assert.match(of(v, 'stew').why, /Asks crafting 3/);
+  const atFire = V.wildsView(wilds, { stations: ['fire'], camps: [{ id: 'c', oath: own }], nearCamp: 'c' });
+  assert.equal(of(atFire, 'roast').max, 2);
+  assert.ok(!of(v, 'refine-1'), 'far-off foundry work stays out of the list');
+  for (const r of Object.keys(RECIPES)) assert.ok(RECIPES[r].name);
+});
+test('every food and supply says what it does', () => {
+  for (const [id, m] of Object.entries(MATERIALS)) if (m.kind === 'food' || m.kind === 'supply') assert.ok(V.boonText(id).length > 8, id);
+});
+test('camp parts are offered in building order with the reason they wait', () => {
+  const camp = { camps: [{ id: 'c', kind: 'camp', x: 0, z: 0, oath: own, level: 1, stations: [], parts: [], mine: true, wake: false }], nearCamp: 'c', stations: [], storage: { timber: 4 } };
+  const v = V.campView(camp, { materials: { timber: 3, stone: 2 } }, { x: 3, z: 4 });
+  const part = (id) => v.camps[0].parts.find((p) => p.id === id);
+  assert.match(part('fire').why, /Short 1 Stone/); assert.match(part('rack').why, /First raise: Fire Ring/);
+  assert.equal(v.camps[0].distance, 5); assert.equal(v.storage.used, 4); assert.equal(v.storage.open, true);
+  assert.equal(V.campView(camp, { materials: { timber: 3, stone: 3 } }).camps[0].parts[0].ready, true);
+});
+test('saga: the tracked quest leads only when followed or when the campaign has no thread', () => {
+  const saga = { act: 2, active: [{ id: 'a', title: 'A Long Debt', realm: kin, step: 0, kind: 'talk', objective: 'Speak with the ferryman', waypoint: { x: 1, z: 2 }, progress: 0, need: 1 }], available: [], done: ['old-road'], choices: { 'old-road': 'spare' }, ending: null, tracked: 'a' };
+  const q = V.sagaObjective(saga), campaign = { id: 'main', chapter: 'The Broken Ward', waypoint: { x: 0, z: 0 } };
+  assert.equal(q.waypoint.label, 'Speak with the ferryman'); assert.equal(q.kind, 'talk');
+  assert.equal(V.leadingObjective(campaign, q, false), campaign);
+  assert.equal(V.leadingObjective(campaign, q, true), q);
+  assert.equal(V.leadingObjective({ id: 'side' }, q, false), q);
+  assert.equal(V.leadingObjective(campaign, null, true), campaign);
+  assert.equal(V.sagaObjective({ ...saga, tracked: null }), null);
+  assert.equal(V.sagaView(saga).done[0].title, 'Old road');
+});
+test('notices speak only of thresholds, never of the first state seen', () => {
+  assert.deepEqual(V.covenantNotices(null, cov(), own), []);
+  assert.deepEqual(V.covenantNotices(cov(), cov({ loyalty: 33 }), own), []);
+  const next = cov({ rank: { id: 'adept', name: 'Adept', index: 5 }, accords: [kin], learned: [lesson], standing: { [own]: 30, [kin]: 26, [opposed]: -30 } });
+  assert.deepEqual(V.covenantNotices(cov(), next, own).map((n) => n.kind).sort(), ['accord', 'learned', 'rank', 'standing', 'standing']);
+});
+test('the prompt names what the hands would do', () => {
+  const node = { k: 'o', id: 'n1', obj: 'node', sub: 'timber', name: 'Windfall Oak', stage: 'full' };
+  assert.deepEqual(V.objectAction(node, {}).send, { t: 'wilds', op: 'gather', id: 'n1' });
+  assert.equal(V.objectAction({ ...node, stage: 'spent' }, {}).idle, true);
+  assert.match(V.objectAction({ ...node, stage: 'spent' }, { wilds: { materials: { 'seed-bundle': 1 } } }).label, /Replant/);
+  assert.equal(V.objectAction({ k: 'o', id: 'c', obj: 'camp', name: 'Camp' }, { camp: { camps: [{ id: 'c' }] } }).open, 'camp');
+});
+test('no em dashes in anything these screens say', () => {
+  const v = JSON.stringify([V.covenantView(cov({ suspicion: 60 }), own), V.wildsView({ materials: { timber: 1 }, skills: {}, xp: {}, quota: { [own]: { taken: 9, limit: 8 } } }, { stations: [], camps: [] }), V.RELATION_WORDS, V.STATIONS]);
+  assert.ok(!v.includes('\u2014'));
+});

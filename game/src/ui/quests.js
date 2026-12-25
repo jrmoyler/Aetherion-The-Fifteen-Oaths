@@ -25,7 +25,7 @@ export function createQuests(ui) {
   const controls = h('details', { class: 'ae-journal__controls' }, h('summary', null, 'Controls'),
     h('p', null, ui.touchMode
       ? 'Move with the left stick and drag the world to look. Target selects an enemy. Hold Attack for repeated strikes. Tap Dodge to evade. When an interaction appears, tap its prompt.'
-      : 'WASD moves, Shift sprints and dragging with the right mouse button turns the camera. Tab targets, 1 attacks, 2–5 cast techniques, R casts your ultimate, C dodges and F interacts. On a controller, use the sticks to move and look, R3 to target, X to attack, B to dodge and D-pad right to interact.'));
+      : 'WASD moves, Shift sprints and dragging with the right mouse button turns the camera. Tab targets, 1 attacks, 2–5 cast techniques, R casts your ultimate, C dodges and F interacts. O opens your covenant, L your craft and H your camps. On a controller, use the sticks to move and look, R3 to target, X to attack, B to dodge and D-pad right to interact.'));
   const record = h('section', { class: 'ae-witness-record', hidden: true });
   const journalTasks = h('div');
   const journal = h('div', { class: 'ae-window ae-panel ae-journal', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Story journal' },
@@ -102,7 +102,7 @@ export function createQuests(ui) {
   }
 
   return {
-    el, journal, refresh,
+    el, journal, refresh, journalTasks, journalBody: journalTasks.parentElement,
     upsert(q) {
       if (!q?.id) return;
       const prev = gs.quests.get(q.id);
