@@ -35,9 +35,9 @@ export function createCovenantScreen(ui) {
 
   function technique(t) {
     const asking = forgetting === t.id;
-    return h('li', { class: 'ae-ow-line' }, h('span', { class: 'ae-ow-tile is-technique', html: abilityIcon(ABILITY_BY_ID[t.id]) }),
+    return h('li', { class: 'ae-ow-line ae-ow-learned' }, h('span', { class: 'ae-ow-tile is-technique', html: abilityIcon(ABILITY_BY_ID[t.id]) }),
       h('span', { class: 'tx' }, h('strong', null, t.name), h('small', null, asking ? 'You will have to be taught it again.' : `${t.element}, from ${t.realm}${t.ultimate ? ' · Ultimate' : ''}`)),
-      asking ? h('span', { class: 'ae-ow-pair' }, act(ui, `forget-yes-${t.id}`, 'Forget it', () => { forgetting = null; ctx.net?.send?.({ t: 'covenant', op: 'forget', id: t.id }); }, { cls: 'is-danger' }), act(ui, `forget-${t.id}`, 'Keep', () => { forgetting = null; draw(true); }))
+      asking ? h('span', { class: 'ae-ow-pair' }, act(ui, `forget-yes-${t.id}`, 'Forget it', () => { forgetting = null; ctx.net?.send?.({ t: 'covenant', op: 'forget', id: t.id }); draw(true); }, { cls: 'is-danger' }), act(ui, `forget-${t.id}`, 'Keep', () => { forgetting = null; draw(true); }))
         : act(ui, `forget-${t.id}`, 'Forget', () => { forgetting = t.id; draw(true); }));
   }
 

@@ -35,6 +35,9 @@
 .ae-ow-head { display: grid; gap: 4px; margin-bottom: 16px; }
 
 .ae-ow-tile { flex: none; display: block; line-height: 0; }
+.ae-ow-learned { flex-wrap: wrap; }
+.ae-ow-learned .tx { flex: 1 1 calc(100% - 60px); }
+.ae-ow-learned > :last-child { margin-left: 52px; }
 .ae-ow-tile.is-technique { width: 40px; height: 40px; }
 .ae-ow-tile > * { border-radius: 2px; box-shadow: 0 0 0 1px var(--rule-faint); }
 

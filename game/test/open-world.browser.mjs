@@ -1,7 +1,7 @@
 /** The open world's natural path through the real interface: gather, craft, pitch, light, rest, hunt, dress, cook, eat, learn, cast;
  * and one arc of the saga from the first request to its first decision.
  * Run one piece at a time (each is about a minute in a software browser):
- *   node game/test/open-world.browser.mjs gather|camp|hunt|lesson|saga|choice
+ *   node game/test/open-world.browser.mjs gather|camp|hunt|lesson|saga|tale|choice
  * Optional: PLAYWRIGHT_CHROMIUM_EXECUTABLE, AETHERION_BASE (a running client), AETHERION_CAPTURES (directory).
  * Travel between places is skipped by where the traveller stands when the piece begins; everything done there is real input.
  */
@@ -13,9 +13,10 @@ import { createServer } from 'vite';
 import { createSim } from '../../shared/sim/index.js';
 import { groundRefusal } from '../../shared/sim/camp.js';
 import { learnRequirements } from '../../shared/covenant.js';
+import { WILDLIFE } from '../../shared/creatures.js';
 import { ABILITIES_BY_OATH } from '../../shared/abilities.js';
 
-const piece = process.argv[2] ?? 'gather', tale = piece === 'saga' || piece === 'choice', oath = tale ? 'oath-02' : 'oath-07', name = 'Rowan', cls = 'ninja', captures = process.env.AETHERION_CAPTURES;
+const piece = process.argv[2] ?? 'gather', tale = ['saga', 'tale', 'choice'].includes(piece), oath = tale ? 'oath-02' : 'oath-07', name = 'Rowan', cls = 'ninja', captures = process.env.AETHERION_CAPTURES;
 const root = fileURLToPath(new URL('../', import.meta.url));
 
 /** The same world the browser will build, to know where things stand and to write the save a piece starts from. */
@@ -73,9 +74,10 @@ async function work(id, times) {
     }
   }
 }
+const game = WILDLIFE.map((c) => c.name);
 /** Close on the nearest creature and use the techniques on the bar. */
-async function strike() {
-  const t = await page.evaluate(() => { const c = window.__aetherion, p = c.actors.player.position; let b = null, bd = 70; c.ui.state.forEachEntity((a) => { if (a.kind !== 'mob' || a.dead || a.alive === false || !a.position) return; const d = Math.hypot(a.position.x - p.x, a.position.z - p.z); if (d < bd) { bd = d; b = { x: a.position.x, z: a.position.z }; } }); return b; });
+async function strike(spare = []) {
+  const t = await page.evaluate((spare) => { const c = window.__aetherion, p = c.actors.player.position; let b = null, bd = 70; c.ui.state.forEachEntity((a) => { if (a.kind !== 'mob' || a.dead || a.alive === false || !a.position || spare.includes(a.name)) return; const d = Math.hypot(a.position.x - p.x, a.position.z - p.z); if (d < bd) { bd = d; b = { x: a.position.x, z: a.position.z }; } }); return b; }, spare);
   if (!t) return page.waitForTimeout(800);
   await walkTo(t.x, t.z, 7).catch(() => {});
   await page.keyboard.press('Tab', { delay: 60 });
@@ -92,7 +94,11 @@ async function step(id) {
     await until(({ id, step, key }) => new RegExp(`"${id}":\\{"step":${step}\\b`).test(localStorage.getItem(`aeth.save.${localStorage.getItem(key)}`)), { id, step: q.step, key: `aeth.tok.offline.local.${name}|${oath}|${cls}` }, 120_000);
     await enter({ x: q.waypoint.x + 9, z: q.waypoint.z + 4 });
   }
-  if (q.kind === 'kill') { const moved = async () => (await saga()).active.find((k) => k.id === id)?.step !== q.step; for (let i = 0; i < 60 && !(await moved()); i++) await strike(); return true; }
+  if (q.kind === 'kill') { // the count, or the last of them, moves the tale on
+    const moved = async () => { const k = (await saga()).active.find((t) => t.id === id); return k?.step !== q.step || k.progress > q.progress; };
+    for (let i = 0; i < 60 && !(await moved()); i++) await strike(game);
+    assert.ok(await moved(), 'a kill counts toward the tale'); return true;
+  }
   await walkTo(q.waypoint.x, q.waypoint.z, 2.6).catch(() => {});
   if (q.kind === 'choose') return true;
   if (q.kind === 'talk') { // the world holds its breath while a window is open: hear them out, then look at the tale
@@ -179,8 +185,9 @@ const pieces = {
     await until((id) => window.__aetherion.net.you.loadout.includes(id), learned[0]); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
     const mp = (await you()).mp; await page.keyboard.press('Digit2', { delay: 120 }); await until((mp) => window.__aetherion.net.you.mp < mp || Object.keys(window.__aetherion.net.you.cds ?? {}).length > 0, mp);
     await shot('14-cast'); await page.keyboard.press('KeyO'); await windowOpen('covenant'); await shot('15-covenant');
-    await key(`forget-${learned[0]}`).click(); await key(`forget-yes-${learned[0]}`).click(); await until(() => !window.__aetherion.net.you.covenant.learned.length);
-    assert.ok(!(await you()).loadout.includes(learned[0]), 'a forgotten technique leaves its slot');
+    // Freshly cast, it cannot be let go yet: the window must say why, and offer the choice again.
+    await key(`forget-${learned[0]}`).click(); await key(`forget-yes-${learned[0]}`).click();
+    await page.locator('.ae-ow--covenant .ae-ow__said', { hasText: 'Let go of a technique at rest' }).waitFor(); await key(`forget-${learned[0]}`).waitFor();
   },
   async saga() {
     const { save } = prepare((_, p) => { p.lvl = 18; }); await open(save);
@@ -189,8 +196,14 @@ const pieces = {
     await shot('16-journal'); await take.click(); await until(() => window.__aetherion.net.you.saga.active.some((q) => q.id === 'rime-1'));
     await inJournal('follow-rime-1').click(); await page.locator('.ae-saga__tale.is-led').waitFor(); await shot('17-journal-following'); await page.keyboard.press('Escape');
     assert.match(await page.locator('.ae-story-objective, .ae-quests').first().textContent(), /./);
+    for (let i = 0; i < 2; i++) await step('rime-1'); // asked, and searched
+    await until(() => { const q = window.__aetherion.net.you.saga.active.find((k) => k.id === 'rime-1'); return q.kind === 'kill' && q.waypoint; }); await shot('18-tale-hunt');
+  },
+  async tale() { // the same tale from its last wolf to its last word
+    const { save } = prepare((_, p) => { p.lvl = 4; p.saga.active.set('rime-1', { step: 2, n: 5, got: {} }); p.saga.tracked = 'rime-1'; }); await open(save);
+    await until(() => window.__aetherion.net.you.saga?.active?.[0]?.waypoint);
     while (await step('rime-1')) if (!(await saga()).active.some((q) => q.id === 'rime-1')) break;
-    assert.ok((await saga()).done.includes('rime-1')); await shot('18-tale-told');
+    await until(() => window.__aetherion.net.you.saga.done.includes('rime-1')); await shot('18-tale-told');
   },
   async choice() {
     const { save } = prepare((_, p) => { p.lvl = 18; p.saga.done.add('rime-1'); }); await open(save);
