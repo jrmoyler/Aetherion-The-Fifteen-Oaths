@@ -2,6 +2,7 @@
 // Functions take the simulation instance `S` (see index.js) as their first argument.
 import { ABILITY_BY_ID } from '../abilities.js';
 import { CATALYSTS, MUTATIONS } from '../matrix.js';
+import { elementOf } from '../ability-elements.js'; // ultimates
 import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
@@ -487,7 +488,7 @@ export function areaDamage(S, src, it, x, z, r) {
  */
 export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   const shape = ab.shape;
-  const el = ab.element ?? c.element;
+  const el = elementOf(ab, c); // ultimates: one resolver for element (shared/ability-elements.js)
   const base = ab.damage;
   let d = dir;
   if (target && target !== c) {
