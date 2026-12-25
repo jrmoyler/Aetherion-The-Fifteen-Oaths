@@ -10,8 +10,8 @@ import { CREATURES } from '@shared/creatures.js';
 import { prefs } from './prefs.js';
 import { routedWaypoint, trackedObjective } from './questNavigation.js';
 
-const TILE_PX = 128;
-const TILE_MPP = 4;
+const TILE_PX = 256;
+const TILE_MPP = 2;
 const TILE_M = TILE_PX * TILE_MPP;
 const ZOOMS = [1.1, 1.8, 3, 5]; // metres per CSS pixel
 const ROLE = Object.fromEntries(CREATURES.map((c) => [c.name, c.role]));
@@ -70,9 +70,9 @@ export function createMinimap(ui) {
   let cw = 0, chh = 0, dpr = 1;
   function resize() {
     const r = view.getBoundingClientRect();
-    dpr = Math.min(2, devicePixelRatio || 1);
-    cw = Math.max(1, Math.round(r.width)); chh = Math.max(1, Math.round(r.height));
-    canvas.width = cw * dpr; canvas.height = chh * dpr;
+    dpr = Math.min(3, devicePixelRatio || 1);
+    cw = Math.max(1, r.width); chh = Math.max(1, r.height);
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(chh * dpr);
   }
   const g = canvas.getContext('2d');
 

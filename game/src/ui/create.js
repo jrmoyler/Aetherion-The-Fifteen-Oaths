@@ -156,7 +156,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
         <div class="ae-dossier__emblem">${emblemSVG(o.id, { ring: true })}</div>
         <div><div class="kicker">Oath ${pad2(o.index)} of XV</div><h2>${esc(o.name)}</h2><div class="elem">${esc(o.elementLabel)}</div></div>
       </div>
-      <div class="ae-dossier__landscape" role="img" aria-label="${esc(o.name)} sanctuary" style="background-position:${((o.index - 1) % 3) * 50}% ${Math.floor((o.index - 1) / 3) * 25}%"></div>
+      <div class="ae-dossier__landscape" role="img" aria-label="${esc(o.name)} sanctuary" style="background-image:url('${new URL(`./ui/realm/${pad2(o.index)}.webp`, document.baseURI).href}')"></div>
       <dl class="ae-facts">
         <div><dt>Realm</dt><dd>${esc(biomeLabel(o.biome))}</dd></div>
       </dl>
