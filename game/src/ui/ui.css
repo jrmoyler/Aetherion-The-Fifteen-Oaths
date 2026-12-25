@@ -272,7 +272,7 @@
 .ae-buff.is-debuff { color: #f08a7a; border-color: rgba(224, 84, 90, .7); }
 .ae-buff span { position: absolute; left: 0; right: 0; bottom: -14px; text-align: center; font: 600 10px var(--sans); color: var(--text); text-shadow: 0 1px 2px #000; }
 
-.ae-compass { position: absolute; left: 50%; top: calc(var(--gut) + var(--sat)); width: min(440px, 36vw); height: 30px; transform: translateX(-50%); overflow: hidden;
+.ae-compass { position: absolute; left: 50%; top: calc(var(--gut) + var(--sat)); width: min(440px, 36vw); height: 30px; transform: translateX(-50%); transform: translateX(round(-50%, 1px)); overflow: hidden;
   border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule); background: linear-gradient(90deg, transparent, rgba(var(--slate), .75) 18%, rgba(var(--slate), .75) 82%, transparent);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
 .ae-compass__strip { position: absolute; top: 0; left: 50%; height: 100%; will-change: transform; }
@@ -282,7 +282,7 @@
 .ae-compass__tick.card.n { color: var(--gold-2); }
 .ae-compass__tick.poi { color: var(--accent); }
 .ae-compass__needle { position: absolute; left: 50%; top: -1px; width: 9px; height: 9px; background: var(--gold); transform: translateX(-50%) rotate(45deg); }
-.ae-region-chip { position: absolute; left: 50%; top: calc(var(--gut) + var(--sat) + 34px); transform: translateX(-50%); padding: 2px 26px; font-variant: small-caps; letter-spacing: .22em; font-size: 14px; color: #e4dccb; text-shadow: 0 1px 3px #000; white-space: nowrap; background: radial-gradient(ellipse at center, rgba(var(--slate), .7), rgba(var(--slate), 0) 72%); }
+.ae-region-chip { position: absolute; left: 50%; top: calc(var(--gut) + var(--sat) + 34px); transform: translateX(-50%); transform: translateX(round(-50%, 1px)); padding: 2px 26px; font-variant: small-caps; letter-spacing: .22em; font-size: 14px; color: #e4dccb; text-shadow: 0 1px 3px #000; white-space: nowrap; background: radial-gradient(ellipse at center, rgba(var(--slate), .7), rgba(var(--slate), 0) 72%); }
 
 .ae-banner { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 25; width: min(720px, 92vw); }
 .ae-banner__em { width: 74px; height: 74px; margin: 0 auto 10px; color: var(--accent); filter: drop-shadow(0 0 16px rgba(var(--accent-rgb), .5)); }
@@ -329,7 +329,7 @@
 .ae-quests.is-collapsed .ae-quest { display: none; }
 
 /* hotbar */
-.ae-actionbar { position: absolute; left: 50%; bottom: calc(14px + var(--sab)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ae-actionbar { position: absolute; left: 50%; bottom: calc(14px + var(--sab)); transform: translateX(-50%); transform: translateX(round(-50%, 1px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .ae-actionbar.ae-panel { padding: 7px 7px 5px; gap: 6px; }
 .ae-hotbar { display: flex; gap: 6px; }
 .ae-hotbar .ae-slot { width: 58px; }
@@ -338,7 +338,7 @@
 .ae-xpbar .ae-bar { height: 8px; margin: 0; }
 .ae-xpbar .ae-bar__txt { display: none; }
 .ae-xpbar__lbl { display: flex; justify-content: space-between; font: 600 10px var(--sans); color: var(--text-2); letter-spacing: .06em; margin-top: 3px; }
-.ae-castbar { position: absolute; left: 50%; bottom: calc(132px + var(--sab)); transform: translateX(-50%); width: 320px; text-align: center; }
+.ae-castbar { position: absolute; left: 50%; bottom: calc(132px + var(--sab)); transform: translateX(-50%); transform: translateX(round(-50%, 1px)); width: 320px; text-align: center; }
 .ae-castbar .ae-bar { height: 14px; }
 .ae-castbar__lbl { font-variant: small-caps; letter-spacing: .16em; font-size: 15px; color: #f1ead8; text-shadow: 0 1px 4px #000; margin-bottom: 2px; }
 
@@ -370,7 +370,7 @@
 .ae-chat__input input::placeholder { color: var(--muted); font-style: italic; }
 
 /* toasts */
-.ae-toasts { position: absolute; left: 50%; top: calc(var(--sat) + 80px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 30; pointer-events: none; }
+.ae-toasts { position: absolute; left: 50%; top: calc(var(--sat) + 80px); transform: translateX(-50%); transform: translateX(round(-50%, 1px)); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 30; pointer-events: none; }
 .ae-toast { display: flex; align-items: center; gap: 10px; padding: 8px 18px; min-width: 220px; max-width: min(560px, 90vw); justify-content: center; text-align: center;
   background: linear-gradient(90deg, transparent, rgba(var(--slate), .92) 14%, rgba(var(--slate), .92) 86%, transparent); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
   font-size: 16px; letter-spacing: .03em; color: #efe8d8; text-shadow: 0 1px 3px #000; }
@@ -404,7 +404,7 @@
 .ae-loot .q { margin-left: auto; font: 600 12px var(--sans); color: var(--text-2); }
 
 /* windows (map, character, settings, dialogue) */
-.ae-window { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 47; display: flex; flex-direction: column; max-width: calc(100vw - 32px - var(--sal) - var(--sar)); max-height: calc(100vh - 32px - var(--sat) - var(--sab)); max-height: calc(100dvh - 32px - var(--sat) - var(--sab)); }
+.ae-window { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); transform: translate(round(-50%, 1px), round(-50%, 1px)); z-index: 47; display: flex; flex-direction: column; max-width: calc(100vw - 32px - var(--sal) - var(--sar)); max-height: calc(100vh - 32px - var(--sat) - var(--sab)); max-height: calc(100dvh - 32px - var(--sat) - var(--sab)); }
 .ae-window__body { flex: 1; min-height: 0; }
 .ae-scrim { position: absolute; inset: 0; background: rgba(4, 6, 9, .55); z-index: 46; pointer-events: auto; }
 
@@ -651,7 +651,7 @@
 .ae-guide__body strong { color:var(--text); }
 .ae-guide__body p { margin:7px 0; color:var(--text-2); }
 .ae-guide__progress { color:var(--gold); font-size:11px; }
-.ae-interact { position:absolute; left:50%; transform:translateX(-50%); bottom:190px; max-width:min(420px,80vw); padding:12px 20px; color:#fff1ce; background:rgba(var(--slate),.94); border:1px solid var(--gold); pointer-events:auto; cursor:pointer; font:14px/1.4 var(--sans); }
+.ae-interact { position:absolute; left:50%; transform: translateX(-50%); transform: translateX(round(-50%, 1px)); bottom:190px; max-width:min(420px,80vw); padding:12px 20px; color:#fff1ce; background:rgba(var(--slate),.94); border:1px solid var(--gold); pointer-events:auto; cursor:pointer; font:14px/1.4 var(--sans); }
 .ae-guide [hidden], .ae-interact[hidden] { display:none !important; }
 .ae-char__tabs { display:flex; gap:8px; padding:10px 14px; border-bottom:1px solid var(--rule); flex-shrink:0; }
 .ae-char__tabs [aria-pressed="true"] { border-color:var(--gold); color:var(--gold); }
@@ -755,13 +755,21 @@
 @media (pointer:coarse) { #ui .ae-chat__open,#ui .ae-guide__head { min-height:44px; } }
 
 /* Dedicated painted atlas tiles occupy the full ability face, with key/mana overlays. */
-#ui .ae-slot .glyph { width:100%; height:100%; filter:none; overflow:hidden; border-radius:4px; }
+#ui .ae-slot .glyph { width:100%; height:100%; filter:none; overflow:hidden; border-radius:4px; display:grid; place-items:start center; justify-content:center; container-type:size; }
+/* A tall button crops its picture instead of stretching it, and never past the picture's own pixels. */
+#ui .ae-slot .glyph > .ae-painted-icon { width:min(max(100cqw,100cqh),92px)!important; height:min(max(100cqw,100cqh),92px)!important; }
+/* A captioned square button shows its whole picture above the caption instead of losing the lower third behind it. */
+@container (min-aspect-ratio: 4/5) { #ui .ae-slot:has(> .ae-touch-label) .glyph > .ae-painted-icon { width:62cqh!important; height:62cqh!important; -webkit-mask:linear-gradient(90deg,transparent,#000 14% 86%,transparent); mask:linear-gradient(90deg,transparent,#000 14% 86%,transparent); } }
+/* The player's own face fills the ring. */
+#ui .ae-unit--player .ae-portrait > .ae-painted-icon { position:absolute; inset:2px; width:calc(100% - 4px)!important; height:calc(100% - 4px)!important; transform:translateY(10%) scale(1.28); clip-path:circle(39% at 50% 42%); }
+#ui .ae-minimap__btns .ae-utility-icon { width:20px!important; height:20px!important; margin:-3px; }
 #ui .ae-painted-icon { min-width:0; min-height:0; border-radius:inherit; }
 #ui .ae-slot .key, #ui .ae-slot .mana { z-index:2; text-shadow:0 1px 3px #000,0 0 4px #000; }
 #ui .ae-slot .key { background:rgba(5,8,14,.8); padding:1px 3px; border-radius:2px; }
+#ui .ae-slot .mana { background:rgba(5,8,14,.72); padding:0 3px; border-radius:2px; }
 
 /* Playable command layer — named actions, uninterrupted world sightline. */
-.ae-command-dock { position:absolute; bottom:calc(10px + var(--sab)); left:50%; transform:translateX(-50%); display:flex; gap:4px; padding:3px; pointer-events:auto; background:rgba(10,16,24,.94); border:1px solid var(--rule); border-radius:5px; }
+.ae-command-dock { position:absolute; bottom:calc(10px + var(--sab)); left:50%; transform: translateX(-50%); transform: translateX(round(-50%, 1px)); display:flex; gap:4px; padding:3px; pointer-events:auto; background:rgba(10,16,24,.94); border:1px solid var(--rule); border-radius:5px; }
 .ae-command { display:flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:0 12px; color:var(--text-2); font:12px var(--sans); border:0; border-radius:3px; background:transparent; cursor:pointer; white-space:nowrap; }
 .ae-command:hover,.ae-command:focus-visible { background:rgba(201,168,102,.12); color:var(--text); }
 .ae-command:focus-visible,.ae-guide__reset:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }

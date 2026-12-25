@@ -2,13 +2,15 @@
 """Cut the covenant screen's backdrops out of the realm paintings (references 099-113).
 
 Each cut leaves out the study insets and the page furniture, paints the scale figure back into the floor from the
-stones beside it, and is softened the way a lens would soften it behind a hero in focus.
-Run from the repository root: python3 tools/art/realm_backdrops.py
+stones beside it, and is kept at the painting's own size: the screens that want a soft
+backdrop soften it themselves.
+Run from the repository root: python3 tools/art/realm_backdrops.py [ROOT holding assets/references]
 """
-import json
+import json, sys
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
+SOURCE = sys.argv[1] if len(sys.argv) > 1 else '.'
 U = 2.4          # the boxes below were read off a 640px-wide strip of the lower page
 TOP = 640
 CUTS = {         # oath: (reference, painting box, boxes to paint out)
@@ -22,7 +24,7 @@ CUTS = {         # oath: (reference, painting box, boxes to paint out)
 }
 floors = {}
 for oath, (ref, box, figures) in sorted(CUTS.items()):
-    page = np.asarray(Image.open(f'assets/references/reference-{ref:03d}/original.png').convert('RGB'), np.float32).copy()
+    page = np.asarray(Image.open(f'{SOURCE}/assets/references/reference-{ref:03d}/original.png').convert('RGB'), np.float32).copy()
     for a, b, c, d in figures:
         a, c = int(a * U), int(c * U); b, d = int(b * U) + TOP, int(d * U) + TOP; w = c - a
         t = np.linspace(0, 1, w)[None, :, None]
@@ -30,8 +32,7 @@ for oath, (ref, box, figures) in sorted(CUTS.items()):
         page[b:d, a:c] = right if left is None else left * (1 - t) + right * t
     x0, y0, x1, y1 = [int(v * U) for v in box]
     cut = Image.fromarray(page[y0 + TOP:y1 + TOP, x0:x1].astype(np.uint8))
-    cut = cut.resize((1024, round(1024 * cut.height / cut.width)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.7))
-    cut.save(f'game/public/ui/realm/{oath:02d}.webp', quality=74, method=6)
-    floor = np.asarray(cut, np.float32)[-24:, 300:724].reshape(-1, 3).mean(0)
+    cut.save(f'game/public/ui/realm/{oath:02d}.webp', quality=84, method=6)
+    floor = np.asarray(cut, np.float32)[-26:, cut.width * 3 // 10:cut.width * 7 // 10].reshape(-1, 3).mean(0)
     floors[f'oath-{oath:02d}'] = '#%02x%02x%02x' % tuple(int(v) for v in floor)
 print(json.dumps(floors))

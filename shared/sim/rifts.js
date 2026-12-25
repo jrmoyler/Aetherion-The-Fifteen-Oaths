@@ -15,7 +15,7 @@ import { campaignFinished } from './campaign.js';
 //   riftFail  {id, reason:'timeout'|'defeat'|'fled', xp, shards}         private, every participant
 //   riftClose {id, reason:'clear'|'fail'|'expired'}                      global (remove the marker)
 import { CREATURES } from '../creatures.js';
-import { OATHS, xpForLevel } from '../oaths.js';
+import { OATHS, xpForLevel, wildXp } from '../oaths.js';
 import { createMob, engage } from './mobs.js';
 import { makeGear } from './items.js';
 import { landOk, SAFE_RADIUS } from './world.js';
@@ -37,6 +37,9 @@ export const RIFT = {
   absentMs: 8000, // nobody alive inside the arena for this long: the rift collapses
   playerGap: 150, // no new rift for a player with one already within this distance
 };
+
+/** One pair of hands closes a tear in the same time as three: fewer creatures at once, and thinner ones the higher the tier. */
+export const loneHp = (tier) => clamp(1.1 - 0.07 * tier, 0.42, 1);
 
 export const riftTier = (lvl) => clamp(1 + Math.floor((lvl - 1) / 3), 1, 10);
 
@@ -138,13 +141,13 @@ function participantsIn(S, r, radius) {
   return out;
 }
 
-function waveRoster(r, wave, extra) {
+function waveRoster(r, wave, extra, alone) {
   const roster = CREATURES.filter((c) => c.oath === r.oath);
   const common = roster.find((c) => c.role === 'common'), vet = roster.find((c) => c.role === 'veteran') ?? common;
   const elite = roster.find((c) => c.role === 'elite') ?? vet;
   const n = r.tier >= 3 ? 1 : 0;
   if (wave === 1) return Array.from({ length: 2 + n + extra }, () => ({ def: common }));
-  if (wave === 2) return [...Array.from({ length: 1 + n + extra }, () => ({ def: common })), ...Array.from({ length: 1 + (r.tier >= 5 ? 1 : 0) }, () => ({ def: vet }))];
+  if (wave === 2) return [...Array.from({ length: 1 + (alone ? 0 : n) + extra }, () => ({ def: common })), ...Array.from({ length: 1 + (r.tier >= 5 && !alone ? 1 : 0) }, () => ({ def: vet }))];
   return [...(r.tier >= 2 ? [{ def: vet }] : []), ...(extra > 1 ? [{ def: common }] : []), { def: elite, warden: true }];
 }
 
@@ -153,7 +156,7 @@ function spawnMob(S, r, spec, idx, count, targets) {
   const a = (idx / Math.max(1, count)) * Math.PI * 2 + rng() * 0.5;
   const d = 9 + rng() * 4;
   const x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d;
-  const hpScale = clamp(0.55 + 0.08 * r.tier, 0.55, 1.25) * (0.85 + 0.12 * r.wave);
+  const hpScale = clamp(0.55 + 0.08 * r.tier, 0.55, 1.25) * (0.85 + 0.12 * r.wave) * (r.participants.size > 1 ? 1 : loneHp(r.tier));
   const lvl = clamp(r.level + (spec.warden ? 1 : 0), 1, 30);
   const m = createMob(S, spec.def.id, x, z, lvl, {
     hpMul: hpScale * (spec.warden ? 0.6 + 0.04 * r.tier : 1),
@@ -172,7 +175,7 @@ function spawnWave(S, r) {
   r.nextWaveAt = 0;
   const targets = participantsIn(S, r, RIFT.arena);
   const extra = clamp(r.participants.size - 1, 0, 2);
-  const specs = waveRoster(r, r.wave, extra);
+  const specs = waveRoster(r, r.wave, extra, r.participants.size < 2);
   r.mobs = specs.map((spec, i) => spawnMob(S, r, spec, i, specs.length, targets));
   r.waveTotal = r.mobs.length;
   S.ev({ type: 'riftWave', id: r.id, wave: r.wave, waves: RIFT.waves, count: r.mobs.length }, r.x, r.z);
@@ -210,7 +213,7 @@ function clearRift(S, r) {
     const mb = masteryBonuses(p.mastery);
     const first = !p.riftClears;
     const shards = Math.round((4 + 2 * r.tier) * (1 + mb.shardPct)) + (first ? 4 : 0);
-    const xp = Math.round(xpForLevel(p.lvl) * (0.22 + 0.012 * r.tier));
+    const xp = Math.round(xpForLevel(p.lvl) * wildXp(p.lvl) * (0.22 + 0.012 * r.tier));
     const gold = 10 + r.tier * 6;
     const items = [];
     const count = rng() < 0.45 ? 2 : 1;
@@ -233,7 +236,7 @@ function clearRift(S, r) {
 function failRift(S, r, reason) {
   S.flushEvents();
   for (const p of participantsLive(S, r)) {
-    const shards = 1, xp = Math.round(xpForLevel(p.lvl) * 0.03);
+    const shards = 1, xp = Math.round(xpForLevel(p.lvl) * wildXp(p.lvl) * 0.03);
     p.mastery.shards += shards;
     S.giveXp(p, xp);
     S.evTo(p, { type: 'riftFail', id: r.id, reason, xp, shards });

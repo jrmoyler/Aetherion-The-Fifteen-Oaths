@@ -203,6 +203,12 @@ export const CLASSES = {
 
 export const MAX_LEVEL = 30;
 export const xpForLevel = (lvl) => Math.round(80 * Math.pow(lvl, 1.55));
+/**
+ * What the wilds teach (creatures, camps, heralds, rifts) as a share of their full worth. Full through the opening levels,
+ * then easing down to WILD_XP by level 15, so that the story, not the road between its pages, carries a hero to the last level.
+ */
+export const WILD_XP = 0.3;
+export const wildXp = (lvl) => Math.max(WILD_XP, Math.min(1, 1 - (lvl - 8) * (1 - WILD_XP) / 7));
 
 /** Nearest oath region for a world position. */
 export function regionAt(x, z) {
