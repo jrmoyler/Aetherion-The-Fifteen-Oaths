@@ -1,9 +1,11 @@
-# MEMORY — Aetherion: The Fifteen Oaths (MMO build)
+# MEMORY — Aetherion: The Fifteen Oaths
 
-Project memory for anyone (human or agent) continuing this work. It records what exists, why it is shaped this way, how it was built, and what is still weak. Read this before changing anything under `game/`, `server/`, `shared/` or `tools/blender/`.
+Project memory for anyone (human or agent) continuing this work. It records what exists, why it is shaped this way, how it was built, and what is still weak. Read this before changing anything under `game/`, `server/`, `shared/` or `tools/blender/`. The sections run oldest to newest: where an early section and a late one disagree, the late one is the present state. This top part was rewritten on 25 Dec 2026.
 
 ## What this is
-A browser MMORPG of the Aetherion canon: one continent, fifteen Oath realms, two disciplines (Ninja / Sorcerer) per Oath, 100 canon castables, an authoritative multiplayer server, and an offline mode that runs the same simulation in the browser. It runs on desktop, mobile (touch controls) and as an installable PWA. Engine: **Babylon.js 9.31**, motion/UI timing: **anime.js 4.5**, assets: **Blender 5.2 (bpy) scripts**. No downloaded art: meshes, textures, sounds and icons are produced by code, **except the 30 playable heroes**, whose meshes and textures were generated from their turnaround sheets with AI image-to-3D models (see *Finished heroes*).
+A browser action RPG of the Aetherion canon, played alone or in a small shared world of one to eight: one continent, fifteen Oath realms, two disciplines (Ninja / Sorcerer) per Oath, 279 castables (the Ability Matrix), an authoritative server, and an offline mode that runs the same simulation in a browser worker. Story mode is offline and pauses when a window is open; Host and Join need the server in `server/`. It runs on desktop (keyboard and mouse, or a controller), on phones and tablets (touch), and installs as a PWA. Engine: **Three.js** (`game/src/three/`, `game/src/actors/controller.js`); the Babylon.js client it replaced still sits, unused, in `game/src/{world,render,vfx,architecture,materials}` and most of `game/src/actors/` - do not edit or import it. Motion/UI timing: **anime.js**; assets: **Blender (bpy) scripts**. No downloaded art: meshes, textures, sounds and icons are produced by code, **except the 30 playable heroes**, whose meshes and textures were generated from their turnaround sheets with AI image-to-3D models (see *Finished heroes*).
+
+What a player does, in order: Begin Story, choose an Oath and a discipline, fight the opening incident, follow the campaign into the saga (253 quests, kept choices, three endings), seal Fracture Rifts for gear and Weave Shards, spend shards in Oath Mastery, learn other clans' techniques under the Covenant, gather, cook, craft and camp, answer world events (surges, meteor showers, Heralds), and chase personal bests in Records. Every window is reachable from the Menu (`Esc`, pad Start, the touch Menu button); every key can be rebound in Settings. `docs/upgrades/CONNECT_AND_PLAY.md` is the audit of what connects to what and the record of the pass that fixed it.
 
 ## Run it
 ```
@@ -11,9 +13,12 @@ npm run mmo:install         # game + server deps
 npm run mmo:dev             # Vite client on :5173 (proxies /ws to :8787)
 npm run mmo:server          # authoritative server on :8787, serves game/dist
 npm run mmo:start           # build client, then serve everything on :8787
-npm run mmo:test            # simulation + server tests (21)
+npm run mmo:test            # simulation + server tests (267)
+npm test                    # repository tests (300)
+npm --prefix game run test:release   # after a build: bundle budgets (the title must stay under 3.2 MB)
 ```
-URL params: `?oath=oath-04&cls=ninja&name=X` (skip character creation), `?offline=1`, `?server=wss://host/ws`, `?q=low|medium|high|ultra`, `?spawn=x,z` (offline only), `?time=18.5`.
+URL params: `?oath=oath-04&cls=ninja&name=X` (skip character creation), `?offline=1`, `?server=wss://host/ws`, `?q=low|medium|high|ultra`, `?spawn=x,z` (offline only), `?time=18.5`. `?cinematic=0&nointro=1` skip the opening camera, `?dev=1` (or F3 in game) shows the frame-time overlay.
+Client unit tests: `node --test $(find game/src/ui game/test game/tests -name '*.test.*')` (143). Browser walks: `game/test/*.browser.mjs`, `game/qa/connect-flows.browser.mjs` (need a build; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` if Playwright's own browser is missing).
 Deploy: `vercel.json` builds the static client (offline realm); run `server/` anywhere Node 22 runs (`server/Dockerfile`, `server/README.md`) for real multiplayer. **Vercel root-directory trap:** the Vercel project (created for the Daybreak/ability-matrix sandbox) has its dashboard *Root Directory* set to `runtime/ability-matrix`, so Vercel runs the install/build commands from the repo-root `vercel.json` inside that folder and serves `outputDirectory` relative to it. Every deployment up to PR #9 errored because `npm ci --prefix game` looked for `runtime/ability-matrix/game/package-lock.json` (`missing_lock_file`). `vercel.json` therefore walks up to the directory holding `game/package.json` and calls `tools/vercel-build.sh`, which builds `game/` and mirrors `game/dist` into `<root directory>/dist`; it works unchanged whether the Root Directory is `.`, `game` or `runtime/ability-matrix`. If the Root Directory is not `.`/`game`, "Include source files outside of the Root Directory" must be on in the dashboard or `game/` is not on disk at build time. Hashed bundles under `/assets/*.js|css` are served immutable; GLB/JSON assets stay `must-revalidate` for the service worker.
 
 ## Map of the code

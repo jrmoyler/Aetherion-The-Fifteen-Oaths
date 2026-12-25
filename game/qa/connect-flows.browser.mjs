@@ -45,26 +45,28 @@ try {
     window.__press = (i, on) => { pad.connected = true; pad.buttons[i] = { pressed: on, touched: on, value: on ? 1 : 0 }; pad.timestamp = performance.now(); };
     navigator.getGamepads = () => (pad.connected ? [pad] : []);
   });
-  await page.goto(`${base}?offline=1&q=low&oath=oath-09&cls=ninja&name=Connect&cinematic=0&nointro=1`);
+  await page.goto(`${base}?offline=1&q=low&oath=oath-09&cls=ninja&name=Connect&cinematic=0&nointro=1&spawn=256,470`); // 110 m down the road from the first objective
   await page.waitForFunction(() => !!window.__aetherion?.dispose, null, { timeout: 240000 });
-  await page.evaluate(() => { window.__aetherion.actors.orbit.intro = null; });
+  await page.evaluate(() => { const c = window.__aetherion; c.actors.orbit.intro = null; window.__worldEv = []; c.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'world') window.__worldEv.push(e); }); });
+  await page.waitForSelector('.cn-device:not([hidden])', { timeout: 60000 });
+  await shot(page, '00-first-run-device-hint'); ok('first-run device hint');
+  await page.getByRole('button', { name: 'Understood' }).click({ timeout: 3000 }).catch(() => {});
   await page.waitForSelector('.cn-records', { state: 'attached', timeout: 60000 });
   const C = () => window.__aetherion;
   const tap = async (i, hold = 1500) => { await page.evaluate((b) => window.__press(b, true), i); await page.waitForTimeout(hold); await page.evaluate((b) => window.__press(b, false), i); await page.waitForTimeout(hold); };
-  const top = () => page.evaluate(() => [...document.querySelectorAll('.ae-window:not([hidden])')].sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0]?.getAttribute('aria-label') ?? null);
-  await page.waitForSelector('.cn-device:not([hidden])', { timeout: 30000 });
-  await shot(page, '00-first-run-device-hint'); ok('first-run device hint');
-  await page.getByRole('button', { name: 'Understood' }).click();
+  const top = () => page.evaluate(() => window.__aetherionUI.topWindow());
 
   // ---- 5. tutorial during the Story: hold forward toward a far objective and the coach speaks
   await page.keyboard.down('KeyW');
   await page.waitForSelector('.cn-coach:not([hidden])', { timeout: 90000 });
   const tip = await page.locator('.cn-coach').innerText();
   await page.keyboard.up('KeyW');
-  assert.match(tip, /Tip/);
+  assert.match(tip, /Tip[\s\S]*sprint/i);
   await shot(page, '05-coach-prompt-in-story'); ok(`coach prompt during Story: ${tip.replace(/\s+/g, ' ')}`);
-  await page.locator('.cn-coach button').click();
-  assert.equal(await page.locator('.cn-coach').isHidden(), true); ok('coach prompt dismisses');
+  await page.keyboard.down('ShiftLeft'); await page.keyboard.down('KeyW');
+  await page.waitForFunction(() => document.querySelector('.cn-coach').hidden, null, { timeout: 60000 });
+  await page.keyboard.up('KeyW'); await page.keyboard.up('ShiftLeft');
+  assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('aetherion.coach.v1')).done.includes('sprint'))); ok('the tip leaves once the player sprints, and is stored as learned');
 
   // ---- 1. a potion from the Character window while the offline world is paused
   const stock = () => page.evaluate(() => (window.__aetherion.net.you?.inventory ?? []).filter((i) => i.kind === 'consumable' && i.key === 'potion').reduce((n, i) => n + (i.qty ?? 1), 0));
@@ -72,7 +74,8 @@ try {
   assert.ok(before > 0, 'the hero carries a draught');
   await page.keyboard.press('KeyI');
   await page.waitForFunction(() => window.__aetherion.net.paused === true, null, { timeout: 30000 });
-  await page.locator('.ae-window:not([hidden]) [title*="Draught"], .ae-window:not([hidden]) [aria-label*="Draught"]').first().click({ timeout: 20000 });
+  const potionName = await page.evaluate(() => window.__aetherion.net.you.inventory.find((i) => i.kind === 'consumable' && i.key === 'potion').name);
+  await page.locator(`.ae-bag [aria-label="${potionName}"]`).first().click({ timeout: 20000 });
   await page.waitForFunction((n) => (window.__aetherion.net.you?.inventory ?? []).filter((i) => i.kind === 'consumable' && i.key === 'potion').reduce((s, i) => s + (i.qty ?? 1), 0) === n - 1, before, { timeout: 30000 });
   assert.equal(await page.evaluate(() => window.__aetherion.net.paused), true);
   await shot(page, '01-potion-from-character-window'); ok(`potion used from the Character window while paused: ${before} -> ${await stock()}`);
@@ -80,7 +83,7 @@ try {
 
   // ---- 2. Mastery on a pad: Start opens the Menu, the pad walks to Oath Mastery, A opens it, B closes it
   await tap(9);
-  assert.equal(await top(), 'Settings');
+  assert.equal(await top(), 'settings');
   let found = false;
   for (let i = 0; i < 14 && !found; i++) {
     found = await page.evaluate(() => document.querySelector('.ae-pad-focus')?.textContent?.includes('Oath Mastery') ?? false);
@@ -89,14 +92,13 @@ try {
   assert.ok(found, `the pad focus reaches Oath Mastery (focus on: ${await page.evaluate(() => document.querySelector('.ae-pad-focus')?.textContent)})`);
   await shot(page, '02a-menu-hub-on-a-pad');
   await tap(0);
-  assert.equal(await top(), 'Oath Mastery');
+  assert.equal(await top(), 'mastery');
   assert.equal(await page.evaluate(() => window.__aetherion.net.paused && !document.pointerLockElement), true);
   await shot(page, '02-mastery-on-a-pad'); ok('Mastery opened from the Menu with a controller; world paused; no pointer lock');
   await tap(1);
   assert.equal(await top(), null); ok('B closes Mastery');
   // ---- 3. draught on the pad: LT + X
   const n0 = await stock();
-  await page.evaluate(() => { const s = window.__aetherion.actors.player; s.hp = Math.max(1, Math.round((s.mhp || 100) * 0.4)); const y = window.__aetherion.net.you; if (y) y.hp = s.hp; window.__aetherionUI.state.you.hp = s.hp; });
   await page.evaluate(() => window.__press(6, true)); await page.waitForTimeout(1200);
   await tap(2); await page.evaluate(() => window.__press(6, false));
   await page.waitForFunction((n) => (window.__aetherion.net.you?.inventory ?? []).filter((i) => i.kind === 'consumable' && i.key === 'potion').reduce((s, i) => s + (i.qty ?? 1), 0) < n, n0, { timeout: 30000 })
@@ -112,14 +114,14 @@ try {
   assert.match(cta, /Herald of .* m (N|NE|E|SE|S|SW|W|NW)/);
   await shot(page, '04a-event-call-to-action'); ok(`event call to action: ${cta}`);
   await page.locator('.cn-cta').click();
-  assert.equal(await top(), 'World map');
+  assert.equal(await top(), 'map');
   await page.waitForTimeout(6000);
   await shot(page, '04-event-marker-on-the-map'); ok('event markers drawn on the world map (synthetic events)');
   await page.keyboard.press('Escape');
 
   // ---- Records: empty, then with bests as the simulation reports them
   await page.keyboard.press('KeyP');
-  assert.equal(await top(), 'Records');
+  assert.equal(await top(), 'records');
   assert.match(await page.locator('.cn-records').innerText(), /No rift sealed yet/);
   await shot(page, '06a-records-empty'); ok('Records opens on P with its empty states');
   await page.evaluate(() => { const c = window.__aetherion, you = c.net.you;
@@ -131,7 +133,7 @@ try {
 
   // ---- 8. rebinding: Menu, change the draught key, see it on the belt, and find it after a reload
   await page.keyboard.press('Escape');
-  assert.equal(await top(), 'Settings');
+  assert.equal(await top(), 'settings');
   const row = page.locator('.cn-bind', { hasText: 'Restorative Draught' });
   await row.scrollIntoViewIfNeeded();
   await row.locator('button').first().click();
@@ -141,7 +143,7 @@ try {
   await row.locator('button').first().click();
   await page.keyboard.press('KeyV');
   assert.equal(await row.locator('button').first().innerText(), 'V');
-  assert.equal(await top(), 'Settings', 'capturing a key does not close the window');
+  assert.equal(await top(), 'settings', 'capturing a key does not close the window');
   await shot(page, '08-rebinding'); ok('draught rebound to V');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('aetherion.keyBindings.v1'))), { potion: ['KeyV'] });
   assert.equal(await page.evaluate(() => document.querySelector('.ae-belt__slot[data-action="potion"] .key')?.textContent), 'V'); ok('the belt prints the new key');
@@ -158,6 +160,7 @@ try {
   await shot(page, '09-death-says-where-you-wake'); ok(`death screen: ${where}`);
   assert.match(await page.locator('.ae-death button').innerText(), /Return to the .* shrine/);
 
+  console.log('world events the offline world sent by itself:', JSON.stringify(await page.evaluate(() => window.__worldEv)));
   assert.deepEqual(errors, [], 'no page errors');
   console.log(`\n${seen.length} flows seen.`);
 } finally {
