@@ -11,7 +11,7 @@
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
 import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, regionAt } from '../oaths.js';
-import { abilityForSlot, restoreLoadout } from './loadout.js';
+import { selectLoadout, restoreLoadout } from './loadout.js';
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
@@ -554,8 +554,8 @@ class Sim {
     const ids = msg.ids ?? p.hotbar.slice(1).map((a, i) => i + 1 === msg.slot ? msg.ability : a.id);
     if ((!msg.ids && (!Number.isInteger(msg.slot) || msg.slot < 1 || msg.slot > 5)) ||
         !Array.isArray(ids) || ids.length !== 5 || new Set(ids).size !== 5) return reject('Choose five unique abilities belonging to your Oath.');
-    const selected = ids.map((id, i) => abilityForSlot(p.oath, p.cls, i + 1, id));
-    if (selected.some((a) => !a)) return reject('Choose five unique abilities belonging to your Oath.');
+    const { selected, error } = selectLoadout(p, ids);
+    if (error) return reject(error);
     p.hotbar = [p.hotbar[0], ...selected];
     p.youDirty = true; p.saveDirty = true;
     this.send(p, { t: 'you', you: this.youState(p) });
@@ -722,12 +722,12 @@ class Sim {
 
   dialog(p, n, result) {
     const o = OATH_BY_ID[n.oath];
-    let text = result ?? NPC_TEXT[n.role](o, n.name, CLASSES[p.cls].label.toLowerCase());
+    let text = result ?? first('greet', this, p, n) ?? NPC_TEXT[n.role](o, n.name, CLASSES[p.cls].label.toLowerCase());
     const options = [];
     switch (n.role) {
       case 'oathkeeper': options.push({ id: 'lore', label: 'Tell me of the Oath' }); break;
       case 'quartermaster':
-        options.push({ id: 'buy-potion', label: `Buy ${CONSUMABLES.potion.name} (${CONSUMABLES.potion.price}g)` }, { id: 'buy-ether', label: `Buy ${CONSUMABLES.ether.name} (${CONSUMABLES.ether.price}g)` }, { id: 'sell', label: 'Sell unequipped common gear & materials' });
+        options.push({ id: 'buy-potion', label: `Buy ${CONSUMABLES.potion.name} (${this.price(p, n, CONSUMABLES.potion.price)}g)` }, { id: 'buy-ether', label: `Buy ${CONSUMABLES.ether.name} (${this.price(p, n, CONSUMABLES.ether.price)}g)` }, { id: 'sell', label: 'Sell unequipped common gear & materials' });
         if (!result) text += ` You carry ${p.gold} gold.`;
         break;
       case 'trainer': options.push({ id: 'rest', label: 'Rest and recover' }, { id: 'abilities', label: 'Review my abilities' }); break;
@@ -740,7 +740,7 @@ class Sim {
       case 'chronicler': options.push({ id: 'where', label: 'Where should I hunt?' }, { id: 'events', label: 'What stirs in the world?' }); break;
       case 'artisan': {
         const w = p.equipment.weapon;
-        if (w) options.push({ id: 'temper', label: `Temper ${w.name} (${this.temperCost(w)}g)` });
+        if (w) options.push({ id: 'temper', label: `Temper ${w.name} (${this.price(p, n, this.temperCost(w))}g)` });
         options.push({ id: 'salvage', label: 'Trade materials for coin' });
         break;
       }
@@ -751,6 +751,9 @@ class Sim {
     options.push({ id: 'bye', label: 'Farewell' });
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, text, options });
   }
+
+  /** Asking price at an NPC: systems may scale it (standing, clan rank). */
+  price(p, n, base) { return Math.max(1, Math.round(SYSTEMS.reduce((v, s) => v * (s.price?.(this, p, n) ?? 1), base))); }
 
   temperCost(w) { return 20 + w.lvl * 12; }
 
@@ -774,9 +777,9 @@ class Sim {
       case 'lore': r = `"${o.name} keeps the ${o.elementLabel.toLowerCase()} covenant. ${o.architecture}. We build with ${o.materials.join(', ')} - and we answer for what we build."`; break;
       case 'buy-potion': case 'buy-ether': {
         if (n.role !== 'quartermaster') return;
-        const key = opt.slice(4); const c = CONSUMABLES[key];
-        if (p.gold < c.price) r = '"Come back with more coin."';
-        else if (this.giveItem(p, makeConsumable(this.rng, key, 1))) { p.gold -= c.price; r = `"One ${c.name}. Stay alive out there."`; }
+        const key = opt.slice(4); const c = CONSUMABLES[key], cost = this.price(p, n, c.price);
+        if (p.gold < cost) r = '"Come back with more coin."';
+        else if (this.giveItem(p, makeConsumable(this.rng, key, 1))) { p.gold -= cost; r = `"One ${c.name}. Stay alive out there."`; }
         break;
       }
       case 'sell': {
@@ -818,7 +821,7 @@ class Sim {
       case 'temper': {
         if (n.role !== 'artisan') return;
         const w = p.equipment.weapon; if (!w) return;
-        const cost = this.temperCost(w);
+        const cost = this.price(p, n, this.temperCost(w));
         if (w.lvl >= MAX_LEVEL + 5) r = '"It can take no more tempering."';
         else if (p.gold < cost) r = `"Tempering costs ${cost} gold."`;
         else { p.gold -= cost; w.lvl++; for (const k in w.stats) w.stats[k] = Math.round(w.stats[k] * 1.08 + 1); computeStats(p); r = `"Done. ${w.name} is stronger now."`; }

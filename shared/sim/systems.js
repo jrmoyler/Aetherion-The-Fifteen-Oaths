@@ -17,6 +17,8 @@
 //   talk(S, p, npc, option)    first claim on an NPC; string | {text, options} | null
 //   options(S, p, npc)         extra dialogue options [{id, label}]
 //   choose(S, p, npc, option)  handle one of them; string reply, or null when it is not yours
+//   greet(S, p, npc)           opening line of ordinary dialogue, or null for the default
+//   price(S, p, npc)           multiplier on this NPC's asking price
 //   service(S, p, npc)         string refusal when this NPC will not serve the player, else null
 //   interact(S, p, id)         {t:'interact'} on anything that is not a shrine or NPC; true when handled
 //   command(S, p, cmd, rest)   offline-only chat command; true when handled
