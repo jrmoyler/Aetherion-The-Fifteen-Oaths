@@ -42,7 +42,7 @@ export const label = (r) => { const chain = []; for (let o = r.object; o && chai
 /** Skip things that overlap in depth by nature: single blades, leaves, particles and other soft or moving matter. */
 const SOFT = /^(Grass|forest-leaf|forest-far|FxG|FxS|Biome Triad)/i;
 
-const SKY = /Preetham|Biome Triad/; // drawn at the horizon of the depth buffer, whatever the far plane
+const SKY = /Preetham|volumetric clouds|sky|star|moon/i; // no depth of its own, and it stands wherever the last frame left it: put away while measuring
 
 /**
  * Measure the current view. Returns { pixels, fighting, share, pairs: [{ a, b, pixels }], png? }.
@@ -60,20 +60,24 @@ export function measure(renderer, scene, camera, { width = 560, height = 315, th
     camera.updateProjectionMatrix(); renderer.state.reset(); renderer.setRenderTarget(target); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera);
     const px = new Uint8Array(width * height * 4); renderer.readRenderTargetPixels(target, 0, 0, width, height, px); return new Uint32Array(px.buffer);
   }, far = camera.far; renderer.shadowMap.autoUpdate = false;
+  const skies = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isSprite) && o.visible && SKY.test(o.name)) { skies.push(o); o.visible = false; } });
   const mirrors = []; scene.traverse((o) => { if (o.isMesh && /Sea|Marsh pool/.test(o.name)) { mirrors.push([o, o.onBeforeRender]); o.onBeforeRender = () => {}; } });
   try {
+    // One ordinary frame first. Shadow maps must exist: a receiver with an empty shadow sampler is refused by the driver.
+    renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(target); renderer.render(scene, camera); renderer.shadowMap.needsUpdate = false;
     on = true;
     for (const k of NEAR) { camera.near = near * k; shots.push(take()); }
     flat = true; camera.near = near * 20; truth = take(); // what stands closer than this new near plane is cut off,
     flat = false; camera.near = near; camera.far = near * 22; close = take(); // so those pixels are left out
   } finally {
     on = flat = false; camera.near = near; camera.far = far; renderer.state.reset(); camera.updateProjectionMatrix(); renderer.renderBufferDirect = direct; renderer.shadowMap.autoUpdate = auto; renderer.setRenderTarget(before); renderer.toneMapping = tone;
+    for (const o of skies) o.visible = true;
     for (const [o, f] of mirrors) o.onBeforeRender = f; target.depthTexture.dispose(); target.dispose();
   }
   const N = width * height, bad = new Uint8Array(N), name = (v) => names[(v & 0xffffff) - 1];
   const soft = (v) => { const r = name(v); return !r || SOFT.test(r.object.name) || SOFT.test(r.material.name ?? '') || r.object.isPoints; };
   for (let i = 0; i < N; i++) { const v = shots[0][i]; if (shots.some((s) => s[i] !== v) && !shots.some((s) => soft(s[i]))) bad[i] = 1; }
-  const off = new Uint8Array(N); for (let i = 0; i < N; i++) if ((!(close[i] & 0xffffff) || !name(close[i]) || SKY.test(name(close[i]).object.name)) && truth[i] !== shots[0][i] && !soft(truth[i]) && !soft(shots[0][i])) off[i] = 1;
+  const off = new Uint8Array(N); for (let i = 0; i < N; i++) if (!name(close[i]) && truth[i] !== shots[0][i] && !soft(truth[i]) && !soft(shots[0][i])) off[i] = 1;
   const pairs = new Map(); let fighting = 0; const kept = new Uint8Array(N);
   for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
     const i = y * width + x; if (!bad[i]) continue; let n = 0; for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) n += bad[i + j * width + k]; if (n < thick) continue;
@@ -87,7 +91,10 @@ export function measure(renderer, scene, camera, { width = 560, height = 315, th
   }
   let picture = null;
   if (png) { const c = document.createElement('canvas'); c.width = width; c.height = height; const g = c.getContext('2d'), im = g.createImageData(width, height); for (let i = 0; i < N; i++) { const o = (height - 1 - (i / width | 0)) * width * 4 + i % width * 4, v = Math.imul(shots[0][i] & 0xffffff, 2654435761); im.data[o] = kept[i] ? 255 : 40 + (v & 63); im.data[o + 1] = kept[i] ? 0 : 40 + (v >> 8 & 63); im.data[o + 2] = kept[i] ? 0 : 40 + (v >> 16 & 63); im.data[o + 3] = 255; } g.putImageData(im, 0, 0); picture = c.toDataURL('image/png').split(',')[1]; }
-  return { pixels: N, fighting, wrong, covered: [...covered].map(([pair, pixels]) => ({ pair, pixels })).sort((a, b) => b.pixels - a.pixels), share: fighting / N, draws: names.length, pairs: [...pairs].map(([pair, p]) => ({ pair, pixels: p.pixels, at: [Math.round(p.x / p.pixels), Math.round(height - p.y / p.pixels)] })).sort((a, b) => b.pixels - a.pixels), png: picture };
+  let solid = 0, seen = 0; for (let i = 0; i < N; i++) if ((shots[0][i] & 0xffffff) && !soft(shots[0][i])) solid++;
+  for (let i = 0; i < N; i++) if (name(shots[0][i])) seen++;
+  const front = new Map(); for (let i = 0; i < N; i += 7) { const r = name(shots[0][i]), k = r ? label(r) : 'nothing'; front.set(k, (front.get(k) ?? 0) + 7); }
+  return { pixels: N, solid: solid / N, seen: seen / N, names: names.length, front: [...front].sort((a, b) => b[1] - a[1]).slice(0, 4), fighting, wrong, covered: [...covered].map(([pair, pixels]) => ({ pair, pixels })).sort((a, b) => b.pixels - a.pixels), share: fighting / N, draws: names.length, pairs: [...pairs].map(([pair, p]) => ({ pair, pixels: p.pixels, at: [Math.round(p.x / p.pixels), Math.round(height - p.y / p.pixels)] })).sort((a, b) => b.pixels - a.pixels), png: picture };
 }
 
 /** Proof that the measurement sees anything: two sheets four millimetres apart, a hundred and more metres off. */

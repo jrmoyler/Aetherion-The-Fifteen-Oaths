@@ -43,7 +43,7 @@ export function materialsFor(m) {
 
 /**
  * Build context for one sanctuary.
- * env: { ctx, scene, collision, lightBudget, qDensity, animMesh(S, name, x, y, z, ry, build, update) }
+ * env: { ctx, scene, collision, lightBudget, qDensity, coarse, animMesh(S, name, x, y, z, ry, build, update) }
  */
 export function makeContext(m, dry, env) {
   const { ctx, scene, collision } = env;
@@ -53,7 +53,7 @@ export function makeContext(m, dry, env) {
   const S = {
     ctx, scene, meta: m, oath: m.oath, style: m.style, F, dry, sil,
     b: new Builder(F, { dry, sil }), d: new Builder(F, { dry: true }),
-    inst: new Instancer(F, dry), rand: mulberry(m.oath.index * 7919 + 17), qDensity,
+    inst: new Instancer(F, dry), rand: mulberry(m.oath.index * 7919 + 17), qDensity, coarse: Boolean(env.coarse),
     roads: m.roads, gates: [], npcs: [], lights: [], anims: [], reserved: [], shrine: null, hallDoor: null, market: [],
     M: materialsFor(m),
   };

@@ -15,7 +15,7 @@ const PLACES = [
 ].filter((v) => views.test(v.name));
 let server = null, base = process.env.BASE;
 if (!base) { server = await createServer({ server: { host: '127.0.0.1', hmr: false, port: 0 }, logLevel: 'error' }); await server.listen(); base = server.resolvedUrls.local[0]; }
-const rows = []; let worst = 0;
+const rows = []; let worst = 0, blind = 0;
 try {
   for (const oath of oaths) {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -29,15 +29,16 @@ try {
       }, { tier, oath, width: 640, height: 360 });
       let first = true;
       for (const v of PLACES) {
-        const t = Date.now(), shot = await page.evaluate((o) => window.stage.shot(o), { oath, ...v, draw: Boolean(process.env.PNG) });
+        const t = Date.now(), shot = await page.evaluate((o) => window.stage.shot(o), { oath, ...v, draw: process.env.PNG === '1' });
         const r = await page.evaluate((png) => window.fight.measure(window.ctx.renderer, window.ctx.scene, window.ctx.camera, { png }), Boolean(process.env.PNG));
         if (first) { first = false; const c = await page.evaluate(() => { const c = window.fight.control(window.ctx.renderer, window.ctx.scene, window.ctx.camera); return { fighting: c.fighting, wrong: c.wrong }; }); if (c.fighting < 200) throw new Error(`the control pair was not caught: ${JSON.stringify(c)}`); console.log('control', JSON.stringify(c)); }
-        worst = Math.max(worst, r.share, r.wrong / r.pixels); rows.push({ oath, view: v.name, share: r.share, wrong: r.wrong, covered: r.covered.slice(0, 8), fighting: r.fighting, draws: r.draws, pairs: r.pairs.slice(0, 8) });
-        console.log(oath, v.name.padEnd(10), `fighting ${r.fighting} wrong ${r.wrong}`, `${((Date.now() - t) / 1000).toFixed(0)}s`, r.pairs.slice(0, 4).filter((p) => p.pixels > 5).map((p) => `\n     ${p.pixels} px at ${p.at}: ${p.pair}`).join(''), r.covered.slice(0, 5).filter((p) => p.pixels > 5).map((p) => `\n     ${p.pixels} px: ${p.pair}`).join(''));
-        if (process.env.PNG) { writeFileSync(`${out}/${oath}-${v.name}.png`, Buffer.from(shot.px, 'base64')); writeFileSync(`${out}/${oath}-${v.name}-fight.png`, Buffer.from(r.png, 'base64')); }
+        if (r.seen < .2) { console.log('  !', oath, v.name, `shows only ${(r.seen * 100).toFixed(0)}% of anything:`, JSON.stringify(r.front)); blind++; }
+        worst = Math.max(worst, r.share, r.wrong / r.pixels); rows.push({ oath, view: v.name, solid: r.solid, front: r.front, draws: r.names, share: r.share, wrong: r.wrong, covered: r.covered.slice(0, 8), fighting: r.fighting, draws: r.draws, pairs: r.pairs.slice(0, 8) });
+        console.log(oath, v.name.padEnd(10), `fighting ${r.fighting} wrong ${r.wrong} solid ${(r.solid * 100).toFixed(0)}%`, `${((Date.now() - t) / 1000).toFixed(0)}s`, r.pairs.slice(0, 4).filter((p) => p.pixels > 5).map((p) => `\n     ${p.pixels} px at ${p.at}: ${p.pair}`).join(''), r.covered.slice(0, 5).filter((p) => p.pixels > 5).map((p) => `\n     ${p.pixels} px: ${p.pair}`).join(''));
+        if (process.env.PNG) { if (shot.px) writeFileSync(`${out}/${oath}-${v.name}.png`, Buffer.from(shot.px, 'base64')); writeFileSync(`${out}/${oath}-${v.name}-fight.png`, Buffer.from(r.png, 'base64')); }
       }
     } finally { await browser.close(); }
   }
 } finally { await server?.close(); }
 writeFileSync(`${out}/depth-fight-${tier}.json`, JSON.stringify(rows, null, 1)); console.log('worst', `${(worst * 100).toFixed(3)}%`);
-if (worst > +(process.env.FAIL || 1)) process.exitCode = 1;
+if (blind) console.log(blind, 'views saw too little to say anything'); if (blind || worst > +(process.env.FAIL || 1)) process.exitCode = 1;
