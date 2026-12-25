@@ -29,6 +29,8 @@ export function createSkyEnvironment(renderer, scene) {
       const next = pmrem.fromScene(stage, 0, .1, 100, { size: 128 }); renderer.setRenderTarget(keep.target); renderer.shadowMap.autoUpdate = keep.shadow;
       scene.environment = next.texture; target?.dispose(); target = next; return true;
     },
+    /** The filtered map went with the old graphics context. */
+    reset() { target?.dispose(); target = null; wait = 0; },
     dispose() { if (scene.environment === target?.texture) scene.environment = null; target?.dispose(); pmrem.dispose(); material.dispose(); dome.geometry.dispose(); },
   };
 }

@@ -94,8 +94,8 @@ export function createForest(ctx, motion) {
   }
 
   /** Photograph the tree from eight sides: colour in one texture, surface direction in the other. */
-  function* photograph(sp, tree) {
-    const renderer = ctx.renderer, size = low ? 128 : 256, targets = [0, 1].map((i) => { const t = new THREE.WebGLRenderTarget(size * 4, size * 2, { depthBuffer: true, samples: 4 }); t.texture.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.anisotropy = 4; return t; });
+  function* photograph(sp, tree, again) {
+    const renderer = ctx.renderer, size = low ? 128 : 256, targets = again ?? [0, 1].map((i) => { const t = new THREE.WebGLRenderTarget(size * 4, size * 2, { depthBuffer: true, samples: 4 }); t.texture.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.anisotropy = 4; return t; });
     const half = tree.S / 2, H = tree.H, camera = new THREE.OrthographicCamera(-half, half, H, 0, .1, tree.S * 4), stage = new THREE.Scene();
     const pass = (map, color, cut, normals) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { map: { value: map }, tint: { value: new THREE.Color(color) }, cut: { value: cut } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN, vC, vAt; void main(){ vUv = uv; vN = normal; vC = color; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -175,7 +175,7 @@ export function createForest(ctx, motion) {
       if (nearEnd) { add(form.wood, tree.near.wood, 'wood', 0, nearEnd, shadows); add(0, tree.near.leaf, 'leaf', 0, nearEnd, shadows); }
       add(form.wood, tree.mid.wood, 'wood', nearEnd, midEnd, shadows); add(0, tree.mid.leaf, 'leaf', nearEnd, midEnd, shadows);
       const photos = canPaint && ctx.renderer ? yield* photograph(sp, tree) : null, m = farMaterial(sp, photos, false), d = shadows && photos ? farMaterial(sp, photos, true) : null;
-      sp.photos = photos; sp.far = pool(quad, m, d, Boolean(d)); sp.parts.push({ pool: sp.far, from: midEnd - BLEND, to: Infinity, card: true }); sp.resources.push(m, ...(d ? [d] : []), ...(photos ?? []));
+      sp.photos = photos; sp.retake = photos && (() => { for (const _ of photograph(sp, tree, photos)); }); sp.far = pool(quad, m, d, Boolean(d)); sp.parts.push({ pool: sp.far, from: midEnd - BLEND, to: Infinity, card: true }); sp.resources.push(m, ...(d ? [d] : []), ...(photos ?? []));
     } catch (error) { console.warn('[forest] species unavailable', key, error); sp = null; }
     kinds.set(key, sp); underway.delete(key);
   }
@@ -202,6 +202,8 @@ export function createForest(ctx, motion) {
     species, root,
     /** Make every species a tile is about to plant, one short step per call. */
     *prepare(keys) { for (const key of keys) while (!kinds.has(key)) { step(key); yield; } },
+    /** Photographs live only on the graphics card; a restored context hands them back empty. */
+    restore() { for (const sp of kinds.values()) sp?.retake?.(); },
     /** Plant a tile. Returns { trunks: [x, z, radius][], remove() }. */
     plant(list) {
       const stand = [], trunks = [];

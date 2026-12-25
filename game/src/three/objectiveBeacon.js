@@ -17,6 +17,7 @@ export function initObjectiveBeacon(ctx) {
   group.visible = false;
   const ground = new Mesh(new RingGeometry(1.35, 1.55, 36), new MeshBasicMaterial({
     color: 0xd9b86f, transparent: true, opacity: .7, side: DoubleSide, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   }));
   ground.rotation.x = -Math.PI / 2;
   const pointer = new Mesh(new OctahedronGeometry(.32), new MeshBasicMaterial({

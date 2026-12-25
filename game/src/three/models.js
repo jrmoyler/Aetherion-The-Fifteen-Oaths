@@ -176,7 +176,7 @@ export function createModelBody(gltf, parent, combatTiming = false) {
       for (const [m, authored] of materialStates) {
         const transparent = authored.transparent || fade < .99;
         if (m.transparent !== transparent) { m.transparent = transparent; m.needsUpdate = true; }
-        m.opacity = authored.opacity * fade; m.depthWrite = authored.depthWrite && fade > .4;
+        m.opacity = authored.opacity * fade; m.depthWrite = authored.depthWrite && fade > .02; // a fading body hides its own far side
       }
     },
     dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent(); for (const mesh of meshes) for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material])) m.dispose(); },

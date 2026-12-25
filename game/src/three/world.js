@@ -300,11 +300,11 @@ export async function initWorld(ctx){
     return !disposed&&cell===requestedCell;
   }
   const isWater=(x,z)=>heightAt(x,z)<waterLevelAt(x,z);
-  const stopUpdate=ctx.addUpdate?.(update,40);
+  const stopUpdate=ctx.addUpdate?.(update,40),stopRestore=ctx.bus?.on?.('render:restored',()=>flora.restore());
   function dispose(){
     if(disposed)return;
     disposed=true;
-    stopUpdate?.();
+    stopUpdate?.();stopRestore?.();
     details.dispose();
     landmarks.dispose();
     for(const tile of chunks.values())unload(tile);

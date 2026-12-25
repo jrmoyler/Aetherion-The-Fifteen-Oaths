@@ -22,16 +22,30 @@ test('sustained casting stalls trigger relief even below four frames per second'
   assert.equal(budget.scale, .84);
 });
 
-import { createFieldStats, fieldPixelRatio } from '../src/core/fieldStats.js';
+import { canvasPixelRatio, createFieldStats, fieldPixelRatio, LEGIBLE } from '../src/core/fieldStats.js';
 import { TIERS } from '../src/core/quality.js';
 
 test('4K and high-DPI field buffers stay bounded and still have room for dynamic relief', () => {
-  for (const [tier, cap] of [[TIERS.low, 921600], [TIERS.medium, 1440000], [TIERS.high, 2560000], [TIERS.ultra, 4147200]]) {
+  for (const [tier, cap] of [[TIERS.low, 921600], [TIERS.medium, 1843200], [TIERS.high, 3686400], [TIERS.ultra, 6220800]]) {
     const r = fieldPixelRatio(tier, 3840, 2160, 3, tier.renderScale);
     assert.ok(3840 * 2160 * r * r <= cap + 1);
     assert.ok(fieldPixelRatio(tier, 3840, 2160, 3, .5) < r);
   }
-  assert.equal(fieldPixelRatio(TIERS.low, 390, 844, 3, .6), .75);
+  // A phone on low used to get three quarters of a CSS pixel: 292 x 633 stretched over a 1170 x 2532 screen.
+  assert.ok(Math.abs(fieldPixelRatio(TIERS.low, 390, 844, 3, TIERS.low.renderScale) - 1.2) < 1e-9);
+});
+
+test('relief never goes below a legible picture, and the canvas stays put while it works', () => {
+  for (const tier of Object.values(TIERS)) for (const [w, h, dpr] of [[1440, 810, 2], [1920, 1080, 1], [1280, 720, 1], [390, 844, 3], [3840, 2160, 1]]) {
+    const full = fieldPixelRatio(tier, w, h, dpr, tier.renderScale), least = fieldPixelRatio(tier, w, h, dpr, .5), canvas = canvasPixelRatio(tier, w, h, dpr);
+    assert.ok(least <= full && canvas >= full && canvas <= dpr + 1e-9, `${tier.name} ${w}x${h}@${dpr}`);
+    assert.ok(w * h * least * least >= Math.min(LEGIBLE, w * h * Math.min(full, .9) ** 2) - 1, `${tier.name} ${w}x${h}@${dpr} falls to ${least}`);
+  }
+  const pixels = (tier, w, h, dpr) => w * h * fieldPixelRatio(tier, w, h, dpr, tier.renderScale) ** 2;
+  // Where the discrete tiers have the pixels to spend, a common screen is drawn at its own resolution.
+  assert.equal(fieldPixelRatio(TIERS.high, 1920, 1080, 1, 1), 1); assert.equal(fieldPixelRatio(TIERS.high, 2560, 1440, 1, 1), 1);
+  const at = [TIERS.low, TIERS.medium, TIERS.high, TIERS.ultra].map((t) => pixels(t, 1440, 810, 2));
+  assert.ok(at[0] >= 1280 * 720 - 1 && at.every((n, i) => !i || n > at[i - 1]), at.join(' < '));
 });
 
 test('field timings include real stalls and age out old frames', () => {

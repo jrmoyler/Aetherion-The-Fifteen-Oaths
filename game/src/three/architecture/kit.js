@@ -25,6 +25,8 @@ export function matDef(id) { return MAT_DEFS.get(id); }
  * emblems, glow discs, pool rims, the plaza paving over the flat terrain plateau). The variant is
  * the same PBR recipe with a negative polygon offset, so it wins the depth test at every distance
  * instead of z-fighting once the 24-bit depth buffer can no longer resolve a 2–6 cm gap.
+ * A negative strength pushes the surface away instead: broad floors that others are laid on step back,
+ * they never step forward, or from far enough off they would swallow the plaza on top of them.
  * Factory-backed ids (banners) are returned unchanged.
  */
 export function overlayOf(id, strength = 1, extra = null) {
@@ -116,16 +118,18 @@ export function plaza(S) {
   const { b, d, style } = S; const Mx = S.M;
   const R = 42;
   // inner city paving (covers the flat terrain disc; its top sits 6 cm over the terrain plateau and is
-  // visible out to the 'main' LOD distance, so it carries a polygon offset instead of relying on the gap)
-  b.cyl(overlayOf(Mx.ground), 0, -0.6, 0, 82, 82, 0.66, 72, { caps: true });
+  // visible out to the 'main' LOD distance). Terrain, city paving, border and plaza each step back a little less
+  // than the one below; the plaza itself sits at its true depth, so feet and walls on it are never covered.
+  const border = overlayOf(Mx.border, -.5);
+  b.cyl(overlayOf(Mx.ground, -1), 0, -0.6, 0, 82, 82, 0.66, 72, { caps: true });
   S.col.circle(0, 0, 82, -2, 0.06, true);
   if (style.plaza === 'square') {
     const h = 38;
-    b.box(Mx.border, 0, 0, 0, h * 2 + 4, 0.12, h * 2 + 4);
+    b.box(border, 0, 0, 0, h * 2 + 4, 0.12, h * 2 + 4);
     b.box(Mx.pave, 0, 0, 0, h * 2, 0.16, h * 2);
     colBox(S, 0, 0, h * 2 + 4, h * 2 + 4, 0, -1, 0.16, true);
   } else {
-    b.cyl(Mx.border, 0, 0, 0, R, R, 0.12, 96);
+    b.cyl(border, 0, 0, 0, R, R, 0.12, 96);
     b.cyl(Mx.pave, 0, 0, 0, R - 2.2, R - 2.2, 0.16, 96);
     S.col.circle(0, 0, R, -1, 0.16, true);
   }

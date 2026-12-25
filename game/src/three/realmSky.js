@@ -157,7 +157,8 @@ export function initRealmSky(ctx, sky) {
     B.tex.glow?.dispose(); B.tex.flake?.dispose();
   }
   return {
-    update, dispose, source: B, repaint: () => panorama?.repaint(), get cloudTexture() { return panorama?.texture ?? null; },
+    update, dispose, source: B, repaint: () => panorama?.repaint(), reset() { panorama?.reset(); painted = false; }, // redrawn on the next update, even with the clock stopped
+     get cloudTexture() { return panorama?.texture ?? null; },
     get settings() { return settings; },
     get state() { return { biome: biomeNow, world: settings?.world, clouds: { ...B.cloudState }, sky: { ...skyNow }, cover: B.CL.uCover.value, dark: B.CL.uDark.value, steps: Q.cloud, night: env.night, stars: B.stars.material.opacity, aurora: aurora?.material.uniforms.uInt.value ?? 0, flakes: B.flakes.visible ? B.flakes.geometry.drawRange.count : 0, rain: B.rain.visible }; },
   };

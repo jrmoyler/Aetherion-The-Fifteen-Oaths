@@ -48,6 +48,9 @@ test('fifteen native Three cities preserve finite geometry and collision metadat
   const staged = buildSanctuaries({scene:new THREE.Scene(), collision:stagedCollision, quality:{name:'high'},camera}, {stream:true});
   assert.deepEqual(staged.sanctuaries, group.sanctuaries);
   assert.equal(stagedCollision.count, collision.count);
+  const lowCollision = new CollisionWorld();
+  buildSanctuaries({scene:new THREE.Scene(), collision:lowCollision, quality:{name:'low'},camera}, {stream:true});
+  assert.equal(lowCollision.count, collision.count, 'the low tier has the same houses to walk around');
   assert.equal(staged.children.filter(c => c.userData.vertices).length, 0);
   const home = staged.sanctuaries[8].spawn;
   camera.position.set(home.x, home.y, home.z);

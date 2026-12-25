@@ -1,4 +1,4 @@
-import { createFieldStats, fieldPixelRatio } from './core/fieldStats.js';
+import { canvasPixelRatio, createFieldStats, fieldPixelRatio } from './core/fieldStats.js';
 import { initOathlight } from './three/oathlight.js';
 // Three.js client: simulation and UI are independent of the render graph.
 import * as THREE from 'three';
@@ -42,12 +42,13 @@ async function startClient() {
   const camera = new THREE.PerspectiveCamera(53, 1, .3, 4000);
   const postprocessing = createPostprocessing(renderer, scene, camera, quality);
   scene.activeCamera = camera;
-  const environment = new RoomEnvironment();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTarget = pmrem.fromScene(environment, .038);
+  const roomLight = () => {
+    const environment = new RoomEnvironment(), pmrem = new THREE.PMREMGenerator(renderer), target = pmrem.fromScene(environment, .038);
+    environment.dispose(); pmrem.dispose(); return target;
+  };
+  let envTarget = roomLight();
   scene.environment = envTarget.texture;
   scene.environmentIntensity = .32;
-  environment.dispose(); pmrem.dispose();
   // Sky fill, the sun and its two shadow maps: crisp near the player, carried on to the far trees (world-lights.js).
   const { hemi, sun, track: trackKeyLight } = createWorldLights(scene, quality);
   const updaters = [];
@@ -61,7 +62,7 @@ async function startClient() {
   const ctx = {
     renderer, scene, camera, canvas, bus, quality, postprocessing, frameDrivenStory: true,
     gameplayNow: () => ctx.net?.mode === 'offline' ? storyStart + ctx.clock.time * 1000 : gameClock.now(),
-    engine: { fieldStats: fieldStats.snapshot, getFps: () => 1000 / frameMs, getRenderWidth: () => canvas.width, getRenderHeight: () => canvas.height },
+    engine: { fieldStats: fieldStats.snapshot, getFps: () => 1000 / frameMs, getRenderWidth: () => postprocessing.field.x, getRenderHeight: () => postprocessing.field.y },
     input: createInput(canvas, bus), collision: new CollisionWorld(),
     clock: { time: 0, dt: 0, frame: 0 }, params: new URLSearchParams(location.search),
     addUpdate(fn, order = 50) { const item = { fn, order }; updaters.push(item); updaters.sort((a,b) => a.order-b.order); return () => { const i = updaters.indexOf(item); if(i >= 0) updaters.splice(i,1); }; },
@@ -78,13 +79,19 @@ async function startClient() {
     redraw = true;
     const ratio = fieldPixelRatio(quality, innerWidth, innerHeight, devicePixelRatio, budget.scale);
     renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
-    postprocessing.resize(innerWidth, innerHeight, renderer.getPixelRatio());
+    postprocessing.resize(innerWidth, innerHeight, ratio, canvasPixelRatio(quality, innerWidth, innerHeight, devicePixelRatio));
     camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix();
   }
   resize(); addEventListener('resize', resize);
   canvas.addEventListener('pointermove', e => { scene.pointerX = e.clientX; scene.pointerY = e.clientY; });
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); suspended = true; consecutive = false; ctx.input.setEnabled(false); ctx.ui?.toast('Graphics paused. Recovering your view…', 'info'); });
-  canvas.addEventListener('webglcontextrestored', () => { suspended = false; redraw = true; budget.reset(); ctx.input.setEnabled(!!ctx.character); });
+  // Textures and meshes are sent again from memory by three.js. What was only ever drawn on the card (filtered light,
+  // painted clouds, photographs of far trees) is gone, and its owners draw it again.
+  canvas.addEventListener('webglcontextrestored', () => {
+    const lit = scene.environment === envTarget.texture; envTarget.dispose(); envTarget = roomLight(); if (lit) scene.environment = envTarget.texture;
+    bus.emit('render:restored'); resize();
+    suspended = false; budget.reset(); ctx.input.setEnabled(!!ctx.character);
+  });
   let menuPaused = false;
   const syncPause = () => ctx.net?.setPaused(menuPaused || document.hidden);
   const onVisibility = () => { consecutive = false; budget.reset(); syncPause(); };
