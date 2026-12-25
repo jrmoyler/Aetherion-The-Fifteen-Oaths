@@ -39,3 +39,8 @@ test('floors are laid in order: ground under city paving under border under plaz
   const terrain = step(/polygonOffsetFactor = ([\d.]+)/, ground), paving = -step(/overlayOf\(Mx\.ground, (-?[\d.]+)\)/, kit), border = -step(/overlayOf\(Mx\.border, (-?[\d.]+)\)/, kit);
   assert.ok(terrain > paving && paving > border && border > 0, `${terrain} > ${paving} > ${border} > 0`);
 });
+
+test('every tier plants the same trees and boulders', () => {
+  const world = readFileSync(new URL('../src/three/world.js', import.meta.url), 'utf8');
+  assert.match(world, /const count=\d+;\s*for\(let i=0;i<count;i\+\+\)\{/, 'the number of planting spots does not depend on the tier');
+});

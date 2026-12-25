@@ -70,6 +70,7 @@ Reference map: 000–030 ability VFX sheets (water, lightning, frost, fire); 031
 ## Render tiers (core/quality.js)
 Tiers now declare `msaa` (4× hardware MSAA on the scene target for high/ultra; FXAA only where MSAA is 1), `shadowFilter` (PCF kernel), `softShadows` (PCSS contact hardening, ultra only) and `anisotropy` (16 on high/ultra, clamped to the GPU cap). Auto-detect probes `WEBGL_debug_renderer_info`: discrete GPUs get high, integrated get medium, software renderers get low; ultra is opt-in from Settings. `?q=` and the saved setting still override everything.
 - `core/fieldStats.js` owns the pixel budgets, the legible floor and the two ratios: the *field* the scene is drawn at and the *canvas* it is shown on. When the canvas is larger, `three/upscale.js` (edge-adaptive upscale plus contrast-aware sharpening) is the last pass. `postprocessing.field` is the scene size; do not read the canvas for it.
+- Trees and boulders are planted alike on every tier (`world.js`); tiers only change how far away a full tree becomes a card. Grass, ground cover and outcrop detail do thin out.
 - `three/actorVisibility.js` decides who is drawn: everybody within 60 m on every tier; the per-tier count limits only figures beyond that, and changes fade.
 - After a lost graphics context `main.js` emits `render:restored`; anything baked into a render target once (sky, clouds, tree cards, environment) must listen and bake again.
 

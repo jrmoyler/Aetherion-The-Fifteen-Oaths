@@ -129,7 +129,9 @@ export async function initWorld(ctx){
     const group=new THREE.Group(), surface=yield* terrain(x,z,TILE,resolution);
     group.add(surface);
     group.userData.resolution = resolution;
-    const plants=[],rocks=[];const count=low?48:medium?90:150;
+    const plants=[],rocks=[];
+    // Every tier plants the same trees and boulders. Trunks are solid, so friends on different settings must meet the same ones.
+    const count=150;
     for(let i=0;i<count;i++){
       const px=ix*TILE+seed(ix*971+i,iz*43)*TILE,pz=iz*TILE+seed(ix*103+i,iz*239)*TILE;
       const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz),d=Math.hypot(px-o.center[0],pz-o.center[1]);
