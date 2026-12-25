@@ -395,3 +395,27 @@ test('online: a lesson over the socket is taught, equipped, saved, and there aft
     b.ws.close();
   } finally { await srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('the worst rank and standing recover on a finite purse across a restart', () => {
+  const initial = { oath: NATURE, cls: 'sorcerer', lvl: 30, gold: 50000,
+    covenant: { loyalty: 0, suspicion: 100, standing: { [FIRE]: -100 }, seen: { tier: 4 } } };
+  let w = world({ saved: initial, campaign: 'shared' });
+  assert.equal(covenant.rank(w.p).id, 'oathbreaker');
+  for (const oath of [NATURE, FIRE]) {
+    w.at('oathkeeper', oath);
+    for (let i = 0; i < 8 && (oath === NATURE ? covenant.rank(w.p).low : covenant.standing(w.p, FIRE) < -4); i++) {
+      const before = w.p.gold;
+      w.op('atone', { oath });
+      assert.ok(w.p.gold < before);
+      if (i === 2) {
+        const saved = JSON.parse(JSON.stringify(w.sim.removePlayer('p')));
+        w = world({ saved, campaign: 'shared' });
+        assert.equal(w.p.gold, saved.gold);
+      }
+    }
+    assert.equal(covenant.service(w.S, w.p, w.S.ents.get('n-' + oath + '-quartermaster')), null);
+  }
+  assert.ok(!covenant.rank(w.p).low && w.p.gold > 0);
+  assert.equal(covenant.standing(w.p, FIRE), 0);
+  assert.ok(w.p.saga.offers.includes('m2-1'));
+});

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { stageCampaignWitnesses } from '../../../shared/sim/campaign.js';
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
 import * as THREE from 'three';
@@ -41,6 +42,22 @@ test('fifteen native Three cities preserve finite geometry and collision metadat
    const pos={...city.spawn};
    for(let step=0;step<40;step++){pos.x+=Math.sin(city.spawn.ry)*.25;pos.z+=Math.cos(city.spawn.ry)*.25;pos.y=collision.groundAt(pos.x,pos.z,pos.y);collision.resolve(pos);}
    assert.ok(Math.hypot(pos.x-city.spawn.x,pos.z-city.spawn.z)>9.5,`${city.oathId}: spawn exit blocked`);
+  }
+  // The campaign places the quartermaster on the plaza. Check the direct walk
+  // to interaction range using the same city collision as the renderer.
+  const stagedCities=structuredClone(Object.entries(SANCTUARY_LAYOUT).map(([oathId,layout])=>({oathId,...layout})));
+  stageCampaignWitnesses(stagedCities);
+  for (const city of stagedCities) {
+   const npc=city.npcs.find(n=>n.role==='quartermaster');
+   const pos={...city.spawn};
+   const remaining=()=>Math.hypot(npc.x-pos.x,npc.z-pos.z);
+   for (let i=0;i<170 && remaining()>5;i++) {
+    const d=remaining();
+    pos.x+=.25*(npc.x-pos.x)/d; pos.z+=.25*(npc.z-pos.z)/d;
+    pos.y=collision.groundAt(pos.x,pos.z,pos.y);
+    collision.resolve(pos);
+   }
+   assert.ok(remaining()<8,city.oathId+' quartermaster out of reach');
   }
   // The runtime emits colliders, shrine positions and NPCs for every city,
   // but a first frame should only pay to materialise visible geometry.

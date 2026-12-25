@@ -292,7 +292,7 @@ function build(ctx) {
     let text, cls;
     if (offline) { text = 'Local story'; cls = 'is-offline'; }
     else if (gs.net.connected) { const rtt = Math.round(ctx.net?.rtt || 0); text = rtt ? `Online · ${rtt} ms` : 'Online'; cls = ''; }
-    else { text = 'Reconnecting'; cls = 'is-down'; }
+    else { text = st.replaced ? 'Active elsewhere' : 'Reconnecting'; cls = 'is-down'; }
     minimap.setNet(text, cls);
   };
   setNet({ mode: 'offline', connected: false });
@@ -301,7 +301,10 @@ function build(ctx) {
     const was = gs.net.connected;
     setNet(s || {});
     if (!gs.inGame) return;
-    if (was && !gs.net.connected && gs.net.mode !== 'offline') { notify.toast('Connection to the world lost. Finding the way back.', 'error'); chat.system('Connection lost.'); }
+    if (s?.replaced) {
+      const text = 'This hero is active in another tab. Reload to play here.';
+      notify.toast(text, 'error'); chat.system(text);
+    } else if (was && !gs.net.connected && gs.net.mode !== 'offline') { notify.toast('Connection to the world lost. Finding the way back.', 'error'); chat.system('Connection lost.'); }
     else if (!was && gs.net.connected && gs.net.mode !== 'offline') notify.toast('You are back in the world', 'good');
   });
   let storyFallback = null;

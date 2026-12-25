@@ -223,6 +223,7 @@ function clearRift(S, r) {
     }
     p.mastery.shards += shards;
     p.riftClears = (p.riftClears ?? 0) + 1;
+    S.deed(p, { kind: 'riftClear', x: r.x, z: r.z, oath: r.oath });
     p.gold += gold;
     S.giveXp(p, xp);
     S.evTo(p, { type: 'riftClear', id: r.id, tier: r.tier, xp, shards, gold, first, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, slot: i.slot })) });

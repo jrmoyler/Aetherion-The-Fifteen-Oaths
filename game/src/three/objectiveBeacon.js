@@ -1,3 +1,4 @@
+import { loadSagaSeal } from './sagaSeal.js';
 import { createGuidingThread } from './guidingThread.js';
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, OctahedronGeometry, RingGeometry } from 'three';
 import { routedWaypoint, trackedObjective } from '../ui/questNavigation.js';
@@ -27,6 +28,12 @@ export function initObjectiveBeacon(ctx) {
   group.add(ground, pointer);
   ctx.scene.add(group);
 
+  let seal, requested = false, disposed = false;
+  function release(model) {
+    model.traverse(mesh => {
+      if (mesh.isMesh) { mesh.geometry.dispose(); mesh.material.dispose(); }
+    });
+  }
   let phase = 0;
   let lastX = NaN, lastZ = NaN;
   const off = ctx.addUpdate((dt) => {
@@ -57,9 +64,29 @@ export function initObjectiveBeacon(ctx) {
     pointer.position.y = 2.9 + Math.min(1.8, distance * .011) + Math.sin(phase * 2.5) * .12;
     pointer.scale.setScalar(Math.max(.8, distance / 44));
     pointer.rotation.y = phase * .72;
+    // Use the detailed seal nearby, with a small signal during combat and at a distance.
+    const showSeal = quest.saga && !state.inCombat && distance < 45;
+    if (showSeal && !requested) {
+      requested = true;
+      loadSagaSeal().then(model => {
+        if (disposed) return release(model);
+        seal = model;
+        seal.visible = false;
+        group.add(seal);
+      }).catch(() => { /* the original pointer remains available offline */ });
+    }
+    pointer.visible = !(showSeal && seal);
+    if (seal) {
+      seal.visible = !!showSeal;
+      seal.position.copy(pointer.position);
+      seal.scale.setScalar(Math.max(.54, distance * .024));
+      seal.quaternion.copy(ctx.camera.quaternion);
+    }
   }, 58);
 
   return { dispose() {
+    disposed = true;
+    if (seal) release(seal);
     off(); thread.dispose(); scenery.dispose(); group.removeFromParent();
     for (const mesh of [ground, pointer]) { mesh.geometry.dispose(); mesh.material.dispose(); }
   } };

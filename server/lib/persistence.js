@@ -12,12 +12,17 @@ const TOKEN_RE = /^[a-f0-9]{16,64}$/;
 
 async function writeAtomic(f, data) {
   const tmp = `${f}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-  const fh = await fsp.open(tmp, 'w');
+  const fh = await fsp.open(tmp, 'wx');
   try {
-    await fh.writeFile(data);
-    await fh.sync();
-  } finally { await fh.close(); }
-  await fsp.rename(tmp, f);
+    try {
+      await fh.writeFile(data);
+      await fh.sync();
+    } finally { await fh.close(); }
+    await fsp.rename(tmp, f);
+  } catch (error) {
+    await fsp.unlink(tmp).catch(() => {});
+    throw error;
+  }
 }
 
 export function createStore(dataDir) {
@@ -26,6 +31,7 @@ export function createStore(dataDir) {
   const cache = new Map(); // token -> JSON string (snapshot, detached from live sim objects)
   const writing = new Map(); // token -> Promise
   const pending = new Map(); // token -> latest data waiting behind an in-flight write
+  const failed = new Set();
   let writes = 0, errors = 0;
 
   const file = (token) => path.join(dir, `${token}.json`);
@@ -41,6 +47,7 @@ export function createStore(dataDir) {
 
   async function writeFile(token, data) {
     await writeAtomic(file(token), data);
+    failed.delete(token);
     writes++;
   }
 
@@ -50,7 +57,7 @@ export function createStore(dataDir) {
     cache.set(token, data);
     if (writing.has(token)) { pending.set(token, data); return; }
     const run = (d) => {
-      const p = writeFile(token, d).catch((e) => { errors++; console.error('[persist] write failed', token.slice(0, 8), e.message); })
+      const p = writeFile(token, d).catch((e) => { failed.add(token); errors++; console.error('[persist] character write failed', e.code); })
         .finally(() => {
           writing.delete(token);
           if (pending.has(token)) { const next = pending.get(token); pending.delete(token); writing.set(token, run(next)); }
@@ -62,9 +69,14 @@ export function createStore(dataDir) {
 
   async function flush() {
     while (writing.size) await Promise.all([...writing.values()]);
+    // Retry the newest snapshot once. A disk outage must neither spin forever
+    // nor let the sleeping world evict a save that exists only in memory.
+    for (const token of failed) save(token, JSON.parse(cache.get(token)));
+    while (writing.size) await Promise.all([...writing.values()]);
+    return failed.size === 0;
   }
 
-  return { load, save, flush, stats: () => ({ cached: cache.size, writes, errors, inFlight: writing.size }) };
+  return { load, save, flush, stats: () => ({ cached: cache.size, writes, errors, unsaved: failed.size, inFlight: writing.size }) };
 }
 
 const ID_RE = /^[a-f0-9]{16}$/;
@@ -74,6 +86,7 @@ export function createWorldStore(dataDir, { onError = (...a) => console.error(..
   const root = path.join(dataDir, 'worlds');
   fs.mkdirSync(root, { recursive: true });
   const metaFile = (id) => path.join(root, id, 'world.json');
+  const unsaved = new Map(); // id -> latest failed metadata snapshot
   const chains = new Map(); // id -> tail of its write queue
 
   function loadAll() {
@@ -92,12 +105,21 @@ export function createWorldStore(dataDir, { onError = (...a) => console.error(..
     const run = (chains.get(meta.id) ?? Promise.resolve()).then(async () => {
       await fsp.mkdir(path.join(root, meta.id), { recursive: true });
       await writeAtomic(metaFile(meta.id), json);
-    }).catch((e) => onError('[persist] world write failed', meta.id, e.message))
+      unsaved.delete(meta.id);
+    }).catch((e) => {
+      unsaved.set(meta.id, json);
+      onError('[persist] world write failed', meta.id, e.message);
+    })
       .finally(() => { if (chains.get(meta.id) === run) chains.delete(meta.id); });
     chains.set(meta.id, run);
     return run;
   }
-  async function flush() { while (chains.size) await Promise.all([...chains.values()]); }
+  async function flush() {
+    while (chains.size) await Promise.all([...chains.values()]);
+    for (const json of unsaved.values()) save(JSON.parse(json));
+    while (chains.size) await Promise.all([...chains.values()]);
+    if (unsaved.size) throw new Error('World metadata remains unwritten after retry');
+  }
   /** Character store of one world. */
   const characters = (id) => createStore(id === 'open' ? dataDir : path.join(root, id));
   return { loadAll, save, flush, characters };

@@ -69,6 +69,7 @@ export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit 
       const state = sim._S, player = state.players?.get?.(pid);
       const replies = state.out.filter((o) => o.to === pid).map((o) => o.msg);
       state.out = state.out.filter((o) => o.to !== pid);
+      if (player?.saveDirty) state.persist(player);
       // Gear changes mark the player dirty for the next tick; there is no next tick while paused.
       if (player && !replies.some((m) => m.t === 'you')) { player.youDirty = false; replies.push({ t: 'you', you: state.youState(player) }); }
       if (replies.length) emit(replies);

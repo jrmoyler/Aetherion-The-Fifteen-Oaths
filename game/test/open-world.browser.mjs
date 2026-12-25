@@ -2,7 +2,7 @@
  * and one arc of the saga from the first request to its first decision.
  * Run one piece at a time (each is about a minute in a software browser):
  *   node game/test/open-world.browser.mjs gather|camp|hunt|lesson|saga|tale|choice
- * Optional: PLAYWRIGHT_CHROMIUM_EXECUTABLE, AETHERION_BASE (a running client), AETHERION_CAPTURES (directory).
+ * Optional: PLAYWRIGHT_CHROMIUM_EXECUTABLE, AETHERION_BASE (a running client), AETHERION_CAPTURES (directory), AETHERION_DPR (pixel ratio).
  * Travel between places is skipped by where the traveller stands when the piece begins; everything done there is real input.
  */
 import assert from 'node:assert/strict';
@@ -36,7 +36,7 @@ async function open(save, spawn) {
   let base = process.env.AETHERION_BASE;
   if (!base) { server = await createServer({ root, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/*'] } } }); await server.listen(); base = `http://127.0.0.1:${server.httpServer.address().port}`; }
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  page = await browser.newPage({ viewport: { width: 800, height: 560 }, serviceWorkers: 'block' });
+  page = await browser.newPage({ viewport: { width: 800, height: 560 }, deviceScaleFactor: Number(process.env.AETHERION_DPR ?? 1), serviceWorkers: 'block' });
   page.setDefaultTimeout(90_000);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -90,8 +90,11 @@ async function step(id) {
   console.log(' step', id, q.step, q.kind, '-', q.objective);
   const here = (await you()).at;
   if (Math.hypot(q.waypoint.x - here.x, q.waypoint.z - here.z) > 60) {
-    // The world writes itself down every fifteen seconds: travel on once this step is in the book.
-    await until(({ id, step, key }) => new RegExp(`"${id}":\\{"step":${step}\\b`).test(localStorage.getItem(`aeth.save.${localStorage.getItem(key)}`)), { id, step: q.step, key: `aeth.tok.offline.local.${name}|${oath}|${cls}` }, 120_000);
+    // Check the persisted step without depending on JSON key order.
+    await until(({ id, step, key }) => {
+      const raw = localStorage.getItem(`aeth.save.${localStorage.getItem(key)}`);
+      return raw && JSON.parse(raw)?.saga?.active?.[id]?.step === step;
+    }, { id, step: q.step, key: `aeth.tok.offline.local.${name}|${oath}|${cls}` }, 120_000);
     await enter({ x: q.waypoint.x + 9, z: q.waypoint.z + 4 });
   }
   if (q.kind === 'kill') { // the count, or the last of them, moves the tale on
@@ -99,7 +102,9 @@ async function step(id) {
     for (let i = 0; i < 60 && !(await moved()); i++) await strike(game);
     assert.ok(await moved(), 'a kill counts toward the tale'); return true;
   }
-  await walkTo(q.waypoint.x, q.waypoint.z, 2.6).catch(() => {});
+  // Scouting can finish as soon as the world loads inside the search radius.
+  if ((await saga()).active.find(k => k.id === id)?.step !== q.step) return true;
+  await walkTo(q.waypoint.x, q.waypoint.z, q.kind === 'talk' ? 5 : q.kind === 'scout' ? 12 : 2.6);
   if (q.kind === 'choose') return true;
   if (q.kind === 'talk') { // the world holds its breath while a window is open: hear them out, then look at the tale
     // Someone who also has the campaign's news gives that first; a second greeting carries the tale.
@@ -196,7 +201,8 @@ const pieces = {
     await page.locator('.ae-ow--covenant .ae-ow__said', { hasText: 'Let go of a technique at rest' }).waitFor(); await key(`forget-${learned[0]}`).waitFor();
   },
   async saga() {
-    const { save } = prepare((_, p) => { p.lvl = 18; }); await open(save);
+    const { S, save } = prepare((_, p) => { p.lvl = 18; });
+    await open(save, beside(S.ents.get('n-' + oath + '-quartermaster')));
     await until(() => window.__aetherion.net.you.saga?.available?.some((q) => q.id === 'rime-1'));
     await journal(); const take = inJournal('accept-rime-1'); if (!await take.isVisible()) await page.locator('.ae-saga__book > summary', { hasText: 'The Uncatalogued Sleeper' }).click();
     await shot('16-journal'); await take.click(); await until(() => window.__aetherion.net.you.saga.active.some((q) => q.id === 'rime-1'));
