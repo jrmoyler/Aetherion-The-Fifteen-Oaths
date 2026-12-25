@@ -15,8 +15,8 @@ export const loaderName = (name) => String(name).replace(/\s/g, '_').replace(/[[
 export const BASIS = Object.freeze({
   /** Blade up the fist, edge (weapon +X) to the knuckles. */
   edge: [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
-  /** Barrel or face (weapon +Z) to the knuckles, top of the weapon up the fist. */
-  muzzle: [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+  /** Barrel (weapon +Z) up the fist where a blade would point, the weapon's top (+Y) to the back of the wrist. */
+  muzzle: [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
   /** A bow in the bow hand: limbs up the fist, the arrow (weapon +X) leaving along the knuckles. */
   bow: [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
   /** Worn on the right forearm: the sleeve's axis runs to the fist, its top (weapon +Z) over the back of the hand. */

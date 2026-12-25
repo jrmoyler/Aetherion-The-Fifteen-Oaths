@@ -60,7 +60,7 @@ function mountUpright(holder, bone, actorRoot, euler, offset, size = 1) {
   const inverse = bone.getWorldQuaternion(new Quaternion()).invert();
   const scale = bone.getWorldScale(_s);
   holder.quaternion.copy(inverse).multiply(desired);
-  holder.position.copy(offset).applyQuaternion(desired).applyQuaternion(inverse).divide(scale);
+  holder.position.copy(offset).applyQuaternion(actorRoot.getWorldQuaternion(_q)).applyQuaternion(inverse).divide(scale);
   holder.scale.set(size / scale.x, size / scale.y, size / scale.z);
   bone.add(holder);
 }
@@ -182,15 +182,20 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
   } else if (hands && (mode === 'right' || mode === 'dual' || mode === 'fists' || mode === 'left' || mode === 'shield')) {
     place(right, plan.basis === 'shield' ? 'muzzle' : plan.basis, model, grip); mode = 'right'; inHand = true;
   } else if (mode === 'shoulder' && (sockets['upperarm.R'] ?? back)) {
-    holder.add(model); model.position.set(0, 0, 0);
-    mountUpright(holder, sockets['upperarm.R'] ?? back, actorRoot, new Euler(0, 0, 0), new Vector3(-.035, .035, -.02)); holders.push(holder);
+    // Stands on the right shoulder: seat the middle of its base on the joint.
+    const size = new Box3().setFromObject(model), centre = size.getCenter(new Vector3());
+    holder.add(model); model.position.set(-centre.x, -size.min.y, -centre.z);
+    const arm = sockets['upperarm.R'];
+    if (arm) mountUpright(holder, arm, actorRoot, new Euler(0, 0, 0), new Vector3(-.02, .05, -.03));
+    else mountUpright(holder, back, actorRoot, new Euler(0, 0, 0), new Vector3(-.2, .1, 0));
+    holders.push(holder);
   } else if (mode === 'belt' && (sockets.hips ?? back)) {
     // A deployable is not held: it rides folded on the belt, at a third of the size it unfolds to.
     const size = new Box3().setFromObject(model), span = size.getSize(new Vector3()), centre = size.getCenter(new Vector3());
     const folded = Math.min(1, .24 / Math.max(span.x, span.y, span.z));
     holder.add(model); model.position.set(-centre.x, -size.min.y, -centre.z);
     const hips = sockets.hips;
-    if (hips) mountUpright(holder, hips, actorRoot, new Euler(.12, Math.PI, 0), new Vector3(.13, -.02, -.15 - span.z * folded * .5), folded);
+    if (hips) mountUpright(holder, hips, actorRoot, new Euler(.12, Math.PI, 0), new Vector3(.19, -.04, -.1), folded);
     else mountUpright(holder, back, actorRoot, new Euler(.12, Math.PI, 0), new Vector3(.13, -.42, -.1), folded);
     holders.push(holder);
   } else if (back) {
