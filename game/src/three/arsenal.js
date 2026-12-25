@@ -1,84 +1,287 @@
-// Arsenal Forge weapons on character bodies.
-// The hero GLBs carry their canon weapon as part of the skinned mesh, so the hand stays as authored. The piece of
-// gear a character has equipped is slung on the back socket instead: changing your weapon changes what you carry.
-import { Group, Box3, Vector3, Quaternion, Euler } from 'three';
+// Arsenal weapons on character bodies: forged GLBs and code-built elemental pieces alike.
+//
+// The weapon a character has equipped is carried the way its family is carried (forge/holds.js): in the right hand
+// at its authored `grip.primary`, in both hands, strapped to the left arm, worn on the forearm or shoulder, or as a
+// folded device on the belt. Out of combat it can be stowed across the back. Each carry owns its materials, so a
+// body's fade and its disposal never touch another character's weapon, and nothing is left behind on a swap.
+import { Group, Box3, Vector3, Quaternion, Euler, Matrix4, Object3D } from 'three';
 import { loadModel } from './models.js';
-import { ARSENAL_WEAPONS, canonWeapon, arsenalForGear } from '@shared/arsenal.js';
 import { arsenalWeaponMaterial } from './char-material-forge.js';
+import { canonWeapon, arsenalForGear } from '../../../shared/arsenal.js';
+import { weaponEntry, classOfFamily, rarityIndex, lookElement } from './forge/contract.js';
+import { BASIS, holdPlan, loaderName, gripPoint } from './forge/holds.js';
 
 const base = () => `${import.meta.env?.BASE_URL ?? '/'}assets/arsenal/`;
 const AXES = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
 // How each family sits on the back, as a lean from vertical (radians) in the wearer's own frame.
 const LEAN = { polearms: .2, archery: .16, casting_implements: .2, shields: 0, ritual: 0, deployables: 0, integrated: 0, martial: 0, thrown: .5 };
 const UP = new Vector3(0, 1, 0);
-// Heroes whose GLB says `hands: 'empty'` have no canon weapon in the mesh, so they hold the equipped piece instead.
-// Arsenal models stand on +Y with the handle at the bottom: how far up each family is gripped, as a share of its length
-// (bows are modelled around their grip). Families that are worn or set down are not listed and stay on the back.
-const GRIP = { swords: .07, short_blades: .12, polearms: .42, heavy_impact: .16, archery: 0, casting_implements: .5, ritual: .06, martial: .2, flexible: .06, thrown: .08, tech_ranged: .25, manifested: .12 };
-
-/** Put a loaded weapon in the right hand, along the hand socket's own +Y, as the canon weapons are. */
-function holdWeapon(body, id, entry, model) {
-  const box = new Box3().setFromObject(model), holder = new Group(), long = box.max.y - box.min.y;
-  const short = entry.family === 'casting_implements' && long < .9; // a wand or sceptre is held by its end, not its middle
-  if (box.min.y > -.3 * long) model.position.y -= box.min.y + long * (short ? .12 : GRIP[entry.family]);
-  holder.name = `arsenal:${id}`; holder.add(model); body.sockets['socket.hand.R'].add(holder);
-  body.arsenalWeapon = id;
-  return { id, holder, held: true, dispose() { holder.removeFromParent(); if (body.arsenalWeapon === id) body.arsenalWeapon = null; } };
-}
+const _m = new Matrix4(), _v = new Vector3(), _q = new Quaternion(), _q2 = new Quaternion(), _s = new Vector3();
 
 /** Arsenal id for the weapon an actor should show: the equipped item if known, else the canon piece. */
 export function arsenalWeaponOf(item, oath, cls) {
-  if (item?.arsenal && ARSENAL_WEAPONS[item.arsenal]) return item.arsenal;
+  if (item?.arsenal && weaponEntry(item.arsenal)) return item.arsenal;
   if (item?.slot === 'weapon') return arsenalForGear({ slot: 'weapon', oath: item.oath ?? oath, cls, rarity: item.rarity, seed: item.id ?? '' });
   return canonWeapon(oath, cls);
 }
+/** Everything a carry needs from an item (or from another player's public gear): `{ id, rarity, element }`. */
+export function weaponLook(item, oath, cls) {
+  return { id: arsenalWeaponOf(item, oath, cls), rarity: rarityIndex(item), element: lookElement(item, oath) };
+}
 
+/** A material clone that keeps its shader patch and the uniforms it shares (three's own clone() drops both). */
+export function cloneSurface(material) {
+  const twin = material.clone();
+  if (Object.hasOwn(material, 'onBeforeCompile')) twin.onBeforeCompile = material.onBeforeCompile;
+  if (Object.hasOwn(material, 'customProgramCacheKey')) twin.customProgramCacheKey = material.customProgramCacheKey;
+  twin.userData = { ...material.userData };
+  return twin;
+}
+
+const namedNode = (model, name) => model.getObjectByName(loaderName(name)) ?? model.getObjectByName(name) ?? null;
+function socketsOf(model) {
+  const out = {};
+  for (const name of ['grip.primary', 'grip.secondary', 'edge.base', 'edge.tip', 'vfx.muzzle']) { const node = namedNode(model, name); if (node) out[name] = node.position.toArray(); }
+  return out;
+}
+/** Seat a holder on a hand socket with the weapon's axes mapped by `basis`, at true size whatever the socket's scale. */
+function seat(holder, socket, basisName) {
+  const b = BASIS[basisName] ?? BASIS.edge;
+  _m.makeBasis(_v.fromArray(b[0]), new Vector3().fromArray(b[1]), new Vector3().fromArray(b[2]));
+  holder.quaternion.setFromRotationMatrix(_m);
+  socket.updateWorldMatrix(true, false); socket.getWorldScale(_s);
+  holder.scale.set(1 / _s.x, 1 / _s.y, 1 / _s.z);
+  socket.add(holder);
+}
+/** Mount a holder on a bone but oriented in the actor's own frame, so it reads the same on every rig. */
+function mountUpright(holder, bone, actorRoot, euler, offset, size = 1) {
+  actorRoot.updateWorldMatrix(true, false); bone.updateWorldMatrix(true, false);
+  const desired = actorRoot.getWorldQuaternion(_q).multiply(_q2.setFromEuler(euler));
+  const inverse = bone.getWorldQuaternion(new Quaternion()).invert();
+  const scale = bone.getWorldScale(_s);
+  holder.quaternion.copy(inverse).multiply(desired);
+  holder.position.copy(offset).applyQuaternion(desired).applyQuaternion(inverse).divide(scale);
+  holder.scale.set(size / scale.x, size / scale.y, size / scale.z);
+  bone.add(holder);
+}
+
+/** Size and centre of a part in its own frame (measured before it is parented anywhere). */
+function measure(part) {
+  const at = part.position.clone(); part.position.set(0, 0, 0); part.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(part);
+  part.position.copy(at);
+  return { size: box.getSize(new Vector3()).toArray(), centre: box.getCenter(new Vector3()) };
+}
 /**
- * Sling a forged weapon across a body's back. Resolves to a handle with dispose(), or null when the body has
- * no back socket or the model cannot load (the character simply carries nothing extra).
+ * The pose a part takes slung across the back: holder `{ quaternion, position, scale }` in the back socket's frame.
+ * `inset` is where the part sits inside its holder (its grip offset), which the pose takes out again.
  */
-export async function slingWeapon(body, id, { lod = 1, actorRoot = body.root } = {}) {
-  const entry = ARSENAL_WEAPONS[id], socket = body.sockets?.['socket.back'];
-  if (!entry || !socket) return null;
-  let gltf;
-  try { gltf = await loadModel(base() + entry.lods[lod].path); } catch (error) { console.warn('[arsenal] Weapon unavailable', id, error); return null; }
-  if (!socket.parent) return null; // body was replaced while the model loaded
-  const model = gltf.scene.clone(true);
-  // Forged metal response (brushed/hammered detail, worn edges, rim); upgraded materials are shared per source
-  // material and tier, like the GLB's own, so they are never disposed per actor.
-  const quality = body.materialQuality ?? 'high';
-  model.traverse((node) => {
-    if (!node.isMesh) return;
-    node.castShadow = true; node.receiveShadow = false;
-    node.material = Array.isArray(node.material) ? node.material.map((m) => arsenalWeaponMaterial(m, quality)) : arsenalWeaponMaterial(node.material, quality);
-  });
-  if (body.emptyHands && entry.family in GRIP && body.sockets['socket.hand.R']) return holdWeapon(body, id, entry, model);
+function backPose(bounds, inset, entry, socket, actorRoot) {
   // Lay the weapon's longest measured side along the carry line and keep its thinnest side against the back.
-  const size = new Box3().setFromObject(model).getSize(new Vector3()).toArray();
+  const { size, centre } = bounds;
   const long = size.indexOf(Math.max(...size)), thin = size.indexOf(Math.min(...size));
   const fit = new Quaternion();
   if (long !== 1) fit.setFromUnitVectors(AXES[long], UP);
   const thinAxis = AXES[thin].clone().applyQuaternion(fit);
   if (Math.abs(thinAxis.z) < .9 && long !== thin) fit.premultiply(new Quaternion().setFromUnitVectors(thinAxis.setY(0).normalize(), AXES[2]));
-  model.quaternion.copy(fit);
-  model.updateMatrixWorld(true);
-  const centre = new Box3().setFromObject(model).getCenter(new Vector3());
-  model.position.sub(centre);
-  const holder = new Group(); holder.name = `arsenal:${id}`;
-  holder.add(model); socket.add(holder);
   // Orient in the actor's frame (upright, facing +Z) so the carry reads the same on every rig, then express that
   // in the socket's local space. The socket follows the spine from there.
   actorRoot.updateWorldMatrix(true, false); socket.updateWorldMatrix(true, false);
   const lean = LEAN[entry.family] ?? .62;
   const desired = actorRoot.getWorldQuaternion(new Quaternion()).multiply(new Quaternion().setFromEuler(new Euler(0, 0, lean)));
-  holder.quaternion.copy(socket.getWorldQuaternion(new Quaternion()).invert().multiply(desired));
+  const inverse = socket.getWorldQuaternion(new Quaternion()).invert();
   // Stand the piece off the back by half its own thickness so plates and cloaks do not swallow it.
   // Long hafts ride a little high so the butt clears the ground; broad shields ride low so they clear the head.
   const lift = entry.family === 'shields' ? -.22 : size[long] > 1.5 ? .12 : 0;
-  const offset = new Vector3(0, lift, -(Math.min(...size) / 2 + .035)).applyQuaternion(desired);
-  const scale = socket.getWorldScale(new Vector3());
-  holder.position.copy(offset.applyQuaternion(socket.getWorldQuaternion(new Quaternion()).invert())).divide(scale);
-  holder.scale.set(1 / scale.x, 1 / scale.y, 1 / scale.z);
-  body.arsenalWeapon = id;
-  return { id, holder, dispose() { holder.removeFromParent(); if (body.arsenalWeapon === id) body.arsenalWeapon = null; } };
+  const world = socket.getWorldScale(new Vector3()), scale = new Vector3(1 / world.x, 1 / world.y, 1 / world.z);
+  const quaternion = inverse.clone().multiply(desired).multiply(fit);
+  const position = new Vector3(0, lift, -(Math.min(...size) / 2 + .035)).applyQuaternion(desired).applyQuaternion(inverse).multiply(scale)
+    .sub(centre.clone().add(inset).applyQuaternion(quaternion).multiply(scale));
+  return { quaternion, position, scale };
 }
+
+async function loadForged(entry, lod, quality) {
+  const gltf = await loadModel(base() + (entry.lods[lod] ?? entry.lods[2] ?? entry.lods[1]).path);
+  const model = gltf.scene.clone(true), own = [];
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    node.castShadow = true; node.receiveShadow = false;
+    // Forged metal response (brushed/hammered detail, worn edges, rim). The upgraded twin is shared per source
+    // material and tier; this carry draws with its own copy so a fade or a rarity finish stays on this weapon.
+    const one = (m) => { const twin = cloneSurface(arsenalWeaponMaterial(m, quality)); own.push(twin); return twin; };
+    node.material = Array.isArray(node.material) ? node.material.map(one) : one(node.material);
+  });
+  return { model, materials: own, tick: null, release: null };
+}
+async function loadBuilt(entry, lod, quality, rarity) {
+  const { buildProceduralWeapon } = await import('./forge/index.js');
+  const model = buildProceduralWeapon(entry, { lod, rarity, quality });
+  const own = [];
+  model.traverse((node) => { if (node.isMesh) own.push(...[node.material].flat()); });
+  return { model, materials: own, tick: model.userData.tick ?? null, release: model.userData.dispose ?? null };
+}
+
+/** Keep one half of a pair that was modelled side by side (`side` -1: weapon -X, +1: weapon +X). */
+function halfOf(model, side) {
+  const half = model.clone(true), box = new Box3();
+  for (const child of [...half.children]) {
+    if (!child.isMesh) continue;
+    box.setFromObject(child);
+    if ((box.min.x + box.max.x) * side < 0) half.remove(child);
+  }
+  return half;
+}
+
+/**
+ * Put an arsenal weapon on a body. Resolves to a handle, or null when the record is unknown, the body has nowhere
+ * to carry it, or the model cannot load (the character simply carries nothing extra).
+ * @param opts.lod 1 | 2; opts.rarity 0..4 or id; opts.element element of the finish; opts.stowed start on the back
+ */
+export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, rarity = 0, element = null, stowed = false } = {}) {
+  const entry = weaponEntry(id), sockets = body.sockets ?? {};
+  if (!entry) return null;
+  const quality = body.materialQuality ?? 'high', tier = rarityIndex(rarity);
+  let made;
+  try { made = entry.build ? await loadBuilt(entry, lod, quality, tier) : await loadForged(entry, lod, quality); }
+  catch (error) { console.warn('[arsenal] Weapon unavailable', id, error); return null; }
+  if (!(sockets['socket.back'] ?? sockets['socket.hand.R'])?.parent) { made.release?.(); for (const m of made.materials) m.dispose(); return null; } // body was replaced meanwhile
+  const { model } = made;
+  const plan = holdPlan(id, entry, classOfFamily(entry.family).hand);
+  const points = socketsOf(model), grip = gripPoint(plan, points);
+  const right = sockets['socket.hand.R'], left = sockets['socket.hand.L'], back = sockets['socket.back'];
+  const holders = [], ticks = made.tick ? [made.tick] : [], releases = made.release ? [made.release] : [];
+  const holder = new Group(); holder.name = `arsenal:${id}`;
+  let primary = model, mode = plan.mode, inHand = false;
+  // A body with its canon weapon baked into the mesh keeps its hands as authored: everything rides the back.
+  const hands = !!body.emptyHands && !!right;
+  const bounds = new Map();
+  const place = (socket, basis, part, at) => {
+    const h = holders.length ? new Group() : holder; h.name = holder.name;
+    bounds.set(h, measure(part));
+    part.position.set(-at[0], -at[1], -at[2]); h.add(part); seat(h, socket, basis); holders.push(h); return h;
+  };
+  if (hands && mode === 'dual' && left) {
+    const pair = [namedNode(model, 'blade.right'), namedNode(model, 'blade.left')];
+    if (pair[0] && pair[1]) { // code-built pairs come as two named halves, each with its grip at its own origin
+      primary = pair[0]; pair[0].removeFromParent(); pair[1].removeFromParent();
+      place(right, plan.basis, pair[0], [0, 0, 0]); place(left, plan.basis, pair[1], [0, 0, 0]);
+    } else {
+      const second = points['grip.secondary'] ?? grip;
+      primary = halfOf(model, Math.sign(grip[0]) || -1);
+      place(right, plan.basis, primary, grip); place(left, plan.basis, halfOf(model, -(Math.sign(grip[0]) || -1)), second);
+    }
+    inHand = true;
+  } else if (hands && mode === 'fists' && left) {
+    place(right, 'wornR', model, grip); place(left, 'wornL', model.clone(true), grip); inHand = true;
+  } else if (hands && mode === 'forearm') {
+    place(right, 'wornR', model, grip); inHand = true;
+  } else if (hands && mode === 'shield' && left) {
+    place(left, plan.basis, model, grip); inHand = true;
+  } else if (hands && mode === 'left' && left) {
+    place(left, plan.basis, model, grip); inHand = true;
+  } else if (hands && (mode === 'right' || mode === 'dual' || mode === 'fists' || mode === 'left' || mode === 'shield')) {
+    place(right, plan.basis === 'shield' ? 'muzzle' : plan.basis, model, grip); mode = 'right'; inHand = true;
+  } else if (mode === 'shoulder' && (sockets['upperarm.R'] ?? back)) {
+    holder.add(model); model.position.set(0, 0, 0);
+    mountUpright(holder, sockets['upperarm.R'] ?? back, actorRoot, new Euler(0, 0, 0), new Vector3(-.035, .035, -.02)); holders.push(holder);
+  } else if (mode === 'belt' && (sockets.hips ?? back)) {
+    // A deployable is not held: it rides folded on the belt, at a third of the size it unfolds to.
+    const size = new Box3().setFromObject(model), span = size.getSize(new Vector3()), centre = size.getCenter(new Vector3());
+    const folded = Math.min(1, .24 / Math.max(span.x, span.y, span.z));
+    holder.add(model); model.position.set(-centre.x, -size.min.y, -centre.z);
+    const hips = sockets.hips;
+    if (hips) mountUpright(holder, hips, actorRoot, new Euler(.12, Math.PI, 0), new Vector3(.13, -.02, -.15 - span.z * folded * .5), folded);
+    else mountUpright(holder, back, actorRoot, new Euler(.12, Math.PI, 0), new Vector3(.13, -.42, -.1), folded);
+    holders.push(holder);
+  } else if (back) {
+    mode = 'back'; model.position.set(0, 0, 0); holder.add(model); back.add(holder); holders.push(holder);
+    const pose = backPose(measure(model), model.position, entry, back, actorRoot);
+    holder.quaternion.copy(pose.quaternion); holder.position.copy(pose.position); holder.scale.copy(pose.scale);
+  } else { made.release?.(); for (const m of made.materials) m.dispose(); return null; }
+
+  // Rarity you can see: a finish on the metal for every tier, an aura from epic, a signature from legendary.
+  const meshes = [];
+  for (const h of holders) h.traverse((node) => { if (node.isMesh) meshes.push(node); });
+  const materials = new Set(); for (const mesh of meshes) for (const m of [mesh.material].flat()) materials.add(m);
+  const edge = { base: namedNode(primary, 'edge.base'), tip: namedNode(primary, 'edge.tip'), muzzle: namedNode(primary, 'vfx.muzzle') ?? namedNode(primary, 'edge.tip') };
+  if (!entry.build && (tier > 0 || element) && lod <= 2) {
+    try {
+      const { finishForged } = await import('./forge/rarity.js');
+      for (const h of holders) {
+        const finish = finishForged(h, { rarity: tier, element, quality, lod });
+        if (finish.tick) ticks.push(finish.tick);
+        if (finish.release) releases.push(finish.release);
+        for (const mesh of finish.meshes) { meshes.push(mesh); for (const m of [mesh.material].flat()) materials.add(m); }
+      }
+    } catch (error) { console.warn('[arsenal] Rarity finish unavailable', id, error); }
+  }
+
+  // Fade and disposal follow the body without sharing its material list: each carry remembers its own authored state.
+  const authored = new Map();
+  for (const m of materials) authored.set(m, { opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite });
+  let disposed = false, isStowed = false, restore = null;
+  const handle = {
+    id, entry, plan, mode, holder, holders, meshes, held: inHand, edge, tier, element,
+    /** Blade length in metres, as authored: edge base to edge tip. */
+    reach: edge.base && edge.tip ? edge.base.position.distanceTo(edge.tip.position) : 0,
+    tick: ticks.length ? (dt, t) => { for (const tick of ticks) tick(dt, t); } : null,
+    setFade(value) {
+      const fade = Math.max(0, Math.min(1, value));
+      for (const [m, was] of authored) {
+        const transparent = was.transparent || fade < .99;
+        if (m.transparent !== transparent) { m.transparent = transparent; m.needsUpdate = true; }
+        m.opacity = was.opacity * fade; m.depthWrite = was.depthWrite && fade > .02;
+      }
+    },
+    get stowed() { return isStowed; },
+    /** Sling a hand-held weapon across the back, or take it in hand again. Worn and mounted pieces stay put. */
+    setStowed(on) {
+      on = !!on && inHand && !!back && (mode === 'right' || mode === 'left' || mode === 'shield' || mode === 'dual');
+      if (on === isStowed || disposed) return isStowed;
+      if (on) {
+        restore = holders.map((h) => ({ h, parent: h.parent, q: h.quaternion.clone(), p: h.position.clone(), s: h.scale.clone() }));
+        holders.forEach((h, i) => {
+          const pose = backPose(bounds.get(h), h.children[0].position, entry, back, actorRoot);
+          back.add(h); h.quaternion.copy(pose.quaternion); h.scale.copy(pose.scale); h.position.copy(pose.position);
+          if (holders.length > 1) h.position.x += (i ? -.07 : .07) * pose.scale.x; // a pair rides side by side
+        });
+      } else if (restore) {
+        for (const r of restore) { r.parent?.add(r.h); r.h.quaternion.copy(r.q); r.h.position.copy(r.p); r.h.scale.copy(r.s); }
+        restore = null;
+      }
+      isStowed = on;
+      return isStowed;
+    },
+    dispose() {
+      if (disposed) return; disposed = true;
+      for (const h of holders) h.removeFromParent();
+      for (const release of releases) release();
+      for (const m of materials) m.dispose();
+      const list = body.carried; if (list) { const at = list.indexOf(handle); if (at >= 0) list.splice(at, 1); }
+      if (body.arsenalWeapon === id && !list?.some((other) => other.id === id)) body.arsenalWeapon = null;
+    },
+  };
+  follow(body);
+  body.carried.push(handle); body.arsenalWeapon = id;
+  handle.setFade(body.carriedFade ?? 1);
+  if (stowed) handle.setStowed(true);
+  return handle;
+}
+/** Make a body's own fade and disposal reach whatever it carries (once per body). */
+function follow(body) {
+  if (body.carried) return;
+  body.carried = []; body.carriedFade = 1;
+  const fade = body.setFade?.bind(body), dispose = body.dispose?.bind(body);
+  if (fade) body.setFade = (value) => { fade(value); body.carriedFade = value; for (const handle of body.carried) handle.setFade(value); };
+  if (dispose) body.dispose = () => { for (const handle of [...body.carried]) handle.dispose(); dispose(); };
+}
+/** Advance every animated weapon a body carries (element shaders share one clock; this is for per-weapon parts). */
+export function tickCarried(body, dt, t) {
+  const list = body?.carried; if (!list) return;
+  for (let i = 0; i < list.length; i++) list[i].tick?.(dt, t);
+}
+
+/** Older name, kept for the character window and the inspector. */
+export const slingWeapon = carryArsenal;
+// A probe so tools can see the same node other modules read.
+export const _nodeForTest = (model, name) => namedNode(model, name) ?? new Object3D();
