@@ -100,9 +100,8 @@ function resetEmit() {
  * ## Layers
  *
  *   1. **the plates** (`createClotPlateGeometry` + `createClotPlateMaterial`)
- *      — one InstancedMesh of thick curved shields, opaque on `LAYER.WORLD`
- *      (placed through `instanceMatrix`, so they write the depth prepass and
- *      cast shadows): lames, clot lumps, wetness that dries, subsurface rim,
+ *      — one InstancedMesh of thick curved shields, opaque on `LAYER.SHAPED`
+ *      (shadow-casting, excluded from the receiver depth prepass): lames, clot lumps, wetness that dries, subsurface rim,
  *      cracks and a crumbling dissolve. Per-instance `aState` = seed, wet,
  *      crack, dissolve.
  *   2. **the pool** (`createClotPoolMaterial`) — the flooded circle with a
@@ -154,7 +153,7 @@ export class ClotArmorAbility extends Ability {
     this.platesMesh = new InstancedMesh(this._plateGeometry(), this.plateMaterial, MAX_PLATES);
     this.platesMesh.name = 'ClotArmorPlates';
     this.platesMesh.instanceMatrix.setUsage(DynamicDrawUsage);
-    this.platesMesh.layers.set(LAYER.WORLD);
+    this.platesMesh.layers.set(LAYER.SHAPED);
     this.platesMesh.castShadow = true;
     this.platesMesh.frustumCulled = false;
     this.platesMesh.count = MAX_PLATES;
@@ -447,6 +446,10 @@ export class ClotArmorAbility extends Ability {
     const state = this.stateAttr.array;
     this.pointAt(1, _centre);
 
+    // Lower the two rows nearest the camera without moving the collision
+    // ring, changing the emergence clock or changing each plate's hit state.
+    const eye = this.ctx.camera?.position;
+    const bearing = eye ? Math.atan2(eye.z - _centre.z, eye.x - _centre.x) : 0;
     let allUp = true;
     for (let i = 0; i < MAX_PLATES; i++) {
       const p = this.plates[i];
@@ -501,7 +504,8 @@ export class ClotArmorAbility extends Ability {
       _euler.set(-tilt, Math.atan2(_out.x, _out.z), 0);
       _q.setFromEuler(_euler);
       _pos.copy(_centre).addScaledVector(_out, radius).setY(y);
-      _scale.set(W * swell, H * swell, W * swell);
+      const near = eye ? smoothstep(0.18, 0.96, Math.cos(a - bearing)) : 0;
+      _scale.set(W * swell, H * swell * (1 - near * (p.inner ? 0.58 : 0.64)), W * swell);
       _m.compose(_pos, _q, _scale);
       this.platesMesh.setMatrixAt(i, _m);
       state[k4] = p.seed;

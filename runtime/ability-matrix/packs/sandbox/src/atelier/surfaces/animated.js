@@ -84,6 +84,9 @@ export function surfaceFamily(element, colors, finish, designs) {
       vec3 color=middle;
       float density=1.;
       ${finish}
+      // A thin lit bevel gives dark moving sheets a readable rim.
+      float grazing = rim * smoothstep(.54,.96,abs(v));
+      color += trim * grazing * (.10 + .16 * (1. - lambert));
       gl_FragColor=vec4(color,clamp(coverage*density*opacity,0.,1.));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

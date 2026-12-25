@@ -854,9 +854,10 @@ const VEC_FRAGMENT = /* glsl */ `
     float edgeHeat = max(tip, rim * head);
     float crack = (1.0 - smoothstep(0.0, 0.05, ham)) * heat * head;
     vec3 ember = mix(uColorBody, uColorCore, clamp(tip * heat, 0.0, 1.0) * 0.8);
-    float glow = edgeHeat * (uEdgeGlow * (1.0 - cool * 0.9) + heat * uChargeGlow) + rim * heat * uChargeGlow * 0.25 + crack * 0.6;
+    float glow = edgeHeat * (uEdgeGlow * (1.0 - cool * 0.58) + heat * uChargeGlow) + rim * heat * uChargeGlow * 0.25 + crack * 0.6;
     col += ember * min(glow, 1.2) * uShaderIntensity;
     col += uColorCore * bite * 2.2;
+    col += uColorTint * (tip * cool * 0.24 + head * fres * 0.46) * uEdgeGlow * uShaderIntensity;
     gl_FragColor = vec4(col * uGlobalGlow, 1.0);
   }
 `;

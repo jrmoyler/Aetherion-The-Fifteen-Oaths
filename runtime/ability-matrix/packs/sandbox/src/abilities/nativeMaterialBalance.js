@@ -1,3 +1,5 @@
+import { relayPresentation } from './atlas/ArcRelayPresentation.js';
+
 // The original programs synchronize their editor controls every frame. Apply
 // these presentation ratios after that sync so live edits and pooled reuse
 // retain the authored animation and palette.
@@ -44,6 +46,7 @@ const balances = {
 };
 
 export function balanceNativeMaterials(entry) {
+  if (entry.ID === 'relay') return { ...entry, Ability: relayPresentation(entry.Ability) };
   const profile = balances[entry.ID];
   if (!profile) return entry;
   class BalancedAbility extends entry.Ability {

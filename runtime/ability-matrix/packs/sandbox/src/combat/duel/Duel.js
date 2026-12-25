@@ -1,3 +1,5 @@
+import { duelRecovery } from '../../../../../presets/eteru/gameplay.js';
+import { attackBudget, wizardDamage } from '../../eteru/landing.js';
 import { bindGlassReflection } from '../ucsm/mechanics/GlassReflection.js';
 import { circuitAim } from '../ucsm/mechanics/WeaveFinal.js';
 import { Color, MathUtils, Quaternion, Vector3 } from 'three';
@@ -66,6 +68,9 @@ export function castableRoster() {
   const infoOf = (uid) => {
     const id = uid.slice(uid.indexOf('/') + 1);
     const meta = ELEMENT_META[id];
+    // Only direct attacks have a CPU damage model. A scenery imprint,
+    // status or self buff must never be turned into a lethal hit.
+    if (meta?.pack === 'eteru' && meta.role !== 'attack') return { kind: 'utility' };
     return meta ? { cast: meta.cast } : {};
   };
   return filterCastables(uids, infoOf);
@@ -77,6 +82,12 @@ export function mechanicRoster() {
     const preset = MECHANIC_VARIANTS[uid] ?? Object.values(MECHANIC_PRESETS).find((p) => p.uid === uid);
     return { uid, preset, ...classifyMechanic(preset) };
   }).filter((m) => m.preset);
+}
+
+function combatRole(uid) {
+  const row = uid?.startsWith('eteru/') && ELEMENT_META[uid.slice(6)];
+  if (!row) return ROLE_BY_UID[uid];
+  return attackBudget(row);
 }
 
 export const labelOf = (uid) => {
@@ -223,7 +234,7 @@ export class Duel {
 
   /** Duel cooldown: the preset, raised to the role floor. Never under 1.5 s. */
   _cooldown(uid, presetCooldown) {
-    const role = ROLE_BY_UID[uid]?.role ?? 'strike';
+    const role = combatRole(uid)?.role ?? 'strike';
     return cooldownFor(role, Number.isFinite(presetCooldown) ? presetCooldown : undefined);
   }
 
@@ -232,6 +243,8 @@ export class Duel {
     const app = this.app;
     const ref = app.parse(uid);
     if (ref.native) {
+      const row = app.eteru?.rows.get(uid);
+      if (row) await app.eteru.prepareCast(this.cpu, row);
       if (!this.cpu.pools.has(ref.id)) {
         const expansion = app.expansionLive?.byId.get(ref.id);
         if (!expansion) throw new Error('not a castable here');
@@ -246,9 +259,10 @@ export class Duel {
         native: true,
         nativeId: ref.id,
         range: block.range ?? 16,
+        ...(row ? { speed: block.speed * settings.global.speed } : {}),
         minRange: block.minRange ?? 1,
         cooldown: this._cooldown(uid, block.cooldown),
-        role: ROLE_BY_UID[uid]?.role ?? 'strike',
+        role: combatRole(uid)?.role ?? 'strike',
         shape: castShapeOf(ref.id) === 'zone' ? 'zone' : 'line',
         radius: castShapeOf(ref.id) === 'zone' ? zoneRadiusOf(ref.id) || 3 : settings.dummies.hit.radius,
         castAnim: block.castAnim ?? 'cast1'
@@ -270,7 +284,7 @@ export class Duel {
       range: meta.range ?? 16,
       minRange: meta.minRange ?? 1,
       cooldown: this._cooldown(uid, meta.cooldown),
-      role: ROLE_BY_UID[uid]?.role ?? 'strike',
+      role: combatRole(uid)?.role ?? 'strike',
       shape: meta.cast === 'zone' ? 'zone' : 'line',
       radius: meta.cast === 'zone' ? meta.zoneRadius || 3 : settings.dummies.hit.radius,
       castAnim: meta.castAnim ?? 'cast1'
@@ -316,6 +330,7 @@ export class Duel {
     if (mode === 'watch') settings.dummies.enabled = true;
 
     for (const entry of this.entries) {
+      if (entry.uid.startsWith('eteru/')) continue;
       if (entry.native) this.app._prepare?.('duel:' + entry.uid, () => this.cpu.prewarm(entry.nativeId));
       else if (entry.runtime) this.app._prepare?.(entry.uid, () => entry.runtime.prewarm(entry.vendorId));
     }
@@ -471,6 +486,7 @@ export class Duel {
     const body = { x: player.x, z: player.z, r: settings.dummies.bodyRadius };
     const check = (ability, record) => {
       if (!record || record.hit || !ability.isActive) return;
+      if (ability.eteruAction && ability.handlesOwnHits) return;
       const cast = {
         shape: record.shape,
         origin: ability.origin,
@@ -500,18 +516,26 @@ export class Duel {
       record.hit = true;
       if (this.round.since.player < this.round.grace) return;
       const combat = this.app.combat;
+      const damage = this._contactDamage(record.uid);
       if (combat?.enabled && combat.manager.entities.has(this.ownerId)) {
-        submitWizardContact(combat.manager, this.ownerId, record, ability.origin, player, ELEMENT_OF[record.uid], this.difficulty.damage);
-      } else this._hitPlayer(this.difficulty.damage, record.label, ability.direction);
+        submitWizardContact(combat.manager, this.ownerId, record, ability.origin, player, ELEMENT_OF[record.uid], damage);
+      } else this._hitPlayer(damage, record.label, ability.direction);
     };
     for (const ability of this.cpu.active) check(ability, this._records.get(ability));
     for (const [ability, record] of this.owned) check(ability, record);
   }
 
+  // Eteru's calibrated cooldowns are longer than many legacy strikes.
+  // Use one baseline for both UCSM shield settlement and direct contacts.
+  _contactDamage(uid) {
+    const row = this.app.eteru?.rows.get(uid);
+    return wizardDamage(row, (row && this.difficulty.eteruDamage) || this.difficulty.damage);
+  }
+
   _think(dt) {
     const app = this.app;
     const wizard = this.wizard;
-    const target = this._target();
+    const target = this._target(dt);
     if (!target) return;
     const sense = {
       self: { x: wizard.position.x, z: wizard.position.z },
@@ -521,10 +545,15 @@ export class Duel {
     };
     const brain = this.brain;
     // A mechanic is only ready while the unified state is on.
-    const ready = brain.ready.bind(brain);
-    brain.ready = (id) => ready(id) && this._usable(id);
-    const act = brain.update(dt, sense);
-    brain.ready = ready;
+    const ready = brain.ready;
+    brain.ready = (id) => ready.call(brain, id) && this._usable(id);
+    let act;
+    try {
+      act = brain.update(dt, sense);
+    } finally {
+      // Never retain a chain of per-frame bound readiness functions.
+      brain.ready = ready;
+    }
 
     // Move: hold range, strafe; a dodge is a short burst sideways.
     let vx = act.move.x;
@@ -602,6 +631,12 @@ export class Duel {
     const zones = [];
     const take = (ability) => {
       if (!ability?.isActive || !ability.position) return;
+      if (ability.eteruAction) {
+        if (ability.row.cast !== 'zone' || ability.impactTime > .16 || ability.fadeTime > 0) return;
+        const landing = ability.pointAt(1, _origin);
+        zones.push({ x: landing.x, z: landing.z, radius: zoneRadiusOf(ability.element) });
+        return;
+      }
       const radius = ability.zoneRadius || ability.radius || 3;
       zones.push({ x: ability.position.x, z: ability.position.z, radius });
     };
@@ -613,15 +648,19 @@ export class Duel {
   }
 
   /** What the wizard is fighting: the player, or (watching) the nearest dummy. */
-  _target() {
+  _target(dt) {
     const app = this.app;
     if (this.mode === 'duel') {
       const p = app.character.position;
       const decoy = circuitAim(app.combat?.mechanics?.systems, illusionTarget(app.abilities.ctx,p),this.wizard && app.combat?._dummyId?.(this.wizard));
-      if (decoy !== p) return {x:decoy.x,z:decoy.z,velocity:{x:0,z:0}};
       const last = (this._lastPlayer ??= p.clone());
-      const velocity = { x: (p.x - last.x) * 30, z: (p.z - last.z) * 30 };
+      const dx = p.x - last.x, dz = p.z - last.z;
       last.copy(p);
+      if (decoy !== p) return {x:decoy.x,z:decoy.z,velocity:{x:0,z:0}};
+      // Lead in metres per second independent of frame rate. Dashes and
+      // teleports end before the shot arrives, so do not extrapolate them.
+      const velocity = dt > 0 && Math.hypot(dx, dz) <= settings.move.runSpeed * 1.5 * dt
+        ? { x: dx / dt, z: dz / dt } : { x: 0, z: 0 };
       return { x: p.x, z: p.z, velocity };
     }
     let best = null;
@@ -643,10 +682,17 @@ export class Duel {
     const out = [];
     const consider = (ability) => {
       if (!ability?.isActive || this.owns(ability)) return;
-      const key = `${ability.origin.x.toFixed(2)},${ability.origin.z.toFixed(2)},${ability.direction.x.toFixed(3)}`;
+      if (ability.eteruAction && ability.row.role !== 'attack' && ability.row.role !== 'debuff') return;
+      // Recasting from exactly the same spot may reuse the same pool object.
+      const key = this.app.combat?._meta?.get(ability)?.castId ?? `${ability.origin.x.toFixed(2)},${ability.origin.z.toFixed(2)},${ability.direction.x.toFixed(3)}`;
       if (this._seen.get(ability) === key) return;
       this._seen.set(ability, key);
-      out.push({ id: ++this._threatSeq, origin: { x: ability.origin.x, z: ability.origin.z }, dir: { x: ability.direction.x, z: ability.direction.z }, reach: ability.length ?? 20 });
+      const zoneRadius = ability.eteruAction && ability.row.cast === 'zone'
+        ? zoneRadiusOf(ability.element) * settings.dummies.hit.zoneScale + this.wizard.hitRadius : 0;
+      out.push({
+        id: ++this._threatSeq, origin: { x: ability.origin.x, z: ability.origin.z },
+        dir: { x: ability.direction.x, z: ability.direction.z }, reach: ability.length ?? 20, zoneRadius
+      });
     };
     for (const ability of this.app.abilities.active) consider(ability);
     for (const runtime of this.app.runtimes.values()) for (const ability of runtime.active) consider(ability);
@@ -655,7 +701,7 @@ export class Duel {
 
   _usable(id) {
     const entry = this.entries.find((e) => e.id === id);
-    if (entry?.kind !== 'mechanic') return true;
+    if (entry?.kind !== 'mechanic') return duelRecovery(this.app, id, this.brain.cooldowns) <= 0;
     return !!this.app.combat?.enabled && !!this.ownerId;
   }
 
@@ -749,6 +795,15 @@ export class Duel {
   /** A blow on the wizard (from any cast, via `WizardBody#kill`). */
   _struck(blow) {
     if (this.mode !== 'duel' || !this.round || this.round.over) return 'ignore';
+    const uid = blow?.uid ?? null;
+    const known = uid ? combatRole(uid) : null;
+    if (known?.damage != null) {
+      // A swept Eteru line can leave the body and cross it again. Spend the
+      // one hit on first contact, including a parry or invulnerable frame.
+      const prior = this._blowLedger.get(uid);
+      if (!known.damage || (blow.castId ? prior?.castId === blow.castId : this.clock - prior?.last <= 0.8)) return 'ignore';
+      this._blowLedger.set(uid, { castId: blow.castId, last: this.clock });
+    }
     if (this.clock < this.counterUntil) {
       // Parried: the guard turns it, and half of it goes back.
       this.counterUntil = -1;
@@ -756,8 +811,7 @@ export class Duel {
       this._hitPlayer(this.difficulty.damage * 0.5, 'Parry');
       return 'ignore';
     }
-    const uid = blow?.uid ?? null;
-    const known = uid ? ROLE_BY_UID[uid] : null;
+    if (known?.damage != null) return this._hitWizard(known.damage);
     const role = known?.role ?? 'strike';
     const shape = known?.shape ?? 0.4;
     // A guard or a buff does not chip. A conditional only reaches kill() when
@@ -813,6 +867,10 @@ export class Duel {
     adapter.__duelWrapped = true;
     const apply = adapter._applyEffect.bind(adapter);
     adapter._applyEffect = (effect) => {
+      if (this.mode === 'duel' && effect.kind === 'heal' && effect.targetId === 'caster' &&
+          effect.abilityUid?.startsWith('eteru/') && this.round && !this.round.over) {
+        this.round.hp.player = Math.min(this.round.max.player, this.round.hp.player + effect.amount * 22);
+      }
       if (this.mode === 'duel' && effect.kind === 'damage') {
         // Framework outputs (a composed reaction, a passive) count like a mechanic.
         const mechanic = /^(mechanics|fusion|passive)\//.test(String(effect.abilityUid));
@@ -829,7 +887,10 @@ export class Duel {
         }
         const cpuContact = String(effect.castId).startsWith('duel:contact:');
         if (effect.targetId === 'caster' && (mechanic || cpuContact)) {
-          const amount = settledRoundDamage(effect, cpuContact ? this.difficulty.damage : Math.max(6, effect.rawAmount * 22));
+          const nominal = cpuContact
+            ? this._contactDamage(effect.abilityUid)
+            : Math.max(6, effect.rawAmount * 22);
+          const amount = settledRoundDamage(effect, nominal);
           if (amount > 0) this._hitPlayer(amount, MECHANIC_VARIANTS[effect.abilityUid]?.name ?? labelOf(effect.abilityUid));
           return;
         }
@@ -853,11 +914,21 @@ export class Duel {
   _resetRoundCombat() {
     this.clock = 0;
     this.counterUntil = -1;
+    this._lastPlayer = null;
+    this._dodge = null;
+    this._seen = new WeakMap();
+    this.flinch = 0;
     this._blowLedger?.clear();
     this.app.clearEffects();
     this.app.cooldowns.clear();
     const manager = this.app.combat?.manager;
     if (!manager) return;
+    // First launch can precede the adapter's first simulation tick. Give both
+    // participants their duel health budget before a status or shield lands.
+    if (this.round && this.ownerId && this.wizard && this.app.character) {
+      manager.upsertEntity({id:'caster', teamId:'player', position:this.app.character.position.toArray()});
+      manager.upsertEntity({id:this.ownerId, teamId:this.wizard.ucsmTeam, position:this.wizard.position.toArray()});
+    }
     const participants = new Set(['caster', this.ownerId]);
     manager.cancelEvents(event => participants.has(event.ownerId) || event.targetIds.some(id => participants.has(id)));
     for (const id of participants) {

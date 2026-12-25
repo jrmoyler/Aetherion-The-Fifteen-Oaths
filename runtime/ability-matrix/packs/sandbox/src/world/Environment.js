@@ -19,6 +19,7 @@ const _sunDir = new Vector3();
 
 /** Half-width of the shadowed area, in metres, centred on the action. */
 const SHADOW_EXTENT = 26;
+const SHADOW_RESOLUTION = 4096;
 
 /**
  * Scene, atmosphere and lighting.
@@ -31,8 +32,7 @@ const SHADOW_EXTENT = 26;
  *
  * Sun shadows use one directional light whose orthographic shadow camera is
  * re-centred on the character every frame and fitted tightly to the play area.
- * At 4096² over a 52 m box that is ~1.3 cm per texel — sharper than a three
- * cascade split would give here, without the cost or the complexity.
+ * The 52 m box spans about 1.3 cm per texel on desktop and 2.5 cm on touch.
  *
  * (An earlier revision used the CSM addon. It replaces three's
  * `lights_fragment_begin` chunk *globally*, which means every material in the
@@ -50,8 +50,7 @@ export class Environment {
     this.camera = camera;
     // r185 warns and downgrades PCFSoftShadowMap to PCFShadowMap on the first
     // shadow pass. Ask for that replacement up front so the console stays quiet
-    // and the filter stays what three is already drawing. Size, bias and the
-    // shadow frustum are left alone.
+    // and the filter stays what three is already drawing.
     this.renderer.gl.shadowMap.type = PCFShadowMap;
 
     this.scene = new Scene();
@@ -82,10 +81,14 @@ export class Environment {
       settings.environment.sunIntensity
     );
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(4096, 4096);
+    // Match the Eteru touch tier. Halving both dimensions cuts shadow
+    // texel storage by 75% while retaining coverage and caster geometry.
+    const touch = globalThis.matchMedia?.('(pointer: coarse)')?.matches;
+    this.sun.shadow.mapSize.setScalar(touch ? SHADOW_RESOLUTION / 2 : SHADOW_RESOLUTION);
     this.sun.shadow.bias = settings.environment.shadowBias;
     this.sun.shadow.normalBias = 0.035;
-    this.sun.shadow.radius = settings.environment.shadowRadius;
+    // PCF radius is in texels. Preserve the penumbra's world-space width.
+    this.sun.shadow.radius = settings.environment.shadowRadius * this.sun.shadow.mapSize.x / SHADOW_RESOLUTION;
     // Ability geometry that is placed in its own vertex shader still has to lay
     // a shadow, and the shadow map is the one pass where three honours an
     // object's `customDepthMaterial`. See LAYER.SHAPED.
@@ -187,7 +190,7 @@ export class Environment {
 
     this.sun.intensity = env.sunIntensity;
     this.sun.color.copy(getColor(env.sunColor));
-    this.sun.shadow.radius = env.shadowRadius;
+    this.sun.shadow.radius = env.shadowRadius * this.sun.shadow.mapSize.x / SHADOW_RESOLUTION;
     this.sun.shadow.bias = env.shadowBias;
 
     this._computeLightDirection(this._rimDir, env.rimAzimuth, env.rimElevation);

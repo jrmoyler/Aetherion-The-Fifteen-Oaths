@@ -280,7 +280,7 @@ export function createRelayTetherMaterial() {
     u.uStrandBalance.value = c.strandBalance;
     u.uPulseCount.value = c.pulseCount;
     u.uPulseSpeed.value = c.pulseSpeed * g.animationSpeed;
-    u.uPulseGlow.value = c.pulseGlow;
+    u.uPulseGlow.value = c.pulseGlow * 0.72;
     u.uFlicker.value = c.tetherFlicker * g.shaderIntensity;
     u.uSnapScale.value = c.snapScale;
 

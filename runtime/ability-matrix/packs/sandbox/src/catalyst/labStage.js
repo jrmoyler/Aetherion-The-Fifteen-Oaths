@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {LAYER} from '../core/Layers.js';
 import { ReactionPresentation } from './presentation.js';
 
 /** A WebGL context exists only while the lab is open. The arena keeps its own resources. */
@@ -7,6 +8,7 @@ export function createLabStage(host) {
   scene.background = new THREE.Color(0x0b1420);
   scene.fog = new THREE.FogExp2(0x0b1420, 0.052);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 80);
+  camera.layers.enable(LAYER.VFX);
   camera.position.set(4.1, 3.4, 5.1);
   camera.lookAt(0, 0.65, 0);
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -38,7 +40,7 @@ export function createLabStage(host) {
     if (!def?.role || !record.resolution.consequence?.activated) return;
     const x = record.regionId === 'west' ? -1.7 : record.regionId === 'east' ? 1.7 : 0;
     presentation.accept({
-      key: record.eventId, id: def.id, form: def.presentation.form, element: def.element, role: def.role,
+      key: record.eventId, eventId: record.eventId, parentId: record.parentId, id: def.id, form: def.presentation.form, element: def.element, role: def.role,
       x, y: .035, z: 0, intensity: record.intensity, tick: record.tick,
       durationTicks: def.durationTicks, directionX: x < 0 ? -1 : 1, directionZ: 0,
     });

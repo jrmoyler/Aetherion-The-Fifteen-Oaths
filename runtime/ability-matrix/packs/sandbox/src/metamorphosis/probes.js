@@ -105,11 +105,12 @@ function carrierUid(sim, registry, element, deliveries, preferred = null) {
  * @param {object} o
  * @param {'suppress'|'counterplay'|null} [o.mode] apply universal suppression or the declared counterplay
  */
-export function runProbe(id, { registry, seed = 7, mode = null, graph = MUTATION_GRAPH } = {}) {
-  const probe = PROBES[id];
+export function runProbe(id, { registry, seed = 7, mode = null, graph = MUTATION_GRAPH, probe = PROBES[id] } = {}) {
   const def = graph.lookup(id);
   if (!probe || !def) throw new Error('No probe for ' + id);
   const sim = createSimulation({ genomes: registry, seed });
+  // A private graph (e.g. a draft being scored) replaces the live one for this run.
+  if (graph !== MUTATION_GRAPH) sim.engine.graph = graph;
   // Counterplay: the probe's `counter` enacts the modifier's declared counterplay
   // text; with no `counter`, a 'suppress' mechanism is enacted as suppression.
   const counter = mode === 'counterplay' ? (probe.counter ?? (def.counterplay.mechanism === 'suppress' ? { suppress: true } : null)) : {};
@@ -143,4 +144,10 @@ export function runProbe(id, { registry, seed = 7, mode = null, graph = MUTATION
     id, mode, carrier, other: otherInfo, success: successes.length > 0, successes, log, stats: sim.engine.stats, sim,
     hashes: sim.hashes()
   };
+}
+
+// Keep the loadout shown by the arena picker identical to the probe's carrier.
+export function probeCarrier(registry, carrier) {
+  return registry.get(carrier.uid)?.uid ??
+    pickCastable(registry, carrier.element, carrier.deliveries)?.uid;
 }

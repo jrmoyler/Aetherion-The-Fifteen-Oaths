@@ -150,6 +150,8 @@ function moteGeometry(count) {
  * @param {(cast, st) => number} [options.radius]  working radius in metres (default `st.radius`).
  * @param {number} [options.pillars=7]     central column + (n-1) satellite columns.
  * @param {number} [options.motes=90]
+ * @param {number} [options.moteScale=1]  multiplier for individual points.
+ * @param {'seal'|'incense'|'vows'|'hymn'} [options.pattern='seal']  floor motif.
  * @param {number} [options.haloHeight=0.85]  halo height, × radius (min 2.3 m).
  * @param {number} [options.haloSize=0.5]  halo radius, × radius.
  * @param {number} [options.height=0.95]   pillar height, × radius (min 2.6 m).
@@ -164,6 +166,8 @@ export function createHolyRadiance(options = {}) {
     radius = (cast, st) => st.radius,
     pillars = 7,
     motes = 90,
+    moteScale = 1,
+    pattern = 'seal',
     haloHeight = 0.85,
     haloSize = 0.5,
     height = 0.95,
@@ -298,6 +302,7 @@ export function createHolyRadiance(options = {}) {
 
   // ---- consecration glyph ------------------------------------------------
   const glyphMaterial = addMaterial({
+    defines: { HOLY_PATTERN: ({ incense: 1, vows: 2, hymn: 3 })[pattern] ?? 0 },
     uniforms: rampUniforms({ uReveal: { value: 0 }, uPulse: { value: 0 } }, palette),
     vertexShader: `
       varying vec2 vP;
@@ -322,6 +327,24 @@ export function createHolyRadiance(options = {}) {
         float cs = cos(rot), sn = sin(rot);
         vec2 q = vec2(cs * p.x - sn * p.y, sn * p.x + cs * p.y);
         float g = 0.0;
+        #if HOLY_PATTERN == 1
+          // Five nested curls follow the five suspended bowls.
+          vec2 sector = vec2(cos(atan(p.y,p.x)*5.), sin(atan(p.y,p.x)*5.));
+          float lobe = length(vec2(r - .51, .13 * sector.y));
+          g = line(abs(lobe - .16), .006) * smoothstep(-.55,.75,sector.x);
+          g += .58 * line(abs(r - .74 - .045 * sector.x), .004);
+        #elif HOLY_PATTERN == 2
+          // Four pointed links close around the gate arches.
+          vec2 diag = abs(vec2(p.x+p.y, p.x-p.y)) * .707107;
+          float link = abs(max(diag.x,diag.y) - .58) + min(diag.x,diag.y) * .6;
+          g = line(abs(link - .22), .009);
+          g += .65 * line(abs(max(abs(p.x),abs(p.y)) - .63), .005);
+        #elif HOLY_PATTERN == 3
+          // Seven harmonics travel along a pair of vibrating wave fronts.
+          float wave = cos(7. * atan(q.y,q.x) - 2. * uTime);
+          g = line(abs(r - .64 - .07 * wave), .005);
+          g += .65 * line(abs(r - .75 + .04 * wave), .005);
+        #else
         g += line(abs(r - 0.96), 0.012) * 1.0;
         g += line(abs(r - 0.88), 0.006) * 0.8;
         g += line(abs(r - 0.52), 0.007) * 0.7;
@@ -341,9 +364,14 @@ export function createHolyRadiance(options = {}) {
         // cross
         float cross = min(seg(q, vec2(-0.22, 0.0), vec2(0.22, 0.0)), seg(q, vec2(0.0, -0.22), vec2(0.0, 0.22)));
         g += line(cross, 0.01) * 0.9;
+        #endif
         // petal glow between rings
-        float wash = (smoothstep(0.96, 0.4, r) * 0.1 + smoothstep(0.3, 0.0, r) * 0.28);
-        float pulse = exp(-pow((r - uPulse) / 0.05, 2.0)) * step(uPulse, 1.0) * 1.2;
+        float wash = (1. - smoothstep(.4, .96, r)) * .1 + (1. - smoothstep(0., .3, r)) * .28;
+        float pulse = exp(-pow(abs(r - uPulse) / 0.05, 2.0)) * step(uPulse, 1.0) * 1.2;
+        #if HOLY_PATTERN > 0
+          wash *= .22;
+          pulse *= .18;
+        #endif
         float d = (g * 0.85 + wash + pulse) * rev;
         float a = d * uAmt;
         if (a < 0.006) discard;
@@ -407,7 +435,7 @@ export function createHolyRadiance(options = {}) {
       moteMesh.position.set(0, 0, z);
       moteMaterial.uniforms.uR.value = R;
       moteMaterial.uniforms.uH.value = H * 1.15;
-      moteMaterial.uniforms.uSize.value = Math.max(0.1, R * 0.05) * (globals.particleSize ?? 1);
+      moteMaterial.uniforms.uSize.value = Math.max(0.1, R * 0.05) * moteScale * (globals.particleSize ?? 1);
       moteMaterial.uniforms.uAmt.value = amt;
       // glyph
       glyphMesh.visible = glyph > 0.01;

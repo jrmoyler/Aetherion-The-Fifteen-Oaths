@@ -175,6 +175,12 @@ function water(sweep) {
     }
   }
 }
+// Keep the aim point ankle-high and reserve the tall basalt for the far
+// eruption. Solid rock, strata and luminous seams share the same profile.
+export function faultHeight(station) {
+  return station === 0 ? .27 : station < 0 ? .51 : 1.08;
+}
+
 function earth(sweep) {
   // Exposed fault surfaces run across the front of three heaved columns.
   for (let i = -1; i <= 1; i++) {
@@ -190,7 +196,7 @@ function earth(sweep) {
             r = 0.52 - k * 0.026 + 0.035 * Math.sin(angle * 3);
           return point(
             Math.sin(angle) * r + 0.09 * h,
-            h + 0.065 * Math.sin(angle * 3) + 0.22 * t,
+            faultHeight(i) * (h + 0.065 * Math.sin(angle * 3) + 0.22 * t),
             z + Math.cos(angle) * r
           );
         },
@@ -429,11 +435,11 @@ export function addFaultOutcrop(v, root, station) {
       geometry,
       faceMaterial,
       root,
-      side * 0.028,
+      side * (station === 0 ? .42 : .028),
       0.06,
       station * 2.5,
-      station === 0 ? 1.14 : 0.93,
-      station === 0 ? 1.26 : 1 + 0.12 * station,
+      station === 0 ? .72 : .93,
+      faultHeight(station),
       1.05
     );
     mesh.rotation.y = station * 0.51 - 0.42;

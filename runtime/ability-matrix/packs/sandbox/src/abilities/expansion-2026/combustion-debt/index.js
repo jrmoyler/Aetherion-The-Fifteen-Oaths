@@ -525,11 +525,11 @@ export class Ability extends BaseAbility {
     const g = settings.global;
     const power = g.explosionIntensity;
     const R = c.zoneRadius;
-    this.lightBoost = c.payLight * power;
+    this.lightBoost = c.payLight * power * 0.46;
     _pos.copy(this.position).setY(0.05);
     this.ctx.bursts?.spawn?.(BurstMode.FIRE, _pos, {
       radius: R * 0.15, endRadius: R * c.burstScale * power, life: c.burstLife * this._L,
-      intensity: c.burstIntensity, opacity: c.burstOpacity * g.opacity, fresnel: g.fresnel,
+      intensity: c.burstIntensity, opacity: c.burstOpacity * 0.54 * g.opacity, fresnel: g.fresnel,
       colorA: getColor(c.colorCore), colorB: getColor(c.colorBody), colorC: getColor(c.colorDeep), squash: 0.7,
     });
     this.ctx.decals?.spawn?.(DecalType.SCORCH, _pos, {
@@ -573,7 +573,7 @@ export class Ability extends BaseAbility {
       this.smoke.emit(Math.round(c.smokeCount * g.particleCount), _emit);
     }
     if (c.payShake > 0) this.ctx.shake?.add?.(c.payShake * power * g.cameraShake, c.shakeDecay, c.shakeFrequency);
-    if (c.payFlash > 0) this.ctx.flash?.trigger?.(getColor(c.colorTint), c.payFlash * power);
+    if (c.payFlash > 0) this.ctx.flash?.trigger?.(getColor(c.colorTint), c.payFlash * power * 0.38);
   }
 
   /* ------------------------------------------------------------------ */
@@ -637,7 +637,9 @@ export class Ability extends BaseAbility {
     _emit.spread = 0.3;
     _emit.speed = c.flameRise;
     _emit.speedVariance = 0.5;
-    _emit.size = c.flameSize;
+    // Hundreds of additive licks overlap as the spiral closes. Narrow the
+    // billboards so the debtor remains visible through adjacent turns.
+    _emit.size = c.flameSize * 0.62;
     _emit.life = c.flameLife;
     this.flames.emit(Math.round(count * g.particleCount), _emit);
   }
@@ -660,7 +662,7 @@ export class Ability extends BaseAbility {
       if (u.uSpeedScale) u.uSpeedScale.value = g.particleSpeed;
       if (u.uLifeScale) u.uLifeScale.value = g.particleLifetime;
     };
-    set(this.flames, c.flameGlow, 2.4, 0.9, 0.12, c.colorCore, c.colorTint, c.colorBody, c.colorDeep);
+    set(this.flames, c.flameGlow * 0.58, 2.4, 0.9, 0.12, c.colorTint, c.colorBody, c.colorBody, c.colorDeep);
     set(this.embers, c.emberGlow, 0.8, 0.6, 0.3, c.colorCore, c.colorTint, c.colorBody, c.colorDeep);
     set(this.sparks, c.sparkGlow, -6, 0.4, 0.2, c.colorCore, c.colorCore, c.colorTint, c.colorBody);
     set(this.smoke, 1, 0.6, 1.4, 2.6, c.smokeColorA, c.smokeColorB, c.smokeColorB, c.smokeColorB);

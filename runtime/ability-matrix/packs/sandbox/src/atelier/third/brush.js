@@ -3,7 +3,7 @@ import {
   AdditiveBlending, Color, ConeGeometry, CylinderGeometry, DoubleSide,
   DynamicDrawUsage, IcosahedronGeometry, InstancedMesh, Matrix4, NormalBlending,
   Object3D, OctahedronGeometry, Quaternion, ShaderMaterial, SphereGeometry,
-  PlaneGeometry, TorusGeometry, Vector3
+  CircleGeometry, TorusGeometry, Vector3
 } from 'three';
 
 import {doorLeaf, houndBody, lunarPlate, lunaWing, sailPanel} from './forms.js';
@@ -21,7 +21,7 @@ const make = {
   // shading (near-black, rim-lit) instead of the shared optical roles.
   shadeHound: houndBody,
   shadeWing: lunaWing,
-  shadeDial: () => new PlaneGeometry(2,2).rotateX(-Math.PI/2),
+  shadeDial: () => new CircleGeometry(1,64).rotateX(-Math.PI/2),
   door: doorLeaf,
   veil: () => new SphereGeometry(1,20,14),
   bar: () => new CylinderGeometry(1, 1, 1, 8),

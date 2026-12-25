@@ -31,7 +31,10 @@ float fresnelTerm(vec3 viewDir, vec3 normal, float power, float scale) {
 /** Threshold dissolve with an emissive burn edge. Returns vec2(alphaMask, edge). */
 vec2 dissolveMask(float noiseValue, float threshold, float edgeWidth) {
   float mask = step(threshold, noiseValue);
-  float edge = smoothstep(threshold, threshold + edgeWidth, noiseValue) - mask;
+  // Illuminate the surviving side only while the cut advances.
+  float width = max(edgeWidth, 0.0001);
+  float edge = mask * (1.0 - smoothstep(0.0, width, noiseValue - threshold))
+             * smoothstep(0.0, width, threshold) * step(0.0001, edgeWidth);
   return vec2(mask, clamp(edge, 0.0, 1.0));
 }
 

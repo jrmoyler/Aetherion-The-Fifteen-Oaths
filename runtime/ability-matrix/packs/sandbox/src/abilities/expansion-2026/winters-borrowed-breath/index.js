@@ -142,7 +142,7 @@ const _rimeLook = { color: '#bfe8ff', rimColor: '#f4fbff', rimEmissive: 0.6, edg
  *   2. **the cyclone** (`createRibbonMaterial`) — two helical breath ribbons;
  *      streaks scroll at the *integrated* spin so the deceleration reads.
  *   3. **the carapace** (hero, `createIceMaterial` on authored faceted
- *      lamellae) — opaque lit ice on `LAYER.WORLD`, casting shadows; plate
+ *      lamellae) — opaque lit ice on `LAYER.SHAPED`, casting shadows; plate
  *      size, seat and row spacing are all derived from `zoneRadius` and
  *      `domeHeight` every frame, so the armour re-forms around a dragged radius.
  *   4. **the return** — plates thrown on ballistic arcs with tumble; a second
@@ -305,7 +305,7 @@ export class Ability extends BaseAbility {
     this._lensState = { swirl: 0, shock: 0, wave: 0, clock: 0 };
 
     routeExpansionTransparency(this.group);
-    this.plates.layers.set(LAYER.WORLD);
+    this.plates.layers.set(LAYER.SHAPED);
     this.lens.layers.set(LAYER.DISTORTION);
     this._disposed = false;
   }
@@ -821,7 +821,13 @@ export class Ability extends BaseAbility {
         size *= 1 - 0.35 * fadeT;
         flash = Math.max(0, 0.6 - exitT * 3);
       }
-      _s.set(width * size, length * size, thick * size);
+      // Step the caster-facing sector down to a low sill. The depth
+      // cutout alone misses bodies that are not in the world depth pass.
+      // Fold during approach and unfold continuously into the return.
+      const facing = -(cp * this.direction.x + sp * this.direction.z);
+      const aperture = smooth((facing - .38) / .36) * (1 - smooth(exitT / .22));
+      _seat.y *= 1 - .94 * aperture;
+      _s.set(width * size, length * size * (1 - .87 * aperture), thick * size);
       _m.compose(_seat, _q, _s);
       this.plates.setMatrixAt(i, _m);
       state[i * 3] = seed;

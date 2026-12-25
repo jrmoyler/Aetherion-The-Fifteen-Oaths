@@ -1,3 +1,4 @@
+import { receiverDepth, receiverShader } from './receiverDepth.js';
 import { BackSide, Color, FrontSide, NormalBlending, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../shaders/lib/common.glsl.js';
@@ -22,7 +23,7 @@ import { getColor } from '../../utils/color.js';
  *  - **the shove** — the same shell on `LAYER.DISTORTION`, a size larger,
  *    pushing the screen out along its own projected normal with churning noise:
  *    the air the wave pushes ahead of itself.
- *  - **the boulders** — opaque faceted ice on `LAYER.WORLD` (instanced): the
+ *  - **the boulders** — opaque faceted ice on `LAYER.SHAPED` (instanced): the
  *    world refracted through it along the bent ray, the sky mirrored on the
  *    facets by fresnel, a crust of snow on whichever facets face up *right now*
  *    (world-space, so it stays on top as the boulder tumbles — which is how
@@ -79,7 +80,7 @@ const FRONT_GLSL = /* glsl */ `
     float D = uDepth * (0.55 + 0.45 * taper) * uScale;
     vec3 p;
     p.x = u * uWidth * uScale * (1.0 + 0.12 * s);
-    p.y = pow(s, 0.85) * H;
+    p.y = pow(max(s, 0.0), 0.85) * H;
     p.z = -D * 0.5 * (1.0 + cos(th));
     // The crest leans out over its own foot ...
     p.z += uCurl * D * s * s * smoothstep(0.3, 0.85, v);
@@ -183,6 +184,7 @@ const SHELL_FRAGMENT = /* glsl */ `
 
   ${noiseGLSL}
   ${commonGLSL}
+  ${receiverDepth}
 
   void main() {
     vec3 N = normalize(vNormalW);
@@ -219,9 +221,12 @@ const SHELL_FRAGMENT = /* glsl */ `
 
     vec3 color = (base + rim) * uGlobalGlow;
 
-    float alpha = uOpacity * core * edge * flank * keep * uFade;
+    // Open up the troughs between opaque snow crests so the ice cores read.
+    float crest = smoothstep(0.27, 0.78, vBillow * 0.75 + wisp * 0.25);
+    float alpha = uOpacity * core * edge * flank * keep * uFade * mix(0.38, 0.84, crest);
     if (alpha < 0.004) discard;
     vec2 screenUV = gl_FragCoord.xy / uResolution;
+    alpha *= 1.0 - 0.94 * bodyBehind(vWorld - cameraPosition);
     alpha *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFadeDist);
     if (alpha < 0.004) discard;
     color *= mix(vec3(.40,.55,.72),vec3(1.02),smoothstep(.24,.87,vBillow * .78 + wisp * .22));
@@ -437,6 +442,7 @@ const BOULDER_VERTEX = /* glsl */ `
 `;
 
 const BOULDER_FRAGMENT = /* glsl */ `
+  ${receiverShader}
   uniform float uTime;
   uniform float uIOR;
   uniform float uRefract;
@@ -508,11 +514,12 @@ const BOULDER_FRAGMENT = /* glsl */ `
     float glint = pow(clamp(dot(R, L), 0.0, 1.0), max(uSparkleSharp, 1.0));
     color += vec3(glint) * uSparkle * (1.0 - crust * 0.6);
 
+    if (bodyBehind(vWorld - cameraPosition) > 0.45) discard;
     gl_FragColor = vec4(color, 1.0);
   }
 `;
 
-/** Faceted ice. Opaque; InstancedMesh on LAYER.WORLD. */
+/** Faceted ice. Opaque on SHAPED so the WORLD depth sample sees the actor beneath. */
 export function createAvalancheBoulderMaterial() {
   const material = new ShaderMaterial({
     transparent: false,

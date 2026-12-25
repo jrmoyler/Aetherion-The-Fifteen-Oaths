@@ -158,7 +158,15 @@ float edgeDistance(vec2 p){
     }
     return span;
   }
-  if(uProfile==6) return 2.;
+  if(uProfile==6){
+    if(uCount==0) return 2.;
+    float inside=0.;
+    for(int j=0;j<6;j++){
+      if(j>=uCount) break;
+      inside=max(inside,uEdges[j].z-length(p-uEdges[j].xy));
+    }
+    return inside;
+  }
   return uShape.x-d;
 }
 float hair(float p) {
@@ -262,7 +270,18 @@ void main() {
     float vein=smoothstep(.05,.48,cavity+.11*grain);
     color=mix(color*(1.-.54*vein),uHot,response*(.28+.66*vein));
     opacity=(opacity+.38*response*uGrowth)*uCrowd;
-    float contact=1.-smoothstep(.035,.12,dist);
+    // Keep the actual limit sharp against pale spells. The shallow
+    // recess lies entirely inside the footprint and separates it from
+    // the material's reflected light. Widen by at most one small bevel
+    // at grazing angles so narrow corridors retain their floor.
+    float pixel=min(.085,.55*fwidth(dist));
+    float contact=1.-smoothstep(.032,.105+pixel,dist);
+    float recess=(1.-contact)*(1.-smoothstep(.17,.32+pixel,dist));
+    float spill=(1.-smoothstep(.25,.73,dist))*(1.-recess);
+    float scatter=rock?step(.12,grain)*sun:sap?moss:surf?.5+.5*sin(haze*4.+t*2.):mark;
+    color=mix(color,uBody,spill*(.12+.32*scatter));
+    color=mix(color,uDark*.14,recess*.87);
+    opacity=max(opacity,(.66*recess+spill*(.09+.22*scatter))*uGrowth*uCrowd);
     opacity=max(opacity,contact*.76*uGrowth);
     color=mix(color,uHot,contact*.68);
     if(uFall>0. && uStill<.5){
@@ -296,7 +315,12 @@ void main() {
       float front=depth-.03*haze-uFall*span;
       float wake=1.-smoothstep(.02,.19,abs(front));
       opacity=opacity*smoothstep(-.1,.14,front)+.72*wake;
-      color=mix(color,uHot,wake);
+      // The intact side fractures just ahead of the collapsing edge.
+      float fissure=front-.26-.12*(grain-.5);
+      float aa=max(.012,fwidth(fissure));
+      float split=(1.-smoothstep(.018,.044+aa,abs(fissure)))*(1.-smoothstep(.08,.3,aa));
+      color=mix(color,uDark,split*.74);
+      color=mix(color,uHot,wake*(.66+.34*haze));
     }
     if(uSpeed!=1. && uActor.w>.5){
       vec2 foot=vWorld.xz-uActor.xz;
@@ -449,8 +473,19 @@ void main() {
       color=mix(color,uHot,.26*glaze*fresnel);
       color*=.73+.42*diffuse;
     } else if(uMode==4.){
-      color*=.68+.19*sin(vPosition.y*32.+glaze)+.19*diffuse;
+      // Sediment runs across adjoining blocks, with recessed fault lines.
+      float bed=vPosition.y*4.7+.19*sin(vPosition.x*2.+vPosition.z);
+      float fault=abs(fract(bed)-.5);
+      float width=max(.015,fwidth(bed));
+      float strata=(1.-smoothstep(.025,.054+width,fault))*(1.-smoothstep(.09,.48,width));
+      color*=.76+.12*sin(bed*6.283)+.21*diffuse;
+      color=mix(color,uDark*.18,.77*strata);
       opacity=.96;
+    } else if(uMode==14.||uMode==15.){
+      // Dark cores and violet grazing light retain the silhouette under overlap.
+      color=mix(uDark*.28,uBody,.13+.42*diffuse);
+      color=mix(color,uHot,.68*fresnel+.16*seam);
+      opacity=.63+.34*fresnel;
     } else if(uMode==13.){
       color=mix(uDark,color,.32+.58*fresnel);
       opacity=.95;

@@ -59,14 +59,19 @@ export const GradeShader = {
       float r2 = dot(centered, centered);
 
       // ---- chromatic aberration (radial, strongest at the corners) ------
-      vec3 color;
+      // Thin rims and telegraphs need pixel registration during camera motion.
+      // Use the full RGB derivative so isoluminant elemental edges survive too.
+      vec3 color = texture2D(tDiffuse, uv).rgb;
+      vec3 delta = fwidth(color);
+      float edge = smoothstep(0.055, 0.32, max(delta.r, max(delta.g, delta.b)));
       if (uAberration > 0.001) {
-        vec2 offset = centered * r2 * uAberration * 0.02;
+        vec2 offset = centered * r2 * uAberration * 0.008;
+        // Bound displacement in physical pixels, even on ultrawide displays.
+        vec2 size = vec2(textureSize(tDiffuse, 0));
+        offset *= (1.0 - edge) / max(1.0, length(offset * size) / 0.72);
         color.r = texture2D(tDiffuse, uv + offset).r;
-        color.g = texture2D(tDiffuse, uv).g;
         color.b = texture2D(tDiffuse, uv - offset).b;
-      } else {
-        color = texture2D(tDiffuse, uv).rgb;
+
       }
 
       // ---- grading -------------------------------------------------------
@@ -87,13 +92,13 @@ export const GradeShader = {
 
       // ---- impact flash --------------------------------------------------
       if (uFlashStrength > 0.001) {
-        color = mix(color, uFlashColor, clamp(uFlashStrength, 0.0, 1.0) * 0.75);
+        color = mix(color, uFlashColor, clamp(uFlashStrength, 0.0, 1.0) * (1.0 - 0.65 * edge) * (0.36 - 0.22 * smoothstep(0.35, 0.95, luma)));
       }
 
       // ---- grain ---------------------------------------------------------
       if (uGrain > 0.0005) {
         float grain = hash12(uv * vec2(1920.0, 1080.0) + fract(uTime) * 137.0) - 0.5;
-        color += grain * uGrain;
+        color += grain * uGrain * (1.0 - 0.8 * edge) * (0.28 + 0.52 * smoothstep(0.05, 0.38, luma));
       }
 
       gl_FragColor = vec4(max(color, 0.0), 1.0);

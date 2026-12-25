@@ -19,9 +19,11 @@ import { createGenomeRegistry } from './genome.js';
 import { createSimulation } from './simulation.js';
 import { compatibilityMatrix, CODE_STATUS } from './compatibility.js';
 import { SCENARIOS } from './scenarios.js';
-import { PROBES, pickCastable } from './probes.js';
+import { PROBES, pickCastable, probeCarrier } from './probes.js';
 import { createMutationStage } from './labStage.js';
 import { PALETTE } from './presentation.js';
+import { newMutation, refine as refineMutation, score as scoreMutation, publish as publishMutation, load as loadSaved, useDraft, probeFor, QUALITY_BAR } from './quality.js';
+import { isCreationId } from './graph.js';
 import './lab.css';
 import { labDock } from '../ui/labDock.js';
 
@@ -59,6 +61,13 @@ export function installMetamorphosisLab(app = {}, { registry = createGenomeRegis
   <div class="ml-inspect" tabindex="0"></div>
 </section>
 <section class="ml-settings" aria-label="Experiment controls">
+  <fieldset class="ml-create"><legend>Create a new mutation</legend>
+    <div class="ml-row"><label>Element<select data-c-element></select></label><label>Family<select data-c-family><option value="">Any family</option></select></label></div>
+    <label>Name<input data-c-name maxlength="40" placeholder="Generated"></label>
+    <div class="ml-row ml-create-actions"><button data-c-new>New mutation</button><button data-c-polish>Polish to the bar</button><button data-c-save class="ml-save">Add to spellbook</button></div>
+    <output data-c-quality class="ml-quality">Make a mutation to score it</output><ul data-c-notes class="ml-notes"></ul>
+    <small>Every mutation is scored out of 10 from real probe runs. Only ${QUALITY_BAR} or better can be saved; new mutations are polished to the bar before you see them.</small>
+  </fieldset>
   <label>Scenario<select data-scenario><option value="">Custom experiment</option></select></label>
   <div class="ml-quick"><button data-quick="fusion">Fusion test</button><button data-quick="bifurcation">Bifurcation test</button><button data-quick="transmutation">Transmutation test</button></div>
   <fieldset><legend>Carrier cast</legend>
@@ -67,6 +76,7 @@ export function installMetamorphosisLab(app = {}, { registry = createGenomeRegis
   </fieldset>
   <fieldset><legend>Modifiers</legend>
     <div class="ml-row"><label>Family<select data-family><option value="">All 15 families</option></select></label><label>Application<select data-order><option value="simultaneous">Simultaneous</option><option value="sequential">Sequential</option></select></label></div>
+    <button data-equip>Equip carrier and modifiers in arena</button>
     <div class="ml-mods" role="group" aria-label="Signature modifiers"></div>
   </fieldset>
   <fieldset><legend>Second cast (collision)</legend>
@@ -96,7 +106,7 @@ export function installMetamorphosisLab(app = {}, { registry = createGenomeRegis
   find('[data-r1]').value = 'fire'; find('[data-r2]').value = 'nature';
   for (const f of FAMILIES) find('[data-family]').add(new Option(`${f} (${graph.definitions.filter(d => d.family === f).length})`, f));
   for (const s of SCENARIOS) find('[data-scenario]').add(new Option(`Scenario · ${s.title}`, 'scenario:' + s.id));
-  for (const id of Object.keys(PROBES)) find('[data-scenario]').add(new Option(`Probe · ${graph.lookup(id).name} (${id})`, 'probe:' + id));
+  for (const id of Object.keys(PROBES)) find('[data-scenario]').add(new Option(`Mutation · ${graph.lookup(id).name} (${id})`, 'probe:' + id));
   for (const g of castables) find('[data-other]').add(new Option(`${g.uid} · ${g.element} ${g.delivery}`, g.uid));
 
   // ---------------------------------------------------------------- state
@@ -128,6 +138,7 @@ export function installMetamorphosisLab(app = {}, { registry = createGenomeRegis
       const label = el('label', '', 'ml-mod ml-' + st.status);
       const input = Object.assign(document.createElement('input'), { type: 'checkbox', value: d.id, checked: checked.has(d.id) });
       input.disabled = st.status === 'unsupported';
+      if (input.disabled) input.checked = false;
       label.title = `${d.consequence}\n${STATUS_LABEL[st.status]}${st.reasons.length ? ': ' + st.reasons.join('; ') : ''}\nCounterplay (${d.counterplay.mechanism}): ${d.counterplay.text}`;
       const sw = el('i'); sw.style.background = hex(PALETTE[d.element][0]);
       label.append(input, sw, el('span', d.name), el('small', `${d.kind} · ${d.family} · ${STATUS_LABEL[st.status]}`));
@@ -305,14 +316,21 @@ export function installMetamorphosisLab(app = {}, { registry = createGenomeRegis
         playing = !Number.isFinite(ticks);
       }
     } else if (kind === 'probe') {
-      const p = PROBES[id];
+      const p = probeFor(id);
       const def = graph.lookup(id);
-      find('[data-element]').value = p.carrier.element; fillCastables();
+      if (!p || !def) throw new Error('Unknown mutation: ' + id);
+      if (isCreationId(id) && ![...find('[data-scenario]').options].some(o => o.value === value))
+        find('[data-scenario]').add(new Option(`★ ${def.name}`, value));
+      find('[data-family]').value = '';
+      find('[data-element]').value = p.carrier.element;
+      fillCastables();
+      const uid = probeCarrier(registry, p.carrier);
+      find('[data-castable]').value = uid;
+      fillModifiers();
       for (const i of find('.ml-mods').querySelectorAll('input')) i.checked = i.value === id;
       for (const w of p.world ?? []) record('seed', { element: w.element, position: w.position, radius: w.radius ?? 2.5, intensity: w.intensity ?? 1.5, adjustment: w.adjustment ?? null });
       record('arm', { owner: 'caster', ids: [id] });
       // same carrier choice as the headless probe runner, so the Lab reproduces the tested case
-      const uid = (p.carrier.uid && registry.get(p.carrier.uid) ? p.carrier.uid : null) ?? pickCastable(registry, p.carrier.element, p.carrier.deliveries)?.uid;
       record('cast', { uid, castId: 'probe', owner: 'caster', position: p.carrier.position ?? [0, 0, 0], direction: p.carrier.direction ?? [0, 1] });
       selected = 'm:probe';
       if (p.other) {
@@ -558,6 +576,105 @@ export function installMetamorphosisLab(app = {}, { registry = createGenomeRegis
   function stop() { cancelAnimationFrame(frame); playing = false; last = 0; stage?.dispose(); stage = null; }
   function close() { if (shell.open) { shell.close(); stop(); } }
 
+  const equip = find('[data-equip]');
+  equip.hidden = !live || !app.select;
+  equip.onclick = async () => {
+    const uid = find('[data-castable]').value;
+    const ids = armed();
+    if (!ids.length) { status.textContent = 'Choose a compatible modifier first'; return; }
+    if (!app.combat.enabled || app.duel?.mode === 'duel') {
+      status.textContent = 'Enable combat in the practice arena first';
+      return;
+    }
+    equip.disabled = true;
+    try {
+      window.matrix?.stopAuto?.();
+      await app.select(uid);
+      if (app.slot?.uid !== uid) throw new Error('Carrier unavailable');
+      live.rearm(ids);
+      if (window.parent !== window)
+        window.parent.postMessage({matrix: 'carrierEquipped', uid}, location.origin);
+      close();
+      app.hud?.showToast(uid + ' · ' + ids.length + ' modifiers armed');
+    } catch (error) { status.textContent = error.message; }
+    finally { equip.disabled = false; }
+  };
+  // Equip a mutation (shipped or saved) on its probe's carrier in the arena.
+  async function equipMutation(id) {
+    const def = graph.lookup(id), p = probeFor(id);
+    if (!def || !p) return { ok: false, reason: 'Unknown mutation' };
+    if (!live || !app.select) return { ok: false, reason: 'Mutations are unavailable here' };
+    if (!app.combat?.enabled || app.duel?.mode === 'duel') return { ok: false, reason: 'Enable combat in the practice arena first' };
+    const uid = probeCarrier(registry, p.carrier);
+    if (!uid) return { ok: false, reason: 'No castable can carry ' + def.name };
+    window.matrix?.stopAuto?.();
+    await app.select(uid);
+    if (app.slot?.uid !== uid) return { ok: false, reason: 'Carrier unavailable' };
+    live.rearm([id]);
+    if (window.parent !== window) window.parent.postMessage({ matrix: 'carrierEquipped', uid }, location.origin);
+    close();
+    app.hud?.showToast(def.name + ' armed on ' + (registry.get(uid)?.label ?? uid));
+    return { ok: true };
+  }
+
+  // Create: a brand-new mutation, scored and polished to the bar, then saved.
+  const create = { element: find('[data-c-element]'), family: find('[data-c-family]'), name: find('[data-c-name]'),
+    quality: find('[data-c-quality]'), notes: find('[data-c-notes]') };
+  create.element.innerHTML = elementOptions;
+  for (const f of FAMILIES) create.family.add(new Option(f.replace(/-/g, ' '), f));
+  let draft = null, draftProbe = null, project = null, draftSeed = 0;
+  function showQuality(card) {
+    create.quality.textContent = 'Quality ' + card.score.toFixed(1) + ' / 10 · ' + (card.pass ? 'meets the bar' : 'below ' + QUALITY_BAR);
+    create.quality.dataset.pass = String(card.pass);
+    create.notes.replaceChildren(...card.notes.slice(0, 4).map(n => el('li', n)));
+    find('[data-c-save]').disabled = !draft;
+  }
+  function showDraft(def, probe) {
+    draft = def; draftProbe = probe;
+    const registered = useDraft(def, probe);
+    create.name.value = def.name;
+    const value = 'probe:' + registered.id;
+    const option = [...find('[data-scenario]').options].find(o => o.value === value) ?? find('[data-scenario]').appendChild(new Option('', value));
+    option.textContent = '★ Draft · ' + def.name;
+    loadScenario(value);
+    showQuality(scoreMutation(def, probe));
+  }
+  find('[data-c-new]').onclick = () => {
+    project = 'mutation-' + Date.now().toString(36);
+    draftSeed += 1;
+    const made = newMutation({ element: create.element.value, family: create.family.value || null, seed: draftSeed, name: create.name.value.trim() || null });
+    const polished = refineMutation(made.definition, made.probe, { seed: draftSeed });
+    showDraft(polished.definition, polished.probe);
+  };
+  find('[data-c-polish]').onclick = () => {
+    if (!draft) return find('[data-c-new]').click();
+    const result = refineMutation(draft, draftProbe, { seed: draftSeed || 1 });
+    showDraft(result.definition, result.probe);
+    status.textContent = result.changes.length ? 'Polished · ' + result.changes.join(' · ') : 'Already at its best';
+  };
+  find('[data-c-save]').onclick = () => {
+    if (!draft) return;
+    try {
+      const { record, card } = publishMutation(draft, draftProbe, { project });
+      loadSaved(record.uid);
+      loadScenario('probe:' + record.uid);
+      showQuality(card);
+      window.dispatchEvent(new CustomEvent('matrix:creations', { detail: { uid: record.uid } }));
+      status.textContent = 'Added to spellbook · ' + record.name + ' · ' + card.score.toFixed(1) + '/10';
+      app.hud?.showToast?.('Added to spellbook · ' + record.name);
+    } catch (error) { status.textContent = error.message; }
+  };
+  create.element.onchange = create.family.onchange = () => { if (draft) find('[data-c-new]').click(); };
+  create.name.oninput = () => {
+    if (!draft) return;
+    draft = { ...draft, name: create.name.value.trim() };
+    showQuality(scoreMutation(draft, draftProbe));
+  };
+  find('[data-c-save]').disabled = true;
+  function loadCreation(uid) {
+    if (!loadSaved(uid)) throw new Error('This mutation no longer meets the bar');
+    loadScenario('probe:' + uid);
+  }
   launcher.onclick = open;
   shell.addEventListener('close', () => { if (!shell.open) stop(); });
   shell.addEventListener('keydown', ev => ev.stopPropagation());
@@ -589,7 +706,8 @@ export function installMetamorphosisLab(app = {}, { registry = createGenomeRegis
   if (auto) { open(); if (auto.includes(':')) loadScenario(auto); }
 
   return {
-    open, close, step, cast, castOther, react, seedWorld, replay, loadScenario, reset: () => { fresh(); refresh(); }, selectView,
+    open, close, step, cast, castOther, react, seedWorld, replay, loadScenario, loadCreation, equip: equipMutation,
+    newMutation: () => find('[data-c-new]').click(), draft: () => draft, save: () => find('[data-c-save]').click(), reset: () => { fresh(); refresh(); }, selectView,
     state: () => ({ tick: playback ? playback.frames[playback.index].tick : sim.engine.tick, playback: playback ? { index: playback.index, of: playback.frames.length - 1 } : null, hashes: sim.hashes(), stats: structuredClone(sim.engine.stats), commands: commands.length, selected, metrics: { ...sim.engine.metrics }, stage: stage?.info() ?? null }),
     get simulation() { return sim; },
     dispose() { disposed = true; close(); document.removeEventListener('visibilitychange', pauseHidden); launcher.remove(); shell.remove(); }

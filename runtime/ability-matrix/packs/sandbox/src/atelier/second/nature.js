@@ -104,7 +104,7 @@ export const nature=[
       segments.forEach((p,i)=>{
         const q=phase(u*6,i,i+1),side=i%2?1:-1;
         at(p,side*1.68*(1-q),0,i*L/6);p.visible=q>.008&&t<.98;
-        p.scale.set(Math.max(.002,q*(1-.81*cinch)),Math.max(.002,(1+.34*cinch)*(1-smooth(phase(t,.86,.99)))),Math.max(.002,q*L/6));
+        p.scale.set(Math.max(.002,q*(1-.81*cinch)),Math.max(.002,(.85-.13*cinch)*(1-smooth(phase(t,.86,.99)))),Math.max(.002,q*L/6));
         if(t>.79&&t<.88)strike('tighten',0,(i+.55)*L/6,1.55);
       });
     }

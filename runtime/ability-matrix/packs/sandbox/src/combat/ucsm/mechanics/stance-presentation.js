@@ -368,6 +368,8 @@ export function buildStanceRig(view, g, element) {
     // Glacier pauldrons: three lapped steel pieces step down each shoulder.
     // Crystal splinters accent the outer seams, leaving the torso open.
     ring(g, 'stanceGlacialSteel', 0.47, 2.14);
+    // Keep the frost ward legible over a charged white contact pool.
+    ring(g, 'weaveInsulator', 1.05, .10);
     for (const side of [-1, 1]) {
       for (let j = 0; j < 3; j++) {
         const x = side * (0.48 + j * 0.12), y = 1.72 - j * 0.29;
@@ -439,7 +441,7 @@ export function buildStanceRig(view, g, element) {
   const hero = ELEMENT_FORM[element];
   for (let i = 0; i < 7; i++) {
     const a = (i * TAU) / 7, y = element === 'earth' ? 0.45 : 0.18;
-    const height = { frost: 0.24, water: 0.33, earth: 0.16 }[element] ?? 0.75;
+    const height = { frost: 0.24, water: 0.33, earth: 0.16, crystal: 0.21, gravity: 0.19 }[element] ?? 0.75;
     const part = mesh(hero, material, g, Math.sin(a) * 0.9, y, Math.cos(a) * 0.9, 0.16, height, 0.16);
     part.rotation.y = a;
     part.castShadow = false;

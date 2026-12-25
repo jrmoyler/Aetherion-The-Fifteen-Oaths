@@ -206,14 +206,14 @@ export function createChronoRingMaterial() {
     u.uMajor.value = Math.max(0.02, state.major ?? 1);
     u.uFade.value = state.fade ?? 1;
     u.uSeed.value = state.seed ?? 0;
-    u.uTube.value = Math.max(0.0005, c.ringTube * (state.tube ?? 1));
+    u.uTube.value = Math.max(0.0005, c.ringTube * 0.76 * (state.tube ?? 1));
     u.uTick.value = state.tick ?? 0;
     u.uBand.value = Math.max(0.2, c.ringBand);
     u.uTicks.value = Math.max(1, Math.round(c.ringTicks));
     u.uTickDepth.value = c.ringTickDepth;
     u.uTickWidth.value = c.ringTickWidth;
     u.uNumerals.value = Math.max(1, Math.round(c.ringNumerals));
-    u.uEngraveGlow.value = c.ringEngraveGlow * g.glow * g.shaderIntensity;
+    u.uEngraveGlow.value = c.ringEngraveGlow * 0.64 * g.glow * g.shaderIntensity;
     u.uPulse.value = c.ringPulse;
     u.uMetal.value = c.ringMetal;
     u.uGloss.value = c.ringGloss;
@@ -401,8 +401,8 @@ export function createChronoClockMaterial() {
     u.uSweep.value = c.clockSweep;
     u.uSweepGlow.value = c.clockSweepGlow * g.glow;
     u.uCoreGlow.value = c.clockCoreGlow * g.glow;
-    u.uHaloGlow.value = c.clockHaloGlow * g.glow * g.shaderIntensity;
-    u.uOpacity.value = c.clockOpacity * g.opacity;
+    u.uHaloGlow.value = c.clockHaloGlow * 0.63 * g.glow * g.shaderIntensity;
+    u.uOpacity.value = c.clockOpacity * 0.79 * g.opacity;
     u.uColorCore.value.copy(getColor(c.colorClockCore));
     u.uColorGlow.value.copy(getColor(c.colorClockGlow));
     u.uColorSweep.value.copy(getColor(c.colorClockSweep));
@@ -634,13 +634,16 @@ const SHELL_FRAGMENT = /* glsl */ `
     float reach = acos(clamp(dot(vLocal, normalize(uImpact)), -1.0, 1.0)) / 3.14159;  // 0 at impact, 1 opposite
     float front = uCrack * 1.25;
     float shown = 1.0 - smoothstep(front - 0.08, front, reach);
+    // Give the freshly opened fault a bright leading edge and let older
+    // seams cool so the figures behind the two shell faces remain visible.
     float crack = line * shown * step(0.001, uCrack);
     // The newest cracks, nearest the front, are white hot.
     float fresh = smoothstep(front - 0.35, front, reach) * shown;
 
     vec3 color = uColorShell * (0.15 + rim * 0.85) * uGlow + uColorRim * rim * uGlow;
     color += uColorRim * hex * 0.6;
-    color += mix(uColorCrack, uColorHot, fresh) * crack * uCrackGlow;
+    crack *= mix(0.52, 0.86, fresh);
+    color += mix(uColorCrack, uColorHot, fresh) * crack * uCrackGlow * 0.54;
     color *= uGlobalGlow * uFade;
 
     float alpha = clamp(uOpacity * (0.2 + rim) + hex * 0.25 + crack, 0.0, 1.0) * uFade;
@@ -690,9 +693,9 @@ export function createChronoShellMaterial() {
     if (state.impact) u.uImpact.value.copy(state.impact);
     u.uFade.value = state.fade ?? 1;
     u.uSeed.value = state.seed ?? 0;
-    u.uOpacity.value = c.shellOpacity * g.opacity;
+    u.uOpacity.value = c.shellOpacity * 0.76 * g.opacity;
     u.uFresnel.value = Math.max(0.2, c.shellFresnel / Math.max(g.fresnel, 0.05));
-    u.uGlow.value = c.shellGlow * g.glow;
+    u.uGlow.value = c.shellGlow * 0.7 * g.glow;
     u.uHex.value = c.shellHex * g.shaderIntensity;
     u.uHexScale.value = c.shellHexScale;
     u.uCrackScale.value = c.crackScale * g.noiseFrequency;

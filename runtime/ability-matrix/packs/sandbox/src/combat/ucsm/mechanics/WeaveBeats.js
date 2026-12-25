@@ -124,6 +124,8 @@ export function weaveBeat(app, cue) {
   const style = weaveStyle(cue.uid ?? '');
   const [mid, edge] = KEYS[style] ?? KEYS.fire;
   const quiet = reducedMotion();
+  // A draft runs through the actor, so contain the pulse inside the lane.
+  const draft = cue.phase === 'weave-burst' && cue.weaveEffect === 'draft';
 
   // The palette's mid stop tints the flash, light and mark; its edge stop rims the mark.
   _color.copy(getColor(WEAVE_LOOK[mid]));
@@ -132,15 +134,16 @@ export function weaveBeat(app, cue) {
   _at.set(p[0], 0, p[2]);
 
   if (!quiet && shake > 0) app.shake?.add(shake, decay, 18);
-  if (!quiet && flash > 0) app.flash?.trigger(_color, flash * g.explosionIntensity);
+  if (!quiet && flash > 0) app.flash?.trigger(_color, flash * g.explosionIntensity * (draft ? 0.35 : 1));
 
   if (light && WEAVE_LOOK.lightPunch > 0 && app.lights) {
     // A one-shot punch: drive the pooled light to its peak and release it at
     // once; the pool fades released lights out on its own.
     const entry = app.lights.acquire();
     if (entry) {
-      _at.y = 1.2;
-      app.lights.set(entry, _at, _color, WEAVE_LOOK.lightPunch * g.explosionIntensity, WEAVE_LOOK.lightReach, 0);
+      _at.y = draft ? 0.44 : 1.2;
+      app.lights.set(entry, _at, _color, WEAVE_LOOK.lightPunch * g.explosionIntensity * (draft ? 0.32 : 1),
+        WEAVE_LOOK.lightReach * (draft ? 0.45 : 1), 0);
       entry.light.intensity = entry.target;
       app.lights.release(entry);
       _at.y = 0;

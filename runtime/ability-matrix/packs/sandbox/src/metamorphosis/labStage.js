@@ -33,7 +33,7 @@ const decalFragment = /* glsl */ `
   void main(){
     float t = uTime * (1. - uStill);
     float wob = fbm(vW * 1.3) * .5;
-    float e = smoothstep(1., .45, length(vUv) * .92 + wob - .25);
+    float e = 1. - smoothstep(.45, 1., length(vUv) * .92 + wob - .25);
     if (e <= 0.) discard;
     vec3 col = vec3(0.); float a = 0.;
     // element wash and wet ground
@@ -66,13 +66,62 @@ const decalFragment = /* glsl */ `
     // contamination: sick blotches and bubbles
     float cont = smoothstep(.42, .62, fbm(vW * 2.4 + 7.)) * vMisc.y * e;
     col = mix(col, vec3(.32, .5, .07), cont); a += cont * .8 * (1. - a);
-    vec2 g = fract(vW * 3.) - .5; float bub = smoothstep(.2, .15, length(g)) * smoothstep(.1, .15, length(g)) * step(.7, h21(floor(vW * 3.)));
+    vec2 g = fract(vW * 3.) - .5; float bub = (1. - smoothstep(.15, .2, length(g))) * smoothstep(.1, .15, length(g)) * step(.7, h21(floor(vW * 3.)));
     col += vec3(.7, .95, .3) * bub * vMisc.y * e; a = max(a, bub * vMisc.y * e);
     gl_FragColor = vec4(col, clamp(a, 0., 1.));
     #include <colorspace_fragment>
   }`;
 
 const clamp01 = v => Math.max(0, Math.min(1, v || 0));
+
+// One indexed suit per team member. Each section is lofted through elliptical
+// cross sections, with separate vertex colours for recessed joints and armour.
+function sentinelGeometry() {
+  const points = [], colours = [], indices = [];
+  function shell(x, z, sections, sides = 8) {
+    let start = points.length / 3;
+    for (const [y, width, depth, value, dx = 0, dz = 0] of sections) {
+      for (let i = 0; i < sides; i++) {
+        const a = (i + .5) * 2 * Math.PI / sides;
+        points.push(x + dx + width * Math.sin(a), y - .78, z + dz + depth * Math.cos(a));
+        colours.push(value, value, value);
+      }
+    }
+    for (let row = 1; row < sections.length; row++, start += sides) {
+      for (let j = 0; j < sides; j++) {
+        const a = start + j, b = start + (j + 1) % sides;
+        indices.push(a,b,a+sides, b,b+sides,a+sides);
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    const leg = side * .135;
+    shell(leg, 0, [
+      [0,.107,.165,.09,0,.04],[.095,.1,.14,.24,0,.025],[.13,.073,.076,.05],
+      [.36,.105,.11,.54],[.405,.11,.115,.83],[.42,.078,.082,.05],
+      [.47,.085,.09,.1],[.68,.125,.135,.32,-leg*.22],[.8,.09,.11,.08,-leg*.22]
+    ]);
+    shell(side*.285, 0, [
+      [.63,0,0,.08,side*.045,.07],[.68,.065,.075,.14,side*.045,.06],
+      [.88,.1,.11,.72,side*.04],[.9,.075,.085,.05,side*.03],
+      [1.08,.085,.095,.18],[1.1,.139,.16,.54],[1.13,.145,.165,.95],
+      [1.24,.112,.13,.52,-side*.04],[1.29,0,0,.15,-side*.09]
+    ]);
+  }
+  shell(0,0,[
+    [.66,.18,.14,.05],[.78,.213,.15,.23],[.81,.217,.158,.82],[.84,.17,.134,.075],
+    [.93,.165,.14,.14],[.96,.185,.16,.68],[1.14,.275,.19,.43],
+    [1.22,.267,.18,.95],[1.27,.15,.13,.24],[1.29,.09,.09,.06],
+    [1.32,.09,.1,.05],[1.38,.137,.155,.45],[1.42,.14,.155,.06],
+    [1.46,.153,.17,.045],[1.475,.159,.18,1],[1.56,.13,.14,.53],[1.61,0,0,.25]
+  ], 10);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 export function createMutationStage(host, { reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches } = {}) {
   const scene = new THREE.Scene();
@@ -111,9 +160,9 @@ export function createMutationStage(host, { reducedMotion = () => matchMedia('(p
   decals.renderOrder = 0;
   scene.add(decals);
 
-  // UCSM bodies: capsules with a health collar; a hit flashes the body.
-  const bodyGeometry = new THREE.CapsuleGeometry(0.32, 0.9, 6, 12);
-  const collarGeometry = new THREE.TorusGeometry(0.46, 0.045, 6, 32);
+  // UCSM bodies: armoured figures with a health collar; a hit flashes the body.
+  const bodyGeometry = sentinelGeometry();
+  const collarGeometry = new THREE.TorusGeometry(0.32, 0.017, 6, 32);
   const bodies = new Map();
   const team = { player: 0x8fd4ff, opponents: 0xff9b7a };
 
@@ -148,10 +197,11 @@ export function createMutationStage(host, { reducedMotion = () => matchMedia('(p
       seen.add(e.id);
       let b = bodies.get(e.id);
       if (!b) {
-        const mat = new THREE.MeshStandardMaterial({ color: team[e.teamId] ?? 0xcccccc, roughness: 0.55, metalness: 0.05, emissive: 0x000000 });
+        const mat = new THREE.MeshStandardMaterial({ color: team[e.teamId] ?? 0xcccccc, vertexColors: true, flatShading: true, roughness: 0.42, metalness: 0.29, emissive: 0x000000 });
         const mesh = new THREE.Mesh(bodyGeometry, mat);
         const collar = new THREE.Mesh(collarGeometry, new THREE.MeshBasicMaterial({ color: 0x9fffc1 }));
         collar.rotation.x = Math.PI / 2;
+        mesh.rotation.y = e.teamId === "opponents" ? Math.PI : 0;
         scene.add(mesh, collar);
         b = { mesh, collar, max: e.maxHealth ?? e.health ?? 1, health: e.health ?? 1, flash: 0 };
         bodies.set(e.id, b);
@@ -174,6 +224,9 @@ export function createMutationStage(host, { reducedMotion = () => matchMedia('(p
   // Camera: from the caster's side, elevated, framing the live action and the bodies near it.
   const view = { center: new THREE.Vector3(0, 0, 6), dist: 15, snap: true };
   const goalCenter = new THREE.Vector3(), offset = new THREE.Vector3(-0.52, 0.78, -0.42).normalize();
+  const right = new THREE.Vector3().crossVectors(camera.up, offset).normalize();
+  const up = new THREE.Vector3().crossVectors(offset, right);
+  const delta = new THREE.Vector3();
   function frame(sim, dt) {
     const pts = presentation.focus();
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -187,16 +240,26 @@ export function createMutationStage(host, { reducedMotion = () => matchMedia('(p
         if (Math.hypot(x - cx, z - cz) < Math.max(5, (maxZ - minZ) / 2 + 3)) add(x, z, 0.6);
       }
     } else { add(-3, -1); add(3, 13); }
-    const spanZ = maxZ - minZ, spanX = maxX - minX;
-    const extent = Math.max(spanZ, spanX * 1.6, 4.2) + 1.6;
-    goalCenter.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
-    const goalDist = Math.min(12.5, Math.max(6.2, extent * 0.58));
-    const k = view.snap || reducedMotion() ? 1 : 1 - Math.exp(-dt * 4);
-    view.center.lerp(goalCenter, k);
-    view.dist += (goalDist - view.dist) * k;
+    goalCenter.set((minX + maxX) / 2, .58, (minZ + maxZ) / 2);
+    const snap = view.snap || reducedMotion();
+    view.center.lerp(goalCenter, snap ? 1 : 1 - Math.exp(-dt * 11));
+    // Compute the minimum dolly distance from the smoothed camera centre.
+    // This includes tracking lag and the near side of the projected footprint.
+    const tanY = Math.tan(camera.fov * Math.PI / 360) * .91;
+    const tanX = tanY * camera.aspect;
+    let goalDist = pts.length ? 6.2 : 15;
+    for (const [x, z, r] of pts) {
+      delta.set(x - view.center.x, 0, z - view.center.z);
+      const near = delta.dot(offset);
+      const dx = (Math.abs(delta.dot(right)) + r) / tanX;
+      const dy = (Math.abs(delta.dot(up)) + r + .36) / tanY;
+      goalDist = Math.max(goalDist, near + Math.max(dx, dy));
+    }
+    goalDist = Math.min(48, goalDist);
+    view.dist += (goalDist - view.dist) * (snap || goalDist > view.dist ? 1 : 1 - Math.exp(-dt * 4));
     view.snap = false;
     camera.position.copy(view.center).addScaledVector(offset, view.dist);
-    camera.lookAt(view.center.x, 0.4, view.center.z);
+    camera.lookAt(view.center);
   }
 
   let lastCells = -1, time = 0, faulted = false;

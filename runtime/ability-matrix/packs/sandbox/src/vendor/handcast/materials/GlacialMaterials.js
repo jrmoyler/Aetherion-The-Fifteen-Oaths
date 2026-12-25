@@ -284,15 +284,18 @@ const FLOOR_FRAGMENT = /* glsl */ `
     float pulse = 1.0 + uPulse * sin(uTime * 1.6 + r * 1.5);
     vec3 glow = uColorGlow * crack * uCrackGlow * pulse * uGlowFade;
     // Where the wall stands.
-    glow += uColorGlow * exp(-pow((r - R) / 0.09, 2.0)) * uFootGlow * uGlowFade;
+    glow += uColorGlow * exp(-pow(abs(r - R) / 0.09, 2.0)) * uFootGlow * uGlowFade;
     // The freeze front racing outward when it lands.
-    float front = exp(-pow((uFront - r) / 0.22, 2.0)) * (1.0 - smoothstep(uOuter - 0.4, uOuter, uFront));
+    float front = exp(-pow(abs(uFront - r) / 0.22, 2.0)) * (1.0 - smoothstep(uOuter - 0.4, uOuter, uFront));
     glow += uColorFrost * front * 2.6;
 
     /* ---- alpha ---- */
     float alpha = clamp(sheet * uOpacity + frost * uFrost, 0.0, 1.0);
     alpha = max(alpha, front * 0.9) * uFade;
-    glow *= uFade;
+    // Dark subsurface ice between cracks leaves a contrasting backing for
+    // the prisoners. Retain the freeze front and the radial fracture web.
+    lit *= mix(vec3(0.29, 0.48, 0.64), vec3(1.0), max(front, crack));
+    glow *= uFade * 0.28;
     if (alpha < 0.003 && dot(glow, glow) < 1e-6) discard;
     gl_FragColor = vec4(lit * alpha + glow, alpha);
   }
@@ -433,7 +436,7 @@ const WALL_FRAGMENT = /* glsl */ `
     /* ---- the light in it ---- */
     float caustic = pow(clamp(flow * 0.5 + 0.5, 0.0, 1.0), 5.0) * (1.0 - frosted * 0.7);
     vec3 glow = uColorGlow * caustic * uCaustic;
-    glow += uColorGlow * foot * uFootGlow;
+    glow += uColorGlow * foot * uFootGlow * 0.42;
     glow += uColorGlow * fres * uRimGlow;
     glow += uColorGlow * cracks * 0.8;
     glow += uColorFrost * (rime * 3.0 + grow * 2.5) + uColorGlow * lip * 0.9;
@@ -448,7 +451,21 @@ const WALL_FRAGMENT = /* glsl */ `
       alpha *= 0.55;
       glow *= 0.5;
     }
-    alpha = max(alpha, max(rime, grow) * 0.8) * uFade;
+    // Thin the face-on panes while keeping the grazing silhouette and fracture web.
+    float pane = smoothstep(0.23, 0.87, NdotV) * (1.0 - clamp(cracks + foot, 0.0, 1.0));
+    alpha *= 1.0 - 0.78 * pane;
+    // Compress overlapping fracture highlights across the receiver's torso.
+    float windowMask = smoothstep(0.08, 0.32, vH) * (1.0 - smoothstep(0.68, 0.94, vH))
+                     * smoothstep(0.32, 0.88, NdotV);
+    // The near foot sits directly in front of the targets at combat
+    // distance. Use metres here, so raising the wall cannot move the window.
+    float sightline = (1.0 - smoothstep(1.4, 2.6, vY)) * smoothstep(0.22, 0.78, facing);
+    windowMask = max(windowMask, sightline);
+    alpha *= 1.0 - 0.64 * windowMask;
+    glow *= 1.0 - 0.76 * sightline;
+    glow *= (1.0 - 0.81 * pane) * 0.66;
+    glow /= 1.0 + (0.22 + windowMask) * max(max(glow.r, glow.g), glow.b);
+    alpha = max(alpha, max(rime, grow) * (0.8 - 0.46 * windowMask)) * uFade;
     glow *= uFade;
     if (alpha < 0.003) discard;
     gl_FragColor = vec4(lit * alpha + glow * (0.6 + 0.4 * top), alpha);
@@ -526,6 +543,10 @@ const REFRACT_FRAGMENT = /* glsl */ `
     screenDir = len > 1e-4 ? screenDir / len : vec2(0.0, 1.0);
     vec2 offset = screenDir * (0.55 + 0.45 * stria);
     float strength = uStrength * uShaderIntensity * (0.6 + 0.4 * stria);
+    // Match refraction to the clear window in the visible ice.
+    float facing = abs(dot(N, normalize(cameraPosition - vWorld)));
+    float torso = smoothstep(0.08, 0.32, vH) * (1.0 - smoothstep(0.68, 0.94, vH));
+    strength *= 1.0 - 0.85 * torso * smoothstep(0.32, 0.88, facing);
     float coverage = top * uFade;
     if (coverage < 0.01) discard;
     gl_FragColor = vec4(offset * 0.5 + 0.5, strength, coverage);
@@ -700,7 +721,7 @@ const GLOW_FRAGMENT = /* glsl */ `
     float soft = pow(1.0 - d, 2.6);
     float core = pow(max(1.0 - d * 2.2, 0.0), 2.0);
     float shimmer = 0.85 + 0.15 * snoise(vec3(vUv * 2.0, uTime * 0.4));
-    vec3 col = (uColorGlow * soft + uColorFrost * core * 0.6) * shimmer * breath * uIntensity * uFade;
+    vec3 col = (uColorGlow * soft * 0.36 + uColorFrost * core * 0.13) * shimmer * breath * uIntensity * uFade;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -922,6 +943,9 @@ export function createIceBodyMaterial(environment, ice) {
            {
              vec3 iceBody = mix(uColorDeep, uColorIce, 0.45 + 0.55 * icePatch);
              iceBody = mix(iceBody, uColorFrost, icePatch * 0.55);
+             // Dark sapphire interior contrasts with the pale frost on the
+             // wall. The existing bright grazing rim outlines each statue.
+             iceBody = mix(uColorDeep * 0.38, iceBody, 0.14 + 0.24 * icePatch);
              diffuseColor.rgb = mix(uBodyColor, iceBody, iceFrozen);
              // The inside of a piece: frosted, pale, denser than the skin.
              if (!gl_FrontFacing && uShatter > 0.5) diffuseColor.rgb = mix(uColorIce, uColorFrost, 0.65);
@@ -950,7 +974,7 @@ export function createIceBodyMaterial(environment, ice) {
              float iceRim = pow(1.0 - iceNdotV, 2.5);
              totalEmissiveRadiance += uColorGlow * (iceRim * uIceRim + 0.05) * iceFrozen * uIceGlow;
              // The frost line, crystallising.
-             float line = exp(-pow((vIceWorld.y + iceLineNoise - uFrostLine) / 0.05, 2.0));
+             float line = exp(-pow(abs(vIceWorld.y + iceLineNoise - uFrostLine) / 0.05, 2.0));
              line *= step(0.001, uFreeze) * (1.0 - step(0.999, uFreeze));
              totalEmissiveRadiance += uColorFrost * line * 5.0;
              // The cracks, lit from within, flickering as they run.

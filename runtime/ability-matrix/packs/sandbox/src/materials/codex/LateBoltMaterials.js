@@ -1205,8 +1205,8 @@ const DIAL_FRAGMENT = /* glsl */ `
     // The hand at the elapsed angle: the only white-hot thing on the face.
     float dh = abs(ang - progress);
     dh = min(dh, 1.0 - dh) * 6.2831853 * max(r, 0.05);
-    float hand = (1.0 - smoothstep(0.012, 0.035, dh)) * step(r, 0.8) * step(0.0001, progress) * step(progress, 0.9999);
-    glow += uTint * hand * (0.5 + 0.4 * min(heat, 1.0));
+    float hand = (1.0 - smoothstep(0.012, clamp(fwidth(dh), 0.035, 0.085), dh)) * step(r, 0.8) * step(0.0001, progress) * step(progress, 0.9999);
+    glow += uTint * hand * (0.78 + 0.52 * min(heat, 1.0));
     float hub = 1.0 - smoothstep(0.06, 0.09, r);
     glow += uBody * hub * (0.4 + 0.4 * min(heat, 1.0));
     col += glow * uGlow;

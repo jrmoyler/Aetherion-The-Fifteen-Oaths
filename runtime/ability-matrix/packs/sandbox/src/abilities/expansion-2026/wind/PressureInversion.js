@@ -81,7 +81,7 @@ export const CONFIG = Object.freeze({
     colorGust: '#f2fffb',
 
     /* --- the pressure column: the hero (lathed in the vertex stage) --- */
-    columnHeight: 4.2, // metres
+    columnHeight: 3.45, // metres
     columnBaseRadius: 0.2, // foot radius, × the well radius
     columnTopRadius: 0.5, // top radius, × the well radius
     columnFlare: 1.6, // how late it flares toward the top

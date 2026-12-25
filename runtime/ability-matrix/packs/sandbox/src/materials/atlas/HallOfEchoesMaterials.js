@@ -229,7 +229,7 @@ export function createEchoHoloMaterial() {
     u.uGlitchBands.value = Math.max(1, Math.round(c.glitchBands));
     u.uGlitchRate.value = c.glitchRate * g.animationSpeed;
     u.uGlitchShift.value = c.glitchShift;
-    u.uGlow.value = c.holoGlow * g.glow;
+    u.uGlow.value = c.holoGlow * 0.79 * g.glow;
     u.uOpacity.value = c.holoOpacity * g.opacity;
     u.uFill.value = c.holoFill;
     u.uFresnel.value = c.holoFresnel * g.fresnel;
@@ -402,7 +402,7 @@ export function createEchoDaisMaterial() {
     u.uOrbit.value = state.orbit;
     u.uNodes.value.copy(state.nodes);
     u.uPulse.value = state.pulse;
-    u.uGlow.value = c.daisGlow * g.glow;
+    u.uGlow.value = c.daisGlow * 0.68 * g.glow;
     u.uOpacity.value = c.daisOpacity * g.opacity;
     u.uNodeGlow.value = c.daisNodeGlow;
     u.uSpin.value = c.daisSpin * g.animationSpeed;

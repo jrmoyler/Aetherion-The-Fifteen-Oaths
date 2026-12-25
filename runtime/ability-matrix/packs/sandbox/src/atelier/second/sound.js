@@ -196,7 +196,7 @@ export const sound=[
       const echoes=series(2,i=>{
         const echo=group(root);
         for(const side of [-1,1]){
-          stream(echo,u=>[side*2.55*u,.22+.50*sin(3*pi*u)**2,.64-.47*u],.48,'#b3ffde',3.7);
+          stream(echo,u=>[side*2.55*u,.22+.50*sin(3*pi*u)**2,.64-.47*u],.31,'#b3ffde',2.28);
           wire(echo,m[i?1:2],[[0,.28,.20],[side*.56,.63,.43],[side*.96,.31,.53],[side*1.32,.71,.43],[side*1.77,.42,.18]],.055);
         }
         return echo;
@@ -215,7 +215,7 @@ export const sound=[
       const c=t<.59?phase(t,.26,.52):phase(t,.71,.99);
       const silence=smooth(phase(t,.2,.34))-smooth(phase(t,.4,.66))+smooth(phase(t,.69,.78));
       at(wave,0,1.55,-.55);wave.scale.set(1.25,1.3,1.3);show(wave,window(t,0,.99));amp.scale.y=Math.max(.025,1-.975*silence);
-      drawField(cut,0,.16,3.88,2.8,t,sin(pi*c)*.89,.18+.72*c);
+      drawField(cut,0,.16,3.88,2.8,t,sin(pi*c)*.61,.18+.72*c);
       echoes.forEach((e,j)=>{
         const due=j?.76:.31,v=phase(t,due,due+.17);
         at(e,0,.63+v*.50,.76+v*1.12);show(e,window(t,due-.05,due+.24)*(.52+v));

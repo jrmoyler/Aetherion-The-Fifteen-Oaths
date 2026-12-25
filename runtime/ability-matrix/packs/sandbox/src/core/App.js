@@ -1,5 +1,35 @@
+import { arenaFloor, simplifyRig, trimRings } from './RenderBudget.js';
+import { activeBonus, duelRecovery } from '../../../../presets/eteru/gameplay.js';
+import { secondPolish } from './secondPolish.js';
+import { firstPolish } from './firstPolish.js';
 import { AtelierCache, hasLimitedGraphicsMemory } from '../atelier/AtelierCache.js';
 import { Vector3, MathUtils } from 'three';
+
+const floorCasts = new Map([['collective/blink', 0.52], ['atlas/recall', 0.57]]);
+const verticalCasts = new Map([
+  ['matrix-atelier/pilgrimstairs', 1.68], ['matrix-atelier/brimminggrail', 1.74],
+  ['matrix-atelier/tidalterrace', 1.23], ['matrix-atelier/bitter-capsule', 1.6],
+  ['matrix-expansion/false-victory', 1.05], ['matrix-expansion/thunderhead-parasite', 1.73],
+  ['matrix-expansion/glacier-bell', 2.3], ['matrix-expansion/spatial-excision', 1.52],
+  ['matrix-atelier/eyewall-iris', 1.4], ['matrix-atelier/leeward-ladder', 1.33],
+  ['matrix-expansion/heliostat-verdict', 1.22], ['matrix-expansion/mass-weft', 2.74],
+  ['matrix-expansion/skyhook-draft', 1.38], ['matrix-expansion/martyrs-accord', 1.78],
+  ['matrix-expansion/equivalence-engine', 1], ['matrix-expansion/hematite-arsenal', 1.3],
+  ['codex/riftpendulum', 1.45], ['codex/moment', 2.35], ['codex/vectorhalo', 1.35],
+  ['codex/kinethalo', 1.16], ['codex/quietus', .92],
+  ['linear/ice', 1.18], ['linear-ext/portal', 1.25], ['linear-ext/kraken', 3.4],
+  ['linear-ext/earth', 1.65], ['casting/dragon', 3.4],
+  ['linear-extended/quake', 3.0], ['linear-extended/astral', 1.53],
+  ['handcast/frost', 2.6], ['handcast/toxic', 1.5], ['vfx-shots-2/blades', 2.7],
+  ['codex/rotor', 2.3], ['codex/whisperwell', 2.15], ['codex/magnetar', 2.55],
+  ['codex/veinlattice', 1.35], ['codex/sigilgate', 2.6], ['codex/secondself', 1.85],
+  ['codex/pendulum', 2.45], ['codex/stasisbell', 1.3], ['codex/mindlattice', 1.3],
+  ['codex/hoarfrost', 1.57], ['codex/shearwall', 1.84],
+  ['codex/seraph', 2.0], ['codex/brine', 2.5], ['codex/vortexbell', 2.15],
+  ['codex/briar', 1.55], ['codex/dustmarch', 2.1], ['codex/whiteout', 1.5],
+  ['matrix-new/obsidianwall', 1.8],
+  ['matrix-expansion/pressure-inversion', 1],
+]);
 
 import { Renderer } from './Renderer.js';
 import { Time } from './Time.js';
@@ -86,6 +116,19 @@ async function waitFor(test, timeout) {
  */
 export class App {
   constructor(canvas) {
+    // Arena defaults only. Keep the original portable presets intact and
+    // let editor changes and imported presets take precedence after startup.
+    Object.assign(settings.crosscut, {
+      bladeThickness: .19, bladeFade: .58, bladeWisp: .48, debrisCount: 168
+    });
+    Object.assign(settings.hollowvolley, {
+      dustRate: 72, dustOpacity: .39, seedGlow: .94, seedRim: .29
+    });
+    Object.assign(settings.slingvolley, {
+      dustOpacity: .35, stoneFresnel: .71, stoneSpinDust: 17, blurOpacity: .17, landPuffs: 7
+    });
+    firstPolish(settings);
+    secondPolish(settings);
     this.canvas = canvas;
     this.time = new Time();
     this._resetVisibilityClock = () => this.time.reset();
@@ -126,7 +169,12 @@ export class App {
 
     /* ---- world ---- */
     this.ground = new Ground(this.environment);
+    if (this.renderer.budget.lean) {
+      this.leanFloor = arenaFloor(this.ground.uniforms);
+      this.ground.mesh.material = this.leanFloor;
+    }
     this.dust = new DustMotes();
+    if (this.renderer.budget.lean) this.dust.points.geometry.setDrawRange(0, 480);
     this.contactShadows = new ContactShadows(this.renderer, { size: 2.6, height: 2.4, blur: 2.0 });
 
     this.scene.add(this.ground.mesh, this.dust.points, this.contactShadows.group);
@@ -171,6 +219,7 @@ export class App {
       shake: this.shake,
       flash: this.flash,
       dummies: this.dummies,
+      budget: this.renderer.budget,
       models: this.models
     });
 
@@ -181,6 +230,8 @@ export class App {
     this.character = new SandboxCharacter(this.environment);
     this.scene.add(this.character.root);
     this.abilities.ctx.character = this.character;
+    this.abilities.ctx.retireVisual = fx => this.retireVisual(fx);
+    this.retired = [];
 
     /* ---- the five source engines, hosted on demand ---- */
     /** pack → runtime, once loaded. */
@@ -294,6 +345,7 @@ export class App {
         break;
       case 'toggleEditor':
         this.editor.toggle();
+        this.eteru?.edit(this.eteru.rows.get(this.slot?.uid));
         break;
       case 'clear':
         this.clearEffects();
@@ -319,6 +371,7 @@ export class App {
           if (runtime) for (const id of runtime.ids) all.push(`${pack}/${id}`);
           else all.push(`${pack}/*`);
         }
+        if (this.eteru) all.push(...this.eteru.rows.keys());
         const at = all.indexOf(this.slot?.uid);
         const next = all[(at + slot + all.length) % all.length];
         const pick = async () => {
@@ -401,6 +454,7 @@ export class App {
     if (this._runtimeLoads.has(pack)) return this._runtimeLoads.get(pack);
     const loadingNotice = quiet ? null : this.hud.showToast(`Loading ${VENDOR_PACKS[pack]?.title ?? pack}…`, 4000);
     const job = loadVendorRuntime(pack, this._vendorHost).then((runtime) => {
+      firstPolish(runtime.settings, pack);
       this.runtimes.set(pack, runtime);
       this.combat?._wrapRuntime(runtime);
       runtime.aim.on('cast', (origin, direction, distance) => this._castVendor(runtime, origin, direction, distance));
@@ -424,6 +478,7 @@ export class App {
     const out = ELEMENTS.map((id) => this.uidOf(id));
     if (this.expansionLive) out.push(...this.expansionLive.byUid.keys());
     for (const [pack, runtime] of this.runtimes) for (const id of runtime.ids) out.push(`${pack}/${id}`);
+    if (this.eteru) out.push(...this.eteru.rows.keys());
     return out;
   }
 
@@ -448,15 +503,20 @@ export class App {
     const ref = this.parse(uid);
     const selection = this.pendingSelection = Symbol();
     const previous = this.activeAim;
+    const row = this.eteru?.rows.get(uid);
+    if (row) {
+      await this.eteru.prepareCast(this.abilities, row);
+      if (selection !== this.pendingSelection) return null;
+    }
 
     if (ref.native) {
-      if (!this.abilities.elements.includes(ref.id)) throw new Error(`Unknown ability ${uid}`);
+      if (!this.abilities.pools.has(ref.id)) throw new Error(`Unknown ability ${uid}`);
       if (ref.pack === 'matrix-atelier') this.atelierCache?.select(ref.id, this.abilities, this._warmed);
       this.slot = { ...ref, runtime: null };
       this.abilities.select(ref.id);
       this.aim.setElement(ref.id);
       this.hud.setElement(ref.id, options);
-      if (options.prepare !== false) this._prepare(uid, () => this.abilities.prewarm(ref.id));
+      if (!row && options.prepare !== false) this._prepare(uid, () => this.abilities.prewarm(ref.id));
     } else {
       if (!VENDOR_PACKS[ref.pack]) throw new Error(`Unknown pack ${ref.pack}`);
       const runtime = await this.loadRuntime(ref.pack);
@@ -467,6 +527,7 @@ export class App {
       if (options.prepare !== false) this._prepare(uid, () => runtime.prewarm(ref.id));
     }
 
+    this.eteru?.edit(row);
     if (previous !== this.activeAim) {
       previous.cancel();
       previous.object3D.visible = false;
@@ -482,7 +543,7 @@ export class App {
     const ref = this.parse(uid);
     if (ref.native) {
       const meta = ELEMENT_META[ref.id] ?? {};
-      const block = settings[ref.id] ?? {};
+      const block = settings[ref.id] ?? this.eteru?.rows.get(uid) ?? {};
       return { uid, pack: ref.pack, id: ref.id, label: meta.label, hint: meta.hint, cast: meta.cast, castAnim: block.castAnim, cooldown: block.cooldown };
     }
     const runtime = this.runtimes.get(ref.pack);
@@ -536,7 +597,8 @@ export class App {
         console.warn(`[warm] ${pack}`, error);
       }
     }
-    const uids = this.uids;
+    // Eteru builds its procedural geometry on demand, with no retained meshes.
+    const uids = this.uids.filter(uid => !this.eteru?.rows.has(uid));
     this.warmup.total = uids.length;
     const warmOne = async (uid) => {
       if (this._warmed.has(uid)) {
@@ -588,6 +650,11 @@ export class App {
       this.hud.showToast('Suppressed in this territory');
       return false;
     }
+    const recovery = duelRecovery(this, uid);
+    if (recovery > 0) {
+      this.hud.showToast('Recovering · ' + recovery.toFixed(1) + ' s');
+      return false;
+    }
     if (this.freeCast) this.cooldowns.set(uid, 0);
     else if ((this.cooldowns.get(uid) ?? 0) > 0) {
       this.hud.showToast('Not ready');
@@ -634,6 +701,7 @@ export class App {
 
   _cast(origin, direction, distance) {
     const element = this.element;
+    if (duelRecovery(this, this.uidOf(element)) > 0) return;
     if (this.territory && !this.territory.allowed(this.uidOf(element))) return;
     this.territory?.aim(direction);
     this.abilities.cast(origin, direction, distance, element);
@@ -658,6 +726,21 @@ export class App {
     this.character.faceQuickly(facing);
     if (castAnim) this.character.playCast(castAnim);
     this.character.castLunge();
+  }
+
+  // Three releases a program as soon as its last material goes away.
+  // Keep a short, bounded grace period for the next cast to bind the
+  // shared programs. Nothing in this queue remains in the live scene.
+  retireVisual(fx) {
+    if (this.retired.length >= (this.renderer.budget.software ? 8 : 3)) this.retired.shift().dispose();
+    this.retired.push(fx);
+    clearTimeout(this.releaseTimer);
+    this.releaseTimer = setTimeout(() => this.releaseVisuals(), this.renderer.budget.software ? 45000 : 2500);
+  }
+
+  releaseVisuals() {
+    clearTimeout(this.releaseTimer);
+    for (const fx of this.retired.splice(0)) fx.dispose();
   }
 
   clearEffects() {
@@ -728,6 +811,14 @@ export class App {
     });
 
     // How the caster's body looks at rest; see _keepBodyVisible.
+    if (this.renderer.budget.lean) {
+      const cpu = this.renderer.budget.software;
+      await Promise.all([
+        simplifyRig(this.dummies.source, cpu ? 600 : 2600),
+        simplifyRig(this.character.root, cpu ? 2100 : 6000)
+      ]);
+      this.contactShadows.group.visible = false;
+    }
     this._bodyRest = this.character.root?.scale.clone() ?? null;
 
     await this._precompile(0.85, 0.99);
@@ -874,15 +965,23 @@ export class App {
       });
     }
 
-    // Same order as `frame()`, so every pass sees what it will see in flight.
-    this.renderer.gl.shadowMap.needsUpdate = true;
-    this.contactShadows.render(this.scene);
-    this.post.sync(this.elapsed, this.flash);
-    this.post.render();
+    // Idle warm-up can run after the visible frame. Keep its forced-visible
+    // meshes in the composer's buffers, even when the main loop is paused.
+    const composer = this.post.composer;
+    const screen = composer.renderToScreen;
+    try {
+      composer.renderToScreen = false;
+      this.renderer.gl.shadowMap.needsUpdate = true;
+      this.contactShadows.render(this.scene);
+      this.post.sync(this.elapsed, this.flash);
+      this.post.render();
+    } finally {
+      composer.renderToScreen = screen;
+      for (const node of hidden) node.visible = false;
+      for (const node of culled) node.frustumCulled = true;
+      this.renderer.gl.shadowMap.needsUpdate = true;
+    }
     this.renderLayers();
-
-    for (const node of hidden) node.visible = false;
-    for (const node of culled) node.frustumCulled = true;
   }
 
   start() {
@@ -932,7 +1031,8 @@ export class App {
     this.locomotion.update(dt, {
       accelerationScale: territory?.acceleration ?? 1,
       localGravity: territory?.gravityVector,
-      speedMultiplier: this.combat?.enabled ? this.combat.mechanics.systems.speed('caster') * (territory?.movementSpeed ?? 1) : 1,
+      speedMultiplier: (this.combat?.enabled ? this.combat.mechanics.systems.speed('caster') * (territory?.movementSpeed ?? 1) : 1)
+        * (1 + activeBonus(this.abilities.active, 'haste')),
       traction: Math.min(
         this.combat?.enabled ? this.combat.mechanics.systems.worldshape.tractionAt(moveFrom) : 1,
         worldTraction
@@ -1019,20 +1119,40 @@ export class App {
     this.rig.setAnchor(this.character.position.x, 0, this.character.position.z);
     this.shake.update(raw);
     this.flash.update(raw);
-    this.rig.update(raw);
+    const framed = focus && this.slot?.uid;
+    const tallEteru = focus?.row?.pack === 'eteru' && focus.row.scale === 'epic';
+    this.rig.update(raw, tallEteru ? 2.4 : verticalCasts.get(framed), floorCasts.get(framed));
+    this.foundryLive?.update();
+    this.foundryTraining?.update(dt);
 
     this.contactShadows.setPosition(this.character.position.x, this.character.position.z);
-    this.contactShadows.render(this.scene);
+    if (!this.leanFloor) this.contactShadows.render(this.scene);
+    else this.ground.mesh.material = this.ground.uniforms.uWorldDebugMode.value ? this.ground.material : this.leanFloor;
+    const particlesLive = trimRings(this.scene);
 
     /* ---- render ---- */
     // Exactly one cascade shadow update per frame (see Renderer).
     gl.shadowMap.needsUpdate = true;
     this.post.sync(this.elapsed, this.flash);
-    this.post.render();
+    if (this.leanFloor && this.abilities.active.every(a => a.row?.pack === 'eteru') &&
+        ![...this.runtimes.values()].some(rt => rt.active.length)) {
+      // Soft particles and elemental volumes sample the world's depth.
+      if (particlesLive || (this.combat?.volumes?.active && !this.renderer.budget.software)) {
+        this.post._renderDepth();
+      } else if (this.combat?.volumes?.active) {
+        // A software context can depth-test against the main framebuffer.
+        // Do not read stale depth from a previous cinematic or hosted frame.
+        for (const v of this.combat.volumes.live) v.mesh.material.uniforms.uHasDepth.value = 0;
+      }
+      gl.setRenderTarget(null);
+      gl.render(this.scene, this.camera);
+    } else this.post.render();
     // The WebGPU packs (VFX Shots) draw their stacked canvas over this frame.
     this.renderLayers();
+    this.rig.clearImpulse();
 
     /* ---- readouts ---- */
+    if (this.hud.embedded) return;
     for (const element of ELEMENTS) {
       this.hud.setCooldown(element, this.cooldowns.get(this.uidOf(element)) ?? 0, settings[element].cooldown);
     }
@@ -1097,13 +1217,17 @@ export class App {
     this.duelPanel?.dispose();
     this.duel?.dispose();
     this.expansionDev?.dispose();
+    this.eteru?.dispose();
     this.expansionLive?.dispose();
     this.framework?.dispose();
+    this.foundryLive?.dispose();
+    this.foundryTraining?.dispose();
     this.territory?.dispose();
     this.combat?.dispose();
     this.input.dispose();
     this.aim.dispose();
     this.abilities.dispose();
+    this.releaseVisuals();
     for (const runtime of this.runtimes.values()) runtime.dispose();
     this.particles.dispose();
     this.decals.dispose();
@@ -1111,6 +1235,7 @@ export class App {
     this.lights.dispose();
     this.dummies.dispose();
     this.character.dispose();
+    this.leanFloor?.dispose();
     this.ground.dispose();
     this.dust.dispose();
     this.contactShadows.dispose();

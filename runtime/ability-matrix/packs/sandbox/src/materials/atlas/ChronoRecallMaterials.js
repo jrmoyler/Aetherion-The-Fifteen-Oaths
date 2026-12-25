@@ -239,7 +239,7 @@ export function createRecallEchoMaterial() {
     u.uShrink.value = c.echoShrink;
     u.uJitter.value = c.echoJitter * g.randomness;
     u.uOpacity.value = c.echoOpacity * g.opacity;
-    u.uGlow.value = c.echoGlow * g.glow;
+    u.uGlow.value = c.echoGlow * 0.7 * g.glow;
     u.uFill.value = c.echoFill;
     u.uFresnel.value = c.echoFresnel * g.fresnel;
     u.uFresnelPower.value = c.echoFresnelPower;
@@ -427,7 +427,7 @@ export function createRecallPathMaterial() {
     u.uFlowSpeed.value = c.pathFlowSpeed * g.noiseSpeed;
     u.uGrain.value = c.pathGrain * g.noiseStrength;
     u.uHeadGlow.value = c.pathHeadGlow;
-    u.uGlow.value = c.pathGlow * g.glow;
+    u.uGlow.value = c.pathGlow * 0.75 * g.glow;
     u.uOpacity.value = c.pathOpacity * g.opacity;
     u.uColorCore.value.copy(getColor(c.colorPathCore));
     u.uColorEdge.value.copy(getColor(c.colorPathEdge));

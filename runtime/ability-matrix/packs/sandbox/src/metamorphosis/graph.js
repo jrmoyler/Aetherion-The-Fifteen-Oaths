@@ -148,5 +148,27 @@ export function describeTrigger(w) {
   return '';
 }
 
-export const MUTATION_GRAPH = createMutationGraph();
+// The live graph. Shipped modifiers are fixed; spellbook creations (see
+// quality.js) join at runtime through registerMutation. MUTATION_GRAPH is one
+// stable object that reads the current graph, so engines and presentation
+// built earlier see new mutations too.
+const CREATION = /^[a-z]+\/my-[a-z0-9-]+$/;
+const created = new Map();
+let active = createMutationGraph();
+export const MUTATION_GRAPH = Object.freeze({
+  version: MUTATION_SCHEMA,
+  get definitions() { return active.definitions; },
+  lookup: id => active.lookup(id),
+  forTrigger: trigger => active.forTrigger(trigger),
+  staticEligibility: (def, genome) => staticEligibility(def, genome)
+});
+export function isCreationId(id) { return CREATION.test(id ?? ''); }
+/** Add (or replace) one saved mutation in the live graph. Shipped ids are refused. */
+export function registerMutation(def) {
+  if (!isCreationId(def?.id)) throw new TypeError('Not a spellbook mutation');
+  const next = new Map(created).set(def.id, def);
+  active = createMutationGraph([...SIGNATURE_MUTATIONS, ...next.values()]);
+  created.set(def.id, def);
+  return active.lookup(def.id);
+}
 export { MICRO, MILLI };

@@ -52,7 +52,7 @@ function snapshot(sim, tick) {
   return {tick,actors,instances};
 }
 
-function shapeInstance(instance, d, supporting) {
+export function shapeInstance(instance, d, supporting) {
   const p = instance.phenotype;
   p.effect.pulseEvery = d.interval;
   if (supporting) {
@@ -72,7 +72,7 @@ function shapeInstance(instance, d, supporting) {
   }
 }
 
-function submitReaction(sim, d, at, attribution, reagent) {
+export function submitReaction(sim, d, at, attribution, reagent) {
   const def = SIGNATURE_REACTIONS.find(s => s.id === d.reaction);
   if (!def || def.inputs[0] !== d.element || def.inputs[1] !== reagent) return;
   const cell = observeWorld(sim.world,at[0],at[2]);
@@ -87,7 +87,15 @@ function submitReaction(sim, d, at, attribution, reagent) {
 }
 
 /** Run a fresh encounter. Invalid requests never reach the manager. */
-export function simulate(compiled, {scenario='stationary', seed=7} = {}) {
+export function simulate(compiled, options) {
+  const run = stepEncounter(compiled, options);
+  let result;
+  do { result = run.next(); } while (!result.done);
+  return result.value;
+}
+
+// Training uses the same tick loop, with a read-only receiver in local cast space.
+export function* stepEncounter(compiled, {scenario='stationary', seed=7} = {}, receiver) {
   if (!isCompiled(compiled)) throw Error('Only verified compiler output may run');
   if (!SCENARIOS.includes(scenario) || !Number.isSafeInteger(seed)) throw Error('Invalid encounter');
   const d = compiled.definition;
@@ -95,7 +103,7 @@ export function simulate(compiled, {scenario='stationary', seed=7} = {}) {
   const integrated = scenario === 'integrated';
   const trigger = compiled.graph.lookup(d.modifier)?.when;
   const flyThrough = trigger?.trigger === 'expiring' || trigger?.impact === 'range-end';
-  const distance = integrated && d.delivery === 'projectile' ?
+  const distance = receiver ? receiver.distance : integrated && d.delivery === 'projectile' ?
     flyThrough ? d.range+d.radius+1 : Math.min(10, d.range*0.88) : Math.min(3,d.range*0.85);
   const aim = [0,0,distance];
   const sim = createSimulation({genomes:registry, seed, entities:actors(d,scenario,aim),
@@ -286,7 +294,9 @@ export function simulate(compiled, {scenario='stationary', seed=7} = {}) {
   let observed = false;
 
   for (tick=0; tick<=stopAt; tick++) {
+    const eventStart = events.length;
     operations = 0;
+    if (receiver) manager.upsertEntity({id:target,position:receiver.position()});
     if (tick === arm) emit('telegraph',aim);
     if (hold && tick === arm + d.telegraph) emit(d.activation);
     if (scenario === 'moving' && target !== 'caster') manager.upsertEntity({id:target,position:[Math.sin((tick + seed%30)*0.09)*2,0,aim[2]]});
@@ -369,6 +379,7 @@ export function simulate(compiled, {scenario='stationary', seed=7} = {}) {
       report.terminated = !active.length;
       emit('termination');
     }
+    if (receiver) yield {frame, events:events.slice(eventStart)};
   }
   report.ticks = frames.length-1;
   report.misses = report.activated && !report.hits ? 1 : 0;

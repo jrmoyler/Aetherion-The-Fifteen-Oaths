@@ -308,7 +308,8 @@ const LANCE_VERTEX = /* glsl */ `
                           uBurstSpin * uBurstTime * TAU * (0.3 + r1)) * frame;
     // ...and gone. The fade is carried by scale, never by alpha, so the depth
     // buffer can be trusted while the pieces cross each other.
-    sz *= 1.0 - smoothstep(0.35, 1.0, uBurst);
+    // Open gaps as the glass separates. The intact blade retains its silhouette.
+    sz *= (1.0 - 0.46 * smoothstep(0.0, 0.12, uBurstTime)) * (1.0 - smoothstep(0.35, 1.0, uBurst));
 
     // Behind the caster is before the cast: the lance draws itself out of the
     // hand as the head flies forward.
@@ -396,7 +397,7 @@ const LANCE_FRAGMENT = /* glsl */ `
 
     // Blown off white-hot, briefly.
     float flash = smoothstep(0.0, 0.12, uBurst) * (1.0 - smoothstep(0.12, 0.7, uBurst));
-    color = mix(color, uColorHot, clamp(flash * uBurstHeat, 0.0, 1.0));
+    color = mix(color, uColorHot, clamp(flash * uBurstHeat, 0.0, 0.62));
 
     float alpha = uOpacity * uFade;
     vec2 screenUV = gl_FragCoord.xy / uResolution;
@@ -504,7 +505,7 @@ export function createVoidLanceMaterial(spine) {
     u.uTipGlow.value = c.lanceTipGlow;
     u.uTipPow.value = c.lanceTipPow;
     u.uBurstHeat.value = c.lanceBurstHeat;
-    u.uIntensity.value = c.lanceIntensity;
+    u.uIntensity.value = c.lanceIntensity * 0.76;
     u.uRolloff.value = c.lanceRolloff;
     u.uOpacity.value = c.lanceOpacity * g.opacity;
     u.uSoftFade.value = c.lanceSoftFade;
@@ -767,8 +768,8 @@ export function createVoidBeamMaterial(spine) {
     u.uPulse.value = c.beamPulse;
     u.uPulseFreq.value = c.beamPulseFreq;
     u.uPulseSpeed.value = c.beamPulseSpeed * g.noiseSpeed;
-    u.uHeadGlow.value = c.beamHeadGlow;
-    u.uIntensity.value = c.beamIntensity;
+    u.uHeadGlow.value = c.beamHeadGlow * 0.72;
+    u.uIntensity.value = c.beamIntensity * 0.6;
     u.uOpacity.value = c.beamOpacity * g.opacity;
     u.uSoftFade.value = c.beamSoftFade;
     u.uColorCore.value.copy(getColor(c.colorBeamCore));
@@ -1047,7 +1048,7 @@ export function createVoidDebrisMaterial(spine) {
     u.uShrinkOut.value = c.debrisShrinkOut;
     u.uHot.value = c.debrisHot;
 
-    u.uHotGlow.value = c.debrisHotGlow;
+    u.uHotGlow.value = c.debrisHotGlow * 0.58;
     u.uHotPulse.value = c.debrisHotPulse * g.noiseSpeed;
     u.uFlash.value = c.debrisFlash;
     u.uFlashLife.value = c.debrisFlashLife;
@@ -1335,7 +1336,7 @@ export function createVoidRibbonMaterial(spine) {
     u.uFiberSpeed.value = c.ribbonFiberSpeed * g.noiseSpeed;
     u.uHem.value = c.ribbonHem;
     u.uHemGlow.value = c.ribbonHemGlow;
-    u.uHeadGlow.value = c.ribbonHeadGlow;
+    u.uHeadGlow.value = c.ribbonHeadGlow * 0.75;
     u.uPulse.value = c.ribbonPulse;
     u.uPulseFreq.value = c.ribbonPulseFreq;
     u.uPulseSpeed.value = c.ribbonPulseSpeed * g.noiseSpeed;
@@ -1407,7 +1408,8 @@ const SPARK_VERTEX = /* glsl */ `
     if (aSprite < 0.5) {
       /* ---- the point of light at the tip ---- */
       center = voidSpine(uFront + uLead);
-      size = uGlareSize * (1.0 + uFlare) * uFade;
+      // Keep the cross visible inside the debris fan at peak impact.
+      size = uGlareSize * (1.0 + 0.4 * uFlare) * uFade;
       kind = 0.0;
       rays = uGlareRays;
       seed = uSeed;
@@ -1560,7 +1562,7 @@ const SPARK_FRAGMENT = /* glsl */ `
     float twinkle = mix(1.0, tw, uTwinkle * (vKind < 0.5 ? 0.35 : 1.0));
 
     float energy = (core + rays) * twinkle;
-    if (vKind < 0.5) energy *= uGlareIntensity * (1.0 + uFlare);
+    if (vKind < 0.5) energy *= uGlareIntensity * (1.0 + 0.32 * uFlare);
     if (energy < 0.003) discard;
 
     vec3 color = mix(uColorBody, uColorCore, clamp(core * 1.5, 0.0, 1.0));
@@ -1656,7 +1658,7 @@ export function createVoidSparkMaterial(spine) {
     u.uSizeVariance.value = c.sparkSizeVariance * g.randomness;
     u.uRayLength.value = c.sparkRayLength;
     u.uLongRays.value = c.sparkLongRays;
-    u.uGlareSize.value = c.glareSize;
+    u.uGlareSize.value = c.glareSize * 0.63;
     u.uGlareRays.value = c.glareRays;
     u.uBurstLife.value = c.sparkBurstLife * g.particleLifetime;
     u.uBurstThrow.value = c.sparkBurstThrow * g.particleSpeed * g.explosionIntensity;
@@ -1668,7 +1670,7 @@ export function createVoidSparkMaterial(spine) {
     u.uRaySharp.value = c.sparkRaySharp;
     u.uTwinkle.value = c.sparkTwinkle * g.randomness;
     u.uTwinkleSpeed.value = c.sparkTwinkleSpeed * g.noiseSpeed;
-    u.uGlareIntensity.value = c.glareIntensity;
+    u.uGlareIntensity.value = c.glareIntensity * 0.57;
     u.uIntensity.value = c.sparkIntensity;
     u.uSoftFade.value = c.sparkSoftFade;
     u.uColorCore.value.copy(getColor(c.colorSparkCore));

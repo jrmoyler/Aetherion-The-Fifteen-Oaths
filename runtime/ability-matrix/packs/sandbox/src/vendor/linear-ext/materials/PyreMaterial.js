@@ -365,11 +365,11 @@ export function createPyreMaterial() {
     u.uFlickerSpeed.value = c.flickerSpeed * g.noiseSpeed;
     u.uEnvIntensity.value = c.envIntensity;
     u.uSpecular.value = c.specular;
-    u.uBirthGlow.value = c.birthGlow;
+    u.uBirthGlow.value = c.birthGlow * 0.75;
 
     u.uFrontRough.value = c.frontRough * g.noiseStrength;
     u.uFrontWidth.value = c.frontWidth;
-    u.uFrontGlow.value = c.frontGlow;
+    u.uFrontGlow.value = c.frontGlow * 0.81;
     u.uCharRough.value = c.charRough * g.noiseStrength;
     u.uCharEdge.value = c.charEdge;
     u.uCharGlow.value = c.charGlow;

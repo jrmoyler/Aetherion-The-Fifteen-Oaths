@@ -199,6 +199,35 @@ const AUTHORS = {
   'aegis-exemplar': aegis
 };
 
+// A pair of marks climbs the flanks as each quarter fills. Keep the
+// centre clear even when all four levels are visible in reduced motion.
+function chargeMarks(element) {
+  const b = new FormBuilder();
+  for (const side of [-1, 1]) {
+    const x = side * 1.29;
+    if (element === 'sound') {
+      for (let i = -1; i <= 1; i++)
+        b.facet(x + i * .13, 0, 0, .048, i ? .11 : .21, .048);
+    } else if (element === 'wind' || element === 'motion') {
+      b.ribbon([[side * 1.06, -.13, 0], [x, -.06, 0], [side * 1.44, .18, 0]], .11, 'xy', .3);
+    } else if (element === 'cosmic' || element === 'time') {
+      const orbit = [];
+      for (let i = 0; i <= 16; i++) {
+        const a = i * TAU / 16;
+        orbit.push([x + .17 * Math.cos(a), .17 * Math.sin(a), 0]);
+      }
+      b.ribbon(orbit, .055, 'xy');
+      b.facet(x, 0, 0, .075, .09, .07);
+    } else if (element === 'light') {
+      b.facet(x, 0, 0, .065, .23, .07);
+      b.facet(x, 0, 0, .21, .06, .07);
+    } else {
+      b.facet(x, 0, 0, .127, .21, .095, side * .09);
+    }
+  }
+  return b.build('stance-charge:' + element);
+}
+
 /** Deterministic mantle geometry for `slug`. Throws on an unknown slug. */
 export function createStanceHero(slug) {
   if (!STANCE_HEROES.includes(slug)) throw new Error('Unknown stance hero');
@@ -217,7 +246,8 @@ export function addStanceHero(v, group, uid) {
   const slug = (uid ?? 'mechanics/stance/aegis-exemplar').split('/').at(-1);
   if (!STANCE_HEROES.includes(slug)) return false;
   // The regalia is built by now: bind its solid pieces to sink out with the rig.
-  addStanceInsignia(v, group, v.s.preset({ family: 'stance', uid }).element);
+  const element = v.s.preset({ family: 'stance', uid }).element;
+  addStanceInsignia(v, group, element);
   registerRig(v, group);
   bindRigSolids(v, group, 'stance');
   const [core, edge] = STANCE_HERO_COLORS[slug];
@@ -248,13 +278,15 @@ export function addStanceHero(v, group, uid) {
   // Each quarter seals as damage is banked. Per-owner transforms keep the
   // readout independent even when two forms share geometry and material.
   poolGeometry(v, 'stanceBankQuarter', () => {
-    const arc = new RingGeometry(1.37, 1.47, 18, 1, 0.06, Math.PI / 2 - 0.12);
+    const arc = new RingGeometry(1.32, 1.5, 18, 1, 0.06, Math.PI / 2 - 0.12);
     const uv = arc.getAttribute('uv');
     for (let row = 0; row < 2; row++) {
       for (let i = 0; i <= 18; i++) uv.setXY(row * 19 + i, i / 18, row);
     }
     return arc.rotateX(-Math.PI / 2);
   });
+  const marks = 'stanceCharge:' + element;
+  poolGeometry(v, marks, () => chargeMarks(element));
   const seals = new Group();
   seals.name = 'bank-quarters';
   group.add(seals);
@@ -262,6 +294,11 @@ export function addStanceHero(v, group, uid) {
     const arc = v.mesh('stanceBankQuarter', mat, seals, 0, 0.045);
     arc.rotation.y = i * Math.PI / 2;
     arc.visible = false;
+    const pair = v.mesh(marks, mat, arc, 0, .54 + .52 * i);
+    pair.rotation.y = -arc.rotation.y;
+    pair.name = marks;
+    pair.castShadow = false;
+    bindVfx(v, pair, 'stance', { role: 'surface', seed: identity + i });
     bindVfx(v, arc, 'stance', { role: 'surface', seed: identity });
   }
   return true;

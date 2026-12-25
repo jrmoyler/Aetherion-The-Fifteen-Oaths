@@ -78,12 +78,12 @@ export default {
     chartGlow: 1, // stars, links and band
     nebulaGlow: 0.7,
     nebulaScale: 1.15, // nebula radius, × chart radius
-    meridianScale: 0.6, // the two turning meridian rings, × chart radius
+    meridianScale: 0.41, // the two turning meridian rings, × chart radius
     meridianSpin: 0.3, // radians/second
     meridianGlow: 0.6,
     floorGlow: 1.1, // the chart projected on the floor
     dustDrift: 0.08, // metres the star dust bobs
-    chartTilt: 0.45, // radians the chart leans its far edge up toward the caster
+    chartTilt: 0.25, // radians the chart leans its far edge up toward the caster
     openOvershoot: 0.12, // how far the chart overshoots as it opens (fraction)
 
     /* --- the hero: the astrolabe rete (solid, lit, casts the chart's shadow) --- */

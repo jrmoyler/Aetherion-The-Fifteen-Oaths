@@ -105,13 +105,13 @@ export class PoolLayer {
     const { app } = ctx;
     const tint = lookOf(this.molten ? 'fire' : this.kind);
     const a = new Color(tint.mid);
-    app.decals.spawn(DecalType.SHOCKWAVE, _p.set(S.x, 0, S.z), { radius: S.radius * 1.5, life: 0.7, width: 0.1, intensity: 1.0, colorA: a, colorB: new Color(tint.hot), height: 0.05 });
+    if (!S.framed) app.decals.spawn(DecalType.SHOCKWAVE, _p.set(S.x, 0, S.z), { radius: S.radius * 1.5, life: 0.7, width: 0.1, intensity: 1.0, colorA: a, colorB: new Color(tint.hot), height: 0.05 });
     ctx.shake(0.12 * S.power, 3, 10);
   }
 
   retarget(S) {
     const has = (e) => S.elements.has(e);
-    this.molten = has('fire');
+    this.molten = has('fire') && has('earth');
     const liquid = ['poison', 'blood', 'shadow', 'earth', 'water'].find(has) ?? 'water';
     const other = [...S.elements].sort().find((e) => e !== liquid && e !== 'fire') ?? liquid;
     const deep = lookOf(this.molten && has('earth') ? 'earth' : liquid);

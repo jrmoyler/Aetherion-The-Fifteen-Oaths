@@ -3,7 +3,11 @@ import { spell, phase, pulse, TAU, sin, cos } from './brush.js';
 
 const galaxy=['#ac83ff','#fff1d8','#5ccfff','#ff83c8'];
 function cosmic(id,label,hint,cast,range,radius,duration,paint) {
-  return spell({id,label,hint,element:'cosmic',cast,range,radius,duration},galaxy,paint);
+  // The rolling arms and the tacking prow revisit their own path. Leave
+  // small, separated star prints so the previous sweep stays in the rear.
+  const trail = id === 'galaxywheel' || id === 'heliopausesail'
+    ? { contactScale: .48, reliefScale: .52 } : {};
+  return spell({id,label,hint,element:'cosmic',cast,range,radius,duration,...trail},galaxy,paint);
 }
 const dipX=[-2.9,-1.6,-.6,.1,2.5,2.1,-.6], dipZ=[1.8,.9,.65,-1.3,-1.45,.55,.65];
 export const cosmics=[
@@ -39,16 +43,16 @@ export const cosmics=[
   }),
   cosmic('ladleofstars','Ladle of Stars','A seven-point constellation draws itself on the ground and pours starlight from its bowl.','zone',21,3.6,2.45,(b,t,d,hit)=>{
     const p=phase(t,.03,.55)*6,tilt=phase(t,.48,.72),lift=phase(t,.15,.49);
-    b.put('starchart',0,.045,0,3.62,1,2.48,0,0,-.11);
+    b.put('starchart',0,.045,0,2.92,1,1.97,0,0,-.11);
     for(let i=0;i<6;i++){
-      const x=dipX[i],z=dipZ[i],y=.41+.52*lift+.23*tilt*(x+2.9);
-      const xx=dipX[i+1],zz=dipZ[i+1],yy=.41+.52*lift+.23*tilt*(xx+2.9);
+      const x=dipX[i],z=dipZ[i],y=.68+.36*lift+.23*tilt*(x+2.9);
+      const xx=dipX[i+1],zz=dipZ[i+1],yy=.68+.36*lift+.23*tilt*(xx+2.9);
       b.put('orb',x,y,z,.13,.13,.13,i%2?2:3);
       b.star(x,y,z,i<=p?.30:.14,1);
-      b.stick(x,y,z,xx,yy,zz,.030,i%2?0:2);
+      b.stick(x,y,z,xx,yy,zz,.047,i%2?0:2);
       if(i<p){
         const f=Math.min(1,p-i),X=x+(xx-x)*f,Z=z+(zz-z)*f,Y=y+(yy-y)*f;
-        b.stick(x,y,z,X,Y,Z,.063,2);
+        b.stick(x,y,z,X,Y,Z,.081,2);
         if(f<1)hit('trace',X,Z,.8);
       }
     }

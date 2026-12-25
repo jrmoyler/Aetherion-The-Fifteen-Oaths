@@ -1125,6 +1125,8 @@ const LANCE_EMISSIVE = /* glsl */ `
     vec3 nV = normalize(normal);
     float rim = pow(1.0 - abs(dot(nV, normalize(vViewPosition))), 3.0);
     totalEmissiveRadiance += uColorSeam * rim * uRimGlow;
+    // The long silhouette must survive between the passing copper pulses.
+    totalEmissiveRadiance += uColorSeam * shaft * (0.08 + 0.48 * sqrt(rim)) * uRimGlow;
   }
 `;
 

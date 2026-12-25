@@ -3,6 +3,27 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Mesh, ShaderMaterial } from 'three';
 import { ELEMENT_IDS } from '../combat/ucsm/ontology.js';
 
+// Project the upright receiver onto the plane normal to the fragment ray.
+// Only material between the camera and that body loses opacity. The rear
+// silhouette, contact print and unrelated environmental reactions stay intact.
+export const receiverVisibility = /* glsl */ `
+  uniform vec4 uReceiver;
+  float foregroundVisibility(vec3 pointView) {
+    if (uReceiver.w < .5) return 1.;
+    vec3 ray = isOrthographic ? vec3(0.,0.,-1.) : normalize(pointView);
+    vec3 up = viewMatrix[1].xyz;
+    vec3 base = (viewMatrix * vec4(uReceiver.xyz,1.)).xyz + .34 * up;
+    vec3 lateral = up - ray * dot(up, ray);
+    float height = clamp(dot(pointView - base, lateral) / max(.0001,dot(lateral,lateral)), 0., 1.32);
+    vec3 gap = base + height * up - pointView;
+    float depth = dot(gap,ray);
+    float radius = length(gap - depth * ray);
+    float shield = (1. - smoothstep(.265,.57,radius)) * smoothstep(0.,.15,depth);
+    // Closed forms can stack many transparent faces over the same pixel.
+    return mix(1., .012, shield);
+  }
+`;
+
 const trajectories = {
   // Released sparks cool into low, drifting ash.
   fire: `float plume = (1.-t)*(1.-t);
@@ -11,7 +32,7 @@ const trajectories = {
     if (mod(i,3.)<.5) {
       q=d*(.19+r*.63)+s*.17*sin(8.*t+i);
       h=.05+t*(.92+1.3*r);
-      width*=1.+4.7*plume;
+      width*=1.+3.1*plume;
     } else width*=.54+1.1*plume;
     glow = .4+1.28*(1.-t);`,
   // Frost spears burst low and settle into a flat dendritic fringe.
@@ -25,7 +46,7 @@ const trajectories = {
   storm: `float joint=floor(t*6.); float b=fract(t*6.);
     q=d*(.26+t*1.52)+s*.18*mix(sin(joint*4.4+i),sin((joint+1.)*4.4+i),b);
     h=.07+(1.-t)*(.35+.94*r)+abs(sin(t*9.+i))*.10;
-    width *= .38; glow=2.05;`,
+    width *= .64; glow=2.05;`,
   // Water that collects at the seam sheds along lifted arcs then runs downhill.
   water: `q=d*(.28+t*(.76+.66*r))+s*sin(t*3.14)*(.14+.25*r);
     h=.033+max(0.,sin(3.14*t))*(.24+.73*r);
@@ -71,10 +92,10 @@ const trajectories = {
   // Suspended debris follows a falling arc inward, with a flat touchdown.
   gravity: `float theta=i*.61+t*2.8;
     q=vec2(cos(theta),sin(theta))*(.12+(1.-t)*1.35);
-    h=.044+.64*(1.-t)*(.4+r)+.24*sin(t*3.14);width*=1.39;glow=.46;`,
+    h=.044+.64*(1.-t)*(.4+r)+.24*sin(t*3.14);width*=.74;glow=.46;`,
   // Low trailing pennants elongate, snag at midline and fray.
   shadow: `q=vec2((r-.5)*1.73,(t-.5)*2.25)+s*(sin(t*6.+i*.7)*.19);
-    h=.045+.48*sin(t*3.14)*(.45+.55*r)+.11*(1.-t);width*=2.0;glow=.27;`,
+    h=.045+.48*sin(t*3.14)*(.45+.55*r)+.11*(1.-t);width*=.98;glow=.27;`,
   // Negative seams zipper into a cut that closes along a single axis.
   void: `float split=sign(sin(i+1.));
     q=vec2((r-.5)*2.4,split*(.17+.68*(1.-t)))+vec2(.10*t,0.);
@@ -133,8 +154,9 @@ const body = ELEMENT_IDS.map((element,index) => {
 }).join('\n');
 
 const vertexShader = /* glsl */ `
-  uniform float uAge,uStill,uRole,uEnergy,uDialect;
+  uniform float uAge,uStill,uRole,uEnergy,uDialect,uLink;
   varying float vContour,vAcross,vFade,vGlow,vStrand;
+  varying vec3 vPointView;
   vec3 pathAt(float t,float i,float r,out float width,out float glow){
     vec2 d=vec2(cos(i*2.39996),sin(i*2.39996)), s=vec2(-d.y,d.x);
     vec2 q=vec2(0.);float h=.08;
@@ -144,6 +166,12 @@ const vertexShader = /* glsl */ `
     if(uRole<.5) q*=.71+.29*(1.-t);
     else if(uRole<1.5) q+=s*.2*sin(t*3.14159);
     else q.y+=.26*t; // cascade paths follow the committed event bearing
+    // Three existing lanes carry the reaction out of the previous region.
+    if(uLink>0. && i<3.) {
+      q=vec2((i-1.)*.11*sin(3.14159*t),-uLink*(1.-t));
+      h=.07+(.12+.05*i)*sin(3.14159*t);
+      width=.042; glow=1.18;
+    }
     return vec3(q.x,max(.028,h),q.y);
   }
   void main(){
@@ -155,6 +183,11 @@ const vertexShader = /* glsl */ `
     float life=clamp((age-release)/(.67+.16*r),0.,1.);
     float trail=mix(.16,.55,fract(i*.38196));
     float head=mix(life,1.-life,step(.5,uRole)*step(uRole,1.5));
+    if(uLink>0. && i<3.) {
+      life=clamp(age*1.8,0.,1.);
+      head=.24+.83*life;
+      trail=.84;
+    }
     float t=clamp(head+(position.x-.72)*trail,.0,1.);
     float w,g,unusedW,unusedG;
     vec3 c=pathAt(t,i,r,w,g);
@@ -166,16 +199,20 @@ const vertexShader = /* glsl */ `
     mv.xy+=normal*position.y*w*(.38+.82*tip)*(.74+.35*uEnergy);
     vContour=position.x;vAcross=position.y;vGlow=g;
     vFade=smoothstep(0.,.09,life)*(1.-smoothstep(.8,1.,life))*(.38+.62*tip);
+    if(uLink>0. && i>=3.) vFade*=.45;
     vStrand=r;
+    vPointView=mv.xyz;
     gl_Position=projectionMatrix*mv;
   }`;
 const fragmentShader = /* glsl */ `
   uniform vec3 uBody,uHot,uDark;
   uniform float uFade;
+  ${receiverVisibility}
   varying float vContour,vAcross,vFade,vGlow,vStrand;
+  varying vec3 vPointView;
   void main(){
     float feather=1.-smoothstep(.58,1.,abs(vAcross));
-    float alpha=feather*vFade*uFade;
+    float alpha=feather*vFade*uFade*foregroundVisibility(vPointView);
     if(alpha<.012) discard;
     float crest=pow(max(0.,1.-abs(vAcross)),2.);
     vec3 base=mix(uDark,uBody,.32+.48*vStrand);
@@ -187,7 +224,7 @@ const fragmentShader = /* glsl */ `
 
 export function createReactionAccent(geometry,u) {
   const material=new ShaderMaterial({vertexShader,fragmentShader,side:DoubleSide,
-    uniforms:{uAge:u.uAge,uStill:u.uStill,uRole:u.uRole,uEnergy:u.uEnergy,
+    uniforms:{uReceiver:u.uReceiver,uLink:u.uLink,uAge:u.uAge,uStill:u.uStill,uRole:u.uRole,uEnergy:u.uEnergy,
       uFade:u.uFade,uBody:u.uBody,uDark:u.uDark,uHot:u.uHot,uDialect:{value:0}},
     transparent:true,depthWrite:false,forceSinglePass:true});
   const mesh=new Mesh(geometry,material);

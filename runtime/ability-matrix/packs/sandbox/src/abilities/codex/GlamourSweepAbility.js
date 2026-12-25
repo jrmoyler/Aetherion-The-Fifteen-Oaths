@@ -355,8 +355,10 @@ export class GlamourSweepAbility extends Ability {
       _back.copy(this.direction).negate();
       _basis.makeBasis(this.side, _up, _back);
       this.cut.quaternion.setFromRotationMatrix(_basis);
-      this.cut.position.copy(_pos).addScaledVector(this.side, 0.5 * (reach * c.bladeOvershoot + c.bladeDrag)).setY(0.035);
-      this.cut.scale.set(2 * reach * c.cutLength + c.bladeDrag, 1, Math.max(0.1, c.cutWidth));
+      // Span the heel’s full path, including the carry beyond the swing.
+      const carry = reach * c.bladeOvershoot + c.bladeDrag;
+      this.cut.position.copy(_pos).addScaledVector(this.side, 0.5 * carry).setY(0.035);
+      this.cut.scale.set(2 * reach * c.cutLength + carry, 1, Math.max(0.1, c.cutWidth));
       const cool = committed ? 1 - 0.7 * saturate(fadeT / 1.6) : 1;
       this.cutMaterial.userData.sync(open, pre, cool, gone, this._seed);
     }

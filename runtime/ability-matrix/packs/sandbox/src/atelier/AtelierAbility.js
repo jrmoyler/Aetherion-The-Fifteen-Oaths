@@ -1,4 +1,5 @@
 import { Color, Group, Vector3 } from 'three';
+import { atelierBalance } from '../core/secondPolish.js';
 import { frame } from '../core/FrameUniforms.js';
 import { createMotionRig } from '../abilities/motion/MotionKit.js';
 import { motionSpec } from '../abilities/motion/MotionBind.js';
@@ -31,17 +32,25 @@ export function abilityFor(spell) {
     constructor(context) {
       super(spell.id, context);
       this.group.matrixAutoUpdate = true;
-      this.art = spell.build(this.group);
+      const balance = atelierBalance[spell.id];
+      // Fit tall props without changing the cast plane or the hit volume.
+      const artRoot = balance?.[3] ? new Group() : this.group;
+      if (artRoot !== this.group) {
+        artRoot.scale.y = balance[3];
+        this.group.add(artRoot);
+      }
+      this.art = spell.build(artRoot);
       this.gesture = paths[spell.id] ? new Gesture(this.group, spell) : null;
       this.relief = this.gesture ? new ImpactRelief(this.group, spell) : null;
       this.contactVolume = this.gesture ? new ContactVolume(this.group, spell) : null;
       this.groundField = new AtelierGroundField(this.group, spell);
       this.contactLight = new ContactLight(context, spell);
+      if (balance) this.contactLight.contactScale *= balance[2];
       const [crust, face, tip] = finishFor(spell);
       this.atelierFx = new ExpansionAtmosphere(context, `atelier-${spell.element}`, {
         colors: [tip, face, crust, crust],
         shape: ELEMENT_PARTICLE_SHAPE[spell.element] ?? 'SOFT',
-        rate: 28,
+        rate: balance ? 28 * balance[2] : 28,
         speed: 1.55,
         size: 0.2,
         life: 0.95,
@@ -57,8 +66,12 @@ export function abilityFor(spell) {
       // Force identity: a Force blow lands as a shock front, fracture star and thrown slabs.
       this.forceImpact = null;
       // Void identity: the art already reads as black hollow forms; add the void's torn floor and air.
-      const voidHero = ['negative-keel', 'missing-carriage', 'hollow-spindle', 'blank-monument', 'oubliette-reel'].includes(spell.id);
-      if (spell.element === 'void') installVoidIdentity(this, 'ground', { keepOriginal: !voidHero, hero: voidHero, timeline: 'age', inverseParent: true, radius: spell.radius, cast: spell.cast, seed: spell.id.length, squash: spell.id === 'oubliette-reel' ? 0.55 : 1, yaw: spell.id === 'oubliette-reel' ? 0.48 : 0 });
+      if (spell.element === 'void') installVoidIdentity(this, 'ground', {
+        keepOriginal: true, timeline: 'age', inverseParent: true,
+        radius: spell.radius * .76, cast: spell.cast, seed: spell.id.length,
+        squash: spell.id === 'oubliette-reel' ? .55 : 1,
+        yaw: spell.id === 'oubliette-reel' ? .48 : 0
+      });
       // Motion identity: low speed streaks along the heading and a scuffed skid
       // lane (or swept arcs for a zone), drawn in world space over the art.
       this.motionRig = null;
@@ -89,6 +102,9 @@ export function abilityFor(spell) {
         this.group.add(this.forceImpact.group);
       }
     }
+
+    // The stroke and its ground field already draw the wake and landing.
+    get hasAuthoredContactEffects() { return true; }
 
     get handlesOwnHits() { return true; }
 
@@ -128,12 +144,13 @@ export function abilityFor(spell) {
       const wz = this.group.position.z + (dz * z - dx * x) * this.scale;
       const r = radius * this.scale;
       if (this.contactLight.stamp(this.age, wx, wz, r)) {
-        this.lightBoost = 2.8;
+        this.lightBoost = 1.25;
         this.contactVolume?.strike(this.age, x, z, radius);
         this.strikePoint.set(wx, 0.25, wz);
-        this.atelierFx.cue(this.strikePoint, Math.max(1.2, r * 1.15));
-        this.atelierFx.burst(this.strikePoint, 26, {
-          radius: Math.max(0.4, r * 0.45), speed: 2.6, size: 0.24, life: 0.85, spread: 1.05
+        // ContactLight already stamped this site. A second generic shockwave
+        // and sphere here would accumulate over every moving contact.
+        this.atelierFx.burst(this.strikePoint, 12, {
+          radius: Math.max(0.25, r * 0.35), speed: 2.6, size: 0.16, life: 0.53, spread: 1.05
         });
         this.ctx.shake?.add?.(0.12 * settings.global.explosionIntensity);
       }

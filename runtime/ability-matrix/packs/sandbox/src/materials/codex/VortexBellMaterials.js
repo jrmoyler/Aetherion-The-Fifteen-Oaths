@@ -151,13 +151,13 @@ const BELL_FRAGMENT = /* glsl */ `
     float sp = a * uStreaks + vY * uTwist + uFlow;
     float lane = fract(sp);
     float id = floor(sp);
-    float streakLine = exp(-pow((lane - 0.5) / 0.12, 2.0));
+    float streakLine = exp(-pow(abs((lane - 0.5) / 0.12), 2.0));
     float along = snoise(vec3(id * 3.7, vY * 3.0 + uFlow * 0.8, uSeed)) * 0.5 + 0.5;
     float streak = streakLine * smoothstep(0.25, 0.8, along);
     float haze = fbm3(vec3(cos(ang) * 1.5, sin(ang) * 1.5, vY * 4.0 + uFlow * 0.5 + uSeed)) * 0.5 + 0.5;
 
     float lip = exp(-vY * 18.0);
-    float band = uBand < 0.0 ? 0.0 : exp(-pow((vY - uBand) / max(uBandWidth, 0.01), 2.0));
+    float band = uBand < 0.0 ? 0.0 : exp(-pow(abs((vY - uBand) / max(uBandWidth, 0.01)), 2.0));
 
     vec3 col = mix(uColorC, uColorB, haze * (0.6 + 0.4 * streakLine)) * (uBodyGlow + rim * uRimGlow);
     col += uColorA * streak * uStreakGlow * (0.4 + 0.6 * rim + 0.3 * haze);
@@ -263,9 +263,9 @@ export function createBellMaterial() {
     u.uFlow.value = st.flow;
     u.uTwist.value = c.spiralTwist;
     u.uStreaks.value = Math.max(1, Math.round(c.streakLanes));
-    u.uStreakGlow.value = c.streakGlow * g.glow;
+    u.uStreakGlow.value = c.streakGlow * 0.78 * g.glow;
     u.uRimGlow.value = c.rimGlow * g.glow * g.fresnel;
-    u.uBodyGlow.value = c.bodyGlow * g.glow;
+    u.uBodyGlow.value = c.bodyGlow * 0.55 * g.glow;
     u.uLipGlow.value = c.lipGlow * g.glow;
     u.uBand.value = st.band;
     u.uBandWidth.value = c.bandWidth;
@@ -398,7 +398,7 @@ const TORUS_FRAGMENT = /* glsl */ `
     // Bands rolling round the tube — the ring turning as it travels.
     float p = vPhi / 6.2831853 * uBands - uRoll;
     float wob = snoise(vec3(cos(vTheta) * 4.0, sin(vTheta) * 4.0, uSeed)) * 0.25;
-    float band = exp(-pow((fract(p + wob) - 0.5) / 0.16, 2.0));
+    float band = exp(-pow(abs((fract(p + wob) - 0.5) / 0.16), 2.0));
     float streak = fbm3(vec3(cos(vTheta) * 5.0, sin(vTheta) * 5.0, cos(vPhi - uRoll * 2.0) * 0.8 + sin(vPhi - uRoll * 2.0) * 0.6 + uSeed)) * 0.5 + 0.5;
     float outer = 0.5 + 0.5 * cos(vPhi);   // the leading, outside face
 
@@ -465,7 +465,7 @@ export function createVortexMaterial() {
     syncTorus(u, st);
     u.uRoll.value = st.roll;
     u.uBands.value = Math.max(1, Math.round(c.rollBands));
-    u.uGlow.value = c.vortexGlow * g.glow;
+    u.uGlow.value = c.vortexGlow * 0.62 * g.glow;
     u.uRimGlow.value = c.vortexRim * g.glow * g.fresnel;
     u.uFade.value = st.fade * g.opacity * 0.58;
     u.uSoftFade.value = c.softFade;
@@ -581,7 +581,7 @@ const FLOOR_FRAGMENT = /* glsl */ `
     float nodal = 1.0 - smoothstep(0.0, 0.05, abs(cos(2.0 * (ang - uModeAng))) * x);
     nodal *= 1.0 - smoothstep(0.85, 1.0, x);
     // The lip line.
-    float lip = exp(-pow((x + rag - 1.0) / 0.025, 2.0));
+    float lip = exp(-pow(abs((x + rag - 1.0) / 0.025), 2.0));
 
     float inside = 1.0 - smoothstep(0.98, 1.06, x + rag);
     vec3 col = uColorDark;
@@ -643,7 +643,7 @@ export function createBellFloorMaterial() {
     u.uExtent.value = s.radius * 1.15 + 0.3;
     u.uRings.value = c.printRings;
     u.uPhase.value = s.phase;
-    u.uGlow.value = c.printGlow * g.glow;
+    u.uGlow.value = c.printGlow * 0.64 * g.glow;
     u.uNodal.value = c.nodalGlow * g.glow;
     u.uDark.value = c.printDark;
     u.uPress.value = s.press;

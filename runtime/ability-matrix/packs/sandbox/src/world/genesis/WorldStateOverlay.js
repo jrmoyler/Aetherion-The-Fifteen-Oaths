@@ -2,7 +2,7 @@
  * Project Genesis — Zero-GC GPU World State Mirror & Debug Overlay Driver.
  *
  * Mirrors the active `ElementalWorldEngine` cells in a moving square window
- * centred on the caster into two lightweight RGBA `DataTexture`s read directly
+ * centred on the caster into three lightweight RGBA `DataTexture`s read directly
  * by `Ground.js`:
  *
  *   - `stateTexture` (RGBA Uint8):
@@ -15,6 +15,9 @@
  *       G = ice / frost glaze (0..1)
  *       B = live burn / ember intensity (0..1)
  *       A = elemental saturation (0..1)
+ *
+ *   - residueTexture (RGBA Uint8): linear RGB pigment and emissive strength,
+ *     each weighted by contamination so a clean neighbour cannot tint the edge.
  *
  * All typed arrays are allocated once at construction. GPU uploads occur only
  * when `engine.revision` advances or the caster window shifts by half a cell.
@@ -35,6 +38,18 @@ export const OVERLAY_MODES = Object.freeze([
 export const OVERLAY_MODE_CODE = Object.freeze(
   Object.fromEntries(OVERLAY_MODES.map((m, i) => [m, i]))
 );
+
+// Linear albedo and crack emission. Keep separate from the calibrated
+// contamination scalar used by debugging and simulation.
+const pigments = {
+  toxin: [0.18, 0.44, 0.14, 0.32],
+  blight: [0.23, 0.34, 0.06, 0.26],
+  void: [0.105, 0.028, 0.24, 0.17],
+  blood: [0.27, 0.014, 0.036, 0.12],
+  radiation: [0.21, 0.09, 0.39, 0.29],
+  ash: [0.07, 0.06, 0.055, 0],
+  none: [0.07, 0.07, 0.08, 0]
+};
 
 function makeTexture(data, size) {
   const tex = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType);
@@ -61,11 +76,13 @@ export class WorldStateOverlay {
     this.debugOpacity = 0.72;
 
     this._stateBytes = new Uint8Array(this.size * this.size * 4);
+    this._residueBytes = new Uint8Array(this.size * this.size * 4);
     this._detailBytes = new Uint8Array(this.size * this.size * 4);
     // Initialise state neutral (R=128 ambient temp, G/B/A=0).
     for (let i = 0; i < this.size * this.size; i++) this._stateBytes[i * 4] = 128;
 
     this.stateTexture = makeTexture(this._stateBytes, this.size);
+    this.residueTexture = makeTexture(this._residueBytes, this.size);
     this.detailTexture = makeTexture(this._detailBytes, this.size);
     this.origin = new Vector2(0, 0);
 
@@ -114,6 +131,8 @@ export class WorldStateOverlay {
     const span = extent * 2;
     const state = this._stateBytes;
     const detail = this._detailBytes;
+    const residue = this._residueBytes;
+    residue.fill(0);
     const amb = engine.ambient;
     const ambTemp = amb.temperature;
 
@@ -177,7 +196,7 @@ export class WorldStateOverlay {
           let normT = 0;
           let moist = 0;
           let elec = 0;
-          let contam = 0;
+          let contam = 0, red = 0, green = 0, blue = 0, glow = 0;
           let scorch = 0;
           let ice = 0;
           let burn = 0;
@@ -196,7 +215,15 @@ export class WorldStateOverlay {
               normT += tN * w;
               moist += clamp(c.moisture) * w;
               elec += clamp(c.charge * 0.85 + Math.max(0, c.conductivity - 0.35) * 0.45) * w;
-              contam += clamp(c.contamination) * w;
+              const dose = clamp(c.contamination) * w;
+              if (dose > 0) {
+                const pigment = pigments[c.contaminationKind] ?? pigments.none;
+                contam += dose;
+                red += pigment[0] * dose;
+                green += pigment[1] * dose;
+                blue += pigment[2] * dose;
+                glow += pigment[3] * dose;
+              }
               scorch += clamp(c.scorch) * w;
               ice += clamp(c.ice + c.snow * 0.45) * w;
               burn += clamp(c.burn) * w;
@@ -209,6 +236,13 @@ export class WorldStateOverlay {
           state[o + 2] = Math.round(clamp(elec) * 255);
           state[o + 3] = Math.round(clamp(contam) * 255);
 
+          if (contam > 0) {
+            residue[o] = Math.round(red * 255);
+            residue[o + 1] = Math.round(green * 255);
+            residue[o + 2] = Math.round(blue * 255);
+            residue[o + 3] = Math.round(glow * 255);
+          }
+
           detail[o] = Math.round(clamp(scorch) * 255);
           detail[o + 1] = Math.round(clamp(ice) * 255);
           detail[o + 2] = Math.round(clamp(burn) * 255);
@@ -218,6 +252,7 @@ export class WorldStateOverlay {
     }
 
     this.stateTexture.needsUpdate = true;
+    this.residueTexture.needsUpdate = true;
     this.detailTexture.needsUpdate = true;
     this.uploads++;
     this.lastUploadMs = Number(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0).toFixed(3));
@@ -226,6 +261,7 @@ export class WorldStateOverlay {
 
   dispose() {
     this.stateTexture.dispose();
+    this.residueTexture.dispose();
     this.detailTexture.dispose();
   }
 }

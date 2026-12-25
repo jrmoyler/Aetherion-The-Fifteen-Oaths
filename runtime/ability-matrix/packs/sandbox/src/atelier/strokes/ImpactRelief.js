@@ -12,7 +12,12 @@ export class ImpactRelief {
     const geometry=reliefGeometry(spell.element);
     // These moving foreground subjects repeatedly cross their own contact trail.
     // Leave space around the maple wings, husks and lamprey head.
-    this.footprintScale=spell.reliefScale ?? ({'samara-return':.78,'lantern-husks':.84})[spell.id] ?? 1.22;
+    this.footprintScale=spell.reliefScale ?? ({
+      'samara-return':.78, 'lantern-husks':.84, 'bent-note':.65, 'pedal-reeds':.76,
+      'swallowtail-tack':.72, 'sirocco-bellows':.76, 'eyewall-iris':.78,
+      'dustwing-migration':.64, 'beryl-escapement':.74, 'opal-stairwell':.74,
+      'vesper-pomander':.72
+    })[spell.id] ?? (spell.contactScale ? .42 + .58 * spell.contactScale : 1.22);
     this.birth=new InstancedBufferAttribute(new Float32Array(capacity),1);
     geometry.setAttribute('birth',this.birth);
     this.mesh=new InstancedMesh(geometry,new ShaderMaterial({

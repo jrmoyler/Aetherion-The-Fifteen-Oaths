@@ -870,7 +870,7 @@ export class BeamAbility extends Ability {
       radius: c.shockRadius * g.explosionIntensity,
       life: 0.65,
       width: 0.05,
-      intensity: 1.0,
+      intensity: 0.5,
       colorA: getColor(c.colorShockA),
       colorB: getColor(c.colorShockB)
     });

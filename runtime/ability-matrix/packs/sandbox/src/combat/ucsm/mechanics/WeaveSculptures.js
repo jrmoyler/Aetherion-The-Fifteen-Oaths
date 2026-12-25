@@ -183,7 +183,7 @@ export function sculptMaterial(v, uid) {
   return style ? pool(v, style) : null;
 }
 
-export function buildNetworkSculpture(v, g, uid) {
+export function buildNetworkSculpture(v, g, uid, ownerId) {
   const style = WAVE_STYLE[uid];
   if (!style) return false;
   const key = pool(v, style),
@@ -228,6 +228,16 @@ export function buildNetworkSculpture(v, g, uid) {
     v.mesh('sphere', 'bronze', frame, -0.12, 1.52, 0, 0.21);
     for (let i = 0; i < 3; i++) hoop(0.35 + i * 0.09, 0.4 + i * 0.13, Math.PI / 2);
   } else if (style === 'nature') {
+    // The first and last trees often line up in the shoulder camera.
+    // Occupy a vacant canopy level without resizing surviving anchors.
+    const used = new Set();
+    for (const item of v.items.values()) {
+      if (item.kind === 'anchor' && item.data.uid === uid && item.data.ownerId === ownerId)
+        used.add(item.g.userData.crownHeight);
+    }
+    const height = [.76, .94, 1.16].find(h => !used.has(h)) ?? 1;
+    g.userData.crownHeight = height;
+    frame.scale.y = height;
     buildWorldroot(v, frame);
   } else if (style === 'poison') {
     // Valved alembic with five thorny sepals and a suspended ampoule.
@@ -290,8 +300,8 @@ export function buildNetworkSculpture(v, g, uid) {
     const arm = spinner(frame, 0.35, 0.34);
     plate(arm, 0, 0.26, 0, 1, 1.03, 1);
     plate(arm, 0, 0.28, 0.1, 0.65, 0.96, 0.55, 'bronze');
-    hoop(0.84, 1.28, 0.5, 'bronze').rotation.z = 0.52;
-    hoop(0.59, 1.29, 1.17, rail).rotation.y = 0.57;
+    hoop(0.69, 1.47, 0.32, 'bronze').rotation.z = 0.38;
+    hoop(0.51, 1.50, 1.17, rail).rotation.y = 0.57;
     const stars = [
       [0.66, 1.82, 0.1],
       [-0.65, 1.49, -0.28],

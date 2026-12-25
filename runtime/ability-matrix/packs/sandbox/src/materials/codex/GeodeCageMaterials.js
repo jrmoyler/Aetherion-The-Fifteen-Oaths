@@ -428,7 +428,7 @@ const PART_COLOR = /* glsl */ `
     vec3 pn = normalize(vPartNormal);
     if (!gl_FrontFacing) pn = -pn;
     vec3 pv = normalize(cameraPosition - vPartWorld);
-    float rim = pow(1.0 - abs(dot(pn, pv)), 2.4);
+    float rim = pow(clamp(1.0 - abs(dot(pn, pv)), 0.0, 1.0), 1.85);
     float pat = clamp(pow(abs(sin(vSpan * 14.0 + vSeed * 12.0)), 3.0), 0.0, 1.0);
     float up = pn.y * 0.5 + 0.5;
     float form = clamp(0.18 + 0.5 * vSpan + 0.42 * up, 0.0, 1.0);
@@ -442,7 +442,7 @@ const PART_COLOR = /* glsl */ `
     float edge = min(min(vPartEdge.x, vPartEdge.y), vPartEdge.z);
     float slope = fwidth(edge) + 1e-4;
     float line = (1.0 - smoothstep(slope * 0.8, slope * 2.2, edge)) * (1.0 - smoothstep(0.14, 0.3, slope)) * vPartStyle.x;
-    albedo *= 1.0 + line * clamp(uEdge, 0.0, 1.5) * 0.35;
+    albedo *= 0.94 + 0.18 * up + line * clamp(uEdge, 0.0, 1.5) * 0.53;
     diffuseColor.rgb = albedo;
     float breathe = 0.65 + 0.35 * sin(uTime * 3.0 + vPartInfo.x * 1.7);
     gPartGlow = mix(uColorB, uColorA, 0.5) * vPartStyle.y * breathe * uGlow * 1.6;
@@ -854,7 +854,9 @@ const GEO_FRAGMENT = /* glsl */ `
     color += mix(vec3(0.25), mix(uCrystal, vec3(1.0), 0.25), crystal + bed * 0.4) * spec * uSpecular * (0.3 + 0.6 * (crystal + bed));
     color += uGlow * pow(1.0 - ndv, 3.0) * uRimGlow * (crystal + 0.3 * bed) * uGlobalGlow;
 
-    // Glow lives only in the seams and the crystal, never in the rind.
+    // A cool reflected sky separates the rough outer stone from the floor.
+    color += vec3(.075,.088,.15) * rind * (.24+.76*strata) * (.5+.5*N.y);
+    color += mix(uGlow,uHot,.25) * (.16*bed + .22*crystal) * (.35+.65*ndl) * uGlobalGlow;
     float pulse = 0.8 + 0.2 * sin(uTime * 9.0 + vGeo.x * 4.0);
     color += mix(uGlow, uHot, heat * 0.6) * seam * heat * uSeamGlow * pulse * uGlobalGlow * (0.6 + 0.6 * grit);
     float tipward = clamp(length(vLocal) * 1.2, 0.0, 1.0);

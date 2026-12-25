@@ -1,3 +1,4 @@
+import { receiverShader } from './receiverDepth.js';
 import { Color, DoubleSide, FrontSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
 import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { frame, sharedUniforms } from '../../core/FrameUniforms.js';
@@ -10,8 +11,7 @@ const ID = 'clotarmor';
  * Clot Armor — the four bespoke shaders.
  *
  *  - **the plates** (`createClotPlateMaterial`) — opaque, instanced, on
- *    `LAYER.WORLD` (placed through `instanceMatrix`, so the depth prepass and
- *    the shadow map draw them where they stand). What makes a curved slab read
+ *    `LAYER.SHAPED` to preserve the depth of the enclosed actor. What makes a curved slab read
  *    as *coagulated blood hardened into armour*:
  *      1. **lames** — overlapping bands across the plate's height, each one
  *         darker where it tucks under the band above and catching a bright
@@ -98,6 +98,7 @@ const PLATE_VERTEX = /* glsl */ `
 
 const PLATE_FRAGMENT = /* glsl */ `
   precision highp float;
+  ${receiverShader}
 
   uniform float uTime;
   uniform sampler2D uEnvMap;
@@ -205,11 +206,12 @@ const PLATE_FRAGMENT = /* glsl */ `
     vec3 emit = uColorRim * glow + uColorCrack * (cr * uCrackGlow + burn * uEdgeGlow);
     color += emit * uGlobalGlow * uShaderIntensity;
     color *= mix(vec3(.75,.45,.49),vec3(1.08),clamp(lip * .52 + gloss + cr * .70 + rim * .37,0.0,1.0));
+    if (bodyBehind(vWorld - cameraPosition) > 0.4) discard;
     gl_FragColor = vec4(color, 1.0);
   }
 `;
 
-/** The carapace. Opaque, instanced; lives on LAYER.WORLD. */
+/** The carapace. Opaque, instanced; lives on LAYER.SHAPED. */
 export function createClotPlateMaterial() {
   const material = new ShaderMaterial({
     transparent: false,

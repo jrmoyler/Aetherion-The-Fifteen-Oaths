@@ -209,12 +209,13 @@ const BLADE_FRAGMENT = /* glsl */ `
     // 5 · edge-on, the plane is all rim.
     vec3 N = normalize(vNormalW);
     vec3 V = normalize(vViewDir);
-    float rim = pow(1.0 - abs(dot(N, V)), 3.0) * uRimGlow;
+    float rim = pow(clamp(1.0 - abs(dot(N, V)), 0.0, 1.0), 2.1) * uRimGlow;
 
     vec3 color = mix(uColorBody, uColorNebula, neb)
                + uColorStar * star * uStarGlow * (1.0 - smokeZone)
                + uColorEdge * halo * uEdgeHalo * uEdgeGlow * 0.14 * tipHeat
-               + uColorEdge * core * uEdgeGlow * 0.38 * tipHeat
+               + mix(uColorEdge,vec3(.52,.45,.95),.24) * core * uEdgeGlow * 0.57 * tipHeat
+               + vec3(.055,.036,.12) * body * (.45+.55*neb)
                + uColorEdge * rim * (halo + 0.1) * 0.6
                + uColorEdge * fray * 3.0;
     color *= uGlobalGlow;

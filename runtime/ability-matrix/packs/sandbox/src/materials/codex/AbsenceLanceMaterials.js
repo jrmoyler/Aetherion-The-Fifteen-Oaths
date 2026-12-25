@@ -409,7 +409,7 @@ const DETAIL_FRAGMENT = /* glsl */ `
     vec3 n = normalize(vNormalW);
     if (!gl_FrontFacing) n = -n;
     vec3 view = normalize(cameraPosition - vWorld);
-    float rim = pow(1.0 - abs(dot(n, view)), 2.2);
+    float rim = pow(clamp(1.0 - abs(dot(n, view)), 0.0, 1.0), 1.85);
     float lit = clamp(dot(n, normalize(uLightDir)) * 0.5 + 0.5, 0.0, 1.0);
     float pat = clamp(smoothstep(0.1, 0.9, 1.0 - rim), 0.0, 1.0);
     float form = clamp(0.15 + 0.45 * vSpan + 0.4 * lit, 0.0, 1.0);
@@ -425,7 +425,9 @@ const DETAIL_FRAGMENT = /* glsl */ `
     float edge = min(min(vEdge.x, vEdge.y), vEdge.z);
     float slope = fwidth(edge) + 1e-4;
     float line = (1.0 - smoothstep(slope * 0.6, slope * 1.7, edge)) * (1.0 - smoothstep(0.14, 0.3, slope)) * vStyle.x;
-    col += uColorA * line * uEdge * 0.3;
+    // As the engraving minifies, carry its highlight onto the outer profile.
+    float profile = rim * smoothstep(0.10, 0.30, slope);
+    col += uColorA * (line * 0.34 + profile * 0.18) * uEdge;
     col *= 0.9 + 0.1 * sin(uTime * (3.0 + vSeed * 5.0) + vSeed * 31.0);
     float mask = uOpacity * clamp(0.72 + 0.28 * rim + 0.3 * vStyle.y + 0.2 * line, 0.0, 1.0);
     if (uDissolve > 0.0) {
@@ -1072,7 +1074,7 @@ const LANCE_FRAGMENT = /* glsl */ `
     color += mix(uRim, vec3(1.0), 0.45) * pow(max(dot(N, H), 0.0), 80.0) * uSpecular;
     color += uRim * pow(1.0 - ndv, 3.0) * uRimGlow * uGlobalGlow;
     // A cold rim light that lifts the black silhouette off the night floor.
-    color += uCold * smoothstep(0.55, 0.95, 1.0 - ndv) * uColdRim * (0.6 + 0.4 * N.y) * uGlobalGlow;
+    color += uCold * smoothstep(0.31, 0.89, 1.0 - ndv) * uColdRim * (0.6 + 0.4 * N.y) * uGlobalGlow;
     // A seam of light runs up every arris of the head, brightest at the tip.
     float seam = smoothstep(0.88, 0.99, vArris) * (0.15 + 0.85 * smoothstep(0.6, 0.75, vAxis) + 0.6 * (1.0 - smoothstep(0.1, 0.16, vAxis)));
     color += mix(uRim, uHot, 0.3 * seam) * seam * uSeam * (0.75 + 0.25 * sin(uTime * 9.0 + vAxis * 20.0)) * uGlobalGlow;

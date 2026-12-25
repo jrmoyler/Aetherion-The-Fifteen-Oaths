@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { noiseGLSL } from '../../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../../shaders/lib/common.glsl.js';
+import { receiverShader } from '../../../materials/codex/receiverDepth.js';
 import { sharedUniforms } from '../../../core/FrameUniforms.js';
 import { settings } from '../../../config/settings.js';
 import { getColor } from '../../../utils/color.js';
@@ -40,7 +41,7 @@ import { ID } from './AbsoluteZeroThreadConfig.js';
  *  - **the shards** (`createShardMaterial`) — instanced crystals; fresnel ice
  *    with a bright core line.
  *  - **the frost spine** (`createSpineMaterial`) — the hero: opaque, sun-lit
- *    ice (MeshStandardMaterial on `LAYER.WORLD`, casting shadows) with a
+ *    ice (MeshStandardMaterial on `LAYER.SHAPED`, casting shadows) with a
  *    patched emissive — a four-stop ramp from the deep blue in the facets
  *    facing away to a white grazing rim, cloudy frost inside, and a per-
  *    instance `aPulse` that flares a crystal white as a pulse runs the thread.
@@ -819,6 +820,7 @@ export function createSpineMaterial() {
     envMapIntensity: 1.2
   });
   const uniforms = {
+    ...sharedUniforms(),
     uTime: { value: 0 },
     uSpineDeep: { value: new Color('#0b2f5c') },
     uSpineRim: { value: new Color('#e8fbff') },
@@ -850,6 +852,7 @@ export function createSpineMaterial() {
         .replace(
           '#include <common>',
           `#include <common>
+  ${receiverShader}
   uniform float uTime;
   uniform vec3 uSpineDeep;
   uniform vec3 uSpineRim;
@@ -866,6 +869,8 @@ export function createSpineMaterial() {
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
   {
+    // Reveal the actor in its ice shell through the opaque crystal cluster.
+    if (bodyBehind(-vViewPosition * mat3(viewMatrix)) > 0.4) discard;
     vec3 nV = normalize(normal);
     vec3 vV = normalize(vViewPosition);
     float facing = clamp(abs(dot(nV, vV)), 0.0, 1.0);

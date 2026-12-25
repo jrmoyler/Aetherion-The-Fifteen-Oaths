@@ -34,7 +34,7 @@ export function gradeNode(inputTexNode, u) {
     // Note: u.uAberration is a uniform so branching is uniform control flow in WGSL.
     const color = vec3(0.0).toVar();
     If(u.uAberration.greaterThan(0.001), () => {
-      const offset = centered.mul(r2).mul(u.uAberration).mul(0.02);
+      const offset = centered.mul(r2).mul(u.uAberration).mul(0.008);
       const r = inputTexNode.sample(clamp(baseUv.add(offset), vec2(0.0), vec2(1.0))).r;
       const g = inputTexNode.sample(baseUv).g;
       const b = inputTexNode.sample(clamp(baseUv.sub(offset), vec2(0.0), vec2(1.0))).b;
@@ -47,7 +47,7 @@ export function gradeNode(inputTexNode, u) {
     color.assign(color.sub(0.5).mul(u.uContrast).add(0.5)); // contrast
     color.assign(color.mul(u.uGain).add(u.uLift)); // lift / gain
 
-    const luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    const luma = dot(color, vec3(0.2126, 0.7152, 0.0722)).toVar();
     color.assign(mix(vec3(luma), color, u.uSaturation)); // saturation
 
     // Temperature: push warm into R/B, cool the other way.
@@ -60,13 +60,13 @@ export function gradeNode(inputTexNode, u) {
 
     // ---- impact flash --------------------------------------------------
     If(u.uFlashStrength.greaterThan(0.001), () => {
-      color.assign(mix(color, u.uFlashColor, clamp(u.uFlashStrength, 0.0, 1.0).mul(0.75)));
+      color.assign(mix(color, u.uFlashColor, clamp(u.uFlashStrength, 0.0, 1.0).mul(float(0.36).sub(smoothstep(0.35, 0.95, luma).mul(0.22)))));
     });
 
     // ---- grain ---------------------------------------------------------
     If(u.uGrain.greaterThan(0.0005), () => {
       const grain = hash12(baseUv.mul(vec2(1920.0, 1080.0)).add(fract(u.uTime).mul(137.0))).sub(0.5);
-      color.addAssign(grain.mul(u.uGrain));
+      color.addAssign(grain.mul(u.uGrain).mul(smoothstep(0.05, 0.38, luma).mul(0.52).add(0.28)));
     });
 
     return vec4(max(color, vec3(0.0)), 1.0);

@@ -126,7 +126,7 @@ export function buildWorldroot(v, frame) {
   for (let i = 0; i < 6; i++) {
     const a = i * 2.399,
       h = 0.78 + i * 0.155;
-    const branch = v.mesh(bough, 'worldrootBark', frame, 0, h, 0, 1.13 - i * 0.037, 1, 1);
+    const branch = v.mesh(bough, 'worldrootBark', frame, 0, h, 0, .73 - i * .042, 1, .76);
     branch.rotation.y = a;
     for (let n = 0; n < 2; n++) {
       const petal = v.mesh(
@@ -136,11 +136,12 @@ export function buildWorldroot(v, frame) {
         0.31 + n * 0.28,
         0.16 + n * 0.26,
         n * 0.065,
-        1,
-        0.95 + n * 0.15,
-        1
+        .84,
+        .78 + n * .12,
+        .86
       );
-      petal.rotation.z = -(0.6 + n * 0.18);
+      // Keep the upper shoots upright, leaving daylight between crowns.
+      petal.rotation.z = -(.38 + n * .14 - i * .032);
       petal.rotation.y = (n ? -0.56 : 0.83) + i * 0.085;
     }
   }

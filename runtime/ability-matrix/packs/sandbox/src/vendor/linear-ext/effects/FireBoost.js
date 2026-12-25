@@ -537,7 +537,8 @@ export class FireBoost {
     // Room for the boundary at its most torn, plus the feather and a little
     // slack: a quad any tighter clips the burn it is meant to contain.
     field.quadSize = (radius * (1 + Math.max(0, c.fieldTear)) + c.fieldFeather + 0.3) * 2;
-    field.fade = strength;
+    // Leave the ignition ring clear before the sustained field fills in.
+    field.fade = strength * (0.54 + 0.46 * saturate(this.age / 0.8));
     field.front = Math.pow(saturate(strength), 0.45);
     field.seed = this._seed;
     this.fieldMaterial.userData.sync(field);
@@ -796,8 +797,8 @@ export class FireBoost {
     this.ctx.decals.spawn(DecalType.SHOCKWAVE, state.base, {
       radius: c.ringRadius * g.explosionIntensity,
       life: 0.7,
-      width: 0.06,
-      intensity: 1.0,
+      width: 0.042,
+      intensity: 0.52,
       colorA: getColor(c.colorGroundEmber),
       colorB: getColor(c.colorBurstC)
     });
@@ -806,7 +807,7 @@ export class FireBoost {
     this.ctx.decals.spawn(DecalType.SCORCH, state.base, {
       radius: c.groundRadius * 2.6,
       life: c.groundLife * 2.0,
-      intensity: c.groundIntensity * 1.4,
+      intensity: c.groundIntensity * 0.86,
       colorA: getColor(c.colorGround),
       colorB: getColor(c.colorGroundEmber),
       height: 0.014
@@ -832,13 +833,13 @@ export class FireBoost {
     _emit.time = time;
     this.embers.emit(Math.round(c.burstEmbers * g.particleCount), _emit);
 
-    this.ctx.flash.trigger(getColor(c.colorFlash), c.activateFlash * g.explosionIntensity);
+    this.ctx.flash.trigger(getColor(c.colorFlash), c.activateFlash * 0.42 * g.explosionIntensity);
     this.ctx.shake.add(
       c.activateShake * g.explosionIntensity * g.cameraShake,
       1 / Math.max(0.1, c.shakeDuration),
       18 // between the charge's crack and the channel's roll
     );
-    this._lightBoost = c.lightIntensity * 0.85 * g.explosionIntensity;
+    this._lightBoost = c.lightIntensity * 0.38 * g.explosionIntensity;
   }
 
   /** The smaller flare as the fire goes out, and the smoke that outlives it. */

@@ -873,7 +873,8 @@ export class HorizonAbility extends ShotAbility {
       }
 
       const popIn = smoothstep(0.0, 0.08, age);
-      const sc = popIn * lingerFade;
+      // Smaller fragments over the fallen targets, full-size rocks on the perimeter.
+      const sc = popIn * lingerFade * lerp(0.48, 1, smoothstep(1.8, 4.5, Math.hypot(px, pz)));
       _pos.set(px, py, pz);
       _euler.set(d.rx + d.spinX * spinT, d.ry + d.spinY * spinT, d.rz + d.spinZ * spinT);
       _quat.setFromEuler(_euler);
@@ -894,7 +895,7 @@ export class HorizonAbility extends ShotAbility {
 
     this.spikeMesh.visible = true;
     const op = smoothstep(0.0, 0.05, tau) * (1.0 - smoothstep(0.45, 0.90, tau));
-    this.spikeMat.uniforms.uOpacity.value = op * compViolet2;
+    this.spikeMat.uniforms.uOpacity.value = op * 0.71 * compViolet2;
     this.spikeMat.uniforms.uColorCore.value.copy(getColor(this.config.colorVioletCore));
     this.spikeMat.uniforms.uColorMid.value.copy(getColor(this.config.colorVioletMid));
 
@@ -1204,7 +1205,7 @@ export class HorizonAbility extends ShotAbility {
       const u = this.domeMat.uniforms;
       u.uShotTime.value = t;
       u.uProgress.value = prog;
-      u.uOpacity.value = domeFade;
+      u.uOpacity.value = domeFade * 0.62 * (1.0 - 0.64 * smoothstep(0.08, 0.38, prog));
       u.uGlow.value = cfg.domeGlow * compVioletLayer;
       u.uEarlyWhite.value = earlyWhite;
       u.uColorCore.value.copy(colVioletCore);
@@ -1229,14 +1230,16 @@ export class HorizonAbility extends ShotAbility {
     this.floorWaveMesh.visible = floorWaveActive;
     if (floorWaveActive) {
       const outerR = Math.max(1.2, Math.sqrt(Math.max(0.1, domeR * domeR - burstY * burstY * 0.45)) * 1.04);
-      const innerR = tau < 0.48 ? 0.0 : lerp(0.0, 9.6, smoothstep(0.48, 2.35, tau));
+      // Leave a quiet centre behind the crest as it passes the targets.
+      const innerR = Math.max(outerR * 0.57 * smoothstep(0.08, 0.47, tau),
+        9.6 * smoothstep(0.48, 2.35, tau));
       const waveOp = smoothstep(0.04, 0.16, tau) * (1.0 - smoothstep(1.75, 2.80, tau));
 
       const u = this.floorWaveMat.uniforms;
       u.uShotTime.value = t;
       u.uOuterR.value = outerR;
       u.uInnerR.value = innerR;
-      u.uOpacity.value = waveOp;
+      u.uOpacity.value = waveOp * 0.42;
       u.uGlow.value = cfg.floorWaveGlow * compVioletLayer;
       u.uColorCore.value.copy(colVioletCore);
       u.uColorMid.value.copy(colVioletMid);
@@ -1256,7 +1259,8 @@ export class HorizonAbility extends ShotAbility {
       const ringOp = smoothstep(0.0, 0.24, ringTau) * (1.0 - smoothstep(1.55, 2.85, ringTau));
       const u = this.floatRingMat.uniforms;
       u.uShotTime.value = t;
-      u.uOpacity.value = ringOp;
+      // Give the core room until the airborne strands clear the centre.
+      u.uOpacity.value = ringOp * lerp(0.48, 1, smoothstep(2.0, 3.6, ringR));
       u.uGlow.value = cfg.ringGlow * compVioletLayer;
       u.uColorCore.value.copy(colVioletCore);
       u.uColorMid.value.copy(colVioletMid);
@@ -1349,7 +1353,7 @@ export class HorizonAbility extends ShotAbility {
     if (dustActive) {
       const u = this.dustMat.uniforms;
       u.uShotTime.value = t;
-      u.uOpacity.value = cfg.dustOpacity;
+      u.uOpacity.value = cfg.dustOpacity * 0.57;
       u.uColorDust.value.copy(colDust).multiplyScalar(compDust);
       u.uColorViolet.value.copy(colVioletMid).multiplyScalar(compVioletMid);
     }

@@ -385,7 +385,7 @@ export function createSigilMembraneMaterial() {
     u.uFlare.value = s.flare;
     u.uFade.value = s.fade;
     u.uLineWidth.value = c.sealLineWidth;
-    u.uLineGlow.value = c.sealGlow * g.glow;
+    u.uLineGlow.value = c.sealGlow * 0.78 * g.glow;
     u.uFilm.value = c.filmGlow * g.glow * g.opacity;
     u.uColorLine.value.copy(getColor(c.colorSeal));
     u.uColorFilm.value.copy(getColor(c.colorFilm));
@@ -534,7 +534,7 @@ export function createSigilBrandMaterial() {
     u.uSpinB.value = s.spinB;
     u.uSeed.value = s.seed;
     u.uLineWidth.value = c.sealLineWidth;
-    u.uGlow.value = c.brandGlow * g.glow;
+    u.uGlow.value = c.brandGlow * 0.58 * g.glow;
     u.uOpacity.value = g.opacity;
     u.uColorHot.value.copy(getColor(c.colorHot));
     u.uColorBrand.value.copy(getColor(c.colorBrand));

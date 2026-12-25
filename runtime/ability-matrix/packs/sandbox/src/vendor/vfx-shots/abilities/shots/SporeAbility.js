@@ -1662,8 +1662,8 @@ export class SporeAbility extends ShotAbility {
       this.cloudMesh.visible = true;
       const cu = this.cloudMat.uniforms;
       cu.uCloudAge.value = t - T_CLOUDS_START;
-      cu.uScaleMult.value = cfg.cloudScale;
-      cu.uOpacity.value = lingerFade * gOp;
+      cu.uScaleMult.value = cfg.cloudScale * 0.81;
+      cu.uOpacity.value = lingerFade * gOp * (1.0 - 0.56 * smoothstep(0.3, 1.3, t - T_CLOUDS_START));
       cu.uIntensity.value = cfg.cloudIntensity;
       cu.uColorCyan.value.copy(getColor(cfg.colorCyanCloud));
       cu.uColorPink.value.copy(getColor(cfg.colorPinkCloud));

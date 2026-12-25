@@ -230,8 +230,8 @@ export default {
     bladeCutReach: 1.45, // half-width of the swing across the line, × sweep
     bladeCutFrom: 0.72, // share of the travel at which the swing across begins
     bladeCutYaw: 0.3, // radians the blade turns through the swing
-    bladeEmbed: 0.2, // metres the tip bites into the floor after the cut
-    bladeEmbedTilt: 0.8, // radians it leans over once it has bitten
+    bladeEmbed: 0.06, // metres the tip bites into the floor after the cut
+    bladeEmbedTilt: 0.34, // radians it leans over once it has bitten
     bladeOvershoot: 0.18, // the swing's carry past its end, × the reach
     bladeDrag: 0.8, // metres it keeps ploughing sideways through the floor after it bites
     bladeDragTime: 1.5, // seconds that plough takes
@@ -244,7 +244,7 @@ export default {
     bladeSeamGlow: 0.14, // the engraved filigree
     bladeRimGlow: 1.1, // a cold steel limb that lifts the edge off the night floor
     colorBladeRim: '#9db3d4', // the limb colour
-    bladeLandScale: 1.55, // size once it bites, × full
+    bladeLandScale: 1.04, // size once it bites, × full
     bladeRough: 0.34,
     bladeMetal: 0.4,
     bladeOpacity: 1, // 0 hides the blade
@@ -266,7 +266,7 @@ export default {
 
     /* --- 15 · the cut --- */
     cutWidth: 5, // width of the slash on the floor, metres
-    cutLength: 1.15, // length of the slash, × the swing
+    cutLength: 1.28, // length of the slash, × the swing
     cutOpacity: 0.95,
     cutGlow: 2.2, // the hot seam
     cutShear: 1, // shear marks along it
