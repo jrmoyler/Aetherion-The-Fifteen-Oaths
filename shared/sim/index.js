@@ -34,6 +34,7 @@ import {
 } from './social.js';
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
+import { SYSTEMS, each, first, messageHandler } from './systems.js';
 import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
 
 const DAY_SECONDS = 2400; // one in-game day = 40 real minutes
@@ -107,6 +108,7 @@ class Sim {
     initEvents(this, opts);
     initSocial(this);
     initRifts(this, opts);
+    each('init', this, opts);
     this.botInvited = (b, inv) => botInvited(this, b, inv);
     this.botTrade = (b, tr, state) => botTrade(this, b, tr, state);
     this.botWhispered = (b, from, text) => botWhispered(this, b, from, text);
@@ -247,6 +249,7 @@ class Sim {
     if (this.allowSpawn && hello.spawn && isNum(hello.spawn.x) && isNum(hello.spawn.z) && Math.abs(hello.spawn.x) < WORLD_HALF && Math.abs(hello.spawn.z) < WORLD_HALF) {
       p.x = hello.spawn.x; p.z = hello.spawn.z; p.y = this.groundY(p.x, p.z);
     }
+    if (!p.bot) each('join', this, p, saved);
     computeStats(p);
     p.hp = saved?.hp > 0 ? Math.min(saved.hp, p.mhp) : p.mhp;
     p.mp = saved?.mp > 0 ? Math.min(saved.mp, p.mmp) : p.mmp;
@@ -284,6 +287,7 @@ class Sim {
         storySites: this.storyEncounters.map(({ storyEncounter, x, z }) => ({ kind: storyEncounter, x: q2(x), z: q2(z) })),
         warZones: WAR_ZONES,
         rifts: listRifts(this),
+        ...Object.assign({}, ...SYSTEMS.map((s) => s.world?.(this))),
         social: { partyMax: PARTY_MAX, tradeMaxItems: TRADE_MAX_ITEMS, tradeRange: TRADE_RANGE, duelRing: DUEL_RING, pvpDamageMul: PVP_DAMAGE_MUL, pvpToggleCdMs: PVP_TOGGLE_CD_MS, safeRadius: SAFE_RADIUS },
       },
     };
@@ -311,6 +315,11 @@ class Sim {
     if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
     const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}`;
     if (!partial || p.sentMastery !== mSig) { y.mastery = masteryView(p.mastery); y.riftClears = p.riftClears; p.sentMastery = mSig; }
+    if (!p.bot) for (const s of SYSTEMS) {
+      if (!s.view) continue;
+      const sig = s.sig?.(p) ?? null, sent = (p.sentSystems ??= {});
+      if (!partial || sig === null || sent[s.id] !== sig) { y[s.id] = s.view(p, this); sent[s.id] = sig; }
+    }
     if (partial) y.partial = true;
     return y;
   }
@@ -352,6 +361,7 @@ class Sim {
       quests: [...p.quests.values()], discovered: [...p.discovered], chainStep: p.chainStep, bountiesDone: p.bountiesDone ?? 0, honor: p.honor ?? 0, pvpKills: p.pvpKills ?? 0,
       ...(p.campaignStep != null && { campaignStep: p.campaignStep }),
       ...(p.wardDecision && { wardDecision: p.wardDecision }),
+      ...Object.fromEntries(SYSTEMS.filter((s) => s.save && p[s.id] !== undefined).map((s) => [s.id, s.save(p)])),
       pos: p.alive ? { x: q2(p.x), y: q2(p.y), z: q2(p.z) } : null, savedAt: this.serverTime(),
     };
   }
@@ -367,6 +377,7 @@ class Sim {
     if (!p) return null;
     removeSocial(this, p);
     riftPlayerLeft(this, p);
+    if (!p.bot) each('leave', this, p);
     const data = p.bot ? null : this.serialize(p);
     this.persist(p);
     for (const pet of p.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
@@ -422,7 +433,11 @@ class Sim {
       case 'mastery': return this.onMastery(p, msg);
       case 'hello': return;
       case 'ping': this.send(p, { t: 'pong', c: isNum(msg.c) ? msg.c : 0, s: this.serverTime() }); return;
-      default: this.send(p, { t: 'error', msg: `unknown message type` });
+      default: {
+        const run = p.bot ? null : messageHandler(msg.t);
+        if (run) return run(this, p, msg);
+        this.send(p, { t: 'error', msg: `unknown message type` });
+      }
     }
   }
 
@@ -547,6 +562,18 @@ class Sim {
     this.persist(p);
   }
 
+  /**
+   * Record a consequential act. deed = {kind, oath, x, z, weight?, detail?}; `oath` is the realm affected.
+   * Systems decide what it means (standing, story, prices). Kinds are listed in docs/upgrades/OPEN_WORLD.md.
+   */
+  deed(p, deed) {
+    if (!p || p.bot || p.k !== 'p') return;
+    each('deed', this, p, { x: p.x, z: p.z, weight: 1, ...deed, oath: deed.oath ?? this.regionOf(deed.x ?? p.x, deed.z ?? p.z) });
+  }
+
+  /** Resend an entity in full to everyone who already knows it (after changing e.pub). */
+  republish(e) { for (const st of e._ph ?? []) if (st) st.ver++; for (const p of this.players.values()) p.known?.delete(e); }
+
   castFor(p, msg) {
     const slot = msg.slot | 0;
     if (slot < 0 || slot > 5) return;
@@ -584,6 +611,7 @@ class Sim {
       this.ev({ type: 'cast', src: p.id, ability: ab.id, slot, aim: aim ?? { x: p.x + Math.sin(p.ry) * 5, y: p.y, z: p.z + Math.cos(p.ry) * 5 }, dir: dir ?? { x: Math.sin(p.ry), z: Math.cos(p.ry) }, target: target?.id ?? null, castTime: q2(castTime), element: ab.element ?? null, shape: ab.shape, radius: ab.radius ?? null }, p.x, p.z);
     } else {
       const r = resolveAbility(this, p, ab, slot, aim, dir, target);
+      if (!p.bot) each('cast', this, p, ab, slot, r.aim);
       p.anim = 'attack';
       this.ev({ type: 'cast', src: p.id, ability: ab.id, slot, aim: { x: q2(r.aim.x), y: q2(r.aim.y), z: q2(r.aim.z) }, dir: { x: q2(r.dir.x), z: q2(r.dir.z) }, target: target?.id ?? null, castTime: 0, element: ab.element ?? null, shape: ab.shape, radius: ab.radius ?? null, speed: ab.speed ?? (ab.shape === 'projectile' ? 34 : null) }, p.x, p.z);
     }
@@ -594,6 +622,7 @@ class Sim {
     const c = p.casting; p.casting = null;
     const target = c.target ? this.ents.get(c.target) : null;
     const r = resolveAbility(this, p, c.ab, c.slot, c.aim, c.dir, target && target.alive ? target : null);
+    if (!p.bot) each('cast', this, p, c.ab, c.slot, r.aim);
     p.anim = 'attack';
     // release event (castTime 0) so clients can fire the effect
     this.ev({ type: 'cast', src: p.id, ability: c.ab.id, slot: c.slot, aim: { x: q2(r.aim.x), y: q2(r.aim.y), z: q2(r.aim.z) }, dir: { x: q2(r.dir.x), z: q2(r.dir.z) }, target: c.target, castTime: 0, release: true, element: c.ab.element ?? null, shape: c.ab.shape, radius: c.ab.radius ?? null, speed: c.ab.speed ?? null }, p.x, p.z);
@@ -653,7 +682,8 @@ class Sim {
       }
       if (needs && !rest) return this.sysTo(p, `Usage: /${cmd} <name>`);
       return handleSocial(this, p, { t: kind, op, target: rest || undefined });
-    } else this.sysTo(p, 'Commands: /who /where /stuck /events /invite /leave /kick /lead /disband /duel /forfeit /trade /pvp /p /w');
+    } else if (this.allowSpawn && first('command', this, p, cmd, text.slice(cmd.length + 2).trim())) return;
+    else this.sysTo(p, 'Commands: /who /where /stuck /events /invite /leave /kick /lead /disband /duel /forfeit /trade /pvp /p /w');
   }
 
   nearNpc(p, id) {
@@ -676,13 +706,14 @@ class Sim {
       }
       return;
     }
+    if (first('interact', this, p, id)) return;
     const n = this.nearNpc(p, id);
     if (!n) return this.sysTo(p, 'Too far away.');
     if (!this.storyDialog(p, n)) this.dialog(p, n, null);
   }
 
   storyDialog(p, n, option) {
-    const response = onTalk(this, p, n, option);
+    const response = onTalk(this, p, n, option) ?? first('talk', this, p, n, option);
     if (!response) return false;
     const content = typeof response === 'string' ? { text: response, options: [{ id: 'bye', label: 'Continue' }] } : response;
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, ...content });
@@ -714,6 +745,9 @@ class Sim {
         break;
       }
     }
+    const refusal = first('service', this, p, n);
+    if (refusal) { if (!result) text = refusal; options.length = 0; }
+    for (const s of SYSTEMS) options.push(...(s.options?.(this, p, n) ?? []));
     options.push({ id: 'bye', label: 'Farewell' });
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, text, options });
   }
@@ -730,6 +764,11 @@ class Sim {
     }
     const o = OATH_BY_ID[n.oath];
     let r = null;
+    if (opt !== 'bye') {
+      r = first('choose', this, p, n, opt);
+      if (r) { p.youDirty = true; p.saveDirty = true; if (typeof r === 'string') this.dialog(p, n, r); return; }
+      if (first('service', this, p, n)) return this.dialog(p, n, null);
+    }
     switch (opt) {
       case 'bye': return;
       case 'lore': r = `"${o.name} keeps the ${o.elementLabel.toLowerCase()} covenant. ${o.architecture}. We build with ${o.materials.join(', ')} - and we answer for what we build."`; break;
@@ -971,6 +1010,7 @@ class Sim {
       this.evTo(p, { type: 'loot', id: p.id, src: dst.id, gold: loot.gold, items: got.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
       if (dst.role === 'boss' && !p.bot) this.system(`${p.name} helped defeat ${dst.name}!`, dst.x, dst.z, 600);
       onKill(this, p, dst);
+      if (!p.bot) each('kill', this, p, dst);
       p.youDirty = true; p.saveDirty = true;
     }
     // One reward per complete camp cycle. Any respawn re-arms the objective.
@@ -1035,6 +1075,7 @@ class Sim {
     if (e.k !== 'p') f.role = e.role;
     if (e.element && e.k === 'm') f.el = e.element;
     if (e.own) f.own = e.own;
+    if (e.pub) Object.assign(f, e.pub);
     if (e.def?.scale || e.worldBoss) f.scale = (e.def?.scale ?? 1) * (e.worldBoss ? 1.6 : 1);
     if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; }
     st.full = f; st.fullVer = st.ver;
@@ -1136,6 +1177,7 @@ class Sim {
     tickEvents(this);
     tickRifts(this);
     tickSocial(this);
+    each('tick', this, dt);
     if (this.t >= this.nextBotCheck) this.balanceBots();
 
     // snapshots: players are split into phases so each gets SNAP_HZ while load is spread over ticks

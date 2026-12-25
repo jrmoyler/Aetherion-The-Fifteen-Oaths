@@ -140,9 +140,10 @@ async function startClient() {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
-  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }] = await Promise.all([
+  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
     import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
+    import('./three/openworld.js'),
   ]);
   ctx.world = await initWorld(ctx);
   const atmosphere = initAtmosphere(ctx);
@@ -170,6 +171,7 @@ async function startClient() {
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
   const disposeOathlight = initOathlight(ctx);
+  ctx.openworld = initOpenWorld(ctx);
   ctx.citizens = initCitizens(ctx);
   ctx.aquatic = initAquatic(ctx);
   ctx.elementalWeather = initElementalWeather(ctx);
@@ -201,7 +203,7 @@ async function startClient() {
   syncPause();
   ctx.dispose = () => {
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
-    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose();
+    ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     document.removeEventListener('visibilitychange', onVisibility);
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();

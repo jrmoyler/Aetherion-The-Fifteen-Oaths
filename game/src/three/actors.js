@@ -315,6 +315,7 @@ function createActors(ctx) {
         if (e.anim === 'dead' || (e.hp != null && e.hp <= 0)) setAlive(player, false); else if (e.hp > 0) setAlive(player, true);
         continue;
       }
+      if (e.k === 'o') continue; // world objects (nodes, camps, foundries) belong to three/openworld.js
       let a = entities.get(e.id);
       if (!a) a = spawn(e);
       a.lastSeen = now;
