@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Load test: N headless WebSocket clients that join, walk out of their sanctuaries into the wilds
 // (12 Hz moves at legal speed) and cast abilities, for D seconds. Reports server tick time (sim and
-// total incl. encoding/sending) p50/p99 from /stats and bandwidth per client.
+// total incl. encoding/sending) p50/p99 from /stats and bandwidth per client. Everyone shares the open
+// world with its player cap lifted: a stress case far beyond the 8 a world normally holds.
 //
 //   node loadtest.mjs [--clients 300] [--duration 60] [--url ws://host:port/ws] [--ramp 10]
 // Without --url it boots `node index.js` on a free port (BOTS=0 unless --bots N) and stops it afterwards.
@@ -27,7 +28,7 @@ async function freePort() {
 if (!url) {
   const port = await freePort();
   child = spawn(process.execPath, [path.join(HERE, 'index.js')], {
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', BOTS: String(args.bots ?? 0), MAX_PLAYERS: String(N + 50), DATA_DIR: args.data ?? path.join(HERE, 'data-loadtest') },
+    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', BOTS: String(args.bots ?? 0), MAX_PLAYERS: String(N + 50), WORLD_PLAYERS: String(N + 50), DATA_DIR: args.data ?? path.join(HERE, 'data-loadtest') },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((resolve, reject) => {

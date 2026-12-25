@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Entry point: `npm start` (PORT, HOST, BOTS, MAX_PLAYERS, DATA_DIR, STATIC_DIR, WORLD_SEED env vars).
+// Entry point: `npm start` (PORT, HOST, WORLD_PLAYERS, MAX_WORLDS, BOTS, DATA_DIR, STATIC_DIR... see README.md).
 import { startServer } from './app.js';
 
 const srv = await startServer();

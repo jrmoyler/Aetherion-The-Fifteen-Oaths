@@ -1,7 +1,7 @@
 // Sim tests for the social systems: parties (XP split, quest credit, kick/leave/lead, cap, timeout),
 // duels (countdown, ring forfeit, 1-HP end), PvP rules (flag + cooldown, safe zone, party immunity,
 // war zones, damage multiplier, CC diminishing returns, honor) and trading (lock/confirm, change
-// unlocks, anti-dupe re-validation, distance cancel), plus AI adventurers answering invitations.
+// unlocks, anti-dupe re-validation, distance cancel), plus AI wanderers answering invitations.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../../shared/sim/index.js';
@@ -442,13 +442,13 @@ test('trade: bag space is re-checked at commit', () => {
   assert.equal(evs(out, 'trade', 'a').pop().reason, 'full');
 });
 
-// ------------------------------------------------------------------------------------------ AI adventurers + protocol
-test('AI adventurers answer party invites, duel, trade and follow their leader', () => {
+// ------------------------------------------------------------------------------------------ AI wanderers + protocol
+test('AI wanderers answer party invites, duel, trade and follow their leader', () => {
   const sim = mkSim({ botSocial: { party: 1, duel: 1, trade: 1 } }); const S = sim._S;
   const p = join(sim, 'c1', 'Human');
   const sp = wildSpot(S); put(S, p, sp.x, sp.z);
   spawnBot(S, 'oath-09');
-  S.nextBotCheck = Infinity; // keep the adventurer (bots:0 would retire it)
+  S.nextBotCheck = Infinity; // keep the wanderer (bots:0 would retire it)
   const bot = [...S.players.values()].find((q) => q.bot);
   put(S, bot, p.x + 4, p.z); bot.hp = bot.mhp; bot.combatUntil = 0;
   bot.inventory.push(makeConsumable(S.rng, 'ether', 1));
@@ -459,7 +459,7 @@ test('AI adventurers answer party invites, duel, trade and follow their leader',
   put(S, p, p.x + 30, p.z);
   const gap = Math.hypot(bot.x - p.x, bot.z - p.z);
   run(sim, 3);
-  // Closing speed, not a fixed distance: which discipline the adventurer rolls changes its pace.
+  // Closing speed, not a fixed distance: which discipline the wanderer rolls changes its pace.
   assert.ok(Math.hypot(bot.x - p.x, bot.z - p.z) < gap - 8, 'bot follows its party leader');
   // duel: bot accepts, fights after the countdown, the bout ends without a death
   bot.hp = bot.mhp;

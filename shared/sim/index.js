@@ -27,10 +27,11 @@ import { createMob, thinkMob, engage, spawnPet } from './mobs.js';
 import { chainStep, addQuest, questView, restoreCampaignQuest, onKill, onTalk, onDiscover, onShrineInteract, makeBounty } from './quests.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
+import { openingMob, tickEncounters } from './encounters.js';
 import { initEvents, tickEvents, startEvent, activeEvents } from './events.js';
 import {
   initSocial, initPlayerSocial, handleSocial, socialChat, tickSocial, resyncSocial, onDisconnect, removeSocial, updatePvpZone,
-  rewardRecipients, onPvpKill, duelDefeat, isPvp, PARTY_MAX, TRADE_MAX_ITEMS, TRADE_RANGE, DUEL_RING, PVP_DAMAGE_MUL, PVP_TOGGLE_CD_MS,
+  inScope, restoreParty, partyBonds, rewardRecipients, onPvpKill, duelDefeat, isPvp, PARTY_MAX, TRADE_MAX_ITEMS, TRADE_RANGE, DUEL_RING, PVP_DAMAGE_MUL, PVP_TOGGLE_CD_MS,
 } from './social.js';
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
@@ -103,6 +104,8 @@ class Sim {
     if (this.storyEncounters.length) {
       this.camps = this.camps.filter((camp) => !this.storyEncounters.some((site) => Math.hypot(camp.x - site.x, camp.z - site.z) < 48));
     }
+    this.sharedStory = opts.campaign === 'shared'; // co-op: encounters are staged per company (encounters.js)
+    this.staged = [];
     this.lairs = buildLairs(this.seed);
     this.populate();
     initEvents(this, opts);
@@ -156,27 +159,17 @@ class Sim {
       const m = createMob(this, l.boss, l.x, l.z, l.level, { fields: { lair: l } });
       l.mob = m;
     }
-    for (const site of this.storyEncounters) {
-      const champion = site.storyEncounter === 'breach';
-      site.mobs = site.members.map((defId, storyMember) => {
-        const offset = champion ? 0 : (storyMember * 2 - 1) * 4;
-        const extra = { hpMul: champion ? .35 : .56, fields: { camp: site, storyMember, respawnMs: champion ? 32000 : 24000 } };
-        if (champion) {
-          extra.name = 'Fracture-Touched Sentinel';
-          extra.fields.armor = 5;
-        }
-        return createMob(this, defId, site.x + site.direction.x * offset, site.z + site.direction.z * offset, site.level, extra);
-      });
-    }
+    for (const site of this.storyEncounters) site.mobs = this.sharedStory ? [] : site.members.map((_, i) => openingMob(this, site, i));
   }
 
   // ---------- messaging ----------
-  ev(e, x, z, global = false) { this.evq.push({ e, x, z, global }); }
+  ev(e, x, z, global = false) { this.evq.push({ e, x, z, global, scope: this.sharedStory ? this.scopeOf(e) : null }); }
+  scopeOf(e) { for (const id of [e.src, e.dst, e.id]) { const s = id && this.ents.get(id)?.scope; if (s) return s; } return null; }
   evTo(p, e) { if (!p.bot) this.out.push({ to: p.id, msg: { t: 'ev', e } }); }
   send(p, msg) { if (!p.bot) this.out.push({ to: p.id, msg }); }
-  system(text, x, z, r) {
+  system(text, x, z, r, scope = null) {
     if (x == null) this.ev({ type: 'system', text }, 0, 0, true);
-    else this.pgrid.forEachNear(x, z, r ?? INTEREST_RADIUS, (p) => this.evTo(p, { type: 'system', text }));
+    else this.pgrid.forEachNear(x, z, r ?? INTEREST_RADIUS, (p) => { if (!scope || inScope(scope, p)) this.evTo(p, { type: 'system', text }); });
   }
   sysTo(p, text) { this.evTo(p, { type: 'system', text }); }
 
@@ -186,7 +179,7 @@ class Sim {
       const msg = { t: 'ev', e: it.e };
       if (it.global) { out.push({ to: '*', msg }); continue; }
       this.pgrid.forEachNear(it.x, it.z, INTEREST_RADIUS, (p) => {
-        if (p.bot) return;
+        if (p.bot || (it.scope && !inScope(it.scope, p))) return;
         const dx = p.x - it.x, dz = p.z - it.z;
         if (dx * dx + dz * dz <= R2) out.push({ to: p.id, msg });
       });
@@ -265,6 +258,7 @@ class Sim {
         if (st && !p.quests.has(st.id)) p.quests.set(st.id, { ...st, progress: 0, done: false });
       }
       if (this.botTarget > 0) this.nextBotCheck = 0;
+      restoreParty(this, p);
       this.persist(p);
     }
     return this.welcome(p);
@@ -655,7 +649,7 @@ class Sim {
     const [cmd] = text.slice(1).split(' ');
     if (cmd === 'who') {
       const humans = [...this.players.values()].filter((q) => !q.bot).length;
-      this.sysTo(p, `${humans} Oathbound online, ${this.players.size - humans} adventurers abroad.`);
+      this.sysTo(p, `${humans} Oathbound in this world, ${this.players.size - humans} wanderers on the roads.`);
     } else if (cmd === 'where') {
       const o = OATH_BY_ID[this.regionOf(p.x, p.z)];
       const s = this.sanctuaries[o.index - 1];
@@ -947,6 +941,7 @@ class Sim {
   }
 
   resolveStorySite(oath, kind) {
+    if (this.sharedStory) return; // one player's progress never closes a road for the others
     const site = this.storyEncounters.find((entry) => entry.oath === oath && entry.storyEncounter === kind);
     if (!site || site.resolved) return;
     site.resolved = true;
@@ -1013,7 +1008,7 @@ class Sim {
       p.gold += loot.gold;
       const got = loot.items.filter((it) => addItem(p, it));
       this.evTo(p, { type: 'loot', id: p.id, src: dst.id, gold: loot.gold, items: got.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
-      if (dst.role === 'boss' && !p.bot) this.system(`${p.name} helped defeat ${dst.name}!`, dst.x, dst.z, 600);
+      if (dst.role === 'boss' && !p.bot) this.system(`${p.name} helped defeat ${dst.name}!`, dst.x, dst.z, 600, dst.scope);
       onKill(this, p, dst);
       if (!p.bot) each('kill', this, p, dst);
       p.youDirty = true; p.saveDirty = true;
@@ -1114,7 +1109,7 @@ class Sim {
         for (let i = 0, n = arr.length; i < n; i++) {
           const e = arr[i];
           const dx = e.x - px, dz = e.z - pz;
-          if (dx * dx + dz * dz > R2) continue;
+          if (dx * dx + dz * dz > R2 || (e.scope !== undefined && !inScope(e.scope, p))) continue;
           e._mark = mark;
           const st = this.prep(e, ph);
           const kv = known.get(e);
@@ -1182,6 +1177,7 @@ class Sim {
     tickEvents(this);
     tickRifts(this);
     tickSocial(this);
+    tickEncounters(this);
     each('tick', this, dt);
     if (this.t >= this.nextBotCheck) this.balanceBots();
 
@@ -1249,6 +1245,8 @@ export function createSim(opts = {}) {
     saveAll: () => { for (const p of S.players.values()) S.persist(p); },
     setBots: (n) => { S.botTarget = Math.max(0, n | 0); S.nextBotCheck = 0; },
     startEvent: (kind, region) => startEvent(S, kind, region),
+    bonds: () => partyBonds(S),
+    timeOfDay: () => S.timeOfDay(),
     serverTime: () => S.serverTime(),
     _S: S, // internals for tests / debugging
   };
