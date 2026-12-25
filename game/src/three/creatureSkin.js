@@ -107,7 +107,7 @@ const VERTEX_FLOW = /* glsl */`
 }
 `;
 const FRAGMENT_PARS = /* glsl */`
-uniform vec4 crBox; uniform float crGrain; uniform float crWet; uniform float crLong; uniform float crSeed;
+uniform vec4 crBox, crNose; uniform float crHound; uniform float crGrain; uniform float crWet; uniform float crLong; uniform float crSeed;
 varying vec3 vCrP; varying vec3 vCrN; varying vec3 vCrF;
 ${NOISE}${FLOW}`;
 
@@ -116,7 +116,7 @@ ${NOISE}${FLOW}`;
 const SURFACE = /* glsl */`
 float crH = 0., crSheen = 0., crClear = 0.;
 {
-  vec3 p = vCrP; vec3 n = normalize(vCrN); float up = n.y;
+  vec3 p = vCrP; vec3 n = normalize(vCrN) * (gl_FrontFacing ? 1. : -1.); float up = n.y;
   float hgt = clamp((p.y - crBox.x) / max(crBox.y - crBox.x, .01), 0., 1.);
   // Stable in bind space and continuous across the primary and secondary slots.
   // Shift the coat and weathering fields per species, reusing their noise samples.
@@ -132,13 +132,16 @@ float crH = 0., crSheen = 0., crClear = 0.;
 #if CR_SURF == 0 || CR_SURF == 1
   // fur / mane: clumped locks running with the coat, fine strands that fade before they alias,
   // dark roots between clumps, a darker spine, a paler belly and darker socks.
-  vec3 F = crFlowAt(p, crBox); F = normalize(F - n * dot(F, n) + 1e-4);
-  vec3 q = p - F * dot(p, F) * crLong;
+  // Projecting absolute positions onto each triangle's tangent causes UV-like
+  // streaks on the muzzle and ears. Comb a continuous volume in bind space.
+  vec3 F = crFlowAt(p, crBox);
+  vec3 q = p - F * dot(p - vec3(0., .34, 0.), F) * crLong;
+  q += vec3(.009*mid,.012*macro,.009*mid);
   float g = crGrain * (CR_SURF == 1 ? .7 : 1.);
   float clump = crNoise(q * 9. * g + 7.) * crLod(p, .1 / g);
   float lock_ = crNoise(q * 23. * g) * crLod(p, .045 / g);
-  float strand = crNoise(q * 80. * g) * crLod(p, .014 / g);
-  float body = (.8 + .2 * clump + .12 * lock_ + .06 * strand);
+  float strand = crNoise(q * 148. * g) * crLod(q, .008 / g);
+  float body = (.8 + .2 * clump + .12 * lock_ + .16 * strand);
   float belly = (1. - smoothstep(-.75, .15, up)) * (1. - smoothstep(.35, .8, hgt));
   float spine = smoothstep(.55, .98, up);
   body *= mix(1., 1.42, belly) * mix(1., .78, spine) * (1. + .2 * macro);
@@ -148,9 +151,22 @@ float crH = 0., crSheen = 0., crClear = 0.;
   // grizzled guard-hair tips: paler, warmer where locks lift, so even near-black coats show their lay
   float tip = smoothstep(.15, .85, clump * .5 + .5 + lock_ * .25 + strand * .2) * (1. - belly * .6);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.9, 1.75, 1.5) + vec3(.022, .019, .015), tip * .5);
-  roughnessFactor = clamp(.74 + .14 * (.5 - clump * .5) + .06 * strand, .6, .95);
+  roughnessFactor = clamp(.74 + .14 * (.5 - clump * .5) + .16 * strand, .6, .95);
   metalnessFactor = 0.;
-  crH = clump * .6 + lock_ * .3;
+  crH = clump * .6 + lock_ * .3 + strand * .18;
+  #if CR_SURF == 0
+    float pad = 1.-smoothstep(.76,1.12,length((p-crNose.xyz)*vec3(.8,1.2,1.))/crNose.w + .08*mid);
+    float pores = crNoise(p*185.) * crLod(p,.007);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.02,.015,.014)*(1.+pores*.45), pad);
+    roughnessFactor = mix(roughnessFactor, .4+.075*pores, pad);
+    crH = mix(crH, pores*.075, pad);
+    // Bare lip, dark gums and the shaded crease behind the canines.
+    float mouth = crHound * smoothstep(.61,.71,p.z) * (1.-smoothstep(.81,.84,p.z));
+    float lip = mouth * (1.-smoothstep(.008,.019,abs(p.y-.857)+.003*mid));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.036,.011,.012)*(1.+.31*pores),lip);
+    roughnessFactor = mix(roughnessFactor,.49,lip);
+    crH *= 1.-lip;
+  #endif
   crSheen = CR_SURF == 1 ? 1.25 : 1.;
 #elif CR_SURF == 2
   // horn, claw, tooth: fibrous keratin with growth rings and a polished wear
@@ -390,6 +406,10 @@ const EMISSIVE = /* glsl */`
 #endif
 `;
 
+// Bind-space centre and radius of the hairless nose pad on the forge rigs.
+const nose = {
+  hound: [0, .888, .845, .032], stag: [0, 1.4, .915, .045], boar: [0, .53, 1.022, .064],
+};
 const installed = new WeakSet();
 
 /**
@@ -407,7 +427,10 @@ export function withCreatureSkin(material, surface, { grain = 1, box = [0, 1], l
   // Keep material-dependent values out of the shader source. A stag and a
   // hound must share the fur program without inheriting the first coat length.
   const uniforms = { crSeed: { value: (hash >>> 0) / 4294967296 }, crLong: { value: long },
-    crWet: optsWet, crBox: { value: new Vector4(box[0], box[1], 0, 0) }, crGrain: { value: grain } };
+    crWet: optsWet,
+    crHound: { value: creature?.archetype === 'hound' ? 1 : 0 },
+    crNose: { value: new Vector4(...(nose[creature?.archetype] ?? [0,0,0,.001])) },
+    crBox: { value: new Vector4(box[0], box[1], 0, 0) }, crGrain: { value: grain } };
   const prev = material.onBeforeCompile, key = material.customProgramCacheKey?.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     prev?.call(material, shader, renderer);

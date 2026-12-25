@@ -52,16 +52,18 @@ export function finishSkin(material, quality = 'high') {
 export function finishEye(material, quality = 'high') {
   const t = tierOf(quality);
   if (!t.clearcoat && 'clearcoat' in material) material.clearcoat = 0;
-  patch(material, 'eye-wet', null, [
+  patch(material, 'eye-wet-2', null, [
     ['#include <lights_fragment_end>', `{
       vec3 ev = normalize(vViewPosition), en = normalize(vNormal);
       vec3 rr = reflect(-ev, en);
-      // a key beside the camera, as a studio or the sky puts in every eye: a small disc with a crisp edge, not a
-      // soft blob, under a faint halo, held below white so it never blooms into a smear
-      float ca = dot(rr, normalize(vec3(-.3, .06, .95)));
-      float catchL = smoothstep(.962, .975, ca) * .9 + pow(max(ca, 0.), 120.) * .08;
+      // A narrow, pixel-filtered catchlight. Reduce its energy as the
+      // cornea shrinks so the pupil does not flash white at a distance.
+      float ca = dot(rr, normalize(vec3(-.3, .115, .95)));
+      float width = clamp(fwidth(ca), .002, .15);
+      float catchL = smoothstep(.994 - width, .994 + width, ca)
+                     * (.68 * min(1., .012 / width));
       float film = pow(1. - clamp(dot(en, ev), 0., 1.), 4.);
-      reflectedLight.directSpecular += vec3(1., .98, .95) * catchL + vec3(.012, .013, .015) * film;
+      reflectedLight.directSpecular += (vec3(.74, .72, .67) + cmRimColor * .2) * catchL + vec3(.012, .013, .015) * film;
     }`],
   ]);
   return withRim(material);

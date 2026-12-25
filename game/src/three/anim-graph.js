@@ -335,6 +335,7 @@ export class AnimGraph {
         guard: gait * (this.locoW.idle_combat ?? 0) * (1 - this.turnW), clock: this.idleT,
         ground: this.ground, baseY: this.baseY ?? this.root.parent?.getWorldPosition?.(_tmp).y ?? 0, near: this.near,
       });
+      this.poseFace?.(dt, this);
       this.poseHands?.(dt, top && !top.ending ? top.name : this.dominantBase(want));
     }
   }
@@ -388,6 +389,7 @@ export function installAnimGraph(body, gltf, opts = {}) {
   const old = body.animator;
   const graph = new AnimGraph(body.root, gltf, { ...opts, height: body.height });
   if (old) {
+    if (old.poseFace) graph.poseFace = old.poseFace;
     if (old.poseHands) graph.poseHands = old.poseHands;
     if (old.setHandsFree) graph.setHandsFree = old.setHandsFree;
     // The replaced animator's idle must not keep a binding on the skeleton.

@@ -27,7 +27,7 @@ try{
     const camera=new T.OrthographicCamera(-.525,.525,.65625,-.65625,.1,5);
     camera.position.z=2;
     window.rig=async (resident,hero,compact=false)=>{
-      const {fitHeroSurfaces}=await import('/src/three/character/heroSurfaces.js');
+      const {dressCharacter}=await import('/src/three/character/dress.js');
       const {loadModel,BodyFactory}=await import('/src/three/models.js');
       const {dressDenizen}=await import('/src/three/denizens.js');
       const {installAnimGraph}=await import('/src/three/anim-graph.js');
@@ -38,14 +38,17 @@ try{
       const base=await loadModel('/assets/'+path+'.glb');
       const body=window.body=new BodyFactory().createGltf(base,desc,stage);
       if(hero){
-        fitHeroSurfaces(body,'/assets/'+path+'.glb',{value:.6},true,compact);
+        dressCharacter(body,'/assets/'+path+'.glb',{wet:{value:.6},compact});
         if(!await body.surfaceReady)throw Error('Missing material for '+hero);
       }else dressDenizen(body,desc,await loadModel('/assets/denizens.glb'),{value:.6});
+      if(resident)dressCharacter(body,'/assets/'+path+'.glb',{resident,compact});
       installAnimGraph(body,base,{kind:desc.kind,role:desc.role,quality:'high',ground:()=>0});
       for(let i=0;i<24;i++){
         body.animator.update(1/60);
+        body.garments?.update(1/60,{gust:1},false);
         body.moveRegalia?.(1/60,{gust:1},false);
       }
+      if((hero||resident)&&!body.garments.stats.steps)throw Error('Cloth missing for '+path);
       const h=body.height;
       camera.zoom=1.12/h;
       camera.far=20;

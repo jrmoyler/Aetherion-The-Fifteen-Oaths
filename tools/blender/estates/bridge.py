@@ -35,11 +35,19 @@ async def bake_hero_surfaces() -> str:
     return await _blender(HERE.parent / "heroes" / "bake_surfaces.py")
 
 
+@mcp.tool()
+async def bake_herds() -> str:
+    """Sculpt the original pasture, tundra and plains herds for the Three.js renderer."""
+    return await _blender(HERE.parent / "herds" / "bake.py")
+
+
 async def client(place, mode=None):
     params = StdioServerParameters(command=sys.executable, args=[str(__file__)], env={'BLENDER': os.environ.get('BLENDER', 'blender')})
     async with stdio_client(params) as streams, ClientSession(*streams) as session:
         print((await session.initialize()).serverInfo, flush=True)
-        if place == "heroes" and mode is None:
+        if place == "herds" and mode is None:
+            result = await session.call_tool("bake_herds", {})
+        elif place == "heroes" and mode is None:
             result = await session.call_tool("bake_hero_surfaces", {})
         else:
             result = await session.call_tool("build_estate", {"place": place, "mode": mode})

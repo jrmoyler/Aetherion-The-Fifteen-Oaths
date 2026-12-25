@@ -86,6 +86,11 @@ try {
         data.pixels[action] = changed;
         if (changed > 4) data.images[action] = c.canvas.toDataURL('image/jpeg', .95);
       }
+      const cloth = c.actors.player.body?.garments?.stats;
+      if (cloth) {
+        data.clothSteps = Math.max(data.clothSteps ?? 0, cloth.steps);
+        data.clothPanels = cloth.panels.filter(Boolean).length;
+      }
       data.frames++;
       data.minLit = Math.min(lit / (w*h), data.minLit);
       data.travel = Math.max(data.travel, start.distanceTo(c.actors.player.position));
@@ -200,6 +205,7 @@ try {
   });
   console.log(report);
   assert.ok(report.minLit > .25 && report.travel > 1);
+  assert.ok(report.clothSteps > 0 && report.clothPanels >= 4, 'running player lacks moving sleeves, trunk or lower cloth');
   if (interrupted) assert.ok(report.pause && report.restored === 1);
   assert.deepEqual(report.errors, []);
   assert.deepEqual(errors, []);

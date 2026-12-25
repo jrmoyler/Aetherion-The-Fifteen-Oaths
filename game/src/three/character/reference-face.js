@@ -48,9 +48,7 @@ const portraitSheets = new Set([62,64,66,67,70,72,74,75,76,77,78,79,80,81,82,83,
 // one; 2: down to the mouth too, on a plate whose mouth is off centre.)
 const cleanHalf = { 64: 1, 66: 2, 67: 1, 83: 1, 89: 1 };
 let portraits;
-export function applySheetPortrait(material, sheet, H) {
-  const number = Number(sheet?.replace('reference-', ''));
-  if (!portraitSheets.has(number) || typeof document === 'undefined') return material;
+export function portraitAtlas() {
   if (!portraits) {
     const ready = { value: 0 };
     let texture;
@@ -62,6 +60,13 @@ export function applySheetPortrait(material, sheet, H) {
     texture.colorSpace = SRGBColorSpace;
     portraits = { texture, ready, loaded };
   }
+  return portraits;
+}
+
+export function applySheetPortrait(material, sheet, H) {
+  const number = Number(sheet?.replace('reference-', ''));
+  if (!portraitSheets.has(number) || typeof document === 'undefined') return material;
+  portraitAtlas();
   const previous = material.onBeforeCompile;
   const cacheKey = material.customProgramCacheKey.bind(material);
   material.onBeforeCompile = (shader, renderer) => {

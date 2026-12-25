@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { watchDisplay } from '../src/core/displayGuard.js';
+import { watchDisplay, releaseInstanceBindings } from '../src/core/displayGuard.js';
 import { prepareTrial, summarize } from '../src/core/fieldTrial.js';
 import { createHost } from '../src/net/simHost.js';
 
@@ -135,4 +135,33 @@ test('field trial separates cold shader startup and counts subsequent gameplay s
   assert.equal(ctx.trialReport.complete,false);
   assert.equal(ctx.trialReport.casts,0,'presses alone cannot qualify as confirmed casts');
   trial.dispose();
+});
+
+test('lost instance bindings retire before a hidden tree pool grows on the next context', async () => {
+  const { Scene, InstancedMesh, BoxGeometry, MeshBasicMaterial, Matrix4, Color, DataTexture } = await import('three');
+  const scene = new Scene(), tree = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 2);
+  tree.visible = false;
+  scene.add(tree);
+  tree.setMatrixAt(0, new Matrix4().makeTranslation(3, 0, 4));
+  tree.setColorAt(0, new Color('#562f20'));
+  const morph = tree.morphTexture = new DataTexture(new Float32Array([1]),1,1);
+  const old = [], fresh = [];
+  function bind(record) {
+    tree.addEventListener('dispose', function retire() {
+      tree.removeEventListener('dispose', retire);
+      record.push(tree.instanceMatrix.getX(0));
+    });
+  }
+  bind(old);
+  releaseInstanceBindings(scene);
+  assert.equal(old.length,1);
+  assert.equal(tree.morphTexture,morph);
+  assert.equal(tree.instanceMatrix.array[12],3);
+  assert.equal(tree.instanceMatrix.array[14],4);
+  assert.ok(tree.instanceColor.getX(0)>0);
+  assert.equal(tree.parent,scene);
+  bind(fresh);
+  tree.dispose();
+  assert.equal(fresh.length,1);
+  assert.equal(old.length,1);
 });

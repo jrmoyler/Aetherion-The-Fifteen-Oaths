@@ -1,4 +1,4 @@
-import { watchDisplay } from './core/displayGuard.js';
+import { watchDisplay, releaseInstanceBindings } from './core/displayGuard.js';
 import { canvasPixelRatio, createFieldStats, fieldPixelRatio } from './core/fieldStats.js';
 import { initOathlight } from './three/oathlight.js';
 // Three.js client: simulation and UI are independent of the render graph.
@@ -110,6 +110,7 @@ async function startClient() {
       recovery ??= retryNotice('Recovering graphics… If the view stays blank, you can reload.');
       envTarget.dispose();
       postprocessing.contextLost();
+      releaseInstanceBindings(scene);
       invalidateLights();
       bus.emit('render:lost');
     },

@@ -1,6 +1,8 @@
 // Companion masks for the painted, single-texture hero rigs. Keep the GLBs
 // immutable and give every live body its own material and weather response.
 import { DataTexture, TextureLoader } from 'three';
+import { smoothPortrait } from './portraitNormals.js';
+import { fitPortrait } from './portrait.js';
 import { probeRim, withRim } from '../char-material-rim.js';
 
 // Matches the author's dry factor. Binding it up front prevents a second
@@ -78,7 +80,7 @@ export function weatherCloth(m, wet = { value: 0 }, relief = false) {
   m.needsUpdate = true;
 }
 
-// No speculative gallery loads. Phones stream only the player's 512² map.
+// Phones stream only their own 512² mask and, for exposed faces, the shared atlas.
 // Nearby remote heroes opt in after visibility and animation budgets are known.
 export function fitHeroSurfaces(body, url, wet, local, compact, load = path => loader.loadAsync(path)) {
   const match = url.match(/\/characters\/(oath-\d{2}-(?:ninja|sorcerer))\.glb$/);
@@ -86,17 +88,19 @@ export function fitHeroSurfaces(body, url, wet, local, compact, load = path => l
   const mesh = body.meshes.find(m => m.isSkinnedMesh && m.material.name === match[1]);
   const m = mesh?.material;
   if (!m?.map || m.aoMap || m.roughnessMap || m.metalnessMap || m.normalMap) return;
+  mesh.geometry = smoothPortrait(mesh.geometry);
   probeRim(mesh);
   withRim(m);
   weatherCloth(m, wet, !compact);
   if (compact && !local) return;
+  const loadPortrait = fitPortrait(m, match[1], body.animator);
   assign(m, dry);
   m.roughness = m.metalness = 1;
   m.aoMapIntensity = .76;
   const path = url.replace(match[0], '/characters/surfaces/' + match[1] + '.webp');
   body.loadSurface = () => {
     body.loadSurface = null;
-    body.surfaceReady = request(path, m, load);
+    body.surfaceReady = Promise.all([request(path, m, load), loadPortrait?.()]).then(([surface]) => surface);
   };
   if (local) body.loadSurface();
 }

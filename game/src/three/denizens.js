@@ -6,6 +6,7 @@ import { OATH_BY_ID } from '@shared/oaths.js';
 import { applyFinish } from './denizenSurfaces.js';
 import { probeRim, withRim } from './char-material-rim.js';
 import { shapeCreature } from './creatureForm.js';
+import { fitCoat, fitEyes } from './wildlife.js';
 import { bodyBox, grainFor, surfaceFor, withCreatureSkin } from './creatureSkin.js';
 
 const dyes = {
@@ -56,6 +57,7 @@ export function dressDenizen(body, desc, library, wet, compact) {
         m.emissive.copy(light);
         // Leave headroom for highlights on broad, luminous surfaces.
         m.emissiveIntensity = creature.archetype === 'wisp' ? .55 : 1.02;
+        fitEyes(mesh, arch);
       } else if (['body', 'secondary', 'accent'].includes(m.name)) {
         m.color.set(tint[m.name] ?? palette[m.name]);
         // Lift dark coats in linear space, keeping the pigment and highlight range.
@@ -76,8 +78,11 @@ export function dressDenizen(body, desc, library, wet, compact) {
     }
   }
   body.root.updateWorldMatrix(true, true);
-  // Only animated runtime bodies own the cloth solver and its disposable geometry.
-  if (body.animator) regalia(body,desc,creature,palette,wet,compact);
+  // Only animated runtime bodies receive the coat and cloth updates.
+  if (body.animator) {
+    if (creature) fitCoat(body, creature, wet, compact);
+    regalia(body,desc,creature,palette,wet,compact);
+  }
   if (!library || !key) return;
   for (const source of library.scene.children) {
     if (!source.name.startsWith(key + '__')) continue;
@@ -91,6 +96,10 @@ export function dressDenizen(body, desc, library, wet, compact) {
     bind.setPosition(0, 0, 0).invert().decompose(piece.position, piece.quaternion, piece.scale);
     piece.material = source.material.clone();
     if (!creature && joint === 'head' && body.groom?.H) piece.scale.multiplyScalar(body.groom.H / .22);
+    // This court uses a taller authored skull. The standard circlet crossed
+    // its pupils. Raise the three pieces together along the bind-pose up axis.
+    if (joint === 'head' && !body.groom && desc.kind === 'npc' && desc.oath === 'oath-02'
+        && desc.cls === 'sorcerer') piece.translateY(.054 * piece.scale.y);
     // The first Blender slot is cloth on a resident but keratin, carved
     // crystal, or bark on a creature. Keep the accent dye across finishes.
     let surface = finish;

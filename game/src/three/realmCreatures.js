@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { heightAt, SEA_LEVEL, MARSH_LEVEL, WORLD_HALF } from '@shared/terrain.js';
 import { regionAt, OATHS, OATH_BY_ID, SANCTUARY } from '@shared/oaths.js';
 import * as BT from './biome-creatures.generated.js';
+import { animateCaribou, herdShadow, loadHerdDetail, refineHerd } from './herdDetail.js';
 import { paintWildCoats } from './wildCoats.js';
 
 const TAU = Math.PI * 2;
@@ -301,7 +302,7 @@ export function createRealmCreatures(ctx) {
       const out = BT.taigaWildlife({ R: BT.rng(4099), group: new THREE.Group(), meshH: localHeight(caribou), ICE_Y: -1e9 });
       const n = { low: [4, 7], medium: [6, 11], high: [9, 12] }[quality];
       out.cari.length = n[0]; out.ravD.length = n[1]; out.ravM.count = n[1];
-      for (const c of out.cari) { caribou.add(setBase(c.m)); c.m.castShadow = shadows; }
+      for (const c of out.cari) { animateCaribou(c); caribou.add(setBase(c.m)); c.m.castShadow = shadows; }
       mooseFrame.add(setBase(out.moose)); out.moose.castShadow = shadows; ravens.add(out.ravM);
       fitOrbits(out.ravD, [{ spread: 150, radMax: 90, alt: [26, 62] }]);
       const settle = orbitGround(out.ravD, ravens);
@@ -316,6 +317,7 @@ export function createRealmCreatures(ctx) {
           const wx = ahead.x + caribou.position.x, wz = ahead.z + caribou.position.z, home = Math.hypot(m.position.x + 120, m.position.z + 1480);
           if (home > 75 || !landOk(wx, wz, 7)) { const want = Math.atan2(-120 - m.position.x, -1480 - m.position.z); let d = want - m.rotation.y; d -= Math.round(d / TAU) * TAU; m.rotation.y += clamp(d, -1, 1) * dt * .9; }
         }
+        for (const c of out.cari) c.walk(dt * c.sp * (.5 + .5 * Math.sin(time * .3 + c.ph)));
         BT.taigaWildlifeUpdate({ ...out, meshH: localHeight(caribou), dt, t: time });
         for (const c of out.cari) scaleObject(c.m, eC); scaleObject(out.moose, eM); scaleInstances(out.ravM, k);
       }, sleep() { caribou.userData.unseat(); mooseFrame.userData.unseat(); ravens.userData.sited = false; } };
@@ -460,7 +462,7 @@ export function createRealmCreatures(ctx) {
   /** Scenery: never hit by a ray (targeting, picking), never culled away while its instances move. */
   function passive(object) { object.traverse((node) => { node.raycast = () => {}; node.userData.ambientCreature = true; if (node.isInstancedMesh) node.frustumCulled = false; }); }
   function clear(object) {
-    object.traverse((node) => { if (node === object) return; node.geometry?.dispose(); for (const material of [].concat(node.material ?? [])) material.dispose(); if (node.isInstancedMesh) node.dispose(); });
+    object.traverse((node) => { if (node === object) return; node.geometry?.dispose(); node.customDepthMaterial?.dispose(); for (const material of [].concat(node.material ?? [])) material.dispose(); if (node.isInstancedMesh) node.dispose(); });
     object.clear();
   }
 
@@ -468,7 +470,24 @@ export function createRealmCreatures(ctx) {
     if (failed.has(id) || (CREATURE_SETS[id].needsCanvas && typeof document === 'undefined')) return null;
     try {
       const set = builders[id]();
-      set.id = id; set.e = 0; passive(set.group); root.add(set.group); live.set(id, set); return set; }
+      set.id = id; set.e = 0; passive(set.group); root.add(set.group); live.set(id, set);
+      const animals = [];
+      if (id === 'taiga') {
+        animals.push([set.out.moose, 'moose']);
+        for (const c of set.out.cari) animals.push([c.m, 'caribou']);
+      } else if (id === 'savanna' || id === 'villageLivestock') {
+        for (const h of set.out.herds) animals.push([h.mesh, h.kind ?? Object.keys(BT.VIL_BEASTS).find(k => BT.VIL_BEASTS[k] === h.B)]);
+      }
+      if (shadows) for (const [mesh] of animals) herdShadow(mesh);
+      if (animals.length && typeof window !== 'undefined') {
+        loadHerdDetail().then(library => {
+          if (live.get(id) !== set) return;
+          refineHerd(library, animals, ctx.world?.wetness);
+          set.realm = null; // apply this realm's colours to the new vertices on the next visible tick
+        }).catch(error => console.warn('[herds] retaining original detail', error));
+      }
+      return set;
+    }
     catch (error) { failed.add(id); console.warn(`[creatures] ${id} could not be built:`, error); return null; }
   }
 

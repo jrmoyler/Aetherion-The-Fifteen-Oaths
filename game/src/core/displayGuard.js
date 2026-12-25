@@ -54,3 +54,18 @@ export function watchDisplay({canvas, document, window, onSuspend, onResume, onL
     dispose() { for (const off of events.splice(0)) off(); },
   };
 }
+
+// Three registers a renderer-specific dispose listener on each InstancedMesh.
+// After context restoration the same objects are drawn by a new renderer cache.
+// A forest pool growing on the next step can otherwise ask the old cache to
+// delete its VAOs and buffers from the new context (WebKit INVALID_OPERATION).
+// Release bindings during loss. Keep CPU transforms, colours and morph weights
+// so Three uploads the original instances on their next draw.
+export function releaseInstanceBindings(scene) {
+  scene.traverse(object => {
+    if (!object.isInstancedMesh) return;
+    const morph = object.morphTexture;
+    object.dispose();
+    if (morph) object.morphTexture = morph;
+  });
+}

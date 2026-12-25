@@ -167,6 +167,7 @@ export function createModelBody(gltf, parent, combatTiming = false) {
       }
       mixer.update(dt);
       this.poseHands?.(dt, current?.getClip().name);
+      this.poseFace?.(dt, this);
       return true;
     },
   };
@@ -188,6 +189,7 @@ export function createModelBody(gltf, parent, combatTiming = false) {
       }
     },
     dispose() {
+      this.garments?.dispose();
       mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent();
       for (const skeleton of new Set(meshes.map(mesh => mesh.skeleton))) skeleton?.dispose();
       for (const mesh of meshes) for (const material of [mesh.material].flat()) material.dispose();

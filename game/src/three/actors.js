@@ -18,7 +18,7 @@ import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
-import { fitHeroSurfaces } from './character/heroSurfaces.js';
+import { dressCharacter } from './character/dress.js';
 import { residentClass, dressDenizen } from './denizens.js';
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
@@ -36,6 +36,8 @@ function createActors(ctx) {
   const actionTime = () => (ctx.gameplayNow?.() ?? performance.now()) / 1000;
   scene.metadata = { ...(scene.metadata ?? {}), quality: ctx.quality?.name };
   const caps = ACTOR_CAPS[ctx.quality?.name] ?? ACTOR_CAPS.high;
+  const compact = ctx.quality?.handheld || ctx.quality?.name === 'low';
+  const detailLimit = compact ? 2 : ctx.quality?.name === 'ultra' ? 8 : 4;
   const assets = new AssetLibrary(ctx);
   const factory = new BodyFactory(ctx);
   const orbit = new OrbitCamera(ctx);
@@ -180,10 +182,9 @@ function createActors(ctx) {
       const wardrobe = await wardrobeReady;
       if (disposed || actor.disposed || actor.bodyUrl === url) return;
       nb = factory.createGltf(container, desc, actor.root);
-      const compact = ctx.quality?.handheld || ctx.quality?.name === 'low';
       const wet = ctx.world?.wetness ?? { value: 0 };
       if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
-      else if (actor.kind === 'player') fitHeroSurfaces(nb, url, wet, actor.isSelf, compact);
+      if (resident || actor.kind === 'player') dressCharacter(nb, url, { resident, compact, local: !!actor.isSelf, wet });
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
       try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, identity: desc.oath && desc.cls ? `${desc.oath}-${desc.cls}` : desc.role ?? desc.name ?? actor.id, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
@@ -580,7 +581,12 @@ function createActors(ctx) {
       if (a.fade !== (inward ? 1 : 0) && (a.bodyUrl || !inward)) { a.fade = fadeStep(a.fade, inward, dt, wall); a.body?.setFade(a.fade); }
       if (!inward && a.fade <= 0) {
         if (a.fadeDir < 0) { pending.push(a); continue; }
-        if (a.visible) { a.visible = false; a.body?.setVisible(false); }
+        if (a.visible) {
+          a.visible = false;
+          a.body?.setVisible(false);
+          a.body?.garments?.update(0, undefined, true, Infinity);
+          a.body?.updateCoat?.(Infinity, false);
+        }
       }
       if (!a.visible || !a.body) { a.contactShadow.mesh.visible = false; continue; }
       // animation LOD
@@ -590,7 +596,10 @@ function createActors(ctx) {
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
       a.body.animator.update(dt * hs);
-      if (d<22) a.body.moveRegalia?.(dt*hs,ctx.world?.wind,orbit.reducedMotion);
+      const detailed = a.rank < detailLimit;
+      a.body.updateCoat?.(d, detailed);
+      a.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion, detailed ? d : Infinity);
+      if (d < 22) a.body.moveRegalia?.(dt * hs, ctx.world?.wind, orbit.reducedMotion);
       if (d < 45) {
         const m = applyReaction(a, dt, hs);
         if (m !== (a._jxFade ?? 1)) { a._jxFade = m; a.body.setFade(Math.max(0, a.fade) * m); }
@@ -603,6 +612,7 @@ function createActors(ctx) {
       const hs = ctx.juice?.animScale?.(player) ?? 1;
       player.body.animator.interval = 0; feedGraph(player, true);
       player.body.animator.update(dt * hs); if (!player.alive) player.deadT += dt;
+      player.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion);
       applyReaction(player, dt, hs);
       player.contactShadow?.update(shadowGround, shadowWater, now);
       // camera pulled into the body (walls, corners): fade instead of clipping the near plane

@@ -4,7 +4,7 @@
 // lips, mentalis, mandible angle). Eyes are real spheres behind almond lid
 // shells, so the aperture, lid thickness and lash line exist as geometry.
 // Normalised units: chin -.5 .. crown +.5, +Z forward; built at scale H metres.
-import { BufferGeometry, Float32BufferAttribute, SphereGeometry, CylinderGeometry, Vector3, Group, Mesh, Color } from 'three';
+import { BufferGeometry, Float32BufferAttribute, SphereGeometry, CylinderGeometry, Vector2, Vector3, Group, Mesh, Color } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceMaterial, withSurface } from './surface.js';
 import { MeshPhysicalMaterial, DoubleSide, Vector4 } from 'three';
@@ -183,39 +183,40 @@ function displace(geo, fn) {
 const SKIN_GLSL = /* glsl */`
   vec3 q=vCsP/csH0; q-=csO;
   float ax=abs(q.x);
-  float lips=exp(-pow(q.x/.09,4.))*exp(-pow((q.y+.298)/.042,2.))*smoothstep(.2,.36,q.z);
+  float lips=exp(-csP4(q.x/.09))*exp(-csP2((q.y+.298)/.042))*smoothstep(.2,.36,q.z);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.05,.66,.66),lips*csLip);
   roughnessFactor=mix(roughnessFactor,.36,lips*.7);
-  float cheek=exp(-pow((ax-.19)/.08,2.)-pow((q.y+.09)/.08,2.))*smoothstep(.1,.3,q.z);
+  float cheek=exp(-csP2((ax-.19)/.08)-csP2((q.y+.09)/.08))*smoothstep(.1,.3,q.z);
   diffuseColor.rgb*=mix(vec3(1.),vec3(1.04,.93,.92),cheek*.6);
-  float lid=exp(-pow((ax-.148)/.07,2.)-pow((q.y-.04)/.04,2.))*smoothstep(.2,.34,q.z);
+  float lid=exp(-csP2((ax-.148)/.07)-csP2((q.y-.04)/.04))*smoothstep(.2,.34,q.z);
   diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.8,.82),lid*.8);
-  float under=exp(-pow((ax-.15)/.06,2.)-pow((q.y+.06)/.025,2.));
+  float under=exp(-csP2((ax-.15)/.06)-csP2((q.y+.06)/.025));
   diffuseColor.rgb*=1.-under*.1*(.3+csAge);
-  float tzone=exp(-pow(q.x/.05,2.))*smoothstep(-.18,.3,q.y)*smoothstep(.3,.42,q.z);
+  float tzone=exp(-csP2(q.x/.05))*smoothstep(-.18,.3,q.y)*smoothstep(.3,.42,q.z);
   roughnessFactor-=tzone*.12;
-  float stub=csStubble*smoothstep(-.13,-.2,q.y)*smoothstep(.0,.15,q.z)*(1.-lips);
+  float stub=csStubble*(1.-smoothstep(-.2,-.13,q.y))*smoothstep(.0,.15,q.z)*(1.-lips);
   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.6,.62),stub*(.55+.45*csNoise(vCsP*2400.)));
-  float wr=smoothstep(.4,.85,csAge)*smoothstep(.16,.3,q.y)*smoothstep(.42,.3,q.y)*smoothstep(.15,.3,q.z);
+  float wr=smoothstep(.4,.85,csAge)*smoothstep(.16,.3,q.y)*(1.-smoothstep(.3,.42,q.y))*smoothstep(.15,.3,q.z);
   float lines=smoothstep(.6,1.,sin(q.y*120.+csNoise(vCsP*40.)*3.))*smoothstep(-.2,.4,csNoise(vec3(q.x*14.,q.y*3.,5.)));
   csH-=wr*lines*.8; diffuseColor.rgb*=1.-wr*lines*.03;
-  float crow=smoothstep(.4,.85,csAge)*exp(-pow((ax-.29)/.03,2.)-pow((q.y-.0)/.05,2.))*smoothstep(.75,1.,sin(atan(q.y,ax-.22)*28.));
-  float nostril=exp(-pow((ax-.032)/.014,2.)-pow((q.y+.222)/.01,2.));
+  float crow=smoothstep(.4,.85,csAge)*exp(-csP2((ax-.29)/.03)-csP2((q.y-.0)/.05))*smoothstep(.75,1.,sin(atan(q.y,ax-.22)*28.));
+  csH-=crow*.42; diffuseColor.rgb*=1.-crow*.06;
+  float nostril=exp(-csP2((ax-.032)/.014)-csP2((q.y+.222)/.01));
   diffuseColor.rgb*=1.-nostril*.65;
-  float mouth=exp(-pow(q.x/.1,4.))*exp(-pow((q.y+.298)/.006,2.))*smoothstep(.25,.38,q.z);
+  float mouth=exp(-csP4(q.x/.1))*exp(-csP2((q.y+.298)/.006))*smoothstep(.25,.38,q.z);
   diffuseColor.rgb*=1.-mouth*.55;
   // painted brow base under the brow cards
   float bt=clamp((ax-.05)/.21,0.,1.);
   float by=.068+csBrowArch*sin(3.14159*min(1.,bt*1.15))-.012*bt;
-  float brow=smoothstep(.0,.25,bt)*smoothstep(1.05,.85,bt)*exp(-pow((q.y-by)/(.012*(1.-bt*.4)),2.))*smoothstep(.25,.35,q.z);
+  float brow=smoothstep(.0,.25,bt)*(1.-smoothstep(.85,1.05,bt))*exp(-csP2((q.y-by)/(.012*(1.-bt*.4))))*smoothstep(.25,.35,q.z);
   brow*=.55+.45*(csNoise(vec3(q.x*420.,q.y*60.,2.))*.5+.5);
   diffuseColor.rgb=mix(diffuseColor.rgb,csBrow,brow*.75);
   // cavity occlusion: inner canthus, alar crease, mouth corners, under lower lip, ear bowl
-  float cav=exp(-pow((ax-.075)/.02,2.)-pow((q.y-.0)/.02,2.))*.5
-    +exp(-pow((ax-.08)/.012,2.)-pow((q.y+.2)/.025,2.))*.45
-    +exp(-pow((ax-.105)/.012,2.)-pow((q.y+.3)/.012,2.))*.4
-    +exp(-pow(q.x/.06,2.)-pow((q.y+.36)/.012,2.))*.25
-    +smoothstep(.3,.34,ax)*smoothstep(-.06,-.1,q.z)*.3;
+  float cav=exp(-csP2((ax-.075)/.02)-csP2((q.y-.0)/.02))*.5
+    +exp(-csP2((ax-.08)/.012)-csP2((q.y+.2)/.025))*.45
+    +exp(-csP2((ax-.105)/.012)-csP2((q.y+.3)/.012))*.4
+    +exp(-csP2(q.x/.06)-csP2((q.y+.36)/.012))*.25
+    +smoothstep(.3,.34,ax)*(1.-smoothstep(-.1,-.06,q.z))*.3;
   diffuseColor.rgb*=1.-clamp(cav,0.,.6);
 `;
 // Extra painted shading for sheet heroes: the face panel's read at a distance (shadowed sockets, strong brows,
@@ -439,13 +440,17 @@ const EYE_GLSL = /* glsl */`
     float lens=1.-smoothstep(.45,.62,acos(clamp(e.z,-1.,1.))*csEyeK);
     e=normalize(e+(inside-e*dot(inside,e))*.2*lens);
   }
-  float radial=acos(clamp(e.z,-1.,1.))*csEyeK,irisGlow=0.;
+  // Refixation moves the iris beneath the lid. Keep the sclera and
+  // occlusion in the unshifted socket frame, even during a blink.
+  vec3 sight=normalize(e-vec3(csGaze,0.));
+  float radial=acos(clamp(sight.z,-1.,1.))*csEyeK,irisGlow=0.;
   float iris=1.-smoothstep(.49,.55,radial);
   float pupil=1.-smoothstep(.17,.215,radial);
-  float polar=atan(e.y,e.x);
+  float polar=atan(sight.y,sight.x+1.e-7);
   float spokes=sin(35.*polar+3.*sin(9.*polar)+radial*7.);
-  float grain=csNoise(vec3(e.xy*32.,radial*12.));
-  vec3 irisC=(csIris*1.9+vec3(.032,.015,.006))*(.90+.18*spokes+.14*grain);
+  float grain=csNoise(vec3(sight.xy*32.,radial*12.));
+  float fine=1.-smoothstep(.02,.065,fwidth(radial));
+  vec3 irisC=(csIris*1.9+vec3(.032,.015,.006))*(.90+fine*(.18*spokes+.14*grain));
   irisC+=vec3(.027,.014,.005)*(1.-smoothstep(.23,.35,radial));
   irisC*=mix(1.,.21,smoothstep(.40,.53,radial));
   float corners=smoothstep(.43,.82,abs(e.x));
@@ -454,7 +459,7 @@ const EYE_GLSL = /* glsl */`
   sclera*=mix(vec3(1.),vec3(.95,.72,.68),veins*.5);
   // Lid shadow and occlusion: the upper lid and lashes overhang the eye and shade its top third, and the ball
   // darkens into the corners and along the lid rims, so the eye sits in the socket instead of on the face.
-  float ap=abs(e.x)/csEyeA.x, ey=(e.y-csEyeA.z*e.x)/(csEyeA.y*(1.-.35*ap*ap*ap));
+  float ap=abs(e.x)/csEyeA.x, ey=(e.y-csEyeA.z*e.x)/(csEyeA.y*max(.1,1.-.35*ap*ap*ap));
   float rimD=length(vec2(ap,ey));
   float lidShade=(1.-.62*smoothstep(-.35,1.,ey))*(1.-.45*smoothstep(.55,1.05,rimD));
   diffuseColor.rgb=mix(sclera,irisC,iris)*lidShade;
@@ -476,13 +481,24 @@ const EYE_GLSL = /* glsl */`
 `;
 
 /** @param aperture [eye width, opening, tilt * side] over the eyeball radius: where the lids cut the ball (lid shadow) */
-export function eyeMaterial(iris, center, k = 1, aperture = [.86, .23, .1]) {
+export function eyeMaterial(iris, center, k = 1, aperture = [.86, .23, .1], gaze = new Vector2()) {
   const m = new MeshPhysicalMaterial({ color: '#ffffff', roughness: .19, clearcoat: .38, clearcoatRoughness: .12, specularIntensity: .55, ior: 1.376 });
   m.name = 'eye';
   withSurface(m, 'hair', 0, EYE_GLSL);
   const prev = m.onBeforeCompile;
-  m.onBeforeCompile = (shader, r) => { prev(shader, r); shader.uniforms.csIris = { value: new Color(iris) }; shader.uniforms.csEc = { value: center.clone() }; shader.uniforms.csEyeK = { value: k }; shader.uniforms.csEyeA = { value: new Vector3(...aperture) }; shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', 'uniform float csStrength;\nuniform float csEyeK;\nuniform vec3 csIris,csEc,csEyeA;'); };
-  m.customProgramCacheKey = () => 'eye-3';
+  m.onBeforeCompile = (shader, r) => {
+    prev(shader, r);
+    Object.assign(shader.uniforms, {
+      csGaze: { value: gaze }, csIris: { value: new Color(iris) },
+      csEc: { value: center.clone() }, csEyeK: { value: k },
+      csEyeA: { value: new Vector3(...aperture) },
+    });
+    shader.fragmentShader = shader.fragmentShader.replace('uniform float csStrength;', `uniform float csStrength;
+uniform float csEyeK;
+uniform vec3 csIris,csEc,csEyeA;
+uniform vec2 csGaze;`);
+  };
+  m.customProgramCacheKey = () => 'eye-4';
   return m;
 }
 
