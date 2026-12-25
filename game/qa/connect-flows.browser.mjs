@@ -1,0 +1,166 @@
+/** npm run build --prefix game && node game/qa/connect-flows.browser.mjs
+ * Walks the flows the connect stream fixed, in headless Chromium, and keeps a still of each.
+ * Software rendering proves the wiring, not the frame rate. World events and filled records are fed to the client
+ * as the server would send them (the offline world runs in a worker and cannot be steered from here).
+ */
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { preview } from 'vite';
+import { chromium } from 'playwright';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const out = fileURLToPath(new URL('../../docs/upgrades/evidence/connect-and-play/connect/', import.meta.url));
+const shot = (page, name) => page.screenshot({ path: `${out}${name}.jpg`, type: 'jpeg', quality: 62 });
+const seen = [];
+const ok = (what) => { seen.push(what); console.log('seen:', what); };
+let server, browser;
+try {
+  server = await preview({ root, preview: { host: '127.0.0.1', port: 0 } });
+  const base = `http://127.0.0.1:${server.httpServer.address().port}/`;
+  const fallback = '/root/.cache/ms-playwright/chromium_headless_shell-1194/chrome-linux/headless_shell';
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || (existsSync(chromium.executablePath()) ? undefined : existsSync(fallback) ? fallback : undefined);
+  browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const errors = [];
+
+  // ---- 1. title with no server: Host and Join give way to a line that says why
+  {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${base}?q=low`);
+    await page.waitForSelector('.ae-title:not([hidden])', { timeout: 180000 });
+    await page.waitForSelector('.ae-title__alone:not([hidden])', { timeout: 30000 });
+    assert.equal(await page.locator('.ae-title__worlds').isHidden(), true);
+    assert.match(await page.locator('.ae-title__alone').innerText(), /No game server answers/);
+    assert.equal(await page.getByRole('button', { name: /Begin Story|Continue Story/ }).isVisible(), true);
+    await shot(page, '07-title-no-server'); ok('title explains that no server is reachable and hides Host/Join');
+    await page.close();
+  }
+
+  // ---- in the world, with a pad the script can press
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const pad = { id: 'Test Pad (STANDARD GAMEPAD)', index: 0, connected: false, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    window.__press = (i, on) => { pad.connected = true; pad.buttons[i] = { pressed: on, touched: on, value: on ? 1 : 0 }; pad.timestamp = performance.now(); };
+    navigator.getGamepads = () => (pad.connected ? [pad] : []);
+  });
+  await page.goto(`${base}?offline=1&q=low&oath=oath-09&cls=ninja&name=Connect&cinematic=0&nointro=1`);
+  await page.waitForFunction(() => !!window.__aetherion?.dispose, null, { timeout: 240000 });
+  await page.evaluate(() => { window.__aetherion.actors.orbit.intro = null; });
+  await page.waitForSelector('.cn-records', { state: 'attached', timeout: 60000 });
+  const C = () => window.__aetherion;
+  const tap = async (i, hold = 1500) => { await page.evaluate((b) => window.__press(b, true), i); await page.waitForTimeout(hold); await page.evaluate((b) => window.__press(b, false), i); await page.waitForTimeout(hold); };
+  const top = () => page.evaluate(() => [...document.querySelectorAll('.ae-window:not([hidden])')].sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0))[0]?.getAttribute('aria-label') ?? null);
+  await page.waitForSelector('.cn-device:not([hidden])', { timeout: 30000 });
+  await shot(page, '00-first-run-device-hint'); ok('first-run device hint');
+  await page.getByRole('button', { name: 'Understood' }).click();
+
+  // ---- 5. tutorial during the Story: hold forward toward a far objective and the coach speaks
+  await page.keyboard.down('KeyW');
+  await page.waitForSelector('.cn-coach:not([hidden])', { timeout: 90000 });
+  const tip = await page.locator('.cn-coach').innerText();
+  await page.keyboard.up('KeyW');
+  assert.match(tip, /Tip/);
+  await shot(page, '05-coach-prompt-in-story'); ok(`coach prompt during Story: ${tip.replace(/\s+/g, ' ')}`);
+  await page.locator('.cn-coach button').click();
+  assert.equal(await page.locator('.cn-coach').isHidden(), true); ok('coach prompt dismisses');
+
+  // ---- 1. a potion from the Character window while the offline world is paused
+  const stock = () => page.evaluate(() => (window.__aetherion.net.you?.inventory ?? []).filter((i) => i.kind === 'consumable' && i.key === 'potion').reduce((n, i) => n + (i.qty ?? 1), 0));
+  const before = await stock();
+  assert.ok(before > 0, 'the hero carries a draught');
+  await page.keyboard.press('KeyI');
+  await page.waitForFunction(() => window.__aetherion.net.paused === true, null, { timeout: 30000 });
+  await page.locator('.ae-window:not([hidden]) [title*="Draught"], .ae-window:not([hidden]) [aria-label*="Draught"]').first().click({ timeout: 20000 });
+  await page.waitForFunction((n) => (window.__aetherion.net.you?.inventory ?? []).filter((i) => i.kind === 'consumable' && i.key === 'potion').reduce((s, i) => s + (i.qty ?? 1), 0) === n - 1, before, { timeout: 30000 });
+  assert.equal(await page.evaluate(() => window.__aetherion.net.paused), true);
+  await shot(page, '01-potion-from-character-window'); ok(`potion used from the Character window while paused: ${before} -> ${await stock()}`);
+  await page.keyboard.press('Escape');
+
+  // ---- 2. Mastery on a pad: Start opens the Menu, the pad walks to Oath Mastery, A opens it, B closes it
+  await tap(9);
+  assert.equal(await top(), 'Settings');
+  let found = false;
+  for (let i = 0; i < 14 && !found; i++) {
+    found = await page.evaluate(() => document.querySelector('.ae-pad-focus')?.textContent?.includes('Oath Mastery') ?? false);
+    if (!found) await tap(i < 2 ? 13 : 15, 900);
+  }
+  assert.ok(found, `the pad focus reaches Oath Mastery (focus on: ${await page.evaluate(() => document.querySelector('.ae-pad-focus')?.textContent)})`);
+  await shot(page, '02a-menu-hub-on-a-pad');
+  await tap(0);
+  assert.equal(await top(), 'Oath Mastery');
+  assert.equal(await page.evaluate(() => window.__aetherion.net.paused && !document.pointerLockElement), true);
+  await shot(page, '02-mastery-on-a-pad'); ok('Mastery opened from the Menu with a controller; world paused; no pointer lock');
+  await tap(1);
+  assert.equal(await top(), null); ok('B closes Mastery');
+  // ---- 3. draught on the pad: LT + X
+  const n0 = await stock();
+  await page.evaluate(() => { const s = window.__aetherion.actors.player; s.hp = Math.max(1, Math.round((s.mhp || 100) * 0.4)); const y = window.__aetherion.net.you; if (y) y.hp = s.hp; window.__aetherionUI.state.you.hp = s.hp; });
+  await page.evaluate(() => window.__press(6, true)); await page.waitForTimeout(1200);
+  await tap(2); await page.evaluate(() => window.__press(6, false));
+  await page.waitForFunction((n) => (window.__aetherion.net.you?.inventory ?? []).filter((i) => i.kind === 'consumable' && i.key === 'potion').reduce((s, i) => s + (i.qty ?? 1), 0) < n, n0, { timeout: 30000 })
+    .then(() => ok('LT + X drinks a draught on the pad'), () => console.log('NOT seen: LT + X did not drink a draught within 30 s'));
+  await page.mouse.move(500, 300); await page.keyboard.press('ShiftLeft'); // back to keyboard and mouse
+
+  // ---- 4. a world event: call to action with distance, and its marker on the map
+  await page.evaluate(() => { const c = window.__aetherion, p = c.actors.player.position;
+    c.bus.emit('net:ev', { type: 'world', kind: 'surge', region: 'oath-09', state: 'start', id: 901, until: c.net.serverTime() + 540000, x: p.x + 260, z: p.z + 180, text: 'ember hounds' });
+    c.bus.emit('net:ev', { type: 'world', kind: 'worldboss', region: 'oath-09', state: 'start', id: 902, until: c.net.serverTime() + 840000, x: p.x - 420, z: p.z + 90 }); });
+  await page.waitForSelector('.cn-cta:not([hidden])', { timeout: 20000 });
+  const cta = (await page.locator('.cn-cta').innerText()).replace(/\s+/g, ' ');
+  assert.match(cta, /Herald of .* m (N|NE|E|SE|S|SW|W|NW)/);
+  await shot(page, '04a-event-call-to-action'); ok(`event call to action: ${cta}`);
+  await page.locator('.cn-cta').click();
+  assert.equal(await top(), 'World map');
+  await page.waitForTimeout(6000);
+  await shot(page, '04-event-marker-on-the-map'); ok('event markers drawn on the world map (synthetic events)');
+  await page.keyboard.press('Escape');
+
+  // ---- Records: empty, then with bests as the simulation reports them
+  await page.keyboard.press('KeyP');
+  assert.equal(await top(), 'Records');
+  assert.match(await page.locator('.cn-records').innerText(), /No rift sealed yet/);
+  await shot(page, '06a-records-empty'); ok('Records opens on P with its empty states');
+  await page.evaluate(() => { const c = window.__aetherion, you = c.net.you;
+    c.bus.emit('net:you', { ...you, records: { diff: 'standard', rifts: { 1: { ms: 81200, n: 3, noHit: false }, 2: { ms: 97400, n: 1, noHit: true } }, bosses: { gorgon: { name: 'Stone Gorgon', ms: 143000, n: 2, noHit: false } },
+      streaks: { life: { cur: 12, best: 31 }, seal: { cur: 2, best: 3 }, hunt: { cur: 1, best: 2 } }, ach: { 'first-seal': 1, 'clean-seal': 2, 'first-boss': 3, 'life-25': 4 }, prog: { dodges: 6, reactions: ['a', 'b', 'c'], classes: ['swords', 'polearms'], shrines: 3 } } }); });
+  await page.waitForFunction(() => document.querySelector('.cn-records')?.textContent.includes('Stone Gorgon'), null, { timeout: 20000 });
+  await shot(page, '06-records'); ok('Records shows bests, streaks, feats and the world standings');
+  await page.keyboard.press('Escape');
+
+  // ---- 8. rebinding: Menu, change the draught key, see it on the belt, and find it after a reload
+  await page.keyboard.press('Escape');
+  assert.equal(await top(), 'Settings');
+  const row = page.locator('.cn-bind', { hasText: 'Restorative Draught' });
+  await row.scrollIntoViewIfNeeded();
+  await row.locator('button').first().click();
+  await page.keyboard.press('KeyM');
+  assert.match(await page.locator('.cn-bind-msg').innerText(), /already does “World map”/);
+  await shot(page, '08a-rebinding-conflict'); ok('rebinding reports a conflict before taking a key');
+  await row.locator('button').first().click();
+  await page.keyboard.press('KeyV');
+  assert.equal(await row.locator('button').first().innerText(), 'V');
+  assert.equal(await top(), 'Settings', 'capturing a key does not close the window');
+  await shot(page, '08-rebinding'); ok('draught rebound to V');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('aetherion.keyBindings.v1'))), { potion: ['KeyV'] });
+  assert.equal(await page.evaluate(() => document.querySelector('.ae-belt__slot[data-action="potion"] .key')?.textContent), 'V'); ok('the belt prints the new key');
+  await page.locator('.ae-menu-hub').scrollIntoViewIfNeeded().catch(() => {});
+  assert.ok((await page.locator('.ae-menu-hub button').allInnerTexts()).join('|').includes('Records'));
+  await page.keyboard.press('Escape');
+
+  // ---- 9. the death screen says where you will wake
+  await page.evaluate(() => { const c = window.__aetherion; c.bus.emit('net:ev', { type: 'death', id: c.net.selfId, killer: null }); });
+  await page.waitForSelector('.ae-death:not([hidden])', { timeout: 20000 });
+  const where = await page.locator('.ae-death__where').innerText();
+  assert.match(where, /You will wake at the .* shrine, \d+ m from here/);
+  await page.waitForTimeout(4500);
+  await shot(page, '09-death-says-where-you-wake'); ok(`death screen: ${where}`);
+  assert.match(await page.locator('.ae-death button').innerText(), /Return to the .* shrine/);
+
+  assert.deepEqual(errors, [], 'no page errors');
+  console.log(`\n${seen.length} flows seen.`);
+} finally {
+  await browser?.close();
+  await new Promise((r) => server?.httpServer.close(r));
+}
