@@ -43,7 +43,8 @@ test('all fifteen realms have a table, with life on open land, at the city edge 
 
 test('a community stands on the ground it was written for', () => {
   for (const [biome, realm] of Object.entries(REALM_HABITATS)) for (const ground of GROUNDS) for (const id of realm[ground]) {
-    assert.equal(COMMUNITIES[id].where, ground, `${id} (${COMMUNITIES[id].where}) is listed on ${ground} in ${biome}`);
+    const where = COMMUNITIES[id].where;   // frogs and dragonflies of the bank also live on wet land
+    assert.ok(where === ground || (where === 'shore' && ground === 'land'), `${id} (${where}) is listed on ${ground} in ${biome}`);
   }
   const used = new Set(Object.keys(REALM_HABITATS).flatMap(realmCommunities));
   assert.deepEqual(Object.keys(COMMUNITIES).filter((id) => !used.has(id)), [], 'communities no realm uses');

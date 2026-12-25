@@ -15,8 +15,8 @@
 //  reach       draw distance in body radii (a deer is seen much farther than a sparrow)
 //  shadows     animals cast shadows
 export const TIERS = Object.freeze({
-  low: Object.freeze({ sites: 3, animals: 26, perSite: 9, species: 3, density: .5, near: 0, nearPacks: 0, nearSpans: 0, calls: 12, triangles: 70_000, packs: 6, bytes: 3.5e6, micro: 2, microKinds: 1, poses: 14, range: .65, maxDistance: 110, reach: 42, shadows: false }),
-  medium: Object.freeze({ sites: 5, animals: 60, perSite: 14, species: 5, density: .75, near: 2, nearPacks: 1, nearSpans: 5, calls: 34, triangles: 260_000, packs: 10, bytes: 22e6, micro: 5, microKinds: 2, poses: 30, range: .85, maxDistance: 150, reach: 55, shadows: false }),
+  low: Object.freeze({ sites: 3, animals: 26, perSite: 9, species: 3, density: .5, near: 0, nearPacks: 0, nearSpans: 0, calls: 12, triangles: 70_000, packs: 6, bytes: 3.5e6, micro: 2, microKinds: 1, poses: 14, range: .85, maxDistance: 130, reach: 42, shadows: false }),
+  medium: Object.freeze({ sites: 5, animals: 60, perSite: 14, species: 5, density: .75, near: 2, nearPacks: 1, nearSpans: 5, calls: 34, triangles: 260_000, packs: 10, bytes: 22e6, micro: 5, microKinds: 2, poses: 30, range: .95, maxDistance: 150, reach: 55, shadows: false }),
   high: Object.freeze({ sites: 8, animals: 110, perSite: 20, species: 7, density: 1, near: 5, nearPacks: 2, nearSpans: 7, calls: 64, triangles: 560_000, packs: 14, bytes: 42e6, micro: 9, microKinds: 3, poses: 60, range: 1, maxDistance: 200, reach: 65, shadows: true }),
   ultra: Object.freeze({ sites: 11, animals: 160, perSite: 26, species: 9, density: 1.2, near: 8, nearPacks: 3, nearSpans: 9, calls: 100, triangles: 1_000_000, packs: 18, bytes: 70e6, micro: 14, microKinds: 4, poses: 100, range: 1.15, maxDistance: 240, reach: 80, shadows: true }),
 });
@@ -24,7 +24,7 @@ export const TIERS = Object.freeze({
 export const tierFor = (name) => TIERS[name] ?? TIERS.medium;
 
 /** How far from the player a site of roaming radius `r` wakes, and how much farther it must fall behind to sleep. */
-export const wakeRange = (r, tier) => Math.min(tier.maxDistance, Math.max(60, r * 3.4) * tier.range);
+export const wakeRange = (r, tier) => Math.min(tier.maxDistance, Math.max(70, r * 3.6) * tier.range);
 export const SLEEP_MARGIN = 28;   // metres beyond the wake range
 export const SLEEP_DWELL = 4;     // seconds a site must stay unwanted before it is put away
 export const PACK_LINGER = 20;    // seconds an unused pack stays in memory

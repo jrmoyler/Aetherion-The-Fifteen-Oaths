@@ -181,8 +181,7 @@ export function createWildlifeManager({ parent, camera, env, tier, load, release
 
     store.update(time, wanted, tier.nearPacks ? nearWanted : []);
     store.settle(seen);
-    sweepIn -= dt;
-    if (sweepIn <= 0) { sweepIn = 1; root.traverse((object) => { if (object.isMesh && !swept.has(object)) { object.raycast = noRay; swept.add(object); } }); }
+    { root.traverse((object) => { if (object.isMesh && !swept.has(object)) { object.raycast = noRay; swept.add(object); } }); }
     stats.stepMs += (performance.now() - started - stats.stepMs) * .1;
     return stats;
   }
