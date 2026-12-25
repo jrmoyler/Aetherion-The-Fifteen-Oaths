@@ -179,7 +179,10 @@ function siteFrame(local, far, pick, onMove) {
  * everything else (which realm, which animals, where) follows from that.
  */
 export function createRealmCreatures(ctx) {
-  const quality = QUALITIES.includes(ctx.quality?.name) ? ctx.quality.name : 'medium';
+  // The sets are authored for three tiers; ultra takes the fullest of them (it used to fall through to medium).
+  const tierName = ctx.quality?.name === 'ultra' ? 'high' : ctx.quality?.name;
+  const quality = QUALITIES.includes(tierName) ? tierName : 'medium';
+  const suppressed = new Set();
   const root = new THREE.Group(); root.name = 'Ambient wildlife (Biome Triad)'; ctx.scene?.add(root);
   const rand = BT.rng(20261110), P = { x: 0, y: 0, z: 0, speed: 0 }, live = new Map(), failed = new Set();
   const env = { time: 0, day: 1, night: 0, sunDir: { y: 1 }, wind: [0, 0] };
@@ -502,7 +505,7 @@ export function createRealmCreatures(ctx) {
     env.sunDir.y = sunY; env.day = THREE.MathUtils.smoothstep(sunY, -.16, .32); env.night = 1 - env.day;
     const realm = regionAt(P.x, P.z);
     lastBiome = realm.biome;
-    const wanted = REALM_LIFE[lastBiome]?.sets ?? [];
+    const listed = REALM_LIFE[lastBiome]?.sets ?? [], wanted = suppressed.size ? listed.filter((id) => !suppressed.has(id)) : listed;
     // Build at most one missing set per frame, so crossing a border never stalls.
     for (const id of wanted) if (!live.has(id) && !failed.has(id)) { wake(id); break; }
     for (const set of live.values()) {
@@ -527,7 +530,9 @@ export function createRealmCreatures(ctx) {
     const sets = [...live.values()].filter((set) => set.group.visible).map((set) => ({ id: set.id, ease: set.e, animals: countAnimals(set.group) }));
     return { quality, biome: lastBiome, sets, animals: sets.reduce((sum, set) => sum + set.animals, 0), failed: [...failed] };
   }
-  const api = { update, dispose, stats, root, live, env, get viewer() { return P; } };
+  /** Sets another layer has taken over (the animaJS wildlife replaces the meadow's livestock); they ease out and stay out. */
+  function suppress(ids) { suppressed.clear(); for (const id of ids ?? []) suppressed.add(id); }
+  const api = { update, dispose, stats, suppress, root, live, env, get viewer() { return P; } };
   ctx.creatures = api;
   return api;
 }

@@ -26,6 +26,8 @@ assets/production/**/*.blend[0-9]
 # Game client/server
 game/node_modules/
 game/dist/
+# animaJS model packs, copied from node_modules by game/scripts/sync-animals.mjs
+game/public/animals/
 server/node_modules/
 server/data/
 

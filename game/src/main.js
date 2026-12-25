@@ -247,6 +247,8 @@ async function startClient() {
   ctx.openworld = initOpenWorld(ctx);
   ctx.citizens = initCitizens(ctx);
   ctx.aquatic = initAquatic(ctx);
+  // wildlife
+  import('./three/wildlife/index.js').then((m) => { if (!stopped) ctx.wildlife = m.initWildlife(ctx); }).catch((error) => console.warn('[wildlife] unavailable', error));
   ctx.elementalWeather = initElementalWeather(ctx);
   bus.emit('game:character', character);
   ctx.setLoading(.86, 'Joining the realm');
@@ -280,6 +282,7 @@ async function startClient() {
     trial?.dispose();
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
+    ctx.wildlife?.dispose(); // wildlife
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
