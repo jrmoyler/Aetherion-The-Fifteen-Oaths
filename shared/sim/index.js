@@ -879,11 +879,13 @@ class Sim {
       if (d < bd) { bd = d; best = s; }
     }
     best = best ?? this.sanctuaries[OATH_BY_ID[p.oath].index - 1];
+    const camp = stuck ? null : first('respawnAt', this, p, Math.hypot(best.center[0] - p.x, best.center[1] - p.z));
     if (!p.alive) {
       p.alive = true; p.hp = Math.round(p.mhp * 0.6); p.mp = Math.round(p.mmp * 0.6); p.anim = 'idle';
       clearStatuses(p); applyStatus(this, p, 'invuln', 3, 1, p); p.invuln = true; p.invulnUntil = this.t + 3000;
     }
     p.casting = null;
+    if (camp) return this.place(p, camp.x, camp.z, 'respawn');
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
   }
 

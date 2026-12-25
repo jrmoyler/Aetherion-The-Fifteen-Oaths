@@ -182,7 +182,7 @@ function matrixContact(S, src, dst, ab, base) {
 }
 
 export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
-  if (!dst || !dst.alive || dst.invuln) return 0;
+  if (!dst || !dst.alive || dst.invuln || dst.k === 'o') return 0;
   if (src && !hostile(src, dst)) return 0;
   let mul = 1;
   let rx = null, matrix = null;
@@ -470,7 +470,7 @@ export function processDelayed(S) {
 export function areaDamage(S, src, it, x, z, r) {
   const team = it.team ?? src?.team;
   if (!it.world && src == null && team == null) return;
-  const list = S.grid.query(x, z, r + 4, [], (e) => e.alive && e.k !== 'n' && (it.world ? true : src ? hostile(src, e) : e.team !== team && e.team !== 0));
+  const list = S.grid.query(x, z, r + 4, [], (e) => e.alive && e.k !== 'n' && e.k !== 'o' && (it.world ? true : src ? hostile(src, e) : e.team !== team && e.team !== 0));
   let n = 0;
   for (const e of list) {
     const rr = r + (e.radius ?? 0.5);

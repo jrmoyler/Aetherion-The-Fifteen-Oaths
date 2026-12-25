@@ -49,7 +49,7 @@ function chooseDest(S, b) {
 function findPrey(S, b, r) {
   let best = null, bd = r * r;
   S.grid.forEachNear(b.x, b.z, r, (e) => {
-    if (e.k !== 'm' || !e.alive || e.team !== TEAM_MOB || e.state === 'return') return;
+    if (e.k !== 'm' || !e.alive || e.team !== TEAM_MOB || e.wild || e.state === 'return') return;
     if (e.role === 'boss' || (e.role === 'elite' && b.lvl < e.lvl + 3) || e.lvl > b.lvl + 3) return;
     const d = (e.x - b.x) ** 2 + (e.z - b.z) ** 2;
     if (d < bd) { bd = d; best = e; }
