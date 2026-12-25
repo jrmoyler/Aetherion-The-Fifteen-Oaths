@@ -10,7 +10,7 @@
 //
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
-import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, regionAt } from '../oaths.js';
+import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
 import { selectLoadout, restoreLoadout } from './loadout.js';
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
@@ -1008,7 +1008,7 @@ class Sim {
     for (const p of recipients) {
       const diff = dst.lvl - p.lvl;
       const f = diff < -7 ? 0.05 : clamp(1 + 0.1 * diff, 0.2, 1.5);
-      this.giveXp(p, (baseXp * f * (1 + 0.2 * (n - 1))) / n);
+      this.giveXp(p, (baseXp * wildXp(p.lvl) * f * (1 + 0.2 * (n - 1))) / n);
       const loot = rollLoot(this.rng, dst, p);
       p.gold += loot.gold;
       const got = loot.items.filter((it) => addItem(p, it));
@@ -1026,7 +1026,7 @@ class Sim {
         if (!p.alive || p.lvl > camp.level + 7) continue;
         const gold = 8 + camp.level * 2;
         p.gold += gold;
-        this.giveXp(p, (24 + camp.level * 12) / Math.max(1, recipients.length));
+        this.giveXp(p, wildXp(p.lvl) * (24 + camp.level * 12) / Math.max(1, recipients.length));
         this.evTo(p, { type: 'loot', id: p.id, gold, items: [] });
         this.sysTo(p, `Camp secured! +${gold} gold. The road is safe until its defenders return.`);
         p.youDirty = true; p.saveDirty = true;

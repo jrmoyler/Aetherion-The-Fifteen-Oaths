@@ -10,8 +10,21 @@
 //   standing: [oath, min]         rank: min index     rankBelow: index      suspicion: min
 //   foreign: min tier             accords: min        ward: value           finished: true
 //   settled: min count            lean: [kind, min]   any: [conds]          not: cond
+import { xpForLevel } from '../oaths.js';
+
 /** Share of a level that a quest of weight 1 is worth. */
-export const XP_SHARE = 0.07;
+export const XP_SHARE = 0.085;
+/** A hero who walks the main road alone is carried this share of the way to each main quest's own level when it is finished. */
+export const CATCH_UP = 0.3;
+/** Experience for finishing quest q at a level, with xp already gathered toward the next. */
+export function reward(q, lvl, xp = 0, share = XP_SHARE) {
+  const past = Math.max(0.4, Math.min(1, 1 - 0.12 * (lvl - q.lvl - 2))); // small errands teach a great hero less
+  const base = xpForLevel(Math.min(29, Math.max(q.lvl, Math.min(lvl, q.lvl + 4)))) * (q.xp ?? 1) * share * past;
+  let gap = -xp;
+  if (q.act) for (let l = lvl; l < q.lvl; l++) gap += xpForLevel(l);
+  return Math.round(Math.max(base, gap * CATCH_UP));
+}
+
 const list = (v) => (Array.isArray(v) ? v : [v]);
 const CHECKS = {
   done: (v, c) => list(v).every((id) => c.done(id)),

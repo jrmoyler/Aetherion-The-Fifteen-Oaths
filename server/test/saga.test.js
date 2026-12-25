@@ -1,15 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { OATHS, OATH_BY_ID } from '../../shared/oaths.js';
+import { OATHS, OATH_BY_ID, xpForLevel, wildXp, WILD_XP } from '../../shared/oaths.js';
 import { CREATURES } from '../../shared/creatures.js';
 import { heightAt, waterLevelAt, lavaAt } from '../../shared/terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../../shared/environment.js';
 import { createSim } from '../../shared/sim/index.js';
 import { landOk } from '../../shared/sim/world.js';
+import { makeGear, makeConsumable } from '../../shared/sim/items.js';
+import { makeRng } from '../../shared/sim/util.js';
+import { openRift, findRiftSpot } from '../../shared/sim/rifts.js';
 import * as sagaSystem from '../../shared/sim/saga.js';
 import { QUESTS, QUEST_BY_ID, ARCS, MAIN, LOYALTY, ROADS, REVIEW_QUESTS, CHOICES, ENDINGS, siteOf, tally } from '../../shared/saga/index.js';
-import { CONDITION_KEYS, test as holds, pick, variants } from '../../shared/saga/rules.js';
+import { CONDITION_KEYS, test as holds, pick, variants, reward } from '../../shared/saga/rules.js';
 import { GOODS } from '../../shared/saga/goods.js';
 import { CLAN } from '../../shared/saga/loyalty.js';
 import { estimate } from '../../shared/saga/estimate.js';
@@ -254,7 +257,7 @@ test('campaign conversation keeps first claim on its witnesses', () => {
   assert.ok(!e.options.some((o) => o.id.startsWith('sg:')), 'the opening is not interrupted');
 });
 
-test('party members nearby share scouting, keeping and casting; decisions stay personal', () => {
+test('party members nearby share scouting; decisions stay personal', () => {
   const { sim, S, add, run, npc, stand } = world();
   const a = add('a'), b = add('b'), far = add('far');
   for (const p of [a, b, far]) p.lvl = 6;
@@ -276,6 +279,46 @@ test('party members nearby share scouting, keeping and casting; decisions stay p
   assert.equal(a.saga.choices['dawn-lamp'], 'hang');
   assert.equal(b.saga.choices['dawn-lamp'], undefined);
   assert.ok(b.saga.active.has('dawn-3'));
+});
+
+test('kills, techniques and stands are shared by a party on the same step', () => {
+  const { sim, S, add, run, stand } = world();
+  const a = add('a'), b = add('b'), c = add('c');
+  const put = (p, at) => { stand(p, at); S.grid.move(p); S.pgrid.move(p); };
+  const at = (p, q) => p.saga.active.get(q);
+  for (const p of [a, b, c]) { p.lvl = 12; p.invuln = true; p.invulnUntil = 1e15; }
+  run(2);
+  sim.handle('a', { t: 'party', op: 'invite', target: 'b' }); run(1);
+  sim.handle('b', { t: 'party', op: 'accept', from: 'a' }); run(1);
+  assert.ok(a.party && a.party === b.party && !c.party);
+  const on = (q, step) => { for (const p of [a, b, c]) sagaSystem.join(S, p, { saga: { active: { [q]: { step } } } }); };
+  // kill: one blow by a, counted for a and for b who stands off; not for the stranger beside them
+  on('kiln-1', 1);
+  const den = S.camps.find((x) => x.oath === 'oath-01' && !x.storyEncounter && x.mobs.some((m) => m.alive)), prey = den.mobs.find((m) => m.alive);
+  put(a, prey); put(b, { x: prey.x + 40, z: prey.z }); put(c, { x: prey.x + 5, z: prey.z });
+  S.kill(prey, a);
+  assert.deepEqual([a, b, c].map((p) => at(p, 'kiln-1').n), [1, 1, 0]);
+  // hunt: a creature the story brought belongs to the step, whichever of the two brings it down
+  on('fault-4a', 0);
+  const steps = S.sagaSites.get('oath-05:steps');
+  put(a, steps); put(b, { x: steps.x + 40, z: steps.z }); put(c, S.sanctuaries[8].spawn); run(10);
+  S.kill(S.mobs.find((m) => m.saga && m.alive), b);
+  assert.deepEqual([a, b, c].map((p) => at(p, 'fault-4a').n), [1, 1, 0]);
+  // cast: one technique shown, both have shown it
+  on('m2-2', 0);
+  const ridge = S.sagaSites.get('main:ridge');
+  put(a, ridge); put(b, { x: ridge.x + 40, z: ridge.z }); run(1);
+  sim.handle('a', { t: 'cast', slot: 1, aim: { x: a.x + 5, y: a.y, z: a.z }, dir: { x: 1, z: 0 } }); run(60);
+  assert.deepEqual([a, b, c].map((p) => at(p, 'm2-2').n), [1, 1, 0]);
+  // hold: a stand is kept by those standing in it. Company does not hurry it, and nobody keeps it from down the road.
+  on('m2-3a', 0);
+  const copy = S.sagaSites.get('main:copy');
+  put(a, copy); put(b, { x: copy.x + 10, z: copy.z }); run(20 * 20);
+  assert.ok(Math.abs(at(a, 'm2-3a').n - 20) <= 1, `${at(a, 'm2-3a').n}`);
+  assert.equal(at(a, 'm2-3a').n, at(b, 'm2-3a').n);
+  put(b, { x: copy.x + 60, z: copy.z });
+  const kept = at(b, 'm2-3a').n; run(20 * 5);
+  assert.equal(at(b, 'm2-3a').n, kept); assert.ok(at(a, 'm2-3a').n > kept + 4);
 });
 
 test('a decision needs its listener, an honest option, and reports standing as a story deed', () => {
@@ -339,6 +382,15 @@ test('the journal survives a save, and rubbish in a save does no harm', () => {
   }
 });
 
+test('a rift asked for before a save still counts when it is closed after one', () => {
+  const { S, add, run } = world({ rifts: true, riftFirstMs: 1e12 });
+  const p = add('a', 'oath-09', { token: 'r'.repeat(24), oath: 'oath-09', cls: 'ninja', lvl: 10, riftClears: 4, saga: { active: { 'm2-2': { step: 1 } } } });
+  run(10);
+  assert.equal(p.saga.active.get('m2-2').step, 1);
+  p.riftClears++; run(10);
+  assert.equal(p.saga.active.get('m2-2').step, 2);
+});
+
 test('creatures the story brings are cleared away once nobody is there', () => {
   const { S, add, run, stand } = world();
   const p = add('a');
@@ -352,29 +404,113 @@ test('creatures the story brings are cleared away once nobody is there', () => {
 });
 
 // ---------- played ----------
-test('a new hero walks the main story to an ending, with two realms settled the long way', { timeout: 480000 }, () => {
-  const hello = { name: 'Traveler', oath: 'oath-09', cls: 'sorcerer' };
-  const { saved } = campaign(hello.oath, hello.cls, 'relief', { checkpointAtEnd: true });
-  const decide = { 'm-offer': 'accept', 'm-window': 'secret', 'm-ending': 'liberation', 'm-sure': ['back', 'sure'], 'dawn-lamp': 'none', 'fault-rule': 'survey' };
-  const bot = player(hello, { saved, decide });
-  bot.send({ t: 'interact', id: 'n-oath-09-oathkeeper' });
-  for (let i = 0; i < 30; i++) bot.tick();
+// One hero, three sittings: each picks up the save the last one left, as a player would.
+const HERO = { name: 'Traveler', oath: 'oath-09', cls: 'sorcerer' };
+const DECIDE = { 'm-offer': 'accept', 'm-window': 'secret', 'm-ending': 'liberation', 'm-sure': ['back', 'sure'], 'dawn-lamp': 'none', 'fault-rule': 'survey' };
+const twoArcs = (q) => q.arc === 'dawn' || q.arc === 'fault';
+let told = null;
+function sitting(until) {
+  assert.ok(told, 'the sitting before this one was finished');
+  const bot = player(HERO, { saved: told, decide: DECIDE });
   const open = (f) => bot.saga().available.map((x) => QUEST_BY_ID[x.id]).filter(f);
-  const arcs = (q) => q.arc === 'dawn' || q.arc === 'fault';
   const here = () => bot.S.regionOf(bot.p.x, bot.p.z);
   // A realm is settled by its arc in two cases, and by the short review in the rest.
   const settleNext = () => {
-    const next = open(arcs)[0] ?? open((q) => q.review && !['oath-09', 'oath-05'].includes(q.realm)).sort((a, b) => (b.realm === here()) - (a.realm === here()))[0];
+    const next = open(twoArcs)[0] ?? open((q) => q.review && !['oath-09', 'oath-05'].includes(q.realm)).sort((a, b) => (b.realm === here()) - (a.realm === here()))[0];
     assert.ok(next, 'someone still has a question to be answered');
     bot.play(next.id);
   };
-  while (open(arcs).length) bot.play(open(arcs)[0].id);
-  for (let q; (q = open((x) => x.act)[0]);) bot.play(q.id, settleNext);
-  const v = bot.saga();
-  assert.equal(v.ending, 'liberation'); assert.equal(v.act, 5);
-  for (const id of ['dawn-8', 'fault-8', 'm3-4a', 'm4-4l', 'm4-5']) assert.ok(v.done.includes(id), id);
-  assert.equal(v.choices['m-sure'], 'sure');
+  for (let q; (q = until(open));) bot.play(q.id, settleNext);
   assert.equal(bot.p.violations, 0);
+  // Played with ordinary care, nothing on the main road is a wall for one person.
+  assert.ok(bot.log.deaths <= 3, `${bot.log.deaths} deaths: ${JSON.stringify(bot.log.falls)}`);
+  told = bot.sim.serialize('c1');
+  return bot;
+}
+test('a new hero finishes the opening and settles two realms the long way', { timeout: 240000 }, () => {
+  told = campaign(HERO.oath, HERO.cls, 'relief', { checkpointAtEnd: true }).saved;
+  const bot = player(HERO, { saved: told });
+  bot.send({ t: 'interact', id: 'n-oath-09-oathkeeper' });
+  for (let i = 0; i < 30; i++) bot.tick();
+  told = bot.sim.serialize('c1');
+  const v = sitting((open) => open(twoArcs)[0]).saga();
+  for (const id of ['dawn-8', 'fault-8']) assert.ok(v.done.includes(id), id);
+});
+test('the same hero walks Acts II and III', { timeout: 240000 }, () => {
+  const bot = sitting((open) => open((x) => x.act && x.act < 4)[0]), v = bot.saga();
+  assert.ok(v.done.includes('m3-4a') && v.done.includes('m3-5'));
+  assert.ok(bot.p.lvl >= 17, `level ${bot.p.lvl} at the end of Act III`);
+});
+test('and Act IV to an ending, at a level fit for it', { timeout: 240000 }, () => {
+  const bot = sitting((open) => open((x) => x.act)[0]), v = bot.saga();
+  assert.equal(v.ending, 'liberation'); assert.equal(v.act, 5);
+  for (const id of ['m4-4l', 'm4-5']) assert.ok(v.done.includes(id), id);
+  assert.equal(v.choices['m-sure'], 'sure');
+  assert.ok(bot.p.lvl >= 23, `level ${bot.p.lvl} at the ending`);
+});
+
+/** A geared solo player set down before one step of one quest; plays it out and reports. */
+function alone(cls, oath, questId, step) {
+  const lvl = QUEST_BY_ID[questId].lvl, rng = makeRng(7);
+  const bot = player({ name: 'Alone', oath, cls }, { saved: { token: 't'.repeat(24), oath, cls, lvl, saga: { active: { [questId]: { step } } } } });
+  const { p, S } = bot;
+  for (const slot of ['weapon', 'head', 'chest', 'hands', 'legs', 'feet', 'trinket']) S.giveItem(p, makeGear(rng, { oath, cls, lvl, slot, rarity: 'uncommon' }));
+  S.giveItem(p, makeConsumable(rng, 'potion', 6));
+  const at = bot.saga().active[0].waypoint;
+  p.x = at.x + 20; p.z = at.z; p.y = S.groundY(p.x, p.z); S.grid.move(p); S.pgrid.move(p);
+  const t0 = S.t;
+  bot.followStep(questId);
+  return { secs: (S.t - t0) / 1000, deaths: bot.log.deaths, low: Math.round(bot.log.low * 100) / 100, drunk: bot.log.drunk };
+}
+test('bosses, stands and rifts can be beaten alone at their own level, and are not walked through', { timeout: 240000 }, (t) => {
+  const boss = (id) => [id, QUEST_BY_ID[id].steps.findIndex((s) => s.what === 'boss')], find = (id, kind) => [id, QUEST_BY_ID[id].steps.findIndex((s) => s.do === kind)];
+  for (const [cls, oath] of [['ninja', 'oath-05'], ['sorcerer', 'oath-09']]) for (const [id, step] of [boss('dawn-6'), boss('reed-6'), boss('tidal-6'), boss('gear-6'), find('stop-4', 'hold'), find('m2-2', 'rift'), find('star-3', 'rift'), find('gear-5b', 'rift')]) {
+    const r = alone(cls, oath, id, step), what = `${cls} ${id} ${JSON.stringify(r)}`;
+    t.diagnostic(what);
+    assert.ok(r.deaths <= 1, what);
+    assert.ok(r.secs < 480, what);
+    assert.ok(r.low < 0.75, what);
+  }
+});
+test('a tear is thinner for one than for company, and a story creature is stouter', () => {
+  const riftOf = (n) => {
+    const { S, add, run, stand } = world({ rifts: true, riftFirstMs: 1e12 });
+    const ps = Array.from({ length: n }, (_, i) => add(`p${i}`));
+    for (const p of ps) { p.lvl = 20; p.invuln = true; p.invulnUntil = 1e15; stand(p, S.sagaSites.get('oath-09:ward')); S.grid.move(p); S.pgrid.move(p); }
+    const r = openRift(S, findRiftSpot(S, ps[0]), ps[0]);
+    for (const p of ps) { stand(p, r); S.grid.move(p); S.pgrid.move(p); }
+    run(2);
+    return r.mobs;
+  };
+  const one = riftOf(1), three = riftOf(3);
+  assert.ok(one.length < three.length);
+  assert.ok(one[0].mhp < three[0].mhp * 0.7);
+  const bossOf = (n) => {
+    const { S, add, run, stand } = world();
+    const site = S.sagaSites.get(siteOf(QUEST_BY_ID['dawn-6'], QUEST_BY_ID['dawn-6'].steps.find((s) => s.what === 'boss').site, 'oath-09').key);
+    for (let i = 0; i < n; i++) {
+      const p = add(`p${i}`); p.lvl = 9; p.invuln = true; p.invulnUntil = 1e15;
+      if (!i) sagaSystem.join(S, p, { saga: { active: { 'dawn-6': { step: QUEST_BY_ID['dawn-6'].steps.findIndex((s) => s.what === 'boss') } } } });
+      stand(p, site); S.grid.move(p); S.pgrid.move(p);
+    }
+    run(10);
+    return S.mobs.find((m) => m.saga && m.role === 'boss').mhp;
+  };
+  assert.equal(bossOf(3) / bossOf(1), 2);
+});
+test('what the wilds teach eases off, the main road carries a hero up to it, and no save loses a level', () => {
+  assert.equal(wildXp(1), 1); assert.equal(wildXp(8), 1); assert.equal(wildXp(30), WILD_XP);
+  for (let l = 1; l < 30; l++) assert.ok(wildXp(l + 1) <= wildXp(l));
+  const main = QUEST_BY_ID['m4-1'], side = REVIEW_QUESTS[0];
+  assert.ok(reward(main, 14) > reward(main, 23), 'far behind, further carried');
+  assert.ok(reward(main, 14) < Array.from({ length: 9 }, (_, i) => xpForLevel(14 + i)).reduce((a, b) => a + b));
+  assert.ok(reward(side, 30) < reward(side, 10), 'small errands teach a great hero less');
+  const { S, add } = world();
+  for (const [lvl, xp] of [[8, 1900], [17, 6000], [29, 14000], [30, 0]]) {
+    const p = add(`s${lvl}`, 'oath-09', { token: `s${lvl}`.padEnd(24, 't'), oath: 'oath-09', cls: 'ninja', lvl, xp });
+    assert.equal(p.lvl, lvl); assert.equal(p.xp, xp);
+    S.giveXp(p, 1); assert.ok(p.lvl >= lvl);
+  }
 });
 
 test('one telling of the story is over twenty hours of play, and carries a hero to the last levels', (t) => {
@@ -382,4 +518,7 @@ test('one telling of the story is over twenty hours of play, and carries a hero 
   t.diagnostic(e.report);
   assert.ok(e.hours > 20, e.report);
   assert.ok(e.level >= 29, e.report);
+  // The last level belongs near the end of the telling, not the middle of it.
+  assert.ok(e.last / e.quests > 0.75 && e.last / e.quests < 0.92, `level 30 at quest ${e.last} of ${e.quests}`);
+  assert.ok(estimate({ roads: false }).level >= 28);
 });

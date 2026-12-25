@@ -1,12 +1,12 @@
 // Open-world system: the long story. The tale itself is data (shared/saga); this file only walks it, per player.
 // State p.saga = {done: Set, active: Map(id -> {step, n, got}), choices, ending, tracked, favor, v}.
 import { CREATURES } from '../creatures.js';
-import { OATHS, OATH_BY_ID, xpForLevel } from '../oaths.js';
+import { OATHS, OATH_BY_ID } from '../oaths.js';
 import { ABILITIES_BY_OATH } from '../abilities.js';
 import { waterLevelAt, heightAt, lavaAt } from '../terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../environment.js';
 import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
-import { test, pick, XP_SHARE } from '../saga/rules.js';
+import { test, pick, reward } from '../saga/rules.js';
 import { CLAN } from '../saga/loyalty.js';
 import { GOODS } from '../saga/goods.js';
 import { landOk, SAFE_RADIUS } from './world.js';
@@ -23,7 +23,9 @@ export const id = 'saga';
 const REACH = 9;              // m, to the NPC a decision is taken in front of
 const SITE_R = { scout: 14, camp: 14, hold: 32, cast: 30, rift: 70, hunt: 75 };
 const HUNT_RETRY = 12000, WAVE_MS = 16000, IDLE_MS = 45000;
-const HP_MUL = { common: 1, veteran: 0.85, elite: 0.6, boss: 0.3 };
+const HP_MUL = { common: 1, veteran: 0.85, elite: 0.6, boss: 0.26 }; // for one pair of hands
+/** Every further player at the place when a creature comes adds half its health again. */
+const crowd = (S, site) => { let n = 0; S.pgrid.forEachNear(site.x, site.z, 60, (o) => { if (o.alive && !o.bot && near2(o, site) < 60 * 60) n++; }); return 1 + 0.5 * Math.min(7, Math.max(0, n - 1)); };
 const HELP_KINDS = new Set(['aid', 'restore', 'defend', 'build']);
 const PREFIX = 'sg:';
 const near2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
@@ -210,7 +212,6 @@ function complete(S, p, q) {
   const s = p.saga;
   s.active.delete(q.id); s.done.add(q.id);
   if (q.ending) s.ending = q.ending;
-  const lvl = Math.max(q.lvl, Math.min(p.lvl, q.lvl + 4));
   if (q.gold) p.gold += q.gold;
   const items = [];
   if (q.gear) {
@@ -219,7 +220,7 @@ function complete(S, p, q) {
   }
   if (q.shards && p.mastery) p.mastery.shards += q.shards;
   S.evTo(p, { type: 'loot', id: p.id, gold: q.gold ?? 0, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
-  S.giveXp(p, xpForLevel(Math.min(lvl, 29)) * (q.xp ?? 1) * XP_SHARE);
+  S.giveXp(p, reward(q, p.lvl, p.xp));
   S.sysTo(p, `Finished: ${q.title}`);
   if (s.tracked === q.id) s.tracked = [...s.active.keys()][0] ?? null;
   refresh(S, p); touch(p);
@@ -264,12 +265,13 @@ const sceneKey = (S, p, q, a) => `${q.id}:${a.step}:${siteOf(q, q.steps[a.step].
 function spawnAt(S, p, q, site, sc, key, what, count, step, hostile) {
   const def = step.mob ? CREATURES.find((c) => c.id === step.mob) : roster(stepRealm(p, q, step), what);
   const lvl = Math.max(1, Math.min(p.lvl, q.lvl + 5) - (p.saga.active.get(q.id)?.ease ?? 0));
+  const tough = HP_MUL[what] * crowd(S, site);
   for (let i = 0; i < count; i++) {
     const t = S.rng() * Math.PI * 2, d = hostile ? 24 + S.rng() * 6 : what === 'boss' ? 0 : 5 + S.rng() * 4;
     let x = site.x + Math.cos(t) * d, z = site.z + Math.sin(t) * d;
     if (landOk(x, z) == null) { x = site.x + Math.cos(t) * 8; z = site.z + Math.sin(t) * 8; }
     const m = createMob(S, def.id, x, z, lvl, {
-      hpMul: HP_MUL[what], name: step.name, role: what,
+      hpMul: tough, name: step.name, role: what,
       fields: { temp: true, respawnMs: 0, saga: key, leash: 70, ...(what === 'boss' && { echo: true }) },
     });
     m.home = { x: site.x, z: site.z };
@@ -309,6 +311,7 @@ function tickStep(S, p, q, a, dt) {
       credit(S, p, q, a, dt, false);
     } break;
     case 'rift':
+      a.rifts ??= p.riftClears ?? 0; // a journal read back from a save starts its count here
       if ((p.riftClears ?? 0) > a.rifts) { credit(S, p, q, a, 1); break; }
       if (!S.rifts.enabled) { if (inside) credit(S, p, q, a, dt / 60, true); break; } // a world without tears: standing watch serves
       if (inside && S.t >= (a.riftAt ?? 0)) {
