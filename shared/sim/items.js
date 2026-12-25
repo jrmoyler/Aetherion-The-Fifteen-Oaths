@@ -64,6 +64,7 @@ export function makeMaterial(rng, oath, qty = 1) {
 
 /** Loot roll for a killed mob, personal to one player. */
 export function rollLoot(rng, mob, player) {
+  if (mob.wild) return { gold: 0, items: [] }; // an animal carries nothing: its carcass is dressed by hand
   const roleBonus = { common: 0, veteran: 0.4, elite: 1.2, boss: 3 }[mob.role] ?? 0;
   const items = [];
   const gold = Math.round((2 + mob.lvl * 1.6) * (1 + roleBonus) * (0.7 + rng() * 0.6));
@@ -103,6 +104,14 @@ export function computeStats(p) {
     haste: Math.min(0.4, g.haste / 100),
     speed: c.moveSpeed,
   };
+  // Meals, whetted edges and a night's rest (wilds.js setBoon): small, timed, never a penalty when absent.
+  if (p.boons) for (const k in p.boons) {
+    const b = p.boons[k];
+    if (b.hp) p.mhp = Math.round(p.mhp * (1 + b.hp));
+    if (b.mp) p.mmp = Math.round(p.mmp * (1 + b.mp));
+    if (b.power) p.stats.power = Math.round(p.stats.power * (1 + b.power) * 100) / 100;
+    if (b.armor) p.stats.armor = Math.round(p.stats.armor * (1 + b.armor));
+  }
   if (mb.cdr) p.stats.cdr = Math.round(mb.cdr * 1000) / 1000; // cooldown reduction (castFor)
   if (p.hp > p.mhp) p.hp = p.mhp;
   if (p.mp > p.mmp) p.mp = p.mmp;

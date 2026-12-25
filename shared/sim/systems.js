@@ -19,6 +19,7 @@
 //   choose(S, p, npc, option)  handle one of them; string reply, or null when it is not yours
 //   service(S, p, npc)         string refusal when this NPC will not serve the player, else null
 //   interact(S, p, id)         {t:'interact'} on anything that is not a shrine or NPC; true when handled
+//   respawnAt(S, p, shrineDistance)   {x, z} when the fallen player wakes somewhere nearer than the shrine
 //   command(S, p, cmd, rest)   offline-only chat command; true when handled
 import * as covenant from './covenant.js';
 import * as wilds from './wilds.js';

@@ -98,10 +98,48 @@ export const CREATURES = [
   M('bulwark-prime', 'Bulwark Prime', 'golem', 'oath-15', 'boss', { body: '#3a3c40', accent: '#f07a20', glow: '#ffb050' }, { scale: 2.3 }),
 ];
 
-export const CREATURE_BY_ID = Object.fromEntries(CREATURES.map((c) => [c.id, c]));
+// Game animals (shared/sim/wilds.js). Kept out of CREATURES so encounter rosters, bounties and bosses never draw
+// from them, but in CREATURE_BY_ID so every body, coat and targeting lookup treats them like any other creature.
+// Each realm has two: a grazer that bolts, and a second animal that bolts or, when struck, turns to fight.
+const G = (id, name, archetype, oath, temper, scale, body, accent, glow) => M(id, name, archetype, oath, 'game', { body, accent, glow }, { scale, temper });
+export const WILDLIFE = [
+  G('cinderhoof', 'Cinderhoof', 'stag', 'oath-01', 'skittish', .82, '#4a3a32', '#8a4a30', '#c86a3a'),
+  G('ashback-boar', 'Ashback Boar', 'boar', 'oath-01', 'stubborn', .85, '#3e3834', '#7a4a36', '#b85a30'),
+  G('rime-elk', 'Rime Elk', 'stag', 'oath-02', 'skittish', 1, '#c4ccd2', '#6a727a', '#a8d8ec'),
+  G('tundra-tusker', 'Tundra Tusker', 'boar', 'oath-02', 'stubborn', 1, '#8c949a', '#4a5058', '#a8d8ec'),
+  G('crag-stag', 'Crag Stag', 'stag', 'oath-03', 'skittish', .9, '#5a5e6c', '#a87848', '#a8a0d8'),
+  G('slate-runner', 'Slate Runner', 'raptor', 'oath-03', 'skittish', .6, '#4a5264', '#b8743a', '#a8a0d8'),
+  G('dune-stag', 'Dune Stag', 'stag', 'oath-04', 'skittish', .8, '#cdbb98', '#7a6a4e', '#8ccadc'),
+  G('tidepool-crab', 'Tidepool Crab', 'spider', 'oath-04', 'stubborn', .6, '#b0705a', '#e9e1d2', '#8ccadc'),
+  G('mesa-stag', 'Mesa Stag', 'stag', 'oath-05', 'skittish', .85, '#a88660', '#5a4a3c', '#a884cc'),
+  G('quill-runner', 'Quill Runner', 'raptor', 'oath-05', 'skittish', .6, '#8a6e52', '#c8a77a', '#a884cc'),
+  G('cliff-runner', 'Cliff Runner', 'raptor', 'oath-06', 'skittish', .62, '#c8b898', '#c8402a', '#dce6f0'),
+  G('reedbed-boar', 'Reedbed Boar', 'boar', 'oath-06', 'stubborn', .85, '#8a765c', '#d2c4aa', '#dce6f0'),
+  G('fallow-stag', 'Fallow Stag', 'stag', 'oath-07', 'skittish', .85, '#8a6440', '#d8c49a', '#d8b060'),
+  G('acorn-boar', 'Acorn Boar', 'boar', 'oath-07', 'stubborn', .8, '#5c4630', '#7a8a4a', '#d8b060'),
+  G('fen-stag', 'Fen Stag', 'stag', 'oath-08', 'skittish', .8, '#5a5a44', '#8a7440', '#a8c04a'),
+  G('marsh-eel', 'Marsh Eel', 'serpent', 'oath-08', 'stubborn', .6, '#3a4034', '#8a8a5a', '#a8c04a'),
+  G('meadow-stag', 'Meadow Stag', 'stag', 'oath-09', 'skittish', .85, '#b48a5a', '#ece4d2', '#e8d8a0'),
+  G('furrow-boar', 'Furrow Boar', 'boar', 'oath-09', 'stubborn', .8, '#7a6248', '#c8b48a', '#e8d8a0'),
+  G('highland-elk', 'Highland Elk', 'stag', 'oath-10', 'skittish', 1, '#6a6474', '#a8acb8', '#a894d8'),
+  G('heath-runner', 'Heath Runner', 'raptor', 'oath-10', 'skittish', .6, '#54506a', '#a8acb8', '#a894d8'),
+  G('dusk-stag', 'Dusk Stag', 'stag', 'oath-11', 'skittish', .85, '#3c3a3e', '#8a8a90', '#9a84c0'),
+  G('dust-boar', 'Dust Boar', 'boar', 'oath-11', 'stubborn', .85, '#5a5452', '#8a5a54', '#9a84c0'),
+  G('redhoof', 'Redhoof', 'stag', 'oath-12', 'skittish', .85, '#7a4038', '#c8a060', '#c86a6a'),
+  G('briar-boar', 'Briar Boar', 'boar', 'oath-12', 'stubborn', .85, '#5a3a34', '#7a6a5a', '#c86a6a'),
+  G('terrace-stag', 'Terrace Stag', 'stag', 'oath-13', 'skittish', .85, '#a8908a', '#5a4260', '#cc90d8'),
+  G('painted-runner', 'Painted Runner', 'raptor', 'oath-13', 'skittish', .6, '#5a4260', '#e8c090', '#cc90d8'),
+  G('plateau-elk', 'Plateau Elk', 'stag', 'oath-14', 'skittish', .95, '#8a7c66', '#3e5a5e', '#e0c890'),
+  G('burrow-boar', 'Burrow Boar', 'boar', 'oath-14', 'stubborn', .8, '#6a5e4e', '#a8844a', '#e0c890'),
+  G('verge-stag', 'Verge Stag', 'stag', 'oath-15', 'skittish', .85, '#7c746a', '#b87840', '#e0a870'),
+  G('yard-boar', 'Yard Boar', 'boar', 'oath-15', 'stubborn', .85, '#4c4a48', '#b87840', '#e0a870'),
+];
+
+export const CREATURE_BY_ID = Object.fromEntries([...CREATURES, ...WILDLIFE].map((c) => [c.id, c]));
 
 /** Stat template by role (scaled by level in the simulation). */
 export const ROLE_STATS = {
+  game: { hpMul: 0.55, dmgMul: 0.6, xpMul: 0.5, aggro: 0 }, // wildlife never starts a fight
   common: { hpMul: 1, dmgMul: 1, xpMul: 1, aggro: 14 },
   veteran: { hpMul: 1.6, dmgMul: 1.25, xpMul: 1.8, aggro: 16 },
   elite: { hpMul: 3.5, dmgMul: 1.6, xpMul: 4, aggro: 18 },
