@@ -59,6 +59,21 @@ export class CollisionWorld {
     return b;
   }
 
+  remove(shape) {
+    let found = false;
+    for (let x = Math.floor(shape.minX/CELL); x <= Math.floor(shape.maxX/CELL); x++) {
+      for (let z = Math.floor(shape.minZ/CELL); z <= Math.floor(shape.maxZ/CELL); z++) {
+        const k = this._key(x,z), list = this.cells.get(k);
+        const index = list?.indexOf(shape) ?? -1;
+        if (index < 0) continue;
+        found = true;
+        list.splice(index, 1);
+        if (!list.length) this.cells.delete(k);
+      }
+    }
+    if (found) this.count--;
+  }
+
   _near(x, z) { return this.cells.get(this._key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []; }
 
   *_inBounds(minX, minZ, maxX, maxZ) {

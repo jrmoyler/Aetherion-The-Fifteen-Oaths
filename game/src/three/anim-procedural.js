@@ -234,7 +234,12 @@ export class ProceduralPose {
       leg.foot.getWorldPosition(_f[side]);
       let g = o.ground(_f[side].x, _f[side].z, baseY + 0.6);
       if (!Number.isFinite(g)) g = baseY;
-      ik.off[side] = damp(ik.off[side], clamp(g - baseY, -0.42, 0.42), 16, dt);
+      // A swinging foot should clear an uphill step but must not be pulled
+      // down into the hollow beneath it. Fade the downhill solve by heel lift.
+      const gap = clamp(g - baseY, -.42, .42);
+      const support = clamp(1 - (_f[side].y - baseY - .125) / .145, 0, 1);
+      const aim = gap < 0 ? gap*support : Math.max(gap*support, gap - Math.max(0,_f[side].y-baseY-.11));
+      ik.off[side] = damp(ik.off[side], aim, 16, dt);
       lo = Math.min(lo, ik.off[side]);
     }
     ik.drop = damp(ik.drop, lo, 14, dt);

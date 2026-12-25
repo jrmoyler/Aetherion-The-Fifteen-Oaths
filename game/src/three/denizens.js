@@ -1,3 +1,4 @@
+import { regalia } from './estateRegalia.js';
 import { Color, Matrix4 } from 'three';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
@@ -17,7 +18,7 @@ export function residentClass(role) {
 
 // Work in linear light. The source creature atlases carry relief in grey,
 // with a default skin baked into the material factor, not the texture.
-export function dressDenizen(body, desc, library) {
+export function dressDenizen(body, desc, library, wet) {
   const creature = desc.kind === 'mob' && CREATURE_BY_ID[desc.model];
   const palette = OATH_BY_ID[creature?.oath ?? desc.oath]?.palette;
   if (!palette) return;
@@ -64,11 +65,13 @@ export function dressDenizen(body, desc, library) {
         withRim(m);
       }
       const surface = surfaceFor(arch, m.name, finish);
-      if (surface) withCreatureSkin(m, surface, { grain, box, long: arch === 'stag' ? .6 : arch === 'boar' ? .7 : .85 });
+      if (surface) withCreatureSkin(m, surface, { grain, box, wet, long: arch === 'stag' ? .6 : arch === 'boar' ? .7 : .85 });
     }
   }
-  if (!library || !key) return;
   body.root.updateWorldMatrix(true, true);
+  // Only animated runtime bodies own the cloth solver and its disposable geometry.
+  if (body.animator) regalia(body,desc,creature,palette);
+  if (!library || !key) return;
   for (const source of library.scene.children) {
     if (!source.name.startsWith(key + '__')) continue;
     const [, joint, finish] = source.name.split('__');
@@ -97,7 +100,7 @@ export function dressDenizen(body, desc, library) {
     applyFinish(piece.material, surface, colors[finish]);
     // Ornaments wear the same family surface as the body they sit on, at a finer grain.
     const skin = creature && surfaceFor(creature.archetype, 'ornament', surface);
-    if (skin) withCreatureSkin(piece.material, skin, { grain: grainFor(creature.archetype) * 2.2, box: [-10, 10] });
+    if (skin) withCreatureSkin(piece.material, skin, { wet, grain: grainFor(creature.archetype) * 2.2, box: [-10, 10] });
     piece.castShadow = piece.receiveShadow = true;
     socket.add(piece);
     body.meshes.push(piece);

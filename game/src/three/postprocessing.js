@@ -1,5 +1,6 @@
 // Uses Three.js r180 HDR passes and the original Ability Matrix refraction shader.
 // Scene depth is packed exactly as the source soft-particle shaders expect.
+import { valleyMist } from './valleyMist.js';
 import { Color, DepthTexture, HalfFloatType, UnsignedIntType, MeshDepthMaterial, RGBADepthPacking, Vector2, WebGLRenderTarget } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -51,7 +52,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   const profile = cinematicProfile(quality);
   let enabled = Boolean((quality.bloom || quality.fxaa || profile.ao) && renderer.extensions.has('EXT_color_buffer_float'));
   const clearColor = new Color(), distortionClear = new Color(.5, .5, 0);
-  let composer, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
+  let mist, composer, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
   const field = new Vector2(1, 1), surface = new Vector2();
   let checkTarget = true, previousRatio;
   if (enabled) {
@@ -78,6 +79,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     // blend those pixels with the page and speckle every tree. CinematicGrade writes alpha 1.
     fxaa = new ShaderPass(FXAAShader); fxaa.enabled = Boolean(quality.fxaa);
     if (profile.ao) {
+      mist = valleyMist(camera);
       ao = new GTAOPass(scene, camera, 2, 2);
       ao.blendIntensity = profile.aoIntensity;
       // Occlusion reads the depth the scene pass already wrote (normals are rebuilt from it) instead of drawing the
@@ -93,7 +95,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     if (output) keepHighlightHue(output);
     upscale = new ShaderPass(Upscale); upscale.enabled = false;
     // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
-    for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa, upscale].filter(Boolean)) composer.addPass(pass);
+    for (const pass of [scenePass, mist, ao, distortionPass, bloom, output, grade, fxaa, upscale].filter(Boolean)) composer.addPass(pass);
   }
   function auxiliary(target, layer, override, color, alpha) {
     const background = scene.background, material = scene.overrideMaterial;
@@ -114,6 +116,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   return {
     get enabled() { return enabled; }, depthTexture: depthTarget.texture,
     /** Live uniforms of the finishing grade (null without the HDR chain); the atmosphere drives them per realm. */
+    mist,
     grade: grade?.uniforms ?? null,
     features: { hdr: enabled, ambientOcclusion: Boolean(ao), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) },
     /** The live passes, for QA and settings (null without the HDR chain). */
@@ -145,6 +148,11 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       if (passes.distortion) auxiliary(distortionTarget, 2, null, distortionClear, 0);
       distortionPass.enabled = Boolean(passes.distortion);
       grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
+      // Exposure smear is limited to quick pans on the high tiers. Avoid
+      // blurring labels, the reticle, cuts, and the opening camera orbit.
+      const turn = camera.userData?.panExposure;
+      grade.uniforms.pan.value[0] = profile.ao && turn ? turn.x : 0;
+      grade.uniforms.pan.value[1] = profile.ao && turn ? turn.y : 0;
       composer.render(dt);
     },
     /** Only the offscreen targets change with the frame budget. Assigning canvas.width
@@ -179,7 +187,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     },
     dispose() {
       depthTarget.dispose(); depthMaterial.dispose(); distortionTarget?.dispose();
-      ao?.dispose(); grade?.dispose(); fxaa?.dispose(); upscale?.dispose(); scenePass?.dispose(); distortionPass?.dispose(); bloom?.dispose(); output?.dispose(); composer?.dispose();
+      mist?.dispose(); ao?.dispose(); grade?.dispose(); fxaa?.dispose(); upscale?.dispose(); scenePass?.dispose(); distortionPass?.dispose(); bloom?.dispose(); output?.dispose(); composer?.dispose();
     },
   };
 }

@@ -175,7 +175,7 @@ function createActors(ctx) {
     if (actor.disposed || actor.bodyUrl === url) return;
     try {
       const nb = factory.createGltf(container, desc, actor.root);
-      if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe);
+      if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, ctx.world?.wetness);
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
       try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, identity: desc.oath && desc.cls ? `${desc.oath}-${desc.cls}` : desc.role ?? desc.name ?? actor.id, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
@@ -575,6 +575,7 @@ function createActors(ctx) {
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
       a.body.animator.update(dt * hs);
+      if (d<22) a.body.moveRegalia?.(dt*hs,ctx.world?.wind,orbit.reducedMotion);
       if (d < 45) {
         const m = applyReaction(a, dt, hs);
         if (m !== (a._jxFade ?? 1)) { a._jxFade = m; a.body.setFade(Math.max(0, a.fade) * m); }

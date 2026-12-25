@@ -107,7 +107,7 @@ const VERTEX_FLOW = /* glsl */`
 }
 `;
 const FRAGMENT_PARS = /* glsl */`
-uniform vec4 crBox; uniform float crGrain;
+uniform vec4 crBox; uniform float crGrain; uniform float crWet;
 varying vec3 vCrP; varying vec3 vCrN; varying vec3 vCrF;
 ${NOISE}${FLOW}`;
 
@@ -279,6 +279,16 @@ float crH = 0., crSheen = 0., crClear = 0.;
   crH = folds * .9 + weave * .1;
   crSheen = .9;
 #endif
+#if CR_SURF != 14
+  // Retain mud around the lower limbs, with rain collecting first on
+  // upward-facing ridges. Evaluate in bind space to follow joint rotation.
+  float grit=(1.-smoothstep(.012,.22,hgt+.048*mid))*(.54+.32*macro);
+  float film=clamp(crWet*(.48+.52*up+.31*mid),0.,1.);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.064,.038,.017),grit*.55);
+  diffuseColor.rgb*=1.-.26*film;
+  roughnessFactor=mix(roughnessFactor,.185,.69*film);
+  crSheen*=1.-.53*film;
+#endif
 }
 `;
 
@@ -379,11 +389,11 @@ const installed = new WeakSet();
  * @param surface one of SURFACES
  * @param opts.grain feature density multiplier; opts.box [minY, maxY] of the bind-space body
  */
-export function withCreatureSkin(material, surface, { grain = 1, box = [0, 1], long = .82 } = {}) {
+export function withCreatureSkin(material, surface, { grain = 1, box = [0, 1], long = .82, wet: optsWet = { value:0 } } = {}) {
   const index = SURFACES.indexOf(surface);
   if (!material || index < 0 || installed.has(material)) return material;
   installed.add(material);
-  const uniforms = { crBox: { value: new Vector4(box[0], box[1], 0, 0) }, crGrain: { value: grain } };
+  const uniforms = { crWet: optsWet, crBox: { value: new Vector4(box[0], box[1], 0, 0) }, crGrain: { value: grain } };
   const prev = material.onBeforeCompile, key = material.customProgramCacheKey?.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     prev?.call(material, shader, renderer);

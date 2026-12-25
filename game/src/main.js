@@ -57,7 +57,7 @@ async function startClient() {
   bus.on('game:paused', ({ paused }) => gameClock.setPaused(paused));
   const fieldStats = createFieldStats();
   let consecutive = false;
-  const budget = createFrameBudget({ maxScale: quality.renderScale });
+  const budget = createFrameBudget({ targetMs: 1000/60, maxScale: quality.renderScale });
   let frameMs = 16.7, suspended = false, stopped = false, timeOfDay = 16;
   const ctx = {
     renderer, scene, camera, canvas, bus, quality, postprocessing, frameDrivenStory: true,
