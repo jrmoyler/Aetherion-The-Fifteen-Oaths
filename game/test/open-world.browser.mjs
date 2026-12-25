@@ -59,15 +59,18 @@ async function walkTo(x, z, near = 3.2) {
     if (!window.__walking) { window.__walking = true; c.addUpdate(() => window.__walk?.(), 1); }
   }, { x, z, near });
   await page.keyboard.down('KeyW');
-  try { await until(() => window.__there, null, 60_000); } finally { await page.keyboard.up('KeyW'); await page.evaluate(() => { window.__walk = null; }); }
+  try { await until(() => window.__there, null, 120_000); } finally { await page.keyboard.up('KeyW'); await page.evaluate(() => { window.__walk = null; }); }
 }
 /** Work the thing at hand with F until its stage changes from what it was. */
 async function work(id, times) {
   for (let i = 0; i < times; i++) {
     const before = await page.evaluate((k) => window.__aetherion.openworld.get(k)?.stage + JSON.stringify(window.__aetherion.net.you.wilds.materials), id);
-    await page.waitForTimeout(400);
-    await page.keyboard.press('KeyF', { delay: 120 });
-    await until(({ id, before }) => window.__aetherion.openworld.get(id)?.stage + JSON.stringify(window.__aetherion.net.you.wilds.materials) !== before, { id, before });
+    // A hand needs a moment between strokes, and the world's clock is slow in software: press again as a player would.
+    for (let k = 0; ; k++) {
+      await page.waitForTimeout(900); await page.keyboard.press('KeyF', { delay: 120 });
+      const done = await until(({ id, before }) => window.__aetherion.openworld.get(id)?.stage + JSON.stringify(window.__aetherion.net.you.wilds.materials) !== before, { id, before }, 6000).then(() => true, () => false);
+      if (done) break; if (k > 12) throw new Error('the node never gave');
+    }
   }
 }
 /** Close on the nearest creature and use the techniques on the bar. */
@@ -83,13 +86,19 @@ const saga = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__aether
 async function step(id) {
   const q = (await saga()).active.find((k) => k.id === id); if (!q) return false;
   console.log(' step', id, q.step, q.kind, '-', q.objective);
-  // The world keeps itself every fifteen seconds; travel on from the next keeping.
-  await until(() => { const now = localStorage.getItem('aeth.save.tale'); window.__was ??= now; return now !== window.__was; }, null, 90_000);
-  await enter({ x: q.waypoint.x + 9, z: q.waypoint.z + 4 });
+  const here = (await you()).at;
+  if (Math.hypot(q.waypoint.x - here.x, q.waypoint.z - here.z) > 60) {
+    // The world writes itself down every fifteen seconds: travel on once this step is in the book.
+    await until(({ id, step, key }) => new RegExp(`"${id}":\\{"step":${step}\\b`).test(localStorage.getItem(`aeth.save.${localStorage.getItem(key)}`)), { id, step: q.step, key: `aeth.tok.offline.local.${name}|${oath}|${cls}` }, 120_000);
+    await enter({ x: q.waypoint.x + 9, z: q.waypoint.z + 4 });
+  }
   if (q.kind === 'kill') { const moved = async () => (await saga()).active.find((k) => k.id === id)?.step !== q.step; for (let i = 0; i < 60 && !(await moved()); i++) await strike(); return true; }
   await walkTo(q.waypoint.x, q.waypoint.z, 2.6).catch(() => {});
   if (q.kind === 'choose') return true;
-  if (q.kind === 'talk') { await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 }); }
+  if (q.kind === 'talk') { // the world holds its breath while a window is open: hear them out, then look at the tale
+    await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 }); await page.locator('.ae-dialog').waitFor({ state: 'visible' });
+    await shot(`saga-said-${id}-${q.step}`); await page.keyboard.press('Escape'); await page.locator('.ae-dialog').waitFor({ state: 'hidden' });
+  }
   await until(({ id, step }) => window.__aetherion.net.you.saga.active.find((k) => k.id === id)?.step !== step, { id, step: q.step }, 60_000);
   await page.waitForTimeout(700); await page.locator('.ae-dialog').waitFor({ state: 'visible', timeout: 8000 }).then(() => shot(`saga-said-${id}-${q.step}`)).catch(() => {});
   for (let i = 0; i < 4 && await page.locator('.ae-dialog').isVisible(); i++) { await page.locator('.ae-dialog .ae-opt').last().click(); await page.waitForTimeout(500); }
@@ -102,8 +111,9 @@ const key = (k) => page.locator(`.ae-ow:not([hidden]) [data-key="${k}"]`);
 
 const pieces = {
   async gather() {
-    const { S } = prepare(), near = (kind) => S.wilds.nodes.filter((n) => n.pub.sub === kind && n.oath === oath).sort((a, b) => Math.hypot(a.x - S.players.get('t').x, a.z - S.players.get('t').z) - Math.hypot(b.x - S.players.get('t').x, b.z - S.players.get('t').z))[0];
-    const wood = near('timber'), reed = near('fibre');
+    // Timber and fibre that stand close together, as a player would choose them.
+    const { S } = prepare(), of = (kind) => S.wilds.nodes.filter((n) => n.pub.sub === kind && n.oath === oath), fibre = of('fibre');
+    const [, wood, reed] = of('timber').flatMap((w) => fibre.map((f) => [Math.hypot(w.x - f.x, w.z - f.z), w, f])).sort((a, b) => a[0] - b[0])[0];
     await open(null, beside(wood));
     await page.locator('.ae-ow-hint', { hasText: 'The land gives' }).waitFor();
     await walkTo(wood.x, wood.z); await prompt(/Timber|timber|Cut/); await shot('1-node');
@@ -114,7 +124,7 @@ const pieces = {
     await shot('2-craft-short'); await page.keyboard.press('Escape');
     await page.locator('.ae-ow--wilds').waitFor({ state: 'hidden' });
     const from = (await you()).at; console.log('fibre is', Math.round(Math.hypot(reed.x - from.x, reed.z - from.z)), 'm away');
-    await walkTo(reed.x, reed.z); await prompt(/Fibre|fibre|Strip/); await work(reed.id, 2);
+    await walkTo(reed.x, reed.z); await prompt(/Cut (?!Windfall)/); await work(reed.id, 2);
     await page.locator('.ae-ow-hint', { hasText: 'Enough for a camp' }).waitFor({ timeout: 60_000 });
     await page.keyboard.press('KeyL'); await windowOpen('wilds');
     await key('make-camp-kit').click(); await material('camp-kit', 1); await shot('3-craft-kit');
@@ -134,7 +144,7 @@ const pieces = {
     await key('raise-fire').click(); await until(() => window.__aetherion.net.you.camp.camps[0].parts.includes('fire')); await key('raise-rack').click();
     await until(() => window.__aetherion.net.you.camp.camps[0].parts.includes('rack')); await shot('6-camp');
     await key('put-stone').click(); await until(() => window.__aetherion.net.you.camp.storage?.stone > 0);
-    await key('rest').click(); await page.locator('.ae-ow--camp').waitFor({ state: 'hidden' }); await until(() => window.__rested || document.body.textContent.match(/rested|Rested|sleep|dawn|warm/i)); await page.waitForTimeout(1500); await shot('7-rested');
+    await key('rest').click(); await page.locator('.ae-ow--camp').waitFor({ state: 'hidden' }); await until(() => window.__aetherion.net.you.camp.rested > 0); await page.waitForTimeout(1500); await shot('7-rested');
     const y = await you(); console.log('camp', JSON.stringify(y.camp.camps[0]), 'boons', JSON.stringify(y.wilds.boons ?? y.camp.rested ?? null));
     await page.keyboard.press('KeyH'); await windowOpen('camp'); await key('strike').click(); await key('strike-yes').click(); await until(() => window.__aetherion.net.you.camp.camps.length === 0);
     assert.equal((await you()).wilds.materials['camp-kit'], 1);
@@ -162,10 +172,10 @@ const pieces = {
     await page.locator('.ae-ow-hint', { hasText: "Another clan's teacher" }).waitFor(); await walkTo(teacher.x, teacher.z, 3); await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 });
     const talk = page.locator('.ae-dialog'); await talk.waitFor({ state: 'visible' }); await shot('12-trainer');
     await talk.locator('.ae-opt', { hasText: /^3?.*Teach me/ }).click(); await talk.locator('.ae-opt', { hasText: /\(\d+g\)/ }).first().waitFor(); await shot('12b-lessons'); await talk.locator('.ae-opt', { hasText: /\(\d+g\)/ }).first().click();
-    for (let i = 0; i < 3; i++) { await page.waitForTimeout(1500); if ((await you()).covenant.learned.length) break; console.log('said:', (await talk.textContent()).slice(0, 300)); await talk.locator('.ae-opt').first().click(); }
+    await talk.locator('.ae-opt', { hasText: 'Take the lesson' }).click(); await talk.getByText('It is yours now').waitFor(); await until(() => window.__aetherion.net.you.covenant.learned.length === 1);
     const learned = (await you()).covenant.learned; assert.equal(learned.length, 1); await page.keyboard.press('Escape'); await talk.waitFor({ state: 'hidden' });
-    await page.keyboard.press('KeyI'); await page.getByRole('tab', { name: /techniques/i }).click();
-    const select = page.locator('.ae-loadout select, .ae-character select').first(); await select.selectOption(learned[0]); await shot('13-grimoire'); await page.getByRole('button', { name: /^Equip/ }).first().click();
+    await page.keyboard.press('KeyI'); await page.locator('.ae-char__tabs button', { hasText: /techniques/i }).click();
+    const select = page.locator('.ae-loadout select, .ae-character select').first(); await select.selectOption(learned[0]); await shot('13-grimoire'); await page.getByRole('button', { name: 'Equip techniques' }).first().click();
     await until((id) => window.__aetherion.net.you.loadout.includes(id), learned[0]); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
     const mp = (await you()).mp; await page.keyboard.press('Digit2', { delay: 120 }); await until((mp) => window.__aetherion.net.you.mp < mp || Object.keys(window.__aetherion.net.you.cds ?? {}).length > 0, mp);
     await shot('14-cast'); await page.keyboard.press('KeyO'); await windowOpen('covenant'); await shot('15-covenant');

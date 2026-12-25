@@ -42,8 +42,8 @@ you.covenant = { loyalty: 0..100, rank: {id,name,index}, suspicion: 0..100,
   log: [{at, text, oath, delta}] (newest first, <=12) }
 you.wilds = { materials: {id: n}, known: [recipeId], quota: {oathId: {taken, limit}}, food: {id, until}|null, skills:{hunting,gathering,crafting} }
 you.camp = { camps: [{id, kind, x, z, oath, level, stations:[..], mine}], rested: until|0, storage: {id:n}, nearCamp: id|null }
-you.saga = { act, active: [{id, title, realm, step, objective, waypoint:{x,z}|null, progress, need, choice?:{text,options:[{id,label,hint}]}}],
-  available: [{id,title,realm,giver}], done: [id], choices: {id: option}, ending: null|id, tracked: id|null }
+you.saga = { act, active: [{id, title, realm, arc, book, lvl, kind, who?, at?, step, objective, waypoint:{x,z}|null, progress, need, choice?:{text,options:[{id,label,hint}]}}],
+  available: [{id,title,realm,giver,arc,book,lvl}], done: [id], choices: {id: option}, ending: null|id, tracked: id|null }
 ```
 Messages: covenant `learn{id}`, `forget{id}`, `accord{oath}`, `atone{oath}`; wilds `gather{id}`, `craft{kind,n}`, `eat{kind}`;
 camp `place{kind,x,z,ry}`, `upgrade{id,kind}`, `rest{id}`, `store{kind,n}`, `take{kind,n}`, `dismantle{id}`;
