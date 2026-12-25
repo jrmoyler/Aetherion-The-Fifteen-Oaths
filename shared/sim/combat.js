@@ -7,6 +7,13 @@ import { clamp, segDist2 } from './util.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
+// creature-sim: height in combat. A ground strike reaches feet at most HEIGHT_REACH above the striker; a move marked
+// `low` reaches LOW_REACH (jump it); projectiles and moves marked `tall` reach any height.
+export const HEIGHT_REACH = 2.5, LOW_REACH = 0.6;
+/** Metres between an entity's feet and the ground (or water surface) under it. */
+export const heightOver = (S, e) => (e.alt != null ? e.alt : e.y - S.groundY(e.x, e.z));
+/** True when `dst` is out of a ground blade's reach from `src` (either one is too far above the other). */
+export const outOfReach = (src, dst) => Math.abs(dst.y - src.y) > HEIGHT_REACH && (dst.air || src.air || dst.y - src.y > HEIGHT_REACH);
 /**
  * Hostility. Different teams fight (neutral team 0 never); two TEAM_PLAYER entities (players or their
  * pets) are hostile only under the PvP rules in social.js (duel partners, or both flagged outside
@@ -196,7 +203,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
       ability:guard.ability, element:guard.element, opts:{ followup:true, retaliation:true } });
   }
   if (opts.domain && src?.alive) applyStatus(S, dst, 'slow', 1.3, .3, src);
-  const contactAbility = direct && ABILITY_BY_ID[abilityId === 'pet/strike' ? src.model : abilityId];
+  const contactAbility = direct && ABILITY_BY_ID[abilityId === 'pet/strike' ? src.ab ?? src.model : abilityId];
   if (contactAbility?.school) {
     const result = matrixContact(S, src, dst, contactAbility, base);
     mul *= result.factor;
@@ -229,6 +236,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     }
   }
   const ex = hasStatus(dst, 'expose'); if (ex) mul *= 1 + ex.mag;
+  if (dst.guard && src) mul *= dst.guard(S, src, dst, opts); // creature-sim: armoured fronts, links, boss wards (mobs.js)
   if (src && src.lvl && dst.lvl) mul *= clamp(1 + (src.lvl - dst.lvl) * 0.04, 0.55, 1.3);
   let crit = false;
   if (src && !opts.dot && !opts.noCrit) {
@@ -274,6 +282,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (matrix?.catalyst) hit.catalyst = matrix.catalyst;
   if (matrix?.mutation) hit.mutation = matrix.mutation;
   if (opts.dot) hit.dot = true;
+  if (opts.kb && dst.k === 'p') hit.kb = opts.kb; // creature-sim: heavy strikes shove players (applied by the client)
   S.ev(hit, dst.x, dst.z);
   S.stats.hits++;
   // lifesteal / radiant healing
@@ -281,6 +290,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (src && src.alive && element === 'light' && !opts.dot) heal(S, src, src, amount * ELEMENT_STATUS.light[3]);
   if (duelWon) { dst.hp = Math.max(1, dst.hp); S.duelDefeat(dst, credit); return amount; }
   if (dst.hp <= 0) { dst.hp = 0; S.kill(dst, src); return amount; }
+  if (opts.inflict) applyStatus(S, dst, opts.inflict[0], opts.inflict[1], opts.inflict[2] ?? 1, src); // creature-sim: a move's own status
   // on-hit element status
   if (element && !opts.dot && !opts.noStatus) {
     const es = ELEMENT_STATUS[element];
@@ -439,7 +449,7 @@ export function processDelayed(S) {
         const { x, z, reach, halfAngle } = it.strike;
         const dx = dst.x - x, dz = dst.z - z;
         const distance = Math.hypot(dx, dz);
-        if (distance > reach || dx * it.dir.x + dz * it.dir.z < distance * Math.cos(halfAngle)) {
+        if (distance > reach || dx * it.dir.x + dz * it.dir.z < distance * Math.cos(halfAngle) || outOfReach(src, dst)) {
           if (dst.k === 'p') {
             src.counterOpening = { player: dst.id, until: S.t + 1600 };
             S.ev({ type: 'opening', src: src.id, dst: dst.id }, src.x, src.z);
@@ -460,6 +470,8 @@ export function processDelayed(S) {
       dealDamage(S, src, dst, it.amount, it.element, it.ability, it.opts);
     } else if (it.kind === 'area') {
       areaDamage(S, src, it, it.x, it.z, it.r);
+    } else if (it.kind === 'call') {
+      it.fn(S, src, it); // creature-sim: telegraphed moves (moves.js)
     } else if (it.kind === 'zonetick') {
       areaDamage(S, src, it, it.x, it.z, it.r);
       if (--it.left > 0) schedule(S, 1, it);
@@ -519,7 +531,7 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
     for (const e of list) {
       const dx = e.x - c.x, dz = e.z - c.z, l = Math.hypot(dx, dz);
       const reach = R + (e.radius ?? 0.5);
-      if (l > reach) continue;
+      if (l > reach || outOfReach(c, e)) continue; // creature-sim: a blade does not reach a flier
       if (e !== target && l > 0.8 && (dx * d.x + dz * d.z) / l < 0.34) continue; // ~140 deg arc
       hits.push([e, l]);
     }
