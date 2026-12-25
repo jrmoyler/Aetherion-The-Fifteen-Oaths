@@ -102,8 +102,13 @@ async function step(id) {
   await walkTo(q.waypoint.x, q.waypoint.z, 2.6).catch(() => {});
   if (q.kind === 'choose') return true;
   if (q.kind === 'talk') { // the world holds its breath while a window is open: hear them out, then look at the tale
-    await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 }); await page.locator('.ae-dialog').waitFor({ state: 'visible' });
-    await shot(`saga-said-${id}-${q.step}`); await page.keyboard.press('Escape'); await page.locator('.ae-dialog').waitFor({ state: 'hidden' });
+    // Someone who also has the campaign's news gives that first; a second greeting carries the tale.
+    const on = () => page.waitForFunction(({ id, step }) => window.__aetherion.net.you.saga.active.find((k) => k.id === id)?.step !== step, { id, step: q.step }, { timeout: 20_000 }).then(() => true, () => false);
+    for (let i = 0; i < 3; i++) {
+      await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 }); await page.locator('.ae-dialog').waitFor({ state: 'visible' });
+      await shot(`saga-said-${id}-${q.step}${i ? `-${i}` : ''}`); await page.keyboard.press('Escape'); await page.locator('.ae-dialog').waitFor({ state: 'hidden' });
+      if (await on()) break;
+    }
   }
   await until(({ id, step }) => window.__aetherion.net.you.saga.active.find((k) => k.id === id)?.step !== step, { id, step: q.step }, 60_000);
   await page.waitForTimeout(700); await page.locator('.ae-dialog').waitFor({ state: 'visible', timeout: 8000 }).then(() => shot(`saga-said-${id}-${q.step}`)).catch(() => {});
