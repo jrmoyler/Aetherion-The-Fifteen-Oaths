@@ -1,6 +1,7 @@
 // NPC dialogue window (parchment sheet), confirm prompts and the death screen.
 import { h, esc, anim } from './dom.js';
 import { ICONS } from './icons.js';
+import { wakePlace } from './wake.js';
 
 export function createDialogs(ui) {
   const { ctx } = ui;
@@ -60,26 +61,36 @@ export function createDialogs(ui) {
 
   // death screen
   const killer = h('p', null, '');
+  const where = h('p', { class: 'ae-death__where' }, '');
+  let wakeLabel = 'Return to the Shrine';
   const respawn = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, 'Return to the Shrine');
   const death = h('div', { class: 'ae-death', hidden: true, role: 'alertdialog', 'aria-label': 'You have fallen' },
-    h('div', { class: 'ae-death__box' }, h('div', { style: { width: '54px', height: '54px', margin: '0 auto 10px', color: '#c8a8a0' }, html: ICONS.skull }), h('h2', null, 'You have fallen'), killer, respawn));
+    h('div', { class: 'ae-death__box' }, h('div', { style: { width: '54px', height: '54px', margin: '0 auto 10px', color: '#c8a8a0' }, html: ICONS.skull }), h('h2', null, 'You have fallen'), killer, where, respawn));
   let deathTimer = null;
   respawn.addEventListener('click', () => {
     if (respawn.disabled) return;
     ui.sfx('confirm');
-    try { ctx.net?.send?.({ t: 'respawn' }); } catch { /* ignore */ }
+    let sent = false;
+    try { sent = ctx.net?.send?.({ t: 'respawn' }) !== false; } catch { /* ignore */ }
+    if (!sent) { where.textContent = 'The realm did not answer. Close any open menu and try again.'; return; }
     respawn.disabled = true; respawn.textContent = 'Returning…';
     setTimeout(() => hideDeath(), 2500);
   });
   function showDeath(by) {
     if (!death.hidden) return;
     killer.textContent = by ? `Struck down by ${by}. The Weave holds your thread.` : 'The Weave holds your thread.';
+    // Say where the thread leads before the player commits to it.
+    try {
+      const gs = ui.gs, w = wakePlace({ pos: gs.pos(), shrines: gs.shrines, home: gs.character?.oath, camps: gs.you?.camp?.camps, duel: !!gs.you?.duel });
+      wakeLabel = w.label;
+      where.textContent = `You will wake at ${w.name}, ${Math.round(w.distance)} m from here, with three fifths of your health and mana. What you carry stays with you.`;
+    } catch { wakeLabel = 'Return to the Shrine'; where.textContent = ''; }
     death.hidden = false;
     if (document.pointerLockElement) document.exitPointerLock?.();
     anim(death, { opacity: [0, 1], duration: 1200, ease: 'outQuad' });
-    let n = 3; respawn.disabled = true; respawn.textContent = `Return to the Shrine (${n})`;
+    let n = 3; respawn.disabled = true; respawn.textContent = `${wakeLabel} (${n})`;
     clearInterval(deathTimer);
-    deathTimer = setInterval(() => { n--; if (n <= 0) { clearInterval(deathTimer); respawn.disabled = false; respawn.textContent = 'Return to the Shrine'; respawn.focus(); } else respawn.textContent = `Return to the Shrine (${n})`; }, 1000);
+    deathTimer = setInterval(() => { n--; if (n <= 0) { clearInterval(deathTimer); respawn.disabled = false; respawn.textContent = wakeLabel; respawn.focus(); } else respawn.textContent = `${wakeLabel} (${n})`; }, 1000);
     ui.sfx('death');
   }
   function hideDeath() { if (death.hidden) return; clearInterval(deathTimer); anim(death, { opacity: [1, 0], duration: 500, onComplete: () => { death.hidden = true; } }) || (death.hidden = true); }

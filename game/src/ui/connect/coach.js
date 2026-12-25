@@ -1,0 +1,103 @@
+// The coach: one dismissible line that teaches the next thing the player has not done, at the moment it is useful.
+// It runs during the Story as well (the field guide is hidden there), never takes focus, never pauses anything,
+// and a lesson that has been done once is never offered again. Rules and persistence: coachLogic.js.
+import { h } from '../dom.js';
+import { prefs } from '../prefs.js';
+import { trackedObjective } from '../questNavigation.js';
+import { COACH_KEY, LESSONS, dismiss, learn, nextLesson, readCoach, writeCoach } from './coachLogic.js';
+
+const HOLD_MS = 14000;   // a lesson stays this long unless it is done or dismissed first
+const REST_MS = 9000;    // quiet time between two lessons
+
+export function createCoach(ui, { controlName, has }) {
+  const { ctx, gs } = ui;
+  const read = () => { try { return readCoach(localStorage.getItem(COACH_KEY)); } catch { return readCoach(null); } };
+  const coach = read();
+  const save = () => { try { localStorage.setItem(COACH_KEY, writeCoach(coach)); } catch { /* private browsing */ } };
+
+  const kicker = h('small', null, 'Tip');
+  const text = h('span');
+  const ok = h('button', { type: 'button', 'aria-label': 'Dismiss this tip' }, 'Got it');
+  const el = h('div', { class: 'cn-coach', hidden: true, role: 'status', 'aria-live': 'polite' }, h('p', null, kicker, text), ok);
+  ui.hud.el.append(el);
+
+  let showing = null, shownAt = 0, quietUntil = 0;
+  let hurtAt = -1e9, foughtAt = -1e9, threatAt = -1e9;
+  const t = () => performance.now();
+  function hide(counted) {
+    if (!showing) return;
+    if (counted) dismiss(coach, showing.id);
+    showing = null; el.hidden = true; quietUntil = t() + REST_MS; save();
+  }
+  ok.onclick = (e) => { e.stopPropagation(); ui.sfx('click'); hide(true); };
+
+  // ---- what the player has been seen to do
+  const did = (act) => { if (!coach.did.has(act)) { coach.did.add(act); save(); } };
+  ctx.bus.on('combat:cast', (p) => { const slot = Number(p?.slot); if (!p?.interrupted && slot >= 0 && slot <= 5 && !coach.cast.has(slot)) { coach.cast.add(slot); save(); } foughtAt = t(); });
+  ctx.bus.on('input:action', (a) => {
+    if (!gs.inGame) return;
+    if (a === 'dodge' || a === 'glide' || a === 'mount') did(a);
+    if (a === 'sprint' && (ctx.input.state.moveX || ctx.input.state.moveY)) did('sprint');
+  });
+  ctx.bus.on('ui:pause', (p) => { if (p?.paused && ['map', 'mastery', 'records'].includes(p.reason)) did(p.reason); });
+  ctx.bus.on('net:ev', (p) => {
+    const e = p?.e ?? p; if (!e?.type) return;
+    if (e.type === 'hit') { if (gs.isSelf(e.dst)) hurtAt = foughtAt = t(); else if (gs.isSelf(e.src)) foughtAt = t(); }
+    else if (e.type === 'cast' && gs.isSelf(e.src) && String(e.ability).startsWith('item/')) did(e.ability === 'item/ether' ? 'ether' : 'potion');
+    else if (e.type === 'cast' && e.castTime > 0 && !gs.isSelf(e.src) && isEnemy(e.src)) { const a = gs.actor(e.src)?.position, me = gs.pos(); if (a && Math.hypot(a.x - me.x, a.z - me.z) < 16) threatAt = t(); }
+    else if (e.type === 'dodge' && gs.isSelf(e.id ?? e.src)) did('dodge');
+  });
+  const isEnemy = (id) => { try { const a = gs.actor(id); return !!a && (ctx.combat?.isEnemy?.(id) ?? ctx.combat?.isEnemy?.(a) ?? (a.kind === 'mob' && a.alive !== false)); } catch { return false; } };
+
+  function snapshot() {
+    const me = gs.pos(), now = t(), you = gs.you ?? {};
+    let enemyNear = false;
+    gs.forEachEntity((a, id) => { if (enemyNear || !a?.position || a.kind !== 'mob' || a.alive === false) return; if (Math.hypot(a.position.x - me.x, a.position.z - me.z) < 14 && (ctx.combat?.isEnemy?.(a) ?? true)) enemyNear = true; });
+    const count = (key) => (Array.isArray(you.inventory) ? you.inventory : []).filter((i) => i.kind === 'consumable' && i.key === key).reduce((n, i) => n + (i.qty ?? 1), 0);
+    const goal = trackedObjective(gs.quests)?.waypoint;
+    const view = ui.hud?.view ?? [], cds = ctx.combat?.cooldowns ?? {}, clock = ctx.gameplayNow?.() ?? now;
+    const mv = gs.self()?.mv ?? you.mv, st = ctx.input?.state ?? {};
+    if (mv === 'glide') did('glide'); if (mv === 'ride') did('mount');
+    return {
+      enemyNear, inCombat: now - foughtAt < 6000, hurt: now - hurtAt < 4000, threat: now - threatAt < 2500,
+      slots: view.map((v) => !!v && !v.locked), ultReady: !!view[5] && !view[5].locked && (cds[5] ?? 0) <= clock,
+      hp: gs.hp, mhp: gs.mhp, mp: gs.mp, mmp: gs.mmp, potions: count('potion'), ethers: count('ether'),
+      moving: !!(st.moveX || st.moveY), airborne: mv === 'fall' || mv === 'jump' || gs.self()?.airborne === true,
+      goalDistance: goal ? Math.hypot(goal.x - me.x, goal.z - me.z) : 0,
+      canGlide: has('glide'), canMount: has('mount'), shrines: gs.shrines.size, shards: ui.rifts?.mastery?.shards ?? 0,
+      bests: Object.keys(you.records?.rifts ?? {}).length + Object.keys(you.records?.bosses ?? {}).length,
+      has,
+    };
+  }
+  const words = (lesson, s) => {
+    const k = new Proxy({}, { get: (_, action) => controlName(action) ?? 'its control' });
+    return lesson.say(k, s);
+  };
+
+  function tick() {
+    if (!gs.inGame) return;
+    const blocked = !gs.alive || ctx.cinematicActive || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false;
+    const s = snapshot();
+    if (learn(coach, s).length) { save(); if (showing && coach.done.has(showing.id)) { showing = null; el.hidden = true; quietUntil = t() + 2500; } }
+    if (blocked) { el.hidden = true; return; }
+    if (showing) {
+      el.hidden = false;
+      if (t() - shownAt > HOLD_MS) hide(true); else text.textContent = words(showing, s);
+      return;
+    }
+    if (t() < quietUntil) return;
+    coach.off = false;
+    const lesson = nextLesson(coach, s);
+    if (!lesson) return;
+    showing = lesson; shownAt = t();
+    text.textContent = words(lesson, s);
+    kicker.textContent = `Tip · ${coach.done.size + 1} of ${LESSONS.length}`;
+    el.hidden = false; el.classList.remove('is-in'); void el.offsetWidth; el.classList.add('is-in');
+  }
+  setInterval(() => { try { tick(); } catch (e) { console.warn('[coach]', e); } }, 400);
+  return {
+    el, coach,
+    reset() { coach.done.clear(); coach.cast.clear(); coach.did.clear(); coach.shown = {}; showing = null; el.hidden = true; quietUntil = 0; save(); },
+    get showing() { return showing?.id ?? null; },
+  };
+}

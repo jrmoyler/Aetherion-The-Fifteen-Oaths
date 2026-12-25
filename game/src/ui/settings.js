@@ -1,5 +1,8 @@
 // Settings window: quality tier (core/quality.js saveQuality + reload), audio volumes,
 // mouse sensitivity, invert Y, show FPS, reduced motion, minimap rotation, key reference.
+// In the world it is also the Menu: its first row opens every other window, so each one can be reached with
+// nothing but this window (Esc, the pad's Start, the touch Menu button). ui/connect adds Play, Accessibility
+// and key rebinding through the returned { body, sec, row, slider, toggle, keys }.
 import { h, setForcedReducedMotion } from './dom.js';
 import { ICONS } from './icons.js';
 import { prefs } from './prefs.js';
@@ -12,9 +15,23 @@ export function createSettings(ui) {
   resume.onclick = () => ui.closeWindow('settings');
   const pauseStatus = h('p', { class: 'ae-note ae-pause-status', role: 'status' });
   const returnBar = h('div', { class: 'ae-settings__return', hidden: true }, pauseStatus, resume);
+  // [window, label, binding action]; a window that failed to load is left out
+  const HUB = [['journal', 'Journal', 'quest'], ['map', 'World map', 'map'], ['character', 'Character', 'inventory'], ['mastery', 'Oath Mastery', 'mastery'], ['records', 'Records', 'records'],
+    ['covenant', 'Covenant', 'covenant'], ['wilds', 'Craft', 'wilds'], ['camp', 'Camp', 'camp'], ['world', 'Shared world', null]];
+  const hub = h('nav', { class: 'ae-menu-hub', 'aria-label': 'Windows', hidden: true });
+  const keyOf = (action) => { const code = ctx.input?.BINDINGS?.[action]?.[0] ?? ''; return code.replace(/^(Key|Digit)/, ''); };
+  function drawHub() {
+    hub.hidden = !ui.gs.inGame;
+    if (hub.hidden) return;
+    hub.replaceChildren(...HUB.filter(([id]) => ui.hasWindow?.(id) && (id !== 'world' || ui.root.classList.contains('has-world'))).map(([id, label, action]) => {
+      const b = h('button', { type: 'button', class: 'ae-btn ae-btn--sm', 'data-action': action }, h('span', null, label), action && !ui.touchMode && keyOf(action) ? h('kbd', null, keyOf(action)) : null);
+      b.onclick = () => { ui.sfx('click'); ui.openWindow(id); };
+      return b;
+    }));
+  }
   const body = h('div', { class: 'ae-settings__body ae-scroll', style: { flex: 1, minHeight: 0 } });
   const win = h('div', { class: 'ae-window ae-settings ae-panel', hidden: true, role: 'dialog', 'aria-label': 'Settings' },
-    h('div', { class: 'ae-titlebar' }, h('span', { class: 'ae-tab-num' }, 'III'), h('h2', null, 'Settings'), h('span', { class: 'ae-tb-sub' }, 'Saved automatically'), close), returnBar, body);
+    h('div', { class: 'ae-titlebar' }, h('span', { class: 'ae-tab-num' }, 'III'), h('h2', null, 'Settings'), h('span', { class: 'ae-tb-sub' }, 'Saved automatically'), close), returnBar, hub, body);
   close.addEventListener('click', () => { ui.sfx('close'); ui.closeWindow('settings'); });
 
   const sec = (n, title, ...rows) => h('section', { class: 'ae-set-sec' }, h('h3', null, h('b', null, n), title), ...rows);
@@ -55,7 +72,14 @@ export function createSettings(ui) {
     location.replace(url.toString());
   });
   const pct = (v) => `${Math.round(v * 100)}`;
-  const keys = [['Move', 'W A S D'], ['Sprint', 'Shift'], ['Jump', 'Space'], ['Dodge', 'C'], ['Abilities', '1 – 5, R'], ['Cycle target', 'Tab'], ['Interact', 'F / E'], ['World map', 'M'], ['Character', 'I / B'], ['Tasks', 'J'], ['Chat', 'Enter'], ['Menu / release cursor', 'Esc']];
+  // Every action in the binding table, so nothing that has a key is missing from the list. ui/connect replaces
+  // this with the same list made rebindable.
+  const NAMES = { forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V', slot5: 'Ultimate',
+    potion: 'Restorative Draught', ether: 'Focus Ether', target: 'Cycle target', inventory: 'Character & bag', quest: 'Journal', guide: 'Face the objective', wilds: 'Craft', walkToggle: 'Walk / run', mastery: 'Oath Mastery', menu: 'Menu / release cursor' };
+  const keyList = h('div', { class: 'ae-keys' });
+  const drawKeys = () => keyList.replaceChildren(...Object.entries(ctx.input?.BINDINGS ?? {}).map(([a, codes]) =>
+    h('div', null, h('span', null, NAMES[a] ?? a.replace(/^./, (c) => c.toUpperCase())), h('kbd', null, codes.map((c) => c.replace(/^(Key|Digit)/, '')).join(' / ') || 'unbound'))));
+  drawKeys();
 
   body.append(
     sec('01', 'Display',
@@ -76,14 +100,17 @@ export function createSettings(ui) {
       slider('cameraFov', 'Lens / field of view', 39, 80, 1, (v) => v < 40 ? '35 mm' : `${v}°`),
       slider('cameraShake', 'Impact shake', 0, 1, 0.05, pct),
       toggle('cameraLead', 'Look ahead while moving')),
-    sec('05', 'Key reference', h('div', { class: 'ae-keys' }, keys.map(([a, k]) => h('div', null, h('span', null, a), h('kbd', null, k))))),
+    sec('05', 'Key reference', keyList),
   );
 
-  return { win, onOpen() {
+  const api = { win, body, sec, row, slider, toggle, keys: keyList, drawHub, extra: [], onOpen() {
+    drawHub(); for (const fn of api.extra) { try { fn(); } catch (e) { console.warn('[ui] settings', e); } }
     const stats = ctx.engine?.fieldStats?.();
     field.hidden = !stats;
     if (stats) field.textContent = `Last ${stats.seconds.toFixed(1)} s of play · ${stats.fps.toFixed(1)} fps · ${ctx.engine.getRenderWidth()} × ${ctx.engine.getRenderHeight()} · 95% of frames within ${Math.ceil(stats.p95)} ms · ${stats.stalls} at 50 ms or longer`;
     returnBar.hidden = !ui.gs.inGame;
     pauseStatus.textContent = ctx.net?.mode === 'online' ? 'Shared world · it carries on while this menu is open.' : (ctx.net?.paused ? 'Realm paused · take your time.' : 'Controls suspended · return to continue your journey.');
   } };
+  ui.settings = api;
+  return api;
 }

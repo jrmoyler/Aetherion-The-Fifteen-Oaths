@@ -5,6 +5,7 @@ import { itemIcon, rarityOf } from './icons.js';
 import { OATHS, OATH_BY_ID } from '@shared/oaths.js';
 import { emblemSVG } from './emblems.js';
 import { rarityTier, levelGains } from './hud-feedback.js';
+import { prefs } from './prefs.js';
 
 // Messages the moment cards already say; the plain toast would only repeat them.
 const COVERED = [/^Quest complete:/i, /^You reached level/i, /^Task complete:/i];
@@ -28,7 +29,7 @@ export function createNotify(ui) {
     const t = h('div', { class: `ae-toast ${kind}` }, h('span', { class: 'ae-diamond' }), h('span', null, s));
     toasts.append(t);
     while (toasts.children.length > 4) toasts.firstElementChild.remove();
-    setTimeout(() => leave(t), ms);
+    setTimeout(() => leave(t), ms * (Number(prefs.get('toastTime')) || 1)); // Settings: how long messages stay
   }
 
   // ---------- loot: one card per drop, stacked, newest at the bottom
@@ -94,7 +95,7 @@ export function createNotify(ui) {
     const job = queue.shift();
     const el = job.build();
     stage.replaceChildren(el);
-    const hold = prefersReducedMotion() ? job.ms + 400 : job.ms;
+    const hold = (prefersReducedMotion() ? job.ms + 400 : job.ms) * (Number(prefs.get('toastTime')) || 1);
     setTimeout(() => { leave(el, 420); setTimeout(next, prefersReducedMotion() ? 50 : 300); }, hold);
   }
   const accentOf = (o) => o?.accent || 'var(--gold)';
