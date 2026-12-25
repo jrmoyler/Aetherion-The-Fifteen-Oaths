@@ -58,7 +58,7 @@ Reference map: 000–030 ability VFX sheets (water, lightning, frost, fire); 031
 - Creature anims: all 23 creature GLBs pass a deformation gate (`tools/blender/creatures/deform_gate.py`: chest/shoulder volume loss < 15%, zero inverted triangles) on every clip. Joint limits shorten gait reach slightly in extreme frames; crease vertices are slid after the texture bake (≤ 1.5% of height).
 - Procedural audio is wired and starts on the first gesture, but nobody has listened to it critically.
 - Social: parties, duels, opt-in PvP flag, war zones and atomic trading are server-authoritative (`shared/sim/social.js`, 35 server tests). Gamepad: full action map + menu navigation (`game/src/core/input.js`, `game/src/ui/gamepad.js`), verified with a stubbed pad only. Projectiles fly: see *Travelling bolts* below.
-- The 11 failing root tests (`npm test`) predate the MMO work (ability-matrix runtime deps not installed) — identical on the base commit.
+- Root tests (`npm test`) fail on missing packages unless the ability-matrix runtime dependencies are installed; see the last section.
 
 ## Depth precision and z-fighting (read before touching cameras or flat overlays)
 - Gameplay cameras use `NEAR_PLANE = 0.3` m (`actors/camera.js`, enforced again in `render.attachCamera`) against the 12 km far plane the horizon ring needs. A 24-bit depth buffer resolves roughly z²/(near·2²⁴) m, so 0.3 m keeps ~2 cm at 250 m; the old 0.08–0.1 m lost the 2.5–6 cm overlay gaps from ~200 m out. When the camera is pulled closer than `BODY_FADE_DIST` (walls, corners) the player body fades instead of cutting the near plane (`orbit.bodyFade`).
@@ -131,3 +131,14 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Robes:** hems hang from the hips (`sheets/clearance.js`), never from foot or toe bones.
 - **Captures:** `game/qa/README.md` explains the showcase stills, film and before/after sheets. Do not edit `game/src` while a capture runs: hot reload breaks the shot.
 - **Not verified:** frame rate on a real GPU, real phones.
+
+## Open-world systems, long story, small shared worlds (25 Dec 2026)
+- **What it is now:** an open-world co-op story for one to eight, not an MMO. `npm run mmo:*` script names stay for the build and deploy settings that call them.
+- **Systems** plug into the sim through `shared/sim/systems.js`: `covenant` (loyalty, rank, suspicion, standing, accords, foreign techniques), `wilds` (nodes, hunting, crafting), `camp` (camps, foundries, rest), `saga` (the long story). Contract, views and messages: `docs/upgrades/OPEN_WORLD.md`. A save without them loads and gains their defaults.
+- **Client:** `three/openworld.js` draws world objects (`k:'o'`), `ui/openworldView.js` turns the player view into what screens show, `ui/openworld/` holds the screens. The full screens and the saga index are fetched after the title; `game/test/release-size.mjs` guards that.
+- **Shared worlds:** `server/lib/worlds.js` (codes, sleep and wake, `WORLD_PLAYERS`, `MAX_WORLDS`, `MAX_SAVED_WORLDS`, `TRUST_PROXY`). The static site plays alone; hosting needs the Node server. Friends need the same Oath to share the opening campaign's chapters. Rifts and dropped loot reset when a world wakes.
+- **Painted UI:** `ui/painted-icons.js` (`worldTileHTML` for materials, tools and stations; one icon sheet per Oath, loaded when needed). `game/qa/art-density.mjs` lists every picture drawn larger than its pixels: the title painting and the journal's realm banner still are, and need larger paintings.
+- **Bloom is for spells:** its threshold is 1.9. Surfaces must stay below it; white hair is rolled off in `sheets/material.js`.
+- **Depth audit, high tier, all 15 sanctuaries:** clean but for slivers of a few dozen pixels. `west` in 01 and 13 and `lane` in 15 report a line where the audit's own camera stands inside a roof or post; raise the eye and it is gone.
+- **Local tests** in `tests/` need `npm ci` in `runtime/ability-matrix` and in `runtime/ability-matrix/packs/sandbox`; with them all of `npm test` passes.
+- **Not verified:** frame rate on a real GPU, real phones, a person playing the whole story, many shared worlds at once.
