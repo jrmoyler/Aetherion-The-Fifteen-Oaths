@@ -1,0 +1,177 @@
+// Tier and Oath dress, built in code on the creature's own rig (see kit.js).
+//
+// The forge gave every archetype one body, and three Oaths their own. Everything else was told apart by tint, and a
+// veteran from an elite by nothing at all. Here each Oath's element grows its own anatomy on whichever animal it
+// claimed (ember spines, icicles, copper rods, coral fins, geode shards, feathers, leaves, venom sacs, gilt rays,
+// orbiting stones, thorns, folded prisms, gears, bolted plate), and rank adds silhouette: a common beast carries a
+// short ridge, a veteran a full ridge, brow horns and shoulder plates, an elite a crown, flank armour, a glowing
+// spine and a tail blade. Rift Wardens and Heralds wear their office over that.
+import { Vector3 } from 'three';
+import { Kit, mix } from './kit.js';
+
+/** Added triangles and draw calls allowed per creature, by tier. Tested in creature.test.mjs for every combination. */
+export const BUDGET = Object.freeze({
+  game: { tris: 0, draws: 0 }, pet: { tris: 700, draws: 3 }, common: { tris: 700, draws: 3 }, veteran: { tris: 1500, draws: 3 },
+  elite: { tris: 2800, draws: 4 }, boss: { tris: 7000, draws: 5 },
+});
+/** Visual size by tier over the def's own scale (the sim's collision radius is unchanged). */
+export const TIER_SCALE = Object.freeze({ common: 1, veteran: 1.07, elite: 1.16, boss: 1, pet: .62, game: 1 });
+
+export const FAMILY = Object.freeze({ hound: 'quad', boar: 'quad', stag: 'quad', drake: 'quad', raptor: 'raptor', golem: 'biped', construct: 'biped', treant: 'biped', wraith: 'wraith', serpent: 'serpent', spider: 'spider', wisp: 'wisp' });
+const SPINE = { quad: ['hips', 'spine1', 'spine2', 'chest', 'neck1'], raptor: ['tail1', 'hips', 'spine1', 'chest', 'neck1'], biped: ['spine1', 'chest'], wraith: ['spine1', 'chest'], serpent: ['tail3', 'tail1', 'spine1', 'spine3', 'spine5', 'spine7'], spider: ['abdomen'], wisp: ['core'] };
+const SHOULDER = { quad: ['scap_L', 'scap_R'], raptor: ['arm_L', 'arm_R'], biped: ['upperarm_L', 'upperarm_R'], wraith: ['upperarm_L', 'upperarm_R'], serpent: ['hood_L', 'hood_R'], spider: ['femur2_L', 'femur2_R'], wisp: [] };
+const HAUNCH = { quad: ['thigh_L', 'thigh_R'], raptor: ['thigh_L', 'thigh_R'], biped: ['thigh_L', 'thigh_R'], wraith: [], serpent: [], spider: ['femur4_L', 'femur4_R'], wisp: [] };
+const HEAD = { spider: 'hips', wisp: 'core' };
+const TAIL = { quad: ['tail4', 'tail6'], raptor: ['tail5'], serpent: ['tail7'] };
+
+/**
+ * One row per Oath element. part: the ridge piece; a → b: base to tip colour; lean: how far it rakes back;
+ * mat: hide|metal|glow; accent: a second piece set between (glow unless accentMat says otherwise);
+ * sway / spin: life in the vertex shader; float: lifted clear of the hide (orbiting, hovering).
+ */
+export const ELEMENT_STYLE = Object.freeze({
+  fire:   { part: 'spike', a: '#2a2321', b: '#8a3a1c', lean: -.55, accent: 'shard', thin: .9 },
+  frost:  { part: 'shard', a: '#8fc4e6', b: '#f2fbff', lean: -.2, accent: 'shard', mat: 'hide', thin: 1.1, gloss: true },
+  storm:  { part: 'rod', a: '#8a5a2c', b: '#d6a05a', lean: 0, mat: 'metal', accent: 'orb', thin: .5, tipGlow: true },
+  water:  { part: 'fin', a: '#1f5d70', b: '#9fe8de', lean: -.35, accent: 'orb', thin: 2.2, sway: .12 },
+  earth:  { part: 'rock', a: '#5c5046', b: '#8a7868', lean: -.1, accent: 'shard', thin: 1.5 },
+  wind:   { part: 'petal', a: '#b9c8d6', b: '#ffffff', lean: -.9, accent: null, thin: 1.7, sway: .22 },
+  nature: { part: 'petal', a: '#3f6a2c', b: '#b6d860', lean: -.5, accent: 'orb', thin: 1.9, sway: .16 },
+  poison: { part: 'spike', a: '#2c3a1e', b: '#7c9a3a', lean: -.3, accent: 'orb', thin: .8, sacs: true },
+  light:  { part: 'petal', a: '#b88a3a', b: '#ffe9a8', lean: -.15, mat: 'metal', accent: 'shard', thin: 1.2 },
+  cosmic: { part: 'rock', a: '#26263a', b: '#5a4f8a', lean: 0, accent: 'orb', thin: 1.2, float: .55, spin: .5 },
+  shadow: { part: 'horn', a: '#121018', b: '#3b2a5e', lean: -.7, accent: 'shard', thin: .8 },
+  blood:  { part: 'horn', a: '#2c0a0e', b: '#c22a36', lean: -.45, accent: 'shard', thin: .75 },
+  arcane: { part: 'plate', a: '#d9d0c4', b: '#f6f0ea', lean: -.2, accent: 'shard', thin: .22, float: .3, spin: .7, flat: true },
+  time:   { part: 'gear', a: '#8a6a34', b: '#d8b46a', lean: 0, mat: 'metal', accent: 'orb', thin: 1, spin: .9, gear: true },
+  tech:   { part: 'plate', a: '#4c525a', b: '#8a929c', lean: -.1, mat: 'metal', accent: 'box', thin: .5, bolt: true },
+});
+export const ELEMENTS = Object.freeze(Object.keys(ELEMENT_STYLE));
+
+const v = (x, y, z) => new Vector3(x, y, z);
+const lerp3 = (a, b, t) => a.clone().lerp(b, t);
+function hash(seed, i) { const x = Math.sin(seed * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); }
+
+/** Points along the back, tail to neck: { at, bone, t }. A single anchor (spider, wisp) is spread along its own hull. */
+export function ridge(rig, family, n) {
+  const names = SPINE[family].filter((b) => rig.has(b)), back = family === 'biped' || family === 'wraith';
+  if (!names.length) return [];
+  const pts = names.map((b) => ({ bone: b, at: rig.on(b, back ? 'back' : 'up', .01) }));
+  if (pts.length === 1) {
+    const b = rig.bones.get(names[0]), out = [];
+    for (let i = 0; i < n; i++) { const t = n === 1 ? .5 : i / (n - 1), at = pts[0].at.clone(); at.z += (b.min.z + (b.max.z - b.min.z) * (.15 + .7 * t)); at.y -= Math.abs(t - .5) * b.max.y * .5; out.push({ bone: names[0], at, t }); }
+    return out;
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? .5 : i / (n - 1), f = t * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(f)), u = f - k;
+    out.push({ bone: u < .5 ? pts[k].bone : pts[k + 1].bone, at: lerp3(pts[k].at, pts[k + 1].at, u), t });
+  }
+  return out;
+}
+/** Outward point and direction on a paired joint. */
+export function flank(rig, bone, raise = .5) {
+  const b = rig.bones.get(bone); if (!b) return null;
+  const s = b.pos.x >= 0 ? 1 : -1;
+  return { at: rig.on(bone, s > 0 ? 'left' : 'right', .01), dir: [s, raise, -.15], s };
+}
+
+/**
+ * Build the dress for one creature.
+ * spec: { archetype, element, tier: common|veteran|elite|boss|pet, rank: null|'warden'|'herald', palette: { body, accent, glow },
+ *         variant: bool (already has an Oath body of its own), low: bool, seed }
+ * Returns Kit.build() output; tris 0 when the creature wears nothing extra.
+ */
+export function buildDress(rig, spec) {
+  const kit = new Kit(rig), family = FAMILY[spec.archetype] ?? 'quad', st = ELEMENT_STYLE[spec.element] ?? ELEMENT_STYLE.earth;
+  const tier = spec.tier === 'boss' ? 'elite' : spec.tier, u = rig.unit, seed = spec.seed ?? 1;
+  const glow = spec.palette?.glow ?? '#ffffff', accent = spec.palette?.accent ?? st.b;
+  const A = mix(st.a, spec.palette?.body ?? st.a, .25), B = mix(st.b, accent, .2);
+  const head = HEAD[spec.archetype] ?? 'head', upright = family === 'biped' || family === 'wraith';
+  const K = tier === 'elite' ? 1.55 : tier === 'veteran' ? 1.22 : tier === 'pet' ? .8 : .9;
+  // --- the ridge: the Oath's element growing down the back ---------------------------------------------------
+  const count = spec.tier === 'boss' ? 0 : tier === 'elite' ? 8 : tier === 'veteran' ? 6 : spec.variant ? 0 : 4;
+  const pts = ridge(rig, family, spec.low ? Math.ceil(count * .6) : count);
+  pts.forEach((p, i) => {
+    const swell = .6 + .8 * Math.sin(Math.PI * (.12 + .8 * p.t)), jitter = .85 + .3 * hash(seed, i);
+    const len = .2 * u * K * swell * jitter, r = .05 * u * K * st.thin * (st.part === 'spike' || st.part === 'horn' ? 1 : .9);
+    const dir = upright ? [.25 * (hash(seed, i + 9) - .5), .55 + .5 * p.t, -1] : [.3 * (hash(seed, i + 9) - .5), 1, st.lean];
+    const at = p.at.clone(); let opts = { color: A, tip: B, mat: st.mat ?? 'hide', sway: st.sway ?? 0, roll: hash(seed, i + 3) * 6.28 };
+    if (st.float) { at.addScaledVector(v(dir[0], dir[1], dir[2]).normalize(), st.float * u * .5 * K); opts = { ...opts, pivot: p.at, spin: [0, 1, .2, st.spin * (i % 2 ? 1 : -1) * (.6 + .5 * hash(seed, i))] }; }
+    if (st.gear) opts = { ...opts, spin: [dir[0], dir[1], dir[2], st.spin * (i % 2 ? 1 : -1)], roll: 0 };
+    if (st.sway) opts.spin = [1, 0, 0, 1.6 + hash(seed, i)];
+    const size = st.part === 'gear' ? [len * .62, len * .62, len * .62] : st.flat ? [len * .5, len * .9, r] : st.part === 'rock' ? [len * .55, len, len * .5] : st.part === 'fin' || st.part === 'petal' ? [len * .42, len * 1.25, r * .5] : [r, len];
+    kit.add(st.part, p.bone, at, st.gear ? [dir[0] + (i % 2 ? .9 : -.9), .25, 0] : dir, size, opts);
+    // Between the big pieces, the element's light: embers, crystal cores, charged tips, fruit, sacs.
+    if (st.accent && (tier !== 'common' || i % 2 === 0) && !spec.low) {
+      const tipAt = st.tipGlow || st.gear ? at.clone().addScaledVector(v(dir[0], dir[1], dir[2]).normalize(), st.gear ? 0 : len) : at.clone().add(v((hash(seed, i + 20) - .5) * .12 * u, 0, .05 * u));
+      const gs = st.sacs ? .055 * u * K : .032 * u * K;
+      kit.add(st.accent, p.bone, tipAt, dir, st.accent === 'orb' ? [gs, gs * 2, gs] : st.accent === 'box' ? [gs * .7, gs, gs * .7] : [gs * .9, len * .55, gs * .9], { color: glow, mat: st.accentMat ?? 'glow', pivot: opts.pivot, spin: opts.pivot ? opts.spin : undefined });
+    }
+  });
+  // --- rank: veteran -----------------------------------------------------------------------------------------
+  if (tier === 'veteran' || tier === 'elite') {
+    const trim = st.mat === 'metal' || spec.archetype === 'construct' ? 'metal' : 'hide';
+    for (const bone of SHOULDER[family]) {
+      const f = flank(rig, bone, upright ? 1.1 : .7); if (!f) continue;
+      const w = (upright ? .16 : .11) * u * K;
+      kit.add('plate', bone, f.at, f.dir, [w, w * 1.25, w * .32], { color: mix(A, accent, .45), tip: B, mat: trim });
+      kit.add(st.part === 'gear' || st.part === 'plate' || st.part === 'rock' ? 'spike' : st.part, bone, f.at.clone().add(v(f.s * .02 * u, w * .6, 0)), [f.s * .8, 1, -.3], [.045 * u * K, .2 * u * K, .02 * u], { color: A, tip: B, mat: trim });
+    }
+    // brow horns
+    for (const s of [-1, 1]) {
+      const at = rig.on(head, 'up', .02); if (!at) break;
+      at.x += s * rig.girth(head) * .55;
+      kit.add('horn', head, at, [s * .55, 1, -.5], [.034 * u * K, .22 * u * K], { color: mix(A, '#d8c9a8', .35), tip: B, roll: s > 0 ? Math.PI : 0 });
+    }
+  }
+  // --- rank: elite -------------------------------------------------------------------------------------------
+  if (tier === 'elite') {
+    const top = rig.on(head, 'up', .02);
+    if (top && spec.tier !== 'boss') for (let i = 0; i < 5; i++) {
+      const a = (i - 2) / 2, at = top.clone(); at.x += a * rig.girth(head) * .7; at.z -= Math.abs(a) * .04 * u;
+      kit.add(i === 2 ? 'shard' : 'spike', head, at, [a * .7, 1, -.25], [.03 * u * K, (i === 2 ? .3 : .2 - .03 * Math.abs(a)) * u * K], { color: i === 2 ? glow : mix(A, '#e8d9b0', .5), tip: i === 2 ? glow : B, mat: i === 2 ? 'glow' : 'metal' });
+    }
+    for (const bone of HAUNCH[family]) {
+      const f = flank(rig, bone, .35); if (!f) continue;
+      const w = .12 * u * K;
+      kit.add('plate', bone, f.at, f.dir, [w, w * 1.4, w * .28], { color: mix(A, accent, .5), tip: B, mat: 'metal' });
+      kit.add('orb', bone, f.at.clone().add(v(f.s * w * .3, w * .55, 0)), f.dir, [w * .22, w * .44, w * .22], { color: glow, mat: 'glow' });
+    }
+    for (const bone of TAIL[family] ?? []) {
+      const at = rig.at(bone); if (!at) continue;
+      kit.add('fin', bone, at.clone(), [0, .9, -1], [.1 * u * K, .34 * u * K, .012 * u], { color: A, tip: glow, mat: 'hide', sway: .1, spin: [1, 0, 0, 2.2] });
+      break;
+    }
+  }
+  // --- office ------------------------------------------------------------------------------------------------
+  const crown = rig.on(head, 'up', -.12 * u);
+  if (spec.rank === 'warden' && crown) {
+    // A broken halo of rift glass turning over the head.
+    const c = crown.clone(); c.y += .12 * u;
+    kit.add('ring', head, c, [0, 1, .12], [.3 * u, .3 * u, .3 * u], { color: '#b79cff', mat: 'glow', spin: [0, 1, .12, .8] });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, at = c.clone().add(v(Math.cos(a) * .3 * u, 0, Math.sin(a) * .3 * u)); kit.add('shard', head, at, [Math.cos(a) * .4, 1, Math.sin(a) * .4], [.035 * u, (.16 + .08 * (i % 2)) * u], { color: '#d9c8ff', mat: i % 2 ? 'glow' : 'metal', pivot: c, spin: [0, 1, .12, .8] }); }
+  }
+  if (spec.rank === 'herald' && crown) {
+    // Two standards on the back and a crown of rays: it walks the road to be seen.
+    const chest = SPINE[family].at(-1) ?? head, base = rig.on(chest, upright ? 'back' : 'up', .02) ?? crown;
+    for (const s of [-1, 1]) {
+      const at = base.clone(); at.x += s * rig.girth(chest) * .7;
+      kit.add('rod', chest, at, [s * .12, 1, -.18], [.02 * u, .95 * u], { color: '#5a4630', tip: '#c9a45a', mat: 'metal' });
+      const top = at.clone().add(v(s * .11 * u, .9 * u, -.16 * u));
+      kit.add('petal', chest, top, [s * .05, -1, -.12], [.16 * u, .52 * u, .01 * u], { color: accent, tip: glow, sway: .16, spin: [0, 0, 1, 1.5], pivot: top });
+      kit.add('shard', chest, top, [0, 1, 0], [.03 * u, .13 * u], { color: glow, mat: 'glow' });
+    }
+    for (let i = 0; i < 7; i++) { const a = (i - 3) / 3 * 1.25; kit.add('petal', head, crown.clone(), [Math.sin(a), Math.cos(a), -.2], [.035 * u, (.34 - .05 * Math.abs(i - 3)) * u, .012 * u], { color: '#ffe9a8', mat: 'glow' }); }
+  }
+  // Raptors that fly get the feathers to do it with: a fan down each forearm.
+  if (spec.archetype === 'raptor') for (const bone of ['forearm_L', 'forearm_R', 'arm_L', 'arm_R']) {
+    const b = rig.bones.get(bone); if (!b) continue;
+    const s = b.pos.x >= 0 ? 1 : -1, n = spec.low ? 2 : 4;
+    for (let i = 0; i < n; i++) kit.add('petal', bone, b.pos.clone().add(v(0, -.02 * u * i, -.03 * u * i)), [s * (.9 - .12 * i), -.25 - .12 * i, -.55 - .1 * i], [.05 * u, (.34 - .04 * i) * u * (bone.startsWith('arm') ? .8 : 1), .008 * u], { color: mix(spec.palette?.body ?? A, A, .5), tip: B });
+  }
+  return kit.build();
+}
+
+/** How an actor's state names its office: Rift Wardens by name, Heralds by name (both come from the sim). */
+export function rankOf(name) { return /^Rift Warden\b/.test(name ?? '') ? 'warden' : /^Herald of\b/.test(name ?? '') ? 'herald' : null; }
