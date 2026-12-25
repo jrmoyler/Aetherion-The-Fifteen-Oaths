@@ -60,8 +60,10 @@ export function createStoryObjective(ui) {
       action.textContent = actionText;
       el.classList.remove('is-new', 'is-tick'); void el.offsetWidth; el.classList.add(fresh ? 'is-new' : 'is-tick');
     }
+    const heading = quest.chapter === 'The Broken Ward' && gs.you?.oath !== 'oath-09'
+      ? gs.you?.origin?.title || quest.chapter : quest.chapter;
     chapter.textContent = quest.storyStep && quest.storyTotal
-      ? `${quest.chapter} · ${quest.storyStep} of ${quest.storyTotal}` : quest.chapter;
+      ? `${heading} · ${quest.storyStep} of ${quest.storyTotal}` : heading;
     bearing.hidden = !guidance || guidance.distance <= 8;
     if (!bearing.hidden) bearing.style.transform = `rotate(${guidance.angle}deg)`;
     direction.textContent = waypoint !== quest.waypoint && guidance

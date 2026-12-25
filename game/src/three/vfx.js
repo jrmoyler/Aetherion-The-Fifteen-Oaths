@@ -37,7 +37,11 @@ const vec = (p) => new Vector3(p?.x ?? 0, p?.y ?? 0, p?.z ?? 0);
 
 export async function initVFX(ctx) {
   const source = await createSourceAbilities(ctx);
-  const offKit = ctx.bus?.on?.('combat:hotbar', ({ hotbar }) => source.prepare(hotbar));
+  const offKit = ctx.bus?.on?.('combat:hotbar', ({ hotbar }) => {
+    // During boot main.js prepares the confirmed save after welcome. Don't
+    // start loading default summons before the saved kit has arrived.
+    if (!ctx.net || ctx.net.connected) source.prepare(hotbar);
+  });
   source.prepare(ctx.combat?.hotbar);
   const landing = createLandingParticles(ctx);
   // Action-FX layer (trails, charge-ups, layered impacts, projectiles, status bodies) around the source casts.
@@ -145,6 +149,7 @@ export async function initVFX(ctx) {
     active.add(handle);return handle;
   }
   const api = {
+    prepare: source.prepare,
     castEffect(ab, opts={}) {
       if (opts.castTime == null && ab.castTime != null) opts = { ...opts, castTime: opts.ant ?? ab.castTime };
       const sourceOptions = ab.id?.startsWith('vfx-shots') ? {
@@ -152,13 +157,29 @@ export async function initVFX(ctx) {
         onShotUnavailable: delay => make(opts.element ?? ab.element, 'zone', {
           ...opts, ant: delay, radius: ab.radius, palette: PALETTES[ab.id], abilityId: ab.id,
         }),
-      } : opts;
-      const original = source.cast(ab, sourceOptions) ?? additions.cast(ab, opts);
-      if(original){try{fx.cast(ab,opts,original);}catch(err){console.warn('[fx] cast',err);}return original;}
-      const key=fxKey(ab.school,opts.element??ab.element);
-      if(ab.id==='basic/ninja'||ab.shape==='melee'){const h=fx.melee(key,opts);if(h)return h;}
-      else if(ab.id==='basic/sorcerer'||(ab.kind==='basic'&&(!ab.shape||ab.shape==='projectile'))){const h=fx.projectile(key,opts);if(h)return h;}
-      const shape=ab.shape??(ab.id==='basic/ninja'?'melee':'projectile');const kind=shape==='line'?'projectile':shape==='self'||shape==='summon'?'burst':shape;return make(opts.element??ab.element??'arcane',kind,{...opts,palette:PALETTES[ab.id],abilityId:ab.id,radius:ab.radius??opts.radius??(opts.ultimate?5:2)}); },
+      } : {
+        ...opts,
+        onRigUnavailable: () => make(opts.element ?? ab.element, ab.shape === 'line' ? 'projectile' : ab.shape === 'zone' ? 'zone' : 'burst', {
+          ...opts, ant: 0, radius: ab.radius, palette: PALETTES[ab.id], abilityId: ab.id,
+        }),
+      };
+      let handle;
+      const key = fxKey(ab.school, opts.element ?? ab.element);
+      const shape = ab.shape ?? (ab.id === 'basic/ninja' ? 'melee' : 'projectile');
+      try {
+        if (shape === 'melee') return fx.melee(key, opts);
+        if (ab.id === 'basic/sorcerer' || (ab.kind === 'basic' && shape === 'projectile')) return fx.projectile(key, opts);
+        handle = source.cast(ab, sourceOptions) ?? additions.cast(ab, opts);
+      } catch (error) { console.warn('[vfx] elemental fallback', ab.id, error); }
+      if (!handle) {
+        const kind = shape === 'line' ? 'projectile' : shape === 'self' || shape === 'summon' ? 'burst' : shape;
+        handle = make(opts.element ?? ab.element ?? 'arcane', kind, {
+          ...opts, palette: PALETTES[ab.id], abilityId: ab.id, radius: ab.radius ?? opts.radius ?? (opts.ultimate ? 5 : 2),
+        });
+      }
+      try { fx.cast(ab, opts, handle); } catch (error) { console.warn('[fx] cast', error); }
+      return handle;
+    },
     play(key,opts={}) {const parts=String(key).split(':');let element=opts.element??parts.find(p=>ELEMENT_STYLES[p])??(key==='heal'?'nature':'light');let kind=parts[0];if(kind==='basic'){kind=parts[1]==='ninja'?'melee':'projectile';const h=kind==='melee'?fx.melee(fxKey(null,element),opts):fx.projectile(fxKey(null,element),opts);if(h)return h;}if(kind==='ultimate')kind='zone';return make(element,kind,{...opts,ultimate:parts[0]==='ultimate',duration:opts.duration??(key==='levelup'?2.2:undefined)});},
     // Layered per-school impact (flash, shock ring, sparks, debris, decal, light, distortion); the
     // legacy single-mesh impact stays available as `legacyImpact` for the review tools.

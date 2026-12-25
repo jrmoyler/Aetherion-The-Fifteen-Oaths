@@ -92,7 +92,9 @@ export function createWorlds(cfg, log) {
     w.outBufs.clear();
     const store = w.store;
     // Keep the store until its writes land, so an immediate rejoin never reads a stale file.
-    store.flush().then(() => { if (!w.sim && w.store === store) w.store = null; });
+    store.flush().then(ok => {
+      if (ok && !w.sim && w.store === store && !store.stats().inFlight) w.store = null;
+    });
     log(`world ${w.id} asleep`);
     return true;
   }
@@ -107,8 +109,9 @@ export function createWorlds(cfg, log) {
   }
   async function close() {
     for (const w of awake()) { w.sim.saveAll(); saveMeta(w); }
-    await Promise.all([...worlds.values()].map((w) => w.store?.flush()));
+    const results = await Promise.all([...worlds.values()].map((w) => w.store?.flush()));
     await disk.flush();
+    if (results.includes(false)) throw new Error('Character saves remain unwritten after retry');
   }
 
   wake(open);

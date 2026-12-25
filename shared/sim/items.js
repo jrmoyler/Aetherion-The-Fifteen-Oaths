@@ -52,6 +52,25 @@ export function makeGear(rng, { oath, cls, lvl, slot, rarity, rarityBonus = 0 })
   };
 }
 
+// Story steps cannot be handed in twice. If gear would overflow the pack,
+// settle it at the Saga rate, and show the same total the journal saves.
+export function giveQuestLoot(S, p, { gold = 0, rarity, slot }) {
+  const items = [];
+  if (rarity) {
+    const item = makeGear(S.rng, { oath: p.oath, cls: p.cls, lvl: Math.min(p.lvl + 1, MAX_LEVEL), slot, rarity });
+    if (S.giveItem(p, item)) {
+      const { id, name, qty } = item;
+      items.push({ id, name, rarity: item.rarity, qty });
+    } else {
+      const payout = 20 + p.lvl * 6;
+      gold += payout;
+      S.sysTo(p, `Received ${payout} gold in place of ${item.name}.`);
+    }
+  }
+  p.gold += gold;
+  if (items.length || gold) S.evTo(p, { type: 'loot', id: p.id, gold, items });
+}
+
 export function makeConsumable(rng, key, qty = 1) {
   const c = CONSUMABLES[key];
   return { id: nextUid(rng), kind: 'consumable', key, name: c.name, rarity: 'common', qty, value: Math.round(c.price / 4) };

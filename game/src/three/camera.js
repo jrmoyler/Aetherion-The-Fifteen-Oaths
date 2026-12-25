@@ -28,7 +28,6 @@ export class OrbitCamera {
     this.kick = 0; this.kickDir = { x: 0, z: 0 }; this.fovPunch = 0; this.fovSmooth = null;
     this.bodyFade = 1;
     this.intro = null;
-    this.lookIdle = 10;
     this.drag = null;
     this.tmp = new Vector3(); this.tmp2 = new Vector3(); this.look = new Vector3();
     ctx.scene.onDisposeObservable?.addOnce(() => this.dispose());
@@ -86,7 +85,6 @@ export class OrbitCamera {
   faceHeading(heading) {
     if (!Number.isFinite(heading) || this.ctx.input?.gameplayEnabled === false) return;
     this.intro = null;
-    this.lookIdle = 0;
     const delta = heading - this.yaw;
     this.focusTurn = { yaw: this.yaw, pitch: this.pitch, arc: Math.atan2(Math.sin(delta), Math.cos(delta)), t: 0 };
     this.advanceFocus(0);
@@ -106,7 +104,6 @@ export class OrbitCamera {
     this.focusTurn = null;
     this.yaw -= dx * sens;
     this.pitch = Math.max(CAM.minPitch, Math.min(CAM.maxPitch, this.pitch + dy * sens));
-    this.lookIdle = 0;
     if (this.intro) this.intro = null;
   }
 
@@ -138,7 +135,6 @@ export class OrbitCamera {
       }
       if (st.zoom) { this.dist = Math.max(CAM.minDist, Math.min(CAM.maxDist, this.dist * Math.pow(1.12, st.zoom))); if (this.intro) this.intro = null; }
     }
-    this.lookIdle += dt;
     const cam = this.cam;
     if (!a) {
       // idle preview orbit
@@ -155,17 +151,42 @@ export class OrbitCamera {
     const desiredPivotY = swimming && Number.isFinite(surface)
       ? Math.max(surface + .43, ap.y + h * .7)
       : ap.y + h * .88;
-    if (!this.pivotInit) { this.pivot.set(ap.x, desiredPivotY, ap.z); this.pivotInit = true; }
+    const world = ctx.world, col = ctx.collision;
+    const clearance = NEAR_PLANE + 0.05;
+    // A reconnect can restore a new position without a teleport event. Reset
+    // the boom as well as the pivot instead of flying through unloaded ground.
+    if (!this.pivotInit || (this.previousPosition && this.previousPosition.distanceToSquared(ap) >= 25)) {
+      this.pivot.set(ap.x, desiredPivotY, ap.z);
+      this.pivotInit = true;
+      this.curDist = this.dist;
+      this.lead.set(0, 0, 0);
+      this.previousPosition = null;
+    }
     const k = 1 - Math.exp(-CAM.lag * dt), ky = 1 - Math.exp(-CAM.lag * 0.6 * dt);
     this.pivot.x += (ap.x - this.pivot.x) * k;
     this.pivot.z += (ap.z - this.pivot.z) * k;
     this.pivot.y += (desiredPivotY - this.pivot.y) * ky;
 
+    // Follow lag can cut the inside of a corner, leave the pivot beneath a
+    // step or on the wrong side of a trunk. Sweep from the actual hero first.
+    const pivot = this.pivot;
+    if (Math.abs(pivot.x - ap.x) + Math.abs(pivot.z - ap.z) + Math.abs(pivot.y - desiredPivotY) > .001) {
+      pivot.y = Math.max(desiredPivotY - .65, Math.min(desiredPivotY + .85, pivot.y));
+      const safe = Math.min(
+        col?.segmentHit?.(ap.x, desiredPivotY, ap.z, pivot.x, pivot.y, pivot.z, clearance) ?? 1,
+        world?.trunkHit?.(ap.x, ap.z, pivot.x, pivot.z) ?? 1,
+      );
+      if (safe < 1) {
+        const t = Math.max(0, safe - .01);
+        pivot.set(ap.x + (pivot.x - ap.x) * t, desiredPivotY + (pivot.y - desiredPivotY) * t, ap.z + (pivot.z - ap.z) * t);
+      }
+    }
+
     // A bounded velocity lead opens the view into travel without moving the
     // collision-tested camera origin. Teleports reset it instead of whipping.
     if (this.previousPosition) {
       this.tmp.copy(ap).sub(this.previousPosition);
-      if (dt > 0 && this.tmp.length() < 5 && !this.reducedMotion && this.leadEnabled) {
+      if (dt > 0 && !this.reducedMotion && this.leadEnabled) {
         this.tmp.multiplyScalar(.10 / dt); this.tmp.y = 0; this.tmp.clampLength(0, .8);
       } else { this.tmp.set(0,0,0); this.lead.set(0,0,0); }
       this.lead.lerp(this.tmp, 1-Math.exp(-5*dt));
@@ -173,14 +194,8 @@ export class OrbitCamera {
     this.previousPosition = this.previousPosition || new Vector3(); this.previousPosition.copy(ap);
     if (this.reducedMotion || !this.leadEnabled) this.lead.set(0,0,0);
 
-    // gentle auto-follow behind the character while moving without look input (helps touch play)
-    const moving = (a.controller?.groundSpeed ?? 0) > 1.0;
-    if (!this.reducedMotion && moving && this.lookIdle > 1.6 && !this.intro && !(st?.mouseRight)) {
-      const ry = a.root.rotation.y;
-      let d = (ry - this.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
-      if (Math.abs(d) < 1.0) this.yaw += d * Math.min(1, dt * 0.9); // only when running roughly away from the camera
-    }
-
+    // Movement is camera-relative. Re-centering yaw on the actor here
+    // would turn a held diagonal (or a targeted attack) into a spiral.
     let yaw = this.yaw, pitch = this.pitch, dist = this.dist;
     if (this.intro) {
       const I = this.intro; I.t += dt;
@@ -196,14 +211,15 @@ export class OrbitCamera {
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const bx = -Math.sin(yaw) * cp, by = sp, bz = -Math.cos(yaw) * cp;
-    const world = ctx.world, col = ctx.collision;
-    const clearance = NEAR_PLANE + 0.05;
     const { x: anchorX, y: py, z: anchorZ } = this.pivot;
     // Leave the boom origin outside the padded wall, including contacts at full shoulder reach.
     const shoulderMargin = 0.005;
     const shoulderSweep = shoulder + shoulderMargin;
-    const shoulderHit = col?.segmentHit?.(anchorX, py, anchorZ,
-      anchorX + rx * shoulderSweep, py, anchorZ + rz * shoulderSweep, clearance) ?? 1;
+    const sx = anchorX + rx * shoulderSweep, sz = anchorZ + rz * shoulderSweep;
+    const shoulderHit = Math.min(
+      col?.segmentHit?.(anchorX, py, anchorZ, sx, py, sz, clearance) ?? 1,
+      world?.trunkHit?.(anchorX, anchorZ, sx, sz) ?? 1,
+    );
     const shoulderDistance = Math.max(0, shoulderSweep * shoulderHit - shoulderMargin);
     const px = anchorX + rx * shoulderDistance;
     const pz = anchorZ + rz * shoulderDistance;
@@ -225,9 +241,9 @@ export class OrbitCamera {
       break;
     }
     // A tree trunk between the camera and the character pulls the camera in front of it, like a wall would.
-    if (world?.trunkHit && allowed > 1.4) {
+    if (world?.trunkHit && allowed > 0) {
       const k = world.trunkHit(px, pz, px + bx * allowed, pz + bz * allowed);
-      if (k < 1) allowed = Math.max(0, k * allowed - clearance);
+      if (k < 1) allowed = Math.max(0, k * allowed - .05); // trunk grid already pads by 25 cm
     }
     // Obstruction pull-in must be immediate: smoothing can leave the camera inside a wall.
     if (allowed < this.curDist) this.curDist = allowed;
@@ -237,16 +253,19 @@ export class OrbitCamera {
     const gh = world?.heightAt ? world.heightAt(cx, cz) : -1e9;
     if (cy < gh + 0.3) cy = gh + 0.3;
     const wl = world?.waterLevelAt?.(cx, cz) ?? world?.waterLevel;
-    if (wl != null && cy < wl + 0.25 && (swimming || cy > wl - 0.5)) cy = wl + 0.25; // avoid the waterline
+    if (wl != null && cy < wl + 0.25 && (swimming || py > wl || cy > wl - .5)) cy = wl + 0.25; // never dive behind a dry shore
     // Keep feet and nearby danger marks above the hotbar. Ease back to
     // eye height when a wall pulls the boom in or the hero is swimming.
     const framing = swimming ? .08 : -.29 * Math.max(0, Math.min(1, (d - 2) / 3));
-    let lx = px + this.lead.x, ly = py + framing * Math.min(1, d / 6), lz = pz + this.lead.z;
+    // When the boom retracts the velocity lead can be longer than the
+    // camera-to-pivot vector. Ease it out before that can reverse the view.
+    const room = Math.max(0, Math.min(1, (d - BODY_FADE_DIST) / 1.5));
+    let lx = px + this.lead.x * room, ly = py + framing * Math.min(1, d / 6), lz = pz + this.lead.z * room;
     // shake
     if (this.shake > 0) {
       this.shakeT += dt;
       const f = Math.max(0, 1 - this.shakeT / this.shakeDur);
-      const s = this.shake * this.shakeScale * f * f * 0.12;
+      const s = this.shake * this.shakeScale * f * f * 0.12 * room;
       const t = this.time * 38;
       cx += Math.sin(t * 1.1) * s; cy += Math.sin(t * 1.7 + 1) * s * 0.8; cz += Math.cos(t * 1.3) * s;
       lx += Math.sin(t * 0.9 + 2) * s * 0.5; ly += Math.cos(t * 1.5) * s * 0.5;
@@ -254,14 +273,15 @@ export class OrbitCamera {
     }
     // kick: pull toward the shoulder pivot along the (already collision-tested) boom, nudge the look
     if (this.kick > 0.0005) {
-      const pull = Math.min(this.kick * 0.9, Math.max(0, d - NEAR_PLANE * 2));
+      const kick = this.kick * room;
+      const pull = Math.min(kick * 0.9, Math.max(0, d - NEAR_PLANE * 2));
       cx -= bx * pull; cy -= by * pull; cz -= bz * pull;
-      lx += this.kickDir.x * this.kick * 0.35; lz += this.kickDir.z * this.kick * 0.35; ly -= this.kick * 0.12;
+      lx += this.kickDir.x * kick * 0.35; lz += this.kickDir.z * kick * 0.35; ly -= kick * 0.12;
       this.kick *= Math.exp(-16 * dt);
     } else this.kick = 0;
     cam.position.set(cx, cy, cz);
     // Preserve the view direction when a tight corner retracts the boom to zero.
-    if (d < 0.05) { lx -= bx * 0.05; ly -= by * 0.05; lz -= bz * 0.05; }
+    if (d < NEAR_PLANE) { lx = cx - bx; ly = cy - by; lz = cz - bz; }
     this.look.set(lx, ly, lz);
     cam.lookAt(this.look);
     // 0 → the body would intersect the near plane, 1 → comfortably clear (read by actors/index.js)

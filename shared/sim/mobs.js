@@ -77,7 +77,7 @@ function topThreat(S, m) {
   let best = null, bv = -1;
   for (const [id, v] of m.threat) {
     const e = S.ents.get(id);
-    if (!e || !e.alive) { m.threat.delete(id); continue; }
+    if (!e || !e.alive || (m.scope && !inScope(m.scope, e))) { m.threat.delete(id); continue; }
     if (v > bv) { bv = v; best = e; }
   }
   return best;

@@ -251,7 +251,7 @@ test('mastery perks change the authoritative combat formulas: HP, damage, cooldo
   assert.equal(healEv.e.amount, Math.round(mhp * 0.09));
 });
 
-test('save/load compatibility: old saves get empty mastery, mastery round-trips through persistence', () => {
+test('save/load compatibility: old saves get empty mastery, mastery round-trips through persistence', async () => {
   assert.deepEqual(restoreMastery(undefined), { shards: 0, perks: {} });
   assert.deepEqual(restoreMastery({ shards: -5, perks: { vigor: 99, bogus: 2, edge: 'x' } }), { shards: 0, perks: { vigor: 5 } });
   assert.deepEqual(masteryBonuses(undefined).dmgPct, 0);
@@ -276,11 +276,14 @@ test('save/load compatibility: old saves get empty mastery, mastery round-trips 
     assert.deepEqual(data.mastery, { shards: 28, perks: { edge: 1 } });
     assert.equal(data.riftClears, 3);
     assert.deepEqual(store.load(old.token).mastery, { shards: 28, perks: { edge: 1 } });
-    const again = createSim({ seed: 15015, campsPerRegion: 2, firstEventMs: 1e9, rifts: false, persistence: store });
+    assert.equal(await store.flush(), true);
+    const disk = createStore(tmp); // discard the live cache to verify the file itself
+    const again = createSim({ seed: 15015, campsPerRegion: 2, firstEventMs: 1e9, rifts: false, persistence: disk });
     const w2 = again.addPlayer('back', { oath: 'oath-09', cls: 'sorcerer', name: 'Elder', token: old.token });
     assert.deepEqual(w2.you.mastery, { shards: 28, perks: { edge: 1 } });
     assert.equal(w2.you.riftClears, 3);
     assert.ok(again._S.players.get('back').stats.power > 1);
+    assert.equal(await disk.flush(), true);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 

@@ -82,3 +82,20 @@ test('Story can resolve a nearby NPC on the first playable frame', () => {
     assert.equal(host.sim._S.tickN, 0);
   } finally { host.stop(); }
 });
+
+test('paused journal changes persist before the next frame', () => {
+  const messages = [];
+  const host = createHost({ frameDriven: true, bots: 0, emit: batch => messages.push(...batch) });
+  try {
+    const hero = { name: 'Archivist', oath: 'oath-09', cls: 'ninja' };
+    host.receive({ t: 'hello', ...hero, __saved: { ...hero, lvl: 8 } });
+    host.receive({ t: '__pause', paused: true });
+    messages.length = 0;
+    const tick = host.sim._S.tickN;
+    host.receive({ t: 'saga', op: 'accept', id: 'dawn-1' });
+    assert.equal(host.sim._S.tickN, tick);
+    const save = messages.find(m => m.t === '__save');
+    assert.equal(save.data.saga.active['dawn-1'].step, 0);
+    assert.equal(save.data.saga.tracked, 'dawn-1');
+  } finally { host.stop(); }
+});

@@ -5,34 +5,12 @@ import { COVENANT_TERMS } from './lore.js';
 import { artHTML } from './art.js';
 import { emblemSVG } from './emblems.js';
 import { hotbarView, slotHTML, shapeLabel } from './abilityView.js';
-import { loadCharacter, saveCharacter } from './prefs.js';
+import { saveCharacter } from './prefs.js';
 import { createOathStage } from './oath-stage.js';
 
-const BIOME_LABEL = {
-  volcanic: 'Volcanic basalt fields', glacial: 'Glacial headwaters', alpine: 'High alpine spine', coast: 'Southwest estuary coast',
-  canyon: 'Stratified canyonlands', cliffs: 'Wind-cut sea cliffs', forest: 'Wet western forest', marsh: 'Reed marsh & fens',
-  meadow: 'Temperate interior meadows', highland: 'Eastern highlands', badlands: 'Eroded badlands', crimson: 'Crimson escarpment',
-  terraces: 'Mirror terraces', plateau: 'Southern plateau', industrial: 'Coastal foundry belt',
-};
-export const biomeLabel = (b) => BIOME_LABEL[b] || b;
+import { biomeLabel, loadSavedHero, validateName } from './heroProfile.js';
+export { biomeLabel, loadSavedHero, validateName };
 
-
-const NAME_RE = /^[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ' -]{1,14}[A-Za-zÀ-ɏ]$/;
-export function validateName(raw) {
-  const n = String(raw || '').trim().replace(/\s+/g, ' ');
-  if (n.length < 3) return { ok: false, msg: 'A name needs at least three letters.' };
-  if (n.length > 16) return { ok: false, msg: 'Keep it to sixteen characters or fewer.' };
-  if (!NAME_RE.test(n)) return { ok: false, msg: 'Letters only, with single spaces, hyphens or apostrophes inside.' };
-  if (/['\- ]{2,}/.test(n)) return { ok: false, msg: 'Avoid doubled punctuation or spaces.' };
-  if (/^(admin|moderator|gm|system|archivist)$/i.test(n)) return { ok: false, msg: 'That name is reserved.' };
-  return { ok: true, name: n };
-}
-export function loadSavedHero() {
-  const hero = loadCharacter();
-  if (!hero || !Object.hasOwn(OATH_BY_ID, hero.oath) || !['ninja', 'sorcerer'].includes(hero.cls)) return null;
-  const name = validateName(hero.name);
-  return name.ok ? { oath: hero.oath, cls: hero.cls, name: name.name } : null;
-}
 const SYL_A = ['Ka', 'Ve', 'Sor', 'Ta', 'Mi', 'Ira', 'Do', 'Ese', 'Ry', 'Ha', 'Lio', 'Na', 'Bri', 'Ul', 'Que'];
 const SYL_B = ['ren', 'sha', 'lin', 'mar', 'vek', 'dra', 'nis', 'tho', 'wen', 'kai', 'ros', 'el', 'th', 'vai', 'dan'];
 const randomName = () => { const r = (a) => a[Math.floor(Math.random() * a.length)]; return r(SYL_A) + r(SYL_B) + (Math.random() < 0.4 ? r(SYL_B) : ''); };
@@ -88,6 +66,16 @@ export function createCharacterScreen(root, { sfx } = {}) {
   nameInput.setAttribute('aria-describedby', 'ae-name-err');
   const dice = h('button', { class: 'ae-btn ae-btn--sm ae-btn--ghost', type: 'button', title: 'Suggest a name' }, 'Suggest');
   const confirmBtn = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, 'Enter the world');
+  const openingTitle = h('strong'), openingLine = h('span');
+  const opening = h('div', { class: 'ae-cc__opening', 'aria-live': 'polite', hidden: true }, openingTitle, openingLine);
+  let origins;
+  function describeOpening() {
+    const entry = origins?.[state.oath];
+    if (!entry) return;
+    openingTitle.textContent = entry.title;
+    openingLine.textContent = entry[state.cls];
+    opening.hidden = false;
+  }
   const techniques = h('details', { class: 'ae-cc__techniques' }, h('summary', null, 'Techniques'),
     h('div', { class: 'ae-bar-preview' }, slotsEl, abDetail, ledger));
   const col3 = h('div', { class: 'ae-cc__col', 'data-pane': '2' },
@@ -95,7 +83,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
       h('div', { class: 'ae-titlebar' }, h('h2', null, 'Choose a Fighting Style')),
       h('div', { class: 'ae-scroll', style: { flex: 1, minHeight: 0 } },
         h('div', { class: 'ae-cls', role: 'group', 'aria-label': 'Fighting style' }, clsCards),
-        techniques,
+        opening, techniques,
         h('div', { class: 'ae-name-row' },
           h('div', { class: 'ae-field' }, h('label', { for: 'ae-name' }, 'Hero name'), h('div', { class: 'ae-cc__name-input' }, nameInput, dice), nameErr)))));
 
@@ -171,6 +159,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
   }
 
   function renderClasses() {
+    describeOpening();
     const o = OATH_BY_ID[state.oath];
     clsCards.forEach((b) => {
       const c = b.dataset.cls; const d = o[c]; const ninja = c === 'ninja';
@@ -254,6 +243,12 @@ export function createCharacterScreen(root, { sfx } = {}) {
   return {
     el,
     open() {
+      // Preview the same first memory the campaign will use. Keep the title
+      // independent of the story bundle, including on a slow connection.
+      if (!origins) import('@shared/sim/origins.js').then(({ ORIGINS }) => {
+        origins = ORIGINS;
+        describeOpening();
+      }).catch(error => console.warn('[origin] Preview unavailable', error));
       el.inert = false;
       leaving = false;
       setPane(0);

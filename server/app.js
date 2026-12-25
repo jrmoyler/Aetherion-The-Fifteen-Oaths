@@ -282,6 +282,7 @@ export async function startServer(opts = {}) {
       const v = validate(m);
       if (!v) { rejected++; sendNow(conn, { t: 'error', msg: `invalid message${m && typeof m.t === 'string' ? ` (${m.t.slice(0, 16)})` : ''}` }); return; }
       msgsIn++;
+      if (ws.readyState !== 1) return; // do not rejoin on a socket being replaced
       if (!conn.pid) {
         if (v.t === 'hello') join(conn, v);
         else if (v.t === 'peek') peek(conn, v);

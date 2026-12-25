@@ -6,6 +6,7 @@ import { CREATURES } from '../../shared/creatures.js';
 import { heightAt, waterLevelAt, lavaAt } from '../../shared/terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../../shared/environment.js';
 import { createSim } from '../../shared/sim/index.js';
+import { hostile } from '../../shared/sim/combat.js';
 import { landOk } from '../../shared/sim/world.js';
 import { makeGear, makeConsumable } from '../../shared/sim/items.js';
 import { makeRng } from '../../shared/sim/util.js';
@@ -185,6 +186,43 @@ test('main story quests ask for no level, rank or standing', () => {
   const gated = (c) => !!c && (c.lvl || c.rank || c.standing || c.suspicion || c.foreign || c.accords || c.any?.some(gated) || gated(c.not));
   for (const q of [...MAIN, ...REVIEW_QUESTS]) assert.ok(!gated(q.when), q.id);
   assert.equal(REVIEW_QUESTS.length, 15);
+});
+
+test('all 253 quests have a reachable offer and their dependencies are acyclic', () => {
+  assert.equal(QUESTS.length, 253);
+  const visited = new Set(), visiting = new Set();
+  function visit(id) {
+    if (visited.has(id)) return;
+    assert.ok(!visiting.has(id), 'cycle through ' + id);
+    visiting.add(id);
+    const q = QUEST_BY_ID[id];
+    const check = c => {
+      if (!c) return;
+      for (const dep of [].concat(c.done ?? [])) visit(dep);
+      for (const key of Object.keys(c.did ?? {})) visit(CHOICES[key].quest);
+      if (c.chose) visit(CHOICES[c.chose].quest);
+      c.any?.forEach(check);
+      check(c.not);
+    };
+    for (const dep of [].concat(q.after ?? [])) visit(dep);
+    check(q.when);
+    visiting.delete(id);
+    visited.add(id);
+  }
+  for (const q of QUESTS) visit(q.id);
+  const reached = new Set();
+  const record = done => done.forEach(id => reached.add(id));
+  for (const a of ARCS) for (const base of STANDINGS) explore(a.quests, base, record);
+  for (const r of ROADS) {
+    for (const prerequisite of [].concat(r.after)) assert.ok(reached.has(prerequisite), prerequisite);
+    explore(r.quests, { had: [].concat(r.after) }, record);
+  }
+  for (const base of STANDINGS) {
+    explore(LOYALTY, base, record);
+    explore(MAIN, base, record);
+  }
+  for (const q of REVIEW_QUESTS) explore([q], { had: ['m2-1'] }, record);
+  assert.deepEqual(QUESTS.filter(q => !reached.has(q.id)).map(q => q.id), []);
 });
 
 // ---------- the ground ----------
@@ -382,12 +420,16 @@ test('the journal survives a save, and rubbish in a save does no harm', () => {
   }
 });
 
-test('a rift asked for before a save still counts when it is closed after one', () => {
+test('a saved rift requires a local clear, not a change in lifetime totals', () => {
   const { S, add, run } = world({ rifts: true, riftFirstMs: 1e12 });
   const p = add('a', 'oath-09', { token: 'r'.repeat(24), oath: 'oath-09', cls: 'ninja', lvl: 10, riftClears: 4, saga: { active: { 'm2-2': { step: 1 } } } });
   run(10);
   assert.equal(p.saga.active.get('m2-2').step, 1);
   p.riftClears++; run(10);
+  const { x, z } = S.sagaSites.get('main:ridge');
+  S.deed(p, { kind: 'riftClear', x: x + 151, z });
+  assert.equal(p.saga.active.get('m2-2').step, 1);
+  S.deed(p, { kind: 'riftClear', x, z });
   assert.equal(p.saga.active.get('m2-2').step, 2);
 });
 
@@ -404,6 +446,70 @@ test('creatures the story brings are cleared away once nobody is there', () => {
 });
 
 // ---------- played ----------
+test('two companies at the same saga boss see and scale only their own fight', () => {
+  const { sim, S, add, run } = world({ campaign: 'shared' });
+  const q = QUEST_BY_ID['dawn-6'], step = q.steps.findIndex(s => s.what === 'boss');
+  const site = S.sagaSites.get(siteOf(q, q.steps[step].site, 'oath-09').key);
+  const [a, b, c] = ['a', 'b', 'c'].map(id => add(id, 'oath-09', {
+    oath: 'oath-09', cls: 'ninja', lvl: 10, saga: { active: { [q.id]: { step } } },
+  }));
+  sim.handle('a', { t: 'party', op: 'invite', target: 'b' });
+  sim.handle('b', { t: 'party', op: 'accept', from: 'a' });
+  assert.ok(a.party && a.party === b.party);
+  for (const p of [a, b, c]) S.place(p, site.x + 30, site.z, 'test');
+  run(12);
+  const bosses = S.mobs.filter(m => m.saga && m.role === 'boss');
+  assert.equal(bosses.length, 2);
+  const pair = bosses.find(m => hostile(m, a)), solo = bosses.find(m => hostile(m, c));
+  assert.ok(pair && solo && pair !== solo);
+  assert.ok(Math.abs(pair.mhp - 1.5 * solo.mhp) <= 1);
+  for (const p of [a, b, c]) {
+    assert.equal(p.known.has(pair), p !== c);
+    assert.equal(p.known.has(solo), p === c);
+    assert.equal(hostile(p, solo), p === c);
+    assert.equal(hostile(pair, p), p !== c);
+  }
+  S.ev({ type: 'cast', src: a.id, target: pair.id }, site.x, site.z);
+  const viewers = run(2).filter(o => o.msg.e?.target === pair.id).map(o => o.to);
+  assert.deepEqual(viewers.sort(), ['a', 'b']);
+});
+
+test('company does not multiply time at camp, and partial progress survives JSON', () => {
+  const { sim, S, add, run } = world({ campaign: 'shared' });
+  const q = QUEST_BY_ID['m4-2'], step = q.steps.findIndex(s => s.do === 'camp');
+  const site = S.sagaSites.get('main:chamber');
+  const [a, b] = ['a', 'b'].map(id => add(id, 'oath-09', {
+    oath: 'oath-09', cls: 'ninja', lvl: 20, saga: { active: { [q.id]: { step, n: 2.25, ease: 4 } } },
+  }));
+  sim.handle('a', { t: 'party', op: 'invite', target: 'b' });
+  sim.handle('b', { t: 'party', op: 'accept', from: 'a' });
+  assert.ok(a.party && a.party === b.party);
+  for (const p of [a, b]) S.place(p, site.x, site.z, 'test');
+  run(20);
+  for (const p of [a, b]) assert.equal(p.saga.active.get(q.id).n, 3.25);
+  const copy = JSON.parse(JSON.stringify(sim.removePlayer(a.id)));
+  const restored = add('again', 'oath-09', copy).saga.active.get(q.id);
+  assert.equal(restored.n, 3.25);
+  assert.equal(restored.ease, 4);
+});
+
+test('a confirmed decision is saved on the next tick and detaches from later edits', () => {
+  const saves = [];
+  const { sim, add, run, stand, npc } = world({ persistence: { save: (_, data) => saves.push(data) } });
+  const p = add('a', 'oath-09', { oath: 'oath-09', cls: 'ninja', lvl: 24,
+    saga: { active: { 'm4-3': { step: 0 } } } });
+  stand(p, npc('oath-09', 'oathkeeper'));
+  const pick = option => { sim.handle('a', { t: 'saga', op: 'choose', id: 'm4-3', option }); run(1); };
+  pick('dominion');
+  const provisional = saves.at(-1);
+  pick('back');
+  assert.equal(provisional.saga.choices['m-ending'], 'dominion');
+  assert.equal(saves.at(-1).saga.choices['m-ending'], undefined);
+  pick('restoration'); pick('sure');
+  assert.ok(saves.at(-1).saga.done.includes('m4-3'));
+  assert.equal(saves.at(-1).saga.choices['m-ending'], 'restoration');
+});
+
 // One hero, three sittings: each picks up the save the last one left, as a player would.
 const HERO = { name: 'Traveler', oath: 'oath-09', cls: 'sorcerer' };
 const DECIDE = { 'm-offer': 'accept', 'm-window': 'secret', 'm-ending': 'liberation', 'm-sure': ['back', 'sure'], 'dawn-lamp': 'none', 'fault-rule': 'survey' };
@@ -521,4 +627,21 @@ test('one telling of the story is over twenty hours of play, and carries a hero 
   // The last level belongs near the end of the telling, not the middle of it.
   assert.ok(e.last / e.quests > 0.75 && e.last / e.quests < 0.92, `level 30 at quest ${e.last} of ${e.quests}`);
   assert.ok(estimate({ roads: false }).level >= 28);
+});
+
+test('Rime chooses one route even when standing changes mid-quest or after a reload', () => {
+  for (const [first, second, standing] of [['rime-5a', 'rime-5b', 16], ['rime-5b', 'rime-5a', 14]]) {
+    const { add, sim, S, run } = world();
+    const p = add('a', 'oath-09', { oath: 'oath-09', cls: 'ninja', lvl: 16,
+      saga: { done: ['rime-4'] }, covenant: { standing: { 'oath-02': standing } } });
+    sim.handle('a', { t: 'saga', op: 'accept', id: first });
+    assert.ok(p.saga.active.has(first));
+    S.deed(p, { kind: standing > 15 ? 'harm' : 'restore', oath: 'oath-02' });
+    run(25);
+    assert.equal(p.saga.offers.includes(second), false);
+    const saved = JSON.parse(JSON.stringify(sim.removePlayer('a')));
+    const again = add('a', 'oath-09', saved);
+    sim.handle('a', { t: 'saga', op: 'accept', id: second });
+    assert.ok(again.saga.active.has(first) && !again.saga.active.has(second));
+  }
 });

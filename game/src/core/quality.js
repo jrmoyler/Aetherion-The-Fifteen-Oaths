@@ -10,6 +10,10 @@ const TIERS = {
   ultra: { name: 'ultra', renderScale: 1, shadows: true, shadowSize: 4096, cascades: 4, ssao: true, bloom: true, grass: 1, drawDistance: 2200, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: true, anisotropy: 16 },
 };
 
+// iPadOS can report a Mac platform and a fine pointer with a trackpad.
+export function appleTouch(nav = globalThis.navigator) {
+  return /iPhone|iPod|iPad/.test(nav?.userAgent) || (/Mac/.test(nav?.platform) && nav.maxTouchPoints > 1);
+}
 export const isTouch = () => typeof window !== 'undefined' && (('ontouchstart' in window) || navigator.maxTouchPoints > 0) && matchMedia('(pointer: coarse)').matches;
 
 /** Rough GPU class from the unmasked renderer string: 'discrete' | 'integrated' | 'software' | 'unknown'. */
@@ -48,7 +52,9 @@ export function detectQuality() {
   let stored = null;
   try { stored = localStorage.getItem('aetherion.quality'); } catch { /* private mode */ }
   const pick = q || stored;
-  if (pick && TIERS[pick]) return { ...TIERS[pick] };
+  const handheld = appleTouch();
+  if (pick && TIERS[pick]) return { ...TIERS[pick], handheld };
+  if (handheld) return { ...TIERS.low, handheld };
   const mem = navigator.deviceMemory ?? 8;
   const cores = navigator.hardwareConcurrency ?? 8;
   const touch = isTouch();

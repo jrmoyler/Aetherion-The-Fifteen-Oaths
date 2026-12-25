@@ -91,7 +91,7 @@ export function createQuests(ui) {
       Array.from({ length: tracked.storyTotal }, (_, i) => h('i', { class: i + 1 < tracked.storyStep ? 'is-done' : i + 1 === tracked.storyStep ? 'is-now' : '' }))) : null;
     journalObjective.replaceChildren(...[
       banner, pips,
-      h('small', { class: 'ae-story-objective__chapter' }, tracked?.chapter ? `${tracked.chapter} · ${tracked.storyStep} of ${tracked.storyTotal}` : 'Current objective'),
+      h('small', { class: 'ae-story-objective__chapter' }, tracked?.storyTotal ? `${tracked.chapter} · ${tracked.storyStep} of ${tracked.storyTotal}` : tracked?.chapter || 'Current objective'),
       h('h3', null, tracked?.objective || tracked?.waypoint?.label || tracked?.title || 'Explore the realms'),
       tracked?.text ? h('p', null, tracked.text) : campaignComplete
         ? h('p', null, 'Visit a warden for a bounty, hunt a regional guardian or travel to another attuned shrine.') : null,
@@ -112,8 +112,8 @@ export function createQuests(ui) {
       const moment = (o) => (ui.notify?.celebrate ? ui.notify.celebrate(o) : ui.toast(`${o.kicker}: ${o.title}`, 'good'));
       if (q.chapter) {
         if (change === 'chapterDone' && q.chapter === 'No Single Witness') {
-          moment({ kind: 'chapter', kicker: 'Campaign complete · Oathbound', title: q.title,
-            sub: 'Your ending is in the journal. The realms remain open.', oath: OATH_BY_ID[gs.you?.oath] });
+          moment({ kind: 'chapter', kicker: 'Opening campaign complete · Oathbound', title: q.title,
+            sub: 'The ward is sealed. Your home story continues in the journal.', oath: OATH_BY_ID[gs.you?.oath] });
         } else if (change === 'chapterDone' && q.chapter === 'A Second Witness') {
           moment({ kind: 'chapter', kicker: 'Act I complete', title: q.title,
             sub: 'Travel home from the map to show the seal to your Oathkeeper.', oath: OATH_BY_ID[gs.you?.oath] });

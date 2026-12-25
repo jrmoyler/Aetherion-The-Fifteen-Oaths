@@ -19,6 +19,7 @@ import { buildAmethystRig } from '../../../runtime/ability-matrix/packs/casting/
 import { buildTomeRig } from '../../../runtime/ability-matrix/packs/casting/src/assets/TomeRig.js';
 import { buildReliquaryRig } from '../../../runtime/ability-matrix/packs/casting/src/assets/ReliquaryRig.js';
 import { buildSerpentGeometry } from '../../../runtime/ability-matrix/packs/linear-extended/src/assets/SerpentGeometry.js';
+import { summonLoader } from './summon-loader.js';
 import { createSourceBoostAuras } from './source-boost-aura.js';
 import { createSourceTargetReactions } from './source-targets.js';
 import { ABILITIES_BY_OATH } from '../../../shared/abilities.generated.js';
@@ -85,30 +86,36 @@ export async function createSourceAbilities(ctx) {
   const resolution = new Vector2(1,1);
   let elapsed = 0;
 
-  // Authored summon rigs are loaded before a player can cast, just as in the source app.
+  // An interrupted model download should only affect the spell that owns it.
+  const compact = ctx.quality?.name === 'low' || ctx.quality?.name === 'medium' || !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const rigs = summonLoader(compact ? 1 : 3);
   if (typeof window !== 'undefined' && ctx.renderer) {
     const loader = new GLTFLoader();
     const base = `${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/handcast/models/`;
     const castingBase = `${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/casting/models/`;
     ctx.setLoading?.(.55, 'Binding covenant spirits');
-    const [drone, monowheel, phoenix, shark, wolf, dragon, gyro, amethyst, tome, reliquary, serpent] = await Promise.all([
-      ...['drone.glb','monowheelArmyBot.glb','phoenix_bird.glb'].map(name => loader.loadAsync(base + name)),
-      ...['shark','wolf','dragon','magical_gyroscope','amethyst_stones','arcane_tome','wildroot_reliquary'].map(name=>loader.loadAsync(castingBase+name+'.glb')),
-      loader.loadAsync(`${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/linear-extended/models/snake.glb`),
-    ]);
-    models.drone = buildDroneRig(drone.scene, { span: modules.handcast.settings.drone.size });
-    models.monowheel = buildMonowheelRig(monowheel.scene, { height: modules.handcast.settings.monowheel.size });
-    models.phoenix = buildPhoenixRig(phoenix, { wingspan: modules.handcast.settings.phoenix.wingspan });
-    const settings=modules.casting.settings;
-    // DragonRig drops the export's presentation nodes (Plane, Hemi) but keeps the idle clip that
-    // still animates them; strip those dead tracks so binding the clip does not warn on every cast.
-    for(const clip of dragon.animations??[])clip.tracks=clip.tracks.filter(t=>!/^(Plane|Hemi)\./.test(t.name));
-    Object.assign(models,{
-      shark:buildSharkRig(shark,{length:settings.shark.length}), wolf:buildWolfRig(wolf,{length:settings.wolf.length}),
-      dragon:buildDragonRig(dragon,{wingspan:settings.dragon.wingspan}), gyro:buildGyroscopeRig(gyro,{height:settings.gyro.size}),
-      amethyst:buildAmethystRig(amethyst),tome:buildTomeRig(tome),reliquary:buildReliquaryRig(reliquary),
-      serpent:buildSerpentGeometry(serpent.scene,{ghosts:8}),
+    const casting = modules.casting.settings, hand = modules.handcast.settings;
+    function registerRig(id, url, build, model = id.split('/')[1]) {
+      rigs.register(id, async () => { models[model] = build(await loader.loadAsync(url)); });
+    }
+    registerRig('handcast/drone', base + 'drone.glb', gltf => buildDroneRig(gltf.scene, { span: hand.drone.size }));
+    registerRig('handcast/monowheel', base + 'monowheelArmyBot.glb', gltf => buildMonowheelRig(gltf.scene, { height: hand.monowheel.size }));
+    registerRig('handcast/phoenix', base + 'phoenix_bird.glb', gltf => buildPhoenixRig(gltf, { wingspan: hand.phoenix.wingspan }));
+    registerRig('casting/shark', castingBase + 'shark.glb', gltf => buildSharkRig(gltf, { length: casting.shark.length }));
+    registerRig('casting/wolf', castingBase + 'wolf.glb', gltf => buildWolfRig(gltf, { length: casting.wolf.length }));
+    registerRig('casting/dragon', castingBase + 'dragon.glb', gltf => {
+      // Presentation nodes are dropped by DragonRig. Strip their now-unbound tracks.
+      for (const clip of gltf.animations ?? []) clip.tracks = clip.tracks.filter(t => !/^(Plane|Hemi)\./.test(t.name));
+      return buildDragonRig(gltf, { wingspan: casting.dragon.wingspan });
     });
+    registerRig('casting/gyro', castingBase + 'magical_gyroscope.glb', gltf => buildGyroscopeRig(gltf, { height: casting.gyro.size }));
+    registerRig('casting/amethyst', castingBase + 'amethyst_stones.glb', buildAmethystRig);
+    registerRig('casting/tome', castingBase + 'arcane_tome.glb', buildTomeRig);
+    registerRig('casting/reliquary', castingBase + 'wildroot_reliquary.glb', buildReliquaryRig);
+    registerRig('linear-extended/cyber', `${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/linear-extended/models/snake.glb`,
+      gltf => buildSerpentGeometry(gltf.scene, { ghosts: 8 }), 'serpent');
+    // The dedicated review scene has no hero or hotbar. Its catalogue needs every rig.
+    if (!ctx.character) await rigs.prepareAll();
   }
 
   const environment = {
@@ -150,16 +157,20 @@ export async function createSourceAbilities(ctx) {
       },
     };
   }
-  let shots, loadingShots, disposed=false;
+  let shots, loadingShots, shotFailure, disposed=false;
   function loadShots() {
+    if (shotFailure) return Promise.reject(shotFailure);
     return loadingShots??=import('./source-shots.js').then(m=>m.createShots(ctx,modules.sandbox,shake,flash,targetsAt)).then(layer=>{
       if(disposed){layer.dispose();return null;}
       return shots=layer;
     });
   }
   /** Fetch the second renderer while a kit that needs it is equipped, so its first cast is not late. */
-  function prepare(abilities=[]) {
-    if(!disposed && abilities.some(ab=>ab?.id?.startsWith('vfx-shots')))loadShots().catch(()=>{}); // a cast reports and falls back
+  async function prepare(abilities=[]) {
+    if (disposed) return;
+    const tasks = abilities.map(ab => rigs.prepare(ab?.id));
+    if (abilities.some(ab => ab?.id?.startsWith('vfx-shots'))) tasks.push(loadShots().catch(() => {}));
+    await Promise.all(tasks);
   }
   function shotHandle(ab,pack,id,origin,direction,distance,opts) {
     let stopped=false, runtime, instance, fallback, delay=opts.castTime??opts.ant??0;
@@ -179,6 +190,7 @@ export async function createSourceAbilities(ctx) {
       } catch (error) { recover(error); }
     }
     const h={sourceId:ab.id,sourcePack:pack,
+      retireShots(error) { instance = runtime = null; recover(error); },
       get instance(){return instance;},
       get done(){return stopped || fallback?.done || !!instance && (ownership.get(instance)!==token || !instance.isActive);},
       advance(dt){delay-=dt;launch();if(h.done)h.stop();},
@@ -195,11 +207,15 @@ export async function createSourceAbilities(ctx) {
     h.ready=loadShots().then(layer=>!stopped&&layer?.session(pack,floor)).then(r=>{
       if (stopped) return;
       if (!r) { recover(new Error('Shot stage retired while loading')); return; }
+      if (shotFailure) return recover(shotFailure);
       runtime=r;launch();
     }).catch(recover);
     return h;
   }
 
+  function busy(s) {
+    return s.manager.active.length || s.buffs.size || [...handles].some(h => h.sessionKey === s.key);
+  }
   function sessionFor(pack, ground) {
     // Source floor-space effects assume y=0. Each elevation gets a translated
     // scene, so a cast on a bridge never drags ground effects uphill with it.
@@ -208,14 +224,14 @@ export async function createSourceAbilities(ctx) {
     const cached=sessions.get(key);
     if(cached){
       // Release rarely reused pools during long catalogue reviews between casts.
-      if(cached.seen.size<8 || cached.manager.active.length || cached.buffs.size ||
-         [...handles].some(h=>h.sessionKey===key))return cached;
+      if (cached.seen.size < 8 || busy(cached)) return cached;
       clearSession(cached);
     }
-    if(sessions.size>=12) {
-      const oldest=[...sessions.values()].sort((a,b)=>a.touched-b.touched)[0];
-      for(const handle of [...handles])if(handle.sessionKey===oldest.key)handle.stop();
-      clearSession(oldest);
+    if (sessions.size >= (compact ? 3 : 12)) {
+      const oldest = [...sessions.values()].sort((a,b) => a.touched-b.touched);
+      const idle = oldest.find(s => !busy(s));
+      if (idle) clearSession(idle);
+      else if (sessions.size >= 12) return null; // retain ongoing effects; the new cast uses its elemental fallback
     }
     const m = modules[pack], group = new Group(); group.name = `SourcePack:${key}`; group.position.y = floor; root.add(group);
     const particles = new m.ParticleEngine(group), decals = new m.DecalSystem(group), bursts = new m.BurstSystem(group);
@@ -254,7 +270,8 @@ export async function createSourceAbilities(ctx) {
     };
   }
   function cast(ab, opts={}) {
-    if(!known.has(ab.id)) return null;
+    if (!known.has(ab.id)) return null;
+    rigs.prepare(ab.id); // an unequipped spell from another player can finish loading during its windup
     for(const h of [...handles])if(h.done)h.stop();
     while(handles.size>=32)handles.values().next().value.stop();
     const token={};
@@ -278,16 +295,30 @@ export async function createSourceAbilities(ctx) {
       if (aimed < .1) origin.copy(target).addScaledVector(direction, -distance);
     }
     if(pack.startsWith("vfx-shots"))return shotHandle(ab,pack,id,origin,direction,distance,opts);
-    const s=sessionFor(pack,ab.shape === 'zone' ? target.y : origin.y); s.seen.add(id); s.touched=elapsed;
-    let instance, releaseAura, stopped=false, delay=Math.max(0,opts.castTime??opts.ant??0);
+    const s = sessionFor(pack, ab.shape === 'zone' ? target.y : origin.y);
+    if (!s) return null;
+    s.seen.add(id); s.touched=elapsed;
+    let instance, fallback, releaseAura, stopped=false, delay=Math.max(0,opts.castTime??opts.ant??0);
     const isBuff=pack==='linear-ext' && BUFFS[id];
     const spawn=()=>{
+      if (!rigs.ready(ab.id)) {
+        fallback = opts.onRigUnavailable?.();
+        if (!fallback) handle.stop();
+        return;
+      }
       if(isBuff) {
         const Type=modules[pack][BUFFS[id]];
         instance=new Type({...s.context,character:characterProxy(opts.caster,s.floor)});
         s.buffs.add(instance); instance.activate();
         releaseAura=boostAuras.claim(opts.caster,token,instance,modules[pack].settings[id]);
       } else {
+        // Line damage starts at the position reached at release, not the
+        // position occupied when the windup began. Ground targets stay fixed.
+        if (ab.shape === 'line' && opts.caster?.position && !opts.pos) {
+          origin.copy(opts.caster.position);
+          const water = ctx.world?.waterLevelAt?.(origin.x, origin.z);
+          if (Number.isFinite(water)) origin.y = Math.max(origin.y, water + .13);
+        }
         s.context.character=characterProxy(opts.caster,s.floor);
         instance=s.manager.cast(origin.clone().setY(origin.y-s.floor),direction,Math.max(.1,distance),expansion.get(ab.id)?.ID??id);
         if(!instance) throw new Error(`Original source class missing for ${ab.id}`);
@@ -297,11 +328,15 @@ export async function createSourceAbilities(ctx) {
       ownership.set(instance,token);
     };
     const handle={ sourceId:ab.id, sourcePack:pack, sessionKey:s.key,
-      get instance(){return instance;}, get done(){return stopped || !!instance && (ownership.get(instance)!==token || (isBuff ? !instance.active : !instance.isActive));},
-      stop(){if(stopped)return;stopped=true;handles.delete(handle);if(!instance || ownership.get(instance)!==token)return;if(isBuff){releaseAura?.();instance.cancel();instance.dispose();s.buffs.delete(instance);}else{const index=s.manager.active.indexOf(instance);if(index>=0){s.manager.active.splice(index,1);instance.destroy();s.manager.pools.get(expansion.get(ab.id)?.ID??id)?.release(instance);}}},
-      advance(dt){if(stopped)return;if(!instance){delay-=dt;if(delay<=0)spawn();}if(isBuff&&instance)instance.update(dt);if(handle.done)handle.stop();},
+      get instance(){return instance;}, get done(){return stopped || fallback?.done || !!instance && (ownership.get(instance)!==token || (isBuff ? !instance.active : !instance.isActive));},
+      stop(){if(stopped)return;stopped=true;handles.delete(handle);fallback?.stop();if(!instance || ownership.get(instance)!==token)return;if(isBuff){releaseAura?.();instance.cancel();instance.dispose();s.buffs.delete(instance);}else{const index=s.manager.active.indexOf(instance);if(index>=0){s.manager.active.splice(index,1);instance.destroy();s.manager.pools.get(expansion.get(ab.id)?.ID??id)?.release(instance);}}},
+      advance(dt){if(stopped)return;if(!instance && !fallback){delay-=dt;if(delay<=0)spawn();}if(isBuff&&instance)instance.update(dt);if(handle.done)handle.stop();},
     };
-    handles.add(handle); if(delay===0)spawn();
+    handles.add(handle);
+    if (delay === 0) {
+      try { spawn(); }
+      catch (error) { handle.stop(); throw error; }
+    }
     return handle;
   }
   // Presentation-only port of the source DummyField#applyHits: packs whose source app stands
@@ -337,7 +372,9 @@ export async function createSourceAbilities(ctx) {
     }
   }
   function update(dt) {
-    elapsed+=dt; ctx.renderer?.getDrawingBufferSize?.(resolution);
+    elapsed+=dt;
+    if (ctx.postprocessing?.field) resolution.copy(ctx.postprocessing.field);
+    else ctx.renderer?.getDrawingBufferSize?.(resolution);
     for(const m of Object.values(modules)) {
       const f=m.frame; f.uTime.value=elapsed;f.uDelta.value=dt;f.uResolution.value.copy(resolution);
       f.uCameraNear.value=camera.near;f.uCameraFar.value=camera.far;
@@ -345,7 +382,13 @@ export async function createSourceAbilities(ctx) {
       if(f.uEnvMap) f.uEnvMap.value=ctx.sourceEnvironmentTexture??null;
       f.uShaderIntensity.value=m.settings.global.shaderIntensity??1; f.uGlobalGlow.value=m.settings.global.glow??1;
     }
-    for(const h of [...handles])h.advance(dt);
+    for (const h of [...handles]) {
+      try { h.advance(dt); }
+      catch (error) {
+        console.warn('[vfx] retiring failed cast', h.sourceId, error);
+        h.stop();
+      }
+    }
     // Source App order: abilities.update -> targets step -> abilities.lateUpdate -> particles.flush(time).
     for(const s of sessions.values()){s.manager.update(dt);applyHits(s);}
     targetReactions.update(dt);
@@ -353,16 +396,29 @@ export async function createSourceAbilities(ctx) {
       // lateUpdate lays geometry off the pose the targets were just given (e.g. casting/chains links);
       // flush(time) is required by the casting/handcast engines, whose systems hide when time is undefined.
       s.manager.lateUpdate?.(dt);s.particles.flush(elapsed);s.decals.update(dt);s.bursts.update(dt);s.fissures?.update(dt);
-      if(s.manager.active.length || s.buffs.size)s.touched=elapsed;
+      if (s.manager.active.length || s.buffs.size) s.touched=elapsed;
       // Keep source particle tails alive; retire idle floor caches instead of leaking GPU pools.
-      if(elapsed-s.touched>18)clearSession(s);
+      if (elapsed-s.touched > (compact ? 4 : 18) && !busy(s)) clearSession(s);
     }
-    shots?.update(dt,elapsed);
+    if (compact && sessions.size > 2) {
+      const idle = [...sessions.values()].filter(s => !busy(s)).sort((a,b) => b.touched-a.touched);
+      for (const s of idle.slice(2)) clearSession(s);
+    }
+    try { shots?.update(dt,elapsed); }
+    catch (error) {
+      // A device can initialize WebGPU and still reject a particular pipeline.
+      // Remove the secondary canvas and fall back on this same cast.
+      shotFailure = error;
+      const retired = shots;
+      shots = null;
+      try { retired.dispose(); } catch (e) { console.warn('[vfx] secondary renderer cleanup', e); }
+      for (const h of handles) h.retireShots?.(error);
+    }
     boostAuras.update();
     lights.update(dt);
   }
   function stopAll(){shots?.clear();for(const h of [...handles])h.stop();for(const s of [...sessions.values()])clearSession(s);targetReactions.reset();boostAuras.reset();lights.reset();}
-  return { cast, prepare, update, stopAll, dispose(){disposed=true;stopAll();shots?.dispose();lights.dispose();farDepth.dispose();root.removeFromParent();},
+  return { cast, prepare, update, stopAll, dispose(){disposed=true;rigs.dispose();stopAll();shots?.dispose();lights.dispose();farDepth.dispose();root.removeFromParent();},
     get renderPasses() { return sourceRenderPasses(root); },
     get activeCount(){return [...handles].filter(h=>!h.done).length;},
     /** Additive hook: the shared point-light pool, borrowed (a few at a time) by the action-FX layer. */

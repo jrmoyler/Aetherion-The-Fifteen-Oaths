@@ -6,7 +6,7 @@ import { prefs } from './prefs.js';
 import { createState } from './state.js';
 import { createLoading } from './loading.js';
 import { createTitle } from './title.js';
-import { createCharacterScreen, loadSavedHero } from './create.js';
+import { loadSavedHero } from './heroProfile.js';
 import { createFieldGuide } from './fieldguide.js';
 import { createHud } from './hud.js';
 import { createFloaters } from './floaters.js';
@@ -196,7 +196,7 @@ function build(ctx) {
     onSettings: () => ui.openWindow('settings'),
     onClickSound: () => ui.sfx('click'), version: VERSION,
   });
-  const creation = createCharacterScreen(screens, { sfx: ui.sfx });
+  let creation;
   try { ui.gamepad = createGamepadUI(ui); } catch (err) { console.warn('[ui] gamepad', err); }
 
   // ---------- fatal
@@ -292,7 +292,7 @@ function build(ctx) {
     let text, cls;
     if (offline) { text = 'Local story'; cls = 'is-offline'; }
     else if (gs.net.connected) { const rtt = Math.round(ctx.net?.rtt || 0); text = rtt ? `Online · ${rtt} ms` : 'Online'; cls = ''; }
-    else { text = 'Reconnecting'; cls = 'is-down'; }
+    else { text = st.replaced ? 'Active elsewhere' : 'Reconnecting'; cls = 'is-down'; }
     minimap.setNet(text, cls);
   };
   setNet({ mode: 'offline', connected: false });
@@ -301,7 +301,10 @@ function build(ctx) {
     const was = gs.net.connected;
     setNet(s || {});
     if (!gs.inGame) return;
-    if (was && !gs.net.connected && gs.net.mode !== 'offline') { notify.toast('Connection to the world lost. Finding the way back.', 'error'); chat.system('Connection lost.'); }
+    if (s?.replaced) {
+      const text = 'This hero is active in another tab. Reload to play here.';
+      notify.toast(text, 'error'); chat.system(text);
+    } else if (was && !gs.net.connected && gs.net.mode !== 'offline') { notify.toast('Connection to the world lost. Finding the way back.', 'error'); chat.system('Connection lost.'); }
     else if (!was && gs.net.connected && gs.net.mode !== 'offline') notify.toast('You are back in the world', 'good');
   });
   let storyFallback = null;
@@ -360,6 +363,7 @@ function build(ctx) {
   ctx.bus.on('combat:hotbar', () => hud.buildHotbar());
   ctx.bus.on('combat:cooldown', (p) => hud.setCooldown(p || {}));
   ctx.bus.on('combat:cast', (p) => {
+    if (p?.interrupted) return;
     const slot = Number(p?.slot);
     hud.flash(slot);
     const v = hud.view[slot];
@@ -388,8 +392,14 @@ function build(ctx) {
       title.show({ hero, resume, offerOnline: ctx.net?.offerOnline, lastWorld: ctx.net?.lastWorld });
       const action = await new Promise((resolve) => { titlePlay = resolve; });
       titlePlay = null;
-      await title.hide();
       const reuseHero = hero && action !== 'create';
+      if (!reuseHero && !creation) {
+        // Returning players can enter directly without constructing the picker.
+        // Keep the title visible until the next screen is ready.
+        const { createCharacterScreen } = await import('./create.js');
+        creation = createCharacterScreen(screens, { sfx: ui.sfx });
+      }
+      await title.hide();
       const ch = reuseHero ? hero : await creation.open();
       if (!reuseHero) await creation.hide();
       if (!ch) continue;
@@ -416,13 +426,13 @@ function build(ctx) {
     },
     async beginArrival() {
       await loading.hide();
-      title.el.hidden = true; creation.el.hidden = true;
+      title.el.hidden = true; if (creation) creation.el.hidden = true;
       audio?.setScene('game');
     },
     enterGame() {
       try {
         gs.inGame = true;
-        loading.hide(); title.el.hidden = true; creation.el.hidden = true;
+        loading.hide(); title.el.hidden = true; if (creation) creation.el.hidden = true;
         hud.setPlayer(); hud.show();
         touch?.show();
         audio?.setScene('game');
@@ -434,7 +444,7 @@ function build(ctx) {
         chat.system(`Welcome to Aetherion, ${gs.character?.name}. Press J for the journal, M for the map, I for your character, O for your covenant.`);
         setTimeout(() => { minimap.resize(); minimap.prefetch(); }, 50);
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2500));
-        idle(() => worldmap.prefetch(), { timeout: 4000 });
+        if (!touchMode && !ctx.quality?.handheld) idle(() => worldmap.prefetch(), { timeout: 4000 });
       } catch (err) { console.error('[ui] enterGame', err); }
     },
     toast: (text, kind = 'info') => notify.toast(text, kind),

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import WebSocket from 'ws';
+import { createWorldStore } from '../lib/persistence.js';
 import { startServer } from '../app.js';
 import { newCode, normalizeCode, createLimiter } from '../lib/worlds.js';
 
@@ -210,4 +211,48 @@ test('coming back lands in the same world and party: in the grace window, after 
     b = await rejoin(b, 'B'); a = await rejoin(a, 'A');
     assert.ok(together(), 'after the world slept');
   } finally { await srv.close(); }
+});
+
+test('sleep retains the newest journal if disk writes fail and retries it on shutdown', async () => {
+  const dataDir = path.join(tmp, 'retry');
+  const srv = await boot({ dataDir });
+  const w = srv.worlds.create('Rime');
+  const directory = path.join(dataDir, 'worlds', w.id, 'characters');
+  const token = 'a'.repeat(32);
+  const file = path.join(directory, token + '.json');
+  // A directory at the destination forces rename to fail, even as root.
+  fs.mkdirSync(file);
+  const store = w.store;
+  try {
+    const record = { saga: { done: ['rime-1'] } };
+    store.save(token, record);
+    record.saga.done.push('rime-2');
+    store.save(token, record);
+    record.saga.done.push('uncommitted');
+    assert.ok(srv.worlds.sleep(w));
+    await until(() => store.stats().errors >= 3 && !store.stats().inFlight, 'bounded retry');
+    assert.equal(w.store, store);
+    assert.equal(store.stats().unsaved, 1);
+    assert.deepEqual(store.load(token).saga.done, ['rime-1', 'rime-2']);
+    assert.deepEqual(fs.readdirSync(directory), [token + '.json']);
+  } finally {
+    fs.rmdirSync(file);
+    await srv.close();
+  }
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)).saga.done, ['rime-1', 'rime-2']);
+});
+
+test('failed world metadata writes are reported and recovery keeps the newest party', async () => {
+  const dir = path.join(tmp, 'metadata'), failures = [];
+  const store = createWorldStore(dir, { onError: (...msg) => failures.push(msg) });
+  const id = 'abcdeffedcba0000', file = path.join(dir, 'worlds', id, 'world.json');
+  fs.mkdirSync(file, { recursive: true });
+  await store.save({ id, hour: 6, parties: [] });
+  const newest = { id, hour: 15, parties: [['rowan', 'river']] };
+  await store.save(newest);
+  await assert.rejects(store.flush(), /metadata/);
+  assert.equal(failures.length, 3);
+  fs.rmdirSync(file);
+  await store.flush();
+  assert.deepEqual(store.loadAll(), [newest]);
 });

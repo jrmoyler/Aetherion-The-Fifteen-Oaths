@@ -18,6 +18,7 @@ const ROLE = Object.fromEntries(CREATURES.map((c) => [c.name, c.role]));
 
 export function createMinimap(ui) {
   const { ctx, gs } = ui;
+  const compact = ui.touchMode || ctx.quality?.handheld;
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const title = h('span', { class: 'nm' }, '—');
   const em = h('span', { class: 'em' });
@@ -43,6 +44,7 @@ export function createMinimap(ui) {
   ctx.bus?.on?.('rifts:changed', (list) => { rifts = riftMarkers(list); });
   const riftList = () => rifts ?? riftMarkers(ctx.rifts);
 
+  const maxTiles = compact ? 12 : 30;
   const tiles = new Map(); // key -> {canvas|null, used}
   let inflight = 0;
   const sancts = () => (sancts._v ||= sanctuaries(ctx));
@@ -57,12 +59,16 @@ export function createMinimap(ui) {
     tiles.set(key, t);
     inflight++;
     requestRaster({ minX: tx * TILE_M, maxZ: (tz + 1) * TILE_M, mpp: TILE_MPP, w: TILE_PX, h: TILE_PX })
-      .then((r) => { t.canvas = rasterToCanvas(r); })
+      .then((r) => { if (tiles.get(key) === t) t.canvas = rasterToCanvas(r); })
       .catch((e) => { console.warn('[ui] minimap tile', e); tiles.delete(key); })
       .finally(() => { inflight--; });
-    if (tiles.size > 30) {
-      const old = [...tiles.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, tiles.size - 30);
-      for (const [k] of old) tiles.delete(k);
+    if (tiles.size > maxTiles) {
+      const old = [...tiles.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, tiles.size - maxTiles);
+      for (const [k, tile] of old) {
+        // Drop the backing store now instead of waiting on canvas GC.
+        if (tile.canvas) tile.canvas.width = 0;
+        tiles.delete(k);
+      }
     }
     return null;
   }
@@ -70,9 +76,11 @@ export function createMinimap(ui) {
   let cw = 0, chh = 0, dpr = 1;
   function resize() {
     const r = view.getBoundingClientRect();
-    dpr = Math.min(3, devicePixelRatio || 1);
+    dpr = Math.min(compact ? 2 : 3, devicePixelRatio || 1);
     cw = Math.max(1, r.width); chh = Math.max(1, r.height);
-    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(chh * dpr);
+    const width = Math.round(cw * dpr), height = Math.round(chh * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
   }
   const g = canvas.getContext('2d');
 

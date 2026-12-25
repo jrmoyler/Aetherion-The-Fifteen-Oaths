@@ -15,6 +15,7 @@
 //   cast(S, p, ability, slot, aim)   p released a technique
 //   deed(S, p, deed)           a consequential act (see S.deed)
 //   talk(S, p, npc, option)    first claim on an NPC; string | {text, options} | null
+//   homeOffer(S, p, npc)      regional lead when the home ward is sealed
 //   options(S, p, npc)         extra dialogue options [{id, label}]
 //   choose(S, p, npc, option)  handle one of them; string reply, or null when it is not yours
 //   greet(S, p, npc)           opening line of ordinary dialogue, or null for the default

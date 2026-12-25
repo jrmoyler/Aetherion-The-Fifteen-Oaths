@@ -17,7 +17,14 @@
 }
 
 .ae-touch, .ae-touch-ui { position: absolute; inset: 0; pointer-events: none; }
-.ae-touch { z-index: 18; }
+/* Keep the stick and HUD independent of the WebGL backing store. A moving
+   3D scene must never be re-sampled through a live backdrop blur on touch. */
+#ui.is-touch .ae-panel--glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#ui.is-touch :is(.ae-bar__trail, .ae-bar__fill, .ae-compass__strip) { will-change: auto; }
+.ae-touch { z-index: 18; -webkit-touch-callout: none; }
 .ae-touch-ui { z-index: 24; }
 .ae-touch__look, .ae-touch__move { position: absolute; pointer-events: auto; touch-action: none; }
 .ae-touch__look { inset: 0; }

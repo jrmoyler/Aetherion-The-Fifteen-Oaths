@@ -181,3 +181,56 @@ test('a queued technique wins over held attacks and an early authoritative relea
   assert.equal(events.at(-1).slot, 0);
   combat.dispose();
 });
+
+test('presentation failure cannot swallow the input and its matching authority event can recover it', async t => {
+  const { ctx, events, combat } = await battle();
+  let attempts = 0;
+  const warn = t.mock.method(console, 'warn', () => {});
+  ctx.vfx = { castEffect() {
+    if (!attempts++) throw new Error('renderer offline');
+    return { stop() {} };
+  } };
+  assert.ok(combat.cast(1));
+  assert.equal(events.filter(e => e.t === 'cast' && e.slot === 1).length, 1);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.ok(combat.remaining(1) > 0);
+  ctx.bus.emit('net:ev', { type: 'cast', src: 'p', ability: combat.hotbar[1].id, slot: 1, castTime: .25 });
+  assert.equal(attempts, 2);
+  ctx.bus.emit('net:ev', { type: 'cast', src: 'p', ability: combat.hotbar[1].id, slot: 1, release: true });
+  assert.equal(attempts, 2, 'do not double-play the recovered launch');
+  combat.dispose();
+});
+
+test('a moving ultimate explains cancellation and removes the preview', async () => {
+  const { ctx, combat, step, animations } = await battle();
+  const messages = [];
+  let stopped = 0;
+  ctx.ui = { toast: text => messages.push(text) };
+  ctx.vfx = { castEffect: () => ({ stop: () => stopped++ }) };
+  assert.ok(combat.cast(5));
+  ctx.bus.emit('net:ev', { type: 'interrupt', id: 'p', slot: 5, reason: 'moved' });
+  step(1000);
+  assert.equal(stopped, 1);
+  assert.deepEqual(animations, ['cast_channel']);
+  assert.match(messages[0], /stand still/i);
+  combat.dispose();
+});
+
+test('HUD-edge points and stale gamepad cursors place free zones in front of the caster', async () => {
+  const { PerspectiveCamera } = await import('three');
+  for (const device of ['kbm', 'gamepad', 'touch']) {
+    const { ctx, combat, events } = await battle();
+    ctx.camera = new PerspectiveCamera(55, 1.6, .3, 1000);
+    ctx.camera.position.set(0, 4, 7);
+    ctx.camera.lookAt(0, 1, 0);
+    ctx.camera.updateMatrixWorld();
+    ctx.canvas = { getBoundingClientRect: () => ({ width: 800, height: 500 }) };
+    ctx.input.device = device;
+    ctx.scene.pointerX = device === 'kbm' ? 400 : 20;
+    ctx.scene.pointerY = device === 'kbm' ? 480 : 180;
+    assert.ok(combat.cast(2));
+    assert.equal(events.at(-1).aim.x, 0);
+    assert.equal(events.at(-1).aim.z, -8);
+    combat.dispose();
+  }
+});

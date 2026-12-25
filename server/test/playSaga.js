@@ -8,6 +8,8 @@ import { CLASSES, OATHS, OATH_BY_ID, ROUTES } from '../../shared/oaths.js';
 import { TICK_HZ } from '../../shared/protocol.js';
 import { createSim } from '../../shared/sim/index.js';
 import { QUEST_BY_ID } from '../../shared/saga/index.js';
+import { lavaAt } from '../../shared/terrain.js';
+import { MOLTEN_THRESHOLD } from '../../shared/environment.js';
 import { validate } from '../lib/validate.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -31,7 +33,7 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
   const S = sim._S, id = 'c1';
   sim.addPlayer(id, saved ? { ...hello, token: saved.token } : hello, saved);
   const p = S.players.get(id);
-  const log = { deaths: 0, quests: [], fighting: 0, kills: 0, retreats: 0, falls: [], close: {}, drunk: 0, low: 1 }, dangers = [], asked = new Map();
+  const log = { bosses: [], bossHits: {}, clears: 0, deaths: 0, quests: [], fighting: 0, kills: 0, retreats: 0, falls: [], close: {}, drunk: 0, low: 1 }, dangers = [], asked = new Map();
   const saga = () => sim._S.youState(p).saga;
   const send = (m) => { const clean = validate(m); assert.ok(clean, JSON.stringify(m)); sim.handle(id, clean); };
   let events = [], heavy = 0, flee = null, doing = null, hurt = false;
@@ -41,6 +43,21 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
       const e = o.to === id || o.to === '*' ? o.msg?.e : null;
       if (!e) continue;
       events.push(e);
+      if (e.type === 'riftClear') log.clears++;
+      if (e.type === 'hit' && e.amount > 0) {
+        const boss = S.ents.get(e.dst === id ? e.src : e.dst);
+        if (boss?.role === 'boss' && boss.saga) {
+          const q = boss.saga.split(':')[0];
+          const hits = log.bossHits[q] ??= { dealt: 0, taken: 0, first: S.t, last: S.t };
+          if (e.src === id) hits.dealt++;
+          if (e.dst === id) hits.taken++;
+          hits.last = S.t;
+        }
+      }
+      if (e.type === 'death') {
+        const fallen = S.ents.get(e.id);
+        if (fallen?.role === 'boss' && fallen.saga) log.bosses.push(fallen.saga.split(':')[0]);
+      }
       const from = S.t + (naive ? 0 : 250);
       if (e.type === 'cast' && e.telegraph && e.aim && e.radius) dangers.push({ x: e.aim.x, z: e.aim.z, r: e.radius, from, until: S.t + (e.castTime ?? 0) * 1000 + 100 });
       else if (!naive && e.type === 'cast' && e.strike && e.target === id && ['elite', 'boss'].includes(S.ents.get(e.src)?.role) && heavy++ % 2) dangers.push({ x: e.strike.x, z: e.strike.z, r: e.strike.reach - 1, from, until: S.t + e.castTime * 1000 + 50 });
@@ -162,14 +179,35 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
     if (!foe.alive) log.kills++;
     return true;
   }
+  // Walk around molten channels instead of stopping to recover while still burning.
+  function detour(goal) {
+    const clear = (a, b) => {
+      const steps = Math.ceil(dist(a, b) / 3);
+      for (let i = 1; i <= steps; i++) {
+        if (lavaAt(a.x + (b.x-a.x)*i/steps, a.z + (b.z-a.z)*i/steps) >= MOLTEN_THRESHOLD) return false;
+      }
+      return true;
+    };
+    if (clear(p, goal)) return goal;
+    const dx = goal.x - p.x, dz = goal.z - p.z, length = dist(p, goal);
+    for (let width = 20; width <= 480; width += 20) {
+      for (const t of [.5, .25, .75, 0, 1]) for (const side of [1,-1]) {
+        const bend = { x: p.x + t*dx - side*width*dz/length, z: p.z + t*dz + side*width*dx/length };
+        if (clear(p, bend) && clear(bend, goal)) return bend;
+      }
+    }
+    return goal;
+  }
   function run(goal, radius) {
+    let bend = detour(goal);
     const limit = S.t + 900000;
     while (dist(p, goal) > radius) {
       assert.ok(S.t < limit, `Route stalled at ${Math.round(p.x)},${Math.round(p.z)} for ${JSON.stringify(goal)}`);
       if (S.mobs.some((m) => m.alive && m.threat.has(p.id) && m.state === 'chase' && dist(m, p) < 14) && p.hp > 0) { fight(); continue; }
-      if (p.hp < .5 * p.mhp) breathe();
+      if (p.hp < .5 * p.mhp && p.lava < MOLTEN_THRESHOLD) breathe();
       if (tear()) continue;
-      forage(); step(goal);
+      if (bend !== goal && dist(p, bend) < 2) bend = goal;
+      forage(); step(bend);
       if (!tick()) return false;
     }
     return true;

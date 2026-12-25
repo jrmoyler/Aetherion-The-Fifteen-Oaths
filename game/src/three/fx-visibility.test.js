@@ -141,3 +141,120 @@ test('Vigil of Embers raises its authored sanctuary via standalone presentation 
   assert.deepEqual(target.position.toArray(),[0,0,0]);
   vfx.dispose();
 });
+
+test('all 607 techniques have a bounded local stroke or a physical projectile at both detail tiers', () => {
+  for (const name of ['low', 'high']) {
+    const scene = new Scene(), camera = new PerspectiveCamera(53, 16/9, .3, 4000);
+    const caster = { cls: 'sorcerer', kind: 'player', position: new Vector3(-1337, 43, 1460) };
+    const target = new Vector3(-1337, 43, 1468);
+    camera.position.copy(caster.position).add(new Vector3(0, 4, -7));
+    camera.lookAt(target); camera.updateMatrixWorld();
+    const fx = createFxLayer({ scene, camera, quality: { name }, world: { heightAt: () => 43 } });
+    const catalog = Object.values(ABILITY_BY_ID);
+    assert.equal(catalog.length, 607);
+    for (const ab of catalog) {
+      const opts = { local: true, caster, target, dir: { x: 0, z: 1 }, castTime: .25 };
+      if (ab.shape === 'projectile') {
+        fx.projectile(ab.school, { ...opts, speed: ab.speed });
+        fx.update(.05);
+      } else {
+        fx.cast(ab, opts);
+        for (let i = 0; i < 7; i++) fx.update(.05);
+      }
+      const trail = fx.root.children.find(m => m.visible && m.name === (ab.shape === 'projectile' ? 'FxProjectileRibbon' : 'CastTrace'));
+      assert.ok(trail && trail.geometry.drawRange.count > 0, ab.id);
+      const positions = trail.geometry.attributes.position;
+      let inView = false;
+      for (let i = 0; i < trail.geometry.drawRange.count / 3 + 2; i++) {
+        const p = new Vector3().fromBufferAttribute(positions, i);
+        assert.ok(Number.isFinite(p.lengthSq()) && p.y >= 43, ab.id);
+        p.project(camera);
+        if (Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) < 1) inView = true;
+      }
+      assert.ok(inView, ab.id);
+      fx.stopAll();
+    }
+    assert.equal(fx.root.children.filter(m => m.name === 'CastTrace').length, 1);
+    assert.equal(fx.root.children.some(m => m.visible), false);
+    fx.dispose();
+  }
+});
+
+test('the attack sweep follows the performed finisher and a cancelled windup leaves no sculpture', () => {
+  const scene = new Scene(), caster = { cls:'ninja', position:new Vector3(), lastMove:'attack_4' };
+  const fx = createFxLayer({scene});
+  const opts = { local:true, caster, target:new Vector3(0, 0, 10), dir:{x:0, z:1} };
+  fx.melee('fire', opts);
+  fx.update(.1);
+  const trail = scene.getObjectByName('CastTrace');
+  assert.equal(trail.visible, false);
+  for(let i=0;i<4;i++) fx.update(.1);
+  assert.ok(trail.visible && trail.geometry.drawRange.count > 0);
+  fx.stopAll();
+  const h = { stop() {} };
+  fx.cast(ABILITY_BY_ID['linear/ice'], { ...opts, castTime:.9 }, h);
+  fx.update(.1);
+  assert.ok(scene.getObjectByName('CastFocus:frost'));
+  h.stop();
+  assert.equal(scene.getObjectByName('CastFocus:frost'), undefined);
+  assert.equal(trail.visible, false);
+  fx.dispose();
+});
+
+test('a running line leaves the release position and uses internal field resolution for soft particles', async () => {
+  const { frame } = await import('./source-packs/linear.js');
+  const scene = new Scene(), caster = { position:new Vector3(9,11,18) };
+  let tick;
+  const vfx = await initVFX({scene, postprocessing:{field:{x:410,y:208}}, addUpdate(fn){tick=fn;}});
+  const h = vfx.castEffect(ABILITY_BY_ID['linear/ice'], {caster, local:true, castTime:.25, target: new Vector3(9,11,30)});
+  tick(.1);
+  caster.position.x += 1.5;
+  tick(.1);
+  tick(.1);
+  assert.equal(h.instance.origin.x, caster.position.x);
+  assert.equal(scene.getObjectByName('LineWindup').position.x, caster.position.x);
+  assert.deepEqual(frame.uResolution.value.toArray(), [410,208]);
+  vfx.dispose();
+});
+
+test('mobile summon loads deduplicate the equipped kit, throttle parsing and retry a failed model', async t => {
+  const { summonLoader } = await import('./summon-loader.js');
+  const queue = summonLoader(1);
+  const order = [];
+  let running = 0, peak = 0, fail = true;
+  t.mock.method(console, 'warn', () => {});
+  for (const id of ['dragon', 'wolf', 'shark']) queue.register(id, async () => {
+    order.push(id);
+    peak = Math.max(peak, ++running);
+    await Promise.resolve();
+    running--;
+    if (id === 'dragon' && fail) { fail = false; throw new Error('interrupted transfer'); }
+  });
+  await Promise.all(['dragon', 'wolf', 'wolf', 'dragon'].map(queue.prepare));
+  assert.deepEqual(order, ['dragon','wolf']);
+  assert.equal(peak, 1);
+  assert.ok(queue.ready('wolf') && !queue.ready('dragon') && !queue.ready('shark'));
+  await queue.prepare('dragon');
+  assert.ok(queue.ready('dragon'));
+  queue.dispose();
+});
+
+test('small devices reclaim idle floor pools before a longer active windup', async () => {
+  const scene = new Scene(), caster = {position:new Vector3()};
+  let tick;
+  const vfx = await initVFX({scene, quality:{name:'low'}, addUpdate(fn){tick=fn;}});
+  const cast = (y, castTime) => vfx.castEffect(ABILITY_BY_ID['linear/glacier'], {caster, castTime, target:new Vector3(0,y,6)});
+  const sustained = cast(3,.9);
+  for (let i=4; i<=12; i++) {
+    cast(i,.8).stop();
+    tick(.05);
+    assert.ok(!sustained.done);
+    assert.ok(vfx.sourceStats.sessions <= 3);
+  }
+  for(let i=0; i<10; i++) tick(.05);
+  assert.ok(sustained.instance?.isActive);
+  sustained.stop();
+  for(let i=0; i<42; i++) tick(.1);
+  assert.equal(vfx.sourceStats.sessions, 0);
+  vfx.dispose();
+});

@@ -3,6 +3,7 @@
 // world (`campaign: 'shared'`) every company, a party or one unpartied hero, meets its own copy:
 // staged when a member who needs it comes near, struck when none does. A copy is seen, fought and
 // fled only by its company, so nobody can clear, spoil or wander into another player's chapter.
+import { ORIGINS } from './origins.js';
 import { createMob } from './mobs.js';
 import { returnMob } from './return.js';
 import { inScope } from './social.js';
@@ -18,7 +19,7 @@ export function openingMob(S, site, storyMember, fields) {
   const offset = champion ? 0 : (storyMember * 2 - 1) * 4;
   const extra = { hpMul: champion ? .35 : .56, fields: { camp: site, storyMember, respawnMs: champion ? 32000 : 24000, ...fields } };
   if (champion) {
-    extra.name = 'Fracture-Touched Sentinel';
+    extra.name = ORIGINS[site.oath].sentinel;
     extra.fields.armor = 5;
   }
   return createMob(S, site.members[storyMember], site.x + site.direction.x * offset, site.z + site.direction.z * offset, site.level, extra);

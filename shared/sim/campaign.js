@@ -1,26 +1,9 @@
-// Act I follows the Archivist's succession at Daybreak. Players who begin in another
-// realm arrive with the fragment and see the same crisis through that realm's civic services.
+// Act I opens at home. The Daybreak succession is a shared event, but the
+// people on the road, the evidence and the relief order belong to this realm.
+import { ORIGINS } from './origins.js';
 import { OATH_BY_ID } from '../oaths.js';
 import { OATH_CIVICS, OATH_LEADERS, SEATS } from './data.js';
 import { q2 } from './util.js';
-
-const LOCAL_STAKES = [
-  'The ash-road signal has failed. The night shift is still outside Cindervault.',
-  'A preservation ward went dark. Stillfolio’s chamber attendants are trapped on the road.',
-  'The relay went silent mid-signal. The Crownspan repair crew hasn’t come home.',
-  'A flood alarm stalled at the quay. The water crews need a clear route to higher ground.',
-  'A fault signal broke in two. The survey crew is stranded outside Keystone Hall.',
-  'The crossing lost its wind bells. There are ferrymen waiting for an evacuation signal.',
-  'The seed houses have gone quiet. Rootmeet’s gardeners are sheltering past the city gates.',
-  'Vitrial’s remedy convoy stopped answering. The clinic is waiting on those supplies.',
-  'The Archivist died on the plaza steps. You carry the original Weave fragment they put in your hands. The outer ward just failed with evacuees still on the road.',
-  'The watch road disappeared from the instruments. The Parallax Crown astronomers are still out there.',
-  'The refuge crossing is out of phase. Witness Ford’s last evacuees are stranded beyond the gates.',
-  'Kinhold’s relief crew broke off its signal. The volunteers are still outside the walls.',
-  'The stage passage has shifted. Manydoor’s ushers are trying to bring the audience home by road.',
-  'The Wayclock stopped calling departures. Two road crews missed their return window.',
-  'Counterpoise’s safety locks failed together. Workers are stranded at the roadside cut.',
-];
 
 // Existing saves use 8 as the handoff to the chain. Keep that sentinel stable.
 export const CAMPAIGN_END = 8;
@@ -76,7 +59,8 @@ export function campaignStart(saved) {
   return movedBeyondOpening ? null : 1;
 }
 
-export function campaignQuest(S, oath, index, decision) {
+export function campaignQuest(S, oath, index, decision, cls = 'ninja', prior = null) {
+  const origin = ORIGINS[oath];
   const i = OATH_BY_ID[oath].index - 1;
   const witness = OATH_CIVICS[i], keeper = OATH_LEADERS[i], seat = SEATS[i];
   const basis = {
@@ -92,44 +76,54 @@ export function campaignQuest(S, oath, index, decision) {
   switch (index) {
     case 1: return {
       ...basis, ...talk('chronicler'),
-      title: 'The Last Charge', objective: `Speak with ${witness}`,
-      text: i === 8 ? LOCAL_STAKES[i] : `Before dying at Daybreak, the Archivist entrusted you with the original Weave fragment. ${LOCAL_STAKES[i]}`,
-      dialogue: `${LOCAL_STAKES[i]} Break through the creatures at the Broken Ward. I’ll signal the evacuees when the road is clear.`,
+      title: origin.title, objective: `Speak with ${witness}`,
+      text: `${origin.alarm} ${origin[cls]} You carry the Weave fragment the Archivist gave you at Daybreak.`,
+      dialogue: origin.appeal,
     };
     case 2: return {
       ...basis, kind: 'kill', encounter: 'ambush', oath, goal: 2,
-      title: 'The Broken Ward', objective: 'Clear the evacuation road',
-      text: 'Two creatures have cut off the marked road. Bring both down so the evacuees can reach the sanctuary.',
+      title: origin.title, objective: origin.road,
+      text: `${origin.alarm} Defeat the two creatures on the marked road so ${witness} can give the signal.`,
       reward: { xpf: 0.55, gold: 10 },
     };
     case 3: return {
       ...basis, kind: 'kill', encounter: 'breach', oath,
-      title: 'The Fracture Breach', objective: 'Defeat the fracture guardian',
-      text: 'The walking wounded are inside. The others wait by the gate for transport. The fragment pulls toward a tear farther up the road. A guardian stands over a ward record inside it.',
+      title: origin.sentinel, objective: `Defeat the ${origin.sentinel}`,
+      text: `The signal is up. Beyond the gate the fragment pulls toward ${origin.clue}. Defeat the guardian at the breach to recover it.`,
       reward: { xpf: 0.75, gold: 18 },
     };
     case 4: return {
       ...basis, ...talk('oathkeeper'), returning: true,
-      title: 'What Broke the Ward', objective: `Bring the record to ${keeper}`,
-      text: 'The guardian is down and you have the ward record. The pressure mark matches your fragment. Take both back to the Oathkeeper.',
-      dialogue: 'See this thumbprint in the wax? Someone held the ward open. The shrine can send one message before its glass cools. Send the record to catch whoever did this, or call for wagons. We still have people on the roadside who cannot walk.',
+      title: 'What Broke the Ward', objective: `Bring the evidence to ${keeper}`,
+      text: `You recovered ${origin.clue}. Show it to the Oathkeeper at ${seat}.`,
+      dialogue: `${origin.discovery} The shrine has enough light for one message. Send the evidence before the trail goes cold, or send for help. Some of our people are still outside.`,
+      witnessCopy: origin.witnessCopy,
       choices: [
         { id: 'story-evidence', label: 'Send the evidence · claim a weapon' },
-        { id: 'story-relief', label: 'Call for relief · claim armor' },
+        { id: 'story-relief', label: `${origin.rescue} · relief armor` },
       ],
     };
     case 5:
       if (decision === 'relief') return {
         ...basis, ...talk('quartermaster'),
-        title: 'Wheels for the Wounded', objective: 'Dispatch the relief wagons',
-        text: 'The Oathkeeper sent the call for aid. Find the sanctuary quartermaster and release the wagons before the next shift closes the gate.',
-        dialogue: 'I set aside two carts for the injured. Take my spare coat. When you reach the next shrine, ask whether the wagons made it through.',
+        title: origin.rescue, objective: 'Give the quartermaster the order',
+        text: `The order reads “${origin.rescue}”. Find the quartermaster in ${seat} to release the wagons.`,
+        dialogue: `“${origin.rescue}.” I can do that. I’ll send two wagons with the supplies. Take my spare coat and check the arrivals at the next sanctuary.`,
         reward: { xpf: 0.65, gold: 24, item: 'uncommon', slot: 'chest' },
+      };
+      // Paper, cloth and blank tokens need a living witness. An in-flight
+      // shrine objective from the earlier campaign keeps its original target.
+      if (origin.witnessCopy && prior?.kind !== 'interact') return {
+        ...basis, ...talk('chronicler'),
+        title: 'The Witness Copy', objective: `Have ${witness} certify the copy`,
+        text: `The shrine cannot read ${origin.clue}. Bring it to ${witness} for a witnessed copy before the glass cools.`,
+        dialogue: `I’ll read it to the shrine myself. ${origin.discovery} Take this weapon. Our neighbor should have my copy by the time you arrive.`,
+        reward: { xpf: 0.65, gold: 24, item: 'uncommon' },
       };
       return {
         ...basis, kind: 'interact', shrine: oath,
         title: 'A Record for the Road', objective: 'Relay the testimony at the shrine',
-        text: `Interact with the shrine in ${seat} to send the recovered record to the neighboring sanctuary.`,
+        text: `Your testimony describes ${origin.clue}. Send it from the shrine in ${seat} before the glass cools.`,
         reward: { xpf: 0.65, gold: 24, item: 'uncommon' },
       };
     case 6:
@@ -148,7 +142,9 @@ export function campaignQuest(S, oath, index, decision) {
         title: decision === 'relief' ? 'The Names on the Wagon' : 'The Second Record',
         objective: decision === 'relief' ? `Check the arrivals with ${secondWitness}` : `Present the record to ${secondWitness}`,
         text: decision === 'relief' ? 'The wagons reached the plaza. Find the chronicler and compare the arrival list with the names from the road.' : 'An independent account may reveal whether both sanctuaries were struck by the same fracture. Find the chronicler on the plaza approach.',
-        dialogue: decision === 'relief' ? 'Count the blankets hanging from the rail. One for each person the wagons carried here. Someone signed the route order before the ward fell. I copied their seal onto the arrival list for you.' : 'Two records, from two different sanctuaries. The marks start out on the road, before either ward failed. Keep both accounts. The covenants need to hear what happened before anyone decides who gets to hold that fragment.',
+        dialogue: decision === 'relief'
+          ? `Count the blankets on the rail. One for each person the wagons carried here. “${origin.rescue}.” That order arrived twice. The first copy predates the breach. Take its wax back to ${keeper}.`
+          : `Two records, from two different sanctuaries. Both describe ${origin.clue}. My copy arrived before the breach. Take both back to ${keeper} and ask who had the seal.`,
         reward: { xpf: 0.85, gold: 35, item: 'uncommon' },
       };
     }

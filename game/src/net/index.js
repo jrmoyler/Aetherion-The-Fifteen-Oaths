@@ -54,7 +54,7 @@ export async function init(ctx) {
   let refused = '';
   let closedByUs = false;
   let reconnectTimer = null;
-  let attempts = 0;
+  let attempts = 0, generation = 0;
   let pingTimer = null;
   let welcomeWaiter = null;
 
@@ -118,7 +118,7 @@ export async function init(ctx) {
         if (destination?.host && world?.code) destination = { code: world.code };
         if (world?.code) LS.set(LAST_WORLD, JSON.stringify({ server: serverUrl(), code: world.code }));
         refused = '';
-        LS.set(tokenKey(), m.token);
+        if (tokenKey()) LS.set(tokenKey(), m.token);
         ents.clear();
         social.onWelcome(m);
         syncClock(m.serverTime, 0);
@@ -212,13 +212,31 @@ export async function init(ctx) {
   function attachSocket(sock) {
     ws = sock;
     state.transport = 'websocket';
-    sock.onmessage = (ev) => onFrame(ev.data);
+    // A proxy can accept a reconnect and never forward the hello.
+    const deadline = setTimeout(() => {
+      if (ws === sock && !state.connected && state.welcome) sock.close();
+    }, 10000);
+    sock.onmessage = (ev) => {
+      if (ws !== sock) return;
+      onFrame(ev.data);
+      if (state.connected) clearTimeout(deadline);
+    };
     sock.onerror = () => {};
     sock.onclose = (ev) => {
+      clearTimeout(deadline);
       if (ws !== sock) return;
       ws = null;
       state.connected = false;
       if (closedByUs) { status(); return; }
+      // Another tab took ownership. Retrying would evict it every half second.
+      if (ev.code === 4001) {
+        clearInterval(pingTimer);
+        welcomeWaiter?.reject(new Error('Session replaced'));
+        welcomeWaiter = null;
+        status({ reconnecting: false, replaced: true, code: ev.code });
+        return;
+      }
+      if (!state.welcome) { storyInstead(); return; }
       status({ reconnecting: true, code: ev.code });
       scheduleReconnect();
     };
@@ -227,10 +245,16 @@ export async function init(ctx) {
 
   function scheduleReconnect() {
     clearTimeout(reconnectTimer);
+    if (closedByUs) return;
+    const current = generation;
     const delay = Math.min(10000, 500 * 2 ** attempts) * (0.75 + Math.random() * 0.5);
     attempts++;
     reconnectTimer = setTimeout(async () => {
-      try { attachSocket(await openSocket(4000)); } catch { scheduleReconnect(); }
+      try {
+        const sock = await openSocket(4000);
+        if (closedByUs || current !== generation) { sock.close(); return; }
+        attachSocket(sock);
+      } catch { if (current === generation) scheduleReconnect(); }
     }, delay);
   }
 
@@ -249,14 +273,18 @@ export async function init(ctx) {
   function storyInstead(msg) {
     const sock = ws; ws = null;
     try { sock?.close(); } catch { /* ignore */ }
-    startOffline().catch((e) => welcomeWaiter?.reject(e));
+    const waiter = welcomeWaiter;
+    startOffline().catch(e => waiter?.reject(e));
     bus.emit('net:story-fallback', { msg });
   }
 
   async function startOffline() {
     destination = null; world = null;
     state.mode = 'offline';
-    local = await warmOffline();
+    const current = generation;
+    const transport = await warmOffline();
+    if (current !== generation) throw new Error('Connection cancelled');
+    local = transport;
     state.transport = local.kind;
     token = null;
     sentTicks = 0;
@@ -356,10 +384,18 @@ export async function init(ctx) {
     async connect(ch) {
       character = { name: ch?.name ?? 'Wanderer', oath: ch?.oath ?? 'oath-09', cls: ch?.cls ?? 'ninja' };
       closedByUs = false;
+      const current = ++generation;
+      token = null;
+      attempts = 0;
+      state.welcome = null;
+      state.connected = false;
       const welcome = new Promise((resolve, reject) => { welcomeWaiter = { resolve, reject }; });
+      // The user can cancel while openSocket or the offline worker is still pending.
+      welcome.catch(() => {});
       if (state.mode === 'online') {
         try {
           const sock = await openSocket(CONNECT_TIMEOUT_MS);
+          if (current !== generation) { sock.close(); throw new Error('Connection cancelled'); }
           sock.onclose = null; sock.onerror = null;
           attachSocket(sock);
           // a server that accepts the socket but never welcomes us also falls back to offline
@@ -373,8 +409,9 @@ export async function init(ctx) {
             }, ms);
           };
           arm(10000);
-          welcome.finally(() => clearTimeout(t));
+          welcome.then(() => clearTimeout(t), () => clearTimeout(t));
         } catch {
+          if (current !== generation) throw new Error('Connection cancelled');
           bus.emit('net:story-fallback', {});
           await startOffline();
         }
@@ -383,6 +420,7 @@ export async function init(ctx) {
       }
       status();
       const w = await welcome;
+      if (current !== generation) throw new Error('Connection cancelled');
       startPing();
       return w;
     },
@@ -396,10 +434,14 @@ export async function init(ctx) {
     },
 
     disconnect() {
-      closedByUs = true;
+      closedByUs = true; generation++;
+      welcomeWaiter?.reject(new Error('Connection cancelled'));
+      welcomeWaiter = null;
       clearInterval(pingTimer); clearTimeout(reconnectTimer);
       if (ws) { try { ws.close(1000, 'bye'); } catch { /* ignore */ } ws = null; }
-      if (local) { local.close(); local = null; }
+      if (local) local.close();
+      else localPromise?.then(transport => transport.close(), () => {});
+      local = localPromise = null;
       state.connected = false;
       status();
     },

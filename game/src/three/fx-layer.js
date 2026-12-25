@@ -1,3 +1,4 @@
+import { createCastTraces } from './cast-trace.js';
 import { combatFloor } from '../combat/surface.js';
 // Action-FX layer around the Ability Matrix source effects: weapon trails, cast anticipation
 // (charge glow + ground sigil), muzzle flashes, layered per-school impacts, projectile heads with
@@ -46,9 +47,10 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   const sys = createFxSystems(root, tier, { getLightPool });
   const effects = new Set();
   const bodies = boltBodies(ctx.actors?.orbit?.reducedMotion);
+  const traces = createCastTraces(ctx, root, bodies);
   let clock = 0;
   const camera = () => ctx.camera ?? ctx.actors?.camera ?? null;
-  const pixelHeight = () => ctx.renderer?.domElement?.height ?? 720;
+  const pixelHeight = () => ctx.postprocessing?.field?.y ?? ctx.renderer?.domElement?.height ?? 720;
   const near = (p, d = 80) => { const c = camera(); return !c || c.position.distanceTo(p) < d; };
 
   function add(effect) { effects.add(effect); return effect; }
@@ -245,6 +247,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const anchor = caster?.position ?? opts.pos;
     if (!anchor) return null;
     const c = colors(key);
+    const trace = traces.start({shape: 'melee'}, opts, c);
     const owner = {}, ribbon = sys.weaponRibbons.claim(owner);
     ribbon.setColors(c.core, c.mid, c.rim);
     const buf = new TrailBuffer(64), base = new Vector3(), tip = new Vector3();
@@ -255,7 +258,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const ry = facingOf(caster, opts.dir);
     // The analytic arc crosses forward roughly a third of the way through.
     // Time enemy claws to cross their warning sector as damage resolves.
-    const DELAY = opts.castTime > 0 ? Math.max(0, opts.castTime - .075) : .05;
+    const DELAY = opts.castTime > 0 ? Math.max(0, opts.castTime - .075) :
+      caster?.lastMove === 'attack_4' ? .34 : caster?.lastMove === 'attack_3' ? .12 : .05;
     const ACTIVE = 0.24, LIFE = 0.2, END = DELAY + ACTIVE + LIFE;
     let age = 0, alive = true, procedural = !!opts.strike || !caster?.body?.sockets, pathLen = 0, sparked = false;
     owner.evicted = () => { alive = false; };
@@ -292,7 +296,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         ribbon.upload(n, age > DELAY + ACTIVE ? 1 - (age - DELAY - ACTIVE) / LIFE : 1, clock);
         return true;
       },
-      stop() { if (!alive) return; alive = false; sys.weaponRibbons.release(ribbon, owner); },
+      stop() { trace?.stop(); if (!alive) return; alive = false; sys.weaponRibbons.release(ribbon, owner); },
       get done() { return !alive; },
     });
   }
@@ -308,7 +312,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const lock = opts.targetActor;
     const dist = Math.hypot(to.x - from.x, to.z - from.z);
     const speed = opts.speed > 0 ? opts.speed : mob ? 22 : 34;
-    const size = opts.speed > 0 ? 1.35 : 1;
+    const size = (opts.speed > 0 ? 1.35 : 1) * (opts.local ? 1.38 : 1);
     const turn = mob ? BOLT_TURN.mob : BOLT_TURN.player;
     const contact = (mob ? .35 : .6) + (lock?.body?.radius ?? .5) + BOLT_GRACE;
     let yaw = Math.atan2(to.x - from.x, to.z - from.z);
@@ -317,7 +321,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     ribbon.setColors(c.core, c.mid, c.rim);
     const headOwner = {}, head = sys.flashes.claim(headOwner);
     head.u.uCore.value.set(...c.core); head.u.uRim.value.set(...c.mid); head.u.uRays.value = 4; head.u.uRayAmt.value = 0.25; head.u.uCoreSize.value = 10;
-    const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), ribbonLife = 0.16;
+    const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), ribbonLife = opts.local ? .25 : .16;
     let age = 0, alive = true, arrived = false, arrivedAt = 0;
     p.copy(from);
     // Including the launch point keeps even a one-frame, point-blank bolt visible.
@@ -413,6 +417,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const c = colors(fxKey(ab?.school, opts.element ?? ab?.element));
     const castTime = Math.max(0, opts.castTime ?? opts.ant ?? ab?.castTime ?? 0);
     const ult = !!opts.ultimate, ninja = caster.cls === 'ninja';
+    const trace = traces.start(ab, { ...opts, castTime }, c);
     const shape = ab?.shape ?? 'line';
     const charge = castTime > 0;
     const dir = new Vector3(opts.dir?.x ?? 0, 0, opts.dir?.z ?? 0);
@@ -421,7 +426,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     dir.normalize();
     const origin = opts.pos ?? caster.position;
     const line = shape === 'line' && ab.range > 0;
-    const marker = !charge ? null : line
+    let marker = !charge ? null : line
       ? lineWindup(root, ctx.world, origin, dir, ab.range, Math.max(.8, ab.radius ?? 1), ab.accent)
       : shape === 'zone' && opts.target
         ? zoneWindup(root, ctx.world, opts.target, Math.max(1.5, ab.radius ?? 3), ab.accent)
@@ -429,14 +434,21 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     let preview;
     if (marker) {
       let time = 0, ended = false;
+      const start = line ? new Vector3().copy(origin) : null;
       const travel = line && ab.speed > 0 ? Math.min(1, ab.range / ab.speed) : 0;
       // Keep the preview independent of pooled hand glows. A busy brawl
       // can recycle a spark, but must never erase a cast's footprint.
       preview = add({
         update(dt) {
           if (ended) return false;
+          const charging = time < castTime;
           time += dt;
           if (time >= castTime + travel) { this.stop(); return false; }
+          if (line && charging && opts.local && start.distanceToSquared(caster.position) > .01 && time >= castTime) {
+            // Re-sample the ground only once, when a moving player releases.
+            marker.dispose();
+            marker = lineWindup(root, ctx.world, caster.position, dir, ab.range, Math.max(.8, ab.radius ?? 1), ab.accent);
+          }
           marker.update(clamp01(time / castTime), time < castTime ? -1 : (time - castTime) / travel);
           return true;
         },
@@ -544,6 +556,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       const stop = handle.stop;
       handle.stop = function stopWithCharge() {
         preview?.stop();
+        if (!released) trace?.stop();
         if (!released) pulses?.stop();
         effect.cancel();
         return stop.call(this ?? handle);
@@ -632,11 +645,11 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
 
   // ---- frame ----------------------------------------------------------------------------------
   function update(dt) {
-    clock += dt; bodies.update(clock);
+    clock += dt; bodies.update(clock); traces.update(dt);
     for (const e of [...effects]) { try { if (!e.update(dt)) effects.delete(e); } catch (err) { console.warn('[fx] effect', err); e.stop?.(); effects.delete(e); } }
     sys.update(dt, camera(), pixelHeight());
   }
-  function stopAll() { for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); pending = null; }
+  function stopAll() { traces.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); pending = null; }
 
   return {
     tier, root, systems: sys,
@@ -650,6 +663,6 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         distortion: sys.distorts?.inUse ?? 0, trails: sys.weaponRibbons.inUse, ribbons: sys.projRibbons.inUse, lights: sys.lightsInUse,
       };
     },
-    dispose() { stopAll(); for (const off of offs.splice(0)) off(); sys.dispose(); bodies.dispose(); root.removeFromParent(); },
+    dispose() { stopAll(); for (const off of offs.splice(0)) off(); sys.dispose(); traces.dispose(); bodies.dispose(); root.removeFromParent(); },
   };
 }

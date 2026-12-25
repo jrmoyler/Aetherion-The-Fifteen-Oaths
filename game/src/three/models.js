@@ -14,10 +14,17 @@ import { applyGroom } from './character/groom.js';
 import { freeRobe } from './character/baked-robe.js';
 import { sheetRecipe, wearSheet } from './character/sheets/wear.js';
 import { loadPerformances } from './performances.js';
+import { appleTouch, isTouch } from '../core/quality.js';
 const cache = new Map();
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 export function loadModel(url) {
-  if (!cache.has(url)) cache.set(url, (/\/characters\//.test(url) ? Promise.all([loader.loadAsync(url), loadPerformances()]).then(([gltf]) => gltf) : loader.loadAsync(url)).catch(error => { cache.delete(url); throw error; }));
+  const load = () => /\/characters\//.test(url)
+    ? Promise.all([loader.loadAsync(url), loadPerformances()]).then(([gltf]) => gltf)
+    : loader.loadAsync(url);
+  if ((appleTouch() || isTouch()) && /\/(characters|creatures)\//.test(url)) {
+    return import('./mobileModels.js').then(m => m.loadMobileModel(url, load));
+  }
+  if (!cache.has(url)) cache.set(url, load().catch(error => { cache.delete(url); throw error; }));
   return cache.get(url);
 }
 export class AssetLibrary {
@@ -164,6 +171,7 @@ export function createModelBody(gltf, parent, combatTiming = false) {
     },
   };
   animator.select('idle');
+  const release = gltf.retainBody?.();
   return {
     root, meshes, sockets, animator, height: size.y || 1.8, radius: Math.min(.8, Math.max(.3, size.x * .35)),
     setVisible(value) { root.visible = value; },
@@ -179,7 +187,12 @@ export function createModelBody(gltf, parent, combatTiming = false) {
         m.opacity = authored.opacity * fade; m.depthWrite = authored.depthWrite && fade > .02; // a fading body hides its own far side
       }
     },
-    dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent(); for (const mesh of meshes) for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material])) m.dispose(); },
+    dispose() {
+      mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent();
+      for (const skeleton of new Set(meshes.map(mesh => mesh.skeleton))) skeleton?.dispose();
+      for (const mesh of meshes) for (const material of [mesh.material].flat()) material.dispose();
+      release?.();
+    },
   };
 }
 export class BodyFactory {

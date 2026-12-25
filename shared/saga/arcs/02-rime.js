@@ -49,14 +49,14 @@ export default arc({
         cast('vault', 5, 'Lend your technique to the slow thaw', 'The frost on the glass goes clear in a widening circle. Behind it a woman\'s eyes move. Nemi says one word, very quietly. The woman\'s hand opens, and closes again. Sera writes down the time.'),
         hold('vault', 70, 'Keep the vault quiet while she surfaces', 'It is over in four minutes. "She asked if I had eaten," Nemi says. Sera Pell is still writing, and her writing is not good.'),
         talk('oathkeeper', 'Ask Sera Pell what she recorded', 'Subject oriented to time. Subject expressed a preference. I have struck out "subject". I am too old to have needed striking it out.'),
-      ], { after: 'rime-4', when: { standing: ['oath-02', 15] }, xp: 1.3, gold: 40 }),
+      ], { after: 'rime-4', alternative: 'rime-5b', when: { standing: ['oath-02', 15] }, xp: 1.3, gold: 40 }),
     quest('rime-5b', 'The Night Desk', 'warden',
       'The Oathkeeper would like to ask the sleepers. The council would like her not to, and does not know you well enough to trust you with a door. So tonight there is nobody on the night desk between the second bell and the third. I am telling you this as a complaint about staffing.',
       [
         camp('vault', 45, 'Wait out the second bell by the vault', 'Between the bells the cold settles and the building talks to itself. Nemi comes at last with a lamp under a cloth. Through the glass, for perhaps a minute, a hand opens against the frost.'),
         hunt('vault', 'veteran', 3, 'The open door has let the old wraiths wander', 'Quiet again. "She asked if I had eaten," Nemi says, and laughs, and then does not stop when you expect.'),
         talk('warden', 'Return the key nobody lent you', 'I have no idea what you are giving me. It goes on the third hook.'),
-      ], { after: 'rime-4', when: { not: { standing: ['oath-02', 15] } }, xp: 1.3, gold: 40 }),
+      ], { after: 'rime-4', alternative: 'rime-5a', when: { not: { standing: ['oath-02', 15] } }, xp: 1.3, gold: 40 }),
     quest('rime-6', 'The Unthawing Custodian', 'oathkeeper',
       'There is one more person to ask, and he is awake. The Custodian has kept the lowest level alone for longer than the register runs. A patient there once refused to be woken, and he swore to see that respected. He has heard we mean to open the levels. He has closed the stair.',
       [

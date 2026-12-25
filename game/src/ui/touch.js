@@ -24,8 +24,15 @@ const ACTIONS = [
   { id: 'interact', label: 'Interact' },
 ];
 
+// WebKit may invalidate a pointer during rotation, page restoration or
+// cancellation. A stale capture must never prevent the other fingers releasing.
+function capture(el, id) {
+  try { el.setPointerCapture(id); return true; }
+  catch (error) { if (error.name === 'NotFoundError') return false; throw error; }
+}
 function releaseCapture(el, id) {
-  if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
+  try { if (el.hasPointerCapture(id)) el.releasePointerCapture(id); }
+  catch (error) { if (error.name !== 'NotFoundError') throw error; }
 }
 
 const caption = text => h('span', { class: 'ae-touch-label', 'aria-hidden': 'true' }, text);
@@ -48,7 +55,7 @@ export function createTouch(ui) {
   move.addEventListener('pointerdown', e => {
     if (stick || !canStart(e)) return;
     e.preventDefault();
-    move.setPointerCapture(e.pointerId);
+    if (!capture(move, e.pointerId)) return;
     stick = { id: e.pointerId, x: e.clientX, y: e.clientY, sprint: false };
     const bounds = move.getBoundingClientRect();
     const radius = joy.offsetWidth / 2;
@@ -86,7 +93,7 @@ export function createTouch(ui) {
   look.addEventListener('pointerdown', e => {
     if (looks.size >= 2 || !canStart(e)) return;
     e.preventDefault();
-    look.setPointerCapture(e.pointerId);
+    if (!capture(look, e.pointerId)) return;
     const { clientX: x, clientY: y } = e;
     const point = { x, y, startX: x, startY: y, time: performance.now(), dragged: false, canTarget: !looks.size };
     for (const other of looks.values()) other.canTarget = false;
@@ -134,7 +141,7 @@ export function createTouch(ui) {
     button.addEventListener('pointerdown', e => {
       if (captures.has(button) || !canStart(e)) return;
       e.preventDefault();
-      button.setPointerCapture(e.pointerId);
+      if (!capture(button, e.pointerId)) return;
       captures.set(button, { id: e.pointerId, action, held });
       button.classList.add('is-down');
       if (held) ctx.input?.hold?.(action, true);
@@ -221,7 +228,15 @@ export function createTouch(ui) {
     for (const id of looking) releaseCapture(look, id);
     for (const button of captures.keys()) endAction(button);
   }
-  addEventListener('resize', reset);
+  // A mobile browser toolbar can change the height while a thumb is down.
+  // Preserve held input on that event and reset for rotations or split view.
+  let width = innerWidth, landscape = innerWidth > innerHeight;
+  addEventListener('resize', () => {
+    if (width !== innerWidth || landscape !== (innerWidth > innerHeight)) reset();
+    width = innerWidth;
+    landscape = innerWidth > innerHeight;
+  });
+  addEventListener('pagehide', reset);
   addEventListener('blur', reset);
   document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
 

@@ -22,6 +22,7 @@ Bots never reach these hooks. Client messages: `{t:'covenant'|'wilds'|'camp'|'sa
 | `aid` | wilds, saga | helped the people of a realm |
 | `defend` | covenant (from `kill`) | hostile killed near a sanctuary or settlement |
 | `restore` | camp, saga | repaired, replanted, cleansed |
+| `riftClear` | rifts | rewarded player at a closed tear, with the tear’s `x` and `z` |
 | `harm` | covenant (from `cast`), saga | destructive technique in a sanctuary or living ground |
 | `overhunt` | wilds | took past a realm's renewable quota |
 | `trespass` | camp | built where a clan forbids it without its accord |
@@ -60,3 +61,25 @@ Entity kind `k:'o'`: `{id, k:'o', name, x, y, z, ry, pub:{obj:'node'|'carcass'|'
 created in `S.ents`/`S.grid` like NPCs, `team: 0`, never targetable by abilities. Change `pub`, then `S.republish(e)`.
 Interact with `{t:'interact', id}` or the system message. The client draws them in `game/src/three/openworld.js`
 from `net:snap` (`ctx.actors` skips them). Everything must be drawn on all four tiers.
+
+## Campaign and co-op guarantees
+
+- In a shared world, the current party owns its quest encounters. A solo traveller owns their own.
+  The encounter key includes the company, quest, step and site. Other companies cannot increase its
+  difficulty, target it, receive its combat events or collect its spoils. Public rifts remain public.
+- A rift objective listens for a rewarded clear within 150 m of the site. Lifetime totals and ordinary
+  kills do not count. Only worlds explicitly running without rifts use the 60-second watch.
+  Camp time accrues per player. A party of four does not rest four times faster.
+- The Rime standing fork checks its sibling on acceptance and when building offers. Changing standing
+  cannot open both branches. Existing journals retain their recorded quests and choices.
+- On a step change, set `p.checkpoint` and mark the save dirty. The simulation snapshots the player
+  at the end of the tick. Offline menu actions also save while gameplay is paused. The existing
+  journal accepts fractional progress and an optional `ease` value from 0 to 12 for retries.
+  A missing value means zero. No save migration or reset is required.
+- A replaced socket closes with code 4001. The displaced client stops reconnecting. Ordinary drops
+  still use backoff. The server retains failed character and world snapshots in memory, retries on
+  flush and reports a failed shutdown if it cannot write them. Process loss during a disk outage
+  can still lose unflushed changes.
+
+See [Campaign validation](CAMPAIGN_VALIDATION.md) for the three combat routes, repeatable checks
+and the limits of the evidence.

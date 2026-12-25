@@ -7,7 +7,7 @@ import { createOathStage } from './oath-stage.js';
 import { ARMOR_SLOTS, dressBody } from '../three/equipBody.js';
 import { createLoadout } from './loadout.js';
 import { ARSENAL_WEAPONS, FAMILY_LABEL, arsenalEntry, arsenalLength } from '@shared/arsenal.js';
-import { biomeLabel } from './create.js';
+import { biomeLabel } from './heroProfile.js';
 
 // Slot keys are the simulation's own (shared/sim/data.js GEAR_SLOTS); anything else would never be filled.
 const LEFT = [['head', 'Head'], ['chest', 'Chest'], ['hands', 'Hands']];

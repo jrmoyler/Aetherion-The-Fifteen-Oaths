@@ -36,7 +36,9 @@ export class Actor {
     this.body = null;
     this.buf = [];
     this.visible = true;
-    this.fade = 0; this.fadeDir = 1;
+    // Only remote actors run the spawn fade. Local visibility must recover
+    // after a close wall even when an arrival was skipped or a save resumed.
+    this.fade = this.isSelf ? 1 : 0; this.fadeDir = 1;
     this.deadT = 0;
     this.lastAnim = null; this.animHold = 0; this.atkN = 0;
     this.speedEst = 0; this.prevX = this.root.position.x; this.prevZ = this.root.position.z;

@@ -25,6 +25,7 @@ import {
 } from './combat.js';
 import { createMob, thinkMob, engage, spawnPet } from './mobs.js';
 import { chainStep, addQuest, questView, restoreCampaignQuest, onKill, onTalk, onDiscover, onShrineInteract, makeBounty } from './quests.js';
+import { originView } from './origins.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
 import { openingMob, tickEncounters } from './encounters.js';
@@ -164,7 +165,7 @@ class Sim {
 
   // ---------- messaging ----------
   ev(e, x, z, global = false) { this.evq.push({ e, x, z, global, scope: this.sharedStory ? this.scopeOf(e) : null }); }
-  scopeOf(e) { for (const id of [e.src, e.dst, e.id]) { const s = id && this.ents.get(id)?.scope; if (s) return s; } return null; }
+  scopeOf(e) { for (const id of [e.src, e.dst, e.id, e.target, e.killer]) { const s = id && this.ents.get(id)?.scope; if (s) return s; } return null; }
   evTo(p, e) { if (!p.bot) this.out.push({ to: p.id, msg: { t: 'ev', e } }); }
   send(p, msg) { if (!p.bot) this.out.push({ to: p.id, msg }); }
   system(text, x, z, r, scope = null) {
@@ -302,6 +303,7 @@ class Sim {
     if (y.quests && p.campaignStep != null) {
       y.campaignStep = p.campaignStep;
       y.wardDecision = p.wardDecision;
+      y.origin = originView(p);
       y.actOneComplete = p.campaignStep === CAMPAIGN_END;
       y.campaignComplete = campaignFinished(p);
     }
@@ -362,7 +364,7 @@ class Sim {
 
   persist(p) {
     if (p.bot || !this.persistence?.save) return;
-    try { this.persistence.save(p.token, this.serialize(p)); } catch (e) { /* persistence failures must not break the sim */ }
+    try { this.persistence.save(p.token, this.serialize(p)); } catch { p.saveDirty = true; return; }
     p.saveDirty = false;
   }
 
@@ -707,9 +709,14 @@ class Sim {
   }
 
   storyDialog(p, n, option) {
+    const wasFinished = campaignFinished(p);
     const response = onTalk(this, p, n, option) ?? first('talk', this, p, n, option);
     if (!response) return false;
     const content = typeof response === 'string' ? { text: response, options: [{ id: 'bye', label: 'Continue' }] } : response;
+    if (!wasFinished && campaignFinished(p)) {
+      const lead = first('homeOffer', this, p, n);
+      if (lead) content.options.push(lead);
+    }
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, ...content });
     return true;
   }
@@ -996,7 +1003,7 @@ class Sim {
       if (p && (p.x - dst.x) ** 2 + (p.z - dst.z) ** 2 < 110 * 110) contributors.push(p);
     }
     if (credit && credit.k === 'p' && !contributors.includes(credit)) contributors.push(credit);
-    const recipients = rewardRecipients(this, contributors, dst); // + party members in range share XP, loot rolls and quest credit
+    const recipients = rewardRecipients(this, contributors, dst).filter(p => !dst.scope || inScope(dst.scope, p)); // + party members in range share XP, loot rolls and quest credit
     const n = recipients.length;
     const xpMul = { common: 1, veteran: 1.8, elite: 4, boss: 30 }[dst.role] ?? 1;
     const baseXp = (18 + 9 * dst.lvl) * xpMul * (dst.temp ? 0.5 : 1);
@@ -1192,7 +1199,10 @@ class Sim {
 
     // periodic saves, spread over a 60 s window (each player saves on its own tick slot)
     const slot = this.tickN % (TICK_HZ * 60);
-    for (const p of this.players.values()) if (p.saveDirty && !p.bot && (p.idn % (TICK_HZ * 60)) === slot) this.persist(p);
+    for (const p of this.players.values()) if (p.saveDirty && !p.bot && (p.checkpoint || (p.idn % (TICK_HZ * 60)) === slot)) {
+      this.persist(p);
+      p.checkpoint = false;
+    }
 
     const out = this.out;
     this.out = [];

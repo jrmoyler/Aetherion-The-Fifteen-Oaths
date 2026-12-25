@@ -9,7 +9,13 @@ async function shutdown(sig) {
   closing = true;
   console.log(`[aetherion] ${sig}: saving characters and shutting down`);
   const force = setTimeout(() => process.exit(1), 8000);
-  try { await srv.close(); } finally { clearTimeout(force); process.exit(0); }
+  try {
+    await srv.close();
+    process.exitCode = 0;
+  } catch (error) {
+    console.error('[aetherion] shutdown interrupted', error.message);
+    process.exitCode = 1;
+  } finally { clearTimeout(force); }
 }
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));

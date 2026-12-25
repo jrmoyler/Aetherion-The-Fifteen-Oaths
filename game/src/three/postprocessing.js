@@ -49,10 +49,11 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   depthTarget.texture.generateMipmaps = false;
   const depthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
   const profile = cinematicProfile(quality);
-  const enabled = Boolean((quality.bloom || quality.fxaa || profile.ao) && renderer.extensions.has('EXT_color_buffer_float'));
+  let enabled = Boolean((quality.bloom || quality.fxaa || profile.ao) && renderer.extensions.has('EXT_color_buffer_float'));
   const clearColor = new Color(), distortionClear = new Color(.5, .5, 0);
   let composer, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
-  const field = new Vector2(1, 1), surface = new Vector2(1, 1);
+  const field = new Vector2(1, 1), surface = new Vector2();
+  let checkTarget = true, previousRatio;
   if (enabled) {
     const target = new WebGLRenderTarget(1, 1, {
       type: HalfFloatType,
@@ -91,11 +92,6 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     if (bloom) capBloomInput(bloom, BLOOM_INPUT_CEILING);
     if (output) keepHighlightHue(output);
     upscale = new ShaderPass(Upscale); upscale.enabled = false;
-    // The renderer goes on believing in the size the scene is drawn at (points, soft particles and reflections read it);
-    // only this pass knows that the canvas is larger.
-    const stretch = upscale.render; upscale.render = function (gl, ...rest) {
-      const ratio = gl.getPixelRatio(); gl.setViewport(0, 0, surface.x / ratio, surface.y / ratio); stretch.call(this, gl, ...rest); gl.setViewport(0, 0, field.x / ratio, field.y / ratio);
-    };
     // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
     for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa, upscale].filter(Boolean)) composer.addPass(pass);
   }
@@ -116,7 +112,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     }
   }
   return {
-    enabled, depthTexture: depthTarget.texture,
+    get enabled() { return enabled; }, depthTexture: depthTarget.texture,
     /** Live uniforms of the finishing grade (null without the HDR chain); the atmosphere drives them per realm. */
     grade: grade?.uniforms ?? null,
     features: { hdr: enabled, ambientOcclusion: Boolean(ao), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) },
@@ -128,28 +124,58 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       if (passes.depth) {
         auxiliary(depthTarget, 0, depthMaterial, 0xffffff, 1);
       }
-      if (enabled && passes.distortion) auxiliary(distortionTarget, 2, null, distortionClear, 0);
-      if (composer) {
-        distortionPass.enabled = Boolean(passes.distortion);
-        grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
-        composer.render(dt);
-      } else renderer.render(scene, camera);
-    },
-    /** `canvasRatio`: a finer pixel ratio for the canvas, reached by the upscaling pass. Needs the HDR chain. */
-    resize(width, height, pixelRatio, canvasRatio = pixelRatio) {
-      field.set(Math.max(1, Math.floor(width * pixelRatio)), Math.max(1, Math.floor(height * pixelRatio)));
-      const scaled = Boolean(upscale) && canvasRatio > pixelRatio * 1.03;
-      surface.copy(field); if (scaled) surface.set(Math.floor(width * canvasRatio), Math.floor(height * canvasRatio));
-      if (upscale) {
-        upscale.enabled = scaled; const canvas = renderer.domElement;
-        if (canvas && (canvas.width !== surface.x || canvas.height !== surface.y)) { canvas.width = surface.x; canvas.height = surface.y; }
+      if (enabled && checkTarget && renderer.getContext) {
+        // Test the actual HDR attachment after allocation or restore. Unsupported
+        // float + depth + MSAA combinations can fail even with the extension.
+        const gl = renderer.getContext();
+        if (gl.isContextLost()) return;
+        const before = renderer.getRenderTarget();
+        try {
+          renderer.setRenderTarget(composer.readBuffer);
+          enabled = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        } finally { renderer.setRenderTarget(before); }
+        checkTarget = false;
+        if (!enabled) {
+          console.warn('[render] Incomplete HDR target, switching to direct rendering');
+          field.copy(surface);
+          for (const key of Object.keys(this.features)) this.features[key] = false;
+        }
       }
-      composer?.setSize(field.x, field.y);
-      ao?.setSize(Math.max(2, Math.round(width * pixelRatio * profile.aoScale)), Math.max(2, Math.round(height * pixelRatio * profile.aoScale)));
-      fxaa?.uniforms.resolution.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
-      const w = Math.max(2, Math.floor(width * pixelRatio / 2));
-      const h = Math.max(2, Math.floor(height * pixelRatio / 2));
-      depthTarget.setSize(w, h); distortionTarget?.setSize(w, h);
+      if (!enabled) { renderer.render(scene, camera); return; }
+      if (passes.distortion) auxiliary(distortionTarget, 2, null, distortionClear, 0);
+      distortionPass.enabled = Boolean(passes.distortion);
+      grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
+      composer.render(dt);
+    },
+    /** Only the offscreen targets change with the frame budget. Assigning canvas.width
+     * clears the presented image even when the new dimensions are identical. */
+    resize(width, height, pixelRatio, canvasRatio = pixelRatio) {
+      if (!(width > 0 && height > 0 && pixelRatio > 0 && canvasRatio > 0)) return;
+      const ratio = enabled ? Math.max(canvasRatio, pixelRatio) : pixelRatio;
+      const w = Math.max(1, Math.floor(width * ratio)), h = Math.max(1, Math.floor(height * ratio));
+      if (surface.x !== w || surface.y !== h || previousRatio !== ratio) {
+        renderer.setDrawingBufferSize?.(width, height, ratio);
+        surface.set(w, h); previousRatio = ratio;
+      }
+      field.set(Math.max(1, Math.floor(width * pixelRatio)), Math.max(1, Math.floor(height * pixelRatio)));
+      if (upscale) upscale.enabled = !surface.equals(field);
+      checkTarget = true;
+      if (enabled) composer.setSize(field.x, field.y);
+      ao?.setSize(Math.max(2, Math.round(field.x * profile.aoScale)), Math.max(2, Math.round(field.y * profile.aoScale)));
+      fxaa?.uniforms.resolution.value.set(1 / field.x, 1 / field.y);
+      const dw = Math.max(2, Math.floor(field.x / 2)), dh = Math.max(2, Math.floor(field.y / 2));
+      depthTarget.setSize(dw, dh); distortionTarget?.setSize(dw, dh);
+    },
+    contextLost() {
+      // The passes can keep their CPU data and uniforms. Release attachments
+      // now so a later resize cannot delete stale WebGL framebuffers.
+      const targets = new Set([depthTarget, distortionTarget, composer?.renderTarget1, composer?.renderTarget2]);
+      for (const pass of [bloom, ao]) {
+        if (!pass) continue;
+        for (const item of Object.values(pass).flat()) if (item?.isRenderTarget) targets.add(item);
+      }
+      for (const target of targets) target?.dispose();
+      checkTarget = true;
     },
     dispose() {
       depthTarget.dispose(); depthMaterial.dispose(); distortionTarget?.dispose();

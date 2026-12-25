@@ -75,26 +75,45 @@ async function startClient() {
   // the world's filtered PMREM texture is a different layout and cannot replace it.
   ctx.input.setEnabled(false);
   let redraw = true;
-  function resize() {
-    redraw = true;
+  // Commit resizes inside the next draw. Mobile address bars can send many
+  // resizes between frames, including a transient zero-height viewport.
+  let pendingSize = true;
+  function resize() { pendingSize = redraw = true; }
+  function applySize() {
+    if (!innerWidth || !innerHeight) return;
+    pendingSize = false;
     const ratio = fieldPixelRatio(quality, innerWidth, innerHeight, devicePixelRatio, budget.scale);
-    renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
     postprocessing.resize(innerWidth, innerHeight, ratio, canvasPixelRatio(quality, innerWidth, innerHeight, devicePixelRatio));
-    camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix();
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   }
-  resize(); addEventListener('resize', resize);
+  applySize(); addEventListener('resize', resize);
   canvas.addEventListener('pointermove', e => { scene.pointerX = e.clientX; scene.pointerY = e.clientY; });
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); suspended = true; consecutive = false; ctx.input.setEnabled(false); ctx.ui?.toast('Graphics paused. Recovering your view…', 'info'); });
+  let recovery;
+  function onLost(e) {
+    e.preventDefault();
+    suspended = true; consecutive = false; syncPause(); ctx.input.setEnabled(false);
+    // A DOM notice still works without a graphics context. Never automatically
+    // reload a running session, even if the browser declines to restore it.
+    recovery ??= retryNotice('Recovering graphics… If the view stays blank, you can reload.');
+    // Remove old renderer disposal hooks while the lost context still owns
+    // them. WebKit rejects deletions of old handles after restoration.
+    envTarget.dispose();
+    postprocessing.contextLost();
+    bus.emit('render:lost');
+  }
+  canvas.addEventListener('webglcontextlost', onLost);
   // Textures and meshes are sent again from memory by three.js. What was only ever drawn on the card (filtered light,
   // painted clouds, photographs of far trees) is gone, and its owners draw it again.
-  canvas.addEventListener('webglcontextrestored', () => {
-    const lit = scene.environment === envTarget.texture; envTarget.dispose(); envTarget = roomLight(); if (lit) scene.environment = envTarget.texture;
+  function onRestored() {
+    const lit = scene.environment === envTarget.texture; envTarget = roomLight(); if (lit) scene.environment = envTarget.texture;
     bus.emit('render:restored'); resize();
-    suspended = false; budget.reset(); ctx.input.setEnabled(!!ctx.character);
-  });
+    suspended = false; budget.reset(); syncPause(); ctx.input.setEnabled(!!ctx.dispose);
+    recovery?.remove(); recovery = null;
+  }
+  canvas.addEventListener('webglcontextrestored', onRestored);
   let menuPaused = false;
-  const syncPause = () => ctx.net?.setPaused(menuPaused || document.hidden);
-  const onVisibility = () => { consecutive = false; budget.reset(); syncPause(); };
+  const syncPause = () => ctx.net?.setPaused(menuPaused || document.hidden || suspended);
+  const onVisibility = () => { consecutive = false; budget.reset(); resize(); syncPause(); };
   const offPause = bus.on('ui:pause', ({ paused }) => { menuPaused = !!paused; syncPause(); });
   document.addEventListener('visibilitychange', onVisibility);
   ctx.ui = await UI.init(ctx);
@@ -123,6 +142,7 @@ async function startClient() {
       fieldStats.record(raw);
       if (budget.sample(raw) !== null) resize();
     }
+    if (pendingSize) applySize();
     consecutive = playing;
     const simDt = ctx.net?.paused ? 0 : dt;
     ctx.clock.dt = simDt; ctx.clock.time += simDt; ctx.clock.frame++;
@@ -191,6 +211,7 @@ async function startClient() {
   const spawn = ctx.actors.player?.position;
   await Promise.all([
     ctx.actors.ready?.(),
+    ctx.vfx.prepare?.(ctx.combat.hotbar),
     ctx.world.architecture.prepare(spawn),
     // A resumed hero may be far from the initial oath. Restore missing ground
     // around that position without waiting for distant terrain.
@@ -205,10 +226,13 @@ async function startClient() {
     await ctx.ui.beginArrival();
     try { await playArrival(ctx, character); } catch (error) { console.warn('[arrival] Continuing to the realm', error); }
   }
-  ctx.ui.enterGame(); ctx.input.setEnabled(true);
+  ctx.ui.enterGame(); ctx.input.setEnabled(!suspended);
   bus.emit('game:start', character);
   syncPause();
   ctx.dispose = () => {
+    canvas.removeEventListener('webglcontextlost', onLost);
+    canvas.removeEventListener('webglcontextrestored', onRestored);
+    recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
@@ -220,12 +244,16 @@ async function startClient() {
 startClient().catch(err => {
   console.error(err);
   window.__aetherion?.bus.emit('fatal', err);
+  retryNotice('The realm could not open.');
+});
+function retryNotice(message) {
   const box = document.createElement('section');
   box.setAttribute('role','alert');
-  box.style.cssText = 'position:fixed;inset:auto 12px 12px;color:#f4eee1;background:#182028;padding:20px;font:16px system-ui;z-index:100';
-  box.textContent = 'The realm could not open. Your character is saved. ';
+  box.style.cssText = 'position:fixed;inset:auto 12px 12px;color:#f4eee1;background:#182028;padding:20px;font:16px system-ui;z-index:2147483647';
+  box.textContent = message;
   const retry = document.createElement('button'); retry.textContent = 'Retry with reduced graphics';
   retry.style.cssText = 'padding:12px;margin:8px;cursor:pointer';
   retry.onclick = () => { const url = new URL(location.href); url.searchParams.set('q','low'); location.href = url.href; };
   box.append(retry); document.body.append(box);
-});
+  return box;
+}
