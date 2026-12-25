@@ -1,5 +1,5 @@
 // Generates the gameplay catalog from the pinned CASTABLE_REGISTRY.json and shared/ability-supplement.json.
-// Sandbox timings are rescaled into MMO cooldowns / mana costs; source fields are kept for traceability.
+// Sandbox timings are rescaled into live-world cooldowns / mana costs; source fields are kept for traceability.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 

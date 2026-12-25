@@ -1,11 +1,11 @@
-// AI adventurers: player-like bots that travel the roads between sanctuaries, hunt nearby
+// AI wanderers: player-like bots that travel the roads between sanctuaries, hunt nearby
 // creatures with their real hotbar (through the same cast validation as humans), rest, die,
 // respawn and chat occasionally. Names come from the canon character registry.
 import { OATHS, OATH_BY_ID, CLASSES } from '../oaths.js';
 import { CREATURE_BY_ID } from '../creatures.js';
 import { CANON_NAMES, BOT_CHAT, SEATS, RESOURCES } from './data.js';
 import { moveMul, isStunned, hostile, TEAM_MOB } from './combat.js';
-import { handleSocial, partyOf, cancelTrade } from './social.js';
+import { handleSocial, partyOf, cancelTrade, inScope } from './social.js';
 
 export function pickBotName(S) {
   const used = new Set([...S.players.values()].map((p) => p.name));
@@ -49,7 +49,7 @@ function chooseDest(S, b) {
 function findPrey(S, b, r) {
   let best = null, bd = r * r;
   S.grid.forEachNear(b.x, b.z, r, (e) => {
-    if (e.k !== 'm' || !e.alive || e.team !== TEAM_MOB || e.state === 'return') return;
+    if (e.k !== 'm' || !e.alive || e.team !== TEAM_MOB || e.state === 'return' || (e.scope && !inScope(e.scope, b))) return;
     if (e.role === 'boss' || (e.role === 'elite' && b.lvl < e.lvl + 3) || e.lvl > b.lvl + 3) return;
     const d = (e.x - b.x) ** 2 + (e.z - b.z) ** 2;
     if (d < bd) { bd = d; best = e; }

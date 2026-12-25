@@ -4,7 +4,7 @@ import { ABILITY_BY_ID } from '../abilities.js';
 import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
-import { pvpHostile, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
+import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
 /**
@@ -13,6 +13,7 @@ export const TEAM_PLAYER = 1, TEAM_MOB = 2;
  * sanctuaries and not in the same party).
  */
 export const hostile = (a, b) => {
+  if ((a.scope && !inScope(a.scope, b)) || (b.scope && !inScope(b.scope, a))) return false;
   if (a.team !== b.team) return a.team !== 0 && b.team !== 0;
   return a.team === TEAM_PLAYER && a !== b && pvpHostile(a, b);
 };

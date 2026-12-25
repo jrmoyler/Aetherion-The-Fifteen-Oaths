@@ -1,5 +1,5 @@
 #!/bin/sh
-# Vercel install/build entry for the MMO client (game/), called from the repo-root vercel.json.
+# Vercel install/build entry for the game client (game/), called from the repo-root vercel.json.
 #
 # Vercel runs the install and build commands inside the project's *Root Directory* (a dashboard
 # setting that has been `.`/`game`/`runtime/ability-matrix` at different times), serves

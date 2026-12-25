@@ -59,7 +59,7 @@ export function createPartyFrames(env) {
     const others = p ? p.members.filter((m) => m.id !== me) : [];
     el.hidden = !others.length;
     if (!others.length) { list.innerHTML = ''; frames.clear(); return; }
-    count.textContent = `${p.members.length}/5`;
+    count.textContent = `${p.members.length}/${env.social()?.rules?.partyMax ?? 5}`;
     const keep = new Set(others.map((m) => m.id));
     for (const [id, f] of frames) if (!keep.has(id)) { f.root.remove(); frames.delete(id); }
     others.forEach((m, i) => {
