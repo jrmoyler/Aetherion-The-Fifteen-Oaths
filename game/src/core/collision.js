@@ -98,13 +98,18 @@ export class CollisionWorld {
     return sh.yMax;
   }
 
-  /** Highest walkable surface at (x,z) not above yHint + stepUp. */
-  groundAt(x, z, yHint = Infinity, stepUp = 0.6) {
+  /**
+   * Highest walkable surface at (x,z) not above yHint + stepUp. With `landable`, the top of any
+   * other solid also counts once the feet are already at or above it: a body coming down on a roof
+   * or a wall top stands there instead of sinking into the footprint and being squeezed out sideways.
+   * Nobody can step up onto such a top; it is reached only from above.
+   */
+  groundAt(x, z, yHint = Infinity, stepUp = 0.6, landable = false) {
     let g = heightAt(x, z);
     for (const sh of this._near(x, z)) {
-      if (!sh.walkable) continue;
+      if (!sh.walkable && !(landable && Number.isFinite(yHint))) continue;
       const top = this._topAt(sh, x, z);
-      if (top !== null && top > g && top <= yHint + stepUp) g = top;
+      if (top !== null && top > g && top <= yHint + (sh.walkable ? stepUp : 0.06)) g = top;
     }
     return g;
   }

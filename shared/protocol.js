@@ -184,7 +184,7 @@ export const MOVE_HZ = 12;
 export const INTEREST_RADIUS = 220;
 export const DEFAULT_PORT = 8787;
 
-export const ANIMS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'dodge', 'attack', 'cast', 'hit', 'dead', 'swim', 'emote'];
+export const ANIMS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'dodge', 'attack', 'cast', 'hit', 'dead', 'swim', 'emote', 'glide', 'ride']; // motion: glide, ride
 
 // Social (see "SOCIAL" above). Authoritative values live in shared/sim/social.js; welcome.world.social mirrors them.
 export const SOCIAL_MESSAGES = ['party', 'duel', 'trade', 'pvp'];

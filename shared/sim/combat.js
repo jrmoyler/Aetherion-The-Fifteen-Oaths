@@ -5,6 +5,7 @@ import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
+import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
 /**
@@ -185,6 +186,7 @@ function matrixContact(S, src, dst, ab, base) {
 export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (!dst || !dst.alive || dst.invuln || dst.k === 'o') return 0;
   if (src && !hostile(src, dst)) return 0;
+  if (dst.mo && dodgeBlocks(S, src, dst, opts)) return 0; // motion: a dodge's i-frames ignore strikes
   let mul = 1;
   let rx = null, matrix = null;
   const direct = src?.alive && !opts.dot && !opts.followup;
@@ -253,6 +255,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   // duels end at 1 HP: the opponent can never kill a duellist
   let duelWon = false;
   if (pvp && dst.duelLive && credit.duel === dst.duel && dst.hp - amount < 1) { amount = Math.max(0, Math.ceil(dst.hp) - 1); duelWon = true; }
+  if (dst.mo) onStruck(S, dst, amount); // motion: a heavy blow throws a rider, any blow shuts a wing
   dst.hp -= amount;
   dst.combatUntil = S.t + 6000;
   if (pvp) onPvpDamage(S, credit, dst);
@@ -586,5 +589,6 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   } else if (shape === 'summon') {
     S.spawnPet(c, ab, d);
   }
+  moveCaster(S, c, ab, aim, d); // motion: blinks, dashes and leaps carry the caster (CASTER_MOVES)
   return { aim: aim ?? { x: c.x + d.x * Math.min(range, 12), y: c.y, z: c.z + d.z * Math.min(range, 12) }, dir: d };
 }
