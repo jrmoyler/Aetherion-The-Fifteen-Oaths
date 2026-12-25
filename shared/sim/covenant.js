@@ -244,7 +244,7 @@ export function kill(S, p, mob) {
   practise(S, p, p.oath, 2 * role);
   for (const o in c.used) if (o !== p.oath && S.t - c.used[o] < 12000) practise(S, p, o, 2 * role);
   const at = nearestSanctuary(S, mob.x, mob.z);
-  if (at.d < DEFEND_RADIUS) S.deed(p, { kind: 'defend', oath: at.oath, x: mob.x, z: mob.z, weight: role });
+  if (!mob.wild && at.d < DEFEND_RADIUS) S.deed(p, { kind: 'defend', oath: at.oath, x: mob.x, z: mob.z, weight: role });
 }
 
 /** A living enemy worth fighting, close to the caster or the aim. */

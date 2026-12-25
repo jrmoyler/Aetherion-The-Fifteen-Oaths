@@ -52,6 +52,7 @@ saga `accept{id}`, `track{id}`, `choose{id,option}`. Failures answer with `S.sys
 ## Cross-module API
 - covenant exports `standing(p, oath)`, `adjust(S, p, oath, delta, reason)`, `hasAccord(p, oath)`, `foreignTier(p, oath)`.
 - wilds exports `count(p, id)`, `give(S, p, id, n)`, `spend(p, {id:n}) -> bool`.
+- Built beyond the first contract: `p.respawnAt`/`greet`/`respawnAt` hooks and `S.price()` (see systems.js), `you.covenant.attune[].next`, `you.wilds.edge/xp`, `you.camp.stations`, camp `parts/wake`, events `gather` and `rest`.
 - Call these through `import * as covenant from './covenant.js'` and use `covenant.standing?.(…)` so a missing export degrades.
 
 ## World objects
