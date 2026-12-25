@@ -203,6 +203,8 @@ export function realmTerrainMaterial(quality = 'high') {
   };
   material.customProgramCacheKey = () => `aetherion-biome-triad-ground-v5-${low ? 'low' : 'full'}`;
   material.userData.groundUniforms = uniforms;
+  // The ground is the lowest layer of all: everything laid on it (architecture/kit.js `plaza`) wins at any distance.
+  material.polygonOffset = true; material.polygonOffsetFactor = 1.5; material.polygonOffsetUnits = 12;
   return material;
 }
 

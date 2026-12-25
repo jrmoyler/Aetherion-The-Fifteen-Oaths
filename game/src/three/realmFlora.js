@@ -152,6 +152,7 @@ export function createRealmFlora(ctx, wind) {
       return group;
     },
     stats: () => forest.stats(),
+    restore: () => forest.restore(),
     dispose() {
       forest.dispose(); for (const geometry of coverCache.values()) geometry.dispose(); for (const geometry of boulderShapes) geometry?.dispose(); coverMaterial.dispose(); for (const material of rocks.values()) material.dispose();
     },

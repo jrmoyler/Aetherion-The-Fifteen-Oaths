@@ -82,7 +82,7 @@ export function createSettings(ui) {
   return { win, onOpen() {
     const stats = ctx.engine?.fieldStats?.();
     field.hidden = !stats;
-    if (stats) field.textContent = `Last ${stats.seconds.toFixed(1)} s of play · ${stats.fps.toFixed(1)} fps · ${ctx.canvas.width} × ${ctx.canvas.height} · 95% of frames within ${Math.ceil(stats.p95)} ms · ${stats.stalls} at 50 ms or longer`;
+    if (stats) field.textContent = `Last ${stats.seconds.toFixed(1)} s of play · ${stats.fps.toFixed(1)} fps · ${ctx.engine.getRenderWidth()} × ${ctx.engine.getRenderHeight()} · 95% of frames within ${Math.ceil(stats.p95)} ms · ${stats.stalls} at 50 ms or longer`;
     returnBar.hidden = !ui.gs.inGame;
     pauseStatus.textContent = ctx.net?.mode === 'online' ? 'Online realm · the world continues while this menu is open.' : (ctx.net?.paused ? 'Realm paused · take your time.' : 'Controls suspended · return to continue your journey.');
   } };

@@ -195,7 +195,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       }
       m.lastDistance = distance;
       m.city.visible = visible;
-      const detailed = visible && distance < (low ? 320 : 620);
+      const detailed = visible && distance < (low ? 420 : 620) + (m.detailed ? 24 : 0);
       if (m.detailed !== detailed && m.built) {
         m.detailed = detailed;
         for (const mesh of m.detail) mesh.visible = detailed;

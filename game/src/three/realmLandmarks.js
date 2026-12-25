@@ -539,9 +539,9 @@ const UNIQUE = {
 function realmBuilder(plan, kits, quality) {
   const group = new THREE.Group(), own = [], steps = [], low = quality === 'low';
   group.name = `Landmarks ${plan.id} (${plan.world})`;
-  const lists = new Map();
+  const lists = new Map(); let small = 0;
   for (const it of plan.items) {
-    if (low && it.detail) continue;
+    if (low && it.detail && small++ % 2) continue; // thinned out, not left out: floes and knees are what the place is
     if (!INSTANCED[it.kind]) continue;
     const key = `${it.kind}:${it.kind === 'ledge' ? 0 : it.kind === 'buttress' ? 1 : it.variant}`;
     if (!lists.has(key)) lists.set(key, { kind: it.kind, variant: it.kind === 'ledge' ? 0 : it.kind === 'buttress' ? 1 : it.variant, list: [] });
