@@ -27,7 +27,8 @@ const isStr = (v, max = 48) => typeof v === 'string' && v.length > 0 && v.length
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 
 export function initSocial(S) {
-  S.social = { parties: new Map(), duels: new Map(), trades: new Map(), n: 0, trades_done: 0, log: S.opts.log ?? null };
+  // `bonds` remembers who travels together (by character token) while members are away: opts.bonds, partyBonds().
+  S.social = { bonds: S.opts.bonds ? sanitizeBonds(S.opts.bonds) : null, parties: new Map(), duels: new Map(), trades: new Map(), n: 0, trades_done: 0, log: S.opts.log ?? null };
 }
 
 /** Per-player social fields (called from addPlayer). */
@@ -115,6 +116,12 @@ export function updatePvpZone(S, p) {
   }
 }
 
+/** Shared story encounters exist only for one company: a party, or a hero travelling alone (encounters.js). */
+export function inScope(scope, e) {
+  const p = e.k === 'p' ? e : e.ownerEnt;
+  return !p || (p.party ?? p.id) === scope.company;
+}
+
 const ownerOf = (e) => (e.k === 'p' ? e : e.ownerEnt ?? null);
 
 /**
@@ -189,6 +196,47 @@ export function partyMembers(S, p) {
   return out;
 }
 
+// ---- party memory: a shared world keeps a company together across drops, sleep and restarts
+function sanitizeBonds(list) {
+  return (Array.isArray(list) ? list : []).filter((b) => Array.isArray(b?.members) && b.members.length > 1)
+    .map((b) => ({ leader: b.leader, members: b.members.filter((t) => typeof t === 'string').slice(0, PARTY_MAX) }));
+}
+export const partyBonds = (S) => S.social.bonds ?? [];
+function unbind(S, p) {
+  if (!S.social.bonds) return;
+  for (const b of S.social.bonds) b.members = b.members.filter((t) => t !== p.token);
+  S.social.bonds = S.social.bonds.filter((b) => b.members.length > 1);
+}
+function bind(S, leader, p) {
+  if (!S.social.bonds || leader.bot || p.bot) return;
+  unbind(S, p);
+  let b = S.social.bonds.find((x) => x.members.includes(leader.token));
+  if (!b) S.social.bonds.push(b = { members: [leader.token] });
+  b.leader = leader.token;
+  // Room is for those who are here: the longest absent gives way.
+  if (b.members.length >= PARTY_MAX) { const here = new Set([...S.players.values()].map((q) => q.token)); b.members.splice(b.members.findIndex((t) => !here.has(t)), 1); }
+  b.members.push(p.token);
+}
+/** Put a returning character back beside the companions it last travelled with. */
+export function restoreParty(S, p) {
+  const b = p.party ? null : S.social.bonds?.find((x) => x.members.includes(p.token));
+  if (!b) return;
+  const friends = [...S.players.values()].filter((q) => q !== p && !q.bot && b.members.includes(q.token));
+  const q = friends.find((f) => f.party) ?? friends[0];
+  if (!q) return;
+  let pt = partyOf(S, q);
+  if (pt && pt.members.length >= PARTY_MAX) return;
+  if (!pt) {
+    pt = { id: sid(S, 'pt'), leader: b.leader === p.token ? p.id : q.id, members: [q.id], sig: '' };
+    S.social.parties.set(pt.id, pt);
+    q.party = pt.id;
+  }
+  pt.members.push(p.id);
+  p.party = pt.id;
+  for (const m of partyMembers(S, p)) if (m !== p) S.sysTo(m, `${p.name} is back at your side.`);
+  broadcastParty(S, pt);
+}
+
 function memberView(S, m) {
   return { id: m.id, name: m.name, oath: m.oath, cls: m.cls, lvl: m.lvl, hp: Math.ceil(m.hp), mhp: m.mhp, mp: Math.floor(m.mp), mmp: m.mmp, alive: m.alive, x: Math.round(m.x), z: Math.round(m.z), pvp: m.pvpEff, tgt: m.tgt ?? null };
 }
@@ -207,7 +255,7 @@ function broadcastParty(S, pt, force = true) {
 
 function partyInvite(S, p, ref) {
   const q = findPlayer(S, ref);
-  if (!q || q === p) return S.sysTo(p, 'No such adventurer is abroad.');
+  if (!q || q === p) return S.sysTo(p, 'No one by that name is in this world.');
   const pt = partyOf(S, p);
   if (pt && pt.leader !== p.id) return S.sysTo(p, 'Only the party leader can invite.');
   if (pt && pt.members.length >= PARTY_MAX) return S.sysTo(p, `Your party is full (${PARTY_MAX}).`);
@@ -233,6 +281,7 @@ function partyAccept(S, p, fromId) {
   if (pt.members.length >= PARTY_MAX) return S.sysTo(p, 'That party is full.');
   pt.members.push(p.id);
   p.party = pt.id;
+  bind(S, from, p);
   for (const m of partyMembers(S, p)) S.sysTo(m, m === p ? `You join ${from.name}'s party.` : `${p.name} joins the party.`);
   broadcastParty(S, pt);
 }
@@ -242,10 +291,12 @@ export function partyLeave(S, p, reason = 'left') {
   if (!pt) return;
   pt.members = pt.members.filter((id) => id !== p.id);
   p.party = null;
+  const away = reason === 'silent' && !!S.social.bonds;
+  if (!away) unbind(S, p);
   S.evTo(p, { type: 'party', id: p.id, party: null });
   if (reason !== 'silent') S.sysTo(p, reason === 'kicked' ? 'You were removed from the party.' : 'You leave the party.');
   if (pt.members.length <= 1) {
-    for (const id of pt.members) { const m = S.players.get(id); if (m) { m.party = null; S.evTo(m, { type: 'party', id: m.id, party: null }); S.sysTo(m, 'Your party has disbanded.'); } }
+    for (const id of pt.members) { const m = S.players.get(id); if (m) { m.party = null; S.evTo(m, { type: 'party', id: m.id, party: null }); S.sysTo(m, away ? `${p.name} has left the world. Your party re-forms when they return.` : 'Your party has disbanded.'); } }
     S.social.parties.delete(pt.id);
     return;
   }
@@ -278,6 +329,7 @@ function partyLead(S, p, ref) {
 function partyDisband(S, p) {
   const pt = partyOf(S, p);
   if (!pt || pt.leader !== p.id) return S.sysTo(p, 'Only the party leader can disband the party.');
+  if (S.social.bonds) S.social.bonds = S.social.bonds.filter((b) => !b.members.includes(p.token));
   for (const m of partyMembers(S, p)) { m.party = null; S.evTo(m, { type: 'party', id: m.id, party: null }); S.sysTo(m, 'The party has been disbanded.'); }
   S.social.parties.delete(pt.id);
 }
@@ -295,7 +347,7 @@ export function rewardRecipients(S, contributors, dst) {
 // ------------------------------------------------------------------------------------------------ duels
 function duelChallenge(S, p, ref) {
   const q = findPlayer(S, ref);
-  if (!q || q === p) return S.sysTo(p, 'No such adventurer is abroad.');
+  if (!q || q === p) return S.sysTo(p, 'No one by that name is in this world.');
   if (!p.alive || !q.alive) return S.sysTo(p, 'Both duellists must be standing.');
   if (p.duel || q.duel) return S.sysTo(p, p.duel ? 'You are already duelling.' : `${q.name} is already duelling.`);
   if (dist2(p, q) > DUEL_RANGE * DUEL_RANGE) return S.sysTo(p, `${q.name} is too far away to challenge.`);
@@ -385,7 +437,7 @@ function duelForfeit(S, p) {
 // ------------------------------------------------------------------------------------------------ trading
 function tradeRequest(S, p, ref) {
   const q = findPlayer(S, ref);
-  if (!q || q === p) return S.sysTo(p, 'No such adventurer is abroad.');
+  if (!q || q === p) return S.sysTo(p, 'No one by that name is in this world.');
   const why = tradeBlock(S, p, q);
   if (why) return S.sysTo(p, why);
   invite(S, p, q, 'trade');
@@ -607,7 +659,7 @@ export function socialChat(S, p, text, channel, to) {
   }
   if (channel === 'whisper') {
     const q = findPlayer(S, to);
-    if (!q || q === p) { S.sysTo(p, 'No such adventurer is abroad.'); return true; }
+    if (!q || q === p) { S.sysTo(p, 'No one by that name is in this world.'); return true; }
     const e = { type: 'chat', from: p.id, name: p.name, text, channel: 'whisper', oath: p.oath, to: q.id, toName: q.name };
     S.evTo(q, e); S.evTo(p, e);
     if (q.bot) S.botWhispered?.(q, p, text);

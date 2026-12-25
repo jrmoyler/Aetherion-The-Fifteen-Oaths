@@ -171,7 +171,7 @@ function build(ctx) {
   windows.dialog = { win: dialogs.win };
   windows.journal = { win: quests.journal, onOpen: quests.refresh };
   winLayer.append(scrim, worldmap.win, charpanel.win, settings.win, quests.journal, dialogs.win);
-  try { ui.social = createSocial(ui); } catch (err) { console.warn('[ui] social UI unavailable', err); }
+  try { ui.social = createSocial(ui); windows.world = { win: ui.social.world.win, onOpen: ui.social.world.onOpen }; winLayer.append(ui.social.world.win); } catch (err) { console.warn('[ui] social UI unavailable', err); }
   try { ui.rifts = createRifts(ui); } catch (err) { console.warn('[ui] rifts UI unavailable', err); }
 
   const openworld = createOpenWorldUI(ui);
@@ -192,7 +192,8 @@ function build(ctx) {
   const title = createTitle(screens, {
     onPlay: () => chooseTitleAction('story'),
     onChangeHero: () => chooseTitleAction('create'),
-    onOnline: () => chooseTitleAction('online'),
+    onWorld: (world) => { ctx.net?.selectWorld?.(world); chooseTitleAction('online'); },
+    peekWorld: (code) => ctx.net?.peek?.(code, loadSavedHero()) ?? Promise.resolve({ ok: false, msg: 'Shared worlds are not available here.' }),
     onSettings: () => ui.openWindow('settings'),
     onClickSound: () => ui.sfx('click'), version: VERSION,
   });
@@ -301,11 +302,11 @@ function build(ctx) {
     const was = gs.net.connected;
     setNet(s || {});
     if (!gs.inGame) return;
-    if (was && !gs.net.connected && gs.net.mode !== 'offline') { notify.toast('Connection to the realm lost — reconnecting', 'error'); chat.system('Connection lost.'); }
-    else if (!was && gs.net.connected && gs.net.mode !== 'offline') notify.toast('Reconnected to the realm', 'good');
+    if (was && !gs.net.connected && gs.net.mode !== 'offline') { notify.toast('Connection to the world lost. Finding the way back.', 'error'); chat.system('Connection lost.'); }
+    else if (!was && gs.net.connected && gs.net.mode !== 'offline') notify.toast('You are back in the world', 'good');
   });
-  let storyFallback = false;
-  ctx.bus.on('net:story-fallback', () => { storyFallback = true; });
+  let storyFallback = null;
+  ctx.bus.on('net:story-fallback', (e) => { storyFallback = e?.msg ? `${e.msg} Playing your own story instead.` : 'No server can be reached. Playing your own story instead.'; });
   ctx.bus.on('net:welcome', (w) => {
     if (!w) return;
     if (w.id != null) gs.selfId = w.id;
@@ -385,7 +386,7 @@ function build(ctx) {
     const hero = loadSavedHero();
     const resume = !!hero && !!ctx.net?.hasLocalSave?.(hero);
     for (;;) {
-      title.show({ hero, resume, offerOnline: ctx.net?.offerOnline });
+      title.show({ hero, resume, offerOnline: ctx.net?.offerOnline, lastWorld: ctx.net?.lastWorld });
       const action = await new Promise((resolve) => { titlePlay = resolve; });
       titlePlay = null;
       await title.hide();
@@ -430,7 +431,7 @@ function build(ctx) {
         // Arrival already names the realm. Keep the first objective in view.
         hud.setRegion(o, { announce: false });
         quests.refresh(); storyObjective.refresh();
-        if (storyFallback) notify.toast('Online realm unavailable. Playing your local story.', 'info');
+        if (storyFallback) notify.toast(storyFallback, 'info');
         chat.system(`Welcome to Aetherion, ${gs.character?.name}. Press J for the journal, M for the map, I for your character, O for your covenant.`);
         setTimeout(() => { minimap.resize(); minimap.prefetch(); }, 50);
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2500));

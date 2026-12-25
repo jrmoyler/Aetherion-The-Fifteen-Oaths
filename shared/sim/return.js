@@ -1,5 +1,5 @@
-// The local continuation shares the eight chain IDs with older saves.
-// Keep the multiplayer chain and its group-strength lairs independent.
+// The story's second act shares the eight chain IDs with older saves. Characters from before the
+// campaign keep the plain chain and its group-strength lairs.
 import { OATH_BY_ID } from '../oaths.js';
 import { CREATURES } from '../creatures.js';
 import { OATH_LEADERS, SEATS } from './data.js';
@@ -59,23 +59,29 @@ export function returnQuest(p, step) {
   }
 }
 
+const STRENGTH = { 2: [3, .85], 4: [4, 1], 6: [3, .32], 7: [4, .155] };
+
+/** One defender of a return encounter at `site` ({x, z, direction}). */
+export function returnMob(S, site, q, member, fields) {
+  const [level, hpMul] = STRENGTH[q.step];
+  const offset = q.goal === 1 ? 0 : member ? 4 : -4;
+  return createMob(S, q.target, site.x + site.direction.x * offset, site.z + site.direction.z * offset, level, {
+    hpMul, fields: { camp: site, storyMember: member, respawnMs: 24000, echo: q.step === 7, ...fields },
+  });
+}
+
 // Reuse the surveyed shoulders of the covenant road. Only the active
 // encounter exists, and a checkpoint never resurrects a credited member.
 export function stageReturn(S, q) {
-  if (!q.site) return;
+  if (!q.site || S.sharedStory) return; // shared worlds stage per company (encounters.js)
   const road = S.storyEncounters.find(s => s.oath === q.oath && s.storyEncounter === q.site);
   const site = {
-    x: road.x, z: road.z, oath: q.oath, approach: road.approach,
+    x: road.x, z: road.z, oath: q.oath, approach: road.approach, direction: road.direction,
     storyEncounter: q.encounter, label: q.title, mobs: [],
   };
   S.storyEncounters.push(site);
-  const [level, hpMul] = { 2: [3, .85], 4: [4, 1], 6: [3, .32], 7: [4, .155] }[q.step];
   for (let member = 0; member < q.goal; member++) {
     if (q.storyMembers?.includes(member)) continue;
-    const offset = q.goal === 1 ? 0 : member ? 4 : -4;
-    const x = site.x + road.direction.x * offset, z = site.z + road.direction.z * offset;
-    site.mobs.push(createMob(S, q.target, x, z, level, {
-      hpMul, fields: { camp: site, storyMember: member, respawnMs: 24000, echo: q.step === 7 },
-    }));
+    site.mobs.push(returnMob(S, site, q, member));
   }
 }

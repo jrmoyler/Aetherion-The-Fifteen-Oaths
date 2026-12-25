@@ -2,12 +2,14 @@
 // PvP banner toggle (character panel), map overlays and chat channels. Reads ctx.net.social (net/social.js),
 // sends {t:'party'|'duel'|'trade'|'pvp'} intents; the server validates everything.
 import './social.css';
+import './worlds.css';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { createMenu } from './menu.js';
 import { createPartyFrames, longPress } from './party.js';
 import { createInvites } from './invites.js';
 import { createTrade } from './trade.js';
 import { createDuelUi } from './duel.js';
+import { createWorldPanel } from './world.js';
 import { createPvp } from './pvp.js';
 import { createMapOverlays } from './maps.js';
 import { linkChat } from './chatlink.js';
@@ -34,9 +36,12 @@ export function createSocial(ui) {
   const duel = createDuelUi(env);
   const pvp = createPvp(env);
   const maps = createMapOverlays(env);
+  const world = createWorldPanel(env);
 
   const hud = ui.hud?.el ?? ui.root;
-  hud.append(party.el, invites.el, pvp.badge, ...duel.els);
+  // Touch has a scrolling dock under the objective; elsewhere the chip and party head the left column.
+  (hud.querySelector('.ae-help-dock') ?? hud).append(world.chip, party.el);
+  hud.append(invites.el, pvp.badge, ...duel.els);
   ui.root.append(trade.win, menu.el);
 
   env.bus.on('social:party', (p) => { try { party.render(p); } catch (e) { console.warn('[social] party', e); } });
@@ -94,5 +99,5 @@ export function createSocial(ui) {
     }, 61);
   } catch (e) { console.warn('[social] addUpdate', e); }
 
-  return { menu, party, invites, trade, duel, pvp, env };
+  return { menu, party, invites, trade, duel, pvp, world, env };
 }
