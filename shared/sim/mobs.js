@@ -5,11 +5,12 @@ import { CREATURE_BY_ID, ROLE_STATS, ARCHETYPES, CREATURES } from '../creatures.
 import { OATH_BY_ID } from '../oaths.js';
 import { TEAM_MOB, TEAM_PLAYER, dealDamage, isStunned, moveMul, clearStatuses, schedule, launchBolt, BOLT_TURN, hostile } from './combat.js';
 import { SAFE_RADIUS } from './world.js';
+import { inScope } from './social.js';
 import { clamp } from './util.js';
 
 const RANGED = new Set(['wisp', 'wraith', 'drake']);
-export const RESPAWN_MS = { common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
-const LEASH = { common: 42, veteran: 48, elite: 56, boss: 70 };
+export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
+const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
 
 export const mobHp = (lvl, role) => Math.round((70 + 26 * lvl + 1.2 * lvl * lvl) * ROLE_STATS[role].hpMul);
 export const mobDmg = (lvl, role) => (5 + 2.3 * lvl) * ROLE_STATS[role].dmgMul;
@@ -39,7 +40,7 @@ export function createMob(S, defId, x, z, lvl, extra = {}) {
   return m;
 }
 
-function moveToward(S, m, tx, tz, speed, dt, stopAt = 0) {
+export function moveToward(S, m, tx, tz, speed, dt, stopAt = 0) {
   const dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz);
   if (d <= stopAt + 0.01) return d;
   const step = Math.min(d - stopAt, speed * moveMul(m) * dt);
@@ -107,13 +108,13 @@ function bossPhase(S, m) {
   if (want <= m.phase) return;
   m.phase = want;
   m.pow = 1 + 0.2 * want;
-  S.system(`${m.name} ${want === 1 ? 'is enraged' : 'unleashes its final fury'}!`, m.x, m.z, 400);
+  S.system(`${m.name} ${want === 1 ? 'is enraged' : 'unleashes its final fury'}!`, m.x, m.z, 400, m.scope);
   S.ev({ type: 'cast', src: m.id, ability: 'mob/phase', slot: -1, aim: { x: m.x, y: m.y, z: m.z }, dir: { x: 0, z: 1 }, castTime: 0, phase: want }, m.x, m.z);
   // summon adds from the region roster
   const add = CREATURES.find((c) => c.oath === m.oath && c.role === 'common');
   for (let i = 0; i < (m.echo ? 1 : 2); i++) {
     const a = S.rng() * Math.PI * 2;
-    const ad = createMob(S, add.id, m.x + Math.cos(a) * 6, m.z + Math.sin(a) * 6, Math.max(1, m.lvl - 3), { hpMul: m.echo ? .45 : 1, fields: { temp: true, respawnMs: 0, encounterOwner: m.id } });
+    const ad = createMob(S, add.id, m.x + Math.cos(a) * 6, m.z + Math.sin(a) * 6, Math.max(1, m.lvl - 3), { hpMul: m.echo ? .45 : 1, fields: { temp: true, respawnMs: 0, encounterOwner: m.id, scope: m.scope } });
     const t = topThreat(S, m); if (t) engage(S, ad, t);
   }
 }
@@ -124,6 +125,7 @@ export function thinkMob(S, m, dt) {
     return;
   }
   if (m.own) return thinkPet(S, m, dt);
+  if (m.wild && m.wild(S, m, dt)) return; // game animals (wilds.js) graze and flee; a provoked one fights with the AI below
   if (m.state === 'idle') {
     if (S.t >= m.awakeCheck) {
       m.awakeCheck = S.t + 1000;
@@ -167,7 +169,7 @@ export function thinkMob(S, m, dt) {
         const ar = tutorialAmbush ? 5 : ROLE_STATS[m.role].aggro;
         let best = null, bd = Infinity;
         S.pgrid.forEachNear(m.x, m.z, ar + 4, (p) => {
-          if (!p.alive || p.invis) return;
+          if (!p.alive || p.invis || (m.scope && !inScope(m.scope, p))) return;
           // A level-22 roaming Herald can patrol the required second-witness road.
           // Give new heroes safe passage until they attack or finish the story.
           if (m.worldBoss && p.campaignStep != null && !campaignFinished(p) && m.lvl > p.lvl + 6) return;

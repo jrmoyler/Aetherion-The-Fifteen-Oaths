@@ -1,6 +1,15 @@
 # Aetherion: The Fifteen Oaths
 
-**Play Aetherion:** Run `npm run mmo:install && npm run mmo:start`, then open [localhost:8787](http://localhost:8787). Choose **Begin Story**, then an oath and combat discipline. Follow the marked opening incident, clear the evacuation road, and carry the recovered record across the open world. Local story progress saves in the browser. Use **Play Online** to join a hosted realm. The game supports Three.js on desktop, mobile, and PWA and integrates [Ability Matrix, Biome Triad, and Arsenal Forge](docs/upgrades/MATRIX_BIOME_ARSENAL.md). See [MEMORY.md](MEMORY.md#run-it) for deployment and [game/CONTRACTS.md](game/CONTRACTS.md) for module contracts.
+**Play Aetherion:** Run `npm run mmo:install && npm run mmo:start`, then open [localhost:8787](http://localhost:8787). Choose **Begin Story**, then an oath and combat discipline. Follow the marked opening incident, clear the evacuation road, and carry the recovered record across the open world. Local story progress saves in the browser. To play together, one of you chooses **Host a world** and sends the join code shown in the game; the others choose **Join with a code**. A world holds up to eight players, each with their own place in the story, and is kept when everyone leaves. Shared worlds need the [game server](server/README.md); without one, the story plays alone in the browser. The game supports Three.js on desktop, mobile, and PWA and integrates [Ability Matrix, Biome Triad, and Arsenal Forge](docs/upgrades/MATRIX_BIOME_ARSENAL.md). See [MEMORY.md](MEMORY.md#run-it) for deployment and [game/CONTRACTS.md](game/CONTRACTS.md) for module contracts.
+
+**What you do in it**
+
+- **Keep an Oath, or bend it.** You master the element you were sworn to. Trainers of other clans will teach theirs once you have earned a welcome. A kindred element is tolerated; an opposed one, such as Fire for a child of Nature, raises your clan's suspicion the deeper you go, and costs you rank, prices and in the end your name among them. An accord, earned by good standing on both sides, lets you carry both openly.
+- **Be known.** Each realm remembers what you do in it: whom you defend, what you break, what you over-hunt or replant.
+- **Live off the land.** Hunt, gather, cook and craft; pitch up to three camps, raise a fire, shelter, racks and benches, and build a foundry. Rest there and wake there.
+- **Follow the story.** The opening campaign leads into 253 quests across all fifteen realms, with choices that are kept and three endings.
+
+`O` opens your covenant, `L` crafting, `H` camp, `J` the journal. How the systems fit together: [docs/upgrades/OPEN_WORLD.md](docs/upgrades/OPEN_WORLD.md).
 
 **Daybreak browser practice area:** [run locally and prepare the owner-operated Vercel build](app/daybreak/README.md). All 100 imported castables are exposed; rendered gameplay/mobile acceptance remains unverified.
 

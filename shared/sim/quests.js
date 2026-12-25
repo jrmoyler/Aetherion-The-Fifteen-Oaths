@@ -45,8 +45,10 @@ export function questWaypoint(S, p, q) {
     if (q.returning) approach = S.storyEncounters.find(s => s.oath === q.oath && s.storyEncounter === 'ambush')?.approach;
     label = `${OATH_BY_ID[q.shrine]?.name ?? 'Covenant'} shrine`;
   } else if (q.encounter) {
-    point = S.storyEncounters?.find((site) => site.oath === q.oath && site.storyEncounter === q.encounter);
-    label = point?.label;
+    const at = (kind) => S.storyEncounters?.find((site) => site.oath === q.oath && site.storyEncounter === kind);
+    // Shared worlds stage later encounters per company, at the same surveyed spots.
+    point = at(q.encounter) ?? (q.site && at(q.site));
+    label = q.site ? q.title : point?.label;
     approach = point?.approach;
   } else if (q.kind === 'kill' || q.kind === 'bounty') {
     const targets = new Set(q.targets ?? []);

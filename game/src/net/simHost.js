@@ -1,11 +1,11 @@
 // Runs the authoritative shared/sim locally (offline mode) for exactly one human client.
 // Used by simWorker.js (preferred, off the main thread) and by localServer.js as an in-thread
-// fallback. The offline Story campaign uses the same simulation protocol as the online realm.
+// fallback. The offline Story campaign uses the same simulation protocol as a shared world.
 import { createSim } from '../../../shared/sim/index.js';
 import { TICK_HZ } from '../../../shared/protocol.js';
 
 export const LOCAL_PLAYER_ID = 'c1';
-const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery']);
+const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery', 'covenant', 'wilds', 'camp', 'saga']);
 
 /** emit(batch: object[]) receives every server->client message for the local player. */
 export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit }) {

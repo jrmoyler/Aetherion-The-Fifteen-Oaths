@@ -14,7 +14,7 @@ RUN cd game && npx vite build
 
 # ---- stage 2: runtime ----
 FROM node:22-bookworm-slim
-ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0 BOTS=40
+ENV NODE_ENV=production PORT=8787 HOST=0.0.0.0
 WORKDIR /app
 COPY server/package.json server/package-lock.json ./server/
 RUN cd server && npm ci --omit=dev --no-audit --no-fund

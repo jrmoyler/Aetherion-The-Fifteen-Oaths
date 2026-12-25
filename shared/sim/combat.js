@@ -4,7 +4,7 @@ import { ABILITY_BY_ID } from '../abilities.js';
 import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
-import { pvpHostile, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
+import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
 /**
@@ -13,6 +13,7 @@ export const TEAM_PLAYER = 1, TEAM_MOB = 2;
  * sanctuaries and not in the same party).
  */
 export const hostile = (a, b) => {
+  if ((a.scope && !inScope(a.scope, b)) || (b.scope && !inScope(b.scope, a))) return false;
   if (a.team !== b.team) return a.team !== 0 && b.team !== 0;
   return a.team === TEAM_PLAYER && a !== b && pvpHostile(a, b);
 };
@@ -182,7 +183,7 @@ function matrixContact(S, src, dst, ab, base) {
 }
 
 export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
-  if (!dst || !dst.alive || dst.invuln) return 0;
+  if (!dst || !dst.alive || dst.invuln || dst.k === 'o') return 0;
   if (src && !hostile(src, dst)) return 0;
   let mul = 1;
   let rx = null, matrix = null;
@@ -470,7 +471,7 @@ export function processDelayed(S) {
 export function areaDamage(S, src, it, x, z, r) {
   const team = it.team ?? src?.team;
   if (!it.world && src == null && team == null) return;
-  const list = S.grid.query(x, z, r + 4, [], (e) => e.alive && e.k !== 'n' && (it.world ? true : src ? hostile(src, e) : e.team !== team && e.team !== 0));
+  const list = S.grid.query(x, z, r + 4, [], (e) => e.alive && e.k !== 'n' && e.k !== 'o' && (it.world ? true : src ? hostile(src, e) : e.team !== team && e.team !== 0));
   let n = 0;
   for (const e of list) {
     const rr = r + (e.radius ?? 0.5);

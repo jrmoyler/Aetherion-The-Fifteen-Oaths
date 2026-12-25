@@ -1,0 +1,132 @@
+// The open world's share of the interface: three screens, the saga in the journal, the prompt at a node or a camp, the
+// words that come once, and the notices that say a clan has changed its mind. Contract: docs/upgrades/OPEN_WORLD.md.
+import { h } from '../dom.js';
+import { OATH_BY_ID } from '@shared/oaths.js';
+import { covenantNotices, foreignLoadout, objectAction, sagaObjective } from '../openworldView.js';
+import { createSagaJournal } from './sagaJournal.js';
+import { HINTS_KEY, nextHint, readTold } from './hints.js';
+import './openworld.css';
+
+const FOLLOW_KEY = 'aetherion.sagaFollow.v1';
+const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private browsing */ } };
+
+export function createOpenWorldUI(ui) {
+  const { ctx, gs } = ui, screens = {};
+  let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null;
+  const api = ui.openworld = {
+    screens,
+    get following() { return follow || ![...gs.quests.values()].some((q) => q.chapter && !q.saga && !q.done); },
+    /** Lead with the saga, or hand the marker back to the campaign. */
+    follow(on, id = null) {
+      follow = on; write(FOLLOW_KEY, on ? '1' : '0');
+      if (id && gs.you?.saga) gs.you.saga = { ...gs.you.saga, tracked: id }; // the realm confirms with its next word
+      sync(); ui.emit('quests');
+    },
+    sync, action, pitch, cancelPitch,
+    get pitching() { return !!ctx.openworld?.placing; },
+    /** Foreign techniques the grimoire may offer, or null. */
+    foreign: () => foreignLoadout({ level: gs.level, ...gs.you }, gs.character?.oath),
+  };
+  /** Fetch and build the full screens; main.js waits for them with the rest of the world. */
+  api.load = async (place) => {
+    const make = await import('./screens.js');
+    if (screens.covenant) return;
+    screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui);
+    for (const [id, s] of Object.entries(screens)) place(id, s);
+  };
+  api.journal = createSagaJournal(ui);
+
+  // ---------- the tracked tale stands among the quests, so the compass, map, tracker and beacon need no second road
+  function sync() {
+    const q = sagaObjective(gs.you?.saga);
+    for (const id of [...gs.quests.keys()]) if (String(id).startsWith('saga:') && id !== q?.id) gs.quests.delete(id);
+    if (q) gs.quests.set(q.id, { ...q, follow });
+  }
+
+  /** Called after every word from the realm about the player. */
+  api.told = () => {
+    sync();
+    const you = gs.you ?? {}, own = gs.character?.oath;
+    if (you.covenant && you.covenant !== last) {
+      if (gs.inGame) for (const n of covenantNotices(last, you.covenant, own)) {
+        if (n.kind === 'standing') ui.toast(n.title, n.up ? 'good' : 'warn');
+        else if (n.up) ui.notify?.celebrate?.({ kind: 'chapter', kicker: n.kicker, title: n.title, sub: n.sub, oath: OATH_BY_ID[n.oath] });
+      }
+      last = you.covenant;
+    }
+    if (you.saga && you.saga !== sagaLast) {
+      if (gs.inGame && sagaLast) {
+        const was = new Map((sagaLast.active ?? []).map((q) => [q.id, q]));
+        for (const q of you.saga.active ?? []) if (!was.has(q.id)) ui.notify?.celebrate?.({ kind: 'quest', kicker: 'A tale begins', title: q.title, sub: q.objective, sound: 'quest' });
+        for (const id of you.saga.done ?? []) if (was.has(id)) ui.notify?.celebrate?.({ kind: 'quest', kicker: 'A tale is told', title: was.get(id).title, sub: 'It is written in your journal.' });
+      }
+      sagaLast = you.saga;
+    }
+    for (const s of Object.values(screens)) if (!s.win.hidden) s.refresh();
+    api.journal.refresh();
+  };
+  ctx.bus.on('net:ev', (payload) => { const e = payload?.e ?? payload; if (e?.type === 'system' && e.text) for (const s of Object.values(screens)) if (!s.win.hidden) s.say(e.text); });
+
+  // ---------- the prompt
+  /** What the interact key would do here: {label, d, run} or null. */
+  function action(p) {
+    const spot = ctx.openworld?.placing;
+    if (spot) return { d: -1, label: spot.why || 'Pitch camp here', idle: !!spot.why, placing: true, run() { const no = ctx.openworld.confirmPlacing(); if (no) ui.toast(no, 'warn'); } };
+    const e = ctx.openworld?.nearest?.(p, (o) => { const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
+    const a = e && objectAction(e, gs.you); if (!a) return null;
+    return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) ui.openWindow(a.open); else if (a.send) ctx.net?.send?.(a.send); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };
+  }
+
+  // ---------- pitching
+  const give = h('button', { type: 'button', class: 'ae-ow-cancel ae-panel', hidden: true }, 'Not here');
+  give.onclick = () => cancelPitch();
+  function pitch() { ctx.openworld?.beginPlacing?.(); give.hidden = false; }
+  function cancelPitch() { ctx.openworld?.cancelPlacing?.(); give.hidden = true; }
+  ctx.bus.on('net:ev', (payload) => { const e = payload?.e ?? payload; if (e?.type === 'system' && /^You pitch camp/.test(e.text ?? '')) cancelPitch(); if (e?.type === 'death' && gs.isSelf(e.id)) cancelPitch(); });
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && api.pitching && !ui.anyWindow()) { e.preventDefault(); e.stopImmediatePropagation(); cancelPitch(); } }, true);
+  ctx.bus.on('input:action', (a) => {
+    if (!gs.inGame || !(a in screens)) return;
+    if (a === 'camp' && api.pitching) return cancelPitch();
+    ui.toggleWindow(a);
+  });
+
+  // ---------- first words
+  const told = readTold(read(HINTS_KEY)), title = h('strong'), text = h('p'), shut = h('button', { type: 'button', class: 'ae-ow-hint__x', 'aria-label': 'Dismiss' }, 'Understood');
+  const hint = h('aside', { class: 'ae-ow-hint ae-panel', hidden: true, role: 'status', 'aria-live': 'polite' }, title, text, shut);
+  let device = ctx.input?.device ?? (ui.touchMode ? 'touch' : 'kbm'), rest = 3, shown = 0;
+  shut.onclick = () => { hint.hidden = true; shown = 0; rest = 8; };
+  ctx.bus.on('input:device', (e) => { device = e.device; });
+  function around() {
+    const p = gs.pos(), you = gs.you ?? {}, m = you.wilds?.materials ?? {}, hour = ctx.render?.timeOfDay ?? 12, here = gs.regionHere()?.id, own = gs.character?.oath, state = { near: null, trainer: false };
+    let bd = 13; ctx.openworld?.forEach?.((e) => { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd && (e.obj === 'carcass' || (e.obj === 'node' && e.stage !== 'spent'))) { bd = d; state.near = e.obj; } });
+    if (here && here !== own) gs.forEachEntity((a) => { if (a.kind === 'npc' && /-trainer$/.test(String(a.id)) && a.position && Math.hypot(a.position.x - p.x, a.position.z - p.z) < 12) state.trainer = true; });
+    const home = OATH_BY_ID[here]?.center;
+    return { ...state, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
+      suspicion: you.covenant?.suspicion ?? 0, foreign: you.covenant?.learned?.length ?? 0 };
+  }
+  let clock = 0;
+  ctx.addUpdate?.((dt) => {
+    if (!gs.inGame || (clock += dt) < .5) return;
+    const step = clock; clock = 0;
+    if (!gs.alive || ctx.cinematicActive || document.querySelector('.ae-moments > *')) return;
+    if (shown > 0) { shown -= step; if (shown <= 0) { hint.hidden = true; rest = 10; } return; }
+    if ((rest -= step) > 0) return;
+    const s = around(), k = nextHint(s, told); rest = 1;
+    if (!k) return;
+    told.add(k.id); write(HINTS_KEY, JSON.stringify([...told]));
+    title.textContent = k.title; text.textContent = k.text(s.device); hint.hidden = false; shown = 14; ui.sfx('hover');
+  }, 58);
+  api.replayHints = () => { told.clear(); write(HINTS_KEY, '[]'); };
+
+  // ---------- ways in
+  function dock(nav) {
+    const settings = nav.lastElementChild;
+    for (const [id, label, key] of [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H']]) {
+      const b = h('button', { type: 'button', class: `ae-command${id === 'covenant' ? '' : ' ae-command--sub'}` }, h('span', null, label), h('kbd', null, key));
+      b.onclick = () => ui.toggleWindow(id); nav.insertBefore(b, settings);
+    }
+  }
+  api.mount = (hudEl) => { const nav = hudEl.querySelector('.ae-command-dock') ?? ui.root.querySelector('.ae-command-dock'); if (nav) dock(nav); hudEl.append(hint, give); };
+  return api;
+}

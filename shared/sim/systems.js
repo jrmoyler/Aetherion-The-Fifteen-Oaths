@@ -1,0 +1,40 @@
+// Open-world systems plugged into the authoritative simulation. Each module owns its own state,
+// messages, tick and save data, so index.js stays a dispatcher. See docs/upgrades/OPEN_WORLD.md.
+//
+// A system may export any of:
+//   id                         string: key in PlayerState (`you[id]`) and in the save file
+//   init(S, opts)              once, after the world is populated
+//   join(S, p, saved)          restore p[id] from saved?.[id]; must accept undefined and garbage
+//   leave(S, p)                the player left the world
+//   save(p)                    plain JSON for the save file
+//   sig(p) / view(p, S)        change signature and public state for the 'you' message
+//   world(S)                   merged into welcome.world
+//   messages                   {type: (S, p, msg) => void}
+//   tick(S, dt)
+//   kill(S, p, mob)            p was credited with mob
+//   cast(S, p, ability, slot, aim)   p released a technique
+//   deed(S, p, deed)           a consequential act (see S.deed)
+//   talk(S, p, npc, option)    first claim on an NPC; string | {text, options} | null
+//   options(S, p, npc)         extra dialogue options [{id, label}]
+//   choose(S, p, npc, option)  handle one of them; string reply, or null when it is not yours
+//   greet(S, p, npc)           opening line of ordinary dialogue, or null for the default
+//   price(S, p, npc)           multiplier on this NPC's asking price
+//   service(S, p, npc)         string refusal when this NPC will not serve the player, else null
+//   interact(S, p, id)         {t:'interact'} on anything that is not a shrine or NPC; true when handled
+//   respawnAt(S, p, shrineDistance)   {x, z} when the fallen player wakes somewhere nearer than the shrine
+//   command(S, p, cmd, rest)   offline-only chat command; true when handled
+import * as covenant from './covenant.js';
+import * as wilds from './wilds.js';
+import * as camp from './camp.js';
+import * as saga from './saga.js';
+
+export const SYSTEMS = [covenant, wilds, camp, saga];
+
+/** Call a hook on every system. */
+export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }
+/** First non-null, non-false answer wins. */
+export function first(hook, ...args) {
+  for (const s of SYSTEMS) { const r = s[hook]?.(...args); if (r) return r; }
+  return null;
+}
+export const messageHandler = (type) => { for (const s of SYSTEMS) if (s.messages && Object.hasOwn(s.messages, type)) return s.messages[type]; return null; };

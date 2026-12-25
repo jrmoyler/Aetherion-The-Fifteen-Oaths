@@ -100,7 +100,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     if(key.startsWith('cloth.')||oath||key.startsWith('foliage.'))mat.side=THREE.DoubleSide;
     cache.set(id,mat);return mat;
   }
-  const env={ctx,scene:group,collision:ctx.collision,lightBudget:32,qDensity:low?.55:.85,
+  const env={ctx,scene:group,collision:ctx.collision,lightBudget:32,qDensity:.85,coarse:low, // one town on every tier: the same houses, the same walls to bump into
     animMesh(S,name,x,y,z,ry,build,update){
       const pivot=new THREE.Group(),spin=new THREE.Group();
       pivot.position.set(x,y,z);pivot.rotation.y=ry; pivot.add(spin);S.city.add(pivot);
@@ -195,7 +195,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       }
       m.lastDistance = distance;
       m.city.visible = visible;
-      const detailed = visible && distance < (low ? 320 : 620);
+      const detailed = visible && distance < (low ? 420 : 620) + (m.detailed ? 24 : 0);
       if (m.detailed !== detailed && m.built) {
         m.detailed = detailed;
         for (const mesh of m.detail) mesh.visible = detailed;

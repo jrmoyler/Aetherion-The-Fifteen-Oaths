@@ -38,7 +38,7 @@
 #ui.is-touch .ae-story-objective__hint { font-size: 11px; }
 .ae-story-objective[hidden] { display: none !important; }
 .ae-journal { width: min(680px, 92vw); }
-.ae-journal__banner { height: clamp(110px, 24vh, 190px); margin: -18px -18px 14px; background: #10151f center 70% / cover no-repeat; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.ae-journal__banner { height: clamp(96px, 18vh, 140px); margin: -18px -18px 14px; background: #10151f center 70% / cover no-repeat; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
 .ae-journal__pips { display: flex; gap: 6px; margin-bottom: 12px; }
 .ae-journal__pips i { flex: 1; height: 5px; background: rgba(214, 200, 168, .18); }
 .ae-journal__pips .is-done { background: #a98a4e; } .ae-journal__pips .is-now { background: #f2cf86; }

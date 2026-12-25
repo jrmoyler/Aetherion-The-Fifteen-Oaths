@@ -8,10 +8,10 @@ let server,browser;
 try{
  server=await preview({root,preview:{host:'127.0.0.1',port:0}});
  browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];page.setDefaultTimeout(120000);
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
- await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?offline=1&q=low&bots=0&oath=oath-09&cls=ninja&name=PauseReview`);
+ await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?offline=1&q=low&bots=0&oath=oath-09&cls=ninja&name=PauseReview&cinematic=0&nointro=1`);
  await page.waitForFunction(()=>window.__aetherion?.ui?.state?.inGame,null,{timeout:120000});
  await page.getByRole('button',{name:'Menu Esc'}).click();
  await page.waitForFunction(()=>window.__aetherion.net.paused);

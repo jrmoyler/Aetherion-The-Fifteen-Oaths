@@ -13,9 +13,16 @@ const DUEL_OPS = ['challenge', 'accept', 'decline', 'forfeit'];
 const MASTERY_OPS = ['buy', 'get'];
 const TRADE_OPS = ['request', 'accept', 'decline', 'offer', 'lock', 'unlock', 'confirm', 'cancel'];
 
+const openWorld = (m) => str(m.op, 24) && optStr(m.id, 64) && optStr(m.kind, 48) && optStr(m.oath, 16) && optStr(m.option, 48)
+  && (m.x === undefined || num(m.x, 1e5)) && (m.z === undefined || num(m.z, 1e5)) && (m.ry === undefined || num(m.ry, 1e3))
+  && (m.n === undefined || (Number.isInteger(m.n) && m.n >= 0 && m.n <= 999))
+  && { t: m.t, op: m.op, id: m.id ?? undefined, kind: m.kind ?? undefined, oath: m.oath ?? undefined, option: m.option ?? undefined, x: m.x, z: m.z, ry: m.ry, n: m.n };
+
 const V = {
   hello: (m) => str(m.name ?? '', 40) && str(m.oath ?? '', 16) && str(m.cls ?? '', 16) && optStr(m.token, 80)
-    && { t: 'hello', name: m.name ?? '', oath: m.oath ?? '', cls: m.cls ?? '', token: m.token ?? undefined },
+    && optStr(m.world, 24) && (m.host === undefined || typeof m.host === 'boolean') && !(m.host && m.world)
+    && { t: 'hello', name: m.name ?? '', oath: m.oath ?? '', cls: m.cls ?? '', token: m.token ?? undefined, world: m.world ?? undefined, host: m.host ?? undefined },
+  peek: (m) => optStr(m.world, 24) && optStr(m.token, 80) && { t: 'peek', world: m.world ?? undefined, token: m.token ?? undefined },
   move: (m) => num(m.x, 1e5) && num(m.y, 1e5) && num(m.z, 1e5) && (m.ry === undefined || num(m.ry, 1e3)) && optStr(m.anim, 16) && (m.seq === undefined || num(m.seq, 2 ** 53))
     && { t: 'move', x: m.x, y: m.y, z: m.z, ry: m.ry, anim: m.anim, seq: m.seq },
   cast: (m) => Number.isInteger(m.slot) && m.slot >= 0 && m.slot <= 5 && optStr(m.target, 48)
@@ -41,6 +48,8 @@ const V = {
   interact: (m) => str(m.id, 64) && optStr(m.option, 32) && { t: 'interact', id: m.id, option: m.option ?? undefined },
   dialog: (m) => str(m.npc, 64) && str(m.option, 32) && { t: 'dialog', npc: m.npc, option: m.option },
   travel: (m) => str(m.shrine, 16) && { t: 'travel', shrine: m.shrine },
+  // open-world systems (docs/upgrades/OPEN_WORLD.md): one shape for all; values are re-validated in shared/sim
+  covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), saga: (m) => openWorld(m),
   respawn: () => ({ t: 'respawn' }),
   ping: (m) => num(m.c, 1e15) && { t: 'ping', c: m.c },
   equip: (m) => str(m.item, 48) && { t: 'equip', item: m.item },

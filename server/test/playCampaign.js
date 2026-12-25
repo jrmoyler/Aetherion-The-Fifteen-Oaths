@@ -11,8 +11,8 @@ import { validate } from '../lib/validate.js';
 
 const distance = (p, goal) => Math.hypot(p.x - goal.x, p.z - goal.z);
 
-export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoints = choice === 'relief' } = {}) {
-  const options = { campaign: true, seed: 15015, bots: 0, firstEventMs: 75000 };
+export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoints = choice === 'relief', mode = true } = {}) {
+  const options = { campaign: mode, seed: 15015, bots: 0, firstEventMs: 75000 };
   let sim = createSim(options);
   let S = sim._S;
   const id = 'c1';
@@ -85,7 +85,9 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
       if (item.kind === 'gear' && score(item) > score(p.equipment[item.slot])) send({ t: 'equip', item: item.id });
     }
     go(waypoint, 20);
-    const camp = S.storyEncounters.find(site => !site.resolved && distance(site, waypoint) < .1);
+    // A shared world stages this company's own copy as the hero approaches.
+    if (mode === 'shared') for (let i = 0; i < 6; i++) tick();
+    const camp = (mode === 'shared' ? S.staged : S.storyEncounters).find(site => !site.resolved && distance(site, waypoint) < .1);
     const limit = S.t + 90000;
     while (objective()?.id === step) {
       if (S.t > limit) assert.fail('Fight stalled at step ' + step + ' ' + JSON.stringify(camp.mobs.map(m => [m.state,m.hp,m.mhp,distance(m,p),p.hp])));
@@ -102,7 +104,8 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
       }
       tick();
     }
-    assert.equal(camp.resolved, true);
+    if (mode === 'shared') { for (let i = 0; i < 6; i++) tick(); assert.ok(!S.staged.includes(camp), 'the finished encounter is struck'); }
+    else assert.equal(camp.resolved, true);
   }
   for (let step = 1; step < CAMPAIGN_END; step++) {
     const q = objective();

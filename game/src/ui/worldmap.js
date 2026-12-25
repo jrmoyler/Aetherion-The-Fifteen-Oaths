@@ -33,6 +33,7 @@ export function createWorldMap(ui) {
       h('i', { style: { width: '10px', height: '10px', background: '#e8c870', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — attuned (travel)'),
       h('i', { style: { width: '10px', height: '10px', background: '#a09884', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — unknown'),
       h('i', { style: { width: '10px', height: '10px', background: 'radial-gradient(circle, #21170c 24%, #f7c777 28%)', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Story marker'),
+      h('i', { style: { width: '0', height: '0', borderLeft: '7px solid transparent', borderRight: '7px solid transparent', borderBottom: '12px solid #8a5a2c', margin: '0 2px' } }), h('span', null, 'Your camps'),
       h('i', { style: { width: '0', height: '0', borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderBottom: '12px solid #fff3d0', margin: '0 3px', filter: 'drop-shadow(0 0 1px #3a2c14) drop-shadow(0 0 1px #3a2c14)' } }), h('span', null, 'You')),
     h('p', { class: 'ae-note', style: { color: '#5a5446', margin: '4px 0 0' } }, 'Drag to pan · scroll or pinch to zoom · select an attuned shrine to travel.'));
   const close = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close map', html: ICONS.close });
@@ -70,7 +71,7 @@ export function createWorldMap(ui) {
 
   function resize() {
     const r = view.getBoundingClientRect();
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = Math.min(3, devicePixelRatio || 1);
     vw = Math.max(1, r.width); vh = Math.max(1, r.height);
     canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
     if (!fitted) { cam.s = Math.min(vw / 4300, vh / 3600); fitted = true; }
@@ -187,6 +188,15 @@ export function createWorldMap(ui) {
       g.restore();
       hits.push({ kind: 'shrine', s, x: sx, y: sy - md * 0.9, r: sz + 6, known });
     }
+    // your own camps, and the one you wake at
+    for (const c of gs.you?.camp?.camps ?? []) {
+      const [x, y] = toScreen(c.x, c.z);
+      g.save(); g.translate(x, y); g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(-9, 7); g.lineTo(0, -8); g.lineTo(9, 7); g.closePath(); g.fillStyle = c.mine ? '#2b2117' : '#3a3f45'; g.strokeStyle = '#1a1408'; g.lineWidth = 4; g.stroke(); g.fill();
+      g.strokeStyle = c.wake ? '#ffd58a' : c.mine ? '#e2b46b' : '#c4c8cc'; g.lineWidth = 1.8; g.stroke();
+      g.beginPath(); g.moveTo(-3, 7); g.lineTo(0, 1); g.lineTo(3, 7); g.closePath(); g.fillStyle = c.parts?.includes('fire') ? '#ff9d4a' : '#e2b46b'; g.fill(); g.restore();
+      hits.push({ kind: 'camp', c, x, y, r: 10 });
+    }
     // the story marker first, then the player: each steps aside for whatever is already drawn
     const icons = [...hits], labels = [...placed];
     const goal = trackedObjective(gs.quests);
@@ -297,6 +307,7 @@ export function createWorldMap(ui) {
   }
   function showTip(hit) {
     if (!hit) { tip.hidden = true; return; }
+    if (hit.kind === 'camp') { tip.innerHTML = `${hit.c.mine ? 'Your camp' : 'A friend’s camp'}<small>${hit.c.wake ? 'You wake here' : hit.c.parts?.includes('fire') ? 'The fire is laid' : 'Canvas and a bedroll'}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     const o = hit.s.oath;
     tip.innerHTML = hit.kind === 'shrine'
       ? `${esc(o.name)} Shrine<small>${hit.known ? 'Attuned — click to travel' : 'Not yet discovered'}</small>`
@@ -305,6 +316,7 @@ export function createWorldMap(ui) {
   }
 
   async function select(hit) {
+    if (hit.kind === 'camp') { cam.x = hit.c.x; cam.z = hit.c.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
     const o = hit.s.oath;
     if (hit.kind === 'shrine' && hit.known) travel(o);
     else if (hit.kind === 'shrine') ui.toast(`The ${o.name} shrine has not been attuned yet.`, 'warn');

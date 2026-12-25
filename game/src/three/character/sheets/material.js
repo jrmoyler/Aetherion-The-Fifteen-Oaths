@@ -275,6 +275,15 @@ const HAIR_LOBES = /* glsl */`
 #endif
 `;
 
+// White hair in full sun went past the light the bloom keeps for spells (cinematic-profile.js, bloomThreshold 1.9), and an
+// elder's whole head became a lamp on high and ultra. Highlights roll off just under it; the hair stays white.
+const HAIR_CEILING = /* glsl */`
+if (cmHairGloss > 0.) {
+  float lum = dot(outgoingLight, vec3(.2126, .7152, .0722));
+  if (lum > 1.2) outgoingLight *= (1.2 + .6 * (1. - exp((1.2 - lum) / .6))) / lum;
+}
+`;
+
 const OPTICS = /* glsl */`
   {
     float k = vSm.z; vec3 viewDir = normalize(vViewPosition);
@@ -349,11 +358,12 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${CLASS_LOBES}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FOLD_NORMAL}\nnormal = csBump(-vViewPosition, normal, csH * .0011);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${OPTICS}`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${HAIR_LOBES}\nreflectedLight.indirectDiffuse *= 1. - vCmAo * .55; reflectedLight.indirectSpecular *= 1. - vCmAo * .7;`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${HAIR_LOBES}\nreflectedLight.indirectDiffuse *= 1. - vCmAo * .55; reflectedLight.indirectSpecular *= 1. - vCmAo * .7;`)
+      .replace('#include <opaque_fragment>', `${HAIR_CEILING}\n#include <opaque_fragment>`);
   };
   // Bake the layer occlusion into the (cached, shared) costume geometry on its first draw.
   material.onBeforeRender = (renderer, scene, camera, geometry) => ensureOcclusion(geometry);
-  material.customProgramCacheKey = () => `sheet-costume-31|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
+  material.customProgramCacheKey = () => `sheet-costume-32|${quality === 'low' ? 'low' : tier.clearcoat ? 'cc' : 'sh'}`;
   return withRim(material);
 }
 

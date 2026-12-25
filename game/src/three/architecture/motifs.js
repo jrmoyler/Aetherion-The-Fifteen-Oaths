@@ -241,7 +241,7 @@ export function rockMass(S, mat, x, z, w, h, o = {}) {
       // Everything random is drawn by now, so the sculpting itself can wait: `cityGen` carves one rock per step.
       const { ox: fx, oy: fy, oz: fz, yaw } = S.F, id = Math.floor(ry * 1e5) + i;
       S.carving.push(() => {
-        const g = cragGeometry(envelope, id, S.qDensity < 0.7 ? 0.6 : 1), F = S.F; F.push(); Object.assign(F, { ox: fx, oy: fy, oz: fz, yaw, c: Math.cos(yaw), s: Math.sin(yaw) });
+        const g = cragGeometry(envelope, id, S.coarse ? 0.6 : 1), F = S.F; F.push(); Object.assign(F, { ox: fx, oy: fy, oz: fz, yaw, c: Math.cos(yaw), s: Math.sin(yaw) });
         S.b.emit(mat, g.P, g.N, new Array(g.P.length / 3 * 2).fill(0), g.I, bx, y - root, bz, 0, ry, 0); F.pop();
       });
     }

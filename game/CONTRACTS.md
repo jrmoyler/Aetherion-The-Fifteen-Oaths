@@ -2,7 +2,7 @@
 
 The shipped entry point now uses Three.js 0.180 (`game/src/main.js` and `game/src/three/`). The Babylon modules documented below remain as legacy authoring/development sources; they are not loaded by the shipped game. The shared simulation, input, networking, UI and combat bus contracts remain in use. Actor positions are THREE.Vector3, roots are THREE.Group, renderer is ctx.renderer, and camera is ctx.camera. Vector operations mutate: clone before deriving aims.
 
-# Aetherion MMO — module contracts
+# Aetherion: module contracts
 
 The client is plain ES modules (no TypeScript) built with Vite 6 and **Babylon.js 9.31**
 (`@babylonjs/core`, `@babylonjs/loaders`, `@babylonjs/materials`) plus **anime.js 4.5**
@@ -80,7 +80,10 @@ Gameplay cameras keep `minZ >= NEAR_PLANE` (0.3 m, `actors/camera.js` / `render.
 `init(ctx) → { mode:'online'|'offline', selfId, connect(character) → Promise<welcome>, send(msg), rtt, serverTime() }`.
 Emits on the bus: `net:welcome`, `net:snap`, `net:ev` (payload = GameEvent), `net:you`, `net:status`
 (`{mode, connected}`). Protocol in `shared/protocol.js`. Offline mode runs `shared/sim` in-browser
-(`net/localServer.js`) with identical messages, populated with AI adventurers so the world feels alive.
+(`net/localServer.js`) with identical messages.
+Shared worlds: before `connect`, `peek(code?, character?) → {ok, name, players, cap} | {ok:false, code, msg}` asks the server
+and `selectWorld({host:true} | {code} | null)` chooses (null = the open world). `net.world` / bus `net:world` =
+`{code, name, cap, players:[{id, name, oath, cls, lvl, away}]}`, null in the local story.
 
 ## vfx/ — Effect library (agent: combat-vfx)
 `init(ctx) → { play(effectId, {pos, dir, target, color, scale, duration, attachTo}) → handle, castEffect(ability, opts),

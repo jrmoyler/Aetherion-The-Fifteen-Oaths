@@ -4,21 +4,24 @@
 //                you, entities, welcome, status, disconnect() }
 // Bus events: net:welcome (welcome msg), net:snap ({time, timeOfDay, ents: full EntityState[], gone, changed}),
 //             net:ev (GameEvent), net:you (PlayerState), net:status ({mode, connected, reconnecting?, transport?}),
-//             net:error ({msg}).
+//             net:error ({msg, code?}), net:world ({code, name, cap, players} | null), net:story-fallback ({msg?}).
 //
 // Online: WebSocket to ?server=wss://host/ws or same-origin /ws (Vite dev proxies /ws to :8787), JSON frames
 // (a frame may carry an array of messages), reconnect with exponential backoff + token resume, ping/RTT and
-// server clock sync. Story runs locally in a Web Worker using the same simulation and protocol.
+// server clock sync. selectWorld({host:true}|{code}|null) picks the co-op world connect() enters and peek(code?)
+// asks whether it can be entered; `?world=CODE` does the same from a link. Story runs locally in a Web Worker using the same simulation and protocol.
 //
 // Snapshots on the wire are deltas (protocol.js "Snapshot deltas"); this module re-hydrates them so every
 // net:snap carries complete EntityState objects for all entities in the interest radius. Hydrated entity
 // objects are stable (mutated in place across snapshots) until the entity appears in `gone`.
-const PAUSED_MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery']);
+const PAUSED_MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery', 'covenant', 'wilds', 'camp', 'saga']);
 import { PROTOCOL_VERSION, TICK_HZ } from '@shared/protocol.js';
 import { createLocalServer } from './localServer.js';
 import { createSocialStore } from './social.js';
 
 const CONNECT_TIMEOUT_MS = 2500;
+const LAST_WORLD = 'aeth.world.last'; // {server, code} of the last hosted or joined world
+const NO_SERVER = 'No server can be reached from here. Your own story still plays without one.';
 const SOCIAL_EV = new Set(['invite', 'party', 'duel', 'pvp', 'warzone', 'honor', 'trade']);
 const PING_MS = 2000;
 const LS = {
@@ -32,7 +35,7 @@ export async function init(ctx) {
   let storyEpoch = 0, sentTicks = 0;
   const params = ctx.params ?? new URLSearchParams(globalThis.location?.search ?? '');
   const forceOffline = params.get('offline') === '1' || globalThis.location?.protocol === 'file:';
-  const forceOnline = !forceOffline && (params.has('server') || params.get('offline') === '0');
+  const forceOnline = !forceOffline && (params.has('server') || params.has('world') || params.get('offline') === '0');
 
   const state = {
     mode: forceOnline ? 'online' : 'offline',
@@ -46,6 +49,9 @@ export async function init(ctx) {
   let ws = null;
   let local = null;
   let token = null;
+  let destination = params.get('world') ? { code: params.get('world') } : null; // hosted world to enter; null = the open world
+  let world = null; // {code, name, cap, players} of the shared world we are in
+  let refused = '';
   let closedByUs = false;
   let reconnectTimer = null;
   let attempts = 0;
@@ -53,8 +59,10 @@ export async function init(ctx) {
   let welcomeWaiter = null;
 
   const localTokenKey = ch => `aeth.tok.offline.local.${ch.name}|${ch.oath}|${ch.cls}`;
-  const tokenKey = () => state.mode === 'offline' ? localTokenKey(character)
-    : `aeth.tok.online.${serverUrl()}.${character.name}|${character.oath}|${character.cls}`;
+  // A hero has one character per world. The open world keeps the key online play has always used.
+  const plainCode = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const worldTokenKey = (code, ch) => `aeth.tok.${code ? `world.${plainCode(code)}` : 'online'}.${serverUrl()}.${ch.name}|${ch.oath}|${ch.cls}`;
+  const tokenKey = () => state.mode === 'offline' ? localTokenKey(character) : destination?.host ? null : worldTokenKey(destination?.code, character);
 
   function status(extra = {}) {
     bus.emit('net:status', { mode: state.mode, connected: state.connected, transport: state.transport, ...extra });
@@ -106,6 +114,10 @@ export async function init(ctx) {
         if (state.mode === 'offline') { state.localTime = m.serverTime; state.localStamp = performance.now(); }
         if (frameDriven && state.mode === 'offline') storyEpoch = m.serverTime - ctx.clock.time * 1000;
         state.selfId = m.id; state.welcome = m; state.you = m.you; token = m.token;
+        world = state.mode === 'online' ? m.world?.room ?? null : null;
+        if (destination?.host && world?.code) destination = { code: world.code };
+        if (world?.code) LS.set(LAST_WORLD, JSON.stringify({ server: serverUrl(), code: world.code }));
+        refused = '';
         LS.set(tokenKey(), m.token);
         ents.clear();
         social.onWelcome(m);
@@ -114,6 +126,7 @@ export async function init(ctx) {
         state.connected = true;
         bus.emit('net:welcome', m);
         bus.emit('net:you', m.you);
+        bus.emit('net:world', world);
         status();
         if (welcomeWaiter) { welcomeWaiter.resolve(m); welcomeWaiter = null; }
         break;
@@ -124,7 +137,17 @@ export async function init(ctx) {
         syncClock(m.s, rtt);
         break;
       }
-      case 'error': console.warn('[net] server error:', m.msg); bus.emit('net:error', m); break;
+      case 'world': { const { t, ...room } = m; world = room; bus.emit('net:world', world); break; }
+      case 'error':
+        console.warn('[net] server error:', m.msg);
+        if (m.code && !state.connected) { // the hello was refused
+          if (!state.welcome) { storyInstead(m.msg); break; }
+          if (refused !== m.code) bus.emit('net:error', m);
+          refused = m.code;
+          ws?.close(); // keep trying: the place may free up
+          break;
+        }
+        bus.emit('net:error', m); break;
       case '__ready': break;
       default: break;
     }
@@ -151,8 +174,10 @@ export async function init(ctx) {
 
   function hello() {
     const msg = { t: 'hello', name: character.name, oath: character.oath, cls: character.cls, v: PROTOCOL_VERSION };
-    token = token ?? LS.get(tokenKey());
+    const key = tokenKey();
+    token = token ?? (key && LS.get(key));
     if (token) msg.token = token;
+    if (state.mode === 'online' && destination) { if (destination.host) msg.host = true; else msg.world = String(destination.code).slice(0, 24); }
     if (state.mode === 'offline') {
       const sp = params.get('spawn');
       if (sp) { const [x, z] = sp.split(',').map(Number); if (Number.isFinite(x) && Number.isFinite(z)) msg.spawn = { x, z }; }
@@ -220,7 +245,16 @@ export async function init(ctx) {
     return localPromise;
   }
 
+  /** The shared world is out of reach before we ever entered it: play the local story and say why. */
+  function storyInstead(msg) {
+    const sock = ws; ws = null;
+    try { sock?.close(); } catch { /* ignore */ }
+    startOffline().catch((e) => welcomeWaiter?.reject(e));
+    bus.emit('net:story-fallback', { msg });
+  }
+
   async function startOffline() {
+    destination = null; world = null;
     state.mode = 'offline';
     local = await warmOffline();
     state.transport = local.kind;
@@ -253,6 +287,37 @@ export async function init(ctx) {
       state.mode = forceOffline || mode !== 'online' ? 'offline' : 'online';
       if (state.mode === 'offline') warmOffline();
       status();
+    },
+    /** {code, name, cap, players:[{id, name, oath, cls, lvl, away}]} of the shared world, null in the local story. */
+    get world() { return world; },
+    get lastWorld() {
+      if (params.get('world')) return params.get('world').slice(0, 24);
+      try { const w = JSON.parse(LS.get(LAST_WORLD)); return w?.server === serverUrl() && typeof w.code === 'string' ? w.code : ''; } catch { return ''; }
+    },
+    /** Before connect(): {host:true} founds a world, {code} joins one, null means the open world. */
+    selectWorld(choice) { if (!character) destination = choice; },
+    /** Ask the server about a world (or, with no code, about hosting) -> {ok, name?, players?, cap?} | {ok:false, code, msg}. */
+    async peek(code, ch) {
+      if (forceOffline) return { ok: false, code: 'offline', msg: NO_SERVER };
+      let sock;
+      try {
+        sock = await openSocket(CONNECT_TIMEOUT_MS);
+        return await new Promise((resolve, reject) => {
+          const t = setTimeout(() => reject(new Error('no answer')), 4000);
+          const done = (fn, v) => { clearTimeout(t); fn(v); };
+          sock.onclose = sock.onerror = () => done(reject, new Error('closed'));
+          sock.onmessage = (ev) => {
+            let m; try { m = JSON.parse(ev.data); } catch { return; }
+            for (const x of Array.isArray(m) ? m : [m]) {
+              if (x?.t === 'peek') done(resolve, { ...x, ok: true });
+              else if (x?.t === 'error') done(resolve, { ok: false, code: x.code ?? 'error', msg: x.code ? x.msg : 'This server does not host co-op worlds.' });
+            }
+          };
+          const mine = code && ch && LS.get(worldTokenKey(code, ch));
+          sock.send(JSON.stringify({ t: 'peek', ...(code && { world: String(code).slice(0, 24) }), ...(mine && { token: mine }) }));
+        });
+      } catch { return { ok: false, code: 'offline', msg: NO_SERVER }; }
+      finally { if (sock) { sock.onclose = sock.onerror = sock.onmessage = null; try { sock.close(); } catch { /* ignore */ } } }
     },
     get selfId() { return state.selfId; },
     get rtt() { return state.rtt; },
@@ -304,15 +369,13 @@ export async function init(ctx) {
             t = setTimeout(() => {
               if (state.welcome || ws !== sock) return;
               if (performance.now() - due > 500) { arm(1500); return; } // page was busy: the welcome may be queued
-              closedByUs = true; try { sock.close(); } catch { /* ignore */ } closedByUs = false; ws = null;
-              startOffline().catch((e) => welcomeWaiter?.reject(e));
-              bus.emit('net:story-fallback');
+              storyInstead();
             }, ms);
           };
           arm(10000);
           welcome.finally(() => clearTimeout(t));
         } catch {
-          bus.emit('net:story-fallback');
+          bus.emit('net:story-fallback', {});
           await startOffline();
         }
       } else {

@@ -1,10 +1,19 @@
-// Physical drawing-buffer budgets. CSS and touch coordinates stay full size.
+// Physical pixel budgets. CSS and touch coordinates stay full size.
 // Cap *before* applying dynamic relief so even a 4K screen can scale down.
-const PIXELS = { low: 921600, medium: 1440000, high: 2560000, ultra: 4147200 };
+const PIXELS = { low: 921600, medium: 1843200, high: 3686400, ultra: 6220800 };
+const CEILING = { low: 1.5, medium: 1.75, high: 2, ultra: 2 };
+// The canvas itself: the scene is scaled up to this by the last pass (three/upscale.js), not by the browser.
+const CANVAS = { low: 2073600, medium: 4147200, high: 8294400, ultra: 8294400 };
+// Relief stops at 960 x 540, or at nine tenths of a CSS pixel on a small screen: below that faces and signs dissolve.
+export const LEGIBLE = 518400;
+const fit = (pixels, width, height) => Math.sqrt(pixels / Math.max(1, width * height));
 export function fieldPixelRatio(quality, width, height, dpr, scale) {
-  const ceiling = Math.min(dpr || 1, quality.name === 'low' ? 1.25 : 1.75);
-  const budget = Math.sqrt(PIXELS[quality.name] / Math.max(1, width * height));
-  return Math.min(ceiling * quality.renderScale, budget) * (scale / quality.renderScale);
+  const full = Math.min(Math.min(dpr || 1, CEILING[quality.name]) * quality.renderScale, fit(PIXELS[quality.name], width, height));
+  return Math.max(Math.min(full, .9, fit(LEGIBLE, width, height)), full * (scale / quality.renderScale));
+}
+/** Pixel ratio of the canvas. It does not move with dynamic relief. */
+export function canvasPixelRatio(quality, width, height, dpr) {
+  return Math.max(fieldPixelRatio(quality, width, height, dpr, quality.renderScale), Math.min(dpr || 1, fit(CANVAS[quality.name], width, height)));
 }
 
 // Ring buffer includes long stalls. Only foreground gameplay calls record().

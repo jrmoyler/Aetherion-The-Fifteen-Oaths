@@ -319,7 +319,7 @@ export function createHud(ui) {
       d = ((d + 540) % 360) - 180;
       if (Math.abs(d) > 75) { el.style.display = 'none'; continue; }
       el.style.display = '';
-      el.style.left = `calc(50% + ${(d * PPD).toFixed(1)}px)`;
+      el.style.left = `calc(50% + ${Math.round(d * PPD)}px)`;
       el.style.opacity = String(Math.max(0.35, 1 - dist / 2400));
     }
   }

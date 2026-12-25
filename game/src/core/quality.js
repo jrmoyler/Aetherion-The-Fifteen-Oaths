@@ -4,8 +4,8 @@
 //   shadowFilter  'medium' | 'high' PCF kernel; softShadows = contact-hardening (PCSS) on top
 //   anisotropy    texture anisotropic filtering level (clamped to the GPU cap)
 const TIERS = {
-  low: { name: 'low', renderScale: 0.6, shadows: false, shadowSize: 1024, cascades: 1, ssao: false, bloom: false, grass: 0.15, drawDistance: 650, particles: 0.35, water: 'simple', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 2 },
-  medium: { name: 'medium', renderScale: 0.8, shadows: true, shadowSize: 1024, cascades: 2, ssao: false, bloom: true, grass: 0.45, drawDistance: 1000, particles: 0.6, water: 'reflective', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 8 },
+  low: { name: 'low', renderScale: 0.8, shadows: false, shadowSize: 1024, cascades: 1, ssao: false, bloom: false, grass: 0.15, drawDistance: 650, particles: 0.35, water: 'simple', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 4 },
+  medium: { name: 'medium', renderScale: 0.9, shadows: true, shadowSize: 1024, cascades: 2, ssao: false, bloom: true, grass: 0.45, drawDistance: 1000, particles: 0.6, water: 'reflective', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 8 },
   high: { name: 'high', renderScale: 1, shadows: true, shadowSize: 2048, cascades: 3, ssao: true, bloom: true, grass: 0.8, drawDistance: 1500, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: false, anisotropy: 16 },
   ultra: { name: 'ultra', renderScale: 1, shadows: true, shadowSize: 4096, cascades: 4, ssao: true, bloom: true, grass: 1, drawDistance: 2200, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: true, anisotropy: 16 },
 };

@@ -1,6 +1,7 @@
 import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
 // nameplates, selection ring. API per game/CONTRACTS.md.
+import { ACTOR_CAPS, actorShown, fadeStep, poseInterval } from './actorVisibility.js';
 import { slingWeapon, arsenalWeaponOf } from './arsenal.js';
 import { wearArmor } from './arsenal-armor.js';
 import { addContactShadow } from './contactShadow.js';
@@ -20,7 +21,6 @@ import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { residentClass, dressDenizen } from './denizens.js';
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
-const CAPS = { low: { visible: 10, shadows: 0 }, medium: { visible: 24, shadows: 8 }, high: { visible: 70, shadows: 16 }, ultra: { visible: 110, shadows: 24 } };
 
 export async function initActors(ctx) {
   return createActors(ctx);
@@ -34,7 +34,7 @@ function createActors(ctx) {
   // Online play continues to follow elapsed time.
   const actionTime = () => (ctx.gameplayNow?.() ?? performance.now()) / 1000;
   scene.metadata = { ...(scene.metadata ?? {}), quality: ctx.quality?.name };
-  const caps = CAPS[ctx.quality?.name] ?? CAPS.high;
+  const caps = ACTOR_CAPS[ctx.quality?.name] ?? ACTOR_CAPS.high;
   const assets = new AssetLibrary(ctx);
   const factory = new BodyFactory(ctx);
   const orbit = new OrbitCamera(ctx);
@@ -190,6 +190,8 @@ function createActors(ctx) {
       nb.animator.lateral = previous?.lateral ?? 0;
       nb.animator.forward = previous?.forward ?? 1;
       nb.animator.channel = previous?.channel ?? false;
+      // The figure appears when it has a body, not when the server first named it: a slow load used to swallow the fade.
+      if (actor !== player && !actor.bodyUrl && actor.fadeDir > 0) actor.fade = 0;
       nb.setVisible(actor.visible);
       nb.setFade(actor === player ? 1 : actor.fade);
       shadowSet.delete(actor); removeShadows(old);
@@ -215,7 +217,7 @@ function createActors(ctx) {
     if (st.x != null) { a.root.position.set(st.x, st.y ?? heightAt(st.x, st.z), st.z); a.prevX = st.x; a.prevZ = st.z; }
     makeBody(a);
     a.plate = plates.create(a);
-    entities.set(a.id, a);
+    entities.set(a.id, a); sortT = 0;
     ctx.bus.emit('actor:spawn', { id: a.id, kind: a.kind, name: a.name, actor: a });
     return a;
   }
@@ -315,9 +317,11 @@ function createActors(ctx) {
         if (e.anim === 'dead' || (e.hp != null && e.hp <= 0)) setAlive(player, false); else if (e.hp > 0) setAlive(player, true);
         continue;
       }
+      if (e.k === 'o') continue; // world objects (nodes, camps, foundries) belong to three/openworld.js
       let a = entities.get(e.id);
       if (!a) a = spawn(e);
       a.lastSeen = now;
+      if (a.fadeDir < 0 && a.alive) a.fadeDir = 1; // back in view before it had faded out
       a.pushSample(t, e);
       if (e.name != null) a.name = e.name;
       if (e.lvl != null) a.level = e.lvl;
@@ -525,9 +529,10 @@ function createActors(ctx) {
   }
 
   // --------------------------------------------------------------- frame update
+  let lastUpdate = performance.now();
   function update(dt) {
     if (disposed) return;
-    const now = actionTime();
+    const now = actionTime(), clock = performance.now(), wall = (clock - lastUpdate) / 1000; lastUpdate = clock;
     const rt = now - INTERP_DELAY, animationNow = actionTime();
     if (controller) controller.update(dt);
     if (!ctx.cinematicActive) orbit.update(dt);
@@ -540,9 +545,10 @@ function createActors(ctx) {
       for (const a of list) a.dist = a.root.position.distanceTo(cam);
       list.sort((a, b) => a.dist - b.dist);
       list.forEach((a, i) => {
-        const vis = i < caps.visible && a.dist < factory.lodDist[1] * 1.05;
-        a.visible = vis;
-        a.body?.setVisible(vis);
+        const vis = actorShown(a, i, caps, factory.lodDist[1], a.id === ctx.combat?.target);
+        a.rank = i; a.shown = vis;
+        if (vis && !a.visible) { a.visible = true; a.fade = 0; a.body?.setFade(0); }
+        a.body?.setVisible(a.visible);
         const wantShadow = vis && i < caps.shadows && a.dist < 60;
         if (wantShadow && !shadowSet.has(a)) { addShadows(a.body); shadowSet.add(a); }
         else if (!wantShadow && shadowSet.has(a)) { removeShadows(a.body); shadowSet.delete(a); }
@@ -556,15 +562,16 @@ function createActors(ctx) {
       if (!a.alive) a.deadT += dt;
       if (a.castUntil && animationNow >= a.castUntil) { a.castUntil = 0; a.body?.animator && (a.body.animator.channel = false); a.playAnim('cast_release', { ability: ABILITY_BY_ID[a.castAbility] ?? undefined, ultimate: a.castSlot === 5, target: lookActor(a) }); }
       // fade in / out
-      if (a.fadeDir > 0 && a.fade < 1) { a.fade = Math.min(1, a.fade + dt * 2.5); a.body?.setFade(a.fade); }
-      else if (a.fadeDir < 0) {
-        a.fade -= dt * 2; a.body?.setFade(Math.max(0, a.fade));
-        if (a.fade <= 0) { pending.push(a); continue; }
+      const inward = a.fadeDir > 0 && a.shown !== false;
+      if (a.fade !== (inward ? 1 : 0) && (a.bodyUrl || !inward)) { a.fade = fadeStep(a.fade, inward, dt, wall); a.body?.setFade(a.fade); }
+      if (!inward && a.fade <= 0) {
+        if (a.fadeDir < 0) { pending.push(a); continue; }
+        if (a.visible) { a.visible = false; a.body?.setVisible(false); }
       }
       if (!a.visible || !a.body) { a.contactShadow.mesh.visible = false; continue; }
       // animation LOD
       const d = a.dist;
-      a.body.animator.interval = d < 22 ? 0 : d < 45 ? 1 / 30 : d < 80 ? 1 / 15 : 1 / 8;
+      a.body.animator.interval = poseInterval(d, a.rank ?? 0, caps);
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
       a.body.animator.update(dt * hs);

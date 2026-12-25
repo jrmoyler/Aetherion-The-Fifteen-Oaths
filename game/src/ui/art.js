@@ -1,11 +1,10 @@
 import { oathIndex, tileHTML } from './painted-icons.js';
-export const oathArt = () => (import.meta.env?.BASE_URL ?? '/') + 'ui/covenant-seals.webp';
+const base = import.meta.env?.BASE_URL ?? '/';
+export const oathArt = () => base + 'ui/covenant-seals.webp';
 export function artHTML(id, kind = 'portrait') {
-  if (kind === 'portrait') return tileHTML(oathIndex(id), 'Oath crest', oathArt(), 5, 3);
-  if (kind === 'ninja' || kind === 'sorcerer') {
-    const index = 2 * oathIndex(id) + Number(kind === 'sorcerer');
-    return tileHTML(index, kind, (import.meta.env?.BASE_URL ?? '/') + 'ui/hero-portraits.webp', 5, 6);
-  }
+  if (kind === 'portrait') return tileHTML(oathIndex(id), 'Oath crest', oathArt(), 5, 3, 256);
+  // The thirty finished heroes, photographed from their own models (tools/art/portraits.mjs).
+  if (kind === 'ninja' || kind === 'sorcerer') return tileHTML(2 * oathIndex(id) + Number(kind === 'sorcerer'), kind, base + 'ui/hero-portraits.webp', 5, 6, 256);
   const index = ({ weapon: 15, cast: 16, item: 23, armor: 18 })[kind] ?? oathIndex(id);
   return tileHTML(index, kind);
 }

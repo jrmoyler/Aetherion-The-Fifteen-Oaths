@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { cinematicProfile, CinematicGrade } from './cinematic-profile.js';
+import { Upscale } from './upscale.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { DistortionShader } from '../../../runtime/ability-matrix/packs/sandbox/src/postprocessing/DistortionShader.js';
 
@@ -50,7 +51,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   const profile = cinematicProfile(quality);
   const enabled = Boolean((quality.bloom || quality.fxaa || profile.ao) && renderer.extensions.has('EXT_color_buffer_float'));
   const clearColor = new Color(), distortionClear = new Color(.5, .5, 0);
-  let composer, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa;
+  let composer, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
+  const field = new Vector2(1, 1), surface = new Vector2(1, 1);
   if (enabled) {
     const target = new WebGLRenderTarget(1, 1, {
       type: HalfFloatType,
@@ -88,8 +90,14 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     output = new OutputPass();
     if (bloom) capBloomInput(bloom, BLOOM_INPUT_CEILING);
     if (output) keepHighlightHue(output);
+    upscale = new ShaderPass(Upscale); upscale.enabled = false;
+    // The renderer goes on believing in the size the scene is drawn at (points, soft particles and reflections read it);
+    // only this pass knows that the canvas is larger.
+    const stretch = upscale.render; upscale.render = function (gl, ...rest) {
+      const ratio = gl.getPixelRatio(); gl.setViewport(0, 0, surface.x / ratio, surface.y / ratio); stretch.call(this, gl, ...rest); gl.setViewport(0, 0, field.x / ratio, field.y / ratio);
+    };
     // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
-    for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa].filter(Boolean)) composer.addPass(pass);
+    for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa, upscale].filter(Boolean)) composer.addPass(pass);
   }
   function auxiliary(target, layer, override, color, alpha) {
     const background = scene.background, material = scene.overrideMaterial;
@@ -113,7 +121,9 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     grade: grade?.uniforms ?? null,
     features: { hdr: enabled, ambientOcclusion: Boolean(ao), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) },
     /** The live passes, for QA and settings (null without the HDR chain). */
-    passes: composer ? { ao, distortion: distortionPass, bloom, output, grade, fxaa } : null,
+    passes: composer ? { ao, distortion: distortionPass, bloom, output, grade, fxaa, upscale } : null,
+    /** Pixels the scene is drawn at, whatever the canvas measures. */
+    field,
     render(dt, passes = {}) {
       if (passes.depth) {
         auxiliary(depthTarget, 0, depthMaterial, 0xffffff, 1);
@@ -125,8 +135,16 @@ export function createPostprocessing(renderer, scene, camera, quality) {
         composer.render(dt);
       } else renderer.render(scene, camera);
     },
-    resize(width, height, pixelRatio) {
-      composer?.setSize(Math.max(1, Math.floor(width * pixelRatio)), Math.max(1, Math.floor(height * pixelRatio)));
+    /** `canvasRatio`: a finer pixel ratio for the canvas, reached by the upscaling pass. Needs the HDR chain. */
+    resize(width, height, pixelRatio, canvasRatio = pixelRatio) {
+      field.set(Math.max(1, Math.floor(width * pixelRatio)), Math.max(1, Math.floor(height * pixelRatio)));
+      const scaled = Boolean(upscale) && canvasRatio > pixelRatio * 1.03;
+      surface.copy(field); if (scaled) surface.set(Math.floor(width * canvasRatio), Math.floor(height * canvasRatio));
+      if (upscale) {
+        upscale.enabled = scaled; const canvas = renderer.domElement;
+        if (canvas && (canvas.width !== surface.x || canvas.height !== surface.y)) { canvas.width = surface.x; canvas.height = surface.y; }
+      }
+      composer?.setSize(field.x, field.y);
       ao?.setSize(Math.max(2, Math.round(width * pixelRatio * profile.aoScale)), Math.max(2, Math.round(height * pixelRatio * profile.aoScale)));
       fxaa?.uniforms.resolution.value.set(1 / Math.max(1, width * pixelRatio), 1 / Math.max(1, height * pixelRatio));
       const w = Math.max(2, Math.floor(width * pixelRatio / 2));
@@ -135,7 +153,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     },
     dispose() {
       depthTarget.dispose(); depthMaterial.dispose(); distortionTarget?.dispose();
-      ao?.dispose(); grade?.dispose(); fxaa?.dispose(); scenePass?.dispose(); distortionPass?.dispose(); bloom?.dispose(); output?.dispose(); composer?.dispose();
+      ao?.dispose(); grade?.dispose(); fxaa?.dispose(); upscale?.dispose(); scenePass?.dispose(); distortionPass?.dispose(); bloom?.dispose(); output?.dispose(); composer?.dispose();
     },
   };
 }

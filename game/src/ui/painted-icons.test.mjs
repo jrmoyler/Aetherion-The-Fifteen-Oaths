@@ -1,42 +1,58 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 registerHooks({ resolve(specifier, context, nextResolve) { if (specifier.startsWith('@shared/')) return nextResolve(new URL(`../../../shared/${specifier.slice(8)}`, import.meta.url).href, context); return nextResolve(specifier, context); } });
 const { ABILITIES_BY_OATH } = await import('../../../shared/abilities.js');
-const { TECHNIQUE_CELLS } = await import('./technique-tiles.js');
-const { ABILITY_TILES, abilityIcon, equipmentTile } = await import('./painted-icons.js');
-test('all 607 techniques have distinct atlas cells', () => {
-  const sigils = new Set(); const added = new Set(); const cells = new Set(); const techniques = new Set();
+const { WORLD_CELLS, WORLD_ROWS } = await import('./world-cells.js');
+const { ABILITY_SHEETS } = await import('./ability-cells.js');
+const { ABILITY_TILES, abilityIcon, equipmentTile, worldTileHTML } = await import('./painted-icons.js');
+const position = (html) => html.match(/background-position:([^"]+)/)[1];
+const webpSize = (url) => { // VP8X, VP8L or VP8: enough of the header to read the canvas size
+  const b = readFileSync(url), kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (kind === 'VP8L') { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+};
+test('all 607 techniques have a painted cell of their own at 256 px', () => {
+  let count = 0;
   for (const [oath, abilities] of Object.entries(ABILITIES_BY_OATH)) {
+    const seen = new Set();
     for (const a of abilities) {
-      const tile = ABILITY_TILES[a.id], html = abilityIcon(a);
+      const html = abilityIcon(a), tile = ABILITY_TILES[a.id];
       assert.ok(!html.includes('<svg'), 'no inline svg in the HUD');
-      if (html.includes('matrix-sigils.webp')) {
-        assert.ok(a.sigil >= 0 && a.sigil < 184 && !sigils.has(a.sigil), a.id);
-        sigils.add(a.sigil);
-        continue;
-      }
-      if (/shot-atlas|elemental-atelier/.test(html)) {
-        const key=html.match(/background-image:.*?background-position:[^;]+/)[0];
-        assert.ok(!added.has(key),a.id);
-        added.add(key);
-        continue;
-      }
-      if (!tile) { const n = TECHNIQUE_CELLS[a.id];
-        assert.ok(Number.isInteger(n) && n >= 0 && n < 132 && !techniques.has(n), a.id);
-        assert.ok(html.includes('technique-atlas.webp'), a.id); techniques.add(n); continue; }
-      assert.equal(tile.row, Number(oath.slice(-2)) - 1);
-      assert.ok(tile.col >= 0 && tile.col < 10);
-      const key = `${tile.row}:${tile.col}`; assert.ok(!cells.has(key)); cells.add(key);
-      assert.ok(html.includes('ability-atlas.webp'));
+      assert.equal(tile?.oath, oath, `${a.id} is painted`);
+      assert.ok(html.includes(`assets/icons/${oath}.webp`), a.id);
+      assert.ok(!seen.has(position(html)), a.id); seen.add(position(html)); count++;
     }
+    const [w, h] = webpSize(new URL(`../../public/assets/icons/${oath}.webp`, import.meta.url));
+    assert.deepEqual([w, h], [8 * 264, Math.ceil(ABILITY_SHEETS[oath].length / 8) * 264]);
   }
-  assert.equal(sigils.size, 184); assert.equal(added.size,144); assert.equal(cells.size,150); assert.equal(techniques.size,129);
-  for (const filename of ['matrix-sigils.webp','shot-atlas.webp','../assets/ability-source/elemental-atelier.webp','ability-atlas.webp','equipment-atlas.webp','technique-atlas.webp','covenant-seals.webp','covenant-standards.webp','realm-vistas.webp']) assert.ok(existsSync(new URL(`../../public/ui/${filename}`, import.meta.url)));
+  assert.equal(count, 607);
+});
+test('every interface sheet has the grid its tiles are cut from', () => {
+  const sheet = (name) => webpSize(new URL(`../../public/ui/${name}.webp`, import.meta.url));
+  assert.deepEqual(sheet('equipment-atlas'), [5 * 200, 8 * 200]);
+  assert.deepEqual(sheet('covenant-seals'), [5 * 264, 3 * 264]);
+  assert.deepEqual(sheet('hero-portraits'), [5 * 264, 6 * 264]);
+  assert.deepEqual(sheet('field-controls'), [9 * 144, 144]);
+  assert.deepEqual(sheet('world-tiles'), [10 * 200, WORLD_ROWS * 200]);
+  assert.ok(existsSync(new URL('../../public/ui/covenant-standards.webp', import.meta.url)));
+});
+test('world tiles resolve ids, synonyms and unknowns', () => {
+  const at = (...a) => position(worldTileHTML(...a));
+  for (const [kind, cells] of Object.entries(WORLD_CELLS)) assert.equal(new Set(Object.keys(cells).map((id) => at(kind, id))).size, Object.keys(cells).length);
+  assert.equal(at('material', 'wood'), at('material', 'timber'));
+  assert.equal(at('structure', 'campfire'), at('station', 'fire'));
+  assert.notEqual(at('material', 'raw-3'), at('material', 'res-3'));
+  assert.equal(at('material', 'no-such-thing'), at('material', 'parcel'));
+  assert.equal(at('rank', 'toString'), at('rank', 'initiate'));
+  assert.match(worldTileHTML('verb', 'hunt', 40), /width:40px;height:40px/);
+  assert.ok(!worldTileHTML('material', '"><b>').includes('<b>'));
 });
 test('equipment art distinguishes consumables and common armor/weapon categories', () => {
   assert.notEqual(equipmentTile('Health potion'),equipmentTile('Mana potion'));
+  assert.equal(equipmentTile('Restorative Draught', 'consumable'), equipmentTile('Health potion'));
   assert.notEqual(equipmentTile('Iron boots'),equipmentTile('Iron helm'));
   assert.notEqual(equipmentTile('Staff'),equipmentTile('Sword'));
   assert.ok(!abilityIcon({id:'basic/ninja',name:'Strike'}).includes('<svg'));

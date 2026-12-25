@@ -7,5 +7,6 @@ export function emblemImage(id) { if (!cache.has(id)) { const img = new Image();
 export function emblemRect(id, img) {
   const index = Math.max(0, Math.min(14, (Number(String(id).split('-')[1]) || 9) - 1));
   const w = img.naturalWidth / 5, h = img.naturalHeight / 3;
-  return [index % 5 * w, Math.floor(index / 5) * h, w, h];
+  const x = w / 66, y = h / 66; // the cell's own 4 px margin in 264
+  return [index % 5 * w + x, Math.floor(index / 5) * h + y, w - 2 * x, h - 2 * y];
 }

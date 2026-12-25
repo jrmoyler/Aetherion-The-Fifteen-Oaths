@@ -10,8 +10,8 @@
 //
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
-import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, regionAt } from '../oaths.js';
-import { abilityForSlot, restoreLoadout } from './loadout.js';
+import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
+import { selectLoadout, restoreLoadout } from './loadout.js';
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
@@ -27,13 +27,15 @@ import { createMob, thinkMob, engage, spawnPet } from './mobs.js';
 import { chainStep, addQuest, questView, restoreCampaignQuest, onKill, onTalk, onDiscover, onShrineInteract, makeBounty } from './quests.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
+import { openingMob, tickEncounters } from './encounters.js';
 import { initEvents, tickEvents, startEvent, activeEvents } from './events.js';
 import {
   initSocial, initPlayerSocial, handleSocial, socialChat, tickSocial, resyncSocial, onDisconnect, removeSocial, updatePvpZone,
-  rewardRecipients, onPvpKill, duelDefeat, isPvp, PARTY_MAX, TRADE_MAX_ITEMS, TRADE_RANGE, DUEL_RING, PVP_DAMAGE_MUL, PVP_TOGGLE_CD_MS,
+  inScope, restoreParty, partyBonds, rewardRecipients, onPvpKill, duelDefeat, isPvp, PARTY_MAX, TRADE_MAX_ITEMS, TRADE_RANGE, DUEL_RING, PVP_DAMAGE_MUL, PVP_TOGGLE_CD_MS,
 } from './social.js';
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
+import { SYSTEMS, each, first, messageHandler } from './systems.js';
 import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
 
 const DAY_SECONDS = 2400; // one in-game day = 40 real minutes
@@ -102,11 +104,14 @@ class Sim {
     if (this.storyEncounters.length) {
       this.camps = this.camps.filter((camp) => !this.storyEncounters.some((site) => Math.hypot(camp.x - site.x, camp.z - site.z) < 48));
     }
+    this.sharedStory = opts.campaign === 'shared'; // co-op: encounters are staged per company (encounters.js)
+    this.staged = [];
     this.lairs = buildLairs(this.seed);
     this.populate();
     initEvents(this, opts);
     initSocial(this);
     initRifts(this, opts);
+    each('init', this, opts);
     this.botInvited = (b, inv) => botInvited(this, b, inv);
     this.botTrade = (b, tr, state) => botTrade(this, b, tr, state);
     this.botWhispered = (b, from, text) => botWhispered(this, b, from, text);
@@ -154,27 +159,17 @@ class Sim {
       const m = createMob(this, l.boss, l.x, l.z, l.level, { fields: { lair: l } });
       l.mob = m;
     }
-    for (const site of this.storyEncounters) {
-      const champion = site.storyEncounter === 'breach';
-      site.mobs = site.members.map((defId, storyMember) => {
-        const offset = champion ? 0 : (storyMember * 2 - 1) * 4;
-        const extra = { hpMul: champion ? .35 : .56, fields: { camp: site, storyMember, respawnMs: champion ? 32000 : 24000 } };
-        if (champion) {
-          extra.name = 'Fracture-Touched Sentinel';
-          extra.fields.armor = 5;
-        }
-        return createMob(this, defId, site.x + site.direction.x * offset, site.z + site.direction.z * offset, site.level, extra);
-      });
-    }
+    for (const site of this.storyEncounters) site.mobs = this.sharedStory ? [] : site.members.map((_, i) => openingMob(this, site, i));
   }
 
   // ---------- messaging ----------
-  ev(e, x, z, global = false) { this.evq.push({ e, x, z, global }); }
+  ev(e, x, z, global = false) { this.evq.push({ e, x, z, global, scope: this.sharedStory ? this.scopeOf(e) : null }); }
+  scopeOf(e) { for (const id of [e.src, e.dst, e.id]) { const s = id && this.ents.get(id)?.scope; if (s) return s; } return null; }
   evTo(p, e) { if (!p.bot) this.out.push({ to: p.id, msg: { t: 'ev', e } }); }
   send(p, msg) { if (!p.bot) this.out.push({ to: p.id, msg }); }
-  system(text, x, z, r) {
+  system(text, x, z, r, scope = null) {
     if (x == null) this.ev({ type: 'system', text }, 0, 0, true);
-    else this.pgrid.forEachNear(x, z, r ?? INTEREST_RADIUS, (p) => this.evTo(p, { type: 'system', text }));
+    else this.pgrid.forEachNear(x, z, r ?? INTEREST_RADIUS, (p) => { if (!scope || inScope(scope, p)) this.evTo(p, { type: 'system', text }); });
   }
   sysTo(p, text) { this.evTo(p, { type: 'system', text }); }
 
@@ -184,7 +179,7 @@ class Sim {
       const msg = { t: 'ev', e: it.e };
       if (it.global) { out.push({ to: '*', msg }); continue; }
       this.pgrid.forEachNear(it.x, it.z, INTEREST_RADIUS, (p) => {
-        if (p.bot) return;
+        if (p.bot || (it.scope && !inScope(it.scope, p))) return;
         const dx = p.x - it.x, dz = p.z - it.z;
         if (dx * dx + dz * dz <= R2) out.push({ to: p.id, msg });
       });
@@ -247,6 +242,7 @@ class Sim {
     if (this.allowSpawn && hello.spawn && isNum(hello.spawn.x) && isNum(hello.spawn.z) && Math.abs(hello.spawn.x) < WORLD_HALF && Math.abs(hello.spawn.z) < WORLD_HALF) {
       p.x = hello.spawn.x; p.z = hello.spawn.z; p.y = this.groundY(p.x, p.z);
     }
+    if (!p.bot) each('join', this, p, saved);
     computeStats(p);
     p.hp = saved?.hp > 0 ? Math.min(saved.hp, p.mhp) : p.mhp;
     p.mp = saved?.mp > 0 ? Math.min(saved.mp, p.mmp) : p.mmp;
@@ -262,6 +258,7 @@ class Sim {
         if (st && !p.quests.has(st.id)) p.quests.set(st.id, { ...st, progress: 0, done: false });
       }
       if (this.botTarget > 0) this.nextBotCheck = 0;
+      restoreParty(this, p);
       this.persist(p);
     }
     return this.welcome(p);
@@ -284,6 +281,7 @@ class Sim {
         storySites: this.storyEncounters.map(({ storyEncounter, x, z }) => ({ kind: storyEncounter, x: q2(x), z: q2(z) })),
         warZones: WAR_ZONES,
         rifts: listRifts(this),
+        ...Object.assign({}, ...SYSTEMS.map((s) => s.world?.(this))),
         social: { partyMax: PARTY_MAX, tradeMaxItems: TRADE_MAX_ITEMS, tradeRange: TRADE_RANGE, duelRing: DUEL_RING, pvpDamageMul: PVP_DAMAGE_MUL, pvpToggleCdMs: PVP_TOGGLE_CD_MS, safeRadius: SAFE_RADIUS },
       },
     };
@@ -311,6 +309,11 @@ class Sim {
     if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
     const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}`;
     if (!partial || p.sentMastery !== mSig) { y.mastery = masteryView(p.mastery); y.riftClears = p.riftClears; p.sentMastery = mSig; }
+    if (!p.bot) for (const s of SYSTEMS) {
+      if (!s.view) continue;
+      const sig = s.sig?.(p) ?? null, sent = (p.sentSystems ??= {});
+      if (!partial || sig === null || sent[s.id] !== sig) { y[s.id] = s.view(p, this); sent[s.id] = sig; }
+    }
     if (partial) y.partial = true;
     return y;
   }
@@ -352,6 +355,7 @@ class Sim {
       quests: [...p.quests.values()], discovered: [...p.discovered], chainStep: p.chainStep, bountiesDone: p.bountiesDone ?? 0, honor: p.honor ?? 0, pvpKills: p.pvpKills ?? 0,
       ...(p.campaignStep != null && { campaignStep: p.campaignStep }),
       ...(p.wardDecision && { wardDecision: p.wardDecision }),
+      ...Object.fromEntries(SYSTEMS.filter((s) => s.save && p[s.id] !== undefined).map((s) => [s.id, s.save(p)])),
       pos: p.alive ? { x: q2(p.x), y: q2(p.y), z: q2(p.z) } : null, savedAt: this.serverTime(),
     };
   }
@@ -367,6 +371,7 @@ class Sim {
     if (!p) return null;
     removeSocial(this, p);
     riftPlayerLeft(this, p);
+    if (!p.bot) each('leave', this, p);
     const data = p.bot ? null : this.serialize(p);
     this.persist(p);
     for (const pet of p.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
@@ -422,7 +427,11 @@ class Sim {
       case 'mastery': return this.onMastery(p, msg);
       case 'hello': return;
       case 'ping': this.send(p, { t: 'pong', c: isNum(msg.c) ? msg.c : 0, s: this.serverTime() }); return;
-      default: this.send(p, { t: 'error', msg: `unknown message type` });
+      default: {
+        const run = p.bot ? null : messageHandler(msg.t);
+        if (run) return run(this, p, msg);
+        this.send(p, { t: 'error', msg: `unknown message type` });
+      }
     }
   }
 
@@ -539,13 +548,25 @@ class Sim {
     const ids = msg.ids ?? p.hotbar.slice(1).map((a, i) => i + 1 === msg.slot ? msg.ability : a.id);
     if ((!msg.ids && (!Number.isInteger(msg.slot) || msg.slot < 1 || msg.slot > 5)) ||
         !Array.isArray(ids) || ids.length !== 5 || new Set(ids).size !== 5) return reject('Choose five unique abilities belonging to your Oath.');
-    const selected = ids.map((id, i) => abilityForSlot(p.oath, p.cls, i + 1, id));
-    if (selected.some((a) => !a)) return reject('Choose five unique abilities belonging to your Oath.');
+    const { selected, error } = selectLoadout(p, ids);
+    if (error) return reject(error);
     p.hotbar = [p.hotbar[0], ...selected];
     p.youDirty = true; p.saveDirty = true;
     this.send(p, { t: 'you', you: this.youState(p) });
     this.persist(p);
   }
+
+  /**
+   * Record a consequential act. deed = {kind, oath, x, z, weight?, detail?}; `oath` is the realm affected.
+   * Systems decide what it means (standing, story, prices). Kinds are listed in docs/upgrades/OPEN_WORLD.md.
+   */
+  deed(p, deed) {
+    if (!p || p.bot || p.k !== 'p') return;
+    each('deed', this, p, { x: p.x, z: p.z, weight: 1, ...deed, oath: deed.oath ?? this.regionOf(deed.x ?? p.x, deed.z ?? p.z) });
+  }
+
+  /** Resend an entity in full to everyone who already knows it (after changing e.pub). */
+  republish(e) { for (const st of e._ph ?? []) if (st) st.ver++; for (const p of this.players.values()) p.known?.delete(e); }
 
   castFor(p, msg) {
     const slot = msg.slot | 0;
@@ -584,6 +605,7 @@ class Sim {
       this.ev({ type: 'cast', src: p.id, ability: ab.id, slot, aim: aim ?? { x: p.x + Math.sin(p.ry) * 5, y: p.y, z: p.z + Math.cos(p.ry) * 5 }, dir: dir ?? { x: Math.sin(p.ry), z: Math.cos(p.ry) }, target: target?.id ?? null, castTime: q2(castTime), element: ab.element ?? null, shape: ab.shape, radius: ab.radius ?? null }, p.x, p.z);
     } else {
       const r = resolveAbility(this, p, ab, slot, aim, dir, target);
+      if (!p.bot) each('cast', this, p, ab, slot, r.aim);
       p.anim = 'attack';
       this.ev({ type: 'cast', src: p.id, ability: ab.id, slot, aim: { x: q2(r.aim.x), y: q2(r.aim.y), z: q2(r.aim.z) }, dir: { x: q2(r.dir.x), z: q2(r.dir.z) }, target: target?.id ?? null, castTime: 0, element: ab.element ?? null, shape: ab.shape, radius: ab.radius ?? null, speed: ab.speed ?? (ab.shape === 'projectile' ? 34 : null) }, p.x, p.z);
     }
@@ -594,6 +616,7 @@ class Sim {
     const c = p.casting; p.casting = null;
     const target = c.target ? this.ents.get(c.target) : null;
     const r = resolveAbility(this, p, c.ab, c.slot, c.aim, c.dir, target && target.alive ? target : null);
+    if (!p.bot) each('cast', this, p, c.ab, c.slot, r.aim);
     p.anim = 'attack';
     // release event (castTime 0) so clients can fire the effect
     this.ev({ type: 'cast', src: p.id, ability: c.ab.id, slot: c.slot, aim: { x: q2(r.aim.x), y: q2(r.aim.y), z: q2(r.aim.z) }, dir: { x: q2(r.dir.x), z: q2(r.dir.z) }, target: c.target, castTime: 0, release: true, element: c.ab.element ?? null, shape: c.ab.shape, radius: c.ab.radius ?? null, speed: c.ab.speed ?? null }, p.x, p.z);
@@ -626,7 +649,7 @@ class Sim {
     const [cmd] = text.slice(1).split(' ');
     if (cmd === 'who') {
       const humans = [...this.players.values()].filter((q) => !q.bot).length;
-      this.sysTo(p, `${humans} Oathbound online, ${this.players.size - humans} adventurers abroad.`);
+      this.sysTo(p, `${humans} Oathbound in this world, ${this.players.size - humans} wanderers on the roads.`);
     } else if (cmd === 'where') {
       const o = OATH_BY_ID[this.regionOf(p.x, p.z)];
       const s = this.sanctuaries[o.index - 1];
@@ -653,7 +676,8 @@ class Sim {
       }
       if (needs && !rest) return this.sysTo(p, `Usage: /${cmd} <name>`);
       return handleSocial(this, p, { t: kind, op, target: rest || undefined });
-    } else this.sysTo(p, 'Commands: /who /where /stuck /events /invite /leave /kick /lead /disband /duel /forfeit /trade /pvp /p /w');
+    } else if (this.allowSpawn && first('command', this, p, cmd, text.slice(cmd.length + 2).trim())) return;
+    else this.sysTo(p, 'Commands: /who /where /stuck /events /invite /leave /kick /lead /disband /duel /forfeit /trade /pvp /p /w');
   }
 
   nearNpc(p, id) {
@@ -676,13 +700,14 @@ class Sim {
       }
       return;
     }
+    if (first('interact', this, p, id)) return;
     const n = this.nearNpc(p, id);
     if (!n) return this.sysTo(p, 'Too far away.');
     if (!this.storyDialog(p, n)) this.dialog(p, n, null);
   }
 
   storyDialog(p, n, option) {
-    const response = onTalk(this, p, n, option);
+    const response = onTalk(this, p, n, option) ?? first('talk', this, p, n, option);
     if (!response) return false;
     const content = typeof response === 'string' ? { text: response, options: [{ id: 'bye', label: 'Continue' }] } : response;
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, ...content });
@@ -691,12 +716,12 @@ class Sim {
 
   dialog(p, n, result) {
     const o = OATH_BY_ID[n.oath];
-    let text = result ?? NPC_TEXT[n.role](o, n.name, CLASSES[p.cls].label.toLowerCase());
+    let text = result ?? first('greet', this, p, n) ?? NPC_TEXT[n.role](o, n.name, CLASSES[p.cls].label.toLowerCase());
     const options = [];
     switch (n.role) {
       case 'oathkeeper': options.push({ id: 'lore', label: 'Tell me of the Oath' }); break;
       case 'quartermaster':
-        options.push({ id: 'buy-potion', label: `Buy ${CONSUMABLES.potion.name} (${CONSUMABLES.potion.price}g)` }, { id: 'buy-ether', label: `Buy ${CONSUMABLES.ether.name} (${CONSUMABLES.ether.price}g)` }, { id: 'sell', label: 'Sell unequipped common gear & materials' });
+        options.push({ id: 'buy-potion', label: `Buy ${CONSUMABLES.potion.name} (${this.price(p, n, CONSUMABLES.potion.price)}g)` }, { id: 'buy-ether', label: `Buy ${CONSUMABLES.ether.name} (${this.price(p, n, CONSUMABLES.ether.price)}g)` }, { id: 'sell', label: 'Sell unequipped common gear & materials' });
         if (!result) text += ` You carry ${p.gold} gold.`;
         break;
       case 'trainer': options.push({ id: 'rest', label: 'Rest and recover' }, { id: 'abilities', label: 'Review my abilities' }); break;
@@ -709,14 +734,20 @@ class Sim {
       case 'chronicler': options.push({ id: 'where', label: 'Where should I hunt?' }, { id: 'events', label: 'What stirs in the world?' }); break;
       case 'artisan': {
         const w = p.equipment.weapon;
-        if (w) options.push({ id: 'temper', label: `Temper ${w.name} (${this.temperCost(w)}g)` });
+        if (w) options.push({ id: 'temper', label: `Temper ${w.name} (${this.price(p, n, this.temperCost(w))}g)` });
         options.push({ id: 'salvage', label: 'Trade materials for coin' });
         break;
       }
     }
+    const refusal = first('service', this, p, n);
+    if (refusal) { if (!result) text = refusal; options.length = 0; }
+    for (const s of SYSTEMS) options.push(...(s.options?.(this, p, n) ?? []));
     options.push({ id: 'bye', label: 'Farewell' });
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, text, options });
   }
+
+  /** Asking price at an NPC: systems may scale it (standing, clan rank). */
+  price(p, n, base) { return Math.max(1, Math.round(SYSTEMS.reduce((v, s) => v * (s.price?.(this, p, n) ?? 1), base))); }
 
   temperCost(w) { return 20 + w.lvl * 12; }
 
@@ -730,14 +761,19 @@ class Sim {
     }
     const o = OATH_BY_ID[n.oath];
     let r = null;
+    if (opt !== 'bye') {
+      r = first('choose', this, p, n, opt);
+      if (r) { p.youDirty = true; p.saveDirty = true; if (typeof r === 'string') this.dialog(p, n, r); return; }
+      if (first('service', this, p, n)) return this.dialog(p, n, null);
+    }
     switch (opt) {
       case 'bye': return;
       case 'lore': r = `"${o.name} keeps the ${o.elementLabel.toLowerCase()} covenant. ${o.architecture}. We build with ${o.materials.join(', ')} - and we answer for what we build."`; break;
       case 'buy-potion': case 'buy-ether': {
         if (n.role !== 'quartermaster') return;
-        const key = opt.slice(4); const c = CONSUMABLES[key];
-        if (p.gold < c.price) r = '"Come back with more coin."';
-        else if (this.giveItem(p, makeConsumable(this.rng, key, 1))) { p.gold -= c.price; r = `"One ${c.name}. Stay alive out there."`; }
+        const key = opt.slice(4); const c = CONSUMABLES[key], cost = this.price(p, n, c.price);
+        if (p.gold < cost) r = '"Come back with more coin."';
+        else if (this.giveItem(p, makeConsumable(this.rng, key, 1))) { p.gold -= cost; r = `"One ${c.name}. Stay alive out there."`; }
         break;
       }
       case 'sell': {
@@ -779,7 +815,7 @@ class Sim {
       case 'temper': {
         if (n.role !== 'artisan') return;
         const w = p.equipment.weapon; if (!w) return;
-        const cost = this.temperCost(w);
+        const cost = this.price(p, n, this.temperCost(w));
         if (w.lvl >= MAX_LEVEL + 5) r = '"It can take no more tempering."';
         else if (p.gold < cost) r = `"Tempering costs ${cost} gold."`;
         else { p.gold -= cost; w.lvl++; for (const k in w.stats) w.stats[k] = Math.round(w.stats[k] * 1.08 + 1); computeStats(p); r = `"Done. ${w.name} is stronger now."`; }
@@ -837,11 +873,13 @@ class Sim {
       if (d < bd) { bd = d; best = s; }
     }
     best = best ?? this.sanctuaries[OATH_BY_ID[p.oath].index - 1];
+    const camp = stuck ? null : first('respawnAt', this, p, Math.hypot(best.center[0] - p.x, best.center[1] - p.z));
     if (!p.alive) {
       p.alive = true; p.hp = Math.round(p.mhp * 0.6); p.mp = Math.round(p.mmp * 0.6); p.anim = 'idle';
       clearStatuses(p); applyStatus(this, p, 'invuln', 3, 1, p); p.invuln = true; p.invulnUntil = this.t + 3000;
     }
     p.casting = null;
+    if (camp) return this.place(p, camp.x, camp.z, 'respawn');
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
   }
 
@@ -903,6 +941,7 @@ class Sim {
   }
 
   resolveStorySite(oath, kind) {
+    if (this.sharedStory) return; // one player's progress never closes a road for the others
     const site = this.storyEncounters.find((entry) => entry.oath === oath && entry.storyEncounter === kind);
     if (!site || site.resolved) return;
     site.resolved = true;
@@ -964,13 +1003,14 @@ class Sim {
     for (const p of recipients) {
       const diff = dst.lvl - p.lvl;
       const f = diff < -7 ? 0.05 : clamp(1 + 0.1 * diff, 0.2, 1.5);
-      this.giveXp(p, (baseXp * f * (1 + 0.2 * (n - 1))) / n);
+      this.giveXp(p, (baseXp * wildXp(p.lvl) * f * (1 + 0.2 * (n - 1))) / n);
       const loot = rollLoot(this.rng, dst, p);
       p.gold += loot.gold;
       const got = loot.items.filter((it) => addItem(p, it));
       this.evTo(p, { type: 'loot', id: p.id, src: dst.id, gold: loot.gold, items: got.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
-      if (dst.role === 'boss' && !p.bot) this.system(`${p.name} helped defeat ${dst.name}!`, dst.x, dst.z, 600);
+      if (dst.role === 'boss' && !p.bot) this.system(`${p.name} helped defeat ${dst.name}!`, dst.x, dst.z, 600, dst.scope);
       onKill(this, p, dst);
+      if (!p.bot) each('kill', this, p, dst);
       p.youDirty = true; p.saveDirty = true;
     }
     // One reward per complete camp cycle. Any respawn re-arms the objective.
@@ -981,7 +1021,7 @@ class Sim {
         if (!p.alive || p.lvl > camp.level + 7) continue;
         const gold = 8 + camp.level * 2;
         p.gold += gold;
-        this.giveXp(p, (24 + camp.level * 12) / Math.max(1, recipients.length));
+        this.giveXp(p, wildXp(p.lvl) * (24 + camp.level * 12) / Math.max(1, recipients.length));
         this.evTo(p, { type: 'loot', id: p.id, gold, items: [] });
         this.sysTo(p, `Camp secured! +${gold} gold. The road is safe until its defenders return.`);
         p.youDirty = true; p.saveDirty = true;
@@ -1035,6 +1075,7 @@ class Sim {
     if (e.k !== 'p') f.role = e.role;
     if (e.element && e.k === 'm') f.el = e.element;
     if (e.own) f.own = e.own;
+    if (e.pub) Object.assign(f, e.pub);
     if (e.def?.scale || e.worldBoss) f.scale = (e.def?.scale ?? 1) * (e.worldBoss ? 1.6 : 1);
     if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; }
     st.full = f; st.fullVer = st.ver;
@@ -1068,7 +1109,7 @@ class Sim {
         for (let i = 0, n = arr.length; i < n; i++) {
           const e = arr[i];
           const dx = e.x - px, dz = e.z - pz;
-          if (dx * dx + dz * dz > R2) continue;
+          if (dx * dx + dz * dz > R2 || (e.scope !== undefined && !inScope(e.scope, p))) continue;
           e._mark = mark;
           const st = this.prep(e, ph);
           const kv = known.get(e);
@@ -1136,6 +1177,8 @@ class Sim {
     tickEvents(this);
     tickRifts(this);
     tickSocial(this);
+    tickEncounters(this);
+    each('tick', this, dt);
     if (this.t >= this.nextBotCheck) this.balanceBots();
 
     // snapshots: players are split into phases so each gets SNAP_HZ while load is spread over ticks
@@ -1202,6 +1245,8 @@ export function createSim(opts = {}) {
     saveAll: () => { for (const p of S.players.values()) S.persist(p); },
     setBots: (n) => { S.botTarget = Math.max(0, n | 0); S.nextBotCheck = 0; },
     startEvent: (kind, region) => startEvent(S, kind, region),
+    bonds: () => partyBonds(S),
+    timeOfDay: () => S.timeOfDay(),
     serverTime: () => S.serverTime(),
     _S: S, // internals for tests / debugging
   };

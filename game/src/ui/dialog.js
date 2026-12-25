@@ -14,11 +14,13 @@ export function createDialogs(ui) {
     h('div', { class: 'ae-dialog__body' }, role, text), opts);
   title.id = 'ae-dlg-title';
   let resolver = null;
+  const scenes = []; // narration that arrived while someone was still speaking
 
   function finish(v) {
     const r = resolver; resolver = null;
     ui.closeWindow('dialog');
     r?.(v);
+    if (scenes.length) setTimeout(() => { if (!resolver && scenes.length) npc(scenes.shift()); }, 300);
   }
   close.addEventListener('click', () => { ui.sfx('close'); finish(null); });
 
@@ -29,7 +31,7 @@ export function createDialogs(ui) {
     opts.innerHTML = '';
     const list = options.length ? options : [{ id: null, label: 'Farewell' }];
     list.forEach((o, i) => {
-      const b = h('button', { class: 'ae-opt', type: 'button' }, h('b', null, `${i + 1}.`), h('span', null, o.label ?? String(o.id)));
+      const b = h('button', { class: 'ae-opt', type: 'button' }, h('b', null, `${i + 1}.`), h('span', null, o.label ?? String(o.id), o.hint ? h('small', { class: 'ae-opt__hint' }, o.hint) : ''));
       b.addEventListener('click', () => { ui.sfx('click'); finish(o.id ?? null); });
       b.addEventListener('mouseenter', () => ui.sfx('hover'));
       opts.append(b);
@@ -46,8 +48,10 @@ export function createDialogs(ui) {
 
   /** NPC event from the server: options send {t:'interact', id, option}. */
   async function npc(e) {
+    const told = e.npc === 'saga'; // a narrated moment: it wants to be read, not answered
+    if (told && resolver) { scenes.push(e); return; }
     const choice = await showDialog({ title: e.name || 'Citizen', role: e.role || '', text: e.text || '', options: e.options || [] });
-    if (choice != null) { try { ctx.net?.send?.({ t: 'interact', id: e.npc ?? e.id, option: choice }); } catch { /* ignore */ } }
+    if (choice != null && !told) { try { ctx.net?.send?.({ t: 'interact', id: e.npc ?? e.id, option: choice }); } catch { /* ignore */ } }
   }
 
   function confirm(t, body, yes = 'Confirm', no = 'Cancel') {

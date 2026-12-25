@@ -129,7 +129,9 @@ export async function initWorld(ctx){
     const group=new THREE.Group(), surface=yield* terrain(x,z,TILE,resolution);
     group.add(surface);
     group.userData.resolution = resolution;
-    const plants=[],rocks=[];const count=low?48:medium?90:150;
+    const plants=[],rocks=[];
+    // Every tier plants the same trees and boulders. Trunks are solid, so friends on different settings must meet the same ones.
+    const count=150;
     for(let i=0;i<count;i++){
       const px=ix*TILE+seed(ix*971+i,iz*43)*TILE,pz=iz*TILE+seed(ix*103+i,iz*239)*TILE;
       const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz),d=Math.hypot(px-o.center[0],pz-o.center[1]);
@@ -300,11 +302,11 @@ export async function initWorld(ctx){
     return !disposed&&cell===requestedCell;
   }
   const isWater=(x,z)=>heightAt(x,z)<waterLevelAt(x,z);
-  const stopUpdate=ctx.addUpdate?.(update,40);
+  const stopUpdate=ctx.addUpdate?.(update,40),stopRestore=ctx.bus?.on?.('render:restored',()=>flora.restore());
   function dispose(){
     if(disposed)return;
     disposed=true;
-    stopUpdate?.();
+    stopUpdate?.();stopRestore?.();
     details.dispose();
     landmarks.dispose();
     for(const tile of chunks.values())unload(tile);

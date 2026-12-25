@@ -97,6 +97,7 @@
   .rf-tracker { top: calc(30% + var(--sat, 0px)); min-width: 0; padding: 6px 9px; }
   .rf-title { font-size: 14px; }
   .rf-mastery-btn { top: calc(34% + var(--sat, 0px)); }
+  #ui.is-touch .rf-mastery-btn { top: max(34%, calc(var(--touch-top) + 246px)); } /* a short phone: clear of the menu buttons above */
   .rf-panel { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .rf-mastery-btn.can-buy, .rf-reveal.is-in, .rf-rv-items li { animation: none; opacity: 1; } }

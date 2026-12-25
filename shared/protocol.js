@@ -3,7 +3,9 @@
 // through the in-browser LocalServer (offline mode) without serialization.
 //
 // CLIENT -> SERVER
-//   { t:'hello', name, oath, cls, token? }           join; token resumes a persisted character
+//   { t:'hello', name, oath, cls, token?, world?, host? }   join; token resumes a persisted character. world = join code of a
+//                                                    hosted world, host:true founds one, neither = the open world
+//   { t:'peek', world?, token? }                     before hello: can I enter this world / host one? -> 'peek' or 'error'
 //   { t:'move', x, y, z, ry, anim, seq }             client-predicted movement, ~12 Hz
 //   { t:'cast', slot, target?, aim?:{x,y,z}, dir?:{x,z} }   slot 0..5 of hotbarFor(oath, cls)
 //   { t:'target', id|null }                          select target
@@ -19,7 +21,9 @@
 //   { t:'ev', e:GameEvent }                          discrete gameplay events (see below)
 //   { t:'you', you:PlayerState }                     private stats (xp, inventory, cooldowns, quests)
 //   { t:'pong', c, s }
-//   { t:'error', msg }
+//   { t:'error', msg, code? }                        code when a hello/peek is refused: bad-code | world-full | server-busy | slow-down
+//   { t:'peek', name?, code?, players?, cap }
+//   { t:'world', code, name, cap, players:[{id,name,oath,cls,lvl,away}] }   who is here; also in welcome.world.room
 //
 // EntityState (compact, every snapshot for entities in interest radius):
 //   { id, k:'p'|'m'|'n', name, oath, cls, model, lvl, x, y, z, ry, anim, hp, mhp, tgt?, fx? }
