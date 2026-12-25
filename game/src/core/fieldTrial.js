@@ -39,7 +39,7 @@ export function prepareTrial(ctx) {
     orbit.yaw = Math.PI;
     orbit.pitch = -.05;
     const samples=[];
-    let group, last, elapsed=0, direction=1, travel=0, casts=0, next=0, lastLabel=-1;
+    let group, last, warmup=5, startedAt=performance.now(), warmupMs, elapsed=0, direction=1, travel=0, casts=0, next=0, lastLabel=-1;
     let z=player.position.z;
     const panelStyle = 'position:fixed;z-index:2147483600;left:50%;transform:translateX(-50%);color:#fff6da;background:#101822f0;border:1px solid #bc9951;border-radius:8px;padding:10px 16px;font:600 14px/1.5 system-ui;white-space:pre-line;text-align:center;';
     panel = document.createElement('button');
@@ -52,13 +52,14 @@ export function prepareTrial(ctx) {
       release();
       const result=summarize(samples,travel,casts,engine.displayStats());
       const ranges=[...new Set(samples.map(s=>s.w+' × '+s.h))];
-      ctx.trialReport={site:site.id, quality:ctx.quality.name, resolutions:ranges, ...result};
+      ctx.trialReport={site:site.id, quality:ctx.quality.name, warmupMs, resolutions:ranges, ...result};
       panel.style.cssText=panelStyle+'top:50%;transform:translate(-50%,-50%);width:min(380px,90vw);max-height:88vh;overflow:auto;cursor:pointer';
       panel.textContent=[
         site.label+' · '+ctx.quality.name,
         result.fps.toFixed(1)+' FPS · p95 '+result.p95.toFixed(1)+' ms',
         ranges.slice(-3).join(' / ') || 'No samples',
-        result.seconds.toFixed(1)+' s · '+travel.toFixed(1)+' m · '+casts+' casts',
+        'Warm-up '+((warmupMs??0)/1000).toFixed(1)+' s · Run '+result.seconds.toFixed(1)+' s',
+        travel.toFixed(1)+' m · '+casts+' casts',
         result.interruptions+' interruptions · '+result.losses+' GPU losses · '+result.restores+' restored',
         !result.complete?'Incomplete run':result.atTarget?'1440p / 60 target reached':'1440p / 60 target not reached',
         'Test character is temporary · Return to title',
@@ -79,6 +80,15 @@ export function prepareTrial(ctx) {
         return;
       }
       const now=performance.now();
+      // The first scene draw links shaders and can take longer than a whole
+      // run on a software renderer. Report startup separately, then include
+      // every interval during movement and casting, including long stalls.
+      if (warmup>0) {
+        warmup--;
+        z=player.position.z;
+        return;
+      }
+      warmupMs ??= now-startedAt;
       if (last!==undefined && now>last) {
         const ms=now-last;
         samples.push({ms,w:engine.getRenderWidth(),h:engine.getRenderHeight()});

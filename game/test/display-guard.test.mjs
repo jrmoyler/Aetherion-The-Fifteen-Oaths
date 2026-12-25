@@ -99,3 +99,40 @@ test('the 1440p result rejects upscaling, short, interrupted or static samples a
   assert.equal(report(frames,0,30,0),false);
   assert.equal(report(Array(2100).fill({...frame,ms:25})),false);
 });
+
+test('field trial separates cold shader startup and counts subsequent gameplay stalls', t=>{
+  let now=0, update, order;
+  t.mock.method(performance,'now',()=>now);
+  const presses=[];
+  const panel={style:{},dataset:{},remove(){}};
+  const previous=globalThis.document;
+  globalThis.document={createElement:()=>panel,body:{append(){}}};
+  t.after(()=>{if(previous) globalThis.document=previous;else delete globalThis.document;});
+  const ctx={
+    params:new URLSearchParams('fieldtest=maple'),quality:{name:'low'},
+    scene:{ getObjectByName:()=>({visible:true,parent:{}}) },
+    actors:{orbit:{},player:{position:{z:64}}},clock:{time:0},
+    bus:{on:()=>()=>{}},
+    input:{gameplayEnabled:true,setVirtualMove(){},setVirtualSprint(){},press:key=>presses.push(key)},
+    engine:{getRenderWidth:()=>844,getRenderHeight:()=>390,displayStats:()=>({losses:0,restores:0,interruptions:0})},
+    addUpdate(fn,n){update=fn;order=n;return ()=>{};},
+  };
+  const trial=prepareTrial(ctx);
+  trial.start();
+  const step=ms=>{now+=ms;ctx.clock.time+=.05;update(.05);};
+  step(54000);
+  for(let i=0;i<4;i++) step(100);
+  assert.deepEqual(presses,[]);
+  step(100);
+  assert.ok(order<30,'input reaches combat before the end of the frame');
+  assert.deepEqual(presses,['slot0']);
+  step(20000);
+  assert.equal(ctx.trialReport,undefined);
+  step(10000);
+  assert.equal(ctx.trialReport.warmupMs,54500);
+  assert.equal(ctx.trialReport.seconds,30);
+  assert.equal(ctx.trialReport.p95,20000);
+  assert.equal(ctx.trialReport.complete,false);
+  assert.equal(ctx.trialReport.casts,0,'presses alone cannot qualify as confirmed casts');
+  trial.dispose();
+});

@@ -8,7 +8,7 @@ import { ESTATES } from '../../shared/estates.js';
 
 const root=fileURLToPath(new URL('../', import.meta.url));
 const server=await preview({root,preview:{host:'127.0.0.1',port:0}});
-const browser=await webkit.launch();
+const browser=await webkit.launch({executablePath:webkit.executablePath()});
 try {
   for (const {id,oath} of ESTATES) {
     const page=await browser.newPage({...devices['iPhone 15 landscape'],deviceScaleFactor:Number(process.env.AETHERION_DPR||1)});

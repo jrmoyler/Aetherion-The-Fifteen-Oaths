@@ -27,6 +27,7 @@ try {
   page.on('pageerror', e => { console.error(e.stack); errors.push(e.message); });
   page.on('crash', () => { console.error('Web process crashed'); errors.push('Web process crashed'); });
   page.on('console', m => {
+    if (/context (lost|restored)|\[recovery\]/i.test(m.text())) console.log(m.text().slice(0,160));
     if (m.type() === 'error' || /\[(fx|combat|bus)\]/.test(m.text())) {
       console.error(m.text().slice(0, 1000)); errors.push(m.text().slice(0, 250));
     }
@@ -180,6 +181,8 @@ try {
       window.fieldCheck.pause = !!(c.net.paused && !c.input.gameplayEnabled && document.querySelector('section[role=alert] button'));
       setTimeout(() => ext.restoreContext(), 350);
     }, { once: true });
+    c.canvas.addEventListener('webglcontextrestored', () => console.log('[recovery] restored event'), {once:true});
+    window.reportInterval=setInterval(()=>console.log('[recovery]', JSON.stringify({frames:window.fieldCheck.frames, ...c.engine.displayStats(),input:c.input.gameplayEnabled,paused:c.net.paused,hidden:document.hidden})),5000);
     ext.loseContext();
     return true;
   });
@@ -188,6 +191,7 @@ try {
     assert.equal(await page.locator('section[role=alert]').count(), 0);
     const frames = await page.evaluate(() => window.fieldCheck.frames);
     await page.waitForFunction(n => window.fieldCheck.frames >= n + 3, frames);
+    await page.evaluate(()=>clearInterval(window.reportInterval));
     await checkScreen('resumed');
   }
   const report = await page.evaluate(() => {
