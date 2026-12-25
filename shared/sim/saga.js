@@ -5,7 +5,7 @@ import { OATHS, OATH_BY_ID } from '../oaths.js';
 import { ABILITIES_BY_OATH } from '../abilities.js';
 import { waterLevelAt, heightAt, lavaAt } from '../terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../environment.js';
-import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
+import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, ROADS, ACT_TITLES, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
 import { test, pick, reward } from '../saga/rules.js';
 import { CLAN } from '../saga/loyalty.js';
 import { GOODS } from '../saga/goods.js';
@@ -197,6 +197,8 @@ function enter(S, p, q, a) {
   while (a.step < q.steps.length && !test(q.steps[a.step].if, ctx)) a.step++;
   if (a.step >= q.steps.length) return complete(S, p, q);
   a.n = 0; a.got = {}; a.camp = null; a.ease = 0; a.rifts = p.riftClears ?? 0; a.campAt = 0;
+  const step = q.steps[a.step]; // the marker has somewhere to point from the first moment
+  if (step.do === 'kill' || step.do === 'help' || step.do === 'bring') { a.camp = huntingGround(S, p, stepRealm(p, q, step), step.what === 'veteran' ? 'veteran' : 'any', 0); a.campT = S.tickN; }
   touch(p);
 }
 function advance(S, p, q, a) { a.step++; enter(S, p, q, a); }
@@ -504,6 +506,10 @@ export const messages = {
 };
 
 // ---------- the client's view ----------
+/** Which part of the story a quest belongs to, and the name that part goes by. */
+const roadOf = (q) => ROADS.find((r) => r.id === q.road);
+const arcOf = (q) => (q.act ? 'main' : q.road ? 'road' : q.arc ?? (q.clan ? 'clan' : 'review'));
+const bookOf = (q) => (q.act ? ACT_TITLES[q.act] : q.road ? roadOf(q).title : q.arc ? ARCS.find((a) => a.id === q.arc).title : null);
 export const sig = (p) => p.saga?.v ?? null;
 export function view(p, S) {
   const s = p.saga;
@@ -515,13 +521,14 @@ export function view(p, S) {
     active: [...s.active].map(([k, a]) => {
       const q = QUEST_BY_ID[k], step = q.steps[a.step];
       return {
-        id: k, title: q.title, realm: realmOf(p, q.realm), arc: q.act ? 'main' : q.arc ?? (q.clan ? 'clan' : 'review'), lvl: q.lvl,
+        id: k, title: q.title, realm: realmOf(p, q.realm), arc: arcOf(q), book: bookOf(q), lvl: q.lvl,
         step: a.step, kind: step.do, objective: objectiveOf(S, p, q, step, a, ctx), waypoint: waypointOf(S, p, q, step, a),
         progress: Math.min(goalOf(step), progressOf(p, step, a)), need: goalOf(step),
+        ...(step.npc && { who: nameOf(S, stepRealm(p, q, step), step.npc), at: stepRealm(p, q, step) }),
         ...(choiceNear(S, p, q, step) && { choice: { text: say(step.ask, ctx), options: optionList(step, ctx).map(([o, v]) => ({ id: o, label: v.label, hint: v.hint })) } }),
       };
     }),
-    available: s.offers.map((k) => { const q = QUEST_BY_ID[k], realm = realmOf(p, q.realm); return { id: k, title: q.title, realm, giver: nameOf(S, realm, q.giver), lvl: q.lvl, arc: q.act ? 'main' : q.arc ?? (q.clan ? 'clan' : 'review') }; }),
+    available: s.offers.map((k) => { const q = QUEST_BY_ID[k], realm = realmOf(p, q.realm); return { id: k, title: q.title, realm, giver: nameOf(S, realm, q.giver), lvl: q.lvl, arc: arcOf(q), book: bookOf(q) }; }),
     done: [...s.done], choices: { ...s.choices }, ending: s.ending, tracked: s.tracked,
   };
 }

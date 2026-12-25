@@ -6,7 +6,7 @@ import { describe, schoolLabel } from './abilityView.js';
 /** Draft edits never replace the live kit until the server acknowledges them. */
 export function createLoadout(ui) {
   const title = h('h3', null, 'Shape your covenant');
-  const intro = h('p', null, 'Equip five distinct techniques from your Oath. The final slot becomes your ultimate. Your basic attack stays available. Leave combat and wait for cooldowns before equipping. Pick a slot, then choose from the grimoire below. For a combo, open with Weave or Worldshape and land a different technique from that school within 4 seconds.');
+  const intro = h('p', null, 'Equip five distinct techniques from your Oath, or from a clan that has taught you. The final slot becomes your ultimate. Your basic attack stays available. Leave combat and wait for cooldowns before equipping. Pick a slot, then choose from the grimoire below. For a combo, open with Weave or Worldshape and land a different technique from that school within 4 seconds.');
   const rows = h('div', { class: 'ae-loadout__slots' });
   const status = h('p', { role: 'status', 'aria-live': 'polite', class: 'ae-loadout__status' });
   const apply = h('button', { type: 'button', class: 'ae-btn ae-btn--primary' }, 'Equip techniques');
@@ -16,9 +16,14 @@ export function createLoadout(ui) {
   let draft = [], signature = '', pending = false, timeout, activeSlot = 0;
   // Techniques grouped the way the Ability Matrix sorts them: by school, with the Matrix Expansion casts last.
   function groupOf(a) {
+    const t = lesson(a.id); if (t) return `Learned from ${t.realm}`;
     if (a.family) return schoolLabel(a) + (a.kind === 'foundry' ? ' · Foundry' : ' · Mechanics');
     return a.id.startsWith('matrix-expansion/') ? 'Matrix Expansion' : schoolLabel(a) || 'Techniques';
   }
+  // Techniques taught by other clans: {learned, limit, growth, refuse(ids), used(ids)}, see openworldView.foreignLoadout.
+  const foreign = () => ui.openworld?.foreign?.() ?? null;
+  const learnedIds = () => foreign()?.learned.map(t => t.id) ?? [];
+  const lesson = id => foreign()?.learned.find(t => t.id === id);
   const techniqueName = a => a.family ? a.name + ' · ' + a.family[0].toUpperCase() + a.family.slice(1) : a.name;
   function grouped(catalog) {
     const groups = new Map();
@@ -33,9 +38,11 @@ export function createLoadout(ui) {
   function drawGrimoire(c, catalog) {
     grimoire.replaceChildren();
     const slotName = activeSlot === 4 ? 'R · Ultimate' : `${activeSlot + 2} · Technique ${activeSlot + 1}`;
-    const held = equippedAbilityForSlot(c.oath, c.cls, activeSlot + 1, draft[activeSlot]);
+    const held = equippedAbilityForSlot(c.oath, c.cls, activeSlot + 1, draft[activeSlot], learnedIds());
     grimoire.append(h('p', { class: 'ae-grimoire__target' }, `Choosing for slot ${slotName}`),
       h('p', { class: 'ae-grimoire__held' }, held ? `${held.name}: ${describe(held, c.cls)}` : ''));
+    const f = foreign();
+    if (f?.learned.length) grimoire.append(h('p', { class: 'ae-grimoire__foreign' }, `Foreign techniques: ${f.used(draft)} of ${f.limit} carried. ${f.growth}`));
     for (const [name, list] of grouped(catalog)) {
       const grid = h('div', { class: 'ae-grimoire__grid', role: 'group', 'aria-label': `${name} techniques` });
       for (const a of list) {
@@ -54,15 +61,16 @@ export function createLoadout(ui) {
     const c = ui.gs.character;
     return ui.gs.you.loadout || ui.gs.you.hotbar?.slice(1).map(a => a.id) || hotbarFor(c.oath, c.cls).slice(1).map(a => a.id);
   }
-  function valid() { return draft.length === 5 && new Set(draft).size === 5; }
+  const refusal = () => foreign()?.refuse(draft) || '';
+  function valid() { return draft.length === 5 && new Set(draft).size === 5 && !refusal(); }
   function check() {
     apply.disabled = pending || !valid() || JSON.stringify(draft) === JSON.stringify(current());
-    status.textContent = pending ? 'Waiting for the realm to confirm your techniques…' : !valid() ? 'Choose a different technique for each slot.' : 'Changes apply only after the realm confirms your loadout.';
+    status.textContent = pending ? 'Waiting for the realm to confirm your techniques…' : refusal() ? refusal() : !valid() ? 'Choose a different technique for each slot.' : 'Changes apply only after the realm confirms your loadout.';
   }
   function draw() {
     rows.replaceChildren();
     const c = ui.gs.character; if (!c) return;
-    const catalog = ABILITIES_BY_OATH[c.oath] || [];
+    const catalog = [...foreign()?.learned.map(t => t.ability) ?? [], ...ABILITIES_BY_OATH[c.oath] || []];
     draft.forEach((id, i) => {
       const label = h('label', { for: `ae-loadout-${i}` }, i === 4 ? 'R · Ultimate' : `${i + 2} · Technique ${i + 1}`);
       const select = h('select', { id: `ae-loadout-${i}`, disabled: pending });
@@ -72,7 +80,7 @@ export function createLoadout(ui) {
         select.append(group);
       }
       select.value = id;
-      const a = equippedAbilityForSlot(c.oath, c.cls, i + 1, id);
+      const a = equippedAbilityForSlot(c.oath, c.cls, i + 1, id, learnedIds());
       const detail = h('p', null, a ? `${a.shape} · ${a.range}m range · ${a.mana} mana · ${a.cooldown}s cooldown` : '');
       select.onchange = () => { draft[i] = select.value; draw(); rows.querySelector(`#ae-loadout-${i}`)?.focus(); };
       const row = h('div', { class: 'ae-loadout__slot', 'data-active': i === activeSlot ? 'true' : null }, label, select, detail,

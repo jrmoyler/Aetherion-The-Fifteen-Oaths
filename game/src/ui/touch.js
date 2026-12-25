@@ -4,6 +4,7 @@ import { slotHTML } from './abilityView.js';
 import './touch.css';
 
 const fieldIcons = ['jump', 'dodge', 'target', 'interact', 'map', 'bag', 'quest', 'gear', 'chat'];
+const TENT = '<svg viewBox="0 0 24 24" fill="none" stroke="#f0dfb4" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 19.5 12 4.5l9 15H3Zm6 0 3-6.2 3 6.2M10.6 2.8 12 4.5l1.4-1.7"/></svg>';
 function fieldIcon(id) {
   return h('span', { class: 'ae-field-icon', 'aria-hidden': 'true',
     style: { backgroundPositionX: (100 * fieldIcons.indexOf(id) / (fieldIcons.length - 1)) + '%' } });
@@ -186,8 +187,9 @@ export function createTouch(ui) {
     const middle = ctx.net?.mode === 'online' ? ['chat', 'chat', 'Chat'] : ['journal', 'quest', 'Journal'];
     const links = [['map', 'map', 'Map'], ['character', 'bag', 'Gear'], middle, ['settings', 'gear', 'Menu']];
     top.replaceChildren();
+    links.splice(3, 0, ['covenant', null, 'Realms']); // Covenant, Craft and Camp share one window
     for (const [id, icon, label] of links) {
-      const button = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': id === 'map' ? 'World map' : label }, fieldIcon(icon));
+      const button = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': id === 'map' ? 'World map' : id === 'covenant' ? 'Covenant, craft and camp' : label }, icon ? fieldIcon(icon) : h('span', { class: 'ae-utility-icon ae-tent-icon', 'aria-hidden': 'true', html: TENT }));
       button.append(caption(label));
       button.addEventListener('click', () => {
         if (id === 'chat') ui.chat.focus();

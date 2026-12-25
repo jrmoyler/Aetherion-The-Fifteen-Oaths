@@ -113,12 +113,17 @@ export function createFieldGuide(ui) {
         if (s.shrine && Math.hypot(s.shrine.x - p.x, s.shrine.z - p.z) < 12) { nearby = { id: `shrine:${s.oathId}`, label: objective?.kind === 'interact' && Math.hypot(s.shrine.x - objective.waypoint.x, s.shrine.z - objective.waypoint.z) < 2
           ? objective.objective || 'Relay testimony at shrine' : 'Restore health and mana at shrine' }; break; }
       }
+      // A node, a kill or a camp close at hand; people and shrines keep the key unless the thing is nearer.
+      const work = ui.openworld?.action?.(p);
+      if (work && (!nearby || work.d < 0 || (!work.idle && work.d < distance))) nearby = work;
       prompt.hidden = !nearby;
-      if (nearby) prompt.textContent = `${device === 'kbm' ? '[F] ' : device === 'gamepad' ? '[D-pad →] ' : ''}${nearby.label}`;
+      prompt.className = `ae-interact ae-panel${!nearby?.idle ? '' : nearby.placing ? ' is-refused' : ' is-idle'}`;
+      if (nearby) prompt.textContent = `${nearby.idle ? '' : device === 'kbm' ? '[F] ' : device === 'gamepad' ? '[D-pad →] ' : ''}${nearby.label}`;
     }
     if (interacting) {
-      if (nearby) ctx.net?.send?.({ t: 'interact', id: nearby.id });
-      else ui.toast('Move closer to a citizen or shrine to interact.', 'info');
+      if (nearby?.run) nearby.run();
+      else if (nearby) ctx.net?.send?.({ t: 'interact', id: nearby.id });
+      else ui.toast('Move closer to a citizen, a shrine or something of use.', 'info');
     }
   }, 59);
   render();
