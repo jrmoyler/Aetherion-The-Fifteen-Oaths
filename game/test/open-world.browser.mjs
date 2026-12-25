@@ -126,7 +126,8 @@ const pieces = {
     const { S } = prepare(), of = (kind) => S.wilds.nodes.filter((n) => n.pub.sub === kind && n.oath === oath), fibre = of('fibre');
     const [, wood, reed] = of('timber').flatMap((w) => fibre.map((f) => [Math.hypot(w.x - f.x, w.z - f.z), w, f])).sort((a, b) => a[0] - b[0])[0];
     await open(null, beside(wood));
-    await page.locator('.ae-ow-hint', { hasText: 'The land gives' }).waitFor();
+    await page.locator('.ae-ow-hint', { hasText: 'The land gives' }).waitFor({ timeout: 200_000 }); // three seconds of the world's own clock
+    await page.locator('.ae-ow-hint__x').click(); await page.locator('.ae-ow-hint').waitFor({ state: 'hidden' }); // the next hint then waits eight seconds, not twenty-four
     await walkTo(wood.x, wood.z); await prompt(/Timber|timber|Cut/); await shot('1-node');
     await work(wood.id, 3); await material('timber', 6);
     console.log('gathered', JSON.stringify((await you()).wilds.materials), 'stage', await page.evaluate((k) => window.__aetherion.openworld.get(k).stage, wood.id));

@@ -229,8 +229,9 @@
 }
 #ui.is-touch .ae-ow-hint { left: var(--touch-left); top: calc(var(--touch-top) + 320px); width: min(260px, 66vw); padding: 12px; }
 #ui.is-touch .ae-ow-cancel { bottom: calc(var(--touch-bottom) + var(--touch-grid-height) + 84px); }
+@media (orientation: portrait) and (max-height: 700px) { #ui.is-touch .ae-ow-hint { top: calc(var(--touch-top) + 232px); padding: 8px 12px; gap: 2px; } #ui.is-touch .ae-ow-hint p { font-size: 13px; line-height: 1.35; } }
 @media (orientation: landscape) and (max-height: 520px) {
-  #ui.is-touch .ae-ow-hint { left: 50%; top: calc(var(--touch-top) + 96px); transform: translateX(-50%); width: min(340px, 42vw); padding: 8px 12px; gap: 2px; }
+  #ui.is-touch .ae-ow-hint { left: 50%; top: calc(var(--touch-top) + 96px); transform: translateX(-50%); width: min(340px, 37vw); padding: 8px 12px; gap: 2px; }
   #ui.is-touch .ae-ow-hint p { font-size: 13px; line-height: 1.4; }
   #ui.is-touch .ae-ow-cancel { bottom: calc(var(--touch-bottom) + 122px); }
   .ae-ow__pane { padding: 12px 16px; }
