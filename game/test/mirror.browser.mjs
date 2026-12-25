@@ -26,21 +26,25 @@ try{
     document.body.appendChild(renderer.domElement);
     const camera=new T.OrthographicCamera(-.525,.525,.65625,-.65625,.1,5);
     camera.position.z=2;
-    window.rig=async resident=>{
-      const {loadModel,createModelBody}=await import('/src/three/models.js');
+    window.rig=async (resident,hero,compact=false)=>{
+      const {fitHeroSurfaces}=await import('/src/three/character/heroSurfaces.js');
+      const {loadModel,BodyFactory}=await import('/src/three/models.js');
       const {dressDenizen}=await import('/src/three/denizens.js');
       const {installAnimGraph}=await import('/src/three/anim-graph.js');
       model.visible=false;
       window.body?.dispose();
-      const path=resident?'characters/residents/oath-13-ninja':'creatures/construct-oath-13';
-      const desc=resident?{kind:'npc',role:'warden',oath:'oath-13'}:{kind:'mob',model:'folded-construct'};
+      const path=hero?'characters/'+hero:resident?'characters/residents/oath-13-ninja':'creatures/construct-oath-13';
+      const desc=hero?{kind:'player',oath:hero.slice(0,7),cls:hero.slice(8)}:resident?{kind:'npc',role:'warden',oath:'oath-13',cls:'ninja',noWeapon:true}:{kind:'mob',model:'folded-construct'};
       const base=await loadModel('/assets/'+path+'.glb');
-      const body=window.body=createModelBody(base,stage);
-      dressDenizen(body,desc,await loadModel('/assets/denizens.glb'),{value:.6});
+      const body=window.body=new BodyFactory().createGltf(base,desc,stage);
+      if(hero){
+        fitHeroSurfaces(body,'/assets/'+path+'.glb',{value:.6},true,compact);
+        if(!await body.surfaceReady)throw Error('Missing material for '+hero);
+      }else dressDenizen(body,desc,await loadModel('/assets/denizens.glb'),{value:.6});
       installAnimGraph(body,base,{kind:desc.kind,role:desc.role,quality:'high',ground:()=>0});
       for(let i=0;i<24;i++){
         body.animator.update(1/60);
-        body.moveRegalia(1/60,{gust:1},false);
+        body.moveRegalia?.(1/60,{gust:1},false);
       }
       const h=body.height;
       camera.zoom=1.12/h;
@@ -49,6 +53,10 @@ try{
       camera.lookAt(0,h*.5,0);
       camera.updateProjectionMatrix();
       renderer.render(stage,camera);
+      if(hero) {
+        const mesh=body.meshes.find(m=>m.isSkinnedMesh && m.material.name===hero);
+        return {width:mesh.material.aoMap.image.width,skin:mesh.skeleton.bones.length,error:renderer.getContext().getError()};
+      }
       return {leaves:body.root.getObjectByName('Mirror codex')?.userData.sculptRuntime.parts.length,
         cloth:!!body.root.getObjectByName('Woven witness sash'),error:renderer.getContext().getError()};
     };
@@ -65,5 +73,13 @@ try{
     assert.deepEqual(result,{leaves:4,cloth:resident,error:0});
     if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+(resident?'/resident.png':'/construct.png')});
   }
+  for (const [hero,compact] of [['oath-09-ninja',false],['oath-13-sorcerer',true]]) {
+    const result=await page.evaluate(args=>window.rig(false,...args),[hero,compact]);
+    assert.equal(result.width,512);
+    assert.ok(result.skin>20);
+    assert.equal(result.error,0);
+    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+hero+'.png'});
+  }
+  await page.evaluate(()=>window.body.dispose());
   assert.deepEqual(errors,[]);
 }finally{await browser.close();await server.close();}

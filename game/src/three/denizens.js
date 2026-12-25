@@ -1,3 +1,4 @@
+import { weatherCloth } from './character/heroSurfaces.js';
 import { regalia } from './estateRegalia.js';
 import { Color, Matrix4 } from 'three';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
@@ -18,7 +19,7 @@ export function residentClass(role) {
 
 // Work in linear light. The source creature atlases carry relief in grey,
 // with a default skin baked into the material factor, not the texture.
-export function dressDenizen(body, desc, library, wet) {
+export function dressDenizen(body, desc, library, wet, compact) {
   const creature = desc.kind === 'mob' && CREATURE_BY_ID[desc.model];
   const palette = OATH_BY_ID[creature?.oath ?? desc.oath]?.palette;
   if (!palette) return;
@@ -33,6 +34,12 @@ export function dressDenizen(body, desc, library, wet) {
     rock: new Color(tint.body ?? palette.stone).addScalar(.046),
     wood: new Color('#674631'),
   };
+  if (!creature && desc.kind === 'npc') {
+    for (const mesh of body.meshes) {
+      const m = mesh.material;
+      if (mesh.isSkinnedMesh && m.map && m.name.startsWith('oath-')) weatherCloth(m, wet);
+    }
+  }
   if (creature) {
     // Preserve the body's per-texel AO, roughness, metal and tangent-space bake.
     // Only the sculpted additions have metric UVs and an explicit finish tag.
@@ -65,12 +72,12 @@ export function dressDenizen(body, desc, library, wet) {
         withRim(m);
       }
       const surface = surfaceFor(arch, m.name, finish);
-      if (surface) withCreatureSkin(m, surface, { grain, box, wet, long: arch === 'stag' ? .6 : arch === 'boar' ? .7 : .85 });
+      if (surface) withCreatureSkin(m, surface, { grain, box, wet, creature, long: arch === 'stag' ? .6 : arch === 'boar' ? .7 : .85 });
     }
   }
   body.root.updateWorldMatrix(true, true);
   // Only animated runtime bodies own the cloth solver and its disposable geometry.
-  if (body.animator) regalia(body,desc,creature,palette);
+  if (body.animator) regalia(body,desc,creature,palette,wet,compact);
   if (!library || !key) return;
   for (const source of library.scene.children) {
     if (!source.name.startsWith(key + '__')) continue;
@@ -100,7 +107,7 @@ export function dressDenizen(body, desc, library, wet) {
     applyFinish(piece.material, surface, colors[finish]);
     // Ornaments wear the same family surface as the body they sit on, at a finer grain.
     const skin = creature && surfaceFor(creature.archetype, 'ornament', surface);
-    if (skin) withCreatureSkin(piece.material, skin, { wet, grain: grainFor(creature.archetype) * 2.2, box: [-10, 10] });
+    if (skin) withCreatureSkin(piece.material, skin, { wet, creature, grain: grainFor(creature.archetype) * 2.2, box: [-10, 10] });
     piece.castShadow = piece.receiveShadow = true;
     socket.add(piece);
     body.meshes.push(piece);

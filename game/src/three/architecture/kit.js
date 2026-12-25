@@ -63,7 +63,10 @@ export function lanternPostProto(metal, glow, h = 3.4) {
     b.cyl(metal, 0, 0, 0, 0.14, 0.12, 0.4, 8); b.cyl(metal, 0, 0.4, 0, 0.06, 0.05, h - 0.4, 6);
     b.box(metal, 0, h - 0.05, 0, 0.42, 0.06, 0.42); b.cyl(metal, 0, h + 0.62, 0, 0.26, 0.02, 0.26, 4, { ry: Math.PI / 4 });
     for (const [x, z] of [[-0.17, -0.17], [0.17, -0.17], [0.17, 0.17], [-0.17, 0.17]]) b.box(metal, x, h, z, 0.04, 0.62, 0.04);
-    b.box(glow, 0, h + 0.06, 0, 0.26, 0.5, 0.26);
+    b.box(glow, 0, h + .01, 0, .31, .61, .31);
+    for (const y of [.12,.52,.61]) b.box(metal, 0, h + y, 0, .34, .022, .34);
+    b.box(metal, 0, h + .62, 0, .49, .042, .49);
+    b.lathe(metal, 0, h + .86, 0, [[.06,0],[.035,.04],[.053,.1],[0,.18]], 7);
   });
 }
 
@@ -71,7 +74,8 @@ export function hangingLanternProto(metal, glow) {
   return proto(`hangLantern:${metal}:${glow}`, (b) => {
     b.cyl(metal, 0, 0.55, 0, 0.012, 0.012, 1.2, 4);
     b.cyl(metal, 0, 0.45, 0, 0.2, 0.05, 0.14, 8); b.cyl(metal, 0, -0.1, 0, 0.16, 0.2, 0.06, 8);
-    b.cyl(glow, 0, -0.05, 0, 0.15, 0.15, 0.5, 8);
+    b.lathe(glow, 0, 0, 0, [[.145,-.05],[.199,.034],[.212,.2],[.199,.366],[.145,.45]], 12);
+    for (const y of [.04,.2,.36]) b.cyl(metal,0,y,0,y===.2?.218:.205,y===.2?.218:.205,.012,12,{caps:false});
   });
 }
 
@@ -80,31 +84,68 @@ export function boxProto(mat, w, h, d) { return proto(`box:${mat}:${w}:${h}:${d}
 
 export function crateProto(wood, metal) {
   return proto(`crate:${wood}:${metal}`, (b) => {
-    b.box(wood, 0, 0, 0, 0.9, 0.9, 0.9);
+    for (let i = -2; i <= 2; i++) b.box(wood, i*.18, 0, 0, .175, .9, .9);
+    for (const s of [-1,1]) b.beam(wood, [-.37,.10,s*.465],[.37,.8,s*.465],.055,.085);
     for (const y of [0.02, 0.82]) { b.box(metal, 0, y, 0.455, 0.92, 0.06, 0.02); b.box(metal, 0, y, -0.455, 0.92, 0.06, 0.02); }
   });
 }
 export function barrelProto(wood, metal) {
   return proto(`barrel:${wood}:${metal}`, (b) => {
     b.lathe(wood, 0, 0, 0, [[0.28, 0], [0.34, 0.25], [0.36, 0.45], [0.34, 0.65], [0.28, 0.9], [0, 0.9]], 12);
+    b.cyl(wood, .14, .9, .04, .046, .041, .028, 8);
+    b.cyl(metal, 0, .413, 0, .365, .365, .055, 12, {caps:false});
     b.torus(metal, 0, 0.12, 0, 0.32, 0.015, 14, 3); b.torus(metal, 0, 0.78, 0, 0.32, 0.015, 14, 3);
   });
 }
 
 export function treeProto(kind, bark, leaves) {
   return proto(`tree:${kind}:${bark}:${leaves}`, (b) => {
-    if (kind === 'cypress') {
-      b.cyl(bark, 0, 0, 0, 0.18, 0.12, 1.4, 6);
-      b.lathe(leaves, 0, 0.9, 0, [[0.5, 0], [0.95, 1.2], [1.0, 2.6], [0.85, 4.2], [0.5, 5.6], [0.0, 6.6]], 9);
-    } else if (kind === 'palm') {
-      b.tube(bark, [[0, 0, 0], [0.3, 2, 0], [0.8, 4, 0], [1.2, 6, 0]], (t) => 0.2 - t * 0.07, 6);
-      for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; b.quad(leaves, [[1.2, 6, 0], [1.2 + Math.sin(a + 0.3) * 0.5, 6.1, Math.cos(a + 0.3) * 0.5], [1.2 + Math.sin(a) * 2.6, 5.2, Math.cos(a) * 2.6], [1.2 + Math.sin(a - 0.3) * 0.5, 6.1, Math.cos(a - 0.3) * 0.5]], { double: true }); }
-    } else if (kind === 'pine') {
-      b.cyl(bark, 0, 0, 0, 0.22, 0.1, 7, 6);
-      for (let k = 0; k < 4; k++) b.cyl(leaves, 0, 1.6 + k * 1.4, 0, 1.9 - k * 0.38, 0.1, 2.4, 8);
-    } else { // broadleaf
-      b.cyl(bark, 0, 0, 0, 0.3, 0.2, 3.2, 7);
-      b.sphere(leaves, 0, 4.4, 0, 2.2, 8, { sy: 0.8 }); b.sphere(leaves, 1.1, 3.8, 0.5, 1.5, 7); b.sphere(leaves, -0.9, 4.0, -0.6, 1.6, 7);
+    // Keep the city's seeded layout independent of the number of sprays.
+    const rand = mulberry(6752), turn = 2.399963;
+    const radial = (a, r, y, w = 0) =>
+      [Math.sin(a)*r + Math.cos(a)*w, y, Math.cos(a)*r - Math.sin(a)*w];
+    if (kind === 'palm') {
+      b.tube(bark, [[0, 0, 0], [.3, 2, 0], [.8, 4, 0], [1.2, 6, 0]], t => .2 - t * .07, 8);
+      // Younger fronds rise above the drooping outer whorl.
+      for (let i = 0; i < 13; i++) {
+        const a = i * turn, age = i / 12;
+        function frond(t, side) {
+          const p = radial(a, t * (1.4 + age * 1.45), 6 + t * (2.9 - 2.7*t - age) - Math.abs(side)*.1,
+            side * (.018 + .29 * Math.sin(Math.PI*t)));
+          p[0] += 1.2;
+          return p;
+        }
+        for (let j = 0; j < 5; j++) for (const s of [-1,1]) {
+          const t = j / 5, end = (j + 1) / 5;
+          b.quad(leaves, [frond(t,0),frond(t,s),frond(end,s),frond(end,0)]);
+        }
+      }
+    } else if (kind === 'cypress' || kind === 'pine') {
+      const tall = kind === 'cypress';
+      b.cyl(bark, 0, 0, 0, .21, .055, 7, 7);
+      for (let i = 0; i < 72; i++) {
+        const a = turn*i, t = i/72, y = 1 + t * 5.6;
+        const r = (.86 + rand() * .28) * (tall ? .95 - 2*(t-.4)**2 : 1.87 - 1.62*t);
+        const lift = tall ? 1.05 : -.38 + rand() * .48;
+        const tip = radial(a, r, y + lift);
+        for (const s of [-1,1]) b.quad(leaves, [radial(a, 0, y + 1.3),
+          radial(a, r*.62, y + lift*.7 + .37, s*r*.52), tip, radial(a, .04, y)]);
+      }
+    } else {
+      b.tube(bark, [[0,0,0],[.08,1.4,0],[-.12,2.4,.08],[0,4.6,0]], t => .32 - t*.23, 8);
+      for (let i = 0; i < 12; i++) {
+        const a = turn*i, r = 1.65 - i*.11, y = 3.45 + .22*i + rand()*.43;
+        const crown = radial(a,r,y);
+        b.tube(bark, [[0,1.7+i*.18,0],radial(a,r*.66,y-.78),crown], t => .126 - .097*t, 5);
+        for (let j = 0; j < 22; j++) {
+          const angle = j*turn + a, reach = .76 + rand()*.66, rise = rand()*1.42 - .6;
+          function leaf(length, width, dy) {
+            const v = radial(angle, reach*length, rise*length + dy, width);
+            return v.map((x,k) => x + crown[k]);
+          }
+          b.quad(leaves, [crown,leaf(.5,-.39,.24),leaf(1,0,0),leaf(.55,.38,.29)]);
+        }
+      }
     }
   });
 }
@@ -325,7 +366,7 @@ export function deckStrip(S, pts, hw, o = {}) {
 // ------------------------------------------------------------ banners, lamps
 /** Hanging banner (per-oath emblem cloth, wind animated) from crossbar at top y. */
 export function banner(S, x, ytop, z, ry, w = 1.6, h = 5, o = {}) {
-  S.d.cloth(S.M.banner, x, ytop, z, w, h, ry, 3, Math.max(6, Math.round(h * 1.6)), { vcut: o.vcut ?? 0.45 });
+  S.d.cloth(S.M.banner, x, ytop, z, w, h, ry, 8, Math.max(6, Math.round(h * 1.6)), { vcut: o.vcut ?? 0.45 });
   const bar = o.bar ?? S.M.metal;
   if (bar) { const [cx, cz] = rot2(w / 2 + 0.15, 0, ry); S.d.beam(bar, [x - cx, ytop + 0.05, z - cz], [x + cx, ytop + 0.05, z + cz], 0.08); }
 }
@@ -429,10 +470,27 @@ export function urnProto(stone, metal) {
     b.torus(metal, 0, 1.72, 0, 0.27, 0.025, 16, 4); b.torus(metal, 0, 1.3, 0, 0.385, 0.02, 18, 4);
   });
 }
+// Successive leaves open out, overlap and droop around a higher central bud.
+// The kit renders foliage double-sided, so each blade needs only two triangles.
+export function rosette(b, mat, x, y, z, radius, count = 20, drop = 0) {
+  if (b.dry) return;
+  for (let i = 0; i < count; i++) {
+    const t = i / count, angle = x + z + i * 2.399963;
+    const r = radius * (.28 + t*.84);
+    const rise = radius * (1.25 - t - drop);
+    function point(length, width, curl) {
+      return [x + r*Math.cos(angle)*length + radius*width*Math.sin(angle),
+        y + length*rise + radius*curl,
+        z + r*Math.sin(angle)*length - radius*width*Math.cos(angle)];
+    }
+    b.quad(mat, [[x,y,z], point(.45,-.24,.31), point(1,0,-.14), point(.58,.25,.26)]);
+  }
+}
+
 export function planterProto(stone, leaves, bloom = leaves) {
   return proto(`planter:${stone}:${leaves}:${bloom}`, (b) => {
     b.box(stone, 0, 0, 0, 1.7, 0.7, 0.85); b.box(stone, 0, 0.7, 0, 1.86, 0.1, 1.0); b.box(stone, 0, -0.05, 0, 1.8, 0.12, 0.95);
-    for (const [px, pz, r, m] of [[-0.5, 0.05, 0.42, leaves], [0.05, -0.1, 0.48, bloom], [0.55, 0.08, 0.4, leaves], [0.2, 0.18, 0.3, bloom], [-0.2, -0.15, 0.3, bloom]]) b.sphere(m, px, 0.62, pz, r, 7, { sy: 0.8 });
+    for (const [px, pz, r, m] of [[-0.5, 0.05, 0.42, leaves], [0.05, -0.1, 0.48, bloom], [0.55, 0.08, 0.4, leaves], [0.2, 0.18, 0.3, bloom], [-0.2, -0.15, 0.3, bloom]]) rosette(b, m, px, .78, pz, r);
   });
 }
 /** Robed guardian statue on a stepped pedestal (reads as carved figure at plaza distances). */
@@ -462,7 +520,7 @@ export function vineProto(stem, leaves) {
       const x0 = (k - 2) * 0.45, L = 2.2 + ((k * 7) % 5) * 0.45; const pts = [];
       for (let j = 0; j <= 6; j++) { const t = j / 6; pts.push([x0 + Math.sin(t * 5 + k) * 0.15, -t * L, -0.08 - Math.sin(t * 3.1) * 0.1]); }
       b.tube(stem, pts, 0.025, 4);
-      for (let j = 1; j <= 6; j++) b.sphere(leaves, pts[j][0], pts[j][1], pts[j][2] - 0.05, 0.16 + ((j + k) % 3) * 0.05, 6, { sy: 0.7 });
+      for (let j = 1; j <= 6; j++) rosette(b, leaves, ...pts[j], .24 + ((j + k) % 3)*.055, 6, 1.48);
     }
   });
 }
@@ -590,14 +648,34 @@ export function genericHouse(S, w, d, h, o = {}) {
 
 /** Market stall: counter, posts and striped cloth canopy. Frame faces -Z. */
 export function stall(S, o = {}) {
-  const wood = S.M.wood ?? S.M.trim; const cloth = o.cloth ?? S.M.canopy ?? S.M.banner;
+  const wood = S.M.wood ?? S.M.trim; const cloth = o.cloth ?? S.M.canopy ?? M('cloth.banner', { tint: S.style.banner.color });
   const d = S.d;
   d.box(wood, 0, 0, 0, 3.2, 0.95, 1.1);
   d.box(S.M.trim, 0, 0.95, 0, 3.4, 0.08, 1.25);
   for (const [x, z] of [[-1.6, -0.6], [1.6, -0.6], [-1.6, 1.4], [1.6, 1.4]]) d.box(wood, x, 0, z, 0.12, z < 0 ? 2.5 : 2.9, 0.12);
-  d.quad(cloth, [[-1.8, 2.5, -1.0], [1.8, 2.5, -1.0], [1.8, 2.95, 1.6], [-1.8, 2.95, 1.6]], { double: true, uv: [0, 0, 1, 1] });
+  // The fabric hangs between the rails. Reuse the town's trade colours.
+  const style = (S.oath.index + S.market.length) % 3;
+  d.box(wood, 0, 2.46, -.6, 3.48,.08,.09);
+  d.box(wood, 0, 2.86, 1.4, 3.48,.08,.09);
+  const edge = (x, t) => [x, 2.5 + t*.45 - .11*Math.sin(Math.PI*t), -.6 + 2*t];
+  for (let j = 0; j < 6; j++) {
+    const a = j/6, b = (j+1)/6;
+    d.quad(cloth,[edge(-1.8,a),edge(1.8,a),edge(1.8,b),edge(-1.8,b)],{uv:[0,a,3.6,b]});
+  }
+  for (let j = 0; j < 9; j++) {
+    const x = -1.8 + j*.4, y = 2.24 + .035*Math.sin(j*2+style);
+    d.quad(cloth,[edge(x,0),edge(x+.4,0),[x+.39,y,-.68],[x+.01,y,-.68]]);
+  }
+  if (!S.dry && !S.coarse) {
+    const ceramic = style === 0 ? S.M.trim : S.M.metal;
+    for (let i = 0; i < 3 + style; i++) {
+      const h = .3 + .09*((i + style) % 3);
+      d.lathe(ceramic, -.55 + i*.42, 1.03, i%2 ? -.23 : .14,
+        [[.11,0],[.17,h*.36],[.14,h*.7],[.07,h*.83],[.084,h],[.063,h],[.056,h*.78],[0,h*.72]], 9);
+    }
+  }
   // goods
-  S.inst.add(crateProto(wood, S.M.metal), -1.1, 0.95, 0.1, 0.2, 0.45, 0.4, 0.45);
+  S.inst.add(crateProto(wood, S.M.metal), -1.1, 1.03, 0.1, 0.2, 0.45, 0.4, 0.45);
   S.inst.add(barrelProto(wood, S.M.metal), 1.0, 0, 1.0, 0, 0.9, 0.9, 0.9);
   S.inst.add(crateProto(wood, S.M.metal), 2.1, 0, 0.9, 0.5, 0.8, 0.8, 0.8);
   S.col.box(0, 0.2, 1.8, 1.0, 0, -0.5, 1.0, false);

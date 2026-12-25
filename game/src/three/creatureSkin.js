@@ -107,7 +107,7 @@ const VERTEX_FLOW = /* glsl */`
 }
 `;
 const FRAGMENT_PARS = /* glsl */`
-uniform vec4 crBox; uniform float crGrain; uniform float crWet;
+uniform vec4 crBox; uniform float crGrain; uniform float crWet; uniform float crLong; uniform float crSeed;
 varying vec3 vCrP; varying vec3 vCrN; varying vec3 vCrF;
 ${NOISE}${FLOW}`;
 
@@ -118,19 +118,28 @@ float crH = 0., crSheen = 0., crClear = 0.;
 {
   vec3 p = vCrP; vec3 n = normalize(vCrN); float up = n.y;
   float hgt = clamp((p.y - crBox.x) / max(crBox.y - crBox.x, .01), 0., 1.);
-  float macro = crFbm(p * 1.7 + 3.1);
-  float mid = crFbm(p * 8.3 * crGrain);
+  // Stable in bind space and continuous across the primary and secondary slots.
+  // Shift the coat and weathering fields per species, reusing their noise samples.
+  float macro = crFbm(p * 1.7 + 3.1 + crSeed * 8.);
+  float mid = crFbm(p * 8.3 * crGrain + crSeed * 19.);
+#if CR_SURF == 0 || CR_SURF == 1 || CR_SURF == 3 || CR_SURF == 5
+  // Paired flanks with broken bars along the ribs, fading at the belly and at range.
+  float rib = dot(vec3(abs(p.x), p.y, p.z),vec3(5.,4.,11.+crSeed*17.))*crGrain;
+  float bars = sin(rib + 3.*macro + .75*mid);
+  float marking = smoothstep(.34,.87,bars+.45*mid)*smoothstep(.24,.68,hgt)*crLod(p,.13/crGrain);
+  diffuseColor.rgb *= 1.-marking*mix(.15,.38,crSeed);
+#endif
 #if CR_SURF == 0 || CR_SURF == 1
   // fur / mane: clumped locks running with the coat, fine strands that fade before they alias,
   // dark roots between clumps, a darker spine, a paler belly and darker socks.
   vec3 F = crFlowAt(p, crBox); F = normalize(F - n * dot(F, n) + 1e-4);
-  vec3 q = p - F * dot(p, F) * CR_LONG;
+  vec3 q = p - F * dot(p, F) * crLong;
   float g = crGrain * (CR_SURF == 1 ? .7 : 1.);
   float clump = crNoise(q * 9. * g + 7.) * crLod(p, .1 / g);
   float lock_ = crNoise(q * 23. * g) * crLod(p, .045 / g);
   float strand = crNoise(q * 80. * g) * crLod(p, .014 / g);
   float body = (.8 + .2 * clump + .12 * lock_ + .06 * strand);
-  float belly = smoothstep(.15, -.75, up) * smoothstep(.8, .35, hgt);
+  float belly = (1. - smoothstep(-.75, .15, up)) * (1. - smoothstep(.35, .8, hgt));
   float spine = smoothstep(.55, .98, up);
   body *= mix(1., 1.42, belly) * mix(1., .78, spine) * (1. + .2 * macro);
   body *= mix(.66, 1., smoothstep(.03, .26, hgt));
@@ -159,7 +168,7 @@ float crH = 0., crSheen = 0., crClear = 0.;
   vec3 c = crCell(p * vec3(1.15, 1., .8) * 12. * crGrain);
   float seam = 1. - smoothstep(.0, .16, c.y - c.x);
   float crown = 1. - smoothstep(.0, .62, c.x);
-  float belly = smoothstep(.1, -.6, up) * smoothstep(.75, .3, hgt);
+  float belly = (1. - smoothstep(-.6, .1, up)) * (1. - smoothstep(.3, .75, hgt));
   float tone = mix(1., (.5 + .65 * crown) * (1. - .5 * seam) * (.8 + .4 * c.z), lod);
   diffuseColor.rgb *= tone * (1. + .18 * macro) * mix(1., .8, smoothstep(.5, .95, up));
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.9, 1.7, 1.35) + vec3(.03, .025, .015), belly * .7);
@@ -191,14 +200,14 @@ float crH = 0., crSheen = 0., crClear = 0.;
 #elif CR_SURF == 6
   // stone: mottled mineral, strata, hairline cracks, glinting flecks, dust settled on top faces
   float m2 = crFbm(p * 9. + 5.);
-  float crack = pow(1. - abs(crNoise(p * vec3(5., 7., 5.))), 14.) * crLod(p, .06);
-  float crack2 = pow(1. - abs(crNoise(p * 17. + 2.)), 18.) * crLod(p, .02);
+  float crack = pow(max(0., 1. - abs(crNoise(p * vec3(5., 7., 5.)))), 14.) * crLod(p, .06);
+  float crack2 = pow(max(0., 1. - abs(crNoise(p * 17. + 2.))), 18.) * crLod(p, .02);
   float strata = sin(p.y * 24. + macro * 5. + m2) * .5 + .5;
   float fleck = smoothstep(.78, .96, crNoise(p * 95.)) * crLod(p, .01);
   float tone = (.74 + .34 * (macro * .5 + .5) + .14 * m2 + .08 * strata) * (1. - .65 * crack - .4 * crack2);
   diffuseColor.rgb *= tone;
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.14, 1.03, .86), smoothstep(-.3, .7, macro) * .5);
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.84, .92, 1.08), smoothstep(.2, -.6, m2) * .35);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.84, .92, 1.08), (1. - smoothstep(-.6, .2, m2)) * .35);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + .012, smoothstep(.55, .95, up) * .4);
   diffuseColor.rgb += fleck * .05;
   roughnessFactor = clamp(roughnessFactor * .25 + .66 + .14 * m2 + .1 * crack - .4 * fleck, .3, .97);
@@ -207,7 +216,7 @@ float crH = 0., crSheen = 0., crClear = 0.;
 #elif CR_SURF == 7 || CR_SURF == 14
   // crystal: clear body with milky veils and fracture planes (facets and inner light below)
   float veil = smoothstep(-.4, .8, crFbm(p * 6. + 1.3));
-  float frac = pow(1. - abs(crNoise(p * 9.)), 16.);
+  float frac = pow(max(0., 1. - abs(crNoise(p * 9.))), 16.);
   diffuseColor.rgb *= .55 + .45 * veil + .4 * frac;
   roughnessFactor = clamp(.08 + .2 * veil, .05, .4);
   metalnessFactor = 0.;
@@ -242,7 +251,7 @@ float crH = 0., crSheen = 0., crClear = 0.;
   float wear = crFbm(p * 5.2 + 2.) + .3 * crNoise(p * 34.);
   float chip = smoothstep(.36, .48, wear) * crLod(p, .015);
   float streak = crNoise(p * vec3(38., 2.2, 38.));
-  float grime = smoothstep(.1, .9, streak * .5 + .5) * (.5 + .5 * smoothstep(.7, .1, hgt));
+  float grime = smoothstep(.1, .9, streak * .5 + .5) * (.5 + .5 * (1. - smoothstep(.1, .7, hgt)));
   float scratch = (1. - smoothstep(.0, .04, abs(crNoise(p * vec3(4., 60., 4.))))) * crLod(p, .01) * smoothstep(.2, .6, macro);
   vec3 paint = diffuseColor.rgb * (.92 + .14 * macro) * (1. - .28 * grime);
   vec3 bare = vec3(.5, .5, .52) * (.85 + .25 * crNoise(p * 220.));
@@ -273,7 +282,7 @@ float crH = 0., crSheen = 0., crClear = 0.;
   float weave = sin(p.x * 700. + p.z * 700.) * sin(p.y * 700.) * crLod(p, .004);
   float hem = smoothstep(.0, .42, hgt);
   diffuseColor.rgb *= (.78 + .28 * (folds * .5 + .5) + .06 * weave + .12 * macro) * mix(.5, 1., hem);
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.9, .95, 1.12), smoothstep(.2, -.6, macro) * .3);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.9, .95, 1.12), (1. - smoothstep(-.6, .2, macro)) * .3);
   roughnessFactor = clamp(.86 + .08 * weave, .7, 1.);
   metalnessFactor = 0.;
   crH = folds * .9 + weave * .1;
@@ -389,17 +398,22 @@ const installed = new WeakSet();
  * @param surface one of SURFACES
  * @param opts.grain feature density multiplier; opts.box [minY, maxY] of the bind-space body
  */
-export function withCreatureSkin(material, surface, { grain = 1, box = [0, 1], long = .82, wet: optsWet = { value:0 } } = {}) {
+export function withCreatureSkin(material, surface, { grain = 1, box = [0, 1], long = .82, creature, wet: optsWet = { value:0 } } = {}) {
   const index = SURFACES.indexOf(surface);
   if (!material || index < 0 || installed.has(material)) return material;
   installed.add(material);
-  const uniforms = { crWet: optsWet, crBox: { value: new Vector4(box[0], box[1], 0, 0) }, crGrain: { value: grain } };
+  let hash = 2166136261;
+  for (const c of creature?.id ?? '') hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  // Keep material-dependent values out of the shader source. A stag and a
+  // hound must share the fur program without inheriting the first coat length.
+  const uniforms = { crSeed: { value: (hash >>> 0) / 4294967296 }, crLong: { value: long },
+    crWet: optsWet, crBox: { value: new Vector4(box[0], box[1], 0, 0) }, crGrain: { value: grain } };
   const prev = material.onBeforeCompile, key = material.customProgramCacheKey?.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     prev?.call(material, shader, renderer);
     if (shader.fragmentShader.includes('uniform float crGrain;')) return;
     Object.assign(shader.uniforms, uniforms);
-    const defines = `#define CR_SURF ${index}\n#define CR_LONG ${long.toFixed(3)}\n`;
+    const defines = `#define CR_SURF ${index}\n`;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `${defines}#include <common>
 ${VERTEX_PARS}`)

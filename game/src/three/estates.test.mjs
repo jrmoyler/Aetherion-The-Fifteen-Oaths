@@ -11,6 +11,7 @@ import { ESTATES, cultivated } from '../../../shared/estates.js';
 import { heightAt } from '../../../shared/terrain.js';
 import { installEstateSolids } from './estateLayout.js';
 import { SANCTUARY_LAYOUT } from '../../../shared/sanctuary-layout.js';
+import { mapBlades } from './mapleCanopy.js';
 import { valleyMist } from './valleyMist.js';
 
 registerHooks({ resolve(id, context, next) {
@@ -59,6 +60,13 @@ for(const site of ESTATES) {
     for(const m of meshes) assert.ok(m.geometry.attributes.position.count>0);
     const leaves=meshes.find(m=>/^Canopy-(moss|ember)/.test(m.name)).geometry;
     const original=leaves.index.array.slice();
+    if (site.id==='maple') {
+      for (const geo of new Set(meshes.filter(m=>/^(ember|wine|copper)$/.test(m.material.name)).map(m=>m.geometry))) {
+        assert.ok(mapBlades(geo));
+        assert.equal(geo.attributes.uv.count,geo.attributes.position.count);
+        assert.deepEqual(Array.from(geo.attributes.uv.array.slice(0,8)),[128,0,0,128,128,255,255,128]);
+      }
+    }
     const adjust=leafLod(leaves,false);
     adjust(180);
     assert.equal(leaves.drawRange.count,6*Math.ceil(original.length/24));

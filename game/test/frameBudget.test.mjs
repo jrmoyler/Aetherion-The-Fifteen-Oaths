@@ -62,3 +62,23 @@ test('field timings include real stalls and age out old frames', () => {
   assert.equal(stats.snapshot().p95, 16);
   assert.equal(stats.snapshot().frames, 20);
 });
+
+test('a stable 60 Hz screen can recover detail without impossible 80 FPS samples', () => {
+  const b = createFrameBudget();
+  for (let i=0; i<6; i++) b.sample(48);
+  assert.equal(b.scale,.84);
+  for (let i=0; i<300; i++) b.sample(1000/60);
+  assert.equal(b.scale,.84);
+  for (let i=0; i<2700; i++) b.sample(1000/60);
+  assert.equal(b.scale,1);
+});
+
+test('a single compile stall does not force relief but repeated dropped presents do', () => {
+  const b = createFrameBudget();
+  b.sample(900);
+  for (let i=0; i<60; i++) b.sample(1000/60);
+  assert.equal(b.scale,1);
+  b.reset();
+  for (let i=0; i<85; i++) b.sample(i%8===0 ? 1000/30 : 1000/60);
+  assert.equal(b.scale,.92);
+});

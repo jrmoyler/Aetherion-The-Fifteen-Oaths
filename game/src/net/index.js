@@ -31,6 +31,8 @@ const LS = {
 
 export async function init(ctx) {
   const { bus } = ctx;
+  // Diagnostic runs have no access to the player's saves or world tokens.
+  const storage = ctx.fieldTrial ? { get: () => null, set: () => {} } : LS;
   const frameDriven = ctx.frameDrivenStory === true;
   let storyEpoch = 0, sentTicks = 0;
   const params = ctx.params ?? new URLSearchParams(globalThis.location?.search ?? '');
@@ -89,7 +91,7 @@ export async function init(ctx) {
     // A new local character is persisted before its welcome is delivered.
     if (m.t === '__save') {
       if (state.mode === 'offline' && typeof m.token === 'string' && m.data) {
-        LS.set(`aeth.save.${m.token}`, JSON.stringify(m.data));
+        storage.set(`aeth.save.${m.token}`, JSON.stringify(m.data));
       }
       return;
     }
@@ -116,9 +118,9 @@ export async function init(ctx) {
         state.selfId = m.id; state.welcome = m; state.you = m.you; token = m.token;
         world = state.mode === 'online' ? m.world?.room ?? null : null;
         if (destination?.host && world?.code) destination = { code: world.code };
-        if (world?.code) LS.set(LAST_WORLD, JSON.stringify({ server: serverUrl(), code: world.code }));
+        if (world?.code) storage.set(LAST_WORLD, JSON.stringify({ server: serverUrl(), code: world.code }));
         refused = '';
-        if (tokenKey()) LS.set(tokenKey(), m.token);
+        if (tokenKey()) storage.set(tokenKey(), m.token);
         ents.clear();
         social.onWelcome(m);
         syncClock(m.serverTime, 0);
@@ -175,13 +177,13 @@ export async function init(ctx) {
   function hello() {
     const msg = { t: 'hello', name: character.name, oath: character.oath, cls: character.cls, v: PROTOCOL_VERSION };
     const key = tokenKey();
-    token = token ?? (key && LS.get(key));
+    token = token ?? (key && storage.get(key));
     if (token) msg.token = token;
     if (state.mode === 'online' && destination) { if (destination.host) msg.host = true; else msg.world = String(destination.code).slice(0, 24); }
     if (state.mode === 'offline') {
       const sp = params.get('spawn');
       if (sp) { const [x, z] = sp.split(',').map(Number); if (Number.isFinite(x) && Number.isFinite(z)) msg.spawn = { x, z }; }
-      if (token) { try { const s = LS.get(`aeth.save.${token}`); if (s) msg.__saved = JSON.parse(s); } catch { /* corrupt save */ } }
+      if (token) { try { const s = storage.get(`aeth.save.${token}`); if (s) msg.__saved = JSON.parse(s); } catch { /* corrupt save */ } }
     }
     return msg;
   }
@@ -303,10 +305,10 @@ export async function init(ctx) {
     get mode() { return state.mode; },
     get offerOnline() { return !forceOffline; },
     hasLocalSave(ch) {
-      const savedToken = LS.get(localTokenKey(ch));
+      const savedToken = storage.get(localTokenKey(ch));
       if (!savedToken) return false;
       try {
-        const saved = JSON.parse(LS.get(`aeth.save.${savedToken}`));
+        const saved = JSON.parse(storage.get(`aeth.save.${savedToken}`));
         return saved?.oath === ch.oath && saved?.cls === ch.cls;
       } catch { return false; }
     },
@@ -320,7 +322,7 @@ export async function init(ctx) {
     get world() { return world; },
     get lastWorld() {
       if (params.get('world')) return params.get('world').slice(0, 24);
-      try { const w = JSON.parse(LS.get(LAST_WORLD)); return w?.server === serverUrl() && typeof w.code === 'string' ? w.code : ''; } catch { return ''; }
+      try { const w = JSON.parse(storage.get(LAST_WORLD)); return w?.server === serverUrl() && typeof w.code === 'string' ? w.code : ''; } catch { return ''; }
     },
     /** Before connect(): {host:true} founds a world, {code} joins one, null means the open world. */
     selectWorld(choice) { if (!character) destination = choice; },
@@ -341,7 +343,7 @@ export async function init(ctx) {
               else if (x?.t === 'error') done(resolve, { ok: false, code: x.code ?? 'error', msg: x.code ? x.msg : 'This server does not host co-op worlds.' });
             }
           };
-          const mine = code && ch && LS.get(worldTokenKey(code, ch));
+          const mine = code && ch && storage.get(worldTokenKey(code, ch));
           sock.send(JSON.stringify({ t: 'peek', ...(code && { world: String(code).slice(0, 24) }), ...(mine && { token: mine }) }));
         });
       } catch { return { ok: false, code: 'offline', msg: NO_SERVER }; }
@@ -362,6 +364,9 @@ export async function init(ctx) {
       state.paused = next;
       local?.send({ t: '__pause', paused: next });
       bus.emit('game:paused', { paused: next, mode: state.mode });
+    },
+    checkpoint() {
+      if (state.mode === 'offline' && state.connected && !ctx.fieldTrial) local?.send({ t: '__checkpoint' });
     },
     advanceStory() {
       if (!frameDriven || state.mode !== 'offline' || !local || state.paused || !state.connected) return;

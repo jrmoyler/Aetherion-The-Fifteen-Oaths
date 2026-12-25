@@ -19,7 +19,7 @@ try {
   page.on('console',m=>{if(m.type()==='error') { console.error(m.text().slice(0,1200)); errors.push(m.text()); }});
   await page.goto(server.resolvedUrls.local[0]+'walk');
   for (const name of ['maple','sun']){
-    const result=await page.evaluate(async ({name,width,frames})=>{
+    const result=await page.evaluate(async ({name,width,frames,tier,msaa})=>{
       const T=await import('/node_modules/three/build/three.module.js');
       const {assembleEstate}=await import('/src/three/estates.js');
       const {ESTATES}=await import('/src/three/estates.js');
@@ -30,7 +30,8 @@ try {
       renderer.toneMapping=T.AgXToneMapping;
       renderer.shadowMap.enabled=true;
       renderer.setSize(width,width*9/16);
-      const quality={name:'high',bloom:true,ssao:true,fxaa:true};
+      const {TIERS}=await import('/src/core/quality.js');
+      const quality={...TIERS[tier],msaa:msaa??TIERS[tier].msaa};
       const postprocessing=createPostprocessing(renderer,scene,camera,quality);
       postprocessing.resize(width,width*9/16,1);
       const wet=name==='maple';
@@ -67,12 +68,13 @@ try {
       const gpu=hardware?gl.getParameter(hardware.UNMASKED_RENDERER_WEBGL):'unknown';
       const error=gl.getError(),draws=set.group.children.length;
       set.dispose(); postprocessing.dispose();renderer.dispose();renderer.forceContextLoss();
-      return {image,draws,width,samples,gpu,error};
-    },{name,width:Number(process.env.WIDTH||1280),frames:Number(process.env.FRAMES||3)});
+      return {image,draws,width,samples,gpu,error,tier,msaa:quality.msaa,hdr:postprocessing.enabled};
+    },{name,width:Number(process.env.WIDTH||1280),frames:Number(process.env.FRAMES||3),tier:process.env.TIER||'high',msaa:process.env.MSAA?Number(process.env.MSAA):undefined});
     const {image,...stats}=result;
     console.log(name,stats);
     if(process.env.SHOTS) writeFileSync(process.env.SHOTS+'/'+name+'.jpg', Buffer.from(image.split(',')[1],'base64'));
     assert.equal(stats.error,0);
+    assert.equal(stats.hdr,true,'unexpected fallback during high resolution test');
     assert.ok(stats.draws>5 && stats.draws<80);
     assert.deepEqual(errors,[]);
   }

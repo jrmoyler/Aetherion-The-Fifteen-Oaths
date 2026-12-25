@@ -40,7 +40,7 @@ export function createFieldGuide(ui) {
   content.hidden = restored.collapsed || completed.size === GUIDE_STEPS.length;
   const prompt = h('button', { type: 'button', class: 'ae-interact ae-panel', hidden: true });
   prompt.onclick = () => ctx.input?.press?.('interact');
-  function persist() { try { localStorage.setItem(GUIDE_KEY, JSON.stringify({ completed: [...completed], collapsed: content.hidden })); } catch { /* optional persistence */ } }
+  function persist() { if (ctx.fieldTrial) return; try { localStorage.setItem(GUIDE_KEY, JSON.stringify({ completed: [...completed], collapsed: content.hidden })); } catch { /* optional persistence */ } }
   function collapse(value) { content.hidden = value; persist(); render(); }
   heading.onclick = () => collapse(!content.hidden);
   dismiss.onclick = () => collapse(true);

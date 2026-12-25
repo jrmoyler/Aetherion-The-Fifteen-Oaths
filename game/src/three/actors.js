@@ -18,6 +18,7 @@ import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
+import { fitHeroSurfaces } from './character/heroSurfaces.js';
 import { residentClass, dressDenizen } from './denizens.js';
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
@@ -166,16 +167,23 @@ function createActors(ctx) {
     let url = null;
     if (actor.kind === 'mob') { const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
     else url = assets[resident ? 'residentUrl' : 'characterUrl'](outfitKey(actor.oath, desc.cls));
-    if (!url) return;
-    const [container, wardrobe] = await Promise.all([
-      assets.load(url),
-      resident || actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null,
-    ]);
+    if (!url || disposed || actor.disposed) return;
+    const wardrobeReady = resident || actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null;
+    const container = await assets.load(url);
+    if (disposed || actor.disposed || actor.bodyUrl === url) return;
     if (!container) { if (actor.isSelf) throw new Error('Your character model could not load. Please retry when connected.'); return; }
-    if (actor.disposed || actor.bodyUrl === url) return;
+    // Pin the source through the second await. Otherwise a crowd arriving
+    // before the wardrobe can evict this model while it still has no body.
+    const release = container.retainBody?.();
+    let nb;
     try {
-      const nb = factory.createGltf(container, desc, actor.root);
-      if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, ctx.world?.wetness);
+      const wardrobe = await wardrobeReady;
+      if (disposed || actor.disposed || actor.bodyUrl === url) return;
+      nb = factory.createGltf(container, desc, actor.root);
+      const compact = ctx.quality?.handheld || ctx.quality?.name === 'low';
+      const wet = ctx.world?.wetness ?? { value: 0 };
+      if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
+      else if (actor.kind === 'player') fitHeroSurfaces(nb, url, wet, actor.isSelf, compact);
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
       try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, identity: desc.oath && desc.cls ? `${desc.oath}-${desc.cls}` : desc.role ?? desc.name ?? actor.id, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
@@ -200,7 +208,13 @@ function createActors(ctx) {
       actor.body = nb; actor.bodyUrl = url; actor.radius = nb.radius;
       if (actor === player) { if (controller) controller.actor = player; addShadows(nb); }
       carryWeapon(actor); dressArmor(actor);
-    } catch (e) { console.warn('[actors] GLB swap failed', url, e); if (actor.isSelf) throw e; }
+    } catch (e) {
+      if (nb && actor.body !== nb) nb.dispose();
+      console.warn('[actors] GLB swap failed', url, e);
+      if (actor.isSelf) throw e;
+    } finally {
+      release?.();
+    }
   }
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
@@ -571,6 +585,7 @@ function createActors(ctx) {
       if (!a.visible || !a.body) { a.contactShadow.mesh.visible = false; continue; }
       // animation LOD
       const d = a.dist;
+      if (inward && d < 22 && a.rank < caps.lively) a.body.loadSurface?.();
       a.body.animator.interval = poseInterval(d, a.rank ?? 0, caps);
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;

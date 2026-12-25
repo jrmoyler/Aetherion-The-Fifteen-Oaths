@@ -16,7 +16,8 @@ test('fifteen native Three cities preserve finite geometry and collision metadat
   const {SANCTUARY_LAYOUT}=await server.ssrLoadModule('/@fs'+fileURLToPath(new URL('../../../shared/sanctuary-layout.js',import.meta.url)));
   const collision=new CollisionWorld(),scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera();
-  const group=buildSanctuaries({scene,collision,quality:{name:'high'},camera});
+  const ctx={scene,collision,quality:{name:'high'},camera,world:{wind:{x:1,z:-3}},actors:{orbit:{}}};
+  const group=buildSanctuaries(ctx);
   assert.equal(group.sanctuaries.length,15);
   assert.ok(collision.count>4000,'authored walls, stairs, ramps and platforms have collision');
   assert.equal(new Set(group.children.filter(c=>c.userData.oathId).map(c=>c.userData.vertices)).size,15,'all cities have distinct authored layouts');
@@ -84,6 +85,29 @@ test('fifteen native Three cities preserve finite geometry and collision metadat
   }
   assert.equal(stagedCollision.count, collision.count);
   group.update(.016);
+  const sheets=new Set(), leaves=new Set();
+  group.traverse(mesh=>{
+   const mat=mesh.material;
+   if(mat?.name.startsWith('banner:')) sheets.add(mat);
+   if(mat?.name.startsWith('foliage.')) leaves.add(mat);
+  });
+  assert.equal(sheets.size,15);
+  assert.ok(leaves.size>0);
+  const winds=[];
+  for (const material of [...sheets,...leaves]) {
+   const shader={...THREE.ShaderLib.standard,uniforms:{}};
+   material.onBeforeCompile(shader);
+   assert.equal(shader.vertexShader.match(/attribute vec4 aEdge;/g)?.length,1);
+   assert.match(shader.vertexShader,/transformed.xz \+= localWind/);
+   if (sheets.has(material)) assert.ok(shader.uniforms.uHeroView,'banner cutaway is retained');
+   const wind=shader.uniforms.uCityWind;
+   assert.equal(wind.value.x,1);
+   assert.equal(wind.value.y,-3);
+   winds.push(wind);
+  }
+  ctx.actors.orbit.reducedMotion=true;
+  group.update(.016);
+  assert.ok(winds.every(wind=>wind.value.x===0 && wind.value.y===0));
   const fixtures=group.getObjectByName('Authored sanctuary illumination');
   assert.equal(fixtures.children.length,6,'high tier has exactly six reusable lights');
   for(const city of group.sanctuaries){

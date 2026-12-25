@@ -32,7 +32,7 @@ export const RIM_GLSL = /* glsl */`
   vec3 fill = max(cmRimColor, vec3(.22,.23,.26));
   reflectedLight.indirectDiffuse += fill * (.035 + .24 * diffuseColor.rgb + .022 * darkCloth) * up;
   // The player looks at their hero's back, which the key seldom reaches: ground light opens up that side only.
-  float away = smoothstep(.25, -.7, dot(normal, cmKeyDir));
+  float away = 1. - smoothstep(-.7, .25, dot(normal, cmKeyDir));
   // Dark cloth gains the most, so a black coat reads without white linen glowing.
   reflectedLight.indirectDiffuse += fill * away * diffuseColor.rgb * (.7 + .5 / sqrt(max(dot(diffuseColor.rgb, vec3(.21,.72,.07)), .008)));
   reflectedLight.directDiffuse += cmRimColor * fres * side * up * (diffuseColor.rgb * .9 + .26 + darkCloth * .2);

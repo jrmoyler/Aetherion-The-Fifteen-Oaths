@@ -50,7 +50,7 @@ export function architectureMaterial(color, o = {}) {
   mat.onBeforeCompile = shader => {
     // Paving and steps take rain, frost and scorch too; walls (vEdge.w >= 0) stay dry.
     applySurfaceShading(shader, 'vArchWorld', '(vEdge.w<0.?1.:0.)');
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vArchWorld;\nattribute vec4 aEdge;\nvarying vec4 vEdge;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvec4 archLocal = vec4(transformed,1.);\n#ifdef USE_INSTANCING\narchLocal = instanceMatrix * archLocal;\n#endif\nvArchWorld = (modelMatrix * archLocal).xyz;\nvEdge = aEdge;');
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vArchWorld;\nattribute vec4 aEdge;\nvarying vec4 vEdge;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvec4 archLocal = vec4(transformed,1.);\n#ifdef USE_INSTANCING\narchLocal = instanceMatrix * archLocal;\n#endif\nvArchWorld = (modelMatrix * archLocal).xyz;\nvEdge = aEdge;\nif (aEdge.z == 0. && normal.y > .97) vEdge.w = -1.;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vArchWorld;
       varying vec4 vEdge;
@@ -72,14 +72,18 @@ export function architectureMaterial(color, o = {}) {
           archGrime = (1. - smoothstep(0., reach, vEdge.y)) * .42;                    // contact grime / AO at the base
           archGrime += (1. - smoothstep(0., min(.45, fh * .2), fh - vEdge.y)) * .14;  // shadowed under the cap / eave
           float streak = archNoise(vec3((vArchWorld.x + vArchWorld.z) * 2.1, vArchWorld.y * .16, 3.));
-          archGrime += smoothstep(.55, .85, streak) * .16 * (1. - vEdge.y / max(fh, .01));   // rain streaks fading upward
+          float runoff = smoothstep(.55, .85, streak) * (1. - vEdge.y / max(fh, .01));
+          archGrime += runoff * (.16 + .12 * uSurfaceAmbient.x);
+          ${o.porous ? `// Lichen favours rough, damp recesses below the stonework.
+          float moss = smoothstep(.23, .49, archGrime) * smoothstep(.39, .77, archMacro + .21 * streak);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.093, .127, .053), moss * (.46 + .26 * uSurfaceAmbient.x));` : ''}
         }
       }
-      diffuseColor.rgb *= (1. + archWear * ${wear.toFixed(3)}) * (1. - archGrime * ${grime.toFixed(3)});`)
+      diffuseColor.rgb *= (1. + archWear * ${wear.toFixed(3)}) * (1. - min(.72, archGrime * ${grime.toFixed(3)}));`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       radiance *= ${boost.toFixed(2)};`);
   };
-  mat.customProgramCacheKey = () => `arch-v2-${macro}-${boost}-${wear}-${grime}`;
+  mat.customProgramCacheKey = () => `arch-v3-${!!o.porous}-${macro}-${boost}-${wear}-${grime}`;
   return mat;
 }
 /**

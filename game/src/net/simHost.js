@@ -56,6 +56,10 @@ export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit 
       if (frameDriven && !paused) tick();
       return;
     }
+    if (msg.t === '__checkpoint') {
+      if (running && sim.hasPlayer(pid)) sim.saveAll();
+      return;
+    }
     if (msg.t === '__pause') {
       paused = !!msg.paused;
       emit([{ t: '__paused', paused, time: sim.serverTime() }]);

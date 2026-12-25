@@ -1,6 +1,6 @@
 // Pure Three.js migration of the canonical measured city kit.
 // City styles oath-08 .. oath-15.
-import { cornice, finial } from './kit.js';
+import { cornice, finial, rosette } from './kit.js';
 import { TAU, polar, rot2, colBox, stairs, terrace, banner, balustrade, genericHouse, brazier, lanternPost, emblemStanding, emblemFlat, treeProto, pool, roundPool, squareTower, roundTower, swag, crateProto, boxProto, arcPts, segPts, crenelProto, guardRail, overlayOf } from './kit.js';
 
 const D = Math.PI / 180;
@@ -117,7 +117,7 @@ export default {
         for (let k = 0; k <= 8; k++) S.d.torus(M.metal, -14 + k * 3.5, 5.5, 0, 5.45, 0.09, 18, 4, { rz: Math.PI / 2, a0: -Math.PI / 2, arc: Math.PI });
         S.d.box(M.metal, 0, 10.85, 0, 28.4, 0.18, 0.3);
         for (const ex of [-14.3, 14.3]) { S.b.box(M.wall, ex, 0, 0, 0.8, 5.5, 11); colBox(S, ex, 0, 0.8, 11, 0, -1, 5.5, false); S.d.prism(M.glass, arcPts(5.4, -Math.PI / 2, Math.PI / 2, 1.2).map(([px, pz]) => [px, pz]), ex, 5.5, 0, 0.12, { vertical: true, ry: Math.PI / 2 }); }
-        for (let k = 0; k < 5; k++) S.d.sphere(M.leaves, -11 + k * 5.5, 1.5, (k % 2 ? 1.5 : -1.5), 1.6, 8);
+        for (let k = 0; k < 5; k++) rosette(S.d, M.leaves, -11 + k * 5.5, .1, (k % 2 ? 1.5 : -1.5), 2.25, 43);
         S.F.pop(); S.reserve(x, z, 16);
       }
       for (const a of freeSpots(S, 82, [100 * D, -100 * D, 155 * D, -155 * D, 75 * D, -75 * D, 45 * D, -45 * D], 5).slice(0, 4)) {
@@ -737,7 +737,7 @@ function planter(S, x, z, w, d) {
   const M = S.M; const rand = S.rand;
   S.b.box(M.trim, x, -0.2, z, w, 1.1, d); S.d.box(M.red, x, 0.9, z, w + 0.2, 0.18, d + 0.2);
   const n = Math.max(2, Math.round(w / 0.8));
-  for (let i = 0; i < n; i++) { const px = x - w / 2 + (i + 0.5) * w / n + (rand() - 0.5) * 0.3; S.d.sphere(i % 3 === 1 ? (M.leaves ?? M.bloom) : M.bloom, px, 0.95, z + (rand() - 0.5) * d * 0.4, 0.42 + rand() * 0.2, 7, { sy: 0.75 }); }
+  for (let i = 0; i < n; i++) { const px = x - w / 2 + (i + 0.5) * w / n + (rand() - 0.5) * 0.3; rosette(S.d, i % 3 === 1 ? (M.leaves ?? M.bloom) : M.bloom, px, 1.06, z + (rand() - 0.5) * d * 0.4, 0.42 + rand() * 0.2); }
   S.col.box(x, z, w / 2, d / 2, 0, -1, 1.1, false);
 }
 

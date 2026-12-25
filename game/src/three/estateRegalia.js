@@ -1,6 +1,8 @@
 // Folded Theatre mirror codex. Four framed wedges, paired inset pins and
 // ivory end leaves measured from assets/production/oath-13/weapons/mirror-codex/front.png.
 import * as T from 'three';
+import { applyFinish } from './denizenSurfaces.js';
+import { weatherCloth } from './character/heroSurfaces.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const templates = new Map();
@@ -64,21 +66,33 @@ export function mirrorCodex() {
   return model;
 }
 
+// Length in rows, warp spacing and contrasting weft rows from the hem.
+// Short working sashes stay clear of tools. Ceremonial bands fall to the hip.
+const cuts={
+  warden:[9,.044,[1,4]], artisan:[7,.039,[1,2]], trainer:[6,.037,[2,4]],
+  quartermaster:[8,.048,[1,3]], chronicler:[10,.035,[1,5,6]], oathkeeper:[11,.047,[1,3,5]],
+};
+
 // Small cloth panel with a pinned upper seam. Constraint projection after
 // each integration substep holds the hem length during a turn or a gust.
-export function sash(color, rows=9) {
-  const cols=5, u=.044, v=.067;
+export function sash(color, role='warden', wet={value:0}) {
+  const [rows,u,bands]=cuts[role]??cuts.warden;
+  const cols=5, v=.067;
   const geometry=new T.PlaneGeometry((cols-1)*u,rows*v,cols-1,rows);
   const material=new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.87,vertexColors:true});
+  applyFinish(material,'weave',material.color);
+  weatherCloth(material,wet);
   const mesh=new T.Mesh(geometry,material);
   mesh.name='Woven witness sash';
   const pos=geometry.attributes.position;
   const colors=[], points=[], previous=[], constraints=[];
   for(let i=0;i<pos.count;i++){
     const x=i%cols, y=Math.floor(i/cols);
+    geometry.attributes.uv.setXY(i,x*u*2.3,y*v*2.3);
     points.push(new T.Vector3((x-2)*u,-y*v,-.014*y));
     previous.push(points[i].clone());
-    colors.push(...(y===rows-1||x===0||x===4?[1,.78,.41]:[.48,.54,.62]));
+    const braid=x===0||x===4||(x===2&&bands.includes(rows-y));
+    colors.push(...(braid?[1,.8,.47]:[.115,.16,.26]));
     if(x)constraints.push([i-1,i,u]);
     if(y)constraints.push([i-cols,i,v]);
     if(y&&x)constraints.push([i-cols-1,i,Math.hypot(u,v)]);
@@ -107,7 +121,12 @@ export function sash(color, rows=9) {
         points[b].z=Math.min(-.009*Math.floor(b/cols),points[b].z);
       }
     }
-    points.forEach((p,i)=>pos.setXYZ(i,p.x,p.y,p.z));
+    // Permanent pleats below the stitched seam, opening toward the hem.
+    points.forEach((p,i)=>{
+      const t=Math.floor(i/cols)/rows;
+      const crease=(i%cols)%2 ? .011 : 0;
+      pos.setXYZ(i,p.x,p.y,p.z-crease*Math.min(1,t*4)*(1-.65*t));
+    });
     pos.needsUpdate=true;
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
@@ -116,17 +135,17 @@ export function sash(color, rows=9) {
   return {mesh,update};
 }
 
-export function regalia(body,desc,creature,palette) {
+export function regalia(body,desc,creature,palette,wet,compact) {
   const resident=desc.kind==='npc';
   const machine=creature?.archetype==='construct';
-  if(!resident && !machine) return;
+  if(!resident && (!machine || creature.oath!=='oath-13')) return;
   const socket=machine?body.sockets.chest:body.sockets['socket.back'];
   if(!socket) return;
   const frame=new T.Group();
   const bind=body.root.matrixWorld.clone().invert().multiply(socket.matrixWorld);
   bind.setPosition(0,0,0).invert().decompose(frame.position,frame.quaternion,frame.scale);
   socket.add(frame);
-  const cloth=resident?sash(palette.accent):null;
+  const cloth=resident?sash(palette.accent,desc.role,wet):null;
   if(cloth) {
     cloth.mesh.position.set(0,-.04,-.071);
     frame.add(cloth.mesh);
@@ -144,9 +163,14 @@ export function regalia(body,desc,creature,palette) {
     body.meshes.push(...leaf.userData.sculptRuntime.parts);
     leaf.userData.sculptRuntime.fold(.42);
   }
+  let elapsed=0;
   body.moveRegalia=(dt,wind,still)=>{
     const anim=body.animator;
-    if(!still)cloth?.update(dt,anim.speed,anim.yawVel,wind?.gust||0);
+    elapsed=still?0:elapsed+dt;
+    if(cloth && !still && (!compact || elapsed>=1/30)){
+      cloth.update(elapsed,anim.speed,anim.yawVel,wind?.gust||0);
+      elapsed=0;
+    }
     if(leaf)leaf.userData.sculptRuntime.fold(!still && anim.action ? .18 : .42);
   };
 }

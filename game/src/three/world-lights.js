@@ -59,18 +59,37 @@ export function createWorldLights(scene, quality) {
     scene.add(distant, distant.target); followFar = createShadowTracker(distant);
   }
   const ahead = new THREE.Vector3(), centre = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0), lastSun = new THREE.Vector3(), sunUnit = new THREE.Vector3(), wide = new THREE.Vector3();
-  let age = 0;
+  const nearFocus = new THREE.Vector3(), nearSun = new THREE.Vector3();
+  const nearHz = quality.name === 'ultra' && !quality.handheld ? 60 : 30;
+  let nextNear = -Infinity, nextFar = -Infinity;
+  if (quality.shadows) sun.shadow.autoUpdate = false;
+  function invalidate() {
+    nextNear = nextFar = -Infinity;
+    for (const light of [sun, distant]) if (light?.castShadow) {
+      light.shadow.dispose();
+      light.shadow.map = light.shadow.mapPass = null;
+      light.shadow.needsUpdate = true;
+    }
+  }
   /** Follow the hero. Both maps lean toward where the camera looks: shadows behind the camera are wasted texels. */
-  function track(focus, offset, camera) {
+  function track(focus, offset, camera, now = performance.now()) {
     ahead.set(0, 0, 0);
     if (camera) { camera.getWorldDirection(ahead); ahead.y = 0; if (ahead.lengthSq() > 1e-4) ahead.normalize(); }
     followNear(centre.copy(focus).addScaledVector(ahead, near * .55), offset);
+    if (!quality.shadows) return;
+    sunUnit.copy(offset).normalize();
+    // Reuse the previous light-space projection between updates. A turn,
+    // teleport or abrupt sky change immediately invalidates either cascade.
+    if (now >= nextNear || nearFocus.distanceToSquared(centre) > 1 || nearSun.distanceToSquared(sunUnit) > 1e-6) {
+      nextNear = now + 1000 / nearHz - 1;
+      nearFocus.copy(centre); nearSun.copy(sunUnit);
+      sun.shadow.needsUpdate = true;
+    }
     if (!distant) return;
-    centre.copy(focus).addScaledVector(ahead, far * .5); sunUnit.copy(offset).normalize();
-    // The wide map only redraws when it has something new to show, or a few times a second for swaying crowns.
-    if (++age < 24 && centre.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6) return;
-    age = 0; last.copy(centre); lastSun.copy(sunUnit);
+    centre.copy(focus).addScaledVector(ahead, far * .5);
+    if (now < nextFar && centre.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6) return;
+    nextFar = now + 399; last.copy(centre); lastSun.copy(sunUnit);
     followFar(centre, wide.copy(sunUnit).multiplyScalar(430)); distant.updateMatrixWorld(); distant.shadow.needsUpdate = true;
   }
-  return { hemi, sun, distant, track };
+  return { hemi, sun, distant, track, invalidate };
 }

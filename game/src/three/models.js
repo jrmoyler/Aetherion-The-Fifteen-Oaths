@@ -203,15 +203,20 @@ export class BodyFactory {
   createProcedural(desc, parent) { return createModelBody({ scene: new Group(), animations: [] }, parent); }
   createGltf(gltf, desc, parent) {
     const body = createModelBody(gltf, parent, desc.kind !== 'mob');
-    // A complete replacement owns its face, hair, costume and PBR materials.
-    // Read the exported scene extras explicitly: mesh count/names cannot tell
-    // a reconstruction apart from the legacy procedural forge assets.
-    if (gltf.scene.userData?.aetherion?.presentation === 'authored-v1') { repairAuthored(gltf.scene, `${desc.oath}-${desc.cls}`); freeRobe(body); body.emptyHands = gltf.scene.userData.aetherion.hands === 'empty'; return body; }
-    equipArmor(body, desc); attachWeapon(body, desc);
-    // Heroes with a sheet recipe wear a code-built costume in place of the baked one (see character/sheets).
-    const sheet = sheetRecipe(desc);
-    try { applyGroom(body, desc, this.quality, sheet ? { ...sheet.groom, sheet: true, headScale: sheet.headScale } : null); } catch (error) { console.warn('[actors] groom failed', desc.oath, desc.cls, error); }
-    if (sheet) try { wearSheet(body, desc, this.quality); } catch (error) { console.warn('[actors] sheet costume failed', desc.oath, desc.cls, error); }
-    return body;
+    try {
+      // A complete replacement owns its face, hair, costume and PBR materials.
+      // Read the exported scene extras explicitly: mesh count/names cannot tell
+      // a reconstruction apart from the legacy procedural forge assets.
+      if (gltf.scene.userData?.aetherion?.presentation === 'authored-v1') { repairAuthored(gltf.scene, `${desc.oath}-${desc.cls}`); freeRobe(body); body.emptyHands = gltf.scene.userData.aetherion.hands === 'empty'; return body; }
+      equipArmor(body, desc); attachWeapon(body, desc);
+      // Heroes with a sheet recipe wear a code-built costume in place of the baked one (see character/sheets).
+      const sheet = sheetRecipe(desc);
+      try { applyGroom(body, desc, this.quality, sheet ? { ...sheet.groom, sheet: true, headScale: sheet.headScale } : null); } catch (error) { console.warn('[actors] groom failed', desc.oath, desc.cls, error); }
+      if (sheet) try { wearSheet(body, desc, this.quality); } catch (error) { console.warn('[actors] sheet costume failed', desc.oath, desc.cls, error); }
+      return body;
+    } catch (error) {
+      body.dispose();
+      throw error;
+    }
   }
 }

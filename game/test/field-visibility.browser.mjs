@@ -6,7 +6,8 @@ import { writeFileSync } from 'node:fs';
 import { chromium, webkit, devices } from 'playwright';
 import { preview } from 'vite';
 
-const mobile = process.argv.includes('--webkit');
+const tablet = process.argv.includes('--ipad');
+const mobile = tablet || process.argv.includes('--webkit');
 const engine = mobile ? webkit : chromium;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = await preview({ root, preview: { host: '127.0.0.1', port: 0 } });
@@ -18,8 +19,8 @@ try {
     args: mobile ? [] : ['--enable-unsafe-swiftshader'],
   });
   const page = await browser.newPage({
-    ...(mobile ? devices['iPhone 15'] : {}),
-    viewport: mobile ? { width: 844, height: 390 } : { width: 760, height: 430 },
+    ...(mobile ? devices[tablet ? 'iPad Pro 11 landscape' : 'iPhone 15'] : {}),
+    viewport: tablet ? { width: 1194, height: 834 } : mobile ? { width: 844, height: 390 } : { width: 760, height: 430 },
     deviceScaleFactor: Number(process.env.AETHERION_DPR || 1),
   });
   page.setDefaultTimeout(240_000);
@@ -162,6 +163,15 @@ try {
     for (const [key, image] of Object.entries(images)) writeFileSync(file+'-'+key+'.jpg', Buffer.from(image.split(',')[1], 'base64'));
     await page.screenshot({ path: file+'-hud.png' });
   }
+  assert.equal(await page.evaluate(() => {
+    const c=window.__aetherion;
+    dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+    const paused=c.net.paused && !c.input.gameplayEnabled;
+    dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    return paused && c.net.paused && !c.input.gameplayEnabled;
+  }),true);
+  await page.waitForFunction(()=>window.__aetherion.input.gameplayEnabled && !window.__aetherion.net.paused);
+  await checkScreen('returned');
   const interrupted = await page.evaluate(() => {
     const c = window.__aetherion;
     const ext = c.renderer.getContext().getExtension('WEBGL_lose_context');

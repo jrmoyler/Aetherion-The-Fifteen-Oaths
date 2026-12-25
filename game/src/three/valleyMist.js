@@ -1,9 +1,9 @@
-import { AlwaysDepth, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 // Integrate height falloff along the visible ray, ending at the opaque scene
 // depth. A separate depth pass would miss foliage alpha and double draw cost.
-export function valleyMist(camera) {
+export function valleyMist(camera, depth) {
   const pass = new ShaderPass({
     uniforms: {
       tDiffuse:{value:null}, sceneDepth:{value:null}, inverseLens:{value:null},
@@ -21,7 +21,6 @@ export function valleyMist(camera) {
     void main() {
       vec4 pixel=texture2D(tDiffuse,at);
       float depth=texture2D(sceneDepth,at).r;
-      gl_FragDepth=depth;
       vec4 eye=inverseLens*vec4(at*2.-1.,depth*2.-1.,1.);
       vec3 ray=mat3(cameraWorld)*(eye.xyz/eye.w);
       float distanceToSurface=max(length(ray),.001);
@@ -38,17 +37,11 @@ export function valleyMist(camera) {
       gl_FragColor=vec4(mix(pixel.rgb,air,amount),pixel.a);
     }`
   });
-  // This precedes GTAO. Forward the original depth into the swapped target
-  // so the AO reconstruction sees the same surfaces, including leaf cut-outs.
-  pass.material.depthFunc=AlwaysDepth;
-  pass.material.depthTest=pass.material.depthWrite=true;
+  // Mist is composited over the occluded picture with the same scene depth.
+  pass.material.depthTest=pass.material.depthWrite=false;
+  pass.uniforms.sceneDepth.value=depth;
   pass.uniforms.inverseLens.value=camera.projectionMatrixInverse;
   pass.uniforms.cameraWorld.value=camera.matrixWorld;
-  const render=pass.render;
-  pass.render=function(renderer,write,read,...args){
-    this.uniforms.sceneDepth.value=read.depthTexture;
-    render.call(this,renderer,write,read,...args);
-  };
   pass.enabled=false;
   return pass;
 }

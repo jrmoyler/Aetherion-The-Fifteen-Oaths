@@ -2,6 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ESTATES } from '@shared/estates.js';
 import { installEstateSolids } from './estateLayout.js';
+import { mapleBlade, mapBlades } from './mapleCanopy.js';
 import { rainMirror, mapleFall } from './estateWeather.js';
 
 const base = (import.meta.env?.BASE_URL ?? "./")+'assets/estates/';
@@ -58,6 +59,21 @@ function finish(m, textures, state) {
       ${plant?`float flex=clamp(position.y*.16,0.,1.);
         transformed.xz+=breeze*flex*(.021*sin(clock*1.8+localP.x*.74+localP.z)+.009*sin(clock*3.14+position.x*6.));`:''}
     `);
+    // Modulate emission itself. Changing albedo alone leaves flat orange
+    // lamps and perfectly white blinds as soon as bloom is enabled.
+    if (key==='paper' || key==='sunblind') {
+      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        float yPaper=estateP.y;
+        float fadePaper=1.-smoothstep(.015,.065,fwidth(yPaper));
+        ${key==='paper' ? `
+          float dy=yPaper-(yPaper>3.?3.96:2.13);
+          float rib=smoothstep(.24,.47,abs(fract(dy*9.146+.5)-.5));
+          totalEmissiveRadiance*=mix(.72,1.-.68*rib,fadePaper)
+            *(1.-.82*smoothstep(.07,.325,abs(dy))); ` : `
+          totalEmissiveRadiance*=.44+.17*fadePaper*sin(yPaper*53.); `}
+      `);
+    }
     shader.fragmentShader=common+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       vec3 pEstate=estateP;
@@ -68,6 +84,17 @@ function finish(m, textures, state) {
         diffuseColor.rgb*=mix(vec3(1.),vec3(.37,.44,.23),dirt);
         roughnessFactor=clamp(roughnessFactor+.068*marks-wet*${road?'.36':'.13'},.12,.99);
         diffuseColor.rgb*=1.-wet*.21;
+        ${key==='glass'||key==='shade' ? `
+          // Light falls off behind the deep eaves of each planted terrace.
+          float reveal=mod(pEstate.y-.65,3.2);
+          diffuseColor.rgb*=.32+.67*smoothstep(.78,1.14,reveal)*(1.-smoothstep(1.81,3.13,reveal));
+          roughnessFactor*=.72+.25*patina;
+        ` : ''}
+        ${key==='porcelain' ? `
+          vec3 runoff=abs(normalize(cross(dFdx(estateP),dFdy(estateP))));
+          float wash=smoothstep(.25,.94,marks)*(1.-runoff.y*runoff.y);
+          diffuseColor.rgb*=mix(vec3(.91,.89,.84),vec3(.66,.68,.59),wash);
+        ` : ''}
         ${textures ? `#ifdef USE_AOMAP
           float worn=smoothstep(.75,.99,texture2D(aoMap,vAoMapUv).r)*patina;
           diffuseColor.rgb*=.88+.23*worn;
@@ -126,9 +153,14 @@ export async function assembleEstate(site, ctx, state) {
     batches.get(o.geometry).push(o);
   });
   const detail=[];
+  let blade;
   for (const [geometry, parts] of batches) {
     const {material, name}=parts[0];
     let surface=geometry;
+    if (/^(ember|wine|copper)$/.test(material.name) && mapBlades(geometry)) {
+      material.map = blade ??= mapleBlade();
+      material.alphaTest = .28;
+    }
     if (leaves.test(material.name) && /^(Canopy|Understory)/.test(name)) {
       const adjust=leafLod(geometry,ctx.quality.name==='low');
       if (adjust) { adjust(0); detail.push(adjust); }
@@ -167,7 +199,7 @@ export async function assembleEstate(site, ctx, state) {
       local.copy(p).sub(group.position);
       const distance=local.length();
       for (const adjust of detail) adjust(distance);
-      if(mirror) mirror.visible=state.wet.value>.1 && Math.abs(local.z)<42 && Math.abs(local.x)<22;
+      if(mirror) mirror.visible=!!ctx.postprocessing?.enabled && state.wet.value>.1 && Math.abs(local.z)<42 && Math.abs(local.x)<22;
       if(fall) {
         fall.mesh.visible=!reduced && distance<80;
         if(fall.mesh.visible) fall.update(state.clock.value,state.breeze.value);
@@ -179,6 +211,7 @@ export async function assembleEstate(site, ctx, state) {
       }
     },
     dispose(){
+      blade?.dispose();
       off?.();
       group.removeFromParent();
       for(const mesh of group.children) if (mesh.isInstancedMesh) {

@@ -20,7 +20,7 @@ import { buildGear, gearCoverage } from './gear.js';
 import { coversNeck, recipeFor } from './sheets/recipes/index.js';
 import { buildReferenceHair } from './reference-hair.js';
 import { applyReferenceFace, applySheetPortrait } from './reference-face.js';
-import { withPrimitiveIndices } from './primitive-geometry.js';
+import { withPrimitiveIndices, variantsFor } from './primitive-geometry.js';
 
 const kits = new Map();
 const culled = new WeakMap();
@@ -60,8 +60,7 @@ function cullHead(mesh, center, H) {
   const ni = mesh.skeleton.bones.findIndex(b => b.name === 'neck');
   const geo = mesh.geometry;
   const key = [hi, ni, center.x, center.y, center.z, H].join('|');
-  let variants = culled.get(geo);
-  if (!variants) culled.set(geo, variants = new Map());
+  const variants = variantsFor(culled, geo);
   if (variants.has(key)) {
     mesh.geometry = variants.get(key);
     return;

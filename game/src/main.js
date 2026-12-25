@@ -1,9 +1,9 @@
+import { watchDisplay } from './core/displayGuard.js';
 import { canvasPixelRatio, createFieldStats, fieldPixelRatio } from './core/fieldStats.js';
 import { initOathlight } from './three/oathlight.js';
 // Three.js client: simulation and UI are independent of the render graph.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import sourceEnvironmentUrl from '../../runtime/ability-matrix/packs/handcast/public/hdri/spruit_sunrise.hdr?url';
 import { createGameClock } from './core/gameClock.js';
 import { Bus } from './core/bus.js';
@@ -15,7 +15,6 @@ import * as UI from './ui/index.js';
 import * as Net from './net/index.js';
 import * as Combat from './combat/index.js';
 import { createWorldLights } from './three/world-lights.js';
-import { initAtmosphere } from './three/atmosphere.js';
 import { initSurfaceState } from './three/surfaceState.js';
 import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
@@ -43,14 +42,14 @@ async function startClient() {
   const postprocessing = createPostprocessing(renderer, scene, camera, quality);
   scene.activeCamera = camera;
   const roomLight = () => {
-    const environment = new RoomEnvironment(), pmrem = new THREE.PMREMGenerator(renderer), target = pmrem.fromScene(environment, .038);
+    const environment = new RoomEnvironment(), pmrem = new THREE.PMREMGenerator(renderer), target = pmrem.fromScene(environment, .038, .1, 100, { size: quality.handheld ? 64 : 256 });
     environment.dispose(); pmrem.dispose(); return target;
   };
   let envTarget = roomLight();
   scene.environment = envTarget.texture;
   scene.environmentIntensity = .32;
   // Sky fill, the sun and its two shadow maps: crisp near the player, carried on to the far trees (world-lights.js).
-  const { hemi, sun, track: trackKeyLight } = createWorldLights(scene, quality);
+  const { hemi, sun, track: trackKeyLight, invalidate: invalidateLights } = createWorldLights(scene, quality);
   const updaters = [];
   const gameClock = createGameClock();
   const storyStart = performance.now();
@@ -58,7 +57,7 @@ async function startClient() {
   const fieldStats = createFieldStats();
   let consecutive = false;
   const budget = createFrameBudget({ targetMs: 1000/60, maxScale: quality.renderScale });
-  let frameMs = 16.7, suspended = false, stopped = false, timeOfDay = 16;
+  let frameMs = 16.7, stopped = false, timeOfDay = 16;
   const ctx = {
     renderer, scene, camera, canvas, bus, quality, postprocessing, frameDrivenStory: true,
     gameplayNow: () => ctx.net?.mode === 'offline' ? storyStart + ctx.clock.time * 1000 : gameClock.now(),
@@ -88,42 +87,75 @@ async function startClient() {
   }
   applySize(); addEventListener('resize', resize);
   canvas.addEventListener('pointermove', e => { scene.pointerX = e.clientX; scene.pointerY = e.clientY; });
-  let recovery;
-  function onLost(e) {
-    e.preventDefault();
-    suspended = true; consecutive = false; syncPause(); ctx.input.setEnabled(false);
-    // A DOM notice still works without a graphics context. Never automatically
-    // reload a running session, even if the browser declines to restore it.
-    recovery ??= retryNotice('Recovering graphics… If the view stays blank, you can reload.');
-    // Remove old renderer disposal hooks while the lost context still owns
-    // them. WebKit rejects deletions of old handles after restoration.
-    envTarget.dispose();
-    postprocessing.contextLost();
-    bus.emit('render:lost');
+  let recovery, menuPaused = false, unavailable = false, worldVisible = false;
+  let last = performance.now();
+  const syncPause = () => ctx.net?.setPaused(menuPaused || unavailable || !worldVisible);
+  const display = watchDisplay({
+    canvas, document, window,
+    onSuspend() {
+      unavailable = true;
+      consecutive = false;
+      ctx.input.setEnabled(false);
+      syncPause();
+      ctx.net?.checkpoint();
+    },
+    onResume() {
+      last = performance.now();
+      budget.reset();
+      resize();
+      // The title has no world or input to resume.
+      if (!worldVisible) finishResume();
+    },
+    onLoss() {
+      recovery ??= retryNotice('Recovering graphics… If the view stays blank, you can reload.');
+      envTarget.dispose();
+      postprocessing.contextLost();
+      invalidateLights();
+      bus.emit('render:lost');
+    },
+    onRestore(losses) {
+      if (quality.handheld || losses > 1) postprocessing.disable();
+      const lit = scene.environment === envTarget.texture;
+      envTarget = roomLight();
+      if (lit) scene.environment = envTarget.texture;
+      bus.emit('render:restored');
+    },
+  });
+  ctx.engine.displayStats = display.stats;
+  function finishResume() {
+    if (!display.presented()) return;
+    unavailable = false;
+    syncPause();
+    ctx.input.setEnabled(!!ctx.dispose);
+    recovery?.remove();
+    recovery = null;
   }
-  canvas.addEventListener('webglcontextlost', onLost);
-  // Textures and meshes are sent again from memory by three.js. What was only ever drawn on the card (filtered light,
-  // painted clouds, photographs of far trees) is gone, and its owners draw it again.
-  function onRestored() {
-    const lit = scene.environment === envTarget.texture; envTarget = roomLight(); if (lit) scene.environment = envTarget.texture;
-    bus.emit('render:restored'); resize();
-    suspended = false; budget.reset(); syncPause(); ctx.input.setEnabled(!!ctx.dispose);
-    recovery?.remove(); recovery = null;
-  }
-  canvas.addEventListener('webglcontextrestored', onRestored);
-  let menuPaused = false;
-  const syncPause = () => ctx.net?.setPaused(menuPaused || document.hidden || suspended);
-  const onVisibility = () => { consecutive = false; budget.reset(); resize(); syncPause(); };
   const offPause = bus.on('ui:pause', ({ paused }) => { menuPaused = !!paused; syncPause(); });
-  document.addEventListener('visibilitychange', onVisibility);
+  const trial = /^(maple|sun)$/.test(ctx.params.get('fieldtest')) ?
+    (await import('./core/fieldTrial.js')).prepareTrial(ctx) : null;
   ctx.ui = await UI.init(ctx);
   ctx.net = await Net.init(ctx);
-  let worldVisible = false;
-  let last = performance.now();
+  // Three schedules its next animation frame after the callback returns.
+  // Never let a failed pass strand a blank surface with no recovery controls.
   renderer.setAnimationLoop(now => {
+    if (stopped || display.blocked) return;
+    if (renderer.getContext().isContextLost()) return display.lose();
+    try { draw(now); }
+    catch (error) {
+      if (renderer.getContext().isContextLost()) return display.lose();
+      console.error('[render] Frame interrupted', error);
+      stopped = true;
+      unavailable = true;
+      syncPause();
+      ctx.net.checkpoint();
+      ctx.input.setEnabled(false);
+      recovery ??= retryNotice('The frame could not be displayed.');
+    }
+  });
+  function draw(now) {
     if(stopped) return;
     const raw = now - last; last = now;
-    if(document.hidden || suspended) return;
+    if (document.hidden || !innerWidth || !innerHeight) return;
     const dt = Math.min(Math.max(raw / 1000, .001), .05);
     frameMs = frameMs * .92 + raw * .08;
     if (!worldVisible) {
@@ -137,14 +169,14 @@ async function startClient() {
     // Frozen DOM menus still poll input every frame. Keep the last canvas on
     // screen and redraw after resize/restoration, never suppress cinematics.
     const frozen = menuPaused && ctx.net?.paused && !ctx.cinematicActive;
-    const playing = !ctx.net?.paused && !ctx.cinematicActive;
+    const playing = !unavailable && !ctx.net?.paused && !ctx.cinematicActive;
     if (playing && consecutive) {
       fieldStats.record(raw);
-      if (budget.sample(raw) !== null) resize();
+      if (postprocessing.enabled && budget.sample(raw) !== null) resize();
     }
     if (pendingSize) applySize();
     consecutive = playing;
-    const simDt = ctx.net?.paused ? 0 : dt;
+    const simDt = unavailable || ctx.net?.paused ? 0 : dt;
     ctx.clock.dt = simDt; ctx.clock.time += simDt; ctx.clock.frame++;
     ctx.input.poll();
     // Keep menu navigation alive while the local simulation and presentation are frozen.
@@ -153,24 +185,37 @@ async function startClient() {
     if (!frozen || redraw) {
       const p = ctx.actors?.player?.position ?? camera.position;
       trackKeyLight(p, atmosphere.sunOffset, camera);
-      postprocessing.render(simDt, ctx.vfx?.renderPasses);
+      try { postprocessing.render(simDt, ctx.vfx?.renderPasses); }
+      catch (error) {
+        if (!postprocessing.enabled || renderer.getContext().isContextLost()) throw error;
+        console.warn('[render] Switching to direct output', error);
+        renderer.resetState();
+        renderer.setRenderTarget(null);
+        postprocessing.disable();
+        applySize();
+        renderer.render(scene, camera);
+      }
+      if (renderer.getContext().isContextLost()) return display.lose();
+      if (display.waiting) finishResume();
       redraw = false;
     }
     ctx.input.endFrame();
-  });
+  }
   ctx.setLoading(1, 'Your covenant awaits');
   const character = await ctx.ui.chooseCharacter();
   ctx.character = character;
   const center = OATH_BY_ID[character.oath].center;
   ctx.setLoading(.1, 'Shaping the continent');
-  const sourceEnvironmentReady = new HDRLoader().loadAsync(sourceEnvironmentUrl).then(texture => {
+  const sourceEnvironmentReady = import('three/addons/loaders/HDRLoader.js').then(({ HDRLoader }) =>
+    new HDRLoader().loadAsync(quality.handheld ?
+    './assets/spruit-mobile.hdr' : sourceEnvironmentUrl)).then(texture => {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
-  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }] = await Promise.all([
+  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
     import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
-    import('./three/openworld.js'), ctx.ui.loadScreens?.(),
+    import('./three/openworld.js'), import('./three/atmosphere.js'), ctx.ui.loadScreens?.(),
   ]);
   ctx.world = await initWorld(ctx);
   const atmosphere = initAtmosphere(ctx);
@@ -226,20 +271,20 @@ async function startClient() {
     await ctx.ui.beginArrival();
     try { await playArrival(ctx, character); } catch (error) { console.warn('[arrival] Continuing to the realm', error); }
   }
-  ctx.ui.enterGame(); ctx.input.setEnabled(!suspended);
+  ctx.ui.enterGame(); ctx.input.setEnabled(!unavailable);
   bus.emit('game:start', character);
   syncPause();
   ctx.dispose = () => {
-    canvas.removeEventListener('webglcontextlost', onLost);
-    canvas.removeEventListener('webglcontextrestored', onRestored);
+    display.dispose();
+    trial?.dispose();
     recovery?.remove();
     stopped = true; renderer.setAnimationLoop(null); ctx.net.disconnect?.();
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
-    document.removeEventListener('visibilitychange', onVisibility);
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
     ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
   };
+  trial?.start();
 }
 startClient().catch(err => {
   console.error(err);

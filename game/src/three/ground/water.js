@@ -5,6 +5,7 @@
 // tiers. The surface itself is slopes only: the simulation's two swells plus a baked sea of short waves, whose lost
 // detail comes back as roughness so the sun's path stays wide and calm at the horizon instead of crawling.
 import * as THREE from 'three';
+import { reflectionRefresh } from '../reflectionRefresh.js';
 import { MARSH_RADIUS } from '@shared/terrain.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { fbm, cells } from '../flora/bark.js';
@@ -119,16 +120,22 @@ void main() {
   gl_FragColor = vec4(colour, 1. - clear);
 }`;
 
-/** Sees the scene from under the surface. Rendered once a frame, only while its water is on screen. */
+/** Sees the scene from under the surface. Reuse the last capture and projection between refreshes. */
 function createMirror(ctx, scale) {
   const renderer = ctx.renderer;
   const target = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 0 }), camera = new THREE.PerspectiveCamera(), matrix = new THREE.Matrix4(), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4(), size = new THREE.Vector2(), flip = new THREE.Matrix4();
+  const refresh = reflectionRefresh(target);
+  const off = ctx.bus?.on?.('render:lost', () => target.dispose());
   return {
     target, matrix,
-    render(scene, eye, level, hide) {
+    render(scene, eye, level, hiddenObjects, time) {
       if (ctx.postprocessing?.field) size.copy(ctx.postprocessing.field);
       else renderer.getDrawingBufferSize(size);
-      const w = Math.max(64, Math.min(1280, Math.round(size.x * scale))), h = Math.max(64, Math.round(w * size.y / size.x)); if (target.width !== w || target.height !== h) target.setSize(w, h);
+      const ratio = Math.min(scale, 1280 / Math.max(size.x, size.y));
+      const w = Math.max(64, Math.round(size.x * ratio)), h = Math.max(64, Math.round(size.y * ratio));
+      if (target.width !== w || target.height !== h) target.setSize(w, h);
+      if (!refresh(eye, time)) return;
+      const hide = hiddenObjects();
       // Reflect the eye in y = level. The image is turned over once more in clip space so triangles keep their winding.
       flip.makeScale(1, -1, 1).setPosition(0, 2 * level, 0); camera.matrixAutoUpdate = false; camera.matrixWorldAutoUpdate = false;
       camera.matrixWorld.copy(flip).multiply(eye.matrixWorld).multiply(flip.identity().makeScale(1, -1, 1)); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); camera.position.setFromMatrixPosition(camera.matrixWorld); camera.far = eye.far; camera.near = eye.near;
@@ -149,7 +156,7 @@ function createMirror(ctx, scale) {
         hide.forEach((o, i) => { o.visible = seen[i]; });
       }
     },
-    dispose() { target.dispose(); },
+    dispose() { off?.(); target.dispose(); },
   };
 }
 
@@ -164,7 +171,20 @@ export function createWaterBody(ctx, { pool, level, atlas, shared, hide }) {
       uDeep: { value: new THREE.Color() }, uAbsorb: { value: pool ? new THREE.Vector3(.5, .62, 1.1) : new THREE.Vector3(.42, .1, .07) }, uReach: { value: quality === 'low' || quality === 'medium' ? 300 : 440 }, uMirror: { value: mirror?.target.texture ?? null }, uMirrorMatrix: { value: mirror?.matrix ?? new THREE.Matrix4() } },
   });
   const mesh = new THREE.Mesh(geometry, material); mesh.name = pool ? 'Marsh pool' : 'Sea'; mesh.position.y = level; mesh.renderOrder = 1; mesh.frustumCulled = false;
-  if (mirror) mesh.onBeforeRender = (renderer, scene, camera) => { if (!scene.overrideMaterial && camera === ctx.camera && camera.position.y > level) mirror.render(scene, camera, level, hide()); };
+  if (mirror) mesh.onBeforeRender = (renderer, scene, camera) => {
+    // A mid-session HDR failure must not immediately allocate a half-float
+    // attachment again when the next frame reaches the ocean.
+    if (ctx.postprocessing?.enabled === false) {
+      delete material.defines.MIRROR;
+      material.uniforms.uMirror.value = null;
+      material.needsUpdate = true;
+      mirror.target.dispose();
+      mesh.onBeforeRender = THREE.Mesh.prototype.onBeforeRender;
+      return;
+    }
+    if (!scene.overrideMaterial && camera === ctx.camera && camera.position.y > level)
+      mirror.render(scene, camera, level, hide, shared.uTime.value);
+  };
   return {
     mesh, material, mirror,
     /** Snap to whole metres: the grid moves under the waves without dragging them. */

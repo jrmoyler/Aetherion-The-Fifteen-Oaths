@@ -9,10 +9,10 @@ import './openworld.css';
 
 const FOLLOW_KEY = 'aetherion.sagaFollow.v1';
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private browsing */ } };
 
 export function createOpenWorldUI(ui) {
   const { ctx, gs } = ui, screens = {};
+  function write(k, v) { if (ctx.fieldTrial) return; try { localStorage.setItem(k, v); } catch { /* private browsing */ } }
   let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null;
   const api = ui.openworld = {
     screens,

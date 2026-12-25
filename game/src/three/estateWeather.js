@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { reflectionRefresh } from './reflectionRefresh.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
 // Energy returned by the air/water boundary. F0 for n=1.333 is ~.0204.
@@ -51,8 +52,9 @@ export function rainMirror(camera, height, state) {
   mirror.material.depthWrite=false;
   Object.assign(mirror.material.uniforms, state, {relief:{value:height}});
   const render=mirror.onBeforeRender;
+  const refresh=reflectionRefresh(mirror.getRenderTarget());
   mirror.onBeforeRender=function(renderer,scene,view) {
-    if (view!==camera || scene.overrideMaterial) return;
+    if (view!==camera || scene.overrideMaterial || !refresh(view,state.clock.value)) return;
     const before=renderer.getRenderTarget(), shadow=renderer.shadowMap.autoUpdate, xr=renderer.xr.enabled;
     try { render.call(this,renderer,scene,view); }
     finally {
