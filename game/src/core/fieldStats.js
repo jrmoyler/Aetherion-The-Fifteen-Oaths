@@ -8,12 +8,12 @@ const CANVAS = { low: 2073600, medium: 4147200, high: 8294400, ultra: 8294400 };
 export const LEGIBLE = 518400;
 const fit = (pixels, width, height) => Math.sqrt(pixels / Math.max(1, width * height));
 export function fieldPixelRatio(quality, width, height, dpr, scale) {
-  const full = Math.min(Math.min(dpr || 1, CEILING[quality.name]) * quality.renderScale, fit(PIXELS[quality.name], width, height));
+  const full = Math.min(Math.min(dpr || 1, CEILING[quality.name]) * quality.renderScale, fit(quality.handheld ? Math.min(PIXELS[quality.name], 1152000) : PIXELS[quality.name], width, height));
   return Math.max(Math.min(full, .9, fit(LEGIBLE, width, height)), full * (scale / quality.renderScale));
 }
 /** Pixel ratio of the canvas. It does not move with dynamic relief. */
 export function canvasPixelRatio(quality, width, height, dpr) {
-  return Math.max(fieldPixelRatio(quality, width, height, dpr, quality.renderScale), Math.min(dpr || 1, fit(CANVAS[quality.name], width, height)));
+  return Math.max(fieldPixelRatio(quality, width, height, dpr, quality.renderScale), Math.min(dpr || 1, fit(quality.handheld ? 1440000 : CANVAS[quality.name], width, height)));
 }
 
 // Ring buffer includes long stalls. Only foreground gameplay calls record().

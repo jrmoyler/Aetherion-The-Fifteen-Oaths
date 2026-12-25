@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createForegroundCutaway } from './foreground.js';
 import { createPracticalLights } from './practical-lights.js';
 import { computeMetas, makeContext, cityGen, toWorld } from './architecture/gen.js';
 import { Frame, Builder } from './architecture/builder.js';
@@ -22,6 +23,7 @@ const KEY_COLORS = {
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
 export function buildSanctuaries(ctx, { stream = false } = {}) {
+  const foreground = createForegroundCutaway();
   const group=new THREE.Group();group.name='Fifteen canonical sanctuary cities';
   const metas=computeMetas(), cache=new Map(), anims=[];
   const low=ctx.quality?.name==='low';
@@ -98,6 +100,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     if(key.startsWith('glass.')){mat.transparent=true;mat.opacity=.38;mat.depthWrite=false;mat.metalness=.3;mat.roughness=.05;}
     if(opts.zOffset){mat.polygonOffset=true;mat.polygonOffsetFactor=opts.zOffset;mat.polygonOffsetUnits=opts.zOffsetUnits||-2;}
     if(key.startsWith('cloth.')||oath||key.startsWith('foliage.'))mat.side=THREE.DoubleSide;
+    if (!opts.trodden) foreground.bind(mat, key);
     cache.set(id,mat);return mat;
   }
   const env={ctx,scene:group,collision:ctx.collision,lightBudget:32,qDensity:.85,coarse:low, // one town on every tier: the same houses, the same walls to bump into
@@ -209,6 +212,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
   group.update=(dt)=>{
     dt=Math.min(dt||0,.1);time+=dt;
     const player=ctx.actors?.player,position=player?.root?.position||player?.mesh?.position||player?.position||ctx.camera?.position;
+    foreground.update(ctx.camera, ctx.cinematicActive ? null : player);
     practical.update(dt,position,ctx.render?.timeOfDay ?? 12);
     if (position) updateCities(position);
     for(const a of anims)if(a.city.visible)a.update(a.spin,time,dt);

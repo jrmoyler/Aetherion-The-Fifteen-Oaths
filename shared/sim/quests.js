@@ -5,7 +5,7 @@ import { returnQuest, stageReturn } from './return.js';
 import { OATH_BY_ID, xpForLevel } from '../oaths.js';
 import { CREATURES } from '../creatures.js';
 import { OATH_LEADERS, OATH_CIVICS, SEATS, WARDS } from './data.js';
-import { makeGear } from './items.js';
+import { giveQuestLoot } from './items.js';
 import { CAMPAIGN_END, campaignQuest, nextCovenant } from './campaign.js';
 
 const roster = (oath, role) => CREATURES.find((c) => c.oath === oath && c.role === role);
@@ -48,7 +48,7 @@ export function questWaypoint(S, p, q) {
     const at = (kind) => S.storyEncounters?.find((site) => site.oath === q.oath && site.storyEncounter === kind);
     // Shared worlds stage later encounters per company, at the same surveyed spots.
     point = at(q.encounter) ?? (q.site && at(q.site));
-    label = q.site ? q.title : point?.label;
+    label = q.title || point?.label;
     approach = point?.approach;
   } else if (q.kind === 'kill' || q.kind === 'bounty') {
     const targets = new Set(q.targets ?? []);
@@ -97,15 +97,15 @@ export function addQuest(S, p, def) {
 export function restoreCampaignQuest(S, p) {
   if (p.campaignStep > 2) S.resolveStorySite(p.oath, 'ambush');
   if (p.campaignStep > 3) S.resolveStorySite(p.oath, 'breach');
-  const def = campaignQuest(S, p.oath, p.campaignStep, p.wardDecision);
-  const savedQuest = def && p.quests.get(def.id);
+  const savedQuest = p.quests.get(`story-${p.oath}-${p.campaignStep}`);
+  const def = campaignQuest(S, p.oath, p.campaignStep, p.wardDecision, p.cls, savedQuest);
   for (const [id, q] of p.quests) {
     if (q.campaignIndex || (def && q.step)) p.quests.delete(id);
   }
   if (!def) {
-    const next = returnQuest(p, p.chainStep);
+    const prior = p.quests.get(`chain-${p.oath}-${p.chainStep}`);
+    const next = returnQuest(p, p.chainStep, prior);
     if (!next) return;
-    const prior = p.quests.get(next.id);
     // Retain the chain position on a pre-continuation save, and carry
     // forward partial kill credit even when the old objective was longer.
     const credited = Math.min(next.goal - 1, Math.max(0, prior?.progress | 0));
@@ -131,20 +131,14 @@ function complete(S, p, q) {
   S.evTo(p, { type: 'quest', id: p.id, quest: questView(q, S, p) });
   const r = q.reward ?? {};
   const xp = Math.round(xpForLevel(p.lvl) * (r.xpf ?? 0.5) * 0.5);
-  if (r.gold) p.gold += r.gold;
-  const items = [];
-  if (r.item) {
-    const it = makeGear(S.rng, { oath: p.oath, cls: p.cls, lvl: p.lvl + 1, slot: r.slot ?? 'weapon', rarity: r.item });
-    if (S.giveItem(p, it)) items.push(it);
-  }
-  if (items.length || r.gold) S.evTo(p, { type: 'loot', id: p.id, gold: r.gold ?? 0, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
+  giveQuestLoot(S, p, { gold: r.gold, rarity: r.item, slot: r.slot ?? 'weapon' });
   S.giveXp(p, xp);
   if (!q.chapter) S.sysTo(p, `Quest complete: ${q.title}`);
   p.quests.delete(q.id);
   if (q.campaignIndex) {
     if (q.encounter) S.resolveStorySite(p.oath, q.encounter);
     p.campaignStep = q.campaignIndex + 1;
-    if (p.campaignStep < CAMPAIGN_END) addQuest(S, p, campaignQuest(S, p.oath, p.campaignStep, p.wardDecision));
+    if (p.campaignStep < CAMPAIGN_END) addQuest(S, p, campaignQuest(S, p.oath, p.campaignStep, p.wardDecision, p.cls));
     else addQuest(S, p, returnQuest(p, p.chainStep));
   } else if (q.step) {
     p.chainStep = q.step + 1;
@@ -189,7 +183,8 @@ export function onTalk(S, p, npc, option) {
         p.wardDecision = option === 'story-relief' ? 'relief' : 'evidence';
         dialogue = p.wardDecision === 'relief'
           ? 'I’ll send for help. Take the gate order to the quartermaster.'
-          : 'Here is my seal. Press it into the shrine beside the record to transmit the evidence.';
+          : q.witnessCopy ? `Take my seal to ${OATH_CIVICS[OATH_BY_ID[p.oath].index - 1]}. We need a witness to send the copy.`
+            : 'Here is my seal. Press it into the shrine beside the record to transmit the evidence.';
       } else {
         if (option) continue;
         dialogue ??= q.dialogue ?? null;

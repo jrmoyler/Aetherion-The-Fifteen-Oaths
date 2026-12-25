@@ -63,11 +63,20 @@ export function generateAbilities(reg, supplement) {
   // Deterministic kit assignment: ninja prefers line/self, sorcerer prefers zone/summon.
   const kits = {};
   for (const [oath, list] of Object.entries(out)) {
-    // Preserve established default kits; expanded abilities are explicitly equipped.
+    // Keep every established distinct slot. Blood shipped four originals, so
+    // its fifth slot must come from that Oath's expansion instead of duplicating
+    // the basic technique and making the default loadout impossible to save.
     const defaults = list.filter(a => originalIds.has(a.id));
     const lines = defaults.filter((a) => a.shape === 'line' || a.shape === 'self');
     const zones = defaults.filter((a) => a.shape === 'zone' || a.shape === 'summon' || a.shape === 'ring');
-    const pick = (pref, other) => { const r = [...pref, ...other]; const k = []; for (const a of r) if (!k.includes(a) && k.length < 5) k.push(a); while (k.length < 5) k.push(r[k.length % r.length]); return k; };
+    const pick = (pref, other) => {
+      const kit = [...pref, ...other].slice(0, 5);
+      for (const a of list) {
+        if (kit.length >= 5) break;
+        if (a.id.startsWith('codex/') && !kit.includes(a) && pref.some(p => p.shape === a.shape)) kit.push(a);
+      }
+      return kit;
+    };
     const n = pick(lines, zones), so = pick(zones, lines);
     const scale = (a, slot) => ({
       id: a.id, slot,

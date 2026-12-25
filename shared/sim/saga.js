@@ -5,7 +5,7 @@ import { OATHS, OATH_BY_ID } from '../oaths.js';
 import { ABILITIES_BY_OATH } from '../abilities.js';
 import { waterLevelAt, heightAt, lavaAt } from '../terrain.js';
 import { SWIM_DEPTH, MOLTEN_THRESHOLD } from '../environment.js';
-import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, ROADS, ACT_TITLES, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
+import { QUESTS, QUEST_BY_ID, CHOICES, ENDINGS, ARCS, ARC_BY_OATH, ROADS, ACT_TITLES, tally, siteOf, settlementOf, HOME_SITES, MAIN_SITES } from '../saga/index.js';
 import { test, pick, reward } from '../saga/rules.js';
 import { CLAN } from '../saga/loyalty.js';
 import { GOODS } from '../saga/goods.js';
@@ -13,7 +13,7 @@ import { landOk, SAFE_RADIUS } from './world.js';
 import { createMob, engage } from './mobs.js';
 import { partyMembers, PARTY_RANGE } from './social.js';
 import { openRift, findRiftSpot } from './rifts.js';
-import { makeGear } from './items.js';
+import { giveQuestLoot } from './items.js';
 import { OATH_LEADERS, OATH_CIVICS, SEATS } from './data.js';
 import { campaignFinished } from './campaign.js';
 import * as covenant from './covenant.js';
@@ -90,7 +90,11 @@ export function join(S, p, saved) {
     const n = Number.isFinite(a?.n) && a.n > 0 ? Math.min(a.n, 999) : 0;
     const goal = goalOf(QUEST_BY_ID[q].steps[step]);
     const ease = Number.isInteger(a?.ease) ? Math.min(12, Math.max(0, a.ease)) : 0;
-    st.active.set(q, { step, n: n < goal ? n : Math.max(0, goal - 1), got, ease });
+    const active = { step, n: n < goal ? n : Math.max(0, goal - 1), got, ease };
+    // Camp objects belong to this world. Rebind the waypoint before the first
+    // welcome snapshot, without replaying a step or clearing earned progress.
+    bindCamp(S, p, QUEST_BY_ID[q], active);
+    st.active.set(q, active);
   }
   for (const o of OATHS) { const n = plain(raw.favor)[o.id]; if (Number.isFinite(n)) st.favor[o.id] = Math.max(-100, Math.min(100, n)); }
   if (ENDINGS.includes(raw.ending)) st.ending = raw.ending;
@@ -203,9 +207,15 @@ function enter(S, p, q, a) {
   while (a.step < q.steps.length && !test(q.steps[a.step].if, ctx)) a.step++;
   if (a.step >= q.steps.length) return complete(S, p, q);
   a.n = 0; a.got = {}; a.camp = null; a.ease = 0; a.campAt = 0;
-  const step = q.steps[a.step]; // the marker has somewhere to point from the first moment
-  if (step.do === 'kill' || step.do === 'help' || step.do === 'bring') { a.camp = huntingGround(S, p, stepRealm(p, q, step), step.what === 'veteran' ? 'veteran' : 'any', 0); a.campT = S.tickN; }
+  bindCamp(S, p, q, a);
   touch(p);
+}
+
+function bindCamp(S, p, q, a) {
+  const step = q.steps[a.step];
+  if (step.do !== 'kill' && step.do !== 'help' && step.do !== 'bring') return;
+  a.camp = huntingGround(S, p, stepRealm(p, q, step), step.what === 'veteran' ? 'veteran' : 'any', a.ease);
+  a.campT = S.tickN;
 }
 function advance(S, p, q, a) { a.step++; enter(S, p, q, a); }
 
@@ -220,14 +230,8 @@ function complete(S, p, q) {
   const s = p.saga;
   s.active.delete(q.id); s.done.add(q.id);
   if (q.ending) s.ending = q.ending;
-  if (q.gold) p.gold += q.gold;
-  const items = [];
-  if (q.gear) {
-    const it = makeGear(S.rng, { oath: p.oath, cls: p.cls, lvl: Math.min(p.lvl + 1, 30), slot: undefined, rarity: q.gear });
-    if (S.giveItem(p, it)) items.push(it); else p.gold += 20 + p.lvl * 6; // full packs are paid out instead
-  }
+  giveQuestLoot(S, p, { gold: q.gold, rarity: q.gear });
   if (q.shards && p.mastery) p.mastery.shards += q.shards;
-  S.evTo(p, { type: 'loot', id: p.id, gold: q.gold ?? 0, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
   S.giveXp(p, reward(q, p.lvl, p.xp));
   S.sysTo(p, `Finished: ${q.title}`);
   if (s.tracked === q.id) s.tracked = [...s.active.keys()][0] ?? null;
@@ -343,8 +347,7 @@ export function tick(S) {
         if (choiceNear(S, p, q, step)) at += `${k};`;
         if (step.do === 'rift') at += tearNear(S, siteFor(S, p, q, step))?.id ?? 'r';
         if (step.do === 'kill' || step.do === 'help' || step.do === 'bring') {
-          const ground = huntingGround(S, p, stepRealm(p, q, step), step.what === 'veteran' ? 'veteran' : 'any', a.ease);
-          if (!a.camp || (S.tickN - (a.campT ?? 0) > 200 && near2(a.camp, p) < 40 * 40 && !a.camp.mobs.some((m) => m.alive))) { a.camp = ground; a.campT = S.tickN; at += k; }
+          if (!a.camp || (S.tickN - (a.campT ?? 0) > 200 && near2(a.camp, p) < 40 * 40 && !a.camp.mobs.some((m) => m.alive))) { bindCamp(S, p, q, a); at += k; }
           if (step.do === 'bring') at += `${progressOf(p, step, a)},`;
         }
       }
@@ -454,10 +457,32 @@ export function talk(S, p, npc) {
   const due = business(S, p, npc).find(({ q, a, step }) => a && (step.do !== 'bring' || progressOf(p, step, a) >= goalOf(step)) && q);
   return due ? play(S, p, npc, due.q, due.a) : null;
 }
+// A direct invitation to this hero's own arc at the handover. Recheck
+// eligibility on selection so a stale dialogue can never restart a quest.
+function homeLead(S, p, npc) {
+  if (!p.alive || !p.saga || !campaignFinished(p) || npc.oath !== p.oath || npc.role !== 'oathkeeper') return null;
+  const ctx = contextOf(S, p);
+  return ARC_BY_OATH[p.oath].quests.find(q => !ctx.done(q.id) && !ctx.active(q.id) && offered(q, ctx));
+}
+export function homeOffer(S, p, npc) {
+  const q = homeLead(S, p, npc);
+  return q && { id: `${PREFIX}home:${q.id}`, label: `Follow ${q.title}`, hint: ARC_BY_OATH[p.oath].title };
+}
 export function choose(S, p, npc, option) {
   if (!p.saga || !option.startsWith(PREFIX)) return null;
   if (option === `${PREFIX}more`) return 'Yes? What else?';
   const [quest, pickd] = option.slice(PREFIX.length).split(':');
+  if (quest === 'home') {
+    const lead = homeLead(S, p, npc);
+    if (!lead || pickd !== lead.id) return 'That invitation is no longer open.';
+    const ctx = contextOf(S, p);
+    begin(S, p, lead);
+    p.saga.tracked = lead.id;
+    const request = say(lead.offer, ctx);
+    const text = lead.giver === npc.role ? request : `${nameOf(S, p.oath, lead.giver)} sent word. “${request}”`;
+    S.evTo(p, { type: 'npc', id: p.id, npc: npc.id, name: npc.name, role: npc.role, text, options: [{ id: 'bye', label: 'Continue' }] });
+    return true;
+  }
   if (!Object.hasOwn(QUEST_BY_ID, quest)) return null;
   const q = QUEST_BY_ID[quest], a = p.saga.active.get(quest);
   let r = null;
@@ -534,7 +559,12 @@ export function view(p, S) {
         ...(choiceNear(S, p, q, step) && { choice: { text: say(step.ask, ctx), options: optionList(step, ctx).map(([o, v]) => ({ id: o, label: v.label, hint: v.hint })) } }),
       };
     }),
-    available: s.offers.map((k) => { const q = QUEST_BY_ID[k], realm = realmOf(p, q.realm); return { id: k, title: q.title, realm, giver: nameOf(S, realm, q.giver), lvl: q.lvl, arc: arcOf(q), book: bookOf(q) }; }),
+    available: s.offers.map((k) => {
+      const q = QUEST_BY_ID[k], realm = realmOf(p, q.realm);
+      const home = q.arc && realm === p.oath;
+      return { id: k, title: q.title, realm, giver: nameOf(S, realm, q.giver), lvl: q.lvl, arc: arcOf(q), book: bookOf(q),
+        ...(home && { home: true, request: say(q.offer, ctx) }) };
+    }),
     done: [...s.done], choices: { ...s.choices }, ending: s.ending, tracked: s.tracked,
   };
 }

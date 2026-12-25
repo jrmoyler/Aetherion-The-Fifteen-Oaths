@@ -875,7 +875,7 @@
 /* Touch: the belt needs no key caps, and chat sits above the bar instead of on it. */
 
 /* Keep the character and interaction prompt clear on short desktop viewports. */
-@media (min-width: 840px) and (max-height: 680px) {
+@media (min-width: 601px) and (max-height: 680px) {
   #ui:not(.is-touch) .ae-actionbar { bottom: calc(8px + var(--sab)); }
   #ui:not(.is-touch) .ae-actionbar__covenant { display: none; }
   #ui:not(.is-touch) .ae-command-dock {
@@ -886,6 +886,25 @@
   #ui:not(.is-touch) .ae-castbar { bottom: calc(105px + var(--sab)); }
   #ui:not(.is-touch) .ae-interact { bottom: calc(110px + var(--sab)); }
 }
+
+@media (min-width: 601px) and (max-width: 839px) and (max-height: 680px) {
+  #ui:not(.is-touch) .ae-command kbd, #ui:not(.is-touch) .ae-chat__open span,
+  #ui:not(.is-touch) .ae-hotbar .sep { display: none; }
+  #ui:not(.is-touch) .ae-command { gap: 0; padding-inline: 4px; font-size: 11px; }
+  #ui:not(.is-touch) .ae-actionbar { left: min(50%, calc(100% - 352px)); gap: 4px; padding: 5px; }
+  #ui:not(.is-touch) .ae-xpbar { min-width: 0; }
+  #ui:not(.is-touch) .ae-hotrow .ae-slot { width: 44px; }
+  #ui:not(.is-touch) :is(.ae-hotbar, .ae-hotrow, .ae-belt) { gap: 3px; }
+  #ui:not(.is-touch) .ae-belt { padding-left: 3px; }
+  #ui:not(.is-touch) .ae-chat__open { padding-inline: 5px; }
+  #ui:not(.is-touch) .ae-castbar { bottom: calc(78px + var(--sab)); }
+  #ui:not(.is-touch) .ae-interact { bottom: calc(84px + var(--sab)); }
+}
+#ui .ae-castbar__lbl {
+  width: fit-content; max-width: 100%; margin: 0 auto 3px; padding: 3px 9px;
+  font: 600 13px/1.25 var(--sans); color: #fff4d9; background: #0b111edb; border-radius: 3px;
+}
+#ui:not(.is-touch):has(.ae-interact:not([hidden])) .ae-castbar { bottom: auto; top: calc(var(--sat) + 56px); }
 
 /* Compact keyboard layout for portrait and split-screen windows. */
 @media (max-width: 760px) {

@@ -142,3 +142,6 @@
  .ae-cc--live .ae-oath-stage__tools { inset:0 6px 0 auto; flex-direction:column; justify-content:center; }
  .ae-cc--live .ae-oath-stage__tools button { width:56px; line-height:1.1; }
 }
+
+.ae-cc__opening { margin: 8px 12px; padding: 8px 0; border-block: 1px solid rgba(var(--accent-rgb),.28); font: 14px/1.4 var(--sans); color: var(--text-2); }
+.ae-cc__opening strong { display: block; margin-bottom: 3px; color: var(--accent); font: 600 16px/1.2 var(--serif); }

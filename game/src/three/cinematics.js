@@ -25,7 +25,7 @@ const WORDS = {
   tech: ['The foundry wakes.', 'Give force a purpose. Give invention a limit.'],
 };
 
-export function arrivalPlan(oath, position, yaw = 0, duration = ARRIVAL_SECONDS) {
+export function arrivalPlan(oath, position, yaw = 0, duration = ARRIVAL_SECONDS, origin = null) {
   const hero = new THREE.Vector3(position.x, position.y, position.z);
   const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -34,7 +34,7 @@ export function arrivalPlan(oath, position, yaw = 0, duration = ARRIVAL_SECONDS)
   return { oath, hero, yaw, duration, shots: [
     { title: oath.name, subtitle: 'The Archivist died protecting a fragment of the Weave. Now you carry it.', from: point(-39, 26, 21), to: point(-24, 16, 13), lookFrom: point(19, 0, 5), lookTo: point(8, 0, 3), fov: [56, 49] },
     { title: 'Your oath', subtitle: `${opening} ${covenant}`, from: point(5.1, 3.8, 2.4), to: point(4.5, -2.7, 2.1), lookFrom: point(0, 0, 1.15), lookTo: point(0, 0, 1.3), fov: [43, 39] },
-    { title: 'The Broken Ward', subtitle: 'The evacuation road is under attack. Find your sanctuary’s chronicler.', from: point(-10, 5.4, 5.2), to: point(-5.92, .38, 3.42), lookFrom: point(1, 0, 1.8), lookTo: point(0, .38, 1.65), fov: [48, 51.5662] },
+    { title: origin?.title || 'The Broken Ward', subtitle: origin?.alarm || 'The evacuation road is under attack. Find your sanctuary’s chronicler.', from: point(-10, 5.4, 5.2), to: point(-5.92, .38, 3.42), lookFrom: point(1, 0, 1.8), lookTo: point(0, .38, 1.65), fov: [48, 51.5662] },
   ] };
 }
 
@@ -108,7 +108,7 @@ export async function playArrival(ctx, character, { signal, duration = ARRIVAL_S
   const previousFocus = document.activeElement, ui = document.getElementById('ui'), priorInert = ui?.inert;
   const restore = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov };
   const yaw = storyHeading(player.position, ctx.ui?.state?.quests) ?? Math.atan2(oath.center[0] - player.position.x, oath.center[1] - 43 - player.position.z);
-  const plan = arrivalPlan(oath, player.position, yaw, Math.max(.1, duration));
+  const plan = arrivalPlan(oath, player.position, yaw, Math.max(.1, duration), ctx.net?.you?.origin);
   const effect = createCovenantEffect(oath, plan.hero, ctx.quality?.name);
   const overlay = overlayFor(oath), cleanup = [];
   let finished = false, finish, reason = 'completed', last = performance.now(), elapsed = 0;

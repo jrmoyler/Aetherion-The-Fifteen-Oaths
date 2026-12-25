@@ -9015,7 +9015,7 @@ export const KITS = {
     "castTime": 0.45
    },
    {
-    "id": "handcast/flux",
+    "id": "codex/arterial",
     "slot": 4,
     "cooldown": 45,
     "mana": 45,
@@ -9057,7 +9057,7 @@ export const KITS = {
     "castTime": 0.25
    },
    {
-    "id": "collective/crimson",
+    "id": "codex/hemorrhage",
     "slot": 4,
     "cooldown": 45,
     "mana": 45,

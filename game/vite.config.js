@@ -21,7 +21,7 @@ export default defineConfig({
       workbox: {
         globPatterns: [
           '**/*.{js,css,html,webmanifest,woff2}', 'icons/*.png', 'ui/*.webp', 'ui/realm/*.webp',
-          'assets/saga-seal.glb', 'assets/**/manifest.json', 'assets/*.hdr', 'textures/**/*.{png,jpg,jpeg,webp}',
+          'assets/icons/oath-*.webp', 'assets/saga-seal.glb', 'assets/**/manifest.json', 'assets/*.hdr', 'textures/**/*.{png,jpg,jpeg,webp}',
           // The renderer loads these summon rigs before the title screen becomes interactive.
           'assets/ability-source/{handcast,casting}/models/*.glb',
           'assets/ability-source/linear-extended/models/snake.glb',

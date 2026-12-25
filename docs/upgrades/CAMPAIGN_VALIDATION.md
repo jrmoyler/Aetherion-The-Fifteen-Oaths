@@ -85,3 +85,75 @@ The nearby tracked Saga marker uses a Blender relief of the existing app icon, w
 depth and back. The original pointer remains at distance, in combat and while the model is
 unavailable. The GLB is precached for offline use. Rebuild from the root with
 `blender -b -t 2 -P tools/blender/saga_seal.py` (authored with Blender 4.3.2).
+
+## Origins and return journeys
+
+An Oath determines the bearer's home, local emergency, witness, evidence and
+regional invitation. The class changes the memory shown in the picker and
+how the hero investigates. The ward decision changes who receives help and
+what the hero hears on returning. Daybreak keeps its shrine rite. After the
+final audience, the player can take the next available home quest or continue
+the common campaign. The three continental endings are still shared.
+
+The server reconstructs the journal from the saved Oath and decision.
+A saved shrine objective stays at the shrine. An active hunt reacquires a
+camp in the current world. A full pack pays the existing gear conversion in
+gold, and the reward message includes that payment.
+
+```sh
+npm --prefix server test
+node tools/qa/campaign-traversal.mjs --run --low
+node tools/qa/campaign-traversal.mjs --run
+node game/test/oath-stage.browser.mjs
+```
+
+The server suite includes the 60 combinations of 15 Oaths, two classes and
+two decisions. The two separate movement runs each cover 420 legs through
+city collision and terrain. They do not run AI, combat, tree streaming or
+rendering. Character selection exercises two Oaths, both classes, rotation
+and stance at 1440 × 900, 390 × 844 and 320 × 568.
+
+## Movement and combat visibility
+
+```sh
+node --test game/src/three/cameraTravel.test.mjs game/src/three/postprocessing.test.mjs game/test/mobile-models.test.mjs
+node --test game/src/three/fx-visibility.test.js game/src/combat/combat-route.test.mjs
+node game/test/foreground.browser.mjs
+node game/test/touch-gameplay.browser.mjs
+node game/test/spell-visibility.browser.mjs
+npm --prefix game run build
+npm --prefix game run test:release
+node game/test/field-visibility.browser.mjs
+node game/test/field-visibility.browser.mjs --webkit
+```
+
+- The camera regression exercises 36,000 sprint frames across 15 cities.
+  The foreground fixture tests a selected group of decorative materials.
+- The server checks damage, statuses and summons for 607 techniques in both
+  classes and all five selectable slots. The client projects the moving
+  geometry at low and high quality. The gallery compares each original effect
+  with a clean 160 × 100 stage and requires 20 changed pixels in a sampled
+  frame. To limit peak memory, pass a batch of ability IDs as arguments.
+  These are separate automated checks. A visible pixel count cannot tell us
+  whether a player can read a particular attack in a crowded fight.
+- The production field test boots a fresh offline hero. It checks six painted
+  controls, sprints, casts the first technique and basic attack, waits for
+  simulation confirmation and compares the draw with the moving traces
+  hidden at the same pose. It checks the composited page during movement,
+  forces a WebGL loss where supported, checks pause and recovery, and checks
+  the page again. The WebKit case uses the iPhone profile with a pointer drag
+  on the stick and touch taps. The Chromium case uses a keyboard. Set
+  `AETHERION_EVIDENCE` to a writable filename prefix to retain captures.
+  Software runs use `AETHERION_DPR=0.5`. No frame-rate claim follows.
+
+### Physical Apple device check still needed
+
+After deployment, accept **Restart & update** on an installed copy. Keep the
+existing save. Run diagonally through the plaza and out across the city gate
+while turning, then rotate the device, open and close the map, background
+and resume the app. Check that the hero, world, HUD and action icons stay
+visible. Try a moving basic, a stationary ultimate and an interrupted
+ultimate. Repeat in Safari and the installed app with a second player in
+the same world. Record the model, OS, graphics tier and location of any
+blackout. WebKit automation cannot reproduce the iOS compositor, memory
+termination or a particular device's thermal limits.

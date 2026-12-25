@@ -14,7 +14,7 @@ export function inspectCharacter({ oath, cls }) {
   const dialog = h('dialog', { class: 'ae-inspect', 'aria-labelledby': 'ae-inspect-heading' }, h('header', null, h('div', null, h('small', null, `${o.name} · ${cls}`), h('h2', { id: 'ae-inspect-heading' }, o[cls].title)), close), canvas, status, buttons);
   dialog.style.setProperty('--accent', o.accent); document.body.append(dialog);
   let renderer, controls, body, observer, frame, disposed = false, animate = !prefersReducedMotion();
-  const cleanup = () => { if (disposed) return; disposed = true; cancelAnimationFrame(frame); observer?.disconnect(); controls?.dispose(); body?.dispose(); renderer?.dispose(); dialog.remove(); if (previous?.isConnected) previous.focus?.({ preventScroll: true }); };
+  const cleanup = () => { if (disposed) return; disposed = true; cancelAnimationFrame(frame); observer?.disconnect(); controls?.dispose(); body?.dispose(); renderer?.dispose(); renderer?.forceContextLoss(); canvas.width = canvas.height = 1; dialog.remove(); if (previous?.isConnected) previous.focus?.({ preventScroll: true }); };
   close.onclick = () => dialog.close(); dialog.addEventListener('close', cleanup, { once: true }); dialog.showModal(); close.focus();
   try {
     renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' }); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.toneMapping = ACESFilmicToneMapping;

@@ -57,3 +57,23 @@ test('a bolt leaves its mark where it came down, a line along its way, the clock
     layer.stopAll(); assert.equal(scene.children.length, 0);
   }
 });
+
+test('a moving Foundry cast pins the volley and ground mark to the release location', () => {
+  const scene = new Scene(), caster = { position: new Vector3(12, 3, 4) };
+  const ab = { ...ABILITY_BY_ID['foundry/cinder-tack'], repeat: 2, interval: .2 };
+  const shots = [];
+  const layer = createMatrixAdditions({ scene }, {
+    projectile(_, opts) { shots.push(opts); return { landed:opts.target }; },
+  });
+  layer.cast(ab, { caster, dir:{x:0, z:1}, castTime:.25 });
+  caster.position.x += 2;
+  layer.update(.25);
+  caster.position.x += 3;
+  layer.update(.22);
+  assert.equal(shots.length, 2);
+  assert.equal(shots[0].target.x, 14);
+  assert.equal(shots[1].pos.x, 14);
+  assert.equal(shots[1].caster, null);
+  assert.equal(scene.getObjectByName('Matrix:' + ab.id).position.x, 14);
+  layer.dispose();
+});

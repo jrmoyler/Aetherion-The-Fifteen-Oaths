@@ -49,7 +49,7 @@ function walk(oath, cls, decision) {
     assert.ok(Number.isFinite(meters + pos.y), 'Invalid controller position');
   }
   for (let i = 1; i < CAMPAIGN_END; i++) {
-    const q = campaignQuest(sim._S, oath, i, decision);
+    const q = campaignQuest(sim._S, oath, i, decision, cls);
     const point = questWaypoint(sim._S, { oath }, q);
     const range = q.kind === 'kill' ? 5 : q.kind === 'discover' ? 11.5 : 6.4;
     const remaining = () => Math.hypot(point.x - pos.x, point.z - pos.z);

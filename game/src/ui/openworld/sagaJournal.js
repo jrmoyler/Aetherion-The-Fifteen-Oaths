@@ -27,7 +27,7 @@ export function createSagaJournal(ui) {
       })) : null),
       led ? h('span', { class: 'done' }, 'Following') : act(ui, `follow-${q.id}`, 'Follow', () => { if (!q.tracked) send({ op: 'track', id: q.id }); ui.openworld.follow(true, q.id); }));
   }
-  const offer = (q) => h('article', { class: 'ae-saga__tale' }, mark(q), h('div', { class: 'tx' }, where(q, false), h('h4', null, q.title), h('p', null, q.giver ? `${q.giver} in ${q.realm} is asking.` : '')), act(ui, `accept-${q.id}`, 'Take it up', () => send({ op: 'accept', id: q.id })));
+  const offer = (q) => h('article', { class: 'ae-saga__tale' }, mark(q), h('div', { class: 'tx' }, where(q, false), h('h4', null, q.title), h('p', null, q.request ? `${q.giver} · ${q.request}` : q.giver ? `${q.giver} in ${q.realm} is asking.` : '')), act(ui, `accept-${q.id}`, 'Take it up', () => send({ op: 'accept', id: q.id })));
   function fold(key, open, cls, summary, ...children) {
     const d = h('details', { class: cls, open: folds.get(key) ?? open }, h('summary', { 'data-key': `fold-${key}` }, ...summary), ...children);
     d.addEventListener('toggle', () => { folds.set(key, d.open); if (key === 'done' && d.open) fetchLore(); });

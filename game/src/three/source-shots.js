@@ -13,6 +13,9 @@ export async function createShots(ctx, sandbox, shake, flash, targetsAt) {
     terrain:()=>Array.from(ctx.actors?.entities?.values() ?? []).filter(a=>a.root?.visible).map(a=>a.root)
   };
   const layer = new GpuLayer(host);
+  // WebGPU initialization may take seconds or fail outright. The overlay
+  // should cover no pixels before its first compositable frame or after idle.
+  layer.canvas.style.visibility = 'hidden';
   try { await layer.init(); } catch (error) { layer.canvas.remove(); throw error; }
   layer.floor.visible=false;
   const sessions=new Map();
@@ -23,7 +26,11 @@ export async function createShots(ctx, sandbox, shake, flash, targetsAt) {
       const key=pack+':'+floor;
       if(!sessions.has(key)){
         if(sessions.size>=4){
-          const [oldKey,old]=[...sessions].sort((a,b)=>b[1].age-a[1].age)[0];
+          // Keep initializing stages and the longest possible windup (.9s).
+          // A fifth active stage gets the primary renderer's fallback.
+          const idle = [...sessions].filter(([,s]) => s.runtime && !s.runtime.active.length && s.age > 1);
+          if (!idle.length) return null;
+          const [oldKey,old]=idle.sort((a,b)=>b[1].age-a[1].age)[0];
           old.runtime?.dispose();
           old.stage.removeFromParent();
           sessions.delete(oldKey);
@@ -59,17 +66,28 @@ export async function createShots(ctx, sandbox, shake, flash, targetsAt) {
           layer.markFrame();
         }
       }
-      layer.render();
+      if (![...sessions.values()].some(s => s.runtime)) {
+        layer.canvas.style.visibility = 'hidden';
+        return;
+      }
+      try {
+        layer.render();
+        layer.canvas.style.visibility = 'visible';
+      } catch (error) {
+        layer.canvas.style.visibility = 'hidden';
+        throw error;
+      }
     },
     clear(){
       for(const s of sessions.values())s.runtime?.clear();
+      layer.canvas.style.visibility = 'hidden';
       layer.clearCanvas();
     },
     dispose(){
       disposed=true;
+      layer.canvas.remove();
       for(const s of sessions.values())s.runtime?.dispose();
       sessions.clear();
-      layer.canvas.remove();
       layer.pipeline.dispose();layer.depthTarget.dispose();layer.linearTarget.dispose();layer.gl.dispose();
     }
   };

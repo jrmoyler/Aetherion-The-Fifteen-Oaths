@@ -31,5 +31,13 @@ test('a preset cannot silently change identity or inject nonfinite combat geomet
 test('source refresh preserves the established default kits', () => {
   const original = generateAbilities(registry, { ...supplement, castables: [] });
   const expanded = generateAbilities(registry, supplement);
-  assert.deepEqual(expanded.kits, original.kits);
+  for (const [oath, classes] of Object.entries(original.kits)) {
+    for (const [cls, kit] of Object.entries(classes)) {
+      const full = expanded.kits[oath][cls];
+      assert.deepEqual(full.slice(0, kit.length), kit);
+      assert.equal(full.length, 5);
+      assert.equal(new Set(full.map(a => a.id)).size, 5);
+      assert.ok(full.every(a => expanded.abilities[oath].some(b => b.id === a.id)));
+    }
+  }
 });

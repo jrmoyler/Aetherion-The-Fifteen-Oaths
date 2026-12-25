@@ -12,6 +12,11 @@ const terrain = modules.filter(name => name.startsWith('relief-'));
 assert.equal(terrain.length, 1);
 assert.ok(initial.has(terrain[0]));
 assert.ok(read('sw.js').includes(terrain[0]), 'offline terrain missing');
+const serviceWorker = read('sw.js').toString();
+for (let i = 1; i <= 15; i++) {
+  const sheet = 'assets/icons/oath-' + String(i).padStart(2, '0') + '.webp';
+  assert.ok(serviceWorker.includes(sheet), 'offline hotbar missing ' + sheet);
+}
 const sample = read('assets/' + terrain[0]).subarray(900, 1100);
 let largest = 0, all = 0, title = 0, zipped = 0;
 for (const name of modules) {

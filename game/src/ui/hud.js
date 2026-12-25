@@ -9,7 +9,7 @@ import { hotbarView, slotHTML } from './abilityView.js';
 import { statusIcon } from './icons.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { CREATURES } from '@shared/creatures.js';
-import { biomeLabel } from './create.js';
+import { biomeLabel } from './heroProfile.js';
 import { createBelt } from './belt.js';
 import { sanctuaries } from './mapData.js';
 import { barDelta, conTier, xpLabel } from './hud-feedback.js';
@@ -203,21 +203,36 @@ export function createHud(ui) {
     const i = Number(p?.slot); if (!(i >= 0 && i < 6)) return;
     const rem = remainingFrom(p);
     const total = Math.max(rem, Number(p.total) || view[i]?.cooldown || rem || 1);
+    if (!rem && slotEls[i]) {
+      const button = slotEls[i];
+      button.classList.remove('is-cooling');
+      button.style.setProperty('--cd', '0'); setText(button.lastChild, '');
+    }
     cds[i] = { end: (ctx.gameplayNow?.() ?? performance.now()) + rem * 1000, total, active: rem > 0 };
     ui.touch?.setCooldown?.(i, cds[i]);
   }
 
   // ----- cast bar
-  let castEnd = 0, castDur = 0, castStart = 0;
+  let castEnd = 0, castDur = 0, castStart = 0, castSlot = -1;
   function startCast(slot, dur, name) {
-    if (!(dur > 0.05)) return;
+    if (slot === 0 && dur <= .05) return;
     const now = (ctx.gameplayNow?.() ?? performance.now());
-    if (now < castEnd && Math.abs(now - castStart) < 120) return;
+    if (slot === castSlot && now < castEnd && Math.abs(now - castStart) < 120) return;
+    castSlot = slot;
     castStart = now; castDur = dur; castEnd = now + dur * 1000;
     castLbl.textContent = name || view[slot]?.name || 'Casting';
+    castBar.el.hidden = dur <= .05;
     castBar.set(0, 1, ''); castBar.snap();
     cast.hidden = false; cast.style.opacity = '1';
   }
+
+  ctx.bus.on('net:ev', payload => {
+    const event = payload?.e ?? payload;
+    if (cast.hidden || !event || !gs.isSelf(event.id)) return;
+    if (event.type === 'death' || (event.slot === castSlot && (event.type === 'fail' || event.type === 'interrupt'))) {
+      cast.hidden = true; castEnd = 0;
+    }
+  });
 
   // ----- target
   function renderTarget() {
@@ -334,7 +349,10 @@ export function createHud(ui) {
     if (!cast.hidden) {
       const k = castDur > 0 ? (now - castStart) / (castDur * 1000) : 1;
       castBar.set(Math.min(1, k), 1, ''); castBar.tick(1);
-      if (k >= 1) { cast.hidden = true; }
+      // Instant techniques still need a readable name, particularly on touch
+      // where there is no hover tooltip. Never extend the actual wind-up.
+      if (k >= 1) castBar.el.hidden = true;
+      if (now >= Math.max(castEnd, castStart + 750)) cast.hidden = true;
     }
     belt.update();
     // While blows are being traded the guidance and task panels step back so the fight has the screen.

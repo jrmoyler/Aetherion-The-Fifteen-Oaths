@@ -57,6 +57,8 @@ export class PlayerController {
     this.clearance = r.position.y - g;
     this.lastGrounded = this.grounded ? this.time : -Infinity;
     this.prevJumpHeld = !!this.ctx.input?.state?.jump;
+    this.groundSpeed = 0;
+    this.actor.sprinting = false;
     this.sendT = this.heartbeatT = this.regionT = 0;
   }
 
@@ -280,7 +282,9 @@ export class PlayerController {
       else if (this.swimming) anim.setState('swim');
       else if (anim.state === 'swim' || anim.state === 'dead') anim.setState('loco');
     }
-    a.sprinting = sprinting && hs > this.speed * 1.1;
+    // Drive the sprint lens with actual displacement. Pushing against a
+    // wall can leave the requested velocity high even at a dead stop.
+    a.sprinting = sprinting && this.groundSpeed > this.speed * 1.1 && this.dodgeT < 0;
 
     // ---- events + network
     const dxm = nx - this.lastEmit.x, dzm = nz - this.lastEmit.z;

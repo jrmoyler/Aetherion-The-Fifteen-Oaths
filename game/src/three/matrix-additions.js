@@ -28,14 +28,10 @@ export function createMatrixAdditions(ctx, fx) {
     const origin = at(opts.caster?.position ?? opts.pos);
     const target = at(opts.target ?? origin);
     const { shape, family } = ab;
-    if (shape === 'line' || shape === 'summon') {
-      const direction = opts.dir ? at(opts.dir) : target.clone().sub(origin);
-      direction.y = 0;
-      if (direction.lengthSq() < .001) direction.z = 1;
-      target.copy(origin).addScaledVector(direction.normalize(), shape === 'summon' ? 2 : ab.range);
-      const height = combatFloor(ctx.world, target.x, target.z, origin.y);
-      if (Number.isFinite(height)) target.y = height;
-    }
+    const directed = shape === 'line' || shape === 'summon';
+    const direction = opts.dir ? at(opts.dir) : target.clone().sub(origin);
+    direction.y = 0;
+    if (direction.lengthSq() < .001) direction.z = 1;
     const key = fxKey(ab.school, ab.element);
     const shot = shape === 'projectile' || shape === 'line';
     const self = shape === 'self';
@@ -59,6 +55,14 @@ export function createMatrixAdditions(ctx, fx) {
         if (age >= life) return handle.stop();
         const flight = age - windup, phase = flight - (shot ? 0 : travel);
         if (age < windup) return; // an interrupted cast leaves nothing behind
+        // The authority captures the corridor at release. During the charge
+        // the caster can strafe, but the follow-up pulses stay on that path.
+        if (directed && !emitted) {
+          if (opts.caster?.position) origin.copy(opts.caster.position);
+          target.copy(origin).addScaledVector(direction.normalize(), shape === 'summon' ? 2 : ab.range);
+          const height = combatFloor(ctx.world, target.x, target.z, origin.y);
+          if (Number.isFinite(height)) target.y = height;
+        }
         if (!shot && !mesh) {
           mesh = field(ctx, ab, key, center, radius);
           ctx.scene.add(mesh);
@@ -101,6 +105,7 @@ export function createMatrixAdditions(ctx, fx) {
           emitted++;
           if (shot) {
             bolts.push(fx.projectile(key, { ...opts, speed:ab.speed, pos:origin, target,
+              caster: emitted === 1 ? opts.caster : null,
               targetActor: shape === 'line' ? null : opts.targetActor }));
           } else {
             struck = phase;

@@ -144,11 +144,12 @@ export async function init(ctx) {
   function reticle(range) {
     const p = player(); const pos = p.position;
     const cam = ctx.actors?.camera ?? ctx.camera;
-    if (!cam || isTouch()) return pos.clone().add(camForward().multiplyScalar(Math.min(range, 8)));
+    if (!cam || isTouch() || ctx.input?.device === 'gamepad' || ctx.input?.device === 'touch') return pos.clone().add(camForward().multiplyScalar(Math.min(range, 8)));
     try {
       const sc = ctx.scene; const locked = ctx.input?.state?.pointerLocked;
       const rect = ctx.canvas.getBoundingClientRect();
-      const x = locked ? rect.width / 2 : sc.pointerX; const y = locked ? rect.height * 0.45 : sc.pointerY;
+      const x = locked ? rect.width / 2 : sc.pointerX - (rect.left ?? 0);
+      const y = locked ? rect.height * 0.45 : sc.pointerY - (rect.top ?? 0);
       if (![x, y].every(Number.isFinite)) return pos.clone().add(camForward().multiplyScalar(Math.min(range, 8)));
       const raycaster = new Raycaster();
       raycaster.setFromCamera(new Vector2(x / rect.width * 2 - 1, 1 - y / rect.height * 2), cam);
@@ -157,6 +158,11 @@ export async function init(ctx) {
         let t = (pos.y - ray.origin.y) / ray.direction.y; // plane at player height, then refine on terrain
         for (let k = 0; k < 3; k++) { const q = ray.origin.clone().add(ray.direction.clone().multiplyScalar(t)); const gy = groundY(q.x, q.z, pos.y); t = (gy - ray.origin.y) / ray.direction.y; }
         const hit = ray.origin.clone().add(ray.direction.clone().multiplyScalar(t)); const off = hit.clone().sub(pos); off.y = 0;
+        // The last canvas point before clicking the action bar can project
+        // behind the hero. Keep ungrounded, off-camera gestures in front.
+        if (t < cam.near || off.dot(camForward()) < -.5) {
+          return pos.clone().add(camForward().multiplyScalar(Math.min(range, 8)));
+        }
         const d = off.length(); if (d > range) off.multiplyScalar(range / d);
         return pos.clone().add(off);
       }
@@ -234,7 +240,11 @@ export async function init(ctx) {
       const chain = [];
       if (ab.id === 'collective/chain') { try { ctx.actors?.forEach?.((a) => { if (a !== p && a !== tgt && isEnemy(a) && tgt && a.position.distanceTo(tgt.position) < 7.5 && chain.length < 5) chain.push(a); }); } catch { /* ignore */ } }
       const tpos = tgt && ab.shape !== 'zone' ? tgt.position.clone() : aim.clone();
-      const handle = ctx.vfx?.castEffect?.(ab, { caster: p, target: tpos, targetActor: tgt, dir: { x: dir.x, z: dir.z }, castTime, element, local: true, shake: true, ultimate: ult, combo: state.combo, chain }) ?? null;
+      // A missing art asset or unsupported shader must never swallow gameplay.
+      const visual = { caster: p, target: tpos, targetActor: tgt, dir: { x: dir.x, z: dir.z }, castTime, element, local: true, shake: true, ultimate: ult, combo: state.combo, chain };
+      let handle;
+      try { handle = ctx.vfx?.castEffect?.(ab, visual); }
+      catch (error) { console.warn('[combat] cast presentation', ab.id, error); }
       // network
       try { ctx.net?.send?.({ t: 'cast', slot, target: tgt?.id ?? null, aim: { x: +aim.x.toFixed(2), y: +aim.y.toFixed(2), z: +aim.z.toFixed(2) }, dir: { x: +dir.x.toFixed(3), z: +dir.z.toFixed(3) } }); } catch (err) { console.warn('[combat] send', err); }
       localCasts.set(slot, { t: now, handle, ability: ab.id });
@@ -296,11 +306,13 @@ export async function init(ctx) {
     const key = `${e.src}|${e.slot}`; const now = nowMs();
     if (isSelf(e.src) && e.slot >= 0) {
       const lc = localCasts.get(e.slot);
-      if (lc && now - lc.t < 2500) {
+      if (lc && (!e.ability || lc.ability === e.ability) && now - lc.t < 2500) {
         lc.confirmed = true;
         if (e.release && state.castBar?.slot === e.slot) state.castBar = null;
         if (e.release && release?.slot === e.slot) finishRelease();
-        return;
+        // Failed presentation can recover on the authority's echo. Successful
+        // predictions and their release packets are still rendered only once.
+        if (lc.handle) return;
       }
     }
     if (e.release && remoteFx.has(key) && now - remoteFx.get(key) < ((e.castTime ?? 0) + 3) * 1000) { remoteFx.delete(key); return; }
@@ -316,7 +328,7 @@ export async function init(ctx) {
     const element = e.element ?? elementOfActor(caster) ?? 'arcane';
     const common = {
       caster, pos: pos ?? undefined, target: tpos ?? undefined, targetActor: tActor,
-      dir: e.dir, castTime: e.castTime ?? 0, strike: e.strike, element,
+      dir: e.dir, castTime: e.castTime ?? 0, strike: e.strike, element, local: isSelf(e.src),
     };
     let h = null;
     if (ab) h = ctx.vfx?.castEffect?.({ ...ab, castTime: e.castTime ?? 0, slot: e.slot >= 1 ? e.slot - 1 : -1 }, { ...common, ultimate: e.slot === 5 });
@@ -329,6 +341,8 @@ export async function init(ctx) {
       const far = e.ability === 'mob/bolt' || (!e.strike && pos.distanceTo(tpos) > 4.5);
       h = ctx.vfx?.play?.(`basic:${far ? 'sorcerer' : 'ninja'}:${element}`, common);
     }
+    const prediction = isSelf(e.src) && localCasts.get(e.slot);
+    if (h && prediction && prediction.ability === e.ability) prediction.handle = h;
     if (h) { recentFxBySrc.set(e.src, now); if ((e.castTime ?? 0) > 0.05) remoteFx.set(key, now); }
     if (caster && caster._fxCast) { /* keep last handle for interrupts */ }
     if (caster) caster._fxCast = h;
@@ -408,6 +422,7 @@ export async function init(ctx) {
       case 'interrupt': {
         warnings.clear(e.id);
         const a = actorOf(e.id);
+        if (isSelf(e.id) && e.reason === 'moved') toast('Stand still to finish your ultimate. Mana refunded.');
         if (isSelf(e.id)) { cancelRelease(); actionBuffer.clear(); const lc = localCasts.get(e.slot); lc?.handle?.stop?.(); state.castBar = null; bus.emit('combat:cast', { slot: e.slot, castTime: 0, interrupted: true }); }
         else a?._fxCast?.stop?.();
         if (a) bus.emit('combat:floater', { x: a.position.x, y: a.position.y + (a.headY ?? 1.7) + 0.3, z: a.position.z, text: 'Interrupted', kind: 'status' });

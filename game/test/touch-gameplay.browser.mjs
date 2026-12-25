@@ -78,6 +78,8 @@ try {
   const movement = await snapshot();
   assert.ok(movement.moveY > .9 && movement.sprint, 'A full drag should press forward and sprint');
 
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  assert.ok((await snapshot()).sprint, 'A browser chrome resize should not interrupt a sprint');
   const look = { x: 285, y: 375, id: 2 };
   await touch('touchStart', [pushed, look]);
   await touch('touchMove', [pushed, { ...look, x: 331 }]);
@@ -110,6 +112,16 @@ try {
   assert.equal((await snapshot()).attack, false, 'Rotating must release held attacks');
   await touch('touchEnd');
 
+  await touch('touchStart', [await center(attack, 6)]);
+  assert.equal((await snapshot()).attack, true);
+  await page.evaluate(() => {
+    const button = document.querySelector('.ae-tbtn--slot-0');
+    button.releasePointerCapture = () => { throw new DOMException('Expired pointer', 'NotFoundError'); };
+    dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    delete button.releasePointerCapture;
+  });
+  assert.equal((await snapshot()).attack, false, 'Suspending a page always releases a held attack');
+  await touch('touchCancel');
   const jump = page.locator('.ae-tbtn--jump');
   await touch('touchStart', [await center(jump, 5)]);
   assert.equal((await snapshot()).jump, true);

@@ -2,13 +2,15 @@
 // campaign keep the plain chain and its group-strength lairs.
 import { OATH_BY_ID } from '../oaths.js';
 import { CREATURES } from '../creatures.js';
-import { OATH_LEADERS, SEATS } from './data.js';
+import { ORIGINS } from './origins.js';
+import { OATH_LEADERS, OATH_CIVICS, SEATS } from './data.js';
 import { createMob } from './mobs.js';
 
-export function returnQuest(p, step) {
+export function returnQuest(p, step, prior = null) {
   const oath = p.oath, i = OATH_BY_ID[oath].index - 1;
   const leader = OATH_LEADERS[i], seat = SEATS[i];
   const relief = p.wardDecision === 'relief';
+  const origin = ORIGINS[oath];
   const base = {
     id: `chain-${oath}-${step}`, oath, step, goal: 1,
     chapter: step <= 4 ? 'The Counterseal' : 'No Single Witness',
@@ -25,19 +27,37 @@ export function returnQuest(p, step) {
   switch (step) {
     case 1: return talk('An Order in My Hand', `Return to ${leader}`,
       `Open the map and travel to the attuned shrine at ${seat}, or retrace the covenant road. Show the Oathkeeper the seal.`,
-      relief ? 'This is my mark. But I never ordered those wagons. Find the pair at the broken signal. Look for wax in their tracks.'
-        : 'Both marks are mine. I pressed my seal once, here in this room. Find the pair at the broken signal. Look for wax in their tracks.');
+      relief ? `“${origin.rescue}.” I gave that order once, when you asked me to. How did they get it yesterday? Find the pair at the broken signal. Look for wax in their tracks.`
+        : `I saw ${origin.clue} for the first time when you brought it here. Both marks are mine. Find the pair at the broken signal. Look for wax in their tracks.`);
     case 2: return fight('Wax in the Dust', 'Drive the pair from the signal',
       'Break up the pack at the Broken Ward. Recover the pieces of the seal they carry.',
       'common', 2, 'ambush', { xpf: .9, gold: 25 });
-    case 3: return {
-      ...base, kind: 'interact', shrine: oath, returning: true,
-      title: 'The Other Side', objective: 'Press the wax to the home shrine',
-      text: 'Two halves fit edge to edge. Hold them against the shrine glass. Its light will reveal what pressed the wax from underneath.',
-      reward: { xpf: 1, gold: 40, item: 'uncommon' },
-    };
+    case 3: {
+      const reward = { xpf: 1, gold: 40, item: 'uncommon' };
+      // Daybreak retains the original shrine rite. Elsewhere a scout traces a
+      // physical witness, while a sorcerer can read the impression in the glass.
+      if (p.cls === 'ninja' && oath !== 'oath-09' && prior?.kind !== 'interact') {
+        const witness = relief ? 'the quartermaster' : OATH_CIVICS[i];
+        return {
+          ...base, kind: 'talk', role: relief ? 'quartermaster' : 'chronicler', returning: true,
+          title: 'A Second Impression', objective: `Compare the wax with ${witness}`,
+          text: relief ? `Find the copy of “${origin.rescue}” at the quartermaster’s stall on the plaza.`
+            : `Take the wax to ${witness}. The mark may still be on the copy from ${seat}.`,
+          dialogue: `Turn it over. See that? The mark is backwards. ${origin.discovery} A second die could have signed both orders. Take it from the creature at the breach.`,
+          reward,
+        };
+      }
+      return {
+        ...base, kind: 'interact', shrine: oath, returning: true,
+        title: 'The Other Side', objective: 'Press the wax to the home shrine',
+        text: `Channel the ${OATH_BY_ID[oath].elementLabel.toLowerCase()} of ${seat} through the shrine glass to reveal the die beneath the wax.`,
+        reward,
+      };
+    }
     case 4: return fight('A Borrowed Hand', 'Recover the missing die',
-      'The glass showed a second hand moving under the road. Follow its reflection to the breach and take back the stolen die.',
+      p.cls === 'ninja' && oath !== 'oath-09'
+        ? 'The reverse impression points to a second die. Defeat its carrier at the breach.'
+        : 'The glass showed a second hand moving under the road. Follow its reflection to the breach and take back the stolen die.',
       'veteran', 1, 'breach', { xpf: 1, gold: 50 });
     case 5: return talk('The Price of a Signature', `Show the die to ${leader}`,
       'Someone cut a second seal in reverse. Take it to the Oathkeeper.',
@@ -53,8 +73,8 @@ export function returnQuest(p, step) {
     }
     case 8: return talk('Two Hands on the Glass', `Seal the ward with ${leader}`,
       'The echo is gone. Carry the fragment back to the plaza and lend your hand to the new ward.',
-      relief ? 'Put your hand here. Hear those wheels? The last wagon is home. Its driver will keep the second seal. From this night on, the gate needs a voice from each side. Welcome home, Oathbound.'
-        : 'Put your hand here. The glass is clear. I’ve ordered a copy of both records hung at every crossing. No keeper may open a gate without a witness again. Welcome home, Oathbound.');
+      relief ? `Hear those wheels? The last wagon is home. ${origin.aid} From this night on, the gate needs a voice from each side. Welcome home, Oathbound.`
+        : `I’ve filed both records in ${seat}. ${origin.proof} No keeper may open a gate without a witness again. Welcome home, Oathbound.`);
     default: return null;
   }
 }

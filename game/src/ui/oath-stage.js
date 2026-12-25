@@ -43,7 +43,7 @@ function studio() {
 
 export function createOathStage({ focus, dress, fps = 60 } = {}) {
   const title = h('h2'), subtitle = h('p'), status = h('span', { role: 'status' });
-  const canvas = h('canvas', { tabindex: '0', 'aria-label': 'Selected character. Drag to rotate.' });
+  let canvas = h('canvas', { tabindex: '0', 'aria-label': 'Selected character. Drag to rotate.' });
   const retry = h('button', { type: 'button', class: 'ae-btn ae-btn--sm', hidden: true }, 'Retry character');
   const left = h('button', { type: 'button', 'aria-label': 'Rotate character left' }, '↶');
   const right = h('button', { type: 'button', 'aria-label': 'Rotate character right' }, '↷');
@@ -114,6 +114,10 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
   }
   function boot() {
     if (renderer) return true;
+    if (canvas.width === 1) {
+      const next = canvas.cloneNode(false);
+      canvas.replaceWith(next); canvas = next;
+    }
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -176,6 +180,15 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
   return {
     el, update, resize,
     show() { active = true; if (selection) update(selection.oath, selection.cls); },
-    dispose() { active = false; version++; cancelAnimationFrame(frame); frame = 0; undress?.(); undress = null; observer?.disconnect(); controls?.dispose(); body?.dispose(); body = null; clearSet(); environment?.dispose(); motes?.geometry.dispose(); motes?.material.dispose(); renderer?.dispose(); renderer = null; },
+    dispose() {
+      active = false; version++; cancelAnimationFrame(frame); frame = 0;
+      if (!renderer) return;
+      undress?.(); undress = null; observer?.disconnect(); controls?.dispose();
+      body?.dispose(); body = null; clearSet(); environment?.dispose();
+      motes?.geometry.dispose(); motes?.material.dispose();
+      renderer.dispose(); renderer.forceContextLoss();
+      canvas.width = canvas.height = 1;
+      renderer = scene = camera = controls = anchor = rim = observer = environment = motes = null;
+    },
   };
 }

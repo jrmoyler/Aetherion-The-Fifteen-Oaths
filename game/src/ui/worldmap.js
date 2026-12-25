@@ -8,7 +8,7 @@ import { drawMarks } from './mapGlyphs.js';
 import { clearSpot } from './mapSpot.js';
 import { ICONS } from './icons.js';
 import { WORLD_HALF } from '@shared/terrain.js';
-import { biomeLabel } from './create.js';
+import { biomeLabel } from './heroProfile.js';
 import { trackedObjective } from './questNavigation.js';
 
 const RES = 768;
@@ -17,6 +17,7 @@ const DEEP = 'rgb(14,32,52)'; // the raster's deepest water, so the survey ends 
 
 export function createWorldMap(ui) {
   const { ctx, gs } = ui;
+  const compact = ui.touchMode || ctx.quality?.handheld;
   const canvas = h('canvas', { 'aria-label': 'Map of the continent', role: 'img' });
   const tip = h('div', { class: 'ae-map__tip', hidden: true });
   const coords = h('div', { class: 'ae-map__coords ae-num' });
@@ -66,14 +67,22 @@ export function createWorldMap(ui) {
     const wide = vw * 1.2, high = vh * 1.2, mpp = Math.max(1 / (cam.s * Math.min(dpr, 1.5)), Math.sqrt(wide * high / (cam.s * cam.s) / 900000));
     const rect = { minX: cam.x - wide / cam.s / 2, maxZ: cam.z + high / cam.s / 2, mpp, w: Math.ceil(wide / cam.s / mpp), h: Math.ceil(high / cam.s / mpp), ink: true };
     surveying = true;
-    requestRaster(rect).then((r) => { sheet = { ...rect, key, image: rasterToCanvas(r) }; dirty = true; }).catch((e) => console.warn('[ui] map survey', e)).finally(() => { surveying = false; });
+    requestRaster(rect).then((r) => {
+      if (win.hidden || key !== restKey) return;
+      if (sheet) sheet.image.width = 0;
+      sheet = null;
+      sheet = { ...rect, key, image: rasterToCanvas(r) };
+      dirty = true;
+    }).catch((e) => console.warn('[ui] map survey', e)).finally(() => { surveying = false; });
   }
 
   function resize() {
     const r = view.getBoundingClientRect();
-    dpr = Math.min(3, devicePixelRatio || 1);
     vw = Math.max(1, r.width); vh = Math.max(1, r.height);
-    canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
+    dpr = Math.min(devicePixelRatio || 1, compact ? Math.min(2, Math.sqrt(1_500_000 / (vw * vh))) : 3);
+    const width = Math.round(vw * dpr), height = Math.round(vh * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     if (!fitted) { cam.s = Math.min(vw / 4300, vh / 3600); fitted = true; }
     dirty = true;
   }
@@ -361,7 +370,17 @@ export function createWorldMap(ui) {
 
   let raf = 0, lastPulse = 0, centred = false;
   function loop(now) {
-    if (win.hidden) { raf = 0; return; }
+    if (win.hidden) {
+      // Retain the small continent raster; return the zoom and output
+      // surfaces to the device while the player is back in the field.
+      if (compact) {
+        canvas.width = 0;
+        if (sheet) sheet.image.width = 0;
+        sheet = null;
+      }
+      raf = 0;
+      return;
+    }
     survey(now);
     if (now - lastPulse > 50) { lastPulse = now; dirty = true; }
     if (dirty) { try { draw(); } catch (e) { console.warn('[ui] map draw', e); } }

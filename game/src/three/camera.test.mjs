@@ -180,3 +180,47 @@ test('a standing player leaves room for the hotbar and ground telegraphs', () =>
   assert.ok(feet.y > -.42 && feet.y < -.18, feet.y);
   camera.dispose();
 });
+
+test('a restored position resets a collapsed boom without sweeping through the old world', () => {
+  const { ctx, actor, camera } = setup();
+  camera.intro = null;
+  ctx.collision = new CollisionWorld();
+  ctx.collision.addBox(0, -.55, 2, .1, 0, -2, 8);
+  camera.update(1 / 60);
+  assert.equal(camera.bodyFade, 0);
+  actor.root.position.set(800, 45, -450);
+  camera.update(1 / 60);
+  assert.equal(camera.pivot.x, 800);
+  assert.equal(camera.pivot.z, -450);
+  assert.equal(camera.bodyFade, 1);
+  assert.equal(camera.lead.length(), 0);
+  camera.dispose();
+});
+
+test('a trunk at the shoulder cannot swallow the camera when the boom is short', async () => {
+  const { ctx, camera } = setup();
+  camera.intro = null;
+  const { createTrunkGrid } = await import('./trunk-grid.js');
+  const grid = createTrunkGrid();
+  grid.add([[-.8, 0, .47], [0, -1.1, .44]]);
+  ctx.world.trunkHit = grid.hit;
+  ctx.collision = new CollisionWorld();
+  ctx.collision.addBox(0, -1.6, 2, .1, 0, -2, 8);
+  camera.update(1 / 60);
+  assert.ok(camera.cam.position.x > -.1);
+  assert.ok(camera.curDist < .5);
+  assert.ok(camera.cam.getWorldDirection(new Vector3()).z > .9);
+  camera.dispose();
+});
+
+test('looking up from dry shore cannot put a zoomed-out camera below the sea', () => {
+  const { ctx, camera, actor } = setup();
+  camera.intro = null;
+  actor.root.position.y = .15;
+  ctx.world.waterLevelAt = () => 0;
+  camera.pitch = -.45;
+  camera.dist = camera.curDist = 18;
+  camera.update(1 / 60);
+  assert.ok(camera.cam.position.y >= .25);
+  camera.dispose();
+});

@@ -25,6 +25,7 @@ import {
 } from './combat.js';
 import { createMob, thinkMob, engage, spawnPet } from './mobs.js';
 import { chainStep, addQuest, questView, restoreCampaignQuest, onKill, onTalk, onDiscover, onShrineInteract, makeBounty } from './quests.js';
+import { originView } from './origins.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
 import { openingMob, tickEncounters } from './encounters.js';
@@ -302,6 +303,7 @@ class Sim {
     if (y.quests && p.campaignStep != null) {
       y.campaignStep = p.campaignStep;
       y.wardDecision = p.wardDecision;
+      y.origin = originView(p);
       y.actOneComplete = p.campaignStep === CAMPAIGN_END;
       y.campaignComplete = campaignFinished(p);
     }
@@ -707,9 +709,14 @@ class Sim {
   }
 
   storyDialog(p, n, option) {
+    const wasFinished = campaignFinished(p);
     const response = onTalk(this, p, n, option) ?? first('talk', this, p, n, option);
     if (!response) return false;
     const content = typeof response === 'string' ? { text: response, options: [{ id: 'bye', label: 'Continue' }] } : response;
+    if (!wasFinished && campaignFinished(p)) {
+      const lead = first('homeOffer', this, p, n);
+      if (lead) content.options.push(lead);
+    }
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, ...content });
     return true;
   }

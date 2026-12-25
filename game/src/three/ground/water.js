@@ -120,12 +120,15 @@ void main() {
 }`;
 
 /** Sees the scene from under the surface. Rendered once a frame, only while its water is on screen. */
-function createMirror(renderer, scale) {
+function createMirror(ctx, scale) {
+  const renderer = ctx.renderer;
   const target = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 0 }), camera = new THREE.PerspectiveCamera(), matrix = new THREE.Matrix4(), plane = new THREE.Plane(), clip = new THREE.Vector4(), q = new THREE.Vector4(), size = new THREE.Vector2(), flip = new THREE.Matrix4();
   return {
     target, matrix,
     render(scene, eye, level, hide) {
-      renderer.getDrawingBufferSize(size); const w = Math.max(64, Math.min(1280, Math.round(size.x * scale))), h = Math.max(64, Math.round(w * size.y / size.x)); if (target.width !== w || target.height !== h) target.setSize(w, h);
+      if (ctx.postprocessing?.field) size.copy(ctx.postprocessing.field);
+      else renderer.getDrawingBufferSize(size);
+      const w = Math.max(64, Math.min(1280, Math.round(size.x * scale))), h = Math.max(64, Math.round(w * size.y / size.x)); if (target.width !== w || target.height !== h) target.setSize(w, h);
       // Reflect the eye in y = level. The image is turned over once more in clip space so triangles keep their winding.
       flip.makeScale(1, -1, 1).setPosition(0, 2 * level, 0); camera.matrixAutoUpdate = false; camera.matrixWorldAutoUpdate = false;
       camera.matrixWorld.copy(flip).multiply(eye.matrixWorld).multiply(flip.identity().makeScale(1, -1, 1)); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); camera.position.setFromMatrixPosition(camera.matrixWorld); camera.far = eye.far; camera.near = eye.near;
@@ -133,10 +136,18 @@ function createMirror(renderer, scale) {
       matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
       // Oblique near plane at the surface: nothing below the water may enter (Lengyel).
       plane.normal.set(0, 1, 0); plane.constant = -level + .04; plane.applyMatrix4(camera.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const e = camera.projectionMatrix.elements;
-      q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); clip.multiplyScalar(2 / clip.dot(q)); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w;
+      q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); const denominator = clip.dot(q);
+      if (Math.abs(denominator) < 1e-6) return;
+      clip.multiplyScalar(2 / denominator); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w;
       const seen = hide.map((o) => o.visible), before = renderer.getRenderTarget(), shadow = renderer.shadowMap.autoUpdate, clear = renderer.autoClear; hide.forEach((o) => { o.visible = false; });
-      renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; renderer.setRenderTarget(target); renderer.state.buffers.depth.setMask(true); renderer.render(scene, camera);
-      renderer.setRenderTarget(before); renderer.shadowMap.autoUpdate = shadow; renderer.autoClear = clear; hide.forEach((o, i) => { o.visible = seen[i]; });
+      try {
+        renderer.shadowMap.autoUpdate = false; renderer.autoClear = true;
+        renderer.setRenderTarget(target); renderer.state.buffers.depth.setMask(true);
+        renderer.render(scene, camera);
+      } finally {
+        renderer.setRenderTarget(before); renderer.shadowMap.autoUpdate = shadow; renderer.autoClear = clear;
+        hide.forEach((o, i) => { o.visible = seen[i]; });
+      }
     },
     dispose() { target.dispose(); },
   };
@@ -144,8 +155,8 @@ function createMirror(renderer, scale) {
 
 /** One body of water. `shared` holds the uniforms both bodies use. */
 export function createWaterBody(ctx, { pool, level, atlas, shared, hide }) {
-  const quality = ctx.quality?.name ?? 'high', low = quality === 'low', plain = typeof document === 'undefined' || !atlas, reflective = !plain && (quality === 'high' || quality === 'ultra');
-  const geometry = waterGrid(low, pool ? MARSH_RADIUS * 2 : 6000), mirror = reflective ? createMirror(ctx.renderer, quality === 'ultra' ? .75 : .5) : null;
+  const quality = ctx.quality?.name ?? 'high', low = quality === 'low', plain = typeof document === 'undefined' || !atlas, reflective = !plain && ctx.postprocessing?.enabled !== false && (quality === 'high' || quality === 'ultra');
+  const geometry = waterGrid(low, pool ? MARSH_RADIUS * 2 : 6000), mirror = reflective ? createMirror(ctx, quality === 'ultra' ? .75 : .5) : null;
   // Without a canvas (tests, server) the same sheet in a stock material.
   const material = plain ? new THREE.MeshStandardMaterial({ roughness: .06, transparent: true, opacity: .8 }) : new THREE.ShaderMaterial({
     name: pool ? 'marsh water' : 'sea water', vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, transparent: true, depthWrite: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,

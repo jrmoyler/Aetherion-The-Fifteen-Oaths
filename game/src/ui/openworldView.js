@@ -238,14 +238,14 @@ const BOOK_ORDER = ['main', 'clan', 'arc', 'road', 'review'];
 export function sagaView(saga, { lore = null, level = 0 } = {}) {
   if (!saga) return null;
   const shape = (q) => {
-    const kind = ARC_NAMES[q.arc] ? q.arc : 'arc', over = level > 0 && q.lvl > level + 2;
+    const kind = ARC_NAMES[q.arc] ? q.arc : 'arc', over = !q.home && level > 0 && q.lvl > level + 2;
     return { ...q, realmId: q.realm, realm: OATH_BY_ID[q.realm]?.name ?? '', bookKind: kind, book: q.book ?? ARC_NAMES[q.arc] ?? OATH_BY_ID[q.realm]?.name ?? '',
-      over, lvlText: q.lvl ? `Level ${q.lvl}${over ? ', beyond you yet' : ''}` : '' };
+      over, lvlText: q.home ? `Level ${q.lvl} · Your Oath` : q.lvl ? `Level ${q.lvl}${over ? ', beyond you yet' : ''}` : '' };
   };
   const books = (list) => {
     const by = new Map();
     for (const q of list) { const id = `${q.bookKind}:${q.book}`; if (!by.has(id)) by.set(id, { id, kind: q.bookKind, name: q.book, note: q.book === ARC_NAMES[q.bookKind] ? '' : q.bookKind === 'arc' ? q.realm : ARC_NAMES[q.bookKind], quests: [] }); by.get(id).quests.push(q); }
-    return [...by.values()].sort((a, b) => BOOK_ORDER.indexOf(a.kind) - BOOK_ORDER.indexOf(b.kind) || a.quests[0].lvl - b.quests[0].lvl);
+    return [...by.values()].sort((a, b) => Number(!!b.quests[0].home) - Number(!!a.quests[0].home) || BOOK_ORDER.indexOf(a.kind) - BOOK_ORDER.indexOf(b.kind) || a.quests[0].lvl - b.quests[0].lvl);
   };
   const active = (saga.active ?? []).map((q) => ({ ...shape(q), tracked: q.id === saga.tracked, count: q.need > 1 ? `${q.progress} of ${q.need}` : '', choice: q.choice?.options?.length ? q.choice : null,
     // A decision is spoken to a person: until the player stands before them, say who and where.
