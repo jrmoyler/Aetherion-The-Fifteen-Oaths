@@ -59,10 +59,12 @@ export const WEAPON_CLASSES = Object.freeze({
 for (const id in WEAPON_CLASSES) WEAPON_CLASSES[id].id = id;
 
 /** Today's bare-handed basics, exactly: what a hero with no weapon, a wandering bot, and an item this table cannot place use. */
-export const DEFAULT_CLASS = Object.freeze({
+export const DEFAULT_CLASS = ({
   ninja: { id: 'default-ninja', label: 'Strike', hand: 'right', aim: 'y', basic: { shape: 'melee', range: CLASSES.ninja.basicRange, arc: 140, cooldown: CLASSES.ninja.basicCooldown, power: 1, targets: 2, falloff: 0.7, name: 'Strike' }, clips: ['attack_1', 'attack_2', 'attack_3'], feel: feel(0.05, 0.25, 'blade') },
   sorcerer: { id: 'default-sorcerer', label: 'Bolt', hand: 'right', aim: 'y', basic: bolt(CLASSES.sorcerer.basicCooldown, { range: CLASSES.sorcerer.basicRange }), clips: CAST, feel: feel(0.03, 0.1, 'arcane') },
 });
+
+for (const cls in DEFAULT_CLASS) DEFAULT_CLASS[cls].focus = DEFAULT_CLASS[cls].basic; // nothing to channel through: the same either way
 
 /** Single pieces that fight unlike the rest of their family. */
 export const PIECE_CLASS = Object.freeze({
