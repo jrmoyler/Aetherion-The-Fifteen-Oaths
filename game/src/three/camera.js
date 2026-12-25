@@ -3,10 +3,12 @@
 import { Vector3 } from 'three';
 import { prefs } from '../ui/prefs.js';
 
-export const CAM = { minDist: 2.5, maxDist: 18, defaultDist: 6.2, minPitch: -0.45, maxPitch: 1.3, sens: 0.0032, touchSens: 0.0045, fov: 0.9, sprintFov: 1.0, lag: 12, shoulder: 0.42 };
+export const CAM = { minDist: 2.5, maxDist: 18, defaultDist: 6.2, minPitch: -0.45, maxPitch: 1.3, sens: 0.0032, touchSens: 0.0045, fov: 0.9, sprintFov: 1.0, lag: 12, shoulder: 0.66 };
 // Depth precision: a 24-bit depth buffer resolves ~z²/(near·2²⁴) metres, so the near plane is the
 // single biggest lever against z-fighting on a 12 km far plane. 0.3 m keeps 3× the resolution of the
 // old 0.1 m (2 cm at 250 m instead of 80 m) and the body is faded out when the camera comes closer.
+// Match the full-frame horizontal gate used for the 35 mm village still.
+export const fieldOfView = aspect => 360/Math.PI * Math.atan(18/(35*Math.max(1,aspect)));
 export const NEAR_PLANE = 0.3;
 /** Camera–pivot distance below which the local player's body fades out (it would cut the near plane). */
 export const BODY_FADE_DIST = 1.35;
@@ -15,6 +17,8 @@ export class OrbitCamera {
   constructor(ctx) {
     this.ctx = ctx;
     const cam = ctx.camera;
+    this.pan = { x:0, y:0 };
+    if (cam.userData) cam.userData.panExposure = this.pan;
     cam.near = NEAR_PLANE;
     cam.far = Math.max(1500, (ctx.quality?.drawDistance ?? 1500) * 1.4);
     cam.fov = CAM.fov * 180 / Math.PI;
@@ -36,7 +40,8 @@ export class OrbitCamera {
     const media = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     const refresh = () => {
       this.reducedMotion = Boolean(media?.matches || prefs.get('reduceMotion'));
-      this.baseFov = Math.max(40, Math.min(80, Number(prefs.get('cameraFov')) || 52));
+      const override = Number(prefs.get('cameraFov'));
+      this.baseFov = override >= 40 ? Math.min(80,override) : 0;
       this.shakeScale = Math.max(0, Math.min(1, Number(prefs.get('cameraShake')) || 0));
       this.leadEnabled = Boolean(prefs.get('cameraLead'));
       if (this.reducedMotion) { this.shake = 0; this.intro = null; this.kick = 0; this.fovPunch = 0; }
@@ -144,6 +149,15 @@ export class OrbitCamera {
       cam.lookAt(c);
       return;
     }
+    const pan = this.pan;
+    const delta = this.yaw - (this.lastYaw ?? this.yaw);
+    pan.x = pan.y = 0;
+    if (!this.intro && !this.reducedMotion && Math.abs(delta) < .3 && dt>0) {
+      const exposure = .0018 / Math.max(1/240,dt);
+      pan.x = Math.min(.003, Math.max(-.003, exposure * delta));
+      pan.y = Math.min(.004, Math.max(-.004, exposure * (this.pitch - (this.lastPitch ?? this.pitch))));
+    }
+    this.lastYaw = this.yaw; this.lastPitch = this.pitch;
     const h = (a.body?.height ?? 1.8) * (a.root.scaling.y || 1);
     const ap = a.root.position;
     const swimming = a.controller?.swimming;
@@ -256,7 +270,9 @@ export class OrbitCamera {
     if (wl != null && cy < wl + 0.25 && (swimming || py > wl || cy > wl - .5)) cy = wl + 0.25; // never dive behind a dry shore
     // Keep feet and nearby danger marks above the hotbar. Ease back to
     // eye height when a wall pulls the boom in or the hero is swimming.
-    const framing = swimming ? .08 : -.29 * Math.max(0, Math.min(1, (d - 2) / 3));
+    const lens = this.baseFov || fieldOfView(cam.aspect);
+    const aimDrop = .29 + Math.max(0, (49-lens)*.031);
+    const framing = swimming ? .08 : -aimDrop * Math.max(0, Math.min(1, (d - 2) / 3));
     // When the boom retracts the velocity lead can be longer than the
     // camera-to-pivot vector. Ease it out before that can reverse the view.
     const room = Math.max(0, Math.min(1, (d - BODY_FADE_DIST) / 1.5));
@@ -287,8 +303,9 @@ export class OrbitCamera {
     // 0 → the body would intersect the near plane, 1 → comfortably clear (read by actors/index.js)
     this.bodyFade = Math.max(0, Math.min(1, (d - NEAR_PLANE * 1.5) / (BODY_FADE_DIST - NEAR_PLANE * 1.5)));
     // FOV kick
-    const fovT = this.baseFov + (a.sprinting && !this.reducedMotion ? 5 : 0);
-    if (this.fovSmooth == null) this.fovSmooth = cam.fov;
+    const fovT = lens + (a.sprinting && !this.reducedMotion ? 2 : 0);
+    if (this.fovSmooth == null || this.lastAspect !== cam.aspect) this.fovSmooth = fovT;
+    this.lastAspect = cam.aspect;
     this.fovSmooth += (fovT - this.fovSmooth) * (1 - Math.exp(-dt * (a.sprinting ? 6 : 4)));
     this.fovPunch = this.fovPunch > 0.01 ? this.fovPunch * Math.exp(-9 * dt) : 0;
     cam.fov = this.fovSmooth - this.fovPunch; cam.updateProjectionMatrix();

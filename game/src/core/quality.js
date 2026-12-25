@@ -53,7 +53,13 @@ export function detectQuality() {
   try { stored = localStorage.getItem('aetherion.quality'); } catch { /* private mode */ }
   const pick = q || stored;
   const handheld = appleTouch();
-  if (pick && TIERS[pick]) return { ...TIERS[pick], handheld };
+  if (pick && Object.hasOwn(TIERS, pick)) {
+    // An old Ultra preference must not allocate a 4096² depth texture and
+    // four HDR samples per pixel on iPad. Keep its look and use the FXAA pass.
+    const tier = { ...TIERS[pick], handheld };
+    if (handheld) { tier.shadowSize = Math.min(1024, tier.shadowSize); tier.msaa = 1; }
+    return tier;
+  }
   if (handheld) return { ...TIERS.low, handheld };
   const mem = navigator.deviceMemory ?? 8;
   const cores = navigator.hardwareConcurrency ?? 8;

@@ -1,3 +1,5 @@
+import { streamEstates } from './estates.js';
+import { cultivated } from '@shared/estates.js';
 import * as THREE from 'three';
 import {planningOutcrops,createOutcrops} from './ground/outcrops.js';
 import {heightAt,normalAt,sampleTerrain,lavaAt,SEA_LEVEL,waterLevelAt,noise2} from '@shared/terrain.js';
@@ -23,6 +25,7 @@ const DENSITY={forest:1,marsh:.9,meadow:.6,coast:.7,cliffs:.75,glacial:.55,alpin
 const colors={volcanic:0x45413b,glacial:0xc5d1cd,alpine:0x727d6a,coast:0x9c9a72,canyon:0x9a805a,cliffs:0x78866b,forest:0x4a6840,marsh:0x526a45,meadow:0x6e8150,highland:0x7a7966,badlands:0x74695b,crimson:0x76504a,terraces:0x77755e,plateau:0x817b60,industrial:0x6a6a5a};
 const seed=(x,z)=>{let v=Math.imul(x|0,374761393)^Math.imul(z|0,668265263);v=Math.imul(v^(v>>>13),1274126177);return((v^(v>>>16))>>>0)/4294967296;};
 export async function initWorld(ctx){
+  const districts=streamEstates(ctx);
   const scene=ctx.scene, tier=ctx.quality?.name, low=tier==='low', medium=tier==='medium';
   const chunks=new Map(), jobs=[], trunks=createTrunkGrid();
   let focusX=0, focusZ=0, cell='', disposed=false;
@@ -135,7 +138,7 @@ export async function initWorld(ctx){
     for(let i=0;i<count;i++){
       const px=ix*TILE+seed(ix*971+i,iz*43)*TILE,pz=iz*TILE+seed(ix*103+i,iz*239)*TILE;
       const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz),d=Math.hypot(px-o.center[0],pz-o.center[1]);
-      if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150)continue;
+      if(s.h<Math.max(4,waterLevelAt(px,pz)+.4)||s.road<9||s.lava>.1||d<150||cultivated(px,pz))continue;
       const r=seed(i+17,ix*357+iz),scale=.7+r*.9;
       if(normalAt(px,pz,2)[1]<.76)continue;   // nothing roots in, or rests on, a sheer face
       if(r<.20){const seat=Math.min(s.h,heightAt(px+scale,pz),heightAt(px-scale,pz),heightAt(px,pz+scale),heightAt(px,pz-scale));rocks.push({biome:o.biome,x:px,y:seat+scale*.12,z:pz,sx:scale*1.9,sy:scale*1.1,sz:scale*1.5,turn:r*9,shade:.8+seed(i+3,ix+iz*7)*.4});continue;}
@@ -150,7 +153,7 @@ export async function initWorld(ctx){
     }
     function sampleCover() {
       const cover = [];
-      const offLimits = (s,x,z) => s.h<=waterLevelAt(x,z)+.4||s.road<=6||s.plaza>=.1||s.lava>.1;
+      const offLimits = (s,x,z) => s.h<=waterLevelAt(x,z)+.4||s.road<=6||s.plaza>=.1||s.lava>.1||cultivated(x,z);
       for(let i=0;i<(low?220:medium?500:900);i++){
         const px=ix*TILE+seed(i+892,iz+ix*39)*TILE,pz=iz*TILE+seed(i+352,ix+iz*61)*TILE;const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz);
         if(offLimits(s,px,pz))continue;
@@ -286,6 +289,7 @@ export async function initWorld(ctx){
     stream();
     landmarks.update(dt,focusX,focusZ);
     water.update(Math.min(dt,.1),regionAt(focusX,focusZ).biome,target);
+    districts.update(dt,target);
     creatures.update(dt,target);
   }
   async function ready(x=focusX,z=focusZ,{nearOnly=false}={}) {
@@ -293,12 +297,14 @@ export async function initWorld(ctx){
     focus(x,z);
     updateView(focusX,focusZ);
     const requestedCell=cell;
+    const arrival=districts.ready(x,z);
     for(let n=0;n<9&&jobs.length&&cell===requestedCell&&!disposed;n++){
       if (nearOnly && jobs[0].phase !== 0) break;
       const job = jobs.shift();
       drain(job.work ?? build(job));
       if(n%2===1)await new Promise(resolve=>setTimeout(resolve,0));
     }
+    await arrival;
     return !disposed&&cell===requestedCell;
   }
   const isWater=(x,z)=>heightAt(x,z)<waterLevelAt(x,z);
@@ -307,6 +313,7 @@ export async function initWorld(ctx){
     if(disposed)return;
     disposed=true;
     stopUpdate?.();stopRestore?.();
+    districts.dispose();
     details.dispose();
     landmarks.dispose();
     for(const tile of chunks.values())unload(tile);
@@ -322,6 +329,6 @@ export async function initWorld(ctx){
     }
     return {terrainNodes:chunks.size,pending:jobs.length,trees:flora.stats(),coverCells,landmarks:landmarks.stats().pending};
   }
-  return {dispose,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
+  return {dispose,wetness:districts.wetness,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
 }
 export const init=initWorld;

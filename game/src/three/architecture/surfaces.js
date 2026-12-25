@@ -1,6 +1,7 @@
+import { detailSurface } from '../surfaceScans.js';
 // Procedural PBR surface library for the sanctuary architecture.
-// Every map is generated in pure JS into a tileable DataTexture (no canvas, no downloads), so it runs
-// in the browser and under the Node test harness alike. Builder UVs are metric (tangent-plane / arc
+// Tileable DataTextures are generated in JS. Compact scans add relief where available.
+// Builder UVs are metric (tangent-plane / arc
 // length in metres), so each family declares the metric size of one tile and materials set
 // texture.repeat = 1 / tileMetres. Families: dressed ashlar (per stone), brick, flagstone / slab /
 // hex paving, poured concrete panels, metal, timber planks, roof tiles, woven cloth, lime plaster,
@@ -312,6 +313,10 @@ export function surfaceMaps(family, variant = '', size = 512) {
     const r = Math.max(0.04, Math.min(1, R[i])) * 255; rou[o] = rou[o + 1] = rou[o + 2] = r; rou[o + 3] = 255;
   }
   const out = { map: dataTexture(alb, N, true), normalMap: dataTexture(nor, N, false), roughnessMap: dataTexture(rou, N, false), tile: info.tile, normalScale: info.normal };
+  const scan = family === 'wood' ? 'timber' : family === 'paving' && variant === 'flagstone' ? 'path'
+    : family === 'ashlar' || family === 'concrete' || (family === 'paving' && variant === 'rock') ? 'bank' : null;
+  if (scan) detailSurface(scan, out.map, out.normalMap, out.roughnessMap,
+    family === 'concrete' || variant === 'marble' ? .18 : scan === 'timber' ? .75 : .48);
   CACHE.set(key, out); return out;
 }
 

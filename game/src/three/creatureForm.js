@@ -4,6 +4,7 @@
 // Everything happens once per species in bind space, on a copy of the shared geometry: joints, weights, clips and
 // sockets are untouched, so a thicker serpent still swims, bites and dies on its own animations.
 import { BufferAttribute, Matrix4, Vector3 } from 'three';
+import { variantsFor } from './character/primitive-geometry.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v)), smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 
@@ -61,22 +62,23 @@ function headdress(position, kind, { y: brimY, z: cz, r: brimR, height }) {
   }
 }
 
-const plans = new Map();
+const plans = new WeakMap();
 /** Give a mob's body its own plan. Geometry is shared between every creature of the same species. */
 export function shapeCreature(body, creature) {
   const { girth, headdress: hat } = formOf(creature); if (!girth && !hat) return;
   for (const mesh of body.meshes) {
     if (!mesh.isSkinnedMesh || !mesh.geometry.attributes.skinIndex) continue;
-    const key = `${mesh.geometry.uuid}:${girth ? creature.archetype : creature.id}`;
-    if (!plans.has(key)) {
-      const source = mesh.geometry, geometry = source.clone(), a = source.attributes.position, position = new BufferAttribute(new Float32Array(a.count * 3), 3);
+    const source = mesh.geometry, key = girth ? creature.archetype : creature.id;
+    const variants = variantsFor(plans, source);
+    if (!variants.has(key)) {
+      const geometry = source.clone(), a = source.attributes.position, position = new BufferAttribute(new Float32Array(a.count * 3), 3);
       for (let i = 0; i < a.count; i++) position.setXYZ(i, a.getX(i), a.getY(i), a.getZ(i));
       if (girth) swell(position, geometry.attributes.skinIndex, geometry.attributes.skinWeight, mesh.skeleton, girth);
       if (hat && mesh.material.name === 'accent') headdress(position, hat, { y: 2.27, z: .04, r: .46, height: .4 });
       geometry.setAttribute('position', position);
       if (hat) { const n = geometry.attributes.normal.clone(); geometry.computeVertexNormals(); const m = geometry.attributes.normal; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - position.getX(i)) + Math.abs(a.getY(i) - position.getY(i)) > 1e-5) n.setXYZ(i, m.getX(i), m.getY(i), m.getZ(i)); geometry.setAttribute('normal', n); }
-      geometry.computeBoundingBox(); geometry.computeBoundingSphere(); plans.set(key, geometry);
+      geometry.computeBoundingBox(); geometry.computeBoundingSphere(); variants.set(key, geometry);
     }
-    mesh.geometry = plans.get(key);
+    mesh.geometry = variants.get(key);
   }
 }

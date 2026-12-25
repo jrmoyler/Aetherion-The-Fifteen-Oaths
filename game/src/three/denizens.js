@@ -1,9 +1,12 @@
+import { weatherCloth } from './character/heroSurfaces.js';
+import { regalia } from './estateRegalia.js';
 import { Color, Matrix4 } from 'three';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { applyFinish } from './denizenSurfaces.js';
 import { probeRim, withRim } from './char-material-rim.js';
 import { shapeCreature } from './creatureForm.js';
+import { fitCoat, fitEyes } from './wildlife.js';
 import { bodyBox, grainFor, surfaceFor, withCreatureSkin } from './creatureSkin.js';
 
 const dyes = {
@@ -17,7 +20,7 @@ export function residentClass(role) {
 
 // Work in linear light. The source creature atlases carry relief in grey,
 // with a default skin baked into the material factor, not the texture.
-export function dressDenizen(body, desc, library) {
+export function dressDenizen(body, desc, library, wet, compact) {
   const creature = desc.kind === 'mob' && CREATURE_BY_ID[desc.model];
   const palette = OATH_BY_ID[creature?.oath ?? desc.oath]?.palette;
   if (!palette) return;
@@ -32,6 +35,12 @@ export function dressDenizen(body, desc, library) {
     rock: new Color(tint.body ?? palette.stone).addScalar(.046),
     wood: new Color('#674631'),
   };
+  if (!creature && desc.kind === 'npc') {
+    for (const mesh of body.meshes) {
+      const m = mesh.material;
+      if (mesh.isSkinnedMesh && m.map && m.name.startsWith('oath-')) weatherCloth(m, wet);
+    }
+  }
   if (creature) {
     // Preserve the body's per-texel AO, roughness, metal and tangent-space bake.
     // Only the sculpted additions have metric UVs and an explicit finish tag.
@@ -48,6 +57,7 @@ export function dressDenizen(body, desc, library) {
         m.emissive.copy(light);
         // Leave headroom for highlights on broad, luminous surfaces.
         m.emissiveIntensity = creature.archetype === 'wisp' ? .55 : 1.02;
+        fitEyes(mesh, arch);
       } else if (['body', 'secondary', 'accent'].includes(m.name)) {
         m.color.set(tint[m.name] ?? palette[m.name]);
         // Lift dark coats in linear space, keeping the pigment and highlight range.
@@ -64,11 +74,16 @@ export function dressDenizen(body, desc, library) {
         withRim(m);
       }
       const surface = surfaceFor(arch, m.name, finish);
-      if (surface) withCreatureSkin(m, surface, { grain, box, long: arch === 'stag' ? .6 : arch === 'boar' ? .7 : .85 });
+      if (surface) withCreatureSkin(m, surface, { grain, box, wet, creature, long: arch === 'stag' ? .6 : arch === 'boar' ? .7 : .85 });
     }
   }
-  if (!library || !key) return;
   body.root.updateWorldMatrix(true, true);
+  // Only animated runtime bodies receive the coat and cloth updates.
+  if (body.animator) {
+    if (creature) fitCoat(body, creature, wet, compact);
+    regalia(body,desc,creature,palette,wet,compact);
+  }
+  if (!library || !key) return;
   for (const source of library.scene.children) {
     if (!source.name.startsWith(key + '__')) continue;
     const [, joint, finish] = source.name.split('__');
@@ -81,6 +96,10 @@ export function dressDenizen(body, desc, library) {
     bind.setPosition(0, 0, 0).invert().decompose(piece.position, piece.quaternion, piece.scale);
     piece.material = source.material.clone();
     if (!creature && joint === 'head' && body.groom?.H) piece.scale.multiplyScalar(body.groom.H / .22);
+    // This court uses a taller authored skull. The standard circlet crossed
+    // its pupils. Raise the three pieces together along the bind-pose up axis.
+    if (joint === 'head' && !body.groom && desc.kind === 'npc' && desc.oath === 'oath-02'
+        && desc.cls === 'sorcerer') piece.translateY(.054 * piece.scale.y);
     // The first Blender slot is cloth on a resident but keratin, carved
     // crystal, or bark on a creature. Keep the accent dye across finishes.
     let surface = finish;
@@ -97,7 +116,7 @@ export function dressDenizen(body, desc, library) {
     applyFinish(piece.material, surface, colors[finish]);
     // Ornaments wear the same family surface as the body they sit on, at a finer grain.
     const skin = creature && surfaceFor(creature.archetype, 'ornament', surface);
-    if (skin) withCreatureSkin(piece.material, skin, { grain: grainFor(creature.archetype) * 2.2, box: [-10, 10] });
+    if (skin) withCreatureSkin(piece.material, skin, { wet, creature, grain: grainFor(creature.archetype) * 2.2, box: [-10, 10] });
     piece.castShadow = piece.receiveShadow = true;
     socket.add(piece);
     body.meshes.push(piece);

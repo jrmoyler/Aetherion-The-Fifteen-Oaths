@@ -19,10 +19,42 @@ const KEY_COLORS = {
 };
 
 
+// Project the weather vector back through each town and tree's orientation.
+// Only hanging sheets carry free length. The same banner material can safely
+// cover a taut pavilion or a shield without moving its attachment points.
+function sway(mat, wind, banner) {
+  const previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.customProgramCacheKey = () => key + (banner ? ':standard' : ':leaves');
+  mat.onBeforeCompile = function(shader, renderer) {
+    previous.call(this, shader, renderer);
+    shader.uniforms.uCityWind = wind;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>',
+      `#include <common>
+       uniform vec3 uCityWind;
+       ${banner ? 'attribute vec4 aEdge;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        mat4 town = modelMatrix;
+        #ifdef USE_INSTANCING
+          town *= instanceMatrix;
+        #endif
+        vec3 flow = vec3(uCityWind.x, 0., uCityWind.y);
+        vec2 localWind = vec2(dot(flow, town[0].xyz), dot(flow, town[2].xyz)) /
+          max(vec2(.01), vec2(dot(town[0].xyz,town[0].xyz), dot(town[2].xyz,town[2].xyz)));
+        float wave = uCityWind.z * 2.3 + dot((town * vec4(position,1.)).xyz, vec3(.28,.67,.41));
+        ${banner ? `
+        float loose = aEdge.z == 0. ? aEdge.y : 0.;
+        transformed.xz += localWind * loose * (.023 + .012 * sin(wave - 6. * loose + uv.x));` : `
+        transformed.xz += localWind * (smoothstep(.78, 6., position.y) + .33 * smoothstep(.12, 2.9, -position.y)) *
+          (.012 + .009 * sin(wave) + .004 * sin(wave * 3.7));`}
+      `);
+  };
+}
+
 // Use the full authored city plans: stepped foundries, archive vaults, water
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
 export function buildSanctuaries(ctx, { stream = false } = {}) {
+  const wind = { value: new THREE.Vector3() };
   const foreground = createForegroundCutaway();
   const group=new THREE.Group();group.name='Fifteen canonical sanctuary cities';
   const metas=computeMetas(), cache=new Map(), anims=[];
@@ -89,7 +121,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       const rough=opts.roughness!=null?opts.roughness/.8:undefined;
       // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade.
       const scuffed=opts.trodden&&metal,floor=scuffed?'#'+new THREE.Color(color).multiplyScalar(.5).getHexString():color;
-      mat=architectureMaterial(floor,{maps,metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:key.startsWith('stone.marble')?1.6:1,
+      mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:key.startsWith('stone.marble')?1.6:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
       if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.18;mat.transparent=true;mat.opacity=.88;}
       if(opts.mirror){mat.emissive.set('#9fb4d0');mat.emissiveIntensity=.32;mat.metalness=1;}
@@ -100,6 +132,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     if(key.startsWith('glass.')){mat.transparent=true;mat.opacity=.38;mat.depthWrite=false;mat.metalness=.3;mat.roughness=.05;}
     if(opts.zOffset){mat.polygonOffset=true;mat.polygonOffsetFactor=opts.zOffset;mat.polygonOffsetUnits=opts.zOffsetUnits||-2;}
     if(key.startsWith('cloth.')||oath||key.startsWith('foliage.'))mat.side=THREE.DoubleSide;
+    if (oath || key.startsWith('foliage.')) sway(mat, wind, !!oath);
     if (!opts.trodden) foreground.bind(mat, key);
     cache.set(id,mat);return mat;
   }
@@ -212,6 +245,8 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
   group.update=(dt)=>{
     dt=Math.min(dt||0,.1);time+=dt;
     const player=ctx.actors?.player,position=player?.root?.position||player?.mesh?.position||player?.position||ctx.camera?.position;
+    const air = ctx.actors?.orbit?.reducedMotion ? null : ctx.world?.wind;
+    wind.value.set(air?.x ?? 0, air?.z ?? 0, time);
     foreground.update(ctx.camera, ctx.cinematicActive ? null : player);
     practical.update(dt,position,ctx.render?.timeOfDay ?? 12);
     if (position) updateCities(position);

@@ -1,5 +1,6 @@
 // Uses Three.js r180 HDR passes and the original Ability Matrix refraction shader.
 // Scene depth is packed exactly as the source soft-particle shaders expect.
+import { valleyMist } from './valleyMist.js';
 import { Color, DepthTexture, HalfFloatType, UnsignedIntType, MeshDepthMaterial, RGBADepthPacking, Vector2, WebGLRenderTarget } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -51,14 +52,13 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   const profile = cinematicProfile(quality);
   let enabled = Boolean((quality.bloom || quality.fxaa || profile.ao) && renderer.extensions.has('EXT_color_buffer_float'));
   const clearColor = new Color(), distortionClear = new Color(.5, .5, 0);
-  let composer, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
+  let mist, composer, sceneTarget, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
   const field = new Vector2(1, 1), surface = new Vector2();
   let checkTarget = true, previousRatio;
   if (enabled) {
-    const target = new WebGLRenderTarget(1, 1, {
-      type: HalfFloatType,
-      samples: quality.msaa > 1 ? Math.min(quality.msaa, renderer.capabilities.maxSamples) : 0,
-    });
+    // High and Ultra resolve MSAA exactly once, for the scene. The two
+    // composer buffers contain only colour and never sample their own depth.
+    const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: !profile.ao });
     composer = new EffectComposer(renderer, target);
     // Pass physical dimensions once instead of reallocating the entire chain
     // for both the previous CSS size and the new size on every rotation.
@@ -78,22 +78,42 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     // blend those pixels with the page and speckle every tree. CinematicGrade writes alpha 1.
     fxaa = new ShaderPass(FXAAShader); fxaa.enabled = Boolean(quality.fxaa);
     if (profile.ao) {
+      sceneTarget = new WebGLRenderTarget(1, 1, {
+        type: HalfFloatType,
+        samples: quality.msaa > 1 ? Math.min(quality.msaa, renderer.capabilities.maxSamples) : 0,
+        depthTexture: new DepthTexture(1, 1, UnsignedIntType),
+      });
+      mist = valleyMist(camera, sceneTarget.depthTexture);
       ao = new GTAOPass(scene, camera, 2, 2);
       ao.blendIntensity = profile.aoIntensity;
-      // Occlusion reads the depth the scene pass already wrote (normals are rebuilt from it) instead of drawing the
-      // world a second time: that copy ignored leaf cut-outs and wind, and it cost as much as the picture itself.
-      const depths = [composer.renderTarget1, composer.renderTarget2].map((t) => (t.depthTexture = new DepthTexture(1, 1, UnsignedIntType)));
-      ao.setGBuffer(depths[0]); const draw = ao.render;
-      ao.render = function (gl, writeBuffer, readBuffer, ...rest) { this.gtaoMaterial.uniforms.tDepth.value = this.pdMaterial.uniforms.tDepth.value = readBuffer.depthTexture; draw.call(this, gl, writeBuffer, readBuffer, ...rest); };
+      ao.setGBuffer(sceneTarget.depthTexture);
+      ao.depthRenderMaterial.uniforms.tDepth.value = sceneTarget.depthTexture;
+      // RenderPass normally writes the read buffer. Feed it via GTAO's
+      // existing composite so no additional colour copy is needed.
+      const draw = scenePass.render;
+      scenePass.render = function (gl, write, read) {
+        draw.call(this, gl, write, sceneTarget);
+        (ao.enabled ? ao : composer.copyPass).render(gl, read, sceneTarget);
+      };
       ao.updateGtaoMaterial({ radius: 2.2, thickness: 1, distanceExponent: 1.2, distanceFallOff: 1, samples: profile.aoSamples });
       ao.updatePdMaterial({ radius: 4, depthPhi: 2, normalPhi: 3 });
     }
     output = new OutputPass();
-    if (bloom) capBloomInput(bloom, BLOOM_INPUT_CEILING);
+    if (bloom) {
+      capBloomInput(bloom, BLOOM_INPUT_CEILING);
+      // The bloom pyramid and both AO stages are full-screen colour draws.
+      for (const t of [bloom.renderTargetBright, ...bloom.renderTargetsHorizontal, ...bloom.renderTargetsVertical]) t.depthBuffer = false;
+      const fit = bloom.setSize.bind(bloom);
+      bloom.setSize = (w, h) => {
+        const k = Math.min(1, Math.sqrt((1920 * 1080) / (w * h)));
+        fit(Math.max(32, Math.round(w * k)), Math.max(32, Math.round(h * k)));
+      };
+    }
+    if (ao) ao.gtaoRenderTarget.depthBuffer = ao.pdRenderTarget.depthBuffer = false;
     if (output) keepHighlightHue(output);
     upscale = new ShaderPass(Upscale); upscale.enabled = false;
     // The grade is display-referred: it shapes the tone-mapped image (S-curve, split tone, vignette) like a LUT.
-    for (const pass of [scenePass, ao, distortionPass, bloom, output, grade, fxaa, upscale].filter(Boolean)) composer.addPass(pass);
+    for (const pass of [scenePass, mist, distortionPass, bloom, output, grade, fxaa, upscale].filter(Boolean)) composer.addPass(pass);
   }
   function auxiliary(target, layer, override, color, alpha) {
     const background = scene.background, material = scene.overrideMaterial;
@@ -111,13 +131,30 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       renderer.setClearColor(clearColor, previousAlpha); renderer.setRenderTarget(previousTarget);
     }
   }
+  const targets = [sceneTarget, composer?.renderTarget1, composer?.renderTarget2].filter(Boolean);
+  const features = { hdr: enabled, ambientOcclusion: Boolean(ao), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) };
+  function releaseAttachments() {
+    const all = new Set([...targets, distortionTarget]);
+    for (const pass of [bloom, ao]) if (pass) {
+      for (const item of Object.values(pass).flat()) if (item?.isRenderTarget) all.add(item);
+    }
+    for (const target of all) target?.dispose();
+  }
+  function disable() {
+    if (!enabled) return;
+    enabled = false;
+    field.copy(surface);
+    for (const key of Object.keys(features)) features[key] = false;
+    releaseAttachments();
+  }
   return {
     get enabled() { return enabled; }, depthTexture: depthTarget.texture,
     /** Live uniforms of the finishing grade (null without the HDR chain); the atmosphere drives them per realm. */
+    mist,
     grade: grade?.uniforms ?? null,
-    features: { hdr: enabled, ambientOcclusion: Boolean(ao), bloom: enabled && profile.bloom, fxaa: enabled && Boolean(quality.fxaa) },
+    features, disable,
     /** The live passes, for QA and settings (null without the HDR chain). */
-    passes: composer ? { ao, distortion: distortionPass, bloom, output, grade, fxaa, upscale } : null,
+    passes: composer ? { sceneTarget, ao, distortion: distortionPass, bloom, output, grade, fxaa, upscale } : null,
     /** Pixels the scene is drawn at, whatever the canvas measures. */
     field,
     render(dt, passes = {}) {
@@ -130,22 +167,36 @@ export function createPostprocessing(renderer, scene, camera, quality) {
         const gl = renderer.getContext();
         if (gl.isContextLost()) return;
         const before = renderer.getRenderTarget();
+        let complete = false;
         try {
-          renderer.setRenderTarget(composer.readBuffer);
-          enabled = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+          complete = targets.every(target => {
+            renderer.setRenderTarget(target);
+            return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+          });
+        } catch (error) {
+          console.warn('[render] HDR allocation failed', error);
         } finally { renderer.setRenderTarget(before); }
+        if (gl.isContextLost()) return;
         checkTarget = false;
-        if (!enabled) {
+        if (!complete) {
           console.warn('[render] Incomplete HDR target, switching to direct rendering');
-          field.copy(surface);
-          for (const key of Object.keys(this.features)) this.features[key] = false;
+          disable();
         }
       }
       if (!enabled) { renderer.render(scene, camera); return; }
       if (passes.distortion) auxiliary(distortionTarget, 2, null, distortionClear, 0);
       distortionPass.enabled = Boolean(passes.distortion);
       grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
-      composer.render(dt);
+      // Exposure smear is limited to quick pans on the high tiers. Avoid
+      // blurring labels, the reticle, cuts, and the opening camera orbit.
+      const turn = camera.userData?.panExposure;
+      grade.uniforms.pan.value[0] = profile.ao && turn ? turn.x : 0;
+      grade.uniforms.pan.value[1] = profile.ao && turn ? turn.y : 0;
+      // RenderPass turns off automatic clears until it finishes. Restore
+      // the flag on failures too, or a direct redraw inherits stale depth.
+      const autoClear = renderer.autoClear;
+      try { composer.render(dt); }
+      finally { renderer.autoClear = autoClear; }
     },
     /** Only the offscreen targets change with the frame budget. Assigning canvas.width
      * clears the presented image even when the new dimensions are identical. */
@@ -160,26 +211,28 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       field.set(Math.max(1, Math.floor(width * pixelRatio)), Math.max(1, Math.floor(height * pixelRatio)));
       if (upscale) upscale.enabled = !surface.equals(field);
       checkTarget = true;
-      if (enabled) composer.setSize(field.x, field.y);
-      ao?.setSize(Math.max(2, Math.round(field.x * profile.aoScale)), Math.max(2, Math.round(field.y * profile.aoScale)));
-      fxaa?.uniforms.resolution.value.set(1 / field.x, 1 / field.y);
+      if (enabled) {
+        sceneTarget?.setSize(field.x, field.y);
+        composer.setSize(field.x, field.y);
+        ao?.setSize(Math.max(2, Math.round(field.x * profile.aoScale)), Math.max(2, Math.round(field.y * profile.aoScale)));
+        fxaa.uniforms.resolution.value.set(1 / field.x, 1 / field.y);
+      }
       const dw = Math.max(2, Math.floor(field.x / 2)), dh = Math.max(2, Math.floor(field.y / 2));
-      depthTarget.setSize(dw, dh); distortionTarget?.setSize(dw, dh);
+      depthTarget.setSize(dw, dh);
+      if (enabled) distortionTarget.setSize(dw, dh);
     },
     contextLost() {
       // The passes can keep their CPU data and uniforms. Release attachments
       // now so a later resize cannot delete stale WebGL framebuffers.
-      const targets = new Set([depthTarget, distortionTarget, composer?.renderTarget1, composer?.renderTarget2]);
-      for (const pass of [bloom, ao]) {
-        if (!pass) continue;
-        for (const item of Object.values(pass).flat()) if (item?.isRenderTarget) targets.add(item);
-      }
-      for (const target of targets) target?.dispose();
+      depthTarget.dispose();
+      if (enabled) releaseAttachments();
       checkTarget = true;
     },
     dispose() {
-      depthTarget.dispose(); depthMaterial.dispose(); distortionTarget?.dispose();
-      ao?.dispose(); grade?.dispose(); fxaa?.dispose(); upscale?.dispose(); scenePass?.dispose(); distortionPass?.dispose(); bloom?.dispose(); output?.dispose(); composer?.dispose();
+      depthTarget.dispose(); depthMaterial.dispose(); sceneTarget?.dispose(); distortionTarget?.dispose();
+      // GTAOPass r180 omits its sampling and composite programs.
+      ao?.gtaoMaterial.dispose(); ao?.blendMaterial.dispose();
+      mist?.dispose(); ao?.dispose(); grade?.dispose(); fxaa?.dispose(); upscale?.dispose(); scenePass?.dispose(); distortionPass?.dispose(); bloom?.dispose(); output?.dispose(); composer?.dispose();
     },
   };
 }

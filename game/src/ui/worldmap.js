@@ -6,6 +6,7 @@ import { sanctuaries, ROUTE_SEGMENTS } from './mapData.js';
 import { emblemImage, emblemSVG, emblemRect } from './emblems.js';
 import { drawMarks } from './mapGlyphs.js';
 import { clearSpot } from './mapSpot.js';
+import { ESTATES } from '@shared/estates.js';
 import { ICONS } from './icons.js';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { biomeLabel } from './heroProfile.js';
@@ -208,6 +209,28 @@ export function createWorldMap(ui) {
     }
     // the story marker first, then the player: each steps aside for whatever is already drawn
     const icons = [...hits], labels = [...placed];
+    if (cam.s >= .42) for (const site of ESTATES) {
+      const [x,y] = toScreen(site.x,site.z);
+      if (x < 0 || x > vw || y < 0 || y > vh) continue;
+      const color = site.id === 'sun' ? '#baf1bc' : '#ffc084';
+      const pinAt = pin(x,y,7,color,icons,labels);
+      const marker = { kind:'estate', site, x:pinAt.x, y:pinAt.y, r:9 };
+      icons.push(marker);
+      hits.push(marker);
+      g.save();
+      g.beginPath(); g.arc(pinAt.x,pinAt.y,4.5,0,Math.PI*2);
+      g.fillStyle=color; g.fill(); g.strokeStyle='#18231f'; g.lineWidth=2; g.stroke();
+      g.restore();
+      g.font = '600 12px '+sans();
+      const w = g.measureText(site.label).width + 12;
+      const left = Math.min(vw-w, Math.max(0,pinAt.x-w/2)), top = pinAt.y-29;
+      if (labels.some(([a,b,c,d])=>left<c && left+w>a && top<d && top+18>b)) continue;
+      g.save();
+      g.fillStyle='#13241ee8'; g.fillRect(left,top,w,18);
+      g.textBaseline='middle'; g.textAlign='center'; g.fillStyle=color;
+      g.fillText(site.label,left+w/2,top+9); g.restore();
+      labels.push([left,top,left+w,top+18]);
+    }
     const goal = trackedObjective(gs.quests);
     if (goal?.chapter) {
       const { x: gx, y: gy } = pin(...toScreen(goal.waypoint.x, goal.waypoint.z), 11, '#f7c777', icons, labels);
@@ -297,7 +320,7 @@ export function createWorldMap(ui) {
     const hit = hitTest(sx, sy);
     if (hit !== hover) { hover = hit; dirty = true; }
     showTip(hit);
-    view.style.cursor = hit && hit.kind === 'shrine' && hit.known ? 'pointer' : '';
+    view.style.cursor = hit && (hit.kind === 'estate' || (hit.kind === 'shrine' && hit.known)) ? 'pointer' : '';
   });
   const endPtr = (e) => {
     const wasTap = ptrs.size === 1 && moved < 6;
@@ -316,6 +339,11 @@ export function createWorldMap(ui) {
   }
   function showTip(hit) {
     if (!hit) { tip.hidden = true; return; }
+    if (hit.kind === 'estate') {
+      tip.innerHTML = `${esc(hit.site.label)}<small>Explore on foot · ${hit.site.x}, ${hit.site.z}</small>`;
+      tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false;
+      return;
+    }
     if (hit.kind === 'camp') { tip.innerHTML = `${hit.c.mine ? 'Your camp' : 'A friend’s camp'}<small>${hit.c.wake ? 'You wake here' : hit.c.parts?.includes('fire') ? 'The fire is laid' : 'Canvas and a bedroll'}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     const o = hit.s.oath;
     tip.innerHTML = hit.kind === 'shrine'
@@ -325,6 +353,13 @@ export function createWorldMap(ui) {
   }
 
   async function select(hit) {
+    if (hit.kind === 'estate') {
+      cam.x = hit.site.x; cam.z = hit.site.z;
+      zoomAt(Math.max(1, 1.25 / cam.s));
+      tip.hidden = true;
+      coords.textContent = hit.site.label + ' · ' + hit.site.x + ', ' + hit.site.z;
+      return;
+    }
     if (hit.kind === 'camp') { cam.x = hit.c.x; cam.z = hit.c.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
     const o = hit.s.oath;
     if (hit.kind === 'shrine' && hit.known) travel(o);

@@ -47,3 +47,25 @@ test('explicit server links default to online and still allow the Story button',
     assert.match((await net.connect(hero)).you.quests[0].chapter, /Broken Ward/);
   } finally { net.disconnect(); }
 });
+
+test('temporary field sessions never read or write an existing Story token or save', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const keys=[];
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem: key=>{keys.push(key);return null;},
+    setItem: key=>keys.push(key),
+  }});
+  const net=await init({bus:new Bus(),fieldTrial:true,params:new URLSearchParams('offline=1&bots=0')});
+  try {
+    await net.connect(hero);
+    assert.equal(net.hasLocalSave(hero),false);
+    net.setPaused(true);
+    net.checkpoint();
+    net.disconnect();
+    assert.deepEqual(keys,[]);
+  } finally {
+    net.disconnect();
+    if (original) Object.defineProperty(globalThis,'localStorage',original);
+    else delete globalThis.localStorage;
+  }
+});

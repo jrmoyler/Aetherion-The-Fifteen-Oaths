@@ -397,19 +397,25 @@ export class Builder {
   /** Subdivided cloth sheet hanging from top edge: centre-top at (x,ytop,z), facing local -Z rotated by ry. UV 0..1 (v=1 top). */
   cloth(mat, x, ytop, z, w, h, ry = 0, sx = 4, sy = 8, o = {}) {
     if (this.dry) return;
-    const P = [], N = [], U = [], I = [];
-    const sag = o.sag || 0; const taper = o.taper ?? 0;
+    const P = [], N = [], U = [], I = [], E = [];
+    const sag = o.sag ?? Math.min(.09, w * .036); const taper = o.taper ?? 0;
     for (let j = 0; j <= sy; j++) for (let i = 0; i <= sx; i++) {
       const u = i / sx, v = 1 - j / sy;
       let px = (u - 0.5) * w; let py = -j / sy * h;
       if (o.point && j === sy) px *= 0.0; // pointed tail
       if (taper) px *= 1 - taper * (1 - v);
       if (o.vcut && j === sy) py += Math.abs(u - 0.5) * 2 * (o.vcut) - o.vcut;
-      const pz = sag * Math.sin(u * Math.PI) * 0;
-      P.push(px, py, pz); N.push(0, 0, -1); U.push(u, v);
+      // Fold the fabric away from its support. The top seam stays fixed.
+      const loose = 1 - v, phase = u * 4 * Math.PI + loose * .9;
+      const pz = -sag * loose * (1.15 + Math.sin(phase));
+      const dx = -sag * loose * 4 * Math.PI * Math.cos(phase) / Math.max(.01, w);
+      const dy = sag * (1.15 + Math.sin(phase) + .9 * loose * Math.cos(phase)) / Math.max(.01, h);
+      const k = 1 / Math.hypot(dx, dy, 1);
+      P.push(px, py, pz); N.push(dx*k, dy*k, -k); U.push(u, v);
+      E.push(0, loose, 0, 0); // free length, only on hanging panels
     }
     for (let j = 0; j < sy; j++) for (let i = 0; i < sx; i++) { const a = j * (sx + 1) + i, b = a + sx + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
-    this.emit(mat, P, N, U, I, x, ytop, z, 0, ry, 0);
+    this.emit(mat, P, N, U, I, x, ytop, z, 0, ry, 0, E);
   }
 
   /**

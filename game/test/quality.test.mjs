@@ -1,7 +1,7 @@
 // Quality tier selection: GPU-aware auto detect must never pick a tier the device cannot hold.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyGpu, pickTier, TIERS } from '../src/core/quality.js';
+import { classifyGpu, detectQuality, pickTier, TIERS } from '../src/core/quality.js';
 
 test('classifyGpu recognises common renderer strings', () => {
   assert.equal(classifyGpu('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'discrete');
@@ -34,4 +34,29 @@ test('auto detect never selects ultra; every tier declares the render knobs', ()
     assert.equal(typeof t.softShadows, 'boolean', t.name);
   }
   assert.equal(TIERS.low.msaa, 1); assert.equal(TIERS.high.msaa, 4); assert.equal(TIERS.ultra.softShadows, true);
+});
+
+test('an old Ultra preference keeps the profile but bounds Apple touch GPU allocations', () => {
+  const mocks = {
+    navigator: { platform: 'MacIntel', maxTouchPoints: 5 },
+    location: { search: '' },
+    localStorage: { getItem: () => 'ultra' },
+  };
+  const originals = Object.getOwnPropertyDescriptors(globalThis);
+  try {
+    for (const [key, value] of Object.entries(mocks)) Object.defineProperty(globalThis, key, { value, configurable: true });
+    const tier = detectQuality();
+    assert.equal(tier.name, 'ultra');
+    assert.equal(tier.shadowSize, 1024);
+    assert.equal(tier.msaa, 1);
+    assert.equal(tier.fxaa, true);
+    mocks.navigator.maxTouchPoints = 0;
+    assert.equal(detectQuality().msaa, 4);
+    assert.equal(detectQuality().shadowSize, 4096);
+  } finally {
+    for (const key of Object.keys(mocks)) {
+      if (originals[key]) Object.defineProperty(globalThis, key, originals[key]);
+      else delete globalThis[key];
+    }
+  }
 });

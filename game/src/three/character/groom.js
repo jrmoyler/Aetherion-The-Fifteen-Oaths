@@ -12,7 +12,7 @@ import { OATH_BY_ID } from '@shared/oaths.js';
 import { garmentMaterial } from '../char-material-forge.js';
 import { finishSkin, finishEye, finishHeadPart } from '../char-material-skin.js';
 import { probeRim } from '../char-material-rim.js';
-import { inlayPulse } from '../char-material-model.js';
+import { portraitMotion } from './portraitMotion.js';
 import { profileFor, sheetProfile, sheetHeadSize } from './profiles.js';
 import { buildHead, skinMaterial, eyeMaterial, hairlineOf, EYE, EYE_SHEET_R } from './head.js';
 import { buildGroom, hairMaterial, leafTufts } from './hair.js';
@@ -20,7 +20,7 @@ import { buildGear, gearCoverage } from './gear.js';
 import { coversNeck, recipeFor } from './sheets/recipes/index.js';
 import { buildReferenceHair } from './reference-hair.js';
 import { applyReferenceFace, applySheetPortrait } from './reference-face.js';
-import { withPrimitiveIndices } from './primitive-geometry.js';
+import { withPrimitiveIndices, variantsFor } from './primitive-geometry.js';
 
 const kits = new Map();
 const culled = new WeakMap();
@@ -38,7 +38,7 @@ function kitFor(key, H, quality, identity = '', sheet = false) {
   scale(groom.cap); scale(groom.cards); scale(groom.brows);
   for (const part of gear) if (part.geo) scale(part.geo);
   const leaves = gear.some(p => p.leaves) ? scale(leafTufts(head.P, key, quality === 'low' ? 30 : 80)) : null;
-  // eyes are built around their own centre so one eye material serves both
+  // The eye patches share a gaze vector and use mirrored lid openings.
   for (const e of head.eyes) e.geo.translate(-e.center.x, -e.center.y, -e.center.z);
   const referenceHair = buildReferenceHair(key, head.P, H, quality);
   const kit = { profile, head, groom, gear, cover, leaves, referenceHair };
@@ -60,8 +60,7 @@ function cullHead(mesh, center, H) {
   const ni = mesh.skeleton.bones.findIndex(b => b.name === 'neck');
   const geo = mesh.geometry;
   const key = [hi, ni, center.x, center.y, center.z, H].join('|');
-  let variants = culled.get(geo);
-  if (!variants) culled.set(geo, variants = new Map());
+  const variants = variantsFor(culled, geo);
   if (variants.has(key)) {
     mesh.geometry = variants.get(key);
     return;
@@ -139,15 +138,16 @@ export function applyGroom(body, desc, quality = 'high', wears = null) {
     : applyReferenceFace(sculptMaterial, key, H);
   probeRim(add(kit.head.skinGeo, finishSkin(skin, q)));
   const eyeR = prof.sheet ? EYE_SHEET_R : EYE.r, aperture = [(prof.eyeW ?? (prof.sheet ? .056 : .043)) / eyeR, (prof.eyeOpen ?? .014) / eyeR, prof.eyeTilt ?? .1];
-  const eyeMat = finishEye(own(eyeMaterial(prof.eye, new Vector3(), prof.sheet ? 1.3 * (prof.irisScale ?? 1) : 1, aperture)), q);
-  const eyeMeshes=[];
-  // The outer corner is lifted on both sides: the lid line's tilt flips sign from one eye to the other.
+  const eyeMeshes = [], lidMeshes = kit.head.lids.map(geo => add(geo, skin));
+  const motion = portraitMotion(prof.variant ?? Number(desc.oath.slice(-2)), lidMeshes, eyeMeshes, pulse);
   for (const e of kit.head.eyes) {
-    let mat = eyeMat;
-    if (e.center.x < 0) { mat = own(eyeMat); const prev = mat.onBeforeCompile; mat.onBeforeCompile = (shader, r) => { prev.call(mat, shader, r); shader.uniforms.csEyeA.value = shader.uniforms.csEyeA.value.clone().setZ(-aperture[2]); }; }
-    const m = add(e.geo, mat, { shadow: false }); m.position.copy(e.center); eyeMeshes.push(m);
+    const side = Math.sign(e.center.x);
+    const opening = [aperture[0], aperture[1], aperture[2] * side];
+    const mat = eyeMaterial(prof.eye, new Vector3(), prof.sheet ? 1.3 * (prof.irisScale ?? 1) : 1, opening, motion.gaze);
+    const m = add(e.geo, finishEye(mat, q), { shadow: false });
+    m.position.copy(e.center);
+    eyeMeshes.push(m);
   }
-  const lidMeshes=kit.head.lids.map(geo=>add(geo,skin));
   const hairColor = prof.hair?.color ?? '#141012';
   const ownHair = wears?.hair !== false, ownGear = wears?.gear !== false;
   if (ownHair && kit.groom.cap && !kit.cover.hood && !kit.referenceHair) add(kit.groom.cap, own(hairMaterial(hairColor, false, q)), { shadow: true });
@@ -169,16 +169,7 @@ export function applyGroom(body, desc, quality = 'high', wears = null) {
   }
   body.meshes.push(...added);
   body.groom = { anchor, meshes: added, H, key };
-  const update=body.animator.update.bind(body.animator);let blinkTime=(prof.variant??Number(desc.oath.slice(-2)))*.31;
-  // Combat swell for the inlays: any attack or cast clip raises it, and it settles over ~2 s.
-  let combat=0;const play=body.animator.playAnim?.bind(body.animator);
-  if(play)body.animator.playAnim=(name,opts)=>{if(/^(attack|cast)/.test(name))combat=1;return play(name,opts);};
-  body.animator.update=(dt)=>{const advanced=update(dt);if(!Number.isFinite(dt)||dt<=0)return advanced;blinkTime+=dt;
-    combat=Math.max(0,combat-dt*.45);pulse.value=inlayPulse(blinkTime,Math.min(1,combat*1.4));
-    const phase=blinkTime%(3.6+(prof.variant??0)*.13),blink=body.animator.state==='dead'?0:phase<.18?Math.sin(Math.PI*phase/.18):0;
-    for(const lid of lidMeshes)lid.morphTargetInfluences[0]=blink;
-    for(const eye of eyeMeshes)eye.scale.y=Math.max(.03,1-blink);
-    return advanced;};
+  body.animator.poseFace = motion.pose;
   const dispose = body.dispose.bind(body);
   body.dispose = () => { anchor.removeFromParent(); dispose(); };
 }

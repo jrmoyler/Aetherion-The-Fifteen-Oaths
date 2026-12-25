@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Scene, PerspectiveCamera } from 'three';
+import { Scene, PerspectiveCamera, SRGBColorSpace } from 'three';
 import { createPostprocessing } from './postprocessing.js';
 import { TIERS } from '../core/quality.js';
 
@@ -78,4 +78,97 @@ test('context loss releases the composer attachments before a resize or restorat
     assert.equal(p.depthTexture.image.height, 253);
     p.dispose();
   }
+});
+
+test('1440p HDR resolves one depth buffer and validates both colour buffers before a draw', () => {
+  const seen = [];
+  let current = null, draws = 0;
+  const renderer = {
+    extensions: { has: () => true }, capabilities: { maxSamples: 4 }, getPixelRatio: () => 1,
+    getContext: () => ({
+      FRAMEBUFFER_COMPLETE: 1, isContextLost: () => false,
+      checkFramebufferStatus() { seen.push(current); return seen.length < 3 ? 1 : 0; },
+    }),
+    getRenderTarget: () => current, setRenderTarget: t => { current = t; },
+    render() { assert.equal(current, null); draws++; },
+  };
+  const p = createPostprocessing(renderer, new Scene(), new PerspectiveCamera(), TIERS.ultra);
+  p.resize(2560, 1440, 1);
+  const { sceneTarget, ao, bloom } = p.passes;
+  assert.equal(sceneTarget.samples, 4);
+  assert.equal(sceneTarget.depthTexture, p.mist.uniforms.sceneDepth.value);
+  assert.equal(ao.gtaoMaterial.uniforms.tDepth.value, sceneTarget.depthTexture);
+  assert.equal(ao.pdMaterial.uniforms.tDepth.value, sceneTarget.depthTexture);
+  assert.equal(ao._renderGBuffer, false);
+  assert.equal(ao.gtaoRenderTarget.depthBuffer, false);
+  assert.equal(ao.pdRenderTarget.depthBuffer, false);
+  assert.equal(bloom.renderTargetBright.depthBuffer, false);
+  assert.equal(bloom.renderTargetBright.width, 960);
+  assert.equal(bloom.renderTargetBright.height, 540);
+  let drops = 0;
+  sceneTarget.addEventListener('dispose', () => drops++);
+  p.render(.016);
+  assert.equal(draws, 1);
+  assert.equal(new Set(seen).size, 3);
+  assert.equal(seen[0], sceneTarget);
+  for (const buffer of seen.slice(1)) {
+    assert.equal(buffer.samples, 0);
+    assert.equal(buffer.depthBuffer, false);
+  }
+  assert.ok(Object.values(p.features).every(v => !v));
+  p.disable();
+  assert.equal(drops, 1);
+  p.dispose();
+});
+
+test('a failed framebuffer allocation restores the default target before direct rendering', () => {
+  let current = null, draws = 0;
+  const renderer = {
+    extensions: { has: () => true }, capabilities: { maxSamples: 4 }, getPixelRatio: () => 1,
+    getContext: () => ({ isContextLost: () => false }),
+    getRenderTarget: () => current,
+    setRenderTarget(t) { current = t; if (t) throw new Error('failed allocation'); },
+    render() { assert.equal(current, null); draws++; },
+  };
+  const p = createPostprocessing(renderer, new Scene(), new PerspectiveCamera(), TIERS.high);
+  p.resize(1280, 720, .85, 1);
+  p.render(.016);
+  assert.equal(draws, 1);
+  assert.equal(p.enabled, false);
+  p.dispose();
+});
+
+test('the High pass sequence never samples the active attachment and recovers its clear state', () => {
+  const world = new Scene(), camera = new PerspectiveCamera();
+  let current = null, draws = 0, displays = 0, fail = false;
+  const renderer = {
+    extensions: { has: () => true }, capabilities: { maxSamples: 4 }, getPixelRatio: () => 1,
+    outputColorSpace: SRGBColorSpace, autoClear: true, clear() {}, setClearColor() {}, setClearAlpha() {},
+    getClearColor: color => color.setScalar(0), getClearAlpha: () => 1,
+    getRenderTarget: () => current, setRenderTarget: t => { current = t; },
+    render(obj) {
+      if (obj === world) {
+        if (fail) throw new Error('lost scene target');
+        assert.equal(current, p.passes.sceneTarget);
+        draws++;
+      } else if (!current) displays++;
+      else for (const [name, uniform] of Object.entries(obj.material.uniforms)) {
+        if (uniform.value?.isTexture) assert.notEqual(uniform.value.renderTarget, current, name);
+      }
+    },
+  };
+  const p = createPostprocessing(renderer, world, camera, TIERS.high);
+  p.resize(1920, 1080, .8, 1);
+  for (const ao of [true, false]) for (const mist of [true, false]) {
+    p.passes.ao.enabled = ao;
+    p.mist.enabled = mist;
+    p.render(1 / 60);
+    assert.equal(current, null);
+  }
+  assert.equal(draws, 4);
+  assert.equal(displays, 4);
+  fail = true;
+  assert.throws(() => p.render(1 / 60), /lost scene target/);
+  assert.equal(renderer.autoClear, true);
+  p.dispose();
 });

@@ -43,3 +43,28 @@ reference); `art_hull.py`, `bake_art.py` and `export_art_glb.py` hold the
 first, visual-hull approach (kept for its helpers).
 
 `transfer_albedo.py` re-projects a painted albedo from one UV layout to another when a mesh is rebuilt after step 5.
+
+## Companion maps for the shipped painted roster
+
+The current thirty single-material rigs use the existing albedo, UVs, joints and clips.
+From the repository root, regenerate the small material maps with the project’s Blender
+MCP bridge. Use a Python environment with `mcp`, Blender with NumPy, and ImageMagick
+with WebP support and the `convert` command. The bake was tested with Blender 4.5.3.
+
+```sh
+BLENDER=/path/to/blender python tools/blender/estates/bridge.py heroes
+node --test game/src/three/heroSurfaces.test.mjs
+node game/test/mirror.browser.mjs
+```
+
+`bake_surfaces.py` reads the shipped GLBs and writes 512 × 512 WebP files under
+`game/public/assets/characters/surfaces/`. Red stores bind-pose contact occlusion
+from twelve rays per vertex. Green and blue estimate roughness and metallic trim
+from each costume recipe, paint contrast and joint weights. These are artistic
+estimates. Inspect the results after changing a costume or UV layout. Existing
+normal, occlusion, metallic or roughness maps in a replacement rig take precedence.
+
+The local hero streams one map. Nearby visible players share maps on desktop.
+Handheld remote actors keep their original painted material. Connection failures
+leave the dry material in place. Set `SHOTS` to an existing directory to capture
+the browser test’s two hero rigs, resident, construct and mirror codex.

@@ -1,3 +1,4 @@
+import { detailSurface } from '../surfaceScans.js';
 // What the ground is made of, up close: six tileable surfaces baked at load into two texture arrays.
 //   colour array   albedo relative to the surface's mean (0.5 = unchanged) and height in alpha
 //   relief array   slope in rg, contact shade in b, roughness in a
@@ -60,7 +61,7 @@ const DEPTH = { gravel: 2.6, sand: 3.4, rock: 5.5, snow: 4 };
 
 let cached = null;
 export function groundLayers(N = 512) {
-  if (cached) return cached;
+  if (cached?.colour.image.width === N) return cached;
   const names = Object.keys(LAYERS), colour = new Uint8Array(N * N * 4 * names.length), relief = new Uint8Array(N * N * 4 * names.length);
   names.forEach((name, layer) => {
     const at = layer * N * N * 4, albedo = new Float32Array(N * N * 3), height = new Float32Array(N * N), mean = [0, 0, 0]; let rough = .95;
@@ -80,7 +81,10 @@ export function groundLayers(N = 512) {
     for (let i = 0; i < N * N; i++) { for (let k = 0; k < 3; k++) colour[at + i * 4 + k] = Math.min(255, 127.5 * (albedo[i * 3 + k] / (PAINTED[name] ? mean[k] : grey))); colour[at + i * 4 + 3] = 255 * Math.min(1, height[i]); }
   });
   const texture = (data) => { const t = new THREE.DataArrayTexture(data, N, N, names.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
-  return cached = { colour: texture(colour), relief: texture(relief) };
+  cached = { colour: texture(colour), relief: texture(relief) };
+  detailSurface('bank', cached.colour, cached.relief, null, .72, LAYERS.rock);
+  detailSurface('bank', cached.colour, cached.relief, null, .33, LAYERS.gravel);
+  return cached;
 }
 
 // [open ground, ground under growth] per realm, and how deep the relief is lit.

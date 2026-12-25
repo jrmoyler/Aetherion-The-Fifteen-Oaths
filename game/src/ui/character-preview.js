@@ -2,6 +2,9 @@
 import { WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Group, ACESFilmicToneMapping } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadModel, BodyFactory } from '../three/models.js';
+import { installAnimGraph } from '../three/anim-graph.js';
+import { dressCharacter } from '../three/character/dress.js';
+import { appleTouch, isTouch } from '../core/quality.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { h, prefersReducedMotion } from './dom.js';
 export function inspectCharacter({ oath, cls }) {
@@ -31,8 +34,33 @@ export function inspectCharacter({ oath, cls }) {
     button('Walk', () => { animate = true; if (body) { body.animator.speed = 2.5; body.animator.setState('loco'); } });
     button('Attack', () => { animate = true; body?.animator.playAnim(cls === 'sorcerer' ? 'cast_release' : 'attack_1'); }); button('Freeze pose', () => { animate = false; });
     observer = new ResizeObserver(() => { const width = canvas.clientWidth || 320, height = canvas.clientHeight || 400; renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); }); observer.observe(canvas);
-    let last = performance.now(); const loop = now => { if (disposed) return; const dt = Math.min((now - last) / 1000, .05); last = now; if (!document.hidden) { if (animate) body?.animator.update(dt); controls.update(); renderer.render(scene, camera); } frame = requestAnimationFrame(loop); }; frame = requestAnimationFrame(loop);
-    loadModel(`./assets/characters/${oath}-${cls}.glb`).then(gltf => { if (disposed) return; body = new BodyFactory({ quality: { name: 'high' } }).createGltf(gltf, { oath, cls, kind: 'player' }, anchor); controls.target.y = body.height * .52; status.textContent = 'Playable rigged character · drag to orbit, pinch or scroll to zoom.'; }).catch(() => { if (!disposed) status.textContent = 'Character model could not load. Close and retry when connected.'; });
+    let last = performance.now();
+    const loop = now => {
+      if (disposed) return;
+      const dt = Math.min((now - last) / 1000, .05); last = now;
+      if (!document.hidden) {
+        if (animate && body) {
+          body.animator.update(dt);
+          body.garments?.update(dt, undefined, prefersReducedMotion());
+        }
+        controls.update(); renderer.render(scene, camera);
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    const url = `./assets/characters/${oath}-${cls}.glb`;
+    loadModel(url).then(gltf => {
+      if (disposed) return;
+      const compact = appleTouch() || isTouch(), quality = compact ? 'low' : 'high';
+      body = new BodyFactory({ quality: { name: quality } }).createGltf(gltf, { oath, cls, kind: 'player' }, anchor);
+      dressCharacter(body, url, { compact });
+      installAnimGraph(body, gltf, { kind: 'player', identity: `${oath}-${cls}`, quality, ground: () => 0 });
+      controls.target.y = body.height * .52;
+      status.textContent = 'Playable rigged character · drag to orbit, pinch or scroll to zoom.';
+    }).catch(() => {
+      body?.dispose(); body = null;
+      if (!disposed) status.textContent = 'Character model could not load. Close and retry when connected.';
+    });
   } catch (error) { status.textContent = '3D inspection is unavailable on this device. Close to continue.'; console.warn('[preview]', error); }
   return { close: () => dialog.close() };
 }

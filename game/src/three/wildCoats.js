@@ -28,7 +28,14 @@ export function paintWildCoats(group, palette) {
       // The lifted taiga painter indexes a scalar for unpatterned horn,
       // leaving NaN in all three channels on both caribou and moose.
       if (!Number.isFinite(dye.r + dye.g + dye.b)) dye.setRGB(.36, .27, .16);
-      if (wing) {
+      if (geo.userData.herd) {
+        // Keep the source coat, dark eyes, pale antlers and white socks. The
+        // Oath pattern belongs only along the haunch and shoulder.
+        const flank = x > .36 && y > .27 && y < .69 && z > .09 && z < .57;
+        const stripe = Math.cos(31 * z + 5 * y + 2 * x);
+        if (flank && stripe > .59) dye.lerp(gold, (stripe - .59) * .38);
+        if (flank && stripe < -.55) dye.lerp(ink, (-stripe - .55) * .3);
+      } else if (wing) {
         // Dark primaries with a pale bar and a narrow elemental tip.
         if (x > .94) dye.lerp(light, .77);
         else if (x > .72) dye.lerp(ink, .81);

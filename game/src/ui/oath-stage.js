@@ -4,6 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BodyFactory, loadModel } from '../three/models.js';
 import { referenceFacesReady } from '../three/character/reference-face.js';
 import { installAnimGraph } from '../three/anim-graph.js';
+import { dressCharacter } from '../three/character/dress.js';
+import { appleTouch, isTouch } from '../core/quality.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { h, prefersReducedMotion } from './dom.js';
 import './oath-stage.css';
@@ -106,6 +108,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     if (!document.hidden && el.getClientRects().length) {
       const still = prefersReducedMotion();
       if (!still || poseTime > 0) body?.animator.update(dt);
+      body?.garments?.update(dt, undefined, still);
       motes.visible = !still;
       if (!still) { const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.05 + i % 7 * .012); if (y > 2.6) y = 0; p.setXYZ(i, p.getX(i) + Math.sin(now * .0004 + i) * dt * .04, y, p.getZ(i)); } p.needsUpdate = true; }
       poseTime = Math.max(0, poseTime - dt);
@@ -160,6 +163,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       if (!active || request !== version) return;
       drop(); anchor.rotation.y = .12; decorate(o);
       body = factory.createGltf(gltf, { oath, cls, kind: 'player' }, anchor);
+      dressCharacter(body, `./assets/characters/${oath}-${cls}.glb`, { compact: appleTouch() || isTouch() });
       installAnimGraph(body, gltf, { kind: 'player', identity: `${oath}-${cls}`, quality: 'high', ground: () => 0 });
       frameHero(); // dressing can take seconds on a phone and the hero is already in view
       if (dress) status.textContent = '';

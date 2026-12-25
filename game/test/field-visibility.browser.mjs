@@ -6,7 +6,8 @@ import { writeFileSync } from 'node:fs';
 import { chromium, webkit, devices } from 'playwright';
 import { preview } from 'vite';
 
-const mobile = process.argv.includes('--webkit');
+const tablet = process.argv.includes('--ipad');
+const mobile = tablet || process.argv.includes('--webkit');
 const engine = mobile ? webkit : chromium;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = await preview({ root, preview: { host: '127.0.0.1', port: 0 } });
@@ -18,14 +19,15 @@ try {
     args: mobile ? [] : ['--enable-unsafe-swiftshader'],
   });
   const page = await browser.newPage({
-    ...(mobile ? devices['iPhone 15'] : {}),
-    viewport: mobile ? { width: 844, height: 390 } : { width: 760, height: 430 },
+    ...(mobile ? devices[tablet ? 'iPad Pro 11 landscape' : 'iPhone 15'] : {}),
+    viewport: tablet ? { width: 1194, height: 834 } : mobile ? { width: 844, height: 390 } : { width: 760, height: 430 },
     deviceScaleFactor: Number(process.env.AETHERION_DPR || 1),
   });
   page.setDefaultTimeout(240_000);
   page.on('pageerror', e => { console.error(e.stack); errors.push(e.message); });
   page.on('crash', () => { console.error('Web process crashed'); errors.push('Web process crashed'); });
   page.on('console', m => {
+    if (/context (lost|restored)|\[recovery\]/i.test(m.text())) console.log(m.text().slice(0,160));
     if (m.type() === 'error' || /\[(fx|combat|bus)\]/.test(m.text())) {
       console.error(m.text().slice(0, 1000)); errors.push(m.text().slice(0, 250));
     }
@@ -83,6 +85,11 @@ try {
       if (control) {
         data.pixels[action] = changed;
         if (changed > 4) data.images[action] = c.canvas.toDataURL('image/jpeg', .95);
+      }
+      const cloth = c.actors.player.body?.garments?.stats;
+      if (cloth) {
+        data.clothSteps = Math.max(data.clothSteps ?? 0, cloth.steps);
+        data.clothPanels = cloth.panels.filter(Boolean).length;
       }
       data.frames++;
       data.minLit = Math.min(lit / (w*h), data.minLit);
@@ -162,6 +169,15 @@ try {
     for (const [key, image] of Object.entries(images)) writeFileSync(file+'-'+key+'.jpg', Buffer.from(image.split(',')[1], 'base64'));
     await page.screenshot({ path: file+'-hud.png' });
   }
+  assert.equal(await page.evaluate(() => {
+    const c=window.__aetherion;
+    dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+    const paused=c.net.paused && !c.input.gameplayEnabled;
+    dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    return paused && c.net.paused && !c.input.gameplayEnabled;
+  }),true);
+  await page.waitForFunction(()=>window.__aetherion.input.gameplayEnabled && !window.__aetherion.net.paused);
+  await checkScreen('returned');
   const interrupted = await page.evaluate(() => {
     const c = window.__aetherion;
     const ext = c.renderer.getContext().getExtension('WEBGL_lose_context');
@@ -170,6 +186,8 @@ try {
       window.fieldCheck.pause = !!(c.net.paused && !c.input.gameplayEnabled && document.querySelector('section[role=alert] button'));
       setTimeout(() => ext.restoreContext(), 350);
     }, { once: true });
+    c.canvas.addEventListener('webglcontextrestored', () => console.log('[recovery] restored event'), {once:true});
+    window.reportInterval=setInterval(()=>console.log('[recovery]', JSON.stringify({frames:window.fieldCheck.frames, ...c.engine.displayStats(),input:c.input.gameplayEnabled,paused:c.net.paused,hidden:document.hidden})),5000);
     ext.loseContext();
     return true;
   });
@@ -178,6 +196,7 @@ try {
     assert.equal(await page.locator('section[role=alert]').count(), 0);
     const frames = await page.evaluate(() => window.fieldCheck.frames);
     await page.waitForFunction(n => window.fieldCheck.frames >= n + 3, frames);
+    await page.evaluate(()=>clearInterval(window.reportInterval));
     await checkScreen('resumed');
   }
   const report = await page.evaluate(() => {
@@ -186,6 +205,7 @@ try {
   });
   console.log(report);
   assert.ok(report.minLit > .25 && report.travel > 1);
+  assert.ok(report.clothSteps > 0 && report.clothPanels >= 4, 'running player lacks moving sleeves, trunk or lower cloth');
   if (interrupted) assert.ok(report.pause && report.restored === 1);
   assert.deepEqual(report.errors, []);
   assert.deepEqual(errors, []);

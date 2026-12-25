@@ -2,6 +2,7 @@
 // grass grows from it and the ground's own surface switches on it, so all three always agree.
 import * as THREE from 'three';
 import { noise2 } from '@shared/terrain.js';
+import { cultivated } from '../../../../shared/estates.js';
 const smooth = THREE.MathUtils.smoothstep;
 // cover: share of open ground grown over; height in metres; colour of the living mass; patch: size of clearings in metres.
 export const REALM_GROWTH = Object.freeze({
@@ -20,5 +21,8 @@ export function growthAt(biome, x, z, dry, up, s, c) {
   let d = smooth(n * .75 + m * .35 + wide * .3 + (g.cover * 2 - 1) * .95, -.35, .3) * Math.min(1, g.cover * 1.35);
   d *= smooth(up, .74, .9) * (biome === 'marsh' ? smooth(dry, -.25, .15) : smooth(dry, .25, 1.5)) * (1 - smooth(s.roadW, .05, .5)) * (1 - smooth(s.plaza, .5, .82)) * (1 - smooth(s.lava, .01, .08));
   if (c) d *= 1 - smooth(Math.min(c.r, c.g, c.b), .42, .62);
+  // Estate gardens supply their own foliage. Keep the ground atlas bare so
+  // the separate instanced meadow pass cannot grow through the paving.
+  if (cultivated(x,z)) d = 0;
   out.density = d; out.height = g.height * (.72 + .5 * (m * .5 + .5) + .3 * wide); out.rgb = g.rgb; return out;
 }

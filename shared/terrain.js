@@ -5,6 +5,7 @@
 // Pipeline per sample:  biome landforms (blended by region weights)  →  road cuts  →
 // sanctuary city easing  →  coastline (cliffs or beaches, Tidal bay, Reed fjord, sea stacks)  →
 // flat sanctuary plaza core (always exactly SANCTUARY_HEIGHT inside SANCTUARY.cityRadius*0.55).
+import { estateGround } from './estates.js';
 import { OATHS, ROUTES, OATH_BY_ID, SANCTUARY } from './oaths.js';
 import { BIOME_RELIEF, BIOME_RELIEF_CELLS, BIOME_RELIEF_SPAN } from './biome-relief.generated.js';
 
@@ -311,7 +312,7 @@ export function sampleTerrain(x, z, out = OUT) {
   }
   if (!Number.isNaN(coreH)) h = coreH;
 
-  out.h = h;
+  out.h = estateGround(x, z, h);
   out.lava = lavaW > 0.05 && Number.isNaN(coreH) ? lavaChannel(x, z) * smooth(0.35, 0.7, lavaW) * (1 - roadW) * (1 - smooth(0.05, 0.4, plaza)) * (cd > 30 ? 1 : 0) : 0;
   out.road = roadD; out.roadW = roadW; out.coast = cd; out.plaza = plaza;
   return out;
