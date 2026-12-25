@@ -12,7 +12,7 @@ import { createModelBody } from './models.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
-export const REACH = { node: 4.6, carcass: 4.6, camp: 4.6, foundry: 3.8 };
+export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8 };
 const TILT = { timber: .45, stone: .45, ore: .45, vein: .3, fibre: 0, herb: 0 };
 const NODE_SIZE = { timber: 1, fibre: 1, herb: 1, stone: 1.05, ore: 1.05, vein: 1.05 }, SHADE = { timber: 3.6, fibre: 1.9, herb: 1.9, stone: 2.9, ore: 2.9, vein: 2.4 };
 const CHIP = { timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };

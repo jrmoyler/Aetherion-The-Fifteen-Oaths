@@ -13,7 +13,7 @@ export function createCovenantScreen(ui) {
   let forgetting = null, signature = '';
 
   function realmRow(r) {
-    const row = h('details', { class: `ae-ow-realm is-${r.relation}`, style: { '--rc': r.accent }, open: open.has(r.id) },
+    const row = h('details', { class: `ae-ow-realm is-${r.relation}`, style: `--rc:${r.accent}`, open: open.has(r.id) },
       h('summary', { 'data-key': `realm-${r.id}` },
         h('span', { class: 'em', html: emblemSVG(r.id, { title: false }) }),
         h('span', { class: 'nm' }, h('strong', null, r.name), h('small', null, `${r.element} · ${r.relationName}`)),

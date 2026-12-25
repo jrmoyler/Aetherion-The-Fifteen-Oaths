@@ -36,7 +36,7 @@ const chips = (k, n, spread, color) => { for (let i = 0; i < n; i++) { const a =
 const rubble = (k, key, n, spread, size) => { for (let i = 0; i < n; i++) { const a = k.rnd() * TAU, d = Math.sqrt(k.rnd()) * spread, s = size * (.5 + k.rnd()); k.add(key, boulder(20 + i % 4, .3), { at: [Math.cos(a) * d, s * .25, Math.sin(a) * d], rot: [k.rnd() * 3, k.rnd() * TAU, 0], scale: s }); } };
 
 function timber(k, L, stage) {
-  const [bark, cut, dark, light] = L, wood = { color: bark, cut };
+  const [bark, cut, dark, light] = L, wood = { color: new THREE.Color(bark).multiplyScalar(1.7), cut };
   if (stage === 'spent') { k.log({ r: .25, len: .34, ...wood, rot: [0, .3, 0], at: [-.5, -.04, -.2], open: 'foot', knots: 0 }); chips(k, 14, .9, cut); k.log({ r: .07, len: .5, ...wood, rot: [0, .9, LAID], at: [.1, .06, .35], knots: 0 }); return; }
   // The windfall itself, its torn crown still green, and the lengths already bucked and stacked.
   const long = stage === 'full' ? 2.9 : 1.5;
@@ -102,7 +102,7 @@ function ore(k, L, stage, biome) {
   // Metal shows where the rock has opened: a seam of broken faces climbing the front.
   const n = stage === 'full' ? 26 : stage === 'worked' ? 11 : 4;
   for (let i = 0; i < n; i++) {
-    const t = i / n, a = i * 2.4 + Math.sin(t * 7) * .4, reach = stage === 'full' ? .8 - .36 * t * t : .62 - .26 * t, y = stage === 'spent' ? .04 : .08 + t * (stage === 'full' ? .84 : .52), s = .085 + k.rnd() * .085;
+    const t = i / n, a = i * 2.4 + Math.sin(t * 7) * .4, reach = stage === 'full' ? .93 - .42 * t * t : .7 - .3 * t, y = stage === 'spent' ? .04 : .08 + t * (stage === 'full' ? .84 : .52), s = .085 + k.rnd() * .085;
     k.add('ore', new THREE.DodecahedronGeometry(s, 0), { at: [Math.cos(a) * reach * (stage === 'spent' ? .9 : 1), y, Math.sin(a) * reach * .92], rot: [k.rnd() * 3, k.rnd() * 3, 0], scale: [1.3, .8, 1], color: metal, shade: () => 1.15 + k.rnd() * .5 });
   }
   rubble(k, key, stage === 'full' ? 5 : 13, stage === 'spent' ? .8 : 1, .11);
@@ -134,7 +134,11 @@ const VEIN = {
   'oath-09': crystals('crystal', '#ffdc8a', .5, { n: 12, r: .09 }),
   'oath-10': (k, L, s, b) => { const n = s === 'full' ? 12 : s === 'worked' ? 5 : 1; k.add('soil', new THREE.TorusGeometry(.7, .16, 6, 22), { rot: [Math.PI / 2, 0, 0], scale: [1, 1, s === 'spent' ? .4 : .7], color: '#4a4038' }); for (let i = 0; i < n; i++) { const a = i * 2.4, d = .06 * i; const lift = s === 'full' && i < 4 ? .2 : s === 'spent' ? 0 : .08; k.add('ore', new THREE.DodecahedronGeometry(.17 - i * .008, i ? 0 : 1), { at: [Math.cos(a) * d, lift, Math.sin(a) * d], rot: [i, i * 2, 0], color: '#6a6680' }); if (i % 3 === 0) k.add('glow', new THREE.IcosahedronGeometry(.03, 0), { at: [Math.cos(a) * d, lift + .15, Math.sin(a) * d], color: '#cbb8ff' }); } rubble(k, rockKey(b), 6, 1, .08); },
   'oath-11': (k, L, s) => { timber(k, ['#ddd6c8', '#e8d6b4', L[2], L[3]], s); },
-  'oath-12': (k, L, s) => { const h = s === 'full' ? .55 : s === 'worked' ? .3 : .1; k.add('soil', boulder(9, k.detail), { at: [0, h * .3, 0], scale: [.9, h, .76], color: '#8c2f28', shade: (x, y) => .75 + .35 * Math.sin(y * 9) * .5 + .2 }); for (let i = 0; i < (s === 'spent' ? 3 : 7); i++) { const a = i * 2.4, d = .75 + k.rnd() * .2; k.add('soil', new THREE.DodecahedronGeometry(.1 + k.rnd() * .05, 1), { at: [Math.cos(a) * d, .05, Math.sin(a) * d], color: i % 3 ? '#a63a2e' : '#d9803c' }); } },
+  // A bank of clay in its layers, cut back in steps: rust, ochre and umber under a stone lip.
+  'oath-12': (k, L, s) => { const n = s === 'full' ? 4 : s === 'worked' ? 2 : 1, tone = ['#a8523c', '#e08a48', '#c25a40', '#f0ac68'];
+    for (let i = 0; i < n; i++) k.add('soil', boulder(31 + i * 5, k.detail), { at: [-.12 + i * .06, .07 + i * .13, -.05 - i * .1], scale: [.92 - i * .13, .15, .66 - i * .1], rot: [0, i * .8, 0], color: tone[i], shade: () => .82 + k.rnd() * .3 });
+    if (s === 'full') k.add('rock', boulder(17, k.detail), { at: [.02, .6, -.36], scale: [.5, .16, .36] });
+    for (let i = 0; i < (s === 'spent' ? 5 : 9); i++) { const a = .3 + i * .33, d = .82 + k.rnd() * .3, r = .05 + k.rnd() * .06; k.add('soil', new THREE.DodecahedronGeometry(r, 0), { at: [Math.cos(a) * d, r * .5, Math.sin(a) * d * .8], rot: [k.rnd() * 3, k.rnd() * 3, 0], scale: [1.3, .8, 1], color: tone[i % 4] }); } },
   'oath-13': crystals('crystal', '#d7ecf2', .24, { n: 18, r: .11 }),
   'oath-14': (k, L, s) => { const n = s === 'full' ? 6 : s === 'worked' ? 3 : 1; k.add('soil', new THREE.SphereGeometry(1, 18, 8, 0, TAU, 0, Math.PI / 2), { scale: [.85, .1, .75], color: '#5a4630' }); const spots = [[0, .3, 0, .34, 14, [.5, .3, .2]], [.5, .16, .26, .2, 10, [1.2, 0, 0]], [-.46, .2, .2, .23, 11, [.8, 1, .4]], [.14, .1, -.52, .16, 9, [1.4, .4, 0]], [-.3, .08, -.4, .13, 8, [1.5, 0, 0]], [.62, .08, -.3, .12, 8, [1.5, 1, 0]]]; for (const [x, y, z, r, t, rot] of spots.slice(spots.length - n)) gear(k, r, t, [x, y, z], rot, '#c49a4e'); },
   'oath-15': (k, L, s) => { const n = s === 'full' ? 8 : s === 'worked' ? 4 : 1; for (let i = 0; i < n; i++) { const a = i * 2.4, d = .09 * i, r = .24 - i * .014, at = [Math.cos(a) * d, .07 + (i < 3 && s !== 'spent' ? (s === 'full' ? .12 : .08) * (2 - i) : 0), Math.sin(a) * d], rot = [Math.PI / 2 + (k.rnd() - .5) * (s === 'spent' ? .2 : .6), a, 0]; k.add('metal', new THREE.TorusGeometry(r, r * .2, 8, 22), { at, rot, color: '#9aa0a6' }); k.add('metal', new THREE.TorusGeometry(r * .55, r * .12, 6, 18), { at, rot, color: '#6d7278' }); for (let q = 0; q < 7; q++) { const e = new THREE.Euler(rot[0], rot[1], 0, 'YXZ'), p = new THREE.Vector3(Math.cos(q * .9) * r * .77, Math.sin(q * .9) * r * .77, 0).applyEuler(e); k.add('metal', new THREE.IcosahedronGeometry(r * .13, 1), { at: [at[0] + p.x, at[1] + p.y, at[2] + p.z], color: '#c8ced4' }); } } rubble(k, 'rock', 4, .8, .08); },
@@ -255,7 +259,7 @@ export function foundryModel(element, oath, detail = 1) {
   k.turned('ashlar', [[.62, 0], [.56, .3], [.36, .72], [.29, 1.05], [.27, 1.32], [.34, 1.36], [.34, 1.44], [.25, 1.45], [.25, 1.3]], { at: [0, 1.58, -.2], color: stoneColor, seg: 16 });
   for (const [r, y] of [[.51, 1.98], [.31, 2.55]]) ring2(k, r, y);
   // Coals, and the heat that lights the inside of the arch.
-  for (let i = 0; i < 26; i++) { const a = i * 2.4, d = .068 * Math.sqrt(i); k.add(i % 3 ? 'glow' : 'ore', new THREE.DodecahedronGeometry(.055 + k.rnd() * .03, 0), { at: [Math.cos(a) * d, .54 + k.rnd() * .06, .06 + Math.sin(a) * d], color: i % 3 ? hot : '#2a2422' }); }
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, d = .068 * Math.sqrt(i); k.add(i % 3 ? 'glow' : 'ore', new THREE.DodecahedronGeometry(.055 + k.rnd() * .03, 0), { at: [Math.cos(a) * d, .54 + k.rnd() * .06, .06 + Math.sin(a) * d], color: i % 3 ? new THREE.Color(hot).multiplyScalar(.5 + k.rnd() * .55) : '#2a2422', shade: (x, y) => .85 + y * 4 }); }
   const back = new THREE.PlaneGeometry(.72, .7); k.add('glow', back, { at: [0, .84, -.385], color: new THREE.Color(hot).multiplyScalar(.5), shade: (x, y) => Math.max(.12, .9 - (y + .35) * 1.1) }); back.dispose();
   CREST[element]?.(k, 3.05, hot);
   // Bellows on its frame, feeding the left cheek.
@@ -267,7 +271,7 @@ export function foundryModel(element, oath, detail = 1) {
   k.turned('wood', [[.23, 0], [.27, .42], [.24, .42], [.21, .06], [.001, .05]], { at: [1.3, 0, .35], color: '#8f6f48', seg: 14 }); for (const y of [.09, .33]) { const g = new THREE.TorusGeometry(.245 + y * .07, .012, 5, 22); k.add('metal', g, { at: [1.3, y, .35], rot: [Math.PI / 2, 0, 0], color: '#6a655c' }); g.dispose(); } k.add('crystal', new THREE.CircleGeometry(.23, 16), { at: [1.3, .37, .35], rot: [LAID, 0, 0], color: '#25414a' });
   k.strut('metal', [.42, .75, 1.2], [.98, .76, 1.02], .01, { color: '#4c4a48' });
   // The covenant's colours, hung where a visitor sees them.
-  k.sheet((u, v) => [-.2 + u * .4, 1.52 - v * (.62 - .12 * Math.abs(u - .5)), .52 + .02 * Math.sin(v * 7 + u * 4)], .4, .62, { color: o.accent, nu: 8, nv: 8 });
+  for (const x of [-.66, .66]) k.sheet((u, v) => [x - .11 + u * .22, 1.42 - v * (.62 - .16 * Math.abs(u - .5)), .515 + .015 * Math.sin(v * 7 + u * 4 + x)], .22, .62, { color: o.accent, nu: 6, nv: 8 });
   return k.build();
 }
 function ring2(k, r, y) { const g = new THREE.TorusGeometry(r, .022, 6, 28); k.add('metal', g, { at: [0, y, -.2], rot: [Math.PI / 2, 0, 0], color: '#6d5a40' }); g.dispose(); }

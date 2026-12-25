@@ -69,16 +69,12 @@ test('camp parts are offered in building order with the reason they wait', () =>
   assert.equal(v.camps[0].distance, 5); assert.equal(v.storage.used, 4); assert.equal(v.storage.open, true);
   assert.equal(V.campView(camp, { materials: { timber: 3, stone: 3 } }).camps[0].parts[0].ready, true);
 });
-test('saga: the tracked quest leads only when followed or when the campaign has no thread', () => {
+test('saga: the tracked quest takes the shape of a campaign objective', () => {
   const saga = { act: 2, active: [{ id: 'a', title: 'A Long Debt', realm: kin, step: 0, kind: 'talk', objective: 'Speak with the ferryman', waypoint: { x: 1, z: 2 }, progress: 0, need: 1 }], available: [], done: ['old-road'], choices: { 'old-road': 'spare' }, ending: null, tracked: 'a' };
-  const q = V.sagaObjective(saga), campaign = { id: 'main', chapter: 'The Broken Ward', waypoint: { x: 0, z: 0 } };
+  const q = V.sagaObjective(saga);
   assert.equal(q.waypoint.label, 'Speak with the ferryman'); assert.equal(q.kind, 'talk');
-  assert.equal(V.leadingObjective(campaign, q, false), campaign);
-  assert.equal(V.leadingObjective(campaign, q, true), q);
-  assert.equal(V.leadingObjective({ id: 'side' }, q, false), q);
-  assert.equal(V.leadingObjective(campaign, null, true), campaign);
   assert.equal(V.sagaObjective({ ...saga, tracked: null }), null);
-  assert.equal(V.sagaView(saga).done[0].title, 'Old road');
+  assert.equal(V.sagaView(saga).done[0].title, null, 'the name waits for the saga index');
 });
 test('notices speak only of thresholds, never of the first state seen', () => {
   assert.deepEqual(V.covenantNotices(null, cov(), own), []);

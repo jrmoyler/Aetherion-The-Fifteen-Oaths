@@ -26,7 +26,7 @@ export function createCampScreen(ui) {
     const pitch = act(ui, 'pitch', 'Find a place to pitch', () => { ui.closeWindow('camp'); ui.openworld.pitch(); }, { primary: v.canPlace && !c?.near, disabled: !v.canPlace });
     const side = pane('camps', 'is-side',
       section(`Your camps · ${v.count} of ${v.max}`, v.camps.length ? h('ul', { class: 'ae-ow-lines' }, ...v.camps.map((k) => {
-        const b = h('button', { type: 'button', class: 'ae-ow-camp', 'data-key': `camp-${k.id}`, 'aria-pressed': String(k === c), style: { '--rc': OATH_BY_ID[k.oath]?.accent } }, tile('station', 'camp', 40, k.realm),
+        const b = h('button', { type: 'button', class: 'ae-ow-camp', 'data-key': `camp-${k.id}`, 'aria-pressed': String(k === c), style: `--rc:${OATH_BY_ID[k.oath]?.accent ?? 'var(--gold)'}` }, tile('station', 'camp', 40, k.realm),
           h('span', { class: 'tx' }, h('strong', null, k.mine ? k.realm : `A friend's camp in ${k.realm}`), h('small', null, [k.near ? 'You are here' : `${k.distance} m away`, k.wake ? 'you wake here' : ''].filter(Boolean).join(' · '))));
         b.onclick = () => { ui.sfx('click'); chosen = k.id; striking = null; draw(true); };
         return h('li', null, b);

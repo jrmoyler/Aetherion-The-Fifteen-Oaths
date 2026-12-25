@@ -91,7 +91,7 @@ export function createOpenWorldUI(ui) {
   // ---------- first words
   const told = readTold(read(HINTS_KEY)), title = h('strong'), text = h('p'), shut = h('button', { type: 'button', class: 'ae-ow-hint__x', 'aria-label': 'Dismiss' }, 'Understood');
   const hint = h('aside', { class: 'ae-ow-hint ae-panel', hidden: true, role: 'status', 'aria-live': 'polite' }, title, text, shut);
-  let device = ctx.input?.device ?? (ui.touchMode ? 'touch' : 'kbm'), rest = 6, shown = 0;
+  let device = ctx.input?.device ?? (ui.touchMode ? 'touch' : 'kbm'), rest = 3, shown = 0;
   shut.onclick = () => { hint.hidden = true; shown = 0; rest = 8; };
   ctx.bus.on('input:device', (e) => { device = e.device; });
   function around() {

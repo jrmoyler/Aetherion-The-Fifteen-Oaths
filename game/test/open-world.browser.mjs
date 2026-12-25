@@ -1,6 +1,7 @@
-/** The open world's natural path through the real interface: gather, craft, pitch, light, rest, hunt, dress, cook, eat, learn, cast.
+/** The open world's natural path through the real interface: gather, craft, pitch, light, rest, hunt, dress, cook, eat, learn, cast;
+ * and one arc of the saga from the first request to its first decision.
  * Run one piece at a time (each is about a minute in a software browser):
- *   node game/test/open-world.browser.mjs gather|camp|hunt|lesson
+ *   node game/test/open-world.browser.mjs gather|camp|hunt|lesson|saga|choice
  * Optional: PLAYWRIGHT_CHROMIUM_EXECUTABLE, AETHERION_BASE (a running client), AETHERION_CAPTURES (directory).
  * Travel between places is skipped by where the traveller stands when the piece begins; everything done there is real input.
  */
@@ -10,10 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { createSim } from '../../shared/sim/index.js';
+import { groundRefusal } from '../../shared/sim/camp.js';
 import { learnRequirements } from '../../shared/covenant.js';
 import { ABILITIES_BY_OATH } from '../../shared/abilities.js';
 
-const piece = process.argv[2] ?? 'gather', oath = 'oath-07', name = 'Rowan', cls = 'ninja', captures = process.env.AETHERION_CAPTURES;
+const piece = process.argv[2] ?? 'gather', tale = piece === 'saga' || piece === 'choice', oath = tale ? 'oath-02' : 'oath-07', name = 'Rowan', cls = 'ninja', captures = process.env.AETHERION_CAPTURES;
 const root = fileURLToPath(new URL('../', import.meta.url));
 
 /** The same world the browser will build, to know where things stand and to write the save a piece starts from. */
@@ -27,22 +29,23 @@ function prepare(edit, spawn) {
 }
 const beside = (e, d = 9) => ({ x: e.x + d, z: e.z });
 
-let server, browser, page;
+let server, browser, page, enter;
 const errors = [];
 async function open(save, spawn) {
   let base = process.env.AETHERION_BASE;
   if (!base) { server = await createServer({ root, server: { host: '127.0.0.1', port: 0, hmr: false, watch: { ignored: ['**/*'] } } }); await server.listen(); base = `http://127.0.0.1:${server.httpServer.address().port}`; }
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  page = await browser.newPage({ viewport: { width: 1000, height: 640 }, serviceWorkers: 'block' });
-  page.setDefaultTimeout(45_000);
+  page = await browser.newPage({ viewport: { width: 800, height: 560 }, serviceWorkers: 'block' });
+  page.setDefaultTimeout(90_000);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   if (save) await page.addInitScript(({ save, key }) => { if (!localStorage.getItem(key)) { localStorage.setItem(key, 'tale'); localStorage.setItem('aeth.save.tale', JSON.stringify(save)); } }, { save, key: `aeth.tok.offline.local.${name}|${oath}|${cls}` });
-  await page.goto(`${base}/?offline=1&q=low&bots=0&cinematic=0&nointro=1&oath=${oath}&cls=${cls}&name=${name}${spawn ? `&spawn=${spawn.x},${spawn.z}` : ''}`);
-  await page.waitForFunction(() => window.__aetherion?.ui?.state?.inGame && window.__aetherion.input.gameplayEnabled && window.__aetherion.openworld, null, { timeout: 150_000 });
+  enter = async (spawn) => { await page.goto(`${base}/?offline=1&q=low&bots=0&cinematic=0&nointro=1&oath=${oath}&cls=${cls}&name=${name}${spawn ? `&spawn=${spawn.x},${spawn.z}` : ''}`);
+  await page.waitForFunction(() => window.__aetherion?.ui?.state?.inGame && window.__aetherion.input.gameplayEnabled && window.__aetherion.openworld, null, { timeout: 150_000 }); };
+  await enter(spawn);
 }
 const you = () => page.evaluate(() => { const y = window.__aetherion.net.you, p = window.__aetherion.actors.player.position; return { ...JSON.parse(JSON.stringify(y)), at: { x: p.x, z: p.z } }; });
-const until = (fn, arg, timeout = 45_000) => page.waitForFunction(fn, arg, { timeout, polling: 120 });
+const until = (fn, arg, timeout = 90_000) => page.waitForFunction(fn, arg, { timeout, polling: 120 });
 const prompt = (re, timeout) => until((s) => { const el = document.querySelector('.ae-interact'); return el && !el.hidden && new RegExp(s).test(el.textContent); }, re.source, timeout);
 const said = (re) => until((s) => [...document.querySelectorAll('.ae-ow__said, .ae-toasts, .ae-chat')].some((el) => new RegExp(s).test(el.textContent)), re.source);
 const shot = async (label) => { if (captures) await page.screenshot({ path: join(captures, `path-${label}.png`), timeout: 60_000 }); };
@@ -67,6 +70,33 @@ async function work(id, times) {
     await until(({ id, before }) => window.__aetherion.openworld.get(id)?.stage + JSON.stringify(window.__aetherion.net.you.wilds.materials) !== before, { id, before });
   }
 }
+/** Close on the nearest creature and use the techniques on the bar. */
+async function strike() {
+  const t = await page.evaluate(() => { const c = window.__aetherion, p = c.actors.player.position; let b = null, bd = 70; c.ui.state.forEachEntity((a) => { if (a.kind !== 'mob' || a.dead || a.alive === false || !a.position) return; const d = Math.hypot(a.position.x - p.x, a.position.z - p.z); if (d < bd) { bd = d; b = { x: a.position.x, z: a.position.z }; } }); return b; });
+  if (!t) return page.waitForTimeout(800);
+  await walkTo(t.x, t.z, 7).catch(() => {});
+  await page.keyboard.press('Tab', { delay: 60 });
+  for (const k of ['Digit1', 'Digit2', 'Digit3', 'Digit1', 'Digit1']) { await page.keyboard.press(k, { delay: 80 }); await page.waitForTimeout(300); }
+}
+const saga = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__aetherion.net.you.saga)));
+/** Do the tale's present step where the marker points, coming in from ten metres out. */
+async function step(id) {
+  const q = (await saga()).active.find((k) => k.id === id); if (!q) return false;
+  console.log(' step', id, q.step, q.kind, '-', q.objective);
+  // The world keeps itself every fifteen seconds; travel on from the next keeping.
+  await until(() => { const now = localStorage.getItem('aeth.save.tale'); window.__was ??= now; return now !== window.__was; }, null, 90_000);
+  await enter({ x: q.waypoint.x + 9, z: q.waypoint.z + 4 });
+  if (q.kind === 'kill') { const moved = async () => (await saga()).active.find((k) => k.id === id)?.step !== q.step; for (let i = 0; i < 60 && !(await moved()); i++) await strike(); return true; }
+  await walkTo(q.waypoint.x, q.waypoint.z, 2.6).catch(() => {});
+  if (q.kind === 'choose') return true;
+  if (q.kind === 'talk') { await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 }); }
+  await until(({ id, step }) => window.__aetherion.net.you.saga.active.find((k) => k.id === id)?.step !== step, { id, step: q.step }, 60_000);
+  await page.waitForTimeout(700); await page.locator('.ae-dialog').waitFor({ state: 'visible', timeout: 8000 }).then(() => shot(`saga-said-${id}-${q.step}`)).catch(() => {});
+  for (let i = 0; i < 4 && await page.locator('.ae-dialog').isVisible(); i++) { await page.locator('.ae-dialog .ae-opt').last().click(); await page.waitForTimeout(500); }
+  return true;
+}
+const journal = async () => { await page.keyboard.press('KeyJ'); await page.locator('.ae-saga').waitFor({ state: 'visible' }); };
+const inJournal = (k) => page.locator(`.ae-saga [data-key="${k}"]`);
 const windowOpen = (id) => page.locator(`.ae-ow--${id}`).waitFor({ state: 'visible' });
 const key = (k) => page.locator(`.ae-ow:not([hidden]) [data-key="${k}"]`);
 
@@ -86,14 +116,15 @@ const pieces = {
     const from = (await you()).at; console.log('fibre is', Math.round(Math.hypot(reed.x - from.x, reed.z - from.z)), 'm away');
     await walkTo(reed.x, reed.z); await prompt(/Fibre|fibre|Strip/); await work(reed.id, 2);
     await page.locator('.ae-ow-hint', { hasText: 'Enough for a camp' }).waitFor({ timeout: 60_000 });
-    await page.getByRole('button', { name: /^Craft/ }).first().click(); await windowOpen('wilds');
+    await page.keyboard.press('KeyL'); await windowOpen('wilds');
     await key('make-camp-kit').click(); await material('camp-kit', 1); await shot('3-craft-kit');
     assert.equal((await you()).wilds.materials.timber, 2);
   },
   async camp() {
-    const { S } = prepare(), at = S.wilds.nodes.find((n) => n.oath === oath && n.pub.sub === 'fibre');
+    const { S, p: who } = prepare(); let at = null;
+    for (let i = 60; i < 4000 && !at; i += 3) { const x = who.x + Math.cos(i) * i * .15, z = who.z + Math.sin(i) * i * .15; let ok = true; for (let k = 0; k < 9 && ok; k++) ok = !groundRefusal(S, x + (k ? Math.cos(k * .785) * 6 : 0), z + (k ? Math.sin(k * .785) * 6 : 0)); if (ok) at = { x, z }; }
     const { save } = prepare((s, p) => { s.command(p, '/give timber 40'); s.command(p, '/give fibre 40'); s.command(p, '/give stone 40'); s.command(p, '/give camp-kit 1'); });
-    await open(save, beside(at, 6));
+    await open(save, at);
     await page.keyboard.press('KeyH'); await windowOpen('camp'); await shot('4-camp-none');
     await key('pitch').click(); await prompt(/Pitch camp here|ground|slope|steep|level|close|water|tree|road|room/); await shot('5-ghost');
     for (let i = 0; i < 10 && !/Pitch camp here/.test(await page.locator('.ae-interact').textContent()); i++) { console.log('refused:', await page.locator('.ae-interact').textContent()); const p = (await you()).at; await walkTo(p.x + 12 * Math.cos(i * 1.3), p.z + 12 * Math.sin(i * 1.3), 4); await page.waitForTimeout(500); }
@@ -114,8 +145,7 @@ const pieces = {
     await open(save, beside(herd, 14));
     let body = null;
     for (let tries = 0; tries < 40 && !body; tries++) {
-      const t = await page.evaluate(() => { const c = window.__aetherion, p = c.actors.player.position; let b = null, bd = 60; c.ui.state.forEachEntity((a) => { if (a.kind !== 'mob' || a.dead || a.alive === false || !a.position) return; const d = Math.hypot(a.position.x - p.x, a.position.z - p.z); if (d < bd) { bd = d; b = { id: a.id, x: a.position.x, z: a.position.z, d }; } }); return b; });
-      if (t) { await walkTo(t.x, t.z, 6).catch(() => {}); await page.keyboard.press('Tab'); for (const k of ['Digit1', 'Digit2', 'Digit3', 'Digit1', 'Digit1']) { await page.keyboard.press(k, { delay: 80 }); await page.waitForTimeout(350); } }
+      await strike();
       body = await page.evaluate(() => { let b = null; window.__aetherion.openworld.forEach((e) => { if (e.obj === 'carcass') b = { id: e.id, x: e.x, z: e.z }; }); return b; });
     }
     assert.ok(body, 'a beast was taken'); await page.waitForTimeout(1200); await shot('8-carcass');
@@ -131,7 +161,8 @@ const pieces = {
     const teacher = S.ents.get(`n-${kin}-trainer`); await open(save, { x: teacher.x + 4, z: teacher.z });
     await page.locator('.ae-ow-hint', { hasText: "Another clan's teacher" }).waitFor(); await walkTo(teacher.x, teacher.z, 3); await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 });
     const talk = page.locator('.ae-dialog'); await talk.waitFor({ state: 'visible' }); await shot('12-trainer');
-    for (let i = 0; i < 4 && !(await you()).covenant.learned.length; i++) { const pick = talk.locator('.ae-opt').filter({ hasText: /teach|learn|lesson|technique|gold|Yes/i }).first(); console.log('option:', await pick.textContent()); await pick.click(); await page.waitForTimeout(900); }
+    await talk.locator('.ae-opt', { hasText: /^3?.*Teach me/ }).click(); await talk.locator('.ae-opt', { hasText: /\(\d+g\)/ }).first().waitFor(); await shot('12b-lessons'); await talk.locator('.ae-opt', { hasText: /\(\d+g\)/ }).first().click();
+    for (let i = 0; i < 3; i++) { await page.waitForTimeout(1500); if ((await you()).covenant.learned.length) break; console.log('said:', (await talk.textContent()).slice(0, 300)); await talk.locator('.ae-opt').first().click(); }
     const learned = (await you()).covenant.learned; assert.equal(learned.length, 1); await page.keyboard.press('Escape'); await talk.waitFor({ state: 'hidden' });
     await page.keyboard.press('KeyI'); await page.getByRole('tab', { name: /techniques/i }).click();
     const select = page.locator('.ae-loadout select, .ae-character select').first(); await select.selectOption(learned[0]); await shot('13-grimoire'); await page.getByRole('button', { name: /^Equip/ }).first().click();
@@ -140,6 +171,26 @@ const pieces = {
     await shot('14-cast'); await page.keyboard.press('KeyO'); await windowOpen('covenant'); await shot('15-covenant');
     await key(`forget-${learned[0]}`).click(); await key(`forget-yes-${learned[0]}`).click(); await until(() => !window.__aetherion.net.you.covenant.learned.length);
     assert.ok(!(await you()).loadout.includes(learned[0]), 'a forgotten technique leaves its slot');
+  },
+  async saga() {
+    const { save } = prepare((_, p) => { p.lvl = 18; }); await open(save);
+    await until(() => window.__aetherion.net.you.saga?.available?.some((q) => q.id === 'rime-1'));
+    await journal(); const take = inJournal('accept-rime-1'); if (!await take.isVisible()) await page.locator('.ae-saga__book > summary', { hasText: 'The Uncatalogued Sleeper' }).click();
+    await shot('16-journal'); await take.click(); await until(() => window.__aetherion.net.you.saga.active.some((q) => q.id === 'rime-1'));
+    await inJournal('follow-rime-1').click(); await page.locator('.ae-saga__tale.is-led').waitFor(); await shot('17-journal-following'); await page.keyboard.press('Escape');
+    assert.match(await page.locator('.ae-story-objective, .ae-quests').first().textContent(), /./);
+    while (await step('rime-1')) if (!(await saga()).active.some((q) => q.id === 'rime-1')) break;
+    assert.ok((await saga()).done.includes('rime-1')); await shot('18-tale-told');
+  },
+  async choice() {
+    const { save } = prepare((_, p) => { p.lvl = 18; p.saga.done.add('rime-1'); }); await open(save);
+    await until(() => window.__aetherion.net.you.saga?.available?.some((q) => q.id === 'rime-3'));
+    await journal(); const take = inJournal('accept-rime-3'); if (!await take.isVisible()) await page.locator('.ae-saga__book > summary', { hasText: 'The Uncatalogued Sleeper' }).click();
+    await take.click(); await until(() => window.__aetherion.net.you.saga.active.some((q) => q.id === 'rime-3')); await page.keyboard.press('Escape');
+    await step('rime-3'); await journal(); await page.locator('.ae-saga__meet', { hasText: 'face to face with' }).waitFor(); assert.equal(await page.locator('.ae-saga__choice').count(), 0); await shot('19-choice-far'); await page.keyboard.press('Escape');
+    await step('rime-3'); await until(() => window.__aetherion.net.you.saga.active[0]?.choice); await journal(); await page.locator('.ae-saga__choice .ae-ow-btn').first().waitFor(); await shot('20-choice');
+    await page.keyboard.press('Escape'); await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 }); await page.locator('.ae-dialog').waitFor({ state: 'visible' }); await shot('21-choice-spoken');
+    await page.locator('.ae-dialog .ae-opt').first().click(); await until(() => Object.keys(window.__aetherion.net.you.saga.choices).length === 1); console.log('chose', JSON.stringify((await saga()).choices)); await page.waitForTimeout(1200); await shot('22-chosen');
   },
 };
 try {

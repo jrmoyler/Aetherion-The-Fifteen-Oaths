@@ -229,15 +229,34 @@ export function nextPart(camp, wilds, id) {
 }
 
 // ---------------------------------------------------------------------------------------------- saga
-export const ARC_NAMES = { main: 'The long road', clan: 'Your clan', review: 'Reviews' };
-export function sagaView(saga, { titles = {} } = {}) {
+export const ARC_NAMES = { main: 'The long road', clan: 'Your clan', review: 'Realm reviews', road: 'Roads between realms' };
+const BOOK_ORDER = ['main', 'clan', 'arc', 'road', 'review'];
+/**
+ * you.saga ready to read. Tales are gathered into books: an act, your clan, a realm's arc, a road, the reviews.
+ * lore: the saga's own index (QUEST_BY_ID, CHOICES) once it has been fetched, for the names of finished tales and of choices.
+ */
+export function sagaView(saga, { lore = null, level = 0 } = {}) {
   if (!saga) return null;
-  const shape = (q) => ({ ...q, realmId: q.realm, realm: OATH_BY_ID[q.realm]?.name ?? '', arcName: ARC_NAMES[q.arc] ?? '' });
+  const shape = (q) => {
+    const kind = ARC_NAMES[q.arc] ? q.arc : 'arc', over = level > 0 && q.lvl > level + 2;
+    return { ...q, realmId: q.realm, realm: OATH_BY_ID[q.realm]?.name ?? '', bookKind: kind, book: q.book ?? ARC_NAMES[q.arc] ?? OATH_BY_ID[q.realm]?.name ?? '',
+      over, lvlText: q.lvl ? `Level ${q.lvl}${over ? ', beyond you yet' : ''}` : '' };
+  };
+  const books = (list) => {
+    const by = new Map();
+    for (const q of list) { const id = `${q.bookKind}:${q.book}`; if (!by.has(id)) by.set(id, { id, kind: q.bookKind, name: q.book, note: q.book === ARC_NAMES[q.bookKind] ? '' : q.bookKind === 'arc' ? q.realm : ARC_NAMES[q.bookKind], quests: [] }); by.get(id).quests.push(q); }
+    return [...by.values()].sort((a, b) => BOOK_ORDER.indexOf(a.kind) - BOOK_ORDER.indexOf(b.kind) || a.quests[0].lvl - b.quests[0].lvl);
+  };
+  const active = (saga.active ?? []).map((q) => ({ ...shape(q), tracked: q.id === saga.tracked, count: q.need > 1 ? `${q.progress} of ${q.need}` : '', choice: q.choice?.options?.length ? q.choice : null,
+    // A decision is spoken to a person: until the player stands before them, say who and where.
+    meet: q.kind === 'choose' && !q.choice?.options?.length ? `The choice is yours to make, face to face with ${q.who ?? 'the one who asked'}${q.at ? ` in ${OATH_BY_ID[q.at]?.name}` : ''}.` : '' })).sort((a, b) => b.tracked - a.tracked);
+  const available = (saga.available ?? []).map(shape);
   return {
-    act: saga.act ?? 1, ending: saga.ending ?? null, tracked: saga.tracked ?? null,
-    active: (saga.active ?? []).map((q) => ({ ...shape(q), tracked: q.id === saga.tracked, count: q.need > 1 ? `${q.progress} / ${q.need}` : '', choice: q.choice?.options?.length ? q.choice : null })).sort((a, b) => b.tracked - a.tracked),
-    available: (saga.available ?? []).map(shape),
-    done: (saga.done ?? []).map((id) => ({ id, title: titles[id] ?? cap(String(id).replace(/[-_]/g, ' ')), choice: saga.choices?.[id] ?? null })),
+    act: saga.act ?? 1, ending: saga.ending ?? null, tracked: saga.tracked ?? null, active, available, books: books(available),
+    done: [...(saga.done ?? [])].reverse().map((id) => {
+      const q = lore?.QUEST_BY_ID?.[id], key = q?.steps.find((s) => s.do === 'choose' && saga.choices?.[s.key])?.key;
+      return { id, title: q?.title ?? null, choice: (key && lore.CHOICES[key]?.opts[saga.choices[key]]?.label) || null };
+    }),
   };
 }
 /** The tracked saga quest in the shape the tracker, compass, map and beacon already understand, or null. */
@@ -246,10 +265,6 @@ export function sagaObjective(saga) {
   if (!q || !Number.isFinite(q.waypoint?.x) || !Number.isFinite(q.waypoint?.z)) return null;
   return { id: `saga:${q.id}`, title: q.title, saga: true, chapter: q.title, objective: q.objective, text: q.objective, progress: q.progress ?? 0, goal: q.need ?? 1, done: false,
     kind: { talk: 'talk', choose: 'talk', kill: 'kill' }[q.kind] ?? 'visit', waypoint: { label: q.objective, ...q.waypoint } };
-}
-/** Which quest leads. The campaign keeps its thread until the player chooses to follow a saga quest, or it is over. */
-export function leadingObjective(campaign, saga, follow) {
-  return saga && (follow || !campaign?.chapter) ? saga : campaign;
 }
 
 // ---------------------------------------------------------------------------------------------- notices
