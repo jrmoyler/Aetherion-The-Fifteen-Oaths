@@ -54,7 +54,8 @@ try {
   await page.waitForSelector('.cn-records', { state: 'attached', timeout: 60000 });
   const C = () => window.__aetherion;
   const tap = async (i, hold = 1500) => { await page.evaluate((b) => window.__press(b, true), i); await page.waitForTimeout(hold); await page.evaluate((b) => window.__press(b, false), i); await page.waitForTimeout(hold); };
-  const top = () => page.evaluate(() => window.__aetherionUI.topWindow());
+  const SEL = { settings: '.ae-settings', mastery: '.rf-panel', records: '.cn-records', map: 'canvas[aria-label="Map of the continent"]' };
+  const top = async () => { for (const [id, sel] of Object.entries(SEL).reverse()) if (await page.locator(sel).first().isVisible()) return id; return (await page.locator('.ae-window:not([hidden])').count()) ? 'other' : null; };
 
   // ---- 5. tutorial during the Story: hold forward toward a far objective and the coach speaks
   await page.keyboard.down('KeyW');

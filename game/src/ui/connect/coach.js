@@ -58,6 +58,7 @@ export function createCoach(ui, { controlName, has }) {
     const view = ui.hud?.view ?? [], cds = ctx.combat?.cooldowns ?? {}, clock = ctx.gameplayNow?.() ?? now;
     const mv = gs.self()?.mv ?? you.mv, st = ctx.input?.state ?? {};
     if (mv === 'glide') did('glide'); if (mv === 'ride') did('mount');
+    if (st.sprint && (st.moveX || st.moveY)) did('sprint');   // held while moving, whichever was pressed first
     return {
       enemyNear, inCombat: now - foughtAt < 6000, hurt: now - hurtAt < 4000, threat: now - threatAt < 2500,
       slots: view.map((v) => !!v && !v.locked), ultReady: !!view[5] && !view[5].locked && (cds[5] ?? 0) <= clock,
