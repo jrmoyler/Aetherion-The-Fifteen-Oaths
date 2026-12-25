@@ -24,7 +24,7 @@ export function createMapOverlays(env) {
   function drawMini() {
     if (!attachMini()) return;
     const r = miniView.getBoundingClientRect();
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const dpr = Math.min(3, devicePixelRatio || 1);
     const w = Math.max(1, Math.round(r.width)), hh = Math.max(1, Math.round(r.height));
     if (mini.width !== w * dpr || mini.height !== hh * dpr) { mini.width = w * dpr; mini.height = hh * dpr; }
     const g = mini.getContext('2d');
@@ -85,7 +85,7 @@ export function createMapOverlays(env) {
     if (!win || win.hidden) return;
     raf = requestAnimationFrame(drawBig);
     const r = bigView.getBoundingClientRect();
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const dpr = Math.min(3, devicePixelRatio || 1);
     const w = Math.max(1, Math.round(r.width)), hh = Math.max(1, Math.round(r.height));
     if (big.width !== Math.round(w * dpr) || big.height !== Math.round(hh * dpr)) { big.width = Math.round(w * dpr); big.height = Math.round(hh * dpr); }
     const g = big.getContext('2d');

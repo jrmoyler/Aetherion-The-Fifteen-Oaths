@@ -70,7 +70,7 @@ export function createWorldMap(ui) {
 
   function resize() {
     const r = view.getBoundingClientRect();
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = Math.min(3, devicePixelRatio || 1);
     vw = Math.max(1, r.width); vh = Math.max(1, r.height);
     canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
     if (!fitted) { cam.s = Math.min(vw / 4300, vh / 3600); fitted = true; }
