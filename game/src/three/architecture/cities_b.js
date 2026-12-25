@@ -74,7 +74,7 @@ export default {
     inlayExtra(S, mat, y) {
       S.d.box(mat, 0, y, 0, 0.3, 0.025, 72); S.d.box(mat, 0, y, 0, 72, 0.025, 0.3);
       // alchemical roundels: banded rings with twelve spokes (the brass floor seals of the guild)
-      for (const z of [-27, 27]) { S.d.disc(overlayOf(S.M.trim, 1), 0, y - 0.005, z, 5.6, 48); S.d.ring(mat, 0, y, z, 5.2, 5.6, 0.025, 48); S.d.ring(mat, 0, y, z, 3.6, 3.75, 0.025, 40); S.d.ring(mat, 0, y, z, 1.1, 1.3, 0.025, 24); for (let k = 0; k < 12; k++) { const a = k * TAU / 12; const [px, pz] = polar(2.45, a); S.d.box(mat, px, y, z + pz, 0.09, 0.025, 2.2, { ry: a }); } }
+      for (const z of [-27, 27]) { S.d.disc(overlayOf(S.M.trim, 1), 0, y + 0.005, z, 5.6, 48); S.d.ring(mat, 0, y, z, 5.2, 5.6, 0.025, 48); S.d.ring(mat, 0, y, z, 3.6, 3.75, 0.025, 40); S.d.ring(mat, 0, y, z, 1.1, 1.3, 0.025, 24); for (let k = 0; k < 12; k++) { const a = k * TAU / 12; const [px, pz] = polar(2.45, a); S.d.box(mat, px, y, z + pz, 0.09, 0.025, 2.2, { ry: a }); } }
       for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) S.d.box(mat, sx * 11, y, sz * 11, 0.22, 0.025, 31, { ry: Math.atan2(sx, -sz) });
     },
     rim: (S) => ({ type: 'iron', rail: S.M.metal, post: S.M.trim, balMat: S.M.metal }),
@@ -87,7 +87,7 @@ export default {
       S.b.archWall(M.wall, 0, h, 67.3, 12, 13.6, 1.4, 5.2, 9); for (const s of [-1, 1]) colBox(S, s * 4.3, 67.3, 3.4, 1.4, 0, h - 1, h + 13.6, false);
       S.d.box(M.dark, 0, h, 67.9, 5.2, 9, 0.2);
       emblemStanding(S, S.d, M.metal, 0, h + 11, 66.5, 1.5, 0, 0.12);
-      for (const x of [-15, -9, 9, 15]) { S.b.archWall(M.trim, x, h + 3, 67.95, 3, 6, 0.3, 1.8, 5); S.d.box(M.glass, x, h + 3, 68.05, 1.8, 5, 0.1); }
+      for (const x of [-15, -9, 9, 15]) { S.b.archWall(M.trim, x, h + 3, 67.95, 3, 6, 0.3, 1.8, 5); S.d.box(M.glass, x, h + 3, 67.97, 1.8, 5, 0.1); }
       for (const x of [-19.6, 19.6]) S.d.tube(M.metal, [[x, h, 67.5], [x, h + 12, 67.5], [x, h + 12.6, 69]], 0.35, 8);
       for (const s of [-1, 1]) roundTower(S, s * 24, 72, 3.4, 18, { y: h, mat: M.wall, trim: M.metal, roof: 'cone', roofMat: M.roof });
       colBox(S, 0, 77, 40, 18, 0, h - 1, h + 13, false);
