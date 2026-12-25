@@ -1,5 +1,8 @@
 // A player for the long story: walks, fights, talks and decides through validated client messages only.
 // Nothing here edits player state. Deaths are allowed, and answered the way a player answers them: respawn and return.
+// It plays with ordinary competence, not perfectly: it sees a telegraph a quarter of a second late, slips every other heavy
+// blow, drinks, eats, runs when the fight is lost and heals before the next, spends its shards and its gold, and camps
+// where it can before a stand. `naive` leaves all of that out but the telegraphs and the draughts.
 import assert from 'node:assert/strict';
 import { CLASSES, OATHS, OATH_BY_ID, ROUTES } from '../../shared/oaths.js';
 import { TICK_HZ } from '../../shared/protocol.js';
@@ -23,34 +26,42 @@ function roads(from, to) {
   return out;
 }
 
-export function player(hello, { saved = null, options = {}, decide = {} } = {}) {
+export function player(hello, { saved = null, options = {}, decide = {}, naive = false } = {}) {
   const sim = createSim({ campaign: true, seed: 15015, bots: 0, rifts: true, firstEventMs: 1e12, ...options });
   const S = sim._S, id = 'c1';
   sim.addPlayer(id, saved ? { ...hello, token: saved.token } : hello, saved);
   const p = S.players.get(id);
-  const log = { deaths: 0, quests: [], fighting: 0, kills: 0 }, dangers = [], asked = new Map();
+  const log = { deaths: 0, quests: [], fighting: 0, kills: 0, retreats: 0, falls: [], close: {}, drunk: 0, low: 1 }, dangers = [], asked = new Map();
   const saga = () => sim._S.youState(p).saga;
   const send = (m) => { const clean = validate(m); assert.ok(clean, JSON.stringify(m)); sim.handle(id, clean); };
-  let events = [];
+  let events = [], heavy = 0, flee = null, doing = null, hurt = false;
   function tick() {
     events = [];
     for (const o of sim.tick(1 / TICK_HZ)) {
       const e = o.to === id || o.to === '*' ? o.msg?.e : null;
       if (!e) continue;
       events.push(e);
-      if (e.type === 'cast' && e.telegraph && e.aim && e.radius) dangers.push({ x: e.aim.x, z: e.aim.z, r: e.radius, until: S.t + (e.castTime ?? 0) * 1000 + 100 });
+      const from = S.t + (naive ? 0 : 250);
+      if (e.type === 'cast' && e.telegraph && e.aim && e.radius) dangers.push({ x: e.aim.x, z: e.aim.z, r: e.radius, from, until: S.t + (e.castTime ?? 0) * 1000 + 100 });
+      else if (!naive && e.type === 'cast' && e.strike && e.target === id && ['elite', 'boss'].includes(S.ents.get(e.src)?.role) && heavy++ % 2) dangers.push({ x: e.strike.x, z: e.strike.z, r: e.strike.reach - 1, from, until: S.t + e.castTime * 1000 + 50 });
+      if (e.type === 'death' && e.id === id) { const k = S.ents.get(e.killer); log.falls.push({ quest: doing?.id ?? null, kind: doing?.kind ?? 'road', lvl: p.lvl, by: k ? `${k.role} ${k.lvl}${k.rift ? ' rift' : k.saga ? ' scene' : k.camp ? ' camp' : ''}` : 'ground', foes: S.mobs.filter((m) => m.alive && m.threat.has(id)).length }); }
     }
     for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].until < S.t) dangers.splice(i, 1);
+    const low = p.hp < .3 * p.mhp;
+    log.low = Math.min(log.low, p.hp / p.mhp);
+    if (low && !hurt) { const k = doing?.kind ?? 'road'; log.close[k] = (log.close[k] ?? 0) + 1; }
+    hurt = low || (hurt && p.hp < .6 * p.mhp);
     if (!p.alive) {
       log.deaths++;
       assert.ok(log.deaths < 400, 'Dies without end');
       for (let i = 0; i < 400 && !p.alive; i++) { if (i % 20 === 0) send({ t: 'respawn' }); sim.tick(1 / TICK_HZ); }
       assert.ok(p.alive, 'Respawn refused');
-      dangers.length = 0;
+      dangers.length = 0; flee = null;
       return false;
     }
     return true;
   }
+  const ranged = CLASSES[hello.cls].basicRange > 10;
   const stride = CLASSES[hello.cls].moveSpeed * 1.45 / TICK_HZ;
   function step(goal) {
     const d = dist(p, goal), f = d > 0 ? Math.min(1, stride / d) : 0;
@@ -58,7 +69,7 @@ export function player(hello, { saved = null, options = {}, decide = {} } = {}) 
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(goal.x - p.x, goal.z - p.z), anim: 'run' });
   }
   function evade() {
-    const zone = dangers.find((d) => dist(p, d) < d.r + 1.5);
+    const zone = dangers.find((d) => d.from <= S.t && dist(p, d) < d.r + 1.5);
     if (!zone) return false;
     const l = dist(p, zone) || 1;
     step({ x: p.x + (p.x - zone.x) / l * 5 + (l < .05 ? 5 : 0), z: p.z + (p.z - zone.z) / l * 5 });
@@ -66,17 +77,83 @@ export function player(hello, { saved = null, options = {}, decide = {} } = {}) 
   }
   const worth = (i) => (i?.stats?.power || 0) * 2 + (i?.stats?.hp || 0) + (i?.stats?.armor || 0) * 2;
   function dress() { for (const i of [...p.inventory]) if (i.kind === 'gear' && i.lvl <= p.lvl + 1 && worth(i) > worth(p.equipment[i.slot])) send({ t: 'equip', item: i.id }); }
+  const near = (r = 45) => S.mobs.filter((m) => m.alive && !m.own && !m.invuln && m.threat.has(p.id) && dist(m, p) < r);
+  const drink = () => { const potion = p.potionCd <= S.t && p.inventory.find((i) => i.key === 'potion'); if (potion) { log.drunk++; send({ t: 'use', item: potion.id }); } return !!potion; };
+  /** Break off a losing fight: away from the crowd, over ground that will carry us, until nothing follows. */
+  function retreat() {
+    const foes = near();
+    if (!flee && (naive || !foes.length || p.hp > .28 * p.mhp || drink())) return false;
+    if (!flee) { flee = { until: S.t + 25000 }; log.retreats++; }
+    if (S.t > flee.until || !foes.length) { flee = null; return false; }
+    if (p.hp < .5 * p.mhp) drink();
+    const cx = foes.reduce((s, m) => s + m.x, 0) / foes.length, cz = foes.reduce((s, m) => s + m.z, 0) / foes.length;
+    const home = Math.atan2(p.x - cx, p.z - cz) + (flee.turn ?? 0), was = { x: p.x, z: p.z };
+    step({ x: p.x + Math.sin(home) * 12, z: p.z + Math.cos(home) * 12 });
+    log.fighting += 1000 / TICK_HZ;
+    if (tick() && dist(was, p) < stride * .3) flee.turn = (flee.turn ?? 0) + .7;
+    return true;
+  }
+  /** Catch breath between fights, as anyone does who means to win the next one. */
+  function breathe(share = .8) {
+    if (naive || near().length) return;
+    if (!p.boons?.food) { const kind = ['feast', 'stew', 'roast', 'broth', 'forage-mix'].find((k) => p.wilds?.materials[k]); if (kind && p.combatUntil <= S.t) send({ t: 'wilds', op: 'eat', kind }); }
+    for (let i = 0; i < 700 && p.alive && p.hp < share * p.mhp && !near().length; i++) if (!tick()) return;
+  }
+  /** Keep a caster's distance, circling rather than running so the creature is never led home. */
+  function kite(foe) {
+    const out = Math.atan2(p.x - foe.x, p.z - foe.z), far = dist(p, foe.home) > 18 && dist({ x: p.x + Math.sin(out), z: p.z + Math.cos(out) }, foe.home) > dist(p, foe.home);
+    const a = far ? out + 1.7 : out;
+    step({ x: p.x + Math.sin(a) * 5, z: p.z + Math.cos(a) * 5 });
+  }
+  /** A tear walked into is a tear closed: stay by it until it is done with us. */
+  function tear() {
+    const r = !naive && S.rifts.list.find((x) => x.state === 'active' && x.participants.has(id) && dist(x, p) < 60);
+    if (!r) return false;
+    if (fight((m) => m.rift === r.id)) return true;
+    if (dist(r, p) > 6) step(r);
+    tick();
+    return true;
+  }
+  /** Take what stands by the way, make a kit of it, and sleep before a stand. */
+  function forage() {
+    if (naive || p.combatUntil > S.t || S.t < (p.wilds?.readyAt ?? 0)) return;
+    const node = S.wilds?.nodes.find((n) => n.uses > 0 && ['timber', 'fibre', 'herb'].includes(n.pub.sub) && dist(n, p) < 4);
+    if (node) send({ t: 'interact', id: node.id });
+    const m = p.wilds.materials;
+    if ((m.timber ?? 0) >= 4 && (m.fibre ?? 0) >= 4 && !m['camp-kit']) send({ t: 'wilds', op: 'craft', kind: 'camp-kit', n: 1 });
+    if ((m.herb ?? 0) >= 3 && !m['forage-mix']) send({ t: 'wilds', op: 'craft', kind: 'forage-mix', n: 1 });
+  }
+  function camp() {
+    if (naive || p.combatUntil > S.t || near().length || (p.boons?.rested?.until ?? 0) > S.t + 60000) return;
+    const bed = () => p.camp?.camps.find((c) => dist(c, p) < 11);
+    if (!bed() && p.wilds?.materials['camp-kit']) {
+      if (p.camp.camps.length >= 3) return;
+      for (let a = 0; a < 6 && !bed(); a++) { send({ t: 'camp', op: 'place', x: p.x + Math.sin(a) * 6, z: p.z + Math.cos(a) * 6, ry: 0 }); tick(); }
+    }
+    if (bed()) { send({ t: 'camp', op: 'rest', id: bed().id, option: 'brief' }); tick(); }
+  }
+  /** Spend shards, clear the pack and restock at the door of whichever realm we are in. */
+  function shop() {
+    if (naive) return;
+    if (p.mastery?.shards >= 2) for (const perk of ['vigor', 'edge', 'bulwark', 'hunger', 'riftborn', 'focus', 'sight']) send({ t: 'mastery', op: 'buy', perk });
+    const n = S.npcs.find((x) => x.role === 'quartermaster' && dist(x, p) < 60), have = () => p.inventory.find((i) => i.key === 'potion')?.qty ?? 0;
+    if (!n || have() >= 5 || p.gold < 100) return;
+    if (!run(n, 5)) return;
+    dialog(n, 'sell');
+    for (let i = 0; i < 12 && have() < 10 && p.gold > 60; i++) dialog(n, 'buy-potion');
+  }
   /** One tick of fighting with whatever is hunting us, or with `want`. False when there is nobody to fight. */
   function fight(want) {
     const foes = S.mobs.filter((m) => m.alive && !m.own && !m.invuln && (m.threat.has(p.id) || want?.(m)) && dist(m, p) < 80);
     if (!foes.length) return false;
+    if (retreat()) return true;
     const foe = foes.sort((a, b) => dist(a, p) - dist(b, p))[0];
-    const potion = p.inventory.find((i) => i.key === 'potion');
-    if (p.hp < .5 * p.mhp && p.potionCd <= S.t && potion) send({ t: 'use', item: potion.id });
+    if (p.hp < .5 * p.mhp) drink();
     if (!evade()) {
       if (dist(p, foe) > CLASSES[hello.cls].basicRange - .9) step(foe);
       else if (!p.casting) {
         const slot = [1, 2, 3, 4, 5, 0].find((k) => p.cds[k] <= S.t && (k === 0 || p.mp > p.hotbar[k].mana + 5));
+        if (slot == null && !naive && ranged && !foe.ranged && dist(p, foe) < 7) kite(foe);
         if (slot != null) { send({ t: 'target', id: foe.id }); send({ t: 'cast', slot, target: foe.id, aim: { x: foe.x, y: foe.y, z: foe.z } }); }
       }
     }
@@ -90,7 +167,9 @@ export function player(hello, { saved = null, options = {}, decide = {} } = {}) 
     while (dist(p, goal) > radius) {
       assert.ok(S.t < limit, `Route stalled at ${Math.round(p.x)},${Math.round(p.z)} for ${JSON.stringify(goal)}`);
       if (S.mobs.some((m) => m.alive && m.threat.has(p.id) && m.state === 'chase' && dist(m, p) < 14) && p.hp > 0) { fight(); continue; }
-      step(goal);
+      if (p.hp < .5 * p.mhp) breathe();
+      if (tear()) continue;
+      forage(); step(goal);
       if (!tick()) return false;
     }
     return true;
@@ -132,13 +211,15 @@ export function player(hello, { saved = null, options = {}, decide = {} } = {}) 
     assert.ok(saga().active.some((x) => x.id === questId) || saga().done.includes(questId), `${questId} was not accepted`);
   }
   /** Follow one accepted quest to its end by its own waypoints. `onWait` handles a step that waits on the world. */
-  function follow(questId, onWait) {
-    let limit = S.t + 3600000;
+  function follow(questId, onWait, only) {
+    let limit = S.t + 3600000, last = -1;
+    const first = saga().active.find((x) => x.id === questId)?.step;
     for (;;) {
       const v = saga(), a = v.active.find((x) => x.id === questId);
+      if (only && a?.step !== first) return;
       if (!a) { assert.ok(v.done.includes(questId)); break; }
       assert.ok(S.t < limit, `${questId} step ${a.step} stalled: ${JSON.stringify(a)} ${JSON.stringify({ x: p.x, z: p.z, lvl: p.lvl, deaths: log.deaths })}`);
-      dress();
+      doing = a; dress(); shop();
       if (a.kind === 'attest' && a.progress < a.need) { assert.ok(onWait, 'Nobody to settle a realm'); onWait(a); limit = S.t + 3600000; continue; }
       if (!a.waypoint) { tick(); continue; }
       if (a.kind === 'talk' || a.kind === 'choose' || (a.kind === 'bring' && a.progress >= a.need)) {
@@ -165,10 +246,13 @@ export function player(hello, { saved = null, options = {}, decide = {} } = {}) 
         if (slot) send({ t: 'cast', slot, aim: { x: p.x + 5, y: p.y, z: p.z } });
         tick(); continue;
       }
+      if (['hold', 'hunt', 'rift'].includes(a.kind) && !near().length && last !== a.step) { last = a.step; breathe(.95); camp(); }
       const mine = (m) => (['hunt', 'hold'].includes(a.kind) ? m.saga?.startsWith(questId) : a.kind === 'rift' ? m.rift : ['kill', 'help', 'bring'].includes(a.kind) && !m.worldBoss && m.role !== 'boss');
+      if (p.hp < .6 * p.mhp && !near().length) breathe();
       if (!fight(mine)) tick();
     }
+    doing = null;
     log.quests.push(questId);
   }
-  return { sim, S, p, id, saga, send, tick, go, accept, follow, log, play(q, onWait) { accept(q); follow(q, onWait); } };
+  return { sim, S, p, id, saga, send, tick, go, fight, accept, follow, followStep: (q) => follow(q, null, true), log, play(q, onWait) { accept(q); follow(q, onWait); } };
 }
