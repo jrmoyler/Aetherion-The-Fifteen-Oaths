@@ -150,7 +150,7 @@ async function startClient() {
   const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
     import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
-    import('./three/openworld.js'),
+    import('./three/openworld.js'), ctx.ui.loadScreens?.(),
   ]);
   ctx.world = await initWorld(ctx);
   const atmosphere = initAtmosphere(ctx);

@@ -175,7 +175,6 @@ function build(ctx) {
   try { ui.rifts = createRifts(ui); } catch (err) { console.warn('[ui] rifts UI unavailable', err); }
 
   const openworld = createOpenWorldUI(ui);
-  for (const [id, s] of Object.entries(openworld.screens)) { windows[id] = { win: s.win, onOpen: s.onOpen }; winLayer.append(s.win); }
   openworld.mount(hud.el);
   quests.journalBody.insertBefore(openworld.journal.el, quests.journalTasks);
   windows.journal.onOpen = () => { quests.refresh(); openworld.journal.onOpen(); };
@@ -442,6 +441,7 @@ function build(ctx) {
     log: (text) => chat.system(text),
     showDialog: (opts) => dialogs.showDialog(opts),
     // extras (debug / other modules)
+    loadScreens: () => openworld.load((id, s) => { windows[id] = { win: s.win, onOpen: s.onOpen }; winLayer.append(s.win); }),
     openWindow: ui.openWindow, closeWindow, state: gs, audio,
   };
   window.__aetherionUI = api;

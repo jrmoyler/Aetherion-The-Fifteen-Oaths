@@ -3,9 +3,6 @@
 import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { covenantNotices, foreignLoadout, objectAction, sagaObjective } from '../openworldView.js';
-import { createCovenantScreen } from './covenantScreen.js';
-import { createCraftScreen } from './craftScreen.js';
-import { createCampScreen } from './campScreen.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
 import './openworld.css';
@@ -31,7 +28,13 @@ export function createOpenWorldUI(ui) {
     /** Foreign techniques the grimoire may offer, or null. */
     foreign: () => foreignLoadout({ level: gs.level, ...gs.you }, gs.character?.oath),
   };
-  screens.covenant = createCovenantScreen(ui); screens.wilds = createCraftScreen(ui); screens.camp = createCampScreen(ui);
+  /** Fetch and build the full screens; main.js waits for them with the rest of the world. */
+  api.load = async (place) => {
+    const make = await import('./screens.js');
+    if (screens.covenant) return;
+    screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui);
+    for (const [id, s] of Object.entries(screens)) place(id, s);
+  };
   api.journal = createSagaJournal(ui);
 
   // ---------- the tracked tale stands among the quests, so the compass, map, tracker and beacon need no second road
