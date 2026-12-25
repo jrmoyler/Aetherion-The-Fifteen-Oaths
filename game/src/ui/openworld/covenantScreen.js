@@ -1,7 +1,9 @@
 // The Covenant screen (O): what your clan makes of you, and how each of the fifteen realms receives you.
 import { h } from '../dom.js';
 import { emblemSVG } from '../emblems.js';
+import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { RANKS } from '@shared/covenant.js';
+import { abilityIcon } from '../painted-icons.js';
 import { covenantView } from '../openworldView.js';
 import { act, createFrame, meter, pane, section } from './frame.js';
 import { tile } from './tile.js';
@@ -33,7 +35,7 @@ export function createCovenantScreen(ui) {
 
   function technique(t) {
     const asking = forgetting === t.id;
-    return h('li', { class: 'ae-ow-line' }, tile('verb', 'learn', 40, t.name),
+    return h('li', { class: 'ae-ow-line' }, h('span', { class: 'ae-ow-tile is-technique', html: abilityIcon(ABILITY_BY_ID[t.id]) }),
       h('span', { class: 'tx' }, h('strong', null, t.name), h('small', null, asking ? 'You will have to be taught it again.' : `${t.element}, from ${t.realm}${t.ultimate ? ' · Ultimate' : ''}`)),
       asking ? h('span', { class: 'ae-ow-pair' }, act(ui, `forget-yes-${t.id}`, 'Forget it', () => { forgetting = null; ctx.net?.send?.({ t: 'covenant', op: 'forget', id: t.id }); }, { cls: 'is-danger' }), act(ui, `forget-${t.id}`, 'Keep', () => { forgetting = null; draw(true); }))
         : act(ui, `forget-${t.id}`, 'Forget', () => { forgetting = t.id; draw(true); }));

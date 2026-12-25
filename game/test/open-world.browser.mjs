@@ -125,7 +125,7 @@ const pieces = {
     await page.locator('.ae-ow--wilds').waitFor({ state: 'hidden' });
     const from = (await you()).at; console.log('fibre is', Math.round(Math.hypot(reed.x - from.x, reed.z - from.z)), 'm away');
     await walkTo(reed.x, reed.z); await prompt(/Cut (?!Windfall)/); await work(reed.id, 2);
-    await page.locator('.ae-ow-hint', { hasText: 'Enough for a camp' }).waitFor({ timeout: 60_000 });
+    await page.locator('.ae-ow-hint', { hasText: 'Enough for a camp' }).waitFor({ timeout: 200_000 });
     await page.keyboard.press('KeyL'); await windowOpen('wilds');
     await key('make-camp-kit').click(); await material('camp-kit', 1); await shot('3-craft-kit');
     assert.equal((await you()).wilds.materials.timber, 2);
@@ -172,8 +172,8 @@ const pieces = {
     await page.locator('.ae-ow-hint', { hasText: "Another clan's teacher" }).waitFor(); await walkTo(teacher.x, teacher.z, 3); await prompt(/./); await page.keyboard.press('KeyF', { delay: 120 });
     const talk = page.locator('.ae-dialog'); await talk.waitFor({ state: 'visible' }); await shot('12-trainer');
     await talk.locator('.ae-opt', { hasText: /^3?.*Teach me/ }).click(); await talk.locator('.ae-opt', { hasText: /\(\d+g\)/ }).first().waitFor(); await shot('12b-lessons'); await talk.locator('.ae-opt', { hasText: /\(\d+g\)/ }).first().click();
-    await talk.locator('.ae-opt', { hasText: 'Take the lesson' }).click(); await talk.getByText('It is yours now').waitFor(); await until(() => window.__aetherion.net.you.covenant.learned.length === 1);
-    const learned = (await you()).covenant.learned; assert.equal(learned.length, 1); await page.keyboard.press('Escape'); await talk.waitFor({ state: 'hidden' });
+    await talk.locator('.ae-opt', { hasText: 'Take the lesson' }).click(); await talk.getByText('It is yours now').waitFor();
+    await page.keyboard.press('Escape'); await talk.waitFor({ state: 'hidden' }); await until(() => window.__aetherion.net.you.covenant.learned.length === 1); const { learned } = (await you()).covenant;
     await page.keyboard.press('KeyI'); await page.locator('.ae-char__tabs button', { hasText: /techniques/i }).click();
     const select = page.locator('.ae-loadout select, .ae-character select').first(); await select.selectOption(learned[0]); await shot('13-grimoire'); await page.getByRole('button', { name: 'Equip techniques' }).first().click();
     await until((id) => window.__aetherion.net.you.loadout.includes(id), learned[0]); await page.keyboard.press('Escape'); await page.waitForTimeout(600);

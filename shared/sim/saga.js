@@ -197,6 +197,8 @@ function enter(S, p, q, a) {
   while (a.step < q.steps.length && !test(q.steps[a.step].if, ctx)) a.step++;
   if (a.step >= q.steps.length) return complete(S, p, q);
   a.n = 0; a.got = {}; a.camp = null; a.ease = 0; a.rifts = p.riftClears ?? 0; a.campAt = 0;
+  const step = q.steps[a.step]; // the marker has somewhere to point from the first moment
+  if (step.do === 'kill' || step.do === 'help' || step.do === 'bring') { a.camp = huntingGround(S, p, stepRealm(p, q, step), step.what === 'veteran' ? 'veteran' : 'any', 0); a.campT = S.tickN; }
   touch(p);
 }
 function advance(S, p, q, a) { a.step++; enter(S, p, q, a); }
