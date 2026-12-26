@@ -210,7 +210,7 @@ export class OrbitCamera {
 
     // Movement is camera-relative. Re-centering yaw on the actor here
     // would turn a held diagonal (or a targeted attack) into a spiral.
-    let yaw = this.yaw, pitch = this.pitch, dist = this.dist;
+    let yaw = this.yaw, pitch = this.pitch, dist = this.dist * (1 + (this.reducedMotion ? 0 : (this.target?.rush ?? 0) * 0.3)); // motion: pull back with speed
     if (this.intro) {
       const I = this.intro; I.t += dt;
       const u = Math.min(1, I.t / I.dur), e = u * u * (3 - 2 * u);
@@ -303,7 +303,8 @@ export class OrbitCamera {
     // 0 → the body would intersect the near plane, 1 → comfortably clear (read by actors/index.js)
     this.bodyFade = Math.max(0, Math.min(1, (d - NEAR_PLANE * 1.5) / (BODY_FADE_DIST - NEAR_PLANE * 1.5)));
     // FOV kick
-    const fovT = lens + (a.sprinting && !this.reducedMotion ? 2 : 0);
+    // motion: speed past a sprint (a dive, a gallop) opens the lens, on top of the player's own FOV setting
+    const fovT = lens + (a.sprinting && !this.reducedMotion ? 2 : 0) + (this.reducedMotion ? 0 : (a.rush ?? 0) * 9);
     if (this.fovSmooth == null || this.lastAspect !== cam.aspect) this.fovSmooth = fovT;
     this.lastAspect = cam.aspect;
     this.fovSmooth += (fovT - this.fovSmooth) * (1 - Math.exp(-dt * (a.sprinting ? 6 : 4)));

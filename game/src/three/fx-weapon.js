@@ -38,6 +38,14 @@ export function handSocket(actor, side = 'R') {
 
 /** World grip and tip of the weapon. Returns false (outputs untouched) without a hand socket. */
 export function weaponSegment(actor, base, tip, reach = weaponReach(actor)) {
+  // A carried arsenal weapon knows where its own edge is (authored edge.base / edge.tip): use that when it is in hand.
+  const held = actor?.body?.arsenalHandle;
+  if (held?.held && !held.stowed && held.edge?.base?.parent && held.edge.tip?.parent) {
+    held.edge.base.getWorldPosition(base); held.edge.tip.getWorldPosition(tip);
+    // A hammer head or a muzzle is a short edge: the trail then runs from the grip instead.
+    if (base.distanceToSquared(tip) < 0.09) held.holder.getWorldPosition(base);
+    if (base.distanceToSquared(tip) > 1e-4) return true;
+  }
   const hand = handSocket(actor, 'R');
   if (!hand?.getWorldPosition) return false;
   hand.getWorldPosition(base);
@@ -49,8 +57,19 @@ export function weaponSegment(actor, base, tip, reach = weaponReach(actor)) {
   return true;
 }
 
+const SHOOTS = new Set(['archery', 'tech_ranged', 'casting_implements', 'ritual', 'integrated']);
+/** Where a shot leaves the carried weapon (its vfx.muzzle), or false when nothing in hand has one. */
+export function weaponMuzzle(actor, out) {
+  const held = actor?.body?.arsenalHandle, node = held?.held && !held.stowed ? held.edge?.muzzle : null;
+  if (!node?.parent) return false;
+  node.getWorldPosition(out);
+  return true;
+}
+
 /** World position of a hand (or a sensible chest-height fallback in front of the actor). */
 export function handPoint(actor, side, out, forward = 0.45) {
+  // Bolts and shots leave the weapon itself when the hero carries one that shoots or channels.
+  if (side === 'R' && SHOOTS.has(actor?.body?.arsenalHandle?.entry?.family) && weaponMuzzle(actor, out)) return out;
   const hand = handSocket(actor, side);
   if (hand?.getWorldPosition) return hand.getWorldPosition(out);
   const p = actor?.position ?? actor?.root?.position;

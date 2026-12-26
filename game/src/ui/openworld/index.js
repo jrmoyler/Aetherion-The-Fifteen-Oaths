@@ -123,7 +123,7 @@ export function createOpenWorldUI(ui) {
   function dock(nav) {
     const settings = nav.lastElementChild;
     for (const [id, label, key] of [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H']]) {
-      const b = h('button', { type: 'button', class: `ae-command${id === 'covenant' ? '' : ' ae-command--sub'}` }, h('span', null, label), h('kbd', null, key));
+      const b = h('button', { type: 'button', 'data-action': id, class: `ae-command${id === 'covenant' ? '' : ' ae-command--sub'}` }, h('span', null, label), h('kbd', null, key));
       b.onclick = () => ui.toggleWindow(id); nav.insertBefore(b, settings);
     }
   }

@@ -135,8 +135,8 @@ export function createHud(ui) {
   const fps = h('div', { class: 'ae-fps ae-num', hidden: true }, '');
 
   const commands = h('nav', { class: 'ae-command-dock', 'aria-label': 'Game menus' });
-  for (const [id, label, key] of [['map', 'World map', 'M'], ['character', 'Character', 'I'], ['journal', 'Journal', 'J'], ['settings', 'Menu', 'Esc']]) {
-    const button = h('button', { type: 'button', class: 'ae-command' }, h('span', null, label), h('kbd', null, key));
+  for (const [id, label, key, action] of [['map', 'World map', 'M', 'map'], ['character', 'Character', 'I', 'inventory'], ['journal', 'Journal', 'J', 'quest'], ['settings', 'Menu', 'Esc', 'menu']]) {
+    const button = h('button', { type: 'button', class: 'ae-command', 'data-action': action }, h('span', null, label), h('kbd', null, key));
     button.onclick = () => ui.toggleWindow(id);
     commands.append(button);
   }
@@ -163,7 +163,7 @@ export function createHud(ui) {
     hotbar.innerHTML = ''; slotEls.length = 0;
     view.forEach((v, i) => {
       if (i === 5) hotbar.append(h('span', { class: 'sep' }));
-      const s = h('button', { class: `ae-slot${v.ult ? ' is-ult' : ''}`, type: 'button', title: `${v.name} (${v.key})`, 'aria-label': `${v.name}, key ${v.key}`,
+      const s = h('button', { class: `ae-slot${v.ult ? ' is-ult' : ''}`, type: 'button', 'data-action': `slot${i}`, 'data-name': v.name, title: `${v.name} (${v.key})`, 'aria-label': `${v.name}, key ${v.key}`,
         style: `--ab:${v.accent};--ab-rgb:${v.accentRgb}`, html: slotHTML(v) });
       s.addEventListener('click', () => {
         ctx.input?.press?.(`slot${i}`);

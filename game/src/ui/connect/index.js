@@ -1,0 +1,123 @@
+// Everything that ties the windows, keys and devices together and does not need to be in the title bundle:
+// key rebinding, the Records window, the coach, world-event markers, Play and Accessibility settings, the
+// performance overlay and the words that name a control on the device in hand. ui/index.js loads it once.
+import './connect.css';
+import { prefs } from '../prefs.js';
+import { ACHIEVEMENT_BY_ID } from '@shared/sim/records.js';
+import { createKeybinds } from './keybinds.js';
+import { createKeybindsPanel } from './keybindsPanel.js';
+import { createRecordsScreen } from './recordsScreen.js';
+import { createEvents } from './events.js';
+import { createCoach } from './coach.js';
+import { createSettingsExtra } from './settingsExtra.js';
+import { createShell } from './shell.js';
+import { fmtTime } from './recordsView.js';
+
+const WINDOW_LABEL = { quest: 'Journal', map: 'World map', inventory: 'Character', mastery: 'Oath Mastery', records: 'Records', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp' };
+const TOUCH = { forward: 'the left thumb', slot0: 'The attack button', slot1: 'the first technique button', slot2: 'the second technique button', slot3: 'the third technique button', slot4: 'the fourth technique button',
+  slot5: 'the ultimate button', dodge: 'Dodge', jump: 'Jump', sprint: 'Pushing the stick to its edge', potion: 'Tapping the draught beside your techniques', ether: 'Tapping the ether beside your techniques', target: 'Target', interact: 'Interact', menu: 'Menu' };
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+export function mount(ui) {
+  const { ctx, gs } = ui, input = ctx.input;
+  let storage = null; try { storage = localStorage; } catch { /* private browsing */ }
+  const keybinds = createKeybinds(input.BINDINGS, storage);
+  ui.keybinds = keybinds;
+
+  // ---- the name of a control on the device in hand
+  const device = () => (ui.touchMode ? 'touch' : ui.root.classList.contains('is-pad') ? 'pad' : 'kbm');
+  const padName = (action) => { const b = input.padBindings?.[action]; return b ? b.replace('+', ' + ') : null; };
+  const has = (action) => (device() === 'touch' ? action in TOUCH || action in WINDOW_LABEL : device() === 'pad' ? !!padName(action) || action in WINDOW_LABEL : !!keybinds.table[action]?.length);
+  const controlName = (action) => {
+    const d = device();
+    if (d === 'kbm') return keybinds.label(action) || null;
+    if (d === 'pad') return padName(action) ?? (WINDOW_LABEL[action] ? `Start, then ${WINDOW_LABEL[action]},` : null);
+    return TOUCH[action] ?? (WINDOW_LABEL[action] ? `Menu, then ${WINDOW_LABEL[action]},` : null);
+  };
+  ui.controlName = controlName;
+  /** "Press K to spend shards", worded for the device. */
+  ui.hint = (action, what) => {
+    const name = controlName(action);
+    if (!name) return null;
+    return device() === 'touch' ? `${cap(name)} to ${what}`.replace(',, ', ', ') : `Press ${name} to ${what}`.replace(', to', ' to');
+  };
+  ui.welcomeLine = () => {
+    const who = `Welcome to Aetherion, ${gs.character?.name ?? 'wayfarer'}.`;
+    if (device() === 'touch') return `${who} Menu (top of the screen) lists every window: journal, map, character, mastery, records, covenant.`;
+    if (device() === 'pad') return `${who} Start opens the Menu, which lists every window and lets you change buttons.`;
+    const k = (a) => keybinds.label(a) || '—';
+    return `${who} ${k('quest')} journal · ${k('map')} map · ${k('inventory')} character · ${k('covenant')} covenant · ${k('mastery')} mastery · ${k('records')} records. ${k('menu')} opens the Menu, which lists every window and every key.`;
+  };
+
+  // ---- keys printed on the HUD follow the bindings
+  function relabel() {
+    for (const el of ui.root.querySelectorAll('[data-action]')) {
+      const key = keybinds.label(el.dataset.action); if (!key) continue;
+      const mark = el.querySelector(':scope > kbd, :scope > .key');
+      if (mark && mark.textContent !== key) mark.textContent = key;
+      if (el.dataset.name) { el.title = `${el.dataset.name} (${key})`; el.setAttribute('aria-label', `${el.dataset.name}, key ${key}`); }
+    }
+  }
+  keybinds.onChange(relabel);
+  ui.on('hotbar', () => queueMicrotask(relabel));
+  ctx.bus.on('combat:hotbar', () => setTimeout(relabel, 0));
+  ctx.bus.on('game:start', () => setTimeout(relabel, 0));
+  relabel();
+
+  // ---- windows
+  const records = createRecordsScreen(ui);
+  ui.registerWindow('records', { win: records.win, onOpen: records.onOpen });
+
+  // ---- settings
+  const coachBox = {};
+  if (ui.settings?.keys) createKeybindsPanel(ui, keybinds, ui.settings.keys);
+  const events = createEvents(ui);
+  const coach = createCoach(ui, { controlName, has });
+  coachBox.coach = coach;
+  createSettingsExtra(ui, { coach });
+  const shell = createShell(ui, { device, controlName });
+  ui.settings?.drawHub?.();
+
+  // ---- sprint: hold, or press once (it lets go when you stop)
+  let latch = false, still = 0;
+  const setLatch = (on) => { latch = on; try { input.setVirtualSprint(on); } catch { /* ignore */ } };
+  // the stowed weapon comes to hand (shared/sim/armory.js swapWeapons); the simulation answers a refusal itself
+  ctx.bus.on('input:action', (a) => { if (a === 'swap' && gs.inGame && gs.alive && !ui.anyWindow()) ctx.net.send({ t: 'swap' }); });
+  ctx.bus.on('input:action', (a) => { if (a === 'sprint' && prefs.get('sprintToggle') && device() === 'kbm' && gs.inGame) setLatch(!latch); });
+  prefs.subscribe((k, v) => { if (k === 'sprintToggle' && !v && latch) setLatch(false); });
+  ctx.addUpdate?.((dt) => {
+    if (!latch) return;
+    const st = input.state;
+    if (st.moveX || st.moveY) { still = 0; return; }
+    still += dt; if (still > 0.4) { still = 0; setLatch(false); }
+  }, 62);
+
+  // ---- a request the world refused never fails in silence
+  let refusedAt = 0;
+  ctx.bus.on('net:refused', ({ t, why }) => {
+    if (!gs.inGame || performance.now() - refusedAt < 1500) return;
+    refusedAt = performance.now();
+    ui.toast(why === 'paused' ? 'The world stands still while this window is open. Close it to do that.' : `Not connected to the world, so that did not go through (${t}).`, 'warn');
+  });
+
+  // ---- records as they are set
+  ctx.bus.on('net:ev', (p) => {
+    const e = p?.e ?? p; if (e?.type !== 'record') return;
+    const open = ui.hint('records', 'see your records') ?? '';
+    if (e.kind === 'boss') {
+      ui.notify?.celebrate({ kind: 'quest', kicker: e.best && e.prev ? 'New best' : e.n > 1 ? 'Boss felled again' : 'Boss felled', title: e.name ?? 'Boss',
+        sub: `${fmtTime(e.ms)}${e.best && e.prev ? ` · ${fmtTime(e.prev - e.ms)} faster` : !e.best && e.prev ? ` · best ${fmtTime(e.prev)}` : ''}${e.noHit ? ' · untouched' : ''}`, sound: e.best ? 'levelup' : 'questDone' });
+      ui.log(`${e.name ?? 'Boss'} felled in ${fmtTime(e.ms)}${e.best ? ' — a new best' : ''}. ${open}`);
+    } else if (e.kind === 'rift') {
+      ui.log(`Tier ${e.key} rift sealed in ${fmtTime(e.ms)}${e.best && e.prev ? ` — ${fmtTime(e.prev - e.ms)} faster than your best` : e.best ? ' — your first time on record' : ''}. ${open}`);
+    } else if (e.kind === 'streak') {
+      ui.toast(`${e.n} foes without falling`, 'good');
+    } else if (e.kind === 'achievement') {
+      const a = ACHIEVEMENT_BY_ID[e.key];
+      ui.notify?.celebrate({ kind: 'quest', kicker: 'Feat earned', title: e.name ?? a?.name ?? 'Feat', sub: a?.text ?? '', sound: 'questDone' });
+      ui.log(`Feat earned: ${e.name ?? a?.name}. ${open}`);
+    }
+  });
+
+  return { keybinds, records, events, coach, shell, device, controlName, relabel };
+}

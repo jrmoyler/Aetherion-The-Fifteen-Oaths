@@ -5,7 +5,7 @@ import { createSim } from '../../../shared/sim/index.js';
 import { TICK_HZ } from '../../../shared/protocol.js';
 
 export const LOCAL_PLAYER_ID = 'c1';
-const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery', 'covenant', 'wilds', 'camp', 'saga']);
+import { MENU_MESSAGES } from './menuMessages.js';
 
 /** emit(batch: object[]) receives every server->client message for the local player. */
 export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit }) {
@@ -65,7 +65,7 @@ export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit 
       emit([{ t: '__paused', paused, time: sim.serverTime() }]);
       return;
     }
-    // Pausing must not let queued movement, casts or item use resolve. Managing what you carry is different:
+    // Pausing must not let queued movement or casts resolve. Managing what you carry is different:
     // the character window is what pauses the offline world, so loadout and gear changes made inside it have
     // to be answered while time stands still, or the window could never change anything.
     if (paused && MENU_MESSAGES.has(msg.t)) {

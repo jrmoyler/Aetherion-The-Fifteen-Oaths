@@ -5,7 +5,10 @@ import './touch.css';
 
 const fieldIcons = ['jump', 'dodge', 'target', 'interact', 'map', 'bag', 'quest', 'gear', 'chat'];
 const TENT = '<svg viewBox="0 0 24 24" fill="none" stroke="#f0dfb4" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 19.5 12 4.5l9 15H3Zm6 0 3-6.2 3 6.2M10.6 2.8 12 4.5l1.4-1.7"/></svg>';
+// motion: the mount call. A saddle outline; no sprite cell exists for it.
+const SADDLE = '<svg viewBox="0 0 24 24" fill="none" stroke="#f0dfb4" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9c2.5 1.6 5 2 8 2s5.5-.4 8-2c0 4-1.6 6.5-4 7.5H8C5.600 15.5 4 13 4 9Zm8 7.500v3M9.500 19.500h5M7 6.500c1.500-1.200 3-1.800 5-1.800s3.500.6 5 1.800"/></svg>';
 function fieldIcon(id) {
+  if (id === 'mount') return h('span', { class: 'ae-utility-icon', 'aria-hidden': 'true', html: SADDLE });
   return h('span', { class: 'ae-field-icon', 'aria-hidden': 'true',
     style: { backgroundPositionX: (100 * fieldIcons.indexOf(id) / (fieldIcons.length - 1)) + '%' } });
 }
@@ -22,6 +25,7 @@ const ACTIONS = [
   { id: 'dodge', label: 'Dodge' },
   { id: 'target', label: 'Target' },
   { id: 'interact', label: 'Interact' },
+  { id: 'mount', label: 'Mount' }, // motion
 ];
 
 // WebKit may invalidate a pointer during rotation, page restoration or
@@ -190,6 +194,8 @@ export function createTouch(ui) {
     cluster.append(button);
   }
   const firstUtility = cluster.firstElementChild;
+  // motion: the same button dismounts; it says which
+  ctx.bus?.on?.('player:mount', ({ on }) => { const b = cluster.querySelector('.ae-tbtn--mount'); if (!b) return; b.classList.toggle('is-on', !!on); b.setAttribute('aria-label', on ? 'Dismount' : 'Mount'); const c = b.querySelector('.ae-touch-label'); if (c) c.textContent = on ? 'Dismount' : 'Mount'; });
   function addShortcuts() {
     const middle = ctx.net?.mode === 'online' ? ['chat', 'chat', 'Chat'] : ['journal', 'quest', 'Journal'];
     const links = [['map', 'map', 'Map'], ['character', 'bag', 'Gear'], middle, ['settings', 'gear', 'Menu']];
