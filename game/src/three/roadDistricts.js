@@ -1,12 +1,13 @@
 import { Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DISTRICTS } from '../../../shared/districts.js';
 import { roadYaw } from '../../../shared/road-approaches.js';
 import { heightAt } from '../../../shared/terrain.js';
 import { roadFlights } from './roadFlights.js';
 
 const url = (import.meta.env?.BASE_URL ?? './') + 'districts/';
-const load = async site => (await new GLTFLoader().loadAsync(url+site.id+'.glb')).scene;
+const load = async site => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url+site.id+'.glb')).scene;
 
 // Slice foundations into half-metre cells at walking height. The collision
 // world measures positive rotation towards +Z, opposite to Three's Y axis.

@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { Scene, Box3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DISTRICTS } from '../../../shared/districts.js';
 import { OATHS, ROUTES } from '../../../shared/oaths.js';
 import { approachWeight, onApproach, roadYaw } from '../../../shared/road-approaches.js';
@@ -18,7 +19,7 @@ registerHooks({resolve(id,context,next) {
 const { CollisionWorld }=await import('../core/collision.js');
 const load=async site=>{
   const bytes=readFileSync(new URL('../../public/districts/'+site.id+'.glb',import.meta.url));
-  return (await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')).scene;
+  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')).scene;
 };
 const setup=()=>({
   scene:new Scene(), collision:new CollisionWorld(),
