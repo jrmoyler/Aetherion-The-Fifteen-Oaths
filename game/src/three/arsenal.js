@@ -94,7 +94,7 @@ function backPose(bounds, inset, entry, socket, actorRoot) {
   return { quaternion, position, scale };
 }
 
-async function loadForged(entry, lod, quality) {
+async function loadForged(id, entry, lod, quality) {
   const gltf = await loadModel(base() + (entry.lods[lod] ?? entry.lods[2] ?? entry.lods[1]).path);
   const model = gltf.scene.clone(true), own = [];
   model.traverse((node) => {
@@ -105,7 +105,45 @@ async function loadForged(entry, lod, quality) {
     const one = (m) => { const twin = cloneSurface(arsenalWeaponMaterial(m, quality)); own.push(twin); return twin; };
     node.material = Array.isArray(node.material) ? node.material.map(one) : one(node.material);
   });
+  if (SIDE_BARREL.has(id)) layBarrel(model);
   return { model, materials: own, tick: null, release: null };
+}
+
+/** Sleeves whose barrel was modelled square to the arm: it is laid along the sleeve, so it points where the fist does. */
+const SIDE_BARREL = new Set(['arsenal:integrated/wrist-emitter', 'arsenal:integrated/exo-arm']), laidGeometry = new WeakMap();
+function layBarrel(model) {
+  const muzzle = namedNode(model, 'vfx.muzzle'); if (!muzzle) return;
+  const y0 = muzzle.position.y, PROUD = .11, SEAT = .118;
+  const turn = (v) => v.set(v.x, y0 + v.z - .1, SEAT - (v.y - y0));
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    let laid = laidGeometry.get(node.geometry);
+    if (!laid) { laid = turnProud(node.geometry, PROUD, turn); laidGeometry.set(node.geometry, laid); }
+    node.geometry = laid;
+  });
+  for (const name of ['vfx.muzzle', 'edge.base', 'edge.tip']) {
+    const node = namedNode(model, name);
+    if (node && node.position.z > PROUD) { turn(node.position); node.updateMatrix(); }
+  }
+}
+/** A copy of `source` with every separate piece that reaches past z = `proud` moved by `turn` (+Z becomes +Y). */
+function turnProud(source, proud, turn) {
+  const g = source.clone(), at = g.attributes.position, n = at.count, root = Int32Array.from({ length: n }, (_, i) => i), welded = new Map();
+  const find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+  const join = (a, b) => { root[find(a)] = find(b); };
+  for (let i = 0; i < n; i++) { const key = [at.getX(i), at.getY(i), at.getZ(i)].map((x) => Math.round(x * 1e4)).join(); if (welded.has(key)) join(i, welded.get(key)); else welded.set(key, i); }
+  const count = g.index?.count ?? n, vertex = (i) => (g.index ? g.index.getX(i) : i);
+  for (let i = 0; i + 2 < count; i += 3) { join(vertex(i), vertex(i + 1)); join(vertex(i), vertex(i + 2)); }
+  const top = new Float32Array(n).fill(-Infinity);
+  for (let i = 0; i < n; i++) { const r = find(i); top[r] = Math.max(top[r], at.getZ(i)); }
+  const v = new Vector3();
+  for (let i = 0; i < n; i++) {
+    if (top[find(i)] <= proud) continue;
+    turn(v.fromBufferAttribute(at, i)); at.setXYZ(i, v.x, v.y, v.z);
+    for (const name of ['normal', 'tangent']) { const a = g.attributes[name]; if (a) { const y = a.getY(i), z = a.getZ(i); a.setY(i, z); a.setZ(i, -y); } }
+  }
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
 }
 async function loadBuilt(entry, lod, quality, rarity) {
   const { buildProceduralWeapon } = await import('./forge/index.js');
@@ -162,7 +200,7 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
   if (!entry) return null;
   const quality = body.materialQuality ?? 'high', tier = rarityIndex(rarity);
   let made;
-  try { made = entry.build ? await loadBuilt(entry, lod, quality, tier) : await loadForged(entry, lod, quality); }
+  try { made = entry.build ? await loadBuilt(entry, lod, quality, tier) : await loadForged(id, entry, lod, quality); }
   catch (error) { console.warn('[arsenal] Weapon unavailable', id, error); return null; }
   if (!(sockets['socket.back'] ?? sockets['socket.hand.R'])?.parent) { made.release?.(); for (const m of made.materials) m.dispose(); return null; } // body was replaced meanwhile
   const { model } = made;
@@ -206,8 +244,8 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
     const size = new Box3().setFromObject(model), centre = size.getCenter(new Vector3());
     holder.add(model); model.position.set(-centre.x, -size.min.y, -centre.z);
     const arm = sockets['upperarm.R'];
-    if (arm) mountUpright(holder, arm, actorRoot, new Euler(0, 0, 0), new Vector3(-.05, -.03, -.03));
-    else mountUpright(holder, back, actorRoot, new Euler(0, 0, 0), new Vector3(-.2, .1, 0));
+    if (arm) mountUpright(holder, arm, actorRoot, new Euler(0, 0, 0), new Vector3(-.015, -.005, -.05), .62);
+    else mountUpright(holder, back, actorRoot, new Euler(0, 0, 0), new Vector3(-.2, .1, 0), .62);
     holders.push(holder);
   } else if (mode === 'belt' && (sockets.hips ?? back)) {
     // A deployable is not held: it rides folded on the belt, at a third of the size it unfolds to.

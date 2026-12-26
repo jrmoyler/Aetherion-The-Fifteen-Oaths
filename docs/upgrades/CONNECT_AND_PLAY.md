@@ -472,7 +472,7 @@ The title grew by 2.9 KB (window slots, swap and event hunks); it is inside the 
 ### Not done, or not verified
 
 - Nothing here was seen in a running world: the inspector, the fixture window and the node tests are the evidence. Other players' gear, the swap and deploy feedback, class hit-stop, the weapon voices and trails from the carried edge are tested or read through, not watched or heard.
-- The shoulder mount sits above the shoulder beside the head; the wrist emitter and exo arm point their barrel across the body. Deployables on the belt were not viewed from behind. Code-built shields are held at the hand, more edge-on than the forged ones.
+- The wrist emitter and exo arm have their barrel laid along the sleeve at load (`layBarrel` in `three/arsenal.js`), and the shoulder mount is seated at 62% size. Deployables on the belt were not viewed from behind. Code-built shields are held at the hand, more edge-on than the forged ones.
 - The off hand of a two-handed weapon does not reach for the haft (no arm IK).
 - Selling one piece stays in the vendor's dialogue (the simulation sells through dialogue options); there is no sell button in the bag.
 - Codex cards are names only, without icons. The loot presentation itself is left to whoever listens to `arsenal:found`.
