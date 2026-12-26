@@ -55,7 +55,7 @@ export function createSettings(ui) {
     location.replace(url.toString());
   });
   const pct = (v) => `${Math.round(v * 100)}`;
-  const keys = [['Move', 'W A S D'], ['Sprint', 'Shift'], ['Jump', 'Space'], ['Dodge', 'C'], ['Abilities', '1 – 5, R'], ['Cycle target', 'Tab'], ['Interact', 'F / E'], ['World map', 'M'], ['Character', 'I / B'], ['Tasks', 'J'], ['Chat', 'Enter'], ['Menu / release cursor', 'Esc']];
+  const keys = [['Move', 'W A S D'], ['Sprint', 'Shift'], ['Jump', 'Space'], ['Glide', 'Space in the air'], ['Dodge', 'C'], ['Mount', 'T'], ['Abilities', '1 – 5, R'], ['Cycle target', 'Tab'], ['Interact', 'F / E'], ['World map', 'M'], ['Character', 'I / B'], ['Tasks', 'J'], ['Chat', 'Enter'], ['Menu / release cursor', 'Esc']];
 
   body.append(
     sec('01', 'Display',
