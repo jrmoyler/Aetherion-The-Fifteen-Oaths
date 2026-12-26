@@ -784,6 +784,25 @@ Move choice no longer runs down a fixed list: the signature comes when it is rea
 ### Not verified
 Tuning has been judged by scripted heroes only; no person has fought these. The bots never dodge-roll on purpose, so how often a good player lands a perfect dodge is not measured. A gamepad press was not tried in a browser; it goes through the same action as the keyboard.
 
+## people of the cities (what was built)
+
+Townsfolk and quest givers used to be dressed in code over old hero bodies, and read as heroes in costume. They are now 42 public-domain figures (CC0, sources and hashes in `tools/characters/folk/cast.json`), rigged by `tools/characters/folk/build.mjs`.
+
+- `game/src/three/townsfolk/cast.js` is the casting table: for each Oath, who gives quests, who walks the streets, and the dyes their cloth takes. Climate and trade decide it: furs in the ice city, fishers on the coast, aprons at the forge.
+- **Rule:** no person shares a body, face or costume with a playable hero. `integration.test.mjs` checks it for every city.
+- `<id>.glb` (about 19,000 triangles) is for quest givers and people close by; `<id>-far.glb` (6,400) is for the crowd. All 84 files are 42 MB.
+- `dye.js` tints cloth only, and leaves white cloth white. Guards' uniforms take most of the city colour.
+- The 30 old bodies (107 MB) and the code only they used were deleted.
+- Evidence: `evidence/connect-and-play/people/`.
+
+**Not verified:** frame cost of a full plaza on a real GPU; every city in the running game (four were seen: 05, 06, 09, 12).
+
+## bringing bosses, people and combat together
+
+- **Lens and giants:** a boss can be 11 m tall and the boom is shorter than that. `foreground.js` `bindGiant` opens a window to the hero through a boss, and clears whatever is within 4.5 m of the lens (`creatures/boss-cutaway.jpg`).
+- **Bytes:** the Spellbook rules table was built into both the page and the simulation worker. `game/reliefAsset.js` now publishes it once as `casts-<hash>.js`, as it already did for terrain. That freed about 360 KB. `release-size.mjs` fails if a second copy returns, or if the offline install misses it.
+- **Seen in the built game:** Geode Titan and Furnace Wyrm Vahl from arrival to death, and Seraph on arrival, with hero level, health and position set by hand, in software rendering at a few frames a second. The finisher prompt, style rank, boss record and phase change all appeared.
+
 ## ultimates (what was built)
 
 Thirty Oath Ultimates, one per Oath and discipline, as a charged action beside the hotbar (not a hotbar slot, not in saves' loadouts). Meter 0 to 100; unlocked at level 8 or after one rift clear. Key U or the ring button on the HUD. Skipped by instruction: the co-op Oath Convergence.
