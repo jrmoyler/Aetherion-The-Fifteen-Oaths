@@ -79,7 +79,8 @@ export class Actor {
     if (name !== 'cast_channel' && (opts.ability || /^attack(_\d)?$/.test(name))) {
       const ab = opts.ability ?? { kind: 'basic', shape: 'melee' };
       const melee = ab.kind === 'basic' && (ab.shape === 'melee' || this.kind === 'mob');
-      const comboStep = melee && an.nextCombo ? an.nextCombo(now) : +(name.match(/_(\d)$/)?.[1] ?? 1);
+      const comboStep = melee && an.nextCombo ? an.nextCombo(now, ab.clips?.length) : +(name.match(/_(\d)$/)?.[1] ?? 1);
+      this.strikeLast = melee && ab.clips?.length >= 3 && comboStep === ab.clips.length;
       clip = selectMove(ab, { cls: this.cls, ultimate: !!opts.ultimate, has, comboStep }).clip;
       // Remote sorcerer casts arrive as release requests: keep an explicit cast_aoe / cast_release choice when the
       // ability itself is unknown.

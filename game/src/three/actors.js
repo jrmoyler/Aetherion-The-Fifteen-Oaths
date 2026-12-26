@@ -15,6 +15,7 @@ import { BodyFactory } from './models.js';
 import { AssetLibrary } from './models.js';
 import { OrbitCamera } from './camera.js';
 import { PlayerController, TUNING } from '../actors/controller.js';
+import { strikeTier } from '../combat/juice-logic.js';
 import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
@@ -460,7 +461,8 @@ function createActors(ctx) {
         if (a.alive && (e.amount ?? 0) > 0 && !e.dot) {
           a.playAnim('hit');
           const src = api.get(e.src), share = (e.amount ?? 0) / Math.max(1, a.mhp ?? 100);
-          const k = Math.min(1, 0.25 + share * 2.2 + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
+          const own = src === player && src?.strikeContact > 0 && String(e.ability ?? '').startsWith('basic/') ? strikeTier(src.lastMove, src.strikeLast).react : 0;
+          const k = Math.min(1, 0.25 + share * 2.2 + own + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
           startReaction(a, k, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
           boneFlinch(a, src, k);
         }

@@ -385,7 +385,7 @@ export async function init(ctx) {
     const weaponFeel = selfSrc && !e.dot && String(e.ability ?? '').startsWith('basic/') ? state.hotbar[0]?.feel ?? null : null;
     try { feel = juice?.onHit(e, dst, weaponFeel) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
     if (amount <= 0 && !e.absorbed) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: 'Miss', kind: 'miss', element, taken: selfDst });
-    else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo });
+    else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo, weight: feel.tier?.number ?? 1 });
     if (e.block) bus.emit('combat:floater', { x: hx, y: hy + 0.5, z: hz, text: 'Blocked', kind: 'status', element, taken: selfDst }); // arsenal-client
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });
     if (e.counter && selfSrc) bus.emit('combat:floater', { x: hx, y: hy + 0.95, z: hz, text: 'Counterstrike', kind: 'crit', own: true });
@@ -403,7 +403,7 @@ export async function init(ctx) {
     const last = lastImpactAt.get(e.dst) ?? -1e9;
     if (element && (amount > 0 || e.absorbed) && now - last > (e.dot ? 900 : 140)) {
       lastImpactAt.set(e.dst, now);
-      ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.catalyst || e.mutation ? .63 : e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : castShown ? 0.35 : 0.65, { shake: false });
+      ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.catalyst || e.mutation ? .63 : e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : feel.tier?.vfx ?? (castShown ? 0.35 : 0.65), { shake: false });
     }
     // Camera shake / kick and hit-stop are scaled by damage in juice.js (camera:shake, camera:kick).
     if (!juice && selfDst && amount > 0) bus.emit('camera:shake', { strength: Math.min(0.6, 0.12 + amount / Math.max(1, p?.mhp ?? state.you?.mhp ?? 150) * 1.6), duration: 0.25 });

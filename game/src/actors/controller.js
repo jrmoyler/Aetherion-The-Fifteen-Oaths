@@ -327,7 +327,7 @@ export class PlayerController {
       this.dodgeDir.x = dx; this.dodgeDir.z = dz;
       this.yaw = Math.atan2(dx, dz);
       a.body?.animator.setState('dodge');
-      ctx.bus?.emit('player:dodge', { x: pos.x, y: pos.y, z: pos.z });
+      ctx.bus?.emit('player:dodge', { x: pos.x, y: pos.y, z: pos.z, air: !this.grounded });
     }
 
     // ---- horizontal velocity
@@ -438,7 +438,7 @@ export class PlayerController {
         this.dodgeT = -1; this.step_.t = 0;
         this.vel.y = riding ? MOUNT.jumpVel : T.jumpVel; this.grounded = false; this.lastGrounded = -1; this.jumpReq = -1; this.glideLock = false;
         a.body?.animator.setState('jump');
-        ctx.bus?.emit('player:jump', {});
+        ctx.bus?.emit('player:jump', { x: nx, y: pos.y, z: nz });
       }
       else if (!this.grounded && !riding && alive && !this.frozen && !held && !knocked && this.dodgeT < 0 && !canJump
         && this.clearance >= GLIDE.minOpen && this.loft >= GLIDE.loftMin

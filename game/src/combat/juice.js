@@ -8,7 +8,7 @@
 //   juice:kill  { id, x, y, z, element, boss }  a creature/player the local player (or pet) killed.
 //   juice:combo { count }  streak changed; count 0 = streak dropped.
 //   juice:hitstop { ms }   a presentation freeze started.
-import { ComboTracker, cameraFor, elementColor, hitSeverity, hitStopMs } from './juice-logic.js';
+import { ComboTracker, cameraFor, elementColor, hitSeverity, hitStopMs, strikeTier } from './juice-logic.js';
 import { createJuiceOverlay } from './juice-overlay.js';
 import { createJuiceBursts } from '../three/juice-death.js';
 import { prefs } from '../ui/prefs.js';
@@ -56,15 +56,17 @@ export function createJuice(ctx, { isSelf, actorOf, elementOfActor }) {
     if (selfSrc && !selfDst && !dot) { count = combo.hit(showClock); bus.emit('juice:combo', { count }); overlay?.combo(count); }
     const severity = hitSeverity({ dmg: amount, mhp, crit });
     const src = actorOf(e.src);
+    // A basic strike weighs what its place in the chain says (light, heavy, finisher).
+    const tier = isSelf(e.src) && !dot && String(e.ability ?? '').startsWith('basic/') && src?.strikeContact > 0 ? strikeTier(src.lastMove, src.strikeLast) : null;
     let dir = null;
     if (src && dst) { const dx = dst.position.x - src.position.x, dz = dst.position.z - src.position.z, d = Math.hypot(dx, dz); if (d > 0.01) dir = { x: dx / d, z: dz / d }; }
-    camera(cameraFor({ dmg: amount, mhp, crit, taken: selfDst, dot, feel }), dir);
-    const stop = hitStopMs({ dmg: amount, mhp, crit, dot, feel });
+    camera(cameraFor({ dmg: amount, mhp, crit, taken: selfDst, dot, feel, tier }), dir);
+    const stop = hitStopMs({ dmg: amount, mhp, crit, dot, feel, tier });
     if (stop) freeze([e.src, e.dst], stop);
     if (selfDst) overlay?.damage(amount / mhp, crit);
-    if (dst && !selfDst && crit && !dot) bursts?.burst(dst.position.x, dst.position.y + (dst.headY ?? 1.6) * 0.6, dst.position.z, elementColor(e.element, '#ffe6c0'), 14, 'hit', dir);
-    bus.emit('juice:hit', { dmg: amount, crit, targetIsPlayer: selfDst, element: e.element ?? null, src: e.src ?? null, dst: e.dst, dot, severity: +severity.toFixed(3), kill: false, combo: count, weapon: feel?.sfx ?? null, block: !!e.block });
-    return { combo: count };
+    if (dst && !selfDst && !dot && (crit || tier)) bursts?.burst(dst.position.x, dst.position.y + (dst.headY ?? 1.6) * 0.6, dst.position.z, elementColor(e.element, '#ffe6c0'), Math.max(crit ? 14 : 0, tier?.sparks ?? 0), 'hit', dir);
+    bus.emit('juice:hit', { dmg: amount, crit, targetIsPlayer: selfDst, element: e.element ?? null, src: e.src ?? null, dst: e.dst, dot, severity: +severity.toFixed(3), kill: false, combo: count, weapon: feel?.sfx ?? null, block: !!e.block, tier: tier?.id ?? null });
+    return { combo: count, tier };
   }
 
   /** Called by combat for every `death` event. */

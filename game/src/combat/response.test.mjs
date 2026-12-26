@@ -135,3 +135,13 @@ test('no own strike takes longer than a third of a second to land, and what happ
   assert.ok(!g.hold({ type: 'hit', src: 'foe', dst: 'me' }, 70)); assert.ok(!g.hold({ type: 'cast', src: 'foe' }, 70));
   g.release(199, e => out.push(e.type)); assert.deepEqual(out, []); g.release(200, e => out.push(e.type)); assert.deepEqual(out, ['hit', 'loot']); assert.ok(!g.awaits('x'));
 });
+
+test('a chain grows: each tier stops, kicks, sparks and numbers more than the one before', async () => {
+  const { cameraFor, hitStopMs, strikeTier, STRIKE_TIERS, floaterStyle } = await import('./juice-logic.js');
+  const feel = { hitStop: .05, shake: .25 }, tiers = ['attack_1', 'attack_3', 'attack_4'].map(c => strikeTier(c));
+  assert.deepEqual(tiers.map(t => t.id), ['light', 'heavy', 'finisher']); assert.equal(strikeTier('attack_3', true), STRIKE_TIERS.finisher);
+  const row = t => [hitStopMs({ dmg: 20, mhp: 200, feel, tier: t }), cameraFor({ dmg: 20, mhp: 200, feel, tier: t }).kick, cameraFor({ dmg: 20, mhp: 200, feel, tier: t }).shake, t.sparks, floaterStyle({ amount: 20, mhp: 200, own: true, weight: t.number }).scale];
+  const rows = tiers.map(row);
+  for (let i = 0; i < 5; i++) assert.ok(rows[0][i] < rows[1][i] && rows[1][i] < rows[2][i], `channel ${i}: ${rows.map(r => r[i])}`);
+  assert.deepEqual(rows.map(r => r[0]), [50, 68, 88]); assert.ok(rows[2][0] <= 90, 'a finisher never outlasts a kill');
+});
