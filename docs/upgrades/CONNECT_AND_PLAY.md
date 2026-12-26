@@ -248,3 +248,91 @@ Dialog option ids (all at most 32 characters):
 - The deployable helper uses the pet brain: it walks to the target and strikes in melee between shots. A stationary turret would need a change in `shared/sim/mobs.js`, which is not this stream's file.
 - Thrust attacks skip targets more than 2.5 m above the attacker (`MELEE_RISE` in `armory.js`); the other melee forms use whatever the shared melee code does, which creature-sim owns.
 - Balance was checked on one target. Wide classes (`great`, `flexible`) hit up to four at once and narrow ones (`short_blades`, `martial`) only one; that is the intended trade, not measured against packs.
+
+## connect
+
+Stream: connect. Branch `worktree-agent-ac3e1d12c28ab71f9`. Everything below marked **seen** was watched in headless Chromium with software rendering (`game/qa/connect-flows.browser.mjs`, stills in `docs/upgrades/evidence/connect-and-play/connect/`); **tested** means a unit test covers it and no browser did; **read** means checked by reading the code only.
+
+### The ten disconnects
+
+| # | Fix | Verified |
+|---|---|---|
+| 1 | One allowlist, `game/src/net/menuMessages.js`, used by both `net/index.js` and `net/simHost.js`; it now holds `use` and `records`. `net.send()` returns false and emits `net:refused {t, why}` for anything a paused or offline world drops, and the connect chunk turns that into a toast, so no menu button fails in silence. Belt, Mastery and the death screen also check the result themselves. | **seen**: a draught drunk from the Character window with the world paused, 3 to 2 (`01-potion-from-character-window.jpg`). **tested**: every `t:` a pausing window sends is on the list; `use` answers with no simulation step. |
+| 2 | Mastery is a managed window (`ui.registerWindow('mastery', …)`): it pauses, frees the pointer, closes on Esc/B, has a title bar the pad's focus code understands, is listed in the Menu and in the key list (`K`). The Menu's first window button is where a controller's focus starts (`data-nav-default`), because "Return to world" sits to the right and a press of down from it passed under the whole list. | **seen**: Start, steer to Oath Mastery, A opens it, B closes it; the world is paused and the pointer free (`02a-menu-hub-on-a-pad.jpg`, `02-mastery-on-a-pad.jpg`). |
+| 3 | Pad: `LT+X` draught, `LT+Y` ether, `LT+B` field guide. Data-table hunks in motion's `core/input.js` only (listed under *Hunks in other streams' files*). | **tested**: the table holds them and no two pad actions share a button. LT+X pressed on the scripted pad did not drink a draught within 30 s: see *Unverified*. |
+| 4 | `shared/sim/events.js` gives every event an id, an end time and a place (a Herald also its entity id). `ui/connect/eventData.js` turns the list into markers; `ui/worldmap.js` and `ui/minimap.js` draw them (ring and shape per kind, edge-pinned on the minimap, tooltip with time left); `ui/connect/events.js` shows a call to action with distance and compass bearing for the nearest fight within 1.5 km, and clicking it opens the map on the spot. | **seen** with events fed to the client as the server sends them (`04a-event-call-to-action.jpg`, `04-event-marker-on-the-map.jpg`). **tested**: what the simulation announces is what the client places, for players present and late joiners. A real event arriving by itself in the browser: see *Unverified*. |
+| 5 | A coach (`ui/connect/coachLogic.js`, `coach.js`) replaces the guide that never showed in Story. Twelve lessons, each offered only when it would help and the player has not done it: strike, techniques 2-5 (names the ones not yet cast), dodge when a blow is coming, draught when hurt, ether when dry, ultimate when charged, sprint, glide and mount (only where the control exists), map, Mastery, Records. One line above the hotbar, never blocks, "Got it" dismisses, a done lesson never returns, a dismissed one returns at most three times. Settings > Play turns tips off or starts them again. | **seen**: the sprint tip in Story, gone once the player sprinted and stored as learned (`05-coach-prompt-in-story.jpg`). **tested**: order and conditions of every lesson, persistence, bad storage. The combat lessons were not watched in a browser. |
+| 6 | The touch Menu button opens Settings, which now starts with a list of every window (Journal, World map, Character, Oath Mastery, Records, Covenant, Craft, Camp, World). No edit to `ui/touch.js`. | **read** (same hub as on the pad, which was seen). Not run on a touch device or emulation. |
+| 7 | The title asks the server once (`peekWorld`, cached). With none, Host and Join are replaced by a short explanation, how to host (`npm --prefix server start`) and "Look again"; Begin Story stays the gold button. | **seen** (`07-title-no-server.jpg`). With a server running: **read**. |
+| 8 | Settings > Controls lists every action from `BINDINGS`, two keys each, grouped. Click a key, press the new one. A key in use is refused with the name of the action that holds it and a button to take it; Esc, F-keys and the Menu action cannot be bound. Only differences from the defaults are stored (`aetherion.keyBindings.v1`); "Reset keys" restores them. Hotbar, belt, command dock, tips and key hints all print the current key. | **seen**: conflict message, Q to V, the belt printing V, the stored override (`08a-rebinding-conflict.jpg`, `08-rebinding.jpg`). **tested**: conflicts, reserved keys, persistence, reset, junk in storage, a new default colliding with an old choice. |
+| 9 | `ui/wake.js` mirrors the simulation's respawn rule. The death screen says where you wake and how far it is, and the button is named for it ("Return to the Daybreak shrine", "Wake at your camp"). | **seen** (`09-death-says-where-you-wake.jpg`, death event fed to the client). **tested**: shrine, home shrine, nearer camp, duel. |
+| 10 | Removed `ui/character-preview.js`, `three/vegetation.js`, `three/swell.js` after a search found no import of any (the "swell" test in `three/ground/ground.test.mjs` tests `ground/water.js`, and still passes). | **tested**: build and all suites pass. |
+
+Tab hidden (asked under settings): `core/displayGuard.js` already pauses the world and resets the frame clock on return, and `audio/index.js` suspends on `visibilitychange`. **Read** only; no change made.
+
+### New screens and how to open them
+
+| Screen | Keyboard | Controller | Touch |
+|---|---|---|---|
+| Menu (list of all windows, then Settings) | `Esc` | Start | Menu button |
+| Oath Mastery | `K`, or the Mastery badge | Menu > Oath Mastery | Mastery badge, or Menu |
+| Records | `P` | Menu > Records | Menu > Records |
+| Controls (rebinding) | Menu > Controls | Menu > Controls (pad buttons are rebound in motion's own list below it) | not shown |
+| Play and Accessibility settings | Menu | Menu | Menu |
+| Frame-time overlay | `F3`, `?dev=1`, or Settings > Accessibility | Settings | Settings |
+
+All of them live in the lazy chunk `ui/connect/` (35 KB) loaded after the title, except the Menu list and the Mastery window, which are small edits to existing eager files.
+
+### Records, feats and difficulty
+
+`shared/sim/records.js` (a plug-in in `shared/sim/systems.js`), kept per player in the save under `records`; an old save loads with an empty record.
+
+- Best time per rift tier and per boss (timed from the first blow; a boss that recovers to full restarts the clock), each with a count and an "untouched" flag. Heralds are keyed `herald:<oath>`.
+- Streaks, current and best: foes without falling, rifts sealed in a row, bosses in a row.
+- Nineteen feats: Mender, Before the Echo (rift under 75 s), Untouched Thread, Deep Weave (tier 4+), Five in the Loom, Lairbreaker, Not a Scratch, Road Warden (a Herald), Five Banners, The Hard Way (a boss on Veteran), Unbroken (25 foes), Hair's Breadth (ten perfect dodges), Catalyst, Full Spectrum (12 reactions), Master of Arms (15 weapon classes), Reedwing (glide), In the Saddle (ride), Wayfarer (5 shrines), Fifteen Oaths.
+- Events: the agreed record event is a GameEvent like the others, so it is `{type:'record', kind:'rift'|'boss'|'streak'|'achievement', key, ms, prev, best, noHit, name, n}` inside `{t:'ev'}` (the note above wrote `ev:'record'`). `riftClear` also carries `record:{ms, prev, best, noHit, streak}`. `{t:'records', op:'board'}` returns this world's standings. All documented in the header of `shared/protocol.js`.
+- Client: the Records window (bests, streaks, feats with progress, standings of the world, a one-line summary with a Copy button); the rift result card shows the time, "New best" with the margin, and "Untouched"; the rift tracker shows the running clock against your best for the tier; a new best or feat gets a banner.
+- Difficulty: Story (you deal x1.25, take x0.6), Standard, Veteran (deal x0.9, take x1.4), per player, so friends in one world can differ; refused in combat. `difficultyOf(player)` and `difficultyMul(credit, dst)` are exported.
+
+### Settings added
+
+Play: difficulty, hold or toggle sprint, tips on/off and "show tips again". Accessibility: colour-blind safe palette (rarity colours stepped in lightness as well as hue; `--rar-*`, `--telegraph`, `--ally`, `--foe` CSS variables), text size (100/115/130 %), how long toasts stay, flash strength, frame-time overlay. Camera shake already had a slider. All persisted through `ui/prefs.js`. **Seen** only as part of the Settings window; palette, text size and toggle sprint were not each exercised in the browser.
+
+Shell: the loading screen says so after 20 s without progress and offers "Reload with low graphics"; UI modules that fail to start are collected in `ui.failed`, logged, and announced on entering the world; a context-restored toast; a first-run hint per device (**seen**, `00-first-run-device-hint.jpg`). The existing fatal-error card in `main.js` already had a reload button and was left alone.
+
+### Hooks the integrator must wire
+
+1. **Difficulty in the damage formula.** Today `records.js` corrects each `hit` event after the fact (it adjusts hp and the reported amount), which needs no edit to `combat.js` but rounds twice and cannot stop a blow that the unscaled number made lethal. Preferred: in `shared/sim/combat.js` `damage()`, multiply by `difficultyMul(credit, dst)` from `shared/sim/records.js` where the other multipliers are applied, and set `S.difficultyInline = true` in sim construction so the correction switches off. Call sites that should respect it: `combat.js` damage(), mob strike damage in `mobs.js`, damage-over-time ticks in `status` handling, and hazards if creature-sim adds any.
+2. **Telegraph colour.** `game/src/combat/strike-warning.js` hard-codes `0xff5a1a`. Read `ctx.palette?.telegraph` / `telegraphEdge` (numbers) and repaint on bus `palette:changed`.
+3. **Flash strength.** `ctx.flashScale` (0..1) is published and only scales the DOM vignette. Full-screen flashes in `three/fx-layer.js` and post effects should multiply by it.
+4. **Pad button names.** `ui/gamepad.js` `ACTION_LABEL` has no entry for `potion`, `ether`, `guide`, so the pad list shows the raw action names. Suggested: "Restorative Draught", "Focus Ether", "Face the objective".
+5. **Ignored send results.** `ui/charpanel.js:95` and `ui/loadout.js:105` do not look at what `net.send` returns. The generic `net:refused` toast covers them; a message next to the button would be better.
+6. **New motion verbs in the coach.** Lessons for glide and mount key off `mv === 'glide' | 'ride'` on the player and the actions `glide` / `mount` in `BINDINGS`. If motion names them differently, change `LESSONS` in `ui/connect/coachLogic.js` and `ACTION_LABELS` in `ui/connect/keybinds.js` (a test fails when an action in `BINDINGS` has no label or group).
+7. **Boss bar.** creature-client could show the personal best for the boss in view from `you.records.bosses[key].ms` (`bossKey` is exported from `records.js`).
+
+### Hunks in other streams' files (all under a `// connect` comment)
+
+- `core/input.js` (motion): `BINDINGS` gained `mastery: ['KeyK']`, `records: ['KeyP']`; `PAD_DEFAULTS` gained `potion: 'LT+X'`, `ether: 'LT+Y'`, `guide: 'LT+B'`; `PAD_REBINDABLE` gained those three. After the arsenal-sim merge: `swap: ['KeyT']`, pad `swap: 'LT+A'`, also rebindable; `ui/connect/index.js` sends `{t:'swap'}` on that action when no window is open, and `swap` is on the paused-menu allowlist. Touch has no swap button: `ui/touch.js` is motion's. Keyboard overrides are applied by mutating the arrays of `BINDINGS` in place, so `input.js` needs no knowledge of them.
+- `ui/index.js`: `ui.registerWindow`, `ui.topWindow`, `ui.hasWindow`, `ui.failed`; window keys read from `BINDINGS` instead of hard-coded letters; `mastery` and `records` actions; `ui.keyCapture` guard; the lazy import of `ui/connect/`.
+- `net/index.js`: the shared allowlist and `net:refused`. `server/lib/validate.js`: the `records` message. `shared/protocol.js`: header documentation only. `shared/sim/rifts.js`, `events.js`, `systems.js`: record on clear, event places, the plug-in entry.
+- `game/test/story-network.test.mjs`, `world-network.test.mjs`: one more path in their import maps (`./menuMessages.js`).
+
+### Size
+
+`test:release` on this branch after merging arsenal-sim: `largest 2,440,977 · title 3,192,682 · titleGzip 1,190,376 · all 24,569,236`. Before the merge, this stream alone measured title 3,179,998 against a baseline of 3,171,840: **the title grew by 8,158 B raw (3,155 B gzip)**, from the eager hunks listed above (Menu list, Mastery window, map markers, title notice, death line, loading notice). The screens themselves are in the lazy chunk `ui/connect/` (about 35 KB) and a 10 KB records table chunk. Headroom now: 7.3 KB raw and 9.6 KB gzip on the title, 30.8 KB on all. The other streams will not fit without the integrator moving something out of the title or the budget being discussed.
+
+### Tests
+
+`game/src/ui/connect/connect.test.mjs` (12), `game/src/ui/wake.test.mjs` (1), `server/test/records.test.js` (9). After the merge: client UI and game tests 130 of 130, `npm --prefix server test` 278 of 278, `npm test` 304 of 304, build and `test:release` pass. `game/qa/connect-flows.browser.mjs` walks fifteen flows with no page error (it needs a build, and `PLAYWRIGHT_CHROMIUM_EXECUTABLE` where Playwright's own browser is absent).
+
+### Unverified
+
+- **LT+X on a pad.** The scripted pad held LT and pressed X and no draught was drunk within 30 s. Cause not found: it may be the draught's cooldown (one had just been drunk and the world had been paused since), the way the script presses an analog trigger, or a fault in the chord. The same chord mechanism drives the existing `LT+UP` covenant binding. Needs a real controller.
+- **A world event arriving by itself.** In the browser the two events were fed to the client in the shape the simulation sends (a test proves the shapes match). No event started by the offline world itself was seen during the six-minute walk.
+- **The first hour, end to end.** Not traced in a browser. Seen: title, spawn, moving, Character, Menu, Mastery, map, Records, Settings, death screen. Not seen: character creation by hand (the walk uses URL parameters), the first fight, the quest chain, a rift from start to result card (so the pace line and "New best" flourish are untested in a browser), crafting, camp, covenant, saga.
+- **Combat lessons of the coach** (strike, techniques, dodge, draught, ether, ultimate) and the glide and mount lessons: unit-tested only.
+- **Touch.** Nothing here was run on a touch device or in touch emulation.
+- **Host/Join with a server running, and records over a real socket.** Records were tested in the simulation and through the offline host, not across `server/`'s WebSocket with two clients.
+- **Difficulty feel.** The multipliers are applied and tested for arithmetic; nobody played on Story or Veteran.
+- **Palette, text size, toast time, toggle sprint, flash, frame overlay, loading stall notice, context-restore toast.** Written and reachable in Settings; none exercised one by one in a browser.
+- **Mastery on a pad** opens with the focus on the close button, so the first press of A closes it; down moves to the perks. Small, in `ui/gamepad.js`'s default-focus rule (motion's file).

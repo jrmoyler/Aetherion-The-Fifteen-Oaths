@@ -54,6 +54,11 @@ try {
   await page.waitForSelector('.cn-records', { state: 'attached', timeout: 60000 });
   const C = () => window.__aetherion;
   const tap = async (i, hold = 1500) => { await page.evaluate((b) => window.__press(b, true), i); await page.waitForTimeout(hold); await page.evaluate((b) => window.__press(b, false), i); await page.waitForTimeout(hold); };
+  // One press of a direction: a held direction repeats after 0.38 s, and a software-rendered frame is longer than that,
+  // so the button is let go the moment the focus has moved.
+  const step = async (i) => { await page.evaluate((b) => { window.__focus0 = document.querySelector('.ae-pad-focus'); window.__press(b, true); }, i);
+    await page.waitForFunction(() => document.querySelector('.ae-pad-focus') !== window.__focus0, null, { timeout: 8000, polling: 50 }).catch(() => {});
+    await page.evaluate((b) => window.__press(b, false), i); await page.waitForTimeout(1300); };
   const SEL = { settings: '.ae-settings', mastery: '.rf-panel', records: '.cn-records', map: 'canvas[aria-label="Map of the continent"]' };
   const top = async () => { for (const [id, sel] of Object.entries(SEL).reverse()) if (await page.locator(sel).first().isVisible()) return id; return (await page.locator('.ae-window:not([hidden])').count()) ? 'other' : null; };
 
@@ -93,7 +98,7 @@ try {
       const a = f.getBoundingClientRect(), b = t.getBoundingClientRect(), dx = (b.left + b.right - a.left - a.right) / 2, dy = (b.top + b.bottom - a.top - a.bottom) / 2;
       return Math.abs(dy) > 10 ? (dy < 0 ? 'up' : 'down') : (dx < 0 ? 'left' : 'right'); });
     assert.ok(d, 'the Menu lists Oath Mastery');
-    if (d === 'there') found = true; else { trail.push(`${await page.evaluate(() => document.querySelector('.ae-pad-focus')?.textContent?.trim().slice(0, 18) ?? '-')}>${d}`); await tap({ up: 12, down: 13, left: 14, right: 15 }[d], 1300); }
+    if (d === 'there') found = true; else { trail.push(`${await page.evaluate(() => document.querySelector('.ae-pad-focus')?.textContent?.trim().slice(0, 18) ?? '-')}>${d}`); await step({ up: 12, down: 13, left: 14, right: 15 }[d]); }
   }
   assert.ok(found, `the pad focus reaches Oath Mastery (hub hidden: ${await page.evaluate(() => document.querySelector('.ae-menu-hub').hidden)}; trail: ${trail.join(' ')})`);
   await shot(page, '02a-menu-hub-on-a-pad');
