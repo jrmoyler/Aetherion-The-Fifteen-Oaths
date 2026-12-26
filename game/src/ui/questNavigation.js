@@ -1,8 +1,21 @@
+// A personal map pin should survive incoming quest lists, but never become a saved
+// quest, change a count or leak between two characters or simulations.
+const roadPins = new WeakMap();
+export function trackDistrict(quests, site) {
+  if (!site) return roadPins.delete(quests);
+  roadPins.set(quests, {
+    id: 'road:' + site.n, district: site.n, chapter: 'All Roads · ' + site.id,
+    objective: site.name, title: site.title, text: site.place, kind: 'interact',
+    waypoint: { x: site.x, z: site.z, label: site.name },
+  });
+}
+
 /**
  * The one objective the marker leads to. A tale of the saga (`saga`, see openworldView.sagaObjective) leads when the player
  * chose to follow it, or when the campaign has no thread of its own.
  */
 export function trackedObjective(quests) {
+  if (roadPins.has(quests)) return roadPins.get(quests);
   let fallback = null, chapter = null, tale = null;
   for (const quest of quests instanceof Map ? quests.values() : quests || []) {
     if (quest.done || !Number.isFinite(quest.waypoint?.x) || !Number.isFinite(quest.waypoint?.z)) continue;

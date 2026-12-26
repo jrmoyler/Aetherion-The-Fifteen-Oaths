@@ -156,3 +156,30 @@ function district(S, p, { op, n, quote }) {
 }
 
 export const messages = { district };
+
+// The chroniclers are an independent entry point to the atlas. They report changes on
+// either side of a border, so returning to the other sanctuary carries the same history.
+export function options(S, p, npc) {
+  return p.districts && npc.role === 'chronicler' ? [{ id: 'road-news', label: 'Any news from the roads?' }] : [];
+}
+
+export function choose(S, p, npc, option) {
+  if (!p.alive || !p.districts || option !== 'road-news' || npc.role !== 'chronicler') return null;
+  const state = p.districts;
+  if (state.cargo) {
+    const source = districtStatus(state, state.cargo), dest = DISTRICTS[source.next - 1];
+    const buyer = districtStatus(state, source.next);
+    return 'I recognise those ' + source.goods + '. Find ' + buyer.contact + ' at ' + dest.name +
+      '. The offer this watch is ' + buyer.payout + ' gold. You can mark the way in All Roads.';
+  }
+  const region = Number(npc.oath.split('-')[1]);
+  const roads = DISTRICTS.filter((d) => d.ids.includes(region));
+  if (!roads.length) return null;
+  const known = roads.filter((d) => state.visits[d.n]?.choice);
+  const d = known.length ? known[state.watch % known.length] : roads[state.watch % roads.length];
+  const s = districtStatus(state, d.n);
+  if (!s.choice) return 'Look for ' + s.contact + ' at ' + d.name + '. The All Roads journal has the route. Ask for “' + d.title + '”.';
+  if (!s.returned) return s.contact + ' has sent word from ' + d.name + '. They remember your decision. Call on them next time you pass.';
+  return 'News from ' + s.contact + ' at ' + d.name + '. ' + s.outcome +
+    (s.member ? ' The traders here will honour your seal.' : '');
+}

@@ -16,9 +16,10 @@ export function createOpenWorldUI(ui) {
   let follow = read(FOLLOW_KEY) === '1', last = null, sagaLast = null;
   const api = ui.openworld = {
     screens,
-    get following() { return follow || ![...gs.quests.values()].some((q) => q.chapter && !q.saga && !q.done); },
+    get following() { return !gs.districtTarget && (follow || ![...gs.quests.values()].some((q) => q.chapter && !q.saga && !q.done)); },
     /** Lead with the saga, or hand the marker back to the campaign. */
     follow(on, id = null) {
+      ui.roads?.clearPin();
       follow = on; write(FOLLOW_KEY, on ? '1' : '0');
       if (id && gs.you?.saga) gs.you.saga = { ...gs.you.saga, tracked: id }; // the realm confirms with its next word
       sync(); ui.emit('quests');

@@ -42,7 +42,7 @@ const stops = [
   ['Tess', 'shore lanterns', 7, 1, 'Keep an anonymous tally', 'Mark the cliff path with lights', 'A point of light stands for every passenger.', 'The lamplighter has left a safe way home.'],
   ['Edda', 'stitched coats', 32, 1, 'Keep the attic hidden', 'Open a rooftop post office', 'The tailor has stitched a shortcut into the hem.', 'Couriers meet at the inverted rail.'],
   ['Fenn', 'station tea', 30, 0, 'Give the conductor a break', 'Carry the cup back to the seller', 'The clock advances a minute at last.', 'The tea seller sets a second cup on the table.'],
-  ['Ysra', 'velvet ribbon', 8, 3, 'Let the fawn keep the bell', 'Return the bell to the herd', 'A wooden fawn joins the stag in a duet.', 'A visiting herd opens the performance.'],
+  ['Ysra', 'velvet ribbon', 1, 3, 'Let the fawn keep the bell', 'Return the bell to the herd', 'A wooden fawn joins the stag in a duet.', 'A visiting herd opens the performance.'],
   ['Mara', 'felt shelters', 8, 2, 'Mark the family’s winter trail', 'Publish the shelter map', 'The youngest ox wears an empty frame.', 'Travellers are sharing the winter roundhouses.'],
   ['Pell', 'folded petals', 22, 0, 'Deliver the private letters', 'Read aloud with permission', 'The letters have reached their writers.', 'Four new scenes are in rehearsal.'],
 ];
@@ -115,7 +115,8 @@ export function districtStatus(state, n) {
   if (choice && trails(state).some((t) => t.steps[t.progress] === n)) {
     actions.push({ op: 'trace', label: 'Follow the trail clue' });
   }
-  if (returned) lines.push(choice === 'keep' ? local : wider);
+  const outcome = returned ? (choice === 'keep' ? local : wider) : null;
+  if (outcome) lines.push(outcome);
   if (choice && !member && favor >= 3) actions.push({ op: 'join', label: 'Join ' + society });
   if (member) lines.push('Circle member · reduced prices on every linked road.');
   else if (choice) lines.push('Earn 3 favour for an invitation. Return visits and deliveries count.');
@@ -123,5 +124,5 @@ export function districtStatus(state, n) {
   if (cargo) lines.push('Carrying ' + stops[cargo - 1][1] + ' to ' + DISTRICTS[nextMarket(cargo) - 1].name + '.');
   else if (seen && stock > 0) actions.push({ op: 'buy', label: 'Buy ' + goods + ' · ' + price + 'g for ' + DISTRICTS[next - 1].name });
   else if (seen) lines.push('Sold out until the next caravan.');
-  return { seen, choice, decision, returned, stage, trust, society, favor, member, contact, goods, price, stock, next, payout, actions, description: lines.join(' ') };
+  return { seen, choice, decision, returned, outcome, stage, trust, society, favor, member, contact, goods, price, stock, next, payout, actions, description: lines.join(' ') };
 }

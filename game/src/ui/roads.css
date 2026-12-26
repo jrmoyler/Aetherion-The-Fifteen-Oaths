@@ -1,0 +1,115 @@
+/* Field notes use the same slate window and gold route marker as the Journal. */
+#ui .ae-roads-link {
+  flex: none;
+  min-height: 44px;
+  border: 1px solid #c9a86666;
+  border-radius: 3px;
+  background: #ad925611;
+  color: #f6d796;
+  font: 600 14px/1.3 var(--sans);
+  letter-spacing: .015em;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+#ui .ae-roads-link:hover, #ui .ae-roads__row:hover { background: #c9a8661f; }
+#ui .ae-roads-link[aria-pressed=true] { color: #0c1723; background: #efcc89; }
+#ui .ae-roads-journal { width: 100%; margin-bottom: 28px; }
+#ui .ae-map .ae-titlebar h2 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#ui .ae-map .ae-titlebar > .ae-roads-link + .ae-x,
+#ui .ae-roads .ae-titlebar > .ae-x { margin-left: 0; }
+#ui .ae-roads .ae-titlebar > h2 { margin-right: auto; }
+#ui .ae-roads {
+  width: min(650px, 94vw);
+  height: min(800px, 92dvh);
+  overflow: hidden;
+}
+.ae-roads__pages {
+  --margin: clamp(14px, 3vw, 24px);
+  min-height: 0;
+  flex: 1;
+  padding: var(--margin);
+  font: 15px/1.5 var(--sans);
+  overflow-wrap: anywhere;
+}
+.ae-roads__pages h3 { font: 600 28px/1.1 var(--serif); color: #fff5db; margin: 0; }
+.ae-roads__pages h4 { margin: 18px 0 0; font: 600 22px/1.15 var(--serif); color: #ffdb97; }
+.ae-roads__pages p { margin: 8px 0 14px; }
+.ae-roads__pages small { color: #efd094; font: 600 12px/1.35 var(--sans); letter-spacing: .05em; }
+.ae-roads__pages .ae-roads__note { color: #c4d8da; font-size: 14px; }
+.ae-roads__line { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+#ui .ae-roads__line > button { flex: 1 1 auto; }
+#ui .ae-roads__pages .ae-btn {
+  min-width: 0;
+  max-width: 100%;
+  color: #fce1ad;
+  font: 600 14px/1.4 var(--sans);
+  letter-spacing: .01em;
+  white-space: normal;
+  padding: 10px 12px;
+}
+#ui .ae-roads__pages .ae-btn--primary { background: #31434a; border-color: #9dc6bc; color: #ebfff8; }
+#ui .ae-roads__pages .ae-btn:hover { background: #425861; }
+.ae-roads__pages .ae-btn--primary::after { content: none; }
+#ui .ae-roads__row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  padding: 12px 0;
+  color: #eddfc6;
+  text-align: left;
+  cursor: pointer;
+}
+.ae-roads__row b {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  background: #10272a;
+  color: #cbf9eb;
+  border: 1px solid #94d6cb;
+  border-radius: 50%;
+  font: 600 14px var(--sans);
+}
+.ae-roads__row strong { font: 600 20px/1.2 var(--serif); }
+.ae-roads__row small { display: block; color: #bcc8cd; font: 13px/1.3 var(--sans); letter-spacing: normal; }
+.ae-roads__row span:last-child { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+.ae-roads__row span:last-child small { color: #efcc89; }
+.ae-roads__plate {
+  position: relative;
+  margin: calc(-1 * var(--margin)) calc(-1 * var(--margin)) 0;
+  background: #0d1720;
+  isolation: isolate;
+}
+.ae-roads__plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.ae-roads__plate div {
+  padding: clamp(64px, 14dvh, 118px) var(--margin) 16px;
+  background: linear-gradient(transparent 12%, #0c151f55 38%, #0c151ffa 100%);
+  text-shadow: 0 1px 4px #050708;
+}
+.ae-roads__plate h3 { font-size: clamp(26px, 5vw, 36px); }
+.ae-roads__plate small { text-transform: uppercase; }
+.ae-roads__trail { border-top: 1px solid var(--rule); padding: 16px 0; }
+.ae-roads__trail h3 { font-size: 23px; margin-top: 3px; }
+.ae-roads__notice {
+  max-height: 24%;
+  overflow: auto;
+  padding: 12px 18px;
+  background: #182a30;
+  color: #bde8d8;
+  border-top: 1px solid #92c3bc66;
+  font: 15px/1.35 var(--sans);
+}
+@media (max-width: 720px) {
+  #ui .ae-map .ae-titlebar .ae-tb-sub, #ui .ae-map .ae-titlebar .ae-tab-num { display: none; }
+  #ui .ae-map .ae-titlebar { gap: 8px; }
+  #ui .ae-map .ae-titlebar > .ae-roads-link { margin-left: auto; }
+  #ui .ae-roads__row { gap: 8px; }
+  #ui .ae-roads__line > .ae-roads-link { padding-inline: 6px; font-size: 13px; }
+  #ui .ae-roads__line > .ae-btn--primary { flex-basis: 100%; }
+}
+#ui .ae-roads__row > span { display: block; min-width: 0; }
+@media (max-width: 720px) { #ui .ae-map__prefix { display: none; } }

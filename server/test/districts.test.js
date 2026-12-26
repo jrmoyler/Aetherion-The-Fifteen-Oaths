@@ -186,3 +186,43 @@ test('a paused local journal can discover a gate and decide before the next prox
     assert.equal(host.sim.serverTime(), w.serverTime);
   } finally { host.stop(); }
 });
+
+test('markets form one profitable 32-stop circuit with an invitation at every society', () => {
+  const { p, visit, status, act } = world();
+  const reached = new Set();
+  let n = 1;
+  visit(n);
+  while (!reached.has(n)) {
+    reached.add(n);
+    act(n, 'share');
+    if (status(n).favor >= 3) act(n, 'join');
+    const { price, next } = status(n), before = p.gold;
+    act(n, 'buy', price);
+    assert.equal(p.districts.cargo, n);
+    n = next;
+    visit(n);
+    act(n, 'deliver');
+    assert.ok(p.gold > before);
+  }
+  assert.equal(reached.size, 32);
+  assert.equal(n, 1);
+  assert.deepEqual(p.districts.members.slice().sort(), [0, 1, 2, 3]);
+  assert.ok(trails(p.districts).every((t) => t.progress === 3));
+});
+
+test('both border chroniclers recall the chosen outcome and point to a buyer for active cargo', () => {
+  const { sim, S, visit, act, status, p } = world();
+  visit(1); act(1, 'keep'); visit(1, 40); visit(1); act(1, 'return');
+  function ask(oath) {
+    const npc = S.npcs.find((q) => q.oath === oath && q.role === 'chronicler');
+    p.x = npc.x; p.y = npc.y; p.z = npc.z;
+    S.grid.move(p); S.pgrid.move(p);
+    sim.handle(p.id, validate({ t: 'dialog', npc: npc.id, option: 'road-news' }));
+    const reply = S.out.findLast((o) => o.to === p.id && o.msg.e?.type === 'npc').msg.e;
+    assert.ok(reply.options.some((o) => o.id === 'road-news'));
+    return reply.text;
+  }
+  for (const oath of ['oath-04', 'oath-07']) assert.ok(ask(oath).includes(status(1).outcome));
+  visit(1); act(1, 'buy', status(1).price);
+  assert.ok(ask('oath-04').includes(DISTRICTS[status(1).next - 1].name));
+});
