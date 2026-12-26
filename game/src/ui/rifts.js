@@ -102,7 +102,7 @@ export function createRifts(ui) {
         const chk = checkPurchase(mastery, perk.id);
         const pips = h('div', { class: 'rf-pips' }, ...Array.from({ length: perk.max }, (_, i) => h('i', { class: i < rank ? 'on' : '' })));
         const buy = h('button', { type: 'button', class: 'rf-buy', disabled: !chk.ok },
-          cost == null ? 'Mastered' : chk.reason === 'locked' ? 'Locked' : `Rank ${rank + 1} · ${cost}`);
+          cost == null ? 'Mastered' : chk.reason === 'locked' ? 'Locked' : `Rank ${rank + 1} for ${cost} shard${cost === 1 ? '' : 's'}`);
         buy.addEventListener('click', () => {
           if (!checkPurchase(mastery, perk.id).ok) return;
           if (ctx.net?.send?.({ t: 'mastery', op: 'buy', perk: perk.id }) === false) { pMsg.textContent = 'The realm did not answer. Try again in a moment.'; return; }

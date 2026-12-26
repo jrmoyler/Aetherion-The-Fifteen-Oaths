@@ -19,7 +19,7 @@
 #ui .ae-title__menu .ae-btn--primary::after { content:'›'; position:static; transform:none; width:auto; height:auto; margin-left:auto; box-shadow:none; background:none; font:24px/1 var(--sans); }
 #ui .ae-title__menu .ae-btn::before { display:none; }
 #ui .ae-title__menu .ae-btn[hidden] { display:none; }
-#ui .ae-title__utilities { display:flex; flex-wrap:wrap; gap:6px; }
+#ui .ae-title__utilities { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
 #ui .ae-title__utilities .ae-btn { width:auto; }
 #ui .ae-title__save { margin:0 0 4px; color:var(--text-2); font:13px/1.35 var(--sans); }
 #ui .ae-title__foot { position:static; justify-content:flex-start; margin-top:16px; font:12px/1.5 var(--sans); }
@@ -157,7 +157,6 @@
  #ui .ae-padmap-row { grid-template-columns:72px 1fr auto; }
 }
 @media (max-height:560px) {
- #ui .ae-settings > .ae-titlebar > .ae-tb-sub + .ae-x { margin-left:auto; }
  #ui .ae-window > .ae-titlebar { min-height:52px; padding-block:4px; }
  #ui .ae-settings__return { padding-block:4px; }
  #ui .ae-journal__banner { height:64px; }

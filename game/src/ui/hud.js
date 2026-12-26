@@ -257,7 +257,7 @@ export function createHud(ui) {
       tf.role.hidden = !(role === 'elite' || role === 'boss' || role === 'veteran');
       tf.role.textContent = role || '';
       tf.el.classList.toggle('is-elite', role === 'elite' || role === 'veteran');
-      tf.el.classList.toggle('is-boss', role === 'boss');
+      tf.el.classList.toggle('is-boss', (role ?? a.role) === 'boss' || /^(Rift Warden|Herald of)\b/.test(a.name ?? '')); // the boss bar speaks for these
       tf.hp.reset(); tf.mp.reset();
       const accent = oath?.accent || (a.kind === 'mob' ? '#e05a50' : '#c9a866');
       tf.el.style.setProperty('--accent', accent); tf.el.style.setProperty('--accent-rgb', rgbTriplet(accent));
