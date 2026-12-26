@@ -198,13 +198,13 @@ value is the truth here. Moves, as old school to new school:
 
 Each of the 293 is listed with its old value in the JSON (`was` column).
 
-## Cross-family casts (10): kept, and why
+## Refiled casts (10)
 
-Ten catalogue casts sit in an Oath's kit while upstream files them under a school of another family. They keep the
-Oath's element in the simulation and upstream's school for presentation. Moving them to the other Oath would change
-default kits and drop them from saved loadouts, so they stay. The spellbook lists them under their school.
+Ten catalogue casts sit in an Oath's kit while upstream files them under a school of another family. Their school now
+follows the kit, the look and the name (`KIT_SCHOOL` in `tools/generate-mmo-abilities.mjs`), so every ability in the
+game has a school that belongs to its element. No kit or save changed.
 
-| Cast | Name | Oath | Element (simulation) | School (upstream) |
+| Cast | Name | Oath | Element (simulation) | School |
 | --- | --- | --- | --- | --- |
 | `linear-ext/electrical` | Electrical Sphere | Storm Relay | storm | Lightning (storm) |
 | `casting/gyro` | Stormheart Gyroscope | Storm Relay | storm | Lightning (storm) |
@@ -217,5 +217,4 @@ default kits and drop them from saved loadouts, so they stay. The spellbook list
 | `handcast/voidslash` | Void Slash | The Missing Court | shadow | Void |
 | `handcast/shard` | Corrupted Shard | The Missing Court | shadow | Shadow |
 
-This is the one place the catalogue departs from the rule "a cast's school belongs to its element's family". The
-test pins the list: an eleventh fails it.
+The test fails if any castable's school leaves its element's family again.

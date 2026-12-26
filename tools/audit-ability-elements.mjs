@@ -123,12 +123,11 @@ Each of the ${changed.length} is listed with its old value in the JSON (\`was\` 
 ## Refiled casts (${REFILED.length})
 
 Ten catalogue casts sit in an Oath's kit while upstream files them under a school of another family. Their school now
-follows the kit, the look and the name (`KIT_SCHOOL` in `tools/generate-mmo-abilities.mjs`), so every ability in the
+follows the kit, the look and the name (\`KIT_SCHOOL\` in \`tools/generate-mmo-abilities.mjs\`), so every ability in the
 game has a school that belongs to its element. No kit or save changed.
 
 ${table(['Cast', 'Name', 'Oath', 'Element (simulation)', 'School'], rows.filter((r) => REFILED.includes(r[0])).map((r) => ['`' + r[0] + '`', r[1], OATH_BY_ID[r[3]].name, r[6], label(r[7])]))}
-This is the one place the catalogue departs from the rule "a cast's school belongs to its element's family". The
-test pins the list: an eleventh fails it.
+The test fails if any castable's school leaves its element's family again.
 `;
 let stale = 0;
 for (const [p, body] of [['docs/upgrades/ability-elements.generated.json', jsonText], ['docs/upgrades/ABILITY_ELEMENTS.md', md]]) {
