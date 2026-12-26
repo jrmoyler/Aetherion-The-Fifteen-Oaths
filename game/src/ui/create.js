@@ -7,6 +7,7 @@ import { emblemSVG } from './emblems.js';
 import { hotbarView, slotHTML, shapeLabel } from './abilityView.js';
 import { saveCharacter } from './prefs.js';
 import { createOathStage } from './oath-stage.js';
+import { playstyle } from './playstyle.js';
 
 import { biomeLabel, loadSavedHero, validateName } from './heroProfile.js';
 export { biomeLabel, loadSavedHero, validateName };
@@ -20,8 +21,8 @@ export function createCharacterScreen(root, { sfx } = {}) {
   const state = { oath: last?.oath ?? 'oath-09', cls: last?.cls ?? 'ninja', name: last?.name ?? 'Wayfarer', slot: 1, pane: 0 };
   let resolveFn = null;
   let leaving = false;
-  const stage = createOathStage({ focus: () => { if (mobileStage.matches) return null; const c = col2.getBoundingClientRect(), d = dossier.getBoundingClientRect(); return { left: c.left, right: c.right, top: c.top + 74, bottom: d.top - 58 }; } });
-  const mobileStage = matchMedia('(max-width: 1100px), (max-height: 720px)');
+  const stage = createOathStage({ focus: () => { if (mobileStage.matches) return null; const c = col2.getBoundingClientRect(), d = dossier.getBoundingClientRect(); return { left: c.left, right: c.right, top: c.top + (innerHeight > 800 ? 74 : 46), bottom: d.top - 58 }; } });
+  const mobileStage = matchMedia('(max-width: 1100px), (max-height: 619px)');
 
   // --- column 1: oath grid
   const cards = OATHS.map((o) => {
@@ -68,6 +69,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
   const confirmBtn = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, 'Enter the world');
   const openingTitle = h('strong'), openingLine = h('span');
   const opening = h('div', { class: 'ae-cc__opening', 'aria-live': 'polite', hidden: true }, openingTitle, openingLine);
+  const promise = h('p', { class: 'ae-cc__promise' });
   let origins;
   function describeOpening() {
     const entry = origins?.[state.oath];
@@ -83,9 +85,9 @@ export function createCharacterScreen(root, { sfx } = {}) {
       h('div', { class: 'ae-titlebar' }, h('h2', null, 'Choose a Fighting Style')),
       h('div', { class: 'ae-scroll', style: { flex: 1, minHeight: 0 } },
         h('div', { class: 'ae-cls', role: 'group', 'aria-label': 'Fighting style' }, clsCards),
-        opening, techniques,
-        h('div', { class: 'ae-name-row' },
-          h('div', { class: 'ae-field' }, h('label', { for: 'ae-name' }, 'Hero name'), h('div', { class: 'ae-cc__name-input' }, nameInput, dice), nameErr)))));
+        techniques, promise, opening),
+      h('div', { class: 'ae-name-row' },
+        h('div', { class: 'ae-field' }, h('label', { for: 'ae-name' }, 'Hero name'), h('div', { class: 'ae-cc__name-input' }, nameInput, dice), nameErr))));
 
   // --- steps / nav
   const steps = ['Oath', 'Lore', 'Hero'].map((t, i) => {
@@ -148,10 +150,10 @@ export function createCharacterScreen(root, { sfx } = {}) {
       <dl class="ae-facts">
         <div><dt>Realm</dt><dd>${esc(biomeLabel(o.biome))}</dd></div>
       </dl>
+      <p class="ae-dossier__fight">${esc(playstyle(o.id, state.cls).fight)}</p>
       <div class="ae-terms">
         <div><div class="ae-section-label"><b>i.</b>The Service</div><p>${esc(terms[0])}</p></div>
         <div><div class="ae-section-label"><b>ii.</b>The Price</div><p>${esc(terms[1])}</p></div>
-        <div class="ae-dossier__realm"><div class="ae-section-label">The Realm</div><p>${esc(biomeLabel(o.biome))}</p></div>
       </div>
       <div class="ae-section-label ae-dossier__roads"><b>iii.</b>Roads lead to</div>
       <div class="ae-roads ae-dossier__roads">${roads.map((r) => `<span><i>${emblemSVG(r.id, { title: false })}</i>${esc(r.name)}</span>`).join('')}</div>
@@ -160,12 +162,16 @@ export function createCharacterScreen(root, { sfx } = {}) {
 
   function renderClasses() {
     describeOpening();
+    const big = playstyle(state.oath, state.cls).ultimate;
+    promise.innerHTML = big ? `<b>Level ${big.level} · ${esc(big.name)}</b> ${esc(big.line)}` : '';
     const o = OATH_BY_ID[state.oath];
     clsCards.forEach((b) => {
-      const c = b.dataset.cls; const d = o[c]; const ninja = c === 'ninja';
+      const c = b.dataset.cls; const d = o[c]; const ninja = c === 'ninja'; const play = playstyle(o.id, c);
       b.setAttribute('aria-pressed', String(c === state.cls));
       b.innerHTML = `<div class="ae-class-portrait" aria-hidden="true">${artHTML(o.id, c)}</div><div class="ae-class-kind">${ninja ? 'Ninja' : 'Sorcerer'}</div><div class="t">${esc(d.title)}</div>
-        <p>${ninja ? 'Close the gap and strike fast.' : 'Cast from range and control space.'}</p><div class="w">${esc(d.weapon)}</div>`;
+        <p>${esc(play.feel)}</p>
+        <div class="facts">${play.facts.map(([k, v]) => `<span>${k} <b>${v}</b></span>`).join('')}</div>
+        <div class="w">${esc(d.weapon[0].toUpperCase() + d.weapon.slice(1))}</div>`;
     });
   }
 
