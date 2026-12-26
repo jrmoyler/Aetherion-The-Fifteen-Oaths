@@ -1,3 +1,4 @@
+import { approachWeight } from '../../../shared/road-approaches.js';
 import { streamRoads } from './roadDistricts.js';
 import { streamEstates } from './estates.js';
 import { cultivated } from '@shared/estates.js';
@@ -91,6 +92,7 @@ export async function initWorld(ctx){
       // The distant underlay is coarse: keep each of its vertices under the real ground around it so it never
       // rises through the detailed tiles in a hollow.
       if(size!==TILE){const e=size/res*.5;y=Math.min(y,heightAt(wx-e,wz),heightAt(wx+e,wz),heightAt(wx,wz-e),heightAt(wx,wz+e),heightAt(wx-e,wz-e),heightAt(wx+e,wz+e),heightAt(wx-e,wz+e),heightAt(wx+e,wz-e))-2;}
+      if(size===TILE) s.roadW=Math.max(s.roadW,approachWeight(wx,wz));
       p.setY(i,y);masks.set([s.roadW,s.plaza,s.lava],i*3);
       // Steep ground shows the bedrock of the realm's Biome Triad world; cold realms carry snow on what is not too steep.
       // The realm's Biome Triad world colours its own ground (shore, strata, ice, snow) against these heights and slopes.

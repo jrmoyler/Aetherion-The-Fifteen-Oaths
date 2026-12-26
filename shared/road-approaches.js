@@ -31,3 +31,18 @@ export function onApproach(x,z) {
 }
 
 export const roadYaw = ({x,z,from}) => Math.atan2(from[0]-x,from[1]-z);
+
+// Blend the existing road surface into the forecourt. This affects the
+// terrain material only. The survey and simulation still use the original relief.
+export function approachWeight(x,z) {
+  const lanes = grid.get(key(cell(x),cell(z)));
+  let weight = 0;
+  if (lanes) for (const {x:cx,z:cz,dx,dz,length2,radius2} of lanes) {
+    const u=x-cx, v=z-cz;
+    const t=Math.max(0,Math.min(1,(u*dx+v*dz)/length2));
+    const lateral=(u-t*dx)**2+(v-t*dz)**2;
+    const fade=Math.min(lateral/14, (u*u+v*v)/(radius2*.7));
+    weight=Math.max(weight,1-fade);
+  }
+  return weight*weight*(3-2*weight);
+}

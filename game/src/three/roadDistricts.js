@@ -104,12 +104,23 @@ export function streamRoads(ctx,loader=load) {
   function retire(e) {
     e.near=false;
     e.clear?.();e.clear=null;
+    e.poles?.forEach(pole=>ctx.collision.remove(pole));
+    e.poles=null;
     if(e.root) release(e.root);
     e.root=null;e.festival=null;e.animate=null;
   }
   function decorate(e) {
     const visit=ctx.net?.you?.districts?.visits?.[e.site.n];
     if(e.festival) e.festival.visible=!!visit?.returned;
+    if(ctx.collision && visit?.returned && !e.poles) {
+      // Festival standards appear only on a confirmed return. The smaller
+      // Aurora Fleet kiosk uses a different span, as in the Blender export.
+      const small=e.site.n===13;
+      e.poles=[-1,1].map(side=>{
+        const position=e.root.localToWorld(new Vector3(side*(small?2.6:3.54),0,small?2.97:5.94));
+        return ctx.collision.addCircle(position.x,position.z,.15,position.y-3,position.y+5.08,{tag:'festival-'+e.site.id});
+      });
+    }
     e.animate(seconds,visit?.choice);
   }
   function approach(e) {

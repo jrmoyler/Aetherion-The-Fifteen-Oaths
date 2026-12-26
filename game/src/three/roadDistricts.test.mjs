@@ -6,7 +6,7 @@ import { Scene, Box3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DISTRICTS } from '../../../shared/districts.js';
 import { OATHS, ROUTES } from '../../../shared/oaths.js';
-import { onApproach, roadYaw } from '../../../shared/road-approaches.js';
+import { approachWeight, onApproach, roadYaw } from '../../../shared/road-approaches.js';
 import { heightAt, lavaAt, waterLevelAt } from '../../../shared/terrain.js';
 import { migration } from '../../../shared/migrations.js';
 import { streamRoads } from './roadDistricts.js';
@@ -53,14 +53,17 @@ for(const site of DISTRICTS) test(site.id+' '+site.name+' loads, admits passage,
     const pos={x:px,z:pz,y};
     assert.ok(y>waterLevelAt(px,pz) && lavaAt(px,pz)===0,'dry aisle');
     assert.ok(onApproach(px,pz));
+    if(i>=0) assert.ok(approachWeight(px,pz)>.99);
     ctx.collision.resolve(pos,.5,1.9);
     assert.deepEqual(pos,{x:px,z:pz,y});
   }
   const festival=group.getObjectByName('Festival');
   assert.equal(festival.visible,false);
+  const baseCount=ctx.collision.count;
   ctx.net.you.districts.visits[n]={returned:true};
   roads.update(.05,site);
   assert.equal(festival.visible,true);
+  assert.equal(ctx.collision.count,baseCount+2);
   roads.update(.05,{x:4000,z:4000});
   assert.equal(group.parent,null);
   assert.equal(ctx.collision.count,0);
