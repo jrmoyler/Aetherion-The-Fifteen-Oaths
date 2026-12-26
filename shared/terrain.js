@@ -1,3 +1,4 @@
+import { inWard } from './ward-plan.js';
 // Deterministic continent heightfield shared by client rendering, client movement and the
 // authoritative simulation (mob placement, movement validation). Pure JS, no dependencies.
 // Any change here changes the world for everyone: keep it deterministic and fast (< 10 µs/call).
@@ -313,7 +314,7 @@ export function sampleTerrain(x, z, out = OUT) {
   if (!Number.isNaN(coreH)) h = coreH;
 
   out.h = estateGround(x, z, h);
-  out.lava = lavaW > 0.05 && Number.isNaN(coreH) ? lavaChannel(x, z) * smooth(0.35, 0.7, lavaW) * (1 - roadW) * (1 - smooth(0.05, 0.4, plaza)) * (cd > 30 ? 1 : 0) : 0;
+  out.lava = lavaW > 0.05 && Number.isNaN(coreH) && !inWard(x,z) ? lavaChannel(x, z) * smooth(0.35, 0.7, lavaW) * (1 - roadW) * (1 - smooth(0.05, 0.4, plaza)) * (cd > 30 ? 1 : 0) : 0;
   out.road = roadD; out.roadW = roadW; out.coast = cd; out.plaza = plaza;
   return out;
 }

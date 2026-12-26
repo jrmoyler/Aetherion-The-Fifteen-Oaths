@@ -1,4 +1,5 @@
-import { reliefAsset } from './reliefAsset.js';
+import { roadTables } from './roadTables.js';
+import { reliefAsset as terrain } from './reliefAsset.js';
 import { abilityChunks } from './abilityChunks.js';
 import { burstForm } from './burstForm.js';
 import { defineConfig } from 'vite';
@@ -23,7 +24,7 @@ export default defineConfig({
       manifest: false, // public/manifest.webmanifest is authored by hand (ui owner)
       workbox: {
         globPatterns: [
-          '**/*.{js,css,html,webmanifest,woff2}', 'icons/*.png', 'ui/*.webp', 'ui/realm/*.webp',
+          '**/*.{js,css,html,webmanifest,woff2}', 'icons/*.png', 'ui/*.webp', 'ui/realm/*.webp', 'ui/roads/*.webp', 'districts/*.glb', 'districts/surfaces/*.webp',
           'assets/icons/oath-*.webp', 'assets/saga-seal.glb', 'assets/estates/*.{webp,bin}', 'assets/**/manifest.json', 'assets/*.hdr', 'textures/**/*.{png,jpg,jpeg,webp}',
           // The renderer loads these summon rigs before the title screen becomes interactive.
           'assets/ability-source/{handcast,casting}/models/*.glb',
@@ -55,3 +56,9 @@ export default defineConfig({
     }),
   ],
 });
+
+// Resolve identical files for the title, the minimap and the simulation.
+// Only the entry build emits files and adds preload tags.
+function reliefAsset(publish = false) {
+  return [terrain(publish), roadTables(publish)];
+}

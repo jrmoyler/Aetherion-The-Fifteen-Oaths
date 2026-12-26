@@ -33,6 +33,10 @@ const V = {
   loadout: (m) => m.ids !== undefined
     ? Array.isArray(m.ids) && m.ids.length === 5 && m.ids.every((id) => str(id, 100)) && { t: 'loadout', ids: [...m.ids] }
     : Number.isInteger(m.slot) && m.slot >= 1 && m.slot <= 5 && str(m.ability, 100) && { t: 'loadout', slot: m.slot, ability: m.ability },
+  district: (m) => Number.isInteger(m.n) && m.n >= 1 && m.n <= 32
+    && oneOf(m.op, ['visit', 'keep', 'share', 'return', 'trace', 'join', 'buy', 'deliver', 'work', 'start', 'quit'])
+    && (m.op !== 'buy' || (Number.isInteger(m.quote) && m.quote > 0 && m.quote <= 100))
+    && { t: 'district', op: m.op, n: m.n, ...(m.op === 'buy' && { quote: m.quote }) },
   target: (m) => optStr(m.id, 48) && { t: 'target', id: m.id ?? null },
   chat: (m) => str(m.text, 400) && (m.channel === undefined || CHANNELS.includes(m.channel)) && optStr(m.to, 48) && (m.channel !== 'whisper' || str(m.to, 48))
     && { t: 'chat', text: m.text, channel: m.channel ?? 'say', to: m.to ?? undefined },

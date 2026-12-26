@@ -41,7 +41,7 @@ export function initObjectiveBeacon(ctx) {
     const quest = trackedObjective(state?.quests);
     const destination = quest?.waypoint;
     thread.mesh.visible = false;
-    if (!state?.inGame || !player?.alive || !destination || ctx.cinematicActive) {
+    if (!state?.inGame || state.you?.districts?.trial || !player?.alive || !destination || ctx.cinematicActive) {
       group.visible = false;
       return;
     }

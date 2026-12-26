@@ -1,3 +1,5 @@
+import { terrace, inWard } from './ward-plan.js';
+import { onApproach } from './road-approaches.js';
 // Surveyed outside the authored sanctuary collision bounds. Metres, Y up.
 export const ESTATES = [
   { id: 'maple', oath: 'oath-13', label: 'The Empty Approach', x: 1410, y: 31.05, z: 45 },
@@ -13,9 +15,9 @@ export function estateGround(x, z, elevation) {
     const t = Math.max(0, edge / 24);
     return site.y + (elevation - site.y) * (t*t*(3-2*t));
   }
-  return elevation;
+  return terrace(x,z,elevation);
 }
 
 export function cultivated(x, z) {
-  return ESTATES.some(p => Math.abs(x-p.x) < 17 && Math.abs(z-p.z) < 39);
+  return inWard(x,z) || onApproach(x,z) || ESTATES.some(p => Math.abs(x-p.x) < 17 && Math.abs(z-p.z) < 39);
 }

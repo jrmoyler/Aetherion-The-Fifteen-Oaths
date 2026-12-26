@@ -6,6 +6,7 @@ import { sanctuaries, ROUTE_SEGMENTS } from './mapData.js';
 import { emblemImage, emblemSVG, emblemRect } from './emblems.js';
 import { drawMarks } from './mapGlyphs.js';
 import { clearSpot } from './mapSpot.js';
+import { DISTRICTS } from '@shared/districts.js';
 import { ESTATES } from '@shared/estates.js';
 import { ICONS } from './icons.js';
 import { WORLD_HALF } from '@shared/terrain.js';
@@ -41,7 +42,8 @@ export function createWorldMap(ui) {
   const close = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close map', html: ICONS.close });
   const sub = h('span', { class: 'ae-tb-sub' }, '');
   const win = h('div', { class: 'ae-window ae-map ae-panel', hidden: true, role: 'dialog', 'aria-label': 'World map' },
-    h('div', { class: 'ae-titlebar' }, h('span', { class: 'ae-tab-num' }, 'IV'), h('h2', null, 'The Continent of Aetherion'), sub, close),
+    h('div', { class: 'ae-titlebar' }, h('span', { class: 'ae-tab-num' }, 'IV'), h('h2', null, h('span', { class: 'ae-map__prefix' }, 'The Continent of '), 'Aetherion'), sub,
+      h('button', { class: 'ae-roads-link', type: 'button', onclick: () => ui.roads.open() }, 'Districts'), close),
     h('div', { class: 'ae-map__body' }, view, legend));
   close.addEventListener('click', () => { ui.sfx('close'); ui.closeWindow('map'); });
 
@@ -265,9 +267,29 @@ export function createWorldMap(ui) {
       g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2; g.fill(); g.stroke();
       g.fillStyle = '#21170c'; g.beginPath(); g.arc(gx, gy, 2.8, 0, Math.PI * 2); g.fill();
       icons.push({ x: gx, y: gy, r: 11 }); labels.push([left, gy - 34, left + wide, gy - 12]);
+      if (goal.district) hits.push({ kind: 'district', site: gs.districtTarget, x: gx, y: gy, r: 13 });
     }
     const p = gs.pos();
     const you = pin(...toScreen(p.x, p.z), 14, '#fff3d0', icons, labels);
+    // Reserve the player's position and story labels before placing road numbers.
+    // At continental scale the full index remains available via Districts.
+    if (cam.s >= .26) {
+      icons.push({ ...you, r: 18 });
+      g.save();
+      g.font = '600 12px ' + sans(); g.textBaseline = 'middle'; g.textAlign = 'center';
+      for (const site of DISTRICTS) {
+        if (site.n === goal?.district) continue;
+        const [x, y] = toScreen(site.x, site.z);
+        if (x < 14 || y < 14 || x > vw - 14 || y > vh - 14) continue;
+        const at = pin(x, y, 15, '#8de4d9', icons, labels);
+        const mark = { kind: 'district', site, x: at.x, y: at.y, r: 14 };
+        icons.push(mark); hits.push(mark);
+        g.beginPath(); g.arc(at.x, at.y, 12, 0, Math.PI * 2);
+        g.fillStyle = '#10272a'; g.fill(); g.strokeStyle = '#94d6cb'; g.lineWidth = 1.5; g.stroke();
+        g.fillStyle = '#cffff1'; g.fillText(site.id, at.x, at.y + .5);
+      }
+      g.restore();
+    }
     if (you.aside) { g.fillStyle = 'rgba(16,20,30,.62)'; g.beginPath(); g.arc(you.x, you.y, 15, 0, Math.PI * 2); g.fill(); }
     g.save(); g.translate(you.x, you.y); g.rotate(gs.self() ? gs.yaw() : gs.heading());
     g.fillStyle = '#fff3d0'; g.strokeStyle = '#1a1408'; g.lineWidth = 1.6;
@@ -341,7 +363,7 @@ export function createWorldMap(ui) {
     const hit = hitTest(sx, sy);
     if (hit !== hover) { hover = hit; dirty = true; }
     showTip(hit);
-    view.style.cursor = hit && (hit.kind === 'estate' || (hit.kind === 'shrine' && hit.known)) ? 'pointer' : '';
+    view.style.cursor = hit && (hit.kind === 'district' || hit.kind === 'estate' || (hit.kind === 'shrine' && hit.known)) ? 'pointer' : '';
   });
   const endPtr = (e) => {
     const wasTap = ptrs.size === 1 && moved < 6;
@@ -360,6 +382,11 @@ export function createWorldMap(ui) {
   }
   function showTip(hit) {
     if (!hit) { tip.hidden = true; return; }
+    if (hit.kind === 'district') {
+      tip.innerHTML = `${esc(hit.site.name)}<small>District ${hit.site.id} · Open field notes</small>`;
+      tip.style.left = `${clamp(hit.x, 105, vw - 105)}px`; tip.style.top = `${Math.max(75, hit.y - hit.r)}px`; tip.hidden = false;
+      return;
+    }
     if (hit.kind === 'estate') {
       tip.innerHTML = `${esc(hit.site.label)}<small>Explore on foot · ${hit.site.x}, ${hit.site.z}</small>`;
       tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false;
@@ -375,6 +402,7 @@ export function createWorldMap(ui) {
   }
 
   async function select(hit) {
+    if (hit.kind === 'district') { tip.hidden = true; ui.roads.open(hit.site); return; }
     if (hit.kind === 'estate') {
       cam.x = hit.site.x; cam.z = hit.site.z;
       zoomAt(Math.max(1, 1.25 / cam.s));

@@ -116,6 +116,10 @@ export function createFieldGuide(ui) {
       // A node, a kill or a camp close at hand; people and shrines keep the key unless the thing is nearer.
       const work = ui.openworld?.action?.(p);
       if (work && (!nearby || work.d < 0 || (!work.idle && work.d < distance))) nearby = work;
+      // A citizen, shrine or closer resource keeps its prompt. The map and
+      // journal also open the local district when standing among other actors.
+      const road = ui.roads?.action(p);
+      if (road && (!nearby || nearby.idle || (nearby === work && road.d < work.d))) nearby = road;
       prompt.hidden = !nearby;
       prompt.className = `ae-interact ae-panel${!nearby?.idle ? '' : nearby.placing ? ' is-refused' : ' is-idle'}`;
       if (nearby) prompt.textContent = `${nearby.idle ? '' : device === 'kbm' ? '[F] ' : device === 'gamepad' ? '[D-pad →] ' : ''}${nearby.label}`;

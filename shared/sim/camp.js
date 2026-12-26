@@ -1,9 +1,11 @@
+import { inWard } from '../ward-plan.js';
 // Camps: a patch of ground a traveller may call theirs. Placing and raising them, the stations they offer, the owner's
 // store, and rest. Contract: docs/upgrades/OPEN_WORLD.md. Costs and names: STRUCTURES in shared/crafting.js.
 //
 // The records in p.camp.camps are the truth and travel with the save; the entities in the world are only their shape while
 // the owner is present. Nothing else in the world ever removes one.
 import { OATH_BY_ID } from '../oaths.js';
+import { onApproach } from '../road-approaches.js';
 import { roadInfo, heightAt, WORLD_HALF } from '../terrain.js';
 import { CAMP_MAX, CAMP_REACH, MATERIALS, STORAGE_MAX, STRUCTURES, structureCost } from '../crafting.js';
 import { SAFE_RADIUS } from './world.js';
@@ -33,7 +35,7 @@ function foundrySpot(rec) {
   const y = heightAt(rec.x, rec.z);
   for (let i = 0; i < 8; i++) {
     const a = rec.ry + Math.PI / 2 + (i * Math.PI) / 4, x = rec.x + Math.sin(a) * 6, z = rec.z + Math.cos(a) * 6;
-    const d = Math.abs(heightAt(x, z) - y) + (openGround(x, z) == null ? 50 : 0) + i * 0.01;
+    const d = Math.abs(heightAt(x, z) - y) + (openGround(x, z) == null ? 50 : 0) + (onApproach(x, z) ? 40 : 0) + i * 0.01;
     if (d < bd) { bd = d; best = { x, z, ry: a + Math.PI }; }
   }
   return best;
@@ -85,6 +87,8 @@ export function groundRefusal(S, x, z) {
   if (!isNum(x) || !isNum(z) || Math.abs(x) > WORLD_HALF - 60 || Math.abs(z) > WORLD_HALF - 60) return 'That is not ground anyone could reach.';
   if (S.sanctuaries.some((s) => Math.hypot(s.center[0] - x, s.center[1] - z) < SAFE_RADIUS + 5)) return 'The sanctuary keeps its own beds. Pitch your camp beyond the ward.';
   if (openGround(x, z, 1.7) == null) return 'The ground here is too steep or too wet to sleep on.';
+  // Only new placements are checked. Previously saved camps and their contents still load.
+  if (onApproach(x, z) || inWard(x,z)) return 'Leave the district entrance clear for travellers.';
   if (roadInfo(x, z).d < 8) return 'Leave the road clear for those still walking it.';
   if (S.camps.some((c) => Math.hypot(c.x - x, c.z - z) < 34) || S.lairs.some((c) => Math.hypot(c.x - x, c.z - z) < 65) || S.storyEncounters.some((c) => Math.hypot(c.x - x, c.z - z) < 40)) return 'Something else sleeps here. Find quieter ground.';
   for (const camps of S.campsites.values()) if (camps.some((c) => Math.hypot(c.rec.x - x, c.rec.z - z) < 22)) return 'There is a camp here already.';

@@ -6,6 +6,7 @@
 // The numbers and the pure flight/mount steps are in shared/sim/motion.js so the sim checks the same rules.
 import { DODGE_DURATION, setTravelDirection } from '../three/character/locomotion.js';
 import { CLASSES, regionAt } from '@shared/oaths.js';
+import { trialHeight } from '../../../shared/ward-trials.js';
 import { MOVE_HZ } from '@shared/protocol.js';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { currentAt, windAt, waveHeightAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO } from '@shared/environment.js';
@@ -25,6 +26,7 @@ const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d 
 export class PlayerController {
   constructor(ctx, actor, getCameraYaw) {
     this.ctx = ctx;
+    this.deck = 0;
     this.actor = actor;
     this.getCameraYaw = getCameraYaw;
     this.vel = { x: 0, y: 0, z: 0 };
@@ -186,6 +188,7 @@ export class PlayerController {
   get iframes() { return this.rollT < 0 && this.dodgeT >= 0 && this.dodgeT >= TUNING.dodgeIFrames[0] && this.dodgeT <= TUNING.dodgeIFrames[1]; }
 
   teleport(x, y, z, ry) {
+    this.deck = 0;
     const r = this.actor.root;
     const g = this.groundAt(x, z, y ?? this.terrainH(x, z));
     r.position.set(x, Math.max(y ?? g, g), z);
@@ -213,6 +216,9 @@ export class PlayerController {
   }
 
   groundAt(x, z, yHint) {
+    // Sample the pavement below the moving deck, ignoring raised rail tops.
+    if (this.deck) return this.deck + (this.ctx.collision?.groundAt?.(
+      x, z, yHint - this.deck, TUNING.stepUp) ?? this.ctx.world?.heightAt?.(x, z) ?? 0);
     const c = this.ctx.collision;
     // `true`: a body coming down on a roof or wall top stands on it instead of sinking through.
     if (c?.groundAt) return c.groundAt(x, z, yHint, TUNING.stepUp, true);
@@ -237,6 +243,12 @@ export class PlayerController {
 
   update(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
+    // Private trial platforms move in the local frame. The shared world
+    // continues to receive coordinates relative to its own pavement.
+    const trial = this.ctx.net?.you?.districts?.trial;
+    const height = trial ? trialHeight(trial, this.ctx.net.serverTime()) : 0;
+    this.actor.root.position.y += height - this.deck;
+    this.deck = height;
     // Bound each sweep so a dodge cannot cross a thin wall between contacts.
     const elapsed = Math.min(dt, 0.1);
     const steps = Math.ceil(elapsed * 60);
@@ -592,6 +604,7 @@ export class PlayerController {
     // An ability is carrying the body: the sim already has the end point, so nothing is sent on the way.
     if (this.sendT > 0 || hold) return;
     const anim = this.animString();
+    y -= this.deck;
     const L = this.last;
     const moved = !(Math.abs(L.x - x) < 0.01 && Math.abs(L.y - y) < 0.01 && Math.abs(L.z - z) < 0.01);
     const turned = Math.abs(angDiff(L.ry, this.yaw)) > 0.02;

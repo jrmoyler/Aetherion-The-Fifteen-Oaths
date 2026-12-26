@@ -53,6 +53,7 @@ function createActors(ctx) {
   let player = null;
   let controller = null;
   const shadowSet = new Set();
+  const deckGround = (x, z, y, step) => shadowGround(x, z, y - controller.deck, step) + controller.deck;
   const shadowGround = (x, z, y, step) => ctx.collision?.groundAt(x, z, y, step) ?? heightAt(x, z);
   const shadowWater = (x, z) => ctx.world?.waterLevelAt?.(x, z) ?? -Infinity;
   // Foot IK ground: structures (plazas, stairs) through collision, terrain (shared heightfield) otherwise.
@@ -660,7 +661,7 @@ function createActors(ctx) {
       player.body.animator.update(dt * hs); if (!player.alive) player.deadT += dt;
       player.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion);
       applyReaction(player, dt, hs);
-      player.contactShadow?.update(shadowGround, shadowWater, now);
+      player.contactShadow?.update(controller?.deck ? deckGround : shadowGround, shadowWater, now);
       // camera pulled into the body (walls, corners): fade instead of clipping the near plane
       const bf = orbit.bodyFade ?? 1;
       if (bf < 1 || player.nearFaded) { player.body.setFade(Math.min(player.fade ?? 1, bf)); player.nearFaded = bf < 1; }

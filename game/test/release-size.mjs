@@ -22,6 +22,29 @@ for (let i = 1; i <= 15; i++) {
   const sheet = 'assets/icons/oath-' + String(i).padStart(2, '0') + '.webp';
   assert.ok(serviceWorker.includes(sheet), 'offline hotbar missing ' + sheet);
 }
+for (let i = 1; i <= 32; i++) {
+  const plate = String(i).padStart(2, '0');
+  for (const file of ['districts/' + plate + '.glb', 'ui/roads/' + plate + '.webp']) {
+    assert.ok(serviceWorker.includes(file), 'offline district missing ' + file);
+  }
+}
+for (const prefix of ['ability-data-', 'district-gates-', 'district-text-']) {
+  const matches = modules.filter(name => name.startsWith(prefix));
+  assert.equal(matches.length, 1, 'expected one shared table for ' + prefix);
+  const [file] = matches;
+  assert.equal(initial.has(file), prefix !== 'district-text-', 'unexpected title dependency ' + file);
+  assert.ok(serviceWorker.includes(file), 'missing offline table ' + file);
+  const worker = modules.find(name => name.startsWith('simWorker-'));
+  assert.ok(read('assets/' + worker).includes(file), 'simulation must share ' + file);
+}
+assert.ok(serviceWorker.includes('districts/Craft.glb'), 'missing workshop library');
+assert.ok(serviceWorker.includes('districts/Canopy.glb'), 'missing canopy library');
+for(const name of ['castle_brick_01','grey_roof_tiles','medieval_wood','metal_plate','monastery_stone_floor','quatrefoil_jacquard_fabric']) {
+  for(const channel of ['diff','arm','nor_gl']) {
+    const path='districts/surfaces/'+name+'_'+channel+'.webp';
+    assert.ok(serviceWorker.includes(path), 'offline surface missing '+path);
+  }
+}
 const sample = read('assets/' + terrain[0]).subarray(900, 1100);
 let largest = 0, all = 0, title = 0, zipped = 0;
 for (const name of modules) {

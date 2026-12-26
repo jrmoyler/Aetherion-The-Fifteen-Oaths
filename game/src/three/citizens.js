@@ -11,6 +11,9 @@ const travelers = ['pilgrim', 'porter', 'courier'];
 const budgets = {low: 10, medium: 18, high: 26, ultra: 32};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z);
+// The same pool and budget covers gates, streets and sanctuary residents.
+import { visitWards } from './wardResidents.js';
+
 const routes = ROUTES.map(([a,b],index) => {
   const [x,z] = OATH_BY_ID[a].center, [bx,bz] = OATH_BY_ID[b].center;
   const length = Math.hypot(bx-x,bz-z);
@@ -123,6 +126,7 @@ export function initCitizens(ctx) {
         visitCity(city,emit);
     }
     visitRoads(player,radius+24,emit);
+    visitWards(ctx,player,radius,emit,trades);
     candidates.sort((a,b)=>a.priority-b.priority);
     active = [];
     for (const person of candidates) {
