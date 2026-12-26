@@ -235,6 +235,7 @@ export function createAudio(ctx, opts = {}) {
     stinger: (name, ...a) => sfx.stinger(name, ...a),
     get musicState() { return director.state; },
     get context() { return E.ac; },
+    get sfxBus() { return E.sfx; }, get reverbSend() { return E.reverbSend; }, // ultimates: voices join the limited SFX bus
   };
 }
 

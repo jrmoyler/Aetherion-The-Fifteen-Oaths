@@ -6,6 +6,7 @@ import { combatFloor } from './surface.js';
 import { Vector3, Vector2, Raycaster, Color } from 'three';
 import { hotbarFor, ABILITY_BY_ID } from '@shared/abilities.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { ULTIMATE_BY_ID } from '@shared/ultimates.js'; // ultimates
 import { HitFlashes, StatusVisuals } from './feedback.js';
 import { createStrikeWarnings } from './strike-warning.js';
 import { createArenas } from './arenas.js';
@@ -524,6 +525,15 @@ export async function init(ctx) {
     set target(id) { setTarget(id); },
     setTarget,
     cast: requestCast,
+    // ultimates: the charged Oath Ultimate is its own action ({t:'ult'}), not a hotbar slot. steer = aim update while one runs.
+    ult(steer = false) {
+      const def = ULTIMATE_BY_ID[state.you?.ult?.id], p = player();
+      if (!def || !p || p.alive === false || !gameplayInputAllowed(ctx.input)) return false;
+      const tgt = targetActor(), { dir, aim } = computeAim({ shape: def.shape === 'target' ? 'line' : def.shape, range: def.range }, tgt);
+      const r = (v, n = 2) => +v.toFixed(n);
+      try { ctx.net?.send?.({ t: 'ult', ...(steer ? { op: 'steer' } : { target: tgt?.id ?? undefined, dir: { x: r(dir.x, 3), z: r(dir.z, 3) } }), aim: { x: r(aim.x), y: r(aim.y), z: r(aim.z) } }); } catch (err) { console.warn('[combat] ult', err); return false; }
+      return true;
+    },
     cooldowns: state.cooldowns,
     get castBar() { return state.castBar; },
     /** Remaining cooldown seconds for a slot (client view). */
