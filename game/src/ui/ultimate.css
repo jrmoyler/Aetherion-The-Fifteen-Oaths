@@ -1,7 +1,9 @@
 /* Oath Ultimate: charge ring, key hint and the name card. Colour comes from the school (--el). */
 .ae-ult { --el: #d080f0; --p: 0deg; position: absolute; right: calc(50% + 272px); bottom: calc(40px + env(safe-area-inset-bottom)); z-index: 12; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #1b1a22 0 58%, #0c0b10 100%); color: color-mix(in srgb, var(--el) 55%, #8a8794); cursor: pointer; pointer-events: auto; touch-action: manipulation; box-shadow: 0 4px 14px #0009; transition: transform .12s ease, color .2s ease; z-index: 6; }
 .ae-ult__ring { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--el) var(--p), #ffffff1f 0); -webkit-mask: radial-gradient(circle, #0000 0 61%, #000 63%); mask: radial-gradient(circle, #0000 0 61%, #000 63%); }
-.ae-ult__glyph { position: absolute; inset: 0; display: grid; place-items: center; }
+.ae-ult__glyph { position: absolute; inset: 5px; border-radius: 50%; overflow: hidden; }
+.ae-ult:not(.is-ready, .is-active) .ae-ult__glyph { filter: saturate(.55) brightness(.72); }
+.ae-el__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--el); box-shadow: 0 0 6px var(--el); }
 .ae-ult__key { position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 6px; background: #0d0c12; border: 1px solid #ffffff33; color: #e9e6f2; font: 600 11px/18px system-ui, sans-serif; text-align: center; }
 .ae-ult__label { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 6px); white-space: nowrap; font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .04em; color: #d8d4e4; text-shadow: 0 1px 3px #000; }
 .ae-ult:hover, .ae-ult:focus-visible { transform: scale(1.05); outline: none; }

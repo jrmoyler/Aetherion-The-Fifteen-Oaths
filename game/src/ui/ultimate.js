@@ -3,21 +3,30 @@
 import './ultimate.css';
 import { ULTIMATE_BY_ID, ULT_CHARGE_MAX, ULT_UNLOCK_LEVEL } from '@shared/ultimates.js';
 import { SCHOOLS, ELEMENT_LABEL, elementOf, schoolOf } from '@shared/ability-elements.js';
+import { ABILITIES_BY_OATH, hotbarFor } from '@shared/abilities.js';
+import { abilityIcon } from './painted-icons.js';
 import { createUltimateAudio, PEAK_STAGES } from '../audio/ultimates.js';
 import { firstKey } from './connect/keybinds.js';
 import { gameplayInputAllowed } from '../combat/input-actions.js';
 import { Vector3 } from 'three';
 
 const fwd = new Vector3();
+const REFUSED = { target: 'It needs an enemy in reach. Pick a target first.', charge: 'Not charged yet. Fighting fills it.', stunned: 'Not while you are stunned.', casting: 'Finish the cast in hand first.', mounted: 'Dismount first.', locked: `Unlocks at level ${ULT_UNLOCK_LEVEL}, or with your first rift.` };
 const AGAIN = { beat: 'Strike on the beat', close: 'Close it', recall: 'Recall', release: 'Release' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const glyph = (school, size = 14) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${SCHOOLS[school]?.glyph ?? ''}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const dot = '<i class="ae-el__dot" aria-hidden="true"></i>';
+/** Painted art for the ultimate: a cast of the same school from its Oath's sheet that no starting hotbar shows. */
+function painting(def, cls) {
+  const kit = new Set(['ninja', 'sorcerer'].flatMap((c) => hotbarFor(def.oath, c).map((a) => a.id))), own = (ABILITIES_BY_OATH[def.oath] ?? []).filter((a) => a.kind !== 'mechanic' && a.kind !== 'foundry' && !kit.has(a.id));
+  const pool = own.filter((a) => a.school === def.school), from = pool.length ? pool : own;
+  return abilityIcon(from[cls === 'sorcerer' ? 0 : from.length - 1], cls);
+}
 
 /** Badge markup for anything with element/school fields (hotbar views, catalogue entries, ultimates). */
 export function elementBadge(a, caster) {
   const school = schoolOf(a, caster), el = elementOf(a, caster); if (!school || !SCHOOLS[school]) return '';
   const s = SCHOOLS[school], label = s.primary || !el ? s.label : `${s.label} · ${ELEMENT_LABEL[el]}`;
-  return `<span class="ae-el" style="--el:${s.color}" title="${esc(label)}">${glyph(school, 12)}${esc(label)}</span>`;
+  return `<span class="ae-el" style="--el:${s.color}" title="${esc(label)}">${dot}${esc(label)}</span>`;
 }
 
 export function mount(ui, ctx) {
@@ -57,12 +66,13 @@ export function mount(ui, ctx) {
     const s = SCHOOLS[def.school], p = u.unlocked ? Math.max(0, Math.min(1, u.charge / (u.max || ULT_CHARGE_MAX))) : 0, ready = u.unlocked && p >= 1 && !u.active;
     btn.style.setProperty('--el', s.color); btn.style.setProperty('--p', `${(p * 360).toFixed(1)}deg`);
     btn.classList.toggle('is-ready', ready); btn.classList.toggle('is-active', !!u.active); btn.classList.toggle('is-locked', !u.unlocked);
-    if (!el.glyph.dataset.s || el.glyph.dataset.s !== def.school) { el.glyph.dataset.s = def.school; el.glyph.innerHTML = glyph(def.school, 26); }
+    if (el.glyph.dataset.id !== u.id) { el.glyph.dataset.id = u.id; el.glyph.innerHTML = painting(def, ui.gs?.character?.cls); }
     el.label.textContent = !u.unlocked ? `Level ${ULT_UNLOCK_LEVEL}` : u.active ? (AGAIN[def.input] ?? def.name) : ready ? def.name : `${Math.floor(p * 100)}%`;
     btn.setAttribute('aria-label', !u.unlocked ? `Oath Ultimate, unlocks at level ${ULT_UNLOCK_LEVEL} or your first rift` : `${def.name}, ${ready ? 'ready' : `${Math.floor(p * 100)} percent charged`}. `);
     btn.title = `${def.name} (${s.label}). ${def.tagline}\n${def.hook}`;
     if (ready && !wasReady) voices.play(def, 'ready'); wasReady = ready;
   }
+  const note = (title, line) => { card.classList.remove('is-other'); card.innerHTML = `<div class="ae-ultcard__name">${esc(title)}</div><div class="ae-ultcard__line">${esc(line)}</div>`; card.hidden = false; clearTimeout(cardTimer); cardTimer = setTimeout(() => { card.hidden = true; }, 2000); };
   function show(d, who) {
     const s = SCHOOLS[d.school]; card.style.setProperty('--el', s.color); card.classList.toggle('is-other', !!who);
     card.innerHTML = who ? `<div class="ae-ultcard__who">${esc(who)}</div><div class="ae-ultcard__name">${esc(d.name)}</div>` : `<div class="ae-ultcard__name">${esc(d.name)}</div><div class="ae-ultcard__line">${esc(d.tagline)}</div>${elementBadge(d)}`;
@@ -77,8 +87,8 @@ export function mount(ui, ctx) {
       const e = p?.e ?? p; if (e?.type !== 'ult') return; const d = ULTIMATE_BY_ID[e.id ?? you?.id]; if (!d) return; const mine = e.src == null || e.src === selfId();
       if (e.op === 'start') { show(d, mine ? null : (ui.gs?.actor?.(e.src)?.name || 'An ally')); voices.play(d, 'windup', { self: mine }); }
       else if (e.op === 'stage') voices.play(d, PEAK_STAGES.has(e.stage) ? 'peak' : 'stage', { self: mine });
-      else if (e.op === 'end') voices.play(d, 'end', { self: mine });
-      else if (e.op === 'fail' && mine) { card.innerHTML = `<div class="ae-ultcard__name">Interrupted</div><div class="ae-ultcard__line">Half the charge is returned.</div>`; card.hidden = false; clearTimeout(cardTimer); cardTimer = setTimeout(() => { card.hidden = true; }, 1600); }
+      else if (e.op === 'end') { voices.play(d, 'end', { self: mine }); if (mine && e.cancelled) note('Interrupted', 'Part of the charge is returned.'); }
+      else if (e.op === 'fail' && mine && REFUSED[e.reason]) note(d.name, REFUSED[e.reason]);
     }),
     // a steered ultimate follows the reticle: ten aim updates a second while it runs
     ctx.addUpdate?.((dt) => { if (!you?.active || def?.input !== 'steer') return; steer += dt; if (steer >= 0.1) { steer = 0; send(true); } }, 60),

@@ -812,12 +812,12 @@ Measured with `npm --prefix game run build` against b2d01b1, before the last sha
 ### Hooks for the integrator
 
 - `game/src/ui/index.js`: one line loads `ui/ultimate.js` lazily; that module mounts the HUD, sends the `ult` messages itself, plays the voices and starts the director (`ctx.ultimates`). Nothing was added to `main.js` or `combat/index.js`.
-- Key U is read inside `ui/ultimate.js`; it should move into the binding table in `core/input.js`, and there is no gamepad binding.
+- The key (U), the pad chord (LT+RB) and their labels are in `core/input.js` and `ui/connect/keybinds.js`; hotbar slot six is called the Signature, so "ultimate" means one thing.
 - `grantCharge(S, p, amount)` from `shared/sim/ultimates.js` for any system that wants to feed the meter (quests, bosses).
-- `ui.elementBadge(category)` and the wrapped `ui.showAbilityTip` put an element badge on ability tooltips. `game/src/ui/abilities/filter.js` `createElementFilter` is written and not mounted anywhere; it wants the loadout window, which is not this stream's file.
+- `ui.elementBadge(category)` and the wrapped `ui.showAbilityTip` put an element badge on ability tooltips. Browsing by element and school is the Spellbook's.
 - Small hunks outside the agreed list: `game/src/ui/chat.js` passes `/ult` through to the offline simulation; `game/src/audio/index.js` exposes `sfxBus` and `reverbSend`.
 - The Choir Stands summons a pet whose `model` is the ultimate's id; the actor layer needs a look for it (today it gets whatever the fallback is).
-- Hero clips are requested with `actor.playAnim(name, { ultimate: true })`; the clip names in each definition's `perform` need matching clips or a fallback in the actor layer.
+- Every hero performs the clips in the definition's `perform` (all exist in the hero rigs); only your own ultimate moves your camera.
 
 ### Evidence, and what is unverified
 
@@ -825,7 +825,7 @@ Measured with `npm --prefix game run build` against b2d01b1, before the last sha
 
 - Seen only on that stage. Not seen: in the game world, with post-processing, at night, on a real GPU, at 60 fps, at the low and medium tiers, the teammate version, reduced motion.
 - The HUD has not been seen in a browser and the voices have not been heard; both are covered by node tests only.
-- Weakest on the sheets, in order: No Witnesses (thin, small), Graftwound, Assay, Debt Called Due, Hammerfall Protocol (reads as a lump, empty aftermath), Understudies (the figures barely read), Relay Break. Strongest: Cindervault Unsealed, The Sealed Stacks, Sanctuary Entire, Standing Wave, Predicted Impact, What the Tide Returns, The Court Adjourns.
+- After two more art passes the ten weakest were rebuilt around a hero object. Still the least imposing on the sheets: No Witnesses (thin blades) and the Railbreaker beam; Distillation Column, Vow at First Light and Meridian leave no aftermath. Seen in the running game: Cindervault Unsealed, Hammerfall Protocol, Undertow, the Court ninja's veil.
 - Ground rings at peak are still close to white on several (Fourfold Cadence, Standing Wave, Understudies); with bloom on they may bloom out and want the ring gain lowered.
 ## matrix-sync (what was built)
 

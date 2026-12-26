@@ -57,10 +57,11 @@ export function createDirector({ scene, quality = () => 'medium', ground = () =>
   }
   function update(dt) {
     for (const [src, show] of live) {
-      if (show.self && show.ending <= 0) {
-        // camera and hero clips ride the definition's own timelines; reduced motion keeps the clips and drops the camera
+      if (show.ending <= 0) {
+        // hero clips and camera ride the definition's own timelines: every hero performs, only your own moves your camera,
+        // and reduced motion keeps the clips and drops the camera
         const cam = show.def.camera ?? [], per = show.def.perform ?? [];
-        while (show.cam < cam.length && cam[show.cam][0] <= show.t) { const [, kind, k] = cam[show.cam++]; if (show.calm) continue; if (kind === 'shake') emit('camera:shake', { strength: k * shake(), duration: 0.3 + k * 0.4 }); else emit('camera:kick', { strength: k * 0.4, fov: k * 5 }); }
+        while (show.cam < cam.length && cam[show.cam][0] <= show.t) { const [, kind, k] = cam[show.cam++]; if (show.calm || !show.self) continue; if (kind === 'shake') emit('camera:shake', { strength: k * shake(), duration: 0.3 + k * 0.4 }); else emit('camera:kick', { strength: k * 0.4, fov: k * 5 }); }
         while (show.clip < per.length && per[show.clip][0] <= show.t) { const a = actor(src); try { a?.playAnim?.(per[show.clip][1], { ultimate: true }); } catch { /* an actor without that clip keeps its own */ } show.clip++; }
       }
       if (!show.update(dt)) live.delete(src);
