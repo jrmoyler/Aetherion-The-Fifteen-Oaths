@@ -98,7 +98,7 @@ test('every action in the real binding table has a name and a group, and the pad
   assert.ok(!K.groups(Object.fromEntries(actions.map((a) => [a, ['KeyA']]))).some(([title]) => title === 'Other'), 'an action is missing from the settings groups');
   for (const a of actions) assert.ok(K.ACTION_LABELS[a], `${a} has no label`);
   const pa = src.indexOf('export const PAD_DEFAULTS'), pad = src.slice(pa, src.indexOf('});', pa));
-  for (const a of ['potion', 'ether', 'guide']) assert.match(pad, new RegExp(`${a}: 'LT\\+`));
+  for (const a of ['potion', 'ether', 'guide', 'swap']) assert.match(pad, new RegExp(`${a}: 'LT\\+`));
   const binds = [...pad.matchAll(/(\w+): '([A-Z0-9+]+)'/g)].map((m) => m[2]);
   assert.equal(new Set(binds).size, binds.length, 'two pad actions share a button');
 });

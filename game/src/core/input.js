@@ -26,7 +26,7 @@ export const BINDINGS = {
   slot0: ['Digit1'], slot1: ['Digit2'], slot2: ['Digit3'], slot3: ['Digit4'], slot4: ['Digit5'], slot5: ['KeyR'],
   potion: ['KeyQ'], ether: ['KeyX'],
   target: ['Tab'], map: ['KeyM'], inventory: ['KeyI', 'KeyB'], chat: ['Enter'], menu: ['Escape'], quest: ['KeyJ'], guide: ['KeyG'], covenant: ['KeyO'], wilds: ['KeyL'], camp: ['KeyH'], walkToggle: ['KeyZ'],
-  mastery: ['KeyK'], records: ['KeyP'], // connect: Oath Mastery and Records windows (ui/index.js opens them)
+  mastery: ['KeyK'], records: ['KeyP'], swap: ['KeyT'], // connect: Oath Mastery and Records windows (ui/index.js opens them)
 };
 
 /** Standard-mapping button names, indexed by Gamepad.buttons index. */
@@ -39,10 +39,10 @@ export const PAD_DEFAULTS = Object.freeze({
   target: 'LEFT', interact: 'RIGHT', inventory: 'UP', quest: 'DOWN', menu: 'START', map: 'BACK',
   sprint: 'L3', targetNearest: 'R3', walkToggle: 'LT+DOWN',
   covenant: 'LT+UP', wilds: 'LT+LEFT', camp: 'LT+RIGHT',
-  potion: 'LT+X', ether: 'LT+Y', guide: 'LT+B', // connect: draught, ether and face-the-objective (ui/belt.js, ui/storyObjective.js)
+  potion: 'LT+X', ether: 'LT+Y', guide: 'LT+B', swap: 'LT+A', // connect: draught, ether and face-the-objective (ui/belt.js, ui/storyObjective.js)
 });
 /** Actions a player may rebind from the settings screen (order = display order). */
-export const PAD_REBINDABLE = ['jump', 'dodge', 'slot0', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'target', 'targetNearest', 'interact', 'sprint', 'inventory', 'quest', 'map', 'covenant', 'wilds', 'camp', 'menu', 'potion', 'ether', 'guide'];
+export const PAD_REBINDABLE = ['jump', 'dodge', 'slot0', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'target', 'targetNearest', 'interact', 'sprint', 'inventory', 'quest', 'map', 'covenant', 'wilds', 'camp', 'menu', 'potion', 'ether', 'guide', 'swap'];
 const PAD_STORE = 'aetherion.padBindings';
 
 /** 'ps' | 'xbox' glyph family from a Gamepad.id string. */

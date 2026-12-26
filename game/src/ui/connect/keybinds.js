@@ -7,13 +7,13 @@ export const ACTION_LABELS = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump', sprint: 'Sprint', dodge: 'Dodge roll',
   walkToggle: 'Walk / run', glide: 'Glide', mount: 'Mount', interact: 'Interact / speak',
   slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V', slot5: 'Ultimate',
-  potion: 'Restorative Draught', ether: 'Focus Ether', target: 'Cycle target', guide: 'Face the objective',
+  swap: 'Swap weapons', potion: 'Restorative Draught', ether: 'Focus Ether', target: 'Cycle target', guide: 'Face the objective',
   map: 'World map', inventory: 'Character & bag', quest: 'Journal', mastery: 'Oath Mastery', records: 'Records', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp',
   chat: 'Chat', menu: 'Menu / release cursor',
 };
 const GROUP_OF = [
   ['Movement', ['forward', 'back', 'left', 'right', 'jump', 'sprint', 'dodge', 'walkToggle', 'glide', 'mount', 'interact']],
-  ['Combat', ['slot0', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'potion', 'ether', 'target', 'guide']],
+  ['Combat', ['slot0', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'swap', 'potion', 'ether', 'target', 'guide']],
   ['Windows', ['map', 'inventory', 'quest', 'mastery', 'records', 'covenant', 'wilds', 'camp', 'chat', 'menu']],
 ];
 /** Escape always leaves a menu; it cannot be given away or replaced. */

@@ -13,12 +13,12 @@ npm run mmo:install         # game + server deps
 npm run mmo:dev             # Vite client on :5173 (proxies /ws to :8787)
 npm run mmo:server          # authoritative server on :8787, serves game/dist
 npm run mmo:start           # build client, then serve everything on :8787
-npm run mmo:test            # simulation + server tests (267)
-npm test                    # repository tests (300)
+npm run mmo:test            # simulation + server tests (278)
+npm test                    # repository tests (304)
 npm --prefix game run test:release   # after a build: bundle budgets (the title must stay under 3.2 MB)
 ```
 URL params: `?oath=oath-04&cls=ninja&name=X` (skip character creation), `?offline=1`, `?server=wss://host/ws`, `?q=low|medium|high|ultra`, `?spawn=x,z` (offline only), `?time=18.5`. `?cinematic=0&nointro=1` skip the opening camera, `?dev=1` (or F3 in game) shows the frame-time overlay.
-Client unit tests: `node --test $(find game/src/ui game/test game/tests -name '*.test.*')` (143). Browser walks: `game/test/*.browser.mjs`, `game/qa/connect-flows.browser.mjs` (need a build; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` if Playwright's own browser is missing).
+Client unit tests: `node --test $(find game/src/ui game/test game/tests -name '*.test.*')` (130). Browser walks: `game/test/*.browser.mjs`, `game/qa/connect-flows.browser.mjs` (need a build; set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` if Playwright's own browser is missing).
 Deploy: `vercel.json` builds the static client (offline realm); run `server/` anywhere Node 22 runs (`server/Dockerfile`, `server/README.md`) for real multiplayer. **Vercel root-directory trap:** the Vercel project (created for the Daybreak/ability-matrix sandbox) has its dashboard *Root Directory* set to `runtime/ability-matrix`, so Vercel runs the install/build commands from the repo-root `vercel.json` inside that folder and serves `outputDirectory` relative to it. Every deployment up to PR #9 errored because `npm ci --prefix game` looked for `runtime/ability-matrix/game/package-lock.json` (`missing_lock_file`). `vercel.json` therefore walks up to the directory holding `game/package.json` and calls `tools/vercel-build.sh`, which builds `game/` and mirrors `game/dist` into `<root directory>/dist`; it works unchanged whether the Root Directory is `.`, `game` or `runtime/ability-matrix`. If the Root Directory is not `.`/`game`, "Include source files outside of the Root Directory" must be on in the dashboard or `game/` is not on disk at build time. Hashed bundles under `/assets/*.js|css` are served immutable; GLB/JSON assets stay `must-revalidate` for the service worker.
 
 ## Map of the code

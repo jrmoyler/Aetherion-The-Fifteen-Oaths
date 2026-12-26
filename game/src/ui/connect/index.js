@@ -81,6 +81,8 @@ export function mount(ui) {
   // ---- sprint: hold, or press once (it lets go when you stop)
   let latch = false, still = 0;
   const setLatch = (on) => { latch = on; try { input.setVirtualSprint(on); } catch { /* ignore */ } };
+  // the stowed weapon comes to hand (shared/sim/armory.js swapWeapons); the simulation answers a refusal itself
+  ctx.bus.on('input:action', (a) => { if (a === 'swap' && gs.inGame && gs.alive && !ui.anyWindow()) ctx.net.send({ t: 'swap' }); });
   ctx.bus.on('input:action', (a) => { if (a === 'sprint' && prefs.get('sprintToggle') && device() === 'kbm' && gs.inGame) setLatch(!latch); });
   prefs.subscribe((k, v) => { if (k === 'sprintToggle' && !v && latch) setLatch(false); });
   ctx.addUpdate?.((dt) => {
