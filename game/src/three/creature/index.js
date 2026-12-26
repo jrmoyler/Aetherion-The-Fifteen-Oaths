@@ -101,6 +101,7 @@ export function adoptBody(actor, env, { url = '' } = {}) {
         S.life = lifeUniforms(glow); S.style = mod.STYLE[creature.id]; S.life.uCut.value = S.style.rise; S.life.uLife.value = S.appear; S.fall = mod.FALL; S.shed = built.shed;
         mod.skinBoss(body.meshes, creature.id, S.life, { unit: S.rig.unit, box: [0, body.height ?? 2], low });
         wear(S, actor, built, key, env);
+        if (env.cutaway) for (const mesh of body.meshes) env.cutaway.bindGiant(mesh.material);
         if (env.scene) S.show = new mod.Spectacle(env.scene, creature.id, { glow, low });
         S.title = mod.BOSSES[creature.id].title; S.growFor = mod.growFor;
         applyPhase(S, S.phase);

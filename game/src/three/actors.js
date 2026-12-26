@@ -1,3 +1,4 @@
+import { createForegroundCutaway } from './foreground.js';
 import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
 // nameplates, selection ring. API per game/CONTRACTS.md.
@@ -237,7 +238,8 @@ function createActors(ctx) {
     }
   }
   // creature-client: what the creature runtime may reach.
-  const creatureEnv = { get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
+  const cutaway = createForegroundCutaway(); // bosses between the lens and the hero
+  const creatureEnv = { cutaway, get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
 
@@ -593,6 +595,7 @@ function createActors(ctx) {
     if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
     travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
+    cutaway.update(orbit.cam, ctx.cinematicActive ? null : player);
     const cam = orbit.cam.position;
     // visibility cap + shadow casters (every 0.5 s)
     sortT -= dt;
