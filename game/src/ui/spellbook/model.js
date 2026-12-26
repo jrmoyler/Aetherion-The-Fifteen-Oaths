@@ -39,6 +39,18 @@ export function filterRows(rows, filter = {}, isOpen = () => true) {
   return out;
 }
 
+/** What you carry, then what you can slot now, then your own element by tier, then the rest. Book order within each. */
+export function orderRows(rows, shown, { carried = [], isOpen = () => true, element = null } = {}) {
+  const rank = new Map(shown.map((i) => { const r = rows[i], slot = carried.indexOf(r.uid); return [i, slot >= 0 ? slot - 10 : isOpen(r) ? 0 : (r.element === element ? 1 : 2) * 10 + (r.kind === 'mechanic' || r.kind === 'foundry' ? 9 : r.tier ?? 0)]; }));
+  return [...shown].sort((a, b) => rank.get(a) - rank.get(b) || a - b);
+}
+
+/** A lock sentence cut down for the end of a row. */
+export function shortLock(text = '') {
+  const level = /^Reach level (\d+)/.exec(text), rifts = /^Close (\d+ rifts?)/.exec(text);
+  return level ? `Level ${level[1]}` : rifts ? rifts[1] : /Foundry/.test(text) ? 'Foundry' : /acquainted|Learn it/.test(text) ? 'Covenant' : 'Locked';
+}
+
 /** Counts per school for the rows that pass everything except the school filter (for the chips). */
 export function schoolCounts(rows, filter, isOpen) {
   const counts = {};

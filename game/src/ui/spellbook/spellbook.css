@@ -45,3 +45,4 @@
   .sb__big { grid-row: span 2; }
   .sb__detail > .sb__locks, .sb__detail > .sb__slots, .sb__detail > p { grid-column: 1 / -1; }
 }
+.sb__art > *, .sb__big > * { width: 100%; height: 100%; display: block; }

@@ -225,9 +225,9 @@ export class OrbitCamera {
     this.bossT = (this.bossT ?? 0) - dt;
     if (this.bossT <= 0) { this.bossT = .25; this.bossNear = this.bossPresence(ap); }
     // Your own ultimate is worth seeing whole: the same step back while it runs, unless motion is reduced.
-    const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .7 : 0); this.showT = Math.max(0, (this.showT ?? 0) - dt);
+    const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .55 : 0); this.showT = Math.max(0, (this.showT ?? 0) - dt);
     this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
-    dist *= 1 + .8 * this.bossK; pitch += .07 * this.bossK;
+    dist *= 1 + 1.2 * this.bossK; pitch += .05 * this.bossK;
     if (this.intro) {
       const I = this.intro; I.t += dt;
       const u = Math.min(1, I.t / I.dur), e = u * u * (3 - 2 * u);
@@ -242,7 +242,7 @@ export class OrbitCamera {
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const bx = -Math.sin(yaw) * cp, by = sp, bz = -Math.cos(yaw) * cp;
-    const { x: anchorX, z: anchorZ } = this.pivot, py = this.pivot.y + 1.3 * this.bossK; // hero low in the frame, the boss's head in it
+    const { x: anchorX, z: anchorZ } = this.pivot, py = this.pivot.y + 1.9 * this.bossK; // hero low in the frame, the boss's head in it
     // Leave the boom origin outside the padded wall, including contacts at full shoulder reach.
     const shoulderMargin = 0.005;
     const shoulderSweep = shoulder + shoulderMargin;

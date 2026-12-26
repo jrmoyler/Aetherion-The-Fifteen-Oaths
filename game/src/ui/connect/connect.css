@@ -85,3 +85,5 @@
 .cn-device[hidden] { display: none; }
 .cn-device button { flex: none; }
 #ui.is-touch .cn-device { bottom: auto; top: 30%; }
+/* news waits below the event marker instead of covering it */
+#ui:not(.is-touch):has(.cn-cta:not([hidden])):not(:has(.bossbar.is-on)) .ae-toasts { top: calc(var(--sat, 0px) + 146px); }

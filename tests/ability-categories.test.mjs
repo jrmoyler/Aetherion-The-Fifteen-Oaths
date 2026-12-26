@@ -85,3 +85,11 @@ test('spellbook model: a window over 5,000 rows, thumbnails, filters', () => {
   const t0 = performance.now(); for (let i = 0; i < 20; i++) filterRows(rows, { text: 'sword storm', shape: 'zone' });
   assert.ok(performance.now() - t0 < 2000, 'filtering stays interactive');
 });
+
+test('spellbook order: carried, ready, own element by tier, then the rest; locks read short', async () => {
+  const { orderRows, shortLock } = await import('../game/src/ui/spellbook/model.js');
+  const rows = [{ uid: 'far', element: 'frost', tier: 0 }, { uid: 'late', element: 'fire', tier: 2 }, { uid: 'soon', element: 'fire', tier: 0 }, { uid: 'ok', element: 'fire', tier: 1 }, { uid: 'held', element: 'fire', tier: 1 }];
+  const got = orderRows(rows, [0, 1, 2, 3, 4], { carried: ['held'], isOpen: (r) => r.uid === 'ok' || r.uid === 'held', element: 'fire' });
+  assert.deepEqual(got.map((i) => rows[i].uid), ['held', 'ok', 'soon', 'late', 'far']);
+  assert.equal(shortLock('Reach level 8.'), 'Level 8'); assert.equal(shortLock('Close 1 rift.'), '1 rift');
+});

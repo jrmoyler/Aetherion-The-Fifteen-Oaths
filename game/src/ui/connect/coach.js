@@ -61,7 +61,7 @@ export function createCoach(ui, { controlName, has }) {
     if (mv === 'glide') did('glide'); if (mv === 'ride') did('mount');
     if (st.sprint && (st.moveX || st.moveY)) did('sprint');   // held while moving, whichever was pressed first
     return {
-      enemyNear, inCombat: now - foughtAt < 6000, hurt: now - hurtAt < 4000, threat: now - threatAt < 2500,
+      enemyNear, inCombat: now - foughtAt < 6000 || !!document.querySelector('.bossbar.is-on'), hurt: now - hurtAt < 4000, threat: now - threatAt < 2500,
       slots: view.map((v) => !!v && !v.locked), ultReady: !!(ctx.net?.you?.ult?.unlocked && ctx.net.you.ult.charge >= (ctx.net.you.ult.max || 100) && !ctx.net.you.ult.active), sigReady: !!view[5] && !view[5].locked && (cds[5] ?? 0) <= clock,
       hp: gs.hp, mhp: gs.mhp, mp: gs.mp, mmp: gs.mmp, potions: count('potion'), ethers: count('ether'),
       moving: !!(st.moveX || st.moveY), airborne: mv === 'fall' || mv === 'jump' || gs.self()?.airborne === true,

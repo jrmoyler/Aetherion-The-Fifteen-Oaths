@@ -3,9 +3,10 @@
 // Loaded after the title; the catalogue table and the thumbnail sheets load on first opening.
 import { h } from '../dom.js';
 import { ICONS } from '../icons.js';
+import { abilityIcon } from '../painted-icons.js';
 import { OATHS, OATH_BY_ID } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
-import { windowRange, artCell, filterRows, schoolCounts, SCHOOL_LABEL, SHAPE_LABEL, ACTION_LABEL } from './model.js';
+import { windowRange, artCell, filterRows, orderRows, shortLock, schoolCounts, SCHOOL_LABEL, SHAPE_LABEL, ACTION_LABEL } from './model.js';
 import './spellbook.css';
 
 const ROW = 60;
@@ -31,9 +32,10 @@ export function mount(ui) {
   close.onclick = () => ui.closeWindow('spellbook');
   const search = h('input', { type: 'search', placeholder: 'Search by name, school, or #number', 'aria-label': 'Search casts', enterkeyhint: 'search' });
   const count = h('span', { class: 'sb__count', role: 'status', 'aria-live': 'polite' });
+  const picks = {};
   const select = (label, key, options) => {
     const el = h('select', { 'aria-label': label }, h('option', { value: '' }, label), ...options.map(([v, t]) => h('option', { value: v }, t)));
-    el.onchange = () => { filter[key] = el.value; refresh(); };
+    el.onchange = () => { filter[key] = el.value; refresh(); }; picks[key] = el;
     return el;
   };
   const check = (label, key) => {
@@ -70,6 +72,8 @@ export function mount(ui) {
       kind: a.kind, accent: a.accent, oath: OATHS.find((o) => o.element === a.element)?.id, hint: a.hint ?? a.desc ?? '', ultimate: false,
     }));
     data = eteru; rows = [...own, ...eteru.eteruRows()];
+    // the book opens at your own element
+    const mine = OATH_BY_ID[me().oath]?.element; if (mine) { filter.element = mine; picks.element.value = mine; }
   }
   let text = null;
   async function hintOf(r) {
@@ -81,7 +85,8 @@ export function mount(ui) {
   // ---------- list: a fixed-height window over `shown`, so 5,000 rows cost about twenty nodes
   const art = (el, r) => {
     el.style.setProperty('--rc', r.accent || 'var(--gold)');
-    if (r.catalogue) { el.style.backgroundImage = `radial-gradient(circle at 50% 45%, ${r.accent || '#c9a866'}, #0b0f16 70%)`; el.style.backgroundSize = 'cover'; return; }
+    if (r.catalogue) { el.style.backgroundImage = 'none'; el.innerHTML = abilityIcon(ABILITY_BY_ID[r.uid], me().cls); return; }
+    el.replaceChildren();
     const c = artCell(r.n), url = sheetUrl(c.sheet);
     el.style.backgroundImage = url ? `url("${url}")` : 'none'; el.style.backgroundSize = ''; el.style.backgroundPosition = `${c.x}% ${c.y}%`;
   };
@@ -106,7 +111,7 @@ export function mount(ui) {
       tx.children[0].textContent = r.label;
       tx.children[1].replaceChildren(h('i'), `${SCHOOL_LABEL(r.school)} · ${r.catalogue ? r.action : ACTION_LABEL[r.action] ?? r.action}${r.catalogue ? '' : ` · #${r.id}`}`);
       const slot = have.indexOf(r.uid);
-      state.textContent = slot >= 0 ? (slot === 4 ? 'Ultimate' : `Slot ${slot + 1}`) : !r.playable ? 'Reference' : isOpen(r) ? 'Open' : 'Locked';
+      state.textContent = slot >= 0 ? (slot === 4 ? 'Signature' : `Slot ${slot + 2}`) : !r.playable ? 'Reference' : isOpen(r) ? 'Ready' : shortLock(locksOf(r)[0]);
       state.className = `sb__state${slot >= 0 ? ' is-slot' : r.playable && isOpen(r) ? ' is-open' : ''}`;
     }
   }
@@ -119,7 +124,7 @@ export function mount(ui) {
 
   function refresh() {
     if (!data) return;
-    shown = filterRows(rows, filter, isOpen);
+    shown = orderRows(rows, filterRows(rows, filter, isOpen), { carried: carried(), isOpen, element: OATH_BY_ID[me().oath]?.element });
     const counts = schoolCounts(rows, filter, isOpen);
     chips.replaceChildren(...data.ETERU_SCHOOLS.filter((s) => !filter.element || data.ETERU_SCHOOL_ELEMENT[s] === filter.element).map((s) => {
       const b = h('button', { type: 'button', class: 'sb__chip', 'aria-pressed': String(filter.school === s) }, SCHOOL_LABEL(s), h('b', null, String(counts[s] ?? 0)));
@@ -148,18 +153,18 @@ export function mount(ui) {
     said = h('div', { class: 'sb__said', role: 'status' });
     const have = carried(), slots = h('div', { class: 'sb__slots' });
     if (r.playable && !locks.length) for (const s of r.ultimate ? [5] : r.catalogue ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]) {
-      const b = h('button', { type: 'button', class: `ae-btn${have[s - 1] === r.uid ? ' ae-btn--primary' : ''}` }, s === 5 ? 'Ultimate slot' : `Slot ${s}`);
+      const b = h('button', { type: 'button', class: `ae-btn${have[s - 1] === r.uid ? ' ae-btn--primary' : ''}` }, s === 5 ? 'Signature · R' : `Slot ${s + 1}`);
       b.onclick = () => slot(r, s); slots.append(b);
     }
     const watch = r.playable && (!r.catalogue || (r.kind !== 'mechanic' && r.kind !== 'foundry')) ? h('button', { type: 'button', class: 'ae-btn' }, 'Watch it in the world') : null;
     if (watch) watch.onclick = () => preview(a);
     detail.style.setProperty('--rc', r.accent || 'var(--gold)');
-    detail.replaceChildren(big, h('h2', null, r.label), hint,
+    detail.replaceChildren(...[big, h('h2', null, r.label), hint,
       h('dl', { class: 'sb__facts' }, ...[['School', SCHOOL_LABEL(r.school)], ['Oath element', OATHS.find((o) => o.element === r.element)?.elementLabel ?? r.element],
         ['Shape', SHAPE_LABEL[r.cast]], tier && ['Tier', tier.label], a.range ? ['Reach', `${a.range} m`] : null, r.cast === 'zone' && a.radius ? ['Radius', `${a.radius} m`] : null,
         r.catalogue ? ['Source', r.uid.split('/')[0]] : ['Source', `Eteru #${r.id}`]].filter(Boolean).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       locks.length ? h('ul', { class: 'sb__locks', 'aria-label': 'What this asks of you' }, ...locks.map((t) => h('li', null, t))) : null,
-      slots, watch ? h('div', { class: 'sb__slots' }, watch) : null, said);
+      slots, watch ? h('div', { class: 'sb__slots' }, watch) : null, said].filter(Boolean));
   }
   let asked = null;
   function slot(r, s) {
@@ -178,7 +183,7 @@ export function mount(ui) {
   }
   ctx.bus?.on?.('net:you', () => {
     if (win.hidden || !data) return;
-    if (asked && carried()[asked.s - 1] === asked.uid) { const s = asked.s; asked = null; paint(true); show(); said.textContent = s === 5 ? 'It is your ultimate now.' : `Slotted in ${s}.`; ui.sfx?.('equip'); }
+    if (asked && carried()[asked.s - 1] === asked.uid) { const s = asked.s; asked = null; paint(true); show(); said.textContent = s === 5 ? 'It is your signature now.' : `Slotted on ${s + 1}.`; ui.sfx?.('equip'); }
     else paint(true);
   });
 

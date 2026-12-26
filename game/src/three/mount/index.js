@@ -8,6 +8,7 @@ import { Group, Mesh, BufferGeometry, BufferAttribute, CylinderGeometry, BoxGeom
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { GLIDE, MOUNT } from '@shared/sim/motion.js';
 import { createModelBody } from '../models.js';
+import { dressDenizen } from '../denizens.js';
 
 const SPAN = 2.5;          // m, half span of the wing
 const CHORD = 1.7;         // m, root chord
@@ -116,6 +117,9 @@ export function createTravel(ctx, assets) {
     Promise.resolve(assets.creatureUrl(MOUNT.id, oath)).then((url) => url && assets.load(url)).then((gltf) => {
       if (!gltf || disposed || rigs.get(a) !== r || r.steedHolder !== holder) return;
       const body = r.steed = createModelBody(gltf, holder); body.setVisible?.(true); body.setFade?.(1);
+      // A living coat, not the bare model: the same skin, fur and eyes the wild stags wear, harness-coloured by Oath.
+      const o = OATH_BY_ID[oath]?.palette;
+      if (o) try { dressDenizen(body, { kind: 'mob', oath, creature: { id: 'mount-stag', archetype: 'stag', role: 'normal', oath, scale: 1, tint: { body: '#8d6c4c', secondary: '#d8c6a2', accent: o.secondary, glow: o.glow } } }, null, ctx.world?.wetness ?? { value: 0 }, ctx.quality?.name === 'low'); } catch (err) { console.warn('[travel] mount coat', err); }
       for (const m of body.meshes ?? []) { m.castShadow = shadows(); m.receiveShadow = true; }
       // size the animal so its back is at saddle height, whatever the model's own scale
       const h = body.height || 2.1, k = (MOUNT.saddle / 0.62) / h; // the back sits at about 0.62 of a stag's height, antlers included

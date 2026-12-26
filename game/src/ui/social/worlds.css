@@ -43,7 +43,7 @@
 .ae-world__list .is-away { opacity:.6; }
 
 @media (max-width: 1640px) { .ae-worldchip { top:calc(var(--gut) + var(--sat) + 206px); } }
-@media (max-width: 980px), (max-height: 560px) { .ae-worldchip { top:calc(var(--gut) + var(--sat) + 108px); } .ae-worldchip small { display:none; } }
+@media (max-width: 980px), (max-height: 560px) { .ae-worldchip { top:calc(var(--gut) + var(--sat) + 204px); } #ui:has(.ae-unit--target:not([hidden])) .ae-worldchip { top:calc(var(--sat) + 236px); } .ae-worldchip small { display:none; } }
 #ui.is-touch .ae-help-dock > :is(.ae-worldchip, .ae-party) { position:relative; inset:auto; flex:none; margin:0; }
 #ui.is-touch .ae-help-dock > .ae-worldchip { align-self:flex-start; }
 #ui.is-touch .ae-help-dock > .ae-party { width:100%; }
