@@ -439,7 +439,7 @@ export default {
       for (let k = -3; k <= 3; k++) { if (k === 0) continue; S.d.box(mat, k * 10.4, y, 0, 0.24, 0.025, 72); S.d.box(mat, 0, y, k * 10.4, 72, 0.025, 0.24); }
       // mirror lozenge: a polished steel diamond set in a navy frame at the court's heart, plus side panes
       // The glass is old and dark: it holds the sky, it does not throw it back.
-      const mir = overlayOf(S.M.mirror, 2, { mirror: false, tint: '#26344c', roughness: .26 });
+      const mir = overlayOf(S.M.mirror, 2, { mirror: false, trodden: true, tint: '#4a6690', roughness: undefined });
       S.d.box(overlayOf(S.M.navy, 1), 0, y - 0.01, 0, 16.2, 0.03, 16.2, { ry: Math.PI / 4 });
       S.d.box(mir, 0, y, 0, 13.8, 0.035, 13.8, { ry: Math.PI / 4 }); S.d.box(S.M.metal, 0, y + 0.01, 0, 0.12, 0.03, 19.4); S.d.box(S.M.metal, 0, y + 0.01, 0, 19.4, 0.03, 0.12);
     },
@@ -503,6 +503,13 @@ export default {
       arcade(S, M.wall, -30, 66, 30, 66, 14, 10, 3, 10, { y: h });
       S.b.box(M.wall, 0, h, 79, 64, 14, 22); cornice(S, M.trim, 0, h + 13.45, 79, 64, 22); S.b.hip(M.roof, 0, h + 14.1, 79, 65.6, 23.6, 6); finial(S, M.metal, -21, h + 20.1, 79, 1.4); finial(S, M.metal, 21, h + 20.1, 79, 1.4); colBox(S, 0, 79, 64, 22, 0, h - 1, h + 14, false);
       S.d.box(M.metal, 0, h + 14, 66, 61, 0.5, 3.4);
+      // Behind each arch a tall leaded window, the workshop's lamps burning in all but two.
+      for (let k = 0; k < 6; k++) {
+        const x = -25 + k * 10, lit = k !== 1 && k !== 4;
+        S.d.archWall(M.trim, x, h + 2.2, 67.86, 4.6, 7.2, .28, 3.6, 5.6, { seg: 8 }); S.d.box(lit ? M.glow : M.glass ?? M.metal, x, h + 2.2, 67.93, 3.5, 5.4, .08);
+        for (const u of [-.9, 0, .9]) S.d.box(M.metal, x + u, h + 2.2, 67.8, .1, 5.5, .1); for (const v of [1.7, 3.4]) S.d.box(M.metal, x, h + 2.2 + v, 67.8, 3.5, .1, .1);
+        S.d.box(M.trim, x, h + 1.9, 67.7, 5, .32, .6);
+      }
       gear(S, 0, h + 21, 66.5, 0, 6, M.metal, 0.15);
       gear(S, 8.6, h + 18.5, 66.6, 0, 3.2, M.metal, -0.28);
       S.hallDoor = { x: 0, y: h, z: 63 };
