@@ -5,12 +5,15 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
 
+// Wildlife (the animaJS library and the layer that places it) is one chunk, fetched after the world is up.
+const chunks = (id, api) => (/[\\/]node_modules[\\/]animajs[\\/]|[\\/]src[\\/]three[\\/]wildlife[\\/]/.test(id) ? 'wildlife' : abilityChunks(id, api));
+
 export default defineConfig({
   base: './',
   cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
   resolve: { dedupe: ['three'], alias: { 'lil-gui': 'three/addons/libs/lil-gui.module.min.js', '@shared': fileURLToPath(new URL('../shared', import.meta.url)) } },
   server: { fs: { allow: ['..'] }, proxy: { '/ws': { target: 'ws://localhost:8787', ws: true } } },
-  build: { rollupOptions: { output: { onlyExplicitManualChunks: true, manualChunks: abilityChunks }, input: { game: fileURLToPath(new URL('./index.html', import.meta.url)), review: fileURLToPath(new URL('./review.html', import.meta.url)) } }, target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 3500, assetsInlineLimit: 0 },
+  build: { rollupOptions: { output: { onlyExplicitManualChunks: true, manualChunks: chunks }, input: { game: fileURLToPath(new URL('./index.html', import.meta.url)), review: fileURLToPath(new URL('./review.html', import.meta.url)) } }, target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 3500, assetsInlineLimit: 0 },
   worker: { format: "es", plugins: () => [reliefAsset()] },
   plugins: [
     reliefAsset(true), burstForm(),
@@ -26,6 +29,8 @@ export default defineConfig({
           'assets/ability-source/{handcast,casting}/models/*.glb',
           'assets/ability-source/linear-extended/models/snake.glb',
         ],
+        // Wildlife is not needed to start playing: its code and its models are cached when first used, not at install.
+        globIgnores: ['**/wildlife-*.js', 'animals/**'],
         cleanupOutdatedCaches: true,
         skipWaiting: false,
         clientsClaim: true,
@@ -36,6 +41,12 @@ export default defineConfig({
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'aetherion-assets-v3', cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 160, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true } } },
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/wildlife-[^/]+\.js$/.test(url.pathname),
+            handler: 'CacheFirst', options: { cacheName: 'aetherion-wildlife-code-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 4, purgeOnQuotaError: true } } },
+          // 53 packs, two files each. A realm needs about a dozen of the small ones; the cap leaves room for all 106.
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/animals\/[^/]+\.glb$/.test(url.pathname),
+            handler: 'CacheFirst', options: { cacheName: 'aetherion-animals-v1', cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 24 * 60 * 60, purgeOnQuotaError: true } } },
         ],
       },
     }),
