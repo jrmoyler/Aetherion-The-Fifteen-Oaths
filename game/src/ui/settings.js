@@ -23,8 +23,10 @@ export function createSettings(ui) {
   function drawHub() {
     hub.hidden = !ui.gs.inGame;
     if (hub.hidden) return;
-    hub.replaceChildren(...HUB.filter(([id]) => ui.hasWindow?.(id) && (id !== 'world' || ui.root.classList.contains('has-world'))).map(([id, label, action]) => {
-      const b = h('button', { type: 'button', class: 'ae-btn ae-btn--sm', 'data-action': action }, h('span', null, label), action && !ui.touchMode && keyOf(action) ? h('kbd', null, keyOf(action)) : null);
+    // The first window is where a controller's focus starts: "Return to world" sits to the right, and a press of
+    // down from there passes under the whole row (ui/gamepad.js prefers what lies straight below).
+    hub.replaceChildren(...HUB.filter(([id]) => ui.hasWindow?.(id) && (id !== 'world' || ui.root.classList.contains('has-world'))).map(([id, label, action], i) => {
+      const b = h('button', { type: 'button', class: 'ae-btn ae-btn--sm', 'data-action': action, 'data-nav-default': i ? null : '' }, h('span', null, label), action && !ui.touchMode && keyOf(action) ? h('kbd', null, keyOf(action)) : null);
       b.onclick = () => { ui.sfx('click'); ui.openWindow(id); };
       return b;
     }));

@@ -85,7 +85,7 @@ try {
   // ---- 2. Mastery on a pad: Start opens the Menu, the pad walks to Oath Mastery, A opens it, B closes it
   await tap(9);
   assert.equal(await top(), 'settings');
-  let found = false;
+  let found = false; const trail = [];
   for (let i = 0; i < 30 && !found; i++) {
     // steer the focus toward the Oath Mastery button, as a player looking at the screen would
     const d = await page.evaluate(() => { const f = document.querySelector('.ae-pad-focus'), t = [...document.querySelectorAll('.ae-menu-hub button')].find((b) => b.textContent.includes('Oath Mastery'));
@@ -93,9 +93,9 @@ try {
       const a = f.getBoundingClientRect(), b = t.getBoundingClientRect(), dx = (b.left + b.right - a.left - a.right) / 2, dy = (b.top + b.bottom - a.top - a.bottom) / 2;
       return Math.abs(dy) > 10 ? (dy < 0 ? 'up' : 'down') : (dx < 0 ? 'left' : 'right'); });
     assert.ok(d, 'the Menu lists Oath Mastery');
-    if (d === 'there') found = true; else await tap({ up: 12, down: 13, left: 14, right: 15 }[d], 900);
+    if (d === 'there') found = true; else { trail.push(`${await page.evaluate(() => document.querySelector('.ae-pad-focus')?.textContent?.trim().slice(0, 18) ?? '-')}>${d}`); await tap({ up: 12, down: 13, left: 14, right: 15 }[d], 1300); }
   }
-  assert.ok(found, `the pad focus reaches Oath Mastery (focus on: ${await page.evaluate(() => document.querySelector('.ae-pad-focus')?.textContent)})`);
+  assert.ok(found, `the pad focus reaches Oath Mastery (hub hidden: ${await page.evaluate(() => document.querySelector('.ae-menu-hub').hidden)}; trail: ${trail.join(' ')})`);
   await shot(page, '02a-menu-hub-on-a-pad');
   await tap(0);
   assert.equal(await top(), 'mastery');
