@@ -19,7 +19,28 @@ async function read(name){
   const b=readFileSync(new URL('../../public/districts/'+name+'.glb',import.meta.url));
   return (await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
 }
-const kit=craftKit(await read('Craft'));
+const library=await read('Craft');
+const kit=craftKit(library);
+test('every Blender kit mesh has a unique key, usable normals, colour, UVs and valid indices',()=>{
+  const seen=new Set();
+  library.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const {name,geometry:g}=mesh;
+    assert.ok(name && !seen.has(name),name);
+    seen.add(name);
+    assert.equal(kit.geo[name],g);
+    const count=g.attributes.position.count;
+    assert.ok(count>0);
+    for(const attr of ['position','normal','color','uv']){
+      const stream=g.attributes[attr];
+      assert.equal(stream.count,count,name+' '+attr);
+      assert.ok(stream.array.every(Number.isFinite),name+' '+attr);
+    }
+    assert.ok(g.index.count>0 && g.index.count%3===0);
+    assert.ok(g.index.array.every(i=>i<count),name);
+  });
+  assert.ok(seen.size>=31);
+});
 for(const ward of wards)test(ward.site.name+' · walk from gate to all four counters',async()=>{
   const {site,rooms,halls}=ward;
   const world=new CollisionWorld();
