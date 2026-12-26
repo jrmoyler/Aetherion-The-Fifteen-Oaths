@@ -106,7 +106,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     item.mesh.position.set(x, y, z);
     billboard(item.mesh);
     item.mesh.scale.setScalar(s0);
-    item.u.uIntensity.value = intensity;
+    item.u.uIntensity.value = intensity * (ctx.flashScale ?? 1); // ultimates: honour the flash setting (ctx.flashScale, 0..1)
     let age = 0, alive = true, first = true;
     owner.evicted = () => { alive = false; };
     return add({

@@ -1,0 +1,260 @@
+// The stage the thirty Oath Ultimates are built on: a small set of bespoke shader layers and authored
+// geometry, a tween clock, and the budget every recipe is held to. Each recipe (oath-NN.js) composes its
+// own show from these; nothing here knows about a particular ultimate.
+//
+// Rules the kit enforces
+//   - every emissive colour goes through hdr() and stays at or under 2.0 (bloom threshold 1.9, cap 2.4);
+//   - a show allocates when it is built, never while it runs: tweens live in a fixed pool, particle
+//     motion is computed in the vertex shader from seeds, instance matrices are written through scratch;
+//   - a show is kept and reused the next time the same ultimate fires, and disposed on context loss;
+//   - each tier has a hard budget (ULT_BUDGET) that game/src/three/ultimates/ultimates.test.mjs checks
+//     for every recipe. `low` thins particles, drops the light and distortion-like extras, and keeps
+//     the hero form and the ground mark, so a low-end player sees the same spell, cheaper.
+import * as THREE from 'three';
+import { FX_PALETTE, hdr } from '../fx-palette.js';
+
+/** Per show, at its busiest moment. draws = visible meshes, tris = triangles submitted, points = particles. */
+export const ULT_BUDGET = Object.freeze({
+  low: Object.freeze({ draws: 9, tris: 12000, points: 420, particles: 0.3, light: false, detail: 0 }),
+  medium: Object.freeze({ draws: 15, tris: 30000, points: 1400, particles: 0.65, light: true, detail: 1 }),
+  high: Object.freeze({ draws: 20, tris: 48000, points: 2600, particles: 1, light: true, detail: 2 }),
+});
+export const ultTier = (name) => ULT_BUDGET[name === 'ultra' ? 'high' : name] ? (name === 'ultra' ? 'high' : name) : 'medium';
+/** One tier down, for an ultimate somebody else fired. */
+export const reducedTier = (name) => (name === 'high' ? 'medium' : 'low');
+
+const NOISE = /* glsl */`
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
+vec2 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(h21(i+g),h21(i+g+7.7));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(a,b);}
+`;
+const HEAD = /* glsl */`uniform float uTime,uGrow,uFade,uSeed,uA,uB;uniform int uKind;uniform vec3 uCore,uMid,uRim;varying vec2 vUv;`;
+const ramp = /* glsl */`vec3 ramp(float k){return mix(uRim,uMid,smoothstep(0.,.6,k))+uCore*pow(clamp(k,0.,1.),3.);}`;
+
+// ---- ground disc: nine procedural floor treatments. uA is the fuse (0..1 fill), uB a free angle/amount.
+const DISC_F = HEAD + NOISE + ramp + /* glsl */`
+void main(){
+  vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x); if(r>1.) discard;
+  float rim=smoothstep(1.,.9,r), grow=smoothstep(uGrow,uGrow-.12,r), k=0.;
+  if(uKind==0){ vec2 v=vor(p*5.+uSeed); float c=smoothstep(.09,.0,v.y-v.x); k=c*(1.2-r)+.25*smoothstep(.5,.0,r)*fbm(p*6.+uTime*.3); }            // cracks
+  else if(uKind==1){ float ring=smoothstep(.03,.0,abs(r-.94))+smoothstep(.02,.0,abs(r-.7))*.7+smoothstep(.02,.0,abs(r-.42))*.5; float tick=step(.5,fract(a*uB/6.2832+uTime*.05))*smoothstep(.06,.0,abs(r-.82)); float spoke=smoothstep(.02,.0,abs(fract(a*uB/6.2832)-.5)-.47)*step(.42,r)*step(r,.7)*.5; k=ring+tick+spoke; } // sigil
+  else if(uKind==2){ float w=sin(r*26.-uTime*5.)*.5+.5; k=pow(w,3.)*(1.-r)*1.2+smoothstep(.04,.0,abs(r-.95)); k+=.3*fbm(p*4.+vec2(uTime*.4,0.))*(1.-r); }          // ripples
+  else if(uKind==3){ vec2 v=vor(p*7.+uSeed); float f=smoothstep(.0,.5,v.y-v.x); k=(1.-f)*.9+fbm(p*14.)*.35; k*=.55+.45*smoothstep(1.,.2,r); }                     // frost
+  else if(uKind==4){ float ring=smoothstep(.025,.0,abs(r-.95))+smoothstep(.015,.0,abs(r-.88)); float marks=smoothstep(.03,.0,abs(fract(a*12./6.2832)-.5)-.46)*step(.74,r)*step(r,.88); float ha=a-uB; float hand=smoothstep(.035,.0,abs(sin(ha*.5))) *step(cos(ha*.5),1.)*step(r,.8)*step(0.,cos(ha)); k=ring+marks+hand*1.3+.12*(1.-r); } // clock
+  else if(uKind==5){ float e=fbm(p*5.+uSeed); float glow=smoothstep(.55,.9,e+ (1.-r)*.5)*(.6+.4*sin(uTime*3.+e*20.)); k=glow*1.3+smoothstep(.05,.0,abs(r-.96))*.6; }  // molten
+  else if(uKind==6){ vec2 g=p*6.; g.x+=step(1.,mod(floor(g.y),2.))*.5; vec2 c=abs(fract(g)-.5); float line=smoothstep(.46,.5,max(c.x,c.y)); float scan=smoothstep(.1,.0,abs(fract(r-uTime*.6)-.5)-.4); k=line*(.4+scan)+smoothstep(.03,.0,abs(r-.95)); } // grid
+  else if(uKind==7){ float sw=fbm(vec2(a*2.+r*6.-uTime*1.5, r*5.)); float arm=pow(sin(a*3.+r*9.-uTime*2.5)*.5+.5,2.); k=(sw*.7+arm*.8)*smoothstep(.0,.25,r)*(1.-r*.3)+smoothstep(.2,.0,r)*-.6; k=max(k,0.); }        // vortex
+  else { float m=fbm(p*5.+uSeed)*fbm(p*11.-uSeed); float vein=smoothstep(.04,.0,abs(fbm(p*3.+uSeed)-.5)); k=m*2.2+vein*.6; k*=smoothstep(1.,.3,r)+.3; }           // growth
+  float fuse=uA>0.?smoothstep(.04,.0,abs(r-uA))*1.5+step(r,uA)*.18:0.;
+  float al=clamp((k*grow+fuse)*rim*uFade,0.,1.);
+  gl_FragColor=vec4(ramp(clamp(k,0.,1.3))*al,al);
+}`;
+// ---- darkness: a soft ground shadow (normal blending) that sets an emissive effect off against bright ground.
+const SHADE_F = HEAD + NOISE + /* glsl */`
+void main(){ vec2 p=vUv*2.-1.; float r=length(p); float n=fbm(p*3.+uTime*.15); float al=smoothstep(1.,.25+.2*n,r)*uGrow*uFade; gl_FragColor=vec4(uRim*.06,al*uA); }`;
+// ---- pillar: an open cylinder. kinds: flame, light, lightning, water, vapour, void.
+const PILLAR_V = /* glsl */`uniform float uTime,uGrow,uB;varying vec2 vUv;varying float vN;
+void main(){ vUv=uv; vec3 q=position; float w=sin(q.y*3.+uTime*4.)*.5+sin(q.y*7.-uTime*6.)*.25; q.xz*=1.+w*uB*(.3+uv.y); q.y*=uGrow; vN=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`;
+const PILLAR_F = HEAD + NOISE + ramp + /* glsl */`varying float vN;
+void main(){ float y=vUv.y, x=vUv.x, k=0., top=smoothstep(1.,.55,y), foot=smoothstep(0.,.08,y);
+  if(uKind==0){ float n=fbm(vec2(x*7.,y*3.-uTime*2.6+uSeed)); k=smoothstep(.25+y*.5,.95,n+.35*(1.-y)); }
+  else if(uKind==1){ float st=fbm(vec2(x*18.,y*1.2-uTime*1.4)); k=.55+.6*st; k*=.5+.5*vN; }
+  else if(uKind==2){ float n=fbm(vec2(x*9.+uSeed,y*8.-uTime*9.)); k=smoothstep(.55,.62,n)+smoothstep(.72,.8,fbm(vec2(x*20.,y*14.+uTime*12.)))*1.2; }
+  else if(uKind==3){ float n=fbm(vec2(x*8.,y*4.+uTime*uA)); float foam=smoothstep(.6,.75,fbm(vec2(x*20.,y*9.+uTime*uA*1.6))); k=.35+n*.5+foam; }
+  else if(uKind==4){ float n=fbm(vec2(x*5.+uTime*.2,y*2.5-uTime*.5+uSeed)); k=smoothstep(.3,.8,n)*.8; }
+  else { float n=fbm(vec2(x*6.,y*5.-uTime*1.2)); k=pow(1.-vN,2.)*1.3+smoothstep(.6,.8,n)*.5; }
+  float al=clamp(k*top*foot*uFade,0.,1.);
+  gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al);
+}`;
+// ---- dome: fresnel shell. kinds: facets (mirror), frost, dark, canopy.
+const DOME_V = /* glsl */`uniform float uGrow;varying vec2 vUv;varying vec3 vNw,vVw,vP;
+void main(){ vUv=uv; vP=position; vec4 w=modelMatrix*vec4(position*vec3(1.,uGrow,1.),1.); vNw=normalize(mat3(modelMatrix)*normal); vVw=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }`;
+const DOME_F = HEAD + NOISE + ramp + /* glsl */`varying vec3 vNw,vVw,vP;
+void main(){ float fr=pow(1.-abs(dot(normalize(vNw),normalize(vVw))),2.2), k=fr;
+  vec2 s=vec2(atan(vP.z,vP.x)*3.,vP.y*5.);
+  if(uKind==0){ vec2 v=vor(s*1.6+uSeed); float edge=smoothstep(.1,.0,v.y-v.x); float glint=step(.86,h21(floor(s*1.6)+floor(uTime*3.))); k=fr*.9+edge*.8+glint*.5*uA; }
+  else if(uKind==1){ vec2 v=vor(s*2.2); k=fr+smoothstep(.12,.0,v.y-v.x)*.6+fbm(s*3.)*.25; }
+  else if(uKind==2){ float n=fbm(s+uTime*.3); k=fr*1.2+smoothstep(.62,.7,n)*.3; float body=.82*uFade*smoothstep(0.,.3,uGrow); gl_FragColor=vec4(uRim*.05*(1.-fr)+ramp(k)*fr*.9, clamp(body*(1.-fr*.4)+fr,0.,1.)*uFade); return; }
+  else { float n=fbm(s*1.4+vec2(0.,uTime*.25)); k=fr*.7+smoothstep(.45,.75,n)*.8; }
+  float al=clamp(k*uFade*smoothstep(0.,.2,uGrow),0.,1.);
+  gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al);
+}`;
+// ---- ring: a flat shock ring; the mesh scale is its radius.
+const RING_F = HEAD + NOISE + ramp + /* glsl */`
+void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x); float w=uA; float band=smoothstep(1.-w,1.-w*.35,r)*smoothstep(1.,.985,r); float n=.6+.6*fbm(vec2(a*6.+uSeed,uTime*2.)); float k=band*n*1.3; float al=clamp(k*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al); }`;
+// ---- arc: a ground sector (slashes, sweeps, cones). uA = half angle (rad), uB = inner radius (0..1).
+const ARC_F = HEAD + NOISE + ramp + /* glsl */`
+void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.x,p.y); if(r>1.||abs(a)>uA) discard; float edge=smoothstep(uA,uA-.12,abs(a)); float lead=smoothstep(uGrow-.35,uGrow,r)*step(r,uGrow); float body=smoothstep(uB,uB+.1,r)*step(r,uGrow)*.35; float n=.7+.5*fbm(vec2(a*5.,r*8.-uTime*3.)); float k=(lead*1.3+body)*n*edge; float al=clamp(k*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al); }`;
+// ---- strand: two crossed ribbons from uP0 to uP1. uA = width (m), uB = jitter (m): 0 is a beam, >0 a bolt.
+const STRAND_V = /* glsl */`uniform vec3 uP0,uP1;uniform float uA,uB,uSeed,uGrow;attribute float aT,aSide,aPlane;varying vec2 vUv;
+float hh(float n){return fract(sin(n*91.345)*47453.5453);} float nz(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hh(i),hh(i+1.),f)-.5;}
+void main(){ float t=aT*uGrow; vec3 d=uP1-uP0; vec3 dir=normalize(d+vec3(1e-5)); vec3 side=normalize(cross(dir,vec3(0.,1.,0.))+vec3(1e-5,0.,0.)); vec3 up=normalize(cross(side,dir));
+  vec3 p=uP0+d*t; float env=sin(3.14159*aT); p+=(side*nz(aT*9.+uSeed*13.)+up*nz(aT*7.+uSeed*29.+5.))*uB*env*2.;
+  p+=mix(side,up,aPlane)*aSide*uA*.5; vUv=vec2(aT,aSide*.5+.5); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+const STRAND_F = HEAD + ramp + /* glsl */`
+void main(){ float c=1.-abs(vUv.y*2.-1.); float k=pow(c,1.5)*(.8+.3*sin(vUv.x*60.-uTime*30.)); float tip=smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x); float al=clamp(k*tip*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(pow(c,3.)*1.2,0.,1.2))*al,al); }`;
+// ---- motes: particles whose whole motion is a function of a seed and a clock, in the vertex shader.
+// kinds: 0 burst, 1 rise (loop), 2 gather, 3 fall (loop), 4 orbit (loop), 5 fountain. uA radius, uB height, uGrow = life 0..1 for one-shots.
+const MOTE_V = /* glsl */`uniform float uTime,uGrow,uA,uB,uSize,uFade;uniform int uKind;attribute vec4 aSeed;varying float vK;
+void main(){ float t=uGrow; vec3 p; float life=1.; float ang=aSeed.x*6.2832; vec3 dir=normalize(vec3(cos(ang)*sqrt(1.-aSeed.y*aSeed.y),abs(aSeed.y)*.9+.1,sin(ang)*sqrt(1.-aSeed.y*aSeed.y)));
+  if(uKind==0){ float e=1.-pow(1.-t,2.5); p=dir*uA*e*(.35+aSeed.w); p.y=dir.y*uB*e*(.3+aSeed.z)-2.2*t*t*uB*.4; life=1.-t; }
+  else if(uKind==1){ float c=fract(aSeed.w+uTime*(.15+aSeed.z*.25)); float rr=sqrt(aSeed.y*.5+.5)*uA; p=vec3(cos(ang)*rr,c*uB,sin(ang)*rr); p.xz+=vec2(sin(uTime*2.+ang*3.),cos(uTime*1.7+ang))*0.25; life=sin(c*3.14159); }
+  else if(uKind==2){ float e=1.-t; float sw=ang+t*4.*(aSeed.z+.5); float rr=uA*e*(.4+aSeed.w*.6); p=vec3(cos(sw)*rr,(.2+abs(aSeed.y))*uB*e,sin(sw)*rr); life=sin(t*3.14159); }
+  else if(uKind==3){ float c=fract(aSeed.w+uTime*(.5+aSeed.z*.5)); float rr=sqrt(aSeed.y*.5+.5)*uA; p=vec3(cos(ang)*rr,(1.-c)*uB,sin(ang)*rr); life=smoothstep(0.,.15,c)*smoothstep(1.,.8,c); }
+  else if(uKind==4){ float sw=ang+uTime*(.6+aSeed.z*1.4); float rr=uA*(.35+.65*aSeed.w); p=vec3(cos(sw)*rr,(aSeed.y*.5+.5)*uB,sin(sw)*rr); life=.6+.4*sin(uTime*3.+ang*5.); }
+  else { float c=fract(aSeed.w+t*1.0); float rr=uA*c*(.4+aSeed.z); p=vec3(cos(ang)*rr,uB*4.*c*(1.-c),sin(ang)*rr); life=1.-c; }
+  vK=clamp(life,0.,1.); vec4 mv=modelViewMatrix*vec4(p,1.); gl_PointSize=uSize*(.5+aSeed.w)*vK*uFade*(320./max(1.,-mv.z)); gl_Position=projectionMatrix*mv; }`;
+const MOTE_F = /* glsl */`uniform vec3 uCore,uMid;uniform float uFade;varying float vK;
+void main(){ vec2 c=gl_PointCoord*2.-1.; float d=dot(c,c); if(d>1.) discard; float a=pow(1.-d,2.)*vK*uFade; gl_FragColor=vec4(mix(uMid,uCore,pow(1.-d,3.))*a,a); }`;
+const FLAT_V = /* glsl */`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+
+const KINDS = Object.freeze({
+  disc: { crack: 0, sigil: 1, ripple: 2, frost: 3, clock: 4, molten: 5, grid: 6, vortex: 7, growth: 8 },
+  pillar: { flame: 0, light: 1, lightning: 2, water: 3, vapour: 4, void: 5 },
+  dome: { facets: 0, frost: 1, dark: 2, canopy: 3 },
+  motes: { burst: 0, rise: 1, gather: 2, fall: 3, orbit: 4, fountain: 5 },
+});
+
+const EASE = { lin: (t) => t, out: (t) => 1 - (1 - t) ** 3, in: (t) => t * t * t, io: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 };
+const scratch = new THREE.Object3D();
+
+/** Shared geometry, built once per kit and disposed with it. */
+function geometries() {
+  const g = {};
+  g.plane = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+  g.pillar = new THREE.CylinderGeometry(1, 1, 1, 28, 10, true).translate(0, 0.5, 0);
+  g.dome = new THREE.SphereGeometry(1, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+  g.sphere = new THREE.SphereGeometry(1, 24, 14);
+  // crossed ribbons, 24 segments
+  { const N = 24, aT = [], aSide = [], aPlane = [], idx = [], pos = [];
+    for (let pl = 0; pl < 2; pl++) for (let i = 0; i <= N; i++) for (const s of [-1, 1]) { aT.push(i / N); aSide.push(s); aPlane.push(pl); pos.push(0, 0, 0); }
+    for (let pl = 0; pl < 2; pl++) for (let i = 0; i < N; i++) { const b = pl * (N + 1) * 2 + i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+    g.strand = new THREE.BufferGeometry();
+    g.strand.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.strand.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.strand.setAttribute('aSide', new THREE.Float32BufferAttribute(aSide, 1)); g.strand.setAttribute('aPlane', new THREE.Float32BufferAttribute(aPlane, 1));
+    g.strand.setIndex(idx); g.strand.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); }
+  // authored solids (base at y = 0, about one metre tall, so recipes scale them in metres)
+  g.spike = new THREE.ConeGeometry(0.42, 1, 6, 1).translate(0, 0.5, 0);
+  g.slab = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  g.rock = (() => { const k = new THREE.IcosahedronGeometry(1, 1), p = k.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 0.78 + 0.34 * Math.abs(Math.sin(x * 5.1 + y * 3.7) * Math.cos(z * 4.3 + x * 1.9)); p.setXYZ(i, x * n, y * n, z * n); } k.computeVertexNormals(); return k; })();
+  g.blade = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.13, 0.16); s.lineTo(0.09, 0.78); s.lineTo(0, 1); s.lineTo(-0.09, 0.78); s.lineTo(-0.13, 0.16); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: false }).translate(0, 0, -0.0175); })();
+  g.petal = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.42, 0.35, 0, 1); s.quadraticCurveTo(-0.42, 0.35, 0, 0); const k = new THREE.ShapeGeometry(s, 6); const p = k.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * Math.PI) * 0.22); k.computeVertexNormals(); return k; })();
+  g.hammer = new THREE.LatheGeometry([[0, 0], [0.5, 0], [0.56, 0.08], [0.56, 0.5], [0.44, 0.56], [0.14, 0.6], [0.11, 1.6], [0, 1.62]].map(([x, y]) => new THREE.Vector2(x, y)), 10);
+  g.glass = new THREE.LatheGeometry([[0, 0], [0.45, 0.02], [0.5, 0.1], [0.08, 0.5], [0.5, 0.9], [0.45, 0.98], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
+  g.plumb = new THREE.LatheGeometry([[0, 0], [0.34, 0.42], [0.4, 0.62], [0.16, 0.92], [0.05, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
+  g.figure = new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.24, 0.5], [0.36, 0.98], [0.34, 1.34], [0.12, 1.44], [0.17, 1.56], [0.17, 1.72], [0, 1.82]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
+  g.wedge = new THREE.CylinderGeometry(0, 0.5, 1, 4, 1).translate(0, 0.5, 0);
+  return g;
+}
+
+export function createKit(tierName = 'medium') {
+  const tier = ULT_BUDGET[ultTier(tierName)], name = ultTier(tierName);
+  const geo = geometries();
+  const made = [];
+  const pal = (key) => FX_PALETTE[key] ?? FX_PALETTE.arcane;
+  /** Linear colours of a school, intensity-limited. */
+  const tone = (key, i = 1) => { const p = pal(key); return { core: hdr(p.core, 1.9 * i), mid: hdr(p.mid, 1.25 * i), rim: hdr(p.rim, 0.75 * i) }; };
+  const uni = (key, kind, i, extra) => { const t = tone(key, i); return { uTime: { value: 0 }, uGrow: { value: 0 }, uFade: { value: 1 }, uSeed: { value: 0 }, uA: { value: 0 }, uB: { value: 0 }, uKind: { value: kind }, uCore: { value: new THREE.Vector3(...t.core) }, uMid: { value: new THREE.Vector3(...t.mid) }, uRim: { value: new THREE.Vector3(...t.rim) }, ...extra }; };
+  const glow = (vs, fs, uniforms, o = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: o.dark ? THREE.NormalBlending : THREE.AdditiveBlending, premultipliedAlpha: !o.dark, ...(o.dark ? {} : { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) }); made.push(m); return m; };
+  const layer = (mesh, tris, o = {}) => { mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = o.order ?? 4; return { mesh, u: mesh.material.uniforms ?? null, tris, points: o.points ?? 0, lit: !!o.lit }; };
+
+  const kit = {
+    tier, tierName: name, geo, KINDS, tone,
+    /** Ground treatment of radius r. */
+    disc(key, kind, r, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, DISC_F, uni(key, KINDS.disc[kind], i))); m.scale.set(r, 1, r); m.position.y = 0.06; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; const l = layer(m, 2, { order: 2 }); l.u.uGrow.value = 1.2; return l; },
+    /** Soft darkness on the ground under an effect: the lighting beat. strength 0..1. */
+    shade(key, r, strength = 0.6) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, SHADE_F, uni(key, 0, 1), { dark: true })); m.scale.set(r, 1, r); m.position.y = 0.04; const l = layer(m, 2, { order: 1 }); l.u.uA.value = strength; return l; },
+    pillar(key, kind, r, h, i = 1) { const m = new THREE.Mesh(geo.pillar, glow(PILLAR_V, PILLAR_F, uni(key, KINDS.pillar[kind], i), { dark: kind === 'void' && false })); m.scale.set(r, h, r); return layer(m, 560); },
+    dome(key, kind, r, i = 1) { const dark = kind === 'dark'; const m = new THREE.Mesh(geo.dome, glow(DOME_V, DOME_F, uni(key, KINDS.dome[kind], i), { dark })); m.scale.setScalar(r); return layer(m, 832, { order: dark ? 3 : 5 }); },
+    ring(key, width = 0.18, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, RING_F, uni(key, 0, i))); m.position.y = 0.12; const l = layer(m, 2, { order: 3 }); l.u.uA.value = width; return l; },
+    /** Ground sector, pointing along +z of the mesh; half angle in radians. */
+    arc(key, r, half, inner = 0.25, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, ARC_F, uni(key, 0, i))); m.scale.set(r, 1, r); m.position.y = 0.1; const l = layer(m, 2, { order: 3 }); l.u.uA.value = half; l.u.uB.value = inner; return l; },
+    /** Beam (jitter 0) or bolt between two points. */
+    strand(key, width, jitter = 0, i = 1) { const m = new THREE.Mesh(geo.strand, glow(STRAND_V, STRAND_F, uni(key, 0, i, { uP0: { value: new THREE.Vector3() }, uP1: { value: new THREE.Vector3(0, 0, 1) } }))); const l = layer(m, 96); l.u.uA.value = width; l.u.uB.value = jitter; l.u.uGrow.value = 1; return l; },
+    /** Particles. n is the high-tier count; the tier thins it. */
+    motes(key, kind, n, radius, height, size = 0.5, i = 1) {
+      const count = Math.max(12, Math.round(n * tier.particles)), seed = new Float32Array(count * 4);
+      let s = 1234567 + n * 7919 + count; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+      for (let k = 0; k < count; k++) { seed[k * 4] = rnd(); seed[k * 4 + 1] = rnd() * 2 - 1; seed[k * 4 + 2] = rnd(); seed[k * 4 + 3] = rnd(); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(seed, 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+      made.push(g);
+      const t = tone(key, i);
+      const m = new THREE.Points(g, glow(MOTE_V, MOTE_F, { uTime: { value: 0 }, uGrow: { value: 0 }, uFade: { value: 1 }, uA: { value: radius }, uB: { value: height }, uSize: { value: size }, uKind: { value: KINDS.motes[kind] }, uCore: { value: new THREE.Vector3(...t.core) }, uMid: { value: new THREE.Vector3(...t.mid) } }));
+      return layer(m, 0, { points: count });
+    },
+    /** A lit solid: rock, ice, crystal, metal, wood. `glowAmt` is emissive strength (kept well under bloom). */
+    solid(key, geometry, { color = null, glowAmt = 0.35, rough = 0.55, metal = 0.1, count = 0, flat = true, opacity = 1 } = {}) {
+      const p = pal(key);
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color ?? p.rim), emissive: new THREE.Color(p.mid), emissiveIntensity: Math.min(1.2, glowAmt), roughness: rough, metalness: metal, flatShading: flat, transparent: opacity < 1, opacity });
+      made.push(mat);
+      const tri = (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
+      if (count > 0) { const m = new THREE.InstancedMesh(geometry, mat, count); m.count = count; const l = layer(m, tri * count, { lit: true }); l.place = (i, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => { scratch.position.set(x, y, z); scratch.rotation.set(rx, ry, rz); scratch.scale.set(sx, sy, sz); scratch.updateMatrix(); m.setMatrixAt(i, scratch.matrix); m.instanceMatrix.needsUpdate = true; }; for (let i = 0; i < count; i++) l.place(i, 0, -50, 0, 0, 0.001, 0.001, 0.001); return l; }
+      return layer(new THREE.Mesh(geometry, mat), tri, { lit: true });
+    },
+    /** One point light, where the tier allows it. Intensity is in the scene's units; recipes keep it modest. */
+    light(key, intensity = 6, distance = 26) { if (!tier.light) return null; const l = new THREE.PointLight(new THREE.Color(pal(key).light ?? pal(key).mid), 0, distance, 1.6); l.visible = false; return { mesh: l, u: null, tris: 0, points: 0, light: true, peak: intensity }; },
+    dispose() { for (const m of made) m.dispose(); for (const k of Object.values(geo)) k.dispose(); },
+  };
+  return kit;
+}
+
+const TWEENS = 96;
+/**
+ * A running ultimate. Recipes add layers and register handlers by stage name ('start', 'fire', the stage
+ * names of shared/sim/ultimates.js, 'end'). The director feeds events and calls update().
+ */
+export class Show {
+  constructor(kit, def) {
+    this.kit = kit; this.def = def; this.group = new THREE.Group(); this.group.visible = false;
+    this.layers = []; this.handlers = new Map(); this.t = 0; this.live = false; this.ending = 0; this.frame = null;
+    this.tw = Array.from({ length: TWEENS }, () => ({ on: false, set: null, a: 0, b: 0, t: 0, d: 1, delay: 0, ease: EASE.out, done: null }));
+    this.origin = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, 1); this.yaw = 0;
+    this.ground = (x, z) => 0; this.actor = () => null; this.self = true;
+  }
+  add(l) { if (!l) return null; this.layers.push(l); this.group.add(l.mesh); return l; }
+  on(stage, fn) { this.handlers.set(stage, fn); return this; }
+  /** Per-frame hook (dt, t): only for motion a tween cannot express. Must not allocate. */
+  each(fn) { this.frame = fn; return this; }
+  show(l, x, z, y = null) { if (!l) return; l.mesh.visible = true; if (x != null) l.mesh.position.set(x, (y ?? this.ground(x, z)) + (l.mesh.position.y > 0 && l.mesh.position.y < 0.2 && y == null ? l.mesh.position.y % 1 : 0), z); }
+  /** Tween a uniform or any {value}. */
+  go(target, to, d = 0.4, delay = 0, ease = 'out', from = null, done = null) { if (!target) return; this.run((v) => { target.value = v; }, from ?? target.value, to, d, delay, ease, done); }
+  run(set, a, b, d = 0.4, delay = 0, ease = 'out', done = null) {
+    let s = this.tw.find((x) => !x.on); if (!s) s = this.tw[0];
+    s.on = true; s.set = set; s.a = a; s.b = b; s.t = 0; s.d = Math.max(1e-3, d); s.delay = delay; s.ease = EASE[ease] ?? EASE.out; s.done = done;
+    if (delay <= 0) set(a);
+  }
+  /** Bring a glow layer in and take it out again after `hold`. */
+  pulse(l, { x = null, z = null, y = null, grow = 0.25, hold = 0.5, fade = 0.5, from = 0, to = 1, delay = 0 } = {}) {
+    if (!l) return;
+    if (delay > 0) this.run(() => {}, 0, 1, delay, 0, 'lin', () => this.pulse(l, { x, z, y, grow, hold, fade, from, to }));
+    else { this.show(l, x, z, y); if (l.u) { l.u.uFade.value = 1; this.go(l.u.uGrow, to, grow, 0, 'out', from); this.go(l.u.uFade, 0, fade, grow + hold, 'in', 1, () => { l.mesh.visible = false; }); } }
+  }
+  /** Light punch: up fast, down slowly. */
+  flash(l, x, z, h = 2.5, k = 1, d = 0.9) { if (!l) return; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + h, z); this.run((v) => { l.mesh.intensity = v; }, l.peak * k, 0, d, 0, 'out', () => { l.mesh.visible = false; }); }
+  emit(stage, ev) { const h = this.handlers.get(stage); if (h) h(ev, this); }
+  begin(ev) {
+    for (const s of this.tw) s.on = false;
+    for (const l of this.layers) { l.mesh.visible = false; if (l.u?.uFade) l.u.uFade.value = 1; }
+    this.group.visible = true; this.live = true; this.ending = 0; this.t = 0;
+    this.emit('start', ev);
+  }
+  end(ev) { if (!this.live) return; this.emit('end', ev); this.ending = 0.7; for (const l of this.layers) if (l.mesh.visible && l.u?.uFade) this.go(l.u.uFade, 0, 0.6, 0, 'in'); else if (l.mesh.visible && l.lit) this.run((v) => { l.mesh.scale.y = v; }, l.mesh.scale.y, 0.001, 0.6, 0, 'in'); else if (l.light) this.run((v) => { l.mesh.intensity = v; }, l.mesh.intensity, 0, 0.5); }
+  update(dt) {
+    if (!this.live) return false;
+    this.t += dt;
+    for (const s of this.tw) {
+      if (!s.on) continue;
+      if (s.delay > 0) { s.delay -= dt; if (s.delay > 0) continue; }
+      s.t += dt; const k = Math.min(1, s.t / s.d);
+      s.set(s.a + (s.b - s.a) * s.ease(k));
+      if (k >= 1) { s.on = false; const f = s.done; s.done = null; if (f) f(); }
+    }
+    for (const l of this.layers) if (l.u?.uTime) l.u.uTime.value = this.t;
+    if (this.frame) this.frame(dt, this.t, this);
+    if (this.ending > 0) { this.ending -= dt; if (this.ending <= 0) { this.live = false; this.group.visible = false; } }
+    return this.live;
+  }
+  /** What this show costs at its busiest: every layer counted as visible (an upper bound). */
+  stats() { let draws = 0, tris = 0, points = 0; for (const l of this.layers) { if (l.light) continue; draws++; tris += l.tris; points += l.points; } return { draws, tris: Math.round(tris), points, layers: this.layers.length }; }
+}
