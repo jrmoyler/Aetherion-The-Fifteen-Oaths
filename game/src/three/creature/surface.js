@@ -206,7 +206,7 @@ float kHex(vec2 p, out vec2 id) { const vec2 s = vec2(1., 1.7320508); vec4 h = f
     float cell = smoothstep(.72, 1., n) * (.5 + .5 * sin(uClock * (1. + 2. * n) + n * 40.)); a = .05 + .5 * line * (.45 + wave) + .2 * cell + .75 * rim + .4 * fres + wave * .09 + uCharge * (.3 * line + .12);
     c = mix(deep, uKitGlow, clamp(line + rim, 0., 1.));
   } else if (kind == 1) {
-    float w = kGlyph(vec2(vLoc.x * 4. + 50., t * 10. - uClock * .5), vSeed), rim = smoothstep(.9, .98, max(side, abs(t - .5) * 2.)); a = .06 + w * .75 + rim * .55 + fres * .2 + uCharge * .25 * w;
+    float w = kGlyph(vec2(vLoc.x * 6. + 50., t * 20. - uClock * .7), vSeed) * step(.25, kHash(vec3(floor(t * 20. - uClock * .7), floor(vLoc.x * 1.5), vSeed))), rim = smoothstep(.9, .98, max(side, abs(t - .5) * 2.)); a = .05 + w * .5 + rim * .4 + fres * .2 + uCharge * .25 * w;
   } else if (kind == 2) {
     // An accretion disc: x is the angle, y runs from the inner edge outward. Bright on the side that comes at you.
     float ang = atan(vLoc.x, vLoc.z), r = t, swirl = kNoise(vec3(cos(ang + r * 4. - uClock * 1.8) * 4., sin(ang + r * 4. - uClock * 1.8) * 4., r * 9.)); float band = kNoise(vec3(r * 22., ang * .3, 2.));
