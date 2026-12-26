@@ -3,7 +3,7 @@
 import { Vector3 } from 'three';
 import { prefs } from '../ui/prefs.js';
 
-export const CAM = { minDist: 2.5, maxDist: 18, defaultDist: 5.6, pitch: 0.14, minPitch: -0.45, maxPitch: 1.3, sens: 0.0032, touchSens: 0.0045, fov: 0.9, lag: 12, shoulder: 0.66 };
+export const CAM = { minDist: 2.5, maxDist: 18, defaultDist: 5.6, pitch: 0.11, minPitch: -0.45, maxPitch: 1.3, sens: 0.0032, touchSens: 0.0045, fov: 0.9, lag: 12, shoulder: 0.66 };
 /** While travelling without touching the look, a view left steep (or low) drifts back to the edge of this band and stops there. */
 export const REST = { low: 0.02, high: 0.3, after: 1.8, rate: 0.55 };
 // Depth precision: a 24-bit depth buffer resolves ~z²/(near·2²⁴) metres, so the near plane is the

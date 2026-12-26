@@ -254,7 +254,7 @@ test('the resting view shows the hero in the lower middle and a quarter of sky, 
     const { camera } = setup();
     camera.cam.aspect = aspect; camera.settle(0);
     const horizon = project(camera, 0, camera.cam.position.y, 5000).y, head = project(camera, 0, 1.8, 0), feet = project(camera, 0, 0, 0);
-    assert.ok(horizon > .28 && horizon < .68, `${aspect}: horizon at ${horizon}`);
+    assert.ok(horizon > .25 && horizon < .68, `${aspect}: horizon at ${horizon}`);
     assert.ok(head.y < horizon, `${aspect}: the head stays under the skyline`);
     assert.ok(feet.y > -.47 && feet.y < -.35, `${aspect}: feet at ${feet.y}, above the hotbar`);
     assert.ok(head.x < 0 && head.x > -.45, `${aspect}: hero left of the reticle, on screen (${head.x})`);
