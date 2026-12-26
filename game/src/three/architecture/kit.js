@@ -709,6 +709,42 @@ export function roundTower(S, x, z, r, h, o = {}) {
   S.col.circle(x, z, r, y - 3, y + h + 1, false);
 }
 
+/** A stable small RNG for one building, drawn from where it stands, so the town's own dice are never disturbed. */
+function houseLuck(S) { const [x, z] = S.world(0, 0); return mulberry((Math.round(x * 7) * 73856093) ^ (Math.round(z * 7) * 19349663)); }
+
+/**
+ * The side of a house that is not its front. The inner ring of every town turns its back on the square, so this is the
+ * wall a player looks at most: rows of framed windows, a back door, a gallery or a chimney breast.
+ */
+export function rearFacade(S, w, d, h, o = {}) {
+  const dd = S.d, trim = o.trim ?? S.M.trim, win = o.win ?? S.M.dark, wood = S.M.wood ?? trim, luck = houseLuck(S);
+  for (let k = 0; k < 3; k++) luck();
+  const storeys = Math.max(1, Math.min(4, Math.round(h / 3.4))), sh = h / storeys, n = Math.max(1, Math.round(w / 2.5)), kind = luck(), door = Math.floor(luck() * n), z = d;
+  for (let st = 0; st < storeys; st++) {
+    const y0 = st * sh + sh * .32, wh = Math.min(1.65, sh * .48);
+    if (st) dd.box(trim, 0, st * sh - .1, z + .05, w + .1, .24, .2);
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + (i + .5) * w / n;
+      if (!st && i === door) {
+        dd.box(trim, x, 0, z + .06, 1.7, 2.55, .16); dd.box(o.door ?? wood, x, .05, z + .13, 1.2, 2.25, .08); dd.box(trim, x, 0, z + .4, 1.9, .15, .7);
+        dd.box(o.roof ?? trim, x, 2.72, z + .55, 2.2, .1, 1.1, { rx: .3 }); continue;
+      }
+      if (luck() < .12) continue;
+      const lit = luck() < .3, ww = 1.05;
+      dd.box(trim, x, y0 - .12, z + .06, ww + .34, wh + .28, .14); dd.box(win, x, y0, z + .11, ww, wh, .08);
+      if (lit) for (const u of [-.26, .26]) for (const v of [.04, wh / 2 + .02]) dd.box(S.M.glow, x + u, y0 + v, z + .13, .43, wh / 2 - .07, .07);
+      dd.box(trim, x, y0 - .2, z + .14, ww + .5, .13, .3); dd.box(trim, x, y0 + wh + .14, z + .12, ww + .5, .16, .24);
+      if (kind > .5) for (const s of [-1, 1]) dd.box(o.door ?? wood, x + s * (ww / 2 + .36), y0, z + .09, .4, wh, .08);
+      if (st && luck() < .3) { dd.box(wood, x, y0 - .46, z + .32, 1.2, .28, .4); if (S.M.leaves) rosette(dd, S.M.leaves, x, y0 - .2, z + .34, .4, 9); }
+    }
+  }
+  if (kind < .34 && storeys > 1 && w > 4) {                 // a gallery along the upper floor
+    const y = (storeys - 1) * sh - .05; dd.box(wood, 0, y, z + .65, w * .94, .14, 1.3); dd.box(wood, 0, y + .95, z + 1.24, w * .94, .1, .1);
+    const posts = Math.max(3, Math.round(w / 1.1)); for (let i = 0; i <= posts; i++) dd.box(wood, w * .94 * (i / posts - .5), y, z + 1.24, .08, 1, .08);
+    for (const s of [-1, 1]) dd.beam(wood, [s * w * .42, y - .9, z + .05], [s * w * .42, y, z + 1.1], .14);
+  } else if (kind > .72) { const x = (luck() < .5 ? -1 : 1) * w * .5; dd.box(trim, x * .5, 0, z + .16, .16, h, .16); dd.box(o.wall ?? S.M.house ?? S.M.wall, x * .97, 0, z + .1, .9, h * .97, .5); }
+}
+
 /** House with style hooks. House frame: origin at front-centre ground, faces -Z (toward plaza). */
 export function genericHouse(S, w, d, h, o = {}) {
   const wall = o.wall ?? S.M.house ?? S.M.wall, roof = o.roof ?? S.M.roof, trim = o.trim ?? S.M.trim;
@@ -722,7 +758,8 @@ export function genericHouse(S, w, d, h, o = {}) {
   if (storeys > 1) dd.box(trim, 0, sh - 0.1, d / 2, w + 0.18, 0.22, d + 0.18);
   const rt = o.roofType ?? 'gable';
   // Small differences between neighbours: drawn from where the house stands, so the town's own dice are not disturbed.
-  const [hx, hz] = S.world(0, 0), luck = mulberry((Math.round(hx * 7) * 73856093) ^ (Math.round(hz * 7) * 19349663)), metal = S.M.metal, kind = luck();
+  const luck = houseLuck(S), metal = S.M.metal, kind = luck();
+  rearFacade(S, w, d, h, { trim, wall, win: o.win, door: o.door, roof });
   if (rt === 'flat') { dd.box(trim, 0, h, d / 2, w + 0.4, 0.35, d + 0.4); dd.box(wall, 0, h + 0.35, d / 2, w - 0.6, 0.45, d - 0.6); b.box(wall, 0, h + 0.35, d / 2, w - 1.4, 0.06, d - 1.4); }
   else if (rt === 'hip') b.hip(roof, 0, h, d / 2, w + 1, d + 1, Math.min(w, d) * 0.45);
   else if (rt === 'dome') { dd.box(trim, 0, h, d / 2, w + 0.3, 0.3, d + 0.3); b.sphere(roof, 0, h + 0.3, d / 2, Math.min(w, d) * 0.38, 12, { hemi: true }); }
@@ -735,7 +772,7 @@ export function genericHouse(S, w, d, h, o = {}) {
   if (kind < .4) { dd.box(roof, 0, 2.78, -.62, 2.5, .1, 1.25, { rx: -.32 }); for (const u of [-.95, .95]) dd.beam(trim, [u, 2.1, -.1], [u, 2.72, -.95], .1); }   // a porch roof on brackets
   else if (kind < .7) { dd.box(trim, 0, 2.6, -.14, 2.2, .3, .3); dd.box(metal, 1.25, 2.05, -.42, .05, .05, .7); dd.box(S.M.glow, 1.25, 1.62, -.72, .2, .34, .2); dd.box(metal, 1.25, 1.96, -.72, .27, .07, .27); }
   // Something on the roof line: a dormer, a loft with its own roof, or a railed terrace.
-  if (rt === 'flat') {
+  if (rt === 'flat' && o.loft !== false) {
     if (kind > .35) { const lw = w * (.42 + .2 * luck()), lh = 2 + 1.5 * luck(), lx = (w - lw) * .5 * (luck() < .5 ? -1 : 1) * .8, lz = d * .62, ld = d * .5;
       b.box(wall, lx, h + .3, lz, lw, lh, ld); dd.box(trim, lx, h + .3 + lh, lz, lw + .5, .26, ld + .5); dd.box(trim, lx, h + .3, lz, lw + .16, .3, ld + .16);
       for (const u of lw > 3 ? [-.25, .25] : [0]) { dd.box(trim, lx + u * lw, h + .95, lz - ld / 2 - .03, 1, 1.25, .1); dd.box(luck() < .4 ? S.M.glow : S.M.dark, lx + u * lw, h + 1.05, lz - ld / 2 - .07, .72, 1.02, .06); }

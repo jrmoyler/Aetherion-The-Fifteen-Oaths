@@ -27,7 +27,7 @@ def standard(p, metal, cloth, trim, foot, top, h=5.6, w=1.15, drop=3., point=.35
 
 # ---------------------------------------------------------------- 01 Kiln Oath
 K01 = Kit('oath-01')
-BAS, TER, TRI, IRO, FIRE, HOT = '#4b4643', '#b4603a', '#8f4528', '#3b3735', '#ff6a1c', '#ffc25a'
+BAS, TER, TRI, IRO, FIRE, HOT = '#4b4643', '#96523a', '#74392a', '#3b3735', '#ff6a1c', '#ffc25a'
 
 
 @K01.piece(('round', 2.55, 7.6))
@@ -40,7 +40,7 @@ def hero(p):
     p.flame(FIRE, 0, 1.1, 0, .75, 1.15, 2)
     p.lathe('metal', IRO, 0, 2.05, 0, [(1.62, 0), (2.02, .1), (2.05, .32), (1.9, .42)], 24)
     p.lathe('stone', TRI, 0, 2.4, 0, [(1.62, 0), (1.78, .5), (1.78, 1.9), (1.5, 2.5)], 24)
-    for x, z, a in ring(16, 1.86): p.box('stone', TER, x, 2.5, z, .46, 1.95, .2, bevel=.05, ry=a)
+    for i, (x, z, a) in enumerate(ring(16, 1.86)): p.box('stone', (TER, '#864631', '#a05d42', '#7a3f2e')[i * 7 % 4], x, 2.5, z, .46, 1.95, .2, bevel=.05, ry=a)
     for x, z, a in ring(16, 1.80, PI / 16): p.box('glow', '#c8420e', x, 2.62, z, .13, 1.6, .06, bevel=0, ry=a)
     for y, r in ((2.95, 2.0), (3.95, 2.0)): p.ring('metal', IRO, 0, y, 0, r, .065, 32)
     for x, z, a in ring(4, 2.02, PI / 4):

@@ -1,6 +1,6 @@
 // Pure Three.js migration of the canonical measured city kit.
 // City styles oath-01 .. oath-07.
-import { cornice, finial } from './kit.js';
+import { cornice, finial, rearFacade } from './kit.js';
 import { TAU, polar, rot2, colBox, stairs, terrace, banner, bannerPole, balustrade, genericHouse, brazier, lanternPost, emblemStanding, treeProto, pool, roundPool, squareTower, roundTower, crenelProto, arcPts, waterfall, hangingLanternProto, boxProto, proto, circleArcs, catenary, guardRail, deckStrip, overlayOf } from './kit.js';
 import { terraceStairs, arcade, arcArcade, blockWall, relayPylon, cable, giantTree, sail, hangLanterns, crystalCluster, rockMass, ringBanners, channelRing, freeSpots, outerRocks, horizonCrags, skyline } from './motifs.js';
 
@@ -118,6 +118,7 @@ export default {
       S.d.box(M.trim, w * 0.28, h, d * 0.7, 1.2, 2.4, 1.2); S.d.disc(overlayOf(M.glow), w * 0.28, h + 2.42, d * 0.7, 0.4, 8);
       S.d.box(M.dark, 0, 0, -0.04, 1.5, 2.5, 0.1); S.d.box(M.trim, 0, 2.5, -0.08, 2.0, 0.35, 0.2);
       for (const sx of [-1, 1]) if (w > 6) S.d.box(rand() < 0.5 ? M.glow : M.dark, sx * w * 0.3, h * 0.5, -0.03, 0.7, 1.1, 0.06);
+      rearFacade(S, w, d, h);
     },
     wallOpts: (S) => ({ mat: S.M.wall, trim: S.M.trim, h: 8 }),
   },
@@ -516,6 +517,9 @@ export default {
       const M = S.M; genericHouse(S, w, d, h, { trim: M.trim, roof: M.roof });
       for (const x of [-w / 2 + 0.12, -w / 6, w / 6, w / 2 - 0.12]) S.d.box(M.trim, x, 0, -0.06, 0.24, h, 0.14);
       S.d.box(M.trim, 0, h * 0.55, -0.07, w, 0.22, 0.14);
+      // The same frame behind, braced corner to corner.
+      for (const x of [-w / 2 + 0.12, -w / 6, w / 6, w / 2 - 0.12]) S.d.box(M.trim, x, 0, d + 0.04, 0.24, h, 0.1);
+      for (const s of [-1, 1]) S.d.beam(M.trim, [s * w * .47, h * .56, d + .05], [s * w * .2, h * .98, d + .05], .18);
       for (const s of [-1, 1]) { S.d.box(M.trim, s * (w / 2 + 0.03), 0, d / 2, 0.14, h, 0.24); S.d.box(M.trim, s * (w / 2 + 0.03), h * 0.55, d / 2, 0.14, 0.22, d); }
     },
     wallOpts: (S) => ({ type: 'palisade', h: 4.5, trim: S.M.trim, stakeProto: proto(`stake:${S.M.wood}`, (b) => { b.cyl(S.M.wood, 0, 0, 0, 0.17, 0.15, 5.4, 6); b.cyl(S.M.wood, 0, 5.4, 0, 0.15, 0.01, 0.6, 6); }), towers: false }),

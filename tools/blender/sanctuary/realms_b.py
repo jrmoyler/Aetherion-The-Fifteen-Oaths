@@ -102,7 +102,7 @@ K07 = Kit('oath-07')
 BAR, BAD, MOS, LEA, LEB, AMB, AMH, ROC, FUN = '#6b4f33', '#49341f', '#5f7030', '#54762c', '#7d9a3c', '#ff9a22', '#ffd070', '#857558', '#c98a4a'
 
 
-def root(p, pts, r0, r1, ink=None, sides=7, smooth=3):
+def root(p, pts, r0, r1, ink=None, sides=6, smooth=2):
     p.tube('wood', ink or BAR, pts, lambda t: r0 + (r1 - r0) * t, sides, smooth=smooth, flat=.85)
 
 

@@ -1,6 +1,6 @@
 // Pure Three.js migration of the canonical measured city kit.
 // City styles oath-08 .. oath-15.
-import { cornice, finial, rosette } from './kit.js';
+import { cornice, finial, rearFacade, rosette } from './kit.js';
 import { TAU, polar, rot2, colBox, stairs, terrace, banner, balustrade, genericHouse, brazier, lanternPost, emblemStanding, emblemFlat, treeProto, pool, roundPool, squareTower, roundTower, swag, crateProto, boxProto, arcPts, segPts, crenelProto, guardRail, overlayOf } from './kit.js';
 
 const D = Math.PI / 180;
@@ -474,7 +474,7 @@ export default {
       skyline(S, [M.wall, M.navy], -Math.PI, Math.PI, 200, 360, 30, [30, 80], 'spire');
     },
     house(S, w, d, h) {
-      const M = S.M; genericHouse(S, w, d, h, { roof: M.roof, trim: M.trim, roofType: 'flat' });
+      const M = S.M; genericHouse(S, w, d, h, { roof: M.roof, trim: M.trim, roofType: 'flat', loft: false });
       S.b.gable(M.roof, -w * 0.15, h + 0.35, d / 2, w * 0.8, d + 0.8, Math.min(w, d) * 0.55, { gableMat: M.wall });
     },
     wallOpts: (S) => ({ mat: S.M.wall, trim: S.M.trim, h: 7 }),
@@ -598,6 +598,7 @@ export default {
       S.b.box(M.house, 0, 0, d / 2, w, h, d); S.b.gable(M.roof, 0, h, d / 2, w + 0.6, d + 0.6, 1.4);
       S.d.box(M.orange, 0, 0, -0.06, 3.6, 3.6, 0.14); S.d.box(M.dark, 0, 0, -0.1, 3.1, 3.2, 0.12);
       S.d.box(M.orange, 0, h - 0.5, -0.05, w, 0.35, 0.1);
+      rearFacade(S, w, d, h, { door: M.orange });
     },
     wallOpts: (S) => ({ mat: S.M.wall, trim: S.M.orange, h: 9, crenels: false }),
   },

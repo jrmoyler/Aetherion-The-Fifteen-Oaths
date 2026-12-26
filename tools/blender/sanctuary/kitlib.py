@@ -130,7 +130,7 @@ class Piece:
         self.lathe(surface, ink, x, y, z, prof, seg, **k)
 
     def ball(self, surface, ink, x, y, z, r, seg=14, sy=1., rows=7, **k):
-        rows = self.seg(rows, 4)
+        rows = self.seg(rows, 3)
         prof = [(math.sin(j / rows * math.pi) * r if 0 < j < rows else 0, -math.cos(j / rows * math.pi) * r * sy) for j in range(rows + 1)]
         self.lathe(surface, ink, x, y, z, prof, seg, **k)
 
@@ -189,7 +189,7 @@ class Piece:
 
     def petal(self, surface, ink, x, y, z, length, width, curl=.5, lean=.6, ry=0., th=.05, rows=7, cup=.25, tip=0., **k):
         """A leaf, blade or shell flake growing up from its foot, leaning out along +Z and curling."""
-        rows = self.seg(rows, 4)
+        rows = self.seg(rows, 3)
         with self.push(x, y, z, ry):
             V, F = [], []
             cy = cz = 0.; a = lean
@@ -200,6 +200,9 @@ class Piece:
                     V.append((u * w, cy + math.sin(a) * cup * w * lift * -1 * -.6, cz - math.cos(a) * cup * w * lift))
                 cy += math.cos(a) * length / rows; cz += math.sin(a) * length / rows; a += curl / rows
             m = len(V)
+            if surface == 'cloth' and th <= .02:            # leaves are drawn from both sides already: one skin will do
+                F = [(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3) for i in range(rows) for j in range(2)]
+                self._mesh(V, F, surface, ink, **k); return
             V += [(p[0] * .96, p[1] + th * .2, p[2] - th) for p in V]
             for i in range(rows):
                 for j in range(2):

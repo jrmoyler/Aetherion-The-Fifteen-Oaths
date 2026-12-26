@@ -110,7 +110,7 @@ export function layFloor(mat, floor, part, low) {
   const inks = floor.inks.map(rgb), previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   const contact = { value: null };
   mat.addEventListener('dispose', () => contact.value?.dispose());
-  mat.customProgramCacheKey = () => `${key}:floor-1:${floor.id}:${part}:${low}`;
+  mat.customProgramCacheKey = () => `${key}:floor-2:${floor.id}:${part}:${low}`;
   mat.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);
     shader.uniforms.uContact = contact; contact.value ??= contactMap(floor);
@@ -161,6 +161,9 @@ export function layFloor(mat, floor, part, low) {
       diffuseColor.rgb*=1.-.42*pool; floorRough=mix(floorRough,.17,pool*.86); floorNormal=mix(floorNormal,vec3(0.,0.,1.),pool*.8);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(floorRough,.12,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=floorMetal;')
+      // A low sun lays a path across the stone; it may glitter, but it must never burn out what stands in it.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      reflectedLight.directSpecular/=1.+max(max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g),reflectedLight.directSpecular.b)/.55;`)
       .replace('#include <normal_fragment_maps>', low ? '' : `if(vTop>.5){ float tilt=1.-smoothstep(25.,90.,vViewPosition.z)*.7; normal=normalize(normal+(vFloorX*floorNormal.x+vFloorZ*floorNormal.y)*normalScale.x*tilt); }`);
     if (o.ember) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float heat=seam*smoothstep(9.,0.,rim)*smoothstep(.35,.75,mid+.25*big)*(1.-inkEdge); totalEmissiveRadiance+=${rgb(o.ember)}*heat*1.35; }`);
