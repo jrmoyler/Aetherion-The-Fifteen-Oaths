@@ -79,7 +79,7 @@ import { MECHANIC_PRESETS, MECHANIC_VARIANTS } from './presets.js';
 const PALETTE = {
   ...counterPalettes,
   'backdraft-reprisal': { core: '#ff8a3a', edge: '#ffd27a' },
-  'feedback-execution': { core: '#7756dd', edge: '#e1cfff' },
+  'feedback-execution': { core: '#5737bc', edge: '#b7a1fb' },
   'undertow-reversal': { core: '#3cc4f0', edge: '#bff1ff' },
   'faultline-retort': { core: '#d29a5e', edge: '#ffcf73' },
   'facet-reprisal': { core: '#8047b9', edge: '#69dce9' },
@@ -437,7 +437,7 @@ export function buildCounterGuard(v, g, uid) {
   const ward = addGround(v, g, 'counter', r.ground, COUNTER_LOOK.wardRadius, { name: 'counter-ward', seed: 2, strength: slug === 'facet-reprisal' ? 0.42 : 0.78 });
   ward.userData.counterWard = true;
   // Presentation only: the sigil's circle is the whole spell, so it is drawn wider than the shared ward.
-  ward.userData.counterWardK = slug === 'sigil-interception' ? 2.0 : 1;
+  ward.userData.counterWardK = slug === 'sigil-interception' ? 1.38 : 1;
   ward.scale.set(COUNTER_LOOK.wardRadius * ward.userData.counterWardK, 1, COUNTER_LOOK.wardRadius * ward.userData.counterWardK);
   addMotes(v, g, 'counter', r.ring, r.moteMat, { name: 'counter-guard-motes', seed: COUNTER_HERO_SLUGS.indexOf(slug) });
   // The solid plate and pieces sink out with the window (the shader layers

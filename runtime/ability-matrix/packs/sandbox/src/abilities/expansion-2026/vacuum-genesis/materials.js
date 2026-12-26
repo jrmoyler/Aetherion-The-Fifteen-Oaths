@@ -397,7 +397,7 @@ export function createSkinMaterial() {
     syncPocket(u, s);
     syncRamp(u, c);
     u.uShrink.value = 1;
-    u.uGlow.value = c.skinGlow * g.glow;
+    u.uGlow.value = c.skinGlow * 0.68 * g.glow;
     u.uOpacity.value = c.skinOpacity * g.opacity;
     u.uFresnelPow.value = c.skinFresnel;
     u.uFresnelScale.value = g.fresnel;
@@ -790,7 +790,7 @@ export function createFloorMaterial() {
     u.uDark.value = c.floorDarkness;
     u.uStreaks.value = c.floorStreaks;
     u.uRim.value = c.floorRim;
-    u.uGlow.value = c.floorGlow * g.glow;
+    u.uGlow.value = c.floorGlow * 0.78 * g.glow;
     u.uLip.value = s.lip;
     u.uClock.value = s.clock;
     u.uNoiseScale.value = g.noiseFrequency;

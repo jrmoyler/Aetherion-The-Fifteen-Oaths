@@ -78,6 +78,12 @@ export class AcidChoirAbility extends Ability {
     return true;
   }
 
+  // The walking walls, acid floor and steam already cover the contact.
+  // A second poison column obscures bodies after the first voice knocks them down.
+  get hasAuthoredContactEffects() {
+    return true;
+  }
+
   /** Voices walking right now. HUD readout only. */
   get instanceCount() {
     let n = 0;
@@ -308,6 +314,8 @@ export class AcidChoirAbility extends Ability {
     this.wallMaterial.userData.sync(vs);
     this.warpMaterial.userData.sync(vs);
     this.floorMaterial.userData.sync(vs);
+    // Keep the etched stone dark enough to separate the fallen, acid-rimmed bodies.
+    this.floorMaterial.uniforms.uGlow.value *= 0.62;
     this._fontState.center.copy(_centre);
     this.fontMaterial.userData.sync(this._fontState);
     this.noteMaterial.userData.sync(this._noteState);

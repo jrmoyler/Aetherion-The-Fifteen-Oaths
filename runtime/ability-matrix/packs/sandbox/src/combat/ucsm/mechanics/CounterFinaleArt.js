@@ -62,8 +62,8 @@ export const finalCounterArt = {
     5,
     (i, n, impact) => [
       0,
-      0.5 + i * 0.25,
-      impact ? 0.28 - i * 0.14 : -0.34 + i * 0.16,
+      impact ? 0.23 + i * 0.105 : 0.5 + i * 0.25,
+      impact ? 0.09 - i * 0.045 : -0.34 + i * 0.16,
       1.18 - Math.abs(i - 2) * 0.18
     ],
     (x, y) => 0.55 * y + 0.22 * x * x,
@@ -91,7 +91,7 @@ export const finalCounterArt = {
       const side = i % 2 ? 1 : -1,
         k = i >> 1;
       return [
-        side * (0.24 + k * 0.18),
+        side * ((impact ? 0.86 : 0.24) + k * 0.18),
         0.69 + k * 0.24,
         side * (impact ? -0.8 + k * 0.12 : -0.52 + k * 0.11),
         0.92 - k * 0.08
@@ -149,9 +149,9 @@ export const finalCounterArt = {
     (i, n, impact) => {
       const side = i % 2 ? 1 : -1,
         k = i >> 1;
-      const open = impact ? 1.55 : 1;
+      const offset = impact ? 0.62 + 0.21 * k : 0.24 + 0.24 * k;
       return [
-        side * (0.24 + 0.24 * k) * open,
+        side * offset,
         1.1 - 0.07 * k,
         Math.PI + side * (0.1 + 0.07 * k) * (impact ? 2.4 : 1),
         0.9 - 0.12 * k
@@ -364,7 +364,7 @@ export function buildFinalCore(v, origin, slug, metal, edge, impact) {
         core.userData.counterImpactMotion = {
           position: core.position.clone(),
           rotation: core.rotation.clone(),
-          rise: -0.75
+          rise: -0.42
         };
         for (const side of [-1, 1]) {
           const fracture = part('shard', edge, side * 0.46, -0.64, 0, 0.14, 0.45, 0.12);
@@ -437,11 +437,11 @@ export function buildFinalCore(v, origin, slug, metal, edge, impact) {
     case 'false-opening':
       // Illusion: the opening is a pair of mirrors, the swapped fighters seen in glass.
       for (const side of [-1, 1]) {
-        const m = mirrorPane(v, origin, side * (impact ? 0.72 : 0.36), 0.05, -0.28, 0.46, 0.92, side * (impact ? 0.5 : 0.22), -side * 0.12);
+        const m = mirrorPane(v, origin, side * (impact ? 1.16 : 0.36), 0.05, -0.28, 0.46, 0.92, side * (impact ? 0.5 : 0.22), -side * 0.12);
         m.castShadow = false;
       }
       for (const side of [-1, 1]) {
-        const offset = impact ? 1.12 : 0.29;
+        const offset = impact ? 1.46 : 0.29;
         const cheek = part('shard', metal, side * offset, -0.08, -0.08, impact ? 0.19 : 0.35, 0.66, 0.2);
         cheek.rotation.z = -side * 0.38;
         const eye = part('shard', edge, side * (offset - 0.01), 0.12, -0.21, 0.17, 0.054, 0.12);

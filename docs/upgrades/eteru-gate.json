@@ -1,0 +1,10 @@
+{
+ "source": "docs/eteru-review/arena.csv",
+ "commit": "a8e5e05b02a4213f8beb7688a8157e483d760796",
+ "sha256": "1efc08c6131aab1d1698eaafcb033e4b2d04c5b967c68d744104d2682266d5b9",
+ "threshold": 8.5,
+ "reviewed": 4930,
+ "firstBelow": 1032,
+ "latestBelow": [],
+ "minLatest": 8.5
+}

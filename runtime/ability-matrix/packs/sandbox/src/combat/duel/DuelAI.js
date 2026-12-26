@@ -23,8 +23,8 @@
 
 export const DIFFICULTIES = Object.freeze({
   apprentice: Object.freeze({ id: 'apprentice', label: 'Apprentice', interval: [3.4, 4.6], telegraph: 0.8, aimError: 0.3, dodge: 0.1, lead: 0, hp: 90, damage: 10, speed: 2.2 }),
-  adept: Object.freeze({ id: 'adept', label: 'Adept', interval: [2.3, 3.2], telegraph: 0.55, aimError: 0.13, dodge: 0.35, lead: 0.55, hp: 120, damage: 13, speed: 2.9 }),
-  archmage: Object.freeze({ id: 'archmage', label: 'Archmage', interval: [1.5, 2.2], telegraph: 0.38, aimError: 0.05, dodge: 0.6, lead: 1, hp: 150, damage: 16, speed: 3.6 })
+  adept: Object.freeze({ id: 'adept', label: 'Adept', interval: [2.3, 3.2], telegraph: 0.55, aimError: 0.13, dodge: 0.35, lead: 0.55, hp: 120, damage: 13, eteruDamage: 20, eteruPace: .75, speed: 2.9 }),
+  archmage: Object.freeze({ id: 'archmage', label: 'Archmage', interval: [1.5, 2.2], telegraph: 0.38, aimError: 0.05, dodge: 0.6, lead: 1, hp: 150, damage: 16, eteruDamage: 24, eteruPace: .88, speed: 3.6 })
 });
 
 export const difficultyOf = (id) => DIFFICULTIES[id] ?? DIFFICULTIES.adept;
@@ -153,6 +153,10 @@ export function steer(self, target, strafeSign, speed, preferred = PREFERRED_RAN
 export function threatens(threat, self, radius = 1.8) {
   const dx = self.x - threat.origin.x;
   const dz = self.z - threat.origin.z;
+  // A disc can overlap the wizard even when its centre falls short.
+  if (threat.zoneRadius > 0) {
+    return Math.hypot(dx - threat.dir.x * threat.reach, dz - threat.dir.z * threat.reach) <= threat.zoneRadius;
+  }
   const along = dx * threat.dir.x + dz * threat.dir.z;
   if (along < 0 || along > (threat.reach ?? 30)) return false;
   const across = Math.abs(dx * threat.dir.z - dz * threat.dir.x);
@@ -171,11 +175,19 @@ export class DuelBrain {
     this.kind = 'classic';
     this.difficulty = difficulty;
     this.loadout = loadout;
+    // Do not strafe indefinitely outside an entire short-range loadout.
+    // Allow for the width of the preferred band before steering levels out.
+    const reach = loadout.reduce((max, entry) => Math.max(max, entry.range ?? 18), 0);
+    this.preferred = reach > 0 ? Math.max(3, Math.min(PREFERRED_RANGE, reach - RANGE_BAND)) : PREFERRED_RANGE;
     this.random = random;
     this.state = 'strafe';
     this.timer = 0;
     /** Seconds until the next cast may start. */
-    this.wait = this._interval() * 0.6;
+    // Shorten only the idle gaps for a full Eteru kit. Every release
+    // still has its complete telegraph and its own recovery timer.
+    const eteru = loadout.length > 0 && loadout.every(entry => entry.uid?.startsWith('eteru/'));
+    this.pace = eteru ? difficulty.eteruPace ?? 1 : 1;
+    this.wait = this._interval() * (eteru ? .22 : .6);
     this.strafeSign = random() < 0.5 ? -1 : 1;
     this.strafeTimer = 2 + random() * 2;
     this.cooldowns = new Map();
@@ -200,7 +212,7 @@ export class DuelBrain {
 
   _interval() {
     const [a, b] = this.difficulty.interval;
-    return a + (b - a) * this.random();
+    return (a + (b - a) * this.random()) * this.pace;
   }
 
   ready(id) {
@@ -252,7 +264,12 @@ export class DuelBrain {
       this.timer -= dt;
       if (this.timer <= 0) {
         const entry = this.current;
-        const aim = aimAt(self, target, sense.targetVelocity, d, { random: this.random, minRange: entry.minRange ?? 0, range: entry.range ?? 18 });
+        // Estimate native flight to this target. The initial 80 ms ease-in
+        // adds about one frame and very long leads become guesses.
+        const travel = entry.speed > 0 ? Math.min(1.2, distance / entry.speed + .025) : .6;
+        const aim = aimAt(self, target, sense.targetVelocity, d, {
+          travel, random: this.random, minRange: entry.minRange ?? 0, range: entry.range ?? 18
+        });
         this.cooldowns.set(entry.id, Math.max((entry.cooldown ?? 0) * (this.cooldownScale > 0 ? this.cooldownScale : 1), 0.5));
         this.lastUsed.set(entry.id, this.clock);
         out.release = { entry, aim };
@@ -269,7 +286,7 @@ export class DuelBrain {
       if (this.timer <= 0) this.state = 'strafe';
     }
 
-    out.move = steer(self, target, this.strafeSign, d.speed);
+    out.move = steer(self, target, this.strafeSign, d.speed, this.preferred);
     this.wait -= dt;
     if (this.state === 'strafe' && this.wait <= 0) {
       const entry = this.pick(distance, sense);

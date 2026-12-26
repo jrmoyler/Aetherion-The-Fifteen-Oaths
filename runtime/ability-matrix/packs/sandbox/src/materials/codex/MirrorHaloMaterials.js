@@ -419,7 +419,7 @@ const DETAIL_FRAGMENT = /* glsl */ `
     vec3 n = normalize(vNormalW);
     if (!gl_FrontFacing) n = -n;
     vec3 view = normalize(cameraPosition - vWorld);
-    float rim = pow(1.0 - abs(dot(n, view)), 2.2);
+    float rim = pow(clamp(1.0 - abs(dot(n, view)), 0.0, 1.0), 1.85);
     float lit = clamp(dot(n, normalize(uLightDir)) * 0.5 + 0.5, 0.0, 1.0);
     float pat = clamp(abs(sin(vWorld.x * 7.0 + uTime * 3.0) - sin(vWorld.z * 7.0 - uTime * 3.0)), 0.0, 1.0);
     float form = clamp(0.15 + 0.45 * vSpan + 0.4 * lit, 0.0, 1.0);
@@ -435,7 +435,9 @@ const DETAIL_FRAGMENT = /* glsl */ `
     float edge = min(min(vEdge.x, vEdge.y), vEdge.z);
     float slope = fwidth(edge) + 1e-4;
     float line = (1.0 - smoothstep(slope * 0.6, slope * 1.7, edge)) * (1.0 - smoothstep(0.14, 0.3, slope)) * vStyle.x;
-    col += uColorA * line * uEdge * 0.3;
+    // As the engraving minifies, carry its highlight onto the outer profile.
+    float profile = rim * smoothstep(0.10, 0.30, slope);
+    col += uColorA * (line * 0.34 + profile * 0.18) * uEdge;
     col *= 0.9 + 0.1 * sin(uTime * (3.0 + vSeed * 5.0) + vSeed * 31.0);
     float mask = uOpacity * clamp(0.72 + 0.28 * rim + 0.3 * vStyle.y + 0.2 * line, 0.0, 1.0);
     if (uDissolve > 0.0) {
@@ -714,7 +716,7 @@ const MIRROR_PARS = /* glsl */ `
 uniform float uTime; uniform float uRim; uniform float uReflect; uniform float uSweep; uniform float uStreak;
 uniform float uFrame; uniform float uCrackGlow; uniform float uPulse;
 uniform vec3 uSky; uniform vec3 uEdgeColor; uniform vec3 uRimColor; uniform vec3 uCrackColor; uniform vec3 uDeep;
-varying float vEdge; varying vec2 vPane; varying vec3 vMW; varying vec2 vInst;
+varying float vEdge; varying vec2 vPane; varying vec3 vMW; varying vec2 vInst; varying float vNearPane;
 float mirHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // Cell edges of a jittered grid: the crack network across a pane.
 float mirCells(vec2 p) {
@@ -742,9 +744,11 @@ float mirHalf(float y) { return y < 0.6 ? mix(0.42, 0.5, y / 0.6) : 0.5 * pow(ma
  * per-instance crack network (`aInst.y`) that glows as the ring breaks.
  */
 export function createMirrorGlassMaterial() {
-  const material = new MeshStandardMaterial({ color: 0x1d0a18, roughness: 0.12, metalness: 0.9, side: DoubleSide });
+  const material = new MeshStandardMaterial({ color: 0x1d0a18, roughness: 0.12, metalness: 0.9, side: DoubleSide, transparent: true, depthWrite: false });
   const uniforms = {
     uTime: frame.uTime,
+    uRingCenter: { value: new Vector3() },
+    uDeployed: { value: 0 },
     uRim: { value: 1 },
     uReflect: { value: 0.6 },
     uSweep: { value: 0.35 },
@@ -763,7 +767,7 @@ export function createMirrorGlassMaterial() {
     (shader) => {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aEdge;\nattribute vec2 aPane;\nattribute vec2 aInst;\nvarying float vEdge;\nvarying vec2 vPane;\nvarying vec3 vMW;\nvarying vec2 vInst;')
+        .replace('#include <common>', '#include <common>\nuniform vec3 uRingCenter; uniform float uDeployed;\nattribute float aEdge;\nattribute vec2 aPane;\nattribute vec2 aInst;\nvarying float vEdge;\nvarying vec2 vPane;\nvarying vec3 vMW;\nvarying vec2 vInst; varying float vNearPane;')
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
@@ -772,6 +776,14 @@ vEdge = aEdge; vPane = aPane; vInst = aInst;
   vec4 mw = vec4(transformed, 1.0);
   #ifdef USE_INSTANCING
   mw = instanceMatrix * mw;
+  // Fade whole panels between the viewer and the circle. The centre shard
+  // also stays translucent, while distant glass retains its plum reflection.
+  vec2 radial = (modelMatrix * instanceMatrix[3]).xz - uRingCenter.xz;
+  vec2 eye = cameraPosition.xz - uRingCenter.xz;
+  float facing = dot(radial, eye) / max(0.001, length(radial) * length(eye));
+  vNearPane = uDeployed * smoothstep(-0.48, 0.16, facing);
+  #else
+  vNearPane = 0.0;
   #endif
   vMW = (modelMatrix * mw).xyz;
 }`
@@ -797,9 +809,12 @@ vEdge = aEdge; vPane = aPane; vInst = aInst;
   float d = min(mirHalf(vPane.y) - px, vPane.y);
   float frameLine = max(vEdge * 0.2, (1.0 - smoothstep(0.005, 0.018, d)));
   // Cracks, per instance.
+  // The bevel and fracture lines survive the fade as orientation cues.
   float crack = vInst.y;
   float cells = mirCells(vPane * vec2(4.0, 5.5) + vInst.x * 13.0);
   float crackLine = smoothstep(0.09 * crack, 0.0, cells) * step(0.01, crack);
+  float outline = max(frameLine, crackLine);
+  diffuseColor.a *= mix(0.83, 0.055 + 0.15 * outline, vNearPane);
   float pulse = 1.0 + uPulse;
   totalEmissiveRadiance += refl * uReflect * (0.76 - vEdge * 0.54);
   totalEmissiveRadiance += uRimColor * fres * uRim * pulse;
@@ -812,7 +827,9 @@ vEdge = aEdge; vPane = aPane; vInst = aInst;
     'codex-mirrorhalo-glass'
   );
   material.userData.uniforms = uniforms;
-  material.userData.sync = (pulse) => {
+  material.userData.sync = (pulse, center) => {
+    uniforms.uDeployed.value = center ? 1 : 0;
+    if (center) uniforms.uRingCenter.value.copy(center);
     const c = settings[ID];
     const g = settings.global;
     uniforms.uRim.value = c.mirrorRim * g.fresnel;

@@ -48,6 +48,7 @@ export const CPU_EXCLUSIONS = Object.freeze({
 
 /** Kinds from the catalog that never work from a second caster. */
 const EXCLUDED_KINDS = Object.freeze({
+  utility: 'Only direct Eteru attacks can target the player in a duel.',
   summon: 'Summon: it takes over WASD and Space while it is out.',
   buff: 'Self buff on the player’s own body; nothing to aim.',
   move: 'A character move, not a cast.',

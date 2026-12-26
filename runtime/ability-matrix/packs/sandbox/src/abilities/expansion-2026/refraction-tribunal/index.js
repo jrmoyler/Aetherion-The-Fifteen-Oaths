@@ -657,11 +657,11 @@ export class Ability extends BaseAbility {
 
     // The world answers.
     const r = c.zoneRadius;
-    this.lightBoost = c.verdictLight * power;
+    this.lightBoost = c.verdictLight * power * 0.48;
     _p.copy(this.center).setY(0.05);
     this.ctx.bursts?.spawn?.(BurstMode.FROST, _p, {
       radius: r * 0.12, endRadius: r * c.burstReach * power, life: c.burstLife, intensity: c.burstIntensity,
-      opacity: c.burstOpacity * g.opacity, fresnel: 2 * g.fresnel, squash: 0.45,
+      opacity: c.burstOpacity * 0.48 * g.opacity, fresnel: 2 * g.fresnel, squash: 0.45,
       colorA: getColor(c.colorBurstA), colorB: getColor(c.colorBurstB), colorC: getColor(c.colorBurstC),
     });
     this.ctx.decals?.spawn?.(DecalType.SHOCKWAVE, _p, {
@@ -673,7 +673,7 @@ export class Ability extends BaseAbility {
       colorA: getColor(c.colorB), colorB: getColor(c.colorD),
     });
     if (c.verdictShake > 0) this.ctx.shake?.add?.(c.verdictShake * power, c.shakeDecay, c.shakeFrequency);
-    if (c.verdictFlash > 0) this.ctx.flash?.trigger?.(getColor(c.colorB), c.verdictFlash * power);
+    if (c.verdictFlash > 0) this.ctx.flash?.trigger?.(getColor(c.colorB), c.verdictFlash * power * 0.32);
     // Streaks thrown out of the column's foot, chips knocked off the judges.
     if (this.streaks) {
       this._syncSystems();
@@ -885,7 +885,8 @@ export class Ability extends BaseAbility {
       if (sinceVerdict > 0 && !calm) aim += c.humSpin * sinceVerdict * (k % 2 ? -1 : 1);
       j.spin.rotation.y = aim;
       j.state.clock = clock + k * 1.7;
-      j.state.charge = charge * fade;
+      // All three judges charge together at the verdict. Keep single refractions bright.
+      j.state.charge = charge * fade * (this._verdict ? 0.48 : 1);
       j.state.dissolve = sat((fadeT - 0.25) / 0.75);
       j.state.fade = sat(riseT * 3);
       j.facet.userData.sync(j.state);

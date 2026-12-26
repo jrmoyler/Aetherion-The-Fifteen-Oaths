@@ -664,7 +664,7 @@ export function createPrismScorchMaterial(role = 'char') {
     u.uColorSun.value.copy(getColor(c.colorSun));
     u.uField.value = state.field ?? 0;
     u.uFieldReach.value = state.fieldReach ?? 0;
-    u.uFieldGlow.value = c.fieldGlow * g.glow;
+    u.uFieldGlow.value = c.fieldGlow * 0.64 * g.glow;
     u.uFieldOpacity.value = c.fieldOpacity * g.opacity;
     u.uFieldCells.value = c.fieldCells * g.noiseFrequency;
     u.uFieldSpin.value = c.fieldSpin * g.noiseSpeed;

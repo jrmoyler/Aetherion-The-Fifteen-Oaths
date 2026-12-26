@@ -102,7 +102,7 @@ function syncSystem(p, a, b, cc, d, size, glow, turb) {
  * ## Layers (each a folder in the editor)
  *
  *   1. **the icicles** — one InstancedMesh of lathed five-facet spears in
- *      `createIcicleMaterial` (opaque, `LAYER.WORLD`, casting shadows),
+ *      `createIcicleMaterial` (opaque, `LAYER.SHAPED`, casting shadows),
  *      stretched into streaks while they fall, shuddering on a damped
  *      spring once they land, subliming root-first; per-instance `aState`.
  *   2. **the cloud** — a billowed grid in `createCloudMaterial`, revealed
@@ -166,7 +166,7 @@ export class WhiteoutNeedleAbility extends Ability {
     this.icicles = new InstancedMesh(this.icicleGeometry, this.icicleMaterial, MAX_NEEDLES);
     this.icicles.name = 'WhiteoutIcicles';
     this.icicles.instanceMatrix.setUsage(DynamicDrawUsage);
-    this.icicles.layers.set(LAYER.WORLD);
+    this.icicles.layers.set(LAYER.SHAPED);
     this.icicles.castShadow = true;
     this.icicles.frustumCulled = false;
     this.icicles.count = MAX_NEEDLES;
@@ -200,6 +200,7 @@ export class WhiteoutNeedleAbility extends Ability {
     this.cloudMaterial = createCloudMaterial();
     this.cloud = new Mesh(this.cloudGeometry, this.cloudMaterial);
     this.cloud.name = 'WhiteoutCloud';
+    this.cloud.layers.set(LAYER.VFX);
     this.cloud.frustumCulled = false;
     this.cloud.renderOrder = 6;
     this.cloud.visible = false;
@@ -208,6 +209,7 @@ export class WhiteoutNeedleAbility extends Ability {
     this.cloudTopMaterial = createCloudMaterial(true);
     this.cloudTop = new Mesh(this.cloudGeometry, this.cloudTopMaterial);
     this.cloudTop.name = 'WhiteoutCloudTop';
+    this.cloudTop.layers.set(LAYER.VFX);
     this.cloudTop.frustumCulled = false;
     this.cloudTop.renderOrder = 7;
     this.cloud.add(this.cloudTop);
@@ -217,6 +219,7 @@ export class WhiteoutNeedleAbility extends Ability {
     this.driftMaterial = createDriftMaterial();
     this.drift = new Mesh(this.stripGeometry, this.driftMaterial);
     this.drift.name = 'WhiteoutDrift';
+    this.drift.layers.set(LAYER.VFX);
     this.drift.frustumCulled = false;
     this.drift.renderOrder = 2;
     this.drift.visible = false;
@@ -227,6 +230,7 @@ export class WhiteoutNeedleAbility extends Ability {
     this.blizzardMaterial = createBlizzardMaterial();
     this.blizzard = new Mesh(this.blizzardGeometry, this.blizzardMaterial);
     this.blizzard.name = 'WhiteoutBlizzard';
+    this.blizzard.layers.set(LAYER.VFX);
     this.blizzard.frustumCulled = false;
     this.blizzard.renderOrder = 5;
     this.blizzard.visible = false;

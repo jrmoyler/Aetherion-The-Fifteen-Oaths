@@ -8,13 +8,13 @@ export const ACTION_LABELS = {
   walkToggle: 'Walk / run', glide: 'Glide', mount: 'Mount', interact: 'Interact / speak',
   slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V', slot5: 'Signature technique', ult: 'Oath Ultimate',
   swap: 'Swap weapons', potion: 'Restorative Draught', ether: 'Focus Ether', target: 'Cycle target', guide: 'Face the objective',
-  map: 'World map', inventory: 'Character & bag', quest: 'Journal', mastery: 'Oath Mastery', records: 'Records', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp',
+  map: 'World map', inventory: 'Character & bag', quest: 'Journal', mastery: 'Oath Mastery', records: 'Records', spellbook: 'Spellbook', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp',
   chat: 'Chat', menu: 'Menu / release cursor',
 };
 const GROUP_OF = [
   ['Movement', ['forward', 'back', 'left', 'right', 'jump', 'sprint', 'dodge', 'walkToggle', 'glide', 'mount', 'interact']],
   ['Combat', ['slot0', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'ult', 'swap', 'potion', 'ether', 'target', 'guide']],
-  ['Windows', ['map', 'inventory', 'quest', 'mastery', 'records', 'covenant', 'wilds', 'camp', 'chat', 'menu']],
+  ['Windows', ['map', 'inventory', 'quest', 'mastery', 'records', 'spellbook', 'covenant', 'wilds', 'camp', 'chat', 'menu']],
 ];
 /** Escape always leaves a menu; it cannot be given away or replaced. */
 export const LOCKED = new Set(['menu']);

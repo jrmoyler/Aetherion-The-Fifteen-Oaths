@@ -337,6 +337,7 @@ export class CombatStateManager {
 
     this.territory?.advance();
     this.mechanics?.beforeTick();
+    this.foundry?.beforeTick();
 
     // 1. ingest, in (tick, sequence) order
     this.queue.sort((a, b) => a.tick - b.tick || a.sequence - b.sequence);
@@ -514,6 +515,7 @@ export class CombatStateManager {
   }
 
   _validate(event) {
+    if (this.foundry && !this.foundry.accepts(event)) return 'unauthorized or stale Foundry event';
     if (!EVENT_TYPES.includes(event.type)) return `unknown type ${event.type}`;
     if (!isElement(event.element)) return `unknown element ${event.element}`;
     if (!MECHANICS.includes(event.mechanic)) return `unknown mechanic ${event.mechanic}`;
@@ -609,7 +611,8 @@ export class CombatStateManager {
           if (shapeContains(r.shape, entity.position[0], entity.position[2])) contacts.push({ kind: 'region', element: r.element, sourceEventId: r.sourceEventId, sourceUid: r.sourceUid, entityId: id, at: [entity.position[0], entity.position[2]], radius: this.budget.contactRadius, area: r.shape });
         }
         const ticks = typeof event.abilityUid === 'string' &&
-          event.abilityUid.startsWith('foundry/') && Number.isSafeInteger(event.durationTicks) && event.durationTicks > 0
+          (event.abilityUid.startsWith('foundry/') || (event.type === 'status' && event.abilityUid.startsWith('eteru/'))) &&
+          Number.isSafeInteger(event.durationTicks) && event.durationTicks > 0
           ? Math.min(180, event.durationTicks) : this.ticksFor(this.budget.exposure);
         this._addStatus(entity, tag, event, ticks, event.intensityByTarget?.[id] ?? event.intensity);
       }

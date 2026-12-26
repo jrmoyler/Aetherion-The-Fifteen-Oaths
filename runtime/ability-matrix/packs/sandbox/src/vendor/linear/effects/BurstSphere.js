@@ -149,7 +149,8 @@ const BURST_FRAGMENT = /* glsl */ `
       alpha *= (1.0 - uAge) * (rim * 0.55 + arcs * 0.9) * dis.x;
     #endif
 
-    alpha = clamp(alpha, 0.0, 1.0);
+    // Preserve edge breakup while keeping the figure visible through the lobe.
+    alpha = clamp(alpha, 0.0, 1.0) * mix(.47,.86,smoothstep(.12,.82,fres));
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     alpha *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, 0.6);
     if (alpha < 0.004) discard;

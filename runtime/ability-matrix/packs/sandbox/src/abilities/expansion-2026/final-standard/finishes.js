@@ -12,7 +12,12 @@ const surface = {
   lagrangeTrap: 'float cut=abs(sin((p.x+p.z-p.y)*15.)); float vein=1.-smoothstep(.03,.24,cut);',
   spatialExcision: 'float cut=abs(p.x+.12*sin(p.y*6.)+.07*sin(p.y*13.)); float vein=1.-smoothstep(.025,.095,cut);',
   paradoxAudience: 'float cut=abs(abs(p.x)-.22-.09*sin(p.y*7.)); float vein=1.-smoothstep(.02,.06,cut);',
-  inertiaVerdict: 'float cut=abs(sin((p.y-p.x)*18.)); float vein=(1.-smoothstep(.05,.25,cut));',
+  inertiaVerdict: `
+    // Broad copper serrations on the jaws, with a narrow highlight at each cut.
+    float cut = abs(sin((p.y - p.x) * 12.0));
+    float vein = 0.46 * (1.0 - smoothstep(0.12, 0.58, cut))
+               + 0.54 * (1.0 - smoothstep(0.04, 0.22, cut));
+  `,
 };
 export function finishMaterial(id, material, accent, tier) {
   material.onBeforeCompile = (shader) => {

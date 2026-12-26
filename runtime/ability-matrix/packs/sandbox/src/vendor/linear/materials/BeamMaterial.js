@@ -398,7 +398,7 @@ const BEAM_FRAGMENT = /* glsl */ `
         float pulse = 0.5 + 0.5 * sin((vT * uCoilPulseFreq - uTime * uCoilPulseSpeed) * TAU);
         color = mix(uColorCoilEdge, uColorCoil, profile);
         color += uColorCore * pulse * profile * uCoilPulse;
-        alpha = profile * mix(1.0 - clamp(uCoilPulse, 0.0, 0.9) * 0.5, 1.0, pulse);
+        alpha = profile * (.42 + .58 * smoothstep(.02, .5, vT)) * mix(1.0 - clamp(uCoilPulse, 0.0, 0.9) * 0.5, 1.0, pulse);
 
       #else                                               /* the shock discs */
         float band = 1.0 - abs(vBand * 2.0 - 1.0);
@@ -589,7 +589,7 @@ export function createBeamMaterial(pass = BeamPass.CORE) {
     u.uShellFill.value = c.shellFill;
     u.uHaloRim.value = c.haloRim;
 
-    u.uMouthGlow.value = c.mouthGlow;
+    u.uMouthGlow.value = c.mouthGlow * 0.65;
     u.uMouthLength.value = c.mouthLength;
     u.uTipGlow.value = c.tipGlow;
     u.uTipLength.value = c.tipLength;
@@ -650,7 +650,7 @@ export function createBeamMaterial(pass = BeamPass.CORE) {
       default:
         u.uRadiusScale.value = 1;
         u.uPassOpacity.value = c.orbOpacity;
-        u.uGlow.value = c.orbGlow;
+        u.uGlow.value = c.orbGlow * 0.69;
         break;
     }
 

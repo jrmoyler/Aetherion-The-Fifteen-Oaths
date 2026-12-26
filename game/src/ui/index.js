@@ -250,7 +250,7 @@ function build(ctx) {
       case 'inventory': ui.toggleWindow('character'); break;
       case 'chat': if (!ui.anyWindow()) chat.focus(); break;
       case 'quest': ui.toggleWindow('journal'); break;
-      case 'mastery': case 'records': ui.toggleWindow(a); break; // connect
+      case 'mastery': case 'records': case 'spellbook': ui.toggleWindow(a); break; // connect
       case 'menu': if (stack.length) closeWindow(stack[stack.length - 1]); else ui.openWindow('settings'); break;
       default: break;
     }
@@ -280,7 +280,7 @@ function build(ctx) {
     if (top === 'dialog' || !gs.inGame) return;
     // connect: window keys come from the binding table, so a rebound key still swaps windows
     const table = ctx.input?.BINDINGS ?? {}, action = Object.keys(table).find((a) => table[a].includes(e.code));
-    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', mastery: 'mastery', records: 'records' }[action];
+    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', mastery: 'mastery', records: 'records', spellbook: 'spellbook' }[action];
     if (name && windows[name]) { done(); ui.toggleWindow(name); }
   }, true);
 
@@ -421,6 +421,7 @@ function build(ctx) {
   ui.connect = import('./connect/index.js').then((m) => m.mount(ui)).catch((err) => failed('connect', err));
   // creature-client
   ui.bossbar = import('./bossbar.js').then((m) => m.mount(ui)).catch((err) => failed('bossbar', err));
+  ui.spellbook = import('./spellbook/index.js').then((m) => m.mount(ui)).catch((err) => failed('spellbook', err)); // matrix-sync: the Spellbook (N)
 
   const api = {
     async chooseCharacter() {

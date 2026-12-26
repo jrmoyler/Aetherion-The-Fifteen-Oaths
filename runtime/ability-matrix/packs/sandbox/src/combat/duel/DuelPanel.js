@@ -7,6 +7,7 @@ import { BRAINS, BRAIN_LABEL } from './FrameworkBrain.js';
 import { LOADOUT_PRESETS } from './DuelLoadout.js';
 import { castableRoster, labelOf, mechanicRoster } from './Duel.js';
 import './duel.css';
+import { searchQuery } from '../../../../../presets/eteru/spellbook.js';
 
 /**
  * Two collapsible panels under the Combat mechanics one — **Arch-Wizard duel**
@@ -50,7 +51,22 @@ export class DuelPanel {
       if (kind === 'start' || kind === 'stop') this._hideBanner();
       this._refreshButtons();
     });
-    this._lastTop = -1;
+    // The panel must be reachable even while paused or before the next
+    // simulation frame. Measure on layout changes, not on every animation.
+    const mechanics = document.querySelector('.mechanic-controls');
+    if (mechanics) {
+      this.placePanels = () => {
+        const top = Math.round(mechanics.getBoundingClientRect().bottom + 8);
+        this.dock.style.top = `${top}px`;
+        for (const panel of [this.duelPanel, this.targetsPanel]) {
+          panel.style.maxHeight = `max(160px, calc((100vh - ${top}px - 24px) / 2))`;
+        }
+      };
+      this.placePanels();
+      this.layoutObserver = new ResizeObserver(this.placePanels);
+      this.layoutObserver.observe(mechanics, { box: 'border-box' });
+      window.addEventListener('resize', this.placePanels);
+    }
     this._lastText = '';
   }
 
@@ -119,10 +135,17 @@ export class DuelPanel {
     this.customBox = el('div');
     this.search = el('input', { type: 'search', placeholder: 'Filter castables…', 'aria-label': 'Filter castables' });
     this.search.addEventListener('input', () => this._filterList());
+    this.resultPage = el('select', { 'aria-label': 'Custom loadout results' });
+    this.resultPage.onchange = () => this._renderPage();
+    this.selectionCount = el('p', { 'aria-live': 'polite' });
     this.list = el('div', { className: 'duel-list', role: 'group', 'aria-label': 'Castables the wizard may use' });
-    this.customBox.append(this.search, this.list);
+    this.customBox.append(this.search, this.resultPage, this.list, this.selectionCount);
     p.append(this.customBox);
-    this._fillCastables();
+    // Compute on first use, after boot registrations, instead of rebuilding
+    // thousands of hidden controls or scanning the roster each animation frame.
+    this.duelPanel.addEventListener('toggle', () => {
+      if (this.duelPanel.open && this.choice.preset === 'custom') this._fillCastables();
+    });
 
     p.append(el('h3', { textContent: 'Mechanics' }));
     p.append(el('p', { textContent: 'Moves it issues through the unified combat state with its own owner id (needs Combat — unified state on).' }));
@@ -162,27 +185,42 @@ export class DuelPanel {
       ...allowed.map((uid) => ({ uid, ok: true, reason: '' })),
       ...excluded.map((e) => ({ uid: e.uid, ok: false, reason: e.reason }))
     ].sort((a, b) => (ELEMENT_OF[a.uid] ?? '').localeCompare(ELEMENT_OF[b.uid] ?? '') || a.uid.localeCompare(b.uid));
-    this.list.textContent = '';
-    this.rows = rows.map((row) => {
-      const box = el('input', { type: 'checkbox', value: row.uid, disabled: !row.ok });
-      box.checked = this.choice.custom.has(row.uid);
-      box.addEventListener('change', () => (box.checked ? this.choice.custom.add(row.uid) : this.choice.custom.delete(row.uid)));
-      const label = el(
-        'label',
-        { className: row.ok ? '' : 'duel-off' },
-        box,
-        el('span', {}, labelOf(row.uid), el('small', { textContent: row.ok ? `${ELEMENT_OF[row.uid] ?? ''} · ${row.uid}` : `Not for the CPU: ${row.reason}` }))
-      );
-      this.list.append(label);
-      return { row, label };
-    });
-    this._rosterSize = Object.keys(ELEMENT_OF).length;
+    this.rows = rows.map(row => ({
+      ...row,
+      ...this.app.eteru?.rows.get(row.uid),
+      label: labelOf(row.uid),
+      element: ELEMENT_OF[row.uid],
+    }));
+    this._filterList();
   }
 
   _filterList() {
-    const q = this.search.value.trim().toLowerCase();
-    for (const { row, label } of this.rows) {
-      label.hidden = !!q && !`${row.uid} ${labelOf(row.uid)} ${ELEMENT_OF[row.uid] ?? ''}`.toLowerCase().includes(q);
+    this.filtered = this.rows.filter(searchQuery(this.search.value));
+    this.resultPage.replaceChildren();
+    this.resultPage.hidden = this.filtered.length <= 72;
+    for (let i = 0; i < this.filtered.length; i += 72) {
+      this.resultPage.append(new Option(`${i + 1}–${Math.min(i + 72, this.filtered.length)} of ${this.filtered.length}`, i));
+    }
+    this._renderPage();
+  }
+
+  _renderPage() {
+    const start = Number(this.resultPage.value);
+    this.list.textContent = this.filtered.length ? '' : 'No matching casts';
+    this.list.scrollTop = 0;
+    const updateCount = () => { this.selectionCount.textContent = this.choice.custom.size + ' selected across all pages'; };
+    updateCount();
+    for (const row of this.filtered.slice(start, start + 72)) {
+      const box = el('input', { type: 'checkbox', value: row.uid, disabled: !row.ok });
+      box.checked = this.choice.custom.has(row.uid);
+      box.addEventListener('change', () => {
+        if (box.checked) this.choice.custom.add(row.uid);
+        else this.choice.custom.delete(row.uid);
+        updateCount();
+      });
+      const detail = row.ok ? `${row.element ?? ''} · ${row.uid}` : `Not for the CPU: ${row.reason}`;
+      this.list.append(el('label', { className: row.ok ? '' : 'duel-off' }, box,
+        el('span', {}, row.label, el('small', { textContent: detail }))));
     }
   }
 
@@ -219,13 +257,16 @@ export class DuelPanel {
     this.presetHint.textContent = LOADOUT_PRESETS.find((p) => p.id === c.preset)?.hint ?? '';
     this.elementSelect.hidden = c.preset !== 'element';
     this.customBox.hidden = c.preset !== 'custom';
+    if (!this.customBox.hidden && !this.rows) this._fillCastables();
     this.keepButton.textContent = `Dummies in the arena: ${settings.dummies.enabled ? 'on' : 'off'}`;
     this.keepButton.setAttribute('aria-pressed', String(settings.dummies.enabled));
     this.stopButton.disabled = this.duel.mode === 'off';
     const loadout = this.duel.loadout;
+    const names = [...loadout.castables.slice(0, 8).map(labelOf), ...loadout.mechanics.map(u => u.split('/').pop())];
+    if (loadout.castables.length > 8) names.push(`and ${loadout.castables.length - 8} more`);
     this.loadoutLine.textContent = this.duel.mode === 'off' && !loadout.castables.length
       ? ''
-      : `Its loadout: ${[...loadout.castables.map(labelOf), ...loadout.mechanics.map((u) => u.split('/').pop())].join(', ') || 'nothing'}`;
+      : `Its loadout: ${names.join(', ') || 'nothing'}`;
   }
 
   /* ---- the targets panel ---- */
@@ -344,17 +385,8 @@ export class DuelPanel {
     this.banner.classList.remove('on');
   }
 
-  /** Per frame: keep the dock under the mechanics panel, update text and bars. */
+  /** Refresh the duel status and health bars. */
   update() {
-    const mechanics = document.querySelector('.mechanic-controls');
-    if (mechanics) {
-      const top = Math.round(mechanics.getBoundingClientRect().bottom + 8);
-      if (top !== this._lastTop) {
-        this._lastTop = top;
-        this.dock.style.top = `${top}px`;
-        for (const panel of [this.duelPanel, this.targetsPanel]) panel.style.maxHeight = `max(160px, calc((100vh - ${top}px - 24px) / 2))`;
-      }
-    }
     const duel = this.duel;
     const text = duel.status;
     if (text !== this._lastText) {
@@ -362,7 +394,6 @@ export class DuelPanel {
       this.status.textContent = text;
       this._refreshButtons();
     }
-    if (Object.keys(ELEMENT_OF).length !== this._rosterSize) this._fillCastables();
     const alive = this.app.dummies.aliveCount;
     const targets = `${alive} of ${settings.dummies.count} standing · ${FORMATIONS[settings.dummies.formation]?.label ?? 'Ring'}${settings.dummies.enabled ? '' : ' · hidden'}`;
     if (this.targetsStatus.textContent !== targets) this.targetsStatus.textContent = targets;
@@ -401,6 +432,8 @@ export class DuelPanel {
   }
 
   dispose() {
+    this.layoutObserver?.disconnect();
+    if (this.placePanels) window.removeEventListener('resize', this.placePanels);
     this.dock.remove();
     this.hud.remove();
     this.float.remove();

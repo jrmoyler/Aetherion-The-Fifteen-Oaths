@@ -8,6 +8,8 @@ import { mountPreview } from './preview.js';
 import { save, list, history, remove, restore, PROJECT, projectCopy } from './storage.js';
 import { pack, unpack, submitReview } from './package.js';
 import { blankLayout, createBoard, fragment } from './editorGraph.js';
+import { score, refine, QUALITY_BAR } from './quality.js';
+import { publish } from './creations.js';
 import './editor.css';
 
 function el(tag, text, className='') {
@@ -61,7 +63,9 @@ export function openFoundry() {
       <div class="df-brand"><b aria-hidden="true"></b><div>Spell Foundry<small>Ability Matrix</small></div></div>
       <div class="df-title"><strong></strong><small></small></div>
       <button data-a="sources">Sources</button><button data-a="inspector">Inspector</button>
+      <output class="df-quality" aria-live="polite" title="Quality against the castable standard. The spellbook only takes 8.5 and up."></output>
       <button data-a="save">Save</button><button data-a="export">Export</button>
+      <button data-a="publish" class="df-teal">Add to spellbook</button>
       <button data-a="compile" class="df-gold">Compile</button><button data-a="close" aria-label="Close Foundry">Close</button>
     </header>
     <nav class="df-mobile"><button data-pane="source">Sources</button><button data-pane="board">Graph</button><button data-pane="inspect">Preview & edit</button></nav>
@@ -86,7 +90,7 @@ export function openFoundry() {
         <div class="df-stage"></div>
         <div class="df-case"><button data-a="run" class="df-teal">Run</button></div>
         <div class="df-meters"></div>
-        <nav><button data-tab="Properties">Properties</button><button data-tab="Timeline">Timeline</button><button data-tab="Visuals">Visuals</button><button data-tab="Balance">Balance</button><button data-tab="Lab">Lab</button><button data-tab="Trace">Trace</button></nav>
+        <nav><button data-tab="Properties">Properties</button><button data-tab="Timeline">Timeline</button><button data-tab="Visuals">Visuals</button><button data-tab="Quality">Quality</button><button data-tab="Balance">Balance</button><button data-tab="Lab">Lab</button><button data-tab="Trace">Trace</button></nav>
         <div class="df-scroll df-details"></div>
       </section>
     </main>
@@ -99,7 +103,7 @@ export function openFoundry() {
   $('.df-case').prepend(scenario);
   const seed=el('input');Object.assign(seed,{type:'number',min:0,max:4294967295,value:7,step:1});
   const state={graph:null,layout:blankLayout(),selected:new Set()};
-  let tab='Properties',src='Nodes',project,revision,dirty=false,timer,compiled,report,preview,diagnostic;
+  let tab='Properties',src='Nodes',project,revision,dirty=false,timer,compiled,report,preview,diagnostic,card;
   let tick=0,playing=false,loop=false,audio=false,frame,last,elapsed=0,comparison=null;
   const undo=[],redo=[],blocks=new Map();
   const compact=()=>matchMedia('(max-width: 920px), (max-height: 540px)').matches;
@@ -206,7 +210,7 @@ export function openFoundry() {
   }
   function build(reset) {
     stop();preview?.dispose();preview=null;stage.replaceChildren();
-    state.errorId=compiled=report=diagnostic=null;
+    state.errorId=compiled=report=diagnostic=card=null;
     $('.df-timeline output').textContent=$('.df-event').textContent='';
     const metrics=$('.df-meters');metrics.replaceChildren();
     try {
@@ -216,6 +220,7 @@ export function openFoundry() {
         const meter=el('div',key);meter.append(el('b',Number((+report[key]||0).toFixed(3))));metrics.append(meter);
       }
       preview=mountPreview(stage,compiled,report);if(audio)preview.audio(true);
+      card=score(compiled);
       notify(compiled.warnings.join(' · ')||'Compiled · isolated simulation · 30 ticks/s');
     } catch(e) {
       state.errorId=e.nodeId;diagnostic=e.message;notify(diagnostic,true);
@@ -224,10 +229,34 @@ export function openFoundry() {
     tracks();
     if(report) seek(reset?Math.round(+slider.max*.35):tick);
     for(const key of ['play','step','back','audio']) action(key).disabled=!preview;
+    quality();
     slider.disabled=!report;
     title();board.render();inspect();
   }
 
+  // Quality against the castable standard; the spellbook takes QUALITY_BAR and up.
+  function quality() {
+    const out=$('.df-quality');
+    out.textContent=card?'Quality '+card.score.toFixed(1)+' / 10 · '+(card.pass?'meets bar':'below '+QUALITY_BAR):'Quality —';
+    out.dataset.pass=card?.pass?'true':'false';
+  }
+  // Raise the current graph to the bar as one undoable edit.
+  function polish() {
+    const result=refine(state.graph);
+    if(!result.changes.length) return result;
+    change(()=>{state.graph=result.graph;board.arrange();});
+    return result;
+  }
+  function spellbook() {
+    if(dirty||!project)persist();
+    const {record,card:saved,changes}=publish(state.graph,{project});
+    // Show exactly what was saved, including any refinement and its spellbook ID.
+    change(()=>{state.graph=structuredClone(record.graph);if(changes.length)board.arrange();});
+    persist();
+    window.dispatchEvent(new CustomEvent('matrix:creations',{detail:{uid:record.uid}}));
+    notify('Added to spellbook · '+record.name+' · '+saved.score.toFixed(1)+'/10'+(changes.length?' · refined: '+changes.map(c=>c.criterion).join(', '):''));
+    inspect('Quality');
+  }
   function editNode(n) {
     const def=NODES[n.type],input=scalar(n.type,n.value);
     input.onchange=()=>{
@@ -309,6 +338,20 @@ export function openFoundry() {
         if(n)details.append(editNode(n));
         else details.append(btn('+ '+NODES[type].label,()=>add(type)));
       }
+      return;
+    }
+    if(tab==='Quality') {
+      details.append(el('h3',card?'Quality '+card.score.toFixed(1)+' / 10':'Quality'),
+        el('p','The spellbook only accepts creations scoring '+QUALITY_BAR+' or higher. Add to spellbook polishes a creation to the bar first; Polish does it here so you can review each change.'));
+      for(const c of card?.criteria||[]) {
+        const row=el('p',c.label+' · '+c.points+' / '+c.weight+(c.notes.length?' — '+c.notes.join('; '):''));
+        row.className=c.points>=c.weight?'':'df-warn';details.append(row);
+      }
+      details.append(btn('Polish to the bar',()=>{
+        const r=polish();
+        notify(r.changes.length?'Polished · '+r.score.toFixed(1)+'/10 · '+r.changes.map(c=>c.criterion).join(', '):'Nothing to polish · '+r.score.toFixed(1)+'/10',!r.pass);
+        inspect('Quality');
+      }),btn('Add to spellbook',spellbook));
       return;
     }
     if(tab==='Balance'&&compiled) {
@@ -400,19 +443,21 @@ export function openFoundry() {
     const element=scalar('element','fire'),role=combo('Role',ROLES),delivery=scalar('delivery','projectile');
     const budget=scalar('energy',50),complexity=combo('Complexity',['simple','standard','advanced']);
     const value=el('input');value.value='7';
+    // Generated results are always polished to the quality bar before they open.
+    const fine=g=>refine(g).graph;
     const opts=()=>({seed:value.value,element:element.value,role:role.value,delivery:delivery.value,budget:+budget.value,complexity:complexity.value});
     const types=()=>state.graph.nodes.filter(n=>state.selected.has(n.id)).map(n=>n.type);
     const preset=combo('Composition templates',['Templates · '+PRESETS.length,...PRESETS.map(g=>find(g,'name'))]);
-    preset.onchange=guard(()=>{if(preset.selectedIndex)load(PRESETS[preset.selectedIndex-1]);preset.selectedIndex=0;});
+    preset.onchange=guard(()=>{if(preset.selectedIndex)load(fine(PRESETS[preset.selectedIndex-1]));preset.selectedIndex=0;});
     lib.append(preset,el('h3','Compose'),btn('New blank graph',()=>load(makeGraph({uid:'foundry/spell-'+Date.now(),damage:.5}))),
       el('h3','Seeded generation'),field('Seed',value),field('Element',element),field('Role',role),field('Delivery',delivery),
-      field('Energy budget',budget),field('Complexity',complexity),btn('Generate draft',()=>load(generate(opts()))),
-      btn('Variant · keep selection',()=>load(variant(state.graph,{...opts(),preserve:types()}))),
-      btn('Regenerate selection',()=>load(regenerate(state.graph,{...opts(),types:types()}))));
+      field('Energy budget',budget),field('Complexity',complexity),btn('Generate draft',()=>load(fine(generate(opts())))),
+      btn('Variant · keep selection',()=>load(fine(variant(state.graph,{...opts(),preserve:types()})))),
+      btn('Regenerate selection',()=>load(fine(regenerate(state.graph,{...opts(),types:types()})))));
     const list=combo('Shipped castable',LEGACY.map(c=>c.uid)),audit=el('div');
     list.onchange=()=>audit.replaceChildren(show(LEGACY[list.selectedIndex]));
     list.onchange();
-    lib.append(el('h3','Legacy · read only'),list,btn('Seed from structure',()=>load(generate({seed:value.value,source:list.value}))),audit);
+    lib.append(el('h3','Legacy · read only'),list,btn('Seed from structure',()=>load(fine(generate({seed:value.value,source:list.value})))),audit);
   }
   function projects() {
     const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
@@ -504,7 +549,7 @@ export function openFoundry() {
   const flush=guard(()=>{if(dirty)persist();});
   window.addEventListener('pagehide',flush);
   const actions={
-    close,save:()=>persist(),export:()=>download(pack([state.graph]),'foundry'),
+    close,save:()=>persist(),publish:spellbook,export:()=>download(pack([state.graph]),'foundry'),
     compile:()=>build(true),run:()=>{build(true);seek(0);play();},
     sources:()=>root.classList.toggle('df-no-source'),
     inspector:()=>root.classList.toggle('df-no-inspect'),

@@ -1,13 +1,19 @@
 import { ELEMENT_IDS, ELEMENT_LABEL } from '../combat/ucsm/ontology.js';
 import { SIGNATURE_REACTIONS } from './signatures.js';
-import { evaluateReaction, PARAMETERS, TARGET_KINDS } from './graph.js';
+import { evaluateReaction, PARAMETERS, TARGET_KINDS, REACTION_GRAPH, registerReaction, isCreationId } from './graph.js';
+import { REACTION_FAMILIES } from './families.js';
+import { newReaction, partnersFor, refine, score, publish, load as loadCreation, QUALITY_BAR } from './quality.js';
 import { ReactionEngine } from './engine.js';
 import { createLabStage } from './labStage.js';
 import './reactionLab.css';
+import { queueScenario } from './arenaScenario.js';
 import { labDock } from '../ui/labDock.js';
 
 const elementOptions = ELEMENT_IDS.map(e => '<option value="'+e+'">'+ELEMENT_LABEL[e]+'</option>').join('');
 const signatureById = new Map(SIGNATURE_REACTIONS.map(d => [d.id,d]));
+const DRAFT = 'catalyst:my-draft';
+// Shipped signatures, the draft being made, and saved spellbook creations.
+const lookupDef = id => signatureById.get(id) ?? (isCreationId(id) ? REACTION_GRAPH.lookup(id) ?? loadCreation(id)?.definition ?? null : null);
 const pretty = value => JSON.stringify(value, null, 2);
 const el = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});
 const clamp = (v,min,max) => Math.max(min, Math.min(max,v));
@@ -24,7 +30,14 @@ export function installReactionLab(app = {}) {
 <p class="lab-status" role="status"></p><output class="lab-metrics"></output>
 <nav aria-label="Inspection panels"><button data-view="event" aria-pressed="true">Timeline</button><button data-view="graph">Graph</button><button data-view="matrix">Pair matrix</button><button data-view="arena">Live arena</button></nav>
 <div class="lab-inspect" tabindex="0"></div></section>
-<section class="lab-settings" aria-label="Experiment controls"><label>Regression scenario<select data-scenario><option value="">Custom experiment</option></select></label>
+<section class="lab-settings" aria-label="Experiment controls"><fieldset class="lab-create"><legend>Create a new reaction</legend>
+<div class="lab-row"><label>Element<select data-c-element>${elementOptions}</select></label><label>Partner<select data-c-partner></select></label></div>
+<div class="lab-row"><label>Family<select data-c-family></select></label><label>Name<input data-c-name maxlength="40" placeholder="Generated"></label></div>
+<div class="lab-row lab-create-actions"><button data-c-new>New reaction</button><button data-c-polish>Polish to the bar</button><button data-c-save class="lab-save">Add to spellbook</button></div>
+<output data-c-quality class="lab-quality">Make a reaction to score it</output><ul data-c-notes class="lab-notes"></ul>
+<small>Every reaction is scored out of 10. Only ${QUALITY_BAR} or better can be saved; new reactions are polished to the bar before you see them.</small></fieldset>
+<label>Signature reaction<select data-scenario><option value="">Custom experiment</option></select></label>
+<button data-practice>Run on nearest arena target</button><small>Practice seeds the selected ingredients and conditions in live combat.</small>
 <div class="lab-row"><label>Input mode<select data-mode><option value="sequential">Sequential</option><option value="simultaneous">Simultaneous</option></select></label><label>Seed<input data-seed type="number" min="0" max="4294967295" step="1" value="1"></label></div>
 <fieldset><legend>Element inputs</legend><div class="lab-inputs"></div></fieldset>
 <div class="lab-row"><label>Target<select data-target></select></label><label>Propagation<select data-network><option value="isolated">Isolated cell</option><option value="linked">Three linked cells</option></select></label></div>
@@ -92,7 +105,8 @@ export function installReactionLab(app = {}) {
     refresh();
   }
   function loadScenario(id) {
-    const d=signatureById.get(id);
+    const d=lookupDef(id);
+    if (d && isCreationId(id) && ![...find('[data-scenario]').options].some(o=>o.value===id)) find('[data-scenario]').add(new Option('★ '+d.name, id));
     if (!d) throw new Error('Unknown reaction scenario: '+id);
     find('[data-scenario]').value=id;
     find('[data-mode]').value=d.ordered?'sequential':'simultaneous';
@@ -254,6 +268,78 @@ export function installReactionLab(app = {}) {
     status.textContent=(engine.stateHash()===expected?'Replay matched · ':'Replay diverged · ')+engine.stateHash();
     refresh();
   }
+  const practice = find('[data-practice]');
+  practice.hidden = !app.catalyst;
+  practice.onclick = () => {
+    const id = find('[data-scenario]').value;
+    const result = queueScenario(app, id);
+    if (!result.accepted) { status.textContent = result.reason; return; }
+    close();
+    app.hud?.showToast('Queued · ' + lookupDef(id).name);
+  };
+  // Create: a brand-new reaction, scored and polished to the bar, then saved.
+  const create = {
+    element: find('[data-c-element]'), partner: find('[data-c-partner]'), family: find('[data-c-family]'),
+    name: find('[data-c-name]'), quality: find('[data-c-quality]'), notes: find('[data-c-notes]'),
+  };
+  for (const f of REACTION_FAMILIES) create.family.add(new Option(title(f), f));
+  let draft = null, project = null, draftSeed = 0;
+  const fillPartners = () => {
+    const keep = create.partner.value;
+    create.partner.replaceChildren(...partnersFor(create.element.value).map(e => new Option(ELEMENT_LABEL[e], e)));
+    if ([...create.partner.options].some(o => o.value === keep)) create.partner.value = keep;
+  };
+  fillPartners();
+  function showQuality(card) {
+    create.quality.textContent = 'Quality ' + card.score.toFixed(1) + ' / 10 · ' + (card.pass ? 'meets the bar' : 'below ' + QUALITY_BAR);
+    create.quality.dataset.pass = String(card.pass);
+    create.notes.replaceChildren(...card.notes.slice(0, 4).map(n => el('li', n)));
+    find('[data-c-save]').disabled = !draft;
+  }
+  function useDraft(def) {
+    draft = { ...def, id: DRAFT };
+    registerReaction(draft);
+    const option = [...find('[data-scenario]').options].find(o => o.value === DRAFT) ?? find('[data-scenario]').appendChild(new Option('', DRAFT));
+    option.textContent = '★ Draft / ' + draft.name;
+    create.name.value = draft.name;
+    loadScenario(DRAFT);
+    showQuality(score(draft));
+  }
+  find('[data-c-new]').onclick = () => {
+    project = 'reaction-' + Date.now().toString(36);
+    const fresh = newReaction({ element: create.element.value, partner: create.partner.value, family: create.family.value,
+      seed: ++draftSeed + Number(find('[data-seed]').value || 0), name: create.name.value.trim() || null });
+    useDraft(refine(fresh, { seed: draftSeed }).definition);
+  };
+  find('[data-c-polish]').onclick = () => {
+    if (!draft) return find('[data-c-new]').click();
+    const result = refine(draft, { seed: draftSeed || 1 });
+    useDraft(result.definition);
+    status.textContent = result.changes.length ? 'Polished · ' + result.changes.join(' · ') : 'Already at its best';
+  };
+  find('[data-c-save]').onclick = () => {
+    if (!draft) return;
+    try {
+      const { record, card } = publish(draft, { project });
+      registerReaction(record.definition);
+      loadScenario(record.uid);
+      showQuality(card);
+      window.dispatchEvent(new CustomEvent('matrix:creations', { detail: { uid: record.uid } }));
+      status.textContent = 'Added to spellbook · ' + record.name + ' · ' + card.score.toFixed(1) + '/10';
+      app.hud?.showToast?.('Added to spellbook · ' + record.name);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  };
+  create.element.onchange = () => { fillPartners(); if (draft) find('[data-c-new]').click(); };
+  create.partner.onchange = create.family.onchange = () => { if (draft) find('[data-c-new]').click(); };
+  create.name.oninput = () => {
+    if (!draft) return;
+    draft = { ...draft, name: create.name.value.trim() };
+    showQuality(score(draft));
+  };
+  create.name.onchange = () => { if (draft) useDraft(draft); };
+  find('[data-c-save]').disabled = true;
   launcher.onclick=open;
   shell.addEventListener('close',()=>{if(!shell.open)stop();});
   shell.addEventListener('keydown',event=>event.stopPropagation());
@@ -268,6 +354,7 @@ export function installReactionLab(app = {}) {
   find('[data-seed]').onchange=()=>{reset();status.textContent='Seed applied · simulation reset';};
   for(const button of shell.querySelectorAll('[data-view]'))button.onclick=()=>selectView(button.dataset.view);
   shell.querySelector('.lab-settings').addEventListener('change',event=>{
+    if(event.target.closest('.lab-create'))return;
     if(!event.target.matches('[data-scenario], [data-seed]'))find('[data-scenario]').value='';
     refresh();
   });
@@ -276,8 +363,8 @@ export function installReactionLab(app = {}) {
   document.addEventListener('visibilitychange', pauseHidden);
   reset();
   const auto=new URLSearchParams(location.search).get('reactionLab');
-  if(auto){open();if(signatureById.has(auto))loadScenario(auto);}
-  return {open,close,step,loadScenario,inject,replay,reset,state:()=>({tick:engine.tick,trace:structuredClone(records),diagnostics:engine.trace(),products:engine.products(),metrics:engine.metrics(),hash:engine.stateHash()}),
+  if(auto){open();if(lookupDef(auto))loadScenario(auto);}
+  return {open,close,step,loadScenario,inject,replay,reset,newReaction:()=>find('[data-c-new]').click(),draft:()=>draft,save:()=>find('[data-c-save]').click(),state:()=>({tick:engine.tick,trace:structuredClone(records),diagnostics:engine.trace(),products:engine.products(),metrics:engine.metrics(),hash:engine.stateHash()}),
     dispose(){disposed=true;close();stop();resize.disconnect();document.removeEventListener('visibilitychange',pauseHidden);launcher.remove();shell.remove();}
   };
 }

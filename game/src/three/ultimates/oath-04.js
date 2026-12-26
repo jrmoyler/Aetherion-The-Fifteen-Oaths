@@ -2,8 +2,8 @@
 // What the Tide Returns: the tide comes in over the fallen and the hurt and leaves them standing.
 export default {
   ninja(s, k) {
-    const rip = s.add(k.strand('water', 3.4, 0.35)), foam = s.add(k.strand('wind', 1.1, 0.6, 0.8)), wet = s.stay(s.add(k.disc('water', 'ripple', 8))), wave = s.add(k.pillar('water', 'water', 6, 9.5));
-    const wall = s.add(k.pillar('water', 'water', 1, 1)), crest = s.add(k.pillar('wind', 'vapour', 1, 1, 0.7)), ring = s.add(k.ring('water', 0.3)), spray = s.add(k.motes('water', 'fountain', 360, 7, 5, 0.5)), sig = s.add(k.disc('water', 'sigil', 3));
+    const rip = s.add(k.strand('water', 3.4, 0.35)), foam = s.add(k.strand('wind', 1.1, 0.6, 0.8)), wet = s.stay(s.add(k.disc('water', 'ripple', 8))), wave = s.add(k.pillar('water', 'water', 6, 9.5, 0.4));
+    const wall = s.add(k.pillar('water', 'water', 1, 1, 0.5)), crest = s.add(k.pillar('wind', 'vapour', 1, 1, 0.4)), ring = s.add(k.ring('water', 0.3)), spray = s.add(k.motes('water', 'fountain', 360, 7, 5, 0.5)), sig = s.add(k.disc('water', 'sigil', 3));
     const drops = s.opt(1, () => k.motes('water', 'burst', 300, 8, 6, 0.45)), pull = s.opt(1, () => k.disc('water', 'vortex', 6)), lamp = s.add(k.light('water', 6));
     wave.u.uA.value = -3; wall.u.uA.value = -3; s.linger = 1.5;
     // the wave wall: a broad curtain standing across the line of travel

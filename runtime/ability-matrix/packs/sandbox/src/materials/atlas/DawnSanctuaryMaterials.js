@@ -790,7 +790,7 @@ export function createSanctuaryFloorMaterial() {
     u.uTwist.value = c.latticeTwist;
     u.uLine.value = c.latticeLine;
     u.uFill.value = c.latticeFill;
-    u.uLatticeGlow.value = c.latticeGlow;
+    u.uLatticeGlow.value = c.latticeGlow * 0.78;
     u.uVeinScale.value = c.veinScale * g.noiseFrequency;
     u.uVeinSharp.value = c.veinSharp;
     u.uVeinFlow.value = c.veinFlow * g.noiseSpeed;
@@ -913,7 +913,7 @@ export function createSanctuaryCurtainMaterial() {
     const u = material.uniforms;
     u.uStrength.value = state.strength * c.waveOpacity * g.opacity;
     u.uStreaks.value = c.waveStreaks;
-    u.uGlow.value = c.waveGlow * g.glow;
+    u.uGlow.value = c.waveGlow * 0.72 * g.glow;
     u.uSeed.value = state.seed;
     u.uColorA.value.copy(getColor(c.colorWaveA));
     u.uColorB.value.copy(getColor(c.colorWaveB));

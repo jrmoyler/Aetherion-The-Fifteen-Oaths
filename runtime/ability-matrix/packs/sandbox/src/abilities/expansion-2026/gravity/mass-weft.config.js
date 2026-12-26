@@ -57,16 +57,16 @@ export default {
     /* ================================================================ */
     /* 0 · THE LOOM ARCHES — the hero: stone frames over the corridor    */
     /* ================================================================ */
-    archCount: 4, // arches standing down the corridor (0..8), spaced evenly
-    archHeight: 1.45, // metres tall at the keystone
-    archReach: 0.62, // they cover this share of the corridor from the caster; the far end stays open
+    archCount: 3, // arches standing down the corridor (0..8), spaced evenly
+    archHeight: 1.17, // metres tall at the keystone
+    archReach: 0.48, // they cover this share of the corridor from the caster; the far end stays open
     archSpan: 1.3, // span, × the corridor's full width (2 × zoneRadius)
-    archDepth: 1.6, // section thickness along the corridor (× authored)
+    archDepth: 0.96, // section thickness along the corridor (× authored)
     archRiseTime: 0.35, // seconds an arch takes to heave out of the floor
     archBeat: 0.45, // seconds of one beat (lift, slam, recoil)
     archSlam: 0.22, // how far a beat drives the arch down, × its height
     archSwing: 0.32, // radians a beat leans the arch toward the front
-    archFlare: 1.2, // seam flare as the wave beats it in
+    archFlare: 0.78, // seam flare as the wave beats it in
     archSeamGlow: 1, // glow of the cracks and runes in the stone
     archRunes: 1, // strength of the rune bands marching along the frame
     archGloss: 0.8, // specular sheen of the stone
@@ -137,7 +137,7 @@ export default {
     contactScale: 1.3, // contact rosette size, × zoneRadius
     contactDuration: 0.6, // seconds a rosette lasts
     contactGlow: 1.2, // rosette, burst and decal strength
-    weightScale: 1.9, // loom weight size, × zoneRadius (clamped 0.6..1.6)
+    weightScale: 1.12, // loom weight size, × zoneRadius (clamped 0.6..1.6)
     weightDrop: 2.4, // metres above the body the weight is released
     weightFall: 0.22, // seconds it takes to land (burst + crack on landing)
     weightLinger: 1.4, // seconds it settles, sinks and dissolves
@@ -200,16 +200,18 @@ export default {
     gsThroat: 0.3, // funnel throat
     gsBowl: 0.55, // bowl vs funnel
     gsPit: 0, // black pit radius, 0 = none
-    gsRings: 9, // grid rings
-    gsSpokes: 24, // grid spokes
+    gsRings: 6, // grid rings
+    gsSpokes: 16, // grid spokes
     gsLine: 0.011, // grid line width
-    gsGlow: 2, // grid brightness
+    gsGlow: 0.88, // grid brightness
     gsFlow: 0.5, // inward flow, rings/s
     gsTwist: 0.7, // spiral wind per s
-    gsLens: 0.9, // warp strength
+    gsLens: 0.44, // warp strength
     gsRing: 0.55, // Einstein ring brightness, 0 = none
-    gsRingSize: 1.2, // ring half-size, metres
-    gsRingHeight: 1, // ring height, metres
+    gsRingSize: 0.79, // ring half-size, metres
+    gsMass: 0.82, // suspend the mass above the struck group
+    gsMassSize: 0.66,
+    gsRingHeight: 2.76, // ring height, metres
     gsCore: 0, // black core 0..1
     gsDisc: 0, // accretion band 0..1
     gsPull: 40, // infall streaks per second

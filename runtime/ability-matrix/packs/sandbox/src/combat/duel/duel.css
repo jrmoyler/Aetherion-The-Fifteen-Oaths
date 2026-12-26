@@ -296,6 +296,12 @@
   }
 }
 
+/* Set this before measuring the duel dock, including while the domain
+   laboratory stylesheet is still loading. */
+@media (min-width: 540px) and (max-width: 900px) and (max-height: 480px) {
+  html:not(.matrix-embedded) .mechanic-controls { top: 68px; }
+}
+
 /* Inside the Ability Matrix page (?hud=0): the duel and Targets tabs stack under
    the Combat mechanics tab in the stage's top-left corner, clear of the caster. */
 .matrix-embedded .duel-dock {
@@ -319,7 +325,7 @@
     top: 44px;
   }
 }
-/* Coarse pointers: 44px tabs. DuelPanel.update() parks the dock 8px under the
+/* Coarse pointers: 44px tabs. DuelPanel parks the dock 8px under the
    Combat mechanics tab; on short stages (phones) the duel and Targets tabs sit
    side by side so the column ends well above the touch stick. An opened panel
    takes a row of its own. */

@@ -339,8 +339,10 @@ const DOME_FRAGMENT = /* glsl */ `
       alpha *= 0.5;
       glow *= 0.42;
     }
-    alpha *= uFade;
-    glow *= uFade;
+    // Keep the structural lattice legible through overlapping shell faces.
+    float windowMask = smoothstep(0.18, 0.85, NdotV) * (1.0 - clamp(lattice + flare, 0.0, 1.0));
+    alpha *= uFade * (1.0 - 0.68 * windowMask);
+    glow *= uFade * (0.83 - 0.52 * windowMask);
     if (alpha < 0.003 && dot(glow, vec3(1.0)) < 0.003) discard;
     gl_FragColor = vec4(lit * alpha + glow, alpha);
   }
@@ -1210,11 +1212,11 @@ export function createGlassBodyMaterial(environment, toxic) {
     uniforms.uCrackWidth.value = c.bodyCrackWidth;
     uniforms.uCrackGlow.value = c.crackGlowBody * g.glow;
     uniforms.uSeamWidth.value = c.bodySeamWidth;
-    uniforms.uSeamGlow.value = c.bodySeamGlow * g.glow;
+    uniforms.uSeamGlow.value = c.bodySeamGlow * 0.79 * g.glow;
     uniforms.uSeamSet.value = c.bodySeamSet;
     uniforms.uSwirl.value = c.bodySwirl * g.glow;
     uniforms.uSwirlScale.value = c.bodySwirlScale * g.noiseFrequency;
-    uniforms.uGlassGlow.value = c.glassGlow * g.glow;
+    uniforms.uGlassGlow.value = c.glassGlow * 0.71 * g.glow;
     uniforms.uGlassRim.value = c.glassRim;
     uniforms.uGlassClearcoat.value = c.glassClearcoat;
     uniforms.uGlassRough.value = c.glassRough;

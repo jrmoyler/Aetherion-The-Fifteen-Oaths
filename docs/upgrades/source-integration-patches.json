@@ -1,11 +1,5 @@
 [
   {
-    "path": "runtime/ability-matrix/packs/linear-ext/src/materials/FresnelAura.js",
-    "upstreamSHA256": "56265b6274f41fc6dc06fa094bc3be9019c19af6e1cbc0c59e1460151a998ce3",
-    "sha256": "448a4da3291c662aa0ab8e68bea1765083d7c776120facf5a49b8fd5f421423a",
-    "reason": "Add optional actor-isolated uniform channels while reusing original GLSL and preset calculations; prevent one caster recoloring another."
-  },
-  {
     "path": "runtime/ability-matrix/packs/casting/src/assets/AmethystRig.js",
     "upstreamSHA256": "3e3f70fb14809c78dff078713af1d6a9690b2a8a63c0344f89c73b3d17399897",
     "sha256": "7c0b809f9584c9b767186f36849a48b7b1443fa39081cd6b75029792fcf502cb",
@@ -30,6 +24,12 @@
     "reason": "Skip redundant toNonIndexed() on Three r180 polyhedra (already non-indexed) so casts stop emitting console warnings; geometry is byte-identical."
   },
   {
+    "path": "runtime/ability-matrix/packs/linear-ext/src/materials/FresnelAura.js",
+    "upstreamSHA256": "56265b6274f41fc6dc06fa094bc3be9019c19af6e1cbc0c59e1460151a998ce3",
+    "sha256": "448a4da3291c662aa0ab8e68bea1765083d7c776120facf5a49b8fd5f421423a",
+    "reason": "Add optional actor-isolated uniform channels while reusing original GLSL and preset calculations; prevent one caster recoloring another."
+  },
+  {
     "path": "runtime/ability-matrix/packs/linear-extended/src/assets/ProceduralGeometry.js",
     "upstreamSHA256": "37dc99e1fe30ecea0d0673930d71dc75b5a6975ad9cb6de95afa69c90d1bb6ca",
     "sha256": "c2bba1c0f2b526b38a4871a5ea296e0f0e50d566b459f7559f2907fd17c853b1",
@@ -46,6 +46,12 @@
     "upstreamSHA256": "37dc99e1fe30ecea0d0673930d71dc75b5a6975ad9cb6de95afa69c90d1bb6ca",
     "sha256": "c2bba1c0f2b526b38a4871a5ea296e0f0e50d566b459f7559f2907fd17c853b1",
     "reason": "Skip redundant toNonIndexed() on Three r180 polyhedra (already non-indexed) so casts stop emitting console warnings; geometry is byte-identical."
+  },
+  {
+    "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/shots/createShotRuntime.js",
+    "reason": "Accept the game-owned renderer and local floor group for elevated casts.",
+    "upstreamSHA256": "2ab2a88af58e778f335f459b036565e23ddb94b2825a52662a246b7697b6291b",
+    "sha256": "9687b74e5888382416c40a04562c341212080e67dc0dced838f9b81ad2a0ffb4"
   },
   {
     "path": "runtime/ability-matrix/packs/sandbox/src/vendor/casting/assets/AmethystRig.js",
@@ -76,12 +82,6 @@
     "upstreamSHA256": "5b5e51bfe4dd81ed0a6c823efe488d339b2caec74cd32a6a38bcea00f147d8f9",
     "sha256": "6bf064fc4bf6a8f7d91fb674a5a5277d0cd60d341642b182891b80925cd3b753",
     "reason": "Skip redundant toNonIndexed() on Three r180 polyhedra (already non-indexed) so casts stop emitting console warnings; geometry is byte-identical."
-  },
-  {
-    "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/shots/createShotRuntime.js",
-    "reason": "Accept the game-owned renderer and local floor group for elevated casts.",
-    "upstreamSHA256": "9b64e616322e02550767976f647bd3345b4b8025764aeb208dae9cd81e33c388",
-    "sha256": "015b01d750c312fe47a0057748602490b0a34af6bac504eaa48de69380aab87d"
   },
   {
     "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/loaders/ModelCache.js",

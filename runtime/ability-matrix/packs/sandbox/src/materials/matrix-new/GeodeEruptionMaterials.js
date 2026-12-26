@@ -132,7 +132,7 @@ const SHELL_FRAGMENT = /* glsl */ `
     float flick = 1.0 + uFlicker * snoise(vec3(vRest * 3.0 + uTime * 2.5));
     // Crazing: fine cracks creeping out from the seams as the shell opens.
     vec2 cell = voronoi2(vRest.xz * 2.2 + vRest.y * 1.3 + uSeed);
-    float craze = (1.0 - smoothstep(0.0, 0.05, cell.x - 0.02)) * smoothstep(uCrack * 1.4 * uSeamWidth * 6.0, 0.0, vSeam);
+    float craze = (1.0 - smoothstep(0.0, 0.05, cell.x - 0.02)) * (1.0 - smoothstep(0.0, max(0.001, uCrack * uSeamWidth * 8.4), vSeam));
     float seamLight = (seam + craze * 0.6) * uCrack * flick + seam * uEmber;
 
     vec3 color;
@@ -189,7 +189,9 @@ const SHELL_FRAGMENT = /* glsl */ `
 
     // The light in the seams: violet, with a white-hot core.
     vec3 seamColor = mix(uColorSeam, uColorSeamHot, clamp(seamLight * seam - 0.4, 0.0, 1.0));
-    color += seamColor * seamLight * uSeamGlow * uGlobalGlow * (outer + edge * 1.3 + inner * 0.5);
+    // A narrow hot lip leaves a strip of unlit stone on either side.
+    float heat = seamLight * uSeamGlow * uGlobalGlow;
+    color += seamColor * heat / (1.0 + 0.24 * heat) * (outer * (0.48 + 0.52 * seam) + edge + inner * 0.5);
 
     color += uColorSeam * burn * uSeamGlow * 0.7 * uGlobalGlow;
 
@@ -259,7 +261,7 @@ export function createGeodeShellMaterial() {
     u.uAgateGlow.value = c.agateGlow * g.glow;
     u.uDrusy.value = c.drusy * g.glow;
     u.uSeamWidth.value = Math.max(0.005, c.seamWidth);
-    u.uSeamGlow.value = c.seamGlow * g.glow;
+    u.uSeamGlow.value = c.seamGlow * 0.76; // uGlobalGlow already applies the global gain in the fragment.
     u.uFlicker.value = c.seamFlicker * g.turbulence;
     u.uDissolveEdge.value = Math.max(0.005, c.plateDissolve);
     u.uColorStone.value.copy(getColor(c.colorStone));

@@ -124,7 +124,7 @@ const WALL_FRAGMENT = /* glsl */ `
     float bandCoord = vX * uBands + vY * uBandTilt - uFlow;
     float bands = pow(abs(sin(3.14159265 * bandCoord)), 28.0);
     float flick = 0.55 + 0.45 * snoise(vec3(vX * 18.0, vY * 4.0 - uFlow * 0.5, uSeed));
-    float lip = exp(-pow((uGrow - vY) / max(uRingWidth, 0.003), 2.0));
+    float lip = exp(-pow(abs((uGrow - vY) / max(uRingWidth, 0.003)), 2.0));
     float base = exp(-vH * 7.0);
     float cut = uSplit > 0.001 ? exp(-abs(vH - uShearH) * 9.0) : 0.0;
 
@@ -215,7 +215,7 @@ export function createWallMaterial() {
     u.uBandGlow.value = c.bandGlow * g.glow * g.shaderIntensity;
     u.uRingGlow.value = c.ringGlow * g.glow;
     u.uRingWidth.value = c.ringWidth;
-    u.uBaseGlow.value = c.baseGlow * g.glow;
+    u.uBaseGlow.value = c.baseGlow * 0.64 * g.glow;
     u.uFresnel.value = c.wallFresnel * g.fresnel;
     u.uOpacity.value = c.wallOpacity * g.opacity * state.power;
     u.uCutGlow.value = c.cutGlow * g.glow;
@@ -426,7 +426,7 @@ const BLADE_FRAGMENT = /* glsl */ `
   ${noiseGLSL}
 
   void main() {
-    float lead = exp(-pow((1.0 - vX) / max(uEdge, 0.005), 2.0));
+    float lead = exp(-pow(abs((1.0 - vX) / max(uEdge, 0.005)), 2.0));
     float streak = 0.5 + 0.5 * snoise(vec3(vA * 60.0, vX * 2.0, uSeed));
     float body = pow(vX, 3.0) * 0.45 * streak;
     float m = (lead * 1.6 + body) * uPower;
@@ -471,7 +471,7 @@ export function createShearBladeMaterial() {
     u.uR0.value = state.r0;
     u.uR1.value = Math.max(state.r0 + 0.01, state.r1);
     u.uSeed.value = state.seed;
-    u.uGlow.value = c.discGlow * g.glow;
+    u.uGlow.value = c.discGlow * 0.72 * g.glow;
     u.uEdge.value = c.discEdge;
     u.uPower.value = state.power * g.opacity;
     u.uColorA.value.copy(getColor(c.colorDisc));
@@ -514,7 +514,7 @@ const SEED_FRAGMENT = /* glsl */ `
     float a = atan(vUv.y, vUv.x);
     float core = 1.0 - smoothstep(0.3, 0.34, r);
     // The photon ring, brighter on one limb (it is turning).
-    float ring = exp(-pow((r - 0.37) / 0.025, 2.0)) * (0.7 + 0.3 * cos(a - uTime * 3.0));
+    float ring = exp(-pow(abs((r - 0.37) / 0.025), 2.0)) * (0.7 + 0.3 * cos(a - uTime * 3.0));
     float halo = exp(-max(r - 0.37, 0.0) * 6.0) * (1.0 - core);
     vec3 col = uColorVoid * core + (uColorRing * ring * 3.0 + uColorHalo * halo) * uIntensity * uGlobalGlow;
     float m = max(core, clamp(ring + halo * 0.6, 0.0, 1.0)) * (1.0 - smoothstep(0.85, 1.0, r));

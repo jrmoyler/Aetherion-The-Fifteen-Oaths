@@ -13,10 +13,10 @@ const spokes = (count, fn) => {
 const recipes = {
   frost(g) {
     spokes(6, (a) => {
-      g.spike(polar(0.07, a, 0.1), polar(1.3, a, 0.25), 0.105, 5);
+      g.spike(polar(0.24, a, 0.1), polar(1.38, a, 0.35), 0.084, 5);
       for (const side of [-1, 1])
-        for (const r of [0.42, 0.72]) {
-          g.spike(polar(r, a, 0.14), polar(r + 0.37, a + side * 0.32, 0.44), 0.085, 4);
+        for (const r of [0.51, 0.89]) {
+          g.spike(polar(r, a, 0.14), polar(r + 0.37, a + side * 0.28, side > 0 ? 0.79 : 0.47), 0.066, 4);
         }
     });
   },
@@ -102,6 +102,10 @@ const recipes = {
     });
   },
   cosmic(g) {
+    for (const sign of [-1, 1]) {
+      g.blister([sign*.84, .79 + sign*.21, 0], .192);
+      disc(g, sign*.84, .79 + sign*.21, 0, .268);
+    }
     spokes(4, (a, i) => {
       const p = path(24, (t) =>
         polar(0.16 + t * 1.24, a + t * 2.5, 0.4 + 0.36 * Math.sin(t * Math.PI + i * 0.8)),
@@ -151,7 +155,7 @@ const recipes = {
   },
   arcane(g) {
     for (let i = 0; i < 3; i++) {
-      const p = path(3, (t) => polar(1.21 - i * 0.19, TAU * t + i * 0.45, 0.23 + i * 0.26));
+      const p = path(3, (t) => polar(1.26 - i * 0.26, TAU * t + i * 0.67, 0.16 + i * 0.43));
       g.trail(p, 0.067, 0.067, 4);
       g.spike(p[0], [p[0][0], p[0][1] + 0.43, p[0][2]], 0.097, 4);
     }
@@ -283,6 +287,10 @@ function builder() {
     }
   }
   return {
+    // A continuous sweep keeps the tip and rail on one animated hinge.
+    pointedRail(points) {
+      sweep(points, t => t < .84 ? .084 : .144 * (1.005-t)/.16, 5);
+    },
     trail: (p, r, end, sides) => sweep(p, (t) => r + (end - r) * t, sides),
     spike(a, b, r, sides) {
       const p = path(4, (t) => a.map((v, i) => v + t * (b[i] - v)));
@@ -393,13 +401,6 @@ function dendrite(g, a, r, h, depth) {
     dendrite(g, angle, r + 0.36, h + 0.27, depth - 1);
   }
 }
-function teeth(g, n) {
-  for (let i = 0; i < n; i++)
-    for (const s of [-1, 1]) {
-      const x = (i - (n - 1) / 2) * 0.29;
-      g.spike([x, 0.12, s * 0.58], [x + s * 0.09, 0.34 + 0.08 * (i % 2), s * 0.04], 0.19, 4);
-    }
-}
 function cells(g, n) {
   spokes(n, (a, i) =>
     g.blister(polar(0.45 + (i % 2) * 0.45, a, 0.23 + (i % 2) * 0.11), 0.23 + (i % 3) * 0.064),
@@ -483,7 +484,7 @@ function dampers(g, n) {
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * 0.46;
     for (let j = 0; j < 3; j++)
-      g.crag([x, 0.12 + j * 0.19, j * 0.13], [x, 0.31 + j * 0.19, (j + 1) * 0.13], 0.23 - j * 0.043, 8);
+      g.crag([x, 0.12 + j * 0.35, j * 0.08], [x, 0.47 + j * 0.35, (j + 1) * 0.08], 0.19 - j * 0.039, 8);
   }
 }
 const productForms = {
@@ -514,11 +515,11 @@ const productForms = {
     comb(g, 6, 1.7, 0.59, 0);
   },
   'rimed feather ladder': (g) => {
-    comb(g, 8, 2.1, 0.88, 0.19);
+    comb(g, 7, 2.28, 1.23, 0.13);
     g.trail(
       [
-        [-1, 0.37, 0.18],
-        [1.1, 0.55, 0.31],
+        [-1.1, 0.67, 0.03],
+        [1.20, 0.76, 0.15],
       ],
       0.061,
       0.04,
@@ -526,36 +527,70 @@ const productForms = {
     );
   },
   // storm
-  'wound copper coil': (g) => coil(g, 5),
-  'forked corona teeth': (g) => comb(g, 8, 2, 0.91, 0.17),
+  'wound copper coil': (g) => {
+    coil(g, 5);
+    g.spike([-1.27,.61,0],[1.44,.61,0],.131,6);
+    for (const s of [-1,1]) g.blister([s*1.11,.61,0],.18);
+  },
+  'forked corona teeth': (g) => {
+    g.crag([-1.21,.11,0],[1.21,.11,0],.105,6);
+    for (let i=-3;i<=3;i++) {
+      const x=i*.36, h=1.6-.18*Math.abs(i);
+      g.crag([x,.11,0],[x,h*.78,0],.078,5);
+      for (const s of [-1,1]) g.spike([x,h*.74,0],[x+s*.115,h,s*.13],.056,4);
+      g.blister([x,.13,0],.125);
+    }
+  },
   'hopping leader filaments': recipes.storm,
   // water
   'convex water lens': (g) => {
     g.blister([0, 0.59, 0], 0.58);
     canals(g, 5);
+    for (const h of [.22, .65]) g.trail(arc(.78, h, .4 + h, 4.7), .054, .012, 5);
   },
   'folded hydraulic baffle': recipes.water,
-  'branching meniscus': (g) => spokes(5, (a) => dendrite(g, a, 0.23, 0.1, 2)),
+  'branching meniscus': (g) => spokes(5, (a) => {
+    const stream = path(16, t => polar(.24 + t, a + .52*t*t, .12 + .64*Math.sin(2.52*t)));
+    g.trail(stream, .103, .038, 5);
+    g.blister(stream[16], .093);
+    for (const side of [-1, 1])
+      g.trail(path(8, t => polar(.74 + .29*t, a + .13 + side*.32*t, .73 + .22*t - .47*t*t)), .056, .014, 4);
+  }),
   // earth
   'compression arch': (g) => struts(g, 9),
   'angled scree chute': (g) => {
     slopes(g, 5);
-    g.crag([1, 0.06, 1], [1, 0.46, 1], 0.21, 5);
+    for (const s of [-1,1]) for(let i=0;i<4;i++) {
+      const z=-.83+i*.5;
+      g.crag([s*.86,.07,z],[s*.94,.39+.095*i*i,z+.1],.2,5);
+    }
   },
-  'offset basalt teeth': (g) => teeth(g, 8),
+  'offset basalt teeth': (g) => {
+    for(const s of [-1,1]) for(let i=-3;i<=3;i++) {
+      const x=i*.37+s*.095;
+      g.crag([x,.035,s*.29],[x+.05,.71+.36*Math.cos(i*2+s),s*.65],.143,5);
+    }
+  },
   // crystal
   'tuned facet bank': recipes.crystal,
   'cleaved triangular prisms': (g) => {
     for (const s of [-1, 1]) g.spike([s * 0.23, 0.08, 0], [s * 0.87, 1.37, 0.28], 0.41, 3);
   },
-  'dendritic seed nodes': (g) => spokes(4, (a) => dendrite(g, a, 0.2, 0.1, 2)),
+  'dendritic seed nodes': (g) => spokes(4, (a) => {
+    dendrite(g, a, .23, .16, 2);
+    g.spike(polar(.38,a,.23), polar(.78,a,1.16), .152, 4);
+  }),
   // wind
   'folded airfoil': (g) => {
-    plates(g, 4, 0.48, 0.08);
-    slopes(g, 3);
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      g.trail(path(15, t => [side*(.18 + t*1.19), .18 + i*.36 + .38*t*t, .36*Math.sin(t*3) - i*.21]), .113, .022, 4);
+    }
   },
   'swept vapor sheets': recipes.wind,
-  'staggered pressure fins': (g) => plates(g, 6, 0.18, 0.13),
+  'staggered pressure fins': (g) => {
+    for(let i=0;i<6;i++)
+      g.trail(path(12,t=>[(t-.5)*1.64+.15*(i-2.5),.11+.30*i+.14*Math.sin(t*Math.PI),i*.28-.71+.14*t]),.083,.027,4);
+  },
   // sound
   'paired organ reeds': recipes.sound,
   'opposed wave crests': (g) => {
@@ -580,24 +615,36 @@ const productForms = {
         0.066,
         5,
       );
-      g.crag([i * 0.74, 0.08, 0], [i * 0.74, 0.51, 0], 0.074, 5);
+      g.crag([i * 0.74, 0.08, 0], [i * 0.74, 0.51, 0], 0.094, 5);
+      g.blister([i*.74, .14, 0], .115);
     }
   },
   // nature
   'vascular bark splint': recipes.nature,
   'woven root sieve': (g) => {
-    braid(g, 4, 1.3);
-    teeth(g, 5);
+    for(let i=-2;i<=2;i++) {
+      g.trail(path(18,t=>[i*.46+.11*Math.sin(6*t),.06+1.15*t,.11*Math.cos(9*t+i)]),.086,.036,5);
+      g.trail(path(18,t=>[(t-.5)*2.28,.65+i*.23+.08*Math.sin(8*t),.11*Math.cos(14*t+i)]),.064,.049,5);
+    }
   },
   'barbed seed chain': (g) => {
     braid(g, 2, 1);
-    for (let i = -2; i <= 2; i++) g.spike([i * 0.47, 0.32, 0], [i * 0.47 - 0.16, 0.82, 0.25], 0.105, 4);
+    for (const side of [-1, 1]) for (const r of [.58, 1.04]) {
+      const hook = [side*(r+.24), 1.26 - .28*r, -.03];
+      g.trail([[side*r,.32,0], [side*(r+.19),.77,.08], hook], .109, .061, 5);
+      g.spike(hook, [side*(r-.04),hook[1]-.15,.02], .083, 4);
+    }
   },
   // poison
   'ink sacs': recipes.poison,
   'barbed toxin latch': (g) => {
-    teeth(g, 4);
-    disc(g, 0, 0.43, 0, 0.35);
+    disc(g, 0, .57, 0, .49);
+    for (const s of [-1,1]) {
+      const elbow=[s*1.02,.93,0];
+      g.trail([[s*.66,.08,0],elbow,[s*.75,1.23,0],[s*.34,.8,0]],.14,.017,6);
+      g.blister(elbow,.154);
+      g.spike([s*.8,.46,0],[s*.39,.36,.1],.09,4);
+    }
   },
   'swelling membrane cells': (g) => cells(g, 9),
   // light
@@ -617,12 +664,18 @@ const productForms = {
     for (let i = -2; i <= 2; i++) g.spike([i * 0.18, 0.08, 0], [i * 0.55, 1.15, 0.3], 0.12, 3);
   },
   'pivoting mirror leaves': (g) =>
-    spokes(6, (a) => g.spike(polar(0.29, a, 0.28), polar(1.25, a + 0.24, 0.75), 0.225, 4)),
+    spokes(6, (a) => g.spike(polar(0.42, a, 0.28), polar(1.32, a + 0.24, 0.99 + .26*Math.cos(3*a)), 0.169, 4)),
   // holy
-  'gilded sutures': (g) => braid(g, 2, 4),
+  'gilded sutures': (g) => braid(g, 2, 3.25),
   'peeling tarnish scales': (g) => {
-    plates(g, 5, 0.39, 0.09);
-    cells(g, 4);
+    // Lift a broken layer away from an intact inner leaf.
+    for (const s of [-1,1]) {
+      g.trail(path(16,t=>[s*.38*Math.sin(t*Math.PI),.08+t*1.58,0]),.087,.032,5);
+      for(let i=0;i<4;i++) {
+        const y=.17+i*.24;
+        g.spike([s*.43,y,0],[s*(1.28-.14*i),y+.69,.21],.13,4);
+      }
+    }
   },
   'successive votive flames': (g) => pods(g, 6),
   // cosmic
@@ -634,7 +687,7 @@ const productForms = {
   'staggered falling cinders': (g) => {
     for (let i = -2; i <= 2; i++) {
       const x = i * 0.48;
-      g.spike([x, 0.18, 0], [x + 0.48, 0.9 + i * 0.09, -0.41], 0.12, 4);
+      g.spike([x, 0.18, 0], [x + 0.48, 1.03 + i*.1 + .29*Math.cos(i*2.41), -0.41 + .19*Math.sin(i*2)], 0.12, 4);
       g.blister([x, 0.18, 0], 0.13);
     }
   },
@@ -642,7 +695,7 @@ const productForms = {
   'stacked compression collars': recipes.gravity,
   'curved vector channels': (g) => canals(g, 7),
   'rotating tidal lobes': (g) => {
-    spokes(4, (a) => g.crag(polar(0.3, a, 0.26), polar(0.98, a + 0.36, 0.56), 0.27, 6));
+    spokes(4, (a) => g.crag(polar(0.39, a, 0.26), polar(1.28, a + 0.63, 0.76), 0.20, 6));
     g.crag([0, 0.15, 0], [0, 0.81, 0], 0.24, 7);
   },
   // shadow
@@ -681,20 +734,28 @@ const productForms = {
   },
   // void
   'hollow pinned seams': (g) => {
-    braid(g, 2, 0.7);
-    for (let i = -2; i <= 2; i++) g.crag([i * 0.45, 0.12, 0], [i * 0.45, 0.68, 0], 0.068, 5);
+    for (const s of [-1,1]) {
+      g.trail(path(22,t=>[(t-.5)*2.58,.64+s*.54*Math.sin(Math.PI*t),0]),.11,.08,5);
+      for (let i=-1;i<=1;i++) g.spike([i*.55,.64+s*.35,0],[i*.55,.64+s*(.82-.22*Math.abs(i)),.09],.1,5);
+    }
   },
   'missing glyph segments': (g) => {
-    for (let i = 0; i < 5; i++)
-      g.trail(arc(0.62 + (i % 2) * 0.39, 0.25 + i * 0.11, i * 1.1, 0.77), 0.11, 0.019, 4);
+    for (let i=0;i<12;i++) {
+      const a=i*TAU/12;
+      g.trail(arc(1.08,.61,a,.413),.1,.072,5);
+      g.spike(polar(.93,a,.61),polar(i%3?.66:.36,a+.15,.61),.078,4);
+    }
   },
   'linked negative cavities': (g) => {
-    for (let i = -1; i <= 1; i++) disc(g, i * 0.73, 0.57, 0.12 * i, 0.39);
+    for (let i = -1; i <= 1; i++) disc(g, i * 0.84, 0.68, 0.12 * i, 0.435);
   },
   // blood
   'bone and vascular braid': (g) => braid(g, 3, 2.8),
   'thickening fibrin gate': (g) => {
-    comb(g, 7, 1.78, 0.82, 0);
+    for(let i=-3;i<=3;i++) {
+      const x=i*.35;
+      g.trail([[x,.08,-.29],[x,1.23+.23*Math.cos(i*2),0],[x,.08,.29]],.058,.043,5);
+    }
     braid(g, 2, 2);
   },
   'pulsing bifurcated vein': recipes.blood,
@@ -705,7 +766,11 @@ const productForms = {
     g.trail(arc(0.94, 0.28, -0.5, 3.8), 0.09, 0.009, 4);
   },
   'circuit runes': (g) => {
-    recipes.tech(g);
+    for (const side of [-1, 1]) {
+      disc(g, side*.88, .73, 0, .32);
+      g.spike([side*.88, .12, 0], [side*.88, 1.36, 0], .079, 4);
+      g.trail([[0,.51,0], [side*.48,.51,0], [side*.88,.73,0]], .062, .046, 4);
+    }
     g.trail(
       path(3, (t) => polar(0.64, TAU * t, 0.51)),
       0.061,
@@ -716,13 +781,22 @@ const productForms = {
   // illusion
   'offset woven profiles': recipes.illusion,
   'reversed track impressions': (g) => {
-    for (let i = -2; i <= 2; i++)
-      g.crag([i * 0.43, 0.12, (i % 2) * 0.26], [i * 0.43 - 0.17, 0.18, (i % 2) * 0.26 + 0.35], 0.182, 5);
+    for (const s of [-1,1]) {
+      for(let i=-1;i<=1;i++) {
+        const x=i*.76,z=s*.42,h=.19+(i*s+1)*.19;
+        g.trail([[x-s*.26,h-.09,z-.21],[x+s*.21,h+.12,z],[x-s*.26,h-.09,z+.21]],.11,.061,4);
+      }
+    }
   },
   'repeating whisper masks': (g) => masks(g, 3),
   // time
   'sediment time bands': (g) => {
-    for (let i = 0; i < 4; i++) g.crag([0, 0.09 + i * 0.18, 0], [0, 0.24 + i * 0.18, 0], 0.92 - i * 0.12, 7);
+    for(let i=0;i<4;i++) {
+      const r=.91-i*.14;
+      g.trail(arc(r,.13+i*.25,i*.4,TAU),.098,.098,6);
+    }
+    g.spike([0,.05,0],[0,1.38,0],.155,5);
+    spokes(12,a=>g.crag(polar(.98,a,.12),polar(1.14,a,.12),.04,4));
   },
   'stalled arc segments': (g) => {
     for (let i = 0; i < 6; i++) g.trail(arc(0.88, 0.51, (i * TAU) / 6, 0.62), 0.107, 0.04, 4);
@@ -733,7 +807,11 @@ const productForms = {
     g.trail(arc(0.99, 0.46, 0, TAU), 0.14, 0.14, 6);
     spokes(7, (a) => g.crag([0, 0.41, 0], polar(0.97, a, 0.46), 0.09, 4));
   },
-  'banked deflection rails': (g) => slopes(g, 5),
+  'banked deflection rails': (g) => {
+    for (const side of [-1,1]) for (let j=0;j<2;j++) {
+      g.pointedRail(path(26, t => [side*.77 + .94*t*t, .16 + j*.48 + t*t*.94, t*2.03-.96]));
+    }
+  },
   'peeling wake ribbons': recipes.motion,
   // tech
   'interleaved bus bars': (g) => {
@@ -745,25 +823,37 @@ const productForms = {
   },
   'misaligned phase plates': (g) => {
     for (let j = -1; j <= 1; j++) {
-      g.plate([j * 0.49, 0.17, j * 0.13], 0.41, 0.69 + 0.2 * Math.cos(j), 0.13, j * 0.24);
+      g.plate([j * 0.62, 0.17, j * 0.18], 0.36, 0.76 + 0.31 * Math.cos(j), 0.13, j * 0.24);
       g.trail(
-        path(8, (t) => [j * 0.49 + 0.12 * Math.sin(t * 5), 0.27 + t * 0.51, j * 0.13 + 0.1 + j * t * 0.24]),
+        path(8, (t) => [j * 0.62 + 0.12 * Math.sin(t * 5), 0.27 + t * 0.51, j * 0.13 + 0.1 + j * t * 0.24]),
         0.036,
         0.032,
         4,
       );
     }
   },
-  'etched conductor vias': recipes.tech,
+  'etched conductor vias': (g) => {
+    recipes.tech(g);
+    for (let i=-3; i<=3; i++) {
+      g.plate([i*.28,.12,-1.15], .15, i%2 ? .21 : .42, .15);
+    }
+  },
   // force
   'riveted force panels': (g) => {
-    plates(g, 5, 0.18, 0.03);
-    spokes(6, (a) => g.blister(polar(0.84, a, 0.34), 0.118));
+    for(let i=-2;i<=2;i++) {
+      const x=i*.47,z=-.08*i*i,h=1.4-.12*i*i;
+      g.plate([x,.09,z],.41,h,.105,.16);
+      for(const s of [-1,1]) g.blister([x,.09+h*(.5+s*.33),z+.16],.077);
+    }
   },
   'telescoping dampers': (g) => dampers(g, 5),
   'depressed pressure keys': (g) => {
     for (let i = -2; i <= 2; i++)
-      g.crag([i * 0.47, 0.08, 0], [i * 0.47, 0.27 + 0.08 * Math.abs(i), 0.4], 0.26, 4);
+      {
+        const x=i*.47;
+        g.crag([x,.06,0],[x,.76,0],.105,6);
+        g.plate([x,.71,0],.4,.16,.58);
+      }
   },
   reed: recipes.sound,
   curtain: (g) => plates(g, 8, 0.4, 0.05),

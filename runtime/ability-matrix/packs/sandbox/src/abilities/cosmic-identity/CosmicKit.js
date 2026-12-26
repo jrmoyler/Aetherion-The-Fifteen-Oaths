@@ -195,6 +195,12 @@ const FRAG_STAR = /* glsl */ `
 `;
 
 const FRAG_NEBULA = /* glsl */ `
+  #ifdef SOFT_NEBULA
+    #include <packing>
+    uniform sampler2D uSceneDepth;
+    uniform float uCameraNear, uCameraFar, uSoftDepth;
+    uniform vec2 uResolution;
+  #endif
   varying vec3 vCol;
   varying float vA;
   varying float vSpike;
@@ -207,7 +213,15 @@ const FRAG_NEBULA = /* glsl */ `
     float d = length(q);
     if (d > 1.0) discard;
     float n = vn(q * 3.0 + vSeed * 17.0) * 0.6 + vn(q * 7.0 - vSeed * 5.0) * 0.4;
-    float body = smoothstep(1.0, 0.1, d) * (0.35 + 0.9 * n);
+    float body = (1.0 - smoothstep(0.1, 1.0, d)) * (0.35 + 0.9 * n);
+    #ifdef SOFT_NEBULA
+      // A point sprite has a single depth across its entire projected area.
+      // Dissolve it toward the floor before the hardware depth test clips it.
+      float depth = unpackRGBAToDepth(texture2D(uSceneDepth, gl_FragCoord.xy / uResolution));
+      float sceneZ = -perspectiveDepthToViewZ(depth, uCameraNear, uCameraFar);
+      float particleZ = -perspectiveDepthToViewZ(gl_FragCoord.z, uCameraNear, uCameraFar);
+      body *= smoothstep(0.0, uSoftDepth * (0.7 + 0.6 * n), sceneZ - particleZ);
+    #endif
     float a = body * vA * 0.5;
     if (a < 0.004) discard;
     gl_FragColor = vec4(vCol * (0.5 + n), clamp(a, 0.0, 0.8));
@@ -285,6 +299,15 @@ export class CosmicStars {
     this.mesh.visible = false;
     this.mesh.layers.set(LAYER.VFX);
     this.mesh.renderOrder = opts.order ?? (nebula ? 9 : 14);
+  }
+
+  /** Request a depth feather for large nebula sprites before first draw. */
+  softenGround(distance) {
+    if (this.kind !== 'nebula' || !(distance > 0)) return;
+    const { uSceneDepth, uCameraNear, uCameraFar } = frame;
+    Object.assign(this.material.uniforms, { uSceneDepth, uCameraNear, uCameraFar, uSoftDepth: { value: distance } });
+    this.material.defines.SOFT_NEBULA = 1;
+    this.material.needsUpdate = true;
   }
 
   /**

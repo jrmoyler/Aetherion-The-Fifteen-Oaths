@@ -121,5 +121,7 @@ export function createSignature() {
       p.rotation.z = (i % 2 ? 1 : -1) * fray * 0.71;
     }
   );
-  return assembly(assembly(assembly(arch, seal), ties), createHolyRadiance({ pillars: 5, glyph: 0.8, haloSize: 0.45 }));
+  return assembly(assembly(assembly(arch, seal), ties), createHolyRadiance({
+    pillars: 4, halos: false, pattern: 'vows', glyph: 0.44, motes: 20, moteScale: 0.56, strength: 0.5
+  }));
 }

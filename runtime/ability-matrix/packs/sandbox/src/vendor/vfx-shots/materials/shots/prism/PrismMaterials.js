@@ -600,7 +600,7 @@ export function createSpectrumFanMaterial() {
         const col = mix(
           specCol.mul(1.15),
           vec3(0.96, 0.99, 1.02).mul(u.uTintBeam),
-          baseHot.mul(0.68).add(float(1.0).sub(innerMerge).mul(0.48).mul(exp(r.mul(-2.4))))
+          baseHot.mul(0.46).add(float(1.0).sub(innerMerge).mul(0.29).mul(exp(r.mul(-2.4))))
         ).toVar();
         const strength = outerEdge.mul(lenMask).mul(rayFine).mul(float(0.92).add(baseHot.mul(0.45))).toVar();
 

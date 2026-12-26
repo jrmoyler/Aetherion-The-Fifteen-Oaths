@@ -33,6 +33,14 @@ export function installArena(app) {
   };
   window.addEventListener('keydown',territoryKey);
   const lab=installDomainLab(app,host);
+  app.domainLab=lab;
+  // Spellbook deploy: place a signature or saved domain at the caster now.
+  host.deploy=def=>{
+    if(!app.combat.enabled) return {ok:false,reason:'Enable combat in the practice arena first'};
+    const result=host.place(structuredClone(def),false);
+    if(result?.ok) app.hud?.showToast('Deployed · '+def.name);
+    return result?.ok ? {ok:true} : {ok:false,reason:result?.reason ?? 'Domain refused'};
+  };
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   host.allowed=uid=>!app.combat.enabled || host.values('caster',elementOf(uid)).abilityEligibility!==false;
   let observed;

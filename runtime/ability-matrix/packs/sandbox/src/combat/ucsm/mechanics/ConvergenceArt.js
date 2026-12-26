@@ -37,7 +37,7 @@ import {
 } from './ConvergenceCounterStanceVfx.js';
 import { armBeat, buildFeedbackFolder } from './ConvergenceCounterStanceFeedback.js';
 import { CONVERGENCE_HERO_COLORS } from './ConvergenceHeroGeometry.js';
-import { addReactionForm, addReactionCharge, addFaultOutcrop } from './ConvergenceReactionForms.js';
+import { addReactionForm, addReactionCharge, addFaultOutcrop, faultHeight } from './ConvergenceReactionForms.js';
 import { LAYER } from '../../../core/Layers.js';
 
 /**
@@ -415,10 +415,11 @@ function sculptLithification(v, g) {
   const m = (...a) => v.mesh(...a);
   for (let i = -1; i <= 1; i++) {
     const z = i * 2.5;
+    const height = faultHeight(i);
     for (const lip of addFaultOutcrop(v, g, i)) animate(lip, 'eruption', i + 1);
     for (let j = 0; j < 5; j++) {
       const a = (j * TAU) / 5 + i;
-      const col = animate(m(form(v, 'column'), body(v, j % 2 ? 'shale' : 'basalt'), g, Math.sin(a) * 0.72, 0.45, z + Math.cos(a) * 0.72, 0.55, 0.9 + (j % 3) * 0.2, 0.55), 'eruption', i + 1 + j * 0.3);
+      const col = animate(m(form(v, 'column'), body(v, j % 2 ? 'shale' : 'basalt'), g, Math.sin(a) * 0.72, 0.45 * height, z + Math.cos(a) * 0.72, 0.55, (0.9 + (j % 3) * 0.2) * height, 0.55), 'eruption', i + 1 + j * 0.3);
       col.rotation.set(Math.cos(a) * 0.2, a, -Math.sin(a) * 0.2);
     }
     for (let j = 0; j < 4; j++) {
@@ -453,7 +454,7 @@ function sculptPrismatic(v, g) {
 function sculptStorm(v, g) {
   const m = (...a) => v.mesh(...a);
   m('base', 'iron', g, 0, 0.4, 0, 0.7);
-  m('shaft', 'steel', g, 0, 1.3, 0, 1, 2, 1);
+  m('shaft', 'steel', g, 0, 1.3, 0, 1.52, 2, 1.52);
   m(form(v, 'coil'), 'storm', g, 0, 0, 0);
   for (let i = 0; i < 3; i++) {
     const a = (i * TAU) / 3;
@@ -464,7 +465,7 @@ function sculptStorm(v, g) {
   m('sphere', 'storm', g, 0, 2.45, 0, 0.3);
   for (let i = 0; i < 12; i++) {
     const a = (i * TAU) / 12, r = 1.2 + (i % 3) * 0.8;
-    const rod = m('shaft', i % 3 === 0 ? 'storm' : 'steel', g, Math.sin(a) * r, 0.19, Math.cos(a) * r, 0.29, 0.55, 0.29);
+    const rod = m('shaft', i % 3 === 0 ? 'storm' : 'steel', g, Math.sin(a) * r, 0.38, Math.cos(a) * r, 0.43, 0.87, 0.43);
     rod.rotation.z = -Math.sin(a) * 0.42;
     rod.rotation.x = Math.cos(a) * 0.42;
   }
@@ -680,7 +681,8 @@ export function drawConvergenceArt(v, g, uid) {
   g.userData.convergenceStrength = 1;
   registerRig(v, g);
   // 7. Shake / flash / light punch, fired when the rig lands in the scene.
-  armBeat(g, 'convergence', slug, 1);
+  const beat = { storm: .54, crystal: .58, earth: .72, force: .65, fire: .77, water: .74 };
+  armBeat(g, 'convergence', slug, beat[p.element] ?? 1);
 
   // 1. Solid sculpture. Everything built so far is solid and sinks out.
   sculpt?.(v, g);
@@ -689,6 +691,12 @@ export function drawConvergenceArt(v, g, uid) {
   animate(signature, p.element === 'crystal' ? 'crystal-beams' : p.element, 0);
   for (const n of g.children) if (n.isMesh) bindSolidExit(v, n, 'convergence', life);
 
+  // These layered impacts already have bright perimeter and ground art.
+  const shockStrength = ({
+    'promethean-ignition': 0.3, 'storm-catalyst': 0.22,
+    'hydrodynamic-synthesis': 0.28, 'elemental-lithification': 0.17,
+    'prismatic-multiplication': 0.22
+  })[slug] ?? 0.82;
   // 3 + 6. Full-zone ground field + strike-shape marks; burst motes out of them.
   const { keys, shapes } = moveResources(v, p, slug);
   if (p.radius > 0) {
@@ -736,7 +744,7 @@ export function drawConvergenceArt(v, g, uid) {
     }
     // 5. Parented to the rig: the front outlives the half-second boundary flash.
     // Drawn over raised terrain like the overlay (the material skips the depth test).
-    const shock = fitToShape(addShock(v, g, 'convergence', keys.shock, keys.warp, 1, { name: `impact-shock-${i}`, life, seed: i, strength: p.element === 'earth' ? 0.32 : p.element === 'crystal' ? 0.55 : 0.82, renderOrder: 101 }), shape, 1);
+    const shock = fitToShape(addShock(v, g, 'convergence', keys.shock, keys.warp, 1, { name: `impact-shock-${i}`, life, seed: i, strength: shockStrength, renderOrder: 101 }), shape, 1);
     const warp = g.getObjectByName(`impact-shock-${i}-warp`);
     if (warp) fitToShape(warp, shape, 1);
     shock.userData.convergenceShock = i;

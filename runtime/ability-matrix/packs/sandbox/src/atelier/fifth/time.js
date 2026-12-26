@@ -288,7 +288,7 @@ const authored = [
           p = phase(t, 0.4 + (4 - i) * 0.085, 0.47 + (4 - i) * 0.085);
         const develop = phase(t, i * 0.055, i * 0.055 + 0.18),
           roll = ease(phase(t, 0.49 + (4 - i) * 0.085, 0.71 + (4 - i) * 0.045));
-        g.position.set(0, 0, z);
+        g.position.set((i - 2) * .28 * (1 - roll), .22 + i * .09, z);
         g.rotation.set(
           -0.67 * (1 - develop) - 1.18 * roll,
           (i - 2) * 0.14 * (1 - roll),
@@ -303,7 +303,7 @@ const authored = [
         ghost.rotation.y = (i-2)*.12;
 
         g.scale.setScalar(
-          Math.max(0.001, ease(phase(t, i * 0.055, i * 0.055 + 0.11)) * (1 - ease(phase(t, 0.86, 1))))
+          Math.max(0.001, .73 * ease(phase(t, i * 0.055, i * 0.055 + 0.11)) * (1 - ease(phase(t, 0.86, 1))))
         );
         blades.forEach((b, j) => {
           b.position.x = (j ? 1 : -1) * (1.25 - 0.76 * p);
@@ -453,14 +453,15 @@ const authored = [
         air = phase(p, 0.29, 0.79),
         z = p * reach;
       reveal(g, t, 0.84);
-      coil.position.set(0, 1.17 + 1.72 * Math.sin(Math.PI * air), z);
+      const jumpHeight = 1.12;
+      coil.position.set(0, 1.17 + jumpHeight * Math.sin(Math.PI * air), z);
       coil.rotation.set(0, p * 3.1, p * 13);
-      coil.scale.setScalar(0.78 + 0.32 * Math.sin(Math.PI * air));
+      coil.scale.setScalar(0.78 + 0.19 * Math.sin(Math.PI * air));
       echoes.forEach((echo, i) => {
         const q = Math.max(0, p - (i + 1) * 0.046),
           jump = phase(q, 0.29, 0.79);
         echo.visible = p > 0.27 && p < 0.86;
-        echo.position.set(0, 1.17 + 1.72 * Math.sin(Math.PI * jump), q * reach);
+        echo.position.set(0, 1.17 + jumpHeight * Math.sin(Math.PI * jump), q * reach);
         echo.rotation.set(0, q * 3.1, q * 13 + i * 0.42);
       });
       footprints.forEach((h, i) => {

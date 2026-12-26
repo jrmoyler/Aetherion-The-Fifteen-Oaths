@@ -1312,7 +1312,7 @@ const FISSURE_FRAGMENT = /* glsl */ `
     float h = clamp(heat, 0.0, 1.0);
     vec3 seamCol = ramp(h);
     color = mix(color, uDeepC * 0.4, crack * 0.85);
-    color += seamCol * seam * (0.35 + 1.3 * h) * uGlow * uGlobalGlow * (0.7 + 0.3 * grain);
+    color += mix(seamCol, uPaleC, 0.2 * h) * seam * (0.5 + 1.4 * h) * uGlow * uGlobalGlow * (0.7 + 0.3 * grain);
     color += mix(uSeamC, uPaleC, 0.6) * seam * pulse * uPulseGlow * uGlobalGlow;
     alpha = max(alpha, crack * 0.97);
 

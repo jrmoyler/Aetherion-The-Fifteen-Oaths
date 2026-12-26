@@ -58,15 +58,15 @@ export const lights = [
     for(let i=0;i<steps;i++){
       if(i>row)break;
       const s=i%2?1:-1,f=i<row?1:u,begin=i*d/steps,z=begin+(d/steps)*f;
-      b.stick(s*w,.30,begin,s*w*(1-2*f),i<row?.30:.91,z,.052,i===row?1:0);
+      b.stick(s*w,.30,begin,s*w*(1-2*f),i<row?.30:.91,z,.036,i===row?1:0);
       b.put('bronze',s*w,.19,begin,.17,.30,.21);
       if(i<row)b.stick(-s*w,.30,begin+d/steps*.68,s*w,.30,begin+d/steps*.32,.031,2);
       // The threads are light: each laid strand glows along its length and
       // crosses its neighbours in additive white, so the weave brightens at
       // every crossing instead of reading as orange cord.
       const x1=s*w*(1-2*f),zm=(begin+z)/2;
-      b.put('veil',(s*w+x1)/2,i<row?.31:.6,zm,Math.max(.05,Math.abs(s*w-x1)/2),.1,.11+.05*sin(t*9+i),i===row?3:1);
-      if(i<row)b.put('veil',0,.32,begin+d/steps*.5,w,.07,.07,3);
+      b.put('veil',(s*w+x1)/2,i<row?.31:.6,zm,Math.max(.05,Math.abs(s*w-x1)/2),.047,.037+.014*sin(t*9+i),i===row?3:1);
+      if(i<row)b.put('veil',0,.32,begin+d/steps*.5,w,.023,.023,3);
       if(i<row)b.star(s*w*(1-2*f),.31,z,.2+.06*sin(t*8+i*2),1);
     }
     for(const s of [-1,1]){
@@ -78,7 +78,7 @@ export const lights = [
     b.put('prism',shuttle,1.09,head,.22,.23,.38,3,0,Math.PI/2);
     // The shuttle is the light's source: a flare, a halo and a beam leading the strand.
     b.star(shuttle,1.05,head,.95,1);
-    b.put('veil',shuttle,1.05,head,.75,.6,.75,1);
+    b.put('veil',shuttle,1.05,head,.58,.43,.58,1);
     b.put('veil',shuttle,.9,head+.9,.12,.12,.9,3);
     b.put('gem',shuttle+side*.32,.96,head,.24,.11,.14,3);
     if(rowZ>.4)b.put('wovenprint',0,.042,rowZ*.50,1.28,1,rowZ*.48,2);

@@ -80,6 +80,7 @@ export class Ground {
       uFocus: { value: new Vector2(0, 0) },
       // Project Genesis spatial elemental state mirror & debug overlay.
       uWorldState: { value: this._neutralStateTex },
+      uWorldResidue: { value: this._neutralDetailTex },
       uWorldDetail: { value: this._neutralDetailTex },
       uWorldOrigin: { value: new Vector2(0, 0) },
       uWorldExtent: { value: 24.0 },
@@ -98,6 +99,7 @@ export class Ground {
       shader.uniforms.uTime = this.uniforms.uTime;
       shader.uniforms.uFocus = this.uniforms.uFocus;
       shader.uniforms.uWorldState = this.uniforms.uWorldState;
+      shader.uniforms.uWorldResidue = this.uniforms.uWorldResidue;
       shader.uniforms.uWorldDetail = this.uniforms.uWorldDetail;
       shader.uniforms.uWorldOrigin = this.uniforms.uWorldOrigin;
       shader.uniforms.uWorldExtent = this.uniforms.uWorldExtent;
@@ -127,6 +129,7 @@ export class Ground {
            uniform vec2 uFocus;
            uniform sampler2D uWorldState;
            uniform sampler2D uWorldDetail;
+           uniform sampler2D uWorldResidue;
            uniform vec2 uWorldOrigin;
            uniform float uWorldExtent;
            uniform float uWorldStrength;
@@ -250,21 +253,27 @@ export class Ground {
                  // Scorched soot & charred seams.
                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.04, 0.038), scorchMask * 0.78);
 
-                 // Glacial frost / ice sheet glaze.
-                 float frostPattern = mix(0.65, 1.0, grain);
-                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58, 0.80, 0.96), iceMask * frostPattern * 0.62);
+                 // Preserve the darker stone between narrow veins of rime.
+                 // Reuse the stationary grain so the glaze never crawls.
+                 float rime = 1.0 - smoothstep(0.015, 0.085, abs(grain - 0.51));
+                 float frostPattern = mix(0.32, 0.7, grain) + 0.28 * rime;
+                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.60, 0.81), iceMask * frostPattern * 0.46);
 
-                 // Toxic / corrupted contamination veining.
-                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.44, 0.14), contamMask * mix(0.45, 0.95, cracks) * 0.72);
-                 gWorldEmissive += vec3(0.14, 0.48, 0.12) * contamMask * cracks * 0.32;
+                 // Divide after texture filtering so mixing follows each substance's
+                 // local share, even beside pristine stone or another residue.
+                 vec4 residue = texture2D(uWorldResidue, clamp(wuv, 0.0, 1.0)) / max(gWorldState.a, 1.0 / 255.0);
+                 diffuseColor.rgb = mix(diffuseColor.rgb, residue.rgb, contamMask * mix(0.45, 0.95, cracks) * 0.72);
+                 gWorldEmissive += residue.rgb * residue.a * contamMask * cracks;
 
                  // Live ember cracks & hot stone glow.
                  float ember = smoothstep(0.08, 0.82, max(burn, hot * 0.65) + edgeWarp * 0.7 * step(0.05, max(burn, hot))) * mix(0.42, 1.0, cracks);
                  gWorldEmissive += vec3(1.15, 0.34, 0.06) * ember * 0.72;
 
                  // Electric conductivity surge filaments.
-                 float arcNoise = smoothstep(0.62, 0.92, snoise01(vec3(wp.xz * 1.4, uTime * 3.8)));
-                 gWorldEmissive += vec3(0.24, 0.72, 1.15) * elec * (0.28 + 0.85 * arcNoise) * 0.65;
+                 // Trace connected paths rather than isolated bright spots.
+                 float field = snoise01(vec3(wp.xz * 0.95, uTime * 1.8));
+                 float arcNoise = 1.0 - smoothstep(0.012, 0.072, abs(field - 0.5));
+                 gWorldEmissive += vec3(0.24, 0.72, 1.15) * elec * (0.09 + 0.47 * arcNoise);
 
                  // Calibrated debug heatmap overlay modes (1..6).
                  if (uWorldDebugMode > 0.5) {
@@ -401,11 +410,13 @@ export class Ground {
     this._worldOverlay = overlay ?? null;
     if (overlay) {
       this.uniforms.uWorldState.value = overlay.stateTexture;
+      this.uniforms.uWorldResidue.value = overlay.residueTexture ?? this._neutralDetailTex;
       this.uniforms.uWorldDetail.value = overlay.detailTexture;
       this.uniforms.uWorldExtent.value = overlay.extent;
       this.uniforms.uWorldCellSize.value = overlay.engine.cellSize;
     } else {
       this.uniforms.uWorldState.value = this._neutralStateTex;
+      this.uniforms.uWorldResidue.value = this._neutralDetailTex;
       this.uniforms.uWorldDetail.value = this._neutralDetailTex;
       this.uniforms.uWorldStrength.value = 0;
       this.uniforms.uWorldDebugMode.value = 0;

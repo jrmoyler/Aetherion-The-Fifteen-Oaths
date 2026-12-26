@@ -14,15 +14,15 @@ import { platformAt } from './WorldDomains.js';
 
 export const DOMAIN_PALETTES = {
   'the-inverted-expanse': ['#f9ebff', '#d6a0ea', '#825dba', '#382c56'],
-  'the-endless-dusk': ['#9a78ff', '#2a1456', '#0a0516', '#020106'],
-  'the-hollow-frontier': ['#e4d6ff', '#6a3cc8', '#0c0618', '#010003'],
+  'the-endless-dusk': ['#b89aff', '#7749bc', '#241342', '#0b081c'],
+  'the-hollow-frontier': ['#e4d6ff', '#9356de', '#301956', '#0e061f'],
   // Arterial blood: bright oxygenated rim, saturated body, clotted deep tone.
-  'the-crimson-biome': ['#ff7480', '#d4203d', '#7e1027', '#2b0710'],
+  'the-crimson-biome': ['#ff9ca5', '#ae1839', '#7e1027', '#2b0710'],
   'leyline-dominion': ['#ffeeaf', '#e8ad68', '#a15a88', '#3d3053'],
   'unreliable-reality': ['#e9ffed', '#72decb', '#7b83d2', '#40375f'],
   'epoch-overlap': ['#fff0d1', '#d2ae77', '#578e91', '#343d49'],
   'kinetic-landscape': ['#ffe8ab', '#f2b369', '#a15841', '#3b343b'],
-  'nanoforge-territory': ['#d8ffe8', '#8dd9b1', '#547a7a', '#253541'],
+  'nanoforge-territory': ['#e8fff7', '#89ffe4', '#398796', '#253541'],
   'bastion-geometry': ['#deedff', '#95c5f0', '#6477a6', '#283754'],
 };
 const tau = 2 * Math.PI;
@@ -85,7 +85,7 @@ export function sculptDomain(style, variant, { add, lathe, hoop, blade, pipe }) 
           0.22 * Math.sin(t * 4),
         ]);
         blade(points, 0.36, metal, side * 0.5);
-        pipe(points, 0.045, mid);
+        pipe(points, 0.058, mid);
       }
       gem([0, 1.52, 0], [0.46, 0.48, 0.19], base);
       hoop(0.48, 0.07, lit, [0, 1.52, 0], [0, 0.32, 0]);
@@ -364,9 +364,9 @@ export function domainLines(style, ribbon) {
     }
   } else if (style === 'the-crimson-biome') {
     for (let k = 0; k < 6; k++) {
-      polar(23, (t) => [0.1 + t * 0.68, (tau * k) / 6 + 0.22 * Math.sin(t * 6)]);
+      polar(23, (t) => [0.1 + t * 0.68, (tau * k) / 6 + 0.22 * Math.sin(t * 6)], .026);
       for (const sign of [-1, 1])
-        polar(8, (t) => [0.4 + 0.19 * t, (tau * k) / 6 + 0.075 + sign * 0.36 * t], 0.012);
+        polar(8, (t) => [0.4 + 0.19 * t, (tau * k) / 6 + 0.075 + sign * 0.36 * t], 0.018);
     }
   } else if (style === 'leyline-dominion') {
     // Arcane ground: collar rings, a counter-set heptagram, scribed rune ticks and a leyline cross.

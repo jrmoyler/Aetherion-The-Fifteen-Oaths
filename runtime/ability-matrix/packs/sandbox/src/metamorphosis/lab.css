@@ -77,3 +77,12 @@
 }
 @media (pointer: coarse) { .meta-launch, .meta-lab button, .meta-lab select { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .meta-lab * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* Create a new mutation */
+.meta-lab .ml-create { display: grid; gap: 6px; }
+.meta-lab .ml-create-actions { grid-template-columns: 1fr 1fr 1fr; }
+.meta-lab .ml-save { border-color: #00d9b5; color: #00d9b5; }
+.meta-lab .ml-quality { font-weight: 600; }
+.meta-lab .ml-quality[data-pass="true"] { color: #00d9b5; }
+.meta-lab .ml-quality[data-pass="false"] { color: #ff8a6b; }
+.meta-lab .ml-notes { margin: 0; padding-left: 1.1rem; font-size: .85em; opacity: .85; }

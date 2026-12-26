@@ -32,17 +32,21 @@ const motes=(b,t,x,z,r,h,n,k=1)=>{
 // head of the scroll with a fan of feathers and flanking pillars of light.
 const wingedHalo=(b,t,z,k)=>{
   if(k<=.01)return;
+  // Keep the crown and all three pillars below four metres, even at
+  // full extension. Spread the feathers across the manuscript instead.
+  const span=k;
+  k*=.56;
   const y=3.1*k+.6,beat=.04*sin(t*6);
   b.ring(0,y,z,2.15*k,1,0);b.ring(0,y,z,2.0*k,0,0);b.ring(0,y,z,1.5*k,2,0,t*.8);
   b.star(0,y,z,1.0*k,1);
   for(const s of [-1,1])for(let j=0;j<5;j++){
-    const a=.18+j*.28+beat,len=(3.5-j*.28)*k;
+    const a=.18+j*.28+beat,len=(2.65-j*.23)*span;
     const x0=s*.55,y0=y-.55-j*.02;
     b.stick(x0,y0,z,x0+s*len*cos(a*.8),y0+len*sin(a)*.9-.3*j*k,z,.2-.018*j,j%2?0:1);
     b.stick(x0,y0+.04,z,x0+s*len*.92*cos(a*.8),y0+.04+len*.92*sin(a)*.9-.3*j*k,z,.07,1);
   }
   for(const s of [-1,1]){
-    pillar(b,s*2.2,z,7.5,.5,k*.85);pillar(b,s*3.6,z,5.5,.38,k*.7);
+    pillar(b,s*1.8,z,7.5,.5,k*.85);pillar(b,s*2.95,z,5.5,.38,k*.7);
   }
   pillar(b,0,z,9.5,1.1,k*.7);
   b.put('veil',0,y,z,1.9*k,1.9*k,.18,0);
@@ -173,7 +177,7 @@ export const holies=[
       b.put('veil',0,h+.16,z,.72*glow,1.0*glow,.44*glow,0);
       b.star(0,h+.28,z,glow*.56);
       pillar(b,0,z,3.6,.72,.42+.58*glow);
-      crown(b,t,0,h+1.55,z,1.05,.45+.55*glow);
+      crown(b,t,0,h+1.4,z,.91,.45+.55*glow);
       b.ring(0,.2,z,1.55*(.5+.5*glow),1);b.ring(0,.21,z,1.42*(.5+.5*glow),0);
       motes(b,t+i,0,z,.95,2.4,4,.3+.7*glow);
       if(t>k+.035&&t<k+.2)hit(i,0,z,1.75);
@@ -212,7 +216,7 @@ export const holies=[
     b.put('orb',0,.18,0,.81,.19,.81,0);b.put('bar',0,.65,0,.14,.96,.14,0);
     b.put('chalice',0,1.10,0,1.06,1.02,1.06,0);
     b.ring(0,2.10,0,1.04,2);
-    pillar(b,0,0,4.6,.8,phase(t,.04,.3),1.1);
+    pillar(b,0,0,3.48,.65,phase(t,.04,.3),.88);
     crown(b,t,0,3.35,0,1.12,phase(t,.06,.34)*(1-.6*phase(t,.88,.98)));
     motes(b,t,0,0,1.2,3.4,8,phase(t,.06,.4));
     for(const side of [-1,1]){

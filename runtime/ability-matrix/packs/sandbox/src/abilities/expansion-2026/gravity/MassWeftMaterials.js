@@ -53,6 +53,16 @@ const g = () => settings.global;
 /* 1 · The weft ribbon                                                 */
 /* ------------------------------------------------------------------ */
 
+// A curved lip fades the weave under the caster. Keep the emissive
+// ribbon, dark field and distortion aligned so no rectangular edge survives.
+const WEFT_ENDS = /* glsl */ `
+  float weftEnds(vec2 uv) {
+    float x = uv.x * 2.0 - 1.0;
+    float lip = 0.09 * x * x;
+    return smoothstep(lip, lip + 0.17, uv.y) * (1.0 - smoothstep(0.91, 1.0, uv.y));
+  }
+`;
+
 const FIELD_VERTEX = /* glsl */ `
   uniform float uTime;
   uniform float uRipple;
@@ -96,6 +106,7 @@ const FIELD_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   ${SOFT_FRAGMENT}
 
+  ${WEFT_ENDS}
   void main() {
     float x = abs(vUv.x * 2.0 - 1.0);
     // Threads of the weft: tight bright filaments rolling toward the front,
@@ -105,7 +116,7 @@ const FIELD_FRAGMENT = /* glsl */ `
     float edge = exp(-abs(x - 0.86) * 40.0);
     float core = exp(-x * 7.0);
     // Feather the two ends so the corridor never ends on a hard line.
-    float ends = smoothstep(0.0, 0.04, vUv.y) * (1.0 - smoothstep(0.96, 1.0, vUv.y));
+    float ends = weftEnds(vUv);
     // The strike lives in the travelling wave (floor, threads, arches), so the
     // ribbon only brightens a little on a pulse instead of washing out.
     float body = edge * 0.4 + fil * 0.2 * (0.6 + 0.4 * n) + core * 0.3 + uPulse * 0.06;
@@ -491,9 +502,10 @@ const LENS_FRAGMENT = /* glsl */ `
   uniform float uPulse;
   varying vec2 vUv;
   ${noiseGLSL}
+  ${WEFT_ENDS}
   void main() {
     float across = 1.0 - abs(vUv.x * 2.0 - 1.0);
-    float along = smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
+    float along = weftEnds(vUv);
     float mask = pow(max(0.0, across), 1.5) * along;
     // Breathing noise keeps the refraction alive between pulses.
     float breathe = 0.85 + 0.15 * snoise(vec3(vUv * vec2(3.0, 12.0), uTime * 0.6));
@@ -578,6 +590,7 @@ const FLOOR_FRAGMENT = /* glsl */ `
     return 1.0 - smoothstep(w * 0.5, w, d);
   }
 
+  ${WEFT_ENDS}
   void main() {
     float x = vUv.x * 2.0 - 1.0;               // -1..1 across
     float well = exp(-x * x * 2.2);            // depth of the sag
@@ -626,7 +639,7 @@ const FLOOR_FRAGMENT = /* glsl */ `
     col *= mix(1.0, uGlobalGlow * (1.0 + uPulse * 0.25), emit);
 
     float side = 1.0 - smoothstep(0.82, 1.0, abs(x));
-    float ends = smoothstep(0.0, 0.035, vUv.y) * (1.0 - smoothstep(0.965, 1.0, vUv.y));
+    float ends = weftEnds(vUv);
     float mask = side * ends * uFade * sceneSoft(uSoft);
     float alpha = (uOpacity * (0.55 + 0.45 * well) + emit * 0.3 + wave * 0.2) * mask * uShaderIntensity;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));

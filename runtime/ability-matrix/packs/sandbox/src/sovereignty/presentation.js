@@ -26,6 +26,11 @@ function createMesh(d,boundary,high,ground){
   const profile=['ring','capsule','box','corridor','cone','polygon','composite'].indexOf(boundary.kind);
   const edges=Array.from({length:16},(_,i)=>i<points.length
     ? new Vector4(...points[i],...points[(i+1)%points.length]) : new Vector4());
+  // Reuse the polygon buffer for circular composite mouths. The
+  // enclosing broad-phase radius is not a playable contact boundary.
+  const circles=profile===6 && boundary.parts.every(part=>part.kind==='cylinder')
+    ? boundary.parts : [];
+  circles.forEach(({offset=[0,0,0],r},i)=>edges[i].set(offset[0],offset[2],r,0));
   const material=new ShaderMaterial({
     vertexShader,fragmentShader,side:DoubleSide,transparent:true,depthWrite:false,
     forceSinglePass:true,uniforms:{
@@ -38,7 +43,7 @@ function createMesh(d,boundary,high,ground){
       uSpeed:{value:1},uCrowd:{value:1},uSide:{value:0},
       uMouth:{value:Math.abs(boundary.parts?.[0]?.offset?.[0]??0)},
       uShape:{value:new Vector4(r,inner,width*.5,length*.5)},
-      uProfile:{value:profile},uAngle:{value:angle*.5},uCount:{value:points.length},uEdges:{value:edges},
+      uProfile:{value:profile},uAngle:{value:angle*.5},uCount:{value:profile===6?circles.length:points.length},uEdges:{value:edges},
       uTime:{value:0},uStill:{value:0},uGrowth:{value:0},uFall:{value:0},
       uOwner:{value:0},uMute:{value:0},uContest:{value:0},uIntegrity:{value:1},
       uLink:{value:0},uMark:{value:0},uPower:{value:intensity},

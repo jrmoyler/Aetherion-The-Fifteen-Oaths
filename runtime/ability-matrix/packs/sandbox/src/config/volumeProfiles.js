@@ -142,7 +142,7 @@ export const VOLUME_PROFILES = Object.freeze({
   },
   sound: {
     core: '#f4ffd8', edge: '#a8c878', absorb: 0.06, density: 0.8, noise: 1.1, flow: [0, 0.2, 0],
-    cast: [{ kind: SHELL, life: 0.6, grow: 2.6 }],
+    cast: [{ kind: SHELL, size: [1.0, 0.2, 1.0], lift: 0.45, life: 0.55, grow: 2.3, rise: 0, density: 0.5 }],
     trail: [{ kind: SHELL, life: 0.5, grow: 2.2, density: 0.6 }],
     hit: [{ kind: SHELL, life: 0.5, grow: 2.4 }],
     impact: [
@@ -268,7 +268,7 @@ export const VOLUME_PROFILES = Object.freeze({
   },
   illusion: {
     core: '#ffc8ea', edge: '#6ac0ff', absorb: 0.15, density: 0.7, noise: 1.5, flow: [0.2, 0.3, 0],
-    cast: [{ kind: BILLOW, life: 1.0 }],
+    cast: [{ kind: BILLOW, size: [0.85, 0.32, 0.85], lift: 0.25, life: 0.65, grow: 1.3, rise: 0.1, density: 0.5 }],
     trail: [{ kind: BILLOW, life: 0.9, grow: 1.9, density: 0.6 }],
     hit: [{ kind: BILLOW, life: 1.0 }],
     impact: [
@@ -280,7 +280,7 @@ export const VOLUME_PROFILES = Object.freeze({
   },
   time: {
     core: '#ffd890', edge: '#a8701a', absorb: 0.14, density: 0.65, noise: 1.1, flow: [0, 0.12, 0],
-    cast: [{ kind: SHELL, life: 1.2, grow: 2.0 }],
+    cast: [{ kind: VORTEX, size: [1.45, 0.4, 1.45], lift: 0.35, life: 0.72, grow: 0.35, rise: 0, swirl: -3, density: 0.6 }],
     trail: [{ kind: BILLOW, life: 1.4, rise: 0.05, grow: 1.5, density: 0.6 }],
     hit: [{ kind: SHELL, life: 1.0, grow: 1.8 }],
     impact: [
@@ -292,7 +292,8 @@ export const VOLUME_PROFILES = Object.freeze({
   },
   motion: {
     core: '#fff0e0', edge: '#ff7a3a', absorb: 0.22, density: 0.9, noise: 1.6, flow: [1.6, 0.2, 0],
-    cast: [{ kind: BILLOW, size: [1.6, 0.7, 0.8], life: 0.6, grow: 2.0 }],
+    // A low copper pressure wave keeps the caster and the motion rig readable.
+    cast: [{ kind: SHELL, size: [1.15, 0.22, 1.15], lift: 0.2, life: 0.36, grow: 1.65, density: 0.42, core: '#ec8e53', edge: '#ce4929' }],
     trail: [{ kind: BILLOW, size: [1.8, 0.6, 0.7], life: 0.5, grow: 2.4, density: 0.7 }],
     hit: [{ kind: SHELL, life: 0.5, grow: 2.6 }],
     impact: [
@@ -315,7 +316,7 @@ export const VOLUME_PROFILES = Object.freeze({
   },
   force: {
     core: '#fff4e2', edge: '#ffae5a', absorb: 0.1, density: 0.9, noise: 1.2, flow: [0, 0.3, 0],
-    cast: [{ kind: SHELL, life: 0.5, grow: 2.4 }],
+    cast: [{ kind: SLAB, size: [1.4, 0.31, 1.4], life: 0.42, lift: 0.25, rise: 0.04, grow: 1.55, density: 0.58, core: '#efa855', edge: '#9f552d' }],
     trail: [{ kind: BILLOW, life: 0.5, grow: 2.0, density: 0.6 }],
     hit: [{ kind: SHELL, life: 0.5, grow: 2.4 }],
     impact: [

@@ -77,6 +77,14 @@ export function driveCodex(cast, rig, spec, committed, fadeT, c, g, o) {
   gh.strength = (o.ghostStrength ?? 0.9) * Math.max(0.2, tail);
   gh.interval = o.ghostInterval ?? 0.04;
   gh.life = o.ghostLife ?? 0.42;
+  // These casts leave persistent trails of their own. Fade launch copies
+  // sooner so an upright wheel cannot follow the caster through the slam.
+  if (cast.element === 'kinethalo') {
+    gh.life = .16;
+    gh.strength *= .34;
+  } else if (cast.element === 'vectorlance' || cast.element === 'slingvolley') {
+    gh.strength *= .52;
+  }
   const kd = spec.skid;
   kd.on = live && !!o.line;
   kd.lanes = o.lanes ?? 11;

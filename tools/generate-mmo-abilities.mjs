@@ -3,6 +3,13 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+// Ten kit techniques the Matrix files under a school from another Oath's family. Their Oath, look and name decide:
+// an ability's school belongs to its element (shared/ability-elements.js), so a badge never contradicts the kit it sits in.
+const KIT_SCHOOL = {
+  'linear-ext/electrical': 'storm', 'casting/gyro': 'storm', 'casting/chains': 'holy', 'casting/lance': 'light', 'linear-extended/cascade': 'arcane',
+  'atlas/chakram': 'force', 'atlas/refractor': 'tech', 'handcast/flux': 'blood', 'handcast/voidslash': 'void', 'handcast/shard': 'shadow',
+};
+
 /** Validate source identity before adapting settings into the gameplay budget. */
 export const SECONDARY_ELEMENT_OATH = Object.freeze({
   crystal: 'oath-05', sound: 'oath-06', holy: 'oath-09', gravity: 'oath-10',
@@ -49,7 +56,7 @@ export function generateAbilities(reg, supplement) {
     (out[oath] ??= []).push({
       // `element` drives reactions and statuses in the simulation, so it is always the Oath's own force;
       // `school` is the castable's element in the current Ability Matrix (crystal, sound, void, ...).
-      id: s.uid, name: s.label, element: oathElement[oath], school: revisions[s.uid] ?? s.element, kind: s.kind, shape,
+      id: s.uid, name: s.label, element: oathElement[oath], school: KIT_SCHOOL[s.uid] ?? revisions[s.uid] ?? s.element, kind: s.kind, shape,
       sourceShape: s.cast ?? s.kind,
       sourceCommit: originalIds.has(s.uid) ? reg.sourceCommit : supplement.sourceCommit,
       sourceMinRange: s.minRange ?? set.minRange ?? 0,

@@ -5,6 +5,8 @@ import { DOMAINS } from './catalog.js';
 import { DomainEngine } from './engine.js';
 import { contains, scaleBoundary, KINDS } from './spatial.js';
 import { validateDefinition, CHANNELS } from './rules.js';
+import { newDomain, refine as refineDomain, score as scoreDomain, publish as publishDomain, load as loadSaved, FAMILIES, QUALITY_BAR } from './quality.js';
+import { ELEMENT_IDS } from '../combat/ucsm/ontology.js';
 import './lab.css';
 
 const label = d => ELEMENT_LABEL[d.element] + ' · ' + d.name;
@@ -72,7 +74,14 @@ export function installDomainLab(app,host) {
     <output role="status" data-sv="status">Test in the arena or bind a domain to your next cast.</output>
     <div class="sv-scroll">
       <section data-panel="author">
-        <label>Signature territory<select data-sv="domain"></select></label>
+        <fieldset class="sv-create"><legend>Create a new domain</legend>
+          <div class="sv-grid"><label>Element<select data-c="element"></select></label><label>Family<select data-c="family"></select></label></div>
+          <label>Name<input data-c="name" maxlength="40" placeholder="Generated"></label>
+          <div class="sv-create-actions"><button data-c="new">New domain</button><button data-c="polish">Polish to the bar</button><button data-c="save" class="sv-save">Add to spellbook</button></div>
+          <output data-c="quality" class="sv-quality"></output><ul data-c="notes" class="sv-notes"></ul>
+          <small>The territory below is scored out of 10 on a real domain engine as you edit it. Only ${QUALITY_BAR} or better can be saved; new domains are polished to the bar before you see them.</small>
+        </fieldset>
+        <label>Territory<select data-sv="domain"></select></label>
         <p data-sv="purpose"></p>
         <div class="sv-grid"><label>Boundary<select data-sv="kind"></select></label>
           <label>Movement<select data-sv="motion"></select></label>
@@ -134,7 +143,9 @@ export function installDomainLab(app,host) {
     if(!field('seed').checkValidity()) throw Error('Choose an integer seed between 0 and 4294967295.');
     return field('seed').valueAsNumber;
   };
-  const chosen = key=>DOMAINS[field(key).selectedIndex];
+  // Signature domains first, then the draft being made and any saved creations.
+  const pool = [...DOMAINS];
+  const chosen = key=>key==='domain' ? pool[field(key).selectedIndex] : DOMAINS[field(key).selectedIndex];
   function load() {
     const d = chosen('domain'), b=d.boundary;
     field('purpose').textContent=[d.family,d.conflict,'Cost '+d.cost,d.duration+' ticks'].join(' · ')+'\n'+d.counterplay;
@@ -142,8 +153,11 @@ export function installDomainLab(app,host) {
     field('motion').value=b.motion ?? 'static';
     for(const [k] of numbers) field(k).value=b[k] ?? d[k] ?? 0;
     field('rules').textContent=d.rules.map(r=>[r.channel+' · '+r.target,compact(r.value)+' / '+(r.policy??CHANNELS[r.channel].policy),r.element].filter(Boolean).join('\n')).join('\n\n');
-    field('first').selectedIndex=field('domain').selectedIndex;
-    field('scenario').selectedIndex=field('domain').selectedIndex*2;
+    if(field('domain').selectedIndex<DOMAINS.length) {
+      field('first').selectedIndex=field('domain').selectedIndex;
+      field('scenario').selectedIndex=field('domain').selectedIndex*2;
+    }
+    quality();
   }
   function edited() {
     const d=structuredClone(chosen('domain'));
@@ -335,7 +349,61 @@ export function installDomainLab(app,host) {
     return result;
   });
   shell.querySelector('[data-panel="author"] details').after(editor);
+  // Create: a brand-new domain, scored and polished to the bar, then saved.
+  const c = k => shell.querySelector('[data-c="'+k+'"]');
+  ELEMENT_IDS.forEach(e=>c('element').add(new Option(ELEMENT_LABEL[e],e)));
+  FAMILIES.forEach(f=>c('family').add(new Option(f.replace(/-/g,' '),f)));
+  let project=null, draftSeed=0;
+  function current() {
+    const d=edited();
+    const name=c('name').value.trim();
+    return {...d, id:'domain/my-draft', name:name || d.name};
+  }
+  function quality() {
+    let card;
+    try { card=scoreDomain(current()); } catch(err) { card={score:0,pass:false,notes:[err.message]}; }
+    c('quality').textContent='Quality '+card.score.toFixed(1)+' / 10 · '+(card.pass?'meets the bar':'below '+QUALITY_BAR);
+    c('quality').dataset.pass=String(card.pass);
+    c('notes').replaceChildren(...card.notes.slice(0,4).map(n=>Object.assign(document.createElement('li'),{textContent:n})));
+    return card;
+  }
+  function show(def, title) {
+    let index=pool.findIndex(d=>d.id===def.id);
+    if(index<0) { pool.push(def); field('domain').add(new Option(title,pool.length-1)); index=pool.length-1; }
+    else { pool[index]=def; field('domain').options[index].textContent=title; }
+    field('domain').selectedIndex=index;
+    c('name').value=def.name;
+    load();
+  }
+  c('new').onclick=()=>run(()=>{
+    project='domain-'+Date.now().toString(36);
+    draftSeed+=1;
+    const made=newDomain({element:c('element').value,family:c('family').value,seed:draftSeed,name:c('name').value.trim()||null});
+    show(refineDomain(made,{seed:draftSeed}).definition,'★ Draft · '+made.name);
+    say('New domain · '+pool[field('domain').selectedIndex].name);
+  });
+  c('polish').onclick=()=>run(()=>{
+    const result=refineDomain(current(),{seed:draftSeed||1});
+    show(result.definition,'★ Draft · '+result.definition.name);
+    say(result.changes.length?'Polished · '+result.changes.join(' · '):'Already at its best');
+  });
+  c('save').onclick=()=>run(()=>{
+    const {record,card}=publishDomain(current(),{project});
+    show(record.definition,'★ '+record.name);
+    window.dispatchEvent(new CustomEvent('matrix:creations',{detail:{uid:record.uid}}));
+    app.hud?.showToast?.('Added to spellbook · '+record.name);
+    say('Added to spellbook · '+record.name+' · '+card.score.toFixed(1)+'/10');
+  });
+  c('name').oninput=()=>run(quality);
+  shell.querySelector('[data-panel="author"]').addEventListener('input',event=>{ if(!event.target.dataset.c) run(quality); });
+  function loadEntry(id) {
+    const saved=pool.find(d=>d.id===id) ?? loadSaved(id)?.definition ?? null;
+    if(!saved) throw Error('Unknown domain: '+id);
+    show(saved, saved.id.startsWith('domain/my-') ? '★ '+saved.name : label(saved));
+    tab('author');
+  }
   launch.onclick=open;
   load();
-  return {open,close:()=>shell.close(),dispose(){clearInterval(timer);shell.close();shell.remove();launch.remove();}};
+  return {open,close:()=>shell.close(),load:loadEntry,newDomain:()=>c('new').click(),save:()=>c('save').click(),score:()=>quality(),
+    dispose(){clearInterval(timer);shell.close();shell.remove();launch.remove();}};
 }

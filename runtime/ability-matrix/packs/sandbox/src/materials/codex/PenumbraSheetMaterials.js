@@ -408,14 +408,14 @@ const DETAIL_FRAGMENT = /* glsl */ `
     vec3 n = normalize(vNormalW);
     if (!gl_FrontFacing) n = -n;
     vec3 view = normalize(cameraPosition - vWorld);
-    float rim = pow(1.0 - abs(dot(n, view)), 2.2);
+    float rim = pow(clamp(1.0 - abs(dot(n, view)), 0.0, 1.0), 1.85);
     float lit = clamp(dot(n, normalize(uLightDir)) * 0.5 + 0.5, 0.0, 1.0);
     float pat = clamp(1.0 - snoise01(vWorld * 3.2 + vec3(vSeed * 5.0, uTime * 0.4, 0.0)), 0.0, 1.0);
     float form = clamp(0.15 + 0.45 * vSpan + 0.4 * lit, 0.0, 1.0);
     vec3 col = mix(uColorC, uColorB, mix(1.0, form, uDeep));
     col *= 0.86 + 0.28 * fract(vInfo.y * 0.61803 + vInfo.x * 0.37);
     col = mix(col, uColorC, pat * 0.35 * uDeep);
-    col += uColorB * pat * 0.22 * uGlow;
+    col += mix(uColorB,uColorA,.14) * pat * 0.34 * uGlow;
     // The fresnel shell.
     col += mix(uColorB, uColorA, rim) * rim * uRim * uGlow * 1.15;
     // Hot core parts breathe.
@@ -424,7 +424,9 @@ const DETAIL_FRAGMENT = /* glsl */ `
     float edge = min(min(vEdge.x, vEdge.y), vEdge.z);
     float slope = fwidth(edge) + 1e-4;
     float line = (1.0 - smoothstep(slope * 0.6, slope * 1.7, edge)) * (1.0 - smoothstep(0.14, 0.3, slope)) * vStyle.x;
-    col += uColorA * line * uEdge * 0.3;
+    // As the engraving minifies, carry its highlight onto the outer profile.
+    float profile = rim * smoothstep(0.10, 0.30, slope);
+    col += uColorA * (line * 0.34 + profile * 0.18) * uEdge;
     col *= 0.9 + 0.1 * sin(uTime * (3.0 + vSeed * 5.0) + vSeed * 31.0);
     float mask = uOpacity * clamp(0.72 + 0.28 * rim + 0.3 * vStyle.y + 0.2 * line, 0.0, 1.0);
     if (uDissolve > 0.0) {

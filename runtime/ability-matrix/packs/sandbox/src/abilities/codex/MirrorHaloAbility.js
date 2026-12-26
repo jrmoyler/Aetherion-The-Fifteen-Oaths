@@ -356,7 +356,7 @@ export class MirrorHaloAbility extends Ability {
     mesh.visible = true;
     mesh.instanceMatrix.needsUpdate = true;
     this._inst.needsUpdate = true;
-    this.glassMaterial.userData.sync(this._lockPulse * c.lockPulse);
+    this.glassMaterial.userData.sync(this._lockPulse * c.lockPulse, _focus);
     // The pool.
     const pr = R * c.poolReach;
     this.pool.position.copy(_focus).setY(0.033);

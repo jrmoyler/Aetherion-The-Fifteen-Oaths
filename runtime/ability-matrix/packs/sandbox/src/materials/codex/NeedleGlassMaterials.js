@@ -1139,7 +1139,7 @@ varying float vGlassFresh; varying vec3 vGlassBary; varying vec3 vGlassWorld; va
   ramp = mix(ramp, uCore * 1.2, smoothstep(1.05, 1.5, s));
   totalEmissiveRadiance += ramp * s * uGlow;
   float fres = pow(1.0 - facing, 3.0);
-  totalEmissiveRadiance += uTint * fres * fres * uRim * (0.34 + 0.82 * min(p, 1.0));
+  totalEmissiveRadiance += uTint * fres * (0.36 + 0.64 * fres) * uRim * (0.52 + 0.82 * min(p, 1.0));
 }`
         );
     },
@@ -1257,7 +1257,7 @@ const SHEET_FRAGMENT = /* glsl */ `
     float id = fract(sin(dot(floor(vWorld.xz * uCells), vec2(12.9898, 78.233))) * 43758.5453);
     cover *= step(uErode * 1.1, id * 0.85 + n * 0.25);
     if (cover < 0.01) discard;
-    float seam = 1.0 - smoothstep(0.0, 0.035, cells);
+    float seam = 1.0 - smoothstep(0.0, clamp(fwidth(cells), 0.035, 0.075), cells);
     vec3 col = mix(uDeep, uSheet, 0.6 + 0.4 * n);
     col += uSeam * seam * (0.35 + 0.9 * uHeat) * uGlow;
     col += uTint * seam * smoothstep(0.6, 1.0, uHeat) * 0.4 * uGlow;

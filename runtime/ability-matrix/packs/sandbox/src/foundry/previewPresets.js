@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Color, DoubleSide } from 'three';
+import { Vector3, BufferGeometry, Float32BufferAttribute, ShaderMaterial, Color, DoubleSide } from 'three';
 
 // Silhouette is independent of pigment. Each pair shares a profile but has
 // different topology, path, and angular momentum. No source comes from a graph.
@@ -130,6 +130,256 @@ export function buildMantle(preset, high = true) {
           depth = 0.24;
           break;
       }
+      // Delivery changes the impact contour, never the simulation footprint.
+      if (!wake && preset.delivery) {
+        if (preset.element === 'sound') {
+          // Nested resonators, rippling wavefronts or rising tuning forks.
+          const pulse = preset.delivery === 'pulse';
+          const tether = preset.delivery === 'tether';
+          a = phi + (tether ? .18 : .94) * (t - .5);
+          r = tether ? .64 + .14 * arch : (.37 + .64 * t);
+          y = l * (tether ? t : pulse ? .18 + .11 * cos(13*t) : .34 + .45 * arch);
+          w = width * (tether ? .38 : .48 + .32 * cos(13*t)) * arch;
+        } else if (preset.element === 'gravity') {
+          // Infalling tiles narrow into a well.
+          r = 1.05 - .75*t*t;
+          y = l * (1.-t) * (.32 + .52*arch);
+          a = phi + t*t*2.35;
+          w *= .68;
+        } else if (preset.delivery === 'pulse') {
+          r *= 1.18;
+          y *= .58;
+        } else if (preset.delivery === 'tether') {
+          r *= .76;
+          y *= 1.1;
+          w *= .72;
+        } else if (preset.delivery === 'beam') {
+          w *= .68;
+          y *= 1.18;
+        }
+      }
+      // Live contacts with similar deliveries need distinct silhouettes.
+      // Keep the launch wake intact and shape only its grounded counterpart.
+      if (!wake) {
+        switch (preset.uid) {
+          case 'foundry/blue-caliper':
+            // Pair longer jaws with a recessed fan of ice teeth.
+            r = .52 + .68 * t;
+            y = l * t * (k % 3 ? .53 : 1.52);
+            w = width * (1 - t * t) * 1.26;
+            break;
+          case 'foundry/brine-stitch':
+            // Alternating combers, with foam breaking outward.
+            r = .54 + .44 * t;
+            y = l * arch * (k % 2 ? .8 : 1.34);
+            a = phi + 1.65 * t;
+            w = width * arch * .74;
+            break;
+          case 'foundry/cinder-tack':
+            r = .54 + .44 * arch - .11 * t;
+            y *= k % 2 ? .54 : 1.38;
+            w *= .72;
+            break;
+          case 'foundry/collapsed-exchange':
+          case 'foundry/counterweight-court':
+            // Leave air between staggered segments on the collapsing orbit.
+            if (preset.uid === 'foundry/counterweight-court') {
+              a = phi + .94 * t;
+              r = .52 + .61 * t;
+              y = l * arch * (k % 2 ? .79 : 1.22);
+              w = width * (.52 + .24 * arch);
+              break;
+            }
+            y *= .68 + .22 * (k % 3);
+            w *= .7;
+            r += .14 * arch;
+            break;
+          case 'foundry/crown-nursery':
+          case 'foundry/triage-moss':
+            w *= .71;
+            r += .21 * arch;
+            y *= .8 + .17 * (k % 3);
+            break;
+          case 'foundry/feint-loom':
+            y *= k % 2 ? .85 : 1.59;
+            a = phi + .62 * (k % 2 ? t : -t);
+            w *= .8;
+            break;
+          case 'foundry/foundry-semaphore':
+            r = .82 + .062 * Math.floor(3 * t);
+            y *= k % 2 ? 1.02 : .66;
+            w *= .82 + .24 * cos(8 * PI * t);
+            break;
+          case 'foundry/mantle-of-kilns':
+          case 'foundry/twelvefold-blight':
+            y *= .68 + .22 * (k % 3);
+            r += .23 * arch;
+            w *= .61;
+            break;
+          case 'foundry/marrow-meter':
+            r += .16;
+            y *= k % 2 ? 1.32 : .68;
+            break;
+          case 'foundry/marsh-binding':
+            a = phi + .86 * t;
+            y = l * (1.21 * arch + .53 * t);
+            r += .34 * arch;
+            break;
+          case 'foundry/mercy-seat':
+          case 'foundry/pilgrim-loom':
+            w *= .67;
+            y *= k % 2 ? .86 : 1.16;
+            a = phi - .53 * t;
+            break;
+          case 'foundry/orchard-kiln':
+            y *= k % 2 ? .87 : 1.31;
+            r += .23 * arch;
+            break;
+          case 'foundry/pressure-door':
+            a = phi + .14 * t;
+            y = l * t * (k % 2 ? .68 : 1.34);
+            r = .72 + .32 * arch;
+            w = width * (.71 - .51 * t);
+            break;
+          case 'foundry/prism-compass':
+          case 'foundry/lens-suture':
+            r = .45 + .42 * t;
+            y *= k % 3 ? .8 : 1.14;
+            w *= 1.58;
+            break;
+          case 'foundry/rattle-moraine':
+            r += .22 * t;
+            w *= .69;
+            y *= k % 2 ? .83 : 1.15;
+            break;
+          case 'foundry/sluice-return':
+            // Break the crest into raised curling spray clear of the wake.
+            r = .47 + .66 * arch;
+            y = l * (1.1 * arch + .68 * t);
+            a = phi + 1.5 * t;
+            w *= .69;
+            break;
+          case 'foundry/vapor-tithe':
+            w *= .77;
+            y *= .78 + .36 * (k % 3);
+            r += .5 * arch;
+            break;
+          case 'foundry/buried-assembly':
+            // Open seams between slabs and expose the stepped top faces.
+            w *= .76 - .13 * t;
+            y *= .84 + .16 * (k % 2);
+            r += .19 * t + .048 * Math.floor(4 * t);
+            break;
+          case 'foundry/censer-convocation':
+            r *= .72;
+            w *= .34;
+            a = phi + .88 * t;
+            y *= .76 + .2 * (k % 2);
+            break;
+          case 'foundry/second-lien':
+            // Offset quarter indices around a descending clock face.
+            a = phi + .38 * t;
+            r = .62 + .26 * t;
+            w = width * (.24 + .51 * arch);
+            y = .12 + l * t * (k % 3 ? .42 : 1.23);
+            break;
+          case 'foundry/impact-key':
+            r = .5 + .57 * t;
+            y = l * t * (k % 2 ? .86 : .32);
+            w *= 1.3;
+            break;
+          case 'foundry/service-swarm':
+            // Separated panels leave the ally locator readable.
+            w *= .67;
+            a = phi + .46 * t;
+            r = .68 + .17 * arch;
+            y *= k % 2 ? .61 : .92;
+            break;
+          case 'foundry/donor-knot':
+            y = .14 + .72 * l * arch;
+            a = phi + (k % 2 ? -1 : 1) * 1.18 * t;
+            w *= .72;
+            break;
+          case 'foundry/null-pupil':
+            a = phi + PI * t;
+            y = .12 + 1.27 * l * arch;
+            r = .62 + .3 * sin(PI * t);
+            w *= 1.32;
+            break;
+          case 'foundry/dusk-transit':
+            // Tilted crescents eclipsing one another above the horizon.
+            a = phi + PI * t;
+            r = .94 - .22 * arch;
+            y = l * (.14 + .96 * arch);
+            w = width * arch * (1.4 - t);
+            break;
+          case 'foundry/borrowed-angle':
+            a = phi + .56 * (1 - Math.abs(2 * t - 1));
+            y = l * (.1 + .86 * (1 - Math.abs(2 * t - 1)));
+            r = .44 + .74 * t;
+            w = width * .52 * arch;
+            break;
+          case 'foundry/red-survey':
+            // Staggered survey stakes instead of Buried Assembly's wall.
+            r = .58 + .43 * t;
+            y = l * t * (k % 2 ? 1.35 : .56);
+            w = width * (.58 - .38 * t);
+            break;
+          case 'foundry/switchback-bus':
+            a = phi + .72 * (1 - Math.abs(2 * t - 1));
+            r = .54 + .46 * t;
+            w *= .56;
+            break;
+          case 'foundry/relay-of-arches':
+            a = phi + 1.48 * t;
+            r = .78;
+            y = l * arch;
+            w = width * (.24 + .33 * arch);
+            break;
+          case 'foundry/leap-calendar':
+            // Twelve raised hour indices, with quarter-hour accents.
+            a = phi;
+            r = .71 + .35 * t;
+            y = l * t * (k % 3 ? .28 : .69);
+            w = width * (.55 + .24 * t);
+            break;
+          case 'foundry/quarter-rest':
+            y = l * (.47 + .34 * cos(13 * t));
+            w *= 1.52;
+            break;
+          case 'foundry/bellwether-seam':
+            y = l * (.59 + .37 * sin(PI * 3 * t));
+            w = width * (.36 + .53 * arch);
+            break;
+          case 'foundry/vane-ladder':
+            y *= .65 + .22 * k;
+            w *= .9;
+            break;
+          case 'foundry/bitter-needle':
+          case 'foundry/glass-wedge':
+            y *= 1.38;
+            r *= 1.12;
+            break;
+          case 'foundry/shade-staple':
+            r = .56 + .23 * arch;
+            a = phi - 1.03 * t;
+            y *= 1.1;
+            break;
+          case 'foundry/lee-notch':
+            w = width * arch * 1.45;
+            r = .79 + .62 * arch;
+            y = l * (1.27 * t + .24 * arch);
+            break;
+          case 'foundry/noon-orrery':
+            y *= k % 3 ? .54 : 1;
+            r += .16;
+            break;
+          case 'foundry/mass-pin':
+            a = phi + .36 * t;
+            y = l * (1 - t) * (k % 2 ? 1.16 : .45);
+            break;
+        }
+      }
       for (let h = 0; h < sides; h++) {
         const b = (2 * PI * h) / sides;
         const lateral = cos(b) * w,
@@ -165,6 +415,9 @@ export function mantleMaterial(d, accent) {
       finish: { value: ['glass', 'ember', 'metal'].indexOf(d.material) },
       opening: { value: 0 },
       aperture: { value: 0 },
+      coverage: { value: 1 },
+      receiver: { value: new Vector3() },
+      protect: { value: 0 },
     },
     side: DoubleSide,
     transparent: true,
@@ -184,8 +437,10 @@ export function mantleMaterial(d, accent) {
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader: /*glsl*/ `
-      uniform vec3 tint,secondary;
-      uniform float age,strength,style,finish,aperture;
+      uniform vec3 tint,secondary,receiver;
+      uniform float protect;
+      uniform mat4 modelMatrix;
+      uniform float age,strength,style,finish,aperture,coverage;
       varying vec2 st;
       varying vec3 world;
       varying float radial;
@@ -220,11 +475,30 @@ export function mantleMaterial(d, accent) {
         }
         float edge=clamp(rim*.62+mask*.2,0.,1.);
         vec3 color=mix(body,shine,edge*clamp(strength,.15,.8)*.55);
+        // Travel along the authored strand, preserving the primary hue
+        // at its tip even when the secondary is a contrasting element.
+        float pulse=pow(.5+.5*cos(6.28318*(st.x-age*1.35)),8.);
+        color=mix(color,tint,.28*smoothstep(.55,1.,st.x));
+        color+=shine*(.09*rim+.14*pulse)*smoothstep(.12,.65,st.x);
         float hole=mix(1.,smoothstep(.22,.7,radial),aperture);
         color*=mix(.38,1.,hole);
         float peak=max(color.r,max(color.g,color.b));
         if(peak>0.9) color*=0.9/peak;
-        gl_FragColor=vec4(color,mix(.32,1.,hole));
+        // Reserve the near side of a hollow field for the receiver silhouette.
+        vec3 offset=world-modelMatrix[3].xyz;
+        float facing=dot(v.xz,offset.xz)/max(length(offset.xz),.001);
+        float cutaway=1.-aperture*.85*smoothstep(.06,.68,facing);
+        // Distance from the sight line through the torso, in world metres.
+        // Only cut through the near wall. The far wall keeps its silhouette.
+        if(protect > 0.){
+          vec3 delta=world-receiver;
+          float front=dot(delta,v);
+          vec3 lateral=delta-front*v;
+          float radius=length(vec3(lateral.x,lateral.y*.52,lateral.z));
+          float windowMask=(1.-smoothstep(.34,.72,radius))*smoothstep(-.15,.12,front);
+          cutaway*=1.-windowMask;
+        }
+        gl_FragColor=vec4(color,mix(.16,1.,hole)*cutaway*coverage);
         #include <colorspace_fragment>
       }`,
   });

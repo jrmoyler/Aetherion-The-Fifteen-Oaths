@@ -21,14 +21,14 @@ export const gravitySurface=surfaceFamily('gravity',['#372b37','#a27c68','#e9c68
     float y=.17+(.92+slab*.54)*lift*(1.-fall),off=.99*sin(slab*1.64);
     float width=.23+.23*sin(PI*u),slip=pulse(t,beat+.03,beat+.24);
     vec3 p=vec3(off+s*(1.12-width*sin(PI*u)+slip*u*1.38),mix(y,.12,u)+.15*slip*(1.-v*v),
-      L*(slab+1.)/5.+v*(.25+.31*u)+.19*sin(u*4.3+slab));
-    return vec4(p,gate(t,.04+slab*.038,beat+.25,.06)*(.58+.42*slip));
+      L*(slab+1.)/5.+v*(.11+.16*u)+.19*sin(u*4.3+slab));
+    return vec4(p,gate(t,.04+slab*.038,beat+.25,.06)*(.31+.38*slip));
   `],
   'inversionrain':[9,`
     float a=i*2.4,r=.7+1.76*mod(i,4.)/3.,beat=.49+.025*mod(i,5.);
     float rise=ease(t,.06+i*.009,.34+i*.008),fall=ease(t,beat,beat+.21);
     vec2 pos=radial(a)*r+radial(a+.63)*.94*ease(t,beat-.055,beat+.17);
-    float h=.28+(2.05+mod(i,3.)*.58)*rise*(1.-fall);
+    float h=.28+(1.66+mod(i,3.)*.46)*rise*(1.-fall);
     float theta=a+u*5.4+rise*2.-fall*4.,w=.07+.17*sin(PI*u);
     pos+=radial(theta)*(.11+w*v+.22*sin(PI*u));
     return vec4(ground(pos,mix(.10,h,u)),gate(t,.06+i*.009,beat+.23,.05)*.86);

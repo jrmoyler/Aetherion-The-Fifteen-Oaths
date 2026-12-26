@@ -55,6 +55,8 @@ export class CameraRig {
     this.focusWeight = 0;
     this.shakeOffset = new Vector3();
     this.shakeRoll = 0;
+    this.appliedShake = new Vector3();
+    this.motionPreference = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 
     this.controls.target.set(0, settings.camera.targetHeight, 0);
     this.controls.update();
@@ -110,9 +112,14 @@ export class CameraRig {
     this.focusWeight = Math.max(this.focusWeight, clamp(weight, 0, 1));
   }
 
-  update(dt) {
+  update(dt, verticalAllowance = 0, floorAllowance = 0) {
     const cam = settings.camera;
 
+    const steady = this.motionPreference?.matches;
+    this.clearImpulse();
+    this._recover();
+    dt = Number.isFinite(dt) ? clamp(dt, 0, .1) : 0;
+    this.controls.dampingFactor = 1 - Math.pow(.925, 60 * dt);
     if (this.camera.fov !== cam.fov) {
       this.camera.fov = cam.fov;
       this.camera.updateProjectionMatrix();
@@ -121,24 +128,50 @@ export class CameraRig {
     this.controls.maxPolarAngle = cam.maxPolar;
 
     // Blend the orbit target between the character and any active ability.
-    const blend = MathUtils.clamp(this.focusWeight * cam.autoFrame, 0, 0.85);
+    const blend = steady ? 0 : MathUtils.clamp(this.focusWeight * cam.autoFrame, 0, 0.85);
     _desiredTarget.copy(this.anchor);
     _desiredTarget.y += cam.targetHeight;
-    _desiredTarget.lerp(this.focus, blend);
+    // Limit cast tracking to the inner view, particularly at close zoom
+    // or on a narrow phone. Translate the eye and pivot together so that
+    // a passing projectile never steers the player's orbit.
+    const halfView = Math.min(cam.distance, this.distance) *
+      Math.tan(cam.fov * Math.PI / 360) * Math.min(1, this.camera.aspect);
+    _reach.subVectors(this.focus, _desiredTarget).multiplyScalar(blend);
+    _desiredTarget.add(_reach.clampLength(0, .68 * halfView));
+    // Tall forms rise above a ground-level aim. Keep a little space above
+    // the crest, preserving the orbit angle and the player's zoom setting.
+    const allowance = !steady && Number.isFinite(verticalAllowance)
+      ? clamp(verticalAllowance, 0, 3.4) * clamp(cam.autoFrame / .35, 0, 1) : 0;
+    this.headroom = damp(this.headroom ?? 0, allowance, .002, dt);
+    // A dash leaves an origin and destination at floor level. Widen the
+    // view without lifting the pivot away from the near end of the trail.
+    const floor = !steady && Number.isFinite(floorAllowance)
+      ? clamp(floorAllowance, 0, .6) * clamp(cam.autoFrame / .35, 0, 1) : 0;
+    this.floorView = damp(this.floorView ?? 0, floor, .0001, dt);
+    _desiredTarget.y += .58 * this.headroom - .95 * this.floorView;
 
+    _dir.subVectors(this.camera.position, this.controls.target);
     this.controls.target.set(
       damp(this.controls.target.x, _desiredTarget.x, cam.damping, dt),
       damp(this.controls.target.y, _desiredTarget.y, cam.damping, dt),
       damp(this.controls.target.z, _desiredTarget.z, cam.damping, dt)
     );
 
+    // Fast dashes and recall can outrun damping. Limit floor lag even
+    // on the return leg, when there may no longer be an active focus.
+    _reach.subVectors(this.controls.target, this.anchor);
+    _reach.y = 0;
+    _reach.clampLength(0, halfView * .59);
+    this.controls.target.x = this.anchor.x + _reach.x;
+    this.controls.target.z = this.anchor.z + _reach.z;
+    this.camera.position.addVectors(this.controls.target, _dir);
     this.focusWeight = damp(this.focusWeight, 0, 0.08, dt);
 
     this.controls.update();
     this._recover();
 
     // Enforce the orbit distance (zoom and the editor slider both land here).
-    this.distance = damp(this.distance, cam.distance, cam.zoomDamping, dt);
+    this.distance = damp(this.distance, cam.distance * (1 + Math.max(.17 * this.headroom, this.floorView)), cam.zoomDamping, dt);
     _dir.copy(this.camera.position).sub(this.controls.target);
     const len = _dir.length() || 1;
     _dir.multiplyScalar(1 / len);
@@ -146,9 +179,22 @@ export class CameraRig {
     this._recover();
 
     // Camera shake is additive and applied after the controls have settled.
-    if (this.shakeOffset.lengthSq() > 0) {
-      this.camera.position.add(this.shakeOffset);
-      this.camera.rotateZ(this.shakeRoll);
+    if (!steady && (this.shakeOffset.lengthSq() > 0 || this.shakeRoll)) {
+      this.appliedShake.copy(this.shakeOffset).clampLength(0, halfView * .055);
+      this.camera.position.add(this.appliedShake);
+      this.appliedRoll = clamp(this.shakeRoll, -.018, .018);
+      this.camera.rotateZ(this.appliedRoll);
+    }
+  }
+
+  // Remove render-only displacement before picking or processing input.
+  clearImpulse() {
+    if (this.appliedShake.lengthSq() || this.appliedRoll) {
+      this.camera.position.sub(this.appliedShake);
+      if (this.appliedRoll) this.camera.rotateZ(-this.appliedRoll);
+      this.appliedShake.set(0, 0, 0);
+      this.appliedRoll = 0;
+      this.camera.updateMatrixWorld();
     }
   }
 

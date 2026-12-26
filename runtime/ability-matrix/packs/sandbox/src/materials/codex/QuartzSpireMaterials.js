@@ -247,10 +247,10 @@ export function createQuartzCrystalMaterial() {
     u.uColorCore.value.copy(getColor(c.colorCore));
     u.uColorSong.value.copy(getColor(c.colorSong));
     u.uColorEdge.value.copy(getColor(c.colorEdge));
-    u.uCoreGlow.value = c.coreGlow * g.glow;
+    u.uCoreGlow.value = c.coreGlow * 0.76 * g.glow;
     u.uCoreSharp.value = c.coreSharpness;
     u.uPhantoms.value = c.phantoms;
-    u.uPhantomGlow.value = c.phantomGlow * g.glow;
+    u.uPhantomGlow.value = c.phantomGlow * 0.68 * g.glow;
     u.uVeils.value = c.veils * g.noiseStrength;
     u.uVeilScale.value = c.veilScale * g.noiseFrequency;
     u.uRimGlow.value = c.rimGlow * g.fresnel * g.glow;
@@ -378,7 +378,7 @@ const FLOOR_FRAGMENT = /* glsl */ `
     float rag = snoise(vec3(p * 0.9, uSeed)) * 0.4;
     float grown = 1.0 - smoothstep(uReveal - 0.6, uReveal, r + rag);
     float inside = 1.0 - smoothstep(uRadius - 0.3, uRadius + 0.2, r + rag * 0.5);
-    float wave = exp(-pow((fract(r * 0.25 - uSongPhase) - 0.5) * 6.0, 2.0));
+    float wave = exp(-pow(abs((fract(r * 0.25 - uSongPhase) - 0.5) * 6.0), 2.0));
 
     float lit = grown * inside;
     float glow = (vein * 1.2 + bloom * 0.35 + frost * 0.5) * uVeinGlow * (0.45 + uPulse * (0.6 + 0.8 * wave));
@@ -449,7 +449,7 @@ export function createQuartzFloorMaterial() {
     u.uPulse.value = s.pulse;
     u.uSongPhase.value = s.songPhase;
     u.uVeinWidth.value = c.veinWidth;
-    u.uVeinGlow.value = c.veinGlow * g.glow;
+    u.uVeinGlow.value = c.veinGlow * 0.81 * g.glow;
     u.uFrost.value = c.frost * g.noiseStrength;
     u.uFrostScale.value = c.frostScale * g.noiseFrequency;
     u.uDark.value = c.floorDark;

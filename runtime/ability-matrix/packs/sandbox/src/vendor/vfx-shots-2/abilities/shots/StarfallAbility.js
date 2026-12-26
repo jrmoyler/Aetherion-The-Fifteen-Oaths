@@ -667,12 +667,14 @@ export class StarfallAbility extends ShotAbility {
         start[i3 + 2] = Math.sin(az) * r0;
 
         vel[i3 + 0] = Math.cos(az) * vOut;
-        vel[i3 + 1] = vUp;
+        // Lift the central plume clear of the crater after contact.
+        // The three outer splashes and the descending wake stay independent.
+        vel[i3 + 1] = vUp + 3.6;
         vel[i3 + 2] = Math.sin(az) * vOut;
 
         params[i4 + 0] = T_CENTER_IMPACT + 0.06 + layerU * 0.12 + rng.random() * 0.06;
         params[i4 + 1] = life;
-        params[i4 + 2] = sz0;
+        params[i4 + 2] = sz0 * (isCrown ? 0.94 : 0.75);
         params[i4 + 3] = rng.random();
 
         extra[i4 + 0] = szEnd;
@@ -1270,7 +1272,7 @@ export class StarfallAbility extends ShotAbility {
         this.burstMeshes[i].rotation.y = m.seed * 6.28 + u * 0.22;
 
         const bu = this.burstMats[i].uniforms;
-        bu.uIntensity.value = env * cfg.flashGlow * (m.isHero ? 1.04 : 0.96) * fade;
+        bu.uIntensity.value = env * cfg.flashGlow * (m.isHero ? 0.71 : 0.66) * fade;
         bu.uWarmMix.value = smoothstep(0.32, 0.85, u) * (m.isHero ? 0.55 : 0.35);
         bu.uColorCore.value.copy(getColor(cfg.colorPlasmaCore));
         bu.uColorEdge.value.copy(getColor(cfg.colorPlasmaMid));
@@ -1294,7 +1296,7 @@ export class StarfallAbility extends ShotAbility {
         const ru = this.blueRingMats[i].uniforms;
         ru.uShotTime.value = t;
         ru.uRadius.value = ringR;
-        ru.uIntensity.value = env * cfg.shockwaveGlow * 1.02 * fade;
+        ru.uIntensity.value = env * cfg.shockwaveGlow * 0.71 * fade;
         ru.uSeed.value = m.seed;
         ru.uColorCore.value.copy(getColor(cfg.colorPlasmaCore));
         ru.uColorMid.value.copy(getColor(cfg.colorPlasmaMid));
@@ -1316,7 +1318,7 @@ export class StarfallAbility extends ShotAbility {
         const mu = this.splashMats[i].uniforms;
         mu.uShotTime.value = t;
         mu.uProgress.value = Easing.outQuad(u);
-        mu.uIntensity.value = env * cfg.fireballGlow * 1.12 * fade;
+        mu.uIntensity.value = env * cfg.fireballGlow * 0.82 * fade;
         mu.uColorCore.value.copy(getColor(cfg.colorFireCore));
         mu.uColorMid.value.copy(getColor(cfg.colorFireMid));
         mu.uColorDeep.value.copy(getColor(cfg.colorFireDeep));
@@ -1336,7 +1338,7 @@ export class StarfallAbility extends ShotAbility {
       fu.uShotTime.value = t;
       fu.uLeadRadius.value = leadR;
       fu.uQuadHalfSize.value = 9.5;
-      fu.uIntensity.value = env * cfg.shockwaveGlow * 1.08 * fade;
+      fu.uIntensity.value = env * cfg.shockwaveGlow * 0.67 * fade;
       fu.uColorCore.value.copy(getColor(cfg.colorFireCore));
       fu.uColorMid.value.copy(getColor(cfg.colorFireMid));
       fu.uColorDeep.value.copy(getColor(cfg.colorFireDeep));
@@ -1621,7 +1623,7 @@ export class StarfallAbility extends ShotAbility {
       const fu = this.fireballMat.uniforms;
       fu.uShotTime.value = t;
       fu.uGlow.value = cfg.fireballGlow;
-      fu.uOpacity.value = fade * settings.global.opacity;
+      fu.uOpacity.value = 0.62 * fade * settings.global.opacity;
       fu.uSizeScale.value = settings.global.particleSize * cfg.meteorScale;
       fu.uColorCore.value.copy(getColor(cfg.colorFireCore));
       fu.uColorMid.value.copy(getColor(cfg.colorFireMid));
@@ -1638,8 +1640,8 @@ export class StarfallAbility extends ShotAbility {
       this.smokeMesh.visible = true;
       const smu = this.smokeMat.uniforms;
       smu.uShotTime.value = t;
-      smu.uOpacity.value = cfg.smokeOpacity * fade * settings.global.opacity;
-      smu.uDustOpacity.value = cfg.dustOpacity * (0.92 / 0.84) * fade * settings.global.opacity;
+      smu.uOpacity.value = cfg.smokeOpacity * 0.54 * fade * settings.global.opacity;
+      smu.uDustOpacity.value = cfg.dustOpacity * 0.46 * fade * settings.global.opacity;
       smu.uFireLight.value = fireLightEnv;
       smu.uSizeScale.value = settings.global.particleSize;
       smu.uColorDark.value.copy(getColor(cfg.colorSmokeDark));

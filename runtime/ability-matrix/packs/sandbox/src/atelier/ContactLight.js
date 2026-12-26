@@ -46,12 +46,12 @@ export class ContactLight {
     this.point.set(Infinity, 0, Infinity);
   }
   stamp(age, x, z, radius) {
-    if (age - this.last < (this.reduced ? 0.42 : 0.12)) return false;
+    if (age - this.last < (this.reduced ? 0.42 : 0.19)) return false;
     if (Math.hypot(this.point.x - x, this.point.z - z) < 0.6 && age - this.last < 0.65) return false;
     this.last = age;
     this.point.set(x, 0.08, z);
     this.ctx.decals?.spawn(this.mark, this.point, {
-      radius: Math.min(3, radius * this.footprint * this.contactScale), life: 0.95, intensity: (this.reduced ? 0.36 : 0.85) * this.contactScale,
+      radius: Math.min(1.8, radius * this.footprint * 0.72 * this.contactScale), life: 0.59, intensity: (this.reduced ? 0.28 : 0.47) * this.contactScale,
       width: 0.08, colorA: this.tint, colorB: this.accent
     });
     if (!this.reduced) this.air.burst(this.point, 9 * this.contactScale, { radius: Math.min(1.6, radius * 0.6), speed: 1.9, size: 0.13, life: 0.58 });
@@ -64,8 +64,8 @@ export class ContactLight {
     const power = Math.max(0, settings.global.explosionIntensity);
     if (!power) return;
     this.ctx.bursts?.spawn(this.burstMode, position, {
-      radius: 0.16, endRadius: Math.min(2.4, radius * 1.1 * this.contactScale), life: 0.42,
-      intensity: 0.75 * power * this.contactScale, opacity: 0.42, squash: 0.62,
+      radius: 0.16, endRadius: Math.min(1.15, radius * 0.72 * this.contactScale), life: 0.3,
+      intensity: 0.5 * power * this.contactScale, opacity: 0.26, squash: 0.43,
       colorA: this.tint, colorB: this.accent
     });
   }

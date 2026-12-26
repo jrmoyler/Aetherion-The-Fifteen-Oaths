@@ -461,7 +461,7 @@ export function createAstralNebulaMaterial() {
     u.uSteps.value = Math.round(c.nebulaSteps);
     u.uDensity.value = c.nebulaDensity * g.shaderIntensity;
     u.uAbsorb.value = c.nebulaAbsorb;
-    u.uEmissive.value = c.nebulaGlow * g.glow;
+    u.uEmissive.value = c.nebulaGlow * 0.75 * g.glow;
     u.uScale.value = c.nebulaScale * g.noiseFrequency;
     u.uDetail.value = c.nebulaDetail;
     u.uFilament.value = c.nebulaFilament;
@@ -478,7 +478,7 @@ export function createAstralNebulaMaterial() {
     u.uSpikes.value = Math.round(c.nebulaSpikes);
     u.uSpikeSharp.value = c.nebulaSpikeSharp;
     u.uSpikeReach.value = c.nebulaSpikeReach;
-    u.uSpikeGlow.value = c.nebulaSpikeGlow;
+    u.uSpikeGlow.value = c.nebulaSpikeGlow * 0.79;
     u.uHeatFalloff.value = c.nebulaHeatFalloff;
     u.uBeam.value = c.nebulaBeam;
     u.uOpacity.value = c.nebulaOpacity * g.opacity;

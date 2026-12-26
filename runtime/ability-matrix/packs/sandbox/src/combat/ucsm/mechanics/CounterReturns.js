@@ -12,12 +12,17 @@ const turn = Math.PI * 2;
 function backdraft(v, root, r, form) {
   const fire = returnSurface(v, 'fire');
   for (let i = 0; i < 9; i++) {
-    const angle = i * turn / 9, height = (i % 2 ? 1.5 : 2.1);
+    // Two banks curl away from the torso along the return axis. Keep the
+    // ninth tongue low as a pilot flame marking the original hit point.
+    const pilot = i === 8;
+    const side = i % 2 ? 1 : -1, rank = i >> 1;
+    const angle = pilot ? 0 : side * (0.85 + rank * 0.48);
+    const height = pilot ? 0.35 : [1.18, 1.86, 1.59, 1.27][rank];
     const tongue = v.mesh(fire.geo, fire.mat, root,
-      Math.sin(angle) * r * 0.32, height * 0.45, Math.cos(angle) * r * 0.32,
-      1.22, height * 0.87, 1.12);
+      Math.sin(angle) * r * 0.56, height * 0.43, Math.cos(angle) * r * 0.49,
+      pilot ? 0.46 : 0.78, height * 0.77, pilot ? 0.38 : 0.72);
     tongue.rotation.set(0, angle, 0, 'YXZ');
-    animatePiece(tongue, { rise: 0.62, pitch: 0.9, spread: 0.65 });
+    animatePiece(tongue, { rise: pilot ? 0.05 : 0.42, pitch: pilot ? 0.12 : 0.76, spread: pilot ? 0 : 0.48 });
     const ember = v.mesh(form('fang'), 'fire', tongue, 0.04, -0.02, -0.21, 0.31, 0.58, 0.3);
     ember.rotation.z = 0.34;
   }
@@ -104,10 +109,10 @@ function facet(v, root, r) {
     const angle = i * turn / 7 + .19;
     const reach = r * (.40 + .09 * (i % 3));
     const spur = v.mesh(stone.geo, stone.mat, root, reach * Math.sin(angle),
-      .8 + .16 * (i % 3), reach * Math.cos(angle), .37, .76 + .12 * (i % 2), .32);
+      .8 + .16 * (i % 3), reach * Math.cos(angle), .53, 1.10 + .19 * (i % 2), .49);
     spur.name = 'facet-impact-splinter';
     spur.rotation.set(1.12 + .14 * (i % 3), angle, 0, 'YXZ');
-    animatePiece(spur, { rise: .12 + .13 * (i % 2), pitch: .29, spread: 2.4 });
+    animatePiece(spur, { rise: .12 + .13 * (i % 2), pitch: .44, spread: 1.84 });
     const sliver = v.mesh('shard', 'terrainIce', spur, .19, -.21, .14, .11, .6, .11);
     sliver.rotation.z = -.18;
   }

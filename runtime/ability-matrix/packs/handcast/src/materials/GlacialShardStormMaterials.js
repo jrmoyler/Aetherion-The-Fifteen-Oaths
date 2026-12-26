@@ -938,7 +938,7 @@ const VAPOR_FRAGMENT = /* glsl */ `
     vec3 col = mix(uColorShade, uColorLit, lit);
     col = mix(col, uColorLit, vSheath * 0.35);
     vec3 glow = uColorGlow * pow(density, 2.0) * (uInnerGlow * (1.0 - vLife) + uSheathGlow * vSheath) * uShaderIntensity;
-    glow *= env * uFade * depthFade;
+    glow *= 0.44 * env * uFade * depthFade;
 
     gl_FragColor = vec4((col * alpha + glow) * uGlobalGlow, alpha);
   }
@@ -1490,8 +1490,8 @@ const LATTICE_FRAGMENT = /* glsl */ `
     vec2 screenUV = gl_FragCoord.xy / uResolution;
     float depthFade = softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
 
-    float alpha = fill * uFill * env * uFade * depthFade;
-    vec3 glow = uColorEdge * line * uEdgeGlow * tw * mix(1.0, 1.4, vBig) * uShaderIntensity * env * uFade * depthFade;
+    float alpha = fill * 0.48 * uFill * env * uFade * depthFade;
+    vec3 glow = uColorEdge * line * uEdgeGlow * tw * mix(0.54, 0.32, vBig) * uShaderIntensity * env * uFade * depthFade;
     if (alpha < 0.003 && max(glow.r, max(glow.g, glow.b)) < 0.003) discard;
 
     gl_FragColor = vec4((uColorBody * alpha + glow) * uGlobalGlow, alpha);
@@ -2070,7 +2070,7 @@ const GLINT_FRAGMENT = /* glsl */ `
     if (alpha < 0.004) discard;
 
     color *= uGlobalGlow;
-    color /= 1.0 + color * 0.15;
+    color /= 1.0 + color * 0.65;
     gl_FragColor = vec4(color, alpha);
   }
 `;

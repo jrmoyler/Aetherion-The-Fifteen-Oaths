@@ -1,5 +1,5 @@
 import { ReactionEngine } from './engine.js';
-import { REACTION_GRAPH } from './graph.js';
+import { REACTION_GRAPH, productDefinition } from './graph.js';
 import { ELEMENT_OF_STATUS } from '../combat/ucsm/ontology.js';
 import { sampleWorld } from './contracts.js';
 
@@ -7,6 +7,7 @@ const unit = n => Math.max(0, Math.min(1,n));
 const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 const channels = {temperature:'temperature',moisture:'moisture',conductivity:'charge',contamination:'contamination',saturation:'saturation',stability:'integrity'};
 const productDefinitions = new Map(REACTION_GRAPH.definitions.flatMap(d=>d.products.map(p=>[p.id,d])));
+const definitionOf = id => productDefinitions.get(id) ?? productDefinition(id);
 const contactEvents = new Set(['hit','status','spawn','terrain-impact']);
 
 /** Single writer between committed manager ticks, Genesis and the reaction graph. */
@@ -128,7 +129,7 @@ export class CombatWorldBridge {
       for (const p of this.engine.products(regionId)) {
         if (p.regionId!==regionId) continue;
         resident.set(p.element,{element:p.element,productId:p.id,productKey:p.productKey,intensity:p.intensity,quantity:p.quantity});
-        const env=productDefinitions.get(p.id)?.environment;
+        const env=definitionOf(p.id)?.environment;
         if (env&&!channels[env.parameter]) parameters[env.parameter]=unit((parameters[env.parameter]??0)+env.delta*p.intensity);
       }
 
@@ -169,6 +170,7 @@ export class CombatWorldBridge {
     if (!this.enabled) return;
     this.flushArrivals();
     const records=this.engine.step();
+    this.manager.foundry?.observeReactions(records);
     for (const record of records) {
       const {definition,consequence}=record.resolution;
       if (!consequence?.activated) continue;
@@ -197,10 +199,10 @@ export class CombatWorldBridge {
           targetIds:[targetId],parentReactionId:record.rootId
         },reaction);
       }
-      this.presentation?.accept({key:record.regionId,id:definition.id,form:definition.presentation.form,role:definition.role,element:definition.element,
+      this.presentation?.accept({key:record.regionId,eventId:record.eventId,parentId:record.parentId,id:definition.id,form:definition.presentation.form,role:definition.role,element:definition.element,
         x:position[0],y:position[1],z:position[2],intensity:p,tick:this.engine.tick,durationTicks:definition.durationTicks});
     }
-    this.presentation?.advance(this.engine.tick);
+    this.presentation?.advance(this.engine.tick, this.manager.entities);
     this.genesisBridge.advance();
   }
 

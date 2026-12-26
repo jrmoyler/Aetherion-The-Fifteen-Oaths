@@ -1,4 +1,8 @@
+import { secondPolish } from './core/secondPolish.js';
+import { settings } from './config/settings.js';
 import { labDock } from './ui/labDock.js';
+import { installArenaBook } from './ui/arenaBook.js';
+import { installEteru } from './eteru/registry.js';
 import { App } from './core/App.js';
 import { CombatWorldBridge } from './catalyst/CombatWorldBridge.js';
 import { ReactionPresentation } from './catalyst/presentation.js';
@@ -52,12 +56,15 @@ async function boot() {
     if (hasLiveExpansion()) {
       const { installProductionExpansion } = await import('./abilities/expansion-2026/ProductionRegistration.js');
       installProductionExpansion(app);
+      secondPolish(settings);
     }
     if (new URLSearchParams(location.search).get('expansionDev') === '1') {
       const { installExpansionHarness } = await import('./dev/ExpansionHarness.js');
       installExpansionHarness(app);
     }
+    installEteru(app);
     installMatrixBridge(app, 'sandbox');
+
     window.matrix.combat = app.combat.api();
     // The Arch-Wizard duel and the Targets panel (combat/duel).
     const [{ Duel }, { DuelPanel }, { installDuelBridge }] = await Promise.all([
@@ -96,7 +103,10 @@ async function boot() {
       }
     });
     const genesisRecorder = new ReplayRecorder(genesisEngine);
-    const genesisOverlay = new WorldStateOverlay(genesisEngine, { device: navigator });
+    const genesisOverlay = new WorldStateOverlay(genesisEngine, {
+      device: navigator,
+      textureSize: app.renderer.budget.lean && app.renderer.budget.software ? 48 : null
+    });
     app.ground.attachWorldState(genesisOverlay);
     const genesisPanel = new WorldStateDebugPanel({
       app,
@@ -144,6 +154,11 @@ async function boot() {
     app.metamorphosis = installLiveMetamorphosis(app, { registry: mutationRegistry });
     app.mutationLab = installMetamorphosisLab(app, { registry: mutationRegistry, live: app.metamorphosis });
     const metaParams = new URLSearchParams(location.search);
+    if (metaParams.get('foundryLive') !== '1' && metaParams.get("foundryTraining") === "1") {
+      const { installTraining } = await import("./foundry/training.js");
+      app.foundryTraining = installTraining(app);
+    }
+    const embedded = window.parent !== window;
     const foundry = document.createElement('button');
     foundry.className = 'catalyst-launch';
     foundry.type = 'button';
@@ -170,10 +185,40 @@ async function boot() {
     labDock().append(foundry);
     if (metaParams.get('foundry') === '1') foundry.click();
     if (metaParams.get('metamorphosis') === '1') app.metamorphosis.enable((metaParams.get('mutations') ?? '').split(',').filter(Boolean));
-    if (metaParams.get('sovereignty') === '1') {
-      app.territory = (await import('./sovereignty/arena.js')).installArena(app);
-      window.matrix.territory = app.territory;
+    app.territory = (await import('./sovereignty/arena.js')).installArena(app);
+    window.matrix.territory = app.territory;
+    if (!app.foundryTraining) {
+      const launcher = document.createElement('button');
+      launcher.className = 'catalyst-launch';
+      launcher.type = 'button';
+      launcher.textContent = 'Live casts';
+      launcher.setAttribute('aria-expanded', 'false');
+      let loading;
+      app.openFoundry = async uid => {
+        launcher.disabled = true;
+        try {
+          loading ??= import('./foundry/liveBar.js').then(({ installLiveBar }) => installLiveBar(app, launcher));
+          app.foundryLive = await loading;
+          if (uid) app.foundryLive.show(uid);
+        } catch (error) {
+          loading = null;
+          app.hud.showToast('Unable to load live casts');
+          console.error(error);
+        } finally {
+          launcher.disabled = false;
+        }
+      };
+      launcher.onclick = () => app.foundryLive ? app.foundryLive.toggle() : app.openFoundry();
+      // Labs are for making things. Inside the Matrix page, casting existing
+      // Foundry spells starts from the one spellbook, so only a standalone
+      // arena keeps this picker in the Labs row.
+      if (!embedded) labDock().append(launcher);
+      if (metaParams.get('foundryLive') === '1') await launcher.onclick();
     }
+    // One spellbook: inside the Matrix page the page's own book lists every
+    // lab entry and saved creation, so the arena does not add a second one.
+    if (embedded) (await import('./ui/labBridge.js')).installLabBridge(app);
+    else installArenaBook(app, window.matrix);
     window.matrix.metamorphosis = {
       enable: ids => app.metamorphosis.enable(ids),
       disable: () => app.metamorphosis.disable(),

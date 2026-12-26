@@ -1,0 +1,100 @@
+.arena-book {
+  box-sizing: border-box;
+  width: min(95vw, 760px);
+  height: min(90dvh, 790px);
+  background: #0b1323;
+  border: 1px solid #736149;
+  border-radius: 14px;
+  box-shadow: 0 24px 72px #0009, inset 0 0 0 4px #080f1c;
+  color: #f5f5f5;
+  padding: clamp(12px, 3vw, 22px);
+  font: 500 15px/1.3 var(--ui-font, system-ui);
+  color-scheme: dark;
+}
+.arena-book [hidden] { display: none !important; }
+.arena-book[open] { display: flex; flex-direction: column; gap: 9px; }
+.arena-book::backdrop { background: #050a18ad; }
+.arena-book :where(header, section, footer, li, .actions) { display: flex; align-items: center; gap: 8px; }
+.arena-book strong { color: #f3d799; font: 500 26px/1 Georgia, serif; }
+.arena-book header button { margin-left: auto; }
+.arena-book :is(button, input, select) {
+  box-sizing: border-box;
+  min-height: 44px;
+  background: #121f34;
+  border: 1px solid #3c516b;
+  color: inherit;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+}
+.arena-book :is(button, summary, select) { cursor: pointer; }
+.arena-book :is(button, select):disabled { opacity: .55; cursor: default; }
+.arena-book :focus-visible { outline: 2px solid #ffd382; outline-offset: -2px; }
+.arena-book button:hover:enabled { border-color: #5bdac7; }
+.arena-book button:is([aria-pressed=true], [aria-expanded=true]) { color: #ffdc8d; border-color: #af8d51; }
+.arena-book input { flex: 1; min-width: 0; background: #070e1b; font-size: 16px; }
+.arena-book select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.arena-book footer select { text-align: center; }
+.arena-book ul { flex: 1; min-height: 72px; padding: 0; margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #536781 transparent; }
+.arena-book li { padding: 9px 0; border-top: 1px solid #27344a; }
+.arena-book .bookmark { min-width: 44px; padding: 0; background: transparent; border-color: transparent; color: #a7bacf; font-size: 23px; }
+.arena-book .bookmark[aria-pressed=true] { border-color: transparent; }
+.arena-book .art {
+  flex: none; width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; background: #060c1a; color: color-mix(in srgb,var(--tone) 65%,white);
+  box-shadow: inset 0 0 0 1px var(--tone), inset 0 0 14px #02041077;
+  font: 500 21px Georgia, serif; text-transform: capitalize;
+}
+.arena-book details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.arena-book summary { min-height: 44px; padding: 4px; font-weight: 600; }
+.arena-book summary::marker { color: #9caec8; font-size: 11px; }
+.arena-book summary:hover { color: #ffe2a7; }
+.arena-book :is(small, output, p) { display: block; color: #b3c5dc; font: 500 13px/1.4 var(--ui-font, system-ui); }
+.arena-book small { margin-top: 4px; color: color-mix(in srgb,var(--tone) 55%,white); }
+.arena-book p { margin: 6px 4px; }
+.arena-book .actions button { min-width: 62px; }
+.arena-book .actions .quick-cast { color: #78f4db; background: #0e2d36; border-color: #295f61; }
+@media (max-width: 550px), (max-height: 460px) {
+  .arena-book { height: 96dvh; max-height: 96dvh; max-width: 97vw; }
+  .arena-book[open] { gap: 6px; }
+  .arena-book .starred { min-width: 44px; font-size: 18px; }
+  .arena-book .starred span { display: none; }
+  .arena-book strong { font-size: 22px; }
+  .arena-book li { display: grid; gap: 4px 8px; grid-template-columns: 48px 1fr 44px; }
+  .arena-book .bookmark { grid-column: 3; grid-row: 1; }
+  .arena-book details { grid-column: 2; grid-row: 1; }
+  .arena-book .art { grid-column: 1; grid-row: 1; }
+  .arena-book .art { width: 48px; height: 48px; }
+  .arena-book .actions { grid-column: 2 / -1; }
+  .arena-book .actions button { flex: 1; }
+}
+@media (max-height: 430px) {
+  .arena-book[open] { display: block; overflow-y: auto; }
+  .arena-book section { margin: 6px 0; }
+  .arena-book ul { overflow-y: visible; }
+}
+
+@media (max-width: 350px) {
+  .arena-book header output { font-size: 11px; }
+  .arena-book header strong { font-size: 19px; }
+  .arena-book footer button { padding-inline: 6px; }
+  .arena-book input { padding-inline: 6px; }
+}
+/* Standalone has two more launchers than the embedded arena. Leave the
+   mechanic stack and editor accessible while the player is casting. */
+@media (min-width: 901px) and (max-width: 1899px) {
+  body .hud-labs:has(.spellbook-launch) {
+    left: auto; right: 358px; transform: none; align-items: flex-end;
+  }
+  .hud-labs:has(.spellbook-launch) .hud-labs__toggle { display: block; }
+  .hud-labs:has(.spellbook-launch) .hud-labs__menu {
+    display: none; flex-direction: column; margin-top: 6px; padding: 6px;
+    background: #101923f2; border: 1px solid #435268; border-radius: 8px;
+    max-height: calc(100dvh - 78px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .hud-labs.is-open:has(.spellbook-launch) .hud-labs__menu { display: flex; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  body .hud-labs:has(.spellbook-launch) { left: 218px; right: auto; align-items: flex-start; }
+}

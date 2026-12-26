@@ -507,7 +507,7 @@ export const ROYAL_REGALIA = {
     0.26,
     'ARC',
     'rel.y*7.-rel.x*6.-crestTime*2.',
-    [0.54, 0.91, 2.65, 1.19, 0.68],
+    [0.76, 0.91, 2.34, 1.19, 0.55],
     'stanceBolt',
     [
       [

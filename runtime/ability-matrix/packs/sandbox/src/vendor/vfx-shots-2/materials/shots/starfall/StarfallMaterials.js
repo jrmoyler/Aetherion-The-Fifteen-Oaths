@@ -834,7 +834,7 @@ export function createMoltenSplashCrownMaterial() {
       u.uColorCore,
       clamp(smoothstep(0.42, 0.95, shape.mul(float(1.0).sub(along.mul(0.45)))), 0.0, 1.0)
     );
-    const col = capByMode(col1.mul(alpha).mul(1.25), vec3(1.52, 0.96, 0.34), u.uCustomMode);
+    const col = capByMode(col1.mul(alpha).mul(0.94), vec3(1.28, 0.76, 0.28), u.uCustomMode);
     return vec4(col, alpha);
   });
 

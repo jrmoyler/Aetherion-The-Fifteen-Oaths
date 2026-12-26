@@ -113,5 +113,7 @@ export function createSignature() {
       return clamp(sinceImpact(cast) * 5);
     }
   });
-  return assembly(assembly(assembly(censer, smoke), incense), createHolyRadiance({ pillars: 5, haloSize: 0.42 }));
+  return assembly(assembly(assembly(censer, smoke), incense), createHolyRadiance({
+    pillars: 5, haloSize: 0.42, pattern: 'incense', glyph: 0.32, motes: 32, moteScale: 0.54, strength: 0.56
+  }));
 }

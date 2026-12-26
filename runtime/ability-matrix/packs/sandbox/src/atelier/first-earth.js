@@ -42,7 +42,7 @@ export const earthSpells=[
   earth('taluszipper','Talus Zipper','Two rows of interlocking shale teeth close behind a traveling wedge.','line',20,1.32,2.55,(a,t,r,hit)=>{
     const u=ease(ramp(t,.07,.84));
     const count=9, spacing=r/count, seamHalf=Math.min(.49,.38*spacing);
-    const depth=Math.max(.16,Math.min(1,spacing/1.40));
+    const depth=Math.max(.16,Math.min(1,spacing/1.77));
     for(let i=0;i<count;i++){
       const z=(i+.65)*r/count,s=i%2?1:-1,p=ease(ramp(u,(i-.65)/count,(i+.8)/count));
       const middle=1.20*sin((i+.65)*.59-.7),x=middle+s*(2.35-1.32*p),angle=s*(.61-.32*p)*depth;
@@ -50,18 +50,18 @@ export const earthSpells=[
       if(p>.06){
         const toothX=middle+s*.38,mz=z+seamHalf;
         a.link(0,middle,.13,z-seamHalf,toothX,.13,mz,.27*p);
-        a.link(5,middle,.19,z-seamHalf,toothX,.19,mz,.072*p);
+        a.link(5,middle,.37,z-seamHalf,toothX,.37,mz,.11*p);
         a.link(0,toothX,.13,mz,next,.13,z+spacing-seamHalf,.24*p);
       }
       // Bury unloaded teeth until the front reaches them. After seating,
       // the ridges settle flush, leaving one exposed cutting edge at short aim.
       const arrival=ease(ramp(u,(i-2.4)/count,(i-.24)/count));
       const crest=arch(p),lift=.06+.20*arrival+.58*crest-.16*p;
-      const height=.22+.48*arrival+.30*crest-.26*p;
-      a.mark('splitShale',s>0?0:1,x,lift,z,1.33,height,1.00*depth,0,angle,s*(.11+.32*crest));
-      a.mark('splitShale',s>0?3:2,x-.05*s,lift+.15*height,z-.05*depth,.92,.10,.67*depth,0,angle,s*.20);
-      a.mark('splitShale',s>0?4:3,x-s*.66,lift+.04,z+.26*depth,.62,.46*height,.53*depth,0,angle+s*.10*depth,s*.22);
-      if(p>.06&&p<.95)a.fields.flame(x-s*.5,z,.04,1.9*depth+.8,.35+1.1*arch(p),i*.9,i);
+      const height=.16+.39*arrival+.25*crest-.30*p;
+      a.mark('splitShale',s>0?0:1,x,lift,z,.91,height,.78*depth,0,angle,s*(.11+.32*crest));
+      a.mark('splitShale',s>0?3:2,x-.05*s,lift+.15*height,z-.05*depth,.77,.08,.57*depth,0,angle,s*.20);
+      a.mark('splitShale',s>0?4:3,x-s*.55,lift+.04,z+.26*depth,.44,.39*height,.42*depth,0,angle+s*.10*depth,s*.22);
+      if(p>.06&&p<.95)a.fields.flame(x-s*.5,z,.04,1.5*depth+.6,.23+.75*arch(p),i*.9,i);
       if(p>.32&&p<.97)hit(i,x,z,1.14);
     }
     const carrier=1.20*sin(u*count*.59-.7);
@@ -95,9 +95,9 @@ export const earthSpells=[
       dust(a,cx,zz,jolt,4.4,3.2,i*1.7);dust(a,cx+.7,zz-.5,tumble,3.4,2.2,i+.4);
       if(jolt>.02&&jolt<.95)a.fields.flame(cx,zz,.04,1.9+.1*i,1.25*arch(jolt),i*1.7,i+.4);
       if(p>.9 && jolt<.94)hit(i,cx,zz,i===5?1.48:.92);
-      x+=sin(angle)*.72;y+=cos(angle)*.53*built;
+      x+=sin(angle)*.72;y+=cos(angle)*.36*built;
     }
-  },1.75)),
+  },1.3)),
   earth('mortarwheel','Quern and Runner','A millstone traps the centre. Its runner grinds a growing spiral into the surrounding ground.','zone',18,3.6,2.55,chunky((a,t,r,hit)=>{
     const p=ease(ramp(t,.18,.83)),h=p*tau*1.72,d=1.58+1.18*p,x=cos(h)*d,z=sin(h)*d;
     a.mark('rod',0,0,.18,0,2.12,.33,2.12);a.mark('quern',3,0,.52,0,1.96,.51,1.96);
@@ -140,8 +140,10 @@ export const earthSpells=[
       a.mark('bedBlock',0,0,height-.34,z,5.9,.62,.95,0,0,0);a.mark('splitShale',3,0,height-.62,z,5.5,.4,1.15,0,0,0);
       for(let j=0;j<4;j++){
         const k=j*.58,phase=ease(ramp(t,.17+i*.16+j*.014,.41+i*.16+j*.014)),x=s*(2.32-k-(4.64-2*k)*phase);
-        a.mark(j%2?'bedBlock':'splitShale',j===3?4:j===0?3:1,x,height+.1,z,.98+.12*(j%2),.78,.92,j*.4,j*1.3+i,.16*(j-1.5));
-        boulder(a,j%3,x,height+.1,z,1.3+.12*(j%2),i*5+j,j);
+        // The .58 m pitch needs daylight between counters, even after
+        // chunky() magnifies their profile. Inlay marks the leading face.
+        a.mark('bedBlock',j===3?4:j===0?3:1,x,height+.35,z,.31,.57,.65,0,0,0);
+        a.mark('splitShale',j===3?1:5,x,height+.78,z,.24,.09,.62,0,0,0);
         dust(a,x+s*.5,z,p*(1-p)*4,3.4,2.4,i+j);
         if(p>.06&&p<.95)hit(i,x,z,.74);
       }
@@ -172,5 +174,5 @@ export const earthSpells=[
         }
       }
     }
-  },1.5)),
+  },1.15)),
 ];

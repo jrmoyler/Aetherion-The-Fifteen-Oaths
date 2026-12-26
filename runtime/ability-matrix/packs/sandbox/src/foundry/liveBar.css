@@ -1,0 +1,36 @@
+#foundry-live {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: max(16%, env(safe-area-inset-bottom));
+  width: min(330px, calc(100vw - 20px));
+  max-height: 54dvh;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 1100;
+  border: 1px solid #496171;
+  border-radius: 10px;
+  background: #080f20f7;
+  color: #c6d7e7;
+  font: 13px/1.55 var(--ui-font, system-ui, sans-serif);
+  padding: 10px;
+}
+#foundry-live button, #foundry-live select, #foundry-live summary {
+  font: inherit;
+  cursor: pointer;
+  min-height: 36px;
+  padding: 5px 10px;
+  background: #152239;
+  border: 1px solid #405673;
+  border-radius: 5px;
+  color: #eff8ff;
+  margin: 3px 4px 3px 0;
+  box-sizing: border-box;
+}
+#foundry-live select { width: 100%; font-size: 16px; }
+#foundry-live div button:first-child { color: #03142a; background: #52dfca; min-width: 78px; font-weight: bold; }
+#foundry-live summary { background: transparent; border: 0; color: #dfbc73; }
+#foundry-live :focus-visible { outline: 2px solid #84edff; }
+@media (pointer: coarse) {
+  #foundry-live button, #foundry-live select, #foundry-live summary { min-height: 44px; }
+}

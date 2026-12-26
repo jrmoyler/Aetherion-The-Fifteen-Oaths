@@ -570,8 +570,8 @@ export class ThunderAbility extends Ability {
     this.ctx.decals.spawn(DecalType.SHOCKWAVE, _target, {
       radius: c.shockRadius * g.explosionIntensity,
       life: 0.6,
-      width: 0.05,
-      intensity: 1.0,
+      width: 0.034,
+      intensity: 0.55,
       colorA: getColor(c.colorShockA),
       colorB: getColor(c.colorShockB)
     });
@@ -579,7 +579,7 @@ export class ThunderAbility extends Ability {
     /* a wide burn where it grounded out */
     this.ctx.decals.spawn(DecalType.ARC, _target, {
       radius: c.arcRadius * 2.4,
-      life: c.arcLife * 1.6,
+      life: c.arcLife * 1.15,
       width: c.arcBranches,
       intensity: c.arcIntensity,
       colorA: getColor(c.colorEmber),

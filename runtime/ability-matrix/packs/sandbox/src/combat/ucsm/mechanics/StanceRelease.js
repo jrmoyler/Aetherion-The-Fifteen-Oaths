@@ -216,11 +216,11 @@ export function addStanceInsignia(view, group, element) {
     storm: [0.59, 0.95, 1.18, 0.46, 0.43],
     water: [0.46, 1.02, 1.32, 0.63, 0.67],
     earth: [0.43, 0.90, 1.55, 0.59, 0.61],
-    crystal: [.45,1.02,2.6,1.24,.28],
+    crystal: [.61,1.02,2.35,1.24,.28],
     wind: [.56,1.33,2.9,1.05,.87],
     sound: [.49,1.18,2.22,.96,.24],
     nature: [.42,1.2,2.72,1.05,.52],
-    poison: [.53,1.12,2.9,.94,.73],
+    poison: [.72,1.18,2.55,.98,.66],
     light: [.43,.74,2.52,1.13,.51],
     holy: [.46,1.25,3.04,1.19,.7]
   };
@@ -291,7 +291,9 @@ export function poseStanceRelease(mesh, age, reducedMotion) {
       break;
     case 'void':
       mesh.rotation.z = side * (.52 * rise - .22 * follow);
-      mesh.scale.x *= 1 - .29 * follow;
+      mesh.scale.x *= .85 - .19 * follow;
+      mesh.scale.z *= .74;
+      mesh.rotation.y += .36;
       break;
     case 'blood': {
       const pulse = reducedMotion ? 0 : Math.sin(Math.PI * Math.min(1, follow * 2.4)) +
@@ -314,7 +316,7 @@ export function poseStanceRelease(mesh, age, reducedMotion) {
     }
     case 'motion':
       mesh.rotation.y += .75 * rise + .24 * follow;
-      mesh.scale.x *= .74 + .26 * follow;
+      mesh.scale.x *= 1.08 + .10 * follow;
       mesh.rotation.z = -.39 * recoil;
       break;
     case 'tech':

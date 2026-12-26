@@ -600,7 +600,7 @@ const SERPENT_FRAGMENT = /* glsl */ `
     } else {
       // The floor pool: soft, breathing with the flame above it.
       float bell = 1.0 - across * across;
-      d = bell * bell * (0.35 + 0.65 * n) * smoothstep(0.0, 0.3, s) * uFloorGlow;
+      d = bell * bell * (0.35 + 0.65 * n) * smoothstep(0.0, 0.3, s) * uFloorGlow * 0.62;
       heat = 0.25 + 0.35 * bell * s + (n - 0.5) * 0.2;
     }
 
@@ -741,7 +741,7 @@ const SKIRT_FRAGMENT = /* glsl */ `
     // or the cylinder's silhouette draws as a hard vertical line.
     vec3 V = normalize(cameraPosition - vWorld);
     float facing = abs(dot(normalize(vNormal), V));
-    d *= mix(0.45, 1.0, facing);
+    d *= mix(0.28, 0.81, facing);
     if (d < 0.003) discard;
 
     float heat = ((1.0 - y) * 0.6 + (n - 0.5) * 0.6 + 0.18) * uHeat;

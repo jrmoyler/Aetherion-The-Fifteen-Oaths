@@ -1585,9 +1585,12 @@ export class Editor {
     colors.addColor(c, 'colorMid').name('the gate itself');
     colors.addColor(c, 'colorDeep').name('between the bands');
     colors.addColor(c, 'colorRim').name('contour & halo');
-    colors.addColor(c, 'colorRock').name('stone body');
-    colors.addColor(c, 'colorRockDark').name('stone shadow');
+    colors.addColor(c, 'colorRock').name('bark body');
+    colors.addColor(c, 'colorRockDark').name('bark shadow');
     colors.addColor(c, 'colorMoss').name('moss');
+    colors.addColor(c, 'colorLeaf').name('leaf');
+    colors.addColor(c, 'colorLeafLight').name('leaf (sunlit)');
+    R(colors, c, 'leafSize', 0.1, 1.5, 0.01, 'leaf size');
 
     const fx = folder.addFolder('Motes, mist & dust');
     R(fx, c, 'moteRate', 0, 160, 1, 'motes / second');

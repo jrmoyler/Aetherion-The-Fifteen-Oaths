@@ -115,5 +115,7 @@ export function createSignature() {
       return clamp(t * 5) * Math.exp(-0.65 * t);
     }
   });
-  return assembly(assembly(assembly(pipe, reed), breath), createHolyRadiance({ pillars: 7, haloSize: 0.55 }));
+  return assembly(assembly(assembly(pipe, reed), breath), createHolyRadiance({
+    pillars: 7, haloSize: 0.55, pattern: 'hymn', glyph: 0.36, motes: 28, moteScale: 0.49, strength: 0.48
+  }));
 }

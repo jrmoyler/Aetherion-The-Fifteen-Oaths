@@ -257,8 +257,27 @@ function carry(result, fallback) {
   return { ...fallback, element: result.legacy?.emits ?? fallback.element };
 }
 
-export const REACTION_GRAPH = createReactionGraph();
-export const evaluateReaction = REACTION_GRAPH.evaluateReaction;
+// The live graph. Shipped definitions are fixed; spellbook creations (see
+// quality.js) join it at runtime through registerReaction. `evaluateReaction`
+// stays one stable function so engines built earlier see new reactions too.
+const SHIPPED = [...SIGNATURE_REACTIONS, ...SHARED_EDGES];
+const CREATION = /^catalyst:my-[a-z0-9-]+$/;
+const extra = new Map();
+export let REACTION_GRAPH = createReactionGraph();
+export function evaluateReaction(inputs, context) { return REACTION_GRAPH.evaluateReaction(inputs, context); }
+export function isCreationId(id) { return CREATION.test(id); }
+/** Add (or replace) one saved creation in the live graph. Shipped ids are refused. */
+export function registerReaction(def) {
+  if (!CREATION.test(def?.id ?? '')) throw new TypeError('Not a spellbook reaction');
+  const next = new Map(extra).set(def.id, def);
+  REACTION_GRAPH = createReactionGraph([...SHIPPED, ...next.values()]);
+  extra.set(def.id, def);
+  return REACTION_GRAPH.lookup(def.id);
+}
+/** The definition that made a product, shipped or created. */
+export function productDefinition(productId) {
+  return REACTION_GRAPH.definitions.find(d => d.products.some(p => p.id === productId)) ?? null;
+}
 
 // This sparse inventory also tells a host which channels can affect a signature.
 export const ELEMENT_PARAMETERS = freezeTree(Object.fromEntries(ELEMENT_IDS.map(element => {

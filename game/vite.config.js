@@ -30,7 +30,8 @@ export default defineConfig({
           'assets/ability-source/linear-extended/models/snake.glb',
         ],
         // Wildlife is not needed to start playing: its code and its models are cached when first used, not at install.
-        globIgnores: ['**/wildlife-*.js', 'animals/**'],
+        // Likewise the Spellbook's effect packs, table and pictures: cached when a cast or a page first needs them.
+        globIgnores: ['**/wildlife-*.js', 'animals/**', 'assets/pack-*.js', 'assets/renderer-*.js', 'assets/eteru-*.js', 'assets/text.generated-*.js', 'spellbook-art/**'],
         cleanupOutdatedCaches: true,
         skipWaiting: false,
         clientsClaim: true,
@@ -43,6 +44,8 @@ export default defineConfig({
               expiration: { maxEntries: 160, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true } } },
           { urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/wildlife-[^/]+\.js$/.test(url.pathname),
             handler: 'CacheFirst', options: { cacheName: 'aetherion-wildlife-code-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 4, purgeOnQuotaError: true } } },
+          { urlPattern: ({ url, sameOrigin }) => sameOrigin && (/\/assets\/(pack|renderer|eteru|text\.generated)-[^/]+\.js$/.test(url.pathname) || /\/spellbook-art\/[^/]+\.webp$/.test(url.pathname)),
+            handler: 'CacheFirst', options: { cacheName: 'aetherion-spellbook-v1', cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 80, purgeOnQuotaError: true } } },
           // 53 packs, two files each. A realm needs about a dozen of the small ones; the cap leaves room for all 106.
           { urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/animals\/[^/]+\.glb$/.test(url.pathname),
             handler: 'CacheFirst', options: { cacheName: 'aetherion-animals-v1', cacheableResponse: { statuses: [200] },

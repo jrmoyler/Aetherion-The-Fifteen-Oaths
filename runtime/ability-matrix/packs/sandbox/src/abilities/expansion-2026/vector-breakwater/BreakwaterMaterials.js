@@ -493,7 +493,10 @@ const CORRIDOR_FRAGMENT = /* glsl */ `
     // Aftershocks: chevron pressure fronts (the brace's shape) keep rolling
     // down the lane after the fronts have gone, so the linger moves.
     float roll = along - abs(x) * 0.55 - uTime * uAfterSpeed + snoise(vec3(x * 0.5, along * 0.2, uTime * 0.3)) * 0.35;
-    float after = pow(max(0.0, cos(roll * 1.3)), 10.0) * uAfter;
+    // A second compression ridge follows each crest inside the travelled lane.
+    float crest = max(0.0, cos(roll * 1.3));
+    float echo = max(0.0, cos(roll * 1.3 + 0.82));
+    float after = (pow(crest, 10.0) + 0.56 * pow(echo, 26.0)) * uAfter;
 
     float hot = fresh(along, uFronts.x) + fresh(along, uFronts.y) + fresh(along, uFronts.z);
     float ember = mix(1.0, 0.55, uCool) * (0.7 + 0.3 * snoise01(vec3(x * 3.0, along * 3.0, uTime * 2.0)));
@@ -506,7 +509,7 @@ const CORRIDOR_FRAGMENT = /* glsl */ `
     // white-hot only right behind a front.
     float lift = clamp(seams * ember * 0.55 + after * 0.55 + hot * 0.6, 0.0, 1.0);
     vec3 col = gradient4(uCore, uEdge, uColor, uDeep, 1.0 - lift * 0.7) * uGlow;
-    col += uColor * dm.y * 1.2;
+    col += uColor * dm.y * 1.2 + uEdge * after * ember * uGlow * 0.58;
     // The scour starts past the caster's feet, feathered in.
     float start = smoothstep(0.2, 1.4, along);
     float alpha = (uDeepWeight * 0.62 + seams * ember * 0.25 + after * 0.3 + hot * 0.35) * passed * inside * start * uOpacity;

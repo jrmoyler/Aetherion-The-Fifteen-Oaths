@@ -46,7 +46,7 @@ const vertexShader = /* glsl */ `
   attribute vec2 facet;
   attribute float crestSide, sector;
   uniform vec3 source, destination;
-  uniform float family, age, charge, still, reach, contactBeat, groundHeight, fracture;
+  uniform float family, age, charge, still, reach, contactBeat, groundHeight, fracture, highArrow;
   varying vec2 ridges, pathUv;
   varying float progress;
   void main() {
@@ -72,7 +72,7 @@ const vertexShader = /* glsl */ `
         center.y+=1.2+.36*sin(t*3.14159);
         size=.40+.30*enter;
       } else {
-        center.y+=mix(1.4,0.72,contactBeat)+.52*t;
+        center.y+=mix(1.4,0.72,contactBeat)+.52*t+1.55*highArrow;
         p.y+=contactBeat*.33*sin(3.14159*t);
         p.x*=1.+.4*t;
         size=.77;
@@ -199,6 +199,7 @@ function sharedMaterial(view) {
       contactBeat: { value: 0 },
       groundHeight: { value: 0 },
       fracture: { value: 0 },
+      highArrow: { value: 0 },
       tint: { value: new Color() },
       edge: { value: new Color() }
     }
@@ -231,6 +232,15 @@ export function addInvocation(view, item, preset) {
     data.from ?? view.s.m.entities.get(data.ownerId)?.position ?? data.position
   );
   const destination = new Vector3().fromArray(data.position);
+  // Raise only the directional emblem, leaving the socket and guide at
+  // their actual world position.
+  const highArrow = kind === 'anchor' && data.uid === 'mechanics/weave/vector-rail';
+  // After a step or swap the traveller starts on the relocated defender.
+  // Fly the enamel symbol above the exchange, keeping both roots in place.
+  if (kind === 'reversal' && (data.counterOutcome?.stepped || data.counterOutcome?.swapped)) {
+    source.y += 1.35;
+    destination.y += 1.35;
+  }
   const duration = charge ? preset.anticipation : Math.min(item.life ?? 0.68, 0.76);
   const state = { mesh, age: 0, duration };
   const reach = data.visualRadius ?? preset.radius ?? preset.finisherRadius ?? 2;
@@ -239,6 +249,7 @@ export function addInvocation(view, item, preset) {
     u.source.value.copy(source);
     u.destination.value.copy(destination);
     u.family.value = familyIndex[family];
+    u.highArrow.value = highArrow ? 1 : 0;
     u.age.value = state.age;
     u.charge.value = charge ? 1 : 0;
     u.still.value = view.reducedMotion ? 1 : 0;

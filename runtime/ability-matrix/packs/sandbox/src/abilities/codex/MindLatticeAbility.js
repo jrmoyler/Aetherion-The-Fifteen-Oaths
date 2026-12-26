@@ -540,6 +540,8 @@ export class MindLatticeAbility extends Ability {
     const rTop = rr * (1 - saturate(c.cageCinch) * kLock * (1 - kRet));
     let landed = 0;
     let dropSum = 0;
+    const eye = this.ctx.camera?.position;
+    const bearing = eye ? Math.atan2(eye.z - _centre.z, eye.x - _centre.x) : 0;
     for (let i = 0; i < MAX_BARS; i++) {
       if (i >= n || clock < 0) {
         this._beam(BAR0 + i, _a, _a, 0, 0, 0, 0, 0);
@@ -561,7 +563,11 @@ export class MindLatticeAbility extends Ability {
       _a.set(_centre.x + Math.cos(angTop) * rTop, H, _centre.z + Math.sin(angTop) * rTop);
       _b.set(_centre.x + Math.cos(ang) * rr, 0, _centre.z + Math.sin(ang) * rr);
       _b.lerpVectors(_a, _b, Easing.inQuad(k) * (1 - kRet));
-      this._beam(BAR0 + i, _a, _b, c.barRadius, k > 0 ? 1 - kRet * 0.5 : 0, 0, 0, i / n);
+      // The echoes reuse each beam matrix. Narrow the front prisms so the
+      // displaced cyan and magenta images cannot fill the gaps between bars.
+      const facing = eye ? saturate(Math.cos(ang + twist * 0.5 - bearing)) : 0;
+      const width = c.barRadius * (1 - 0.58 * facing * facing);
+      this._beam(BAR0 + i, _a, _b, width, k > 0 ? 1 - kRet * 0.5 : 0, 0, 0, i / n);
     }
     // Rings: the top one draws round with the drops; the bottom one closes behind the landings.
     for (let i = 0; i < n && clock >= 0; i++) {

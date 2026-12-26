@@ -231,7 +231,7 @@ export function createBlinkTrailMaterial() {
     u.uFalloff.value = c.trailFalloff;
     u.uHeadGlow.value = c.trailHeadGlow;
     u.uHeadSize.value = c.trailHeadSize;
-    u.uGlow.value = c.trailGlow * g.glow;
+    u.uGlow.value = c.trailGlow * 0.8 * g.glow;
     u.uNoise.value = c.trailNoise * g.noiseStrength;
     u.uNoiseScale.value = c.trailNoiseScale * g.noiseFrequency;
     u.uNoiseSpeed.value = c.trailNoiseSpeed * g.noiseSpeed;
@@ -515,7 +515,7 @@ export function createBlinkGhostMaterial() {
     const u = material.uniforms;
     u.uHeight.value = c.ghostHeight;
     u.uWidth.value = c.ghostWidth;
-    u.uGlow.value = c.ghostGlow * g.glow;
+    u.uGlow.value = c.ghostGlow * 0.72 * g.glow;
     u.uOpacity.value = c.ghostOpacity * g.opacity;
     u.uEdge.value = c.ghostEdge;
     u.uFill.value = c.ghostFill;
@@ -807,7 +807,7 @@ export function createBlinkRiftMaterial() {
     u.uCrack.value = c.riftCrack * g.shaderIntensity;
     u.uCrackScale.value = c.riftCrackScale * g.noiseFrequency;
     u.uFlicker.value = c.riftFlicker;
-    u.uGlow.value = c.riftGlow * g.glow;
+    u.uGlow.value = c.riftGlow * 0.65 * g.glow;
     u.uCore.value.copy(getColor(c.colorRiftCore));
     u.uTint.value.copy(getColor(c.colorRiftTint));
     u.uBody.value.copy(getColor(c.colorRiftBody));

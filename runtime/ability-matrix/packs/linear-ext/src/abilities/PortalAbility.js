@@ -7,6 +7,10 @@ import {
   Quaternion,
   Euler,
   PlaneGeometry,
+  BufferGeometry,
+  BufferAttribute,
+  CylinderGeometry,
+  MeshStandardMaterial,
   ShaderMaterial,
   AdditiveBlending,
   NormalBlending,
@@ -15,7 +19,6 @@ import {
 } from 'three';
 import { Ability, AbilityPhase } from './Ability.js';
 import { createRockMaterial } from '../materials/RockMaterial.js';
-import { createBlockGeometry } from '../assets/ProceduralGeometry.js';
 import { ARCH_SDF } from '../effects/GateIndicator.js';
 import { ParticleShape } from '../particles/ParticleSystem.js';
 import { RateEmitter } from '../particles/ParticleEngine.js';
@@ -55,6 +58,68 @@ const _quat = new Quaternion();
 const _spinQuat = new Quaternion();
 const _euler = new Euler();
 const _tint = new Color();
+const _leafColor = new Color();
+
+/** Hard cap on the leaves that dress the arch. */
+const MAX_LEAVES = 220;
+
+const fract = (x) => x - Math.floor(x);
+const hash = (x) => fract(Math.sin(x * 127.1 + 311.7) * 43758.5453);
+
+/**
+ * One limb of the living arch.
+ *
+ * The arch used to be stacked out of quarried blocks, which is a mason's thing
+ * and reads as earth or arcane. This is a *grown* limb instead: a tapering,
+ * knuckled, slightly bent bough lying along local X (the direction the arch
+ * runs), with a bark-ridge ripple round its girth and a knot or two. Neighbouring
+ * limbs overlap end to end, so the two jambs read as trunks that have twisted up
+ * out of the floor and met at the crown rather than as a string of beads.
+ */
+function createBoughGeometry(seed, bend, knot) {
+  const geometry = new CylinderGeometry(0.34, 0.5, 1.3, 10, 6, false);
+  geometry.rotateZ(Math.PI / 2); // axis along +X
+  const pos = geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const angle = Math.atan2(z, y);
+    const along = x / 1.3 + 0.5; // 0..1
+    // Bark ridges run the length of the bough; knots swell it in places.
+    const ridge = 1 + 0.11 * Math.sin(angle * 5 + seed + along * 3.0);
+    const swell = 1 + knot * Math.exp(-Math.pow((along - (0.25 + 0.5 * hash(seed))) * 5, 2));
+    const gnarl = 1 + 0.08 * (hash(seed * 9.1 + i * 0.37) - 0.5);
+    const r = ridge * swell * gnarl;
+    const arch = Math.sin(along * Math.PI) * bend;
+    pos.setXYZ(i, x, y * r + arch * 0.18, z * r);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** A single leaf: a lens with a folded midrib, base at the origin, tip along +Y. */
+function createLeafGeometry() {
+  const v = [
+    [0, 0, 0],
+    [-0.2, 0.28, 0.05],
+    [0.2, 0.28, 0.05],
+    [-0.27, 0.62, 0.07],
+    [0.27, 0.62, 0.07],
+    [0, 0.34, 0.1],
+    [0, 1, 0.02],
+    [-0.1, 0.85, 0.05],
+    [0.1, 0.85, 0.05]
+  ];
+  const idx = [
+    0, 1, 5, 0, 5, 2, 1, 3, 5, 2, 5, 4, 3, 7, 5, 4, 5, 8, 7, 6, 5, 8, 5, 6
+  ];
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(v.flat()), 3));
+  geometry.setIndex(idx);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 /**
  * The portal surface, and the halo around it, in one fragment shader.
@@ -262,13 +327,16 @@ export class PortalAbility extends Ability {
     // the one thing that gives a procedural wall away; two is enough to break
     // it, and every record picks its variant once. The pair shares the material
     // because both are instanced and therefore compile the same program.
-    this.stoneMaterial = createRockMaterial(environment, 0.5);
+    // Bark, not masonry: the same lit, shadow-casting rock shader carries the
+    // strata as bark ridges and the up-facing moss as moss on the boughs, which
+    // is what makes the arch read as something that grew.
+    this.stoneMaterial = createRockMaterial(environment, 1.0);
     this.stoneGeometries = STONE_SEEDS.map((seed, i) =>
-      createBlockGeometry(seed, 0.13 + i * 0.05, 0.07 + i * 0.02)
+      createBoughGeometry(seed, 0.5 + i * 0.4, 0.22 + i * 0.1)
     );
     this.stoneMeshes = this.stoneGeometries.map((geometry, i) => {
       const mesh = new InstancedMesh(geometry, this.stoneMaterial, MAX_STONES);
-      mesh.name = `PortalStones:${i}`;
+      mesh.name = `PortalBoughs:${i}`;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
@@ -302,6 +370,37 @@ export class PortalAbility extends Ability {
     this.halo.frustumCulled = false;
     this.halo.visible = false;
     this.group.add(this.halo);
+
+    /* --- the foliage that dresses the arch --- */
+    this.leafGeometry = createLeafGeometry();
+    this.leafMaterial = new MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.55,
+      metalness: 0,
+      side: DoubleSide
+    });
+    this.leafMesh = new InstancedMesh(this.leafGeometry, this.leafMaterial, MAX_LEAVES);
+    this.leafMesh.name = 'PortalLeaves';
+    this.leafMesh.frustumCulled = false;
+    this.leafMesh.count = 0;
+    this.leafMesh.layers.set(LAYER.WORLD);
+    this.group.add(this.leafMesh);
+    for (let i = 0; i < MAX_LEAVES; i++) this.leafMesh.setColorAt(i, _leafColor.setRGB(1, 1, 1));
+    this.leafRecords = [];
+    for (let i = 0; i < MAX_LEAVES; i++) {
+      this.leafRecords.push({
+        contour: 0,
+        offset: 0,
+        yaw: 0,
+        roll: 0,
+        pitch: 0,
+        size: 1,
+        delay: 0,
+        phase: 0,
+        shade: 0
+      });
+    }
+    this._leafCount = 0;
 
     /**
      * Fixed-size record pool — no allocation while casting.
@@ -514,6 +613,8 @@ export class PortalAbility extends Ability {
 
     for (const record of this.stoneRecords) record.active = false;
     for (const mesh of this.stoneMeshes) mesh.count = 0;
+    this.leafMesh.count = 0;
+    this._leafCount = 0;
     this._stoneCount = 0;
     this._buildAge = -1;
     this._portalAge = -1;
@@ -690,6 +791,73 @@ export class PortalAbility extends Ability {
       const contour = randRange(0.02, 0.3) * (i % 2 === 0 ? 1 : -1);
       this._spawnStone(contour, courses - 1 + randRange(0.55, 1.5), randRange(0, 0.35));
     }
+
+    /* --- foliage: leaves unfurl along both jambs and over the crown --- */
+    this._leafCount = MAX_LEAVES;
+    for (let i = 0; i < MAX_LEAVES; i++) {
+      const leaf = this.leafRecords[i];
+      const side = i % 2 === 0 ? 1 : -1;
+      leaf.contour = side * randRange(0.04, 1);
+      leaf.offset = randRange(0.1, 1.4);
+      leaf.yaw = randRange(-1, 1);
+      leaf.roll = randRange(0, Math.PI * 2);
+      leaf.pitch = randRange(0.2, 1.2);
+      leaf.size = randRange(0.55, 1.25);
+      leaf.phase = randRange(0, 6.28);
+      leaf.shade = Math.random();
+      leaf.delay = Math.abs(leaf.contour) * c.buildTime + c.stoneFly * 0.5 + randRange(0, 0.5);
+    }
+  }
+
+  /** Leaves unfurl after the boughs seat, sway while the gate stands, drop when it closes. */
+  _updateLeaves() {
+    const c = settings.portal;
+    if (this._buildAge < 0 || this._leafCount === 0) {
+      this.leafMesh.count = 0;
+      return;
+    }
+    const closing = this._closeAge >= 0;
+    const closeSpan = Math.max(0.2, c.closeTime);
+    const t = this.age;
+    for (let i = 0; i < this._leafCount; i++) {
+      const leaf = this.leafRecords[i];
+      const grow = Easing.outCubic(saturate((this._buildAge - leaf.delay) / 0.55));
+      let scale = grow * leaf.size * c.leafSize;
+      if (closing) scale *= 1 - Easing.inCubic(saturate(this._closeAge / (closeSpan * 0.6)));
+      if (scale < 0.002) {
+        this.leafMesh.setMatrixAt(i, HIDDEN_MATRIX);
+        continue;
+      }
+      this._contourFrame(leaf.contour, leaf.offset, c, _local);
+      _local.z += leaf.yaw * c.gateDepth * 0.4;
+      this._toWorld(_local, _slot);
+      // The leaf points outward from the opening, leaned along the bough, and
+      // sways a few degrees about that — foliage in a draught, not a decal.
+      _dir
+        .copy(this.side)
+        .multiplyScalar(_normal.x)
+        .addScaledVector(_up, _normal.y)
+        .multiplyScalar(1 - leaf.pitch * 0.4)
+        .addScaledVector(this.side, _tangent.x * leaf.pitch * 0.5)
+        .addScaledVector(_up, _tangent.y * leaf.pitch * 0.5)
+        .addScaledVector(this.direction, leaf.yaw * 0.6)
+        .normalize();
+      _quat.setFromUnitVectors(_up, _dir);
+      _spinQuat.setFromAxisAngle(_dir, leaf.roll + Math.sin(t * 1.6 + leaf.phase) * 0.18);
+      _quat.premultiply(_spinQuat);
+      _dummy.position.copy(_slot);
+      _dummy.quaternion.copy(_quat);
+      _dummy.scale.setScalar(scale);
+      _dummy.updateMatrix();
+      this.leafMesh.setMatrixAt(i, _dummy.matrix);
+      _leafColor
+        .copy(getColor(c.colorLeaf))
+        .lerp(getColor(c.colorLeafLight), leaf.shade);
+      this.leafMesh.setColorAt(i, _leafColor);
+    }
+    this.leafMesh.count = this._leafCount;
+    this.leafMesh.instanceMatrix.needsUpdate = true;
+    if (this.leafMesh.instanceColor) this.leafMesh.instanceColor.needsUpdate = true;
   }
 
   /* ------------------------------------------------------------------ */
@@ -990,7 +1158,9 @@ export class PortalAbility extends Ability {
     this.dust.uniforms.uLifeScale.value = c.dustLifetime * 0.5 * g.particleLifetime;
     this.dust.uniforms.uOpacity.value = c.dustAmount * 0.6 * g.opacity;
 
-    this.debris.setGradient(rock, rock, dark, dark);
+    const leafLight = getColor(c.colorLeafLight);
+    const leaf = getColor(c.colorLeaf);
+    this.debris.setGradient(leafLight, leaf, leaf, dark);
     this.debris.uniforms.uSizeScale.value = c.debrisSize * g.particleSize * 7;
     this.debris.uniforms.uLifeScale.value = g.particleLifetime;
     this.debris.uniforms.uSpeedScale.value = g.particleSpeed;
@@ -1044,6 +1214,7 @@ export class PortalAbility extends Ability {
     }
 
     this._updateStones(dt);
+    this._updateLeaves();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1269,6 +1440,7 @@ export class PortalAbility extends Ability {
 
     this._syncUniforms();
     this._updateStones(dt);
+    this._updateLeaves();
     if (this._closeAge < 0) this._standingFx(dt);
   }
 
@@ -1315,6 +1487,8 @@ export class PortalAbility extends Ability {
     this.surface.visible = false;
     this.halo.visible = false;
     for (const mesh of this.stoneMeshes) mesh.count = 0;
+    this.leafMesh.count = 0;
+    this._leafCount = 0;
     this._stoneCount = 0;
     this._buildAge = -1;
     this._portalAge = -1;
@@ -1326,6 +1500,9 @@ export class PortalAbility extends Ability {
     for (const geometry of this.stoneGeometries) geometry.dispose();
     for (const mesh of this.stoneMeshes) mesh.dispose();
     this.stoneMaterial.dispose();
+    this.leafGeometry.dispose();
+    this.leafMaterial.dispose();
+    this.leafMesh.dispose();
     this.surfaceGeometry.dispose();
     this.surfaceMaterial.dispose();
     this.haloMaterial.dispose();

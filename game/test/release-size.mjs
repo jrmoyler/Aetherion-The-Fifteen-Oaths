@@ -37,6 +37,6 @@ for (const name of modules) assert.ok(!read('assets/' + name).includes('import.m
 console.log({ largest, title, titleGzip: zipped, all });
 assert.ok(largest < 2_700_000, 'individual JS file exceeds budget');
 assert.ok(title < 3_200_000 && zipped < 1_200_000, 'title JS exceeds budget');
-// Raised from 24.6 MB for the connect-and-play upgrade (thirty ultimates, fifteen boss scripts, weapons, animals); everything added loads after the title (docs/upgrades/CONNECT_AND_PLAY.md).
+// Raised from 24.6 MB for the connect-and-play upgrade (thirty ultimates, fifteen boss scripts, weapons, animals, and 4,930 spellbook casts in on-demand packs); everything added loads after the title (docs/upgrades/CONNECT_AND_PLAY.md).
 // The long story (some 63,000 words) is held by the offline realm's worker and by the journal's lazy index.
-assert.ok(all < 26_400_000, 'combined JS exceeds budget');
+assert.ok(all < 29_600_000, 'combined JS exceeds budget');

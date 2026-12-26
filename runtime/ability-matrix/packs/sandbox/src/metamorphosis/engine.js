@@ -204,6 +204,22 @@ export class MutationEngine {
     return true;
   }
 
+  // A pack still owns this cast. Debit confirmed damage once and retain the
+  // impact for mutation evaluation, without submitting another combat hit.
+  observePackHit({castId, ownerId, abilityUid, targetId, amount}) {
+    const inst = this.instances.get('m:' + castId);
+    if (!inst || !isLive(inst) || this.isAuthoritative(inst) || inst.abilityUid !== abilityUid ||
+        inst.control.ownerId !== ownerId || !Number.isFinite(amount) || amount <= 0 ||
+        !inst.modifiers.some(id => this.graph.lookup(id)?.when.trigger === 'impact')) return;
+    const damage = Math.round(amount * MICRO);
+    this.ledger.spendDamage(inst.id, damage);
+    inst.accounting.damageDealt += damage;
+    inst.accounting.hits++;
+    const targets = inst.packImpacts ??= [];
+    if (!targets.includes(targetId)) targets.push(targetId);
+    this.hitWindows.set(inst.lineage.rootId + '|' + targetId, this.tick + 1 + this.limits.lineageHitTicks);
+  }
+
   /** A Catalyst record (committed reaction) is an observation for next tick. */
   observeReaction(record) {
     const def = record.resolution?.definition;
@@ -253,6 +269,14 @@ export class MutationEngine {
     this._broadPhase();
     this._observe(triggers);
     this._contacts(triggers);
+    for (const inst of this._sorted()) {
+      if (!inst.packImpacts || !isLive(inst)) continue;
+      for (const targetId of inst.packImpacts) {
+        if (!triggers.some(t => t.inst === inst && t.ctx.impact?.targetId === targetId))
+          triggers.push({inst, trigger:'impact', ctx:{impact:{kind:'target', targetId}}});
+      }
+      delete inst.packImpacts;
+    }
     this._hits(triggers);
     this._mutate(triggers);
     this._delayed();
