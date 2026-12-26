@@ -645,7 +645,7 @@ Kit geometry is shared per recipe with a reference count and disposed with its l
 ### Bytes
 
 - Title bundle: +2.1 KB minified (the new shapes in `strike-warning.js`, which the title's `game` chunk already held, and the one-line hook in `ui/index.js`). The move table itself loads with the world.
-- After the title: creature runtime about 39.5 KB minified in the `actors` chunk, `creature-motion.js` +4.8 KB, `strike` 5.4 KB, `bosses` 87.4 KB, 29.4 KB gzipped (on demand); the boss rework added 100 KB minified in all, 24.8 KB of it in `actors`, `bossbar` 4.9 KB JS + 2.7 KB CSS.
+- After the title: creature runtime about 39.5 KB minified in the `actors` chunk, `creature-motion.js` +4.8 KB, `strike` 5.4 KB, `bosses` 87.4 KB, 29.4 KB gzipped (on demand); the boss rework added 100 KB minified in all, 24.9 KB of it in `actors`; all emitted JS went from 29,551,536 to 29,651,641 bytes, 51,641 over the 29,600,000 limit in `test/release-size.mjs`, which was not raised, `bossbar` 4.9 KB JS + 2.7 KB CSS.
 - `npm run test:release` at this commit: title 3,203,822 of 3,200,000, total 24,761,480 of 24,600,000. Both limits were already passed by the merged streams before this section's 2.1 KB.
 
 ### How to stage it
