@@ -11,6 +11,7 @@ import { inScope } from './social.js';
 import { clamp, wrapAngle, q2 } from './util.js';
 import { startMove, cancelCast, tickCast, spawnAdds, bindMobs } from './moves.js';
 import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, popImage } from './bosses.js';
+import { clearPoise } from './prowess.js';
 
 export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
@@ -58,6 +59,7 @@ export function createMob(S, defId, x, z, lvl, extra = {}) {
     fight, basic: fight.basic, moves: [], alt: hover, altGoal: hover, fl: null,
     armor: Math.round(3 + lvl * 2 * (role === 'boss' ? 1.4 : role === 'elite' ? 1.2 : 1)), pow: 1,
     phase: 0, respawnMs: RESPAWN_MS[role], leash: LEASH[role], combatUntil: 0, stunImmune: 0,
+    lastMove: null, used: null, poise: null,
     onDeath,
     ...extra.fields,
   };
@@ -142,6 +144,8 @@ function turnToward(m, t, rate, dt) {
 function calm(S, m) {
   if (m.casting && !m.casting.done) cancelCast(S, m, 'reset'); else { m.castSeq++; m.casting = null; m.dash = null; }
   if (m.script) bossReset(S, m);
+  if (m.poise) clearPoise(S, m);
+  m.lastMove = null; m.used = null;
   m.cds = {}; m.gcd = 0; m.strikeUntil = 0; m.counterOpening = null;
   m.fl = null; m.fallen = false; m.altGoal = m.fight.hover ?? 0;
   m.sub = false; m.frenzy = false; m.speed = m.speed0; m.vent = 0; m.ventUntil = 0; m.wardAt = 0; m.dmgMul = 1;
@@ -247,15 +251,23 @@ function flightTick(S, m, t, d, dt) {
 
 // ------------------------------------------------------------------------------------------------ choosing
 function pickMove(S, m, d) {
-  const aloft = m.alt > (m.fight.hover ?? 0) + 1.5;
+  const aloft = m.alt > (m.fight.hover ?? 0) + 1.5, used = (m.used ??= {});
+  let a = null, b = null, again = null; // the two ready moves unused for longest, and the last one again
   for (const mv of m.moves) {
     if ((m.cds[mv.id] ?? 0) > S.t || mv.air === 'dive') continue;
     if (aloft ? !mv.air : mv.air === 'only') continue;
     if (mv.range && (d < mv.range[0] || d > mv.range[1])) continue;
     if (m.bs && (mv.op === 'takeoff' || mv.summon?.persist) && (m.bs.aloft || m.bs.obj)) continue;
-    return mv;
+    if (mv.id === m.script?.signature) { a = mv; b = null; break; }
+    if (mv.id === m.lastMove) { again = mv; continue; }
+    const at = used[mv.id] ?? -1;
+    if (!a || at < (used[a.id] ?? -1)) { b = a; a = mv; } else if (!b || at < (used[b.id] ?? -1)) b = mv;
   }
-  return null;
+  // The signature comes when it is ready. Otherwise nothing repeats while something else will do, and a scripted
+  // creature picks between two, so no fight is a fixed loop.
+  const mv = m.script && b && S.rng() < 0.4 ? b : a ?? again;
+  if (mv) { m.lastMove = mv.id; used[mv.id] = S.t; }
+  return mv;
 }
 
 function basicRange(m, t) {

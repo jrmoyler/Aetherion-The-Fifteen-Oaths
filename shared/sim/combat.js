@@ -259,7 +259,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   const pvp = isPvp(credit, dst);
   if (pvp) mul *= PVP_DAMAGE_MUL;
   mul *= difficultyMul(credit, dst); // each player's chosen difficulty (shared/sim/records.js)
-  let amount = Math.max(1, Math.round(base * mul));
+  let amount = Math.max(1, Math.round(opts.fixed ? base : base * mul)); // fixed: a finisher deals its named share, no more
   // shields absorb first
   const sh = hasStatus(dst, 'shield');
   let absorbed = 0;

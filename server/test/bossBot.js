@@ -32,20 +32,25 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
   const send = (message) => { const clean = validate(message); if (!clean) assert.fail(JSON.stringify(message)); sim.handle(id, clean); };
   const dangers = [], ops = [], moves = new Set(), casts = [], taken = {};
   let lastMove = {};
-  let recess = false, charge = null;
+  let recess = false, charge = null, broken = 0, finished = 0; // broken: until when a finisher is open
   const stride = CLASSES[cls].moveSpeed * 1.3 / TICK_HZ;
   const range = CLASSES[cls].basicRange - 0.9;
   const step = (dx, dz) => {
     const l = Math.hypot(dx, dz) || 1, x = p.x + dx / l * stride, z = p.z + dz / l * stride;
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(dx, dz), anim: 'run' });
   };
-  const t0 = S.t;
+  const styles = [], t0 = S.t;
+  let record = null;
   let hpSeen = boss.mhp, lowest = 1, floor = 1;
   while (S.t - t0 < limit * 1000) {
     for (const o of sim.tick(1 / TICK_HZ)) {
       const e = o.to === id || o.to === '*' ? o.msg?.e : null;
       if (!e) continue;
       if (e.type === 'boss' && e.id === boss.id) { ops.push(e.op); if (e.op === 'break' || e.op === 'phase') recess = false; }
+      if (e.type === 'poise' && e.id === boss.id) broken = e.op === 'broken' ? S.t + e.sec * 1000 : e.op === 'closed' ? 0 : broken;
+      if (e.type === 'finisher' && e.op === 'start') finished++;
+      if (e.type === 'style') styles.push(e.rank);
+      if (e.type === 'record' && e.kind === 'boss') record = e;
       if (e.type === 'interrupt') { for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].src === e.id && !dangers[i].pool) dangers.splice(i, 1); if (e.id === boss.id) { recess = false; charge = null; } }
       if (e.type === 'hit' && e.dst === id && e.src && (e.src === boss.id || S.ents.get(e.src)?.encounterOwner === boss.id)) { const k = lastMove[e.ability] ?? e.ability; taken[k] = (taken[k] ?? 0) + (e.amount ?? 0); }
       if (e.type !== 'cast' || !e.move) continue;
@@ -62,8 +67,8 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
     }
     for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].until < S.t) dangers.splice(i, 1);
     if (charge && charge < S.t) charge = null;
-    if (!p.alive) return { won: false, died: true, seconds: (S.t - t0) / 1000, ops, moves, casts, taken, mhp: p.mhp, lowest, bossHp: floor };
-    if (!boss.alive) return { won: true, died: false, seconds: (S.t - t0) / 1000, ops, moves, casts, taken, mhp: p.mhp, lowest, bossHp: 0 };
+    if (!p.alive) return { won: false, died: true, seconds: (S.t - t0) / 1000, ops, moves, casts, taken, mhp: p.mhp, lowest, bossHp: floor, finished, styles, record };
+    if (!boss.alive) return { won: true, died: false, seconds: (S.t - t0) / 1000, ops, moves, casts, taken, mhp: p.mhp, lowest, bossHp: 0, finished, styles, record };
     lowest = Math.min(lowest, p.hp / p.mhp);
     const potion = p.inventory.find((i) => i.key === 'potion');
     if (p.hp < 0.5 * p.mhp && p.potionCd <= S.t && potion) send({ t: 'use', item: potion.id });
@@ -84,6 +89,11 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
       if (charge) { if (dist(p, boss) > 5) { step(boss.x - p.x, boss.z - p.z); continue; } } // carry the charge into the Colossus
     }
     if (skilled && dist(p, boss.home) > 34) { step(boss.home.x - p.x, boss.home.z - p.z); continue; } // stay in its arena: leave and it resets
+    if (skilled && broken > S.t) { // its stance is broken: run in and finish it
+      const near = dist(p, boss) <= 3 + boss.radius;
+      if (near && !p.casting) { send({ t: 'finisher', target: boss.id }); broken = 0; continue; }
+      if (!near && dist(p, boss) < (broken - S.t) / 1000 * CLASSES[cls].moveSpeed) { step(boss.x - p.x, boss.z - p.z); continue; }
+    }
     // what to hit: the encounter's props and adds first, then the boss (the one that turns to follow me)
     let enemy = boss;
     if (skilled) {
@@ -108,5 +118,5 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
       }
     }
   }
-  return { won: false, died: false, seconds: limit, ops, moves, casts, taken, mhp: p.mhp, lowest, bossHp: floor };
+  return { won: false, died: false, seconds: limit, ops, moves, casts, taken, mhp: p.mhp, lowest, bossHp: floor, finished, styles, record };
 }

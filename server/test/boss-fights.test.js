@@ -26,4 +26,13 @@ for (const [id, sc] of Object.entries(BOSS_SCRIPTS)) {
     assert.ok(r.died, `${id} kills a hero who ignores it (boss at ${r.bossHp.toFixed(2)})`);
     assert.ok(r.seconds > 20, `${id} takes more than a few mistakes to kill (${r.seconds}s)`);
   });
+  test(`${id}: the same is true at blade's reach`, () => {
+    const r = fightBoss(id, { cls: 'ninja', skilled: true });
+    assert.ok(r.won, `${id} beaten by a ninja (boss at ${r.bossHp.toFixed(2)} after ${r.seconds}s, died: ${r.died})`);
+    assert.ok(r.seconds > 60 && r.finished >= 1, `${id}: ${r.seconds}s, ${r.finished} finishers`);
+    const seen = r.casts.filter((c) => !c.i && !c.locked && c.move !== 'intro' && c.move !== sc.basic.id).map((c) => c.move);
+    assert.ok(seen.filter((m, i) => m === seen[i - 1]).length <= seen.length * 0.1, `${id} rarely repeats itself`);
+    const idle = fightBoss(id, { cls: 'ninja', skilled: false });
+    assert.ok(idle.died && !idle.won && idle.seconds > 20, `${id} kills a ninja who only attacks`);
+  });
 }

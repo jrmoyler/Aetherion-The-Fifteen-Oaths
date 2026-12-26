@@ -42,6 +42,8 @@ const RAW = {
     moves: {
       'cinder-sweep': cone('sweep', 'Cinder Sweep', { r: 7, angle: 75 * DEG, wind: 1.0, cd: 9, dmg: 1.4, range: [0, 7], h: 'low' }),
       'furnace-breath': cone('breath', 'Furnace Breath', { r: 15, angle: 24 * DEG, wind: 1.4, cd: 11, dmg: 1.7, range: [0, 15], linger: { sec: 6, dmg: 0.2 } }),
+      'ember-ring': ring('nova', 'Ember Ring', { inner: 4.5, r: 14, wind: 1.7, cd: 13, dmg: 1.4, range: [0, 14] }),
+      'tail-lash': cone('sweep', 'Tail Lash', { r: 8, angle: 80 * DEG, wind: 0.9, cd: 0, dmg: 1.3, rot: 180 * DEG, keepFacing: true }),
       'take-wing': self('roar', 'Takes Wing', { op: 'takeoff', wind: 1.2, cd: 55, alt: 9, aloft: 40, then: 'strafing-run' }),
       'strafing-run': line('breath', 'Strafing Run', { len: 30, width: 5, wind: 1.5, cd: 0, dmg: 1.5, repeat: 3, every: 2.2, retarget: true, linger: { sec: 5, dmg: 0.2 }, then: 'caldera-burst' }),
       'caldera-burst': ring('nova', 'Caldera Burst', { inner: 5, r: 26, wind: 5, cd: 0, dmg: 2.1, h: 'tall', break: { frac: 0.028, stagger: 6 }, then: 'land' }),
@@ -49,10 +51,11 @@ const RAW = {
       'vent-eruption': circle('bolt', 'Vent Eruption', { r: 3.6, wind: 1.2, cd: 12, dmg: 1.2, range: [0, 28], repeat: 4, every: 0.5, fan: true, scatter: 8, linger: { sec: 4, dmg: 0.2 } }),
     },
     phases: [
-      P(1, 'Banked Fire', ['furnace-breath', 'cinder-sweep']),
-      P(0.7, 'On the Wing', ['take-wing', 'furnace-breath', 'cinder-sweep'], ['take-wing']),
+      P(1, 'Banked Fire', ['furnace-breath', 'cinder-sweep', 'ember-ring']),
+      P(0.7, 'On the Wing', ['take-wing', 'furnace-breath', 'cinder-sweep', 'ember-ring'], ['take-wing']),
       P(0.3, 'Open Vents', ['take-wing', 'vent-eruption', 'furnace-breath', 'cinder-sweep'], ['take-wing']),
     ],
+    chain: { 1: { 'cinder-sweep': 'tail-lash' }, 2: { 'cinder-sweep': 'tail-lash' } }, // the front, then behind it
   },
   // 02 frost: kill the wardstones before the cast completes.
   'glacier-librarian': {
@@ -62,15 +65,18 @@ const RAW = {
     moves: {
       'frost-slam': circle('slam', 'Frost Slam', { r: 5.5, wind: 1.5, cd: 8, dmg: 1.6, range: [0, 14], kb: 4, status: ['chill', 3, 0.4] }),
       'ice-lances': line('bolt', 'Ice Lances', { len: 22, width: 2.6, wind: 1.3, cd: 10, dmg: 1.4, range: [4, 22], repeat: 3, every: 0, fan: true, turn: 28 * DEG, rot: -28 * DEG }),
+      'lamp-toll': ring('nova', 'Lamp Toll', { inner: 5, r: 15, wind: 1.6, cd: 13, dmg: 1.4, range: [0, 16], status: ['chill', 2, 0.3] }),
+      'second-toll': ring('nova', 'Second Toll', { inner: 5, r: 15, wind: 1.2, cd: 0, dmg: 1.4, status: ['chill', 2, 0.3] }),
       'absolute-zero': circle('nova', 'Absolute Zero', { at: 'self', r: 26, wind: 9, cd: 38, dmg: 2.1, h: 'tall', range: [0, 40], status: ['freeze', 1.5, 1], scaleByAdds: true,
         summon: { def: 'frost-golem', n: 3, per: 0.5, hpFrac: 0.015, ring: 9, inert: true, prop: 'wardstone', name: 'Wardstone', scale: 0.45, obj: 'ward', clear: { stagger: 6 } } }),
       'rime-wall': line('sweep', 'Rime Wall', { len: 24, width: 6, wind: 1.6, cd: 12, dmg: 1.5, range: [0, 24], linger: { sec: 6, dmg: 0.15, status: ['chill', 2, 0.4] } }),
     },
     phases: [
-      P(1, 'Closed Aisles', ['frost-slam', 'ice-lances']),
-      P(0.66, 'Cold Wards', ['absolute-zero', 'frost-slam', 'ice-lances'], ['absolute-zero']),
+      P(1, 'Closed Aisles', ['frost-slam', 'ice-lances', 'lamp-toll']),
+      P(0.66, 'Cold Wards', ['absolute-zero', 'frost-slam', 'ice-lances', 'lamp-toll'], ['absolute-zero']),
       P(0.33, 'The Last Shelf', ['absolute-zero', 'rime-wall', 'frost-slam', 'ice-lances'], ['absolute-zero']),
     ],
+    chain: { 2: { 'frost-slam': 'second-toll' } }, // out of the slam, then in under the lamp
   },
   // 03 storm: carry the charge into the boss.
   'thunderhead-colossus': {
@@ -82,12 +88,13 @@ const RAW = {
       thunderfall: circle('bolt', 'Thunderfall', { r: 3.4, wind: 1.1, cd: 11, dmg: 1.2, range: [0, 26], repeat: 4, every: 0.8, retarget: true, h: 'tall' }),
       polarity: circle('nova', 'Polarity', { r: 6, wind: 4, cd: 24, dmg: 1.9, range: [0, 40], follow: true, h: 'tall', op: 'polarity' }),
       'arc-sweep': cone('sweep', 'Arc Sweep', { r: 9, angle: 60 * DEG, wind: 1.1, cd: 9, dmg: 1.4, range: [0, 9] }),
+      'grounding-cross': line('sweep', 'Grounding Cross', { len: 20, width: 3.6, wind: 1.5, cd: 13, dmg: 1.4, range: [0, 20], repeat: 4, every: 0, fan: true, turn: 90 * DEG }),
       broadcast: ring('nova', 'Full Broadcast', { inner: 5, r: 20, wind: 2.2, cd: 16, dmg: 1.7, range: [0, 22] }),
     },
     phases: [
-      P(1, 'Two Nodes Disagree', ['thunderfall', 'relay-fist']),
+      P(1, 'Two Nodes Disagree', ['thunderfall', 'relay-fist', 'grounding-cross']),
       P(0.66, 'Live Circuit', ['polarity', 'thunderfall', 'arc-sweep', 'relay-fist'], ['polarity']),
-      P(0.33, 'Full Broadcast', ['polarity', 'broadcast', 'thunderfall', 'arc-sweep', 'relay-fist'], ['polarity']),
+      P(0.33, 'Full Broadcast', ['polarity', 'broadcast', 'grounding-cross', 'thunderfall', 'arc-sweep', 'relay-fist'], ['polarity']),
     ],
   },
   // 04 water: it dives and hunts from below. Make it breach on empty ground.
@@ -98,15 +105,16 @@ const RAW = {
     moves: {
       'tidal-lash': cone('sweep', 'Tidal Lash', { r: 8, angle: 65 * DEG, wind: 1.0, cd: 8, dmg: 1.4, range: [0, 8], h: 'low', kb: 4 }),
       'brine-spit': bolt('bolt', 'Brine Spit', { wind: 0.8, cd: 6, dmg: 1, range: [8, 24], status: ['soak', 5, 0.15] }),
+      'coil-crush': circle('slam', 'Coil Crush', { at: 'self', r: 7.5, wind: 1.4, cd: 12, dmg: 1.5, range: [0, 7], kb: 5 }),
       undertow: circle('burrow', 'Undertow', { r: 6, wind: 3.6, cd: 20, dmg: 2, range: [0, 40], follow: true, lock: 1, op: 'burrow', kb: 6, clean: 5 }),
       'second-breach': circle('burrow', 'Second Breach', { r: 6, wind: 2.6, cd: 0, dmg: 1.8, follow: true, lock: 1, op: 'burrow', kb: 6, clean: 5 }),
       'spawning-shelf': mv('summon', 'Spawning Shelf', 'summon', { wind: 1.2, cd: 40, summon: { def: 'common', n: 2, per: 0.5, hp: 0.6, ring: 7, when: 'hit' } }),
       'tidal-wave': line('sweep', 'Tidal Wave', { len: 28, width: 9, wind: 1.8, cd: 13, dmg: 1.5, range: [0, 28], h: 'low', kb: 6 }),
     },
     phases: [
-      P(1, 'The Nursery Enters', ['undertow', 'tidal-lash', 'brine-spit']),
+      P(1, 'The Nursery Enters', ['undertow', 'tidal-lash', 'coil-crush', 'brine-spit']),
       P(0.6, 'Narrowing Tide', ['undertow', 'tidal-wave', 'spawning-shelf', 'tidal-lash', 'brine-spit'], ['spawning-shelf']),
-      P(0.3, 'The Last Window', ['undertow', 'tidal-wave', 'tidal-lash', 'brine-spit'], ['undertow']),
+      P(0.3, 'The Last Window', ['undertow', 'tidal-wave', 'coil-crush', 'tidal-lash', 'brine-spit'], ['undertow']),
     ],
     chain: { 2: { undertow: 'second-breach' } },
   },
@@ -117,15 +125,19 @@ const RAW = {
     counter: 'Fault Slab raises three quarters of the ground and leaves one: behind the Titan the first time, in front of it the next, and so on. Read the paint and stand in the gap; a slab that lifts nobody jams its fists for four seconds. The Compacting Stamp runs along the ground: jump each wave.',
     moves: {
       'tuning-strike': circle('slam', 'Tuning Strike', { r: 5, wind: 1.4, cd: 7, dmg: 1.6, range: [0, 13], kb: 4 }),
+      'crystal-spires': circle('burrow', 'Crystal Spires', { r: 3.4, wind: 1.4, cd: 12, dmg: 1.2, range: [0, 24], repeat: 4, every: 0.3, fan: true, scatter: 7 }),
+      'shoulder-check': line('charge', 'Shoulder Check', { len: 16, width: 4.6, wind: 1.3, cd: 13, dmg: 1.5, range: [5, 18], rush: true, speed: 20, tired: 1.2, kb: 5 }),
+      aftershock: ring('slam', 'Aftershock', { inner: 5, r: 14, wind: 1.2, cd: 0, dmg: 1.3 }),
       'fault-slab': cone('burrow', 'Fault Slab', { r: 22, angle: 135 * DEG, wind: 2.6, cd: 17, dmg: 1.9, range: [0, 22], flip: true, clean: 4, kb: 5 }),
       'compacting-stamp': ring('slam', 'Compacting Stamp', { inner: 0, r: 8, grow: 8, repeat: 3, every: 0.7, wind: 1.8, cd: 15, dmg: 0.9, range: [0, 24], h: 'low' }),
       'shard-volley': bolt('bolt', 'Shard Volley', { wind: 0.9, cd: 8, dmg: 0.8, range: [9, 26], count: 3, spread: 12 * DEG }),
     },
     phases: [
-      P(1, 'First Anchor', ['tuning-strike', 'shard-volley']),
-      P(0.66, 'Rising Quadrant', ['fault-slab', 'tuning-strike', 'shard-volley'], ['fault-slab']),
-      P(0.33, 'Canyon Stamp', ['fault-slab', 'compacting-stamp', 'tuning-strike', 'shard-volley'], ['compacting-stamp']),
+      P(1, 'First Anchor', ['tuning-strike', 'crystal-spires', 'shoulder-check', 'shard-volley']),
+      P(0.66, 'Rising Quadrant', ['fault-slab', 'tuning-strike', 'crystal-spires', 'shoulder-check'], ['fault-slab']),
+      P(0.33, 'Canyon Stamp', ['fault-slab', 'compacting-stamp', 'crystal-spires', 'tuning-strike', 'shard-volley'], ['compacting-stamp']),
     ],
+    chain: { 1: { 'tuning-strike': 'aftershock' }, 2: { 'tuning-strike': 'aftershock' } }, // out of the fist, then in at its feet
   },
   // 06 wind: four voices sing in order. Step from wedge to wedge.
   'hollow-chorus': {
@@ -136,13 +148,14 @@ const RAW = {
       'reed-note': bolt('bolt', 'Reed Note', { wind: 0.7, cd: 7, dmg: 0.6, range: [6, 24], count: 2, spread: 10 * DEG }),
       canon: cone('nova', 'Canon', { r: 15, angle: 40 * DEG, wind: 1.7, cd: 16, dmg: 1.6, range: [0, 16], repeat: 4, every: 0.85, fan: true, turn: 90 * DEG, kb: 5, clean: 5 }),
       crescendo: ring('nova', 'Crescendo', { inner: 4.5, r: 17, wind: 2, cd: 13, dmg: 1.7, range: [0, 18], kb: 6 }),
+      'falling-voices': circle('bolt', 'Falling Voices', { r: 3.4, wind: 1.2, cd: 12, dmg: 1.1, range: [0, 26], repeat: 3, every: 0.7, retarget: true }),
       refrain: mv('summon', 'Refrain', 'summon', { wind: 1.2, cd: 45, summon: { def: 'common', n: 2, per: 0.5, hp: 0.6, ring: 8, when: 'hit' } }),
-      'phase-step': self('phase', 'Stage Cross', { op: 'blink', wind: 0.6, cd: 12, range: [0, 5], tired: 0.8 }),
+      'phase-step': self('phase', 'Stage Cross', { op: 'blink', wind: 0.6, cd: 16, range: [0, 5], tired: 1.6 }),
     },
     phases: [
-      P(1, 'Opening Bars', ['reed-note', 'crescendo', 'phase-step']),
+      P(1, 'Opening Bars', ['reed-note', 'crescendo', 'falling-voices', 'phase-step']),
       P(0.66, 'The Ensemble Splits', ['canon', 'crescendo', 'refrain', 'reed-note', 'phase-step'], ['canon']),
-      P(0.33, 'Final Cadence', ['canon', 'crescendo', 'reed-note', 'phase-step'], ['refrain', 'canon']),
+      P(0.33, 'Final Cadence', ['canon', 'crescendo', 'falling-voices', 'reed-note', 'phase-step'], ['refrain', 'canon']),
     ],
     basic: bolt('bolt', 'Reed Note', { id: 'reed-note-basic', wind: 0.7, cd: 3, dmg: 0.4, ranged: 16 }),
   },
@@ -154,15 +167,18 @@ const RAW = {
     moves: {
       'root-burst': circle('burrow', 'Root Burst', { r: 3.4, wind: 1.3, cd: 11, dmg: 1.3, range: [0, 26], repeat: 3, every: 0, fan: true, scatter: 7, status: ['root', 1.2, 1] }),
       'canopy-slam': circle('slam', 'Canopy Slam', { at: 'self', r: 7, wind: 1.6, cd: 15, dmg: 1.8, range: [0, 6], kb: 5 }),
+      'limb-sweep': cone('sweep', 'Limb Sweep', { r: 9, angle: 65 * DEG, wind: 1.1, cd: 9, dmg: 1.4, range: [0, 9], h: 'low' }),
+      'thorn-ring': ring('burrow', 'Thorn Ring', { inner: 5.5, r: 15, wind: 1.3, cd: 0, dmg: 1.3 }),
       graft: mv('summon', 'Graft', 'summon', { wind: 1.4, cd: 48, op: 'objective',
         summon: { def: 'root-treant', n: 3, per: 0.5, hpFrac: 0.012, ring: 10, inert: true, prop: 'pod', name: 'Seed Pod', scale: 0.3, obj: 'pod', when: 'hit', life: 20, persist: true, clear: { stagger: 5 }, aura: { heal: 0.001 }, expire: { heal: 0.015 } } }),
       'bramble-wall': line('sweep', 'Bramble Wall', { len: 24, width: 5, wind: 1.5, cd: 12, dmg: 1.4, range: [0, 24], linger: { sec: 6, dmg: 0.2 } }),
     },
     phases: [
-      P(1, 'Roots on the Road', ['root-burst', 'canopy-slam']),
-      P(0.7, 'Diverted Growth', ['graft', 'root-burst', 'canopy-slam'], ['graft']),
+      P(1, 'Roots on the Road', ['root-burst', 'limb-sweep', 'canopy-slam']),
+      P(0.7, 'Diverted Growth', ['graft', 'root-burst', 'limb-sweep', 'canopy-slam'], ['graft']),
       P(0.35, 'The Season Turns', ['graft', 'bramble-wall', 'root-burst', 'canopy-slam'], ['graft']),
     ],
+    chain: { 2: { 'canopy-slam': 'thorn-ring' } }, // out from under it, then back in
   },
   // 08 poison: destroy the egg sacs before they hatch.
   'mother-of-vials': {
@@ -172,15 +188,16 @@ const RAW = {
     moves: {
       'snare-web': bolt('bolt', 'Snare Web', { wind: 0.8, cd: 9, dmg: 0.4, speed: 15, range: [5, 22], status: ['root', 1.6, 1], then: 'pounce' }),
       pounce: circle('dive', 'Pounce', { r: 4, wind: 1.3, cd: 0, dmg: 1.7, leap: true, tired: 1.2, kb: 4 }),
+      'needle-legs': line('dive', 'Needle Legs', { len: 13, width: 2.4, wind: 1.2, cd: 11, dmg: 1.3, range: [0, 13], repeat: 3, every: 0, fan: true, turn: 38 * DEG, rot: -38 * DEG }),
       'egg-sacs': mv('summon', 'Egg Sacs', 'summon', { wind: 1.4, cd: 36, op: 'objective',
         summon: { def: 'vat-spider', n: 3, per: 0.5, hpFrac: 0.012, ring: 9, inert: true, prop: 'sac', name: 'Egg Sac', scale: 0.7, obj: 'sac', when: 'hit', life: 12, persist: true, clear: { stagger: 5 }, expire: { spawn: { def: 'common', n: 1, hp: 0.6, ring: 1 } } } }),
       'caustic-rain': circle('bolt', 'Caustic Rain', { r: 3.2, wind: 1.1, cd: 12, dmg: 1.1, range: [0, 26], repeat: 5, every: 0.6, retarget: true, linger: { sec: 5, dmg: 0.2 } }),
       'fang-sweep': cone('sweep', 'Fang Sweep', { r: 6.5, angle: 70 * DEG, wind: 0.9, cd: 8, dmg: 1.4, range: [0, 6.5] }),
     },
     phases: [
-      P(1, 'A Feed Valve Opens', ['snare-web', 'fang-sweep']),
+      P(1, 'A Feed Valve Opens', ['snare-web', 'needle-legs', 'fang-sweep']),
       P(0.66, 'The Brood', ['egg-sacs', 'snare-web', 'caustic-rain', 'fang-sweep'], ['egg-sacs']),
-      P(0.33, 'Pressure Lost', ['egg-sacs', 'caustic-rain', 'snare-web', 'fang-sweep'], ['egg-sacs']),
+      P(0.33, 'Pressure Lost', ['egg-sacs', 'caustic-rain', 'needle-legs', 'snare-web', 'fang-sweep'], ['egg-sacs']),
     ],
   },
   // 09 light: a beam that sweeps the field, and every hit she lands heals her.
@@ -192,15 +209,16 @@ const RAW = {
       'witness-bolt': bolt('bolt', 'Witness Bolt', { wind: 0.7, cd: 7, dmg: 0.6, range: [6, 24] }),
       halo: ring('nova', 'Blinding Halo', { inner: 4, r: 13, wind: 1.6, cd: 11, dmg: 1.5, range: [0, 14] }),
       'lens-sweep': line('breath', 'Lens Sweep', { len: 28, width: 3.4, wind: 1.3, cd: 18, dmg: 1.4, range: [0, 28], repeat: 9, every: 0.36, turn: 20 * DEG, rot: -80 * DEG, h: 'tall', clean: 5 }),
+      refraction: line('breath', 'Refraction', { len: 24, width: 2.6, wind: 1.4, cd: 12, dmg: 1.3, range: [0, 24], repeat: 5, every: 0, fan: true, turn: 32 * DEG, rot: -64 * DEG }),
       ascension: self('roar', 'Ascension', { op: 'takeoff', wind: 1, cd: 40, alt: 5, aloft: 9, then: 'radiant-rain' }),
       'radiant-rain': circle('bolt', 'Radiant Rain', { r: 3.4, wind: 1.1, cd: 0, dmg: 1.2, repeat: 6, every: 0.7, retarget: true, h: 'tall', then: 'land' }),
       land: self('slam', 'Descends', { op: 'land', wind: 0.6, tired: 3 }),
       'phase-step': self('phase', 'Lightstep', { op: 'blink', wind: 0.6, cd: 12, range: [0, 5], tired: 0.8 }),
     },
     phases: [
-      P(1, 'An Alleged Threat', ['halo', 'witness-bolt', 'phase-step']),
+      P(1, 'An Alleged Threat', ['halo', 'refraction', 'witness-bolt', 'phase-step']),
       P(0.66, 'Mirrors Align', ['lens-sweep', 'halo', 'witness-bolt', 'phase-step'], ['lens-sweep']),
-      P(0.33, 'Permanent Judgment', ['lens-sweep', 'ascension', 'halo', 'witness-bolt', 'phase-step'], ['ascension']),
+      P(0.33, 'Permanent Judgment', ['lens-sweep', 'ascension', 'refraction', 'halo', 'witness-bolt', 'phase-step'], ['ascension']),
     ],
     basic: bolt('bolt', 'Witness Bolt', { id: 'witness-basic', wind: 0.7, cd: 3, dmg: 0.4, ranged: 16 }),
   },
@@ -251,6 +269,7 @@ const RAW = {
     moves: {
       'rending-sweep': cone('sweep', 'Rending Sweep', { r: 7, angle: 70 * DEG, wind: 1, cd: 8, dmg: 1.4, range: [0, 7] }),
       tithe: circle('slam', 'Tithe', { r: 4.6, wind: 1.3, cd: 7, dmg: 1.5, range: [0, 22] }),
+      'open-vein': line('charge', 'Open Vein', { len: 18, width: 4, wind: 1.3, cd: 12, dmg: 1.4, range: [0, 18], status: ['bleed', 4, 0.05] }),
       'the-tithe-ascends': mv('roar', 'The Tithe Ascends', 'summon', { op: 'takeoff', wind: 1.4, cd: 70, alt: 9, aloft: 45, rain: 'blood-rain',
         summon: { def: 'blood-hound', n: 2, per: 0.34, hpFrac: 0.04, ring: 12, at: 'home', inert: true, prop: 'anchor', name: 'Pact Anchor', scale: 0.8, obj: 'anchor', when: 'hit', persist: true, clear: { stagger: 6 } } }),
       'blood-rain': circle('bolt', 'Blood Rain', { r: 3.6, wind: 1.2, cd: 5, dmg: 1.2, range: [0, 40], repeat: 4, every: 0.8, retarget: true, air: 'only', h: 'tall' }),
@@ -258,8 +277,8 @@ const RAW = {
       'creditors-due': cone('breath', "Creditor's Due", { r: 16, angle: 22 * DEG, wind: 1.3, cd: 10, dmg: 1.7, range: [0, 16], air: true }),
     },
     phases: [
-      P(1, 'The Ledger Challenged', ['tithe', 'rending-sweep']),
-      P(0.65, 'Release Requested', ['the-tithe-ascends', 'blood-rain', 'creditors-due', 'tithe', 'rending-sweep'], ['the-tithe-ascends']),
+      P(1, 'The Ledger Challenged', ['tithe', 'open-vein', 'rending-sweep']),
+      P(0.65, 'Release Requested', ['the-tithe-ascends', 'blood-rain', 'creditors-due', 'open-vein', 'tithe', 'rending-sweep'], ['the-tithe-ascends']),
       P(0.3, 'The Agreed Limit', ['the-tithe-ascends', 'blood-rain', 'final-tithe', 'creditors-due', 'tithe', 'rending-sweep'], ['the-tithe-ascends']),
     ],
   },
@@ -292,14 +311,15 @@ const RAW = {
       tick: cone('sweep', 'Tick', { r: 14, angle: 90 * DEG, wind: 1.4, cd: 11, dmg: 1.5, range: [0, 14], then: 'tock' }),
       tock: cone('sweep', 'Tock', { r: 14, angle: 90 * DEG, wind: 1.1, cd: 0, dmg: 1.5, rot: 180 * DEG, keepFacing: true }),
       'gear-toss': bolt('bolt', 'Gear Toss', { wind: 0.8, cd: 7, dmg: 0.7, range: [7, 24], repeat: 3, every: 0.4, quiet: true }),
+      'quarter-hour': line('slam', 'Quarter Hour', { len: 20, width: 3.4, wind: 1.5, cd: 13, dmg: 1.4, range: [0, 20], repeat: 4, every: 0, fan: true, turn: 90 * DEG, rot: 45 * DEG }),
       rewind: self('roar', 'Rewind', { op: 'rewind', wind: 4.5, cd: 32, range: [0, 60], break: { frac: 0.025, stagger: 5 } }),
       overtime: ring('nova', 'Overtime', { inner: 5, r: 18, wind: 1.9, cd: 15, dmg: 1.6, range: [0, 20] }),
       'closing-gate': line('slam', 'Closing Gate', { len: 26, width: 5, wind: 1.5, cd: 12, dmg: 1.6, range: [0, 26], kb: 6, status: ['slow', 3, 0.3] }),
     },
     phases: [
-      P(1, 'Alternating Windows', ['tick', 'gear-toss']),
+      P(1, 'Alternating Windows', ['tick', 'quarter-hour', 'gear-toss']),
       P(0.66, 'Two Convoys', ['rewind', 'tick', 'closing-gate', 'gear-toss'], ['rewind']),
-      P(0.33, 'The Last Window', ['rewind', 'overtime', 'tick', 'closing-gate', 'gear-toss'], ['rewind'], { windMul: 0.9 }),
+      P(0.33, 'The Last Window', ['rewind', 'overtime', 'quarter-hour', 'tick', 'closing-gate', 'gear-toss'], ['rewind'], { windMul: 0.9 }),
     ],
   },
   // 15 tech: a shield fed by sentries, a force lane, and a bombardment you read in order.
@@ -310,16 +330,19 @@ const RAW = {
     moves: {
       'force-lane': line('breath', 'Force Lane', { len: 30, width: 5, wind: 1.4, cd: 9, dmg: 1.7, range: [0, 30], kb: 8 }),
       'tool-arm': cone('sweep', 'Tool Arm', { r: 7, angle: 70 * DEG, wind: 1, cd: 8, dmg: 1.4, range: [0, 7], h: 'low' }),
+      'piston-stamp': circle('slam', 'Piston Stamp', { r: 5, wind: 1.4, cd: 10, dmg: 1.5, range: [0, 14], kb: 4 }),
+      'rear-vent': cone('breath', 'Rear Vent', { r: 9, angle: 60 * DEG, wind: 1, cd: 0, dmg: 1.3, rot: 180 * DEG, keepFacing: true }),
       'deploy-sentries': mv('summon', 'Deploy Sentries', 'summon', { wind: 1.4, cd: 48, op: 'objective',
         summon: { def: 'impulse-drone', n: 2, per: 0.5, hpFrac: 0.035, ring: 11, prop: 'sentry', name: 'Sentry Node', scale: 0.8, obj: 'sentry', when: 'hit', speed0: true, fields: { dmgMul: 0.5, noFly: true }, persist: true, clear: { stagger: 6 }, aura: { guard: 0.35 } } }),
       lockdown: ring('slam', 'Lockdown Pulse', { inner: 0, r: 8, grow: 8, repeat: 3, every: 0.7, wind: 1.8, cd: 16, dmg: 0.9, range: [0, 24], h: 'low' }),
       bombardment: circle('bolt', 'Bombardment', { r: 4.2, wind: 1.7, cd: 13, dmg: 1.3, range: [0, 30], repeat: 5, every: 0.6, fan: true, scatter: 9, h: 'tall' }),
     },
     phases: [
-      P(1, 'Defence Priority', ['force-lane', 'tool-arm']),
+      P(1, 'Defence Priority', ['force-lane', 'piston-stamp', 'tool-arm']),
       P(0.7, 'Isolated Modules', ['deploy-sentries', 'bombardment', 'force-lane', 'tool-arm'], ['deploy-sentries']),
-      P(0.35, 'Total Automation', ['deploy-sentries', 'lockdown', 'bombardment', 'force-lane', 'tool-arm'], ['deploy-sentries', 'bombardment']),
+      P(0.35, 'Total Automation', ['deploy-sentries', 'lockdown', 'bombardment', 'piston-stamp', 'force-lane', 'tool-arm'], ['deploy-sentries', 'bombardment']),
     ],
+    chain: { 2: { 'tool-arm': 'rear-vent' } }, // the front, then behind it
   },
 };
 
