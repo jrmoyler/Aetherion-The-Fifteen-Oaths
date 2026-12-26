@@ -2,17 +2,20 @@
 // Sanctuary Entire: a grove that stands for a while, with a canopy overhead.
 export default {
   ninja(s, k) {
-    const buds = s.add(k.solid('nature', k.geo.petal, { count: 6, color: '#3f8f3a', glowAmt: 0.6, rough: 0.6, flat: false })), flower = s.add(k.solid('nature', k.geo.petal, { count: 9, color: '#c9e86a', glowAmt: 0.8, rough: 0.5, flat: false }));
-    const vine = [0, 1].map(() => s.add(k.strand('nature', 0.3, 0.7))), moss = s.add(k.disc('nature', 'growth', 4.5)), pollen = s.add(k.motes('nature', 'burst', 300, 5, 3, 0.4)), ring = s.add(k.ring('nature', 0.2)), sig = s.add(k.disc('nature', 'sigil', 2.2));
-    const drift = s.opt(1, () => k.motes('nature', 'rise', 260, 4, 3, 0.3)), lamp = s.add(k.light('nature', 5));
-    let ids = [], j = 0; sig.u.uB.value = 5;
-    s.on('start', (e) => { ids = []; s.pulse(sig, e.x, e.z, { hold: 0.2 }); });
-    s.on('seed', (e) => { ids = (e.ids ?? []).slice(0, 6); buds.mesh.visible = true; buds.mesh.position.set(0, 0, 0); });
-    s.on('jump', (e) => { if (s.where(e.dst, s.v)) s.beam(vine[j++ % 2], e.from.x, e.from.z, 1, s.v.x, s.v.z, 1.2, { grow: 0.2, hold: 0.2, fade: 0.4 }); });
-    s.on('bloom', (e) => { const r = e.r ?? 4; s.at(flower, e.x, e.z, 0.3); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832; flower.place(i, 0, 0, 0, a, r * 0.55, r * 0.75, r * 0.55, 1.15); }
-      flower.mesh.scale.set(0.01, 1, 0.01); s.run((v) => flower.mesh.scale.set(v, 1, v), 0.01, 1, 0.3, 0, 'back'); s.out(flower, 0.5, 0.9);
-      s.pulse(moss, e.x, e.z, { grow: 0.3, hold: 1.2, fade: 1 }); s.puff(pollen, e.x, e.z, 0.8, 1); s.ringOut(ring, e.x, e.z, 0.5, r * 1.2, 0.5); s.at(drift, e.x, e.z); s.flash(lamp, e.x, e.z, 2, 0.9); ids = ids.filter((id) => id !== e.dst); });
-    s.each((dt, t) => { if (!buds.mesh.visible) return; for (let i = 0; i < 6; i++) { if (i < ids.length && s.where(ids[i], s.v)) buds.place(i, s.v.x, s.v.y + 2.2 + 0.12 * Math.sin(t * 4 + i), s.v.z, t * 1.5 + i, 0.6, 0.6, 0.6, 0.5); else buds.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); } });
+    const H = 5.6, clear = (l, c) => { for (let i = 0; i < c; i++) l.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); };
+    const buds = s.add(k.solid('nature', k.geo.petal, { count: 6, color: '#3f8f3a', glowAmt: 0.7, rough: 0.6, flat: false })), stalks = s.stay(s.add(k.solid('nature', k.geo.spike, { count: 6, color: '#2c5a26', glowAmt: 0.25, rough: 0.8 }))), petals = s.stay(s.add(k.solid('nature', k.geo.petal, { count: 30, color: '#e6f27a', glowAmt: 0.95, rough: 0.45, flat: false })));
+    const vine = s.add(k.strand('nature', 0.45, 0.8)), sow = s.add(k.arc('nature', 10, 0.6, 0.1)), moss = s.stay(s.add(k.disc('nature', 'growth', 6))), pollen = s.add(k.motes('nature', 'burst', 300, 6, 5, 0.45)), sig = s.add(k.disc('nature', 'sigil', 3)), ring = s.add(k.ring('nature', 0.2));
+    const vine2 = s.opt(1, () => k.strand('nature', 0.45, 0.8)), drift = s.opt(1, () => k.motes('nature', 'rise', 260, 5, 5, 0.3)), lamp = s.add(k.light('nature', 5));
+    let ids = [], j = 0, b = 0, base = 0; sig.u.uB.value = 5; s.linger = 1.8;
+    // one graft: a thorn trunk and five petals opening at its head
+    const grow = (i, x, y, z, v) => { stalks.place(i, x, y, z, i, 1.1 * v, H * v, 1.1 * v); for (let q = 0; q < 5; q++) petals.place(i * 5 + q, x, y + H * v * 0.9, z, q * 1.2566 + i, 2.2 * v, 3.4 * v, 2.2 * v, 0.95); };
+    s.on('start', (e) => { ids = []; b = 0; const c = s.where(null, s.v) ? s.v : e, x = c.x, z = c.z, dx = e.dx ?? 0, dz = e.dz ?? 1; base = s.ground(x, z); s.pulse(sig, x, z, { hold: 0.3 }); sow.mesh.rotation.y = Math.atan2(dx, dz); s.pulse(sow, x, z, { grow: 0.3, hold: 0.1, fade: 0.5 }); s.puff(pollen, x + dx * 4, z + dz * 4, 0.6, 1);
+      for (const l of [stalks, petals, buds]) { l.mesh.visible = true; l.mesh.position.set(0, base, 0); l.mesh.scale.set(1, 1, 1); } clear(stalks, 6); clear(petals, 30); clear(buds, 6); });
+    s.on('seed', (e) => { ids = (e.ids ?? []).slice(0, 6); if (s.casterAt && ids.length && s.where(ids[0], s.v)) s.beam(vine, s.casterAt.x, s.casterAt.z, 1, s.v.x, s.v.z, 2.4, { grow: 0.15, hold: 0.3, fade: 0.5 }); });
+    s.on('jump', (e) => { if (s.where(e.dst, s.v)) s.beam((j++ % 2 && vine2) || vine, e.from.x, e.from.z, 1, s.v.x, s.v.z, 2.4, { grow: 0.2, hold: 0.3, fade: 0.5 }); });
+    s.on('bloom', (e) => { const i = b++ % 6, x = e.x, z = e.z, y = s.ground(x, z) - base; s.run((v) => grow(i, x, y, z, v), 0.02, 1, 0.4, 0, 'back');
+      s.pulse(moss, x, z, { grow: 0.3, hold: -1 }); s.puff(pollen, x, z, 0.9, H); s.ringOut(ring, x, z, 0.5, (e.r ?? 4) * 1.3, 0.5); s.at(drift, x, z); s.flash(lamp, x, z, 3, 0.9); ids = ids.filter((id) => id !== e.dst); });
+    s.each((dt, t) => { if (!buds.mesh.visible) return; for (let i = 0; i < 6; i++) { if (i < ids.length && s.where(ids[i], s.v)) buds.place(i, s.v.x, s.v.y - base + 2.6 + 0.15 * Math.sin(t * 4 + i), s.v.z, t * 1.5 + i, 1.3, 1.3, 1.3, 0.5); else buds.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); } });
   },
   sorcerer(s, k) {
     const R = 9, trunks = s.add(k.solid('earth', k.geo.spike, { count: 9, color: '#4a3826', glowAmt: 0.05, rough: 0.95 })), leaves = s.add(k.solid('nature', k.geo.rock, { count: 9, color: '#3f8a3c', glowAmt: 0.35, rough: 0.8 }));

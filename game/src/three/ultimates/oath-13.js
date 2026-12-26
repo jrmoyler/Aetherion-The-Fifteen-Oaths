@@ -2,16 +2,18 @@
 // The Fourth Wall: a faceted wall that catches what is thrown at it and folds outward with it.
 export default {
   ninja(s, k) {
-    const cast = s.add(k.solid('illusion', k.geo.figure, { count: 3, color: '#f0a0e0', glowAmt: 0.9, rough: 0.3, flat: false, opacity: 0.45 })), stage = s.follow(s.add(k.disc('illusion', 'sigil', 4))), lines = [0, 1, 2].map(() => s.add(k.strand('illusion', 0.4, 0.2)));
-    const cut = s.add(k.arc('illusion', 3, 1, 0.2)), glitter = s.add(k.motes('illusion', 'burst', 240, 3, 3, 0.4)), bow = s.add(k.ring('illusion', 0.2)), dust = s.follow(s.add(k.motes('illusion', 'orbit', 260, 3.4, 2.4, 0.28)));
-    const curtain = s.opt(1, () => s.follow(k.pillar('illusion', 'light', 3.6, 3.2, 0.35))), lamp = s.add(k.light('illusion', 5));
-    let on = false; const lunge = [0, 0, 0]; stage.u.uB.value = 3;
-    s.on('start', (e) => { on = false; lunge.fill(0); });
-    s.on('enter', (e) => { on = true; s.at(stage, e.x, e.z); s.go(stage.u.uGrow, 1.2, 0.3, 0, 'out', 0); cast.mesh.visible = true; cast.mesh.position.set(0, 0, 0); cast.mesh.scale.set(1, 1, 1); s.at(dust, e.x, e.z); s.at(curtain, e.x, e.z); if (curtain) s.go(curtain.u.uGrow, 1, 0.4, 0, 'out', 0); s.ringOut(bow, e.x, e.z, 0.5, 4, 0.4); s.flash(lamp, e.x, e.z, 2.5, 0.8); });
-    s.on('echo', (e) => { const i = (e.k ?? 0) % 3; lunge[i] = 1; if (!s.where(e.dst, s.v) || !s.casterAt) return; const a = i * 2.094 + s.t * 0.6, c = s.casterAt; s.beam(lines[i], c.x + Math.sin(a) * 1.9, c.z + Math.cos(a) * 1.9, 1.2, s.v.x, s.v.z, 1.1, { grow: 0.08, hold: 0.06, fade: 0.25 });
-      cut.mesh.rotation.y = Math.atan2(s.v.x - c.x, s.v.z - c.z) + 3.14159; s.pulse(cut, s.v.x, s.v.z, { grow: 0.1, hold: 0.02, fade: 0.2 }); s.puff(glitter, s.v.x, s.v.z, 0.4, 1); });
-    s.on('end', (e) => { on = false; if (s.casterAt) s.ringOut(bow, s.casterAt.x, s.casterAt.z, 0.5, 5, 0.5); });
-    s.each((dt, t) => { if (!on || !s.casterAt) return; const c = s.casterAt; for (let i = 0; i < 3; i++) { lunge[i] = Math.max(0, lunge[i] - dt * 4); const a = i * 2.094 + t * 0.6, r = 1.9 + lunge[i] * 1.2; cast.place(i, c.x + Math.sin(a) * r, c.y, c.z + Math.cos(a) * r, a + 3.14159, 1, 1 + lunge[i] * 0.08, 1, -lunge[i] * 0.35); } });
+    const S = 3;
+    const cast = s.stay(s.add(k.solid('illusion', k.geo.figure, { count: 3, color: '#e58fd8', glowAmt: 1.1, rough: 0.3, flat: false, opacity: 0.82 }))), stage = s.stay(s.follow(s.add(k.disc('illusion', 'sigil', 6)))), lines = [0, 1].map(() => s.add(k.strand('illusion', 0.6, 0.25)));
+    const cut = s.add(k.arc('illusion', 4.5, 1, 0.2)), glitter = s.add(k.motes('illusion', 'burst', 260, 4, 5, 0.45)), bow = s.add(k.ring('illusion', 0.2)), dust = s.follow(s.add(k.motes('illusion', 'orbit', 260, 5, 5, 0.3))), spot = s.follow(s.add(k.pillar('illusion', 'light', 4.6, 9, 0.3)));
+    const line3 = s.opt(1, () => k.strand('illusion', 0.6, 0.25)), lamp = s.add(k.light('illusion', 5));
+    const ls = line3 ? [...lines, line3] : lines, lunge = [0, 0, 0]; let on = false, grow = 0, bowv = 0; stage.u.uB.value = 3; s.linger = 1.6;
+    s.on('start', (e) => { on = true; bowv = 0; lunge.fill(0); const ok = s.where(null, s.v), x = ok ? s.v.x : e.x, z = ok ? s.v.z : e.z; s.run((v) => { grow = v; }, 0.02, 1, 0.3, 0, 'back');
+      s.at(stage, x, z); s.go(stage.u.uGrow, 1.2, 0.25, 0, 'out', 0); cast.mesh.visible = true; cast.mesh.position.set(0, s.ground(x, z), 0); cast.mesh.scale.set(1, 1, 1); for (let i = 0; i < 3; i++) cast.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); s.at(spot, x, z); s.go(spot.u.uGrow, 1, 0.3, 0, 'out', 0); s.ringOut(bow, x, z, 0.5, 6, 0.4); });
+    s.on('enter', (e) => { s.at(dust, e.x, e.z); s.puff(glitter, e.x, e.z, 0.6, 3); s.flash(lamp, e.x, e.z, 2.5, 0.8); });
+    s.on('echo', (e) => { const i = (e.k ?? 0) % 3; lunge[i] = 1; if (!s.where(e.dst, s.v) || !s.casterAt) return; const a = i * 2.094 + s.t * 0.35, c = s.casterAt; s.beam(ls[i % ls.length], c.x + Math.sin(a) * 3.2, c.z + Math.cos(a) * 3.2, 3.6, s.v.x, s.v.z, 1.1, { grow: 0.08, hold: 0.1, fade: 0.3 });
+      cut.mesh.rotation.y = Math.atan2(s.v.x - c.x, s.v.z - c.z) + 3.14159; s.pulse(cut, s.v.x, s.v.z, { grow: 0.1, hold: 0.04, fade: 0.25 }); s.puff(glitter, s.v.x, s.v.z, 0.4, 1); });
+    s.on('end', () => { s.run((v) => { bowv = v; }, 0, 1, 0.5, 0, 'io'); if (s.casterAt) { s.ringOut(bow, s.casterAt.x, s.casterAt.z, 0.5, 8, 0.6); s.puff(glitter, s.casterAt.x, s.casterAt.z, 0.8, 3); } });
+    s.each((dt, t) => { if (!on || !s.casterAt) return; const c = s.casterAt, by = cast.mesh.position.y; for (let i = 0; i < 3; i++) { lunge[i] = Math.max(0, lunge[i] - dt * 3); const a = i * 2.094 + t * 0.35, r = 3.2 + lunge[i] * 1.6; cast.place(i, c.x + Math.sin(a) * r, c.y - by, c.z + Math.cos(a) * r, a, S * grow, S * grow * (1 + lunge[i] * 0.06), S * grow, lunge[i] * 0.4 + bowv * 0.28); } });
   },
   sorcerer(s, k) {
     const R = 8, wall = s.add(k.dome('arcane', 'facets', R)), floor = s.add(k.disc('arcane', 'sigil', R)), shards = s.add(k.solid('arcane', k.geo.blade, { count: 12, color: '#e9c8ff', glowAmt: 1, rough: 0.05, metal: 0.9 })), catchR = [0, 1].map(() => s.add(k.ring('arcane', 0.2)));

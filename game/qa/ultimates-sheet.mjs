@@ -34,7 +34,7 @@ function record(def) {
   p.ult.forced = true; p.ult.charge = 100; if (def.mech === 'execute') for (const m of mobs) m.hp = m.mhp * 0.15; // so the removal is seen
   const rel = (v) => { if (Array.isArray(v)) return v.length === 4 && v.every((n) => typeof n === 'number') ? [v[0] - ox, v[1] - oz, v[2] - ox, v[3] - oz] : v.map(rel); if (v && typeof v === 'object') { const o = {}; for (const [k, x] of Object.entries(v)) o[k] = k === 'x' ? x - ox : k === 'z' ? x - oz : ['src', 'dst', 'from', 'pet', 'target'].includes(k) && typeof x === 'string' ? (names.get(x) ?? x) : k === 'ids' ? x.map((i) => names.get(i) ?? i) : k === 'id' && names.has(x) ? names.get(x) : rel(x); return o; } return v; };
   const events = [], snaps = []; sim.handle('c1', { t: 'ult', dir: { x: 0, z: 1 }, aim: { x: mobs[0].x, y: 0, z: mobs[0].z }, target: mobs[0].id });
-  for (let i = 0; i < Math.round((def.duration + 1.5) / DT); i++) {
+  for (let i = 0; i < Math.round((def.duration + 3) / DT); i++) {
     const t = i * DT; PLAY[def.mech]?.(sim, p, mobs[0], t); if (def.input === 'steer') sim.handle('c1', { t: 'ult', op: 'steer', aim: { x: mobs[0].x, y: 0, z: mobs[0].z } });
     for (const o of sim.tick(DT)) if (o.msg.t === 'ev' && o.msg.e.type === 'ult' && o.msg.e.op !== 'ready') events.push({ t, e: rel({ ...o.msg.e, id: undefined, ult: o.msg.e.id }) });
     snaps.push({ t, p: [['c1', p.x - ox, p.z - oz], ...mobs.filter((m) => m.alive).map((m, k) => [`m${mobs.indexOf(m) + 1}`, m.x - ox, m.z - oz])] });
@@ -42,7 +42,7 @@ function record(def) {
   for (const ev of events) { ev.e.id = ev.e.ult; delete ev.e.ult; }
   const peaks = events.filter((x) => x.e.op === 'stage' && PEAK_STAGES.has(x.e.stage)), last = peaks.at(-1) ?? events.filter((x) => x.e.op === 'stage').at(-1) ?? events[0];
   const endAt = events.find((x) => x.e.op === 'end')?.t ?? def.duration;
-  return { id: def.id, events: events.filter((x) => x.e.op !== 'end'), snaps, big: Math.max(def.radius || 0, def.shape === 'line' ? def.range / 2 : 0) > 8, times: [Math.max(0.1, def.windup * 0.85), last.t + 0.2, Math.min(last.t + 1.0, endAt + 0.5)].sort((a, b) => a - b), stages: [...new Set(events.map((x) => x.e.stage).filter(Boolean))] };
+  return { id: def.id, events, snaps, big: Math.max(def.radius || 0, def.shape === 'line' ? def.range / 2 : 0) >= 7, times: [0.3, last.t + 0.2, Math.max(last.t + 1.2, endAt + 1.0)].sort((a, b) => a - b), stages: [...new Set(events.map((x) => x.e.stage).filter(Boolean))] };
 }
 
 const defs = ULTIMATES.filter((d) => !only || only.split(',').includes(d.id) || only.split(',').includes(d.id.replace('ultimate/', '')));

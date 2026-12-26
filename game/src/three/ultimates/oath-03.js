@@ -2,13 +2,13 @@
 // Answering Sky: a held column of lightning that forks to whatever stands near.
 export default {
   ninja(s, k) {
-    const bolts = [0, 1, 2].map(() => s.add(k.strand('storm', 1.0, 1.1))), posts = [0, 1].map(() => s.add(k.pillar('storm', 'lightning', 0.8, 8))), core = s.opt(1, () => k.strand('light', 0.3, 0.6, 0.8));
-    const ring = s.add(k.ring('storm', 0.25)), sig = s.add(k.disc('storm', 'sigil', 2)), sparks = s.add(k.motes('storm', 'burst', 220, 3, 2.5, 0.45)), scorch = s.add(k.disc('storm', 'crack', 3));
-    const shade = s.opt(1, () => k.shade('storm', 12, 0.45)), lamp = s.add(k.light('storm', 7));
-    sig.u.uB.value = 5;
-    s.on('start', (e) => { s.pulse(sig, e.x, e.z, { hold: 0.2 }); s.at(shade, e.x, e.z); if (shade) s.go(shade.u.uGrow, 1, 0.3, 0, 'out', 0); });
-    s.on('hop', (e) => { const f = e.from ?? e; s.beam(bolts[e.i % 3], f.x, f.z, 1.2, e.x, e.z, 1.2, { grow: 0.05, hold: 0.3, fade: 0.5 }); s.beam(core, f.x, f.z, 1.2, e.x, e.z, 1.2, { grow: 0.04, hold: 0.08, fade: 0.25 }); s.pulse(posts[e.i % 2], e.x, e.z, { grow: 0.06, hold: 0.25, fade: 0.55 });
-      s.ringOut(ring, e.x, e.z, 0.3, 2.6 + 0.6 * e.i, 0.35); s.puff(sparks, e.x, e.z, 0.4, 1); s.pulse(scorch, e.x, e.z, { grow: 0.1, hold: 0.5, fade: 0.6 }); s.flash(lamp, e.x, e.z, 1.5, 0.6 + 0.12 * e.i, 0.3); });
+    const bolts = [0, 1].map(() => s.add(k.strand('storm', 1.5, 1.2))), posts = [0, 1].map(() => s.add(k.pillar('storm', 'lightning', 1.2, 13))), scorch = [0, 1].map(() => s.stay(s.add(k.disc('storm', 'crack', 4.5))));
+    const ring = s.add(k.ring('storm', 0.25)), sig = s.add(k.disc('storm', 'sigil', 3.5)), sparks = s.add(k.motes('storm', 'burst', 240, 4, 4, 0.5));
+    const bolt3 = s.opt(1, () => k.strand('storm', 1.5, 1.2)), core = s.opt(1, () => k.strand('light', 0.35, 0.6, 0.8)), shade = s.opt(1, () => k.shade('storm', 14, 0.45)), lamp = s.add(k.light('storm', 7));
+    const bs = bolt3 ? [...bolts, bolt3] : bolts; sig.u.uB.value = 5; s.linger = 1.5;
+    s.on('start', (e) => { const c = s.where(null, s.v) ? s.v : e, x = c.x, z = c.z; s.pulse(sig, x, z, { hold: 0.3 }); s.pulse(posts[1], x, z, { grow: 0.1, hold: 0.12, fade: 0.3 }); s.puff(sparks, x, z, 0.4, 1); s.ringOut(ring, x, z, 5, 0.5, 0.28); s.at(shade, x, z); if (shade) s.go(shade.u.uGrow, 1, 0.3, 0, 'out', 0); });
+    s.on('hop', (e) => { const f = e.from ?? e; s.beam(bs[e.i % bs.length], f.x, f.z, 1.4, e.x, e.z, 1.4, { grow: 0.05, hold: 0.35, fade: 0.5 }); s.beam(core, f.x, f.z, 1.4, e.x, e.z, 1.4, { grow: 0.04, hold: 0.1, fade: 0.25 }); s.pulse(posts[e.i % 2], e.x, e.z, { grow: 0.06, hold: 0.3, fade: 0.6 });
+      s.ringOut(ring, e.x, e.z, 0.3, 4 + 0.8 * e.i, 0.35); s.puff(sparks, e.x, e.z, 0.5, 1); s.pulse(scorch[e.i % 2], e.x, e.z, { grow: 0.1, hold: -1 }); s.flash(lamp, e.x, e.z, 1.5, 0.6 + 0.12 * e.i, 0.3); });
   },
   sorcerer(s, k) {
     const col = s.add(k.pillar('storm', 'lightning', 1.7, 34)), core = s.add(k.pillar('light', 'light', 0.5, 34, 0.9)), sig = s.add(k.disc('storm', 'sigil', 4)), sky = s.add(k.shade('storm', 16, 0.5));
