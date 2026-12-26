@@ -9,7 +9,7 @@ import { fxPalette, hdr } from '../fx-palette.js';
 import { FORGE_CLOCK } from './clock.js';
 
 /** width (m each side), strength, how far past the point (share of the length), gold, flow */
-export const HALO = [null, null, { wide: .07, strength: .5, past: .06, gold: 0, flow: .25 }, { wide: .12, strength: .72, past: .14, gold: .12, flow: .7 }, { wide: .18, strength: .95, past: .26, gold: .6, flow: 1 }];
+export const HALO = [null, null, { wide: .07, strength: .62, past: .06, gold: 0, flow: .25 }, { wide: .12, strength: .85, past: .14, gold: .12, flow: .7 }, { wide: .18, strength: 1.05, past: .26, gold: .85, flow: 1 }];
 
 let quad = null;
 const shape = () => {
@@ -27,6 +27,7 @@ void main() {
   vec3 end = b.xyz + (b.xyz - a.xyz) * hSize.z;
   vec3 at = mix(a.xyz, end, position.y); at.xy += along * wide * mix(-1., 1., position.y) + vec2(-along.y, along.x) * wide * position.x;
   vLong = seen * (1. + hSize.z) / wide; vAt = vec2(position.x, mix(-1., vLong + 1., position.y));
+  at.z -= .7 * wide; // behind the metal, which stands dark against its own light
   gl_Position = projectionMatrix * vec4(at, 1.);
 }`;
 const FRAGMENT = /* glsl */`
@@ -43,7 +44,7 @@ void main() {
   vec2 cell = vec2(vAt.x * 3., vAt.y * 1.5 - hTime * 2.1), id = floor(cell); vec2 spot = fract(cell) - .5 - (vec2(hash(id), hash(id + 7.)) - .5) * .6;
   float spark = hLook.x * step(.7, hash(id + 3.)) * smoothstep(.17, .0, length(spot * vec2(1., 1.6))) * smoothstep(1., .5, d) * smoothstep(.15, .5, up);
   vec3 lit = (mix(hOuter, hInner, clamp(glow * 1.5, 0., 1.)) * glow + hInner * (flare * .8 + spark)) * hSize.y * hFade;
-  gl_FragColor = vec4(min(lit, vec3(1.8)), min(.7, max(lit.r, max(lit.g, lit.b)) * .7));
+  gl_FragColor = vec4(min(lit, vec3(1.5)), min(.88, (glow + flare + spark) * hSize.y * hFade * 1.05));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -51,12 +52,12 @@ void main() {
 /** A halo from `from` to `to` (in the model's frame), or null below rare. The caller owns its material. */
 export function rarityHalo(from, to, tier, element = 'arcane') {
   const look = HALO[tier]; if (!look) return null;
-  const pal = fxPalette(element), gold = hdr('#ffcf62', 1.6), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), fade = { value: 1 };
+  const pal = fxPalette(element), gold = hdr('#ff9c1c', 1.1), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), fade = { value: 1 };
   const material = new ShaderMaterial({
     name: `rarity-halo-${tier}`, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
     uniforms: { hFrom: { value: new Vector3(...from) }, hTo: { value: new Vector3(...to) }, hSize: { value: new Vector4(look.wide, look.strength, look.past, 0) }, hLook: { value: new Vector3(tier >= 4 ? 1 : 0, look.flow, 0) },
-      hInner: { value: new Vector3(...mix(hdr(pal.core, 1.7), gold, look.gold)) }, hOuter: { value: new Vector3(...hdr(pal.mid, 1.5)) }, hTime: FORGE_CLOCK, hFade: fade },
+      hInner: { value: new Vector3(...mix(hdr(pal.mid, 1.05), gold, look.gold)) }, hOuter: { value: new Vector3(...mix(hdr(pal.mid, .8), hdr(pal.rim, 1.3), .6)) }, hTime: FORGE_CLOCK, hFade: fade },
   });
   const mesh = new Mesh(shape(), material); mesh.name = 'forge.halo'; mesh.renderOrder = 2; mesh.castShadow = false; mesh.frustumCulled = false; mesh.userData.noShadow = true;
   mesh.onBeforeRender = () => { fade.value = material.opacity; material.uniformsNeedUpdate = true; };

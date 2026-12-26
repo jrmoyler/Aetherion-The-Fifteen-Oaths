@@ -46,7 +46,7 @@ export function backDepth(body, socket) {
   const [rest] = restOf([bone], mesh.skeleton); let far = Infinity;
   if (rest) {
     const at = _p.copy(socket.position).applyMatrix4(rest), P = mesh.geometry.attributes.position, x0 = at.x, y0 = at.y, z0 = at.z;
-    for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i) - x0) < .1 && Math.abs(P.getY(i) - y0) < .16) far = Math.min(far, P.getZ(i) - z0);
+    for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i) - x0) < .06 && Math.abs(P.getY(i) - y0) < .11) far = Math.min(far, P.getZ(i) - z0);
   }
   const depth = Number.isFinite(far) ? Math.max(-.2, Math.min(.3, -far)) : usual;
   backs.set(mesh.geometry, depth); return depth;
