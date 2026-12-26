@@ -326,6 +326,15 @@ The local player's snapshot entry carries `fx` (status ids). Slow kinds multiply
 ### How to see it
 `?offline=1&oath=oath-06&cls=ninja&name=X&q=low&cinematic=0`, walk off any drop of 3 m or more, press Space twice. T calls the mount (not during the opening chapter). `node game/test/motion-capture.mjs <dir>` after a build takes the stills in `docs/upgrades/evidence/connect-and-play/motion/`.
 
+### What was seen (stills in `docs/upgrades/evidence/connect-and-play/motion/`)
+Headless Chromium, software rendering, low quality, offline hero `oath-06` ninja spawned on a real cliff top found by scanning the terrain.
+- `01-cliff-edge`: standing on the cliff, loft 100.
+- `02-wing-open`: after running off and pressing jump twice: wing out, 15 m of air under the feet, loft bar showing.
+- `03-bank-and-dive`: stick right and forward: wing and body banked.
+- `04-gliding-on`: still flying about 110 m from the launch, 19 m lower, loft 54. The sim accepted the whole flight (the body was not pulled back).
+- `05-mounted-behind`, `06-mounted-side`: the stag with saddle and rider. The mount was switched on from the capture script, because a new offline hero is in the opening chapter where the sim refuses it; the grant path is covered by tests. The side view was taken before the saddle was lowered a further 0.1 m.
+Seen and not fixed: the stag model renders almost black in this view; the rider's `sit` clip is cross-legged, not astride; the wing is a plain cloth panel with no pattern.
+
 ### Not verified
 - Feel. The only browser run was headless software rendering at about one frame a second. Speeds, turn rates, the snap of the wing and the camera pull were set by calculation and tests, not by playing.
 - Touch and gamepad were not operated by hand. The touch layout test passes with the new button in both orientations; the pad binding is a table entry.

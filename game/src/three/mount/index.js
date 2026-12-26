@@ -118,10 +118,10 @@ export function createTravel(ctx, assets) {
       const body = r.steed = createModelBody(gltf, holder); body.setVisible?.(true); body.setFade?.(1);
       for (const m of body.meshes ?? []) { m.castShadow = shadows(); m.receiveShadow = true; }
       // size the animal so its back is at saddle height, whatever the model's own scale
-      const h = body.height || 2.1, k = (MOUNT.saddle + 0.42) / h;
+      const h = body.height || 2.1, k = (MOUNT.saddle / 0.62) / h; // the back sits at about 0.62 of a stag's height, antlers included
       holder.scale.setScalar(k);
-      r.back = MOUNT.saddle - 0.08;
-      r.tack = buildTack(oath, r.back / k, 1.9 / k * 0.8); holder.add(r.tack.root);
+      r.back = MOUNT.saddle - 0.14;
+      r.tack = buildTack(oath, (r.back - 0.1) / k, 1.9 / k * 0.8); holder.add(r.tack.root);
       body.animator?.setState?.('loco');
     }).catch((err) => console.warn('[travel] mount body', err));
   }

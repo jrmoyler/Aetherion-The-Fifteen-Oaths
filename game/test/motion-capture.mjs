@@ -22,7 +22,9 @@ async function open(spawn) {
 const shot = async (page, name) => { await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 72 }); log('shot', name, JSON.stringify(await page.evaluate(() => { const c = window.__aetherion.actors.player.controller, p = c.actor.root.position; return { x: +p.x.toFixed(1), y: +p.y.toFixed(1), z: +p.z.toFixed(1), clearance: +c.clearance.toFixed(1), gliding: c.gliding, mounted: c.mounted, loft: Math.round(c.loft), speed: +c.groundSpeed.toFixed(1), grounded: c.grounded }; }))); };
 
 // 1. find a real drop near the spawn: a place to walk off
-let page = await open();
+let page;
+if (process.argv[3] !== 'mount') {
+page = await open();
 const cliff = await page.evaluate(() => {
   const ctx = window.__aetherion, p = ctx.actors.player.position, H = (x, z) => ctx.world.heightAt(x, z);
   let best = null;
@@ -56,13 +58,17 @@ if (cliff) {
   await page.waitForTimeout(2500); await shot(page, '02-wing-open');
   await page.evaluate(() => window.__aetherion.input.setVirtualMove(0.9, 0.5)); await page.waitForTimeout(5000); await shot(page, '03-bank-and-dive');
   await page.evaluate(() => window.__aetherion.input.setVirtualMove(0, 0));
-  await page.waitForFunction(() => window.__aetherion.actors.player.controller.grounded, null, { timeout: 180000 }).catch(() => log('still airborne'));
-  await page.waitForTimeout(2500); await shot(page, '04-landed');
-} else page = await open();
-// 2. the mount, where the body now stands
-await page.evaluate(() => { const ctx = window.__aetherion; ctx.input.press('mount'); });
-await page.waitForFunction(() => window.__aetherion.actors.player.controller.mounted, null, { timeout: 60000 }).catch(() => log('mount not granted'));
-await page.waitForTimeout(9000); await shot(page, '05-mounted');
-await page.evaluate(() => { const ctx = window.__aetherion; ctx.input.setVirtualMove(0, 1); ctx.input.hold?.('sprint', true); });
-await page.waitForTimeout(7000); await shot(page, '06-riding');
+  await page.waitForTimeout(20000); await shot(page, '04-gliding-on');
+}
+await page.close();
+}
+// 2. the mount. A new offline hero is still in the opening chapter, where the sim refuses a mount
+// (tested in server/test/motion.test.js), so the still sets the controller's flag directly.
+page = await open();
+await page.evaluate(() => { window.__aetherion.actors.player.controller.setMounted(true); });
+await page.waitForTimeout(12000); await shot(page, '05-mounted');
+await page.evaluate(() => { const ctx = window.__aetherion; ctx.input.setVirtualMove(0, 1); });
+await page.waitForTimeout(5000);
+await page.evaluate(() => { const ctx = window.__aetherion; ctx.input.setVirtualMove(0, 0); ctx.actors.orbit.yaw += 1.35; ctx.actors.orbit.pitch = 0.16; });
+await page.waitForTimeout(8000); await shot(page, '06-riding');
 await browser.close(); await server.httpServer.close(); process.exit(0);

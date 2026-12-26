@@ -60,7 +60,7 @@ export const MOUNT = Object.freeze({
   accel: 7.5, brake: 13,               // m/s²
   turnSlow: 4.2, turnFast: 1.65,       // rad/s at a stand and at a gallop (9 m turning circle)
   jumpVel: 8.4,                        // m/s (the rider alone: 7.0)
-  saddle: 1.08,                        // m: rider's hips above the ground
+  saddle: 1.26,                        // m: rider's seat above the ground
   summonMs: 1000,                      // between two calls
   heavyHit: 0.08,                      // share of max HP in one blow that throws the rider
   unlockStep: 3,                       // campaign step from which the stable answers
