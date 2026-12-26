@@ -189,8 +189,8 @@ export function creatureFrame(actor, dt, now, env) {
   if (S.motion) S.motion.glow = Math.min(1.2, .3 * S.phase + (S.enraged ? .3 : 0) + S.flash * 1.4 + (S.down > 0 ? (1 - S.down) * 1.2 : 0));
   // Breath gathering in the throat.
   if (S.strike?.move.throat && lively) {
-    if (!S.throat) { const head = S.rig?.skeleton.bones.find((b) => b.name === (HEAD[S.arch] ?? 'head')); if (head) { S.throat = throatLight(S.glow); head.add(S.throat); S.throat.scale.setScalar(.13 * (S.rig.unit ?? 1)); S.throat.position.set(0, 0, .1 * (S.rig.unit ?? 1)); } }
-    if (S.throat) { const u = S.throat.material.uniforms; S.throat.visible = true; u.uOpacity.value = Math.min(.9, act.charge * 1.1) * fade; u.uPulse.value = .4 * act.charge + .08 * Math.sin(S.t * 40); }
+    if (!S.throat) { const head = S.rig?.skeleton.bones.find((b) => b.name === (HEAD[S.arch] ?? 'head')); if (head) { S.throat = throatLight(S.glow); head.add(S.throat); S.throat.scale.setScalar(.05 * (S.rig.unit ?? 1)); S.throat.position.set(0, 0, .06 * (S.rig.unit ?? 1)); } }
+    if (S.throat) { const u = S.throat.material.uniforms; S.throat.visible = true; u.uOpacity.value = Math.min(.7, act.charge) * fade; u.uPulse.value = .4 * act.charge + .08 * Math.sin(S.t * 40); }
   } else if (S.throat) S.throat.visible = false;
   // Flight.
   const F = S.flight;
@@ -224,7 +224,7 @@ function syncAffixes(S, actor, show) {
   if (S.affixes.size === Math.min(list.length, S.low ? 1 : 3) && [...S.affixes.keys()].every((id) => list.includes(id))) return;
   for (const [id, v] of S.affixes) if (!list.includes(id)) { v.release(); S.affixes.delete(id); }
   const max = S.low ? 1 : 3, sc = S.scale || 1;
-  for (const id of list) { if (S.affixes.size >= max) break; if (!S.affixes.has(id)) { S.affixes.set(id, affixVisual(id, actor.root, { r: Math.max(.5, (S.creature.radius ?? .6) / sc * 1.3), h: S.body.height ?? 1.8 }, S.glow)); S.draws++; } }
+  for (const id of list) { if (S.affixes.size >= max) break; if (!S.affixes.has(id)) { S.affixes.set(id, affixVisual(id, actor.root, { r: Math.max(S.body.radius ?? .5, (S.body.height ?? 1.8) * .34), h: S.body.height ?? 1.8 }, S.glow)); S.draws++; } }
 }
 
 /**

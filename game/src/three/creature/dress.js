@@ -134,7 +134,7 @@ export function buildDress(rig, spec) {
     }
     for (const bone of HAUNCH[family]) {
       const f = flank(rig, bone, .35); if (!f) continue;
-      const w = .12 * u * K;
+      const w = .085 * u * K;
       kit.add('plate', bone, f.at, f.dir, [w, w * 1.4, w * .28], { color: mix(A, accent, .5), tip: B, mat: 'metal' });
       kit.add('orb', bone, f.at.clone().add(v(f.s * w * .3, w * .55, 0)), f.dir, [w * .22, w * .44, w * .22], { color: glow, mat: 'glow' });
     }

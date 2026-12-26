@@ -13,11 +13,14 @@ export const PET_ARCHETYPES = Object.freeze(['hound', 'boar', 'stag', 'raptor', 
 /** Friendly colours: the body pale, the light a calm green, so a pet is never mistaken for a target. */
 export const PET_TINT = Object.freeze({ body: '#cfd8d2', secondary: '#9fb4aa', accent: '#5fae8a', glow: '#8dffc0' });
 export const PET_SCALE = .62;
+// Authored standing height of each archetype in metres; a pet is scaled to stand a little over a metre.
+const NATIVE = { hound: 1.1, boar: 1.4, stag: 2.1, raptor: 2.9, drake: 2.9, golem: 3.2, wraith: 2.75, spider: 1.5, serpent: 2, construct: 2.9, treant: 3.6, wisp: 2.5 };
+export const petScale = (archetype) => Math.min(.8, Math.max(.3, 1.15 / (NATIVE[archetype] ?? 2)));
 
 /** → { archetype, creature } for a pet's `model`, or null when it is not a pet model we can dress. */
 export function petBody(model, oath = 'oath-01', element) {
   const key = String(model ?? '');
   const archetype = PET_ARCHETYPES.includes(key) ? key : PET_BODIES[key] ?? BY_ELEMENT[element] ?? (key ? 'wisp' : null);
   if (!archetype) return null;
-  return { archetype, creature: { id: 'pet:' + key, name: 'Companion', archetype, oath, role: 'pet', tint: PET_TINT, scale: PET_SCALE, pet: true } };
+  return { archetype, creature: { id: 'pet:' + key, name: 'Companion', archetype, oath, role: 'pet', tint: PET_TINT, scale: petScale(archetype), pet: true } };
 }

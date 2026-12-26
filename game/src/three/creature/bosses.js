@@ -52,7 +52,7 @@ export const BOSSES = Object.freeze({
     if (head) for (const s of [-1, 1]) {
       kit.add('horn', 'head', head.clone().add(v(s * .1 * u, 0, -.04 * u)), [s * .6, .8, -1], [.06 * u, .6 * u], { color: P.dark, tip: P.b, roll: s > 0 ? Math.PI : 0 });
       kit.add('horn', 'head', head.clone().add(v(s * .16 * u, -.06 * u, -.02 * u)), [s, .3, -.7], [.04 * u, .34 * u], { color: P.dark, tip: P.b, roll: s > 0 ? Math.PI : 0 });
-      kit.add('horn', 'head', head.clone().add(v(s * .07 * u, .02 * u, -.08 * u)), [s * .3, 1, -.6], [.07 * u, .95 * u], { color: P.dark, tip: P.glow, roll: s > 0 ? Math.PI : 0, group: 3 });
+      kit.add('horn', 'head', head.clone().add(v(s * .07 * u, .02 * u, -.08 * u)), [s * .3, 1, -.6], [.06 * u, .6 * u], { color: P.dark, tip: P.glow, roll: s > 0 ? Math.PI : 0, group: 3 });
     }
     fan(kit, 'head', head, 5, .9, 'shard', (t) => [.035 * u, (.34 - .12 * Math.abs(t)) * u], { color: P.glow, mat: 'glow', group: 3 });
     // The slag rake: a fan of blades at the end of the tail.
@@ -104,13 +104,13 @@ export const BOSSES = Object.freeze({
   'geode-titan': { family: 'biped', title: 'The Mountain That Rings', recipe(kit, rig, P, u) {
     // A crust of plain rock over shoulders, chest and forearms: struck off in phase two, and the geode is inside.
     pair((s, k) => { const f = rig.on('upperarm' + s, 'up'), g = rig.on('forearm' + s, k > 0 ? 'left' : 'right');
-      if (f) { kit.add('rock', 'upperarm' + s, f, [k * .5, 1, 0], [.3 * u, .44 * u, .3 * u], { color: P.dark, tip: P.a, group: 1 });
+      if (f) { kit.add('rock', 'upperarm' + s, f, [k * .5, 1, 0], [.2 * u, .26 * u, .2 * u], { color: P.dark, tip: P.a, group: 1 });
         for (let i = 0; i < 5; i++) kit.add('shard', 'upperarm' + s, f.clone().add(v(k * (i - 1) * .06 * u, 0, (i % 2 - .5) * .14 * u)), [k * (.2 + .22 * i), 1, (i % 2 - .5) * .5], [.07 * u, (.62 - .07 * i) * u], { color: P.glow, tip: '#ffffff', mat: i % 2 ? 'glow' : 'hide', group: 2 });
         // Tuning forks on the shoulders: they hum, and they are what you break.
         for (const o of [-.07, .07]) kit.add('rod', 'upperarm' + s, f.clone().add(v(k * .12 * u, 0, o * u)), [k * .25, 1, 0], [.02 * u, .72 * u], { color: P.metal, tip: '#f1d9a0', mat: 'metal' }); }
       if (g) { kit.add('rock', 'forearm' + s, g, [k, .3, 0], [.16 * u, .26 * u, .2 * u], { color: P.dark, tip: P.a, group: 1 }); kit.add('shard', 'forearm' + s, g, [k, .5, 0], [.06 * u, .44 * u], { color: P.glow, mat: 'glow', group: 2 }); } });
     const chest = rig.on('chest', 'front', .02), head = rig.on('head', 'up', -.1 * u);
-    if (chest) { kit.add('rock', 'chest', chest, [0, .2, 1], [.3 * u, .2 * u, .34 * u], { color: P.dark, tip: P.a, group: 1 }); kit.add('orb', 'chest', chest, [0, 0, 1], [.16 * u, .12 * u, .16 * u], { color: P.glow, mat: 'glow', group: 2 }); }
+    if (chest) { kit.add('rock', 'chest', chest, [0, .1, 1], [.2 * u, .1 * u, .22 * u], { color: P.dark, tip: P.a, group: 1 }); kit.add('orb', 'chest', chest, [0, 0, 1], [.16 * u, .12 * u, .16 * u], { color: P.glow, mat: 'glow', group: 2 }); }
     orbit(kit, 'head', head, .42 * u, 7, 'shard', (i) => [.05 * u, (.3 + .1 * (i % 2)) * u], { color: P.glow, tip: '#ffffff', mat: (i) => i % 2 ? 'glow' : 'hide', group: 3, rate: .5, lift: 1.2, wave: .05 * u });
     back(kit, rig, 'biped', 4, (p, i) => kit.add('shard', p.bone, p.at, [(i % 2 - .5) * .8, .6, -1], [.09 * u, .75 * u], { color: P.a, tip: P.glow, group: 3 }));
   } },
@@ -153,8 +153,8 @@ export const BOSSES = Object.freeze({
       kit.add('rod', 'abdomen', end, [0, .9, -1], [.05 * u, .7 * u], { color: P.metal, tip: P.dark, mat: 'metal' }); kit.add('spike', 'abdomen', end.clone().add(v(0, .46 * u, -.5 * u)), [0, .4, 1], [.05 * u, .4 * u], { color: P.dark, tip: P.glow });
       // Phase two: the draughts leave the rack and circle her. Final: the great retort rises.
       orbit(kit, 'abdomen', c.clone().add(v(0, .25 * u, 0)), wide * 2.1, 6, 'vial', [.06 * u, .26 * u, .06 * u], { color: P.glow, mat: 'glow', group: 2, rate: .9, wave: .14 * u, dir: 'up' });
-      kit.add('vial', 'abdomen', top.clone().add(v(0, 0, ab.min.z + len * .5)), [0, 1, -.1], [.3 * u, 1.05 * u, .3 * u], { color: P.glow, tip: P.b, mat: 'glow', group: 3 });
-      kit.add('band', 'abdomen', top.clone().add(v(0, .34 * u, ab.min.z + len * .5)), [0, 1, -.1], [.27 * u, .27 * u, .27 * u], { color: P.metal, mat: 'metal', group: 3 }); }
+      kit.add('vial', 'abdomen', top.clone().add(v(0, 0, ab.min.z + len * .5)), [0, 1, -.1], [.2 * u, .62 * u, .2 * u], { color: P.glow, tip: P.b, mat: 'glow', group: 3 });
+      kit.add('band', 'abdomen', top.clone().add(v(0, .2 * u, ab.min.z + len * .5)), [0, 1, -.1], [.18 * u, .18 * u, .18 * u], { color: P.metal, mat: 'metal', group: 3 }); }
     for (const n of [1, 2, 3, 4]) pair((s, k) => { const f = rig.at('tibia' + n + s) ?? rig.at('femur' + n + s), b = rig.has('tibia' + n + s) ? 'tibia' + n + s : 'femur' + n + s; if (f) { kit.add('spike', b, f, [k * .3, 1, 0], [.035 * u, .32 * u], { color: P.dark, tip: P.b }); kit.add('spike', b, f, [k, .8, 0], [.04 * u, .5 * u], { color: P.dark, tip: P.glow, group: 3 }); } });
     const head = rig.on('hips', 'up', .02); if (head) fan(kit, 'hips', head, 5, .9, 'spike', (t) => [.03 * u, (.3 - .1 * Math.abs(t)) * u], { color: P.dark, tip: P.b });
   } },
@@ -203,7 +203,7 @@ export const BOSSES = Object.freeze({
       kit.add('rod', p.bone, p.at.clone().add(v(0, -.05 * u, 0)), [(i % 2 - .5) * .7, 1, -.2], [.03 * u, .7 * u], { color: P.metal, tip: '#d9c9a0', mat: 'metal', group: 1 });
       kit.add('ring', p.bone, p.at.clone().add(v((i % 2 - .5) * .22 * u, .66 * u, -.13 * u)), [0, 0, 1], [.1 * u, 1, .1 * u], { color: P.metal, mat: 'metal', group: 1 });
       kit.add('band', p.bone, p.at, [0, 1, 0], [.07 * u, .05 * u, .07 * u], { color: P.glow, mat: 'glow', group: 1 });
-      for (const k of [-1, 0, 1]) kit.add('horn', p.bone, p.at.clone().add(v(k * .07 * u, 0, 0)), [k * .7, 1, -.7], [.04 * u, (.62 - .18 * Math.abs(k)) * u], { color: P.dark, tip: k ? P.b : P.glow, group: 2 }); });
+      for (const k of [-1, 0, 1]) kit.add('horn', p.bone, p.at.clone().add(v(k * .07 * u, 0, 0)), [k * .7, 1, -.7], [.04 * u, (.44 - .12 * Math.abs(k)) * u], { color: P.dark, tip: k ? P.b : P.glow, group: 2 }); });
     const head = rig.on('head', 'up', .02);
     if (head) { for (const k of [-1, 1]) { kit.add('horn', 'head', head.clone().add(v(k * .09 * u, 0, -.03 * u)), [k * .9, .4, -.5], [.055 * u, .7 * u], { color: P.dark, tip: P.b, roll: k > 0 ? Math.PI : 0 }); kit.add('horn', 'head', head.clone().add(v(k * .06 * u, .02 * u, 0)), [k * .4, 1, .3], [.04 * u, .4 * u], { color: P.dark, tip: P.b, roll: k > 0 ? Math.PI : 0 }); }
       // Final: a crown of thorns that turns, and the brand lit over it.

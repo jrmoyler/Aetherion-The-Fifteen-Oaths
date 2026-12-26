@@ -91,7 +91,8 @@ export function measureRig(meshes) {
   };
   // Overall size of the animal in bind space: recipes scale their pieces by it, so a hound and a treant share one.
   const box = { min: new Vector3(Infinity, Infinity, Infinity), max: new Vector3(-Infinity, -Infinity, -Infinity) };
-  for (const b of list) if (b.n) { box.min.min(_v.copy(b.pos).add(b.min)); box.max.max(_v.copy(b.pos).add(b.max)); }
+  // Wings and tail are left out of the measure: a drake is dressed as the animal it is, not as its wingspan.
+  for (const [name, b] of bones) if (b.n && !/^(wing|fing|tail|cloth|tend|shard)/i.test(name)) { box.min.min(_v.copy(b.pos).add(b.min)); box.max.max(_v.copy(b.pos).add(b.max)); }
   rig.box = box; rig.height = Math.max(.3, box.max.y - Math.max(0, box.min.y)); rig.length = Math.max(.3, box.max.z - box.min.z); rig.width = Math.max(.2, box.max.x - box.min.x);
   rig.unit = Math.cbrt(rig.height * rig.length * rig.width) || 1;
   return rig;

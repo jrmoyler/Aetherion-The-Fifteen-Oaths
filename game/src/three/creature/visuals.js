@@ -11,7 +11,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vP;
 void main() {
   float a = 0.; vec2 p = vUv * 2. - 1.; float d = length(p);
   float rim = 1. - abs(dot(normalize(vN), normalize(vV)));
-  if (uMode == 0) { a = pow(rim, 2.2) * (.6 + .4 * sin(vP.y * 9. - uTime * 2.2)) + .05 + .1 * step(.93, fract(vP.y * 3. + atan(vP.z, vP.x) * .955)); }
+  if (uMode == 0) { a = pow(rim, 1.6) * (.6 + .4 * sin(vP.y * 9. - uTime * 2.2)) + .05 + .1 * step(.93, fract(vP.y * 3. + atan(vP.z, vP.x) * .955)); }
   else if (uMode == 1) { float ang = atan(p.y, p.x); a = smoothstep(.76, .82, d) * (1. - smoothstep(.93, 1., d)) * (.5 + .5 * step(.5, fract(ang * 1.9099 + uTime * .12)))
       + smoothstep(.56, .6, d) * (1. - smoothstep(.62, .66, d)) * .55 + (1. - smoothstep(0., .8, d)) * .12; }
   else if (uMode == 2) { a = 1. - smoothstep(.1, 1., d); a *= a; }
@@ -27,8 +27,8 @@ let shared = null, users = 0;
 function geometries() {
   if (shared) return shared;
   const plane = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  const motes = (() => { const pos = [], nor = [], uv = [], idx = []; let base = 0; for (let i = 0; i < 3; i++) { const g = new IcosahedronGeometry(.09, 1), a = i / 3 * 6.283; g.translate(Math.cos(a), .15 * i, Math.sin(a)); const p = g.attributes.position, n = g.attributes.normal; for (let k = 0; k < p.count; k++) { pos.push(p.getX(k), p.getY(k), p.getZ(k)); nor.push(n.getX(k), n.getY(k), n.getZ(k)); uv.push(0, 0); idx.push(base + k); } base += p.count; g.dispose(); } const out = new BufferGeometry(); out.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); out.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); out.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); out.setIndex(idx); return out; })();
-  const streaks = (() => { const pos = [], uv = [], idx = []; for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + .5, x = Math.cos(a) * .5, y = .5 + Math.sin(a) * .35, b = i * 4; pos.push(x, y - .05, 0, x, y + .05, 0, x, y + .05, -1, x, y - .05, -1); uv.push(0, 0, 0, 1, 1, 1, 1, 0); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); } const out = new BufferGeometry(); out.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); out.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); out.setAttribute('normal', new BufferAttribute(new Float32Array(pos.length), 3)); out.setIndex(idx); return out; })();
+  const motes = (() => { const pos = [], nor = [], uv = [], idx = []; let base = 0; for (let i = 0; i < 3; i++) { const g = new IcosahedronGeometry(.16, 1), a = i / 3 * 6.283; g.translate(Math.cos(a), .15 * i, Math.sin(a)); const p = g.attributes.position, n = g.attributes.normal; for (let k = 0; k < p.count; k++) { pos.push(p.getX(k), p.getY(k), p.getZ(k)); nor.push(n.getX(k), n.getY(k), n.getZ(k)); uv.push(0, 0); idx.push(base + k); } base += p.count; g.dispose(); } const out = new BufferGeometry(); out.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); out.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); out.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); out.setIndex(idx); return out; })();
+  const streaks = (() => { const pos = [], uv = [], idx = []; for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283 + .5, x = Math.cos(a) * .5, y = .5 + Math.sin(a) * .35, b = i * 4; pos.push(x, y - .09, 0, x, y + .09, 0, x, y + .09, -1, x, y - .09, -1); uv.push(0, 0, 0, 1, 1, 1, 1, 0); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); } const out = new BufferGeometry(); out.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); out.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); out.setAttribute('normal', new BufferAttribute(new Float32Array(pos.length), 3)); out.setIndex(idx); return out; })();
   const beam = (() => { const g = new PlaneGeometry(1, 1).translate(.5, 0, 0); return g; })();
   shared = { plane, sphere: new IcosahedronGeometry(1, 2), capsule: new CapsuleGeometry(.5, 1, 3, 10).translate(0, 1, 0), motes, streaks, beam };
   return shared;
@@ -62,18 +62,18 @@ const _a = new Vector3(), _b = new Vector3();
 /** One affix visual on an actor root. Returns { mesh, kind, update(t, actor, partner), release() }. `size`: { r, h } in metres (unscaled). */
 export function affixVisual(id, parent, size, fallback) {
   const look = affixLook(id, fallback), g = geometries(), { r, h } = size;
-  const mesh = look.kind === 'shell' ? make(g.sphere, MODE.shell, look.color, { opacity: .5 }) : look.kind === 'core' ? make(g.sphere, MODE.core, look.color, { opacity: .55 })
+  const mesh = look.kind === 'shell' ? make(g.sphere, MODE.shell, look.color, { opacity: .95 }) : look.kind === 'core' ? make(g.sphere, MODE.shell, look.color, { opacity: .9 })
     : look.kind === 'streak' ? make(g.streaks, MODE.streak, look.color, { opacity: .75 }) : look.kind === 'beam' ? make(g.beam, MODE.beam, look.color, { opacity: .7 }) : make(g.motes, MODE.core, look.color, { opacity: .85 });
   if (look.kind === 'shell') { mesh.scale.set(r * 1.25, h * .62, r * 1.25); mesh.position.y = h * .52; }
-  else if (look.kind === 'core') { mesh.scale.setScalar(Math.max(.14, r * .3)); mesh.position.y = h * .62; }
-  else if (look.kind === 'streak') { mesh.scale.set(r * 1.5, h, r * 2.6 + 1); }
-  else if (look.kind === 'motes') { mesh.scale.set(r * 1.2, h * .5, r * 1.2); mesh.position.y = h * .4; }
+  else if (look.kind === 'core') { mesh.scale.set(r * .95, h * .5, r * .95); mesh.position.y = h * .5; }
+  else if (look.kind === 'streak') { mesh.scale.set(r * 2.6, h, r * 2.6 + 1); mesh.position.z = r * .4; }
+  else if (look.kind === 'motes') { mesh.scale.set(r * 1.5, h * .6, r * 1.5); mesh.position.y = h * .35; }
   parent.add(mesh);
   const u = mesh.material.uniforms;
   return { mesh, kind: look.kind, id,
     update(t, actor, partner) {
       u.uTime.value = t;
-      if (look.kind === 'core') { const beat = (t * (1.2 + .5 * Math.sin(t * .37))) % 1; u.uPulse.value = .55 * beat * beat; u.uOpacity.value = .3 + .5 * (1 - beat); }
+      if (look.kind === 'core') { const beat = (t * (1.2 + .5 * Math.sin(t * .37))) % 1; u.uPulse.value = .1 + .5 * beat * beat; u.uOpacity.value = .35 + .6 * (1 - beat); }
       else if (look.kind === 'motes') mesh.rotation.y = t * 1.7;
       else if (look.kind === 'streak') u.uOpacity.value = .25 + .6 * Math.min(1, (actor.speedEst ?? 0) / 4 + .35);
       else if (look.kind === 'beam') {
