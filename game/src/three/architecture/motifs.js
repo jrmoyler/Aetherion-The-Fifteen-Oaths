@@ -105,7 +105,9 @@ export function relayPylon(S, x, z, h, o = {}) {
   const H = H0 + bodyH;
   // lantern chamber
   S.b.box(body, x, H, z, T * 2.8, 0.6, T * 2.8);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; const r = T * 1.25; S.d.box(glow, x + Math.sin(a) * r, H + 0.7, z + Math.cos(a) * r, T * 1.4, 2.4, 0.12, { ry: a }); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; const r = T * 1.25; S.d.box(S.M.dark, x + Math.sin(a) * r, H + 0.6, z + Math.cos(a) * r, T * 1.7, 2.6, 0.1, { ry: a });
+    // three lancets of leaded glass, not one white sheet
+    for (const u of [-1, 0, 1]) { const [px, pz] = rot2(u * T * .5, r + .07, a); S.d.box(glow, x + px, H + .95, z + pz, T * .3, u ? 1.6 : 1.95, .06, { ry: a }); for (const v of [.55, 1.1]) S.d.box(cu, x + px * 1.004, H + .95 + v, z + pz * 1.004, T * .32, .07, .08, { ry: a }); } }
   for (const [cx, cz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.b.box(body, x + cx * T * 1.25, H + 0.6, z + cz * T * 1.25, 0.6, 2.6, 0.6);
   S.b.box(body, x, H + 0.6, z, T * 2.2, 2.4, T * 2.2);
   S.d.box(cu, x, H + 3.2, z, T * 3.1, 0.4, T * 3.1);
@@ -164,7 +166,22 @@ export function leafClumps(S, mat, x, y, z, r, n, rand) {
   for (let i = 0; i < n; i++) {
     const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r * 0.8, h = (rand() - 0.3) * r * 0.9;
     const cr = r * (0.28 + rand() * 0.22);
-    S.b.sphere(mat, x + Math.sin(a) * d, y + h - cr * 0.3, z + Math.cos(a) * d, cr, 8, { sy: 0.72 + rand() * 0.25, sx: 0.9 + rand() * 0.3, ry: rand() * 3 });
+    const sy = 0.72 + rand() * 0.25, sx = 0.9 + rand() * 0.3, turn = rand() * 3;
+    foliage(S.b, mat, x + Math.sin(a) * d, y + h - cr * 0.3, z + Math.cos(a) * d, cr, sx, sy, turn);
+  }
+}
+
+/** One bough's leaves: a small dark heart, and sprays that lift off it so the edge is broken and light comes through. */
+function foliage(b, mat, x, y, z, r, sx, sy, turn) {
+  if (b.dry) return;
+  b.sphere(mat, x, y, z, r * .62, 6, { sy, sx, ry: turn });
+  const n = 34;
+  for (let i = 0; i < n; i++) {
+    const up = 1 - 1.75 * (i + .5) / n, a = turn + i * 2.399963, q = Math.sqrt(1 - Math.min(1, up * up)), out = [Math.sin(a) * q * sx, up * sy, Math.cos(a) * q * sx];
+    const long = r * (.62 + .22 * Math.sin(i * 7.3 + turn)), wide = r * .27, c = [x + out[0] * r * .52, y + out[1] * r * .52, z + out[2] * r * .52];
+    const along = [out[0] + .25 * Math.cos(a), out[1] + .35, out[2] - .25 * Math.sin(a)], across = [Math.cos(a), .2 * Math.sin(i * 3.1), -Math.sin(a)];
+    const at = (l, w, lift) => [0, 1, 2].map(k => c[k] + along[k] * long * l + across[k] * wide * w + (k === 1 ? lift * r : 0));
+    b.quad(mat, [c, at(.55, 1, .02), at(1.15, 0, -.16), at(.6, -1, .05)]);
   }
 }
 

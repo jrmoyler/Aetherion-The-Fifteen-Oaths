@@ -3,7 +3,8 @@ import { createForegroundCutaway } from './foreground.js';
 import { createPracticalLights } from './practical-lights.js';
 import { computeMetas, makeContext, cityGen, toWorld } from './architecture/gen.js';
 import { Frame, Builder } from './architecture/builder.js';
-import { matDef, getProtos } from './architecture/kit.js';
+import { matDef, getProtos, FLOOR_PLANS } from './architecture/kit.js';
+import { layFloor } from './architecture/floors.js';
 import { architectureMaterial } from './worldMaterials.js';
 import { cliffMaterial } from './ground/cliff.js';
 import { surfaceMaps, familyOf, bannerTexture, fallMaps, lavaMaps } from './architecture/surfaces.js';
@@ -122,9 +123,11 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       const rough=opts.roughness!=null?opts.roughness/.8:undefined;
       // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade.
       const scuffed=opts.trodden&&metal,floor=scuffed?'#'+new THREE.Color(color).multiplyScalar(.5).getHexString():color;
-      const glossyStone = opts.roughness != null && opts.roughness <= 0.32;
+      const laid=FLOOR_PLANS.get(id);
+      const glossyStone = !laid && opts.roughness != null && opts.roughness <= 0.32;
       mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:glossyStone?2.3:key.startsWith('stone.marble')?1.8:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
+      if(laid)layFloor(mat,laid,opts.part,low);
       if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.22;mat.roughness=.10;mat.envMapIntensity=2.6;mat.transparent=true;mat.opacity=.88;}
       if(opts.mirror){mat.color.set('#5e7fa6');mat.emissive.set('#28466e');mat.emissiveIntensity=.14;mat.metalness=.96;mat.roughness=.04;mat.envMapIntensity=2.1;}
     }
@@ -138,7 +141,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     if (!opts.trodden && key !== 'emissive.flame' && key !== 'liquid.fall') foreground.bind(mat, key);
     cache.set(id,mat);return mat;
   }
-  const env={ctx,scene:group,collision:ctx.collision,lightBudget:32,qDensity:.85,coarse:low, // one town on every tier: the same houses, the same walls to bump into
+  const env={ctx,scene:group,collision:ctx.collision,lightBudget:46,qDensity:.85,coarse:low, // one town on every tier: the same houses, the same walls to bump into
     animMesh(S,name,x,y,z,ry,build,update){
       const pivot=new THREE.Group(),spin=new THREE.Group();
       pivot.position.set(x,y,z);pivot.rotation.y=ry; pivot.add(spin);S.city.add(pivot);
@@ -216,6 +219,20 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       }
     }
   };
+  // The plaza pieces come over the wire once a town is near enough to see them; their bodies are already in place.
+  const dusk = { value: 0 }, waiting = new Set();
+  let kit = null, pieceMaterials = null;
+  function furnish(m) {
+    m.pieces = {};
+    const job = (kit ??= import('./architecture/plazaKit.js')).then(async k => {
+      pieceMaterials ??= k.createPlazaMaterials({ low, wind, dusk, foreground });
+      const { near, far } = await k.furnish(m, pieceMaterials, { low, shadows: !!ctx.quality?.shadows });
+      for (const g of [near, far]) if (g) { g.visible = false; m.city.add(g); }   // the next frame picks one
+      m.pieces = { near, far };
+    }).catch(error => console.warn('[plaza]', error)).finally(() => waiting.delete(job));
+    waiting.add(job);
+  }
+  group.furnished = () => Promise.all(waiting);
   function updateCities(position) {
     let next, nearest = radius + 250;
     for (const m of metas) {
@@ -238,6 +255,12 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
         m.detailed = detailed;
         for (const mesh of m.detail) mesh.visible = detailed;
       }
+      if (detailed && m.built && !m.pieces && typeof document !== 'undefined') furnish(m);
+      if (m.pieces?.far) {
+        const close = !!m.pieces.near && distance < 170;
+        if (close) m.pieces.near.visible = true; else if (m.pieces.near) m.pieces.near.visible = false;
+        m.pieces.far.visible = detailed && !close;
+      }
     }
     if (next) (next.assembly ??= assemble(next)).next();
   }
@@ -252,6 +275,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     const air = reduced ? null : ctx.world?.wind;
     wind.value.set(air?.x ?? 0, air?.z ?? 0, time);
     foreground.update(ctx.camera, ctx.cinematicActive ? null : player);
+    dusk.value = 1 - Math.min(1, Math.max(0, Math.sin(((ctx.render?.timeOfDay ?? 12) - 6) / 12 * Math.PI)) * 2.2);
     practical.update(dt,position,ctx.render?.timeOfDay ?? 12);
     if (position) updateCities(position);
     for(const a of anims)if(a.city.visible)a.update(a.spin,time,dt);

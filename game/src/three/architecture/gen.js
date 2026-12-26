@@ -8,6 +8,7 @@ import { SANCTUARY_HEIGHT, heightAt } from '@shared/terrain.js';
 import { Frame, Builder, Instancer } from './builder.js';
 import { M, mulberry, polar, TAU, angDiff, plaza, plazaRim, districts, cityWall, shrine, stall, brazier, lanternPost, circleArcs, rot2, dressRim, dressTiers } from './kit.js';
 import { STYLES } from './cities.js';
+import { layPlaza } from './plazaLayout.js';
 
 /** Per-oath sanctuary metadata (centre, plaza height, orientation theta, road angles, style). */
 export function computeMetas() {
@@ -22,7 +23,7 @@ export function computeMetas() {
     }
     const theta = sorted.length ? best : 0;
     const style = STYLES[o.id];
-    return { oath: o, id: o.id, cx, cz, Y, theta, c: Math.cos(theta), s: Math.sin(theta), roads: roadsW.map((a) => angDiff(a, theta)), style, state: 'none', built: false, building: false, skyline: null, main: [], detail: [], lights: [], anims: [], shadow: false };
+    return { oath: o, id: o.id, cx, cz, Y, theta, c: Math.cos(theta), s: Math.sin(theta), roads: roadsW.map((a) => angDiff(a, theta)), style, state: 'none', built: false, building: false, skyline: null, splats: [], main: [], detail: [], lights: [], anims: [], shadow: false };
   });
 }
 
@@ -68,6 +69,12 @@ export function makeContext(m, dry, env) {
     circle(x, z, r, y0, y1, walk) { const [wx, wz] = S.world(x, z); collision.addCircle(wx, wz, r, Y + F.oy + y0, Y + F.oy + y1, { walkable: !!walk, tag: 'arch' }); },
     ramp(x, z, hw, hd, ry, y0, y1) { const [wx, wz] = S.world(x, z); collision.addRamp(wx, wz, hw, hd, yawW(ry), Y + F.oy + y0, Y + F.oy + y1, { tag: 'arch' }); },
   };
+  // What already stands on the plaza, in town metres, for plazaLayout.js.
+  S.solids = [];
+  const { box, circle, ramp } = S.col, keep = (x, z, y0, y1, shape) => { const [sx, sz] = F.xz(x, z); if (Math.hypot(sx, sz) < 80) S.solids.push({ x: sx, z: sz, y0: y0 + F.oy, y1: y1 + F.oy, ...shape }); };
+  S.col.box = (x, z, hw, hd, ry, y0, y1, walk) => { keep(x, z, y0, y1, { hw, hd, ry: ry + F.yaw }); box(x, z, hw, hd, ry, y0, y1, walk); };
+  S.col.circle = (x, z, r, y0, y1, walk) => { keep(x, z, y0, y1, { r }); circle(x, z, r, y0, y1, walk); };
+  S.col.ramp = (x, z, hw, hd, ry, y0, y1) => { keep(x, z, Math.min(y0, y1), Math.max(y0, y1), { hw, hd, ry: ry + F.yaw }); ramp(x, z, hw, hd, ry, y0, y1); };
   S.light = (x, y, z, color, range = 14, intensity = 1.5, priority = false) => {
     if (dry || !lightBudget) return;
     if (S.lights.length >= lightBudget && !priority) return;
@@ -115,6 +122,7 @@ export function* cityGen(S) {
   yield;
   shrine(S, 0, st.shrineZ ?? 31, st.shrine || {});
   placeNpcs(S);
+  if (!S.meta.plaza) { S.meta.plaza = layPlaza(S); S.meta.splats.push(...S.meta.plaza.map(p => [p.x, p.z, p.r])); }
   for (const carve of S.carving.splice(0)) { yield; carve(); }
 }
 

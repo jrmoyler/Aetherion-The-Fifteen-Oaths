@@ -13,6 +13,7 @@ export const angOf = (x, z) => Math.atan2(x, z);
 export const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 export function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+import { inlayRecorder } from './floors.js';
 // ------------------------------------------------------------ material id registry
 const MAT_DEFS = new Map();
 /** Register a material reference: returns a string id usable as builder bucket key. */
@@ -180,6 +181,10 @@ export function treeProto(kind, bark, leaves) {
 export function colBox(S, x, z, w, d, ry, y0, y1, walkable = false) { S.col.box(x, z, w / 2, d / 2, ry, y0, y1, walkable); }
 
 // ------------------------------------------------------------ plaza
+/** Laid-floor plans by material id: what `floors.js` needs to draw a sanctuary's paving and inlay. */
+export const FLOOR_PLANS = new Map();
+const INKS = { 'metal.brass': '#a8844a', 'metal.copper': '#a0603c', 'metal.iron': '#3a3634', 'metal.gold': '#c8a050', 'metal.steel': '#8a8c90' };
+const inkOf = (id) => matDef(id)?.opts.tint ?? INKS[matDef(id)?.key] ?? '#8a7a5c';
 export function plaza(S) {
   const { b, d, style } = S; const Mx = S.M;
   const R = 42;
@@ -187,23 +192,30 @@ export function plaza(S) {
   // visible out to the 'main' LOD distance). Terrain, city paving, border and plaza each step back a little less
   // than the one below; the plaza itself sits at its true depth, so feet and walls on it are never covered.
   const border = overlayOf(Mx.border, -.5);
-  b.cyl(overlayOf(Mx.ground, -1), 0, -0.6, 0, 82, 82, 0.66, 72, { caps: true });
+  const floor = S.floor = { id: S.meta.id, square: style.plaza === 'square', rings: [], strips: [], splats: S.meta.splats ?? [], lanes: [], inks: [inkOf(Mx.inlay), inkOf(Mx.trim)] };
+  for (const a of S.roads) floor.lanes.push([0, 0, Math.sin(a) * 80, Math.cos(a) * 80, 3.4]);
+  floor.lanes.push([0, -14, 0, 46, 2.6]);
+  const laid = (id, part) => { const mat = M(matDef(id).key, { ...matDef(id).opts, floor: S.meta.id, part }); FLOOR_PLANS.set(mat, floor); return mat; };
+  const pave = laid(Mx.pave, 'pave');
+  b.cyl(laid(overlayOf(Mx.ground, -1), 'ground'), 0, -0.6, 0, 82, 82, 0.66, 72, { caps: true });
   S.col.circle(0, 0, 82, -2, 0.06, true);
   if (style.plaza === 'square') {
     const h = 38;
     b.box(border, 0, 0, 0, h * 2 + 4, 0.12, h * 2 + 4);
-    b.box(Mx.pave, 0, 0, 0, h * 2, 0.16, h * 2);
+    b.box(pave, 0, 0, 0, h * 2, 0.16, h * 2);
     colBox(S, 0, 0, h * 2 + 4, h * 2 + 4, 0, -1, 0.16, true);
   } else {
     b.cyl(border, 0, 0, 0, R, R, 0.12, 96);
-    b.cyl(Mx.pave, 0, 0, 0, R - 2.2, R - 2.2, 0.16, 96);
+    b.cyl(pave, 0, 0, 0, R - 2.2, R - 2.2, 0.16, 96);
     S.col.circle(0, 0, R, -1, 0.16, true);
   }
   inlay(S);
 }
 
 export function inlay(S) {
-  const { d, style } = S; const mat = overlayOf(S.M.inlay, 2, { trodden: true }); const y = 0.16; // 2.5 cm proud of the paving
+  const { style } = S; const mat = overlayOf(S.M.inlay, 2, { trodden: true }); const y = 0.16;
+  // Rings and strips are drawn by the floor itself (floors.js); only figures and solid pieces stay geometry.
+  const plain = S.d, d = S.d = inlayRecorder(S.floor, plain, [mat, S.M.trim]);
   if (style.plaza === 'square') {
     const h = 36.6;
     for (const [hh, w] of [[h, 0.35], [h - 1.1, 0.14]]) {
@@ -222,6 +234,7 @@ export function inlay(S) {
     if (style.medallion !== false) { d.ring(mat, 0, y, 0, es * 1.38, es * 1.38 + 0.22, 0.025, 72); d.ring(mat, 0, y, 0, es * 1.58, es * 1.58 + 0.08, 0.025, 72); }
   }
   if (style.inlayExtra) style.inlayExtra(S, mat, y);
+  S.d = plain;
 }
 
 /** Flat emblem inlay lying on the floor; emblem up = local +Z. */
@@ -674,7 +687,10 @@ export function squareTower(S, x, z, w, h, o = {}) {
     S.F.pop();
   }
   if (o.windows !== false) {
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + ry; const [wx, wz] = [Math.sin(a) * (w / 2 + 0.02), Math.cos(a) * (w / 2 + 0.02)]; S.d.box(o.winMat ?? S.M.dark, x + wx, y + h * 0.62, z + wz, 0.8, 1.6, 0.1, { ry: a }); }
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + ry; const [wx, wz] = [Math.sin(a) * (w / 2 + 0.02), Math.cos(a) * (w / 2 + 0.02)]; S.d.box(o.winMat ?? S.M.dark, x + wx, y + h * 0.62, z + wz, 0.8, 1.6, 0.1, { ry: a });
+      const lit = Math.sin(x * 3.1 + z * 1.7 + k * 5) > .45;       // someone is still up on some of the stairs
+      if (lit) for (const s of [-.19, .19]) { const [px, pz] = rot2(s, w / 2 + .09, a); S.d.box(S.M.glow, x + px, y + h * .62 + .12, z + pz, .27, 1.34, .05, { ry: a }); }
+      for (const [dy, wd, ht] of [[-.16, 1.25, .16], [1.6, 1.2, .2]]) { const [px, pz] = rot2(0, w / 2 + .12, a); S.d.box(trim, x + px, y + h * .62 + dy, z + pz, wd, ht, .24, { ry: a }); } }
   }
   colBox(S, x, z, w, w, ry, y - 3, y + h + 1, false);
 }
@@ -705,6 +721,8 @@ export function genericHouse(S, w, d, h, o = {}) {
   const storeys = h > 6.2 ? 2 : 1; const sh = h / storeys;
   if (storeys > 1) dd.box(trim, 0, sh - 0.1, d / 2, w + 0.18, 0.22, d + 0.18);
   const rt = o.roofType ?? 'gable';
+  // Small differences between neighbours: drawn from where the house stands, so the town's own dice are not disturbed.
+  const [hx, hz] = S.world(0, 0), luck = mulberry((Math.round(hx * 7) * 73856093) ^ (Math.round(hz * 7) * 19349663)), metal = S.M.metal, kind = luck();
   if (rt === 'flat') { dd.box(trim, 0, h, d / 2, w + 0.4, 0.35, d + 0.4); dd.box(wall, 0, h + 0.35, d / 2, w - 0.6, 0.45, d - 0.6); b.box(wall, 0, h + 0.35, d / 2, w - 1.4, 0.06, d - 1.4); }
   else if (rt === 'hip') b.hip(roof, 0, h, d / 2, w + 1, d + 1, Math.min(w, d) * 0.45);
   else if (rt === 'dome') { dd.box(trim, 0, h, d / 2, w + 0.3, 0.3, d + 0.3); b.sphere(roof, 0, h + 0.3, d / 2, Math.min(w, d) * 0.38, 12, { hemi: true }); }
@@ -712,6 +730,20 @@ export function genericHouse(S, w, d, h, o = {}) {
   // door
   const door = o.door ?? S.M.wood ?? trim;
   dd.box(trim, 0, 0, -0.06, 1.8, 2.6, 0.14); dd.box(door, 0, 0.05, -0.1, 1.25, 2.3, 0.1);
+  dd.box(trim, 0, 0, -.42, 2.1, .16, .75); dd.box(metal, .42, 1.05, -.18, .07, .24, .06);
+  for (const u of [-.31, .31]) for (const v of [.3, 1.3]) dd.box(trim, u, v, -.165, .42, .78, .04);
+  if (kind < .4) { dd.box(roof, 0, 2.78, -.62, 2.5, .1, 1.25, { rx: -.32 }); for (const u of [-.95, .95]) dd.beam(trim, [u, 2.1, -.1], [u, 2.72, -.95], .1); }   // a porch roof on brackets
+  else if (kind < .7) { dd.box(trim, 0, 2.6, -.14, 2.2, .3, .3); dd.box(metal, 1.25, 2.05, -.42, .05, .05, .7); dd.box(S.M.glow, 1.25, 1.62, -.72, .2, .34, .2); dd.box(metal, 1.25, 1.96, -.72, .27, .07, .27); }
+  // Something on the roof line: a dormer, a loft with its own roof, or a railed terrace.
+  if (rt === 'flat') {
+    if (kind > .35) { const lw = w * (.42 + .2 * luck()), lh = 2 + 1.5 * luck(), lx = (w - lw) * .5 * (luck() < .5 ? -1 : 1) * .8, lz = d * .62, ld = d * .5;
+      b.box(wall, lx, h + .3, lz, lw, lh, ld); dd.box(trim, lx, h + .3 + lh, lz, lw + .5, .26, ld + .5); dd.box(trim, lx, h + .3, lz, lw + .16, .3, ld + .16);
+      for (const u of lw > 3 ? [-.25, .25] : [0]) { dd.box(trim, lx + u * lw, h + .95, lz - ld / 2 - .03, 1, 1.25, .1); dd.box(luck() < .4 ? S.M.glow : S.M.dark, lx + u * lw, h + 1.05, lz - ld / 2 - .07, .72, 1.02, .06); }
+    } else for (let i = 0, n = Math.max(3, Math.round(w / 1.6)); i <= n; i++) dd.box(trim, -w / 2 + .1 + (w - .2) * i / n, h + .35, .05, .26, .75, .26);
+  } else if (rt === 'gable' && w > 5 && kind > .3) {
+    const rise = Math.min(w, d) * (o.pitch ?? .42), y = h + rise * .16, z = d * .16;
+    for (const u of w > 8 ? [-.26, .26] : [.05]) { b.box(wall, u * w, y, z, 1.5, 1.35, d * .3); b.gable(roof, u * w, y + 1.35, z, 1.9, d * .3 + .5, .62, { gableMat: wall, inset: .1 }); dd.box(trim, u * w, y + .1, z - d * .15 - .03, 1.1, 1.1, .08); dd.box(luck() < .45 ? S.M.glow : S.M.dark, u * w, y + .2, z - d * .15 - .07, .8, .85, .06); }
+  }
   // windows per storey with sills / lintels; a few warmly lit
   const win = o.win ?? S.M.dark; const nW = Math.max(1, Math.floor(w / 2.8));
   for (let st = 0; st < storeys; st++) {
@@ -719,7 +751,12 @@ export function genericHouse(S, w, d, h, o = {}) {
     for (let i = 0; i < nW; i++) {
       const x = -w / 2 + (i + 0.5) * (w / nW); if (st === 0 && Math.abs(x) < 1.4) continue;
       const lit = rand() < 0.08;
-      dd.box(lit ? S.M.glow : win, x, y0, -0.03, 0.85, 1.15, 0.06);
+      const warm = lit || luck() < .2;
+      dd.box(trim, x - .5, y0, -.07, .13, 1.15, .14); dd.box(trim, x + .5, y0, -.07, .13, 1.15, .14);
+      if (warm) for (const u of [-.2, .2]) for (const v of [0, .61]) dd.box(S.M.glow, x + u, y0 + v, -.03, .35, .54, .06);
+      if (kind > .55) for (const u of [-.82, .82]) dd.box(door, x + u, y0 - .02, -.08, .44, 1.2, .07);        // shutters thrown back
+      if (st === 1 && kind < .5) { dd.box(S.M.wood ?? trim, x, y0 - .42, -.3, 1.05, .26, .36); if (S.M.leaves) rosette(dd, S.M.leaves, x, y0 - .2, -.3, .34, 9); }
+      dd.box(warm ? S.M.dark : win, x, y0, warm ? -.012 : -0.03, 0.85, 1.15, 0.06);
       dd.box(trim, x, y0 - 0.14, -0.1, 1.1, 0.14, 0.2); dd.box(trim, x, y0 + 1.15, -0.08, 1.05, 0.16, 0.16);
     }
     for (const sx of [-1, 1]) if (d > 5) dd.box(win, sx * (w / 2 + 0.02), y0, d * 0.5, 0.06, 1.1, 0.8);
