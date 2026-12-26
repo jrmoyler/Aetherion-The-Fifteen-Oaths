@@ -6,6 +6,7 @@ import { TAU, polar, rot2, stairs, terrace, colBox, banner, catenary, balustrade
 import { cragGeometry } from './crag.js';
 import { sampleTerrain } from '@shared/terrain.js';
 import { buildCamps } from '@shared/sim/world.js';
+import { OATH_BY_ID, ROUTES } from '@shared/oaths.js';
 
 /** Raised terrace spanning x0..x1, z0..z1 with a front staircase (from plaza level y0) at stairX. */
 export function terraceStairs(S, o) {
@@ -301,13 +302,23 @@ export function freeSpots(S, r, prefs, margin = 6) {
 /** Natural-rock (stratified cliff) variant of a masonry material id, keeping its tint. */
 export function cliffOf(mat, more) { const def = matDef(mat); if (!def || !def.key || !/^stone\./.test(def.key) || /marble/.test(def.key)) return mat; return Mat('rock.cliff', { tint: def.opts.tint ?? { 'stone.basalt': '#2e2b28', 'stone.sandstone': '#b8946a', 'stone.limestone': '#c8c0b0', 'stone.darkgranite': '#44464c', 'stone.slate': '#3e434b', 'stone.shale': '#5e5650' }[def.key] ?? '#777068', ...more }); }
 
+/** Metres from a spot in the city's frame to the middle of the nearest road, however far. */
+function routeGap(S, x, z) {
+  const [wx, wz] = S.world(x, z); let near = Infinity;
+  for (const [from, to] of ROUTES) { const [ax, az] = OATH_BY_ID[from].center, [bx, bz] = OATH_BY_ID[to].center, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((wx - ax) * dx + (wz - az) * dz) / (dx * dx + dz * dz))); near = Math.min(near, Math.hypot(wx - ax - dx * t, wz - az - dz * t)); }
+  return near;
+}
+
 /** Horizon crag range: tall stratified rock masses on an arc beyond the city (skyline framing). */
 export function horizonCrags(S, mat, a0, a1, r0, r1, n, w = [30, 60], h = [40, 90], o = {}) {
   const rand = S.rand;
   for (let i = 0; i < n; i++) {
     const a = a0 + (a1 - a0) * ((i + rand() * 0.8) / n); const r = r0 + rand() * (r1 - r0); const [x, z] = polar(r, a);
     if (!S.clear(x, z, 8)) continue; const g = S.gy(x, z); if (o.minGround != null && g > o.minGround) continue; if (o.maxGround != null && g < o.maxGround) continue;
-    rockMass(S, mat, x, z, w[0] + rand() * (w[1] - w[0]), h[0] + rand() * (h[1] - h[0]), { n: 3 + Math.floor(rand() * 2), y: o.y ?? g });
+    const wide = w[0] + rand() * (w[1] - w[0]), tall = h[0] + rand() * (h[1] - h[0]), blocks = 3 + Math.floor(rand() * 2);
+    // A crag as wide as a street is long must not stand in the road: it moves along the arc until the way is open.
+    let at = [x, z, g]; for (let k = 0; k < 24 && routeGap(S, at[0], at[1]) < wide * .85 + 8; k++) { const [px, pz] = polar(r, a + (k % 2 ? -1 : 1) * Math.ceil((k + 1) / 2) * .06); at = [px, pz, S.gy(px, pz)]; }
+    rockMass(S, mat, at[0], at[1], wide, tall, { n: blocks, y: o.y ?? at[2] });
   }
 }
 /** One tower of a skyline: battered foot, three stages stepping in behind corner buttresses, lancets, corbelled parapet, spire. */
