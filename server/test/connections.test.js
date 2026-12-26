@@ -10,6 +10,8 @@ import { BIND_SHARDS, bindOffer } from '../../shared/sim/armory.js';
 import { STAR_IRON } from '../../shared/sim/events.js';
 import { RIFT, openRift } from '../../shared/sim/rifts.js';
 import { MOUNT } from '../../shared/sim/motion.js';
+import { buffText, hitText } from '../../shared/ability-text.js';
+import { ELEMENT_STATUS, SELF_BUFF } from '../../shared/sim/data.js';
 import { validate } from '../lib/validate.js';
 
 const DT = 1 / 20;
@@ -128,6 +130,9 @@ test('an artisan binds shards into the drawn weapon: a finer rarity, stronger, a
   w.send({ t: 'dialog', npc: artisan.id, option: 'bind' }); w.run(1);
   assert.equal(blade.rarity, offer.rarity); assert.equal(p.mastery.shards, 0); assert.ok(p.stats.power > power);
   assert.ok(p.gear.r > 0, 'others see the finer blade');
+  const back = world({}, JSON.parse(JSON.stringify(w.sim.serialize('hero')))).p;
+  assert.deepEqual(back.equipment.weapon, blade, 'and it is still that blade tomorrow');
+  assert.equal(back.stats.power, p.stats.power);
   p.mastery.shards = 1000;
   for (let i = 0; i < 6; i++) w.send({ t: 'dialog', npc: artisan.id, option: 'bind' });
   assert.equal(blade.rarity, 'legendary'); assert.equal(bindOffer(blade), null);
@@ -200,4 +205,16 @@ test('the road to the second witness is walkable: what stands far above a new he
   const n = v.S.camps.find((c) => c.level >= 15 && c.mobs.length).mobs[0];
   v.put(n.x + 4, n.z); for (let i = 0; i < 60; i++) { v.p.hp = v.p.mhp; v.run(1); }
   assert.equal(n.state, 'chase', 'and nearer their own level the wild is as wild as ever');
+});
+
+test('ability cards say what the simulation does, for every element', () => {
+  for (const [el, [id, , dur, mag]] of Object.entries(ELEMENT_STATUS)) {
+    const text = hitText(el);
+    assert.match(text, /^[A-Z].*\.$/, el); assert.ok(!/undefined|NaN/.test(text), text);
+    if (['chill', 'gravity', 'slow', 'weaken', 'expose', 'sunder'].includes(id)) assert.ok(text.includes(`${Math.round(mag * 100)}%`) && text.includes(`${dur} s`), text);
+  }
+  for (const [el, buffs] of Object.entries(SELF_BUFF)) for (const [id, dur, mag] of buffs) {
+    const text = buffText(el); assert.ok(text.includes(`${dur} s`), text);
+    if (id === 'empower' || id === 'shield') assert.ok(text.includes(`${Math.round(mag * 100)}%`), text);
+  }
 });
