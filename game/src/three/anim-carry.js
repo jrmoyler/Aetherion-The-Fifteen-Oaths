@@ -7,7 +7,7 @@ import { Quaternion, Vector3 } from 'three';
 import { damp } from './anim-blend.js';
 
 // Blade direction in the wearer's frame: [outward, up, forward].
-const LOW = [.62, -.62, -.34], HIGH = [.36, .9, -.12], SHOULDER = [.46, .82, -.3], GUARD = [.62, .34, .62], HAFT_GUARD = [.5, .72, .42];
+const LOW = [.46, -.8, -.38], HIGH = [.36, .9, -.12], SHOULDER = [.46, .82, -.3], GUARD = [.62, .34, .62], HAFT_GUARD = [.5, .72, .42];
 const FAMILY = { swords: [LOW, GUARD], short_blades: [LOW, GUARD], manifested: [LOW, GUARD], polearms: [HIGH, HAFT_GUARD], casting_implements: [HIGH, HAFT_GUARD], heavy_impact: [SHOULDER, HAFT_GUARD] };
 /** A knife is drawn a third larger than life: at play distance its true 25 cm is a few pixels. */
 export const SHORT_BLADE_SCALE = 1.35;
@@ -37,7 +37,7 @@ export function carryRest(handle, root) {
       _dir.set(0, 0, 0); for (let i = 0; i < 3; i++) _dir.setComponent(i, pose[0][i] * (1 - fight) + pose[1][i] * fight);
       _dir.normalize();
       const low = -Math.max(0, height - CLEAR) / Math.max(length, .1); // a long blade trails back instead of digging in
-      if (_dir.y < low) { const flat = Math.hypot(_dir.x, _dir.z), k = Math.sqrt(1 - low * low) / flat; _dir.set(_dir.x * k, low, _dir.z * k); }
+      if (_dir.y < low) { _dir.y = low; _dir.x = Math.min(_dir.x, Math.sqrt(1 - low * low) * .8); _dir.z = -Math.sqrt(Math.max(0, 1 - low * low - _dir.x * _dir.x)); }
       _dir.x *= side; _dir.applyQuaternion(_root);
       _axis.set(0, 1, 0).applyQuaternion(seated).applyQuaternion(_q);
       _goal.copy(_q).invert().multiply(_turn.setFromUnitVectors(_axis, _dir)).multiply(_q).multiply(seated);

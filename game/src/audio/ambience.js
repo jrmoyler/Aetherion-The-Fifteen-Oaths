@@ -2,6 +2,8 @@
 // insects, thunder, chimes, industrial hum. Beds crossfade when the region changes.
 const R = (a, b) => a + Math.random() * (b - a);
 
+// dB per bed, measured with qa/audio-probe.mjs: every realm's air sits near -38 dBA, under the music and over nothing.
+const BED_TRIM = { volcanic: 4, glacial: -2, alpine: -4, coast: -8, cliffs: -5, forest: 11, marsh: 1, meadow: 9, highland: -2, badlands: -1, crimson: 3, terraces: 6, plateau: 1, industrial: 8, __rain: -4, __storm: -4 };
 export const BIOME_BEDS = {
   volcanic: { wind: 0.35, rumble: 0.9, pops: 1 },
   glacial: { wind: 0.8, whistle: 0.6, creak: 0.6 },
@@ -73,8 +75,8 @@ export function createAmbience(E) {
       const o = E.ac.createOscillator(); o.type = 'sine'; o.frequency.value = R(4200, 5200);
       const am = E.ac.createGain(); am.gain.value = 0; const lfo = E.ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = R(24, 34);
       const lfoG = E.ac.createGain(); lfoG.gain.value = 0.5; lfo.connect(lfoG); lfoG.connect(am.gain);
-      const g = envGain(level * 0.018); o.connect(am); am.connect(g); o.start(); lfo.start();
-      return { out: g, stop: (t) => { o.stop(t); lfo.stop(t); }, tick: () => { const t = E.now(); g.gain.setTargetAtTime(Math.random() < 0.3 ? 0 : level * 0.018, t, 0.3); o.frequency.setTargetAtTime(R(4200, 5200), t, 1); }, every: [0.8, 2.5] };
+      const g = envGain(level * 0.011); o.connect(am); am.connect(g); o.start(); lfo.start();
+      return { out: g, stop: (t) => { o.stop(t); lfo.stop(t); }, tick: () => { const t = E.now(); g.gain.setTargetAtTime(Math.random() < 0.3 ? 0 : level * 0.011, t, 0.3); o.frequency.setTargetAtTime(R(4200, 5200), t, 1); }, every: [0.8, 2.5] };
     },
     hum(level) {
       const a = E.ac.createOscillator(); a.type = 'sawtooth'; a.frequency.value = 55;
@@ -170,6 +172,7 @@ export function createAmbience(E) {
 
   function startBed(name, level = 1) {
     const spec = BIOME_BEDS[name] || BIOME_BEDS.meadow;
+    level *= 10 ** ((BED_TRIM[name] ?? 0) / 20);
     const bus = E.ac.createGain(); bus.gain.value = 0; bus.connect(E.amb);
     const layers = []; const timers = [];
     let alive = true;
@@ -187,6 +190,7 @@ export function createAmbience(E) {
     return {
       name,
       setLevel(value) {
+        value *= 10 ** ((BED_TRIM[name] ?? 0) / 20);
         const now = E.now();
         bus.gain.cancelScheduledValues(now);
         bus.gain.setTargetAtTime(value, now, .45);

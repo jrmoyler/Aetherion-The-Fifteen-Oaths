@@ -15,6 +15,16 @@ const R = (a, b) => a + Math.random() * (b - a);
 const CAPS = { impact: 8, 'cast-remote': 5, foot: 2, ui: 4, stinger: 4, kill: 3, hurt: 2, warn: 2, misc: 6, move: 3 };
 const PRIO = { foot: 0, move: 2, 'cast-remote': 1, impact: 2, ui: 2, misc: 2, cast: 3, kill: 3, warn: 3, hurt: 4, stinger: 5 };
 
+// Loudness trims in dB, set from qa/audio-probe.mjs (loudest 100 ms, A-weighted). Written by ear, the same family used to
+// spread over 20 dB: a blood cast vanished where a light cast rang. Targets: casts -33, swings -40, steps -42, UI ticks -46.
+const TRIM = {
+  cast: { fire: 9, frost: 2, storm: 9, water: 2, earth: 8, wind: 8, nature: 8, poison: 3, light: -4, cosmic: 1, blood: 12, arcane: -2, time: 2, tech: 7, basic_ninja: 10, basic_sorcerer: 6 },
+  foot: { stone: 15, sand: 9, snow: 13, water: -3, earth: 17, grass: 12, wood: 14, metal: 7 },
+  move: { jump: 12, dodge: 2, land: 11, landHard: 10, glideOpen: 2, glideClose: 6, mount: -6, perfectDodge: -6, stepIn: 15 },
+  ui: { hover: 14, click: 14, open: 11, close: 15, error: 4, chat: 18, target: 17, equip: 4, levelup: -3 },
+};
+const level = (group, name) => 10 ** ((TRIM[group][name] ?? 0) / 20);
+
 export function createSfx(E) {
   const out = () => E.sfx;
   const voices = new Set();
@@ -22,6 +32,7 @@ export function createSfx(E) {
   const byId = new Map();
   let cur = null; // voice currently being built
   let side = 1, air = null; // which foot; the glide loop
+  let trim = 1; // loudness trim of the sound being built
   let pm = 1; // pitch multiplier for the voice being built
   let key = { root: 48, intervals: [0, 2, 4, 5, 7, 9, 11] };
 
@@ -41,7 +52,7 @@ export function createSfx(E) {
     const slot = limiter.acquire(cat, prio);
     if (!slot) return null;
     for (const id of slot.evict) byId.get(id)?._dispose();
-    const g = E.ac.createGain(); g.gain.value = gain;
+    const g = E.ac.createGain(); g.gain.value = gain * trim;
     const nodes = []; g._sources = new Set();
     let disposed = false;
     g._dispose = () => {
@@ -238,6 +249,7 @@ export function createSfx(E) {
   };
   const whoosh = (c, t, el, k = 1) => { const [a, b, q] = WHOOSH[el] || WHOOSH.arcane; noise(c, { kind: 'pink', type: 'bandpass', f0: a, f1: b, q, t, a: 0.05, d: 0.2 * k, g: 0.16 }); };
 
+  const OWN = { light: 2.4, heavy: 2.8, finisher: 3 }; // your own blows sit above the music, and grow along a chain
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   /** pos -> {pan, gain} relative to listener, or null when too far. */
   function spatial(pos, listener, range = 90) {
@@ -247,19 +259,20 @@ export function createSfx(E) {
     const rel = Math.atan2(dx, dz) - listener.heading;
     return { pan: clamp(Math.sin(rel) * 0.8, -1, 1), gain: 1 / (1 + d / 14) };
   }
-  const safe = (fn) => { try { fn(); } catch { /* ignore */ } finally { cur = null; } };
+  const safe = (fn) => { try { fn(); } catch { /* ignore */ } finally { cur = null; trim = 1; } };
 
   const api = {
     dispose() { api.wind(0); for (const voice of [...voices]) voice._dispose(); limiter.clear(); },
     get activeVoices() { return voices.size; },
     /** Current music key so stingers sit in the region's harmony. */
     setKey(k) { if (k?.root != null && Array.isArray(k.intervals)) key = k; },
-    ui(name) { if (!E.ready) return; safe(() => (UI[name] || STINGERS[name])?.()); },
+    ui(name) { if (!E.ready) return; safe(() => { trim = level('ui', name); (UI[name] || STINGERS[name])?.(); }); },
     stinger(name, ...args) { if (!E.ready) return; safe(() => STINGERS[name]?.(...args)); },
     cast(element, pos, listener, scale = 1) {
       if (!E.ready) return; const s = spatial(pos, listener); if (!s) return;
       const remote = !!(pos && listener);
       safe(() => {
+        trim = level('cast', element);
         const c = chain(remote ? E.crowd : null, s.pan, s.gain * (remote ? .55 : .9), remote ? .12 : .25, remote ? 'cast-remote' : 'cast'); if (!c) return;
         const t = E.now() + 0.01;
         if (!remote || s.gain > 0.4) whoosh(c, t, element, scale);
@@ -275,7 +288,7 @@ export function createSfx(E) {
       safe(() => {
         const prio = opts.mine ? 3 : 1;
         const remote = pos && listener && !opts.mine;
-        const c = chain(remote ? E.crowd : null, s.pan, s.gain * (crit ? 1 : .75) * (remote ? .48 : 1), remote ? .08 : crit ? .3 : .16, 'impact', prio, crit ? 25 : 70); if (!c) return;
+        const c = chain(remote ? E.crowd : null, s.pan, s.gain * (crit ? 1 : .75) * (remote ? .48 : opts.mine ? OWN[opts.tier] ?? OWN.light : 1), remote ? .08 : crit ? .3 : .16, 'impact', prio, crit ? 25 : 70); if (!c) return;
         const t = E.now() + 0.005;
         // transient
         noise(c, { kind: 'white', type: 'highpass', f0: crit ? 4500 : 3500, q: 0.7, t, a: 0.0005, d: 0.014, g: crit ? 0.38 : 0.26 });
@@ -283,6 +296,7 @@ export function createSfx(E) {
         // body
         tone(c, { f0: crit ? 200 : 155, f1: 46, t, a: 0.001, d: crit ? 0.24 : 0.15, g: crit ? 0.5 : 0.4 });
         noise(c, { kind: 'pink', type: 'lowpass', f0: crit ? 3200 : 2200, f1: 280, t, a: 0.001, d: crit ? 0.14 : 0.09, g: 0.22 });
+        if (opts.mine) noise(c, { kind: 'pink', type: 'bandpass', f0: 1250, f1: 480, q: .8, t, a: .001, d: .075, g: .42 }); // the smack: what a laptop speaker can carry
         // weapon voice: what struck (blade ring, blunt thud, pierce, arrow, shot, whip crack, arcane chime)
         weaponVoice(opts.weapon)?.(c, t, crit ? 1.25 : 1);
         // Heavier blows of a chain carry more low end; the finisher cracks and rings on.
@@ -304,11 +318,11 @@ export function createSfx(E) {
       if (!E.ready) return;
       const f = clamp(frac, 0, 1);
       safe(() => {
-        const c = chain(null, 0, 0.75 + f * 0.6, 0.12, 'hurt', 4, 40); if (!c) return;
+        const c = chain(null, 0, (0.75 + f * 0.6) * 2.3, 0.12, 'hurt', 4, 40); if (!c) return;
         const t = E.now() + 0.005;
         tone(c, { f0: 105, f1: 38, t, a: 0.002, d: 0.26, g: 0.45 });
         noise(c, { kind: 'brown', type: 'lowpass', f0: 900, f1: 140, t, a: 0.002, d: 0.22, g: 0.35 });
-        noise(c, { kind: 'pink', type: 'bandpass', f0: 1400, f1: 500, q: 2.5, t, a: 0.004, d: 0.12, g: 0.12 }); // "oof" formant
+        noise(c, { kind: 'pink', type: 'bandpass', f0: 1400, f1: 500, q: 2.5, t, a: 0.004, d: 0.14, g: 0.34 }); // "oof" formant
         if (crit || f > 0.2) noise(c, { kind: 'white', type: 'highpass', f0: 5000, t, a: 0.0005, d: 0.02, g: 0.2 });
       });
       E.muffle?.(1500 - 900 * f, 0.25 + f * 0.6);
@@ -332,6 +346,7 @@ export function createSfx(E) {
       safe(() => {
         const c = chain(null, 0, 0.5 + 0.4 * level, 0, 'hurt', 3, 0); if (!c) return; const t = E.now() + 0.01;
         tone(c, { f0: 62, f1: 40, t, a: 0.004, d: 0.14, g: 0.5, fixed: true });
+        tone(c, { type: 'triangle', f0: 190, f1: 96, t, a: 0.004, d: 0.09, g: 0.3, fixed: true }); tone(c, { type: 'triangle', f0: 170, f1: 88, t: t + 0.24, a: 0.004, d: 0.1, g: 0.22, fixed: true }); // small speakers hear only this part
         tone(c, { f0: 56, f1: 38, t: t + 0.24, a: 0.004, d: 0.18, g: 0.38, fixed: true });
       });
     },
@@ -339,7 +354,7 @@ export function createSfx(E) {
     kill(element, pos, listener, { mine = false, big = false } = {}) {
       if (!E.ready) return; const s = spatial(pos, listener, 110); if (!s) return;
       safe(() => {
-        const c = chain(null, s.pan, s.gain * (big ? 1.1 : 0.9), 0.35, 'kill', mine ? 4 : 2, 50); if (!c) return;
+        const c = chain(null, s.pan, s.gain * (big ? 1.1 : 0.9) * (mine ? 1.6 : 1), 0.35, 'kill', mine ? 4 : 2, 50); if (!c) return;
         const t = E.now() + 0.01;
         for (let i = 0; i < 9; i++) noise(c, { kind: 'white', type: 'bandpass', f0: R(900, 3200), q: 5, t: t + i * 0.008 + Math.random() * 0.01, a: 0.0005, d: 0.02, g: R(0.12, 0.22) });
         tone(c, { f0: big ? 95 : 120, f1: 30, t, a: 0.002, d: big ? 0.5 : 0.32, g: 0.5 });
@@ -395,7 +410,7 @@ export function createSfx(E) {
     interrupt() {
       if (!E.ready) return;
       safe(() => {
-        const c = chain(null, 0, 1, 0.1, 'misc', 3); if (!c) return; const t = E.now() + 0.005;
+        const c = chain(null, 0, 3, 0.1, 'misc', 3); if (!c) return; const t = E.now() + 0.005;
         tone(c, { type: 'square', f0: 600, f1: 120, t, a: 0.002, d: 0.15, g: 0.05 }); noise(c, { kind: 'white', type: 'highpass', f0: 3000, f1: 800, t, d: 0.12, g: 0.08 });
       });
     },
@@ -433,7 +448,7 @@ export function createSfx(E) {
     footstep(surface, speed = 1) {
       if (!E.ready) return;
       safe(() => {
-        side = -side;
+        side = -side; trim = level('foot', surface);
         const k = clamp(speed, .4, 1.5), c = chain(null, side * R(.05, .16), (.62 + k * .34) * R(.86, 1.08), surface === 'stone' || surface === 'metal' ? .05 : 0, 'foot', 0, 110); if (!c) return;
         const t = E.now() + .005, roll = t + R(.05, .075) / k, f = side > 0 ? 1.06 : .95;
         const grit = (n, f0, g, at = roll) => { for (let i = 0; i < n; i++) noise(c, { f0: f0 * R(.7, 1.45), q: 3, t: at + R(0, .05), a: .001, d: R(.008, .022), g: g * R(.4, 1) }); };
@@ -455,6 +470,7 @@ export function createSfx(E) {
       if (!E.ready) return;
       const wet = name === 'perfectDodge' ? .45 : name.startsWith('glide') || name === 'mount' ? .2 : .06;
       safe(() => {
+        trim = level('move', name);
         const c = chain(null, 0, 1, wet, 'move', name === 'perfectDodge' ? 4 : 2, 60); if (!c) return;
         const t = E.now() + .003, cloth = (f0, f1, d, g, at = t, a = .02) => noise(c, { kind: 'pink', f0, f1, q: .9, t: at, a, d, g });
         switch (name) {
