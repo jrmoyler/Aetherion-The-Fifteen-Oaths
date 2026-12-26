@@ -46,13 +46,14 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
   // ---------------------------------------------------------------- the notebook
   const R = {
     oath, cls, skill, first: {}, news: [], ttk: {}, deaths: [], levels: {}, marks: {}, walked: 0, legs: [], kills: {}, taken: 0, dealt: 0,
-    fightMs: 0, starvedMs: 0, idleMs: 0, busyMs: 0, rifts: 0, riftFails: 0, quests: 0, feats: [], best: 'common', styles: {}, spent: 0, potions: 0, stop: null,
+    from: {}, fightMs: 0, starvedMs: 0, idleMs: 0, busyMs: 0, rifts: 0, riftFails: 0, quests: 0, feats: [], best: 'common', styles: {}, spent: 0, potions: 0, stop: null,
   };
   const secs = () => Math.round(S.t / 100) / 10;
   const first = (k) => { if (R.first[k] == null) { R.first[k] = secs(); news(k); } };
   const news = (what) => { R.news.push([secs(), what]); if (trace) console.log(String(Math.round(S.t / 1000)).padStart(5), `L${p.lvl}`, what); };
   let actAt = 0, quiet = [0, 0, '']; // longest stretch with no blow, word, find or arrival
   const act = () => { if (S.t - actAt > quiet[0]) quiet = [S.t - actAt, actAt]; actAt = S.t; };
+  const use = {}; // technique -> {n casts, hit: casts that touched anything, dmg}
   const opened = new Map(); // creature -> first blow
 
   const send = (m) => { const clean = validate(m); if (!clean) throw new Error('refused by the validator: ' + JSON.stringify(m)); sim.handle(id, clean); };
@@ -94,6 +95,8 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
         if (e.dst === id && src) { R.taken += e.amount; act(); }
         if (dst && (e.src === id || S.ents.get(e.src)?.own === id)) {
           R.dealt += e.amount; act();
+          const k = e.dot ? 'over time' : e.ability ?? 'other'; R.from[k] = (R.from[k] ?? 0) + e.amount;
+          const u = use[e.ability]; if (u && u.open) { u.hit++; u.open = false; } if (u) u.dmg += e.amount;
           if (!dst.wild) first('fight');
           if (!opened.has(dst.id)) { opened.set(dst.id, { t: S.t, m: dst }); const k = dst.role + ':' + dst.name; if (!seenKinds.has(k)) { seenKinds.add(k); news('meets ' + dst.name); } }
           if (dst.role === 'boss' && !dst.wild) first('boss met');
@@ -131,6 +134,7 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
       case 'style': if (e.rank !== 'D' && R.styles[e.rank] == null) { R.styles[e.rank] = secs(); if (e.rank !== 'C') news('style ' + e.rank); } break;
       case 'interrupt': for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].src === e.id) dangers.splice(i, 1); break;
       case 'cast': {
+        if (e.src === id && e.slot > 0) { const u = use[e.ability] ??= { n: 0, hit: 0, dmg: 0 }; u.n++; u.open = true; }
         if (!mob(e.src) && e.src !== null) break;
         if (rnd() > K.see) break;
         const from = S.t + K.delay * (0.7 + rnd() * 0.6), until = S.t + (e.wind ?? e.castTime ?? 0) * 1000 + (e.linger ?? 0) * 1000 + 100;
@@ -332,6 +336,8 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
   R.quiet = [Math.round(quiet[0] / 1000), Math.round(quiet[1] / 1000)];
   R.news.sort((a, b) => a[0] - b[0]);
   let gap = [0, 0], at = 0; for (const [t] of [...R.news, [Math.min(END, S.t) / 1000]]) { if (t - at > gap[0]) gap = [Math.round(t - at), Math.round(at)]; at = t; }
+  R.use = Object.fromEntries(Object.entries(use).map(([k, u]) => [k, [u.n, u.hit, Math.round(u.dmg)]]));
+  R.weapon = `${p.equipment.weapon?.name} (${p.equipment.weapon?.rarity} ${p.equipment.weapon?.lvl}, ${p.equipment.weapon?.arsenal})`; R.power = p.stats.power;
   R.stale = gap; R.lvl = p.lvl; R.gold = p.gold; R.shards = p.mastery.shards; R.violations = p.violations; R.secs = secs();
   return R;
 }

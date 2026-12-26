@@ -186,3 +186,18 @@ test('nothing any citizen offers is refused by the server on the way back', () =
   }
   assert.ok(asked > 40, `${asked} choices`);
 });
+
+test('the road to the second witness is walkable: what stands far above a new hero lets them pass, until struck', () => {
+  const w = world({ campaign: true, rifts: false }); const { S, p } = w;
+  const camp = S.camps.find((c) => c.level >= 15 && c.mobs.length), m = camp.mobs[0];
+  const settle = () => { w.put(m.x + 4, m.z); for (let i = 0; i < 60; i++) { p.hp = p.mhp; w.run(1); } };
+  assert.ok(p.campaignStep < 6 && m.lvl > p.lvl + 6);
+  settle();
+  assert.ok(camp.mobs.every((x) => x.state === 'idle'), 'nobody looks up');
+  dealDamage(S, p, m, 3, null, 'test', { fixed: true }); w.run(2);
+  assert.equal(m.state, 'chase', 'but a blow is answered');
+  const v = world({ campaign: true, rifts: false }); v.p.lvl = m.lvl - 4;
+  const n = v.S.camps.find((c) => c.level >= 15 && c.mobs.length).mobs[0];
+  v.put(n.x + 4, n.z); for (let i = 0; i < 60; i++) { v.p.hp = v.p.mhp; v.run(1); }
+  assert.equal(n.state, 'chase', 'and nearer their own level the wild is as wild as ever');
+});

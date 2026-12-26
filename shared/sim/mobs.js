@@ -446,9 +446,9 @@ export function thinkMob(S, m, dt) {
         let best = null, bd = Infinity;
         S.pgrid.forEachNear(m.x, m.z, ar + 4, (p) => {
           if (!p.alive || p.invis || (m.scope && !inScope(m.scope, p))) return;
-          // A level-22 roaming Herald can patrol the required second-witness road.
-          // Give new heroes safe passage until they attack or finish the story.
-          if (m.worldBoss && p.campaignStep != null && !campaignFinished(p) && m.lvl > p.lvl + 6) return;
+          // The story sends a level-4 hero through country whose camps reach level 16, and a level-22 Herald can walk
+          // the same road. Nothing that far above them looks up until they attack it or finish the story.
+          if (!m.camp?.storyEncounter && !m.saga && !m.rift && p.campaignStep != null && !campaignFinished(p) && m.lvl > p.lvl + 6) return;
           // much stronger players are ignored at range
           const r = p.lvl > m.lvl + 6 ? ar * 0.4 : ar;
           const d = (p.x - m.x) ** 2 + (p.z - m.z) ** 2;
