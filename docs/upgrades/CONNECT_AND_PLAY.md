@@ -120,3 +120,131 @@ A ground melee strike reaches a target whose feet are at most 2.5 m above the at
 - No downloaded art except the animaJS library. Third-party code needs its licence under `game/public/licenses/`.
 - Do not edit generated files or anything under `game/src/{world,render,vfx,architecture,materials}` or `game/src/actors/` other than `controller.js`.
 - Do not claim what you did not see. List what is unverified.
+
+
+## arsenal-sim (what was built)
+
+Branch `worktree-agent-a0f7b4eedc4aa2f24`. New: `shared/weapon-classes.js`, `shared/arsenal-procedural.js`, `shared/sim/armory.js`, `server/test/arsenal-classes.test.js`. Changed: `shared/arsenal.js`, `shared/abilities.js`, `shared/sim/items.js`, `tests/arsenal.test.mjs`, and small marked hunks in `shared/sim/index.js`, `shared/sim/combat.js`, `server/lib/validate.js`.
+
+### Weapon classes
+`WEAPON_CLASSES` has one class per arsenal family under the family's own name, plus three styles a single piece can take: `great` (`swords/greatsword`, `heavy_impact/great-axe`, elemental `greatblade`), `paired` (`short_blades/twin-shortblade`, elemental `daggers`), `crossbow` (`archery/crossbow`, `archery/repeating-crossbow`). `weaponClassOf(itemOrKey, cls)` returns the class; with no arsenal key it returns `DEFAULT_CLASS[cls]` (today's bare basics). `weaponClassId(key)` returns the id or null. The class is read from the key string alone, so `shared/weapon-classes.js` does not import the arsenal registry.
+
+Damage of one basic hit = hero damage per second (`CLASSES[cls].basicDamage / basicCooldown`) × class cooldown × `power`; `power` is between 0.9 and 1.1 for every class.
+
+| class | hand | aim | shape | range m | arc ° | cooldown s | power | targets | sorcerer focus | clips | sfx |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `swords` | right | y | melee | 3.2 | 140 | 0.75 | 1 | 2 | 22 m / 1 s | attack_1, attack_2, attack_3, attack_4 | blade |
+| `great` | both | y | melee | 3.9 | 200 | 1.45 | 1.05 | 4 | 20 m / 1.45 s | attack_3, attack_4, heavy_slam | blade |
+| `short_blades` | right | y | melee | 2.5 | 100 | 0.5 | 1.08 | 1 | 18 m / 0.6 s | attack_1, attack_2 | pierce |
+| `paired` | both | y | melee | 2.6 | 130 | 0.42 | 1.05 | 2 | 18 m / 0.5 s | attack_1, attack_2, attack_3 | blade |
+| `polearms` | both | y | thrust | 5.2 | 24 | 1 | 0.97 | 3 | 24 m / 1 s | attack_3, dash_strike | pierce |
+| `heavy_impact` | right | y | melee | 3 | 120 | 1.1 | 1.04 | 2 | 20 m / 1.25 s | attack_3, heavy_slam | blunt |
+| `archery` | both | y | projectile | 22 | 0 | 0.95 | 0.92 | 1 | 22 m / 0.95 s | cast_projectile | arrow |
+| `crossbow` | both | z | projectile | 24 | 0 | 1.3 | 0.92 | 1 | 24 m / 1.3 s | cast_projectile | arrow |
+| `casting_implements` | right | y | projectile | 22 | 0 | 1 | 0.92 | 1 | 22 m / 1 s | cast_projectile, cast_release | arcane |
+| `ritual` | right | y | projectile | 22 | 0 | 1.3 | 0.92 | 1 | 22 m / 1.3 s | cast_release, cast_projectile | arcane |
+| `martial` | worn | y | melee | 2.3 | 110 | 0.45 | 1.06 | 1 | 20 m / 0.7 s | attack_1, attack_2, attack_4 | blunt |
+| `flexible` | right | y | sweep | 5.5 | 220 | 1.05 | 0.92 | 4 | 22 m / 1.05 s | attack_2, attack_3 | whip |
+| `thrown` | right | y | thrown | 10 | 0 | 0.7 | 0.95 | 1 | 20 m / 0.7 s | attack_2, cast_projectile | blade |
+| `tech_ranged` | both | z | projectile | 24 | 0 | 0.6 | 0.9 | 1 | 24 m / 0.6 s | cast_projectile | shot |
+| `integrated` | worn | z | projectile | 14 | 0 | 0.8 | 0.96 | 1 | 20 m / 0.8 s | cast_release, attack_1 | shot |
+| `shields` | off | y | melee | 2.4 | 120 | 0.9 | 0.92 | 2 | 22 m / 1 s | attack_2, attack_3 | blunt |
+| `manifested` | right | y | melee | 3.4 | 150 | 0.8 | 1 | 2 | 22 m / 0.9 s | attack_1, attack_2, attack_3, attack_4 | arcane |
+| `deployables` | placed | y | deploy | 18 | 0 | 1.2 | 1 | 1 | 18 m / 1.2 s | cast_buff, cast_release | shot |
+
+Differences from the agreed shape, and why:
+- **A sixth shape, `deploy`.** A deployable does not swing or shoot from the hand: the first press sets a helper down through `spawnPet`, every press fires the helper's shot (45% of the damage), and the helper's own strikes carry the rest for its 12 s life. One helper per owner.
+- **Each class has a second profile, `focus`.** Equip rule: nobody is barred from anything. A ninja fights with `basic`. A sorcerer always channels: `focus` is a projectile of at least 18 m for every class, with the class's rhythm (a dagger gives quick light bolts, a mace slow heavy ones). The sorcerer's cast clips come from `focus.clips` where the class's own clips are swings.
+- Profiles also carry `falloff` (damage share of each later target), `speed`, `radius`, `turn` (homing, rad/s) and `status` (share of the element's status chance; default 0.5) where they apply.
+
+**Slot 0.** `basicAttackFor(cls, equipment)` (same file) builds the hotbar entry; the simulation calls it on every gear change and the client can call it with the same arguments. `hotbarFor()` still returns the bare-handed basic at index 0. The simulation keeps the weapon's basic in `p.basic` and sends it as `you.hotbar[0]` whenever the weapon changes. The entry keeps every old field with its old meaning (`id` stays `basic/ninja` or `basic/sorcerer`; `shape` stays `'melee'` or `'projectile'`) and adds: `form` (the class shape), `wclass`, `hand`, `aim`, `clips`, `feel`, `arc`, `arcCos`, `targets`, `falloff`, `statusMul`, `element` (the weapon's `item.element` or null), `speed` and `turn` for shots, `life` and `share` for deployables, `sig`. No weapon, a weapon without an arsenal key (old saves), and bots get today's entry unchanged, with none of the new fields. `cast` events for a classed basic carry `form` and `wc` (class id). A deployable's press also emits `{ type:'deploy', src, helper, x, z, dir, target }`; the helper is a pet whose `model` is the deployable's arsenal key.
+
+### The off hand and block
+New equipment slot **`offhand`**. Items with `slot: 'offhand'` are shields: stats `armor`, `hp` and `block` (percent, 12 + 3 per rarity tier). A shield blocks direct hits that come from within a 150° arc in front of the hero, by `block` percent, capped at 30. A `hit` event that was blocked carries `block: true`. A two-handed (`both`) or placed weapon leaves no hand: the shield rides the back and only its armour counts. A shield held as the weapon (the Impulse Foundry sorcerer's canon tower shield) blocks at the base 12% and bashes; two shields do not stack. `blockOf(equipment)` returns `{ pct, arc }` or null for the client. Old saves have no `offhand` key and load unchanged.
+
+### Second weapon
+New equipment slot **`weapon2`** (stowed; gives no stats). `{ t:'equip', item, slot:'weapon2' }` stows a weapon from the inventory. **`{ t:'swap' }`** exchanges drawn and stowed: 1.5 s between swaps, 0.3 s before the next basic, refused while casting or dead, level rule as for equip. It emits `{ type:'swap', id, w, el }`. `equip.slot` also accepts `'offhand'` / `'weapon'` to move a shield between hands. `server/lib/validate.js` gained `swap` and the optional `equip.slot` under `// arsenal-sim` comments. `swap` is not in the paused-menu allowlists (it is a combat action); `equip` already is.
+
+### Gear others can see
+Player public state carries `gear: { w, r, el, a, o, s }`: weapon key, weapon rarity index 0 to 4, weapon element (absent when none), armour keys in slot order head, chest, hands, legs, feet, trinket (empty slots skipped), `o` off-hand key and `s` stowed weapon key (both absent when empty; these two are additions to the agreed shape). It is in the full entity state and in a delta when it changes.
+
+### Where the 24 once-unobtainable weapons come from
+The rarity ladder for weapons: common and uncommon are the discipline's canon piece, rare is a kindred piece (the rest of `CANON_ARMS`), epic and legendary draw only from `EXALTED_ARMS[oath][cls]`, whose pieces no lower tier can be (and no epic is a legendary piece). The look follows the item id alone. Every source that rolls gear (mob drops, boss kills, rift rewards, quest rewards, world events, camp foundry recipes, vendor stock) goes through `makeGear`, so each of these comes from all of them at the tier shown. N = ninja discipline, S = sorcerer discipline, by Oath number. The four manifested weapons `flame-sword`, `ice-spear`, `light-blade`, `void-disc` moved from rare to epic.
+
+| weapon | tier | disciplines |
+|---|---|---|
+| `swords/greatsword` | legendary | 02N, 09N, 09S, 13N |
+| `short_blades/twin-shortblade` | legendary | 05N, 08N, 13N |
+| `polearms/spear` | epic | 04N, 07N, 07S, 14N |
+| `polearms/war-lance` | legendary | 04N, 04S, 14N |
+| `heavy_impact/great-axe` | legendary | 01N, 10N, 11N |
+| `martial/arm-blade` | epic | 05N, 11N, 12N, 12S, 15N |
+| `martial/hook-claws` | legendary | 11N, 11S, 12N, 12S |
+| `thrown/kunai` | epic | 03N, 07N, 08N, 12N |
+| `thrown/shuriken` | epic | 06N, 10N, 13N |
+| `thrown/javelin` | legendary | 03N, 06N, 07N |
+| `tech_ranged/sidearm` | epic | 08S |
+| `tech_ranged/pulse-rifle` | epic | 01S |
+| `tech_ranged/railgun` | legendary | 01S, 03S, 08S |
+| `integrated/wrist-emitter` | epic | 04S, 06S |
+| `integrated/shoulder-mount` | epic | 15S |
+| `integrated/exo-arm` | legendary | 15N, 15S |
+| `deployables/turret` | epic | 02S, 15S |
+| `deployables/trip-mine` | epic | 01S, 08S |
+| `deployables/pulse-pylon` | epic | 03S, 05S, 10S |
+| `deployables/combat-drone` | legendary | 06S, 10S, 15S |
+| `deployables/sentry-node` | legendary | 02S, 05S, 07S, 13S, 14S |
+| `shields/buckler` | common | off-hand drops, any Oath |
+| `shields/round-shield` | uncommon | off-hand drops, any Oath |
+| `shields/kite-shield` | rare | off-hand drops, any Oath |
+
+Off-hand drops climb `SHIELD_LADDER`: buckler, round shield, kite shield, tower shield (epic), kinetic disc (legendary). The off hand is one of eight slots a drop can be (`LOOT_SLOTS` in `shared/sim/items.js`; `GEAR_SLOTS` in `data.js` is unchanged). Every quartermaster also keeps one shield and one epic weapon on the shelf.
+
+Armour `shoulder/01-05` and `cloak/01-05` have no mesh and are left unobtainable.
+
+### Elemental weapons
+`PROCEDURAL_WEAPONS` holds 150 records: the fifteen Oath elements × the ten kinds in `PROCEDURAL_KINDS` (the one constant that lists them). `build` is `{ kind, element, school, oath }`; `school` is the Ability Matrix school the look follows (earth→crystal, wind→sound, light→holy, cosmic→gravity, shadow→void, arcane→illusion, time→motion, tech→force, the rest their own name); `oath` is an addition. Names are the Oath's word for its element plus the kind ("Kilnfire Blade", "Rime Aegis").
+
+`PROCEDURAL_KINDS[kind]` = `{ label, family, hit, slot, hand, dims:[x,y,z], grip, edge:[base,tip], muzzle?, pair?, sockets }`, metres, origin at the grip, length along +Y. `grip` is how much of the piece lies below the grip; `edge` gives the heights of `edge.base` and `edge.tip` above the grip; `muzzle` is the `vfx.muzzle` position; `pair` means a mirrored twin rides the other hand at `grip.secondary`.
+
+| kind | family | class | slot | dims |
+|---|---|---|---|---|
+| `blade` | swords | swords | weapon | 0.16 × 1.05 × 0.05 |
+| `greatblade` | swords | great | weapon | 0.34 × 1.7 × 0.07 |
+| `spear` | polearms | polearms | weapon | 0.14 × 2.1 × 0.08 |
+| `hammer` | heavy_impact | heavy_impact | weapon | 0.36 × 1.1 × 0.2 |
+| `bow` | archery | archery | weapon | 0.16 × 1.5 × 0.05 |
+| `staff` | casting_implements | casting_implements | weapon | 0.14 × 1.75 × 0.14 |
+| `focus` | ritual | ritual | weapon | 0.28 × 0.36 × 0.28 |
+| `daggers` | short_blades | paired | weapon | 0.12 × 0.44 × 0.04 |
+| `whip` | flexible | flexible | weapon | 0.9 × 1.0 × 0.06 |
+| `shield` | shields | shields | offhand | 0.62 × 0.86 × 0.14 |
+
+An elemental item carries `item.element`. Its basic attacks deal that element and roll that element's status at the class's `statusMul` (half an ability's chance for most classes); abilities keep the hero's own element. Light heals the wielder 12% of the hit and blood 15%, as those elements always do.
+
+Sources, every kind from each:
+- **Drops of rare and better** for the weapon and off-hand slots: 10% of rare, 25% of epic, 35% of legendary (`ELEMENTAL_CHANCE`), in the element of the Oath the gear comes from. That covers realm mobs, rift rewards (the rift's Oath), quest rewards, world events and vendor stock.
+- **Lair bosses**: the sure first drop is, 35% of the time (`BOSS_ELEMENTAL`), an elemental weapon of the boss's realm.
+- **Artisan forging**: each sanctuary's artisan offers `forge`, then `forge:<kind>` for all ten kinds in that realm's element. Cost: gold (120 + 25 per level), 3 of the realm's export (`res-N`), 2 ingots, 1 leather, taken from the pouch and the pack like a camp recipe. Result is rare (75%), epic (21%) or legendary (4%) at the hero's level. This is in the artisan dialog and not a camp-foundry recipe because `wilds.js` forwards only `slot` and `rarity` to `makeGear`.
+
+### Vendors, selling, tempering
+Dialog option ids (all at most 32 characters):
+- Quartermaster: `wares` opens the shelf; `buy:<0-4>` buys a piece (price = value × 5 through the usual price rules); `sell-pick` lists gear, `sell:<item id>` sells one piece; `sell` sells unequipped common and uncommon gear only; `sell-mats` sells carried materials; `back`. `buy-potion` and `buy-ether` are unchanged.
+- Artisan: `temper` (now stops at `Math.min(p.lvl + 2, MAX_LEVEL + 5)`, the camp foundry's limit), `salvage` (unchanged), `forge`, `forge:<kind>`, `back`.
+- The shelf: five pieces in the vendor's Oath at the customer's level (a weapon for the customer's discipline, a rare weapon for the other, an armour piece, a shield, an epic weapon). It depends only on world seed, Oath, a ten-minute rotation, level and class, and uses no draws from the simulation's random stream.
+- `drop` is unchanged.
+
+### Exports the client needs
+- `shared/weapon-classes.js`: `WEAPON_CLASSES`, `DEFAULT_CLASS`, `PIECE_CLASS`, `KIND_CLASS`, `weaponClassOf`, `weaponClassId`, `basicAttackFor`, `basicDps`, `blockOf`.
+- `shared/arsenal-procedural.js`: `PROCEDURAL_WEAPONS`, `PROCEDURAL_KINDS`, `WEAPON_KINDS`, `OFFHAND_KINDS`, `ELEMENTS`, `elementalKey`.
+- `shared/arsenal.js`: `arsenalEntry` (forged, code-built or armour), `weaponEntry`, `arsenalLength` (both kinds), `EXALTED_ARMS`, `EXALTED_RANK` (key → 3 or 4 for a rarity badge), `SHIELD_LADDER`, `ELEMENTAL_CHANCE`.
+- `shared/sim/items.js`: `LOOT_SLOTS`, `gearPublic(p)`.
+
+### Not verified
+- Nothing here was run in a browser. The existing client draws `you.hotbar[0]` with fields it already knows; whether its range ring, cooldown sweep and projectile visuals look right for each class is for arsenal-client to check.
+- The client's equipment screen does not know the `offhand` and `weapon2` slots yet; items for them equip through the existing `equip` message, but there is no place to show them until arsenal-client adds one.
+- Title bundle size was not measured. `shared/weapon-classes.js` (about 13 KB of source before minifying) is imported by `shared/abilities.js`; if `abilities.js` is in the title bundle this adds to it. `shared/arsenal-procedural.js` is reached only through `shared/arsenal.js`.
+- Item names changed for non-canon weapons: a rare or better weapon is now named after the piece it is (a railgun is called a railgun), not after the discipline's canon weapon.
+- The deployable helper uses the pet brain: it walks to the target and strikes in melee between shots. A stationary turret would need a change in `shared/sim/mobs.js`, which is not this stream's file.
+- Thrust attacks skip targets more than 2.5 m above the attacker (`MELEE_RISE` in `armory.js`); the other melee forms use whatever the shared melee code does, which creature-sim owns.
+- Balance was checked on one target. Wide classes (`great`, `flexible`) hit up to four at once and narrow ones (`short_blades`, `martial`) only one; that is the intended trade, not measured against packs.
