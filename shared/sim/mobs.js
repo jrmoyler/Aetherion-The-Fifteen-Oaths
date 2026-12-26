@@ -14,6 +14,8 @@ import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone,
 
 export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
+/** Metres from its lair a scripted boss will follow a target. */
+export const ARENA = 40;
 const RANK = { game: 0, common: 0, veteran: 1, elite: 2, boss: 3 };
 
 export const mobHp = (lvl, role) => Math.round((70 + 26 * lvl + 1.2 * lvl * lvl) * ROLE_STATS[role].hpMul);
@@ -433,7 +435,10 @@ export function thinkMob(S, m, dt) {
     case 'chase': {
       const t = topThreat(S, m);
       const hd = Math.hypot(m.x - m.home.x, m.z - m.home.z);
-      if (!t || hd > m.leash || (t.k === 'p' && inSanctuary(S, t)) || Math.hypot(t.x - m.x, t.z - m.z) > m.leash + 30) { resetMob(S, m); break; }
+      // A lair boss holds its arena instead of being walked off it: it resets only when its target leaves, never for where its own moves carried it.
+      const arena = m.script && m.lair;
+      const gone = arena ? Math.hypot(t?.x - m.home.x, t?.z - m.home.z) > ARENA + 35 : hd > m.leash || Math.hypot(t?.x - m.x, t?.z - m.z) > m.leash + 30;
+      if (!t || gone || (t.k === 'p' && inSanctuary(S, t))) { resetMob(S, m); break; }
       m.tgt = t.id;
       if (m.script) {
         if (!m.bs) { bossStart(S, m, t); break; }
@@ -460,6 +465,12 @@ export function thinkMob(S, m, dt) {
           m.gcd = S.t + (mv.wind + ((mv.repeat ?? 1) - 1) * (mv.every ?? 0) + (m.script?.gap ?? 2.4)) * 1000 + S.rng() * 500;
           break;
         }
+      }
+      if (arena && hd > ARENA && (t.x - m.home.x) ** 2 + (t.z - m.home.z) ** 2 > hd * hd && d > 4) {
+        // at the edge of its arena: it will not follow further, but everything with reach still answers
+        face(m, t); if (m.anim === 'run') m.anim = 'idle';
+        if (d <= basicRange(m, t)) tryBasic(S, m, t);
+        break;
       }
       if (fl !== 2) position(S, m, t, d, dt);
       break;

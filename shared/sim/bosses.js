@@ -16,9 +16,11 @@ import { inScope } from './social.js';
 
 export const MIN_WIND = 0.4;
 /** Health for one hero as a share of the old eighteen-fold boss pool, then a multiple per extra player (1-8). */
-export const SOLO_HP = 0.34;
+export const SOLO_HP = 0.42;
 export const PARTY_HP = [1, 1.75, 2.5, 3.2, 3.9, 4.5, 5.1, 5.7];
 export const ENRAGE_S = 420;
+/** A scripted boss attacks far more often than the old one-trick boss did, so each hit carries less: four or five mistakes kill, not one. */
+export const BOSS_DMG = 0.4;
 const DEG = Math.PI / 180;
 
 const mv = (as, label, shape, o) => ({ as, label, shape, ...o });
@@ -130,7 +132,7 @@ const RAW = {
     signature: 'canon',
     counter: 'The Canon paints four wedges at once but sings them one after another, clockwise from the first. Stand in the last wedge, then step into the first as soon as it has sounded. A canon that catches nobody leaves the Chorus breathless for five seconds.',
     moves: {
-      'reed-note': bolt('bolt', 'Reed Note', { wind: 0.7, cd: 2.6, dmg: 0.6, range: [6, 24], count: 2, spread: 10 * DEG }),
+      'reed-note': bolt('bolt', 'Reed Note', { wind: 0.7, cd: 7, dmg: 0.6, range: [6, 24], count: 2, spread: 10 * DEG }),
       canon: cone('nova', 'Canon', { r: 15, angle: 40 * DEG, wind: 1.7, cd: 16, dmg: 1.6, range: [0, 16], repeat: 4, every: 0.85, fan: true, turn: 90 * DEG, kb: 5, clean: 5 }),
       crescendo: ring('nova', 'Crescendo', { inner: 4.5, r: 17, wind: 2, cd: 13, dmg: 1.7, range: [0, 18], kb: 6 }),
       refrain: mv('summon', 'Refrain', 'summon', { wind: 1.2, cd: 45, summon: { def: 'common', n: 2, per: 0.5, hp: 0.6, ring: 8, when: 'hit' } }),
@@ -141,7 +143,7 @@ const RAW = {
       P(0.66, 'The Ensemble Splits', ['canon', 'crescendo', 'refrain', 'reed-note', 'phase-step'], ['canon']),
       P(0.33, 'Final Cadence', ['canon', 'crescendo', 'reed-note', 'phase-step'], ['refrain', 'canon']),
     ],
-    basic: bolt('bolt', 'Reed Note', { id: 'reed-note-basic', wind: 0.7, cd: 2.4, dmg: 0.45, ranged: 16 }),
+    basic: bolt('bolt', 'Reed Note', { id: 'reed-note-basic', wind: 0.7, cd: 3, dmg: 0.4, ranged: 16 }),
   },
   // 07 nature: prune what it grafts before it blooms.
   'elder-graft-behemoth': {
@@ -183,10 +185,10 @@ const RAW = {
   // 09 light: a beam that sweeps the field, and every hit she lands heals her.
   'seraph-last-light': {
     title: 'The Unblinking Witness', intro: 'Six petals open. You are being looked at.',
-    signature: 'lens-sweep',
+    signature: 'lens-sweep', leech: 0.012,
     counter: 'The Lens Sweep turns a beam through half the field, one step at a time. Run ahead of it or cross behind it once it has passed. Light heals her for every blow she lands, so each dodge is damage kept; a sweep that touches nobody closes her petals for five seconds.',
     moves: {
-      'witness-bolt': bolt('bolt', 'Witness Bolt', { wind: 0.7, cd: 2.6, dmg: 0.6, range: [6, 24] }),
+      'witness-bolt': bolt('bolt', 'Witness Bolt', { wind: 0.7, cd: 7, dmg: 0.6, range: [6, 24] }),
       halo: ring('nova', 'Blinding Halo', { inner: 4, r: 13, wind: 1.6, cd: 11, dmg: 1.5, range: [0, 14] }),
       'lens-sweep': line('breath', 'Lens Sweep', { len: 28, width: 3.4, wind: 1.3, cd: 18, dmg: 1.4, range: [0, 28], repeat: 9, every: 0.36, turn: 20 * DEG, rot: -80 * DEG, h: 'tall', clean: 5 }),
       ascension: self('roar', 'Ascension', { op: 'takeoff', wind: 1, cd: 40, alt: 5, aloft: 9, then: 'radiant-rain' }),
@@ -199,7 +201,7 @@ const RAW = {
       P(0.66, 'Mirrors Align', ['lens-sweep', 'halo', 'witness-bolt', 'phase-step'], ['lens-sweep']),
       P(0.33, 'Permanent Judgment', ['lens-sweep', 'ascension', 'halo', 'witness-bolt', 'phase-step'], ['ascension']),
     ],
-    basic: bolt('bolt', 'Witness Bolt', { id: 'witness-basic', wind: 0.7, cd: 2.4, dmg: 0.45, ranged: 16 }),
+    basic: bolt('bolt', 'Witness Bolt', { id: 'witness-basic', wind: 0.7, cd: 3, dmg: 0.4, ranged: 16 }),
   },
   // 10 cosmic: run in, then run out.
   gravemass: {
@@ -238,12 +240,12 @@ const RAW = {
       P(0.66, 'Recess', ['recess', 'sentence', 'gavel', 'shadow-volley', 'phase-step'], ['recess']),
       P(0.33, 'The Record Exposed', ['recess-full', 'sentence', 'gavel', 'shadow-volley', 'phase-step'], ['recess-full']),
     ],
-    basic: bolt('bolt', 'Writ', { id: 'writ', wind: 0.7, cd: 2.4, dmg: 0.45, ranged: 16 }),
+    basic: bolt('bolt', 'Writ', { id: 'writ', wind: 0.7, cd: 3, dmg: 0.4, ranged: 16 }),
   },
   // 12 blood: the second flight fight. It is tethered aloft; break the anchors.
   'crimson-rite': {
     title: 'The First Creditor', intro: 'The ledger opens. The Rite spreads its wings over what it is owed.',
-    signature: 'the-tithe-ascends',
+    signature: 'the-tithe-ascends', leech: 0.012,
     counter: 'It rises on two pact anchors and rains blood from where blades cannot reach. Break both anchors and the cords snap: it crashes and lies open for six seconds. Blood heals it for every wound it deals, so dodge the rain while you work.',
     moves: {
       'rending-sweep': cone('sweep', 'Rending Sweep', { r: 7, angle: 70 * DEG, wind: 1, cd: 8, dmg: 1.4, range: [0, 7] }),
@@ -305,7 +307,7 @@ const RAW = {
       'force-lane': line('breath', 'Force Lane', { len: 30, width: 5, wind: 1.4, cd: 9, dmg: 1.7, range: [0, 30], kb: 8 }),
       'tool-arm': cone('sweep', 'Tool Arm', { r: 7, angle: 70 * DEG, wind: 1, cd: 8, dmg: 1.4, range: [0, 7], h: 'low' }),
       'deploy-sentries': mv('summon', 'Deploy Sentries', 'summon', { wind: 1.4, cd: 40, op: 'objective',
-        summon: { def: 'impulse-drone', n: 2, per: 0.5, hpFrac: 0.035, ring: 11, prop: 'sentry', name: 'Sentry Node', scale: 0.8, obj: 'sentry', when: 'hit', speed0: true, persist: true, clear: { stagger: 6 }, aura: { guard: 0.35 } } }),
+        summon: { def: 'impulse-drone', n: 2, per: 0.5, hpFrac: 0.035, ring: 11, prop: 'sentry', name: 'Sentry Node', scale: 0.8, obj: 'sentry', when: 'hit', speed0: true, fields: { dmgMul: 0.5 }, persist: true, clear: { stagger: 6 }, aura: { guard: 0.35 } } }),
       bombardment: circle('bolt', 'Bombardment', { r: 4.2, wind: 1.7, cd: 13, dmg: 1.3, range: [0, 30], repeat: 5, every: 0.6, fan: true, scatter: 9, h: 'tall' }),
     },
     phases: [
@@ -322,7 +324,7 @@ function build(id, raw, def) {
   for (const [k, m] of Object.entries(raw.moves)) moves[k] = { id: k, ...m };
   const basic = raw.basic ? { ...raw.basic } : { ...arch.basic, dmg: 0.5, cd: 2.4, wind: Math.max(0.7, arch.basic.wind) };
   const phases = raw.phases.map((p) => ({ ...p, ...(p[4] ?? {}) }));
-  return { id, element: OATH_BY_ID[def.oath].element, hp: SOLO_HP, enrage: ENRAGE_S, gap: 1.6, ...raw, basic, moves, phases, flight: 'script' };
+  return { id, element: OATH_BY_ID[def.oath].element, hp: SOLO_HP, dmg: BOSS_DMG, enrage: ENRAGE_S, gap: 1.6, ...raw, basic, moves, phases, flight: 'script' };
 }
 // P() takes an optional fifth argument of phase options; fold it in here so the table above stays one line per phase.
 for (const raw of Object.values(RAW)) raw.phases = raw.phases.map((p) => p);
@@ -363,7 +365,7 @@ export function heraldScript(def) {
   const ids = ['herald-tread', ...own.map((m) => m.id)];
   return {
     id: `herald-${def.id}`, title: `Herald of ${OATH_BY_ID[def.oath].name}`, intro: 'The road goes quiet. The Herald has seen you.', element: OATH_BY_ID[def.oath].element,
-    hp: 0.45, enrage: 600, gap: 1.8, basic: { ...arch.basic, dmg: 0.5 }, moves: scripted([quake, call, decree, ...own]), flight: 'archetype', herald: true,
+    hp: 0.45, dmg: 0.5, enrage: 600, gap: 1.8, basic: { ...arch.basic, dmg: 0.5 }, moves: scripted([quake, call, decree, ...own]), flight: 'archetype', herald: true,
     phases: [P(1, 'The Road', ids), P(0.5, 'The Reckoning', ['herald-decree', ...ids], ['herald-call'])],
   };
 }

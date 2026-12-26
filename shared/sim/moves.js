@@ -65,7 +65,7 @@ export function teleOf(e) {
 const reachOf = (t) => (t.shape === 'line' ? t.len + t.width : t.r);
 
 // ------------------------------------------------------------------------------------------------ starting a move
-export const moveDamage = (m, mv) => mobDmg(m.lvl, m.role) * (mv.dmg ?? 1) * (m.dmgMul ?? 1) * (m.echo ? 0.55 : 1);
+export const moveDamage = (m, mv) => mobDmg(m.lvl, m.role) * (mv.dmg ?? 1) * (m.dmgMul ?? 1) * (m.script?.dmg ?? 1) * (m.echo ? 0.55 : 1);
 
 /** Hooks for moves that do more than paint a shape: { start, show, pre, hit, done, cancel }. Filled by mobs.js and bosses.js. */
 export const OPS = {};
@@ -202,6 +202,7 @@ export function strikeShape(S, m, mv, t, amount, hitSet) {
     dealDamage(S, m, e, amount, mv.element ?? m.element, `mob/${mv.as}`, opts);
     if (++n >= 16) break;
   }
+  if (n && m.script?.leech && m.alive && !mv.noLeech) { const back = m.mhp * m.script.leech * n; m.hp = Math.min(m.mhp, m.hp + back); S.ev({ type: 'heal', src: m.id, dst: m.id, amount: Math.round(back) }, m.x, m.z); }
   return n;
 }
 
