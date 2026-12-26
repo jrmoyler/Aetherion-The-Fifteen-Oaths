@@ -1,6 +1,8 @@
 // Local, cosmetic residents. Nothing here enters the network, targeting lists,
 // navmesh or collision registry. Quest actors retain their own roles and prompts.
 import { OATH_BY_ID, ROUTES, SANCTUARY } from '../../../shared/oaths.js';
+import { DISTRICTS } from '../../../shared/districts.js';
+import { roadYaw } from '../../../shared/road-approaches.js';
 import { makeCrowd } from './citizensRig.js';
 
 const skins = [0x884b36, 0xb66c49, 0xd49168, 0xeeb382, 0x6a4035, 0xc5895b];
@@ -128,6 +130,23 @@ export function initCitizens(ctx) {
         visitCity(city,emit);
     }
     visitRoads(player,radius+24,emit);
+    // Hosts stay beside the aisle. A decision draws a worker, and on the
+    // return visit a travelling company joins the existing crowd budget.
+    for (const site of DISTRICTS) {
+      if (distance(player,site) > radius+10) continue;
+      const visit = ctx.net?.you?.districts?.visits?.[site.n];
+      const yaw = roadYaw(site), c = Math.cos(yaw), s = Math.sin(yaw);
+      const roles = [trades[site.n % trades.length]];
+      if (visit?.choice) roles.push(visit.choice === 'share' ? 'courier' : 'baker');
+      if (visit?.returned) roles.push('minstrel', 'pilgrim');
+      roles.forEach((role,i) => {
+        const side = i%2 ? -1 : 1, forward = i<2 ? 2.5 : 7;
+        const oath = site.ids[i%site.ids.length];
+        emit(300000+site.n*10+i, 'oath-'+String(oath).padStart(2,'0'),role,
+          site.x+c*side+s*forward,site.z-s*side+c*forward,
+          yaw-side*1.12,0,null);
+      });
+    }
     candidates.sort((a,b)=>a.priority-b.priority);
     active = [];
     for (const person of candidates) {

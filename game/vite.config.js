@@ -20,7 +20,7 @@ export default defineConfig({
       manifest: false, // public/manifest.webmanifest is authored by hand (ui owner)
       workbox: {
         globPatterns: [
-          '**/*.{js,css,html,webmanifest,woff2}', 'icons/*.png', 'ui/*.webp', 'ui/realm/*.webp',
+          '**/*.{js,css,html,webmanifest,woff2}', 'icons/*.png', 'ui/*.webp', 'ui/realm/*.webp', 'ui/roads/*.webp', 'districts/*.glb',
           'assets/icons/oath-*.webp', 'assets/saga-seal.glb', 'assets/estates/*.{webp,bin}', 'assets/**/manifest.json', 'assets/*.hdr', 'textures/**/*.{png,jpg,jpeg,webp}',
           // The renderer loads these summon rigs before the title screen becomes interactive.
           'assets/ability-source/{handcast,casting}/models/*.glb',
