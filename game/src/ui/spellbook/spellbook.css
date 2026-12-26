@@ -41,6 +41,7 @@
   .sb__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .sb__side { border-right: 0; border-bottom: 1px solid var(--rule-faint); flex-direction: row; overflow-x: auto; padding: 8px; max-height: 96px; }
   .sb__side > * { flex: none; } .sb__chips { flex-wrap: nowrap; }
-  .sb__detail { border-left: 0; border-top: 1px solid var(--rule-faint); max-height: 44dvh; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 12px; }
-  .sb__big { grid-row: span 3; }
+  .sb__detail { border-left: 0; border-top: 1px solid var(--rule-faint); max-height: 40dvh; overflow-y: auto; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0 12px; }
+  .sb__big { grid-row: span 2; }
+  .sb__detail > .sb__locks, .sb__detail > .sb__slots, .sb__detail > p { grid-column: 1 / -1; }
 }
