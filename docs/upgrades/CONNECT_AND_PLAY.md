@@ -478,3 +478,116 @@ The title grew by 2.9 KB (window slots, swap and event hunks); it is inside the 
 - Codex cards are names only, without icons. The loot presentation itself is left to whoever listens to `arsenal:found`.
 - Gamepad focus was not exercised; the new controls are ordinary buttons in the window's existing order.
 - `combat-route.test.mjs` now expects `cast_projectile` for a sorcerer's basic attack, because the weapon class names the clip.
+
+## creature-client (what was built)
+
+Hostile creatures, bosses and pets now differ by silhouette, move on the sim's timing and say what they are about to do. All of it is code on the existing 23 GLBs; no art was added.
+
+### Where it lives
+
+| File | What |
+|---|---|
+| `game/src/three/creature/strike.js` | Pure. `MOVES` (the 13 move ids: clip, performance, ground shape, danger), `moveOf(event, archetype, script)`, `strikePlan(wind, contact, duration)`, charge and beat curves, `telegraphOf`. |
+| `game/src/three/creature/kit.js` | Code-built anatomy merged into at most three skinned meshes per creature (hide, metal, glow), rigidly bound to the creature's own skeleton, animated in the vertex shader (spin, sway, grow and shed by group). |
+| `game/src/three/creature/dress.js` | Tier dress (common, veteran, elite), fifteen Oath element styles, Rift Warden halo, Herald standards, raptor feathers. `BUDGET`, `TIER_SCALE`. |
+| `game/src/three/creature/bosses.js` | The fifteen boss builds and their phase groups. Its own chunk (22.9 KB), loaded the first time a boss is in view. |
+| `game/src/three/creature/flight.js` | Pure flight and hover state (take-off, beat, bank, dive pitch, landing flare, altitude shadow). |
+| `game/src/three/creature/visuals.js` | Rank ring, altitude shadow, affix visuals, loading silhouette, throat light: one shader, shared geometry. |
+| `game/src/three/creature/pets.js` | `PET_BODIES`: summoning ability id → archetype, friendly tint, scale. |
+| `game/src/three/creature/index.js` | The runtime `actors.js` calls: `adoptBody`, `creatureFrame`, `beginStrike`, `bossEvent`, `releaseBody`, `forget`, `striking`, `creatureOf`. |
+| `game/src/three/creature/boss-scripts.js` | Reads `shared/sim/bosses.js` through a glob that matches nothing until the file exists. |
+| `game/src/three/creature-motion.js` | Added `perform` (per-move performances), `soar` (wings, legs, tail in flight; hover bob), `rise`, `heave`, charge lights on every tier, and `strideReach`. |
+| `game/src/combat/strike-warning.js` | Lane, cone, ring and dive-shadow telegraphs from `move`, timed by `wind`; strikes at other players drawn dimmer; palette colour and repaint on `palette:changed`. |
+| `game/src/ui/bossbar.js`, `bossbar.css` | The boss bar. Lazy chunk (4.9 KB JS, 2.7 KB CSS). |
+| `game/src/three/actors.js` | Eight lines marked `// creature-client`, all on mob paths. |
+
+### What changed, by archetype
+
+Every archetype has three tiers that differ in outline, not only in tint: a common creature carries a short ridge of its Oath's element down the back; a veteran is 7% larger with a fuller ridge, brow horns and shoulder plates; an elite is 16% larger with a crown, haunch armour with lit studs, a tail blade and a ring of its element on the ground. The ridge piece comes from the Oath, so one archetype reads differently in each realm: fire spikes with ember shards, frost shards, storm rods with charged tips, water fins, earth rocks, wind and nature petals, poison spikes with sacs, light petals, orbiting cosmic stones, shadow and blood horns, floating arcane plates, turning time gears, tech plate. The three Oath GLB variants (hound, golem, drake, wraith, construct where they exist) keep their own body and skip the common ridge.
+
+- hound, boar, stag, drake: ridge from hips to neck, plates on the scapulae, haunch armour, tail blade.
+- raptor: the same, plus feather fans on the arms (it has no wing bones) which spread when `air` is set.
+- golem, construct, treant: ridge on the back, pauldrons, brow horns, crown.
+- serpent: fins from tail to hood, hood plates. spider: ridge over the abdomen, leg plates.
+- wraith, wisp: a nimbus of rays (wraith) or a ring of shards (wisp) for veteran and elite. These two read weakest; see Open problems.
+- drake and raptor fly when `air` is set (or when altitude passes 0.9 m with no flag): wingbeat down the wing chain with lag to the tip, bank into turns, pitch with climb and dive, legs tucked, tail streaming, a flare on landing, and a soft shadow on the ground under them. wraith and wisp bob and lean into travel.
+
+### What changed, by boss
+
+Each build has four groups: worn always, shed in phase two, grown in phase two, grown in the final phase. The motif is the one in `DISTINCT_CREATURE_DESIGNS`.
+
+| Boss | Opening | Phase two | Final |
+|---|---|---|---|
+| Furnace Wyrm Vahl | six shuttered chimney plates, horns, slag-rake tail | plates blow off, ember spines | great horns, fan of fire |
+| The Glacier Librarian | cryostasis ward frame, circling catalogue, icicle beard | frame lights, crown of ice | wings of ice pages |
+| Thunderhead Colossus | probe fins, relay spine with charged tips | storm rings and orbiting charges | mast and crown of conductors |
+| The Abyssal Maw | leviathan fins, tusks, hood frills | brood lights along the flanks | dorsal sail, lure over the mouth |
+| Geode Titan | rock crust, tuning forks | crust struck off, geode shards | crown of crystal, back spires |
+| The Hollow Chorus | five masks circling | second ring of seven | organ pipes and feathers |
+| Elder Graft Behemoth | bough crown with fruit | blossom | root thorns through arms and back |
+| Mother of Vials | racked vials, condenser coils, siphon | vials leave the rack and circle | the retort, leg spikes |
+| Seraph of the Last Light | iris of light, four shields | shields gone, outer ring of rays | six wings |
+| Gravemass | ballast sacs, orbiting stones | outer ring of stones and light | black sun |
+| The Absent Magistrate | three sealed doorways, crown | seals break, doors lit | horns, ring of shards |
+| The Crimson Rite | pact anchors in the back, horns | anchors torn out, blood spines | turning crown of thorns |
+| The Unfolded | five screens | fan of pages behind | outer ring, halo of prisms |
+| The Escapement Engine | great wheel, pendulum, shoulder gears | orbiting gears | the dial and its hand |
+| Bulwark Prime | projector, tool arm, core, barrier wall | wall fails, antennas and drones | mast and ring |
+
+`intro`, `phase` and `enrage` play the `roar` take, flash the lit anatomy and emit the existing `camera:shake` / `camera:kick` bus events; `camera.js` is untouched. On death the build collapses into the body over 1.6 s while the lit parts flare. Rift Wardens (name starts "Rift Warden") wear a turning halo of rift glass and a violet ring; Heralds ("Herald of …") carry two standards and a crown of rays. Both get the boss bar and follow `sc`.
+
+### Strikes
+
+`triggerAttack` for a mob resolves `move` (or the legacy `ability`), finds the take's contact frame (`clip.duration × the forge's contact fraction`; the roar's peak is 0.34), and plays it so that frame is on screen `wind` seconds after the event: the take is slowed or hurried between 0.6× and 1.7×; a longer wind-up holds the anticipation pose first, a shorter one joins the take part-way. `strikePlan` satisfies `delay + (contact − time) / speed = wind` exactly. Performances: lunge (claw, bite), rear and drop (slam), head back with a lit throat (bolt, breath), coil and release (charge), everything spread (nova), wound sweep, summon, dive, burrow, roar. Lit anatomy charges through the wind-up and peaks on contact on every tier; emissive × intensity is capped at 1.85, under the 1.9 bloom threshold. With no `move` and no `wind` a mob plays its attack as before.
+
+Paws no longer skate at a creep: the stride clamp was `[1, 1.9]` and is now `strideReach`, `[0.6, 2.3]`, so a slow walk shortens the stride.
+
+### Boss bar
+
+Top centre: name, title (`BOSS_SCRIPTS[id].title`, else the event's `title`, else the client's own), health with phase marks, phase pips, a cast bar that names the incoming move (`moves[move].label`, else the move id in words) for any cast of 0.45 s or more, the enrage countdown when a boss event carries `enrageIn` seconds, and the personal best from `you.records.bosses[key].ms`. It shows for the nearest boss, Warden or Herald within 38 m, or 70 m once it is hurt.
+
+### Pets and loading
+
+The sim spawns a pet with `model: <ability id>`, which named no creature, so pets had no body. `PET_BODIES` maps the five summoning abilities to archetypes (Crown Nursery → treant, Masque of Doors → wraith, Monowheel → construct, Sentinel Drone → wisp, Court of Eaves → raptor); any other id falls back on the caster's element, and an archetype name sent as `model` is used as it is. Pets are scaled to stand a little over a metre, tinted pale green, and stand in a green ring. A creature whose GLB is still loading shows an element-coloured silhouette of about its size, which fades as the body fades in.
+
+### Budgets (tested in `creature.test.mjs`)
+
+| Tier | Added triangles | Added draw calls |
+|---|---|---|
+| common, pet | ≤ 700 | ≤ 3 kit (+1 ring for a pet) |
+| veteran | ≤ 1,500 | ≤ 3 |
+| elite | ≤ 2,800 | ≤ 3 kit + 1 ring |
+| boss | ≤ 7,000 | ≤ 3 kit + 1 ring |
+| each affix | ≤ 320 | 1 (at most 3 affixes shown, 1 on `low`) |
+
+Kit geometry is shared per recipe with a reference count and disposed with its last user; materials and uniforms are per creature and released on despawn. Nothing allocates per frame. On `low`: thinner ridges, no elite ring, one affix. Beyond 34 m affix visuals and the throat light are dropped; beyond 60 m the ring and altitude shadow.
+
+### Bytes
+
+- Title bundle: +2.1 KB minified (the new shapes in `strike-warning.js`, which the title's `game` chunk already held, and the one-line hook in `ui/index.js`). The move table itself loads with the world.
+- After the title: creature runtime about 39.5 KB minified in the `actors` chunk, `creature-motion.js` +4.8 KB, `strike` 5.4 KB, `bosses` 22.9 KB (on demand), `bossbar` 4.9 KB JS + 2.7 KB CSS.
+- `npm run test:release` at this commit: title 3,203,822 of 3,200,000, total 24,761,480 of 24,600,000. Both limits were already passed by the merged streams before this section's 2.1 KB.
+
+### How to stage it
+
+From `game/`: `CHROMIUM=/usr/bin/google-chrome node qa/creature-stage.mjs after [job]` writes sheets to `docs/upgrades/evidence/connect-and-play/creatures/`. Jobs: `tiers-a`, `tiers-b`, `bosses-a`, `bosses-b`, `boss-phases`, `oath-dress`, `affixes`, `pets`, `flight`, `strike`. In a dev server, `import('/src/three/creature/stage.js')` then `stage.tile({ id: 'furnace-wyrm-vahl', phase: 2, hero: true })` (fields: `id`, `role`, `pose: idle|strike|air|roar`, `move`, `wind`, `at`, `phase`, `afx`, `sc`, `warden`, `herald`, `oathDress`, `pet`). In the game, bosses stand in their Oath realms as before; there is no URL parameter that spawns one.
+
+### What this needs from creature-sim
+
+- On every mob `cast`: `move` (one of the 13 ids or a boss move id) and `wind` in seconds. `strike`, `aim`, `dir`, `radius` as today; `len` and `width` for lanes if they differ from reach and 1.6 m (charge) or 0.7 m (bolt).
+- Boss events through `net:ev` as `{ type or ev: 'boss', op, id, phase, phases, title, enrageIn }`, where `id` is the mob's entity id. **`phase` is read as a 0-based index** (0 opening, 1, 2 final), as `mob/phase` sends today.
+- Mob public state: `air` (send `false` on landing, or keep sending the field; a missing field is read as "unchanged"), `sc` as the absolute scale, `afx` as an array of ids. Known ids: shield, volatile, haste, link, vampiric, frenzied, regen, thorns, and common synonyms; anything else shows orbiting motes.
+- `BOSS_SCRIPTS[id] = { title, phases: [{ at }], moves: { id: { label, shape, wind } } }`. `shape` words understood: zone, circle, ring, nova, cone, breath, line, beam, bolt, projectile, arc, sweep, dive, summon, self, roar.
+- For pets, `model` set to an archetype name would retire the client table.
+
+### Not verified, and open problems
+
+- Everything above was seen only as SwiftShader stills of a studio stage. SwiftShader is not a real GPU: frame cost, bloom on the lit parts and the additive visuals in the lit world were not measured or seen.
+- Nothing was seen in the running game. The `actors.js` hooks, the boss bar, the loading silhouette, link beams between two live creatures and the new telegraph shapes are covered by unit tests or by reading, not by play. No sim in this tree sends `move`, `wind`, `air`, `sc`, `afx` or boss events yet.
+- Motion was judged from single frames (start, anticipation, contact; one frame aloft), not from video.
+- The contact frame is the forge's keyed fraction of the clip, not measured per clip at run time; `clipContact` measures it and the test only checks it falls inside the take.
+- wraith and wisp tier trim is nearly invisible from the front; their tiers still read mostly by species and colour.
+- Veteran and elite shoulder plates on bipeds are plain slabs.
+- Boss builds are large next to the body on the drakes; sizes were tuned from two rounds of stills.
+- Town NPCs were not touched: role costume and props, idle business, quest markers at 40 m and reactions to player and weather remain to do.
+- The stag mount is dark because `three/mount/index.js` builds it with `createModelBody` and never calls `dressDenizen`; the creature atlases carry relief in grey and get their colour there. That file belongs to motion, so it was left; passing the body through `dressDenizen(body, { kind: 'mob', oath, creature: { archetype: 'stag', oath, role: 'game', tint } }, wardrobe, wet, compact)` should fix it, untested.

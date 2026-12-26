@@ -114,7 +114,7 @@ export function buildDress(rig, spec) {
     const trim = st.mat === 'metal' || spec.archetype === 'construct' ? 'metal' : 'hide';
     for (const bone of SHOULDER[family]) {
       const f = flank(rig, bone, upright ? 1.1 : .7); if (!f) continue;
-      const w = (upright ? .16 : .11) * u * K;
+      const w = (upright ? .1 : .09) * u * K;
       kit.add('plate', bone, f.at, f.dir, [w, w * 1.25, w * .32], { color: mix(A, accent, .45), tip: B, mat: trim });
       kit.add(st.part === 'gear' || st.part === 'plate' || st.part === 'rock' ? 'spike' : st.part, bone, f.at.clone().add(v(f.s * .02 * u, w * .6, 0)), [f.s * .8, 1, -.3], [.045 * u * K, .2 * u * K, .02 * u], { color: A, tip: B, mat: trim });
     }
@@ -142,6 +142,20 @@ export function buildDress(rig, spec) {
       const at = rig.at(bone); if (!at) continue;
       kit.add('fin', bone, at.clone(), [0, .9, -1], [.1 * u * K, .34 * u * K, .012 * u], { color: A, tip: glow, mat: 'hide', sway: .1, spin: [1, 0, 0, 2.2] });
       break;
+    }
+  }
+  // Spirits carry rank as light: a wraith a nimbus of rays behind the hood, a wisp a turning ring of shards.
+  if ((family === 'wraith' || family === 'wisp') && (tier === 'veteran' || tier === 'elite')) {
+    const elite = tier === 'elite', c = rig.at(head);
+    if (c && family === 'wraith') {
+      const at = c.clone().add(v(0, .1 * u, -.14 * u)), n = elite ? 9 : 5;
+      for (let i = 0; i < n; i++) { const a = (i / (n - 1) * 2 - 1) * (elite ? 1.9 : 1.2); kit.add(st.part === 'gear' || st.part === 'rock' || st.part === 'plate' ? 'shard' : st.part, head, at.clone().add(v(Math.sin(a) * .2 * u, Math.cos(a) * .2 * u, 0)), [Math.sin(a), Math.cos(a), -.15], [.035 * u, (.36 - .08 * Math.abs(a) / 2) * u * (elite ? 1.2 : 1), .012 * u], { color: i % 2 ? glow : A, tip: i % 2 ? glow : B, mat: i % 2 ? 'glow' : 'metal' }); }
+      if (elite) kit.add('ring', head, at, [0, 0, 1], [.24 * u, .24 * u, .24 * u], { color: glow, mat: 'glow', spin: [0, 0, 1, .6] });
+    }
+    if (c && family === 'wisp') {
+      const n = elite ? 8 : 4, r = (elite ? .62 : .5) * u;
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283; kit.add('shard', head, c.clone().add(v(Math.cos(a) * r, 0, Math.sin(a) * r)), [Math.cos(a) * .3, 1, Math.sin(a) * .3], [.05 * u, (.26 + .1 * (i % 2)) * u], { color: i % 2 ? glow : A, tip: B, mat: i % 2 ? 'glow' : 'hide', pivot: c, spin: [.15, 1, 0, .9] }); }
+      if (elite) kit.add('ring', head, c, [.15, 1, 0], [r, r, r], { color: glow, mat: 'glow', spin: [.15, 1, 0, -.6] });
     }
   }
   // --- office ------------------------------------------------------------------------------------------------
