@@ -231,6 +231,7 @@ export class PlayerController {
     }
     const T = TUNING, v = Math.min(T.stepInSpeed, this.speed * T.sprintFactor) * this.status.mul;
     Object.assign(this.step_, { x: dx / d, z: dz / d, v, t: Math.min(T.stepInTime, dist / v) });
+    this.ctx.bus?.emit('player:step-in', { x: p.x, y: p.y, z: p.z });
     return true;
   }
   /** Tell the sim where the feet are now, so a swing is judged from here and not from the last heartbeat. */

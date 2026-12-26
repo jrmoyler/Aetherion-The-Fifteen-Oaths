@@ -12,8 +12,8 @@
 import { createVoiceLimiter, jitter, rarityRank } from './adaptive.js';
 
 const R = (a, b) => a + Math.random() * (b - a);
-const CAPS = { impact: 8, 'cast-remote': 5, foot: 2, ui: 4, stinger: 4, kill: 3, hurt: 2, warn: 2, misc: 6 };
-const PRIO = { foot: 0, 'cast-remote': 1, impact: 2, ui: 2, misc: 2, cast: 3, kill: 3, warn: 3, hurt: 4, stinger: 5 };
+const CAPS = { impact: 8, 'cast-remote': 5, foot: 2, ui: 4, stinger: 4, kill: 3, hurt: 2, warn: 2, misc: 6, move: 3 };
+const PRIO = { foot: 0, move: 2, 'cast-remote': 1, impact: 2, ui: 2, misc: 2, cast: 3, kill: 3, warn: 3, hurt: 4, stinger: 5 };
 
 export function createSfx(E) {
   const out = () => E.sfx;
@@ -21,6 +21,7 @@ export function createSfx(E) {
   const limiter = createVoiceLimiter({ max: 32, caps: CAPS });
   const byId = new Map();
   let cur = null; // voice currently being built
+  let side = 1, air = null; // which foot; the glide loop
   let pm = 1; // pitch multiplier for the voice being built
   let key = { root: 48, intervals: [0, 2, 4, 5, 7, 9, 11] };
 
@@ -134,6 +135,8 @@ export function createSfx(E) {
       [12, 16, 19, 24, 28, 31].forEach((s, i) => fm(c, { f: kf(s), ratio: 2.76, index: 0.6, t: t + 0.6 + i * 0.06, d: 1.1, g: 0.03, fixed: true }));
       noise(c, { kind: 'pink', type: 'highpass', f0: 4000, t: t + 0.45, a: 0.4, d: 1.6, g: 0.04 });
     },
+    /** Gear goes on: a buckle, leather, and a small ring in key. */
+    equip: () => { const c = chain(null, 0, 1, 0.15, 'ui'); if (!c) return; const t = E.now(); noise(c, { kind: 'pink', f0: 900, f1: 1700, q: 1, t, a: 0.01, d: 0.09, g: 0.2 }); tone(c, { type: 'triangle', f0: 1250, f1: 900, t: t + 0.07, a: 0.001, d: 0.04, g: 0.1 }); fm(c, { f: kf(12, 0), ratio: 2.76, index: 0.7, t: t + 0.09, d: 0.4, g: 0.05, fixed: true }); },
     loot: () => api.loot('common'),
     region: () => { const c = chain(null, 0, 1, 0.9, 'stinger', 3, 0); if (!c) return; const t = E.now(); fm(c, { f: 65, ratio: 1.41, index: 2.5, t, a: 0.01, d: 3.5, g: 0.12, fixed: true }); noise(c, { kind: 'pink', type: 'highpass', f0: 3000, t: t + 0.2, a: 1, d: 2, g: 0.03 }); },
     death: () => {
@@ -247,7 +250,7 @@ export function createSfx(E) {
   const safe = (fn) => { try { fn(); } catch { /* ignore */ } finally { cur = null; } };
 
   const api = {
-    dispose() { for (const voice of [...voices]) voice._dispose(); limiter.clear(); },
+    dispose() { api.wind(0); for (const voice of [...voices]) voice._dispose(); limiter.clear(); },
     get activeVoices() { return voices.size; },
     /** Current music key so stingers sit in the region's harmony. */
     setKey(k) { if (k?.root != null && Array.isArray(k.intervals)) key = k; },
@@ -282,6 +285,9 @@ export function createSfx(E) {
         noise(c, { kind: 'pink', type: 'lowpass', f0: crit ? 3200 : 2200, f1: 280, t, a: 0.001, d: crit ? 0.14 : 0.09, g: 0.22 });
         // weapon voice: what struck (blade ring, blunt thud, pierce, arrow, shot, whip crack, arcane chime)
         weaponVoice(opts.weapon)?.(c, t, crit ? 1.25 : 1);
+        // Heavier blows of a chain carry more low end; the finisher cracks and rings on.
+        if (opts.tier === 'heavy') tone(c, { f0: 120, f1: 44, t, a: .001, d: .2, g: .3, fixed: true });
+        else if (opts.tier === 'finisher') { tone(c, { f0: 98, f1: 34, t, a: .001, d: .36, g: .5, fixed: true }); noise(c, { kind: 'pink', type: 'lowpass', f0: 3600, f1: 260, t, a: .001, d: .2, g: .34 }); crackle(c, 5, t + .015, .09, 1900, .16); }
         if (opts.block) { tone(c, { type: 'square', f0: 620, f1: 410, t, a: 0.001, d: 0.09, g: 0.16 }); fm(c, { f: 930, ratio: 1.41, index: 2.2, t, a: 0.001, d: 0.22, g: 0.1 }); }
         // element tail
         const tail = CAST[element];
@@ -420,18 +426,63 @@ export function createSfx(E) {
         }
       });
     },
+    /**
+     * One foot: the heel takes the weight, the ball rolls off a moment later. Left and right differ in pan, pitch and
+     * timing, and every layer is drawn fresh, so a run never sounds like one sample on repeat.
+     */
     footstep(surface, speed = 1) {
       if (!E.ready) return;
       safe(() => {
-        const c = chain(null, R(-0.12, 0.12), 0.5 + speed * 0.15, 0, 'foot', 0, 80); if (!c) return; const t = E.now() + 0.005;
+        side = -side;
+        const k = clamp(speed, .4, 1.5), c = chain(null, side * R(.05, .16), (.62 + k * .34) * R(.86, 1.08), surface === 'stone' || surface === 'metal' ? .05 : 0, 'foot', 0, 110); if (!c) return;
+        const t = E.now() + .005, roll = t + R(.05, .075) / k, f = side > 0 ? 1.06 : .95;
+        const grit = (n, f0, g, at = roll) => { for (let i = 0; i < n; i++) noise(c, { f0: f0 * R(.7, 1.45), q: 3, t: at + R(0, .05), a: .001, d: R(.008, .022), g: g * R(.4, 1) }); };
+        const heel = (f0, d, g) => tone(c, { f0: f0 * f, f1: f0 * f * .52, t, a: .002, d, g });
         switch (surface) {
-          case 'snow': noise(c, { kind: 'white', f0: 2500, q: 0.7, t, a: 0.01, d: 0.12, g: 0.06 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 500, t, d: 0.08, g: 0.08 }); break;
-          case 'sand': noise(c, { kind: 'pink', type: 'lowpass', f0: 900, q: 0.5, t, a: 0.015, d: 0.12, g: 0.07 }); break;
-          case 'water': noise(c, { kind: 'pink', type: 'bandpass', f0: 900, f1: 1800, q: 2, t, a: 0.01, d: 0.16, g: 0.08 }); break;
-          case 'stone': tone(c, { f0: 180, f1: 90, t, d: 0.05, g: 0.08 }); noise(c, { f0: 3200, q: 3, t, a: 0.001, d: 0.03, g: 0.05 }); break;
-          default: tone(c, { f0: 110, f1: 60, t, d: 0.07, g: 0.08 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 1200, t, d: 0.06, g: 0.06 });
+          case 'snow': heel(130, .06, .1); noise(c, { kind: 'pink', f0: 1500 * f, f1: 2600, q: .8, t, a: .012, d: .1, g: .26 }); grit(6, 2700, .13); break;
+          case 'sand': heel(105, .06, .12); noise(c, { kind: 'pink', type: 'bandpass', f0: 1100 * f, f1: 600, q: .5, t, a: .012, d: .12, g: .24 }); noise(c, { kind: 'pink', f0: 2300, q: .7, t: roll, a: .02, d: .08, g: .12 }); break;
+          case 'water': heel(150, .07, .1); noise(c, { kind: 'pink', type: 'bandpass', f0: 700 * f, f1: 2100, q: 1.3, t, a: .01, d: .13, g: .27 }); for (let i = 0; i < 3; i++) tone(c, { f0: R(520, 900), f1: R(1100, 1700), t: roll + i * R(.018, .035), a: .003, d: .035, g: .035 }); break;
+          case 'grass': heel(120, .06, .13); noise(c, { kind: 'pink', f0: 1900 * f, f1: 2900, q: .7, t, a: .014, d: .09, g: .17 }); noise(c, { kind: 'pink', f0: 2600, q: .8, t: roll, a: .015, d: .06, g: .1 }); break;
+          case 'metal': heel(170, .06, .13); fm(c, { f: 410 * f * R(.94, 1.06), ratio: 2.76, index: 1.1, t, a: .001, d: .16, g: .05 }); noise(c, { f0: 2400, q: 2, t: roll, a: .001, d: .02, g: .13 }); break;
+          case 'wood': heel(200, .07, .2); tone(c, { type: 'triangle', f0: 420 * f, f1: 300, t, a: .001, d: .04, g: .08 }); noise(c, { kind: 'pink', f0: 1100, q: 1.2, t: roll, a: .002, d: .03, g: .12 }); break;
+          case 'stone': heel(190, .05, .16); noise(c, { kind: 'pink', type: 'bandpass', f0: 1700 * f, q: 1.1, t, a: .001, d: .035, g: .26 }); noise(c, { f0: 2300 * f, q: 1.6, t: roll, a: .001, d: .022, g: .13 }); grit(2, 2600, .06); break;
+          default: heel(115, .07, .17); noise(c, { kind: 'pink', type: 'lowpass', f0: 1500 * f, t, a: .003, d: .07, g: .2 }); grit(4, 1900, .1);
         }
       });
+    },
+    /** What the body does between the blows. `force` 0..1 scales a landing. */
+    move(name, force = .5) {
+      if (!E.ready) return;
+      const wet = name === 'perfectDodge' ? .45 : name.startsWith('glide') || name === 'mount' ? .2 : .06;
+      safe(() => {
+        const c = chain(null, 0, 1, wet, 'move', name === 'perfectDodge' ? 4 : 2, 60); if (!c) return;
+        const t = E.now() + .003, cloth = (f0, f1, d, g, at = t, a = .02) => noise(c, { kind: 'pink', f0, f1, q: .9, t: at, a, d, g });
+        switch (name) {
+          case 'jump': tone(c, { f0: 150, f1: 80, t, a: .002, d: .06, g: .16 }); cloth(500, 1700, .16, .24); break;
+          case 'dodge': cloth(420, 2400, .1, .4, t, .025); cloth(1500, 420, .2, .3, t + .11, .03); tone(c, { f0: 120, f1: 62, t: t + .2, a: .004, d: .09, g: .2 }); break;
+          case 'stepIn': tone(c, { f0: 135, f1: 70, t, a: .002, d: .06, g: .15 }); cloth(700, 1900, .09, .2, t, .012); break;
+          case 'land': { const k = .45 + force * .8; tone(c, { f0: 128, f1: 46, t, a: .002, d: .1 + force * .12, g: .3 * k }); noise(c, { kind: 'pink', type: 'lowpass', f0: 1300 + force * 900, f1: 260, t, a: .002, d: .1 + force * .08, g: .4 * k }); cloth(1500, 700, .12, .14 * k, t + .03); break; }
+          case 'landHard': tone(c, { f0: 105, f1: 34, t, a: .002, d: .34, g: .5 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 2000, f1: 160, t, a: .002, d: .24, g: .5 }); crackle(c, 7, t + .02, .16, 1700, .12); break;
+          case 'glideOpen': for (let i = 0; i < 3; i++) cloth(700 - i * 90, 1500, .05, .42 - i * .1, t + i * .055, .006); tone(c, { f0: 95, f1: 60, t, a: .004, d: .14, g: .22 }); cloth(400, 1500, .5, .16, t + .12, .15); break;
+          case 'glideClose': cloth(1500, 380, .2, .3, t, .01); tone(c, { f0: 140, f1: 90, t: t + .1, a: .002, d: .05, g: .12 }); break;
+          case 'mount': [0, 7, 12].forEach((s, i) => tone(c, { type: 'triangle', f0: kf(s, 0), t: t + i * .07, a: .012, d: .32, g: .07, fixed: true })); [.1, .22, .3].forEach((d, i) => { tone(c, { f0: 150 - i * 14, f1: 66, t: t + d, a: .002, d: .07, g: .22 }); noise(c, { kind: 'pink', f0: 1100, q: 1, t: t + d, a: .001, d: .035, g: .2 }); }); break;
+          case 'perfectDodge': // time draws in, then a clear bell a fifth over the key: the cue to strike back
+            noise(c, { kind: 'pink', f0: 3400, f1: 380, q: 1.5, t, a: .008, d: .2, g: .34 }); tone(c, { f0: 95, f1: 42, t: t + .03, a: .004, d: .4, g: .3, fixed: true });
+            [7, 12, 19].forEach((s, i) => fm(c, { f: kf(s, i === 2 ? 0 : 1), ratio: 3.01, index: .8, t: t + .05 + i * .035, a: .002, d: .75, g: .085, fixed: true }));
+            break;
+        }
+      });
+      if (name === 'perfectDodge') E.duck?.(.45, .22, .5);
+    },
+    /** Air over the wing: one loop that follows the flight speed. speed <= 0 lets it fade and frees it. */
+    wind(speed) {
+      if (!E.ready || (E.audible && !E.audible('sfx'))) speed = 0;
+      if (!(speed > 0)) { if (air) { const old = air; air = null; const t = E.now(); old.g.gain.setTargetAtTime(0, t, .12); try { old.src.stop(t + .7); } catch { /* ended */ } } return; }
+      if (!air) {
+        const src = E.noiseSrc('pink'), bp = E.ac.createBiquadFilter(), g = E.ac.createGain(); bp.type = 'bandpass'; bp.Q.value = .7; g.gain.value = 0;
+        src.connect(bp); bp.connect(g); g.connect(out()); src.onended = () => { for (const n of [src, bp, g]) try { n.disconnect(); } catch { /* gone */ } }; src.start(); air = { src, bp, g };
+      }
+      const t = E.now(), k = clamp(speed / 24, 0, 1); air.bp.frequency.setTargetAtTime(320 + k * 1500, t, .15); air.g.gain.setTargetAtTime(.1 + k * k * .5, t, .18);
     },
   };
   return api;
