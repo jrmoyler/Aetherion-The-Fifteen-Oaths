@@ -1,12 +1,18 @@
-import { Color, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Object3D, OctahedronGeometry, Vector3 } from 'three';
+import { AdditiveBlending, Color, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Object3D, OctahedronGeometry, Vector3 } from 'three';
 import { OATH_BY_ID } from '../../../shared/oaths.js';
 
 // A single set of fifteen facets is reused for arrival, wind and the return of a defeated foe's thread.
 export function initOathlight(ctx) {
   const count = 15, turn = 2 * Math.PI;
   const facets = new InstancedMesh(new OctahedronGeometry(1), new MeshBasicMaterial({
-    transparent: true, opacity: .88, depthWrite: false, toneMapped: false,
+    transparent: true, opacity: .8, depthWrite: false, blending: AdditiveBlending,
   }), count);
+  // Slivers of cut light, not paper diamonds: bright where a facet meets the eye, clear elsewhere.
+  facets.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = mvPosition.xyz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <color_fragment>', `#include <color_fragment>
+      { float glint = abs(dot(normalize(cross(dFdx(vAt), dFdy(vAt))), normalize(vAt))); diffuseColor.rgb *= .25 + 2.2 * pow(glint, 5.); diffuseColor.a *= .35 + .65 * glint; }`);
+  };
   facets.name = 'Fragments of the Weave';
   facets.visible = false;
   facets.frustumCulled = false;
@@ -61,7 +67,7 @@ export function initOathlight(ctx) {
         const u = Math.max(0, (age - i * .035) / 2.5);
         const a = angle + u * 1.6, radius = .68 + 1.85 * (1 - (1-u)**3);
         node.position.set(radius * Math.cos(a), .16 + u*1.4 + u*u*1.8, radius * Math.sin(a));
-        size = .061 * Math.sin(Math.PI * u) ** .65;
+        size = .021 * Math.sin(Math.PI * u) ** .65;
       } else if (mode === 'return') {
         const u = Math.min(1, Math.max(0, (age - i * .03) / .76));
         const bow = Math.sin(u * Math.PI);
@@ -81,7 +87,7 @@ export function initOathlight(ctx) {
         node.position.set(4*Math.cos(a) + (u-.5)*2 + gust*.35, .18 + u*2.6, 4*Math.sin(a)).add(anchor).sub(p);
         size = .015 * Math.sin(u*Math.PI);
       }
-      node.scale.set(size, size * (mode === 'arrival' ? 3.6 : 1.55), size);
+      node.scale.set(size, size * (mode === 'arrival' ? 6.5 : 1.55), size);
       node.rotation.set(0, angle + time, .24 * Math.sin(angle + time));
       node.updateMatrix();
       facets.setMatrixAt(i, node.matrix);
