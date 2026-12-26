@@ -84,7 +84,7 @@ export function returnQuest(p, step, prior = null) {
  * twenty by another who went exploring first, so its fights stand at the hero's own level: a finale that dies in one
  * blow is no finale. Health is for one pair of hands (tools/qa/first-hour.mjs, "story fights").
  */
-export const RETURN_STRENGTH = { 2: [3, 1, 1.2], 4: [4, 0, 1.1], 6: [4, 2, .34], 7: [4, 1, .42] };
+export const RETURN_STRENGTH = { 2: [3, 1, 1.2], 4: [4, 0, 1.1], 6: [3, 3, .34], 7: [4, 1, .42] };
 
 /** One defender of a return encounter at `site` ({x, z, direction}), for a hero of level `lvl`. */
 export function returnMob(S, site, q, member, fields, lvl = 1) {

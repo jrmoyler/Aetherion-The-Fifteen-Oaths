@@ -448,7 +448,9 @@ export function thinkMob(S, m, dt) {
           if (!p.alive || p.invis || (m.scope && !inScope(m.scope, p))) return;
           // The story sends a level-4 hero through country whose camps reach level 16, and a level-22 Herald can walk
           // the same road. Nothing that far above them looks up until they attack it or finish the story.
-          if (!m.camp?.storyEncounter && !m.saga && !m.rift && p.campaignStep != null && !campaignFinished(p) && m.lvl > p.lvl + 6) return;
+          // Nor does a passing pack join a story fight already under way: that fight is measured for the hero alone.
+          const ambient = !m.camp?.storyEncounter && !m.saga && !m.rift && m.encounterOwner == null;
+          if (ambient && (p.storyFightUntil > S.t || (p.campaignStep != null && !campaignFinished(p) && m.lvl > p.lvl + 6))) return;
           // much stronger players are ignored at range
           const r = p.lvl > m.lvl + 6 ? ar * 0.4 : ar;
           const d = (p.x - m.x) ** 2 + (p.z - m.z) ** 2;
@@ -467,6 +469,7 @@ export function thinkMob(S, m, dt) {
       const gone = arena ? Math.hypot(t?.x - m.home.x, t?.z - m.home.z) > ARENA + 35 : hd > m.leash || Math.hypot(t?.x - m.x, t?.z - m.z) > m.leash + 30;
       if (!t || gone || (t.k === 'p' && inSanctuary(S, t))) { resetMob(S, m); break; }
       m.tgt = t.id;
+      if (t.k === 'p' && m.camp?.storyEncounter) t.storyFightUntil = S.t + 2000;
       if (m.script) {
         if (!m.bs) { bossStart(S, m, t); break; }
         bossTick(S, m);

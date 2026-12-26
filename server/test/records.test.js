@@ -191,10 +191,10 @@ test('achievements light up from what the realm reports: reactions, shrines, gli
   w.run(TICK_HZ);
   assert.ok(p.records.ach['five-shrines'] && !p.records.ach['all-shrines']);
   for (const o of OATHS) p.discovered.add(o.id);
-  p.mv = 'glide';
+  send(w, p, { t: 'move', x: p.x, y: p.y, z: p.z, ry: 0, anim: 'idle' }); p.mo.mode = 'glide'; // the state the simulation keeps; `mv` exists only in snapshots, so feats read from it were never earned
   w.run(TICK_HZ);
   assert.ok(p.records.ach['all-shrines'] && p.records.ach['first-glide'] && !p.records.ach['first-ride']);
-  p.mv = 'ride'; p.mt = 'reedwing';
+  p.mo.mode = 'ground'; p.mount = 'reedwing';
   w.run(TICK_HZ);
   assert.ok(p.records.ach['first-ride']);
 

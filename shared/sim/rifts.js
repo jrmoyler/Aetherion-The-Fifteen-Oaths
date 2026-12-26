@@ -281,7 +281,7 @@ function schedulePlayers(S) {
       p.riftNext = S.t + (p.campaignStep != null ? R.introMs : R.firstMs);
       continue;
     }
-    if (S.t < p.riftNext || !p.alive || S.inSafe(p.x, p.z) || p.duel || p.trade) continue;
+    if (S.t < p.riftNext || !p.alive || S.inSafe(p.x, p.z) || p.duel || p.trade || p.storyFightUntil > S.t) continue; // never on top of a story fight
     if (R.list.length >= RIFT.worldMax) { p.riftNext = S.t + 15000; continue; }
     if (R.list.some((r) => (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < RIFT.playerGap ** 2)) { p.riftNext = S.t + 15000; continue; }
     const region = S.regionOf(p.x, p.z);
@@ -300,7 +300,8 @@ export function tickRifts(S) {
   for (const r of [...R.list]) {
     if (r.state === 'open') {
       if (S.t >= r.expiresAt) { removeRift(S, r, 'expired'); continue; }
-      const inside = participantsIn(S, r, RIFT.radius);
+      // Someone backing away from a story foe has not chosen to enter: it waits for them, or for another.
+      const inside = participantsIn(S, r, RIFT.radius).filter((p) => !(p.storyFightUntil > S.t));
       if (inside.length) startRift(S, r, participantsIn(S, r, RIFT.arena));
       continue;
     }

@@ -12,6 +12,7 @@ import { RIFT, openRift } from '../../shared/sim/rifts.js';
 import { MOUNT } from '../../shared/sim/motion.js';
 import { buffText, hitText } from '../../shared/ability-text.js';
 import { ELEMENT_STATUS, SELF_BUFF } from '../../shared/sim/data.js';
+import { createMob } from '../../shared/sim/mobs.js';
 import { validate } from '../lib/validate.js';
 
 const DT = 1 / 20;
@@ -171,8 +172,9 @@ test('the second act stands at the hero\'s own level, however long they went exp
     return site.mobs[0].lvl;
   });
   assert.ok(levels(1).every((l) => l >= 3 && l <= 4), 'a floor for a very young hero');
-  assert.ok(levels(9).every((l) => l >= 7 && l <= 9));
-  assert.ok(levels(20).every((l) => l >= 18 && l <= 20));
+  // The pair on the road (step 6) stands three under: a hero who only ever swings must be able to walk away from it.
+  assert.ok(levels(9).every((l) => l >= 6 && l <= 9));
+  assert.ok(levels(20).every((l) => l >= 17 && l <= 20));
 });
 
 test('nothing any citizen offers is refused by the server on the way back', () => {
@@ -205,6 +207,29 @@ test('the road to the second witness is walkable: what stands far above a new he
   const n = v.S.camps.find((c) => c.level >= 15 && c.mobs.length).mobs[0];
   v.put(n.x + 4, n.z); for (let i = 0; i < 60; i++) { v.p.hp = v.p.mhp; v.run(1); }
   assert.equal(n.state, 'chase', 'and nearer their own level the wild is as wild as ever');
+});
+
+test('a passing pack does not join a story fight, and is as wild as ever once it ends', () => {
+  const w = world({ campaign: true, rifts: false }); const { S, p } = w;
+  const foe = S.storyEncounters.find((s) => s.oath === p.oath && s.storyEncounter === 'ambush').mobs[0];
+  w.put(foe.x + 2, foe.z);
+  const hold = (n) => { for (let i = 0; i < n; i++) { p.hp = p.mhp; w.run(1); } };
+  hold(60); assert.equal(foe.state, 'chase');
+  const wolf = createMob(S, foe.mdl ?? foe.model, p.x + 5, p.z, p.lvl);
+  hold(100); assert.equal(foe.state, 'chase'); assert.equal(wolf.state, 'idle', 'it lets them finish');
+  for (const m of foe.camp.mobs) if (m.alive) dealDamage(S, p, m, 1e6, null, 'test', { fixed: true });
+  hold(80); w.put(wolf.x + 3, wolf.z); hold(60);
+  assert.equal(wolf.state, 'chase');
+});
+
+test('a rift neither opens on a story fight nor starts under someone backing away from one', () => {
+  const w = world(); const { S, p } = w; w.put(...wild(S)); w.run(2);
+  const r = openRift(S, { x: p.x, z: p.z }, p);
+  p.storyFightUntil = S.t + 1000; w.run(10); assert.equal(r.state, 'open');
+  w.run(20); assert.equal(r.state, 'active', 'once the fight is over it is a rift like any other');
+  S.rifts.list.length = 0; p.riftArmed = true; p.riftNext = 0; p.storyFightUntil = S.t + 5000;
+  w.run(60); assert.equal(S.rifts.list.length, 0);
+  w.run(100); assert.equal(S.rifts.list.length, 1);
 });
 
 test('ability cards say what the simulation does, for every element', () => {
