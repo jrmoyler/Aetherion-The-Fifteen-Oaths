@@ -166,3 +166,11 @@ test('a loadout is the drawn weapon, the off hand and the stowed one; a great we
     assert.ok(!/^import .*from '\.\/(arsenal|forge\/(contract|holds|index|material|rarity|kinds))\.js'/m.test(text) && !/^import .*arsenal-bag/m.test(text), `${file} loads the arsenal after the title`);
   }
 });
+
+test('a common pair sharing one material is finished once: twice would not compile, and the weapon would not be seen', async () => {
+  const { finishForged } = await import('./rarity.js'), { Group, Mesh, BoxGeometry } = await import('three');
+  const metal = new MeshStandardMaterial(), pair = [0, 1].map(() => { const h = new Group(); h.add(new Mesh(new BoxGeometry(.1, .6, .1), metal)); return h; });
+  for (const h of pair) finishForged(h, { rarity: 0, element: 'fire' });
+  const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
+  metal.onBeforeCompile(shader); assert.equal(shader.vertexShader.match(/uniform vec3 fgAxis/g).length, 1);
+});

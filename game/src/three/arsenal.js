@@ -4,13 +4,14 @@
 // at its authored `grip.primary`, in both hands, strapped to the left arm, worn on the forearm or shoulder, or as a
 // folded device on the belt. Out of combat it can be stowed across the back. Each carry owns its materials, so a
 // body's fade and its disposal never touch another character's weapon, and nothing is left behind on a swap.
-import { Group, Box3, Vector3, Quaternion, Euler, Matrix4, Object3D } from 'three';
+import { Color, Group, Box3, Vector3, Quaternion, Euler, Matrix4, Object3D } from 'three';
 import { loadModel } from './models.js';
 import { arsenalWeaponMaterial } from './char-material-forge.js';
 import { canonWeapon, arsenalForGear } from '../../../shared/arsenal.js';
 import { weaponEntry, weaponClassOf, rarityIndex, lookElement, readGear } from './forge/contract.js';
 import { BASIS, holdPlan, loaderName, gripPoint } from './forge/holds.js';
 import { cloneSurface } from './forge/clone.js';
+import { backDepth, gripHand, heldScale } from './grip.js';
 
 export { cloneSurface };
 
@@ -38,13 +39,14 @@ function socketsOf(model) {
   for (const name of ['grip.primary', 'grip.secondary', 'edge.base', 'edge.tip', 'vfx.muzzle']) { const node = namedNode(model, name); if (node) out[name] = node.position.toArray(); }
   return out;
 }
-/** Seat a holder on a hand socket with the weapon's axes mapped by `basis`, at true size whatever the socket's scale. */
-function seat(holder, socket, basisName) {
+/** Seat a holder on a hand socket with the weapon's axes mapped by `basis`, at `size` whatever the socket's scale. */
+function seat(holder, socket, basisName, size = [1, 1, 1]) {
   const b = BASIS[basisName] ?? BASIS.edge;
   _m.makeBasis(_v.fromArray(b[0]), new Vector3().fromArray(b[1]), new Vector3().fromArray(b[2]));
   holder.quaternion.setFromRotationMatrix(_m);
   socket.updateWorldMatrix(true, false); socket.getWorldScale(_s);
-  holder.scale.set(1 / _s.x, 1 / _s.y, 1 / _s.z);
+  // The hand sockets' scale is uniform, so a size per weapon axis survives the turn into the socket.
+  holder.scale.set(size[0] / _s.x, size[1] / _s.x, size[2] / _s.x);
   socket.add(holder);
 }
 /** Mount a holder on a bone but oriented in the actor's own frame, so it reads the same on every rig. */
@@ -70,7 +72,7 @@ function measure(part) {
  * The pose a part takes slung across the back: holder `{ quaternion, position, scale }` in the back socket's frame.
  * `inset` is where the part sits inside its holder (its grip offset), which the pose takes out again.
  */
-function backPose(bounds, inset, entry, socket, actorRoot) {
+function backPose(bounds, inset, entry, socket, actorRoot, depth = 0) {
   // Lay the weapon's longest measured side along the carry line and keep its thinnest side against the back.
   const { size, centre } = bounds;
   const long = size.indexOf(Math.max(...size)), thin = size.indexOf(Math.min(...size));
@@ -89,10 +91,13 @@ function backPose(bounds, inset, entry, socket, actorRoot) {
   const lift = entry.family === 'shields' ? -.22 : size[long] > 1.5 ? .12 : 0;
   const world = socket.getWorldScale(new Vector3()), scale = new Vector3(1 / world.x, 1 / world.y, 1 / world.z);
   const quaternion = inverse.clone().multiply(desired).multiply(fit);
-  const position = new Vector3(0, lift, -(Math.min(...size) / 2 + .035)).applyQuaternion(desired).applyQuaternion(inverse).multiply(scale)
+  const position = new Vector3(0, lift, -(Math.min(...size) / 2 + .012 + depth)).applyQuaternion(desired).applyQuaternion(inverse).multiply(scale)
     .sub(centre.clone().add(inset).applyQuaternion(quaternion).multiply(scale));
   return { quaternion, position, scale };
 }
+
+/** Pale raw stocks read as toys beside the forged pieces: stained to walnut. */
+const STAIN = { 'arsenal:archery/repeating-crossbow': new Color(.42, .34, .3) };
 
 async function loadForged(id, entry, lod, quality) {
   const gltf = await loadModel(base() + (entry.lods[lod] ?? entry.lods[2] ?? entry.lods[1]).path);
@@ -102,7 +107,7 @@ async function loadForged(id, entry, lod, quality) {
     node.castShadow = true; node.receiveShadow = false;
     // Forged metal response (brushed/hammered detail, worn edges, rim). The upgraded twin is shared per source
     // material and tier; this carry draws with its own copy so a fade or a rarity finish stays on this weapon.
-    const one = (m) => { const twin = cloneSurface(arsenalWeaponMaterial(m, quality)); own.push(twin); return twin; };
+    const one = (m) => { const twin = cloneSurface(arsenalWeaponMaterial(m, quality)); if (STAIN[id] && /^wood/.test(m.name)) twin.color.multiply(STAIN[id]); own.push(twin); return twin; };
     node.material = Array.isArray(node.material) ? node.material.map(one) : one(node.material);
   });
   if (SIDE_BARREL.has(id)) layBarrel(model);
@@ -212,11 +217,12 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
   let primary = model, mode = plan.mode, inHand = false;
   // A body with its canon weapon baked into the mesh keeps its hands as authored: everything rides the back.
   const hands = !!body.emptyHands && !!right;
-  const bounds = new Map();
+  const bounds = new Map(), grips = [];
   const place = (socket, basis, part, at) => {
     const h = holders.length ? new Group() : holder; h.name = holder.name;
     bounds.set(h, measure(part));
-    part.position.set(-at[0], -at[1], -at[2]); h.add(part); seat(h, socket, basis); holders.push(h); return h;
+    part.position.set(-at[0], -at[1], -at[2]); h.add(part); seat(h, socket, basis, heldScale(entry, mode)); holders.push(h);
+    const side = socket === left ? 'L' : 'R', held = mode; grips.push({ close: () => gripHand(body, side, entry, held), open: gripHand(body, side, entry, held) }); return h;
   };
   if (hands && mode === 'dual' && left) {
     const pair = [namedNode(model, 'blade.right'), namedNode(model, 'blade.left')];
@@ -258,7 +264,7 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
     holders.push(holder);
   } else if (back) {
     mode = 'back'; model.position.set(0, 0, 0); holder.add(model); back.add(holder); holders.push(holder);
-    const pose = backPose(measure(model), model.position, entry, back, actorRoot);
+    const pose = backPose(measure(model), model.position, entry, back, actorRoot, backDepth(body, back));
     holder.quaternion.copy(pose.quaternion); holder.position.copy(pose.position); holder.scale.copy(pose.scale);
   } else { made.release?.(); for (const m of made.materials) m.dispose(); return null; }
 
@@ -277,6 +283,12 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
         for (const mesh of finish.meshes) { meshes.push(mesh); for (const m of [mesh.material].flat()) materials.add(m); }
       }
     } catch (error) { console.warn('[arsenal] Rarity finish unavailable', id, error); }
+  } else if (entry.build && tier > 1) {
+    const { rarityHalo } = await import('./forge/halo.js');
+    for (const h of holders) {
+      const a = namedNode(h, 'edge.base'), b = namedNode(h, 'edge.tip'); if (!a || !b) continue;
+      const halo = rarityHalo(a.position.toArray(), b.position.toArray(), tier, element ?? entry.element); a.parent.add(halo); meshes.push(halo); materials.add(halo.material);
+    }
   }
 
   // Fade and disposal follow the body without sharing its material list: each carry remembers its own authored state.
@@ -304,7 +316,7 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
       if (on) {
         restore = holders.map((h) => ({ h, parent: h.parent, q: h.quaternion.clone(), p: h.position.clone(), s: h.scale.clone() }));
         holders.forEach((h, i) => {
-          const pose = backPose(bounds.get(h), h.children[0].position, entry, back, actorRoot);
+          const pose = backPose(bounds.get(h), h.children[0].position, entry, back, actorRoot, backDepth(body, back));
           back.add(h); h.quaternion.copy(pose.quaternion); h.scale.copy(pose.scale); h.position.copy(pose.position);
           if (holders.length > 1) h.position.x += (i ? -.07 : .07) * pose.scale.x; // a pair rides side by side
         });
@@ -312,12 +324,14 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
         for (const r of restore) { r.parent?.add(r.h); r.h.quaternion.copy(r.q); r.h.position.copy(r.p); r.h.scale.copy(r.s); }
         restore = null;
       }
+      for (const g of grips) { if (on) { g.open?.(); g.open = null; } else g.open ??= g.close(); } // an empty hand opens
       isStowed = on;
       return isStowed;
     },
     dispose() {
       if (disposed) return; disposed = true;
       for (const h of holders) h.removeFromParent();
+      for (const g of grips) g.open?.();
       for (const release of releases) release();
       for (const m of materials) m.dispose();
       const list = body.carried; if (list) { const at = list.indexOf(handle); if (at >= 0) list.splice(at, 1); }
