@@ -311,7 +311,7 @@ const RAW = {
       'force-lane': line('breath', 'Force Lane', { len: 30, width: 5, wind: 1.4, cd: 9, dmg: 1.7, range: [0, 30], kb: 8 }),
       'tool-arm': cone('sweep', 'Tool Arm', { r: 7, angle: 70 * DEG, wind: 1, cd: 8, dmg: 1.4, range: [0, 7], h: 'low' }),
       'deploy-sentries': mv('summon', 'Deploy Sentries', 'summon', { wind: 1.4, cd: 48, op: 'objective',
-        summon: { def: 'impulse-drone', n: 2, per: 0.5, hpFrac: 0.035, ring: 11, prop: 'sentry', name: 'Sentry Node', scale: 0.8, obj: 'sentry', when: 'hit', speed0: true, fields: { dmgMul: 0.5 }, persist: true, clear: { stagger: 6 }, aura: { guard: 0.35 } } }),
+        summon: { def: 'impulse-drone', n: 2, per: 0.5, hpFrac: 0.035, ring: 11, prop: 'sentry', name: 'Sentry Node', scale: 0.8, obj: 'sentry', when: 'hit', speed0: true, fields: { dmgMul: 0.5, noFly: true }, persist: true, clear: { stagger: 6 }, aura: { guard: 0.35 } } }),
       lockdown: ring('slam', 'Lockdown Pulse', { inner: 0, r: 8, grow: 8, repeat: 3, every: 0.7, wind: 1.8, cd: 16, dmg: 0.9, range: [0, 24], h: 'low' }),
       bombardment: circle('bolt', 'Bombardment', { r: 4.2, wind: 1.7, cd: 13, dmg: 1.3, range: [0, 30], repeat: 5, every: 0.6, fan: true, scatter: 9, h: 'tall' }),
     },

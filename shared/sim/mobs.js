@@ -18,6 +18,7 @@ const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
 export const ARENA = 40;
 /** Seconds between one special move and the next: a pack of commons must not bury a hero in paint. */
 const GAP = { game: 8, common: 7, veteran: 4.5, elite: 2.8, boss: 2.4 };
+export const ECHO_HP = 0.72;
 const RANK = { game: 0, common: 0, veteran: 1, elite: 2, boss: 3 };
 
 export const mobHp = (lvl, role) => Math.round((70 + 26 * lvl + 1.2 * lvl * lvl) * ROLE_STATS[role].hpMul);
@@ -68,6 +69,7 @@ export function createMob(S, defId, x, z, lvl, extra = {}) {
     m.script = script; m.bs = null; m.basic = script.basic ?? fight.basic;
     m.onMoveDone = scriptMoveDone; m.onBroken = scriptBroken; m.air = false;
     soloHealth(m);
+    if (m.echo) m.mhp = m.hp = Math.round(m.mhp * ECHO_HP); // an echo runs the whole script, so it carries less health than the old one-trick echo
   } else if (story === 'ambush') {
     m.basic = { ...fight.basic, wind: Math.max(0.8, fight.basic.wind), cd: 2.3 }; m.noFly = true; // the first fight: basics only, slowly
   } else if (story === 'breach') {
@@ -96,7 +98,7 @@ function mitigate(S, src, m, opts) {
   if (m.image) { m.popped = true; return 0.01; }
   let mul = 1;
   const g = m.fight.guard;
-  if (g && !m.script && !opts?.dot && !(m.ventUntil > S.t) && !isStunned(m)) {
+  if (g && !m.script && m.storyMember == null && !opts?.dot && !(m.ventUntil > S.t) && !isStunned(m)) {
     const a = Math.abs(wrapAngle(Math.atan2(src.x - m.x, src.z - m.z) - m.ry));
     if (a <= g.arc) mul *= g.mul;
   }
