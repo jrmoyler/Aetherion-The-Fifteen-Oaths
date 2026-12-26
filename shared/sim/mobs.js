@@ -71,6 +71,7 @@ export function createMob(S, defId, x, z, lvl, extra = {}) {
   } else {
     m.moves = fight.moves.filter((mv) => RANK[mv.min ?? 'common'] <= RANK[role]);
   }
+  if (m.storyMember != null) m.noFly = true; // the story's own fights stay on the ground
   if (fight.fly || fight.rise) m.air = false;
   const afx = extra.afx ?? (extra.plain || story || script || m.temp ? null : affixFor(role, lvl, x, z));
   const pub = {};
