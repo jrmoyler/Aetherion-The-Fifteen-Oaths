@@ -11,7 +11,7 @@ export default {
     s.on('start', (e) => { n = 0; const c = s.where(null, s.v) ? s.v : e, x = c.x, z = c.z; s.at(dark, x, z); s.go(dark.u.uGrow, 1, 0.2, 0, 'out', 0); s.at(knives, x, z); knives.clear(); s.at(echoes, x, z); echoes.clear(); echoes.mesh.scale.set(1, 1, 1);
       s.pulse(gone, x, z, { grow: 0.12, hold: 0.25, fade: 0.4 }); s.puff(wisps, x, z, 0.4, 1); s.ringOut(ring, x, z, 6, 0.4, 0.3); });
     s.on('step', (e) => { const f = e.from ?? e, i = n++ % 4, kp = knives.mesh.position, gy = s.ground(e.x, e.z) - kp.y, ry = Math.atan2(e.x - f.x, e.z - f.z);
-      s.beam(lines[e.i % lines.length], f.x, f.z, 1.1, e.x, e.z, 1.1, { grow: 0.05, hold: 0.35, fade: 0.5 }); cut.mesh.rotation.y = ry + 3.14159; s.pulse(cut, e.x, e.z, { grow: 0.1, hold: 0.08, fade: 0.35 });
+      s.beam(lines[e.i % lines.length], f.x, f.z, 1.1, e.x, e.z, 1.1, { grow: 0.05, hold: 0.35, fade: 0.5 }); cut.mesh.rotation.y = ry + 3.14159; dark.mesh.position.set(e.x, s.ground(e.x, e.z) + (dark.lift ?? 0.05), e.z); s.pulse(cut, e.x, e.z, { grow: 0.1, hold: 0.08, fade: 0.35 });
       echoes.place(i, f.x - kp.x, s.ground(f.x, f.z) - kp.y, f.z - kp.z, ry, 1.35, 1.35, 1.35, 0.22);
       const ox = Math.sin(i * 1.9) * 1.3, oz = Math.cos(i * 1.9) * 1.3, lean = 0.13 * (i % 2 ? 1 : -1);
       s.run((v) => knives.place(i, e.x - kp.x + ox, gy + v, e.z - kp.z + oz, 0.35 + i * 0.5, H, H, H, 3.14159 + lean, lean * 0.7), 24, H - 0.9, 0.1, 0, 'in', () => { s.ringOut(slam, e.x + ox, e.z + oz, 0.4, 4.5, 0.35); s.pulse(gone, e.x, e.z, { grow: 0.08, hold: 0.15, fade: 0.45 }); s.puff(wisps, e.x, e.z, 0.45, 1); s.flash(lamp, e.x, e.z, 2, 0.7, 0.4); }); });
