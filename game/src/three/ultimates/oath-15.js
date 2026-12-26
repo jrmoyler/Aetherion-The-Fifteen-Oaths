@@ -24,16 +24,18 @@ export default {
         if (e.i >= 4) { s.out(lane, 0.5); s.run((v) => { up = v; for (let q = 0; q < 5; q++) put(q); }, 0, 60, 0.6, 0.75, 'in'); } }); });
   },
   sorcerer(s, k) {
-    const gauge = s.follow(s.add(k.disc('tech', 'grid', 3))), sight = s.add(k.strand('tech', 0.08, 0)), slug = s.add(k.strand('tech', 1.6, 0.04)), arc = s.add(k.strand('storm', 0.5, 0.9, 0.8)), core = s.opt(1, () => k.strand('light', 0.5, 0, 0.9));
-    const rings = [0, 1, 2].map(() => s.add(k.ring('tech', 0.2))), charge = s.follow(s.add(k.motes('tech', 'orbit', 300, 2.4, 2, 0.3)), 0.6), exit = s.add(k.motes('tech', 'burst', 320, 6, 4, 0.45));
-    const burn = s.opt(1, () => k.disc('tech', 'crack', 3.5)), vent = s.opt(1, () => k.pillar('tech', 'vapour', 1.4, 4, 0.6)), lamp = s.add(k.light('tech', 9, 34));
-    let full = 1.4, t0 = -1;
-    s.on('start', (e) => { t0 = -1; const L = s.def.range || 30; s.beam(sight, e.x, e.z, 1.3, e.x + e.dx * L, e.z + e.dz * L, 1.3, { grow: 0.2, hold: -1 }); });
+    const cannon = s.stay(s.follow(s.add(k.solid('tech', k.geo.cannon, { color: '#59626e', glowAmt: 0.55, rough: 0.4, metal: 0.4 })), 1.7)), gauge = s.follow(s.add(k.disc('tech', 'grid', 3.5))), sight = s.add(k.strand('tech', 0.12, 0)), slug = s.add(k.strand('tech', 4, 0.05)), arc = s.add(k.strand('storm', 1.3, 1.3, 0.8));
+    const ring = s.add(k.ring('tech', 0.2)), charge = s.follow(s.add(k.motes('tech', 'orbit', 300, 2.8, 3, 0.32)), 0.6), exit = s.add(k.motes('tech', 'burst', 320, 8, 6, 0.5));
+    const ring2 = s.opt(1, () => k.ring('tech', 0.2)), ring3 = s.opt(1, () => k.ring('tech', 0.2)), core = s.opt(1, () => k.strand('light', 1.3, 0, 0.9)), burn = s.opt(1, () => s.stay(k.disc('tech', 'crack', 4.5))), vent = s.opt(1, () => k.pillar('tech', 'vapour', 2, 6, 0.6)), lamp = s.add(k.light('tech', 9, 34));
+    const rings = [ring, ring2 ?? ring, ring3 ?? ring]; let full = 1.4, t0 = -1; s.linger = 1.5;
+    s.on('start', (e) => { t0 = -1; const L = s.def.range || 30, ok = s.where(null, s.v), x = ok ? s.v.x : e.x, z = ok ? s.v.z : e.z; s.beam(sight, x, z, 1.7, x + e.dx * L, z + e.dz * L, 1.7, { grow: 0.2, hold: -1 });
+      s.at(cannon, x, z, 1.7); cannon.mesh.rotation.y = Math.atan2(e.dx, e.dz); s.run((v) => cannon.mesh.scale.setScalar(v), 0.01, 1.6, 0.25, 0, 'back'); });
     s.on('charge', (e) => { full = e.full ?? 1.4; t0 = s.t; if (s.casterAt) { s.at(gauge, s.casterAt.x, s.casterAt.z); s.at(charge, s.casterAt.x, s.casterAt.z); } gauge.u.uGrow.value = 1.2; });
-    s.on('shot', (e) => { t0 = -1; s.hide(sight); s.out(gauge, 0.4); s.out(charge, 0.2); const g = e.grade === 'green' ? 1.5 : e.grade === 'vent' ? 0.6 : 1, f = e.from, to = e.to; slug.u.uA.value = 1.6 * g; if (core) core.u.uA.value = 0.5 * g;
-      s.beam(slug, f.x, f.z, 1.3, to.x, to.z, 1.3, { grow: 0.05, hold: 0.12, fade: 0.45 }); s.beam(core, f.x, f.z, 1.3, to.x, to.z, 1.3, { grow: 0.04, hold: 0.2, fade: 0.3 }); s.beam(arc, f.x, f.z, 1.3, to.x, to.z, 1.3, { grow: 0.08, hold: 0.25, fade: 0.5 });
-      for (let i = 0; i < 3; i++) { const u = (i + 1) / 4; s.ringOut(rings[i], f.x + (to.x - f.x) * u, f.z + (to.z - f.z) * u, 0.3, 3 * g, 0.4, 0.03 * i); }
-      s.puff(exit, to.x, to.z, 0.7, 1.3); s.pulse(burn, f.x, f.z, { grow: 0.1, hold: 1, fade: 0.8 }); s.pulse(vent, f.x, f.z, { grow: 0.3, hold: 0.3, fade: 0.7, delay: 0.15 }); s.flash(lamp, f.x, f.z, 2, 0.8 * g, 0.6); });
+    s.on('shot', (e) => { t0 = -1; s.hide(sight); s.out(gauge, 0.4); s.out(charge, 0.2); const g = e.grade === 'green' ? 1.5 : e.grade === 'vent' ? 0.6 : 1, f = e.from, to = e.to; slug.u.uA.value = 4 * g; if (core) core.u.uA.value = 1.3 * g;
+      cannon.mesh.rotation.y = Math.atan2(to.x - f.x, to.z - f.z); s.run((v) => cannon.mesh.scale.set(1.6, 1.6, v), 1.15, 1.6, 0.35, 0, 'out');
+      s.beam(slug, f.x, f.z, 1.7, to.x, to.z, 1.7, { grow: 0.05, hold: 0.2, fade: 0.5 }); s.beam(core, f.x, f.z, 1.7, to.x, to.z, 1.7, { grow: 0.04, hold: 0.25, fade: 0.35 }); s.beam(arc, f.x, f.z, 1.7, to.x, to.z, 1.7, { grow: 0.08, hold: 0.3, fade: 0.5 });
+      for (let i = 0; i < 3; i++) { const u = (i + 1) / 4; s.ringOut(rings[i], f.x + (to.x - f.x) * u, f.z + (to.z - f.z) * u, 0.3, 4.5 * g, 0.4, 0.03 * i); }
+      s.puff(exit, to.x, to.z, 0.7, 1.7); s.pulse(burn, f.x, f.z, { grow: 0.1, hold: -1 }); s.pulse(vent, f.x, f.z, { grow: 0.3, hold: 0.3, fade: 0.7, delay: 0.15 }); s.flash(lamp, f.x, f.z, 2, 0.8 * g, 0.6); });
     s.each(() => { if (t0 >= 0) gauge.u.uA.value = Math.min(1, (s.t - t0) / full); });
   },
 };

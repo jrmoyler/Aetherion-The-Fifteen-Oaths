@@ -19,6 +19,8 @@ const loadOath = (oath) => (RECIPES ? RECIPES[`./${oath}.js`]() : import(/* @vit
 export function buildShow(kit, def, recipes) {
   const show = new Show(kit, def);
   recipes[def.cls](show, kit, def);
+  // a recipe that names no aftermath gets a plain one: its ground art and standing solids dim and stay a moment
+  if (!show.linger) { show.linger = 1.4; show.plain = true; for (const l of show.layers) if (!l.follow && (l.lit || l.lift === 0.07)) { l.stay = true; l.auto = true; } }
   return show;
 }
 
