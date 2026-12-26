@@ -1,3 +1,4 @@
+import { axisDeep, cloudMercy, fulgurRace } from './wardStage.js';
 import {Matrix4} from 'three';
 
 const sqrt=Math.sqrt, oak=0xc28753, gold=0xe4b462, cream=0xffedbd, night=0x242432, rust=0xa24829, sea=0x458f98;
@@ -231,37 +232,7 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       }
       break;
     }
-    case 9: {
-      bay(0,-48);
-      // Nine open gallery levels and a suspended counterweight over the induction well.
-      for(let i=-8;i<=8;i++){
-        const a=i*.249;
-        box('metal',0x28394c,13.86*sin(a),23,-13.86*cos(a),3.66,46,.49,-a);
-        for(let j=0;j<9;j++){
-          box('vellum',i%3?light:gold,13.54*sin(a),3.78+5.4*j,-13.54*cos(a),2.74,2,.14,-a);
-          box('metal',0x3e4e62,13.39*sin(a),3.78+5.4*j,-13.39*cos(a),.17,2.1,.25,-a);
-        }
-      }
-      for(let k=0;k<9;k++){
-        const y=1.2+5.4*k;
-        for(let i=-8;i<=8;i++){
-          const a=i*.249;
-          box('metal',metal,12*sin(a),y,-12*cos(a),3.69,.64,3.18,-a);
-          box('lamp',i%3?light:gold,10.43*sin(a),y+.37,-10.43*cos(a),2.61,.09,.095,-a);
-          cylinder(12*sin(a),y+2.7,-12*cos(a),.22,5.4,metal);
-          if(k===0)solid(12*sin(a),-12*cos(a),3.6,3.24,5.5,-a);
-        }
-      }
-      for(const s of sides) {
-        const m=spire(0,21+s*8.5,0,4.26,17,night);
-        if(s===-1)m.multiply(turn.makeRotationZ(PI));
-        spin(m,.17);
-      }
-      for(const y of [14,21,28])ring(0,y,0,6,light,PI/2,0,'lamp');
-      pond(0,0,12,10,0x183b5e);
-      for(let i=0;i<32;i++){const a=tau*i/32;cylinder(4.4*sin(a),1.12,4.4*cos(a),.078,1,gold);}
-      break;
-    }
+    case 9: return axisDeep(w);
     case 10: {
       for(let i=-4;i<=4;i++){
         const x=i*2.7;
@@ -358,14 +329,14 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       if(n===12)float(craft('Ray',0,11,0,1.33,-1.26,0xff7b37),1.11);
       break;
     }
-    case 13: case 15:{
-      pond(0,0,33,11,n===13?0xa5e2f0:0x73869d);
+    case 15: return fulgurRace(w);
+    case 13:{
+      pond(0,0,33,11,0xa5e2f0);
       for(let k=-2;k<=2;k++){
         float(craft('Dhow',k*6.45,.61,cos(k*2),1,.47,k%2?0xffd59b:0x9dcafa),.054,1,k);
         for(const j of sides)line([k*6.45+j*2,.78,-1],[k*6.45+j*2,.78,3],.089,metal);
       }
-      if(n===15) for(let j=-3;j<3;j++)ring(j*6+3,5,-4,3.8,gold);
-      else for(let j=-8;j<=8;j++)
+      for(let j=-8;j<=8;j++)
         float(part('Sail','pane',j%2?0x68ffe3:0x7faaff,j*2.3,15+3*sin(j),-6,3,7,13,0,1.28,.1),1,.47,j*.6);
       break;
     }
@@ -381,26 +352,7 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       solid(-1,1,14,3.59,5);
       break;
     }
-    case 16:{
-      float(sphere(0,12,0,13,4.76,5.67,cream,'stone'),.12,.6);
-      for(let i=-6;i<=6;i++){
-        const r=sqrt(1-(i/6.7)**2);
-        float(part('ring','patina',gold,i*1.94,12,0,5.72*r,4.86*r,1.54,PI/2),.12,.6);
-      }
-      for(const s of sides){
-        line([s*6,10,3],[s*4,4,1],.086,metal);
-        line([s*6,10,-3],[s*4,4,-1],.086,metal);
-        craft('Pillar',s*8,.12,0,1.7); solid(8*s,0,1.49,1.49);
-      }
-      box('wood',cream,0,3.34,0,9,1.45,3.1);
-      for(let i=-4;i<=4;i++){
-        box('metal',gold,i,3.63,1.59,.076,1.97,.11);
-        line([i,4.6,1.59],[i,7.83,2.44],.021,night);
-      }
-      box('metal',gold,0,4.64,1.58,9,.092,.12);
-      for(let j=-4;j<=4;j++)lamp(j,3,1.57,.92);
-      break;
-    }
+    case 16: return cloudMercy(w);
     case 20: case 21:{
       for(let j=-3;j<=3;j++){
         const x=j*5,y=11+3*cos(j*1.7);

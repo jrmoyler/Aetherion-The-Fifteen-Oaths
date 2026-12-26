@@ -1,3 +1,4 @@
+import { arcade,sideBays } from './wardCanopy.js';
 import { tradeAt } from '../../../shared/ward-plan.js';
 import { masonry } from './wardKit.js';
 import { monument } from './wardMonuments.js';
@@ -30,6 +31,7 @@ export function buildWard(kit,ward,collision){
   const busy=[5,6,7,8,20,22,28,30,32].includes(n);
   function lamp(x,y,z,scale=1){
     craft('Lattice',x,y,z,scale);
+    if(kit.geo.aureole)part('aureole','halo',light,x,y+.53*scale,z,2.64*scale);
     part('globe','lamp',light,x,y+.53*scale,z,.33*scale,.43*scale,.33*scale);
   }
   function post(x,z,h){
@@ -73,7 +75,7 @@ export function buildWard(kit,ward,collision){
       const x=4.59*s;
       switch(style){
         case 0: // Orchard loggias and a vine-clad bower.
-          for(let j=0;j<6;j++)box('wood',oak,0,5.57,4.85+.42*j,10,.14,.14);
+          if(s===1)for(let j=0;j<6;j++)box('wood',oak,0,5.57,4.85+.42*j,10,.14,.14);
           box('wood',oak,x,5.52,6.18,.23,.31,3.23);
           line([x,3.08,4.51],[x,5.53,7.39],.096,oak,'wood');
           for(let j=0;j<2;j++)craft('Ivy',s*(2.3+1.75*j),5.59,7.14,1.12,0,0xffffff,true);
@@ -216,6 +218,16 @@ export function buildWard(kit,ward,collision){
     }
     tradeSign(i);
     elevation(H);
+    if(kit.geo.Arcade){
+      sideBays(work,style,H,style===4?metal:oak,light,metal);
+      craft('Pendant',-1.32,4.61,3.63,.69);
+      craft('Pendant',1.32,4.61,3.63,.69);
+      for(const s of [-1,1]){
+        line([s*1.32,5.87,3.63],[s*1.32,4.61,3.63],.017,gild);
+        work.shade(s*3.1,4.28,4.81,3);
+      }
+      part('Windrose','brass',0xffc578,0,.193,1.93,1.04,.44,1.04,Math.PI/8,0,0,true);
+    }
     if(tower)window(0,7.64,4.51,1.88,1.94);
     box('cloth',silk,0,.137,.42,3.56,.026,6.27);
     for(let k=0;k<6;k++){
@@ -320,6 +332,7 @@ export function buildWard(kit,ward,collision){
     line([0,3.53,-d-.6],[4.43,3.79,-d],.022,soot);
     for(let i=-3;i<=3;i++)lamp(i,3.09+Math.abs(i)*.067,-d-.6+Math.abs(i)*.135,.49);
   }
+  if(kit.geo.Arcade)arcade(work,n,style,metal,light);
   monument(work,n,{stone,silk,metal,light,lamp,tree});
   work.finish();
   return work;

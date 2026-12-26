@@ -46,6 +46,35 @@ try {
   await capture('portrait');
   assert.ok(await page.locator('.ae-roads__pages').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await page.locator('[data-road="index"]').click();
+  await page.locator('[data-road="Trials"]').click();
+  assert.equal(await page.locator('[data-road^="trial-"]').count(),32);
+  await page.locator('[data-road="trial-9"]').click();
+  await page.locator('[data-road="start"]').click();
+  await page.locator('.ae-clock').waitFor({state:'visible'});
+  await page.waitForFunction(()=>window.__aetherion.scene.getObjectByName('All Roads · time trial')!==undefined);
+  await capture('race');
+  for (const [width,height] of [[390,844],[844,390],[1000,700],[1280,720]]) {
+    await page.setViewportSize({width,height});
+    const fits=await page.locator('.ae-clock').evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return r.width>0 && r.left>=0 && r.right<=innerWidth && el.scrollWidth<=el.clientWidth+1 &&
+        [...document.querySelectorAll('.ae-minimap,.ae-unit--player')].every(other=>{
+          const b=other.getBoundingClientRect();
+          return !b.width || r.left>=b.right || r.right<=b.left || r.top>=b.bottom || r.bottom<=b.top;
+        });
+    });
+    assert.ok(fits,'race clock must clear the map and player vitals at '+width);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.keyboard.press('KeyJ');
+  await page.locator('[data-road="roads"]').click();
+  await page.locator('[data-road="active"]').click();
+  await page.locator('[data-road="quit"]').click();
+  await page.waitForFunction(()=>!window.__aetherion.net.you.districts.trial &&
+    !window.__aetherion.scene.getObjectByName('All Roads · time trial'));
+  console.log('Trial catalogue, start, portrait race HUD and teardown verified');
+  await page.keyboard.press('KeyJ');
+  await page.locator('[data-road="roads"]').click();
   await page.locator('[data-road="Trails"]').click();
   assert.equal(await page.locator('.ae-roads__trail').count(),6);
   await page.locator('[data-road="By number"]').click();

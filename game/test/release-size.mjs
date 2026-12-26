@@ -33,6 +33,7 @@ for (const prefix of ['ability-data-', 'district-gates-', 'district-text-']) {
   assert.ok(read('assets/' + worker).includes(file), 'simulation must share ' + file);
 }
 assert.ok(serviceWorker.includes('districts/Craft.glb'), 'missing workshop library');
+assert.ok(serviceWorker.includes('districts/Canopy.glb'), 'missing canopy library');
 for(const name of ['castle_brick_01','grey_roof_tiles','medieval_wood','metal_plate','monastery_stone_floor','quatrefoil_jacquard_fabric']) {
   for(const channel of ['diff','arm','nor_gl']) {
     const path='districts/surfaces/'+name+'_'+channel+'.webp';

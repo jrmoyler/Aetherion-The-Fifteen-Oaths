@@ -1,3 +1,5 @@
+import { trialFor, medalFor } from '@shared/ward-trials.js';
+import { trialHud, seconds } from './trialHud.js';
 import { atHall, positions, tasks, tradeAt, trades, wards } from '@shared/ward-plan.js';
 import { STORIES } from '@shared/district-stories.js';
 // The road book opens from the map, the journal or the normal interaction prompt.
@@ -20,6 +22,7 @@ const stateLabel = s => s.returned ? 'Revisited' : s.choice ? 'Secret found' : s
 
 export function createRoads(ui) {
   const { ctx, gs } = ui;
+  const clock = trialHud(ui);
   const exit = () => ui.closeWindow('roads');
   const body = h('div', { class: 'ae-roads__pages ae-scroll' });
   const notice = h('div', { class: 'ae-roads__notice', role: 'status', hidden: true });
@@ -61,6 +64,8 @@ export function createRoads(ui) {
     if (site && local(site) && !status(site.n).seen) act(site, 'visit');
   }
   function action(p) {
+    const active = gs.you.districts?.trial;
+    if (active) return { label: 'Trial menu', d: 0, run: () => open(sites.get(active.n)) };
     for(const {site:place,rooms} of wards){
       if(distance(p,place)>45) continue;
       const i=atHall(p,place.n);
@@ -98,10 +103,38 @@ export function createRoads(ui) {
       next && next !== site && button('Next stop · ' + next.name, () => view(next), 'trail-' + next.n));
   }
 
+  function trialCard(place) {
+    const { n } = place;
+    const spec = trialFor(n), book = gs.you.districts;
+    const best = book?.visits?.[n]?.best;
+    const medal = medalFor(n, best);
+    const card = h('section', { class: 'ae-roads__trail' },
+      h('small', null, best ? medal + ' · Best ' + seconds(best) : 'First clear · ' + spec.reward + 'g'),
+      h('h3', null, spec.name), h('p', null, spec.brief),
+      note('Gold ≤ ' + spec.par/1000 + 's' + (medal === 'Gold' ? '' : ' · +' + spec.goldBonus + 'g') +
+        ' · Limit ' + spec.limit/1000 + 's'));
+    const report = clock.reports.get(n);
+    if (report) card.append(note('Last run on this device · ' + report.frames + ' frames · ' +
+      report.fps.toFixed(1) + ' FPS · 95th percentile ' + report.p95.toFixed(1) + ' ms · ' +
+      report.stalls + ' frames ≥ 50 ms'));
+    const racing = book?.trial;
+    if (racing && racing.n !== n) card.append(button('Active · ' + trialFor(racing.n).name,
+      () => view(sites.get(racing.n)), 'active'));
+    else if (racing || local(place)) {
+      const op = racing ? 'quit' : 'start';
+      if (!racing) card.append(note('Wait for the countdown, then follow the lights. Stay inside each ring as it fills.'));
+      card.append(button(racing ? 'Leave trial' : best ? 'Race personal best' : 'Start trial', () => {
+        if (ctx.net.send({ t: 'district', op, n })) exit();
+        else say('The district could not be reached. Check your connection.');
+      }, op, 'ae-btn ae-btn--primary'));
+    } else card.append(note('Start at the district entrance.'));
+    return card;
+  }
+
   function index() {
     const book = gs.you.districts;
     const visited = DISTRICTS.filter(d => status(d.n).seen);
-    const tabs = line(...['Nearby', 'By number', 'Trails'].map(name => {
+    const tabs = line(...['Nearby', 'By number', 'Trails', 'Trials'].map(name => {
       const b = button(name, () => { tab = name; refresh(true); body.scrollTop = 0; }, name, 'ae-roads-link');
       b.setAttribute('aria-pressed', String(tab === name));
       return b;
@@ -115,8 +148,26 @@ export function createRoads(ui) {
     }
     if (gs.districtTarget) page.append(row(gs.districtTarget, 'pin'),
       button('Stop following', () => { pin(null); refresh(true); }, 'stop', 'ae-roads-link'));
+    if (book?.trial) page.append(button('Active · ' + trialFor(book.trial.n).name,
+      () => view(sites.get(book.trial.n)), 'active'));
     page.append(tabs);
-    if (tab === 'Trails') page.append(...trails(book).map(trailCard));
+    if (tab === 'Trials') {
+      const best = n => book?.visits?.[n]?.best;
+      const gold = DISTRICTS.filter(d => medalFor(d.n, best(d.n)) === 'Gold').length;
+      const clears = DISTRICTS.filter(d => best(d.n)).length;
+      page.append(note(clears + ' / 32 finished · ' + gold + ' gold medals'));
+      const featured = [15, 9, 16];
+      for (const n of [...featured, ...[...sites.keys()].filter(i => !featured.includes(i))]) {
+        const d = sites.get(n);
+        const entry = button(h('span', null, h('strong', null, trialFor(n).name),
+          h('small', null, d.name)), () => view(d), 'trial-' + n, 'ae-roads__row');
+        entry.prepend(h('b', null, d.id));
+        entry.append(h('span', null, best(n) ? medalFor(n, best(n)) : local(d) ? 'Here' : 'Open',
+          h('small', null, best(n) ? seconds(best(n)) : trialFor(n).par/1000 + 's gold')));
+        page.append(entry);
+      }
+    }
+    else if (tab === 'Trails') page.append(...trails(book).map(trailCard));
     else {
       const p = gs.pos();
       const ordered = tab === 'Nearby' ? [...DISTRICTS].sort((a, b) => distance(p, a) - distance(p, b)) : DISTRICTS;
@@ -145,7 +196,7 @@ export function createRoads(ui) {
         trade.scrollIntoView({ block: 'start' });
       }, 'market'));
     }
-    page.append(nav);
+    page.append(nav, trialCard(place));
     const room=atHall(gs.pos(),n);
     const done=gs.you.districts?.visits?.[n]?.work||0;
     if(room>=0 || s.choice){
@@ -217,7 +268,7 @@ export function createRoads(ui) {
     if (!win.hidden && e?.type === 'system' && e.text) say(e.text);
   });
   return {
-    win, journal, action, open, refresh,
+    win, journal, action, open, refresh, dispose: clock.dispose,
     clearPin() { if (gs.districtTarget) pin(null); },
     onOpen() { showPage(); body.scrollTop = 0; },
   };

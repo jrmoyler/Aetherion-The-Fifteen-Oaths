@@ -11,9 +11,13 @@
 //   { t:'target', id|null }                          select target
 //   { t:'chat', text, channel?:'say'|'world'|'oath' }
 //   { t:'interact', id }                             NPC / shrine / loot
-//   { t:'district', n, op, quote? }                   1..32, visit/keep/share/return/trace/join/buy/deliver/work
+//   { t:'district', n, op, quote? }                   1..32, visit/keep/share/return/trace/join/buy/deliver/work/start/quit
 //                                                     buy requires the displayed quote in gold. The server checks
 //                                                     distance, availability and price. Ledger sent in you.districts.
+//                                                     start/quit carry no checkpoint, height, time or payout. A live
+//                                                     you.districts.trial has n, index, startedAt and enteredAt (server ms).
+//                                                     visits[n].runs and .best (ms) survive a cold reconnect.
+//                                                     .last (ms) is the latest result until another start or cold reload.
 //   { t:'travel', shrine }                           fast-travel to a discovered shrine (oath id)
 //   { t:'respawn' }
 //   { t:'ping', c }                                  c = client time ms

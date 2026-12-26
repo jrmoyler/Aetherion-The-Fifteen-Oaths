@@ -1,3 +1,4 @@
+import { canopyMaterials } from './wardCanopy.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -9,7 +10,7 @@ const finishes={
 };
 const tint=new T.Color();
 const up=new T.Vector3(0,1,0);
-function surface(finish,textures) {
+function surface(finish,textures,detail) {
   const [map,normalMap,arm]=textures;
   const m=new T.MeshStandardMaterial({map,normalMap,aoMap:arm,roughnessMap:arm,metalnessMap:arm,
     metalness:finish==='metal'?1:0,roughness:1,normalScale:new T.Vector2(.64,.64),aoMapIntensity:.75});
@@ -35,17 +36,43 @@ function surface(finish,textures) {
       diffuseColor.rgb*=1.-cover*(.5-.33*candle)-edge*.13;
       totalEmissiveRadiance+=cover*diffuseColor.rgb*vec3(.53,.295,.12)*candle;
     `);
+    if(!detail)return;
+    if(finish==='stone'||finish==='wall'){
+      // The repeat scale of the base scan and the large secondary sample
+      // deliberately differ. Use geometry coordinates to keep overlapping
+      // weathering stable as the camera moves.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        vec2 macroUv=(vWard.xz+vec2(.41,.66)*vWard.y)*.069;
+        float wash=texture2D(roughnessMap,macroUv).g;
+        float soot=1.-smoothstep(.12,1.7,vWard.y+.56*wash);
+        float patina=smoothstep(.28,.85,wash);
+        diffuseColor.rgb*=mix(vec3(.55,.58,.52),vec3(1.21,1.18,1.06),patina);
+        diffuseColor.rgb*=1.-.26*soot;
+        ${finish==='stone'?`
+          // Water pools along the staggered gutters. Lanterns contribute
+          // warm diffuse pools, without multiplying runtime light passes.
+          vec2 gutter=vec2(abs(vWard.x)-4.43,mod(vWard.z+4.,8.)-4.);
+          float wet=(1.-smoothstep(.1,2.6,abs(gutter.x)+wash))*(1.-smoothstep(.24,.49,vWard.y));
+          float falloff=1./(1.+.65*dot(gutter,gutter));
+          roughnessFactor=mix(roughnessFactor,.24,.79*wet);
+          diffuseColor.rgb*=1.-.16*wet;
+          totalEmissiveRadiance+=vec3(1.,.49,.16)*(.12+.58*diffuseColor.rgb)*falloff*wet;
+        `:`roughnessFactor=clamp(.89*roughnessFactor+.16*wash,.28,1.);`}
+      `);
+    }
   };
-  m.customProgramCacheKey=()=>finish;
+  m.customProgramCacheKey=()=>finish+(detail?'-canopy':'');
   return m;
 }
 
-export function craftKit(model,maps={}) {
+export function craftKit(model,maps={},canopy=null) {
   const geo={block:new T.BoxGeometry(),carved:new RoundedBoxGeometry(1,1,1,1,.055),
     ring:new T.TorusGeometry(1,.046,7,48),bar:new T.CylinderGeometry(1,1,1,10),
     taper:new T.CylinderGeometry(.1,1,1,16),globe:new T.SphereGeometry(1,16,10),
     dome:new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2)};
   model.traverse(o=>{if(o.isMesh) geo[o.name]=o.geometry;});
+  canopy?.traverse(o=>{if(o.isMesh) geo[o.name]=o.geometry;});
   const mat={
     vellum:new T.MeshStandardMaterial({roughness:.62,emissive:0x452300,emissiveIntensity:.4}),
     silk:new T.MeshStandardMaterial({roughness:.65,side:T.DoubleSide,map:maps.cloth?.[0]??null}),
@@ -59,6 +86,10 @@ export function craftKit(model,maps={}) {
     shade:new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.46}),
   };
   const time={value:0};
+  if(canopy){
+    geo.aureole=new T.PlaneGeometry(1,1);
+    Object.assign(mat,canopyMaterials(maps,time));
+  }
   mat.verdure.onBeforeCompile=s=>{
     s.uniforms.wardTime=time;
     s.vertexShader='uniform float wardTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
@@ -92,7 +123,7 @@ export function craftKit(model,maps={}) {
     s.vertexShader='varying vec2 shadeUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n shadeUV=uv*2.-1.;');
     s.fragmentShader='varying vec2 shadeUV;\n'+s.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=1.-smoothstep(.06,1.,length(shadeUV));\n#include <opaque_fragment>');
   };
-  for(const key of Object.keys(finishes)) mat[key]=maps[key]?surface(key,maps[key]):mat.patina;
+  for(const key of Object.keys(finishes)) mat[key]=maps[key]?surface(key,maps[key],!!canopy):mat.patina;
   return {mat,geo,time,dispose(){
     for(const r of new Set([...Object.values(mat),...Object.values(geo),...Object.values(maps).flat()])) r.dispose();
   }};
@@ -101,6 +132,9 @@ export function craftKit(model,maps={}) {
 export async function loadCraft(low=false){
   const loader=new T.TextureLoader();
   const model=new GLTFLoader().loadAsync(root+'Craft.glb');
+  // The mobile tier keeps the original clear streets, without loading or
+  // uploading detail meshes. A missing optional kit never blocks a visit.
+  const canopy=low?null:new GLTFLoader().loadAsync(root+'Canopy.glb');
   const maps={};
   const loaded=new Set();
   const surfaces=Object.entries(finishes).map(async ([key,name])=>{
@@ -127,14 +161,15 @@ export async function loadCraft(low=false){
     if(channels.every(c=>c.status==='fulfilled'))maps[key]=channels.map(c=>c.value);
     else console.warn('[All Roads] Missing texture for',name);
   });
-  const results=await Promise.allSettled([model,...surfaces]);
+  const results=await Promise.allSettled([model,canopy,...surfaces]);
   if(results[0].status==='rejected'){
     loaded.forEach(t=>t.dispose());
+    results[1].value?.scene.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
     throw results[0].reason;
   }
   for(const t of Object.values(maps).flat())loaded.delete(t);
   loaded.forEach(t=>t.dispose());
-  return craftKit(results[0].value.scene,maps);
+  return craftKit(results[0].value.scene,maps,results[1].value?.scene);
 }
 
 // Build once per visit. Instance writes are grouped by surface and mesh,
@@ -185,8 +220,8 @@ export function masonry(kit,ward,collision) {
     for(const {shape,finish,items,detail} of batches.values()){
       const mesh=new T.InstancedMesh(kit.geo[shape],kit.mat[finish],items.length);
       mesh.name=shape+' · '+finish;
-      mesh.castShadow=!detail && !['shade','pane','lamp','water'].includes(finish);
-      mesh.receiveShadow=finish!=='shade';
+      mesh.castShadow=!detail && !['shade','pane','lamp','water','halo','damask','hem'].includes(finish);
+      mesh.receiveShadow=finish!=='shade' && finish!=='halo';
       items.forEach(({matrix,color},i)=>{
         mesh.setMatrixAt(i,matrix);
         mesh.setColorAt(i,tint.set(color));

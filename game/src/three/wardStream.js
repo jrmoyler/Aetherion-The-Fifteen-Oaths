@@ -40,6 +40,7 @@ export function streamWards(ctx,load=loadCraft){
       }
       enter(ward);
       const state=ctx.net?.you?.districts?.visits?.[site.n];
+      active.get(ward).stage?.(ctx.net?.you?.districts?.trial,ctx.net?.serverTime?.()??0,ctx.collision);
       active.get(ward).update(seconds,state?.work??0,dist<84);
     }
   }

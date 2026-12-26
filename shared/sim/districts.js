@@ -1,4 +1,5 @@
-import { atHall, tradeAt, trades } from '../ward-plan.js';
+import { trialFor, medalFor, TRIAL_COUNTDOWN } from '../ward-trials.js';
+import { atHall, tradeAt, trades, wards } from '../ward-plan.js';
 import { STORIES } from '../district-stories.js';
 // A private ledger per traveller. Co-op players can explore the same road without inheriting
 // a host's decisions, invites, cargo or rewards. All authoritative mutation lives here.
@@ -17,7 +18,9 @@ export function restore(raw) {
     if (!v || typeof v !== 'object' || Array.isArray(v) || v.seen !== true) continue;
     const choice = ['keep', 'share'].includes(v.choice) ? v.choice : null;
     const returned = !!choice && v.returned === true;
+    const best = bounded(v.best,trialFor(n).limit);
     state.visits[n] = {
+      ...(best ? {best,runs:bounded(v.runs,99999) || 1} : {}),
       seen: true, choice, returned, ...(choice && bounded(v.work,15) ? {work:v.work} : {}), departed: !!choice && !returned && v.departed === true,
       deliveries: bounded(v.deliveries, 5), watch: state.watch,
       flow: v.watch === state.watch && Number.isInteger(v.flow) && Math.abs(v.flow) <= 5 ? v.flow : 0,
@@ -52,7 +55,15 @@ export function join(S, p, saved) {
 export const sig = (p) => p.districtClock.revision;
 // Detach even for in-thread offline play, which has no JSON serialization boundary.
 export const save = (p) => ({ ...structuredClone(p.districts), elapsed: p.districtClock.elapsed });
-export const view = (p, S) => ({ ...structuredClone(p.districts), watchStart: Math.round(S.wall0 + p.districtClock.start) });
+export const view = (p, S) => {
+  const {trial,result} = p.districtClock;
+  const ledger = structuredClone(p.districts);
+  if (result) ledger.visits[result.n].last = result.ms;
+  return {
+    ...ledger, watchStart: Math.round(S.wall0 + p.districtClock.start),
+    trial: trial ? {n:trial.n,index:trial.index,startedAt:trial.startedAt,enteredAt:trial.enteredAt} : null,
+  };
+};
 
 function approach(S, p) {
   const state = p.districts;
@@ -69,10 +80,100 @@ function approach(S, p) {
   }
 }
 
+// A live run belongs to this connection's player in this simulation, outside
+// the durable ledger. A hot resume keeps the deadline. A saved character
+// receives only completed scores, never a partial route or elevated position.
+function publishTrial(p) {
+  p.districtClock.revision++;
+  p.youDirty = true;
+}
+
+function stopTrial(S,p,reason) {
+  p.districtClock.trial = null;
+  publishTrial(p);
+  S.sysTo(p,reason);
+}
+
+function beginTrial(S,p,n) {
+  const clock=p.districtClock;
+  if (clock.trial || clock.nextStart > S.t) return;
+  if (!within(p,DISTRICTS[n-1],DISTRICT_RANGE)) return S.sysTo(p,'Start at the district gate.');
+  if (p.trade || p.duel || p.combatUntil > S.t) return S.sysTo(p,'Finish your fight or trade before starting.');
+  approach(S,p);
+  const startedAt=S.serverTime()+TRIAL_COUNTDOWN;
+  clock.nextStart=S.t+1000;
+  clock.result=null;
+  clock.trial={n,index:0,startedAt,enteredAt:null,departedAt:startedAt,origin:{x:p.x,z:p.z}};
+  publishTrial(p);
+}
+
+function finishTrial(S,p,course,elapsed) {
+  const visit=p.districts.visits[course.n];
+  const first=!visit.best;
+  const beat=first || elapsed < visit.best;
+  const gold=elapsed <= course.par && (first || visit.best > course.par);
+  const gain=(first ? course.reward : 0)+(gold ? course.goldBonus : 0);
+  visit.runs=Math.min(99999,(visit.runs || 0)+1);
+  if (beat) visit.best=elapsed;
+  p.gold+=gain;
+  p.districtClock.result={n:course.n,ms:elapsed};
+  p.districtClock.trial=null;
+  touch(p);
+  S.sysTo(p,course.name+' · '+medalFor(course.n,elapsed)+' · '+(elapsed/1000).toFixed(2)+'s'+
+    (beat ? ' · Personal best' : '')+(gain ? ' · +'+gain+'g' : ''));
+}
+
+function raceTick(S,p,trial) {
+  const {n,index,origin}=trial;
+  const now=S.serverTime(),elapsed=now-trial.startedAt;
+  const course=trialFor(n),ward=wards[n-1];
+  if (!p.alive || p.trade || p.duel || p.combatUntil > S.t) return stopTrial(S,p,'Trial interrupted.');
+  if (!within(p,ward.site,100)) return stopTrial(S,p,'You left the course.');
+  if (elapsed<0) {
+    if (!within(p,origin,2.5)) stopTrial(S,p,'False start. Wait for the countdown at the gate.');
+    return;
+  }
+  if (elapsed>course.limit) return stopTrial(S,p,'Time expired. Try again at the gate.');
+  const target=course.points[index],prev=course.points[index-1];
+  if (prev?.h) {
+    const [x,d]=ward.local(p);
+    const offDeck=Math.abs(x)>10 || (n===9 ? d<45 || d>55 : d<46 || d>57);
+    if (offDeck) return stopTrial(S,p,'You left the deck. Return to the gate.');
+  }
+  // Score from the positions accepted by the simulation's movement checks.
+  // Require time to travel between disjoint checkpoint radii as well: the
+  // ordinary latency budget must not allow an instant first split after idle.
+  const from=prev || origin;
+  const gap=Math.max(0,Math.hypot(target.x-from.x,target.z-from.z)-target.radius-(prev?.radius ?? 2.5));
+  if (now-trial.departedAt < gap*1000/S.maxSpeed(p)) return;
+  const inside=within(p,target,target.radius) && Math.abs(p.y-S.groundY(p.x,p.z))<3.5;
+  if (!inside) {
+    if (trial.enteredAt !== null) {
+      trial.enteredAt=null;
+      publishTrial(p);
+    }
+    return;
+  }
+  if (target.hold) {
+    if (trial.enteredAt===null) {
+      trial.enteredAt=now;
+      publishTrial(p);
+      return;
+    }
+    if (now-trial.enteredAt < target.hold) return;
+  }
+  trial.enteredAt=null;
+  trial.departedAt=now;
+  trial.index++;
+  if (trial.index===course.points.length) return finishTrial(S,p,course,elapsed);
+  publishTrial(p);
+}
+
 export function tick(S) {
   for (const p of S.players.values()) {
     const c = p.districtClock;
     if (!c) continue;
+    if (c.trial) raceTick(S,p,c.trial);
     const watches = Math.floor((S.t - c.start) / WATCH_MS);
     if (watches > 0) {
       c.start += watches * WATCH_MS;
@@ -107,6 +208,11 @@ function advanceTrail(S, p, n) {
 function district(S, p, { op, n, quote }) {
   if (!p.alive || !validPlate(n)) return;
   const d = DISTRICTS[n - 1];
+  if (op === 'quit') {
+    if (p.districtClock.trial?.n===n) stopTrial(S,p,'Trial ended.');
+    return;
+  }
+  if (op === 'start') return beginTrial(S,p,n);
   if (op === 'work') {
     const room = atHall(p,n);
     const visit = p.districts.visits[n];

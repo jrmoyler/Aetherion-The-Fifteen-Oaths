@@ -113,3 +113,33 @@
 }
 #ui .ae-roads__row > span { display: block; min-width: 0; }
 @media (max-width: 720px) { #ui .ae-map__prefix { display: none; } }
+
+#ui.is-racing :is(.ae-compass,.ae-region-chip,.ae-story-objective,.ae-guide,.ae-quests,.ae-unit--target) { display:none !important; }
+#ui .ae-clock {
+  position:absolute; z-index:15; pointer-events:none;
+  top:calc(env(safe-area-inset-top,0px) + 14px); left:50%; transform:translateX(-50%);
+  width:min(380px,92vw); box-sizing:border-box; padding:10px 16px 12px;
+  background:linear-gradient(105deg,#071828f5,#0a1723ef); border:1px solid #b49862;
+  box-shadow:0 6px 22px #02071166; font:600 14px/1.4 var(--sans);
+  color:#fff6dc; font-variant-numeric:tabular-nums;
+}
+#ui .ae-clock:not([hidden]) { display:grid; grid-template-columns:1fr auto; align-items:center; gap:1px 8px; }
+#ui .ae-clock strong { font-size:16px; }
+#ui .ae-clock small { letter-spacing:.06em; color:#ffda94; font-size:12px; }
+#ui .ae-clock b, #ui .ae-clock span { text-align:right; color:#99f9df; }
+#ui .ae-clock.urgent b { color:#ffa181; }
+#ui .ae-clock i { position:absolute; bottom:0; height:3px; width:100%; background:#81ebcf; transform-origin:left; }
+/* A minimap above the clock can obscure the countdown even when the
+   clock itself has no overflow. Give the right-hand slot to the trial. */
+@media (max-width:1160px) {
+  #ui.is-racing .ae-minimap { display:none; }
+  #ui .ae-clock { left:auto; right:calc(var(--sar,0px) + 14px); transform:none; }
+}
+@media (max-width:740px) and (orientation:portrait), (max-width:575px) {
+  #ui .ae-clock { left:50%; right:auto; transform:translateX(-50%); }
+  #ui .ae-clock { top:calc(env(safe-area-inset-top,0px) + 112px); padding:7px 12px; }
+}
+@media (orientation:landscape) and (min-width:576px) and (max-width:740px), (orientation:landscape) and (min-width:576px) and (max-height:520px) {
+  #ui .ae-clock { top:6px; padding:4px 10px; width:min(330px,48vw); }
+  #ui .ae-clock strong { font-size:14px; }
+}

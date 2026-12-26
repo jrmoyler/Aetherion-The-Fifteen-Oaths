@@ -418,6 +418,7 @@ function build(ctx) {
   }
 
   const api = {
+    dispose() { ui.roads?.dispose(); },
     async chooseCharacter() {
       const p = ctx.params || new URLSearchParams(location.search);
       let ch;
