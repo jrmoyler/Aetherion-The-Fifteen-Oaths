@@ -9,7 +9,7 @@ test('mobile story, navigation and combat remain reachable in both orientations'
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   try {
     const page = await browser.newPage({ isMobile: true, hasTouch: true });
-    const actionClasses = ['slot-0','slot-1','slot-2','slot-3','slot-4','slot-5','jump','dodge','target','interact'];
+    const actionClasses = ['slot-0','slot-1','slot-2','slot-3','slot-4','slot-5','jump','dodge','target','interact','mount'];
     const actions = actionClasses.map(key => `<button class="ae-tbtn ae-tbtn--${key}">Action</button>`).join('');
     const cases = [
       { width: 320, height: 568, insets: [0, 0, 0, 0] },

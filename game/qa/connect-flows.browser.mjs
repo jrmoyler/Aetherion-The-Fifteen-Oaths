@@ -152,12 +152,12 @@ try {
   assert.match(await page.locator('.cn-bind-msg').innerText(), /already does “World map”/);
   await shot(page, '08a-rebinding-conflict'); ok('rebinding reports a conflict before taking a key');
   await row.locator('button').first().click();
-  await page.keyboard.press('KeyV');
-  assert.equal(await row.locator('button').first().innerText(), 'V');
+  await page.keyboard.press('KeyU');
+  assert.equal(await row.locator('button').first().innerText(), 'U');
   assert.equal(await top(), 'settings', 'capturing a key does not close the window');
   await shot(page, '08-rebinding'); ok('draught rebound to V');
-  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('aetherion.keyBindings.v1'))), { potion: ['KeyV'] });
-  assert.equal(await page.evaluate(() => document.querySelector('.ae-belt__slot[data-action="potion"] .key')?.textContent), 'V'); ok('the belt prints the new key');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('aetherion.keyBindings.v1'))), { potion: ['KeyU'] });
+  assert.equal(await page.evaluate(() => document.querySelector('.ae-belt__slot[data-action="potion"] .key')?.textContent), 'U'); ok('the belt prints the new key');
   await page.locator('.ae-menu-hub').scrollIntoViewIfNeeded().catch(() => {});
   assert.ok((await page.locator('.ae-menu-hub button').allInnerTexts()).join('|').includes('Records'));
   await page.keyboard.press('Escape');

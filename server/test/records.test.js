@@ -198,8 +198,8 @@ test('achievements light up from what the realm reports: reactions, shrines, gli
   w.run(TICK_HZ);
   assert.ok(p.records.ach['first-ride']);
 
-  for (let i = 0; i < 9; i++) w.S.ev({ type: 'dodge', id: p.id, perfect: true }, p.x, p.z);
-  w.S.ev({ type: 'dodge', id: p.id }, p.x, p.z); // an ordinary dodge is not a feat
+  for (let i = 0; i < 9; i++) w.S.ev({ type: 'dodged', dst: p.id, perfect: true }, p.x, p.z);
+  w.S.ev({ type: 'dodged', dst: p.id, perfect: false }, p.x, p.z); // an ordinary dodge is not a feat
   assert.ok(!p.records.ach.dodges);
   records.note(w.S, p, 'dodge');
   assert.ok(p.records.ach.dodges);

@@ -19,6 +19,7 @@ import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { dressCharacter } from './character/dress.js';
+import { createTravel } from './mount/index.js'; // motion
 import { residentClass, dressDenizen } from './denizens.js';
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
@@ -39,6 +40,7 @@ function createActors(ctx) {
   const compact = ctx.quality?.handheld || ctx.quality?.name === 'low';
   const detailLimit = compact ? 2 : ctx.quality?.name === 'ultra' ? 8 : 4;
   const assets = new AssetLibrary(ctx);
+  const travel = createTravel(ctx, assets); // motion: glider and mount bodies
   const factory = new BodyFactory(ctx);
   const orbit = new OrbitCamera(ctx);
   const plates = new Nameplates(ctx);
@@ -91,7 +93,7 @@ function createActors(ctx) {
       const heading = storyHeading(player.position, ctx.ui?.state?.quests);
       if (heading != null) controller.yaw = player.root.rotation.y = heading;
     },
-    dispose() { disposed = true; for (const off of cleanup) off(); orbit.dispose(); assets.dispose(); for (const actor of [...entities.values()]) finalize(actor); player?.contactShadow?.dispose(); player?.dispose(); },
+    dispose() { disposed = true; for (const off of cleanup) off(); orbit.dispose(); travel.dispose(); assets.dispose(); for (const actor of [...entities.values()]) finalize(actor); player?.contactShadow?.dispose(); player?.dispose(); },
     lineup,
   };
 
@@ -243,6 +245,7 @@ function createActors(ctx) {
     a.fadeDir = -1; a.goneAt = actionTime();
   }
   function finalize(a) {
+    travel.forget(a); // motion
     entities.delete(a.id);
     a.disposed = true;
     if (shadowSet.has(a)) { removeShadows(a.body); shadowSet.delete(a); }
@@ -330,6 +333,9 @@ function createActors(ctx) {
       if (e.id === selfId || (player && e.id === player.id)) {
         if (e.hp != null) player.hp = e.hp; if (e.mhp != null) player.mhp = e.mhp; if (e.lvl != null) player.level = e.lvl;
         if (e.anim === 'dead' || (e.hp != null && e.hp <= 0)) setAlive(player, false); else if (e.hp > 0) setAlive(player, true);
+        // motion: slows, roots and stuns reach the local feet; the sim grants and takes the mount
+        if (e.fx) controller?.setStatuses(e.fx);
+        if (e.mv !== undefined) controller?.setMounted(e.mv === 'ride');
         continue;
       }
       if (e.k === 'o') continue; // world objects (nodes, camps, foundries) belong to three/openworld.js
@@ -343,6 +349,7 @@ function createActors(ctx) {
       if (e.hp != null) a.hp = e.hp;
       if (e.mhp != null) a.mhp = e.mhp;
       if (e.anim) applyAnimString(a, e.anim);
+      if (e.mv !== undefined) travel.setMode(a, e.mv, e.mt); // motion
       if (e.hp != null && e.hp <= 0) setAlive(a, false);
     }
     for (const id of snap.gone ?? []) despawn(id);
@@ -359,7 +366,7 @@ function createActors(ctx) {
     if (prev === 'dead' && anim !== 'dead') setAlive(a, true);
     switch (anim) {
       case 'dead': setAlive(a, false); break;
-      case 'jump': case 'fall': case 'dodge': case 'swim': case 'emote': an.setState(anim); break;
+      case 'jump': case 'fall': case 'dodge': case 'swim': case 'emote': case 'glide': case 'ride': an.setState(anim); break; // motion: glide, ride
       case 'attack': triggerAttack(a); break;
       case 'cast': if (a.kind === 'mob') a.playAnim('attack', { target: lookActor(a) }); else if (a.cls === 'sorcerer') { a.playAnim('cast_channel'); a.castAnim = 'release'; } else triggerAttack(a); break;
       case 'hit': a.playAnim('hit'); break;
@@ -397,7 +404,8 @@ function createActors(ctx) {
         api.get(e.id)?.interruptCast(e.slot);
         break;
       case 'teleport': {
-        if (e.id === selfId || (player && e.id === player.id)) { if (controller) { controller.teleport(e.x, e.y, e.z, e.ry); orbit.pivotInit = false; ctx.world?.focus?.(e.x, e.z); } }
+        if ((e.id === selfId || (player && e.id === player.id)) && e.reason === 'ability' && controller) controller.abilityMove(e); // motion: a blink, dash or leap travels, it does not snap
+        else if (e.id === selfId || (player && e.id === player.id)) { if (controller) { controller.teleport(e.x, e.y, e.z, e.ry); orbit.pivotInit = false; ctx.world?.focus?.(e.x, e.z); } }
         else { const a = entities.get(e.id); if (a) { a.buf.length = 0; a.root.position.set(e.x, e.y, e.z); a.prevX = e.x; a.prevZ = e.z; if (e.ry != null) a.root.rotation.y = a.targetRy = e.ry; } }
         break;
       }
@@ -415,6 +423,7 @@ function createActors(ctx) {
       case 'hit': {
         const a = api.get(e.dst); if (!a) break;
         noteLook(a, e.src); noteLook(api.get(e.src), e.dst);
+        if (a === player && e.kb && controller) controller.knock(e.kb.x, e.kb.z, e.kb.up); // motion: knock-back and launch throw the local body
         // Presentation-only knockback lean / squash, scaled by the share of max HP the blow took.
         if (a.alive && (e.amount ?? 0) > 0 && !e.dot) {
           a.playAnim('hit');
@@ -550,6 +559,9 @@ function createActors(ctx) {
     const now = actionTime(), clock = performance.now(), wall = (clock - lastUpdate) / 1000; lastUpdate = clock;
     const rt = now - INTERP_DELAY, animationNow = actionTime();
     if (controller) controller.update(dt);
+    // motion: the local wing opens with the controller, not a snapshot later; blinks hide the body in transit
+    if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
+    travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
     const cam = orbit.cam.position;
     // visibility cap + shadow casters (every 0.5 s)

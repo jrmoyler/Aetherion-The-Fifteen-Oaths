@@ -336,3 +336,99 @@ Shell: the loading screen says so after 20 s without progress and offers "Reload
 - **Difficulty feel.** The multipliers are applied and tested for arithmetic; nobody played on Story or Veteran.
 - **Palette, text size, toast time, toggle sprint, flash, frame overlay, loading stall notice, context-restore toast.** Written and reachable in Settings; none exercised one by one in a browser.
 - **Mastery on a pad** opens with the focus on the close button, so the first press of A closes it; down moves to the perks. Small, in `ui/gamepad.js`'s default-focus rule (motion's file).
+
+## motion (what was built)
+
+Glide flight, real dodge i-frames, abilities that carry their caster, statuses and knock-back on the local body, one ground mount, and server limits on all of it. The numbers and the pure step functions are in `shared/sim/motion.js`; the controller (`game/src/actors/controller.js`) and the simulation both read that file. The glider and mount bodies are in `game/src/three/mount/index.js`, loaded with the actors after the title.
+
+### Controls
+
+| | Keyboard | Gamepad | Touch |
+|---|---|---|---|
+| Open the glider | Space again while in the air (or keep Space held past the top of a jump) | A again in the air | Jump again in the air |
+| Dive / flare / bank | W / S / A D | left stick forward / back / sideways | joystick the same |
+| Fold the glider | Space, or C (dodge) | A or B | Jump or Dodge |
+| Dodge (i-frames) | C or left Alt | B | Dodge |
+| Call / dismiss the mount | V | LT + LB | Mount button (reads "Dismount" while riding) |
+| Gallop | Shift while riding | L3 | push the joystick to its edge |
+
+`BINDINGS.mount` and `PAD_DEFAULTS.mount` are plain table entries; `mount` is in `PAD_REBINDABLE`. The settings key list names Glide and Mount.
+
+### No double jump, no separate air dash
+The second press in the air opens the wing, so it cannot also be a jump. The existing dodge already works in the air as a short dash (it folds the wing). A second jump would also have let every player clear the 1.6 m walls the towns use as soft borders.
+
+### Glide numbers (`GLIDE`, `LIFT`, `LANDING`)
+- Opens with at least 1.6 m of air under the feet and 12 loft. Folds by itself 0.85 m above ground, in deep water, when hit, when rooted or stunned, when loft runs out, and on hitting a wall hard.
+- Trim: 13 m/s at 6 m forward per 1 m down (sinks 2.1 m/s). Full dive reaches 27 m/s. Full flare trades speed for height until the stall at 6.5 m/s drops the nose. Gravity under the wing is 14 m/s² (free fall is 24).
+- Bank up to 0.78 rad; a turn steepens the path, so circling costs height.
+- Energy: the wing opens with no more speed than the fall from the top of the jump gave it, and every step keeps `height + speed²/2g` at or below that plus the lift met on the way. A dive pulled up never ends above the launch.
+- Lift: thermals over molten ground (up to 4.4 m/s, fading from 30 to 70 m above the ground) and ridge lift where the wind blows up a slope steeper than 1 in 4 (up to 3.2 m/s, fading from 25 to 45 m). Nowhere else.
+- Loft: 100. Opening costs 6, flight 4 a second (25 s of level flight), a full flare 5 more, rising air gives some back, the ground refills 45 a second. A thin bar above the hotbar shows it while it is not full.
+- Landing: under 13 m/s nothing; 13 to 26 m/s rolls out if the player is moving and holding a direction (no i-frames in the roll), else from 17 m/s staggers 0.45 s; 26 m/s and over staggers 0.75 s. No fall damage.
+- Camera: field of view opens by up to 9 degrees and the camera pulls back by up to 30 % with speed past cruise (and less at a gallop). Both are off with reduced motion and are added to the player's own FOV setting.
+
+### Mount numbers (`MOUNT`)
+One mount, id `stag`: the stag creature GLB sized so its back is at saddle height, with a code-built saddle, blanket and reins in the Oath's colours. The rider plays `sit` and leans with pace and turn.
+- Trot 9.2 m/s, gallop 14.5 m/s (a ninja sprint is 9.3), 7.5 m/s² up, 13 m/s² down, turn rate 4.2 rad/s standing down to 1.65 rad/s at a gallop (about a 9 m circle), jump 8.4 m/s. No strafing, no dodge.
+- Called only on the ground, out of combat, not in deep water, not under a roof or within 1.5 m of a wall (the client checks walls; the sim checks the rest), one second between calls.
+- Dismounts on any cast, on one blow of 8 % of max HP or more, on stun or root, in deep water, on death.
+- Unlocked once the campaign is at step 3 or later, and for any save that has no campaign step (old saves, worlds without the campaign). A locked player is told why.
+
+### Server rules (`shared/sim/motion.js`, called from `onMove`)
+Each player has `p.mo`: mode, a height ceiling, dodge and mount timers.
+- Mode: `mv:'glide'` on a move message is honoured only when the body is already in the air. `ride` is never claimed; it follows `p.mount`, which only `{t:'mount'}` sets.
+- Horizontal speed cap by mode, before the existing 1.2 tolerance: on foot `moveSpeed * 1.8` as before, gliding 32.6 m/s, riding 16 m/s.
+- Vertical: a body in the air may rise at most 9.5 m/s (12.5 gliding). The ceiling is 2.8 m above the last ground it stood on. It rises only by walking up something no steeper than 1.25 in 1, by a 0.6 m step earned by walking, or by standing level for 200 ms, and only within 60 m of the terrain. While gliding it sinks 0.8 m/s and rises by the most lift that spot could ever give. This replaces the flat "120 m above ground" test, which let a client hover anywhere and corrected players stepping off high cliffs.
+- A glide in still air longer than the loft allows (25 s plus 15 %) is corrected with reason `loft`.
+- Corrections use the existing `correct()`; reasons added: `climb`, `height`, `loft`.
+- Lava: a body between 0.25 and 3 m over molten ground is clear for 1.6 s (a jump), then burns. Above 3 m it is clear.
+- Old clients that send no `mv` behave as before; the walk, sprint, jump and fall test passes with zero corrections, and the full campaign and saga play-throughs pass with zero violations.
+
+What the server cannot do: it has no colliders, so it cannot tell a floor from thin air. A modified client can still stand, or walk upward at walking pace, on nothing up to 60 m above the terrain, exactly as a real player can on a tower. It cannot rise faster than a stair, cannot exceed the speed cap for its mode, and is not safe from lava below 3 m.
+
+### Dodge
+`{t:'dodge'}` (sent by the controller with every dodge). The sim accepts one per 640 ms (the 750 ms cooldown less latency slack), not while stunned, rooted or mounted. For 400 ms from receipt `dealDamage` returns 0 for any blow that has a source and is not damage over time; lava and other sourceless hazards still land. The first blow avoided within 200 ms of the dodge sets the mob's `counterOpening` and emits the existing `opening` event, so the HUD's "Counter now" fires. Every avoided blow emits `{type:'dodged', src, dst, perfect}`.
+
+### Abilities that move the caster (`CASTER_MOVES`)
+`collective/blink` 10 m blink, `atlas/parallax` 12 m portal, `matrix-new/voidstep` 11 m portal, `codex/shearstep` 8 m dash, `foundry/spindle-rush` 9 m dash, `matrix-atelier/leap-second` 11 m leap, `matrix-atelier/vaulting-spar` 8 m leap (stops 2 m short), `linear-ext/portal` and `linear-ext/firePortal` 14 m (stop 3 m short of the gate).
+The ability resolves where the caster stood, then the caster moves. The client sends `to:{x,z}` in the cast: its own end point after `collision.segmentHit` and tree trunks. The sim uses it only within the table distance plus 0.75 m, cuts anything longer to the distance, then walks the line over the terrain and stops at a rise too steep to run and at the world edge. It emits `teleport` with `reason:'ability'`, `kind`, `ms`, `fx`, `fz`, `ability`. The controller travels there over `ms` (dashes and leaps move, blinks and portals hide the body for the middle of it) and sends no move messages on the way. Rooted or stunned casters stay put.
+
+### Statuses and knock-back on the local player
+The local player's snapshot entry carries `fx` (status ids). Slow kinds multiply speed by 0.65 each (magnitudes are not sent), haste by 1.15, root and stun hold the body and block jump and dodge; stun also stops turning.
+
+**creature-sim:** put `kb:{x,z,up}` (metres per second, world axes) on a `hit` event whose `dst` is a player and the local controller throws the body: horizontal speed capped at 14, `up` capped at 8, input ignored for 0.35 s, wing folded. Nothing sends `kb` yet. Also for you: `dealDamage` now returns 0 against a dodging player and emits `dodged`; a rider is thrown by a blow of 8 % max HP; low hovering over lava burns after 1.6 s.
+
+### Airborne hazards
+- Tree trunks carry a fourth number, the height of the crown (`flora/forest.js`), and `trunk-grid` skips a trunk when the body's feet are above it. Callers that pass no height get the old behaviour.
+- `collision.groundAt(x, z, yHint, stepUp, landable)`: with `landable` (only the controller passes it) the top of a non-walkable solid counts as ground once the feet are at or above it, so a body coming down on a roof stands there. Nobody can step up onto one.
+- The 120 m cap is gone (see server rules).
+
+### Public state and protocol
+`ANIMS` gains `glide`, `ride`. Player entries carry `mv` (`'glide'`, `'ride'` or `''`) and `mt` (mount id or null), delta-encoded like `pvp`. Messages: `{t:'dodge'}`, `{t:'mount', on}`, `move.mv`, `cast.to`, all in `server/lib/validate.js` under `// motion`. Event `{type:'mount', id, on, mt, reason}`.
+
+### Hooks for other streams
+- `controller.gliding`, `.mounted`, `.loft`, `.status`, `.knock(x,z,up)`, `.setStatuses(ids)`, `.castMoveTo(ab, aim, dir)`, `.abilityMove(event)`.
+- Bus events: `player:glide {on, reason}`, `player:mount {on}`, `player:mount-refused {why}`, `player:ability-move {kind, from, to, dur}`, and `player:land` now has `kind` (`soft`, `roll`, `hard`, `crash`). None of these has a sound or particle yet.
+- `actor.rush` (0..1) is the speed the camera reads; `actor.glideView` is the local flight state.
+
+### How to see it
+`?offline=1&oath=oath-06&cls=ninja&name=X&q=low&cinematic=0`, walk off any drop of 3 m or more, press Space twice. T calls the mount (not during the opening chapter). `node game/test/motion-capture.mjs <dir>` after a build takes the stills in `docs/upgrades/evidence/connect-and-play/motion/`.
+
+### What was seen (stills in `docs/upgrades/evidence/connect-and-play/motion/`)
+Headless Chromium, software rendering, low quality, offline hero `oath-06` ninja spawned on a real cliff top found by scanning the terrain.
+- `01-cliff-edge`: standing on the cliff, loft 100.
+- `02-wing-open`: after running off and pressing jump twice: wing out, 15 m of air under the feet, loft bar showing.
+- `03-bank-and-dive`: stick right and forward: wing and body banked.
+- `04-gliding-on`: still flying about 110 m from the launch, 19 m lower, loft 54. The sim accepted the whole flight (the body was not pulled back).
+- `05-mounted-behind`, `06-mounted-side`: the stag with saddle and rider. The mount was switched on from the capture script, because a new offline hero is in the opening chapter where the sim refuses it; the grant path is covered by tests. The side view was taken before the saddle was lowered a further 0.1 m.
+Seen and not fixed: the stag model renders almost black in this view; the rider's `sit` clip is cross-legged, not astride; the wing is a plain cloth panel with no pattern.
+
+### Not verified
+- Feel. The only browser run was headless software rendering at about one frame a second. Speeds, turn rates, the snap of the wing and the camera pull were set by calculation and tests, not by playing.
+- Touch and gamepad were not operated by hand. The touch layout test passes with the new button in both orientations; the pad binding is a table entry.
+- Online play against the real server process: the rules were tested through the shared sim and the server's validator, not over a socket with latency.
+- Remote players' wings and mounts are drawn from `mv`/`mt` and from how the body moves between snapshots; no second client was watched.
+- No updraft cue is drawn. Rising air shows only as the loft bar refilling and the wing climbing.
+- No sound or particles for the wing, the mount, the landing kinds or the dodge.
+- A remote player's blink is still a snap; only the caster sees the travel.
+- Moving platforms or lifts, if any are added later, would be corrected by the climb limit.

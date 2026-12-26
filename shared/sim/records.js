@@ -11,7 +11,7 @@
 //
 // Other streams can report feats this file cannot see with note(S, p, 'dodge' | 'glide' | 'ride' | 'class', key).
 import { REACTIONS } from './data.js';
-import { FAMILY_LABEL } from '../arsenal.js';
+import { FAMILY_LABEL, arsenalEntry } from '../arsenal.js';
 import { OATHS } from '../oaths.js';
 
 export const id = 'records';
@@ -94,7 +94,7 @@ export function restore(saved) {
 export function init(S) {
   S.records = { titles: new Map(), felled: new Map() };
   // Every blow passes through S.ev before the simulation asks whether it killed. Watching here needs no change
-  // to the combat code other streams own: difficulty rescales the blow, and the record keeps who was hit.
+  // to the combat code other streams own: the record keeps who was hit. Difficulty itself is applied in dealDamage.
   const ev = S.ev;
   S.ev = function (e, x, z, global) { try { observe(S, e); } catch { /* a record never stops the realm */ } return ev.call(this, e, x, z, global); };
 }
@@ -135,8 +135,10 @@ export function tick(S) {
       if (shrines >= 5) grant(S, p, 'five-shrines');
       if (shrines >= OATHS.length) grant(S, p, 'all-shrines');
     }
-    const family = familyOf(p.equipment?.weapon);
-    if (family && !r.prog.classes.includes(family)) note(S, p, 'class', family);
+    for (const item of [p.equipment?.weapon, p.equipment?.offhand]) { // shields are carried in the off hand
+      const family = familyOf(item);
+      if (family && !r.prog.classes.includes(family)) note(S, p, 'class', family);
+    }
   }
   if (S.tickN % 600 === 0) for (const [mob, at] of S.records.felled) if (S.t - at > 30000) S.records.felled.delete(mob);
 }
@@ -161,6 +163,8 @@ export function familyOf(item) {
   if (!item) return null;
   if (typeof item.wclass === 'string') return item.wclass;
   if (typeof item.family === 'string') return item.family;
+  const entry = arsenalEntry(item.arsenal); // an elemental piece counts as the family it is built as
+  if (entry?.family) return entry.family;
   const m = /^arsenal:([a-z_]+)\//.exec(String(item.arsenal ?? ''));
   return m ? m[1] : null;
 }
@@ -204,15 +208,13 @@ function observe(S, e) {
     return;
   }
   // The motion stream's dodge, however it names a blow slipped inside the window.
-  if ((e.type === 'dodge' && e.perfect) || e.type === 'evade') { const p = S.players.get(e.id ?? e.dst ?? e.src); if (p) note(S, p, 'dodge'); }
+  if (e.type === 'dodged' && e.perfect) { const p = S.players.get(e.dst); if (p) note(S, p, 'dodge'); }
 }
 
 function onHit(S, e) {
   const dst = S.ents.get(e.dst); if (!dst) return;
   const src = e.src != null ? S.ents.get(e.src) : null;
   const credit = src?.own ? S.ents.get(src.own) ?? src : src;
-  const mul = S.difficultyInline ? 1 : difficultyMul(credit, dst);
-  if (mul !== 1 && e.amount > 0) { const next = Math.max(1, Math.round(e.amount * mul)); dst.hp -= next - e.amount; e.amount = next; }
   if (dst.k === 'p' && dst.recordsLive && e.amount > 0) dst.recordsLive.hurtAt = S.t;
   if (credit?.k !== 'p' || !credit.recordsLive || dst.k !== 'm') return;
   if (e.rx) note(S, credit, 'reaction', e.rx);

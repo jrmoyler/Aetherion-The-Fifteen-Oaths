@@ -77,7 +77,7 @@ export function createSettings(ui) {
   // Every action in the binding table, so nothing that has a key is missing from the list. ui/connect replaces
   // this with the same list made rebindable.
   const NAMES = { forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V', slot5: 'Ultimate',
-    potion: 'Restorative Draught', ether: 'Focus Ether', target: 'Cycle target', inventory: 'Character & bag', quest: 'Journal', guide: 'Face the objective', wilds: 'Craft', walkToggle: 'Walk / run', mastery: 'Oath Mastery', menu: 'Menu / release cursor' };
+    potion: 'Restorative Draught', ether: 'Focus Ether', target: 'Cycle target', inventory: 'Character & bag', quest: 'Journal', guide: 'Face the objective', wilds: 'Craft', walkToggle: 'Walk / run', jump: 'Jump (again in the air: glide)', mount: 'Mount', swap: 'Swap weapon', mastery: 'Oath Mastery', menu: 'Menu / release cursor' };
   const keyList = h('div', { class: 'ae-keys' });
   const drawKeys = () => keyList.replaceChildren(...Object.entries(ctx.input?.BINDINGS ?? {}).map(([a, codes]) =>
     h('div', null, h('span', null, NAMES[a] ?? a.replace(/^./, (c) => c.toUpperCase())), h('kbd', null, codes.map((c) => c.replace(/^(Key|Digit)/, '')).join(' / ') || 'unbound'))));

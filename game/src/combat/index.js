@@ -246,7 +246,7 @@ export async function init(ctx) {
       try { handle = ctx.vfx?.castEffect?.(ab, visual); }
       catch (error) { console.warn('[combat] cast presentation', ab.id, error); }
       // network
-      try { ctx.net?.send?.({ t: 'cast', slot, target: tgt?.id ?? null, aim: { x: +aim.x.toFixed(2), y: +aim.y.toFixed(2), z: +aim.z.toFixed(2) }, dir: { x: +dir.x.toFixed(3), z: +dir.z.toFixed(3) } }); } catch (err) { console.warn('[combat] send', err); }
+      try { ctx.net?.send?.({ t: 'cast', slot, target: tgt?.id ?? null, aim: { x: +aim.x.toFixed(2), y: +aim.y.toFixed(2), z: +aim.z.toFixed(2) }, dir: { x: +dir.x.toFixed(3), z: +dir.z.toFixed(3) }, to: ctx.actors?.player?.controller?.castMoveTo?.(ab, aim, dir) /* motion: where walls let a blink or dash end */ }); } catch (err) { console.warn('[combat] send', err); }
       localCasts.set(slot, { t: now, handle, ability: ab.id });
       recentFxBySrc.set(selfId(), now);
       // cooldowns / cast bar

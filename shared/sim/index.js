@@ -30,6 +30,7 @@ import { originView } from './origins.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
 import { openingMob, tickEncounters } from './encounters.js';
+import { modeSpeed, claimMode, checkMove, noteMove, motionAnim, motionTag, motionMessage, clearOfLava, dismount, castTo } from './motion.js'; // motion
 import { initEvents, tickEvents, startEvent, activeEvents } from './events.js';
 import {
   initSocial, initPlayerSocial, handleSocial, socialChat, tickSocial, resyncSocial, onDisconnect, removeSocial, updatePvpZone,
@@ -429,6 +430,7 @@ class Sim {
       case 'drop': { const i = p.inventory.findIndex((it) => it.id === msg.item); if (i >= 0) { p.inventory.splice(i, 1); p.youDirty = true; p.saveDirty = true; } return; }
       case 'party': case 'duel': case 'trade': case 'pvp': return handleSocial(this, p, msg);
       case 'mastery': return this.onMastery(p, msg);
+      case 'dodge': case 'mount': return motionMessage(this, p, msg); // motion
       case 'hello': return;
       case 'ping': this.send(p, { t: 'pong', c: isNum(msg.c) ? msg.c : 0, s: this.serverTime() }); return;
       default: {
@@ -451,13 +453,14 @@ class Sim {
   maxSpeed(p) {
     const mm = moveMul(p);
     const lenient = 1 - (1 - Math.min(mm, 1.5)) * 0.6; // slows/roots are client-applied; be lenient for latency
-    return CLASSES[p.cls].moveSpeed * 1.8 * Math.max(0.2, lenient) * 1.2 + 0.5;
+    return modeSpeed(p) * Math.max(0.2, lenient) * 1.2 + 0.5; // motion: the cap follows the mode (ground, glide, ride)
   }
 
   onMove(p, m) {
     if (!p.alive) return;
     if (!isNum(m.x) || !isNum(m.y) || !isNum(m.z)) return;
     if (isNum(m.seq)) { if (m.seq <= p.lastSeq && p.lastSeq - m.seq < 1e6) return; p.lastSeq = m.seq; }
+    claimMode(this, p, m); // motion: a wing opens only in the air; a mount is granted, not claimed
     const ms = this.maxSpeed(p);
     const elapsed = (this.t - p.budgetT) / 1000;
     p.budgetT = this.t;
@@ -476,10 +479,13 @@ class Sim {
     let y = m.y;
     if (surface - h > SWIM_DEPTH && y < surface - 1.8) y = surface - 1.8 * FLOAT_RATIO;
     else if (y < h - 2.5) y = h;
-    if (y > Math.max(h, surface) + 120) { this.correct(p, 'height'); return; }
-    p.x = x; p.y = y; p.z = z;
+    // motion: the old flat 120 m limit let a client hover anywhere below it and misfired off high
+    // cliffs. The ceiling now follows the ground the player launched from (shared/sim/motion.js).
+    const refused = checkMove(this, p, x, y, z, d, elapsed);
+    if (refused) { p.budget += d; if (this.t > p.corrGrace) this.correct(p, refused); return; }
+    p.x = x; p.y = y; p.z = z; noteMove(p);
     if (isNum(m.ry)) p.ry = m.ry;
-    p.anim = ANIMS.includes(m.anim) ? m.anim : 'idle';
+    p.anim = motionAnim(p, ANIMS.includes(m.anim) ? m.anim : 'idle');
     this.grid.move(p); this.pgrid.move(p);
     if (p.casting && p.casting.interruptible && Math.hypot(p.x - p.casting.x0, p.z - p.casting.z0) > 1.5) this.interrupt(p, 'moved');
   }
@@ -494,7 +500,7 @@ class Sim {
   // time, never by move packet count or a client-reported animation.
   tickLava(p, dtMs) {
     this.sampleFloor(p, p.x, p.z);
-    if (p.invuln || p.lava < MOLTEN_THRESHOLD || p.y > p.h + .25 || p.h < waterLevelAt(p.x, p.z)) {
+    if (p.invuln || p.lava < MOLTEN_THRESHOLD || clearOfLava(this, p) /* motion: hovering low is not clear */ || p.h < waterLevelAt(p.x, p.z)) {
       p.lavaMs = 0;
       return;
     }
@@ -580,6 +586,7 @@ class Sim {
     if (!p.alive) return this.fail(p, slot, 'dead');
     if (isStunned(p)) return this.fail(p, slot, 'stunned');
     if (p.casting) return this.fail(p, slot, 'casting');
+    if (p.mount) dismount(this, p, 'cast'); // motion: no fighting from the saddle
     if (p.cds[slot] > this.t + 120) return this.fail(p, slot, 'cooldown');
     if (slot > 0 && p.gcd > this.t + 80) return this.fail(p, slot, 'gcd');
     if (p.mp < (ab.mana ?? 0)) return this.fail(p, slot, 'mana');
@@ -596,6 +603,7 @@ class Sim {
     let aim = null, dir = null;
     if (msg.aim && isNum(msg.aim.x) && isNum(msg.aim.z)) aim = { x: msg.aim.x, y: isNum(msg.aim.y) ? msg.aim.y : p.y, z: msg.aim.z };
     if (msg.dir && isNum(msg.dir.x) && isNum(msg.dir.z)) { const l = Math.hypot(msg.dir.x, msg.dir.z); if (l > 1e-3) dir = { x: msg.dir.x / l, z: msg.dir.z / l }; }
+    p.moveTo = castTo(msg); // motion: the client's wall-checked end point for a blink, dash or leap
     const haste = 1 - (p.stats.haste ?? 0) - (hasStatus(p, 'haste')?.mag ?? 0) * 0.5;
     p.cds[slot] = this.t + (ab.cooldown ?? 1) * 1000 * Math.max(0.5, haste - (p.stats.cdr ?? 0));
     if (slot > 0) p.gcd = this.t + 400;
@@ -836,11 +844,11 @@ class Sim {
     this.place(p, s.spawn.x + (this.rng() - 0.5) * 6, s.spawn.z + (this.rng() - 0.5) * 4, 'travel');
   }
 
-  place(p, x, z, reason) {
+  place(p, x, z, reason, extra) {
     p.x = x; p.z = z; p.y = this.groundY(x, z); p.hx = NaN;
     p.budget = this.maxSpeed(p) * 1.2; p.budgetT = this.t; p.corrGrace = this.t + 600;
     this.grid.move(p); this.pgrid.move(p);
-    this.ev({ type: 'teleport', id: p.id, x: q2(p.x), y: q2(p.y), z: q2(p.z), ry: q2(p.ry), reason }, p.x, p.z);
+    this.ev({ type: 'teleport', id: p.id, x: q2(p.x), y: q2(p.y), z: q2(p.z), ry: q2(p.ry), reason, ...extra }, p.x, p.z);
     if (p.k === 'p') updatePvpZone(this, p);
     if (p.pets) for (const pet of p.pets) if (this.ents.has(pet.id)) { pet.x = x + 1.5; pet.z = z; pet.y = p.y; this.grid.move(pet); }
     p.youDirty = true;
@@ -1027,7 +1035,7 @@ class Sim {
     const x = q2(e.x), y = q2(e.y), z = q2(e.z), ry = q2(e.ry), hp = Math.ceil(e.hp), tgt = e.tgt ?? null;
     if (st.ver === 0) {
       st.x = x; st.y = y; st.z = z; st.ry = ry; st.anim = e.anim; st.hp = hp; st.mhp = e.mhp; st.lvl = e.lvl; st.tgt = tgt; st.fx = e.fxVer; st.ver = 1;
-      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.gear = e.gearSig; }
+      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; }
       return st;
     }
     let d = null;
@@ -1045,6 +1053,7 @@ class Sim {
       if (st.pvp !== e.pvpEff) { (d ??= { id: e.id }).pvp = e.pvpEff; st.pvp = e.pvpEff; }
       if (st.party !== e.party) { (d ??= { id: e.id }).party = e.party; st.party = e.party; }
       if (st.duel !== e.duel) { (d ??= { id: e.id }).duel = e.duel; st.duel = e.duel; }
+      const mv = motionTag(e); if (st.mv !== mv) { (d ??= { id: e.id }).mv = mv; d.mt = e.mount ?? null; st.mv = mv; } // motion
       if (st.gear !== e.gearSig) { (d ??= { id: e.id }).gear = e.gear; st.gear = e.gearSig; } // arsenal-sim: gear others can see
     }
     if (d) { st.ver++; st.diff = d; }
@@ -1061,7 +1070,7 @@ class Sim {
     if (e.own) f.own = e.own;
     if (e.pub) Object.assign(f, e.pub);
     if (e.def?.scale || e.worldBoss) f.scale = (e.def?.scale ?? 1) * (e.worldBoss ? 1.6 : 1);
-    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (e.gear) f.gear = e.gear; }
+    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
     st.full = f; st.fullVer = st.ver;
     return f;
   }
@@ -1069,7 +1078,7 @@ class Sim {
   dynState(e, st) {
     if (st.dynVer === st.ver) return st.dyn;
     st.dyn = { id: e.id, x: st.x, y: st.y, z: st.z, ry: st.ry, anim: st.anim, hp: st.hp, mhp: st.mhp, lvl: st.lvl, tgt: st.tgt, fx: e.st.map((s) => s.id) };
-    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; if (e.gear) st.dyn.gear = e.gear; }
+    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
     st.dynVer = st.ver;
     return st.dyn;
   }

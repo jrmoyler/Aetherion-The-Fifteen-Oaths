@@ -57,12 +57,12 @@ const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? 
 
 test('rebinding: a used key is refused until the player agrees, the loser is reported, and one key never drives two actions', () => {
   const t = table(), kb = K.createKeybinds(t, store());
-  assert.deepEqual(kb.assign('potion', 0, 'KeyV'), { ok: true, with: [] });
+  assert.deepEqual(kb.assign('potion', 0, 'KeyU'), { ok: true, with: [] });
   const clash = kb.assign('potion', 1, 'KeyM');
   assert.deepEqual([clash.ok, clash.reason, clash.with], [false, 'conflict', ['map']]);
   assert.deepEqual(t.map, ['KeyM'], 'nothing changed on a refusal');
   assert.deepEqual(kb.assign('potion', 1, 'KeyM', { replace: true }), { ok: true, with: ['map'] });
-  assert.deepEqual(t.potion, ['KeyV', 'KeyM']); assert.deepEqual(K.unbound(t), ['map']);
+  assert.deepEqual(t.potion, ['KeyU', 'KeyM']); assert.deepEqual(K.unbound(t), ['map']);
   const all = Object.values(t).flat(); assert.equal(new Set(all).size, all.length);
   assert.equal(kb.assign('jump', 0, 'Escape').reason, 'reserved');
   assert.equal(kb.assign('jump', 0, 'F5').reason, 'reserved');
@@ -73,11 +73,11 @@ test('rebinding: a used key is refused until the player agrees, the loser is rep
 test('rebinding: only differences are stored, they survive a reload, reset restores defaults, and the live arrays are kept', () => {
   const s = store(), a = table(), forward = a.forward, kb = K.createKeybinds(a, s);
   assert.equal(s.getItem(K.KEY_STORE), null);
-  kb.assign('dodge', 0, 'KeyV'); kb.clear('forward', 1);
-  assert.deepEqual(JSON.parse(s.getItem(K.KEY_STORE)), { forward: ['KeyW'], dodge: ['KeyV', 'AltLeft'] });
+  kb.assign('dodge', 0, 'KeyU'); kb.clear('forward', 1);
+  assert.deepEqual(JSON.parse(s.getItem(K.KEY_STORE)), { forward: ['KeyW'], dodge: ['KeyU', 'AltLeft'] });
   assert.equal(a.forward, forward, 'the input module holds these arrays');
   const b = table(), again = K.createKeybinds(b, s);
-  assert.deepEqual(b.dodge, ['KeyV', 'AltLeft']); assert.deepEqual(b.forward, ['KeyW']); assert.equal(again.keys('dodge'), 'V / Alt');
+  assert.deepEqual(b.dodge, ['KeyU', 'AltLeft']); assert.deepEqual(b.forward, ['KeyW']); assert.equal(again.keys('dodge'), 'U / Alt');
   again.reset();
   assert.deepEqual(b, table()); assert.equal(s.getItem(K.KEY_STORE), null); assert.equal(again.customised, false);
 });
@@ -85,7 +85,7 @@ test('rebinding: only differences are stored, they survive a reload, reset resto
 test('rebinding: stored junk and a new default that collides with an old choice are survivable', () => {
   const d = table();
   assert.deepEqual(K.readOverrides('not json', d), {});
-  assert.deepEqual(K.readOverrides(JSON.stringify({ gone: ['KeyZ'], jump: 'Space', menu: ['KeyP'], dodge: ['KeyV', 7, 'Escape', 'KeyV'] }), d), { dodge: ['KeyV'] });
+  assert.deepEqual(K.readOverrides(JSON.stringify({ gone: ['KeyZ'], jump: 'Space', menu: ['KeyP'], dodge: ['KeyU', 7, 'Escape', 'KeyU'] }), d), { dodge: ['KeyU'] });
   const o = K.readOverrides(JSON.stringify({ jump: ['KeyK'] }), d);
   assert.deepEqual(o, { jump: ['KeyK'], mastery: [] }, 'the player keeps K; Mastery is left unbound and listed');
 });

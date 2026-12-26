@@ -24,10 +24,12 @@ const V = {
     && { t: 'hello', name: m.name ?? '', oath: m.oath ?? '', cls: m.cls ?? '', token: m.token ?? undefined, world: m.world ?? undefined, host: m.host ?? undefined },
   peek: (m) => optStr(m.world, 24) && optStr(m.token, 80) && { t: 'peek', world: m.world ?? undefined, token: m.token ?? undefined },
   move: (m) => num(m.x, 1e5) && num(m.y, 1e5) && num(m.z, 1e5) && (m.ry === undefined || num(m.ry, 1e3)) && optStr(m.anim, 16) && (m.seq === undefined || num(m.seq, 2 ** 53))
-    && { t: 'move', x: m.x, y: m.y, z: m.z, ry: m.ry, anim: m.anim, seq: m.seq },
+    && (m.mv === undefined || m.mv === 'glide') // motion
+    && { t: 'move', x: m.x, y: m.y, z: m.z, ry: m.ry, anim: m.anim, seq: m.seq, mv: m.mv },
   cast: (m) => Number.isInteger(m.slot) && m.slot >= 0 && m.slot <= 5 && optStr(m.target, 48)
     && (m.aim === undefined || m.aim === null || vec3(m.aim)) && (m.dir === undefined || m.dir === null || vec2(m.dir))
-    && { t: 'cast', slot: m.slot, target: m.target ?? null, aim: m.aim ? { x: m.aim.x, y: m.aim.y, z: m.aim.z } : null, dir: m.dir ? { x: m.dir.x, z: m.dir.z } : null },
+    && (m.to === undefined || m.to === null || vec3(m.to)) // motion: wall-checked end point of a caster-moving ability
+    && { t: 'cast', slot: m.slot, target: m.target ?? null, aim: m.aim ? { x: m.aim.x, y: m.aim.y, z: m.aim.z } : null, dir: m.dir ? { x: m.dir.x, z: m.dir.z } : null, to: m.to ? { x: m.to.x, z: m.to.z } : undefined },
   loadout: (m) => m.ids !== undefined
     ? Array.isArray(m.ids) && m.ids.length === 5 && m.ids.every((id) => str(id, 100)) && { t: 'loadout', ids: [...m.ids] }
     : Number.isInteger(m.slot) && m.slot >= 1 && m.slot <= 5 && str(m.ability, 100) && { t: 'loadout', slot: m.slot, ability: m.ability },
@@ -61,6 +63,9 @@ const V = {
   use: (m) => str(m.item, 48) && { t: 'use', item: m.item },
   drop: (m) => str(m.item, 48) && { t: 'drop', item: m.item },
   unequip: (m) => str(m.slot, 12) && { t: 'unequip', slot: m.slot },
+  // motion
+  dodge: () => ({ t: 'dodge' }),
+  mount: (m) => typeof m.on === 'boolean' && { t: 'mount', on: m.on },
 };
 
 export function validate(m) {
