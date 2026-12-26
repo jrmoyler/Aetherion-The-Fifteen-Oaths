@@ -13,6 +13,7 @@ export function artCell(n) {
   return { sheet: Math.floor((n - 1) / 400), x: (i % 20) / 19 * 100, y: Math.floor(i / 20) / 19 * 100 };
 }
 
+const hays = new WeakMap();
 const norm = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9#]+/g, ' ').trim();
 
 /**
@@ -32,7 +33,7 @@ export function filterRows(rows, filter = {}, isOpen = () => true) {
     if (filter.tier != null && filter.tier !== '' && r.tier !== Number(filter.tier)) continue;
     if (filter.playable && !r.playable) continue;
     if (filter.open && !(r.playable && isOpen(r))) continue;
-    if (words.length) { const hay = (r._hay ??= norm(`${r.label} ${r.school === 'storm' ? 'lightning storm' : r.school} ${r.element} ${r.action} ${r.type}`)); if (!words.every((w) => hay.includes(w))) continue; }
+    if (words.length) { let hay = hays.get(r); if (!hay) hays.set(r, hay = norm(`${r.label} ${r.school === 'storm' ? 'lightning storm' : r.school} ${r.element} ${r.action} ${r.type}`)); if (!words.every((w) => hay.includes(w))) continue; }
     out.push(i);
   }
   return out;

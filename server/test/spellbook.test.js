@@ -12,10 +12,14 @@ function world({ oath = FIRE, cls = 'sorcerer', saved, lvl = 30, rifts = 5 } = {
   const sim = createSim({ seed: 11, now: () => START, campsPerRegion: 2, firstEventMs: 1e9, bots: 0 }), S = sim._S;
   sim.addPlayer('p', { name: 'Tester', oath, cls }, saved);
   const p = S.players.get('p'); p.lvl = lvl; p.riftClears = rifts;
-  return { sim, S, p, send: (m) => sim.handle('p', validate(m) ?? m), run: (s) => { for (let i = 0; i < s * 20; i++) sim.tick(50); } };
+  return { sim, S, p, send: (m) => sim.handle('p', validate(m) || m), run: (s) => { for (let i = 0; i < s * 20; i++) sim.tick(0.05); } };
 }
 const rows = eteruRows();
 const pick = (f) => rows.find((r) => r.playable && f(r));
+
+test('the loadout message carries an Eteru id through validation', () => {
+  assert.deepEqual(validate({ t: 'loadout', slot: 2, ability: 'eteru/4930', extra: 1 }), { t: 'loadout', slot: 2, ability: 'eteru/4930' });
+});
 
 test('the catalogue is whole and some of it is playable', () => {
   assert.equal(rows.length, 4930); assert.equal(ETERU_COUNT, 4930);
@@ -33,8 +37,7 @@ test('a cast of your own element is slotted through the real message, tuned to t
   assert.equal(a.id, row.uid); assert.equal(a.cooldown, kit.cooldown); assert.equal(a.mana, kit.mana); assert.equal(a.foreign, undefined);
   assert.ok(a.damage >= 40 * 0.85 - 1 && a.damage <= 40 * 1.15 + 1, 'damage stays within 15% of the slot budget');
   assert.equal(a.element, 'fire'); assert.ok(a.school);
-  const events = []; w.sim.onEvent?.((e) => events.push(e));
-  p.mp = p.mmp; w.send({ t: 'cast', slot: 2, aim: { x: p.x + 5, y: p.y, z: p.z } }); w.run(1);
+  w.send({ t: 'cast', slot: 2, aim: { x: p.x + 5, y: p.y, z: p.z } }); w.run(1);
   assert.ok(p.cds[2] > w.S.t, 'the cast went on cooldown');
   assert.ok(w.S.youState(p).loadout.includes(row.uid));
 });

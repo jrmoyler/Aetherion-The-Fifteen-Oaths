@@ -45,6 +45,7 @@ test('every castable has an effect route', () => {
   const aliases = Object.fromEntries([...(/const ALIASES = \{([^}]+)\}/.exec(adapter)?.[1] ?? '').matchAll(/'?([\w-]+)'?: '([\w-]+)'/g)].map((m) => [m[1], m[2]]));
   assert.equal(aliases.eteru, 'sandbox', 'Eteru casts route through the sandbox session');
   for (const list of Object.values(ABILITIES_BY_OATH)) for (const a of list) {
+    if (a.kind === 'mechanic' || a.kind === 'foundry') continue; // drawn by matrix-additions.js
     const pack = a.id.split('/')[0];
     assert.ok(packs.has(aliases[pack] ?? pack) || pack.startsWith('vfx-shots'), `${a.id}: no source pack`);
   }
