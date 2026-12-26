@@ -82,3 +82,32 @@ test('a single compile stall does not force relief but repeated dropped presents
   for (let i=0; i<85; i++) b.sample(i%8===0 ? 1000/30 : 1000/60);
   assert.equal(b.scale,.92);
 });
+
+test('a screen held at 50 or 30 Hz keeps its picture: relief that buys nothing is handed back', () => {
+  for (const beat of [20, 1000 / 30]) {
+    const b = createFrameBudget(); let least = 1;
+    for (let i = 0; i < 20000 / beat; i++) { b.sample(beat + (i % 3 - 1) * .4); least = Math.min(least, b.scale); }
+    assert.ok(least < .8, 'relief is tried first'); assert.equal(b.scale, 1, `${beat.toFixed(0)} ms`); assert.ok(Math.abs(b.goal - beat) < .1);
+    // Real trouble below the held beat still brings relief.
+    for (let i = 0; i < 200; i++) b.sample(beat * 2); assert.ok(b.scale < .8);
+  }
+});
+
+test('a held beat is questioned ever more rarely, and dropped as soon as frames come faster', () => {
+  const b = createFrameBudget(); let falls = 0, before = 1;
+  for (let i = 0; i < 20 * 60 * 50; i++) { b.sample(20); if (b.scale < 1 && before === 1) falls++; before = b.scale; }
+  assert.ok(falls <= 4, `${falls} trials in twenty minutes`);
+  for (let i = 0; i < 400; i++) b.sample(1000 / 60);
+  assert.ok(Math.abs(b.goal - 1000 / 60) < 1e-9);
+});
+
+test('a graphics card that misses 60 Hz by half answers relief and is not mistaken for a slow screen', () => {
+  // Double-buffered vsync: 21 ms of work at full size shows as 33 ms, and fits again below about .87.
+  const b = createFrameBudget();
+  for (let i = 0; i < 4000; i++) { const work = 4 + 17 * b.scale ** 2; b.sample(work < 1000 / 60 ? 1000 / 60 : 1000 / 30); }
+  assert.ok(b.scale >= .72 && b.scale < .95, String(b.scale)); assert.ok(Math.abs(b.goal - 1000 / 60) < 1e-9);
+});
+
+test('fast screens are never asked for more than sixty', () => {
+  for (const hz of [75, 90, 120, 144, 165]) { const b = createFrameBudget(); for (let i = 0; i < 4000; i++) b.sample(1000 / hz * (hz >= 120 && i % 7 === 0 ? 2 : 1)); assert.equal(b.scale, 1, `${hz} Hz`); }
+});

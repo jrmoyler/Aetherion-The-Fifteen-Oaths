@@ -1,7 +1,7 @@
 // Quality tier selection: GPU-aware auto detect must never pick a tier the device cannot hold.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyGpu, detectQuality, pickTier, TIERS } from '../src/core/quality.js';
+import { classifyGpu, createTierWatch, detectQuality, pickTier, TIERS } from '../src/core/quality.js';
 
 test('classifyGpu recognises common renderer strings', () => {
   assert.equal(classifyGpu('ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 Direct3D11 vs_5_0 ps_5_0, D3D11)'), 'discrete');
@@ -59,4 +59,21 @@ test('an old Ultra preference keeps the profile but bounds Apple touch GPU alloc
       else delete globalThis[key];
     }
   }
+});
+
+test('graphics inside a processor and the smallest cards are not handed the high tier', () => {
+  for (const name of ['ANGLE (AMD, AMD Radeon(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (AMD, AMD Radeon RX Vega 10 Graphics, D3D11)', 'ANGLE (AMD, AMD Radeon 780M Graphics, D3D11)', 'ANGLE (NVIDIA, NVIDIA GeForce MX150, D3D11)', 'ANGLE (NVIDIA, NVIDIA GeForce GT 1030, D3D11)', 'ANGLE (AMD, AMD Radeon R5 Graphics, D3D11)']) assert.equal(classifyGpu(name), 'integrated', name);
+  for (const name of ['ANGLE (AMD, Radeon RX Vega 56, D3D11)', 'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics, D3D11)', 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB, D3D11)', 'ANGLE (AMD, AMD Radeon RX 580 Series, D3D11)']) assert.equal(classifyGpu(name), 'discrete', name);
+});
+
+test('a device that cannot hold the tier the game guessed starts one lower next time, once', () => {
+  const store = new Map(), before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, configurable: true });
+  try {
+    const watch = createTierWatch({ name: 'high', auto: true }); let told = [];
+    for (let i = 0; i < 40; i++) told.push(watch(60, true)); for (let i = 0; i < 40; i++) told.push(watch(16, false));
+    assert.ok(told.every((t) => t === null) && !store.size, 'a rough minute is forgiven');
+    told = Array.from({ length: 80 }, () => watch(60, true)); assert.deepEqual(told.filter(Boolean), ['medium']); assert.equal(store.get('aetherion.quality.learned'), 'medium');
+    const chosen = createTierWatch({ name: 'ultra' }); for (let i = 0; i < 200; i++) assert.equal(chosen(90, true), null, 'the player chose this tier');
+  } finally { if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete globalThis.localStorage; }
 });
