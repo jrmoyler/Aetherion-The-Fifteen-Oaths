@@ -8,17 +8,16 @@
 // rasteriser show placement and silhouette; they are not what a GPU shows for bloom, timing or colour.
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { allWeaponIds, weaponEntry, ELEMENTS, FALLBACK_KINDS, loadContract } from '../src/three/forge/contract.js';
+import { allWeaponIds, weaponEntry, ELEMENTS, PROCEDURAL_KINDS } from '../src/three/forge/contract.js';
 
 const [outDir = '.', mode = 'forged', arg = '', extra = ''] = process.argv.slice(2);
-await loadContract();
 const HERO = process.env.HERO ?? 'oath-02-ninja', COLS = +(process.env.COLS ?? 5), TW = 240, TH = 300;
 const FRONT = { cam: [-1.75, 1.3, 3.1], look: [-.12, .98, 0], fov: 27 }, BACK = { cam: [1.2, 1.4, -3.2], look: [0, 1.0, 0], fov: 27 };
 const short = (id) => id.replace('arsenal:', '');
 const forged = allWeaponIds().filter((id) => !weaponEntry(id)?.build);
 const sheets = [];
 if (mode === 'forged') for (let i = 0; i < forged.length; i += 25) sheets.push({ name: `hands-forged-${1 + i / 25}`, items: forged.slice(i, i + 25).map((id) => ({ id, label: short(id), o: { ...FRONT, rarity: 1 } })) });
-else if (mode === 'forge') for (const kind of arg ? [arg] : FALLBACK_KINDS) sheets.push({ name: `elemental-${kind}`, items: ELEMENTS.map((e) => ({ id: `arsenal:elemental/${e}-${kind}`, label: `${e} ${kind}`, o: { ...FRONT, rarity: 3 } })) });
+else if (mode === 'forge') for (const kind of arg ? [arg] : Object.keys(PROCEDURAL_KINDS)) sheets.push({ name: `elemental-${kind}`, items: ELEMENTS.map((e) => ({ id: `arsenal:elemental/${e}-${kind}`, label: `${e} ${kind}`, o: { ...FRONT, rarity: 3 } })) });
 else if (mode === 'rarity') sheets.push({ name: 'rarity-ladder', items: ['swords/saber', 'heavy_impact/war-hammer', 'polearms/glaive', 'elemental/frost-blade', 'elemental/storm-spear', 'elemental/cosmic-staff'].flatMap((w) => [0, 1, 2, 3, 4].map((rarity) => ({ id: `arsenal:${w}`, label: `${w.split('/')[1]} · ${['common', 'uncommon', 'rare', 'epic', 'legendary'][rarity]}`, o: { ...FRONT, rarity, element: w.includes('hammer') ? 'fire' : w.includes('glaive') ? 'storm' : 'frost' } }))) });
 else if (mode === 'stow') sheets.push({ name: 'stowed-on-back', items: ['swords/saber', 'swords/greatsword', 'polearms/glaive', 'archery/longbow', 'shields/kite-shield', 'heavy_impact/war-hammer', 'casting_implements/staff', 'short_blades/twin-shortblade', 'firearms/rifle', 'elemental/fire-greatblade'].filter((w) => weaponEntry(`arsenal:${w}`)).map((w) => ({ id: `arsenal:${w}`, label: `${w} (stowed)`, o: { ...BACK, rarity: 2, stowed: true } })) });
 else sheets.push({ name: process.env.NAME ?? 'list', items: arg.split(',').map((w) => ({ id: `arsenal:${w}`, label: w, o: { ...FRONT, ...(extra ? JSON.parse(extra) : {}) } })) });

@@ -8,7 +8,7 @@ import { Group, Box3, Vector3, Quaternion, Euler, Matrix4, Object3D } from 'thre
 import { loadModel } from './models.js';
 import { arsenalWeaponMaterial } from './char-material-forge.js';
 import { canonWeapon, arsenalForGear } from '../../../shared/arsenal.js';
-import { weaponEntry, classOfFamily, rarityIndex, lookElement } from './forge/contract.js';
+import { weaponEntry, weaponClassOf, rarityIndex, lookElement } from './forge/contract.js';
 import { BASIS, holdPlan, loaderName, gripPoint } from './forge/holds.js';
 
 const base = () => `${import.meta.env?.BASE_URL ?? '/'}assets/arsenal/`;
@@ -146,7 +146,7 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
   catch (error) { console.warn('[arsenal] Weapon unavailable', id, error); return null; }
   if (!(sockets['socket.back'] ?? sockets['socket.hand.R'])?.parent) { made.release?.(); for (const m of made.materials) m.dispose(); return null; } // body was replaced meanwhile
   const { model } = made;
-  const plan = holdPlan(id, entry, classOfFamily(entry.family).hand);
+  const plan = holdPlan(id, entry, weaponClassOf(id).hand);
   const points = socketsOf(model), grip = gripPoint(plan, points);
   const right = sockets['socket.hand.R'], left = sockets['socket.hand.L'], back = sockets['socket.back'];
   const holders = [], ticks = made.tick ? [made.tick] : [], releases = made.release ? [made.release] : [];
@@ -186,7 +186,7 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
     const size = new Box3().setFromObject(model), centre = size.getCenter(new Vector3());
     holder.add(model); model.position.set(-centre.x, -size.min.y, -centre.z);
     const arm = sockets['upperarm.R'];
-    if (arm) mountUpright(holder, arm, actorRoot, new Euler(0, 0, 0), new Vector3(-.02, .05, -.03));
+    if (arm) mountUpright(holder, arm, actorRoot, new Euler(0, 0, 0), new Vector3(-.05, -.03, -.03));
     else mountUpright(holder, back, actorRoot, new Euler(0, 0, 0), new Vector3(-.2, .1, 0));
     holders.push(holder);
   } else if (mode === 'belt' && (sockets.hips ?? back)) {

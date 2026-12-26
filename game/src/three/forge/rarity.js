@@ -12,7 +12,7 @@ import { forgeFx } from './material.js';
 import { shellGeometry } from './fx.js';
 import { loaderName } from './holds.js';
 
-const ROUGH = [1.12, .85, .74, .64, .54], GLOW = [0, 0, .4, .65, .85];
+const ROUGH = [1.12, .85, .74, .64, .54], GLOW = [0, 0, .22, .34, .45];
 const AX = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
 
 function finishMaterial(material, mesh, tier, element) {
@@ -33,7 +33,7 @@ function finishMaterial(material, mesh, tier, element) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * ${ROUGH[tier].toFixed(2)}, .05, 1.);${tier === 0 ? '\ndiffuseColor.rgb *= .88;' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
-          float fgFr = pow(1. - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0., 1.), 2.5);
+          float fgFr = pow(1. - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0., 1.), 4.);
           ${tier >= 2 ? `totalEmissiveRadiance += fgTint * fgFr * ${GLOW[tier].toFixed(2)}${tier >= 3 ? ' * (.8 + .2 * sin(fgTime * 2.3))' : ''};` : ''}
           ${tier >= 4 ? 'totalEmissiveRadiance += fgTint * smoothstep(.07, 0., abs(vFgA - (fract(fgTime * .27) * 1.7 - .35))) * (.25 + .6 * metalnessFactor);' : ''}
         }`);

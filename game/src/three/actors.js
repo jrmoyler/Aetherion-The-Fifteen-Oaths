@@ -2,7 +2,9 @@ import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
 // nameplates, selection ring. API per game/CONTRACTS.md.
 import { ACTOR_CAPS, actorShown, fadeStep, poseInterval } from './actorVisibility.js';
-import { slingWeapon, arsenalWeaponOf } from './arsenal.js';
+import { carryArsenal, weaponLook } from './arsenal.js';
+import { readGear, weaponClassOf, rarityIndex, lookElement } from './forge/contract.js'; // arsenal-client
+import { tickForge } from './forge/clock.js'; // arsenal-client
 import { wearArmor } from './arsenal-armor.js';
 import { addContactShadow } from './contactShadow.js';
 import { Vector3, Raycaster, Vector2 } from 'three';
@@ -111,8 +113,9 @@ function createActors(ctx) {
   const ARMOR_SLOTS = ['head', 'chest', 'hands', 'legs', 'feet', 'trinket'];
   let equippedArmor = '';
   function dressArmor(actor) {
-    if (!actor?.body || actor.disposed || actor !== player) return;
-    const body = actor.body, want = equippedArmor;
+    if (!actor?.body || actor.disposed || actor.kind !== 'player') return;
+    // arsenal-client: other adventurers wear what their public gear names, except on the low tier.
+    const body = actor.body, want = actor === player ? equippedArmor : ctx.quality?.name === 'low' ? '' : readGear(actor.gear)?.armor.join('|') ?? '';
     if (body.armorPending?.outfit === want) return;
     // Invalidate an older load even when the requested outfit is already visible.
     body.armorPending = null;
@@ -146,20 +149,43 @@ function createActors(ctx) {
       body.setFade(1);
     }).catch((error) => { if (body.armorPending === request) body.armorPending = null; console.warn('[arsenal] Armor fit failed', error); });
   }
-  let equippedWeapon = null;
+  // arsenal-client: what an adventurer carries. You: the equipment you were sent (drawn weapon, off hand, stowed
+  // second weapon). Others: their public gear at the far LOD. With neither, the discipline's canon piece.
+  let equipment = null;
+  function loadoutOf(actor) {
+    const self = actor === player, parts = [];
+    if (self && equipment) {
+      const main = equipment.weapon, off = equipment.offhand, second = equipment.weapon2;
+      if (main) parts.push({ ...weaponLook(main, actor.oath, actor.cls), stowed: false });
+      const hand = main ? weaponClassOf(main, actor.cls).hand : 'right';
+      if (off?.arsenal) parts.push({ id: off.arsenal, rarity: rarityIndex(off), element: lookElement(off, actor.oath), stowed: hand === 'both' || hand === 'placed' });
+      if (second?.arsenal) parts.push({ id: second.arsenal, rarity: rarityIndex(second), element: lookElement(second, actor.oath), stowed: true });
+      return parts;
+    }
+    const gear = self ? null : readGear(actor.gear);
+    if (gear && (gear.weapon || gear.offhand || gear.stowed)) {
+      if (gear.weapon) parts.push({ id: gear.weapon, rarity: gear.rarity, element: gear.element ?? lookElement(null, actor.oath), stowed: false });
+      const hand = gear.weapon ? weaponClassOf(gear.weapon, actor.cls).hand : 'right';
+      if (gear.offhand) parts.push({ id: gear.offhand, rarity: 0, element: null, stowed: hand === 'both' || hand === 'placed' });
+      if (gear.stowed && ctx.quality?.name !== 'low') parts.push({ id: gear.stowed, rarity: 0, element: null, stowed: true });
+      return parts;
+    }
+    return [{ ...weaponLook(null, actor.oath, actor.cls), rarity: 0, stowed: false }];
+  }
   function carryWeapon(actor) {
     if (!actor?.body || actor.disposed || actor.kind !== 'player') return;
-    const self = actor === player;
-    const id = arsenalWeaponOf(self ? equippedWeapon : null, actor.oath, actor.cls);
-    if (actor.body.arsenalWeapon === id || actor.body.arsenalPending === id) return;
-    const body = actor.body; body.arsenalPending = id;
-    slingWeapon(body, id, { lod: self && ctx.quality?.name !== 'low' ? 1 : 2, actorRoot: actor.root }).then((handle) => {
-      body.arsenalPending = null;
-      if (!handle) return;
-      if (actor.body !== body || actor.disposed) { handle.dispose(); return; }
-      body.arsenalHandle?.dispose(); body.arsenalHandle = handle;
-      // Followed by setFade/dispose like the rest of the body.
-      handle.holder.traverse((node) => { if (node.isMesh) { node.material = node.material.clone(); body.meshes.push(node); } });
+    const self = actor === player, body = actor.body, parts = loadoutOf(actor);
+    const want = parts.map((part) => `${part.id}:${part.rarity}:${part.element ?? ''}:${part.stowed ? 1 : 0}`).join('|');
+    if (body.arsenalWant === want) return;
+    body.arsenalWant = want;
+    const lod = self && ctx.quality?.name !== 'low' ? 1 : 2;
+    Promise.all(parts.map((part) => carryArsenal(body, part.id, { lod, actorRoot: actor.root, rarity: part.rarity, element: part.element, stowed: part.stowed }).catch(() => null))).then((handles) => {
+      const mine = handles.filter(Boolean);
+      // A newer loadout was asked for meanwhile, or the body was replaced: these are not wanted.
+      if (body.arsenalWant !== want || actor.body !== body || actor.disposed) { for (const handle of mine) handle.dispose(); return; }
+      for (const old of body.arsenalHandles ?? []) old.dispose();
+      body.arsenalHandles = mine; body.arsenalHandle = mine[0] ?? null;
+      // The carry follows the body's fade and disposal by itself (arsenal.js); it owns its materials.
       body.setFade(self ? 1 : actor.fade ?? 1);
     });
   }
@@ -300,7 +326,8 @@ function createActors(ctx) {
     // Also catches a body that finished loading before the player was known.
     if (player) dressArmor(player);
   });
-  on('net:you', (m) => { const weapon = (m?.you ?? m)?.equipment?.weapon; if (weapon === undefined) return; if (weapon?.id !== equippedWeapon?.id) { equippedWeapon = weapon ?? null; if (player) carryWeapon(player); } });
+  // arsenal-client: an equipment object without a weapon means the hand is empty (unequipping used to leave it there).
+  on('net:you', (m) => { const next = (m?.you ?? m)?.equipment; if (!next) return; equipment = next; if (player) carryWeapon(player); });
   function applyYou(you) {
     if (you.hp != null) player.hp = you.hp;
     if (you.mhp != null) player.mhp = you.mhp;
@@ -344,6 +371,7 @@ function createActors(ctx) {
       if (e.mhp != null) a.mhp = e.mhp;
       if (e.anim) applyAnimString(a, e.anim);
       if (e.hp != null && e.hp <= 0) setAlive(a, false);
+      if (e.gear !== undefined && a.kind === 'player') { a.gear = e.gear; carryWeapon(a); dressArmor(a); } // arsenal-client
     }
     for (const id of snap.gone ?? []) despawn(id);
   });
@@ -549,6 +577,7 @@ function createActors(ctx) {
     if (disposed) return;
     const now = actionTime(), clock = performance.now(), wall = (clock - lastUpdate) / 1000; lastUpdate = clock;
     const rt = now - INTERP_DELAY, animationNow = actionTime();
+    tickForge(dt, now); // arsenal-client: one clock for every animated weapon surface
     if (controller) controller.update(dt);
     if (!ctx.cinematicActive) orbit.update(dt);
     const cam = orbit.cam.position;

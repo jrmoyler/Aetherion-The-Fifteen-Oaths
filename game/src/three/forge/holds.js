@@ -58,7 +58,7 @@ export const HOLD_OVERRIDE = Object.freeze({
   'arsenal:polearms/war-lance': { note: 'couched: gripped near the butt as authored' },
 });
 // Code-built kinds follow the family rule, except pairs.
-export const KIND_HOLD = Object.freeze({ daggers: { mode: 'dual' }, catalyst: { basis: 'edge' }, shield: { mode: 'shield', basis: 'shield' }, bow: { mode: 'left', basis: 'bow' } });
+export const KIND_HOLD = Object.freeze({ daggers: { mode: 'dual' }, catalyst: { basis: 'edge' }, focus: { basis: 'edge' }, shield: { mode: 'shield', basis: 'shield' }, bow: { mode: 'left', basis: 'bow' } });
 
 /** The carry plan of a weapon record: `{ mode, basis, twoHanded, grip, nudge }`. `hand` is the class's, when known. */
 export function holdPlan(id, entry, hand = null) {
