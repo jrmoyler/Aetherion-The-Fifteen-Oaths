@@ -1,11 +1,13 @@
 // Contact sheets of everyday combat effects, one row per element.
 //   node qa/combat-fx-sheet.mjs OUTDIR [element,element…]
 // `attack` sheets show swing, wind-up, bolt and a normal hit; `payoff` sheets show crit, kill, dodge and heal.
-// Same requirements and caveats as qa/ultimates-sheet.mjs. Q, NIGHT, CALM=1, FLASH=0..1, PORT, SCALE, FAR=1 (play distance), ONLY=attack|payoff|dodge.
+// Same requirements and caveats as qa/ultimates-sheet.mjs. Q, NIGHT, CALM=1, FLASH=0..1, PORT, SCALE, FAR=1 (play distance), ONLY=attack|payoff|dodge, PALE=1 (white paving).
+// ONLY=kits casts every technique of the kits whose id contains one of the given words (`oath-09-ninja`), KIT=ids casts just those.
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
 const [out = '.', only = ''] = process.argv.slice(2), env = process.env;
 const ELEMENTS = ['fire', 'frost', 'storm', 'water', 'earth', 'wind', 'nature', 'poison', 'light', 'cosmic', 'shadow', 'blood', 'arcane', 'time', 'tech'].filter((e) => !only || only.split(',').includes(e));
+const TIMES = (process.env.TIMES ?? '.2,.6,1,1.6,2.4').split(',').map(Number);
 const SETS = {
   attack: [['swing .22s', 'melee', [.22]], ['wind-up .55s', 'windup', [.55]], ['bolt .12s', 'bolt', [.12]], ['hit .05s / .18s / .9s', 'hit', [.05, .18, .9]]],
   dodge: [['dodge .1s / .2s / .35s', 'dodge', [.1, .2, .35]]],
@@ -16,12 +18,21 @@ const browser = await chromium.launch({ executablePath: env.CHROMIUM || '/usr/bi
 try {
   const page = await browser.newPage({ viewport: { width: 340, height: 260 } }), errors = [];
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text().slice(0, 600)); });
-  const qs = new URLSearchParams({ q: env.Q ?? 'high', night: env.NIGHT ?? '', calm: env.CALM ?? '', flash: env.FLASH ?? '1', k: env.SCALE ?? 1, far: env.FAR ?? '' });
+  const qs = new URLSearchParams({ q: env.Q ?? 'high', night: env.NIGHT ?? '', calm: env.CALM ?? '', flash: env.FLASH ?? '1', k: env.SCALE ?? 1, far: env.FAR ?? '', pale: env.PALE ?? '' });
   await page.goto(`http://localhost:${env.PORT ?? 5397}/qa/combat-fx-stage.html?${qs}`); await page.waitForFunction('window.__done === true', null, { timeout: 120000 });
-  for (const [set, cols] of Object.entries(SETS)) if ((!env.ONLY && set !== 'dodge') || env.ONLY === set) for (let i = 0; i < ELEMENTS.length; i += 5) {
+  if (env.ONLY === 'kits') {
+    const { KITS, ABILITY_BY_ID } = await import('../../shared/abilities.js'), seen = new Set();
+    const jobs = env.KIT ? env.KIT.split(',').map((id) => ({ id, cls: 'sorcerer', label: id })) : Object.entries(KITS).flatMap(([oath, k]) => ['ninja', 'sorcerer'].flatMap((cls) => k[cls].map((a) => ({ id: a.id, cls, label: `${oath}-${cls}  ${ABILITY_BY_ID[a.id].name} (${a.id})` })))).filter((j) => !only || only.split(',').some((w) => j.label.includes(w))).filter((j) => !seen.has(j.id) && seen.add(j.id));
+    for (let i = 0; i < jobs.length; i += 6) {
+      const url = await page.evaluate(async ({ jobs, times }) => { const rows = []; for (const j of jobs) rows.push({ label: j.label, frames: await window.__tech({ ...j, times }) }); return window.__sheet(rows, times.map((t) => `${t}s`)); }, { jobs: jobs.slice(i, i + 6), times: TIMES });
+      const file = `${out}/kits${env.PALE ? '-pale' : ''}-${1 + i / 6}.jpg`; writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); console.log(file);
+    }
+    if (errors.length) console.log('PAGE ERRORS\n' + [...new Set(errors)].slice(0, 12).join('\n'));
+    process.exitCode = 0;
+  } else for (const [set, cols] of Object.entries(SETS)) if ((!env.ONLY && set !== 'dodge') || env.ONLY === set) for (let i = 0; i < ELEMENTS.length; i += 5) {
     const url = await page.evaluate(({ els, cols }) => window.__sheet(els.map((el) => ({ label: el, frames: cols.flatMap(([, act, times]) => window.__shoot({ act, el, times })) })), cols.flatMap(([h, , t]) => t.map((_, k) => k ? '' : h))), { els: ELEMENTS.slice(i, i + 5), cols });
     const file = `${out}/combat-${set}${env.Q ? `-${env.Q}` : ''}${env.NIGHT ? '-night' : ''}${env.FAR ? '-far' : ''}-${1 + i / 5}.jpg`, buf = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(file, buf); console.log(file, buf.length);
   }
-  console.log(JSON.stringify({ peak: await page.evaluate(() => window.__peak), crowd: await page.evaluate(() => window.__crowd()) }));
-  if (errors.length) console.log('PAGE ERRORS\n' + [...new Set(errors)].slice(0, 12).join('\n'));
+  if (env.ONLY !== 'kits') console.log(JSON.stringify({ peak: await page.evaluate(() => window.__peak), crowd: await page.evaluate(() => window.__crowd()) }));
+  if (errors.length && env.ONLY !== 'kits') console.log('PAGE ERRORS\n' + [...new Set(errors)].slice(0, 12).join('\n'));
 } finally { await browser.close(); }

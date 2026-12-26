@@ -1,9 +1,17 @@
 // The spells that have their own page in the reference book, tuned toward it. The imported packs ship editor defaults;
 // everything here is a change to those live settings, or a shader patch made once per pooled cast, so the packs stay
 // as they were imported.
+import { AdditiveBlending, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, ZeroFactor } from 'three';
 import { flameRing } from './fx-flames.js';
 
 export const FLAGSHIP = {
+  linear: {
+    // Daybreak throws this one. It arrived in glacier blue, under a gold seal, out of a gold hero's hand; it is a sunbeam now,
+    // with the blue of early sky kept for the outermost haze so the gold has something to stand against.
+    beam: { muzzleSize: .9, lightColor: '#ffc56a', lightIntensity: 14, coreWidth: .34, coreFill: .9, shellFill: .42, haloOpacity: .22, colorInner: '#ffeebc', colorOuter: '#ffa62e', colorHalo: '#c2560a', colorRing: '#ffd27a', colorEmber: '#ffb648', colorShockA: '#ffb03a',
+      colorSparkB: '#fff0c4', colorSparkC: '#ffb03a', colorSparkD: '#7a3408', colorMoteB: '#ffe6a4', colorMoteC: '#ffb648', colorMoteD: '#6a2e06',
+      colorBurstA: '#fff3cf', colorBurstC: '#ff9d2a', colorDustA: '#7a6448', colorDustB: '#ffe0a0' }
+  },
   sandbox: {
     // Plate 000: a narrow jet that folds into one tall curling wave.
     riptide: { waveTime: 1.7, waveWidth: 5.6, waveHeight: 7.6, waveSlope: .55, curlEnd: 2.35, curlPower: 2.1, lipNoise: .34, waveNoiseScale: 2.1,
@@ -34,6 +42,11 @@ export const FLAGSHIP = {
       rock: 1, colorRock: '#1c1210', colorAsh: '#3a302b', envIntensity: .25, specular: .25, glow: 1, birthGlow: 0, frontGlow: .12, flameGain: 1, flameScale: 2.3, flameStretch: .55, flameSpeed: .16,
       rim: 0, tipGlow: 0, colorCore: '#ffc860', colorFlame: '#ff6a12', veil: .35, veilHeight: 1.1, smokeOpacity: .13, emberRate: 210, fieldFill: .45, fieldCore: .25, fieldRings: 1.2 }
   },
+  casting: {
+    // The burn lands half a second after the release; the dragon used to turn up two and a half seconds later, and take
+    // seven more to finish. It is out of its tear and breathing by the time the numbers rise, and gone in five.
+    dragon: { portalOpen: .3, arriveTime: .55, traceTime: 1.9, spreadDelay: .05, spreadTime: 1.2, departTime: 1.3, flapRate: 1.7, fadeTime: 3.5 }
+  },
   collective: {
     // A column of dust with the wind drawn on it. The stock inner shell alone was brighter than the sky behind it.
     tempest: { innerOpacity: .3, innerGlow: .55, filamentGlow: .5, bandContrast: 1, filament: .75, outerOpacity: 1, rim: .15, baseRadius: .75, twist: 1.5, bandFrequency: 1.25, topFade: .4, lightIntensity: 2.4,
@@ -44,8 +57,26 @@ export const FLAGSHIP = {
   }
 };
 
+/**
+ * The rules land a zone's blow between a quarter and half a second after the release. These long rites did theirs one and a
+ * half to three seconds later: the numbers rose from an empty floor, then the spell arrived to nobody. Same scenes, same
+ * order, with the build-up drawn in so the strike and the numbers are one event.
+ */
+export const PACE = {
+  casting: {
+    gyro: { summonTime: .4, chargeTime: .25, stormTime: 2.4, overloadTime: .6, departTime: .9 },
+    amethyst: { drawTime: .15, socketOpen: .15, riseTime: .25, hoverTime: .12, aimTime: .12, riseStagger: .02, socketStagger: .015 },
+    reliquary: { drawTime: .25, haloAt: .2, haloRise: .35, bindAt: .3, whipTime: .2, wrapTime: .2, hoistTime: .4, igniteAt: .8, igniteTime: .8, witherTime: 1.3 },
+    tome: { conjureTime: .3, growTime: .2, openTime: .3, judgeTime: 1.9, closeTime: .9 }
+  },
+  'linear-extended': { rend: { sigilTime: .25, tendrilDelay: .08, tendrilTime: .4, chargeTime: .55, starTime: .3 } },
+  'linear-ext': { aether: { assembleTime: .45, riseTime: .4, openTime: .3 }, portal: { buildTime: .55, openTime: .4 } },
+  collective: { prism: { descentTime: .4, chargeTime: .2 } }
+};
+
 /** Lay the reference tuning over a pack's live settings. Unknown keys are left out: a pack update must not grow stray sliders. */
 export function tuneFlagships(modules, table = FLAGSHIP) {
+  if (table === FLAGSHIP) tuneFlagships(modules, PACE);
   for (const [pack, spells] of Object.entries(table)) for (const [id, values] of Object.entries(spells)) {
     const live = modules[pack]?.settings?.[id];
     if (live) for (const [key, value] of Object.entries(values)) if (key in live) live[key] = value;
@@ -151,4 +182,42 @@ export function stageFlagship(id, instance, options) {
   if (id === 'aegis') once(instance.domeMaterial, m => { m.fragmentShader = aegisLattice(m.fragmentShader); });
   if (id === 'graviton') once(instance.wellMaterial, m => { [m.vertexShader, m.fragmentShader] = sinkWell(m.vertexShader, m.fragmentShader); });
   if (id === 'maelstrom') once(instance.funnelMaterial, m => { [m.vertexShader, m.fragmentShader] = sinkMaelstrom(m.vertexShader, m.fragmentShader); });
+}
+
+/** The packs were lit for a black stage, where every glow is plain addition. In daylight on white paving that is white plus
+ *  gold, which is white: the cast vanished. Each additive layer now also covers what is behind it, by as much as it is
+ *  bright. Over dark ground nothing changes. */
+export function glowCovers(material) {
+  if (!material?.isShaderMaterial || material.blending !== AdditiveBlending || material.userData.covers) return false;
+  const main = /void\s+main\s*\(\s*(void)?\s*\)/;
+  if (!main.test(material.fragmentShader) || !material.fragmentShader.includes('gl_FragColor')) return false;
+  material.fragmentShader = `${material.fragmentShader.replace(main, 'void packMain()')}
+void main() {
+  packMain();
+  vec3 lit = max(gl_FragColor.rgb${material.premultipliedAlpha ? '' : ' * gl_FragColor.a'}, vec3(0.0));
+  gl_FragColor = vec4(lit, min(0.72, max(lit.r, max(lit.g, lit.b)) * 0.75));
+}`;
+  Object.assign(material, { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
+  material.userData.covers = true; material.needsUpdate = true;
+  return true;
+}
+
+/** Everything under `root`, and whatever its pools add later. */
+export function survivePaleGround(root) {
+  root.traverse(node => {
+    for (const material of [].concat(node.material ?? [])) glowCovers(material);
+    if (!node.isGroup || node.userData.pale) return;
+    node.userData.pale = true; node.addEventListener('childadded', ({ child }) => survivePaleGround(child));
+  });
+}
+
+/** A muzzle burst is a puff at the hand. Several packs blow it wider than the caster, who then stands inside a glass ball
+ *  for half a second. `body` gives the caster's place in the same space as the bursts. */
+export function keepCasterClear(bursts, body, reach = 1.5, most = .62) {
+  const spawn = bursts.spawn;
+  bursts.spawn = function (mode, position, options = {}) {
+    const at = body();
+    if (at && (options.endRadius ?? 3) > most && Math.hypot(position.x - at.x, position.z - at.z) < reach) options = { ...options, radius: Math.min(options.radius ?? .4, .2), endRadius: most, opacity: (options.opacity ?? 1) * .7 };
+    return spawn.call(this, mode, position, options);
+  };
 }

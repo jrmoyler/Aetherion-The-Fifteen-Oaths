@@ -2,7 +2,7 @@
 // ceiling (2.0, under the 2.4 bloom-input cap) so cores stay hot without whiting out the frame.
 // Programs are shared: each factory returns a new ShaderMaterial with the same source, which three
 // compiles once and reuses, so pooled meshes never trigger a compile after the first use.
-import { AdditiveBlending, DoubleSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
+import { CustomBlending, DoubleSide, NormalBlending, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector3, ZeroFactor } from 'three';
 
 const NOISE = /* glsl */`
   float fxHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -11,6 +11,12 @@ const NOISE = /* glsl */`
     return mix(mix(fxHash(i), fxHash(i + vec2(1.0, 0.0)), u.x), mix(fxHash(i + vec2(0.0, 1.0)), fxHash(i + vec2(1.0, 1.0)), u.x), u.y);
   }
   float fxFbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * fxNoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }
+`;
+// Light added to pale paving is lost: white plus gold is white. So a glow also covers a little of what is behind it, as
+// much as it is bright. Over dark ground this is plain addition; over marble the colour survives.
+const GLOW = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };
+const COVER = /* glsl */`
+  vec4 fxGlow(vec3 c) { c = min(c, vec3(2.0)); return vec4(c, min(0.82, max(c.r, max(c.g, c.b)) * 0.85)); }
 `;
 const TAIL = /* glsl */`
     #include <tonemapping_fragment>
@@ -27,7 +33,7 @@ export function flashMaterial() {
     name: 'FxFlash',
     uniforms: { uCore: v3(), uRim: v3(), uIntensity: { value: 0 }, uRays: { value: 6 }, uRayAmt: { value: 0 }, uRot: { value: 0 }, uCoreSize: { value: 18 } },
     vertexShader: UV_VERTEX,
-    fragmentShader: /* glsl */`
+    fragmentShader: /* glsl */`${COVER}
       uniform vec3 uCore; uniform vec3 uRim;
       uniform float uIntensity, uRays, uRayAmt, uRot, uCoreSize;
       varying vec2 vUv; varying float vLens;
@@ -41,10 +47,10 @@ export function flashMaterial() {
         float v = core + halo + rays;
         vec3 col = mix(uRim, uCore, clamp(core * 1.4 + rays * 0.5, 0.0, 1.0)) * v * uIntensity * vLens;
         if (max(col.r, max(col.g, col.b)) < 0.002) discard;
-        gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
+        gl_FragColor = fxGlow(col);
         ${TAIL}
       }`,
-    transparent: true, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, forceSinglePass: true, depthWrite: false, ...GLOW, side: DoubleSide,
   });
 }
 
@@ -54,7 +60,7 @@ export function ringMaterial() {
     name: 'FxShockRing',
     uniforms: { uCore: v3(), uRim: v3(), uFront: { value: 0 }, uWidth: { value: 0.08 }, uOpacity: { value: 0 }, uSeed: { value: 0 } },
     vertexShader: UV_VERTEX,
-    fragmentShader: /* glsl */`
+    fragmentShader: /* glsl */`${COVER}
       uniform vec3 uCore; uniform vec3 uRim; uniform float uFront, uWidth, uOpacity, uSeed;
       varying vec2 vUv; varying float vLens;
       ${NOISE}
@@ -69,10 +75,10 @@ export function ringMaterial() {
         band *= breakup * (1.0 - smoothstep(0.85, 1.0, r));
         vec3 col = mix(uRim, uCore, pow(band, 4.0) * 0.8) * band * uOpacity * 0.7 * vLens;
         if (band * uOpacity < 0.003) discard;
-        gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
+        gl_FragColor = fxGlow(col);
         ${TAIL}
       }`,
-    transparent: true, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, forceSinglePass: true, depthWrite: false, ...GLOW, side: DoubleSide,
   });
 }
 
@@ -160,7 +166,7 @@ export function sigilMaterial() {
     name: 'FxSigil',
     uniforms: { uCore: v3(), uMid: v3(), uProgress: { value: 0 }, uTime: { value: 0 }, uSides: { value: 6 }, uRunes: { value: 12 }, uOpacity: { value: 0 }, uPulse: { value: 0 } },
     vertexShader: UV_VERTEX,
-    fragmentShader: /* glsl */`
+    fragmentShader: /* glsl */`${COVER}
       uniform vec3 uCore; uniform vec3 uMid;
       uniform float uProgress, uTime, uSides, uRunes, uOpacity, uPulse;
       varying vec2 vUv; varying float vLens;
@@ -188,10 +194,10 @@ export function sigilMaterial() {
         vec3 col = mix(uMid, uCore, clamp(charged * 0.7 + uPulse * 0.3, 0.0, 1.0)) * m + uMid * core * 0.5;
         col *= uOpacity * (1.0 + uPulse * 0.5);
         if (max(col.r, max(col.g, col.b)) < 0.003) discard;
-        gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
+        gl_FragColor = fxGlow(col);
         ${TAIL}
       }`,
-    transparent: true, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, forceSinglePass: true, depthWrite: false, ...GLOW, side: DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
 }
@@ -212,7 +218,7 @@ export function shellMaterial() {
         vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */`
+    fragmentShader: /* glsl */`${COVER}
       uniform vec3 uColor; uniform vec3 uCore; uniform float uMode, uTime, uOpacity;
       varying vec3 vN; varying vec3 vV; varying vec3 vObj;
       ${NOISE}
@@ -244,10 +250,10 @@ export function shellMaterial() {
         }
         vec3 col = mix(uColor, uCore, clamp(v * v, 0.0, 1.0)) * v * uOpacity;
         if (max(col.r, max(col.g, col.b)) < 0.003) discard;
-        gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
+        gl_FragColor = fxGlow(col);
         ${TAIL}
       }`,
-    transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, depthWrite: false, ...GLOW, side: DoubleSide,
   });
 }
 
@@ -301,7 +307,7 @@ export function glowPointsMaterial() {
         gl_Position = projectionMatrix * mv;
         gl_PointSize = aSize <= 0.0 ? 0.0 : clamp(aSize * uPixel / max(0.3, -mv.z), 1.5, 72.0);
       }`,
-    fragmentShader: /* glsl */`
+    fragmentShader: /* glsl */`${COVER}
       varying vec3 vColor; varying float vShape; varying float vSeed;
       void main() {
         vec2 p = gl_PointCoord * 2.0 - 1.0;
@@ -316,10 +322,10 @@ export function glowPointsMaterial() {
         else if (s == 5) m = (1.0 - smoothstep(0.0, 0.2, abs(r - 0.75))) + exp(-r * r * 30.0) * 0.3; // bubble ring
         else m = (1.0 - smoothstep(0.7, 1.0, r));
         if (r > 1.0 || m < 0.01) discard;
-        gl_FragColor = vec4(min(vColor * m, vec3(2.0)), 1.0);
+        gl_FragColor = fxGlow(vColor * m);
         ${TAIL}
       }`,
-    transparent: true, depthWrite: false, blending: AdditiveBlending,
+    transparent: true, depthWrite: false, ...GLOW,
   });
 }
 
@@ -371,16 +377,16 @@ export function streakMaterial() {
       attribute vec3 aColor; attribute vec2 aQuad;
       varying vec3 vColor; varying vec2 vQuad;
       void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vColor = aColor * smoothstep(0.6, 2.4, -mv.z); vQuad = aQuad; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: /* glsl */`
+    fragmentShader: /* glsl */`${COVER}
       varying vec3 vColor; varying vec2 vQuad;
       void main() {
         float across = 1.0 - abs(vQuad.y);
         float m = across * across * (0.25 + 0.75 * vQuad.x);
         if (m < 0.01) discard;
-        gl_FragColor = vec4(min(vColor * m, vec3(2.0)), 1.0);
+        gl_FragColor = fxGlow(vColor * m);
         ${TAIL}
       }`,
-    transparent: true, forceSinglePass: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide,
+    transparent: true, forceSinglePass: true, depthWrite: false, ...GLOW, side: DoubleSide,
   });
 }
 
@@ -392,9 +398,9 @@ export function arcMaterial() {
     vertexShader: /* glsl */`
       attribute vec3 aColor; varying vec3 vColor;
       void main() { vColor = aColor; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */`
+    fragmentShader: /* glsl */`${COVER}
       uniform float uOpacity; varying vec3 vColor;
-      void main() { gl_FragColor = vec4(min(vColor * uOpacity, vec3(2.0)), 1.0); ${TAIL} }`,
-    transparent: true, depthWrite: false, blending: AdditiveBlending,
+      void main() { gl_FragColor = fxGlow(vColor * uOpacity); ${TAIL} }`,
+    transparent: true, depthWrite: false, ...GLOW,
   });
 }
