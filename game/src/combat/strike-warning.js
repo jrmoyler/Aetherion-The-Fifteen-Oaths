@@ -6,7 +6,9 @@ import { combatFloor } from './surface.js';
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, DoubleSide, AdditiveBlending, NormalBlending } from 'three';
 // creature-client: `move` picks the shape (line for a charge or bolt, cone for a breath, ring for a nova, a growing
 // shadow under a dive) and `wind` times it; strikes aimed at other players nearby are drawn too, dimmer.
-import { moveOf, telegraphOf } from '../three/creature/strike.js';
+// The move table loads with the world, not the title: until it has, only the sim's own sectors and zones are drawn.
+let moves = null;
+const loadMoves = () => import('../three/creature/strike.js').then((m) => { moves = m; }).catch(() => {});
 
 const SEG = 24;
 const PLAYER_RADIUS = .45; // shared/sim/index.js player collision radius
@@ -51,6 +53,7 @@ export function warningPhase(f) {
 
 export function createStrikeWarnings(ctx, groundY) {
   const active = new Map();
+  if (!moves) loadMoves();
   const meter = dangerMeter();
   const offPause = ctx.bus?.on?.('game:paused', ({ paused }) => {
     if (paused) meter?.update(null);
@@ -95,9 +98,9 @@ export function createStrikeWarnings(ctx, groundY) {
     let reach = area ? event.radius + PLAYER_RADIUS : event.strike?.reach;
     let heading = area ? 0 : Math.atan2(event.dir?.x, event.dir?.z);
     let y0 = event.aim?.y ?? 0, duration = event.castTime, line = false, shadow = false, width = 0;
-    if (typeof event.move === 'string') {
-      const a = ctx.actors?.get?.(event.src), move = moveOf(event, a?.creature?.archetype);
-      const t = telegraphOf(event, move, a ? { x: a.position.x, z: a.position.z, y: a.position.y, ry: a.root?.rotation?.y ?? 0 } : null);
+    if (typeof event.move === 'string' && moves) {
+      const a = ctx.actors?.get?.(event.src), move = moves.moveOf(event, a?.creature?.archetype);
+      const t = moves.telegraphOf(event, move, a ? { x: a.position.x, z: a.position.z, y: a.position.y, ry: a.root?.rotation?.y ?? 0 } : null);
       if (!t) return;
       ({ x, z, heading, halfAngle, width } = t); reach = t.reach + (t.shape === 'ring' || t.shape === 'shadow' ? PLAYER_RADIUS : 0); duration = t.duration; y0 = t.y;
       area = t.shape === 'ring' || t.shape === 'shadow'; line = t.shape === 'line'; shadow = t.shape === 'shadow';

@@ -35,6 +35,7 @@ test('a move picks its own ground shape and is timed by wind', async () => {
   const hound = { kind: 'mob', creature: { archetype: 'boar' }, position: { x: 0, y: 0, z: 0 }, root: { rotation: { y: 0 } } };
   const ctx = { scene, bus: { on: (name, fn) => { handlers[name] = fn; return () => {}; } }, actors: { get: () => hound, player: { id: 'me', alive: true, position: { x: 0, z: 3 } } }, palette: { telegraph: 0xffe433 } };
   const warnings = createStrikeWarnings(ctx, () => 0);
+  await new Promise((r) => setTimeout(r, 30)); // the move table loads lazily
   handlers['net:ev']({ e: { type: 'cast', src: 'boar', move: 'charge', wind: 1, dir: { x: 0, z: 1 }, len: 8, width: 2 } });
   const line = scene.getObjectByName('line-windup'); assert.ok(line, 'a charge draws a lane');
   const p = line.geometry.attributes.position; for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getX(i)) <= 1.0001 && p.getZ(i) >= -1e-6 && p.getZ(i) <= 8.0001);
