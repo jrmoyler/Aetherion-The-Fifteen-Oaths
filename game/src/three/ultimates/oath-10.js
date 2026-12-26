@@ -17,7 +17,7 @@ export default {
   },
   sorcerer(s, k) {
     const R = 9, ret = s.add(k.disc('cosmic', 'clock', R)), eye = s.add(k.disc('light', 'sigil', 2, 0.7)), rock = s.stay(s.add(k.solid('cosmic', k.geo.rock, { color: '#2b2140', light: '#ff7a3c', glowAmt: 0.24, rough: 0.7 }))), tail = s.add(k.strand('fire', 2.6, 0.25));
-    const tail2 = s.add(k.strand('cosmic', 5, 0.5, 0.6)), blast = s.add(k.pillar('cosmic', 'flame', R * 0.5, 15, 0.8)), ring = s.add(k.ring('cosmic', 0.25)), scar = s.stay(s.add(k.disc('cosmic', 'crack', R))), dark = s.add(k.shade('cosmic', R * 1.5, 0.7));
+    const tail2 = s.add(k.strand('cosmic', 5, 0.5, 0.6)), blast = s.add(k.pillar('cosmic', 'flame', R * 0.5, 15, 0.5)), ring = s.add(k.ring('cosmic', 0.25)), scar = s.stay(s.add(k.disc('cosmic', 'crack', R))), dark = s.add(k.shade('cosmic', R * 1.5, 0.7));
     const debris = s.opt(1, () => k.motes('cosmic', 'fountain', 380, R * 1.2, 5, 0.6)), sparks = s.opt(1, () => k.motes('fire', 'burst', 300, R, 6, 0.45)), lamp = s.add(k.light('cosmic', 10, 38));
     let x = 0, z = 0, fall = 0, T = 1; eye.u.uB.value = 3; s.linger = 1.8;
     const set = (nx, nz) => { x = nx; z = nz; s.at(ret, x, z); s.at(eye, x, z); };

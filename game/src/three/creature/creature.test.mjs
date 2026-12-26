@@ -133,3 +133,19 @@ test('flight: takes off, beats, banks, flares on landing; hoverers bob; the stri
   assert.ok(altitudeShadow(0).opacity === 0 && altitudeShadow(8).opacity > .2 && altitudeShadow(8).spread > 1);
   assert.ok(strideReach(.6, 1.2) < 1, 'a creep shortens the stride instead of skating'); assert.equal(strideReach(1.2, 1.2), 1); assert.ok(strideReach(3, 1.2) > 1.9);
 });
+
+test('every affix is its own shape, one draw, within its stated triangles, and big enough to see at 20 m', async () => {
+  const { affixVisual } = await import('./visuals.js'), T = await import('three');
+  const seen = new Map();
+  for (const id of Object.keys(AFFIX_LOOK)) {
+    const root = new T.Group(), v = affixVisual(id, root, { r: .5, h: 1.4 }), g = v.mesh.geometry;
+    v.update(1.3, { speedEst: 0, root }, { root: { position: new T.Vector3(3, 0, 0), scale: root.scale } });
+    assert.equal(root.children.length, 1, `${id}: one draw`);
+    assert.ok((g.index?.count ?? g.attributes.position.count) / 3 <= VISUAL_TRIS[v.kind], `${id}: ${(g.index?.count ?? g.attributes.position.count) / 3} triangles`);
+    root.updateMatrixWorld(true);
+    const size = new T.Box3().setFromObject(v.mesh).getSize(new T.Vector3()), across = Math.max(size.x, size.z) * size.y;
+    if (v.kind !== 'beam') assert.ok(across > .8, `${id}: ${across.toFixed(2)} m² of silhouette`);
+    const key = v.mesh.geometry.uuid + ':' + (v.kind === 'core'); assert.ok(!seen.has(key), `${id} looks like ${seen.get(key)}`); seen.set(key, id);
+    v.release(); assert.equal(root.children.length, 0);
+  }
+});
