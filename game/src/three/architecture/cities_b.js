@@ -1,6 +1,6 @@
 // Pure Three.js migration of the canonical measured city kit.
 // City styles oath-08 .. oath-15.
-import { cornice, finial, rosette } from './kit.js';
+import { cornice, finial, rearFacade, rosette } from './kit.js';
 import { TAU, polar, rot2, colBox, stairs, terrace, banner, balustrade, genericHouse, brazier, lanternPost, emblemStanding, emblemFlat, treeProto, pool, roundPool, squareTower, roundTower, swag, crateProto, boxProto, arcPts, segPts, crenelProto, guardRail, overlayOf } from './kit.js';
 
 const D = Math.PI / 180;
@@ -177,7 +177,9 @@ export default {
       // sun-forged screen wall
       S.b.box(S.M.wall, 0, h, 90, 84, 13, 1.6);
       S.d.box(S.M.metal, 0, h + 13, 90, 85, 0.35, 1.9);
-      for (let i = -5; i <= 5; i++) { S.d.box(S.M.metal, i * 7.6, h, 89.1, 0.25, 13, 0.1); }
+      for (let i = -5; i <= 5; i++) { S.d.box(S.M.trim, i * 7.6, h, 88.75, 1.1, 12.2, .9); S.d.box(S.M.trim, i * 7.6, h, 88.7, 1.5, .9, 1.2); S.d.box(S.M.metal, i * 7.6, h + 11.3, 88.65, 1.45, .5, 1.2); S.b.hip(S.M.metal, i * 7.6, h + 13.35, 89.6, 1.7, 1.7, 1.5); }
+      // A blind arcade of ten bays: the wall was eighty-four metres of nothing.
+      for (let i = -5; i < 5; i++) { const x = (i + .5) * 7.6; if (Math.abs(x) < 6) continue; S.d.archWall(S.M.wall, x, h, 88.85, 6.4, 11, .5, 4.4, 8.6, { seg: 10 }); S.d.box(S.M.metal, x, h + 2.2, 88.98, 4.2, .12, .12); S.d.box(S.M.house, x, h + .02, 89.1, 4.3, 2.1, .1); S.d.box(S.M.glow, x, h + 4.4, 89.12, .5, 2.6, .06); }
       emblemStanding(S, S.d, S.M.metal, 0, h + 7.5, 89.0, 4.2, 0, 0.15);
       S.d.torus(S.M.metal, 0, h + 7.5, 89.0, 5.6, 0.18, 48, 6, { rx: Math.PI / 2 });
       S.col.box(0, 90, 42, 0.8, 0, h - 1, h + 13, false);
@@ -436,10 +438,10 @@ export default {
     inlayExtra(S, mat, y) {
       for (let k = -3; k <= 3; k++) { if (k === 0) continue; S.d.box(mat, k * 10.4, y, 0, 0.24, 0.025, 72); S.d.box(mat, 0, y, k * 10.4, 72, 0.025, 0.24); }
       // mirror lozenge: a polished steel diamond set in a navy frame at the court's heart, plus side panes
-      const mir = overlayOf(S.M.mirror, 2);
+      // The glass is old and dark: it holds the sky, it does not throw it back.
+      const mir = overlayOf(S.M.mirror, 2, { mirror: false, trodden: true, tint: '#4a6690', roughness: undefined });
       S.d.box(overlayOf(S.M.navy, 1), 0, y - 0.01, 0, 16.2, 0.03, 16.2, { ry: Math.PI / 4 });
       S.d.box(mir, 0, y, 0, 13.8, 0.035, 13.8, { ry: Math.PI / 4 }); S.d.box(S.M.metal, 0, y + 0.01, 0, 0.12, 0.03, 19.4); S.d.box(S.M.metal, 0, y + 0.01, 0, 19.4, 0.03, 0.12);
-      for (const [x, z, w, d] of [[20.8, 10.4, 10.2, 10.2], [-20.8, -10.4, 10.2, 10.2], [10.4, -26, 10.2, 6]]) { S.d.box(overlayOf(S.M.navy, 1), x, y - 0.01, z, w + 0.8, 0.03, d + 0.8); S.d.box(mir, x, y, z, w - 0.4, 0.035, d - 0.4); }
     },
     rim: (S) => ({ type: 'solid', rail: S.M.trim, post: S.M.wall, h: 1.0 }),
     hall(S) {
@@ -472,7 +474,7 @@ export default {
       skyline(S, [M.wall, M.navy], -Math.PI, Math.PI, 200, 360, 30, [30, 80], 'spire');
     },
     house(S, w, d, h) {
-      const M = S.M; genericHouse(S, w, d, h, { roof: M.roof, trim: M.trim, roofType: 'flat' });
+      const M = S.M; genericHouse(S, w, d, h, { roof: M.roof, trim: M.trim, roofType: 'flat', loft: false });
       S.b.gable(M.roof, -w * 0.15, h + 0.35, d / 2, w * 0.8, d + 0.8, Math.min(w, d) * 0.55, { gableMat: M.wall });
     },
     wallOpts: (S) => ({ mat: S.M.wall, trim: S.M.trim, h: 7 }),
@@ -501,6 +503,13 @@ export default {
       arcade(S, M.wall, -30, 66, 30, 66, 14, 10, 3, 10, { y: h });
       S.b.box(M.wall, 0, h, 79, 64, 14, 22); cornice(S, M.trim, 0, h + 13.45, 79, 64, 22); S.b.hip(M.roof, 0, h + 14.1, 79, 65.6, 23.6, 6); finial(S, M.metal, -21, h + 20.1, 79, 1.4); finial(S, M.metal, 21, h + 20.1, 79, 1.4); colBox(S, 0, 79, 64, 22, 0, h - 1, h + 14, false);
       S.d.box(M.metal, 0, h + 14, 66, 61, 0.5, 3.4);
+      // Behind each arch a tall leaded window, the workshop's lamps burning in all but two.
+      for (let k = 0; k < 6; k++) {
+        const x = -25 + k * 10, lit = k !== 1 && k !== 4;
+        S.d.archWall(M.trim, x, h + 2.2, 67.86, 4.6, 7.2, .28, 3.6, 5.6, { seg: 8 }); S.d.box(lit ? M.glow : M.glass ?? M.metal, x, h + 2.2, 67.93, 3.5, 5.4, .08);
+        for (const u of [-.9, 0, .9]) S.d.box(M.metal, x + u, h + 2.2, 67.8, .1, 5.5, .1); for (const v of [1.7, 3.4]) S.d.box(M.metal, x, h + 2.2 + v, 67.8, 3.5, .1, .1);
+        S.d.box(M.trim, x, h + 1.9, 67.7, 5, .32, .6);
+      }
       gear(S, 0, h + 21, 66.5, 0, 6, M.metal, 0.15);
       gear(S, 8.6, h + 18.5, 66.6, 0, 3.2, M.metal, -0.28);
       S.hallDoor = { x: 0, y: h, z: 63 };
@@ -587,7 +596,7 @@ export default {
       skyline(S, [M.metal], -Math.PI, Math.PI, 220, 360, 10, [40, 70], 'stack');
       // freight crates and barrier blocks along the plaza edge
       for (const [x, z, ry] of [[-30, -24, 0.1], [-32, -21.5, -0.2], [31, -26, 0.3], [-24, 30, 0], [27, 27, -0.15], [33, 8, 0.05]]) if (S.clear(x, z, 2)) {
-        S.F.push(x, 0.16, z, ry); S.b.box(M.dark, 0, 0, 0, 2.6, 1.9, 1.8); S.d.box(M.orange, 0, 1.55, -0.92, 2.62, 0.18, 0.04); S.d.box(M.orange, 0, 1.55, 0.92, 2.62, 0.18, 0.04); for (const sx of [-1.25, 1.25]) S.d.box(M.trim, sx, 0, 0, 0.14, 1.95, 1.86); S.F.pop();
+        S.F.push(x, 0.16, z, ry); S.b.box(M.house, 0, 0.1, 0, 2.5, 1.75, 1.7); S.d.box(M.dark, 0, 0, 0, 2.3, .12, 1.5); for (let i = -4; i <= 4; i++) for (const s of [-1, 1]) S.d.box(M.trim, i * .27, .2, s * .87, .09, 1.3, .07); S.d.box(M.trim, 0, 1.8, 0, 2.62, .1, 1.82); S.d.box(M.orange, 0, 1.55, -0.92, 2.62, 0.18, 0.04); S.d.box(M.orange, 0, 1.55, 0.92, 2.62, 0.18, 0.04); for (const sx of [-1.25, 1.25]) S.d.box(M.trim, sx, 0, 0, 0.14, 1.95, 1.86); S.F.pop();
         colBox(S, x, z, 2.7, 1.9, ry, -0.5, 2.06, false);
       }
     },
@@ -596,6 +605,7 @@ export default {
       S.b.box(M.house, 0, 0, d / 2, w, h, d); S.b.gable(M.roof, 0, h, d / 2, w + 0.6, d + 0.6, 1.4);
       S.d.box(M.orange, 0, 0, -0.06, 3.6, 3.6, 0.14); S.d.box(M.dark, 0, 0, -0.1, 3.1, 3.2, 0.12);
       S.d.box(M.orange, 0, h - 0.5, -0.05, w, 0.35, 0.1);
+      rearFacade(S, w, d, h, { door: M.orange });
     },
     wallOpts: (S) => ({ mat: S.M.wall, trim: S.M.orange, h: 9, crenels: false }),
   },

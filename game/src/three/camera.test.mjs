@@ -33,18 +33,29 @@ test('obstruction pulls camera in immediately and recovery is smooth', () => {
   const { ctx, camera } = setup(); camera.intro = null;
   const probes = [];
   ctx.collision = {
-    segmentHit(...args) { probes.push(args); return probes.length === 1 ? 1 : 0.18; }
+    segmentHit(...args) { probes.push(args); return probes.length === 2 ? 0.18 : 1; } // shoulder, boom, then hero to lens
   };
   camera.update(1 / 60);
   const near = camera.curDist;
   assert.ok(Math.abs(near - camera.dist * 0.18) < 1e-6);
-  assert.equal(probes.length, 2);
+  assert.equal(probes.length, 3);
   const [x0, y0, z0, x1, y1, z1, padding] = probes[1];
   assert.ok(y1 > y0 && z1 < z0 && padding >= camera.cam.near);
   assert.equal(x0, x1);
   ctx.collision.segmentHit = () => 1; camera.update(1 / 60);
   assert.ok(camera.curDist > near); assert.ok(camera.curDist < camera.dist);
   assert.ok(camera.cam.position instanceof Vector3);
+});
+
+test('a slim post between hero and lens pulls the camera in front of it', () => {
+  const { ctx, camera, actor } = setup(); camera.intro = null;
+  camera.update(1 / 60);
+  const p = actor.root.position, eye = ctx.camera.position.clone(), k = .2;
+  ctx.collision = new CollisionWorld();
+  ctx.collision.addCircle(p.x + (eye.x - p.x) * k, p.z + (eye.z - p.z) * k, .02, -2, 8);
+  assert.ok(ctx.collision.segmentHit(p.x, p.y + 1.584, p.z, eye.x, eye.y, eye.z, .025) < 1);
+  camera.update(1 / 60);
+  assert.equal(ctx.collision.segmentHit(p.x, p.y + 1.584, p.z, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z, .025), 1);
 });
 
 test('a wall beside the shoulder leaves a parallel camera boom clear', () => {

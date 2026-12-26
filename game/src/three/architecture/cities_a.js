@@ -1,6 +1,6 @@
 // Pure Three.js migration of the canonical measured city kit.
 // City styles oath-01 .. oath-07.
-import { cornice, finial } from './kit.js';
+import { cornice, finial, rearFacade } from './kit.js';
 import { TAU, polar, rot2, colBox, stairs, terrace, banner, bannerPole, balustrade, genericHouse, brazier, lanternPost, emblemStanding, treeProto, pool, roundPool, squareTower, roundTower, crenelProto, arcPts, waterfall, hangingLanternProto, boxProto, proto, circleArcs, catenary, guardRail, deckStrip, overlayOf } from './kit.js';
 import { terraceStairs, arcade, arcArcade, blockWall, relayPylon, cable, giantTree, sail, hangLanterns, crystalCluster, rockMass, ringBanners, channelRing, freeSpots, outerRocks, horizonCrags, skyline } from './motifs.js';
 
@@ -118,6 +118,7 @@ export default {
       S.d.box(M.trim, w * 0.28, h, d * 0.7, 1.2, 2.4, 1.2); S.d.disc(overlayOf(M.glow), w * 0.28, h + 2.42, d * 0.7, 0.4, 8);
       S.d.box(M.dark, 0, 0, -0.04, 1.5, 2.5, 0.1); S.d.box(M.trim, 0, 2.5, -0.08, 2.0, 0.35, 0.2);
       for (const sx of [-1, 1]) if (w > 6) S.d.box(rand() < 0.5 ? M.glow : M.dark, sx * w * 0.3, h * 0.5, -0.03, 0.7, 1.1, 0.06);
+      rearFacade(S, w, d, h);
     },
     wallOpts: (S) => ({ mat: S.M.wall, trim: S.M.trim, h: 8 }),
   },
@@ -388,6 +389,15 @@ export default {
         S.d.box(M.trim, x, 18, z, 16.6, 0.6, 6.6, { ry: a });
         S.d.box(M.trim, x, 11.5, z, 16.35, 0.55, 6.35, { ry: a });
         for (const px of [-6.8, -2.4, 2.4, 6.8]) { const [ox, oz] = rot2(px, -3.1, a); S.d.box(M.trim, x + ox, 2, z + oz, 1.1, 15.5, 0.45, { ry: a }); }
+        // Seen from the square these are four great blank slabs: give each a loggia of tall sea-glass windows under a stepped crown.
+        S.F.push(x, 0, z, a);
+        for (const px of [-4.6, 0, 4.6]) {
+          const w = px ? 2.5 : 3.1; S.d.archWall(M.trim, px, 4.4, -3.12, w + 1, 6.8, .3, w - .5, 5.9, { seg: 8 }); S.d.box(M.glass, px, 4.4, -3.03, w - .3, 5.4, .06);
+          S.d.box(M.trim, px, 4.1, -3.3, w + 1.2, .3, .7); S.d.box(M.metal, px, 6.9, -3.12, w - .4, .12, .12); S.d.box(M.dark ?? M.wood, px, 12.7, -3.05, w - .9, 3.2, .1); S.d.box(M.trim, px, 15.9, -3.15, w - .3, .35, .4);
+          for (const s of [-1, 1]) S.d.box(M.trim, px + s * (w - .7) / 2, 12.6, -3.12, .22, 3.4, .25);
+        }
+        S.b.box(M.wall, 0, 18.6, 0, 9.5, 2.1, 4.6); cornice(S, M.trim, 0, 20.15, 0, 9.5, 4.6); S.b.hip(M.roof, 0, 20.7, 0, 10.2, 5.4, 2.1); for (const s of [-1, 1]) finial(S, M.metal, s * 7, 18.6, 0, 1.1);
+        S.F.pop();
         const [fx, fz] = polar(121.2, a); waterfall(S, fx, 17.6, fz, 6, g, a + Math.PI); S.col.box(x, z, 8, 3, a, g - 4, 18, false); S.reserve(x, z, 9);
       }
     },
@@ -516,6 +526,9 @@ export default {
       const M = S.M; genericHouse(S, w, d, h, { trim: M.trim, roof: M.roof });
       for (const x of [-w / 2 + 0.12, -w / 6, w / 6, w / 2 - 0.12]) S.d.box(M.trim, x, 0, -0.06, 0.24, h, 0.14);
       S.d.box(M.trim, 0, h * 0.55, -0.07, w, 0.22, 0.14);
+      // The same frame behind, braced corner to corner.
+      for (const x of [-w / 2 + 0.12, -w / 6, w / 6, w / 2 - 0.12]) S.d.box(M.trim, x, 0, d + 0.04, 0.24, h, 0.1);
+      for (const s of [-1, 1]) S.d.beam(M.trim, [s * w * .47, h * .56, d + .05], [s * w * .2, h * .98, d + .05], .18);
       for (const s of [-1, 1]) { S.d.box(M.trim, s * (w / 2 + 0.03), 0, d / 2, 0.14, h, 0.24); S.d.box(M.trim, s * (w / 2 + 0.03), h * 0.55, d / 2, 0.14, 0.22, d); }
     },
     wallOpts: (S) => ({ type: 'palisade', h: 4.5, trim: S.M.trim, stakeProto: proto(`stake:${S.M.wood}`, (b) => { b.cyl(S.M.wood, 0, 0, 0, 0.17, 0.15, 5.4, 6); b.cyl(S.M.wood, 0, 5.4, 0, 0.15, 0.01, 0.6, 6); }), towers: false }),
