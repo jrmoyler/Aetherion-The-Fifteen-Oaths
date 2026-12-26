@@ -97,6 +97,23 @@ function weaponHold(skel, guard) {
   };
 }
 
+/**
+ * The performer came down from the leap and rode a quarter of a metre back on both feet, which on stone is a slide.
+ * Carry that distance in the air instead, so the feet land where they will finish.
+ */
+function landStill(stood, hips, frames, size, rootTurn) {
+  const toes = [stood[1], stood[3]], up = f => Math.min(toes[0][f * 3 + 1], toes[1][f * 3 + 1]) > .06 * size;
+  let land = frames - 1; while (land > 0 && !up(land)) land--;
+  let leave = land; while (leave > 0 && up(leave)) leave--;
+  if (land++ < 1 || land >= frames) return;
+  const mean = (f, k) => (toes[0][f * 3 + k] + toes[1][f * 3 + k]) / 2, d = new Vector3();
+  for (let f = leave + 1; f < frames; f++) {
+    const at = Math.max(f, land), w = f >= land ? 1 : (f - leave) / (land - leave);
+    d.set(mean(frames - 1, 0) - mean(at, 0), 0, mean(frames - 1, 2) - mean(at, 2)).multiplyScalar(w * w * (3 - 2 * w)).applyQuaternion(rootTurn);
+    hips[f * 3] += d.x; hips[f * 3 + 1] += d.y; hips[f * 3 + 2] += d.z;
+  }
+}
+
 function fit(skel, key, name, stand, guard) {
   const clip = decode(key), names = PERFORMED.motion.joints, n = names.length, align = alignment(skel, PERFORMED.motion.rest[clip.rest]);
   const hipsY = skel.at[0].y, base = align.map((a, i) => a.clone().multiply(skel.turn[i]));
@@ -109,6 +126,7 @@ function fit(skel, key, name, stand, guard) {
     const bone = skel.bones.get(norm(`forearm_twist.${side}`)), hand = names.indexOf(`hand.${side}`), fore = names.indexOf(`forearm.${side}`);
     return bone && bone.parent === skel.joints[fore] ? { bone, hand, axis: skel.offset[hand].clone().normalize(), rest: skel.joints[hand].quaternion.clone().invert(), values: new Float32Array(clip.frames * 4) } : null;
   }).filter(Boolean);
+  const stood = SOLES.map(() => new Float32Array(clip.frames * 3));
   const hold = /^cast_/.test(name) && guard ? weaponHold(skel, guard) : null;
   for (let f = 0; f < clip.frames; f++) {
     for (let i = 0; i < n; i++) world[i].fromArray(clip.q, (f * n + i) * 4).normalize().multiply(base[i]);
@@ -123,6 +141,7 @@ function fit(skel, key, name, stand, guard) {
     }
     let low = Infinity;
     for (const s of soles) low = Math.min(low, at[s].y - skel.at[s].y);
+    soles.forEach((s, i) => { stood[i][f * 3] = at[s].x + clip.hips[f * 3] * hipsY; stood[i][f * 3 + 1] = at[s].y - skel.at[s].y - low + Math.max(0, clip.hips[f * 3 + 1] * hipsY); stood[i][f * 3 + 2] = at[s].z + clip.hips[f * 3 + 2] * hipsY; });
     place.set(skel.at[0].x + clip.hips[f * 3] * hipsY, clip.hips[f * 3 + 1] * hipsY - low, skel.at[0].z + clip.hips[f * 3 + 2] * hipsY).applyMatrix4(rootInverse).toArray(hips, f * 3);
     // The wrist's roll is shared with the forearm helper so sleeves and bracers do not wring at the cuff.
     for (const t of twists) {
@@ -131,6 +150,7 @@ function fit(skel, key, name, stand, guard) {
       local.identity().slerp(_t, .5).multiply(t.bone.quaternion).toArray(t.values, f * 4);
     }
   }
+  if (name === 'heavy_slam') landStill(stood, hips, clip.frames, hipsY, rootTurn);
   const tracks = [new VectorKeyframeTrack(`${skel.joints[0].name}.position`, times, hips)];
   names.forEach((_, i) => tracks.push(new QuaternionKeyframeTrack(`${skel.joints[i].name}.quaternion`, times, values[i])));
   for (const t of twists) tracks.push(new QuaternionKeyframeTrack(`${t.bone.name}.quaternion`, times, t.values));
@@ -147,6 +167,28 @@ function fit(skel, key, name, stand, guard) {
   return made;
 }
 
+const LEG = /^(thigh|shin|foot|toe)[LR]$/, DEEP = { cast_aoe: .55, heavy_slam: .45 };
+/**
+ * The same move from a taller stance. The authored groundwork sinks a third of a man's height with one knee driven
+ * forward; under a robe to the floor the knee came out through the cloth and the skirt was dragged down after the
+ * hips. A robed caster bends less and lets the arms and back do the rest. Timing and upper body are untouched.
+ */
+export function taller(clip, share) {
+  const made = clip.clone(); made.userData = { ...clip.userData };
+  const near = new Quaternion(), q = new Quaternion();
+  for (const track of made.tracks) {
+    const [bone, kind] = track.name.split('.'), v = track.values = track.values.slice();
+    if (kind === 'quaternion' && LEG.test(bone)) {
+      near.fromArray(v);
+      for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).slerp(near, share).toArray(v, i);
+    } else if (kind === 'position' && bone === 'hips') {
+      // Half-bent legs are a little longer than half-way between bent and straight.
+      for (let i = 3; i < v.length; i += 3) for (let k = 0; k < 3; k++) { const down = v[k] - v[i + k]; v[i + k] += down * (share + (k === 1 && down > 0 ? share * (1 - share) * .34 : 0)); }
+    }
+  }
+  return made;
+}
+
 /** A hero's clips with the performed moves standing in for the authored ones. Cached per model and class. */
 export function withPerformedMoves(scene, clips, cls) {
   if (!cls || !clips?.length || !PERFORMED.motion) return clips;
@@ -154,7 +196,7 @@ export function withPerformedMoves(scene, clips, cls) {
   if (!byClass) fitted.set(clips, byClass = new Map());
   if (byClass.has(cls)) return byClass.get(cls);
   const skel = skeletonOf(scene), moves = performedMoves(cls), guard = clips.find(c => c.name.toLowerCase() === 'idle');
-  const out = skel ? clips.map(clip => { const name = clip.name.toLowerCase(); return moves[name] ? fit(skel, moves[name], clip.name, clip, guard) : clip; }) : clips;
+  const out = skel ? clips.map(clip => { const name = clip.name.toLowerCase(); return moves[name] ? fit(skel, moves[name], clip.name, clip, guard) : cls === 'sorcerer' && DEEP[name] ? taller(clip, DEEP[name]) : clip; }) : clips;
   byClass.set(cls, out);
   return out;
 }
