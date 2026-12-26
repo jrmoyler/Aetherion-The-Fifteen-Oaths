@@ -159,6 +159,7 @@ attribute vec3 sv;
 uniform vec3 csJoint[6];
 uniform float csBone[6];
 uniform vec3 csRadii;
+uniform float csSeat;
 uniform vec2 csGive; // how far over the knee a shin lifts cloth, how far past its hung length it may end
 float csOver = 0.;
 vec3 csOut = vec3(0.);
@@ -204,6 +205,11 @@ export const MOTION_VERTEX = /* glsl */`
         float wide = length(transformed - hip); if (pass == 1 || wide <= fall) break;
         transformed = hip + (transformed - hip) * (fall / wide);
       }
+      // In the saddle the skirt behind has nothing under it but the animal: past the seat it falls instead of standing out.
+      if (csSeat > .001) {
+        vec3 off = transformed - hip; float far = length(off.xz), over = max(0., far - .2) * smoothstep(.02, -.12, off.z) * csSeat;
+        transformed.xz -= off.xz / max(far, 1e-4) * over * .3; transformed.y -= over * .72;
+      }
     }
   }
 }
@@ -221,8 +227,10 @@ if (csOver > .0002) {
 #endif
 `;
 
-export function motionUniforms(motion) {
+/** `seat`: 1 while the wearer is in a saddle, shared by everything that draws this body. */
+export function motionUniforms(motion, seat = { value: 0 }) {
   return {
+    csSeat: seat,
     csJoint: { value: motion ? Array.from({ length: 6 }, (_, i) => new Vector3(motion.joints[i * 3], motion.joints[i * 3 + 1], motion.joints[i * 3 + 2])) : Array.from({ length: 6 }, () => new Vector3()) },
     csBone: { value: motion ? motion.bones.slice() : [0, 0, 0, 0, 0, 0] },
     csGive: { value: new Vector2(...(motion?.give ?? GIVE)) },
