@@ -2,19 +2,19 @@
 // The Court Adjourns: the lights go out over a ring of seats, and the sentence is read when they return.
 export default {
   ninja(s, k) {
-    const H = 8.5, clear = (l, c) => { for (let i = 0; i < c; i++) l.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); };
-    const steps = [0, 1].map(() => s.add(k.strand('shadow', 1.1, 0.35))), knives = s.stay(s.add(k.solid('shadow', k.geo.blade, { count: 4, color: '#140d20', glowAmt: 1.1, rough: 0.2, metal: 0.9 }))), dark = s.add(k.shade('shadow', 12, 0.7));
-    const gone = s.add(k.pillar('void', 'void', 2, 13)), cut = s.add(k.arc('shadow', 5.5, 1.3, 0.15)), echoes = s.add(k.solid('shadow', k.geo.figure, { count: 4, color: '#2a1a44', glowAmt: 1, rough: 0.4, flat: false, opacity: 0.75 }));
+    const H = 7.6;
+    const steps = [0, 1].map(() => s.add(k.strand('shadow', 1.1, 0.35))), knives = s.stay(s.add(k.solid('shadow', k.geo.sword, { count: 4, color: '#4b3b6e', glowAmt: 0.16, rough: 0.25, metal: 0.75 }))), dark = s.add(k.shade('shadow', 12, 0.7));
+    const gone = s.add(k.pillar('void', 'void', 2, 13)), cut = s.add(k.arc('shadow', 5.5, 1.3, 0.15)), echoes = s.add(k.phantom('shadow', k.geo.duelist, 4, 0.9));
     const wisps = s.add(k.motes('shadow', 'gather', 260, 3.5, 4, 0.5)), mark = s.stay(s.add(k.disc('void', 'crack', 7)));
-    const third = s.opt(1, () => k.strand('shadow', 1.1, 0.35)), ring = s.opt(1, () => k.ring('shadow', 0.2)), smoke = s.opt(1, () => k.motes('shadow', 'burst', 300, 6, 4, 0.5)), lamp = s.add(k.light('shadow', 4));
+    const third = s.opt(1, () => k.strand('shadow', 1.1, 0.35)), ring = s.opt(1, () => k.ring('shadow', 0.2)), slam = s.opt(1, () => k.ring('void', 0.35)), smoke = s.opt(1, () => k.motes('shadow', 'burst', 300, 6, 4, 0.5)), lamp = s.add(k.light('shadow', 4));
     const lines = third ? [...steps, third] : steps; let n = 0; s.linger = 1.8;
-    s.on('start', (e) => { n = 0; const c = s.where(null, s.v) ? s.v : e, x = c.x, z = c.z; s.at(dark, x, z); s.go(dark.u.uGrow, 1, 0.2, 0, 'out', 0); s.at(knives, x, z); clear(knives, 4); s.at(echoes, x, z); clear(echoes, 4); echoes.mesh.scale.set(1, 1, 1);
+    s.on('start', (e) => { n = 0; const c = s.where(null, s.v) ? s.v : e, x = c.x, z = c.z; s.at(dark, x, z); s.go(dark.u.uGrow, 1, 0.2, 0, 'out', 0); s.at(knives, x, z); knives.clear(); s.at(echoes, x, z); echoes.clear(); echoes.mesh.scale.set(1, 1, 1);
       s.pulse(gone, x, z, { grow: 0.12, hold: 0.25, fade: 0.4 }); s.puff(wisps, x, z, 0.4, 1); s.ringOut(ring, x, z, 6, 0.4, 0.3); });
     s.on('step', (e) => { const f = e.from ?? e, i = n++ % 4, kp = knives.mesh.position, gy = s.ground(e.x, e.z) - kp.y, ry = Math.atan2(e.x - f.x, e.z - f.z);
-      s.beam(lines[e.i % lines.length], f.x, f.z, 1.1, e.x, e.z, 1.1, { grow: 0.05, hold: 0.35, fade: 0.5 }); cut.mesh.rotation.y = ry + 3.14159; s.pulse(cut, e.x, e.z, { grow: 0.1, hold: 0.08, fade: 0.35 });
-      echoes.place(i, f.x - kp.x, s.ground(f.x, f.z) - kp.y, f.z - kp.z, ry, 2.2, 2.2, 2.2, 0.35);
-      const ox = Math.sin(i * 1.9) * 1.1, oz = Math.cos(i * 1.9) * 1.1;
-      s.run((v) => knives.place(i, e.x - kp.x + ox, gy + v, e.z - kp.z + oz, 0.5 + i * 0.8, 9, H, 9, 3.14159 + 0.1), 24, H - 0.5, 0.1, 0, 'in', () => { s.pulse(gone, e.x, e.z, { grow: 0.08, hold: 0.15, fade: 0.45 }); s.puff(wisps, e.x, e.z, 0.45, 1); s.flash(lamp, e.x, e.z, 2, 0.7, 0.4); }); });
+      s.beam(lines[e.i % lines.length], f.x, f.z, 1.1, e.x, e.z, 1.1, { grow: 0.05, hold: 0.35, fade: 0.5 }); cut.mesh.rotation.y = ry + 3.14159; dark.mesh.position.set(e.x, s.ground(e.x, e.z) + (dark.lift ?? 0.05), e.z); s.pulse(cut, e.x, e.z, { grow: 0.1, hold: 0.08, fade: 0.35 });
+      echoes.place(i, f.x - kp.x, s.ground(f.x, f.z) - kp.y, f.z - kp.z, ry, 1.35, 1.35, 1.35, 0.22);
+      const ox = Math.sin(i * 1.9) * 1.3, oz = Math.cos(i * 1.9) * 1.3, lean = 0.13 * (i % 2 ? 1 : -1);
+      s.run((v) => knives.place(i, e.x - kp.x + ox, gy + v, e.z - kp.z + oz, 0.35 + i * 0.5, H, H, H, 3.14159 + lean, lean * 0.7), 24, H - 0.9, 0.1, 0, 'in', () => { s.ringOut(slam, e.x + ox, e.z + oz, 0.4, 4.5, 0.35); s.pulse(gone, e.x, e.z, { grow: 0.08, hold: 0.15, fade: 0.45 }); s.puff(wisps, e.x, e.z, 0.45, 1); s.flash(lamp, e.x, e.z, 2, 0.7, 0.4); }); });
     s.on('removed', (e) => { s.pulse(mark, e.x, e.z, { grow: 0.1, hold: -1 }); s.puff(smoke, e.x, e.z, 0.6, 1); s.ringOut(ring, e.x, e.z, 3, 0.2, 0.3); });
     s.on('veil', (e) => { s.out(dark, 1.2, 0.6); s.out(echoes, 0.5); if (e.x != null) { s.pulse(mark, e.x, e.z, { grow: 0.2, hold: -1 }); s.puff(smoke, e.x, e.z, 0.8, 1); s.pulse(gone, e.x, e.z, { grow: 0.1, hold: 0.2, fade: 0.5 }); } });
   },

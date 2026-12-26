@@ -2,10 +2,10 @@
 // As It Was: afterimages pinned to a dial; the dial runs backwards and they are where they were.
 export default {
   ninja(s, k) {
-    const dial = s.follow(s.add(k.disc('motion', 'clock', 6.5))), glass = s.follow(s.add(k.solid('time', k.geo.glass, { color: '#f4dca0', glowAmt: 1, rough: 0.05, metal: 0.4, flat: false, opacity: 0.85 })), 2.4), blur = s.follow(s.add(k.motes('motion', 'orbit', 360, 3.8, 4.5, 0.32)));
+    const dial = s.follow(s.add(k.disc('motion', 'clock', 6.5))), glass = s.follow(s.add(k.solid('time', k.geo.glass, { color: '#c98f35', glowAmt: 0.4, rough: 0.15, metal: 0.6, flat: false })), 2.4), blur = s.follow(s.add(k.motes('motion', 'orbit', 360, 3.8, 4.5, 0.32)));
     const tick = s.add(k.ring('motion', 0.16)), streak = s.follow(s.add(k.pillar('motion', 'light', 2.2, 9, 0.45))), owed = s.follow(s.add(k.disc('time', 'clock', 6.5, 0.6))), heavy = s.add(k.shade('time', 6, 0.6)), sand = s.follow(s.add(k.motes('time', 'fall', 220, 1.8, 4.5, 0.3)));
     const flashR = s.opt(1, () => k.ring('light', 0.12, 0.9)), lamp = s.add(k.light('motion', 5));
-    let mode = 0, ang = 0; s.linger = 1.2; s.stay(owed);
+    let mode = 0, ang = 0; s.air(glass); s.linger = 1.2; s.stay(owed);
     s.on('start', (e) => { mode = 1; ang = 0; const ok = s.where(null, s.v), x = ok ? s.v.x : e.x, z = ok ? s.v.z : e.z; s.at(dial, x, z); s.go(dial.u.uGrow, 1.2, 0.2, 0, 'out', 0); s.at(glass, x, z, 2.4); glass.mesh.rotation.z = 0; s.run((v) => glass.mesh.scale.set(2.2 * v, 3.3 * v, 2.2 * v), 0.01, 1, 0.2, 0, 'back'); });
     s.on('borrow', (e) => { mode = 1; s.at(blur, e.x, e.z); s.at(streak, e.x, e.z); s.go(streak.u.uGrow, 1, 0.3, 0, 'out', 0); s.ringOut(tick, e.x, e.z, 0.5, 8, 0.35); s.ringOut(flashR, e.x, e.z, 0.5, 11, 0.45); s.flash(lamp, e.x, e.z, 2.5, 0.9); });
     s.on('debt', (e) => { mode = 2; s.out(dial, 0.3); s.out(blur, 0.3); s.out(streak, 0.3); s.at(owed, e.x, e.z); s.go(owed.u.uGrow, 1.2, 0.3, 0, 'out', 0); s.at(heavy, e.x, e.z); s.go(heavy.u.uGrow, 1, 0.3, 0, 'out', 0); s.at(sand, e.x, e.z); s.run((v) => { glass.mesh.rotation.z = v; }, 0, 3.14159, 0.4, 0, 'io'); s.ringOut(tick, e.x, e.z, 5, 0.5, 0.4); });

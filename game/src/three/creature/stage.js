@@ -96,7 +96,10 @@ export async function tile(spec, quality = 'high') {
   if (spec.pose === 'air') { box.expandByPoint(new T.Vector3(mid.x, 0, mid.z)); box.getSize(size); box.getCenter(mid); }
   const long = ['hound', 'boar', 'stag', 'raptor', 'drake', 'serpent', 'spider'].includes(arch);
   const yaw = spec.yaw ?? (long ? .95 : .42), reach = Math.max(size.y, Math.hypot(size.x, size.z) * .8) * .5 / Math.tan(T.MathUtils.degToRad(12)) * (spec.zoom ?? 1.12);
-  camera.position.set(mid.x + Math.sin(yaw) * reach, mid.y + reach * .16, mid.z + Math.cos(yaw) * reach); camera.lookAt(mid); camera.updateMatrixWorld();
+  camera.position.set(mid.x + Math.sin(yaw) * reach, mid.y + reach * .16, mid.z + Math.cos(yaw) * reach); camera.lookAt(mid);
+  // `far`: what a player sees that many metres away, a 250 px crop of a 1080-line view at the game's 55 degrees.
+  if (spec.far) { camera.position.set(Math.sin(yaw) * spec.far, 4, Math.cos(yaw) * spec.far); camera.lookAt(mid); }
+  camera.fov = spec.far ? 2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(27.5)) * 250 / 1080)) : 24; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   renderer.render(scene, camera);
   const data = renderer.domElement.toDataURL('image/jpeg', .9);
   const info = { id: spec.id, tris: Math.round(tris), draws, height: +size.y.toFixed(2), finite: Number.isFinite(size.x + size.y + size.z), extra: actor.kitStats ?? null };

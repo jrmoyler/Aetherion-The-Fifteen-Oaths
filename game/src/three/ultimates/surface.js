@@ -23,7 +23,7 @@ export function workedSurface(mat) {
     float usSeam=smoothstep(.93,.995,1.-abs(2.*(usA*.82+usB*.18)-1.));
     diffuseColor.rgb*=(.5+.85*usN)*(1.-.55*usSeam);`);
     f = at(f, '#include <roughnessmap_fragment>', '\nroughnessFactor=clamp(roughnessFactor*(.7+.6*usB),.08,1.);');
-    f = at(f, '#include <emissivemap_fragment>', '\ntotalEmissiveRadiance*=.6+usSeam*2.2; totalEmissiveRadiance+=emissive/max(.001,max(emissive.r,max(emissive.g,emissive.b)))*usSeam*.45;');
+    f = at(f, '#include <emissivemap_fragment>', '\ntotalEmissiveRadiance*=.6+usSeam*2.2; totalEmissiveRadiance+=emissive/max(.001,max(emissive.r,max(emissive.g,emissive.b)))*usSeam*min(.45,.06+.6*max(emissive.r,max(emissive.g,emissive.b)));');
     s.fragmentShader = f;
   };
   mat.customProgramCacheKey = () => 'ultimate-worked';

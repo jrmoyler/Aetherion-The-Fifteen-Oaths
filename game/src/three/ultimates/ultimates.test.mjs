@@ -77,3 +77,23 @@ test('a full run of every ultimate throws nothing, ends, and hides itself', asyn
   assert.equal(ultTier('ultra'), 'high'); assert.equal(reducedTier('medium'), 'low'); assert.equal(reducedTier('low'), 'low');
   assert.equal(Object.keys(ULTIMATE_BY_ID).length, OATHS.length * 2);
 });
+
+test('no ultimate ends on bare ground: something of it is still there half a second later', async () => {
+  const scene = new THREE.Scene(), at = (x, z) => ({ position: new THREE.Vector3(x, 0, z), playAnim() {} });
+  const actors = { c1: at(10, 20), m1: at(12, 23), m2: at(8, 25) };
+  for (const tier of ['low', 'high']) {
+    const d = createDirector({ scene, quality: () => tier, actor: (id) => actors[id] ?? null, selfId: () => 'c1', emit() {}, load });
+    for (const def of ULTIMATES) {
+      const known = new Set(scene.children);
+      d.handle({ type: 'ult', op: 'start', src: 'c1', id: def.id, x: 10, z: 20, dx: 0, dz: 1, target: 'm1', windup: def.windup, duration: def.duration });
+      await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+      for (const [i, st] of stagesOf(def.mech).entries()) { d.handle({ ...fake(st, i), src: 'c1', id: def.id }); for (let f = 0; f < 45; f++) d.update(1 / 30); }
+      d.handle({ type: 'ult', op: 'end', src: 'c1', id: def.id }); for (let f = 0; f < 24; f++) d.update(1 / 30);
+      const group = scene.children.find((c) => !known.has(c)); assert.ok(group, `${def.id} was built`);
+      const left = group.children.filter((m) => m.visible && !m.isLight && (m.material.uniforms ? m.material.uniforms.uFade.value > 0.25 : Math.min(m.scale.x, m.scale.y) > 0.2));
+      assert.ok(left.length > 0, `${def.id} ${tier}: nothing left at 0.8 s`);
+      for (let f = 0; f < 70; f++) d.update(1 / 30);
+    }
+    d.dispose();
+  }
+});

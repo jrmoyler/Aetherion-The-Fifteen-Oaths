@@ -173,10 +173,35 @@ const RIBBON_FRAGMENT = /* glsl */`
   uniform vec3 uRim;
   uniform float uOpacity;
   uniform float uTime;
+  uniform float uStyle; // RIBBON_STYLE: how this element's cut is torn, faceted, forked or banded
   uniform float uMode; // 0 = weapon edge (hot at the tip edge), 1 = projectile (hot along the centre)
   varying float vAge;
   varying float vSide;
   varying float vU;
+  float rh(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+  float rl(float x) { float i = floor(x); return mix(rh(i), rh(i + 1.0), fract(x)); }
+  float rn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float k = i.x + i.y * 57.0;
+    return mix(mix(rh(k), rh(k + 1.0), f.x), mix(rh(k + 57.0), rh(k + 58.0), f.x), f.y); }
+  // x: how much of the sheet is there. y: push toward the core colour. z: push toward dark.
+  vec3 torn(float edge) {
+    int s = int(uStyle + 0.5); float u = vU, old = vAge;
+    if (s == 1) { float n = rn(vec2(u * 8.0, edge * 2.6 - uTime * 6.0)); return vec3(smoothstep(-0.05, 0.1, n + edge * 0.55 - old * 1.25 - 0.18), edge * 0.35 * n, 0.0); }
+    if (s == 2) { float f = fract(u * 7.0), cut = 0.25 + 0.6 * abs(f * 2.0 - 1.0); return vec3(step(cut, edge + 0.12) * 1.35, step(0.5, f) * 0.4, step(f, 0.5) * 0.22); }
+    if (s == 3) { float z = 0.62 + 0.5 * (rl(u * 13.0 + floor(uTime * 20.0) * 3.0) - 0.5), d = abs(edge - z); return vec3(0.22 + 2.2 * (1.0 - smoothstep(0.05, 0.13, d)), 1.0 - smoothstep(0.02, 0.09, d), 0.0); }
+    if (s == 4) { float w = 0.12 * sin(u * 17.0 - uTime * 7.0), foam = smoothstep(0.74, 0.8, edge + w); return vec3(0.75 + foam * 0.7, foam * 0.75 + 0.35 * smoothstep(0.05, 0.0, abs(edge - 0.5 - w)), 0.0); }
+    if (s == 5) { float g = rn(vec2(u * 15.0, edge * 5.0)); return vec3(step(0.38 + old * 0.4, g) * 1.3, 0.0, step(g, 0.6) * 0.45); }
+    if (s == 6) { float l = max(max(1.0 - abs(edge - 0.94) * 14.0, 1.0 - abs(edge - 0.68) * 17.0), 1.0 - abs(edge - 0.42) * 20.0); return vec3(max(0.12, l * 1.7), l * 0.4, 0.0); }
+    if (s == 7) { float lobe = abs(sin(u * 19.0)); return vec3(step(0.42 + 0.42 * (1.0 - lobe), edge + 0.1) * 1.3, 0.0, (1.0 - lobe) * 0.45); }
+    if (s == 8) { vec2 c = vec2(u * 12.0, edge * 3.4); vec2 i = floor(c), f = fract(c) - 0.5; float h = rh(i.x + i.y * 31.0), d = length(f) - 0.2 - 0.2 * h; return vec3(d < 0.0 ? 0.25 : 1.1, 1.0 - smoothstep(0.0, 0.1, abs(d)), 0.0); }
+    if (s == 9) return vec3(1.1 * step(0.55, edge) + 1.6 * step(abs(edge - 0.36), 0.035), step(0.72, edge) * 0.8, 0.0);
+    if (s == 10) { float star = step(0.972, rh(floor(u * 46.0) + floor(edge * 11.0) * 53.0)); return vec3(1.2, star + smoothstep(0.86, 0.96, edge) * 0.6, 0.82 * (1.0 - star) * (1.0 - smoothstep(0.74, 0.95, edge))); }
+    if (s == 11) { float n = rn(vec2(u * 7.0, edge * 3.0 + uTime)); return vec3(smoothstep(0.0, 0.1, n + edge * 0.5 - old - 0.2) * 1.5, 0.0, 0.88 * smoothstep(0.03, 0.2, n + edge * 0.5 - old - 0.2) * (1.0 - smoothstep(0.86, 0.97, edge))); }
+    if (s == 12) { float l = 0.0; for (int i = 0; i < 4; i++) { float fi = float(i); l = max(l, 1.0 - abs(edge - 0.94 + fi * 0.2 + 0.07 * sin(u * (9.0 + fi * 3.0) + fi * 2.0)) * (13.0 + fi * 5.0)); } return vec3(max(0.0, l) * 2.2, 0.0, 0.25); }
+    if (s == 13) { float f = fract(u * 8.0), h = rh(floor(u * 8.0)); return vec3(step(0.12, f) * step(f, 0.9) * step(0.25 + 0.3 * h, edge) * 1.4, step(0.5, h) * 0.5, step(h, 0.3) * 0.4); }
+    if (s == 14) { float f = fract(u * 6.0); return vec3(step(f, 0.42) * 1.5, smoothstep(0.3, 0.42, f) * 0.7, 0.0); }
+    if (s == 15) { float cell = step(0.16, fract(u * 11.0)), scan = step(0.4, fract(edge * 7.0)); return vec3(cell * max(scan * 0.8, step(0.86, edge) * 1.6), step(0.86, edge) * 0.7, 0.0); }
+    return vec3(1.0, 0.0, 0.0);
+  }
   void main() {
     float edge = mix(vSide, 1.0 - abs(vSide * 2.0 - 1.0), uMode);
     edge = clamp(edge, 0., 1.);
@@ -191,7 +216,9 @@ const RIBBON_FRAGMENT = /* glsl */`
     // A shaded border preserves the silhouette against sun, ice and bloom.
     float ink = mix(smoothstep(.89, .99, edge), 1. - smoothstep(.04, .22, edge), uMode);
     col = mix(col, uRim * .18, ink);
-    float alpha = pow(fresh, 1.15) * max(body, ink * .65) * (.5 + .5 * streak) * uOpacity;
+    vec3 cut = torn(edge); col = mix(mix(col, uCore, clamp(cut.y, 0.0, 1.0)), uRim * .1, cut.z);
+    if (uStyle > .5) body = max(body, smoothstep(.18, .62, edge) * .72);
+    float alpha = cut.x * pow(fresh, 1.15) * max(body, ink * .65) * (.5 + .5 * streak) * uOpacity;
     alpha *= smoothstep(0.0, 0.12, vU);
     gl_FragColor = vec4(min(col, vec3(2.0)), clamp(alpha, 0.0, 1.0));
     #include <tonemapping_fragment>
@@ -211,7 +238,7 @@ export function createRibbonMesh(maxPoints = 64, mode = 0) {
   geometry.setAttribute('position', pos); geometry.setAttribute('aAge', age); geometry.setAttribute('aSide', side); geometry.setAttribute('aU', u);
   geometry.setIndex(index); geometry.setDrawRange(0, 0);
   const material = new ShaderMaterial({
-    uniforms: { uCore: { value: new Vector3(1, 1, 1) }, uMid: { value: new Vector3(1, 1, 1) }, uRim: { value: new Vector3(1, 1, 1) }, uOpacity: { value: 1 }, uTime: { value: 0 }, uMode: { value: mode } },
+    uniforms: { uCore: { value: new Vector3(1, 1, 1) }, uMid: { value: new Vector3(1, 1, 1) }, uRim: { value: new Vector3(1, 1, 1) }, uOpacity: { value: 1 }, uTime: { value: 0 }, uMode: { value: mode }, uStyle: { value: 0 } },
     vertexShader: RIBBON_VERTEX, fragmentShader: RIBBON_FRAGMENT,
     transparent: true, depthWrite: false, side: DoubleSide, blending: NormalBlending, forceSinglePass: true,
   });
@@ -221,7 +248,7 @@ export function createRibbonMesh(maxPoints = 64, mode = 0) {
   const rows = ribbonRows(maxPoints);
   return {
     mesh, rows, maxPoints,
-    setColors(core, mid, rim) { material.uniforms.uCore.value.set(...core); material.uniforms.uMid.value.set(...mid); material.uniforms.uRim.value.set(...rim); },
+    setColors(core, mid, rim, style = 0) { material.uniforms.uStyle.value = style; material.uniforms.uCore.value.set(...core); material.uniforms.uMid.value.set(...mid); material.uniforms.uRim.value.set(...rim); },
     /** Upload `count` rows (from buildRibbon / billboardRows). */
     upload(count, opacity = 1, time = 0) {
       const p = pos.array;

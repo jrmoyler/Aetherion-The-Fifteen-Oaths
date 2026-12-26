@@ -823,10 +823,22 @@ Measured with `npm --prefix game run build` against b2d01b1, before the last sha
 
 `docs/upgrades/evidence/connect-and-play/ultimates/ultimates-01.jpg` to `-06.jpg`: wind-up, peak and aftermath of all thirty at the high tier, replayed from the real simulation's events on a bare stage (capsules for actors, software rasteriser, no bloom, daylight).
 
-- Seen only on that stage. Not seen: in the game world, with post-processing, at night, on a real GPU, at 60 fps, at the low and medium tiers, the teammate version, reduced motion.
+- Seen only on that stage. Not seen: in the game world, with post-processing, on a real GPU, at 60 fps, at the medium tier, the teammate version, reduced motion.
 - The HUD has not been seen in a browser and the voices have not been heard; both are covered by node tests only.
-- After two more art passes the ten weakest were rebuilt around a hero object. Still the least imposing on the sheets: No Witnesses (thin blades) and the Railbreaker beam; Distillation Column, Vow at First Light and Meridian leave no aftermath. Seen in the running game: Cindervault Unsealed, Hammerfall Protocol, Undertow, the Court ninja's veil.
-- Ground rings at peak are still close to white on several (Fourfold Cadence, Standing Wave, Understudies); with bloom on they may bloom out and want the ring gain lowered.
+- Reworked since: the twenty weakest have a hero object, a peak and an aftermath (No Witnesses plunges greatswords, Railbreaker fires a solid bore through four gates, Debt Called Due slams an embedded weight, Understudies are armed figures, Answering Sky has a storm trunk). A test holds that every one of the thirty leaves something on the ground 0.8 s after it ends. Ground rings are a thin lip with a torn trail and no longer approach white.
+- Also looked at on the stage: five of them at the low tier at night. Still not seen: post-processing bloom, a real GPU, the teammate version.
+- Still the least imposing: wind-ups of the 06, 08 and 12 sorcerers are small, Perigee's burst is a tight clump, Distillation Column's fallen plates read as a dark mound, Open Covenant relies on ground and spray.
+
+## everyday combat effects
+
+`game/src/three/fx-forms.js` is one instanced field of element shapes in a single draw: flame tongues, frost shards and rime, forked bolts, water sheets, rock and dust, wind ribbons, leaves, bubbles, rays, a lensing disc, ink, blood threads, glyph panes, clock ghosts, hex plates. Hits, crits (a slanted star and a heavier spray), kills, swings, bolts, wind-ups, dodges and heals all draw from it; the shader does the motion. Hits layer flash, directional spray, residue and decal.
+
+- Cost, measured on the stage: 30 hits in one frame add 22 draws at high (59 before) and 20 at low, 1,238 and 522 triangles. `fx-forms.test.js` holds the pool size, tiers and reduced motion.
+- Affixes (`creature/visuals.js`) each have their own silhouette in one draw: racing chevrons for hasted, a burning mane for frenzied, a double helix for linked, drops for vampiric, crosses for mending, spikes for thorns, shells for shielded and volatile.
+- Sheets: `node qa/combat-fx-sheet.mjs OUTDIR [fire,frost]` with the dev server on 5397 (Q, NIGHT, CALM, FLASH, FAR), and `VITE_CACHE_DIR=/tmp/x node qa/creature-stage.mjs after affix`. Set the cache folder when `node_modules` is a link, or Vite writes through it. Stills in `docs/upgrades/evidence/connect-and-play/combat-fx/` and `creatures/after-affix-far.jpg`.
+- Added against d9beb17: 45,181 bytes of JS (16,591 gzip), none of it in the title bundle; `vfx` is 31,683 of it.
+- Seen only on the bare stage with a software rasteriser: not in a running fight, not with bloom.
+
 ## matrix-sync (what was built)
 
 Full detail: [ABILITY_MATRIX_SYNC.md](ABILITY_MATRIX_SYNC.md) and [ABILITY_ELEMENTS.md](ABILITY_ELEMENTS.md).
