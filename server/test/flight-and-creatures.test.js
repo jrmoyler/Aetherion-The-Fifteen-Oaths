@@ -122,14 +122,14 @@ test('a boar\'s charge runs a straight line: sidestep it and it is winded with i
   assert.ok(!events.some((e) => e.type === 'hit' && e.dst === p.id && e.ability === 'mob/charge'));
 });
 
-test('a golem\'s front shrugs off half of a blow; its back does not', () => {
+test('a golem\'s front shrugs off a third of a blow; its back does not', () => {
   const { S, p, spawn } = field();
   const golem = spawn(byArch('golem', 'veteran').id, 3, 0);
   golem.ry = Math.atan2(p.x - golem.x, p.z - golem.z);
   const front = dealDamage(S, p, golem, 100, null, 'test/poke', {});
   golem.ry += Math.PI;
   const back = dealDamage(S, p, golem, 100, null, 'test/poke', {});
-  assert.ok(front < back * 0.6 && front > back * 0.4);
+  assert.ok(front < back * 0.72 && front > back * 0.58);
 });
 
 test('affixes: seeded by place, sent in public state, and each does what it says', () => {

@@ -211,10 +211,10 @@ export const FIGHT = {
     beat: 'Takes wing, circles and breathes, then dives. Shoot it aloft or stun it out of the sky; blades reach it for seven seconds after it lands.',
   },
   golem: {
-    style: 'slow', turn: 1.5, guard: { arc: 70 * DEG, mul: 0.5 },
+    style: 'slow', turn: 1.5, guard: { arc: 70 * DEG, mul: 0.65 },
     basic: { id: 'fist', as: 'claw', shape: 'strike', wind: 0.7, cd: 2.2, dmg: 1.15 },
     moves: [{ id: 'slam', as: 'slam', label: 'Ground Slam', shape: 'circle', at: 'target', r: 5, wind: 1.5, cd: 9, dmg: 2.2, range: [0, 14], kb: 4, min: 'veteran', story: true }],
-    beat: 'Its front shrugs off half of every blow and it turns slowly. Walk out of the slam and strike it from behind.',
+    beat: 'Its front shrugs off a third of every blow and it turns slowly. Walk out of the slam and strike it from behind.',
   },
   wraith: {
     style: 'kite', hover: 0.5, band: [8, 13],
@@ -241,7 +241,7 @@ export const FIGHT = {
     beat: 'Coils, then strikes long and straight from six metres. Sidestep the strike and close while it is stretched out.',
   },
   construct: {
-    style: 'slow', turn: 2.2, guard: { arc: 60 * DEG, mul: 0.6 }, vent: { after: 3, sec: 2.5, mag: 0.5 },
+    style: 'slow', turn: 2.2, guard: { arc: 60 * DEG, mul: 0.7 }, vent: { after: 3, sec: 2.5, mag: 0.5 },
     basic: { id: 'piston', as: 'claw', shape: 'strike', wind: 0.6, cd: 2, dmg: 1 },
     moves: [
       { id: 'saw-sweep', as: 'sweep', label: 'Saw Sweep', shape: 'cone', r: 5.2, angle: 90 * DEG, wind: 1.1, cd: 7, dmg: 1.6, range: [0, 5], h: 'low', story: true },

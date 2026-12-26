@@ -336,9 +336,9 @@ function build(id, raw, def) {
 export const BOSS_SCRIPTS = Object.fromEntries(Object.entries(RAW).map(([id, raw]) => [id, build(id, raw, CREATURES.find((c) => c.id === id))]));
 
 const RIFT_MOVES = [
-  line('sweep', 'Rift Lances', { id: 'rift-lances', len: 18, width: 2.4, wind: 1.3, cd: 11, dmg: 1.4, range: [0, 18], repeat: 3, every: 0, fan: true, turn: 30 * DEG, rot: -30 * DEG }),
-  ring('nova', 'Rift Collapse', { id: 'rift-collapse', inner: 4, r: 13, wind: 1.9, cd: 13, dmg: 1.6, range: [0, 14] }),
-  circle('bolt', 'Rift Rain', { id: 'rift-rain', r: 3.2, wind: 1.1, cd: 12, dmg: 1.1, range: [0, 24], repeat: 4, every: 0.7, retarget: true }),
+  line('sweep', 'Rift Lances', { id: 'rift-lances', len: 18, width: 2.4, wind: 1.3, cd: 16, dmg: 1.4, range: [0, 18], repeat: 3, every: 0, fan: true, turn: 30 * DEG, rot: -30 * DEG }),
+  ring('nova', 'Rift Collapse', { id: 'rift-collapse', inner: 4, r: 13, wind: 1.9, cd: 18, dmg: 1.6, range: [0, 14] }),
+  circle('bolt', 'Rift Rain', { id: 'rift-rain', r: 3.2, wind: 1.1, cd: 18, dmg: 1.1, range: [0, 24], repeat: 3, every: 0.7, retarget: true }),
 ];
 const scripted = (list) => Object.fromEntries(list.map((m) => [m.id, m]));
 
@@ -350,13 +350,13 @@ export function wardenScript(def, tier) {
   const call = mv('summon', 'Rift Call', 'summon', { id: 'rift-call', wind: 1.2, cd: 60, summon: { def: 'common', n: 1, per: 0.5, hp: 0.6, ring: 6, when: 'hit' } });
   const ids = [...rift, ...own].map((m) => m.id);
   return {
-    id: `warden-${def.id}-${tier}`, title: 'Rift Warden', intro: null, element: OATH_BY_ID[def.oath].element, gap: 2.2, basic: arch.basic,
+    id: `warden-${def.id}-${tier}`, title: 'Rift Warden', intro: null, element: OATH_BY_ID[def.oath].element, gap: 4.5, basic: arch.basic,
     moves: scripted([...rift, ...own, call]), flight: 'archetype', warden: true,
     phases: [P(1, 'Sealed', ids), P(0.5, 'Torn', ids, tier >= 3 ? ['rift-call'] : [])],
   };
 }
 /** Affixes a warden of this tier carries: one, two from tier 4, three from tier 8, rotating so no two tiers read alike. */
-export const wardenAffixes = (tier) => { const pool = AFFIX_IDS.filter((a) => a !== 'linked'); return Array.from({ length: tier >= 8 ? 3 : tier >= 4 ? 2 : 1 }, (_, k) => pool[(tier + k) % pool.length]); };
+export const wardenAffixes = (tier) => { const pool = AFFIX_IDS.filter((a) => a !== 'linked' && a !== 'shielded'); /* a tear is on a clock: nothing that only stalls */ return Array.from({ length: tier >= 8 ? 3 : tier >= 4 ? 2 : 1 }, (_, k) => pool[(tier + k) % pool.length]); };
 
 /** Herald: a roaming world boss built on its archetype, with a quake to jump and a call that scales with the crowd. */
 export function heraldScript(def) {
@@ -413,7 +413,7 @@ export function soloHealth(m) {
 /** A scripted creature takes notice: the intro beat, party scaling, phase one. */
 export function bossStart(S, m, t) {
   const sc = m.script;
-  const story = !!m.camp?.storyEncounter;
+  const story = !!m.camp?.storyEncounter || !!sc.warden; // short beats where a clock is running
   m.bs = { phase: 0, n: 1, hp1: m.mhp, scales: !!(m.lair || m.worldBoss), started: S.t, enrageAt: sc.enrage && !story ? S.t + sc.enrage * 1000 : Infinity, enraged: false, forced: [], hist: [], nextSec: 0, obj: null, guard: 1, aloft: false };
   setPhase(S, m, 0);
   scaleTo(m, partySize(S, m));

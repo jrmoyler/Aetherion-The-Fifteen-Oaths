@@ -16,6 +16,8 @@ export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 15000
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
 /** Metres from its lair a scripted boss will follow a target. */
 export const ARENA = 40;
+/** Seconds between one special move and the next: a pack of commons must not bury a hero in paint. */
+const GAP = { game: 8, common: 7, veteran: 4.5, elite: 2.8, boss: 2.4 };
 const RANK = { game: 0, common: 0, veteran: 1, elite: 2, boss: 3 };
 
 export const mobHp = (lvl, role) => Math.round((70 + 26 * lvl + 1.2 * lvl * lvl) * ROLE_STATS[role].hpMul);
@@ -472,7 +474,7 @@ export function thinkMob(S, m, dt) {
         if (mv) {
           face(m, t);
           startMove(S, m, mv, t);
-          m.gcd = S.t + (mv.wind + ((mv.repeat ?? 1) - 1) * (mv.every ?? 0) + (m.script?.gap ?? 2.4)) * 1000 + S.rng() * 500;
+          m.gcd = S.t + (mv.wind + ((mv.repeat ?? 1) - 1) * (mv.every ?? 0) + (m.script?.gap ?? GAP[m.role] ?? 3)) * 1000 + S.rng() * 500;
           break;
         }
       }
@@ -527,7 +529,7 @@ export function spawnPet(S, owner, ab, dir, opts = {}) {
     model: def?.id ?? ab.id, ...(def && { def, fight, pub: { sc: opts.scale ?? sc, ab: ab.id } }), ab: ab.id, role: 'pet', lvl: owner.lvl, element: ab.element ?? owner.element,
     x, y: S.groundY(x, z) + alt, z, alt, altGoal: alt, ry: owner.ry, anim: 'idle', hp: 0, mhp: 0, alive: true, st: [], fxVer: 0, tgt: null,
     radius: 0.6, headY: 1.2, speed: 8.5, armor: owner.stats.armor, pow: owner.stats.power,
-    dmg: Math.max(4, ab.damage * 0.35), atkReady: S.t + 500, expires: S.t + (opts.life ?? 25) * 1000, combatUntil: 0, stunImmune: 0,
+    dmg: Math.max(4, ab.damage * 0.35), atkReady: S.t + 500, expires: S.t + (opts.life ?? 25) * 1000, combatUntil: 0, stunImmune: 0, threat: new Map(), credit: new Map(),
   };
   pet.mhp = pet.hp = Math.round(owner.mhp * 0.5);
   S.addEnt(pet);
