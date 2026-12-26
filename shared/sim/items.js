@@ -1,5 +1,6 @@
 // Items: loot generation (rarity tiers, Oath-flavoured names), gear stats, derived player stats.
 import { OATH_BY_ID, CLASSES, MAX_LEVEL } from '../oaths.js';
+import { DIFFICULTY } from './records.js';
 import { RARITIES, GEAR_SLOTS, SLOT_NOUNS, RARITY_ADJ, CONSUMABLES, OATH_LEADERS, RESOURCES } from './data.js';
 import { clamp } from './util.js';
 import { arsenalForGear, arsenalEntry, canonWeapon } from '../arsenal.js';
@@ -109,7 +110,7 @@ export function rollLoot(rng, mob, player) {
     if (rng() < gearChance) {
       items.push(makeGear(rng, {
         oath: rng() < 0.7 ? mob.oath : player.oath, cls: rng() < 0.75 ? player.cls : undefined,
-        lvl: mob.lvl, rarityBonus: roleBonus, rarity: mob.role === 'boss' && i === 0 ? (rng() < 0.25 ? 'legendary' : 'epic') : undefined,
+        lvl: mob.lvl, rarityBonus: roleBonus + (DIFFICULTY[player.records?.diff]?.loot ?? 0), rarity: mob.role === 'boss' && i === 0 ? (rng() < 0.25 ? 'legendary' : 'epic') : undefined,
         // A lair boss's sure drop is, one time in three, a weapon forged in its realm's element.
         ...(mob.role === 'boss' && i === 0 && rng() < BOSS_ELEMENTAL && { slot: 'weapon', forge: true }),
       }));

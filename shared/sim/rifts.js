@@ -15,14 +15,14 @@ import { campaignFinished } from './campaign.js';
 //   riftFail  {id, reason:'timeout'|'defeat'|'fled', xp, shards}         private, every participant
 //   riftClose {id, reason:'clear'|'fail'|'expired'}                      global (remove the marker)
 import { CREATURES } from '../creatures.js';
-import { OATHS, xpForLevel, wildXp } from '../oaths.js';
+import { OATHS, OATH_BY_ID, xpForLevel, wildXp } from '../oaths.js';
 import { createMob, engage } from './mobs.js';
 import { wardenScript, wardenAffixes } from './bosses.js';
 import { makeGear } from './items.js';
 import { landOk, SAFE_RADIUS } from './world.js';
 import { masteryBonuses, masteryView } from './mastery.js';
 import { clamp, q2, makeRng } from './util.js';
-import { recordRift, riftLost } from './records.js'; // connect
+import { recordRift, riftLost, difficultyOf } from './records.js'; // connect
 
 export const RIFT = {
   radius: 9, // stepping inside starts the rift
@@ -34,6 +34,8 @@ export const RIFT = {
   perRegion: 2,
   worldMax: 24,
   intervalMs: [90000, 150000],
+  steady: 1.5, steadyAfter: 3, // once a hero has closed this many, tears come this much less often: the road is for other things too
+  strayTier: 2, stray: 0.5, // from this tier, how often a tear opens on another realm and its creatures
   introDelayMs: 6000, // after the story's opening fight (campaign step 4)
   firstMs: 35000, // characters outside the story: first rift after this long in the wilds
   absentMs: 8000, // nobody alive inside the arena for this long: the rift collapses
@@ -64,7 +66,7 @@ const wall = (S, t) => Math.round(S.wall0 + t);
 export function riftView(S, r) {
   return {
     id: r.id, x: q2(r.x), y: q2(r.y), z: q2(r.z), tier: r.tier, oath: r.oath, expiresAt: wall(S, r.expiresAt),
-    active: r.state === 'active', wave: r.wave, waves: RIFT.waves,
+    ...(r.from && { from: r.from }), active: r.state === 'active', wave: r.wave, waves: RIFT.waves,
     timeLimit: RIFT.timeLimit, deadline: r.state === 'active' ? wall(S, r.deadline) : 0,
   };
 }
@@ -120,10 +122,15 @@ export function openRift(S, spot, owner = null, lvl = owner?.lvl ?? 1) {
     tier: riftTier(lvl), level: clamp(lvl, 1, 30), state: 'open', openedAt: S.t, expiresAt: S.t + RIFT.openMs,
     wave: 0, deadline: 0, nextWaveAt: 0, mobs: [], participants: new Set(), absentSince: 0, owner: owner?.id ?? null,
   };
+  // A tear can open on somewhere else. The ground, the tier and the realm it counts for stay here; what walks out does not.
+  if (owner && r.tier >= RIFT.strayTier && (owner.riftClears ?? 0) >= 2 && R.rng() < RIFT.stray) {
+    const roads = S.sanctuaries.find((s) => s.oathId === r.oath)?.neighbours ?? [];
+    if (roads.length) r.from = roads[Math.floor(R.rng() * roads.length)];
+  }
   R.list.push(r);
   const v = riftView(S, r);
-  S.ev({ type: 'riftOpen', id: r.id, x: v.x, y: v.y, z: v.z, tier: r.tier, oath: r.oath, expiresAt: v.expiresAt }, 0, 0, true);
-  if (owner && !owner.bot) S.sysTo(owner, `A Fracture Rift (tier ${r.tier}) tears open ${Math.round(Math.hypot(r.x - owner.x, r.z - owner.z))} m away. Step inside to seal it.`);
+  S.ev({ type: 'riftOpen', id: r.id, x: v.x, y: v.y, z: v.z, tier: r.tier, oath: r.oath, ...(r.from && { from: r.from }), expiresAt: v.expiresAt }, 0, 0, true);
+  if (owner && !owner.bot) S.sysTo(owner, `A Fracture Rift (tier ${r.tier}) tears open ${Math.round(Math.hypot(r.x - owner.x, r.z - owner.z))} m away${r.from ? `, and ${OATH_BY_ID[r.from].name} is on the other side` : ''}. Step inside to seal it.`);
   return r;
 }
 
@@ -146,7 +153,7 @@ function participantsIn(S, r, radius) {
 }
 
 function waveRoster(r, wave, extra, alone) {
-  const roster = CREATURES.filter((c) => c.oath === r.oath);
+  const roster = CREATURES.filter((c) => c.oath === (r.from ?? r.oath));
   const common = roster.find((c) => c.role === 'common'), vet = roster.find((c) => c.role === 'veteran') ?? common;
   const elite = roster.find((c) => c.role === 'elite') ?? vet;
   const n = r.tier >= 3 ? 1 : 0;
@@ -216,13 +223,13 @@ function clearRift(S, r) {
     if ((p.x - r.x) ** 2 + (p.z - r.z) ** 2 > 140 * 140) continue;
     const mb = masteryBonuses(p.mastery);
     const first = !p.riftClears;
-    const shards = Math.round((4 + 2 * r.tier) * (1 + mb.shardPct)) + (first ? 4 : 0);
+    const shards = Math.round((4 + 2 * r.tier) * (1 + mb.shardPct) * difficultyOf(p).reward) + (first ? 4 : 0);
     const xp = Math.round(xpForLevel(p.lvl) * wildXp(p.lvl) * (0.22 + 0.012 * r.tier));
     const gold = 10 + r.tier * 6;
     const items = [];
     const count = rng() < 0.45 ? 2 : 1;
     for (let i = 0; i < count; i++) {
-      const it = makeGear(rng, { oath: rng() < 0.6 ? r.oath : p.oath, cls: p.cls, lvl: Math.min(30, p.lvl + 1), rarity: i === 0 ? rollRiftRarity(rng, r.tier) : (rng() < 0.5 ? 'uncommon' : 'rare') });
+      const it = makeGear(rng, { oath: rng() < 0.6 ? r.from ?? r.oath : p.oath, cls: p.cls, lvl: Math.min(30, p.lvl + 1), rarity: i === 0 ? rollRiftRarity(rng, r.tier) : (rng() < 0.5 ? 'uncommon' : 'rare') });
       if (S.giveItem(p, it)) items.push(it);
     }
     p.mastery.shards += shards;
@@ -282,7 +289,7 @@ function schedulePlayers(S) {
     const spot = findRiftSpot(S, p);
     if (!spot) { p.riftNext = S.t + 5000; continue; }
     openRift(S, spot, p);
-    p.riftNext = S.t + lo + R.rng() * (hi - lo);
+    p.riftNext = S.t + (lo + R.rng() * (hi - lo)) * ((p.riftClears ?? 0) >= RIFT.steadyAfter ? RIFT.steady : 1);
   }
 }
 

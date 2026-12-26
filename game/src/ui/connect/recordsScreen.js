@@ -46,7 +46,7 @@ export function createRecordsScreen(ui) {
       sec('Streaks', 'best ever, and where you stand now',
         h('div', { class: 'cn-streaks' }, streak('foes without falling', s.life, 'ends when you fall'), streak('rifts sealed in a row', s.seal, 'ends when a rift collapses'), streak('bosses without falling', s.hunt, 'ends when you fall'))),
       sec('Feats', `${done} of ${ACHIEVEMENTS.length}`,
-        h('div', { class: 'cn-feats' }, ...feats.map((f) => h('div', { class: `cn-feat${f.done ? ' is-done' : ''}` }, h('strong', null, f.name), h('p', null, f.text),
+        h('div', { class: 'cn-feats' }, ...feats.map((f) => h('div', { class: `cn-feat${f.done ? ' is-done' : ''}` }, h('strong', null, f.name), h('p', null, f.text), f.shards ? h('p', null, f.done ? `Paid ${f.shards} Weave Shards` : `Pays ${f.shards} Weave Shards`) : null,
           f.of && !f.done ? h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': f.of, 'aria-valuenow': f.have, 'aria-label': `${f.have} of ${f.of}` }, h('i', { style: { width: `${(f.have / f.of) * 100}%` } })) : null,
           f.of && !f.done ? h('p', null, `${f.have} / ${f.of}`) : null)))),
       sec('This world', board ? (others ? `${board.length} wayfarers` : 'you are alone here') : 'asking the realm…',
