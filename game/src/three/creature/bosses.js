@@ -176,7 +176,7 @@ export const BOSSES = Object.freeze({
   } },
   // A landslide with one great fist. Hero: the split geode of its chest.
   'geode-titan': { family: 'biped', title: 'The Split Heart', recipe({ put, both, ring, low }, P) {
-    const rock = '#6a5e54', dark = '#3a332e', amy = '#8a4ad0', pale = '#e8d0ff';
+    const rock = '#6a5e54', dark = '#3a332e', amy = '#4a1a98', pale = '#b98aee';
     put('geode', 'chest', [0, .12, .72], [0, 1, .12], [.62, .66, .62], { color: rock, tip: '#8a7a6a', kind: 'stone' });
     // The hump: a second geode broken open on the back, so it reads from behind.
     put('geode', 'chest', [-.12, .92, -.7], [0, .8, .5], [.98, 1.0, .9], { color: dark, tip: rock, kind: 'stone', roll: Math.PI });
@@ -192,8 +192,7 @@ export const BOSSES = Object.freeze({
     put('rock3', 'head', [0, .06, .08], [0, .3, 1], [.34, .3, .16], { color: dark, tip: rock });
     both('shard', 'head', [.2, .16, -.04], [.55, 1, -.3], [.09, .44], { color: amy, tip: pale, kind: 'ice' });
     // Phase one keeps it shut: slabs over the heart.
-    both('rock', 'chest', [.33, -.42, .96], [.12, 1, -.12], [.42, 1.1, .3], { color: rock, tip: '#8a7a6a', group: 1 });
-    put('rock2', 'chest', [0, .32, 1.0], [0, 1, -.3], [.44, .5, .28], { color: rock, tip: '#8a7a6a', group: 1 });
+    for (const [x, y, z, w, h, t] of [[-.52, -.36, .92, 1.0, .24, .12], [-.42, -.02, 1.0, .95, .25, -.1], [-.56, .32, .98, 1.1, .26, .07]]) put('rock3', 'chest', [x, y, z], [1, t, 0], [h, w, .3], { color: rock, tip: '#5a5046', group: 1, roll: 1.2 + t * 9 });
     both('rock3', 'thigh', [.16, -.3, .14], [.1, 1, 0], [.36, .5, .36], { color: dark, tip: rock });
     // Two: the seam runs up the spine.
     for (let i = 0; i < 6; i++) put('cluster', i < 4 ? 'chest' : 'spine1', [(i % 2 ? .3 : -.3) * (i ? 1 : 0), [1.42, 1.3, 1.1, .75, .3, .1][i], [-.42, -.6, -.95, -1.1, -.95, -1.0][i]], [(i % 2 ? .4 : -.4), 1, -.35 - .14 * i], [.42, 1.25 - .13 * i, .4], { color: amy, tip: pale, kind: 'ice', group: 2 });
@@ -226,7 +225,7 @@ export const BOSSES = Object.freeze({
     for (let i = 0; i < 5; i++) put('hoop', 'chest', [0, -.12 + i * .085, 0], [.12, 1, .1], [1.32, 1, 1.32], { color: '#ffe8d0', mat: 'glow', group: 2, spin: [.12, 1, .1, .5] });
     ring('chest', [0, .04, 0], 1.32, 9, 'orb', [.055, .09, .055], { rate: .5, wave: .1, tilt: .1, color: '#ffe8d0', mat: 'glow', group: 2 });
     // Final: the voice that is missing, at last: one great face over the organ.
-    put('mask', 'chest', [0, 1.3, -.42], [0, 1, .16], [.82, 1.75, .74], { color: bone, tip: '#ffffff', kind: 'porcelain', group: 3, sway: .03, spin: [1, 0, 0, .9] });
+    put('mask', 'chest', [0, 1.05, -.5], [0, 1, .16], [.82, 1.75, .74], { color: bone, tip: '#ffffff', kind: 'porcelain', group: 3, sway: .03, spin: [1, 0, 0, .9] });
     ring('chest', [0, 2.1, -.5], .82, 12, 'pipe', (i) => [.055, i % 2 ? .6 : .95, .055], { plane: 'z', arc: Math.PI * 1.1, from: -.05 * Math.PI, color: pipe, tip: '#fff0c8', mat: 'metal', kind: 'brass', group: 3 });
   } },
   // A trunk that was grafted once too often. Hero: the canopy of antler and the lantern in its hollow.
@@ -242,7 +241,7 @@ export const BOSSES = Object.freeze({
     put('geode', 'chest', [0, -.26, .72], [0, 1, .1], [.42, .56, .36], { color: bark, tip: pale, kind: 'bark' });
     put('orb', 'chest', [0, -.52, .7], [0, 1, 0], [.21, .5, .19], { color: gold, mat: 'glow' });
     ring('chest', [0, -.27, .82], .42, 8, 'tusk', [.05, .34, .05], { plane: 'z', lift: .4, color: bark, tip: pale, kind: 'bark', group: 1 });
-    both('plate', 'chest', [.24, -.72, .86], [.05, 1, .02], [.3, .95, .22], { color: '#5e4a30', tip: '#7a8a3a', kind: 'bark', group: 1 });
+    for (let i = 0; i < 3; i++) both('plate', 'chest', [.3 - .05 * i, -.7 + .3 * i, .8 + .05 * i], [.35 - .5 * (i % 2), 1, .1], [.2, .62, .2], { color: '#33241a', tip: '#6a5236', kind: 'bark', group: 1, roll: .35 });
     // Braces: somebody tried to hold the grafts together.
     both('band', 'forearm', [0, -.16, .06], [0, 1, .1], [.4, .8, .4], { color: '#6a5a40', mat: 'metal' });
     both('band', 'upperarm', [-.04, -.36, .04], [.15, 1, 0], [.36, .8, .36], { color: '#6a5a40', mat: 'metal' });
@@ -264,19 +263,23 @@ export const BOSSES = Object.freeze({
   // An apothecary's still with legs. Hero: the flask, taller than a man, and the liquor moving in it.
   'mother-of-vials': { family: 'spider', title: 'The Brewing Dark', recipe({ put, both, ring, low }, P) {
     const brew = '#a8e024', amber = '#e0a020', rose = '#d04a78', brass = '#b8904a', dark = '#2a2018';
-    put('vial', 'abdomen', [0, .32, -.86], [0, 1, -.16], [.8, 1.95, .8], { color: brew, tip: '#e8ffa0', kind: 'liquid' });
+    put('flask', 'abdomen', [0, .32, -.86], [0, 1, -.16], [.8, 1.85, .8], { color: '#6a9a10', tip: '#a8d030', kind: 'liquid' });
+    put('cog', 'abdomen', [0, 2.0, -1.14], [0, 1, -.16], [.34, .5, .34], { color: brass, mat: 'metal', kind: 'brass' });
+    put('coil', 'abdomen', [0, 2.05, -1.15], [0, 1, -.16], [.2, .75, .2], { color: '#a05a30', mat: 'metal', kind: 'brass' });
     // The cage and the seat that hold it.
     ring('abdomen', [0, .32, -.86], .5, 8, 'rib', [.52, 1.15, .4], { dir: 'up', color: brass, mat: 'metal', kind: 'brass', group: 1, each: (i, a) => ({ roll: -a }) });
     put('band', 'abdomen', [0, .52, -.88], [0, 1, -.16], [.74, 1.1, .74], { color: brass, mat: 'metal', kind: 'brass' });
     put('ring', 'abdomen', [0, 1.52, -1.03], [0, 1, -.16], [.42, .5, .42], { color: brass, mat: 'metal', kind: 'brass' });
     // The worm: copper tube from the neck of the flask to the fangs.
-    both('whip', 'abdomen', [.1, 1.98, -1.14], [.5, .55, .25], [1, 1.35], { color: '#a05a30', tip: brass, mat: 'metal', kind: 'brass', roll: 2.6 });
+    both('whip', 'abdomen', [.1, 1.98, -1.12], [0, 1, .12], [1, 1.0], { color: '#a05a30', tip: brass, mat: 'metal', kind: 'brass' });
+    both('vial', 'abdomen', [1.17, 2.72, -1.04], [0, -1, 0], [.17, .5, .17], { color: rose, tip: '#ffb0c8', kind: 'liquid', sway: .12, spin: [0, 0, 1, 1.6] });
+    both('whip', 'abdomen', [.1, 1.9, -1.12], [.1, .75, .8], [1, .8], { color: '#a05a30', tip: brass, mat: 'metal', kind: 'brass', roll: -.6 });
     // Smaller stock racked along the flanks.
-    for (let i = 0; i < (low ? 3 : 5); i++) both('vial', 'abdomen', [.55 - .03 * i, .1 + .12 * Math.sin(i * 1.2), -.2 - .3 * i], [1.1, .85, 0], [.13 + .04 * rand(i), .42 + .16 * rand(i + 4), .14], { color: [rose, amber, brew, '#40b0d0', rose][i], tip: '#fff4d0', kind: 'liquid' });
+    for (let i = 0; i < (low ? 3 : 5); i++) both('vial', 'abdomen', [.55 - .03 * i, .1 + .12 * Math.sin(i * 1.2), -.2 - .3 * i], [1.1, .85, 0], [.13 + .04 * rand(i), .42 + .16 * rand(i + 4), .14], { color: [rose, amber, brew, '#40b0d0', rose][i], tip: '#c89040', kind: 'liquid' });
     both('bracket', 'abdomen', [.5, .06, -.8], [1.1, .85, 0], [.12, .08, .72], { color: dark, tip: brass, mat: 'metal' });
     // The mouth: hypodermics.
     both('tusk', 'hips', [.09, -.08, .62], [.22, -1, .5], [.05, .52, .05], { color: dark, tip: '#f0f8d0', kind: 'bone', roll: -OUT });
-    both('vial', 'hips', [.14, .02, .5], [.4, 1, .3], [.075, .22], { color: brew, tip: '#f0ffb0', kind: 'liquid' });
+    both('vial', 'hips', [.14, .02, .5], [.4, 1, .3], [.075, .22], { color: brew, tip: '#90c020', kind: 'liquid' });
     for (let i = 0; i < 4; i++) both('orb', 'hips', [.05 + .055 * i, .13 - .02 * i, .54 - .05 * i], [.3, .6, .7], [.042 - .006 * i, .07, .042 - .006 * i], { color: brew, mat: 'glow' });
     // Jointed in brass.
     for (let n = 1; n <= 4; n++) { both('band', `tibia${n}`, [0, -.02, 0], [.25, 1, 0], [.1, .24, .1], { color: brass, mat: 'metal', kind: 'brass' }); if (!low) both('spike', `tibia${n}`, [0, .02, 0], [.35, 1, 0], [.045, .34], { color: dark, tip: brew }); }
@@ -296,7 +299,7 @@ export const BOSSES = Object.freeze({
     wing('chest', [.08, .22, -.2], 1.32, .15, low ? 5 : 8, 2.0, .125, {});
     wing('chest', [.1, .1, -.24], .42, .15, low ? 4 : 7, 1.65, .115, {});
     wing('chest', [.08, -.06, -.2], -.62, .15, low ? 3 : 6, 1.5, .11, {});
-    for (const [x, y] of low ? [[.52, .98]] : [[.4, .8], [.62, 1.2], [.74, .46], [1.02, .62], [.62, -.44], [.36, 1.42]]) both('eye', 'chest', [x, y, -.2], [0, 1, 0], [.125, .115, .13], { color: gold, tip: gold, mat: 'metal', kind: 'gilt', sway: .045, spin: [0, 0, 1, 1.25], about: [.08, .1, -.2] });
+    for (const [x, y] of low ? [[.52, .98]] : [[.4, .8], [.62, 1.2], [.74, .46], [1.02, .62], [.62, -.44], [.36, 1.42]]) both('eyelet', 'chest', [x, y, -.2], [0, 1, 0], [.125, .115, .13], { color: gold, tip: gold, mat: 'metal', kind: 'gilt', sway: .045, spin: [0, 0, 1, 1.25], about: [.08, .1, -.2] });
     // Nimbus.
     put('ring', 'head', [0, .26, -.2], [0, .06, 1], [.42, .5, .42], { color: gold, mat: 'metal', kind: 'gilt', spin: [0, .06, 1, .3] });
     ring('head', [0, .26, -.2], .47, 16, 'spike', (i) => [.03, i % 2 ? .2 : .42, .015], { plane: 'z', rate: .3, color: gold, tip: sun, mat: 'metal', kind: 'gilt' });
@@ -314,7 +317,7 @@ export const BOSSES = Object.freeze({
     for (const [r, axis, rate] of [[1.5, [1, .3, 0], .7], [1.75, [-.3, 1, .4], -.55], [2.0, [.2, .25, 1], .45]]) {
       put('ring', 'chest', [0, .22, 0], axis, [r, 1, r], { color: gold, tip: sun, mat: 'metal', kind: 'gilt', group: 3, spin: [...axis, rate] });
       if (low) continue; const n = v(...axis).normalize(), p = v(0, 0, 1).cross(n).normalize(), q = n.clone().cross(p);
-      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, d = p.clone().multiplyScalar(Math.cos(a) * r).addScaledVector(q, Math.sin(a) * r); put('eye', 'chest', [d.x, d.y + .22, d.z], [0, 1, 0], [.12, .12, .12], { color: gold, mat: 'metal', kind: 'gilt', group: 3, spin: [...axis, rate], about: [0, .22, 0] }); }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, d = p.clone().multiplyScalar(Math.cos(a) * r).addScaledVector(q, Math.sin(a) * r); put('eyelet', 'chest', [d.x, d.y + .22, d.z], [0, 1, 0], [.12, .12, .12], { color: gold, mat: 'metal', kind: 'gilt', group: 3, spin: [...axis, rate], about: [0, .22, 0] }); }
     }
   } },
   // What a well of gravity has collected. Hero: the hole in the middle of it, and the disc of light round the hole.
@@ -362,7 +365,7 @@ export const BOSSES = Object.freeze({
     both('chain', 'chest', [.24, .3, .3], [-.32, -1, .1], [.045, .72], { color: gilt, mat: 'metal', kind: 'brass' });
     put('eye', 'chest', [0, -.46, .4], [0, 1, 0], [.13, .1, .1], { color: gilt, mat: 'metal', kind: 'gilt' });
     // The gavel, and scales with nothing on either side.
-    put('hammer', 'hand_R', [.04, -1.05, .28], [0, 1, .12], [.36, 1.55, .36], { color: ebony, tip: gilt, mat: 'metal', kind: 'gilt' });
+    put('hammer', 'hand_R', [.1, -.95, .16], [.16, 1, .1], [.26, 1.7, .26], { color: ebony, tip: gilt, mat: 'metal', kind: 'gilt' });
     put('rod', 'hand_L', [-.02, -.12, .28], [0, 1, 0], [.03, .72], { color: gilt, mat: 'metal', kind: 'brass' });
     put('rod', 'hand_L', [-.5, .56, .28], [1, .12, 0], [.026, .98], { color: gilt, mat: 'metal', kind: 'brass' });
     for (const [x, y] of [[-.48, .56], [.44, .68]]) { put('chain', 'hand_L', [x, y, .28], [0, -1, 0], [.026, .5], { color: gilt, mat: 'metal', kind: 'brass', sway: .05, spin: [0, 0, 1, 1.4] }); put('bowl', 'hand_L', [x, y - .6, .28], [0, 1, 0], [.2, .28, .2], { color: gilt, mat: 'metal', kind: 'brass', sway: .05, spin: [0, 0, 1, 1.4], about: [x, y, .28] }); }
@@ -449,7 +452,7 @@ export const BOSSES = Object.freeze({
     both('hammer', 'hand', [0, -.42, .16], [0, -.2, 1], [.2, .5, .2], { color: steel, tip: brass, mat: 'metal' });
     both('band', 'shin', [0, -.14, 0], [0, 1, -.1], [.17, .4, .17], { color: brass, mat: 'metal', kind: 'brass' });
     // The case doors, thrown at the first strike of the hour.
-    both('door', 'chest', [.33, -.24, .78], [0, 1, 0], [.33, 1.1, .34], { color: teal, tip: '#2c6a70', mat: 'metal', kind: 'gilt', roll: .22, group: 1 });
+    both('door', 'chest', [.86, -.24, .78], [.06, 1, 0], [.3, 1.1, .34], { color: teal, tip: '#2c6a70', mat: 'metal', kind: 'gilt', roll: -.62, group: 1 });
     // Two: the movement comes out of the case.
     ring('chest', [0, .4, -.3], 1.42, 7, 'cog', (i) => [.24 + .12 * (i % 2), .5, .24 + .12 * (i % 2)], { plane: 'z', arc: Math.PI * 1.3, from: -.15 * Math.PI, color: brass, mat: 'metal', kind: 'brass', group: 2, each: (i) => ({ spin: [0, 0, 1, i % 2 ? .8 : -.8] }) });
     ring('chest', [0, .3, .5], .8, 12, 'hand', (i) => [.045, i % 3 ? .3 : .52, .05], { plane: 'z', rate: -.6, color: pale, mat: 'glow', group: 2 });

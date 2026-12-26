@@ -29,14 +29,14 @@ vec3 kBump(vec3 pos, vec3 n, float h) { vec3 sx = dFdx(pos), sy = dFdy(pos), r1 
 float kLine(float d, float w) { float a = fwidth(d) + 1e-5; return 1. - smoothstep(w - a, w + a, d); }
 // One invented letter per cell of uv: a stem, a bar and a slanted stroke chosen by the cell's own number.
 float kGlyph(vec2 uv, float seed) {
-  vec2 c = floor(uv), f = fract(uv) - .5; float px = max(fwidth(uv.x), fwidth(uv.y)); if (px > .7) return .22;
-  float a = kHash(vec3(c, seed)), b = kHash(vec3(c.yx, seed + 3.1)), w = .055 + px * .4, m = 0.;
+  vec2 c = floor(uv), f = fract(uv) - .5; float px = max(fwidth(uv.x), fwidth(uv.y)); if (px > .6) return .1;
+  float a = kHash(vec3(c, seed)), b = kHash(vec3(c.yx, seed + 3.1)), w = .045 + px * .2, m = 0.;
   float box = step(abs(f.x), .36) * step(abs(f.y), .4);
   m = max(m, 1. - smoothstep(w, w + px, abs(f.x - (a - .5) * .5)));
   if (b > .3) m = max(m, 1. - smoothstep(w, w + px, abs(f.y - (b - .6) * .7)));
   if (a > .4) m = max(m, 1. - smoothstep(w, w + px, abs(f.x + f.y * (b > .5 ? 1. : -1.)) * .7));
   if (a < .35) m = max(m, 1. - smoothstep(w, w + px, abs(length(f) - .27)));
-  return m * box * mix(1., .4, smoothstep(.3, .7, px)); }
+  return m * box * mix(1., .16, smoothstep(.12, .5, px)); }
 `;
 
 export const LIFE_PARS = /* glsl */`
@@ -65,7 +65,7 @@ ${NOISE}`;
 const KIT_SURFACE = /* glsl */`
 float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
 {
-  int kind = int(vLoc.w + .5); vec3 p = vBind * uGrain; float t = clamp(vLoc.y, 0., 1.); vec3 base = diffuseColor.rgb;
+  int kind = int(vLoc.w + .5); if (kind == 9) kitTint = diffuseColor.rgb / max(max(diffuseColor.r, diffuseColor.g), max(diffuseColor.b, .05)); vec3 p = vBind * uGrain; float t = clamp(vLoc.y, 0., 1.); vec3 base = diffuseColor.rgb;
   float soft = kNoise(p * 3.1 + vSeed), grain = kNoise(p * 21.);
   // Edges: where the smooth normal turns quickly the piece is thin and gets knocked. Flat faces measure zero.
   float turn = length(fwidth(vNormal)) / max(length(fwidth(vViewPosition)), 1e-4);
@@ -86,12 +86,12 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
     metalnessFactor = 1. - ver * .75; roughnessFactor = clamp(.22 + .4 * ver + .12 * grain, .12, .9); kitH = grain * .16 - ver * .2 + turnL * .06;
   } else if (kind == 10) {  // gilt and engraved: a border, a field of script or scrollwork, light in the cut
     float rim = smoothstep(.74, .78, abs(vLoc.x)) + (1. - smoothstep(.05, .08, t)) + smoothstep(.9, .94, t);
-    float scroll = kLine(abs(sin(vLoc.x * 7. + sin(t * 15. + vSeed) * 1.6) * .5), .055) * .8, word = kGlyph(vec2(vLoc.x * 3.2 + 50., t * 11.), vSeed);
+    float scroll = kLine(abs(sin(vLoc.x * 7. + sin(t * 15. + vSeed) * 1.6) * .5), .055) * .8, word = kGlyph(vec2(vLoc.x * 7. + 50., t * 24.), vSeed) * .55;
     float cut = (1. - clamp(rim, 0., 1.)) * (abs(vLoc.x) < .34 ? word : scroll);
     base *= .72 + .45 * soft + .2 * grain; base = mix(base, base * .28, cut); base = mix(base, base * 1.5 + .06, max(edge, clamp(rim, 0., 1.) * .4));
-    metalnessFactor = .95; roughnessFactor = clamp(.24 + .2 * soft + .3 * cut, .14, .7); kitH = -cut * .8 + rim * .3; kitLit = cut * (.22 + .5 * uHeat + 1.2 * uCharge);
+    metalnessFactor = .95; roughnessFactor = clamp(.24 + .2 * soft + .3 * cut, .14, .7); kitH = -cut * .3 + rim * .3; kitLit = cut * (.22 + .5 * uHeat + 1.2 * uCharge);
   } else if (kind == 3) {   // stone: chisel planes, grit, a pale chipped edge, mineral veins
-    float grit = kNoise(p * 46.), vein = kRidge(p * 4.3 + vSeed, 14.);
+    float grit = kNoise(p * 46.), vein = kRidge(p * 7. + soft * 1.5 + vSeed, 34.);
     base *= .55 + .5 * soft + .35 * grit; base = mix(base, base * 1.7 + .03, edge * .7); base = mix(base, uKitGlow * .5, vein * .35);
     roughnessFactor = clamp(.92 - .2 * edge, .5, 1.); metalnessFactor = 0.; kitH = soft * .5 + grit * .25 - vein * .4; kitLit = vein * (.06 + .5 * uHeat + 1.1 * uCharge);
   } else if (kind == 4) {   // ice and crystal: dark clear heart, bright rim, fracture planes caught in the light, light held in the base
@@ -117,8 +117,8 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
   } else if (kind == 9) {   // a flask: thick rim, a level of lit liquor with bubbles going up, dark glass over it
     float level = .7 + .035 * sin(vBind.x * 22. + uClock * 2.4) , wet = 1. - smoothstep(level - .02, level + .02, t);
     vec3 b = vec3(vLoc.x * 7., t * 9. - uClock * .8, vSeed + floor(vLoc.z * 3.)); float bub = smoothstep(.83, .9, kNoise(b)) * wet;
-    base = mix(vec3(.05, .07, .06) + base * .12, base * (.45 + .4 * soft), wet); roughnessFactor = .06; metalnessFactor = 0.; kitRim = 1.;
-    kitLit = wet * (.26 + .4 * bub + .3 * kLine(abs(t - level), .02) + .25 * uHeat + .8 * uCharge) + .04;
+    base = mix(vec3(.05, .07, .06) + base * .12, base * (.2 + .5 * soft), wet); roughnessFactor = .06; metalnessFactor = 0.; kitRim = 1.;
+    kitLit = wet * (.05 + .22 * soft * soft + .4 * bub + .3 * kLine(abs(t - level), .02) + .25 * uHeat + .8 * uCharge) + .04;
   } else if (kind == 11) {  // porcelain: a cool glaze, painted in at the hollows, mended with gold
     float crack = kRidge(p * 3.4 + vSeed, 26.);
     base *= .92 + .12 * soft; base = mix(base, vec3(.62, .4, .12), smoothstep(.3, .7, crack)); metalnessFactor = smoothstep(.3, .7, crack) * .9; roughnessFactor = .16 + .2 * grain * .5;
@@ -126,7 +126,7 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
   } else if (kind == 12) {  // cloth: weave, a woven border, wear toward the hem
     float weave = sin(vBind.x * 900.) * sin(vBind.y * 900.), bord = kLine(abs(abs(vLoc.x) - .8), .05) + kLine(abs(t - .9), .02);
     base *= (.72 + .4 * soft) * mix(1., .55, t * t) * (1. + .05 * weave); base = mix(base, uKitGlow * .5, clamp(bord, 0., 1.) * .8); roughnessFactor = .9; metalnessFactor = 0.; kitH = soft * .3;
-    float w = kGlyph(vec2(vLoc.x * 2. + 50., t * 9.), vSeed) * step(abs(vLoc.x), .5) * step(.14, t) * step(t, .84); base = mix(base, uKitGlow * .45, w * .75); kitLit = w * (.05 + .4 * uHeat + uCharge);
+    float w = kGlyph(vec2(vLoc.x * 5. + 50., t * 24.), vSeed) * step(abs(vLoc.x), .4) * step(.14, t) * step(t, .84); base = mix(base, uKitGlow * .3, w * .3); kitLit = w * (.03 + .4 * uHeat + uCharge);
   } else if (kind == 13) {  // tooled leather: pebbled, darker in the creases, a gilt fillet
     float peb = kNoise(p * 60.), fil = kLine(abs(max(abs(vLoc.x), abs(t - .5) * 2.) - .82), .02);
     base *= .6 + .35 * peb + .3 * soft; base = mix(base, vec3(.6, .42, .16), fil); metalnessFactor = fil * .9; roughnessFactor = mix(.62, .3, fil); kitH = peb * .2 - fil * .3; base = mix(base, base * 1.6, edge * .6);

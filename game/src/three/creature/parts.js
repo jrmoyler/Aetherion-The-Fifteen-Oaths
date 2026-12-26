@@ -80,9 +80,9 @@ const along = (g, dir, x, y, z) => g.applyMatrix4(new Matrix4().lookAt(new Vecto
 
 /** Rock broken along planes, not a ball: a sphere cut back by random flats. */
 function boulder(seed, detail = 2, cuts = 9) {
-  const g = new IcosahedronGeometry(1, detail), p = g.attributes.position, v = new Vector3(), planes = Array.from({ length: cuts }, (_, i) => { const a = rand(seed + i) * TAU, y = rand(seed + i + 40) * 2 - 1, r = Math.sqrt(1 - y * y); return { n: new Vector3(Math.cos(a) * r, y, Math.sin(a) * r), d: .62 + .26 * rand(seed + i + 80) }; });
+  const g = new IcosahedronGeometry(1, detail), p = g.attributes.position, v = new Vector3(), planes = Array.from({ length: cuts }, (_, i) => { const a = rand(seed + i) * TAU, y = rand(seed + i + 40) * 2 - 1, r = Math.sqrt(1 - y * y); return { n: new Vector3(Math.cos(a) * r, y, Math.sin(a) * r), d: .5 + .3 * rand(seed + i + 80) }; });
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const c of planes) { const over = v.dot(c.n) - c.d; if (over > 0) v.addScaledVector(c.n, -over); } p.setXYZ(i, v.x, v.y, v.z); }
-  const m = mergeVertices(g.deleteAttribute('uv').deleteAttribute('normal'), 1e-3); m.computeVertexNormals(); return m.translate(0, 1, 0).scale(1, .5, .9);
+  g.deleteAttribute('uv'); g.computeVertexNormals(); return g.translate(0, 1, 0).scale(1, .5, .9);   // chipped faces stay flat
 }
 /** A quartz point: six uneven sides, a shoulder, a tip off centre. */
 function crystal(seed = 1, sides = 6) {
@@ -133,11 +133,11 @@ function openBook() {
 }
 /** A face to wear: brow, nose, cheeks, an open mouth, eye sockets cut through to the dark. */
 function mask() {
-  const g = plate({ nx: 14, ny: 18, thick: .12, half: (t) => .8 * Math.sqrt(Math.max(.02, 1 - ((t - .56) / .58) ** 2)) * (t < .4 ? .72 + .28 * t / .4 : 1), z: (s, t) => {
+  const g = plate({ nx: 14, ny: 18, thick: .12, half: (t) => .8 * Math.sqrt(Math.max(.02, 1 - ((t - .56) / (t > .56 ? .45 : .58)) ** 2)) * (t < .4 ? .72 + .28 * t / .4 : 1), z: (s, t) => {
     const dome = .5 * (1 - s * s) * (.6 + .4 * Math.sin(t * Math.PI)), brow = .12 * Math.exp(-(((t - .7) / .05) ** 2)) * (1 - s * s), nose = .3 * Math.exp(-((s / .12) ** 2)) * smooth(.38, .46, t) * (1 - smooth(.5, .72, t));
     const eye = -.34 * Math.exp(-(((Math.abs(s) - .42) / .2) ** 2) - (((t - .6 - .05 * (Math.abs(s) - .4)) / .045) ** 2)), mouth = -.32 * Math.exp(-((s / .26) ** 4) - (((t - .24) / .07) ** 2)), cheek = .08 * Math.exp(-(((Math.abs(s) - .55) / .2) ** 2) - (((t - .42) / .1) ** 2)); return dome + brow + nose + eye + mouth + cheek; } });
   const p = g.attributes.position, l = g.attributes.loc, dye = new Float32Array(p.count * 4);
-  for (let i = 0; i < p.count; i++) { const s = l.getX(i), t = l.getY(i), eye = Math.exp(-(((Math.abs(s) - .42) / .19) ** 2) - (((t - .6) / .042) ** 2)), mouth = Math.exp(-((s / .25) ** 4) - (((t - .24) / .06) ** 2)); dye.set([.012, .01, .014, l.getZ(i) > 0 ? clamp(Math.max(eye, mouth) * 1.8 - .35) : .85], i * 4); }
+  for (let i = 0; i < p.count; i++) { const s = l.getX(i), t = l.getY(i), eye = Math.exp(-(((Math.abs(s) - .42) / .19) ** 2) - (((t - .6) / .042) ** 2)), mouth = Math.exp(-((s / .25) ** 4) - (((t - .24) / .06) ** 2)); const hole = clamp(Math.max(eye, mouth) * 1.8 - .35), tear = Math.exp(-(((Math.abs(s) - .42) / .06) ** 2)) * smooth(.2, .34, t) * (1 - smooth(.55, .57, t)) + Math.exp(-((s / .05) ** 2)) * smooth(.74, .8, t); if (l.getZ(i) < 0 || hole > .3) dye.set([.012, .01, .014, l.getZ(i) > 0 ? hole : .85], i * 4); else dye.set([.32, .015, .02, clamp(tear) * .85], i * 4); }
   g.setAttribute('dye', new BufferAttribute(dye, 4)); return g;
 }
 /** Folded paper bird wing or panel: hard creases, no thickness to speak of. */
@@ -182,7 +182,7 @@ const key = () => weld([lathe([[.16, 0], [.16, .62], [.24, .64], [.24, .7], [0, 
 const bowl = () => weld([lathe([[0, 0], [.6, .06], [1, .34], [1.06, .36], [.98, .3], [.56, .12], [0, .08]], 20)]);
 
 export const FINE = {
-  bolt: unit('bolt', bolt), geode: unit('geode', geode), eye: unit('eye', eye), door: unit('door', door), stele: unit('stele', stele), tome: unit('tome', tome), key: unit('key', key), bowl: unit('bowl', bowl),
+  bolt: unit('bolt', bolt), geode: unit('geode', geode), eye: unit('eye', eye), eyelet: () => made('low|eye', eye, .5), door: unit('door', door), stele: unit('stele', stele), tome: unit('tome', tome), key: unit('key', key), bowl: unit('bowl', bowl),
   spike: unit('spike', () => limb([[0, 0, 0], [0, .5, 0], [0, 1, 0]], (t) => (1 - t) ** .85 + .004, { rings: 7, sides: 8, bump: (t, a) => .1 * Math.cos(a * 4) * (1 - t) })),
   horn: unit('horn', () => limb([[0, 0, 0], [.02, .3, 0], [.14, .58, 0], [.34, .82, 0], [.62, 1, 0]], (t) => .115 * (1 - t) ** .8 + .003, { rings: 18, sides: 9, bump: (t) => .11 * Math.sin(t * 64) * (1 - t) * (t < .7 ? 1 : 0) })),   // true to scale: see TRUE
   tusk: unit('tusk', () => limb([[0, 0, 0], [.16, .3, 0], [.2, .65, 0], [.05, 1, 0]], (t) => .1 * (1 - t) ** .7 + .003, { rings: 9, sides: 7 })),
@@ -207,6 +207,7 @@ export const FINE = {
   band: unit('band', () => { const l = [lathe([[.98, -.16], [1.08, -.16], [1.12, -.1], [1.06, -.05], [1.06, .05], [1.12, .1], [1.08, .16], [.98, .16]], 28)]; for (let i = 0; i < 8; i++) l.push(move(ball(.05, 5, 4), 0, 0, 1.08).rotateY(i / 8 * TAU)); return weld(l); }),
   gear: unit('gear', () => wheel(18, 5)), cog: unit('cog', () => wheel(10, 4)),
   coil: unit('coil', () => { const pts = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * TAU * 6, r = 1 - .45 * i / 72; pts.push(new Vector3(Math.cos(a) * r, .04 + .78 * i / 72, Math.sin(a) * r)); } return weld([new TubeGeometry(new CatmullRomCurve3(pts), 90, .085, 5, false), { g: lathe([[.42, 0], [.4, .1], [.3, .8], [.44, .86], [.2, .9]], 12), kind: KIND.iron, dye: ['#2a2622', .8] }, lathe([[1.2, 0], [1.24, .03], [1.1, .06], [0, .06]], 20), { g: ball(.42, 14, 10).scale(1, .3, 1).translate(0, .95, 0), kind: KIND.energy }]); }),
+  flask: unit('flask', () => lathe([[0, 0], [.55, .01], [.82, .05], [.95, .12], [1, .2], [1.03, .27], [1.02, .34], [.97, .42], [.9, .5], [.72, .58], [.5, .66], [.38, .72], [.34, .78], [.32, .9], [.36, .95]], 32)),
   vial: unit('vial', () => weld([{ g: lathe([[0, 0], [.55, .01], [.82, .05], [1, .2], [1.02, .34], [.9, .5], [.5, .66], [.34, .74], [.32, .9]], 18) }, { g: lathe([[.32, .88], [.44, .89], [.46, .93], [.42, .96], [.3, .96]], 14), kind: KIND.brass, dye: ['#b8924a', 1] }, { g: lathe([[.28, .94], [.3, 1], [.22, 1.05], [0, 1.05]], 10), kind: KIND.bark, dye: ['#8a6238', 1] }])),
   rod: unit('rod', () => lathe([[1, 0], [1.25, .015], [1.25, .05], [.95, .07], [.86, .5], [.74, .93], [.98, .94], [1, .985], [.6, 1], [0, 1]], 10)),
   pipe: unit('pipe', () => weld([{ g: lathe([[.4, 0], [.9, .1], [1, .16], [1, .99], [1.06, 1], [.86, 1], [.84, .7]], 16) }, { g: move(block(.9, .035, .16, .01), 0, .22, .96), kind: KIND.iron, dye: ['#0c0a0c', 1] }, lathe([[1, .3], [1.1, .31], [1.1, .335], [1, .345]], 16), lathe([[1, .9], [1.14, .91], [1.14, .94], [1, .95]], 16)])),
@@ -228,4 +229,4 @@ export const FINE = {
 /** Curved limbs keep their own proportions: for these only the length of `size` counts. */
 export const TRUE = new Set(['horn', 'tusk', 'rib', 'bough', 'whip', 'fold']);
 /** The same shapes at half the steps. */
-export const THRIFTY = Object.fromEntries(Object.entries(FINE).map(([k, f]) => [k, f.low]));
+export const THRIFTY = Object.fromEntries(Object.entries(FINE).map(([k, f]) => [k, f.low ?? f]));
