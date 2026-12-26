@@ -15,10 +15,10 @@ export default {
     // kiln court: one broad fired-clay ring band with a fine outer and inner ring (no logo)
     inlayExtra(S, mat, y) { for (const [r, w] of [[8.0, 1.1], [6.1, 0.35], [10.1, 0.18], [4.9, 0.12]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.025, 96); },
     mats: {
-      pave: ['paving.slab', { tint: '#3a3633' }], border: ['stone.basalt', { tint: '#2a2624' }], ground: ['paving.flagstone', { tint: '#3b3633' }],
-      wall: ['stone.basalt'], terra: ['stone.terracotta'], trim: ['stone.terracotta', { tint: '#8a4428' }], metal: ['metal.iron'],
-      inlay: ['stone.terracotta', { tint: '#a85430' }], roof: ['stone.basalt'], lava: ['emissive.lava', { emissiveIntensity: 2.4 }],
-      house: ['stone.basalt', { tint: '#302c2a' }], found: ['stone.basalt'], wood: ['wood.weathered', { tint: '#3a2a20' }], dark: ['stone.basalt', { tint: '#0f0d0c' }],
+      pave: ['paving.slab', { tint: '#54504c' }], border: ['stone.basalt', { tint: '#3f3b38' }], ground: ['paving.flagstone', { tint: '#4c4744' }],
+      wall: ['stone.basalt', { tint: '#4a4542' }], terra: ['stone.terracotta', { tint: '#b8623d' }], trim: ['stone.terracotta', { tint: '#a45232' }], metal: ['metal.iron'],
+      inlay: ['stone.terracotta', { tint: '#c06238' }], roof: ['stone.basalt', { tint: '#443f3c' }], lava: ['emissive.lava', { emissiveIntensity: 2.2 }],
+      house: ['stone.basalt', { tint: '#4a4340' }], found: ['stone.basalt', { tint: '#3c3734' }], wood: ['wood.weathered', { tint: '#4a362a' }], dark: ['stone.basalt', { tint: '#141110' }],
     },
     rim: (S) => ({ type: 'solid', rail: S.M.wall, post: S.M.trim, h: 1.1, postEvery: 4.2 }),
     hall(S) {
@@ -28,11 +28,14 @@ export default {
       terrace(S, M.wall, 0, 82, 58, 32, 7.6, { coping: M.trim, y0: 3 });
       stairs(S, M.trim, 0, 62.4, 0, 11, 7.2, 3.4, 7.6, { cheek: M.wall });
       const y = 7.8;
-      // gate hall: arched terracotta facade, glowing arches
+      // gate hall: arched terracotta facade, recessed glowing kiln furnaces with iron grate bars
       for (const x of [-10, 0, 10]) {
         S.b.archWall(M.terra, x, y, 72.5, 8, 13, 2.2, 4.6, 8.4);
-        S.d.box(M.glow, x, y, 73.7, 4.4, 8.2, 0.12);
+        S.d.box(M.glow, x, y, 73.36, 4.5, 8.1, 0.14);
+        for (const gx of [-1.2, 0, 1.2]) S.d.box(M.metal, x + gx, y, 73.12, 0.24, 7.8, 0.24);
+        S.d.box(M.metal, x, y + 3.6, 73.12, 4.4, 0.24, 0.24);
         S.d.box(M.metal, x, y + 8.6, 71.3, 5.4, 0.5, 0.3);
+        S.light(x, y + 3.8, 69.5, '#ff7020', 22, 2.2);
       }
       for (const s of [-1, 1]) S.b.box(M.terra, s * 15.5, y, 72.5, 3, 13, 2.2);
       S.b.box(M.terra, 0, y, 82, 34, 13, 17); cornice(S, M.trim, 0, y + 12.45, 82, 34, 17);
@@ -45,7 +48,7 @@ export default {
       for (const x of [-3.4, 0, 3.4]) S.d.box(M.glow, x, y + 15, 74.95, 0.9, 4.2, 0.1);
       S.d.box(M.trim, 0, y + 21, 80, 14, 0.6, 11);
       S.col.box(0, 81, 17, 10.5, 0, y - 1, y + 21, false);
-      S.light(0, y + 4, 70, '#ff6a20', 22, 2.2);
+      S.light(0, y + 4, 70, '#ff6a20', 24, 2.4);
       // flanking vented towers
       for (const s of [-1, 1]) {
         squareTower(S, s * 22, 79, 8, 22, { y, mat: M.wall, trim: M.trim, windows: false });
@@ -73,14 +76,22 @@ export default {
           lavaChunk(x, z, nx ? 0 : Math.PI / 2, 6.02);
         }
       }
-      // arched terracotta viaducts with lava beneath
+      // arched terracotta viaducts with curbed lava channels beneath
       for (const [a0, a1] of [[-128 * D, -62 * D], [62 * D, 128 * D]]) {
         const chords = arcArcade(S, M.terra, 66, a0, a1, 10, 7.5, 3.2, 7, { skip: (x, z) => !S.clear(x, z, 4) });
         for (const c of chords) {
           S.d.box(M.wall, c.mx, 10, c.mz, c.L + 0.1, 0.9, 0.6, { ry: c.ry });
           S.reserve(c.mx, c.mz, 4);
           const [ox, oz] = rot2(0, -4.6, c.ry);
-          if (S.rand() < 0.7) { S.d.box(M.lava, c.mx + ox, 0.0, c.mz + oz, c.L * 0.9, 0.12, 4.5, { ry: c.ry }); S.light(c.mx + ox, 1.5, c.mz + oz, '#ff5a10', 10, 0.8); }
+          if (S.rand() < 0.7) {
+            const lw = c.L * 0.88, ld = 4.1;
+            S.F.push(c.mx + ox, 0, c.mz + oz, c.ry);
+            S.d.box(M.lava, 0, 0.04, 0, lw, 0.10, ld);
+            for (const s of [-1, 1]) S.b.box(M.wall, 0, -0.25, s * (ld / 2 + 0.28), lw + 0.8, 0.78, 0.56);
+            for (const s of [-1, 1]) S.b.box(M.wall, s * (lw / 2 + 0.28), -0.25, 0, 0.56, 0.78, ld + 0.56);
+            S.F.pop();
+            S.light(c.mx + ox, 1.5, c.mz + oz, '#ff5a10', 12, 1.0);
+          }
         }
       }
       // vented foundry towers
@@ -116,15 +127,15 @@ export default {
     glow: '#8fdcff', flame: '#c4ecff', lamp: 'lantern', emblemScale: 2.6, centerRings: false,
     dress: { rim: { items: ['statue', 'urn'], step: 12, r: 50.5 }, tiers: { items: ['urn', 'statue'], step: 8 } },
     banner: { color: '#2b2e33', trim: '#c9d3da', emblem: '#9fd4f0' },
-    // archive floor: gold rule lines on frosted slabs - centre roundel, cross axes, outer ring
+    // archive floor: crisp gold rule lines on glossy frosted slate - centre roundel, cross axes, outer ring
     inlayExtra(S, mat, y) {
-      for (const [r, w] of [[5.4, 0.16], [6.2, 0.08], [12, 0.12], [24, 0.14]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.025, 96);
-      for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) for (const o of [-0.45, 0.45]) { const [x, z] = polar(22, a); const [ox, oz] = rot2(o, 0, a); S.d.box(mat, x + ox, y, z + oz, 0.1, 0.025, 31, { ry: a }); }
+      for (const [r, w] of [[5.4, 0.22], [6.2, 0.14], [12, 0.18], [24, 0.22]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.025, 96);
+      for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) for (const o of [-0.52, 0.52]) { const [x, z] = polar(22, a); const [ox, oz] = rot2(o, 0, a); S.d.box(mat, x + ox, y, z + oz, 0.22, 0.025, 31, { ry: a }); }
     },
     mats: {
-      pave: ['paving.slab', { tint: '#9aa8b6', roughness: 0.4 }], border: ['stone.darkgranite', { tint: '#6a7684' }], ground: ['paving.flagstone', { tint: '#7e8a96' }],
-      wall: ['stone.darkgranite', { tint: '#7d8a98' }], trim: ['stone.slate', { tint: '#8f9cab' }], snow: ['rock.cliff', { tint: '#e8eef2' }], metal: ['metal.iron', { tint: '#4a4c50' }],
-      inlay: ['metal.brass', { tint: '#b4a47c' }], roof: ['tile.roof', { tint: '#c4ced6' }], ice: ['ice.glacial'], house: ['stone.darkgranite', { tint: '#6e7a87' }],
+      pave: ['paving.slab', { tint: '#7d8fa2', roughness: 0.20 }], border: ['stone.darkgranite', { tint: '#5d6b7a' }], ground: ['paving.flagstone', { tint: '#72808e' }],
+      wall: ['stone.darkgranite', { tint: '#788696' }], trim: ['stone.slate', { tint: '#8d9cab' }], snow: ['rock.cliff', { tint: '#e8eef2' }], metal: ['metal.iron', { tint: '#4a4c50' }],
+      inlay: ['metal.brass', { tint: '#c4b282' }], roof: ['tile.roof', { tint: '#c4ced6' }], ice: ['ice.glacial'], house: ['stone.darkgranite', { tint: '#6e7a87' }],
       found: ['stone.darkgranite', { tint: '#5a6470' }], wood: ['wood.weathered', { tint: '#3a3430' }], fall: ['liquid.fall', { tint: '#e6f4fb', emissiveIntensity: 1.5 }],
     },
     rim: (S) => ({ type: 'solid', rail: S.M.wall, post: S.M.trim, h: 1.0, postEvery: 5, cap: (x, y, z) => S.d.box(S.M.ice, x, y - 0.12, z, 0.72, 0.38, 0.72) }),
@@ -137,8 +148,16 @@ export default {
       S.b.box(M.wall, 0, 17, 70, 92, 3.6, 40);
       S.d.box(M.trim, 0, 20.6, 70, 93, 0.5, 41);
       for (const x of [-32, -16, 16, 32]) for (const z of [54, 84]) { S.b.box(M.wall, x, h, z, 3.2, 17 - h, 3.2); colBox(S, x, z, 3.2, 3.2, 0, h - 1, 17, false); }
-      // icicle curtain along the slab edge
-      for (let x = -45; x <= 45; x += 1.3) { const L = 1.5 + S.rand() * 4.5; S.d.cyl(M.ice, x + S.rand() * 0.5, 17.1, 50 + S.rand() * 0.6, 0.32, 0.02, L, 5, { rx: Math.PI }); }
+      // organically clustered icicle stalactites along the slab edge (varied scale, not a uniform comb)
+      for (let x = -44; x <= 44; x += 2.6) {
+        const cluster = 1 + Math.floor(S.rand() * 3);
+        const major = 2.2 + S.rand() * 5.2;
+        for (let k = 0; k < cluster; k++) {
+          const L = k === 0 ? major : major * (0.35 + S.rand() * 0.55);
+          const rad = k === 0 ? 0.28 + S.rand() * 0.18 : 0.14 + S.rand() * 0.12;
+          S.d.cyl(M.ice, x + (k - 0.5) * 0.65 + S.rand() * 0.3, 17.15, 50.1 + S.rand() * 0.7, rad, 0.02, L, 5, { rx: Math.PI });
+        }
+      }
       // glacial waterfalls down the back wall and slab sides
       for (const x of [-50, -36, -22, 22, 36, 50]) { waterfall(S, x, 27.5, 85.4, 9, h, 0); S.d.box(M.water, x, h + 0.02, 83.5, 10, 0.05, 3.5); S.d.box(M.ice, x, h, 85.6, 10.5, 1.4, 1.4); }
       for (const s of [-1, 1]) { waterfall(S, s * 46.5, 16.9, 60, 5, 0.06, s * Math.PI / 2); S.d.box(M.ice, s * 46.5, 0.06, 60, 3, 0.6, 6); colBox(S, s * 46.5, 60, 3, 6, 0, -1, 0.66, true); }
@@ -269,39 +288,52 @@ export default {
       wall: ['stone.limestone', { tint: '#e2dacb' }], trim: ['stone.limestone', { tint: '#d0c6b2' }], metal: ['metal.brass'], inlay: ['metal.brass'],
       roof: ['tile.roof', { tint: '#bba98e' }], house: ['plaster.lime', { tint: '#ece6dc' }], found: ['stone.limestone', { tint: '#c4baa6' }],
       nacre: ['stone.marble', { tint: '#efe9df', backFaceCulling: false }], glass: ['glass.tinted', { tint: '#7ab0c0' }],
-      leaves: ['foliage.leaves', { tint: '#4a6a2a' }], bark: ['bark.living', { tint: '#6a5a44' }], wood: ['wood.weathered', { tint: '#5a4a3a' }],
+      leaves: ['foliage.leaves', { tint: '#587f35' }], bark: ['bark.living', { tint: '#7a6850' }], wood: ['wood.weathered', { tint: '#5a4a3a' }],
     },
     rim: (S) => ({ type: 'stone', rail: S.M.trim, post: S.M.wall }),
     hall(S) {
       const M = S.M; const h = 3;
       terraceStairs(S, { x0: -38, x1: 38, z0: 56, z1: 90, h, mat: M.wall, coping: M.trim, stairW: 16, run: 5 });
       S.reserve(0, 72, 42);
-      // scallop shell half-dome
-      const cz = 74, R = 16;
-      S.b.sphere(M.nacre, 0, h, cz, R, 20, { hemi: true, rx: Math.PI / 2 });
-      for (let i = 0; i <= 10; i++) {
-        const ph = (i / 10) * Math.PI; const pts = [];
-        for (let k = 0; k <= 10; k++) { const t = (k / 10) * Math.PI / 2; pts.push([R * 1.01 * Math.cos(ph) * Math.sin(t), h + R * 1.01 * Math.sin(ph) * Math.sin(t), cz + R * 1.01 * Math.cos(t) * -1 * -1]); }
-        S.d.tube(M.nacre, pts.map(([x, y, z]) => [x, y, cz + (z - cz) * 1]), 0.32, 6);
+      // Sunlit Tri-Arch Tidal Gate (matching reference-110): ivory limestone & nacre piers, bronze oculus, flanking buttresses
+      const cz = 74;
+      // Central soaring arch tower
+      S.b.archWall(M.nacre, 0, h, cz, 11.5, 19.5, 3.2, 5.6, 13.8);
+      cornice(S, M.trim, 0, h + 18.95, cz, 12.0, 3.6);
+      S.d.box(M.metal, 0, h + 19.6, cz, 12.2, 0.35, 3.8);
+      // Bronze-gold circular water oculus above central arch
+      S.d.torus(M.metal, 0, h + 12.2, cz - 1.55, 2.75, 0.24, 36, 6, { rx: Math.PI / 2 });
+      S.d.torus(M.metal, 0, h + 12.2, cz - 1.55, 2.05, 0.12, 32, 5, { rx: Math.PI / 2 });
+      // Flanking twin arches + stepped coastal buttresses
+      for (const s of [-1, 1]) {
+        S.b.archWall(M.wall, s * 10.2, h, cz + 0.4, 8.8, 14.8, 2.8, 4.2, 10.4);
+        cornice(S, M.trim, s * 10.2, h + 14.25, cz + 0.4, 9.2, 3.2);
+        S.d.box(M.metal, s * 10.2, h + 14.85, cz + 0.4, 9.4, 0.28, 3.4);
+        // Tall fluted flanking piers + finials
+        S.b.box(M.nacre, s * 5.8, h, cz - 0.3, 2.1, 20.2, 3.6);
+        S.d.box(M.metal, s * 5.8, h + 14.5, cz - 0.3, 2.35, 0.4, 3.85);
+        finial(S, M.metal, s * 5.8, h + 20.4, cz - 0.3, 1.35);
+        S.b.box(M.wall, s * 15.2, h, cz + 0.6, 2.6, 15.6, 3.8);
+        finial(S, M.metal, s * 15.2, h + 15.8, cz + 0.6, 1.15);
+        // Translucent turquoise glass water panels in flanking arches
+        S.d.box(M.glass, s * 10.2, h, cz + 0.8, 4.0, 9.8, 0.18);
+        S.d.box(M.metal, s * 10.2, h + 4.8, cz + 0.65, 4.1, 0.18, 0.24);
+        // Flanking waterfalls from side arches into side catch basins
+        waterfall(S, s * 10.2, h + 9.8, cz - 1.1, 2.4, h + 0.4, 0);
+        S.F.push(0, h, 0, 0); roundPool(S, s * 10.2, cz - 4.2, 2.8, { rim: M.trim, waterY: 0.35, rimH: 0.55 }); S.F.pop();
       }
-      S.d.torus(M.metal, 0, h, cz, R + 0.2, 0.28, 48, 6, { rx: Math.PI / 2, arc: Math.PI });
-      // brass-framed glass water gate
-      for (const x of [-4.2, 0, 4.2]) {
-        S.d.box(M.glass, x, h, cz + 3, 3.6, 9 - Math.abs(x) * 0.4, 0.2);
-        S.d.box(M.metal, x - 1.85, h, cz + 3, 0.18, 9.2 - Math.abs(x) * 0.4, 0.3); S.d.box(M.metal, x + 1.85, h, cz + 3, 0.18, 9.2 - Math.abs(x) * 0.4, 0.3);
-        S.d.box(M.metal, x, h + 9 - Math.abs(x) * 0.4, cz + 3, 3.9, 0.22, 0.3);
-      }
-      S.d.torus(M.metal, 0, h + 5.4, cz + 2.8, 1.3, 0.14, 24, 5, { rx: Math.PI / 2 });
-      waterfall(S, 0, h + 10, cz - 2, 3, h + 0.4, 0);
-      S.F.push(0, h, 0, 0); roundPool(S, 0, cz - 6, 4.2, { rim: M.trim, waterY: 0.35, rimH: 0.6 }); S.F.pop();
-      colBox(S, 0, cz + 3, 13, 1, 0, h - 1, h + 12, false);
+      // Central tall glass water gate & main cascade into wide turquoise basin
+      S.d.box(M.glass, 0, h, cz + 1.2, 5.2, 13.0, 0.2);
+      waterfall(S, 0, h + 11.4, cz - 1.6, 3.4, h + 0.4, 0);
+      S.F.push(0, h, 0, 0); roundPool(S, 0, cz - 5.6, 4.8, { rim: M.trim, waterY: 0.38, rimH: 0.6 }); S.F.pop();
+      colBox(S, 0, cz + 1.2, 16, 2, 0, h - 1, h + 16, false);
       S.hallDoor = { x: 0, y: h, z: 64 };
       for (const s of [-1, 1]) brazier(S, s * 9, 61, h, 1.3, true);
     },
     signature(S) {
       const M = S.M;
       channelRing(S, 46.6, 51.6, [...S.roads, 0], 7, { liquid: M.water, curb: M.trim, level: 0.3 });
-      // two-tier aqueducts with waterfalls into pools
+      // two-tier aqueducts with bronze spout hoods pouring parabolic waterfalls cleanly into wide plunge pools
       for (const [a0, a1] of [[-142 * D, -52 * D], [52 * D, 142 * D]]) {
         const skip = (x, z) => !S.clear(x, z, 3);
         const ch = arcArcade(S, M.wall, 72, a0, a1, 9, 7.5, 3, 6.4, { skip });
@@ -310,23 +342,46 @@ export default {
           S.d.box(M.water, c.mx, 15.05, c.mz, c.L, 0.05, 1.7, { ry: c.ry });
           for (const s of [-1, 1]) { const [ox, oz] = rot2(0, s * 1.2, c.ry); S.d.box(M.trim, c.mx + ox, 15, c.mz + oz, c.L, 0.6, 0.35, { ry: c.ry }); }
           S.reserve(c.mx, c.mz, 4.5);
-          // a fall pours from every aqueduct bay (the panel's curtain of cascades between the arches)
-          { const [ix, iz] = rot2(0, -1.7, c.ry); waterfall(S, c.mx + ix, 15.1, c.mz + iz, i % 3 === 1 ? 2.8 : 1.8, i % 3 === 1 ? 0.4 : 9.2, c.ry); }
-          if (i % 3 === 1) {
-            const [ix, iz] = rot2(0, -1.7, c.ry);
-            const [px, pz] = rot2(0, -4.6, c.ry); roundPool(S, c.mx + px, c.mz + pz, 3.2, { rim: M.trim });
+          if (i % 2 === 1) {
+            // Carved bronze-rimmed weir spout hood + full cascade into wide turquoise plunge pool (zero mid-air cutoffs)
+            const [sx, sz] = rot2(0, -1.65, c.ry);
+            S.d.box(M.trim, c.mx + sx, 14.9, c.mz + sz, 3.2, 0.55, 0.85, { ry: c.ry });
+            S.d.box(M.metal, c.mx + sx, 15.35, c.mz + sz, 3.4, 0.18, 0.95, { ry: c.ry });
+            waterfall(S, c.mx + sx, 15.0, c.mz + sz, 2.7, 0.38, c.ry);
+            const [px, pz] = rot2(0, -4.5, c.ry);
+            roundPool(S, c.mx + px, c.mz + pz, 3.7, { rim: M.trim, waterY: 0.38, rimH: 0.58 });
+          } else {
+            // Alternating bays carry bronze arch keystones
+            const [kx, kz] = rot2(0, -1.55, c.ry);
+            S.d.box(M.metal, c.mx + kx, 13.8, c.mz + kz, 0.7, 0.9, 0.25, { ry: c.ry });
           }
         });
       }
       ringBanners(S, 55, [30 * D, -30 * D, 150 * D, -150 * D], 10, { pole: M.metal, base: M.trim });
       const palm = treeProto('palm', M.bark, M.leaves);
-      for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + 0.1; const [x, z] = polar(56 + (i % 2) * 6, a); if (S.clear(x, z, 2)) S.inst.add(palm, x, 0.06, z, a * 3, 1, 1 + (i % 3) * 0.15, 1); }
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * TAU + 0.1; const [x, z] = polar(56 + (i % 2) * 6, a);
+        if (S.clear(x, z, 2)) {
+          // Carved octagonal limestone planter curb + dark soil bed grounding every palm
+          S.b.cyl(M.trim, x, 0.04, z, 1.05, 0.98, 0.48, 8);
+          S.d.cyl(M.wood, x, 0.46, z, 0.82, 0.82, 0.08, 8);
+          S.inst.add(palm, x, 0.44, z, a * 3, 1, 1 + (i % 3) * 0.15, 1);
+        }
+      }
       outerRocks(S, M.wall, 8, 170, 230, [14, 26], [10, 22]);
       // seaward horizon: white limestone sea stacks and headlands standing in the open water behind the hall
       horizonCrags(S, M.wall, -70 * D, 70 * D, 230, 520, 18, [24, 55], [26, 70], { minGround: -6 });
       horizonCrags(S, M.wall, 110 * D, 250 * D, 260, 520, 12, [20, 45], [20, 55], { minGround: -6 });
       // sea-wall terraces with tall falls dropping off the fortress lip toward the water
-      for (const a of [-40 * D, -20 * D, 20 * D, 40 * D]) { const [x, z] = polar(118, a); if (!S.clear(x, z, 6)) continue; const g = S.gy(x, z); S.b.box(M.wall, x, g - 4, z, 16, 18 - g + 4, 6, { ry: a }); S.d.box(M.trim, x, 18, z, 16.6, 0.6, 6.6, { ry: a }); const [fx, fz] = polar(121.2, a); waterfall(S, fx, 17.6, fz, 6, g, a + Math.PI); S.col.box(x, z, 8, 3, a, g - 4, 18, false); S.reserve(x, z, 9); }
+      for (const a of [-40 * D, -20 * D, 20 * D, 40 * D]) {
+        const [x, z] = polar(118, a); if (!S.clear(x, z, 6)) continue; const g = S.gy(x, z);
+        S.b.box(M.wall, x, g - 4, z, 16, 18 - g + 4, 6, { ry: a });
+        cornice(S, M.trim, x, 17.45, z, 16, 6, a);
+        S.d.box(M.trim, x, 18, z, 16.6, 0.6, 6.6, { ry: a });
+        S.d.box(M.trim, x, 11.5, z, 16.35, 0.55, 6.35, { ry: a });
+        for (const px of [-6.8, -2.4, 2.4, 6.8]) { const [ox, oz] = rot2(px, -3.1, a); S.d.box(M.trim, x + ox, 2, z + oz, 1.1, 15.5, 0.45, { ry: a }); }
+        const [fx, fz] = polar(121.2, a); waterfall(S, fx, 17.6, fz, 6, g, a + Math.PI); S.col.box(x, z, 8, 3, a, g - 4, 18, false); S.reserve(x, z, 9);
+      }
     },
     house(S, w, d, h, rand) { genericHouse(S, w, d, h, { roofType: rand() < 0.25 ? 'dome' : 'flat', roof: S.M.roof }); },
     wallOpts: (S) => ({ mat: S.M.wall, trim: S.M.trim, h: 7 }),

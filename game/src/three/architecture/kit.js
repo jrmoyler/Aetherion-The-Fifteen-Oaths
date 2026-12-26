@@ -49,12 +49,32 @@ export function balusterProto(type, mat) {
   });
 }
 
-export function brazierProto(metal, glow) {
-  return proto(`brazier:${metal}:${glow}`, (b) => {
+export function brazierProto(metal, flame) {
+  return proto(`brazier:${metal}:${flame}`, (b) => {
     for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; b.cyl(metal, Math.sin(a) * 0.32, 0, Math.cos(a) * 0.32, 0.035, 0.03, 1.15, 5, { rx: Math.cos(a) * 0.22, rz: -Math.sin(a) * 0.22 }); }
     b.lathe(metal, 0, 0.95, 0, [[0.12, 0], [0.3, 0.08], [0.48, 0.28], [0.52, 0.38], [0.46, 0.36], [0.0, 0.3]], 14);
     b.torus(metal, 0, 1.33, 0, 0.5, 0.03, 18, 4);
-    b.lathe(glow, 0, 1.2, 0, [[0.4, 0], [0.3, 0.25], [0.14, 0.55], [0.0, 0.85]], 7);
+    // Crossed curved flame cards rising from the brazier bowl (animated by emissive.flame shader).
+    const rows = 3, h = 0.92, hw = 0.40;
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+      const P = [], N = [], U = [], I = [];
+      for (let r = 0; r <= rows; r++) {
+        const v = r / rows, y = 1.24 + v * h, w = hw * (1 - 0.12 * v);
+        const bow = Math.sin(v * Math.PI) * 0.04 * (k % 2 ? 1 : -1);
+        for (let c = 0; c <= 1; c++) {
+          const sx = c ? w : -w;
+          P.push(sx * ca - bow * sa, y, sx * sa + bow * ca);
+          N.push(-sa, 0.15, ca);
+          U.push(c, v);
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        const o = r * 2;
+        I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+      }
+      b.emit(flame, P, N, U, I, 0, 0, 0);
+    }
   });
 }
 
@@ -105,19 +125,24 @@ export function treeProto(kind, bark, leaves) {
     const radial = (a, r, y, w = 0) =>
       [Math.sin(a)*r + Math.cos(a)*w, y, Math.cos(a)*r - Math.sin(a)*w];
     if (kind === 'palm') {
-      b.tube(bark, [[0, 0, 0], [.3, 2, 0], [.8, 4, 0], [1.2, 6, 0]], t => .2 - t * .07, 8);
-      // Younger fronds rise above the drooping outer whorl.
-      for (let i = 0; i < 13; i++) {
-        const a = i * turn, age = i / 12;
+      // Flared base rising along a gentle coastal lean into a ringed crownshaft.
+      b.tube(bark, [[0, 0, 0], [0.18, 1.5, 0.04], [0.55, 3.6, 0.08], [0.95, 5.6, 0.06], [1.18, 6.6, 0]], t => 0.28 * (1 - 0.52 * t) + 0.06 * Math.exp(-t * 7), 10);
+      // 16 lush fronds across inner upright shoots and wide outer arching plumes (256 leaf tris <= 600 budget).
+      for (let i = 0; i < 16; i++) {
+        const a = i * turn, age = i / 15;
+        const len = 1.9 + age * 1.45;
+        const liftPeak = 2.6 - age * 1.35;
+        const droop = 1.55 + age * 1.75;
         function frond(t, side) {
-          const p = radial(a, t * (1.4 + age * 1.45), 6 + t * (2.9 - 2.7*t - age) - Math.abs(side)*.1,
-            side * (.018 + .29 * Math.sin(Math.PI*t)));
-          p[0] += 1.2;
+          const w = side * (0.04 + 0.44 * Math.sin(Math.PI * Math.pow(t, 0.82)) * (1 - 0.2 * t));
+          const vFold = -Math.abs(side) * (0.14 + 0.12 * t);
+          const p = radial(a, t * len, 6.45 + t * liftPeak - t * t * droop + vFold, w);
+          p[0] += 1.18;
           return p;
         }
-        for (let j = 0; j < 5; j++) for (const s of [-1,1]) {
-          const t = j / 5, end = (j + 1) / 5;
-          b.quad(leaves, [frond(t,0),frond(t,s),frond(end,s),frond(end,0)]);
+        for (let j = 0; j < 4; j++) for (const s of [-1, 1]) {
+          const t = j / 4, end = (j + 1) / 4;
+          b.quad(leaves, [frond(t, 0), frond(t, s), frond(end, s), frond(end, 0)]);
         }
       }
     } else if (kind === 'cypress' || kind === 'pine') {
@@ -380,7 +405,7 @@ export function bannerPole(S, x, z, h = 9, o = {}) {
   S.col.circle(x, z, 0.5, y0 - 0.5, y0 + h, false);
 }
 export function brazier(S, x, z, y = 0.06, s = 1, light = false) {
-  S.inst.add(brazierProto(S.M.metal, S.M.glow), x, y, z, 0, s, s, s);
+  S.inst.add(brazierProto(S.M.metal, S.M.flame ?? S.M.glow), x, y, z, 0, s, s, s);
   S.col.circle(x, z, 0.45 * s, y - 0.5, y + 1.3 * s, false);
   if (light) S.light(x, y + 1.9 * s, z, S.style.glow, 14, 1.4);
 }
@@ -446,10 +471,66 @@ export function roundPool(S, x, z, r, o = {}) {
   S.d.ring(overlayOf(rim), x, rh, z, r - 0.15, r + 0.35, 0.02, 40);
   S.col.circle(x, z, r + 0.35, -1, rh, true);
 }
-/** Falling water sheet (scrolling texture) from (x,ytop,z) down to ybot, width w, facing ry. */
+/** Parabolic gravity-curved falling water sheet with a foaming plunge-pool mist flare. */
 export function waterfall(S, x, ytop, z, w, ybot, ry = 0) {
-  const [cx, cz] = rot2(w / 2, 0, ry); const [fx, fz] = rot2(0, -0.6, ry);
-  S.d.quad(S.M.fall, [[x - cx, ybot, z - cz], [x + cx, ybot, z + cz], [x + cx + fx * 0.4, ytop, z + cz + fz * 0.4], [x - cx + fx * 0.4, ytop, z - cz + fz * 0.4]], { double: true, uv: [0, 0, w, ytop - ybot] });
+  if (S.d.dry) return;
+  const drop = Math.max(0.5, ytop - ybot);
+  const rows = 8, cols = 4;
+  const reach = Math.min(1.05, drop * 0.11);
+  const P = [], N = [], U = [], E = [], I = [];
+  // Parabolic curtain: starts tucked at the weir lip (z = +0.22) and arcs outward (-Z) as gravity accelerates it.
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows; // 0 = top lip, 1 = plunge foot
+    const v = 1 - t;    // 1 = lip, 0 = foot
+    const y = ytop - drop * (t * t * 0.55 + t * 0.45);
+    const arcZ = 0.22 - reach * Math.sqrt(t);
+    const spread = 1 + 0.08 * t;
+    for (let c = 0; c <= cols; c++) {
+      const u = c / cols;
+      const lx = (u - 0.5) * w * spread;
+      // Subtle 3D longitudinal ribs so sunlight models the falling sheet instead of a flat card.
+      const rib = Math.sin(u * Math.PI) * (0.09 + 0.06 * Math.sin(u * Math.PI * 3 + t * 2.5));
+      const lz = arcZ - rib;
+      P.push(lx, y, lz);
+      // Outward normal tilts upward near the parabolic lip and faces -Z along the vertical drop.
+      const ny = (1 - t) * 0.45;
+      const nl = Math.hypot(0, ny, -1);
+      N.push(0, ny / nl, -1 / nl);
+      U.push(u * w, v * drop);
+      E.push(u, v, w, drop);
+    }
+  }
+  const stride = cols + 1;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const a = r * stride + c, b = a + 1, d = a + stride, e = d + 1;
+    I.push(a, d, b, b, d, e);
+  }
+  S.d.emit(S.M.fall, P, N, U, I, x, 0, z, 0, ry, 0, E);
+
+  // Plunge-pool splash mist skirt rising softly where the cascade impacts ybot.
+  const mRows = 3, mCols = 4, mH = Math.min(1.65, 0.45 + drop * 0.11), mW = w * 1.08;
+  const MP = [], MN = [], MU = [], ME = [], MI = [];
+  for (let r = 0; r <= mRows; r++) {
+    const v = r / mRows;
+    const y = ybot + 0.02 + v * mH;
+    const bulge = Math.sin(v * Math.PI) * 0.32;
+    const zBase = 0.22 - reach - 0.14 - bulge;
+    for (let c = 0; c <= mCols; c++) {
+      const u = c / mCols;
+      const lx = (u - 0.5) * mW * (0.94 + 0.12 * v);
+      const curve = Math.sin(u * Math.PI) * 0.24;
+      MP.push(lx, y, zBase - curve);
+      MN.push(0, 0.35, -0.936);
+      MU.push(u * mW, v * mH);
+      ME.push(u, v, mW, -drop); // negative w flags mist skirt in createWaterfallMaterial
+    }
+  }
+  const mStride = mCols + 1;
+  for (let r = 0; r < mRows; r++) for (let c = 0; c < mCols; c++) {
+    const a = r * mStride + c, b = a + 1, d = a + mStride, e = d + 1;
+    MI.push(a, b, d, b, e, d);
+  }
+  S.d.emit(S.M.fall, MP, MN, MU, MI, x, 0, z, 0, ry, 0, ME);
 }
 
 // ------------------------------------------------------------ finishing details

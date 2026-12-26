@@ -23,7 +23,7 @@ export function cinematicProfile(quality = {}) {
  *   shadow/light  display-space split tone; sat, contrast (0..1 S-curve mix), vignette, exposure
  */
 export const REALM_MOOD = Object.freeze({
-  volcanic:   { horizon: '#a8735a', zenith: [1.0, .78, .64], glow: '#ff9a50', sun: '#ffb47a', az: 2.4, alt: .62, sky: '#9c8478', ground: '#3a1e16', fog: 1.35, shadow: '#2c120c', light: '#ffd0a0', sat: 1.06, contrast: .42, vignette: .34, exposure: 1.0 },
+  volcanic:   { horizon: '#a8735a', zenith: [1.0, .78, .64], glow: '#ff9a50', sun: '#ffb47a', az: 2.4, alt: .62, sky: '#b4988a', ground: '#563022', fog: 1.22, shadow: '#2c120c', light: '#ffd0a0', sat: 1.06, contrast: .4, vignette: .3, exposure: 1.02 },
   glacial:    { horizon: '#c2d6e4', zenith: [.86, .96, 1.12], glow: '#ffe6c8', sun: '#fff0dc', az: -2.2, alt: .48, sky: '#a4c4ea', ground: '#6e8296', fog: 1.0, shadow: '#0c1a30', light: '#f2f6ff', sat: .94, contrast: .34, vignette: .24, exposure: .94 },
   alpine:     { horizon: '#a9b6c9', zenith: [.84, .92, 1.14], glow: '#ffd8b0', sun: '#ffe2c4', az: 1.1, alt: .66, sky: '#98acd0', ground: '#4a4a3e', fog: 1.0, shadow: '#121a32', light: '#fff0dc', sat: 1.0, contrast: .4, vignette: .28, exposure: 1.0 },
   coast:      { horizon: '#d9c6a6', zenith: [.78, .96, 1.14], glow: '#ffc88c', sun: '#ffcf98', az: -1.0, alt: .6, sky: '#8db6d2', ground: '#6a5838', fog: 1.0, shadow: '#0e2232', light: '#ffe6c0', sat: 1.08, contrast: .4, vignette: .28, exposure: 1.0 },

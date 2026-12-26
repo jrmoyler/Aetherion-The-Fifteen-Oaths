@@ -34,6 +34,7 @@ export function materialsFor(m) {
   for (const [k, v] of Object.entries(st.mats)) out[k] = Array.isArray(v) ? M(v[0], v[1]) : v;
   out.banner = `banner:${m.id}`;
   out.glow = out.glow ?? M('emissive.glow', { emissive: st.flame ?? st.glow, emissiveIntensity: 2.4 });
+  out.flame = out.flame ?? M('emissive.flame', { emissive: st.flame ?? st.glow });
   out.shrineGlow = M('emissive.glow', { emissive: st.glow, emissiveIntensity: 3.2 });
   out.water = out.water ?? M('liquid.water');
   out.fall = out.fall ?? M('liquid.fall');
