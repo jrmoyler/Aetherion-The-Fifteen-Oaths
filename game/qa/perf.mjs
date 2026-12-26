@@ -15,7 +15,7 @@ const p = (list, q) => { const s = [...list].sort((a, b) => a - b); return s.len
 for (const tier of tiers) for (const oath of oaths) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.setDefaultTimeout(900000);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), errors = []; page.setDefaultTimeout(+(process.env.LIMIT ?? 900) * 1000);
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(() => {
       const G = WebGL2RenderingContext.prototype, nothing = () => {};
@@ -26,7 +26,9 @@ for (const tier of tiers) for (const oath of oaths) {
       window.requestAnimationFrame = (cb) => raf((t) => { const a = performance.now(); cb(t); window.__js.push(performance.now() - a); });
     });
     const t0 = Date.now(); await page.goto(`${base}?offline=1&q=${tier}&bots=0&oath=${oath}&cls=ninja&name=Perf&cinematic=0&nointro=1&time=10`);
-    await page.waitForFunction(() => window.__aetherion?.dispose && window.__aetherion.world.stats().pending === 0);
+    // The game says on its loading screen when it cannot start; there is no point in waiting out the clock then.
+    await Promise.race([page.waitForFunction(() => window.__aetherion?.dispose && window.__aetherion.world.stats().pending === 0),
+      (async () => { while (!page.isClosed()) { await new Promise((r) => setTimeout(r, 5000)); if (errors.length > 3) throw new Error(`the game does not start: ${errors.slice(0, 3).join(' / ')}`); } })()]);
     const load = Date.now() - t0;
     await page.waitForTimeout(3000);
     await page.evaluate(`${ledger}; window.__ledger = installLedger(__aetherion.renderer, () => __aetherion.camera); window.__memory = memoryOf;`);
@@ -45,12 +47,16 @@ for (const tier of tiers) for (const oath of oaths) {
     const memory = await page.evaluate(() => __memory(__aetherion.scene));
     const row = { oath, tier, loadMs: load, spots, memory, errors };
     if (walk) {
-      const cdp = await page.context().newCDPSession(page); if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
+      const cdp = await page.context().newCDPSession(page); if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); }
       Object.assign(row, await page.evaluate(async ([cx, cz, ux, uz, seconds]) => {
         window.gc?.(); const step = () => new Promise(requestAnimationFrame); window.__long.length = 0; window.__js.length = 0; const start = performance.now(); let heap = performance.memory.usedJSHeapSize, grown = 0, drops = 0;
         for (let t = 0; t < seconds;) { t = (performance.now() - start) / 1000; const d = 150 + t * 11; window.__put = [cx + ux * d, cz + uz * d]; await step(); const h = performance.memory.usedJSHeapSize; if (h < heap) drops++; else grown += h - heap; heap = h; }
         return { js: [...window.__js], long: window.__long.map((l) => l[1]), garbageKBps: Math.round(grown / 1024 / seconds), collections: drops, seconds };
       }, [cx, cz, ux, uz, walk]));
+      if (process.env.PROFILE) {
+        const { profile: heap } = await cdp.send('HeapProfiler.stopSampling'), made = new Map(); (function visit(n) { const f = n.callFrame, k = `${f.functionName || '(anonymous)'} ${f.url.split('/').pop()}:${f.lineNumber}:${f.columnNumber}`; made.set(k, (made.get(k) ?? 0) + n.selfSize); n.children.forEach(visit); })(heap.head);
+        row.made = [...made].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => `${(v / 1024 / walk).toFixed(0)} KB/s ${k}`);
+      }
       if (process.env.PROFILE) { const { profile } = await cdp.send('Profiler.stop'), self = new Map(), dt = (profile.endTime - profile.startTime) / profile.samples.length; const at = new Map(profile.nodes.map((n) => [n.id, n])); for (const s of profile.samples) { const f = at.get(s).callFrame, k = `${f.functionName || '(anonymous)'} ${f.url.split('/').pop()}:${f.lineNumber}:${f.columnNumber}`; self.set(k, (self.get(k) ?? 0) + dt / 1000); } row.hot = [...self].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => `${v.toFixed(0)}ms ${k}`); }
       const js = row.js; row.js = { frames: js.length, p50: p(js, .5), p95: p(js, .95), p99: p(js, .99), max: p(js, 1) };
     }

@@ -8,9 +8,9 @@ const smooth = THREE.MathUtils.smoothstep;
 export const REALM_GROWTH = Object.freeze({
   forest: { cover: .62, height: .34, colour: '#4d6a2c', patch: 17 }, meadow: { cover: 1, height: .46, colour: '#6f8f35', patch: 30 }, marsh: { cover: .95, height: .62, colour: '#5f7f34', patch: 14 },
   coast: { cover: .7, height: .55, colour: '#93a15a', patch: 13 }, cliffs: { cover: .95, height: .36, colour: '#6e8c3b', patch: 22 }, glacial: { cover: .16, height: .26, colour: '#a9a77f', patch: 9 },
-  alpine: { cover: .7, height: .3, colour: '#7f8f48', patch: 16 }, highland: { cover: .72, height: .32, colour: '#97924f', patch: 18 }, canyon: { cover: .34, height: .36, colour: '#a59858', patch: 10 },
-  badlands: { cover: .24, height: .32, colour: '#ab9c62', patch: 9 }, plateau: { cover: .85, height: .56, colour: '#b3a254', patch: 24 }, volcanic: { cover: .16, height: .26, colour: '#77704f', patch: 8 },
-  crimson: { cover: .85, height: .42, colour: '#a5583f', patch: 18 }, terraces: { cover: .9, height: .44, colour: '#8d9a44', patch: 20 }, industrial: { cover: .3, height: .32, colour: '#85855a', patch: 10 },
+  alpine: { cover: .7, height: .3, colour: '#7f8f48', patch: 16 }, highland: { cover: .72, height: .32, colour: '#97924f', patch: 18 }, canyon: { cover: .42, height: .36, colour: '#a59858', patch: 10 },
+  badlands: { cover: .3, height: .32, colour: '#ab9c62', patch: 9 }, plateau: { cover: .85, height: .56, colour: '#b3a254', patch: 24 }, volcanic: { cover: .16, height: .26, colour: '#77704f', patch: 8 },
+  crimson: { cover: .85, height: .42, colour: '#a5583f', patch: 18 }, terraces: { cover: .9, height: .44, colour: '#8d9a44', patch: 20 }, industrial: { cover: .56, height: .42, colour: '#85855a', patch: 10 },
 });
 for (const g of Object.values(REALM_GROWTH)) g.rgb = new THREE.Color(g.colour);
 const out = { density: 0, height: 0, rgb: null };

@@ -58,6 +58,7 @@ export function* planningOutcrops(ix, iz, tile, share = 1) {
 }
 
 /** paint(colour, region biome entry, x, z, height) fills in the bare rock colour the terrain shows at a spot. */
+const FROZEN = new THREE.Color('#7f8b99');
 export function createOutcrops(tier, paint) {
   const low = tier === 'low', shapes = [], materials = new Map(), dummy = new THREE.Object3D(), colour = new THREE.Color();
   // Sheer courses stepping back to ledges, as bedded rock breaks: a smooth taper would stand there like a tent.
@@ -75,7 +76,8 @@ export function createOutcrops(tier, paint) {
         const [n, cover] = key.split(':'), mesh = new THREE.InstancedMesh(shape(+n), stone(cover), list.length); mesh.name = `outcrop-${key}`; mesh.userData.shape = +n;
         list.forEach((c, i) => {
           dummy.position.set(c.x, c.y, c.z); dummy.rotation.set(c.lean, c.turn, 0, 'YXZ'); dummy.scale.set(c.wide / WIDE, c.tall / TALL, c.deep / WIDE); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
-          paint(colour, c); mesh.setColorAt(i, colour);
+          // Under snow the rock is the blue-grey of the cliffs around it, not a warm brown showing through white.
+          paint(colour, c); if (cover === 'snow') colour.lerp(FROZEN, .7); mesh.setColorAt(i, colour);
         });
         mesh.castShadow = !low; mesh.receiveShadow = !low; mesh.computeBoundingSphere(); group.add(mesh);
       }

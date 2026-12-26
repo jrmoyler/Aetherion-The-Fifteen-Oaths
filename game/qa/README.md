@@ -48,3 +48,14 @@ node qa/before-after.mjs BEFORE_DIR AFTER_DIR --out qa/out/before-after --title 
 ```
 
 Pairs images by name (any mix of png, jpg and webp), and writes one labelled pair per name plus paged sheets. Options: `--match text`, `--rows 3`, `--width 900`, `--labels "Before,After"`. To compare two versions of the heroes, render stills in each checkout with the same `plates/` and point this at the two `stills/` folders.
+
+## Frame ledger
+
+```sh
+npx vite preview --port 4184 &                       # a finished build
+TIERS=low,medium,high OATHS=1,9,13 node qa/perf.mjs qa/out/perf.json
+```
+
+Plays the real game with every GPU draw stubbed out and books each frame's calls and triangles by pass (main, near shadow, far shadow, screen) and subsystem on the plaza, at the gate and on the road, then walks the road and reports script time per frame, long tasks, garbage and memory. Budgets: low 0.7 M triangles and 200 calls, medium 1.8 M and 300, high 3.5 M. It says nothing about GPU time; nothing in it is a frame rate.
+
+`qa/world-stage.mjs` photographs the open country from a list of eyes and hours.

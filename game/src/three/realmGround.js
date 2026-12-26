@@ -79,6 +79,9 @@ export function paintGround(colour, region, x, z, h, up, lava = 0, out = { index
     const kind = paint.kind ? Number(paint.kind(sx, y, sz, up)) || 0 : 0;
     if (kind > 2.5 || (kind > .5 && kind < 1.2)) out.kind = Math.max(out.kind, kind);
     out.painted = Number.isFinite(colour.r + colour.g + colour.b);
+    // The source draws its cream sandstone as thin beds in tall walls. On the long banks here the same bed covers a whole
+    // slope and reads as snow in the desert: past a mid tone it turns to the sand it weathers into.
+    if (region.biome === 'canyon') { const pale = smooth((colour.r + colour.g + colour.b) / 3, .24, .5) * .72; colour.r += (.5 - colour.r) * pale; colour.g += (.285 - colour.g) * pale; colour.b += (.15 - colour.b) * pale; }
   } catch (error) { broken.add(ground.world); console.warn(`[ground] ${ground.world} colour code failed`, error); }
   return out;
 }

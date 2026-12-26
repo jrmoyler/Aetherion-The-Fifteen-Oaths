@@ -55,7 +55,7 @@ const DITHER = /* glsl */`
 
 export function createForest(ctx, motion) {
   const tier = ctx.quality?.name ?? 'high', low = tier === 'low', [nearEnd, midEnd] = RANGE[tier] ?? RANGE.high, shadows = Boolean(ctx.quality?.shadows);
-  const eye = { value: new THREE.Vector3() }, kinds = new Map(), stands = new Set(), dummy = new THREE.Object3D();
+  const eye = { value: new THREE.Vector3() }, sunward = { value: new THREE.Vector3(0, 1, 0) }, kinds = new Map(), stands = new Set(), dummy = new THREE.Object3D();
   const root = new THREE.Group(); root.name = 'Forest'; ctx.scene?.add(root);
 
   /** Fade range [in from, in to, out from, out to] in metres from the eye, read by both the vertex and the pools. */
@@ -125,7 +125,7 @@ export function createForest(ctx, motion) {
   // Three copies the cut-out and the sides of a caster's own material onto its depth material; this one shows nothing else.
   const unseen = (m) => new THREE.MeshBasicMaterial({ name: 'forest-caster', map: m.alphaTest ? m.map : null, alphaTest: m.alphaToCoverage ? .5 : m.alphaTest, side: m.side, colorWrite: false, depthWrite: false });
   function farMaterial(sp, photos, depth) {
-    const uniforms = { uEye: eye, uNormals: { value: photos?.[1].texture ?? null }, uRange: { value: new THREE.Vector4(midEnd - BLEND, midEnd - BLEND * .5, 1e6, 2e6) }, uTransmit: { value: new THREE.Vector2(.8, sp.key === 'blossom' ? .15 : 1) } };
+    const uniforms = { uEye: eye, uSunward: sunward, uCrown: { value: sp.spread * .7 + 1 }, uNormals: { value: photos?.[1].texture ?? null }, uRange: { value: new THREE.Vector4(midEnd - BLEND, midEnd - BLEND * .5, 1e6, 2e6) }, uTransmit: { value: new THREE.Vector2(.8, sp.key === 'blossom' ? .15 : 1) } };
     const m = depth ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: photos?.[0].texture ?? null, alphaTest: .4, side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ name: `forest-far-${sp.key}`, map: photos?.[0].texture ?? null, color: photos ? 0xffffff : 0x4c6240, alphaTest: .34, side: THREE.DoubleSide, roughness: .9, metalness: 0 });
     if (!photos) return m;
@@ -134,6 +134,13 @@ export function createForest(ctx, motion) {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
         uniform vec3 uEye; uniform vec4 uRange; varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn;`)
+        // A quad turned to the eye cuts through the one its own shadow is cast by, and half the crown would go dark along a
+        // straight line. It asks for its shade from in front of the crown instead: that of hills and other trees remains.
+        .replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP
+          worldPosition.xyz += uSunward * uCrown * length(instanceMatrix[1].xyz);
+          #endif
+#include <shadowmap_vertex>`)
+        .replace('uniform vec3 uEye;', 'uniform vec3 uEye, uSunward; uniform float uCrown;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec2 to = ${depth ? 'vec2(viewMatrix[0][2], viewMatrix[2][2])' : 'uEye.xz - instanceMatrix[3].xz'}; float away = distance(instanceMatrix[3].xz, uEye.xz); to /= max(length(to), 1e-4);
           vFade = vec2(smoothstep(uRange.x, uRange.y, away), 0.);
@@ -154,7 +161,7 @@ export function createForest(ctx, motion) {
           vec3 normal = normalize((viewMatrix * vec4(surface, 0.)).xyz), nonPerturbedNormal = normal;`)
         .replace('#include <normal_fragment_maps>', '').replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', TRANSMIT);
     };
-    m.customProgramCacheKey = () => `forest-far-2${depth ? '-depth' : ''}`; return m;
+    m.customProgramCacheKey = () => `forest-far-3${depth ? '-depth' : ''}`; return m;
   }
 
   /** A pool is dealt instances for one viewer: the eye, or (caster) one of the two shadow maps and nothing else. */
@@ -263,6 +270,7 @@ export function createForest(ctx, motion) {
       if (position) { eye.value.copy(position); if (Math.hypot(position.x - last.x, position.z - last.z) > 2.5) { last.copy(position); stale = true; } }
       const fresh = stale, seeing = camera?.isCamera, turned = seeing ? look(camera) : stale; if (stale) sort();
       if (turned) for (const sp of kinds.values()) if (sp) for (const part of sp.parts) deal(part, seeing ? between : null);
+      if (lights?.sun) sunward.value.subVectors(lights.sun.position, lights.sun.target.position).normalize();
       if (shadows) { shine('sharp', lights?.sun, fresh); shine('wide', lights?.distant, fresh); }
     },
     stats() { let near = 0, mid = 0, far = 0; for (const sp of kinds.values()) if (sp) { far += sp.far.count; mid += sp.parts.at(-2).pool.count; if (nearEnd) near += sp.parts[0].pool.count; } return { near, mid, far }; },

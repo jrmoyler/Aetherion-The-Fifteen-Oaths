@@ -23,10 +23,11 @@ export function installLedger(renderer, viewCamera) {
 /** Bytes of every texture and buffer reachable from a scene, as the GPU holds them. */
 export function memoryOf(scene) {
   const textures = new Set(), geometries = new Set(); let texture = 0, buffer = 0;
+  const held = new Set();   // levels of detail share their vertices: count an array once
   const image = (t) => { if (!t?.isTexture || textures.has(t)) return; textures.add(t); const i = t.image ?? t.source?.data ?? {}, w = i.width ?? 0, h = i.height ?? 0, d = i.depth ?? 1;
     const each = t.isCompressedTexture ? (t.mipmaps ?? []).reduce((s, m) => s + (m.data?.byteLength ?? 0), 0) : w * h * d * (t.type === 1016 ? 8 : t.type === 1015 ? 16 : 4) * (t.generateMipmaps ? 1.333 : 1); texture += each; };
   scene.traverse((o) => {
-    if (o.geometry && !geometries.has(o.geometry)) { geometries.add(o.geometry); for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) buffer += a?.array?.byteLength ?? 0; }
+    if (o.geometry && !geometries.has(o.geometry)) { geometries.add(o.geometry); for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) if (a?.array && !held.has(a.array)) { held.add(a.array); buffer += a.array.byteLength; } }
     if (o.instanceMatrix) buffer += o.instanceMatrix.array.byteLength + (o.instanceColor?.array.byteLength ?? 0);
     for (const m of [].concat(o.material ?? [])) { for (const v of Object.values(m)) image(v); for (const u of Object.values(m.uniforms ?? {})) image(u?.value); }
   });
