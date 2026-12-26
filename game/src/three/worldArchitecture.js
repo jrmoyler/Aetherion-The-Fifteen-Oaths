@@ -226,10 +226,12 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     m.pieces = {};
     const job = (kit ??= import('./architecture/plazaKit.js')).then(async k => {
       pieceMaterials ??= k.createPlazaMaterials({ low, wind, dusk, foreground });
-      const { near, far } = await k.furnish(m, pieceMaterials, { low, shadows: !!ctx.quality?.shadows });
-      for (const g of [near, far]) if (g) { g.visible = false; m.city.add(g); }   // the next frame picks one
-      m.pieces = { near, far };
-    }).catch(error => console.warn('[plaza]', error)).finally(() => waiting.delete(job));
+      const pieces = await k.furnish(m, pieceMaterials, { low, shadows: !!ctx.quality?.shadows });
+      pieces.group.visible = false; m.city.add(pieces.group); m.pieces = pieces;       // the next frame shows them
+    }).catch(error => {
+      // Bodies without models would be walls of air: ask again shortly.
+      console.warn('[plaza]', error); kit = null; setTimeout(() => { m.pieces = null; }, 8000);
+    }).finally(() => waiting.delete(job));
     waiting.add(job);
   }
   group.furnished = () => Promise.all(waiting);
@@ -256,11 +258,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
         for (const mesh of m.detail) mesh.visible = detailed;
       }
       if (detailed && m.built && !m.pieces && typeof document !== 'undefined') furnish(m);
-      if (m.pieces?.far) {
-        const close = !!m.pieces.near && distance < 170;
-        if (close) m.pieces.near.visible = true; else if (m.pieces.near) m.pieces.near.visible = false;
-        m.pieces.far.visible = detailed && !close;
-      }
+      if (m.pieces?.group) { m.pieces.group.visible = detailed; if (detailed) m.pieces.update(position.x, position.z); }
     }
     if (next) (next.assembly ??= assemble(next)).next();
   }

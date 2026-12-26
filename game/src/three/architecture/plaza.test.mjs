@@ -12,7 +12,7 @@ const load = (path) => server.ssrLoadModule(path);
 const { computeMetas, makeContext, cityGen, toWorld } = await load('/src/three/architecture/gen.js');
 const { openGround, gapTo, ARENA, GAP } = await load('/src/three/architecture/plazaLayout.js');
 const { PIECES } = await load('/src/three/architecture/plaza-pieces.js');
-const { readPieces, gather } = await load('/src/three/architecture/plazaKit.js');
+const { readPieces, gather, levelled } = await load('/src/three/architecture/plazaKit.js');
 const { CollisionWorld } = await load('/src/core/collision.js');
 
 const collision = new CollisionWorld();
@@ -83,6 +83,14 @@ test('the packed models match their bodies and stay within the budget', () => {
       }
       assert.ok(reach < .5, `${m.id} ${name}: ${reach.toFixed(2)} m sticks out of its body`);
       assert.ok(high > solid[2] * .7 && low > -.6, `${m.id} ${name}: ${high.toFixed(1)} m tall, body ${solid[2]}`);
+    }
+    // Each piece is drawn once, at one level or the other, whatever is near.
+    for (const surface of ['stone', 'glow']) {
+      const near = gather(pieces, m.plaza, surface, false), far = gather(pieces, m.plaza, surface, true), both = levelled(pieces, m.plaza, surface);
+      both.userData.choose(new Set(m.plaza.keys())); assert.equal(both.drawRange.count, near.index.count);
+      both.userData.choose(new Set()); assert.equal(both.drawRange.count, far.index.count);
+      const p = both.attributes.position, q = far.attributes.position;
+      for (const k of [0, 1, far.index.count - 1]) assert.deepEqual([0, 1, 2].map((i) => p.array[both.index.array[k] * 3 + i]), [0, 1, 2].map((i) => q.array[far.index.array[k] * 3 + i]));
     }
     for (const far of [false, true]) for (const surface of ['stone', 'metal', 'wood', 'cloth', 'glow']) {
       const geometry = gather(pieces, m.plaza, surface, far); if (!geometry) continue;

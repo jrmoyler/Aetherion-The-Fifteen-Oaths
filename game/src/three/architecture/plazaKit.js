@@ -1,8 +1,10 @@
-// Loads a town's plaza pieces and sets them out as laid down by plazaLayout.js: one mesh per surface, near and far.
+// Loads a town's plaza pieces and sets them out as laid down by plazaLayout.js: one mesh per surface, holding every
+// piece at both levels of detail; the index list says which pieces are near enough to deserve the finer one.
 // Fetched when a town first comes close, never before the title.
 import * as THREE from 'three';
 import { architectureMaterial } from '../worldMaterials.js';
 import { surfaceMaps } from './surfaces.js';
+import { toWorld } from './gen.js';
 
 const base = (import.meta.env?.BASE_URL ?? '/') + 'assets/sanctuary/';
 
@@ -20,10 +22,13 @@ export function readPieces(buffer) {
 
 /** Every placed copy of every piece that has `surface`, as one geometry in town space. */
 export function gather(pieces, placed, surface, far) {
-  const parts = placed.map((p) => [p, pieces[p.name + (far ? '.far' : '')]?.[surface]]).filter(([, g]) => g);
+  return merge(placed.map((p) => [p, pieces[p.name + (far ? '.far' : '')]?.[surface]]).filter(([, g]) => g));
+}
+
+function merge(parts) {
   if (!parts.length) return null;
   let vertices = 0, corners = 0; for (const [, g] of parts) { vertices += g.position.length / 4; corners += g.index.length; }
-  const position = new Float32Array(vertices * 3), normal = new Int8Array(vertices * 4), ink = new Uint8Array(vertices * 4), index = new Uint32Array(corners);
+  const position = new Float32Array(vertices * 3), normal = new Int8Array(vertices * 4), ink = new Uint8Array(vertices * 4), index = new (vertices > 65535 ? Uint32Array : Uint16Array)(corners);
   let v = 0, k = 0;
   for (const [p, g] of parts) {
     const c = Math.cos(p.ry), s = Math.sin(p.ry), P = g.position, N = g.normal, n = P.length / 4;
@@ -40,6 +45,27 @@ export function gather(pieces, placed, surface, far) {
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 4, true));
   geometry.setAttribute('color', new THREE.BufferAttribute(ink, 4, true)); geometry.setIndex(new THREE.BufferAttribute(index, 1));
   geometry.computeBoundingSphere(); return geometry;
+}
+
+const FINE = { hero: 46, relic: 34 };          // metres within which a piece is drawn in full; the small ones, 20
+
+/** One geometry with both levels of every piece. `choose(fine)` fills the index list from a Set of piece numbers. */
+export function levelled(pieces, placed, surface) {
+  const parts = [], spans = [];
+  let at = 0;
+  placed.forEach((p, i) => {
+    const near = pieces[p.name]?.[surface], far = pieces[`${p.name}.far`]?.[surface], span = [];
+    for (const g of [near, far]) { if (g) parts.push([p, g]); const n = g ? g.index.length : 0; span.push([at, at + n]); at += n; }
+    spans[i] = span;
+  });
+  const geometry = merge(parts); if (!geometry) return null;
+  const all = geometry.index.array, live = all.slice();
+  geometry.setIndex(new THREE.BufferAttribute(live, 1).setUsage(THREE.DynamicDrawUsage));
+  geometry.userData.choose = (fine) => {
+    let n = 0; spans.forEach(([near, far], i) => { const [a, b] = fine.has(i) ? near : far; live.set(all.subarray(a, b), n); n += b - a; });
+    geometry.index.needsUpdate = true; geometry.setDrawRange(0, n);
+  };
+  return geometry;
 }
 
 // grain: tile of architecture/surfaces.js laid over the piece from the side each face looks at, and how strongly it shows.
@@ -81,18 +107,24 @@ export function createPlazaMaterials({ low, wind, dusk, foreground }) {
   return out;
 }
 
-/** Fetches and builds the pieces of one town; resolves to the near and the far group. */
+/** Fetches and builds the pieces of one town: { group, update(x, z) }, the position being the player's. */
 export async function furnish(m, materials, { low, shadows }) {
   const response = await fetch(`${base}${m.id}.bin`); if (!response.ok) throw Error(`plaza pieces ${response.status}`);
   const pieces = readPieces(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  const build = (far) => {
-    const group = new THREE.Group(); group.name = `${m.id}:plaza${far ? ':far' : ''}`;
-    for (const [surface, material] of Object.entries(materials)) {
-      const geometry = gather(pieces, m.plaza, surface, far); if (!geometry) continue;
-      const mesh = new THREE.Mesh(geometry, material); mesh.name = `${group.name}:${surface}`; mesh.castShadow = shadows && !far && surface !== 'glow'; mesh.receiveShadow = surface !== 'glow';
-      mesh.matrixAutoUpdate = false; group.add(mesh);
-    }
-    return group;
+  const group = new THREE.Group(), geometries = []; group.name = `${m.id}:plaza`;
+  for (const [surface, material] of Object.entries(materials)) {
+    const geometry = low ? gather(pieces, m.plaza, surface, true) : levelled(pieces, m.plaza, surface); if (!geometry) continue;
+    const mesh = new THREE.Mesh(geometry, material); mesh.name = `${group.name}:${surface}`; mesh.castShadow = shadows && surface !== 'glow'; mesh.receiveShadow = surface !== 'glow';
+    mesh.matrixAutoUpdate = false; group.add(mesh); if (!low) geometries.push(geometry);
+  }
+  const spots = m.plaza.map((p) => [...toWorld(m, p.x, p.z), FINE[p.name] ?? 20]);
+  let fine = null;
+  const update = (x, z) => {
+    if (low) return;
+    // A piece keeps its level for three metres past the line, so walking along it does not flicker.
+    const next = new Set(); spots.forEach(([px, pz, reach], i) => { if (Math.hypot(px - x, pz - z) < reach + (fine?.has(i) ? 3 : 0)) next.add(i); });
+    if (fine && next.size === fine.size && [...next].every((i) => fine.has(i))) return;
+    fine = next; for (const g of geometries) g.userData.choose(fine);
   };
-  return { near: low ? null : build(false), far: build(true) };
+  return { group, update };
 }
