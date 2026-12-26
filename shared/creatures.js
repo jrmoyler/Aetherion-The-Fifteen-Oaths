@@ -176,7 +176,7 @@ export const FIGHT = {
     beat: 'Circles to your flank while its packmate holds your eye; bites land harder together. Fight with your back to something, or kill one fast.',
   },
   boar: {
-    style: 'melee',
+    style: 'charger',
     basic: { id: 'gore', as: 'claw', shape: 'strike', wind: 0.55, cd: 1.8, dmg: 1 },
     moves: [{ id: 'charge', as: 'charge', label: 'Charge', shape: 'line', len: 15, width: 2.4, wind: 1.0, cd: 8, dmg: 1.8, range: [6, 16], rush: true, kb: 4, tired: 1.8, story: true }],
     beat: 'Paws the ground, then charges in a straight line. Sidestep and it overruns, winded, with its flank open.',
@@ -262,8 +262,8 @@ export const FIGHT = {
     style: 'orbit', hover: 1.2, rise: 4.2, band: [8, 12],
     basic: { id: 'spark', as: 'bolt', shape: 'bolt', wind: 0.6, cd: 4.6, dmg: 0.5, ranged: 15, repeat: 3, every: 0.28 },
     moves: [
-      { id: 'flare', as: 'nova', label: 'Flare', shape: 'circle', at: 'self', r: 5, wind: 1.0, cd: 8, dmg: 1.5, range: [0, 3.5], story: true },
-      { id: 'flit', as: 'phase', label: 'Flit', shape: 'self', op: 'blink', wind: 0.4, cd: 8, range: [0, 3.5], tired: 0.6, min: 'veteran' },
+      { id: 'flare', as: 'nova', label: 'Flare', shape: 'circle', at: 'self', r: 5, wind: 1.0, cd: 8, dmg: 1.5, range: [0, 3.5], air: true, story: true },
+      { id: 'flit', as: 'phase', label: 'Flit', shape: 'self', op: 'blink', wind: 0.4, cd: 8, range: [0, 3.5], air: true, tired: 0.6, min: 'veteran' },
     ],
     beat: 'Floats up out of reach to fire three sparks, then sinks to recharge. Strafe the volley and hit it while it is low.',
   },

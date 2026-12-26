@@ -3,7 +3,7 @@ import { campaignFinished } from './campaign.js';
 // (shared/creatures.js) or, for bosses, wardens and heralds, a script (bosses.js). This file decides where it
 // stands and which move it starts; moves.js telegraphs, times and resolves every move. Also here: flight and
 // hover altitude, affixes, leash and reset, respawn, and pets.
-import { CREATURE_BY_ID, ROLE_STATS, ARCHETYPES, FIGHT, AFFIX_IDS, petModel } from '../creatures.js';
+import { CREATURE_BY_ID, ROLE_STATS, ARCHETYPES, FIGHT, AFFIX_IDS, PET_MODELS, petModel } from '../creatures.js';
 import { OATH_BY_ID } from '../oaths.js';
 import { TEAM_MOB, TEAM_PLAYER, dealDamage, isStunned, isRooted, moveMul, clearStatuses, schedule, launchBolt, BOLT_TURN, hostile, applyStatus, hasStatus, heal, HEIGHT_REACH } from './combat.js';
 import { SAFE_RADIUS } from './world.js';
@@ -325,6 +325,16 @@ function position(S, m, t, d, dt) {
       if (turnToward(m, t, f.turn, dt) < 0.45) tryBasic(S, m, t); else m.anim = 'walk';
       return;
     }
+    case 'charger': {
+      // It backs off to make room, then charges: the wind-up is the warning.
+      const rush = m.moves.find((mv) => mv.rush);
+      if (rush && (m.cds[rush.id] ?? 0) <= S.t + 600 && d < rush.range[0] + 1 && !isRooted(m)) {
+        moveToward(S, m, m.x + (m.x - t.x), m.z + (m.z - t.z), m.speed, dt); face(m, t); m.anim = 'run';
+        m.gcd = Math.min(m.gcd, S.t + 400);
+        return;
+      }
+      break;
+    }
     case 'skirmish': {
       if (m.backUntil > S.t && d < 7) { moveToward(S, m, m.x + (m.x - t.x), m.z + (m.z - t.z), m.speed, dt); m.anim = 'run'; return; }
       break;
@@ -507,12 +517,14 @@ export function spawnPet(S, owner, ab, dir, opts = {}) {
   owner.pets = (owner.pets || []).filter((p) => p.alive && S.ents.has(p.id));
   if (owner.pets.length >= 2) S.despawnMob(owner.pets.shift());
   const x = owner.x + dir.x * 2, z = owner.z + dir.z * 2;
-  const [body, sc] = opts.model ? [opts.model, opts.scale ?? 0.7] : petModel(ab, owner.oath);
-  const def = CREATURE_BY_ID[body], fight = FIGHT[def.archetype];
-  const alt = fight.hover ?? 0;
+  // A summoning ability gets a creature body. Anything else (a deployed weapon helper, armory.js) keeps its own id as its model.
+  const mapped = opts.model || ab.shape === 'summon' || PET_MODELS[ab.id];
+  const [body, sc] = opts.model ? [opts.model, opts.scale ?? 0.7] : mapped ? petModel(ab, owner.oath) : [null, 1];
+  const def = body ? CREATURE_BY_ID[body] : undefined, fight = def ? FIGHT[def.archetype] : undefined;
+  const alt = fight?.hover ?? 0;
   const pet = {
     id: S.nextId('pet'), k: 'm', team: TEAM_PLAYER, own: owner.id, ownerEnt: owner, name: `${owner.name}'s ${ab.name}`, oath: owner.oath, cls: null,
-    model: def.id, def, fight, ab: ab.id, pub: { sc: opts.scale ?? sc, ab: ab.id }, role: 'pet', lvl: owner.lvl, element: ab.element ?? owner.element,
+    model: def?.id ?? ab.id, ...(def && { def, fight, pub: { sc: opts.scale ?? sc, ab: ab.id } }), ab: ab.id, role: 'pet', lvl: owner.lvl, element: ab.element ?? owner.element,
     x, y: S.groundY(x, z) + alt, z, alt, altGoal: alt, ry: owner.ry, anim: 'idle', hp: 0, mhp: 0, alive: true, st: [], fxVer: 0, tgt: null,
     radius: 0.6, headY: 1.2, speed: 8.5, armor: owner.stats.armor, pow: owner.stats.power,
     dmg: Math.max(4, ab.damage * 0.35), atkReady: S.t + 500, expires: S.t + (opts.life ?? 25) * 1000, combatUntil: 0, stunImmune: 0,
