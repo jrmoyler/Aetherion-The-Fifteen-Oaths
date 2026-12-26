@@ -106,8 +106,8 @@ export function mount(ui) {
     const open = ui.hint('records', 'see your records') ?? '';
     if (e.kind === 'boss') {
       ui.notify?.celebrate({ kind: 'quest', kicker: e.best && e.prev ? 'New best' : e.n > 1 ? 'Boss felled again' : 'Boss felled', title: e.name ?? 'Boss',
-        sub: `${fmtTime(e.ms)}${e.best && e.prev ? ` · ${fmtTime(e.prev - e.ms)} faster` : !e.best && e.prev ? ` · best ${fmtTime(e.prev)}` : ''}${e.noHit ? ' · untouched' : ''}`, sound: e.best ? 'levelup' : 'questDone' });
-      ui.log(`${e.name ?? 'Boss'} felled in ${fmtTime(e.ms)}${e.best ? ' — a new best' : ''}. ${open}`);
+        sub: `${fmtTime(e.ms)}${e.best && e.prev ? ` · ${fmtTime(e.prev - e.ms)} faster` : !e.best && e.prev ? ` · best ${fmtTime(e.prev)}` : ''}${e.noHit ? ' · untouched' : ''}${e.rank ? ` · Style ${e.rank}` : ''}`, sound: e.best ? 'levelup' : 'questDone' });
+      ui.log(`${e.name ?? 'Boss'} felled in ${fmtTime(e.ms)}${e.best ? ' — a new best' : ''}${e.rank ? `, style ${e.rank}${e.gold || e.xp ? ` (${[e.gold && `+${e.gold} gold`, e.xp && `+${e.xp} XP`].filter(Boolean).join(', ')})` : ''}` : ''}. ${open}`);
     } else if (e.kind === 'rift') {
       ui.log(`Tier ${e.key} rift sealed in ${fmtTime(e.ms)}${e.best && e.prev ? ` — ${fmtTime(e.prev - e.ms)} faster than your best` : e.best ? ' — your first time on record' : ''}. ${open}`);
     } else if (e.kind === 'streak') {

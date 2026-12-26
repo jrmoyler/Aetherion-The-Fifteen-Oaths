@@ -145,6 +145,17 @@ test('coach: glide and mount only where the controls exist; dismissed tips give 
   for (const l of LESSONS) assert.equal(typeof l.say(new Proxy({}, { get: () => 'X' }), scene({ cast: new Set(), did: new Set() })), 'string', l.id);
 });
 
+test('coach: a finisher is taught while a foe is broken, a perfect dodge once dodging is known, style while it shows', () => {
+  const c = readCoach(null); c.did.add('dodge'); c.cast.add(0); learn(c, scene());
+  assert.equal(nextLesson(c, scene({ broken: true, stagger: true, inCombat: true })).id, 'finisher');
+  c.did.add('finisher'); learn(c, scene());
+  assert.equal(nextLesson(c, scene({ inCombat: true, stagger: true })).id, 'perfect');
+  c.did.add('perfect'); learn(c, scene());
+  assert.equal(nextLesson(c, scene({ inCombat: true, styled: true })).id, 'style');
+  c.did.add('style'); learn(c, scene());
+  assert.deepEqual(['finisher', 'perfect', 'style'].filter((id) => !readCoach(writeCoach(c)).done.has(id)), []);
+});
+
 test('world events: start adds a placed marker, end removes it, the Herald leads and is drawn where it walks', () => {
   let list = [];
   list = applyWorldEvent(list, { type: 'world', kind: 'surge', region: 'oath-03', state: 'start', id: 7, until: 100000, x: 300, z: 400 });

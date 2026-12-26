@@ -12,6 +12,11 @@ const terrain = modules.filter(name => name.startsWith('relief-'));
 assert.equal(terrain.length, 1);
 assert.ok(initial.has(terrain[0]));
 assert.ok(read('sw.js').includes(terrain[0]), 'offline terrain missing');
+const casts = modules.filter(name => name.startsWith('casts-'));
+assert.equal(casts.length, 1);
+assert.ok(!initial.has(casts[0]), 'the spellbook table must wait until after the title');
+assert.ok(read('sw.js').includes(casts[0]), 'offline spellbook rules missing');
+const castSample = read('assets/' + casts[0]).subarray(200000, 200200);
 const serviceWorker = read('sw.js').toString();
 for (let i = 1; i <= 15; i++) {
   const sheet = 'assets/icons/oath-' + String(i).padStart(2, '0') + '.webp';
@@ -23,6 +28,8 @@ for (const name of modules) {
   const data = read('assets/' + name);
   if (/^(simWorker|terrainWorker)-/.test(name)) assert.ok(data.includes(terrain[0]), name);
   if (name !== terrain[0]) assert.ok(!data.includes(sample), 'duplicate terrain in ' + name);
+  if (name.startsWith('simWorker-')) assert.ok(data.includes(casts[0]), name);
+  if (name !== casts[0]) assert.ok(!data.includes(castSample), 'duplicate spellbook table in ' + name);
   largest = Math.max(largest, data.length);
   all += data.length;
   if (initial.has(name)) { title += data.length; zipped += gzipSync(data).length; }

@@ -158,6 +158,7 @@
 //   { t:'saga', op:'accept'|'track', id } | { op:'choose', id, option }                shared/sim/saga.js
 //   { t:'records', op:'board' }                     ask for this world's standings -> 'records' event
 //   { t:'records', op:'difficulty', value:'story'|'standard'|'veteran' }   refused in combat (a 'system' line says so)
+//   { t:'finisher', target }   execute a creature whose stance is broken, at blade's reach (shared/sim/prowess.js)
 //   covenant, wilds, camp and saga share one shape: { op, id?, kind?, oath?, option?, x?, z?, ry?, n? }.
 //   Menu messages - loadout, equip, unequip, use, mastery, covenant, wilds, camp, saga, records - are answered while the
 //   offline world is paused, without advancing time (game/src/net/menuMessages.js). Everything else waits for the world.
@@ -165,7 +166,7 @@
 // SERVER -> CLIENT
 //   PlayerState additions, one key per plug-in system (shared/sim/systems.js), sent when changed:
 //     covenant, wilds, camp, saga, records. An old save has none of them and loads with each system's empty state.
-//   PlayerState.records { diff, rifts:{[tier]:{ms,n,noHit}}, bosses:{[key]:{name,ms,n,noHit}},
+//   PlayerState.records { diff, rifts:{[tier]:{ms,n,noHit}}, bosses:{[key]:{name,ms,n,noHit,rank?}},
 //                         streaks:{life,seal,hunt:{cur,best}}, ach:{[id]:serverMs}, prog:{dodges,reactions[],classes[],shrines} }
 //     boss key = creature id, or 'herald:<oath>' for a world-event Herald. ms = best time; noHit = done once untouched.
 //   welcome.world.events: [{id, kind, region, until, x, z, mob, text}]   world events already running (same fields as 'world' below)
@@ -178,7 +179,8 @@
 //              until = server ms when it ends; x,z = where to go (a Herald's place when it started; mob = its entity id,
 //              so a client that can see it draws it where it walks); text = what a surge is made of
 //   'record'   {kind:'rift', key:tier, ms, prev, best, noHit, n}        private: a rift sealed; best = a new personal best
-//              {kind:'boss', key, name, ms, prev, best, noHit, n}       private: a boss felled, timed from the first blow
+//              {kind:'boss', key, name, ms, prev, best, noHit, n,       private: a boss felled, timed from the first blow;
+//               rank?:'D'..'S', prevRank?, gold?, xp?}                  rank = the style grade, gold and xp = what it paid
 //              {kind:'streak', key:'life', n, best:true}                private: 10/25/50/100/250 foes without falling
 //              {kind:'achievement', key, name}                          private: a feat earned (shared/sim/records.js ACHIEVEMENTS)
 //   'records'  {board:[{id, name, oath, lvl, me, top, topMs, rifts:{[tier]:ms}, bosses, flawless, ach, streak}]}   private, answers op 'board'
@@ -238,7 +240,13 @@
 //   'opening'   {src, dst}                       a missed committed move: dst may counter src
 //   'hit'       adds kb?:{x,z,up} (metres) on heavy strikes against players: the client applies the shove
 //   'boss'      {op:'intro'|'phase'|'enrage'|'down'|'break'|'reset'|'shield', id, name, title, phase, phases,
-//                text? (intro beat, phase name), marks? (health fractions where each later phase starts, on intro), enrageIn? (seconds, on intro when an enrage is scheduled), sec?, why?:'broken'|'cleared'|'clean'|'grounded' (break), on? (shield), ms? (down)}
+//                text? (intro beat, phase name), marks? (health fractions where each later phase starts, on intro), enrageIn? (seconds, on intro when an enrage is scheduled), sec?, why?:'broken'|'cleared'|'clean'|'grounded'|'poise' (break), on? (shield), ms? (down)}
+//   'poise'     {id, v, op?:'broken'|'closed', sec?, why?, reach?}   stagger meter of an elite or scripted creature, 0-100. broken = a
+//               finisher is open for sec to a hero within reach metres of its centre; closed = it ran out, was taken, or the creature left the fight
+//   'finisher'  {op:'start', src, dst, wind, x, z}   near src: lands wind seconds later as a 'hit' with ability 'finisher'
+//               {op:'fail', reason}   private: dead|mounted|stunned|casting|target|closed|range
+//   'style'     {v, rank, why?}       private: the hero's style meter, 0-100, D to S
+//   'hit'       adds heavy?:true on every fourth basic strike in a row
 //   'affix'     {id, afx:'linked'|'frenzied', link?}   an affix changed state
 //   'fall'      {id}                              a flier knocked out of the sky hit the ground
 // Public state of a creature adds: air (true while more than 2.5 m up; also sent in deltas), sc (scale multiplier on top of the

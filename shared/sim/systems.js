@@ -32,9 +32,11 @@ import * as records from './records.js'; // connect: best times, streaks, achiev
 
 import * as ult from './ultimates.js'; // ultimates: charge meter and the thirty Oath Ultimates
 
+import * as prowess from './prowess.js'; // stagger meters, finishers and the style rank
+
 import * as spellbook from './spellbook.js'; // matrix-sync: Eteru casts in the loadout
 
-export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook];
+export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess];
 
 /** Call a hook on every system. */
 export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }

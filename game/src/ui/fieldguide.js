@@ -100,7 +100,7 @@ export function createFieldGuide(ui) {
     start = { ...p };
     elapsed += dt;
     // Resolve at the moment of interaction, even between prompt refreshes.
-    const interacting = ctx.input?.consume?.('interact');
+    const interacting = ctx.input?.consume?.('interact') && !ctx.prowess?.tryFinish?.(); // a finisher at hand takes the key
     if (interacting || elapsed >= .2) {
       elapsed = 0; updateDestination(p); nearby = null; let distance = Infinity;
       gs.forEachEntity((a) => {

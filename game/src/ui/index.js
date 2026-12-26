@@ -418,6 +418,7 @@ function build(ctx) {
 
   // connect: records, key bindings, coaching, event markers and the menu hub load apart from the title bundle
   ui.ultimate = import('./ultimate.js').then((m) => m.mount(ui, ctx)).catch((err) => failed('ultimate', err)); // ultimates: charge meter, key, banner and voices
+  ui.prowess = import('./prowess.js').then((m) => m.mount(ui, ctx)).catch((err) => failed('prowess', err)); // finisher prompt and style rank
   ui.connect = import('./connect/index.js').then((m) => m.mount(ui)).catch((err) => failed('connect', err));
   // creature-client
   ui.bossbar = import('./bossbar.js').then((m) => m.mount(ui)).catch((err) => failed('bossbar', err));

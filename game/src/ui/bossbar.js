@@ -25,10 +25,10 @@ const TITLE = { warden: 'Rift Warden', herald: 'Herald of the Oath' };
 export function mount(ui) {
   const { ctx, gs } = ui, host = ui.root ?? document.body;
   const root = el('bossbar'); root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'off');
-  const name = el('bossbar__name'), title = el('bossbar__title'), track = el('bossbar__track'), lag = el('bossbar__lag'), fill = el('bossbar__fill');
+  const name = el('bossbar__name'), title = el('bossbar__title'), track = el('bossbar__track'), lag = el('bossbar__lag'), fill = el('bossbar__fill'), poise = el('bossbar__poise'), poiseFill = el('bossbar__poisefill');
   const row = el('bossbar__row'), pips = el('bossbar__pips'), hp = el('bossbar__hp'), side = el('bossbar__side');
   const cast = el('bossbar__cast'), castFill = el('bossbar__castfill'), castName = el('bossbar__castname');
-  track.append(lag, fill); row.append(pips, hp, side); cast.append(castFill, castName); root.append(name, title, track, row, cast); host.append(root);
+  track.append(lag, fill); row.append(pips, hp, side); cast.append(castFill, castName); poise.append(poiseFill); root.append(name, title, track, poise, row, cast); host.append(root);
   const now = () => (ctx.gameplayNow?.() ?? performance.now()) / 1000;
   const S = { id: null, kind: null, phase: 0, phases: 3, cast: null, enrageAt: 0, enraged: false, scanAt: 0, marks: '', title: '', seen: new Map() };
 
@@ -68,6 +68,8 @@ export function mount(ui) {
     const frac = Math.max(0, Math.min(1, (a.hp ?? 0) / Math.max(1, a.mhp ?? 1)));
     fill.style.transform = lag.style.transform = `scaleX(${frac})`;
     hp.textContent = `${Math.round(frac * 100)}%`;
+    const stance = a.broken ? 1 : a.poise ?? 0; if (stance !== S.stance) { S.stance = stance; poiseFill.style.transform = `scaleX(${stance})`; } // prowess: the stagger meter
+    poise.classList.toggle('is-full', !!a.broken || stance >= .995);
     const meta = S.seen.get(S.id), phase = meta?.phase ?? phaseFromHealth(frac, S.markList);
     if (phase !== S.shownPhase) { S.shownPhase = phase; [...pips.children].forEach((p, i) => { p.classList.toggle('is-live', i === phase); p.classList.toggle('is-done', i < phase); }); }
     const left = S.enrageAt ? S.enrageAt - t : 0;

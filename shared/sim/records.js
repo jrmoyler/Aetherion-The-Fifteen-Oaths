@@ -2,17 +2,18 @@
 // each tier, every boss felled with its best time, whether either was done without taking a hit, streaks, a small
 // set of achievements, and the difficulty the player chose. A system like the others (shared/sim/systems.js).
 //
-//   you.records   {diff, rifts:{<tier>:{ms,n,noHit}}, bosses:{<key>:{name,ms,n,noHit}}, streaks:{life,seal,hunt:{cur,best}},
+//   you.records   {diff, rifts:{<tier>:{ms,n,noHit}}, bosses:{<key>:{name,ms,n,noHit,rank?}}, streaks:{life,seal,hunt:{cur,best}},
 //                  ach:{<id>:<server ms earned>}, prog:{dodges, reactions:[name], classes:[family], shrines}}
 //   client -> { t:'records', op:'board' }                    ask for the world's leaderboard
 //             { t:'records', op:'difficulty', value }        'story' | 'standard' | 'veteran', out of combat only
-//   event  <- { type:'record', kind:'rift'|'boss'|'streak'|'achievement', key, ms, prev, best, noHit, name, n }   private
+//   event  <- { type:'record', kind:'rift'|'boss'|'streak'|'achievement', key, ms, prev, best, noHit, name, n, rank?, prevRank?, gold?, xp? }   private
 //             { type:'records', board:[{id,name,oath,lvl,rifts:{<tier>:ms},bosses,flawless,ach,streak}] }      private
 //
 // Other streams can report feats this file cannot see with note(S, p, 'dodge' | 'glide' | 'ride' | 'class', key).
 import { REACTIONS } from './data.js';
 import { FAMILY_LABEL, arsenalEntry } from '../arsenal.js';
 import { OATHS } from '../oaths.js';
+import { RANKS, gradeBoss } from './prowess-rules.js';
 
 export const id = 'records';
 
@@ -78,7 +79,7 @@ export function restore(saved) {
   }
   for (const [key, raw] of Object.entries(obj(s.bosses)).slice(0, 200)) {
     const e = obj(raw), ms = pos(e.ms);
-    if (key.length <= 64 && ms) r.bosses[key] = { name: String(e.name ?? key).slice(0, 60), ms, n: Math.max(1, pos(e.n, 1e6)), noHit: e.noHit === true };
+    if (key.length <= 64 && ms) r.bosses[key] = { name: String(e.name ?? key).slice(0, 60), ms, n: Math.max(1, pos(e.n, 1e6)), noHit: e.noHit === true, ...(RANKS.includes(e.rank) && { rank: e.rank }) };
   }
   for (const k of Object.keys(r.streaks)) r.streaks[k] = streak(obj(s.streaks)[k]);
   for (const [k, at] of Object.entries(obj(s.ach))) if (ACHIEVEMENT_BY_ID[k] && pos(at, 1e15)) r.ach[k] = pos(at, 1e15);
@@ -236,10 +237,12 @@ function fell(S, p, mob) {
   e.n++; e.name = S.records.titles.get(mob.id) ? `${mob.name}, ${S.records.titles.get(mob.id)}` : mob.name;
   if (best) e.ms = ms;
   if (noHit) e.noHit = true;
+  const grade = gradeBoss(S, p, mob, noHit), prevRank = e.rank ?? null; // null when the fight was too short to judge
+  if (grade && RANKS.indexOf(grade.rank) > RANKS.indexOf(prevRank)) e.rank = grade.rank;
   const hunt = r.streaks.hunt;
   hunt.cur++; if (hunt.cur > hunt.best) hunt.best = hunt.cur;
   touch(p);
-  S.evTo(p, { type: 'record', kind: 'boss', key, name: e.name, ms, prev, best, noHit, n: e.n });
+  S.evTo(p, { type: 'record', kind: 'boss', key, name: e.name, ms, prev, best, noHit, n: e.n, ...(grade && { rank: grade.rank, prevRank, gold: grade.gold, xp: grade.xp }) });
   if (mob.worldBoss) grant(S, p, 'herald'); else grant(S, p, 'first-boss');
   if (noHit) grant(S, p, 'clean-boss');
   if (difficultyOf(p).id === 'veteran') grant(S, p, 'veteran-boss');

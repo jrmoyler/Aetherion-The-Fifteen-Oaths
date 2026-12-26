@@ -267,6 +267,7 @@ export async function init(ctx) {
   // A single deliberate press just before recovery completes should not disappear.
   function requestCast(slot) {
     if (!gameplayInputAllowed(ctx.input)) { actionBuffer.clear(); return false; }
+    if (slot === 0 && ctx.prowess?.tryFinish?.()) return true; // an attack press on a broken foe finishes it
     const now = nowMs(), remaining = readyAt(slot) - now;
     if (remaining > 0 && remaining <= actionBuffer.windowMs && player()?.alive !== false) {
       actionBuffer.push(slot, now); return false;
@@ -532,6 +533,8 @@ export async function init(ctx) {
     nearestEnemy,
     /** True for creatures and players the local player may attack (PvP rules mirrored from net.canAttack). */
     isEnemy: (id) => isEnemy(actorOf(id)),
+    /** Hold these actors' animation for a breath (hit-stop). */
+    hold: (ids, ms) => juice?.freeze(ids, ms),
     flash: (actor, color, s, d) => flashes.flash(actor, color ?? new Color(0xffffff), s, d),
   };
 }

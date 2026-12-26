@@ -21,7 +21,7 @@ export function pace(elapsedMs, bestMs) {
 }
 
 export const riftRows = (records) => Object.entries(records?.rifts ?? {}).map(([tier, e]) => ({ tier: Number(tier), ms: e.ms, n: e.n, noHit: !!e.noHit })).sort((a, b) => b.tier - a.tier);
-export const bossRows = (records) => Object.entries(records?.bosses ?? {}).map(([key, e]) => ({ key, name: e.name, ms: e.ms, n: e.n, noHit: !!e.noHit, herald: key.startsWith('herald:') })).sort((a, b) => a.ms - b.ms);
+export const bossRows = (records) => Object.entries(records?.bosses ?? {}).map(([key, e]) => ({ key, name: e.name, ms: e.ms, n: e.n, noHit: !!e.noHit, ...(e.rank && { rank: e.rank }), herald: key.startsWith('herald:') })).sort((a, b) => a.ms - b.ms);
 
 /** Every achievement with how far along it is. */
 export function achievementRows(records) {

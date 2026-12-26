@@ -41,7 +41,7 @@ export function createRecordsScreen(ui) {
         rifts.length ? table(['Tier', 'Best time', 'Sealed', ''], rifts.map((x) => h('tr', null, h('td', null, `Tier ${x.tier}`), h('td', { class: 't' }, fmtTime(x.ms)), h('td', null, `${x.n}×`), h('td', null, x.noHit ? tag('Untouched') : null))))
           : h('p', { class: 'cn-empty' }, 'No rift sealed yet. Violet diamonds on the minimap are Fracture Rifts: walk into one and clear three waves before the timer ends. Your time is kept here.')),
       sec('Bosses', 'fastest kill, from the first blow',
-        bosses.length ? table(['Boss', 'Best time', 'Felled', ''], bosses.map((x) => h('tr', null, h('td', null, x.name, x.herald ? tag('Herald') : null), h('td', { class: 't' }, fmtTime(x.ms)), h('td', null, `${x.n}×`), h('td', null, x.noHit ? tag('Untouched') : null))))
+        bosses.length ? table(['Boss', 'Best time', 'Felled', ''], bosses.map((x) => h('tr', null, h('td', null, x.name, x.herald ? tag('Herald') : null), h('td', { class: 't' }, fmtTime(x.ms)), h('td', null, `${x.n}×`), h('td', null, x.rank ? tag(`Style ${x.rank}`) : null, x.noHit ? tag('Untouched') : null))))
           : h('p', { class: 'cn-empty' }, 'No boss felled yet. Each realm keeps one, and Heralds walk the land during world events: the map marks them.')),
       sec('Streaks', 'best ever, and where you stand now',
         h('div', { class: 'cn-streaks' }, streak('foes without falling', s.life, 'ends when you fall'), streak('rifts sealed in a row', s.seal, 'ends when a rift collapses'), streak('bosses without falling', s.hunt, 'ends when you fall'))),

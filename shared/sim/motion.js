@@ -382,6 +382,9 @@ export function onDodge(S, p) {
   return true;
 }
 
+/** Strikes pass through a hero for `ms`, without counting as a dodge: the staging of a finisher. */
+export function protect(S, p, ms) { const m = mo(p); m.iUntil = Math.max(m.iUntil, S.t + ms); }
+
 /**
  * Called by dealDamage. True when the blow meets a dodge: it does nothing. Damage over time and
  * the world's own hazards (lava, storms) are not strikes and still land. The first strike avoided

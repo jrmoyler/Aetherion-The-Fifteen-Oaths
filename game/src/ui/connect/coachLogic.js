@@ -18,6 +18,12 @@ export const LESSONS = [
     say: (k, s) => { const left = untried(s); return `Techniques spend mana and wait on a cooldown. Try ${left.map((i) => k[`slot${i}`]).join(', ')}${left.length < 4 ? ` — ${4 - left.length} of 4 learned` : ''}.`; } },
   { id: 'dodge', keys: ['dodge'], when: (s) => s.inCombat && (s.threat || s.hurt), done: (s) => s.did.has('dodge'),
     say: (k) => `${k.dodge} rolls clear. When the ground glows or a foe winds up, roll out before it lands.` },
+  { id: 'finisher', keys: ['interact', 'slot0'], when: (s) => s.broken, done: (s) => s.did.has('finisher'),
+    say: (k) => `Its stance is broken. Get close and press ${k.interact} or attack to land a finisher.` },
+  { id: 'perfect', keys: ['dodge'], when: (s) => s.inCombat && s.stagger && s.did.has('dodge'), done: (s) => s.did.has('perfect'),
+    say: (k) => `Dodge with ${k.dodge} just as a blow lands. A perfect dodge fills the gold stagger bar and makes your next strike a counter.` },
+  { id: 'style', keys: ['slot1', 'slot2'], when: (s) => s.inCombat && s.styled && !s.broken, done: (s) => s.did.has('style'),
+    say: () => 'The letter on the right is your style. Mix techniques and avoid blows to raise it: a boss felled at a high rank pays more.' },
   { id: 'potion', keys: ['potion'], when: (s) => s.potions > 0 && frac(s.hp, s.mhp) < 0.55, done: (s) => s.did.has('potion'),
     say: (k, s) => `Health is low. ${k.potion} drinks a Restorative Draught (${s.potions} left).` },
   { id: 'ether', keys: ['ether'], when: (s) => s.ethers > 0 && frac(s.mp, s.mmp) < 0.3, done: (s) => s.did.has('ether'),
@@ -41,7 +47,7 @@ export const LESSONS = [
 ];
 export const LESSON_BY_ID = Object.fromEntries(LESSONS.map((l) => [l.id, l]));
 
-const ACTS = ['ult', 'dodge', 'potion', 'ether', 'sprint', 'glide', 'mount', 'map', 'mastery', 'records'];
+const ACTS = ['finisher', 'perfect', 'style', 'ult', 'dodge', 'potion', 'ether', 'sprint', 'glide', 'mount', 'map', 'mastery', 'records'];
 /** {done:Set, shown:{id:n}, cast:Set<slot>, did:Set<act>, off} from storage; anything unreadable is a fresh start. */
 export function readCoach(raw) {
   let v; try { v = JSON.parse(raw || '{}'); } catch { v = {}; }
