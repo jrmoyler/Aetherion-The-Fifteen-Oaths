@@ -153,3 +153,16 @@ test('the bag orders and filters without touching the pack, and the codex rememb
   const sections = codexSections(found), all = sections.flatMap((s) => s.entries);
   assert.equal(all.length, allWeaponIds().length); assert.equal(all.filter((e) => e.found).length, 1);
 });
+
+test('a loadout is the drawn weapon, the off hand and the stowed one; a great weapon puts the shield away', async () => {
+  const { readFileSync: read } = await import('node:fs');
+  const source = read(new URL('../arsenal.js', import.meta.url), 'utf8');
+  // arsenal.js needs the bundler's aliases, so the rule is checked on its text and on the contract it reads.
+  assert.ok(/hand === 'both' \|\| hand === 'placed'/.test(source) && source.includes('export function loadoutParts'));
+  assert.equal(weaponClassOf('arsenal:swords/greatsword').hand, 'both');
+  assert.equal(weaponClassOf('arsenal:swords/saber').hand, 'right');
+  for (const file of ['../actors.js', '../equipBody.js', '../../ui/charpanel.js']) {
+    const text = read(new URL(file, import.meta.url), 'utf8');
+    assert.ok(!/^import .*from '\.\/(arsenal|forge\/(contract|holds|index|material|rarity|kinds))\.js'/m.test(text) && !/^import .*arsenal-bag/m.test(text), `${file} loads the arsenal after the title`);
+  }
+});

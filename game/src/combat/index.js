@@ -366,6 +366,7 @@ export async function init(ctx) {
     try { feel = juice?.onHit(e, dst, weaponFeel) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
     if (amount <= 0 && !e.absorbed) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: 'Miss', kind: 'miss', element, taken: selfDst });
     else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo });
+    if (e.block) bus.emit('combat:floater', { x: hx, y: hy + 0.5, z: hz, text: 'Blocked', kind: 'status', element, taken: selfDst }); // arsenal-client
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });
     if (e.counter && selfSrc) bus.emit('combat:floater', { x: hx, y: hy + 0.95, z: hz, text: 'Counterstrike', kind: 'crit', own: true });
     if (e.primed && selfSrc) bus.emit('combat:floater', {
@@ -393,6 +394,20 @@ export async function init(ctx) {
     switch (e.type) {
       case 'cast': playRemoteCast(e); break;
       case 'hit': onHit(e); break;
+      // arsenal-client: a deployable is set down, a second weapon is drawn
+      case 'deploy': {
+        const a = actorOf(e.src), element = elementOfActor(a) ?? 'tech';
+        try { ctx.vfx?.play?.(`burst:${element}`, { pos: { x: e.x, y: (a?.position?.y ?? 0) + 0.1, z: e.z }, radius: 1.6 }); } catch { /* optional */ }
+        try { a?.playAnim?.('cast_buff'); } catch { /* optional */ }
+        bus.emit('arsenal:deploy', { src: e.src, helper: e.helper, x: e.x, z: e.z, element });
+        break;
+      }
+      case 'swap': {
+        const a = actorOf(e.id);
+        if (a && isSelf(e.id)) { state.combo = 0; bus.emit('combat:floater', { x: a.position.x, y: a.position.y + (a.headY ?? 1.7), z: a.position.z, text: 'Weapon swapped', kind: 'status', own: true }); }
+        bus.emit('arsenal:swap', { id: e.id, w: e.w ?? null, el: e.el ?? null });
+        break;
+      }
       case 'opening': {
         if (!isSelf(e.dst)) break;
         warnings.clear(e.src);

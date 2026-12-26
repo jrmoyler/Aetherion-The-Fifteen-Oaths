@@ -8,7 +8,7 @@ import { Group, Box3, Vector3, Quaternion, Euler, Matrix4, Object3D } from 'thre
 import { loadModel } from './models.js';
 import { arsenalWeaponMaterial } from './char-material-forge.js';
 import { canonWeapon, arsenalForGear } from '../../../shared/arsenal.js';
-import { weaponEntry, weaponClassOf, rarityIndex, lookElement } from './forge/contract.js';
+import { weaponEntry, weaponClassOf, rarityIndex, lookElement, readGear } from './forge/contract.js';
 import { BASIS, holdPlan, loaderName, gripPoint } from './forge/holds.js';
 import { cloneSurface } from './forge/clone.js';
 
@@ -131,6 +131,32 @@ function halfOf(model, side) {
  * to carry it, or the model cannot load (the character simply carries nothing extra).
  * @param opts.lod 1 | 2; opts.rarity 0..4 or id; opts.element element of the finish; opts.stowed start on the back
  */
+/**
+ * What an adventurer carries, as parts for carryArsenal. `equipment`: your own (drawn weapon, off hand, stowed second
+ * weapon). `gear`: another adventurer's public gear. With neither, the discipline's canon piece.
+ * @returns {{ id, rarity, element, stowed }[]}
+ */
+export function loadoutParts({ equipment = null, gear = null, oath, cls, thin = false } = {}) {
+  const parts = [], away = (hand) => hand === 'both' || hand === 'placed';
+  if (equipment) {
+    const main = equipment.weapon, off = equipment.offhand, second = equipment.weapon2;
+    if (main) parts.push({ ...weaponLook(main, oath, cls), stowed: false });
+    const hand = main ? weaponClassOf(parts[0].id, cls).hand : 'right';
+    if (off?.arsenal) parts.push({ id: off.arsenal, rarity: rarityIndex(off), element: lookElement(off, oath), stowed: away(hand) });
+    if (second?.arsenal) parts.push({ id: second.arsenal, rarity: rarityIndex(second), element: lookElement(second, oath), stowed: true });
+    return parts;
+  }
+  const seen = readGear(gear);
+  if (seen && (seen.weapon || seen.offhand || seen.stowed)) {
+    if (seen.weapon) parts.push({ id: seen.weapon, rarity: seen.rarity, element: seen.element ?? lookElement(null, oath), stowed: false });
+    const hand = seen.weapon ? weaponClassOf(seen.weapon, cls).hand : 'right';
+    if (seen.offhand) parts.push({ id: seen.offhand, rarity: 0, element: null, stowed: away(hand) });
+    if (seen.stowed && !thin) parts.push({ id: seen.stowed, rarity: 0, element: null, stowed: true });
+    return parts;
+  }
+  return [{ ...weaponLook(null, oath, cls), rarity: 0, stowed: false }];
+}
+
 export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, rarity = 0, element = null, stowed = false } = {}) {
   const entry = weaponEntry(id), sockets = body.sockets ?? {};
   if (!entry) return null;

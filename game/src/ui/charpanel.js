@@ -2,8 +2,9 @@
 import { h, esc, fmtNum } from './dom.js';
 import { emblemSVG } from './emblems.js';
 import { ICONS, itemIcon, rarityOf, paintForgeIcons } from './icons.js';
-import { BAG_SLOTS, FILTERS, SORTS, bagView, weaponSummary, loadFound, noteFound } from './arsenal-bag.js';
 import './arsenal.css';
+
+const BAG_SLOTS = 40;
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { createOathStage } from './oath-stage.js';
 import { ARMOR_SLOTS, dressBody } from '../three/equipBody.js';
@@ -53,22 +54,33 @@ export function createCharPanel(ui) {
   const tabs = h('div', { class: 'ae-char__tabs', role: 'group', 'aria-label': 'Character sections' }, equipmentTab, loadoutTab, codexTab);
   body.before(tabs); body.after(loadout.el);
   // The codex (every forged and elemental weapon, found or not) is built the first time its tab is opened.
-  const found = loadFound(); let codex = null;
+  let codex = null;
   function selectTab(which) {
     const isLoadout = which === true || which === 'loadout', isCodex = which === 'codex';
     body.hidden = isLoadout || isCodex; loadout.el.hidden = !isLoadout; if (codex) codex.el.hidden = !isCodex;
     equipmentTab.setAttribute('aria-pressed', String(!isLoadout && !isCodex)); loadoutTab.setAttribute('aria-pressed', String(isLoadout)); codexTab.setAttribute('aria-pressed', String(isCodex));
     if (isLoadout) loadout.refresh(true);
-    if (isCodex) import('./arsenal-codex.js').then(({ createCodex }) => { if (!codex) { codex = createCodex(); loadout.el.after(codex.el); } codex.el.hidden = codexTab.getAttribute('aria-pressed') !== 'true'; codex.refresh(found); }).catch((error) => console.warn('[ui] Codex unavailable', error));
+    if (isCodex) import('./arsenal-codex.js').then(({ createCodex }) => { if (!codex) { codex = createCodex(); loadout.el.after(codex.el); } codex.el.hidden = codexTab.getAttribute('aria-pressed') !== 'true'; codex.refresh(tools?.found); }).catch((error) => console.warn('[ui] Codex unavailable', error));
   }
   equipmentTab.onclick = () => selectTab(false); loadoutTab.onclick = () => selectTab(true); codexTab.onclick = () => selectTab('codex');
   // Bag tools: what is shown and in what order (the pack itself is the simulation's).
   const view = { filter: 'all', sort: 'pack' };
   const count = h('span', { class: 'count ae-num' });
   const sortBtn = h('button', { type: 'button', class: 'ae-btn', 'aria-label': 'Change bag order' });
-  const filterBtns = FILTERS.map(([id, label]) => { const b = h('button', { type: 'button', class: 'ae-btn', 'aria-pressed': String(id === 'all') }, label); b.onclick = () => { view.filter = id; sig = ''; render(); }; return [id, b]; });
-  sortBtn.onclick = () => { view.sort = SORTS[(SORTS.findIndex(([id]) => id === view.sort) + 1) % SORTS.length][0]; sig = ''; render(); };
-  bag.before(h('div', { class: 'ae-bagtools', role: 'group', 'aria-label': 'Bag tools' }, ...filterBtns.map(([, b]) => b), h('span', { class: 'sp' }), sortBtn, count));
+  const toolbar = h('div', { class: 'ae-bagtools', role: 'group', 'aria-label': 'Bag tools' }, h('span', { class: 'sp' }), sortBtn, count);
+  bag.before(toolbar);
+  // Ordering, comparison and the codex record come with the first opening, so the title page does not carry them.
+  let tools = null, filterBtns = [];
+  function loadTools() {
+    if (tools || loadTools.pending) return;
+    loadTools.pending = import('./arsenal-bag.js').then((mod) => {
+      tools = { ...mod, found: mod.loadFound() };
+      filterBtns = mod.FILTERS.map(([id, label]) => { const b = h('button', { type: 'button', class: 'ae-btn', 'aria-pressed': String(id === 'all') }, label); b.onclick = () => { view.filter = id; sig = ''; render(); }; return [id, b]; });
+      toolbar.prepend(...filterBtns.map(([, b]) => b));
+      sortBtn.onclick = () => { const order = mod.SORTS; view.sort = order[(order.findIndex(([id]) => id === view.sort) + 1) % order.length][0]; sig = ''; render(); };
+      sig = ''; render();
+    }).catch((error) => console.warn('[ui] Bag tools unavailable', error));
+  }
   const send = (message) => { ui.sfx?.('click'); ui.ctx.net?.send?.(message); tip.hidden = true; };
   /** Exchange the drawn and the stowed weapon. The key for it belongs to the input map: it calls this. */
   const swapWeapons = () => { const eq = gs.you?.equipment ?? {}; if (eq.weapon || eq.weapon2) send({ t: 'swap' }); };
@@ -132,7 +144,7 @@ export function createCharPanel(ui) {
       stats.length ? h('ul', null, ...stats.map(([k, v]) => { const d = held ? v - (held.stats?.[k] ?? 0) : 0; return h('li', null, `+${v} ${k}`, d ? h('em', { class: d > 0 ? 'up' : 'down' }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`) : null); })) : null,
       held ? h('p', { class: 'hint' }, `Replaces ${held.name}`) : null));
     // A weapon: what it does in this hero's hands, against the one drawn now.
-    const c = gs.character || {}, sum = weaponSummary(item, c.cls, c.oath, equippedSlot === 'weapon' ? null : worn.weapon);
+    const c = gs.character || {}, sum = tools?.weaponSummary(item, c.cls, c.oath, equippedSlot === 'weapon' ? null : worn.weapon);
     const txt = study.querySelector('.txt');
     if (sum) {
       txt.append(h('p', { class: 'dps' }, `${sum.dps} damage a second`, sum.delta ? h('em', { class: sum.delta > 0 ? 'up' : 'down' }, `${sum.delta > 0 ? '+' : '−'}${Math.abs(sum.delta)}`) : null));
@@ -179,13 +191,13 @@ caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div clas
     if (stage && look !== shown && c.oath && c.cls) { shown = look; stage.update(c.oath, c.cls); }
     bag.innerHTML = '';
     const items = Array.isArray(inv) ? inv : Object.values(inv);
-    const listed = bagView(items, view), held = items.filter(Boolean).length;
+    const listed = tools ? tools.bagView(items, view) : items.filter(Boolean), held = items.filter(Boolean).length;
     for (let i = 0; i < Math.max(BAG_SLOTS, listed.length); i++) bag.append(slotEl(listed[i] || null, ''));
     count.textContent = `${held} / ${BAG_SLOTS}`;
-    sortBtn.textContent = `Order: ${SORTS.find(([id]) => id === view.sort)[1]}`;
+    sortBtn.textContent = `Order: ${tools?.SORTS.find(([id]) => id === view.sort)?.[1] ?? 'Pack'}`;
     for (const [id, b] of filterBtns) b.setAttribute('aria-pressed', String(id === view.filter));
     // Anything new in the pack or on the body goes in the codex, and is announced for the loot presentation.
-    const fresh = noteFound(found, [...items, ...Object.values(eq)]);
+    const fresh = tools ? tools.noteFound(tools.found, [...items, ...Object.values(eq)]) : [];
     if (fresh.length) ui.ctx.bus?.emit?.('arsenal:found', { keys: fresh });
     paintForgeIcons(win);
     const first = items.find(Boolean); showStudy(eq.weapon || first || null, '', eq.weapon ? 'weapon' : null);
@@ -205,5 +217,5 @@ caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div clas
     stats.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   }
 
-  return { win, render, swapWeapons, onOpen: () => { sig = ''; (stage ??= newStage()).show(); render(); }, onClose: () => stage?.dispose() };
+  return { win, render, swapWeapons, onOpen: () => { sig = ''; loadTools(); (stage ??= newStage()).show(); render(); }, onClose: () => stage?.dispose() };
 }

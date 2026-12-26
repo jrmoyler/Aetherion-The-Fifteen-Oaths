@@ -2,8 +2,6 @@ import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
 // nameplates, selection ring. API per game/CONTRACTS.md.
 import { ACTOR_CAPS, actorShown, fadeStep, poseInterval } from './actorVisibility.js';
-import { carryArsenal, weaponLook } from './arsenal.js';
-import { readGear, weaponClassOf, rarityIndex, lookElement } from './forge/contract.js'; // arsenal-client
 import { tickForge } from './forge/clock.js'; // arsenal-client
 import { wearArmor } from './arsenal-armor.js';
 import { addContactShadow } from './contactShadow.js';
@@ -115,7 +113,7 @@ function createActors(ctx) {
   function dressArmor(actor) {
     if (!actor?.body || actor.disposed || actor.kind !== 'player') return;
     // arsenal-client: other adventurers wear what their public gear names, except on the low tier.
-    const body = actor.body, want = actor === player ? equippedArmor : ctx.quality?.name === 'low' ? '' : readGear(actor.gear)?.armor.join('|') ?? '';
+    const body = actor.body, want = actor === player ? equippedArmor : ctx.quality?.name === 'low' ? '' : (Array.isArray(actor.gear?.a) ? actor.gear.a.filter((key) => typeof key === 'string').slice(0, 6).join('|') : '');
     if (body.armorPending?.outfit === want) return;
     // Invalidate an older load even when the requested outfit is already visible.
     body.armorPending = null;
@@ -151,43 +149,29 @@ function createActors(ctx) {
   }
   // arsenal-client: what an adventurer carries. You: the equipment you were sent (drawn weapon, off hand, stowed
   // second weapon). Others: their public gear at the far LOD. With neither, the discipline's canon piece.
-  let equipment = null;
-  function loadoutOf(actor) {
-    const self = actor === player, parts = [];
-    if (self && equipment) {
-      const main = equipment.weapon, off = equipment.offhand, second = equipment.weapon2;
-      if (main) parts.push({ ...weaponLook(main, actor.oath, actor.cls), stowed: false });
-      const hand = main ? weaponClassOf(main, actor.cls).hand : 'right';
-      if (off?.arsenal) parts.push({ id: off.arsenal, rarity: rarityIndex(off), element: lookElement(off, actor.oath), stowed: hand === 'both' || hand === 'placed' });
-      if (second?.arsenal) parts.push({ id: second.arsenal, rarity: rarityIndex(second), element: lookElement(second, actor.oath), stowed: true });
-      return parts;
-    }
-    const gear = self ? null : readGear(actor.gear);
-    if (gear && (gear.weapon || gear.offhand || gear.stowed)) {
-      if (gear.weapon) parts.push({ id: gear.weapon, rarity: gear.rarity, element: gear.element ?? lookElement(null, actor.oath), stowed: false });
-      const hand = gear.weapon ? weaponClassOf(gear.weapon, actor.cls).hand : 'right';
-      if (gear.offhand) parts.push({ id: gear.offhand, rarity: 0, element: null, stowed: hand === 'both' || hand === 'placed' });
-      if (gear.stowed && ctx.quality?.name !== 'low') parts.push({ id: gear.stowed, rarity: 0, element: null, stowed: true });
-      return parts;
-    }
-    return [{ ...weaponLook(null, actor.oath, actor.cls), rarity: 0, stowed: false }];
-  }
+  // The carry code (holds, weapon classes, code-built weapons) arrives with the first adventurer, not with the title.
+  let equipment = null, arsenalModule = null;
+  const arsenal = () => (arsenalModule ??= import('./arsenal.js'));
   function carryWeapon(actor) {
     if (!actor?.body || actor.disposed || actor.kind !== 'player') return;
-    const self = actor === player, body = actor.body, parts = loadoutOf(actor);
-    const want = parts.map((part) => `${part.id}:${part.rarity}:${part.element ?? ''}:${part.stowed ? 1 : 0}`).join('|');
-    if (body.arsenalWant === want) return;
-    body.arsenalWant = want;
-    const lod = self && ctx.quality?.name !== 'low' ? 1 : 2;
-    Promise.all(parts.map((part) => carryArsenal(body, part.id, { lod, actorRoot: actor.root, rarity: part.rarity, element: part.element, stowed: part.stowed }).catch(() => null))).then((handles) => {
-      const mine = handles.filter(Boolean);
-      // A newer loadout was asked for meanwhile, or the body was replaced: these are not wanted.
-      if (body.arsenalWant !== want || actor.body !== body || actor.disposed) { for (const handle of mine) handle.dispose(); return; }
-      for (const old of body.arsenalHandles ?? []) old.dispose();
-      body.arsenalHandles = mine; body.arsenalHandle = mine[0] ?? null;
-      // The carry follows the body's fade and disposal by itself (arsenal.js); it owns its materials.
-      body.setFade(self ? 1 : actor.fade ?? 1);
-    });
+    const self = actor === player, body = actor.body, gear = actor.gear;
+    arsenal().then(({ loadoutParts, carryArsenal }) => {
+      if (actor.body !== body || actor.disposed) return;
+      const parts = loadoutParts({ equipment: self ? equipment : null, gear: self ? null : gear, oath: actor.oath, cls: actor.cls, thin: ctx.quality?.name === 'low' });
+      const want = parts.map((part) => `${part.id}:${part.rarity}:${part.element ?? ''}:${part.stowed ? 1 : 0}`).join('|');
+      if (body.arsenalWant === want) return;
+      body.arsenalWant = want;
+      const lod = self && ctx.quality?.name !== 'low' ? 1 : 2;
+      return Promise.all(parts.map((part) => carryArsenal(body, part.id, { lod, actorRoot: actor.root, rarity: part.rarity, element: part.element, stowed: part.stowed }).catch(() => null))).then((handles) => {
+        const mine = handles.filter(Boolean);
+        // A newer loadout was asked for meanwhile, or the body was replaced: these are not wanted.
+        if (body.arsenalWant !== want || actor.body !== body || actor.disposed) { for (const handle of mine) handle.dispose(); return; }
+        for (const old of body.arsenalHandles ?? []) old.dispose();
+        body.arsenalHandles = mine; body.arsenalHandle = mine[0] ?? null;
+        // The carry follows the body's fade and disposal by itself (arsenal.js); it owns its materials.
+        body.setFade(self ? 1 : actor.fade ?? 1);
+      });
+    }).catch((error) => console.warn('[arsenal] Carry failed', error));
   }
   async function tryUpgrade(actor, desc) {
     const resident = actor.kind === 'npc';
