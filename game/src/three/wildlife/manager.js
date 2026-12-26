@@ -56,7 +56,8 @@ export function createWildlifeManager({ parent, camera, env, tier, load, release
   function harnessed(record, tack) {
     const cache = new Map();
     record.tack = cache;
-    return { get(key) {
+    const view = new Map(); // the library insists on a real Map; only `get` is ever asked
+    view.get = (key) => {
       const model = store.models.get(key);
       if (!model || !tack[key]) return model;
       let entry = cache.get(key);
@@ -66,7 +67,8 @@ export function createWildlifeManager({ parent, camera, env, tier, load, release
         cache.set(key, entry);
       }
       return entry.model;
-    } };
+    };
+    return view;
   }
 
   function wake(site) {
@@ -109,7 +111,11 @@ export function createWildlifeManager({ parent, camera, env, tier, load, release
       let record = alive.get(id);
       const candidate = candidates.find((c) => c.id === id);
       for (const pack of candidate.packs) if (!wanted.includes(pack)) wanted.push(pack);
-      if (!record && !woke) { record = wake(candidate.site); woke = true; }
+      if (!record && !woke) {
+        woke = true;
+        // Ambient animals must never cost the player a frame: a site that cannot be built is left out for good.
+        try { record = wake(candidate.site); } catch (error) { barren.add(candidate.site.id); console.warn(`[wildlife] ${candidate.site.community} left out`, error); }
+      }
       if (record) record.distance = candidate.distance;
     }
     order.length = 0;

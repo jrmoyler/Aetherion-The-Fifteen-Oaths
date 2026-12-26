@@ -209,3 +209,27 @@ test('the night shift takes over after dusk', async () => {
   assert.ok(!names(day.manager).has('night')); assert.ok(!names(night.manager).has('day'));
   day.manager.dispose(); night.manager.dispose();
 });
+
+test('every community that the realms place can be woken by the real library, harnessed carters included', async () => {
+  const { COMMUNITIES } = await import('./habitats.js');
+  const { env, centre } = makeCountry(), warnings = [], warn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    const seen = new Set();
+    const roomy = { ...TIERS.ultra, sites: 1 };
+    const load = async () => new Map();   // the models do not matter here, only that the site can be built and stepped
+    for (let i = 0; i < REALMS.length; i++) {
+      const [x, z] = centre(i), manager = createWildlifeManager({ parent: new Group(), camera: await camera(x, 40, z, x, 0, z + 50), env, tier: roomy, load, release: () => {}, sizes });
+      const sites = []; manager.index.around(x, z, 560, sites);
+      for (const site of [...sites]) {
+        if (seen.has(site.community)) continue;
+        const hour = [13, 23, 6, 19].find((h) => { manager.update(1, { focus: { x: site.x, y: 0, z: site.z }, hour: h, weather: null, wind: new Vector3() }); return [...manager.alive.values()].some((r) => r.site.community === site.community); });
+        if (hour !== undefined) seen.add(site.community);
+      }
+      manager.dispose();
+    }
+    assert.deepEqual(warnings, [], 'no site was left out');
+    assert.ok([...seen].some((id) => COMMUNITIES[id].harness), 'a harnessed community was built');
+    assert.ok(seen.size >= Object.keys(COMMUNITIES).length * .8, `${seen.size} of ${Object.keys(COMMUNITIES).length} communities woken`);
+  } finally { console.warn = warn; }
+});
