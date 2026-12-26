@@ -30,7 +30,7 @@ export function describe(a, cls) {
       : `A close strike that reaches ${r(a.range)} m. Costs no mana.`;
   }
   const does = DOES[a.shape] ? hitText(a.element) : '';
-  if (a.hint) {
+  if (a.hint?.trim().split(/\s+/).length > 3) { // shorter ones are labels, not descriptions
     // The catalogue opens many hints with the technique's own name or element; the card already shows both.
     const h = a.hint.replace(/^[^\u2014.]{2,40} \u2014 /, ''), text = h[0].toUpperCase() + h.slice(1);
     const where = a.shape === 'self' ? 'Centred on you.' : `Reaches ${r(a.range)} m${a.shape === 'zone' && a.radius ? `, striking all within ${r(Math.max(1.5, a.radius))} m of the spot` : ''}.`;
