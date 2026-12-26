@@ -63,17 +63,19 @@ export function createOutcrops(tier, paint) {
   const low = tier === 'low', shapes = [], materials = new Map(), dummy = new THREE.Object3D(), colour = new THREE.Color();
   // Sheer courses stepping back to ledges, as bedded rock breaks: a smooth taper would stand there like a tent.
   // Closed all the way round: from a ridge or the far bank the uphill side is seen too, and an open one is a floating shell.
-  const shape = (n, far = low) => shapes[n + (far ? 4 : 0)] ??= (() => {
-    const { P, N, I } = cragGeometry([[0, WIDE * 1.08], [TALL * .3, WIDE * 1.02], [TALL * .34, WIDE * .9], [TALL * .6, WIDE * .86], [TALL * .65, WIDE * .7], [TALL * .86, WIDE * .66], [TALL * .91, WIDE * .48], [TALL, WIDE * .4]], 71 + n * 29, far ? .5 : 1.6), g = new THREE.BufferGeometry();
+  const shape = (n) => shapes[n] ??= (() => {
+    const { P, N, I } = cragGeometry([[0, WIDE * 1.08], [TALL * .3, WIDE * 1.02], [TALL * .34, WIDE * .9], [TALL * .6, WIDE * .86], [TALL * .65, WIDE * .7], [TALL * .86, WIDE * .66], [TALL * .91, WIDE * .48], [TALL, WIDE * .4]], 71 + n * 29, low ? .5 : 1.6), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.name = `outcrop-${n}`; return g;
   })();
   const stone = (cover) => { if (!materials.has(cover)) { const m = cliffMaterial('#ffffff', { low, cover }); m.name = `outcrop-${cover}`; materials.set(cover, m); } return materials.get(cover); };
   return {
     build(crags) {
       const group = new THREE.Group(), sets = new Map(); group.name = 'Outcrops';
-      for (const c of crags) { const key = `${c.shape}:${COVER[c.biome] ?? 'turf'}`; if (!sets.has(key)) sets.set(key, []); sets.get(key).push(c); }
+      // Two of the four cuts to a tile, another two next door: they are stretched and turned one by one, and each cut is a draw.
+      const cut = crags.length ? Math.floor(Math.abs(crags[0].x) + Math.abs(crags[0].z)) % 4 : 0;
+      for (const c of crags) { const key = `${(cut + c.shape % 2) % 4}:${COVER[c.biome] ?? 'turf'}`; if (!sets.has(key)) sets.set(key, []); sets.get(key).push(c); }
       for (const [key, list] of sets) {
-        const [n, cover] = key.split(':'), mesh = new THREE.InstancedMesh(shape(+n), stone(cover), list.length); mesh.name = `outcrop-${key}`; mesh.userData.shape = +n;
+        const [n, cover] = key.split(':'), mesh = new THREE.InstancedMesh(shape(+n), stone(cover), list.length); mesh.name = `outcrop-${key}`;
         list.forEach((c, i) => {
           dummy.position.set(c.x, c.y, c.z); dummy.rotation.set(c.lean, c.turn, 0, 'YXZ'); dummy.scale.set(c.wide / WIDE, c.tall / TALL, c.deep / WIDE); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
           // Under snow the rock is the blue-grey of the cliffs around it, not a warm brown showing through white.
@@ -83,8 +85,6 @@ export function createOutcrops(tier, paint) {
       }
       return group;
     },
-    /** Tiles beyond the next one over stand their buttresses in a coarser cut of the same shape. */
-    detail(group, far) { for (const mesh of group.children) mesh.geometry = shape(mesh.userData.shape, low || far); },
     dispose() { for (const g of shapes) g?.dispose(); for (const m of materials.values()) m.dispose(); },
   };
 }

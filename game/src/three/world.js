@@ -127,9 +127,6 @@ export async function initWorld(ctx){
   }
   function updateTileDetail(tile) {
     tile.visibleCoverCells = tile.updateCover(viewX, viewZ, ranges.cover);
-    const [x0,z0,x1,z1]=tile.bounds,away=Math.hypot(Math.max(x0-viewX,0,viewX-x1),Math.max(z0-viewZ,0,viewZ-z1));
-    // A band between the two distances keeps a tile from flickering back and forth at its edge.
-    const far=away>(tile.coarse?95:115);if(far!==tile.coarse){tile.coarse=far;outcrops.detail(tile.stands,far);}
   }
   function* build({ix, iz, resolution}) {
     const key=ix+','+iz, existing=chunks.get(key);
@@ -212,9 +209,9 @@ export async function initWorld(ctx){
     // Ferns, flowers and pebbles are only worth drawing within a stone's throw.
     const litter=details.build(ix,iz,TILE,group);
     group.updateMatrixWorld(true);
-    const clear=lean.add(litter,{keep:.2});
+    const leave=[lean.add(litter,{keep:.2}),lean.add(stands.children)],clear=()=>{for(const done of leave)done();};
     const tile={
-      ix, iz, group, surface, resolution, fell, stands, clear,
+      ix, iz, group, surface, resolution, fell, clear,
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
       updateCover:createDeferredCover(ix*TILE, iz*TILE, TILE, group, sampleCover, flora.cover),
       removeTrunks:trunks.add(footprints),
