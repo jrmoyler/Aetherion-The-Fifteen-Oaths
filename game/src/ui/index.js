@@ -418,6 +418,8 @@ function build(ctx) {
 
   // connect: records, key bindings, coaching, event markers and the menu hub load apart from the title bundle
   ui.connect = import('./connect/index.js').then((m) => m.mount(ui)).catch((err) => failed('connect', err));
+  // creature-client
+  ui.bossbar = import('./bossbar.js').then((m) => m.mount(ui)).catch((err) => failed('bossbar', err));
 
   const api = {
     async chooseCharacter() {
