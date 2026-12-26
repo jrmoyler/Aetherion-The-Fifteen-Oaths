@@ -84,7 +84,8 @@ export function mount(ui, ctx) {
     ctx.addUpdate?.((dt) => { if (!you?.active || def?.input !== 'steer') return; steer += dt; if (steer >= 0.1) { steer = 0; send(true); } }, 60),
   ];
   // test worlds: ?ult=1 fills the meter on arrival (the offline simulation answers /ult; a server ignores it)
-  if (ctx.params?.get?.('ult') === '1') setTimeout(() => { try { ctx.net?.send?.({ t: 'chat', text: '/ult', channel: 'say' }); } catch { /* offline stub */ } }, 2500);
+  // Asked again until it is charged once: the realm may still be waking when the HUD mounts.
+  if (ctx.params?.get?.('ult') === '1') { let tries = 0; const ask = setInterval(() => { if (you?.charge >= (you?.max || ULT_CHARGE_MAX) || ++tries > 60) return clearInterval(ask); try { ctx.net?.send?.({ t: 'chat', text: '/ult', channel: 'say' }); } catch { /* offline stub */ } }, 3000); }
   if (ctx.net?.you?.ult) { you = ctx.net.you.ult; render(); }
   // the shows themselves: the director and one recipe module per Oath, fetched here so the title bundle carries none of it
   let stage = null; import('../three/ultimates/index.js').then((m) => { stage = m.initUltimates(ctx); ctx.ultimates = stage; if (you?.id) stage.director.preload(you.id); }).catch((err) => console.warn('[ultimates] shows unavailable', err));

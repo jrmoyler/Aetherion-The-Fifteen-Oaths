@@ -12,7 +12,8 @@ import { combatFloor } from '../../combat/surface.js';
 import { createKit, Show, ultTier, reducedTier, ULT_BUDGET } from './kit.js';
 
 export { ULT_BUDGET };
-const RECIPES = import.meta.glob ? import.meta.glob('./oath-*.js') : null;
+// Vite rewrites only the call: testing `import.meta.glob` first is always false in a build, and the shows never load.
+let RECIPES = null; try { RECIPES = import.meta.glob('./oath-*.js'); } catch { /* node: plain imports below */ }
 const loadOath = (oath) => (RECIPES ? RECIPES[`./${oath}.js`]() : import(/* @vite-ignore */ `./${oath}.js`)).then((m) => m.default);
 
 /** Build one show. Exported for the budget test and the capture page. */

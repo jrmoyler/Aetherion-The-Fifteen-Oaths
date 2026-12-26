@@ -10,6 +10,7 @@
 //   - each tier has a hard budget (ULT_BUDGET) that game/src/three/ultimates/ultimates.test.mjs checks
 //     for every recipe. `low` thins particles, drops the light and distortion-like extras, and keeps
 //     the hero form and the ground mark, so a low-end player sees the same spell, cheaper.
+import { workedSurface } from './surface.js';
 import * as THREE from 'three';
 import { FX_PALETTE, hdr } from '../fx-palette.js';
 
@@ -164,7 +165,9 @@ export function createKit(tierName = 'medium') {
   /** Linear colours of a school, intensity-limited. */
   const tone = (key, i = 1) => { const p = pal(key); return { core: hdr(p.core, 1.6 * i), mid: hdr(p.mid, 1.15 * i), rim: hdr(p.rim, 0.7 * i) }; };
   const uni = (key, kind, i, extra) => { const t = tone(key, i); return { uTime: { value: 0 }, uGrow: { value: 0 }, uFade: { value: 1 }, uSeed: { value: 0 }, uA: { value: 0 }, uB: { value: 0 }, uKind: { value: kind }, uCore: { value: new THREE.Vector3(...t.core) }, uMid: { value: new THREE.Vector3(...t.mid) }, uRim: { value: new THREE.Vector3(...t.rim) }, ...extra }; };
-  const glow = (vs, fs, uniforms, o = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: o.dark ? THREE.NormalBlending : THREE.AdditiveBlending, premultipliedAlpha: !o.dark, ...(o.dark ? {} : { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) }); made.push(m); return m; };
+  // Light and mist thin out within a few metres of the lens: a wave may wash over the camera without whiting out the fight.
+  const clearLens = (fs, dark) => `${fs.replace('void main(){', 'void show(){')}\nvoid main(){ show(); gl_FragColor${dark ? '.a' : ''}*=smoothstep(1.5,5.5,1./gl_FragCoord.w); }`;
+  const glow = (vs, fs, uniforms, o = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: clearLens(fs, o.dark), uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: o.dark ? THREE.NormalBlending : THREE.AdditiveBlending, premultipliedAlpha: !o.dark, ...(o.dark ? {} : { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) }); made.push(m); return m; };
   const layer = (mesh, tris, o = {}) => { mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = o.order ?? 4; return { mesh, u: mesh.material.uniforms ?? null, tris, points: o.points ?? 0, lit: !!o.lit }; };
 
   const kit = {
@@ -195,6 +198,7 @@ export function createKit(tierName = 'medium') {
     solid(key, geometry, { color = null, glowAmt = 0.35, rough = 0.55, metal = 0.1, count = 0, flat = true, opacity = 1 } = {}) {
       const p = pal(key);
       const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color ?? p.rim), emissive: new THREE.Color(p.mid), emissiveIntensity: Math.min(1.2, glowAmt), roughness: rough, metalness: metal, flatShading: flat, transparent: opacity < 1, opacity });
+      if (opacity >= 1) workedSurface(mat);
       made.push(mat);
       const tri = (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
       if (count > 0) { const m = new THREE.InstancedMesh(geometry, mat, count); m.count = count; const l = layer(m, tri * count, { lit: true }); l.place = (i, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => { scratch.position.set(x, y, z); scratch.rotation.set(rx, ry, rz); scratch.scale.set(sx, sy, sz); scratch.updateMatrix(); m.setMatrixAt(i, scratch.matrix); m.instanceMatrix.needsUpdate = true; }; for (let i = 0; i < count; i++) l.place(i, 0, -50, 0, 0, 0.001, 0.001, 0.001); return l; }

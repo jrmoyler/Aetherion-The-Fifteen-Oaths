@@ -27,6 +27,13 @@ for (const name of modules) {
   all += data.length;
   if (initial.has(name)) { title += data.length; zipped += gzipSync(data).length; }
 }
+// A lazy module asked for by its source name (`./${oath}.js`) is a 404 in a build: every one must go through a hashed path.
+for (let i = 1; i <= 15; i++) {
+  const oath = 'oath-' + String(i).padStart(2, '0'), chunk = modules.find((name) => name.startsWith(oath + '-'));
+  assert.ok(chunk, 'no ultimate recipe chunk for ' + oath);
+  assert.ok(modules.some((name) => name !== chunk && read('assets/' + name).includes(chunk)), 'nothing loads ' + chunk);
+}
+for (const name of modules) assert.ok(!read('assets/' + name).includes('import.meta.glob'), 'unresolved import.meta.glob in ' + name);
 console.log({ largest, title, titleGzip: zipped, all });
 assert.ok(largest < 2_700_000, 'individual JS file exceeds budget');
 assert.ok(title < 3_200_000 && zipped < 1_200_000, 'title JS exceeds budget');

@@ -235,3 +235,13 @@ test('a fighting boss makes the camera step back, and its death lets it return',
   boss.alive = false; for (let i = 0; i < 400; i++) camera.update(1 / 60);
   assert.ok(camera.curDist < near * 1.1);
 });
+
+test('your own ultimate is framed whole while it runs; another hero\'s does not move your camera', () => {
+  const { ctx, actor } = setup(); const heard = {}; ctx.bus = { on: (n, f) => { (heard[n] ??= []).push(f); return () => {}; }, emit() {} }; ctx.net = { selfId: 'me' };
+  const camera = new OrbitCamera(ctx); camera.follow(actor); camera.intro = null;
+  const ult = (e) => heard['net:ev'].forEach((f) => f({ e: { type: 'ult', ...e } })), run = (s) => { for (let i = 0; i < s * 60; i++) camera.update(1 / 60); };
+  run(1); const near = camera.curDist;
+  ult({ op: 'start', src: 'other' }); run(2); assert.ok(Math.abs(camera.curDist - near) < .05);
+  ult({ op: 'start', src: 'me' }); run(2); assert.ok(camera.curDist > near * 1.3);
+  ult({ op: 'end', src: 'me' }); run(6); assert.ok(camera.curDist < near * 1.1);
+});

@@ -52,8 +52,9 @@ export class OrbitCamera {
     this.lead = new Vector3(); this.previousPosition = null;
     const offShake = ctx.bus?.on('camera:shake', (e) => { if (this.reducedMotion) return; const s = e?.strength ?? 0.3; if (s >= this.shake * 0.7) { this.shake = Math.min(1.5, s); this.shakeDur = e?.duration ?? 0.35; this.shakeT = 0; } });
     if (offShake) this.cleanup.push(offShake);
+    const offShow = ctx.bus?.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'ult' && (e.src == null || e.src === ctx.net?.selfId)) this.showT = e.op === 'start' ? 12 : e.op === 'end' ? Math.min(this.showT ?? 0, 1.2) : e.op === 'fail' ? 0 : this.showT; });
     const offKick = ctx.bus?.on('camera:kick', (e) => this.punch(e?.strength ?? 0.1, e?.fov ?? 0, e?.dir));
-    if (offKick) this.cleanup.push(offKick);
+    if (offKick) this.cleanup.push(offKick); if (offShow) this.cleanup.push(offShow);
     // left-drag orbits the camera (input only tracks right-drag / pointer lock)
     const canvas = ctx.canvas;
     if (canvas?.addEventListener) {
@@ -223,7 +224,9 @@ export class OrbitCamera {
     // A boss is twice a hero's height or more: step back and up while one is fighting nearby, so its wind-up and the marks on the ground stay in view.
     this.bossT = (this.bossT ?? 0) - dt;
     if (this.bossT <= 0) { this.bossT = .25; this.bossNear = this.bossPresence(ap); }
-    this.bossK = (this.bossK ?? 0) + ((this.bossNear ?? 0) - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
+    // Your own ultimate is worth seeing whole: the same step back while it runs, unless motion is reduced.
+    const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .7 : 0); this.showT = Math.max(0, (this.showT ?? 0) - dt);
+    this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
     dist *= 1 + .8 * this.bossK; pitch += .07 * this.bossK;
     if (this.intro) {
       const I = this.intro; I.t += dt;
