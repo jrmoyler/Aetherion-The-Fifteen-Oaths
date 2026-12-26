@@ -3,7 +3,7 @@
 const R = (a, b) => a + Math.random() * (b - a);
 
 // dB per bed, measured with qa/audio-probe.mjs: every realm's air sits near -38 dBA, under the music and over nothing.
-const BED_TRIM = { volcanic: 4, glacial: -2, alpine: -4, coast: -8, cliffs: -5, forest: 11, marsh: 1, meadow: 9, highland: -2, badlands: -1, crimson: 3, terraces: 6, plateau: 1, industrial: 8, __rain: -4, __storm: -4 };
+const BED_TRIM = { volcanic: 2, glacial: -2, alpine: -4, coast: -8, cliffs: -5, forest: 11, marsh: 3, meadow: 9, highland: -2, badlands: -1, crimson: 3, terraces: 6, plateau: 1, industrial: 8, __rain: -4, __storm: -4 };
 export const BIOME_BEDS = {
   volcanic: { wind: 0.35, rumble: 0.9, pops: 1 },
   glacial: { wind: 0.8, whistle: 0.6, creak: 0.6 },
@@ -12,7 +12,7 @@ export const BIOME_BEDS = {
   canyon: { wind: 0.6, chimes: 0.6 },
   cliffs: { wind: 1, surf: 0.35, gulls: 0.4, whistle: 0.25 },
   forest: { birds: 1, leaves: 0.6, insects: 0.25, wind: 0.2 },
-  marsh: { insects: 1, frogs: 0.8, rain: 0.25, wind: 0.15 },
+  marsh: { insects: 0.35, frogs: 0.8, rain: 0.25, wind: 0.15 },
   meadow: { birds: 0.8, leaves: 0.4, insects: 0.45, wind: 0.3 },
   highland: { wind: 0.75, hum: 0.25, chimes: 0.25 },
   badlands: { wind: 0.7, drone: 0.35 },
@@ -72,11 +72,11 @@ export function createAmbience(E) {
       return { out: g, stop: (t) => src.stop(t), tick: () => g.gain.setTargetAtTime(level * R(0.01, 0.1), E.now(), R(0.6, 2)), every: [1.2, 3] };
     },
     insects(level) {
-      const o = E.ac.createOscillator(); o.type = 'sine'; o.frequency.value = R(4200, 5200);
+      const o = E.ac.createOscillator(); o.type = 'sine'; o.frequency.value = R(3300, 3900);
       const am = E.ac.createGain(); am.gain.value = 0; const lfo = E.ac.createOscillator(); lfo.type = 'square'; lfo.frequency.value = R(24, 34);
       const lfoG = E.ac.createGain(); lfoG.gain.value = 0.5; lfo.connect(lfoG); lfoG.connect(am.gain);
-      const g = envGain(level * 0.011); o.connect(am); am.connect(g); o.start(); lfo.start();
-      return { out: g, stop: (t) => { o.stop(t); lfo.stop(t); }, tick: () => { const t = E.now(); g.gain.setTargetAtTime(Math.random() < 0.3 ? 0 : level * 0.011, t, 0.3); o.frequency.setTargetAtTime(R(4200, 5200), t, 1); }, every: [0.8, 2.5] };
+      const g = envGain(level * 0.007); o.connect(am); am.connect(g); o.start(); lfo.start();
+      return { out: g, stop: (t) => { o.stop(t); lfo.stop(t); }, tick: () => { const t = E.now(); g.gain.setTargetAtTime(Math.random() < 0.3 ? 0 : level * 0.007, t, 0.3); o.frequency.setTargetAtTime(R(3300, 3900), t, 1); }, every: [0.8, 2.5] };
     },
     hum(level) {
       const a = E.ac.createOscillator(); a.type = 'sawtooth'; a.frequency.value = 55;

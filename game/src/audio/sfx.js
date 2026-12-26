@@ -249,7 +249,7 @@ export function createSfx(E) {
   };
   const whoosh = (c, t, el, k = 1) => { const [a, b, q] = WHOOSH[el] || WHOOSH.arcane; noise(c, { kind: 'pink', type: 'bandpass', f0: a, f1: b, q, t, a: 0.05, d: 0.2 * k, g: 0.16 }); };
 
-  const OWN = { light: 2.4, heavy: 2.8, finisher: 3 }; // your own blows sit above the music, and grow along a chain
+  const OWN = { light: 2.4, heavy: 2.6, finisher: 2.7 }; // your own blows sit above the music, and grow along a chain
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   /** pos -> {pan, gain} relative to listener, or null when too far. */
   function spatial(pos, listener, range = 90) {
@@ -296,7 +296,8 @@ export function createSfx(E) {
         // body
         tone(c, { f0: crit ? 200 : 155, f1: 46, t, a: 0.001, d: crit ? 0.24 : 0.15, g: crit ? 0.5 : 0.4 });
         noise(c, { kind: 'pink', type: 'lowpass', f0: crit ? 3200 : 2200, f1: 280, t, a: 0.001, d: crit ? 0.14 : 0.09, g: 0.22 });
-        if (opts.mine) noise(c, { kind: 'pink', type: 'bandpass', f0: 1250, f1: 480, q: .8, t, a: .001, d: .075, g: .42 }); // the smack: what a laptop speaker can carry
+        if (opts.mine) { // the smack: what a laptop speaker can carry
+          const k = { heavy: 1.35, finisher: 1.8 }[opts.tier] ?? 1; tone(c, { type: 'triangle', f0: 720, f1: 210, t, a: .001, d: .055 + .02 * k, g: .3 * k }); noise(c, { kind: 'white', f0: 1700, f1: 700, q: .7, t, a: .001, d: .06, g: .3 * k }); }
         // weapon voice: what struck (blade ring, blunt thud, pierce, arrow, shot, whip crack, arcane chime)
         weaponVoice(opts.weapon)?.(c, t, crit ? 1.25 : 1);
         // Heavier blows of a chain carry more low end; the finisher cracks and rings on.
@@ -322,7 +323,8 @@ export function createSfx(E) {
         const t = E.now() + 0.005;
         tone(c, { f0: 105, f1: 38, t, a: 0.002, d: 0.26, g: 0.45 });
         noise(c, { kind: 'brown', type: 'lowpass', f0: 900, f1: 140, t, a: 0.002, d: 0.22, g: 0.35 });
-        noise(c, { kind: 'pink', type: 'bandpass', f0: 1400, f1: 500, q: 2.5, t, a: 0.004, d: 0.14, g: 0.34 }); // "oof" formant
+        noise(c, { kind: 'pink', type: 'bandpass', f0: 1400, f1: 500, q: 2.5, t, a: 0.004, d: 0.16, g: 0.5 }); // "oof" formant
+        tone(c, { type: 'triangle', f0: 430, f1: 150, t, a: 0.002, d: 0.11, g: 0.32 + f * 0.2 }); // the part small speakers carry
         if (crit || f > 0.2) noise(c, { kind: 'white', type: 'highpass', f0: 5000, t, a: 0.0005, d: 0.02, g: 0.2 });
       });
       E.muffle?.(1500 - 900 * f, 0.25 + f * 0.6);

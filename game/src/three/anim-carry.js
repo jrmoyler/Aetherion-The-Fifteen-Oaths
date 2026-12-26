@@ -3,7 +3,7 @@
 // At rest the wrist lets the blade fall out to the side (a haft stands beside the shoulder); in a fight it comes up
 // into a guard that still clears the silhouette. The moment an action starts, the authored grip takes over again, so
 // clips, trails and edge markers keep the geometry they were made for.
-import { Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { damp } from './anim-blend.js';
 
 // Blade direction in the wearer's frame: [outward, up, forward].
@@ -13,7 +13,7 @@ const FAMILY = { swords: [LOW, GUARD], short_blades: [LOW, GUARD], manifested: [
 export const SHORT_BLADE_SCALE = 1.35;
 const HOLD = .86, CLEAR = .16; // how much of the wrist's own motion the blade ignores; metres it keeps above the ground
 
-const _q = new Quaternion(), _root = new Quaternion(), _turn = new Quaternion(), _goal = new Quaternion(), _axis = new Vector3(), _dir = new Vector3(), _p = new Vector3(), _o = new Vector3();
+const _m = new Matrix4(), _q = new Quaternion(), _root = new Quaternion(), _turn = new Quaternion(), _goal = new Quaternion(), _axis = new Vector3(), _dir = new Vector3(), _p = new Vector3(), _o = new Vector3();
 
 /** `rest(dt, animator)` for a carried weapon, or null for one that is not held like a blade or a haft. */
 export function carryRest(handle, root) {
@@ -39,8 +39,10 @@ export function carryRest(handle, root) {
       const low = -Math.max(0, height - CLEAR) / Math.max(length, .1); // a long blade trails back instead of digging in
       if (_dir.y < low) { _dir.y = low; _dir.x = Math.min(_dir.x, Math.sqrt(1 - low * low) * .8); _dir.z = -Math.sqrt(Math.max(0, 1 - low * low - _dir.x * _dir.x)); }
       _dir.x *= side; _dir.applyQuaternion(_root);
-      _axis.set(0, 1, 0).applyQuaternion(seated).applyQuaternion(_q);
-      _goal.copy(_q).invert().multiply(_turn.setFromUnitVectors(_axis, _dir)).multiply(_q).multiply(seated);
+      // Roll the flat of the blade to whoever stands behind: edge-on, a knife is a hairline. Of the two flats, the nearer.
+      _axis.set(0, 0, 1).applyQuaternion(_root); _axis.addScaledVector(_dir, -_axis.dot(_dir)).normalize();
+      if (_axis.dot(_p.set(0, 0, 1).applyQuaternion(seated).applyQuaternion(_q)) < 0) _axis.negate();
+      _goal.copy(_q).invert().multiply(_turn.setFromRotationMatrix(_m.makeBasis(_p.crossVectors(_dir, _axis), _dir, _axis)));
       node.quaternion.copy(seated).slerp(_goal, ease * HOLD);
     }
   };
