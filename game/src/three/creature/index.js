@@ -225,7 +225,7 @@ export function creatureFrame(actor, dt, now, env) {
   if (S.life) live(S, actor, dt, dead, fade, env);
   // Affixes.
   syncAffixes(S, actor, lively && !dead);
-  for (const v of S.affixes.values()) v.update(S.t, actor, v.kind === 'beam' ? env.linkPartner?.(actor) : null);
+  for (const v of S.affixes.values()) v.update(env.calm ? S.t * .15 : S.t, actor, v.kind === 'beam' ? env.linkPartner?.(actor) : null);
 }
 
 /** One set of uniforms lights, burns in and takes apart a boss's body and everything it wears. */

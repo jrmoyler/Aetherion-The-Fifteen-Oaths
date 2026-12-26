@@ -1,14 +1,17 @@
 // A city dresses its people. The bodies are fixed paintings, so a dye changes the cloth in the shader: coloured
 // cloth takes the first dye, grey cloth a little of the second, and anything the colour of skin or leather is left as painted.
-import { BufferAttribute, Color } from 'three';
+import { BufferAttribute, Color, Matrix4, Vector3 } from 'three';
 
 const pigment = (hex, strength) => { const c = new Color(hex), l = c.r * .2126 + c.g * .7152 + c.b * .0722 + .02; return new Color(1 + (c.r / l - 1) * strength, 1 + (c.g / l - 1) * strength, 1 + (c.b / l - 1) * strength); };
 
-/** Mark faces and hands once per geometry: no dye ever reaches them. */
+/** Mark heads, hands and feet once per geometry: no dye ever reaches them. Joint weights blend from chest to chin, so a face goes by height instead. */
 export function markSkin(mesh) {
   const g = mesh.geometry; if (g.attributes.aCloth) return;
-  const { skinIndex, skinWeight } = g.attributes, bare = mesh.skeleton.bones.map((b) => /^(head|neck|hand|thumb|finger)/.test(b.name)), cloth = new Uint8Array(skinIndex.count);
-  for (let i = 0; i < cloth.length; i++) { let w = 0; for (let k = 0; k < 4; k++) if (bare[skinIndex.getComponent(i, k)]) w += skinWeight.getComponent(i, k); cloth[i] = 255 * (1 - Math.max(0, Math.min(1, (w - .45) * 2.4))); }
+  const { position, skinIndex, skinWeight } = g.attributes, bones = mesh.skeleton.bones, bare = bones.map((b) => /^(head|neck|hand|thumb|finger|foot|toe)/.test(b.name)), cloth = new Uint8Array(skinIndex.count);
+  const inBind = (name) => { const i = bones.findIndex((b) => b.name === name); return i < 0 ? null : new Vector3().setFromMatrixPosition(new Matrix4().copy(mesh.skeleton.boneInverses[i]).invert()); };
+  const neck = inBind('neck'), hips = inBind('hips'), reach = neck && hips ? (neck.y - hips.y) * .09 : 0, p = new Vector3();
+  for (let i = 0; i < cloth.length; i++) { let w = 0;
+    if (reach && p.fromBufferAttribute(position, i).applyMatrix4(mesh.bindMatrix).y > neck.y - reach) { cloth[i] = 255 * Math.max(0, 1 - (p.y - neck.y + reach) / reach); if (!cloth[i]) continue; } for (let k = 0; k < 4; k++) if (bare[skinIndex.getComponent(i, k)]) w += skinWeight.getComponent(i, k); cloth[i] = Math.min(cloth[i] || 255, 255 * (1 - Math.max(0, Math.min(1, (w - .45) * 2.4)))); }
   g.setAttribute('aCloth', new BufferAttribute(cloth, 1, true));
 }
 
@@ -28,5 +31,5 @@ export function dyeCloth(mesh, first, second, amount = .85) {
         float lift = l + .055 * smoothstep(.004, .05, l) * (1. - smoothstep(.1, .4, l));
         diffuseColor.rgb = mix(diffuseColor.rgb, lift * mix(uDyeB, uDyeA, coloured), on * mix(.85 - .7 * smoothstep(.35, .7, l), 1., coloured)); }`);
   };
-  m.customProgramCacheKey = () => `${key}|town-dye-4`;
+  m.customProgramCacheKey = () => `${key}|town-dye-5`;
 }
