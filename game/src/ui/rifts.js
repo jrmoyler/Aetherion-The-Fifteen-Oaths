@@ -8,9 +8,12 @@
 //
 // HUD: a tracker for the nearest rift (distance + bearing relative to the camera, expiry), the running
 // rift's timer / wave / enemies, a reward reveal on clear (rarity colours) and a collapse notice on
-// fail. Mastery panel: key K or the shard button (touch reachable). World visual: three/rift-visual.js.
+// fail. Mastery is a window of the shared manager ('mastery'): the K key (rebindable), the shard button, the
+// Menu's list of windows, a controller (it is the top .ae-window, so the pad focus ring walks it) and touch all
+// open the same thing, and it pauses the offline world like every other window. World visual: three/rift-visual.js.
 import './rifts.css';
 import { h, esc } from './dom.js';
+import { ICONS } from './icons.js';
 import { PERKS, TIER_GATE, perkCost, ranksSpent, checkPurchase } from '@shared/sim/mastery.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { createRiftVisuals } from '../three/rift-visual.js';
@@ -45,7 +48,9 @@ export function createRifts(ui) {
   const tTitle = h('div', { class: 'rf-title' });
   const tSub = h('div', { class: 'rf-sub' });
   const tBar = h('div', { class: 'rf-bar' }, h('i'));
-  const tracker = h('div', { class: 'rf-tracker', hidden: true, role: 'status', 'aria-live': 'polite' }, arrow, h('div', { class: 'rf-body' }, tTitle, tSub, tBar));
+  const tPace = h('div', { class: 'rf-pace', hidden: true });
+  const clock = (ms) => { const t = Math.max(0, Math.round(ms / 100)); return `${Math.floor(t / 600)}:${String(Math.floor((t % 600) / 10)).padStart(2, '0')}.${t % 10}`; };
+  const tracker = h('div', { class: 'rf-tracker', hidden: true, role: 'status', 'aria-live': 'polite' }, arrow, h('div', { class: 'rf-body' }, tTitle, tSub, tBar, tPace));
 
   // ---------- HUD: mastery button ----------
   const btnCount = h('b', null, '0');
@@ -71,18 +76,20 @@ export function createRifts(ui) {
   const pSpent = h('span');
   const pMsg = h('div', { class: 'rf-msg', 'aria-live': 'polite' });
   const pTiers = h('div', { class: 'rf-tiers' });
-  const closeBtn = h('button', { class: 'rf-x', type: 'button', 'aria-label': 'Close' }, '×');
-  const panel = h('section', { class: 'rf-panel', hidden: true, role: 'dialog', 'aria-label': 'Oath Mastery' },
-    h('header', null, h('div', null, h('h2', null, 'Oath Mastery'), h('p', null, 'Seal Fracture Rifts to earn Weave Shards. Every rank is permanent.')), closeBtn),
-    h('div', { class: 'rf-wallet' }, h('span', { class: 'rf-shard-ico', 'aria-hidden': 'true' }), pShards, h('span', null, ' Weave Shards'), h('span', { class: 'rf-dot' }, '·'), pSpent),
-    pTiers, pMsg);
+  const closeBtn = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close Oath Mastery', html: ICONS.close });
+  const pEmpty = h('p', { class: 'ae-note rf-empty', hidden: true }, 'You hold no Weave Shards yet. Violet diamonds on the minimap are Fracture Rifts: walk into one, clear its three waves before the timer ends, and the shards are yours.');
+  const panel = h('div', { class: 'ae-window ae-panel rf-panel', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Oath Mastery' },
+    h('div', { class: 'ae-titlebar' }, h('h2', null, 'Oath Mastery'), h('span', { class: 'ae-tb-sub' }, 'Every rank is permanent'), closeBtn),
+    h('div', { class: 'rf-panel__body ae-scroll' },
+      h('div', { class: 'rf-wallet' }, h('span', { class: 'rf-shard-ico', 'aria-hidden': 'true' }), pShards, h('span', null, ' Weave Shards'), h('span', { class: 'rf-dot' }, '·'), pSpent),
+      pEmpty, pMsg, pTiers));
   closeBtn.addEventListener('click', () => close());
-  panel.addEventListener('pointerdown', (e) => e.stopPropagation());
 
   function renderPanel() {
     pShards.textContent = String(mastery.shards);
     const spent = ranksSpent(mastery);
     pSpent.textContent = `${spent} rank${spent === 1 ? '' : 's'} bought`;
+    pEmpty.hidden = mastery.shards > 0 || spent > 0;
     pTiers.innerHTML = '';
     for (const tier of [1, 2, 3]) {
       const locked = spent < TIER_GATE[tier];
@@ -98,7 +105,7 @@ export function createRifts(ui) {
           cost == null ? 'Mastered' : chk.reason === 'locked' ? 'Locked' : `Rank ${rank + 1} · ${cost}`);
         buy.addEventListener('click', () => {
           if (!checkPurchase(mastery, perk.id).ok) return;
-          ctx.net?.send?.({ t: 'mastery', op: 'buy', perk: perk.id });
+          if (ctx.net?.send?.({ t: 'mastery', op: 'buy', perk: perk.id }) === false) { pMsg.textContent = 'The realm did not answer. Try again in a moment.'; return; }
           buy.disabled = true;
         });
         grid.append(h('div', { class: `rf-perk${rank ? ' has-rank' : ''}${rank >= perk.max ? ' is-max' : ''}` },
@@ -110,29 +117,12 @@ export function createRifts(ui) {
     }
   }
 
-  let wasOpen = false;
-  function open() {
-    if (!gs.inGame) return;
-    renderPanel(); pMsg.textContent = '';
-    panel.hidden = false; wasOpen = true;
-    ui.sfx?.('open');
-    ctx.net?.send?.({ t: 'mastery', op: 'get' });
-    requestAnimationFrame(() => closeBtn.focus({ preventScroll: true }));
-  }
-  function close() { if (panel.hidden) return; panel.hidden = true; wasOpen = false; ui.sfx?.('close'); }
-  function toggle() { panel.hidden ? open() : close(); }
-
-  addEventListener('keydown', (e) => {
-    const t = e.target;
-    const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
-    if (e.code === 'Escape' && !panel.hidden) { e.preventDefault(); e.stopPropagation(); close(); return; }
-    if (e.code !== 'KeyK' || typing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!gs.inGame || ui.chat?.focused || (ui.anyWindow?.() && panel.hidden)) return;
-    e.preventDefault();
-    toggle();
-  }, true);
-  // another window opening closes the mastery panel
-  bus.on('ui:pause', (p) => { if (p?.paused && p.reason && wasOpen) close(); });
+  // The shared window manager owns opening, closing, Escape, focus, pointer lock and the pause.
+  const managed = !!ui.registerWindow;
+  if (managed) ui.registerWindow('mastery', { win: panel, onOpen() { renderPanel(); pMsg.textContent = ''; ctx.net?.send?.({ t: 'mastery', op: 'get' }); } });
+  function open() { if (gs.inGame) ui.openWindow?.('mastery'); }
+  function close() { ui.closeWindow?.('mastery'); }
+  function toggle() { if (gs.inGame) ui.toggleWindow?.('mastery'); }
 
   // ---------- tracker rendering ----------
   let lastDraw = 0;
@@ -167,12 +157,16 @@ export function createRifts(ui) {
     if (fighting) {
       tTitle.textContent = `Fracture Rift · Wave ${Math.max(1, r.wave)}/${r.waves ?? 3}`;
       tSub.textContent = `${r.total ? `${r.left ?? r.total}/${r.total} enemies` : 'Hold the breach'} · ${fmt(left)}${d > ARENA * 0.8 ? ' · return to the rift!' : ''}`;
+      // pace against this player's best seal of the tier (shared/sim/records.js)
+      const best = gs.you?.records?.rifts?.[r.tier]?.ms, limit = (r.timeLimit ?? 150) * 1000, gone = limit - left;
+      tPace.hidden = !(best > 0);
+      if (best > 0) { const ahead = gone <= best; tPace.textContent = ahead ? `Best ${clock(best)} · ${clock(best - gone)} in hand` : `Best ${clock(best)} · ${clock(gone - best)} behind`; tPace.classList.toggle('is-behind', !ahead); }
       tBar.hidden = false;
       tBar.firstChild.style.width = `${Math.max(0, Math.min(100, (left / ((r.timeLimit ?? 150) * 1000)) * 100)).toFixed(1)}%`;
     } else {
       tTitle.textContent = `Fracture Rift · Tier ${r.tier}`;
       tSub.textContent = r.active ? `${Math.round(d)} m · sealing in progress · ${fmt(left)}` : `${Math.round(d)} m${region ? ` · ${region}` : ''} · ${d < 9 ? 'entering…' : `collapses in ${fmt(left)}`}`;
-      tBar.hidden = true;
+      tBar.hidden = true; tPace.hidden = true;
     }
   }
 
@@ -224,9 +218,12 @@ export function createRifts(ui) {
       }
       case 'riftClear': {
         const items = (e.items ?? []).map((i) => `<li class="rar-${esc(i.rarity)}"><span>${esc(i.name)}</span><em>${esc(i.rarity)}</em></li>`).join('');
-        showReveal(`<div class="rf-rv-head">Rift Sealed<small>Tier ${esc(e.tier)}${e.first ? ' · first seal bonus' : ''}</small></div>
+        const rec = e.record, fresh = rec?.best;
+        const time = rec ? `<div class="rf-rv-time${fresh ? ' is-best' : ''}">${fresh ? '<b>New best</b>' : 'Sealed in'} <span>${clock(rec.ms)}</span>${rec.prev ? `<small>${fresh ? `${clock(rec.prev - rec.ms)} faster than ${clock(rec.prev)}` : `best ${clock(rec.prev)}`}</small>` : ''}${rec.noHit ? '<em>Untouched</em>' : ''}${rec.streak > 1 ? `<em>${esc(rec.streak)} in a row</em>` : ''}</div>` : '';
+        if (fresh) ui.sfx?.('levelup');
+        showReveal(`<div class="rf-rv-head">Rift Sealed<small>Tier ${esc(e.tier)}${e.first ? ' · first seal bonus' : ''}</small></div>${time}
           <div class="rf-rv-gains"><span>+${esc(e.xp)} XP</span><span class="rf-rv-shards"><i class="rf-shard-ico"></i>+${esc(e.shards)} Weave Shards</span>${e.gold ? `<span>+${esc(e.gold)} gold</span>` : ''}</div>
-          ${items ? `<ul class="rf-rv-items">${items}</ul>` : ''}<div class="rf-rv-hint">Press K to spend shards on Oath Mastery</div>`, 9000);
+          ${items ? `<ul class="rf-rv-items">${items}</ul>` : ''}<div class="rf-rv-hint">${esc(ui.hint?.('mastery', 'spend shards on Oath Mastery') ?? 'Open Oath Mastery to spend shards')}</div>`, fresh ? 11000 : 9000);
         if (mine === e.id) mine = null;
         break;
       }
@@ -250,7 +247,8 @@ export function createRifts(ui) {
   });
 
   // ---------- mount ----------
-  const layer = h('div', { class: 'rf-layer' }, tracker, button, reveal, panel);
+  const layer = h('div', { class: 'rf-layer' }, tracker, button, reveal);
+  if (!managed) layer.append(panel);
   ui.root.append(layer);
   const syncShown = () => { layer.hidden = !gs.inGame; };
   bus.on('game:start', syncShown);

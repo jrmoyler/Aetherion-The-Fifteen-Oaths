@@ -77,7 +77,7 @@
   grid-template-columns: repeat(3, var(--touch-key));
   grid-auto-rows: var(--touch-key);
   grid-template-areas:
-    '. ultimate target'
+    'mount ultimate target'
     'four three interact'
     'two one attack'
     'jump dodge attack';
@@ -120,6 +120,8 @@
 .ae-tbtn--dodge { grid-area: dodge; }
 .ae-tbtn--target { grid-area: target; }
 .ae-tbtn--interact { grid-area: interact; }
+.ae-tbtn--mount { grid-area: mount; }
+#ui .ae-cluster .ae-tbtn--mount.is-on { border-color: #e0bd7f; }
 #ui .ae-cluster .ae-slot .glyph { position: absolute; inset: 0; }
 #ui .ae-cluster .ae-tbtn .ae-utility-icon, #ui .ae-touch__top .ae-utility-icon { width: 18px; height: 18px; }
 #ui .ae-touch__top .ae-utility-icon::after, #ui .ae-cluster .ae-text-icon { display: none; }
@@ -299,10 +301,10 @@
     --touch-dock-top: calc(var(--touch-top) + 57px);
   }
   .ae-cluster {
-    grid-template-columns: repeat(5, var(--touch-key));
+    grid-template-columns: repeat(6, var(--touch-key));
     grid-template-areas:
-      'ultimate four three two one'
-      'target interact jump dodge attack';
+      'mount ultimate four three two one'
+      '. target interact jump dodge attack';
   }
   .ae-touch__top {
     right: calc(var(--touch-right) + var(--touch-map-width) + 6px);

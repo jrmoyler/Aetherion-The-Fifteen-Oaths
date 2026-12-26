@@ -122,6 +122,12 @@ function build(ctx) {
   ui.closeWindow = closeWindow;
   ui.toggleWindow = (name) => (stack.includes(name) ? closeWindow(name) : ui.openWindow(name));
   ui.anyWindow = () => stack.length > 0;
+  // connect: windows built outside this file (Mastery, Records) join the same manager; failed modules are kept for the dev overlay
+  ui.registerWindow = (id, w) => { windows[id] = w; winLayer.append(w.win); };
+  ui.topWindow = () => stack.at(-1) ?? null;
+  ui.hasWindow = (id) => !!windows[id];
+  ui.failed = [];
+  const failed = (name, err) => { console.warn(`[ui] ${name} unavailable`, err); ui.failed.push({ name, error: String(err?.message || err) }); ui.emit('failed', name); };
 
   // ---------- HUD
   const minimap = createMinimap(ui); ui.minimap = minimap;
@@ -163,7 +169,9 @@ function build(ctx) {
 
   // ---------- windows
   const worldmap = createWorldMap(ui);
+  ui.worldmap = worldmap; // connect: the event call to action opens the map on its marker
   const charpanel = createCharPanel(ui);
+  ui.swapWeapons = charpanel.swapWeapons; // arsenal-client: exchange drawn and stowed weapon; bind a key to this
   const settings = createSettings(ui);
   windows.map = { win: worldmap.win, onOpen: worldmap.onOpen };
   windows.character = { win: charpanel.win, onOpen: charpanel.onOpen };
@@ -171,8 +179,8 @@ function build(ctx) {
   windows.dialog = { win: dialogs.win };
   windows.journal = { win: quests.journal, onOpen: quests.refresh };
   winLayer.append(scrim, worldmap.win, charpanel.win, settings.win, quests.journal, dialogs.win);
-  try { ui.social = createSocial(ui); windows.world = { win: ui.social.world.win, onOpen: ui.social.world.onOpen }; winLayer.append(ui.social.world.win); } catch (err) { console.warn('[ui] social UI unavailable', err); }
-  try { ui.rifts = createRifts(ui); } catch (err) { console.warn('[ui] rifts UI unavailable', err); }
+  try { ui.social = createSocial(ui); windows.world = { win: ui.social.world.win, onOpen: ui.social.world.onOpen }; winLayer.append(ui.social.world.win); } catch (err) { failed('social', err); }
+  try { ui.rifts = createRifts(ui); } catch (err) { failed('rifts', err); }
 
   const openworld = createOpenWorldUI(ui);
   openworld.mount(hud.el);
@@ -197,7 +205,7 @@ function build(ctx) {
     onClickSound: () => ui.sfx('click'), version: VERSION,
   });
   let creation;
-  try { ui.gamepad = createGamepadUI(ui); } catch (err) { console.warn('[ui] gamepad', err); }
+  try { ui.gamepad = createGamepadUI(ui); } catch (err) { failed('gamepad', err); }
 
   // ---------- fatal
   const fatal = (err) => {
@@ -242,6 +250,7 @@ function build(ctx) {
       case 'inventory': ui.toggleWindow('character'); break;
       case 'chat': if (!ui.anyWindow()) chat.focus(); break;
       case 'quest': ui.toggleWindow('journal'); break;
+      case 'mastery': case 'records': ui.toggleWindow(a); break; // connect
       case 'menu': if (stack.length) closeWindow(stack[stack.length - 1]); else ui.openWindow('settings'); break;
       default: break;
     }
@@ -249,6 +258,7 @@ function build(ctx) {
   // While a window is open the game keys are suspended (Tab navigates focus, typing is safe);
   // Escape / M / I / B / J still toggle windows here.
   addEventListener('keydown', (e) => {
+    if (ui.keyCapture) return; // connect: Settings is listening for a key to bind
     if (!stack.length) {
       if (gs.inGame && !chat.focused && e.key === '?') { e.preventDefault(); ui.openWindow('journal'); }
       return;
@@ -268,12 +278,10 @@ function build(ctx) {
     const done = () => { e.preventDefault(); e.stopPropagation(); };
     if (e.code === 'Escape') { done(); closeWindow(top); return; }
     if (top === 'dialog' || !gs.inGame) return;
-    if (e.code === 'KeyJ') { done(); ui.toggleWindow('journal'); }
-    else if (e.code === 'KeyM') { done(); ui.toggleWindow('map'); }
-    else if (e.code === 'KeyI' || e.code === 'KeyB') { done(); ui.toggleWindow('character'); }
-    else if (e.code === 'KeyO') { done(); ui.toggleWindow('covenant'); }
-    else if (e.code === 'KeyL') { done(); ui.toggleWindow('wilds'); }
-    else if (e.code === 'KeyH') { done(); ui.toggleWindow('camp'); }
+    // connect: window keys come from the binding table, so a rebound key still swaps windows
+    const table = ctx.input?.BINDINGS ?? {}, action = Object.keys(table).find((a) => table[a].includes(e.code));
+    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', mastery: 'mastery', records: 'records' }[action];
+    if (name && windows[name]) { done(); ui.toggleWindow(name); }
   }, true);
 
   // ---------- bus: loading / fatal
@@ -408,6 +416,9 @@ function build(ctx) {
     }
   }
 
+  // connect: records, key bindings, coaching, event markers and the menu hub load apart from the title bundle
+  ui.connect = import('./connect/index.js').then((m) => m.mount(ui)).catch((err) => failed('connect', err));
+
   const api = {
     async chooseCharacter() {
       const p = ctx.params || new URLSearchParams(location.search);
@@ -441,7 +452,8 @@ function build(ctx) {
         hud.setRegion(o, { announce: false });
         quests.refresh(); storyObjective.refresh();
         if (storyFallback) notify.toast(storyFallback, 'info');
-        chat.system(`Welcome to Aetherion, ${gs.character?.name}. Press J for the journal, M for the map, I for your character, O for your covenant.`);
+        if (ui.failed.length) notify.toast(`Part of the interface did not load (${ui.failed.map((f) => f.name).join(', ')}). Reload to try again.`, 'error'); // connect
+        chat.system(ui.welcomeLine?.() ?? `Welcome to Aetherion, ${gs.character?.name}.`); // connect: names the keys or buttons of this device
         setTimeout(() => { minimap.resize(); minimap.prefetch(); }, 50);
         const idle = window.requestIdleCallback || ((f) => setTimeout(f, 2500));
         if (!touchMode && !ctx.quality?.handheld) idle(() => worldmap.prefetch(), { timeout: 4000 });

@@ -13,9 +13,7 @@ import { CollisionWorld } from './core/collision.js';
 import { createFrameBudget } from './core/frameBudget.js';
 import * as UI from './ui/index.js';
 import * as Net from './net/index.js';
-import * as Combat from './combat/index.js';
 import { createWorldLights } from './three/world-lights.js';
-import { initSurfaceState } from './three/surfaceState.js';
 import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
 import { initObjectiveBeacon } from './three/objectiveBeacon.js';
@@ -213,10 +211,11 @@ async function startClient() {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
-  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }] = await Promise.all([
+  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }, { initSurfaceState }, Combat] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
     import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
-    import('./three/openworld.js'), import('./three/atmosphere.js'), ctx.ui.loadScreens?.(),
+    import('./three/openworld.js'), import('./three/atmosphere.js'),
+    import('./three/surfaceState.js'), import('./combat/index.js'), ctx.ui.loadScreens?.(),
   ]);
   ctx.world = await initWorld(ctx);
   const atmosphere = initAtmosphere(ctx);
