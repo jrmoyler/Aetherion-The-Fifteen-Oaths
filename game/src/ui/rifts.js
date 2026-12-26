@@ -54,7 +54,7 @@ export function createRifts(ui) {
 
   // ---------- HUD: mastery button ----------
   const btnCount = h('b', null, '0');
-  const button = h('button', { class: 'rf-mastery-btn', type: 'button', title: 'Oath Mastery (K)', 'aria-label': 'Open Oath Mastery' },
+  const button = h('button', { class: 'rf-mastery-btn', type: 'button', title: 'Oath Mastery (K)', 'aria-label': 'Open Oath Mastery', hidden: true },
     h('span', { class: 'rf-shard-ico', 'aria-hidden': 'true' }), btnCount, h('small', null, 'Mastery'));
   button.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
 
@@ -180,6 +180,8 @@ export function createRifts(ui) {
     if (!m || typeof m !== 'object') return;
     mastery = { shards: m.shards ?? 0, perks: { ...(m.perks ?? {}) } };
     btnCount.textContent = String(mastery.shards);
+    // The chip arrives with the first shard, not before the player knows what a shard is.
+    button.hidden = !mastery.shards && !Object.values(mastery.perks).some(Boolean);
     button.classList.toggle('can-buy', PERKS.some((p) => checkPurchase(mastery, p.id).ok));
     if (!panel.hidden) renderPanel();
     bus.emit('mastery:changed', mastery);

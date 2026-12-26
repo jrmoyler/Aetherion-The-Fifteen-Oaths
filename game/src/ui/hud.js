@@ -2,6 +2,7 @@
 import './game-shell.css';
 import './hud-juice.css';
 import { createTimeline } from 'animejs';
+import { prefs } from './prefs.js';
 import { h, esc, fmtNum, rgbTriplet, prefersReducedMotion } from './dom.js';
 import { artHTML } from './art.js';
 import { emblemSVG } from './emblems.js';
@@ -126,9 +127,8 @@ export function createHud(ui) {
     while (xpTicks.children.length > 4) xpTicks.firstElementChild.remove();
     const t = xpTick; setTimeout(() => t.remove(), prefersReducedMotion() ? 1600 : 1500);
   }
-  const covenantLabel = h('div', {class:'ae-actionbar__covenant'});
   const belt = createBelt(ui);
-  const actionbar = h('div', { class: 'ae-actionbar ae-panel ae-panel--glass' }, covenantLabel, h('div', { class: 'ae-hotrow' }, hotbar, belt.el), xpWrap);
+  const actionbar = h('div', { class: 'ae-actionbar ae-panel ae-panel--glass' }, h('div', { class: 'ae-hotrow' }, hotbar, belt.el), xpWrap);
   const castLbl = h('div', { class: 'ae-castbar__lbl' });
   const castBar = makeBar('cast', { text: false });
   const cast = h('div', { class: 'ae-castbar', hidden: true }, castLbl, castBar.el);
@@ -140,7 +140,15 @@ export function createHud(ui) {
     button.onclick = () => ui.toggleWindow(id);
     commands.append(button);
   }
-  root.append(commands);
+  // Named buttons teach the menus; once four have been opened (or the hero is well under way) the strip draws in to the Menu
+  // button, which lists them all. Hovering or tabbing to it brings the names back. Settings can keep them out for good.
+  const seen = new Set(prefs.get('menusSeen') ?? []);
+  const settle = () => commands.classList.toggle('is-learned', prefs.get('menuBar') !== true && (seen.size >= 4 || (gs.level ?? 1) >= 6));
+  ctx.bus.on('ui:pause', (p) => { if (p?.paused && p.reason && p.reason !== 'settings' && !seen.has(p.reason)) { seen.add(p.reason); prefs.set('menusSeen', [...seen]); } settle(); });
+  prefs.subscribe((k) => { if (k === 'menuBar') settle(); });
+  // One place for passing notes (device help, the coach): beside the fight, never over a control.
+  const notes = h('div', { class: 'ae-notes' });
+  root.append(commands, notes);
   root.append(vignette, pf.el, tf.el, buffs, compass, regionChip, banner, actionbar, cast, fps);
 
   let combatUntil = 0, wasFighting = false;
@@ -286,7 +294,7 @@ export function createHud(ui) {
   let regionId = null;
   // The ground under the player, as Biome Triad's surface layer reads it (wet, iced, burning...), follows the realm name.
   let regionLabel = '', groundLabel = '';
-  const paintRegion = () => { regionChip.textContent = groundLabel ? `${regionLabel} · ${groundLabel}` : regionLabel; regionChip.toggleAttribute('data-ground', !!groundLabel); };
+  const paintRegion = () => { regionChip.textContent = groundLabel || regionLabel; regionChip.toggleAttribute('data-ground', !!groundLabel); }; // the realm itself is named on the minimap; this line is for places inside it
   ui.ctx.bus.on('world:ground', ({ text }) => { groundLabel = text || ''; paintRegion(); });
   function setRegion(oath, { announce = true } = {}) {
     if (!oath || oath.id === regionId) return;
@@ -408,7 +416,6 @@ export function createHud(ui) {
     const o = OATH_BY_ID[c.oath];
     root.style.setProperty('--accent', o.accent); root.style.setProperty('--accent-rgb', rgbTriplet(o.accent));
     pf.name.textContent = c.name;
-    covenantLabel.textContent = `${o.name} · ${c.cls === 'sorcerer' ? 'Sorcerer' : 'Ninja'}`;
     pf.sub.textContent = o[c.cls]?.title || c.cls;
     pf.portrait.innerHTML = artHTML(o.id, c.cls);
     pf.portrait.append(pf.lvl);
@@ -418,7 +425,7 @@ export function createHud(ui) {
   }
 
   return {
-    el: root, update, setPlayer, buildHotbar, setCooldown, startCast, flash, addStatus, setRegion,
+    el: root, notes, update, setPlayer, buildHotbar, setCooldown, startCast, flash, addStatus, setRegion,
     showFps(v) { fps.hidden = !v; },
     hideBanner() { try { setRegion._tl?.pause?.(); } catch { /* ignore */ } banner.hidden = true; },
     show() { root.classList.remove('is-hidden'); },

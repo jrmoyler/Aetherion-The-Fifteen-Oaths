@@ -136,7 +136,7 @@
   text-align: center;
 }
 .ae-tbtn--slot-5 .mana { top: 1px; bottom: auto; }
-.ae-tbtn--slot-5 .ae-touch-label, .ae-tbtn--interact .ae-touch-label { font-size: 9px; }
+.ae-tbtn--slot-5 .ae-touch-label, .ae-tbtn--interact .ae-touch-label { font-size: 11px; }
 #ui .ae-cluster .ae-tbtn.is-down, #ui .ae-touch__top .ae-iconbtn:active {
   border-color: #ffdf9a;
   box-shadow: inset 0 0 0 2px #ffdf9a80;
@@ -174,12 +174,12 @@
 }
 #ui.is-touch .ae-unit .ae-portrait { width: 36px; height: 36px; padding: 4px; }
 #ui.is-touch .ae-unit--target .ae-portrait { width: 30px; height: 30px; }
-#ui.is-touch .ae-unit .lvl { min-width: 16px; height: 16px; padding-inline: 3px; font-size: 9px; }
+#ui.is-touch .ae-unit .lvl { min-width: 16px; height: 16px; padding-inline: 3px; font-size: 11px; }
 #ui.is-touch .ae-unit__name { margin-bottom: 2px; font-size: 14px; }
 #ui.is-touch .ae-unit__name small { display: none; }
 #ui.is-touch .ae-unit .ae-bar { height: 11px; margin-top: 3px; }
 #ui.is-touch .ae-unit .ae-bar--thin { height: 5px; }
-#ui.is-touch .ae-unit .ae-bar__txt { font-size: 9px; }
+#ui.is-touch .ae-unit .ae-bar__txt { font-size: 11px; }
 #ui.is-touch .ae-buffs { inset: calc(var(--touch-top) + 95px) auto auto var(--touch-left); max-width: var(--touch-vitals-width); }
 #ui.is-touch .ae-buff { width: 16px; height: 16px; padding: 2px; }
 
@@ -356,7 +356,7 @@
 #ui .ae-cluster .ae-slot { border-color: #897b62; }
 #ui .ae-cluster .ae-tbtn--slot-0 { border-color: #e0bd7f; }
 #ui .ae-cluster .ae-tbtn--slot-5 { border-color: var(--ab); }
-#ui .ae-touch-label { color: #f6ecd8; font-size: 10px; }
+#ui .ae-touch-label { color: #f6ecd8; font-size: 11px; }
 #ui .ae-cluster .ae-tbtn:focus-visible, #ui .ae-touch__top .ae-iconbtn:focus-visible {
   outline: 2px solid #fff0cb;
   outline-offset: 1px;

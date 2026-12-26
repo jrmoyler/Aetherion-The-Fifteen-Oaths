@@ -15,19 +15,19 @@
 .cn-sec h3 small { margin-left: 10px; font: 12px var(--sans); font-variant: normal; letter-spacing: 0; color: var(--text-2); }
 .cn-empty { margin: 4px 0; font-size: 14px; color: var(--text-2); }
 .cn-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.cn-table th { text-align: left; font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); padding: 4px 8px 4px 0; }
+.cn-table th { text-align: left; font: 600 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); padding: 4px 8px 4px 0; }
 .cn-table td { padding: 6px 8px 6px 0; border-top: 1px solid var(--rule-faint, rgba(255,255,255,.06)); }
 .cn-table td.t { font: 700 15px var(--sans); font-variant-numeric: tabular-nums; }
 .cn-table tr.is-me td { color: var(--gold-2, #e6cd8e); }
-.cn-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--rule-2); border-radius: 9px; font: 600 10px/16px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--gold-2, #e6cd8e); }
+.cn-tag { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--rule-2); border-radius: 9px; font: 600 12px/16px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--gold-2, #e6cd8e); }
 .cn-streaks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .cn-streak { padding: 10px 12px; border: 1px solid var(--rule); background: rgba(0, 0, 0, .22); }
 .cn-streak b { display: block; font: 700 24px var(--sans); font-variant-numeric: tabular-nums; }
 .cn-streak span { font-size: 13px; color: var(--text-2); }
 .cn-streak small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted, #8a8778); }
 .cn-feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-.cn-feat { padding: 9px 11px; border: 1px solid var(--rule); background: rgba(0, 0, 0, .2); opacity: .72; }
-.cn-feat.is-done { opacity: 1; border-color: var(--gold, #c9a866); background: rgba(201, 168, 102, .08); }
+.cn-feat { padding: 9px 11px; border: 1px solid var(--rule); background: rgba(0, 0, 0, .2); color: #c9c3b6; }
+.cn-feat.is-done { color: inherit; border-color: var(--gold, #c9a866); background: rgba(201, 168, 102, .08); }
 .cn-feat strong { display: block; font-size: 14px; }
 .cn-feat.is-done strong::before { content: '◆ '; color: var(--gold, #c9a866); }
 .cn-feat p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--text-2); }
@@ -37,7 +37,7 @@
 
 /* ---- key bindings ---- */
 .cn-binds { display: grid; grid-template-columns: 1fr; gap: 0; }
-.cn-binds h4 { margin: 12px 0 4px; font: 600 11px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.cn-binds h4 { margin: 12px 0 4px; font: 600 12px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
 .cn-bind { display: grid; grid-template-columns: 1fr 96px 96px; gap: 8px; align-items: center; min-height: 40px; border-bottom: 1px solid var(--rule-faint, rgba(255,255,255,.06)); font-size: 15px; }
 .cn-bind button { min-height: 32px; padding: 0 8px; border: 1px solid var(--rule-2); background: rgba(0, 0, 0, .35); color: var(--text); font: 600 12px var(--sans); cursor: pointer; }
 .cn-bind button:disabled { opacity: .5; cursor: default; }
@@ -57,7 +57,7 @@
   box-shadow: 0 8px 30px rgba(0, 0, 0, .45); font: 14px/1.4 var(--sans); color: var(--text, #e9e3d4); pointer-events: auto; }
 .cn-coach[hidden] { display: none; }
 .cn-coach p { margin: 0; flex: 1; }
-.cn-coach small { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-2, #e6cd8e); }
+.cn-coach small { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-2, #e6cd8e); }
 .cn-coach button { flex: none; min-width: 44px; min-height: 36px; padding: 0 10px; border: 1px solid var(--rule-2); background: rgba(0, 0, 0, .3); color: var(--text-2); font: 600 12px var(--sans); cursor: pointer; }
 .cn-coach.is-in { animation: cn-rise .35s ease-out; }
 @keyframes cn-rise { from { opacity: 0; transform: translateX(-50%) translateY(8px); } }

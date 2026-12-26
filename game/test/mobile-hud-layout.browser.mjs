@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 test('mobile story, navigation and combat remain reachable in both orientations', async () => {
-  const styles = await Promise.all(['ui', 'game-shell', 'onboarding', 'story-hud', 'touch'].map(name =>
+  const styles = await Promise.all(['ui', 'game-shell', 'onboarding', 'story-hud', 'touch', 'hud-layout'].map(name =>
     readFile(new URL(`../src/ui/${name}.css`, import.meta.url), 'utf8')));
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   try {
@@ -75,7 +75,7 @@ test('expanded guidance leaves both ends of the landscape hotbar reachable', asy
       await page.setViewportSize({ width, height });
       const slots = Array.from({length:6}, (_,i) => `<button class="ae-slot">${i+1}</button>`).join('');
       await page.setContent(`<style>${styles.join('\n')}</style><div id="ui"><div class="ae-hud">
-        <div class="ae-actionbar ae-panel ae-int"><small class="ae-actionbar__covenant">Covenant</small><div class="ae-hotrow">
+        <div class="ae-actionbar ae-panel ae-int"><div class="ae-hotrow">
           <div class="ae-hotbar">${slots}</div><div class="ae-belt"><button class="ae-slot ae-belt__slot">Use</button></div>
         </div><div class="ae-xpbar"><div class="ae-bar"></div><div class="ae-xpbar__lbl">Experience</div></div></div>
         <aside class="ae-guide ae-onboarding"><button class="ae-guide__head">Prologue</button>
@@ -103,7 +103,7 @@ test('expanded guidance leaves both ends of the landscape hotbar reachable', asy
 });
 
 test('a narrow keyboard window keeps both ends of the belt and all menus visible', async () => {
-  const styles = await Promise.all(['ui', 'game-shell', 'story-hud', 'touch'].map(name =>
+  const styles = await Promise.all(['ui', 'game-shell', 'story-hud', 'touch', 'hud-layout'].map(name =>
     readFile(new URL(`../src/ui/${name}.css`, import.meta.url), 'utf8')));
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   try {
