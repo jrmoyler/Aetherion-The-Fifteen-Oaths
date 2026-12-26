@@ -56,6 +56,7 @@ function sway(mat, wind, banner) {
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
 export function buildSanctuaries(ctx, { stream = false } = {}) {
+  const dusk = { value: 0 };             // 0 by day, 1 at night: lamps, and the light they throw on the paving
   const wind = { value: new THREE.Vector3() };
   const elTime = { value: 0 };
   const foreground = createForegroundCutaway();
@@ -127,7 +128,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       const glossyStone = !laid && opts.roughness != null && opts.roughness <= 0.32;
       mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:glossyStone?2.3:key.startsWith('stone.marble')?1.8:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
-      if(laid)layFloor(mat,laid,opts.part,low);
+      if(laid)layFloor(mat,laid,opts.part,low,dusk);
       if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.22;mat.roughness=.10;mat.envMapIntensity=2.6;mat.transparent=true;mat.opacity=.88;}
       if(opts.mirror){mat.color.set('#5e7fa6');mat.emissive.set('#28466e');mat.emissiveIntensity=.14;mat.metalness=.96;mat.roughness=.04;mat.envMapIntensity=2.1;}
     }
@@ -220,7 +221,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     }
   };
   // The plaza pieces come over the wire once a town is near enough to see them; their bodies are already in place.
-  const dusk = { value: 0 }, waiting = new Set();
+  const waiting = new Set();
   let kit = null, pieceMaterials = null;
   function furnish(m) {
     m.pieces = {};

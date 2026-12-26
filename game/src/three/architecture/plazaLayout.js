@@ -12,7 +12,7 @@ export const ARENA = 15.5, GAP = 1.5;
 // from the middle), how the furniture is laid out, and the colour of its lamps.
 //   court  - an even ring of lamps with benches between them        grove - loose clusters, no two alike
 //   avenue - lamps and masts in file on both sides of the approach  works - stacked along one flank, open on the other
-const PLANS = {
+export const PLANS = {
   'oath-01': { hero: [-52, 29], relics: [[60, 30], [-138, 30]], lay: 'works', flank: -95, light: '#ff8a3c' },
   'oath-02': { hero: [-48, 30], relics: [[58, 29], [150, 30]], lay: 'avenue', light: '#a6e2ff' },
   'oath-03': { hero: [54, 31], relics: [[-50, 29], [-140, 30]], lay: 'works', flank: 100, light: '#c6b8ff' },

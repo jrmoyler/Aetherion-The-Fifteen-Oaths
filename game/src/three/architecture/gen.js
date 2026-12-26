@@ -122,7 +122,7 @@ export function* cityGen(S) {
   yield;
   shrine(S, 0, st.shrineZ ?? 31, st.shrine || {});
   placeNpcs(S);
-  if (!S.meta.plaza) { S.meta.plaza = layPlaza(S); S.meta.splats.push(...S.meta.plaza.map(p => [p.x, p.z, p.r])); }
+  if (!S.meta.plaza) { S.meta.plaza = layPlaza(S); S.meta.splats.push(...S.meta.plaza.map(p => [p.x, p.z, p.r, { hero: 1.25, relic: .55, lamp: 1 }[p.name] ?? 0]), [0, S.style.shrineZ ?? 31, 3.3, .8]); }
   for (const carve of S.carving.splice(0)) { yield; carve(); }
 }
 

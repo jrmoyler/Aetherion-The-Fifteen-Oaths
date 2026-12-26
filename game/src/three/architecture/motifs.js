@@ -100,9 +100,9 @@ export function gear(S, x, y, z, ry, R, mat, speed = 0.2, o = {}) {
   const teeth = o.teeth ?? Math.max(10, Math.round(R * 5));
   S.animMesh(`gear${x.toFixed(0)}_${z.toFixed(0)}_${y.toFixed(0)}`, x, y, z, ry, (b) => {
     // A wheel you can see the sky through: rim, spokes, hub. A solid disc of brass only mirrors the sun.
-    const hoop = (m, r0, r1, t) => b.lathe(m, 0, 0, 0, [[r0, -t], [r1, -t], [r1, -t], [r1, t], [r1, t], [r0, t], [r0, t], [r0, -t]], 40, { rx: Math.PI / 2 });
+    const hoop = (m, r0, r1, t) => b.lathe(m, 0, 0, 0, [[r0, -t], [r1, -t], [r1, -t], [r1, t], [r1, t], [r0, t], [r0, t], [r0, -t]], 26, { rx: Math.PI / 2 });
     const iron = o.hub ?? S.M.trim, spokes = R > 4.5 ? 8 : 6;
-    hoop(iron, R * .72, R * .97, .2); hoop(mat, R * .8, R * .9, .27); hoop(iron, R * .4, R * .47, .15); hoop(mat, 0, R * .2, .3);
+    hoop(iron, R * .72, R * .97, .2); hoop(mat, R * .8, R * .9, .27); hoop(mat, 0, R * .2, .3);
     for (let i = 0; i < teeth; i++) { const a = (i / teeth) * TAU; b.box(iron, Math.sin(a) * (R + 0.18), Math.cos(a) * (R + 0.18) - 0.22, 0, 0.42, 0.44, 0.4, { rz: -a }); }
     for (let i = 0; i < spokes; i++) { const a = (i / spokes) * TAU, s = Math.sin(a), c = Math.cos(a); b.beam(iron, [s * R * .15, c * R * .15, 0], [s * R * .76, c * R * .76, 0], .2 + R * .05, .26); b.cyl(mat, s * R * .435, c * R * .435, -.3, .09 * R ** .5, .09 * R ** .5, .6, 8, { rx: Math.PI / 2 }); }
   }, (node, t, dt) => { node.rotation.z += speed * dt; });
@@ -191,10 +191,10 @@ export function leafClumps(S, mat, x, y, z, r, n, rand) {
 function foliage(b, mat, x, y, z, r, sx, sy, turn) {
   if (b.dry) return;
   b.sphere(mat, x, y, z, r * .62, 6, { sy, sx, ry: turn });
-  const n = 34;
+  const n = 27;
   for (let i = 0; i < n; i++) {
     const up = 1 - 1.75 * (i + .5) / n, a = turn + i * 2.399963, q = Math.sqrt(1 - Math.min(1, up * up)), out = [Math.sin(a) * q * sx, up * sy, Math.cos(a) * q * sx];
-    const long = r * (.62 + .22 * Math.sin(i * 7.3 + turn)), wide = r * .27, c = [x + out[0] * r * .52, y + out[1] * r * .52, z + out[2] * r * .52];
+    const long = r * (.68 + .22 * Math.sin(i * 7.3 + turn)), wide = r * .3, c = [x + out[0] * r * .52, y + out[1] * r * .52, z + out[2] * r * .52];
     const along = [out[0] + .25 * Math.cos(a), out[1] + .35, out[2] - .25 * Math.sin(a)], across = [Math.cos(a), .2 * Math.sin(i * 3.1), -Math.sin(a)];
     const at = (l, w, lift) => [0, 1, 2].map(k => c[k] + along[k] * long * l + across[k] * wide * w + (k === 1 ? lift * r : 0));
     b.quad(mat, [c, at(.55, 1, .02), at(1.15, 0, -.16), at(.6, -1, .05)]);

@@ -389,6 +389,15 @@ export default {
         S.d.box(M.trim, x, 18, z, 16.6, 0.6, 6.6, { ry: a });
         S.d.box(M.trim, x, 11.5, z, 16.35, 0.55, 6.35, { ry: a });
         for (const px of [-6.8, -2.4, 2.4, 6.8]) { const [ox, oz] = rot2(px, -3.1, a); S.d.box(M.trim, x + ox, 2, z + oz, 1.1, 15.5, 0.45, { ry: a }); }
+        // Seen from the square these are four great blank slabs: give each a loggia of tall sea-glass windows under a stepped crown.
+        S.F.push(x, 0, z, a);
+        for (const px of [-4.6, 0, 4.6]) {
+          const w = px ? 2.5 : 3.1; S.d.archWall(M.trim, px, 4.4, -3.12, w + 1, 6.8, .3, w - .5, 5.9, { seg: 8 }); S.d.box(M.glass, px, 4.4, -3.03, w - .3, 5.4, .06);
+          S.d.box(M.trim, px, 4.1, -3.3, w + 1.2, .3, .7); S.d.box(M.metal, px, 6.9, -3.12, w - .4, .12, .12); S.d.box(M.dark ?? M.wood, px, 12.7, -3.05, w - .9, 3.2, .1); S.d.box(M.trim, px, 15.9, -3.15, w - .3, .35, .4);
+          for (const s of [-1, 1]) S.d.box(M.trim, px + s * (w - .7) / 2, 12.6, -3.12, .22, 3.4, .25);
+        }
+        S.b.box(M.wall, 0, 18.6, 0, 9.5, 2.1, 4.6); cornice(S, M.trim, 0, 20.15, 0, 9.5, 4.6); S.b.hip(M.roof, 0, 20.7, 0, 10.2, 5.4, 2.1); for (const s of [-1, 1]) finial(S, M.metal, s * 7, 18.6, 0, 1.1);
+        S.F.pop();
         const [fx, fz] = polar(121.2, a); waterfall(S, fx, 17.6, fz, 6, g, a + Math.PI); S.col.box(x, z, 8, 3, a, g - 4, 18, false); S.reserve(x, z, 9);
       }
     },

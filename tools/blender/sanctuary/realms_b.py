@@ -120,9 +120,9 @@ def hero(p):
     for i in range(9):
         a = i * TAU / 9 + .2; k = 2.25 + .35 * (i * 5 % 3) / 2
         root(p, [(math.sin(a) * .55, 1.5, math.cos(a) * .55), (math.sin(a + .12) * 1.25, .95, math.cos(a + .12) * 1.25), (math.sin(a + .3) * k * .8, .45, math.cos(a + .3) * k * .8), (math.sin(a + .42) * k * 1.12, -.1, math.cos(a + .42) * k * 1.12)], .3, .1, BAR if i % 2 else BAD)
-    for i, (x, z, a) in enumerate(ring(6, .72, .25)): p.petal('wood', BAR if i % 2 else BAD, x, .7, z, 5.2 - .35 * (i % 2), 1.75, -1.35, .62, ry=a, th=.16, cup=.42, rows=9)
-    for i, (x, z, a) in enumerate(ring(6, .55, .77)): p.petal('cloth', LEA if i % 2 else '#6d8a34', x, .9, z, 3.7, 1.2, -1.0, .55, ry=a, th=.08, cup=.4, rows=7)
-    p.lathe('glow', AMB, 0, 1.3, 0, [(.35, 0), (.78, .7), (.88, 1.5), (.62, 2.5), (.2, 3.3), (0, 3.6)], 14); p.lathe('glow', AMH, 0, 1.9, 0, [(.5, 0), (.9, .5), (.9, .8), (.5, 1.3)], 9)
+    for i, (x, z, a) in enumerate(ring(6, .72, .25)): p.petal('wood', '#83643f' if i % 2 else BAR, x, .7, z, 4.5 - .9 * (i % 2), 1.55, -1.0, .72, ry=a, th=.16, cup=.42, rows=9)
+    for i, (x, z, a) in enumerate(ring(6, .55, .77)): p.petal('cloth', LEA if i % 2 else '#6d8a34', x, .9, z, 2.7, 1.1, .5, .75, ry=a, th=.08, cup=.4, rows=7)
+    p.lathe('glow', AMB, 0, 1.3, 0, [(.35, 0), (.95, .8), (1.12, 1.7), (.8, 2.8), (.3, 3.6), (0, 3.9)], 14); p.lathe('glow', AMH, 0, 1.9, 0, [(.5, 0), (.9, .5), (.9, .8), (.5, 1.3)], 9)
     for k in range(5):
         a0 = k * TAU / 5; p.tube('wood', BAD, [(math.sin(a0 + t * 2.0) * (.9 * math.sin(math.pi * (.2 + t * .72)) + .08), 1.4 + t * 3.4, math.cos(a0 + t * 2.0) * (.9 * math.sin(math.pi * (.2 + t * .72)) + .08)) for t in (0, .2, .4, .6, .8, 1)], .06, 5, smooth=3)
     for i, (x, z, a) in enumerate(ring(5, .5, .3)): root(p, [(x * .4, 4.6, z * .4), (x * 1.1, 5.5, z * 1.1), (x * (1.9 + .3 * (i % 2)), 6.1 + .25 * (i % 3), z * 1.9)], .09, .03, BAD); tuft(p, x * 1.95, 6.05 + .25 * (i % 3), z * 1.9, 9, .75, i)

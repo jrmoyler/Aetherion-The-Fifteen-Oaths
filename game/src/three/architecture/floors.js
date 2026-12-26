@@ -5,6 +5,7 @@
 // Inlay used to be geometry 14-50 cm wide. Past forty metres that is thinner than a pixel and broke into dashes.
 // Here every ring and strip is drawn by its exact coverage of the pixel (`cov`), so it fades instead.
 import * as THREE from 'three';
+import { PLANS } from './plazaLayout.js';
 
 const f = (v) => { const s = (+v).toFixed(4); return s.includes('.') ? s : s + '.'; };
 const rgb = (hex) => { const c = new THREE.Color(hex); return `vec3(${f(c.r)},${f(c.g)},${f(c.b)})`; };
@@ -33,8 +34,9 @@ export const FLOORS = {
   'oath-15': { pave: { lay: 'grid', size: [6.1, 6.1], joint: .03, zoom: 1.6, tone: .22, rough: .84 }, ground: { lay: 'grid', size: [5, 5], joint: .04, zoom: 1.4, tone: .24 }, drift: ['#4d463e', .6], stain: '#1f1c19', wet: .22 },
 };
 
+const LAMPLIGHT = 1.9;
 const N = 192, SPAN = 88; // contact map: 88 m of floor in 46 cm cells, softened by the filter
-/** Dirt that props collect round their feet (r), and the lanes feet have kept clean (g). */
+/** Dirt that props collect round their feet (r), the lanes feet have kept clean (g), and lamplight after dark (b). */
 function contactMap(floor) {
   const data = new Uint8Array(N * N * 4), cell = SPAN / N, at = (v) => (v + SPAN / 2) / cell - .5;
   const splat = (x, z, r, ch, amount) => {
@@ -46,6 +48,13 @@ function contactMap(floor) {
   };
   for (const [x, z, r] of floor.splats) splat(x, z, r, 0, 1);
   for (const [x0, z0, x1, z1, w] of floor.lanes) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)); for (let k = 0; k <= n; k++) splat(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n, w, 1, 1); }
+  // Lamplight falls off with distance and adds up where two lamps meet; the outermost cells stay dark, for they repeat outwards.
+  const lamps = floor.splats.filter((s) => s[3]);
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
+    const x = (i + .5) * cell - SPAN / 2, z = (j + .5) * cell - SPAN / 2, rim = Math.min(1, Math.min(i, j, N - 1 - i, N - 1 - j) / 12); let sum = 0;
+    for (const [lx, lz, r, power] of lamps) { const d = Math.max(0, Math.hypot(x - lx, z - lz) - r * .6); if (d < 12) sum += power * (1 - d / 12) ** 2 / (1 + d * d / 14); }
+    data[(j * N + i) * 4 + 2] = 255 * Math.min(1, sum * .62) * rim;
+  }
   const map = new THREE.DataTexture(data, N, N); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
   return map;
 }
@@ -92,7 +101,7 @@ const LAYS = {
 
 const HEAD = `
   varying vec2 vFloor; varying vec3 vFloorX, vFloorZ; varying float vTop;
-  uniform sampler2D uContact;
+  uniform sampler2D uContact; uniform float uDusk;
   float floorHash(vec2 p){ p=fract(p*vec2(.1031,.1130)+.37); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); }
   float floorNoise(vec2 p){ vec2 i=floor(p),k=fract(p); k=k*k*(3.-2.*k); return mix(mix(floorHash(i),floorHash(i+vec2(1,0)),k.x),mix(floorHash(i+vec2(0,1)),floorHash(i+vec2(1)),k.x),k.y); }
   // Share of a pixel \`w\` metres wide that a strip of half width h covers, d metres from its centre line.
@@ -104,16 +113,16 @@ const HEAD = `
   }`;
 
 /** Turns an architectureMaterial into a laid floor. `floor` is what `plaza()` recorded for this sanctuary. */
-export function layFloor(mat, floor, part, low) {
+export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
   const plan = FLOORS[floor.id], o = plan[part], [a, b] = o.size.map(f), square = floor.square;
   const tile = 1 / mat.map.repeat.x * (o.zoom ?? 1), pave = part === 'pave';
   const inks = floor.inks.map(rgb), previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   const contact = { value: null };
   mat.addEventListener('dispose', () => contact.value?.dispose());
-  mat.customProgramCacheKey = () => `${key}:floor-2:${floor.id}:${part}:${low}`;
+  mat.customProgramCacheKey = () => `${key}:floor-4:${floor.id}:${part}:${low}`;
   mat.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);
-    shader.uniforms.uContact = contact; contact.value ??= contactMap(floor);
+    shader.uniforms.uContact = contact; shader.uniforms.uDusk = dusk; contact.value ??= contactMap(floor);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFloor; varying vec3 vFloorX, vFloorZ; varying float vTop;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFloor=position.xz; vTop=step(.9,normal.y); vFloorX=normalMatrix*vec3(1.,0.,0.); vFloorZ=normalMatrix*vec3(0.,0.,1.);');
     const drift = plan.drift;
@@ -163,8 +172,10 @@ export function layFloor(mat, floor, part, low) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=floorMetal;')
       // A low sun lays a path across the stone; it may glitter, but it must never burn out what stands in it.
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-      reflectedLight.directSpecular/=1.+max(max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g),reflectedLight.directSpecular.b)/.55;`)
+      reflectedLight.directSpecular/=1.+max(max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g),reflectedLight.directSpecular.b)/.3;`)
       .replace('#include <normal_fragment_maps>', low ? '' : `if(vTop>.5){ float tilt=1.-smoothstep(25.,90.,vViewPosition.z)*.7; normal=normalize(normal+(vFloorX*floorNormal.x+vFloorZ*floorNormal.y)*normalScale.x*tilt); }`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance+=(diffuseColor.rgb+.012)*${rgb(PLANS[floor.id].light)}*near.b*uDusk*${f(LAMPLIGHT)};`);
     if (o.ember) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float heat=seam*smoothstep(9.,0.,rim)*smoothstep(.35,.75,mid+.25*big)*(1.-inkEdge); totalEmissiveRadiance+=${rgb(o.ember)}*heat*1.35; }`);
   };
