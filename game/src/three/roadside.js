@@ -66,15 +66,15 @@ export function createRoadside(ctx, trunks, stoneOf) {
   const stone = new THREE.MeshStandardMaterial({ name: 'waystone', roughness: .92, vertexColors: true }), kerb = new THREE.MeshStandardMaterial({ name: 'kerb', roughness: .95 });
   const glass = new THREE.MeshBasicMaterial({ name: 'lantern', toneMapped: true }), glow = { value: 0 }, count = Math.ceil(far * 2 / POST) * 6;
   // The light around a lantern and the pool it throws on the road, as two soft discs: no real light, no cost per pixel elsewhere.
-  const halo = new THREE.ShaderMaterial({ name: 'lantern halo', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uGlow: glow, uTime: { value: 0 }, uFog: { value: 0 } },
+  const halo = new THREE.ShaderMaterial({ name: 'lantern halo', transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uGlow: glow, uTime: { value: 0 }, uFog: { value: 0 } },
     vertexShader: `uniform float uTime, uFog; varying vec2 vAt; varying vec3 vTint; varying float vPower;
       void main() { vAt = position.xy * 2.; vTint = instanceColor; vec3 root = instanceMatrix[3].xyz; bool pool = normal.z > .5; float t = uTime * 2.1 + root.x * 1.7 + root.z;
         float flicker = .9 + .06 * sin(t * 3.1) + .04 * sin(t * 7.7 + 1.); vec4 eye = viewMatrix * vec4(root + vec3(0., pool ? .12 : 2.6, 0.), 1.); float away = length(eye.xyz);
-        vPower = flicker * (pool ? .85 * smoothstep(90., 30., away) : .62) * exp(-uFog * uFog * away * away * .6);
-        if (pool) eye = viewMatrix * vec4(root + vec3(position.x, 0., position.y) * 9. + vec3(0., .14, 0.), 1.); else { eye.xy += position.xy * (1.9 + away * .012); eye.z += .5; }
+        vPower = flicker * (pool ? .4 * smoothstep(90., 30., away) : .62) * exp(-uFog * uFog * away * away * .6);
+        if (pool) eye = viewMatrix * vec4(root + vec3(position.x, dot(position.xy, instanceMatrix[0].xy), position.y) * 9. + vec3(0., .1, 0.), 1.); else { eye.xy += position.xy * (1.9 + away * .012); eye.z += .5; }
         gl_Position = projectionMatrix * eye;
         // The pool lies on ground that is never quite flat: let it win over a hand's breadth of it.
-        if (pool) gl_Position.z -= .0025 * gl_Position.w; }`,
+        if (pool) gl_Position.z -= .0009 * gl_Position.w; }`,
     fragmentShader: `uniform float uGlow; varying vec2 vAt; varying vec3 vTint; varying float vPower;
       void main() { float r = length(vAt); if (r > 1. || uGlow < .01) discard; float soft = (1. - r) * (1. - r); gl_FragColor = vec4(vTint * soft * (1. + 2.2 * soft * soft) * vPower * uGlow, 1.);
         #include <tonemapping_fragment>
@@ -83,7 +83,7 @@ export function createRoadside(ctx, trunks, stoneOf) {
   const card = new THREE.PlaneGeometry(1, 1), pool = card.clone(); card.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
   const make = (geometry, material, size, shadow) => { const m = new THREE.InstancedMesh(geometry, material, size); m.count = 0; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.castShadow = shadow && tier !== 'low'; m.receiveShadow = shadow && tier !== 'low'; m.matrixAutoUpdate = false; m.name = `Roadside ${material.name}`; group.add(m); return m; };
   const posts = make(postGeometry(), stone, count, true), lamps = make(new THREE.OctahedronGeometry(.2, 1).scale(1, 1.25, 1).translate(0, 2.6, 0), glass, count, false), halos = make(card, halo, count, false), pools = tier === 'low' ? null : make(pool, halo, count, false);
-  const stones = near ? make(kerbGeometry(), kerb, Math.ceil(near * 2 / KERB) * 5, true) : null; halos.renderOrder = 4; if (pools) pools.renderOrder = 3;
+  const stones = near ? make(kerbGeometry(), kerb, Math.ceil(near * 2 / KERB) * 5, true) : null; halos.renderOrder = 4; if (pools) { pools.renderOrder = 3; pools.frustumCulled = false; }
   ctx.scene.add(group);
   const dummy = new THREE.Object3D(), colour = new THREE.Color(), dim = new THREE.Color(), last = new THREE.Vector2(1e9, 0), lit = new THREE.Color(); let clear = null, time = 0;
   const write = (mesh) => { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; mesh.visible = mesh.count > 0; if (!mesh.count) return; mesh.computeBoundingSphere(); if (mesh === halos || mesh === pools) mesh.boundingSphere.radius += 12; };
@@ -92,10 +92,12 @@ export function createRoadside(ctx, trunks, stoneOf) {
     const list = waystones(x, z, far).slice(0, count);
     list.forEach((w, i) => {
       dummy.position.set(w.x, w.y, w.z); dummy.rotation.set((roll(w.key, 3) - .5) * .07, w.turn, (roll(w.key, 5) - .5) * .07, 'XYZ'); dummy.scale.setScalar(1); dummy.updateMatrix();
-      for (const mesh of [posts, lamps, halos, pools]) mesh?.setMatrixAt(i, dummy.matrix);
+      for (const mesh of [posts, lamps, halos]) mesh.setMatrixAt(i, dummy.matrix);
+      // The pool lies along the bank it falls on; it has no turn of its own, so the slope travels in its first column.
+      if (pools) { dummy.matrix.elements[0] = (heightAt(w.x + 3, w.z) - heightAt(w.x - 3, w.z)) / 6; dummy.matrix.elements[1] = (heightAt(w.x, w.z + 3) - heightAt(w.x, w.z - 3)) / 6; pools.setMatrixAt(i, dummy.matrix); }
       posts.setColorAt(i, rock(w.x, w.z, .95 + .25 * roll(w.key, 9)));
       // Lamp oil burns warm everywhere; the city ahead only colours it.
-      lit.set('#ffb765').lerp(dim.set(OATH_BY_ID[w.oath].palette.glow), .38); for (const mesh of [lamps, halos, pools]) mesh?.setColorAt(i, lit);
+      lit.set('#ffb765').lerp(dim.set(OATH_BY_ID[w.oath].palette.glow), .16); for (const mesh of [lamps, halos, pools]) mesh?.setColorAt(i, lit);
     });
     for (const mesh of [posts, lamps, halos, pools]) if (mesh) { mesh.count = list.length; write(mesh); }
     clear?.(); clear = trunks?.add(list.map((w) => [w.x, w.z, .42, w.y + 3.3])) ?? null;
@@ -110,7 +112,7 @@ export function createRoadside(ctx, trunks, stoneOf) {
       // Lit from an hour before sunset until the sun is well up.
       const hour = ctx.render?.timeOfDay ?? 12, night = Math.max(THREE.MathUtils.smoothstep(hour, 16.6, 18.6), 1 - THREE.MathUtils.smoothstep(hour, 5.6, 7.4));
       glow.value = night; halos.visible = halos.count > 0 && night > .01; if (pools) pools.visible = halos.visible;
-      glass.color.setRGB(.25 + night * 1.35, .22 + night * .95, .18 + night * .5); halo.uniforms.uTime.value = ctx.actors?.orbit?.reducedMotion ? 0 : time; halo.uniforms.uFog.value = ctx.scene.fog?.density ?? 0;
+      glass.color.setRGB(.25 + night * .95, .22 + night * .5, .18 + night * .12); halo.uniforms.uTime.value = ctx.actors?.orbit?.reducedMotion ? 0 : time; halo.uniforms.uFog.value = ctx.scene.fog?.density ?? 0;
     },
     stats: () => ({ posts: posts.count, kerbs: stones?.count ?? 0 }),
     dispose() { clear?.(); group.removeFromParent(); for (const mesh of group.children) { mesh.geometry.dispose(); mesh.dispose(); } for (const m of [stone, kerb, glass, halo]) m.dispose(); },
