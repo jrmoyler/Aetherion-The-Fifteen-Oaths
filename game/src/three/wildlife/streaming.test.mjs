@@ -53,6 +53,11 @@ test('a live site keeps its place against an equally near newcomer, but yields t
   assert.deepEqual(planSites([row('old', 50), row('new', 20)], alive, tier).keep, ['new']);
 });
 
+test('two sites of the same community are not alive together', () => {
+  const row = (id, distance, community) => ({ id, distance, community, wake: 100, shift: true, animals: 3, packs: ['raptors'] });
+  assert.deepEqual(planSites([row('a', 30, 'barnOwl'), row('b', 40, 'barnOwl'), row('c', 50, 'hares')], new Map(), TIERS.high).keep, ['a', 'c']);
+});
+
 test('the draw governor refuses the layer that would break the cap', () => {
   const tier = TIERS.low, total = { calls: 0, triangles: 0 };
   assert.equal(fits(total, { calls: 8, triangles: 30_000 }, tier), true);

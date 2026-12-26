@@ -94,7 +94,7 @@ export function createWildlifeManager({ parent, camera, env, tier, load, release
       if (barren.has(site.id)) continue;
       const live = alive.get(site.id), community = COMMUNITIES[site.community];
       const demand = live ? { animals: live.world.actors.length, packs: live.built.packs } : siteDemand(site, tier);
-      candidates.push({ id: site.id, site, distance: Math.hypot(site.x - focus.x, site.z - focus.z), animals: demand.animals, packs: demand.packs,
+      candidates.push({ id: site.id, site, community: site.community, distance: Math.hypot(site.x - focus.x, site.z - focus.z), animals: demand.animals, packs: demand.packs,
         wake: community.micro ? Math.min(MICRO_WAKE, wakeRange(site.r, tier)) : wakeRange(site.r, tier), shift: onShift(site.hours, hour, !!live) });
     }
     for (const record of alive.values()) if (!found.includes(record.site)) candidates.push({ id: record.site.id, site: record.site, distance: Infinity, wake: 0, shift: false, animals: 0, packs: [] });

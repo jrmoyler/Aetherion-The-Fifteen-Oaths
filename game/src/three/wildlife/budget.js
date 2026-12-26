@@ -82,6 +82,9 @@ export function planSites(candidates, alive, tier, dt = 0) {
   }
   const byRank = (a, b) => a.rank - b.rank || (a.id < b.id ? -1 : 1);
   wanted.sort(byRank); lingering.sort(byRank);
-  const { chosen } = chooseSites([...wanted, ...lingering], tier);
+  // Variety: of two sites with the same community only the better ranked is alive (four barn owls in a row read as a bug).
+  const kinds = new Set(), varied = [];
+  for (const c of [...wanted, ...lingering]) { if (c.community && kinds.has(c.community)) continue; kinds.add(c.community); varied.push(c); }
+  const { chosen } = chooseSites(varied, tier);
   return { keep: chosen, idle };
 }
