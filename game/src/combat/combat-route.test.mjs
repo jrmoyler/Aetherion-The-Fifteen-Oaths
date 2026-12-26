@@ -14,14 +14,14 @@ const { init } = await import('./index.js');
 async function battle(cls = 'ninja') {
   const bus = new Bus(), events = [], animations = [], actors = new Map(), keys = new Set();
   const player = { id: 'p', kind: 'player', alive: true, position: new Vector3(), playAnim: clip => animations.push(clip) };
-  let tick, time = 0;
+  const ticks = []; let time = 0;
   const ctx = {
     bus, scene: new Scene(), character: { oath: 'oath-09', cls },
     actors: { player, get: id => actors.get(id), forEach: fn => actors.forEach(fn) },
     collision: { blocked: (x, z, tx) => tx > 3 },
     net: { selfId: player.id, send: e => events.push(e), entities: new Map() },
     input: { state: {}, gameplayEnabled: true, consume: key => keys.delete(key), isDown: () => false },
-    addUpdate: fn => { tick = fn; },
+    addUpdate: (fn, order) => { ticks.push({ fn, order }); ticks.sort((a, b) => a.order - b.order); },
     gameplayNow: () => time,
   };
   const combat = await init(ctx);
@@ -30,7 +30,7 @@ async function battle(cls = 'ninja') {
     actors.set(id, a);
     return a;
   }
-  return { add, animations, events, ctx, combat, keys, step: ms => { time += ms; tick(.016); } };
+  return { add, animations, events, ctx, combat, keys, step: ms => { time += ms; for (const t of ticks) t.fn(.016); } };
 }
 
 test('cycle and nearest agree on visibility, allegiance, vertical separation, walls and facing', async () => {

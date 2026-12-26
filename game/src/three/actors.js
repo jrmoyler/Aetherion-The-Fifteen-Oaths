@@ -335,7 +335,7 @@ function createActors(ctx) {
     if (you.hp != null) setAlive(player, you.hp > 0);
   }
   function setAlive(a, alive) {
-    if (a.alive === alive) return;
+    if (a.alive === alive || (!alive && ctx.awaitsBlow?.(a.id))) return;
     a.alive = alive;
     a.deadT = 0;
     if (!alive) {
