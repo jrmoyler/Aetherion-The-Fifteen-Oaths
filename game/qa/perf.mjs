@@ -34,15 +34,17 @@ for (const tier of tiers) for (const oath of oaths) {
     await page.evaluate(`${ledger}; window.__ledger = installLedger(__aetherion.renderer, () => __aetherion.camera); window.__memory = memoryOf;`);
     const [cx, cz] = OATH_BY_ID[oath].center, [a, b] = ROUTES.find((r) => r.includes(oath)), [nx, nz] = OATH_BY_ID[a === oath ? b : a].center, far = Math.hypot(nx - cx, nz - cz), ux = (nx - cx) / far, uz = (nz - cz) / far;
     // The hero is carried: placed before the world's own update every frame, whatever the simulation thinks.
-    await page.evaluate(([ux, uz]) => { const c = __aetherion; window.__put = null; c.net.setPaused = () => {}; c.addUpdate(() => { if (!window.__put) return; const [x, z] = window.__put, y = c.world.groundAt(x, z); const player = c.actors.player; (c.actors.controller ?? player).teleport?.(x, y, z); player.position.set(x, y, z); }, 39); }, [ux, uz]);
+    // The simulation objects once a second and sends him home, which would have the world unload and rebuild itself
+    // between the two places; the world is told not to listen, and every spot has to stand complete to be counted.
+    await page.evaluate(([ux, uz]) => { const c = __aetherion; window.__put = null; c.net.setPaused = () => {}; c.world.focus = () => {}; c.addUpdate(() => { if (!window.__put) return; const [x, z] = window.__put, y = c.world.groundAt(x, z); const player = c.actors.player; (c.actors.controller ?? player).teleport?.(x, y, z); player.position.set(x, y, z); }, 39); }, [ux, uz]);
     const spots = {};
     for (const [name, d] of [['plaza', 0], ['gate', 190], ['road', 340]]) {
-      if (d) { await page.evaluate(([x, z]) => { window.__put = [x, z]; }, [cx + ux * d, cz + uz * d]); await page.waitForTimeout(1500); await page.waitForFunction(() => __aetherion.world.stats().pending === 0); await page.waitForTimeout(1500); }
+      if (d) { await page.evaluate(([x, z]) => { window.__put = [x, z]; }, [cx + ux * d, cz + uz * d]); await page.waitForTimeout(1500); await page.waitForFunction(() => { const s = __aetherion.world.stats(); return s.pending === 0 && !s.refining; }); await page.waitForTimeout(1500); }
       // A fifth of the frames refresh the wide shadow map; book sixty frames and report the mean and the worst.
-      spots[name] = await page.evaluate(async () => { const r = __aetherion.renderer, step = () => new Promise(requestAnimationFrame), total = {}, frames = []; const N = 48;
+      spots[name] = await page.evaluate(async () => { const r = __aetherion.renderer, step = () => new Promise(requestAnimationFrame), total = {}, frames = []; const N = 48; const tiles = __aetherion.world.stats().terrainNodes;
         for (let i = 0; i < N; i++) { __ledger.start(); await step(); const f = __ledger.stop(); let calls = 0, triangles = 0; for (const [k, v] of Object.entries(f)) { calls += v.calls; triangles += v.triangles; const t = total[k] ??= { calls: 0, triangles: 0 }; t.calls += v.calls / N; t.triangles += v.triangles / N; } if (calls) frames.push([calls, triangles]); }
         const mean = (k) => Math.round(frames.reduce((s, f) => s + f[k], 0) / Math.max(1, frames.length));
-        return { calls: mean(0), triangles: mean(1), worstCalls: Math.max(...frames.map((f) => f[0])), worstTriangles: Math.max(...frames.map((f) => f[1])), by: Object.fromEntries(Object.entries(total).map(([k, v]) => [k, { calls: +v.calls.toFixed(1), triangles: Math.round(v.triangles) }]).sort((a, b) => b[1].triangles - a[1].triangles)), programs: r.info.programs.length, trees: __aetherion.world.stats().trees }; });
+        return { tiles, calls: mean(0), triangles: mean(1), worstCalls: Math.max(...frames.map((f) => f[0])), worstTriangles: Math.max(...frames.map((f) => f[1])), by: Object.fromEntries(Object.entries(total).map(([k, v]) => [k, { calls: +v.calls.toFixed(1), triangles: Math.round(v.triangles) }]).sort((a, b) => b[1].triangles - a[1].triangles)), programs: r.info.programs.length, trees: __aetherion.world.stats().trees }; });
     }
     const memory = await page.evaluate(() => __memory(__aetherion.scene));
     const row = { oath, tier, loadMs: load, spots, memory, errors };
