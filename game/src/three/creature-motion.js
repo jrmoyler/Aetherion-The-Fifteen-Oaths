@@ -477,7 +477,7 @@ export class DenizenMotion {
     // Charge-up glow on eyes, inlays and built anatomy: gathers through the wind-up and peaks on contact.
     if (this.lights) {
       const charge = (this.act?.charge ?? 0) * (this.act?.gain ?? 1) + (this.glow ?? 0);
-      for (const light of this.lights) light.material.emissiveIntensity = light.idle * (1 + charge);
+      for (const light of this.lights) light.material.emissiveIntensity = Math.min(light.cap ?? Infinity, light.idle * (1 + charge));
     }
   }
 }

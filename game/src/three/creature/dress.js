@@ -15,7 +15,7 @@ export const BUDGET = Object.freeze({
   elite: { tris: 2800, draws: 4 }, boss: { tris: 7000, draws: 5 },
 });
 /** Visual size by tier over the def's own scale (the sim's collision radius is unchanged). */
-export const TIER_SCALE = Object.freeze({ common: 1, veteran: 1.07, elite: 1.16, boss: 1, pet: .62, game: 1 });
+export const TIER_SCALE = Object.freeze({ common: 1, veteran: 1.07, elite: 1.16, boss: 1, pet: 1, game: 1 });
 
 export const FAMILY = Object.freeze({ hound: 'quad', boar: 'quad', stag: 'quad', drake: 'quad', raptor: 'raptor', golem: 'biped', construct: 'biped', treant: 'biped', wraith: 'wraith', serpent: 'serpent', spider: 'spider', wisp: 'wisp' });
 const SPINE = { quad: ['hips', 'spine1', 'spine2', 'chest', 'neck1'], raptor: ['tail1', 'hips', 'spine1', 'chest', 'neck1'], biped: ['spine1', 'chest'], wraith: ['spine1', 'chest'], serpent: ['tail3', 'tail1', 'spine1', 'spine3', 'spine5', 'spine7'], spider: ['abdomen'], wisp: ['core'] };
@@ -91,7 +91,7 @@ export function buildDress(rig, spec) {
   const K = tier === 'elite' ? 1.55 : tier === 'veteran' ? 1.22 : tier === 'pet' ? .8 : .9;
   // --- the ridge: the Oath's element growing down the back ---------------------------------------------------
   const count = spec.tier === 'boss' ? 0 : tier === 'elite' ? 8 : tier === 'veteran' ? 6 : spec.variant ? 0 : 4;
-  const pts = ridge(rig, family, spec.low ? Math.ceil(count * .6) : count);
+  const pts = ridge(rig, family, Math.ceil(count * (spec.low ? .6 : 1) * (st.gear ? .5 : 1)));
   pts.forEach((p, i) => {
     const swell = .6 + .8 * Math.sin(Math.PI * (.12 + .8 * p.t)), jitter = .85 + .3 * hash(seed, i);
     const len = .2 * u * K * swell * jitter, r = .05 * u * K * st.thin * (st.part === 'spike' || st.part === 'horn' ? 1 : .9);
@@ -167,8 +167,8 @@ export function buildDress(rig, spec) {
   // Raptors that fly get the feathers to do it with: a fan down each forearm.
   if (spec.archetype === 'raptor') for (const bone of ['forearm_L', 'forearm_R', 'arm_L', 'arm_R']) {
     const b = rig.bones.get(bone); if (!b) continue;
-    const s = b.pos.x >= 0 ? 1 : -1, n = spec.low ? 2 : 4;
-    for (let i = 0; i < n; i++) kit.add('petal', bone, b.pos.clone().add(v(0, -.02 * u * i, -.03 * u * i)), [s * (.9 - .12 * i), -.25 - .12 * i, -.55 - .1 * i], [.05 * u, (.34 - .04 * i) * u * (bone.startsWith('arm') ? .8 : 1), .008 * u], { color: mix(spec.palette?.body ?? A, A, .5), tip: B });
+    const s = b.pos.x >= 0 ? 1 : -1, n = spec.low || bone.startsWith('arm') ? 2 : 3;
+    for (let i = 0; i < n; i++) kit.add('feather', bone, b.pos.clone().add(v(0, -.02 * u * i, -.03 * u * i)), [s * (.9 - .12 * i), -.25 - .12 * i, -.55 - .1 * i], [.05 * u, (.34 - .04 * i) * u * (bone.startsWith('arm') ? .8 : 1), .008 * u], { color: mix(spec.palette?.body ?? A, A, .5), tip: B });
   }
   return kit.build();
 }

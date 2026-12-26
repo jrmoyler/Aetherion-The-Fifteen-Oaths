@@ -38,7 +38,7 @@ export function stepFlight(f, input, dt) {
   }
   const spec = FLIERS[f.archetype]; if (!spec) return f;
   // The flag decides; height alone also counts, so a flier still looks right on a sim that sends y without `air`.
-  const air = input.air === true || (input.air !== false && alt > .9);
+  const air = input.air === true ? alt > .1 || f.vy > .5 || !f.was : input.air == null && alt > .9;
   if (f.was && !air && f.k > .35) f.flare = 1;            // touching down: brake
   if (air && alt < 2.2 && f.vy < -2.5) f.flare = Math.max(f.flare, clamp((-f.vy - 2.5) / 5, 0, 1)); // pulling out of a dive
   f.was = air;

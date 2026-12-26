@@ -21,6 +21,7 @@ import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { dressCharacter } from './character/dress.js';
 import { createTravel } from './mount/index.js'; // motion
 import { residentClass, dressDenizen } from './denizens.js';
+import * as creatures from './creature/index.js'; // creature-client: mob dress, flight, strikes, boss beats
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
 
@@ -179,7 +180,8 @@ function createActors(ctx) {
     const resident = actor.kind === 'npc';
     if (resident) desc = { ...desc, role: actor.title, cls: residentClass(actor.title), noWeapon: true };
     let url = null;
-    if (actor.kind === 'mob') { const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
+    if (actor.kind === 'mob') { if (!actor.creature && !ARCHETYPES[actor.model]) { const pet = creatures.creatureOf(actor); if (pet) { actor.creature = pet; desc = { ...desc, creature: pet, oath: pet.oath }; } } // creature-client: pets get a body
+      const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
     else url = assets[resident ? 'residentUrl' : 'characterUrl'](outfitKey(actor.oath, desc.cls));
     if (!url || disposed || actor.disposed) return;
     const wardrobeReady = resident || actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null;
@@ -221,6 +223,7 @@ function createActors(ctx) {
       actor.body = nb; actor.bodyUrl = url; actor.radius = nb.radius;
       if (actor === player) { if (controller) controller.actor = player; addShadows(nb); }
       carryWeapon(actor); dressArmor(actor);
+      if (actor.kind === 'mob') creatures.adoptBody(actor, creatureEnv, { url }); // creature-client
     } catch (e) {
       if (nb && actor.body !== nb) nb.dispose();
       console.warn('[actors] GLB swap failed', url, e);
@@ -229,6 +232,8 @@ function createActors(ctx) {
       release?.();
     }
   }
+  // creature-client: what the creature runtime may reach.
+  const creatureEnv = { quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
 
@@ -255,6 +260,7 @@ function createActors(ctx) {
     a.fadeDir = -1; a.goneAt = actionTime();
   }
   function finalize(a) {
+    if (a.kind === 'mob') creatures.forget(a); // creature-client
     travel.forget(a); // motion
     entities.delete(a.id);
     a.disposed = true;
@@ -359,6 +365,7 @@ function createActors(ctx) {
       if (e.lvl != null) a.level = e.lvl;
       if (e.hp != null) a.hp = e.hp;
       if (e.mhp != null) a.mhp = e.mhp;
+      if (a.kind === 'mob') { if ('air' in e) a.air = !!e.air; if (e.sc != null) a.sc = e.sc; if (e.afx) a.afx = e.afx; if (e.el) a.element = e.el; } // creature-client
       if (e.anim) applyAnimString(a, e.anim);
       if (e.mv !== undefined) travel.setMode(a, e.mv, e.mt); // motion
       if (e.hp != null && e.hp <= 0) setAlive(a, false);
@@ -380,7 +387,7 @@ function createActors(ctx) {
       case 'dead': setAlive(a, false); break;
       case 'jump': case 'fall': case 'dodge': case 'swim': case 'emote': case 'glide': case 'ride': an.setState(anim); break; // motion: glide, ride
       case 'attack': triggerAttack(a); break;
-      case 'cast': if (a.kind === 'mob') a.playAnim('attack', { target: lookActor(a) }); else if (a.cls === 'sorcerer') { a.playAnim('cast_channel'); a.castAnim = 'release'; } else triggerAttack(a); break;
+      case 'cast': if (a.kind === 'mob') triggerAttack(a); else if (a.cls === 'sorcerer') { a.playAnim('cast_channel'); a.castAnim = 'release'; } else triggerAttack(a); break;
       case 'hit': a.playAnim('hit'); break;
       default:
         if (an.state !== 'loco' && an.state !== 'dead') an.setState('loco');
@@ -392,12 +399,18 @@ function createActors(ctx) {
   function abilityOf(a, id) { return (id && ABILITY_BY_ID[id]) ?? (id?.startsWith?.('basic/') || !id ? BASIC[a.cls] : null) ?? BASIC[a.cls]; }
   function lookActor(a) { return a.lookId != null && actionTime() < (a.lookUntil ?? 0) ? api.get(a.lookId) : null; }
   function triggerAttack(a, e = null) {
-    if (a.kind === 'mob') return a.playAnim('attack', { target: lookActor(a) });
+    if (a.kind === 'mob') { // creature-client: `move` picks the performance, `wind` times its contact
+      const now = actionTime(), target = (e?.target && api.get(e.target)) || lookActor(a);
+      if (!e && creatures.striking(a, now)) return;
+      if (e && creatures.beginStrike(a, e, now, creatureEnv, target)) return;
+      return a.playAnim('attack', { target });
+    }
     a.playAnim('attack', { ability: abilityOf(a, e?.ability), ultimate: e?.slot === 5, target: (e?.target && api.get(e.target)) || e?.aim || lookActor(a) });
   }
   function noteLook(a, id, secs = 5) { if (a && id != null && id !== a.id) { a.lookId = id; a.lookUntil = actionTime() + secs; } }
   on('net:ev', (ev) => {
     const e = ev?.e ?? ev;
+    if ((e?.type ?? e?.ev) === 'boss') { const b = api.get(e.id) ?? api.get(e.src); if (b?.kind === 'mob') creatures.bossEvent(b, e, creatureEnv, actionTime()); return; } // creature-client
     if (!e?.type) return;
     const now = actionTime();
     switch (e.type) {
@@ -618,6 +631,7 @@ function createActors(ctx) {
       const d = a.dist;
       if (inward && d < 22 && a.rank < caps.lively) a.body.loadSurface?.();
       a.body.animator.interval = poseInterval(d, a.rank ?? 0, caps);
+      if (a.kind === 'mob') creatures.creatureFrame(a, dt, animationNow, creatureEnv); // creature-client
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
       a.body.animator.update(dt * hs);

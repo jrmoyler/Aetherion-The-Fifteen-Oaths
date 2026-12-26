@@ -50,6 +50,7 @@ export async function tile(spec, quality = 'high') {
   const base = CREATURE_BY_ID[spec.id];
   if (!base && !spec.pet) throw new Error('Unknown creature ' + spec.id);
   let creature = base && spec.role && spec.role !== base.role ? { ...base, role: spec.role, scale: spec.role === 'boss' ? base.scale : undefined } : base;
+  if (creature && spec.oathDress) creature = { ...creature, id: creature.id + ':' + spec.oathDress, oath: spec.oathDress, tint: { ...creature.tint, glow: OATH_BY_ID[spec.oathDress].palette.glow, accent: OATH_BY_ID[spec.oathDress].palette.secondary } };
   let desc = { kind: 'mob', identity: spec.id, model: spec.id, oath: creature?.oath ?? spec.oath, creature };
   let arch = creature?.archetype;
   if (spec.pet) {
@@ -64,9 +65,9 @@ export async function tile(spec, quality = 'high') {
   const body = factory.createGltf(gltf, desc, root);
   dressDenizen(body, desc, kit, { value: 0 }, quality === 'low');
   const graph = installAnimGraph(body, gltf, { kind: 'mob', creature, quality, ground: () => 0 });
-  const actor = { id: 'stage', kind: 'mob', root, body, creature, oath: desc.oath, model: desc.model, alive: true, visible: true, fade: 1, dist: 6, rank: 0,
+  const actor = { name: spec.warden ? 'Rift Warden' : spec.herald ? 'Herald of the Oath' : creature.name, sc: spec.sc != null ? sc : undefined, id: 'stage', kind: 'mob', root, body, creature, oath: desc.oath, model: desc.model, alive: true, visible: true, fade: 1, dist: 6, rank: 0,
     position: root.position, radius: body.radius, state: {}, element: spec.element, air: spec.pose === 'air', afx: spec.afx, own: spec.pet ? 'owner' : undefined, role: spec.pet ? 'pet' : creature.role };
-  const env = { quality: { name: quality, shadows: true }, groundAt: () => 0, scene, bus: { emit() {}, on() { return () => {}; } }, stage: true };
+  const env = { quality: { name: quality, shadows: true }, groundAt: () => 0, scene, bus: { emit() {}, on() { return () => {}; } }, stage: true, linkPartner: () => ({ root: { position: new T.Vector3(root.position.x + 2.6, 0, root.position.z + .6), scale: root.scale } }) };
   if (runtime && !spec.before) await runtime.adoptBody?.(actor, env, { url });
   const contact = addContactShadow(actor, creature.radius ?? .55, true);
   let now = 0;

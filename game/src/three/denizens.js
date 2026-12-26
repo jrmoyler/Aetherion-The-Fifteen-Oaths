@@ -21,7 +21,7 @@ export function residentClass(role) {
 // Work in linear light. The source creature atlases carry relief in grey,
 // with a default skin baked into the material factor, not the texture.
 export function dressDenizen(body, desc, library, wet, compact) {
-  const creature = desc.kind === 'mob' && CREATURE_BY_ID[desc.model];
+  const creature = desc.kind === 'mob' && (desc.creature ?? CREATURE_BY_ID[desc.model]); // creature-client: pets and staged tiers pass their own
   const palette = OATH_BY_ID[creature?.oath ?? desc.oath]?.palette;
   if (!palette) return;
   const key = creature ? (creature.role === 'boss' ? creature.id : creature.archetype) : desc.role;
