@@ -102,7 +102,7 @@ export function measureRig(meshes) {
 
 /** The meshes a kit can have. `veil` is light you see through; only bosses use it. */
 export const MATS = Object.freeze(['hide', 'metal', 'glow', 'veil']);
-const PART_KIND = { shard: 'ice', plate: 'iron', box: 'iron', fin: 'membrane', petal: 'leaf', feather: 'horn', rock: 'stone', ring: 'brass', band: 'brass', gear: 'brass', vial: 'liquid', rod: 'brass', mask: 'porcelain', frame: 'iron' };
+const PART_KIND = { shard: 'ice', plate: 'iron', box: 'iron', fin: 'membrane', petal: 'leaf', feather: 'horn', rock: 'stone', rock2: 'stone', rock3: 'stone', geode: 'stone', stele: 'stone', shard2: 'ice', cluster: 'ice', foliage: 'leaf', bough: 'bark', page: 'paper', fold: 'paper', openbook: 'leather', tusk: 'bone', rib: 'bone', ring: 'brass', band: 'brass', gear: 'brass', vial: 'liquid', rod: 'brass', mask: 'porcelain', frame: 'iron' };
 const defaultKind = (part, mat) => mat === 'glow' ? 'energy' : mat === 'metal' ? (PART_KIND[part] === 'brass' ? 'brass' : 'iron') : PART_KIND[part] ?? 'horn';
 /** Collects pieces, then builds the merged skinned geometry. */
 export class Kit {

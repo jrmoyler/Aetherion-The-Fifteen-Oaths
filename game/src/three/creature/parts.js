@@ -142,7 +142,7 @@ function mask() {
 }
 /** Folded paper bird wing or panel: hard creases, no thickness to speak of. */
 function fold(n = 5) {
-  const pos = [], loc = [], tri = (...v) => { for (const [x, y, z] of v) { pos.push(x, y, z); loc.push(clamp(x, -1, 1), y, 1); } };
+  const pos = [], loc = [], tri = (...v) => { for (const [x, y, z] of v) { pos.push(x, y, z); loc.push(clamp(x, -1, 1), y, 2); } };   // 2: small print, see `paper`
   const root = [0, 0, 0]; for (let i = 0; i < n; i++) { const a = (i / n - .5) * 1.15, b = ((i + 1) / n - .5) * 1.15, m = (a + b) / 2, r = (k) => .72 + .28 * Math.cos((k / n - .5) * 3), A = [Math.sin(a) * r(i), Math.cos(a) * r(i), .0], B = [Math.sin(b) * r(i + 1), Math.cos(b) * r(i + 1), 0], M = [Math.sin(m) * r(i + .5) * .97, Math.cos(m) * r(i + .5) * .97, .16]; tri(root, B, M); tri(root, M, A); }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('loc', new BufferAttribute(new Float32Array(loc), 3)); g.computeVertexNormals(); return g;
 }

@@ -10,6 +10,9 @@ import { Kit, mix } from './kit.js';
 import { FINE, THRIFTY, TRUE } from './parts.js';
 import { VEIL } from './surface.js';
 import { ELEMENT_STYLE } from './dress.js';
+// The rest of what only a boss needs travels in the same lazy chunk.
+export { skinBoss } from './bossSkin.js';
+export { Spectacle, STYLE, FALL } from './spectacle.js';
 
 const v = (x, y, z) => new Vector3(x, y, z), TAU = Math.PI * 2, OUT = Math.PI / 2;
 const SIDES = [['_L', -1], ['_R', 1]];
@@ -318,7 +321,7 @@ export const BOSSES = Object.freeze({
   'gravemass': { family: 'biped', title: 'The Weight of Graves', recipe({ put, both, ring, low }, P) {
     const rock = '#4e4a58', dark = '#26242c', lit = P.glow;
     // The hole sits over the shoulders like a head that is not there.
-    put('orb', 'chest', [0, .92, -.2], [0, 1, 0], [.5, 1.0, .5], { color: '#000000', kind: 'cloth' });
+    put('orb', 'chest', [0, .92, -.2], [0, 1, 0], [.5, 1.0, .5], { color: '#000000', kind: 'nothing' });
     put('disc', 'chest', [0, 1.42, -.2], [.16, 1, .36], [1.55, 1, 1.55], { color: lit, mat: 'veil', kind: VEIL.disc });
     put('hoop', 'chest', [0, 1.42, -.2], [0, .25, 1], [.56, 1, .56], { color: '#fff0ff', mat: 'glow' });
     // Slabs from a hundred yards, standing where they fell.
@@ -350,7 +353,7 @@ export const BOSSES = Object.freeze({
     put('gap', 'chest', [0, -1.28, -.66], [0, 1, 0], [.78, 2.55, .4], { color: veil, mat: 'veil', kind: VEIL.door, group: 2 });
     for (const k of [-1, 1]) put('door', 'chest', [k * .98, -1.28, -.42], [0, 1, 0], [.4, 2.1, .4], { color: ebony, tip: '#3a2430', mat: 'metal', kind: 'gilt', group: 2, roll: k * -1.15 });
     // An empty hood: a cowl round a dark that nothing is in.
-    put('orb', 'head', [0, -.1, .02], [0, 1, 0], [.2, .52, .16], { color: '#000000', kind: 'cloth' });
+    put('orb', 'head', [0, -.1, .02], [0, 1, 0], [.2, .52, .16], { color: '#000000', kind: 'nothing' });
     ring('head', [0, .12, .08], .24, 11, 'petal', (i) => [.13, .36, .1], { plane: 'z', arc: Math.PI * 1.35, from: -.175 * Math.PI, lift: .2, color: ebony, tip: wine, kind: 'cloth' });
     // Collar, stole and chain of office.
     both('plate', 'chest', [.24, .16, -.06], [.62, 1, -.15], [.3, .72, .2], { color: ebony, tip: gilt, mat: 'metal', kind: 'gilt', roll: .5 });

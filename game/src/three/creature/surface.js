@@ -8,14 +8,14 @@
 // body skin (bossSkin.js) and its kit, so the whole creature lights, burns in and comes apart as one thing.
 import { Color, Vector3 } from 'three';
 
-export const KIND = Object.freeze({ horn: 0, iron: 1, brass: 2, stone: 3, ice: 4, paper: 5, bark: 6, membrane: 7, energy: 8, liquid: 9, gilt: 10, porcelain: 11, cloth: 12, leather: 13, leaf: 14, bone: 15 });
+export const KIND = Object.freeze({ horn: 0, iron: 1, brass: 2, stone: 3, ice: 4, paper: 5, bark: 6, membrane: 7, energy: 8, liquid: 9, gilt: 10, porcelain: 11, cloth: 12, leather: 13, leaf: 14, bone: 15, nothing: 16 });
 
 /** How a body arrives and leaves. The number is the order in which the pieces of it go (see `lifeCut`). */
 export const CUT = Object.freeze({ rise: 0, sink: 1, core: 2, chunks: 3 });
 
 /** Uniforms one creature shares across its materials. Plain creatures keep the defaults for ever. */
 export function lifeUniforms(glow = '#ffffff', edge = glow) {
-  return { uCharge: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uLife: { value: 1 }, uCut: { value: 0 }, uFoot: { value: new Vector3() }, uTall: { value: 3 }, uVein: { value: new Color(glow) }, uBurn: { value: new Color(edge) }, uClock: { value: 0 } };
+  return { uCharge: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uLife: { value: 1 }, uCut: { value: 0 }, uFoot: { value: new Vector3() }, uTall: { value: 3 }, uVein: { value: new Color(glow) }, uBurn: { value: new Color(edge) }, uClock: { value: 0 }, uForm: { value: new Vector3(1, 1, 1) }, uWell: { value: new Vector3() } };
 }
 
 export const NOISE = /* glsl */`
@@ -44,6 +44,9 @@ uniform float uCharge, uHeat, uFlash, uLife, uCut, uTall, uClock; uniform vec3 u
 varying vec3 vLifeW;`;
 export const LIFE_VERTEX = /* glsl */`
 vLifeW = (modelMatrix * vec4(transformed, 1.)).xyz;`;
+/** Project from the world position, drawn in toward uWell by uForm (1 = as posed): how a dying boss is crushed, folded or drained. */
+export const liveProject = (vertex) => vertex.replace('#include <common>', '#include <common>\nuniform vec3 uForm, uWell;')
+  .replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4(uWell + (vLifeW - uWell) * uForm, 1.);\ngl_Position = projectionMatrix * mvPosition;');
 // Where a point stands in the order of leaving, 0 first. uLife falls from 1 to 0 as the creature goes.
 export const LIFE_FRAGMENT = /* glsl */`
 float lifeCut() {
@@ -68,7 +71,7 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
   float turn = length(fwidth(vNormal)) / max(length(fwidth(vViewPosition)), 1e-4);
   float edge = smoothstep(12., 60., turn * uKitSpan) * smoothstep(.25, .6, grain * .55 + soft * .5);
 #ifdef KIT_LOW
-  base *= .78 + .4 * soft; roughnessFactor = kind == 1 || kind == 2 || kind == 10 ? .36 : .72;
+  base *= kind == 16 ? 0. : .78 + .4 * soft; roughnessFactor = kind == 1 || kind == 2 || kind == 10 ? .36 : .72;
   if (kind == 5) base *= 1. - .5 * step(.55, fract(vLoc.y * 9.)) * step(abs(vLoc.x), .7);
 #else
   if (kind == 1) {          // forged iron: hammer marks, brushed grain, bright worn edges, rust in the lee, a lit inlay
@@ -97,7 +100,7 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
     kitH = frac * .3; kitRim = 1.; kitLit = (1. - t) * (1. - t) * .3 + frac * .22 + t * .06 + uHeat * .12 + uCharge * .55 * (1. - t * .6);
   } else if (kind == 5) {   // paper: laid fibre, foxed edges, lines of script, a rubric, an illuminated corner
     float fibre = kNoise(p * vec3(60., 14., 60.)), side = abs(vLoc.x), marg = smoothstep(.82, .78, side) * step(.1, t) * step(t, .9);
-    vec2 uv = vec2(vLoc.x * 7. + 50., t * 15.); float word = kGlyph(uv, vSeed) * step(.16, kHash(vec3(floor(uv * vec2(.5, 1.)), vSeed))), red = step(.82, kHash(vec3(floor(uv.y), vSeed, 2.)));
+    vec2 uv = vec2(vLoc.x * 7. + 50., t * 15.) * (1. + 2. * step(1.5, vLoc.z)); float word = kGlyph(uv, vSeed) * step(.16, kHash(vec3(floor(uv * vec2(.5, 1.)), vSeed))), red = step(.82, kHash(vec3(floor(uv.y), vSeed, 2.)));
     float foxed = smoothstep(.62, 1.02, max(side, abs(t - .5) * 2.) + soft * .2);
     base *= .86 + .2 * fibre; base = mix(base, base * vec3(.62, .45, .28), foxed * .75);
     vec3 ink = mix(vec3(.03, .026, .035), uKitGlow * .45, red); base = mix(base, ink, word * marg * .88);
@@ -136,6 +139,8 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
   } else if (kind == 0) {   // horn: growth rings, fibre along the length, a polished tip, light in the root on a boss that burns
     float ring = sin(t * 46. + soft * 4.) * .5 + .5, fib = kNoise(p * vec3(50., 7., 50.));
     base *= .55 + .4 * fib + .25 * ring * (1. - t); base = mix(base, base * 1.5 + .02, edge * .5); roughnessFactor = mix(.66, .26, t) + .1 * ring; metalnessFactor = 0.; kitH = ring * .35 * (1. - t) + fib * .15; kitLit = smoothstep(.75, 1., t) * (.05 + .35 * uHeat + 1. * uCharge);
+  } else if (kind == 16) {  // nothing at all: no light comes back from it
+    base = vec3(0.); roughnessFactor = 1.; metalnessFactor = 0.; kitRim = .35;
   } else {                  // energy: currents climbing the piece, a hot heart and a bright skin
     float flow = kNoise(vec3(p.x * 3.5, p.y * 3.5 - uClock * 1.3, p.z * 3.5) + vSeed), fil = kRidge(vec3(p.x * 6., p.y * 6. - uClock * 2.1, p.z * 6.), 7.);
     base *= .3 + .3 * flow; roughnessFactor = .3; metalnessFactor = 0.; kitLit = .34 + .34 * flow + .5 * fil; kitRim = 1.;
@@ -166,6 +171,7 @@ export function patchSurface(shader, uniforms, { glow = false, low = false } = {
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec4 aLoc; varying vec4 vLoc; varying vec3 vBind; flat varying float vSeed; varying vec3 vLifeW;')
     .replace('#include <skinning_vertex>', `#include <skinning_vertex>\nvLoc = aLoc; vBind = position; vSeed = fract(dot(aPivot + aSpin.xyz * .37, vec3(12.9898, 78.233, 37.719))) * 19.;${LIFE_VERTEX}`);
+  shader.vertexShader = liveProject(shader.vertexShader);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `${defines}#include <common>\nuniform float uKitSpan;\n${KIT_PARS}${LIFE_PARS}${LIFE_FRAGMENT}`)
     .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${LIFE_CUT}`)
@@ -186,6 +192,7 @@ export function patchVeil(shader, uniforms) {
       #endif
       vVn = normalize(mat3(modelViewMatrix) * vn);`)
     .replace('#include <project_vertex>', '#include <project_vertex>\nvVv = -mvPosition.xyz;');
+  shader.vertexShader = liveProject(shader.vertexShader);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\nvarying vec3 vVn; varying vec3 vVv; uniform float uKitSpan;\n${KIT_PARS}${LIFE_PARS}${LIFE_FRAGMENT}
 float kHex(vec2 p, out vec2 id) { const vec2 s = vec2(1., 1.7320508); vec4 h = floor(vec4(p, p - vec2(.5, 1.)) / s.xyxy) + .5; vec4 o = vec4(p - h.xy * s, p - (h.zw + .5) * s); bool a = dot(o.xy, o.xy) < dot(o.zw, o.zw); vec2 q = a ? o.xy : o.zw; id = a ? h.xy : h.zw + 9.; q = abs(q); return .5 - max(dot(q, s * .5), q.x); }`)

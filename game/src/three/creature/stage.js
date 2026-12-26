@@ -104,7 +104,6 @@ export async function tile(spec, quality = 'high', size2 = 512) {
   const long = ['hound', 'boar', 'stag', 'raptor', 'drake', 'serpent', 'spider'].includes(arch);
   const yaw = spec.yaw ?? (long ? .95 : .42), reach = Math.max(size.y, Math.hypot(size.x, size.z) * .8) * .5 / Math.tan(T.MathUtils.degToRad(12)) * (spec.zoom ?? 1.12);
   camera.position.set(mid.x + Math.sin(yaw) * reach, mid.y + reach * .16, mid.z + Math.cos(yaw) * reach); camera.lookAt(mid); camera.updateMatrixWorld();
-  if (spec.debug) spec.debug = null;
   renderer.render(scene, camera);
   const data = spec.silhouette ? silhouette() : renderer.domElement.toDataURL('image/jpeg', .9);
   const info = { id: spec.id, tris: Math.round(tris), draws, height: +size.y.toFixed(2), finite: Number.isFinite(size.x + size.y + size.z), extra: actor.kitStats ?? null };

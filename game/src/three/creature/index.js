@@ -5,12 +5,13 @@
 //   beginStrike(actor, event, now, env, target)   a `cast` from a mob: perform `move`, land it at `wind`
 //   bossEvent(actor, event, env, now)  intro | phase | enrage | down
 //   releaseBody(actor) / forget(actor) body swap / despawn
-// env: { quality, groundAt(x, z), scene, bus, linkPartner?(actor), stage? }
+// env: { calm? (reduced motion), flashScale? (0..1), quality, groundAt(x, z), scene, bus, linkPartner?(actor), stage? }
 import { Color } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { startLunge } from '../juice-react.js';
 import { lungeDistance } from '../anim-moves.js';
-import { measureRig, kitMeshes } from './kit.js';
+import { measureRig, kitMeshes, MATS } from './kit.js';
+import { lifeUniforms } from './surface.js';
 import { buildDress, rankOf, TIER_SCALE, BUDGET } from './dress.js';
 import { MOVES, moveOf, strikePlan, chargeAt, chargeGain, beats, ROAR_PEAK } from './strike.js';
 import { newFlight, stepFlight, altitudeShadow, canFly, hovers } from './flight.js';
@@ -41,7 +42,7 @@ function share(key, make) {
 }
 function unshare(key) {
   const g = geometry.get(key); if (!g || --g.users > 0) return;
-  for (const name of ['hide', 'metal', 'glow']) g.built?.[name]?.dispose();
+  for (const name of MATS) g.built?.[name]?.dispose();
   geometry.delete(key);
 }
 
@@ -57,7 +58,7 @@ function lightCap(material) { const e = material.emissive ?? _c.set(0); return 1
 
 function wear(S, actor, built, key, env) {
   if (!built || !built.tris) { if (key) unshare(key); return null; }
-  const kit = kitMeshes(built, S.rig, { glow: S.glow, shadows: !!env.stage });
+  const kit = kitMeshes(built, S.rig, { glow: S.glow, shadows: !!env.stage, low: S.low, life: S.life, stagger: S.life ? .55 : 0 });
   for (const m of kit.meshes) S.body.meshes.push(m);
   kit.key = key; S.kits.push(kit); S.tris += built.tris; S.draws += kit.meshes.length;
   kit.uniforms.grow.value = S.grow;
@@ -76,7 +77,7 @@ export function adoptBody(actor, env, { url = '' } = {}) {
   const tint = creature.tint ?? {}, glow = tint.glow ?? oath?.palette?.glow ?? '#ffffff';
   const S = { body, creature, arch, tier, rank, element, glow, low, url, kits: [], lights: [], tris: 0, draws: 0, t: hashOf(actor.id + arch) * 20,
     rig: null, strike: null, act: { act: 'lunge', gather: 0, release: 0, charge: 0, gain: 1 }, flight: null, ring: null, blob: null, throat: null, affixes: new Map(),
-    phase: 0, grow: [0, 1, 0, 0], growTo: [1, 1, 0, 0], flash: 0, down: 0, enraged: false, boss: null,
+    phase: 0, grow: [0, 1, 0, 0], growTo: [1, 1, 0, 0], flash: 0, down: 0, enraged: false, boss: null, life: null, show: null, shed: null, heat: 0, stage: null,
     px: actor.root.position.x, pz: actor.root.position.z, ry: actor.root.rotation.y, speed: 0, yawVel: 0, appear: env.stage ? 1 : 0 };
   states.set(actor, S);
   const ghost = ghosts.get(actor); if (ghost) ghost.leaving = true;
@@ -96,8 +97,11 @@ export function adoptBody(actor, env, { url = '' } = {}) {
         wear(S, actor, share(key, () => buildDress(S.rig, { archetype: arch, element, tier, rank, palette: tint, variant, low, seed: 1 + hashOf(creature.id) * 50 })), key, env);
       } else S.boss = loadBosses().then((mod) => {
         if (states.get(actor) !== S || actor.body !== body || !mod.BOSSES[creature.id]) return;
-        const key = ['boss', url, creature.id, low].join('|');
-        wear(S, actor, share(key, () => mod.buildBoss(S.rig, creature.id, element, tint, low)), key, env);
+        const key = ['boss', url, creature.id, low].join('|'), built = share(key, () => mod.buildBoss(S.rig, creature.id, element, tint, low));
+        S.life = lifeUniforms(glow); S.style = mod.STYLE[creature.id]; S.life.uCut.value = S.style.rise; S.life.uLife.value = S.appear; S.fall = mod.FALL; S.shed = built.shed;
+        mod.skinBoss(body.meshes, creature.id, S.life, { unit: S.rig.unit, box: [0, body.height ?? 2], low });
+        wear(S, actor, built, key, env);
+        if (env.scene) S.show = new mod.Spectacle(env.scene, creature.id, { glow, low });
         S.title = mod.BOSSES[creature.id].title; S.growFor = mod.growFor;
         applyPhase(S, S.phase);
       }).catch((e) => console.warn('[creature] boss build unavailable', e));
@@ -123,6 +127,7 @@ export function releaseBody(actor) {
   states.delete(actor);
   for (const kit of S.kits) { for (const m of kit.meshes) { const i = S.body.meshes.indexOf(m); if (i >= 0) S.body.meshes.splice(i, 1); } kit.dispose(); if (kit.key) unshare(kit.key); }
   for (const a of S.affixes.values()) a.release();
+  S.show?.dispose(); S.show = null;
   S.ring?.userData.release(); S.blob?.userData.release(); S.throat?.userData.release();
   if (S.motion) { S.motion.lights = null; S.motion.act = null; S.motion.fly = null; }
   actor.kitStats = null;
@@ -166,17 +171,19 @@ export function creatureFrame(actor, dt, now, env) {
   const want = sizeOf(actor, S.creature, S.tier);
   if (Math.abs(want - S.scale) > 1e-3) { S.scale = want; root.scale.setScalar(want); }
   // Materialise, phase growth, death collapse.
-  S.appear = Math.min(1, S.appear + dt / .7);
+  S.appear = Math.min(1, S.appear + dt / (S.life ? 1.7 : .7));
   const dead = actor.alive === false;
-  if (dead && S.tier === 'boss') S.down = Math.min(1, S.down + dt / 1.6);
+  if (dead && S.tier === 'boss') S.down = Math.min(1, S.down + dt / (S.life ? S.fall : 1.6));
+  else if (S.down > 0) { S.down = 0; S.appear = 0; if (S.life) S.life.uForm.value.set(1, 1, 1); }
   const a = S.appear, over = a < 1 ? 1 + .22 * Math.sin(a * Math.PI) : 1;
   for (let i = 0; i < 4; i++) {
     let to = S.growTo[i] * (i === 0 ? a * over : 1);
-    if (S.down > 0) to *= i === 0 ? 1 - S.down * S.down : Math.max(0, 1 - S.down * 3);
+    if (S.down > 0 && !S.life) to *= i === 0 ? 1 - S.down * S.down : Math.max(0, 1 - S.down * 3);
     S.grow[i] += (to - S.grow[i]) * Math.min(1, dt * (to > S.grow[i] ? 3.2 : 5.5));
   }
   for (const kit of S.kits) kit.uniforms.time.value = S.t;
   S.flash = Math.max(0, S.flash - dt / .9);
+  if (S.stage) bossStage(S, actor, dt, env);
   // Strike in flight.
   const act = S.act, K = S.strike;
   if (K) {
@@ -214,9 +221,50 @@ export function creatureFrame(actor, dt, now, env) {
     S.ring.visible = near && !dead; S.ring.scale.set(r, 1, r); u.uTime.value = S.t * (1 + S.phase); u.uOpacity.value = (.5 + .16 * S.phase + .3 * act.charge + .4 * S.flash) * fade;
     S.ring.position.y = (.04 - (F && !F.hover ? Math.max(0, F.alt) : 0)) / S.scale;
   }
+  if (S.life) live(S, actor, dt, dead, fade, env);
   // Affixes.
   syncAffixes(S, actor, lively && !dead);
   for (const v of S.affixes.values()) v.update(S.t, actor, v.kind === 'beam' ? env.linkPartner?.(actor) : null);
+}
+
+/** One set of uniforms lights, burns in and takes apart a boss's body and everything it wears. */
+function live(S, actor, dt, dead, fade, env) {
+  const L = S.life, d = S.down, sc = S.scale, tall = (S.body.height ?? 2) * sc, flash = env.flashScale ?? 1;
+  S.heat += (Math.min(1, S.phase * .42 + (S.enraged ? .25 : 0)) - S.heat) * Math.min(1, dt * 1.6);
+  const last = d > 0 ? Math.min(1, d * 5) * (1 - Math.max(0, d - .75) * 3) : 0;   // everything it had goes up at once
+  L.uClock.value = S.t; L.uHeat.value = Math.max(S.heat, last * 1.3); L.uCharge.value = Math.max(Math.min(1, S.act.charge * S.act.gain), last); L.uFlash.value = S.flash * .8 * flash;
+  L.uFoot.value.copy(actor.root.position); L.uTall.value = tall; L.uWell.value.copy(actor.root.position);
+  if (dead) {
+    const k = Math.max(0, Math.min(1, (d - .24) / .7)), e = k * k * (3 - 2 * k), f = S.style.form; L.uCut.value = S.style.fall; L.uLife.value = 1 - e;
+    if (f[1] < .1) L.uWell.value.y += tall * .5;   // crushed to a point in the air, not into the floor
+    const q = env.calm ? 0 : Math.max(0, Math.min(1, (d - .1) / .8)) ** 2; L.uForm.value.set(1 + (f[0] - 1) * q, 1 + (f[1] - 1) * q, 1 + (f[2] - 1) * q);
+  } else { L.uCut.value = S.style.rise; L.uLife.value = S.appear; }
+  S.show?.update(dt, fade, flash, env.groundAt);
+}
+
+// Boss beats are staged over a second or two; each entry of a stage runs once when its time comes.
+const DUR = { wave: 1.6, column: 1.9 };
+function bossStage(S, actor, dt, env) {
+  const G = S.stage, t0 = G.t, t1 = (G.t += dt), at = (t) => t0 <= t && t1 > t, show = S.show, root = actor.root, size = (S.body.height ?? 2) * S.scale, girth = Math.max(1.2, (S.creature.radius ?? 1) * 1.5), calm = !!env.calm;
+  const shed = (force) => { if (show && S.shed?.length && !calm) { const src = S.rig.source; show.throwOff(S.shed, S.rig.skeleton, src.bindMatrix, root, .1 * S.rig.unit * S.scale, force); } };
+  if (G.op === 'intro') {
+    if (at(0)) { S.grow[0] = Math.min(S.grow[0], .3); S.grow[1] = 0; if (!calm) show?.pillar(root, girth, size * 1.35, 2, .8); }
+    if (at(.35)) { S.growTo[0] = 1; show?.shock(root, girth * 4.5, env.groundAt, DUR.wave, .8); if (!calm) show?.burst(root, size, 2.6, .9); }
+    if (t1 > 2.4) S.stage = null;
+  } else if (G.op === 'phase') {
+    // The old armour goes first, then the light, then what was under it.
+    if (at(0)) { S.growTo[2] = Math.min(S.growTo[2], S.grow[2]); S.growTo[3] = S.grow[3]; if (S.grow[1] > .2) { shed(1); S.grow[1] = .02; } show?.shock(root, girth * 6, env.groundAt, DUR.wave, 1); }
+    if (at(.18) && !calm) { show?.pillar(root, girth * 1.1, size * 1.5, DUR.column, 1); show?.burst(root, size * 1.15, 2.4, 1, S.style?.motes === 3 ? 3 : 0); }
+    if (at(.42)) { applyPhase(S, S.phase); S.flash = Math.max(S.flash, .8); }
+    if (t1 > 2.4) S.stage = null;
+  } else if (G.op === 'enrage') {
+    if (at(0)) show?.shock(root, girth * 5, env.groundAt, 1.2, 1); if (at(.1) && !calm) show?.burst(root, size, 1.8, 1, 1); if (t1 > 2) S.stage = null;
+  } else if (G.op === 'down') {
+    if (at(.05)) { shed(.7); show?.shock(root, girth * 4, env.groundAt, 1.3, .8); }
+    if (at(1.1) && !calm) show?.burst(root, size, 3.2, 1);
+    if (at(1.9)) { if (!calm) show?.pillar(root, girth * 1.2, size * 1.9, 2.5, 1.1); S.flash = 1; show?.shock(root, girth * 7, env.groundAt, 2.2, 1.1); env.bus?.emit('camera:shake', { strength: .4, duration: .7 }); }
+    if (t1 > 5) S.stage = null;
+  }
 }
 
 function syncAffixes(S, actor, show) {
@@ -267,6 +315,7 @@ export function bossEvent(actor, e, env, now = 0) {
   const graph = actor.body?.animator, bus = env?.bus;
   const roar = () => { if (actor.alive === false) return; graph?.playAnim?.('roar', { blend: .14 }); const d = graph?.clips?.get?.('roar')?.duration ?? 2, w = d * ROAR_PEAK;
     S.strike = { t0: now, wind: w, move: { ...MOVES.roar, id: 'roar', wind: w }, plan: { delay: 0, speed: 1, time: 0 }, started: true, landed: false, boss: true, gain: 1.6 }; actor.strikeUntil = now + d * .8; };
+  if (S.life && ['intro', 'phase', 'enrage', 'down'].includes(e.op) && !(e.op === 'phase' && Math.max(0, Math.min(2, Number.isFinite(e.phase) ? e.phase - 1 : S.phase + 1)) === S.phase)) S.stage = { op: e.op, t: 0 };
   if (e.op === 'intro') { roar(); S.flash = 1; bus?.emit('camera:shake', { strength: .3, duration: .7 }); bus?.emit('camera:kick', { strength: .25, fov: 2.5, dir: { x: 0, z: 0 } }); }
   else if (e.op === 'phase') {
     const next = Math.max(0, Math.min(2, Number.isFinite(e.phase) ? e.phase - 1 : S.phase + 1));
