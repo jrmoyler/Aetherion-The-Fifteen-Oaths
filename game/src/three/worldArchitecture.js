@@ -54,7 +54,7 @@ function sway(mat, wind, banner) {
 // Use the full authored city plans: stepped foundries, archive vaults, water
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
-export function buildSanctuaries(ctx, { stream = false } = {}) {
+export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
   const wind = { value: new THREE.Vector3() };
   const elTime = { value: 0 };
   const foreground = createForegroundCutaway();
@@ -178,6 +178,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       vertices: main.reduce((s,p)=>s+(p.verts||0),0) + detail.reduce((s,p)=>s+(p.verts||0),0),
       instances: detail.reduce((s,p)=>s+(p.count||0),0),
     };
+    if (lean) { city.updateWorldMatrix(true, true); lean.add([...main, ...detail].map((p) => p.mesh)); }
     m.built = true;
     m.assembly = null;
   }

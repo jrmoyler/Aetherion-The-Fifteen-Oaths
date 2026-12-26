@@ -2,13 +2,13 @@
 // Self-contained (no imports), because qa/perf.mjs also injects it into the built game.
 export function installLedger(renderer, viewCamera) {
   const raw = renderer.renderBufferDirect, info = renderer.info; let book = null;
-  const NAMES = [[/^forest-far/, 'trees far'], [/^forest-/, 'trees'], [/^Grass/, 'grass'], [/ground cover|Flora \(ground/, 'ground cover'], [/boulders/, 'boulders'], [/Outcrops/, 'outcrops'],
+  const NAMES = [[/^forest-far/, 'trees far'], [/^forest-/, 'trees'], [/^Grass/, 'grass'], [/ground cover|Flora \(ground/, 'ground cover'], [/^Biome /, 'ground details'], [/boulders/, 'boulders'], [/Outcrops/, 'outcrops'],
     [/^Terrain|continent/, 'terrain'], [/Sea|Marsh pool/, 'water'], [/oath-\d\d sanctuary|Sanctuar|architecture/i, 'sanctuary'], [/estate/i, 'estates'], [/ward/i, 'wards'], [/road|district/i, 'road districts']];
   const owner = (object) => {
     const path = []; for (let o = object; o?.parent; o = o.parent) path.push(o.name || o.userData?.kind || '');
     if (object.material?.name) path.unshift(object.material.name);
     for (const [test, name] of NAMES) if (path.some((p) => test.test(p))) return name;
-    return `other:${path.filter(Boolean).at(-1) ?? object.type}`.slice(0, 40);
+    const named = path.filter(Boolean); return `other:${named.at(-1) === 'Scene' || !named.length ? named[0] ?? object.type : named.at(-1)}/${object.name || object.geometry?.name || object.type}`.slice(0, 60);
   };
   renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
     const calls = info.render.calls, triangles = info.render.triangles;
