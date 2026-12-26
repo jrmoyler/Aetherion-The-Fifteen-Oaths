@@ -78,6 +78,7 @@ export function createChat(ui) {
       if (map[cmd]) { ch = map[cmd]; setChannel(ch); body = m[2]; if (!body) return; }
       else if (cmd === 'help') { add('system', 'Channels: <b>/s</b> say, <b>/w</b> world, <b>/o</b> oath. Keys: <b>M</b> map, <b>I</b> character, <b>Esc</b> menu.'); return; }
       else if (cmd === 'loc') { const p = ui.gs.pos(); add('system', `Position ${Math.round(p.x)}, ${Math.round(p.z)} — ${esc(ui.gs.region?.name || '')}`); return; }
+      else if (cmd === 'ult') { try { ctx.net?.send?.({ t: 'chat', text, channel: ch }); } catch { /* offline stub */ } return; } // ultimates: test-world command, answered by the offline simulation
       else { add('error', `Unknown command /${esc(cmd)}. Try /help.`); return; }
     }
     try { ctx.net?.send?.({ t: 'chat', text: body, channel: ch }); } catch (err) { add('error', 'Message could not be sent.'); }

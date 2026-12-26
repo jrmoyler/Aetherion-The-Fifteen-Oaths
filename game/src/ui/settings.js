@@ -76,7 +76,7 @@ export function createSettings(ui) {
   const pct = (v) => `${Math.round(v * 100)}`;
   // Every action in the binding table, so nothing that has a key is missing from the list. ui/connect replaces
   // this with the same list made rebindable.
-  const NAMES = { forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V', slot5: 'Ultimate',
+  const NAMES = { forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V', slot5: 'Signature technique', ult: 'Oath Ultimate',
     potion: 'Restorative Draught', ether: 'Focus Ether', target: 'Cycle target', inventory: 'Character & bag', quest: 'Journal', guide: 'Face the objective', wilds: 'Craft', walkToggle: 'Walk / run', jump: 'Jump (again in the air: glide)', mount: 'Mount', swap: 'Swap weapon', mastery: 'Oath Mastery', menu: 'Menu / release cursor' };
   const keyList = h('div', { class: 'ae-keys' });
   const drawKeys = () => keyList.replaceChildren(...Object.entries(ctx.input?.BINDINGS ?? {}).map(([a, codes]) =>

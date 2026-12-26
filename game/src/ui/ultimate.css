@@ -1,0 +1,27 @@
+/* Oath Ultimate: charge ring, key hint and the name card. Colour comes from the school (--el). */
+.ae-ult { --el: #d080f0; --p: 0deg; position: absolute; right: calc(50% + 272px); bottom: calc(40px + env(safe-area-inset-bottom)); z-index: 12; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #1b1a22 0 58%, #0c0b10 100%); color: color-mix(in srgb, var(--el) 55%, #8a8794); cursor: pointer; pointer-events: auto; touch-action: manipulation; box-shadow: 0 4px 14px #0009; transition: transform .12s ease, color .2s ease; z-index: 6; }
+.ae-ult__ring { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--el) var(--p), #ffffff1f 0); -webkit-mask: radial-gradient(circle, #0000 0 61%, #000 63%); mask: radial-gradient(circle, #0000 0 61%, #000 63%); }
+.ae-ult__glyph { position: absolute; inset: 0; display: grid; place-items: center; }
+.ae-ult__key { position: absolute; right: -4px; top: -4px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 6px; background: #0d0c12; border: 1px solid #ffffff33; color: #e9e6f2; font: 600 11px/18px system-ui, sans-serif; text-align: center; }
+.ae-ult__label { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 6px); white-space: nowrap; font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .04em; color: #d8d4e4; text-shadow: 0 1px 3px #000; }
+.ae-ult:hover, .ae-ult:focus-visible { transform: scale(1.05); outline: none; }
+.ae-ult:focus-visible .ae-ult__ring { box-shadow: 0 0 0 2px #fff; }
+.ae-ult.is-locked { opacity: .5; cursor: default; }
+.ae-ult.is-ready { color: #fff; box-shadow: 0 0 0 1px var(--el), 0 0 18px color-mix(in srgb, var(--el) 70%, transparent); animation: ae-ult-ready 1.4s ease-in-out infinite; }
+.ae-ult.is-ready .ae-ult__label { color: var(--el); }
+.ae-ult.is-active { color: #fff; box-shadow: 0 0 0 2px var(--el); }
+.ae-ult.is-denied { animation: ae-ult-deny .28s ease; }
+@keyframes ae-ult-ready { 50% { transform: scale(1.07); box-shadow: 0 0 0 1px var(--el), 0 0 30px var(--el); } }
+@keyframes ae-ult-deny { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.ae-ultcard { --el: #d080f0; position: absolute; left: 50%; top: 21%; transform: translateX(-50%); min-width: 240px; max-width: min(86vw, 520px); padding: 10px 22px 12px; text-align: center; pointer-events: none; color: #f4f1fb; background: linear-gradient(90deg, #0000, #0b0a10cc 18% 82%, #0000); border-top: 1px solid color-mix(in srgb, var(--el) 80%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--el) 40%, transparent); z-index: 7; }
+.ae-ultcard__name { font: 700 clamp(20px, 3.4vw, 30px)/1.1 Georgia, 'Times New Roman', serif; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--el) 60%, #fff); text-shadow: 0 2px 10px #000; }
+.ae-ultcard__line { margin: 4px 0 6px; font: 400 13px/1.3 system-ui, sans-serif; color: #d6d2e2; }
+.ae-ultcard__who { font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #b9b4c8; }
+.ae-ultcard.is-other { top: 15%; padding: 6px 18px; } .ae-ultcard.is-other .ae-ultcard__name { font-size: 16px; }
+.ae-ultcard.is-in { animation: ae-ultcard-in .32s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes ae-ultcard-in { from { opacity: 0; transform: translateX(-50%) scale(1.12); letter-spacing: .2em; } }
+.ae-el { --el: #d080f0; display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 7px 1px 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--el) 70%, transparent); background: color-mix(in srgb, var(--el) 16%, #0000); color: color-mix(in srgb, var(--el) 70%, #fff); font: 600 11px/1.5 system-ui, sans-serif; letter-spacing: .03em; vertical-align: middle; white-space: nowrap; }
+.ae-elfilter { display: flex; flex-wrap: wrap; gap: 6px; } .ae-elfilter button { cursor: pointer; background: none; } .ae-elfilter button[aria-pressed="true"] { background: color-mix(in srgb, var(--el) 34%, #0000); color: #fff; }
+.ae-elfilter__n { opacity: .7; font-weight: 400; margin-left: 2px; }
+@media (max-width: 760px), (pointer: coarse) { .ae-ult { width: 60px; height: 60px; bottom: calc(238px + env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); } .ae-ult__key { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ae-ult.is-ready, .ae-ult.is-denied, .ae-ultcard.is-in { animation: none; } .ae-ult { transition: none; } }

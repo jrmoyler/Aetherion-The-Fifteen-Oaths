@@ -213,6 +213,12 @@
 //   'riftClose'    {id, reason:'clear'|'fail'|'expired'}                         global: remove the marker
 //   'mastery'      {id, shards, perks, result?:{ok, perk, rank?, cost?, reason?:'unknown'|'max'|'locked'|'shards'}}
 //                  private: on join/resume, after every purchase attempt, and whenever shards change
+// ultimates (shared/sim/ultimates.js, definitions in shared/ultimates.js):
+//   client -> server  {t:'ult', aim?, dir?, target?}   fire the Oath Ultimate, or the second press of one that takes input
+//                     {t:'ult', op:'steer', aim}        aim update for a steered one (at most ~10 a second)
+//   you.ult           {id, unlocked, charge, max, active, level}
+//   'ult'          {op:'start', src, id, x, z, dx, dz, target, windup, duration} | {op:'stage', src, id, stage, ...}
+//                  | {op:'end', src, id, cancelled?} | private {op:'fail', reason} and {op:'ready', id}
 // Perks (shared/sim/mastery.js PERKS; tiers unlock at 0 / 5 / 12 ranks bought; cost per rank 2,4,6,9,13 + 2 per tier above 1):
 //   vigor +4% max HP, edge +4% damage, bulwark +6% armor (tier 1, 5 ranks); focus -3% cooldowns, sight +2% crit (5 ranks),
 //   binder +15% shards (3) (tier 2); hunger heal 3% max HP on kill (3), riftborn +5% damage & HP (2) (tier 3).

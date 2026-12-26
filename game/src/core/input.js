@@ -12,8 +12,9 @@
 //   A [Cross]   jump                   B [Circle]   dodge
 //   X [Square]  slot0 basic attack     Y [Triangle] slot1
 //   RB [R1]     slot2                  LB [L1]      slot3
-//   RT [R2]     slot4                  LT+RT [L2+R2] slot5 ultimate (LT is the Oath modifier)
+//   RT [R2]     slot4                  LT+RT [L2+R2] slot5 signature (LT is the Oath modifier)
 //   LT + right stick vertical  camera zoom     LT + D-pad down  walk toggle
+//   LT + RB     Oath Ultimate, once charged
 //   LT + LB     call / dismiss mount   A in the air  open / fold the glider
 //   D-pad left  cycle target           D-pad right  interact
 //   D-pad up    character / inventory  D-pad down   task log
@@ -24,7 +25,7 @@
 export const BINDINGS = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   jump: ['Space'], sprint: ['ShiftLeft', 'ShiftRight'], dodge: ['KeyC', 'AltLeft'], interact: ['KeyF', 'KeyE'],
-  slot0: ['Digit1'], slot1: ['Digit2'], slot2: ['Digit3'], slot3: ['Digit4'], slot4: ['Digit5'], slot5: ['KeyR'],
+  slot0: ['Digit1'], slot1: ['Digit2'], slot2: ['Digit3'], slot3: ['Digit4'], slot4: ['Digit5'], slot5: ['KeyR'], ult: ['KeyU'],
   potion: ['KeyQ'], ether: ['KeyX'], mount: ['KeyV'],
   target: ['Tab'], map: ['KeyM'], inventory: ['KeyI', 'KeyB'], chat: ['Enter'], menu: ['Escape'], quest: ['KeyJ'], guide: ['KeyG'], covenant: ['KeyO'], wilds: ['KeyL'], camp: ['KeyH'], walkToggle: ['KeyZ'],
   mastery: ['KeyK'], records: ['KeyP'], swap: ['KeyT'], // connect: Oath Mastery and Records windows (ui/index.js opens them)
@@ -40,10 +41,10 @@ export const PAD_DEFAULTS = Object.freeze({
   target: 'LEFT', interact: 'RIGHT', inventory: 'UP', quest: 'DOWN', menu: 'START', map: 'BACK',
   sprint: 'L3', targetNearest: 'R3', walkToggle: 'LT+DOWN',
   covenant: 'LT+UP', wilds: 'LT+LEFT', camp: 'LT+RIGHT',
-  potion: 'LT+X', ether: 'LT+Y', guide: 'LT+B', swap: 'LT+A', mount: 'LT+LB', // connect: draught, ether and face-the-objective (ui/belt.js, ui/storyObjective.js)
+  potion: 'LT+X', ether: 'LT+Y', guide: 'LT+B', swap: 'LT+A', mount: 'LT+LB', ult: 'LT+RB', // connect: draught, ether and face-the-objective (ui/belt.js, ui/storyObjective.js)
 });
 /** Actions a player may rebind from the settings screen (order = display order). */
-export const PAD_REBINDABLE = ['jump', 'dodge', 'slot0', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'target', 'targetNearest', 'interact', 'sprint', 'mount', 'inventory', 'quest', 'map', 'covenant', 'wilds', 'camp', 'menu', 'potion', 'ether', 'guide', 'swap'];
+export const PAD_REBINDABLE = ['jump', 'dodge', 'slot0', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'ult', 'target', 'targetNearest', 'interact', 'sprint', 'mount', 'inventory', 'quest', 'map', 'covenant', 'wilds', 'camp', 'menu', 'potion', 'ether', 'guide', 'swap'];
 const PAD_STORE = 'aetherion.padBindings';
 
 /** 'ps' | 'xbox' glyph family from a Gamepad.id string. */

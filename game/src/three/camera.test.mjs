@@ -224,3 +224,14 @@ test('looking up from dry shore cannot put a zoomed-out camera below the sea', (
   assert.ok(camera.cam.position.y >= .25);
   camera.dispose();
 });
+
+test('a fighting boss makes the camera step back, and its death lets it return', () => {
+  const { ctx, camera } = setup(); camera.intro = null;
+  const boss = { creature: { role: 'boss' }, alive: true, hp: 90, mhp: 100, position: { x: 0, y: 0, z: 8 } };
+  ctx.actors = { forEach: (fn) => fn(boss) };
+  camera.update(1 / 60); const near = camera.curDist;
+  for (let i = 0; i < 240; i++) camera.update(1 / 60);
+  assert.ok(camera.curDist > near * 1.4 && camera.dist === 6.2, 'the chosen zoom itself is not changed');
+  boss.alive = false; for (let i = 0; i < 400; i++) camera.update(1 / 60);
+  assert.ok(camera.curDist < near * 1.1);
+});

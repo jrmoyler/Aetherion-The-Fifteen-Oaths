@@ -119,6 +119,15 @@ export class OrbitCamera {
     }
   }
 
+  /** 0..1: how much a fighting boss crowds the point `p`. */
+  bossPresence(p) {
+    let most = 0;
+    this.ctx?.actors?.forEach?.((a) => {
+      if (a.creature?.role !== 'boss' || a.alive === false || !(a.hp < a.mhp)) return;
+      const d = Math.hypot(a.position.x - p.x, a.position.z - p.z); most = Math.max(most, Math.min(1, Math.max(0, (30 - d) / 10)));
+    });
+    return most;
+  }
   startIntro() {
     if (this.reducedMotion || !this.target || this.ctx.params?.get?.('nointro') === '1') return;
     this.intro = { t: 0, dur: 4.2, yaw0: this.yaw + Math.PI * 0.85, yaw1: this.yaw, d0: 15, p0: 0.5 };
@@ -211,6 +220,11 @@ export class OrbitCamera {
     // Movement is camera-relative. Re-centering yaw on the actor here
     // would turn a held diagonal (or a targeted attack) into a spiral.
     let yaw = this.yaw, pitch = this.pitch, dist = this.dist * (1 + (this.reducedMotion ? 0 : (this.target?.rush ?? 0) * 0.3)); // motion: pull back with speed
+    // A boss is twice a hero's height or more: step back and up while one is fighting nearby, so its wind-up and the marks on the ground stay in view.
+    this.bossT = (this.bossT ?? 0) - dt;
+    if (this.bossT <= 0) { this.bossT = .25; this.bossNear = this.bossPresence(ap); }
+    this.bossK = (this.bossK ?? 0) + ((this.bossNear ?? 0) - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
+    dist *= 1 + .8 * this.bossK; pitch += .07 * this.bossK;
     if (this.intro) {
       const I = this.intro; I.t += dt;
       const u = Math.min(1, I.t / I.dur), e = u * u * (3 - 2 * u);
@@ -225,7 +239,7 @@ export class OrbitCamera {
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const bx = -Math.sin(yaw) * cp, by = sp, bz = -Math.cos(yaw) * cp;
-    const { x: anchorX, y: py, z: anchorZ } = this.pivot;
+    const { x: anchorX, z: anchorZ } = this.pivot, py = this.pivot.y + 1.3 * this.bossK; // hero low in the frame, the boss's head in it
     // Leave the boom origin outside the padded wall, including contacts at full shoulder reach.
     const shoulderMargin = 0.005;
     const shoulderSweep = shoulder + shoulderMargin;

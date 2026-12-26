@@ -103,7 +103,7 @@ test('every action in the real binding table has a name and a group, and the pad
   assert.equal(new Set(binds).size, binds.length, 'two pad actions share a button');
 });
 
-const scene = (over = {}) => ({ enemyNear: false, inCombat: false, hurt: false, threat: false, slots: [true, true, true, true, true, true], ultReady: false,
+const scene = (over = {}) => ({ enemyNear: false, inCombat: false, hurt: false, threat: false, slots: [true, true, true, true, true, true], ultReady: false, sigReady: false,
   hp: 100, mhp: 100, mp: 100, mmp: 100, potions: 2, ethers: 1, moving: false, airborne: false, goalDistance: 0, canGlide: false, canMount: false, shrines: 1, shards: 0, bests: 0, has: () => true, ...over });
 
 test('coach: basic attack, then the techniques not yet cast, then dodge, potion, ether and ultimate when they matter; never again once done', () => {
@@ -125,7 +125,8 @@ test('coach: basic attack, then the techniques not yet cast, then dodge, potion,
   assert.equal(nextLesson(c, scene({ mp: 10 })).id, 'ether');
   c.did.add('ether'); learn(c, scene());
   assert.equal(nextLesson(c, scene({ inCombat: true, ultReady: true })).id, 'ultimate');
-  c.cast.add(5); learn(c, scene());
+  assert.equal(nextLesson(c, scene({ inCombat: true, sigReady: true })).id, 'signature');
+  c.cast.add(5); c.did.add('ult'); learn(c, scene());
   assert.equal(nextLesson(c, scene({ inCombat: true, ultReady: true, threat: true, hp: 10, mp: 0 })), null);
 });
 

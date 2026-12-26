@@ -55,7 +55,7 @@ export const xpLabel = (n) => `+${Math.max(0, Math.round(Number(n) || 0)).toLoca
 export const LOADING_TIPS = {
   kbm: [
     'WASD moves · Shift sprints · hold the right mouse button to turn the camera.',
-    'Tab picks a target. Press 1 for your basic strike, 2–5 for techniques and R for your ultimate.',
+    'Tab picks a target. Press 1 for your basic strike, 2–5 for techniques , R for your signature and U for your charged Oath Ultimate.',
     'C dodges through danger. A well-timed dodge beats a thicker health bar.',
     'Follow the gold marker on the compass and minimap — it always points to your next objective.',
     'Q drinks a Restorative Draught, X a Focus Ether. Keep a few on your belt.',

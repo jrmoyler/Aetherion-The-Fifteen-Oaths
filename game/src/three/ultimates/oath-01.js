@@ -1,0 +1,33 @@
+// Oath 01, fire. Tempering Run: three forge seams laid by dashes, quenched together.
+// Cindervault Unsealed: a caldera on a visible fuse.
+export default {
+  ninja(s, k) {
+    const seams = [0, 1, 2].map(() => s.add(k.strand('fire', 1.1, 0.12)));
+    const sig = s.add(k.disc('fire', 'sigil', 2.4)), heat = s.add(k.disc('fire', 'molten', 7)), ring = s.add(k.ring('fire', 0.2));
+    const sparks = s.add(k.motes('fire', 'burst', 260, 5, 3, 0.5)), steam = s.add(k.pillar('frost', 'vapour', 4.5, 8, 0.45));
+    const shade = s.opt(1, () => k.shade('fire', 10, 0.5)), emb = s.opt(1, () => k.motes('fire', 'rise', 300, 5, 4, 0.35)), lamp = s.add(k.light('fire', 7));
+    sig.u.uB.value = 3;
+    s.on('start', (e) => { for (const l of seams) l.u.uA.value = 1.1; s.pulse(sig, e.x, e.z, { grow: 0.3, hold: 0.4 }); });
+    s.on('dash', (e) => { s.beam(seams[e.i % 3], e.from.x, e.from.z, 0.25, e.to.x, e.to.z, 0.25, { grow: 0.14, hold: -1 }); s.puff(sparks, e.to.x, e.to.z, 0.5, 0.6); s.flash(lamp, e.to.x, e.to.z, 2, 0.5, 0.4); });
+    s.on('quench', (e) => {
+      let x = 0, z = 0, n = 0; for (const q of e.seams ?? []) { x += q[0] + q[2]; z += q[1] + q[3]; n += 2; } if (!n) return; x /= n; z /= n;
+      for (const l of seams) if (l.mesh.visible) { s.go(l.u.uA, 2.6, 0.12, 0, 'out', 1.1); s.out(l, 0.9, 0.25); }
+      s.at(shade, x, z); if (shade) s.go(shade.u.uGrow, 1, 0.2, 0, 'out', 0);
+      s.pulse(heat, x, z, { grow: 0.2, hold: 0.9, fade: 0.9 }); s.pulse(steam, x, z, { grow: 0.5, hold: 0.5, fade: 0.9, delay: 0.1 });
+      s.ringOut(ring, x, z, 1, 9, 0.6); s.at(emb, x, z); s.flash(lamp, x, z, 3, 1.3);
+    });
+  },
+  sorcerer(s, k) {
+    const R = 7, mark = s.add(k.disc('fire', 'molten', R)), shade = s.add(k.shade('fire', R * 1.5, 0.7)), sig = s.add(k.disc('fire', 'sigil', 2.2));
+    const fire = s.add(k.pillar('fire', 'flame', R * 0.55, 15)), core = s.opt(1, () => k.pillar('light', 'flame', R * 0.22, 19, 0.8)), ring = s.add(k.ring('fire', 0.22));
+    const teeth = s.add(k.solid('fire', k.geo.wedge, { count: 11, color: '#1c1412', glowAmt: 0.06, rough: 0.9 })), rocks = s.add(k.motes('fire', 'fountain', 340, R * 1.1, 5, 0.7));
+    const ash = s.opt(1, () => k.motes('fire', 'rise', 380, R, 9, 0.4)), scar = s.add(k.disc('fire', 'crack', R * 1.1)), smoke = s.opt(2, () => k.pillar('earth', 'vapour', R * 0.8, 22, 0.5)), lamp = s.add(k.light('fire', 9, 34));
+    s.on('start', (e) => s.pulse(sig, e.x, e.z, { hold: 0.3 }));
+    s.on('mark', (e) => { s.at(mark, e.x, e.z); mark.u.uGrow.value = 1.2; s.go(mark.u.uA, 1, e.fuse ?? 1.6, 0, 'lin', 0.02); s.at(shade, e.x, e.z); s.go(shade.u.uGrow, 1, 0.5, 0, 'out', 0); s.at(ash, e.x, e.z); });
+    s.on('erupt', (e) => {
+      mark.u.uA.value = 0; s.out(mark, 1.4, 0.3); s.pulse(fire, e.x, e.z, { grow: 0.18, hold: 0.7, fade: 0.9 }); s.pulse(core, e.x, e.z, { grow: 0.12, hold: 0.35, fade: 0.6 }); s.pulse(smoke, e.x, e.z, { grow: 0.9, hold: 0.8, fade: 1.2, delay: 0.25 });
+      s.at(teeth, e.x, e.z); s.ringOf(teeth, 11, R * 0.82, 2.6, 1.5, -0.35); s.rise(teeth, 1, 0.22, { hold: 1.5 });
+      s.puff(rocks, e.x, e.z, 1.1); s.ringOut(ring, e.x, e.z, 2, R * 1.7, 0.6); s.pulse(scar, e.x, e.z, { grow: 0.2, hold: 1.4, fade: 1 }); s.flash(lamp, e.x, e.z, 4, 1.4, 1.2);
+    });
+  },
+};

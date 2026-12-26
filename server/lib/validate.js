@@ -65,6 +65,10 @@ const V = {
   unequip: (m) => str(m.slot, 12) && { t: 'unequip', slot: m.slot },
   // motion
   dodge: () => ({ t: 'dodge' }),
+  // ultimates: fire / second press, or {op:'steer'} to feed the aim of a steered one (shared/sim/ultimates.js)
+  ult: (m) => (m.op === undefined || m.op === 'steer') && optStr(m.target, 48)
+    && (m.aim === undefined || m.aim === null || vec3(m.aim)) && (m.dir === undefined || m.dir === null || vec2(m.dir))
+    && { t: 'ult', op: m.op, target: m.target ?? null, aim: m.aim ? { x: m.aim.x, y: m.aim.y, z: m.aim.z } : null, dir: m.dir ? { x: m.dir.x, z: m.dir.z } : null },
   mount: (m) => typeof m.on === 'boolean' && { t: 'mount', on: m.on },
 };
 

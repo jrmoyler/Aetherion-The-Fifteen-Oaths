@@ -15,7 +15,7 @@ import { fmtTime } from './recordsView.js';
 
 const WINDOW_LABEL = { quest: 'Journal', map: 'World map', inventory: 'Character', mastery: 'Oath Mastery', records: 'Records', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp' };
 const TOUCH = { forward: 'the left thumb', slot0: 'The attack button', slot1: 'the first technique button', slot2: 'the second technique button', slot3: 'the third technique button', slot4: 'the fourth technique button',
-  slot5: 'the ultimate button', dodge: 'Dodge', jump: 'Jump', sprint: 'Pushing the stick to its edge', potion: 'Tapping the draught beside your techniques', ether: 'Tapping the ether beside your techniques', target: 'Target', interact: 'Interact', menu: 'Menu' };
+  slot5: 'the signature button', ult: 'The charge ring', dodge: 'Dodge', jump: 'Jump', sprint: 'Pushing the stick to its edge', potion: 'Tapping the draught beside your techniques', ether: 'Tapping the ether beside your techniques', target: 'Target', interact: 'Interact', menu: 'Menu' };
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 export function mount(ui) {

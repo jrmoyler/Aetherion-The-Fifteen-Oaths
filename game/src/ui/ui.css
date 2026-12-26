@@ -970,7 +970,7 @@
 .ae-title__alone[hidden] { display: none; }
 .ae-title__alone p { margin: 0 0 6px; }
 .ae-title__alone code { font: 600 12px ui-monospace, monospace; padding: 1px 5px; background: rgba(0,0,0,.45); border: 1px solid var(--rule); }
-.ae-death__where { max-width: 380px; margin: 6px auto 14px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.ae-death .ae-death__where { max-width: 420px; margin: 6px auto 14px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
 .ae-loading__slow { max-width: 440px; margin: 10px auto 0; font: 13px/1.45 var(--sans); color: var(--text-2); }
 .ae-loading__slow[hidden] { display: none; }
 .ae-loading__slow button { margin-left: 8px; }

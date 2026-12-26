@@ -45,6 +45,7 @@ export function createCoach(ui, { controlName, has }) {
     if (e.type === 'hit') { if (gs.isSelf(e.dst)) hurtAt = foughtAt = t(); else if (gs.isSelf(e.src)) foughtAt = t(); }
     else if (e.type === 'cast' && gs.isSelf(e.src) && String(e.ability).startsWith('item/')) did(e.ability === 'item/ether' ? 'ether' : 'potion');
     else if (e.type === 'cast' && e.castTime > 0 && !gs.isSelf(e.src) && isEnemy(e.src)) { const a = gs.actor(e.src)?.position, me = gs.pos(); if (a && Math.hypot(a.x - me.x, a.z - me.z) < 16) threatAt = t(); }
+    else if (e.type === 'ult' && e.op === 'start' && (e.src == null || gs.isSelf(e.src))) did('ult');
     else if (e.type === 'dodge' && gs.isSelf(e.id ?? e.src)) did('dodge');
   });
   const isEnemy = (id) => { try { const a = gs.actor(id); return !!a && (ctx.combat?.isEnemy?.(id) ?? ctx.combat?.isEnemy?.(a) ?? (a.kind === 'mob' && a.alive !== false)); } catch { return false; } };
@@ -61,7 +62,7 @@ export function createCoach(ui, { controlName, has }) {
     if (st.sprint && (st.moveX || st.moveY)) did('sprint');   // held while moving, whichever was pressed first
     return {
       enemyNear, inCombat: now - foughtAt < 6000, hurt: now - hurtAt < 4000, threat: now - threatAt < 2500,
-      slots: view.map((v) => !!v && !v.locked), ultReady: !!view[5] && !view[5].locked && (cds[5] ?? 0) <= clock,
+      slots: view.map((v) => !!v && !v.locked), ultReady: !!(ctx.net?.you?.ult?.unlocked && ctx.net.you.ult.charge >= (ctx.net.you.ult.max || 100) && !ctx.net.you.ult.active), sigReady: !!view[5] && !view[5].locked && (cds[5] ?? 0) <= clock,
       hp: gs.hp, mhp: gs.mhp, mp: gs.mp, mmp: gs.mmp, potions: count('potion'), ethers: count('ether'),
       moving: !!(st.moveX || st.moveY), airborne: mv === 'fall' || mv === 'jump' || gs.self()?.airborne === true,
       goalDistance: goal ? Math.hypot(goal.x - me.x, goal.z - me.z) : 0,

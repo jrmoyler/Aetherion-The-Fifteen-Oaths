@@ -25,7 +25,7 @@ export function selectLoadout(p, ids) {
   if (foreign > limit) return { error: `You can carry ${limit} foreign technique${limit === 1 ? '' : 's'} for now. Deepen your own element to carry more.` };
   const ult = selected[4].foreign;
   if (ult && !(attuneTier(c.attune[ult] ?? 0) >= 4 && (c.accords.includes(ult) || Math.round(c.standing[ult] ?? 0) >= HIGH_STANDING))) {
-    return { error: 'A foreign technique can be your ultimate only when you have mastered its element and hold high standing or an accord.' };
+    return { error: 'A foreign technique can be your signature only when you have mastered its element and hold high standing or an accord.' };
   }
   return { selected };
 }

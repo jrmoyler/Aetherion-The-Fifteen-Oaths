@@ -27,3 +27,5 @@
 @keyframes bossbar-flash { from { box-shadow: 0 0 22px 6px var(--boss, #fff); } to { box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .bossbar, .bossbar__lag, .bossbar__fill { transition: none; } .bossbar.is-flash .bossbar__track { animation: none; } }
 @media (max-width: 720px) { .bossbar { top: max(52px, 7vh); } .bossbar__title { display: none; } }
+/* The boss's name takes the place of the realm line under the compass. */
+#ui:has(.bossbar.is-on) .ae-region-chip { opacity: 0; }

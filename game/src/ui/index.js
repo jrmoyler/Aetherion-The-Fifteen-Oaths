@@ -159,7 +159,7 @@ function build(ctx) {
   ui.showAbilityTip = (v, el) => {
     const r = el.getBoundingClientRect(); const rr = root.getBoundingClientRect();
     tip.style.setProperty('--rc', v.accent);
-    tip.innerHTML = `<div class="n">${esc(v.name)}</div><div class="r">${v.ult ? 'Ultimate' : v.kind === 'basic' ? 'Basic attack' : 'Technique'} · key ${v.key}</div><p>${esc(v.desc)}</p>
+    tip.innerHTML = `<div class="n">${esc(v.name)}</div><div class="r">${v.ult ? 'Signature' : v.kind === 'basic' ? 'Basic attack' : 'Technique'} · key ${v.key}</div><p>${esc(v.desc)}</p>
       <p class="ae-num" style="font-size:12px">${v.cooldown ? `${v.cooldown}s cooldown` : ''}${v.mana ? ` · ${v.mana} mana` : ''}${v.castTime ? ` · ${v.castTime}s cast` : ' · instant'}</p>`;
     tip.hidden = false;
     const tw = 250; let x = r.left - rr.left + r.width / 2 - tw / 2; x = Math.max(8, Math.min(rr.width - tw - 8, x));
@@ -417,6 +417,7 @@ function build(ctx) {
   }
 
   // connect: records, key bindings, coaching, event markers and the menu hub load apart from the title bundle
+  ui.ultimate = import('./ultimate.js').then((m) => m.mount(ui, ctx)).catch((err) => failed('ultimate', err)); // ultimates: charge meter, key, banner and voices
   ui.connect = import('./connect/index.js').then((m) => m.mount(ui)).catch((err) => failed('connect', err));
   // creature-client
   ui.bossbar = import('./bossbar.js').then((m) => m.mount(ui)).catch((err) => failed('bossbar', err));

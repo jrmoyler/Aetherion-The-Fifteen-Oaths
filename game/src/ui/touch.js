@@ -172,7 +172,7 @@ export function createTouch(ui) {
     for (const slot of slots) { endAction(slot.button); slot.button.remove(); }
     slots.length = 0;
     view.slice(0, 6).forEach((v, i) => {
-      const label = i === 0 ? 'Attack' : i === 5 ? 'Ultimate' : null;
+      const label = i === 0 ? 'Attack' : i === 5 ? 'Signature' : null;
       const button = h('button', {
         class: `ae-tbtn ae-slot ae-tbtn--slot-${i}${v.ult ? ' is-ult' : ''}`,
         type: 'button',

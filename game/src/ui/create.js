@@ -188,7 +188,7 @@ export function createCharacterScreen(root, { sfx } = {}) {
     ].filter(Boolean);
     ledger.innerHTML = `<thead><tr><th>Technique</th><th>Shape</th><th>Range</th><th>CD</th><th>Mana</th></tr></thead><tbody>${view.map((v, i) =>
       `<tr data-i="${i}" class="${i === state.slot ? 'is-sel' : ''}"><td><span class="k">${v.key}</span>${esc(v.name)}</td><td>${shapeLabel(v.shape)}</td><td>${v.range ?? '—'} m</td><td>${v.cooldown ?? '—'} s</td><td>${v.mana || '—'}</td></tr>`).join('')}</tbody>`;
-    abDetail.innerHTML = `<h4 style="color:${a.accent}"><span style="color:var(--text)">${esc(a.name)}</span><small>${a.ult ? 'Ultimate · R' : `Key ${a.key}`}</small></h4>
+    abDetail.innerHTML = `<h4 style="color:${a.accent}"><span style="color:var(--text)">${esc(a.name)}</span><small>${a.ult ? 'Signature · R' : `Key ${a.key}`}</small></h4>
       <p>${esc(a.desc)}</p><div class="ae-stats">${st.map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('')}</div>`;
   }
 

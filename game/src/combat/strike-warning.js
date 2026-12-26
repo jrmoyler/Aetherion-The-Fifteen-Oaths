@@ -212,7 +212,7 @@ export function createStrikeWarnings(ctx, groundY) {
           (!soonest || warning.duration - warning.elapsed < soonest.duration - soonest.elapsed)) soonest = warning;
       const phase = warningPhase(fraction);
       warning.mesh.material.opacity = phase.opacity;
-      warning.fill.material.opacity = (warning.shadow ? .25 + .55 * fraction : ctx.actors?.orbit?.reducedMotion ? .16 + .34 * fraction : phase.fill) * (warning.bystander ? .5 : 1);
+      warning.fill.material.opacity = (warning.shadow ? .25 + .55 * fraction : ctx.actors?.orbit?.reducedMotion ? .16 + .34 * fraction : phase.fill) * (warning.bystander ? .5 : 1) * (warning.shadow ? 1 : Math.max(.3, Math.min(1, 5 / warning.reach)));   // a breath that covers the arena tints the ground, it does not flood it
       if (phase.urgent > 0 && !warning.shadow) { const [r, g, b] = tint(); warning.fill.material.color.setRGB(r, Math.min(1, g + 0.5 * phase.urgent), Math.min(1, b + 0.4 * phase.urgent)); }
       // re-lay the fan only when it grew visibly (cheap on phones)
       if (phase.sweep - warning.lastSweep > 0.03 || (phase.sweep > 0.99 && warning.lastSweep < 0.99)) layFill(warning, phase.sweep);

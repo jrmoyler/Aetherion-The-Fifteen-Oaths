@@ -749,3 +749,81 @@ Rift creatures carry 0.78 of their old health (`RIFT_FIGHT_HP`), story echoes 0.
 - Eels staying in water and birds flushing into flight are flags in data, not behaviour in the sim. No aquatic or high-ground lair placement, no flier nests, in `world.js`.
 - Boss fights are asserted with a sorcerer bot only (15 skilled wins, 15 passive deaths). A ninja bot won 14 of 15 in calibration before the last tuning; that is not a test. Parties of 2 to 8 are tested for scaling numbers, not played.
 - Rift wave creatures get no affixes beyond the Warden's. The `dodged` event is the motion stream's; this stream does not emit it.
+
+## ultimates (what was built)
+
+Thirty Oath Ultimates, one per Oath and discipline, as a charged action beside the hotbar (not a hotbar slot, not in saves' loadouts). Meter 0 to 100; unlocked at level 8 or after one rift clear. Key U or the ring button on the HUD. Skipped by instruction: the co-op Oath Convergence.
+
+### Taxonomy
+
+`shared/ability-elements.js` is the one table: 15 elements and 23 schools, each school belonging to one element (crystal to earth, sound to wind, holy to light, gravity to cosmic, void to shadow, illusion to arcane, motion to time, force to tech; the other fifteen are their own element). It exports `ELEMENTS, SCHOOLS, SCHOOL_IDS, SCHOOL_ELEMENT, ELEMENT_SCHOOLS, ELEMENT_LABEL, elementOf, schoolOf, schoolFits, categoryOf, categoryProblems, filterByCategory, categoryCounts`. `shared/sim/combat.js` resolves an ability's element through `elementOf` (one line). `shared/sim/data.js` gained five reactions (Scald, Overgrowth, Septic Wound, Blind Spot, Lensing) and the `radiant` status so that every element has a status, a reaction and a modifier; `tests/ability-elements.test.mjs` holds that. The per-ability audit of the catalogue belongs to matrix-sync; this stream changed no catalogue or generator file.
+
+### The thirty
+
+Defined in `shared/ultimates.js` (`ULTIMATES, ULTIMATE_BY_ID, ULTIMATE_BY_KIT[oath][cls], ultimateFor(oath, cls)`), ruled in `shared/sim/ultimates.js`. Input: blank is one press; steer follows the aim while it runs; beat, close, recall and release are a second press.
+
+| Name | Oath, discipline | School (element) | Input | Skill hook |
+|---|---|---|---|---|
+| Tempering Run | 01 ninja | fire | steer | Each dash follows your aim at the moment it starts. Cross your own seams over an enemy: a target under two seams takes the quench half again as hard. |
+| Cindervault Unsealed | 01 sorcerer | fire |  | It lands 2.6 s after you place it. Enemies that are slowed, rooted or stunned when it erupts take a quarter more, so place it under control, not instead of it. |
+| Winter Keeps the Count | 02 ninja | frost |  | For ten seconds every basic attack throws a crescent of rime. Four entries on one enemy freeze it and shatter the record. Spread the count or stack it: your choice of target is the whole ultimate. |
+| The Sealed Stacks | 02 sorcerer | frost |  | A ring of shelves holds ordinary enemies inside for six seconds and wards allies who stand in it. Everything still inside when the stacks fall is frozen: the longer you keep them shelved, the more of them pay. |
+| Relay Break | 03 ninja | storm |  | You become the arc: up to six jumps, each one a quarter stronger than the last, and you finish standing where the last one landed. The route is the nearest unvisited enemy within nine metres, so the order you find them in is yours to arrange. |
+| Answering Sky | 03 sorcerer | storm | steer | A column of lightning that walks after your aim at eight metres a second for four seconds. Hold still to hold the line: three metres of movement closes it. Soaked enemies fork the column to their neighbours. |
+| Undertow | 04 ninja | water |  | A fourteen-metre rip that carries every ordinary enemy it crosses to its far end, then breaks over them. Aim it at your party, at a cliff of crystal, at another ultimate. You choose where the fight happens next. |
+| What the Tide Returns | 04 sorcerer | water |  | One wave through the whole party: a third of everyone’s health, every poison, burn and chain washed off, and a breath of safety for anyone under thirty percent. It is the only ultimate that is strongest when things have already gone wrong. Hold it for that. |
+| Faultline Verdict | 05 ninja | earth |  | A fault opens along twenty-two metres after a short breath, throws what stands on it and leaves a hedge of crystal for five seconds. Cut a fight in half with it: the hedge keeps wounding what crosses. |
+| The Choir Stands | 05 sorcerer | crystal (earth) |  | A colossus of fault-crystal stands for sixteen seconds, draws ordinary enemies onto itself and brings both fists down every 2.6 s. It is a second front line: fight beside it and its slams root what you are hitting. |
+| Fourfold Cadence | 06 ninja | wind | beat | Four ring-cuts fall on a strict beat while you keep moving. Press the ultimate again on each beat (the ring flashes) and that bar hits forty percent harder and staggers. Land all four and a fifth bar you did not have to play finishes the phrase. |
+| Standing Wave | 06 sorcerer | sound (wind) |  | Three rings throw ordinary enemies outward, then the rest drags them all back to the centre and silences them. Whoever was at the edge travels furthest: it is a regroup for your enemies, on your terms. |
+| Graftwound | 07 ninja | nature |  | One sweep seeds up to six enemies. The grafts bloom 2.4 s later, rooting them and mending allies who stand close. Kill a seeded enemy early and its graft blooms at once and jumps to a neighbour: the right first kill sets off the whole bed. |
+| Sanctuary Entire | 07 sorcerer | nature |  | A grove rises where you stand: allies inside mend three percent a second, enemies are rooted once on entering and pricked while they stay. It does not move. Choosing the ground is the skill, and leaving it gives everything back. |
+| Assay | 08 ninja | poison |  | A fan of glass that envenoms, then calls every burn, bleed and poison already on each enemy due in one instant, at a quarter over. Alone it is modest. After your party has been stacking afflictions it is the hardest single hit in the game. |
+| Distillation Column | 08 sorcerer | poison |  | A wall of vapour walks sixteen metres down your aim over six seconds, stacking venom on everything it passes. Whatever dies inside feeds it: the column widens and lasts longer. Aim it down the corridor the fight is about to move through. |
+| Vow at First Light | 09 ninja | holy (light) |  | Every ally within fourteen metres is sworn for six seconds: shielded now, and every blow that lands on them is answered by a lance from you, up to eight times. Cast it as the enemy commits: the more they swing, the more it costs them. |
+| Meridian | 09 sorcerer | light |  | A blade of noon sweeps a hundred and twenty degrees in front of you over two seconds. It burns and exposes each enemy once and mends each ally once. Face it so the sweep ends on your wounded: the last thing it touches is the freshest heal and the freshest exposure. |
+| Perigee | 10 ninja | gravity (cosmic) |  | A thrown anchor opens a well that drags ordinary enemies inward for 2.6 s, then closes. The collapse hits eight percent harder for each body it caught, up to six. Throw it into a scattered pack and let it do the gathering for someone else’s ultimate. |
+| Predicted Impact | 10 sorcerer | cosmic | steer | The reticle follows your aim for 1.6 s, then locks, and the stone arrives 1.2 s after that. The inner two metres take three units; the rest take under two. Lead a moving target and the eye of it is yours. |
+| No Witnesses | 11 ninja | shadow |  | Four steps, each behind the weakest enemy you have visited least. An ordinary enemy under a fifth of its health is removed outright, and every removal adds another step, up to seven. Count health bars before you press: started at the right moment it clears the room. |
+| The Court Adjourns | 11 sorcerer | void (shadow) |  | Six seconds of dark that blunts and slows every enemy inside. When the lamps return each of them is handed forty percent of the damage it took in the dark. It makes a burst window, then doubles it: bring your party’s cooldowns to it. |
+| Debt Called Due | 12 ninja | blood |  | You pay a quarter of your current health to open an account on one enemy. Six seconds later it is charged fifty-five percent of everything you did to it in that time. If it dies with the account open, your payment comes back with interest. Pick the target you can actually finish. |
+| Open Covenant | 12 sorcerer | blood | close | For ten seconds you bleed two and a half percent a second and thirty percent of every hit you land mends the whole party. When it closes, a nova pays out in proportion to what you gave. You may end it early by pressing again: the nova is smaller, and you are alive. |
+| Understudies | 13 ninja | illusion (arcane) |  | Three understudies shadow you for eight seconds. Every hit you land is repeated twice, a half-beat late, at a fifth of its strength. They copy what you do: a slow heavy rotation gives them little, a fast one gives them a great deal. |
+| The Fourth Wall | 13 sorcerer | arcane |  | A dome wards every ally inside for four seconds and keeps what it absorbs. When it folds, everything it took is thrown back, plus a fifth. Raise it empty and it is a small ward. Raise it one beat before the boss’s slam and it is the slam, returned. |
+| Borrowed Second | 14 ninja | motion (time) |  | A cut that opens six seconds in which your cooldowns run three times as fast and you move like the hands of a clock. Then the debt: two seconds slowed. Nothing else in the game rewards knowing your own rotation this much. |
+| As It Was | 14 sorcerer | time | recall | You set a mark on yourself and every ally within ten metres. Five seconds later, or sooner if you press again, everyone marked returns to where they stood, with whatever health they had then if it was more, and the place they left behind is struck. Mark before the dangerous thing, recall after it. |
+| Hammerfall Protocol | 15 ninja | force (tech) |  | Five piston strikes walk down your aim a third of a second apart, sundering armour, and the fifth is half again as large. Each enemy takes later strokes at sixty percent, so one long line through many bodies beats five strokes on one. |
+| Railbreaker | 15 sorcerer | tech | release | It charges while you hold your nerve. Press again to fire: more charge, more damage, and a release inside the narrow green band overcharges it by a fifth. Wait past the band and it vents at sixty percent. One shot, thirty metres, through everything. |
+
+Balance: each damage ultimate lands between 1.15 and 4.3 times the kit's slot-5 ability on the hardest-hit of three dummies with crit off; the five support ultimates (What the Tide Returns, Vow at First Light, The Fourth Wall, Borrowed Second, As It Was) are tested on what they protect or restore. Bosses cannot be displaced, caged, or removed by No Witnesses. `server/test/ultimates.test.js` has the eleven tests.
+
+### Firing one in a test world
+
+Offline world (`?offline=1`), any character: type `/ult` in chat to fill and unlock the meter, then press U (aim with the camera; the target is the current combat target). `?ult=1` on the URL sends `/ult` 2.5 s after entering. Pick the Oath and discipline at character creation to choose which of the thirty. In a node test: `p.ult.forced = true; p.ult.charge = 100; sim.handle(id, { t: 'ult', dir, aim, target })`. Stills without the game: `cd game && npx vite --port 5397` then `node qa/ultimates-sheet.mjs OUTDIR [oath-03-ninja,…]` (Q=low|medium|high, OTHER=1 for the teammate version, NIGHT=1).
+
+### Budgets
+
+`game/src/three/ultimates/kit.js` `ULT_BUDGET`: low 9 draws, 12,000 triangles, 420 points, no light; medium 15, 30,000, 1,400, one light; high 20, 48,000, 2,600, one light. Colours never exceed 2.0. A teammate's ultimate plays one tier down and without camera work. Reduced motion slows the shader clocks, drops lights and sends no camera events; flashes follow `ctx.flashScale` (also applied to the action-FX flash in `fx-layer.js`). Tween pool is fixed at 96 per show, up to three shows pooled per ultimate and tier, everything disposed on `render:restored`. `game/src/three/ultimates/ultimates.test.mjs` measures every recipe at every tier.
+
+### Bytes
+
+Measured with `npm --prefix game run build` against b2d01b1, before the last shader retune (which changes the kit by a few hundred bytes): title bundle +785 bytes (+235 gzip), all from the five reactions and the taxonomy import in the simulation's shared data. Everything else loads after the title: total JS +191,496 bytes (sim worker +58,417, sim host +28,241, definitions 26,196, director and kit 25,172, fifteen recipe chunks 38,403 together and loaded one Oath at a time, HUD and voices 10,275 plus 3,931 of CSS, taxonomy 3,827). The release-size test's combined-JS limit (24.6 MB) was already exceeded at b2d01b1 (24,682,507) and is now 24,874,003.
+
+### Hooks for the integrator
+
+- `game/src/ui/index.js`: one line loads `ui/ultimate.js` lazily; that module mounts the HUD, sends the `ult` messages itself, plays the voices and starts the director (`ctx.ultimates`). Nothing was added to `main.js` or `combat/index.js`.
+- Key U is read inside `ui/ultimate.js`; it should move into the binding table in `core/input.js`, and there is no gamepad binding.
+- `grantCharge(S, p, amount)` from `shared/sim/ultimates.js` for any system that wants to feed the meter (quests, bosses).
+- `ui.elementBadge(category)` and the wrapped `ui.showAbilityTip` put an element badge on ability tooltips. `game/src/ui/abilities/filter.js` `createElementFilter` is written and not mounted anywhere; it wants the loadout window, which is not this stream's file.
+- Small hunks outside the agreed list: `game/src/ui/chat.js` passes `/ult` through to the offline simulation; `game/src/audio/index.js` exposes `sfxBus` and `reverbSend`.
+- The Choir Stands summons a pet whose `model` is the ultimate's id; the actor layer needs a look for it (today it gets whatever the fallback is).
+- Hero clips are requested with `actor.playAnim(name, { ultimate: true })`; the clip names in each definition's `perform` need matching clips or a fallback in the actor layer.
+
+### Evidence, and what is unverified
+
+`docs/upgrades/evidence/connect-and-play/ultimates/ultimates-01.jpg` to `-06.jpg`: wind-up, peak and aftermath of all thirty at the high tier, replayed from the real simulation's events on a bare stage (capsules for actors, software rasteriser, no bloom, daylight).
+
+- Seen only on that stage. Not seen: in the game world, with post-processing, at night, on a real GPU, at 60 fps, at the low and medium tiers, the teammate version, reduced motion.
+- The HUD has not been seen in a browser and the voices have not been heard; both are covered by node tests only.
+- Weakest on the sheets, in order: No Witnesses (thin, small), Graftwound, Assay, Debt Called Due, Hammerfall Protocol (reads as a lump, empty aftermath), Understudies (the figures barely read), Relay Break. Strongest: Cindervault Unsealed, The Sealed Stacks, Sanctuary Entire, Standing Wave, Predicted Impact, What the Tide Returns, The Court Adjourns.
+- Ground rings at peak are still close to white on several (Fourfold Cadence, Standing Wave, Understudies); with bloom on they may bloom out and want the ring gain lowered.

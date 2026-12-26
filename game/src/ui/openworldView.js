@@ -121,7 +121,7 @@ export function foreignLoadout(you, own) {
     refuse(ids) {
       const held = ids.map((id) => learned.find((t) => t.id === id) ?? null), used = held.filter(Boolean).length;
       if (used > limit) return `You can carry ${limit} foreign technique${limit === 1 ? '' : 's'} for now, and this draft holds ${used}. ${slotGrowth(cov, own, level).split('. ').slice(1).join('. ')}`.trim();
-      if (held[4] && !canUlt(held[4].oath)) return `${held[4].name} can be your ultimate only when you have mastered ${held[4].element} and hold an accord or ${HIGH_STANDING} standing with ${held[4].realm}.`;
+      if (held[4] && !canUlt(held[4].oath)) return `${held[4].name} can be your signature only when you have mastered ${held[4].element} and hold an accord or ${HIGH_STANDING} standing with ${held[4].realm}.`;
       return '';
     },
     used: (ids) => ids.filter((id) => learned.some((t) => t.id === id)).length,

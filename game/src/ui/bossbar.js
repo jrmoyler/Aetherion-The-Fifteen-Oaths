@@ -102,7 +102,7 @@ export function mount(ui) {
     const a = ctx.actors?.get?.(S.id), id = a?.creature?.id ?? a?.model, move = e.move ?? e.ability;
     const wind = [e.wind, e.castTime].find((v) => Number.isFinite(v) && v > 0);
     if (move === 'mob/phase') { flash(); return; }
-    if (!wind || wind < .45) return;   // an ordinary swing does not need a cast bar
+    if (!wind || wind < .45 || !(e.telegraph || e.label)) return;   // an ordinary swing does not need a cast bar
     const key = String(move).replace(/^mob\//, '');
     S.cast = { t0: now(), wind }; castName.textContent = e.label ?? plainWords(e.move ?? key); cast.classList.add('is-on'); cast.classList.toggle('is-deadly', ((MOVES[key] ?? MOVES[e.as])?.danger ?? 1) >= 2);
   }));

@@ -22,8 +22,10 @@ export const LESSONS = [
     say: (k, s) => `Health is low. ${k.potion} drinks a Restorative Draught (${s.potions} left).` },
   { id: 'ether', keys: ['ether'], when: (s) => s.ethers > 0 && frac(s.mp, s.mmp) < 0.3, done: (s) => s.did.has('ether'),
     say: (k, s) => `Out of mana. ${k.ether} drinks a Focus Ether (${s.ethers} left).` },
-  { id: 'ultimate', keys: ['slot5'], when: (s) => s.inCombat && s.ultReady && untried(s).length <= 2, done: (s) => s.cast.has(5),
-    say: (k) => `Your ultimate is ready: ${k.slot5}. It has a long cooldown, so spend it on a fight that matters.` },
+  { id: 'signature', keys: ['slot5'], when: (s) => s.inCombat && s.sigReady && untried(s).length <= 2, done: (s) => s.cast.has(5),
+    say: (k) => `${k.slot5} is your signature technique: the heaviest blow in your loadout, on a long cooldown.` },
+  { id: 'ultimate', keys: ['ult'], when: (s) => s.inCombat && s.ultReady, done: (s) => s.did.has('ult'),
+    say: (k) => `Your Oath Ultimate is charged. ${k.ult} unleashes it. Fighting fills it again.` },
   { id: 'sprint', keys: ['sprint'], when: (s) => !s.inCombat && s.moving && s.goalDistance > 60, done: (s) => s.did.has('sprint'),
     say: (k) => `${k.sprint} to sprint. The road is long.` },
   { id: 'glide', keys: ['glide'], when: (s) => s.canGlide && !s.inCombat && (s.airborne || s.goalDistance > 120), done: (s) => s.did.has('glide'),
@@ -39,7 +41,7 @@ export const LESSONS = [
 ];
 export const LESSON_BY_ID = Object.fromEntries(LESSONS.map((l) => [l.id, l]));
 
-const ACTS = ['dodge', 'potion', 'ether', 'sprint', 'glide', 'mount', 'map', 'mastery', 'records'];
+const ACTS = ['ult', 'dodge', 'potion', 'ether', 'sprint', 'glide', 'mount', 'map', 'mastery', 'records'];
 /** {done:Set, shown:{id:n}, cast:Set<slot>, did:Set<act>, off} from storage; anything unreadable is a fresh start. */
 export function readCoach(raw) {
   let v; try { v = JSON.parse(raw || '{}'); } catch { v = {}; }
