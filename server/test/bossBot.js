@@ -83,6 +83,7 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
       }
       if (charge) { if (dist(p, boss) > 5) { step(boss.x - p.x, boss.z - p.z); continue; } } // carry the charge into the Colossus
     }
+    if (skilled && dist(p, boss.home) > 34) { step(boss.home.x - p.x, boss.home.z - p.z); continue; } // stay in its arena: leave and it resets
     // what to hit: the encounter's props and adds first, then the boss (the one that turns to follow me)
     let enemy = boss;
     if (skilled) {

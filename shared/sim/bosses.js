@@ -31,26 +31,27 @@ const cone = (as, label, o) => mv(as, label, 'cone', o);
 const line = (as, label, o) => mv(as, label, 'line', o);
 const bolt = (as, label, o) => mv(as, label, 'bolt', o);
 const self = (as, label, o) => mv(as, label, 'self', o);
-const P = (at, name, moves, enter) => ({ at, name, moves, ...(enter && { enter }) });
+const P = (at, name, moves, enter, opts) => ({ at, name, moves, ...(enter && { enter }), ...opts });
 
 const RAW = {
   // 01 fire: a flight fight. Bring it down by breaking the charge, or stand in the eye beneath it.
   'furnace-wyrm-vahl': {
     title: 'The Furnace Witness', intro: 'The caldera exhales. Vahl uncoils from the vents.',
     signature: 'caldera-burst',
-    counter: 'When Vahl hangs in the air and the caldera glows, deal a twentieth of its health before the burst to knock it out of the sky for six seconds, or stand directly beneath it: the eye of the burst is safe.',
+    counter: 'When Vahl hangs in the air and the caldera glows, deal about a thirty-fifth of its health before the burst to knock it out of the sky for six seconds, or stand directly beneath it: the eye of the burst is safe.',
     moves: {
       'cinder-sweep': cone('sweep', 'Cinder Sweep', { r: 7, angle: 75 * DEG, wind: 1.0, cd: 9, dmg: 1.4, range: [0, 7], h: 'low' }),
       'furnace-breath': cone('breath', 'Furnace Breath', { r: 15, angle: 24 * DEG, wind: 1.4, cd: 11, dmg: 1.7, range: [0, 15], linger: { sec: 6, dmg: 0.2 } }),
       'take-wing': self('roar', 'Takes Wing', { op: 'takeoff', wind: 1.2, cd: 55, alt: 9, aloft: 40, then: 'strafing-run' }),
       'strafing-run': line('breath', 'Strafing Run', { len: 30, width: 5, wind: 1.5, cd: 0, dmg: 1.5, repeat: 3, every: 2.2, retarget: true, linger: { sec: 5, dmg: 0.2 }, then: 'caldera-burst' }),
-      'caldera-burst': ring('nova', 'Caldera Burst', { inner: 5, r: 26, wind: 5, cd: 0, dmg: 2.1, h: 'tall', break: { frac: 0.05, stagger: 6 }, then: 'land' }),
+      'caldera-burst': ring('nova', 'Caldera Burst', { inner: 5, r: 26, wind: 5, cd: 0, dmg: 2.1, h: 'tall', break: { frac: 0.028, stagger: 6 }, then: 'land' }),
       land: self('slam', 'Lands', { op: 'land', wind: 0.8, tired: 3 }),
+      'vent-eruption': circle('bolt', 'Vent Eruption', { r: 3.6, wind: 1.2, cd: 12, dmg: 1.2, range: [0, 28], repeat: 4, every: 0.5, fan: true, scatter: 8, linger: { sec: 4, dmg: 0.2 } }),
     },
     phases: [
       P(1, 'Banked Fire', ['furnace-breath', 'cinder-sweep']),
       P(0.7, 'On the Wing', ['take-wing', 'furnace-breath', 'cinder-sweep'], ['take-wing']),
-      P(0.3, 'Open Vents', ['take-wing', 'furnace-breath', 'cinder-sweep'], ['take-wing']),
+      P(0.3, 'Open Vents', ['take-wing', 'vent-eruption', 'furnace-breath', 'cinder-sweep'], ['take-wing']),
     ],
   },
   // 02 frost: kill the wardstones before the cast completes.
@@ -62,7 +63,7 @@ const RAW = {
       'frost-slam': circle('slam', 'Frost Slam', { r: 5.5, wind: 1.5, cd: 8, dmg: 1.6, range: [0, 14], kb: 4, status: ['chill', 3, 0.4] }),
       'ice-lances': line('bolt', 'Ice Lances', { len: 22, width: 2.6, wind: 1.3, cd: 10, dmg: 1.4, range: [4, 22], repeat: 3, every: 0, fan: true, turn: 28 * DEG, rot: -28 * DEG }),
       'absolute-zero': circle('nova', 'Absolute Zero', { at: 'self', r: 26, wind: 9, cd: 38, dmg: 2.1, h: 'tall', range: [0, 40], status: ['freeze', 1.5, 1], scaleByAdds: true,
-        summon: { def: 'frost-golem', n: 3, per: 0.5, hpFrac: 0.03, ring: 9, inert: true, prop: 'wardstone', name: 'Wardstone', scale: 0.45, obj: 'ward', clear: { stagger: 6 } } }),
+        summon: { def: 'frost-golem', n: 3, per: 0.5, hpFrac: 0.015, ring: 9, inert: true, prop: 'wardstone', name: 'Wardstone', scale: 0.45, obj: 'ward', clear: { stagger: 6 } } }),
       'rime-wall': line('sweep', 'Rime Wall', { len: 24, width: 6, wind: 1.6, cd: 12, dmg: 1.5, range: [0, 24], linger: { sec: 6, dmg: 0.15, status: ['chill', 2, 0.4] } }),
     },
     phases: [
@@ -147,14 +148,14 @@ const RAW = {
   },
   // 07 nature: prune what it grafts before it blooms.
   'elder-graft-behemoth': {
-    title: 'The Unending Orchard', intro: 'Roots lift the paving. The orchard has decided to walk.',
+    title: 'The Unending Orchard', hp: 0.34, intro: 'Roots lift the paving. The orchard has decided to walk.',
     signature: 'graft',
     counter: 'The Graft roots three seed pods that feed the Behemoth while they live and heal it again when they bloom at twenty seconds. Cut all three before they bloom and it sags, pruned, for five seconds. Fire is quick work on them.',
     moves: {
-      'root-burst': circle('burrow', 'Root Burst', { r: 3.4, wind: 1.3, cd: 7, dmg: 1.3, range: [0, 26], repeat: 3, every: 0, fan: true, scatter: 7, status: ['root', 1.2, 1] }),
-      'canopy-slam': circle('slam', 'Canopy Slam', { at: 'self', r: 7, wind: 1.6, cd: 10, dmg: 1.8, range: [0, 6], kb: 5 }),
-      graft: mv('summon', 'Graft', 'summon', { wind: 1.4, cd: 34, op: 'objective',
-        summon: { def: 'root-treant', n: 3, per: 0.5, hpFrac: 0.028, ring: 10, inert: true, prop: 'pod', name: 'Seed Pod', scale: 0.3, obj: 'pod', when: 'hit', life: 20, persist: true, clear: { stagger: 5 }, aura: { heal: 0.004 }, expire: { heal: 0.03 } } }),
+      'root-burst': circle('burrow', 'Root Burst', { r: 3.4, wind: 1.3, cd: 11, dmg: 1.3, range: [0, 26], repeat: 3, every: 0, fan: true, scatter: 7, status: ['root', 1.2, 1] }),
+      'canopy-slam': circle('slam', 'Canopy Slam', { at: 'self', r: 7, wind: 1.6, cd: 15, dmg: 1.8, range: [0, 6], kb: 5 }),
+      graft: mv('summon', 'Graft', 'summon', { wind: 1.4, cd: 48, op: 'objective',
+        summon: { def: 'root-treant', n: 3, per: 0.5, hpFrac: 0.012, ring: 10, inert: true, prop: 'pod', name: 'Seed Pod', scale: 0.3, obj: 'pod', when: 'hit', life: 20, persist: true, clear: { stagger: 5 }, aura: { heal: 0.001 }, expire: { heal: 0.015 } } }),
       'bramble-wall': line('sweep', 'Bramble Wall', { len: 24, width: 5, wind: 1.5, cd: 12, dmg: 1.4, range: [0, 24], linger: { sec: 6, dmg: 0.2 } }),
     },
     phases: [
@@ -167,12 +168,12 @@ const RAW = {
   'mother-of-vials': {
     title: 'The Patient Still', intro: 'Glass ticks in the dark above you. She has been listening.',
     signature: 'egg-sacs',
-    counter: 'She hangs egg sacs that hatch after ten seconds, one brood-spider each. Burst every sac first and she recoils for five seconds. Sidestep her web: it roots, and she pounces on whoever is held.',
+    counter: 'She hangs egg sacs that hatch after twelve seconds, one brood-spider each. Burst every sac first and she recoils for five seconds. Sidestep her web: it roots, and she pounces on whoever is held.',
     moves: {
       'snare-web': bolt('bolt', 'Snare Web', { wind: 0.8, cd: 9, dmg: 0.4, speed: 15, range: [5, 22], status: ['root', 1.6, 1], then: 'pounce' }),
       pounce: circle('dive', 'Pounce', { r: 4, wind: 1.3, cd: 0, dmg: 1.7, leap: true, tired: 1.2, kb: 4 }),
       'egg-sacs': mv('summon', 'Egg Sacs', 'summon', { wind: 1.4, cd: 36, op: 'objective',
-        summon: { def: 'vat-spider', n: 3, per: 0.5, hpFrac: 0.026, ring: 9, inert: true, prop: 'sac', name: 'Egg Sac', scale: 0.7, obj: 'sac', when: 'hit', life: 10, persist: true, clear: { stagger: 5 }, expire: { spawn: { def: 'common', n: 1, hp: 0.6, ring: 1 } } } }),
+        summon: { def: 'vat-spider', n: 3, per: 0.5, hpFrac: 0.012, ring: 9, inert: true, prop: 'sac', name: 'Egg Sac', scale: 0.7, obj: 'sac', when: 'hit', life: 12, persist: true, clear: { stagger: 5 }, expire: { spawn: { def: 'common', n: 1, hp: 0.6, ring: 1 } } } }),
       'caustic-rain': circle('bolt', 'Caustic Rain', { r: 3.2, wind: 1.1, cd: 12, dmg: 1.1, range: [0, 26], repeat: 5, every: 0.6, retarget: true, linger: { sec: 5, dmg: 0.2 } }),
       'fang-sweep': cone('sweep', 'Fang Sweep', { r: 6.5, angle: 70 * DEG, wind: 0.9, cd: 8, dmg: 1.4, range: [0, 6.5] }),
     },
@@ -229,7 +230,7 @@ const RAW = {
     counter: 'In Recess it splits into copies around the court and all of them read the Final Verdict. Only the real one turns to follow you and keeps the marks you have put on it. Strike it for a fiftieth of its health and the verdict fails, opening it for six seconds. Strike a copy and its shadow weakens you.',
     moves: {
       sentence: circle('slam', 'Sentence', { r: 4.6, wind: 1.3, cd: 7, dmg: 1.5, range: [0, 24] }),
-      'shadow-volley': bolt('bolt', 'Shadow Volley', { wind: 0.8, cd: 7, dmg: 0.7, range: [5, 24], count: 3, spread: 14 * DEG }),
+      'shadow-volley': bolt('bolt', 'Shadow Volley', { wind: 0.8, cd: 9, dmg: 0.5, range: [5, 24], count: 3, spread: 14 * DEG }),
       gavel: cone('sweep', 'Gavel', { r: 8, angle: 55 * DEG, wind: 1, cd: 9, dmg: 1.4, range: [0, 8], status: ['weaken', 4, 0.15] }),
       recess: circle('nova', 'Final Verdict', { at: 'home', r: 30, wind: 6.5, cd: 30, dmg: 2, h: 'tall', range: [0, 60], op: 'mirror', images: 3, break: { frac: 0.02, stagger: 6 } }),
       'recess-full': circle('nova', 'Final Verdict', { at: 'home', r: 30, wind: 5.5, cd: 26, dmg: 2, h: 'tall', range: [0, 60], op: 'mirror', images: 5, break: { frac: 0.02, stagger: 6 } }),
@@ -253,12 +254,13 @@ const RAW = {
       'the-tithe-ascends': mv('roar', 'The Tithe Ascends', 'summon', { op: 'takeoff', wind: 1.4, cd: 70, alt: 9, aloft: 45, rain: 'blood-rain',
         summon: { def: 'blood-hound', n: 2, per: 0.34, hpFrac: 0.04, ring: 12, at: 'home', inert: true, prop: 'anchor', name: 'Pact Anchor', scale: 0.8, obj: 'anchor', when: 'hit', persist: true, clear: { stagger: 6 } } }),
       'blood-rain': circle('bolt', 'Blood Rain', { r: 3.6, wind: 1.2, cd: 5, dmg: 1.2, range: [0, 40], repeat: 4, every: 0.8, retarget: true, air: 'only', h: 'tall' }),
+      'final-tithe': ring('nova', 'Final Tithe', { inner: 4.5, r: 16, wind: 2, cd: 14, dmg: 1.6, range: [0, 18] }),
       'creditors-due': cone('breath', "Creditor's Due", { r: 16, angle: 22 * DEG, wind: 1.3, cd: 10, dmg: 1.7, range: [0, 16], air: true }),
     },
     phases: [
       P(1, 'The Ledger Challenged', ['tithe', 'rending-sweep']),
       P(0.65, 'Release Requested', ['the-tithe-ascends', 'blood-rain', 'creditors-due', 'tithe', 'rending-sweep'], ['the-tithe-ascends']),
-      P(0.3, 'The Agreed Limit', ['the-tithe-ascends', 'blood-rain', 'creditors-due', 'tithe', 'rending-sweep'], ['the-tithe-ascends']),
+      P(0.3, 'The Agreed Limit', ['the-tithe-ascends', 'blood-rain', 'final-tithe', 'creditors-due', 'tithe', 'rending-sweep'], ['the-tithe-ascends']),
     ],
   },
   // 13 arcane: the stage folds. Plus, then cross; and it steps behind whoever stands farthest.
@@ -272,30 +274,32 @@ const RAW = {
       'fold-cross': line('sweep', 'Second Fold', { len: 24, width: 3.6, wind: 1.3, cd: 0, dmg: 1.5, repeat: 4, every: 0, fan: true, turn: 90 * DEG, rot: 45 * DEG, keepFacing: true, clean: 5 }),
       'fold-space': self('phase', 'Fold Space', { op: 'blinkBehind', wind: 0.7, cd: 14, range: [0, 40], then: 'folding-sweep' }),
       'folding-sweep': cone('sweep', 'Folding Sweep', { r: 7, angle: 80 * DEG, wind: 1, cd: 0, dmg: 1.5, tired: 0.8 }),
+      'torn-pages': circle('bolt', 'Torn Pages', { r: 3.4, wind: 1.2, cd: 12, dmg: 1.2, range: [0, 28], repeat: 5, every: 0.45, fan: true, scatter: 9 }),
       'stage-press': circle('slam', 'Stage Press', { r: 5, wind: 1.4, cd: 8, dmg: 1.5, range: [0, 12], kb: 4 }),
     },
     phases: [
       P(1, 'Private Performance', ['fold-space', 'stage-press', 'paper-cuts']),
       P(0.66, 'Competing Stories', ['fold-plus', 'fold-space', 'stage-press', 'paper-cuts'], ['fold-plus']),
-      P(0.33, 'The Vote', ['fold-plus', 'fold-space', 'stage-press', 'paper-cuts'], ['fold-plus']),
+      P(0.33, 'The Vote', ['fold-plus', 'torn-pages', 'fold-space', 'stage-press', 'paper-cuts'], ['fold-plus']),
     ],
   },
   // 14 time: it rewinds its own wounds unless you break the winding.
   'escapement-engine': {
     title: 'The Final Schedule', intro: 'A gate drops. Somewhere inside it, a second hand starts over.',
     signature: 'rewind',
-    counter: 'When the Engine winds back, deal a little under a twentieth of its health before the hand completes its turn, or it takes back up to a tenth of its health. Breaking the winding leaves it overwound for five seconds. Tick strikes in front of it, Tock behind: step through.',
+    counter: 'When the Engine winds back, deal a fortieth of its health before the hand completes its turn, or it takes back up to a tenth of its health. Breaking the winding leaves it overwound for five seconds. Tick strikes in front of it, Tock behind: step through.',
     moves: {
       tick: cone('sweep', 'Tick', { r: 14, angle: 90 * DEG, wind: 1.4, cd: 11, dmg: 1.5, range: [0, 14], then: 'tock' }),
       tock: cone('sweep', 'Tock', { r: 14, angle: 90 * DEG, wind: 1.1, cd: 0, dmg: 1.5, rot: 180 * DEG, keepFacing: true }),
       'gear-toss': bolt('bolt', 'Gear Toss', { wind: 0.8, cd: 7, dmg: 0.7, range: [7, 24], repeat: 3, every: 0.4, quiet: true }),
-      rewind: self('roar', 'Rewind', { op: 'rewind', wind: 4.5, cd: 32, range: [0, 60], break: { frac: 0.045, stagger: 5 } }),
+      rewind: self('roar', 'Rewind', { op: 'rewind', wind: 4.5, cd: 32, range: [0, 60], break: { frac: 0.025, stagger: 5 } }),
+      overtime: ring('nova', 'Overtime', { inner: 5, r: 18, wind: 1.9, cd: 15, dmg: 1.6, range: [0, 20] }),
       'closing-gate': line('slam', 'Closing Gate', { len: 26, width: 5, wind: 1.5, cd: 12, dmg: 1.6, range: [0, 26], kb: 6, status: ['slow', 3, 0.3] }),
     },
     phases: [
       P(1, 'Alternating Windows', ['tick', 'gear-toss']),
       P(0.66, 'Two Convoys', ['rewind', 'tick', 'closing-gate', 'gear-toss'], ['rewind']),
-      P(0.33, 'The Last Window', ['rewind', 'tick', 'closing-gate', 'gear-toss'], ['rewind'], { windMul: 0.85 }),
+      P(0.33, 'The Last Window', ['rewind', 'overtime', 'tick', 'closing-gate', 'gear-toss'], ['rewind'], { windMul: 0.9 }),
     ],
   },
   // 15 tech: a shield fed by sentries, a force lane, and a bombardment you read in order.
@@ -306,14 +310,15 @@ const RAW = {
     moves: {
       'force-lane': line('breath', 'Force Lane', { len: 30, width: 5, wind: 1.4, cd: 9, dmg: 1.7, range: [0, 30], kb: 8 }),
       'tool-arm': cone('sweep', 'Tool Arm', { r: 7, angle: 70 * DEG, wind: 1, cd: 8, dmg: 1.4, range: [0, 7], h: 'low' }),
-      'deploy-sentries': mv('summon', 'Deploy Sentries', 'summon', { wind: 1.4, cd: 40, op: 'objective',
+      'deploy-sentries': mv('summon', 'Deploy Sentries', 'summon', { wind: 1.4, cd: 48, op: 'objective',
         summon: { def: 'impulse-drone', n: 2, per: 0.5, hpFrac: 0.035, ring: 11, prop: 'sentry', name: 'Sentry Node', scale: 0.8, obj: 'sentry', when: 'hit', speed0: true, fields: { dmgMul: 0.5 }, persist: true, clear: { stagger: 6 }, aura: { guard: 0.35 } } }),
+      lockdown: ring('slam', 'Lockdown Pulse', { inner: 0, r: 8, grow: 8, repeat: 3, every: 0.7, wind: 1.8, cd: 16, dmg: 0.9, range: [0, 24], h: 'low' }),
       bombardment: circle('bolt', 'Bombardment', { r: 4.2, wind: 1.7, cd: 13, dmg: 1.3, range: [0, 30], repeat: 5, every: 0.6, fan: true, scatter: 9, h: 'tall' }),
     },
     phases: [
       P(1, 'Defence Priority', ['force-lane', 'tool-arm']),
       P(0.7, 'Isolated Modules', ['deploy-sentries', 'bombardment', 'force-lane', 'tool-arm'], ['deploy-sentries']),
-      P(0.35, 'Total Automation', ['deploy-sentries', 'bombardment', 'force-lane', 'tool-arm'], ['deploy-sentries', 'bombardment']),
+      P(0.35, 'Total Automation', ['deploy-sentries', 'lockdown', 'bombardment', 'force-lane', 'tool-arm'], ['deploy-sentries', 'bombardment']),
     ],
   },
 };
@@ -323,11 +328,9 @@ function build(id, raw, def) {
   const moves = {};
   for (const [k, m] of Object.entries(raw.moves)) moves[k] = { id: k, ...m };
   const basic = raw.basic ? { ...raw.basic } : { ...arch.basic, dmg: 0.5, cd: 2.4, wind: Math.max(0.7, arch.basic.wind) };
-  const phases = raw.phases.map((p) => ({ ...p, ...(p[4] ?? {}) }));
+  const phases = raw.phases;
   return { id, element: OATH_BY_ID[def.oath].element, hp: SOLO_HP, dmg: BOSS_DMG, enrage: ENRAGE_S, gap: 1.6, ...raw, basic, moves, phases, flight: 'script' };
 }
-// P() takes an optional fifth argument of phase options; fold it in here so the table above stays one line per phase.
-for (const raw of Object.values(RAW)) raw.phases = raw.phases.map((p) => p);
 
 /** One script per Oath boss, keyed by creature id. creature-client reads `title`, and each move's `label`, `shape` and `as`. */
 export const BOSS_SCRIPTS = Object.fromEntries(Object.entries(RAW).map(([id, raw]) => [id, build(id, raw, CREATURES.find((c) => c.id === id))]));

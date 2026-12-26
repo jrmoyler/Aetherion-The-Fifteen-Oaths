@@ -42,7 +42,7 @@ export function teleEscape(t, x, z) {
     case 'cone': {
       const side = t.dx * dz - t.dz * dx >= 0 ? 1 : -1; // which side of the axis the point is on
       const off = Math.acos(Math.max(-1, Math.min(1, out.x * t.dx + out.z * t.dz)));
-      const around = d * Math.max(0, t.angle - off);
+      const around = d * Math.tan(Math.min(1.45, Math.max(0, t.angle - off))); // along the tangent, so a little further than the arc
       if (t.r - d < around) return { ...out, d: t.r - d };
       return { x: -out.z * side, z: out.x * side, d: around };
     }
@@ -214,7 +214,7 @@ function hitInst(S, m, it) {
   if (mv.follow && !t.locked && tgt?.alive) { t.x = tgt.x; t.z = tgt.z; }
   if (mv.scaleByAdds && cast.adds) cast.scale = Math.max(0.34, cast.adds.filter((a) => a.alive).length / cast.adds.length);
   it.amount = moveDamage(m, mv) * (cast.scale ?? 1);
-  if (tgt?.alive && t.shape !== 'self' && t.shape !== 'summon' && Math.hypot(tgt.x - t.x, tgt.z - t.z) <= reachOf(t) + 2) cast.near = true;
+  if (tgt?.alive && t.shape !== 'self' && t.shape !== 'summon' && Math.hypot(tgt.x - t.x, tgt.z - t.z) <= reachOf(t) + 6) cast.near = true;
   OPS[mv.op]?.pre?.(S, m, it, tgt);
   m.anim = 'attack';
   if (cast.glide) { m.x = cast.glide.x1; m.z = cast.glide.z1; m.alt = 0; m.y = S.groundY(m.x, m.z); m.air = false; S.grid.move(m); cast.glide = null; }
