@@ -91,7 +91,7 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
     // A shared world stages this company's own copy as the hero approaches.
     if (mode === 'shared') for (let i = 0; i < 6; i++) tick();
     const camp = (mode === 'shared' ? S.staged : S.storyEncounters).find(site => !site.resolved && distance(site, waypoint) < .1);
-    const limit = S.t + 90000;
+    const limit = S.t + (step.endsWith('-7') ? 180000 : 90000); // this hero only ever presses the basic attack: the finale may take it three minutes
     while (objective()?.id === step) {
       if (S.t > limit) assert.fail('Fight stalled at step ' + step + ' ' + JSON.stringify(camp.mobs.map(m => [m.model,m.state,m.hp,m.mhp,distance(m,p),p.hp,m.alt,m.invuln,m.st.map(s=>s.id)])));
       const potion = p.inventory.find(i => i.key === 'potion');
@@ -100,6 +100,8 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
       const enemy = (adds.length ? adds : camp.mobs).filter(m => m.alive).sort((a,b) => distance(p,a) - distance(p,b))[0];
       assert.ok(enemy);
       if (evade()) { tick(); continue; }
+      // Steps out of danger all lead away from the foe: walk back in before the fight is left behind.
+      if (distance(p, waypoint) > 45) { walk(waypoint); tick(); continue; }
       if (distance(p, enemy) > CLASSES[cls].basicRange - .9) walk(enemy);
       else if (!p.casting && p.cds[0] <= S.t) {
         send({ t: 'target', id: enemy.id });

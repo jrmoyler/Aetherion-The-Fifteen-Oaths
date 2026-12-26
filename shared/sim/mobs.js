@@ -461,8 +461,9 @@ export function thinkMob(S, m, dt) {
     case 'chase': {
       const t = topThreat(S, m);
       const hd = Math.hypot(m.x - m.home.x, m.z - m.home.z);
-      // A lair boss holds its arena instead of being walked off it: it resets only when its target leaves, never for where its own moves carried it.
-      const arena = m.script && m.lair;
+      // A lair boss, or its echo in a story, holds its arena instead of being walked off it: it resets only when its
+      // target leaves, never for where its own moves (or a hero stepping out of them) carried it.
+      const arena = m.script && (m.lair || m.echo);
       const gone = arena ? Math.hypot(t?.x - m.home.x, t?.z - m.home.z) > ARENA + 35 : hd > m.leash || Math.hypot(t?.x - m.x, t?.z - m.z) > m.leash + 30;
       if (!t || gone || (t.k === 'p' && inSanctuary(S, t))) { resetMob(S, m); break; }
       m.tgt = t.id;
