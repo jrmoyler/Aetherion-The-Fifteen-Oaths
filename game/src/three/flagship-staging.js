@@ -31,6 +31,10 @@ export const FLAGSHIP = {
     // Slim bars with a lit seam, more of them: a cage, where there were nine painted posts.
     feintcage: { cageCount: 14, cageWidth: .17, cageHeight: 3.7, cageSeamGlow: .7, cageEdgeGlow: .55, colorCageBody: '#2b0d1f', colorCageSeam: '#d8418f', colorCageHot: '#ff9ccf', cageLit: .8, feintOpacity: .26 }
   },
+  'linear-extended': {
+    // A wireframe one pixel wide was a rumour of a serpent against bright stone. It has a skin now, and a thicker line.
+    cyber: { wireWidth: 1.6, wireSolid: .85, wireIntensity: 1.7, facetFill: .3, facetRim: 1.6, facetPower: 2.2, scanDepth: .3, wireHaloGain: .45, colorWire: '#22b8ff', colorFacet: '#0f63c9' }
+  },
   'linear-ext': {
     // Plate 012: a polished black ball cracked with gold, throwing long arcs down to the platform.
     electrical: { rimIntensity: .75, rimWidth: .5, rimPower: 4, fresnelGlow: .7, fresnelGlowPower: 6, hoverHeight: 3.5, colorPulse: '#5a2608', shellDiffuse: .12, reflectivity: .2, plasmaIntensity: .12,
@@ -68,6 +72,10 @@ export const PACE = {
     amethyst: { drawTime: .15, socketOpen: .15, riseTime: .25, hoverTime: .12, aimTime: .12, riseStagger: .02, socketStagger: .015 },
     reliquary: { drawTime: .25, haloAt: .2, haloRise: .35, bindAt: .3, whipTime: .2, wrapTime: .2, hoistTime: .4, igniteAt: .8, igniteTime: .8, witherTime: 1.3 },
     tome: { conjureTime: .3, growTime: .2, openTime: .3, judgeTime: 1.9, closeTime: .9 }
+  },
+  sandbox: {
+    permafrost: { growTime: .35, holdTime: .06, spikeTime: .3 },
+    geode: { growTime: .3, crackDelay: .35, crackTime: .45, burstDelay: 1, crystalDelay: .25, crystalGrow: .5, crystalStagger: .25 }
   },
   'linear-extended': { rend: { sigilTime: .25, tendrilDelay: .08, tendrilTime: .4, chargeTime: .55, starTime: .3 } },
   'linear-ext': { aether: { assembleTime: .45, riseTime: .4, openTime: .3 }, portal: { buildTime: .55, openTime: .4 } },

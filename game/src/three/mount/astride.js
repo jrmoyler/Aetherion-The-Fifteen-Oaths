@@ -18,6 +18,17 @@ const SEAT = [
 ];
 
 /**
+ * A long skirt in the saddle. The take it comes from is sat on the ground, with the cloth spread flat around it. Here it
+ * lies over the thighs in front, falls outside the legs at the sides and goes over the rump behind. `out` is the way a
+ * strip hangs from the hips, `i` the link of its three.
+ */
+function drape(out, i) {
+  const { x, z } = out;
+  const way = z > .45 ? [[x * .8, -.3, z], [x * .5, -.75, z * .5], [x * .1, -1, .05]] : z < -.45 ? [[x * .6, -.3, z], [x * .6, -.6, z * .8], [x * .2, -1, z * .35]] : [[x, -.4, z + .4], [x * .3, -1, .12], [0, -1, 0]];
+  return new Vector3(...way[i]).normalize();
+}
+
+/**
  * Pose `body` for travel: 'ride' in the saddle, 'glide' under the wing. Returns `{ hold(on, drive), release() }`;
  * `drive` is 0 at rest, 1 at full pace. Hands close on the reins or the bar.
  */
@@ -41,12 +52,24 @@ export function travelPose(body, mode) {
     world.set(tag(name), q);
     tracks.push({ bone, q: parent.clone().invert().multiply(q), name });
   }
+  if (mode === 'ride') for (const first of skeleton.bones) {
+    const chain = /^(robe|panel)_(\d+)\.?01$/.exec(first.name); if (!chain) continue;
+    const links = [first, ...['02', '03'].map((n) => skeleton.bones.find((b) => b.name === loader(`${chain[1]}_${chain[2]}.${n}`) || b.name === `${chain[1]}_${chain[2]}.${n}`))].filter(Boolean), rests = links.map(rest);
+    if (links.length < 2 || rests.some((r) => !r)) continue;
+    let parent = base.q, turn = null; const out = rests[0].at.clone().sub(base.at).setY(0).normalize();
+    links.forEach((bone, i) => {
+      const next = rests[i + 1]; if (next) turn = new Quaternion().setFromUnitVectors(next.at.clone().sub(rests[i].at).normalize(), drape(out, i));
+      else turn = turn.clone().premultiply(new Quaternion().setFromUnitVectors(drape(out, i - 1), drape(out, i)));
+      const q = turn.clone().multiply(rests[i].q);
+      tracks.push({ bone, q: parent.clone().invert().multiply(q), name: 'cloth' }); parent = q;
+    });
+  }
   let weight = 0, on = true, drive = 0, clock = 0;
   const nod = new Quaternion(), X = new Vector3(1, 0, 0), want = new Quaternion();
   const sway = mode === 'glide' ? .4 : 1;
   const hands = ['L', 'R'].map((side) => gripHand(body, side, { family: 'travel' }, mode === 'glide' ? 'bar' : 'reins'));
   poseAfter(body, mode, (dt) => {
-    weight += ((on ? 1 : 0) - weight) * (1 - Math.exp(-12 * Math.max(0, dt))); if (mode === 'ride' && body.seated) body.seated.value = weight; if (weight < .002) return;
+    weight += ((on ? 1 : 0) - weight) * (1 - Math.exp(-12 * Math.max(0, dt))); if (weight < .002) return;
     clock += dt * (2 + drive * 9);
     for (const t of tracks) {
       // The back gives with the stride and the hands go with the mouth; the legs stay round the horse.
@@ -54,5 +77,5 @@ export function travelPose(body, mode) {
       lay(t, give ? want.copy(t.q).multiply(nod.setFromAxisAngle(X, give)) : t.q, weight);
     }
   });
-  return { hold(state, pace = 0) { on = state; drive = Math.min(1, Math.max(0, pace)); }, release() { if (body.seated) body.seated.value = 0; for (const open of hands) open(); poseAfter(body, mode, null); } };
+  return { hold(state, pace = 0) { on = state; drive = Math.min(1, Math.max(0, pace)); }, release() { for (const open of hands) open(); poseAfter(body, mode, null); } };
 }

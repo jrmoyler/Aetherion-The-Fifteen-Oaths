@@ -114,15 +114,14 @@ export function freeRobe(body) {
   const source = mesh.geometry;
   if (!freed.has(source)) { let fine = source; for (const most of [.05, .04]) fine = refine(fine, rig.J['thigh.L'].y + .02, most); const names = mesh.skeleton.bones.map((b) => b.name.replace('.', '')); const hem = hangHem(fine, rig, names); freed.set(source, hem && { ...hem, boots: shafts(rig) }); }
   const made = freed.get(source); if (!made) return null;
-  const seat = body.seated = { value: 0 }; // the saddle's word to the cloth, see mount/astride.js
   mesh.geometry = made.geometry; mesh.material.side = DoubleSide;
   const before = mesh.material.onBeforeCompile, key = mesh.material.customProgramCacheKey.bind(mesh.material);
   mesh.material.onBeforeCompile = (shader, renderer) => {
-    before.call(mesh.material, shader, renderer); Object.assign(shader.uniforms, motionUniforms(made.motion, seat));
+    before.call(mesh.material, shader, renderer); Object.assign(shader.uniforms, motionUniforms(made.motion));
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${MOTION_PARS}`).replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`);
   };
   mesh.material.customProgramCacheKey = () => `${key()}|free-robe`; mesh.material.needsUpdate = true;
-  mesh.customDepthMaterial = costumeDepthMaterial(made.motion, seat);
+  mesh.customDepthMaterial = costumeDepthMaterial(made.motion);
   const boots = new SkinnedMesh(made.boots, withRim(new MeshStandardMaterial({ name: 'boot-shafts', color: '#1b1c20', roughness: .72 })));
   boots.name = 'boot-shafts'; boots.castShadow = boots.receiveShadow = true; boots.frustumCulled = false;
   boots.position.copy(mesh.position); boots.quaternion.copy(mesh.quaternion); boots.scale.copy(mesh.scale);

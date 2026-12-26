@@ -368,10 +368,10 @@ export function costumeMaterial(motion = null, quality = 'high', pulse = null) {
 }
 
 /** Depth material for the shadow pass that moves cloth the same way, so shadows follow the settled garment. */
-export function costumeDepthMaterial(motion = null, seat) {
+export function costumeDepthMaterial(motion = null) {
   const material = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, motionUniforms(motion, seat));
+    Object.assign(shader.uniforms, motionUniforms(motion));
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${MOTION_PARS}`).replace('#include <skinning_vertex>', `#include <skinning_vertex>\n${MOTION_VERTEX}`);
   };
   material.customProgramCacheKey = () => 'sheet-costume-depth-4';
