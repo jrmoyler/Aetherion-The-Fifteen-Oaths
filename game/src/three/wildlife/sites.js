@@ -4,6 +4,7 @@
 // the same tier always starts the same way. No Three.js here.
 import { animalSpecies } from 'animajs';
 import { wildlifeProfiles } from 'animajs/wildlife';
+import { animalActivity } from 'animajs/ecology';
 import { COMMUNITIES, castFor } from './habitats.js';
 import { rng, walkableAt } from './placement.js';
 
@@ -122,9 +123,23 @@ export function buildSite(site, tier, env, { hour = 13, weather = 'sun', trees =
   return { options, cast, species, packs, animals: animals.length };
 }
 
+/**
+ * The hour a site's animals are told. animaJS keeps deer, hares and their like under cover through the middle of
+ * the day and of the night, as in life; a world walked through at noon would look empty. So a community whose cast
+ * is mostly lying up is told the nearest twilight instead, and grazes: by day the morning's, by night the evening's.
+ */
+export function siteHour(site, hour, weather) {
+  const lib = COMMUNITIES[site.community].lib, wet = site.ground !== 'land' && site.ground !== 'edge' && site.ground !== 'city';
+  const keys = castFor(site.community).map((member) => member.key);
+  const about = (h) => keys.reduce((n, key) => n + (animalActivity(key, { biome: lib, month: MONTH, hour: h, sunrise: SUNRISE, sunset: SUNSET, weather, nearWater: wet, flowers: true }).active ? 1 : 0), 0);
+  const day = hour > SUNRISE && hour < SUNSET, twilight = day ? (hour < 12 ? SUNRISE + .7 : SUNSET - .7) : (hour >= SUNSET ? SUNSET + .6 : SUNRISE - .6);
+  return about(twilight) > about(hour) ? twilight : hour;
+}
+
 /** The animaJS site record for a placed site at an hour and in a weather. */
 export function siteConditions(site, hour, weather) {
   const wet = site.ground === 'shore' || site.ground === 'water' || site.ground === 'deep';
+  hour = siteHour(site, hour, weather);
   return { biome: COMMUNITIES[site.community].lib, month: MONTH, hour, sunrise: SUNRISE, sunset: SUNSET, weather, nearWater: wet, flowers: true, artificialLight: false };
 }
 
