@@ -156,7 +156,8 @@ for (const encounter of ['ambush', 'breach']) {
     assert.ok(combat.cast(1));
     advance(1.3);
     assert.ok(hits.includes(combat.hotbar[1].id), JSON.stringify(hits));
-    assert.deepEqual(animations, ['cast_release', 'cast_channel', 'cast_aoe']);
+    // The basic attack plays its weapon class's clip (shared/weapon-classes.js): a sorcerer's implement throws.
+    assert.deepEqual(animations, ['cast_projectile', 'cast_channel', 'cast_aoe']);
     combat.dispose();
   });
 }

@@ -46,7 +46,7 @@ export function createJuice(ctx, { isSelf, actorOf, elementOfActor }) {
   }
 
   /** Called by combat for every confirmed `hit` event. Returns {combo} for number styling. */
-  function onHit(e, dst) {
+  function onHit(e, dst, feel = null) { // feel: the weapon class's { hitStop, shake, sfx } when this is your basic attack
     const amount = Math.round(e.amount ?? 0);
     const selfSrc = mine(e.src), selfDst = isSelf(e.dst);
     if (!(amount > 0) || (!selfSrc && !selfDst)) return { combo: 0 };
@@ -58,12 +58,12 @@ export function createJuice(ctx, { isSelf, actorOf, elementOfActor }) {
     const src = actorOf(e.src);
     let dir = null;
     if (src && dst) { const dx = dst.position.x - src.position.x, dz = dst.position.z - src.position.z, d = Math.hypot(dx, dz); if (d > 0.01) dir = { x: dx / d, z: dz / d }; }
-    camera(cameraFor({ dmg: amount, mhp, crit, taken: selfDst, dot }), dir);
-    const stop = hitStopMs({ dmg: amount, mhp, crit, dot });
+    camera(cameraFor({ dmg: amount, mhp, crit, taken: selfDst, dot, feel }), dir);
+    const stop = hitStopMs({ dmg: amount, mhp, crit, dot, feel });
     if (stop) freeze([e.src, e.dst], stop);
     if (selfDst) overlay?.damage(amount / mhp, crit);
     if (dst && !selfDst && crit && !dot) bursts?.burst(dst.position.x, dst.position.y + (dst.headY ?? 1.6) * 0.6, dst.position.z, elementColor(e.element, '#ffe6c0'), 14, 'hit', dir);
-    bus.emit('juice:hit', { dmg: amount, crit, targetIsPlayer: selfDst, element: e.element ?? null, src: e.src ?? null, dst: e.dst, dot, severity: +severity.toFixed(3), kill: false, combo: count });
+    bus.emit('juice:hit', { dmg: amount, crit, targetIsPlayer: selfDst, element: e.element ?? null, src: e.src ?? null, dst: e.dst, dot, severity: +severity.toFixed(3), kill: false, combo: count, weapon: feel?.sfx ?? null, block: !!e.block });
     return { combo: count };
   }
 

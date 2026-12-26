@@ -23,7 +23,17 @@ body.animator.update(.016);
 for (const m of body.meshes) { const n = m.material?.name ?? ''; if ((q.has('nogear') && n.startsWith('gear')) || (q.has('nohair') && n.startsWith('hair'))) m.visible = false; }
 for (let i = 0; i < 40; i++) body.animator.update(.05);
 root.updateMatrixWorld(true);
-if (q.get('arsenal')) { const { slingWeapon } = await import('./three/arsenal.js'); await slingWeapon(body, `arsenal:${q.get('arsenal')}`, { lod: +(q.get('lod') ?? 1), actorRoot: root }); root.updateMatrixWorld(true); }
+// Weapons: ?arsenal=family/name (forged) or ?forge=element-kind (code-built), with &lod= &rarity=0..4 &element= &stow=1 &t=seconds
+let weapon = null, weaponTime = +(q.get('t') ?? 1.7);
+if (q.get('arsenal') || q.get('forge')) {
+  const { carryArsenal, tickCarried } = await import('./three/arsenal.js');
+  const wid = q.get('forge') ? `arsenal:elemental/${q.get('forge')}` : `arsenal:${q.get('arsenal')}`;
+  weapon = await carryArsenal(body, wid, { lod: +(q.get('lod') ?? 1), actorRoot: root, rarity: +(q.get('rarity') ?? 0), element: q.get('element'), stowed: q.has('stow') });
+  const { tickForge } = await import('./three/forge/clock.js');
+  tickForge(weaponTime, weaponTime); tickCarried(body, weaponTime, weaponTime);
+  root.updateMatrixWorld(true);
+  window.__weapon = weapon;
+}
 if (q.get('armor')) {
   const { wearArmor } = await import('./three/arsenal-armor.js');
   const worn = await wearArmor(body, q.get('armor').split(',').map((piece) => `arsenal:armor/${piece}`));
@@ -52,4 +62,15 @@ else if (view === 'front') { camera.position.set(0, 1.1, 4.7); camera.lookAt(0, 
 else { const d = +(q.get('dist') ?? 4.75); camera.position.set(Math.sin(yaw * .72) * d, 1.3, Math.cos(yaw * .72) * d); camera.lookAt(0, +(q.get('up') ?? .95), 0); }
 renderer.render(scene, camera);
 window.__info = { meshes: body.meshes.map(m => ({ name: m.name, mat: m.material.name, map: !!m.material.map, nmap: !!m.material.normalMap, color: m.material.color?.getHexString(), r: m.material.roughness, mt: m.material.metalness, verts: m.geometry.attributes.position.count })), hp: hp.toArray() };
+window.__body = body; window.__root = root; window.__THREE = THREE; window.__scene = scene; window.__camera = camera; window.__renderer = renderer;
+// Swap the carried weapon in place and redraw (contact sheets): __carry('arsenal:swords/saber', { rarity, element, lod, stowed, t, cam, look, fov })
+window.__carry = async (wid, o = {}) => {
+  for (const held of [...(body.carried ?? [])]) held.dispose();
+  const { carryArsenal } = await import('./three/arsenal.js'), { tickForge } = await import('./three/forge/clock.js');
+  const w = wid ? await carryArsenal(body, wid, { lod: o.lod ?? 1, actorRoot: root, rarity: o.rarity ?? 0, element: o.element ?? null, stowed: !!o.stowed }) : null;
+  tickForge(0, o.t ?? 1.7); root.updateMatrixWorld(true);
+  if (o.cam) { camera.position.set(...o.cam); if (o.fov) { camera.fov = o.fov; camera.updateProjectionMatrix(); } camera.lookAt(...(o.look ?? [0, .95, 0])); }
+  renderer.render(scene, camera); window.__weapon = w;
+  return w && { mode: w.mode, held: w.held, reach: w.reach, tier: w.tier };
+};
 window.__done = true;

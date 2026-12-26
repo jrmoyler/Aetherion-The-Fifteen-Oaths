@@ -19,6 +19,7 @@ import { makeRng, clamp, q2, randomToken, Grid, Ring } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
+import { shopOptions, artisanOptions, armoryChoose, equipSlot, swapWeapons } from './armory.js'; // arsenal-sim
 import {
   TEAM_PLAYER, hostile, resolveAbility, processDelayed, tickStatuses, applyStatus, clearStatuses, isStunned,
   moveMul, heal, hasStatus, dealDamage,
@@ -29,6 +30,7 @@ import { originView } from './origins.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
 import { openingMob, tickEncounters } from './encounters.js';
+import { modeSpeed, claimMode, checkMove, noteMove, motionAnim, motionTag, motionMessage, clearOfLava, dismount, castTo } from './motion.js'; // motion
 import { initEvents, tickEvents, startEvent, activeEvents } from './events.js';
 import {
   initSocial, initPlayerSocial, handleSocial, socialChat, tickSocial, resyncSocial, onDisconnect, removeSocial, updatePvpZone,
@@ -307,8 +309,8 @@ class Sim {
       y.actOneComplete = p.campaignStep === CAMPAIGN_END;
       y.campaignComplete = campaignFinished(p);
     }
-    const loadoutSig = p.hotbar.map((a) => a.id).join('|');
-    if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
+    const loadoutSig = p.hotbar.map((a) => a.id).join('|') + '|' + (p.basic?.sig ?? ''); // arsenal-sim: slot 0 follows the weapon in hand
+    if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.basic ? [p.basic, ...p.hotbar.slice(1)] : p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
     const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}`;
     if (!partial || p.sentMastery !== mSig) { y.mastery = masteryView(p.mastery); y.riftClears = p.riftClears; p.sentMastery = mSig; }
     if (!p.bot) for (const s of SYSTEMS) {
@@ -421,12 +423,14 @@ class Sim {
       case 'dialog': return this.onDialog(p, msg);
       case 'travel': return this.onTravel(p, msg);
       case 'respawn': if (!p.alive && this.t - p.deadAt > 1500) this.respawn(p); return;
-      case 'equip': return this.equip(p, msg.item);
+      case 'equip': return this.equip(p, msg.item, msg.slot);
+      case 'swap': return swapWeapons(this, p); // arsenal-sim
       case 'unequip': return this.unequip(p, msg.slot);
       case 'use': return this.useItem(p, msg.item);
       case 'drop': { const i = p.inventory.findIndex((it) => it.id === msg.item); if (i >= 0) { p.inventory.splice(i, 1); p.youDirty = true; p.saveDirty = true; } return; }
       case 'party': case 'duel': case 'trade': case 'pvp': return handleSocial(this, p, msg);
       case 'mastery': return this.onMastery(p, msg);
+      case 'dodge': case 'mount': return motionMessage(this, p, msg); // motion
       case 'hello': return;
       case 'ping': this.send(p, { t: 'pong', c: isNum(msg.c) ? msg.c : 0, s: this.serverTime() }); return;
       default: {
@@ -449,13 +453,14 @@ class Sim {
   maxSpeed(p) {
     const mm = moveMul(p);
     const lenient = 1 - (1 - Math.min(mm, 1.5)) * 0.6; // slows/roots are client-applied; be lenient for latency
-    return CLASSES[p.cls].moveSpeed * 1.8 * Math.max(0.2, lenient) * 1.2 + 0.5;
+    return modeSpeed(p) * Math.max(0.2, lenient) * 1.2 + 0.5; // motion: the cap follows the mode (ground, glide, ride)
   }
 
   onMove(p, m) {
     if (!p.alive) return;
     if (!isNum(m.x) || !isNum(m.y) || !isNum(m.z)) return;
     if (isNum(m.seq)) { if (m.seq <= p.lastSeq && p.lastSeq - m.seq < 1e6) return; p.lastSeq = m.seq; }
+    claimMode(this, p, m); // motion: a wing opens only in the air; a mount is granted, not claimed
     const ms = this.maxSpeed(p);
     const elapsed = (this.t - p.budgetT) / 1000;
     p.budgetT = this.t;
@@ -474,10 +479,13 @@ class Sim {
     let y = m.y;
     if (surface - h > SWIM_DEPTH && y < surface - 1.8) y = surface - 1.8 * FLOAT_RATIO;
     else if (y < h - 2.5) y = h;
-    if (y > Math.max(h, surface) + 120) { this.correct(p, 'height'); return; }
-    p.x = x; p.y = y; p.z = z;
+    // motion: the old flat 120 m limit let a client hover anywhere below it and misfired off high
+    // cliffs. The ceiling now follows the ground the player launched from (shared/sim/motion.js).
+    const refused = checkMove(this, p, x, y, z, d, elapsed);
+    if (refused) { p.budget += d; if (this.t > p.corrGrace) this.correct(p, refused); return; }
+    p.x = x; p.y = y; p.z = z; noteMove(p);
     if (isNum(m.ry)) p.ry = m.ry;
-    p.anim = ANIMS.includes(m.anim) ? m.anim : 'idle';
+    p.anim = motionAnim(p, ANIMS.includes(m.anim) ? m.anim : 'idle');
     this.grid.move(p); this.pgrid.move(p);
     if (p.casting && p.casting.interruptible && Math.hypot(p.x - p.casting.x0, p.z - p.casting.z0) > 1.5) this.interrupt(p, 'moved');
   }
@@ -492,7 +500,7 @@ class Sim {
   // time, never by move packet count or a client-reported animation.
   tickLava(p, dtMs) {
     this.sampleFloor(p, p.x, p.z);
-    if (p.invuln || p.lava < MOLTEN_THRESHOLD || p.y > p.h + .25 || p.h < waterLevelAt(p.x, p.z)) {
+    if (p.invuln || p.lava < MOLTEN_THRESHOLD || clearOfLava(this, p) /* motion: hovering low is not clear */ || p.h < waterLevelAt(p.x, p.z)) {
       p.lavaMs = 0;
       return;
     }
@@ -573,11 +581,12 @@ class Sim {
   castFor(p, msg) {
     const slot = msg.slot | 0;
     if (slot < 0 || slot > 5) return;
-    const ab = p.hotbar[slot];
+    const ab = (slot === 0 && p.basic) || p.hotbar[slot]; // arsenal-sim: the weapon's own basic attack
     if (!ab) return this.fail(p, slot, 'empty');
     if (!p.alive) return this.fail(p, slot, 'dead');
     if (isStunned(p)) return this.fail(p, slot, 'stunned');
     if (p.casting) return this.fail(p, slot, 'casting');
+    if (p.mount) dismount(this, p, 'cast'); // motion: no fighting from the saddle
     if (p.cds[slot] > this.t + 120) return this.fail(p, slot, 'cooldown');
     if (slot > 0 && p.gcd > this.t + 80) return this.fail(p, slot, 'gcd');
     if (p.mp < (ab.mana ?? 0)) return this.fail(p, slot, 'mana');
@@ -594,6 +603,7 @@ class Sim {
     let aim = null, dir = null;
     if (msg.aim && isNum(msg.aim.x) && isNum(msg.aim.z)) aim = { x: msg.aim.x, y: isNum(msg.aim.y) ? msg.aim.y : p.y, z: msg.aim.z };
     if (msg.dir && isNum(msg.dir.x) && isNum(msg.dir.z)) { const l = Math.hypot(msg.dir.x, msg.dir.z); if (l > 1e-3) dir = { x: msg.dir.x / l, z: msg.dir.z / l }; }
+    p.moveTo = castTo(msg); // motion: the client's wall-checked end point for a blink, dash or leap
     const haste = 1 - (p.stats.haste ?? 0) - (hasStatus(p, 'haste')?.mag ?? 0) * 0.5;
     p.cds[slot] = this.t + (ab.cooldown ?? 1) * 1000 * Math.max(0.5, haste - (p.stats.cdr ?? 0));
     if (slot > 0) p.gcd = this.t + 400;
@@ -609,7 +619,7 @@ class Sim {
       const r = resolveAbility(this, p, ab, slot, aim, dir, target);
       if (!p.bot) each('cast', this, p, ab, slot, r.aim);
       p.anim = 'attack';
-      this.ev({ type: 'cast', src: p.id, ability: ab.id, slot, aim: { x: q2(r.aim.x), y: q2(r.aim.y), z: q2(r.aim.z) }, dir: { x: q2(r.dir.x), z: q2(r.dir.z) }, target: target?.id ?? null, castTime: 0, element: ab.element ?? null, shape: ab.shape, radius: ab.radius ?? null, speed: ab.speed ?? (ab.shape === 'projectile' ? 34 : null) }, p.x, p.z);
+      this.ev({ type: 'cast', src: p.id, ability: ab.id, slot, aim: { x: q2(r.aim.x), y: q2(r.aim.y), z: q2(r.aim.z) }, dir: { x: q2(r.dir.x), z: q2(r.dir.z) }, target: target?.id ?? null, castTime: 0, element: ab.element ?? null, shape: ab.shape, radius: ab.radius ?? null, speed: ab.speed ?? (ab.shape === 'projectile' ? 34 : null), ...(ab.form && { form: ab.form, wc: ab.wclass }) }, p.x, p.z);
     }
     p.youDirty = true;
   }
@@ -728,7 +738,7 @@ class Sim {
     switch (n.role) {
       case 'oathkeeper': options.push({ id: 'lore', label: 'Tell me of the Oath' }); break;
       case 'quartermaster':
-        options.push({ id: 'buy-potion', label: `Buy ${CONSUMABLES.potion.name} (${this.price(p, n, CONSUMABLES.potion.price)}g)` }, { id: 'buy-ether', label: `Buy ${CONSUMABLES.ether.name} (${this.price(p, n, CONSUMABLES.ether.price)}g)` }, { id: 'sell', label: 'Sell unequipped common gear & materials' });
+        options.push({ id: 'buy-potion', label: `Buy ${CONSUMABLES.potion.name} (${this.price(p, n, CONSUMABLES.potion.price)}g)` }, { id: 'buy-ether', label: `Buy ${CONSUMABLES.ether.name} (${this.price(p, n, CONSUMABLES.ether.price)}g)` }, ...shopOptions(this, p, n, result == null));
         if (!result) text += ` You carry ${p.gold} gold.`;
         break;
       case 'trainer': options.push({ id: 'rest', label: 'Rest and recover' }, { id: 'abilities', label: 'Review my abilities' }); break;
@@ -739,12 +749,7 @@ class Sim {
         break;
       }
       case 'chronicler': options.push({ id: 'where', label: 'Where should I hunt?' }, { id: 'events', label: 'What stirs in the world?' }); break;
-      case 'artisan': {
-        const w = p.equipment.weapon;
-        if (w) options.push({ id: 'temper', label: `Temper ${w.name} (${this.price(p, n, this.temperCost(w))}g)` });
-        options.push({ id: 'salvage', label: 'Trade materials for coin' });
-        break;
-      }
+      case 'artisan': options.push(...artisanOptions(this, p, n, result == null)); break;
     }
     const refusal = first('service', this, p, n);
     if (refusal) { if (!result) text = refusal; options.length = 0; }
@@ -773,6 +778,9 @@ class Sim {
       if (r) { p.youDirty = true; p.saveDirty = true; if (typeof r === 'string') this.dialog(p, n, r); return; }
       if (first('service', this, p, n)) return this.dialog(p, n, null);
     }
+    // arsenal-sim: the quartermaster's shelf and the artisan's bench (shared/sim/armory.js)
+    const trade = opt === 'bye' ? undefined : armoryChoose(this, p, n, opt);
+    if (trade !== undefined) { p.youDirty = true; p.saveDirty = true; return this.dialog(p, n, trade); }
     switch (opt) {
       case 'bye': return;
       case 'lore': r = `"${o.name} keeps the ${o.elementLabel.toLowerCase()} covenant. ${o.architecture}. We build with ${o.materials.join(', ')} - and we answer for what we build."`; break;
@@ -781,16 +789,6 @@ class Sim {
         const key = opt.slice(4); const c = CONSUMABLES[key], cost = this.price(p, n, c.price);
         if (p.gold < cost) r = '"Come back with more coin."';
         else if (this.giveItem(p, makeConsumable(this.rng, key, 1))) { p.gold -= cost; r = `"One ${c.name}. Stay alive out there."`; }
-        break;
-      }
-      case 'sell': {
-        if (n.role !== 'quartermaster') return;
-        let total = 0;
-        p.inventory = p.inventory.filter((it) => {
-          if ((it.kind === 'gear' && (it.rarity === 'common' || it.rarity === 'uncommon')) || it.kind === 'material') { total += (it.value ?? 1) * (it.qty ?? 1); return false; }
-          return true;
-        });
-        p.gold += total; r = total ? `"I'll give you ${total} gold for the lot."` : '"Nothing I need today."';
         break;
       }
       case 'rest':
@@ -819,22 +817,6 @@ class Sim {
         break;
       }
       case 'events': { const ev = activeEvents(this); r = ev.length ? `"${ev.map((e) => `A ${e.kind === 'worldboss' ? 'herald walks' : e.kind} in ${OATH_BY_ID[e.region].name}`).join('. ')}."` : '"The ledgers are quiet - for now."'; break; }
-      case 'temper': {
-        if (n.role !== 'artisan') return;
-        const w = p.equipment.weapon; if (!w) return;
-        const cost = this.price(p, n, this.temperCost(w));
-        if (w.lvl >= MAX_LEVEL + 5) r = '"It can take no more tempering."';
-        else if (p.gold < cost) r = `"Tempering costs ${cost} gold."`;
-        else { p.gold -= cost; w.lvl++; for (const k in w.stats) w.stats[k] = Math.round(w.stats[k] * 1.08 + 1); computeStats(p); r = `"Done. ${w.name} is stronger now."`; }
-        break;
-      }
-      case 'salvage': {
-        if (n.role !== 'artisan') return;
-        let total = 0;
-        p.inventory = p.inventory.filter((it) => { if (it.kind === 'material') { total += 4 * it.qty; return false; } return true; });
-        p.gold += total; r = total ? `"${total} gold for your materials."` : '"You have no materials."';
-        break;
-      }
       default: return;
     }
     p.youDirty = true; p.saveDirty = true;
@@ -862,11 +844,11 @@ class Sim {
     this.place(p, s.spawn.x + (this.rng() - 0.5) * 6, s.spawn.z + (this.rng() - 0.5) * 4, 'travel');
   }
 
-  place(p, x, z, reason) {
+  place(p, x, z, reason, extra) {
     p.x = x; p.z = z; p.y = this.groundY(x, z); p.hx = NaN;
     p.budget = this.maxSpeed(p) * 1.2; p.budgetT = this.t; p.corrGrace = this.t + 600;
     this.grid.move(p); this.pgrid.move(p);
-    this.ev({ type: 'teleport', id: p.id, x: q2(p.x), y: q2(p.y), z: q2(p.z), ry: q2(p.ry), reason }, p.x, p.z);
+    this.ev({ type: 'teleport', id: p.id, x: q2(p.x), y: q2(p.y), z: q2(p.z), ry: q2(p.ry), reason, ...extra }, p.x, p.z);
     if (p.k === 'p') updatePvpZone(this, p);
     if (p.pets) for (const pet of p.pets) if (this.ents.has(pet.id)) { pet.x = x + 1.5; pet.z = z; pet.y = p.y; this.grid.move(pet); }
     p.youDirty = true;
@@ -890,15 +872,17 @@ class Sim {
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
   }
 
-  equip(p, itemId) {
+  /** `want` (optional): 'weapon2' stows a weapon for {t:'swap'}; 'offhand' or 'weapon' moves a shield between hands. */
+  equip(p, itemId, want) {
     const i = p.inventory.findIndex((it) => it.id === itemId);
     if (i < 0) return;
     const it = p.inventory[i];
     if (it.kind !== 'gear') return;
     if (it.lvl > p.lvl + 2) return this.sysTo(p, `Requires level ${it.lvl - 2}.`);
+    const slot = equipSlot(it, want);
     p.inventory.splice(i, 1);
-    const prev = p.equipment[it.slot];
-    p.equipment[it.slot] = it;
+    const prev = p.equipment[slot];
+    p.equipment[slot] = it;
     if (prev) p.inventory.push(prev);
     computeStats(p);
     p.youDirty = true; p.saveDirty = true;
@@ -1051,7 +1035,7 @@ class Sim {
     const x = q2(e.x), y = q2(e.y), z = q2(e.z), ry = q2(e.ry), hp = Math.ceil(e.hp), tgt = e.tgt ?? null;
     if (st.ver === 0) {
       st.x = x; st.y = y; st.z = z; st.ry = ry; st.anim = e.anim; st.hp = hp; st.mhp = e.mhp; st.lvl = e.lvl; st.tgt = tgt; st.fx = e.fxVer; st.ver = 1;
-      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; }
+      if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; }
       return st;
     }
     let d = null;
@@ -1069,6 +1053,8 @@ class Sim {
       if (st.pvp !== e.pvpEff) { (d ??= { id: e.id }).pvp = e.pvpEff; st.pvp = e.pvpEff; }
       if (st.party !== e.party) { (d ??= { id: e.id }).party = e.party; st.party = e.party; }
       if (st.duel !== e.duel) { (d ??= { id: e.id }).duel = e.duel; st.duel = e.duel; }
+      const mv = motionTag(e); if (st.mv !== mv) { (d ??= { id: e.id }).mv = mv; d.mt = e.mount ?? null; st.mv = mv; } // motion
+      if (st.gear !== e.gearSig) { (d ??= { id: e.id }).gear = e.gear; st.gear = e.gearSig; } // arsenal-sim: gear others can see
     }
     if (d) { st.ver++; st.diff = d; }
     return st;
@@ -1084,7 +1070,7 @@ class Sim {
     if (e.own) f.own = e.own;
     if (e.pub) Object.assign(f, e.pub);
     if (e.def?.scale || e.worldBoss) f.scale = (e.def?.scale ?? 1) * (e.worldBoss ? 1.6 : 1);
-    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; }
+    if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
     st.full = f; st.fullVer = st.ver;
     return f;
   }
@@ -1092,7 +1078,7 @@ class Sim {
   dynState(e, st) {
     if (st.dynVer === st.ver) return st.dyn;
     st.dyn = { id: e.id, x: st.x, y: st.y, z: st.z, ry: st.ry, anim: st.anim, hp: st.hp, mhp: st.mhp, lvl: st.lvl, tgt: st.tgt, fx: e.st.map((s) => s.id) };
-    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; }
+    if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
     st.dynVer = st.ver;
     return st.dyn;
   }

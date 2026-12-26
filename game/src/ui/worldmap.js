@@ -231,6 +231,27 @@ export function createWorldMap(ui) {
       g.fillText(site.label,left+w/2,top+9); g.restore();
       labels.push([left,top,left+w,top+18]);
     }
+    // world events in progress (ui/connect/events.js): a ringed mark, the name, and the time left
+    for (const m of ui.eventMarkers?.() ?? []) {
+      const [ex, ey] = toScreen(m.x, m.z);
+      if (ex < -20 || ex > vw + 20 || ey < -20 || ey > vh + 20) continue;
+      const at = pin(ex, ey, 12, m.color, icons, labels), beat = (performance.now() / 900) % 1;
+      g.save(); g.translate(at.x, at.y);
+      g.strokeStyle = m.color; g.globalAlpha = 1 - beat; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 10 + beat * 12, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+      g.fillStyle = '#141018'; g.strokeStyle = m.color; g.lineWidth = 2.5; g.beginPath();
+      if (m.kind === 'worldboss') { for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 11, a = -Math.PI / 2 + i * Math.PI / 5; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); }
+      else if (m.kind === 'surge') { g.moveTo(0, -11); g.lineTo(10, 7); g.lineTo(-10, 7); g.closePath(); }
+      else g.arc(0, 0, 9, 0, Math.PI * 2);
+      g.fill(); g.stroke(); g.fillStyle = m.color; g.beginPath(); g.arc(0, m.kind === 'surge' ? 1 : 0, 3, 0, Math.PI * 2); g.fill(); g.restore();
+      const marker = { kind: 'event', m, x: at.x, y: at.y, r: 13 };
+      icons.push(marker); hits.push(marker);
+      g.font = `600 12px ${sans()}`;
+      const words = `${m.title}${m.left != null ? ` · ${Math.floor(Math.max(0, m.left) / 60000)}:${String(Math.floor(Math.max(0, m.left) / 1000) % 60).padStart(2, '0')}` : ''}`, w = g.measureText(words).width + 12;
+      const left = Math.min(vw - w, Math.max(0, at.x - w / 2)), top = at.y + 16;
+      if (labels.some(([a, b, c, d]) => left < c && left + w > a && top < d && top + 18 > b)) continue;
+      g.save(); g.fillStyle = 'rgba(16,14,22,.9)'; g.fillRect(left, top, w, 18); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = m.color; g.fillText(words, left + w / 2, top + 9); g.restore();
+      labels.push([left, top, left + w, top + 18]);
+    }
     const goal = trackedObjective(gs.quests);
     if (goal?.chapter) {
       const { x: gx, y: gy } = pin(...toScreen(goal.waypoint.x, goal.waypoint.z), 11, '#f7c777', icons, labels);
@@ -344,6 +365,7 @@ export function createWorldMap(ui) {
       tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false;
       return;
     }
+    if (hit.kind === 'event') { tip.innerHTML = `${esc(hit.m.title)}<small>${esc(hit.m.sub)}${hit.m.distance != null ? ` · ${Math.round(hit.m.distance)} m from you` : ''}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     if (hit.kind === 'camp') { tip.innerHTML = `${hit.c.mine ? 'Your camp' : 'A friend’s camp'}<small>${hit.c.wake ? 'You wake here' : hit.c.parts?.includes('fire') ? 'The fire is laid' : 'Canvas and a bedroll'}</small>`; tip.style.left = `${hit.x}px`; tip.style.top = `${hit.y - hit.r}px`; tip.hidden = false; return; }
     const o = hit.s.oath;
     tip.innerHTML = hit.kind === 'shrine'
@@ -361,6 +383,7 @@ export function createWorldMap(ui) {
       return;
     }
     if (hit.kind === 'camp') { cam.x = hit.c.x; cam.z = hit.c.z; zoomAt(Math.max(1, 0.6 / cam.s)); return; }
+    if (hit.kind === 'event') { cam.x = hit.m.x; cam.z = hit.m.z; zoomAt(Math.max(1, 0.5 / cam.s)); return; }
     const o = hit.s.oath;
     if (hit.kind === 'shrine' && hit.known) travel(o);
     else if (hit.kind === 'shrine') ui.toast(`The ${o.name} shrine has not been attuned yet.`, 'warn');
@@ -422,8 +445,10 @@ export function createWorldMap(ui) {
     raf = requestAnimationFrame(loop);
   }
 
+  let wanted = null; // a place another module asked the map to open on (an event's call to action)
   return {
     win, prefetch: ensureBase,
+    lookAt(x, z) { wanted = { x, z }; if (!win.hidden) { cam.x = x; cam.z = z; cam.s = Math.max(cam.s, 0.45); dirty = true; } },
     onOpen() {
       ensureBase(); renderList();
       sub.textContent = `${gs.shrines.size} of 15 shrines attuned`;
@@ -436,6 +461,7 @@ export function createWorldMap(ui) {
           cam.s = Math.min(1.25, vw * .68 / Math.max(1, Math.abs(p.x - w.x)), vh * .62 / Math.max(1, Math.abs(p.z - w.z)));
           centred = true;
         } else if (!centred) { cam.x = 80; cam.z = 0; centred = true; } else { cam.x = p.x; cam.z = p.z; }
+        if (wanted) { cam.x = wanted.x; cam.z = wanted.z; cam.s = Math.max(cam.s, 0.45); wanted = null; }
         dirty = true; if (!raf) raf = requestAnimationFrame(loop);
       });
     },

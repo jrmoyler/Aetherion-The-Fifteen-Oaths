@@ -6,6 +6,8 @@ export const DEFAULTS = {
   master: 0.8, music: 0.55, sfx: 0.8, ambience: 0.7,
   cameraFov: 0, cameraShake: 0.65, cameraLead: true,
   sensitivity: 1, invertY: false, showFps: false, reduceMotion: false, minimapRotate: false,
+  // Settings added with the Play and Accessibility sections (ui/connect/settingsExtra.js)
+  palette: 'standard', textSize: 1, toastTime: 1, sprintToggle: false, flash: 1, coach: true, devOverlay: false,
 };
 
 let cur = { ...DEFAULTS };

@@ -203,6 +203,19 @@ export function createMinimap(ui) {
         g.restore();
       }
     }
+    // world events in progress (ui/connect/events.js), pinned to the frame edge when out of view
+    for (const m of ui.eventMarkers?.() ?? []) {
+      const dx = (m.x - p.x) * s, dy = -(m.z - p.z) * s, rotation = rotate ? -head : 0;
+      const x = dx * Math.cos(rotation) - dy * Math.sin(rotation), y = dx * Math.sin(rotation) + dy * Math.cos(rotation);
+      const edge = Math.min(1, (cw / 2 - 10) / Math.max(1, Math.abs(x)), (chh / 2 - 10) / Math.max(1, Math.abs(y)));
+      g.save(); g.translate(cw / 2 + x * edge, chh / 2 + y * edge);
+      g.fillStyle = '#141018'; g.strokeStyle = m.color; g.lineWidth = 2; g.beginPath();
+      if (m.kind === 'worldboss') { for (let i = 0; i < 10; i++) { const r = i % 2 ? 3 : 7, a = -Math.PI / 2 + i * Math.PI / 5; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); }
+      else if (m.kind === 'surge') { g.moveTo(0, -7); g.lineTo(6.5, 5); g.lineTo(-6.5, 5); g.closePath(); }
+      else g.arc(0, 0, 5.5, 0, Math.PI * 2);
+      g.fill(); g.stroke(); g.fillStyle = m.color; g.beginPath(); g.arc(0, 0, 1.8, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
     const goal = trackedObjective(gs.quests);
     if (goal?.chapter) {
       const waypoint = routedWaypoint(p, goal.waypoint);
