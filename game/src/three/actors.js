@@ -503,8 +503,7 @@ function createActors(ctx) {
     // Never run a second orbit after arrival or when resuming a save.
     orbit.intro = null;
     const heading = storyHeading(player?.position, ctx.ui?.state?.quests);
-    if (heading != null) orbit.yaw = heading;
-    orbit.update(0);
+    orbit.settle(heading ?? orbit.yaw);
   });
 
   // --------------------------------------------------------------- picking

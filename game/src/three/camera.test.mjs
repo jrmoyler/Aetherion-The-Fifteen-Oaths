@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { PerspectiveCamera, Vector3, Group } from 'three';
-import { OrbitCamera } from './camera.js';
+import { OrbitCamera, CAM, REST } from './camera.js';
 
 registerHooks({ resolve(id, context, next) {
   return next(id.startsWith('@shared/') ? new URL('../../../shared/' + id.slice(8), import.meta.url).href : id, context);
@@ -26,7 +26,7 @@ test('first movement cancels intro and returns control to player framing', () =>
 test('captured mouse look and zoom cannot change orbit', () => {
   const { ctx, camera } = setup(); camera.intro = null;
   ctx.input.gameplayEnabled = false; ctx.input.state.lookDX = 100; ctx.input.state.zoom = 1;
-  camera.update(1 / 60); assert.equal(camera.yaw, 0); assert.equal(camera.dist, 6.2);
+  camera.update(1 / 60); assert.equal(camera.yaw, 0); assert.equal(camera.dist, CAM.defaultDist);
 });
 
 test('obstruction pulls camera in immediately and recovery is smooth', () => {
@@ -231,7 +231,7 @@ test('a fighting boss makes the camera step back, and its death lets it return',
   ctx.actors = { forEach: (fn) => fn(boss) };
   camera.update(1 / 60); const near = camera.curDist;
   for (let i = 0; i < 240; i++) camera.update(1 / 60);
-  assert.ok(camera.curDist > near * 1.4 && camera.dist === 6.2, 'the chosen zoom itself is not changed');
+  assert.ok(camera.curDist > near * 1.4 && camera.dist === CAM.defaultDist, 'the chosen zoom itself is not changed');
   boss.alive = false; for (let i = 0; i < 400; i++) camera.update(1 / 60);
   assert.ok(camera.curDist < near * 1.1);
 });
@@ -244,4 +244,48 @@ test('your own ultimate is framed whole while it runs; another hero\'s does not 
   ult({ op: 'start', src: 'other' }); run(2); assert.ok(Math.abs(camera.curDist - near) < .05);
   ult({ op: 'start', src: 'me' }); run(2); assert.ok(camera.curDist > near * 1.3);
   ult({ op: 'end', src: 'me' }); run(6); assert.ok(camera.curDist < near * 1.1);
+});
+
+const project = (camera, x, y, z) => { camera.cam.updateMatrixWorld(); return new Vector3(x, y, z).project(camera.cam); };
+const run = (camera, seconds, each) => { for (let i = 0; i < seconds * 60; i++) { each?.(i); camera.update(1 / 60); } };
+
+test('the resting view shows the hero in the lower middle and a quarter of sky, at every window shape', () => {
+  for (const aspect of [16 / 9, 21 / 9, 844 / 390, 4 / 3, 390 / 844]) {
+    const { camera } = setup();
+    camera.cam.aspect = aspect; camera.settle(0);
+    const horizon = project(camera, 0, camera.cam.position.y, 5000).y, head = project(camera, 0, 1.8, 0), feet = project(camera, 0, 0, 0);
+    assert.ok(horizon > .28 && horizon < .68, `${aspect}: horizon at ${horizon}`);
+    assert.ok(head.y < horizon, `${aspect}: the head stays under the skyline`);
+    assert.ok(feet.y > -.47 && feet.y < -.35, `${aspect}: feet at ${feet.y}, above the hotbar`);
+    assert.ok(head.x < 0 && head.x > -.45, `${aspect}: hero left of the reticle, on screen (${head.x})`);
+    camera.dispose();
+  }
+});
+
+test('a view left steep drifts back while travelling, never while standing, looking or with reduced motion', () => {
+  const travel = (seconds, { look = false, move = true, reduced = false } = {}) => {
+    const { camera, actor, ctx } = setup(); camera.intro = null; camera.pitch = .9; camera.reducedMotion = reduced;
+    run(camera, seconds, () => { if (move) actor.root.position.z += .1; ctx.input.state.lookDX = look ? .001 : 0; });
+    camera.dispose(); return camera.pitch;
+  };
+  assert.equal(travel(1), .9, 'a hand that has just left the look is not overruled');
+  assert.ok(travel(9) < REST.high + .03 && travel(9) >= REST.high, 'it stops at the edge of the band, not at one fixed angle');
+  assert.equal(travel(9, { look: true }), .9); assert.equal(travel(9, { move: false }), .9); assert.equal(travel(9, { reduced: true }), .9);
+});
+
+test('blows open the view, sprinting closes it, reduced motion does neither', () => {
+  const { camera, actor, ctx } = setup(); camera.intro = null; ctx.net = { selfId: 'me' };
+  run(camera, 1); const rest = camera.curDist, high = camera.cam.position.y;
+  camera.noteCombat({ type: 'hit', src: 'other', dst: 'third' }); run(camera, 2); assert.ok(Math.abs(camera.curDist - rest) < .01);
+  camera.noteCombat({ type: 'hit', src: 'me', dst: 'mob' }); run(camera, 2);
+  assert.ok(camera.curDist > rest * 1.1 && camera.cam.position.y > high + .4);
+  run(camera, 12); assert.ok(camera.curDist < rest * 1.02, 'the fight is over');
+  actor.sprinting = true; run(camera, 1); assert.ok(camera.curDist < rest * .93 && camera.cam.fov > 54);
+  camera.reducedMotion = true; run(camera, 4); assert.ok(Math.abs(camera.curDist - rest) < .02);
+  camera.dispose();
+});
+
+test('the camera looks along a hillside', () => {
+  const at = (grade) => { const { camera, ctx } = setup(); camera.intro = null; ctx.world.heightAt = (x, z) => z * grade; run(camera, 4); camera.dispose(); return camera.slopeK; };
+  assert.ok(at(.3) < -.08); assert.ok(at(-.3) > .08); assert.equal(at(0), 0);
 });
