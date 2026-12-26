@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ShaderLib, Scene, Matrix4 } from 'three';
+import { DirectionalLight, ShaderLib, Scene, Matrix4 } from 'three';
 import { registerHooks } from 'node:module';
 import { OATHS, regionAt } from '../../../shared/oaths.js';
 import { BIOMES, sampleTerrain, waterLevelAt } from '../../../shared/terrain.js';
@@ -75,7 +75,9 @@ test('cards, crowns and shadow casters share wind while grass reacts to the play
   const wind = field();
   const scene = new Scene(), flora = createRealmFlora({ scene, quality: { name: 'high', shadows: true } }, wind);
   const stand = flora.plant([{ key: 'forestOak', x: -2, y: 0, z: 31, turn: 1, height: 12 }]);
-  flora.update({ x: 0, y: 0, z: 0 }, false, { x: 0, y: 2, z: 0 });
+  // The trees a shadow map draws are dealt for that map, apart from those the eye sees.
+  const sun = new DirectionalLight(); sun.position.set(-30, 60, 20); sun.castShadow = true; sun.shadow.camera.right = 40;
+  flora.update({ x: 0, y: 0, z: 0 }, false, { x: 0, y: 2, z: 0 }, { sun });
   const meshes = []; scene.traverse(o => { if (o.isInstancedMesh) meshes.push(o); });
   const trunk = meshes.find(m => m.material.name === 'forest-wood-forestOak'), leaves = meshes.filter(m => m.material.name === 'forest-leaf-forestOak');
   const grass = flora.cover([herb('terraces')]).children[0];
@@ -89,7 +91,9 @@ test('cards, crowns and shadow casters share wind while grass reacts to the play
   assert.ok(cover.plantBend.value.length() > wood.plantBend.value.length());
   assert.ok(Math.abs(wood.plantBend.value.x * flow.z - wood.plantBend.value.y * flow.x) < 1e-9);
   assert.equal(leaves.length, 2, 'a near and a middle crown');
-  for (const material of [...leaves.flatMap(leaf => [leaf.material, leaf.customDepthMaterial]), trunk.customDepthMaterial]) {
+  const casters = meshes.filter(m => m.castShadow && m.customDepthMaterial);
+  assert.ok(casters.length >= 2, 'a trunk and a crown cast'); assert.ok(meshes.every(m => !m.castShadow || m.count === 0), 'casters are not drawn to the eye');
+  for (const material of [...leaves.map(leaf => leaf.material), ...casters.map(m => m.customDepthMaterial)]) {
     assert.equal(compile(material).uniforms.plantBend, wood.plantBend);
   }
   flora.update(player, true);

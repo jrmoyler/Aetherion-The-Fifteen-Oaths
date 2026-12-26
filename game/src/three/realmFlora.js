@@ -103,7 +103,7 @@ export function createRealmFlora(ctx, wind) {
 
   return {
     /** Wind around `target`; `eye` is where the camera is, which decides how much of each tree is drawn. */
-    update(target, reduced, eye) { motion.update(target, reduced); forest.view(eye ?? target); },
+    update(target, reduced, camera, lights) { motion.update(target, reduced); forest.view(camera?.position ?? target, camera, lights); },
     /** Stand one tile's trees: a list of { key, x, y, z, height, turn, colour }, height in metres. */
     plant: (plants) => forest.plant(plants),
     /** Grow the species these plants need, a step at a time (yield* it before `plant`). */
