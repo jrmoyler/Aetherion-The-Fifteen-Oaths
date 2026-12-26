@@ -26,10 +26,10 @@ const inventory = [
 const character = { name: 'Fixture', oath: 'oath-02', cls: 'ninja' };
 const gs = { you: { equipment, inventory, gold: 1234, stats: {}, hotbar: [basicAttackFor('ninja', equipment)] }, character, level: 12, hp: 300, mhp: 320, mp: 80, mmp: 100, xp: 10, next: 100, shrines: new Set() };
 window.__sent = [];
-const ui = { gs, sfx() {}, closeWindow() {}, ctx: { net: { send: (m) => window.__sent.push(m) }, bus: { emit: (name, payload) => window.__sent.push({ bus: name, payload }) } }, dialogs: { confirm: async () => true } };
+const ui = { gs, sfx() {}, closeWindow() {}, ctx: { net: { send: (m) => window.__sent.push(m) }, bus: { on() {}, off() {}, emit: (name, payload) => window.__sent.push({ bus: name, payload }) } }, dialogs: { confirm: async () => true } };
 const panel = createCharPanel(ui);
 document.getElementById('ui').append(panel.win);
-panel.win.hidden = false; panel.win.style.cssText = 'position:relative;margin:16px auto;display:flex;flex-direction:column;';
+panel.win.hidden = false; panel.win.classList.add('open'); if (q.get('flow')) panel.win.style.cssText = 'position:relative;inset:auto;transform:none;margin:0 auto;';
 panel.onOpen();
 const tab = q.get('tab');
 if (tab) [...panel.win.querySelectorAll('.ae-char__tabs .ae-btn')].find((b) => b.textContent.toLowerCase().includes(tab))?.click();

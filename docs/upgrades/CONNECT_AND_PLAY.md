@@ -248,3 +248,49 @@ Dialog option ids (all at most 32 characters):
 - The deployable helper uses the pet brain: it walks to the target and strikes in melee between shots. A stationary turret would need a change in `shared/sim/mobs.js`, which is not this stream's file.
 - Thrust attacks skip targets more than 2.5 m above the attacker (`MELEE_RISE` in `armory.js`); the other melee forms use whatever the shared melee code does, which creature-sim owns.
 - Balance was checked on one target. Wide classes (`great`, `flexible`) hit up to four at once and narrow ones (`short_blades`, `martial`) only one; that is the intended trade, not measured against packs.
+
+## arsenal-client (what was built)
+
+Every weapon is carried the way its family is carried, shows its rarity and element, and there are 150 weapons built in code at run time (no model file). The character window has the new slots, a 40-slot bag with tools, and a codex.
+
+### What was built
+
+- **Holds** (`game/src/three/arsenal.js`, `game/src/three/forge/holds.js`). The grip comes from each file's own `grip.primary`; the aim comes from the family: blades run up the fist, firearms and crossbows point their barrel where a blade would, bows sit in the left hand, shields on the left forearm, worn pieces on the right forearm, pairs in both hands, the shoulder mount on the upper arm, deployables on the belt and never in a hand. Which hand is `weaponClassOf(id).hand` from `shared/weapon-classes.js`. A second weapon (`weapon2`) and an off hand that a two-handed weapon displaces ride on the back. Unequipping the weapon leaves the hand empty.
+- **Code-built weapons** (`game/src/three/forge/`). `buildProceduralWeapon(entry, { lod, rarity, quality })` returns a group in metres with its origin at the grip, the blade along +Y, and the nodes `grip.primary`, `edge.base`, `edge.tip`, `vfx.muzzle`. Eleven builders (blade, greatblade, daggers, spear, axe, hammer, bow, staff, catalyst, whip, shield) cover the ten kinds in `shared/arsenal-procedural.js` (`focus` builds as the catalyst). Each of the fifteen elements changes the outline, the guard, the ornaments and the moving shell, not only the colour. One body mesh and one additive shell per weapon; geometry is shared and reference-counted by kind, element and level of detail and is released with the last weapon that uses it. All techniques are our own code on three.js (MIT, already a dependency); no third-party code or mesh was added, so there is no new licence notice.
+- **Rarity** (`forge/rarity.js`, `forge/material.js`). Forged models get a finer surface per tier, a lit inlay from rare, a slow pulse at epic and a travelling glint at legendary; epic and legendary add a shell of motes at the near level of detail, never on the low tier. Code-built weapons take the same tiers in their own shader. Materials keep their shader through `clone()` and fade with the body.
+- **Other adventurers' gear** (`actors.js`, hunks marked `// arsenal-client`). `gear { w, r, el, a, o, s }` in a snapshot dresses the other player: weapon, off hand, stowed weapon at the far level of detail, and armour except on the low tier.
+- **Feel**. Your basic attack reads `you.hotbar[0]`: its `clips` pick the animation chain (`combat/index.js`, `three/anim-moves.js`), its `feel` sets hit-stop and shake (`combat/juice-logic.js`) and the impact voice (`audio/weapon-voice.js`: blade, blunt, pierce, arrow, shot, whip, arcane). Trails run from the carried weapon's own `edge.base` to `edge.tip`, and shots leave `vfx.muzzle` (`three/fx-weapon.js`). `hit.block` rings and shows "Blocked"; `swap` and `deploy` have a floater, a burst and bus events.
+- **Character window** (`ui/charpanel.js`, `ui/arsenal-bag.js`, `ui/arsenal-codex.js`, `ui/arsenal.css`). Off hand and Second slots with a Swap button; 40 bag slots with filters, three orders and a count; under the studied piece: damage a second against the drawn weapon, class, reach, element, and buttons for Equip, Stow as second, Use, Unequip and Drop (with a confirmation). A third tab lists all 225 weapons by family and marks those found (kept on the device under `aetherion.arsenal.found`). Code-built weapons draw their own icon once and keep it as a data URL.
+
+### Where to see each thing (dev server, `npm --prefix game run dev`)
+
+- One weapon in the hand: `/inspect.html?id=oath-02-ninja&arsenal=swords/saber&rarity=4&element=fire`; a code-built one: `&forge=frost-greatblade`; on the back: `&stow=1`; far level of detail: `&lod=2`.
+- The character window with a made-up pack: `/qa/arsenal-ui.html` (codex: `?tab=codex`; narrow page: `?flow=1` at 800 px wide).
+- Contact sheets: `node game/qa/arsenal-sheet.mjs OUTDIR forged | kinds | rarity | stow | forge blade`. The ones kept are in `docs/upgrades/evidence/connect-and-play/arsenal/` (all 75 forged weapons in three sheets, every code-built kind, the rarity ladder, weapons on the back). They are SwiftShader stills, not a real GPU.
+
+### Size (against the tree after the arsenal-sim merge, measured with `test:release`)
+
+| | before | after | added |
+|---|---|---|---|
+| title JS | 3,184,437 | 3,187,347 | 2,910 |
+| title JS, gzip | 1,187,316 | 1,188,399 | 1,083 |
+| all JS | 24,504,420 | 24,580,501 | 76,081 |
+
+The title grew by 2.9 KB (window slots, swap and event hunks); it is inside the 3,200,000 budget with about 12.6 KB left. The carry code, holds, weapon classes on the client, builders, shaders, bag tools, codex and weapon voices all load after the title.
+
+### Hooks for the other streams
+
+- `ui.swapWeapons()` (set in `ui/index.js`) sends `{ t: 'swap' }` when there is something to swap. The key or pad button belongs to the connect stream.
+- Bus events: `arsenal:found { keys }` when a weapon first enters the pack (for a loot presentation), `arsenal:swap { id, w, el }`, `arsenal:deploy { src, helper, x, z, element }`. `juice:hit` now also carries `weapon` and `block`.
+- `actor.body.arsenalHandle` is the drawn weapon: `{ edge: { base, tip, muzzle }, reach, element, tier, held, stowed, setStowed }`; `actor.body.arsenalHandles` holds all carried pieces.
+- From the simulation the client needs what it already sends: `you.equipment.{weapon, offhand, weapon2}`, `you.hotbar[0]` with `clips` and `feel`, `gear` on player entities, `block` on hits.
+
+### Not done, or not verified
+
+- Nothing here was seen in a running world: the inspector, the fixture window and the node tests are the evidence. Other players' gear, the swap and deploy feedback, class hit-stop, the weapon voices and trails from the carried edge are tested or read through, not watched or heard.
+- The shoulder mount sits above the shoulder beside the head; the wrist emitter and exo arm point their barrel across the body. Deployables on the belt were not viewed from behind. Code-built shields are held at the hand, more edge-on than the forged ones.
+- The off hand of a two-handed weapon does not reach for the haft (no arm IK).
+- Selling one piece stays in the vendor's dialogue (the simulation sells through dialogue options); there is no sell button in the bag.
+- Codex cards are names only, without icons. The loot presentation itself is left to whoever listens to `arsenal:found`.
+- Gamepad focus was not exercised; the new controls are ordinary buttons in the window's existing order.
+- `combat-route.test.mjs` now expects `cast_projectile` for a sorcerer's basic attack, because the weapon class names the clip.

@@ -60,7 +60,7 @@ export function createCharPanel(ui) {
     body.hidden = isLoadout || isCodex; loadout.el.hidden = !isLoadout; if (codex) codex.el.hidden = !isCodex;
     equipmentTab.setAttribute('aria-pressed', String(!isLoadout && !isCodex)); loadoutTab.setAttribute('aria-pressed', String(isLoadout)); codexTab.setAttribute('aria-pressed', String(isCodex));
     if (isLoadout) loadout.refresh(true);
-    if (isCodex) import('./arsenal-codex.js').then(({ createCodex }) => { if (!codex) { codex = createCodex(); loadout.el.after(codex.el); } codex.el.hidden = codexTab.getAttribute('aria-pressed') !== 'true'; codex.refresh(tools?.found); }).catch((error) => console.warn('[ui] Codex unavailable', error));
+    if (isCodex) Promise.all([import('./arsenal-codex.js'), loadTools()]).then(([{ createCodex }]) => { if (!codex) { codex = createCodex(); loadout.el.after(codex.el); } codex.el.hidden = codexTab.getAttribute('aria-pressed') !== 'true'; codex.refresh(tools?.found); }).catch((error) => console.warn('[ui] Codex unavailable', error));
   }
   equipmentTab.onclick = () => selectTab(false); loadoutTab.onclick = () => selectTab(true); codexTab.onclick = () => selectTab('codex');
   // Bag tools: what is shown and in what order (the pack itself is the simulation's).
@@ -72,12 +72,9 @@ export function createCharPanel(ui) {
   // Ordering, comparison and the codex record come with the first opening, so the title page does not carry them.
   let tools = null, filterBtns = [];
   function loadTools() {
-    if (tools || loadTools.pending) return;
-    loadTools.pending = import('./arsenal-bag.js').then((mod) => {
+    return loadTools.pending ??= import('./arsenal-bag.js').then((mod) => {
       tools = { ...mod, found: mod.loadFound() };
-      filterBtns = mod.FILTERS.map(([id, label]) => { const b = h('button', { type: 'button', class: 'ae-btn', 'aria-pressed': String(id === 'all') }, label); b.onclick = () => { view.filter = id; sig = ''; render(); }; return [id, b]; });
-      toolbar.prepend(...filterBtns.map(([, b]) => b));
-      sortBtn.onclick = () => { const order = mod.SORTS; view.sort = order[(order.findIndex(([id]) => id === view.sort) + 1) % order.length][0]; sig = ''; render(); };
+      filterBtns = mod.bagToolbar({ h, toolbar, sortBtn, view, changed: () => { sig = ''; render(); } });
       sig = ''; render();
     }).catch((error) => console.warn('[ui] Bag tools unavailable', error));
   }
@@ -143,26 +140,7 @@ export function createCharPanel(ui) {
       item.text ? h('p', null, item.text) : null,
       stats.length ? h('ul', null, ...stats.map(([k, v]) => { const d = held ? v - (held.stats?.[k] ?? 0) : 0; return h('li', null, `+${v} ${k}`, d ? h('em', { class: d > 0 ? 'up' : 'down' }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`) : null); })) : null,
       held ? h('p', { class: 'hint' }, `Replaces ${held.name}`) : null));
-    // A weapon: what it does in this hero's hands, against the one drawn now.
-    const c = gs.character || {}, sum = tools?.weaponSummary(item, c.cls, c.oath, equippedSlot === 'weapon' ? null : worn.weapon);
-    const txt = study.querySelector('.txt');
-    if (sum) {
-      txt.append(h('p', { class: 'dps' }, `${sum.dps} damage a second`, sum.delta ? h('em', { class: sum.delta > 0 ? 'up' : 'down' }, `${sum.delta > 0 ? '+' : '−'}${Math.abs(sum.delta)}`) : null));
-      for (const line of sum.lines) txt.append(h('p', null, line));
-    }
-    // What can be done with it. Buttons stay under the piece so touch and gamepad reach them without a hover.
-    const acts = h('div', { class: 'acts' });
-    const act = (label, run) => { const b = h('button', { type: 'button', class: 'ae-btn' }, label); b.onclick = run; acts.append(b); };
-    if (equippedSlot) act('Unequip', () => send({ t: 'unequip', slot: equippedSlot }));
-    else if (item.kind === 'gear') {
-      act('Equip', () => send({ t: 'equip', item: item.id }));
-      if (item.slot === 'weapon') act('Stow as second', () => send({ t: 'equip', item: item.id, slot: 'weapon2' }));
-    } else if (item.kind === 'consumable') act('Use', () => send({ t: 'use', item: item.id }));
-    if (!equippedSlot && item.id != null) act('Drop', async () => {
-      const yes = await ui.dialogs?.confirm?.(`Drop ${item.name}?`, 'It is left on the ground here and may be gone when you return.', 'Drop it', 'Keep it');
-      if (yes) send({ t: 'drop', item: item.id });
-    });
-    if (acts.childElementCount) study.append(acts);
+    tools?.studyExtras({ h, study, item, equippedSlot, worn, character: gs.character || {}, send, confirm: ui.dialogs?.confirm });
     paintForgeIcons(study);
   }
 

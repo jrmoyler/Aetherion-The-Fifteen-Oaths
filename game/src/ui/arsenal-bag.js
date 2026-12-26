@@ -61,3 +61,35 @@ export function codexSections(found) {
   }
   return [...sections].map(([label, entries]) => ({ label, entries }));
 }
+
+// ---- the parts of the character window that arrive with this module (h is ui/dom.js's element builder)
+
+/** Filter buttons and the order button's behaviour. Returns [[filter id, button]] so the window can mark the pressed one. */
+export function bagToolbar({ h, toolbar, sortBtn, view, changed }) {
+  const buttons = FILTERS.map(([id, label]) => { const b = h('button', { type: 'button', class: 'ae-btn', 'aria-pressed': String(id === view.filter) }, label); b.onclick = () => { view.filter = id; changed(); }; return [id, b]; });
+  toolbar.prepend(...buttons.map(([, b]) => b));
+  sortBtn.onclick = () => { view.sort = SORTS[(SORTS.findIndex(([id]) => id === view.sort) + 1) % SORTS.length][0]; changed(); };
+  return buttons;
+}
+
+/** Under the studied piece: what a weapon does in this hero's hands, and what can be done with the piece. */
+export function studyExtras({ h, study, item, equippedSlot, worn, character, send, confirm }) {
+  const sum = weaponSummary(item, character.cls, character.oath, equippedSlot === 'weapon' ? null : worn.weapon), txt = study.querySelector('.txt');
+  if (sum && txt) {
+    txt.append(h('p', { class: 'dps' }, `${sum.dps} damage a second`, sum.delta ? h('em', { class: sum.delta > 0 ? 'up' : 'down' }, `${sum.delta > 0 ? '+' : '−'}${Math.abs(sum.delta)}`) : null));
+    for (const line of sum.lines) txt.append(h('p', null, line));
+  }
+  // Buttons stay under the piece so touch and gamepad reach them without a hover.
+  const acts = h('div', { class: 'acts' });
+  const act = (label, run) => { const b = h('button', { type: 'button', class: 'ae-btn' }, label); b.onclick = run; acts.append(b); };
+  if (equippedSlot) act('Unequip', () => send({ t: 'unequip', slot: equippedSlot }));
+  else if (item.kind === 'gear') {
+    act('Equip', () => send({ t: 'equip', item: item.id }));
+    if (item.slot === 'weapon') act('Stow as second', () => send({ t: 'equip', item: item.id, slot: 'weapon2' }));
+  } else if (item.kind === 'consumable') act('Use', () => send({ t: 'use', item: item.id }));
+  if (!equippedSlot && item.id != null) act('Drop', async () => {
+    const yes = confirm ? await confirm(`Drop ${item.name}?`, 'It is left on the ground here and may be gone when you return.', 'Drop it', 'Keep it') : true;
+    if (yes) send({ t: 'drop', item: item.id });
+  });
+  if (acts.childElementCount) study.append(acts);
+}
