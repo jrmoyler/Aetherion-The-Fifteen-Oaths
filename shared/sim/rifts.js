@@ -21,6 +21,7 @@ import { makeGear } from './items.js';
 import { landOk, SAFE_RADIUS } from './world.js';
 import { masteryBonuses, masteryView } from './mastery.js';
 import { clamp, q2, makeRng } from './util.js';
+import { recordRift, riftLost } from './records.js'; // connect
 
 export const RIFT = {
   radius: 9, // stepping inside starts the rift
@@ -226,7 +227,9 @@ function clearRift(S, r) {
     S.deed(p, { kind: 'riftClear', x: r.x, z: r.z, oath: r.oath });
     p.gold += gold;
     S.giveXp(p, xp);
-    S.evTo(p, { type: 'riftClear', id: r.id, tier: r.tier, xp, shards, gold, first, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, slot: i.slot })) });
+    // connect: the seal's time against the player's best (shared/sim/records.js)
+    const record = recordRift(S, p, r.tier, S.t - (r.deadline - RIFT.timeLimit * 1000));
+    S.evTo(p, { type: 'riftClear', id: r.id, tier: r.tier, xp, shards, gold, first, record, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, slot: i.slot })) });
     S.evTo(p, masteryEvent(p));
     p.youDirty = true; p.saveDirty = true;
     S.persist(p);
@@ -240,6 +243,7 @@ function failRift(S, r, reason) {
     const shards = 1, xp = Math.round(xpForLevel(p.lvl) * wildXp(p.lvl) * 0.03);
     p.mastery.shards += shards;
     S.giveXp(p, xp);
+    riftLost(S, p); // connect: a collapse ends the sealing streak
     S.evTo(p, { type: 'riftFail', id: r.id, reason, xp, shards });
     S.evTo(p, masteryEvent(p));
     p.youDirty = true; p.saveDirty = true;

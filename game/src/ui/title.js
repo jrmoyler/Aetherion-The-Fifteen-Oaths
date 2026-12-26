@@ -29,11 +29,17 @@ export function createTitle(root, { onPlay, onChangeHero, onWorld, peekWorld, on
   const form = h('form', { id: 'ae-join', class: 'ae-title__join', hidden: true, novalidate: true },
     h('label', { for: 'ae-join-code' }, 'World code'), h('div', null, codeIn, enter, cancel));
   const worldStatus = h('p', { id: 'ae-join-status', class: 'ae-title__status', role: 'status', 'aria-live': 'polite' });
+  // Co-op needs a server. It is asked for once per visit; with none, Host and Join give way to a line that says so.
+  const retry = h('button', { class: 'ae-btn ae-btn--sm', type: 'button' }, 'Look again');
+  const alone = h('div', { class: 'ae-title__alone', hidden: true },
+    h('p', null, h('b', null, 'Playing together is not available here.'), ' No game server answers at this address. Your own story plays without one.'),
+    h('p', { class: 'ae-note' }, 'To host for friends, run ', h('code', null, 'npm --prefix server start'), ' on one computer and have everyone open the game from that computer’s address.'), retry);
+  let reachable = null; // null: not asked yet
   const settings = h('button', { class: 'ae-btn', type: 'button' }, 'Settings');
   const install = h('button', { class: 'ae-btn', type: 'button', hidden: true }, 'Install App');
   const save = h('p', { class: 'ae-title__save', hidden: true });
   const menu = h('nav', { class: 'ae-title__menu', 'aria-label': 'Main menu' },
-    play, save, worlds, form, worldStatus, h('div', { class: 'ae-title__utilities' }, change, settings, install));
+    play, save, worlds, form, worldStatus, alone, h('div', { class: 'ae-title__utilities' }, change, settings, install));
   const foot = h('div', { class: 'ae-title__foot' }, h('span', null, `Fifteen realms · one continent${version ? ` · v${version}` : ''}`));
   const iosHint = h('div', { class: 'ae-ios-hint ae-panel', hidden: true },
     'To install, tap the Share button, then ', h('b', null, 'Add to Home Screen'), '.');
@@ -101,6 +107,20 @@ export function createTitle(root, { onPlay, onChangeHero, onWorld, peekWorld, on
     if (pwa.canPrompt) { await pwa.prompt(); refreshInstall(); } else if (pwa.isIOS) { iosHint.hidden = !iosHint.hidden; }
   });
 
+  async function findServer() {
+    worlds.hidden = false; alone.hidden = true;
+    if (reachable === null) {
+      const mine = ++asking;
+      busy(true); tell('Looking for a server to play together on…');
+      const answer = await peekWorld();
+      reachable = answer.ok || answer.code !== 'offline';
+      if (mine === asking) { busy(false); tell(''); }
+    }
+    if (!form.hidden) return;
+    worlds.hidden = !reachable; alone.hidden = reachable;
+  }
+  retry.addEventListener('click', () => { onClickSound?.(); reachable = null; void findServer().then(() => (reachable ? host : retry).focus({ preventScroll: true })); });
+
   return {
     el,
     show({ hero, resume, offerOnline, lastWorld = '' } = {}) {
@@ -112,7 +132,8 @@ export function createTitle(root, { onPlay, onChangeHero, onWorld, peekWorld, on
       play.textContent = primaryLabel;
       play.setAttribute('aria-label', primaryLabel);
       change.hidden = !hero;
-      worlds.hidden = !offerOnline;
+      worlds.hidden = !offerOnline; alone.hidden = true;
+      if (offerOnline) void findServer();
       save.hidden = !hero;
       save.textContent = hero ? `${hero.name} · ${OATH_BY_ID[hero.oath][hero.cls].title}` : '';
       el.hidden = false;

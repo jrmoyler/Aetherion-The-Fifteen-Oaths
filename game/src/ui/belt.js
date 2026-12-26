@@ -17,7 +17,7 @@ export function createBelt(ui) {
   const slots = BELT.map((entry) => {
     const def = CONSUMABLES[entry.key];
     const count = h('span', { class: 'qty ae-num' }, '0');
-    const button = h('button', { type: 'button', class: 'ae-slot ae-belt__slot', title: `${def.name} (${entry.hotkey})`, 'aria-label': `${def.name}, key ${entry.hotkey}`,
+    const button = h('button', { type: 'button', class: 'ae-slot ae-belt__slot', 'data-action': entry.action, 'data-name': def.name, title: `${def.name} (${entry.hotkey})`, 'aria-label': `${def.name}, key ${entry.hotkey}`,
       html: `<span class="glyph">${itemIcon({ name: def.name, kind: 'consumable' })}</span><span class="key">${entry.hotkey}</span><span class="cd"></span>` });
     button.append(count);
     button.addEventListener('click', () => use(entry));
@@ -34,7 +34,7 @@ export function createBelt(ui) {
     // Do not let a stray key press pour a full draught onto a full bar.
     const full = entry.key === 'potion' ? gs.you?.hp >= gs.you?.mhp : gs.you?.mp >= gs.you?.mmp;
     if (full) { ui.toast?.(entry.key === 'potion' ? 'You are at full health.' : 'Your mana is full.', 'info'); return; }
-    if (ctx.net?.send?.({ t: 'use', item: item.id }) === false) return;
+    if (ctx.net?.send?.({ t: 'use', item: item.id }) === false) { ui.toast?.('The realm did not answer. Try again in a moment.', 'warn'); return; }
     readyAt = now() + entry.def.cd * 1000;
     ui.sfx?.('click');
   }

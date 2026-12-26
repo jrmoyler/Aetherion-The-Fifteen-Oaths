@@ -50,6 +50,9 @@ const V = {
   travel: (m) => str(m.shrine, 16) && { t: 'travel', shrine: m.shrine },
   // open-world systems (docs/upgrades/OPEN_WORLD.md): one shape for all; values are re-validated in shared/sim
   covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), saga: (m) => openWorld(m),
+  // connect: records and difficulty (shared/sim/records.js)
+  records: (m) => oneOf(m.op, ['board', 'difficulty']) && (m.op !== 'difficulty' || oneOf(m.value, ['story', 'standard', 'veteran']))
+    && { t: 'records', op: m.op, value: m.op === 'difficulty' ? m.value : undefined },
   respawn: () => ({ t: 'respawn' }),
   ping: (m) => num(m.c, 1e15) && { t: 'ping', c: m.c },
   // arsenal-sim: `slot` names where it goes when that is not the item's own slot ('weapon2' stows a weapon, 'offhand'/'weapon' moves a shield)

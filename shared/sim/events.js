@@ -68,7 +68,8 @@ export function startEvent(S, kind = S.rng.pick(KINDS), region = pickRegion(S)) 
     S.system(`${o.name}: Oathbound are needed to ${ev.text} near ${WARDS[o.index - 1]}!`);
   }
   S.world.active.push(ev);
-  S.ev({ type: 'world', kind, region, state: 'start', until: ev.until, x: ev.x ?? o.center[0], z: ev.z ?? o.center[1], text: ev.text ?? null }, 0, 0, true);
+  // connect: id, the place and (for a Herald) the creature, so maps can mark it and say how far it is
+  S.ev({ type: 'world', kind, region, state: 'start', id: ev.id, until: wall(S, ev.until), ...eventSpot(S, ev), mob: ev.mob ?? null, text: ev.text ?? null }, 0, 0, true);
   return ev;
 }
 
@@ -89,7 +90,7 @@ function endEvent(S, ev, success) {
     if (ev.kind === 'storm' && S.world.storm === ev.region) S.world.storm = null;
     S.system(`The ${ev.kind === 'storm' ? 'storm' : 'meteor shower'} over ${o.name} passes.`);
   }
-  S.ev({ type: 'world', kind: ev.kind, region: ev.region, state: 'end', success: !!success }, 0, 0, true);
+  S.ev({ type: 'world', kind: ev.kind, region: ev.region, state: 'end', id: ev.id, success: !!success }, 0, 0, true);
 }
 
 export function tickEvents(S) {
@@ -122,5 +123,11 @@ export function tickEvents(S) {
   }
 }
 
-export const activeEvents = (S) => S.world.active.map((e) => ({ kind: e.kind, region: e.region, until: e.until, text: e.text ?? null }));
+// connect: where an event is. A Herald is wherever it walks; a surge is its camp; weather is the realm's heart.
+const wall = (S, t) => Math.round((S.wall0 ?? 0) + t);
+export function eventSpot(S, e) {
+  const m = e.mob ? S.ents.get(e.mob) : null, c = OATH_BY_ID[e.region].center;
+  return { x: Math.round(m?.x ?? e.x ?? c[0]), z: Math.round(m?.z ?? e.z ?? c[1]) };
+}
+export const activeEvents = (S) => S.world.active.map((e) => ({ id: e.id, kind: e.kind, region: e.region, until: wall(S, e.until), ...eventSpot(S, e), mob: e.mob ?? null, text: e.text ?? null }));
 export { engage };
