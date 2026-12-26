@@ -41,6 +41,9 @@ export const FX_KEYS = Object.freeze(Object.keys(FX_PALETTE));
 
 /** Shader branch index of each ground decal family (see fx-materials.js). */
 export const DECAL_VARIANT = Object.freeze({ scorch: 0, frost: 1, wet: 2, crack: 3, glyph: 4, moss: 5, acid: 6, blood: 7, void: 8, swirl: 9 });
+/** How each school tears its ribbon (fx-trail.js `torn`); the eight schools beyond the fifteen borrow the nearest. */
+export const RIBBON_STYLE = Object.freeze({ fire: 1, frost: 2, storm: 3, water: 4, earth: 5, wind: 6, nature: 7, poison: 8, light: 9, cosmic: 10, shadow: 11, blood: 12, arcane: 13, time: 14, tech: 15,
+  holy: 9, crystal: 2, illusion: 13, void: 11, gravity: 10, motion: 6, sound: 6, force: 5 });
 /** Point-sprite silhouette per debris family (see fx-materials.js point shader). */
 export const DEBRIS_SHAPE = Object.freeze({ ember: 0, mote: 0, spark: 0, droplet: 1, shard: 2, rock: 3, leaf: 4, bubble: 5 });
 // Ballistics per debris family: gravity (m/s², +down), linear drag (1/s), launch speed scale, buoyancy.

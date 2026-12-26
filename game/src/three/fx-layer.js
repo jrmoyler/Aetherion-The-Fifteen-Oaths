@@ -10,11 +10,12 @@ import { combatFloor } from '../combat/surface.js';
 // medium = lights on medium+ hits; high = everything incl. screen-space pressure rings / heat haze.
 import { Group, Vector3 } from 'three';
 import {
-  DEBRIS_MOTION, DEBRIS_SHAPE, DECAL_VARIANT, fxKey, fxPalette, fxTier, hdr, impactLevel, statusFx, tierCount,
+  DEBRIS_MOTION, DEBRIS_SHAPE, DECAL_VARIANT, RIBBON_STYLE, fxKey, fxPalette, fxTier, hdr, impactLevel, statusFx, tierCount,
 } from './fx-palette.js';
 import { Emission } from './fx-pool.js';
 import { boltBodies } from './matrix-forms.js';
 import { createFxSystems } from './fx-systems.js';
+import { FACE, FORM, formRecipe, throwForms } from './fx-forms.js';
 import { TrailBuffer, buildRibbon, billboardRows } from './fx-trail.js';
 import { facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
 import { groundNormal, lineWindup, zoneWindup } from './combat-trails.js';
@@ -32,14 +33,17 @@ const SMOKY = new Set(['earth', 'fire', 'force', 'gravity', 'shadow', 'poison', 
 function colorsFor(key) {
   const p = fxPalette(key);
   return {
-    key, pal: p,
+    key, pal: p, style: RIBBON_STYLE[key] ?? 0,
     core: hdr(p.core, 1.7), hot: hdr(p.core, 1.25), mid: hdr(p.mid, 1.25), glow: hdr(p.mid, 1.6), rim: hdr(p.rim, 0.9),
     smoke: hdr(p.smoke, 0.55), light: hdr(p.light ?? p.mid, 1), decalMain: hdr(p.mid, 0.8), decalGlow: hdr(p.mid, 1.8),
+    form: { mid: hdr(p.mid, 1.15), core: hdr(p.core, 1.55), stone: hdr(p.debris === 'rock' ? p.smoke : p.mid, p.debris === 'rock' ? 1.5 : .8), dark: hdr(p.rim, 1.2) },
   };
 }
 const COLOR_CACHE = new Map();
 const colors = (key) => { let c = COLOR_CACHE.get(key); if (!c) COLOR_CACHE.set(key, c = colorsFor(key)); return c; };
 const heightOf = (a) => (a?.body?.height ?? a?.height ?? 1.8) * (a?.root?.scale?.y ?? 1);
+
+const DONE = Object.freeze({ done: true, stop() {}, update() {} });
 
 export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   const tier = fxTier(ctx.quality);
@@ -51,6 +55,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   let clock = 0;
   const camera = () => ctx.camera ?? ctx.actors?.camera ?? null;
   const pixelHeight = () => ctx.postprocessing?.field?.y ?? ctx.renderer?.domElement?.height ?? 720;
+  const calm = () => !!ctx.actors?.orbit?.reducedMotion, flashOf = () => ctx.flashScale ?? 1;
+  /** Throw this element's shapes, scaled to the tier. Reduced motion keeps the shapes and thins the count. */
+  const shapes = (c, at, o = {}) => throwForms(sys.forms, c.key, c.form, at, { ...o, amount: (o.amount ?? 1) * (.45 + .55 * tier.particles) * (calm() ? .7 : 1) });
+  const _eye = new Vector3();
+  /** Where a blow on a body shows: on the side of it that faces the player. */
+  function skin(x, y, z, r, to) { const cam = camera(); to.set(x, y, z); if (cam) { _eye.copy(cam.position).sub(to); const l = _eye.length(); if (l > .1) to.addScaledVector(_eye, Math.min(r, l * .4) / l); } return to; }
   const near = (p, d = 80) => { const c = camera(); return !c || c.position.distanceTo(p) < d; };
 
   function add(effect) { effects.add(effect); return effect; }
@@ -106,7 +116,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     item.mesh.position.set(x, y, z);
     billboard(item.mesh);
     item.mesh.scale.setScalar(s0);
-    item.u.uIntensity.value = intensity * (ctx.flashScale ?? 1); // ultimates: honour the flash setting (ctx.flashScale, 0..1)
+    item.u.uIntensity.value = intensity * flashOf();
     let age = 0, alive = true, first = true;
     owner.evicted = () => { alive = false; };
     return add({
@@ -120,22 +130,23 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         if (follow) follow(item.mesh.position);
         billboard(item.mesh);
         item.mesh.scale.setScalar(s0 + (s1 - s0) * (1 - (1 - k) ** 2));
-        item.u.uIntensity.value = intensity * (1 - k) ** 1.6;
+        item.u.uIntensity.value = intensity * flashOf() * (1 - k) ** 1.6;
         return true;
       },
       stop() { if (!alive) return; alive = false; sys.flashes.release(item, owner); },
     });
   }
-  function ring(c, x, y, z, radius, life = 0.34, width = 0.07, normal = UP) {
+  function ring(c, x, y, z, radius, life = 0.34, width = 0.07, normal = UP, delay = 0) {
     const owner = {}, item = sys.rings.claim(owner);
     item.u.uCore.value.set(...c.core); item.u.uRim.value.set(...c.mid); item.u.uWidth.value = width; item.u.uSeed.value = Math.random() * 40;
     item.mesh.position.set(x, y, z); item.mesh.scale.setScalar(radius);
     item.mesh.quaternion.setFromUnitVectors(UP, normal);
-    let age = 0, alive = true; owner.evicted = () => { alive = false; };
+    item.u.uOpacity.value = 0;
+    let age = -delay, alive = true; owner.evicted = () => { alive = false; };
     return add({
       update(dt) {
         if (!alive) return false;
-        age += dt; const k = age / life;
+        age += dt; if (age < 0) return true; const k = age / life;
         if (k >= 1) { this.stop(); return false; }
         item.u.uFront.value = 0.08 + 0.85 * (1 - (1 - k) ** 2.4);
         item.u.uOpacity.value = 0.85 * (1 - k) ** 1.6;
@@ -157,6 +168,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         if (!alive) return false;
         age += dt; const k = age / life;
         if (k >= 1) { this.stop(); return false; }
+        const creep = Math.min(1, age / .32); item.mesh.scale.setScalar(radius * (.35 + .65 * (1 - (1 - creep) ** 3))); // the mark spreads, it is not stamped
         item.u.uFade.value = Math.min(1, age / 0.06) * (k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1);
         item.u.uHot.value = Math.max(0, 1 - age / 1.1) ** 1.5;
         return true;
@@ -165,7 +177,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     });
   }
   function distortion(x, y, z, size, life, mode, strength) {
-    if (!sys.distorts) return null;
+    if (!sys.distorts || calm()) return null;
     const owner = {}, item = sys.distorts.claim(owner);
     item.u.uMode.value = mode; item.mesh.position.set(x, y, z); item.mesh.scale.setScalar(size);
     let age = 0, alive = true; owner.evicted = () => { alive = false; };
@@ -195,13 +207,27 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     if (e?.type !== 'hit') return;
     pending = { at: clock, wall: now(), ability: e.ability, school: ABILITY_BY_ID[e.ability]?.school ?? null, crit: !!e.crit, dot: !!e.dot, src: e.src, dst: e.dst, severity: null };
   });
+  on('player:dodge', () => { const me = ctx.actors?.player; if (me) dodge(me, ctx.character?.element); });
+  on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'dodged' && e.perfect) perfectDodge(actor(e.dst)); });
   on('juice:hit', (j) => { if (pending && j?.dst === pending.dst) pending.severity = j.severity; });
   on('juice:kill', (k) => { try { killFlourish(k); } catch (err) { console.warn('[fx] kill', err); } });
   function now() { return typeof performance !== 'undefined' ? performance.now() : Date.now(); }
   function takePending() { const p = pending; pending = null; return p && now() - p.wall < 60 ? p : null; }
   const actor = (id) => (id == null ? null : ctx.actors?.get?.(id) ?? null);
 
-  const _n = new Vector3(), _dir = new Vector3();
+  const _dir = new Vector3(), _skin = new Vector3(), _aim = new Vector3(), PACK_FULL = 6;
+  let packAt = -1, pack = 0, lastBlow = null, popAt = -1, popX = 0, popZ = 0;
+  /** A critical is a different sentence, not a louder one: an inked star across the body, then lines flung out of it. */
+  function critMark(c, at, S, lead) {
+    const F = sys.forms, tilt = .5 + rand(-.25, .25);
+    F.spawn(FORM.star, FACE.camera, at.x, at.y, at.z, 0, 0, 0, Math.random() < .5 ? tilt : -tilt, 0, 0, .88 * S, 1.2 * S, .24, 0, c.form.mid, c.form.core, 0, 0, 0, .12, .035, .75, Math.random());
+    const n = lead ? tierCount(9, tier) : 0, cam = camera(), turn = Math.random() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const a = turn + (i + rand(-.3, .3)) / n * Math.PI * 2, len = rand(.5, 1.1) * S;
+      _aim.set(Math.cos(a), Math.sin(a), 0); if (cam) _aim.applyQuaternion(cam.quaternion);
+      F.spawn(FORM.ray, FACE.axis, at.x + _aim.x * .7 * S, at.y + _aim.y * .7 * S, at.z + _aim.z * .7 * S, _aim.x * 4, _aim.y * 4, _aim.z * 4, _aim.x, _aim.y, _aim.z, .05 * S, len, .2, .07, c.form.mid, c.form.core, 0, 6, 0, .2, .03, .5, Math.random());
+    }
+  }
   function impact(element, pos, strength = 0.65, opts = {}) {
     if (!pos || !Number.isFinite(pos.x)) return null;
     const hit = takePending();
@@ -212,32 +238,97 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const hy = dst ? dst.position.y + heightOf(dst) * 0.55 : gy + 1;
     let dir = null;
     if (src && dst) { _dir.set(dst.position.x - src.position.x, 0, dst.position.z - src.position.z); if (_dir.lengthSq() > 1e-4) dir = _dir.normalize().clone(); }
-    const S = lv.scale;
-    const kind = c.pal.debris;
-    if (lv.flash) flash(c, gx, hy, gz, { life: 0.07 + 0.05 * S, s0: 0.6 * S, s1: 1.25 * S, rays: c.pal.sigil[0], rayAmt: lv.level === 'heavy' ? 0.9 : 0.25, intensity: lv.level === 'light' ? 0.7 : 1 });
-    if (lv.ring) ring(c, gx, gy + 0.06, gz, (lv.level === 'heavy' ? 1.3 : 0.95) * S, 0.26 + 0.05 * S, 0.04, groundNormal(ctx.world, pos));
+    const S = lv.scale, crit = !!(hit?.crit || opts.crit) && lv.level !== 'tick';
+    const kind = c.pal.debris, r = dst?.body?.radius ?? .4, at = skin(gx, hy, gz, r + .12, _skin), n = groundNormal(ctx.world, pos);
+    // One blow that lands on a whole pack: the first few get every layer, the rest keep their shapes only.
+    if (clock - packAt > .12) { packAt = clock; pack = 0; }
+    const lead = ++pack <= PACK_FULL, body = { x: gx, y: hy, z: gz, gy };
+    // 1. flash, on the struck side of the body. 2. sparks and debris along the blow. 3. the element's own shapes.
+    // 4. what it leaves behind: the feet layer first, then the decal.
+    if (lv.flash && lead) flash(c, at.x, at.y, at.z, { life: 0.06 + 0.04 * S, s0: 0.4 * S, s1: .8 * S, rays: c.pal.sigil[0], rayAmt: crit ? 0.9 : 0.35, intensity: lv.level === 'light' ? 0.4 : .6 });
+    if (lv.ring && lead) ring(c, gx, gy + 0.06, gz, (lv.level === 'heavy' ? 1.3 : 0.95) * S, 0.26 + 0.05 * S, 0.035, n, crit ? .07 : 0);
+    shapes(c, body, { size: lv.level === 'tick' ? .45 : lv.level === 'light' ? .72 : lv.level === 'medium' ? .95 : Math.min(1.45, S), amount: (lv.level === 'tick' ? .3 : lv.level === 'light' ? .6 : lv.level === 'medium' ? 1 : 1.3) * (lead ? 1 : .5), dir, residue: lv.level === 'medium' || lv.level === 'heavy' });
+    if (crit) critMark(c, body, S, lead);
     if (lv.sparks) {
-      if (kind === 'droplet') debris(c, 'droplet', gx, hy, gz, tierCount(lv.sparks, tier), S, dir);
-      else sparks(c, gx, hy, gz, tierCount(lv.sparks, tier), S, dir, 0.9, !!c.pal.jitter);
+      if (kind === 'droplet') debris(c, 'droplet', at.x, at.y, at.z, tierCount(lv.sparks * (lead ? 1 : .4), tier), S, dir);
+      else sparks(c, at.x, at.y, at.z, tierCount(lv.sparks * (lead ? 1 : .4), tier), S, dir, 0.9, !!c.pal.jitter);
     }
-    if (lv.debris) debris(c, kind, gx, lv.level === 'tick' ? hy : gy + 0.25 + (hy - gy) * 0.4, gz, tierCount(lv.debris, tier), S * (lv.level === 'tick' ? 0.6 : 1), dir);
-    if (lv.level !== 'tick' && lv.level !== 'light' && SMOKY.has(c.key)) smoke(c, gx, gy + 0.1, gz, tierCount(3 * S, tier), S);
-    if (lv.decal) decal(c, gx, gy, gz, (lv.level === 'heavy' ? 0.95 : 0.65) * S, lv.level === 'heavy' ? 9 : 6, groundNormal(ctx.world, pos));
-    if (lv.light) sys.light(c.light, gx, hy + 0.4, gz, 5 * S, 4.5 * S, 0.13 + 0.05 * S);
-    if (lv.distort && tier.distortion) distortion(gx, hy, gz, c.pal.haze ? 2.6 * S : 4 * S, c.pal.haze ? 0.75 : 0.36, c.pal.haze ? 1 : 0, c.pal.haze ? 0.55 : 0.9);
+    if (lv.debris && kind !== 'droplet') debris(c, kind, at.x, lv.level === 'tick' ? hy : gy + 0.25 + (hy - gy) * 0.4, at.z, tierCount(lv.debris * (lead ? .7 : .3), tier), S * (lv.level === 'tick' ? 0.6 : 1), dir);
+    if (lead && lv.level !== 'tick' && lv.level !== 'light' && SMOKY.has(c.key)) smoke(c, gx, gy + 0.1, gz, tierCount(3 * S, tier), S);
+    if (lv.decal && lead) decal(c, gx, gy, gz, (lv.level === 'heavy' ? 1.0 : 0.72) * S, lv.level === 'heavy' ? 9 : 6, n);
+    if (lv.light && lead) sys.light(c.light, at.x, hy + 0.4, at.z, 5 * S * (.5 + .5 * flashOf()), 4.5 * S, 0.13 + 0.05 * S);
+    if (lv.distort && lead && tier.distortion) distortion(at.x, hy, at.z, c.pal.haze ? 2.6 * S : 4 * S, c.pal.haze ? 0.75 : 0.36, c.pal.haze ? 1 : 0, c.pal.haze ? 0.55 : 0.9);
+    if (hit) lastBlow = { dst: hit.dst, key: c.key, at: clock };
     return { level: lv.level, key: c.key, get done() { return true; }, stop() {} };
   }
 
-  function killFlourish({ x, y, z, element, boss } = {}) {
-    if (!Number.isFinite(x)) return;
-    const p = new Vector3(x, y ?? 0, z);
-    if (!near(p, 70)) return;
-    const c = colors(fxKey(null, element)), S = boss ? 2 : 1.25;
-    flash(c, x, (y ?? 0) + 1.1, z, { life: 0.16, s0: 1 * S, s1: 2.2 * S, rays: 8, rayAmt: 1, intensity: 1 });
-    ring(c, x, (y ?? 0) + 0.07, z, 2.2 * S, 0.45, 0.035, groundNormal(ctx.world, p));
-    debris(c, c.pal.debris === 'rock' ? 'mote' : c.pal.debris, x, (y ?? 0) + 0.8, z, tierCount(16 * S, tier), S);
-    sys.light(c.light, x, (y ?? 0) + 1.4, z, 7 * S, 6 * S, 0.22);
-    if (tier.distortion) distortion(x, (y ?? 0) + 1, z, 5 * S, 0.45, 0, 1);
+  function pop(c, x, y, z, S, own) {
+    popAt = clock; popX = x; popZ = z;
+    const n = groundNormal(ctx.world, new Vector3(x, y, z)), at = skin(x, y + 1.05, z, .5, _skin), body = { x, y: y + 1, z, gy: y };
+    // The body goes up as its killer's element: a hard beat, the shapes blown outward and up, then what is left standing.
+    flash(c, at.x, at.y, at.z, { life: 0.12, s0: 0.9 * S, s1: 1.8 * S, rays: c.pal.sigil[0], rayAmt: 1, intensity: .9 });
+    shapes(c, body, { size: 1.35 * S, amount: own ? 1.6 : 1, lift: .35, hold: 1.25 });
+    if (own) { sys.forms.spawn(FORM.star, FACE.camera, x, body.y, z, 0, 0, 0, 0, 0, 0, 1.05 * S, 1.45 * S, .18, 0, c.form.mid, c.form.core, 0, 0, 0, .1, .03, .7, Math.random()); shapes(c, { ...body, y: y + 1.5 }, { size: .8 * S, amount: .8, lift: 1.4, residue: false, hold: 1.5 }); }
+    ring(c, x, y + 0.07, z, 2.1 * S, 0.42, 0.03, n, .05);
+    debris(c, c.pal.debris === 'rock' ? 'mote' : c.pal.debris, at.x, y + 0.9, at.z, tierCount(14 * S, tier), S);
+    if (SMOKY.has(c.key)) smoke(c, x, y + .2, z, tierCount(4 * S, tier), S);
+    decal(c, x, y, z, 1.15 * S, 8, n);
+    sys.light(c.light, x, y + 1.4, z, 7 * S * (.5 + .5 * flashOf()), 6 * S, 0.22);
+    if (tier.distortion && own) distortion(x, y + 1, z, 5 * S, 0.45, 0, 1);
+  }
+  const _pop = new Vector3();
+  function killFlourish({ id, x, y = 0, z, element, boss } = {}) {
+    if (!Number.isFinite(x) || !near(_pop.set(x, y, z), 70)) return;
+    // The school of the blow that did it, when we saw it land; the victim's own element otherwise.
+    const blow = lastBlow && id != null && lastBlow.dst === id && clock - lastBlow.at < 1.5 ? lastBlow.key : null;
+    pop(colors(fxKey(blow, element)), x, y, z, boss ? 1.8 : 1.15, true);
+  }
+  /** Any other death nearby. A kill the player made has already popped, so it is not drawn twice. */
+  function death(element, pos) {
+    if (!pos || !Number.isFinite(pos.x) || !near(_pop.set(pos.x, pos.y ?? 0, pos.z), 60)) return null;
+    if (clock - popAt > .1 || Math.hypot(pos.x - popX, pos.z - popZ) > .5) pop(colors(fxKey(null, element)), pos.x, pos.y ?? 0, pos.z, .9, false);
+    return DONE;
+  }
+  /** Mending: crosses and shoots of light that climb the body, over a ring that opens at the feet. */
+  function heal(actorOrOpts = {}) {
+    const a = actorOrOpts.caster ?? actorOrOpts, p = a?.position ?? actorOrOpts.pos; if (!p || !near(p, 60)) return null;
+    const c = colors('nature'), warm = colors('light'), h = heightOf(a), y = p.y ?? 0, F = sys.forms, n = tierCount(9, tier);
+    ring(c, p.x, y + .07, p.z, 1.15, .55, .05);
+    for (let i = 0; i < n; i++) {
+      const t = i / n * Math.PI * 2 * 1.6, r = .5 + rand(0, .16), s = rand(.1, .17), k = i % 3 ? c : warm;
+      F.spawn(FORM.plus, FACE.camera, p.x + Math.cos(t) * r, y + .15 + i / n * h * .5, p.z + Math.sin(t) * r, -Math.sin(t) * .5, rand(1.1, 1.7), Math.cos(t) * .5, 0, 0, 0, s, s, rand(.7, 1), i * .035, k.form.mid, k.form.core, 0, 1.2, 0, 0, .1, .1, Math.random());
+    }
+    for (let i = 0; i < 4; i++) { const t = i * 1.571 + .5; F.spawn(FORM.ray, FACE.axis, p.x + Math.cos(t) * .45, y, p.z + Math.sin(t) * .45, 0, .3, 0, 0, 1, 0, .14, h * 1.15, .6, .04 * i, c.form.mid, warm.form.core, 0, 1, 0, 0, .15, 0, Math.random()); }
+    return DONE;
+  }
+  // ---- dodge ---------------------------------------------------------------------------------
+  /** Echoes of the body left along the roll, wind off the heels, and the player's own element underfoot. */
+  function dodge(a, element) {
+    const p = a?.position; if (!p) return null;
+    const c = colors(fxKey(null, element ?? a.element ?? a.look?.element ?? 'wind')), air = colors('wind'), h = heightOf(a), quiet = calm(), from = new Vector3().copy(p), F = sys.forms;
+    let age = 0, next = 0, left = quiet ? 1 : tier.name === 'low' ? 2 : 4, alive = true;
+    F.spawn(FORM.gust, FACE.ground, p.x, (p.y ?? 0) + .06, p.z, 0, 0, 0, 0, 0, 0, .7, .7, .4, 0, air.form.mid, air.form.core, 0, 1, -5, .8, .04, 0, Math.random());
+    return add({
+      update(dt) {
+        if (!alive) return false;
+        age += dt; if (age > .5 || !left || a.alive === false) { alive = false; return false; }
+        if (age >= next) {
+          next += .075; left--;
+          F.spawn(FORM.ghost, FACE.axis, p.x, p.y ?? 0, p.z, 0, 0, 0, 0, 1, 0, .62, h, .32, .02, c.form.mid, c.form.core, 0, 1, 0, 0, .01, 0, Math.random());
+          _aim.copy(p).sub(from); if (_aim.lengthSq() > .01) { _aim.normalize(); shapes(c, { x: p.x, y: (p.y ?? 0) + .5, z: p.z, gy: p.y ?? 0 }, { size: .5, amount: .4, skin: false }); if (!quiet) sparks(air, p.x, (p.y ?? 0) + .5, p.z, tierCount(3, tier), .5, _aim.multiplyScalar(-1), .5); }
+        }
+        return true;
+      },
+      stop() { alive = false; }, get done() { return !alive; },
+    });
+  }
+  /** A strike that met the roll at its first instant: the moment is stopped, and shown. */
+  function perfectDodge(a) {
+    const p = a?.position; if (!p || !near(p, 40)) return;
+    const c = colors('time'), y = (p.y ?? 0) + 1, F = sys.forms;
+    F.spawn(FORM.dial, FACE.camera, p.x, y, p.z, 0, 0, 0, 0, 0, 0, 1.15, 1.15, .55, 0, c.form.mid, c.form.core, 0, 1, 0, .25, .04, .5, 0);
+    F.spawn(FORM.star, FACE.camera, p.x, y, p.z, 0, 0, 0, -.6, 0, 0, .9, 1.3, .22, .02, c.form.mid, c.form.core, 0, 1, 0, .1, .03, .6, .5);
+    ring(c, p.x, (p.y ?? 0) + .07, p.z, 2.4, .4, .03);
   }
 
   // ---- melee weapon trails -------------------------------------------------------------------
@@ -249,7 +340,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const c = colors(key);
     const trace = traces.start({shape: 'melee'}, opts, c);
     const owner = {}, ribbon = sys.weaponRibbons.claim(owner);
-    ribbon.setColors(c.core, c.mid, c.rim);
+    ribbon.setColors(c.core, c.mid, c.rim, c.style);
     const buf = new TrailBuffer(64), base = new Vector3(), tip = new Vector3();
     const swing = Number.isFinite(opts.combo) ? ((opts.combo - 1) % 3 + 3) % 3 : swingSerial++ % 3;
     const reach = opts.strike?.reach > .4 ? (opts.strike.reach - .32) / 1.05
@@ -261,7 +352,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const DELAY = opts.castTime > 0 ? Math.max(0, opts.castTime - .075) :
       caster?.lastMove === 'attack_4' ? .34 : caster?.lastMove === 'attack_3' ? .12 : .05;
     const ACTIVE = 0.24, LIFE = 0.2, END = DELAY + ACTIVE + LIFE;
-    let age = 0, alive = true, procedural = !!opts.strike || !caster?.body?.sockets, pathLen = 0, sparked = false;
+    let age = 0, alive = true, procedural = !!opts.strike || !caster?.body?.sockets, pathLen = 0, sparked = false, shed = 0;
     owner.evicted = () => { alive = false; };
     const sample = (t) => {
       const u = clamp01((t - DELAY) / ACTIVE);
@@ -291,6 +382,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             sparked = true;
             const l = buf.last(); if (l >= 0) debris(c, c.pal.debris === 'rock' ? 'spark' : c.pal.debris, buf.b[l * 3], buf.b[l * 3 + 1], buf.b[l * 3 + 2], tierCount(4, tier), 0.5);
           }
+          // Three times across the arc the blade throws off a little of its element.
+          if (!caster?.body || opts.local || near(anchor, 25)) while (shed < 3 && age > DELAY + ACTIVE * (.3 + shed * .25)) {
+            shed++; const l = buf.last(); if (l < 0) break;
+            const bx = buf.b[l * 3], by = buf.b[l * 3 + 1], bz = buf.b[l * 3 + 2]; _aim.set(bx - anchor.x, 0, bz - anchor.z).normalize();
+            shapes(c, { x: bx, y: by, z: bz, gy: anchor.y ?? 0 }, { size: .42, amount: .34, dir: _aim, residue: false });
+          }
         }
         const n = buildRibbon(buf, age, ribbon.rows, { life: LIFE, maxSub: tier.trailSub, maxPoints: ribbon.maxPoints, refSpeed: 9, minWidth: 0.12 });
         ribbon.upload(n, age > DELAY + ACTIVE ? 1 - (age - DELAY - ACTIVE) / LIFE : 1, clock);
@@ -302,6 +399,13 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   }
 
   // ---- projectiles (basic bolts, creature spit) ------------------------------------------------
+  /** One beat of a bolt's head: its first shape, travelling with it, plus a smaller one dropped behind. */
+  function comb(c, p, yaw, speed, size) {
+    const r = formRecipe(c.key)[0], dx = Math.sin(yaw), dz = Math.cos(yaw), F = sys.forms, solo = r.n === 1, axis = r.face === FACE.axis, mid = r.tint === 'stone' ? c.form.stone : c.form.mid;
+    const w = (axis ? r.w * .85 : solo ? .34 : Math.min(.4, r.w * 1.4)) * size, h = (axis ? Math.min(1, r.h) * .8 : solo ? .34 : Math.min(.4, r.h * 1.4)) * size, roll = r.kind === FORM.dial ? 0 : Math.random() * 6.28, jx = axis ? rand(-.22, .22) : 0, jy = axis ? rand(-.16, .3) : 0;
+    F.spawn(r.kind, r.face, p.x, p.y, p.z, dx * speed, 0, dz * speed, axis ? -dx + dz * jx : roll, jy, axis ? -dz - dx * jx : 0, w, h, .11, 0, mid, c.form.core, 0, 0, r.spin, 0, .012, 0, Math.random());
+    if (tier.particles > .5) F.spawn(r.kind, r.face, p.x, p.y, p.z, rand(-.8, .8), rand(-.2, .9), rand(-.8, .8), axis ? -dx + dz * jx * 2 : roll + 1, jy * 2, axis ? -dz - dx * jx * 2 : 0, w * .6, h * .6, .26, .02, mid, c.form.core, r.g * .4, 3, r.spin, 0, .03, 0, Math.random());
+  }
   function projectile(key, opts = {}) {
     const caster = opts.caster;
     const from = new Vector3();
@@ -318,11 +422,11 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     let yaw = Math.atan2(to.x - from.x, to.z - from.z);
     let left = dist + (lock ? mob ? 4 : 6 : 0);
     const owner = {}, ribbon = sys.projRibbons.claim(owner);
-    ribbon.setColors(c.core, c.mid, c.rim);
+    ribbon.setColors(c.core, c.mid, c.rim, c.style);
     const headOwner = {}, head = sys.flashes.claim(headOwner);
     head.u.uCore.value.set(...c.core); head.u.uRim.value.set(...c.mid); head.u.uRays.value = 4; head.u.uRayAmt.value = 0.25; head.u.uCoreSize.value = 10;
     const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), ribbonLife = opts.local ? .25 : .16;
-    let age = 0, alive = true, arrived = false, arrivedAt = 0;
+    let age = 0, alive = true, arrived = false, arrivedAt = 0, comet = .045;
     p.copy(from);
     // Including the launch point keeps even a one-frame, point-blank bolt visible.
     buf.push(0, p.x, p.y, p.z, p.x, p.y, p.z);
@@ -383,6 +487,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           const n = wake.take(70 * tier.particles, dt);
           for (let i = 0; i < n; i++) sys.glow.store.spawn(p.x + rand(-0.05, 0.05), p.y + rand(-0.05, 0.05), p.z + rand(-0.05, 0.05), rand(-0.4, 0.4), rand(-0.2, 0.6), rand(-0.4, 0.4),
             { color: c.glow, life: rand(0.2, 0.4), size: rand(0.05, 0.1), sizeEnd: 0.01, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: DEBRIS_MOTION[kind]?.gravity ?? 0, drag: 2 });
+          // The head wears its element: the shape is re-thrown forward with the bolt, and streams back off it.
+          for (comet += dt; comet >= .045; comet -= .045) if (!arrived) comb(c, p, yaw, speed, size);
           if (arrived) {
             arrivedAt = age;
             const floor = combatFloor(ctx.world, p.x, p.z, p.y);
@@ -491,7 +597,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       sigil.u.uSides.value = c.pal.sigil[0]; sigil.u.uRunes.value = c.pal.sigil[1]; sigil.u.uTime.value = Math.random() * 10;
     }
     const motes = new Emission();
-    let age = 0, alive = true, released = !charge, cancelled = false, after = 0;
+    let age = 0, alive = true, released = !charge, cancelled = false, after = 0, gather = 0, beats = 1;
     const releaseGlows = () => { for (const g of glows.splice(0)) sys.flashes.release(g, owner); };
     owner.evicted = () => {
       if (sigil) sys.sigils.release(sigil, owner);
@@ -502,6 +608,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       const n = focusPoints(caster, ninja, _h, _h2);
       const hp = shape === 'zone' || shape === 'self' || shape === 'summon' ? _h.clone().setY(_h.y + 0.15) : _h;
       flash(c, hp.x, hp.y, hp.z, { life: ult ? 0.16 : 0.1, s0: ult ? 1.2 : 0.55, s1: ult ? 2.2 : 1.15, rays: c.pal.sigil[0], rayAmt: 0.9 });
+      shapes(c, { x: hp.x, y: hp.y, z: hp.z, gy: caster.position.y }, { size: ult ? .95 : .6, amount: .8, dir: shape === 'zone' || shape === 'self' || shape === 'summon' ? null : dir, residue: false });
       if (n === 2) flash(c, _h2.x, _h2.y, _h2.z, { life: 0.09, s0: 0.4, s1: 0.8, rays: 4, rayAmt: 0.6 });
       const aim = shape === 'zone' ? dir.clone().multiplyScalar(0.6).add(UP).normalize() : shape === 'self' || shape === 'summon' ? UP : dir;
       sparks(c, hp.x, hp.y, hp.z, tierCount(ult ? 18 : 8, tier), ult ? 1.1 : 0.7, aim, 0.55, !!c.pal.jitter);
@@ -524,7 +631,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           sigil.u.uProgress.value = released ? 1 : clamp01(age / Math.max(0.01, castTime));
           const fadeOut = released ? Math.max(0, 1 - after / (cancelled ? 0.12 : 0.38)) : 1;
           sigil.u.uPulse.value = released && !cancelled ? Math.max(0, 1 - after / 0.18) : 0;
-          sigil.u.uOpacity.value = 0.85 * k * fadeOut;
+          sigil.u.uOpacity.value = (ult ? .75 : .5) * k * fadeOut;
           sigil.mesh.scale.setScalar(radius * (0.55 + 0.45 * k) * (1 + (released && !cancelled ? after * 0.5 : 0)));
           if (released && fadeOut <= 0) { this.stop(); return false; }
         } else if (released) { this.stop(); return false; }
@@ -535,15 +642,20 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             const at = i === 0 ? _h : (n === 2 ? _h2 : _h);
             g.mesh.position.copy(at); billboard(g.mesh);
             g.mesh.scale.setScalar((0.22 + 0.38 * prog) * (ult ? 1.5 : 1) * (1 + 0.08 * Math.sin(age * 41 + i)));
-            g.u.uIntensity.value = 0.3 + 0.7 * prog;
+            g.u.uIntensity.value = (0.25 + 0.45 * prog) * (.4 + .6 * flashOf());
           });
+          // The element gathers: small shapes at the hand, and its ground layer waking under the caster.
+          for (gather += dt; gather >= .11; gather -= .11) {
+            shapes(c, { x: _h.x, y: _h.y, z: _h.z, gy: p.y }, { size: .2 + .24 * prog, amount: .34, residue: false });
+            if (++beats % 3 === 0) shapes(c, { x: p.x, y: p.y + .5, z: p.z, gy: p.y }, { size: .55 + .5 * prog, amount: .7, skin: false, hold: .6 });
+          }
           // motes converge on the focus, faster as the charge peaks
           const m = motes.take((26 + 60 * prog) * tier.particles * (ult ? 1.6 : 1), dt);
           for (let i = 0; i < m; i++) {
             const a = Math.random() * Math.PI * 2, b = rand(-1, 1), r = rand(0.45, 0.85);
             const sx = Math.cos(a) * Math.sqrt(1 - b * b) * r, sy = b * r, sz = Math.sin(a) * Math.sqrt(1 - b * b) * r;
             const life = rand(0.22, 0.34);
-            sys.glow.store.spawn(_h.x + sx, _h.y + sy, _h.z + sz, -sx / life, -sy / life, -sz / life, { color: Math.random() < 0.3 ? c.hot : c.glow, life, size: rand(0.04, 0.08), sizeEnd: 0.02, shape: 0, drag: 0 });
+            sys.glow.store.spawn(_h.x + sx, _h.y + sy, _h.z + sz, -sx / life, -sy / life, -sz / life, { color: Math.random() < 0.3 ? c.hot : c.glow, life, size: rand(0.04, 0.08), sizeEnd: 0.02, shape: DEBRIS_SHAPE[c.pal.debris] ?? 0, drag: 0 });
           }
         }
         return true;
@@ -647,18 +759,18 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   function update(dt) {
     clock += dt; bodies.update(clock); traces.update(dt);
     for (const e of [...effects]) { try { if (!e.update(dt)) effects.delete(e); } catch (err) { console.warn('[fx] effect', err); e.stop?.(); effects.delete(e); } }
-    sys.update(dt, camera(), pixelHeight());
+    sys.update(dt, camera(), pixelHeight(), calm() ? .4 : 1, flashOf());
   }
-  function stopAll() { traces.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); pending = null; }
+  function stopAll() { traces.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); pending = lastBlow = null; packAt = popAt = -1; }
 
   return {
     tier, root, systems: sys,
-    impact, melee, projectile, cast, status, killFlourish, update, stopAll,
+    impact, melee, projectile, cast, status, killFlourish, death, heal, dodge, perfectDodge, update, stopAll,
     get distorting() { return sys.distorting; },
     get activeCount() { return effects.size; },
     get stats() {
       return {
-        tier: tier.name, effects: effects.size, glow: sys.glow.store.alive, soft: sys.soft.store.alive, sparks: sys.streaks.store.alive,
+        tier: tier.name, effects: effects.size, glow: sys.glow.store.alive, soft: sys.soft.store.alive, sparks: sys.streaks.store.alive, forms: sys.forms.alive,
         flashes: sys.flashes.inUse, rings: sys.rings.inUse, decals: sys.decals.inUse, sigils: sys.sigils.inUse, shells: sys.shells?.inUse ?? 0,
         distortion: sys.distorts?.inUse ?? 0, trails: sys.weaponRibbons.inUse, ribbons: sys.projRibbons.inUse, lights: sys.lightsInUse,
       };

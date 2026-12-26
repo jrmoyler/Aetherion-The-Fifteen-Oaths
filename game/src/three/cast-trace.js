@@ -34,7 +34,7 @@ export function createCastTraces(ctx, root, bodies) {
       slots.push(slot);
     }
     const { strip } = slot;
-    strip.setColors(colors.core, colors.mid, colors.rim);
+    strip.setColors(colors.core, colors.mid, colors.rim, colors.style);
     const { a, b, age, u } = strip.rows;
     const melee = ab.shape === 'melee', line = ab.shape === 'line', zone = ab.shape === 'zone';
     const moving = line || zone;

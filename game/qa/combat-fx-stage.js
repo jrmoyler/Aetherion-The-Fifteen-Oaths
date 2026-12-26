@@ -1,0 +1,60 @@
+// A bare stage for looking at everyday combat effects: the real VFX module on lit ground with a caster and a
+// dummy, driven by the same calls and bus events the combat module makes. The bloom matches the game's
+// threshold, strength and input cap; nothing else of the game's post chain is here.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Bus } from '../src/core/bus.js';
+import { initVFX } from '../src/three/vfx.js';
+
+const q = new URLSearchParams(location.search), K = +(q.get('k') || 1), W = 300 * K, H = 220 * K, night = q.get('night') === '1';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.info.autoReset = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(night ? '#0b0f1a' : '#8fa6ba');
+const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 400); scene.add(camera);
+scene.add(new THREE.HemisphereLight('#dfeaff', '#4a4a3a', night ? 0.35 : 1.1)); const sun = new THREE.DirectionalLight('#fff2dc', night ? 0.3 : 1.6); sun.position.set(-8, 14, -6); scene.add(sun);
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#66754f', roughness: 1 })));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .26, .12, 1.9)); composer.addPass(new OutputPass());
+const dummy = (id, color, x, z, extra) => { const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 1.05, 4, 12).translate(0, 0.9, 0), new THREE.MeshStandardMaterial({ color, roughness: 0.7 })); mesh.position.set(x, 0, z); scene.add(mesh); return { id, mesh, position: mesh.position, alive: true, body: { height: 1.8, radius: .4 }, facing: 0, ...extra }; };
+const caster = dummy('c', '#3d6fd0', 0, 0, { cls: 'sorcerer', kind: 'player' }), foe = dummy('m', '#8a4a3a', 0, 3.2, { kind: 'mob' });
+const list = new Map([['c', caster], ['m', foe]]), bus = new Bus(), steps = [];
+const ctx = { scene, camera, renderer, bus, quality: { name: q.get('q') || 'high' }, world: { heightAt: () => 0 }, flashScale: +(q.get('flash') ?? 1),
+  actors: { get: (id) => list.get(id), player: caster, orbit: { reducedMotion: q.get('calm') === '1' }, camera }, addUpdate: (fn) => steps.push(fn) };
+const vfx = await initVFX(ctx), dt = 1 / 60;
+const foeAt = () => new THREE.Vector3(foe.position.x, 0, foe.position.z);
+const hit = (el, crit) => { bus.emit('net:ev', { e: { type: 'hit', src: 'c', dst: 'm', element: el, crit, amount: 50 } }); vfx.impact(el, foeAt(), crit ? 1 : .65, { shake: false }); };
+const ACT = {
+  melee(el, t) { if (t === 0) { caster.cls = 'ninja'; vfx.castEffect({ id: 'basic/ninja', kind: 'basic', shape: 'melee', element: el }, { caster, element: el, local: true, target: foeAt(), targetActor: foe, dir: { x: 0, z: 1 }, combo: 1 }); } },
+  windup(el, t) { if (t === 0) vfx.fx.cast({ id: 'x', shape: 'projectile', element: el, castTime: .7 }, { caster, element: el, local: true, target: foeAt(), dir: { x: 0, z: 1 }, castTime: .7 }, null); },
+  bolt(el, t) { if (t === 0) vfx.castEffect({ id: 'basic/sorcerer', kind: 'basic', shape: 'projectile', element: el, speed: 16 }, { caster, element: el, local: true, target: foeAt(), targetActor: foe, dir: { x: 0, z: 1 } }); },
+  hit(el, t) { if (t === 0) hit(el, false); },
+  crit(el, t) { if (t === 0) hit(el, true); },
+  kill(el, t) { if (t === 0) { hit(el, false); bus.emit('juice:kill', { id: 'm', x: foe.position.x, y: 0, z: foe.position.z, element: el, boss: false }); vfx.play(`death:${el}`, { pos: foeAt() }); } if (t > .12) foe.mesh.visible = false; },
+  dodge(el, t) { if (t === 0) { ctx.character = { element: el }; caster.element = el; bus.emit('player:dodge', { x: 0, y: 0, z: 0 }); } if (t < .4) caster.position.set(Math.min(3, t * 9) - 1.5, 0, 1); },
+  heal(el, t) { if (t === 0) vfx.play('heal', { caster, follow: () => caster.position }); },
+};
+const VIEW = { melee: [[1.8, 3.6, -2.9], [0, .9, 1.2]], windup: [[2.6, 2.2, 3.2], [0, .9, .2]], bolt: [[4.6, 2.2, .2], [0, 1, 1.7]], dodge: [[1.5, 2.6, -4.2], [0, .8, 1]], heal: [[2.4, 2.2, 3.4], [0, .9, 0]], far: [[7, 6, -14], [0, 1, 3]] };
+window.__shoot = ({ act, el, times, far = q.get('far') === '1' }) => {
+  const [eye, at] = VIEW[far ? 'far' : act] ?? [[2.9, 2.5, -1.2], [0, .9, 3.2]]; camera.position.set(...eye); camera.lookAt(...at); camera.updateMatrixWorld();
+  vfx.stopAll(); caster.position.set(0, 0, 0); caster.cls = 'sorcerer'; foe.mesh.visible = act !== 'heal' && act !== 'windup'; caster.mesh.visible = !['hit', 'crit', 'kill'].includes(act);
+  const out = []; let ti = 0;
+  for (let i = 0, t = 0; ti < times.length; i++, t = i * dt) {
+    ACT[act](el, t); for (const fn of steps) fn(dt);
+    if (t >= times[ti] - 1e-6) { renderer.info.reset(); composer.render(); const info = window.__peak ??= { calls: 0, tris: 0 }; info.calls = Math.max(info.calls, renderer.info.render.calls); info.tris = Math.max(info.tris, renderer.info.render.triangles);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); out.push(c); ti++; }
+  }
+  return out;
+};
+window.__sheet = (rows, heads) => {
+  const c = document.createElement('canvas'), n = Math.max(...rows.map((r) => r.frames.length)), top = 20; c.width = n * W; c.height = top + rows.length * H; const g = c.getContext('2d'); g.fillStyle = '#15171c'; g.fillRect(0, 0, c.width, c.height);
+  g.font = '13px system-ui, sans-serif'; g.fillStyle = '#e8e6ef'; heads.forEach((h, x) => g.fillText(h, x * W + 6, 14));
+  rows.forEach((r, y) => { r.frames.forEach((f, x) => g.drawImage(f, x * W, top + y * H)); g.fillStyle = '#fff'; g.fillText(r.label, 6, top + y * H + 16); }); return c.toDataURL('image/jpeg', .82);
+};
+/** Thirty enemies struck in the same frame: the worst everyday case. */
+window.__crowd = () => { vfx.stopAll(); camera.position.set(0, 9, -13); camera.lookAt(0, 0, 4); composer.render(); renderer.info.reset(); renderer.render(scene, camera); const base = renderer.info.render.calls;
+  for (let i = 0; i < 30; i++) vfx.impact('fire', { x: (i % 6) * 2 - 5, y: 0, z: Math.floor(i / 6) * 2 }, i % 5 ? .65 : 1, { crit: i % 5 === 0 }); const t0 = performance.now(); let worst = 0, tris = 0; for (let k = 0; k < 12; k++) { for (const fn of steps) fn(dt); renderer.info.reset(); renderer.render(scene, camera); worst = Math.max(worst, renderer.info.render.calls - base); tris = Math.max(tris, renderer.info.render.triangles); }
+  const cpu0 = performance.now(); for (let k = 0; k < 60; k++) for (const fn of steps) fn(dt); return { extraCalls: worst, tris, cpuMsPerFrame: +((performance.now() - cpu0) / 60).toFixed(3), stats: vfx.fxStats, t0: undefined }; };
+window.__done = true;

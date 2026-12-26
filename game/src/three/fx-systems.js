@@ -11,6 +11,7 @@ import {
   sigilMaterial, softPointsMaterial, streakMaterial,
 } from './fx-materials.js';
 import { createRibbonMesh } from './fx-trail.js';
+import { createFormField } from './fx-forms.js';
 
 const PARK = -1e5;
 
@@ -153,6 +154,7 @@ export function createFxSystems(root, tier, { getLightPool = () => null } = {}) 
   const soft = pointsSystem('FxSoftPoints', tier.soft, softPointsMaterial(), true);
   const streaks = streakSystem(tier.sparks);
   root.add(soft.points, glow.points, streaks.mesh);
+  const forms = createFormField(root, tier.name);
   const quad = new PlaneGeometry(1, 1), flat = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const flatRing = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), flatSigil = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const flashes = meshPool(root, 'FxFlash', low ? 8 : 16, quad, flashMaterial, m => { m.renderOrder = 8; });
@@ -188,28 +190,28 @@ export function createFxSystems(root, tier, { getLightPool = () => null } = {}) 
   const eye = new Vector3();
   let time = 0;
   return {
-    tier, glow, soft, streaks, flashes, rings, decals, sigils, shells, distorts, weaponRibbons, projRibbons, light,
+    tier, glow, soft, streaks, forms, flashes, rings, decals, sigils, shells, distorts, weaponRibbons, projRibbons, light,
     get time() { return time; },
     get lightsInUse() { return lightJobs.length; },
     get distorting() { return (distorts?.inUse ?? 0) > 0; },
-    update(dt, camera, pixelHeight) {
+    update(dt, camera, pixelHeight, motion = 1, flash = 1) {
       time += dt;
       if (camera) camera.getWorldPosition(eye);
       const px = (pixelHeight || 720) * 0.5 * (camera?.projectionMatrix?.elements?.[5] ?? 1.73);
       glow.material.uniforms.uPixel.value = px; soft.material.uniforms.uPixel.value = px;
-      glow.update(dt, time); soft.update(dt, time); streaks.update(dt, time, eye);
+      glow.update(dt, time); soft.update(dt, time); streaks.update(dt, time, eye); forms.update(dt, motion, flash);
       updateLights(dt);
     },
     eye,
     clear() {
-      glow.clear(); soft.clear(); streaks.clear();
+      glow.clear(); soft.clear(); streaks.clear(); forms.clear();
       for (const p of [flashes, rings, decals, sigils, shells, distorts, weaponRibbons, projRibbons]) p?.releaseAll();
       for (const j of lightJobs) { j.entry.light.intensity = 0; j.pool.release(j.entry); }
       lightJobs.length = 0;
     },
     dispose() {
       this.clear();
-      glow.dispose(); soft.dispose(); streaks.dispose();
+      glow.dispose(); soft.dispose(); streaks.dispose(); forms.dispose();
       for (const p of [flashes, rings, decals, sigils, shells, distorts, weaponRibbons, projRibbons]) p?.dispose();
       quad.dispose();
     },

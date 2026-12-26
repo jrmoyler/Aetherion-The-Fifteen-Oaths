@@ -15,9 +15,10 @@ const NOISE = /* glsl */`
 const TAIL = /* glsl */`
     #include <tonemapping_fragment>
     #include <colorspace_fragment>`;
+// Anything this close to the lens would cover the fight, so it thins out before it gets there.
 const UV_VERTEX = /* glsl */`
-  varying vec2 vUv;
-  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+  varying vec2 vUv; varying float vLens;
+  void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vLens = smoothstep(0.6, 2.4, -mv.z); gl_Position = projectionMatrix * mv; }`;
 const v3 = () => ({ value: new Vector3(1, 1, 1) });
 
 /** Camera-facing flash: white-hot core, coloured halo and optional star rays. */
@@ -29,7 +30,7 @@ export function flashMaterial() {
     fragmentShader: /* glsl */`
       uniform vec3 uCore; uniform vec3 uRim;
       uniform float uIntensity, uRays, uRayAmt, uRot, uCoreSize;
-      varying vec2 vUv;
+      varying vec2 vUv; varying float vLens;
       void main() {
         vec2 p = vUv * 2.0 - 1.0; float r = length(p);
         if (r > 1.0) discard;
@@ -38,7 +39,7 @@ export function flashMaterial() {
         float a = atan(p.y, p.x) + uRot;
         float rays = pow(abs(cos(a * uRays * 0.5)), 28.0) * exp(-r * 2.6) * uRayAmt * (1.0 - r);
         float v = core + halo + rays;
-        vec3 col = mix(uRim, uCore, clamp(core * 1.4 + rays * 0.5, 0.0, 1.0)) * v * uIntensity;
+        vec3 col = mix(uRim, uCore, clamp(core * 1.4 + rays * 0.5, 0.0, 1.0)) * v * uIntensity * vLens;
         if (max(col.r, max(col.g, col.b)) < 0.002) discard;
         gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
         ${TAIL}
@@ -55,7 +56,7 @@ export function ringMaterial() {
     vertexShader: UV_VERTEX,
     fragmentShader: /* glsl */`
       uniform vec3 uCore; uniform vec3 uRim; uniform float uFront, uWidth, uOpacity, uSeed;
-      varying vec2 vUv;
+      varying vec2 vUv; varying float vLens;
       ${NOISE}
       void main() {
         vec2 p = vUv * 2.0 - 1.0; float r = length(p);
@@ -66,7 +67,7 @@ export function ringMaterial() {
         float ang = atan(p.y, p.x);
         float breakup = 0.55 + 0.45 * fxNoise(vec2(ang * 5.0 + uSeed, uFront * 6.0));
         band *= breakup * (1.0 - smoothstep(0.85, 1.0, r));
-        vec3 col = mix(uRim, uCore, pow(band, 4.0) * 0.8) * band * uOpacity * 0.7;
+        vec3 col = mix(uRim, uCore, pow(band, 4.0) * 0.8) * band * uOpacity * 0.7 * vLens;
         if (band * uOpacity < 0.003) discard;
         gl_FragColor = vec4(min(col, vec3(2.0)), 1.0);
         ${TAIL}
@@ -87,7 +88,7 @@ export function decalMaterial() {
     fragmentShader: /* glsl */`
       uniform vec3 uMain; uniform vec3 uGlow;
       uniform float uVariant, uHot, uFade, uSeed, uSides;
-      varying vec2 vUv;
+      varying vec2 vUv; varying float vLens;
       ${NOISE}
       void main() {
         vec2 p = vUv * 2.0 - 1.0; float r = length(p);
@@ -162,7 +163,7 @@ export function sigilMaterial() {
     fragmentShader: /* glsl */`
       uniform vec3 uCore; uniform vec3 uMid;
       uniform float uProgress, uTime, uSides, uRunes, uOpacity, uPulse;
-      varying vec2 vUv;
+      varying vec2 vUv; varying float vLens;
       ${NOISE}
       float line(float d, float w) { return 1.0 - smoothstep(0.0, max(w, fwidth(d)), abs(d)); }
       void main() {
@@ -262,7 +263,7 @@ export function distortionMaterial() {
     vertexShader: UV_VERTEX,
     fragmentShader: /* glsl */`
       uniform float uFront, uStrength, uMode, uTime;
-      varying vec2 vUv;
+      varying vec2 vUv; varying float vLens;
       ${NOISE}
       void main() {
         vec2 p = vUv * 2.0 - 1.0; float r = length(p);
@@ -295,7 +296,7 @@ export function glowPointsMaterial() {
       uniform float uPixel;
       varying vec3 vColor; varying float vShape; varying float vSeed;
       void main() {
-        vColor = aColor; vShape = aShape; vSeed = aSeed;
+        vColor = aColor * smoothstep(0.6, 2.4, -(modelViewMatrix * vec4(position, 1.0)).z); vShape = aShape; vSeed = aSeed;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = aSize <= 0.0 ? 0.0 : clamp(aSize * uPixel / max(0.3, -mv.z), 1.5, 72.0);
@@ -332,7 +333,7 @@ export function softPointsMaterial() {
       uniform float uPixel;
       varying vec3 vColor; varying float vShape; varying float vSeed; varying float vAlpha;
       void main() {
-        vColor = aColor; vShape = aShape; vSeed = aSeed; vAlpha = aAlpha;
+        vColor = aColor; vShape = aShape; vSeed = aSeed; vAlpha = aAlpha * smoothstep(0.6, 2.4, -(modelViewMatrix * vec4(position, 1.0)).z);
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = aSize <= 0.0 ? 0.0 : clamp(aSize * uPixel / max(0.3, -mv.z), 1.5, 96.0);
@@ -369,7 +370,7 @@ export function streakMaterial() {
     vertexShader: /* glsl */`
       attribute vec3 aColor; attribute vec2 aQuad;
       varying vec3 vColor; varying vec2 vQuad;
-      void main() { vColor = aColor; vQuad = aQuad; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vColor = aColor * smoothstep(0.6, 2.4, -mv.z); vQuad = aQuad; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */`
       varying vec3 vColor; varying vec2 vQuad;
       void main() {
