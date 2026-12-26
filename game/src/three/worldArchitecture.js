@@ -112,7 +112,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       mat=createFlameMaterial(opts.emissive||color, { wind, time: elTime });
     } else if(glow||key.startsWith('glass.')||key.startsWith('crystal.')){
       mat=architectureMaterial(color,{roughness:glow?.6:.08,metalness:.1,envBoost:glow?1:3,macro:.04,wear:0,grime:0});
-      if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.42;}
+      if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.52;mat.roughness=.08;mat.envMapIntensity=3.2;}
     } else if(key==='rock.cliff'){
       const tone=new THREE.Color(color),pale=Math.min(tone.r,tone.g,tone.b)>.7;   // the snow-capped ranges are tinted almost white
       mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.09?'none':'turf')});
@@ -125,8 +125,8 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       const glossyStone = opts.roughness != null && opts.roughness <= 0.32;
       mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:glossyStone?2.3:key.startsWith('stone.marble')?1.8:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
-      if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.18;mat.transparent=true;mat.opacity=.88;}
-      if(opts.mirror){mat.emissive.set('#9fb4d0');mat.emissiveIntensity=.32;mat.metalness=1;}
+      if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.22;mat.roughness=.10;mat.envMapIntensity=2.6;mat.transparent=true;mat.opacity=.88;}
+      if(opts.mirror){mat.color.set('#5e7fa6');mat.emissive.set('#28466e');mat.emissiveIntensity=.14;mat.metalness=.96;mat.roughness=.04;mat.envMapIntensity=2.1;}
     }
     mat.name=id;
     if(glow&&key!=='emissive.lava'&&key!=='emissive.flame'){mat.emissive.set(opts.emissive||color);mat.color.set(opts.emissive||color);mat.emissiveIntensity=Math.min(opts.emissiveIntensity||1,1.8)*.62;}

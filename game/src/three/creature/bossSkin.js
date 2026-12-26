@@ -8,32 +8,32 @@ import { NOISE, LIFE_PARS, LIFE_VERTEX, LIFE_FRAGMENT, LIFE_CUT, liveProject } f
 const SKINS = {
   // Cast iron over a fire: cooling plates, and the melt showing in the seams, hottest at the chest.
   'furnace-wyrm-vahl': `
-    p *= 1.9; float big = kRidge(p * 1.9 + 3., 30.), fine = kRidge(p * 4.4 + big, 34.), crust = kNoise(p * 14.), slag = kNoise(p * 3.), belly = smoothstep(.3, -.6, n.y) * smoothstep(.8, .3, h);
-    if (slot == 1) { float ember = smoothstep(.6, .85, kNoise(p * 4. + vec3(0., -uClock * .12, 0.))); c = mix(c * .5, vec3(.03, .014, .012), smoothstep(.35, .75, slag) * .8); sLit = ember * .16 + big * .2; }
-    else { c = mix(vec3(.022, .02, .022), vec3(.095, .08, .072), crust * .6 + slag * .4); rough = .34 + .45 * crust; metal = .6; float seam = max(big, fine * .7); sLit = seam * (.35 + 1.1 * belly + .5 * uHeat); sH = crust * .5 + slag * .4 - seam * 1.2; }`,
+    p *= 1.9; float big = kRidge(p * 1.9 + 3., 28.), fine = kRidge(p * 4.4 + big, 32.), crust = kNoise(p * 14.), slag = kNoise(p * 3.), belly = smoothstep(.3, -.6, n.y) * smoothstep(.8, .3, h);
+    if (slot == 1) { float ember = smoothstep(.56, .84, kNoise(p * 4. + vec3(0., -uClock * .12, 0.))); c = mix(c * .58, vec3(.045, .02, .016), smoothstep(.35, .75, slag) * .75); sLit = ember * .26 + big * .34; sRim = .28; }
+    else { c = mix(vec3(.03, .026, .028), vec3(.13, .105, .092), crust * .6 + slag * .4); rough = .28 + .42 * crust; metal = .68; float seam = max(big, fine * .75); sRim = .36; sLit = seam * (.58 + 1.35 * belly + .65 * uHeat); sH = crust * .7 + slag * .5 - seam * 1.6; }`,
   // Old glacier: dark blue in the depth, pale where it is thin, trapped air and fracture planes.
   'glacier-librarian': `
-    float deep = kNoise(p * 2.2 + V * .5), plane_ = kRidge(p * vec3(3.4, 1.6, 3.4) + V * .25, 16.), air = smoothstep(.7, .86, kNoise(p * 24. + V * .8)), snow = smoothstep(.45, .85, n.y + .25 * kNoise(p * 9.));
-    c = mix(vec3(.03, .13, .25), vec3(.3, .56, .7), pow(1. - nv, 1.5) * .8 + deep * .35); c += plane_ * .22 + air * .14; c = mix(c, vec3(.82, .89, .95), snow * .85);
-    rough = mix(.12 + .15 * deep, .85, snow); metal = 0.; sRim = .55; sLit = (plane_ * .22 + (1. - nv) * .05) * (1. - snow) + uHeat * plane_ * .4; sH = snow * .5 + plane_ * .2;`,
+    float deep = kNoise(p * 2.2 + V * .5), plane_ = kRidge(p * vec3(3.4, 1.6, 3.4) + V * .25, 14.), air = smoothstep(.68, .85, kNoise(p * 24. + V * .8)), snow = smoothstep(.48, .85, n.y + .25 * kNoise(p * 9.));
+    c = mix(vec3(.02, .16, .34), vec3(.38, .72, .92), pow(1. - nv, 1.35) * .85 + deep * .38); c += plane_ * .38 + air * .18; c = mix(c, vec3(.86, .93, .98), snow * .82);
+    rough = mix(.05 + .14 * deep, .82, snow); metal = 0.; sRim = .95; sLit = (plane_ * .36 + (1. - nv) * .12) * (1. - snow) + uHeat * plane_ * .48; sH = snow * .55 + plane_ * .35;`,
   // Sheet copper that has stood in the rain: riveted plates, verdigris under every ledge, charge crawling the seams.
   'thunderhead-colossus': `
     vec3 g = abs(fract(p * vec3(2.4, 2., 2.4)) - .5); float seam = 1. - smoothstep(.0, .028, min(g.x, min(g.y, g.z)) ), riv = smoothstep(.05, .03, length(fract(p * 9.6) - .5) * .5) * step(min(g.x, g.y), .1);
-    if (slot == 2) seam = riv = 0.; float ver = smoothstep(.48, .86, kNoise(p * 3.2) * .7 + kNoise(p * 11.) * .3 - n.y * .22 + .1), arc = kRidge(vec3(p.x * 4., p.y * 2.5 - uClock * .7, p.z * 4.), 22.);
-    c = mix(vec3(.36, .15, .07) * (.7 + .5 * kNoise(p * 14.)), vec3(.09, .3, .25) * (.6 + .7 * kNoise(p * 20.)), ver); c *= 1. - .6 * seam; c = mix(c, vec3(.7, .4, .22), riv * .6);
-    if (slot == 2) { c = mix(vec3(.5, .24, .1), c, ver * .8); arc *= .4; } rough = mix(.28, .8, ver); metal = mix(.95, .2, ver); sH = -seam * .8 + riv * .8 + ver * .15; sLit = seam * (.12 + .5 * uHeat) + arc * (.1 + .7 * uHeat + 1.2 * uCharge);`,
+    if (slot == 2) seam = riv = 0.; float ver = smoothstep(.46, .84, kNoise(p * 3.2) * .7 + kNoise(p * 11.) * .3 - n.y * .22 + .1), arc = kRidge(vec3(p.x * 4., p.y * 2.5 - uClock * .7, p.z * 4.), 20.);
+    c = mix(vec3(.48, .22, .10) * (.72 + .5 * kNoise(p * 14.)), vec3(.10, .38, .31) * (.62 + .7 * kNoise(p * 20.)), ver); c *= 1. - .65 * seam; c = mix(c, vec3(.82, .50, .28), riv * .68);
+    if (slot == 2) { c = mix(vec3(.62, .32, .14), c, ver * .75); arc *= .5; } rough = mix(.20, .78, ver); metal = mix(.96, .22, ver); sRim = .32; sH = -seam * 1.0 + riv * .95 + ver * .18; sLit = seam * (.22 + .6 * uHeat) + arc * (.22 + .8 * uHeat + 1.3 * uCharge);`,
   // Deep-water hide: black and wet, a pale throat, rows of photophores firing head to tail.
   'abyssal-maw': `
     float mott = kNoise(p * 4.), sheen = kNoise(p * 26.), belly = smoothstep(.1, -.6, n.y); vec2 q = vec2(atan(n.x, n.y) * 2.2, p.z * 7. + p.y * 7.);
     float spot = smoothstep(.2, .06, length(fract(q) - .5)) * step(.45, kHash(vec3(floor(q), 1.))), run = .5 + .5 * sin(q.y * .6 - uClock * 2.6);
-    c = mix(vec3(.008, .02, .035), vec3(.03, .11, .15), mott); c = mix(c, vec3(.32, .24, .24) * (.7 + .4 * mott), belly * .75); if (slot == 1) c = mix(c, uVein * .3, .5);
-    rough = .16 + .2 * sheen; metal = 0.; sRim = .4; sLit = spot * (.35 + .9 * run) * (1. - belly * .7) + uHeat * kRidge(p * 5., 14.) * .5; sH = sheen * .2 + spot * .5;`,
+    c = mix(vec3(.01, .028, .05), vec3(.04, .16, .22), mott); c = mix(c, vec3(.34, .28, .28) * (.7 + .4 * mott), belly * .75); if (slot == 1) c = mix(c, uVein * .38, .55);
+    rough = .09 + .16 * sheen; metal = 0.; sRim = .75; sLit = spot * (.55 + 1.15 * run) * (1. - belly * .65) + uHeat * kRidge(p * 5., 14.) * .55; sH = sheen * .32 + spot * .65;`,
   // Sediment in bands, and amethyst wherever a block has split.
   'geode-titan': `
     float warp = kNoise(p * 1.7) * .9, band = fract(p.y * 5. + warp * 2.), layer = kNoise(vec3(1., floor(p.y * 5. + warp * 2.) * 7.3, 2.)), grit = kNoise(p * 40.);
-    float split = smoothstep(.6, .68, kNoise(p * 2.4 + 9.)); float f = clamp(kRidge(p * vec3(6., 3., 6.) + n * 1.4, 6.) * .7 + kNoise(p * 4. + V * .8) * .45, 0., 1.), spark = smoothstep(.93, .97, kNoise(p * 30. + V * 6.));
-    c = mix(vec3(.19, .15, .12), vec3(.42, .33, .25), layer) * (.65 + .5 * grit); c *= .7 + .3 * smoothstep(0., .1, band); c = mix(c, mix(vec3(.05, .012, .12), vec3(.42, .2, .72), f), split);
-    if (slot == 2) c = mix(vec3(.05, .012, .13), vec3(.45, .22, .78), f); float gem = slot == 2 ? 1. : split; rough = mix(.93, .1 + .2 * f, gem); metal = 0.; sH = -smoothstep(.1, 0., band) * .5 + grit * .2 + gem * f * .6; sLit = gem * (.05 + spark * .9 + f * .25 * uHeat) + kRidge(p * 2.4 + 9., 20.) * .1;`,
+    float split = smoothstep(.58, .66, kNoise(p * 2.4 + 9.)); float f = clamp(kRidge(p * vec3(6., 3., 6.) + n * 1.4, 6.) * .75 + kNoise(p * 4. + V * .8) * .48, 0., 1.), spark = smoothstep(.91, .96, kNoise(p * 30. + V * 6.));
+    c = mix(vec3(.16, .13, .11), vec3(.48, .38, .30), layer) * (.58 + .62 * grit); c *= .62 + .38 * smoothstep(0., .12, band); c = mix(c, mix(vec3(.07, .016, .18), vec3(.54, .26, .92), f), split);
+    if (slot == 2) c = mix(vec3(.07, .016, .19), vec3(.58, .28, .96), f); float gem = slot == 2 ? 1. : split; rough = mix(.92, .05 + .14 * f, gem); metal = 0.; sRim = gem * .85 + .18; sH = -smoothstep(.12, 0., band) * .95 + grit * .45 + gem * f * .95; sLit = gem * (.14 + spark * 1.15 + f * .35 * uHeat) + kRidge(p * 2.4 + 9., 18.) * .18;`,
   // Black lacquer with a score written on it: five lines, notes, a hem of red.
   'hollow-chorus': `
     float a = atan(p.x, p.z + .05), y = p.y * 5. + a * .55, sys = fract(y), stave = kLine(abs(fract(sys * 8.) - .5), .05) * step(sys, .62); vec2 q = vec2(a * 7., floor(sys * 16.));

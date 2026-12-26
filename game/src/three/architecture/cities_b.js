@@ -428,9 +428,9 @@ export default {
     dress: { rim: { items: ['statue', 'bench', 'planter'], step: 9 }, tiers: { items: ['statue', 'urn'], step: 7 } },
     banner: { color: '#b84a5a', trim: '#c8a050', emblem: '#f2e8d8' },
     mats: {
-      pave: ['stone.marble', { tint: '#e6dccb' }], border: ['wood.lacquer', { tint: '#2a3450' }], ground: ['stone.marble', { tint: '#d6cdbd' }],
-      wall: ['stone.marble', { tint: '#e3d9c9' }], navy: ['wood.lacquer', { tint: '#26304a' }], trim: ['wood.lacquer', { tint: '#2a3450' }], metal: ['metal.gold', { tint: '#c8a050' }],
-      inlay: ['wood.lacquer', { tint: '#28324c' }], roof: ['wood.lacquer', { tint: '#2a3450' }], mirror: ['metal.steel', { tint: '#dfe6f0', roughness: 0.08, mirror: true }],
+      pave: ['stone.marble', { tint: '#e6dccb' }], border: ['wood.lacquer', { tint: '#38496e' }], ground: ['stone.marble', { tint: '#d6cdbd' }],
+      wall: ['stone.marble', { tint: '#e3d9c9' }], navy: ['wood.lacquer', { tint: '#344468' }], trim: ['wood.lacquer', { tint: '#3a4b72' }], metal: ['metal.gold', { tint: '#c8a050' }],
+      inlay: ['wood.lacquer', { tint: '#36466a' }], roof: ['wood.lacquer', { tint: '#38496e' }], mirror: ['metal.steel', { tint: '#8aa8cc', roughness: 0.04, mirror: true }],
       red: ['cloth.banner', { tint: '#b84a5a', backFaceCulling: false }], house: ['plaster.lime', { tint: '#e6dccb' }], found: ['stone.marble', { tint: '#bdb4a4' }],
     },
     inlayExtra(S, mat, y) {

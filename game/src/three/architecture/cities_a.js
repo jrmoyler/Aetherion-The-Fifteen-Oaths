@@ -124,7 +124,7 @@ export default {
 
   // ================================================================ 02 Rime Archive
   'oath-02': {
-    glow: '#8fdcff', flame: '#c4ecff', lamp: 'lantern', emblemScale: 2.6, centerRings: false,
+    glow: '#8fdcff', flame: '#c4ecff', lamp: 'brazier', emblemScale: 2.6, centerRings: false,
     dress: { rim: { items: ['statue', 'urn'], step: 12, r: 50.5 }, tiers: { items: ['urn', 'statue'], step: 8 } },
     banner: { color: '#2b2e33', trim: '#c9d3da', emblem: '#9fd4f0' },
     // archive floor: crisp gold rule lines on glossy frosted slate - centre roundel, cross axes, outer ring
@@ -133,7 +133,7 @@ export default {
       for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) for (const o of [-0.52, 0.52]) { const [x, z] = polar(22, a); const [ox, oz] = rot2(o, 0, a); S.d.box(mat, x + ox, y, z + oz, 0.22, 0.025, 31, { ry: a }); }
     },
     mats: {
-      pave: ['paving.slab', { tint: '#7d8fa2', roughness: 0.20 }], border: ['stone.darkgranite', { tint: '#5d6b7a' }], ground: ['paving.flagstone', { tint: '#72808e' }],
+      pave: ['paving.slab', { tint: '#7d8fa2', roughness: 0.16 }], border: ['stone.darkgranite', { tint: '#5d6b7a' }], ground: ['paving.flagstone', { tint: '#72808e' }],
       wall: ['stone.darkgranite', { tint: '#788696' }], trim: ['stone.slate', { tint: '#8d9cab' }], snow: ['rock.cliff', { tint: '#e8eef2' }], metal: ['metal.iron', { tint: '#4a4c50' }],
       inlay: ['metal.brass', { tint: '#c4b282' }], roof: ['tile.roof', { tint: '#c4ced6' }], ice: ['ice.glacial'], house: ['stone.darkgranite', { tint: '#6e7a87' }],
       found: ['stone.darkgranite', { tint: '#5a6470' }], wood: ['wood.weathered', { tint: '#3a3430' }], fall: ['liquid.fall', { tint: '#e6f4fb', emissiveIntensity: 1.5 }],
@@ -143,10 +143,15 @@ export default {
       const M = S.M; const h = 2.4;
       terraceStairs(S, { x0: -38, x1: 38, z0: 50, z1: 86, h, mat: M.trim, coping: M.wall, stairW: 18, run: 4.5 });
       S.reserve(0, 70, 44);
-      blockWall(S, M.wall, -62, 88, 62, 88, 28, { bw: 4.2, bh: 3.2, th: 5 });
-      // cantilevered archive slab on pillars
+      // sculpted glacial cliff wall backing the cantilevered archive
+      for (let cx = -56; cx <= 56; cx += 16) rockMass(S, M.snow, cx, 92, 22, 34, { y: h - 2, n: 3 });
+      S.col.box(0, 90, 62, 4, 0, h - 3, h + 30, false);
+      // cantilevered archive slab on pillars with stepped monumental cornice
       S.b.box(M.wall, 0, 17, 70, 92, 3.6, 40);
-      S.d.box(M.trim, 0, 20.6, 70, 93, 0.5, 41);
+      S.d.box(M.trim, 0, 16.55, 70, 90, 0.5, 38.6);
+      S.d.box(M.trim, 0, 20.6, 70, 93.4, 0.55, 41.2);
+      S.d.box(M.wall, 0, 21.15, 70, 88, 0.85, 37.5);
+      S.d.box(M.ice, 0, 21.95, 70, 85, 0.32, 35.5);
       for (const x of [-32, -16, 16, 32]) for (const z of [54, 84]) { S.b.box(M.wall, x, h, z, 3.2, 17 - h, 3.2); colBox(S, x, z, 3.2, 3.2, 0, h - 1, 17, false); }
       // organically clustered icicle stalactites along the slab edge (varied scale, not a uniform comb)
       for (let x = -44; x <= 44; x += 2.6) {
@@ -159,8 +164,8 @@ export default {
         }
       }
       // glacial waterfalls down the back wall and slab sides
-      for (const x of [-50, -36, -22, 22, 36, 50]) { waterfall(S, x, 27.5, 85.4, 9, h, 0); S.d.box(M.water, x, h + 0.02, 83.5, 10, 0.05, 3.5); S.d.box(M.ice, x, h, 85.6, 10.5, 1.4, 1.4); }
-      for (const s of [-1, 1]) { waterfall(S, s * 46.5, 16.9, 60, 5, 0.06, s * Math.PI / 2); S.d.box(M.ice, s * 46.5, 0.06, 60, 3, 0.6, 6); colBox(S, s * 46.5, 60, 3, 6, 0, -1, 0.66, true); }
+      for (const x of [-50, -36, -22, 22, 36, 50]) { waterfall(S, x, 27.5, 85.4, 9, h, 0); S.d.box(M.water, x, h + 0.02, 83.5, 10, 0.05, 3.5); S.d.box(M.ice, x, h - 0.2, 85.6, 10.5, 1.6, 1.8); }
+      for (const s of [-1, 1]) { waterfall(S, s * 46.5, 16.9, 60, 5, 0.06, s * Math.PI / 2); S.d.box(M.ice, s * 46.5, -0.35, 60, 3.6, 1.15, 6.4); colBox(S, s * 46.5, 60, 3.6, 6.4, 0, -1, 0.8, true); }
       // central archive tower with glowing ice core
       S.b.box(M.wall, 0, h, 66, 8, 30, 8);
       S.d.box(M.glow, 0, h + 4, 61.95, 1.3, 20, 0.12);
@@ -178,7 +183,7 @@ export default {
         const [x, z] = polar(66, a); S.F.push(x, 0, z, a);
         S.b.box(M.wall, 0, 13, 3, 32, 3.2, 17); S.d.box(M.trim, 0, 16.2, 3, 33, 0.4, 18);
         for (const px of [-12, 12]) for (const pz of [-3, 9]) { S.b.box(M.wall, px, 0, pz, 2.6, 13, 2.6); colBox(S, px, pz, 2.6, 2.6, 0, -1, 13, false); }
-        for (const px of [-7, 7]) { waterfall(S, px, 13, -5.6, 4, 0.06, 0); S.d.box(M.ice, px, 0.06, -5.6, 5, 0.7, 1.4); }
+        for (const px of [-7, 7]) { waterfall(S, px, 13, -5.6, 4, 0.06, 0); S.d.box(M.ice, px, -0.3, -5.6, 5.2, 1.05, 1.8); }
         for (let px = -15; px <= 15; px += 1.4) { const L = 1 + S.rand() * 3.5; S.d.cyl(M.ice, px, 13.1, -5.4, 0.3, 0.02, L, 5, { rx: Math.PI }); }
         S.F.pop(); S.reserve(x, z, 18);
       }
@@ -195,15 +200,18 @@ export default {
         S.b.box(M.wall, x, 0, z, 2.6, 2.1, 2.6, { ry: a + 0.2 }); S.d.box(M.ice, x, 2.05, z, 2.75, 0.55, 2.75, { ry: a + 0.25 });
         colBox(S, x, z, 2.6, 2.6, a + 0.2, -1, 2.6, false);
       }
-      // enclosing glacial basin: cliff arc with falls behind the archive
+      // enclosing glacial basin: sculpted faceted snow-capped glacier cliffs with cascading falls behind the archive
       const A0 = -82 * D, A1 = 82 * D, R = 104; const n = 14;
       for (let i = 0; i < n; i++) {
-        const a0 = A0 + (A1 - A0) * (i / n), a1 = A0 + (A1 - A0) * ((i + 1) / n);
+        const a0 = A0 + (A1 - A0) * (i / n), a1 = A0 + (A1 - A0) * ((i + 1) / n), am = (a0 + a1) / 2;
         const [x0, z0] = polar(R + (i % 2) * 4, a0), [x1, z1] = polar(R + ((i + 1) % 2) * 4, a1);
-        const hh = 34 + S.rand() * 14; const g = Math.min(S.gy(x0, z0), S.gy(x1, z1));
-        blockWall(S, M.wall, x0, z0, x1, z1, hh, { y: g, bw: 6, bh: 4.5, th: 7, colH: hh });
-        const [mx, mz] = polar(R - 3.6, (a0 + a1) / 2);
-        if (i % 2 === 0) { waterfall(S, mx, g + hh - 1, mz, 7 + S.rand() * 4, g, (a0 + a1) / 2 + Math.PI); S.d.box(M.ice, mx, g, mz, 9, 1.6, 3, { ry: (a0 + a1) / 2 }); colBox(S, mx, mz, 9, 3, (a0 + a1) / 2, g - 1, g + 1.6, true); }
+        const [cx, cz] = polar(R + 4, am);
+        const hh = 34 + S.rand() * 16; const g = Math.min(S.gy(x0, z0), S.gy(x1, z1));
+        rockMass(S, M.snow, cx, cz, 26, hh + 8, { y: g, n: 3 });
+        const segL = Math.hypot(x1 - x0, z1 - z0), segRy = Math.atan2(x1 - x0, z1 - z0);
+        S.col.box((x0 + x1) / 2, (z0 + z1) / 2, 5, segL / 2, segRy, g - 3, g + hh, false);
+        const [mx, mz] = polar(R - 4.8, am);
+        if (i % 2 === 0) { waterfall(S, mx, g + hh * 0.78, mz, 7 + S.rand() * 4, g, am + Math.PI); S.d.box(M.ice, mx, g - 0.3, mz, 9.5, 1.9, 3.4, { ry: am }); colBox(S, mx, mz, 9.5, 3.4, am, g - 1, g + 1.6, true); }
       }
       outerRocks(S, M.wall, 10, 165, 235, [16, 30], [16, 34]);
       outerRocks(S, M.ice, 6, 175, 240, [10, 20], [8, 18]);
@@ -222,12 +230,12 @@ export default {
     dress: { rim: { items: ['urn', 'bench'], step: 11, r: 47.5 }, tiers: { items: ['lantern', 'urn', 'statue'], step: 7 } },
     banner: { color: '#1e2a44', trim: '#c58a4a', emblem: '#d89a5a' },
     mats: {
-      pave: ['paving.slab', { tint: '#454c57', roughness: 0.34 }], border: ['stone.darkgranite', { tint: '#2a2d33' }], ground: ['paving.flagstone', { tint: '#353a43', roughness: 0.5 }],
-      wall: ['stone.darkgranite', { tint: '#2f333a' }], trim: ['stone.darkgranite', { tint: '#3b3f47' }], metal: ['metal.copper'], inlay: ['metal.copper'],
-      roof: ['metal.copper', { tint: '#4f8473' }], slate: ['stone.slate', { tint: '#2a2e36' }], ceramic: ['plaster.lime', { tint: '#e8e6e0' }], house: ['stone.darkgranite', { tint: '#3b3f47' }],
-      found: ['stone.darkgranite', { tint: '#2a2d33' }], dark: ['stone.basalt', { tint: '#101216' }], wood: ['wood.weathered', { tint: '#2a2620' }], bolt: ['emissive.glow', { emissive: '#ffe6a0', emissiveIntensity: 1.8 }],
+      pave: ['paving.slab', { tint: '#566272', roughness: 0.14 }], border: ['stone.darkgranite', { tint: '#3e4552' }], ground: ['paving.flagstone', { tint: '#464e5a', roughness: 0.24 }],
+      wall: ['stone.darkgranite', { tint: '#4e5868' }], trim: ['stone.darkgranite', { tint: '#667082' }], metal: ['metal.copper'], inlay: ['metal.copper'],
+      roof: ['metal.copper', { tint: '#4f8473' }], slate: ['stone.slate', { tint: '#3e4654' }], ceramic: ['plaster.lime', { tint: '#e8e6e0' }], house: ['stone.darkgranite', { tint: '#545d6c' }],
+      found: ['stone.darkgranite', { tint: '#3e4552' }], dark: ['stone.basalt', { tint: '#222730' }], wood: ['wood.weathered', { tint: '#36302a' }], bolt: ['emissive.glow', { emissive: '#ffe6a0', emissiveIntensity: 1.8 }],
     },
-    inlayExtra(S, mat, y) { for (const [r, w] of [[20.5, 0.28], [26.5, 0.28], [32.5, 0.28], [33.3, 0.1], [21.2, 0.1]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.025, 112); },
+    inlayExtra(S, mat, y) { for (const [r, w] of [[20.5, 0.30], [26.5, 0.30], [32.5, 0.30], [33.3, 0.18], [21.2, 0.18]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.025, 112); },
     rim: (S) => ({ type: 'stone', rail: S.M.trim, post: S.M.wall, cap: (x, y, z) => S.d.sphere(S.M.metal, x, y + 0.1, z, 0.17, 8) }),
     hall(S) {
       const M = S.M; const h = 3.6;
