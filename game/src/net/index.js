@@ -14,7 +14,7 @@
 // Snapshots on the wire are deltas (protocol.js "Snapshot deltas"); this module re-hydrates them so every
 // net:snap carries complete EntityState objects for all entities in the interest radius. Hydrated entity
 // objects are stable (mutated in place across snapshots) until the entity appears in `gone`.
-const PAUSED_MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery', 'covenant', 'wilds', 'camp', 'saga']);
+import { MENU_MESSAGES as PAUSED_MENU_MESSAGES, QUIET_MESSAGES } from './menuMessages.js'; // connect: one list for client and host
 import { PROTOCOL_VERSION, TICK_HZ } from '@shared/protocol.js';
 import { createLocalServer } from './localServer.js';
 import { createSocialStore } from './social.js';
@@ -432,10 +432,12 @@ export async function init(ctx) {
 
     send(msg) {
       // The paused offline world still answers character-window changes (see simHost MENU_MESSAGES).
-      if (state.paused && msg.t !== 'ping' && !PAUSED_MENU_MESSAGES.has(msg.t)) return false;
+      // connect: a refused request is announced (net:refused), so no menu button fails in silence
+      const refuse = (why) => { if (!QUIET_MESSAGES.has(msg.t)) bus.emit('net:refused', { t: msg.t, why }); return false; };
+      if (state.paused && msg.t !== 'ping' && !PAUSED_MENU_MESSAGES.has(msg.t)) return refuse('paused');
       if (local) { local.send(msg); return true; }
       if (ws && ws.readyState === 1) { ws.send(JSON.stringify(msg)); return true; }
-      return false;
+      return refuse('offline');
     },
 
     disconnect() {

@@ -84,6 +84,10 @@ test('heavy strikes shove heroes: the hit event carries a knockback vector', () 
   run(0.1);
   const hit = events.find((e) => e.type === 'hit' && e.dst === p.id && e.kb);
   assert.ok(hit && Math.hypot(hit.kb.x, hit.kb.z) > 3.9 && hit.kb.up > 0);
+  strikeShape(S, golem, { as: 'nova', shape: 'circle' }, { shape: 'circle', x: golem.x, z: golem.z, r: 6 }, 10); run(0.1);
+  assert.ok(events.filter((e) => e.type === 'hit' && e.dst === p.id && e.kb).length === 2, 'a heavy blow shoves even when the move names no distance');
+  const tele = (() => { const d = spawn(byArch('golem', 'veteran').id, 4, 0); dealDamage(S, p, d, 1, null, 'test/poke', {}); run(25); return events.find((e) => e.type === 'cast' && e.telegraph); })();
+  assert.ok(tele && typeof tele.label === 'string' && tele.label.length > 1, 'a telegraphed cast carries its display name');
 });
 
 test('every archetype fights with telegraphed, named moves of its own', () => {

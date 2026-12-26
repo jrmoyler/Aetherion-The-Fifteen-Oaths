@@ -248,3 +248,307 @@ Dialog option ids (all at most 32 characters):
 - The deployable helper uses the pet brain: it walks to the target and strikes in melee between shots. A stationary turret would need a change in `shared/sim/mobs.js`, which is not this stream's file.
 - Thrust attacks skip targets more than 2.5 m above the attacker (`MELEE_RISE` in `armory.js`); the other melee forms use whatever the shared melee code does, which creature-sim owns.
 - Balance was checked on one target. Wide classes (`great`, `flexible`) hit up to four at once and narrow ones (`short_blades`, `martial`) only one; that is the intended trade, not measured against packs.
+
+## connect
+
+Stream: connect. Branch `worktree-agent-ac3e1d12c28ab71f9`. Everything below marked **seen** was watched in headless Chromium with software rendering (`game/qa/connect-flows.browser.mjs`, stills in `docs/upgrades/evidence/connect-and-play/connect/`); **tested** means a unit test covers it and no browser did; **read** means checked by reading the code only.
+
+### The ten disconnects
+
+| # | Fix | Verified |
+|---|---|---|
+| 1 | One allowlist, `game/src/net/menuMessages.js`, used by both `net/index.js` and `net/simHost.js`; it now holds `use` and `records`. `net.send()` returns false and emits `net:refused {t, why}` for anything a paused or offline world drops, and the connect chunk turns that into a toast, so no menu button fails in silence. Belt, Mastery and the death screen also check the result themselves. | **seen**: a draught drunk from the Character window with the world paused, 3 to 2 (`01-potion-from-character-window.jpg`). **tested**: every `t:` a pausing window sends is on the list; `use` answers with no simulation step. |
+| 2 | Mastery is a managed window (`ui.registerWindow('mastery', …)`): it pauses, frees the pointer, closes on Esc/B, has a title bar the pad's focus code understands, is listed in the Menu and in the key list (`K`). The Menu's first window button is where a controller's focus starts (`data-nav-default`), because "Return to world" sits to the right and a press of down from it passed under the whole list. | **seen**: Start, steer to Oath Mastery, A opens it, B closes it; the world is paused and the pointer free (`02a-menu-hub-on-a-pad.jpg`, `02-mastery-on-a-pad.jpg`). |
+| 3 | Pad: `LT+X` draught, `LT+Y` ether, `LT+B` field guide. Data-table hunks in motion's `core/input.js` only (listed under *Hunks in other streams' files*). | **tested**: the table holds them and no two pad actions share a button. LT+X pressed on the scripted pad did not drink a draught within 30 s: see *Unverified*. |
+| 4 | `shared/sim/events.js` gives every event an id, an end time and a place (a Herald also its entity id). `ui/connect/eventData.js` turns the list into markers; `ui/worldmap.js` and `ui/minimap.js` draw them (ring and shape per kind, edge-pinned on the minimap, tooltip with time left); `ui/connect/events.js` shows a call to action with distance and compass bearing for the nearest fight within 1.5 km, and clicking it opens the map on the spot. | **seen** with events fed to the client as the server sends them (`04a-event-call-to-action.jpg`, `04-event-marker-on-the-map.jpg`). **tested**: what the simulation announces is what the client places, for players present and late joiners. A real event arriving by itself in the browser: see *Unverified*. |
+| 5 | A coach (`ui/connect/coachLogic.js`, `coach.js`) replaces the guide that never showed in Story. Twelve lessons, each offered only when it would help and the player has not done it: strike, techniques 2-5 (names the ones not yet cast), dodge when a blow is coming, draught when hurt, ether when dry, ultimate when charged, sprint, glide and mount (only where the control exists), map, Mastery, Records. One line above the hotbar, never blocks, "Got it" dismisses, a done lesson never returns, a dismissed one returns at most three times. Settings > Play turns tips off or starts them again. | **seen**: the sprint tip in Story, gone once the player sprinted and stored as learned (`05-coach-prompt-in-story.jpg`). **tested**: order and conditions of every lesson, persistence, bad storage. The combat lessons were not watched in a browser. |
+| 6 | The touch Menu button opens Settings, which now starts with a list of every window (Journal, World map, Character, Oath Mastery, Records, Covenant, Craft, Camp, World). No edit to `ui/touch.js`. | **read** (same hub as on the pad, which was seen). Not run on a touch device or emulation. |
+| 7 | The title asks the server once (`peekWorld`, cached). With none, Host and Join are replaced by a short explanation, how to host (`npm --prefix server start`) and "Look again"; Begin Story stays the gold button. | **seen** (`07-title-no-server.jpg`). With a server running: **read**. |
+| 8 | Settings > Controls lists every action from `BINDINGS`, two keys each, grouped. Click a key, press the new one. A key in use is refused with the name of the action that holds it and a button to take it; Esc, F-keys and the Menu action cannot be bound. Only differences from the defaults are stored (`aetherion.keyBindings.v1`); "Reset keys" restores them. Hotbar, belt, command dock, tips and key hints all print the current key. | **seen**: conflict message, Q to V, the belt printing V, the stored override (`08a-rebinding-conflict.jpg`, `08-rebinding.jpg`). **tested**: conflicts, reserved keys, persistence, reset, junk in storage, a new default colliding with an old choice. |
+| 9 | `ui/wake.js` mirrors the simulation's respawn rule. The death screen says where you wake and how far it is, and the button is named for it ("Return to the Daybreak shrine", "Wake at your camp"). | **seen** (`09-death-says-where-you-wake.jpg`, death event fed to the client). **tested**: shrine, home shrine, nearer camp, duel. |
+| 10 | Removed `ui/character-preview.js`, `three/vegetation.js` after a search found no import of either (`three/swell.js` was restored: `elementalWeather.test.mjs` uses it). | **tested**: build and all suites pass. |
+
+Tab hidden (asked under settings): `core/displayGuard.js` already pauses the world and resets the frame clock on return, and `audio/index.js` suspends on `visibilitychange`. **Read** only; no change made.
+
+### New screens and how to open them
+
+| Screen | Keyboard | Controller | Touch |
+|---|---|---|---|
+| Menu (list of all windows, then Settings) | `Esc` | Start | Menu button |
+| Oath Mastery | `K`, or the Mastery badge | Menu > Oath Mastery | Mastery badge, or Menu |
+| Records | `P` | Menu > Records | Menu > Records |
+| Controls (rebinding) | Menu > Controls | Menu > Controls (pad buttons are rebound in motion's own list below it) | not shown |
+| Play and Accessibility settings | Menu | Menu | Menu |
+| Frame-time overlay | `F3`, `?dev=1`, or Settings > Accessibility | Settings | Settings |
+
+All of them live in the lazy chunk `ui/connect/` (35 KB) loaded after the title, except the Menu list and the Mastery window, which are small edits to existing eager files.
+
+### Records, feats and difficulty
+
+`shared/sim/records.js` (a plug-in in `shared/sim/systems.js`), kept per player in the save under `records`; an old save loads with an empty record.
+
+- Best time per rift tier and per boss (timed from the first blow; a boss that recovers to full restarts the clock), each with a count and an "untouched" flag. Heralds are keyed `herald:<oath>`.
+- Streaks, current and best: foes without falling, rifts sealed in a row, bosses in a row.
+- Nineteen feats: Mender, Before the Echo (rift under 75 s), Untouched Thread, Deep Weave (tier 4+), Five in the Loom, Lairbreaker, Not a Scratch, Road Warden (a Herald), Five Banners, The Hard Way (a boss on Veteran), Unbroken (25 foes), Hair's Breadth (ten perfect dodges), Catalyst, Full Spectrum (12 reactions), Master of Arms (15 weapon classes), Reedwing (glide), In the Saddle (ride), Wayfarer (5 shrines), Fifteen Oaths.
+- Events: the agreed record event is a GameEvent like the others, so it is `{type:'record', kind:'rift'|'boss'|'streak'|'achievement', key, ms, prev, best, noHit, name, n}` inside `{t:'ev'}` (the note above wrote `ev:'record'`). `riftClear` also carries `record:{ms, prev, best, noHit, streak}`. `{t:'records', op:'board'}` returns this world's standings. All documented in the header of `shared/protocol.js`.
+- Client: the Records window (bests, streaks, feats with progress, standings of the world, a one-line summary with a Copy button); the rift result card shows the time, "New best" with the margin, and "Untouched"; the rift tracker shows the running clock against your best for the tier; a new best or feat gets a banner.
+- Difficulty: Story (you deal x1.25, take x0.6), Standard, Veteran (deal x0.9, take x1.4), per player, so friends in one world can differ; refused in combat. `difficultyOf(player)` and `difficultyMul(credit, dst)` are exported.
+
+### Settings added
+
+Play: difficulty, hold or toggle sprint, tips on/off and "show tips again". Accessibility: colour-blind safe palette (rarity colours stepped in lightness as well as hue; `--rar-*`, `--telegraph`, `--ally`, `--foe` CSS variables), text size (100/115/130 %), how long toasts stay, flash strength, frame-time overlay. Camera shake already had a slider. All persisted through `ui/prefs.js`. **Seen** only as part of the Settings window; palette, text size and toggle sprint were not each exercised in the browser.
+
+Shell: the loading screen says so after 20 s without progress and offers "Reload with low graphics"; UI modules that fail to start are collected in `ui.failed`, logged, and announced on entering the world; a context-restored toast; a first-run hint per device (**seen**, `00-first-run-device-hint.jpg`). The existing fatal-error card in `main.js` already had a reload button and was left alone.
+
+### Hooks the integrator must wire
+
+1. **Difficulty in the damage formula.** Today `records.js` corrects each `hit` event after the fact (it adjusts hp and the reported amount), which needs no edit to `combat.js` but rounds twice and cannot stop a blow that the unscaled number made lethal. Preferred: in `shared/sim/combat.js` `damage()`, multiply by `difficultyMul(credit, dst)` from `shared/sim/records.js` where the other multipliers are applied, and set `S.difficultyInline = true` in sim construction so the correction switches off. Call sites that should respect it: `combat.js` damage(), mob strike damage in `mobs.js`, damage-over-time ticks in `status` handling, and hazards if creature-sim adds any.
+2. **Telegraph colour.** `game/src/combat/strike-warning.js` hard-codes `0xff5a1a`. Read `ctx.palette?.telegraph` / `telegraphEdge` (numbers) and repaint on bus `palette:changed`.
+3. **Flash strength.** `ctx.flashScale` (0..1) is published and only scales the DOM vignette. Full-screen flashes in `three/fx-layer.js` and post effects should multiply by it.
+4. **Pad button names.** `ui/gamepad.js` `ACTION_LABEL` has no entry for `potion`, `ether`, `guide`, so the pad list shows the raw action names. Suggested: "Restorative Draught", "Focus Ether", "Face the objective".
+5. **Ignored send results.** `ui/charpanel.js:95` and `ui/loadout.js:105` do not look at what `net.send` returns. The generic `net:refused` toast covers them; a message next to the button would be better.
+6. **New motion verbs in the coach.** Lessons for glide and mount key off `mv === 'glide' | 'ride'` on the player and the actions `glide` / `mount` in `BINDINGS`. If motion names them differently, change `LESSONS` in `ui/connect/coachLogic.js` and `ACTION_LABELS` in `ui/connect/keybinds.js` (a test fails when an action in `BINDINGS` has no label or group).
+7. **Boss bar.** creature-client could show the personal best for the boss in view from `you.records.bosses[key].ms` (`bossKey` is exported from `records.js`).
+
+### Hunks in other streams' files (all under a `// connect` comment)
+
+- `core/input.js` (motion): `BINDINGS` gained `mastery: ['KeyK']`, `records: ['KeyP']`; `PAD_DEFAULTS` gained `potion: 'LT+X'`, `ether: 'LT+Y'`, `guide: 'LT+B'`; `PAD_REBINDABLE` gained those three. After the arsenal-sim merge: `swap: ['KeyT']`, pad `swap: 'LT+A'`, also rebindable; `ui/connect/index.js` sends `{t:'swap'}` on that action when no window is open, and `swap` is on the paused-menu allowlist. Touch has no swap button: `ui/touch.js` is motion's. Keyboard overrides are applied by mutating the arrays of `BINDINGS` in place, so `input.js` needs no knowledge of them.
+- `ui/index.js`: `ui.registerWindow`, `ui.topWindow`, `ui.hasWindow`, `ui.failed`; window keys read from `BINDINGS` instead of hard-coded letters; `mastery` and `records` actions; `ui.keyCapture` guard; the lazy import of `ui/connect/`.
+- `net/index.js`: the shared allowlist and `net:refused`. `server/lib/validate.js`: the `records` message. `shared/protocol.js`: header documentation only. `shared/sim/rifts.js`, `events.js`, `systems.js`: record on clear, event places, the plug-in entry.
+- `game/test/story-network.test.mjs`, `world-network.test.mjs`: one more path in their import maps (`./menuMessages.js`).
+
+### Size
+
+`test:release` on this branch after merging arsenal-sim: `largest 2,440,977 · title 3,192,682 · titleGzip 1,190,376 · all 24,569,236`. Before the merge, this stream alone measured title 3,179,998 against a baseline of 3,171,840: **the title grew by 8,158 B raw (3,155 B gzip)**, from the eager hunks listed above (Menu list, Mastery window, map markers, title notice, death line, loading notice). The screens themselves are in the lazy chunk `ui/connect/` (about 35 KB) and a 10 KB records table chunk. Headroom now: 7.3 KB raw and 9.6 KB gzip on the title, 30.8 KB on all. The other streams will not fit without the integrator moving something out of the title or the budget being discussed.
+
+### Tests
+
+`game/src/ui/connect/connect.test.mjs` (12), `game/src/ui/wake.test.mjs` (1), `server/test/records.test.js` (9). After the merge: client UI and game tests 130 of 130, `npm --prefix server test` 278 of 278, `npm test` 304 of 304, build and `test:release` pass. `game/qa/connect-flows.browser.mjs` walks fifteen flows with no page error (it needs a build, and `PLAYWRIGHT_CHROMIUM_EXECUTABLE` where Playwright's own browser is absent).
+
+### Unverified
+
+- **LT+X on a pad.** The scripted pad held LT and pressed X and no draught was drunk within 30 s. Cause not found: it may be the draught's cooldown (one had just been drunk and the world had been paused since), the way the script presses an analog trigger, or a fault in the chord. The same chord mechanism drives the existing `LT+UP` covenant binding. Needs a real controller.
+- **A world event arriving by itself.** In the browser the two events were fed to the client in the shape the simulation sends (a test proves the shapes match). No event started by the offline world itself was seen during the six-minute walk.
+- **The first hour, end to end.** Not traced in a browser. Seen: title, spawn, moving, Character, Menu, Mastery, map, Records, Settings, death screen. Not seen: character creation by hand (the walk uses URL parameters), the first fight, the quest chain, a rift from start to result card (so the pace line and "New best" flourish are untested in a browser), crafting, camp, covenant, saga.
+- **Combat lessons of the coach** (strike, techniques, dodge, draught, ether, ultimate) and the glide and mount lessons: unit-tested only.
+- **Touch.** Nothing here was run on a touch device or in touch emulation.
+- **Host/Join with a server running, and records over a real socket.** Records were tested in the simulation and through the offline host, not across `server/`'s WebSocket with two clients.
+- **Difficulty feel.** The multipliers are applied and tested for arithmetic; nobody played on Story or Veteran.
+- **Palette, text size, toast time, toggle sprint, flash, frame overlay, loading stall notice, context-restore toast.** Written and reachable in Settings; none exercised one by one in a browser.
+- **Mastery on a pad** opens with the focus on the close button, so the first press of A closes it; down moves to the perks. Small, in `ui/gamepad.js`'s default-focus rule (motion's file).
+
+## motion (what was built)
+
+Glide flight, real dodge i-frames, abilities that carry their caster, statuses and knock-back on the local body, one ground mount, and server limits on all of it. The numbers and the pure step functions are in `shared/sim/motion.js`; the controller (`game/src/actors/controller.js`) and the simulation both read that file. The glider and mount bodies are in `game/src/three/mount/index.js`, loaded with the actors after the title.
+
+### Controls
+
+| | Keyboard | Gamepad | Touch |
+|---|---|---|---|
+| Open the glider | Space again while in the air (or keep Space held past the top of a jump) | A again in the air | Jump again in the air |
+| Dive / flare / bank | W / S / A D | left stick forward / back / sideways | joystick the same |
+| Fold the glider | Space, or C (dodge) | A or B | Jump or Dodge |
+| Dodge (i-frames) | C or left Alt | B | Dodge |
+| Call / dismiss the mount | V | LT + LB | Mount button (reads "Dismount" while riding) |
+| Gallop | Shift while riding | L3 | push the joystick to its edge |
+
+`BINDINGS.mount` and `PAD_DEFAULTS.mount` are plain table entries; `mount` is in `PAD_REBINDABLE`. The settings key list names Glide and Mount.
+
+### No double jump, no separate air dash
+The second press in the air opens the wing, so it cannot also be a jump. The existing dodge already works in the air as a short dash (it folds the wing). A second jump would also have let every player clear the 1.6 m walls the towns use as soft borders.
+
+### Glide numbers (`GLIDE`, `LIFT`, `LANDING`)
+- Opens with at least 1.6 m of air under the feet and 12 loft. Folds by itself 0.85 m above ground, in deep water, when hit, when rooted or stunned, when loft runs out, and on hitting a wall hard.
+- Trim: 13 m/s at 6 m forward per 1 m down (sinks 2.1 m/s). Full dive reaches 27 m/s. Full flare trades speed for height until the stall at 6.5 m/s drops the nose. Gravity under the wing is 14 m/s² (free fall is 24).
+- Bank up to 0.78 rad; a turn steepens the path, so circling costs height.
+- Energy: the wing opens with no more speed than the fall from the top of the jump gave it, and every step keeps `height + speed²/2g` at or below that plus the lift met on the way. A dive pulled up never ends above the launch.
+- Lift: thermals over molten ground (up to 4.4 m/s, fading from 30 to 70 m above the ground) and ridge lift where the wind blows up a slope steeper than 1 in 4 (up to 3.2 m/s, fading from 25 to 45 m). Nowhere else.
+- Loft: 100. Opening costs 6, flight 4 a second (25 s of level flight), a full flare 5 more, rising air gives some back, the ground refills 45 a second. A thin bar above the hotbar shows it while it is not full.
+- Landing: under 13 m/s nothing; 13 to 26 m/s rolls out if the player is moving and holding a direction (no i-frames in the roll), else from 17 m/s staggers 0.45 s; 26 m/s and over staggers 0.75 s. No fall damage.
+- Camera: field of view opens by up to 9 degrees and the camera pulls back by up to 30 % with speed past cruise (and less at a gallop). Both are off with reduced motion and are added to the player's own FOV setting.
+
+### Mount numbers (`MOUNT`)
+One mount, id `stag`: the stag creature GLB sized so its back is at saddle height, with a code-built saddle, blanket and reins in the Oath's colours. The rider plays `sit` and leans with pace and turn.
+- Trot 9.2 m/s, gallop 14.5 m/s (a ninja sprint is 9.3), 7.5 m/s² up, 13 m/s² down, turn rate 4.2 rad/s standing down to 1.65 rad/s at a gallop (about a 9 m circle), jump 8.4 m/s. No strafing, no dodge.
+- Called only on the ground, out of combat, not in deep water, not under a roof or within 1.5 m of a wall (the client checks walls; the sim checks the rest), one second between calls.
+- Dismounts on any cast, on one blow of 8 % of max HP or more, on stun or root, in deep water, on death.
+- Unlocked once the campaign is at step 3 or later, and for any save that has no campaign step (old saves, worlds without the campaign). A locked player is told why.
+
+### Server rules (`shared/sim/motion.js`, called from `onMove`)
+Each player has `p.mo`: mode, a height ceiling, dodge and mount timers.
+- Mode: `mv:'glide'` on a move message is honoured only when the body is already in the air. `ride` is never claimed; it follows `p.mount`, which only `{t:'mount'}` sets.
+- Horizontal speed cap by mode, before the existing 1.2 tolerance: on foot `moveSpeed * 1.8` as before, gliding 32.6 m/s, riding 16 m/s.
+- Vertical: a body in the air may rise at most 9.5 m/s (12.5 gliding). The ceiling is 2.8 m above the last ground it stood on. It rises only by walking up something no steeper than 1.25 in 1, by a 0.6 m step earned by walking, or by standing level for 200 ms, and only within 60 m of the terrain. While gliding it sinks 0.8 m/s and rises by the most lift that spot could ever give. This replaces the flat "120 m above ground" test, which let a client hover anywhere and corrected players stepping off high cliffs.
+- A glide in still air longer than the loft allows (25 s plus 15 %) is corrected with reason `loft`.
+- Corrections use the existing `correct()`; reasons added: `climb`, `height`, `loft`.
+- Lava: a body between 0.25 and 3 m over molten ground is clear for 1.6 s (a jump), then burns. Above 3 m it is clear.
+- Old clients that send no `mv` behave as before; the walk, sprint, jump and fall test passes with zero corrections, and the full campaign and saga play-throughs pass with zero violations.
+
+What the server cannot do: it has no colliders, so it cannot tell a floor from thin air. A modified client can still stand, or walk upward at walking pace, on nothing up to 60 m above the terrain, exactly as a real player can on a tower. It cannot rise faster than a stair, cannot exceed the speed cap for its mode, and is not safe from lava below 3 m.
+
+### Dodge
+`{t:'dodge'}` (sent by the controller with every dodge). The sim accepts one per 640 ms (the 750 ms cooldown less latency slack), not while stunned, rooted or mounted. For 400 ms from receipt `dealDamage` returns 0 for any blow that has a source and is not damage over time; lava and other sourceless hazards still land. The first blow avoided within 200 ms of the dodge sets the mob's `counterOpening` and emits the existing `opening` event, so the HUD's "Counter now" fires. Every avoided blow emits `{type:'dodged', src, dst, perfect}`.
+
+### Abilities that move the caster (`CASTER_MOVES`)
+`collective/blink` 10 m blink, `atlas/parallax` 12 m portal, `matrix-new/voidstep` 11 m portal, `codex/shearstep` 8 m dash, `foundry/spindle-rush` 9 m dash, `matrix-atelier/leap-second` 11 m leap, `matrix-atelier/vaulting-spar` 8 m leap (stops 2 m short), `linear-ext/portal` and `linear-ext/firePortal` 14 m (stop 3 m short of the gate).
+The ability resolves where the caster stood, then the caster moves. The client sends `to:{x,z}` in the cast: its own end point after `collision.segmentHit` and tree trunks. The sim uses it only within the table distance plus 0.75 m, cuts anything longer to the distance, then walks the line over the terrain and stops at a rise too steep to run and at the world edge. It emits `teleport` with `reason:'ability'`, `kind`, `ms`, `fx`, `fz`, `ability`. The controller travels there over `ms` (dashes and leaps move, blinks and portals hide the body for the middle of it) and sends no move messages on the way. Rooted or stunned casters stay put.
+
+### Statuses and knock-back on the local player
+The local player's snapshot entry carries `fx` (status ids). Slow kinds multiply speed by 0.65 each (magnitudes are not sent), haste by 1.15, root and stun hold the body and block jump and dodge; stun also stops turning.
+
+**creature-sim:** put `kb:{x,z,up}` (metres per second, world axes) on a `hit` event whose `dst` is a player and the local controller throws the body: horizontal speed capped at 14, `up` capped at 8, input ignored for 0.35 s, wing folded. Nothing sends `kb` yet. Also for you: `dealDamage` now returns 0 against a dodging player and emits `dodged`; a rider is thrown by a blow of 8 % max HP; low hovering over lava burns after 1.6 s.
+
+### Airborne hazards
+- Tree trunks carry a fourth number, the height of the crown (`flora/forest.js`), and `trunk-grid` skips a trunk when the body's feet are above it. Callers that pass no height get the old behaviour.
+- `collision.groundAt(x, z, yHint, stepUp, landable)`: with `landable` (only the controller passes it) the top of a non-walkable solid counts as ground once the feet are at or above it, so a body coming down on a roof stands there. Nobody can step up onto one.
+- The 120 m cap is gone (see server rules).
+
+### Public state and protocol
+`ANIMS` gains `glide`, `ride`. Player entries carry `mv` (`'glide'`, `'ride'` or `''`) and `mt` (mount id or null), delta-encoded like `pvp`. Messages: `{t:'dodge'}`, `{t:'mount', on}`, `move.mv`, `cast.to`, all in `server/lib/validate.js` under `// motion`. Event `{type:'mount', id, on, mt, reason}`.
+
+### Hooks for other streams
+- `controller.gliding`, `.mounted`, `.loft`, `.status`, `.knock(x,z,up)`, `.setStatuses(ids)`, `.castMoveTo(ab, aim, dir)`, `.abilityMove(event)`.
+- Bus events: `player:glide {on, reason}`, `player:mount {on}`, `player:mount-refused {why}`, `player:ability-move {kind, from, to, dur}`, and `player:land` now has `kind` (`soft`, `roll`, `hard`, `crash`). None of these has a sound or particle yet.
+- `actor.rush` (0..1) is the speed the camera reads; `actor.glideView` is the local flight state.
+
+### How to see it
+`?offline=1&oath=oath-06&cls=ninja&name=X&q=low&cinematic=0`, walk off any drop of 3 m or more, press Space twice. T calls the mount (not during the opening chapter). `node game/test/motion-capture.mjs <dir>` after a build takes the stills in `docs/upgrades/evidence/connect-and-play/motion/`.
+
+### What was seen (stills in `docs/upgrades/evidence/connect-and-play/motion/`)
+Headless Chromium, software rendering, low quality, offline hero `oath-06` ninja spawned on a real cliff top found by scanning the terrain.
+- `01-cliff-edge`: standing on the cliff, loft 100.
+- `02-wing-open`: after running off and pressing jump twice: wing out, 15 m of air under the feet, loft bar showing.
+- `03-bank-and-dive`: stick right and forward: wing and body banked.
+- `04-gliding-on`: still flying about 110 m from the launch, 19 m lower, loft 54. The sim accepted the whole flight (the body was not pulled back).
+- `05-mounted-behind`, `06-mounted-side`: the stag with saddle and rider. The mount was switched on from the capture script, because a new offline hero is in the opening chapter where the sim refuses it; the grant path is covered by tests. The side view was taken before the saddle was lowered a further 0.1 m.
+Seen and not fixed: the stag model renders almost black in this view; the rider's `sit` clip is cross-legged, not astride; the wing is a plain cloth panel with no pattern.
+
+### Not verified
+- Feel. The only browser run was headless software rendering at about one frame a second. Speeds, turn rates, the snap of the wing and the camera pull were set by calculation and tests, not by playing.
+- Touch and gamepad were not operated by hand. The touch layout test passes with the new button in both orientations; the pad binding is a table entry.
+- Online play against the real server process: the rules were tested through the shared sim and the server's validator, not over a socket with latency.
+- Remote players' wings and mounts are drawn from `mv`/`mt` and from how the body moves between snapshots; no second client was watched.
+- No updraft cue is drawn. Rising air shows only as the loft bar refilling and the wing climbing.
+- No sound or particles for the wing, the mount, the landing kinds or the dodge.
+- A remote player's blink is still a snap; only the caster sees the travel.
+- Moving platforms or lifts, if any are added later, would be corrected by the climb limit.
+
+## arsenal-client (what was built)
+
+Every weapon is carried the way its family is carried, shows its rarity and element, and there are 150 weapons built in code at run time (no model file). The character window has the new slots, a 40-slot bag with tools, and a codex.
+
+### What was built
+
+- **Holds** (`game/src/three/arsenal.js`, `game/src/three/forge/holds.js`). The grip comes from each file's own `grip.primary`; the aim comes from the family: blades run up the fist, firearms and crossbows point their barrel where a blade would, bows sit in the left hand, shields on the left forearm, worn pieces on the right forearm, pairs in both hands, the shoulder mount on the upper arm, deployables on the belt and never in a hand. Which hand is `weaponClassOf(id).hand` from `shared/weapon-classes.js`. A second weapon (`weapon2`) and an off hand that a two-handed weapon displaces ride on the back. Unequipping the weapon leaves the hand empty.
+- **Code-built weapons** (`game/src/three/forge/`). `buildProceduralWeapon(entry, { lod, rarity, quality })` returns a group in metres with its origin at the grip, the blade along +Y, and the nodes `grip.primary`, `edge.base`, `edge.tip`, `vfx.muzzle`. Eleven builders (blade, greatblade, daggers, spear, axe, hammer, bow, staff, catalyst, whip, shield) cover the ten kinds in `shared/arsenal-procedural.js` (`focus` builds as the catalyst). Each of the fifteen elements changes the outline, the guard, the ornaments and the moving shell, not only the colour. One body mesh and one additive shell per weapon; geometry is shared and reference-counted by kind, element and level of detail and is released with the last weapon that uses it. All techniques are our own code on three.js (MIT, already a dependency); no third-party code or mesh was added, so there is no new licence notice.
+- **Rarity** (`forge/rarity.js`, `forge/material.js`). Forged models get a finer surface per tier, a lit inlay from rare, a slow pulse at epic and a travelling glint at legendary; epic and legendary add a shell of motes at the near level of detail, never on the low tier. Code-built weapons take the same tiers in their own shader. Materials keep their shader through `clone()` and fade with the body.
+- **Other adventurers' gear** (`actors.js`, hunks marked `// arsenal-client`). `gear { w, r, el, a, o, s }` in a snapshot dresses the other player: weapon, off hand, stowed weapon at the far level of detail, and armour except on the low tier.
+- **Feel**. Your basic attack reads `you.hotbar[0]`: its `clips` pick the animation chain (`combat/index.js`, `three/anim-moves.js`), its `feel` sets hit-stop and shake (`combat/juice-logic.js`) and the impact voice (`audio/weapon-voice.js`: blade, blunt, pierce, arrow, shot, whip, arcane). Trails run from the carried weapon's own `edge.base` to `edge.tip`, and shots leave `vfx.muzzle` (`three/fx-weapon.js`). `hit.block` rings and shows "Blocked"; `swap` and `deploy` have a floater, a burst and bus events.
+- **Character window** (`ui/charpanel.js`, `ui/arsenal-bag.js`, `ui/arsenal-codex.js`, `ui/arsenal.css`). Off hand and Second slots with a Swap button; 40 bag slots with filters, three orders and a count; under the studied piece: damage a second against the drawn weapon, class, reach, element, and buttons for Equip, Stow as second, Use, Unequip and Drop (with a confirmation). A third tab lists all 225 weapons by family and marks those found (kept on the device under `aetherion.arsenal.found`). Code-built weapons draw their own icon once and keep it as a data URL.
+
+### Where to see each thing (dev server, `npm --prefix game run dev`)
+
+- One weapon in the hand: `/inspect.html?id=oath-02-ninja&arsenal=swords/saber&rarity=4&element=fire`; a code-built one: `&forge=frost-greatblade`; on the back: `&stow=1`; far level of detail: `&lod=2`.
+- The character window with a made-up pack: `/qa/arsenal-ui.html` (codex: `?tab=codex`; narrow page: `?flow=1` at 800 px wide).
+- Contact sheets: `node game/qa/arsenal-sheet.mjs OUTDIR forged | kinds | rarity | stow | forge blade`. The ones kept are in `docs/upgrades/evidence/connect-and-play/arsenal/` (all 75 forged weapons in three sheets, every code-built kind, the rarity ladder, weapons on the back). They are SwiftShader stills, not a real GPU.
+
+### Size (against the tree after the arsenal-sim merge, measured with `test:release`)
+
+| | before | after | added |
+|---|---|---|---|
+| title JS | 3,184,437 | 3,187,347 | 2,910 |
+| title JS, gzip | 1,187,316 | 1,188,399 | 1,083 |
+| all JS | 24,504,420 | 24,580,501 | 76,081 |
+
+The title grew by 2.9 KB (window slots, swap and event hunks); it is inside the 3,200,000 budget with about 12.6 KB left. The carry code, holds, weapon classes on the client, builders, shaders, bag tools, codex and weapon voices all load after the title.
+
+### Hooks for the other streams
+
+- `ui.swapWeapons()` (set in `ui/index.js`) sends `{ t: 'swap' }` when there is something to swap. The key or pad button belongs to the connect stream.
+- Bus events: `arsenal:found { keys }` when a weapon first enters the pack (for a loot presentation), `arsenal:swap { id, w, el }`, `arsenal:deploy { src, helper, x, z, element }`. `juice:hit` now also carries `weapon` and `block`.
+- `actor.body.arsenalHandle` is the drawn weapon: `{ edge: { base, tip, muzzle }, reach, element, tier, held, stowed, setStowed }`; `actor.body.arsenalHandles` holds all carried pieces.
+- From the simulation the client needs what it already sends: `you.equipment.{weapon, offhand, weapon2}`, `you.hotbar[0]` with `clips` and `feel`, `gear` on player entities, `block` on hits.
+
+### Not done, or not verified
+
+- Nothing here was seen in a running world: the inspector, the fixture window and the node tests are the evidence. Other players' gear, the swap and deploy feedback, class hit-stop, the weapon voices and trails from the carried edge are tested or read through, not watched or heard.
+- The shoulder mount sits above the shoulder beside the head; the wrist emitter and exo arm point their barrel across the body. Deployables on the belt were not viewed from behind. Code-built shields are held at the hand, more edge-on than the forged ones.
+- The off hand of a two-handed weapon does not reach for the haft (no arm IK).
+- Selling one piece stays in the vendor's dialogue (the simulation sells through dialogue options); there is no sell button in the bag.
+- Codex cards are names only, without icons. The loot presentation itself is left to whoever listens to `arsenal:found`.
+- Gamepad focus was not exercised; the new controls are ordinary buttons in the window's existing order.
+- `combat-route.test.mjs` now expects `cast_projectile` for a sorcerer's basic attack, because the weapon class names the clip.
+
+## wildlife
+
+All 318 animals of [animaJS](https://github.com/maxliebscher/animaJS) (MIT, 53 packs) live in the fifteen realms, placed by habitat, streamed around the player and held inside a budget per quality tier. They are ambient and local to each client: no collision, no targeting, nothing on the network, ray casts disabled.
+
+### What was built
+
+- `game/src/three/wildlife/habitats.js`: 67 communities (a red deer family, the birds of a hedge, a dairy herd, the cats of a town) and a table of which realm holds which on six kinds of ground (open land, shore, water, deep water, the farm ring outside a city wall, inside the walls). 265 species are simulated by the library's wildlife layer; the other 53 (insects without a simulation profile) are shown beside the player by `micro.js`, a few kinds at a time, changing every 14 m, drawn 2.5 times life size.
+- `placement.js`: 96 m cells, four hashed spots a cell (no `Math.random`). A spot is refused on lava, within 7 m of a road, on a rock face, at the waterline and at the city wall; only the city set stands inside the walls; farms stand within 150 m outside them. The same rule is given to the simulation as its `walkable` test, so animals do not wander on to that ground either.
+- `manager.js`: wakes the nearest sites (one animaJS world and one draw layer each), sleeps them with a distance margin and a pause, steps and draws them nearest first, and hides any layer that would take the frame over its draw calls or triangles. `packs.js` loads a pack's small distant file first and its full-detail file only when one of its animals is close on a tier that allows it; unused packs are dropped after 20 s, full detail after 30 s, libraries are released with `disposeAnimalLibrary` once no layer draws them.
+- `sites.js`: starting positions, food and cover for a site, perches on real trunks where `world.trunkHit` finds one, and game-scale flight (buzzards circle at 30 m, not at the library's garden scale).
+- Behaviour comes from the library: herds with young, grazing and ruminating, flocks, hunting pairs, glow-worms and bats after dusk, shelter in rain. The hero is an observer whose noise grows with speed; a cast or a hit on `net:ev` and `player:splash` frighten everything near for 1.4 s. The hour is `ctx.render.timeOfDay`, the weather `ctx.render.weather`. Communities whose cast would lie up at noon are told the nearest twilight, so deer graze by day.
+- `terrain.js`: footing from `world.heightAt`, cached on the lattice of the terrain mesh.
+- `index.js` binds it to the game: `ctx.wildlife = { update, stats(), setEnabled(), dispose(), manager }`, update order 43, `?wildlife=0` turns it off.
+- `game/scripts/sync-animals.mjs` hard-links (or copies) the packs from `node_modules/animajs/assets` to `game/public/animals/` (ignored by git) before `dev` and `build`; a second run takes 0.1 s. `ANIMALS_NEAR=0` leaves out the full-detail files (17 MB instead of 266 MB); the game then draws everything with the distant models.
+- Licences: `game/public/licenses/animajs.txt` (animaJS MIT and the Insect World notice by xr843), `animajs-insect-world.txt`, `animajs-third-party.md` and `animajs-motion.md` (the upstream motion credits, verbatim).
+
+### Habitat table (summary)
+
+| realm | open land | water and shore | city edge |
+|---|---|---|---|
+| volcanic (sparse) | basking reptiles, cliff raptors, crows, jackals, bats | gulls | carters, goats, barn owl |
+| glacial (sparse) | reindeer, mountain hares and ptarmigan, wolves, owls | geese, gulls, fish | farm dogs, goats, beef cattle |
+| alpine | chamois, ibex, marmots, mouflon, bear, lynx, grouse | waterfowl, waders, fish | goats, beef cattle, sheep |
+| coast | hares, field birds, fox, butterflies, raptors, swifts | gulls, waders, otters, waterfowl, geese, fish | poultry, farm pond, sheep, paddock |
+| canyon (sparse) | reptiles, mouflon, cliff raptors, kestrel and voles, jackals | beaver bank, waders, waterfowl | goats, carters, camelids |
+| cliffs | cliff raptors, hares, field birds, partridges, crows | gulls, waders, waterfowl, geese | sheep, paddock, goats |
+| forest | red, roe and fallow deer, boar, bison, elk, wolves, bear, lynx, woodland birds, night prowlers, owls | beaver bank, otters, pond life | pigs, paddock, rabbitry |
+| marsh | boar, elk, roe deer, pond life, glow-worms, bats | waders, beaver bank, otters, waterfowl, geese, fish | water buffalo, farm pond, pigs |
+| meadow | hares, field birds, butterflies, fox, kestrel, roe deer, voles, partridges | waders, pond life, waterfowl, geese, fish | dairy herd, sheep, paddock, poultry, pigs, rabbitry, carters |
+| highland | red deer, wolves, bear, lynx, grouse, mountain hares, owls | beaver bank, waders, geese | beef cattle, sheep, paddock |
+| badlands (sparse) | reptiles, jackals, raptors, ground squirrels, crows | waders | carters, goats, camelids |
+| crimson | fallow deer, hedge and woodland birds, butterflies, fox | waders, pond life, waterfowl | peafowl, rabbitry, paddock, poultry |
+| terraces | butterflies, field birds, hares, partridges, swifts | waders, pond life, waterfowl, geese | water buffalo, goats, camelids, poultry, peafowl |
+| plateau | bison, ground squirrels, raptors, reptiles, jackals | waders, geese | camelids, paddock, beef cattle |
+| industrial (sparse) | crows, fox, bats, swifts | gulls | carters, farm dogs, barn owl |
+
+Every city has cats, dogs, pigeons and sparrows, wall lizards, and rats, mice and a raccoon at night. The test `habitats.test.mjs` fails if any pack or species of the catalogue is unplaced, if a species is cast in a habitat it does not live in, or if a farm animal stands anywhere but at a city's edge.
+
+### Old creature sets
+
+The new layer complements `realmCreatures.js` (high flocks, whale, savanna herds, caribou and moose stay). Doubling was avoided in two places: the meadow's `villageLivestock` set is stood down through the new `ctx.creatures.suppress(ids)` while wildlife runs, and the highland has no animaJS reindeer or elk beside the old caribou and moose. `realmCreatures.js` now gives ultra the high counts (it fell through to medium).
+
+### Budgets (hard caps, `budget.js`)
+
+| tier | sites | animals | full-detail animals | draw calls | triangles | packs | pack bytes | insects |
+|---|---|---|---|---|---|---|---|---|
+| low | 3 | 26 | 0 | 12 | 70,000 | 6 | 3.5 MB | 2 |
+| medium | 5 | 60 | 2 | 34 | 260,000 | 10 | 22 MB | 5 |
+| high | 8 | 110 | 5 | 64 | 560,000 | 14 | 42 MB | 9 |
+| ultra | 11 | 160 | 8 | 100 | 1,000,000 | 18 | 70 MB | 14 |
+
+Draw calls and triangles are those of the main pass; on high and ultra the animals also cast shadows, which the shadow pass draws again.
+
+### Measured
+
+- JS: one lazy chunk `wildlife-*.js`, 633,775 bytes (265,558 gzip), fetched after the world is up; it is not in the title and not in the precache. The title grew by the one import line. `all` JS after the build is 25,316,880; without the wildlife chunk it is 24,683,105, already over the 24,600,000 limit, which this stream left alone.
+- Offline: the chunk and `/animals/*.glb` are left out of the precache and cached at first use (`aetherion-wildlife-code-v1`, `aetherion-animals-v1`, 120 entries for 106 files). The precache stays at 171 entries.
+- Repository: about 1.0 MB added (source and tests 180 KB, licences 141 KB, seven stills 720 KB). The packs are not committed: 266 MB arrive in `node_modules` and are linked into `public/animals`; a build copies them into `dist`.
+- Headless Chromium (SwiftShader, 960x540, the world stage of `qa/world-stage.js`), same view with the layer on and off: low tier, a sheep flock at the meadow's edge, +5 draw calls and +11,332 triangles (114 against 109 calls); high tier, +17 draw calls and +242,616 triangles with shadows (487 against 470), of which 13 calls and 101,880 triangles in the main pass. Other high-tier views reported 7 to 18 calls and 25,000 to 64,000 triangles for 4 to 10 animals in view, with 33 to 63 animals simulated in 4 to 8 sites and 9 to 20 MB of packs.
+- Cost of the update in that browser: 0.8 to 4.5 ms a frame (software rendering machine). In node, a walk on ultra averaged 1.6 ms.
+- Tests: 39 in `game/src/three/wildlife/*.test.mjs` (the manager tests run the real library with the distant models parsed from disk).
+
+Stills: `docs/upgrades/evidence/connect-and-play/wildlife/` (meadow sheep, meadow roe deer with fawn, marsh swans and ducks on the water, forest red deer with calf, plateau bison, paddock horses at dusk, the meadow on the low tier).
+
+### Not verified
+
+- Nothing was seen in the full game with a hero: the stills come from the world stage (terrain, flora, water, sky, no actors). Fleeing from the hero and from spells is tested in node, not watched.
+- The city set (cats, dogs, pigeons) was not seen standing right: the stage has no building collision, and the one city still showed a basin, not the animals. They may cross basins or clip buildings where `collision.blocked` does not cover them.
+- Birds in the air, raptors, fish, the night shift, rain, the near-camera insects and harnessed horses were simulated and counted but not looked at. Flower-visiting insects hover round a point 0.4 m up where no flower need be.
+- An alpine still showed mountain hares and ptarmigan only as specks on a slope; steep realms were not judged.
+- Full-detail models were drawn in two stills (two sheep, one mouflon); the swap from distant to full detail was not watched in motion.
+- Deployment size: `dist` grows by 266 MB. Whether the host accepts that was not tried; `ANIMALS_NEAR=0` is the fallback.
+- No real phone was used; the low tier's numbers are from the software renderer.

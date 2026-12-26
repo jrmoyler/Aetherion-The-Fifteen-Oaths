@@ -102,6 +102,7 @@ test('a boss fight opens with an intro beat and a wind-up before the first blow'
   const { boss, events, start } = arena('gravemass');
   start();
   const intro = events.find((e) => e.type === 'boss' && e.op === 'intro');
+  assert.ok(intro.enrageIn > 60 && intro.enrageIn <= 600, 'the intro says when the enrage comes');
   assert.deepEqual([intro.id, intro.title, intro.phase, intro.phases], [boss.id, 'The Unmoored Atlas', 1, 3]);
   assert.ok(intro.text);
   const first = events.find((e) => e.type === 'cast' && e.src === boss.id);

@@ -93,7 +93,9 @@ const CATEGORY_CLIP = { projectile: 'cast_projectile', buff: 'cast_buff', dash: 
 export function selectMove(ab, { cls = 'ninja', ultimate = false, has = () => true, comboStep = 1 } = {}) {
   const cat = moveCategory(ab, cls, ultimate);
   let want;
-  if (cat === 'combo') want = `attack_${Math.max(1, Math.min(4, comboStep))}`;
+  // A weapon class's basic attack plays its own chain (shared/weapon-classes.js clips); attack_4 is its finisher.
+  if (ab?.kind === 'basic' && Array.isArray(ab.clips) && ab.clips.length) want = ab.clips[(Math.max(1, comboStep) - 1) % ab.clips.length];
+  else if (cat === 'combo') want = `attack_${Math.max(1, Math.min(4, comboStep))}`;
   else if (cat === 'heavy' && cls === 'sorcerer' && !(ultimate || HEAVY_SCHOOL.has(ab?.school))) want = 'cast_aoe';
   else want = CATEGORY_CLIP[cat];
   return { category: cat, clip: resolveClip(want, has) ?? resolveClip('attack_1', has) ?? want, wanted: want };

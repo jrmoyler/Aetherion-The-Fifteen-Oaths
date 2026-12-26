@@ -1,11 +1,15 @@
 // Local player controller: camera-relative movement with acceleration, turn smoothing,
 // walk/run/sprint, jump with coyote time + buffering, dodge roll with i-frames, slope limits,
 // step-up onto architecture, swimming, world bounds, and net move sync at MOVE_HZ.
+// Travel modes on top of that: the glider (open in the air, bank, dive, flare, loft meter), the mount,
+// landing rolls and staggers, knock-back, statuses from the sim, and abilities that carry the caster.
+// The numbers and the pure flight/mount steps are in shared/sim/motion.js so the sim checks the same rules.
 import { DODGE_DURATION, setTravelDirection } from '../three/character/locomotion.js';
 import { CLASSES, regionAt } from '@shared/oaths.js';
 import { MOVE_HZ } from '@shared/protocol.js';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { currentAt, windAt, waveHeightAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO } from '@shared/environment.js';
+import { GLIDE, MOUNT, LANDING, CASTER_MOVES, openGlide, stepGlide, drainLoft, liftAt, landingKind, stepMount, motionFromStatuses, casterMoveTarget, walkLine } from '@shared/sim/motion.js';
 
 export const TUNING = {
   accelGround: 11, decelGround: 13, accelAir: 2.2,
@@ -41,9 +45,145 @@ export class PlayerController {
     this.frozen = false;
     this.pos = { x: 0, y: 0, z: 0 };
     this.groundSpeed = 0;
+    // travel modes
+    this.glide = null; this.loft = GLIDE.loft; this.apexY = 0; this.glideLock = false; this.eCap = 0;
+    this.lift = 0; this.liftT = 0; this.out = { dx: 0, dy: 0, dz: 0, vy: 0 };
+    this.mount = null; this.mountAsk = 0;
+    this.status = { mul: 1, held: false, stunned: false };
+    this.knockT = 0; this.staggerT = 0; this.rollT = -1;
+    this.script = null;
+    this.rush = 0;
   }
 
-  get iframes() { return this.dodgeT >= 0 && this.dodgeT >= TUNING.dodgeIFrames[0] && this.dodgeT <= TUNING.dodgeIFrames[1]; }
+  get gliding() { return !!this.glide; }
+  get mounted() { return !!this.mount; }
+
+  /** Status ids from the sim (snapshot `fx` of the local player): slows, roots and stuns reach the feet. */
+  setStatuses(ids) {
+    this.status = motionFromStatuses(ids);
+    if (this.status.held) { this.closeGlide('held'); }
+  }
+
+  /** A blow that throws the body: metres per second along x/z and up. Input is ignored while it carries. */
+  knock(x = 0, z = 0, up = 0) {
+    if (this.actor.alive === false || this.script) return;
+    const k = Math.min(1, 14 / Math.max(14, Math.hypot(x, z)));
+    this.closeGlide('hit');
+    this.vel.x = x * k; this.vel.z = z * k;
+    if (up > 0) { this.vel.y = Math.min(8, up); this.grounded = false; this.lastGrounded = -1; }
+    this.knockT = 0.35; this.dodgeT = -1; this.rollT = -1;
+  }
+
+  /** The sim granted or took the mount. */
+  setMounted(on) {
+    if (!!this.mount === !!on) return;
+    this.closeGlide('mount');
+    if (on) { this.mount = { speed: Math.min(MOUNT.trot, Math.hypot(this.vel.x, this.vel.z)), yaw: this.yaw }; this.dodgeT = -1; this.rollT = -1; }
+    else { this.mount = null; }
+    this.ctx.bus?.emit('player:mount', { on: !!on });
+  }
+
+  /** Why a mount cannot be called here, or null. The sim checks the story and combat; walls are known only here. */
+  mountBlocked() {
+    const p = this.actor.root.position, c = this.ctx.collision;
+    if (this.actor.alive === false || this.frozen) return 'now';
+    if (this.swimming) return 'water';
+    if (!this.grounded || this.glide) return 'air';
+    if (c?.ceilingAt && c.ceilingAt(p.x, p.z, 1.1, p.y + 1.2, p.y + 4.2) < Infinity) return 'roof';
+    if (c?.segmentHit) for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) if (c.segmentHit(p.x, p.y + 1.1, p.z, p.x + dx, p.y + 1.1, p.z + dz, 0.2, false) < 1) return 'room';
+    return null;
+  }
+
+  dismountNow() {
+    if (!this.mount) return;
+    try { this.ctx.net?.send?.({ t: 'mount', on: false }); } catch { /* offline */ }
+    this.setMounted(false);
+  }
+
+  toggleMount() {
+    if (this.time < this.mountAsk) return;
+    this.mountAsk = this.time + 0.4;
+    const on = !this.mount;
+    const why = on ? this.mountBlocked() : null;
+    if (why) { this.ctx.bus?.emit('player:mount-refused', { why }); return; }
+    try { this.ctx.net?.send?.({ t: 'mount', on }); } catch { /* offline */ }
+    // Without a simulation (tests, the model viewer) the controller grants it itself.
+    if (!this.ctx.net?.send) this.setMounted(on);
+  }
+
+  openGlide() {
+    const r = this.actor.root.position;
+    this.glide = openGlide(this.vel.x, this.vel.y, this.vel.z, this.yaw, Math.max(0, this.apexY - r.y));
+    this.eCap = r.y + this.glide.s * this.glide.s / (2 * GLIDE.g);
+    this.loft = Math.max(0, this.loft - GLIDE.loftOpen);
+    this.jumpReq = -1; this.dodgeT = -1; this.glideLock = true; this.liftT = 0;
+    this.actor.body?.animator.setState('glide');
+    this.ctx.bus?.emit('player:glide', { on: true });
+  }
+
+  closeGlide(reason = 'fold') {
+    const g = this.glide;
+    if (!g) return;
+    const h = g.s * Math.cos(g.gamma);
+    this.vel.x = Math.sin(g.yaw) * h; this.vel.z = Math.cos(g.yaw) * h; this.vel.y = g.s * Math.sin(g.gamma);
+    this.yaw = g.yaw; this.glide = null; this.glideLock = true; this.actor.glideView = null; this.airT = Math.max(this.airT, 0.36);
+    if (this.actor.body?.animator?.state === 'glide') this.actor.body.animator.setState('fall');
+    this.ctx.bus?.emit('player:glide', { on: false, reason });
+  }
+
+  /**
+   * Where a caster-moving ability may carry this body: the table distance, shortened by steep
+   * terrain, walls and trunks. Sent with the cast so the sim lands the caster where the client can stand.
+   */
+  castMoveTo(ab, aim, dir) {
+    const mv = CASTER_MOVES[ab?.id];
+    if (!mv || this.status.held) return undefined;
+    const p = this.actor.root.position, ctx = this.ctx;
+    const want = casterMoveTarget(mv, p.x, p.z, aim, dir);
+    let end = walkLine(p.x, p.z, want.x, want.z, mv.kind === 'leap');
+    let k = 1;
+    const y = p.y + 1, ey = this.terrainH(end.x, end.z) + 1;
+    const wall = ctx.collision?.segmentHit?.(p.x, y, p.z, end.x, mv.kind === 'leap' ? Math.max(y, ey) : ey, end.z, TUNING.radius, false) ?? 1;
+    k = Math.min(k, wall, ctx.world?.trunkHit?.(p.x, p.z, end.x, end.z, TUNING.radius, p.y) ?? 1);
+    if (k < 1) { const back = Math.max(0, k * end.d - 0.15) / Math.max(end.d, 1e-3); end = { x: p.x + (end.x - p.x) * back, z: p.z + (end.z - p.z) * back }; }
+    return { x: +end.x.toFixed(2), z: +end.z.toFixed(2) };
+  }
+
+  /** The sim moved the caster (teleport event, reason 'ability'): travel there instead of snapping. */
+  abilityMove(e) {
+    const r = this.actor.root.position;
+    const d = Math.hypot(e.x - r.x, e.z - r.z);
+    if (d < 0.3 || d > 40) return this.teleport(e.x, e.y, e.z, e.ry);
+    this.closeGlide('ability');
+    const kind = e.kind ?? 'blink';
+    this.script = { kind, t: 0, dur: Math.max(0.08, (e.ms ?? 180) / 1000), x0: r.x, y0: r.y, z0: r.z, x1: e.x, y1: e.y, z1: e.z, arc: kind === 'leap' ? Math.min(3.2, 0.9 + d * 0.16) : 0 };
+    this.yaw = Math.atan2(e.x - r.x, e.z - r.z); this.actor.root.rotation.y = this.yaw;
+    this.vel.x = this.vel.y = this.vel.z = 0; this.dodgeT = -1; this.jumpReq = -1;
+    this.ctx.bus?.emit('player:ability-move', { kind, from: { x: r.x, y: r.y, z: r.z }, to: { x: e.x, y: e.y, z: e.z }, dur: this.script.dur });
+  }
+
+  stepScript(dt) {
+    const s = this.script, root = this.actor.root;
+    s.t += dt;
+    const k = Math.min(1, s.t / s.dur);
+    // blinks and portals hold the body out of sight and put it down at the far end; dashes and leaps travel
+    const hidden = s.kind === 'blink' || s.kind === 'portal';
+    const e = hidden ? (k < 0.6 ? 0 : 1) : 1 - (1 - k) * (1 - k);
+    root.position.set(s.x0 + (s.x1 - s.x0) * e, s.y0 + (s.y1 - s.y0) * e + s.arc * 4 * k * (1 - k), s.z0 + (s.z1 - s.z0) * e);
+    this.hidden = hidden && k > 0.08 && k < 0.85;
+    const anim = this.actor.body?.animator;
+    if (anim) anim.speed = hidden ? 0 : Math.hypot(s.x1 - s.x0, s.z1 - s.z0) / s.dur;
+    if (k >= 1) {
+      this.script = null; this.hidden = false;
+      const g = this.groundAt(s.x1, s.z1, s.y1 + 0.5);
+      root.position.set(s.x1, Math.max(g, Math.min(s.y1, g + 0.5)), s.z1);
+      this.grounded = true; this.lastGrounded = this.time; this.airT = 0; this.clearance = 0; this.apexY = root.position.y;
+      this.sendT = 0;
+      this.ctx.bus?.emit('player:moved', { x: s.x1, y: root.position.y, z: s.z1 });
+    }
+  }
+
+  get iframes() { return this.rollT < 0 && this.dodgeT >= 0 && this.dodgeT >= TUNING.dodgeIFrames[0] && this.dodgeT <= TUNING.dodgeIFrames[1]; }
 
   teleport(x, y, z, ry) {
     const r = this.actor.root;
@@ -52,6 +192,9 @@ export class PlayerController {
     if (ry != null) { this.yaw = ry; r.rotation.y = ry; }
     this.vel.x = this.vel.y = this.vel.z = 0;
     this.dodgeT = -1; this.dodgeCd = 0;
+    if (this.glide) { this.glide = null; this.actor.body?.animator?.setState?.('fall'); this.ctx.bus?.emit('player:glide', { on: false, reason: 'teleport' }); }
+    this.script = null; this.hidden = false; this.knockT = 0; this.staggerT = 0; this.rollT = -1; this.apexY = r.position.y; this.glideLock = true;
+    if (this.mount) { this.mount.speed = 0; if (ry != null) this.mount.yaw = ry; }
     this.swimming = false; this.airT = 0; this.jumpReq = -1; this.faceT = 0;
     this.grounded = r.position.y <= g + 0.001;
     this.clearance = r.position.y - g;
@@ -71,7 +214,8 @@ export class PlayerController {
 
   groundAt(x, z, yHint) {
     const c = this.ctx.collision;
-    if (c?.groundAt) return c.groundAt(x, z, yHint, TUNING.stepUp);
+    // `true`: a body coming down on a roof or wall top stands on it instead of sinking through.
+    if (c?.groundAt) return c.groundAt(x, z, yHint, TUNING.stepUp, true);
     return this.ctx.world?.heightAt?.(x, z) ?? 0;
   }
   terrainH(x, z) { return this.ctx.world?.heightAt?.(x, z) ?? this.groundAt(x, z, 1e9); }
@@ -106,7 +250,12 @@ export class PlayerController {
     const pos = root.position;
     const alive = a.alive !== false;
     const st = input?.state ?? { moveX: 0, moveY: 0, sprint: false };
+    if (this.script) { this.stepScript(dt); this.sync(dt, pos.x, pos.y, pos.z, true); return; }
     if (input?.consume?.('walkToggle')) this.walking = !this.walking;
+    if (input?.consume?.('mount') && alive && !this.frozen) this.toggleMount();
+    this.knockT = Math.max(0, this.knockT - dt); this.staggerT = Math.max(0, this.staggerT - dt);
+    const held = this.status.held || this.staggerT > 0, knocked = this.knockT > 0;
+    const riding = this.mount;
     // ---- wish direction (camera relative)
     const cy = this.getCameraYaw();
     const fx = Math.sin(cy), fz = Math.cos(cy);
@@ -115,22 +264,28 @@ export class PlayerController {
     const lateralSign = root.isObject3D ? -1 : 1;
     const rx = lateralSign * Math.cos(cy), rz = -lateralSign * Math.sin(cy);
     let mx = st.moveX ?? 0, my = st.moveY ?? 0;
-    if (!alive || this.frozen) { mx = 0; my = 0; this.dodgeT = -1; this.jumpReq = -1; this.vel.x = 0; this.vel.z = 0; }
+    if (!alive || this.frozen) { mx = 0; my = 0; this.dodgeT = -1; this.jumpReq = -1; this.vel.x = 0; this.vel.z = 0; if (this.glide) this.closeGlide('stop'); }
+    else if (held || knocked) { mx = 0; my = 0; this.jumpReq = -1; }
+    if (this.glide) return this.stepGlide(dt, st, mx, my, lateralSign, envTime);
     let wx = fx * my + rx * mx, wz = fz * my + rz * mx;
     const mag = Math.min(1, Math.hypot(wx, wz));
     if (mag > 1e-3) { const wl0 = Math.hypot(wx, wz); wx /= wl0; wz /= wl0; }
-    let speed = this.speed * mag;
+    let speed = this.speed * mag * this.status.mul;
     if (this.walking || (mag > 0 && mag < 0.45)) speed = this.speed * T.walkFactor * (this.walking ? 1 : Math.max(0.5, mag / 0.45));
-    const sprinting = st.sprint && mag > 0.5 && !this.walking && this.grounded && !this.swimming;
+    const sprinting = st.sprint && mag > 0.5 && !this.walking && this.grounded && !this.swimming && !riding;
     if (sprinting) speed *= T.sprintFactor;
 
     // ---- jump / dodge requests
     const jumpHeld = !!st.jump;
-    if ((input?.consume?.('jump') || (jumpHeld && !this.prevJumpHeld)) && alive && !this.frozen) this.jumpReq = this.time;
+    const jumpPressed = !!(input?.consume?.('jump') || (jumpHeld && !this.prevJumpHeld)) && alive && !this.frozen && !held && !knocked;
+    if (jumpPressed) this.jumpReq = this.time;
+    if (!jumpHeld) this.glideLock = false;
     this.prevJumpHeld = jumpHeld;
     this.dodgeCd -= dt;
-    if (input?.consume?.('dodge') && alive && !this.frozen && this.dodgeT < 0 && this.dodgeCd <= 0 && !this.swimming) {
-      this.dodgeT = 0; this.dodgeCd = T.dodgeCooldown;
+    if (input?.consume?.('dodge') && alive && !this.frozen && !held && !knocked && !riding && this.dodgeT < 0 && this.dodgeCd <= 0 && !this.swimming) {
+      this.dodgeT = 0; this.dodgeCd = T.dodgeCooldown; this.rollT = -1;
+      // The sim grants the i-frames: without this message a dodge is only a step.
+      try { ctx.net?.send?.({ t: 'dodge' }); } catch { /* offline */ }
       const dx = mag > 0.1 ? wx : Math.sin(this.yaw), dz = mag > 0.1 ? wz : Math.cos(this.yaw);
       this.dodgeDir.x = dx; this.dodgeDir.z = dz;
       this.yaw = Math.atan2(dx, dz);
@@ -163,6 +318,16 @@ export class PlayerController {
       const s = T.dodgeSpeed * (k < 0.7 ? 1 : Math.max(0, (1 - k) / 0.3));
       this.vel.x = this.dodgeDir.x * s; this.vel.z = this.dodgeDir.z * s;
       if (k >= 1) { this.dodgeT = -1; a.body?.animator.setState('loco'); }
+    } else if (riding && this.grounded && !knocked) {
+      // The mount carries its own speed and heading: no strafing, a turning circle that widens with pace.
+      stepMount(riding, { x: wx, z: wz }, held ? 0 : mag, !!st.sprint, dt, this.status.mul);
+      const flowX = tx - wx * speed, flowZ = tz - wz * speed;
+      this.vel.x = Math.sin(riding.yaw) * riding.speed + flowX; this.vel.z = Math.cos(riding.yaw) * riding.speed + flowZ;
+    } else if (riding && !knocked) {
+      // in the air on a mount: momentum carries, nothing steers
+    } else if (knocked) {
+      const kk = 1 - Math.exp(-(this.grounded ? 3.5 : 0.6) * dt);
+      this.vel.x -= this.vel.x * kk; this.vel.z -= this.vel.z * kk;
     } else {
       const accel = this.grounded || this.swimming ? (tx * tx + tz * tz > this.vel.x * this.vel.x + this.vel.z * this.vel.z ? T.accelGround : T.decelGround) : T.accelAir;
       const kk = 1 - Math.exp(-accel * dt);
@@ -192,8 +357,8 @@ export class PlayerController {
       if (tryMove(nx, oz)) nz = oz; else if (tryMove(ox, nz)) nx = ox; else { nx = ox; nz = oz; }
     }
     const p = this.pos; p.x = nx; p.y = pos.y; p.z = nz;
-    ctx.collision?.resolve?.(p, T.radius, (a.body?.height ?? 1.8) * 0.95, T.stepUp);
-    ctx.world?.resolveTrunks?.(p, T.radius * 0.8); // trees are solid
+    ctx.collision?.resolve?.(p, riding ? 0.7 : T.radius, (a.body?.height ?? 1.8) * 0.95 + (riding ? MOUNT.saddle * 0.6 : 0), T.stepUp);
+    ctx.world?.resolveTrunks?.(p, riding ? 0.7 : T.radius * 0.8, pos.y); // trees are solid up to their crown
     nx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.x)); nz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.z));
 
     // ---- water
@@ -207,6 +372,7 @@ export class PlayerController {
     // Predict contact so even a terminal-speed fall can't hit the bed first.
     if (!this.swimming && depth > T.swimDepth && pos.y + Math.min(0, this.vel.y) * dt < wl - .9) {
       this.swimming = true; this.dodgeT = -1;
+      if (riding) this.dismountNow(); // the mount will not swim
       ctx.bus?.emit('player:splash', { x: nx, z: nz, y: wl, impactSpeed: Math.max(0, -this.vel.y) });
       this.vel.y = Math.max(-3, Math.min(1, this.vel.y * .2));
     } else if (this.swimming && depth < T.swimDepth - .15) this.swimming = false;
@@ -227,9 +393,16 @@ export class PlayerController {
     } else {
       const canJump = this.time - this.lastGrounded <= T.coyote && this.dodgeT < 0;
       if (this.jumpReq >= 0 && this.time - this.jumpReq <= T.jumpBuffer && canJump && alive && !this.frozen) {
-        this.vel.y = T.jumpVel; this.grounded = false; this.lastGrounded = -1; this.jumpReq = -1;
+        this.vel.y = riding ? MOUNT.jumpVel : T.jumpVel; this.grounded = false; this.lastGrounded = -1; this.jumpReq = -1; this.glideLock = false;
         a.body?.animator.setState('jump');
         ctx.bus?.emit('player:jump', {});
+      }
+      else if (!this.grounded && !riding && alive && !this.frozen && !held && !knocked && this.dodgeT < 0 && !canJump
+        && this.clearance >= GLIDE.minOpen && this.loft >= GLIDE.loftMin
+        && (jumpPressed || (jumpHeld && !this.glideLock && this.vel.y <= 0 && this.airT > 0.22))) {
+        // Jump again in the air, or keep it held past the top of the arc: the wing opens.
+        this.openGlide();
+        return this.stepGlide(dt, st, mx, my, lateralSign, envTime);
       }
       const initialVy = this.vel.y;
       const lift = !this.grounded && lava > 0 && terr >= wl
@@ -243,9 +416,20 @@ export class PlayerController {
         ny = g; this.vel.y = 0;
         if (!this.grounded) {
           this.grounded = true;
-          if (wasAir && this.dodgeT < 0) a.body?.animator.setState('land');
+          // A fast landing is rolled out when the player is moving and steering, otherwise it staggers.
+          const hsLand = Math.hypot(this.vel.x, this.vel.z);
+          const kind = wasAir ? landingKind(impactSpeed, hsLand, mag > 0.3 && !riding) : 'soft';
+          if (kind === 'roll' && this.dodgeT < 0) {
+            this.dodgeT = 0; this.rollT = 0;
+            this.dodgeDir.x = this.vel.x / hsLand; this.dodgeDir.z = this.vel.z / hsLand; this.yaw = Math.atan2(this.vel.x, this.vel.z);
+            a.body?.animator.setState('dodge');
+          } else if (kind === 'hard' || kind === 'crash') {
+            this.staggerT = kind === 'crash' ? LANDING.staggerCrash : LANDING.staggerHard;
+            this.vel.x *= 0.2; this.vel.z *= 0.2; if (riding) riding.speed *= 0.2;
+            if (this.dodgeT < 0) a.body?.animator.setState('land');
+          } else if (wasAir && this.dodgeT < 0) a.body?.animator.setState('land');
           else if (this.dodgeT < 0) a.body?.animator.setState('loco');
-          if (wasAir) ctx.bus?.emit('player:land', { speed: this.airT, impactSpeed, x: nx, y: g, z: nz });
+          if (wasAir) ctx.bus?.emit('player:land', { speed: this.airT, impactSpeed, x: nx, y: g, z: nz, kind });
         }
         this.lastGrounded = this.time; this.airT = 0;
       } else {
@@ -259,6 +443,9 @@ export class PlayerController {
     }
     this.clearance = ny - g;
     root.position.set(nx, ny, nz);
+    if (this.grounded || this.swimming) { this.apexY = ny; this.loft = Math.min(GLIDE.loft, this.loft + GLIDE.loftRefill * dt); }
+    else this.apexY = Math.max(this.apexY, ny);
+    if (this.rollT >= 0 && this.dodgeT < 0) this.rollT = -1;
 
     // ---- facing
     const hs = Math.hypot(this.vel.x, this.vel.z);
@@ -268,7 +455,11 @@ export class PlayerController {
     else if (st.mouseRight && mag > 0.1 && !this.swimming) targetYaw = cy; // mouse steering: face camera direction
     else if (hs > 0.4 && this.dodgeT < 0 && mag > 0.05) targetYaw = Math.atan2(this.vel.x, this.vel.z);
     const prev = this.yaw;
-    if (this.dodgeT < 0) this.yaw += angDiff(this.yaw, targetYaw) * (1 - Math.exp(-T.turnRate * dt));
+    if (riding) {
+      if (this.grounded && !knocked) this.yaw = riding.yaw; else riding.yaw = this.yaw;
+      if (this.grounded) riding.speed = Math.min(riding.speed, this.groundSpeed + 2.5); // a wall stops the animal, not just the rider
+    }
+    else if (this.dodgeT < 0 && !this.status.stunned) this.yaw += angDiff(this.yaw, targetYaw) * (1 - Math.exp(-T.turnRate * dt));
     root.rotation.y = this.yaw;
     const yawVel = angDiff(prev, this.yaw) / Math.max(dt, 1e-4);
 
@@ -280,33 +471,108 @@ export class PlayerController {
       anim.yawVel = anim.yawVel + (yawVel - anim.yawVel) * Math.min(1, dt * 8);
       if (!alive) anim.setState('dead');
       else if (this.swimming) anim.setState('swim');
-      else if (anim.state === 'swim' || anim.state === 'dead') anim.setState('loco');
+      else if (riding) anim.setState('ride');
+      else if (anim.state === 'swim' || anim.state === 'dead' || anim.state === 'ride' || anim.state === 'glide') anim.setState(this.grounded ? 'loco' : 'fall');
     }
     // Drive the sprint lens with actual displacement. Pushing against a
     // wall can leave the requested velocity high even at a dead stop.
     a.sprinting = sprinting && this.groundSpeed > this.speed * 1.1 && this.dodgeT < 0;
+    // 0..1 for the lens: how far past a sprint the body is travelling
+    const rushT = riding ? Math.max(0, Math.min(1, (this.groundSpeed - MOUNT.trot) / (MOUNT.gallop - MOUNT.trot))) * 0.45 : 0;
+    this.rush += (rushT - this.rush) * (1 - Math.exp(-4 * dt)); a.rush = this.rush;
 
     // ---- events + network
+    this.emitMoved(dt, nx, ny, nz);
+    this.sync(dt, nx, ny, nz);
+  }
+
+  /** One step with the wing open. Stick: forward dives, back flares, sideways banks. */
+  stepGlide(dt, st, mx, my, lateralSign, envTime) {
+    const ctx = this.ctx, a = this.actor, root = a.root, pos = root.position, T = TUNING, g = this.glide, out = this.out;
+    const jumpHeld = !!st.jump;
+    const pressed = !!(ctx.input?.consume?.('jump') || (jumpHeld && !this.prevJumpHeld));
+    this.prevJumpHeld = jumpHeld;
+    if (!jumpHeld) this.glideLock = false;
+    const dodge = ctx.input?.consume?.('dodge');
+    if ((pressed && g.t > 0.12) || dodge) { this.closeGlide('fold'); this.jumpReq = -1; return this.finishAir(dt, pos.x, pos.y, pos.z); }
+    // rising air, sampled a few times a second
+    this.liftT -= dt;
+    if (this.liftT <= 0) {
+      this.liftT = 0.1;
+      const sample = ctx.world?.sampleTerrain?.(pos.x, pos.z) ?? null;
+      this.lift = liftAt(pos.x, pos.z, pos.y, envTime, sample, sample ? ctx.world?.normalAt?.(pos.x, pos.z) : null);
+    }
+    const wind = windAt(pos.x, pos.z, envTime, this.flow);
+    wind.x *= 0.3; wind.z *= 0.3;
+    stepGlide(g, { pitch: my, turn: mx * lateralSign }, this.lift, dt, out, wind);
+    this.eCap += this.lift * dt;
+    this.loft = drainLoft(this.loft, my, this.lift, dt);
+    const ox = pos.x, oz = pos.z, h = a.body?.height ?? 1.8;
+    const p = this.pos; p.x = ox + out.dx; p.y = pos.y; p.z = oz + out.dz;
+    const wx = p.x, wz = p.z;
+    ctx.collision?.resolve?.(p, T.radius, h * 0.95, 0);
+    ctx.world?.resolveTrunks?.(p, T.radius * 0.8, pos.y);
+    const pushed = Math.hypot(p.x - wx, p.z - wz);
+    if (pushed > 1e-4) {
+      // a wall or a trunk: the wing loses what it flew into, and a hard hit folds it
+      g.s = Math.max(0.5, g.s - (pushed / Math.max(dt, 1e-4)) * 0.8);
+      if (g.s < GLIDE.stall * 0.7) { this.closeGlide('wall'); return this.finishAir(dt, p.x, pos.y, p.z); }
+    }
+    const nx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.x)), nz = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, p.z));
+    let ny = this.clipRise(nx, nz, pos.y, pos.y + out.dy, h * 0.95);
+    // no free height: the wing never carries more energy than it opened with, plus the lift it met
+    const spare = this.eCap - ny;
+    if (g.s * g.s > 2 * GLIDE.g * Math.max(0, spare)) g.s = Math.max(0.5, Math.sqrt(2 * GLIDE.g * Math.max(0, spare)));
+    const ground = this.groundAt(nx, nz, ny + 0.05), wl = this.waterLevel(nx, nz);
+    this.clearance = ny - ground;
+    this.apexY = Math.max(this.apexY, ny);
+    this.yaw = g.yaw; root.rotation.y = g.yaw;
+    root.position.set(nx, Math.max(ny, ground), nz);
+    this.vel.x = out.dx / dt; this.vel.z = out.dz / dt; this.vel.y = out.vy;
+    this.airT += dt; this.grounded = false;
+    this.groundSpeed = Math.hypot(out.dx, out.dz) / Math.max(dt, 1e-4);
+    const anim = a.body?.animator;
+    if (anim) { anim.speed = this.groundSpeed; anim.setState('glide'); }
+    a.sprinting = false;
+    const rushT = Math.max(0, Math.min(1, (g.s - GLIDE.cruise * 0.7) / (GLIDE.maxSpeed - GLIDE.cruise * 0.7)));
+    this.rush += (rushT - this.rush) * (1 - Math.exp(-4 * dt)); a.rush = this.rush;
+    a.glideView = g; // the wing and the body pose read bank, path and speed
+    if (this.clearance <= GLIDE.autoClose && out.vy <= 0.5) this.closeGlide('ground');
+    else if (wl - ground > T.swimDepth && ny < wl + 0.4) this.closeGlide('water');
+    else if (this.loft <= 0) this.closeGlide('spent');
+    this.emitMoved(dt, nx, ny, nz);
+    this.sync(dt, nx, root.position.y, nz);
+  }
+
+  /** After the wing shuts mid-step: keep the frame's bookkeeping going; the next step falls normally. */
+  finishAir(dt, x, y, z) {
+    this.actor.root.position.set(x, y, z);
+    this.emitMoved(dt, x, y, z);
+    this.sync(dt, x, y, z);
+  }
+
+  emitMoved(dt, nx, ny, nz) {
     const dxm = nx - this.lastEmit.x, dzm = nz - this.lastEmit.z;
     this.movedT += dt;
     if (!(Math.abs(dxm) < 0.05 && Math.abs(dzm) < 0.05) && this.movedT > 0.1) {
       this.movedT = 0; this.lastEmit.x = nx; this.lastEmit.z = nz;
-      ctx.bus?.emit('player:moved', { x: nx, y: ny, z: nz });
+      this.ctx.bus?.emit('player:moved', { x: nx, y: ny, z: nz });
     }
     this.regionT -= dt;
     if (this.regionT <= 0) {
       this.regionT = 0.5;
-      const reg = (ctx.world?.regionAt ?? regionAt)(nx, nz);
+      const reg = (this.ctx.world?.regionAt ?? regionAt)(nx, nz);
       const id = reg?.id ?? reg;
-      if (id && id !== this.region) { this.region = id; ctx.bus?.emit('player:region', { oath: id, name: reg?.name }); }
+      if (id && id !== this.region) { this.region = id; this.ctx.bus?.emit('player:region', { oath: id, name: reg?.name }); }
     }
-    this.sync(dt, nx, ny, nz);
   }
 
   animString() {
     const a = this.actor, an = a.body?.animator;
     if (a.alive === false) return 'dead';
     if (this.swimming) return 'swim';
+    if (this.glide) return 'glide';
+    if (this.mount) return 'ride';
     if (this.dodgeT >= 0) return 'dodge';
     if (!this.grounded && this.airT > 0.1) return this.vel.y > 0 ? 'jump' : 'fall';
     if (an?.action) { const n = typeof an.action === 'string' ? an.action : an.action.name ?? ''; return n.startsWith('cast') ? 'cast' : n.startsWith('attack') ? 'attack' : n === 'emote' ? 'emote' : 'attack'; }
@@ -319,18 +585,21 @@ export class PlayerController {
     return 'sprint';
   }
 
-  sync(dt, x, y, z) {
+  sync(dt, x, y, z, hold = false) {
     const net = this.ctx.net;
     if (!net?.send) return;
     this.sendT -= dt; this.heartbeatT -= dt;
-    if (this.sendT > 0) return;
+    // An ability is carrying the body: the sim already has the end point, so nothing is sent on the way.
+    if (this.sendT > 0 || hold) return;
     const anim = this.animString();
     const L = this.last;
     const moved = !(Math.abs(L.x - x) < 0.01 && Math.abs(L.y - y) < 0.01 && Math.abs(L.z - z) < 0.01);
     const turned = Math.abs(angDiff(L.ry, this.yaw)) > 0.02;
     if (moved || turned || anim !== L.anim || this.heartbeatT <= 0) {
       const ry = Math.round(this.yaw * 1000) / 1000;
-      try { net.send({ t: 'move', x: +x.toFixed(3), y: +y.toFixed(3), z: +z.toFixed(3), ry, anim, seq: ++this.seq }); } catch (e) { /* offline */ }
+      const move = { t: 'move', x: +x.toFixed(3), y: +y.toFixed(3), z: +z.toFixed(3), ry, anim, seq: ++this.seq };
+      if (this.glide) move.mv = 'glide';
+      try { net.send(move); } catch (e) { /* offline */ }
       L.x = x; L.y = y; L.z = z; L.ry = this.yaw; L.anim = anim;
       this.heartbeatT = 1.0;
     }

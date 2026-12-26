@@ -213,7 +213,7 @@ export function createForest(ctx, motion) {
         dummy.position.set(plant.x, plant.y, plant.z); dummy.rotation.set(0, plant.turn, 0); dummy.scale.setScalar(scale); dummy.updateMatrix();
         stand.push({ sp, x: plant.x, z: plant.z, matrix: dummy.matrix.clone(), colour: plant.colour ?? new THREE.Color(1, 1, 1) });
         // Bushes and dwarf trees are walked through; anything with a real trunk is solid.
-        if (radius >= .14) trunks.push([plant.x, plant.z, Math.min(.88, Math.max(.26, radius))]);
+        if (radius >= .14) trunks.push([plant.x, plant.z, Math.min(.88, Math.max(.26, radius)), plant.y + plant.height]); // motion: 4th = crown height, so a glider passes over
       }
       stands.add(stand); stale = true;
       return { trunks, remove() { stands.delete(stand); stale = true; } };

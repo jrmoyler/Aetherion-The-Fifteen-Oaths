@@ -94,6 +94,7 @@ function show(S, m, mv, t, wind, cast, extra) {
     type: 'cast', src: m.id, ability: `mob/${mv.as}`, move: mv.id, as: mv.as, wind: q2(wind), slot: -1, castTime: q2(wind),
     target: cast.tgt ?? null, aim: { x: q2(t.x), y: q2(S.groundY(t.x, t.z)), z: q2(t.z) }, dir: { x: q2(t.dx), z: q2(t.dz) }, element: mv.element ?? m.element,
   };
+  if (mv.label) e.label = mv.label; // the move's display name
   if (t.shape === 'circle' || t.shape === 'ring' || t.shape === 'cone' || t.shape === 'line') {
     e.telegraph = true;
     e.shape = t.shape === 'circle' ? 'zone' : t.shape;
@@ -180,6 +181,8 @@ function lockInst(S, m, it) {
   show(S, m, it.cast.mv, t, it.cast.mv.lock, it.cast, { locked: true });
 }
 
+/** Default shove in metres for a heavy blow that names none. */
+export const HEAVY_KB = { slam: 3, charge: 4, nova: 3 };
 const kbOf = (t, e, f) => {
   let dx = e.x - t.x, dz = e.z - t.z;
   if (t.shape === 'line') { dx = t.dx; dz = t.dz; }
@@ -197,7 +200,8 @@ export function strikeShape(S, m, mv, t, amount, hitSet) {
     if (hitSet?.has(e.id) || !teleHits(t, e.x, e.z, 0.25) || heightOver(S, e) > reach) continue;
     hitSet?.add(e.id);
     const opts = { statusMul: 0.6 };
-    if (mv.kb && e.k === 'p') opts.kb = kbOf(t, e, mv.kb);
+    const kb = mv.kb ?? (mv.shape === 'strike' ? 0 : HEAVY_KB[mv.as] ?? 0); // heavy blows shove (slam, charge, nova) unless the move says kb: 0
+    if (kb && e.k === 'p') opts.kb = kbOf(t, e, kb);
     if (mv.status) opts.inflict = mv.status;
     dealDamage(S, m, e, amount, mv.element ?? m.element, `mob/${mv.as}`, opts);
     if (++n >= 16) break;

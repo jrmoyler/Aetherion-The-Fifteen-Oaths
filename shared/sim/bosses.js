@@ -417,7 +417,7 @@ export function bossStart(S, m, t) {
   m.bs = { phase: 0, n: 1, hp1: m.mhp, scales: !!(m.lair || m.worldBoss), started: S.t, enrageAt: sc.enrage && !story ? S.t + sc.enrage * 1000 : Infinity, enraged: false, forced: [], hist: [], nextSec: 0, obj: null, guard: 1, aloft: false };
   setPhase(S, m, 0);
   scaleTo(m, partySize(S, m));
-  bossEv(S, m, 'intro', { text: sc.intro ?? null });
+  bossEv(S, m, 'intro', { text: sc.intro ?? null, ...(Number.isFinite(m.bs.enrageAt) && { enrageIn: Math.round((m.bs.enrageAt - S.t) / 1000) }) });
   m.gcd = S.t + (story ? 1500 : 3000);
   startMove(S, m, { id: 'intro', as: 'roar', label: sc.title, shape: 'self', wind: story ? 1 : 1.8 }, t);
 }

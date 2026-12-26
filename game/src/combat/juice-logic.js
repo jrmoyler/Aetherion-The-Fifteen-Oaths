@@ -58,22 +58,24 @@ export function hitSeverity({ dmg = 0, mhp = 100, crit = false, kill = false } =
  * Presentation freeze for a heavy hit, in ms (0 = none). Light hits never stop, heavy / crit hits
  * land in 40..90 ms, killing blows take the full 90. DoT ticks never stop.
  */
-export function hitStopMs({ dmg = 0, mhp = 100, crit = false, kill = false, dot = false } = {}) {
+export function hitStopMs({ dmg = 0, mhp = 100, crit = false, kill = false, dot = false, feel = null } = {}) {
   if (dot || !(dmg > 0)) return 0;
   const s = hitSeverity({ dmg, mhp, crit, kill });
-  if (kill) return 90;
-  if (!crit && s < 0.3) return 0;
-  return Math.round(clamp(40 + (s - 0.3) / 0.7 * 50, 40, 90));
+  // A weapon class brings its own weight (feel.hitStop, seconds): a maul stops on every blow, a dagger barely.
+  const weapon = feel && feel.hitStop > 0 ? Math.round(clamp(feel.hitStop * 1000, 0, 120)) : 0;
+  if (kill) return Math.max(90, weapon);
+  if (!crit && s < 0.3) return weapon >= 40 ? weapon : 0;
+  return Math.max(weapon, Math.round(clamp(40 + (s - 0.3) / 0.7 * 50, 40, 90)));
 }
 
 /** Camera response to a hit: `taken` hits shake, dealt hits kick (short directional punch). */
-export function cameraFor({ dmg = 0, mhp = 100, crit = false, kill = false, taken = false, dot = false } = {}) {
+export function cameraFor({ dmg = 0, mhp = 100, crit = false, kill = false, taken = false, dot = false, feel = null } = {}) {
   if (!(dmg > 0)) return { shake: 0, duration: 0, kick: 0, fov: 0 };
   const s = hitSeverity({ dmg, mhp, crit, kill });
   if (taken) return { shake: +(0.14 + s * 0.6).toFixed(3), duration: +(0.18 + s * 0.2).toFixed(3), kick: dot ? 0 : +(0.05 + s * 0.15).toFixed(3), fov: 0 };
   if (dot) return { shake: 0, duration: 0, kick: 0, fov: 0 };
   return {
-    shake: +(crit || kill ? 0.12 + s * 0.22 : 0.04 + s * 0.08).toFixed(3),
+    shake: +Math.max(crit || kill ? 0.12 + s * 0.22 : 0.04 + s * 0.08, clamp((feel?.shake ?? 0) * 0.5, 0, 0.4)).toFixed(3),
     duration: +(crit || kill ? 0.2 : 0.12).toFixed(3),
     kick: +(0.04 + s * 0.16).toFixed(3),
     fov: crit || kill ? +(1.2 + s * 1.8).toFixed(2) : 0,

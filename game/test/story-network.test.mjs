@@ -9,6 +9,7 @@ const pathMap = {
   '@shared/protocol.js': new URL('../../../shared/protocol.js', moduleURL),
   './localServer.js': new URL('./localServer.js', moduleURL),
   './social.js': new URL('./social.js', moduleURL),
+  './menuMessages.js': new URL('./menuMessages.js', moduleURL),
 };
 let source = await readFile(moduleURL, 'utf8');
 for (const [path, url] of Object.entries(pathMap)) source = source.replace(`'${path}'`, JSON.stringify(url.href));

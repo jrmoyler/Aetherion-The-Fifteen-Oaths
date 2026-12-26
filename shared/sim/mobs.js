@@ -112,7 +112,7 @@ function onDeath(S, m) {
   if (m.script) { bossDown(S, m); for (const add of [...S.mobs]) if (add.encounterOwner === m.id && add.alive) S.despawnMob(add); }
   if (m.afx?.includes('volatile')) {
     const r = 4.5, wind = 1.2;
-    S.ev({ type: 'cast', src: m.id, ability: 'mob/nova', move: 'volatile-burst', as: 'nova', wind, slot: -1, castTime: wind, aim: { x: q2(m.x), y: q2(m.y), z: q2(m.z) }, dir: { x: 0, z: 1 }, radius: r, shape: 'zone', element: m.element, telegraph: true }, m.x, m.z);
+    S.ev({ type: 'cast', src: m.id, ability: 'mob/nova', move: 'volatile-burst', as: 'nova', label: 'Volatile Burst', wind, slot: -1, castTime: wind, aim: { x: q2(m.x), y: q2(m.y), z: q2(m.z) }, dir: { x: 0, z: 1 }, radius: r, shape: 'zone', element: m.element, telegraph: true }, m.x, m.z);
     schedule(S, wind, { kind: 'area', world: true, src: null, x: m.x, z: m.z, r, amount: mobDmg(m.lvl, m.role) * 1.5, element: m.element, ability: 'mob/nova', max: 16, opts: {} });
   }
 }
