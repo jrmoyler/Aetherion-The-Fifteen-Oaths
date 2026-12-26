@@ -16,7 +16,7 @@ const ctx = window.__aetherion = {
   gameplayNow: () => clock.now(), engine: { getFps: () => 60, getRenderWidth: () => innerWidth, getRenderHeight: () => innerHeight, fieldStats: () => null },
   addUpdate(fn, order = 50) { const item = { fn, order }; updaters.push(item); updaters.sort((a, b) => a.order - b.order); return () => updaters.splice(updaters.indexOf(item), 1); },
   setLoading(p, label) { bus.emit('loading', { p, label }); },
-  actors: { entities, camera, get: (id) => entities.get(id) ?? null, get player() { return entities.get(ctx.net?.selfId) ?? null; } },
+  actors: { entities, camera, forEach: (fn) => entities.forEach(fn), get: (id) => entities.get(id) ?? null, get player() { return entities.get(ctx.net?.selfId) ?? null; } },
   combat: { target: null, setTarget(id) { ctx.combat.target = id; bus.emit('combat:target', { id }); }, isEnemy: (a) => (typeof a === 'object' ? a : entities.get(a))?.kind === 'mob', cooldowns: {} },
 };
 ctx.input = createInput(canvas, bus);

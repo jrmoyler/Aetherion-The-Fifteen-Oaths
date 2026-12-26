@@ -20,7 +20,10 @@
   #ui:not(.is-touch) .ae-command-dock.is-learned:not(:hover, :focus-within) .ae-command:not([data-action="menu"]),
   #ui.in-combat:not(.is-touch) .ae-command-dock:not(:hover, :focus-within) .ae-command:not([data-action="menu"]) { display: none; }
 }
-@media (min-width: 601px) and (max-width: 1239px) {
+@media (min-width: 1160px) and (max-width: 1439px) {
+  #ui:not(.is-touch) .ae-command-dock { grid-template-columns: repeat(3, auto); }
+}
+@media (min-width: 601px) and (max-width: 1159px) {
   #ui:not(.is-touch) .ae-command-dock { grid-template-columns: repeat(2, auto); }
 }
 @media (min-width: 601px) and (max-width: 1099px) {
@@ -34,7 +37,7 @@
 #ui .ae-compass { background: linear-gradient(90deg, transparent, rgba(9, 14, 22, .74) 16%, rgba(9, 14, 22, .74) 84%, transparent); border-block-color: transparent; }
 
 /* ---- notes */
-.ae-notes { position: absolute; z-index: 25; left: calc(var(--gut) + var(--sal)); bottom: calc(70px + var(--sab)); width: min(348px, 27vw); display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; pointer-events: none; }
+.ae-notes { position: absolute; z-index: 25; left: calc(var(--gut) + var(--sal)); bottom: calc(var(--bar-top) + 14px); width: min(348px, 27vw); display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; pointer-events: none; }
 #ui:has(.ae-chat.is-active) .ae-notes { bottom: calc(270px + var(--sab)); }
 #ui .ae-notes > * { position: static; inset: auto; transform: none; animation: none; width: auto; max-width: none; margin: 0; pointer-events: auto; }
 #ui .ae-notes > :is(.cn-device, .cn-coach) { padding: 12px 12px 12px 14px; gap: 12px; border: 1px solid var(--rule); border-left: 2px solid var(--gold); border-radius: 2px; background: rgba(10, 16, 24, .94); box-shadow: 0 6px 22px rgba(0, 0, 0, .35); font: 14px/1.45 var(--sans); color: #f1ead8; }
@@ -44,22 +47,44 @@
 #ui .ae-notes .cn-coach small { text-transform: none; letter-spacing: 0; font: 600 12px/1.4 var(--sans); color: var(--gold-2); }
 #ui .ae-notes .ae-ow-hint { padding: 14px; }
 #ui .ae-notes [hidden] { display: none; }
-@media (min-width: 601px) and (max-width: 1099px) { #ui:not(.is-touch) .ae-notes { width: min(300px, 30vw); bottom: calc(var(--bar-top) + 14px); } }
+@media (min-width: 601px) and (max-width: 1099px) { #ui:not(.is-touch) .ae-notes { width: min(300px, 30vw); } }
 @media (max-width: 600px) { #ui:not(.is-touch) .ae-notes { width: auto; right: var(--gut); bottom: calc(var(--bar-top) + 74px); } }
 
-/* touch, upright: the open band under the menu keys, above the ultimate and the action keys */
-#ui.is-touch .ae-notes { left: var(--touch-left); right: var(--touch-right); width: auto; bottom: auto; top: calc(var(--touch-top) + var(--touch-map-height) + 165px); }
-#ui.is-touch:has(.rf-mastery-btn:not([hidden])) .ae-notes { right: calc(var(--touch-right) + 74px); }
+/* touch, upright: the open band under the menu keys, above the ultimate and the action keys. The two flasks stand in the
+   right-hand column beside and below Menu; laid in a row, the Menu key covered the health flask. */
+#ui.is-touch .ae-notes { left: var(--touch-left); right: calc(var(--touch-right) + 54px); width: auto; bottom: auto; top: calc(var(--touch-top) + var(--touch-map-height) + 165px); }
+#ui.is-touch:has(.rf-mastery-btn:not([hidden])) .ae-notes { right: calc(var(--touch-right) + 110px); }
 #ui.is-touch .ae-notes > :is(.cn-device, .cn-coach) { font-size: 13px; line-height: 1.4; padding: 9px 10px 9px 12px; gap: 10px; }
 #ui.is-touch .ae-notes .ae-ow-hint { padding: 9px 12px; gap: 2px; }
 #ui.is-touch .ae-notes .ae-ow-hint p { font-size: 13px; line-height: 1.35; }
-#ui.is-touch .ae-ult { bottom: calc(var(--touch-bottom) + var(--touch-grid-height) + 26px); right: var(--touch-right); }
-#ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 165px); }
+#ui.is-touch .ae-ult { z-index: 25; bottom: calc(var(--touch-bottom) + var(--touch-grid-height) + 26px); right: var(--touch-right); }
+#ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 160px); right: calc(var(--touch-right) + 50px); width: 54px; min-width: 0; min-height: 52px; padding: 4px 2px; }
+#ui.is-touch .rf-mastery-btn small { font-size: 11px; letter-spacing: 0; text-transform: none; }
+#ui.is-touch .rf-tracker { top: calc(var(--touch-top) + var(--touch-map-height) + 165px); left: var(--touch-left); background: rgba(10, 16, 24, .92); }
+@media (orientation: portrait) {
+  #ui.is-touch .ae-belt { flex-direction: column; }
+  #ui.is-touch .rf-reveal { top: calc(var(--touch-top) + var(--touch-map-height) + 214px); }
+}
 @media (orientation: landscape) {
   /* the band between the vitals and the menu keys, under the compass and the target's frame */
-  #ui.is-touch .ae-notes { left: calc(var(--touch-left) + var(--touch-vitals-width) + 10px); right: calc(var(--touch-right) + var(--touch-map-width) + 108px); top: calc(var(--touch-top) + 76px); }
-  #ui.is-touch:has(.rf-mastery-btn:not([hidden])) .ae-notes { right: calc(var(--touch-right) + var(--touch-map-width) + 108px); }
-  #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 12px); min-width: 52px; min-height: 52px; padding: 4px 6px; }
-  #ui.is-touch .rf-mastery-btn small { font-size: 11px; letter-spacing: 0; text-transform: none; }
+  #ui.is-touch { --lane-left: calc(var(--touch-left) + var(--touch-vitals-width) + 10px); --lane-right: calc(var(--touch-right) + var(--touch-map-width) + 108px); }
+  #ui.is-touch .ae-notes, #ui.is-touch:has(.rf-mastery-btn:not([hidden])) .ae-notes { left: var(--lane-left); right: var(--lane-right); top: calc(var(--touch-top) + 76px); }
+  #ui.is-touch .rf-tracker { left: var(--lane-left); top: calc(var(--touch-top) + 76px); }
+  #ui.is-touch .rf-reveal { top: calc(var(--touch-top) + 52px); width: min(340px, 40vw); padding-block: 10px; }
+  #ui.is-touch .rf-rv-hint { display: none; }
+  #ui.is-touch:has(.bossbar.is-on) :is(.ae-notes, .rf-tracker) { top: calc(var(--touch-top) + 116px); }
+  #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 12px); right: var(--touch-right); }
   #ui.is-touch .ae-ult { right: calc(var(--touch-right) + 62px); top: calc(var(--touch-top) + var(--touch-map-height) + 14px); bottom: auto; width: 48px; height: 48px; }
+}
+/* A running rift is its own instructor: lessons wait. A fallen hero reads one thing only. */
+#ui:has(.rf-tracker.is-active:not([hidden])) .ae-notes { visibility: hidden; }
+#ui:has(.ae-death:not([hidden])) :is(.rf-layer, .ae-notes, .ae-toasts, .ae-castbar, .ae-interact, .ae-touch, .ae-touch-ui, .ae-ult) { visibility: hidden; }
+#ui .ae-death__box { box-sizing: border-box; width: min(780px, 100vw); padding: 20px 24px; background: radial-gradient(closest-side, rgba(6, 4, 6, .82), transparent); }
+#ui .ae-death p { font-size: 17px; line-height: 1.4; color: #dccfc0; text-wrap: balance; }
+#ui .ae-death h2 { font-size: clamp(30px, 8vmin, 64px); letter-spacing: .08em; padding-left: .08em; }
+/* a very short phone: the note's button shares the title's line, so the note ends above the keys */
+@media (orientation: portrait) and (max-height: 620px) {
+  #ui.is-touch .ae-notes .ae-ow-hint { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 2px 10px 6px; gap: 0 10px; }
+  #ui.is-touch .ae-notes .ae-ow-hint strong { font-size: 16px; }
+  #ui.is-touch .ae-notes .ae-ow-hint p { grid-row: 2; grid-column: 1 / -1; font-size: 12px; line-height: 1.3; }
 }

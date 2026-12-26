@@ -17,7 +17,7 @@ try {
     page.on('pageerror', (e) => wrong.push(`${width}x${height}: ${e.message}`));
     await page.goto(`${base}qa/ui-stage.html?oath=oath-09&cls=ninja&name=Kestrel&offline=1`);
     await page.waitForFunction(() => window.stage); await Promise.resolve(page.evaluate(() => Promise.all([stage.ui.connect, stage.ui.ultimate, stage.ui.prowess, stage.ui.bossbar])));
-    await page.waitForSelector('.cn-device:not([hidden])');
+    await page.waitForSelector('.cn-device:not([hidden])'); await page.waitForSelector('.ae-loading', { state: 'hidden' });
     for (const note of ['.cn-device', '.cn-coach', '.ae-ow-hint']) {
       const bad = await page.evaluate((note) => {
         const $ = (s) => document.querySelector(s), show = (s, text) => { const el = $(s); if (!el) return; el.hidden = false; if (text) el.querySelector(text[0]).textContent = text[1]; };

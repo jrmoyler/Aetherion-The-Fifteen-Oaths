@@ -84,8 +84,8 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     floor.material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= 1. - smoothstep(.62, .98, length(vMapUv * 2. - 1.));'); };
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; set.add(floor);
     // Beyond the court the same flagstones run on, larger and quieter, until the painted ground takes over: no flat apron.
-    const apron = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshBasicMaterial({ color: far, map: paving, toneMapped: false })); apron.rotation.x = -Math.PI / 2; apron.position.y = -.01;
-    apron.material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `vec2 q = (vMapUv - .5) * vec2(40., 24.); float away = length(q);
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshBasicMaterial({ color: far, map: paving, toneMapped: false })); apron.rotation.x = -Math.PI / 2; apron.position.y = -.01;
+    apron.material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `vec2 q = (vMapUv - .5) * 120.; float away = length(q);
       float slab = texture2D(map, q / 13.6 + .5).g; diffuseColor.rgb *= mix(1., .62 + .62 * slab, 1. - smoothstep(4.6, 6.6, away));`); };
     set.add(apron);
     // The chosen Oath is the lit mark of the fifteen on the ring.
@@ -113,10 +113,11 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
   function resize() {
     if (!renderer) return;
     const width = Math.max(1, el.clientWidth), height = Math.max(1, el.clientHeight), box = el.getBoundingClientRect(), free = focus?.();
-    const cx = free ? (free.left + free.right) / 2 - box.left : width / 2, top = free ? free.top - box.top : height * .04, low = free ? free.bottom - box.top : height * .96, tall = Math.max(80, low - top);
+    const cx = free ? (free.left + free.right) / 2 - box.left : width * (width > height * 1.15 ? .68 : .5),   // a wide small stage keeps its left for the name and the buttons
+       top = free ? free.top - box.top : height * .04, low = free ? free.bottom - box.top : height * .96, tall = Math.max(80, low - top);
     el.style.setProperty('--tools-y', `${Math.round(height - low - 56)}px`);
     renderer.setSize(width, height, false); camera.aspect = width / height;
-    const wide = free ? Math.max(80, free.right - free.left) : width, room = Math.max(stature * 1.1 / tall, stature * .5 / wide);   // metres per pixel
+    const wide = free ? Math.max(80, free.right - free.left) : 2 * Math.min(cx, width - cx), room = Math.max(stature * 1.1 / tall, stature * .5 / wide);   // metres per pixel
     const reach = room * height / (2 * Math.tan(camera.fov * Math.PI / 360)), away = camera.position.clone().sub(controls.target).setLength(reach);
     controls.target.set(0, stature * .5, 0); camera.position.copy(controls.target).add(away);
     camera.setViewOffset(width, height, width / 2 - cx, height / 2 - (top + low) / 2, width, height); controls.update(); fitVista();
