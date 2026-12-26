@@ -9,7 +9,7 @@ import { MOVES, MOVE_IDS, ATTACK_CONTACT, ROAR_PEAK, strikePlan, clipContact, mo
 import { measureRig } from './kit.js';
 import { buildDress, BUDGET, ELEMENTS, TIER_SCALE, rankOf } from './dress.js';
 import { BOSSES, BOSS_IDS, buildBoss, growFor } from './bosses.js';
-import { PET_BODIES, PET_ARCHETYPES, petBody } from './pets.js';
+import { PET_BODIES, PET_ARCHETYPES, petBody, petOf } from './pets.js';
 import { affixLook, AFFIX_LOOK, VISUAL_TRIS } from './visuals.js';
 import { newFlight, stepFlight, altitudeShadow, canFly, hovers } from './flight.js';
 import { strideReach } from '../creature-motion.js';
@@ -109,6 +109,8 @@ test('every pet ability maps to an archetype whose GLB exists', async () => {
   for (const id of [...Object.keys(PET_BODIES), 'some/new-summon']) { const p = petBody(id, 'oath-07', 'nature'); assert.ok(p && ARCHETYPES[p.archetype] && p.creature.pet && p.creature.scale < 1, id); }
   assert.equal(petBody('hound').archetype, 'hound', 'an archetype sent as model is used as it is');
   assert.equal(petBody(null), null);
+  const wolf = CREATURES.find((c) => c.role === 'common'), pet = petOf(wolf);
+  assert.ok(pet.pet && pet.role === 'pet' && pet.archetype === wolf.archetype && pet.tint.glow !== wolf.tint.glow, 'a summoned creature wears friendly colours');
 });
 
 test('affix visuals exist for the fixture list and unknown affixes still show', () => {

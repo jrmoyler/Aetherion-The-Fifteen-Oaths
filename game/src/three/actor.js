@@ -27,6 +27,7 @@ export class Actor {
     this.role = c?.role ?? null;
     this.title = this.kind === 'npc' ? (st.role ?? st.title ?? '') : '';
     this.creature = c;
+    this.own = st.own ?? null; this.prop = this.kind === 'mob' ? st.prop ?? null : null; this.sc = st.sc; // creature-client: a companion's owner, a boss's object, a size multiplier
     this.root = new Group();
     scene.add(this.root); this.root.scaling = this.root.scale;
     this.root.position.set(st.x ?? 0, st.y ?? 0, st.z ?? 0);
@@ -52,7 +53,7 @@ export class Actor {
     this.state = st;
   }
   get position() { return this.root.position; }
-  get headY() { return (this.body?.height ?? 1.8) * (this.root.scaling.y || 1) + 0.12; }
+  get headY() { return this.prop ? (this.propHeight ?? 2) + 0.12 : (this.body?.height ?? 1.8) * (this.root.scaling.y || 1) + 0.12; }
   get iframes() { return this.controller?.iframes ?? false; }
   socket(name) {
     const s = this.body?.sockets;

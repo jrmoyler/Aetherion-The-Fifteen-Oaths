@@ -484,6 +484,7 @@ class Sim {
     const refused = checkMove(this, p, x, y, z, d, elapsed);
     if (refused) { p.budget += d; if (this.t > p.corrGrace) this.correct(p, refused); return; }
     p.x = x; p.y = y; p.z = z; noteMove(p);
+    p.hov = Math.max(0, y - Math.max(h, surface)); // creature-sim: height off the ground, for the combat height test
     if (isNum(m.ry)) p.ry = m.ry;
     p.anim = motionAnim(p, ANIMS.includes(m.anim) ? m.anim : 'idle');
     this.grid.move(p); this.pgrid.move(p);
@@ -978,6 +979,7 @@ class Sim {
     }
     // mob death
     this.stats.kills++;
+    dst.onDeath?.(this, dst, src); // creature-sim: volatile bursts, boss 'down' beat (mobs.js)
     if (dst.role === 'boss') for (const add of [...this.mobs]) if (add.encounterOwner === dst.id) this.despawnMob(add);
     dst.state = 'dead'; dst.tgt = null;
     if (dst.own) { this.despawnMob(dst); return; }
@@ -1034,7 +1036,7 @@ class Sim {
     st.stamp = this.tickN;
     const x = q2(e.x), y = q2(e.y), z = q2(e.z), ry = q2(e.ry), hp = Math.ceil(e.hp), tgt = e.tgt ?? null;
     if (st.ver === 0) {
-      st.x = x; st.y = y; st.z = z; st.ry = ry; st.anim = e.anim; st.hp = hp; st.mhp = e.mhp; st.lvl = e.lvl; st.tgt = tgt; st.fx = e.fxVer; st.ver = 1;
+      st.x = x; st.y = y; st.z = z; st.ry = ry; st.anim = e.anim; st.hp = hp; st.mhp = e.mhp; st.lvl = e.lvl; st.tgt = tgt; st.fx = e.fxVer; st.air = e.air; st.ver = 1;
       if (pl) { st.pvp = e.pvpEff; st.party = e.party; st.duel = e.duel; st.mv = motionTag(e); st.gear = e.gearSig; }
       return st;
     }
@@ -1049,6 +1051,7 @@ class Sim {
     if (st.lvl !== e.lvl) { (d ??= { id: e.id }).lvl = e.lvl; st.lvl = e.lvl; }
     if (st.tgt !== tgt) { (d ??= { id: e.id }).tgt = tgt; st.tgt = tgt; }
     if (st.fx !== e.fxVer) { (d ??= { id: e.id }).fx = e.st.map((s) => s.id); st.fx = e.fxVer; }
+    if (st.air !== e.air) { (d ??= { id: e.id }).air = !!e.air; st.air = e.air; } // creature-sim: aloft, out of a blade's reach
     if (pl) {
       if (st.pvp !== e.pvpEff) { (d ??= { id: e.id }).pvp = e.pvpEff; st.pvp = e.pvpEff; }
       if (st.party !== e.party) { (d ??= { id: e.id }).party = e.party; st.party = e.party; }
@@ -1069,6 +1072,7 @@ class Sim {
     if (e.element && e.k === 'm') f.el = e.element;
     if (e.own) f.own = e.own;
     if (e.pub) Object.assign(f, e.pub);
+    if (e.air) f.air = true; // creature-sim
     if (e.def?.scale || e.worldBoss) f.scale = (e.def?.scale ?? 1) * (e.worldBoss ? 1.6 : 1);
     if (e.k === 'p') { if (st.pvp) f.pvp = st.pvp; if (st.party) f.party = st.party; if (st.duel) f.duel = st.duel; if (st.mv) { f.mv = st.mv; if (e.mount) f.mt = e.mount; } if (e.gear) f.gear = e.gear; }
     st.full = f; st.fullVer = st.ver;
@@ -1078,6 +1082,7 @@ class Sim {
   dynState(e, st) {
     if (st.dynVer === st.ver) return st.dyn;
     st.dyn = { id: e.id, x: st.x, y: st.y, z: st.z, ry: st.ry, anim: st.anim, hp: st.hp, mhp: st.mhp, lvl: st.lvl, tgt: st.tgt, fx: e.st.map((s) => s.id) };
+    if (e.air != null) st.dyn.air = !!e.air; // creature-sim
     if (e.k === 'p') { st.dyn.pvp = st.pvp ?? 0; st.dyn.party = st.party ?? null; st.dyn.duel = st.duel ?? null; st.dyn.mv = st.mv ?? ''; st.dyn.mt = e.mount ?? null; if (e.gear) st.dyn.gear = e.gear; }
     st.dynVer = st.ver;
     return st.dyn;

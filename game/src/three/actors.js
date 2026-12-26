@@ -180,7 +180,8 @@ function createActors(ctx) {
     const resident = actor.kind === 'npc';
     if (resident) desc = { ...desc, role: actor.title, cls: residentClass(actor.title), noWeapon: true };
     let url = null;
-    if (actor.kind === 'mob') { if (!actor.creature && !ARCHETYPES[actor.model]) { const pet = creatures.creatureOf(actor); if (pet) { actor.creature = pet; desc = { ...desc, creature: pet, oath: pet.oath }; } } // creature-client: pets get a body
+    if (actor.prop) return; // creature-client: a wardstone or egg sac is built in creature/props.js, not a creature
+    if (actor.kind === 'mob') { if ((!actor.creature && !ARCHETYPES[actor.model]) || (actor.own != null && !actor.creature?.pet)) { const pet = creatures.creatureOf(actor); if (pet) { actor.creature = pet; desc = { ...desc, creature: pet, oath: pet.oath }; } } // creature-client: pets get a body
       const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
     else url = assets[resident ? 'residentUrl' : 'characterUrl'](outfitKey(actor.oath, desc.cls));
     if (!url || disposed || actor.disposed) return;
@@ -365,7 +366,7 @@ function createActors(ctx) {
       if (e.lvl != null) a.level = e.lvl;
       if (e.hp != null) a.hp = e.hp;
       if (e.mhp != null) a.mhp = e.mhp;
-      if (a.kind === 'mob') { if ('air' in e) a.air = !!e.air; if (e.sc != null) a.sc = e.sc; if (e.afx) a.afx = e.afx; if (e.el) a.element = e.el; } // creature-client
+      if (a.kind === 'mob') { if ('air' in e) a.air = !!e.air; if (e.sc != null) a.sc = e.sc; if ('shielded' in e) a.shielded = e.shielded; if (e.afx) a.afx = e.afx; if (e.el) a.element = e.el; } // creature-client
       if (e.anim) applyAnimString(a, e.anim);
       if (e.mv !== undefined) travel.setMode(a, e.mv, e.mt); // motion
       if (e.hp != null && e.hp <= 0) setAlive(a, false);

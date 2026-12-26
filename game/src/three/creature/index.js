@@ -15,11 +15,13 @@ import { buildDress, rankOf, TIER_SCALE, BUDGET } from './dress.js';
 import { MOVES, moveOf, strikePlan, chargeAt, chargeGain, beats, ROAR_PEAK } from './strike.js';
 import { newFlight, stepFlight, altitudeShadow, canFly, hovers } from './flight.js';
 import { auraRing, altitudeBlob, ghostShape, throatLight, affixVisual } from './visuals.js';
-import { petBody as petTable } from './pets.js';
-import { bossScript, loadBossScripts } from './boss-scripts.js';
+import { petBody as petTable, petOf } from './pets.js';
+import { propFrame, dropProp } from './props.js';
 
 export { BUDGET };
 export const petBody = petTable;
+/** Metres-per-unit of an actor: its creature's own size times `sc`, the multiplier the simulation sends for Wardens, Heralds, adds and pets. */
+const sizeOf = (actor, creature, tier) => (creature.scale ?? 1) * (actor.sc ?? 1) * (TIER_SCALE[tier] ?? 1);
 
 const states = new WeakMap(), ghosts = new WeakMap();
 const geometry = new Map();   // recipe key → { built, users }
@@ -45,7 +47,7 @@ function unshare(key) {
 
 /** The creature an actor is: its table entry, or the body a pet's ability gives it. */
 export function creatureOf(actor) {
-  if (actor.creature) return actor.creature;
+  if (actor.creature) return actor.creature.pet || actor.own == null ? actor.creature : (actor.creature = petOf(actor.creature));
   if (actor.kind !== 'mob' || !actor.model) return null;
   return actor.petCreature ??= petTable(actor.model, actor.oath, actor.element)?.creature ?? null;
 }
@@ -78,8 +80,7 @@ export function adoptBody(actor, env, { url = '' } = {}) {
     px: actor.root.position.x, pz: actor.root.position.z, ry: actor.root.rotation.y, speed: 0, yawVel: 0, appear: env.stage ? 1 : 0 };
   states.set(actor, S);
   const ghost = ghosts.get(actor); if (ghost) ghost.leaving = true;
-  // Size by tier and by what the sim says (`sc` replaces the def's scale whenever it differs from it).
-  S.scale = (actor.sc ?? creature.scale ?? 1) * (TIER_SCALE[tier] ?? 1);
+  S.scale = sizeOf(actor, creature, tier);
   actor.root.scale.setScalar(S.scale);
   const graph = body.animator, motion = graph?.denizen ?? null;
   S.motion = motion;
@@ -107,7 +108,6 @@ export function adoptBody(actor, env, { url = '' } = {}) {
   // Rank on the ground: elites, Wardens, Heralds and bosses stand in a ring of their element; a pet in a green one.
   const ringed = tier === 'boss' || rank || tier === 'pet' || (tier === 'elite' && !low);
   if (ringed) { S.ring = auraRing(rank === 'warden' ? '#b79cff' : glow); S.ringK = tier === 'boss' ? 2.6 : rank ? 2.2 : tier === 'pet' ? 1.2 : 1.7; actor.root.add(S.ring); S.ring.position.y = .04 / S.scale; S.draws++; }
-  if (tier === 'boss' || rank) loadBossScripts();
   actor.kitStats = { get tris() { return Math.round(S.tris); }, get draws() { return S.draws; } };
   return S.boss ?? S;
 }
@@ -128,7 +128,7 @@ export function releaseBody(actor) {
   actor.kitStats = null;
 }
 /** Drop the loading silhouette too: the actor is leaving the world. */
-export function forget(actor) { releaseBody(actor); const g = ghosts.get(actor); if (g) { g.mesh.userData.release(); ghosts.delete(actor); } }
+export function forget(actor) { releaseBody(actor); dropProp(actor); const g = ghosts.get(actor); if (g) { g.mesh.userData.release(); ghosts.delete(actor); } }
 
 // The loading silhouette: an element-coloured shape of about the right size, never an empty spot that pops.
 function ghostFrame(actor, dt, adopted) {
@@ -150,6 +150,7 @@ function ghostFrame(actor, dt, adopted) {
 }
 
 export function creatureFrame(actor, dt, now, env) {
+  if (actor.prop) { propFrame(actor, dt, env, () => OATH_BY_ID[actor.oath]?.palette?.glow ?? actor.creature?.tint?.glow); return; }
   const S = states.get(actor);
   if (!S || ghosts.has(actor)) ghostFrame(actor, dt, !!S);
   if (!S) return;
@@ -162,7 +163,7 @@ export function creatureFrame(actor, dt, now, env) {
     S.px = p.x; S.pz = p.z; S.ry = root.rotation.y; actor.speedEst = S.speed;
   }
   // `sc` from the sim can arrive after spawn (Wardens, Heralds).
-  const want = (actor.sc ?? S.creature.scale ?? 1) * (TIER_SCALE[S.tier] ?? 1);
+  const want = sizeOf(actor, S.creature, S.tier);
   if (Math.abs(want - S.scale) > 1e-3) { S.scale = want; root.scale.setScalar(want); }
   // Materialise, phase growth, death collapse.
   S.appear = Math.min(1, S.appear + dt / .7);
@@ -219,7 +220,8 @@ export function creatureFrame(actor, dt, now, env) {
 }
 
 function syncAffixes(S, actor, show) {
-  const list = show && Array.isArray(actor.afx) ? actor.afx : null;
+  // A boss behind its wards wears the same shell as a shielded creature.
+  const own = show && Array.isArray(actor.afx) ? actor.afx : null, list = show && actor.shielded ? ['shielded', ...(own ?? []).filter((id) => id !== 'shielded')] : own;
   if (!list?.length) { if (S.affixes.size) { for (const v of S.affixes.values()) v.release(); S.affixes.clear(); } return; }
   if (S.affixes.size === Math.min(list.length, S.low ? 1 : 3) && [...S.affixes.keys()].every((id) => list.includes(id))) return;
   for (const [id, v] of S.affixes) if (!list.includes(id)) { v.release(); S.affixes.delete(id); }
@@ -234,7 +236,7 @@ function syncAffixes(S, actor, show) {
 export function beginStrike(actor, event, now, env, target = null) {
   const S = states.get(actor), graph = actor.body?.animator;
   if (!S || !graph?.playAnim || actor.alive === false) return false;
-  const move = moveOf(event, S.arch, bossScript(S.creature.id));
+  const move = moveOf(event, S.arch);
   // Only the old phase cast (no `as`) is a change of form: scripted bosses send `boss` events, and their `as: 'phase'` is a blink.
   if (move.id === 'phase' && !event.as) { bossEvent(actor, { op: 'phase', phase: event.phase ?? S.phase + 2 }, env, now); return true; }
   if (move.id === 'roar' && !(move.wind > 0)) { bossEvent(actor, { op: 'intro' }, env, now); return true; }
@@ -270,9 +272,10 @@ export function bossEvent(actor, e, env, now = 0) {
     const next = Math.max(0, Math.min(2, Number.isFinite(e.phase) ? e.phase - 1 : S.phase + 1));
     if (next !== S.phase) { applyPhase(S, next); roar(); S.flash = 1; bus?.emit('camera:shake', { strength: .42, duration: .8 }); }
   } else if (e.op === 'enrage') { S.enraged = true; S.flash = 1; roar(); bus?.emit('camera:shake', { strength: .35, duration: .6 }); }
-  else if (e.op === 'reset') { S.enraged = false; applyPhase(S, 0); }   // it gave up the chase and healed: back to its first form
+  else if (e.op === 'shield') actor.shielded = !!e.on;   // its wards stand, or the last one just fell
+  else if (e.op === 'reset') { S.enraged = false; actor.shielded = false; applyPhase(S, 0); }   // it gave up the chase and healed: back to its first form
   else if (e.op === 'break') { S.strike = null; actor.strikeUntil = 0; S.flash = 1; bus?.emit('camera:shake', { strength: .3, duration: .4 }); }
-  else if (e.op === 'down') { S.flash = 1; bus?.emit('camera:shake', { strength: .55, duration: 1.1 }); }
+  else if (e.op === 'down') { S.flash = 1; actor.shielded = false; bus?.emit('camera:shake', { strength: .55, duration: 1.1 }); }
   return true;
 }
 

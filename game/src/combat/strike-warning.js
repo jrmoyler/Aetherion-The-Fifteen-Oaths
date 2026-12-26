@@ -18,8 +18,10 @@ export function inDanger(w, position) {
   const dx = position.x - w.x, dz = position.z - w.z;
   const d = Math.hypot(dx, dz);
   if (w.inner > 0 && d < w.inner - PLAYER_RADIUS) return false; // the eye of a ring is safe
-  if (w.line) { const s = Math.sin(w.heading), c = Math.cos(w.heading), along = dx * s + dz * c; return along >= -PLAYER_RADIUS && along <= w.reach && Math.abs(dx * c - dz * s) <= w.width / 2 + PLAYER_RADIUS; }
-  return d <= w.reach && (w.area || dx * Math.sin(w.heading) + dz * Math.cos(w.heading) >= d * Math.cos(w.halfAngle));
+  if (w.line) { const s = Math.sin(w.heading), c = Math.cos(w.heading), along = dx * s + dz * c; return along >= -PLAYER_RADIUS && along <= w.reach + PLAYER_RADIUS && Math.abs(dx * c - dz * s) <= w.width / 2 + PLAYER_RADIUS; }
+  if (d > w.reach) return false;
+  // A body straddling the edge of a cone is hit, and so is one standing on its origin.
+  return w.area || d < .6 || dx * Math.sin(w.heading) + dz * Math.cos(w.heading) >= d * Math.cos(Math.min(Math.PI, w.halfAngle + (w.cone ? PLAYER_RADIUS / d : 0)));
 }
 
 function dangerMeter() {
@@ -50,9 +52,10 @@ function dangerMeter() {
 export function simShape(e) {
   if (!e?.telegraph || !e.aim || !['zone', 'ring', 'cone', 'line'].includes(e.shape)) return null;
   const line = e.shape === 'line', cone = e.shape === 'cone';
-  return { x: e.aim.x, z: e.aim.z, heading: line || cone ? Math.atan2(e.dir?.x ?? 0, e.dir?.z ?? 1) : 0, line, area: !line && !cone,
-    halfAngle: cone ? Math.min(Math.PI, e.angle ?? Math.PI) : Math.PI, width: line ? e.width ?? 2 : 0, inner: e.shape === 'ring' ? e.inner ?? 0 : 0,
-    reach: (line ? e.length ?? e.radius : e.radius) + (line ? 0 : PLAYER_RADIUS), duration: e.wind ?? e.castTime };
+  const cap = line ? (e.width ?? 2) / 2 : 0;   // the simulation's lane has round ends, half its width beyond each: the paint covers both
+  return { x: e.aim.x - (e.dir?.x ?? 0) * cap, z: e.aim.z - (e.dir?.z ?? 1) * cap, heading: line || cone ? Math.atan2(e.dir?.x ?? 0, e.dir?.z ?? 1) : 0, line, area: !line && !cone,
+    halfAngle: cone ? Math.min(Math.PI, e.angle ?? Math.PI) : Math.PI, width: line ? e.width ?? 2 : 0, inner: e.shape === 'ring' ? e.inner ?? 0 : 0, cone,
+    reach: (line ? e.length ?? e.radius : e.radius) + (line ? cap * 2 : PLAYER_RADIUS), duration: e.wind ?? e.castTime };
 }
 
 /** Fill radius fraction and rim intensity for wind-up progress `f` (0..1). Pure, tested. */
@@ -119,9 +122,9 @@ export function createStrikeWarnings(ctx, groundY) {
     let halfAngle = area ? Math.PI : event.strike?.halfAngle;
     let reach = area ? event.radius + PLAYER_RADIUS : event.strike?.reach;
     let heading = area ? 0 : Math.atan2(event.dir?.x, event.dir?.z);
-    let y0 = event.aim?.y ?? 0, duration = event.castTime, line = false, shadow = false, width = 0, inner = 0;
+    let y0 = event.aim?.y ?? 0, duration = event.castTime, line = false, shadow = false, cone = false, width = 0, inner = 0;
     if (sim) {
-      ({ x, z, heading, halfAngle, reach, duration, line, area, width, inner } = sim);
+      ({ x, z, heading, halfAngle, reach, duration, line, area, cone, width, inner } = sim);
       shadow = area && (event.as ?? event.move) === 'dive';
     } else if (typeof event.move === 'string' && moves) {
       const a = ctx.actors?.get?.(event.src), move = moves.moveOf(event, a?.creature?.archetype);
@@ -174,7 +177,7 @@ export function createStrikeWarnings(ctx, groundY) {
     fill.name = area ? 'area-windup-fill' : 'claw-windup-fill'; fill.renderOrder = 4; fill.frustumCulled = false;
     mesh.add(fill);
     ctx.scene.add(mesh);
-    const warning = { mesh, fill, area, line, shadow, width, bright, bystander, inner, src: event.src, follow: event.follow ?? null, event, movedAt: 0, start: started ?? ctx.gameplayNow?.(), elapsed: 0, duration, x, z, y0, heading, halfAngle, reach, lastSweep: -1 };
+    const warning = { mesh, fill, area, line, cone, shadow, width, bright, bystander, inner, src: event.src, follow: event.follow ?? null, event, movedAt: 0, start: started ?? ctx.gameplayNow?.(), elapsed: 0, duration, x, z, y0, heading, halfAngle, reach, lastSweep: -1 };
     active.set(id, warning); paint(warning);
     layFill(warning, 0.04);
   }

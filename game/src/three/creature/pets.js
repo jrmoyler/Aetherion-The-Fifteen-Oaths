@@ -17,6 +17,9 @@ export const PET_SCALE = .62;
 const NATIVE = { hound: 1.1, boar: 1.4, stag: 2.1, raptor: 2.9, drake: 2.9, golem: 3.2, wraith: 2.75, spider: 1.5, serpent: 2, construct: 2.9, treant: 3.6, wisp: 2.5 };
 export const petScale = (archetype) => Math.min(.8, Math.max(.3, 1.15 / (NATIVE[archetype] ?? 2)));
 
+/** A summoned creature: the simulation names a real one, which then wears friendly colours and a companion's rank. */
+export const petOf = (creature) => ({ ...creature, id: 'pet:' + creature.id, role: 'pet', tint: PET_TINT, pet: true });
+
 /** → { archetype, creature } for a pet's `model`, or null when it is not a pet model we can dress. */
 export function petBody(model, oath = 'oath-01', element) {
   const key = String(model ?? '');

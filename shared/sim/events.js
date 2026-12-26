@@ -5,6 +5,7 @@ import { OATHS, OATH_BY_ID } from '../oaths.js';
 import { CREATURES } from '../creatures.js';
 import { CANON_EVENTS, WARDS } from './data.js';
 import { createMob, engage } from './mobs.js';
+import { heraldScript } from './bosses.js';
 import { schedule } from './combat.js';
 import { levelForDistance, SAFE_RADIUS } from './world.js';
 
@@ -48,7 +49,7 @@ export function startEvent(S, kind = S.rng.pick(KINDS), region = pickRegion(S)) 
     const def = CREATURES.find((c) => c.oath === region && c.role === 'elite');
     const p0 = path[0];
     const boss = createMob(S, def.id, p0.x, p0.z, 22, {
-      role: 'boss', name: `Herald of ${o.name}`, scale: 1.6, hpMul: 0.8,
+      role: 'boss', name: `Herald of ${o.name}`, scale: 1.6, hpMul: 0.8, script: heraldScript(def), // creature-sim: a roaming boss script
       fields: { roam: { path: [...path, ...path.slice(1, -1).reverse()], i: 1 }, worldBoss: true, respawnMs: 0, temp: false, leash: 90 },
     });
     ev.mob = boss.id; ev.until = S.t + 900000;

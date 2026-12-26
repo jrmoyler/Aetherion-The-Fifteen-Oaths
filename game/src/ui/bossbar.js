@@ -3,13 +3,15 @@
 // Loaded lazily from ui/index.js; reads the world through ctx.actors and the bus, writes nothing.
 import './bossbar.css';
 import { OATH_BY_ID } from '@shared/oaths.js';
-import { bossScript, loadBossScripts, moveLabel } from '../three/creature/boss-scripts.js';
 import { MOVES } from '../three/creature/strike.js';
 
 const el = (cls, tag = 'div') => { const n = document.createElement(tag); n.className = cls; return n; };
 const clock = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const best = (ms) => { const s = ms / 1000; return s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)}s`; };
 /** Which actors earn the bar, and what they are called. Exported for the test. */
+/** A move the simulation did not name, in plain words. */
+const plainWords = (move) => String(move ?? '').replace(/^mob\//, '').replace(/[-_/]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
 export function bossKind(actor) {
   if (!actor || actor.kind !== 'mob') return null;
   if (/^Rift Warden\b/.test(actor.name ?? '')) return 'warden';
@@ -36,16 +38,16 @@ export function mount(ui) {
     return found;
   }
   function show(a) {
-    const kind = bossKind(a), script = bossScript(a.creature?.id ?? a.model), meta = S.seen.get(a.id) ?? {};
+    const kind = bossKind(a), meta = S.seen.get(a.id) ?? {};
     S.id = a.id; S.kind = kind; S.cast = null; S.enraged = !!meta.enraged; S.enrageAt = meta.enrageAt ?? 0;
-    S.phases = meta.phases ?? script?.phases?.length ?? 3; S.phase = meta.phase ?? 0;
+    S.phases = meta.phases ?? 3; S.phase = meta.phase ?? 0;
     name.textContent = a.name || a.creature?.name || 'Boss';
-    S.title = meta.title ?? script?.title ?? (kind === 'boss' ? a.kitTitle ?? '' : TITLE[kind]);
+    S.title = meta.title ?? (kind === 'boss' ? a.kitTitle ?? '' : TITLE[kind]);
     title.textContent = S.title;
     const oath = OATH_BY_ID[a.creature?.oath ?? a.oath];
     root.style.setProperty('--boss', kind === 'warden' ? '#a98bff' : a.creature?.tint?.glow ?? oath?.palette?.glow ?? '#e5533c');
     // Phase marks on the health track.
-    const marks = (script?.phases?.map((p) => p.at).filter((v) => v > 0 && v < 1) ?? []); if (!marks.length && kind !== 'warden') marks.push(.66, .33);
+    const marks = (meta.marks ?? []).filter((v) => v > 0 && v < 1); if (!marks.length && kind === 'boss') marks.push(.66, .33);
     S.markList = marks.sort((x, y) => y - x);
     for (const m of track.querySelectorAll('.bossbar__mark')) m.remove();
     for (const m of marks) { const d = el('bossbar__mark'); d.style.left = `${m * 100}%`; track.append(d); }
@@ -54,7 +56,6 @@ export function mount(ui) {
     const rec = gs?.you?.records?.bosses?.[kind === 'herald' ? `herald:${a.creature?.oath ?? a.oath}` : a.creature?.id ?? a.model];
     S.best = rec?.ms ? `Best ${best(rec.ms)}` : '';
     root.classList.add('is-on'); root.classList.toggle('is-enraged', S.enraged);
-    if (kind === 'boss' || kind === 'herald') loadBossScripts();
   }
   function hide() { S.id = null; root.classList.remove('is-on', 'is-enraged'); cast.classList.remove('is-on'); }
   function flash() { root.classList.remove('is-flash'); void root.offsetWidth; root.classList.add('is-flash'); }
@@ -84,6 +85,7 @@ export function mount(ui) {
     if ((e.type ?? e.ev) === 'boss') {
       const id = e.id ?? e.src, meta = S.seen.get(id) ?? {};
       if (e.name) meta.name = e.name; if (e.title) meta.title = e.title; if (Number.isFinite(e.phases)) meta.phases = e.phases; if (Number.isFinite(e.phase)) meta.phase = e.phase - 1; // the simulation counts from 1
+      const learned = e.marks && !meta.marks; if (Array.isArray(e.marks)) meta.marks = e.marks;
       if (e.op === 'enrage') meta.enraged = true;
       if (e.op === 'break') meta.staggered = now() + (e.sec ?? 3);
       if (e.op === 'shield') meta.warded = !!e.on;
@@ -91,17 +93,18 @@ export function mount(ui) {
       if (e.op === 'break' && id === S.id) { S.cast = null; cast.classList.remove('is-on'); }
       const inSec = e.enrageIn ?? e.enrage; if (Number.isFinite(inSec) && inSec > 0) meta.enrageAt = now() + inSec;
       if (e.op === 'down') S.seen.delete(id); else S.seen.set(id, meta);
+      if (learned && id === S.id) { const a = ctx.actors?.get?.(id); if (a) show(a); }   // the bar was up before its phases were known
       if (id === S.id) { if (e.title) title.textContent = e.title; if (meta.enrageAt) S.enrageAt = meta.enrageAt; if (e.op === 'enrage') { S.enraged = true; root.classList.add('is-enraged'); } if (e.op !== 'intro') flash(); if (e.op === 'down') hide(); }
       else S.scanAt = 0;
       return;
     }
     if (e.type !== 'cast' || e.src !== S.id) return;
     const a = ctx.actors?.get?.(S.id), id = a?.creature?.id ?? a?.model, move = e.move ?? e.ability;
-    const wind = [e.wind, bossScript(id)?.moves?.[e.move]?.wind, e.castTime].find((v) => Number.isFinite(v) && v > 0);
+    const wind = [e.wind, e.castTime].find((v) => Number.isFinite(v) && v > 0);
     if (move === 'mob/phase') { flash(); return; }
     if (!wind || wind < .45) return;   // an ordinary swing does not need a cast bar
     const key = String(move).replace(/^mob\//, '');
-    S.cast = { t0: now(), wind }; castName.textContent = e.label ?? moveLabel(id, e.move ?? key); cast.classList.add('is-on'); cast.classList.toggle('is-deadly', ((MOVES[key] ?? MOVES[e.as])?.danger ?? 1) >= 2);
+    S.cast = { t0: now(), wind }; castName.textContent = e.label ?? plainWords(e.move ?? key); cast.classList.add('is-on'); cast.classList.toggle('is-deadly', ((MOVES[key] ?? MOVES[e.as])?.danger ?? 1) >= 2);
   }));
   ctx.addUpdate?.(frame, 60);
   return { root, frame, state: S, dispose() { for (const off of offs) off?.(); root.remove(); } };

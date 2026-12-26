@@ -141,7 +141,7 @@ test('a boss records best time and a no-hit flag, by the kill path and by the bo
   assert.equal(boss.alive, false);
   const key = boss.def.id;
   const e = p.records.bosses[key];
-  assert.ok(e && e.n === 1 && e.noHit === true && e.name === boss.name, JSON.stringify(e));
+  assert.ok(e && e.n === 1 && e.noHit === true && e.name === (boss.script?.title ? `${boss.name}, ${boss.script.title}` : boss.name), JSON.stringify(e)); // creature-sim: scripted bosses announce a title, which records appends
   assert.ok(e.ms >= 3900 && e.ms <= 4300, `timed from the first blow: ${e.ms}`);
   const told = w.of('record').find((x) => x.kind === 'boss');
   assert.deepEqual([told.key, told.ms, told.prev, told.best, told.noHit], [key, e.ms, null, true, true]);

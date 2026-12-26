@@ -101,34 +101,36 @@ export const CREATURES = [
 // Game animals (shared/sim/wilds.js). Kept out of CREATURES so encounter rosters, bounties and bosses never draw
 // from them, but in CREATURE_BY_ID so every body, coat and targeting lookup treats them like any other creature.
 // Each realm has two: a grazer that bolts, and a second animal that bolts or, when struck, turns to fight.
-const G = (id, name, archetype, oath, temper, scale, body, accent, glow) => M(id, name, archetype, oath, 'game', { body, accent, glow }, { scale, temper });
+// `flush`: a ground bird that takes to the air when startled (out of a blade's reach for a few seconds).
+// `medium`: 'water' lives in the shallows and never leaves them; 'shore' keeps to the waterline.
+const G = (id, name, archetype, oath, temper, scale, body, accent, glow, extra) => M(id, name, archetype, oath, 'game', { body, accent, glow }, { scale, temper, ...extra });
 export const WILDLIFE = [
   G('cinderhoof', 'Cinderhoof', 'stag', 'oath-01', 'skittish', .82, '#4a3a32', '#8a4a30', '#c86a3a'),
   G('ashback-boar', 'Ashback Boar', 'boar', 'oath-01', 'stubborn', .85, '#3e3834', '#7a4a36', '#b85a30'),
   G('rime-elk', 'Rime Elk', 'stag', 'oath-02', 'skittish', 1, '#c4ccd2', '#6a727a', '#a8d8ec'),
   G('tundra-tusker', 'Tundra Tusker', 'boar', 'oath-02', 'stubborn', 1, '#8c949a', '#4a5058', '#a8d8ec'),
   G('crag-stag', 'Crag Stag', 'stag', 'oath-03', 'skittish', .9, '#5a5e6c', '#a87848', '#a8a0d8'),
-  G('slate-runner', 'Slate Runner', 'raptor', 'oath-03', 'skittish', .6, '#4a5264', '#b8743a', '#a8a0d8'),
+  G('slate-runner', 'Slate Runner', 'raptor', 'oath-03', 'skittish', .6, '#4a5264', '#b8743a', '#a8a0d8', { flush: true }),
   G('dune-stag', 'Dune Stag', 'stag', 'oath-04', 'skittish', .8, '#cdbb98', '#7a6a4e', '#8ccadc'),
-  G('tidepool-crab', 'Tidepool Crab', 'spider', 'oath-04', 'stubborn', .6, '#b0705a', '#e9e1d2', '#8ccadc'),
+  G('tidepool-crab', 'Tidepool Crab', 'spider', 'oath-04', 'stubborn', .6, '#b0705a', '#e9e1d2', '#8ccadc', { medium: 'shore' }),
   G('mesa-stag', 'Mesa Stag', 'stag', 'oath-05', 'skittish', .85, '#a88660', '#5a4a3c', '#a884cc'),
-  G('quill-runner', 'Quill Runner', 'raptor', 'oath-05', 'skittish', .6, '#8a6e52', '#c8a77a', '#a884cc'),
-  G('cliff-runner', 'Cliff Runner', 'raptor', 'oath-06', 'skittish', .62, '#c8b898', '#c8402a', '#dce6f0'),
+  G('quill-runner', 'Quill Runner', 'raptor', 'oath-05', 'skittish', .6, '#8a6e52', '#c8a77a', '#a884cc', { flush: true }),
+  G('cliff-runner', 'Cliff Runner', 'raptor', 'oath-06', 'skittish', .62, '#c8b898', '#c8402a', '#dce6f0', { flush: true }),
   G('reedbed-boar', 'Reedbed Boar', 'boar', 'oath-06', 'stubborn', .85, '#8a765c', '#d2c4aa', '#dce6f0'),
   G('fallow-stag', 'Fallow Stag', 'stag', 'oath-07', 'skittish', .85, '#8a6440', '#d8c49a', '#d8b060'),
   G('acorn-boar', 'Acorn Boar', 'boar', 'oath-07', 'stubborn', .8, '#5c4630', '#7a8a4a', '#d8b060'),
   G('fen-stag', 'Fen Stag', 'stag', 'oath-08', 'skittish', .8, '#5a5a44', '#8a7440', '#a8c04a'),
-  G('marsh-eel', 'Marsh Eel', 'serpent', 'oath-08', 'stubborn', .6, '#3a4034', '#8a8a5a', '#a8c04a'),
+  G('marsh-eel', 'Marsh Eel', 'serpent', 'oath-08', 'stubborn', .6, '#3a4034', '#8a8a5a', '#a8c04a', { medium: 'water' }),
   G('meadow-stag', 'Meadow Stag', 'stag', 'oath-09', 'skittish', .85, '#b48a5a', '#ece4d2', '#e8d8a0'),
   G('furrow-boar', 'Furrow Boar', 'boar', 'oath-09', 'stubborn', .8, '#7a6248', '#c8b48a', '#e8d8a0'),
   G('highland-elk', 'Highland Elk', 'stag', 'oath-10', 'skittish', 1, '#6a6474', '#a8acb8', '#a894d8'),
-  G('heath-runner', 'Heath Runner', 'raptor', 'oath-10', 'skittish', .6, '#54506a', '#a8acb8', '#a894d8'),
+  G('heath-runner', 'Heath Runner', 'raptor', 'oath-10', 'skittish', .6, '#54506a', '#a8acb8', '#a894d8', { flush: true }),
   G('dusk-stag', 'Dusk Stag', 'stag', 'oath-11', 'skittish', .85, '#3c3a3e', '#8a8a90', '#9a84c0'),
   G('dust-boar', 'Dust Boar', 'boar', 'oath-11', 'stubborn', .85, '#5a5452', '#8a5a54', '#9a84c0'),
   G('redhoof', 'Redhoof', 'stag', 'oath-12', 'skittish', .85, '#7a4038', '#c8a060', '#c86a6a'),
   G('briar-boar', 'Briar Boar', 'boar', 'oath-12', 'stubborn', .85, '#5a3a34', '#7a6a5a', '#c86a6a'),
   G('terrace-stag', 'Terrace Stag', 'stag', 'oath-13', 'skittish', .85, '#a8908a', '#5a4260', '#cc90d8'),
-  G('painted-runner', 'Painted Runner', 'raptor', 'oath-13', 'skittish', .6, '#5a4260', '#e8c090', '#cc90d8'),
+  G('painted-runner', 'Painted Runner', 'raptor', 'oath-13', 'skittish', .6, '#5a4260', '#e8c090', '#cc90d8', { flush: true }),
   G('plateau-elk', 'Plateau Elk', 'stag', 'oath-14', 'skittish', .95, '#8a7c66', '#3e5a5e', '#e0c890'),
   G('burrow-boar', 'Burrow Boar', 'boar', 'oath-14', 'stubborn', .8, '#6a5e4e', '#a8844a', '#e0c890'),
   G('verge-stag', 'Verge Stag', 'stag', 'oath-15', 'skittish', .85, '#7c746a', '#b87840', '#e0a870'),
@@ -148,3 +150,149 @@ export const ROLE_STATS = {
 
 /** NPC roles placed at sanctuary npcSpots. */
 export const NPC_ROLES = ['oathkeeper', 'quartermaster', 'trainer', 'warden', 'chronicler', 'artisan'];
+
+// ------------------------------------------------------------------------------------------ how each archetype fights
+// Data for shared/sim/mobs.js and the move engine in shared/sim/moves.js. A move is plain data:
+//   id       name of the move (sent as `move` on its cast event)      as    which of the thirteen strike families
+//                                                                         the client animates it with
+//   shape    'strike' one target in a frontal arc | 'circle' | 'ring' (safe inside `inner`) | 'cone' | 'line'
+//            | 'bolt' (a travelling shot) | 'summon' | 'self'
+//   wind     seconds from the telegraph to the hit                    cd    seconds before it can be used again
+//   dmg      multiple of the creature's strike damage                 range [nearest, farthest] target distance to start it
+//   at       'target' | 'self' | 'home' centre of a circle or ring    r, inner, angle (half-angle, rad), len, width
+//   h        'low' reaches 0.6 m (jump it) | 'tall' reaches any height; otherwise 2.5 m
+//   rush     the creature runs the line; leap: it jumps to the circle
+//   tired    seconds it cannot act afterwards; a miss also opens a counter
+//   kb       knockback in metres for players struck                   status [id, seconds, magnitude] applied on a hit
+//   repeat, every, turn, retarget, fan   a sequence of the same shape (see moves.js)
+//   air      true: usable aloft and on the ground | 'only': aloft | 'dive': how a flier comes down
+//   min      lowest role that knows it ('common' when absent)         story: also used by the story's champions
+const DEG = Math.PI / 180;
+export const FIGHT = {
+  hound: {
+    style: 'flank', pack: 1.25,
+    basic: { id: 'bite', as: 'bite', shape: 'strike', wind: 0.45, cd: 1.7, dmg: 1 },
+    moves: [{ id: 'lunge', as: 'charge', label: 'Lunge', shape: 'line', len: 7, width: 1.8, wind: 0.7, cd: 9, dmg: 1.4, range: [4.5, 8], rush: true, tired: 1.2, min: 'veteran' }],
+    beat: 'Circles to your flank while its packmate holds your eye; bites land harder together. Fight with your back to something, or kill one fast.',
+  },
+  boar: {
+    style: 'charger',
+    basic: { id: 'gore', as: 'claw', shape: 'strike', wind: 0.55, cd: 1.8, dmg: 1 },
+    moves: [{ id: 'charge', as: 'charge', label: 'Charge', shape: 'line', len: 15, width: 2.4, wind: 1.0, cd: 8, dmg: 1.8, range: [6, 16], rush: true, kb: 4, tired: 1.8, story: true }],
+    beat: 'Paws the ground, then charges in a straight line. Sidestep and it overruns, winded, with its flank open.',
+  },
+  stag: {
+    style: 'skirmish',
+    basic: { id: 'hoof', as: 'claw', shape: 'strike', wind: 0.5, cd: 1.7, dmg: 1 },
+    moves: [
+      { id: 'antler-sweep', as: 'sweep', label: 'Antler Sweep', shape: 'cone', r: 4.6, angle: 65 * DEG, wind: 0.8, cd: 7, dmg: 1.5, range: [0, 4], kb: 3, story: true },
+      { id: 'bound', as: 'charge', label: 'Bounding Rush', shape: 'line', len: 11, width: 2, wind: 0.75, cd: 9, dmg: 1.4, range: [6, 11], rush: true, tired: 1 },
+    ],
+    beat: 'Strikes, springs away and rushes back. Its antlers sweep only in front: stay at its shoulder and punish the rush.',
+  },
+  raptor: {
+    style: 'swoop', fly: { alt: 4.5, air: 2.6, ground: 6, climb: 8, orbit: 6, volleys: 0 },
+    basic: { id: 'claw', as: 'claw', shape: 'strike', wind: 0.35, cd: 1.3, dmg: 0.85 },
+    moves: [
+      { id: 'pounce', as: 'dive', label: 'Pounce', shape: 'circle', at: 'target', r: 2.6, wind: 0.9, cd: 0, dmg: 1.5, air: 'dive', leap: true, tired: 1 },
+      { id: 'rake', as: 'sweep', label: 'Rake', shape: 'cone', r: 3.8, angle: 50 * DEG, wind: 0.7, cd: 8, dmg: 1.4, range: [0, 3.5], min: 'veteran', story: true },
+    ],
+    beat: 'Springs into the air and pounces on where you stand. Step off the mark; it lands off balance and stays down for six seconds.',
+  },
+  drake: {
+    style: 'fly', fly: { alt: 8, air: 9, ground: 7, climb: 6, orbit: 11, volleys: 2 },
+    basic: { id: 'bite', as: 'bite', shape: 'strike', wind: 0.55, cd: 1.9, dmg: 1 },
+    moves: [
+      { id: 'breath', as: 'breath', label: 'Breath', shape: 'cone', r: 12, angle: 26 * DEG, wind: 1.1, cd: 5, dmg: 1.6, range: [0, 13], air: true },
+      { id: 'spit', as: 'bolt', label: 'Spit', shape: 'bolt', wind: 0.6, cd: 2.6, dmg: 0.9, range: [5, 22], air: 'only' },
+      { id: 'dive', as: 'dive', label: 'Dive', shape: 'circle', at: 'target', r: 4, wind: 1.2, cd: 0, dmg: 2, air: 'dive', leap: true, kb: 5, tired: 1.2 },
+      { id: 'tail-sweep', as: 'sweep', label: 'Tail Sweep', shape: 'cone', r: 5, angle: 80 * DEG, wind: 0.9, cd: 8, dmg: 1.5, range: [0, 4.5], h: 'low', story: true },
+    ],
+    beat: 'Takes wing, circles and breathes, then dives. Shoot it aloft or stun it out of the sky; blades reach it for seven seconds after it lands.',
+  },
+  golem: {
+    style: 'slow', turn: 1.5, guard: { arc: 70 * DEG, mul: 0.65 },
+    basic: { id: 'fist', as: 'claw', shape: 'strike', wind: 0.7, cd: 2.2, dmg: 1.15 },
+    moves: [{ id: 'slam', as: 'slam', label: 'Ground Slam', shape: 'circle', at: 'target', r: 5, wind: 1.5, cd: 9, dmg: 2.2, range: [0, 14], kb: 4, min: 'veteran', story: true }],
+    beat: 'Its front shrugs off a third of every blow and it turns slowly. Walk out of the slam and strike it from behind.',
+  },
+  wraith: {
+    style: 'kite', hover: 0.5, band: [8, 13],
+    basic: { id: 'hex', as: 'bolt', shape: 'bolt', wind: 0.7, cd: 2.1, dmg: 1, ranged: 15 },
+    moves: [
+      { id: 'phase', as: 'phase', label: 'Phase Step', shape: 'self', op: 'blink', wind: 0.5, cd: 7, range: [0, 4.5], tired: 0.9 },
+      { id: 'wail', as: 'nova', label: 'Wail', shape: 'cone', r: 8, angle: 40 * DEG, wind: 1.0, cd: 9, dmg: 1.5, range: [0, 8], status: ['weaken', 4, 0.15], min: 'veteran', story: true },
+    ],
+    beat: 'Hexes from range and steps through the dark when you close. A stun stops the step; it is helpless for a breath where it reappears.',
+  },
+  spider: {
+    style: 'melee',
+    basic: { id: 'bite', as: 'bite', shape: 'strike', wind: 0.45, cd: 1.6, dmg: 1 },
+    moves: [
+      { id: 'web', as: 'bolt', label: 'Web', shape: 'bolt', wind: 0.7, cd: 9, dmg: 0.4, speed: 15, range: [5, 14], status: ['root', 1.6, 1] },
+      { id: 'leap', as: 'dive', label: 'Leap', shape: 'circle', at: 'target', r: 2.6, wind: 0.85, cd: 7, dmg: 1.5, range: [4, 12], leap: true, tired: 1, story: true },
+    ],
+    beat: 'Spits a slow web that roots, then leaps on whoever is caught. Sidestep the web or let something else take it.',
+  },
+  serpent: {
+    style: 'reach', band: [3.2, 6],
+    basic: { id: 'strike', as: 'bite', shape: 'line', len: 7, width: 1.3, wind: 0.8, cd: 2.3, dmg: 1.25, tired: 0.7 },
+    moves: [{ id: 'coil-lash', as: 'sweep', label: 'Coil Lash', shape: 'circle', at: 'self', r: 3.6, wind: 0.8, cd: 7, dmg: 1.4, range: [0, 3], kb: 4, h: 'low', story: true }],
+    beat: 'Coils, then strikes long and straight from six metres. Sidestep the strike and close while it is stretched out.',
+  },
+  construct: {
+    style: 'slow', turn: 2.2, guard: { arc: 60 * DEG, mul: 0.7 }, vent: { after: 3, sec: 2.5, mag: 0.5 },
+    basic: { id: 'piston', as: 'claw', shape: 'strike', wind: 0.6, cd: 2, dmg: 1 },
+    moves: [
+      { id: 'saw-sweep', as: 'sweep', label: 'Saw Sweep', shape: 'cone', r: 5.2, angle: 90 * DEG, wind: 1.1, cd: 7, dmg: 1.6, range: [0, 5], h: 'low', story: true },
+      { id: 'rivet', as: 'bolt', label: 'Rivet', shape: 'bolt', wind: 0.7, cd: 5, dmg: 1, range: [8, 18], min: 'veteran' },
+    ],
+    beat: 'Armoured in front; its saw sweeps low enough to jump. After three attacks it vents heat and takes half again as much damage.',
+  },
+  treant: {
+    style: 'slow', turn: 1.2,
+    basic: { id: 'bough', as: 'claw', shape: 'strike', wind: 0.8, cd: 2.4, dmg: 1.2 },
+    moves: [
+      { id: 'root-burst', as: 'burrow', label: 'Root Burst', shape: 'circle', at: 'target', r: 3.4, wind: 1.3, cd: 6, dmg: 1.4, range: [5, 22], status: ['root', 1.5, 1], story: true },
+      { id: 'canopy-slam', as: 'slam', label: 'Canopy Slam', shape: 'circle', at: 'self', r: 6, wind: 1.5, cd: 10, dmg: 2, range: [0, 5], kb: 4, min: 'veteran' },
+    ],
+    beat: 'Slow, but its roots burst under you from twenty metres. Keep moving at range, or stay close and leave when the canopy rises.',
+  },
+  wisp: {
+    style: 'orbit', hover: 1.2, rise: 4.2, band: [8, 12],
+    basic: { id: 'spark', as: 'bolt', shape: 'bolt', wind: 0.6, cd: 4.6, dmg: 0.5, ranged: 15, repeat: 3, every: 0.28 },
+    moves: [
+      { id: 'flare', as: 'nova', label: 'Flare', shape: 'circle', at: 'self', r: 5, wind: 1.0, cd: 8, dmg: 1.5, range: [0, 3.5], air: true, story: true },
+      { id: 'flit', as: 'phase', label: 'Flit', shape: 'self', op: 'blink', wind: 0.4, cd: 8, range: [0, 3.5], air: true, tired: 0.6, min: 'veteran' },
+    ],
+    beat: 'Floats up out of reach to fire three sparks, then sinks to recharge. Strafe the volley and hit it while it is low.',
+  },
+};
+
+/** One modifier for veterans and elites of level five and above; Rift Wardens carry one to three by tier. */
+export const AFFIXES = {
+  shielded: { label: 'Shielded', beat: 'Wears a ward worth a fifth of its health that re-forms twelve seconds after it breaks. Burst it down.' },
+  volatile: { label: 'Volatile', beat: 'Bursts a moment after it dies, hurting friend and foe within 4.5 m. Step away from the body.' },
+  hasted: { label: 'Hasted', beat: 'Moves and attacks a fifth faster. Slows cancel it.' },
+  linked: { label: 'Linked', beat: 'Takes half damage while its tethered partner lives within 14 m. Pull them apart or kill the partner.' },
+  frenzied: { label: 'Frenzied', beat: 'Below a third of its health it hits a third harder and moves faster. Finish it quickly.' },
+};
+export const AFFIX_IDS = Object.keys(AFFIXES);
+
+/** Body for each summoning ability: [creature id, scale]. Anything unlisted takes the common creature of its element's realm. */
+export const PET_MODELS = {
+  'foundry/crown-nursery': ['root-treant', 0.42],
+  'foundry/masque-of-doors': ['masked-wraith', 0.7],
+  'foundry/court-of-eaves': ['shade-hound', 0.85],
+  'handcast/monowheel': ['gantry-construct', 0.42],
+  'handcast/drone': ['impulse-drone', 0.7],
+};
+const PET_BY_ELEMENT = { fire: 'ember-hound', frost: 'rime-wolf', storm: 'static-raptor', water: 'reef-serpent', earth: 'shale-boar', wind: 'reed-stag', nature: 'thornback-boar', poison: 'vat-spider', light: 'gilded-stag', cosmic: 'void-hound', shadow: 'shade-hound', blood: 'blood-hound', arcane: 'mirror-spider', time: 'clockwork-raptor', tech: 'rail-hound' };
+/** [creature id, scale] for a summon ability `{ id, element }` cast by an owner of `oath`. Always a creature the client can draw. */
+export function petModel(ab, oath) {
+  const fixed = PET_MODELS[ab?.id];
+  if (fixed) return fixed;
+  const byElement = PET_BY_ELEMENT[ab?.element];
+  if (byElement) return [byElement, 0.7];
+  return [(CREATURES.find((c) => c.oath === oath && c.role === 'common') ?? CREATURES[0]).id, 0.7];
+}

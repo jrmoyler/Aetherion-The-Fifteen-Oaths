@@ -217,6 +217,30 @@
 //   vigor +4% max HP, edge +4% damage, bulwark +6% armor (tier 1, 5 ranks); focus -3% cooldowns, sight +2% crit (5 ranks),
 //   binder +15% shards (3) (tier 2); hunger heal 3% max HP on kill (3), riftborn +5% damage & HP (2) (tier 3).
 
+// creature-sim (shared/sim/moves.js, bosses.js, mobs.js). Everything hostile does is a move; each emits one `cast` event per
+// painted instance, `wind` seconds before it lands:
+//   'cast'      {src, ability:'mob/<as>', move, as, label (display name), wind, castTime (= wind), slot:-1, target, aim:{x,y,z}, dir:{x,z}, element,
+//                strike?:{x,z,reach,halfAngle}            one target in a frontal arc (basic attacks)
+//                telegraph?:true, shape:'zone'|'ring'|'cone'|'line', radius (line: its length),
+//                inner? (ring: safe inside), angle? (cone half-angle, rad), length?, width? (line),
+//                h?:'low'|'tall'  low reaches 0.6 m (jump it), tall any height; otherwise 2.5 m
+//                linger? seconds the ground stays dangerous, follow? id the mark follows until `locked`, locked?:true,
+//                breakable? share of max health that breaks the cast, i?, n? instance i of n in a sequence}
+//               `as` is one of claw bite bolt slam nova roar charge dive breath sweep summon burrow phase.
+//               Moves with no shape (move 'intro', 'vent', 'image-burst', '<obj>-bloom') carry wind 0 or their own wind and no telegraph.
+//   'interrupt' {id, slot:-1, reason:'stunned'|'broken'|'cleared'|'reset'|'cancelled', move}   drop that creature's telegraphs
+//   'opening'   {src, dst}                       a missed committed move: dst may counter src
+//   'hit'       adds kb?:{x,z,up} (metres) on heavy strikes against players: the client applies the shove
+//   'boss'      {op:'intro'|'phase'|'enrage'|'down'|'break'|'reset'|'shield', id, name, title, phase, phases,
+//                text? (intro beat, phase name), marks? (health fractions where each later phase starts, on intro), enrageIn? (seconds, on intro when an enrage is scheduled), sec?, why?:'broken'|'cleared'|'clean'|'grounded' (break), on? (shield), ms? (down)}
+//   'affix'     {id, afx:'linked'|'frenzied', link?}   an affix changed state
+//   'fall'      {id}                              a flier knocked out of the sky hit the ground
+// Public state of a creature adds: air (true while more than 2.5 m up; also sent in deltas), sc (scale multiplier on top of the
+// creature's own), afx:[affix ids], prop ('wardstone'|'pod'|'sac'|'anchor'|'sentry': draw the prop, not the creature),
+// shielded (a boss ward is up), and for pets ab (the summoning ability). y is real altitude for fliers and hoverers.
+export const CREATURE_EVENTS = ['boss', 'affix', 'fall', 'opening'];
+export const MOVE_FAMILIES = ['claw', 'bite', 'bolt', 'slam', 'nova', 'roar', 'charge', 'dive', 'breath', 'sweep', 'summon', 'burrow', 'phase'];
+
 export const PROTOCOL_VERSION = 1;
 export const TICK_HZ = 20;
 export const SNAP_HZ = 10;

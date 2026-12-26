@@ -17,6 +17,7 @@ import { campaignFinished } from './campaign.js';
 import { CREATURES } from '../creatures.js';
 import { OATHS, xpForLevel, wildXp } from '../oaths.js';
 import { createMob, engage } from './mobs.js';
+import { wardenScript, wardenAffixes } from './bosses.js';
 import { makeGear } from './items.js';
 import { landOk, SAFE_RADIUS } from './world.js';
 import { masteryBonuses, masteryView } from './mastery.js';
@@ -40,6 +41,8 @@ export const RIFT = {
 };
 
 /** One pair of hands closes a tear in the same time as three: fewer creatures at once, and thinner ones the higher the tier. */
+/** creature-sim: rift creatures now fly, guard and make a hero move, and the clock did not change, so each carries less health. */
+export const RIFT_FIGHT_HP = 0.78;
 export const loneHp = (tier) => clamp(1.1 - 0.07 * tier, 0.42, 1);
 
 export const riftTier = (lvl) => clamp(1 + Math.floor((lvl - 1) / 3), 1, 10);
@@ -160,8 +163,8 @@ function spawnMob(S, r, spec, idx, count, targets) {
   const hpScale = clamp(0.55 + 0.08 * r.tier, 0.55, 1.25) * (0.85 + 0.12 * r.wave) * (r.participants.size > 1 ? 1 : loneHp(r.tier));
   const lvl = clamp(r.level + (spec.warden ? 1 : 0), 1, 30);
   const m = createMob(S, spec.def.id, x, z, lvl, {
-    hpMul: hpScale * (spec.warden ? 0.6 + 0.04 * r.tier : 1),
-    ...(spec.warden && { name: `Rift Warden ${spec.def.name}`, scale: 1.2 }),
+    hpMul: hpScale * RIFT_FIGHT_HP * (spec.warden ? 0.6 + 0.04 * r.tier : 1),
+    ...(spec.warden && { name: `Rift Warden ${spec.def.name}`, scale: 1.2, script: wardenScript(spec.def, r.tier), afx: wardenAffixes(r.tier) }), // creature-sim: a script and affixes by tier
     fields: { temp: true, respawnMs: 0, rift: r.id, riftWave: r.wave, leash: RIFT.arena + 30 },
   });
   m.home = { x: r.x, z: r.z };

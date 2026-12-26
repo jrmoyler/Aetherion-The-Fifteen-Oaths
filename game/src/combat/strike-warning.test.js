@@ -72,7 +72,7 @@ test("a scripted boss's marks are painted from the simulation's own geometry", (
   // A lane starts at its aim and is as long and wide as it says; a cone's angle is its half angle.
   send({ move: 'x', as: 'charge', shape: 'line', aim: { x: 0, y: 0, z: 2 }, length: 10, radius: 10, width: 3 });
   let p = scene.getObjectByName('line-windup').geometry.attributes.position;
-  for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getX(i)) <= 1.5001 && p.getZ(i) >= 1.999 && p.getZ(i) <= 12.001);
+  for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getX(i)) <= 1.5001 && p.getZ(i) >= .499 && p.getZ(i) <= 13.501, 'the simulated lane has round ends');
   send({ move: 'y', as: 'breath', shape: 'cone', aim: { x: 0, y: 0, z: 0 }, radius: 9, angle: .5 });
   p = scene.getObjectByName('claw-windup').geometry.attributes.position;
   for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getZ(i)); if (d > .01) assert.ok(p.getZ(i) / d >= Math.cos(.5) - 1e-4); }
@@ -84,4 +84,31 @@ test("a scripted boss's marks are painted from the simulation's own geometry", (
   p = scene.getObjectByName('area-windup').geometry.attributes.position;
   assert.ok(Math.abs(p.getX(0) - 6) < .01, 'it followed'); warnings.update(1.4); assert.equal(scene.children.length, 1); warnings.update(.2); assert.equal(scene.children.length, 0, 'and lands on time');
   warnings.dispose();
+});
+
+test('nothing the simulation hits is left unpainted, and the paint is never far wider than the blow', async () => {
+  const { simShape, inDanger } = await import('./strike-warning.js');
+  await import('../../../shared/sim/index.js');   // the simulation's modules load from its entry
+  const { teleOf, teleHits } = await import('../../../shared/sim/moves.js');
+  const at = { aim: { x: 40, y: 0, z: -25 }, dir: { x: .6, z: .8 }, telegraph: true, wind: 1 };
+  const casts = [{ shape: 'zone', radius: 4 }, { shape: 'ring', radius: 9, inner: 4 }, { shape: 'cone', radius: 8, angle: .6 }, { shape: 'cone', radius: 6, angle: 1.9 }, { shape: 'line', radius: 14, length: 14, width: 3 }];
+  for (const cast of casts) {
+    const e = { ...at, ...cast }, w = simShape(e), t = teleOf(e); let hits = 0;
+    for (let x = 20; x <= 60; x += .37) for (let z = -45; z <= -5; z += .37) {
+      const hit = teleHits(t, x, z, .25);
+      if (hit) { hits++; assert.ok(inDanger(w, { x, z }), `${cast.shape}: hit but unmarked at ${x.toFixed(1)}, ${z.toFixed(1)}`); }
+      else if (inDanger(w, { x, z })) assert.ok(teleHits(t, x, z, 1.6) || cast.inner && Math.hypot(x - 40, z + 25) > cast.inner - .5, `${cast.shape}: marked far outside at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+    assert.ok(hits > 50, cast.shape);
+  }
+});
+
+test('every scripted boss move has a performance, and every boss object has a build', async () => {
+  const [{ BOSS_SCRIPTS }, { MOVES }, { PROP_IDS, buildProp }, { CREATURES }] = await Promise.all([import('../../../shared/sim/index.js').then(() => import('../../../shared/sim/bosses.js')), import('../three/creature/strike.js'), import('../three/creature/props.js'), import('../../../shared/creatures.js')]);
+  const bosses = CREATURES.filter((c) => c.role === 'boss');
+  assert.ok(bosses.length === 15 && bosses.every((c) => BOSS_SCRIPTS[c.id]), 'all fifteen are scripted');
+  const props = new Set();
+  JSON.stringify(BOSS_SCRIPTS, (key, value) => { if (value && typeof value === 'object') { if (value.as) assert.ok(MOVES[value.as], `${value.id}: ${value.as}`); if (value.prop) props.add(value.prop); } return typeof value === 'function' ? undefined : value; });
+  assert.ok(props.size >= 5); for (const kind of props) assert.ok(PROP_IDS.includes(kind), kind);
+  for (const kind of PROP_IDS) { const p = buildProp(kind, '#ffffff'); p.solid.geometry.computeBoundingBox(); const b = p.solid.geometry.boundingBox; assert.ok(b.min.y > -.6 && b.max.y > .5 && b.max.y < 3.2 && Number.isFinite(b.max.x), kind); p.dispose(); }
 });

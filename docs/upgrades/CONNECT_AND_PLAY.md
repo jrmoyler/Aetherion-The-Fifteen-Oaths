@@ -665,3 +665,87 @@ From `game/`: `CHROMIUM=/usr/bin/google-chrome node qa/creature-stage.mjs after 
 - Boss builds are large next to the body on the drakes; sizes were tuned from two rounds of stills.
 - Town NPCs were not touched: role costume and props, idle business, quest markers at 40 m and reactions to player and weather remain to do.
 - The stag mount is dark because `three/mount/index.js` builds it with `createModelBody` and never calls `dressDenizen`; the creature atlases carry relief in grey and get their colour there. That file belongs to motion, so it was left; passing the body through `dressDenizen(body, { kind: 'mob', oath, creature: { archetype: 'stag', oath, role: 'game', tint } }, wardrobe, wet, compact)` should fix it, untested.
+## creature-sim
+
+Everything hostile is driven by data: archetype kits in `shared/creatures.js` (`FIGHT`, `AFFIXES`, `PET_MODELS`), the move engine in `shared/sim/moves.js`, boss scripts in `shared/sim/bosses.js`, the brain in `shared/sim/mobs.js`. Event and field reference: `shared/protocol.js` under `// creature-sim`.
+
+### Archetypes: how each fights, how to beat it
+
+- **hound** (`flank`; moves `bite, lunge`): Circles to your flank while its packmate holds your eye; bites land harder together. Fight with your back to something, or kill one fast.
+- **boar** (`charger`; moves `gore, charge`): Paws the ground, then charges in a straight line. Sidestep and it overruns, winded, with its flank open.
+- **stag** (`skirmish`; moves `hoof, antler-sweep, bound`): Strikes, springs away and rushes back. Its antlers sweep only in front: stay at its shoulder and punish the rush.
+- **raptor** (`swoop`; moves `claw, pounce, rake`): Springs into the air and pounces on where you stand. Step off the mark; it lands off balance and stays down for six seconds.
+- **drake** (`fly`; moves `bite, breath, spit, dive, tail-sweep`): Takes wing, circles and breathes, then dives. Shoot it aloft or stun it out of the sky; blades reach it for seven seconds after it lands.
+- **golem** (`slow`; moves `fist, slam`): Its front shrugs off a third of every blow and it turns slowly. Walk out of the slam and strike it from behind.
+- **wraith** (`kite`; moves `hex, phase, wail`): Hexes from range and steps through the dark when you close. A stun stops the step; it is helpless for a breath where it reappears.
+- **spider** (`melee`; moves `bite, web, leap`): Spits a slow web that roots, then leaps on whoever is caught. Sidestep the web or let something else take it.
+- **serpent** (`reach`; moves `strike, coil-lash`): Coils, then strikes long and straight from six metres. Sidestep the strike and close while it is stretched out.
+- **construct** (`slow`; moves `piston, saw-sweep, rivet`): Armoured in front; its saw sweeps low enough to jump. After three attacks it vents heat and takes half again as much damage.
+- **treant** (`slow`; moves `bough, root-burst, canopy-slam`): Slow, but its roots burst under you from twenty metres. Keep moving at range, or stay close and leave when the canopy rises.
+- **wisp** (`orbit`; moves `spark, flare, flit`): Floats up out of reach to fire three sparks, then sinks to recharge. Strafe the volley and hit it while it is low.
+
+Common rules: every strike emits a `cast` with `move`, `as`, `wind` before it lands; special moves are spaced by role (8 s game, 7 s common, 4.5 s veteran, 2.8 s elite). A missed committed move emits `opening`. Story fights (`storyMember`, breach champions) stay on the ground and drop armoured fronts.
+
+### Affixes
+Veterans and elites of level 6 and up get one affix chosen by a hash of role, level and spawn position (`affixFor`, no rng), sent as `afx:[id]` in public state. Rift Wardens get one or two by tier (never `linked` or `shielded`).
+- `shielded`: a ward worth a fifth of its health, re-forms 12 s after it breaks. `volatile`: telegraphed burst (`move:'volatile-burst'`) after death. `hasted`: a fifth faster. `linked`: half damage while its partner lives within 14 m (`affix` event with `link`). `frenzied`: below a third of its health it hits harder and moves faster (`affix` event).
+
+### Height
+One constant, `MELEE_RISE` 2.5 m in `armory.js`, re-exported as `HEIGHT_REACH`. Ground melee (both directions) misses across more than 2.5 m of height difference; moves marked `h:'low'` reach 0.6 m (a jump clears them); `h:'tall'` and all projectiles reach any height. Players' height is `p.hov`, set in `onMove`. Fliers (`raptor`, `drake`) and hoverers (`wisp`, `wraith`, drones) carry real `y`; `air:true` while above 2.5 m. A stun or root knocks a flier down: `fall` event plus fall damage. Heavy blows on players carry `hit.kb {x,z,up}` (metres): the move's own `kb`, else 3 m for slam and nova, 4 m for charge. Bosses are never moved.
+
+### Bosses
+Shared rules: intro beat (`boss` `intro`, with `enrageIn`), phases at health thresholds (`boss` `phase`, 1-based), minimum wind 0.4 s, enrage at 420 s (Heralds 600 s), tether 40 m from the lair, reset when everyone is gone. Solo health is 0.42 of the old value; parties of 1 to 8 multiply health by 1, 1.75, 2.5, 3.2, 3.9, 4.5, 5.1, 5.7 and add counts scale with the party. A broken signature emits `boss` `break` and opens a vulnerability window.
+
+- **furnace-wyrm-vahl**, *The Furnace Witness*. Phases: Banked Fire / On the Wing / Open Vents. Moves: `cinder-sweep, furnace-breath, take-wing, strafing-run, caldera-burst, land, vent-eruption`. Signature `caldera-burst`. When Vahl hangs in the air and the caldera glows, deal about a thirty-fifth of its health before the burst to knock it out of the sky for six seconds, or stand directly beneath it: the eye of the burst is safe.
+
+- **glacier-librarian**, *The Unthawing Custodian*. Phases: Closed Aisles / Cold Wards / The Last Shelf. Moves: `frost-slam, ice-lances, absolute-zero, rime-wall`. Signature `absolute-zero`. Absolute Zero is powered by the wardstones it raises. Each one broken weakens the cast; break them all and the cast shatters, leaving the Custodian cracked open for six seconds.
+
+- **thunderhead-colossus**, *The Unanswered Circuit*. Phases: Two Nodes Disagree / Live Circuit / Full Broadcast. Moves: `relay-fist, thunderfall, polarity, arc-sweep, broadcast`. Signature `polarity`. Polarity marks one hero with a charge that follows them. Run it into the Colossus: within seven metres the charge earths through its hull, you take a third of it and the Colossus is stunned open for five seconds. Far from it, you take it all and it grows stronger.
+
+- **abyssal-maw**, *The Debt Leviathan*. Phases: The Nursery Enters / Narrowing Tide / The Last Window. Moves: `tidal-lash, brine-spit, undertow, second-breach, spawning-shelf, tidal-wave`. Signature `undertow`. When the Maw dives, a ripple follows one hero and locks a second before it breaches. Keep moving, then step off the locked ripple: a breach that catches nobody leaves it beached for five seconds.
+
+- **geode-titan**, *The Buried Adjudicator*. Phases: First Anchor / Rising Quadrant / Canyon Stamp. Moves: `tuning-strike, fault-slab, compacting-stamp, shard-volley`. Signature `fault-slab`. Fault Slab raises three quarters of the ground and leaves one: behind the Titan the first time, in front of it the next, and so on. Read the paint and stand in the gap; a slab that lifts nobody jams its fists for four seconds. The Compacting Stamp runs along the ground: jump each wave.
+
+- **hollow-chorus**, *The Perfect Chorus*. Phases: Opening Bars / The Ensemble Splits / Final Cadence. Moves: `reed-note, canon, crescendo, refrain, phase-step`. Signature `canon`. The Canon paints four wedges at once but sings them one after another, clockwise from the first. Stand in the last wedge, then step into the first as soon as it has sounded. A canon that catches nobody leaves the Chorus breathless for five seconds.
+
+- **elder-graft-behemoth**, *The Unending Orchard*. Phases: Roots on the Road / Diverted Growth / The Season Turns. Moves: `root-burst, canopy-slam, graft, bramble-wall`. Signature `graft`. The Graft roots three seed pods that feed the Behemoth while they live and heal it again when they bloom at twenty seconds. Cut all three before they bloom and it sags, pruned, for five seconds. Fire is quick work on them.
+
+- **mother-of-vials**, *The Patient Still*. Phases: A Feed Valve Opens / The Brood / Pressure Lost. Moves: `snare-web, pounce, egg-sacs, caustic-rain, fang-sweep`. Signature `egg-sacs`. She hangs egg sacs that hatch after twelve seconds, one brood-spider each. Burst every sac first and she recoils for five seconds. Sidestep her web: it roots, and she pounces on whoever is held.
+
+- **seraph-last-light**, *The Unblinking Witness*. Phases: An Alleged Threat / Mirrors Align / Permanent Judgment. Moves: `witness-bolt, halo, lens-sweep, ascension, radiant-rain, land, phase-step`. Signature `lens-sweep`. The Lens Sweep turns a beam through half the field, one step at a time. Run ahead of it or cross behind it once it has passed. Light heals her for every blow she lands, so each dodge is damage kept; a sweep that touches nobody closes her petals for five seconds.
+
+- **gravemass**, *The Unmoored Atlas*. Phases: In Instrument Range / Bunched Sacs / Departure Gradient. Moves: `ballast-fist, collapse, collapse-inverting, repulse, repulse-after, falling-stars`. Signature `collapse`. Collapse crushes everything except the ground at its feet: run in. Repulse throws back everything near it: run out. In its last phase one follows the other. Dance both without being touched and it hangs spent for five seconds.
+
+- **absent-magistrate**, *The Nameless Bailiff*. Phases: First Threshold / Recess / The Record Exposed. Moves: `sentence, shadow-volley, gavel, recess, recess-full, phase-step`. Signature `recess`. In Recess it splits into copies around the court and all of them read the Final Verdict. Only the real one turns to follow you and keeps the marks you have put on it. Strike it for a fiftieth of its health and the verdict fails, opening it for six seconds. Strike a copy and its shadow weakens you.
+
+- **crimson-rite**, *The First Creditor*. Phases: The Ledger Challenged / Release Requested / The Agreed Limit. Moves: `rending-sweep, tithe, the-tithe-ascends, blood-rain, final-tithe, creditors-due`. Signature `the-tithe-ascends`. It rises on two pact anchors and rains blood from where blades cannot reach. Break both anchors and the cords snap: it crashes and lies open for six seconds. Blood heals it for every wound it deals, so dodge the rain while you work.
+
+- **the-unfolded**, *The Audience of One*. Phases: Private Performance / Competing Stories / The Vote. Moves: `paper-cuts, fold-plus, fold-cross, fold-space, folding-sweep, torn-pages, stage-press`. Signature `fold-plus`. It folds the stage along a plus, then along a cross. Stand between the arms of the plus, then step onto where an arm just was. Both folds dodged leaves it flat for five seconds. When it steps behind the farthest hero, get out of the sweep.
+
+- **escapement-engine**, *The Final Schedule*. Phases: Alternating Windows / Two Convoys / The Last Window. Moves: `tick, tock, gear-toss, rewind, overtime, closing-gate`. Signature `rewind`. When the Engine winds back, deal a fortieth of its health before the hand completes its turn, or it takes back up to a tenth of its health. Breaking the winding leaves it overwound for five seconds. Tick strikes in front of it, Tock behind: step through.
+
+- **bulwark-prime**, *The Perfect Executor*. Phases: Defence Priority / Isolated Modules / Total Automation. Moves: `force-lane, tool-arm, deploy-sentries, lockdown, bombardment`. Signature `deploy-sentries`. While a sentry stands, its hull takes barely a third of every blow. Destroy the sentries and the shield collapses for six seconds. The bombardment paints all five marks at once and fires them in the order they were painted: walk out of the first, not the nearest.
+
+Rift Wardens use `wardenScript(def, tier)` (moves `rift-lances`, `rift-collapse`, `rift-rain`, `rift-call`; two phases from tier 3) and world-event Heralds `heraldScript(def)` (three phases). Other move ids emitted outside the tables above: `intro`, `vent`, `volatile-burst`, `image-burst`, `<objective>-bloom`, and the basic `strike` of each boss.
+
+### Public state and events the client consumes
+- State: `air` (full state and deltas), `sc` (extra scale), `afx`, `prop` (`wardstone`, `pod`, `sac`, `anchor`, `sentry`), `shielded`, pets `ab` and `sc`; `model` of a summoned pet is now a creature id.
+- Events: `cast` (`move`, `as`, `label`, `wind`, `telegraph`, `shape`, `radius`, `inner`, `angle`, `length`, `width`, `h`, `linger`, `strike`, `follow`, `locked`, `breakable`, `i`, `n`), `interrupt` (`move`, `reason`), `opening`, `boss` (`op` intro, phase, enrage, down, break, reset, shield), `affix`, `fall`, `hit.kb`.
+
+### Pets
+`petModel(ability, oath)`: crown-nursery to root-treant at 0.42, masque-of-doors to masked-wraith 0.7, court-of-eaves to shade-hound 0.85, monowheel to gantry-construct 0.42, drone to impulse-drone 0.7; any other summon falls back to a creature of the owner's Oath by element. `spawnPet(S, owner, ab, dir, opts)` keeps its old four arguments. A non-summon helper (armory deployables) keeps `model = ab.id`; with `deploy = true` it stands still and shoots.
+
+### Huntables
+`flush:true` on the five runner birds and `medium:'water'|'shore'` on marsh-eel and tidepool-crab are data only; see below.
+
+### Budget
+`node server/bench.mjs` (300 players, 1304 mobs), tick wall ms. Before any change: p50 4.10, p90 9.02, p99 24.8. Back to back on a loaded machine, 30 s each: base p50 5.4 / 7.4, p99 50 / 59; this branch p50 6.7 / 6.9, p99 67 / 74. Alone after the last merge: p50 2.68, p90 6.62, p99 23.8. The runs overlap within noise; no clear regression was measured, and none was ruled out.
+
+### Balance changes others should know
+Rift creatures carry 0.78 of their old health (`RIFT_FIGHT_HP`), story echoes 0.72 (`ECHO_HP`), boss damage is 0.4 of the old multiplier with more attacks to dodge. `server/test/playCampaign.js` and `playSaga.js` now read every telegraph shape. `server/test/records.test.js` expects the titled boss name.
+
+### Not verified
+- Nothing was seen in a browser; no client code was touched.
+- Eels staying in water and birds flushing into flight are flags in data, not behaviour in the sim. No aquatic or high-ground lair placement, no flier nests, in `world.js`.
+- Boss fights are asserted with a sorcerer bot only (15 skilled wins, 15 passive deaths). A ninja bot won 14 of 15 in calibration before the last tuning; that is not a test. Parties of 2 to 8 are tested for scaling numbers, not played.
+- Rift wave creatures get no affixes beyond the Warden's. The `dodged` event is the motion stream's; this stream does not emit it.
