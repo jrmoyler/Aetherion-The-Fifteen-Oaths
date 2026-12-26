@@ -10,7 +10,7 @@ import { PALETTES, hexNumber, paletteOf, paletteVars } from './palette.js';
 const DIFF_TEXT = {
   story: 'You hit a quarter harder and take two fifths less. For the tale.',
   standard: 'The fight as it was tuned.',
-  veteran: 'You hit a tenth softer and take two fifths more. Rifts pay half again as many shards, style grades pay more, and better gear falls more often.',
+  veteran: 'You hit a tenth softer and take almost twice as much. Rifts pay half again as many shards, style grades pay more, and better gear falls more often.',
 };
 
 export function applyAccessibility(ui, base) {

@@ -2,6 +2,7 @@
 //
 //   node tools/qa/first-hour.mjs                                  every Oath and class, three skill levels, 60 minutes
 //   node tools/qa/first-hour.mjs --oaths 1,9 --cls ninja --skill average --minutes 40 --seed 7
+//   node tools/qa/first-hour.mjs --difficulty veteran ...          the same on Story or Veteran
 //   node tools/qa/first-hour.mjs --json out.json                  the raw rows as well (feed one back with --read out.json)
 //
 // It plays the offline world with the client's own messages (all through the server's validator) and the client's own
@@ -19,6 +20,7 @@ import { lavaAt } from '../../shared/terrain.js';
 import { MOLTEN_THRESHOLD } from '../../shared/environment.js';
 import { QUEST_BY_ID } from '../../shared/saga/index.js';
 import { routedWaypoint, trackedObjective } from '../../game/src/ui/questNavigation.js';
+import { bindOffer } from '../../shared/sim/armory.js';
 import { validate } from '../../server/lib/validate.js';
 
 /** wpm: reading pace. see/delay: share of telegraphs noticed and how late. gap: hesitation between presses, ms. */
@@ -31,7 +33,7 @@ const RARITY = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 class Over extends Error {}
 
-export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15015, trace = false }) {
+export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15015, trace = false, difficulty = null }) {
   const K = SKILL[skill], id = 'c1', END = minutes * 60000;
   // The options the page itself uses (game/src/net/simHost.js), without its wandering bots.
   const sim = createSim({ seed, bots: 0, campaign: true, allowSpawnParam: true, firstEventMs: 75000, now: () => 1.7e12 });
@@ -93,7 +95,7 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
         if (dst && (e.src === id || S.ents.get(e.src)?.own === id)) {
           R.dealt += e.amount; act();
           if (!dst.wild) first('fight');
-          if (!opened.has(dst.id)) { opened.set(dst.id, S.t); const k = dst.role + ':' + dst.name; if (!seenKinds.has(k)) { seenKinds.add(k); news('meets ' + dst.name); } }
+          if (!opened.has(dst.id)) { opened.set(dst.id, { t: S.t, m: dst }); const k = dst.role + ':' + dst.name; if (!seenKinds.has(k)) { seenKinds.add(k); news('meets ' + dst.name); } }
           if (dst.role === 'boss' && !dst.wild) first('boss met');
           if (dst.riftWave && dst.script) first('warden met');
           if (e.rx) first('reaction');
@@ -102,11 +104,11 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
       }
       case 'death': {
         if (e.id === id) { const k = S.ents.get(e.killer); R.deaths.push({ t: secs(), lvl: p.lvl, by: k ? `${k.name} (${k.role} ${k.lvl}${k.rift ? ', rift' : k.saga ? ', saga' : ''})` : 'ground' }); news('falls to ' + (k?.name ?? 'the ground')); break; }
-        const m = mob(e.id) ?? null;
+        const m = opened.get(e.id)?.m; // kept from the first blow: a warden is gone from the world by the time its death is read
         if (m && opened.has(e.id)) {
           const role = m.riftWave && m.script ? 'warden' : m.role === 'boss' ? 'boss' : m.wild ? 'game' : m.role;
-          (R.ttk[role] ??= []).push((S.t - opened.get(e.id)) / 1000); R.kills[role] = (R.kills[role] ?? 0) + 1;
-          if (m.camp?.storyEncounter || m.role === 'boss') (R.story ??= []).push([m.camp?.storyEncounter ?? (m.saga ? 'saga' : m.lair ? 'lair' : 'other'), m.role, m.lvl, p.lvl, Math.round((S.t - opened.get(e.id)) / 100) / 10]);
+          (R.ttk[role] ??= []).push((S.t - opened.get(e.id).t) / 1000); R.kills[role] = (R.kills[role] ?? 0) + 1;
+          if (m.camp?.storyEncounter || m.role === 'boss') (R.story ??= []).push([m.camp?.storyEncounter ?? (m.saga ? 'saga' : m.lair ? 'lair' : 'other'), m.role, m.lvl, p.lvl, Math.round((S.t - opened.get(e.id).t) / 100) / 10]);
           opened.delete(e.id);
           first(role === 'boss' ? 'boss' : role === 'warden' ? 'warden' : 'kill');
         }
@@ -254,6 +256,16 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
     for (let i = 0; i < 6 && have() < 6 && p.gold > 40; i++) { send({ t: 'dialog', npc: n.id, option: 'buy-potion' }); tick(); }
     if (p.inventory.length > 12) { send({ t: 'dialog', npc: n.id, option: 'sell' }); tick(); }
   }
+  /** The artisan: shards into the blade when it reaches the next rarity, then coin into its temper while it still takes any. */
+  function artisan() {
+    const w = p.equipment.weapon, n = S.npcs.find((x) => x.role === 'artisan' && dist(x, p) < 90);
+    if (!n || !w || p.campaignStep < 6) return;
+    const up = bindOffer(w), bind = up && p.mastery.shards >= up.shards, cost = () => S.price(p, n, S.temperCost(w)), room = () => w.lvl < p.lvl + 2 && p.gold > cost() + 150;
+    if (!bind && !room()) return;
+    go(n, 5); speak(n);
+    if (bind) { send({ t: 'dialog', npc: n.id, option: 'bind' }); tick(); R.bound = (R.bound ?? 0) + 1; R.spent += up.shards; first('bound'); news(`${w.name} bound ${up.rarity}`); }
+    for (let i = 0; i < 4 && room(); i++) { const g = p.gold; send({ t: 'dialog', npc: n.id, option: 'temper' }); tick(); if (p.gold === g) break; R.tempered = (R.tempered ?? 0) + 1; }
+  }
   function campaign(q) {
     dress();
     const w = q.waypoint, same = () => p.quests.has(q.id);
@@ -299,10 +311,11 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
   }
   const refused = new Map();
   const pinned = { id: null, at: 0 };
+  if (difficulty) send({ t: 'records', op: 'difficulty', value: difficulty });
   try {
     read(p.quests.values().next().value?.text); // the opening card
     for (;;) {
-      dress(); shop();
+      dress(); shop(); artisan();
       const you = S.youState(p);
       if (!campaignFinished(p)) { const q = trackedObjective(you.quests); if (q) { campaign(q); continue; } }
       if (R.first['campaign done'] == null && campaignFinished(p)) { first('campaign done'); R.stop ??= secs(); }
@@ -331,7 +344,7 @@ export function report(rows) {
   const skills = Object.keys(SKILL).filter((s) => rows.some((r) => r.skill === s));
   const of = (s) => rows.filter((r) => r.skill === s);
   out.push(`### Pacing, median of ${rows.length} runs (worst in brackets)`, '');
-  const keys = ['fight', 'kill', 'loot', 'level', 'rift', 'rift sealed', 'warden', 'mastery', 'ride', 'ultimate used', 'stance broken', 'finisher', 'boss', 'campaign done'];
+  const keys = ['fight', 'kill', 'loot', 'level', 'rift', 'rift sealed', 'warden', 'mastery', 'bound', 'ride', 'ultimate used', 'stance broken', 'finisher', 'boss', 'campaign done'];
   table(['first', ...skills], keys.map((k) => [k, ...skills.map((s) => { const v = of(s).map((r) => r.first[k]), n = v.filter((x) => x != null); return `${clock(med(v))} (${n.length < v.length ? `${v.length - n.length} never` : clock(Math.max(...n))})`; })]));
   const stat = (name, f, w = Math.max) => [name, ...skills.map((s) => { const v = of(s).map(f); return `${med(v)} (${w(...v)})`; })];
   const at = (m, k) => (r) => r.marks[m]?.[k] ?? 0;
@@ -364,7 +377,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   else {
     const oaths = list('oaths', OATHS.map((o) => String(o.index))).map((n) => OATHS[Number(n) - 1].id);
     for (const skill of list('skill', Object.keys(SKILL))) for (const oath of oaths) for (const cls of list('cls', ['ninja', 'sorcerer'])) {
-      const t = Date.now(), r = playHour({ oath, cls, skill, minutes: Number(arg('minutes', 60)), seed: Number(arg('seed', 15015)), trace: process.argv.includes('--trace') });
+      const t = Date.now(), r = playHour({ oath, cls, skill, minutes: Number(arg('minutes', 60)), seed: Number(arg('seed', 15015)), trace: process.argv.includes('--trace'), difficulty: arg('difficulty', null) });
       rows.push(r);
       console.error(`${oath} ${cls} ${skill}: L${r.lvl}, ${r.deaths.length} falls, ${r.rifts} rifts, ${r.quests} quests, ${((Date.now() - t) / 1000).toFixed(0)} s${r.error ? ' ERROR ' + r.error : ''}`);
       if (arg('json')) writeFileSync(arg('json'), JSON.stringify(rows));

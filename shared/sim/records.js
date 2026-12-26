@@ -24,7 +24,7 @@ export const id = 'records';
 export const DIFFICULTY = Object.freeze({
   story: Object.freeze({ id: 'story', label: 'Story', dealt: 1.25, taken: 0.6, reward: 1, loot: 0 }),
   standard: Object.freeze({ id: 'standard', label: 'Standard', dealt: 1, taken: 1, reward: 1, loot: 0 }),
-  veteran: Object.freeze({ id: 'veteran', label: 'Veteran', dealt: 0.9, taken: 1.4, reward: 1.5, loot: 0.4 }),
+  veteran: Object.freeze({ id: 'veteran', label: 'Veteran', dealt: 0.9, taken: 1.8, reward: 1.5, loot: 0.4 }),
 });
 export const difficultyOf = (p) => DIFFICULTY[p?.records?.diff] ?? DIFFICULTY.standard;
 /** What one blow is multiplied by. Players never scale each other, and summoned pets take ordinary damage. */
