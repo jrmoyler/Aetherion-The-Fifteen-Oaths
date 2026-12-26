@@ -57,7 +57,7 @@ export const BOSSES = Object.freeze({
     put('flame', 'chest', [0, -.5, .8], [0, 1, .45], [.34, 1.0, .34], { color: hot, mat: 'veil', kind: VEIL.flame, group: 2 });
     both('flame', 'chest', [.12, -.4, .84], [.35, .6, 1], [.2, .8, .2], { color: hot, mat: 'veil', kind: VEIL.flame, group: 2 });
     // Anvil head: brow slab, ram horns, underslung tusks.
-    put('bracket', 'head', [0, .34, .1], [0, .35, 1], [.27, .42, .12], { color: iron, tip: '#6a5a4a', mat: 'metal' });
+    put('plate', 'head', [0, .26, .02], [0, .12, 1], [.2, .62, .14], { color: iron, tip: '#6a5a4a', mat: 'metal' });
     both('horn', 'head', [.3, .36, -.14], [.8, .55, -.5], [.15, .78], { color: '#2a201a', tip: '#d8a070', roll: -.5 });
     both('tusk', 'jaw', [.24, .0, .44], [.42, 1, .3], [.055, .36], { color: '#7a5a40', tip: '#f0dcb8', kind: 'bone' });
     both('tusk', 'jaw', [.12, .0, .6], [.2, 1, .35], [.035, .2], { color: '#7a5a40', tip: '#f0dcb8', kind: 'bone' });
@@ -126,11 +126,11 @@ export const BOSSES = Object.freeze({
     both('plate', 'chest', [.42, -.26, .6], [.12, 1, .06], [.4, .95, .26], { color: '#8a5030', tip: '#5a8a78', mat: 'metal', kind: 'brass', roll: .3, group: 1 });
     // Fists like switchgear.
     both('band', 'forearm', [0, -.18, .02], [0, 1, .15], [.52, .9, .52], { color: cu, mat: 'metal', kind: 'brass' });
-    both('band', 'forearm', [0, -.52, .08], [0, 1, .15], [.5, .7, .5], { color: dark, mat: 'metal' });
-    for (let i = 0; i < 4; i++) both('bracket', 'hand', [-.24 + i * .2, -.5, .54], [0, -.15, 1], [.095, .24, .13], { color: dark, tip: cu, mat: 'metal' });
+    if (!low) both('band', 'forearm', [0, -.52, .08], [0, 1, .15], [.5, .7, .5], { color: dark, mat: 'metal' });
+    for (let i = 0; i < (low ? 0 : 4); i++) both('bracket', 'hand', [-.24 + i * .2, -.5, .54], [0, -.15, 1], [.095, .24, .13], { color: dark, tip: cu, mat: 'metal' });
     both('spike', 'forearm', [.4, -.1, -.14], [.8, .9, -.5], [.08, .6], { color: cu, tip: '#ffe0b0', mat: 'metal', kind: 'brass' });
     // The head is a lightning rod sunk in a collar.
-    ring('neck', [0, -.12, .02], .44, 12, 'bracket', [.1, .26, .07], { lift: .6, color: dark, mat: 'metal' });
+    ring('neck', [0, -.12, .02], .44, low ? 6 : 12, 'bracket', [.1, .26, .07], { lift: .6, color: dark, mat: 'metal' });
     put('spike', 'head', [0, .24, 0], [0, 1, -.15], [.06, 1.1], { color: cu, tip: '#ffe8c0', mat: 'metal', kind: 'brass' });
     both('spike', 'head', [.16, .18, -.02], [.4, 1, -.2], [.045, .62], { color: cu, tip: '#ffe8c0', mat: 'metal', kind: 'brass' });
     both('chain', 'chest', [.62, -.2, .5], [.18, -1, 0], [.075, .95], { color: dark, mat: 'metal' });
@@ -140,10 +140,10 @@ export const BOSSES = Object.freeze({
     both('hoop', 'chest', [1.1, 1.52, -.34], [.3, 1, -.12], [.56, .5, .56], { color: arc, mat: 'glow', group: 2, spin: [1, .3, 0, 2.2] });
     both('bolt', 'forearm', [.5, .2, .1], [.2, -1, .3], [.14, 1.2, .14], { color: arc, mat: 'glow', group: 2, spin: [.2, -1, .3, 8] });
     // Final: an eye wall over the shoulders.
-    ring('chest', [0, 2.35, -.35], 1.75, 12, 'bolt', (i) => [.2, .9 + .5 * rand(i), .2], { lift: -.5, rate: .9, color: arc, mat: 'glow', group: 3 });
+    ring('chest', [0, 2.35, -.35], 1.75, low ? 7 : 12, 'bolt', (i) => [.2, .9 + .5 * rand(i), .2], { lift: -.5, rate: .9, color: arc, mat: 'glow', group: 3 });
     put('ring', 'chest', [0, 2.35, -.35], [0, 1, .12], [1.75, 1.2, 1.75], { color: cu, mat: 'metal', kind: 'brass', group: 3, spin: [0, 1, .12, .9] });
     put('ring', 'chest', [0, 2.62, -.35], [.1, 1, -.1], [1.3, 1, 1.3], { color: cu, mat: 'metal', kind: 'brass', group: 3, spin: [.1, 1, -.1, -1.4] });
-    ring('chest', [0, 2.2, -.35], 1.2, 6, 'coil', [.16, .5, .16], { dir: 'up', rate: -.6, color: cu, mat: 'metal', kind: 'brass', group: 3 });
+    if (!low) ring('chest', [0, 2.2, -.35], 1.2, 6, 'coil', [.16, .5, .16], { dir: 'up', rate: -.6, color: cu, mat: 'metal', kind: 'brass', group: 3 });
   } },
   // Half of it is mouth. Hero: the teeth, and the lure that hangs before them.
   'abyssal-maw': { family: 'serpent', title: 'The Mouth Below the Tide', recipe({ put, both, ring, low }, P) {
@@ -222,11 +222,11 @@ export const BOSSES = Object.freeze({
     put('orb', 'hand_R', [.02, -.09, .17], [.35, 1, .8], [.045, .1, .045], { color: red, mat: 'metal', kind: 'gilt' });
     // Two: a second rank of pipes, and the stave made visible.
     for (let i = 0; i < 8; i++) { const t = (i + .5) / 4 - 1; put('pipe', 'chest', [t * 1.25, -.35 + .25 * Math.abs(t), -.66], [t * .75, 1, -.2], [.066, 2.0 - .7 * Math.abs(t), .066], { color: '#8a3a28', tip: '#ffd8a0', mat: 'metal', kind: 'brass', group: 2 }); }
-    for (let i = 0; i < 5; i++) put('hoop', 'chest', [0, -.12 + i * .085, 0], [.12, 1, .1], [1.32, 1, 1.32], { color: '#ffe8d0', mat: 'glow', group: 2, spin: [.12, 1, .1, .5] });
+    for (let i = 0; i < 5; i++) put('hoop', 'chest', [0, -.12 + i * .085, 0], [.12, 1, .1], [1.32, 1, 1.32], { color: '#5a1a14', tip: '#d8b070', mat: 'metal', kind: 'brass', group: 2, spin: [.12, 1, .1, .5] });
     ring('chest', [0, .04, 0], 1.32, 9, 'orb', [.055, .09, .055], { rate: .5, wave: .1, tilt: .1, color: '#ffe8d0', mat: 'glow', group: 2 });
     // Final: the voice that is missing, at last: one great face over the organ.
     put('mask', 'chest', [0, 1.05, -.5], [0, 1, .16], [.82, 1.75, .74], { color: bone, tip: '#ffffff', kind: 'porcelain', group: 3, sway: .03, spin: [1, 0, 0, .9] });
-    ring('chest', [0, 2.1, -.5], .82, 12, 'pipe', (i) => [.055, i % 2 ? .6 : .95, .055], { plane: 'z', arc: Math.PI * 1.1, from: -.05 * Math.PI, color: pipe, tip: '#fff0c8', mat: 'metal', kind: 'brass', group: 3 });
+    ring('chest', [0, 2.1, -.5], .82, 12, 'pipe', (i) => [.036, i % 2 ? .8 : 1.35, .036], { plane: 'z', arc: Math.PI * 1.1, from: -.05 * Math.PI, color: pipe, tip: '#fff0c8', mat: 'metal', kind: 'brass', group: 3 });
   } },
   // A trunk that was grafted once too often. Hero: the canopy of antler and the lantern in its hollow.
   'elder-graft-behemoth': { family: 'biped', title: 'The Many-Grafted', recipe({ put, both, ring, low }, P) {
@@ -248,17 +248,17 @@ export const BOSSES = Object.freeze({
     both('bough', 'forearm', [.18, .02, -.12], [.9, 1, -.6], [.075, .9, .075], { color: bark, tip: '#b0d060', kind: 'bark' });
     both('foliage', 'forearm', [.72, .74, -.5], [.6, 1, -.3], [.32, .36, .32], { color: leaf, tip: young, kind: 'leaf' });
     for (let i = 0; i < 4; i++) both('tusk', 'hand', [-.14 + .1 * i, -.5, .28], [-.1 + .1 * i, -1, .45], [.055, .5, .055], { color: bark, tip: pale, kind: 'bark', roll: -OUT });
-    for (let i = 0; i < 5; i++) both('tusk', 'foot', [.3 * Math.sin(i * 1.05 - .5), .06, .3 * Math.cos(i * 1.05 - .5)], [Math.sin(i * 1.05 - .5), -.12, Math.cos(i * 1.05 - .5)], [.08, .62, .08], { color: bark, tip: pale, kind: 'bark', roll: -OUT });
+    for (let i = 0; i < (low ? 3 : 5); i++) both('tusk', 'foot', [.3 * Math.sin(i * 1.05 - .5), .06, .3 * Math.cos(i * 1.05 - .5)], [Math.sin(i * 1.05 - .5), -.12, Math.cos(i * 1.05 - .5)], [.08, .62, .08], { color: bark, tip: pale, kind: 'bark', roll: -OUT });
     // Beard of moss.
     for (let i = -2; i <= 2; i++) put('petal', 'head', [i * .11, -.22, .3 - .03 * Math.abs(i)], [i * .06, -1, .1], [.09, .72 - .1 * Math.abs(i), .03], { color: leaf, tip: '#26380e', kind: 'leaf', sway: .06, spin: [1, 0, 0, 1.4] });
     // Two: it flowers.
-    for (let i = 0; i < 6; i++) both('foliage', 'chest', [tufts[i][0] * 1.02, tufts[i][1] + .16, tufts[i][2] + .05], [.2, 1, .1], [.42, .46, .42], { color: '#d86a8a', tip: '#ffd8e0', kind: 'leaf', roll: i * 2, group: 2 });
+    for (let i = 0; i < (low ? 3 : 6); i++) both('foliage', 'chest', [tufts[i][0] * 1.02, tufts[i][1] + .16, tufts[i][2] + .05], [.2, 1, .1], [.42, .46, .42], { color: '#d86a8a', tip: '#ffd8e0', kind: 'leaf', roll: i * 2, group: 2 });
     put('flame', 'chest', [0, -.45, .78], [0, 1, .3], [.34, 1.0, .34], { color: gold, mat: 'veil', kind: VEIL.flame, group: 2 });
-    both('bough', 'chest', [.7, .1, -.25], [1.2, .7, -.2], [.15, 1.5, .15], { color: bark, tip: '#c0e070', kind: 'bark', roll: 2.4, group: 2 });
+    if (!low) both('bough', 'chest', [.7, .1, -.25], [1.2, .7, -.2], [.15, 1.5, .15], { color: bark, tip: '#c0e070', kind: 'bark', roll: 2.4, group: 2 });
     // Final: a crown of the whole wood, hung with lamps.
-    ring('chest', [0, .42, -.5], .3, 7, 'bough', (i) => [.15, 2.3 + .4 * rand(i), .15], { lift: 1.5, color: bark, tip: pale, kind: 'bark', group: 3, each: (i) => ({ roll: i * 2.2 }) });
+    ring('chest', [0, .42, -.5], .3, low ? 4 : 7, 'bough', (i) => [.15, 2.3 + .4 * rand(i), .15], { lift: 1.5, color: bark, tip: pale, kind: 'bark', group: 3, each: (i) => ({ roll: i * 2.2 }) });
     ring('chest', [0, 2.35, -.5], 1.35, 11, 'orb', (i) => [.09, .24, .09], { dir: 'up', rate: .12, wave: .35, color: gold, mat: 'glow', group: 3 });
-    ring('chest', [0, 2.2, -.5], 1.2, 9, 'foliage', [.62, .6, .62], { dir: 'up', wave: .3, color: leaf, tip: '#ffe08a', kind: 'leaf', group: 3 });
+    ring('chest', [0, 2.2, -.5], 1.2, low ? 6 : 9, 'foliage', [.62, .6, .62], { dir: 'up', wave: .3, color: leaf, tip: '#ffe08a', kind: 'leaf', group: 3 });
   } },
   // An apothecary's still with legs. Hero: the flask, taller than a man, and the liquor moving in it.
   'mother-of-vials': { family: 'spider', title: 'The Brewing Dark', recipe({ put, both, ring, low }, P) {
@@ -448,17 +448,17 @@ export const BOSSES = Object.freeze({
     put('orb', 'head', [0, .26, 0], [0, 1, 0], [.17, .3, .15], { color: teal, tip: brass, mat: 'metal', kind: 'gilt' });
     put('spike', 'head', [0, .54, 0], [0, 1, 0], [.04, .4], { color: brass, tip: pale, mat: 'metal', kind: 'gilt' });
     both('tower', 'upperarm', [.08, .02, 0], [.22, 1, 0], [.22, .44, .22], { color: teal, tip: brass, mat: 'metal', kind: 'gilt' });
-    both('cog', 'forearm', [.2, -.2, .06], [1, 0, .1], [.28, .5, .28], { color: brass, mat: 'metal', kind: 'brass', spin: [1, 0, .1, .8] });
-    both('hammer', 'hand', [0, -.42, .16], [0, -.2, 1], [.2, .5, .2], { color: steel, tip: brass, mat: 'metal' });
+    if (!low) both('cog', 'forearm', [.2, -.2, .06], [1, 0, .1], [.28, .5, .28], { color: brass, mat: 'metal', kind: 'brass', spin: [1, 0, .1, .8] });
+    if (!low) both('hammer', 'hand', [0, -.42, .16], [0, -.2, 1], [.2, .5, .2], { color: steel, tip: brass, mat: 'metal' });
     both('band', 'shin', [0, -.14, 0], [0, 1, -.1], [.17, .4, .17], { color: brass, mat: 'metal', kind: 'brass' });
     // The case doors, thrown at the first strike of the hour.
     both('door', 'chest', [.86, -.24, .78], [.06, 1, 0], [.3, 1.1, .34], { color: teal, tip: '#2c6a70', mat: 'metal', kind: 'gilt', roll: -.62, group: 1 });
     // Two: the movement comes out of the case.
-    ring('chest', [0, .4, -.3], 1.42, 7, 'cog', (i) => [.24 + .12 * (i % 2), .5, .24 + .12 * (i % 2)], { plane: 'z', arc: Math.PI * 1.3, from: -.15 * Math.PI, color: brass, mat: 'metal', kind: 'brass', group: 2, each: (i) => ({ spin: [0, 0, 1, i % 2 ? .8 : -.8] }) });
-    ring('chest', [0, .3, .5], .8, 12, 'hand', (i) => [.045, i % 3 ? .3 : .52, .05], { plane: 'z', rate: -.6, color: pale, mat: 'glow', group: 2 });
+    ring('chest', [0, .4, -.3], 1.42, low ? 4 : 7, 'cog', (i) => [.24 + .12 * (i % 2), .5, .24 + .12 * (i % 2)], { plane: 'z', arc: Math.PI * 1.3, from: -.15 * Math.PI, color: brass, mat: 'metal', kind: 'brass', group: 2, each: (i) => ({ spin: [0, 0, 1, i % 2 ? .8 : -.8] }) });
+    ring('chest', [0, .3, .5], .8, low ? 6 : 12, 'hand', (i) => [.045, i % 3 ? .3 : .52, .05], { plane: 'z', rate: -.6, color: pale, mat: 'glow', group: 2 });
     // Final: the heavens it was built to follow.
-    for (const [r, axis, rate] of [[1.65, [1, .4, 0], 1], [1.85, [-.4, 1, .3], -.8], [2.05, [.1, .3, 1], .6]]) put('ring', 'chest', [0, .4, 0], axis, [r, 1, r], { color: brass, tip: pale, mat: 'metal', kind: 'gilt', group: 3, spin: [...axis, rate] });
-    ring('chest', [0, .4, -.6], .5, 12, 'hand', (i) => [.09, i % 3 ? 1.35 : 1.95, .06], { plane: 'z', rate: -.35, color: brass, tip: pale, mat: 'metal', kind: 'gilt', group: 3 });
+    for (const [r, axis, rate] of [[1.65, [1, .4, 0], 1], [1.85, [-.4, 1, .3], -.8], [2.05, [.1, .3, 1], .6]].slice(low ? 1 : 0)) put('ring', 'chest', [0, .4, 0], axis, [r, 1, r], { color: brass, tip: pale, mat: 'metal', kind: 'gilt', group: 3, spin: [...axis, rate] });
+    ring('chest', [0, .4, -.6], .5, low ? 6 : 12, 'hand', (i) => [.09, i % 3 ? 1.35 : 1.95, .06], { plane: 'z', rate: -.35, color: brass, tip: pale, mat: 'metal', kind: 'gilt', group: 3 });
   } },
   // A gatehouse that advances. Hero: the towers, the shield, and the field in front of them.
   'bulwark-prime': { family: 'biped', title: 'The Wall That Walks', recipe({ put, both, ring, low }, P) {

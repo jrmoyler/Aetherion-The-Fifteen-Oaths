@@ -43,7 +43,7 @@ export const PROPORTIONS = Object.freeze({
     [/upperarm_R|upperarmR/, { thick: 1.6, long: 1.02, at: [.14, .06, 0] }], [/forearm_R|forearmR/, { thick: 2.1, long: 1.05 }], [/hand_R|handR/, { s: 2.05 }], [/upperarm/, { thick: 1.05, at: [.08, -.02, 0] }], [/forearm/, { thick: 1.12 }], [/hand/, { s: 1.1 }],
     [/thigh/, { thick: 1.3, long: .74, at: [.1, 0, 0] }], [/shin/, { thick: 1.4, long: .72 }], [/foot|toe/, { s: [1.35, .95, 1.2] }]] },
   // The one that conducts: no waist to speak of, a long throat, arms that reach the last row.
-  'hollow-chorus': { ornament: [1.12], rules: [
+  'hollow-chorus': { ornament: [.62], rules: [
     [/^(head|jaw)$/, { s: [.92, 1.3, .95] }], [/^neck$/, { long: 2.6, thick: .8 }], [/^chest$/, { s: [.82, 1.12, .8], at: [0, .16, 0] }], [/^spine1$/, { s: [.7, 1.4, .7], at: [0, .12, 0] }], [/^hips$/, { at: [0, .2, 0] }], [/clav/, { s: 1 }], [/upperarm/, { long: 1.38, thick: .85 }], [/forearm/, { long: 1.5, thick: .85 }], [/hand/, { s: 1.35 }], [/cloth\d_1/, { s: [1, 1.2, 1] }], [/cloth/, { s: [1.15, 1.25, 1.15] }]] },
   // An old trunk: thick at the base, arms like boughs that touch the ground.
   'elder-graft-behemoth': { ornament: [1.18, [0, .06, 0]], rules: [

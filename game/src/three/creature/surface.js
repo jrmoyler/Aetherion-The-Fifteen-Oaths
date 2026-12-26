@@ -126,7 +126,7 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
   } else if (kind == 12) {  // cloth: weave, a woven border, wear toward the hem
     float weave = sin(vBind.x * 900.) * sin(vBind.y * 900.), bord = kLine(abs(abs(vLoc.x) - .8), .05) + kLine(abs(t - .9), .02);
     base *= (.72 + .4 * soft) * mix(1., .55, t * t) * (1. + .05 * weave); base = mix(base, uKitGlow * .5, clamp(bord, 0., 1.) * .8); roughnessFactor = .9; metalnessFactor = 0.; kitH = soft * .3;
-    float w = kGlyph(vec2(vLoc.x * 5. + 50., t * 24.), vSeed) * step(abs(vLoc.x), .4) * step(.14, t) * step(t, .84); base = mix(base, uKitGlow * .3, w * .3); kitLit = w * (.03 + .4 * uHeat + uCharge);
+    float w = kGlyph(vec2(vLoc.x * 5. + 50., t * 24.), vSeed) * step(abs(vLoc.x), .4) * step(.14, t) * step(t, .84); base = mix(base, uKitGlow * .3, w * .3); kitLit = w * (.03 + .3 * uHeat + .35 * uCharge);
   } else if (kind == 13) {  // tooled leather: pebbled, darker in the creases, a gilt fillet
     float peb = kNoise(p * 60.), fil = kLine(abs(max(abs(vLoc.x), abs(t - .5) * 2.) - .82), .02);
     base *= .6 + .35 * peb + .3 * soft; base = mix(base, vec3(.6, .42, .16), fil); metalnessFactor = fil * .9; roughnessFactor = mix(.62, .3, fil); kitH = peb * .2 - fil * .3; base = mix(base, base * 1.6, edge * .6);

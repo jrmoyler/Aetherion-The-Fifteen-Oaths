@@ -6,7 +6,7 @@ import { CUT, NOISE } from './surface.js';
 import { FINE, THRIFTY } from './parts.js';
 
 const RINGS = 7, SPOKES = 40, MOTES = 220, MOTES_LOW = 80, DEBRIS = 26, DEBRIS_LOW = 10;
-/** How each boss comes, breaks and goes. rise/fall: the CUT order; form: what uForm becomes in death; column 0 fire 1 frost 2 storm 3 water 4 light; motes 0 burst 1 climb 2 fall 3 drawn in. */
+/** How each boss comes, breaks and goes. rise/fall: the CUT order; form: what uForm becomes in death; column 0 fire 1 frost 2 storm 3 water 4 light; motes 0 burst 1 climb 2 fall 3 drawn in; chip scales the debris. */
 export const STYLE = Object.freeze({
   'furnace-wyrm-vahl':    { rise: CUT.rise, fall: CUT.rise, form: [1.06, .82, 1.06], column: 0, motes: 1, bits: 'plate', metal: .8, tint: '#3a322c' },
   'glacier-librarian':    { rise: CUT.chunks, fall: CUT.chunks, form: [1.14, .7, 1.14], column: 1, motes: 2, bits: 'shard', metal: 0, tint: '#a8d4f0' },
@@ -15,17 +15,18 @@ export const STYLE = Object.freeze({
   'geode-titan':          { rise: CUT.chunks, fall: CUT.chunks, form: [1.2, .72, 1.2], column: 4, motes: 0, bits: 'cluster', metal: 0, tint: '#9a6ad0' },
   'hollow-chorus':        { rise: CUT.sink, fall: CUT.rise, form: [.8, 1.12, .8], column: 4, motes: 1, bits: 'page', metal: 0, tint: '#efe4cc' },
   'elder-graft-behemoth': { rise: CUT.rise, fall: CUT.sink, form: [1.06, .74, 1.06], column: 4, motes: 2, bits: 'plate', metal: 0, tint: '#5e4a30' },
-  'mother-of-vials':      { rise: CUT.rise, fall: CUT.sink, form: [1.4, .2, 1.4], column: 3, motes: 1, bits: 'shard2', metal: 0, tint: '#a8d050' },
+  'mother-of-vials':      { rise: CUT.rise, fall: CUT.sink, form: [1.4, .2, 1.4], column: 3, motes: 1, bits: 'vial', metal: .3, tint: '#54701a', chip: .7 },
   'seraph-last-light':    { rise: CUT.core, fall: CUT.sink, form: [.72, 1.3, .72], column: 4, motes: 1, bits: 'feather', metal: 0, tint: '#f6f0e4' },
   'gravemass':            { rise: CUT.core, fall: CUT.core, form: [.04, .04, .04], column: 2, motes: 3, bits: 'rock2', metal: 0, tint: '#3a3644' },
   'absent-magistrate':    { rise: CUT.sink, fall: CUT.sink, form: [.7, 1.06, .7], column: 4, motes: 3, bits: 'page', metal: 0, tint: '#2a1c2a' },
   'crimson-rite':         { rise: CUT.rise, fall: CUT.rise, form: [1, .86, 1], column: 0, motes: 1, bits: 'tusk', metal: 0, tint: '#8a2028' },
   'the-unfolded':         { rise: CUT.chunks, fall: CUT.core, form: [1.25, 1.1, .03], column: 4, motes: 2, bits: 'page', metal: 0, tint: '#f2eadb' },
   'escapement-engine':    { rise: CUT.chunks, fall: CUT.chunks, form: [1.12, .8, 1.12], column: 4, motes: 0, bits: 'gear', metal: .9, tint: '#c89a48' },
-  'bulwark-prime':        { rise: CUT.rise, fall: CUT.chunks, form: [1.08, .78, 1.08], column: 0, motes: 0, bits: 'bracket', metal: .8, tint: '#5a6068' },
+  'bulwark-prime':        { rise: CUT.rise, fall: CUT.chunks, form: [1.08, .78, 1.08], column: 0, motes: 0, bits: 'bracket', metal: .8, tint: '#5a6068', chip: .55 },
 });
 /** Seconds: the fall lasts this long from the last blow (the corpse is taken away at six). */
 export const FALL = 4.6;
+const RUNS = ['wave', 'column', 'motes'];
 
 const WAVE_V = /* glsl */`attribute vec2 aR; uniform float uReach; varying vec2 vR; varying vec2 vW; void main() { vR = aR; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const WAVE_F = /* glsl */`uniform vec3 uColor; uniform float uT, uK, uTime, uReach; varying vec2 vR; varying vec2 vW; ${NOISE}
@@ -106,17 +107,17 @@ export class Spectacle {
       this.p[i * 3] = _p.x; this.p[i * 3 + 1] = _p.y; this.p[i * 3 + 2] = _p.z;
       _e.copy(_p).sub(root.position); _e.y = 0; if (_e.lengthSq() < .01) _e.set(r(1) - .5, 0, r(2) - .5); _e.normalize();
       const out = (3.4 + 4.5 * r(3)) * force; this.v[i * 3] = _e.x * out + (r(4) - .5) * 3; this.v[i * 3 + 1] = (3 + 5 * r(5)) * force; this.v[i * 3 + 2] = _e.z * out + (r(6) - .5) * 3;
-      this.w[i * 4] = r(7) - .5; this.w[i * 4 + 1] = r(8) - .5; this.w[i * 4 + 2] = r(9) - .5; this.w[i * 4 + 3] = 3 + 7 * r(10); this.k[i] = size * (.55 + .8 * r(11));
+      this.w[i * 4] = r(7) - .5; this.w[i * 4 + 1] = r(8) - .5; this.w[i * 4 + 2] = r(9) - .5; this.w[i * 4 + 3] = 3 + 7 * r(10); this.k[i] = size * (this.style.chip ?? 1) * (.55 + .8 * r(11));
     }
   }
   update(dt, fade, flash, ground) {
     this.time += dt;
-    for (const name of ['wave', 'column', 'motes']) {
+    for (const name of RUNS) {
       const m = this[name], u = m.material.uniforms; this.runs[name] = Math.min(1, this.runs[name] + dt / this.len[name]);
       m.visible = this.runs[name] < 1 && fade > .01; u.uT.value = this.runs[name]; u.uTime.value = this.time; u.uK.value = this.power[name] * fade * (.35 + .65 * flash);
     }
     this.age += dt; const live = this.bits.visible = this.age < 3; if (!live) return;
-    const arr = this.bits.instanceMatrix.array, shrink = this.age > 2.2 ? Math.max(.001, 1 - (this.age - 2.2) / .8) : 1; this.bits.material.emissiveIntensity = Math.max(0, 1.1 - this.age * .7) * flash;
+    const arr = this.bits.instanceMatrix.array, shrink = this.age > 2.2 ? Math.max(.001, 1 - (this.age - 2.2) / .8) : 1; this.bits.material.emissiveIntensity = Math.max(0, (.34 - this.age * .3)) * flash;
     for (let i = 0; i < this.count; i++) {
       const a = i * 3; this.v[a + 1] -= 15 * dt; this.p[a] += this.v[a] * dt; this.p[a + 1] += this.v[a + 1] * dt; this.p[a + 2] += this.v[a + 2] * dt;
       const floor = (ground ? ground(this.p[a], this.p[a + 2]) : 0) + this.k[i] * .3;

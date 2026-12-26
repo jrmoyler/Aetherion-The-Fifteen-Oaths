@@ -244,27 +244,32 @@ function live(S, actor, dt, dead, fade, env) {
 
 // Boss beats are staged over a second or two; each entry of a stage runs once when its time comes.
 const DUR = { wave: 1.6, column: 1.9 };
+const due = (G, now, t) => G.t <= t && now > t;
+function throwArmour(S, root, calm, force) {
+  if (!S.show || !S.shed?.length || calm) return;
+  S.show.throwOff(S.shed, S.rig.skeleton, S.rig.source.bindMatrix, root, .1 * S.rig.unit * S.scale, force);
+}
 function bossStage(S, actor, dt, env) {
-  const G = S.stage, t0 = G.t, t1 = (G.t += dt), at = (t) => t0 <= t && t1 > t, show = S.show, root = actor.root, size = (S.body.height ?? 2) * S.scale, girth = Math.max(1.2, (S.creature.radius ?? 1) * 1.5), calm = !!env.calm;
-  const shed = (force) => { if (show && S.shed?.length && !calm) { const src = S.rig.source; show.throwOff(S.shed, S.rig.skeleton, src.bindMatrix, root, .1 * S.rig.unit * S.scale, force); } };
+  const G = S.stage, t1 = G.t + dt, show = S.show, root = actor.root, size = (S.body.height ?? 2) * S.scale, girth = Math.max(1.2, (S.creature.radius ?? 1) * 1.5), calm = !!env.calm;
   if (G.op === 'intro') {
-    if (at(0)) { S.grow[0] = Math.min(S.grow[0], .3); S.grow[1] = 0; if (!calm) show?.pillar(root, girth, size * 1.35, 2, .8); }
-    if (at(.35)) { S.growTo[0] = 1; show?.shock(root, girth * 4.5, env.groundAt, DUR.wave, .8); if (!calm) show?.burst(root, size, 2.6, .9); }
+    if (due(G, t1, 0)) { S.grow[0] = Math.min(S.grow[0], .3); S.grow[1] = 0; if (!calm) show?.pillar(root, girth, size * 1.35, 2, .8); }
+    if (due(G, t1, .35)) { S.growTo[0] = 1; show?.shock(root, girth * 4.5, env.groundAt, DUR.wave, .8); if (!calm) show?.burst(root, size, 2.6, .9); }
     if (t1 > 2.4) S.stage = null;
   } else if (G.op === 'phase') {
     // The old armour goes first, then the light, then what was under it.
-    if (at(0)) { S.growTo[2] = Math.min(S.growTo[2], S.grow[2]); S.growTo[3] = S.grow[3]; if (S.grow[1] > .2) { shed(1); S.grow[1] = .02; } show?.shock(root, girth * 6, env.groundAt, DUR.wave, 1); }
-    if (at(.18) && !calm) { show?.pillar(root, girth * 1.1, size * 1.5, DUR.column, 1); show?.burst(root, size * 1.15, 2.4, 1, S.style?.motes === 3 ? 3 : 0); }
-    if (at(.42)) { applyPhase(S, S.phase); S.flash = Math.max(S.flash, .8); }
+    if (due(G, t1, 0)) { S.growTo[2] = Math.min(S.growTo[2], S.grow[2]); S.growTo[3] = S.grow[3]; if (S.grow[1] > .2) { throwArmour(S, root, calm, 1); S.grow[1] = .02; } show?.shock(root, girth * 6, env.groundAt, DUR.wave, 1); }
+    if (due(G, t1, .18) && !calm) { show?.pillar(root, girth * 1.1, size * 1.5, DUR.column, 1); show?.burst(root, size * 1.15, 2.4, 1, S.style?.motes === 3 ? 3 : 0); }
+    if (due(G, t1, .42)) { applyPhase(S, S.phase); S.flash = Math.max(S.flash, .8); }
     if (t1 > 2.4) S.stage = null;
   } else if (G.op === 'enrage') {
-    if (at(0)) show?.shock(root, girth * 5, env.groundAt, 1.2, 1); if (at(.1) && !calm) show?.burst(root, size, 1.8, 1, 1); if (t1 > 2) S.stage = null;
+    if (due(G, t1, 0)) show?.shock(root, girth * 5, env.groundAt, 1.2, 1); if (due(G, t1, .1) && !calm) show?.burst(root, size, 1.8, 1, 1); if (t1 > 2) S.stage = null;
   } else if (G.op === 'down') {
-    if (at(.05)) { shed(.7); show?.shock(root, girth * 4, env.groundAt, 1.3, .8); }
-    if (at(1.1) && !calm) show?.burst(root, size, 3.2, 1);
-    if (at(1.9)) { if (!calm) show?.pillar(root, girth * 1.2, size * 1.9, 2.5, 1.1); S.flash = 1; show?.shock(root, girth * 7, env.groundAt, 2.2, 1.1); env.bus?.emit('camera:shake', { strength: .4, duration: .7 }); }
+    if (due(G, t1, .05)) { throwArmour(S, root, calm, .7); show?.shock(root, girth * 4, env.groundAt, 1.3, .8); }
+    if (due(G, t1, 1.1) && !calm) show?.burst(root, size, 3.2, 1);
+    if (due(G, t1, 1.9)) { if (!calm) show?.pillar(root, girth * 1.2, size * 1.9, 2.5, 1.1); S.flash = 1; show?.shock(root, girth * 7, env.groundAt, 2.2, 1.1); env.bus?.emit('camera:shake', { strength: .4, duration: .7 }); }
     if (t1 > 5) S.stage = null;
   }
+  G.t = t1;
 }
 
 function syncAffixes(S, actor, show) {
