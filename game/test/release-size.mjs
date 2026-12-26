@@ -17,6 +17,12 @@ for (let i = 1; i <= 15; i++) {
   const sheet = 'assets/icons/oath-' + String(i).padStart(2, '0') + '.webp';
   assert.ok(serviceWorker.includes(sheet), 'offline hotbar missing ' + sheet);
 }
+for (let i = 1; i <= 32; i++) {
+  const plate = String(i).padStart(2, '0');
+  for (const file of ['districts/' + plate + '.glb', 'ui/roads/' + plate + '.webp']) {
+    assert.ok(serviceWorker.includes(file), 'offline district missing ' + file);
+  }
+}
 const sample = read('assets/' + terrain[0]).subarray(900, 1100);
 let largest = 0, all = 0, title = 0, zipped = 0;
 for (const name of modules) {

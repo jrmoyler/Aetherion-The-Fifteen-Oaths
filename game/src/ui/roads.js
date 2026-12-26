@@ -1,3 +1,4 @@
+import { STORIES } from '@shared/district-stories.js';
 // The road book opens from the map, the journal or the normal interaction prompt.
 // District history, prices and available actions always come from the last player snapshot.
 import { DISTRICTS } from '@shared/districts.js';
@@ -139,9 +140,9 @@ export function createRoads(ui) {
     }
     page.append(nav, h('h4', null, place.title));
     if (s.seen) {
-      page.append(h('p', null, place.arrival));
-      if (s.choice) page.append(h('h4', null, s.choice === 'keep' ? 'Local choice' : 'Road choice'), note(s.decision), h('p', null, place.secret));
-      if (s.returned) page.append(h('h4', null, 'On your return'), h('p', null, place.returnVisit));
+      page.append(h('p', null, STORIES[n].arrival));
+      if (s.choice) page.append(h('h4', null, s.choice === 'keep' ? 'Local choice' : 'Road choice'), note(s.decision), h('p', null, STORIES[n].secret));
+      if (s.returned) page.append(h('h4', null, 'On your return'), h('p', null, STORIES[n].returnVisit));
       page.append(note(`${s.contact} · Trust ${s.trust}  ·  ${s.society} · Favour ${s.favor}`));
     } else if (!here) page.append(h('p', null, 'Reach the entrance to meet the locals and discover their story.'));
     if (s.description) page.append(h('p', null, s.description));

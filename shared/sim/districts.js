@@ -1,3 +1,4 @@
+import { STORIES } from '../district-stories.js';
 // A private ledger per traveller. Co-op players can explore the same road without inheriting
 // a host's decisions, invites, cargo or rewards. All authoritative mutation lives here.
 import { DISTRICTS } from '../districts.js';
@@ -119,14 +120,14 @@ function district(S, p, { op, n, quote }) {
       const realm = op === 'keep' ? d.ids[0] : d.ids.at(-1);
       S.deed(p, { kind: 'story', oath: 'oath-' + String(realm).padStart(2, '0'),
         detail: { delta: 2, text: status.contact + ' remembers your choice at ' + d.name + '.' } });
-      S.sysTo(p, d.name + ' · ' + d.secret);
+      S.sysTo(p, d.name + ' · ' + STORIES[n].secret);
       advanceTrail(S, p, n);
       break;
     }
     case 'return':
       v.returned = true;
       v.departed = false;
-      S.sysTo(p, d.name + ' · ' + d.returnVisit);
+      S.sysTo(p, d.name + ' · ' + STORIES[n].returnVisit);
       break;
     case 'join':
       state.members.push(societyOf(n));

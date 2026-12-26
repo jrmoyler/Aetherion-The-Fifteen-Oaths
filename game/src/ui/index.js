@@ -17,7 +17,6 @@ import { createStoryObjective } from './storyObjective.js';
 import { createNotify } from './notify.js';
 import { createDialogs } from './dialog.js';
 import { createWorldMap } from './worldmap.js';
-import { createRoads } from './roads.js';
 import { createCharPanel } from './charpanel.js';
 import { createSettings } from './settings.js';
 import { createTouch } from './touch.js';
@@ -177,10 +176,15 @@ function build(ctx) {
 
   const openworld = createOpenWorldUI(ui);
   openworld.mount(hud.el);
-  ui.roads = createRoads(ui);
-  windows.roads = ui.roads;
-  winLayer.append(ui.roads.win);
-  quests.journalBody.prepend(ui.roads.journal);
+  let loadingRoads;
+  function loadRoads() {
+    return loadingRoads ??= import('./roads.js').then(({ createRoads }) => {
+      ui.roads = createRoads(ui);
+      windows.roads = ui.roads;
+      winLayer.append(ui.roads.win);
+      quests.journalBody.prepend(ui.roads.journal);
+    });
+  }
   quests.journalBody.insertBefore(openworld.journal.el, quests.journalTasks);
   windows.journal.onOpen = () => { quests.refresh(); openworld.journal.onOpen(); };
   ui.on('quests', () => { quests.refresh(); storyObjective.refresh(); openworld.journal.refresh(true); });
@@ -321,7 +325,7 @@ function build(ctx) {
     setNet({ mode: ctx.net?.mode || gs.net.mode, connected: true });
   });
   ctx.bus.on('net:you', (p) => {
-    gs.applyYou(p?.you ?? p); openworld.told(); ui.roads.refresh();
+    gs.applyYou(p?.you ?? p); openworld.told(); ui.roads?.refresh();
     quests.refresh(); storyObjective.refresh();
     if (!charpanel.win.hidden) charpanel.render();
   });
@@ -456,7 +460,10 @@ function build(ctx) {
     log: (text) => chat.system(text),
     showDialog: (opts) => dialogs.showDialog(opts),
     // extras (debug / other modules)
-    loadScreens: () => openworld.load((id, s) => { windows[id] = { win: s.win, onOpen: s.onOpen }; winLayer.append(s.win); }),
+    loadScreens: () => Promise.all([
+      loadRoads(),
+      openworld.load((id, s) => { windows[id] = { win: s.win, onOpen: s.onOpen }; winLayer.append(s.win); }),
+    ]),
     openWindow: ui.openWindow, closeWindow, state: gs, audio,
   };
   window.__aetherionUI = api;

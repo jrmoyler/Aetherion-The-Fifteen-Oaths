@@ -1,0 +1,71 @@
+# All Roads through Aetherion
+
+All Roads keeps the existing fifteen realms. It places a district on each of the thirty direct roads, plus Axis Deep in Impulse Foundry and the Cathedral of Want in the Missing Court. The Empty Approach and Heliotrope Gardens remain separate.
+
+## First journey
+
+Open **Journal → All Roads** or **World map → Districts**. Pick a nearby stop, follow it on the compass and use the interaction prompt within 12 metres. Tap a numbered marker on a zoomed map to inspect that stop. Stop following to recover the current campaign objective.
+
+At Lower Eddy, Iven offers two uses for the pear cuttings. One earns stronger local trust and the other builds more favour with travellers. The choice is permanent for that character. The first clue leads to the Glass Weirs, and the next leads to the Lantern Mycelium. A stop visited early can still yield its clue later. Each of the six trails awards 24 gold once.
+
+* Leave the entrance by more than 36 metres and come back. Choose **See what changed** to hear the outcome and bring out the returning company and standards. Nearby chroniclers report developments across both sides of the border.
+* Carry one consignment at a time. The destination, payout and next market appear in the journal. Each two-minute watch replenishes stock. Inbound flocks accompany an extra crate. Cargo purchases use the displayed quote, which the simulation checks before charging.
+* Reach three favour with a circle to earn an invitation. Members get better road prices and an 8% discount at associated sanctuary merchants. Personal decisions, trust, stock, cargo, rewards and affiliations travel with the save. Co-op companions can make different choices.
+
+## Scope and reproduction
+
+The World Kit supplied the survey, illustrated plates and story text. Each site has a bespoke walkable Blender model at the surveyed public entrance. The journal presents the wider setting, including offshore, mobile and subterranean destinations. The drawings show more than the modeled footprint. The game does not load separate city interiors or reproduce every activity described on the plates.
+
+The glTF files use metres and +Y up, with local +Z facing the surveyed approach. Each group uses vertex colours and shared finishes. The client streams nearby groups, registers their ground-level collision, moves seven articulated displays and retires their resources on departure. Migrating birds follow realm-to-gate routes and remain outside combat targeting. Their clocks and the economy use the same personal watch. Reduced motion holds the display mechanisms and wing beats still.
+
+Run from the repository root with Blender 4.3.2 and Node 22.15 or newer. Run the browser check with a Playwright Chromium installation or set PLAYWRIGHT_CHROMIUM_EXECUTABLE.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/districts.py
+npm run mmo:install
+node --test server/test/districts.test.js game/src/ui/roads.test.mjs game/src/three/roadDistricts.test.mjs
+npm --prefix game run build
+npm --prefix game run test:release
+node game/test/all-roads.browser.mjs
+```
+
+The browser check uses a disposable offline character and a fixed starting position near Axis Deep. The simulation tests use scripted placement. They check decisions, persistence, co-op isolation, trade and routes independently of campaign completion. They do not measure hardware frame rate or constitute a human playthrough.
+
+## World Kit construction notes
+
+The notes below preserve the original art direction for future extensions. They describe the intended settings beyond the entrances as well as elements already visible.
+
+| Plate | District | Original construction brief |
+| --- | --- | --- |
+| 01 | Lower Eddy | Use a local water plane and three wet bands. Lock the tower and door sockets before scattering silt. Reserve a high route outside the flood volume. |
+| 02 | The Thaw Kilns | Resample the melt channel every 4 m. Alternate ice drawers and hot flues. Use channel distance for frost. Keep a 3 m dry stair above the grates. |
+| 03 | Shared Saddle | Resample a sagging deck curve at 2 m. Lock its ends. Bind sail tips to wind strength and leave the rock passage static. |
+| 04 | The Glass Weirs | Drop four isolated beds by 1.2 m each. Instance ribs around each dome. Use pool state for floats, plant health and perch occupancy. |
+| 05 | The Spare Chair | Repeat 4 m colonnade bays. Keep a 2 m aisle around the rain court. Seed place settings by guest and slide wet seats under cover. |
+| 06 | The Parallax Fair | Array twelve arcs around a fixed pivot. Hinge five panels. Author one seated sightline and a daylight tracing so the clue survives low reflection settings. |
+| 07 | The Unlisted Port | Route water from inlet to outfall. Snap a crane rail to the rock ledge and test sightlines behind cloth panels every 3 m. Reserve a fixed upper gallery. |
+| 08 | The Borrowed Hour | Keep wagon and freight curves independent. Place trestles at 8 m intervals. Drive the pendulum and semaphore from the brake state. |
+| 09 | Axis Deep | Cut a cylindrical shaft into nine decks at 5.4 m pitch. Wrap three induction rings around a 34 m spindle. The landing and spiral remain fixed when transit stops. |
+| 10 | The Cathedral of Want | Keep a 4.26 m causeway between paired arches. Separate the chair from the rising mask. Use an authored reflection cue and a split halo to telegraph the attack. |
+| 11 | The Walking Quarry | Shape a palm terrace and five joint chains. Parent only the optional bridge to a finger. Sample shaft depth for basalt bands. Keep a fixed cliff stair behind the thumb. |
+| 12 | The Cinder Orchard | Branch six scaffold limbs from each trunk curve. Use separate burn and regrowth masks. Lock one nest socket above the public path. Scatter flowers only on cooled ash. |
+| 13 | The Aurora Fleet | Lay a fixed ice-edge walkway. Sample wind at each buoy on two race curves. Switch blade and float collections at the same hull socket. Preserve the station window. |
+| 14 | The Bone Library | Carve three ice shells around the fossil. Keep tusk rings authored. Instance drawers every 1.5 m along a timber ledge. Switch between clouded and clear ice cards. |
+| 15 | Fulgur Race | Bank a closed spline through six wind gates. Keep the pit disconnected from racing collision. Branch glass from fixed strike sites. Swap flags before opening the storm shelter. |
+| 16 | Cloud Mercy | Loft a ribbed silk envelope over a rigid gondola. Pin the ramp at the pier and limit ship sway during boarding. Keep an inland clinic open while the ship is away. |
+| 17 | The Pearl Below | Sweep a logarithmic spiral around a dry central tube. Place convex glass panels between opaque ribs. Use projected caustics and one scripted whale path outside the hull. |
+| 18 | The Elder Track | Author a wide herd curve, a narrow calf branch and a raised refuge. Project footprint decals onto stone. Mask vines away from the sightline between the track and the ford. |
+| 19 | The Sunken Sun | Stack inward terraces at 1.8 m drops. Snap three keyed reflectors to authored pivots. Use visible shafts and tactile alignment marks. Keep a shaded perimeter ramp. |
+| 20 | The Kite Parliament | Drive bamboo frames from anchored line curves. Keep the display flock separate from the four interactive reels. Use line tension, ribbon angle and raised marks as redundant cues. |
+| 21 | The Sky Nursery | Sweep tapered fabric wings over a jointed spine. Sample lift along two migration splines. Anchor the cradle to rock, with a fixed alternative lookout and captioned calls. |
+| 22 | The Silk Mirage | Lay wagon sockets along a dune contour. Hinge two awning widths per axle. Use a fixed false street behind one angled mirror. Anchor the true stall by its cast shadow. |
+| 23 | The Lantern Mycelium | Scatter caps on damp concave ground. Pin the nursery and three trail forks. Grow network curves between roots. Couple emissive spores to cap opening, with a still mode. |
+| 24 | The White Baths | Offset nested pool contours and close each lip before filling. Anchor taps to retaining walls. Control steam by temperature and conceal no walkable edges behind mist. |
+| 25 | The Crimson Hospice | Loft a ribbed glass heart around a central court. Place iron stilts on the marsh bed. Split warm window occupancy from named visitors. Preserve a raised pedestrian entry. |
+| 26 | The Paper Sun | Pleat a sphere around a mast. Rotate shutter cards on local hinges. Bake the fox projection onto keyed receivers. Match the lantern socket to the village’s existing scale. |
+| 27 | The Starless Inlet | Project a dark disk onto the water surface only. Limit lensing to a narrow rim. Place three survey anchors on the stair. A tactile sky chart repeats the mismatch. |
+| 28 | The Inverted Ward | Mirror a street collection across a horizontal plane. Break symmetry at one attic. Keep collision on the lower lane. Use pivoting stage flats to simulate the handoff. |
+| 29 | The Last Platform | Assign the ghost train a separate rail spline. Align each door with a refuge bay. Freeze droplets only inside the canopy. Keep a permanent underpass clear of the track. |
+| 30 | The Velvet Menagerie | Rig five control strings to independent sockets on a jointed stag. Put the stage lift on a separate track. Keep the audience aisle and orchestra exits outside its sweep. |
+| 31 | The House That Roams | Drive six foot contacts along a slow herd path. Keep the home level on a separate saddle pivot. Swap to camp sockets at rest. Fix a courier post at both ends. |
+| 32 | The Fourfold Mile | Place four gates at 11 m intervals. Couple each to a local season mask. Prebake hinge angles and leaf cards. Leave the main deck static while the set rotates. |
