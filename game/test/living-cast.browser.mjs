@@ -85,13 +85,13 @@ try {
         const desc = creature ? {kind,model:id,oath:creature.oath} :
           {kind,oath:id.slice(0,7),cls:id.slice(8),role:resident,noWeapon:!!resident};
         const url = creature ? await assets.creatureUrl(creature.archetype,creature.oath)
-          : resident ? assets.residentUrl(id) : assets.characterUrl(id);
+          : resident ? assets.folkUrl(id) : assets.characterUrl(id);
         const source = await assets.load(url);
         if (!source || !wardrobe) throw Error('Missing rig '+id);
         const quality = compact ? 'low' : 'high';
         body = new BodyFactory({quality:{name:quality}}).createGltf(source,desc,root);
-        if (resident || creature) dressDenizen(body,desc,wardrobe,wet,compact);
-        if (!creature) dressCharacter(body,url,{resident:!!resident,wet,compact});
+        if (creature) dressDenizen(body,desc,wardrobe,wet,compact);
+        if (!creature && !resident) dressCharacter(body,url,{wet,compact});
         if (!resident && !creature && !await body.surfaceReady) throw Error('Missing surface '+id);
         installAnimGraph(body,source,{kind,identity:id,role:resident,quality,creature,ground:()=>0});
         body.animator.speed = close || resident ? 0 : creature ? 1.7 : 4.7;
@@ -102,7 +102,7 @@ try {
           body.garments?.update(1/60,wind,false);
           body.moveRegalia?.(1/60,wind,false);
         }
-        if (!creature && !body.garments?.stats.steps) throw Error('No cloth '+id);
+        if (!creature && !resident && !body.garments?.stats.steps) throw Error('No cloth '+id);
       }
       const box = new T.Box3().setFromObject(root,true);
       const center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
@@ -136,8 +136,8 @@ try {
   const cases = [
     ...['sheep','cow','brown','caribou','moose','giraffe','zebra','wildebeest','impala'].map(id=>({id,herd:true})),
     {id:'oath-13-sorcerer',control:true},{id:'oath-09-ninja',compact:true,control:true},
-    {id:'oath-13-ninja',resident:'warden',control:true},
-    {id:'oath-02-sorcerer',resident:'chronicler',compact:true,close:1.925},
+    {id:'guard',resident:'warden'},
+    {id:'philosopher',resident:'chronicler',compact:true,close:1.65},
     ...['rime-wolf','ashback-boar','rime-elk','static-raptor','cinder-drake','tidepool-crab'].map((id,i)=>
       ({id,creature:CREATURE_BY_ID[id],control:i<4,compact:i===1})),
     {id:'oath-03-sorcerer',close:1.54},{id:'oath-13-sorcerer',close:1.64},{id:'oath-01-ninja',close:1.67}

@@ -26,6 +26,7 @@ test('Matrix impacts propagate in the local Biome Triad window and expire',()=>{
 const { NPC_ROLES, CREATURES } = await import('@shared/creatures.js');
 const { OATHS } = await import('@shared/oaths.js');
 const { residentClass, dressDenizen } = await import('./denizens.js');
+const { castRole, castTrade } = await import('./townsfolk/cast.js');
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
 const { Bone, Group } = await import('three');
@@ -35,12 +36,20 @@ function glb(path) {
   return JSON.parse(data.subarray(20, 20 + data.readUInt32LE(12)));
 }
 
-test('all sanctuary roles retain animated idle and interaction on each native rig', () => {
-  for (const oath of OATHS) for (const cls of new Set(NPC_ROLES.map(residentClass))) {
-    const model = glb('characters/' + oath.id + '-' + cls);
-    assert.ok(model.skins[0].joints.length > 20);
-    for (const name of ['idle', 'interact']) {
-      assert.ok(model.animations.find(a => a.name === name)?.channels.length > 20);
+test('every city casts its own people, and none of them is a hero', () => {
+  const heroes = new Set(OATHS.flatMap(o => ['ninja', 'sorcerer'].map(cls => glb('characters/' + o.id + '-' + cls))).map(g => g.accessors[g.meshes[0].primitives[0].attributes.POSITION].count));
+  for (const { id: oath } of OATHS) {
+    const givers = NPC_ROLES.map(role => castRole(role, oath));
+    assert.equal(new Set(givers).size, NPC_ROLES.length, oath + ': two quest givers share a face');
+    const crowd = new Set(Array.from({ length: 60 }, (_, i) => castTrade(i % 8 ? 'porter' : 'guard', oath, i, 6)));
+    assert.ok(crowd.size >= 6 && [...crowd].every(id => id.endsWith('-far')), oath);
+    for (const id of [...givers, ...crowd]) {
+      const model = glb('characters/folk/' + id), mesh = model.meshes[0].primitives[0];
+      assert.equal(model.scenes[0].extras.aetherion.presentation, 'folk-v1');
+      assert.match(model.asset.copyright, /CC0 1\.0/);
+      assert.ok(!heroes.has(model.accessors[mesh.attributes.POSITION].count), id);
+      assert.ok(model.accessors[mesh.indices].count / 3 <= (id.endsWith('-far') ? 6500 : 20500), id);
+      for (const name of ['idle', 'walk', 'run', 'interact', 'emote_bow', 'victory', 'cast_buff', 'hit']) assert.ok(model.animations.find(a => a.name === name)?.channels.length > 18, id + ' ' + name);
     }
   }
 });

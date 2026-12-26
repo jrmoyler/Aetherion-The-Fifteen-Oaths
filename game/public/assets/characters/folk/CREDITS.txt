@@ -1,0 +1,48 @@
+AETHERION: the people of the cities
+
+The still figures behind the townsfolk and quest givers are public domain (CC0 1.0), from Mint
+https://mint.gg/free-3d-models   https://creativecommons.org/publicdomain/zero/1.0/
+They were fitted with a skeleton, bound, animated, simplified and recompressed by tools/characters/folk/build.mjs.
+
+robe         African Man in Traditional Dress  https://mint.gg/free-3d-models/african-man-in-traditional-dress
+philosopher  Ancient Greek Philosopher  https://mint.gg/free-3d-models/ancient-greek-philosopher
+hanfu        Chinese Woman in Hanfu  https://mint.gg/free-3d-models/chinese-woman-in-hanfu
+elder        Egyptian Man in Galabeya  https://mint.gg/free-3d-models/egyptian-man-in-galabeya
+gardener     Gardener Character  https://mint.gg/free-3d-models/gardener-character
+parka        Inuit Man in Fur Parka  https://mint.gg/free-3d-models/inuit-man-in-fur-parka
+yukata       Japanese Man in Kimono  https://mint.gg/free-3d-models/japanese-man-in-kimono
+judge        Judge in Black Robe  https://mint.gg/free-3d-models/judge-in-black-robe
+hanbokw      Korean Woman in Hanbok  https://mint.gg/free-3d-models/korean-woman-in-hanbok
+deel         Mongolian Man in Deel  https://mint.gg/free-3d-models/mongolian-man-in-deel
+striped      Moroccan Man in Djellaba  https://mint.gg/free-3d-models/moroccan-man-in-djellaba
+kaftan       Moroccan Woman in Kaftan  https://mint.gg/free-3d-models/moroccan-woman-in-kaftan
+agbada       Nigerian Man in Agbada  https://mint.gg/free-3d-models/nigerian-man-in-agbada
+ankara       Nigerian Woman in Ankara Dress  https://mint.gg/free-3d-models/nigerian-woman-in-ankara-dress
+bunad        Norwegian Woman in Bunad  https://mint.gg/free-3d-models/norwegian-woman-in-bunad
+janissary    Ottoman Janissary Soldier  https://mint.gg/free-3d-models/ottoman-janissary-soldier
+sultan       Ottoman Sultan Character  https://mint.gg/free-3d-models/ottoman-sultan-character
+poncho       Peruvian Man in Poncho  https://mint.gg/free-3d-models/peruvian-man-in-poncho
+doctor       Plague Doctor Character  https://mint.gg/free-3d-models/plague-doctor-character
+tinker       Steampunk Man  https://mint.gg/free-3d-models/steampunk-man
+silk         Thai Woman in Traditional Dress  https://mint.gg/free-3d-models/thai-woman-in-traditional-dress
+ronin        Wandering Ronin Samurai  https://mint.gg/free-3d-models/wandering-ronin-samurai
+welder       Welder Character  https://mint.gg/free-3d-models/welder-character
+kimono       Woman in Traditional Kimono  https://mint.gg/free-3d-models/woman-in-traditional-kimono
+king         Medieval King Character  https://mint.gg/free-3d-models/medieval-king-character
+staffking    African King in Royal Robes  https://mint.gg/free-3d-models/african-king-in-royal-robes
+maharaja     Indian Maharaja King  https://mint.gg/free-3d-models/indian-maharaja-king
+guard        Medieval Town Guard  https://mint.gg/free-3d-models/medieval-town-guard
+jarl         Viking Warrior Character  https://mint.gg/free-3d-models/viking-warrior-character
+shield       Female Viking Warrior  https://mint.gg/free-3d-models/female-viking-warrior
+wrap         African Woman in Traditional Dress  https://mint.gg/free-3d-models/african-woman-in-traditional-dress
+shamma       Ethiopian Woman in Habesha Dress  https://mint.gg/free-3d-models/ethiopian-woman-in-habesha-dress
+stola        Ancient Roman Woman  https://mint.gg/free-3d-models/ancient-roman-woman
+clogs        Dutch Woman in Traditional Dress  https://mint.gg/free-3d-models/dutch-woman-in-traditional-dress
+fisher       Fisherman with Fishing Net  https://mint.gg/free-3d-models/fisherman-with-fishing-net
+farmer       Medieval Peasant Farmer  https://mint.gg/free-3d-models/medieval-peasant-farmer
+reaper       Indian Farmer Character  https://mint.gg/free-3d-models/indian-farmer-character
+cane         Indian Old Man in Dhoti  https://mint.gg/free-3d-models/indian-old-man-in-dhoti
+sari         Indian Old Woman in Sari  https://mint.gg/free-3d-models/indian-old-woman-in-sari
+goodwife     Medieval Peasant Woman  https://mint.gg/free-3d-models/medieval-peasant-woman
+shepherd     Shepherd Character  https://mint.gg/free-3d-models/shepherd-character
+tailor       Tailor Character  https://mint.gg/free-3d-models/tailor-character

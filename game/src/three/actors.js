@@ -20,7 +20,9 @@ import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { dressCharacter } from './character/dress.js';
 import { createTravel } from './mount/index.js'; // motion
-import { residentClass, dressDenizen } from './denizens.js';
+import { dressDenizen } from './denizens.js';
+import { castRole, dyesOf } from './townsfolk/cast.js';
+import { dyeCloth } from './townsfolk/dye.js';
 import * as creatures from './creature/index.js'; // creature-client: mob dress, flight, strikes, boss beats
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
@@ -178,14 +180,14 @@ function createActors(ctx) {
   }
   async function tryUpgrade(actor, desc) {
     const resident = actor.kind === 'npc';
-    if (resident) desc = { ...desc, role: actor.title, cls: residentClass(actor.title), noWeapon: true };
+    if (resident) desc = { ...desc, role: actor.title, noWeapon: true };
     let url = null;
     if (actor.prop) return; // creature-client: a wardstone or egg sac is built in creature/props.js, not a creature
     if (actor.kind === 'mob') { if ((!actor.creature && !ARCHETYPES[actor.model]) || (actor.own != null && !actor.creature?.pet)) { const pet = creatures.creatureOf(actor); if (pet) { actor.creature = pet; desc = { ...desc, creature: pet, oath: pet.oath }; } } // creature-client: pets get a body
       const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
-    else url = assets[resident ? 'residentUrl' : 'characterUrl'](outfitKey(actor.oath, desc.cls));
+    else url = resident ? assets.folkUrl(castRole(actor.title, actor.oath)) : assets.characterUrl(outfitKey(actor.oath, desc.cls));
     if (!url || disposed || actor.disposed) return;
-    const wardrobeReady = resident || actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null;
+    const wardrobeReady = actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null;
     const container = await assets.load(url);
     if (disposed || actor.disposed || actor.bodyUrl === url) return;
     if (!container) { if (actor.isSelf) throw new Error('Your character model could not load. Please retry when connected.'); return; }
@@ -198,8 +200,9 @@ function createActors(ctx) {
       if (disposed || actor.disposed || actor.bodyUrl === url) return;
       nb = factory.createGltf(container, desc, actor.root);
       const wet = ctx.world?.wetness ?? { value: 0 };
-      if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
-      if (resident || actor.kind === 'player') dressCharacter(nb, url, { resident, compact, local: !!actor.isSelf, wet });
+      if (actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
+      if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...dyesOf(actor.oath, castRole(actor.title, actor.oath), look.palette)); }
+      if (actor.kind === 'player') dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
       try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, identity: desc.oath && desc.cls ? `${desc.oath}-${desc.cls}` : desc.role ?? desc.name ?? actor.id, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }

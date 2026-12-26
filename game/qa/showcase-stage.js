@@ -14,11 +14,14 @@ import { referenceFacesReady } from '../src/three/character/reference-face.js';
 import { Actor } from '../src/three/actor.js';
 import { applyReaction } from '../src/three/juice-react.js';
 import { addContactShadow } from '../src/three/contactShadow.js';
-import { residentClass, dressDenizen } from '../src/three/denizens.js';
+import { dressDenizen } from '../src/three/denizens.js';
 import { createPostprocessing } from '../src/three/postprocessing.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { castRole, castTrade, dyesOf } from '../src/three/townsfolk/cast.js';
+import { dyeCloth } from '../src/three/townsfolk/dye.js';
+import { makePerson } from '../src/three/townsfolk/person.js';
 
 export const DT = 1 / 30;
 const REACH = 40, rad = Math.PI / 180;
@@ -136,13 +139,12 @@ export async function createShowcase({ width = 1920, height = 1080, ss = 1, tier
     const actor = await enter({ id: place.name ?? model, k: 'm', model, oath: c.oath, scale: place.scale }, { kind: 'mob', oath: c.oath, model }, `./assets/creatures/${file}`, { ...place, dress: true });
     if (place.scale) { actor.root.scale.setScalar(place.scale); actor.height = actor.body.height * place.scale; } return actor; };
   let files;
-  api.resident = (oath, role, place = {}) => { const cls = residentClass(role); return enter({ id: place.name ?? `${oath}-${role}`, k: 'n', oath, cls, role }, { kind: 'npc', oath, cls, role, noWeapon: true }, `./assets/characters/${oath}-${cls}.glb`, { ...place, dress: true }); };
-  /** Townsfolk by the crowd renderer the cities use. people: [{ job, x, z, yaw, walk?, ... }] */
+  api.resident = async (oath, role, place = {}) => { const body = castRole(role, oath), actor = await enter({ id: place.name ?? `${oath}-${role}`, k: 'n', oath, role }, { kind: 'npc', oath, role }, `./assets/characters/folk/${body}.glb`, place);
+    dyeCloth(actor.body.meshes.find((m) => m.isSkinnedMesh), ...dyesOf(oath, body, OATH_BY_ID[oath].palette)); return actor; };
+  /** Townsfolk as the cities show them. people: [{ oath, job, body?, x, z, yaw, walk?, bow? }] */
   api.townsfolk = async (people) => {
-    const { makeCrowd } = await import('../src/three/citizensRig.js'), crowd = makeCrowd(scene, people.length + 2);
-    scene.getObjectByName('Citizens of the Fifteen Oaths').traverse((n) => { if (n.isMesh && !n.material.transparent) n.castShadow = true; });
-    const folk = people.map((p, i) => ({ seed: i, y: 0, scale: 1, width: 1, trim: 0xd8a850, phase: i * 3.1, distance: 3, stride: p.walk ? 1 : 0, steps: i, look: 0, greeting: 0, fear: 0, beard: false, ...p }));
-    tickers.push((dt) => { crowd.begin(); for (const p of folk) { if (p.walk) { p.x += Math.sin(p.yaw) * p.walk * dt; p.z += Math.cos(p.yaw) * p.walk * dt; p.steps += p.walk * dt * 4.78; } p.greeting = Math.max(0, p.greeting - dt); crowd.draw(p, api.time, false); } crowd.end(); });
+    const folk = await Promise.all(people.map(async (p, i) => { const body = p.body ?? castTrade(p.job, p.oath, i, 6), g = await loadModel(`./assets/characters/folk/${body}.glb`), person = makePerson(g, { job: p.job, scale: 1, dyes: dyesOf(p.oath, body, OATH_BY_ID[p.oath].palette) }, scene); person.skin.castShadow = true; if (p.bow) person.play('emote_bow'); return { person, phase: i * 3.1, ...p }; }));
+    tickers.push((dt) => { for (const p of folk) { if (p.walk) { p.x += Math.sin(p.yaw) * p.walk * dt; p.z += Math.cos(p.yaw) * p.walk * dt; } p.person.pose(dt, { x: p.x, y: 0, z: p.z, yaw: p.yaw, speed: p.walk ?? 0, look: 0, fear: 0, time: api.time + p.phase, distance: 2 }); } });
     return folk;
   };
   api.magic = async () => {

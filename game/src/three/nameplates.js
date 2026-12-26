@@ -11,6 +11,7 @@ const CSS = `
   color:#f4efe2;text-shadow:0 0 2px #05070b,0 1px 2px #05070b,0 0 5px rgba(5,7,11,.85)}
 .np.is-near{font-size:15px;line-height:18px}
 .np.is-target{color:#ffdf9a;font-weight:700}
+.np__role{display:none;font-size:12px;line-height:14px;color:#e2c98d}.np.is-near .np__role{display:block}
 .np.is-mob{color:#f3ddcf}.np.is-mob.is-target{color:#ffdf9a}
 .np__bar{display:none;position:relative;width:88px;height:6px;margin:2px auto 0;border:1px solid #0a0c11;background:#24171a;overflow:hidden}
 .np.is-mob .np__bar{display:block}
@@ -50,9 +51,10 @@ export class Nameplates {
   build(p) {
     const el = p.el = document.createElement('div'); el.className = 'np';
     p.name = document.createElement('div');
+    if (p.actor.kind === 'npc' && p.actor.title) { const role = document.createElement('div'); role.className = 'np__role'; role.textContent = p.actor.title[0].toUpperCase() + p.actor.title.slice(1); el.append(role); }
     p.bar = document.createElement('div'); p.bar.className = 'np__bar';
     p.lagEl = document.createElement('i'); p.lagEl.className = 'np__lag'; p.hpEl = document.createElement('i'); p.hpEl.className = 'np__hp';
-    p.bar.append(p.lagEl, p.hpEl); el.append(p.name, p.bar); this.layer.append(el); p.size = null;
+    p.bar.append(p.lagEl, p.hpEl); el.prepend(p.name); el.append(p.bar); this.layer.append(el); p.size = null;
   }
   remove(p) { if (!p) return; p.el?.remove(); p.el = null; this.plates.delete(p); }
   dispose() { removeEventListener('resize', this.onResize); this.layer.remove(); this.plates.clear(); }

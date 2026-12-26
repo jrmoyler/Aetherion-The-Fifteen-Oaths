@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { Scene, Vector3 } from 'three';
@@ -8,24 +9,33 @@ import { OATH_BY_ID, ROUTES } from '../../../shared/oaths.js';
 import * as world from '../../../shared/terrain.js';
 import { buildSanctuaries, buildStoryEncounters } from '../../../shared/sim/world.js';
 import { stageCampaignWitnesses } from '../../../shared/sim/campaign.js';
-import { initCitizens } from './citizens.js';
+registerHooks({resolve(id,ctx,next) {
+  return next(id.startsWith('@shared/') ? new URL('../../../shared/'+id.slice(8),import.meta.url).href : id,ctx);
+}});
+const { initCitizens } = await import('./citizens.js');
 
 const storySites = buildStoryEncounters();
 
+/** The bodies need a renderer; what citizens.js asks of them does not. */
+function bodies() {
+  const log = {shown:[],disposed:0};
+  return {log,show(list) { log.shown = list.map(p=>({...p})); },dispose() { log.disposed++; }};
+}
+
 function setup(name, collision, terrain=world) {
-  const scene = new Scene(), bus = new Bus();
+  const scene = new Scene(), bus = new Bus(), townsfolk = bodies();
   const player = {position:new Vector3()}, camera = {position:new Vector3(0,10000,0)};
   const actors = {player,orbit:{reducedMotion:false}};
   let tick;
   const system = initCitizens({
-    scene,bus,camera,quality:{name},world:terrain,actors,collision,
+    scene,bus,camera,townsfolk,quality:{name},world:terrain,actors,collision,
     addUpdate(fn) { tick=fn; return ()=>{ tick=null; }; },
   });
   const cities = buildSanctuaries();
   stageCampaignWitnesses(cities);
   bus.emit('net:welcome',{world:{sanctuaries:cities,storySites}});
   const move = (pos,dt=.05)=>{player.position.copy(pos); tick(dt); return system.stats();};
-  return {scene,bus,camera,actors,system,cities,move,tick:()=>tick};
+  return {scene,townsfolk,bus,camera,actors,system,cities,move,tick:()=>tick};
 }
 
 test('Residents use walkable city surfaces, preserve quest approaches and cover all fifteen oaths',async()=>{
@@ -37,15 +47,14 @@ test('Residents use walkable city surfaces, preserve quest approaches and cover 
     const collision = new CollisionWorld();
     buildCities({collision,scene:new Scene(),quality:{name:'low'}},{stream:true});
     const count = collision.count;
-    const {scene,system,cities,move,tick} = setup('high',collision);
-    const batches = scene.children[0].children;
-    // One draw per shared form, however many people stand in the square.
-    assert.ok(batches.length<=17, `${batches.length} draws`);
+    const {townsfolk,system,cities,move,tick} = setup('high',collision);
     for (const city of cities) {
       const {spawn, oathId} = city;
       const {active,residents,capacity} = move(spawn);
       assert.ok(active>=12 && active<=capacity, oathId + ': ' + active);
-      assert.equal(new Set(residents.map(p=>p.job)).size,6);
+      assert.ok(new Set(residents.map(p=>p.job)).size>=6);
+      assert.equal(townsfolk.log.shown.length,active);
+      for (const p of townsfolk.log.shown) assert.ok([p.x,p.y,p.z,p.yaw,p.pace,p.look,p.scale].every(Number.isFinite));
       const ahead = residents.filter(p => {
         const forward = (p.x-spawn.x)*Math.sin(spawn.ry)+(p.z-spawn.z)*Math.cos(spawn.ry);
         return forward>2 && forward<9;
@@ -61,14 +70,6 @@ test('Residents use walkable city surfaces, preserve quest approaches and cover 
         assert.equal(p.x,resolved.x);
         assert.equal(p.z,resolved.z);
       }
-      for (const mesh of batches) {
-        assert.ok(mesh.isInstancedMesh && mesh.visible);
-        assert.ok(mesh.count<=mesh.instanceMatrix.count, mesh.name);
-        for (const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
-          assert.ok(mesh.count<=attr.count);
-          assert.ok(attr.array.subarray(0,mesh.count*attr.itemSize).every(Number.isFinite));
-        }
-      }
     }
     for (const site of storySites) {
       const cast = move(site);
@@ -76,7 +77,7 @@ test('Residents use walkable city surfaces, preserve quest approaches and cover 
     }
     assert.equal(count,collision.count);
     system.dispose(); system.dispose();
-    assert.equal(scene.children.length,0);
+    assert.equal(townsfolk.log.disposed,1);
     assert.equal(tick(),null);
   } finally { await server.close(); }
 });
@@ -121,17 +122,17 @@ test('No citizens populate dangerous or blocked terrain',()=>{
 });
 
 test('A foreground resident yields the camera sightline, then returns',()=>{
-  const {system,scene,camera,actors,cities,move} = setup('low');
+  const {system,townsfolk,camera,actors,cities,move} = setup('low');
   actors.orbit.reducedMotion = true;
   const spawn = cities[0].spawn;
   const first = move(spawn).residents[0];
-  const shadows = scene.children[0].getObjectByName('Foot shadows');
-  const initial = shadows.count;
+  const seen = () => townsfolk.log.shown.filter(p=>!p.hidden).length;
+  const initial = seen();
   camera.position.set(2*first.x-spawn.x,first.y+1,2*first.z-spawn.z);
   move(spawn);
-  assert.ok(shadows.count<initial);
+  assert.ok(seen()<initial);
   camera.position.set(spawn.x,spawn.y+8,spawn.z);
   move(spawn);
-  assert.equal(shadows.count,initial);
+  assert.equal(seen(),initial);
   system.dispose();
 });
