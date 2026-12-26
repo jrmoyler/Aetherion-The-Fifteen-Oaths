@@ -457,15 +457,15 @@ export default {
     dress: { rim: { items: ['crates', 'bench', 'planter'], step: 9, r: 47, skip: (a) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 66 * Math.PI / 180 } },
     banner: { color: '#c0402a', trim: '#efe6d6', emblem: '#f6f0e4' },
     mats: {
-      pave: ['paving.slab', { tint: '#ddd3c0' }], border: ['stone.limestone', { tint: '#cfc3aa' }], ground: ['paving.flagstone', { tint: '#cfc4ae' }],
-      wall: ['stone.limestone', { tint: '#d8ccb4' }], trim: ['wood.weathered', { tint: '#8a6a4a' }], metal: ['wood.weathered', { tint: '#5a4632' }],
-      inlay: ['wood.lacquer', { tint: '#b8402a' }], roof: ['tile.roof', { tint: '#7a6048' }], wood: ['wood.weathered', { tint: '#9a7a52' }],
-      linen: ['cloth.banner', { tint: '#ece2cc' }], house: ['plaster.lime', { tint: '#e6dccb' }], found: ['stone.limestone', { tint: '#bfb29a' }],
+      pave: ['paving.slab', { tint: '#d6c8b0', roughness: 0.52 }], border: ['stone.limestone', { tint: '#c4b49a' }], ground: ['paving.flagstone', { tint: '#c8ba9f' }],
+      wall: ['stone.limestone', { tint: '#d4c6ac' }], trim: ['wood.weathered', { tint: '#7e5d3e' }], metal: ['wood.weathered', { tint: '#543f2c' }],
+      inlay: ['wood.lacquer', { tint: '#b83c26' }], roof: ['tile.roof', { tint: '#7a5c42' }], wood: ['wood.weathered', { tint: '#96724c' }],
+      linen: ['cloth.banner', { tint: '#f0e2c6' }], house: ['plaster.lime', { tint: '#e4d8c4' }], found: ['stone.limestone', { tint: '#b8a88e' }],
     },
-    // wind-swept rule lines: broken concentric arcs in lacquer red and weathered timber
+    // wind-swept rule lines: bold concentric arcs in lacquer red and weathered timber (wide enough to avoid distance aliasing)
     inlayExtra(S, mat, y) {
-      for (const [r, a0, arc, w] of [[9, 0.3, 5.0, 0.12], [13.6, 2.2, 3.6, 0.1], [20, 3.6, 3.0, 0.1], [24.8, 0.4, 4.4, 0.12], [31.2, 2.4, 3.4, 0.1], [35.5, 4.6, 2.6, 0.08]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.025, 72, { a0, arc });
-      for (const [r, a0, arc] of [[11, 3.4, 2.2], [27.5, 5.2, 2.0], [17, 0.9, 1.6]]) S.d.ring(S.M.trim, 0, y, 0, r, r + 0.35, 0.025, 48, { a0, arc });
+      for (const [r, a0, arc, w] of [[9, 0.3, 5.0, 0.26], [13.6, 2.2, 3.6, 0.24], [20, 3.6, 3.0, 0.24], [24.8, 0.4, 4.4, 0.28], [31.2, 2.4, 3.4, 0.24], [35.5, 4.6, 2.6, 0.24]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.035, 96, { a0, arc });
+      for (const [r, a0, arc] of [[11, 3.4, 2.2], [27.5, 5.2, 2.0], [17, 0.9, 1.6]]) S.d.ring(S.M.trim, 0, y, 0, r, r + 0.42, 0.035, 64, { a0, arc });
     },
     rim: (S) => ({ type: 'wood', rail: S.M.wood, post: S.M.trim, cap: (x, y, z) => S.d.sphere(S.M.trim, x, y + 0.05, z, 0.17, 8) }),
     hall(S) {
@@ -525,12 +525,12 @@ export default {
   'oath-07': {
     glow: '#ffc04a', flame: '#ffb040', lamp: 'lantern', emblemScale: 0, centerRings: false,
     dress: { rim: { items: ['planter', 'crates', 'planter'], step: 9, r: 46.5 }, tiers: { items: ['planter', 'lantern'], step: 6, vines: true } },
-    inlayExtra(S, mat, y) { for (const [r, w] of [[9.5, 0.14], [21, 0.14], [33, 0.12]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.02, 96); },
+    inlayExtra(S, mat, y) { for (const [r, w] of [[9.5, 0.28], [21, 0.28], [33, 0.26]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.035, 96); },
     banner: { color: '#3a4a2a', trim: '#c89a40', emblem: '#ffc04a' },
     mats: {
-      pave: ['paving.earth', { tint: '#b48c5e' }], border: ['paving.earth', { tint: '#94724c' }], ground: ['paving.earth', { tint: '#9a7a52' }],
+      pave: ['paving.flagstone', { tint: '#a88c62', roughness: 0.62 }], border: ['stone.sandstone', { tint: '#8a6f4c' }], ground: ['paving.earth', { tint: '#9a7a52' }],
       wall: ['stone.sandstone', { tint: '#7a6a50' }], trim: ['wood.weathered', { tint: '#6a5038' }], metal: ['wood.weathered', { tint: '#4a3a28' }],
-      inlay: ['paving.earth', { tint: '#7a5a3a' }], roof: ['tile.roof', { tint: '#9a8452' }], bark: ['bark.living', { tint: '#6a5236' }], leaves: ['foliage.leaves', { tint: '#7a9a42' }],
+      inlay: ['stone.sandstone', { tint: '#6e5234' }], roof: ['tile.roof', { tint: '#9a8452' }], bark: ['bark.living', { tint: '#6a5236' }], leaves: ['foliage.leaves', { tint: '#7a9a42' }],
       wood: ['wood.weathered', { tint: '#7a5a3a' }], house: ['wood.weathered', { tint: '#7a5e40' }], found: ['stone.sandstone', { tint: '#6a5a44' }],
     },
     rim: (S) => ({ type: 'wood', rail: S.M.trim, post: S.M.bark, h: 1.0 }),

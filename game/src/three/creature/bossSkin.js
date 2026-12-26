@@ -38,59 +38,59 @@ const SKINS = {
   'hollow-chorus': `
     float a = atan(p.x, p.z + .05), y = p.y * 5. + a * .55, sys = fract(y), stave = kLine(abs(fract(sys * 8.) - .5), .05) * step(sys, .62); vec2 q = vec2(a * 7., floor(sys * 16.));
     float note = smoothstep(.34, .22, length(vec2(fract(q.x) - .5, (fract(sys * 16.) - .5) * .5))) * step(.86, kHash(vec3(floor(q.x), q.y, floor(y)))) * step(sys, .6), fold = kNoise(vec3(a * 5., p.y * .7, 1.));
-    c = vec3(.022, .017, .02) + .05 * fold; if (slot == 1) c = mix(vec3(.24, .02, .015), vec3(.5, .05, .03), fold); if (slot == 2) c = vec3(.72, .55, .32); float gild = max(stave * .6, note) * (slot == 2 ? 0. : 1.);
-    c = mix(c, vec3(.75, .56, .28), gild); rough = mix(.34 + .3 * fold, .3, gild); metal = slot == 2 ? .9 : gild * .9; sRim = .15; sLit = gild * (.12 + .45 * uHeat + .4 * sin(y * 3. - uClock * 3.) * uHeat); sH = gild * .2 + fold * .5;`,
+    c = vec3(.036, .026, .034) + .065 * fold; if (slot == 1) c = mix(vec3(.30, .028, .022), vec3(.58, .07, .04), fold); if (slot == 2) c = vec3(.82, .64, .38); float gild = max(stave * .65, note) * (slot == 2 ? 0. : 1.);
+    c = mix(c, vec3(.85, .66, .34), gild); rough = mix(.26 + .28 * fold, .22, gild); metal = slot == 2 ? .94 : gild * .92; sRim = .38; sLit = gild * (.22 + .55 * uHeat + .45 * sin(y * 3. - uClock * 3.) * uHeat); sH = gild * .35 + fold * .65;`,
   // Bark of a dozen trees: graft scars bound round every limb, sap running gold in the furrows.
   'elder-graft-behemoth': `
     float kind_ = floor(p.y * 2.3 + kNoise(p * 1.4) * 1.3), who = kHash(vec3(kind_, 3., 8.)), scar = 1. - smoothstep(.0, .09, abs(fract(p.y * 2.3 + kNoise(p * 1.4) * 1.3) - .5) - .42);
     float fur = kRidge(vec3(p.x * 7., p.y * (1.2 + 2. * who), p.z * 7.) + who * 9., 4.), cork = kNoise(p * vec3(26., 7., 26.)), moss = smoothstep(.35, .8, n.y + .4 * kNoise(p * 6.) - .1);
-    vec3 pale = mix(vec3(.2, .13, .08), vec3(.42, .37, .3), who); c = mix(pale * (.5 + .7 * cork), vec3(.035, .024, .016), fur); float seam = smoothstep(.93, 1., scar) ; c = mix(c, vec3(.3, .22, .12), seam * .5);
-    c = mix(c, vec3(.1, .17, .035) * (.6 + kNoise(p * 40.)), moss * .85); if (slot == 1) c = mix(c, vec3(.12, .2, .05), .5); rough = .9; metal = 0.; sH = cork * .4 - fur + moss * .5; sLit = fur * smoothstep(.45, .8, kNoise(vec3(p.x * 2., p.y * 2. - uClock * .2, p.z * 2.))) * (.18 + .8 * uHeat) * (1. - moss);`,
+    vec3 pale = mix(vec3(.24, .16, .10), vec3(.46, .40, .32), who); c = mix(pale * (.52 + .72 * cork), vec3(.042, .028, .018), fur); float seam = smoothstep(.93, 1., scar); c = mix(c, vec3(.36, .26, .14), seam * .58);
+    c = mix(c, vec3(.12, .22, .045) * (.62 + kNoise(p * 40.)), moss * .85); if (slot == 1) c = mix(c, vec3(.14, .25, .06), .52); rough = .88; metal = 0.; sRim = .24; sH = cork * .55 - fur * 1.25 + moss * .65; sLit = fur * smoothstep(.42, .78, kNoise(vec3(p.x * 2., p.y * 2. - uClock * .2, p.z * 2.))) * (.28 + .9 * uHeat) * (1. - moss);`,
   // Smoked glass over liquor: it swirls inside the shell, amber at the bottom, green at the top.
   'mother-of-vials': `
     vec3 q = p + V * .22; float sw = kNoise(vec3(q.x * 3., q.y * 3. - uClock * .25, q.z * 3.) + kNoise(q * 2.)), bub = smoothstep(.8, .88, kNoise(vec3(q.x * 13., q.y * 13. - uClock * 1.1, q.z * 13.))), plate_ = kRidge(p * 3.2, 14.);
-    vec3 liq = mix(vec3(.5, .2, .02), vec3(.22, .42, .02), smoothstep(.15, .6, h) * .6 + sw * .5); c = mix(vec3(.018, .02, .014), liq * .5, smoothstep(.35, .75, sw) * nv); if (slot == 2) c = vec3(.5, .34, .14) * (.7 + .5 * kNoise(p * 20.));
-    rough = slot == 2 ? .3 : .08; metal = slot == 2 ? .9 : 0.; sRim = slot == 2 ? 0. : .5; sLit = slot == 2 ? 0. : nv * (smoothstep(.5, .8, sw) * .22 + bub * .5) + plate_ * .1 + uHeat * sw * nv * .4; sH = plate_ * -.4;`,
+    vec3 liq = mix(vec3(.58, .25, .02), vec3(.28, .54, .04), smoothstep(.15, .6, h) * .6 + sw * .5); c = mix(vec3(.02, .026, .018), liq * .58, smoothstep(.32, .72, sw) * nv); if (slot == 2) c = vec3(.62, .42, .18) * (.72 + .5 * kNoise(p * 20.));
+    rough = slot == 2 ? .24 : .04; metal = slot == 2 ? .94 : 0.; sRim = slot == 2 ? .25 : .85; sLit = slot == 2 ? 0. : nv * (smoothstep(.46, .78, sw) * .34 + bub * .72) + plate_ * .16 + uHeat * sw * nv * .48; sH = plate_ * -.55;`,
   // Porcelain broken and mended with gold, lit from inside.
   'seraph-last-light': `
     float cr = max(kRidge(p * 2.2 + 5., 26.), kRidge(p * 5. + 1., 34.) * .7), glaze = kNoise(p * 3.), fold = kNoise(vec3(atan(p.x, p.z) * 5., p.y * .8, 2.)), hem = kLine(abs(fract(p.y * 3.) - .5), .03);
-    c = mix(vec3(.72, .66, .56), vec3(.93, .9, .84), glaze) * (.8 + .25 * fold); if (slot == 1) c *= vec3(.86, .8, .7); if (slot == 2) c = vec3(.8, .58, .22); float au = clamp(cr + hem * .5, 0., 1.); c = mix(c, vec3(.75, .5, .16), au);
-    metal = slot == 2 ? .95 : au * .95; rough = mix(.2, .28, au); sRim = .3; sLit = cr * (.35 + .8 * uHeat) + (1. - nv) * .08; sH = -cr * .5 + fold * .3;`,
+    c = mix(vec3(.74, .68, .58), vec3(.95, .92, .86), glaze) * (.82 + .24 * fold); if (slot == 1) c *= vec3(.88, .82, .72); if (slot == 2) c = vec3(.88, .66, .26); float au = clamp(cr + hem * .55, 0., 1.); c = mix(c, vec3(.84, .58, .20), au);
+    metal = slot == 2 ? .96 : au * .96; rough = mix(.12, .22, au); sRim = .58; sLit = cr * (.52 + .95 * uHeat) + (1. - nv) * .14; sH = -cr * .7 + fold * .38;`,
   // A hole in the scene with stars in it, and tomb-rock where the hole has not reached.
   'gravemass': `
     float rock = smoothstep(.42, .56, kNoise(p * 1.9 + 4.) + .16 * kNoise(p * 9.)), grit = kNoise(p * 30.), edge = smoothstep(.0, .5, rock) * (1. - smoothstep(.5, 1., rock));
-    vec3 q = p * 3. + V * 1.4; float st = pow(kHash(floor(q * 11.)), 60.) * smoothstep(.5, .1, length(fract(q * 11.) - .5)), neb = kNoise(q * .9 + uClock * .03) * kNoise(q * 2.1);
-    c = mix(vec3(.002, .001, .005), vec3(.13, .12, .15) * (.5 + .8 * grit), rock); if (slot == 2) c = mix(c, vec3(.2, .13, .4), .6); rough = mix(.5, .95, rock); metal = 0.; sRim = .7 * (1. - rock);
-    sLit = (1. - rock) * (st * 2.4 + neb * (.18 + .3 * uHeat)) + edge * (.35 + .5 * uHeat); sH = rock * 1.2 + grit * .3 * rock;`,
+    vec3 q = p * 3. + V * 1.4; float st = pow(kHash(floor(q * 11.)), 52.) * smoothstep(.5, .1, length(fract(q * 11.) - .5)), neb = kNoise(q * .9 + uClock * .03) * kNoise(q * 2.1);
+    c = mix(vec3(.004, .002, .012), vec3(.18, .17, .22) * (.52 + .82 * grit), rock); if (slot == 2) c = mix(c, vec3(.28, .18, .52), .65); rough = mix(.38, .92, rock); metal = 0.; sRim = .95 * (1. - rock) + .16 * rock;
+    sLit = (1. - rock) * (st * 3.0 + neb * (.30 + .42 * uHeat)) + edge * (.55 + .65 * uHeat); sH = rock * 1.45 + grit * .42 * rock;`,
   // Court black: velvet that swallows light, and the statute running down it in columns too small to read.
   'absent-magistrate': `
     float a = atan(p.x, p.z + .05), fold = kNoise(vec3(a * 5.5, p.y * .6, 3.)); vec2 q = vec2(a * 5. + 40., -p.y * 11. - uClock * .06); float col = step(.42, kHash(vec3(floor(q.x * .5), 1., 7.))), word = kGlyph(q, 2.) * col;
-    c = vec3(.014, .01, .018) + vec3(.035, .024, .045) * pow(1. - nv, 1.2) + fold * .012; if (slot == 1) c = mix(vec3(.1, .008, .02), vec3(.2, .02, .04), fold); if (slot == 2) c = vec3(.58, .42, .18);
-    rough = slot == 2 ? .3 : .95; metal = slot == 2 ? .95 : 0.; sRim = .22; sLit = slot == 2 ? 0. : word * (.1 + .55 * uHeat) * smoothstep(1., .5, h); sH = fold * .7;`,
+    c = vec3(.024, .018, .034) + vec3(.065, .048, .092) * pow(1. - nv, 1.35) + fold * .02; if (slot == 1) c = mix(vec3(.15, .014, .03), vec3(.28, .03, .06), fold); if (slot == 2) c = vec3(.68, .50, .22);
+    rough = slot == 2 ? .24 : .92; metal = slot == 2 ? .96 : 0.; sRim = .48; sLit = slot == 2 ? 0. : word * (.22 + .65 * uHeat) * smoothstep(1., .45, h); sH = fold * .85;`,
   // Flayed for the vow: fibre laid along the limb, the old hide in rags, words cut into both.
   'crimson-rite': `
     p *= 1.6; float fib = kNoise(vec3(p.x * 34., p.y * 5., p.z * 8.)), strand = kRidge(vec3(p.x * 13., p.y * 2.5, p.z * 4.), 3.), hide = smoothstep(.5, .58, kNoise(p * 2.7 + 2.) + .1 * fib), rag = smoothstep(.44, .5, kNoise(p * 2.7 + 2.) + .1 * fib) * (1. - hide);
     vec2 q = vec2(p.z * 6. + p.x * 2.5 + 40., p.y * 3.4), f = fract(q) - .5; float tally = kHash(vec3(floor(q), 5.)), n3 = f.x * 5. + f.y * (tally > .75 ? 1.6 : -1.2), px = fwidth(n3) * .5; float cutt = smoothstep(.13 + px, .13 - px, abs(fract(n3) - .5) + .1 * smoothstep(.1, .4, abs(f.y))) * smoothstep(.4, .28, abs(f.y)) * step(abs(f.x), .4) * step(.5, tally) * (1. - .7 * smoothstep(.25, .6, px));
-    if (slot == 1) { c = mix(vec3(.17, .012, .016), vec3(.42, .05, .05), kNoise(p * 4.)); sLit = kRidge(p * 4., 16.) * (.16 + .5 * uHeat); rough = .5; }
-    else { c = mix(mix(vec3(.13, .008, .01), vec3(.42, .05, .04), strand * .7 + fib * .3), vec3(.05, .032, .036) * (.6 + .8 * fib), hide); c = mix(c, vec3(.55, .36, .28), rag * .6); rough = mix(.24 + .2 * fib, .7, hide); sLit = cutt * (.3 + .8 * uHeat) + strand * (1. - hide) * .05; sH = strand * .7 * (1. - hide) + hide * .8 - cutt * .5; }
-    metal = 0.;`,
+    if (slot == 1) { c = mix(vec3(.22, .016, .02), vec3(.52, .065, .06), kNoise(p * 4.)); sLit = kRidge(p * 4., 16.) * (.26 + .6 * uHeat); rough = .42; }
+    else { c = mix(mix(vec3(.16, .01, .014), vec3(.50, .06, .05), strand * .7 + fib * .3), vec3(.065, .042, .048) * (.65 + .8 * fib), hide); c = mix(c, vec3(.60, .40, .32), rag * .65); rough = mix(.16 + .18 * fib, .68, hide); sLit = cutt * (.48 + .9 * uHeat) + strand * (1. - hide) * .08; sH = strand * .9 * (1. - hide) + hide * .95 - cutt * .7; }
+    metal = 0.; sRim = .42;`,
   // One sheet of paper: creases where it was folded, printing that no longer lines up, ink soaking up from the hands and feet.
   'the-unfolded': `
     vec3 w = p * 3.1; float c1 = abs(fract(w.x + w.y * .58) - .5), c2 = abs(fract(w.x - w.y * .58 + w.z * .4) - .5), c3 = abs(fract(w.y * 1.16 + w.z * .3) - .5), cr = max(max(kLine(c1, .012), kLine(c2, .012)), kLine(c3, .012));
     float tone = kHash(vec3(floor(w.x + w.y * .58), floor(w.x - w.y * .58 + w.z * .4), floor(w.y * 1.16 + w.z * .3))), fibre = kNoise(p * vec3(50., 16., 50.)); vec2 q = vec2((p.x + p.z) * 9. + 40., p.y * 17.); float word = kGlyph(q, floor(tone * 5.)) * step(.45, tone);
-    float soak = smoothstep(.34, .0, h + .16 * kNoise(p * 5.)); c = mix(vec3(.62, .56, .52), vec3(.9, .86, .78), tone) * (.88 + .16 * fibre); c = mix(c, vec3(.12, .05, .13), word * .7); c = mix(c, vec3(.06, .015, .08), soak); c = mix(c, vec3(1.), cr * .5 * (1. - soak));
-    if (slot == 2) c = mix(c, uVein * .5, .5); rough = .82; metal = 0.; sH = tone * .8 - cr * .3; sLit = cr * (.12 + .7 * uHeat) + soak * kRidge(p * 6., 12.) * .3;`,
+    float soak = smoothstep(.34, .0, h + .16 * kNoise(p * 5.)); c = mix(vec3(.64, .58, .54), vec3(.92, .88, .80), tone) * (.88 + .16 * fibre); c = mix(c, vec3(.14, .05, .18), word * .75); c = mix(c, vec3(.08, .02, .12), soak); c = mix(c, vec3(1.), cr * .62 * (1. - soak));
+    if (slot == 2) c = mix(c, uVein * .58, .55); rough = .78; metal = 0.; sRim = .32; sH = tone * .95 - cr * .45; sLit = cr * (.22 + .8 * uHeat) + soak * kRidge(p * 6., 12.) * .42;`,
   // Cloisonné: teal enamel cells in brass wire, minute marks, wear to the metal at the corners.
   'escapement-engine': `
     vec2 q = vec2(atan(p.x, p.z) * 3.2, p.y * 4.6), id = floor(q), f = fract(q) - .5; float pet = abs(length(f) - .3 - .06 * cos(atan(f.y, f.x) * 6.)), wire = max(kLine(pet, .016), kLine(.5 - max(abs(f.x), abs(f.y)), .022)), tick = kLine(abs(fract(q.y * 6.) - .5), .08) * step(.4, abs(f.x));
-    float cel = kHash(vec3(id, 4.)), en = kNoise(p * 9.); c = mix(vec3(.012, .11, .13), vec3(.03, .26, .26), cel * .6 + en * .4); c = mix(c, vec3(.55, .05, .05), step(length(f), .2) * step(.6, cel)); wire = max(wire, tick);
-    if (slot != 0) { c = vec3(.62, .42, .17) * (.65 + .5 * en); wire = 1.; } c = mix(c, slot == 0 ? vec3(.75, .52, .22) : c, wire); rough = mix(.14, .3, wire); metal = wire * .95; sH = wire * .5; sRim = .15; sLit = slot == 0 ? wire * (.05 + .45 * uHeat) : 0.;`,
+    float cel = kHash(vec3(id, 4.)), en = kNoise(p * 9.); c = mix(vec3(.014, .14, .17), vec3(.04, .34, .34), cel * .6 + en * .4); c = mix(c, vec3(.65, .07, .06), step(length(f), .2) * step(.6, cel)); wire = max(wire, tick);
+    if (slot != 0) { c = vec3(.72, .50, .20) * (.68 + .5 * en); wire = 1.; } c = mix(c, slot == 0 ? vec3(.86, .62, .26) : c, wire); rough = mix(.08, .24, wire); metal = wire * .96; sH = wire * .75; sRim = .42; sLit = slot == 0 ? wire * (.12 + .55 * uHeat) : 0.;`,
   // Rolled plate: panel lines, bolts, hazard chevrons half worn away, and heat in the joints.
   'bulwark-prime': `
     vec3 g = abs(fract(p * vec3(1.9, 1.7, 1.9) + .13) - .5); float seam = 1. - smoothstep(.012, .03, min(g.x, min(g.y, g.z))), bolt_ = smoothstep(.09, .06, length(abs(g.xy) - vec2(.4))) + smoothstep(.09, .06, length(abs(g.zy) - vec2(.4)));
     float brush = kNoise(p * vec3(8., 60., 8.)), wear = smoothstep(.45, .7, kNoise(p * 5.) * .6 + kNoise(p * 19.) * .4), zone = step(.62, kHash(floor(p * vec3(1.9, 1.7, 1.9) + .13) + 4.)), chev = step(.5, fract((p.x + p.z) * 4.5 + abs(fract(p.y * 1.7) - .5) * 5.));
-    vec3 steel = vec3(.17, .19, .21) * (.7 + .5 * brush), paint = mix(vec3(.05, .05, .055), vec3(.75, .32, .05), chev); c = mix(steel, paint, zone * (1. - wear)); if (slot == 2) c = mix(vec3(.5, .2, .04), steel, wear); c *= 1. - .7 * seam; c += clamp(bolt_, 0., 1.) * .07;
-    rough = mix(.34 + .25 * brush, .62, zone * (1. - wear)); metal = mix(.9, .1, zone * (1. - wear)); sH = -seam * 1.2 + clamp(bolt_, 0., 1.) * .9; sLit = seam * (.1 + .7 * uHeat);`,
+    vec3 steel = vec3(.22, .25, .28) * (.72 + .5 * brush), paint = mix(vec3(.06, .06, .07), vec3(.84, .38, .06), chev); c = mix(steel, paint, zone * (1. - wear)); if (slot == 2) c = mix(vec3(.60, .26, .05), steel, wear); c *= 1. - .72 * seam; c += clamp(bolt_, 0., 1.) * .10;
+    rough = mix(.24 + .22 * brush, .58, zone * (1. - wear)); metal = mix(.94, .12, zone * (1. - wear)); sRim = .34; sH = -seam * 1.4 + clamp(bolt_, 0., 1.) * 1.1; sLit = seam * (.22 + .8 * uHeat);`,
 };
 export const SKINNED = Object.freeze(Object.keys(SKINS));
 const SLOT = { body: 0, secondary: 1, accent: 2, glow: 3 };
