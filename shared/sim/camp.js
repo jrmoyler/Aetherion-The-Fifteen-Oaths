@@ -1,3 +1,4 @@
+import { inWard } from '../ward-plan.js';
 // Camps: a patch of ground a traveller may call theirs. Placing and raising them, the stations they offer, the owner's
 // store, and rest. Contract: docs/upgrades/OPEN_WORLD.md. Costs and names: STRUCTURES in shared/crafting.js.
 //
@@ -87,7 +88,7 @@ export function groundRefusal(S, x, z) {
   if (S.sanctuaries.some((s) => Math.hypot(s.center[0] - x, s.center[1] - z) < SAFE_RADIUS + 5)) return 'The sanctuary keeps its own beds. Pitch your camp beyond the ward.';
   if (openGround(x, z, 1.7) == null) return 'The ground here is too steep or too wet to sleep on.';
   // Only new placements are checked. Previously saved camps and their contents still load.
-  if (onApproach(x, z)) return 'Leave the district entrance clear for travellers.';
+  if (onApproach(x, z) || inWard(x,z)) return 'Leave the district entrance clear for travellers.';
   if (roadInfo(x, z).d < 8) return 'Leave the road clear for those still walking it.';
   if (S.camps.some((c) => Math.hypot(c.x - x, c.z - z) < 34) || S.lairs.some((c) => Math.hypot(c.x - x, c.z - z) < 65) || S.storyEncounters.some((c) => Math.hypot(c.x - x, c.z - z) < 40)) return 'Something else sleeps here. Find quieter ground.';
   for (const camps of S.campsites.values()) if (camps.some((c) => Math.hypot(c.rec.x - x, c.rec.z - z) < 22)) return 'There is a camp here already.';

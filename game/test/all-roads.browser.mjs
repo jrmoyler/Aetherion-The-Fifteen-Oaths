@@ -4,6 +4,7 @@ import { preview } from 'vite';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { DISTRICTS } from '../../shared/districts.js';
+import { wards } from '../../shared/ward-plan.js';
 import { roadYaw } from '../../shared/road-approaches.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -56,6 +57,23 @@ try {
     JSON.parse(localStorage.getItem(k)).districts?.visits?.[9]?.choice==='keep'));
   await page.reload();
   await page.waitForFunction(()=>window.__aetherion?.dispose && window.__aetherion.net.you?.districts?.visits?.[9]?.choice==='keep');
+  // Reuse the same hero, entering a real furnished room via offline test spawn.
+  const q=wards[8].rooms[0];
+  await page.setViewportSize({width:1000,height:700});
+  await page.goto(url.split('&spawn=')[0]+'&spawn='+[q.x,q.z]);
+  await page.waitForFunction(()=>window.__aetherion?.dispose && window.__aetherion.scene.getObjectByName('Ward 09 · Axis Deep')!==undefined);
+  console.log('Workshop loaded');
+  await capture('workshop');
+  await page.keyboard.press('KeyJ');
+  await page.locator('[data-road="roads"]').click();
+  await page.locator('[data-road="site-9"]').click();
+  await page.locator('[data-road="work"]').click();
+  await page.waitForFunction(()=>window.__aetherion.net.you.districts.visits[9].work===1);
+  await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('aeth.save.') &&
+    JSON.parse(localStorage.getItem(k)).districts?.visits?.[9]?.work===1));
+  await page.reload();
+  await page.waitForFunction(()=>window.__aetherion?.dispose && window.__aetherion.net.you?.districts?.visits?.[9]?.work===1);
+  console.log('Workshop shift restored');
   assert.deepEqual(errors,[]);
   console.log('Save restored on reload, no page errors');
 } finally {

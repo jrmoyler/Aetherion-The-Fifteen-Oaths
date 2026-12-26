@@ -32,6 +32,13 @@ for (const prefix of ['ability-data-', 'district-gates-', 'district-text-']) {
   const worker = modules.find(name => name.startsWith('simWorker-'));
   assert.ok(read('assets/' + worker).includes(file), 'simulation must share ' + file);
 }
+assert.ok(serviceWorker.includes('districts/Craft.glb'), 'missing workshop library');
+for(const name of ['castle_brick_01','grey_roof_tiles','medieval_wood','metal_plate','monastery_stone_floor','quatrefoil_jacquard_fabric']) {
+  for(const channel of ['diff','arm','nor_gl']) {
+    const path='districts/surfaces/'+name+'_'+channel+'.webp';
+    assert.ok(serviceWorker.includes(path), 'offline surface missing '+path);
+  }
+}
 const sample = read('assets/' + terrain[0]).subarray(900, 1100);
 let largest = 0, all = 0, title = 0, zipped = 0;
 for (const name of modules) {

@@ -1,0 +1,57 @@
+import { wards } from '../../../shared/ward-plan.js';
+import { loadCraft } from './wardKit.js';
+import { buildWard } from './wardArchitecture.js';
+
+// Keep one shared library while moving between settlements. A late response
+// belongs to the current active set, never to a scene that has been torn down.
+export function streamWards(ctx,load=loadCraft){
+  const active=new Map();
+  const radius=ctx.quality?.name==='low'?124:190;
+  const enabled=load!==loadCraft || typeof document!=='undefined';
+  let kit,pending,disposed=false,elapsed=0,retryAt=0,seconds=0;
+  function enter(ward){
+    if(active.has(ward))return;
+    const work=buildWard(kit,ward,ctx.collision);
+    active.set(ward,work);
+    ctx.scene.add(work.group);
+  }
+  function update(dt,p){
+    if(!enabled||!p||disposed)return;
+    elapsed+=dt;
+    if(!ctx.actors?.orbit?.reducedMotion) seconds+=Math.min(.1,dt);
+    for(const ward of wards){
+      const {site}=ward;
+      const dist=Math.hypot(p.x-site.x,p.z-site.z);
+      if(dist>radius+(active.has(ward)?34:0)){
+        if(active.has(ward)){active.get(ward).dispose();active.delete(ward);}
+        continue;
+      }
+      if(!kit){
+        if(!pending&&elapsed>=retryAt) pending=load().then(bundle=>{
+          if(disposed) bundle.dispose();
+          else kit=bundle;
+        }).catch(err=>{
+          retryAt=elapsed+8;
+          console.warn('[All Roads] workshop assets',err.message);
+        }).finally(()=>{pending=null;});
+        continue;
+      }
+      enter(ward);
+      const state=ctx.net?.you?.districts?.visits?.[site.n];
+      active.get(ward).update(seconds,state?.work??0,dist<84);
+    }
+  }
+  let request=0;
+  return {update,async ready(x,z){
+    const id=++request;
+    update(0,{x,z});
+    if(pending && wards.some(w=>Math.hypot(w.site.x-x,w.site.z-z)<78)){
+      await pending;
+      if(id===request) update(0,{x,z});
+    }
+  },dispose(){
+    disposed=true;
+    for(const work of active.values())work.dispose();
+    active.clear();kit?.dispose();kit=null;
+  }};
+}

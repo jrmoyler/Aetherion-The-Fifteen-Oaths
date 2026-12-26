@@ -1,0 +1,167 @@
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const root=(import.meta.env?.BASE_URL??'./')+'districts/';
+const finishes={
+  stone:'monastery_stone_floor', wall:'castle_brick_01', wood:'medieval_wood',
+  roof:'grey_roof_tiles', metal:'metal_plate', cloth:'quatrefoil_jacquard_fabric'
+};
+const tint=new T.Color();
+const up=new T.Vector3(0,1,0);
+function surface(finish,textures) {
+  const [map,normalMap,arm]=textures;
+  const m=new T.MeshStandardMaterial({map,normalMap,aoMap:arm,roughnessMap:arm,metalnessMap:arm,
+    metalness:finish==='metal'?1:0,roughness:1,normalScale:new T.Vector2(.64,.64),aoMapIntensity:.75});
+  // Each batch contains many sizes. Tile in metres, including cut ends, without
+  // stretching knots or stone courses across entire elevations.
+  m.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+      #include <uv_vertex>
+      vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      vec2 span=abs(normal.y)>.6 ? size.xz : abs(normal.x)>.6 ? size.zy : size.xy;
+      vec2 tile=uv*span/${finish==='cloth'?'1.3':finish==='roof'?'2.8':'3.6'}+fract(instanceMatrix[3].xz*.73);
+      vMapUv=vNormalMapUv=vRoughnessMapUv=vMetalnessMapUv=vAoMapUv=tile;
+    `);
+  };
+  m.customProgramCacheKey=()=>finish;
+  return m;
+}
+
+export function craftKit(model,maps={}) {
+  const geo={block:new T.BoxGeometry(),carved:new RoundedBoxGeometry(1,1,1,1,.055),
+    ring:new T.TorusGeometry(1,.046,7,48),bar:new T.CylinderGeometry(1,1,1,10),
+    taper:new T.CylinderGeometry(.1,1,1,16),globe:new T.SphereGeometry(1,16,10),
+    dome:new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2)};
+  model.traverse(o=>{if(o.isMesh) geo[o.name]=o.geometry;});
+  const mat={
+    vellum:new T.MeshStandardMaterial({roughness:.62,emissive:0x452300,emissiveIntensity:.4}),
+    silk:new T.MeshStandardMaterial({roughness:.65,side:T.DoubleSide,map:maps.cloth?.[0]??null}),
+    brass:new T.MeshStandardMaterial({color:0xdac094,roughness:.44,metalness:.52,side:T.DoubleSide,vertexColors:true,normalMap:maps.metal?.[1]??null,normalScale:new T.Vector2(.18,.18)}),
+    verdure:new T.MeshStandardMaterial({roughness:.81,side:T.DoubleSide,vertexColors:true,normalMap:maps.wood?.[1]??null,normalScale:new T.Vector2(.24,.24)}),
+    enamel:new T.MeshStandardMaterial({roughness:.46,metalness:.24,side:T.DoubleSide,vertexColors:true}),
+    patina:new T.MeshStandardMaterial({roughness:.39,metalness:.38}),
+    pane:new T.MeshStandardMaterial({roughness:.18,transparent:true,depthWrite:false,opacity:.33,side:T.DoubleSide}),
+    water:new T.MeshStandardMaterial({roughness:.19,metalness:.21,normalMap:maps.metal?.[1]??null,normalScale:new T.Vector2(.19,.19)}),
+    lamp:new T.MeshBasicMaterial({toneMapped:false}),
+    shade:new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.46}),
+  };
+  mat.vellum.onBeforeCompile=s=>{
+    s.vertexShader='varying vec2 vStain;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vStain=uv;');
+    s.fragmentShader='varying vec2 vStain;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 cell=fract(vStain*vec2(6.,4.));
+      float rim=pow(abs(cell.x-.5)*2.,9.)+pow(abs(cell.y-.5)*2.,9.);
+      float pattern=abs(sin(18.84956*vStain.x)*sin(12.56637*vStain.y));
+      totalEmissiveRadiance+=diffuseColor.rgb*(.35+pattern*.82+.25*vStain.y);
+      diffuseColor.rgb*=.35;
+      totalEmissiveRadiance*=1.-.29*rim;
+    `);
+  };
+  mat.shade.onBeforeCompile=s=>{
+    s.vertexShader='varying vec2 shadeUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n shadeUV=uv*2.-1.;');
+    s.fragmentShader='varying vec2 shadeUV;\n'+s.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=1.-smoothstep(.06,1.,length(shadeUV));\n#include <opaque_fragment>');
+  };
+  for(const key of Object.keys(finishes)) mat[key]=maps[key]?surface(key,maps[key]):mat.patina;
+  return {mat,geo,dispose(){
+    for(const r of new Set([...Object.values(mat),...Object.values(geo),...Object.values(maps).flat()])) r.dispose();
+  }};
+}
+
+export async function loadCraft(){
+  const loader=new T.TextureLoader();
+  const model=new GLTFLoader().loadAsync(root+'Craft.glb');
+  const maps={};
+  const surfaces=Object.entries(finishes).map(async ([key,name])=>{
+    maps[key]=await Promise.all(['diff','nor_gl','arm'].map(async channel=>{
+      const t=await loader.loadAsync(root+'surfaces/'+name+'_'+channel+'.webp');
+      if(channel==='diff') t.colorSpace=T.SRGBColorSpace;
+      t.wrapS=t.wrapT=T.RepeatWrapping;
+      t.anisotropy=4;
+      return t;
+    }));
+  });
+  const results=await Promise.allSettled([model,...surfaces]);
+  if(results[0].status==='rejected'){
+    Object.values(maps).flat().forEach(t=>t.dispose());
+    throw results[0].reason;
+  }
+  return craftKit(results[0].value.scene,maps);
+}
+
+// Build once per visit. Instance writes are grouped by surface and mesh,
+// including separate near-only batches for cutlery, stacked goods and moulding.
+export function masonry(kit,ward,collision) {
+  const group=new T.Group(), pose=new T.Object3D(), batches=new Map(), solids=[], moving=[], close=[];
+  const {site,yaw}=ward;
+  group.name='Ward '+site.id+' · '+site.name;
+  group.position.set(ward.origin.x,site.y,ward.origin.z);
+  group.rotation.y=yaw;
+  const frame=new T.Matrix4();
+  let angle=0;
+  function bay(x,z,a=0) {frame.makeRotationY(a).setPosition(x,0,z);angle=a;}
+  function part(shape,finish,color,x,y,z,w=1,h=w,d=w,spin=0,tilt=0,roll=0,detail=false){
+    const key=shape+finish+detail;
+    if(!batches.has(key)) batches.set(key,{shape,finish,detail,items:[]});
+    pose.position.set(x,y,z);
+    pose.rotation.set(tilt,spin,roll,'YXZ');
+    pose.scale.set(w,h,d);
+    pose.updateMatrix();
+    const matrix=pose.matrix.clone().premultiply(frame);
+    batches.get(key).items.push({color,matrix});
+    return matrix;
+  }
+  function box(f,c,x,y,z,w,h,d,...rot){return part('block',f,c,x,y,z,w,h,d,...rot);}
+  function craft(name,x,y,z,scale=1,spin=0,c=0xffffff,detail=false){const finish=['Maple','Orchard','Ivy','Wildflowers'].includes(name)?'verdure':
+      ['Filigree','Lattice','Pillar','Voussoirs'].includes(name)?'brass':'enamel';
+    return part(name,finish,c,x,y,z,scale,scale,scale,spin,0,0,detail);}
+  function solid(x,z,w,d,h=4,a=0,floor=false){
+    if(!collision) return;
+    const p=new T.Vector3(x,0,z).applyMatrix4(frame);
+    const q=ward.world(p.x,-p.z);
+    solids.push(collision.addBox(q.x,q.z,w*.5,d*.5,-yaw-angle-a,site.y-1,site.y+h,{walkable:floor,tag:'ward-'+site.id}));
+  }
+  function line(a,b,r,c,f='patina'){
+    const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A);
+    const m=part('bar',f,c,0,0,0);
+    m.compose(A.lerp(B,.5),new T.Quaternion().setFromUnitVectors(up,v.clone().normalize()),new T.Vector3(r,v.length(),r)).premultiply(frame);
+    return m;
+  }
+  function shade(x,z,w,d,y=.127){box('shade',0x170e09,x,y,z,w,.002,d);}
+  function move(m,fn){
+    const initial=m.clone();
+    moving.push((t,progress)=>{m.copy(initial);fn(m,t,progress);});
+  }
+  const anim=new Set();
+  function finish(){
+    for(const {shape,finish,items,detail} of batches.values()){
+      const mesh=new T.InstancedMesh(kit.geo[shape],kit.mat[finish],items.length);
+      mesh.name=shape+' · '+finish;
+      mesh.castShadow=!detail && !['shade','pane','lamp','water'].includes(finish);
+      mesh.receiveShadow=finish!=='shade';
+      items.forEach(({matrix,color},i)=>{
+        mesh.setMatrixAt(i,matrix);
+        mesh.setColorAt(i,tint.set(color));
+        if(dynamic.has(matrix)){
+          anim.add(mesh);
+          moving.push(()=>mesh.setMatrixAt(i,matrix));
+        }
+      });
+      if(anim.has(mesh)){mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);}
+      if(detail) close.push(mesh);
+      group.add(mesh);
+    }
+  }
+  const dynamic=new Set();
+  return {group,bay,box,craft,part,line,solid,shade,finish,move(m,f){dynamic.add(m);move(m,f);},
+    update(t,progress,near){
+      for(const mesh of close) mesh.visible=near;
+      for(const fn of moving) fn(t,progress);
+      for(const mesh of anim) mesh.instanceMatrix.needsUpdate=true;
+    },
+    dispose(){
+      group.removeFromParent();
+      for(const mesh of group.children) mesh.dispose?.();
+      solids.forEach(s=>collision.remove(s));
+    }};
+}

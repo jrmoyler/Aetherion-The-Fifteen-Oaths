@@ -1,3 +1,4 @@
+import { atHall, tradeAt, trades } from '../ward-plan.js';
 import { STORIES } from '../district-stories.js';
 // A private ledger per traveller. Co-op players can explore the same road without inheriting
 // a host's decisions, invites, cargo or rewards. All authoritative mutation lives here.
@@ -17,7 +18,7 @@ export function restore(raw) {
     const choice = ['keep', 'share'].includes(v.choice) ? v.choice : null;
     const returned = !!choice && v.returned === true;
     state.visits[n] = {
-      seen: true, choice, returned, departed: !!choice && !returned && v.departed === true,
+      seen: true, choice, returned, ...(choice && bounded(v.work,15) ? {work:v.work} : {}), departed: !!choice && !returned && v.departed === true,
       deliveries: bounded(v.deliveries, 5), watch: state.watch,
       flow: v.watch === state.watch && Number.isInteger(v.flow) && Math.abs(v.flow) <= 5 ? v.flow : 0,
     };
@@ -106,6 +107,19 @@ function advanceTrail(S, p, n) {
 function district(S, p, { op, n, quote }) {
   if (!p.alive || !validPlate(n)) return;
   const d = DISTRICTS[n - 1];
+  if (op === 'work') {
+    const room = atHall(p,n);
+    const visit = p.districts.visits[n];
+    if (room < 0 || !visit?.choice || p.trade || p.duel || p.combatUntil > S.t) return;
+    const bit = 1 << room;
+    if (visit.work & bit) return;
+    visit.work = (visit.work || 0) | bit;
+    const pay = visit.work === 15 ? 9 : 2;
+    p.gold += pay;
+    touch(p);
+    return S.sysTo(p,d.name+' · '+trades[tradeAt(n,room)]+' · +'+pay+'g'+
+      (visit.work === 15 ? ' · All four guilds have hung your colours.' : ''));
+  }
   if (!within(p, d, DISTRICT_RANGE)) return S.sysTo(p, 'Move closer to ' + d.name + '.');
   // The local menu may pause the simulation just before the next proximity check.
   if (op === 'visit') return approach(S, p);

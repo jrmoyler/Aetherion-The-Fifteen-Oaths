@@ -1,3 +1,4 @@
+import { atHall, positions, tasks, tradeAt, trades, wards } from '@shared/ward-plan.js';
 import { STORIES } from '@shared/district-stories.js';
 // The road book opens from the map, the journal or the normal interaction prompt.
 // District history, prices and available actions always come from the last player snapshot.
@@ -60,6 +61,12 @@ export function createRoads(ui) {
     if (site && local(site) && !status(site.n).seen) act(site, 'visit');
   }
   function action(p) {
+    for(const {site:place,rooms} of wards){
+      if(distance(p,place)>45) continue;
+      const i=atHall(p,place.n);
+      if(i<0) continue;
+      return {label:trades[tradeAt(place.n,i)]+' · '+place.name,d:distance(p,rooms[i]),run:()=>open(place)};
+    }
     const place = DISTRICTS.find(d => distance(p, d) <= DISTRICT_RANGE);
     return place ? { label: 'Explore ' + place.name, d: distance(p, place), run: () => open(place) } : null;
   }
@@ -138,7 +145,25 @@ export function createRoads(ui) {
         trade.scrollIntoView({ block: 'start' });
       }, 'market'));
     }
-    page.append(nav, h('h4', null, place.title));
+    page.append(nav);
+    const room=atHall(gs.pos(),n);
+    const done=gs.you.districts?.visits?.[n]?.work||0;
+    if(room>=0 || s.choice){
+      const count=positions.filter((_,i)=>done & (1<<i)).length;
+      page.append(h('h4',null,'Guild work · '+count+' / 4'));
+      if(room>=0){
+        const job=tradeAt(n,room);
+        if(!s.choice)page.append(note('Meet the keeper at the entrance and choose who to help first.'));
+        else if(done & (1<<room))page.append(note(trades[job]+' · Your shift is complete.'));
+        else if(gs.alive)page.append(button(tasks[job]+' · '+(count===3?9:2)+'g',()=>{
+          ctx.net.send({t:'district',op:'work',n});
+        },'work','ae-btn ae-btn--primary'));
+      }
+      const route=n===23?'Turn left at the gate. ':'Walk through the gate. ';
+      page.append(note(route+'Visit the counters inside the four halls.'));
+      for(let i=0;i<4;i++)page.append(note(positions[i]+' · '+trades[tradeAt(n,i)]+(done & (1<<i)?' · Complete':'')));
+    }
+    page.append(h('h4', null, place.title));
     if (s.seen) {
       page.append(h('p', null, STORIES[n].arrival));
       if (s.choice) page.append(h('h4', null, s.choice === 'keep' ? 'Local choice' : 'Road choice'), note(s.decision), h('p', null, STORIES[n].secret));
@@ -167,7 +192,7 @@ export function createRoads(ui) {
 
   function refresh(force = false) {
     if (win.hidden) return;
-    const key = JSON.stringify([gs.you.districts, gs.you.gold, gs.alive, site && local(site)]);
+    const key = JSON.stringify([gs.you.districts, gs.you.gold, gs.alive, site && local(site),site && atHall(gs.pos(),site.n)]);
     if (!force && signature === key) return;
     signature = key;
     const focus = body.contains(document.activeElement) && document.activeElement.dataset.road;

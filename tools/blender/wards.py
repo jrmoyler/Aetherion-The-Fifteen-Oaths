@@ -174,15 +174,80 @@ def canopy(col):
             t=j*2.4
             x,y,z=q[0]+.76*cos(t),q[1]+.76*sin(t),q[2]+rng.uniform(-.5,.6)
             tube(q,(x,y,z),.05,oak,.017,5)
-            orb(x,y,z+.24,.74,.68,.65,col[j%len(col)],8)
-            for k in range(8):
-                w=t+k*.78
-                p=(x+.69*cos(w),y+.63*sin(w),z+.51)
-                add([p,(p[0]-.28,p[1]+.1,p[2]+.15),(p[0]+.32*cos(w),p[1]+.38*sin(w),p[2]+.4),(p[0]+.21,p[1],p[2]+.1)],[(0,1,2),(0,2,3)],col[k%len(col)])
+            # Broken canopy edge with overlapping, angled leaf sprays.
+            for k in range(48):
+                w=t+k*2.4
+                radius=.13+.67*rng.random()
+                u,v=x+radius*cos(w),y+radius*sin(w)
+                h=z+rng.uniform(-.41,.91)
+                width=rng.uniform(.086,.25)
+                length=rng.uniform(.2,.51)
+                delta=rng.uniform(-.32,.36)
+                add([(u-length*cos(w),v-length*sin(w),h),
+                     (u+width*sin(w),v-width*cos(w),h+.085),
+                     (u+length*cos(w),v+length*sin(w),h+delta),
+                     (u-width*sin(w),v+width*cos(w),h+.08),
+                     (u,v,h+.12)],[(0,1,4),(1,2,4),(2,3,4),(3,0,4)],col[k%len(col)])
 canopy(['345335','537234','899a42','76904c'])
 end('Orchard')
 canopy(['a33734','d65f34','eaba59','bb4732'])
 end('Maple')
+# Varieties share the same root, so the wind and flower passes can instance them.
+for i in range(21):
+    a=i*2.4
+    u,v=cos(a)*.39,sin(a)*.31
+    h=rng.uniform(.25,.68)
+    for k in range(5):
+        t=tau*k/5
+        r=.18
+        add([(u*.33,v*.33,0),(u-r*sin(t),v+r*cos(t),h*.59),
+             (u+.25*cos(t),v+.25*sin(t),h),(u+r*sin(t),v-r*cos(t),h*.41)],
+            [(0,1,2),(2,3,0)],['29552f','417938','779844','557332','718242'][k])
+    for k in range(5):
+        t=tau*k/5
+        add([(u,v,h),(u+.057*cos(t-.71),v+.057*sin(t-.71),h+.088),
+             (u+.128*cos(t),v+.128*sin(t),h+.12),(u+.059*cos(t+.69),v+.059*sin(t+.69),h+.08)],
+            [(0,1,2),(2,3,0)],['ffb03a','c7343b','fcf3ca','ffe284'][i%4])
+end('Wildflowers')
+for j in range(9):
+    x=(j-4)*.22
+    N=rng.randrange(8,26)
+    for i in range(N):
+        a=x+.083*cos(i*1.41+j)
+        z=-i*.09
+        u=(-1)**i*.079
+        add([(a,0,z),(a+u,-.082,z+.02),(a+u*1.76,-.128,z-.156),(a,-.066,z-.134)],
+            [(0,1,2),(2,3,0)],rng.choice(['26371e','36582d','68803a','8c9449']))
+end('Ivy')
+# Brass pendant with a ribbed diffuser and punched collar.
+for j in range(16):
+    a=tau*j/16
+    for k in range(5):
+        def rim(i):
+            r=.27+.12*sin(i*pi/5)
+            return (cos(a)*r,sin(a)*r,.17+.145*i)
+        tube(rim(k),rim(k+1),.013,brass,n=5)
+for z in [.16,.9]:
+    tube((0,0,z-.036),(0,0,z+.036),.28,ink,n=16)
+    tube((0,0,z-.01),(0,0,z+.01),.29,gold,n=16)
+lathe(0,0,0,[(0,.065),(.15,.25)],brass)
+lathe(0,0,.9,[(0,.27),(.14,.08)],brass)
+end('Lattice')
+# Wrought bracket scrolls and pierced sunburst for a guild doorway.
+for s in [-1,1]:
+    pts=[]
+    for i in range(26):
+        t=i*.36
+        r=.36-i*.012
+        pts.append((s*(.56+r*sin(t)),0,.09+r*cos(t)))
+    path(pts,.024,brass)
+    tube((0,0,.02),(.56*s,0,.45),.025,gold)
+    tube((0,0,-.07),(.96*s,0,-.07),.026,gold)
+for i in range(12):
+    t=i*tau/12
+    tube((.13*cos(t),0,.05+.13*sin(t)),(.3*cos(t),0,.05+.3*sin(t)),.034,gold,.004,5)
+circle(0,0,.05,.13,.026,brass,n=12)
+end('Filigree')
 # Slender cable wheel with a pierced core.
 for i in range(16):
     t=i*pi/8

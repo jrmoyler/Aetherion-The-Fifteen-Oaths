@@ -240,3 +240,35 @@ test('new camp construction keeps all 32 gate approaches clear without erasing e
   assert.deepEqual(restored.camps, camp.camps);
   assert.deepEqual(restored.storage, camp.storage);
 });
+
+import { wards } from '../../shared/ward-plan.js';
+test('128 shifts require a local player, survive reconnect and pay once per counter',()=>{
+  const {S,sim,p,visit,act}=world();
+  for(const {site,rooms} of wards){
+    const n=site.n;
+    visit(n);
+    act(n,'keep');
+    const before=p.gold;
+    act(n,'work');
+    assert.equal(p.gold,before);
+    for(const room of rooms){
+      p.x=room.x;p.z=room.z;p.y=S.groundY(p.x,p.z);
+      S.grid.move(p);S.pgrid.move(p);
+      const msg=validate({t:'district',n,op:'work',reward:900,i:999});
+      assert.deepEqual(msg,{t:'district',op:'work',n});
+      sim.handle('a',msg);
+      act(n,'work');
+      assert.equal(p.gold,before+[2,4,6,15][room.i]);
+    }
+    assert.equal(p.districts.visits[n].work,15);
+  }
+  const saved=sim.serialize('a');
+  const next=world(saved);
+  for(const {site,rooms} of wards){
+    next.p.x=rooms[3].x;next.p.z=rooms[3].z;
+    const gold=next.p.gold;
+    next.act(site.n,'work');
+    assert.equal(next.p.gold,gold);
+    assert.equal(next.p.districts.visits[site.n].work,15);
+  }
+});

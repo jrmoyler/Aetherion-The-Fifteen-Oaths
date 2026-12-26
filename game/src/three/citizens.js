@@ -1,3 +1,4 @@
+import { wards } from '../../../shared/ward-plan.js';
 // Local, cosmetic residents. Nothing here enters the network, targeting lists,
 // navmesh or collision registry. Quest actors retain their own roles and prompts.
 import { OATH_BY_ID, ROUTES, SANCTUARY } from '../../../shared/oaths.js';
@@ -133,9 +134,20 @@ export function initCitizens(ctx) {
     // Hosts stay beside the aisle. A decision draws a worker, and on the
     // return visit a travelling company joins the existing crowd budget.
     for (const site of DISTRICTS) {
-      if (distance(player,site) > radius+10) continue;
+      if (distance(player,site) > radius+68) continue;
       const visit = ctx.net?.you?.districts?.visits?.[site.n];
       const yaw = roadYaw(site), c = Math.cos(yaw), s = Math.sin(yaw);
+      const ward=wards[site.n-1];
+      for(const {i} of ward.rooms){
+        const dir=i%2?1:-1;
+        const {x,z}=ward.world(dir*16.54,i<2?18:34);
+        const realm=site.ids[i%site.ids.length];
+        emit(340000+site.n*10+i,'oath-'+String(realm).padStart(2,'0'),
+          ['scribe','porter','baker','pilgrim'][(site.n+i-1)%4],x,z,ward.yaw-dir*Math.PI/2,0,null);
+        const visitor=ward.world(dir*2.33,i<2?18:34);
+        emit(350000+site.n*10+i,'oath-'+String(realm).padStart(2,'0'),
+          trades[(site.n+i)%trades.length],visitor.x,visitor.z,ward.yaw,3.8,null);
+      }
       const roles = [trades[site.n % trades.length]];
       if (visit?.choice) roles.push(visit.choice === 'share' ? 'courier' : 'baker');
       if (visit?.returned) roles.push('minstrel', 'pilgrim');

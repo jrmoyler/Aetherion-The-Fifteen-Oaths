@@ -1,3 +1,4 @@
+import { streamWards } from './wardStream.js';
 import { approachWeight } from '../../../shared/road-approaches.js';
 import { streamRoads } from './roadDistricts.js';
 import { streamEstates } from './estates.js';
@@ -29,6 +30,7 @@ const seed=(x,z)=>{let v=Math.imul(x|0,374761393)^Math.imul(z|0,668265263);v=Mat
 export async function initWorld(ctx){
   const districts=streamEstates(ctx);
   const roads=streamRoads(ctx);
+  const wards=streamWards(ctx);
   const scene=ctx.scene, tier=ctx.quality?.name, low=tier==='low', medium=tier==='medium';
   const chunks=new Map(), jobs=[], trunks=createTrunkGrid();
   let focusX=0, focusZ=0, cell='', disposed=false;
@@ -295,6 +297,7 @@ export async function initWorld(ctx){
     water.update(Math.min(dt,.1),regionAt(focusX,focusZ).biome,target);
     districts.update(dt,target);
     roads.update(dt,target);
+    wards.update(dt,target);
     creatures.update(dt,target);
   }
   async function ready(x=focusX,z=focusZ,{nearOnly=false}={}) {
@@ -302,7 +305,7 @@ export async function initWorld(ctx){
     focus(x,z);
     updateView(focusX,focusZ);
     const requestedCell=cell;
-    const arrival=Promise.all([districts.ready(x,z),roads.ready(x,z)]);
+    const arrival=Promise.all([districts.ready(x,z),roads.ready(x,z),wards.ready(x,z)]);
     for(let n=0;n<9&&jobs.length&&cell===requestedCell&&!disposed;n++){
       if (nearOnly && jobs[0].phase !== 0) break;
       const job = jobs.shift();
@@ -320,6 +323,7 @@ export async function initWorld(ctx){
     stopUpdate?.();stopRestore?.();
     districts.dispose();
     roads.dispose();
+    wards.dispose();
     details.dispose();
     landmarks.dispose();
     for(const tile of chunks.values())unload(tile);
