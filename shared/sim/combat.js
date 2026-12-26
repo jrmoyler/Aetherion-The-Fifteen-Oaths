@@ -3,7 +3,7 @@
 import { ABILITY_BY_ID } from '../abilities.js';
 import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { elementOf } from '../ability-elements.js'; // ultimates
-import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
+import { ELEMENT_STATUS, LIGHT_MANA, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
 import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
@@ -298,7 +298,10 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   S.stats.hits++;
   // lifesteal / radiant healing
   if (src && src.alive && element === 'blood' && !opts.dot) heal(S, src, src, amount * 0.15);
-  if (src && src.alive && element === 'light' && !opts.dot) heal(S, src, src, amount * ELEMENT_STATUS.light[3]);
+  if (src && src.alive && element === 'light' && !opts.dot) {
+    heal(S, src, src, amount * ELEMENT_STATUS.light[3]);
+    if (src.k === 'p' && src.mp < src.mmp && !opts.followup) { src.mp = Math.min(src.mmp, src.mp + src.mmp * LIGHT_MANA); src.youDirty = true; }
+  }
   if (duelWon) { dst.hp = Math.max(1, dst.hp); S.duelDefeat(dst, credit); return amount; }
   if (dst.hp <= 0) { dst.hp = 0; S.kill(dst, src); return amount; }
   if (opts.inflict) applyStatus(S, dst, opts.inflict[0], opts.inflict[1], opts.inflict[2] ?? 1, src); // creature-sim: a move's own status

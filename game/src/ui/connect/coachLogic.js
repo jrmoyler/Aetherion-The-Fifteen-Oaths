@@ -41,7 +41,7 @@ export const LESSONS = [
   { id: 'map', keys: ['map'], when: (s) => !s.inCombat && s.shrines >= 2 && s.goalDistance > 400, done: (s) => s.did.has('map'),
     say: (k) => `${k.map} opens the world map. Choose an attuned shrine there to travel at once.` },
   { id: 'mastery', keys: ['mastery'], when: (s) => !s.inCombat && s.shards >= 3, done: (s) => s.did.has('mastery'),
-    say: (k) => `You hold Weave Shards. ${k.mastery} opens Oath Mastery, where they buy permanent ranks.` },
+    say: (k) => `You hold Weave Shards. ${k.mastery} opens Oath Mastery, where they buy permanent ranks. A sanctuary's artisan can also bind them into your weapon.` },
   { id: 'records', keys: ['records'], when: (s) => !s.inCombat && s.bests > 0, done: (s) => s.did.has('records'),
     say: (k) => `That was timed. ${k.records} opens Records: your best times, streaks and feats.` },
 ];

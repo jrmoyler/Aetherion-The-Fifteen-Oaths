@@ -1,6 +1,6 @@
 // The story's second act shares the eight chain IDs with older saves. Characters from before the
 // campaign keep the plain chain and its group-strength lairs.
-import { OATH_BY_ID } from '../oaths.js';
+import { OATH_BY_ID, MAX_LEVEL } from '../oaths.js';
 import { CREATURES } from '../creatures.js';
 import { ORIGINS } from './origins.js';
 import { OATH_LEADERS, OATH_CIVICS, SEATS } from './data.js';
@@ -79,11 +79,16 @@ export function returnQuest(p, step, prior = null) {
   }
 }
 
-const STRENGTH = { 2: [3, .85], 4: [4, 1], 6: [3, .32], 7: [4, .155] };
+/**
+ * step: [lowest level, levels under the hero, health]. The act is met between level five and ten by one player and at
+ * twenty by another who went exploring first, so its fights stand at the hero's own level: a finale that dies in one
+ * blow is no finale. Health is for one pair of hands (tools/qa/first-hour.mjs, "story fights").
+ */
+export const RETURN_STRENGTH = { 2: [3, 1, 1.2], 4: [4, 0, 1.1], 6: [3, 3, .34], 7: [4, 1, .42] };
 
-/** One defender of a return encounter at `site` ({x, z, direction}). */
-export function returnMob(S, site, q, member, fields) {
-  const [level, hpMul] = STRENGTH[q.step];
+/** One defender of a return encounter at `site` ({x, z, direction}), for a hero of level `lvl`. */
+export function returnMob(S, site, q, member, fields, lvl = 1) {
+  const [floor, under, hpMul] = RETURN_STRENGTH[q.step], level = Math.min(MAX_LEVEL, Math.max(floor, lvl - under));
   const offset = q.goal === 1 ? 0 : member ? 4 : -4;
   return createMob(S, q.target, site.x + site.direction.x * offset, site.z + site.direction.z * offset, level, {
     hpMul, fields: { camp: site, storyMember: member, respawnMs: 24000, echo: q.step === 7, ...fields },
@@ -92,7 +97,7 @@ export function returnMob(S, site, q, member, fields) {
 
 // Reuse the surveyed shoulders of the covenant road. Only the active
 // encounter exists, and a checkpoint never resurrects a credited member.
-export function stageReturn(S, q) {
+export function stageReturn(S, q, lvl) {
   if (!q.site || S.sharedStory) return; // shared worlds stage per company (encounters.js)
   const road = S.storyEncounters.find(s => s.oath === q.oath && s.storyEncounter === q.site);
   const site = {
@@ -102,6 +107,6 @@ export function stageReturn(S, q) {
   S.storyEncounters.push(site);
   for (let member = 0; member < q.goal; member++) {
     if (q.storyMembers?.includes(member)) continue;
-    site.mobs.push(returnMob(S, site, q, member));
+    site.mobs.push(returnMob(S, site, q, member, null, lvl));
   }
 }

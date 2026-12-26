@@ -144,8 +144,18 @@ export function artisanOptions(S, p, n, fresh) {
   const options = [];
   const w = p.equipment.weapon;
   if (w) options.push({ id: 'temper', label: `Temper ${w.name} (${S.price(p, n, S.temperCost(w))}g)` });
+  const up = w && bindOffer(w);
+  if (up) options.push({ id: 'bind', label: `Bind ${w.name}: ${w.rarity} to ${up.rarity} (${up.shards} Weave Shards, you have ${p.mastery?.shards ?? 0})` });
   options.push({ id: 'forge', label: `Forge an arm in ${OATH_BY_ID[n.oath].elementLabel.toLowerCase()}` }, { id: 'salvage', label: 'Trade materials for coin' });
   return options;
+}
+
+/** Weave Shards an artisan binds into the drawn weapon to raise it to this rarity: what shards are for once Mastery is bought. */
+export const BIND_SHARDS = Object.freeze({ uncommon: 6, rare: 16, epic: 40, legendary: 90 });
+/** The next rarity for a weapon: {rarity, shards, by: what its stats are multiplied by}, or null at the top. */
+export function bindOffer(w) {
+  const i = RARITIES.findIndex((r) => r.id === w?.rarity), next = i >= 0 ? RARITIES[i + 1] : null;
+  return next ? { rarity: next.id, shards: BIND_SHARDS[next.id], by: next.mul / RARITIES[i].mul } : null;
 }
 
 const costText = (mats) => Object.entries(mats).map(([m, q]) => `${q} ${MATERIALS[m].name}`).join(', ');
@@ -208,6 +218,17 @@ export function armoryChoose(S, p, n, opt) {
     for (const k in w.stats) if (k !== 'block') w.stats[k] = Math.round(w.stats[k] * 1.08 + 1);
     computeStats(p);
     return `"Done. ${w.name} is stronger now."`;
+  }
+  if (opt === 'bind') {
+    const w = p.equipment.weapon, up = w && bindOffer(w);
+    if (!up) return w ? '"There is nothing finer to make of it."' : '"You carry no weapon."';
+    if ((p.mastery?.shards ?? 0) < up.shards) return `"The weave asks ${up.shards} shards for that. You have ${p.mastery?.shards ?? 0}. Seal rifts, or earn a feat."`;
+    p.mastery.shards -= up.shards;
+    for (const k in w.stats) if (k !== 'block') w.stats[k] = Math.max(w.stats[k] + 1, Math.round(w.stats[k] * up.by));
+    w.rarity = up.rarity; w.value = Math.round((w.value ?? 1) * up.by * up.by);
+    computeStats(p);
+    S.evTo(p, { type: 'loot', id: p.id, gold: 0, items: [{ id: w.id, name: w.name, rarity: w.rarity, qty: 1 }] });
+    return `"Look at it take the light. ${w.name} is ${up.rarity} work now."`;
   }
   if (opt === 'salvage') {
     let total = 0;

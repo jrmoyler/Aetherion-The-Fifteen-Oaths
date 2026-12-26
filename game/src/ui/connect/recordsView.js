@@ -21,13 +21,13 @@ export function pace(elapsedMs, bestMs) {
 }
 
 export const riftRows = (records) => Object.entries(records?.rifts ?? {}).map(([tier, e]) => ({ tier: Number(tier), ms: e.ms, n: e.n, noHit: !!e.noHit })).sort((a, b) => b.tier - a.tier);
-export const bossRows = (records) => Object.entries(records?.bosses ?? {}).map(([key, e]) => ({ key, name: e.name, ms: e.ms, n: e.n, noHit: !!e.noHit, ...(e.rank && { rank: e.rank }), herald: key.startsWith('herald:') })).sort((a, b) => a.ms - b.ms);
+export const bossRows = (records) => Object.entries(records?.bosses ?? {}).map(([key, e]) => ({ key, name: e.name, ms: e.ms, n: e.n, noHit: !!e.noHit, ...(e.rank && { rank: e.rank }), herald: key.startsWith('herald:'), warden: key.startsWith('warden:') })).sort((a, b) => a.ms - b.ms);
 
 /** Every achievement with how far along it is. */
 export function achievementRows(records) {
   const r = records ?? {}, g = r.prog ?? {}, s = r.streaks ?? {};
   const have = {
-    'seal-streak': s.seal?.best, 'five-bosses': Object.keys(r.bosses ?? {}).filter((k) => !k.startsWith('herald:')).length, 'life-25': s.life?.best, dodges: g.dodges,
+    'seal-streak': s.seal?.best, 'five-bosses': Object.keys(r.bosses ?? {}).filter((k) => !/^(herald|warden):/.test(k)).length, 'life-25': s.life?.best, dodges: g.dodges,
     'all-reactions': g.reactions?.length, 'all-classes': g.classes?.length, 'five-shrines': g.shrines, 'all-shrines': g.shrines,
   };
   return ACHIEVEMENTS.map((a) => {
@@ -38,7 +38,7 @@ export function achievementRows(records) {
 
 /** One line a player can paste anywhere. */
 export function shareLine(hero, records, { level, oathName } = {}) {
-  const r = records ?? {}, rifts = riftRows(r), bosses = bossRows(r), done = Object.keys(r.ach ?? {}).length;
+  const r = records ?? {}, rifts = riftRows(r), bosses = bossRows(r).filter((b) => !b.warden), done = Object.keys(r.ach ?? {}).length;
   const parts = [`${hero?.name ?? 'Wayfarer'}${level ? ` (level ${level}${oathName ? `, ${oathName}` : ''})` : ''}`];
   if (rifts.length) parts.push(`tier ${rifts[0].tier} rift in ${fmtTime(rifts[0].ms)}${rifts[0].noHit ? ' untouched' : ''}`);
   if (bosses.length) parts.push(`${bosses.length} boss${bosses.length === 1 ? '' : 'es'} felled, fastest ${bosses[0].name} in ${fmtTime(bosses[0].ms)}${bosses[0].noHit ? ' untouched' : ''}`);

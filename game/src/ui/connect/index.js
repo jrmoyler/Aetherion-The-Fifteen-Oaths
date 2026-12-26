@@ -107,14 +107,14 @@ export function mount(ui) {
     if (e.kind === 'boss') {
       ui.notify?.celebrate({ kind: 'quest', kicker: e.best && e.prev ? 'New best' : e.n > 1 ? 'Boss felled again' : 'Boss felled', title: e.name ?? 'Boss',
         sub: `${fmtTime(e.ms)}${e.best && e.prev ? ` · ${fmtTime(e.prev - e.ms)} faster` : !e.best && e.prev ? ` · best ${fmtTime(e.prev)}` : ''}${e.noHit ? ' · untouched' : ''}${e.rank ? ` · Style ${e.rank}` : ''}`, sound: e.best ? 'levelup' : 'questDone' });
-      ui.log(`${e.name ?? 'Boss'} felled in ${fmtTime(e.ms)}${e.best ? ' — a new best' : ''}${e.rank ? `, style ${e.rank}${e.gold || e.xp ? ` (${[e.gold && `+${e.gold} gold`, e.xp && `+${e.xp} XP`].filter(Boolean).join(', ')})` : ''}` : ''}. ${open}`);
+      ui.log(`${e.name ?? 'Boss'} felled in ${fmtTime(e.ms)}${e.best ? ' — a new best' : ''}${e.rank ? `, style ${e.rank}${e.gold || e.xp || e.shards ? ` (${[e.gold && `+${e.gold} gold`, e.xp && `+${e.xp} XP`, e.shards && `+${e.shards} Weave Shards`].filter(Boolean).join(', ')})` : ''}` : ''}. ${open}`);
     } else if (e.kind === 'rift') {
       ui.log(`Tier ${e.key} rift sealed in ${fmtTime(e.ms)}${e.best && e.prev ? ` — ${fmtTime(e.prev - e.ms)} faster than your best` : e.best ? ' — your first time on record' : ''}. ${open}`);
     } else if (e.kind === 'streak') {
-      ui.toast(`${e.n} foes without falling`, 'good');
+      ui.toast(`${e.n} foes without falling${e.shards ? ` · +${e.shards} Weave Shard${e.shards > 1 ? 's' : ''}` : ''}`, 'good');
     } else if (e.kind === 'achievement') {
       const a = ACHIEVEMENT_BY_ID[e.key];
-      ui.notify?.celebrate({ kind: 'quest', kicker: 'Feat earned', title: e.name ?? a?.name ?? 'Feat', sub: a?.text ?? '', sound: 'questDone' });
+      ui.notify?.celebrate({ kind: 'quest', kicker: 'Feat earned', title: e.name ?? a?.name ?? 'Feat', sub: `${a?.text ?? ''}${e.shards ? ` +${e.shards} Weave Shards` : ''}`, sound: 'questDone' });
       ui.log(`Feat earned: ${e.name ?? a?.name}. ${open}`);
     }
   });

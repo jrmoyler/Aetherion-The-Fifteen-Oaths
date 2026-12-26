@@ -58,7 +58,8 @@ export function gradeBoss(S, p, mob, noHit) {
   o.fights.delete(mob.id);
   const rank = gradeOf(f.at, noHit), r = GRADE_REWARD[rank];
   const paid = mob.lvl >= p.lvl - 7; // a hero far above the lair is not paid for showing off there
-  const gold = paid ? r.gold * mob.lvl : 0;
+  const more = p.records?.diff === 'veteran' ? 1.5 : 1; // DIFFICULTY.veteran.reward (records.js reads this file, so not the reverse)
+  const gold = paid ? Math.round(r.gold * mob.lvl * more) : 0;
   const xp = paid && r.xp ? Math.round((18 + 9 * mob.lvl) * 30 * r.xp * wildXp(p.lvl) * (mob.temp ? 0.5 : 1) / Math.max(1, mob.credit?.size ?? 1)) : 0;
   if (gold) p.gold += gold;
   if (xp) S.giveXp(p, xp);
