@@ -7,21 +7,22 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { damp } from './anim-blend.js';
 
 // Blade direction in the wearer's frame: [outward, up, forward].
-const LOW = [.46, -.8, -.38], HIGH = [.36, .9, -.12], SHOULDER = [.46, .82, -.3], GUARD = [.62, .34, .62], HAFT_GUARD = [.5, .72, .42];
+const LOW = [.46, -.8, -.38], HIGH = [.36, .9, -.12], SHOULDER = [.46, .82, -.3], GUARD = [.84, .42, .36], HAFT_GUARD = [.5, .72, .42];
 const FAMILY = { swords: [LOW, GUARD], short_blades: [LOW, GUARD], manifested: [LOW, GUARD], polearms: [HIGH, HAFT_GUARD], casting_implements: [HIGH, HAFT_GUARD], heavy_impact: [SHOULDER, HAFT_GUARD] };
-/** A knife is drawn a third larger than life: at play distance its true 25 cm is a few pixels. */
-export const SHORT_BLADE_SCALE = 1.35;
+const GREAT = 1.05; // metres of blade past which it rides on the shoulder: too long to hang, too heavy to hold level
 const HOLD = .86, CLEAR = .16; // how much of the wrist's own motion the blade ignores; metres it keeps above the ground
 
 const _m = new Matrix4(), _q = new Quaternion(), _root = new Quaternion(), _turn = new Quaternion(), _goal = new Quaternion(), _axis = new Vector3(), _dir = new Vector3(), _p = new Vector3(), _o = new Vector3();
 
+/** Whether `carryRest` is what points this weapon while its bearer is not striking. */
+export const carriesRest = (entry, plan, mode) => !!FAMILY[entry?.family] && plan.basis === 'edge' && (mode === 'right' || mode === 'dual');
+
 /** `rest(dt, animator)` for a carried weapon, or null for one that is not held like a blade or a haft. */
 export function carryRest(handle, root) {
-  const pose = FAMILY[handle.entry?.family];
-  if (!pose || !handle.held || handle.plan.basis !== 'edge' || (handle.mode !== 'right' && handle.mode !== 'dual')) return null;
+  if (!handle.held || !carriesRest(handle.entry, handle.plan, handle.mode)) return null;
   const parts = handle.holders.map((node) => ({ node, seated: node.quaternion.clone() }));
-  if (handle.entry.family === 'short_blades') for (const { node } of parts) node.scale.multiplyScalar(SHORT_BLADE_SCALE);
-  const length = handle.edge?.tip ? handle.edge.tip.position.length() * (handle.entry.family === 'short_blades' ? SHORT_BLADE_SCALE : 1) : .8;
+  const length = handle.edge?.tip ? handle.edge.tip.position.length() * (parts[0]?.node.getWorldScale(new Vector3()).y || 1) : .8;
+  const pose = handle.entry.family === 'swords' && length > GREAT ? [SHOULDER, GUARD] : FAMILY[handle.entry.family];
   let ease = 1;
   return (dt, animator) => {
     if (handle.stowed) return;

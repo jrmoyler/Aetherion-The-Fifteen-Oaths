@@ -115,7 +115,7 @@ export function buildDress(rig, spec) {
     for (const bone of SHOULDER[family]) {
       const f = flank(rig, bone, upright ? 1.1 : .7); if (!f) continue;
       const w = (upright ? .1 : .09) * u * K;
-      kit.add('plate', bone, f.at, f.dir, [w, w * 1.25, w * .32], { color: mix(A, accent, .45), tip: B, mat: trim });
+      kit.add('pauldron', bone, f.at.clone().add(v(-f.s * w * .3, 0, 0)), f.dir, [w * 1.7, w * .95, w * 1.45], { color: mix(A, accent, .45), tip: B, mat: trim, flip: f.s < 0 });
       kit.add(st.part === 'gear' || st.part === 'plate' || st.part === 'rock' ? 'spike' : st.part, bone, f.at.clone().add(v(f.s * .02 * u, w * .6, 0)), [f.s * .8, 1, -.3], [.045 * u * K, .2 * u * K, .02 * u], { color: A, tip: B, mat: trim });
     }
     // brow horns
@@ -135,8 +135,8 @@ export function buildDress(rig, spec) {
     for (const bone of HAUNCH[family]) {
       const f = flank(rig, bone, .35); if (!f) continue;
       const w = .085 * u * K;
-      kit.add('plate', bone, f.at, f.dir, [w, w * 1.4, w * .28], { color: mix(A, accent, .5), tip: B, mat: 'metal' });
-      kit.add('orb', bone, f.at.clone().add(v(f.s * w * .3, w * .55, 0)), f.dir, [w * .22, w * .44, w * .22], { color: glow, mat: 'glow' });
+      kit.add('pauldron', bone, f.at.clone().add(v(-f.s * w * .3, 0, 0)), f.dir, [w * 1.8, w * .9, w * 1.5], { color: mix(A, accent, .5), tip: B, mat: 'metal', flip: f.s < 0 });
+      kit.add('orb', bone, f.at.clone().addScaledVector(v(...f.dir).normalize(), w * .5), f.dir, [w * .26, w * .4, w * .26], { color: glow, mat: 'glow' });
     }
     for (const bone of TAIL[family] ?? []) {
       const at = rig.at(bone); if (!at) continue;

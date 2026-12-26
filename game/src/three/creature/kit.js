@@ -24,12 +24,21 @@ const facet = (g) => { const f = g.toNonIndexed(); f.computeVertexNormals(); ret
 const lathe = (profile, sides) => new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), sides);
 function bend(g, amount) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) + amount * y * y); } g.computeVertexNormals(); return g; }
 
+/** A shoulder guard: three overlapping lames cupped over the joint, longest along X, crowned along +Y, its rim tucked in. */
+function pauldron() {
+  const pos = [], idx = [], N = 6, rows = [[-1, .1, .62], [-.42, .86, .98], [-.42, .7, .86], [.2, 1, 1], [.2, .8, .86], [.72, .74, .72], [1.12, .3, .16]];
+  for (const [x, top, wide] of rows) for (let i = 0; i <= N; i++) { const s = i / N * 2 - 1, edge = Math.abs(s) === 1; pos.push(x - .12 * s * s, edge ? -.35 : top * (1 - .72 * s * s), s * wide); }
+  for (let r = 0; r + 1 < rows.length; r++) for (let i = 0; i < N; i++) { const a = r * (N + 1) + i, b = a + N + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); return facet(g);
+}
+
 /** Unit pieces: base at the origin, one unit long along +Y, one unit of radius. Scaled when placed. */
 export const PARTS = {
   spike: () => unit('spike', () => new ConeGeometry(1, 1, 5, 1).translate(0, .5, 0)),
   horn: () => unit('horn', () => bend(new ConeGeometry(1, 1, 6, 5).translate(0, .5, 0), 2.6)),
   shard: () => unit('shard', () => facet(lathe([[0, 0], [.78, .16], [1, .34], [.62, .78], [0, 1]], 6))),
   plate: () => unit('plate', () => { const g = new BoxGeometry(2, 1, 2, 1, 2, 1).translate(0, .5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y > .9 ? .55 : y > .4 ? 1 : .8; p.setX(i, p.getX(i) * k); } return facet(g); }),
+  pauldron: () => unit('pauldron', pauldron),
   box: () => unit('box', () => new BoxGeometry(2, 1, 2).translate(0, .5, 0)),
   fin: () => unit('fin', () => facet(lathe([[0, 0], [1, .06], [.72, .5], [.2, .9], [0, 1]], 4)).scale(1, 1, .09)),
   petal: () => unit('petal', () => facet(lathe([[0, 0], [.62, .22], [1, .5], [.5, .86], [0, 1]], 4)).scale(1, 1, .16)),
@@ -102,7 +111,7 @@ export function measureRig(meshes) {
 
 /** The meshes a kit can have. `veil` is light you see through; only bosses use it. */
 export const MATS = Object.freeze(['hide', 'metal', 'glow', 'veil']);
-const PART_KIND = { shard: 'ice', plate: 'iron', box: 'iron', fin: 'membrane', petal: 'leaf', feather: 'horn', rock: 'stone', rock2: 'stone', rock3: 'stone', geode: 'stone', stele: 'stone', shard2: 'ice', cluster: 'ice', foliage: 'leaf', bough: 'bark', page: 'paper', fold: 'paper', openbook: 'leather', tusk: 'bone', rib: 'bone', ring: 'brass', band: 'brass', gear: 'brass', vial: 'liquid', rod: 'brass', mask: 'porcelain', frame: 'iron' };
+const PART_KIND = { shard: 'ice', plate: 'iron', pauldron: 'iron', box: 'iron', fin: 'membrane', petal: 'leaf', feather: 'horn', rock: 'stone', rock2: 'stone', rock3: 'stone', geode: 'stone', stele: 'stone', shard2: 'ice', cluster: 'ice', foliage: 'leaf', bough: 'bark', page: 'paper', fold: 'paper', openbook: 'leather', tusk: 'bone', rib: 'bone', ring: 'brass', band: 'brass', gear: 'brass', vial: 'liquid', rod: 'brass', mask: 'porcelain', frame: 'iron' };
 const defaultKind = (part, mat) => mat === 'glow' ? 'energy' : mat === 'metal' ? (PART_KIND[part] === 'brass' ? 'brass' : 'iron') : PART_KIND[part] ?? 'horn';
 /** Collects pieces, then builds the merged skinned geometry. */
 export class Kit {

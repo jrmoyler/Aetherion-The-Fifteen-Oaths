@@ -7,7 +7,7 @@ import { GAIT_SPEED } from '../character/locomotion.js';
 import { dyeCloth } from './dye.js';
 import { PROPS, propGeometry, propMaterial } from './props.js';
 
-const UP = new Vector3(0, 1, 0), a = new Vector3(), b = new Vector3(), c = new Vector3(), t = new Vector3(), ob = new Vector3(), oc = new Vector3(), pole = new Vector3(), q = new Quaternion(), hand = new Quaternion(), chest = new Vector3();
+const UP = new Vector3(0, 1, 0), a = new Vector3(), b = new Vector3(), c = new Vector3(), t = new Vector3(), ob = new Vector3(), oc = new Vector3(), pole = new Vector3(), q = new Quaternion(), hand = new Quaternion(), chest = new Vector3(), ahead = new Vector3();
 const COWER = { R: [-.13, .3, .24], L: [.13, .3, .24] };
 
 export function makePerson(gltf, look, parent) {
@@ -20,7 +20,8 @@ export function makePerson(gltf, look, parent) {
   for (const m of [item, pen]) if (m) { m.scale.setScalar(k); m.receiveShadow = true; holder.add(m); if (prop.turn && m === item) m.rotation.set(...prop.turn, 'YXZ'); }
   holder.scale.setScalar(look.scale);
   const hands = !!gltf.scene.userData.aetherion?.held; // full hands stay where they are
-  let playing = '', grip = 0, held = 0, wait = 0, opacity = 1;
+  let playing = '', grip = 0, held = 0, wait = 0, opacity = 1, still = 0, talk = 0;
+  const own = Math.random() * 40, tempo = .85 + Math.random() * .3, wide = .75 + Math.random() * .5; // nobody shifts their weight on anybody else's beat
 
   /** Bring one hand to a point in chest space, weighted. */
   function reach(side, x, y, z, w) {
@@ -31,6 +32,16 @@ export function makePerson(gltf, look, parent) {
     solveTwoBone(a, b, c, t, pole, ob, oc);
     rotateBoneToward(upper, a, b, ob); fore.getWorldPosition(b); palm.getWorldPosition(c); rotateBoneToward(fore, b, c, t);
     setWorldQuaternion(palm, hand);
+  }
+  const lean = (bone, axis, angle) => { if (bone && Math.abs(angle) > 1e-4) { q.setFromAxisAngle(axis, angle); applyWorldRotation(bone, q); } };
+  /** The idle clip is a soldier's. People stand on one hip, then the other, look about them, and talk with their hands. */
+  function livingWeight(T, look) {
+    const t = T * tempo + own, side = Math.tanh(Math.sin(t * .62) * 3.2) * wide * still, sway = Math.sin(t * 1.7) * .012 * still;
+    ahead.set(Math.sin(holder.rotation.y), 0, Math.cos(holder.rotation.y));
+    lean(S.spine1, ahead, side * .055 + sway); lean(S.spine2, ahead, -side * .085); lean(S.neck, ahead, side * .045);
+    // The chest follows the eyes a little way; a glance that moves the skull alone is a doll's.
+    const glance = Math.tanh(Math.sin(t * .37 + 1.3) * Math.sin(t * .91) * 2.4) * .3 * still * (1 - Math.min(1, Math.abs(look) * 2));
+    lean(S.spine2, UP, look * .24 + side * .05); lean(S.neck, UP, look * .2 + glance * .4); lean(S.head, UP, look * .4 + glance * .6);
   }
   return {
     holder, body, skin, item,
@@ -43,6 +54,7 @@ export function makePerson(gltf, look, parent) {
       body.animator.speed = state.speed; body.animator.update(dt);
       if (body.animator.action !== playing) playing = '';
       holder.updateWorldMatrix(true, true);
+      livingWeight(state.time, state.look);
       const spine = S.spine2 ?? S.spine1; spine.getWorldPosition(chest); holder.worldToLocal(chest);
       const free = playing || state.fear > .15 ? 0 : 1, T = state.time, ease = Math.min(1, dt * 7);
       grip += (free - grip) * ease; held += ((!hands && state.fear > .15 && state.speed < .2 ? 1 : 0) - held) * ease;
@@ -61,8 +73,15 @@ export function makePerson(gltf, look, parent) {
           reach('R', px - .02, py + .08, pz - .07, w); pen.position.set(px * k, py * k, pz * k).add(chest); pen.rotation.set(-.5, 0, .5); pen.visible = item.visible;
         }
       }
+      // Hands with nothing in them mark the words, in bursts, one more than the other.
+      still += ((state.speed < .2 && free ? 1 : 0) - still) * ease;
+      if (!item && !hands) {
+        const beat = T * tempo + own, say = state.distance < 26 && T ? Math.max(0, Math.sin(beat * .45) * 1.6 - .5) : 0; talk += (Math.min(1, say) * still - talk) * Math.min(1, dt * 4);
+        const R = talk * .8, L = talk * Math.max(0, Math.sin(beat * .83)) * .8;
+        reach('R', -.2 - Math.sin(beat * 2.3) * .05, -.2 + Math.sin(beat * 4.1) * .06, .27 + Math.sin(beat * 3.1) * .04, R);
+        reach('L', .21 + Math.sin(beat * 2.7) * .04, -.22 + Math.sin(beat * 3.7) * .05, .25, L);
+      }
       if (held > .02) for (const side of ['R', 'L']) reach(side, ...COWER[side], held);
-      const head = S.head; if (head && Math.abs(state.look) > .01) { q.setFromAxisAngle(UP, state.look * .75); applyWorldRotation(head, q); }
     },
     fade(v) { if (Math.abs(v - opacity) < .004) return; opacity = v; body.setFade(v); if (item) item.visible = item.visible && v > .6; if (pen) pen.visible = item.visible; },
     get opacity() { return opacity; },

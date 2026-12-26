@@ -25,6 +25,7 @@ import { createTravel } from './mount/index.js'; // motion
 import { dressDenizen } from './denizens.js';
 import { castRole, dyesOf } from './townsfolk/cast.js';
 import { dyeCloth } from './townsfolk/dye.js';
+import { forerunner } from './creature/forerunner.js'; // the realm's creatures, fetched before they are met
 import * as creatures from './creature/index.js'; // creature-client: mob dress, flight, strikes, boss beats
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
@@ -47,6 +48,7 @@ function createActors(ctx) {
   const assets = new AssetLibrary(ctx);
   const travel = createTravel(ctx, assets); // motion: glider and mount bodies
   const factory = new BodyFactory(ctx);
+  const ahead = compact ? null : forerunner(assets); cleanup.push(() => ahead?.stop()); // phones keep only what they show
   const orbit = new OrbitCamera(ctx);
   const plates = new Nameplates(ctx);
   const entities = new Map();
@@ -603,6 +605,7 @@ function createActors(ctx) {
     sortT -= dt;
     if (sortT <= 0) {
       sortT = 0.5;
+      if (player?.bodyUrl) ahead?.follow(player.root.position);
       const list = [...entities.values()];
       for (const a of list) a.dist = a.root.position.distanceTo(cam);
       list.sort((a, b) => a.dist - b.dist);

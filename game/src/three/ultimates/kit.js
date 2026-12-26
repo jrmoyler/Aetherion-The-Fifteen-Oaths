@@ -73,12 +73,13 @@ void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=sm
 // ---- dome: fresnel shell. kinds: facets (mirror), frost, dark, canopy.
 const DOME_V = /* glsl */`uniform float uGrow;varying vec2 vUv;varying vec3 vNw,vVw,vP;
 void main(){ vUv=uv; vP=position; vec4 w=modelMatrix*vec4(position*vec3(1.,uGrow,1.),1.); vNw=normalize(mat3(modelMatrix)*normal); vVw=normalize(cameraPosition-w.xyz); gl_Position=projectionMatrix*viewMatrix*w; }`;
+// dark: the lights are out for six seconds of fighting, so the shell shades who is inside it and does not hide them.
 const DOME_F = HEAD + NOISE + ramp + /* glsl */`varying vec3 vNw,vVw,vP;
 void main(){ float fr=pow(1.-abs(dot(normalize(vNw),normalize(vVw))),2.2), k=fr;
   vec2 s=vec2(atan(vP.z,vP.x)*3.,vP.y*5.);
   if(uKind==0){ vec2 v=vor(s*1.6+uSeed); float edge=(1.-smoothstep(.0,.1,v.y-v.x)); float glint=step(.86,h21(floor(s*1.6)+floor(uTime*3.))); k=fr*.9+edge*.8+glint*.5*uA; }
   else if(uKind==1){ vec2 v=vor(s*2.2); k=fr+(1.-smoothstep(.0,.12,v.y-v.x))*.6+fbm(s*3.)*.25; }
-  else if(uKind==2){ float n=fbm(s+uTime*.3); k=fr*1.2+smoothstep(.62,.7,n)*.3; float body=.82*uFade*smoothstep(0.,.3,uGrow); gl_FragColor=vec4(uRim*.05*(1.-fr)+ramp(k)*fr*.9, clamp(body*(1.-fr*.4)+fr,0.,1.)*uFade); return; }
+  else if(uKind==2){ float n=fbm(s+uTime*.3); k=fr*1.2+smoothstep(.62,.7,n)*.3; float body=.4*uFade*smoothstep(0.,.3,uGrow); gl_FragColor=vec4(uRim*.05*(1.-fr)+ramp(k)*fr*.9, clamp(body*(1.-fr*.4)+fr,0.,1.)*uFade); return; }
   else { float n=fbm(s*1.4+vec2(0.,uTime*.25)); k=fr*.6+smoothstep(.5,.8,n)*.35; }
   float al=clamp(k*uFade*smoothstep(0.,.2,uGrow),0.,1.);
   gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al);

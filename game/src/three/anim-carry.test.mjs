@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Quaternion, Vector3, Euler } from 'three';
-import { carryRest, SHORT_BLADE_SCALE } from './anim-carry.js';
+import { carryRest } from './anim-carry.js';
+import { heldScale } from './grip.js';
 
 function rig(family, { side = -1, tip = .84, yaw = 0 } = {}) {
   const root = new Group(), hand = new Group(), holder = new Group(), end = new Group();
@@ -20,8 +21,8 @@ test('a walking hero carries the blade out past the silhouette, whatever way the
     assert.ok(family === 'swords' || family === 'short_blades' ? d.y < -.2 : d.y > .6, `${family}: up ${d.y}`);
   }
 });
-test('a greatsword trails instead of digging into the ground, and a guard comes up in a fight', () => {
-  const r = rig('swords', { tip: 1.5 }); r.rest(0, loco); assert.ok(.9 + r.local().y * 1.5 > 0);
+test('a greatsword rides on the shoulder, and a guard comes up in a fight', () => {
+  const r = rig('swords', { tip: 1.5 }); r.rest(0, loco); assert.ok(r.local().y > .6);
   r.rest(0, { ...loco, combatW: 1 }); assert.ok(r.local().y > .15 && r.local().z > .3);
 });
 test('an action takes the authored grip back within 80 ms, and it eases down again afterwards', () => {
@@ -35,7 +36,8 @@ test('an action takes the authored grip back within 80 ms, and it eases down aga
   assert.ok(r.local().y < -.2);
 });
 test('knives read at play distance; worn, aimed and slung pieces are left alone', () => {
-  assert.equal(rig('short_blades').holder.scale.x, SHORT_BLADE_SCALE); assert.equal(rig('swords').holder.scale.x, 1);
+  assert.ok(heldScale({ family: 'short_blades', dims: [.05, .39, .03] }, 'right')[1] > 1.3); assert.ok(heldScale({ family: 'short_blades', build: 'x' }, 'right')[1] > 1.3);
+  assert.equal(rig('short_blades').holder.scale.x, 1); // sized once, by the grip
   assert.equal(rig('archery').rest, null);
   const r = rig('swords'), q = r.holder.quaternion.clone(); r.handle.stowed = true; r.rest(0, loco); assert.ok(r.holder.quaternion.equals(q));
 });

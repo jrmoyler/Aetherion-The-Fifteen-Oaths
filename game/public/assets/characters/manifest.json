@@ -832,9 +832,9 @@
   "oath": "oath-10",
   "cls": "ninja",
   "file": "oath-10-ninja.glb",
-  "height": 2.152,
+  "height": 2.0,
   "build_seconds": 19.0,
-  "bytes": 5185244,
+  "bytes": 5186268,
   "tris": 34250,
   "clips": [
    "idle",

@@ -5,7 +5,7 @@
 import { Group, Vector3, Vector2, PerspectiveCamera, DataTexture, RGBAFormat, UnsignedByteType } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LightPool } from '../../../runtime/ability-matrix/packs/linear/src/effects/LightPool.js';
-import { stageFlagship, tuneFlagships } from './flagship-staging.js';
+import { keepCasterClear, stageFlagship, survivePaleGround, tuneFlagships } from './flagship-staging.js';
 import { stageAtelier } from './atelier-staging.js';
 import { patchOnBeforeCompile } from '../../../runtime/ability-matrix/packs/sandbox/src/utils/shaderPatch.js';
 import { buildDroneRig } from '../../../runtime/ability-matrix/packs/handcast/src/assets/DroneRig.js';
@@ -236,6 +236,7 @@ export async function createSourceAbilities(ctx) {
     }
     const m = modules[pack], group = new Group(); group.name = `SourcePack:${key}`; group.position.y = floor; root.add(group);
     const particles = new m.ParticleEngine(group), decals = new m.DecalSystem(group), bursts = new m.BurstSystem(group);
+    keepCasterClear(bursts, () => context.character?.position); survivePaleGround(group);
     const fissures = m.FissureSystem ? new m.FissureSystem(group) : null;
     const localLights = {
       acquire: () => lights.acquire(), release: e => lights.release(e),
@@ -331,6 +332,7 @@ export async function createSourceAbilities(ctx) {
         if(!instance) throw new Error(`Original source class missing for ${ab.id}`);
         if(catalog==='matrix-atelier')stageAtelier(id,instance);else stageFlagship(id,instance,{reduced:ctx.actors?.orbit?.reducedMotion,detail:ctx.quality?.particles??1});
         instance.ctx={...s.context};
+        if(instance.group)survivePaleGround(instance.group);
       }
       ownership.set(instance,token);
     };
