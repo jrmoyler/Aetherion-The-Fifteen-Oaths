@@ -15,6 +15,9 @@ export function streamWards(ctx,load=loadCraft,lean=null){
     const work=buildWard(kit,ward,ctx.collision);
     if(low)for(const mesh of work.group.children)mesh.castShadow=false;
     active.set(ward,work);
+    // Shown once its shaders are linked, so that riding up to a settlement never stops the game.
+    const {warm}=ctx.render??{};
+    if(warm){work.group.visible=false;warm(work.group).then(()=>{work.group.visible=true;});}
     ctx.scene.add(work.group);
     if(lean){work.group.updateMatrixWorld(true);const release=lean.add(work.group.children),end=work.dispose;work.dispose=()=>{release();end();};}
   }

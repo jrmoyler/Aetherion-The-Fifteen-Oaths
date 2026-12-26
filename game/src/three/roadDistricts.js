@@ -129,7 +129,8 @@ export function streamRoads(ctx,loader=load) {
     if(e.root) { decorate(e);return; }
     if(e.pending || elapsed<e.retry) return;
     const site=e.site;
-    e.pending=loader(site).then(root=>{
+    e.pending=loader(site).then(async root=>{
+      await ctx.render?.warm?.(root);
       if(disposed || !e.near) { release(root);return; }
       e.root=root;
       root.name='District '+site.id+' · '+site.name;

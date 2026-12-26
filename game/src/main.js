@@ -19,6 +19,7 @@ import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
 import { initObjectiveBeacon } from './three/objectiveBeacon.js';
 import { createPostprocessing } from './three/postprocessing.js';
+import { createWarm } from './three/warm.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { heightAt } from '@shared/terrain.js';
 
@@ -33,6 +34,8 @@ async function startClient() {
   // touch lower because every surface there is in full sun.
   renderer.toneMappingExposure = quality.shadows ? .95 : .86;
   renderer.shadowMap.enabled = quality.shadows;
+  // Reading a program's log waits for the driver. Shader mistakes are caught in development and by the browser tests.
+  if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#aebcc4');
@@ -70,6 +73,7 @@ async function startClient() {
   };
   window.__aetherion = ctx;
   ctx.render.sceneDepth = postprocessing.depthTexture;
+  ctx.render.warm = createWarm(renderer, scene, camera, () => postprocessing.sceneTarget);
   // Source ability shaders sample the unfiltered equirectangular HDR directly;
   // the world's filtered PMREM texture is a different layout and cannot replace it.
   // Collected behind the game once somebody is playing; a visit that never gets past the title downloads nothing more.
@@ -273,6 +277,8 @@ async function startClient() {
     spawn && ctx.world.ready(spawn.x, spawn.z, { nearOnly: true }),
   ]);
   ctx.world.update(0);
+  // Everything that stands ready, shown or not, is linked behind the loading screen.
+  await ctx.render.warm(scene, 6000);
   worldVisible = true;
   last = performance.now();
   frameMs = 16.7;

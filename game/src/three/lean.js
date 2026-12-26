@@ -48,17 +48,17 @@ export function createLean(quality, { reduce } = {}) {
 
   function instanced(mesh, entry) {
     const geometry = mesh.geometry, still = mesh.instanceMatrix.usage !== DynamicDrawUsage; if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-    const radius = geometry.boundingSphere.radius, total = mesh.count, facets = geometry.index.count / 3, simple = !eligible(mesh) || facets < 24;
+    const radius = geometry.boundingSphere.radius, total = mesh.count, length = (geometry.index ?? geometry.attributes.position).count, facets = length / 3, simple = !eligible(mesh) || facets < 24;
     if (!still && (simple || facets * total < HEAVY)) return;
     // Where everything stands, once: the parts of a building do not move.
     const matrices = mesh.instanceMatrix.array.slice(), colours = mesh.instanceColor?.array.slice(), places = new Float32Array(total * 4); let widest = 0;
     mesh.updateWorldMatrix(true, false);
     for (let i = 0; i < total; i++) { m.fromArray(matrices, i * 16); at.copy(geometry.boundingSphere.center).applyMatrix4(m); const s = m.getMaxScaleOnAxis(); widest = Math.max(widest, s); places.set([at.x, at.y, at.z, s], i * 4); }
     const local = new Vector3(), inverse = mesh.matrixWorld.clone().invert(), away = new Float32Array(total), order = Array.from({ length: total }, (_, i) => i);
-    const whole = { errors: [0], ranges: [[0, geometry.index.count]] }; let part = whole, pools = [{ mesh, state: { level: 0, scale: widest, away: null } }];
+    const whole = { errors: [0], ranges: [[0, length]] }; let part = whole, pools = [{ mesh, state: { level: 0, scale: widest, away: null } }];
     entry.deals.push(() => {
       local.copy(eye).applyMatrix4(inverse); let shown = 0, nearest = Infinity;
-      for (let i = 0; i < total; i++) { const r = radius * places[i * 4 + 3], d = Math.max(0, Math.hypot(places[i * 4] - local.x, places[i * 4 + 1] - local.y, places[i * 4 + 2] - local.z) - r); away[i] = d > r * tier.speck ? Infinity : d; if (d < nearest) nearest = d; if (away[i] < Infinity) shown++; }
+      for (let i = 0; i < total; i++) { const r = radius * places[i * 4 + 3], d = Math.max(0, Math.hypot(places[i * 4] - local.x, places[i * 4 + 1] - local.y, places[i * 4 + 2] - local.z) - r); away[i] = d > r * tier.speck * entry.keep ? Infinity : d; if (d < nearest) nearest = d; if (away[i] < Infinity) shown++; }
       entry.near = Math.min(entry.near, nearest);
       if (!still) { const s = pools[0].state; s.level = coarsest(part.errors, nearest / tier.reach / widest); if (part !== whole) mesh.geometry.setDrawRange(...part.ranges[s.level]); return; }
       order.sort((a, b) => away[a] - away[b]);
@@ -102,9 +102,14 @@ export function createLean(quality, { reduce } = {}) {
     }).catch(() => {});
   }
 
-  /** Take over the meshes of a finished group. Returns a release function; the group's owner still disposes the meshes. */
-  function add(meshes) {
-    const entry = { deals: [], own: [], at: new Vector3(1e9, 0, 0), near: 0, stale: true, gone: false, next: 0 };
+  /**
+   * Take over the meshes of a finished group. Returns a release function; the group's owner still disposes the meshes.
+   * keep: how much sooner than a building part these are left out, for slight things such as ferns.
+   */
+  function add(meshes, { keep = 1 } = {}) {
+    const entry = { keep, deals: [], own: [], at: new Vector3(1e9, 0, 0), near: 0, stale: true, gone: false, next: 0 };
+    // What is dealt by distance stands still, so its matrix need not be composed again every frame.
+    for (const mesh of meshes) if (mesh.isMesh && !PLAIN.test(mesh.name)) { mesh.updateMatrix(); mesh.matrixAutoUpdate = false; }
     for (const mesh of [...meshes]) if (mesh.isInstancedMesh) instanced(mesh, entry); else if (mesh.isMesh) { mesh.updateWorldMatrix(true, false); merged(mesh, entry); }
     entries.add(entry); return () => { entry.gone = true; entries.delete(entry); for (const item of entry.own) item.dispose(); };
   }
