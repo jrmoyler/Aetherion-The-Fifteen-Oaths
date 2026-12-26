@@ -1,0 +1,25 @@
+// Oath 03, storm. Relay Break: the wielder is the bolt, hopping station to station.
+// Answering Sky: a held column of lightning that forks to whatever stands near.
+export default {
+  ninja(s, k) {
+    const bolts = [0, 1, 2].map(() => s.add(k.strand('storm', 0.55, 0.9))), cores = [0, 1].map(() => s.add(k.strand('light', 0.18, 0.5, 0.8)));
+    const ring = s.add(k.ring('storm', 0.25)), sig = s.add(k.disc('storm', 'sigil', 2)), sparks = s.add(k.motes('storm', 'burst', 220, 3, 2.5, 0.45)), scorch = s.add(k.disc('storm', 'crack', 1.8));
+    const shade = s.opt(1, () => k.shade('storm', 12, 0.45)), lamp = s.add(k.light('storm', 7));
+    sig.u.uB.value = 5;
+    s.on('start', (e) => { s.pulse(sig, e.x, e.z, { hold: 0.2 }); s.at(shade, e.x, e.z); if (shade) s.go(shade.u.uGrow, 1, 0.3, 0, 'out', 0); });
+    s.on('hop', (e) => { const f = e.from ?? e; s.beam(bolts[e.i % 3], f.x, f.z, 1.2, e.x, e.z, 1.2, { grow: 0.05, hold: 0.12, fade: 0.3 }); s.beam(cores[e.i % 2], f.x, f.z, 1.2, e.x, e.z, 1.2, { grow: 0.04, hold: 0.05, fade: 0.2 });
+      s.ringOut(ring, e.x, e.z, 0.3, 2.2 + 0.4 * e.i, 0.3); s.puff(sparks, e.x, e.z, 0.4, 1); s.pulse(scorch, e.x, e.z, { grow: 0.1, hold: 0.5, fade: 0.6 }); s.flash(lamp, e.x, e.z, 1.5, 0.6 + 0.12 * e.i, 0.3); });
+  },
+  sorcerer(s, k) {
+    const col = s.add(k.pillar('storm', 'lightning', 1.7, 34)), core = s.add(k.pillar('light', 'light', 0.5, 34, 0.9)), sig = s.add(k.disc('storm', 'sigil', 4)), sky = s.add(k.shade('storm', 18, 0.75));
+    const forks = [0, 1, 2].map(() => s.add(k.strand('storm', 0.4, 0.7))), ring = s.add(k.ring('storm', 0.2)), rain = s.opt(1, () => k.motes('storm', 'fall', 420, 9, 14, 0.25));
+    const sparks = s.opt(1, () => k.motes('storm', 'fountain', 260, 4, 2, 0.4)), scorch = s.opt(1, () => k.disc('storm', 'crack', 4.5)), lamp = s.add(k.light('storm', 9, 36));
+    let f = 0, x = 0, z = 0; sig.u.uB.value = 10;
+    s.on('start', (e) => { s.at(sky, e.x, e.z); s.go(sky.u.uGrow, 1, 0.5, 0, 'out', 0); });
+    s.on('open', (e) => { x = e.x; z = e.z; s.at(sky, x, z); s.at(sig, x, z); s.go(sig.u.uGrow, 1.2, 0.3, 0, 'out', 0); s.at(col, x, z); s.go(col.u.uGrow, 1, 0.12, 0, 'out', 0); col.u.uB.value = 0.25; s.at(core, x, z); s.go(core.u.uGrow, 1, 0.1, 0, 'out', 0);
+      s.at(rain, x, z); s.at(scorch, x, z); s.ringOut(ring, x, z, 1, 8, 0.5); s.flash(lamp, x, z, 4, 1.3, 1); });
+    s.on('bolt', () => { s.go(col.u.uB, 0.25, 0.25, 0, 'out', 0.8); s.ringOut(ring, x, z, 1, 6, 0.4); s.puff(sparks, x, z, 0.5); s.flash(lamp, x, z, 4, 0.7, 0.35); });
+    s.on('fork', (e) => { if (!s.where(e.dst, s.v)) return; const a = s.where(e.from, s.v2) ? s.v2 : null; s.beam(forks[f++ % 3], a ? a.x : x, a ? a.z : z, a ? 1.2 : 6, s.v.x, s.v.z, 1.1, { grow: 0.05, hold: 0.1, fade: 0.25 }); });
+    s.on('closed', () => { s.out(col, 0.3); s.out(core, 0.2); s.out(sig, 0.6); s.out(sky, 0.9); s.out(rain, 0.6); });
+  },
+};

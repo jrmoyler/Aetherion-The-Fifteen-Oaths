@@ -118,6 +118,7 @@ const KINDS = Object.freeze({
 
 const EASE = { lin: (t) => t, out: (t) => 1 - (1 - t) ** 3, in: (t) => t * t * t, io: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 };
 const scratch = new THREE.Object3D();
+const nop = () => {};
 
 /** Shared geometry, built once per kit and disposed with it. */
 function geometries() {
@@ -162,14 +163,14 @@ export function createKit(tierName = 'medium') {
   const kit = {
     tier, tierName: name, geo, KINDS, tone,
     /** Ground treatment of radius r. */
-    disc(key, kind, r, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, DISC_F, uni(key, KINDS.disc[kind], i))); m.scale.set(r, 1, r); m.position.y = 0.06; m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; const l = layer(m, 2, { order: 2 }); l.u.uGrow.value = 1.2; return l; },
+    disc(key, kind, r, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, DISC_F, uni(key, KINDS.disc[kind], i))); m.scale.set(r, 1, r); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; const l = layer(m, 2, { order: 2 }); l.lift = 0.07; l.u.uGrow.value = 1.2; return l; },
     /** Soft darkness on the ground under an effect: the lighting beat. strength 0..1. */
-    shade(key, r, strength = 0.6) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, SHADE_F, uni(key, 0, 1), { dark: true })); m.scale.set(r, 1, r); m.position.y = 0.04; const l = layer(m, 2, { order: 1 }); l.u.uA.value = strength; return l; },
-    pillar(key, kind, r, h, i = 1) { const m = new THREE.Mesh(geo.pillar, glow(PILLAR_V, PILLAR_F, uni(key, KINDS.pillar[kind], i), { dark: kind === 'void' && false })); m.scale.set(r, h, r); return layer(m, 560); },
+    shade(key, r, strength = 0.6) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, SHADE_F, uni(key, 0, 1), { dark: true })); m.scale.set(r, 1, r); const l = layer(m, 2, { order: 1 }); l.lift = 0.04; l.u.uA.value = strength; return l; },
+    pillar(key, kind, r, h, i = 1) { const m = new THREE.Mesh(geo.pillar, glow(PILLAR_V, PILLAR_F, uni(key, KINDS.pillar[kind], i)));  m.scale.set(r, h, r); return layer(m, 560); },
     dome(key, kind, r, i = 1) { const dark = kind === 'dark'; const m = new THREE.Mesh(geo.dome, glow(DOME_V, DOME_F, uni(key, KINDS.dome[kind], i), { dark })); m.scale.setScalar(r); return layer(m, 832, { order: dark ? 3 : 5 }); },
-    ring(key, width = 0.18, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, RING_F, uni(key, 0, i))); m.position.y = 0.12; const l = layer(m, 2, { order: 3 }); l.u.uA.value = width; return l; },
+    ring(key, width = 0.18, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, RING_F, uni(key, 0, i))); const l = layer(m, 2, { order: 3 }); l.lift = 0.12; l.u.uA.value = width; return l; },
     /** Ground sector, pointing along +z of the mesh; half angle in radians. */
-    arc(key, r, half, inner = 0.25, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, ARC_F, uni(key, 0, i))); m.scale.set(r, 1, r); m.position.y = 0.1; const l = layer(m, 2, { order: 3 }); l.u.uA.value = half; l.u.uB.value = inner; return l; },
+    arc(key, r, half, inner = 0.25, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, ARC_F, uni(key, 0, i))); m.scale.set(r, 1, r); const l = layer(m, 2, { order: 3 }); l.lift = 0.1; l.u.uA.value = half; l.u.uB.value = inner; return l; },
     /** Beam (jitter 0) or bolt between two points. */
     strand(key, width, jitter = 0, i = 1) { const m = new THREE.Mesh(geo.strand, glow(STRAND_V, STRAND_F, uni(key, 0, i, { uP0: { value: new THREE.Vector3() }, uP1: { value: new THREE.Vector3(0, 0, 1) } }))); const l = layer(m, 96); l.u.uA.value = width; l.u.uB.value = jitter; l.u.uGrow.value = 1; return l; },
     /** Particles. n is the high-tier count; the tier thins it. */
@@ -210,13 +211,23 @@ export class Show {
     this.layers = []; this.handlers = new Map(); this.t = 0; this.live = false; this.ending = 0; this.frame = null;
     this.tw = Array.from({ length: TWEENS }, () => ({ on: false, set: null, a: 0, b: 0, t: 0, d: 1, delay: 0, ease: EASE.out, done: null }));
     this.origin = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, 1); this.yaw = 0;
-    this.ground = (x, z) => 0; this.actor = () => null; this.self = true;
+    this.ground = (x, z) => 0; this.actor = () => null; this.self = true; this.calm = false; this.flashScale = 1;
+    this.cpos = new THREE.Vector3(); this.casterAt = null; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3();
   }
-  add(l) { if (!l) return null; this.layers.push(l); this.group.add(l.mesh); return l; }
+  add(l) { if (!l) return null; this.layers.push(l); this.group.add(l.mesh); l.s0 = l.mesh.scale.clone(); return l; }
+  /** A layer only the richer tiers carry (level 1 = medium and up, 2 = high). */
+  opt(level, make) { return this.kit.tier.detail >= level ? this.add(make()) : null; }
   on(stage, fn) { this.handlers.set(stage, fn); return this; }
   /** Per-frame hook (dt, t): only for motion a tween cannot express. Must not allocate. */
   each(fn) { this.frame = fn; return this; }
-  show(l, x, z, y = null) { if (!l) return; l.mesh.visible = true; if (x != null) l.mesh.position.set(x, (y ?? this.ground(x, z)) + (l.mesh.position.y > 0 && l.mesh.position.y < 0.2 && y == null ? l.mesh.position.y % 1 : 0), z); }
+  /** Put a layer on the ground at (x, z), dy above it, and show it. */
+  at(l, x, z, dy = 0) { if (!l) return null; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + (l.lift ?? 0) + dy, z); if (l.u?.uFade) l.u.uFade.value = 1; return l; }
+  hide(l) { if (l) l.mesh.visible = false; }
+  /** World position of an entity (or the caster with no id) into `out`; false when it is not on screen. */
+  where(id, out) { const a = this.actor(id); const p = a?.position; if (!p) return false; out.set(p.x, p.y, p.z); return true; }
+  /** Keep a layer on the caster. */
+  follow(l, dy = 0) { if (l) { l.follow = true; l.fdy = dy; } return l; }
+  wait(d, fn) { this.run(nop, 0, 1, d, 0, 'lin', fn); }
   /** Tween a uniform or any {value}. */
   go(target, to, d = 0.4, delay = 0, ease = 'out', from = null, done = null) { if (!target) return; this.run((v) => { target.value = v; }, from ?? target.value, to, d, delay, ease, done); }
   run(set, a, b, d = 0.4, delay = 0, ease = 'out', done = null) {
@@ -224,25 +235,62 @@ export class Show {
     s.on = true; s.set = set; s.a = a; s.b = b; s.t = 0; s.d = Math.max(1e-3, d); s.delay = delay; s.ease = EASE[ease] ?? EASE.out; s.done = done;
     if (delay <= 0) set(a);
   }
-  /** Bring a glow layer in and take it out again after `hold`. */
-  pulse(l, { x = null, z = null, y = null, grow = 0.25, hold = 0.5, fade = 0.5, from = 0, to = 1, delay = 0 } = {}) {
+  /** Bring a glow layer in at (x, z) and take it out again after `hold`. */
+  pulse(l, x, z, { dy = 0, grow = 0.25, hold = 0.5, fade = 0.5, from = 0, to = 1, delay = 0 } = {}) {
     if (!l) return;
-    if (delay > 0) this.run(() => {}, 0, 1, delay, 0, 'lin', () => this.pulse(l, { x, z, y, grow, hold, fade, from, to }));
-    else { this.show(l, x, z, y); if (l.u) { l.u.uFade.value = 1; this.go(l.u.uGrow, to, grow, 0, 'out', from); this.go(l.u.uFade, 0, fade, grow + hold, 'in', 1, () => { l.mesh.visible = false; }); } }
+    if (delay > 0) return this.wait(delay, () => this.pulse(l, x, z, { dy, grow, hold, fade, from, to }));
+    this.at(l, x, z, dy); l.gen = (l.gen ?? 0) + 1; const gen = l.gen;
+    this.go(l.u.uGrow, to, grow, 0, 'out', from);
+    if (hold >= 0) this.go(l.u.uFade, 0, fade, grow + hold, 'in', 1, () => { if (l.gen === gen) l.mesh.visible = false; });
   }
-  /** Light punch: up fast, down slowly. */
-  flash(l, x, z, h = 2.5, k = 1, d = 0.9) { if (!l) return; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + h, z); this.run((v) => { l.mesh.intensity = v; }, l.peak * k, 0, d, 0, 'out', () => { l.mesh.visible = false; }); }
+  /** A shock ring from radius r0 to r1. */
+  ringOut(l, x, z, r0, r1, d = 0.55, delay = 0) {
+    if (!l) return;
+    if (delay > 0) return this.wait(delay, () => this.ringOut(l, x, z, r0, r1, d));
+    this.at(l, x, z); l.gen = (l.gen ?? 0) + 1; const gen = l.gen;
+    this.run((v) => { l.mesh.scale.set(v, 1, v); }, r0, r1, d, 0, 'out');
+    this.go(l.u.uFade, 0, d * 0.6, d * 0.4, 'in', 1, () => { if (l.gen === gen) l.mesh.visible = false; });
+  }
+  /** A beam or bolt between two points (heights are above ground). hold < 0 keeps it until the end. */
+  beam(l, x0, z0, h0, x1, z1, h1, { grow = 0.1, hold = 0.25, fade = 0.35, delay = 0 } = {}) {
+    if (!l) return;
+    if (delay > 0) return this.wait(delay, () => this.beam(l, x0, z0, h0, x1, z1, h1, { grow, hold, fade }));
+    l.mesh.visible = true; l.gen = (l.gen ?? 0) + 1; const gen = l.gen;
+    l.u.uP0.value.set(x0, this.ground(x0, z0) + h0, z0); l.u.uP1.value.set(x1, this.ground(x1, z1) + h1, z1);
+    l.u.uSeed.value = (x1 * 0.37 + z1 * 0.11 + gen) % 7; l.u.uFade.value = 1;
+    this.go(l.u.uGrow, 1, grow, 0, 'out', 0);
+    if (hold >= 0) this.go(l.u.uFade, 0, fade, grow + hold, 'in', 1, () => { if (l.gen === gen) l.mesh.visible = false; });
+  }
+  /** Grow a solid out of the ground (scale.y) and optionally sink it again. */
+  rise(l, h, d = 0.3, { delay = 0, hold = -1, sink = 0.4, ease = 'back' } = {}) {
+    if (!l) return; l.mesh.visible = true; l.gen = (l.gen ?? 0) + 1; const gen = l.gen;
+    this.run((v) => { l.mesh.scale.y = v; }, 0.001, h, d, delay, ease);
+    if (hold >= 0) this.run((v) => { l.mesh.scale.y = v; }, h, 0.001, sink, delay + d + hold, 'in', () => { if (l.gen === gen) l.mesh.visible = false; });
+  }
+  /** One-shot particles (burst, gather, fountain): play once over d seconds. */
+  puff(l, x, z, d = 0.8, dy = 0.3, delay = 0) {
+    if (!l) return;
+    if (delay > 0) return this.wait(delay, () => this.puff(l, x, z, d, dy));
+    this.at(l, x, z, dy); l.gen = (l.gen ?? 0) + 1; const gen = l.gen;
+    this.go(l.u.uGrow, 1, d, 0, 'lin', 0, () => { if (l.gen === gen) l.mesh.visible = false; });
+  }
+  /** Stand n instances of an instanced solid on a circle of radius r around its anchor. */
+  ringOf(l, n, r, h, w = 1, lean = 0, y = 0, spin = 0) { if (!l) return; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + spin; l.place(i, Math.sin(a) * r, y, Math.cos(a) * r, a, w, h * (0.8 + 0.08 * ((i * 7) % 5)), w, lean, 0); } }
+  /** Fade a looping layer out. */
+  out(l, d = 0.5, delay = 0) { if (!l || !l.mesh.visible) return; l.gen = (l.gen ?? 0) + 1; const gen = l.gen; if (l.u?.uFade) this.go(l.u.uFade, 0, d, delay, 'in', l.u.uFade.value, () => { if (l.gen === gen) l.mesh.visible = false; }); else this.run((v) => { l.mesh.scale.y = v; }, l.mesh.scale.y, 0.001, d, delay, 'in', () => { if (l.gen === gen) l.mesh.visible = false; }); }
+  /** Light punch: up fast, down slowly. Scaled by the player's flash setting. */
+  flash(l, x, z, h = 2.5, k = 1, d = 0.9) { if (!l || this.calm) return; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + h, z); this.run((v) => { l.mesh.intensity = v; }, l.peak * k * this.flashScale, 0, d, 0, 'out', () => { l.mesh.visible = false; }); }
   emit(stage, ev) { const h = this.handlers.get(stage); if (h) h(ev, this); }
   begin(ev) {
     for (const s of this.tw) s.on = false;
-    for (const l of this.layers) { l.mesh.visible = false; if (l.u?.uFade) l.u.uFade.value = 1; }
+    for (const l of this.layers) { l.mesh.visible = false; l.gen = (l.gen ?? 0) + 1; if (l.s0) l.mesh.scale.copy(l.s0); if (l.u?.uFade) l.u.uFade.value = 1; if (l.light) l.mesh.intensity = 0; }
     this.group.visible = true; this.live = true; this.ending = 0; this.t = 0;
     this.emit('start', ev);
   }
   end(ev) { if (!this.live) return; this.emit('end', ev); this.ending = 0.7; for (const l of this.layers) if (l.mesh.visible && l.u?.uFade) this.go(l.u.uFade, 0, 0.6, 0, 'in'); else if (l.mesh.visible && l.lit) this.run((v) => { l.mesh.scale.y = v; }, l.mesh.scale.y, 0.001, 0.6, 0, 'in'); else if (l.light) this.run((v) => { l.mesh.intensity = v; }, l.mesh.intensity, 0, 0.5); }
   update(dt) {
     if (!this.live) return false;
-    this.t += dt;
+    this.t += dt; this.casterAt = this.where(null, this.cpos) ? this.cpos : null;
     for (const s of this.tw) {
       if (!s.on) continue;
       if (s.delay > 0) { s.delay -= dt; if (s.delay > 0) continue; }
@@ -250,7 +298,8 @@ export class Show {
       s.set(s.a + (s.b - s.a) * s.ease(k));
       if (k >= 1) { s.on = false; const f = s.done; s.done = null; if (f) f(); }
     }
-    for (const l of this.layers) if (l.u?.uTime) l.u.uTime.value = this.t;
+    const c = this.casterAt;
+    for (const l of this.layers) { if (l.u?.uTime) l.u.uTime.value = this.t * (this.calm ? 0.4 : 1); if (l.follow && l.mesh.visible && c) l.mesh.position.set(c.x, c.y + (l.lift ?? 0) + (l.fdy ?? 0), c.z); }
     if (this.frame) this.frame(dt, this.t, this);
     if (this.ending > 0) { this.ending -= dt; if (this.ending <= 0) { this.live = false; this.group.visible = false; } }
     return this.live;
