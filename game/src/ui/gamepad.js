@@ -40,7 +40,7 @@ export const buttonName = (btn, style) => String(btn || '').split('+').map((b) =
 const ACTION_LABEL = {
   jump: 'Jump', dodge: 'Dodge roll', slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V',
   slot5: 'Ultimate', target: 'Cycle target', targetNearest: 'Target nearest', interact: 'Interact', sprint: 'Sprint (toggle)',
-  inventory: 'Character & bag', quest: 'Journal', map: 'World map', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp', menu: 'Menu / settings', walkToggle: 'Walk toggle',
+  inventory: 'Character & bag', quest: 'Journal', map: 'World map', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp', menu: 'Menu / settings', walkToggle: 'Walk toggle', mount: 'Mount', potion: 'Restorative Draught', ether: 'Focus Ether', guide: 'Face the objective', swap: 'Swap weapons',
 };
 
 // ------------------------------------------------------------------ spatial navigation helpers

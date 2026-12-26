@@ -24,10 +24,12 @@ const V = {
     && { t: 'hello', name: m.name ?? '', oath: m.oath ?? '', cls: m.cls ?? '', token: m.token ?? undefined, world: m.world ?? undefined, host: m.host ?? undefined },
   peek: (m) => optStr(m.world, 24) && optStr(m.token, 80) && { t: 'peek', world: m.world ?? undefined, token: m.token ?? undefined },
   move: (m) => num(m.x, 1e5) && num(m.y, 1e5) && num(m.z, 1e5) && (m.ry === undefined || num(m.ry, 1e3)) && optStr(m.anim, 16) && (m.seq === undefined || num(m.seq, 2 ** 53))
-    && { t: 'move', x: m.x, y: m.y, z: m.z, ry: m.ry, anim: m.anim, seq: m.seq },
+    && (m.mv === undefined || m.mv === 'glide') // motion
+    && { t: 'move', x: m.x, y: m.y, z: m.z, ry: m.ry, anim: m.anim, seq: m.seq, mv: m.mv },
   cast: (m) => Number.isInteger(m.slot) && m.slot >= 0 && m.slot <= 5 && optStr(m.target, 48)
     && (m.aim === undefined || m.aim === null || vec3(m.aim)) && (m.dir === undefined || m.dir === null || vec2(m.dir))
-    && { t: 'cast', slot: m.slot, target: m.target ?? null, aim: m.aim ? { x: m.aim.x, y: m.aim.y, z: m.aim.z } : null, dir: m.dir ? { x: m.dir.x, z: m.dir.z } : null },
+    && (m.to === undefined || m.to === null || vec3(m.to)) // motion: wall-checked end point of a caster-moving ability
+    && { t: 'cast', slot: m.slot, target: m.target ?? null, aim: m.aim ? { x: m.aim.x, y: m.aim.y, z: m.aim.z } : null, dir: m.dir ? { x: m.dir.x, z: m.dir.z } : null, to: m.to ? { x: m.to.x, z: m.to.z } : undefined },
   loadout: (m) => m.ids !== undefined
     ? Array.isArray(m.ids) && m.ids.length === 5 && m.ids.every((id) => str(id, 100)) && { t: 'loadout', ids: [...m.ids] }
     : Number.isInteger(m.slot) && m.slot >= 1 && m.slot <= 5 && str(m.ability, 100) && { t: 'loadout', slot: m.slot, ability: m.ability },
@@ -50,12 +52,20 @@ const V = {
   travel: (m) => str(m.shrine, 16) && { t: 'travel', shrine: m.shrine },
   // open-world systems (docs/upgrades/OPEN_WORLD.md): one shape for all; values are re-validated in shared/sim
   covenant: (m) => openWorld(m), wilds: (m) => openWorld(m), camp: (m) => openWorld(m), saga: (m) => openWorld(m),
+  // connect: records and difficulty (shared/sim/records.js)
+  records: (m) => oneOf(m.op, ['board', 'difficulty']) && (m.op !== 'difficulty' || oneOf(m.value, ['story', 'standard', 'veteran']))
+    && { t: 'records', op: m.op, value: m.op === 'difficulty' ? m.value : undefined },
   respawn: () => ({ t: 'respawn' }),
   ping: (m) => num(m.c, 1e15) && { t: 'ping', c: m.c },
-  equip: (m) => str(m.item, 48) && { t: 'equip', item: m.item },
+  // arsenal-sim: `slot` names where it goes when that is not the item's own slot ('weapon2' stows a weapon, 'offhand'/'weapon' moves a shield)
+  equip: (m) => str(m.item, 48) && optStr(m.slot, 12) && { t: 'equip', item: m.item, slot: m.slot ?? undefined },
+  swap: () => ({ t: 'swap' }), // arsenal-sim: drawn and stowed weapon change places
   use: (m) => str(m.item, 48) && { t: 'use', item: m.item },
   drop: (m) => str(m.item, 48) && { t: 'drop', item: m.item },
   unequip: (m) => str(m.slot, 12) && { t: 'unequip', slot: m.slot },
+  // motion
+  dodge: () => ({ t: 'dodge' }),
+  mount: (m) => typeof m.on === 'boolean' && { t: 'mount', on: m.on },
 };
 
 export function validate(m) {

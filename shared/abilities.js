@@ -1,6 +1,6 @@
 import { withMatrix } from './matrix.js';
 import { ABILITIES_BY_OATH as BASE, KITS } from './abilities.generated.js';
-import { CLASSES } from './oaths.js';
+import { basicAttackFor } from './weapon-classes.js';
 
 export const ABILITIES_BY_OATH = withMatrix(BASE);
 export { KITS };
@@ -35,17 +35,14 @@ export function equippedAbilityForSlot(oathId, cls, slot, id, learned = []) {
 
 /**
  * Full 6-slot hotbar for an oath + class: slot 0 = basic attack, 1..4 = abilities, 5 = ultimate.
+ * Slot 0 is built by shared/weapon-classes.js; with a weapon equipped it carries that weapon class's reach and rhythm.
  * Each entry merges catalog data (name, shape, radius, accent, glyph) with kit tuning
  * (cooldown, mana, damage, castTime). `learned`: foreign techniques the character may also equip.
  */
 export function hotbarFor(oathId, cls, selectedIds, learned = []) {
   const kit = KITS[oathId]?.[cls] ?? [];
-  const c = CLASSES[cls];
-  const basic = {
-    id: BASIC_ATTACK[cls], name: cls === 'ninja' ? 'Strike' : 'Bolt', shape: cls === 'ninja' ? 'melee' : 'projectile',
-    range: c.basicRange, radius: cls === 'ninja' ? 1.6 : 0.6, cooldown: c.basicCooldown, mana: 0,
-    damage: c.basicDamage, castTime: 0, slot: -1, kind: 'basic', element: null,
-  };
+  // Slot 0 is the bare-handed basic here; the simulation swaps in the equipped weapon's class (basicAttackFor).
+  const basic = basicAttackFor(cls);
   const defaults = kit.map((k) => ({ ...ABILITY_BY_ID[k.id], ...k }));
   if (selectedIds === undefined) return [basic, ...defaults];
   if (!Array.isArray(selectedIds) || selectedIds.length !== 5 || new Set(selectedIds).size !== 5) {

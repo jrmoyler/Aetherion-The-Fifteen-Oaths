@@ -53,14 +53,20 @@ export function createTrunkGrid() {
     return found;
   }
 
-  function resolve(pos, radius = .45) {
+  // A trunk may carry a fourth number: the height (world y) its crown reaches. A body whose feet are
+  // above it passes over; without one the trunk is as tall as the sky, as before.
+  const over = (trunk, y) => y != null && trunk[3] != null && y >= trunk[3];
+
+  function resolve(pos, radius = .45, y = null) {
     let moved = false;
     // Refresh the broad phase after a push so a neighboring trunk can still
     // be found. Bound the work when overlapping trunks physically trap a body.
     for (let pass = 0; pass < 4; pass++) {
       const nearby = candidates(pos.x - radius, pos.z - radius, pos.x + radius, pos.z + radius);
       let pushed = false;
-      for (const [x, z, trunkRadius] of nearby) {
+      for (const trunk of nearby) {
+        if (over(trunk, y)) continue;
+        const [x, z, trunkRadius] = trunk;
         const dx = pos.x - x, dz = pos.z - z, min = radius + trunkRadius;
         const distanceSquared = dx * dx + dz * dz;
         if (distanceSquared >= min * min) continue;
@@ -76,13 +82,15 @@ export function createTrunkGrid() {
     return moved;
   }
 
-  function hit(ax, az, bx, bz, pad = .25) {
+  function hit(ax, az, bx, bz, pad = .25, y = null) {
     const dx = bx - ax, dz = bz - az, lengthSquared = dx * dx + dz * dz;
     if (lengthSquared < 1e-6) return 1;
     let best = 1;
     const nearby = candidates(Math.min(ax, bx) - pad, Math.min(az, bz) - pad,
       Math.max(ax, bx) + pad, Math.max(az, bz) + pad);
-    for (const [x, z, radius] of nearby) {
+    for (const trunk of nearby) {
+      if (over(trunk, y)) continue;
+      const [x, z, radius] = trunk;
       const fx = ax - x, fz = az - z, expanded = radius + pad;
       const c = fx * fx + fz * fz - expanded * expanded;
       if (c <= 0) continue; // Movement resolves trunks the camera ray starts inside.
