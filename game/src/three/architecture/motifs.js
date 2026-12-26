@@ -14,6 +14,21 @@ export function terraceStairs(S, o) {
   const run = o.run ?? Math.max(3, (h - y0) / 0.22 * 0.36); const w = o.stairW ?? 12;
   (S.terraces ??= []).push({ x0, x1, z0, z1, h, w, coping: !!o.coping, stairXs: o.stairXs ?? [o.stairX ?? 0] });
   for (const sx of (o.stairXs ?? [o.stairX ?? 0])) stairs(S, o.stairMat ?? mat, sx, z0 - run / 2, 0, w, run, y0, h, { cheek: o.cheek });
+  // The face of a terrace is the longest wall on the square: plinth, piers and a string course break it into bays.
+  if (h - y0 > 1.8 && !S.d.dry) {
+    const trim = o.coping ?? S.M.trim, stairXs = [...(o.stairXs ?? [o.stairX ?? 0])].sort((a, b) => a - b), runs = []; let from = x0;
+    for (const sx of stairXs) { runs.push([from, sx - w / 2 - .5]); from = sx + w / 2 + .5; } runs.push([from, x1]);
+    for (const [a, b] of runs) {
+      const long = b - a, n = Math.round(long / 5.2); if (n < 1) continue;
+      S.d.box(trim, (a + b) / 2, y0 - .3, z0 - .1, long, .75, .34); S.d.box(trim, (a + b) / 2, h - .62, z0 - .06, long, .18, .24);
+      for (let i = 0; i <= n; i++) {
+        const x = a + .35 + (long - .7) * i / n;
+        S.d.box(mat, x, y0 - .3, z0 - .16, .8, h - y0 + .1, .36); S.d.box(trim, x, y0 - .3, z0 - .22, 1.05, .9, .5); S.d.box(trim, x, h - .5, z0 - .2, 1.05, .3, .5);
+        // A sunk panel in every bay, framed.
+        if (i < n) { const c = x + (long - .7) / n / 2, pw = (long - .7) / n - 2, ph = h - y0 - 1.75; if (pw > .8 && ph > .5) { S.d.box(trim, c, y0 + .75, z0 - .03, pw + .3, ph + .3, .1); S.d.box(S.M.found, c, y0 + .9, z0 - .06, pw, ph, .1); } }
+      }
+    }
+  }
   if (o.rail) {
     const ys = h + (o.coping ? 0.2 : 0);
     const segs = [];
@@ -84,11 +99,12 @@ export function blockWall(S, mat, x0, z0, x1, z1, h, o = {}) {
 export function gear(S, x, y, z, ry, R, mat, speed = 0.2, o = {}) {
   const teeth = o.teeth ?? Math.max(10, Math.round(R * 5));
   S.animMesh(`gear${x.toFixed(0)}_${z.toFixed(0)}_${y.toFixed(0)}`, x, y, z, ry, (b) => {
-    b.cyl(mat, 0, 0, -0.25, R * 0.9, R * 0.9, 0.5, 32, { rx: Math.PI / 2 });
-    b.torus(mat, 0, 0, 0, R * 0.92, 0.16, 32, 5, { rx: Math.PI / 2 });
-    for (let i = 0; i < teeth; i++) { const a = (i / teeth) * TAU; b.box(mat, Math.sin(a) * (R + 0.18), Math.cos(a) * (R + 0.18) - 0.22, 0, 0.42, 0.44, 0.56, { rz: -a }); }
-    b.cyl(o.hub ?? mat, 0, 0, -0.45, R * 0.22, R * 0.22, 0.9, 16, { rx: Math.PI / 2 });
-    if (o.cutouts !== false) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.beam(o.hub ?? mat, [0, 0, -0.3], [Math.sin(a) * R * 0.85, Math.cos(a) * R * 0.85, -0.3], 0.3, 0.3); }
+    // A wheel you can see the sky through: rim, spokes, hub. A solid disc of brass only mirrors the sun.
+    const hoop = (m, r0, r1, t) => b.lathe(m, 0, 0, 0, [[r0, -t], [r1, -t], [r1, -t], [r1, t], [r1, t], [r0, t], [r0, t], [r0, -t]], 40, { rx: Math.PI / 2 });
+    const iron = o.hub ?? S.M.trim, spokes = R > 4.5 ? 8 : 6;
+    hoop(iron, R * .72, R * .97, .2); hoop(mat, R * .8, R * .9, .27); hoop(iron, R * .4, R * .47, .15); hoop(mat, 0, R * .2, .3);
+    for (let i = 0; i < teeth; i++) { const a = (i / teeth) * TAU; b.box(iron, Math.sin(a) * (R + 0.18), Math.cos(a) * (R + 0.18) - 0.22, 0, 0.42, 0.44, 0.4, { rz: -a }); }
+    for (let i = 0; i < spokes; i++) { const a = (i / spokes) * TAU, s = Math.sin(a), c = Math.cos(a); b.beam(iron, [s * R * .15, c * R * .15, 0], [s * R * .76, c * R * .76, 0], .2 + R * .05, .26); b.cyl(mat, s * R * .435, c * R * .435, -.3, .09 * R ** .5, .09 * R ** .5, .6, 8, { rx: Math.PI / 2 }); }
   }, (node, t, dt) => { node.rotation.z += speed * dt; });
 }
 
