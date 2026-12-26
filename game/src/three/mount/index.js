@@ -13,7 +13,7 @@ import { travelPose } from './astride.js';
 import { buildGlider } from './wing.js';
 import { buildTack } from './tack.js';
 
-const AT = new Vector3();
+const AT = new Vector3(), TO = new Vector3();
 const HANG = 1.05;         // m above the feet where the body pivots under the wing
 const PRONE = 1.12;        // rad the body leans forward in level flight
 const ease = (v, target, rate, dt) => target + (v - target) * Math.exp(-rate * dt);
@@ -126,7 +126,16 @@ export function createTravel(ctx, assets) {
           G.flutter(performance.now() / 1000, Math.min(1.4, speed / GLIDE.cruise));
         }
       }
-      if (r.mv !== 'ride' && r.inner) r.inner.position.z = ease(r.inner.position.z, 0, 12, dt);
+      if (r.mv === 'glide' && r.inner && G) {
+        // Hands on the bar, whatever the flyer's reach: see where the grips are and bring the body to them.
+        const grip = (n) => a.body?.sockets?.[`socket.hand.${n}`] ?? a.body?.sockets?.[`hand.${n}`], L = grip('L'), R = grip('R');
+        if (L && R) {
+          L.getWorldPosition(AT).add(R.getWorldPosition(TO)).multiplyScalar(.5); r.pivot.worldToLocal(AT);
+          G.root.localToWorld(TO.set(0, -.44, .44)); r.pivot.worldToLocal(TO).sub(AT);
+          const at = r.inner.position, near = (v) => Math.max(-.7, Math.min(.7, v));
+          at.y = ease(at.y, -HANG + near(at.y + HANG + TO.y), 12, dt); at.z = ease(at.z, near(at.z + TO.z), 12, dt);
+        }
+      } else if (r.inner) { r.inner.position.y = ease(r.inner.position.y, -HANG, 12, dt); if (r.mv !== 'ride') r.inner.position.z = ease(r.inner.position.z, 0, 12, dt); }
       if (r.mv !== 'glide') { r.lean = ease(r.lean, 0, 12, dt); r.roll = ease(r.roll, 0, 12, dt); }
       // ---- ride
       if (r.steedHolder) {

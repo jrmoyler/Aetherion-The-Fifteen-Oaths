@@ -22,7 +22,7 @@ const SEAT = [
  * lies over the thighs in front, falls outside the legs at the sides and goes over the rump behind. `out` is the way a
  * strip hangs from the hips, `i` the link of its three.
  */
-function drape(out, i) {
+export function drape(out, i) {
   const { x, z } = out;
   const way = z > .45 ? [[x * .8, -.3, z], [x * .5, -.75, z * .5], [x * .1, -1, .05]] : z < -.45 ? [[x * .6, -.3, z], [x * .6, -.6, z * .8], [x * .2, -1, z * .35]] : [[x, -.4, z + .4], [x * .3, -1, .12], [0, -1, 0]];
   return new Vector3(...way[i]).normalize();
