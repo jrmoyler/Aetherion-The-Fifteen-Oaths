@@ -215,6 +215,7 @@ async function startClient() {
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
     import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
     import('./three/openworld.js'), import('./three/atmosphere.js'),
+    import('@shared/eteru/index.js'), // matrix-sync: Eteru casts answer by id for remote casts and the combat log
     import('./three/surfaceState.js'), import('./combat/index.js'), ctx.ui.loadScreens?.(),
   ]);
   ctx.world = await initWorld(ctx);

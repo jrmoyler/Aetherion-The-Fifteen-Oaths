@@ -22,14 +22,19 @@ await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 page.setDefaultTimeout(600000);
-await page.goto(`${url}/review.html?audit=1&still=1`);
-await page.waitForFunction(() => window.__review || window.__reviewReport?.errors?.length, null, { timeout: 600000 });
-if (!await page.evaluate(() => !!window.__review)) throw new Error('Review stage failed: ' + JSON.stringify(await page.evaluate(() => window.__reviewReport.errors)));
+async function open() {
+  await page.goto(`${url}/review.html?audit=1&still=1`);
+  await page.waitForFunction(() => window.__review || window.__reviewReport?.errors?.length, null, { timeout: 600000 });
+  if (!await page.evaluate(() => !!window.__review)) throw new Error('Review stage failed: ' + JSON.stringify(await page.evaluate(() => window.__reviewReport.errors)));
+}
+await open();
 
-const result = { limits: LIMITS, passed: [], failed: {}, metrics: {} };
+// Resume: a run that was cut short keeps what it had.
+const file = path.join(out, `result-${part}.json`);
+const result = await fs.readFile(file, 'utf8').then(JSON.parse, () => ({ limits: LIMITS, passed: [], failed: {}, metrics: {} }));
+const done = new Set([...result.passed, ...Object.keys(result.failed).map(Number)]);
 const thumbs = [];
-for (const n of ids) {
-  const r = await page.evaluate(async ({ n, LIMITS, THUMB, sheet }) => {
+const check = (n) => page.evaluate(async ({ n, LIMITS, THUMB, sheet }) => {
     const R = window.__review, T = R.THREE;
     R.reset();
     const base = R.rawPixels().slice();
@@ -68,6 +73,10 @@ for (const n of ids) {
     else if (bounds && bounds.maxY < 0.02) fail = 'under ground';
     return { fail, best, bounds };
   }, { n, LIMITS, THUMB, sheet });
+for (const n of ids) {
+  if (done.has(n)) continue;
+  // A page that crashed or reloaded is opened again once; a second failure is the cast's own.
+  const r = await check(n).catch(async () => { await open(); return check(n).catch((e) => ({ fail: 'page: ' + String(e.message).slice(0, 80) })); });
   if (r.fail) result.failed[n] = r.fail; else result.passed.push(n);
   if (r.best) { const { thumb, ...m } = r.best; result.metrics[n] = { ...m, ...r.bounds }; if (thumb) thumbs.push({ n, thumb, fail: r.fail }); }
   if (result.passed.length + Object.keys(result.failed).length === 1 || n % 50 === 0) console.log(part, n, r.fail ?? 'ok', JSON.stringify(r.best ? { c: r.best.changed, b: r.best.blown } : {}));

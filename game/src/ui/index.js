@@ -418,6 +418,7 @@ function build(ctx) {
 
   // connect: records, key bindings, coaching, event markers and the menu hub load apart from the title bundle
   ui.connect = import('./connect/index.js').then((m) => m.mount(ui)).catch((err) => failed('connect', err));
+  ui.spellbook = import('./spellbook/index.js').then((m) => m.mount(ui)).catch((err) => failed('spellbook', err)); // matrix-sync: the Spellbook (N)
 
   const api = {
     async chooseCharacter() {

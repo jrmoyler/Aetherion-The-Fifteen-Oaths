@@ -114,7 +114,8 @@ export function eteruLocks(p, row) {
   const tier = ETERU_TIERS[row.tier], own = OATH_BY_ID[p.oath]?.element === row.element;
   const home = OATH_BY_ELEMENT[row.element] ?? Object.values(OATH_BY_ID).find((o) => o.element === row.element);
   if ((p.lvl ?? 1) < tier.level) out.push(`Reach level ${tier.level}.`);
-  if (!own && attuneTier(p.covenant?.attune?.[home.id] ?? 0) < tier.attune) {
+  const known = p.covenant?.attune?.[home.id]; // the simulation keeps xp; the client's view keeps {xp, tier}
+  if (!own && (typeof known === 'object' && known ? known.tier ?? 0 : attuneTier(known ?? 0)) < tier.attune) {
     out.push(`Become ${['', 'acquainted with', 'practised in', 'versed in', 'a master of'][tier.attune]} ${home.name}'s element.`);
   }
   if ((p.riftClears ?? 0) < tier.rifts) out.push(`Close ${tier.rifts} rift${tier.rifts === 1 ? '' : 's'}.`);
