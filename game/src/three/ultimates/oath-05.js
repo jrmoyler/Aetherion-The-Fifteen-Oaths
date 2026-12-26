@@ -17,7 +17,7 @@ export default {
   sorcerer(s, k) {
     const body = s.add(k.solid('crystal', k.geo.figure, { color: '#7d5fc0', glowAmt: 0.55, rough: 0.18, metal: 0.35 })), crown = s.add(k.solid('crystal', k.geo.spike, { count: 7, color: '#e2c4ff', glowAmt: 0.9, rough: 0.1 }));
     const bed = s.add(k.solid('crystal', k.geo.spike, { count: 10, color: '#8f6fd0', glowAmt: 0.5, rough: 0.15 })), sig = s.add(k.disc('crystal', 'sigil', 5)), ring = s.add(k.ring('crystal', 0.22)), scar = s.add(k.disc('crystal', 'crack', 5));
-    const shards = s.add(k.motes('crystal', 'burst', 300, 6, 4, 0.5)), hum = s.opt(1, () => k.motes('crystal', 'orbit', 260, 3, 6, 0.3)), aura = s.opt(1, () => k.pillar('crystal', 'light', 2.2, 8, 0.5)), lamp = s.add(k.light('crystal', 7));
+    const shards = s.add(k.motes('crystal', 'burst', 300, 6, 4, 0.5)), hum = s.opt(1, () => k.motes('crystal', 'orbit', 260, 3, 6, 0.3)), aura = s.opt(2, () => k.pillar('crystal', 'light', 3, 9, 0.25)), lamp = s.add(k.light('crystal', 7));
     let pet = null; const H = 3.4; sig.u.uB.value = 6;
     const stand = (x, z) => { s.at(body, x, z); body.mesh.scale.set(H, body.mesh.scale.y, H); s.at(crown, x, z, 0); s.at(hum, x, z); s.at(aura, x, z); };
     s.on('start', (e) => { pet = null; s.pulse(sig, e.x, e.z, { hold: -1 }); });

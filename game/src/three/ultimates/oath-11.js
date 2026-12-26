@@ -2,13 +2,13 @@
 // The Court Adjourns: the lights go out over a ring of seats, and the sentence is read when they return.
 export default {
   ninja(s, k) {
-    const steps = [0, 1, 2].map(() => s.add(k.strand('shadow', 0.5, 0.25))), knives = s.add(k.solid('shadow', k.geo.blade, { count: 7, color: '#1a1226', glowAmt: 0.8, rough: 0.2, metal: 0.9 })), dark = s.add(k.shade('shadow', 14, 0.85));
-    const gone = s.add(k.pillar('void', 'void', 1.1, 5)), ring = s.add(k.ring('shadow', 0.2)), wisps = s.add(k.motes('shadow', 'gather', 260, 3, 3, 0.45)), cut = s.add(k.arc('shadow', 3, 1, 0.2));
+    const steps = [0, 1, 2].map(() => s.add(k.strand('shadow', 0.9, 0.3))), knives = s.add(k.solid('shadow', k.geo.blade, { count: 7, color: '#1a1226', glowAmt: 1, rough: 0.2, metal: 0.9 })), dark = s.add(k.shade('shadow', 9, 0.6));
+    const gone = s.add(k.pillar('void', 'void', 1.3, 7)), ring = s.add(k.ring('shadow', 0.2)), wisps = s.add(k.motes('shadow', 'gather', 260, 3, 3, 0.45)), cut = s.add(k.arc('shadow', 4.2, 1.25, 0.15));
     const smoke = s.opt(1, () => k.motes('shadow', 'burst', 300, 5, 3, 0.5)), mark = s.opt(1, () => k.disc('void', 'crack', 2)), lamp = s.add(k.light('shadow', 4));
     let n = 0;
     s.on('start', (e) => { n = 0; s.at(dark, e.x, e.z); s.go(dark.u.uGrow, 1, 0.25, 0, 'out', 0); s.at(knives, e.x, e.z); for (let i = 0; i < 7; i++) knives.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); });
-    s.on('step', (e) => { const f = e.from ?? e; s.beam(steps[e.i % 3], f.x, f.z, 1, e.x, e.z, 1, { grow: 0.06, hold: 0.1, fade: 0.35 }); cut.mesh.rotation.y = Math.atan2(e.x - f.x, e.z - f.z) + 3.14159; s.pulse(cut, e.x, e.z, { grow: 0.1, hold: 0.02, fade: 0.25 });
-      const p = knives.mesh.position; knives.place(n++ % 7, e.x - p.x, s.ground(e.x, e.z) - p.y + 2.6, e.z - p.z, e.i * 1.3, 2.2, 2.6, 2.2, 3.14159 + 0.25); });
+    s.on('step', (e) => { const f = e.from ?? e; s.beam(steps[e.i % 3], f.x, f.z, 1, e.x, e.z, 1, { grow: 0.06, hold: 0.3, fade: 0.5 }); cut.mesh.rotation.y = Math.atan2(e.x - f.x, e.z - f.z) + 3.14159; s.pulse(cut, e.x, e.z, { grow: 0.1, hold: 0.06, fade: 0.3 });
+      const p = knives.mesh.position; knives.place(n++ % 7, e.x - p.x, s.ground(e.x, e.z) - p.y + 3.4, e.z - p.z, e.i * 1.3, 3, 3.4, 3, 3.14159 + 0.25); });
     s.on('removed', (e) => { s.pulse(gone, e.x, e.z, { grow: 0.12, hold: 0.2, fade: 0.5 }); s.puff(wisps, e.x, e.z, 0.5, 1); s.ringOut(ring, e.x, e.z, 2.5, 0.2, 0.3); s.pulse(mark, e.x, e.z, { grow: 0.1, hold: 1, fade: 0.8 }); s.flash(lamp, e.x, e.z, 2, 0.8, 0.4); });
     s.on('veil', (e) => { s.out(dark, 0.6); s.out(knives, 0.5, 0.2); if (e.x != null) s.puff(smoke, e.x, e.z, 0.7, 1); });
   },

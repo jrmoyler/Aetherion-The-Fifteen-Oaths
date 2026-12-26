@@ -30,42 +30,42 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;
 vec2 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(h21(i+g),h21(i+g+7.7));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(a,b);}
 `;
 const HEAD = /* glsl */`uniform float uTime,uGrow,uFade,uSeed,uA,uB;uniform int uKind;uniform vec3 uCore,uMid,uRim;varying vec2 vUv;`;
-const ramp = /* glsl */`vec3 ramp(float k){return mix(uRim,uMid,smoothstep(0.,.6,k))+uCore*pow(clamp(k,0.,1.),3.);}`;
+const ramp = /* glsl */`vec3 ramp(float k){return mix(uRim,uMid,smoothstep(0.,.6,k))+uCore*pow(clamp(k,0.,1.),3.)*.45;}`;
 
 // ---- ground disc: nine procedural floor treatments. uA is the fuse (0..1 fill), uB a free angle/amount.
 const DISC_F = HEAD + NOISE + ramp + /* glsl */`
 void main(){
   vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x); if(r>1.) discard;
-  float rim=smoothstep(1.,.9,r), grow=smoothstep(uGrow,uGrow-.12,r), k=0.;
-  if(uKind==0){ vec2 v=vor(p*5.+uSeed); float c=smoothstep(.09,.0,v.y-v.x); k=c*(1.2-r)+.25*smoothstep(.5,.0,r)*fbm(p*6.+uTime*.3); }            // cracks
-  else if(uKind==1){ float ring=smoothstep(.03,.0,abs(r-.94))+smoothstep(.02,.0,abs(r-.7))*.7+smoothstep(.02,.0,abs(r-.42))*.5; float tick=step(.5,fract(a*uB/6.2832+uTime*.05))*smoothstep(.06,.0,abs(r-.82)); float spoke=smoothstep(.02,.0,abs(fract(a*uB/6.2832)-.5)-.47)*step(.42,r)*step(r,.7)*.5; k=ring+tick+spoke; } // sigil
-  else if(uKind==2){ float w=sin(r*26.-uTime*5.)*.5+.5; k=pow(w,3.)*(1.-r)*1.2+smoothstep(.04,.0,abs(r-.95)); k+=.3*fbm(p*4.+vec2(uTime*.4,0.))*(1.-r); }          // ripples
-  else if(uKind==3){ vec2 v=vor(p*7.+uSeed); float f=smoothstep(.0,.5,v.y-v.x); k=(1.-f)*.9+fbm(p*14.)*.35; k*=.55+.45*smoothstep(1.,.2,r); }                     // frost
-  else if(uKind==4){ float ring=smoothstep(.025,.0,abs(r-.95))+smoothstep(.015,.0,abs(r-.88)); float marks=smoothstep(.03,.0,abs(fract(a*12./6.2832)-.5)-.46)*step(.74,r)*step(r,.88); float ha=a-uB; float hand=smoothstep(.035,.0,abs(sin(ha*.5))) *step(cos(ha*.5),1.)*step(r,.8)*step(0.,cos(ha)); k=ring+marks+hand*1.3+.12*(1.-r); } // clock
-  else if(uKind==5){ float e=fbm(p*5.+uSeed); float glow=smoothstep(.55,.9,e+ (1.-r)*.5)*(.6+.4*sin(uTime*3.+e*20.)); k=glow*1.3+smoothstep(.05,.0,abs(r-.96))*.6; }  // molten
-  else if(uKind==6){ vec2 g=p*6.; g.x+=step(1.,mod(floor(g.y),2.))*.5; vec2 c=abs(fract(g)-.5); float line=smoothstep(.46,.5,max(c.x,c.y)); float scan=smoothstep(.1,.0,abs(fract(r-uTime*.6)-.5)-.4); k=line*(.4+scan)+smoothstep(.03,.0,abs(r-.95)); } // grid
-  else if(uKind==7){ float sw=fbm(vec2(a*2.+r*6.-uTime*1.5, r*5.)); float arm=pow(sin(a*3.+r*9.-uTime*2.5)*.5+.5,2.); k=(sw*.7+arm*.8)*smoothstep(.0,.25,r)*(1.-r*.3)+smoothstep(.2,.0,r)*-.6; k=max(k,0.); }        // vortex
-  else { float m=fbm(p*5.+uSeed)*fbm(p*11.-uSeed); float vein=smoothstep(.04,.0,abs(fbm(p*3.+uSeed)-.5)); k=m*2.2+vein*.6; k*=smoothstep(1.,.3,r)+.3; }           // growth
-  float fuse=uA>0.?smoothstep(.04,.0,abs(r-uA))*1.5+step(r,uA)*.18:0.;
+  float rim=(1.-smoothstep(.9,1.,r)), grow=(1.-smoothstep(uGrow-.12,uGrow,r)), k=0.;
+  if(uKind==0){ vec2 v=vor(p*5.+uSeed); float c=(1.-smoothstep(.0,.09,v.y-v.x)); k=c*(1.2-r)+.25*(1.-smoothstep(.0,.5,r))*fbm(p*6.+uTime*.3); }            // cracks
+  else if(uKind==1){ float ring=(1.-smoothstep(.0,.03,abs(r-.94)))+(1.-smoothstep(.0,.02,abs(r-.7)))*.7+(1.-smoothstep(.0,.02,abs(r-.42)))*.5; float tick=step(.5,fract(a*uB/6.2832+uTime*.05))*(1.-smoothstep(.0,.06,abs(r-.82))); float spoke=smoothstep(.46,.5,abs(fract(a*uB/6.2832)-.5))*step(.42,r)*step(r,.7)*.6; k=ring+tick+spoke; } // sigil
+  else if(uKind==2){ float w=sin(r*26.-uTime*5.)*.5+.5; k=pow(w,3.)*(1.-r)*1.2+(1.-smoothstep(.0,.04,abs(r-.95))); k+=.3*fbm(p*4.+vec2(uTime*.4,0.))*(1.-r); }          // ripples
+  else if(uKind==3){ vec2 v=vor(p*7.+uSeed); float f=smoothstep(.0,.5,v.y-v.x); k=(1.-f)*.9+fbm(p*14.)*.35; k*=.55+.45*(1.-smoothstep(.2,1.,r)); }                     // frost
+  else if(uKind==4){ float ring=(1.-smoothstep(.0,.025,abs(r-.95)))+(1.-smoothstep(.0,.015,abs(r-.88))); float marks=smoothstep(.44,.5,abs(fract(a*12./6.2832)-.5))*step(.74,r)*step(r,.88); float ha=a-uB; float hand=(1.-smoothstep(.0,.035,abs(sin(ha*.5)))) *step(cos(ha*.5),1.)*step(r,.8)*step(0.,cos(ha)); k=ring+marks+hand*1.3+.12*(1.-r); } // clock
+  else if(uKind==5){ float e=fbm(p*5.+uSeed); float glow=smoothstep(.55,.9,e+ (1.-r)*.5)*(.6+.4*sin(uTime*3.+e*20.)); k=glow*1.3+(1.-smoothstep(.0,.05,abs(r-.96)))*.6; }  // molten
+  else if(uKind==6){ vec2 g=p*6.; g.x+=step(1.,mod(floor(g.y),2.))*.5; vec2 c=abs(fract(g)-.5); float line=smoothstep(.46,.5,max(c.x,c.y)); float scan=(1.-smoothstep(.0,.1,abs(fract(r-uTime*.6)-.5)-.4)); k=line*(.4+scan)+(1.-smoothstep(.0,.03,abs(r-.95))); } // grid
+  else if(uKind==7){ float sw=fbm(vec2(a*2.+r*6.-uTime*1.5, r*5.)); float arm=pow(sin(a*3.+r*9.-uTime*2.5)*.5+.5,2.); k=(sw*.7+arm*.8)*smoothstep(.0,.25,r)*(1.-r*.3)+(1.-smoothstep(.0,.2,r))*-.6; k=max(k,0.); }        // vortex
+  else { float m=fbm(p*5.+uSeed)*fbm(p*11.-uSeed); float vein=(1.-smoothstep(.0,.04,abs(fbm(p*3.+uSeed)-.5))); k=m*2.2+vein*.6; k*=(1.-smoothstep(.3,1.,r))+.3; }           // growth
+  float fuse=uA>0.?(1.-smoothstep(.0,.04,abs(r-uA)))*1.5+step(r,uA)*.18:0.;
   float al=clamp((k*grow+fuse)*rim*uFade,0.,1.);
   gl_FragColor=vec4(ramp(clamp(k,0.,1.3))*al,al);
 }`;
 // ---- darkness: a soft ground shadow (normal blending) that sets an emissive effect off against bright ground.
 const SHADE_F = HEAD + NOISE + /* glsl */`
-void main(){ vec2 p=vUv*2.-1.; float r=length(p); float n=fbm(p*3.+uTime*.15); float al=smoothstep(1.,.25+.2*n,r)*uGrow*uFade; gl_FragColor=vec4(uRim*.06,al*uA); }`;
+void main(){ vec2 p=vUv*2.-1.; float r=length(p); float n=fbm(p*3.+uTime*.15); float al=(1.-smoothstep(.25+.2*n,1.,r))*uGrow*uFade; gl_FragColor=vec4(uRim*.06,al*uA); }`;
 // ---- pillar: an open cylinder. kinds: flame, light, lightning, water, vapour, void.
 const PILLAR_V = /* glsl */`uniform float uTime,uGrow,uB;varying vec2 vUv;varying float vN;
 void main(){ vUv=uv; vec3 q=position; float w=sin(q.y*3.+uTime*4.)*.5+sin(q.y*7.-uTime*6.)*.25; q.xz*=1.+w*uB*(.3+uv.y); q.y*=uGrow; vN=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`;
 const PILLAR_F = HEAD + NOISE + ramp + /* glsl */`varying float vN;
-void main(){ float y=vUv.y, x=vUv.x, k=0., top=smoothstep(1.,.55,y), foot=smoothstep(0.,.08,y);
+void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=smoothstep(0.,.06,y);
   if(uKind==0){ float n=fbm(vec2(x*7.,y*3.-uTime*2.6+uSeed)); k=smoothstep(.25+y*.5,.95,n+.35*(1.-y)); }
-  else if(uKind==1){ float st=fbm(vec2(x*18.,y*1.2-uTime*1.4)); k=.55+.6*st; k*=.5+.5*vN; }
+  else if(uKind==1){ float st=fbm(vec2(x*18.,y*1.2-uTime*1.4)); k=(.3+.7*st)*(.25+.75*vN*vN); }
   else if(uKind==2){ float n=fbm(vec2(x*9.+uSeed,y*8.-uTime*9.)); k=smoothstep(.55,.62,n)+smoothstep(.72,.8,fbm(vec2(x*20.,y*14.+uTime*12.)))*1.2; }
   else if(uKind==3){ float n=fbm(vec2(x*8.,y*4.+uTime*uA)); float foam=smoothstep(.6,.75,fbm(vec2(x*20.,y*9.+uTime*uA*1.6))); k=.35+n*.5+foam; }
   else if(uKind==4){ float n=fbm(vec2(x*5.+uTime*.2,y*2.5-uTime*.5+uSeed)); k=smoothstep(.3,.8,n)*.8; }
   else { float n=fbm(vec2(x*6.,y*5.-uTime*1.2)); k=pow(1.-vN,2.)*1.3+smoothstep(.6,.8,n)*.5; }
-  float al=clamp(k*top*foot*uFade,0.,1.);
-  gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al);
+  float al=clamp(k*top*foot*uFade*(.45+.55*vN),0.,1.)*.85;
+  gl_FragColor=vec4(ramp(clamp(k*top,0.,1.1))*al,al);
 }`;
 // ---- dome: fresnel shell. kinds: facets (mirror), frost, dark, canopy.
 const DOME_V = /* glsl */`uniform float uGrow;varying vec2 vUv;varying vec3 vNw,vVw,vP;
@@ -73,19 +73,19 @@ void main(){ vUv=uv; vP=position; vec4 w=modelMatrix*vec4(position*vec3(1.,uGrow
 const DOME_F = HEAD + NOISE + ramp + /* glsl */`varying vec3 vNw,vVw,vP;
 void main(){ float fr=pow(1.-abs(dot(normalize(vNw),normalize(vVw))),2.2), k=fr;
   vec2 s=vec2(atan(vP.z,vP.x)*3.,vP.y*5.);
-  if(uKind==0){ vec2 v=vor(s*1.6+uSeed); float edge=smoothstep(.1,.0,v.y-v.x); float glint=step(.86,h21(floor(s*1.6)+floor(uTime*3.))); k=fr*.9+edge*.8+glint*.5*uA; }
-  else if(uKind==1){ vec2 v=vor(s*2.2); k=fr+smoothstep(.12,.0,v.y-v.x)*.6+fbm(s*3.)*.25; }
+  if(uKind==0){ vec2 v=vor(s*1.6+uSeed); float edge=(1.-smoothstep(.0,.1,v.y-v.x)); float glint=step(.86,h21(floor(s*1.6)+floor(uTime*3.))); k=fr*.9+edge*.8+glint*.5*uA; }
+  else if(uKind==1){ vec2 v=vor(s*2.2); k=fr+(1.-smoothstep(.0,.12,v.y-v.x))*.6+fbm(s*3.)*.25; }
   else if(uKind==2){ float n=fbm(s+uTime*.3); k=fr*1.2+smoothstep(.62,.7,n)*.3; float body=.82*uFade*smoothstep(0.,.3,uGrow); gl_FragColor=vec4(uRim*.05*(1.-fr)+ramp(k)*fr*.9, clamp(body*(1.-fr*.4)+fr,0.,1.)*uFade); return; }
-  else { float n=fbm(s*1.4+vec2(0.,uTime*.25)); k=fr*.7+smoothstep(.45,.75,n)*.8; }
+  else { float n=fbm(s*1.4+vec2(0.,uTime*.25)); k=fr*.6+smoothstep(.5,.8,n)*.35; }
   float al=clamp(k*uFade*smoothstep(0.,.2,uGrow),0.,1.);
   gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al);
 }`;
 // ---- ring: a flat shock ring; the mesh scale is its radius.
 const RING_F = HEAD + NOISE + ramp + /* glsl */`
-void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x); float w=uA; float band=smoothstep(1.-w,1.-w*.35,r)*smoothstep(1.,.985,r); float n=.6+.6*fbm(vec2(a*6.+uSeed,uTime*2.)); float k=band*n*1.3; float al=clamp(k*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al); }`;
+void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x); float w=uA; float band=smoothstep(1.-w,1.-w*.35,r)*(1.-smoothstep(.985,1.,r)); float n=.6+.6*fbm(vec2(a*6.+uSeed,uTime*2.)); float k=band*n; float al=clamp(k*uFade,0.,1.)*.85; gl_FragColor=vec4(ramp(clamp(k,0.,1.))*al,al); }`;
 // ---- arc: a ground sector (slashes, sweeps, cones). uA = half angle (rad), uB = inner radius (0..1).
 const ARC_F = HEAD + NOISE + ramp + /* glsl */`
-void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.x,p.y); if(r>1.||abs(a)>uA) discard; float edge=smoothstep(uA,uA-.12,abs(a)); float lead=smoothstep(uGrow-.35,uGrow,r)*step(r,uGrow); float body=smoothstep(uB,uB+.1,r)*step(r,uGrow)*.35; float n=.7+.5*fbm(vec2(a*5.,r*8.-uTime*3.)); float k=(lead*1.3+body)*n*edge; float al=clamp(k*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al); }`;
+void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.x,-p.y); if(r>1.||abs(a)>uA) discard; float edge=(1.-smoothstep(uA-.12,uA,abs(a))); float lead=smoothstep(uGrow-.35,uGrow,r)*step(r,uGrow); float body=smoothstep(uB,uB+.1,r)*step(r,uGrow)*.35; float n=.7+.5*fbm(vec2(a*5.,r*8.-uTime*3.)); float k=(lead*1.3+body)*n*edge; float al=clamp(k*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al); }`;
 // ---- strand: two crossed ribbons from uP0 to uP1. uA = width (m), uB = jitter (m): 0 is a beam, >0 a bolt.
 const STRAND_V = /* glsl */`uniform vec3 uP0,uP1;uniform float uA,uB,uSeed,uGrow;attribute float aT,aSide,aPlane;varying vec2 vUv;
 float hh(float n){return fract(sin(n*91.345)*47453.5453);} float nz(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hh(i),hh(i+1.),f)-.5;}
@@ -93,7 +93,7 @@ void main(){ float t=aT*uGrow; vec3 d=uP1-uP0; vec3 dir=normalize(d+vec3(1e-5));
   vec3 p=uP0+d*t; float env=sin(3.14159*aT); p+=(side*nz(aT*9.+uSeed*13.)+up*nz(aT*7.+uSeed*29.+5.))*uB*env*2.;
   p+=mix(side,up,aPlane)*aSide*uA*.5; vUv=vec2(aT,aSide*.5+.5); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 const STRAND_F = HEAD + ramp + /* glsl */`
-void main(){ float c=1.-abs(vUv.y*2.-1.); float k=pow(c,1.5)*(.8+.3*sin(vUv.x*60.-uTime*30.)); float tip=smoothstep(0.,.04,vUv.x)*smoothstep(1.,.96,vUv.x); float al=clamp(k*tip*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(pow(c,3.)*1.2,0.,1.2))*al,al); }`;
+void main(){ float c=1.-abs(vUv.y*2.-1.); float k=pow(c,1.5)*(.8+.3*sin(vUv.x*60.-uTime*30.)); float tip=smoothstep(0.,.04,vUv.x)*(1.-smoothstep(.96,1.,vUv.x)); float al=clamp(k*tip*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(pow(c,3.)*1.2,0.,1.2))*al,al); }`;
 // ---- motes: particles whose whole motion is a function of a seed and a clock, in the vertex shader.
 // kinds: 0 burst, 1 rise (loop), 2 gather, 3 fall (loop), 4 orbit (loop), 5 fountain. uA radius, uB height, uGrow = life 0..1 for one-shots.
 const MOTE_V = /* glsl */`uniform float uTime,uGrow,uA,uB,uSize,uFade;uniform int uKind;attribute vec4 aSeed;varying float vK;
@@ -101,7 +101,7 @@ void main(){ float t=uGrow; vec3 p; float life=1.; float ang=aSeed.x*6.2832; vec
   if(uKind==0){ float e=1.-pow(1.-t,2.5); p=dir*uA*e*(.35+aSeed.w); p.y=dir.y*uB*e*(.3+aSeed.z)-2.2*t*t*uB*.4; life=1.-t; }
   else if(uKind==1){ float c=fract(aSeed.w+uTime*(.15+aSeed.z*.25)); float rr=sqrt(aSeed.y*.5+.5)*uA; p=vec3(cos(ang)*rr,c*uB,sin(ang)*rr); p.xz+=vec2(sin(uTime*2.+ang*3.),cos(uTime*1.7+ang))*0.25; life=sin(c*3.14159); }
   else if(uKind==2){ float e=1.-t; float sw=ang+t*4.*(aSeed.z+.5); float rr=uA*e*(.4+aSeed.w*.6); p=vec3(cos(sw)*rr,(.2+abs(aSeed.y))*uB*e,sin(sw)*rr); life=sin(t*3.14159); }
-  else if(uKind==3){ float c=fract(aSeed.w+uTime*(.5+aSeed.z*.5)); float rr=sqrt(aSeed.y*.5+.5)*uA; p=vec3(cos(ang)*rr,(1.-c)*uB,sin(ang)*rr); life=smoothstep(0.,.15,c)*smoothstep(1.,.8,c); }
+  else if(uKind==3){ float c=fract(aSeed.w+uTime*(.5+aSeed.z*.5)); float rr=sqrt(aSeed.y*.5+.5)*uA; p=vec3(cos(ang)*rr,(1.-c)*uB,sin(ang)*rr); life=smoothstep(0.,.15,c)*(1.-smoothstep(.8,1.,c)); }
   else if(uKind==4){ float sw=ang+uTime*(.6+aSeed.z*1.4); float rr=uA*(.35+.65*aSeed.w); p=vec3(cos(sw)*rr,(aSeed.y*.5+.5)*uB,sin(sw)*rr); life=.6+.4*sin(uTime*3.+ang*5.); }
   else { float c=fract(aSeed.w+t*1.0); float rr=uA*c*(.4+aSeed.z); p=vec3(cos(ang)*rr,uB*4.*c*(1.-c),sin(ang)*rr); life=1.-c; }
   vK=clamp(life,0.,1.); vec4 mv=modelViewMatrix*vec4(p,1.); gl_PointSize=uSize*(.5+aSeed.w)*vK*uFade*(320./max(1.,-mv.z)); gl_Position=projectionMatrix*mv; }`;
@@ -155,7 +155,7 @@ export function createKit(tierName = 'medium') {
   const made = [];
   const pal = (key) => FX_PALETTE[key] ?? FX_PALETTE.arcane;
   /** Linear colours of a school, intensity-limited. */
-  const tone = (key, i = 1) => { const p = pal(key); return { core: hdr(p.core, 1.9 * i), mid: hdr(p.mid, 1.25 * i), rim: hdr(p.rim, 0.75 * i) }; };
+  const tone = (key, i = 1) => { const p = pal(key); return { core: hdr(p.core, 1.6 * i), mid: hdr(p.mid, 1.15 * i), rim: hdr(p.rim, 0.7 * i) }; };
   const uni = (key, kind, i, extra) => { const t = tone(key, i); return { uTime: { value: 0 }, uGrow: { value: 0 }, uFade: { value: 1 }, uSeed: { value: 0 }, uA: { value: 0 }, uB: { value: 0 }, uKind: { value: kind }, uCore: { value: new THREE.Vector3(...t.core) }, uMid: { value: new THREE.Vector3(...t.mid) }, uRim: { value: new THREE.Vector3(...t.rim) }, ...extra }; };
   const glow = (vs, fs, uniforms, o = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: o.dark ? THREE.NormalBlending : THREE.AdditiveBlending, premultipliedAlpha: !o.dark, ...(o.dark ? {} : { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }) }); made.push(m); return m; };
   const layer = (mesh, tris, o = {}) => { mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = o.order ?? 4; return { mesh, u: mesh.material.uniforms ?? null, tris, points: o.points ?? 0, lit: !!o.lit }; };

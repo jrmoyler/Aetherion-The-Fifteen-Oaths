@@ -2,7 +2,7 @@
 // Meridian: a gnomon and the line of noon, swept across the field.
 export default {
   ninja(s, k) {
-    const oaths = s.add(k.solid('holy', k.geo.blade, { count: 6, color: '#fff3c4', glowAmt: 1.1, rough: 0.2, metal: 0.6 })), seal = s.add(k.disc('holy', 'sigil', 10)), dawn = s.add(k.pillar('holy', 'light', 1.2, 12, 0.8));
+    const oaths = s.add(k.solid('holy', k.geo.blade, { count: 6, color: '#fff3c4', glowAmt: 1.1, rough: 0.2, metal: 0.6 })), seal = s.add(k.disc('holy', 'sigil', 10)), dawn = s.add(k.pillar('holy', 'light', 1.1, 11, 0.6));
     const answers = [0, 1, 2].map(() => s.add(k.strand('holy', 0.45, 0.05))), ring = s.add(k.ring('holy', 0.2)), motes = s.add(k.motes('holy', 'burst', 240, 3, 3, 0.4)), halo = s.add(k.ring('light', 0.1, 0.8));
     const rays = s.opt(1, () => k.motes('holy', 'rise', 320, 9, 6, 0.3)), lamp = s.add(k.light('holy', 6));
     let ids = [], j = 0; seal.u.uB.value = 12;
@@ -13,7 +13,7 @@ export default {
   },
   sorcerer(s, k) {
     const L = 16, noon = s.add(k.arc('light', L, 0.11, 0.02)), edge = s.add(k.arc('holy', L, 0.03, 0.02, 0.9)), dial = s.add(k.disc('light', 'clock', L)), gnomon = s.add(k.solid('light', k.geo.plumb, { color: '#f4d58a', glowAmt: 0.9, rough: 0.25, metal: 0.8, flat: false }));
-    const shaft = s.add(k.pillar('light', 'light', 0.5, 16, 0.9)), scorch = s.add(k.arc('fire', L, 0.4, 0.05, 0.35)), ring = s.add(k.ring('light', 0.15)), dust = s.add(k.motes('light', 'rise', 380, L * 0.7, 4, 0.3));
+    const shaft = s.add(k.pillar('light', 'light', 0.7, 14, 0.5)), scorch = s.add(k.arc('fire', L, 0.4, 0.05, 0.35)), ring = s.add(k.ring('light', 0.15)), dust = s.add(k.motes('light', 'rise', 380, L * 0.7, 4, 0.3));
     const flare = s.opt(1, () => k.motes('holy', 'burst', 260, 5, 4, 0.4)), shade = s.opt(1, () => k.shade('light', L * 1.2, 0.35)), lamp = s.add(k.light('light', 8, 34));
     s.on('start', (e) => { s.at(gnomon, e.x, e.z, 0); gnomon.mesh.scale.set(1.1, 0.01, 1.1); s.rise(gnomon, 4.5, 0.4); s.pulse(shaft, e.x, e.z, { grow: 0.3, hold: -1 }); });
     s.on('sweep', (e) => { const len = e.length ?? L, d = e.sweep ?? 1.6, a0 = e.base ?? 0, a1 = a0 + (e.arc ?? 1.6);

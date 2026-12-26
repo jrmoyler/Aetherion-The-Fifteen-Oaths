@@ -4,7 +4,7 @@ export default {
   ninja(s, k) {
     const weight = s.add(k.solid('blood', k.geo.plumb, { color: '#7a0f1f', glowAmt: 0.9, rough: 0.25, metal: 0.5, flat: false })), term = s.add(k.disc('blood', 'clock', 2.6)), tether = s.add(k.strand('blood', 0.16, 0.25));
     const paid = s.add(k.strand('blood', 0.6, 0.4)), splash = s.add(k.motes('blood', 'burst', 280, 4, 3, 0.45)), ring = s.add(k.ring('blood', 0.22)), stain = s.add(k.disc('blood', 'growth', 3)), sig = s.add(k.disc('blood', 'sigil', 2.2));
-    const coins = s.opt(1, () => k.motes('light', 'gather', 220, 5, 2, 0.35)), lamp = s.add(k.light('blood', 5));
+    const coins = s.opt(1, () => k.motes('blood', 'gather', 200, 4, 2, 0.22)), lamp = s.add(k.light('blood', 5));
     let dst = null, t0 = 0, T = 6, drop = 0; sig.u.uB.value = 6;
     s.on('start', (e) => { dst = null; drop = 0; s.pulse(sig, e.x, e.z, { hold: 0.2 }); });
     s.on('open', (e) => { dst = e.dst; T = e.term ?? 6; t0 = s.t; drop = 0; weight.mesh.visible = true; weight.mesh.scale.set(0.9, -1.5, 0.9); term.mesh.visible = true; term.u.uFade.value = 1; term.u.uGrow.value = 1.2; tether.mesh.visible = true; tether.u.uFade.value = 1; tether.u.uGrow.value = 1; });
