@@ -30,6 +30,7 @@ const LS = {
 };
 
 export async function init(ctx) {
+  PAUSED_MENU_MESSAGES.add('district');
   const { bus } = ctx;
   // Diagnostic runs have no access to the player's saves or world tokens.
   const storage = ctx.fieldTrial ? { get: () => null, set: () => {} } : LS;

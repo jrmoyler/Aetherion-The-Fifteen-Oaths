@@ -24,6 +24,7 @@
 //   interact(S, p, id)         {t:'interact'} on anything that is not a shrine or NPC; true when handled
 //   respawnAt(S, p, shrineDistance)   {x, z} when the fallen player wakes somewhere nearer than the shrine
 //   command(S, p, cmd, rest)   offline-only chat command; true when handled
+import * as districts from './districts.js';
 import * as covenant from './covenant.js';
 import * as wilds from './wilds.js';
 import * as camp from './camp.js';
@@ -39,3 +40,6 @@ export function first(hook, ...args) {
   return null;
 }
 export const messageHandler = (type) => { for (const s of SYSTEMS) if (s.messages && Object.hasOwn(s.messages, type)) return s.messages[type]; return null; };
+
+// Registered separately so additions to the core list remain independent.
+SYSTEMS.push(districts);

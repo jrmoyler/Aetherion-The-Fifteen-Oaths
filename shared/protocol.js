@@ -11,6 +11,9 @@
 //   { t:'target', id|null }                          select target
 //   { t:'chat', text, channel?:'say'|'world'|'oath' }
 //   { t:'interact', id }                             NPC / shrine / loot
+//   { t:'district', n, op, quote? }                   1..32, visit/keep/share/return/trace/join/buy/deliver
+//                                                     buy requires the displayed quote in gold. The server checks
+//                                                     distance, availability and price. Ledger sent in you.districts.
 //   { t:'travel', shrine }                           fast-travel to a discovered shrine (oath id)
 //   { t:'respawn' }
 //   { t:'ping', c }                                  c = client time ms

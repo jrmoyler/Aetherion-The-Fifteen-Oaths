@@ -9,6 +9,7 @@ const MENU_MESSAGES = new Set(['loadout', 'equip', 'unequip', 'mastery', 'covena
 
 /** emit(batch: object[]) receives every server->client message for the local player. */
 export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit }) {
+  MENU_MESSAGES.add('district');
   const pid = LOCAL_PLAYER_ID;
   const sim = createSim({
     seed, bots, campaign: true, allowSpawnParam: true, firstEventMs: 75000,
