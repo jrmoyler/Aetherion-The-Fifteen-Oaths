@@ -1,3 +1,4 @@
+import { faultHeight } from './ConvergenceReactionForms.js';
 import { WAVE_PALETTES, waveRibbons } from './ConvergenceWaveForms.js';
 import { CONVERGENCE_WAVE } from './ConvergenceWave.js';
 import {
@@ -192,7 +193,7 @@ function lithification(b) {
       for (let i = 0; i < 12; i++) {
         const t = i / 11, r = 0.47 - 0.11 * t;
         const bend = a + 0.11 * Math.sin(i * 2.1 + k);
-        vein.push([Math.cos(bend) * r, 0.12 + 1.52 * t, z + Math.sin(bend) * r]);
+        vein.push([Math.cos(bend) * r, 0.12 + 1.52 * t * faultHeight(z / 2.5), z + Math.sin(bend) * r]);
       }
       b.ribbon(vein, 0.022, 'xy');
     }

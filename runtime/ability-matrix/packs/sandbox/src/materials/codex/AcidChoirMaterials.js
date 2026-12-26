@@ -1,3 +1,4 @@
+import { receiverDepthUniforms, receiverDepth } from './receiverDepth.js';
 import { AdditiveBlending, Color, DoubleSide, FrontSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
 import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../shaders/lib/common.glsl.js';
@@ -89,6 +90,7 @@ const WALL_VERTEX = /* glsl */ `
 `;
 
 const WALL_FRAGMENT = /* glsl */ `
+  ${receiverDepthUniforms}
   precision highp float;
   uniform float uTime;
   uniform float uSeed;
@@ -114,6 +116,7 @@ const WALL_FRAGMENT = /* glsl */ `
 
   ${noiseGLSL}
   ${commonGLSL}
+  ${receiverDepth}
 
   void main() {
     // Tatters: the breaking wall tears on noise from the crest down.
@@ -131,7 +134,9 @@ const WALL_FRAGMENT = /* glsl */ `
     vec3 col = gradient4(uColorA, uColorB, uColorC, uColorD, 1.0 - heat) * uGlow;
     col += uColorA * (crest * uCrestGlow * 0.19 + foam * uCrestGlow * 0.38) + uColorB * fres;
     float a = uOpacity * mix(0.24, 0.78, vY) * smoothstep(0.0, 0.1, vY) + crest * 0.12;
-    a *= 1.0 - smoothstep(0.85, 1.0, vK);
+    // Five overlapping voices can turn the middle of the choir solid.
+    a *= (1.0 - smoothstep(0.85, 1.0, vK)) * (0.38 + 0.3 * crest);
+    a *= 1.0 - 0.995 * bodyBehind(-vViewDir);
     if (a < 0.004) discard;
     col *= mix(vec3(.39,.56,.32), vec3(1.08), clamp(foam + crest * .44 + fres * .31, 0.0, 1.0));
     gl_FragColor = vec4(col * uGlobalGlow, clamp(a, 0.0, 1.0));
@@ -322,11 +327,12 @@ const FONT_FRAGMENT = /* glsl */ `
   varying float vViewZ;
   ${noiseGLSL}
   ${commonGLSL}
+  ${receiverDepth}
   void main() {
     vec3 N = normalize(vNormalW);
     vec3 V = normalize(vViewDir);
     float facing = abs(dot(N, V));
-    float fres = pow(1.0 - facing, 2.5);
+    float fres = pow(max(1.0 - facing, 0.0), 2.5);
     float swirl = fbm3(vP * 2.2 + vec3(0.0, -uTime * 1.2, uSeed)) * 0.5 + 0.5;
     vec3 col = mix(uColorC, uColorB, swirl) * (0.6 + 0.6 * facing);
     col += uColorA * (pow(facing, 6.0) * (0.14 + 0.30 * uHeave) + fres * 0.40) * uGlow;
@@ -334,6 +340,7 @@ const FONT_FRAGMENT = /* glsl */ `
     col += vec3(spec * 1.5);
     float a = (0.82 + 0.18 * fres) * uFade;
     vec2 screenUV = gl_FragCoord.xy / uResolution;
+    a *= 1.0 - 0.95 * bodyBehind(-vViewDir);
     a *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, 0.15);
     if (a < 0.004) discard;
     gl_FragColor = vec4(col * uGlobalGlow, clamp(a, 0.0, 1.0));

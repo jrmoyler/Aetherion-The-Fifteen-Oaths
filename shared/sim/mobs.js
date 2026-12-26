@@ -1,43 +1,122 @@
 import { campaignFinished } from './campaign.js';
-// Mob creation and AI: idle/wander, aggro, chase, role-based attacks, telegraphed AoEs and boss
-// phases (emitting `cast` events so clients can draw telegraphs), leash + reset, respawn. Pets.
-import { CREATURE_BY_ID, ROLE_STATS, ARCHETYPES, CREATURES } from '../creatures.js';
+// Mob creation and AI. What a creature does in a fight comes from data: its archetype's entry in FIGHT
+// (shared/creatures.js) or, for bosses, wardens and heralds, a script (bosses.js). This file decides where it
+// stands and which move it starts; moves.js telegraphs, times and resolves every move. Also here: flight and
+// hover altitude, affixes, leash and reset, respawn, and pets.
+import { CREATURE_BY_ID, ROLE_STATS, ARCHETYPES, FIGHT, AFFIX_IDS, PET_MODELS, petModel } from '../creatures.js';
 import { OATH_BY_ID } from '../oaths.js';
-import { TEAM_MOB, TEAM_PLAYER, dealDamage, isStunned, moveMul, clearStatuses, schedule, launchBolt, BOLT_TURN, hostile } from './combat.js';
+import { TEAM_MOB, TEAM_PLAYER, dealDamage, isStunned, isRooted, moveMul, clearStatuses, schedule, launchBolt, BOLT_TURN, hostile, applyStatus, hasStatus, heal, HEIGHT_REACH } from './combat.js';
 import { SAFE_RADIUS } from './world.js';
 import { inScope } from './social.js';
-import { clamp } from './util.js';
+import { clamp, wrapAngle, q2 } from './util.js';
+import { startMove, cancelCast, tickCast, spawnAdds, bindMobs } from './moves.js';
+import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, popImage } from './bosses.js';
+import { clearPoise } from './prowess.js';
 
-const RANGED = new Set(['wisp', 'wraith', 'drake']);
 export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
+/** Metres from its lair a scripted boss will follow a target. */
+export const ARENA = 40;
+/** Seconds between one special move and the next: a pack of commons must not bury a hero in paint. */
+const GAP = { game: 8, common: 7, veteran: 4.5, elite: 2.8, boss: 2.4 };
+export const ECHO_HP = 0.72;
+const RANK = { game: 0, common: 0, veteran: 1, elite: 2, boss: 3 };
 
 export const mobHp = (lvl, role) => Math.round((70 + 26 * lvl + 1.2 * lvl * lvl) * ROLE_STATS[role].hpMul);
 export const mobDmg = (lvl, role) => (5 + 2.3 * lvl) * ROLE_STATS[role].dmgMul;
 
+/** The story's breach champion always opens with this: a slow, wide, walk-out-of-it circle. */
+const STORY_SLAM = { id: 'slam', as: 'slam', label: 'Ground Slam', shape: 'circle', at: 'target', r: 5, wind: 1.8, cd: 5.4, dmg: 2.2, range: [0, 22] };
+
+/** One affix for veterans (one in three) and elites of level five and up, fixed by where the creature lives. */
+export function affixFor(role, lvl, x, z) {
+  if ((role !== 'veteran' && role !== 'elite') || lvl < 5) return null;
+  const h = (Math.imul(Math.round(x * 7) | 0, 73856093) ^ Math.imul(Math.round(z * 7) | 0, 19349663)) >>> 0;
+  if (role === 'veteran' && h % 3 !== 0) return null;
+  return [AFFIX_IDS[(h >>> 8) % AFFIX_IDS.length]];
+}
+
+/**
+ * extra: { role, scale, name, hpMul, fields, script (a boss script to run), afx (affix ids), plain (no affix) }.
+ */
 export function createMob(S, defId, x, z, lvl, extra = {}) {
   const def = CREATURE_BY_ID[defId];
   const arch = ARCHETYPES[def.archetype];
+  const fight = FIGHT[def.archetype];
   const role = extra.role ?? def.role;
   const scale = (def.scale ?? 1) * (extra.scale ?? 1);
+  const hover = fight.hover ?? 0;
   const m = {
     id: S.nextId('m'), k: 'm', team: TEAM_MOB, name: extra.name ?? def.name, oath: def.oath, cls: null, model: def.id,
     def, role, lvl, element: OATH_BY_ID[def.oath].element,
-    x, y: S.groundY(x, z), z, ry: S.rng() * Math.PI * 2, anim: 'idle',
+    x, y: S.groundY(x, z) + hover, z, ry: S.rng() * Math.PI * 2, anim: 'idle',
     hp: 0, mhp: 0, alive: true, st: [], fxVer: 0, tgt: null,
     radius: 0.5 + arch.height * 0.25 * scale, headY: arch.height * scale,
-    speed: arch.speed * 0.82, ranged: RANGED.has(def.archetype),
+    speed: arch.speed * 0.82, ranged: fight.basic.shape === 'bolt',
     home: { x, z }, state: 'idle', threat: new Map(), credit: new Map(),
     nextThink: S.t + S.rng() * 1000, nextWander: S.t + 2000 + S.rng() * 6000, wander: null,
-    atkReady: 0, specialReady: S.t + 6000, casting: null, awake: false, awakeCheck: 0,
+    casting: null, castSeq: 0, cds: {}, gcd: 0, strikeUntil: 0, awake: false, awakeCheck: 0,
+    fight, basic: fight.basic, moves: [], alt: hover, altGoal: hover, fl: null,
     armor: Math.round(3 + lvl * 2 * (role === 'boss' ? 1.4 : role === 'elite' ? 1.2 : 1)), pow: 1,
     phase: 0, respawnMs: RESPAWN_MS[role], leash: LEASH[role], combatUntil: 0, stunImmune: 0,
+    lastMove: null, used: null, poise: null,
+    onDeath,
     ...extra.fields,
   };
   m.mhp = m.hp = mobHp(lvl, role) * (extra.hpMul ?? 1);
+  m.speed0 = m.speed;
+  const story = m.camp?.storyEncounter;
+  const script = extra.script ?? (role === 'boss' ? BOSS_SCRIPTS[def.id] : null);
+  if (script) {
+    m.script = script; m.bs = null; m.basic = script.basic ?? fight.basic;
+    m.onMoveDone = scriptMoveDone; m.onBroken = scriptBroken; m.air = false;
+    soloHealth(m);
+    if (m.echo) m.mhp = m.hp = Math.round(m.mhp * ECHO_HP); // an echo runs the whole script, so it carries less health than the old one-trick echo
+  } else if (story === 'ambush') {
+    m.basic = { ...fight.basic, wind: Math.max(0.8, fight.basic.wind), cd: 2.3 }; m.noFly = true; // the first fight: basics only, slowly
+  } else if (story === 'breach') {
+    m.moves = [STORY_SLAM, ...fight.moves.filter((mv) => mv.story)]; m.noFly = true;
+  } else {
+    m.moves = fight.moves.filter((mv) => RANK[mv.min ?? 'common'] <= RANK[role]);
+  }
+  if (m.storyMember != null) m.noFly = true; // the story's own fights stay on the ground
+  if (fight.fly || fight.rise) m.air = false;
+  const afx = extra.afx ?? (extra.plain || story || script || m.temp ? null : affixFor(role, lvl, x, z));
+  const pub = {};
+  if (extra.scale && extra.scale !== 1) pub.sc = q2(extra.scale);
+  if (afx?.length) {
+    m.afx = afx; pub.afx = afx;
+    if (afx.includes('hasted')) { m.speed0 = m.speed *= 1.2; m.cdMul = 0.8; }
+  }
+  if (pub.sc || pub.afx) m.pub = { ...m.pub, ...pub };
+  if (fight.guard || afx?.includes('linked') || script || m.image) m.mitigate = mitigate;
   S.addEnt(m);
   S.mobs.push(m);
   return m;
+}
+
+/** Damage multiplier for what a creature shrugs off: an armoured front, a link, a boss ward, a mirror image. */
+function mitigate(S, src, m, opts) {
+  if (m.image) { m.popped = true; return 0.01; }
+  let mul = 1;
+  const g = m.fight.guard;
+  if (g && !m.script && m.storyMember == null && !opts?.dot && !(m.ventUntil > S.t) && !isStunned(m)) {
+    const a = Math.abs(wrapAngle(Math.atan2(src.x - m.x, src.z - m.z) - m.ry));
+    if (a <= g.arc) mul *= g.mul;
+  }
+  if (m.bs && m.bs.guard < 1) mul *= m.bs.guard;
+  if (m.link) { const o = S.ents.get(m.link); if (o?.alive && (o.x - m.x) ** 2 + (o.z - m.z) ** 2 < 196) mul *= 0.5; }
+  return mul;
+}
+
+function onDeath(S, m) {
+  m.castSeq++; m.dash = null;
+  if (m.script) { bossDown(S, m); for (const add of [...S.mobs]) if (add.encounterOwner === m.id && add.alive) S.despawnMob(add); }
+  if (m.afx?.includes('volatile')) {
+    const r = 4.5, wind = 1.2;
+    S.ev({ type: 'cast', src: m.id, ability: 'mob/nova', move: 'volatile-burst', as: 'nova', label: 'Volatile Burst', wind, slot: -1, castTime: wind, aim: { x: q2(m.x), y: q2(m.y), z: q2(m.z) }, dir: { x: 0, z: 1 }, radius: r, shape: 'zone', element: m.element, telegraph: true }, m.x, m.z);
+    schedule(S, wind, { kind: 'area', world: true, src: null, x: m.x, z: m.z, r, amount: mobDmg(m.lvl, m.role) * 1.5, element: m.element, ability: 'mob/nova', max: 16, opts: {} });
+  }
 }
 
 export function moveToward(S, m, tx, tz, speed, dt, stopAt = 0) {
@@ -47,30 +126,69 @@ export function moveToward(S, m, tx, tz, speed, dt, stopAt = 0) {
   if (step <= 0) return d;
   m.x += (dx / d) * step; m.z += (dz / d) * step;
   m.ry = Math.atan2(dx, dz);
-  if (m.state === 'idle' || (S.tickN + m.idn) % 2 === 0) m.y = S.groundY(m.x, m.z);
+  if (m.state === 'idle' || (S.tickN + m.idn) % 2 === 0) m.y = S.groundY(m.x, m.z) + (m.alt || 0);
   S.grid.move(m);
   return d - step;
 }
 
 function face(m, t) { m.ry = Math.atan2(t.x - m.x, t.z - m.z); }
+/** Turn toward t at `rate` rad/s. Returns how far off it still is. */
+function turnToward(m, t, rate, dt) {
+  const off = wrapAngle(Math.atan2(t.x - m.x, t.z - m.z) - m.ry);
+  const step = clamp(off, -rate * dt, rate * dt);
+  m.ry = wrapAngle(m.ry + step);
+  return Math.abs(off - step);
+}
+
+/** Forget the fight: nothing pending lands, altitude and affix state go back to rest. */
+function calm(S, m) {
+  if (m.casting && !m.casting.done) cancelCast(S, m, 'reset'); else { m.castSeq++; m.casting = null; m.dash = null; }
+  if (m.script) bossReset(S, m);
+  if (m.poise) clearPoise(S, m);
+  m.lastMove = null; m.used = null;
+  m.cds = {}; m.gcd = 0; m.strikeUntil = 0; m.counterOpening = null;
+  m.fl = null; m.fallen = false; m.altGoal = m.fight.hover ?? 0;
+  m.sub = false; m.frenzy = false; m.speed = m.speed0; m.vent = 0; m.ventUntil = 0; m.wardAt = 0; m.dmgMul = 1;
+  if (m.link) { m.link = null; }
+}
 
 export function resetMob(S, m) {
-  m.state = 'return'; m.tgt = null; m.casting = null; m.strikeUntil = 0; m.counterOpening = null;
+  calm(S, m);
+  m.state = 'return'; m.tgt = null;
   for (const add of [...S.mobs]) if (add.encounterOwner === m.id) S.despawnMob(add);
   m.threat.clear(); m.credit.clear();
   m.invuln = true; clearStatuses(m);
 }
 
+function wake(S, m, ms) {
+  m.state = 'chase';
+  m.gcd = S.t + (m.camp?.storyEncounter === 'breach' ? 1000 : ms);
+  m.cds[m.basic.id] = S.t + 400;
+  if (m.afx) {
+    if (m.afx.includes('shielded')) raiseWard(S, m);
+    if (m.afx.includes('linked') && !m.link) {
+      let best = null, bd = 196;
+      S.grid.forEachNear(m.x, m.z, 14, (e) => {
+        if (e === m || e.k !== 'm' || !e.alive || e.team !== TEAM_MOB || e.inert || e.own) return;
+        const d = (e.x - m.x) ** 2 + (e.z - m.z) ** 2; if (d < bd) { bd = d; best = e; }
+      });
+      if (best) { m.link = best.id; S.ev({ type: 'affix', id: m.id, afx: 'linked', link: best.id }, m.x, m.z); }
+    }
+  }
+}
+function raiseWard(S, m) {
+  applyStatus(S, m, 'shield', 3600, 0, m);
+  const sh = hasStatus(m, 'shield'); if (sh) sh.pool = Math.round(m.mhp * 0.2);
+  m.wardAt = 0;
+}
+
 export function engage(S, m, target) {
   if (m.state === 'return' || !m.alive) return;
   if (!m.threat.has(target.id)) m.threat.set(target.id, 1);
-  if (m.state !== 'chase') {
-    m.state = 'chase'; m.atkReady = S.t + 400; m.specialReady = S.t + 4000 + S.rng() * 3000;
-    if (m.camp?.storyEncounter === 'breach') m.specialReady = S.t + 1000;
-    if (m.role === 'boss') S.ev({ type: 'cast', src: m.id, ability: 'mob/roar', slot: -1, aim: { x: m.x, y: m.y, z: m.z }, dir: { x: 0, z: 1 }, castTime: 0 }, m.x, m.z);
-  }
+  if (m.inert) return;
+  if (m.state !== 'chase') wake(S, m, 3000 + S.rng() * 2500);
   // social aggro: camp mates join
-  if (m.camp) for (const o of m.camp.mobs) if (o !== m && o.alive && o.state === 'idle') { o.threat.set(target.id, 1); o.state = 'chase'; o.atkReady = S.t + 600; }
+  if (m.camp) for (const o of m.camp.mobs) if (o !== m && o.alive && o.state === 'idle' && !o.inert) { o.threat.set(target.id, 1); wake(S, o, 4000 + (o.idn % 5) * 600); }
 }
 
 function topThreat(S, m) {
@@ -88,43 +206,205 @@ function inSanctuary(S, e) {
   return false;
 }
 
-function attackRange(m, t) { return m.ranged ? 15 : 1.4 + m.radius + (t.radius ?? 0.5); }
-
-function startTelegraph(S, m, t) {
-  const big = m.role === 'boss';
-  const story = m.camp?.storyEncounter === 'breach';
-  const kind = big && m.phase >= 1 && S.rng() < 0.45 ? 'nova' : 'slam';
-  const r = kind === 'nova' ? 9 + m.phase * 2 : big ? 7 : 5;
-  const x = kind === 'nova' ? m.x : t.x, z = kind === 'nova' ? m.z : t.z;
-  const castTime = big || story ? 1.8 : 1.5;
-  m.casting = { until: S.t + castTime * 1000, x, z, r, kind, amount: mobDmg(m.lvl, m.role) * (kind === 'nova' ? 1.6 : 2.2) };
-  m.anim = 'cast';
-  S.ev({ type: 'cast', src: m.id, ability: `mob/${kind}`, slot: -1, aim: { x, y: S.groundY(x, z), z }, dir: { x: Math.sin(m.ry), z: Math.cos(m.ry) }, castTime, radius: r, shape: 'zone', element: m.element, telegraph: true }, m.x, m.z);
+// ------------------------------------------------------------------------------------------------ altitude
+function stepAlt(S, m, dt) {
+  const up = m.altGoal > m.alt;
+  const rate = up ? m.fight.fly?.climb ?? 5 : m.fallen ? 18 : 7;
+  m.alt = up ? Math.min(m.altGoal, m.alt + rate * dt) : Math.max(m.altGoal, m.alt - rate * dt);
+  m.y = S.groundY(m.x, m.z) + m.alt;
+  m.air = m.alt > HEIGHT_REACH;
+  if (m.fallen && m.alt === m.altGoal) {
+    // Knocked out of the sky: it hits the ground hard.
+    m.fallen = false;
+    S.ev({ type: 'fall', id: m.id }, m.x, m.z);
+    dealDamage(S, null, m, m.mhp * (m.script ? 0.03 : 0.1), 'earth', 'mob/fall', { dot: true, raw: true });
+  }
+}
+function knockDown(S, m, sec) {
+  const hover = m.fight.hover ?? 0;
+  if (m.alt <= hover + 0.5) return;
+  m.altGoal = hover; m.fallen = true;
+  if (m.bs) m.bs.aloft = false;
+  if (m.fl === 'air') { m.fl = 'ground'; m.flAt = S.t + (sec + (m.fight.fly?.ground ?? 4)) * 1000; }
 }
 
-function bossPhase(S, m) {
-  const frac = m.hp / m.mhp;
-  const want = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
-  if (want <= m.phase) return;
-  m.phase = want;
-  m.pow = 1 + 0.2 * want;
-  S.system(`${m.name} ${want === 1 ? 'is enraged' : 'unleashes its final fury'}!`, m.x, m.z, 400, m.scope);
-  S.ev({ type: 'cast', src: m.id, ability: 'mob/phase', slot: -1, aim: { x: m.x, y: m.y, z: m.z }, dir: { x: 0, z: 1 }, castTime: 0, phase: want }, m.x, m.z);
-  // summon adds from the region roster
-  const add = CREATURES.find((c) => c.oath === m.oath && c.role === 'common');
-  for (let i = 0; i < (m.echo ? 1 : 2); i++) {
-    const a = S.rng() * Math.PI * 2;
-    const ad = createMob(S, add.id, m.x + Math.cos(a) * 6, m.z + Math.sin(a) * 6, Math.max(1, m.lvl - 3), { hpMul: m.echo ? .45 : 1, fields: { temp: true, respawnMs: 0, encounterOwner: m.id, scope: m.scope } });
-    const t = topThreat(S, m); if (t) engage(S, ad, t);
+/** Archetype fliers: ground -> air (circle, breathe) -> dive -> ground. Returns 0 on the ground, 1 when it acted, 2 aloft. */
+function flightTick(S, m, t, d, dt) {
+  const f = m.fight.fly;
+  if (!m.fl) { m.fl = 'ground'; m.flAt = S.t + 2500; }
+  if (m.fl === 'ground') {
+    if (S.t < m.flAt || isRooted(m)) return 0;
+    m.fl = 'air'; m.altGoal = f.alt; m.flAt = S.t + f.air * 1000;
   }
+  if (S.t >= m.flAt && m.alt >= f.alt - 0.5 && d < 28) {
+    const dive = m.fight.moves.find((mv) => mv.air === 'dive');
+    face(m, t);
+    startMove(S, m, dive, t);
+    return 1;
+  }
+  // circle the target
+  const a = Math.atan2(m.x - t.x, m.z - t.z) + (m.idn % 2 ? 0.5 : -0.5);
+  moveToward(S, m, t.x + Math.sin(a) * f.orbit, t.z + Math.cos(a) * f.orbit, m.speed * 1.15, dt);
+  m.anim = 'run';
+  return 2;
+}
+
+// ------------------------------------------------------------------------------------------------ choosing
+function pickMove(S, m, d) {
+  const aloft = m.alt > (m.fight.hover ?? 0) + 1.5, used = (m.used ??= {});
+  let a = null, b = null, again = null; // the two ready moves unused for longest, and the last one again
+  for (const mv of m.moves) {
+    if ((m.cds[mv.id] ?? 0) > S.t || mv.air === 'dive') continue;
+    if (aloft ? !mv.air : mv.air === 'only') continue;
+    if (mv.range && (d < mv.range[0] || d > mv.range[1])) continue;
+    if (m.bs && (mv.op === 'takeoff' || mv.summon?.persist) && (m.bs.aloft || m.bs.obj)) continue;
+    if (mv.id === m.script?.signature) { a = mv; b = null; break; }
+    if (mv.id === m.lastMove) { again = mv; continue; }
+    const at = used[mv.id] ?? -1;
+    if (!a || at < (used[a.id] ?? -1)) { b = a; a = mv; } else if (!b || at < (used[b.id] ?? -1)) b = mv;
+  }
+  // The signature comes when it is ready. Otherwise nothing repeats while something else will do, and a scripted
+  // creature picks between two, so no fight is a fixed loop.
+  const mv = m.script && b && S.rng() < 0.4 ? b : a ?? again;
+  if (mv) { m.lastMove = mv.id; used[mv.id] = S.t; }
+  return mv;
+}
+
+function basicRange(m, t) {
+  const b = m.basic;
+  if (b.shape === 'bolt') return b.ranged ?? 15;
+  if (b.shape === 'line') return b.len - 1.2;
+  return 1.4 + m.radius + (t.radius ?? 0.5);
+}
+
+function tryBasic(S, m, t) {
+  const b = m.basic;
+  if ((m.cds[b.id] ?? 0) > S.t) { if (m.anim === 'run') m.anim = 'idle'; return false; }
+  if (b.shape === 'strike' && m.fight.pack) {
+    // a second jaw on the same throat bites harder
+    let mate = false;
+    S.grid.forEachNear(t.x, t.z, 5, (e) => { if (e !== m && e.alive && e.k === 'm' && e.tgt === t.id && e.def?.archetype === m.def.archetype) mate = true; });
+    m.dmgMul = mate ? m.fight.pack : 1;
+  }
+  startMove(S, m, b, t);
+  const v = m.fight.vent;
+  if (v && !m.script && ++m.vent >= v.after) {
+    // Overheated: it stops to vent, armour open.
+    m.vent = 0; m.ventUntil = S.t + (b.wind + v.sec) * 1000;
+    schedule(S, b.wind + 0.05, { kind: 'call', fn: ventNow, src: m.id, team: TEAM_MOB, seq: m.castSeq });
+  }
+  if (m.fight.style === 'skirmish') m.backUntil = S.t + (b.wind + 1.3) * 1000;
+  return true;
+}
+function ventNow(S, m, it) {
+  if (!m || it.seq !== m.castSeq) return;
+  const v = m.fight.vent;
+  applyStatus(S, m, 'expose', v.sec, v.mag, null);
+  m.strikeUntil = S.t + v.sec * 1000;
+  S.ev({ type: 'cast', src: m.id, ability: 'mob/roar', move: 'vent', as: 'roar', wind: 0, slot: -1, castTime: 0, aim: { x: q2(m.x), y: q2(m.y), z: q2(m.z) }, dir: { x: 0, z: 1 }, element: m.element, sec: v.sec }, m.x, m.z);
+}
+
+/** Where the archetype wants to stand, and its basic attack when it gets there. */
+function position(S, m, t, d, dt) {
+  const f = m.fight, range = basicRange(m, t);
+  const style = m.script && m.script.flight === 'script' ? 'melee' : f.style;
+  if (m.alt > (f.hover ?? 0) + 1.5) {
+    // aloft (a scripted boss): drift after its target, keep facing it
+    if (d > 13) { moveToward(S, m, t.x, t.z, m.speed * 0.8, dt, 10); m.anim = 'run'; } else { face(m, t); m.anim = 'idle'; }
+    if (m.basic.shape === 'bolt' && d <= range) tryBasic(S, m, t);
+    return;
+  }
+  switch (style) {
+    case 'kite': case 'orbit': case 'reach': {
+      const [lo, hi] = f.band;
+      if (f.rise && !m.noFly) m.altGoal = (m.cds[m.basic.id] ?? 0) - S.t < 1100 ? f.rise : f.hover;
+      if (d > Math.min(hi, range)) { moveToward(S, m, t.x, t.z, m.speed, dt, lo + 1); m.anim = 'run'; return; }
+      if (d < lo && !(m.backOff > S.t) && S.t >= (m.backCd ?? 0)) { m.backOff = S.t + 1400; m.backCd = S.t + 5000; }
+      if (m.backOff > S.t && d < hi - 1) {
+        // gives ground, but only in bursts: a hero who commits can catch it
+        moveToward(S, m, m.x + (m.x - t.x), m.z + (m.z - t.z), m.speed * 0.75, dt);
+        m.anim = 'run';
+        return;
+      }
+      if (style === 'orbit' && (m.cds[m.basic.id] ?? 0) - S.t > 1200) {
+        const a = Math.atan2(m.x - t.x, m.z - t.z) + (m.idn % 2 ? 0.4 : -0.4);
+        moveToward(S, m, t.x + Math.sin(a) * d, t.z + Math.cos(a) * d, m.speed * 0.5, dt);
+        m.anim = 'walk';
+        return;
+      }
+      face(m, t);
+      if (!f.rise || m.noFly || m.alt >= f.rise - 0.3 || (m.cds[m.basic.id] ?? 0) > S.t) tryBasic(S, m, t);
+      return;
+    }
+    case 'slow': {
+      if (d > range) { moveToward(S, m, t.x, t.z, m.speed, dt, range * 0.8); m.anim = 'run'; return; }
+      if (turnToward(m, t, f.turn, dt) < 0.45) tryBasic(S, m, t); else m.anim = 'walk';
+      return;
+    }
+    case 'charger': {
+      // It backs off to make room, then charges: the wind-up is the warning.
+      const rush = m.moves.find((mv) => mv.rush);
+      if (rush && (m.cds[rush.id] ?? 0) <= S.t + 600 && d < rush.range[0] + 1 && !isRooted(m)) {
+        moveToward(S, m, m.x + (m.x - t.x), m.z + (m.z - t.z), m.speed, dt); face(m, t); m.anim = 'run';
+        m.gcd = Math.min(m.gcd, S.t + 400);
+        return;
+      }
+      break;
+    }
+    case 'skirmish': {
+      if (m.backUntil > S.t && d < 7) { moveToward(S, m, m.x + (m.x - t.x), m.z + (m.z - t.z), m.speed, dt); m.anim = 'run'; return; }
+      break;
+    }
+    case 'flank': {
+      // The lowest-numbered hound on a target holds its eye; the others come round behind.
+      if (d > range && d < 14) {
+        let lead = null;
+        S.grid.forEachNear(t.x, t.z, 12, (e) => { if (e.alive && e.k === 'm' && e.tgt === t.id && e.def?.archetype === m.def.archetype && (!lead || e.idn < lead.idn)) lead = e; });
+        if (lead && lead !== m) {
+          const a = Math.atan2(t.x - lead.x, t.z - lead.z) + (m.idn % 2 ? 0.5 : -0.5);
+          const gx = t.x + Math.sin(a) * range * 0.8, gz = t.z + Math.cos(a) * range * 0.8;
+          if ((gx - m.x) ** 2 + (gz - m.z) ** 2 > 1.5) { moveToward(S, m, gx, gz, m.speed * 1.1, dt); m.anim = 'run'; return; }
+        }
+      }
+      break;
+    }
+  }
+  if (d > range) { moveToward(S, m, t.x, t.z, m.speed, dt, range * 0.8); m.anim = 'run'; }
+  else { face(m, t); tryBasic(S, m, t); }
+}
+
+function affixTick(S, m) {
+  if (m.afx.includes('frenzied') && !m.frenzy && m.hp < m.mhp / 3) {
+    m.frenzy = true; m.pow *= 1.33; m.speed = m.speed0 * 1.15;
+    S.ev({ type: 'affix', id: m.id, afx: 'frenzied' }, m.x, m.z);
+  }
+  if (m.afx.includes('shielded') && !hasStatus(m, 'shield')) {
+    if (!m.wardAt) m.wardAt = S.t + 12000;
+    else if (S.t >= m.wardAt) raiseWard(S, m);
+  }
+}
+
+/** A prop an encounter put down (wardstone, pod, egg sac, anchor, mirror image): it stands, and may run out. */
+function thinkProp(S, m) {
+  if (m.popped) { popImage(S, m); return; }
+  if (!m.expireAt || S.t < m.expireAt) return;
+  const owner = S.ents.get(m.encounterOwner), ex = m.expire;
+  m.expired = true;
+  if (owner?.alive && ex) {
+    if (ex.heal) heal(S, owner, owner, owner.mhp * ex.heal);
+    if (ex.spawn) spawnAdds(S, owner, { ...ex.spawn, x: m.x, z: m.z });
+    S.ev({ type: 'cast', src: m.id, ability: 'mob/summon', move: `${m.obj}-bloom`, as: 'summon', wind: 0, slot: -1, castTime: 0, aim: { x: q2(m.x), y: q2(m.y), z: q2(m.z) }, dir: { x: 0, z: 1 }, element: m.element }, m.x, m.z);
+  }
+  S.despawnMob(m);
 }
 
 export function thinkMob(S, m, dt) {
   if (!m.alive) {
-    if (m.respawnAt && S.t >= m.respawnAt) S.respawnMob(m);
+    if (m.respawnAt && S.t >= m.respawnAt) { calm(S, m); m.alt = m.altGoal; if (m.air) m.air = false; S.respawnMob(m); m.y += m.alt; }
     return;
   }
   if (m.own) return thinkPet(S, m, dt);
+  if (m.inert) return thinkProp(S, m);
   if (m.wild && m.wild(S, m, dt)) return; // game animals (wilds.js) graze and flee; a provoked one fights with the AI below
   if (m.state === 'idle') {
     if (S.t >= m.awakeCheck) {
@@ -137,15 +417,11 @@ export function thinkMob(S, m, dt) {
     if ((S.tickN + m.idn) % 4 !== 0) return;
     dt *= 4;
   }
-  if (isStunned(m)) { m.anim = 'hit'; return; }
-
-  if (m.casting) {
-    if (S.t >= m.casting.until) {
-      const c = m.casting; m.casting = null;
-      schedule(S, 0, { kind: 'area', src: m.id, team: m.team, x: c.x, z: c.z, r: c.r, amount: c.amount, element: m.element, ability: `mob/${c.kind}`, max: 16, opts: { raw: false } });
-      m.anim = 'attack';
-      m.atkReady = S.t + 900;
-    }
+  if (m.alt !== m.altGoal && !m.casting?.glide) stepAlt(S, m, dt);
+  if (isStunned(m)) {
+    if (m.casting && !m.casting.done) cancelCast(S, m, 'stunned');
+    knockDown(S, m, 0);
+    m.anim = 'hit';
     return;
   }
 
@@ -185,43 +461,44 @@ export function thinkMob(S, m, dt) {
     case 'chase': {
       const t = topThreat(S, m);
       const hd = Math.hypot(m.x - m.home.x, m.z - m.home.z);
-      if (!t || hd > m.leash || (t.k === 'p' && inSanctuary(S, t)) || Math.hypot(t.x - m.x, t.z - m.z) > m.leash + 30) { resetMob(S, m); break; }
+      // A lair boss holds its arena instead of being walked off it: it resets only when its target leaves, never for where its own moves carried it.
+      const arena = m.script && m.lair;
+      const gone = arena ? Math.hypot(t?.x - m.home.x, t?.z - m.home.z) > ARENA + 35 : hd > m.leash || Math.hypot(t?.x - m.x, t?.z - m.z) > m.leash + 30;
+      if (!t || gone || (t.k === 'p' && inSanctuary(S, t))) { resetMob(S, m); break; }
       m.tgt = t.id;
-      if (m.role === 'boss') bossPhase(S, m);
-      const range = attackRange(m, t);
+      if (m.script) {
+        if (!m.bs) { bossStart(S, m, t); break; }
+        bossTick(S, m);
+      }
+      if (m.casting) { tickCast(S, m, dt); if (m.casting) break; }
+      if (m.strikeUntil > S.t) { if (m.anim === 'run' || m.anim === 'attack' || m.anim === 'cast') m.anim = 'idle'; break; }
+      if (m.afx) affixTick(S, m);
       const d = Math.hypot(t.x - m.x, t.z - m.z);
-      if (m.strikeUntil > S.t) break;
-      if ((m.role === 'elite' || m.role === 'boss') && S.t >= m.specialReady && d < 22) {
-        const interval = m.camp?.storyEncounter === 'breach' ? 5400 : m.role === 'boss' ? 6500 - m.phase * 1200 : 9000;
-        m.specialReady = S.t + interval + S.rng() * 2000;
-        face(m, t);
-        startTelegraph(S, m, t);
+      if (m.bs?.forced.length) {
+        const mv = m.bs.forced.shift();
+        if (!mv.keepFacing) face(m, t);
+        startMove(S, m, mv, t);
+        m.gcd = Math.max(m.gcd, S.t + (mv.wind + (m.script.gap ?? 1.6)) * 1000);
         break;
       }
-      if (d > range) {
-        moveToward(S, m, t.x, t.z, m.speed, dt, range * 0.8);
-        m.anim = 'run';
-      } else {
-        face(m, t);
-        if (S.t >= m.atkReady) {
-          m.atkReady = S.t + (m.camp?.storyEncounter === 'ambush' ? 2300 : m.role === 'boss' ? 2100 : 1700);
-          const ability = m.ranged ? 'mob/bolt' : 'mob/claw';
-          m.anim = 'attack';
-          const dir = { x: Math.sin(m.ry), z: Math.cos(m.ry) };
-          const windup = m.ranged ? 0 : m.camp?.storyEncounter === 'ambush' ? 0.8 : 0.55;
-          const strike = m.ranged ? undefined : { x: m.x, z: m.z, reach: range + 0.65, halfAngle: Math.PI / 3 };
-          m.strikeUntil = S.t + windup * 1000;
-          S.ev({ type: 'cast', src: m.id, ability, slot: -1, target: t.id, aim: { x: t.x, y: t.y, z: t.z }, dir, castTime: windup, strike, element: m.element }, m.x, m.z);
-          const opts = { statusMul: m.role === 'common' ? 0.3 : 0.6 };
-          if (m.ranged) {
-            // A real bolt: it bends slowly toward its mark, so a sidestep or dash avoids it and an ally can block it.
-            launchBolt(S, { src: m.id, team: m.team, x: m.x, z: m.z, dx: dir.x, dz: dir.z, speed: 22, left: d + 4, r: 0.35,
-              amount: mobDmg(m.lvl, m.role) * (m.echo ? .55 : 1), element: m.element, ability, home: t.id, lock: t.id, turn: BOLT_TURN.mob, opts });
-          } else {
-            schedule(S, windup, { kind: 'hit', src: m.id, team: m.team, dst: t.id, amount: mobDmg(m.lvl, m.role) * (m.echo ? .55 : 1), element: m.element, ability, strike, dir, opts });
-          }
-        } else if (m.anim === 'run') m.anim = 'idle';
+      let fl = 0;
+      if (m.fight.fly && !m.noFly && m.script?.flight !== 'script') { fl = flightTick(S, m, t, d, dt); if (fl === 1) break; }
+      if (S.t >= m.gcd) {
+        const mv = pickMove(S, m, d);
+        if (mv) {
+          face(m, t);
+          startMove(S, m, mv, t);
+          m.gcd = S.t + (mv.wind + ((mv.repeat ?? 1) - 1) * (mv.every ?? 0) + (m.script?.gap ?? GAP[m.role] ?? 3)) * 1000 + S.rng() * 500;
+          break;
+        }
       }
+      if (arena && hd > ARENA && (t.x - m.home.x) ** 2 + (t.z - m.home.z) ** 2 > hd * hd && d > 4) {
+        // at the edge of its arena: it will not follow further, but everything with reach still answers
+        face(m, t); if (m.anim === 'run') m.anim = 'idle';
+        if (d <= basicRange(m, t)) tryBasic(S, m, t);
+        break;
+      }
+      if (fl !== 2) position(S, m, t, d, dt);
       break;
     }
     case 'return': {
@@ -229,7 +506,7 @@ export function thinkMob(S, m, dt) {
       m.anim = 'run';
       if (left < 1) {
         m.state = 'idle'; m.invuln = false; m.hp = m.mhp; m.anim = 'idle'; m.phase = 0; m.pow = 1;
-        m.y = S.groundY(m.x, m.z);
+        m.y = S.groundY(m.x, m.z) + (m.alt || 0);
         if (m.temp) S.despawnMob(m);
       }
       break;
@@ -248,16 +525,25 @@ function roam(S, m, dt) {
 }
 
 // ---------- pets ----------
-export function spawnPet(S, owner, ab, dir) {
+/**
+ * Summon a companion for `owner`. Its body is a creature the client can draw (petModel in shared/creatures.js);
+ * `pub.ab` names the ability or weapon that called it. opts: { model: creature id, scale, life (s) }.
+ */
+export function spawnPet(S, owner, ab, dir, opts = {}) {
   owner.pets = (owner.pets || []).filter((p) => p.alive && S.ents.has(p.id));
   if (owner.pets.length >= 2) S.despawnMob(owner.pets.shift());
   const x = owner.x + dir.x * 2, z = owner.z + dir.z * 2;
+  // A summoning ability gets a creature body. Anything else (a deployed weapon helper, armory.js) keeps its own id as its model.
+  const mapped = opts.model || ab.shape === 'summon' || PET_MODELS[ab.id];
+  const [body, sc] = opts.model ? [opts.model, opts.scale ?? 0.7] : mapped ? petModel(ab, owner.oath) : [null, 1];
+  const def = body ? CREATURE_BY_ID[body] : undefined, fight = def ? FIGHT[def.archetype] : undefined;
+  const alt = fight?.hover ?? 0;
   const pet = {
     id: S.nextId('pet'), k: 'm', team: TEAM_PLAYER, own: owner.id, ownerEnt: owner, name: `${owner.name}'s ${ab.name}`, oath: owner.oath, cls: null,
-    model: ab.id, role: 'pet', lvl: owner.lvl, element: ab.element ?? owner.element,
-    x, y: S.groundY(x, z), z, ry: owner.ry, anim: 'idle', hp: 0, mhp: 0, alive: true, st: [], fxVer: 0, tgt: null,
+    model: def?.id ?? ab.id, ...(def && { def, fight, pub: { sc: opts.scale ?? sc, ab: ab.id } }), ab: ab.id, role: 'pet', lvl: owner.lvl, element: ab.element ?? owner.element,
+    x, y: S.groundY(x, z) + alt, z, alt, altGoal: alt, ry: owner.ry, anim: 'idle', hp: 0, mhp: 0, alive: true, st: [], fxVer: 0, tgt: null,
     radius: 0.6, headY: 1.2, speed: 8.5, armor: owner.stats.armor, pow: owner.stats.power,
-    dmg: Math.max(4, ab.damage * 0.35), atkReady: S.t + 500, expires: S.t + 25000, combatUntil: 0, stunImmune: 0,
+    dmg: Math.max(4, ab.damage * 0.35), atkReady: S.t + 500, expires: S.t + (opts.life ?? 25) * 1000, combatUntil: 0, stunImmune: 0, threat: new Map(), credit: new Map(),
   };
   pet.mhp = pet.hp = Math.round(owner.mhp * 0.5);
   S.addEnt(pet);
@@ -271,20 +557,33 @@ function thinkPet(S, p, dt) {
   if (!owner || !owner.alive || S.t >= p.expires) { S.despawnMob(p); return; }
   if (isStunned(p)) return;
   let t = p.tgt ? S.ents.get(p.tgt) : null;
-  if (!t || !t.alive || !hostile(p, t) || Math.hypot(t.x - owner.x, t.z - owner.z) > 30) {
+  const anchor = p.deploy ? p : owner;
+  if (!t || !t.alive || !hostile(p, t) || Math.hypot(t.x - anchor.x, t.z - anchor.z) > (p.deploy ? 16 : 30)) {
     t = null;
     const ot = owner.tgt ? S.ents.get(owner.tgt) : null;
-    if (ot && ot.alive && hostile(p, ot)) t = ot;
+    if (ot && ot.alive && hostile(p, ot) && (!p.deploy || Math.hypot(ot.x - p.x, ot.z - p.z) <= 16)) t = ot;
     else if (S.tickN % 10 === p.idn % 10) {
-      // defend the owner: nearest mob that is fighting them
+      // defend the owner (a deployed helper: its own ground): nearest mob that is fighting them
       let bd = 225;
-      S.grid.forEachNear(owner.x, owner.z, 15, (e) => {
-        if (e.k !== 'm' || !e.alive || e.team !== TEAM_MOB || e.tgt !== owner.id) return;
-        const d = (e.x - owner.x) ** 2 + (e.z - owner.z) ** 2; if (d < bd) { bd = d; t = e; }
+      S.grid.forEachNear(anchor.x, anchor.z, 15, (e) => {
+        if (e.k !== 'm' || !e.alive || e.team !== TEAM_MOB || e.inert || (!p.deploy && e.tgt !== owner.id) || (p.deploy && e.state !== 'chase')) return;
+        const d = (e.x - anchor.x) ** 2 + (e.z - anchor.z) ** 2; if (d < bd) { bd = d; t = e; }
       });
     }
   }
   p.tgt = t ? t.id : null;
+  if (p.deploy) {
+    // A deployed weapon helper holds the spot it was set down on and shoots.
+    if (!t) { p.anim = 'idle'; return; }
+    face(p, t);
+    if (S.t >= p.atkReady) {
+      p.atkReady = S.t + 1400; p.anim = 'attack';
+      const dir = { x: Math.sin(p.ry), z: Math.cos(p.ry) }, d = Math.hypot(t.x - p.x, t.z - p.z);
+      S.ev({ type: 'cast', src: p.id, ability: 'pet/strike', slot: -1, target: t.id, aim: { x: t.x, y: t.y, z: t.z }, dir, castTime: 0, element: p.element }, p.x, p.z);
+      launchBolt(S, { src: p.id, team: p.team, x: p.x, z: p.z, dx: dir.x, dz: dir.z, speed: 26, left: d + 5, r: 0.35, amount: p.dmg, element: p.element, ability: 'pet/strike', home: t.id, lock: t.id, turn: BOLT_TURN.player, opts: { statusMul: 0.4 } });
+    }
+    return;
+  }
   if (t) {
     const range = 1.6 + p.radius + (t.radius ?? 0.5);
     const d = Math.hypot(t.x - p.x, t.z - p.z);
@@ -294,7 +593,7 @@ function thinkPet(S, p, dt) {
       if (S.t >= p.atkReady) {
         p.atkReady = S.t + 1400; p.anim = 'attack';
         S.ev({ type: 'cast', src: p.id, ability: 'pet/strike', slot: -1, target: t.id, aim: { x: t.x, y: t.y, z: t.z }, dir: { x: Math.sin(p.ry), z: Math.cos(p.ry) }, castTime: 0, element: p.element }, p.x, p.z);
-        dealDamage(S, p, t, p.dmg, p.element, 'pet/strike', { statusMul: 0.4 });
+        if (!t.air) dealDamage(S, p, t, p.dmg, p.element, 'pet/strike', { statusMul: 0.4 });
       }
     }
   } else {
@@ -303,4 +602,5 @@ function thinkPet(S, p, dt) {
   }
 }
 
+bindMobs({ createMob, engage, mobDmg });
 export { clamp };

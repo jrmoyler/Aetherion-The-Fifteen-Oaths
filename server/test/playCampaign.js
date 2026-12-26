@@ -8,6 +8,7 @@ import { createSim } from '../../shared/sim/index.js';
 import { CAMPAIGN_END } from '../../shared/sim/campaign.js';
 import { routedWaypoint, trackedObjective } from '../../game/src/ui/questNavigation.js';
 import { validate } from '../lib/validate.js';
+import { teleOf, teleHits, teleEscape } from '../../shared/sim/moves.js';
 
 const distance = (p, goal) => Math.hypot(p.x - goal.x, p.z - goal.z);
 
@@ -33,7 +34,10 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
     assert.equal(p.violations, 0);
     for (const o of events) {
       const e = o.to === id || o.to === '*' ? o.msg?.e : null;
-      if (e?.type === 'cast' && e.telegraph && e.aim && e.radius) dangers.push({ x: e.aim.x, z: e.aim.z, r: e.radius, until: S.t + (e.castTime ?? 0) * 1000 + 100 });
+      // Every painted shape the client is shown (circle, ring, cone, line), read exactly as the client draws it.
+      const tele = e?.type === 'cast' ? teleOf(e) : null;
+      if (tele) dangers.push({ tele, src: e.src, until: S.t + (e.castTime ?? 0) * 1000 + 100 });
+      if (e?.type === 'interrupt') for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].src === e.id) dangers.splice(i, 1);
     }
     for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].until < S.t) dangers.splice(i, 1);
     return events;
@@ -41,11 +45,10 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
   const stride = CLASSES[cls].moveSpeed * 1.45 / TICK_HZ;
   /** Step straight out of any telegraph the player stands in. Returns true when it moved. */
   function evade() {
-    const zone = dangers.find(d => distance(p, d) < d.r + 1.5);
+    const zone = dangers.find(d => teleHits(d.tele, p.x, p.z, 1.5));
     if (!zone) return false;
-    const away = distance(p, zone) > .01 ? { x: p.x - zone.x, z: p.z - zone.z } : { x: 1, z: 0 };
-    const l = Math.hypot(away.x, away.z);
-    const x = p.x + away.x / l * stride, z = p.z + away.z / l * stride;
+    const away = teleEscape(zone.tele, p.x, p.z);
+    const x = p.x + away.x * stride, z = p.z + away.z * stride;
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(x - p.x, z - p.z), anim: 'run' });
     return true;
   }
@@ -90,7 +93,7 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
     const camp = (mode === 'shared' ? S.staged : S.storyEncounters).find(site => !site.resolved && distance(site, waypoint) < .1);
     const limit = S.t + 90000;
     while (objective()?.id === step) {
-      if (S.t > limit) assert.fail('Fight stalled at step ' + step + ' ' + JSON.stringify(camp.mobs.map(m => [m.state,m.hp,m.mhp,distance(m,p),p.hp])));
+      if (S.t > limit) assert.fail('Fight stalled at step ' + step + ' ' + JSON.stringify(camp.mobs.map(m => [m.model,m.state,m.hp,m.mhp,distance(m,p),p.hp,m.alt,m.invuln,m.st.map(s=>s.id)])));
       const potion = p.inventory.find(i => i.key === 'potion');
       if (p.hp < .54 * p.mhp && p.potionCd <= S.t && potion) send({ t: 'use', item: potion.id });
       const adds = S.mobs.filter(m => m.alive && m.encounterOwner === camp.mobs[0].id);

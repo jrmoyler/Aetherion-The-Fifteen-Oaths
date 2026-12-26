@@ -427,7 +427,7 @@ const PART_COLOR = /* glsl */ `
     vec3 pn = normalize(vPartNormal);
     if (!gl_FrontFacing) pn = -pn;
     vec3 pv = normalize(cameraPosition - vPartWorld);
-    float rim = pow(1.0 - abs(dot(pn, pv)), 2.4);
+    float rim = pow(clamp(1.0 - abs(dot(pn, pv)), 0.0, 1.0), 1.85);
     float pat = clamp(abs(fract(vSpan * 5.0 - uTime * 3.0) - 0.5) * 2.0, 0.0, 1.0);
     float up = pn.y * 0.5 + 0.5;
     float form = clamp(0.18 + 0.5 * vSpan + 0.42 * up, 0.0, 1.0);
@@ -441,7 +441,7 @@ const PART_COLOR = /* glsl */ `
     float edge = min(min(vPartEdge.x, vPartEdge.y), vPartEdge.z);
     float slope = fwidth(edge) + 1e-4;
     float line = (1.0 - smoothstep(slope * 0.8, slope * 2.2, edge)) * (1.0 - smoothstep(0.14, 0.3, slope)) * vPartStyle.x;
-    albedo *= 1.0 + line * clamp(uEdge, 0.0, 1.5) * 0.35;
+    albedo *= 0.94 + 0.18 * up + line * clamp(uEdge, 0.0, 1.5) * 0.53;
     diffuseColor.rgb = albedo;
     float breathe = 0.65 + 0.35 * sin(uTime * 3.0 + vPartInfo.x * 1.7);
     gPartGlow = mix(uColorB, uColorA, 0.5) * vPartStyle.y * breathe * uGlow * 1.6;
@@ -841,6 +841,8 @@ const RAM_FRAGMENT = /* glsl */ `
     color += mix(uBody, vec3(1.0), 0.55) * pow(max(dot(N, H), 0.0), 60.0) * uSpecular;
     color += uRim * pow(1.0 - ndv, 3.0) * uRimGlow * uGlobalGlow;
 
+    // Cold steel remains visible on the side opposite the heated platen.
+    color += vec3(.085,.105,.14) * (.28+.72*abs(vNormalL.x)) * (.4+.6*h);
     // The platen (local +z face) glows with the pressure, hottest at its middle.
     float platen = smoothstep(0.6, 0.95, vNormalL.z) * smoothstep(0.05, 0.25, h) * (1.0 - smoothstep(0.75, 0.9, h));
     float press = platen * vBar.z * (0.75 + 0.5 * snoise01(vec3(vLocal.x * 4.0, h * 6.0 - uTime * 2.0, vBar.x)));

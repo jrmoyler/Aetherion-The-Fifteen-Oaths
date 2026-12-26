@@ -178,7 +178,7 @@ export function buildWeaveAnchorSurface(v, g, uid) {
  * bodies the presentation sculpts itself (fire and frost).
  */
 export function buildWeaveAnchor(v, g, data) {
-  if (buildNetworkSculpture(v,g,data.uid)) return true;
+  if (buildNetworkSculpture(v, g, data.uid, data.ownerId)) return true;
   const theme = THEMES[data.uid];
   if (!theme) return false;
   const [color, frame, pillars, form] = theme;
@@ -538,12 +538,13 @@ export function buildWeaveCue(v, g, data, kind) {
     const direction = Math.atan2(dx, dz);
     for (let i = -1; i <= 1; i++) {
       // Open-ended vanes run down the actual link, since the draft is a lane.
-      const vane = v.mesh(weaveMetalwork(v, 'wind'), material, g, 0, .25 + Math.abs(i) * .08, 0,
-        .32, .8 - Math.abs(i) * .12, .4);
+      // Keep daylight between adjacent vanes as the additive layers stack.
+      const vane = v.mesh(weaveMetalwork(v, 'wind'), material, g, 0, .20 + Math.abs(i) * .06, 0,
+        i === 0 ? .16 : .22, .66 - Math.abs(i) * .12, .29);
       vane.rotation.order = 'YXZ';
       vane.rotation.set(Math.PI * .41, direction, i * .24, 'YXZ');
-      vane.position.x = Math.cos(direction) * i * .20;
-      vane.position.z = -Math.sin(direction) * i * .20;
+      vane.position.x = Math.cos(direction) * i * .29;
+      vane.position.z = -Math.sin(direction) * i * .29;
       energise(v, vane, style, kind);
     }
     return true;

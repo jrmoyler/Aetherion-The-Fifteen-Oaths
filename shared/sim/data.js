@@ -51,6 +51,7 @@ export const STATUSES = {
   stance: { kind: 'stance' },
   counter: { kind: 'counter' },
   combat: { kind: 'none' },
+  radiant: { kind: 'none' }, // light's on-hit entry: the caster heals; nothing is placed on the target
 };
 
 /**
@@ -95,6 +96,13 @@ export const REACTIONS = [
   { el: 'time', on: 'slow', mul: 1.15, consume: false, name: 'Stopped Clock' },
   { el: 'blood', on: 'bleed', mul: 1.15, consume: false, name: 'Haemorrhage' },
   { el: 'cosmic', on: 'root', mul: 1.2, consume: false, name: 'Crush' },
+  // ultimates stream: the five forces that had no reaction of their own. Each reads a status another
+  // Oath applies, so the pairing rewards mixed parties. Bounded like the rest (x1.15 to x1.2).
+  { el: 'water', on: 'burn', mul: 1.2, consume: true, name: 'Scald' },                         // steam off a burning target
+  { el: 'nature', on: 'soak', mul: 1.15, consume: true, name: 'Overgrowth', then: ['root', 1.2] }, // watered ground takes root
+  { el: 'poison', on: 'bleed', mul: 1.2, consume: false, name: 'Septic Wound' },                // venom in an open wound
+  { el: 'shadow', on: 'expose', mul: 1.2, consume: false, name: 'Blind Spot' },                 // strike where they were shown open
+  { el: 'arcane', on: 'gravity', mul: 1.15, consume: false, name: 'Lensing' },                  // bent space focuses the working
 ];
 
 /** Self-buff ability results by element. Regen magnitude is max-HP fraction per second.

@@ -19,6 +19,17 @@ export function createLoading(root) {
   const core = h('div', { class: 'core', html: emblemSVG('oath-09') });
   const sigil = h('div', { class: 'ae-loading__ring', 'aria-hidden': 'true' },
     h('i', { class: 'ae-sigil__halo' }), h('i', { class: 'ae-sigil__orbit ae-sigil__orbit--a' }), h('i', { class: 'ae-sigil__orbit ae-sigil__orbit--b' }), core);
+  // A step that has not moved for a while says so, names itself and offers a way out: never a silent bar.
+  const slowText = h('span');
+  const slow = h('p', { class: 'ae-loading__slow', role: 'status', hidden: true }, slowText,
+    h('button', { class: 'ae-btn ae-btn--sm', type: 'button', onclick: () => { const u = new URL(location.href); u.searchParams.set('q', 'low'); location.href = u.href; } }, 'Reload with low graphics'));
+  let movedAt = performance.now();
+  const watch = setInterval(() => {
+    if (el.hidden) return;
+    const s = Math.round((performance.now() - movedAt) / 1000);
+    slow.hidden = s < 20;
+    if (!slow.hidden) slowText.textContent = `Still on “${label.textContent}” after ${s} seconds. A first visit compiles shaders and can take a minute on a slow device.`;
+  }, 2000);
   const progress = h('div', { class: 'ae-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Loading' }, fill, spark);
   const el = h('div', { class: 'ae-loading', role: 'status', 'aria-live': 'polite' },
     h('div', { class: 'ae-loading__inner' },
@@ -28,6 +39,7 @@ export function createLoading(root) {
       progress,
       h('div', { class: 'ae-loading__meta' }, label, pct),
       tip,
+      slow,
       quote));
   root.append(el);
 
@@ -56,7 +68,9 @@ export function createLoading(root) {
     el,
     get visible() { return !el.hidden; },
     set(p, text) {
-      value = clamp(Number(p) || 0, 0, 1);
+      const next = clamp(Number(p) || 0, 0, 1);
+      if (next !== value || (text && text !== label.textContent)) { movedAt = performance.now(); slow.hidden = true; }
+      value = next;
       fill.style.transform = `scaleX(${value})`;
       spark.style.left = `${(value * 100).toFixed(1)}%`;
       progress.setAttribute('aria-valuenow', Math.round(value * 100));
@@ -64,7 +78,7 @@ export function createLoading(root) {
       if (text) label.textContent = text;
     },
     show(text, p = 0) {
-      el.hidden = false; el.style.opacity = '1';
+      el.hidden = false; el.style.opacity = '1'; movedAt = performance.now(); slow.hidden = true;
       this.set(p, text); startQuotes();
     },
     async hide() {

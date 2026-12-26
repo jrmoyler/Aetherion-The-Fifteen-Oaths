@@ -41,8 +41,8 @@ export const lightSurface=surfaceFamily('light',['#916742','#ffd76b','#dcf9ff'],
     float row=floor(i/2.),s=mod(row,2.)*2.-1.,warp=mod(i,2.);
     float p=clamp(ease(t,.05,.82)*6.-row,0.,1.),f=u*p;
     float x=s*1.72*(1.-2.*f)*(1.-2.*warp);
-    vec3 pt=vec3(x,.32+.24*sin(PI*f)+.13*v+.11*(2.*warp-1.)*sin(TAU*f),L*(row+f)/6.+.11*v);
-    return vec4(pt,gate(t,.035,.94,.06)*smoothstep(0.,.09,p));
+    vec3 pt=vec3(x,.32+.24*sin(PI*f)+.061*v+.11*(2.*warp-1.)*sin(TAU*f),L*(row+f)/6.+.069*v);
+    return vec4(pt,gate(t,.035,.94,.06)*.69*smoothstep(0.,.09,p));
   `],
   'needlecamera':[15,`
     float gather=ease(t,.015,.29),fan=ease(t,.31,.73),a=i*TAU/5.+.25;

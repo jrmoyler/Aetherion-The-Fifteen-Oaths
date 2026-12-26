@@ -223,11 +223,9 @@ const GLACIER_FRAGMENT = /* glsl */ `
     color += uColorCore * vBirth * uBirthGlow;
     color *= uGlow;
 
-    // Soft ceiling. Every term peaks at a grazing angle and they stack; a
-    // Reinhard rolloff leaves anything under ~1 alone and asymptotes at 1/0.16 ≈
-    // 6, so the sliders keep biting at the top of their range without flattening
-    // the blade into a white cutout.
-    color /= 1.0 + color * 0.16;
+    // Compress the stacked glints together to preserve the ice tint.
+    color /= 1.0 + 0.32 * max(color.r, max(color.g, color.b));
+    color *= 0.49 + 0.43 * clamp(fres.g + stria + tip, 0.0, 1.0);
 
     // Glass: thin and clear through the body, solid at the silhouette, the tip
     // and any edge that is currently freezing or breaking.

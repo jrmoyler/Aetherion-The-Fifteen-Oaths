@@ -364,7 +364,7 @@ export class VortexLayer {
     this.state = st;
     this.done = !st.alive;
 
-    const burning = st.front >= 0 && this.plan.overlay;
+    const burning = st.front >= 0 && this.plan.overlay === 'fire';
     const power = S.power;
     const R = S.radius;
     const H = S.height;
@@ -379,7 +379,7 @@ export class VortexLayer {
       u.uHeight.value = H * (0.78 + 0.22 * shrink);
       u.uGrow.value = st.grow;
       u.uSway.value = 0.11 + 0.1 * (1 - fade);
-      u.uAlpha.value = sh.alpha * st.grow * fade * (st.funnel ? 1 : 0);
+      u.uAlpha.value = sh.alpha * (0.45 + 0.55 * S.spectacle.detail) * st.grow * fade * (st.funnel ? 1 : 0);
       u.uFront.value = st.front;
       u.uBurnOn.value = this.plan.overlay ? 1 : 0;
       u.uDensity.value = 0.95 + 0.25 * power;
@@ -441,10 +441,10 @@ export class VortexLayer {
     _v.set(S.x, 0, S.z);
     app.decals.spawn(DecalType.SHOCKWAVE, _v, { radius: S.radius * 1.6, life: 0.9, width: 0.14, intensity: 1.6, colorA: a, colorB: b, height: 0.05 });
     if (this.plan.overlay === 'fire') {
-      app.decals.spawn(DecalType.SCORCH, _v, { radius: S.radius * 1.15, life: VORTEX.burn + VORTEX.scorch, intensity: 1, colorA: a, colorB: b, height: 0.03 });
+      this.releaseScorch = app.decals.spawnOwned(DecalType.SCORCH, _v, { radius: S.radius * 1.15, life: VORTEX.burn + VORTEX.scorch, intensity: 1, colorA: a, colorB: b, height: 0.03 });
     }
-    app.bursts.spawn(this.plan.overlay === 'storm' ? BurstMode.STORM : this.plan.overlay === 'frost' ? BurstMode.FROST : BurstMode.FIRE, _v.setY(0.5), {
-      radius: S.radius * 0.35, endRadius: S.radius * 1.5, life: 0.55, intensity: 1.2, opacity: 0.8, squash: 0.45, colorA: b, colorB: a, colorC: new Color(over.dark)
+    app.bursts.spawn(this.plan.overlay === 'storm' ? BurstMode.STORM : this.plan.overlay === 'frost' ? BurstMode.FROST : this.plan.overlay === 'fire' ? BurstMode.FIRE : BurstMode.AIR, _v.setY(0.5), {
+      radius: S.radius * 0.35, endRadius: S.radius * 1.5, life: 0.55, intensity: 1.2, opacity: 0.65 * S.spectacle.detail, squash: 0.45, colorA: b, colorB: a, colorC: new Color(over.dark)
     });
     this.ctx.shake(0.28 * S.power, 4, 12);
     this.ctx.emit('glow', 70, { position: _v.set(S.x, 0.3, S.z), radius: S.radius * 0.9, direction: UP, speed: 4.2, spread: 0.9, size: 0.34, life: 0.9, tint: b });
@@ -605,6 +605,7 @@ export class VortexLayer {
   }
 
   dispose(S) {
+    this.releaseScorch?.();
     if (this.light) { this.ctx.app.lights.release(this.light); this.light = null; }
     for (const sh of this.shells) { S.group.remove(sh.mesh); sh.mesh.material.dispose(); }
     S.group.remove(this.disk); this.disk.material.dispose();

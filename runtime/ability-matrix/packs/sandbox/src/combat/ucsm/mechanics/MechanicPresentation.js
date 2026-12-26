@@ -1,3 +1,5 @@
+import { refineMechanic } from './MechanicClarity.js';
+import { finishSurface } from '../../../materials/SurfaceFinish.js';
 import { addInvocation, poseInvocation } from './MechanicInvocation.js';
 import { buildAdaptiveModule } from './CounterFinaleArt.js';
 import { addRoyalDouble, addRoyalImpact, addRoyalTools, poseRoyalTools } from './SovereignActionArt.js';
@@ -62,6 +64,11 @@ export class MechanicPresentation {
         roughness: 0.36,
         metalness
       });
+      if (!name.startsWith('terrain') && !name.endsWith('Ground')) {
+        const stone = name === 'rock' || name === 'strata';
+        if (stone) m.roughness = .78;
+        finishSurface(m, stone ? 'stone' : metalness >= .45 ? 'alloy' : 'gem');
+      }
       this.mat[name] = m;
       this.resources.push(m);
     };
@@ -118,7 +125,7 @@ export class MechanicPresentation {
       mat.customProgramCacheKey = () => `worldshape-detail-${name}-v1`;
     }
     material('terrainFoam', 0x9bcbc4, 0x072421, 0.06);
-    for (const [name, color] of [['continentalGround', 0x625044], ['glacialGround', 0x7db3d8]]) {
+    for (const [name, color] of [['continentalGround', 0x41322a], ['glacialGround', 0x396e9c]]) {
       material(name, color, 0, 0.08);
       const ground = this.mat[name];
       ground.transparent = true;
@@ -131,7 +138,7 @@ export class MechanicPresentation {
           .replace('#include <color_fragment>', `#include <color_fragment>
             float cut = sin(dot(vGroundXZ,vec2(4.0,2.0)) + sin(vGroundXZ.y * 2.4));
             float perimeter = length(vGroundXZ) / ${P.worldshape.radius.toFixed(2)} + 0.07 * cut;
-            diffuseColor.a *= (0.45 + 0.12 * cut) * (1.0 - smoothstep(0.68, 1.0, perimeter));`);
+            diffuseColor.a *= (0.69 + 0.16 * cut) * (1.0 - smoothstep(0.68, 1.0, perimeter));`);
       };
     }
     this.geo = {};
@@ -432,6 +439,11 @@ export class MechanicPresentation {
         this.mesh('shard', 'gold', g, Math.sin(a), 0.1, Math.cos(a), 0.1, 0.04, 0.1);
       }
     }
+    // A dark glacial collar outlines the socket on pale frost deposits.
+    if (kind === 'anchor' && frostWeave) {
+      const collar = this.ring(g, 'weaveInsulator', .74, .064);
+      collar.scale.z *= 1.8;
+    }
     if (kind === 'anchor') buildWeaveAnchorSurface(this, g, data.uid);
     if (kind === 'convergence') addConvergenceHero(this, g, data.uid);
     if (kind === 'worldshape') addWorldshapeHero(this, g, data.uid, (MECHANIC_VARIANTS[data.uid] ?? P.worldshape).radius, data.direction);
@@ -439,6 +451,7 @@ export class MechanicPresentation {
       addStanceHero(this, g, data.uid);
       addRoyalTools(this, g, this.s.preset({ ...data, family: 'stance' }).element);
     }
+    refineMechanic(this, g, data, kind);
     return g;
   }
   add(id, kind, data, life = null) {
@@ -482,6 +495,9 @@ export class MechanicPresentation {
     if (!blow) blow = pool.reduce((a, b) => (a.last < b.last ? a : b));
     blow.cast.position.set(data.position[0], 0, data.position[2]);
     blow.cast.blowRadius = Math.max(1.4, (kind === 'weave-burst' ? data.radius : null) ?? data.radius ?? p.radius ?? 3.4) * (kind === 'worldshape' ? 0.8 : 1);
+    // Keep airborne debris below the guard on a shield release. Restore
+    // full height on pooled reuse by an unrelated force mechanic.
+    blow.fx.group.scale.y = kind === 'finisher' ? .32 : kind === 'convergence' ? .55 : 1;
     blow.fx.reset();
     if (!blow.fx.group.parent) this.scene.add(blow.fx.group);
     blow.cast.phase = AbilityPhase.IMPACT;
@@ -622,9 +638,12 @@ export class MechanicPresentation {
       if (this.reducedMotion && ['anchor', 'link', 'weave-burst', 'anchor-break', 'anchor-expire'].includes(i.kind)) scale = 1;
       if (i.kind === 'terrain-pulse' && (this.reducedMotion || i.data.domainBeat)) scale = 1;
       i.g.scale.setScalar(i.kind === 'link' || i.kind === 'weave-burst' || i.kind === 'tectonic-field' ? 1 : scale);
+      if (i.kind === 'anchor' && i.g.userData.spireHeight) i.g.scale.y *= i.g.userData.spireHeight;
       if (['stance', 'counter'].includes(i.kind)) {
         const e = s.m.entities.get(i.data.ownerId);
-        if (e) i.g.position.fromArray(e.position);
+        // Leave a closing guard where it intercepted the strike. Following a
+        // teleport would draw a second guard over the return at the new feet.
+        if (e && !(i.kind === 'counter' && i.exitStart != null)) i.g.position.fromArray(e.position);
         i.g.rotation.y = Math.atan2(i.data.direction[0], i.data.direction[2]);
       }
       if (i.g.userData.weaveBolts) i.g.userData.weaveBolts.update(age, this.reducedMotion);

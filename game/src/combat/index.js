@@ -227,7 +227,8 @@ export async function init(ctx) {
       const castTime = ab.castTime ?? 0;
       // animation
       let anim;
-      if (ab.kind === 'basic') anim = ab.shape === 'melee' ? `attack_${(state.combo++ % 3) + 1}` : 'cast_release';
+      // arsenal-client: a weapon class names its own clip chain; the actor steps through it (anim-moves selectMove)
+      if (ab.kind === 'basic') anim = ab.clips?.length ? ab.clips[state.combo++ % ab.clips.length] : ab.shape === 'melee' ? `attack_${(state.combo++ % 3) + 1}` : 'cast_release';
       else if (castTime >= 0.4) anim = 'cast_channel';
       else anim = ab.shape === 'zone' ? 'cast_aoe' : 'cast_release';
       try { p.playAnim?.(anim, { speed: 1, ability: ab, slot, ultimate: slot === 5, target: tgt ?? aim }); p.lastActionAt = now / 1000; } catch { /* optional */ }
@@ -246,7 +247,7 @@ export async function init(ctx) {
       try { handle = ctx.vfx?.castEffect?.(ab, visual); }
       catch (error) { console.warn('[combat] cast presentation', ab.id, error); }
       // network
-      try { ctx.net?.send?.({ t: 'cast', slot, target: tgt?.id ?? null, aim: { x: +aim.x.toFixed(2), y: +aim.y.toFixed(2), z: +aim.z.toFixed(2) }, dir: { x: +dir.x.toFixed(3), z: +dir.z.toFixed(3) } }); } catch (err) { console.warn('[combat] send', err); }
+      try { ctx.net?.send?.({ t: 'cast', slot, target: tgt?.id ?? null, aim: { x: +aim.x.toFixed(2), y: +aim.y.toFixed(2), z: +aim.z.toFixed(2) }, dir: { x: +dir.x.toFixed(3), z: +dir.z.toFixed(3) }, to: ctx.actors?.player?.controller?.castMoveTo?.(ab, aim, dir) /* motion: where walls let a blink or dash end */ }); } catch (err) { console.warn('[combat] send', err); }
       localCasts.set(slot, { t: now, handle, ability: ab.id });
       recentFxBySrc.set(selfId(), now);
       // cooldowns / cast bar
@@ -266,6 +267,7 @@ export async function init(ctx) {
   // A single deliberate press just before recovery completes should not disappear.
   function requestCast(slot) {
     if (!gameplayInputAllowed(ctx.input)) { actionBuffer.clear(); return false; }
+    if (slot === 0 && ctx.prowess?.tryFinish?.()) return true; // an attack press on a broken foe finishes it
     const now = nowMs(), remaining = readyAt(slot) - now;
     if (remaining > 0 && remaining <= actionBuffer.windowMs && player()?.alive !== false) {
       actionBuffer.push(slot, now); return false;
@@ -360,9 +362,12 @@ export async function init(ctx) {
     const p = player();
     const amount = Math.round(e.amount ?? 0);
     let feel = { combo: 0 };
-    try { feel = juice?.onHit(e, dst) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
+    // arsenal-client: your basic attack lands with its weapon class's weight
+    const weaponFeel = selfSrc && !e.dot && String(e.ability ?? '').startsWith('basic/') ? state.hotbar[0]?.feel ?? null : null;
+    try { feel = juice?.onHit(e, dst, weaponFeel) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
     if (amount <= 0 && !e.absorbed) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: 'Miss', kind: 'miss', element, taken: selfDst });
     else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo });
+    if (e.block) bus.emit('combat:floater', { x: hx, y: hy + 0.5, z: hz, text: 'Blocked', kind: 'status', element, taken: selfDst }); // arsenal-client
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });
     if (e.counter && selfSrc) bus.emit('combat:floater', { x: hx, y: hy + 0.95, z: hz, text: 'Counterstrike', kind: 'crit', own: true });
     if (e.primed && selfSrc) bus.emit('combat:floater', {
@@ -390,6 +395,20 @@ export async function init(ctx) {
     switch (e.type) {
       case 'cast': playRemoteCast(e); break;
       case 'hit': onHit(e); break;
+      // arsenal-client: a deployable is set down, a second weapon is drawn
+      case 'deploy': {
+        const a = actorOf(e.src), element = elementOfActor(a) ?? 'tech';
+        try { ctx.vfx?.play?.(`burst:${element}`, { pos: { x: e.x, y: (a?.position?.y ?? 0) + 0.1, z: e.z }, radius: 1.6 }); } catch { /* optional */ }
+        try { a?.playAnim?.('cast_buff'); } catch { /* optional */ }
+        bus.emit('arsenal:deploy', { src: e.src, helper: e.helper, x: e.x, z: e.z, element });
+        break;
+      }
+      case 'swap': {
+        const a = actorOf(e.id);
+        if (a && isSelf(e.id)) { state.combo = 0; bus.emit('combat:floater', { x: a.position.x, y: a.position.y + (a.headY ?? 1.7), z: a.position.z, text: 'Weapon swapped', kind: 'status', own: true }); }
+        bus.emit('arsenal:swap', { id: e.id, w: e.w ?? null, el: e.el ?? null });
+        break;
+      }
       case 'opening': {
         if (!isSelf(e.dst)) break;
         warnings.clear(e.src);
@@ -514,6 +533,8 @@ export async function init(ctx) {
     nearestEnemy,
     /** True for creatures and players the local player may attack (PvP rules mirrored from net.canAttack). */
     isEnemy: (id) => isEnemy(actorOf(id)),
+    /** Hold these actors' animation for a breath (hit-stop). */
+    hold: (ids, ms) => juice?.freeze(ids, ms),
     flash: (actor, color, s, d) => flashes.flash(actor, color ?? new Color(0xffffff), s, d),
   };
 }

@@ -644,7 +644,7 @@ export class ResonancePulseAbility extends Ability {
     this.dust.uniforms.uSizeScale.value = (c.dustSize / 0.6) * g.particleSize;
     this.dust.uniforms.uLifeScale.value = g.particleLifetime;
     this.dust.uniforms.uSpeedScale.value = g.particleSpeed;
-    this.dust.uniforms.uOpacity.value = c.dustOpacity * g.opacity;
+    this.dust.uniforms.uOpacity.value = c.dustOpacity * g.opacity * 0.58;
     this.dust.uniforms.uTurbulence.value = c.dustTurbulence * g.turbulence;
 
     this.grit.setGradient(getColor(c.colorGritA), getColor(c.colorGritB), getColor(c.colorGritC), getColor(c.colorGritD));
@@ -986,7 +986,7 @@ export class ResonancePulseAbility extends Ability {
       endRadius: c.boomBurst * g.explosionIntensity,
       life: c.boomBurstLife,
       intensity: c.boomBurstIntensity,
-      opacity: c.boomBurstOpacity,
+      opacity: c.boomBurstOpacity * 0.62,
       fresnel: 2.0,
       displace: 0.1,
       squash: 0.75,

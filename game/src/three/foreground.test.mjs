@@ -37,3 +37,15 @@ test('only selected decorations cut away at the live hero, preserving the previo
     m.dispose();
   }
 });
+
+test('a giant between the lens and the hero is opened wider, cleared at the lens, and bound once', () => {
+  const cutaway = createForegroundCutaway(), m = new MeshStandardMaterial();
+  cutaway.bindGiant(m); const once = m.onBeforeCompile; cutaway.bindGiant(m);
+  assert.equal(m.onBeforeCompile, once);
+  const shader = { fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} };
+  m.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /smoothstep\(0\.520, 2\.600, d2\)/);
+  assert.match(shader.fragmentShader, /smoothstep\(2\.70, 4\.50, vViewPosition\.z\)/);
+  assert.ok(m.customProgramCacheKey().endsWith(':foreground-giant-1'));
+  const veil = { isMeshBasicMaterial: true, userData: {} }; cutaway.bindGiant(veil); assert.deepEqual(veil.userData, {});
+});

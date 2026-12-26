@@ -52,8 +52,9 @@ export class OrbitCamera {
     this.lead = new Vector3(); this.previousPosition = null;
     const offShake = ctx.bus?.on('camera:shake', (e) => { if (this.reducedMotion) return; const s = e?.strength ?? 0.3; if (s >= this.shake * 0.7) { this.shake = Math.min(1.5, s); this.shakeDur = e?.duration ?? 0.35; this.shakeT = 0; } });
     if (offShake) this.cleanup.push(offShake);
+    const offShow = ctx.bus?.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'ult' && (e.src == null || e.src === ctx.net?.selfId)) this.showT = e.op === 'start' ? 12 : e.op === 'end' ? Math.min(this.showT ?? 0, 1.2) : e.op === 'fail' ? 0 : this.showT; });
     const offKick = ctx.bus?.on('camera:kick', (e) => this.punch(e?.strength ?? 0.1, e?.fov ?? 0, e?.dir));
-    if (offKick) this.cleanup.push(offKick);
+    if (offKick) this.cleanup.push(offKick); if (offShow) this.cleanup.push(offShow);
     // left-drag orbits the camera (input only tracks right-drag / pointer lock)
     const canvas = ctx.canvas;
     if (canvas?.addEventListener) {
@@ -119,6 +120,15 @@ export class OrbitCamera {
     }
   }
 
+  /** 0..1: how much a fighting boss crowds the point `p`. */
+  bossPresence(p) {
+    let most = 0;
+    this.ctx?.actors?.forEach?.((a) => {
+      if (a.creature?.role !== 'boss' || a.alive === false || !(a.hp < a.mhp)) return;
+      const d = Math.hypot(a.position.x - p.x, a.position.z - p.z); most = Math.max(most, Math.min(1, Math.max(0, (30 - d) / 10)));
+    });
+    return most;
+  }
   startIntro() {
     if (this.reducedMotion || !this.target || this.ctx.params?.get?.('nointro') === '1') return;
     this.intro = { t: 0, dur: 4.2, yaw0: this.yaw + Math.PI * 0.85, yaw1: this.yaw, d0: 15, p0: 0.5 };
@@ -210,7 +220,14 @@ export class OrbitCamera {
 
     // Movement is camera-relative. Re-centering yaw on the actor here
     // would turn a held diagonal (or a targeted attack) into a spiral.
-    let yaw = this.yaw, pitch = this.pitch, dist = this.dist;
+    let yaw = this.yaw, pitch = this.pitch, dist = this.dist * (1 + (this.reducedMotion ? 0 : (this.target?.rush ?? 0) * 0.3)); // motion: pull back with speed
+    // A boss is twice a hero's height or more: step back and up while one is fighting nearby, so its wind-up and the marks on the ground stay in view.
+    this.bossT = (this.bossT ?? 0) - dt;
+    if (this.bossT <= 0) { this.bossT = .25; this.bossNear = this.bossPresence(ap); }
+    // Your own ultimate is worth seeing whole: the same step back while it runs, unless motion is reduced.
+    const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .55 : 0); this.showT = Math.max(0, (this.showT ?? 0) - dt);
+    this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
+    dist *= 1 + 1.2 * this.bossK; pitch += .05 * this.bossK;
     if (this.intro) {
       const I = this.intro; I.t += dt;
       const u = Math.min(1, I.t / I.dur), e = u * u * (3 - 2 * u);
@@ -225,7 +242,7 @@ export class OrbitCamera {
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const bx = -Math.sin(yaw) * cp, by = sp, bz = -Math.cos(yaw) * cp;
-    const { x: anchorX, y: py, z: anchorZ } = this.pivot;
+    const { x: anchorX, z: anchorZ } = this.pivot, py = this.pivot.y + 1.9 * this.bossK; // hero low in the frame, the boss's head in it
     // Leave the boom origin outside the padded wall, including contacts at full shoulder reach.
     const shoulderMargin = 0.005;
     const shoulderSweep = shoulder + shoulderMargin;
@@ -303,7 +320,8 @@ export class OrbitCamera {
     // 0 → the body would intersect the near plane, 1 → comfortably clear (read by actors/index.js)
     this.bodyFade = Math.max(0, Math.min(1, (d - NEAR_PLANE * 1.5) / (BODY_FADE_DIST - NEAR_PLANE * 1.5)));
     // FOV kick
-    const fovT = lens + (a.sprinting && !this.reducedMotion ? 2 : 0);
+    // motion: speed past a sprint (a dive, a gallop) opens the lens, on top of the player's own FOV setting
+    const fovT = lens + (a.sprinting && !this.reducedMotion ? 2 : 0) + (this.reducedMotion ? 0 : (a.rush ?? 0) * 9);
     if (this.fovSmooth == null || this.lastAspect !== cam.aspect) this.fovSmooth = fovT;
     this.lastAspect = cam.aspect;
     this.fovSmooth += (fovT - this.fovSmooth) * (1 - Math.exp(-dt * (a.sprinting ? 6 : 4)));

@@ -9,7 +9,7 @@ import { startServer } from '../../server/app.js';
 
 const moduleURL = new URL('../src/net/index.js', import.meta.url);
 let source = await fs.promises.readFile(moduleURL, 'utf8');
-for (const [name, url] of [['@shared/protocol.js', '../../../shared/protocol.js'], ['./localServer.js', './localServer.js'], ['./social.js', './social.js']]) {
+for (const [name, url] of [['@shared/protocol.js', '../../../shared/protocol.js'], ['./localServer.js', './localServer.js'], ['./social.js', './social.js'], ['./menuMessages.js', './menuMessages.js']]) {
   source = source.replace(`'${name}'`, JSON.stringify(new URL(url, moduleURL).href));
 }
 const { init } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);

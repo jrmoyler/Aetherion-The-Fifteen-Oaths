@@ -201,6 +201,12 @@ export function createSfx(E) {
   };
 
   // ---------------- elements: cast (release) & impact tails
+  // What a weapon class sounds like when it lands (feel.sfx in shared/weapon-classes.js): fetched with the first blow.
+  let WEAPON_VOICE = {}, voicesAsked = false;
+  const weaponVoice = (kind) => {
+    if (kind && !voicesAsked) { voicesAsked = true; import('./weapon-voice.js').then((mod) => { WEAPON_VOICE = mod.weaponVoices({ tone, noise, fm }); }).catch(() => {}); }
+    return WEAPON_VOICE[kind];
+  };
   const CAST = {
     fire: (c, t, k) => { noise(c, { kind: 'pink', type: 'bandpass', f0: 300, f1: 1800, q: 0.8, t, a: 0.05, d: 0.45 * k, g: 0.22 }); crackle(c, 10, t, 0.4, 2500, 0.06); tone(c, { type: 'sawtooth', f0: 90, f1: 60, t, d: 0.4, g: 0.05 }); },
     frost: (c, t, k) => { fm(c, { f: R(1800, 2400), ratio: 3.01, index: 1.4, t, d: 0.6 * k, g: 0.06 }); noise(c, { f0: 6000, f1: 3000, q: 3, t, d: 0.3, g: 0.08 }); },
@@ -274,6 +280,9 @@ export function createSfx(E) {
         // body
         tone(c, { f0: crit ? 200 : 155, f1: 46, t, a: 0.001, d: crit ? 0.24 : 0.15, g: crit ? 0.5 : 0.4 });
         noise(c, { kind: 'pink', type: 'lowpass', f0: crit ? 3200 : 2200, f1: 280, t, a: 0.001, d: crit ? 0.14 : 0.09, g: 0.22 });
+        // weapon voice: what struck (blade ring, blunt thud, pierce, arrow, shot, whip crack, arcane chime)
+        weaponVoice(opts.weapon)?.(c, t, crit ? 1.25 : 1);
+        if (opts.block) { tone(c, { type: 'square', f0: 620, f1: 410, t, a: 0.001, d: 0.09, g: 0.16 }); fm(c, { f: 930, ratio: 1.41, index: 2.2, t, a: 0.001, d: 0.22, g: 0.1 }); }
         // element tail
         const tail = CAST[element];
         if (tail) tail(sub(c, crit ? 0.7 : 0.5), t + 0.012, crit ? 0.7 : 0.4);

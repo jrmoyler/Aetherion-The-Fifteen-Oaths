@@ -65,7 +65,7 @@ function fit(mesh, chains) {
   const p = new Vector3(), v = new Vector3(), radial = new Vector3(), shares = new Float32Array(counts.length);
   for (let i = 0; i < n; i++) {
     const hanging = hg && Math.abs(hg.getX(i)) + Math.abs(hg.getZ(i)) > .001;
-    // Sheet residents have an explicit material kind and fold coordinates.
+    // Sheet costumes have an explicit material kind and fold coordinates.
     // Keep rigid fixtures fixed. Sewn piping on hanging panels travels with its lining.
     if (sm && !hanging && (sm.getZ(i) !== 0 || !fd?.getW(i))) continue;
     shares.fill(0);
@@ -364,7 +364,7 @@ function solver(mesh, chains, counts, state) {
 }
 
 /** Call after posing the skeleton. Distance is in metres, dt in seconds. */
-export function garmentDynamics(body, { compact = false, resident = false } = {}) {
+export function garmentDynamics(body, { compact = false } = {}) {
   const mesh = body.sheetCostume?.mesh ?? body.meshes.find(m => m.isSkinnedMesh && /^(art|oath-\d\d-(ninja|sorcerer))$/.test(m.material?.name));
   const stats = { panels: [], steps: 0 };
   const chains = mesh?.skeleton && mesh.geometry.attributes.skinWeight && mesh.geometry.attributes.skinIndex && measure(mesh);
@@ -376,7 +376,7 @@ export function garmentDynamics(body, { compact = false, resident = false } = {}
   if (ownDepth) mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
   const depth = mesh.customDepthMaterial;
   const disconnect = [mesh.material, depth].map(m => connect(m, state, active, compact));
-  const cutoff = compact ? (resident ? 6 : 10) : (resident ? 12 : 20);
+  const cutoff = compact ? 10 : 20;
   let cage, elapsed = 0, sampleDt = 0, disposed = false;
   return {
     stats,

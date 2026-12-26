@@ -1,3 +1,6 @@
+import { resolvePair, TIER } from './reactions.js';
+import { reactionForms } from './reactionChoreography.js';
+
 /**
  * What a combination of elements should *look* like.
  *
@@ -8,7 +11,7 @@
  * element has a **look** (a three-stop palette) and a **primary form**, and a
  * set of elements is composed from those:
  *
- *   vortex  a funnel of swirling matter: wind (or motion) is the carrier. One
+ *   vortex  a funnel of swirling matter: wind is the carrier. One
  *           element is the matter it lifts (earth → dust, water → mist …) and
  *           a second one *ignites* it (fire → a flame whirl, storm → a charged
  *           one, frost → a freezing one). This is the sequence in the
@@ -24,13 +27,13 @@
  * that. This is presentation only.
  */
 
-export const FORMS = Object.freeze(['vortex', 'plume', 'pool', 'bloom', 'arcs', 'nova']);
+export const FORMS = Object.freeze(['vortex', 'plume', 'pool', 'bloom', 'arcs', 'nova', 'parallel', 'refusal', 'sweep', 'fracture', 'implosion', 'orbit', 'ward', 'pulse', 'bind', 'echo', 'amplify']);
 /** Which forms win when a pair would draw more than two. */
-const COMBO_PRIORITY = ['arcs', 'pool', 'plume', 'bloom', 'nova'];
+const COMBO_PRIORITY = ['arcs', 'pool', 'plume', 'bloom', 'sweep', 'nova'];
 
 /** Which form an element draws when it stands on its own in a combination. */
 export const PRIMARY_FORM = Object.freeze({
-  wind: 'vortex', motion: 'vortex',
+  wind: 'vortex', motion: 'sweep',
   fire: 'plume', water: 'plume', poison: 'plume', shadow: 'plume', blood: 'plume',
   frost: 'bloom', earth: 'bloom', crystal: 'bloom', nature: 'bloom',
   storm: 'arcs', tech: 'arcs',
@@ -74,7 +77,7 @@ const BASE_ORDER = ['earth', 'water', 'nature', 'poison', 'crystal', 'shadow', '
 /** What sets a vortex alight (or charges, or freezes it), strongest first. */
 const OVERLAY_ORDER = ['fire', 'storm', 'frost', 'poison', 'holy', 'light', 'shadow', 'blood', 'arcane', 'tech', 'void', 'cosmic', 'time', 'sound', 'illusion', 'force'];
 
-const CARRIERS = ['wind', 'motion'];
+const CARRIERS = ['wind'];
 
 /** Elements that are on fire (read by the flame skins). */
 export const HOT = Object.freeze(['fire']);
@@ -86,32 +89,49 @@ export const HOT = Object.freeze(['fire']);
  * @returns {{ forms: string[], carrier: string|null, base: string|null, overlay: string|null, mix: string[], hot: boolean, key: string }}
  */
 export function planSpectacle(elements) {
-  const set = [...new Set(elements.filter((e) => LOOK[e]))].sort();
+  const set = [...new Set(elements.filter((e) => Object.hasOwn(LOOK, e)))].sort();
   const key = set.join('+');
   const has = (...es) => es.some((e) => set.includes(e));
   const hot = has('fire');
   const carrier = CARRIERS.find((c) => set.includes(c)) ?? null;
   const none = { carrier: null, base: null, overlay: null, mix: [], hot, key };
   if (set.length === 0) return { forms: [], ...none };
+  if (set.length === 1 && elements.length > 1) {
+    return { ...none, forms: [], tier: TIER.GENERIC, reaction: resolvePair(set[0], set[0]).name };
+  }
   if (set.length === 1) return { forms: [PRIMARY_FORM[set[0]]], ...none };
 
-  // A tornado needs air: wind (or motion) is the only thing that spins one up.
-  // Fire (or storm, frost …) arriving on it is what ignites, charges or freezes it.
-  if (carrier) {
+  // Reserve the funnel for genuinely airborne fire or lofted earth.
+  // Sequential previews can still ignite a dust column.
+  if (set.length === 2) {
+    const r = resolvePair(...set);
+    const pair = { ...none, tier: r.tier, reaction: r.name };
+    if (r.tier === TIER.INCOMPATIBLE) return { ...pair, forms: ['refusal'] };
+    if (r.tier === TIER.GENERIC && key !== 'earth+wind') {
+      return { ...pair, forms: ['parallel'] };
+    }
+    if (key !== 'earth+wind' && key !== 'fire+wind') {
+      const partner = set.find(e => e !== 'arcane');
+      return { ...pair, forms: reactionForms(r.name, PRIMARY_FORM[partner]) };
+    }
+    Object.assign(none, pair);
+  }
+  if (carrier && (has('earth') || (has('fire') && !has('water', 'frost')))) {
     const rest = set.filter((e) => e !== carrier);
     const energy = (e) => { const i = OVERLAY_ORDER.indexOf(e); return i < 0 ? 99 : i; };
     const base = BASE_ORDER.find((e) => rest.includes(e)) ?? carrier;
     const others = rest.filter((e) => e !== base);
-    const overlay = [...others].sort((x, y) => energy(x) - energy(y)).find((e) => energy(e) < 99) ?? null;
+    const overlay = [...others].filter(e => e !== 'fire' || !has('water', 'frost')).sort((x, y) => energy(x) - energy(y)).find((e) => energy(e) < 99) ?? null;
     const forms = ['vortex'];
     if (has('storm', 'tech')) forms.push('arcs');
     else if (has('frost', 'crystal')) forms.push('bloom');
-    return { forms, carrier, base, overlay, mix: others.filter((e) => e !== overlay), hot, key };
+    return { ...none, forms, carrier, base, overlay, mix: others.filter((e) => e !== overlay) };
   }
 
   // Everything else is drawn as what the pair would physically do.
   const form = (e) => {
     switch (e) {
+      case 'motion': case 'wind': return 'sweep';
       case 'fire': return 'plume';
       case 'water': return has('fire') ? 'plume' : 'pool';
       case 'frost': return has('fire') ? 'plume' : 'bloom';

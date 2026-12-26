@@ -718,7 +718,8 @@ export class Ability extends BaseAbility {
     // --- time signature: clock face, coins, hourglass ---
     {
       const show = travelling ? 0 : Math.min(1, Easing.outCubic(clamp(t / Math.max(0.05, c.landTime * L)))) * fade;
-      const dr = Math.max(2.4, R * 0.95) * (0.6 + 0.4 * show);
+      // Leave headroom above the dial, even as the ground zone grows.
+      const dr = Math.min(1.75, Math.max(1.1, R * 0.5)) * (0.6 + 0.4 * show);
       const bx = this.direction.x * R * 0.55;
       const bz = this.direction.z * R * 0.55;
       this.clockDial.pose(
@@ -737,10 +738,12 @@ export class Ability extends BaseAbility {
           m.rotation.set(a * 1.7, a, 0);
           m.scale.set(0.55, 1, 0.55);
         }
-        this.hourglass.position.set(-bx * 0.6 + Math.sin(tau * 0.5) * 0.15, dr * 2.05 + 1.0, -bz * 0.6);
+        // Hang the hourglass beside the dial so it clears the winding key.
+        const offset = dr * 1.38 + Math.sin(tau * 0.5) * 0.12;
+        this.hourglass.position.set(bx + this.direction.z * offset, dr * 1.2, bz - this.direction.x * offset);
         this.hourglass.rotation.y = tau * 0.8;
         this.hourglass.rotation.z = Math.PI * Math.floor(tau * 0.5) + smoothstep(0, 1, (tau * 0.5) % 1) * Math.PI;
-        this.hourglass.scale.setScalar(0.9);
+        this.hourglass.scale.setScalar(0.56);
       }
     }
 

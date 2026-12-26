@@ -122,9 +122,16 @@ export class WeavingManager {
       for (const reservation of link.reservations)
         if (reservation.eventId === e.eventId) reservation.processed = true;
     if (!['hit', 'terrain-impact'].includes(e.type)) return;
+    // Genesis relays a cast's terrain imprint as a neutral surface event.
+    // Preserve the originating team for structure damage only, otherwise a
+    // network's own pulses can destroy its anchors as the triangle closes.
+    const sourceTeam = e.type === 'terrain-impact' && e.teamId === 'neutral' &&
+      e.tags.includes('world-state') && e.tags.includes('biome-surface')
+      ? this.s.m.entities.get(e.ownerId)?.teamId ?? e.teamId
+      : e.teamId;
     for (const a of sorted(this.anchors)) {
       const owner = this.s.m.entities.get(a.ownerId);
-      if (e.teamId === owner?.teamId) continue;
+      if (sourceTeam === owner?.teamId) continue;
       if ((e.shape && shapeContains(e.shape, a.position[0], a.position[2])) || e.targetIds.includes(a.id)) {
         this.s.m.commitStructureDamage(a, Math.min(2, Math.max(0, e.intensity)), {
           abilityUid: a.uid, element: e.element, ownerId: e.ownerId, castId: e.castId

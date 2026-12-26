@@ -97,7 +97,7 @@ export const wind = {
     float q=phase(t,lane*.016,.87),h=max(0.,q-.20*u);
     float a=lane*TAU/8.+h*3.3,r=.15+3.1*bell(h)+v*.16;
     p=ground(radial(a)*r,.57+1.03*bell(h)+bell(u)*.34*sin(7.*h+lane)+v*.19);
-    power=smoothstep(.03,.17,q)*(1.-smoothstep(.86,1.,q));`]
+    power=.46*smoothstep(.03,.17,q)*(1.-smoothstep(.86,1.,q));`]
 };
 
 export const sound = {

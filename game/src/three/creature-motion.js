@@ -19,6 +19,16 @@ const LUNGE = { hound: [.2, .11, .42], boar: [.16, .04, .3], stag: [.16, .08, .3
 // The upright part of a serpent, which rears and throws itself at the target.
 const RISE = ['spine3', 'spine4', 'spine5', 'spine6'];
 
+/**
+ * How much wider (or narrower) than authored the legs must swing for the feet to cover the ground the body crosses.
+ * `covered` is what the playing cycle travels at its cadence. Below 1 the stride shortens, so a creature creeping
+ * slower than its slowest cadence no longer slides forward over planted paws; above, it reaches up to 2.3x.
+ */
+export function strideReach(speed, covered, forward = 1, gait = 1) {
+  if (!(gait > .5) || !(covered > .01) || !(forward > .5) || !(speed > .05)) return 1;
+  return clamp(speed / covered, .6, 2.3);
+}
+
 const cached = new WeakMap();
 const limb = /^(?:half_)?(?:thigh|shin|meta|foot|toe|htoe|upper|fore|carp|ftoe|scap)_[LR]\.quaternion$/;
 // A few IK keys reverse the knee in one frame (e.g. the stag's right shin
@@ -139,7 +149,16 @@ export class DenizenMotion {
       if (rig.get('clav' + side)) lay(['upperarm' + side, 'forearm' + side, 'hand' + side], i => ({ rest: .3 - .1 * i, limb: true, bend: (side === 'L' ? .5 : -.35) * (1 - i) }));
       if (this.family === 'drake') lay(['wing1' + side, 'wing2' + side, 'fing2' + side], i => ({ rest: .3 - .15 * i, way: -1, bend: side === 'L' ? .6 : -.6 }));
     }
-    for (const name of ['head', 'neck2', 'chest', 'core', 'abdomen', 'spine7', 'orbit_a', 'orbit_b', ...(LUNGE[this.family] ? ['hips'] : [])]) use(name);
+    for (const name of ['head', 'neck2', 'chest', 'core', 'abdomen', 'spine7', 'orbit_a', 'orbit_b', 'root', 'hips', 'jaw', 'neck', 'neck1', 'spine1', 'spine2', 'belly']) use(name);
+    // Flight and strike performances (creature/): wings to the fingertips, the tail and the limbs that tuck.
+    this.tail = []; for (let i = 1; i <= 7; i++) { const b = use('tail' + i); if (b) this.tail.push(b); }
+    this.wings = [];
+    for (const side of sides) {
+      const chain = (this.family === 'drake' ? ['wing1', 'wing2', 'fing1', 'fing2', 'fing3'] : this.family === 'raptor' ? ['arm', 'forearm', 'hand'] : []).map(n => use(n + side)).filter(Boolean);
+      if (chain.length) this.wings.push({ chain, sign: 0 });
+      for (const n of ['thigh', 'shin', 'upper', 'fore', 'clav']) use(n + side);
+    }
+    this.act = null; this.fly = null; this.lights = null; this.sizeK = 1;
     if (this.family === 'serpent') for (const name of RISE) use(name);
     this.size = scale;
   }
@@ -155,7 +174,7 @@ export class DenizenMotion {
       covered += w * this.gait[k] * graph.gaitDur[k]; gait += w;
     }
     covered *= graph.gaitCadence ?? 0;
-    const want = gait > .5 && covered > .01 && (graph.forward ?? 1) > .5 ? clamp(graph.speed / covered, 1, 1.9) : 1;
+    const want = strideReach(graph.speed, covered * (this.sizeK ?? 1), graph.forward ?? 1, gait);
     this.reach = damp(this.reach, want, 8, dt);
     if (weight < .01) return;
     graph.root.getWorldQuaternion(facing);
@@ -167,7 +186,7 @@ export class DenizenMotion {
       s.rest = s.rest === null ? angle : damp(s.rest, angle, 1.5, dt);
       s.off = angle - s.rest;
       if (s.fore) fore += s.off; else hind += s.off;
-      const extra = clamp((this.reach - 1) * s.off, -.6, .6) * weight * gait;
+      const extra = clamp((this.reach - 1) * s.off, -.7, .7) * weight * gait;
       if (Math.abs(extra) > .001) applyWorldRotation(s.upper, swing.setFromAxisAngle(axis, -extra));
     }
     const back = this.joints.get('spine1'), chest = this.joints.get('chest');
@@ -273,6 +292,114 @@ export class DenizenMotion {
     }
   }
 
+
+  // Rear on planted feet: the hips pitch up (k > 0) or drop forward (k < 0) while the hind feet stay where they stand.
+  rise(graph, k) {
+    const hips = this.joints.get('hips'); if (!hips?.parent || Math.abs(k) < .002) return;
+    if (this.family === 'serpent') return this.rear(graph, k * 2.2);
+    for (const leg of this.legs) leg.foot.getWorldPosition(leg.held);
+    hips.getWorldPosition(target).addScaledVector(up, Math.max(0, k) * .3 * this.size * this.sizeK);
+    hips.position.copy(hips.parent.worldToLocal(target)); hips.updateWorldMatrix(false, true);
+    applyWorldRotation(hips, swing.setFromAxisAngle(axis, -k)); hips.updateWorldMatrix(false, true);
+    for (const leg of this.legs) {
+      if (leg.fore && k > 0) continue;
+      leg.shin.getWorldPosition(pole).sub(leg.held).normalize(); legIK(leg, leg.held, pole, 1);
+    }
+  }
+
+  // Lower (or lift) the whole animal on its hips by `metres` of world height.
+  heave(metres) {
+    const hips = this.joints.get('hips'); if (!hips?.parent || Math.abs(metres) < 1e-4) return;
+    hips.getWorldPosition(target).addScaledVector(up, metres);
+    hips.position.copy(hips.parent.worldToLocal(target)); hips.updateWorldMatrix(false, true);
+  }
+
+  // What each move adds to its take. `act`: { act, gather 0..1 through the wind-up, release 0..1 after contact },
+  // kept by creature/index.js from the strike event. Angles are about the animal's own axes: pitch + is nose down.
+  perform(graph) {
+    const a = this.act; if (!a || (a.gather < .002 && a.release < .002)) return;
+    const j = this.joints, g = a.gather, r = a.release;
+    graph.root.getWorldQuaternion(facing);
+    axis.set(1, 0, 0).applyQuaternion(facing); ahead.set(0, 0, 1).applyQuaternion(facing);
+    const pitch = (bone, angle) => { if (bone && Math.abs(angle) > 1e-4) applyWorldRotation(bone, swing.setFromAxisAngle(axis, angle)); };
+    const roll = (bone, angle) => { if (bone && Math.abs(angle) > 1e-4) applyWorldRotation(bone, swing.setFromAxisAngle(ahead, angle)); };
+    const yaw = (bone, angle) => { if (bone && Math.abs(angle) > 1e-4) applyWorldRotation(bone, swing.setFromAxisAngle(up, angle)); };
+    const neck = j.get('neck2') ?? j.get('neck1') ?? j.get('neck') ?? j.get('spine7'), head = j.get('head'), chest = j.get('chest') ?? j.get('core') ?? j.get('abdomen'), jaw = j.get('jaw');
+    const arms = (fn) => { for (const side of sides) { const b = j.get('upperarm' + side); if (b) fn(b, side === 'L' ? 1 : -1); } };
+    const wings = (angle) => { for (const w of this.wings) roll(w.chain[0], (w.sign || 1) * angle); };
+    const upright = this.family === 'golem' || this.family === 'construct' || this.family === 'treant' || this.family === 'wraith';
+    switch (a.act) {
+      case 'rear':     // up on the hind legs, then the whole weight comes down
+        if (upright) { pitch(chest, -.24 * g + .34 * r); arms((b) => pitch(b, -1.25 * g + .7 * r)); }
+        else this.rise(graph, .46 * g - .16 * r);
+        pitch(head, -.14 * g + .22 * r);
+        break;
+      case 'inhale':   // head back, chest filled; the jaw drops as it lets go
+        pitch(neck, -.34 * g + .3 * r); pitch(head, -.2 * g + .16 * r); pitch(chest, -.09 * g + .12 * r);
+        pitch(jaw, .16 * g + .5 * r); if (upright) arms((b, s) => roll(b, s * .3 * g));
+        break;
+      case 'coil':     // crouched low and drawn back, head down, then thrown
+        if (LUNGE[this.family]) this.lunge(graph, .9 * g, 0); else { this.heave(-.14 * g * this.size * this.sizeK); pitch(chest, .22 * g - .2 * r); }
+        pitch(head, .26 * g - .12 * r); pitch(neck, .12 * g);
+        break;
+      case 'spread':   // everything opens: wings, arms, shards; it rises on the breath before the burst
+        wings(.5 * g - .34 * r); arms((b, s) => roll(b, s * (.95 * g - .5 * r)));
+        this.heave(.1 * g * this.size * this.sizeK); pitch(chest, -.14 * g + .2 * r); pitch(head, -.26 * g + .24 * r);
+        j.get('orbit_a')?.rotateX(1.1 * g - 1.6 * r); j.get('orbit_b')?.rotateZ(-1.1 * g + 1.6 * r);
+        break;
+      case 'sweep':    // wound to one side and carried right through
+        yaw(chest, .5 * g - .8 * r); yaw(head, -.22 * g + .25 * r); yaw(j.get('spine1'), .2 * g - .3 * r);
+        if (this.tail.length) for (const t of this.tail) yaw(t, -.16 * g + .3 * r);
+        break;
+      case 'summon':   // arms and head lifted to call them
+        arms((b) => pitch(b, -1.3 * g)); pitch(head, -.3 * g); pitch(neck, -.16 * g); wings(.3 * g);
+        break;
+      case 'dive':     // folded and nose down, then the flare at the bottom
+        pitch(j.get('hips'), .5 * g - .4 * r); pitch(neck, -.3 * g); wings(-.4 * g + .6 * r);
+        break;
+      case 'burrow':   // sinks and shakes
+        this.heave(-(.22 * g + .05 * Math.sin(this.time * 38) * g) * this.size * this.sizeK); pitch(head, .2 * g);
+        break;
+      default:         // roar, phase: head thrown back on the peak, wings half open
+        pitch(neck, -.2 * g * (1 - r)); pitch(head, -.26 * g * (1 - r)); pitch(jaw, .3 * g); wings(.28 * g);
+        if (upright) arms((b, s) => roll(b, s * .5 * g));
+    }
+  }
+
+  // Flight (drake, raptor) and hover (wraith, wisp) from `fly`, stepped by creature/flight.js.
+  soar(graph) {
+    const f = this.fly; if (!f) return;
+    const j = this.joints, hips = j.get('hips');
+    if (f.hover) { if (Math.abs(f.bob) > 1e-4) this.heave(f.bob * this.size * this.sizeK); if (hips && Math.abs(f.bank) + Math.abs(f.pitch) > 1e-3) { graph.root.getWorldQuaternion(facing); axis.set(1, 0, 0).applyQuaternion(facing); ahead.set(0, 0, 1).applyQuaternion(facing); applyWorldRotation(hips, swing.setFromAxisAngle(axis, f.pitch)); applyWorldRotation(hips, swing.setFromAxisAngle(ahead, f.bank)); } return; }
+    const k = f.k; if (k < .003) return;
+    graph.root.getWorldQuaternion(facing);
+    axis.set(1, 0, 0).applyQuaternion(facing); ahead.set(0, 0, 1).applyQuaternion(facing);
+    const pitch = (bone, angle) => { if (bone && Math.abs(angle) > 1e-4) applyWorldRotation(bone, swing.setFromAxisAngle(axis, angle)); };
+    const roll = (bone, angle) => { if (bone && Math.abs(angle) > 1e-4) applyWorldRotation(bone, swing.setFromAxisAngle(ahead, angle)); };
+    if (hips) { pitch(hips, f.pitch - .42 * f.flare * k); roll(hips, f.bank); hips.updateWorldMatrix(false, true); }
+    const beat = Math.sin(f.phase), lag = Math.sin(f.phase - .9), tip = Math.sin(f.phase - 1.7), amp = f.amp * k, fold = (this.act?.act === 'dive' ? this.act.gather : 0) * k;
+    for (const w of this.wings) {
+      if (!w.sign) { w.chain[0].getWorldPosition(left); graph.root.getWorldPosition(right); w.sign = left.sub(right).dot(axis) >= 0 ? 1 : -1; }
+      const s = w.sign;
+      if (this.family === 'drake') {
+        roll(w.chain[0], s * ((-.2 + .56 * beat) * amp + .42 * f.flare * k - .5 * fold));
+        roll(w.chain[1], s * (.3 * lag * amp + .18 * f.flare * k - .3 * fold));
+        for (let i = 2; i < w.chain.length; i++) roll(w.chain[i], s * .16 * tip * amp);
+      } else {
+        roll(w.chain[0], s * (1.05 * k + .42 * beat * amp)); roll(w.chain[1], s * (.3 * k + .26 * lag * amp));
+      }
+    }
+    // Legs trail, neck holds the head level against the pitch, the tail streams behind and lags the turn.
+    for (const leg of this.legs) { pitch(leg.thigh, (leg.fore ? .5 : .62) * k); pitch(leg.shin, (leg.fore ? -.7 : -.5) * k); }
+    const neck = j.get('neck2') ?? j.get('neck1'), head = j.get('head');
+    pitch(neck, -.4 * f.pitch - .1 * k); pitch(head, -.25 * f.pitch + .16 * k);
+    for (let i = 0; i < this.tail.length; i++) {
+      const t = this.tail[i];
+      pitch(t, (-.14 * f.pitch + .045 * Math.sin(f.phase - .6 * i)) * k);
+      applyWorldRotation(t, swing.setFromAxisAngle(up, -.12 * f.trail * k));
+    }
+  }
+
   apply(graph, dt, top, weight) {
     this.time += dt;
     if (graph.state === 'dead') return this.collapse(graph);
@@ -344,6 +471,13 @@ export class DenizenMotion {
         j.get('forearmR')?.rotateX(.18 * coil - .085 * snap);
         if (power) this.separateHands(Math.min(1, power));
         break;
+    }
+    this.perform(graph);
+    this.soar(graph);
+    // Charge-up glow on eyes, inlays and built anatomy: gathers through the wind-up and peaks on contact.
+    if (this.lights) {
+      const charge = (this.act?.charge ?? 0) * (this.act?.gain ?? 1) + (this.glow ?? 0);
+      for (const light of this.lights) light.material.emissiveIntensity = Math.min(light.cap ?? Infinity, light.idle * (1 + charge));
     }
   }
 }

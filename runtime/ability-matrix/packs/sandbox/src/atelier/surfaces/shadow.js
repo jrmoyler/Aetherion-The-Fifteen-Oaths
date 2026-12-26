@@ -5,6 +5,12 @@ export const shadowSurface=surfaceFamily('shadow',['#010004','#0b0617','#6e52c0'
   float silver=pow(barbs,13.)*(.36+.64*abs(v));
   color=mix(body,middle,.08+.26*lambert)+trim*(.10*silver+.34*edge+.26*rim);
   density=.65+.28*barbs;
+  if(variant==0 || variant==1 || variant==4){
+    // Light only the moving contour and barbs; thin the smoke between them.
+    vec3 thread=variant==1 ? vec3(.51,.80,.99) : vec3(.88,.48,1.);
+    color+=thread*(.53*edge+.29*silver+.21*rim);
+    density=.36+.43*edge+.16*barbs;
+  }
   if(variant==2){
     color=mix(vec3(.012,.006,.03),vec3(.09,.05,.17),.2+.25*lambert)+vec3(.46,.30,.86)*edge*.8;
     density=.90;

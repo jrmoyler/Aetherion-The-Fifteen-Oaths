@@ -304,8 +304,8 @@ class PulseAbility extends BaseAbility {
       radius: 0.3,
       endRadius: c.zoneRadius * c.burstShell * 0.6 * g.explosionIntensity,
       life: this.fire ? 0.6 : 0.8,
-      intensity: 1,
-      opacity: 0.7,
+      intensity: 0.8,
+      opacity: this.fire ? 0.32 : 0.22,
       squash: 0.45,
       colorA: getColor(c.coreColor),
       colorB: getColor(c.accentColor),
@@ -323,14 +323,14 @@ class PulseAbility extends BaseAbility {
     this.ctx.decals?.spawn(this.fire ? DecalType.SCORCH : DecalType.FROST, _pos, {
       radius: c.zoneRadius * 0.9,
       life: c.decalLife,
-      intensity: 0.8,
+      intensity: this.fire ? 0.52 : 0.28,
       growth: this.fire ? 0 : 0.6,
       colorA: getColor(c.groundColor),
       colorB: getColor(c.coreColor),
     });
     // expansionImpact applies global.cameraShake; strike power scales both.
-    expansionImpact(this.ctx, c.lightColor, c.impactShake * g.explosionIntensity, c.impactFlash * g.explosionIntensity);
-    this.lightBoost = c.pulseLight * g.explosionIntensity;
+    expansionImpact(this.ctx, c.lightColor, c.impactShake * g.explosionIntensity, c.impactFlash * 0.46 * g.explosionIntensity);
+    this.lightBoost = c.pulseLight * (this.fire ? 0.58 : 0.38) * g.explosionIntensity;
     this._warpKick = 1;
   }
 

@@ -1,3 +1,4 @@
+import { renderBudget } from './RenderBudget.js';
 import {
   WebGLRenderer,
   PCFShadowMap,
@@ -16,14 +17,19 @@ const RESTORE_TRIES = 6;
  */
 export class Renderer {
   constructor(canvas) {
+    const touch = window.matchMedia?.('(pointer: coarse)')?.matches;
+    const query = window.location.search;
     this.gl = new WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: new URLSearchParams(query).get('quality') === 'cinematic',
       powerPreference: 'high-performance',
       stencil: false,
       alpha: false
     });
 
+    const context = this.gl.getContext();
+    const debug = context.getExtension('WEBGL_debug_renderer_info');
+    this.budget = renderBudget(query, touch, context.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : context.RENDERER));
     this.gl.setPixelRatio(this.targetPixelRatio());
     const first = this.viewportSize();
     this._w = 0;
@@ -32,7 +38,7 @@ export class Renderer {
     this._w = first.w;
     this._h = first.h;
 
-    this.gl.shadowMap.enabled = true;
+    this.gl.shadowMap.enabled = !this.budget.lean;
     // r185 deprecates PCFSoftShadowMap and draws PCF instead. Ask for that
     // filter directly so the name stays in scope and the console stays quiet.
     this.gl.shadowMap.type = PCFShadowMap;
@@ -73,7 +79,9 @@ export class Renderer {
   /** Cap the pixel ratio. The pipeline itself does not change with the screen. */
   targetPixelRatio() {
     const dpr = window.devicePixelRatio || 1;
-    return Math.min(dpr, 1.75);
+    const { w, h } = this.viewportSize();
+    const { pixels, maxRatio } = this.budget;
+    return Math.min(dpr, maxRatio, Math.sqrt(pixels / (w * h)));
   }
 
   /**

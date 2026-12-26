@@ -144,7 +144,8 @@ const PETAL_FRAGMENT = /* glsl */ `
     float pulse = pow(max(0.5 + 0.5 * sin((v * 2.5 + uFlow + vSeed) * 6.2831853), 0.0), 4.0);
     float veins = (midrib + side * 0.7) * (0.35 + 0.65 * pulse);
 
-    float edge = smoothstep(1.0 - uRimWidth, 1.0, au);
+    // Keep the taper legible when a petal is only a few pixels wide.
+    float edge = smoothstep(1.0 - max(uRimWidth, min(0.18, fwidth(au) * 1.4)), 1.0, au);
     float tip = smoothstep(0.93, 1.0, v);
     float n = snoise(vec3(u * 3.0, v * 6.0, vSeed * 10.0)) * 0.5 + 0.5;
 
@@ -167,6 +168,7 @@ const PETAL_FRAGMENT = /* glsl */ `
     vec3 H = normalize(L + V);
     col += uColorFlesh * pow(max(dot(N, H), 0.0), 36.0) * uSpecular;
     col += uColorVein * fres * uRimGlow * 0.35 * glow;
+    col += uColorRim * edge * (0.09 + 0.12 * pulse) * uEdgeGlow * glow;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -231,8 +233,8 @@ export function createPetalMaterial() {
     u.uFlow.value = s.flow;
     u.uVeins.value = c.veinCount;
     u.uVeinGlow.value = c.veinGlow * g.glow;
-    u.uEdgeGlow.value = c.edgeGlow * g.glow;
-    u.uRimGlow.value = c.petalRim * g.glow * g.fresnel;
+    u.uEdgeGlow.value = c.edgeGlow * 1.15 * g.glow;
+    u.uRimGlow.value = c.petalRim * 1.32 * g.glow * g.fresnel;
     u.uFlare.value = s.flare;
     u.uRampLight.value = c.petalRampLight;
     u.uRimWidth.value = c.petalRimWidth;
@@ -558,7 +560,7 @@ export function createSeedMaterial() {
     const u = material.uniforms;
     u.uCenter.value.copy(s.center);
     u.uSize.value = Math.max(0.02, s.size);
-    u.uGlow.value = c.edgeGlow * g.glow;
+    u.uGlow.value = c.edgeGlow * 1.15 * g.glow;
     u.uFade.value = s.fade * g.opacity;
     u.uColorCore.value.copy(getColor(c.colorPetal));
     u.uColorRim.value.copy(getColor(c.colorVein));

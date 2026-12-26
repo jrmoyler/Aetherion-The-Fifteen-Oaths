@@ -122,7 +122,9 @@ const STAR_FRAGMENT = /* glsl */ `
     vec2 q2 = rot2(0.785398) * q;
     spikes += 0.4 * (spike(q2, len * 0.55, uSpikeSharp * 1.3) + spike(q2.yx, len * 0.55, uSpikeSharp * 1.3));
     // Ghosts (a star that has fallen) keep their halo, lose their spikes.
-    spikes *= uSpikeGlow * (1.0 - ghost);
+    // Flared stars keep their central point but give the links room to read.
+    spikes *= uSpikeGlow * (1.0 - ghost) * (1.0 - smoothstep(0.42, 0.90, r / max(len, 0.001)));
+    halo /= 1.0 + 0.65 * flare;
 
     float tw = 1.0 - uTwinkle * (snoise(vec3(seed * 17.0, uTime * uTwinkleSpeed, 0.0)) * 0.5 + 0.5);
 
@@ -130,6 +132,7 @@ const STAR_FRAGMENT = /* glsl */ `
                + uColorHalo * halo
                + uColorSpike * spikes;
     color *= level * tw * uIntensity * uGlobalGlow;
+    color /= 1.0 + 0.21 * max(max(color.r, color.g), color.b);
     float alpha = clamp(core + halo + spikes, 0.0, 1.0) * level * uOpacity;
     if (alpha < 0.003) discard;
     gl_FragColor = vec4(color * uOpacity, alpha);
@@ -173,7 +176,7 @@ export function createStarPointMaterial() {
     u.uHaloSize.value = c.starHaloSize;
     u.uSpikeLength.value = c.spikeLength;
     u.uSpikeSharp.value = c.spikeSharpness;
-    u.uSpikeGlow.value = c.spikeGlow;
+    u.uSpikeGlow.value = c.spikeGlow * 0.8;
     u.uSpikeTurn.value = c.spikeTurn * g.animationSpeed;
     u.uTwinkle.value = c.twinkle * g.noiseStrength;
     u.uTwinkleSpeed.value = c.twinkleSpeed * g.noiseSpeed;
@@ -708,7 +711,7 @@ export function createStarBurstMaterial() {
     const c = settings.starfall;
     const g = settings.global;
     const u = material.uniforms;
-    u.uGlow.value = c.burstGlow * g.shaderIntensity;
+    u.uGlow.value = c.burstGlow * 0.68 * g.shaderIntensity;
     u.uOpacity.value = g.opacity;
     u.uRaySharp.value = c.burstRaySharpness;
     u.uRayJitter.value = c.burstRayJitter * g.randomness;

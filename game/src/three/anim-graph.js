@@ -21,9 +21,10 @@ import { footPhase, strikeContact } from './anim-analysis.js';
 import { locomotionWeights, phaseRate, damp, smooth01, clamp, windup } from './anim-blend.js';
 import { resolveClip, blendTime, actionFade, isCombatMove, ComboTracker } from './anim-moves.js';
 import { DenizenMotion, creatureClips } from './creature-motion.js';
+import { shiftClips } from './creatureProportions.js';
 import { ProceduralPose } from './anim-procedural.js';
 
-const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco' };
+const STATE_SOURCE = { jump: 'jump', fall: 'fall', land: 'land', dodge: 'dodge', swim: 'swim', dead: 'dead', loco: 'loco', glide: 'fall', ride: 'pose' }; // motion: glide hangs in jump_loop, ride sits
 const ONCE_STATES = new Set(['jump', 'land', 'dodge', 'dead']);
 /** How long each blow hangs at the top of its wind-up before it goes (see windup): the heavier, the longer. */
 const GATHER = { attack_1: .25, attack_2: .3, attack_3: .5, attack_4: .6, heavy_slam: .7, dash_strike: .35, cast_ultimate: .5, cast_aoe: 0, cast_projectile: .3, cast_release: .25 };
@@ -86,7 +87,7 @@ export class AnimGraph {
     this.mask = (this.humanoid || (this.rig.biped && opts.creature)) && this.rig.upper.size ? this.rig.upper : null;
     const cls = this.kind === 'mob' ? null : /ninja|sorcerer/.exec(opts.identity ?? '')?.[0];
     const raw = withPerformedMoves(gltf.scene, gltf.animations ?? [], cls);
-    const clips = this.kind === 'mob' ? creatureClips(raw) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
+    const clips = this.kind === 'mob' ? shiftClips(creatureClips(raw), opts.jointShift) : prepareCombatClips(raw, (clip, guess) => strikeContact(root, clip, this.rig, guess));
     this.gltfScene = gltf.scene;
     this.clips = new Map(clips.map(c => [c.name.toLowerCase(), c]));
     this.mixer = new AnimationMixer(root);
@@ -221,7 +222,7 @@ export class AnimGraph {
     for (const [k, s] of this.sources) fadeTo(s, k === key ? 1 : 0, fade);
     src.t = 0; src.state = stateName;
     this.setHandsFree?.(key === 'swim');
-    if (key === 'pose') src.clip = resolveClip(stateName, this.has);
+    if (key === 'pose') src.clip = resolveClip(stateName === 'ride' ? 'sit' : stateName, this.has);
     this.baseKey = key;
   }
 
@@ -387,7 +388,7 @@ const _tmp = new Vector3();
 export function installAnimGraph(body, gltf, opts = {}) {
   if (!body?.root || !gltf?.animations?.length) return null;
   const old = body.animator;
-  const graph = new AnimGraph(body.root, gltf, { ...opts, height: body.height });
+  const graph = new AnimGraph(body.root, gltf, { ...opts, height: body.height, jointShift: body.jointShift });
   if (old) {
     if (old.poseFace) graph.poseFace = old.poseFace;
     if (old.poseHands) graph.poseHands = old.poseHands;

@@ -80,7 +80,7 @@ export class ContactVolume {
     if (age-this.started < .46 || settings.global.explosionIntensity<=0) return;
     this.started=age;
     this.mesh.position.set(x,.07,z);
-    this.mesh.material.uniforms.radius.value=Math.max(.95,Math.min(3.1,r*1.42));
+    this.mesh.material.uniforms.radius.value=Math.max(.58,Math.min(1.65,r*.86));
   }
 
   update(age) {
@@ -89,6 +89,6 @@ export class ContactVolume {
     if (!this.mesh.visible) return;
     const uniforms=this.mesh.material.uniforms;
     uniforms.age.value=elapsed;
-    uniforms.opacity.value=settings.global.opacity*Math.min(1,settings.global.explosionIntensity);
+    uniforms.opacity.value=.46*settings.global.opacity*Math.min(1,settings.global.explosionIntensity);
   }
 }

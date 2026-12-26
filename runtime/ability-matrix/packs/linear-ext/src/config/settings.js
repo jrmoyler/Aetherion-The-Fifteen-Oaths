@@ -2584,11 +2584,14 @@ export const settings = {
     /* --- colour --- */
     colorCore: '#f4ffd6', // the white lip where the surface meets the stone
     colorMid: '#86e02a', // the wisps — the colour of the gate itself
-    colorDeep: '#3b5138', // the fog between them: desaturated, and the middle
+    colorDeep: '#1c3d1a', // the fog between them: deep forest shade, and the middle
     colorRim: '#c9f757', // the glow hugging the arch, and the halo
-    colorRock: '#6f5b41', // the stones of the arch
-    colorRockDark: '#2f271c',
-    colorMoss: '#4d6b30',
+    colorRock: '#6b4a2b', // the bark of the living arch
+    colorRockDark: '#22160b',
+    colorMoss: '#5fa22f', // moss on the up-facing bark
+    colorLeaf: '#2f8a2a', // leaves dressing the arch
+    colorLeafLight: '#a6dc4a', // sun-struck leaves
+    leafSize: 0.55, // metres, base-to-tip of an average leaf
 
     /* --- motes, mist and construction dust --- */
     moteRate: 34, // glowing motes/second while the gate stands

@@ -83,8 +83,9 @@ const FIRE_FRAGMENT = /* glsl */ `
   varying vec3 vLocal;
   ${noiseGLSL}
   void main() {
+    // The inner crown overlaps eight blades and a separate emissive shell.
     float flame = fbm3(vec3(vLocal.xz * 5.0, vLocal.y * 3.0) * uNoiseScale - vec3(0.0, 0.0, clock * 3.0)) * 0.5 * uNoiseStrength + 0.5;
-    gl_FragColor = vec4(tint * (1.0 + energy + flame * 0.6) * uGlobalGlow, fade * uGlobalOpacity * (1.0 - vUv.y * 0.55) * (0.5 + 0.35 * flame));
+    gl_FragColor = vec4(tint * (1.0 + energy + flame * 0.6) * uGlobalGlow, fade * uGlobalOpacity * (1.0 - vUv.y * 0.55) * (0.18 + 0.23 * flame));
   }
 `;
 
@@ -99,7 +100,7 @@ const FROST_FRAGMENT = /* glsl */ `
   varying vec3 vLocal;
   void main() {
     float facet = 0.75 + 0.25 * sin(vUv.y * 18.0 + vLocal.y * 30.0);
-    gl_FragColor = vec4(tint * (1.0 + energy) * uGlobalGlow, fade * uGlobalOpacity * facet * 0.75);
+    gl_FragColor = vec4(tint * (1.0 + energy) * uGlobalGlow, fade * uGlobalOpacity * facet * 0.36);
   }
 `;
 

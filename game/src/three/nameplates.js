@@ -11,12 +11,14 @@ const CSS = `
   color:#f4efe2;text-shadow:0 0 2px #05070b,0 1px 2px #05070b,0 0 5px rgba(5,7,11,.85)}
 .np.is-near{font-size:15px;line-height:18px}
 .np.is-target{color:#ffdf9a;font-weight:700}
+.np__role{display:none;font-size:12px;line-height:14px;color:#e2c98d}.np.is-near .np__role{display:block}
 .np.is-mob{color:#f3ddcf}.np.is-mob.is-target{color:#ffdf9a}
 .np__bar{display:none;position:relative;width:88px;height:6px;margin:2px auto 0;border:1px solid #0a0c11;background:#24171a;overflow:hidden}
 .np.is-mob .np__bar{display:block}
 .np.is-target .np__bar{width:112px;height:8px;box-shadow:0 0 0 1px #c9a866}
 .np__bar i{position:absolute;inset:0;transform-origin:0 50%}
-.np__lag{background:#f4dca8}.np__hp{background:linear-gradient(#e07a5e,#b04a3c)}`;
+.np__poise{display:none;position:relative;height:4px;margin:1px auto 0;width:88px;border:1px solid #0a0c11;background:#1c1a14;overflow:hidden}
+.np.has-poise .np__poise{display:block}.np.is-target .np__poise{width:112px}.np__poise i{background:#ffd98a}.np__lag{background:#f4dca8}.np__hp{background:linear-gradient(#e07a5e,#b04a3c)}`;
 
 /** Which plates may show, nearest first: a name yields to one that already covers its place. `boxes` are {x,y,w,h,d,target}. */
 export function declutter(boxes) {
@@ -50,9 +52,11 @@ export class Nameplates {
   build(p) {
     const el = p.el = document.createElement('div'); el.className = 'np';
     p.name = document.createElement('div');
+    if (p.actor.kind === 'npc' && p.actor.title) { const role = document.createElement('div'); role.className = 'np__role'; role.textContent = p.actor.title[0].toUpperCase() + p.actor.title.slice(1); el.append(role); }
     p.bar = document.createElement('div'); p.bar.className = 'np__bar';
     p.lagEl = document.createElement('i'); p.lagEl.className = 'np__lag'; p.hpEl = document.createElement('i'); p.hpEl.className = 'np__hp';
-    p.bar.append(p.lagEl, p.hpEl); el.append(p.name, p.bar); this.layer.append(el); p.size = null;
+    p.poiseBar = document.createElement('div'); p.poiseBar.className = 'np__poise'; p.poiseEl = p.poiseBar.appendChild(document.createElement('i'));
+    p.bar.append(p.lagEl, p.hpEl); el.prepend(p.name); el.append(p.bar, p.poiseBar); this.layer.append(el); p.size = null;
   }
   remove(p) { if (!p) return; p.el?.remove(); p.el = null; this.plates.delete(p); }
   dispose() { removeEventListener('resize', this.onResize); this.layer.remove(); this.plates.clear(); }
@@ -97,12 +101,13 @@ export class Nameplates {
       if (!p.el) this.build(p);
       const target = this.targetId === a.id, mob = a.kind === 'mob';
       p.near = p.d < PLATE_NEAR + (p.near ? 1.5 : 0);
-      const cls = `np${p.near ? ' is-near' : ''}${mob ? ' is-mob' : ''}${target ? ' is-target' : ''}`;
+      const cls = `np${p.near ? ' is-near' : ''}${mob ? ' is-mob' : ''}${target ? ' is-target' : ''}${mob && (a.poise > 0 || a.broken) ? ' has-poise' : ''}`;
       if (p.cls !== cls) { p.el.className = p.cls = cls; p.size = null; }
       if (p.text !== a.name) { p.name.textContent = p.text = a.name; p.size = null; }
       if (mob) {
         const hp = p.lastFrac.toFixed(3), lag = p.lag.toFixed(3);
         if (p.hp !== hp) p.hpEl.style.transform = `scaleX(${p.hp = hp})`;
+        const poise = a.broken ? 1 : a.poise ?? 0; if (p.poise !== poise) p.poiseEl.style.transform = `scaleX(${p.poise = poise})`;
         if (p.lagged !== lag) p.lagEl.style.transform = `scaleX(${p.lagged = lag})`;
       }
       // Width is read only when the words or their size change, so a crowd costs no layout.

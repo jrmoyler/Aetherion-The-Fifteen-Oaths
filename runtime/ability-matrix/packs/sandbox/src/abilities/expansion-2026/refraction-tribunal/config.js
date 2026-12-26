@@ -61,7 +61,7 @@ export default {
     /* --- the judges (hero) --- */
     judgeRing: 0.72, // judges stand on a triangle at this fraction of the zone radius
     judgeHeight: 3.55, // judge height (m); grows if the court is too wide for a steep bow
-    judgeWidth: 1.3, // girth of the slab (× its authored 1 m)
+    judgeWidth: 0.91, // girth of the slab (× its authored 1 m)
     riseTime: 0.42, // judges erupt from the floor over (s), from the moment of casting
     leanOut: 0.16, // outward lean while they hear the case (rad)
     refractAt: 0.56, // where on a judge the beam strikes (× height)
@@ -79,7 +79,7 @@ export default {
 
     /* --- the facet light (shader on each judge) --- */
     facetGlow: 1.12,
-    facetOpacity: 0.68,
+    facetOpacity: 0.52,
     facetFresnel: 2.4, // rim power — lower spreads the spectral rim over the faces
     dispersion: 1, // how far apart the rim's red and violet split
     bandDensity: 5, // light bands climbing inside the crystal (per judge height)
@@ -95,8 +95,8 @@ export default {
     beamLife: 0.55, // a leg lingers this long after the bolt has passed (s)
 
     /* --- the verdict column --- */
-    columnWidth: 0.95, // radius at its foot (m)
-    columnGlow: 1.73,
+    columnWidth: 0.51, // radius at its foot (m)
+    columnGlow: 0.94,
     columnPulse: 5, // pulse rate while the court stands (rad/s)
     columnLife: 0.6, // the column thins to a thread over the hold (fraction)
 
@@ -158,8 +158,8 @@ export default {
     shakeFrequency: 20,
     burstReach: 1, // FROST shell grows to (× zone radius)
     burstLife: 0.65,
-    burstIntensity: 1,
-    burstOpacity: 0.55,
+    burstIntensity: 0.61,
+    burstOpacity: 0.19,
     colorBurstA: '#ffffff',
     colorBurstB: '#d29bff',
     colorBurstC: '#3a1066',

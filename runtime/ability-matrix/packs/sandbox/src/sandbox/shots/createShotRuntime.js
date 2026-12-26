@@ -201,11 +201,15 @@ export async function createShotRuntime(spec) {
 
   const baseClear = runtime.clear;
   runtime.clear = () => {
+    // Both shot packs share this canvas. Clearing unrelated casts must not
+    // queue a full depth, mirror and bloom render of an empty layer.
+    const needsClear = wasActive || wasLive || runtime.manager.active.length > 0 || lingering();
     baseClear();
     lights.reset();
     runes.reset();
     dummies.release();
-    layer.markFrame();
+    if (needsClear) layer.markFrame();
+    wasActive = wasLive = false;
   };
 
   /**

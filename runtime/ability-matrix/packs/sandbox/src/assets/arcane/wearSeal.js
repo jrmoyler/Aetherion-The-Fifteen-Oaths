@@ -19,7 +19,16 @@ export function sealPose(out, cast, x, z, radius, fade, spin, g, rings) {
   out.grow = landed ? 1 : 0.18 + 0.82 * approach;
   out.alpha = clamp01(fade) * (landed ? 1 : 0.35 + 0.5 * approach) * Math.min(1, g.opacity ?? 1);
   out.glow = (g.glow ?? 1) * (landed ? 1.15 : 0.75);
-  out.rings = rings;
+  // The travelling cord and projectiles already occupy the second tier.
+  // Keep the script low and thin so its front does not cover contact.
+  if (cast.element === 'leywhip' || cast.element === 'sigilvolley') {
+    out.ringHeight = .31;
+    out.ringAlpha = .68;
+    out.floorAlpha = .8;
+    out.rings = 1;
+  } else {
+    out.rings = rings;
+  }
   return out;
 }
 

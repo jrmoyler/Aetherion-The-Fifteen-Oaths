@@ -104,7 +104,7 @@ export class HUD {
     }
     const meta = ELEMENT_META[element];
     this.contact.setAccent(meta?.accent);
-    if (meta && !options.silent) this.showToast(`${meta.hint} selected`);
+    if (meta && !options.silent) this.showToast(`${meta.pack === 'eteru' ? meta.label : meta.hint} selected`);
   }
 
   /** Highlight the slot while a cast is armed. */

@@ -49,7 +49,8 @@ const authored = [
     duration: 1.9,
     hint: 'Two flywheels drive a floating carriage down its rails. It kicks back at discharge, throwing a widening pressure front.',
     build(group) {
-      const g = node(group),
+      const root = node(group),
+        g = node(root),
         carriage = node(g, 0, 0.82, 0),
         copper = bronze(),
         steel = iron(),
@@ -126,19 +127,24 @@ const authored = [
             float band=pow(0.5+0.5*cos(40.0*filmUv.y-8.0*clock),4.0);
             float rim=pow(1.0-filmUv.y,2.0), seam=pow(abs(cos(filmUv.x*37.699)),9.0);
             vec3 tint=mix(vec3(0.34,0.10,0.055),vec3(1.0,0.71,0.37),band);
-            gl_FragColor=vec4(tint,0.13+0.3*rim+0.15*band*seam);
+            gl_FragColor=vec4(tint,0.045+0.24*rim+0.21*band*seam);
           }`
       });
-      const breaths = many(3, () => hoop(g, hot, 0, 1.15, 0, 1, 0.048));
+      const breaths = many(3, () => hoop(root, hot, 0, 1.15, 0, 1, 0.048));
       const shell = new Mesh(new SphereGeometry(1, 36, 16, 0, TAU, 0, Math.PI / 2), membrane);
       shell.rotation.x = Math.PI / 2;
       shell.scale.y = 0.54;
       shell.layers.set(LAYER.VFX);
       breaths[0].add(shell);
-      return { g, carriage, wheels, breaths, springs };
+      return { root, g, carriage, wheels, breaths, springs };
     },
-    update({ g, carriage, wheels, breaths, springs }, t, reach, strike) {
-      reveal(g, t, 0.89);
+    update({ root, g, carriage, wheels, breaths, springs }, t, reach, strike) {
+      reveal(root, t, 0.89);
+      // Keep the backstop ahead of the caster even at maximum recoil.
+      // The pressure waves stay in cast coordinates with the hit samples.
+      const station = Math.min(1.95, reach * .53);
+      g.position.z = station;
+      g.scale.setScalar(Math.max(.001, station * .32));
       const charge = ease(phase(t, 0.06, 0.41)),
         kick = ease(phase(t, 0.41, 0.49)),
         settle = ease(phase(t, 0.49, 0.84));

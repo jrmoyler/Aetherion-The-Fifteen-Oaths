@@ -16,6 +16,13 @@ const materials = {
   holy:    { hz: 349, wave: 'sine',     partial: 1.25, mix: 0.35 },
   cosmic:  { hz: 207, wave: 'triangle', partial: 2.61, mix: 0.23 },
   gravity: { hz: 98,  wave: 'triangle', partial: 1.03, mix: 0.36 },
+  void:    { hz: 82,  wave: 'sine',     partial: 1.09, mix: 0.37 },
+  blood:   { hz: 116, wave: 'triangle', partial: 1.48, mix: 0.31 },
+  arcane:  { hz: 440, wave: 'sine',     partial: 2.52, mix: 0.28 },
+  illusion:{ hz: 415, wave: 'sine',     partial: 1.02, mix: 0.34 },
+  time:    { hz: 523, wave: 'triangle', partial: 3.98, mix: 0.22 },
+  motion:  { hz: 330, wave: 'sine',     partial: 1.33, mix: 0.26 },
+  tech:    { hz: 698, wave: 'triangle', partial: 2.07, mix: 0.25 },
   shadow:  { hz: 123, wave: 'sine',     partial: 1.17, mix: 0.24 }
 };
 const registers = { weave: 1, stance: 0.8, counter: 1.5, worldshape: 0.63, convergence: 1.2 };

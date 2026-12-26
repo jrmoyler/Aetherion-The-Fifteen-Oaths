@@ -125,7 +125,8 @@ export function createAudio(ctx, opts = {}) {
         sfx.impact(el, null, null, !!e.crit, { mine: false });
       } else {
         if (mine) heat(0.8);
-        sfx.impact(el, posOf(e, e.dst), L, !!e.crit, { mine });
+        // arsenal-client: your basic attack sounds like its weapon; a blocked hit rings on the shield
+        sfx.impact(el, posOf(e, e.dst), L, !!e.crit, { mine, weapon: mine && String(e.ability ?? '').startsWith('basic/') ? weaponVoice : null, block: !!e.block });
       }
       lastImpactT = nowS();
     },
@@ -157,13 +158,15 @@ export function createAudio(ctx, opts = {}) {
     const h = handlers[e.type]; if (!h || !E.ready) return;
     h(e, opts.listener?.());
   });
+  let weaponVoice = null; // arsenal-client: feel.sfx of the weapon in hand
+  bus.on('net:you', (y) => { const voice = (y?.you ?? y)?.hotbar?.[0]?.feel?.sfx; if (voice !== undefined) weaponVoice = voice ?? null; });
   bus.on('net:you', (y) => { if (!y) return; if (Number.isFinite(y.hp)) hp = y.hp; if (Number.isFinite(y.mhp)) mhp = y.mhp; if (y.alive === false) hp = 0; });
 
   // combat juice (another module; may not exist). net:ev already played the sound, so only
   // fill in when no hit/kill was heard just now.
   bus.on('juice:hit', (j) => {
     if (!j || nowS() - lastImpactT < 0.12) return;
-    if (j.targetIsPlayer) { heat(1.2); sfx.hurt(0.1, !!j.crit); } else { heat(0.8); sfx.impact(j.element, null, null, !!j.crit, { mine: true }); }
+    if (j.targetIsPlayer) { heat(1.2); sfx.hurt(0.1, !!j.crit); } else { heat(0.8); sfx.impact(j.element, null, null, !!j.crit, { mine: true, weapon: j.weapon ?? null }); }
     lastImpactT = nowS();
   });
   bus.on('juice:kill', (j) => {
@@ -232,6 +235,7 @@ export function createAudio(ctx, opts = {}) {
     stinger: (name, ...a) => sfx.stinger(name, ...a),
     get musicState() { return director.state; },
     get context() { return E.ac; },
+    get sfxBus() { return E.sfx; }, get reverbSend() { return E.reverbSend; }, // ultimates: voices join the limited SFX bus
   };
 }
 

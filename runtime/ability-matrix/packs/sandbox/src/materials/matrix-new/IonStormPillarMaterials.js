@@ -154,7 +154,8 @@ const PILLAR_FRAGMENT = /* glsl */ `
       color += uColorCore * fil * rim * 0.6;
       float alpha = density;
     #else
-      float core = pow(ndv, uCoreSharp);
+      // Striate the shaft with the travelling bands. Preserve their blue edges.
+      float core = pow(ndv, uCoreSharp * 1.35);
       float phase = vLocal.y * uBands - uTime * uBandSpeed + turb * uNoise * 2.0;
       float band = pow(0.5 + 0.5 * sin(phase * 6.28318530718), uBandSharp);
       vec3 color = uColorEdge * (0.35 + rim * uFresnel);
@@ -174,7 +175,11 @@ const PILLAR_FRAGMENT = /* glsl */ `
     alpha *= softFade(uSceneDepth, screenUV, vViewZ, uCameraNear, uCameraFar, uSoftFade);
     if (alpha < 0.004) discard;
 
-    gl_FragColor = vec4(color * uIntensity * uGlobalGlow, alpha);
+    vec3 plasma = color * uIntensity * uGlobalGlow;
+    #ifndef SHELL
+      plasma *= (0.45 + 0.55 * band) / (1.0 + 0.47 * max(max(plasma.r, plasma.g), plasma.b));
+    #endif
+    gl_FragColor = vec4(plasma, alpha);
   }
 `;
 
@@ -391,6 +396,8 @@ const BOLT_FRAGMENT = /* glsl */ `
     float energy = level * flick * vBright * (1.0 + head * 0.6);
 
     color *= energy * uIntensity * uGlobalGlow;
+    // Keep stacked bolt heads from merging with the central shaft.
+    color /= 1.0 + 0.26 * max(max(color.r, color.g), color.b);
     float alpha = clamp(max(glow, core) * energy, 0.0, 1.0) * uOpacity;
     if (alpha < 0.003) discard;
     gl_FragColor = vec4(color * uOpacity, alpha);
@@ -625,13 +632,13 @@ export function createIonGroundMaterial() {
     u.uOpacity.value = c.groundOpacity * g.opacity;
     u.uRingWidth.value = c.ringWidth;
     u.uRingGlow.value = c.ringGlow * g.shaderIntensity;
-    u.uPoolGlow.value = c.poolGlow * g.shaderIntensity;
+    u.uPoolGlow.value = c.poolGlow * 0.78 * g.shaderIntensity;
     u.uArcGlow.value = c.arcGlow * g.shaderIntensity;
     u.uArcScale.value = c.arcScale * g.noiseFrequency;
     u.uArcSharp.value = c.arcSharpness;
     u.uArcSpeed.value = c.arcSpeed * g.noiseSpeed;
     u.uArcDensity.value = c.arcDensity;
-    u.uStrikeGlow.value = c.strikeGlow * g.shaderIntensity;
+    u.uStrikeGlow.value = c.strikeGlow * 0.7 * g.shaderIntensity;
     u.uColorRing.value.copy(getColor(c.colorRing));
     u.uColorArc.value.copy(getColor(c.colorArc));
     u.uColorHot.value.copy(getColor(c.colorCore));

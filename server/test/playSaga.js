@@ -10,6 +10,7 @@ import { createSim } from '../../shared/sim/index.js';
 import { QUEST_BY_ID } from '../../shared/saga/index.js';
 import { lavaAt } from '../../shared/terrain.js';
 import { MOLTEN_THRESHOLD } from '../../shared/environment.js';
+import { teleOf, teleHits, teleEscape } from '../../shared/sim/moves.js';
 import { validate } from '../lib/validate.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -59,7 +60,8 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
         if (fallen?.role === 'boss' && fallen.saga) log.bosses.push(fallen.saga.split(':')[0]);
       }
       const from = S.t + (naive ? 0 : 250);
-      if (e.type === 'cast' && e.telegraph && e.aim && e.radius) dangers.push({ x: e.aim.x, z: e.aim.z, r: e.radius, from, until: S.t + (e.castTime ?? 0) * 1000 + 100 });
+      // every painted shape (circle, ring, cone, line), read as the client draws it; a mark that follows us is run from once it locks
+      if (e.type === 'cast' && e.telegraph && e.aim && e.radius) { if (!(e.follow === id && !e.locked)) dangers.push({ tele: teleOf(e), x: e.aim.x, z: e.aim.z, r: e.radius, from, until: S.t + (e.castTime ?? 0) * 1000 + 100 }); }
       else if (!naive && e.type === 'cast' && e.strike && e.target === id && ['elite', 'boss'].includes(S.ents.get(e.src)?.role) && heavy++ % 2) dangers.push({ x: e.strike.x, z: e.strike.z, r: e.strike.reach - 1, from, until: S.t + e.castTime * 1000 + 50 });
       if (e.type === 'death' && e.id === id) { const k = S.ents.get(e.killer); log.falls.push({ quest: doing?.id ?? null, kind: doing?.kind ?? 'road', lvl: p.lvl, by: k ? `${k.role} ${k.lvl}${k.rift ? ' rift' : k.saga ? ' scene' : k.camp ? ' camp' : ''}` : 'ground', foes: S.mobs.filter((m) => m.alive && m.threat.has(id)).length }); }
     }
@@ -86,8 +88,9 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(goal.x - p.x, goal.z - p.z), anim: 'run' });
   }
   function evade() {
-    const zone = dangers.find((d) => d.from <= S.t && dist(p, d) < d.r + 1.5);
+    const zone = dangers.find((d) => d.from <= S.t && (d.tele ? teleHits(d.tele, p.x, p.z, 1.5) : dist(p, d) < d.r + 1.5));
     if (!zone) return false;
+    if (zone.tele) { const out = teleEscape(zone.tele, p.x, p.z); step({ x: p.x + out.x * 5, z: p.z + out.z * 5 }); return true; }
     const l = dist(p, zone) || 1;
     step({ x: p.x + (p.x - zone.x) / l * 5 + (l < .05 ? 5 : 0), z: p.z + (p.z - zone.z) / l * 5 });
     return true;

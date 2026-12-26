@@ -958,3 +958,19 @@
   #ui .ae-paperdoll .ae-eq { width: 46px; height: 46px; }
   #ui .ae-paperdoll .weap { padding-bottom: 6px; }
 }
+
+/* ---- menu hub, title without a server, where the fallen wake (connect) ---- */
+.ae-menu-hub { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 22px; border-bottom: 1px solid var(--rule); }
+.ae-menu-hub[hidden] { display: none; }
+.ae-menu-hub .ae-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.ae-menu-hub kbd { font: 600 11px var(--sans); padding: 1px 5px; border: 1px solid var(--rule-2); background: rgba(0,0,0,.35); color: var(--text-2); }
+#ui.is-touch .ae-menu-hub .ae-btn, #ui.is-pad .ae-menu-hub .ae-btn { min-height: 44px; }
+#ui.is-pad .ae-menu-hub kbd { display: none; }
+.ae-title__alone { max-width: 420px; padding: 10px 14px; border-left: 2px solid var(--gold, #c9a866); background: rgba(8, 12, 20, .62); font-size: 14px; line-height: 1.45; }
+.ae-title__alone[hidden] { display: none; }
+.ae-title__alone p { margin: 0 0 6px; }
+.ae-title__alone code { font: 600 12px ui-monospace, monospace; padding: 1px 5px; background: rgba(0,0,0,.45); border: 1px solid var(--rule); }
+.ae-death .ae-death__where { max-width: 420px; margin: 6px auto 14px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.ae-loading__slow { max-width: 440px; margin: 10px auto 0; font: 13px/1.45 var(--sans); color: var(--text-2); }
+.ae-loading__slow[hidden] { display: none; }
+.ae-loading__slow button { margin-left: 8px; }

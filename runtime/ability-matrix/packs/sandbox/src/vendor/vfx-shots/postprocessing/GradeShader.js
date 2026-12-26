@@ -41,7 +41,7 @@ export function createGradeNode(displayTexNode, u) {
     // ---- chromatic aberration (radial, strongest at the corners) ------
     const color = vec3(0.0).toVar();
     If(u.uAberration.greaterThan(0.001), () => {
-      const offset = centered.mul(r2).mul(u.uAberration).mul(0.02).toVar();
+      const offset = centered.mul(r2).mul(u.uAberration).mul(0.008).toVar();
       const r = displayTexNode.sample(clamp(uv.add(offset), 0.0, 1.0)).r;
       const g = displayTexNode.sample(uv).g;
       const b = displayTexNode.sample(clamp(uv.sub(offset), 0.0, 1.0)).b;
@@ -67,14 +67,14 @@ export function createGradeNode(displayTexNode, u) {
 
     // ---- impact flash --------------------------------------------------
     If(u.uFlashStrength.greaterThan(0.001), () => {
-      color.assign(mix(color, u.uFlashColor, clamp(u.uFlashStrength, 0.0, 1.0).mul(0.75)));
+      color.assign(mix(color, u.uFlashColor, clamp(u.uFlashStrength, 0.0, 1.0).mul(float(0.36).sub(smoothstep(0.35, 0.95, luma).mul(0.22)))));
     });
 
     // ---- grain ---------------------------------------------------------
     If(u.uGrain.greaterThan(0.0005), () => {
       const grainUV = vec2(uv.x, float(1.0).sub(uv.y));
       const grain = hash12(grainUV.mul(vec2(1920.0, 1080.0)).add(fract(u.uTime).mul(137.0))).sub(0.5);
-      color.addAssign(grain.mul(u.uGrain));
+      color.addAssign(grain.mul(u.uGrain).mul(smoothstep(0.05, 0.38, luma).mul(0.52).add(0.28)));
     });
 
     return vec4(max(color, 0.0), 1.0);

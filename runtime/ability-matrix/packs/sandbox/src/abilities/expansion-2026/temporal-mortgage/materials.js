@@ -100,7 +100,8 @@ export function createBandSteelMaterial() {
           float t = up * outward;
           diffuseColor.rgb = mix(diffuseColor.rgb, uTemperColor, uTemperStrength * (1.0 - t));
           // a thin temper streak just under the top edge
-          float streak = exp(-pow((vTemperUv.y - 0.86) * 22.0, 2.0));
+          float temperDistance = (vTemperUv.y - 0.86) * 22.0;
+          float streak = exp(-temperDistance * temperDistance);
           diffuseColor.rgb += uSheenColor * streak * uTemperSheen;
         }`);
   };
@@ -174,7 +175,12 @@ const STRESS_FRAGMENT = /* glsl */ `
     float edge = mix(edgeLine, uEdgeTop, top) * uEdge * limb;
     // The free end: a hot tip on the last few centimetres of the band.
     float tip = exp(-(1.0 - s) * 90.0) * uTip;
-    edge += tip;
+    // Twelve graded hour divisions on the exposed edge of the mainspring.
+    float dial = s * 12.0;
+    float hashDistance = abs(fract(dial + 0.5) - 0.5);
+    float quarter = 1.0 - step(0.5, mod(floor(dial + 0.5), 3.0));
+    float marks = 1.0 - smoothstep(0.018, 0.045 + fwidth(dial), hashDistance);
+    edge += tip + marks * smoothstep(0.64 - quarter * 0.24, 0.83, v) * limb * (1.0 - top) * uEdge;
     float line = stress * pulse * (1.0 - top);
     float heat = line * 1.6 * uShaderIntensity + edge * (0.35 + 0.65 * uDebt) + uFlash * 0.6;
     vec3 col = gradient4(uDeep, uBody, uTint, uCore, clamp(heat * 0.8, 0.0, 1.0)) * (0.6 + heat);

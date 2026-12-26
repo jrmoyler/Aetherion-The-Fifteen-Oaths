@@ -61,7 +61,7 @@ export const GradeShader = {
       // ---- chromatic aberration (radial, strongest at the corners) ------
       vec3 color;
       if (uAberration > 0.001) {
-        vec2 offset = centered * r2 * uAberration * 0.02;
+        vec2 offset = centered * r2 * uAberration * 0.008;
         color.r = texture2D(tDiffuse, uv + offset).r;
         color.g = texture2D(tDiffuse, uv).g;
         color.b = texture2D(tDiffuse, uv - offset).b;
@@ -87,13 +87,13 @@ export const GradeShader = {
 
       // ---- impact flash --------------------------------------------------
       if (uFlashStrength > 0.001) {
-        color = mix(color, uFlashColor, clamp(uFlashStrength, 0.0, 1.0) * 0.75);
+        color = mix(color, uFlashColor, clamp(uFlashStrength, 0.0, 1.0) * (0.36 - 0.22 * smoothstep(0.35, 0.95, luma)));
       }
 
       // ---- grain ---------------------------------------------------------
       if (uGrain > 0.0005) {
         float grain = hash12(uv * vec2(1920.0, 1080.0) + fract(uTime) * 137.0) - 0.5;
-        color += grain * uGrain;
+        color += grain * uGrain * (0.28 + 0.52 * smoothstep(0.05, 0.38, luma));
       }
 
       gl_FragColor = vec4(max(color, 0.0), 1.0);

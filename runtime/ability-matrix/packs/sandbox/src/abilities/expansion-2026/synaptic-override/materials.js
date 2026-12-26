@@ -394,7 +394,7 @@ export function createSomaMaterial() {
     u.uScale.value = g.noiseFrequency;
     u.uHillock.value.copy(s.hillock);
     u.uFade.value = s.fade * g.opacity;
-    u.uGlow.value = c.somaGlow * g.glow;
+    u.uGlow.value = c.somaGlow * 0.74 * g.glow;
     u.uFlare.value = s.flare;
     u.uFresnel.value = g.fresnel;
     u.uCore.value.copy(getColor(c.coreColor));
@@ -779,7 +779,7 @@ export function createFieldMaterial() {
     u.uRing.value = s.ring;
     u.uDissolve.value = s.dissolve;
     u.uFade.value = s.fade * g.opacity;
-    u.uGlow.value = c.fieldGlow * g.glow;
+    u.uGlow.value = c.fieldGlow * 0.71 * g.glow;
     u.uCells.value = c.fieldCells * g.noiseFrequency;
     u.uTrace.value = c.fieldTrace;
     u.uScorch.value = c.fieldScorch;

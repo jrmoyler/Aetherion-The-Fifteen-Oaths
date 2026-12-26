@@ -275,7 +275,7 @@ function hookFor(v) {
     u.uStrength.value = rec.strength;
     u.uFade.value = rec.fade ?? 1;
     u.uMotion.value = v.reducedMotion ? 0 : 1;
-    u.uGlow.value = look.glow * (rec.role === 'ground' ? look.groundGlow : 1);
+    u.uGlow.value = look.glow * (rec.clarity ?? 1) * (rec.role === 'ground' ? look.groundGlow : 1);
     u.uOpacity.value = look.opacity * g.opacity * (rec.role === 'ground' ? look.groundOpacity : 1);
     u.uFresnel.value = look.fresnel * g.fresnel;
     u.uNoise.value = look.noiseAmount * g.noiseStrength;
@@ -561,9 +561,13 @@ const SURFACE_FRAGMENT = /* glsl */ `
     if (keep < 0.5 || reveal < 0.002) discard;
 
     vec3 col = mix(tint, tintB, clamp(n01 * 0.65 + rim * 0.45, 0.0, 1.0));
-    col *= 1.15 + pulse * 1.35 + rim * 1.15;
+    // Keep the moving filament narrow when several ribbons intersect.
+    float filament = smoothstep(0.64, 0.98, across);
+    float rail = 1.0 - smoothstep(0.0, 0.13, abs(across - 0.23));
+    col *= 0.66 + filament * 0.45 + pulse * (0.35 + filament) + rim * 0.78;
+    col += tintB * rail * (0.34 + 0.42 * n01);
     col += tintB * burn * 3.4;
-    float alpha = (0.38 + 0.58 * across) * (0.72 + 0.32 * pulse) * ends * reveal * uOpacity;
+    float alpha = smoothstep(0.0, 0.16, across) * (0.24 + 0.72 * across) * (0.72 + 0.32 * pulse) * ends * reveal * uOpacity;
     alpha = clamp(alpha * (0.88 + 0.16 * uStrength) + burn * 0.55, 0.0, 1.0) * uFade;
     if (alpha < 0.003) discard;
     gl_FragColor = vec4(col * uGlow * uGlobalGlow * uShaderIntensity * (0.95 + 0.24 * uStrength) * uFade, alpha);
@@ -895,7 +899,7 @@ const GROUND_FRAGMENT = /* glsl */ `
     float fade = 1.0 - smoothstep(0.4, 1.0, uOutro);
     glow *= cool * front * rim * uStrength;
     darkA *= fade * front * rim;
-    vec3 hot = mix(tintB, tint, clamp(glow, 0.0, 1.0)) * (1.2 + glow * 1.6) * uGlow * uGlobalGlow * uShaderIntensity;
+    vec3 hot = mix(tintB, tint, clamp(glow, 0.0, 1.0)) * (1.1 + 1.7 * glow / (1.0 + glow)) * uGlow * uGlobalGlow * uShaderIntensity;
     float alpha = clamp(max(darkA, clamp(glow, 0.0, 1.0)) * uOpacity * fade, 0.0, 1.0) * uFade;
     if (alpha < 0.003) discard;
     vec3 col = mix(dark, hot, clamp(glow * 1.5, 0.0, 1.0));

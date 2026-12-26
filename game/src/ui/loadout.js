@@ -6,7 +6,7 @@ import { describe, schoolLabel } from './abilityView.js';
 /** Draft edits never replace the live kit until the server acknowledges them. */
 export function createLoadout(ui) {
   const title = h('h3', null, 'Shape your covenant');
-  const intro = h('p', null, 'Equip five distinct techniques from your Oath, or from a clan that has taught you. The final slot becomes your ultimate. Your basic attack stays available. Leave combat and wait for cooldowns before equipping. Pick a slot, then choose from the grimoire below. For a combo, open with Weave or Worldshape and land a different technique from that school within 4 seconds.');
+  const intro = h('p', null, 'Equip five distinct techniques from your Oath, or from a clan that has taught you. The final slot becomes your signature. Your basic attack stays available. Leave combat and wait for cooldowns before equipping. Pick a slot, then choose from the grimoire below. For a combo, open with Weave or Worldshape and land a different technique from that school within 4 seconds.');
   const rows = h('div', { class: 'ae-loadout__slots' });
   const status = h('p', { role: 'status', 'aria-live': 'polite', class: 'ae-loadout__status' });
   const apply = h('button', { type: 'button', class: 'ae-btn ae-btn--primary' }, 'Equip techniques');
@@ -37,7 +37,7 @@ export function createLoadout(ui) {
   }
   function drawGrimoire(c, catalog) {
     grimoire.replaceChildren();
-    const slotName = activeSlot === 4 ? 'R · Ultimate' : `${activeSlot + 2} · Technique ${activeSlot + 1}`;
+    const slotName = activeSlot === 4 ? 'R · Signature' : `${activeSlot + 2} · Technique ${activeSlot + 1}`;
     const held = equippedAbilityForSlot(c.oath, c.cls, activeSlot + 1, draft[activeSlot], learnedIds());
     grimoire.append(h('p', { class: 'ae-grimoire__target' }, `Choosing for slot ${slotName}`),
       h('p', { class: 'ae-grimoire__held' }, held ? `${held.name}: ${describe(held, c.cls)}` : ''));
@@ -72,7 +72,7 @@ export function createLoadout(ui) {
     const c = ui.gs.character; if (!c) return;
     const catalog = [...foreign()?.learned.map(t => t.ability) ?? [], ...ABILITIES_BY_OATH[c.oath] || []];
     draft.forEach((id, i) => {
-      const label = h('label', { for: `ae-loadout-${i}` }, i === 4 ? 'R · Ultimate' : `${i + 2} · Technique ${i + 1}`);
+      const label = h('label', { for: `ae-loadout-${i}` }, i === 4 ? 'R · Signature' : `${i + 2} · Technique ${i + 1}`);
       const select = h('select', { id: `ae-loadout-${i}`, disabled: pending });
       for (const [name, list] of grouped(catalog)) {
         const group = h('optgroup', { label: name });

@@ -1,12 +1,12 @@
-// Local, cosmetic residents. Nothing here enters the network, targeting lists,
-// navmesh or collision registry. Quest actors retain their own roles and prompts.
+// Local, cosmetic residents: where people stand and walk, whom they greet, when they run and when they cheer. Their bodies
+// are townsfolk/people.js. Nothing here enters the network, targeting lists, navmesh or collision registry.
 import { OATH_BY_ID, ROUTES, SANCTUARY } from '../../../shared/oaths.js';
-import { makeCrowd } from './citizensRig.js';
+import { makePeople } from './townsfolk/people.js';
+import { makeSpeech } from './townsfolk/speech.js';
+import { makeHosts } from './townsfolk/hosts.js';
+import { lineFor } from './townsfolk/cast.js';
 
-const skins = [0x884b36, 0xb66c49, 0xd49168, 0xeeb382, 0x6a4035, 0xc5895b];
-const hair = [0x3c2824, 0x211c22, 0xc48c53, 0xa54b28, 0xbcaca4];
-const dye = [0x943c3c, 0x32695e, 0x3e6385, 0xab632f, 0x674a78, 0x657143];
-const trades = ['porter', 'minstrel', 'scribe', 'baker', 'pilgrim', 'courier'];
+const trades = ['porter', 'minstrel', 'scribe', 'baker', 'pilgrim', 'courier', 'guard', 'sweeper'];
 const travelers = ['pilgrim', 'porter', 'courier'];
 const budgets = {low: 10, medium: 18, high: 26, ultra: 32};
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
@@ -24,7 +24,7 @@ const square = [
   [3.7, 4.6, Math.PI, 'courier', 5], [-7, 12, 0, 'porter', 6],
   [-5.5, 16, 2.63, 'scribe'], [8, 16, -.95, 'pilgrim'],
   [-10, 2, 1.8, 'baker'], [-8.4, 1.6, -1.35, 'pilgrim'],
-  [9, -3, 0, 'porter', 7], [-3.5, -6, 0, 'pilgrim', 4],
+  [-6.4, 9.6, 1.2, 'guard'], [6.3, 9.4, -1.3, 'sweeper', 3], [9, -3, 0, 'porter', 7], [-3.5, -6, 0, 'pilgrim', 4],
   [-12, 23, 1.6, 'courier', 7], [4.8, 22, 0, 'baker', 6],
   [11, 23, 1.5, 'minstrel'], [12.5, 23, -1.6, 'scribe'],
   [-4, 32, 0, 'pilgrim', 6], [-15, 28, 2.96, 'scribe'],
@@ -34,16 +34,11 @@ function resident(seed, oathId, job, x, z, yaw, range, city) {
   // Mix adjacent plot numbers before choosing complexion and clothes.
   let n = Math.imul(seed ^ (seed >>> 8), 0x9e3779b1);
   const random = () => ((n = (Math.imul(n,1664525) + 1013904223) >>> 0) / 4294967296);
-  const select = list => list[Math.floor(random()*list.length)];
-  const palette = OATH_BY_ID[oathId].palette;
   return {
-    seed, oathId, job, city, x, z, yaw, heading:yaw, range, originX:x, originZ:z,
-    skin:select(skins), hair:select(hair), beard:random()<.38,
-    coat:random()<.5 ? select(dye) : palette.secondary,
-    trim:palette.accent, lining:random()<.5 ? palette.trim : palette.primary,
-    width:.89 + random()*.26, scale:.91 + random()*.139, phase:random()*23,
+    seed, oathId, job, city, x, z, yaw, heading:yaw, restYaw:yaw, range, originX:x, originZ:z,
+    scale:.95 + random()*.1, phase:random()*23,
     speed:(job === 'courier' ? 1.49 : .89) + random()*.36,
-    steps:0, stride:0, look:0, greeting:0, fear:0, alert:0, pause:0, cooldown:0,
+    pace:0, look:0, fear:0, alert:0, danger:null, pause:0, cooldown:0, hidden:false, cue:null, business:4 + random()*12,
   };
 }
 
@@ -88,7 +83,7 @@ function visitRoads(player,radius,emit) {
 export function initCitizens(ctx) {
   const capacity = budgets[ctx.quality?.name] ?? budgets.medium;
   const radius = 31 + capacity*1.4;
-  const crowd = makeCrowd(ctx.scene,capacity);
+  const people = ctx.townsfolk ?? makePeople(ctx,capacity), speech = makeSpeech(ctx), hosts = makeHosts(ctx);
   let cities = [], sites = [], active = [];
   let time = 0, refresh = 0, elapsed = 0, lastX = 0, lastZ = 0, disposed = false;
   const probe = {x:0,y:0,z:0};
@@ -154,49 +149,76 @@ export function initCitizens(ctx) {
       Math.hypot(person.x-player.x-dx*t,person.z-player.z-dz*t)<.41+t*.37;
   }
 
+  function step(person,x,z,player) {
+    const clear = Math.hypot(player.x-x,player.z-z)>.95
+      && !active.some(other=>other!==person && Math.hypot(x-other.x,z-other.z)<.85 && Math.hypot(x-other.x,z-other.z)<distance(person,other));
+    const y = clear ? ground(person,x,z) : null;
+    if (y == null) return false;
+    person.x=x; person.z=z; person.y=y;
+    return true;
+  }
+
   function animate(person,player,dt,reduced) {
     const d = person.distance = distance(person,player);
     const angle = Math.atan2(player.x-person.x,player.z-person.z)-person.yaw;
     const gaze = Math.atan2(Math.sin(angle),Math.cos(angle));
-    const glance = !reduced && d<5 && Math.abs(gaze)<1.65 ? clamp(gaze,-.79,.79) : 0;
+    const glance = !reduced && d<7 && Math.abs(gaze)<1.65 ? clamp(gaze,-.95,.95) : 0;
     person.look += (glance-person.look)*Math.min(1,dt*6);
     person.pause -= dt;
     person.alert -= dt;
     person.cooldown -= dt;
-    person.fear += ((person.alert>0 ? 1:0)-person.fear)*Math.min(1,dt*8);
-    person.greeting = Math.max(0,person.greeting-dt);
-    if (!reduced && d<3.35 && Math.abs(gaze)<1.4 && person.cooldown<=0 && person.alert<=0) {
-      person.greeting = 2;
-      person.cooldown = 10 + person.phase;
-      person.pause = 2;
+    person.business -= dt;
+    const afraid = person.alert>0;
+    person.fear += ((afraid ? 1:0)-person.fear)*Math.min(1,dt*8);
+    if (!reduced && !afraid) {
+      if (d<3.6 && Math.abs(gaze)<1.4 && person.cooldown<=0) {
+        // Greet whoever walks up: turn to them, bow, and mostly say something.
+        person.cooldown = 16 + person.phase;
+        person.pause = 2.6;
+        person.heading = person.yaw+gaze;
+        person.cue = 'emote_bow';
+        if (person.phase%1<.7) speech.say(person,lineFor(person.job,'calm',person.phase*7+time/9,person.trade));
+      } else if (person.business<=0 && !person.range && d<26) {
+        person.business = 9 + person.phase;
+        if (person.job!=='minstrel') person.cue = 'interact';
+      }
+    }
+    if (afraid && !reduced && person.danger) {
+      // Away from the fight, round whatever is in the way; cornered people cover their heads.
+      const out = Math.atan2(person.x-person.danger.x,person.z-person.danger.z);
+      person.heading = out + (person.detour ?? 0);
     }
     const turn = person.heading-person.yaw;
     const delta = Math.atan2(Math.sin(turn),Math.cos(turn));
-    person.yaw += clamp(delta,-dt*4,dt*4);
-    let moving = false;
-    if (!reduced && person.range && person.alert<=0 && person.pause<=0 && Math.abs(delta)<.15) {
-      const step = person.speed*dt;
-      const x = person.x+Math.sin(person.heading)*step;
-      const z = person.z+Math.cos(person.heading)*step;
-      const clear = Math.hypot(x-person.originX,z-person.originZ)<=person.range
-        && Math.hypot(player.x-x,player.z-z)>.95
-        && !active.some(other=>other!==person && Math.hypot(x-other.x,z-other.z)<.85);
-      const y = clear ? ground(person,x,z) : null;
-      if (y == null) {
-        person.heading += Math.PI;
-        person.pause = .82;
-      } else {
-        person.x=x; person.z=z; person.y=y;
-        person.steps += step*4.78;
-        moving = true;
+    person.yaw += clamp(delta,-dt*(afraid ? 9:4),dt*(afraid ? 9:4));
+    let pace = 0;
+    if (!reduced && Math.abs(delta)<(afraid ? .9:.15)) {
+      if (afraid && person.danger && distance(person,person.danger)<17) {
+        pace = 3.6 + person.phase%.9;
+        if (!step(person,person.x+Math.sin(person.yaw)*pace*dt,person.z+Math.cos(person.yaw)*pace*dt,player)) {
+          pace = 0; person.detour = (person.detour ?? 0) + (person.seed%2 ? .8:-.8);
+        }
+      } else if (!afraid && person.pause<=0 && (person.range || person.strayed)) {
+        // Rain hurries people along.
+        pace = person.speed * (1 + .4*(ctx.world.wetness?.value ?? 0));
+        const x = person.x+Math.sin(person.heading)*pace*dt, z = person.z+Math.cos(person.heading)*pace*dt;
+        const home = Math.hypot(person.x-person.originX,person.z-person.originZ), next = Math.hypot(x-person.originX,z-person.originZ);
+        if ((next>Math.max(person.range,.4) && next>home) || !step(person,x,z,player)) {
+          // Turn back toward home, a little off the line just walked.
+          const back = Math.atan2(person.originX-person.x,person.originZ-person.z);
+          person.heading = home>person.range*.6 || person.strayed ? back : person.heading+Math.PI;
+          person.pause = .8 + person.phase%1.6; pace = 0;
+        }
+        if (person.strayed && home<.5 + person.range*.5) { person.strayed = false; if (!person.range) person.heading = person.restYaw; }
       }
     }
-    person.stride += ((moving ? 1:0)-person.stride)*Math.min(1,dt*11);
-    // Never place a foreground body on top of the player or the camera.
-    if (d>.72 && !obscuresView(person,player)) crowd.draw(person,time,reduced);
+    if (afraid) { person.strayed = true; if (person.alert<dt*2) { person.detour = 0; person.heading = Math.atan2(person.originX-person.x,person.originZ-person.z); person.pause = .6; } }
+    person.pace += (pace-person.pace)*Math.min(1,dt*9);
+    // Never leave a foreground body on top of the player or the camera.
+    person.hidden = d<=.72 || obscuresView(person,player);
   }
   const offWelcome = ctx.bus.on('net:welcome',({world})=>{
-    crowd.begin(); crowd.end();
+    people.show([],1,time);
     cities = world?.sanctuaries ?? [];
     sites = world?.storySites ?? [];
     active = [];
@@ -204,12 +226,20 @@ export function initCitizens(ctx) {
   });
   const offCombat = ctx.bus.on('net:ev',ev=>{
     const e = ev?.e ?? ev;
+    if (e?.type==='boss' && e.op==='down') {
+      for (const person of active) if (person.distance<45) { person.alert = 0; person.cue = 'victory'; person.pause = 3; }
+      const near = active.find(p=>p.distance<13);
+      if (near) speech.say(near,lineFor(near.job,'cheer',time));
+      return;
+    }
     if (e?.type!=='hit' && e?.type!=='cast') return;
     const target = e.aim ?? ctx.actors.get?.(e.dst ?? e.src)?.position;
     if (!target) return;
     for (const person of active) if (distance(person,target)<8) {
+      if (person.alert<=0 && person.distance<13) speech.say(person,lineFor(person.job,'fear',person.phase*3));
       person.alert = 1.15 + person.phase*.034;
-      person.greeting = 0;
+      person.danger = {x:target.x,z:target.z};
+      person.cue = null;
     }
   });
   const offUpdate = ctx.addUpdate(dt=>{
@@ -219,14 +249,17 @@ export function initCitizens(ctx) {
     const changed = Math.hypot(player.x-lastX,player.z-lastZ)>4;
     const tick = capacity <= 10 ? 1/24 : 1/40;
     if (!changed && refresh>0 && elapsed<tick) return;
-    const step = Math.min(elapsed,.1);
+    const span = Math.min(elapsed,.1);
     elapsed = 0;
-    time += step;
-    refresh -= step;
+    time += span;
+    refresh -= span;
     if (changed || refresh<=0) stream(player);
-    crowd.begin();
-    for (const person of active) animate(person,player,step,!!ctx.actors.orbit?.reducedMotion);
-    crowd.end();
+    const reduced = !!ctx.actors.orbit?.reducedMotion;
+    for (const person of active) animate(person,player,span,reduced);
+    active.sort((a,b)=>a.distance-b.distance);
+    people.show(active,span,reduced ? 0 : time);
+    speech.update(span);
+    hosts.update(span,player,reduced);
   },45);
   return {
     stats: () => ({
@@ -238,7 +271,7 @@ export function initCitizens(ctx) {
       if (disposed) return;
       disposed = true;
       offWelcome(); offCombat(); offUpdate();
-      crowd.dispose();
+      people.dispose(); speech.dispose(); hosts.dispose();
       active = []; cities = []; sites = [];
     },
   };

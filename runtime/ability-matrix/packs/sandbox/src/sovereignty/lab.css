@@ -80,13 +80,21 @@ dialog.sv-lab {
 /* In the standalone short landscape HUD keep the collapsed panel row above
    the stick and the slot bar. Embedded stages have a separate compact dock. */
 @media (min-width:540px) and (max-width:900px) and (max-height:480px) {
-  body:has(.sv-launch):not(.matrix-embedded) .mechanic-controls { top:68px; }
-  body:has(.sv-launch):not(.matrix-embedded) .duel-dock {
+  html:not(.matrix-embedded) body:has(.sv-launch) .duel-dock {
     width:calc(100vw - 16px); max-width:none; flex-flow:row wrap; align-items:flex-start;
   }
-  body:has(.sv-launch):not(.matrix-embedded) .duel-panel:not([open]) {
+  html:not(.matrix-embedded) body:has(.sv-launch) .duel-panel:not([open]) {
     padding:5px 6px; max-width:none; white-space:nowrap;
   }
-  body:has(.sv-launch):not(.matrix-embedded) .duel-panel[open] { flex-basis:100%; }
-  body:has(.sv-launch):not(.matrix-embedded) .lil-gui.autoPlace { max-width:42vw; }
+  html:not(.matrix-embedded) body:has(.sv-launch) .duel-panel[open] { flex-basis:100%; }
+  html:not(.matrix-embedded) body:has(.sv-launch) .lil-gui.autoPlace { max-width:42vw; }
 }
+
+/* Create a new domain */
+.sv-lab .sv-create { display: grid; gap: 6px; margin: 0 0 10px; }
+.sv-lab .sv-create-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.sv-lab .sv-save { border-color: #00d9b5; color: #00d9b5; }
+.sv-lab .sv-quality { font-weight: 600; }
+.sv-lab .sv-quality[data-pass="true"] { color: #00d9b5; }
+.sv-lab .sv-quality[data-pass="false"] { color: #ff8a6b; }
+.sv-lab .sv-notes { margin: 0; padding-left: 1.1rem; font-size: .85em; opacity: .85; }

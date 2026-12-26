@@ -359,7 +359,7 @@ export function createAuraMaterial() {
     u.uBeat.value = s.beat;
     u.uClock.value = s.clock;
     u.uFade.value = s.fade * g.opacity;
-    u.uGlow.value = c.auraGlow * g.glow;
+    u.uGlow.value = c.auraGlow * 0.68 * g.glow;
     u.uFresnel.value = c.auraFresnel / Math.max(0.2, g.fresnel);
     u.uOpacity.value = c.auraOpacity;
     syncRamp(u, c);
@@ -633,7 +633,7 @@ export function createGloryMaterial() {
     u.uIntensity.value = s.intensity;
     u.uSpin.value = s.spin;
     u.uRays.value = Math.max(4, Math.round(c.gloryRays / 2) * 2);
-    u.uGlow.value = c.gloryGlow * g.glow;
+    u.uGlow.value = c.gloryGlow * 0.72 * g.glow;
     u.uOpacity.value = c.gloryOpacity * g.opacity;
     u.uClock.value = s.clock;
     syncRamp(u, c);

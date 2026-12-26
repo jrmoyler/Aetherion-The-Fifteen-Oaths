@@ -1,8 +1,9 @@
+import { createForegroundCutaway } from './foreground.js';
 import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
 // nameplates, selection ring. API per game/CONTRACTS.md.
 import { ACTOR_CAPS, actorShown, fadeStep, poseInterval } from './actorVisibility.js';
-import { slingWeapon, arsenalWeaponOf } from './arsenal.js';
+import { tickForge } from './forge/clock.js'; // arsenal-client
 import { wearArmor } from './arsenal-armor.js';
 import { addContactShadow } from './contactShadow.js';
 import { Vector3, Raycaster, Vector2 } from 'three';
@@ -19,7 +20,11 @@ import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { dressCharacter } from './character/dress.js';
-import { residentClass, dressDenizen } from './denizens.js';
+import { createTravel } from './mount/index.js'; // motion
+import { dressDenizen } from './denizens.js';
+import { castRole, dyesOf } from './townsfolk/cast.js';
+import { dyeCloth } from './townsfolk/dye.js';
+import * as creatures from './creature/index.js'; // creature-client: mob dress, flight, strikes, boss beats
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
 
@@ -39,6 +44,7 @@ function createActors(ctx) {
   const compact = ctx.quality?.handheld || ctx.quality?.name === 'low';
   const detailLimit = compact ? 2 : ctx.quality?.name === 'ultra' ? 8 : 4;
   const assets = new AssetLibrary(ctx);
+  const travel = createTravel(ctx, assets); // motion: glider and mount bodies
   const factory = new BodyFactory(ctx);
   const orbit = new OrbitCamera(ctx);
   const plates = new Nameplates(ctx);
@@ -91,7 +97,7 @@ function createActors(ctx) {
       const heading = storyHeading(player.position, ctx.ui?.state?.quests);
       if (heading != null) controller.yaw = player.root.rotation.y = heading;
     },
-    dispose() { disposed = true; for (const off of cleanup) off(); orbit.dispose(); assets.dispose(); for (const actor of [...entities.values()]) finalize(actor); player?.contactShadow?.dispose(); player?.dispose(); },
+    dispose() { disposed = true; for (const off of cleanup) off(); orbit.dispose(); travel.dispose(); assets.dispose(); for (const actor of [...entities.values()]) finalize(actor); player?.contactShadow?.dispose(); player?.dispose(); },
     lineup,
   };
 
@@ -111,8 +117,9 @@ function createActors(ctx) {
   const ARMOR_SLOTS = ['head', 'chest', 'hands', 'legs', 'feet', 'trinket'];
   let equippedArmor = '';
   function dressArmor(actor) {
-    if (!actor?.body || actor.disposed || actor !== player) return;
-    const body = actor.body, want = equippedArmor;
+    if (!actor?.body || actor.disposed || actor.kind !== 'player') return;
+    // arsenal-client: other adventurers wear what their public gear names, except on the low tier.
+    const body = actor.body, want = actor === player ? equippedArmor : ctx.quality?.name === 'low' ? '' : (Array.isArray(actor.gear?.a) ? actor.gear.a.filter((key) => typeof key === 'string').slice(0, 6).join('|') : '');
     if (body.armorPending?.outfit === want) return;
     // Invalidate an older load even when the requested outfit is already visible.
     body.armorPending = null;
@@ -146,31 +153,42 @@ function createActors(ctx) {
       body.setFade(1);
     }).catch((error) => { if (body.armorPending === request) body.armorPending = null; console.warn('[arsenal] Armor fit failed', error); });
   }
-  let equippedWeapon = null;
+  // arsenal-client: what an adventurer carries. You: the equipment you were sent (drawn weapon, off hand, stowed
+  // second weapon). Others: their public gear at the far LOD. With neither, the discipline's canon piece.
+  // The carry code (holds, weapon classes, code-built weapons) arrives with the first adventurer, not with the title.
+  let equipment = null, arsenalModule = null;
+  const arsenal = () => (arsenalModule ??= import('./arsenal.js'));
   function carryWeapon(actor) {
     if (!actor?.body || actor.disposed || actor.kind !== 'player') return;
-    const self = actor === player;
-    const id = arsenalWeaponOf(self ? equippedWeapon : null, actor.oath, actor.cls);
-    if (actor.body.arsenalWeapon === id || actor.body.arsenalPending === id) return;
-    const body = actor.body; body.arsenalPending = id;
-    slingWeapon(body, id, { lod: self && ctx.quality?.name !== 'low' ? 1 : 2, actorRoot: actor.root }).then((handle) => {
-      body.arsenalPending = null;
-      if (!handle) return;
-      if (actor.body !== body || actor.disposed) { handle.dispose(); return; }
-      body.arsenalHandle?.dispose(); body.arsenalHandle = handle;
-      // Followed by setFade/dispose like the rest of the body.
-      handle.holder.traverse((node) => { if (node.isMesh) { node.material = node.material.clone(); body.meshes.push(node); } });
-      body.setFade(self ? 1 : actor.fade ?? 1);
-    });
+    const self = actor === player, body = actor.body, gear = actor.gear;
+    arsenal().then(({ loadoutParts, carryArsenal }) => {
+      if (actor.body !== body || actor.disposed) return;
+      const parts = loadoutParts({ equipment: self ? equipment : null, gear: self ? null : gear, oath: actor.oath, cls: actor.cls, thin: ctx.quality?.name === 'low' });
+      const want = parts.map((part) => `${part.id}:${part.rarity}:${part.element ?? ''}:${part.stowed ? 1 : 0}`).join('|');
+      if (body.arsenalWant === want) return;
+      body.arsenalWant = want;
+      const lod = self && ctx.quality?.name !== 'low' ? 1 : 2;
+      return Promise.all(parts.map((part) => carryArsenal(body, part.id, { lod, actorRoot: actor.root, rarity: part.rarity, element: part.element, stowed: part.stowed }).catch(() => null))).then((handles) => {
+        const mine = handles.filter(Boolean);
+        // A newer loadout was asked for meanwhile, or the body was replaced: these are not wanted.
+        if (body.arsenalWant !== want || actor.body !== body || actor.disposed) { for (const handle of mine) handle.dispose(); return; }
+        for (const old of body.arsenalHandles ?? []) old.dispose();
+        body.arsenalHandles = mine; body.arsenalHandle = mine[0] ?? null;
+        // The carry follows the body's fade and disposal by itself (arsenal.js); it owns its materials.
+        body.setFade(self ? 1 : actor.fade ?? 1);
+      });
+    }).catch((error) => console.warn('[arsenal] Carry failed', error));
   }
   async function tryUpgrade(actor, desc) {
     const resident = actor.kind === 'npc';
-    if (resident) desc = { ...desc, role: actor.title, cls: residentClass(actor.title), noWeapon: true };
+    if (resident) desc = { ...desc, role: actor.title, noWeapon: true };
     let url = null;
-    if (actor.kind === 'mob') { const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
-    else url = assets[resident ? 'residentUrl' : 'characterUrl'](outfitKey(actor.oath, desc.cls));
+    if (actor.prop) return; // creature-client: a wardstone or egg sac is built in creature/props.js, not a creature
+    if (actor.kind === 'mob') { if ((!actor.creature && !ARCHETYPES[actor.model]) || (actor.own != null && !actor.creature?.pet)) { const pet = creatures.creatureOf(actor); if (pet) { actor.creature = pet; desc = { ...desc, creature: pet, oath: pet.oath }; } } // creature-client: pets get a body
+      const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
+    else url = resident ? assets.folkUrl(castRole(actor.title, actor.oath)) : assets.characterUrl(outfitKey(actor.oath, desc.cls));
     if (!url || disposed || actor.disposed) return;
-    const wardrobeReady = resident || actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null;
+    const wardrobeReady = actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null;
     const container = await assets.load(url);
     if (disposed || actor.disposed || actor.bodyUrl === url) return;
     if (!container) { if (actor.isSelf) throw new Error('Your character model could not load. Please retry when connected.'); return; }
@@ -183,8 +201,9 @@ function createActors(ctx) {
       if (disposed || actor.disposed || actor.bodyUrl === url) return;
       nb = factory.createGltf(container, desc, actor.root);
       const wet = ctx.world?.wetness ?? { value: 0 };
-      if (resident || actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
-      if (resident || actor.kind === 'player') dressCharacter(nb, url, { resident, compact, local: !!actor.isSelf, wet });
+      if (actor.kind === 'mob') dressDenizen(nb, desc, wardrobe, wet, compact);
+      if (resident) { const look = OATH_BY_ID[actor.oath]; dyeCloth(nb.meshes.find((m) => m.isSkinnedMesh), ...dyesOf(actor.oath, castRole(actor.title, actor.oath), look.palette)); }
+      if (actor.kind === 'player') dressCharacter(nb, url, { compact, local: !!actor.isSelf, wet });
       // Layered animation graph (state machine, masked action layer, IK, look-at, springs). Falls back to the
       // models.js animator when it cannot be built.
       try { installAnimGraph(nb, container, { kind: actor.kind, creature: actor.creature, role: desc.role, identity: desc.oath && desc.cls ? `${desc.oath}-${desc.cls}` : desc.role ?? desc.name ?? actor.id, quality: ctx.quality?.name ?? 'high', ground: animGround }); } catch (e) { console.warn('[actors] animation graph unavailable', e); }
@@ -209,6 +228,7 @@ function createActors(ctx) {
       actor.body = nb; actor.bodyUrl = url; actor.radius = nb.radius;
       if (actor === player) { if (controller) controller.actor = player; addShadows(nb); }
       carryWeapon(actor); dressArmor(actor);
+      if (actor.kind === 'mob') creatures.adoptBody(actor, creatureEnv, { url }); // creature-client
     } catch (e) {
       if (nb && actor.body !== nb) nb.dispose();
       console.warn('[actors] GLB swap failed', url, e);
@@ -217,10 +237,13 @@ function createActors(ctx) {
       release?.();
     }
   }
+  // creature-client: what the creature runtime may reach.
+  const cutaway = createForegroundCutaway(); // bosses between the lens and the hero
+  const creatureEnv = { cutaway, get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
 
-  function addShadows(body) { if (!body || !ctx.render?.addShadowCaster) return; for (const m of body.meshes) ctx.render.addShadowCaster(m, false); }
+  function addShadows(body) { if (!body || !ctx.render?.addShadowCaster) return; for (const m of body.meshes) if (!m.userData.noShadow) ctx.render.addShadowCaster(m, false); }
   function removeShadows(body) { if (!body || !ctx.render?.removeShadowCaster) return; for (const m of body.meshes) ctx.render.removeShadowCaster(m); }
 
   // --------------------------------------------------------------- spawn / despawn
@@ -243,6 +266,8 @@ function createActors(ctx) {
     a.fadeDir = -1; a.goneAt = actionTime();
   }
   function finalize(a) {
+    if (a.kind === 'mob') creatures.forget(a); // creature-client
+    travel.forget(a); // motion
     entities.delete(a.id);
     a.disposed = true;
     if (shadowSet.has(a)) { removeShadows(a.body); shadowSet.delete(a); }
@@ -300,7 +325,8 @@ function createActors(ctx) {
     // Also catches a body that finished loading before the player was known.
     if (player) dressArmor(player);
   });
-  on('net:you', (m) => { const weapon = (m?.you ?? m)?.equipment?.weapon; if (weapon === undefined) return; if (weapon?.id !== equippedWeapon?.id) { equippedWeapon = weapon ?? null; if (player) carryWeapon(player); } });
+  // arsenal-client: an equipment object without a weapon means the hand is empty (unequipping used to leave it there).
+  on('net:you', (m) => { const next = (m?.you ?? m)?.equipment; if (!next) return; equipment = next; if (player) carryWeapon(player); });
   function applyYou(you) {
     if (you.hp != null) player.hp = you.hp;
     if (you.mhp != null) player.mhp = you.mhp;
@@ -330,6 +356,9 @@ function createActors(ctx) {
       if (e.id === selfId || (player && e.id === player.id)) {
         if (e.hp != null) player.hp = e.hp; if (e.mhp != null) player.mhp = e.mhp; if (e.lvl != null) player.level = e.lvl;
         if (e.anim === 'dead' || (e.hp != null && e.hp <= 0)) setAlive(player, false); else if (e.hp > 0) setAlive(player, true);
+        // motion: slows, roots and stuns reach the local feet; the sim grants and takes the mount
+        if (e.fx) controller?.setStatuses(e.fx);
+        if (e.mv !== undefined) controller?.setMounted(e.mv === 'ride');
         continue;
       }
       if (e.k === 'o') continue; // world objects (nodes, camps, foundries) belong to three/openworld.js
@@ -342,8 +371,11 @@ function createActors(ctx) {
       if (e.lvl != null) a.level = e.lvl;
       if (e.hp != null) a.hp = e.hp;
       if (e.mhp != null) a.mhp = e.mhp;
+      if (a.kind === 'mob') { if ('air' in e) a.air = !!e.air; if (e.sc != null) a.sc = e.sc; if ('shielded' in e) a.shielded = e.shielded; if (e.afx) a.afx = e.afx; if (e.el) a.element = e.el; } // creature-client
       if (e.anim) applyAnimString(a, e.anim);
+      if (e.mv !== undefined) travel.setMode(a, e.mv, e.mt); // motion
       if (e.hp != null && e.hp <= 0) setAlive(a, false);
+      if (e.gear !== undefined && a.kind === 'player') { a.gear = e.gear; carryWeapon(a); dressArmor(a); } // arsenal-client
     }
     for (const id of snap.gone ?? []) despawn(id);
   });
@@ -359,9 +391,9 @@ function createActors(ctx) {
     if (prev === 'dead' && anim !== 'dead') setAlive(a, true);
     switch (anim) {
       case 'dead': setAlive(a, false); break;
-      case 'jump': case 'fall': case 'dodge': case 'swim': case 'emote': an.setState(anim); break;
+      case 'jump': case 'fall': case 'dodge': case 'swim': case 'emote': case 'glide': case 'ride': an.setState(anim); break; // motion: glide, ride
       case 'attack': triggerAttack(a); break;
-      case 'cast': if (a.kind === 'mob') a.playAnim('attack', { target: lookActor(a) }); else if (a.cls === 'sorcerer') { a.playAnim('cast_channel'); a.castAnim = 'release'; } else triggerAttack(a); break;
+      case 'cast': if (a.kind === 'mob') triggerAttack(a); else if (a.cls === 'sorcerer') { a.playAnim('cast_channel'); a.castAnim = 'release'; } else triggerAttack(a); break;
       case 'hit': a.playAnim('hit'); break;
       default:
         if (an.state !== 'loco' && an.state !== 'dead') an.setState('loco');
@@ -373,12 +405,18 @@ function createActors(ctx) {
   function abilityOf(a, id) { return (id && ABILITY_BY_ID[id]) ?? (id?.startsWith?.('basic/') || !id ? BASIC[a.cls] : null) ?? BASIC[a.cls]; }
   function lookActor(a) { return a.lookId != null && actionTime() < (a.lookUntil ?? 0) ? api.get(a.lookId) : null; }
   function triggerAttack(a, e = null) {
-    if (a.kind === 'mob') return a.playAnim('attack', { target: lookActor(a) });
+    if (a.kind === 'mob') { // creature-client: `move` picks the performance, `wind` times its contact
+      const now = actionTime(), target = (e?.target && api.get(e.target)) || lookActor(a);
+      if (!e && creatures.striking(a, now)) return;
+      if (e && creatures.beginStrike(a, e, now, creatureEnv, target)) return;
+      return a.playAnim('attack', { target });
+    }
     a.playAnim('attack', { ability: abilityOf(a, e?.ability), ultimate: e?.slot === 5, target: (e?.target && api.get(e.target)) || e?.aim || lookActor(a) });
   }
   function noteLook(a, id, secs = 5) { if (a && id != null && id !== a.id) { a.lookId = id; a.lookUntil = actionTime() + secs; } }
   on('net:ev', (ev) => {
     const e = ev?.e ?? ev;
+    if ((e?.type ?? e?.ev) === 'boss') { const b = api.get(e.id) ?? api.get(e.src); if (b?.kind === 'mob') creatures.bossEvent(b, e, creatureEnv, actionTime()); return; } // creature-client
     if (!e?.type) return;
     const now = actionTime();
     switch (e.type) {
@@ -397,7 +435,8 @@ function createActors(ctx) {
         api.get(e.id)?.interruptCast(e.slot);
         break;
       case 'teleport': {
-        if (e.id === selfId || (player && e.id === player.id)) { if (controller) { controller.teleport(e.x, e.y, e.z, e.ry); orbit.pivotInit = false; ctx.world?.focus?.(e.x, e.z); } }
+        if ((e.id === selfId || (player && e.id === player.id)) && e.reason === 'ability' && controller) controller.abilityMove(e); // motion: a blink, dash or leap travels, it does not snap
+        else if (e.id === selfId || (player && e.id === player.id)) { if (controller) { controller.teleport(e.x, e.y, e.z, e.ry); orbit.pivotInit = false; ctx.world?.focus?.(e.x, e.z); } }
         else { const a = entities.get(e.id); if (a) { a.buf.length = 0; a.root.position.set(e.x, e.y, e.z); a.prevX = e.x; a.prevZ = e.z; if (e.ry != null) a.root.rotation.y = a.targetRy = e.ry; } }
         break;
       }
@@ -415,6 +454,7 @@ function createActors(ctx) {
       case 'hit': {
         const a = api.get(e.dst); if (!a) break;
         noteLook(a, e.src); noteLook(api.get(e.src), e.dst);
+        if (a === player && e.kb && controller) controller.knock(e.kb.x, e.kb.z, e.kb.up); // motion: knock-back and launch throw the local body
         // Presentation-only knockback lean / squash, scaled by the share of max HP the blow took.
         if (a.alive && (e.amount ?? 0) > 0 && !e.dot) {
           a.playAnim('hit');
@@ -549,8 +589,13 @@ function createActors(ctx) {
     if (disposed) return;
     const now = actionTime(), clock = performance.now(), wall = (clock - lastUpdate) / 1000; lastUpdate = clock;
     const rt = now - INTERP_DELAY, animationNow = actionTime();
+    tickForge(dt, now); // arsenal-client: one clock for every animated weapon surface
     if (controller) controller.update(dt);
+    // motion: the local wing opens with the controller, not a snapshot later; blinks hide the body in transit
+    if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
+    travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
+    cutaway.update(orbit.cam, ctx.cinematicActive ? null : player);
     const cam = orbit.cam.position;
     // visibility cap + shadow casters (every 0.5 s)
     sortT -= dt;
@@ -593,6 +638,7 @@ function createActors(ctx) {
       const d = a.dist;
       if (inward && d < 22 && a.rank < caps.lively) a.body.loadSurface?.();
       a.body.animator.interval = poseInterval(d, a.rank ?? 0, caps);
+      if (a.kind === 'mob') creatures.creatureFrame(a, dt, animationNow, creatureEnv); // creature-client
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
       a.body.animator.update(dt * hs);

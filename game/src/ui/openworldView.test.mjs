@@ -42,7 +42,7 @@ test('the loadout refuses too many foreign techniques and an unmastered foreign 
   const f = V.foreignLoadout({ level: 5, covenant: cov({ learned: two }) }, own), home = ABILITIES_BY_OATH[own].map((a) => a.id);
   assert.equal(f.refuse([two[0], ...home.slice(0, 4)]), '');
   assert.match(f.refuse([...two, ...home.slice(0, 3)]), /1 foreign technique for now, and this draft holds 2/);
-  assert.match(f.refuse([...home.slice(0, 4), two[0]]), /can be your ultimate only when/);
+  assert.match(f.refuse([...home.slice(0, 4), two[0]]), /can be your signature only when/);
   assert.equal(V.foreignLoadout({}, own), null);
 });
 test('recipes say what is missing: skill, station, realm or stock', () => {

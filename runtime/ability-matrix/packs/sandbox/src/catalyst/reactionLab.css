@@ -71,3 +71,12 @@
   .catalyst-launch,.catalyst-lab button,.catalyst-lab input,.catalyst-lab select,.catalyst-lab summary {min-height:44px;}
   .catalyst-lab summary {display:list-item;padding-block:12px;}
 }
+
+/* Create a new reaction */
+.catalyst-lab .lab-create { display: grid; gap: .5rem; }
+.catalyst-lab .lab-create-actions { grid-template-columns: 1fr 1fr 1fr; }
+.catalyst-lab .lab-save { border-color: #00d9b5; color: #00d9b5; }
+.catalyst-lab .lab-quality { font-weight: 600; }
+.catalyst-lab .lab-quality[data-pass="true"] { color: #00d9b5; }
+.catalyst-lab .lab-quality[data-pass="false"] { color: #ff8a6b; }
+.catalyst-lab .lab-notes { margin: 0; padding-left: 1.1rem; font-size: .85em; opacity: .85; }

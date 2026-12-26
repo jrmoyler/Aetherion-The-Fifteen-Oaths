@@ -1,3 +1,4 @@
+import { receiverShader } from './receiverDepth.js';
 import { Color, DoubleSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
 import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { sharedUniforms } from '../../core/FrameUniforms.js';
@@ -65,6 +66,7 @@ const BEAM_VERTEX = /* glsl */ `
 
 const BEAM_FRAGMENT = /* glsl */ `
   precision highp float;
+  ${receiverShader}
 
   uniform float uTime;
   uniform float uGlobalGlow;
@@ -107,7 +109,7 @@ const BEAM_FRAGMENT = /* glsl */ `
     float sky = 0.5 + 0.5 * F.y;
     float light = uAmbient * sky + (1.0 - uAmbient) * lambert;
     // Smooth cross-section term, for the core filament and the rim.
-    float ndv = abs(dot(normalize(vN), V));
+    float ndv = clamp(abs(dot(normalize(vN), V)), 0.0, 1.0);
     float rim = pow(1.0 - ndv, 2.0);
 
     // Ramp: deep in shadow -> body in light -> tint on the rim.
@@ -134,6 +136,7 @@ const BEAM_FRAGMENT = /* glsl */ `
     col *= uGlobalGlow * uShaderIntensity;
     float a = clamp(intensity * 1.5, 0.0, 1.0) * uOpacity;
     col *= mix(vec3(.52,.42,.70),vec3(1.10),clamp(packet * .81 + head * .5 + rim * .26,0.0,1.0));
+    if (bodyBehind(vWorld - cameraPosition) > 0.36) discard;
     gl_FragColor = vec4(col, a);
   }
 `;
@@ -220,6 +223,7 @@ const NODE_VERTEX = /* glsl */ `
 
 const NODE_FRAGMENT = /* glsl */ `
   precision highp float;
+  ${receiverShader}
 
   uniform float uTime;
   uniform float uGlobalGlow;
@@ -243,7 +247,7 @@ const NODE_FRAGMENT = /* glsl */ `
     vec3 F = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
     if (dot(F, V) < 0.0) F = -F;
     float light = 0.25 * (0.5 + 0.5 * F.y) + 0.75 * max(dot(F, normalize(uSunDir)), 0.0);
-    float ndv = abs(dot(F, V));
+    float ndv = clamp(abs(dot(F, V)), 0.0, 1.0);
     float pulse = 0.8 + 0.2 * sin(uTime * 9.0 + vNode.x * 40.0);
     // A cut violet gem: deep facets, body facets, a tint rim, a hot glint.
     vec3 col = mix(uDeep, uColorA, smoothstep(0.0, 0.9, light)) * uGlow;
@@ -252,6 +256,7 @@ const NODE_FRAGMENT = /* glsl */ `
     // The travelling thought burns: tint body, HDR heart.
     col = mix(col, uColorB * 1.2 + uCore * pow(ndv, 3.0) * uCoreGlow * 1.5, vNode.w);
     col *= intensity * uGlobalGlow * uShaderIntensity;
+    if (bodyBehind(vWorld - cameraPosition) > 0.36) discard;
     gl_FragColor = vec4(col, 1.0);
   }
 `;

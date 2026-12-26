@@ -64,7 +64,8 @@ export function poseRoyalTools(group, active, age) {
     const angle = age * 1.2 + (slot * Math.PI * 2) / 3;
     orb.position.set(
       Math.cos(angle) * (1.03 + slot * 0.12),
-      1.25 + slot * 0.28 + 0.2 * Math.sin(angle),
+      // Lift the planet over the head as its orbit crosses the body.
+      1.25 + slot * 0.22 + 1.41 * Math.sin(angle) ** 4,
       Math.sin(angle) * 0.9
     );
   }

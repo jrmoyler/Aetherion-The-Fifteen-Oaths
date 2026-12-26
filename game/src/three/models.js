@@ -33,7 +33,7 @@ export class AssetLibrary {
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   characterUrl(key) { return `${this.base}characters/${key}.glb`; }
   // Townsfolk are dressed in code over the forged bodies the heroes used to share; the heroes themselves are finished meshes.
-  residentUrl(key) { return `${this.base}characters/residents/${key}.glb`; }
+  folkUrl(key) { return `${this.base}characters/folk/${key}.glb`; }
   async creatureUrl(arch, oath) {
     const dir = `${this.base}creatures/`;
     this.creatureFiles ??= fetch(`${dir}manifest.json`).then(async response => {
@@ -162,7 +162,7 @@ export function createModelBody(gltf, parent, combatTiming = false) {
         this.select(name, timed || name === 'dead', timed ? { time: elapsed } : {});
         if (current) {
           const nominal = GAIT_SPEED[current.getClip().name];
-          current.timeScale = nominal && this.state === 'loco' ? Math.max(.65, Math.min(1.65, this.speed / nominal)) : 1;
+          current.timeScale = nominal && this.state === 'loco' ? Math.max(this.stride ? .4 : .65, Math.min(1.65, this.speed / (nominal * (this.stride ?? 1)))) : 1; // stride: shorter legs and long robes take smaller steps
         }
       }
       mixer.update(dt);
@@ -210,6 +210,7 @@ export class BodyFactory {
       // Read the exported scene extras explicitly: mesh count/names cannot tell
       // a reconstruction apart from the legacy procedural forge assets.
       if (gltf.scene.userData?.aetherion?.presentation === 'authored-v1') { repairAuthored(gltf.scene, `${desc.oath}-${desc.cls}`); freeRobe(body); body.emptyHands = gltf.scene.userData.aetherion.hands === 'empty'; return body; }
+      if (gltf.scene.userData?.aetherion?.presentation === 'folk-v1') { body.folk = gltf.scene.userData.aetherion; body.animator.stride = body.folk.stride; return body; }
       equipArmor(body, desc); attachWeapon(body, desc);
       // Heroes with a sheet recipe wear a code-built costume in place of the baked one (see character/sheets).
       const sheet = sheetRecipe(desc);

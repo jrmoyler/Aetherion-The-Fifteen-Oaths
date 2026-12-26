@@ -168,13 +168,15 @@ const IRIS_FRAGMENT = /* glsl */ `
       vec2 q = p - vt.xy / vt.z * uDepth * (L + 1.0) * 0.35;
       tunnel += tunnelLayer(q * (1.0 + L * 0.35), L) * (1.0 - L * 0.2);
     }
-    float core = exp(-r * r / max(a * a * 0.18, 1e-4));
+    float core = exp(-r * r / max(a * a * 0.064, 1e-4));
     tunnel += uColorCore * core * 1.5;
     tunnel *= uPortalGlow * uShaderIntensity;
+    // Roll off just the bore. The bezel keeps its narrow moving glints.
+    tunnel /= 1.0 + 0.58 * max(tunnel.r, max(tunnel.g, tunnel.b));
 
     /* --- compose --- */
     vec3 color = mix(tunnel, metal, blade) + uColorLip * lip * 3.0;
-    color *= 1.0 + uFlare * 2.0;
+    color *= 1.0 + uFlare * 0.84;
     float alpha = mix(uPortalAlpha * smoothstep(0.0, 0.1, uOpen), 1.0, blade);
     alpha = max(alpha, lip);
     alpha *= uFade * uOpacity * (1.0 - smoothstep(0.97, 1.0, r));
@@ -249,7 +251,7 @@ export function createParallaxIrisMaterial() {
     u.uTunnelFreq.value = c.portalRings;
     u.uTunnelSpeed.value = c.portalSpeed * g.noiseSpeed;
     u.uSwirl.value = c.portalSwirl;
-    u.uPortalGlow.value = c.portalGlow * g.glow;
+    u.uPortalGlow.value = c.portalGlow * 0.64 * g.glow;
     u.uPortalAlpha.value = c.portalOpacity;
     u.uFresnel.value = c.irisFresnel * g.fresnel;
     u.uColorMetal.value.copy(getColor(c.colorChrome));
@@ -463,7 +465,7 @@ export function createParallaxRingMaterial() {
     u.uGlow.value = c.ringGlow * g.glow;
     u.uDashes.value = Math.max(1, Math.round(c.ringDashes));
     u.uDashSpeed.value = c.ringDashSpeed * g.animationSpeed;
-    u.uPulseGlow.value = c.ringPulseGlow;
+    u.uPulseGlow.value = c.ringPulseGlow * 0.8;
     u.uFresnel.value = c.ringFresnel * g.fresnel;
     u.uColorRing.value.copy(getColor(c.colorRing));
     u.uColorPulse.value.copy(getColor(c.colorRingPulse));

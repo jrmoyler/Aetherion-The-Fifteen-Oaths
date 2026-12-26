@@ -125,7 +125,7 @@ const authored = {
 
 // Transfer is the available fraction of incoming energy. Consumption is the
 // fraction of a full material dose spent at unit intensity. Decay is per tick.
-const familyProfiles = {
+export const familyProfiles = {
   synthesis:        { threshold: 0.25, transfer: 0.84, consumption: 0.72, durationTicks: 48 },
   decomposition:    { threshold: 0.30, transfer: 0.72, consumption: 0.82, durationTicks: 18 },
   catalysis:        { threshold: 0.18, transfer: 0.78, consumption: 0,    durationTicks: 40 },
@@ -139,7 +139,7 @@ const familyProfiles = {
   displacement:     { threshold: 0.24, transfer: 0.80, consumption: 0.55, durationTicks: 21 },
   cascade:          { threshold: 0.12, transfer: 0.88, consumption: 0.66, durationTicks: 30 },
 };
-const counter = {
+export const counter = {
   fire: 'water', frost: 'fire', storm: 'earth', water: 'frost', earth: 'wind',
   crystal: 'force', wind: 'earth', sound: 'void', nature: 'fire', poison: 'holy',
   light: 'shadow', holy: 'void', cosmic: 'time', gravity: 'force', shadow: 'light',

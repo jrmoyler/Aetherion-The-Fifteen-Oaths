@@ -1248,7 +1248,7 @@ export class DjinnAbility extends ShotAbility {
       this.dustOuterMesh.visible = true;
       const du = this.dustOuterMat.uniforms;
       du.uAge.value = postSlam;
-      du.uOpacity.value = 0.76 * smoothstep(0.0, 0.24, postSlam) * lingerFade * cfg.dustIntensity * gOp;
+      du.uOpacity.value = 0.58 * smoothstep(0.0, 0.24, postSlam) * (1.0 - 0.46 * smoothstep(0.45, 1.25, postSlam)) * lingerFade * cfg.dustIntensity * gOp;
       du.uUnderGlow.value = (0.55 + 0.35 * impactFlash) * floorHeat;
       du.uSizeScale.value = 1.08;
       du.uSpreadScale.value = 1.05;
@@ -1260,7 +1260,7 @@ export class DjinnAbility extends ShotAbility {
       if (this.dustCollarMesh.visible) {
         const cu = this.dustCollarMat.uniforms;
         cu.uAge.value = postSlam;
-        cu.uOpacity.value = 0.90 * (1.0 - smoothstep(0.80, 1.85, postSlam)) * cfg.dustIntensity * gOp;
+        cu.uOpacity.value = 0.70 * (1.0 - smoothstep(0.45, 1.52, postSlam)) * cfg.dustIntensity * gOp;
         cu.uUnderGlow.value = 0.42 * floorHeat;
         cu.uSizeScale.value = 1.05;
         cu.uSpreadScale.value = 1.0;

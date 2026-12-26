@@ -189,7 +189,8 @@ export function createIceMaterial(environment) {
            // bloom pass smeared across it. A Reinhard rolloff leaves everything
            // under ~1 essentially untouched and asymptotes at 1/0.22 ≈ 4.5, so
            // the sliders still bite at the top of their range without blowing out.
-           glow /= 1.0 + glow * 0.22;
+           glow /= 1.0 + max(glow.r,max(glow.g,glow.b)) * 0.32;
+           glow *= .7 + .3 * clamp(cracks + rimAmount,0.,1.);
 
            totalEmissiveRadiance += glow;
 

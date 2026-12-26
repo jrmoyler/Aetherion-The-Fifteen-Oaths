@@ -145,6 +145,48 @@
 // from players diminish x1, x0.5, x0.25 then immune (15 s window). PvP death: normal shrine respawn, no item loss.
 //
 // ---------------------------------------------------------------------------------------------
+// LOADOUT, ITEMS AND THE OPEN WORLD (additive; old clients ignore them). Each is schema-checked in
+// server/lib/validate.js and re-validated by the system that owns it in shared/sim/.
+//
+// CLIENT -> SERVER
+//   { t:'loadout', ids:[abilityId x5] }             set technique slots 1..5 at once (slot 0 is the basic attack)
+//   { t:'loadout', slot:1..5, ability }             set one slot
+//   { t:'equip', item } { t:'unequip', slot } { t:'use', item } { t:'drop', item }   bag and gear; use = drink a consumable
+//   { t:'covenant', op, id?, oath? }                shared/sim/covenant.js: op 'learn'|'forget' (id = ability), 'accord'|'atone' (oath), ...
+//   { t:'wilds', op:'gather', id } | { op:'craft', kind, n } | { op:'eat', kind }      shared/sim/wilds.js
+//   { t:'camp', op:'place', kind, x, z, ry } | { op:'upgrade'|'dismantle'|'rest', id, kind? } | { op:'store'|'take', kind, n }   shared/sim/camp.js
+//   { t:'saga', op:'accept'|'track', id } | { op:'choose', id, option }                shared/sim/saga.js
+//   { t:'records', op:'board' }                     ask for this world's standings -> 'records' event
+//   { t:'records', op:'difficulty', value:'story'|'standard'|'veteran' }   refused in combat (a 'system' line says so)
+//   { t:'finisher', target }   execute a creature whose stance is broken, at blade's reach (shared/sim/prowess.js)
+//   covenant, wilds, camp and saga share one shape: { op, id?, kind?, oath?, option?, x?, z?, ry?, n? }.
+//   Menu messages - loadout, equip, unequip, use, mastery, covenant, wilds, camp, saga, records - are answered while the
+//   offline world is paused, without advancing time (game/src/net/menuMessages.js). Everything else waits for the world.
+//
+// SERVER -> CLIENT
+//   PlayerState additions, one key per plug-in system (shared/sim/systems.js), sent when changed:
+//     covenant, wilds, camp, saga, records. An old save has none of them and loads with each system's empty state.
+//   PlayerState.records { diff, rifts:{[tier]:{ms,n,noHit}}, bosses:{[key]:{name,ms,n,noHit,rank?}},
+//                         streaks:{life,seal,hunt:{cur,best}}, ach:{[id]:serverMs}, prog:{dodges,reactions[],classes[],shrines} }
+//     boss key = creature id, or 'herald:<oath>' for a world-event Herald. ms = best time; noHit = done once untouched.
+//   welcome.world.events: [{id, kind, region, until, x, z, mob, text}]   world events already running (same fields as 'world' below)
+//   GameEvents:
+//   'opening'  {src, dst}                           near src: player dst out-stepped src's strike and may counter (1.6 s)
+//   'rest'     {id, camp, night}                    near the camp: player id slept there; night = it passed the night
+//   'gather'   {id, node, obj, sub, oath}           near the node: player id harvested it
+//   'world'    {kind:'storm'|'meteors'|'surge'|'worldboss', region, state:'start', id, until, x, z, mob, text}   global
+//              {kind, region, state:'end', id, success}                                                       global
+//              until = server ms when it ends; x,z = where to go (a Herald's place when it started; mob = its entity id,
+//              so a client that can see it draws it where it walks); text = what a surge is made of
+//   'record'   {kind:'rift', key:tier, ms, prev, best, noHit, n}        private: a rift sealed; best = a new personal best
+//              {kind:'boss', key, name, ms, prev, best, noHit, n,       private: a boss felled, timed from the first blow;
+//               rank?:'D'..'S', prevRank?, gold?, xp?}                  rank = the style grade, gold and xp = what it paid
+//              {kind:'streak', key:'life', n, best:true}                private: 10/25/50/100/250 foes without falling
+//              {kind:'achievement', key, name}                          private: a feat earned (shared/sim/records.js ACHIEVEMENTS)
+//   'records'  {board:[{id, name, oath, lvl, me, top, topMs, rifts:{[tier]:ms}, bosses, flawless, ach, streak}]}   private, answers op 'board'
+//   'riftClear' gains record:{ms, prev, best, noHit, streak}             the same result, on the reward card
+//
+// ---------------------------------------------------------------------------------------------
 // RIFTS & MASTERY: the repeatable loop (shared/sim/rifts.js, shared/sim/mastery.js). Additive; old clients ignore it.
 // Fracture Rifts open near players in the wilds (one ~6 s after the story's opening fight - campaign step 4 - then
 // every 90-150 s while outside a sanctuary; <= 2 per region, <= 24 world-wide). Stepping within 9 m starts it: 3 waves of
@@ -173,9 +215,45 @@
 //   'riftClose'    {id, reason:'clear'|'fail'|'expired'}                         global: remove the marker
 //   'mastery'      {id, shards, perks, result?:{ok, perk, rank?, cost?, reason?:'unknown'|'max'|'locked'|'shards'}}
 //                  private: on join/resume, after every purchase attempt, and whenever shards change
+// ultimates (shared/sim/ultimates.js, definitions in shared/ultimates.js):
+//   client -> server  {t:'ult', aim?, dir?, target?}   fire the Oath Ultimate, or the second press of one that takes input
+//                     {t:'ult', op:'steer', aim}        aim update for a steered one (at most ~10 a second)
+//   you.ult           {id, unlocked, charge, max, active, level}
+//   'ult'          {op:'start', src, id, x, z, dx, dz, target, windup, duration} | {op:'stage', src, id, stage, ...}
+//                  | {op:'end', src, id, cancelled?} | private {op:'fail', reason} and {op:'ready', id}
 // Perks (shared/sim/mastery.js PERKS; tiers unlock at 0 / 5 / 12 ranks bought; cost per rank 2,4,6,9,13 + 2 per tier above 1):
 //   vigor +4% max HP, edge +4% damage, bulwark +6% armor (tier 1, 5 ranks); focus -3% cooldowns, sight +2% crit (5 ranks),
 //   binder +15% shards (3) (tier 2); hunger heal 3% max HP on kill (3), riftborn +5% damage & HP (2) (tier 3).
+
+// creature-sim (shared/sim/moves.js, bosses.js, mobs.js). Everything hostile does is a move; each emits one `cast` event per
+// painted instance, `wind` seconds before it lands:
+//   'cast'      {src, ability:'mob/<as>', move, as, label (display name), wind, castTime (= wind), slot:-1, target, aim:{x,y,z}, dir:{x,z}, element,
+//                strike?:{x,z,reach,halfAngle}            one target in a frontal arc (basic attacks)
+//                telegraph?:true, shape:'zone'|'ring'|'cone'|'line', radius (line: its length),
+//                inner? (ring: safe inside), angle? (cone half-angle, rad), length?, width? (line),
+//                h?:'low'|'tall'  low reaches 0.6 m (jump it), tall any height; otherwise 2.5 m
+//                linger? seconds the ground stays dangerous, follow? id the mark follows until `locked`, locked?:true,
+//                breakable? share of max health that breaks the cast, i?, n? instance i of n in a sequence}
+//               `as` is one of claw bite bolt slam nova roar charge dive breath sweep summon burrow phase.
+//               Moves with no shape (move 'intro', 'vent', 'image-burst', '<obj>-bloom') carry wind 0 or their own wind and no telegraph.
+//   'interrupt' {id, slot:-1, reason:'stunned'|'broken'|'cleared'|'reset'|'cancelled', move}   drop that creature's telegraphs
+//   'opening'   {src, dst}                       a missed committed move: dst may counter src
+//   'hit'       adds kb?:{x,z,up} (metres) on heavy strikes against players: the client applies the shove
+//   'boss'      {op:'intro'|'phase'|'enrage'|'down'|'break'|'reset'|'shield', id, name, title, phase, phases,
+//                text? (intro beat, phase name), marks? (health fractions where each later phase starts, on intro), enrageIn? (seconds, on intro when an enrage is scheduled), sec?, why?:'broken'|'cleared'|'clean'|'grounded'|'poise' (break), on? (shield), ms? (down)}
+//   'poise'     {id, v, op?:'broken'|'closed', sec?, why?, reach?}   stagger meter of an elite or scripted creature, 0-100. broken = a
+//               finisher is open for sec to a hero within reach metres of its centre; closed = it ran out, was taken, or the creature left the fight
+//   'finisher'  {op:'start', src, dst, wind, x, z}   near src: lands wind seconds later as a 'hit' with ability 'finisher'
+//               {op:'fail', reason}   private: dead|mounted|stunned|casting|target|closed|range
+//   'style'     {v, rank, why?}       private: the hero's style meter, 0-100, D to S
+//   'hit'       adds heavy?:true on every fourth basic strike in a row
+//   'affix'     {id, afx:'linked'|'frenzied', link?}   an affix changed state
+//   'fall'      {id}                              a flier knocked out of the sky hit the ground
+// Public state of a creature adds: air (true while more than 2.5 m up; also sent in deltas), sc (scale multiplier on top of the
+// creature's own), afx:[affix ids], prop ('wardstone'|'pod'|'sac'|'anchor'|'sentry': draw the prop, not the creature),
+// shielded (a boss ward is up), and for pets ab (the summoning ability). y is real altitude for fliers and hoverers.
+export const CREATURE_EVENTS = ['boss', 'affix', 'fall', 'opening'];
+export const MOVE_FAMILIES = ['claw', 'bite', 'bolt', 'slam', 'nova', 'roar', 'charge', 'dive', 'breath', 'sweep', 'summon', 'burrow', 'phase'];
 
 export const PROTOCOL_VERSION = 1;
 export const TICK_HZ = 20;
@@ -184,7 +262,7 @@ export const MOVE_HZ = 12;
 export const INTEREST_RADIUS = 220;
 export const DEFAULT_PORT = 8787;
 
-export const ANIMS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'dodge', 'attack', 'cast', 'hit', 'dead', 'swim', 'emote'];
+export const ANIMS = ['idle', 'walk', 'run', 'sprint', 'jump', 'fall', 'dodge', 'attack', 'cast', 'hit', 'dead', 'swim', 'emote', 'glide', 'ride']; // motion: glide, ride
 
 // Social (see "SOCIAL" above). Authoritative values live in shared/sim/social.js; welcome.world.social mirrors them.
 export const SOCIAL_MESSAGES = ['party', 'duel', 'trade', 'pvp'];

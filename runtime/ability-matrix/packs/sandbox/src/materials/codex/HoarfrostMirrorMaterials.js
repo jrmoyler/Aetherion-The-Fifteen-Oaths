@@ -290,7 +290,7 @@ export function createMirrorPaneMaterial() {
     u.uSheen.value = c.mirrorSheen;
     u.uShimmer.value = c.mirrorShimmer * g.noiseStrength;
     u.uChargeGlow.value = c.chargeGlow * g.glow;
-    u.uFlashGlow.value = c.flashGlow * g.glow;
+    u.uFlashGlow.value = c.flashGlow * 0.64 * g.glow;
     u.uColorDeep.value.copy(getColor(c.colorGlassDeep));
     u.uColorSky.value.copy(getColor(c.colorGlassSky));
     u.uColorFrost.value.copy(getColor(c.colorFrost));
@@ -427,7 +427,7 @@ export function createRimeCrustMaterial() {
     u.uDissolve.value = s.dissolve;
     u.uSeed.value = s.seed;
     u.uNoiseScale.value = c.crustNoise * g.noiseFrequency;
-    u.uGlow.value = c.crustGlow * g.glow;
+    u.uGlow.value = c.crustGlow * 0.82 * g.glow;
     u.uRim.value = c.crustRim * g.fresnel;
     u.uSparkle.value = c.crustSparkle;
     u.uAmbient.value = c.crustAmbient;
@@ -594,7 +594,7 @@ export function createMirrorFloorMaterial() {
     u.uRingSpeed.value = c.ringSpeed * g.animationSpeed;
     u.uRingGlow.value = c.ringGlow * g.glow;
     u.uBlast.value = s.blast;
-    u.uBlastGlow.value = c.floorBlastGlow * g.glow;
+    u.uBlastGlow.value = c.floorBlastGlow * 0.58 * g.glow;
     u.uErode.value = s.erode;
     u.uOpacity.value = g.opacity;
     u.uColorIce.value.copy(getColor(c.colorFloorIce));

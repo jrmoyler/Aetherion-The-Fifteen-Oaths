@@ -72,32 +72,6 @@ test('a seam shares lighting without welding UVs, sharp edges or the GLB buffers
   assert.equal(retired, 1);
 });
 
-test('resident eye motion survives graph installation and stays local to each resident', async () => {
-  const gltf = await rig('residents/oath-12-sorcerer');
-  const factory = new BodyFactory({ quality: { name: 'low' } });
-  const spawn = identity => factory.createGltf(gltf, { kind:'npc', oath:'oath-12', cls:'sorcerer', role:'artisan', noWeapon:true, identity }, new Group());
-  const a = spawn('a'), b = spawn('b');
-  const eyes = body => body.groom.meshes.filter(m => m.material.name === 'eye');
-  const [left,right] = eyes(a);
-  const gaze = mesh => compile(mesh.material).uniforms.csGaze.value;
-  assert.equal(gaze(left), gaze(right));
-  assert.notEqual(gaze(left), gaze(eyes(b)[0]));
-  a.animator.update(1/60);
-  assert.ok(gaze(left).length() > 0);
-  const graph = installAnimGraph(a, gltf, { kind: 'npc', role: 'artisan', quality: 'low' });
-  let shut = 0, open = 0;
-  for (let i = 0; i < 540; i++) {
-    graph.update(1/60);
-    assert.equal(left.scale.y, right.scale.y);
-    if (left.scale.y < .04) shut++;
-    if (left.scale.y === 1) open++;
-  }
-  assert.ok(shut >= 2 && open > 450);
-  assert.equal(gaze(eyes(b)[0]).length(), 0);
-  a.dispose();
-  b.dispose();
-});
-
 test('registered heroes blink on their own clock and settle their gaze through the graph', async () => {
   const id = 'oath-03-sorcerer', gltf = await rig(id);
   const body = new BodyFactory().createGltf(gltf,{kind:'player',oath:'oath-03',cls:'sorcerer'},new Group());

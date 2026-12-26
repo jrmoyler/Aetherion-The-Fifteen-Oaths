@@ -171,7 +171,7 @@ const FACET_FRAGMENT = /* glsl */ `
     vec3 col = ramp(0.55 - 0.4 * rim.g) * inner * 1.2
       + mix(ramp(0.3), spectral * 1.6, 0.6) * rim.g * 1.4
       + ramp(0.0) * sparkle * 0.9 * step(0.55, facing)
-      + ramp(0.0) * uCharge * uChargeGlow * (0.35 + rim.g);
+      + ramp(0.32) * uCharge * uChargeGlow * (0.12 + 0.62 * rim.g);
 
     // Never glow below the floor while the judge rises or sinks.
     float floorMask = smoothstep(-0.02, 0.12, vWorldY);
@@ -544,7 +544,7 @@ export function createSealMaterial() {
     u.uWave.value = s.wave;
     u.uDissolve.value = s.dissolve;
     u.uFade.value = s.fade * g.opacity;
-    u.uGlow.value = c.sealGlow * g.glow;
+    u.uGlow.value = c.sealGlow * 0.72 * g.glow;
     u.uOpacity.value = c.sealOpacity;
     u.uLine.value = c.sealLine;
     u.uCaustic.value = c.causticGlow * g.noiseStrength;
@@ -596,8 +596,12 @@ const COLUMN_FRAGMENT = /* glsl */ `
     float stream = snoise01(vec3(vUv.x * 12.0, vUv.y * 4.0 * uScale + uClock * 3.0, 0.0));
     float streaks = pow(stream, 3.0) * uShaderIntensity;
     float ends = smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.82, 1.0, vUv.y));
-    vec3 col = ramp(0.0) * body * (1.2 + streaks) + ramp(0.4) * rim * 1.5 + ramp(0.65) * streaks * 0.6;
-    float a = clamp(body * 0.7 + rim * 0.5, 0.0, 1.0) * ends * uPower;
+    // A hollow violet spindle keeps the receiver visible between the edges.
+    // Restrict the white core to the tips and the narrowest passing glints.
+    float tips = smoothstep(0.6, 0.94, vUv.y);
+    vec3 col = ramp(0.52 - 0.42 * tips) * body * (0.64 + streaks)
+             + ramp(0.4) * rim * 1.5 + ramp(0.10) * streaks * 0.42;
+    float a = (body * (0.17 + 0.28 * tips) + rim * 0.66) * ends * min(1.0, uPower);
     gl_FragColor = vec4(col * ends * uPower * uGlow * uGlobalGlow, a);
   }
 `;
@@ -623,7 +627,7 @@ export function createColumnMaterial() {
     const u = material.uniforms;
     u.uClock.value = s.clock * g.noiseSpeed;
     u.uPower.value = s.power * g.opacity;
-    u.uGlow.value = c.columnGlow * g.glow;
+    u.uGlow.value = c.columnGlow * 0.65 * g.glow;
     u.uFresnel.value = g.fresnel;
     u.uScale.value = g.noiseFrequency;
     syncRamp(u, c);

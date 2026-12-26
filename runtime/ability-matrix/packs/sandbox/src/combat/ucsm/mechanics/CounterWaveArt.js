@@ -202,6 +202,15 @@ function pose(slug, i, n, impact = false) {
     case 'dissonance-break':
       return [(t - 0.5) * 1.83, 0.86 + 0.34 * Math.cos(t * TAU), (0.5 - t) * 0.57, 0.75 + 0.12 * (i % 2)];
     case 'briar-retribution':
+      // Leave the struck body framed between thorn banks. The keystone
+      // thorn stays above the vine arch even when animation is disabled.
+      if (impact) {
+        const branch = i - (n - 1) / 2;
+        if (!branch) return [0, 1.86, 0, 0.49];
+        const rank = Math.abs(branch) - 1;
+        return [Math.sign(branch) * (0.64 + rank * 0.21), 1.14 - rank * 0.29,
+          -Math.sign(branch) * (0.16 + rank * 0.16), 0.57 + rank * 0.05];
+      }
       return [(t - 0.5) * 1.8, 0.58 + 0.66 * Math.sin(Math.PI * t), (t - 0.5) * 1.5, 0.85];
     case 'antivenom-paradox':
       return [side * (0.5 + lane * 0.5), 1.3 - lane * 0.3, side * (0.34 + lane * 0.16), 0.98 - lane * 0.2];
@@ -292,6 +301,20 @@ function addInterior(v, root, slug, metal, inlay, impact) {
   const origin = new Group();
   origin.position.set(0, impact ? 1.28 : 1.04, impact ? 0 : 0.98);
   origin.scale.setScalar(impact ? 1.42 : 1);
+  // Separate the pulse and the falling weight from the receiver's chest.
+  // Only the return changes. Guard timings and shared meshes stay intact.
+  if (impact && slug === 'nocturne-riposte') {
+    // The defender reappears a metre behind the feathers. Leave the
+    // body-height opening clear of the opaque beak and ink tendrils.
+    origin.position.y = 2.64;
+    origin.scale.setScalar(0.87);
+  } else if (impact && slug === 'heartbeat-reversal') {
+    origin.position.y = 2.36;
+    origin.scale.setScalar(0.78);
+  } else if (impact && slug === 'mass-reversal') {
+    origin.position.y = 0.51;
+    origin.scale.setScalar(0.78);
+  }
   root.add(origin);
   buildFinalCore(v, origin, slug, metal, inlay, impact);
   function filament(name, points, r, material) {
@@ -435,12 +458,21 @@ function pieces(v, root, slug, mark, impact) {
       k * (impact ? 1.45 : 1),
       1
     );
+    if (impact && slug === 'mass-reversal') {
+      // Low, nearly horizontal orbital bands collapse onto the footprint.
+      plate.scale.y *= 0.42;
+      plate.scale.z *= 0.55;
+    }
+    if (impact && slug === 'heartbeat-reversal') {
+      plate.scale.x *= 0.57;
+      plate.scale.y *= 0.77;
+    }
     plate.rotation.set(impact ? 0.13 : 0.04, Math.sin(i) * 0.21, roll);
     const ridge = v.mesh(geometry, edge, plate, 0.01, 0.005, -0.012, 0.32, 0.78, 1.24);
     if (impact) {
       const slam = slug === 'mass-reversal';
       mark(plate, { spread: slam ? .70 : 0.18 + phase * 0.29,
-        rise: slam ? -.65 - phase*.55 : 0.45 + phase * 0.2, roll: Math.sin(i + 1) * 0.38 });
+        rise: slam ? -0.15 - phase * 0.42 : 0.45 + phase * 0.2, roll: Math.sin(i + 1) * (slam ? 0.045 : 0.38) });
       mark(ridge, { pitch: phase * 0.26, rise: 0.06 });
     } else {
       mark(plate, 'facet', i);

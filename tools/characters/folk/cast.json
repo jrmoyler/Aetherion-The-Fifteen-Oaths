@@ -1,0 +1,2419 @@
+{
+ "robe": {
+  "name": "African Man in Traditional Dress",
+  "page": "https://mint.gg/free-3d-models/african-man-in-traditional-dress",
+  "url": "https://cdn.mint.gg/owned-artifacts/0b664478d43b9f844ab38b53a23fac0e15bc8335c0b4ffa5a5e56d9ea23f89db",
+  "sha256": "0891580da7685c5e6be869bb4facba721cbb411457314187e485d45587f75d0f",
+  "tall": 1.85,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.12,
+   0.78,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.16,
+    0.64,
+    0
+   ],
+   [
+    0.16,
+    0.64,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.16,
+    0.5,
+    0.03
+   ],
+   [
+    0.16,
+    0.5,
+    0.03
+   ]
+  ],
+  "arms": [
+   0.8,
+   0.8
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.16,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "philosopher": {
+  "name": "Ancient Greek Philosopher",
+  "page": "https://mint.gg/free-3d-models/ancient-greek-philosopher",
+  "url": "https://cdn.mint.gg/owned-artifacts/ca804bcae5ae880ad5273e810b83ff19eb754943ac14ec55d7376d2984963684",
+  "sha256": "c70ffe114aa94def117639887f2176a7858590beba72f00af1ce58a7a5467ec6",
+  "tall": 1.82,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.82,
+  "head": 0.86,
+  "shoulder": [
+   0.13,
+   0.78,
+   -0.03
+  ],
+  "elbow": [
+   [
+    -0.16,
+    0.62,
+    0
+   ],
+   [
+    0.17,
+    0.62,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.145,
+    0.51,
+    0.05
+   ],
+   [
+    0.165,
+    0.52,
+    0.03
+   ]
+  ],
+  "arms": [
+   0.4,
+   0.4
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.16,
+  "robe": true,
+  "grab": [
+   [
+    "hand.R",
+    -0.24,
+    -0.1,
+    0.46,
+    0.53,
+    0.02,
+    0.2
+   ]
+  ],
+  "trunk": []
+ },
+ "hanfu": {
+  "name": "Chinese Woman in Hanfu",
+  "page": "https://mint.gg/free-3d-models/chinese-woman-in-hanfu",
+  "url": "https://cdn.mint.gg/owned-artifacts/0414f68118ec1e2b19a69376c9eec9215d9a17348eed23ca0fdbeb5bce7f2d9d",
+  "sha256": "1c4784138063471067f417834faa50b1d5437b7a1fb089df44fe197b8f5ae6e8",
+  "tall": 1.7,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.08,
+   0.79,
+   0.03
+  ],
+  "elbow": [
+   [
+    -0.18,
+    0.68,
+    0.04
+   ],
+   [
+    0.18,
+    0.68,
+    0.04
+   ]
+  ],
+  "wrist": [
+   [
+    -0.28,
+    0.59,
+    0.1
+   ],
+   [
+    0.28,
+    0.59,
+    0.1
+   ]
+  ],
+  "arms": [
+   0.35,
+   0.35
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.012,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "elder": {
+  "name": "Egyptian Man in Galabeya",
+  "page": "https://mint.gg/free-3d-models/egyptian-man-in-galabeya",
+  "url": "https://cdn.mint.gg/owned-artifacts/ad301e002c734e1b9c06474eb55fda1e8b7c49e44ff540ae5948c510aa722be3",
+  "sha256": "b6f248eee2f27d2d7be73676788a4317164a5f7b36bc281925a76d5f7169795d",
+  "tall": 1.74,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.82,
+  "head": 0.85,
+  "shoulder": [
+   0.11,
+   0.78,
+   0
+  ],
+  "elbow": [
+   [
+    -0.14,
+    0.62,
+    0.02
+   ],
+   [
+    0.14,
+    0.62,
+    0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.04,
+    0.6,
+    0.1
+   ],
+   [
+    0.04,
+    0.6,
+    0.1
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.09,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "gardener": {
+  "name": "Gardener Character",
+  "page": "https://mint.gg/free-3d-models/gardener-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/f38cac603b723af0fc0870a80de8e29e91d4ee56e185ca9b8b5fa8e6287a1c65",
+  "sha256": "de17c89ef9cf000032a42df2b81a691d2aae0e79200cdbee21bff34f9319e654",
+  "tall": 1.8,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.12,
+   0.79,
+   -0.03
+  ],
+  "elbow": [
+   [
+    -0.17,
+    0.62,
+    -0.03
+   ],
+   [
+    0.17,
+    0.62,
+    -0.03
+   ]
+  ],
+  "wrist": [
+   [
+    -0.19,
+    0.51,
+    0
+   ],
+   [
+    0.19,
+    0.51,
+    0
+   ]
+  ],
+  "arms": [
+   0.7,
+   0.7
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.32,
+  "robe": false,
+  "grab": [
+   [
+    "hand.R",
+    -0.24,
+    -0.14,
+    0.33,
+    0.45,
+    -0.05,
+    0.15
+   ]
+  ],
+  "trunk": []
+ },
+ "parka": {
+  "name": "Inuit Man in Fur Parka",
+  "page": "https://mint.gg/free-3d-models/inuit-man-in-fur-parka",
+  "url": "https://cdn.mint.gg/owned-artifacts/6aa2ae8f453f2b2f79f72de9c78a088fc767d403947c2b916dd37a369ef74b58",
+  "sha256": "b4ad8ff28b0e02b7bad078c7d6d1a4c73e1de4316ca8afb3c4b222db2da13aa1",
+  "tall": 1.72,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.8,
+  "head": 0.82,
+  "shoulder": [
+   0.13,
+   0.76,
+   0
+  ],
+  "elbow": [
+   [
+    -0.18,
+    0.6,
+    0
+   ],
+   [
+    0.18,
+    0.6,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.21,
+    0.49,
+    0.02
+   ],
+   [
+    0.21,
+    0.49,
+    0.02
+   ]
+  ],
+  "arms": [
+   0.7,
+   0.7
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.36,
+  "robe": false,
+  "grab": [],
+  "trunk": []
+ },
+ "yukata": {
+  "name": "Japanese Man in Kimono",
+  "page": "https://mint.gg/free-3d-models/japanese-man-in-kimono",
+  "url": "https://cdn.mint.gg/owned-artifacts/cb78aab5787ef8854e259c796406c3b120dbeefe71304254f3f17fdbcfb65dcd",
+  "sha256": "047211d554874536043def547d2d6722974adede79b4a592d82e8f4b7fcc34ac",
+  "tall": 1.76,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.85,
+  "head": 0.87,
+  "shoulder": [
+   0.1,
+   0.8,
+   0
+  ],
+  "elbow": [
+   [
+    -0.15,
+    0.64,
+    0
+   ],
+   [
+    0.15,
+    0.64,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.165,
+    0.52,
+    0.01
+   ],
+   [
+    0.165,
+    0.52,
+    0.01
+   ]
+  ],
+  "arms": [
+   0.7,
+   0.7
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.09,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "judge": {
+  "name": "Judge in Black Robe",
+  "page": "https://mint.gg/free-3d-models/judge-in-black-robe",
+  "url": "https://cdn.mint.gg/owned-artifacts/15fa3910bacdc726abdd820313751c5516b124534668b453e77e8cc69b122c77",
+  "sha256": "4f53aab382149588b4cb24f64897130c89bc760c498c9b813a07ccf5ee91f60c",
+  "tall": 1.8,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.84,
+  "head": 0.86,
+  "shoulder": [
+   0.11,
+   0.79,
+   -0.04
+  ],
+  "elbow": [
+   [
+    -0.17,
+    0.64,
+    -0.01
+   ],
+   [
+    0.16,
+    0.62,
+    -0.04
+   ]
+  ],
+  "wrist": [
+   [
+    -0.11,
+    0.62,
+    0.1
+   ],
+   [
+    0.165,
+    0.49,
+    -0.04
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.6
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.07,
+  "robe": true,
+  "grab": [
+   [
+    "hand.R",
+    -0.14,
+    -0.03,
+    0.56,
+    0.76,
+    0.09,
+    0.3
+   ]
+  ],
+  "trunk": []
+ },
+ "hanbokw": {
+  "name": "Korean Woman in Hanbok",
+  "page": "https://mint.gg/free-3d-models/korean-woman-in-hanbok",
+  "url": "https://cdn.mint.gg/owned-artifacts/d78f2e3aaa1834171416c90325a8711d41b792a432ecffca6d12b4ab481c75b5",
+  "sha256": "dc93e3a55e14c1a8b3dfabbc7b7626986bd9b6c38ad2977999371a550c1c135b",
+  "tall": 1.65,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.84,
+  "head": 0.87,
+  "shoulder": [
+   0.1,
+   0.79,
+   0
+  ],
+  "elbow": [
+   [
+    -0.14,
+    0.66,
+    0.04
+   ],
+   [
+    0.14,
+    0.66,
+    0.04
+   ]
+  ],
+  "wrist": [
+   [
+    -0.04,
+    0.63,
+    0.13
+   ],
+   [
+    0.04,
+    0.63,
+    0.13
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.06,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "deel": {
+  "name": "Mongolian Man in Deel",
+  "page": "https://mint.gg/free-3d-models/mongolian-man-in-deel",
+  "url": "https://cdn.mint.gg/owned-artifacts/268d8b6b41ff96499890450fb5624777b329a7301cccea2d477d66bc9a71ee11",
+  "sha256": "846737de837dd6a7c4c450ed697ae24666fa06b64954a2fedbc4c4b7f2a1e980",
+  "tall": 1.78,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.12,
+   0.78,
+   0
+  ],
+  "elbow": [
+   [
+    -0.16,
+    0.63,
+    0
+   ],
+   [
+    0.16,
+    0.63,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.18,
+    0.51,
+    0.02
+   ],
+   [
+    0.18,
+    0.51,
+    0.02
+   ]
+  ],
+  "arms": [
+   0.8,
+   0.8
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.17,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "striped": {
+  "name": "Moroccan Man in Djellaba",
+  "page": "https://mint.gg/free-3d-models/moroccan-man-in-djellaba",
+  "url": "https://cdn.mint.gg/owned-artifacts/0fcb72bd0bb70d414fef5fa13d1f8266e4fe8894d6cf4ade9f2a857cf684c143",
+  "sha256": "c39c81f9b6aaa7067a266d706dfcc618fd725ed8af44a25573585ee3b81d8d1e",
+  "tall": 1.8,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.85,
+  "head": 0.88,
+  "shoulder": [
+   0.12,
+   0.8,
+   0
+  ],
+  "elbow": [
+   [
+    -0.15,
+    0.64,
+    0.02
+   ],
+   [
+    0.15,
+    0.64,
+    0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.165,
+    0.5,
+    0.04
+   ],
+   [
+    0.165,
+    0.5,
+    0.04
+   ]
+  ],
+  "arms": [
+   0.8,
+   0.8
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.09,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "kaftan": {
+  "name": "Moroccan Woman in Kaftan",
+  "page": "https://mint.gg/free-3d-models/moroccan-woman-in-kaftan",
+  "url": "https://cdn.mint.gg/owned-artifacts/bcf82ab81ac36682ac0291497ea88d7901a68c17e6f22fcf5f5e834fa17555fa",
+  "sha256": "9ecb16f17d9e5e3fcff097cf2bba0d63f0abc2d691ad88ad970c8d1a3cb8d1d7",
+  "tall": 1.7,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.84,
+  "head": 0.87,
+  "shoulder": [
+   0.1,
+   0.79,
+   0
+  ],
+  "elbow": [
+   [
+    -0.14,
+    0.64,
+    0
+   ],
+   [
+    0.17,
+    0.68,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.155,
+    0.53,
+    0.02
+   ],
+   [
+    0.07,
+    0.64,
+    0.07
+   ]
+  ],
+  "arms": [
+   0.6,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.05,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "agbada": {
+  "name": "Nigerian Man in Agbada",
+  "page": "https://mint.gg/free-3d-models/nigerian-man-in-agbada",
+  "url": "https://cdn.mint.gg/owned-artifacts/5a10dba24deb16bc46769793b859124b64e4ec5918b017aac027270b93157517",
+  "sha256": "600fc6ae3af9fa9abda556811c1de265cb317ac913136789590d9aec7a15a721",
+  "tall": 1.86,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.13,
+   0.78,
+   0
+  ],
+  "elbow": [
+   [
+    -0.165,
+    0.64,
+    0
+   ],
+   [
+    0.165,
+    0.64,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.17,
+    0.5,
+    0.02
+   ],
+   [
+    0.17,
+    0.5,
+    0.02
+   ]
+  ],
+  "arms": [
+   0.45,
+   0.45
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.12,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "ankara": {
+  "name": "Nigerian Woman in Ankara Dress",
+  "page": "https://mint.gg/free-3d-models/nigerian-woman-in-ankara-dress",
+  "url": "https://cdn.mint.gg/owned-artifacts/4f5ed34786f9e8c8d09bf504ba31a8f95eec1528f06c024fc35f11fd3429553c",
+  "sha256": "0cf575717e125f05ffcf4a616cf8d3c4f47268ead0d1a0561c59ae3165c1d066",
+  "tall": 1.75,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.79,
+  "head": 0.81,
+  "shoulder": [
+   0.1,
+   0.74,
+   0
+  ],
+  "elbow": [
+   [
+    -0.13,
+    0.6,
+    -0.01
+   ],
+   [
+    0.13,
+    0.6,
+    -0.01
+   ]
+  ],
+  "wrist": [
+   [
+    -0.125,
+    0.49,
+    0.02
+   ],
+   [
+    0.125,
+    0.49,
+    0.02
+   ]
+  ],
+  "arms": [
+   0.55,
+   0.55
+  ],
+  "hip": 0.5,
+  "hx": 0.05,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.07,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "bunad": {
+  "name": "Norwegian Woman in Bunad",
+  "page": "https://mint.gg/free-3d-models/norwegian-woman-in-bunad",
+  "url": "https://cdn.mint.gg/owned-artifacts/77c88c42ef6c8d0b25886fc9623a6a4b17faf8cfbd93fb2693436826e2e4154a",
+  "sha256": "a6fb42448d4ac1bb8205b3d606fdfed6f990bf7e71cd7dbacf7493ec4ab0785f",
+  "tall": 1.67,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.84,
+  "head": 0.86,
+  "shoulder": [
+   0.1,
+   0.79,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.14,
+    0.62,
+    0
+   ],
+   [
+    0.14,
+    0.62,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.13,
+    0.5,
+    0.04
+   ],
+   [
+    0.13,
+    0.5,
+    0.04
+   ]
+  ],
+  "arms": [
+   0.6,
+   0.6
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.08,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "janissary": {
+  "name": "Ottoman Janissary Soldier",
+  "page": "https://mint.gg/free-3d-models/ottoman-janissary-soldier",
+  "url": "https://cdn.mint.gg/owned-artifacts/94112d72857103bb96382508759bbde73550b21e0daad4c627dcbd1d09b34862",
+  "sha256": "ea91a5693ce505622d418c31065f5a7c6879f404d4989f8e79744c9e802537b0",
+  "tall": 2.0,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.8,
+  "head": 0.82,
+  "shoulder": [
+   0.12,
+   0.75,
+   0
+  ],
+  "elbow": [
+   [
+    -0.15,
+    0.62,
+    0.02
+   ],
+   [
+    0.15,
+    0.62,
+    0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.05,
+    0.62,
+    0.11
+   ],
+   [
+    0.05,
+    0.62,
+    0.11
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.19,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "sultan": {
+  "name": "Ottoman Sultan Character",
+  "page": "https://mint.gg/free-3d-models/ottoman-sultan-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/9dcbc87342f8beff9478406c5a6b4901c144add8b051bd030d2118660253290f",
+  "sha256": "f71fd5729d1eb1789a477b2e516868f698babe1d65881a928954e3c447a0e036",
+  "tall": 1.95,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.74,
+  "head": 0.76,
+  "shoulder": [
+   0.13,
+   0.69,
+   -0.03
+  ],
+  "elbow": [
+   [
+    -0.17,
+    0.6,
+    0
+   ],
+   [
+    0.17,
+    0.6,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.09,
+    0.57,
+    0.12
+   ],
+   [
+    0.09,
+    0.57,
+    0.12
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.05,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "poncho": {
+  "name": "Peruvian Man in Poncho",
+  "page": "https://mint.gg/free-3d-models/peruvian-man-in-poncho",
+  "url": "https://cdn.mint.gg/owned-artifacts/0ecb1420a038586a481ae83f417d4b9f31860461df3761959814f5f264b4a650",
+  "sha256": "c177e73c95b34c1eb4785ef11756f2a6282732449a550157e0f6fb6abde886e7",
+  "tall": 1.75,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.85,
+  "shoulder": [
+   0.12,
+   0.77,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.16,
+    0.62,
+    0
+   ],
+   [
+    0.16,
+    0.62,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.155,
+    0.5,
+    0.03
+   ],
+   [
+    0.155,
+    0.5,
+    0.03
+   ]
+  ],
+  "arms": [
+   0.25,
+   0.25
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.33,
+  "robe": false,
+  "grab": [],
+  "trunk": []
+ },
+ "doctor": {
+  "name": "Plague Doctor Character",
+  "page": "https://mint.gg/free-3d-models/plague-doctor-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/eddde91dc0265c9c73a97a5d08c0e5372765cd39d2fb706479a0bd0e00fffd8a",
+  "sha256": "3dbb03aa47ac4e48d5ad95a34f544a41ccea4eb7c8ddcb18aa426d9e111c2cb3",
+  "tall": 1.9,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.8,
+  "head": 0.83,
+  "shoulder": [
+   0.12,
+   0.76,
+   -0.03
+  ],
+  "elbow": [
+   [
+    -0.17,
+    0.64,
+    0
+   ],
+   [
+    0.17,
+    0.62,
+    -0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.18,
+    0.62,
+    0.12
+   ],
+   [
+    0.17,
+    0.5,
+    -0.01
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.6
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.18,
+  "robe": true,
+  "grab": [
+   [
+    "hand.R",
+    -0.23,
+    -0.13,
+    0,
+    0.66,
+    0.1,
+    0.18
+   ]
+  ],
+  "trunk": []
+ },
+ "tinker": {
+  "name": "Steampunk Man",
+  "page": "https://mint.gg/free-3d-models/steampunk-man",
+  "url": "https://cdn.mint.gg/owned-artifacts/99341b9ae9c7959d99bbd4be27a50d5a390c4fe7da3f7ceacd91dfd98af5b54d",
+  "sha256": "f20d075025e21c4959f0baa34ec0c314f55933cb7582e1adad594f7bec60b596",
+  "tall": 1.92,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.81,
+  "head": 0.84,
+  "shoulder": [
+   0.13,
+   0.77,
+   -0.03
+  ],
+  "elbow": [
+   [
+    -0.18,
+    0.63,
+    -0.02
+   ],
+   [
+    0.18,
+    0.63,
+    -0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.19,
+    0.5,
+    0.03
+   ],
+   [
+    0.19,
+    0.5,
+    0.03
+   ]
+  ],
+  "arms": [
+   0.8,
+   0.8
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.19,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "silk": {
+  "name": "Thai Woman in Traditional Dress",
+  "page": "https://mint.gg/free-3d-models/thai-woman-in-traditional-dress",
+  "url": "https://cdn.mint.gg/owned-artifacts/7f57fa43e24d4f39a60b7b03246206dc1760faabd607ac4661f6805e62930f22",
+  "sha256": "64a89c7d5df88906ba81b28cc3e82cc759e6b6862a1da9409cc6d5bdf6d9a075",
+  "tall": 1.64,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.11,
+   0.77,
+   0
+  ],
+  "elbow": [
+   [
+    -0.135,
+    0.63,
+    0
+   ],
+   [
+    0.135,
+    0.63,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.13,
+    0.52,
+    0.02
+   ],
+   [
+    0.13,
+    0.52,
+    0.02
+   ]
+  ],
+  "arms": [
+   0.4,
+   0.4
+  ],
+  "hip": 0.5,
+  "hx": 0.045,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.08,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "ronin": {
+  "name": "Wandering Ronin Samurai",
+  "page": "https://mint.gg/free-3d-models/wandering-ronin-samurai",
+  "url": "https://cdn.mint.gg/owned-artifacts/f8c0acc1264c399affa1e90632a8ec2e7dc883ba042588985a85c6a64796e706",
+  "sha256": "4833cfc88d6be7d47c3a50133343fc5e21f7a2062810c6b9262da887b18e582c",
+  "tall": 1.78,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.85,
+  "shoulder": [
+   0.11,
+   0.79,
+   -0.01
+  ],
+  "elbow": [
+   [
+    -0.18,
+    0.64,
+    0
+   ],
+   [
+    0.18,
+    0.64,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.21,
+    0.53,
+    0.03
+   ],
+   [
+    0.21,
+    0.53,
+    0.03
+   ]
+  ],
+  "arms": [
+   0.8,
+   0.8
+  ],
+  "hip": 0.5,
+  "hx": 0.08,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0,
+  "robe": false,
+  "grab": [
+   [
+    "hips",
+    0.09,
+    0.24,
+    0.28,
+    0.55,
+    -0.2,
+    0.2
+   ]
+  ],
+  "trunk": [
+   [
+    -0.15,
+    0.15,
+    0,
+    0.52,
+    -1,
+    1
+   ]
+  ]
+ },
+ "welder": {
+  "name": "Welder Character",
+  "page": "https://mint.gg/free-3d-models/welder-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/ae7e0623d1c595cfa69ffd0e44c34612f703a596fc0144e63bb00dfd83eb5460",
+  "sha256": "e148c458b11411551ad3bd243954fb5220d2bc4d5c1990d4d50b0caa3c595336",
+  "tall": 1.82,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.82,
+  "head": 0.85,
+  "shoulder": [
+   0.12,
+   0.78,
+   -0.03
+  ],
+  "elbow": [
+   [
+    -0.165,
+    0.64,
+    -0.03
+   ],
+   [
+    0.165,
+    0.64,
+    -0.03
+   ]
+  ],
+  "wrist": [
+   [
+    -0.18,
+    0.54,
+    0
+   ],
+   [
+    0.18,
+    0.54,
+    0
+   ]
+  ],
+  "arms": [
+   0.8,
+   0.8
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.19,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "kimono": {
+  "name": "Woman in Traditional Kimono",
+  "page": "https://mint.gg/free-3d-models/woman-in-traditional-kimono",
+  "url": "https://cdn.mint.gg/owned-artifacts/0b496f79089b651da85dfc669fee3c22b5fb867cd8d8eeaf6f3c1b1b2b3112a4",
+  "sha256": "70f0539e5321d6c6da5905b2afcb11cf0596b540a389c9adab9340dbefa3520e",
+  "tall": 1.63,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.1,
+   0.78,
+   0
+  ],
+  "elbow": [
+   [
+    -0.145,
+    0.64,
+    0.01
+   ],
+   [
+    0.145,
+    0.64,
+    0.01
+   ]
+  ],
+  "wrist": [
+   [
+    -0.17,
+    0.52,
+    0.04
+   ],
+   [
+    0.17,
+    0.52,
+    0.04
+   ]
+  ],
+  "arms": [
+   0.45,
+   0.45
+  ],
+  "hip": 0.5,
+  "hx": 0.04,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.09,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "king": {
+  "name": "Medieval King Character",
+  "page": "https://mint.gg/free-3d-models/medieval-king-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/7f935ea55ec8bc69f4b42ab8042fd005031a17fe3fe98acb69b97be6cc107dd1",
+  "sha256": "1e31cbd260f65ac1c1b43da633aa1e5045259d9349174c58f684b95881f71ea0",
+  "tall": 1.95,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.8,
+  "head": 0.83,
+  "shoulder": [
+   0.11,
+   0.74,
+   0
+  ],
+  "elbow": [
+   [
+    -0.17,
+    0.66,
+    0.03
+   ],
+   [
+    0.17,
+    0.6,
+    -0.03
+   ]
+  ],
+  "wrist": [
+   [
+    -0.2,
+    0.66,
+    0.17
+   ],
+   [
+    0.2,
+    0.5,
+    -0.01
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.4
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.07,
+  "robe": true,
+  "grab": [
+   [
+    "hand.R",
+    -0.28,
+    -0.15,
+    0,
+    1,
+    0.12,
+    0.25
+   ]
+  ],
+  "trunk": []
+ },
+ "staffking": {
+  "name": "African King in Royal Robes",
+  "page": "https://mint.gg/free-3d-models/african-king-in-royal-robes",
+  "url": "https://cdn.mint.gg/owned-artifacts/426a6c2a3f878853d7d98ad3918d5c3e20cdcdf1c07868129e75e4fb7dde06cf",
+  "sha256": "7efcda221e7d07da8995342aeb0b4316924ed741602802d5feede709d3f0a352",
+  "tall": 1.95,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.81,
+  "head": 0.85,
+  "shoulder": [
+   0.11,
+   0.75,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.15,
+    0.66,
+    0.02
+   ],
+   [
+    0.18,
+    0.6,
+    -0.03
+   ]
+  ],
+  "wrist": [
+   [
+    -0.19,
+    0.63,
+    0.09
+   ],
+   [
+    0.2,
+    0.5,
+    0
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.4
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.11,
+  "robe": true,
+  "grab": [
+   [
+    "hand.R",
+    -0.26,
+    -0.155,
+    0,
+    1,
+    0.06,
+    0.2
+   ]
+  ],
+  "trunk": []
+ },
+ "maharaja": {
+  "name": "Indian Maharaja King",
+  "page": "https://mint.gg/free-3d-models/indian-maharaja-king",
+  "url": "https://cdn.mint.gg/owned-artifacts/b9e51190935c3184f6025b11c8355777313760052ee1beb8ecf0571e1a34a3d9",
+  "sha256": "6c9e81cf20c8d86036359a35c53a7b76dac7efb99d7fc396000bd91366ddbb72",
+  "tall": 1.95,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.79,
+  "head": 0.82,
+  "shoulder": [
+   0.11,
+   0.73,
+   0.02
+  ],
+  "elbow": [
+   [
+    -0.15,
+    0.6,
+    0
+   ],
+   [
+    0.17,
+    0.62,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.16,
+    0.5,
+    0.02
+   ],
+   [
+    0.06,
+    0.55,
+    0.1
+   ]
+  ],
+  "arms": [
+   0.5,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.13,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "guard": {
+  "name": "Medieval Town Guard",
+  "page": "https://mint.gg/free-3d-models/medieval-town-guard",
+  "url": "https://cdn.mint.gg/owned-artifacts/283f53c694391d75c87d2dbfca90b622bd364192416757c2aa9ab334af617b5b",
+  "sha256": "fc008a33aeb5b5da2ba23254bb31f5bfd00d664c17a95e65e79553d474a49a75",
+  "tall": 1.95,
+  "base": 0.045,
+  "cx": 0,
+  "neck": 0.8,
+  "head": 0.83,
+  "shoulder": [
+   0.11,
+   0.76,
+   -0.01
+  ],
+  "elbow": [
+   [
+    -0.14,
+    0.66,
+    0.05
+   ],
+   [
+    0.17,
+    0.6,
+    -0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.17,
+    0.65,
+    0.17
+   ],
+   [
+    0.19,
+    0.5,
+    0
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.5
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.28,
+  "ankle": 0.1,
+  "hem": 0.31,
+  "robe": false,
+  "grab": [
+   [
+    "hand.R",
+    -0.25,
+    -0.145,
+    0.04,
+    1,
+    0.1,
+    0.3
+   ]
+  ],
+  "trunk": []
+ },
+ "jarl": {
+  "name": "Viking Warrior Character",
+  "page": "https://mint.gg/free-3d-models/viking-warrior-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/b620be247503e2a931464a6ec13e9c2397ef6bd4ec9eb4e93e997a581430734c",
+  "sha256": "d7d6c01d3d700c9b8ddce529206bf856aaff194a5d6855f29ab8bae6576973a3",
+  "tall": 1.95,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.13,
+   0.77,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.19,
+    0.62,
+    0
+   ],
+   [
+    0.19,
+    0.62,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.22,
+    0.51,
+    0.02
+   ],
+   [
+    0.22,
+    0.51,
+    0.02
+   ]
+  ],
+  "arms": [
+   0.2,
+   0.2
+  ],
+  "hip": 0.47,
+  "hx": 0.065,
+  "knee": 0.25,
+  "ankle": 0.06,
+  "hem": 0.3,
+  "robe": false,
+  "grab": [
+   [
+    "hand.R",
+    -0.3,
+    -0.18,
+    0.27,
+    0.53,
+    -0.35,
+    0.35
+   ],
+   [
+    "hand.L",
+    0.19,
+    0.3,
+    0.34,
+    0.73,
+    -0.2,
+    0.25
+   ]
+  ],
+  "trunk": [
+   [
+    -0.3,
+    0.3,
+    0,
+    0.74,
+    -1,
+    -0.07
+   ]
+  ]
+ },
+ "shield": {
+  "name": "Female Viking Warrior",
+  "page": "https://mint.gg/free-3d-models/female-viking-warrior",
+  "url": "https://cdn.mint.gg/owned-artifacts/bcd62a4f78d80b658b3c12865843ade72265befc978e7f5d03c46276f628f2fb",
+  "sha256": "ffc0fcefcf21274e757d7ce0b85cdf1d9b33c0061171acd3372956ab78ec2023",
+  "tall": 1.8,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.84,
+  "head": 0.87,
+  "shoulder": [
+   0.12,
+   0.78,
+   0
+  ],
+  "elbow": [
+   [
+    -0.165,
+    0.64,
+    0
+   ],
+   [
+    0.165,
+    0.64,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.185,
+    0.545,
+    0.02
+   ],
+   [
+    0.185,
+    0.545,
+    0.02
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.28,
+  "ankle": 0.06,
+  "hem": 0.37,
+  "robe": false,
+  "grab": [
+   [
+    "hand.L",
+    0.165,
+    0.24,
+    0.38,
+    0.75,
+    -0.2,
+    0.25
+   ],
+   [
+    "hand.R",
+    -0.24,
+    -0.17,
+    0.24,
+    0.5,
+    -0.1,
+    0.1
+   ]
+  ],
+  "trunk": [
+   [
+    -0.3,
+    0.3,
+    0,
+    0.74,
+    -1,
+    -0.055
+   ]
+  ]
+ },
+ "wrap": {
+  "name": "African Woman in Traditional Dress",
+  "page": "https://mint.gg/free-3d-models/african-woman-in-traditional-dress",
+  "url": "https://cdn.mint.gg/owned-artifacts/7167f889726a6f5ead48ccfcdc7484ac02696cd5a18e7922b853bc82a0f34ad3",
+  "sha256": "6d88b41c54a9214b2a916010b34526f209504751e6559912ee276ac828d2b026",
+  "tall": 1.78,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.79,
+  "head": 0.82,
+  "shoulder": [
+   0.11,
+   0.73,
+   -0.01
+  ],
+  "elbow": [
+   [
+    -0.14,
+    0.6,
+    0
+   ],
+   [
+    0.14,
+    0.6,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.04,
+    0.6,
+    0.1
+   ],
+   [
+    0.04,
+    0.6,
+    0.1
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.05,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.08,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "shamma": {
+  "name": "Ethiopian Woman in Habesha Dress",
+  "page": "https://mint.gg/free-3d-models/ethiopian-woman-in-habesha-dress",
+  "url": "https://cdn.mint.gg/owned-artifacts/cb51c7a3753537243bacf27e3b4ebc48b94be2c44323da8a28072c20c37e3d01",
+  "sha256": "a615d44bfafa446ec0693e9f17754a35fb11697cd3a45f9d17ead594d700a85d",
+  "tall": 1.68,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.84,
+  "head": 0.87,
+  "shoulder": [
+   0.11,
+   0.78,
+   0
+  ],
+  "elbow": [
+   [
+    -0.14,
+    0.63,
+    0
+   ],
+   [
+    0.14,
+    0.67,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.135,
+    0.5,
+    0.02
+   ],
+   [
+    0.06,
+    0.63,
+    0.1
+   ]
+  ],
+  "arms": [
+   0.4,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.06,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "stola": {
+  "name": "Ancient Roman Woman",
+  "page": "https://mint.gg/free-3d-models/ancient-roman-woman",
+  "url": "https://cdn.mint.gg/owned-artifacts/b861844243991f4fda1a3c3e3ddd0472d7ec03f1ca23f765769fbecd31be85be",
+  "sha256": "c7fbeccf326c18707a2b0b5a75ac2561b7c2323b5db7e9444d38256cde37bcb2",
+  "tall": 1.68,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.11,
+   0.77,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.14,
+    0.63,
+    -0.02
+   ],
+   [
+    0.14,
+    0.63,
+    -0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.155,
+    0.51,
+    0
+   ],
+   [
+    0.155,
+    0.51,
+    0
+   ]
+  ],
+  "arms": [
+   0.5,
+   0.5
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.09,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "clogs": {
+  "name": "Dutch Woman in Traditional Dress",
+  "page": "https://mint.gg/free-3d-models/dutch-woman-in-traditional-dress",
+  "url": "https://cdn.mint.gg/owned-artifacts/864bca95609e2c62992161a9327b36581d717b12ee4bf023f739e92a1d7d1228",
+  "sha256": "d1ca2ce6c3f69d005bc8ae6a677ec319487a19fcce9726dea0958da0c66308b8",
+  "tall": 1.76,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.79,
+  "head": 0.81,
+  "shoulder": [
+   0.11,
+   0.74,
+   -0.01
+  ],
+  "elbow": [
+   [
+    -0.15,
+    0.6,
+    0
+   ],
+   [
+    0.15,
+    0.6,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.17,
+    0.47,
+    0.01
+   ],
+   [
+    0.17,
+    0.47,
+    0.01
+   ]
+  ],
+  "arms": [
+   0.7,
+   0.7
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.11,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "fisher": {
+  "name": "Fisherman with Fishing Net",
+  "page": "https://mint.gg/free-3d-models/fisherman-with-fishing-net",
+  "url": "https://cdn.mint.gg/owned-artifacts/58a5ad9a04caa10695a68091735a3b36ec35721230164425e94c59de0d997882",
+  "sha256": "8189053137e5cbe3a43cbb0004e2ced8107ed6f3eea1b64cc3b5bd881947e829",
+  "tall": 1.8,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.81,
+  "head": 0.84,
+  "shoulder": [
+   0.12,
+   0.78,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.21,
+    0.65,
+    0
+   ],
+   [
+    0.18,
+    0.6,
+    -0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.13,
+    0.68,
+    0.1
+   ],
+   [
+    0.22,
+    0.5,
+    0.01
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.1
+  ],
+  "hip": 0.47,
+  "hx": 0.065,
+  "knee": 0.25,
+  "ankle": 0.06,
+  "hem": 0,
+  "robe": false,
+  "grab": [
+   [
+    "hand.L",
+    0.09,
+    0.24,
+    0.32,
+    0.56,
+    -0.06,
+    0.12
+   ],
+   [
+    "spine2",
+    -0.18,
+    0,
+    0.36,
+    0.82,
+    0.045,
+    0.2
+   ]
+  ],
+  "trunk": []
+ },
+ "farmer": {
+  "name": "Medieval Peasant Farmer",
+  "page": "https://mint.gg/free-3d-models/medieval-peasant-farmer",
+  "url": "https://cdn.mint.gg/owned-artifacts/3bac50ea04f7c34bd193df107a6187f03537dc3ffd06f97ce278d1cf7a8e4303",
+  "sha256": "5b90be90aca468e5688b775b5b9b98384e6f8bc0463dbbc02436419b99ae7a7d",
+  "tall": 1.88,
+  "base": 0,
+  "cx": -0.04,
+  "neck": 0.79,
+  "head": 0.82,
+  "shoulder": [
+   0.11,
+   0.76,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.2,
+    0.6,
+    -0.01
+   ],
+   [
+    0.12,
+    0.62,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.23,
+    0.46,
+    0.02
+   ],
+   [
+    0.18,
+    0.66,
+    0.11
+   ]
+  ],
+  "arms": [
+   0.5,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.31,
+  "robe": false,
+  "grab": [
+   [
+    "hand.L",
+    0.13,
+    0.28,
+    0,
+    1,
+    0.08,
+    0.2
+   ]
+  ],
+  "trunk": []
+ },
+ "reaper": {
+  "name": "Indian Farmer Character",
+  "page": "https://mint.gg/free-3d-models/indian-farmer-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/c7256f757b4ced0c62022016e8b5e81c5e2f52e50635d66011578de1687a4dbd",
+  "sha256": "c590001622a89df60e16933462bc7a0bb9b72d08a2a7340254719eb7a10f7c74",
+  "tall": 1.8,
+  "base": 0,
+  "cx": -0.03,
+  "neck": 0.82,
+  "head": 0.85,
+  "shoulder": [
+   0.1,
+   0.79,
+   -0.04
+  ],
+  "elbow": [
+   [
+    -0.22,
+    0.62,
+    -0.02
+   ],
+   [
+    0.14,
+    0.66,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.25,
+    0.5,
+    0
+   ],
+   [
+    0.12,
+    0.76,
+    0.1
+   ]
+  ],
+  "arms": [
+   0.5,
+   0.05
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.28,
+  "ankle": 0.06,
+  "hem": 0.42,
+  "robe": false,
+  "grab": [
+   [
+    "spine2",
+    -0.2,
+    -0.095,
+    0.8,
+    1,
+    -0.35,
+    0
+   ],
+   [
+    "spine2",
+    0,
+    0.32,
+    0.68,
+    0.86,
+    0.08,
+    0.35
+   ]
+  ],
+  "trunk": []
+ },
+ "cane": {
+  "name": "Indian Old Man in Dhoti",
+  "page": "https://mint.gg/free-3d-models/indian-old-man-in-dhoti",
+  "url": "https://cdn.mint.gg/owned-artifacts/6c0f91ae165d1862ae21a8a09d10b94fef5a51b0acac71a7ff4c46222ce22df9",
+  "sha256": "03e29462c874cb5415b1036deb163300f7f5567fe25394daa337fa7d2b3964f5",
+  "tall": 1.72,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.12,
+   0.79,
+   -0.06
+  ],
+  "elbow": [
+   [
+    -0.16,
+    0.65,
+    0
+   ],
+   [
+    0.17,
+    0.6,
+    -0.06
+   ]
+  ],
+  "wrist": [
+   [
+    -0.17,
+    0.59,
+    0.11
+   ],
+   [
+    0.17,
+    0.47,
+    -0.04
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.4
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.29,
+  "ankle": 0.06,
+  "hem": 0.31,
+  "robe": false,
+  "grab": [
+   [
+    "hand.R",
+    -0.22,
+    -0.12,
+    0,
+    0.62,
+    0.1,
+    0.2
+   ]
+  ],
+  "trunk": []
+ },
+ "sari": {
+  "name": "Indian Old Woman in Sari",
+  "page": "https://mint.gg/free-3d-models/indian-old-woman-in-sari",
+  "url": "https://cdn.mint.gg/owned-artifacts/f365efbd1473f80abd9efb0105162446751e88d0f4106fd8c8fb18448e0069bc",
+  "sha256": "3b2f04751a1882c2ba6e799f79de8d4deb3c14c4e8a078fd36590c6fd00865a6",
+  "tall": 1.6,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.85,
+  "shoulder": [
+   0.12,
+   0.78,
+   -0.03
+  ],
+  "elbow": [
+   [
+    -0.16,
+    0.61,
+    -0.02
+   ],
+   [
+    0.16,
+    0.61,
+    -0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.175,
+    0.5,
+    0.02
+   ],
+   [
+    0.175,
+    0.5,
+    0.02
+   ]
+  ],
+  "arms": [
+   0.45,
+   0.45
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.06,
+  "robe": true,
+  "grab": [],
+  "trunk": []
+ },
+ "goodwife": {
+  "name": "Medieval Peasant Woman",
+  "page": "https://mint.gg/free-3d-models/medieval-peasant-woman",
+  "url": "https://cdn.mint.gg/owned-artifacts/24a43fbc6556c49449adef9f3f5764ce91f65a27f837adb853368c8d0ab12ed0",
+  "sha256": "4ed626494facfd7aaf1d02a7a6d3c0f3f680f08d0cf4e33df68274ea9e9c01ef",
+  "tall": 1.68,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.85,
+  "shoulder": [
+   0.11,
+   0.77,
+   -0.01
+  ],
+  "elbow": [
+   [
+    -0.17,
+    0.62,
+    0
+   ],
+   [
+    0.17,
+    0.64,
+    0
+   ]
+  ],
+  "wrist": [
+   [
+    -0.21,
+    0.5,
+    0.03
+   ],
+   [
+    0.2,
+    0.6,
+    0.1
+   ]
+  ],
+  "arms": [
+   0.4,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.055,
+  "robe": true,
+  "grab": [
+   [
+    "hand.L",
+    0.08,
+    0.28,
+    0.43,
+    0.61,
+    0.0,
+    0.2
+   ]
+  ],
+  "trunk": []
+ },
+ "shepherd": {
+  "name": "Shepherd Character",
+  "page": "https://mint.gg/free-3d-models/shepherd-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/25880b9d183dba1989488acbf93b3146d8c26d4d5f901943b3f8b6abac2ead12",
+  "sha256": "2874822909c0534fb8695b89ba1b663c4cb2cfd46140c4dec01152ed0066986f",
+  "tall": 1.88,
+  "base": 0,
+  "cx": 0,
+  "neck": 0.83,
+  "head": 0.86,
+  "shoulder": [
+   0.13,
+   0.76,
+   -0.02
+  ],
+  "elbow": [
+   [
+    -0.19,
+    0.6,
+    -0.02
+   ],
+   [
+    0.17,
+    0.64,
+    0.02
+   ]
+  ],
+  "wrist": [
+   [
+    -0.2,
+    0.47,
+    0
+   ],
+   [
+    0.185,
+    0.69,
+    0.12
+   ]
+  ],
+  "arms": [
+   0.45,
+   0.1
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.27,
+  "ankle": 0.06,
+  "hem": 0.08,
+  "robe": true,
+  "grab": [
+   [
+    "hand.L",
+    0.15,
+    0.26,
+    0,
+    1,
+    0.1,
+    0.24
+   ]
+  ],
+  "trunk": []
+ },
+ "tailor": {
+  "name": "Tailor Character",
+  "page": "https://mint.gg/free-3d-models/tailor-character",
+  "url": "https://cdn.mint.gg/owned-artifacts/f6ebc56866882ee8258a5cb83faca3d7569a156195f484f6ea241cc368756579",
+  "sha256": "1c8c96c444e48821bb8cbc1ac184770ed96c59026856a2fb41b59028b08b201f",
+  "tall": 1.76,
+  "base": 0,
+  "cx": 0.04,
+  "neck": 0.85,
+  "head": 0.88,
+  "shoulder": [
+   0.12,
+   0.8,
+   -0.07
+  ],
+  "elbow": [
+   [
+    -0.1,
+    0.68,
+    -0.04
+   ],
+   [
+    0.2,
+    0.64,
+    -0.07
+   ]
+  ],
+  "wrist": [
+   [
+    -0.16,
+    0.63,
+    0.12
+   ],
+   [
+    0.2,
+    0.5,
+    -0.03
+   ]
+  ],
+  "arms": [
+   0.1,
+   0.6
+  ],
+  "hip": 0.5,
+  "hx": 0.065,
+  "knee": 0.28,
+  "ankle": 0.06,
+  "hem": 0,
+  "robe": false,
+  "grab": [
+   [
+    "hand.R",
+    -0.26,
+    -0.1,
+    0.6,
+    0.95,
+    0.09,
+    0.25
+   ]
+  ],
+  "trunk": []
+ }
+}

@@ -1141,7 +1141,9 @@ export function createHollowVolleyLipMaterial() {
   {
     float crack = 1.0 - smoothstep(0.0, 0.12, abs(snoise(vec3(atan(vLipLocal.z, vLipLocal.x) * 3.0, vLipLocal.y * 9.0, 1.7))));
     float crest = smoothstep(0.04, 0.16, vLipLocal.y);
-    totalEmissiveRadiance += uColorSeam * crack * crest * uHeat * uCrackGlow;
+    // A continuous raised rim remains legible when the floor is foreshortened.
+    vec3 rim = mix(uColorSeam, vec3(1.0), .23);
+    totalEmissiveRadiance += rim * (.62 + .48 * crack) * crest * (.72 + .28 * uHeat) * uCrackGlow;
   }`
         );
     },
@@ -1259,8 +1261,9 @@ const WELL_FRAGMENT = /* glsl */ `
   void main() {
     vec2 p = vUv * 2.0 - 1.0;
     float r = length(p);
+    float footprint = clamp(fwidth(r), 0.015, 0.17);
     if (r > 1.0) discard;
-    float a = atan(p.y, p.x);
+    float a = r > 0.0001 ? atan(p.y, p.x) : 0.0;
     // Spiral arms drawn down into the hole: they wind tighter toward the heart.
     float wind = uArms * a + uTwist * log(max(r, 0.03)) * 3.0 + uPhase;
     float n = snoise(vec3(p * 3.0, uSeed + uPhase * 0.15));
@@ -1270,8 +1273,17 @@ const WELL_FRAGMENT = /* glsl */ `
     vec3 col = uColorDeep;
     col = mix(col, uColorArm * uGlow * (0.6 + 0.8 * uHeat), arm * (0.35 + 0.65 * smoothstep(0.2, 0.7, r)));
     float band = smoothstep(0.7, 0.9, r) * (1.0 - smoothstep(0.9, 1.0, r));
-    col += uColorRim * band * uGlow * (0.15 + 0.18 * uHeat) * (0.5 + 0.5 * n);
-    col *= 1.0 - 0.6 * hole * (1.0 - arm);
+    col += uColorRim * band * uGlow * (0.26 + 0.24 * uHeat + 0.36 * arm) * (0.66 + 0.34 * n);
+    // A narrow inner crest follows the spiral as the outer light cools.
+    float crest = smoothstep(0.72, 1.0, arm) * smoothstep(0.18, 0.48, r);
+    col += uColorRim * uGlow * crest * (0.24 + 0.32 * band);
+    // Keep spiral light outside the throat and break up the rim per seed.
+    col *= 1.0 - 0.44 * band * (1.0 - smoothstep(0.18, 0.6, n));
+    // A scalloped inner lip separates adjacent wells after the shock
+    // has settled. Keep the lit arc at least one sample wide in perspective.
+    float lip = 1.0 - smoothstep(.045, .11 + footprint, abs(r - .68 - .04 * n));
+    col += uColorRim * uGlow * lip * (.72 + .42 * arm);
+    col = mix(uColorDeep * 0.28, col, smoothstep(0.23, 0.49, r));
     float alpha = uOpacity * (1.0 - smoothstep(0.9, 1.0, r)) * clamp(0.85 + hole + arm * 0.3, 0.0, 1.0);
     gl_FragColor = vec4(col, alpha);
   }

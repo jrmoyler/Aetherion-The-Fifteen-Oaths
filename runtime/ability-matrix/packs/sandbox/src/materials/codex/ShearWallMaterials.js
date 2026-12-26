@@ -420,10 +420,10 @@ const BODY_FRAGMENT = /* glsl */ `
     col = mix(col, uColorD, crease * uCrease);
     // Only the curling lip of the crest catches a pale edge.
     float lip = smoothstep(0.72, 0.9, h) * (1.0 - smoothstep(0.93, 1.0, h));
-    col += uColorA * lip * uLip * (0.4 + 0.6 * shade);
+    col += uColorA * lip * uLip * (0.54 + 0.72 * shade);
     // Light on the rib crests only — thin upright highlights on the dark mass.
     float rib = smoothstep(0.82, 0.98, abs(vFold)) * smoothstep(0.08, 0.3, h);
-    col += mix(uColorB, uColorA, 0.35) * rib * uRib * (0.3 + 0.7 * shade) * (0.6 + 0.4 * dens);
+    col += mix(uColorB, uColorA, 0.64) * rib * uRib * (0.55 + 0.85 * shade) * (0.6 + 0.4 * dens);
     col += uColorA * rim;
     col += uColorA * seam * uSeamGlow * (0.15 + uSeamFlash * 1.2);
 

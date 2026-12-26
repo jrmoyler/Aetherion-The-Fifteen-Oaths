@@ -2,11 +2,23 @@
 // Functions take the simulation instance `S` (see index.js) as their first argument.
 import { ABILITY_BY_ID } from '../abilities.js';
 import { CATALYSTS, MUTATIONS } from '../matrix.js';
+import { elementOf } from '../ability-elements.js'; // ultimates
 import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
+import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
+import { resolveWeaponBasic, blockFactor, MELEE_RISE } from './armory.js'; // arsenal-sim
+import { difficultyMul } from './records.js';
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
+// creature-sim: height in combat. A ground strike reaches feet at most HEIGHT_REACH above the striker; a move marked
+// `low` reaches LOW_REACH (jump it); projectiles and moves marked `tall` reach any height.
+export { MELEE_RISE as HEIGHT_REACH } from './armory.js'; // one constant for both streams (2.5 m)
+export const LOW_REACH = 0.6;
+/** Metres between an entity's feet and the ground under it: a creature's flight altitude, a hero's jump or glide (`hov`, set in onMove). */
+export const heightOver = (S, e) => (e.k === 'p' ? e.hov ?? 0 : e.alt ?? 0);
+/** True when one of the two is too far above the other for a ground blade to reach. */
+export const outOfReach = (a, b) => Math.abs(heightOver(null, a) - heightOver(null, b)) > MELEE_RISE;
 /**
  * Hostility. Different teams fight (neutral team 0 never); two TEAM_PLAYER entities (players or their
  * pets) are hostile only under the PvP rules in social.js (duel partners, or both flagged outside
@@ -185,6 +197,7 @@ function matrixContact(S, src, dst, ab, base) {
 export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (!dst || !dst.alive || dst.invuln || dst.k === 'o') return 0;
   if (src && !hostile(src, dst)) return 0;
+  if (dst.mo && dodgeBlocks(S, src, dst, opts)) return 0; // motion: a dodge's i-frames ignore strikes
   let mul = 1;
   let rx = null, matrix = null;
   const direct = src?.alive && !opts.dot && !opts.followup;
@@ -195,8 +208,10 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     schedule(S, 0, { kind:'hit', src:dst.id, team:dst.team, dst:src.id, amount:guard.power,
       ability:guard.ability, element:guard.element, opts:{ followup:true, retaliation:true } });
   }
+  const block = direct && dst.guard ? blockFactor(src, dst) : 1; // arsenal-sim: a raised shield, from the front
+  mul *= block;
   if (opts.domain && src?.alive) applyStatus(S, dst, 'slow', 1.3, .3, src);
-  const contactAbility = direct && ABILITY_BY_ID[abilityId === 'pet/strike' ? src.model : abilityId];
+  const contactAbility = direct && ABILITY_BY_ID[abilityId === 'pet/strike' ? src.ab ?? src.model : abilityId];
   if (contactAbility?.school) {
     const result = matrixContact(S, src, dst, contactAbility, base);
     mul *= result.factor;
@@ -229,6 +244,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     }
   }
   const ex = hasStatus(dst, 'expose'); if (ex) mul *= 1 + ex.mag;
+  if (dst.mitigate && src) mul *= dst.mitigate(S, src, dst, opts); // creature-sim: armoured fronts, links, boss wards (mobs.js)
   if (src && src.lvl && dst.lvl) mul *= clamp(1 + (src.lvl - dst.lvl) * 0.04, 0.55, 1.3);
   let crit = false;
   if (src && !opts.dot && !opts.noCrit) {
@@ -242,7 +258,8 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   const credit = creditOf(S, src);
   const pvp = isPvp(credit, dst);
   if (pvp) mul *= PVP_DAMAGE_MUL;
-  let amount = Math.max(1, Math.round(base * mul));
+  mul *= difficultyMul(credit, dst); // each player's chosen difficulty (shared/sim/records.js)
+  let amount = Math.max(1, Math.round(opts.fixed ? base : base * mul)); // fixed: a finisher deals its named share, no more
   // shields absorb first
   const sh = hasStatus(dst, 'shield');
   let absorbed = 0;
@@ -253,6 +270,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   // duels end at 1 HP: the opponent can never kill a duellist
   let duelWon = false;
   if (pvp && dst.duelLive && credit.duel === dst.duel && dst.hp - amount < 1) { amount = Math.max(0, Math.ceil(dst.hp) - 1); duelWon = true; }
+  if (dst.mo) onStruck(S, dst, amount); // motion: a heavy blow throws a rider, any blow shuts a wing
   dst.hp -= amount;
   dst.combatUntil = S.t + 6000;
   if (pvp) onPvpDamage(S, credit, dst);
@@ -269,11 +287,13 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (counter || opts.retaliation) hit.counter = true;
   if (contactAbility?.primedName) hit.primed = contactAbility.primedName;
   if (absorbed) hit.absorbed = absorbed;
+  if (block < 1) hit.block = true;
   // Names are not unique (Holy has two different Absolution effects).
   if (rx) hit.rx = rx;
   if (matrix?.catalyst) hit.catalyst = matrix.catalyst;
   if (matrix?.mutation) hit.mutation = matrix.mutation;
   if (opts.dot) hit.dot = true;
+  if (opts.kb && dst.k === 'p') hit.kb = opts.kb; // creature-sim: heavy strikes shove players (applied by the client)
   S.ev(hit, dst.x, dst.z);
   S.stats.hits++;
   // lifesteal / radiant healing
@@ -281,6 +301,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (src && src.alive && element === 'light' && !opts.dot) heal(S, src, src, amount * ELEMENT_STATUS.light[3]);
   if (duelWon) { dst.hp = Math.max(1, dst.hp); S.duelDefeat(dst, credit); return amount; }
   if (dst.hp <= 0) { dst.hp = 0; S.kill(dst, src); return amount; }
+  if (opts.inflict) applyStatus(S, dst, opts.inflict[0], opts.inflict[1], opts.inflict[2] ?? 1, src); // creature-sim: a move's own status
   // on-hit element status
   if (element && !opts.dot && !opts.noStatus) {
     const es = ELEMENT_STATUS[element];
@@ -439,7 +460,7 @@ export function processDelayed(S) {
         const { x, z, reach, halfAngle } = it.strike;
         const dx = dst.x - x, dz = dst.z - z;
         const distance = Math.hypot(dx, dz);
-        if (distance > reach || dx * it.dir.x + dz * it.dir.z < distance * Math.cos(halfAngle)) {
+        if (distance > reach || dx * it.dir.x + dz * it.dir.z < distance * Math.cos(halfAngle) || outOfReach(src, dst)) {
           if (dst.k === 'p') {
             src.counterOpening = { player: dst.id, until: S.t + 1600 };
             S.ev({ type: 'opening', src: src.id, dst: dst.id }, src.x, src.z);
@@ -460,6 +481,8 @@ export function processDelayed(S) {
       dealDamage(S, src, dst, it.amount, it.element, it.ability, it.opts);
     } else if (it.kind === 'area') {
       areaDamage(S, src, it, it.x, it.z, it.r);
+    } else if (it.kind === 'call') {
+      it.fn(S, src, it); // creature-sim: telegraphed moves (moves.js)
     } else if (it.kind === 'zonetick') {
       areaDamage(S, src, it, it.x, it.z, it.r);
       if (--it.left > 0) schedule(S, 1, it);
@@ -487,7 +510,7 @@ export function areaDamage(S, src, it, x, z, r) {
  */
 export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   const shape = ab.shape;
-  const el = ab.element ?? c.element;
+  const el = elementOf(ab, c); // ultimates: one resolver for element (shared/ability-elements.js)
   const base = ab.damage;
   let d = dir;
   if (target && target !== c) {
@@ -512,30 +535,32 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   const portion = repeat === 1 ? base : base * 1.25 / repeat;
   const followup = { followup:true, noStatus:true, noCrit:true };
 
-  if (shape === 'melee') {
+  if (ab.form === 'thrust' || ab.form === 'deploy') resolveWeaponBasic(S, c, ab, d, target, el); // arsenal-sim: weapon-class forms
+  else if (shape === 'melee') {
     const R = range + 0.8;
     const list = hostilesNear(S, c, c.x, c.z, R + 2);
     const hits = [];
     for (const e of list) {
       const dx = e.x - c.x, dz = e.z - c.z, l = Math.hypot(dx, dz);
       const reach = R + (e.radius ?? 0.5);
-      if (l > reach) continue;
-      if (e !== target && l > 0.8 && (dx * d.x + dz * d.z) / l < 0.34) continue; // ~140 deg arc
+      if (l > reach || outOfReach(c, e)) continue; // creature-sim: a blade does not reach a flier
+      if (e !== target && l > 0.8 && (dx * d.x + dz * d.z) / l < (ab.arcCos ?? 0.34)) continue; // ~140 deg arc, or the weapon class's
       hits.push([e, l]);
     }
     hits.sort((a, b) => (a[0] === target ? -1 : b[0] === target ? 1 : a[1] - b[1]));
-    const max = ab.kind === 'basic' ? 2 : 4;
-    for (let i = 0; i < hits.length && i < max; i++) dealDamage(S, c, hits[i][0], base * (i === 0 ? 1 : 0.7), el, ab.id, { statusMul: ab.kind === 'basic' ? 0.5 : 1 });
+    const max = ab.targets ?? (ab.kind === 'basic' ? 2 : 4);
+    for (let i = 0; i < hits.length && i < max; i++) dealDamage(S, c, hits[i][0], base * (i === 0 ? 1 : ab.falloff ?? 0.7), el, ab.id, { statusMul: ab.statusMul ?? (ab.kind === 'basic' ? 0.5 : 1) });
   } else if (shape === 'projectile') {
     const speed = ab.speed || 34;
     const lock = target && target.alive && hostile(c, target) && Math.hypot(target.x - c.x, target.z - c.z) <= range + 6 ? target : null;
     // A locked bolt flies a little past its target so it can chase a short step; a free shot flies its range.
-    const left = lock ? Math.min(range + 6, Math.hypot(lock.x - c.x, lock.z - c.z) + 6) : range;
+    const past = ab.form === 'thrown' ? 2 : 6; // a thrown weapon drops soon after its mark
+    const left = lock ? Math.min(range + past, Math.hypot(lock.x - c.x, lock.z - c.z) + past) : range;
     const bolt = {
       src: c.id, team: c.team, x: c.x, z: c.z, dx: d.x, dz: d.z, speed, left,
       r: ab.radius ?? 0.6, amount: portion, element: el, ability: ab.id,
-      home: lock?.id ?? null, lock: lock?.id ?? null, only: lock?.id ?? null, turn: BOLT_TURN.player,
-      opts: { statusMul: ab.kind === 'basic' ? 0.5 : 1 },
+      home: lock?.id ?? null, lock: lock?.id ?? null, only: lock?.id ?? null, turn: ab.turn ?? BOLT_TURN.player,
+      opts: { statusMul: ab.statusMul ?? (ab.kind === 'basic' ? 0.5 : 1) },
     };
     for (let i = 1; i < repeat; i++) schedule(S, interval * i, {
       kind:'volley', src:c.id, team:c.team, bolt:{ ...bolt, opts:followup },
@@ -586,5 +611,6 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   } else if (shape === 'summon') {
     S.spawnPet(c, ab, d);
   }
+  moveCaster(S, c, ab, aim, d); // motion: blinks, dashes and leaps carry the caster (CASTER_MOVES)
   return { aim: aim ?? { x: c.x + d.x * Math.min(range, 12), y: c.y, z: c.z + d.z * Math.min(range, 12) }, dir: d };
 }

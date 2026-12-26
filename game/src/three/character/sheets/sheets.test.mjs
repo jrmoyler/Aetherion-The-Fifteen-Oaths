@@ -142,22 +142,6 @@ test('common field armor leaves the hands and feet clear for each oath and class
   }
 });
 
-import { residentRecipe } from './residents.js';
-test('sanctuary clothing has finite geometry and normalized joint weights across roles', () => {
-  for (const [role, id] of Object.entries({ warden: '01-ninja', trainer: '05-ninja', quartermaster: '08-ninja',
-    artisan: '04-sorcerer', chronicler: '09-sorcerer', oathkeeper: '11-sorcerer' })) {
-    const recipe = residentRecipe(RECIPES['oath-' + id], role);
-    const { geometry, triangles, hanging } = buildCostume(recipe, { ...rig(), unarmed: true });
-    const { position, normal, skinWeight } = geometry.attributes;
-    assert.ok(position.array.every(Number.isFinite) && normal.array.every(Number.isFinite), role);
-    assert.ok(hanging > 0 && triangles < 40000, role + ' ' + triangles + ' triangles, ' + hanging + ' hanging');
-    for (let i = 0; i < skinWeight.count; i++) {
-      const sum = skinWeight.getX(i) + skinWeight.getY(i) + skinWeight.getZ(i) + skinWeight.getW(i);
-      if (Math.abs(sum - 1) > .001) assert.fail(role + ' unnormalized vertex ' + i);
-    }
-  }
-});
-
 test('a staff head that floats off its shaft is seated on it, rings and sphere together', async () => {
   const { seatHeads } = await import('./weapon-islands.js'), { BufferAttribute } = await import('three');
   const points = [], indices = [], bar = (x, y0, y1, r) => { const at = points.length / 3; for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI * 2; points.push(x + Math.cos(a) * r, i < 6 ? y0 : y1, Math.sin(a) * r); } for (let i = 0; i < 10; i++) indices.push(at + i, at + i + 1, at + i + 2); };

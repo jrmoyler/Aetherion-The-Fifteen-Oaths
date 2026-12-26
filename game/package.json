@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "sync:animals": "node scripts/sync-animals.mjs",
+    "predev": "node scripts/sync-animals.mjs",
     "dev": "vite --host",
+    "prebuild": "node scripts/sync-animals.mjs",
     "build": "node --max-old-space-size=4096 ./node_modules/vite/bin/vite.js build",
     "test:release": "node test/release-size.mjs",
     "preview": "vite preview --host"
@@ -13,6 +16,7 @@
     "@babylonjs/core": "^9.31.0",
     "@babylonjs/loaders": "^9.31.0",
     "@babylonjs/materials": "^9.31.0",
+    "animajs": "https://github.com/maxliebscher/animaJS/archive/5fa4670c706a5aeadd3d72d17f9d8e2351a70d07.tar.gz",
     "animejs": "^4.5.0",
     "three": "0.185.1"
   },

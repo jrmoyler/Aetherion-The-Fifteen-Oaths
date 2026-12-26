@@ -100,7 +100,8 @@ const authored=[
       const left=[-1,0,1],middle=[1,-1,0],right=[0,1,-1],a=ease(.18,.38,t),b=ease(.39,.59,t),drop=ease(.67,.78,t);
       cards.forEach((p,i)=>{const x=(left[i]+(middle[i]-left[i])*a+(right[i]-middle[i])*b)*1.55;
         p.position.set(x,1.34+.52*Math.sin((a+b)*Math.PI)*(i===1?-1:1)-drop*(i?0:1.11),.38*Math.sin((a+b)*Math.PI)*(i===1?1:-1));
-        p.rotation.y=Math.PI+(a+b)*Math.PI*2;p.rotation.x=i?0:-drop*Math.PI/2;p.rotation.z=(i-1)*.08*(1-a);
+        // Bank into each exchange without turning the entire hand edge-on.
+        p.rotation.y=Math.PI+.58*Math.sin((a+b)*Math.PI)*(i===1?-1:1);p.rotation.x=i?0:-drop*Math.PI/2;p.rotation.z=(i-1)*.08*(1-a);
         p.scale.setScalar(1.23*breathe(t)*(i?1-ease(.61,.78,t):1+.48*drop));
       });
       const pop=ease(.71,.82,t);royal.visible=pop>.001;royal.position.set(cards[0].position.x,.18,0);
@@ -129,9 +130,15 @@ const authored=[
         const f=(i+1)/8,appear=ease(i*.036,i*.036+.13,t),start=.43+(7-i)*.049,fall=ease(start,start+.105,t),fracture=ease(start+.06,start+.23,t);
         const x=Math.sin(i*.78)*.75;frame.position.set(x,(.68+i*.27)*(1-fall)+.15,reach*f);
         frame.visible=appear>.001&&fracture<.995;frame.scale.setScalar(Math.max(.001,appear*(1-fracture*.8)));
-        landing.rotation.y=.72*Math.sin(i*1.03)+.22*(1-appear);landing.rotation.z=(1-appear)*.72;
+        // Two narrow flights frame an open central shaft. Retain the
+        // original wavy contact line when they drop back together.
+        const split=1-fall;
+        frame.position.x=x*(1-.82*split);
+        landing.rotation.y=(.72-.5*split)*Math.sin(i*1.03)+.22*(1-appear);landing.rotation.z=(1-appear)*.72;
+        arch.position.x=(i%4===1?1:-1)*split;
+        arch.scale.x=1-.68*split;
         arch.rotation.y=i%4===1?.13:Math.PI*.48;arch.scale.y=.74+.22*i;arch.rotation.z=fracture*.56;
-        pair.forEach((p,j)=>{const side=j?1:-1;p.position.x=side*(.57+fracture*.72);p.position.y=fracture*(j?.35:-.18);p.rotation.z=side*fracture*1.22;p.rotation.x=side*.2*fracture;});
+        pair.forEach((p,j)=>{const side=j?1:-1;p.scale.x=1-.48*split;p.position.x=side*(.57+.43*split+fracture*.72);p.position.y=fracture*(j?.35:-.18);p.rotation.z=side*fracture*1.22;p.rotation.x=side*.2*fracture;});
         if(t>=start+.084&&t<start+.15)hit('tread'+i,x,reach*f,1.55);
       });
     }},
@@ -157,16 +164,18 @@ const authored=[
     },
     update({masks,composite},t,r,hit){
       const merge=ease(.61,.73,t),unmask=ease(.85,.99,t);
-      composite.visible=merge>.001&&unmask<.999;composite.position.set(0,1.53+.29*Math.sin(merge*Math.PI),0);
-      composite.scale.setScalar(1.57*merge*(1-unmask));composite.rotation.y=Math.PI+.17-.53*(1-merge);
+      composite.visible=merge>.001&&unmask<.999;composite.position.set(0,2.83+.13*Math.sin(merge*Math.PI),.45);
+      composite.scale.setScalar(.98*merge*(1-unmask));composite.rotation.y=Math.PI+.17-.53*(1-merge);
 
       const wind=ease(.06,.52,t),collapse=ease(.53,.68,t),d=2.05*(1-collapse)+.24;
       masks.forEach((p,i)=>{const a=i*Math.PI+wind*3.5;
-        p.position.set(Math.sin(a)*d,1.34+.21*Math.sin(2*a),Math.cos(a)*d);
+        // The near mask rises over the mark as it crosses the sightline.
+        const lift=Math.max(collapse,Math.max(0,-Math.cos(a))**4);
+        p.position.set(Math.sin(a)*d,1.34+.21*Math.sin(2*a)+1.6*lift,Math.cos(a)*d);
         const rebound=ease(.68,.84,t);p.position.x+=(i?1:-1)*rebound*.85;
         p.position.y+=rebound*.42;p.rotation.y=(a+Math.PI*collapse)*(1-rebound)+(Math.PI+.28)*rebound;
         p.rotation.z=.15*Math.sin(a)+(i?1:-1)*.28*rebound;
-        p.scale.setScalar(breathe(t)*(1-ease(.61,.75,t)));});
+        p.scale.setScalar((1-.22*lift)*breathe(t)*(1-ease(.61,.75,t)));});
       if(t>.64&&t<.72)hit('kiss',0,0,2.4);
     }}
 ].map(s=>({...s,element:'illusion',accent:'#eda4d3'}));

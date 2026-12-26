@@ -1,6 +1,7 @@
 import { AdditiveBlending, Color, DoubleSide, FrontSide, NormalBlending, ShaderMaterial } from 'three';
 import { noiseGLSL } from '../../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../../shaders/lib/common.glsl.js';
+import { receiverDepthUniforms, receiverDepth } from '../../../materials/codex/receiverDepth.js';
 import { sharedUniforms } from '../../../core/FrameUniforms.js';
 import { settings } from '../../../config/settings.js';
 import { getColor } from '../../../utils/color.js';
@@ -384,6 +385,9 @@ const ICE_FRAGMENT = /* glsl */ `
   ${commonGLSL}
   ${RAMP_GLSL}
 
+  ${receiverDepthUniforms}
+  ${receiverDepth}
+
   // Voronoi edge distance (F2 − F1): the crack network.
   float crackNet(vec2 p) {
     vec2 n = floor(p);
@@ -402,6 +406,8 @@ const ICE_FRAGMENT = /* glsl */ `
   }
 
   void main() {
+    // Preserve the silhouette of each trapped body as the armour seals.
+    if (bodyBehind(-vViewDir) > 0.4) discard;
     float seed = vState.x;
     // Exit: a noise dissolve with a white-hot edge.
     float dn = snoise01(vLocal * 3.1 + seed * 17.0);

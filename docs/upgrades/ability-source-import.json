@@ -1,7 +1,211 @@
 {
  "repository": "https://github.com/jrmoyler/Ability-Matrix",
- "commit": "3accb7454477a3d96a4f34a57b443d2669092a22",
+ "commit": "a8e5e05b02a4213f8beb7688a8157e483d760796",
+ "previousCommit": "3accb7454477a3d96a4f34a57b443d2669092a22",
+ "scope": [
+  "packs/sandbox/src/",
+  "packs/linear/src/",
+  "packs/linear-ext/src/",
+  "packs/linear-extended/src/",
+  "packs/casting/src/",
+  "packs/handcast/src/",
+  "packs/collective/src/",
+  "presets/eteru/",
+  "packs/sandbox/public/licenses/",
+  "packs/sandbox/public/spellbook-art/",
+  "scripts/eteru-catalog.mjs",
+  "scripts/eteru-balance.mjs",
+  "tools/vendor-eteru.mjs"
+ ],
  "files": [
+  {
+   "path": "runtime/ability-matrix/packs/casting/src/postprocessing/GradeShader.js",
+   "sha256": "cc5f56175c94f2e8a65efac019faa3084fabc3b456b9416a62829b2c58cc784e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/casting/src/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/collective/src/materials/collective/ChronoFractureMaterials.js",
+   "sha256": "2613caa2b3c51cde033318d979709e93bdf53b94a23eb974751fd2a6f746b326"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/collective/src/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/collective/src/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/handcast/src/abilities/GlacialPrisonAbility.js",
+   "sha256": "4a84b2ff8abe9f815de0328b3721da8e379668b0c4502f4c813ea1062befed36"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/handcast/src/materials/GlacialMaterials.js",
+   "sha256": "54c4ef58628491bbcba5bb9efac24947e71f81f38dd1a4d636e1e1b004a09e80"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/handcast/src/materials/GlacialShardStormMaterials.js",
+   "sha256": "57f32f17b3efc4aeea5c5828195ab9629cf9c225cfeacef4dfe0a1e3853578f3"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/handcast/src/materials/PhoenixMaterials.js",
+   "sha256": "01c555a6ac0211794a6ee96ca7ae466f61e8eb405dd85424579f8222677619f5"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/handcast/src/materials/ToxicShieldMaterials.js",
+   "sha256": "d6b07ad1f18381b6af0bb1cec67940f7d03742e7632c9ac8c109f9123d4ff43e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/handcast/src/materials/VoidSlashMaterials.js",
+   "sha256": "8029585041e40dbb462ba78be3a106ae48576afb62abe01de5d42eac93f675ef"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/handcast/src/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/handcast/src/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-ext/src/abilities/PortalAbility.js",
+   "sha256": "eee1d22e5522a084e6b338dbd36b6fc447365a5aca7d3bf26a22561533a02f3a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-ext/src/config/settings.js",
+   "sha256": "14e576aeb87e4c52845eb57dfc8006a57f437012ec17efd9d94e8aa6c4a7420d"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-ext/src/effects/BurstSphere.js",
+   "sha256": "7d1b877964edf4f4c55afc925f6339f565f74baa0ee7cd3a6cf4c7424076100b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-ext/src/effects/FireBoost.js",
+   "sha256": "1fe9b87ce259b163360f15632bf7069f573699cb8d763a90c4411b0ad33ce308"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-ext/src/materials/PyreMaterial.js",
+   "sha256": "322765261c8e3579bc89ea436f188158350067655001ea771e6385a95fa557df"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-ext/src/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-ext/src/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-ext/src/ui/Editor.js",
+   "sha256": "6b34359384ef503d3b244b9c9a60a4f8b4866ef8a9de2e0ac2c755aa80f2da81"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-extended/src/materials/AstralNebulaMaterial.js",
+   "sha256": "85c6a16e106218cc8d75f1797c73b8a6d49a659d67c3deddb895cfc31a2f334f"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-extended/src/materials/RendPillarMaterial.js",
+   "sha256": "33dbc237ef99d5573c2929819697e5754285c034540239967d48f939815dd6ed"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-extended/src/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear-extended/src/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear/src/abilities/BeamAbility.js",
+   "sha256": "8b1a6385f26c4e45c862f083367da199a6699f332618fa1e797512d3f52fcf5e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear/src/abilities/ThunderAbility.js",
+   "sha256": "f1c97de3d9f6fdd1a29dea7f3cd7204f1c124e785e7c403582290cee5ebbf6ca"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear/src/effects/BurstSphere.js",
+   "sha256": "cd7afea390d9366de42bb3b1d1a29023e03248fbd41749247ca1f06de44b20ef"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear/src/materials/BeamMaterial.js",
+   "sha256": "39903eeeae5334937fbdd5dccc115a8661296444ffa3c14d3ccdce33b95db847"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear/src/materials/GlacierMaterial.js",
+   "sha256": "d40098ed35db5d4b8e4dc30a3fc30d095e33944cd758d07bdbee498fd0c4e32c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear/src/materials/IceMaterial.js",
+   "sha256": "1c88b8191002db8568c2e0dbe37afb32a64061f17beaaea7e516e09966bddebf"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear/src/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/linear/src/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/licenses/eteru.txt",
+   "sha256": "f3676b6980e185e7115f98120fcc0df6e025a622ac4ce030786b2af195d80b61"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/0.webp",
+   "sha256": "6908763eff7e276be7bf974c7ea15607b7ac27159e1bafdd763cb4778f4a04e6"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/1.webp",
+   "sha256": "1f591096409d3039f008de2f93d7e37bf4be6045cf02a2112742f3085c4f5c39"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/10.webp",
+   "sha256": "ad2278ecc010ad8e01f14b99ec009d81d6654265379bc1ba139e2fcd73e3a0f3"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/11.webp",
+   "sha256": "4f0cbdc9465902eaf85f2e2abe3f248062b00faec4235aabd5651bec86b3855a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/12.webp",
+   "sha256": "bf79e5ed3403084b7231d743ec4f911c0b21b128e2172a6c1a700eb7b6b65191"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/2.webp",
+   "sha256": "22541370a3b9cdd3d9c7116532a61a8726c14933e10e581adb2caa54aa6642f2"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/3.webp",
+   "sha256": "21e2e78b819936c89e734aa371780900f785c25835db197bffc1818bd7319411"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/4.webp",
+   "sha256": "01dbc7da5b8b79568381a78094db545e18597961198124ddd28bd5a782df8cb8"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/5.webp",
+   "sha256": "b108c4814645124ef57e2070fdad9eec0c306ce17b7c019f064efe7e1a893c85"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/6.webp",
+   "sha256": "191101ce0a1c21ee3868ae293a56afc2fef4b8d66b6786f09fa758a11c29b71a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/7.webp",
+   "sha256": "e97e1ebd8e3b07ca4abf1ca7f62eb66ca719ef2c0cec7c927e68d27f6dac12cd"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/8.webp",
+   "sha256": "75836fee302105f0a9081d3ce0df4d67297c2e2c6dc1b5fc4d4982d214c582c2"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/public/spellbook-art/9.webp",
+   "sha256": "2640a9b82ac56c0f705f8f6009a2a4e3750dd023a61d9986b48fc814dbefe7dd"
+  },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/AbilityManager.js",
    "sha256": "3edf8ba72bb3701fbcdc6b7c887ae4e9bed52872d247fcd7d257c016842c11f6"
@@ -13,6 +217,10 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/atlas/ArcRelayAbility.js",
    "sha256": "df50a04cd38524e97674655dd3c0079cf173745f406e0755e0aa76350ee306f1"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/atlas/ArcRelayPresentation.js",
+   "sha256": "dc4eb7857425590ca4adcb4f33ffd395e47f5529c36151d18c1a0103787ea52f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/atlas/ChronoRecallAbility.js",
@@ -56,7 +264,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/AcidChoirAbility.js",
-   "sha256": "5f34b71a792bcb87ac4b3882d63aae90ff2e5a84c379073b856c07387634fdc0"
+   "sha256": "33393dbe850f054bb205b75e75d7e2a5d75f47077ec3e0f28155262b273c67dd"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/AfterimageSwingAbility.js",
@@ -72,7 +280,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/AvalancheWakeAbility.js",
-   "sha256": "a3b9199740386bbf2408b1b51be74198cedeedd55b17e00a5dbb13020457ac84"
+   "sha256": "8105afbcf1da6c97c5efa7a616c8a590a6d072a8d86d32348fc5735fd51acb51"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/BallLightningAbility.js",
@@ -120,7 +328,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/ClotArmorAbility.js",
-   "sha256": "6f85e3aebdaadfc527e8f5df25f05497b462864d998e5e9c659bfa52d7306610"
+   "sha256": "a512852c94af5044a7d216254f21a616fcf74ef9ed1f5cfd268e1b26b961092a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/CometHarpoonAbility.js",
@@ -208,7 +416,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/GlamourSweepAbility.js",
-   "sha256": "ec5e4386c8ee3d2d2bf5d1a81b5276d4486bbfca0cdd54489395bb5f48763eba"
+   "sha256": "4210459a2aa9c4b8da94cd15f27092940819526c2218b62700dc0eb9d82381ad"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/GlassTideAbility.js",
@@ -248,7 +456,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/HollowVolleyAbility.js",
-   "sha256": "dfad875b2d6fc009c5641f6573722387b35abde1f2182db21ed1100664d98ed9"
+   "sha256": "a45b8ec845374b1865bb738771855e33a193ea2deb0c24e47858e1a4669c98d6"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/HymnWellAbility.js",
@@ -257,10 +465,6 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/ImpulseWellAbility.js",
    "sha256": "4eb3931d8d8d9cae71067465530a745d1d01400252d45bcff21f90e6edaf5ddf"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/index.js",
-   "sha256": "7addb6a955f3711520613943d40df969fc395e879733ae3ecbbdbd22c5e73710"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/KatabaticSheetAbility.js",
@@ -320,11 +524,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/MindLatticeAbility.js",
-   "sha256": "229e3ce3e262eb4d432fb341c153492442fa348758eae798158454cf494402e4"
+   "sha256": "a2c7b056404c952ec292200d29f4cfc2a056bb980935318dd9e5036330d061f0"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/MirrorHaloAbility.js",
-   "sha256": "b749e43afaf3f39bc0cdc853a115cb4b30c5416237c5631943fc4fc9cfa0f202"
+   "sha256": "4dc12bd9d3be39c8d09c2f887217cbee5fce74594f0801576809c5cedd42ef65"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/MomentSwingAbility.js",
@@ -363,20 +567,20 @@
    "sha256": "f58825ef05d9fbfd634941f6bb84ab250ba85c8bce665960fc2d72bbcfd54837"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/OrbitalClampRig.js",
-   "sha256": "9096e330e31fcafcf95a616e8a20c4108a5b38bdb0df8790532d721f730e25b6"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/OrbitalStrikeAbility.js",
-   "sha256": "ebe715f52b1afd3854c5613418bc7f0f7755f49209fe71a734befe5a64a7b0b6"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/OrbitLockAbility.js",
    "sha256": "60c54434e12dc70ad0dde0c7d168315cfc4c19e46c4b1a0b81d9e5f979891116"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/OrbitPendulumAbility.js",
    "sha256": "318ae0de73fe8ed611bf376248ded72232e2431aec8eda550d2544838a934d2b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/OrbitalClampRig.js",
+   "sha256": "9096e330e31fcafcf95a616e8a20c4108a5b38bdb0df8790532d721f730e25b6"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/OrbitalStrikeAbility.js",
+   "sha256": "ebe715f52b1afd3854c5613418bc7f0f7755f49209fe71a734befe5a64a7b0b6"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/OvertoneHaloAbility.js",
@@ -407,10 +611,6 @@
    "sha256": "295d6be059507f409df97fdb599d9b24cc354720e03a3f270734416c9abd88ad"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/poseSignature.js",
-   "sha256": "42a33cf07856ceb76fda1f91ec34894dbf951358d8e73e87c64abdd4317ebac0"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/PressCageAbility.js",
    "sha256": "0bb2c39e0ee3bed1b8b69f756665b5873cfa242d1f99b3e32b71d237408b215d"
   },
@@ -436,7 +636,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/QuarkSpireAbility.js",
-   "sha256": "88248b46e3df2f01bccfc26d2d5c132bca9b19d430b2eee35710055104cc1561"
+   "sha256": "66bb1737f0dc18732a576ea1e0029a5b230ddfb220a448c8a6aa983f3ca85900"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/QuartzSpireAbility.js",
@@ -636,7 +836,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/WhiteoutNeedleAbility.js",
-   "sha256": "7d7552f30f8a11236c09136bf1f6dbff50bc546613d2a93147f805a922e2e5bf"
+   "sha256": "568a61a60fb726fe28b82b73a399db7d6b06e3ff956efb4b4ed851b48bbf320f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/ZephyrShurikenAbility.js",
@@ -645,6 +845,14 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/ZodiacHaloAbility.js",
    "sha256": "86d28dc18d83eca12dd92cf8d2d78c249a0d285f76f4d93665ce1901d3f7c9f6"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/index.js",
+   "sha256": "7addb6a955f3711520613943d40df969fc395e879733ae3ecbbdbd22c5e73710"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/codex/poseSignature.js",
+   "sha256": "42a33cf07856ceb76fda1f91ec34894dbf951358d8e73e87c64abdd4317ebac0"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/collective/AegisBulwarkAbility.js",
@@ -672,7 +880,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/collective/ResonancePulseAbility.js",
-   "sha256": "1c3a86d55e216d0574ca540736bf0c28a95c16352fa8bdf1f2ca891b71d28f94"
+   "sha256": "31b5b6ffeed336e2ca928800310fc9f21747ebfad830a23067baf1d4bc6e7753"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/collective/SporeBloomAbility.js",
@@ -692,15 +900,39 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/cosmic-identity/CosmicKit.js",
-   "sha256": "6a2bcc48c7a35b5d343b174587fb961b4bc30c51bc563a4d9f98bb4f86acf666"
+   "sha256": "729525378913df02a6e3bc47fc8bb56aef1f6b593457563812be4a7e2f9c65bd"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/cosmic-identity/CosmicSignature.js",
    "sha256": "7a6fe4b03a9e6ccd5536c468558143052a7da65a5a60aff0311a70037fc55cd4"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/adaptive-fabricator/config.js",
-   "sha256": "7a8ed5b9e65aaa1ae6cd1274c79999429f7c2f18c03a650c596aa2a52d690681"
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/AuthoredImpactForce.js",
+   "sha256": "02d33f91d3192b6cdf6b1130df1873d3675cc879f16874aa13b2a8dc3c4456d0"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ExpansionAtmosphere.js",
+   "sha256": "d3994595221e71af3cd62b1ee10127150692cd61d30e9189b5f133f7754ed1ce"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ExpansionFX.js",
+   "sha256": "5410f7b6b4d256f71f52a1c75906545e828c32e5a8f355a4df929a71d249e2b2"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ImpactForce.js",
+   "sha256": "a5e2fa160953c121410ebe5904e947b2f809c1cdaedbadb2697d66dc3fe62115"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ProductionRegistration.js",
+   "sha256": "79d9663fff644d6b980ebdd045e8fe89b2c6dff8418c746cdb7b3c2d3a369eab"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ProductionRoster.js",
+   "sha256": "d6c6e655e37380b158c908c17ddf6354648bc763d4a88b7e90c011c8a9ac1777"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/StandaloneCombat.js",
+   "sha256": "484eec3022482512673cbd7d163c30bfdbcaa275b377dd6c708d1974900f4bb6"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/adaptive-fabricator/EditorKit.js",
@@ -715,12 +947,12 @@
    "sha256": "87b256cb81287451278b1ed20685f30d8b1e9f55e8957bb683a42ddca73d8e0e"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/adaptive-fabricator/index.js",
-   "sha256": "b0283fca88cea6b706cde42a3ccd031aac14bf24379c60b1763e43010b6d0b47"
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/adaptive-fabricator/config.js",
+   "sha256": "7a8ed5b9e65aaa1ae6cd1274c79999429f7c2f18c03a650c596aa2a52d690681"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/AuthoredImpactForce.js",
-   "sha256": "02d33f91d3192b6cdf6b1130df1873d3675cc879f16874aa13b2a8dc3c4456d0"
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/adaptive-fabricator/index.js",
+   "sha256": "b0283fca88cea6b706cde42a3ccd031aac14bf24379c60b1763e43010b6d0b47"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/batch-b.js",
@@ -760,15 +992,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/combustion-debt/index.js",
-   "sha256": "0ec0bdbf2feed4e11870caf20c6217b4309235e43af7287547c81fd2bb987752"
+   "sha256": "1185d9f1da8e88ece95bb41115982176bbfe0cee3a5013e5ca1263cba6105c7d"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/combustion-debt/materials.js",
-   "sha256": "ef182f10d2d14a4b56dcb60d097f10041b7aad29947c4aa11edcfbbc1d2fd6e8"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/cosmic/celestial-cartography.config.js",
-   "sha256": "a5a02d142687da5d50c0b0b1d11e079303720f1b40a293f34ab1999b083ef3c6"
+   "sha256": "0f953c76b5d4682533221b8b63585d99ae5a4652df6dcfc91aae3d7132f11360"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/cosmic/CelestialCartographyAbility.js",
@@ -781,6 +1009,10 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/cosmic/CelestialMaterials.js",
    "sha256": "2289c87bb324c0b6c48afb9d7b6f723ae4ef4ea8db52ce2a1d197e60242674e6"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/cosmic/celestial-cartography.config.js",
+   "sha256": "c93e53b5aee1a4def4cd824db6278567a94bb9bb3170a25bed5cf8b4a28dc837"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/countermand-sigil/config.js",
@@ -819,10 +1051,6 @@
    "sha256": "5549f4a97f8242501d88e87f6acdd7edc5e0aca4e5bb0d0b2d12563c73072512"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/config.js",
-   "sha256": "4f25d7c1575612c385bc770061d2ea8c33a3e66ab00294f98822e34174cf3dca"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/ContactEffects.js",
    "sha256": "282b4c37099bd48bb4c94e9b1e29a3351bbfa7e1f62d4f12c5655127e4a0183b"
   },
@@ -832,7 +1060,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/ElementalGround.js",
-   "sha256": "eff351fa5a5b6fa7998aa96334cf030703b1786702205b293a12fd8fb856c2e0"
+   "sha256": "d366a44b9d4bb01cf76afd1dc23a7b52bb706ff9798c742085241a970a78c61a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/GlacierBellBody.js",
@@ -841,10 +1069,6 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/ImpactFragments.js",
    "sha256": "52504db8ac54290e327409b51c784e6f84202e36c1e456286b5c46fe42054111"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/index.js",
-   "sha256": "7443baf3c23ab79760eea95a0b82de95aa35cb2dffe830d0ba081dfcd58391d2"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/PhaseEffects.js",
@@ -860,11 +1084,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/ResonanceChoreography.js",
-   "sha256": "cba5a67997dbd91a0514c5c85d064432eb0497686d1ac6da204ea270d52a0efb"
+   "sha256": "48fb3a37b5121d9e3b7122041e5c6faee9224f9bbf98b9c9a31263b07bb56578"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/TravelDelivery.js",
    "sha256": "9c7f6b84bad684ccd4efdbd1a92128b885f750be48ebc620b648b02687ea725b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/config.js",
+   "sha256": "4f25d7c1575612c385bc770061d2ea8c33a3e66ab00294f98822e34174cf3dca"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/dual-pulse/index.js",
+   "sha256": "36c8ba7c18e6ab26ebdc98d5c7d677932c5440f95b951dbed73fb7915d98f57a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/earth/FaultwakeBastion.js",
@@ -911,14 +1143,6 @@
    "sha256": "320f33688d0763c10dd12642a5695147d4abdddab95899a10af347cbb2aed06b"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ExpansionAtmosphere.js",
-   "sha256": "d3994595221e71af3cd62b1ee10127150692cd61d30e9189b5f133f7754ed1ce"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ExpansionFX.js",
-   "sha256": "5410f7b6b4d256f71f52a1c75906545e828c32e5a8f355a4df929a71d249e2b2"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/false-victory/config.js",
    "sha256": "443c0c67df8b246b87fc2550a4077d9c0190c04078ed3dac7fa5aad8059335db"
   },
@@ -940,7 +1164,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/final-standard/finishes.js",
-   "sha256": "cb60ea5a89e1dede57618de0cda351292ee17737170cf40a7bdefe02920c79fc"
+   "sha256": "9a6a3e7bc2ed2b48f320b1b63df7dc42849e293499b64f9a50268adf10937359"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/final-standard/forms.js",
@@ -980,11 +1204,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/frost/AbsoluteZeroThread.js",
-   "sha256": "d18185bba1a557cc01a6b680ff367065d47a4ff5535797db334ee3dd4fbd7b70"
+   "sha256": "e2a7e2681129fd3de2c6457156d26a97160f80f68060766021521baff207617f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/frost/AbsoluteZeroThreadConfig.js",
-   "sha256": "4669cfe39ff013e9a5d7083b4b980d68d05073f76765cf862db23484c9224cb8"
+   "sha256": "a5973cf20350ae4d6a45a21f2c871f6e76303bdc154b4fd64a3d8733e494408d"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/frost/AbsoluteZeroThreadGeometry.js",
@@ -992,15 +1216,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/frost/AbsoluteZeroThreadMaterials.js",
-   "sha256": "c483533545cef3d65dcc99a4d908464d087a13f56a5d090463644047f049143e"
+   "sha256": "f4e236e43109dea70e545a7a2559b50ffcc9d4b245ba0c863fee8274878153df"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/gravity/GravityContacts.js",
    "sha256": "fc55fde52a94919df18700eb43b89046c85af5bdeaae6a6156ac4a1748892da4"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/gravity/mass-weft.config.js",
-   "sha256": "c9a903aefde598c21696014b47f5e49a8bdf441951b860416631e0426eab659b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/gravity/MassWeftAbility.js",
@@ -1012,7 +1232,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/gravity/MassWeftMaterials.js",
-   "sha256": "a60bc64801f77d906e8f80d9efb6f585a5f042975f00e9bd9aab11a2961d3fa2"
+   "sha256": "8498dccc6219b74c865d55c7e27b868192615140bc29738ba24e05c25dd5740a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/gravity/mass-weft.config.js",
+   "sha256": "729d1aa1d554ab5b6fbf5cddaa7be5ded13d777da73edf1de2edf050b066b7b8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/hematite-arsenal/config.js",
@@ -1031,10 +1255,6 @@
    "sha256": "4a5bdd1e39202a523b8ad8c5e40a163720088d18187709765112ec9706f511c5"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/holy/vigil-of-embers.config.js",
-   "sha256": "cb82d14cdc094d67979ce1c6660dbee39326d07b97c09d0c418045544a48b65f"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/holy/VigilGeometry.js",
    "sha256": "a6c0482d762959aa8f0ce02410d96c6ba553b36743ac06ad067c1673caf6e0a2"
   },
@@ -1049,6 +1269,10 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/holy/VigilPulses.js",
    "sha256": "19a9cf2b596a25999a4584de771cd92ffd7a08aa2130d2fab61257f91e63c4b1"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/holy/vigil-of-embers.config.js",
+   "sha256": "cb82d14cdc094d67979ce1c6660dbee39326d07b97c09d0c418045544a48b65f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/hydraulic-marionette/config.js",
@@ -1083,16 +1307,8 @@
    "sha256": "0b00b7b45b65c2217ac98df759718cf9dc2db7a309265b416ae5c5b93d55259f"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ImpactForce.js",
-   "sha256": "a5e2fa160953c121410ebe5904e947b2f809c1cdaedbadb2697d66dc3fe62115"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/index.js",
    "sha256": "489f97caba0277014e37199fd3833763ef7f2ea61cfb508eec679e8c61572716"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/light/heliostat-verdict.config.js",
-   "sha256": "90b7ad8a032c15f39e327679ba0345e343674202a50e4d83868d05ac03a397e3"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/light/HeliostatGeometry.js",
@@ -1111,6 +1327,10 @@
    "sha256": "8c97483a988c3ccfbf20a25040374e1037a8123b01e75caf13177fc56086bdac"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/light/heliostat-verdict.config.js",
+   "sha256": "90b7ad8a032c15f39e327679ba0345e343674202a50e4d83868d05ac03a397e3"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/martyrs-accord/config.js",
    "sha256": "22567dbfeff7ab29cf0a27f9e3ac2a6c63112b771e68f1f333f44a5931056930"
   },
@@ -1124,7 +1344,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/martyrs-accord/materials.js",
-   "sha256": "7bba7f9b19590d47df666a5e7f53a39715ac5bc65498d3701c014ad3f093b6f8"
+   "sha256": "4459004d2e6eadbe5e349a64f25f801428f7acbf86e82632d0d5d7f97f4780b3"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/mirage-procession/config.js",
@@ -1159,10 +1379,6 @@
    "sha256": "a51e3a5cd6d0963c428852751903bb6ae9c81524747e767ef47dd0298c83e987"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/nature/predatory-canopy.config.js",
-   "sha256": "7b218308bcb5370ea0bca5df0e0ad13f3079f6d4e3d787913f4484460bb6905b"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/nature/PredatoryCanopyAbility.js",
    "sha256": "ce612781b5be89f9bd81bf42c05b757c5945513c2320bc290a6afda47213bdc1"
   },
@@ -1173,6 +1389,10 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/nature/PredatoryCanopyMaterials.js",
    "sha256": "1e6d97061ae75dc448484003a427088b3671b04f3c0888a3ae6f5b42fb65893f"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/nature/predatory-canopy.config.js",
+   "sha256": "7b218308bcb5370ea0bca5df0e0ad13f3079f6d4e3d787913f4484460bb6905b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/photon-doppel/config.js",
@@ -1191,10 +1411,6 @@
    "sha256": "1bd8642294055928cf85f99043647b2410def49e79b716ca7f6b88babed177e3"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/poison/toxin-evolution.config.js",
-   "sha256": "03dd264ef861c5002270337aea329ba0ce41962e56c48883f3b12e95ade9eeac"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/poison/ToxinEvolutionAbility.js",
    "sha256": "4c407e1d49266be7bf76324a73bc1584dc9e18c607e37aa6556bebcf1a29f71b"
   },
@@ -1211,20 +1427,8 @@
    "sha256": "e108e769ef289e6e31d5aebf0eeae78c839416aa57bf057ada0086a0e380e83f"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ProductionRegistration.js",
-   "sha256": "79d9663fff644d6b980ebdd045e8fe89b2c6dff8418c746cdb7b3c2d3a369eab"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/ProductionRoster.js",
-   "sha256": "d6c6e655e37380b158c908c17ddf6354648bc763d4a88b7e90c011c8a9ac1777"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/pulse-covenant/config.js",
-   "sha256": "2626acb3b6f860c396ab1803536e3f90a996e459c287bdb0d330cb1d01d02bc6"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/pulse-covenant/index.js",
-   "sha256": "82a5b6889e23e4a2a0e07851e51c21a11dbedff86ae30f397ae540089ea17f69"
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/poison/toxin-evolution.config.js",
+   "sha256": "03dd264ef861c5002270337aea329ba0ce41962e56c48883f3b12e95ade9eeac"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/pulse-covenant/PulseCovenantGeometry.js",
@@ -1235,8 +1439,16 @@
    "sha256": "fe5682461a15472e9c16e62047a35c9b729a32015b18a7987e534df18beba807"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/pulse-covenant/config.js",
+   "sha256": "2626acb3b6f860c396ab1803536e3f90a996e459c287bdb0d330cb1d01d02bc6"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/pulse-covenant/index.js",
+   "sha256": "82a5b6889e23e4a2a0e07851e51c21a11dbedff86ae30f397ae540089ea17f69"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/refraction-tribunal/config.js",
-   "sha256": "159d1b709ba3cbbe1498c538624aa312d0ce661f85bd7e9f9f801e51bcb4571c"
+   "sha256": "deeaac30fb36ba1c9726946c78f86646d862d8f4690a72b40752ba21937f44f8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/refraction-tribunal/geometry.js",
@@ -1244,15 +1456,15 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/refraction-tribunal/index.js",
-   "sha256": "ce11cbf025295b891eb174c3d052b736c0387bdaf57790fa90c116a1eef12db2"
+   "sha256": "17b6e1d4863c5172bbc83d023fc7a7468125da4e179978f2be528b4eb0bafad4"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/refraction-tribunal/materials.js",
-   "sha256": "d0809b4ae29e30fd71c19431f2b6a6db406f930e543494812c034f45ef59c697"
+   "sha256": "3a8c74eafc2684064b9cedbc72de8bb5f981d924251e3b7628987d053b96ed53"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/resonance-theft/config.js",
-   "sha256": "969c7259a014d76c4413f0fd2776101b03a15c44297600387321079faffb3009"
+   "sha256": "da9d6476d36b1efc875d5125700dc8bd226145b3096474bba7162ecf29237c31"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/resonance-theft/geometry.js",
@@ -1271,10 +1483,6 @@
    "sha256": "a03ee8b2c3935c5ee4f16ff378ac7cc6892f74f5a44b5423cd972c8e346088b7"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/shadow/nightshade-inheritance.config.js",
-   "sha256": "c171a9a2cc1305aea222a8e1febf685252bc2ebe7a3392897613943eff7749ce"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/shadow/NightshadeGeometry.js",
    "sha256": "cd9f5c9a265239b025fcf25bca9fb8a6ebcfb58ce5a19b61ec9b0a983f413362"
   },
@@ -1285,6 +1493,10 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/shadow/NightshadeMaterials.js",
    "sha256": "9906823fa42e29379cd7bb33a38e13b5ad54e8bb70ee9ed8dab4b74a6714d6cb"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/shadow/nightshade-inheritance.config.js",
+   "sha256": "c171a9a2cc1305aea222a8e1febf685252bc2ebe7a3392897613943eff7749ce"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/signal-jack/config.js",
@@ -1349,10 +1561,6 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/spellwrights-gambit/materials.js",
    "sha256": "26f107bc40b00e1e4752f8a20e4a8e6fee44e61ec9d93969fc7c76d4d655a586"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/StandaloneCombat.js",
-   "sha256": "484eec3022482512673cbd7d163c30bfdbcaa275b377dd6c708d1974900f4bb6"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/status.js",
@@ -1432,7 +1640,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/synaptic-override/materials.js",
-   "sha256": "f40076b7b599c96a48806e668ee3b95d40b94e351036728d2d8018ff6863000e"
+   "sha256": "aff2c148397b7c7469da835f92d3c095d822e4ae63be3294005e28b00516d0cd"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/temporal-mortgage/config.js",
@@ -1444,11 +1652,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/temporal-mortgage/index.js",
-   "sha256": "124aa682c032521ef3fa7dd4654da7ea06e290ef6cb39b641cab4751f4546a81"
+   "sha256": "49e1a61a2b2020bc2bb452073fb1297e1ebfc03b83dc0766b934abd215634758"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/temporal-mortgage/materials.js",
-   "sha256": "9fef68632b2fea4e2c2515513e9a38038d81e67afb0fd788ac078bc6bf072868"
+   "sha256": "0742069228f363953d082c269a2e7db7720d767a3949ad038f9bbf747d996d63"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/trajectory-hijack/config.js",
@@ -1496,7 +1704,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/vacuum-genesis/materials.js",
-   "sha256": "db0de9f93343f6e4e8dc3b539825c9c6ca209dde6dacfad1984a60c5d719721d"
+   "sha256": "8bfdfdf49ab3cf0a12b8db02196f4054f491b58fcd1ce7ca9ecb7816bdc84c18"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/vector-breakwater/BreakwaterGeometry.js",
@@ -1504,15 +1712,15 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/vector-breakwater/BreakwaterMaterials.js",
-   "sha256": "fb8497cec356a613eff638ec9376aa0dc96405b14efe5942332ef22d11a52bfb"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/vector-breakwater/config.js",
-   "sha256": "6419fec85da8814eeea27fc13148f0ff5e28aa70c5c6c12173d7d0ecc3504179"
+   "sha256": "ad293de301cd30ebce466c9fb5e67b7818d86b02037eda7235411f9877767880"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/vector-breakwater/EditorKit.js",
    "sha256": "aeb1eb31ef99a910412f47861b5a0af43db7d028757ec21efafcc81f92397195"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/vector-breakwater/config.js",
+   "sha256": "6419fec85da8814eeea27fc13148f0ff5e28aa70c5c6c12173d7d0ecc3504179"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/vector-breakwater/index.js",
@@ -1535,10 +1743,6 @@
    "sha256": "a897bf1b51cd5bef9e78020d4587416e77f32f1d267cfa5ad289793c010801ac"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/void/hollow-meridian.config.js",
-   "sha256": "63751afed6a2c65486eedc954bf85b8d4024cd0a0b63421b2bea9d7bae50733a"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/void/HollowMeridianAbility.js",
    "sha256": "8b76ca8a4a44c2375f5d2d12eca87d8082817716412cb4cd380868ad93a14143"
   },
@@ -1555,6 +1759,10 @@
    "sha256": "801108c2ba6558c66d77ec44509d380a2f5617041f15441787f8898731994efe"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/void/hollow-meridian.config.js",
+   "sha256": "63751afed6a2c65486eedc954bf85b8d4024cd0a0b63421b2bea9d7bae50733a"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/water/TidalMemory.js",
    "sha256": "0d958f9a6012ec51abf2189cfef33e860c16f8f8494323a641a6aba406d32bf4"
   },
@@ -1568,7 +1776,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/wind/PressureInversion.js",
-   "sha256": "2b7e7b027d21e8a53c703d117193c7e5659af9e4764e14fb2fd996ac1ecc512d"
+   "sha256": "54878f4f43d38052a574c6a944d5c2c204da612c6196a4538289188b1b5a86a3"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/wind/PressureInversionGeometry.js",
@@ -1580,7 +1788,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/winters-borrowed-breath/config.js",
-   "sha256": "82e865774c535753f0426ddc5cf645ceebd44afc7ce5bb3c11d92c1175695255"
+   "sha256": "87c0cf71db4a717c48f2092dafcc3e6700a7ff62cd4efef5dcef659569dd3ac4"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/winters-borrowed-breath/geometry.js",
@@ -1588,11 +1796,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/winters-borrowed-breath/index.js",
-   "sha256": "b8e1f8ae76610faff8f6aadb5ca0a128bbbaa929ab8908982a317d6b4e7aedfc"
+   "sha256": "f5486b9376b3a3e5b1034473d4bf146cdd36be04013ab5e02dc0fa91d7a729f4"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/expansion-2026/winters-borrowed-breath/materials.js",
-   "sha256": "9b35b6cc2217eea9a32c13d7e72198e7932f6db5b826baaeb1d755fe11cba6c0"
+   "sha256": "e8f49bae22ae03eb5e3ab3d7a83ddb6aa3e6c0aa356a6d12606c161e10ea4295"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/force-identity/ForceImpact.js",
@@ -1607,12 +1815,12 @@
    "sha256": "57ac2ecaae14d274d7b1c08478043ae3afb6335d209f6ff09eaa780c3d6a2fa8"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/light/choreographies.js",
-   "sha256": "089e09cd4ca7c8f30fd3cd2beb75240934b815aae2c9efdd18027cff419866d5"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/light/LightRadiance.js",
    "sha256": "5010f54a6b52168f88a40afcc1f3d0a21c826964814e85433cc05370f274dc31"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/abilities/light/choreographies.js",
+   "sha256": "089e09cd4ca7c8f30fd3cd2beb75240934b815aae2c9efdd18027cff419866d5"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/matrix-new/AetherbladeCascadeAbility.js",
@@ -1656,7 +1864,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/motion/MotionBind.js",
-   "sha256": "b184aba009893b1f97701b073981c097cabc4559144f5906ca5bc82c4f48a22f"
+   "sha256": "6f43f0abe6787ae11cebdb1aa63b586184fe99d279b4c1ac8310f90085835a0f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/motion/MotionKit.js",
@@ -1664,7 +1872,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/nativeMaterialBalance.js",
-   "sha256": "ea5adc69c943c6f53921115b622536e74baf3488750e4d6f4fc5c6cc1d8b2091"
+   "sha256": "69bc80d7e0d06c1cbd7496bc1419b34f2cba5d2ce7120f6ba464ab3bea8a989d"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/sandbox.js",
@@ -1680,7 +1888,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/abilities/void-identity/VoidRigs.js",
-   "sha256": "73b12244d31e949af91369d69a5e3b4646c5cee10f003c1c8e3ed607beeec234"
+   "sha256": "fb6faf68888923eb9d92471d7925ee734545b285ed52eecc7d9d1620b3816574"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/arcane/ArcaneSeal.js",
@@ -1692,7 +1900,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/arcane/wearSeal.js",
-   "sha256": "b9bd971a76916b01187e256e7386ac929cb713a2773bc327df584fb5a9d7f6c0"
+   "sha256": "225cc016847cdfdcb85817d5949f93db8c9a3150bc28ea3e73efd1998311681c"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/atlas/ArcRelayGeometry.js",
@@ -2219,6 +2427,102 @@
    "sha256": "6a2398227064ffdceb5dc971dc27a897a81fe448a0a08e63724ed77ba483e054"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SinterPlateGeometry.js",
+   "sha256": "dcfee97748aa63ea60f36adbf82858f547d3ab7141fdeebddaa6360130bfc6cb"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SlingVolleyGeometry.js",
+   "sha256": "0771b4dbdd7da9e6ecb6c339c4384279e6f46adab7fac69e49a13d1d76222255"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SlingWellGeometry.js",
+   "sha256": "12b826a80f93eefa0b1b5259bbdb4601e590e66cdfffff5171eefd0a2d52b47a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SoundSignatureGeometry.js",
+   "sha256": "6907105ac1c3ad3964656815ac42da195de8a4eff98bcf7ae4549efea3e8e65d"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SporeCoffinGeometry.js",
+   "sha256": "1728badfa10bc1a6ba92d7a94b8d30b9698c9d93ba58990122dbfa38b5ed9070"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/StasisBellGeometry.js",
+   "sha256": "4381fd9e26d6a0a4494216db7507e29c4cb6018a87ac06112479f180337c48ca"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SubtoneLanceGeometry.js",
+   "sha256": "1808d0bc77ca3e4586732f1abc5ca1e2840e402533b58163346c549b5746bd32"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SurgeWellGeometry.js",
+   "sha256": "24dc1d6c84957bacfcb8c682581c6ee0e7af33205a85465da81020cfe8e48a43"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/TensorCageGeometry.js",
+   "sha256": "6b864f3c587c984b43fcc3a16c495ade908c0f06ec1a48802ddc320b4a5ffd0d"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/ThornVolleyGeometry.js",
+   "sha256": "14623d9412bae7858a42ebac89b14f1a49d26db82977c8bf99817c48c8ba0d15"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/TickCageGeometry.js",
+   "sha256": "b205b955102fbdc5d76c667ca6a59d67d011a0437816db60761616267dd049f1"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/TideBarsGeometry.js",
+   "sha256": "0a9e9c25ccb1fb12207e76868a0225e3e55339e5c115ddbd4e73dec02c43cdb8"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/UmbralGuillotineGeometry.js",
+   "sha256": "c1a34e0492ff92368ff076a262f27a3c3826b3e8f76f2597e50bb0541a771c3c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/UnspireGeometry.js",
+   "sha256": "5c3ef900610aaa636d4bb2df1d52e869314db3e64869798ac8726edadbc89d81"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VectorHaloGeometry.js",
+   "sha256": "56ee06a08e7e27518af25d8b22aaca9a430914be26f31d550a1099e6e3239e6a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VectorLanceGeometry.js",
+   "sha256": "3eb7542f37d462d1e5c3415e51be94f737371ab96427a0863d2e146a40be0135"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VeinLatticeGeometry.js",
+   "sha256": "9507fd138b22ec48e13f1eda69fe72153c7431f390c8b149be956d6b09a158bb"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VenturiGateGeometry.js",
+   "sha256": "4b82438f21d588fcbaf55dc9546d61e533dd9f36ac64123fe8fce69edaf46799"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VitriolRainGeometry.js",
+   "sha256": "203c2165a081eb230659e645fc8a402c2760b8c5214c694e5c6d1b20144ed413"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VoidBloomGeometry.js",
+   "sha256": "b37d639c43131906cb14ab7a227d70cbc16dbfb9b03985d77764295e6bc1f2f5"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VowCageGeometry.js",
+   "sha256": "bce35542efba4fa981acba14dbbc7a18de812509010e44d6aa17e615902adbcc"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/WhisperWellGeometry.js",
+   "sha256": "375cea082daf421e25aff1da21d269b65b568cadacb652b71ba7a14532c45c02"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/WhiteoutNeedleGeometry.js",
+   "sha256": "b40052759f0fbce069ed38f5702629a2190dd48b94aa0f3f5a0e679de260109e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/ZodiacHaloGeometry.js",
+   "sha256": "cacb40cd703018c993c1059147a9ae2c1129ba53be5dbf889f9c8546fbe32acd"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/signatures/BindRune.js",
    "sha256": "edc1a214152effcba722de8b067762697dfd52ee36c83956f2f36187dabe9f82"
   },
@@ -2228,7 +2532,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/signatures/CenserMarch.js",
-   "sha256": "0d028fdb42703cda0c45b3c83f31dca9bb0b21a40e43afb5b640217ec1820d8c"
+   "sha256": "38787b533dbdf885c129f5317f22114219b046e5223266a400e1e8b3ae2ce481"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/signatures/ChasedMetal.js",
@@ -2240,7 +2544,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/signatures/HymnWell.js",
-   "sha256": "c20e6b22220f5c0540f36c04eab12877ce22216f2020af6598037c6144f40526"
+   "sha256": "544b1a733f9812d7c871436b0bf361cb9f5c379959efa00a1172029ac895c6a7"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/signatures/KeystoneDrop.js",
@@ -2384,7 +2688,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/signatures/VowCage.js",
-   "sha256": "1c0866fe88a19bcb43e51bbd26431b445ab87adc373afa9d4c7e20958b2f1cbe"
+   "sha256": "69d04b6ab6bfe29ada543a18aa95608679348c6bbec8c4799b34fc571505ce33"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/signatures/WhisperWell.js",
@@ -2397,102 +2701,6 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/signatures/ZodiacHalo.js",
    "sha256": "b4317e0111bb370ab58432ce3de9ea26811a6b3b9102bda07a1d5b4e32888f14"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SinterPlateGeometry.js",
-   "sha256": "dcfee97748aa63ea60f36adbf82858f547d3ab7141fdeebddaa6360130bfc6cb"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SlingVolleyGeometry.js",
-   "sha256": "0771b4dbdd7da9e6ecb6c339c4384279e6f46adab7fac69e49a13d1d76222255"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SlingWellGeometry.js",
-   "sha256": "12b826a80f93eefa0b1b5259bbdb4601e590e66cdfffff5171eefd0a2d52b47a"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SoundSignatureGeometry.js",
-   "sha256": "6907105ac1c3ad3964656815ac42da195de8a4eff98bcf7ae4549efea3e8e65d"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SporeCoffinGeometry.js",
-   "sha256": "1728badfa10bc1a6ba92d7a94b8d30b9698c9d93ba58990122dbfa38b5ed9070"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/StasisBellGeometry.js",
-   "sha256": "4381fd9e26d6a0a4494216db7507e29c4cb6018a87ac06112479f180337c48ca"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SubtoneLanceGeometry.js",
-   "sha256": "1808d0bc77ca3e4586732f1abc5ca1e2840e402533b58163346c549b5746bd32"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/SurgeWellGeometry.js",
-   "sha256": "24dc1d6c84957bacfcb8c682581c6ee0e7af33205a85465da81020cfe8e48a43"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/TensorCageGeometry.js",
-   "sha256": "6b864f3c587c984b43fcc3a16c495ade908c0f06ec1a48802ddc320b4a5ffd0d"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/ThornVolleyGeometry.js",
-   "sha256": "14623d9412bae7858a42ebac89b14f1a49d26db82977c8bf99817c48c8ba0d15"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/TickCageGeometry.js",
-   "sha256": "b205b955102fbdc5d76c667ca6a59d67d011a0437816db60761616267dd049f1"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/TideBarsGeometry.js",
-   "sha256": "0a9e9c25ccb1fb12207e76868a0225e3e55339e5c115ddbd4e73dec02c43cdb8"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/UmbralGuillotineGeometry.js",
-   "sha256": "c1a34e0492ff92368ff076a262f27a3c3826b3e8f76f2597e50bb0541a771c3c"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/UnspireGeometry.js",
-   "sha256": "5c3ef900610aaa636d4bb2df1d52e869314db3e64869798ac8726edadbc89d81"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VectorHaloGeometry.js",
-   "sha256": "56ee06a08e7e27518af25d8b22aaca9a430914be26f31d550a1099e6e3239e6a"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VectorLanceGeometry.js",
-   "sha256": "3eb7542f37d462d1e5c3415e51be94f737371ab96427a0863d2e146a40be0135"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VeinLatticeGeometry.js",
-   "sha256": "9507fd138b22ec48e13f1eda69fe72153c7431f390c8b149be956d6b09a158bb"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VenturiGateGeometry.js",
-   "sha256": "4b82438f21d588fcbaf55dc9546d61e533dd9f36ac64123fe8fce69edaf46799"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VitriolRainGeometry.js",
-   "sha256": "203c2165a081eb230659e645fc8a402c2760b8c5214c694e5c6d1b20144ed413"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VoidBloomGeometry.js",
-   "sha256": "b37d639c43131906cb14ab7a227d70cbc16dbfb9b03985d77764295e6bc1f2f5"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/VowCageGeometry.js",
-   "sha256": "bce35542efba4fa981acba14dbbc7a18de812509010e44d6aa17e615902adbcc"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/WhisperWellGeometry.js",
-   "sha256": "375cea082daf421e25aff1da21d269b65b568cadacb652b71ba7a14532c45c02"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/WhiteoutNeedleGeometry.js",
-   "sha256": "b40052759f0fbce069ed38f5702629a2190dd48b94aa0f3f5a0e679de260109e"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/assets/codex/ZodiacHaloGeometry.js",
-   "sha256": "cacb40cd703018c993c1059147a9ae2c1129ba53be5dbf889f9c8546fbe32acd"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/collective/BlinkStepGeometry.js",
@@ -2516,7 +2724,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/holy/HolyRadiance.js",
-   "sha256": "c032287bd5f2ede7211cdfdd726cec2a9ab8b09daeef28337bfa9989e26287f7"
+   "sha256": "98a8e8a39bef82cd2d2fb29ac06ac31f01fcb4c34d686f64e4e31720975e7c11"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/assets/matrix-new/CrystallineHeartGeometry.js",
@@ -2544,7 +2752,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/AtelierAbility.js",
-   "sha256": "148c6f74521c1c59da4f5e92780d90809a14c5ffea8ac5987eb750bd7cbe47fc"
+   "sha256": "f104f273f3b6e33541d4a596cf12ad6aba4fe669869e1f5a58dad8803240fa3b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/AtelierCache.js",
@@ -2552,7 +2760,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/ContactLight.js",
-   "sha256": "6720a3b4943b9826368d77bd430041baf16b70fb00ca55dc82ccd44fa00b939d"
+   "sha256": "d6366344906024f5ca674381a98ddda560eb54b2eedae5645b6edf4eec0ec386"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth.js",
@@ -2567,18 +2775,6 @@
    "sha256": "0eefe1284e672ce60ba74f9900d4b39c581c3492dfb334f41f7dbc2dd0359f35"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/force.js",
-   "sha256": "2162de360b2110ea6f0bd024dbd2f112bd3c9d0b68ff7004e39832aa5411e28f"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/form.js",
-   "sha256": "f1b88c14d92472a56c3cf043f833901952458147f242a5c5df84c1124ddcfad9"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/motion.js",
-   "sha256": "0833941ee7168da014aba9c81f1e199da03859b933686177362fb8248da88ef9"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/RelayRunner.js",
    "sha256": "c870b1e821824884b1b34728fa723b1753a45d3ef32ac60859e9ec6ff67d2faa"
   },
@@ -2591,12 +2787,24 @@
    "sha256": "e0dd9e291d6c94a76dbacd60f29f83a811cae8e2f4938f27b7cc8db472fbc10a"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/force.js",
+   "sha256": "9a5326aa7064b3e80ecaa3632d1a88bb2d9f7009994f7653d242733f87d0d89f"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/form.js",
+   "sha256": "f1b88c14d92472a56c3cf043f833901952458147f242a5c5df84c1124ddcfad9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/motion.js",
+   "sha256": "0833941ee7168da014aba9c81f1e199da03859b933686177362fb8248da88ef9"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/tech.js",
    "sha256": "ba131f19639f943918cf8a55a24dc362f59a77ff5b01c0f714ef2b772e2c10a4"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fifth/time.js",
-   "sha256": "2f196d168564ec7df7411d737cd543bcb187bfed19a533ba2a836b406e1d4ba5"
+   "sha256": "c52d978179a8560c3d5cca6a55b7ce2669c25ce635ff288a5777bf2100fd616e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/first-brand.js",
@@ -2604,7 +2812,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/first-earth.js",
-   "sha256": "9715e3cc64f5a6aa291909e5b208f73644d343430e7d81e6c7cb44c28ef58f7e"
+   "sha256": "fa4fcf7a0e610e171f1708f023cac8ed1f9c59092d74a35778a4036590171406"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/first-fields.js",
@@ -2628,7 +2836,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/first-storm.js",
-   "sha256": "eec62f5edf27408b90548e89762afa2890950d36761b0ff38df8dcbef0c16383"
+   "sha256": "22e80320b79ff7d0ec936b56744b645277a997666a8ebd3db4a4ba49006b2309"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/first-studio.js",
@@ -2647,12 +2855,20 @@
    "sha256": "09eda58048fc83e2317eaf13eabed8f5c38944ec456f009aaac02fa608140a6a"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/LampreyBody.js",
+   "sha256": "8dcdcdc56ec3cfca556a00e5f20456dc52d4e12d46b59be70368c2902618b56c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/TheatreMask.js",
+   "sha256": "529ca28fc15a632729fc265d51df35c7e1017a169b24e83684a349ef3ae0446a"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/arcane.js",
    "sha256": "d97585c2830183c793dc54392a69473a6116dae3f1a13d4ddaa7e8067a07ff80"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/blood.js",
-   "sha256": "d1d993dae0ca027a8a5f0644980353e3f67680878f9027b87015063a8130944d"
+   "sha256": "de366b1390e689a01e635f20c59e27f52c915479a7d60b722997a506c2876492"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/courtCards.js",
@@ -2668,11 +2884,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/illusion.js",
-   "sha256": "dac1eb60fcdecd391a0268ac46272444d9352872b691df82fd3db52781d9e0de"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/LampreyBody.js",
-   "sha256": "8dcdcdc56ec3cfca556a00e5f20456dc52d4e12d46b59be70368c2902618b56c"
+   "sha256": "825aedfbbe0205c3e433c1e76bae927e5d31baa2add148542ea580112512f636"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/residue.js",
@@ -2681,10 +2893,6 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/surfaces.js",
    "sha256": "cb678425e24fda546b96629ca5b470741030ecbea39e509478719391c51d444b"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/TheatreMask.js",
-   "sha256": "529ca28fc15a632729fc265d51df35c7e1017a169b24e83684a349ef3ae0446a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/fourth/void.js",
@@ -2704,7 +2912,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/release/solidScores.js",
-   "sha256": "fdf1cf8a1329c1b8bb4a8a8a89f9ea6f0bd24d47cd7c0247db5f869cd0245e6e"
+   "sha256": "d456be59b48b5e8ea3c19705e2ef905f4cf734f0137c48b000d4a527ff82fe41"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/roster.js",
@@ -2728,7 +2936,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/second/crystal.js",
-   "sha256": "5febed2b166e62fc88a7da8754fcb19b4ce471132619d5cd1bbf9e1a1f8442e6"
+   "sha256": "f2b8312b8d959857c0e5a07ccec01f65aabebf13a6ea997e2fc955d1598a2884"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/second/fields.js",
@@ -2736,11 +2944,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/second/nature.js",
-   "sha256": "d1d94d5c13d72464fc978d7ab2067300c454816619c164df52c5b5dee0d69daf"
+   "sha256": "a9f94862bae1dbe33f4a31ad22e350fc2d55c4d3f1b69eefd240ea9c34ddfb7a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/second/poison.js",
-   "sha256": "921e2808e05dfee1028ce7409a6caafd8829e822832a85ddc838e603eb94cbf2"
+   "sha256": "42ad4e7ee885c34dfa21c28cb5727ce8545cd44ddf565d6c54d4b1ac5e70c14a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/second/poisonKit.js",
@@ -2748,11 +2956,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/second/sound.js",
-   "sha256": "a4eef6807a2c0004c761f1f2c43b3cd70e81f5d64174ff38fe2d5bfef90e5923"
+   "sha256": "bf204cfbdcc9e23bed76b89bb7f5693d7d8a2562afceb19da6493cca3bd74aa8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/second/wind.js",
-   "sha256": "384f25d41b69867c5809d7efde227562fd30b023233c7dee7f77b6670b8cbc28"
+   "sha256": "0aaf7b3f58de787db1d72b8c837f5b8d58c360385ffade33c70c89c96dbd77c9"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/second/workshop.js",
@@ -2764,39 +2972,39 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/AtelierGroundField.js",
-   "sha256": "1ea42f402dc0153bccaedd029a7e2514eb2cf51ef3b46baea2383418fb790a60"
+   "sha256": "29621cc1d429232eb8ebfe49140a58d1f25902c5fcdc8bc3642829eb48b6aaa9"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/ContactVolume.js",
-   "sha256": "ca2e4ca3c8889127106ade77c410b2f82dc2df99efac5dd09df2e003a9f3134f"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/finishes.js",
-   "sha256": "ea5dbf8a398ac756095cd5661dccafd0262848d8bbe87b7726b5ae06545a0e8e"
+   "sha256": "5a3531b97756cbb72a5477505bfdffba9fb49c6b61ed7869ba9eebcfcbf4c78f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/Gesture.js",
    "sha256": "defe8147f77ba4db070e349ff54760c5e5dda9002a794c814c99df1ebe0bbff6"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/impactMedia.js",
-   "sha256": "fb75b532dbf6222c8682bb315fcc88fb582e691e87d1cbc9fc7a2fd00b9d7e01"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/ImpactRelief.js",
-   "sha256": "85de18d2cc8e51780694dc8a5ea960f46c5ebc4d489d88aaedfcf04d40665572"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/paths.js",
-   "sha256": "1ec662f7fa4b3ec566d6a83864da0540500c0de0dee91c87e664033282a50a2f"
+   "sha256": "94e7eddec12e5e167ddfaba1c64070cf3aa7885f9e639c1488cbd2d23828b9b0"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/ReliefGeometry.js",
    "sha256": "e60c7a3d83b599a19c66b5147cb2276596bcd13fe94a473188767e1afc875944"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/finishes.js",
+   "sha256": "ea5dbf8a398ac756095cd5661dccafd0262848d8bbe87b7726b5ae06545a0e8e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/impactMedia.js",
+   "sha256": "fb75b532dbf6222c8682bb315fcc88fb582e691e87d1cbc9fc7a2fd00b9d7e01"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/atelier/strokes/paths.js",
+   "sha256": "1ec662f7fa4b3ec566d6a83864da0540500c0de0dee91c87e664033282a50a2f"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/surfaces/animated.js",
-   "sha256": "0a38b914ad14d77d2fd3582504d50f89931f5f2690061e6837b966e2ea0bd8f8"
+   "sha256": "645d9d83fc35f3158777a9f1dd9a7def2fdde025778406abffb0f01fe9726ee2"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/surfaces/cosmic.js",
@@ -2804,7 +3012,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/surfaces/gravity.js",
-   "sha256": "3623ba16f88c281cf648435b226cb755661b7d1d1bee22265e1e656e89e8f308"
+   "sha256": "01a6b7fdeb11d8bcd33ba075ab5f21cfbe3d223857b79a4a46a7de081fd06426"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/surfaces/holy.js",
@@ -2812,7 +3020,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/surfaces/light.js",
-   "sha256": "8a1c48fa6df557e880aba90ea02867b19a43f054c6106bd852e3a9ade943a104"
+   "sha256": "cde39722f2c97587e21bad32148aa2ff18732be8574332886d458f716927c78d"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/surfaces/nature.js",
@@ -2824,7 +3032,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/surfaces/shadow.js",
-   "sha256": "a48aba25f412067c10c52d83e8431aac41c944699bc9341b14cbf37a67beb4a6"
+   "sha256": "9bce13e2dbb1e7580054747afd762976cf5644c433a96fbb1f07de3098532380"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/surfaces/void.js",
@@ -2836,11 +3044,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/third/brush.js",
-   "sha256": "da2ef08bb0534cb67219d31037aceb34e16c1e2fbd462d1767522586f83cdc22"
+   "sha256": "655e519d0107e3bc198697fd33559f35cddd18ff97bd7fd98c829336beb32942"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/third/cosmic.js",
-   "sha256": "0cb9288d4c578faefdadc358faa90cbbcaad967ff712ad415145253ddc860a6e"
+   "sha256": "44a39dbce841c9d629671ea4762eecf3002f94d447d5ce9c40633d42d05931dd"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/third/forms.js",
@@ -2848,15 +3056,15 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/third/gravity.js",
-   "sha256": "cc19d8a35c5f8e8727a1340115bc0c1ee6ca49ee69ef02c16de0c9f4b7e4807c"
+   "sha256": "4ecd85bbaa11f7e7a472200fe69c25c50b02dfa848888f142eaa842e2eda19b5"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/third/holy.js",
-   "sha256": "c019b1280009142992fc1f9c2a5d011528ca9f4ba2f7d7724bb263248fc47c22"
+   "sha256": "74a68315ce82d27a3584c2a7c4eea9736c7562e21abd6fd5e70f4d8ea5add85b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/third/light.js",
-   "sha256": "f3dd69555e4ac131f89ad9217816cec664a7552bd57c0fd399bd668b2dd7ec50"
+   "sha256": "75ad8842ede9a4354c171d22a4bb1cbae5987f25c3194647412057ce7aaf4c7e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/third/optics.js",
@@ -2864,7 +3072,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/atelier/third/shadow.js",
-   "sha256": "5ac37146421099acab08019a056a1cf5c858b9d7e022c10299f61c56c19db8e3"
+   "sha256": "3b58b8d4d5cfe532326f359a596c7578adb5c6bf0789f10f42469d19ff4455a9"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/bridge/FrameworkBridge.js",
@@ -2872,7 +3080,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/bridge/MatrixBridge.js",
-   "sha256": "4c5ae837890428b495ef22e763f8c6059c8e96dfa255a4cbc26ecd3569ce21f2"
+   "sha256": "ff1c26785d6fbb4a8df1dd93a6c099a86b2b73b668e059ebc71a48f50dc0d876"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/bridge/WorldStateBridge.js",
@@ -2880,7 +3088,15 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/CombatWorldBridge.js",
-   "sha256": "4897f35902a85a4bbb39e93c2a5d6acb8cadd492b6241aecc90ad3bdb5ed1e61"
+   "sha256": "b5554ed21b077ac67c3e7201f4d46de745091d8f2c947eead38cef0df925cf86"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/ReactionLab.js",
+   "sha256": "3882b3df2d3dae827588c6be17888262a9ff8f05ac5daeb9e8d0797021dd6a42"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/arenaScenario.js",
+   "sha256": "d08316641d31be9c7b8446306c32f72b0d452f8c045fc406ac6feabb777af37d"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/contracts.js",
@@ -2896,91 +3112,35 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/graph.js",
-   "sha256": "8c081a3314a21772adbfa4498ad190c98c0fea670af9fbd5c59c8bd4d35bbe10"
+   "sha256": "d8ac879a4ae2c6b61ab9d062a1d5d4fd8fbf75044acc0dc95c89a1b7cfdf5f7c"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/labStage.js",
-   "sha256": "9305249776dca34d45b9bb727f4cd3dd3922462e3fd585a43295ac530cbfef44"
+   "sha256": "84971109067ae7be4727b4a240060585cb599e70a4434e92f0a609d57eae6b88"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/presentation.js",
-   "sha256": "56b3f070c8b84a44f4c1dbc014175fe2221977862d96c67006d35ff5416af797"
+   "sha256": "81023e41682c1b7e05dbc8166dcbdbf2f26cd23bf91419b5f38ba751f294f8a5"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/quality.js",
+   "sha256": "132e9155b1e63954c1347acdc398fe4bdcbe5c0b6d89f76b771dff326854c7b8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/reactionForms.js",
-   "sha256": "6580b652a4fcd4931daee141b34223b352feae757305669c34fb56a2fe5801e4"
+   "sha256": "b99d9b36d222537628781639f58b2b75693ec6de02b67ae184988950eeab663f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/reactionLab.css",
-   "sha256": "b56e0536beab0216b5d8e87c763cfc0730d35a3bf6fbf3ae40561ccd363cb037"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/ReactionLab.js",
-   "sha256": "f8203fb2e44f102cf2d216f3543c7bd42a737ad3f2d7399f6eb50a7b73a5b009"
+   "sha256": "2d04d48f3418f02ccd205419c98c1eaf74bae6c6247085b6f7db1c60c5424d65"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/reactionMotion.js",
-   "sha256": "396938e9bc683736f81aca8428f19454ec9617695cc589fb14b6b3282b145053"
+   "sha256": "82ee5df7cbdd7b79fede9ae046255855d0fdae931462034d1f55f4fef1bb2631"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/catalyst/signatures.js",
-   "sha256": "32ddded70aede859685115754d62bec54c97aa7432d400d8089975223e4428d5"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/balance/budgets.js",
-   "sha256": "f899217e187e0abd70390ca847e16a7b08a6073230b921904b71a461ce76b40c"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/balance/mechanics.js",
-   "sha256": "434e35776e315e92676d9485b4c5aebd3223db4ed7b18cd16a5e8c78e755118e"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/balance/role-table.js",
-   "sha256": "2097c5b0e87944f2b254f07a43ed316faf7ddeeb18500bb063df6283eb72a210"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/balance/scenarios.js",
-   "sha256": "d126d664167e1838d9a9f18fbd6177f50a6218188de1033d8af76246b03c1183"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/duel.css",
-   "sha256": "50c441198692bb039faf7ed2821eec4fa7ffbd1d9aba77b7bcd080cfde48bf1a"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/Duel.js",
-   "sha256": "5dda892f6204a1e58c7ec045dce7ecf8a458ba5a58297602300c3b830dbfbf04"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelAI.js",
-   "sha256": "1491dc90e2696e34ea423121d6ebc47db7954766ba574506214f5b7eb6a121f5"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelBridge.js",
-   "sha256": "a207acd9793772c56fe3857db62002fff3ff748e62a7c82defa14181514c289c"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelLoadout.js",
-   "sha256": "fac2e964c75f207cc0fcdd810139a0d24a9222d7cb5cc1493c020047c97d1b1a"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelPanel.js",
-   "sha256": "006ac9f5c9553fa96813d2f1a058638b724d1f340115bf6596719fdf3b14583c"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelReferee.js",
-   "sha256": "ecd912c13f33abcbbd72c01a5bb9073b69f050acf29a669013c4dc6d396f3fdd"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelTelegraph.js",
-   "sha256": "1c2f9874df6572997a0e1f194dd0de5addaee7ec051bd56ca80146d67068a5a2"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/FrameworkBrain.js",
-   "sha256": "a23d53732134b63b17664d5d8015da1896d3823e350c7a18ae565bd47ee42ce8"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/WizardBody.js",
-   "sha256": "a722428c1af2e830ff8a1c23e6499e8f1ea9357eba4233041f930488fe9b1423"
+   "sha256": "8efd142626cb73332b811a471fbb536342d33bd89efe85566c1322afb17637ee"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/Dummy.js",
@@ -2999,28 +3159,88 @@
    "sha256": "9fabfa83dad20edbd1e914ab5f4fff4a8dd46d4a278469a05173e149b14ebebf"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/balance/budgets.js",
+   "sha256": "f899217e187e0abd70390ca847e16a7b08a6073230b921904b71a461ce76b40c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/balance/mechanics.js",
+   "sha256": "434e35776e315e92676d9485b4c5aebd3223db4ed7b18cd16a5e8c78e755118e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/balance/role-table.js",
+   "sha256": "2097c5b0e87944f2b254f07a43ed316faf7ddeeb18500bb063df6283eb72a210"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/balance/scenarios.js",
+   "sha256": "d126d664167e1838d9a9f18fbd6177f50a6218188de1033d8af76246b03c1183"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/Duel.js",
+   "sha256": "a7e67a052c2edb30247bfcc9b6f75a1f973c152996585612c97d819957ca32be"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelAI.js",
+   "sha256": "4befd7123c8e2f1e016e2efa4cf22b7a52f4c593cfd8394f809c1d50207456db"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelBridge.js",
+   "sha256": "a207acd9793772c56fe3857db62002fff3ff748e62a7c82defa14181514c289c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelLoadout.js",
+   "sha256": "0aa592940681a047d7f49ecc9e953578767c4553f34d7aa888d52f930d3504e1"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelPanel.js",
+   "sha256": "40bfb7c06e1472ea793aea85272e9da2a3b10f60108c9720fc399c8e7c88dc40"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelReferee.js",
+   "sha256": "ecd912c13f33abcbbd72c01a5bb9073b69f050acf29a669013c4dc6d396f3fdd"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/DuelTelegraph.js",
+   "sha256": "1c2f9874df6572997a0e1f194dd0de5addaee7ec051bd56ca80146d67068a5a2"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/FrameworkBrain.js",
+   "sha256": "a23d53732134b63b17664d5d8015da1896d3823e350c7a18ae565bd47ee42ce8"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/WizardBody.js",
+   "sha256": "a722428c1af2e830ff8a1c23e6499e8f1ea9357eba4233041f930488fe9b1423"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/duel/duel.css",
+   "sha256": "b64fcffec6a8dd88ecba565f0fe6cc1affccf34fc17a13e465ea08966f6027c6"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/targets.js",
    "sha256": "d831e95b11c0f107c507dc835e50cf0a654442ed8aecec1201bb04765fea6c09"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/CombatFeed.js",
-   "sha256": "8ce939ceb334399f7e5307e7899924b6a479277eef7ad3fa147358ba1d392375"
+   "sha256": "5af41cbc9b85ba5f539c2ebf64b4d91c9c863f8b11c10122a134a7e0667ab6d5"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/CombatStateManager.js",
-   "sha256": "229ce16f4444962b607a300c9bac94e5fc7715840dae08f59b49f5db5210ceb4"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/comboPlan.js",
-   "sha256": "7bce6297a17a4426bd6e548c8b57c458262e1acd9c6111de5655b0407237621f"
+   "sha256": "4993b211235eda05333dde027a443818429e7c7b03bc85dd78546929e2464b3a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/ExpansionCombatAdapter.js",
    "sha256": "5e07cde309208caa935939125def22cd2b5c48cc270daa98aeffd66f868e048e"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/PackAdapter.js",
+   "sha256": "98a3398dbb87c45d97f9477e89ea0f405af08fda61258d80124535e3e6aaa4f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/comboPlan.js",
+   "sha256": "764f0f36e986e23b2368b1f1bc0a4b6fee1c889b88c38c2bff6d8ec73ec75eaa"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ConvergenceArt.js",
-   "sha256": "be36335515274ff6486001d9de53d7ca8740624d7477c3d480ce7d4180e708da"
+   "sha256": "760a69b6745b68c626faa608e9071a206cd202f383950adff15f3bd47a1851da"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ConvergenceCounterStanceEditor.js",
@@ -3032,7 +3252,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ConvergenceCounterStanceVfx.js",
-   "sha256": "3d21f688413a32e6504c127bc85317791e9f3f888488ac342aed5d97b2e8cea9"
+   "sha256": "9fdc738dd8740de5e277a316acf5a6112bf30f5d8b3bbd8cfdd36c27367a2780"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ConvergenceFinale.js",
@@ -3044,7 +3264,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ConvergenceHeroGeometry.js",
-   "sha256": "1c8a8ee4c5abe022a0f38225e62f49e45e4b38f207c9672ba8733c67c8d36944"
+   "sha256": "3e55fdafe275de6ba03954e2f53644d86da3cf0739fff22078efffcfb45856e8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ConvergencePractice.js",
@@ -3052,7 +3272,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ConvergenceReactionForms.js",
-   "sha256": "f465250b66b2a90b3ee9d837372fa6ee4fe79daf062cfda85cbdd86724974d0d"
+   "sha256": "a35eb7c40c67b6726781c90919574d738d509833e541991b675a08a18121d6ba"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ConvergenceTelegraph.js",
@@ -3076,23 +3296,23 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterFinaleArt.js",
-   "sha256": "f722688c8acaf4b75d215e2acbe4bb8883cc683dd94498fe7be545029fe4090e"
+   "sha256": "80799ba3520b4e69bd0258a1fadf2fc52cc589956a64ca3bf8c434e04519631a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterHeroGeometry.js",
    "sha256": "cc3c1acf29c356a1b052f06c0aefb77839681887c6a75042e77018572f3198eb"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterReturns.js",
-   "sha256": "0e714f0ad00b302d5891761757ff52ad79e8738ea2681fb730c44c2e3661a724"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterReturnSurfaces.js",
    "sha256": "a13ace525010914de57e36217b080d4151ca61a1eea13ff3442cf8fb78d550d7"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterReturns.js",
+   "sha256": "041898138dab63cdb7045ec1f224fb797a9d85034ecef8d439f2fbd847e7fe8a"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterVisuals.js",
-   "sha256": "19182dae5f47d20b4b463dc56e1c6786299674bff43aac87b49004b10666bad4"
+   "sha256": "e9b20a6c1f0f1ae2a57026da73cba0b89055e8c3cc8b151023c9a48acdf966ac"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterWave.js",
@@ -3100,19 +3320,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterWaveArt.js",
-   "sha256": "02ac809d72e5f9318bd0650ad3a2c34e2f4fb68b6ce915a01d5208cbad3a5569"
+   "sha256": "f6e1ed1797179f64306b9e0f3590348adbe54f62c2491f60323c1b5bc76826ea"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/CounterWindAir.js",
    "sha256": "3fef6c165190c5b64de03132930858c893b9379a32ba111f3bbc8b9ec9407fe5"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ElementalForms.js",
-   "sha256": "c55dff5dfb38aa97dcb6701c06537e5378315438aa70b5154246ea35f06a3319"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ElementIdentityParts.js",
    "sha256": "5f753a0c1d2fd40cdda8ffb8323e962dcdfa1c9de258a74dcead51f62b6f9eda"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/ElementalForms.js",
+   "sha256": "c55dff5dfb38aa97dcb6701c06537e5378315438aa70b5154246ea35f06a3319"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/GlassReflection.js",
@@ -3120,7 +3340,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/GravityMechanicSpace.js",
-   "sha256": "8d631f9968393cca033d81c05bed68811bcdbb9f754288bca97a65af5937b21e"
+   "sha256": "fb960f1d65c6ae93a28d2d162ead56c6638caa2d0abf93cdd79448f1a38b5356"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/HydrostaticFountain.js",
@@ -3129,6 +3349,10 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/MechanicAutoCast.js",
    "sha256": "c76a914079a53be0e7e5cbd05c896474441520dfc422a8b52ef46f4a3b7d6353"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/MechanicClarity.js",
+   "sha256": "956057ff83acabee88f324029576cde1d7be4a15804610c5d27fca8aa3595777"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/MechanicCommand.js",
@@ -3144,35 +3368,27 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/MechanicInvocation.js",
-   "sha256": "085d4756e550cd6ce904d4f8a589754a98449804a5778a5325fc0b239fd00893"
+   "sha256": "c4ec75b3c201dc349f84eb88d5c4b81faa666e595be70ead8e8bb0583fa0adbd"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/MechanicPresentation.js",
-   "sha256": "d51e9687c33bba96e66eaf2c06e70e46144996d49f1253d5299527dc8e00f8e9"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/mechanics.css",
-   "sha256": "96c9e69e1d0fff5c0e35456ae9d9682fdb07ac8076a2a6544494b6989847e0f5"
+   "sha256": "274a9981f6b5073d1af363822d8678e2273cfb50f70a8ae9cdf0eba6d20cda06"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/MechanicSound.js",
-   "sha256": "a8cdb20c901f52388c5c42d87197efe92571b0ee3a27c817bdc6fe57ef44c1d6"
+   "sha256": "cd30014ab99e9a4f431f5599babb91e0dc7456f3eed09545b386c3e750ac4924"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/MechanicSystems.js",
-   "sha256": "0e3390ee9ef85da2a2dbd48b4b97d95ac33d7a2ae59885fde846e158a80ac5c4"
+   "sha256": "3afa138028ea7aac93800702c34e0b796a93b713937ae2a6e09ca39c96f9383a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/PracticeProp.js",
    "sha256": "ca0a74cc7cf1ce2a0259bd80a38b28692fe747280b6b4b1a483203c7a21e71c2"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/presets.js",
-   "sha256": "4102d9b38b09e5527f3d06732e7c5e677d5acb66aaee6d3211496a7cbe297e55"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/SovereignActionArt.js",
-   "sha256": "9dde3e5737208aee8f0910fa03095f5f25b42c1e4096377c691abf26695b3f3d"
+   "sha256": "f4a0a20b25d808530ebef71376a5ee4b857cc0bad731e38794daa35113237091"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/SovereignActions.js",
@@ -3180,7 +3396,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/SovereignArt.js",
-   "sha256": "0ed4465a4c3b5282f3155c054ed2df132821bc896813e9479c88ef972ea52803"
+   "sha256": "91bf6bf255b6d0066ae4b40db025ba2e72d3cf95453b7bb8a4f07a690e718dfc"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/SovereignPassives.js",
@@ -3188,19 +3404,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/SovereignRegalia.js",
-   "sha256": "1880b492b36208b5c27f5d58b5a01900178b26cc1f264c5bc80c263c11a5c44d"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/stance-presentation.js",
-   "sha256": "2b78c78e0dedfdce87aa91905b3d25b5caaf69582646af7be854a6cdd07f839e"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/stance-presets.js",
-   "sha256": "db24f390ff3fd4a8b5ea62900c370f19c894de3e30e1ca3c916001d2821b3a1a"
+   "sha256": "1fe94d6e805ba01f7c043c19c73b256c89b1078c5ae25373553fc9a3064737ee"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/StanceHeroGeometry.js",
-   "sha256": "c717410c8467dc34f52bf13cbd99cdbe3d54af2b2817ec4138e9751570d9ab12"
+   "sha256": "ee3c3f760fc83fc4d0231508e87212b422e4d4d6c21efa1886c29ee97334947b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/StancePhaseGeometry.js",
@@ -3208,23 +3416,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/StanceRelease.js",
-   "sha256": "8f09f4a2e39bf8ca2e3b66655fb83862b06fe595da2b99864fe1a4ff72dc74ab"
+   "sha256": "283dbbfe36bdeeb7534ff9000a52d7e37f442863c006b4d588d73a9b64f1966e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/StormgroundDischarge.js",
    "sha256": "c5822fa76a506116d219f819a33576df42722a258684e223e4323ad36ae7fe97"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/weave-wave.js",
-   "sha256": "f60d808b2f8555000f8c23e6cc43f04014ffd19c165b02c3ebe6a427a4fb0e5d"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WeaveBeats.js",
-   "sha256": "69c09e68ab92b1fbea3e2aa2a711a54a418f91b34cb7d533fefaf663802590b0"
+   "sha256": "31736b2d6ef35a96563020a5fd3e92cd9241c362721494305c2e54379b56e559"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WeaveCarving.js",
-   "sha256": "fa24ac43bfa9654ad15053aa9ba1f89d523539a0470fa42eff87f9245e00534f"
+   "sha256": "b7e1aca10b6d8bcdf71678e30e71b5a6381a1a40b254b8b2d42b7fe73effca0f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WeaveExit.js",
@@ -3260,19 +3464,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WeavePresentation.js",
-   "sha256": "a89f00e8895d6eb5367de8806275689c565b79a3d26e171ae75a8cd6eb51af18"
+   "sha256": "1917cc3362c1439ed9540fb2388908eb5ba94fe2271fca4af214f14d996d49c1"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WeaveSculptures.js",
-   "sha256": "aa066718b57103687663bc68f9d17bcd8a005929c7777c617465d4c34ba49a9a"
+   "sha256": "40e4698720bbef794f34cc506643c9f1a3ca44459d52c32f9493e6ef0f2118df"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WeaveShaders.js",
-   "sha256": "4f0657e2bee46e468f1265e569c9ef568b755a05f2b5fb825665d374994d25c6"
+   "sha256": "43407a3ec322b625ec25cf8aa63f54f47b795dc372e1ac993c63d1d84637b9b0"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WeaveStormBolts.js",
-   "sha256": "cc3fd907dd25b7d8f6522ef95ad5f83c69b72dda12d94803e126f1e26b546fd3"
+   "sha256": "79e1cde3dd09ca2a1cbd9d48a5d4cce115e92a8a7f09ec29d40cd76894dd2c46"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WeaveTransit.js",
@@ -3288,7 +3492,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WorldDomainArt.js",
-   "sha256": "880379fd1cf2918a9af74dd743a19e5d74198f49f2584a683164706a46e0bdd4"
+   "sha256": "09ab36dc02f5572a699dd7f8c55109971c69d38be6672769ae3e015053dd9cf7"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WorldDomainPractice.js",
@@ -3324,7 +3528,27 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/WorldshapeShaders.js",
-   "sha256": "bbed6272b64a43a4dcc86a370f824fb64f7d181263345dddef19f0d89395ea62"
+   "sha256": "48a733e7ae15093eaae465b416523b01949490d687fa2f652965f95a37bd7ae6"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/mechanics.css",
+   "sha256": "96c9e69e1d0fff5c0e35456ae9d9682fdb07ac8076a2a6544494b6989847e0f5"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/presets.js",
+   "sha256": "4102d9b38b09e5527f3d06732e7c5e677d5acb66aaee6d3211496a7cbe297e55"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/stance-presentation.js",
+   "sha256": "f7a75a67abb54261338a7ed2be347e432b3c1be52cbbfa345dacb586ee7c4cfa"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/stance-presets.js",
+   "sha256": "db24f390ff3fd4a8b5ea62900c370f19c894de3e30e1ca3c916001d2821b3a1a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/weave-wave.js",
+   "sha256": "f60d808b2f8555000f8c23e6cc43f04014ffd19c165b02c3ebe6a427a4fb0e5d"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/worldshapeVariants.js",
@@ -3332,15 +3556,15 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/mechanics/worldshapeVisuals.js",
-   "sha256": "e82f37ac60fe2802df50bb63aa8157f1565b881ec6d378e9041a95aaa3c3982d"
+   "sha256": "6bcb4e6ad0245855be205cdd98c496221f77c68c76a2c0429c67fb0a22a937d5"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/ontology.js",
    "sha256": "d34a5a370f93c7cb7b1b95adc8bb30d6bb3dbcba11fa71d776f88511165868ca"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/PackAdapter.js",
-   "sha256": "9954e227d0bf2d94da95b083ddd35d80565502933d42f70ff310f9fd01512800"
+   "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/reactionChoreography.js",
+   "sha256": "2735c5768018432401ae5f508fe64e7d6839941fbe7e33caea067751e26e735a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/combat/ucsm/reactions.js",
@@ -3528,7 +3752,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/config/codex/glamour.js",
-   "sha256": "05863fdd300bc27e2101cd63613b9b5bc64322bd1d36dcf4ee9a2f4fdfbe00af"
+   "sha256": "ddcb757050d5d36379f5f2444a4c7a3a83566433a2eebfa6d7d67581da4f78c5"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/config/codex/glasstide.js",
@@ -4036,23 +4260,35 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/config/volumeProfiles.js",
-   "sha256": "212311d1d74483b0240814a4d65a6a37400226e3d1b4a8cacfe16a9da5285842"
+   "sha256": "108e83652c08a52c8fc77107e591f1b51c848311184e6e86973dc7fdcbd6ce6b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/core/App.js",
-   "sha256": "50031aa2eec4e50baad3db039a3fb9ad866d434d973185e6f6a5a65c3854ca09"
+   "sha256": "0075dd4307c2e8485dce56a5bffb6c7cfeccb5a16287be5a4bc22adad661d3d7"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/core/CameraRig.js",
-   "sha256": "973002a1b8b2d74fd899beb28baf697370411485f19db7716685c4f2950e8b0e"
+   "sha256": "b28d55c1bfd0c309f6d23a8332c581fc022d671c35988c4747923880dac45e54"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/core/RenderBudget.js",
+   "sha256": "36c038c1c73c85efc1ffe4235c2af0353798f03aef43dcef3e2c8041ab78d6c4"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/core/Renderer.js",
-   "sha256": "a854e6f4f7aea30fe9aaed25869c2beb8b6083949f656a5cbb1fe0f8ed6a90e5"
+   "sha256": "1ad61de99022460d23fd67b05bd2efa7de8f5e8e228a81967082e8c80ed50d8b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/core/Time.js",
    "sha256": "c0cdb780e52016a5497b5507ea4ae36939f0f836ca5ac1fe504925e1b8aa8401"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/core/firstPolish.js",
+   "sha256": "8496fa0fd8b7be7dc4380ab5ef75081b03933a06e26d8f1e15ded81b48bb7915"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/core/secondPolish.js",
+   "sha256": "941eed0e915d8ed6b8b69bd1c2b5dc1beea011dac1d88466a8ed51bdf3b530ac"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/dev/ExpansionHarness.js",
@@ -4064,23 +4300,23 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/effects/ComboLayers.js",
-   "sha256": "d640d299c573b2fe0861b058eaab29cdbd124199c24aacd336e307d09c1fa92e"
+   "sha256": "d3e5113e69a0bdf3c80b454ed41106b8e1ba5102108f06a9d6453a4d0bc15c92"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/effects/ComboPool.js",
-   "sha256": "85443d2cb5cf3b0a38633f20eb1546023b0f241782f3639fab46554ea590d937"
+   "sha256": "2fcf12aeae40f17b066c9b4e23ef0a2291173aa23d1fee06e5f5bb1bb482b719"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/effects/ComboSpectacle.js",
-   "sha256": "c20afed9f1a4d0c074ff6287bfb9d45415a64541e4f436254b40394554aea7c6"
+   "sha256": "580ebf5a47e249f606c4824e975ce2c21e7c51cd2b112daceb99fb3ef2b637d2"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/effects/ComboVortex.js",
-   "sha256": "cf0531beffe4caa78c9fea4659456f3df4d095999eddd8089f88298f59d2a46d"
+   "sha256": "40dd48077a254dc0863ac197eca6efd3ae7f2bc0f422e3ae378ff656018a6665"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/effects/ElementVolumetrics.js",
-   "sha256": "99159e804f79296caa4514f91487a5d741cb13bf25ae591a8696f6b8c6de3a7c"
+   "sha256": "5ce687344087f823e55aef03afb8c9308c8db9a1f4032c9fcf52d9e54617fe4b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/effects/GroundDecals.js",
@@ -4091,6 +4327,42 @@
    "sha256": "98645c202258816d035139ee689ad2b562f6284ead1917f319211a0b12d42a28"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/effects/ReactionTraces.js",
+   "sha256": "c3f363bccdc5dcf008058185b48b8101715c2a1311335db5ac0ff802e30425de"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/eteru/ArenaArt.js",
+   "sha256": "81a509b95d86df64283090d5536c29b6c7ccf84c0091450293800abb88f7a53e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/eteru/ClassicArt.js",
+   "sha256": "ce32e9b8f896262252a0d3e8774d8e0eaf6cdb05a0dc6256842b1453ea49cfd9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/eteru/CollectionArt.js",
+   "sha256": "ac6ce19d12bf9b2207e0b38ee99832fc5dda8720e4e508298ca1d685d77a1bb6"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/eteru/EteruAbility.js",
+   "sha256": "440cf7184ec0c2ea8c0c587bddad95ded3d06b054019f7e99414a70820c873c4"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/eteru/EteruVisual.js",
+   "sha256": "98ca543be25f644096a1d2ca5b8dbd36f7054bb5cb3064391db53e375a37bada"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/eteru/ReactionAccent.js",
+   "sha256": "109690507ff9057d7ace0da29d16fde5d33ed68a13849302e4869477c81ba0f4"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/eteru/landing.js",
+   "sha256": "f33a33ed8667dca902d47d43b47eddb67d2ba38e3a2c4c937f230698293b7c6b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/eteru/registry.js",
+   "sha256": "507d35d4e5d74d70c93f771129514dda666b9e429f004c39fcf7713769534233"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/balance.js",
    "sha256": "54d3e5924ed0b34a6f44a4832b306d1a6528d4bab4bfa1e56c15ca504904ea5d"
   },
@@ -4099,12 +4371,24 @@
    "sha256": "eb7810b233850221fbe4fa3ee462ed1650443b0182f724aee796085ca8c74e8c"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/contact.js",
+   "sha256": "264af25a2702f04be1f4d34b22ec74a741a8da3da6523ea8bca31cbb88ed3389"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/contactMarks.js",
+   "sha256": "752d3aef08c66e33e562b34190af0b581f30d07968951a52529b4433897d6a10"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/content.js",
    "sha256": "4d11991fe8a3079c7d1ccfb1e56e8ef0d556827e9ddb6f0a01a5bc6da2b832b7"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/contentCollection.js",
    "sha256": "44e5bcd44c15eec7541b0afc47d9ae93ab807b6271b17c47a8745aeb572695da"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/creations.js",
+   "sha256": "ed0415efb3c9d474f10d7c366af7137c6ce64dbed27eef5a01c565bf2fd17718"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/domainEditor.js",
@@ -4120,7 +4404,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/editor.js",
-   "sha256": "13a485ccc3ff3ab573ad3d486976ad2d776214bbdb129a7da0835fe311f4d31a"
+   "sha256": "783af62d60e6d75272fda832261eca4bba95a4680cf55f9d8eb701f61ba9f317"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/editorGraph.js",
@@ -4129,6 +4413,22 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/legacy.js",
    "sha256": "198edb29d4bc0e19ea377d2fc01c3740a255690c36b23b1e651db299fc1f7387"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/live.js",
+   "sha256": "bb51ec8525e860cba4bf551d6f715aca916334201c37a3bbbe9801188f8cc3f5"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/liveBar.css",
+   "sha256": "e9de9c7b9cb8915ce410b05cf9925334c77b29337e59b4ebfccfeb309005ea32"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/liveBar.js",
+   "sha256": "f9db3c3108b8a38ecf20628f3518f2f3130acfbf04c1845da66580421c58995c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/liveRender.js",
+   "sha256": "44f184c2183e2695d8fb1991e70ae44b9c38a80e5bdab359a64fa6fbb9c866ca"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/nodes.js",
@@ -4140,15 +4440,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/preview.js",
-   "sha256": "ada8b2bcbd0bc8c327cd04937527b8db502b211fd02d715a59fa52f3316bb44f"
+   "sha256": "4c694f7f4a03ec1d3cf6427869a3133224c166e8726ccedd411b326fc32adcfe"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/previewPresets.js",
-   "sha256": "25edc826efbfc988f401c13d20ee88080d78edf3b7f93dfb96275a0da1ec02c4"
+   "sha256": "fc562643089dcd14fe34d58db599281ce96d3af6ee9c138f3345c951fff37832"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/quality.js",
+   "sha256": "5f445e05b2a9c6da59ebde6164d348e38c312469c85c981882bbf489195c76db"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/runtime.js",
-   "sha256": "5b6f622e46df76ff51574e3a5f9bf7add7c2780cd0c326d39c3bcc36615f0acf"
+   "sha256": "8e7962e4587b6b855a23b281790d9dd1b21e4dc15c96916e6b8f7d5788ab235f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/runtimePolicy.js",
@@ -4159,8 +4463,20 @@
    "sha256": "1aafd9500e9ca06b7e061fca4cfad3a52d1b6d3e7817f228fdec75b8f46c1933"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/supportTarget.js",
+   "sha256": "bae2eeefb081639b38bf4a4bc9f5fc7825b323f2f56b28150a594128d7c23bad"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/foundry/timeline.js",
    "sha256": "f49dda421a9b62ef308e7e3be174cea7de10ec7538328d04e948f505828a065c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/foundry/training.js",
+   "sha256": "6b1fefb42949a53d047a4a8e62ea7bed1c9576847f4e1b7301e7001c11d355f3"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/framework/SandboxFramework.js",
+   "sha256": "a8bdadf0e8424134df92ccd16df76e67959ce7f5bc2ad25d0c0d773ca907d642"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/framework/ai.js",
@@ -4211,10 +4527,6 @@
    "sha256": "6c2ac2f0c8b44ccf03fedc7de736c9613af9c7a0db49b7152741dd9795f8e890"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/framework/SandboxFramework.js",
-   "sha256": "97f9ba5365f476af5fd786c4124a779ff730e50b3cef577d9ac8555acf5c28eb"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/framework/schema.js",
    "sha256": "9808140d84649adcb4de027245ebdb8dd51619b9aaaef0f8188feb3b14532e95"
   },
@@ -4244,7 +4556,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/main.js",
-   "sha256": "19e0e0a8e4ace43623d1dc278e004799e55440c3baa84e5e35effd543c68f81a"
+   "sha256": "ceb57df4276c8de3e6cffad1770795ecfa39fdcba402e88aefd49420587ce628"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/materials/SurfaceFinish.js",
+   "sha256": "5c335f825b0cd7fc0210ed6bdf35dfa182e80d857bd5b6aa76484dcd27bdfc61"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/atlas/AegisReversalMaterials.js",
@@ -4252,15 +4568,23 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/atlas/ArcRelayMaterials.js",
-   "sha256": "3cab370301bc52823ba165c19bae09a5fcde7ceba30c114e8993b8a6494d8411"
+   "sha256": "a4f52c050ccf3b63a12109f1d89fef72511fedebd909313ea9b9a0f51589dd03"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/atlas/ChronoRecallMaterials.js",
-   "sha256": "84531e5caa6b7143d399bb4729af0fa8e280e34a3ed137bc0a3b6cfb9a6f0d64"
+   "sha256": "3c8c211ed34169f21402af68e3f263aa69d3a7f8f6a7261959f658712d03c10c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/materials/atlas/DawnSanctuaryMaterials.js",
+   "sha256": "ae02522783d0118c3c2ab535e5aa407e3bd8f36ab7030abe7f3aba74c0810cdd"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/atlas/HallOfEchoesMaterials.js",
-   "sha256": "0781ef5f617866f45d1cd2e0b7eba0676fc006e99028b5db8b4870e3e72e86e4"
+   "sha256": "f5acac7390edcffdda20f66cac7228aa7a61ed8e07ac66a4dbd6bb7f5f93ed55"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/materials/atlas/ParallaxBlinkMaterials.js",
+   "sha256": "7909b1a0c6293a2b5e4d8ad21999235fdcbc61a8df89a88f54cc74c46cd3655c"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/atlas/PolarityGardenMaterials.js",
@@ -4280,11 +4604,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/AbsenceLanceMaterials.js",
-   "sha256": "3505d539de6a8e78f56bf3b50c157a631aa0c7b4bdef01edbf2ab20f9b8fe32f"
+   "sha256": "22a7b8efb051a86383d7aa2b4403da8d819d29e1b245957282eabb38e5c94f88"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/AcidChoirMaterials.js",
-   "sha256": "238d8de65c2ce60877e8c24aa9871b500202042cc97ccec3fe43a66fabb32a3b"
+   "sha256": "6e81bbadfa5eca81dbf596c80138bb0ee52281b1cdafb6995a139b7640e27870"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/AfterimageSwingMaterials.js",
@@ -4292,7 +4616,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/ArterialWhipMaterials.js",
-   "sha256": "6b769230be4720924be603601523477a0c9ab11788faf763a2f78b3378e3443a"
+   "sha256": "bf989b4bd9738a1c1531824d8c86206f80db7d9175aae17b3fc583160cffc46c"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/AureoleRingMaterials.js",
@@ -4300,7 +4624,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/AvalancheWakeMaterials.js",
-   "sha256": "ffebc4a6f081b9dfb6636ea25b54e33dbb8f2fa500e70040f47b6004ff370131"
+   "sha256": "511465eea30253f85962f934cacd9f94a1cb6252c56258554f68113bd918785e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/BallLightningMaterials.js",
@@ -4312,11 +4636,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/BileLanceMaterials.js",
-   "sha256": "0ddf8cf5d18eff04ca4f940fa7d9273e4bc57a2ba8060a69352ac5618439eedd"
+   "sha256": "94fd99b45cf5084a8dc34f7c11c8bdb1379143b8ef0179b48f58b67f7aaf8945"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/BindRuneMaterials.js",
-   "sha256": "cdf860af7edd6419237b1e8ce21bc36ce582b914fb3b05e7b2854e414e352496"
+   "sha256": "aed2b972541cf048a8e546d93fb25f71101356caef9edbae4709a397763d1276"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/BloomCrownMaterials.js",
@@ -4352,7 +4676,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/ClotArmorMaterials.js",
-   "sha256": "3cdc402f4969bc451ceb2313823fbbf47fd293e2aba44ced18244ed0030c2dcd"
+   "sha256": "0d99501a8456e7480a98367b89444d2e5d1922c8ad8807d21a2d2134f6dede5e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/CometHarpoonMaterials.js",
@@ -4364,7 +4688,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/CrosscutGustMaterials.js",
-   "sha256": "bfc97b4305e289f360ee1a821b9602c25243eada17ea8dd6c163dcc791e022d0"
+   "sha256": "05ae7bc447b2be3cc16103a3c849e5245d83bfb525dcc34478e0c91267d4dd9f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/DarkMatterWellMaterials.js",
@@ -4380,7 +4704,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/DuskSpireMaterials.js",
-   "sha256": "58824bdef26f39ed6da36a100b316d46e04d31d99561ad28efa97862865f9253"
+   "sha256": "13b7f10a0fb65c0fe92bf8e0801a91ec521ac80a59e9c104d793007c1cc0a36b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/DustDevilMarchMaterials.js",
@@ -4392,11 +4716,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/EventCageMaterials.js",
-   "sha256": "c4f5bed84ae4290e0f0df038ef3d37b7f1c053a13101f531a695dba619e9afd6"
+   "sha256": "3d423caab78a87d307f99c2efb2ecd44e3d659202b22650f2478eb8344f6f1d6"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/EventHorizonMaterials.js",
-   "sha256": "2ec35850ab449f7a022e7ed807fd3112e2aa01cc1bd3b3e3d5e7523db3938554"
+   "sha256": "e1694996119e1740ca49357ddcc85376d6c7617df0e7b2a82957501c344b001a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/FacetVolleyMaterials.js",
@@ -4404,7 +4728,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/FalseFloorMaterials.js",
-   "sha256": "6e00927a03664a0429ef159868289468eb883f55adeb34c619ab8e1f35449393"
+   "sha256": "89415e4cceb366b0ab75d3a96ad641b3365aa7f927808eca6ed3d2d4e406084c"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/FaultChoirMaterials.js",
@@ -4412,7 +4736,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/FeintCageMaterials.js",
-   "sha256": "df0da5b12c8b2f07cd107b7fbad4842a2135a1cb723de54cd8ee908dc2dd2085"
+   "sha256": "f7c701cfd4ecb87e79b9f10493a39e6444b1f4e2bcc98a3ad360c2c998e19d8e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/FilamentVolleyMaterials.js",
@@ -4420,11 +4744,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/FulgurCageMaterials.js",
-   "sha256": "52bf586dcb61caff2085b1eba9ae3e93e8e38c1eed9492d6a3435eeecf4aacb4"
+   "sha256": "6bf583a842185a48ac946998d6f2a5c0cdf83a6df537c181fefa032a57592643"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/GeodeCageMaterials.js",
-   "sha256": "2725242e2fc88b1498d1954e204be4301b970e0d6e089b31465f8c92a29dcfbd"
+   "sha256": "696f3fa413a6ea831ece96fbdd853968448442a1b2cc0f0aa29d1348def24482"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/GimbalWhipMaterials.js",
@@ -4440,7 +4764,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/GlassTideMaterials.js",
-   "sha256": "8730ead1530f55403c4d678dfb49cbb758d0a6590cb115cd6d5b8f753f8f797b"
+   "sha256": "800a1767aee2e34f932a6004a42c1c29f8fd608c6f555764fba2298887b8a97e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/GlissandoSweepMaterials.js",
@@ -4472,11 +4796,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/HoarfrostMirrorMaterials.js",
-   "sha256": "f7b85225aff40b487d447293d0cb52944f80851be5c8492a7ae4b644ceb9e519"
+   "sha256": "798fa5246624d9c713961cca1a15110b7d4ffb70e8b5ab42a92c143eb1eb1d6f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/HollowVolleyMaterials.js",
-   "sha256": "3502e8d6c6a0a3a1b549c87059b16a801217a346c625580f0a1aea5fe312695c"
+   "sha256": "b2b12c469bd07113d9809d26ff078258d366b688037d16ea09e173527da850b8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/HourglassSunderMaterials.js",
@@ -4504,7 +4828,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/LateBoltMaterials.js",
-   "sha256": "f3d69e73ea2d5e1b88b791927602d4c3852b401f9e71d78be490b0c8d4b3d1ef"
+   "sha256": "a11d73400cbe1fcfe0cc789d0ae0a5d943862d6f12bc68a59180b04e89793b9e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/LatticeFlareMaterials.js",
@@ -4516,7 +4840,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/LeyWhipMaterials.js",
-   "sha256": "336eb334c91de29e698e03ca8fe001bd7d1b0b5201ec0ec75ce852fc6854e496"
+   "sha256": "d9ca9714d173733cf3b87bee2624b16a3ec89b81c62433d462ce8993fd277407"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/LoessCurtainMaterials.js",
@@ -4536,7 +4860,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/MassLanceMaterials.js",
-   "sha256": "047e7a2e86293f7a5d3d2ea6c362068fea8ca0cc25b94df7ff32430f2cdba7cf"
+   "sha256": "157e241501a4f7f9d9ce540d77d7fe44eb5970e3b4264f5986c94ac2cf62f1eb"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/MiasmaSpitMaterials.js",
@@ -4544,11 +4868,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/MindLatticeMaterials.js",
-   "sha256": "6cd9b1492085e5238f29b4bb779f73e7ddb0fffad464508731bd0d9c708218f2"
+   "sha256": "a4301f116efa4ae876e84e1c7d2926afb094226a082f66fe4096abb40430b08e"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/MirrorHaloMaterials.js",
-   "sha256": "47048121bcb5c7d1e2304072caa979bca31317236f8855e7b66c4d353e2b1825"
+   "sha256": "ffd6e39c9dc15f93ff2d7d47b22cbd8f3f36f502fd2b8cf1bd31c7eb16fc84e6"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/MomentSwingMaterials.js",
@@ -4568,11 +4892,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/NeedleGlassMaterials.js",
-   "sha256": "d9948caa2e310c143ffb91adf04d8b26a5013208b1c26f2359b90f89d4ac3057"
+   "sha256": "cbec534486d342584771b8ba761fb553d93ff7ffb50cbc2d7f13a624faae6f66"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/NightfallScytheMaterials.js",
-   "sha256": "70cf9fc7b90dbe0499d2187e3091c80756717e9f05acdc8f295460516993ee26"
+   "sha256": "c5aa127a128e8789fc340506adc5ad59ed1f118f57a2ae913eb9c89b9d4d95a1"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/NoonBladeMaterials.js",
@@ -4587,16 +4911,16 @@
    "sha256": "e87438b69bd17725470c4aee26454f9cdb92ba0a2d71af5588fbbba6f1503824"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/OrbitalStrikeMaterials.js",
-   "sha256": "40d2341597cad67207b82cc743781fce034cbb811ee9d0b7209afe88a5706212"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/OrbitLockMaterials.js",
    "sha256": "bca705701225dad51ed54491b0735cb291134e3fe30d511d12de6e9e23960d20"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/OrbitPendulumMaterials.js",
    "sha256": "e3f54c7447c92cffbb6dc7b19924f86ad04ef615d1447ce2b648853f3be1688f"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/OrbitalStrikeMaterials.js",
+   "sha256": "40d2341597cad67207b82cc743781fce034cbb811ee9d0b7209afe88a5706212"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/OvertoneHaloMaterials.js",
@@ -4612,7 +4936,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/PenumbraSheetMaterials.js",
-   "sha256": "d39487f9f803da0630cfd5acf0226e0c08ae121a8b4941914d6d9a34df1e8c3f"
+   "sha256": "4bffe89b0ddafb6472ff9d573a1fa58c44c42b55b3957548b87ccf9f15153e0a"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/PerigeeHaloMaterials.js",
@@ -4620,7 +4944,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/PermafrostBloomMaterials.js",
-   "sha256": "82178fe1cbdb418cbb9143999d2540c2b0884b9ec3a7d76bbc4a5c269c2c5545"
+   "sha256": "b5e839326e2ce5b24b29966c06b77a6a6062a5c91af38fc71cfca136ac62ff11"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/PhotonWellMaterials.js",
@@ -4640,7 +4964,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/PressCageMaterials.js",
-   "sha256": "7f1e17df822929d3b80b826c5e5e930ce825fe7dc9de0c4f7b4890f84acb0827"
+   "sha256": "7becf063536174d122b96bb2c4723894594552853bf9756dd9c798e85b090a8b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/PressLanceMaterials.js",
@@ -4656,7 +4980,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/PulsarLashMaterials.js",
-   "sha256": "818f734c4b1361fb5612c0b9b05dbd1e5ee6e37421a20b263478b6f99a9a837f"
+   "sha256": "38bddb07d871dc45bac1f3f9a62946b7064b0bab87ce27d8edfd6397f13f2bd3"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/QuarkSpireMaterials.js",
@@ -4664,11 +4988,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/QuartzSpireMaterials.js",
-   "sha256": "61dccda7f93fa1c8c8d7d8a6d458733843b926f1dd8bb5d1a82a8625d3148969"
+   "sha256": "176690c1ea894b650ee345a168c253d66e85f22ade569d39611c90e5f86e7680"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/QuietusHaloMaterials.js",
-   "sha256": "8e1afc4e84fab1dc6f2bca0454245db2e2f6594e7e74016da671ebf16ca90402"
+   "sha256": "61b9fe378167b04c70a3bd304cdb5bf918d2ef54f90c6b35c4d3a174e9c1c3cb"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/RailgunLanceMaterials.js",
@@ -4688,7 +5012,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/ReliquaryDawnMaterials.js",
-   "sha256": "efb750018c3e88880b25204949244f99d4710dc6b63ea1835848b15f68e30759"
+   "sha256": "9c3113a6f900543978545e6e7a4ac4c7a4e9a3ab2549a83738b9dc381d52d7d0"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/RewindSnareMaterials.js",
@@ -4760,11 +5084,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/ShearWallMaterials.js",
-   "sha256": "c3d3b0e98d680ae59fc9e1465ffd413080ae9b8ea1e26fc870882538b56efcd7"
+   "sha256": "36e45bcb81e9cab0647e30ebf747c0870e43a011e5891d6f5bd48db685ee1aca"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/SigilGateMaterials.js",
-   "sha256": "93d9d0fa9dc151b6bd49b94592b9a0fc54365bb18801413ec3b82a45ced80064"
+   "sha256": "81b6cf417012fd94610b1a64461750cec073a276f3af482242bdd848c69fc384"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/SigilVolleyMaterials.js",
@@ -4780,7 +5104,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/SlingVolleyMaterials.js",
-   "sha256": "dad0a9b44e9805cb6c0a77b2518d386e6a13d8e2843e5447cdcbafb7353806d4"
+   "sha256": "e4a8e1e0631e1a819339396464375356e306a29c6f793cbb165fe7265ab27f66"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/SlingWellMaterials.js",
@@ -4836,7 +5160,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/VectorHaloMaterials.js",
-   "sha256": "304a111322e566a17c1ac721bb694f8e7fefa71e2e995f3000bb0a6dd3d77e8e"
+   "sha256": "1c3f0f5630680b6e686265d20ca6a02650d0c28506c77d4cb120ad7b01a10c49"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/VectorLanceMaterials.js",
@@ -4856,11 +5180,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/VoidBloomMaterials.js",
-   "sha256": "4a7cad914c19275ddeb19f0923fcb8a7a2def1d556e64e32b151244607f029a8"
+   "sha256": "83f4e1e082e878e8b8338a79dc60e10f8a9207748e4cb4ed5348a4a6a959411f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/VortexBellMaterials.js",
-   "sha256": "c1b21959c409539798c91d11bc9ded8713bd9bf2124f9da136b8001b8017325d"
+   "sha256": "3bcc78f1777e7d75c666ba96223af408df243000ba1760bd1337219fb394de7f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/VowCageMaterials.js",
@@ -4872,7 +5196,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/WhiteoutNeedleMaterials.js",
-   "sha256": "6185b8c6bb8edcdcab37558ddf30fb85d2c4e135137998b934a2d00ded91b651"
+   "sha256": "aa6ffdc88d74cd365dfb94ae29b4fc4636f368ea2612b2161afeb4ab16ebfdb4"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/WraithHostMaterials.js",
@@ -4887,16 +5211,24 @@
    "sha256": "dc5844f36e5eafcaccaac45b6f21bb76fc7662b801f1c2a0073119ecca24aefd"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/materials/codex/receiverDepth.js",
+   "sha256": "6b27cbaba0e265a694b0197021ed1f3b10ff664e5fc17b23883863ec881ad2d7"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/collective/AegisBulwarkMaterial.js",
    "sha256": "030d9ba88ba9883d016ffa9092ab70a78345bcf67333eea949ec9b868a9cb490"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/collective/BlinkStepMaterials.js",
-   "sha256": "329159523d84e59db74e1f32301ef76b93c162b6dd4fac9b047f549b707af15a"
+   "sha256": "c80a12df77cf93afefa2c31b8531b066f85f5b04ab0d236020b93f1c3bc25674"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/collective/ChainArcScarMaterials.js",
    "sha256": "ff54ec82f36c0433aa2b805f3afe5ad0ddf7ef7be68a5dd6d71b1fe429da13b2"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/materials/collective/ChronoFractureMaterials.js",
+   "sha256": "2613caa2b3c51cde033318d979709e93bdf53b94a23eb974751fd2a6f746b326"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/collective/CrimsonRiteMaterials.js",
@@ -4920,7 +5252,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/collective/SunfallPrismMaterial.js",
-   "sha256": "c084e96c988c9f9df8a2ec3a7129a846d4a54a89f44cb86026181ef5f480270a"
+   "sha256": "90b921760363ec2980658704c81878aa2f96f7fd68a6178de6059ae75ededd6f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/collective/TempestSpiralMaterial.js",
@@ -4944,11 +5276,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/matrix-new/EmberveilLatticeMaterials.js",
-   "sha256": "b6f74e2ca556a645b8013fbbfa5f84c9e4b75db8833e3c78eda31c130f25519e"
+   "sha256": "6d11f73667e4f31fb0741a5536b33a1cfc3616af0ed893439203cb90114dd30b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/matrix-new/GaleSeverMaterials.js",
    "sha256": "81abd99b7a1558d918213d2e22646b03779e32557aa67ab8101e1215d07df760"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/materials/matrix-new/GeodeEruptionMaterials.js",
+   "sha256": "dd9adc70168a00d917e064651ec102010a1c7c40942abcad49c37836167f9427"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/materials/matrix-new/IonStormPillarMaterials.js",
+   "sha256": "7080a64b73c8c57bf981bd3d3baa27ed5b24ba157708ff5be8d1fd92fff70115"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/matrix-new/MirageConstructMaterials.js",
@@ -4960,7 +5300,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/matrix-new/StarfallRiteMaterials.js",
-   "sha256": "8cf4723f7e8bd36173251e788add2182faa98fdebf11c5400a426d8a79a955cc"
+   "sha256": "033f6f4ebc8f69b5bd04bd80c822b4d3717e4cdf4bf2047b268b88d64f733fcc"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/materials/matrix-new/UmbraGraspMaterials.js",
@@ -4988,7 +5328,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/engine.js",
-   "sha256": "4b1a5016e1d05dd6e368ad1bd36e5c4843161e6c0da4156fb6ac0d59f071d13c"
+   "sha256": "c3e2f2e3fb4b5e042d91f066dde8df7560798302eff96d38f861ea5d3d613ff0"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/families.js",
@@ -5004,7 +5344,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/graph.js",
-   "sha256": "5fe2cd852a9f4ae167b099320513c9d38b0d6ae6908949e369693af02d3c7fdb"
+   "sha256": "fa422f4c118201d9d742127188c27300deeb36938728df554dd0225086bd0602"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/index.js",
@@ -5016,15 +5356,15 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/lab.css",
-   "sha256": "dd48babb5e17246c4ae009a3da5986beb97674f8e4273d0b56252b0c03deb053"
+   "sha256": "91b62ad4692fc8d18c0836dc9d7d99477bdafcb5d0c69d4a0091634ae7e96952"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/lab.js",
-   "sha256": "291708897b25003a7d17a79a6c493b9be8b2da53182abf59eb369385565c34f6"
+   "sha256": "f48a859be6d502469907a01ca3b83918937505dbc83ddad167998e683eb8b4c8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/labStage.js",
-   "sha256": "7501b28b1625615eee160ad32e72ef1ecd13eae777e626ddfede52866785e4e5"
+   "sha256": "ddadab7982ee63992d4c874a1cb9c8279a60c29d7f8dde36349d557f7d5e195f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/lineage.js",
@@ -5032,15 +5372,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/live.js",
-   "sha256": "4b12914000eb26ddc0c6fe6bf78986af1283c5d706a1f6d026588920aba8d9fd"
+   "sha256": "cb45a1d6a6183192b7d4bd63111df56308697873e4df2fd47f96ab783ced193b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/presentation.js",
-   "sha256": "5cdeda62c69ba2c8857623cf14d230b7998e722a858219680ad3cec1e5726027"
+   "sha256": "deb1ca5cf1b5dd8d4cfd4ce0de0378be2b862a84a5d71ecd895059ed0de4989f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/probes.js",
-   "sha256": "224394e7f5637bd69c4d253812d5d08485356a7bcf6cfe0810eeea083d226b09"
+   "sha256": "40f9339c5c9914db6baf9c20a104479e975a42298325415b052cfb325d4caea1"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/quality.js",
+   "sha256": "1f0afca1259e079bb5fcb476cb4594ce23c733116d9e739e6dad280ef99b2521"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/metamorphosis/scenarios.js",
@@ -5064,19 +5408,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/postprocessing/DistortionShader.js",
-   "sha256": "a50aad7f57b94e6356167d5ecd71be29ca52848231b7ee9f2d98e14a3ba3b154"
+   "sha256": "cc2bb79e4bddbd7a9f66909b019df1ba41c4853ab5280404a1b5c7a9f39a3209"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/postprocessing/GradeShader.js",
+   "sha256": "b39d18f20417d3765387b6fc5358b65c1ba50d9a6d1ee583786f517b44c8e2b7"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/postprocessing/PostProcessing.js",
-   "sha256": "a1c85169f1291b60c6825ee0ae25037d724d70da199ef5b94708d153348424da"
+   "sha256": "713eb163b8f9fb98e1b68c1c3f9692b046d66090239f1084a9f683033c8a82bc"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/BodyLease.js",
    "sha256": "a27995cf137ab01923101916e8ad38246ba9af3f5141d2e15894d8cf0bc3cbae"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/createRuntime.js",
-   "sha256": "883673e2eb7e690d5308d4914510ad9870f365b82e83127bf909b1c7cebc1aa7"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/Locomotion.js",
@@ -5087,12 +5431,8 @@
    "sha256": "8ad76f94eee89bb999fc41fcac864f303df5d71a11e174b051222e426dc603cf"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/shots/createShotRuntime.js",
-   "sha256": "9b64e616322e02550767976f647bd3345b4b8025764aeb208dae9cd81e33c388"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/shots/djinnRotations.js",
-   "sha256": "94c92a73ba4c9e4a9a7bbebcb7cd400214218a7597dbff5d57c3cd52367ff9ef"
+   "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/createRuntime.js",
+   "sha256": "883673e2eb7e690d5308d4914510ad9870f365b82e83127bf909b1c7cebc1aa7"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/shots/GpuLayer.js",
@@ -5111,6 +5451,14 @@
    "sha256": "37822180f940a0d4aa1fd282b6fd95babfcfc7b918ce57cd841f47d597c3cebf"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/shots/createShotRuntime.js",
+   "sha256": "2ab2a88af58e778f335f459b036565e23ddb94b2825a52662a246b7697b6291b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/shots/djinnRotations.js",
+   "sha256": "94c92a73ba4c9e4a9a7bbebcb7cd400214218a7597dbff5d57c3cd52367ff9ef"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/sandbox/vendorPresentation.js",
    "sha256": "5c7dec1bab6ec92e4438dd71484d62e84d439a07e68c17b5d0ec61edf7599913"
   },
@@ -5120,11 +5468,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/shaders/lib/common.glsl.js",
-   "sha256": "e50d06c05a9daf80851fa5dc50f9c87c6850a22a99c58defa4b456b5011c787e"
+   "sha256": "055b2979f92f4adf2bee0b6a076e817b2492f78b6fe24dba616d607910940d71"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/arena.js",
-   "sha256": "deefe6e68edbb685f2747103abb82b9c6730181a68b97b0de58701fb24482d1c"
+   "sha256": "1d246162ec032e05ce1509cbc22f9a4325df5a46ee98ced4b898508aa46c953f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/catalog.js",
@@ -5136,7 +5484,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/domainShaders.js",
-   "sha256": "68a1a43b834f58a1d18330c9412cad115715e3db083f9a031bb38d77def8a183"
+   "sha256": "347fc1628e19f1c85904db0eba020e48b5d3314ff321f7b9fff454cc707d30f0"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/engine.js",
@@ -5156,15 +5504,19 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/lab.css",
-   "sha256": "1ecd030be9f8389ac42bf9925a18ea21189486f9183891d9dfef8fe3a6abc1b6"
+   "sha256": "69be99797fb7dbea900228269c5945b67aa897f2186f0dc53f857a5a28e94958"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/lab.js",
-   "sha256": "6a5ac669a85ec8c6725b29c901f861da161f321fae1547ac2adb6eb792dd69f5"
+   "sha256": "073b53817359113f4135c930022490069c966678791a8f2d53052ffc9735d59b"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/presentation.js",
-   "sha256": "c241ae03de0cdc659d4c60592dc3ed63dfd5f7c74cc508474c0c6527a1fc8128"
+   "sha256": "9e436d80f4a3e6f480ceb8d8bb20a8c1e2e10c5fc47303f47c178a6e362158da"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/quality.js",
+   "sha256": "bfc6ebb9a5f531f06678998f85637a8965fae8b7f8af8a69e90e6dbe720d81af"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/sovereignty/relief.js",
@@ -5188,19 +5540,547 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/ui/HUD.js",
-   "sha256": "5b356c5d4ef0cc756a80a591886b7c277081fb59e9c1c615d14c3338fe44b880"
+   "sha256": "48d5d8a29864cb56a0d56100982a2c35fa5b72dd0d180f87b47a75b91a2ee9d7"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/ui/arenaBook.css",
+   "sha256": "34d4f90d2a778a12d3789e0e27c6383df14d2f42fa76d5dda41fee497a813f70"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/ui/arenaBook.js",
+   "sha256": "27ce68b3e3df2cc278cad953e9a72d0280e06c6c2f1cdcb2c243ab04db35e825"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/ui/arenaCatalog.js",
+   "sha256": "f075d36cb76ec072ed25831aa280dd1fd8e4e36c8231eec6bc274b1ff068b590"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/ui/labBridge.js",
+   "sha256": "0ff6cd587269826731c41b52f8bbfe6cd28700f08ebf3d60e082ee154b745001"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/ui/labDock.css",
-   "sha256": "99a556f69777f4276404dd3a4d365b73665ea8a0f9f8ecc3ad19577cd573522a"
+   "sha256": "b0b3f980d38d46fa7314445f8c9379bad2250f621c9fecbfde504f22667b9a22"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/ui/labDock.js",
    "sha256": "0977e48b7e0d2359d66567d045c850b114aee8a260391cbac152abf527ed67d3"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/ui/practiceCatalog.js",
+   "sha256": "2bba128f51e1758b8ce05abcd6d8b1d290d7eda43680543f284869422284b999"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/ui/styles.css",
    "sha256": "2031ebe5d897a8b24b06dc26c7658fcde81b872abfe58aa168e582afb4a1c60a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/casting/postprocessing/GradeShader.js",
+   "sha256": "cc5f56175c94f2e8a65efac019faa3084fabc3b456b9416a62829b2c58cc784e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/casting/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/.gitattributes",
+   "sha256": "34b31edbbd3aca69ba86c34a39df02abe24d96633e3fbf183ee71e6d10fdfeea"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/aureole.js",
+   "sha256": "42f4f640372cc5afe2788023e8ed05f85470da2a80994222f8f218a1050d5655"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/ballistics.js",
+   "sha256": "651ba537eff198038b91bc8d9478cdb1b62d9258ce068b44b60c65da09234d9a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/battleCamera.js",
+   "sha256": "af1eaba226b4f596f63ca58bffe8e5247ea32f7b9cec795011fb6d44d9fe118c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/biome.js",
+   "sha256": "bc8edd67984be37f64a23858e24177a99a08d57124edffc99f58cc1cb8fe8e5c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/blade.js",
+   "sha256": "80dd10f0d7024bafcebe533b7d4f037ea1f164f588584934e5ce95b103f05f8b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/bladeScore.js",
+   "sha256": "600324efe7de87a66e23a194cfc07faa3e56057cdc06c35dd32b9cd37f679054"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/camera.js",
+   "sha256": "63d67ec5f1c3cc5194f84df587d2252353ca37945da1ddb7e4aba8145611be61"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/cameraFrames.js",
+   "sha256": "76cae17f9f24c7ab45f37e59c2a2c92222fe91095a0a0d48736b54e1b5d326d0"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/cataclysm.js",
+   "sha256": "edec9920efece68440c80a03defb41e03152cdafe299961622d356ae23f258da"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog.js",
+   "sha256": "8be35c45307f66f65ebf2d5188dda563bdb8fb50540aad01cab59c201686c33c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog10.js",
+   "sha256": "4fbd92fc7aa920f6436269b2093287b0ea6f9581b4984b42cb28e04477ce045c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog11.js",
+   "sha256": "97664b1a265b571f527ec7c6f6456a73fd8acda31194f226d51c8bb4193baffc"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog12.js",
+   "sha256": "8f6fc734cba749fad67411f1ae4fab398f43caff152b0fbebb4b51c326059d3e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog13.js",
+   "sha256": "2e935edb59ff21925cea1d3de82e1bb0befc64b0a52aa0487305f20e5b5337e6"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog14.js",
+   "sha256": "32643d46865f22964414cd643037274beb6f26be4d3124fd8ffff4638feaa7a5"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog15.js",
+   "sha256": "ab8a9497b9e420b57e6f1365a15b8fb3dd1eaf525859f801f9a9e92535f893bf"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog2.js",
+   "sha256": "b8a0d6bb0775b13e28fcc075e8ed9f7091c3e623888873ca45b42860c83fb542"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog3.js",
+   "sha256": "924c932192d5229e2314561be1a82efa6a2a1ab22ee4756730f87d08ded22a41"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog4.js",
+   "sha256": "77d30da4f77d7fb8cdee75e782f4e1b5c5c734f7cb059d7f2397dcf8b14cf0c0"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog5.js",
+   "sha256": "e8b2ec48310aa4b28bff6f9aa0e514a987555a109661d3c67088a331fd5c6d21"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog6.js",
+   "sha256": "535bf6dd8ff475e4c9201ddf3882c083eded83e55c2c7a71c28f91a6a8e8bb25"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog7.js",
+   "sha256": "3c923808cdc5faa2ea5184dc1c06b91de8681e2f6da4fc678857d987dff82e5c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog8.js",
+   "sha256": "342a3ad17615225ad1f86e9e76ccee9487ca4a82ff94d83b9dee1fe2e7f14f5a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/catalog9.js",
+   "sha256": "dc86991c8e420d16e1c4085464058ea985c853fde5caa868f113b02f96cd4877"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/celestia.js",
+   "sha256": "1979952468746140e23d823cf0b107a78813f0962b16682da7ae6d1fdc25a365"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/color.js",
+   "sha256": "98bdf57f91226e68b02a9d482746849893105a7ceb9913786e3be2819665a728"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/combat.js",
+   "sha256": "46758afc4a5878c6f6d51e19020f3d6d88819a5993f9791771fd0aa293d2cc03"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/current.js",
+   "sha256": "b0713650fbd0b1d0e928bb9fde4e16e9c649d41e11d96eedc18dafe754c3cf45"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/dispose.js",
+   "sha256": "7351b77f444e3693722b8d5202fcce3359d946e65cab78f5718a8409420605ad"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/ejecta.js",
+   "sha256": "044fdb73fa96893d90151db7c1ebf9b4cdd86c05db61ab8f6dc5c7c2f641dfc2"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/elemental.js",
+   "sha256": "901ae128505a0cfdcc257b59282614dea691221cd71a30bfac4bf88fcdd7e417"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/empower.js",
+   "sha256": "876472df47c1c3177b92e26810d3a55915fee790d0bed29b82f80171adcc64b0"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/engine.js",
+   "sha256": "dbbc4a3bd144fcb1bd8db25f7ef28b14f867bb24a9459f03966d84312fabdf20"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/eruption.js",
+   "sha256": "61303282fc60dcdc4d1d643bceb0dd9ffd21af12c49e6c60edbbeec186d1ddde"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/flames.js",
+   "sha256": "dbbb559c6cdcccf181f026152026f179218dc487a5ae5f8b76e49cf7403ef218"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/forceScore.js",
+   "sha256": "5212e6d8d365ca9c9ef22107d449d3b86431ae1dccd7fe90f06edfe4fbb3e201"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/fractureBed.js",
+   "sha256": "d2d247fad6c851d820e26d13514f787c93d3ccad1b7d101d26b43871ebea8ffd"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/framePoints.js",
+   "sha256": "4bffef82dec98ce7421489a3ccfdb78f6e46aa1f9e89d48c734ff1c4a0c0280e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/frontier.js",
+   "sha256": "51e3462f47d88edb007512c4d4e3e6ded687e4db2276abb35386c637a4590cd8"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/furrows.js",
+   "sha256": "c4c54243843ec446a1ab13e7ae0b2dfa6005b4cecda1d9eca2ae44970321e32c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/geometry.js",
+   "sha256": "e92cd66b56f0193f11de3d6f82aecf69490b67a4730499cc8b03d56c5ff3bc8a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/hearth.js",
+   "sha256": "84e54521459184860f2566b45312d8ff7ed459673882f808a53a07839f728a57"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/impactBodies.js",
+   "sha256": "5f31a062f11988f029267593e7e6ac2b33d1d3fde32bc6a24ce5fd7128938d6b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/impactMotion.js",
+   "sha256": "f3c85da75ec3573a88b87437b4a7bc3c3105b93203e4d68b4315c2442aaef848"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/instanced.js",
+   "sha256": "78d52c4306554cff771b48d4ea1421c0375fd92989e63970e565a22d8ca3ca9a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/lenses.js",
+   "sha256": "bb0ee9cb38601355071df2f14bbc6eb562388ed653d65b6498212e0186aad657"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/material.js",
+   "sha256": "67a7c82bee381485e41dae52b6b60b9827cb8f794850f04980826f967e30cb50"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/math.js",
+   "sha256": "fac7790bb1f016c2d771087056aceeee5d148b5876ddc6c0d4f33558cc1d17fd"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/mini.js",
+   "sha256": "07434866df3158867b67630a93bd1fe5a2e5cfb2aa3a1bb4de4828f31f664dc2"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/motion.js",
+   "sha256": "9568e27568f9deafacd653f1aa198b08daa99b8db600aa4c687d8153f31e52e3"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/mythos.js",
+   "sha256": "3743490a0e071f3ac366b51d4417d1ddd4f3592203f72b922c51837f8fcb1319"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/nature.js",
+   "sha256": "f5284e3db3572483cc7719ae0b8fe2119fae5b29ec0e07a04bc408dda2985284"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-atelier.js",
+   "sha256": "c1f49d30b69fa177d537ba1f710f7a570540cd24e62443b85a1f2014412d77eb"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-atlas.js",
+   "sha256": "8443bad11e8e7420e829a8f554c261ebc0c194b874c0e6e07f0773048a14a656"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-aureole.js",
+   "sha256": "8cbd7acc250a7311affc359a81c65734e9b8745511661d9473dbcb1c9db3b30b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-babylon.js",
+   "sha256": "3e90a57ea8552cea3a99b094f172514dc46ecc3b773d272b3960fc95bc28d80d"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-bastion.js",
+   "sha256": "6532436acd785fd01f2a5d0cb212cb6b51fc2e3141c4220003c2c10c1792e436"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-biome.js",
+   "sha256": "b546ba3416abad096f186eb405654ba0bd50572812d09536933c688ce49c5ba4"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-bolide.js",
+   "sha256": "093f189b918a79234e4996e5d449d6864b5c695520595321b9eebf3d8f23a8a0"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-breath.js",
+   "sha256": "2575b82aec9f96827ef4261a83b56353196483e9dde340057a5c2b7faf65afda"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-celestia.js",
+   "sha256": "fe9d33d4bce0af4b0abdb33379e89c2d65bdc96403a16002afa370be7436c4ac"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-conflux.js",
+   "sha256": "48e041e9d16bf2ee3fef1d3faf038a2e1e14fab6efc715b6ce2cffd02bbeb1d8"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-current.js",
+   "sha256": "21e5bb9ac9b733d86c5ff42939de89193770ae1cb7785c1668973c511c600924"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-curse.js",
+   "sha256": "a8dd68bf1e13fd9d87ce763346c812c693972ed4334f0c3596c9db9c1408e58e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-duel.js",
+   "sha256": "3c560fd67bc400876ff77d31b0001df46b2a56613b66f3db7d8b7687988326a7"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-electric.js",
+   "sha256": "64a8e7051026b3a3b0b529f7fe0c3abb603caf848df54169f5e7249ed71c99bf"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-fracture.js",
+   "sha256": "4a14d6d977ffbce4a2d4c8285d883dba8ac00a1320b4aa0292e611bfd0899ad0"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-frontier.js",
+   "sha256": "90a73ed2706c52935ef0c95a667222c9b222316f8a71127f5583e224348376ac"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-gesture.js",
+   "sha256": "ade1c16d3bcdd24282f1c95bc263e1d6b363259b706078bbc3d275c0f42d1819"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-grimoire.js",
+   "sha256": "1312bfd1383fdffff37a70e37c585800ca0678d0c8a619acf9a7f00f567f3394"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-grove.js",
+   "sha256": "18220de623fc9ed05114b2f3d6a278e487ad52bb7dbe177ac40c67c63be1556b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-judgment.js",
+   "sha256": "7e222dc6471f1a3c357bbf3e114396520a9c8bfb75c196aedd0e2b5e6beaf5e8"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-kiln.js",
+   "sha256": "eb24038faf56cae3b4ff77fa0ba6533492cc656c2e1f8fc07f86588ad6a85579"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-legends.js",
+   "sha256": "d1205e383fab9bd6d1a09c35e6f443b5b21cf7f155b74825b84a4fb4c719992a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-mythos.js",
+   "sha256": "f8ef58c34eb1012010deead6443630890fe5c7b20218c340ddaab97cc319b3ce"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-prism.js",
+   "sha256": "6dfd775b126a7c36a49c7634d95e7d3a378c2a9c716193a045c86a729ab21ac3"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-psyche.js",
+   "sha256": "d69a57b5b6c92506bbea635fc8a6a7ebbd50e1c0b12b160f21fb3ef4fc0f67d5"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-pyre.js",
+   "sha256": "65fae5d69feddb6b63422b85e73c20a48d0040bbb783cc1aacf738da74fb227c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-ritual.js",
+   "sha256": "cb8b50c2939fa0a73e94736a5d7252420ed9ba69f3ba05c466c833449ee515aa"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-siege.js",
+   "sha256": "d330fb1b53ff8cdea8eded0bc211df2b782f4d4af53091a68c65d8a7d7ee556a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-spirit.js",
+   "sha256": "32532d802dc5b84d2e09eedced7d90bfc5289422cecdf3b4a17f5fcce6c17067"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-tempest.js",
+   "sha256": "0d895e5ebe35a1c9c66da62f98bf44f864823eff2a70a1996e037cea27653c82"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-tide.js",
+   "sha256": "18e9d3f0a10edf9ea6b8bc5195bb86a71e46d3f66e55d56fd5aad7e7972abba9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-ultimates.js",
+   "sha256": "eac72a56883e2eeffe6e4726fe979b010cf91fde0432b95d76cd6d162b8bafab"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-umbra.js",
+   "sha256": "b4919af436be03189c0fc2d87cbd7ccf96b7a09ae72174bddfb8143e17e2508c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack-vault.js",
+   "sha256": "3c88868a977ca93fc80bb26a7a9838dac044e3e07bf8fda903e51c7b65c86a3f"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack.js",
+   "sha256": "e23b2fccb765424168d7b56218b33dde02574c9a4a4df6c8ac70d1e8efab5a27"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pack2.js",
+   "sha256": "8abb9182df44355798fb2e3d334b48f1b40e07a5cbb6be917b181a4785e982bf"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/particleDepth.js",
+   "sha256": "4055dd68b9e915f99444bd0e6d0bcea5fe188128c6a42cf40dcd00a99c98d9b2"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/pick.js",
+   "sha256": "35e9ef45d084f8049836aef0e1931d6da4292fc1537c962e64e726a7c74d6bec"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/plan.js",
+   "sha256": "70b844571bafb56a0de0620c556af9c5a0d7020544edfb799464b033a838d6c1"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/plan2.js",
+   "sha256": "3a18ac3511894749dcb72912b20b92c0b6f4db61d2bc0ee893f8fef570268b8c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/plumes.js",
+   "sha256": "be6ccdd262ed6ed3e5e84e7d366328e8ae19cb89ffb254d79bea6f15d5bc5a59"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/portal.js",
+   "sha256": "3b5e3ee8ce937cafcfd874d6a7c235044760718b9967c86177ff018b2e6f68bf"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/profileBatch.js",
+   "sha256": "c94c2271fa6651ce00708c614063346eb89c8ac3bb83f594c955fb5ff172a75a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/reactionSettings.js",
+   "sha256": "15851a4f7cc2382ef2a86b49631ed54931820288633bd065a16db1577639ddaf"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/realm.js",
+   "sha256": "4bc55df167dbe1259ee8a8b2659c2b8848ee355d4438ef3d0ead517eb9945508"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/registry.js",
+   "sha256": "3a31f80660a0f928380781e3f4f4e4c25dfab2a879bd8d5cb770d4089b34d4bc"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/renderer.js",
+   "sha256": "14d7026b937244c9f117f84e2b5a9d54f05d28309b868d041dc8e28b6ecd7ca4"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/retime.js",
+   "sha256": "c1c439b68c5594d10bcc33df59535b1224ce3ef72b54430cd67a830fbc07baac"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/ribbon.js",
+   "sha256": "801ce39e70606e3516d6eafa657294ec29657a98ad4d49296d1a281a5d1f8949"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/rift.js",
+   "sha256": "46d732e69618dcbb19d33f09c411e7adaaf9085de8ef819aa57d400874bb67b0"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/rig.js",
+   "sha256": "eacd632ed81b649ec24e764838c84dcea3a7c1eab7411c116938e5c5ce175d66"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/rng.js",
+   "sha256": "196ff3068fb00d2ae24f515d061269f4e9e283bc6bd825ab740bd1a32bf7b52a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/runtime.js",
+   "sha256": "77669b30bb848f6424df9d41071cf3802e1c46364d2509a778a4959e402b8d1a"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/score.js",
+   "sha256": "df0a5d56f424c04b110621e66cf355a720632c4f4f3d3043ec77be52f7d920d8"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/scoreGeometry.js",
+   "sha256": "a9e6b357e777e51b7215061a7abadc39285e59c0954766399377590cfcbe3192"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/sculpt.js",
+   "sha256": "2b216140b295dea0b61ba5f7327f9526f07852994db461635b62ce2c7824c28d"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/spatial.js",
+   "sha256": "697d52f0b20356216836b35f81c69d6980402792ca0accd153c3201ea543a24e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/species.js",
+   "sha256": "2f64eb3a5bbdce7fcf34232a66569728b1bf5023b6230aca85f2a8b622648441"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/spellbook.js",
+   "sha256": "a804687e4e6cef5138820a1b1526722b02f317053046001c9861fed4afb61446"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/spirit.js",
+   "sha256": "839aac5ecadb0ea168afbebcddfb0af2ea752806c8288a68b209e17971c56634"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/spiritTechniques.js",
+   "sha256": "5f60209c7d86fb0a84ab809cf5ce32ed2660659339aa053f99533170acb02b44"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/tracks.js",
+   "sha256": "c296562c014d9f29912984779142828f5a9d27c2ce5215346c20c149ca4f9745"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/uploads.js",
+   "sha256": "54092b660368881393e6e4ef0a008d8df8cdc959e786bb3af31a9977b1019929"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/eteru/volley.js",
+   "sha256": "7b2646fc3caa973c7a34abfbf7b526d0707e90a570ac5cf3e8f98da62de7f2ce"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/handcast/abilities/GlacialPrisonAbility.js",
+   "sha256": "4a84b2ff8abe9f815de0328b3721da8e379668b0c4502f4c813ea1062befed36"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/handcast/materials/GlacialMaterials.js",
+   "sha256": "54c4ef58628491bbcba5bb9efac24947e71f81f38dd1a4d636e1e1b004a09e80"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/handcast/materials/GlacialShardStormMaterials.js",
+   "sha256": "57f32f17b3efc4aeea5c5828195ab9629cf9c225cfeacef4dfe0a1e3853578f3"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/handcast/materials/PhoenixMaterials.js",
+   "sha256": "01c555a6ac0211794a6ee96ca7ae466f61e8eb405dd85424579f8222677619f5"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/handcast/materials/ToxicShieldMaterials.js",
+   "sha256": "d6b07ad1f18381b6af0bb1cec67940f7d03742e7632c9ac8c109f9123d4ff43e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/handcast/materials/VoidSlashMaterials.js",
+   "sha256": "8029585041e40dbb462ba78be3a106ae48576afb62abe01de5d42eac93f675ef"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/handcast/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/handcast/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-ext/abilities/PortalAbility.js",
@@ -5211,8 +6091,76 @@
    "sha256": "14e576aeb87e4c52845eb57dfc8006a57f437012ec17efd9d94e8aa6c4a7420d"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-ext/effects/BurstSphere.js",
+   "sha256": "7d1b877964edf4f4c55afc925f6339f565f74baa0ee7cd3a6cf4c7424076100b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-ext/effects/FireBoost.js",
+   "sha256": "1fe9b87ce259b163360f15632bf7069f573699cb8d763a90c4411b0ad33ce308"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-ext/materials/PyreMaterial.js",
+   "sha256": "322765261c8e3579bc89ea436f188158350067655001ea771e6385a95fa557df"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-ext/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-ext/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-ext/ui/Editor.js",
    "sha256": "6b34359384ef503d3b244b9c9a60a4f8b4866ef8a9de2e0ac2c755aa80f2da81"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-extended/materials/AstralNebulaMaterial.js",
+   "sha256": "85c6a16e106218cc8d75f1797c73b8a6d49a659d67c3deddb895cfc31a2f334f"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-extended/materials/RendPillarMaterial.js",
+   "sha256": "33dbc237ef99d5573c2929819697e5754285c034540239967d48f939815dd6ed"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-extended/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear-extended/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear/abilities/BeamAbility.js",
+   "sha256": "8b1a6385f26c4e45c862f083367da199a6699f332618fa1e797512d3f52fcf5e"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear/abilities/ThunderAbility.js",
+   "sha256": "f1c97de3d9f6fdd1a29dea7f3cd7204f1c124e785e7c403582290cee5ebbf6ca"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear/effects/BurstSphere.js",
+   "sha256": "cd7afea390d9366de42bb3b1d1a29023e03248fbd41749247ca1f06de44b20ef"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear/materials/BeamMaterial.js",
+   "sha256": "39903eeeae5334937fbdd5dccc115a8661296444ffa3c14d3ccdce33b95db847"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear/materials/GlacierMaterial.js",
+   "sha256": "d40098ed35db5d4b8e4dc30a3fc30d095e33944cd758d07bdbee498fd0c4e32c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear/materials/IceMaterial.js",
+   "sha256": "1c88b8191002db8568c2e0dbe37afb32a64061f17beaaea7e516e09966bddebf"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear/postprocessing/GradeShader.js",
+   "sha256": "e1ec178aba2cfd31292c58a4f0e68f2cdac34a7c12475e40bafd79a7ad17179b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/linear/shaders/lib/common.glsl.js",
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/casting.js",
@@ -5256,7 +6204,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/abilities/shots/HorizonAbility.js",
-   "sha256": "e0b4b8c45b40e71c55f6f22ae2e80a017288e0f05079dc0d4292f04ab3cee82d"
+   "sha256": "15c7bd351a5620fa8dcec1b6a7ec6c7e0547e1c56283673a6fcfbbc5e1158b21"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/abilities/shots/InkAbility.js",
@@ -5280,7 +6228,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/abilities/shots/StarfallAbility.js",
-   "sha256": "7f598d2d4d1a7b8f7fbb66299e7d47444a827dc059c30ce3c15d4f2b3266c264"
+   "sha256": "30fac8df89e2a7ed50e01bf7800b1c7114f827bb38dec332c29d31a390a2fdf7"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/abilities/shots/TempestAbility.js",
@@ -5460,7 +6408,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/materials/shots/starfall/StarfallMaterials.js",
-   "sha256": "eedd4fea9e99ca97e47fcf697027589689f4a65601e5801d951cf39baec19efd"
+   "sha256": "28307810a79b1f16169fb421e01a6bc463e2a8c62eeefefd1c0f61bd63e6cb42"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/materials/shots/tempest/TempestGeometry.js",
@@ -5479,20 +6427,20 @@
    "sha256": "131798ec8215495e305382793813449ddef031f7e6a0e41b7ea52ae0a17fd301"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/postprocessing/PostProcessing.js",
+   "sha256": "e2a9d8512f299bf05a95647bb043c8a57e12d7ca735d6f61e6fcd23c3dae2760"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/postprocessing/distortionNode.js",
    "sha256": "54a1275d68606c62f5aa9d1648a091ce20e7a3548b63cf87c8867a02f50565f8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/postprocessing/gradeNode.js",
-   "sha256": "9c666a82aa05826a91eb974563c1c374aed2bdb99ab09becb893feadebab8a1f"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/postprocessing/PostProcessing.js",
-   "sha256": "e2a9d8512f299bf05a95647bb043c8a57e12d7ca735d6f61e6fcd23c3dae2760"
+   "sha256": "fd831e6a46f31afac6a592416da9f9237866cad596cee98001614e0b76e1d441"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/shaders/lib/common.glsl.js",
-   "sha256": "21dfd8ba599787bebedd856bc9dff368c493e71a7ad3b1ec23ad258d432c418b"
+   "sha256": "f739c0f9369d4e770910b6cbe3686657ab43b6ae9c2138217564cebc743178f9"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/shaders/lib/noise.glsl.js",
@@ -5515,16 +6463,8 @@
    "sha256": "6f8268d1ae11a4c1ef6d66302ecf606c29cae191d0627a07d1633e2f3eb8cfe1"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/ui/contact.js",
-   "sha256": "070c92a1cd05bf53cd39a9fd945c851c5e38416f49e26e747dec86ec29ff6109"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/ui/Editor.js",
    "sha256": "f18144fd134381950db0ac94b30485c8269167404ab85e5def80d74c0501a769"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/ui/glyphs.js",
-   "sha256": "8d01519ab80093c709afd72206a417f9c122a716e758d0081764075979cd47a3"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/ui/HUD.js",
@@ -5539,8 +6479,24 @@
    "sha256": "250a55016b5ed49d3231f30334c92b9cc2f87a894fd096e39bb6a898b6928d27"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/ui/contact.js",
+   "sha256": "070c92a1cd05bf53cd39a9fd945c851c5e38416f49e26e747dec86ec29ff6109"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/ui/glyphs.js",
+   "sha256": "8d01519ab80093c709afd72206a417f9c122a716e758d0081764075979cd47a3"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/ui/styles.css",
    "sha256": "95357bfc6e5df6881074aa0113bb38fafa68ad920c414bc07a4c25893dcdb054"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/utils/EventEmitter.js",
+   "sha256": "7dafe1e2c993608d9eda5cabb7d0c7a07d7ba60de7c3845cf82a100e82afdb0c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/utils/ObjectPool.js",
+   "sha256": "ab2d5bd02f05e02a40de5fbf5eb336a39702a8ab289f5bb89729eeaadd1ba791"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/utils/color.js",
@@ -5551,16 +6507,8 @@
    "sha256": "c4604728a9076f804261e64157da2e22937d6bc46a5595356e24b3e118bf15cc"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/utils/EventEmitter.js",
-   "sha256": "7dafe1e2c993608d9eda5cabb7d0c7a07d7ba60de7c3845cf82a100e82afdb0c"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/utils/math.js",
    "sha256": "3c8e30200a6b88ecbc1d4dfe6db9fc1d2d65acc8ee671c0656b24d8040e83de2"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/utils/ObjectPool.js",
-   "sha256": "ab2d5bd02f05e02a40de5fbf5eb336a39702a8ab289f5bb89729eeaadd1ba791"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots-2/utils/rng.js",
@@ -5628,7 +6576,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/abilities/shots/DjinnAbility.js",
-   "sha256": "f001498e1352d0f6dd2eefa53202d84a1e10767ccb20f3741fe7c0c6c4739669"
+   "sha256": "ec9824aa17eb8d8060af3fc806b4db4d2d05e3eb55f255289e450cf0c1545d08"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/abilities/shots/MercuryAbility.js",
@@ -5652,7 +6600,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/abilities/shots/SporeAbility.js",
-   "sha256": "0ee1f3c521193d1fbea25ab273a53c3de6d681f7e3d2204d4a2c16c6f7cbad7f"
+   "sha256": "20f4a16ee96f7ead3b36a8430f5391d35df6a7720243b7ec1547a3d72fe22b1f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/animation/CharacterController.js",
@@ -5816,7 +6764,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/materials/shots/prism/PrismMaterials.js",
-   "sha256": "75830f4c9a7bf0c3f03cfb40908a4ccbd1cdabaa083049a8bf1b037181906b49"
+   "sha256": "a6f48de92e93f13369432b3f0105e0746c321f5768035cadc2a7e6fdd7faead8"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/materials/shots/solar/SolarMaterials.js",
@@ -5844,7 +6792,7 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/postprocessing/GradeShader.js",
-   "sha256": "a1f6be5c00bb804a55c4861a6d0ef2a8b023aa3e9f5a87c39d15abdd1eb312b2"
+   "sha256": "4e8acd795723912a5dcd47ecb95af888450cc360c87f6140b3a84db023b8e019"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/postprocessing/PostProcessing.js",
@@ -5867,16 +6815,8 @@
    "sha256": "e362a31bf106a9fbfafcea08d3af8a8162cee2e2c1625b19c4c885df41a78737"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/ui/contact.js",
-   "sha256": "3e9567bfffcdc3c6f6b48a7ba38918371b842a33e93194cfd05d0b53fc8a029b"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/ui/Editor.js",
    "sha256": "13e10c4215f93eae6811f478f457ca0fa26c6a989104b6a5a5816c5914731f32"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/ui/glyphs.js",
-   "sha256": "f3f2e345a3782b0bd2c7246b18c62be666ada54b565f8201fd3d8cfe4b4dd01f"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/ui/HUD.js",
@@ -5891,8 +6831,24 @@
    "sha256": "250a55016b5ed49d3231f30334c92b9cc2f87a894fd096e39bb6a898b6928d27"
   },
   {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/ui/contact.js",
+   "sha256": "3e9567bfffcdc3c6f6b48a7ba38918371b842a33e93194cfd05d0b53fc8a029b"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/ui/glyphs.js",
+   "sha256": "f3f2e345a3782b0bd2c7246b18c62be666ada54b565f8201fd3d8cfe4b4dd01f"
+  },
+  {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/ui/styles.css",
    "sha256": "e01efa248722605d88204bfec84e5988256375b28e099bebb1ca07ce4d35c807"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/utils/EventEmitter.js",
+   "sha256": "7dafe1e2c993608d9eda5cabb7d0c7a07d7ba60de7c3845cf82a100e82afdb0c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/utils/ObjectPool.js",
+   "sha256": "ab2d5bd02f05e02a40de5fbf5eb336a39702a8ab289f5bb89729eeaadd1ba791"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/utils/color.js",
@@ -5903,16 +6859,8 @@
    "sha256": "c4604728a9076f804261e64157da2e22937d6bc46a5595356e24b3e118bf15cc"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/utils/EventEmitter.js",
-   "sha256": "7dafe1e2c993608d9eda5cabb7d0c7a07d7ba60de7c3845cf82a100e82afdb0c"
-  },
-  {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/utils/math.js",
    "sha256": "3c8e30200a6b88ecbc1d4dfe6db9fc1d2d65acc8ee671c0656b24d8040e83de2"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/utils/ObjectPool.js",
-   "sha256": "ab2d5bd02f05e02a40de5fbf5eb336a39702a8ab289f5bb89729eeaadd1ba791"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/vendor/vfx-shots/utils/rng.js",
@@ -5956,7 +6904,11 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/world/Environment.js",
-   "sha256": "9da1c07abd7905ea58b7bc3b63180993b1a55445d62a3fa09b3e15682132dc24"
+   "sha256": "854e05eba57ec7aa3a227ef12ccda78c331eee655ab9eb7029d910ea416b094c"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/world/Ground.js",
+   "sha256": "4f9c0cf39bdba416e98594c372d8fc6b1232c4613e5cceb0a2c6db12a8399259"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/BiomeTriadAdapter.js",
@@ -5969,18 +6921,6 @@
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/ElementalWorldEngine.js",
    "sha256": "6f69420150503c872a88c8fbfb4e8a3997ef10474dd4e7a75291db0439176739"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/index.js",
-   "sha256": "f310973bae49c4a18480b47e726f0799f88242727e9396965ec022fd781d5133"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/interactions.js",
-   "sha256": "70df42951186b8150396c09fd5927bf9bcd0313ddc8150c714a7bd5544e144e4"
-  },
-  {
-   "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/materials.js",
-   "sha256": "8d8e44583fb1b4330a90c809b354a3dfe3552a146306aa154bd43a91d7fbdd56"
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/ReplayRecorder.js",
@@ -5996,11 +6936,43 @@
   },
   {
    "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/WorldStateOverlay.js",
-   "sha256": "569888974ecbe0ef1624cd58a45e9fb9a43d34507eab3238e77663fe5d5ebdf2"
+   "sha256": "f8b6f6a96fd39ef62d71a30ab4b63d8a60077b03200eb9822ce5f378291dc3f7"
   },
   {
-   "path": "runtime/ability-matrix/packs/sandbox/src/world/Ground.js",
-   "sha256": "1e67a5935707623ecf80d37622baf2bf3f093d4d0ee5c63fe87a3ffda77a6809"
+   "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/index.js",
+   "sha256": "f310973bae49c4a18480b47e726f0799f88242727e9396965ec022fd781d5133"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/interactions.js",
+   "sha256": "70df42951186b8150396c09fd5927bf9bcd0313ddc8150c714a7bd5544e144e4"
+  },
+  {
+   "path": "runtime/ability-matrix/packs/sandbox/src/world/genesis/materials.js",
+   "sha256": "8d8e44583fb1b4330a90c809b354a3dfe3552a146306aa154bd43a91d7fbdd56"
+  },
+  {
+   "path": "runtime/ability-matrix/presets/eteru/catalog.json",
+   "sha256": "d16faac00bb443cb3be240b85f3c3b3f18799f5989e1d6c182e2209e8809a041"
+  },
+  {
+   "path": "runtime/ability-matrix/presets/eteru/gameplay.js",
+   "sha256": "bd518661df2a7c76c125297516ce210cb0efab70376a96133fc9cea140bc7d36"
+  },
+  {
+   "path": "runtime/ability-matrix/presets/eteru/spellbook.js",
+   "sha256": "d240489eadb475975f6ce6154fa1181d81779a9ddf2b59e8a6bffaf9533057e5"
+  },
+  {
+   "path": "runtime/ability-matrix/scripts/eteru-balance.mjs",
+   "sha256": "3fdc127e29ea3688818dc07017b0adf31c4908ab5985b7ae061cd8b9f92985ed"
+  },
+  {
+   "path": "runtime/ability-matrix/scripts/eteru-catalog.mjs",
+   "sha256": "7bde1b3b13d5ec8000fc412360de4e33e481e8623da7139095ba4aaf35c40a96"
+  },
+  {
+   "path": "runtime/ability-matrix/tools/vendor-eteru.mjs",
+   "sha256": "be7008da9ecacf233bcf75ff5fbf33ee01071de80a4f32596f708012deabf4bf"
   }
  ]
 }

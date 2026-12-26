@@ -43,18 +43,54 @@ function motion(node, type, phase = 0, extra = {}) {
 /** Unscaled ground plan, in cast-local coordinates (+Z is forward). */
 // A narrow graduated boundary keeps the true placement radius visible without
 // drawing a solid tube in front of the smaller terrain and collision plans.
-function addSurveyBoundary(view, group, material, radius) {
+// Local contour fields. Each zero crossing prints a stroke inside the
+// existing gameplay outline. One shared program, no per-frame geometry.
+const contours = {
+  earth: 'sin(19.*r + 2.1*sin(6.*x+3.*y) + sin(9.*y))',
+  fire: 'cos(7.*ang + 4.*r + 1.2*sin(9.*r)) - .62',
+  frost: 'min(abs(sin(3.*ang))*r*4.,abs(abs(cos(3.*ang))*r-.49)*6.)',
+  storm: 'sin(4.*ang + 2.3*abs(fract(r*3.)-.5) + .3*sin(32.*r))',
+  water: 'sin(15.*y + 1.4*sin(6.*x + y*2.))',
+  crystal: 'abs(fract(x*2.+y)-.5) + abs(fract(x*2.-y)-.5) - .5',
+  wind: 'sin(13.*x + 2.*sin(4.*y + x*3.)) - .55',
+  sound: 'cos(24.*r) - .58*cos(8.*ang)',
+  nature: 'abs(x)*5. - abs(sin(9.*y+abs(x)*3.))',
+  poison: 'length(fract(plan*3.+.16*sin(plan.yx*7.))-.5)-.29',
+  light: 'sin(6.*ang) * r',
+  holy: 'cos(4.*ang) - 3.*(r-.55)',
+  cosmic: 'length(vec2(1.6*x+y,y))-.64',
+  gravity: 'sin(3.*ang + 8.*log(.3+r))',
+  shadow: 'length(vec2(x+.24,y))-.55+.09*cos(6.*ang)',
+  void: 'abs(r-.53)-.075*(1.+sin(5.*ang+3.*r))',
+  blood: 'abs(sin(3.*ang+sin(7.*r))) - .34*r',
+  arcane: 'abs(fract(3.*turn+.5)-.5)+abs(r-.55)-.28',
+  illusion: 'cos(12.*x+4.*y)+cos(11.*y-3.*x)',
+  time: 'abs(r-.67)-.09*step(.45,fract(12.*turn))',
+  motion: 'sin(12.*(y+.68*abs(x))) - .54',
+  tech: 'max(abs(fract(2.6*x)-.5),abs(fract(2.6*y)-.5))-.32',
+  force: 'max(abs(x)*.866+abs(y)*.5,abs(y))-.6'
+};
+const elements = Object.keys(contours);
+const fieldCode = elements.map((key, i) =>
+  `if (field == ${i}) return ${contours[key]};`).join('\n');
+
+function addSurveyBoundary(view, group, material, radius, element) {
   if (!view.geo.surveyBoundary) {
     view.geo.surveyBoundary = new RingGeometry(0.001, 1.007, 144);
     view.mat.surveyBoundary = new ShaderMaterial({
-      uniforms: { ink: { value: view.mat[material].color.clone() } },
+      uniforms: { field: { value: 0 }, ink: { value: view.mat[material].color.clone() } },
       transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true,
       vertexShader: `varying vec2 plan;
         void main() {
           plan=position.xy;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
-      fragmentShader: `uniform vec3 ink; varying vec2 plan;
+      fragmentShader: `uniform vec3 ink; uniform int field; varying vec2 plan;
+        float contour(float r, float ang, float turn) {
+          float x=plan.x,y=plan.y;
+          ${fieldCode}
+          return 1.;
+        }
         void main() {
           float r=length(plan), aa=max(fwidth(r),.001);
           float ang=atan(plan.y,plan.x);
@@ -67,13 +103,17 @@ function addSurveyBoundary(view, group, material, radius) {
           float notch=smoothstep(.05,.11,tick);
           float veins=.5+.5*sin(ang*6.+r*9.)*cos(r*14.-ang*3.);
           float innerFill=(1.-smoothstep(.0,.98,r))*(.22+.18*veins);
+          float path=contour(r,ang,turn);
+          float width=max(.0001,fwidth(path));
+          float stroke=(1.-smoothstep(.32,1.25,abs(path)/width))
+                     *smoothstep(.22,.38,r)*(1.-smoothstep(.78,.89,r));
           float dr=.92-r;
           float rimGlow=exp(-22.*dr*dr)*.48;
           float rim=max(.78*radiusLine*notch,.92*marks);
-          float alpha=clamp(innerFill+rimGlow+rim,0.,.88)*(1.-smoothstep(.999,1.+aa,r));
+          float alpha=clamp(innerFill+rimGlow+rim+.42*stroke,0.,.88)*(1.-smoothstep(.999,1.+aa,r));
           vec3 deep=ink*.22;
           vec3 hot=mix(ink,vec3(1.),.42)*1.55;
-          vec3 col=mix(deep,hot,clamp(rim+rimGlow*1.1+veins*.35,0.,1.));
+          vec3 col=mix(deep,hot,clamp(rim+rimGlow*.76+veins*.18+stroke*.58,0.,1.));
           gl_FragColor=vec4(col,alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -85,7 +125,9 @@ function addSurveyBoundary(view, group, material, radius) {
   boundary.name = 'field-boundary';
   boundary.rotation.x = -Math.PI / 2;
   boundary.castShadow = boundary.receiveShadow = false;
+  const field = elements.indexOf(element);
   boundary.onBeforeRender = () => {
+    boundary.material.uniforms.field.value = field;
     boundary.material.uniforms.ink.value.copy(view.mat[material].color);
     boundary.material.uniformsNeedUpdate = true;
   };
@@ -93,7 +135,7 @@ function addSurveyBoundary(view, group, material, radius) {
 
 export function buildWorldshapeTelegraph(view, group, spec, aiming) {
   const material = FIELD_PALETTES[spec.style] ? ensureTerrainPaint(view,spec.style) : { fire: 'fire', frost: 'ice', storm: 'storm', water: 'water', crystal: 'ice', earth: 'bronze' }[spec.element];
-  addSurveyBoundary(view, group, material, spec.radius);
+  addSurveyBoundary(view, group, material, spec.radius, spec.element);
   if (spec.domain) {
     const key = 'worldshapeHero:'+spec.style;
     if (!view.geo[key]) {view.geo[key]=createWorldshapeHero(spec.style);view.resources.push(view.geo[key]);}

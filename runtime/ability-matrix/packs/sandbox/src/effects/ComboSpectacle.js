@@ -1,3 +1,4 @@
+import { ReactionAccent } from '../eteru/ReactionAccent.js';
 import { Color, Group, Vector3 } from 'three';
 import { ParticleShape } from '../particles/ParticleSystem.js';
 import { DecalType } from './GroundDecals.js';
@@ -17,12 +18,11 @@ import { makeLayer } from './ComboLayers.js';
  *             tornado, water and frost an ice bloom. Pairs the spec leaves as
  *             independent effects are drawn smaller and shorter.
  *   reaction  a committed reaction (Firestorm, Wildfire, Storm Conduction …)
- *             takes the same scene and *upgrades* it: a fire reaction lands on
- *             the dust tornado and the tornado catches fire.
+ *             reuses a matching scene or replaces a different recipe.
  *   refused   an incompatible pair (lightning into earth): a dull discharge,
  *             nothing combines.
  *
- * One `Scene` per place. Elements that meet there are added to it, and the
+ * Single-element preview additions can extend a scene. The
  * scene's layers (vortex, plume, bloom, arcs, nova — see comboPlan.js) read the
  * element set each frame, so a layer can change what it is wearing mid-life.
  * Presentation only: nothing here deals damage or touches combat state.
@@ -50,10 +50,18 @@ const POOLS = {
   chip: { shape: ParticleShape.CHIP, additive: false, lit: true, capacity: 900, u: { uGravity: [0, -9, 0], uDrag: 0.3, uTurbulence: 0.2, uEndSize: 0.8, uSizeIn: 0.03, uFadeIn: 0.02, uFadeOut: 0.7, uOpacity: 1, uGlow: 1, grad: [[1, 1, 1], [0.95, 0.95, 0.95], [0.8, 0.8, 0.8], [0.5, 0.5, 0.5]] } }
 };
 
+// These convergence rigs already draw a shock front and a full-height hero.
+const FRAMED_REACTIONS = new Set([
+  'mechanics/convergence/promethean-ignition', 'mechanics/convergence/storm-catalyst',
+  'mechanics/convergence/hydrodynamic-synthesis', 'mechanics/convergence/elemental-lithification',
+  'mechanics/convergence/prismatic-multiplication'
+]);
+
 class Scene {
   constructor(spectacle, id, spot, elements, tier, name) {
     this.spectacle = spectacle;
     this.id = id;
+    this.framed = spot.framed;
     this.x = spot.x;
     this.z = spot.z;
     this.radius = spot.radius;
@@ -76,6 +84,8 @@ class Scene {
     /** 0..1 flash shared by all layers: a bolt striking, a fusion, a reaction pulse. */
     this.pulse = 0;
     this.fused = new Set();
+    const prepare = spectacle.app.eteru?.prepareAccent;
+    if (prepare && !this.framed && !spectacle.reduced) this.accent = new ReactionAccent(this, prepare);
   }
 
   _palette() {
@@ -95,14 +105,14 @@ class Scene {
   _fuse(el) {
     if (this.fused.has(el)) return;
     this.fused.add(el);
-    if (this.elements.size < 2) return;
+    if (this.framed || this.elements.size < 2 || this.plan.tier >= TIER.GENERIC) return;
     const { app } = this.spectacle;
     const others = [...this.elements].filter((e) => e !== el);
     const a = new Color(lookOf(others[0]).mid);
     const b = new Color(lookOf(el).hot);
     _v.set(this.x, 0, this.z);
-    app.decals.spawn(DecalType.SHOCKWAVE, _v, { radius: this.radius * 1.9, life: 0.75, width: 0.14, intensity: 1.5, colorA: a, colorB: b, height: 0.06 });
-    app.bursts.spawn(BurstMode.AIR, _v.setY(0.7), { radius: this.radius * 0.3, endRadius: this.radius * 1.4, life: 0.45, intensity: 1.1, opacity: 0.65, squash: 0.55, colorA: this.blendHot.clone(), colorB: this.blend.clone(), colorC: a.clone().multiplyScalar(0.5) });
+    app.decals.spawn(DecalType.SHOCKWAVE, _v, { radius: this.radius * 1.35, life: 0.75, width: 0.14, intensity: 1.5, colorA: a, colorB: b, height: 0.06 });
+    app.bursts.spawn(BurstMode.AIR, _v.setY(0.7), { radius: this.radius * 0.3, endRadius: this.radius * 1.4, life: 0.45, intensity: 1.1, opacity: 0.48 * this.spectacle.detail, squash: 0.55, colorA: this.blendHot.clone(), colorB: this.blend.clone(), colorC: a.clone().multiplyScalar(0.5) });
     this.pulse = 1;
     this.spectacle.ctx.shake(0.15 * this.power, 3, 10);
   }
@@ -113,7 +123,7 @@ class Scene {
     for (const e of elements) this.elements.add(e);
     if (name) this.names.add(name);
     if (tier < this.tier) this.tier = tier;
-    if (spot) {
+    if (spot && !this.framed) {
       this.radius = Math.max(this.radius, spot.radius);
       this.height = Math.max(this.height, spot.height);
       this.power = Math.max(this.power, spot.power);
@@ -125,6 +135,7 @@ class Scene {
   sync() {
     this.orderedElements = [...this.elements].sort();
     this._palette();
+    this.accent?.sync(this.orderedElements);
     const plan = planSpectacle(this.orderedElements);
     this.plan = plan;
     for (let i = this.layers.length - 1; i >= 0; i--) {
@@ -151,7 +162,7 @@ class Scene {
 
   /** Every element in the scene adds a few particles of its own, and the scene lights its surroundings in their blended colour. */
   _accents(dt) {
-    if (!(dt > 0) || this.layers.length === 0) return;
+    if (!(dt > 0) || this.layers.length === 0 || this.plan.tier >= TIER.GENERIC) return;
     const { ctx } = this.spectacle;
     const k = (ctx.reduced ? 0.5 : 1) * this.power * Math.min(1, this.age / 0.4);
     const R = this.radius;
@@ -192,6 +203,7 @@ class Scene {
     this.pulse = Math.max(0, this.pulse - dt * 4.5);
     for (const l of this.layers) l.update(dt, this);
     this._accents(dt);
+    this.accent?.update(dt);
     for (let i = this.layers.length - 1; i >= 0; i--) {
       if (this.layers[i].done) { this.layers[i].dispose(this); this.layers.splice(i, 1); }
     }
@@ -204,6 +216,7 @@ class Scene {
 
   dispose() {
     this._releaseLight();
+    this.accent?.clear();
     for (const l of this.layers) l.dispose(this);
     this.layers.length = 0;
     this.group.parent?.remove(this.group);
@@ -214,6 +227,7 @@ export class ComboSpectacle {
   constructor(app) {
     this.app = app;
     this.enabled = true;
+    this.detail = 0.45;
     this.group = new Group();
     this.group.name = 'ComboSpectacle';
     app.scene.add(this.group);
@@ -240,26 +254,37 @@ export class ComboSpectacle {
       app,
       reduced: this.reduced,
       rate: 1,
-      emit(key, count, params) { self.systems[key].emit(count, { time: app.elapsed, ...params }); },
-      shake(amount, a, b) { if (!self.reduced) app.shake.add(amount, a, b); }
+      emit(key, count, params) {
+        const gain = self.detail * (self.reduced ? 0.5 : 1);
+        self.systems[key].emit(Math.ceil(count * gain), {
+          time: app.elapsed, ...params,
+          ...(params.size != null && { size: params.size * Math.sqrt(gain) }),
+          ...(params.life != null && { life: params.life * (0.5 + gain * 0.5) })
+        });
+      },
+      shake(amount, a, b) { if (!self.reduced) app.shake.add(amount * self.detail, a, b); }
     };
   }
 
   /* ---------------------------------------------------------------- cues */
 
   /** An element landed. If another one landed here a moment ago, the two mingle. */
-  observeRegion(cue) {
+  observeRegion(cue, sourceUid) {
     if (!this.enabled || cue.kind !== 'region' || cue.depth > 0) return;
     const fp = footprintOf(cue.shape);
     if (!fp || !(fp.r > 0)) return;
     this.fields = this.fields.filter((f) => this.clock - f.born < WINDOW);
-    for (const f of this.fields) {
+    // Preview only the most recent overlapping landing. The simulation
+    // still evaluates every field and sends its committed reactions.
+    for (let i = this.fields.length - 1; i >= 0; i--) {
+      const f = this.fields[i];
       if (f.element === cue.element) continue;
       const spot = meetingOf(f, fp);
       if (!spot) continue;
       const r = resolvePair(f.element, cue.element);
-      if (r.tier === TIER.INCOMPATIBLE) continue;
-      this._spawn({ elements: [f.element, cue.element], x: spot.x, z: spot.z, radius: spot.r, tier: r.tier, intensity: 1, name: r.tier <= TIER.RULE ? r.name : null });
+      if (r.tier === TIER.INCOMPATIBLE) { this._retireAt(spot.x, spot.z); break; }
+      this._spawn({ framed: FRAMED_REACTIONS.has(sourceUid), elements: [f.element, cue.element], x: spot.x, z: spot.z, radius: spot.r, tier: r.tier, intensity: r.intensity, name: r.tier <= TIER.RULE ? r.name : null });
+      break;
     }
     this.fields.push({ element: cue.element, x: fp.x, z: fp.z, r: fp.r, born: this.clock });
     if (this.fields.length > MAX_FIELDS) this.fields.shift();
@@ -271,9 +296,19 @@ export class ComboSpectacle {
     this._spawn({ elements: cue.elements, x: cue.position[0], z: cue.position[2], radius: cue.radius, tier: cue.tier ?? TIER.RULE, intensity: cue.intensity, name: cue.name });
   }
 
+  _retireAt(x, z) {
+    for (let i = this.scenes.length - 1; i >= 0; i--) {
+      const scene = this.scenes[i];
+      if (Math.hypot(scene.x - x, scene.z - z) > scene.radius) continue;
+      scene.dispose();
+      this.scenes.splice(i, 1);
+    }
+  }
+
   /** Two elements that refuse to combine: a dull discharge and nothing else. */
   refused(cue) {
     if (!this.enabled) return;
+    this._retireAt(cue.position[0], cue.position[2]);
     const [a, b] = cue.elements;
     const la = lookOf(a);
     const lb = lookOf(b);
@@ -288,21 +323,50 @@ export class ComboSpectacle {
    * Elements added to a scene already standing at the spot upgrade it, so
    * `show(['wind','earth'])` and then `show(['fire'])` plays the whole sequence.
    */
-  show(elements, { x = 0, z = 0, radius = 2.6, tier = TIER.RULE, intensity = 1, name = null } = {}) {
+  show(elements, { x = 0, z = 0, radius = 2.6, tier = TIER.RULE, intensity, name = null } = {}) {
     return this._spawn({ elements, x, z, radius, tier, intensity, name });
   }
 
   /* ---------------------------------------------------------------- scenes */
 
-  _spawn({ elements, x, z, radius, tier, intensity, name }) {
+  _spawn({ elements, x, z, radius, tier, intensity, name, framed = false }) {
+    if (!elements.length || elements.some(e => !Object.hasOwn(ACCENT, e))) return null;
+    if (elements.length === 2) {
+      const resolution = resolvePair(...elements);
+      tier = resolution.tier;
+      intensity ??= resolution.intensity;
+      name ??= resolution.name;
+      if (elements[0] === elements[1]) { this._retireAt(x, z); return null; }
+    }
     const sc = scaleOf({ radius, tier, intensity });
-    const spot = { x, z, radius: sc.radius, height: sc.height, power: sc.power };
-    const near = this.scenes.find((s) => !s.leaving && Math.hypot(s.x - x, s.z - z) < Math.max(s.radius, sc.radius) + 0.4);
+    const spot = { x, z, framed, radius: sc.radius, height: sc.height, power: sc.power };
+    // A complete recipe owns its ingredients. Only explicit single-element
+    // additions can extend a standing recipe (e.g. the console sequence).
+    let near;
+    let best = Infinity;
+    for (let i = this.scenes.length - 1; i >= 0; i--) {
+      const s = this.scenes[i];
+      const distance = Math.hypot(s.x - x, s.z - z);
+      if (distance >= Math.max(s.radius, sc.radius) + 0.4) continue;
+      if (elements.length > 1 && (s.elements.size !== elements.length ||
+          elements.some(e => !s.elements.has(e)))) {
+        s.dispose();
+        this.scenes.splice(i, 1);
+      } else if (distance < best) {
+        near = s;
+        best = distance;
+      }
+    }
     if (near) {
       near.absorb(elements, name, spot, tier);
       return near;
     }
     while (this.scenes.length >= MAX_SCENES) this.scenes.shift().dispose();
+    if (framed) {
+      spot.radius *= .70;
+      spot.height *= .55;
+      spot.power *= .48;
+    }
     const scene = new Scene(this, ++this.counter, spot, elements, tier, name);
     this.scenes.push(scene);
     scene.sync();

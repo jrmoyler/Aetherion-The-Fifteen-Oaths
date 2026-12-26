@@ -89,7 +89,7 @@ export const CONFIG = Object.freeze({
     chillSpeed: 0.6,
 
     /* --- 6 · the statues ----------------------------------------------- */
-    statueOpacity: 0.78,
+    statueOpacity: 0.34,
     statueGlow: 0.54, // emissive strength of the ice
     statueFrost: 1.2, // hoarfrost on the ice
     statueRim: 1.4, // grazing-angle glow
@@ -125,10 +125,10 @@ export const CONFIG = Object.freeze({
     colorChipB: '#bdeeff',
     colorChipC: '#6cc8f2',
     colorChipD: '#2b6f99',
-    vapourCount: 14, // cold vapour puffs per freeze / shatter
+    vapourCount: 8, // cold vapour puffs per freeze / shatter
     vapourSize: 0.6,
     vapourLife: 1.6,
-    vapourOpacity: 0.35,
+    vapourOpacity: 0.14,
     colorVapourA: '#e8f9ff',
     colorVapourB: '#b6dff2',
     colorVapourC: '#8ab8d1',
@@ -144,7 +144,7 @@ export const CONFIG = Object.freeze({
     colorFlash: '#bff3ff',
     freezeBurst: 1.1, // FROST shell on a freezing body (m)
     landBurst: 2.2, // FROST shell where the needle lands (m)
-    burstIntensity: 1,
+    burstIntensity: 0.57,
     colorBurstA: '#ffffff',
     colorBurstB: '#9be9ff',
     colorBurstC: '#1a5c8c',
@@ -154,19 +154,19 @@ export const CONFIG = Object.freeze({
     colorDecalB: '#4aa8d8',
 
     /* --- 9 · the frost spine + terminal cluster (the hero) ------------- */
-    spineCount: 30, // crystals down the line, alternating sides
+    spineCount: 22, // crystals down the line, alternating sides
     spineEnd: 0.92, // the spine runs this fraction of the line (the cluster has the rest)
     spineHeightNear: 0.3, // m, at the hand
-    spineHeight: 1.7, // m, at the far end
+    spineHeight: 1.04, // m, at the far end
     spineCurve: 1.2, // >1 holds the height back until late
-    spineSpread: 0.6, // m off the thread, at the end (35 % of it at the hand)
+    spineSpread: 0.86, // m off the thread, at the end (35 % of it at the hand)
     spineLean: 0.42, // rad, leaning out off the thread
     spineRake: 0.3, // rad, raked downrange like frost feathers
-    spineThick: 1.5, // girth × (the crystal is ~0.28 m across at 1)
+    spineThick: 0.91, // girth × (the crystal is ~0.28 m across at 1)
     spineGrowDist: 1.8, // m of the needle's run each crystal grows over
     spineCreep: 0.12, // the spine creeps this much taller through the linger
     clusterCount: 7, // crystals ringing the spire where the needle lands
-    clusterRadius: 1.0, // m
+    clusterRadius: 1.32, // m
     clusterHeight: 2.2, // m
     spireHeight: 3.4, // m, the central spire
     clusterLean: 0.5, // rad outward
@@ -174,7 +174,7 @@ export const CONFIG = Object.freeze({
     pulseSpeed: 9, // m/s a pulse of cold runs the thread through the linger
     pulseWidth: 1.4, // m
     pulseGrow: 0.14, // each crystal ratchets this much taller as a pulse passes
-    pulseGlow: 1.2, // white flare as it passes
+    pulseGlow: 0.69, // white flare as it passes
     shatterSweepDelay: 0.42, // fraction of the fade the spine stands (pulsing) before the sweep
     shatterSweepStart: 0.5, // fraction of the fade the exit sweep takes
     shatterSweep: 0.85, // stagger from the cluster back to the hand

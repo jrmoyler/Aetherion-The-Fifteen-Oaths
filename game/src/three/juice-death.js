@@ -45,9 +45,9 @@ export function createJuiceBursts(scene, quality = 'high') {
         if (dir && kind === 'hit') { vx = vx * 0.5 + dir.x * 3.5; vz = vz * 0.5 + dir.z * 3.5; }
         vel[i * 3] = vx; vel[i * 3 + 1] = up; vel[i * 3 + 2] = vz;
         pos[i * 3] = x + (Math.random() - 0.5) * 0.5; pos[i * 3 + 1] = y + Math.random() * (kind === 'death' ? 1.2 : 0.3); pos[i * 3 + 2] = z + (Math.random() - 0.5) * 0.5;
-        // a quarter of each burst is white-hot, the rest the element colour
-        const hot = Math.random() < 0.25 ? 1 : 0;
-        base[i * 3] = hot ? 1 : tmp.r; base[i * 3 + 1] = hot ? 1 : tmp.g; base[i * 3 + 2] = hot ? 1 : tmp.b;
+        // a quarter of each burst runs hotter, but never so white that the element is lost
+        const hot = Math.random() < 0.25 ? .45 : 0;
+        base[i * 3] = tmp.r + (1 - tmp.r) * hot; base[i * 3 + 1] = tmp.g + (1 - tmp.g) * hot; base[i * 3 + 2] = tmp.b + (1 - tmp.b) * hot;
         age[i] = 0; life[i] = (kind === 'death' ? 0.7 : 0.35) + Math.random() * (kind === 'death' ? 0.7 : 0.25);
       }
     },

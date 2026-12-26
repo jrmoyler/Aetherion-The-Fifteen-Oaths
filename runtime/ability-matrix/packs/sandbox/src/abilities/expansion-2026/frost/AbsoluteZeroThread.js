@@ -107,7 +107,7 @@ const _node = new Object3D();
  *
  * At 8 m a filament is a line, so the thread now *grows a body*: behind the
  * needle a herringbone of opaque, sun-lit ice crystals (`spine*`, on
- * `LAYER.WORLD`, casting shadows) tears out of the rime either side of the
+ * `LAYER.SHAPED`, casting shadows) tears out of the rime either side of the
  * line, raked downrange and leaning out, ankle-high at the hand and
  * `spineHeight` at the end, each grown over `spineGrowDist` metres of the
  * needle's run. Where the needle lands a **terminal cluster** — a central
@@ -231,7 +231,7 @@ export class AbsoluteZeroThreadAbility extends Ability {
     this.spineGeometry.setAttribute('aPulse', this.spinePulse);
     this.spineMaterial = createSpineMaterial();
     this.spine = new InstancedMesh(this.spineGeometry, this.spineMaterial, MAX_CRYSTALS);
-    this.spine.layers.set(LAYER.WORLD);
+    this.spine.layers.set(LAYER.SHAPED);
     this.spine.castShadow = true;
     this.spine.receiveShadow = true;
     this.spine.frustumCulled = false;
@@ -674,12 +674,17 @@ export class AbsoluteZeroThreadAbility extends Ability {
         _node.quaternion.copy(_q).multiply(_q2);
       } else {
         const j = i - n;
+        // Frame the frozen target from the far side. Leave only low
+        // shards across the sightline back to the hand.
         if (j === 0) {
+          _node.position.addScaledVector(this.direction, c.clusterRadius);
           _q.setFromAxisAngle(_up, k.seed * 6.283);
           _node.quaternion.copy(_q);
         } else {
-          const a = ((j - 1) / Math.max(1, m - 1)) * Math.PI * 2 + k.jitter * 0.2;
+          const a = ((j - .5) / Math.max(1, m - 1)) * Math.PI * 2 + k.jitter * 0.2;
           _axis.copy(this.direction).multiplyScalar(Math.cos(a)).addScaledVector(this.side, Math.sin(a));
+          const foreground = saturate((-Math.cos(a) - .1) / .5);
+          height *= 1 - .81 * foreground;
           _node.position.addScaledVector(_axis, c.clusterRadius);
           // Tip outward: rotate about the tangent (up × radial).
           _axis.set(_axis.z, 0, -_axis.x);
@@ -934,7 +939,7 @@ export class AbsoluteZeroThreadAbility extends Ability {
       endRadius: c.landBurst * power,
       life: 0.5,
       intensity: c.burstIntensity,
-      opacity: 0.7,
+      opacity: 0.19,
       fresnel: 2 * g.fresnel,
       displace: 0.2,
       turbulence: 0.6 * g.turbulence,
@@ -976,7 +981,7 @@ export class AbsoluteZeroThreadAbility extends Ability {
       endRadius: c.freezeBurst * power,
       life: 0.6,
       intensity: c.burstIntensity,
-      opacity: 0.75,
+      opacity: 0.22,
       fresnel: 2 * g.fresnel,
       displace: 0.25,
       turbulence: 0.7 * g.turbulence,

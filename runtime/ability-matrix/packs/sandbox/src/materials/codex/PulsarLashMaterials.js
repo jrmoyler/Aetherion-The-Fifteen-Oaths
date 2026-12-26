@@ -144,7 +144,7 @@ export function createStarMaterial() {
     u.uM.value.copy(state.m);
     u.uSurfaceScale.value = c.surfaceScale * g.noiseFrequency;
     u.uSurfaceSpeed.value = c.surfaceSpeed * g.noiseSpeed;
-    u.uGlow.value = c.starGlow * g.glow;
+    u.uGlow.value = c.starGlow * 0.78 * g.glow;
     u.uHotspot.value = c.hotspotGlow * g.shaderIntensity;
     u.uPower.value = state.power * g.opacity;
     u.uColorA.value.copy(getColor(c.colorStarA));
@@ -484,7 +484,7 @@ export function createLoopMaterial() {
     u.uCount.value = Math.max(0, Math.min(MAX_LOOPS, Math.round(c.fieldLines)));
     u.uTwist.value = c.fieldTwist;
     u.uFlow.value = state.flow;
-    u.uGlow.value = c.fieldGlow * g.glow;
+    u.uGlow.value = c.fieldGlow * 0.58 * g.glow;
     u.uPower.value = state.power * g.opacity;
     u.uColor.value.copy(getColor(c.colorField));
     u.uColorHot.value.copy(getColor(c.colorFieldHot));

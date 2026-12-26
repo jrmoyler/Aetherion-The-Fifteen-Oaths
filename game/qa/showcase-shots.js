@@ -122,9 +122,8 @@ export const SHOTS = {
   'spell-slash': spell({ who: '11-sorcerer', plate: '11', id: 'handcast/voidslash', foe: 'faceless-sentinel', seconds: 2.1 }),
   town: { seconds: 2.8, settle: 1.5, async set(s) {
     await s.realm('06', { blur: .5, light: LIGHT });
-    const skin = [0x884b36, 0xb66c49, 0xd49168, 0xeeb382, 0x6a4035, 0xc5895b], hair = [0x3c2824, 0x211c22, 0xc48c53, 0xa54b28, 0xbcaca4, 0x3c2824], dye = [0x943c3c, 0x32695e, 0x3e6385, 0xab632f, 0x674a78, 0x657143];
-    const folk = [['minstrel', -1.5, .2, .55], ['baker', -.45, -.35, -.35], ['scribe', .75, .1, -.5], ['courier', 3.6, -1.1, -1.75, 1.35], ['porter', -3.9, -1.9, 1.45, .9], ['pilgrim', 1.75, -.9, -.8]]
-      .map(([job, x, z, yaw, walk], i) => ({ job, x, z, yaw, walk, skin: skin[i], hair: hair[i], coat: dye[i], lining: dye[(i + 2) % 6], beard: i === 4, greeting: i === 1 ? 2.6 : 0 }));
+    const folk = [['minstrel', 'hanfu', -1.5, .2, .55], ['baker', 'yukata', -.45, -.35, -.35], ['scribe', 'hanbokw', .75, .1, -.5], ['courier', 'ronin', 3.6, -1.1, -1.75, 1.35], ['porter', 'fisher', -3.9, -1.9, 1.45, .9], ['pilgrim', 'kimono', 1.75, -.9, -.8]]
+      .map(([job, body, x, z, yaw, walk], i) => ({ oath: 'oath-06', job, body, x, z, yaw, walk, bow: i === 1 }));
     await s.townsfolk(folk); return { overlay: caption('Townsfolk', 'Reed Resonance', '#e8f2ff', 2.8), camera: move(2.8, { az: -10, el: 4, dist: 6.2, look: [-.2, .98, 0], fov: 30, reach: 4.5 }, { az: 8, el: 3, dist: 5.5, look: [.2, 1, 0] }) };
   } },
   'beast-drake': beast({ model: 'cinder-drake', plate: '01', play: [.5, 'attack'], light: { key: [-30, 40], keyPower: 6, rimPower: 6, rimColor: '#ffb27a', fill: 1.2, ambient: 1.8 }, from: { az: -36, el: 5, dist: 10.6, look: [-.3, 1.75, 0] }, to: { az: -22, el: 3, dist: 10 }, title: ['Cinder Drake', 'Kiln Oath', '#ff7a2a'] }),

@@ -1,4 +1,4 @@
-import { Color, DoubleSide, MeshPhysicalMaterial, Float32BufferAttribute } from 'three';
+import { LatheGeometry, Vector2, Color, DoubleSide, MeshPhysicalMaterial, Float32BufferAttribute } from 'three';
 import { LampreyBody } from './LampreyBody.js';
 import { sculpt } from '../sculpture/surface.js';
 import { reliquaries } from '../sculpture/reliquaries.js';
@@ -47,7 +47,7 @@ const authored=[
       const eye=piece(needle,hoop(.19,.055),polish,-.86,.31);eye.scale.x=.74;
       const thread=motif(g,9,(p,i)=>{const sign=i%2?1:-1,shaft=joint(p),needlework=joint(p,sign*1.18,0,1);
         const route=[[-sign*1.18,.04,0],[-sign*.73,.48,.18],[sign*.38,.85,.61],[sign*1.18,.04,1]];
-        piece(shaft,wire(route,.053),red);
+        piece(shaft,wire(route,.061),luminous('#ff9e95'));
         const loop=piece(needlework,hoop(.15,.045),iron,0,.17);loop.scale.z=.9;
         piece(needlework,wire([[0,-.03],[0,-.24],[sign*.08,-.37]],.065),red);
         return {p,shaft,needlework};});
@@ -62,7 +62,7 @@ const authored=[
     },
     update({needle,thread,wounds},t,reach,hit){
       const f=ease(.05,.76,t),phase=f*9*Math.PI,x=-1.18*Math.cos(phase);
-      needle.position.set(x,.27+Math.abs(Math.sin(phase))*.67,f*reach);needle.rotation.z=Math.sin(phase)*.9;needle.rotation.y=.43*Math.sin(phase*.57);needle.scale.setScalar(breathe(t));
+      needle.position.set(x,.42+Math.abs(Math.sin(phase))*.85,f*reach);needle.rotation.z=Math.sin(phase)*.9;needle.rotation.y=.43*Math.sin(phase*.57);needle.scale.setScalar(breathe(t));
       thread.forEach(({p,shaft,needlework},i)=>{
         p.position.set(0,.21,i*reach/9);p.scale.z=reach/9;
         const start=i/9,draw=ease(start,start+.11,f),tension=ease(start+.09,start+.28,f);
@@ -76,7 +76,7 @@ const authored=[
         const sign=k%2?1:-1,age=(t-at)*2.05,open=ease(at,at+.07,t)*(1-ease(.84,.98,t));
         p.visible=t>at&&open>.01;if(!p.visible)return;
         p.position.set(sign*1.18,.03,k*reach/9);
-        pool.scale.set(open,1,open);sheen.scale.set(open*1.1,1,open*1.1);
+        pool.scale.set(open*.71,1,open*.71);sheen.scale.set(open*.78,1,open*.78);
         jets.forEach((b,m)=>{const v=1.3+.4*m,ang=(m-1)*.7,h=Math.max(0,age);
           const y=.1+v*h*2.1-4.9*h*h,live=y>.04&&age<.75;b.visible=live;
           if(live)b.position.set(Math.sin(ang)*h*.9,y,Math.cos(ang)*h*.35);});
@@ -229,12 +229,16 @@ const authored=[
     build(g){
       const [,iron]=palette(), skin=wet('#78101f','#ff2f4a'), clot=wet('#34070f','#7c1224'), glow=luminous('#ff6a74');
       const canopy=joint(g), profile=[[2.4,.1],[2.35,.34],[2.17,.45],[1.97,.9],[1.71,1.54],[1.13,2.08],[.42,2.37],[0,2.42]];
-      piece(canopy,turned(profile,32),skin);
+      // A cutaway between the front ribs leaves the submerged group in
+      // view. The crown and sealing lip remain complete circles.
+      const shell=new LatheGeometry(profile.slice(0,6).map(([r,y])=>new Vector2(r,y)),24,-tau*3/8,tau*3/4);
+      piece(canopy,shell,skin);
+      piece(canopy,turned(profile.slice(5),32),skin);
       // The lip is a thick meniscus bead; the crown is a viscous peak, not a ring.
       const rim=piece(canopy,hoop(2.37,.15),clot,0,.14);rim.rotation.x=Math.PI/2;
       const peak=piece(canopy,droplet(),skin,0,2.7);peak.scale.set(.3,.52,.3);
       // Veins branch over the shell and carry the pulse.
-      for(let i=0;i<8;i++){const vein=joint(canopy);vein.rotation.y=i*tau/8;
+      for(let i=0;i<8;i++){const vein=joint(canopy);vein.rotation.y=(i+.5)*tau/8;
         const trunk=profile.slice(0,-1).map(([rad,y],k)=>[rad+.035,y,Math.sin(k*2.1+i*1.7)*.2*(1-k/8)]);
         piece(vein,wire(trunk,.07),clot);piece(vein,wire(trunk.map(([x,y,z])=>[x+.025,y,z]),.024),glow);
         for(const [k,dir] of [[2,1],[4,-1],[5,1]]){const [x,y,z]=trunk[k];
@@ -256,7 +260,7 @@ const authored=[
     update({canopy,drops,lip,glasses,pool,sheet,peak},t,r,hit){
       const R=2.75,seconds=1.95,drop=ease(.43,.57,t),beat=heartbeat(t*seconds*(1-.55*ease(.43,.57,t)));
       const land=Math.sin(Math.PI*ease(.54,.68,t));
-      canopy.position.y=.12+1.12*(1-drop);canopy.rotation.y=.6*t;
+      canopy.position.y=.12+1.12*(1-drop);canopy.rotation.y=.15*(t-.5);
       const body=breathe(t)*(1+.035*beat*(1-drop*.7));
       canopy.scale.set(body*(1+.1*land),body*(1-.16*land),body*(1+.1*land));
       peak.scale.y=.52+.2*beat;glasses.forEach(gl=>gl.scale.setScalar(.39*(1+.14*beat)));

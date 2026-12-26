@@ -80,7 +80,10 @@ export class CombatFeed {
   badges(camera, canvas, manager, dummies) {
     let used = 0;
     if (this.showBadges) {
-      const rect = canvas.getBoundingClientRect();
+      // The fixed viewport canvas and badge layer have the same bounds.
+      // Project in percentages to avoid a forced layout after each hit.
+      const full = canvas.id === 'viewport';
+      let rect;
       for (const [id, dummy] of dummies) {
         if (used >= MAX_BADGES) break;
         const entity = manager.entities.get(id);
@@ -90,8 +93,10 @@ export class CombatFeed {
         _v.project(camera);
         if (_v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) continue;
         const badge = this._badge(used++);
-        badge.style.left = `${rect.left + ((_v.x + 1) / 2) * rect.width}px`;
-        badge.style.top = `${rect.top + ((1 - _v.y) / 2) * rect.height}px`;
+        const x = (_v.x + 1) / 2, y = (1 - _v.y) / 2;
+        if (!full) rect ??= canvas.getBoundingClientRect();
+        badge.style.left = full ? `${100 * x}%` : `${rect.left + x * rect.width}px`;
+        badge.style.top = full ? `${100 * y}%` : `${rect.top + y * rect.height}px`;
         const html = entity.statuses
           .slice(0, 4)
           .map((s) => `<span class="ucsm-chip" style="color:${ACCENT[ELEMENT_OF_STATUS[s.tag]] ?? '#ffffff'}">${s.tag}${s.stacks > 1 ? ' ×' + s.stacks : ''}</span>`)

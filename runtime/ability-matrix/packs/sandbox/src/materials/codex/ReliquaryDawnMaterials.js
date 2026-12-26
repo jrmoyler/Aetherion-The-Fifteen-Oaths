@@ -477,7 +477,7 @@ export function createCoronaMaterial() {
     const u = material.uniforms;
     u.uCenter.value.copy(state.center);
     u.uSize.value = Math.max(0.01, state.size);
-    u.uIntensity.value = state.intensity * c.coronaGlow * g.glow;
+    u.uIntensity.value = state.intensity * c.coronaGlow * 0.62 * g.glow;
     u.uRays.value = Math.max(1, Math.round(c.coronaRays));
     u.uSeed.value = state.seed;
     u.uColorCore.value.copy(getColor(c.colorCoronaCore));
@@ -623,7 +623,7 @@ export function createRayMaterial() {
     u.uW0.value = c.rayWidth;
     u.uW1.value = c.rayEndWidth;
     u.uSeed.value = state.seed;
-    u.uGlow.value = c.rayGlow * g.glow;
+    u.uGlow.value = c.rayGlow * 0.8 * g.glow;
     u.uStreaks.value = c.rayStreaks;
     u.uPower.value = state.power * g.opacity;
     u.uSoftFade.value = 0.3;
@@ -685,12 +685,12 @@ const GROUND_FRAGMENT = /* glsl */ `
 
     // Before dawn: a dusk tint over the circle, its rim drawn.
     float inside = 1.0 - smoothstep(0.97, 1.0, rn);
-    float rim = exp(-pow((rn - 1.0) / 0.012, 2.0));
+    float rim = exp(-pow(abs((rn - 1.0) / 0.012), 2.0));
     float duskA = (inside * uDuskOpacity + rim * 0.8) * uDusk;
 
     // The wash: lit behind the front, a bright front line.
     float behind = 1.0 - smoothstep(uFront - uFrontWidth, uFront, r);
-    float frontLine = exp(-pow((r - uFront) / max(uFrontWidth * 0.5, 0.01), 2.0)) * step(0.01, uFront) * step(uFront, uZone * 1.05);
+    float frontLine = exp(-pow(abs((r - uFront) / max(uFrontWidth * 0.5, 0.01)), 2.0)) * step(0.01, uFront) * step(uFront, uZone * 1.05);
     // Sunrise streaks combed out from the shrine.
     float streak = 0.55 + 0.45 * snoise(vec3(a * uStreaks / 6.2831853 * 2.0, r * 0.15 - uTime * 0.1, uSeed));
     float warm = behind * inside * (0.35 + 0.65 * streak) * (1.0 - 0.45 * rn);
@@ -701,7 +701,7 @@ const GROUND_FRAGMENT = /* glsl */ `
 
     // The seam where the shrine came up: a hexagon of molten light.
     float hexR = cos(3.14159265 / 6.0) / cos(mod(a + 3.14159265 / 6.0, 3.14159265 / 3.0) - 3.14159265 / 6.0) * uSeamR;
-    float seam = exp(-pow((r - hexR) / 0.05, 2.0)) * uSeam;
+    float seam = exp(-pow(abs((r - hexR) / 0.05), 2.0)) * uSeam;
     float crackN = snoise(vec3(a * 6.0, r * 3.0, uSeed));
     seam += smoothstep(0.55, 0.9, crackN) * (1.0 - smoothstep(uSeamR, uSeamR * 1.8, r)) * step(uSeamR, r) * uSeam * 0.6;
     lit += uColorA * seam * uGlow * 1.5;
@@ -774,7 +774,7 @@ export function createGroundMaterial() {
     u.uSeam.value = state.seam;
     u.uSeamR.value = state.seamR;
     u.uStreaks.value = c.washStreaks;
-    u.uGlow.value = c.washGlow * g.glow;
+    u.uGlow.value = c.washGlow * 0.58 * g.glow;
     u.uDuskOpacity.value = c.duskOpacity;
     u.uErode.value = c.groundErode;
     u.uFadeT.value = state.fadeT;

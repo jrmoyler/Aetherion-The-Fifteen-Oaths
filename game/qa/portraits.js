@@ -1,7 +1,10 @@
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AssetLibrary, BodyFactory } from '../src/three/models.js';
-import { residentClass, dressDenizen } from '../src/three/denizens.js';
+import { dressDenizen } from '../src/three/denizens.js';
+import { castRole, dyesOf } from '../src/three/townsfolk/cast.js';
+import { dyeCloth } from '../src/three/townsfolk/dye.js';
+import { OATH_BY_ID } from '@shared/oaths.js';
 import { CREATURES } from '@shared/creatures.js';
 import { installAnimGraph } from '../src/three/anim-graph.js';
 import { addContactShadow } from '../src/three/contactShadow.js';
@@ -41,12 +44,13 @@ export function release() {
 export async function render(id,frameCount=1){
   const creature=CREATURES.find(c=>c.id===id), role=roles.indexOf(id)>=0?id:null;
   const oath=creature?.oath??'oath-'+String([1,4,5,8,9,11][roles.indexOf(role)]??Number(id.slice(5,7))).padStart(2,'0');
-  const cls=role?residentClass(role):id.slice(8);
+  const cls=role?undefined:id.slice(8);
   const desc={kind:creature?'mob':role?'npc':'player',identity:id,role,model:creature?.id,oath,cls:creature?undefined:cls,noWeapon:!!role};
-  const gltf=await assets.load(creature?await assets.creatureUrl(creature.archetype,oath):assets.characterUrl(oath+'-'+cls));
+  const gltf=await assets.load(creature?await assets.creatureUrl(creature.archetype,oath):role?assets.folkUrl(castRole(role,oath)):assets.characterUrl(oath+'-'+cls));
   const root=new T.Group();scene.add(root);
   const b=factory.createGltf(gltf,desc,root);
-  if(role||creature)dressDenizen(b,desc,kit);
+  if(creature)dressDenizen(b,desc,kit);
+  if(role)dyeCloth(b.meshes.find(m=>m.isSkinnedMesh),...dyesOf(oath,castRole(role,oath),OATH_BY_ID[oath].palette));
   const graph=installAnimGraph(b,gltf,{kind:desc.kind,creature,role,quality:'high',ground:()=>0});
   const contact=addContactShadow({root,body:b,creature,visible:true},.55,true);
   for(let i=0;i<18;i++)graph.update(1/30);

@@ -181,7 +181,7 @@ const LANCE_FRAGMENT = /* glsl */ `
 
     vec3 col = murk;
     col += uColorB * (fres * uRimGlow + trough * beads * uGrooveGlow * 0.5);
-    col += uColorA * (tip * uTipGlow + spec * 1.6);
+    col += uColorA * (mix(tip, sqrt(max(tip, 0.0)), 0.4) * uTipGlow + spec * 1.6);
 
     float alpha = mix(uOpacity, 1.0, fres) * smoothstep(0.0, 0.04, vS) * uFade;
     alpha = max(alpha, tip * uFade);
@@ -686,7 +686,7 @@ const TRENCH_FRAGMENT = /* glsl */ `
     vec3 col = uColorEtched * (1.0 - 0.45 * pits);
     col = mix(col, uColorWet * (0.7 + 0.5 * flowN), chan);
     // Lime only in the seams and the popping films; the channel itself is dark wet bile.
-    vec3 glow = uColorAcid * uGlow * uGlobalGlow * (chan * (0.03 + 0.1 * flowN) * heat + bubbles * 0.8 + seam * heat * 0.9);
+    vec3 glow = uColorAcid * uGlow * uGlobalGlow * (chan * (0.03 + 0.1 * flowN) * heat + bubbles * 0.8 + seam * heat * 1.25);
     col += glow;
 
     float a = max(etched * 0.86, chan);

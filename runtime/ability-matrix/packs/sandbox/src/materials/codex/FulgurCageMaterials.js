@@ -230,7 +230,7 @@ export function createFulguriteMaterial() {
     u.uColorSand.value.copy(getColor(c.colorSand));
     u.uColorHot.value.copy(getColor(c.colorGlassHot));
     u.uColorCharge.value.copy(getColor(c.colorBoltBody));
-    u.uHotGlow.value = c.glassGlow * g.glow;
+    u.uHotGlow.value = c.glassGlow * 0.78 * g.glow;
     u.uSheen.value = c.glassSheen * g.fresnel;
     u.uCrust.value = c.glassCrust;
   };
@@ -375,10 +375,10 @@ const FLOOR_FRAGMENT = /* glsl */ `
     float wob = snoise(vec3(p * 1.3, uSeed)) * 0.12;
 
     // The conductive ring, with a hot node at each bar's foot.
-    float ring = exp(-pow((r - uRadius + wob) / 0.09, 2.0)) * uRing;
+    float ring = exp(-pow(abs((r - uRadius + wob) / 0.09), 2.0)) * uRing;
     float sector = ang - uPhase;
     float node = pow(0.5 + 0.5 * cos(sector * uBars), 40.0);
-    float foot = node * exp(-pow((r - uRadius) / 0.5, 2.0)) * uRing;
+    float foot = node * exp(-pow(abs((r - uRadius) / 0.5), 2.0)) * uRing;
 
     // Burn spokes from each foot toward the middle, wandering.
     float jag = snoise(vec3(r * 1.7, floor(sector * uBars / 6.2831853 + 0.5), uSeed)) * 0.18;
@@ -452,7 +452,7 @@ export function createCageFloorMaterial() {
     u.uSpokes.value = s.spokes;
     u.uStar.value = s.star;
     u.uHeat.value = s.heat;
-    u.uGlow.value = c.floorGlow * g.glow;
+    u.uGlow.value = c.floorGlow * 0.63 * g.glow;
     u.uSeed.value = s.seed;
     u.uErode.value = s.erode;
     u.uOpacity.value = g.opacity;

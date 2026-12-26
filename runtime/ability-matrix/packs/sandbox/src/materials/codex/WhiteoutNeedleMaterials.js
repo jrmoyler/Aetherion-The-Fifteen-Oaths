@@ -1,3 +1,4 @@
+import { receiverShader } from './receiverDepth.js';
 import { Color, DoubleSide, FrontSide, NormalBlending, ShaderMaterial, Vector3 } from 'three';
 import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { frame, sharedUniforms } from '../../core/FrameUniforms.js';
@@ -8,7 +9,7 @@ import { getColor } from '../../utils/color.js';
  * Whiteout Needle — the four bespoke shaders.
  *
  *  - **icicle ice** (`createIcicleMaterial`) — opaque, instanced, on
- *    `LAYER.WORLD`. Pale glacial ice with a flat facet normal, a milky core
+ *    `LAYER.SHAPED`. Pale glacial ice with a flat facet normal, a milky core
  *    that thickens toward the root, a sky reflection and a fresnel rim. While
  *    an icicle falls (`aState.y`) its blunt root end burns white-blue — a
  *    comet tail along the streak the instance matrix has stretched it into;
@@ -70,6 +71,7 @@ const ICICLE_VERTEX = /* glsl */ `
 `;
 
 const ICICLE_FRAGMENT = /* glsl */ `
+  ${receiverShader}
   precision highp float;
 
   uniform float uTime;
@@ -133,6 +135,7 @@ const ICICLE_FRAGMENT = /* glsl */ `
     // The sublimating edge glows.
     col += uColorGlow * dissolve * (1.0 - along) * uTrailGlow * 0.6;
 
+    if (bodyBehind(vWorld - cameraPosition) > 0.45) discard;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -480,6 +483,7 @@ const BLIZZARD_VERTEX = /* glsl */ `
 
 const BLIZZARD_FRAGMENT = /* glsl */ `
   precision highp float;
+  ${receiverShader}
 
   uniform float uTime;
   uniform float uGlobalGlow;
@@ -523,8 +527,13 @@ const BLIZZARD_FRAGMENT = /* glsl */ `
     float hp = p.y / max(uHeight, 0.1);
     float prof = exp(-hp * 2.4) * (1.0 - smoothstep(0.5, 1.0, hp + (n - 0.5) * 0.6));
     float lat = 1.0 - smoothstep(0.22, 0.5, abs(p.z) / max(uWidth, 0.1) + (n - 0.5) * 0.3);
+    // Noise can push the falloff outside the volume. Taper both density
+    // and streaks to zero before they touch the container's flat sides.
+    lat *= 1.0 - smoothstep(0.38, 0.5, abs(p.z) / max(uWidth, 0.1));
+    prof *= 1.0 - smoothstep(0.75, 1.0, hp);
     float reach = 1.0 - smoothstep(uFront - 2.5, uFront + 0.3, p.x + (n - 0.5) * 3.0);
     float start = smoothstep(uStart, uStart + 2.5, p.x + (n - 0.5) * 1.5);
+    start *= smoothstep(0.0, 0.65, p.x);
     float end = 1.0 - smoothstep(uLength - 2.0, uLength, p.x);
     // Gusts: slow pulses of thicker snow running down the line.
     float gust = 1.0 + uGust * sin(p.x * 0.6 - t * uWind * 0.9 + uSeed);
@@ -576,9 +585,9 @@ const BLIZZARD_FRAGMENT = /* glsl */ `
       A += (1.0 - A) * clamp(a + sa - a * sa, 0.0, 1.0);
       if (A > 0.97) break;
     }
-    A *= uOpacity;
-    if (A < 0.004) discard;
-    gl_FragColor = vec4(C / max(A / max(uOpacity, 1e-3), 1e-3), A);
+    float opacity = A * uOpacity * (1.0 - 0.90 * bodyBehind(vWorld - cameraPosition));
+    if (opacity < 0.004) discard;
+    gl_FragColor = vec4(C / max(A, 1e-3), clamp(opacity, 0.0, 1.0));
   }
 `;
 

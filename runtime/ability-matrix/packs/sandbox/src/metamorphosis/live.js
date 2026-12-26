@@ -180,6 +180,17 @@ export function installLiveMetamorphosis(app, { registry }) {
       }
       for (const id of victims) engine.interruptOwner(id);
     }
+    if (event.type === 'hit' && !event.reaction && !event.tags?.includes('metamorphosis') &&
+        !pendingHits.has(event.eventId) && registry.has(event.abilityUid)) {
+      for (const targetId of event.targetIds ?? []) {
+        const fx = m?.effects?.find(e => e.kind === 'damage' && e.effectId === `damage:${event.eventId}:${targetId}`);
+        if (!fx?.amount) continue;
+        const hit = {castId:event.castId, ownerId:event.ownerId, abilityUid:event.abilityUid, targetId, amount:fx.amount};
+        const field = deferred.get(event.castId);
+        if (field) (field.hits ??= []).push(hit);
+        else engine.observePackHit(hit);
+      }
+    }
     // Kill credit: our hit was just committed; its damage effect says whether it felled the body.
     if (event.type === 'hit' && pendingHits.has(event.eventId)) {
       const hit = pendingHits.get(event.eventId);
@@ -220,6 +231,7 @@ export function installLiveMetamorphosis(app, { registry }) {
       deferred.delete(castId);
       const p = d.ability.pointAt ? d.ability.pointAt(1, d.ability.position.clone()) : d.ability.position;
       spawnShadow({ uid: d.uid, castId, ownerId: d.ownerId, teamId: d.teamId, position: [p.x, 0, p.z], direction: [d.ability.direction.x, d.ability.direction.z], ability: d.ability });
+      for (const hit of d.hits ?? []) engine.observePackHit(hit);
     }
     for (const holder of new Set(heldBy.values())) if (!vendoredOf(holder)) releaseCast(holder);
     // forget casts that are entirely over
@@ -232,7 +244,13 @@ export function installLiveMetamorphosis(app, { registry }) {
   function drawable() {
     const instances = new Map();
     for (const [id, inst] of engine.instances) if (engine.isAuthoritative(inst)) instances.set(id, inst);
-    return { instances, tick: engine.tick };
+    return { instances, tick: engine.tick, ports: { combat: { positionOf: engine.ports.combat.positionOf } } };
+  }
+
+  function drawMutations(dt) {
+    const state = drawable();
+    presentation.sync(state, dt);
+    app.catalyst?.presentation?.fitMiasma?.(state.instances);
   }
 
   function hookDummies() {
@@ -294,6 +312,11 @@ export function installLiveMetamorphosis(app, { registry }) {
       return !!(engine && genome && TRAVELLING.has(genome.delivery) &&
         (transferred.has(meta.castId) || engine.modifiersFor(genome, 'caster').length));
     },
+    rearm(modifierIds) {
+      if (!engine) return live.enable(modifierIds);
+      armedIds = engine.arm('caster', modifierIds);
+      return [...armedIds];
+    },
     enable(modifierIds = armedIds) {
       if (engine) live.disable();
       armedIds = [...modifierIds];
@@ -333,6 +356,7 @@ export function installLiveMetamorphosis(app, { registry }) {
       originalSubmit = submitWrapper = null;
       untapCatalyst();
       for (const undo of restore.splice(0).reverse()) undo();
+      app.catalyst?.presentation?.fitMiasma?.(null);
       presentation?.dispose(); presentation = null;
       engine = null;
       transferred.clear(); shadows.clear(); deferred.clear(); pendingHits.clear(); records.length = 0;
@@ -342,7 +366,7 @@ export function installLiveMetamorphosis(app, { registry }) {
       tapCatalyst();
       for (const r of records.splice(0)) engine.observeReaction(r);
       if (!engine.advance(Math.min(dt, 0.25))) {
-        presentation.sync(drawable(), dt);
+        drawMutations(dt);
         return; // no fixed tick yet, including the frame a fast cast lands
       }
       const out = engine.drain();
@@ -361,7 +385,7 @@ export function installLiveMetamorphosis(app, { registry }) {
       const late = p => p.kind === 'mutate' && !p.detail.children?.length && !presentation.records.has(p.id);
       const after = out.presentation.filter(late);
       presentation.accept(out.presentation.filter(p => !late(p)));
-      presentation.sync(drawable(), dt);
+      drawMutations(dt);
       presentation.accept(after);
       for (const [id, hit] of pendingHits) if (manager.tick > (hit.tick ?? manager.tick) + PENDING_TTL) pendingHits.delete(id);
     },
@@ -369,6 +393,7 @@ export function installLiveMetamorphosis(app, { registry }) {
       if (!engine) return;
       contacts.clear(); landings.clear(); releaseCast();
       engine.reset(); engine.arm('caster', armedIds); presentation?.reset();
+      app.catalyst?.presentation?.fitMiasma?.(null);
       transferred.clear(); shadows.clear(); deferred.clear(); pendingHits.clear(); records.length = 0;
     },
     state() {

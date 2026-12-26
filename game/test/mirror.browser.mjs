@@ -26,33 +26,32 @@ try{
     document.body.appendChild(renderer.domElement);
     const camera=new T.OrthographicCamera(-.525,.525,.65625,-.65625,.1,5);
     camera.position.z=2;
-    window.rig=async (resident,hero,compact=false)=>{
+    window.rig=async (hero,compact=false)=>{
       const {dressCharacter}=await import('/src/three/character/dress.js');
       const {loadModel,BodyFactory}=await import('/src/three/models.js');
       const {dressDenizen}=await import('/src/three/denizens.js');
       const {installAnimGraph}=await import('/src/three/anim-graph.js');
       model.visible=false;
       window.body?.dispose();
-      const path=hero?'characters/'+hero:resident?'characters/residents/oath-13-ninja':'creatures/construct-oath-13';
-      const desc=hero?{kind:'player',oath:hero.slice(0,7),cls:hero.slice(8)}:resident?{kind:'npc',role:'warden',oath:'oath-13',cls:'ninja',noWeapon:true}:{kind:'mob',model:'folded-construct'};
+      const path=hero?'characters/'+hero:'creatures/construct-oath-13';
+      const desc=hero?{kind:'player',oath:hero.slice(0,7),cls:hero.slice(8)}:{kind:'mob',model:'folded-construct'};
       const base=await loadModel('/assets/'+path+'.glb');
       const body=window.body=new BodyFactory().createGltf(base,desc,stage);
       if(hero){
         dressCharacter(body,'/assets/'+path+'.glb',{wet:{value:.6},compact});
         if(!await body.surfaceReady)throw Error('Missing material for '+hero);
       }else dressDenizen(body,desc,await loadModel('/assets/denizens.glb'),{value:.6});
-      if(resident)dressCharacter(body,'/assets/'+path+'.glb',{resident,compact});
       installAnimGraph(body,base,{kind:desc.kind,role:desc.role,quality:'high',ground:()=>0});
       for(let i=0;i<24;i++){
         body.animator.update(1/60);
         body.garments?.update(1/60,{gust:1},false);
         body.moveRegalia?.(1/60,{gust:1},false);
       }
-      if((hero||resident)&&!body.garments.stats.steps)throw Error('Cloth missing for '+path);
+      if(hero&&!body.garments.stats.steps)throw Error('Cloth missing for '+path);
       const h=body.height;
       camera.zoom=1.12/h;
       camera.far=20;
-      camera.position.set(.63,h*.5,resident?-4:4);
+      camera.position.set(.63,h*.5,4);
       camera.lookAt(0,h*.5,0);
       camera.updateProjectionMatrix();
       renderer.render(stage,camera);
@@ -71,13 +70,10 @@ try{
     await page.evaluate(([angle,fold])=>window.draw(angle,fold),[a,f]);
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/'+key+'.png'});
   }
-  for (const resident of [true,false]) {
-    const result=await page.evaluate(value=>window.rig(value),resident);
-    assert.deepEqual(result,{leaves:4,cloth:resident,error:0});
-    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+(resident?'/resident.png':'/construct.png')});
-  }
+  assert.deepEqual(await page.evaluate(()=>window.rig()),{leaves:4,cloth:false,error:0});
+  if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/construct.png'});
   for (const [hero,compact] of [['oath-09-ninja',false],['oath-13-sorcerer',true]]) {
-    const result=await page.evaluate(args=>window.rig(false,...args),[hero,compact]);
+    const result=await page.evaluate(args=>window.rig(...args),[hero,compact]);
     assert.equal(result.width,512);
     assert.ok(result.skin>20);
     assert.equal(result.error,0);

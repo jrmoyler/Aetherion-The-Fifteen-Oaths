@@ -78,7 +78,7 @@ const FIRE_FRAGMENT = /* glsl */ `
     float cracks = smoothstep(0.55, 0.75, cell.x) * smoothstep(0.16, 0.4, r) * uNoiseStrength;
     float rings = pow(max(0.0, sin(r * 46.0 - clock * 2.0)), 22.0);
     float v = (cracks * (0.3 + 0.2 * charred) * uShaderIntensity + rings * 0.12 + shock(r, 0.0) * 0.75 + shock(r, pulse) * 0.75) * mask;
-    gl_FragColor = vec4(tint * (1.0 + glow) * uGlobalGlow, v * fade * opacity * uGlobalOpacity);
+    gl_FragColor = vec4(tint * (1.0 + glow) * uGlobalGlow, v * fade * opacity * uGlobalOpacity * mix(0.18, 0.92, smoothstep(0.22, 0.75, r)));
   }
 `;
 
@@ -108,7 +108,7 @@ const FROST_FRAGMENT = /* glsl */ `
     float front = exp(-abs(r - progress) * 55.0);
     float glint = pow(max(0.0, sin(r * 52.0 + a * 9.0 - clock)), 24.0);
     float v = (covered * (0.08 + arm * 0.25 + veins * 0.16 + glint * 0.08 + plates * 0.18 * uShaderIntensity) + front * 0.7) * mask;
-    gl_FragColor = vec4(tint * (1.0 + glow) * uGlobalGlow, v * fade * opacity * uGlobalOpacity);
+    gl_FragColor = vec4(tint * (1.0 + glow) * uGlobalGlow, v * fade * opacity * uGlobalOpacity * mix(0.18, 0.92, smoothstep(0.22, 0.75, r)));
   }
 `;
 

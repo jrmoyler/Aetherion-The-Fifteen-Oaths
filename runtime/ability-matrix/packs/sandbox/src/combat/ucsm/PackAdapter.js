@@ -1,9 +1,10 @@
+import { resolveEteruLanding } from '../../eteru/landing.js';
 import { bindGlassReflection } from './mechanics/GlassReflection.js';
 import { Color, Vector3 } from 'three';
 import { Dummy } from '../Dummy.js';
 import { DummyField } from '../DummyField.js';
 import { DecalType } from '../../effects/GroundDecals.js';
-import { BurstMode } from '../../effects/BurstSphere.js';
+
 import { settings, CastShape, castShapeOf, zoneRadiusOf } from '../../config/settings.js';
 import { elementOf, ELEMENT_GROUPS } from '../../config/elements.js';
 import { CombatStateManager, DEFAULT_BUDGET } from './CombatStateManager.js';
@@ -50,7 +51,6 @@ const TARGETS = 'targets';
 
 const ACCENT = Object.fromEntries(ELEMENT_GROUPS.map((g) => [g.id, g.accent]));
 const _a = new Color();
-const _b = new Color();
 const _p = new Vector3();
 const _q = new Vector3();
 
@@ -62,6 +62,7 @@ export class PackAdapter {
   set enabled(value) {
     const next = !!value;
     if (this._enabled !== undefined && next !== this._enabled) {
+      this.manager?.foundry?.cancelAll("combat mode changed");
       this.manager?.catalyst?.reset();
       const territory=this.manager?.territory;
       if(territory) {
@@ -127,6 +128,9 @@ export class PackAdapter {
     app.abilities.cast = (origin, direction, distance, element = app.abilities.selected) => {
       const before = new Set(app.abilities.active);
       const result = nativeCast(origin, direction, distance, element);
+      // At the concurrent limit, a fifth cast of one type may immediately
+      // reuse the oldest instance. Its identity is old, its cast is new.
+      if (result) before.delete(result);
       adapter._tagNew(app.abilities.active, before, (ability) => app.uidOf(ability.element));
       return result;
     };
@@ -169,7 +173,8 @@ export class PackAdapter {
   /** Expansion queries must not find disabled or removed sandbox bodies. */
   _expansionTargetable(id) {
     const dummy = this._byId.get(id);
-    return !dummy || (settings.dummies.enabled && this.app.dummies.slots.some((slot) => slot.dummy === dummy));
+    // An external duel opponent remains active with the practice formation hidden.
+    return !dummy || this.app.dummies.slots.some(slot => slot.dummy === dummy && (slot.external || settings.dummies.enabled));
   }
 
   /** Hosted runtimes load lazily; wrap each the first time it is seen. */
@@ -220,7 +225,7 @@ export class PackAdapter {
       this._meta.set(ability, meta);
       this._tracked.add(ability);
       const zoneR = meta.isLine ? null : (runtime ? runtime.meta(ability.element)?.zoneRadius : zoneRadiusOf(ability.element));
-      this.volumes?.track(ability, { element, castId: meta.castId, isLine: meta.isLine, radius: zoneR });
+      this.volumes?.track(ability, { element, abilityUid: uid, castId: meta.castId, isLine: meta.isLine, radius: zoneR });
       this._wrapUpdate(ability);
       if (meta.isLine && element === 'light') {
         bindGlassReflection(ability, () => this.enabled && this.mechanics.systems.worldshape, meta);
@@ -390,6 +395,8 @@ export class PackAdapter {
     const shapeOf = meta.runtime ? meta.runtime.castShapeOf : castShapeOf;
     const id = ability.element;
     ability.pointAt(1, _p);
+    const row = this.app.eteru?.rows.get(meta.uid);
+    if (row && resolveEteruLanding(this, row, meta, _p, zoneRadiusOf(id))) return;
     let shape;
     if (shapeOf(id) === CastShape.ZONE) {
       const r = meta.runtime ? meta.runtime.meta(id).zoneRadius ?? 3 : zoneRadiusOf(id);
@@ -398,7 +405,9 @@ export class PackAdapter {
       const o = ability.origin;
       shape = { kind: 'capsule', ax: o.x, az: o.z, bx: _p.x, bz: _p.z, r: 1.1 };
     }
-    this.manager.submit({ type: 'terrain-impact', element: meta.element, abilityUid: meta.uid, castId: meta.castId, ownerId: CASTER, teamId: PLAYER, position: [_p.x, 0, _p.z], shape });
+    const durationTicks = row && (row.role === 'ambient' || row.role === 'environment')
+      ? this.manager.ticksFor(row.power) : 0;
+    this.manager.submit({ type: 'terrain-impact', element: meta.element, abilityUid: meta.uid, castId: meta.castId, ownerId: CASTER, teamId: PLAYER, position: [_p.x, 0, _p.z], shape, durationTicks });
   }
 
   _applyEffect(effect) {
@@ -466,17 +475,14 @@ export class PackAdapter {
   _present(cue) {
     const app = this.app;
     if (cue.kind === 'refused') this.spectacle.refused(cue);
-    if (cue.kind === 'region') this.spectacle.observeRegion(cue);
+    if (cue.kind === 'region') this.spectacle.observeRegion(cue, this.manager.regions.get(cue.regionId)?.sourceUid);
     if (cue.kind === 'reaction') {
       this.spectacle.reaction(cue);
-      this.volumes?.reaction(cue.elements, cue.position[0], cue.position[2], cue.radius, cue.intensity);
-      const [a, b] = cue.elements;
-      _a.set(ACCENT[a] ?? '#ffffff');
-      _b.set(ACCENT[b] ?? '#ffffff');
-      _p.set(cue.position[0], 0, cue.position[2]);
-      app.decals.spawn(DecalType.SHOCKWAVE, _p, { radius: cue.radius * 1.2, life: 1.1, width: 0.1, intensity: 1.2, colorA: _a, colorB: _b, height: 0.04 });
-      app.bursts.spawn(BurstMode.AIR, _p.setY(0.6), { radius: 0.2, endRadius: Math.min(3, cue.radius * 0.8), life: 0.5, intensity: 0.9, opacity: 0.35, squash: 0.4, colorA: _b, colorB: _a, colorC: _a.clone().multiplyScalar(0.3) });
-      app.shake.add(0.15 * cue.intensity, 3, 14);
+      // The spectacle already supplies a contact ring, flash and shake.
+      if (this.spectacle.enabled && !this.spectacle.reduced) {
+        this.volumes?.reaction(cue.elements, cue.position[0], cue.position[2],
+          cue.radius, Math.min(1, cue.intensity ?? 1) * this.spectacle.detail);
+      }
     } else if (cue.kind === 'region' && cue.depth > 0) {
       // A reaction's lingering field (steam, wildfire, ice …): mark it on the floor.
       _a.set(ACCENT[cue.element] ?? '#ffffff');
@@ -548,8 +554,11 @@ export class PackAdapter {
   buildEditor(gui) {
     const folder = gui.addFolder('Combat — unified state');
     folder.add(this, 'enabled').name('on');
-    folder.add(this, 'cues').name('reaction VFX');
-    folder.add(this.spectacle, 'enabled').name('combo spectacle');
+    folder.add(this, 'cues').name('reaction VFX').onChange(on => { if (!on) this.spectacle.clear(); });
+    folder.add(this.spectacle, 'enabled').name('combo spectacle').onChange(on => {
+      if (!on) this.spectacle.clear();
+    });
+    folder.add(this.spectacle, 'detail', 0.1, 1, 0.05).name('combo accents');
     this.volumes?.buildEditor(folder);
     folder.add(this.feed, 'visible').name('reaction feed');
     folder.add(this.feed, 'showBadges').name('status badges');

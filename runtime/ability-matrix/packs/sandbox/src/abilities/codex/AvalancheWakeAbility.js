@@ -71,8 +71,8 @@ const _matrix = new Matrix4();
  *      and then drags behind), a low settling haze left in the wake, and
  *      additive diamond dust glittering in the air behind it.
  *   4. **the boulders** — an InstancedMesh of faceted ice (opaque, on
- *      `LAYER.WORLD` so they cast shadows and the powder feathers against
- *      them). Each one *rolls* — its turn is integrated from distance over its
+ *      `LAYER.SHAPED` so they cast shadows but stay out of the opaque depth pass for
+ *      receiver visibility). Each one *rolls* — its turn is integrated from distance over its
  *      own radius — hops on a bounce cadence measured in metres, and throws ice
  *      chips and a puff of snow every time it lands. At the break they are
  *      thrown, simulated ballistically with restitution and friction, settle,
@@ -153,7 +153,7 @@ export class AvalancheWakeAbility extends Ability {
     this.boulders.name = 'AvalancheBoulders';
     // Solid ice: in the depth prepass so the powder feathers against it, and
     // casting the sun's shadow onto the drift.
-    this.boulders.layers.set(LAYER.WORLD);
+    this.boulders.layers.set(LAYER.SHAPED);
     this.boulders.castShadow = true;
     this.boulders.receiveShadow = false;
     this.boulders.frustumCulled = false;
@@ -536,7 +536,7 @@ export class AvalancheWakeAbility extends Ability {
     p.uSizeScale.value = g.particleSize;
     p.uLifeScale.value = g.particleLifetime;
     p.uSpeedScale.value = g.particleSpeed;
-    p.uOpacity.value = c.powderOpacity * g.opacity * 0.72;
+    p.uOpacity.value = c.powderOpacity * g.opacity * 0.43;
     p.uTurbulence.value = c.powderTurbulence * g.turbulence;
 
     this.haze.setGradient(getColor(c.colorPowderB), getColor(c.colorPowderB), getColor(c.colorPowderC), getColor(c.colorPowderD));
@@ -546,7 +546,7 @@ export class AvalancheWakeAbility extends Ability {
     h.uSizeScale.value = g.particleSize;
     h.uLifeScale.value = g.particleLifetime;
     h.uSpeedScale.value = g.particleSpeed;
-    h.uOpacity.value = c.trailOpacity * g.opacity;
+    h.uOpacity.value = c.trailOpacity * g.opacity * 0.64;
     h.uTurbulence.value = 0.5 * g.turbulence;
 
     this.sparkle.setGradient(getColor(c.colorSparkleA), getColor(c.colorSparkleB), getColor(c.colorSparkleC), getColor(c.colorSparkleD));

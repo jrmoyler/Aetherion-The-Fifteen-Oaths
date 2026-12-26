@@ -183,9 +183,9 @@ export const poison=[
         const mid=1.62*sin(u*TAU),w=.19+.08*sin(pi*u);
         return [[mid+side*.014,.075,u],[mid+side*w,.087,u]];
       },80));
-      const rim=sheet(slime,m[1],u=>{
+      const rim=sheet(slime,m[2],u=>{
         const edge=1.62*sin(u*TAU)-.24-.035*sin(3*TAU*u);
-        return [[edge-.024,.092,u],[edge+.024,.092,u]];
+        return [[edge-.044,.143,u],[edge+.044,.143,u]];
       },80);
       path.push(rim);
       return {slug,slime,path,spots:series(8,i=>{

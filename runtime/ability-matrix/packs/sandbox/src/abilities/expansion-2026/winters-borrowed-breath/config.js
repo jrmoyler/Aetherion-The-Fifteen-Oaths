@@ -133,10 +133,10 @@ export default {
     /* --- 6 · particles --- */
     moteRate: 55, // frost motes drawn into the hand while it gathers (per s)
     moteSize: 0.07,
-    vapourRate: 46, // cold vapour shed by the cyclone (per s, × its speed)
+    vapourRate: 28, // cold vapour shed by the cyclone (per s, × its speed)
     vapourSize: 0.6,
     vapourLife: 1.1,
-    vapourGlow: 0.55,
+    vapourGlow: 0.36,
     needleRate: 70, // ice needles spiralling in (per s, × its speed)
     needleSize: 0.075,
     needleLife: 0.55,
@@ -159,7 +159,7 @@ export default {
     burstReach: 1.05, // FROST shell grows to (× zone radius)
     burstIntensity: 0.9,
     burstLife: 0.6,
-    burstOpacity: 0.7,
+    burstOpacity: 0.45,
     burstFresnel: 2.5,
     burstSquash: 0.55,
     colorBurstA: '#ffffff',

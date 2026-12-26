@@ -303,8 +303,8 @@ export function createRimeMaterial() {
     u.uFernWidth.value = c.fernWidth;
     u.uDensity.value = c.frostDensity;
     u.uFeather.value = Math.max(0.01, c.edgeFeather);
-    u.uGlow.value = c.rimeGlow * g.glow;
-    u.uFrontGlow.value = c.frontGlow * g.glow;
+    u.uGlow.value = c.rimeGlow * 0.65 * g.glow;
+    u.uFrontGlow.value = c.frontGlow * 0.8 * g.glow;
     u.uFrontWidth.value = c.frontWidth;
     u.uSparkle.value = c.sparkle * g.shaderIntensity;
     u.uSparkleScale.value = c.sparkleScale;

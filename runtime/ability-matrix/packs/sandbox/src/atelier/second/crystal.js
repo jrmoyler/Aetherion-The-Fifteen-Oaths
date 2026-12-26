@@ -99,11 +99,12 @@ export const crystal=[
       const due=.12+i*.087,s=i%2?1:-1,z=(i+1)*L/8,r=phase(t,due-.11,due+.04);
       const tension=smooth(phase(t,.68,.81)),rebound=sin(pi*phase(t,.81,.95));
       at(piercer,s*(1.56-.36*r+.39*rebound),2.74-1.76*smooth(r)+.55*rebound,z);
-      show(piercer,window(t,Math.max(0,due-.12),.98));
+      // Seat older needles while the active pair draws the next stitch.
+      show(piercer,window(t,Math.max(0,due-.12),.98)*(1-.51*smooth(phase(t,due+.1,due+.29))));
       at(thread,0,.32*rebound,z);
       const grown=smooth(phase(t,due,due+.1));
-      at(burst,s*1.2,0,z);burst.rotation.y=i*.8;show(burst,grown*window(t,0,.97)*1.1);
-      thread.visible=i<6&&t>due&&t<.95;
+      at(burst,s*1.2,0,z);burst.rotation.y=i*.8;show(burst,grown*window(t,0,.97)*.76);
+      thread.visible=i<6&&t>due&&t<Math.min(.95,due+.35);
       thread.scale.set(1-.84*tension+.19*rebound,1-.46*tension+.52*rebound,(L/8)*Math.max(.002,smooth(phase(t,due,due+.09))));
       if(t>=due&&t<due+.07)strike('pin'+i,s*1.2,z,1.05);
       if(t>.77&&t<.86)strike('cinch',0,z,1.4);
