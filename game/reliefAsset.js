@@ -1,28 +1,50 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { transformWithEsbuild } from 'vite';
 
-// Vite builds the field, minimap and simulation as independent graphs.
-// All three module entry points live in assets/ in the production build.
-// Publish the generated, dependency-free ES module once under a content hash.
+// The field, minimap and simulation have independent Rollup graphs. Publish
+// each dependency-free table once. Workers and game chunks all live in assets/.
+// Keep story text lazy and the tables needed by the title in its preload.
+const tables = [
+  ['biome-relief.generated.js', 'relief', true],
+  ['abilities.generated.js', 'ability-data', true],
+  ['districts.js', 'district-gates', true],
+  ['district-stories.js', 'district-text', false],
+];
 export function reliefAsset(publish = false) {
-  const source = readFileSync(new URL('../shared/biome-relief.generated.js', import.meta.url));
-  const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
-  const name = 'relief-' + hash + '.js';
+  const assets = new Map();
   return {
     name: 'shared-terrain-data',
     apply: 'build',
     enforce: 'pre',
-    resolveId(id, importer) {
-      if (id === './biome-relief.generated.js' && importer?.endsWith('/shared/terrain.js')) {
-        return { id: './' + name, external: true };
+    async buildStart() {
+      for (const [file, label, preload] of tables) {
+        const path = fileURLToPath(new URL('../shared/' + file, import.meta.url));
+        const raw = readFileSync(path, 'utf8');
+        // The relief file is already packed and carries a stable byte signature.
+        const source = label === 'relief' ? raw : (await transformWithEsbuild(raw, path, {
+          loader: 'js', format: 'esm', target: 'es2022', minify: true, sourcemap: false,
+        })).code;
+        const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
+        const name = label + '-' + hash + '.js';
+        assets.set(path, { name, preload });
+        if (publish) this.emitFile({ type: 'asset', fileName: 'assets/' + name, source });
       }
     },
-    buildStart() {
-      if (publish) this.emitFile({ type: 'asset', fileName: 'assets/' + name, source });
+    resolveId(id, importer) {
+      if (!importer || !id.endsWith('.js')) return;
+      const path = id.startsWith('@shared/')
+        ? fileURLToPath(new URL('../shared/' + id.slice(8), import.meta.url))
+        : resolve(dirname(importer), id);
+      const asset = assets.get(path);
+      if (asset) return { id: './' + asset.name, external: true };
     },
     transformIndexHtml(_, ctx) {
       if (publish && ctx.path === '/index.html') {
-        return [{ tag: 'link', attrs: { rel: 'modulepreload', href: './assets/' + name } }];
+        return [...assets.values()].filter(a => a.preload).map(({ name }) =>
+          ({ tag: 'link', attrs: { rel: 'modulepreload', href: './assets/' + name } }));
       }
     },
   };
