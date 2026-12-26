@@ -93,15 +93,16 @@ frozen snapshot: 1,739) and `docs/upgrades/source-integration-patches.json`. Run
 | Pass upstream's 8.5 gate | 4,930 |
 | Imported (source, catalogue row, thumbnail) | 4,930 |
 | Given an element and a school | 4,930 |
-| Checked in the game's own scene | see `docs/upgrades/eteru-verified.json` (`checked`) |
-| **Playable** (passed that check) | `ETERU_PLAYABLE` in `shared/eteru/rows.generated.js` |
-| Reference-only (listed in the spellbook, cannot be slotted) | the rest |
+| Checked in the game's own scene | 4,930 |
+| **Playable** (passed that check) | **4,930** |
+| Reference-only (listed in the spellbook, cannot be slotted) | 0 |
 
 A cast is playable only when it has passed the game's own check: it is cast through the game's effect adapter on
 the review stage of the production build, and must construct, draw, not white out the frame, keep a sane
 footprint and not sit wholly under ground. The check (`tools/qa/eteru-render-check.mjs`) resumes where it stopped;
 `tools/qa/eteru-verified-merge.mjs` folds its parts into `eteru-verified.json`, and the catalogue generator reads
-that list. A cast that has not been checked is not shipped as playable. The current numbers are in the matrix-sync
+that list. A cast that has not been checked is not shipped as playable. The check is a floor (headless Chromium on
+SwiftShader, 480x300): 65 passing casts change under 1% of the frame. A sample of 87 was looked at by eye. The current numbers are in the matrix-sync
 section of [CONNECT_AND_PLAY.md](CONNECT_AND_PLAY.md).
 
 ## How a cast becomes a game ability

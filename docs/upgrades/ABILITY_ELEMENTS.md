@@ -26,29 +26,29 @@ eight newer ones go to the Oath whose name already carries them.
 
 | School | Oath force (element) | Oath | Catalogue casts | Eteru casts | Eteru playable | Total |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
-| Fire | fire | Kiln Oath (Fire) | 27 | 625 | 19 | 652 |
-| Frost | frost | Rime Archive (Frost) | 27 | 378 | 23 | 405 |
-| Lightning (storm) | storm | Storm Relay (Lightning) | 25 | 366 | 14 | 391 |
-| Water | water | Tidal Covenant (Water) | 28 | 427 | 32 | 455 |
-| Earth | earth | Fault Choir (Earth & Crystal) | 26 | 333 | 20 | 359 |
-| Crystal | earth | Fault Choir (Earth & Crystal) | 29 | 54 | 1 | 83 |
-| Wind | wind | Reed Resonance (Wind & Sound) | 25 | 239 | 11 | 264 |
-| Sound | wind | Reed Resonance (Wind & Sound) | 26 | 29 | 1 | 55 |
-| Nature | nature | Graft Sanctuary (Nature) | 27 | 335 | 18 | 362 |
-| Poison | poison | Bitterglass Guild (Poison) | 25 | 142 | 3 | 167 |
-| Light | light | Oath of Daybreak (Light & Holy) | 30 | 275 | 16 | 305 |
-| Holy | light | Oath of Daybreak (Light & Holy) | 25 | 80 | 1 | 105 |
-| Cosmic | cosmic | Tidal Observatory (Cosmic & Gravity) | 25 | 261 | 17 | 286 |
-| Gravity | cosmic | Tidal Observatory (Cosmic & Gravity) | 27 | 52 | 2 | 79 |
-| Shadow | shadow | The Missing Court (Shadow & Void) | 24 | 322 | 15 | 346 |
-| Void | shadow | The Missing Court (Shadow & Void) | 25 | 30 | 0 | 55 |
-| Blood | blood | Sanguine Covenant (Blood) | 25 | 184 | 16 | 209 |
-| Arcane | arcane | Folded Theatre (Arcane & Illusion) | 27 | 329 | 11 | 356 |
-| Illusion | arcane | Folded Theatre (Arcane & Illusion) | 27 | 45 | 2 | 72 |
-| Time | time | Escapement Road (Time & Motion) | 26 | 55 | 3 | 81 |
-| Motion | time | Escapement Road (Time & Motion) | 26 | 41 | 11 | 67 |
-| Tech | tech | Impulse Foundry (Tech & Force) | 28 | 87 | 4 | 115 |
-| Force | tech | Impulse Foundry (Tech & Force) | 27 | 241 | 10 | 268 |
+| Fire | fire | Kiln Oath (Fire) | 27 | 625 | 625 | 652 |
+| Frost | frost | Rime Archive (Frost) | 27 | 378 | 378 | 405 |
+| Lightning (storm) | storm | Storm Relay (Lightning) | 25 | 366 | 366 | 391 |
+| Water | water | Tidal Covenant (Water) | 28 | 427 | 427 | 455 |
+| Earth | earth | Fault Choir (Earth & Crystal) | 26 | 333 | 333 | 359 |
+| Crystal | earth | Fault Choir (Earth & Crystal) | 29 | 54 | 54 | 83 |
+| Wind | wind | Reed Resonance (Wind & Sound) | 25 | 239 | 239 | 264 |
+| Sound | wind | Reed Resonance (Wind & Sound) | 26 | 29 | 29 | 55 |
+| Nature | nature | Graft Sanctuary (Nature) | 27 | 335 | 335 | 362 |
+| Poison | poison | Bitterglass Guild (Poison) | 25 | 142 | 142 | 167 |
+| Light | light | Oath of Daybreak (Light & Holy) | 30 | 275 | 275 | 305 |
+| Holy | light | Oath of Daybreak (Light & Holy) | 25 | 80 | 80 | 105 |
+| Cosmic | cosmic | Tidal Observatory (Cosmic & Gravity) | 25 | 261 | 261 | 286 |
+| Gravity | cosmic | Tidal Observatory (Cosmic & Gravity) | 27 | 52 | 52 | 79 |
+| Shadow | shadow | The Missing Court (Shadow & Void) | 24 | 322 | 322 | 346 |
+| Void | shadow | The Missing Court (Shadow & Void) | 25 | 30 | 30 | 55 |
+| Blood | blood | Sanguine Covenant (Blood) | 25 | 184 | 184 | 209 |
+| Arcane | arcane | Folded Theatre (Arcane & Illusion) | 27 | 329 | 329 | 356 |
+| Illusion | arcane | Folded Theatre (Arcane & Illusion) | 27 | 45 | 45 | 72 |
+| Time | time | Escapement Road (Time & Motion) | 26 | 55 | 55 | 81 |
+| Motion | time | Escapement Road (Time & Motion) | 26 | 41 | 41 | 67 |
+| Tech | tech | Impulse Foundry (Tech & Force) | 28 | 87 | 87 | 115 |
+| Force | tech | Impulse Foundry (Tech & Force) | 27 | 241 | 241 | 268 |
 
 ## What was assigned here, and by what rule
 

@@ -478,3 +478,128 @@ The title grew by 2.9 KB (window slots, swap and event hunks); it is inside the 
 - Codex cards are names only, without icons. The loot presentation itself is left to whoever listens to `arsenal:found`.
 - Gamepad focus was not exercised; the new controls are ordinary buttons in the window's existing order.
 - `combat-route.test.mjs` now expects `cast_projectile` for a sorcerer's basic attack, because the weapon class names the clip.
+
+## matrix-sync (what was built)
+
+Full detail: [ABILITY_MATRIX_SYNC.md](ABILITY_MATRIX_SYNC.md) and [ABILITY_ELEMENTS.md](ABILITY_ELEMENTS.md).
+
+### Pins
+
+| | Before | Now |
+| --- | --- | --- |
+| Source import (`runtime/ability-matrix`) | `3accb745` | `a8e5e05b02a4213f8beb7688a8157e483d760796` |
+| Matrix technique data | `cc2b508a` | the same commit |
+
+### Counts at each stage
+
+| Stage | Casts |
+| --- | ---: |
+| Already in the game (unchanged): source casts + Matrix techniques | 423 + 184 = 607 |
+| New upstream: Eteru casts | 4,930 |
+| Pass upstream's 8.5 review gate | 4,930 |
+| Imported, with an element and a school | 4,930 |
+| Checked in the game's own scene | 4,930 |
+| **Playable** (passed; can be slotted) | **4,930** |
+| Failed the check (listed, not slottable) | 0 |
+| Not yet checked (listed, not slottable) | 0 |
+
+Every castable (607 + 30 basics + 4,930) has one of the 15 Oath elements and one of the 23 schools; the
+test `tests/ability-categories.test.mjs` fails if one does not. None of the 607 needed an element or a school
+assigned: all already had both. The 30 basic attacks (one per Oath and class) had neither and were
+assigned their wielder's Oath element and that element's own school. The 4,930 take the school upstream gives them at the pin (which includes upstream's
+293 corrections since its first import) and the Oath element of that school's family, by the table in
+`shared/ability-elements.js` (ultimates stream) that `shared/eteru/index.js` mirrors and the test compares.
+
+### What was seen and what was only tested
+
+Seen (headless Chromium, SwiftShader, production build):
+
+- The spellbook open in the running game on a 1280x760 desktop view and a 390x780 touch view, with the school
+  chips, counts, thumbnails and lock reasons: `evidence/connect-and-play/matrix/spellbook-*.jpg`.
+- Contact sheet of 87 casts drawn by the game on its review stage, three per school and the 18 ultimates:
+  `evidence/connect-and-play/matrix/sample-sheet.jpg`. All 87 drew a
+  distinct effect at a believable size beside the two-metre marker and above the ground; a few (#1071, #2070, #2852) are faint.
+
+Tested, not watched: every other playable cast. All 4,930 passed; that the pass rate is total says the
+floor is low, not that every cast is good: 65 change under 1% of the frame at their brightest and 3 under 0.5%. The check is a pixel and bounds test (it draws, it is not a
+white frame, it is the right size, it is above ground, the source effect and not the fallback), not a judgement of
+beauty; that judgement is upstream's review. Not seen at all: an Eteru cast fired in combat in the open world,
+a second player seeing it, a real GPU, a real phone. SwiftShader is not a real GPU: frame cost is unmeasured.
+
+### How unlocks work
+
+No new save data. Cantrip: level 3. Working: level 8. Great Working: level 15 and one rift closed. Ultimate:
+level 25 and three rifts closed, in the ultimate slot only. A cast of another Oath's element also needs that
+Oath's attunement (Acquainted, Practised for a Great Working, Mastered for an ultimate) and counts against the
+Covenant's foreign slots. Cost and cooldown are the slot's; damage is the slot's budget within 15%.
+`{ t: 'loadout', slot, ability: 'eteru/<n>' }` is the existing message; the server checks all of the above.
+
+### Opening the spellbook
+
+| Device | Way in |
+| --- | --- |
+| Keyboard | **N**, or the Spellbook button on the command dock |
+| Touch | the Spellbook button in the Character window's title bar, or the dock button |
+| Gamepad | open the Character window, then the Spellbook button (no dedicated pad binding yet) |
+
+Filter by Oath element, by school (23 chips with counts), by shape and tier, or search by name or `#number`.
+"Only casts that can be played" is on by default. A row shows why it is locked. The list draws about twenty
+rows however long it is.
+
+### Bytes
+
+| | Bytes |
+| --- | ---: |
+| Repository, imported source | +9,444,981 |
+| Repository, generated tables (`shared/eteru/*.generated.js`) | +871,000 |
+| Title bundle | +1,727 (3,065,664 to 3,067,391; nothing Eteru is in it) |
+| All JavaScript in the build | +3,120,465 (25,398,427 to 28,518,892) |
+| of which: 34 effect packs, fetched one by one as casts need them | 917,338 |
+| the Eteru renderer | 577,360 |
+| cast table, client chunk (after the title) | 408,830 |
+| cast table again inside the sim worker | about 409,000 |
+| hints for the spellbook (on first open) | 456,307 |
+| adapter + spellbook | 59,086 |
+| Thumbnails (13 WebP sheets, fetched as the list scrolls to them) | 2,719,338 |
+| Largest single JS file | 2,444,038 (unchanged) |
+
+Worker and server: importing the table adds about 50 ms and 3 MB; the first lookup parses it once, about
+40 ms and 3.4 MB more. Measured in Node on a loaded machine.
+
+### Licences carried
+
+`game/public/licenses/eteru.txt`: Eteru (Apache-2.0), with the notices for NixieFX (MIT), Watercolor plants
+(MIT) and three.js (MIT). Nothing was left out for its licence.
+
+### For the integrator
+
+1. `game/test/release-size.mjs`: the combined-JS budget (25.6 MB) is exceeded by this work alone: 28.52 MB.
+   Everything added is lazy. `npm --prefix game run test:release` fails on that one line until it is raised.
+2. `game/vite.config.js`: the service worker precaches `**/*.js`, so it now precaches the effect packs. Add
+   `globIgnores: ['assets/pack-*.js', 'assets/renderer-*.js', 'assets/eteru-*.js', 'assets/text.generated-*.js']`
+   to `workbox`, and a runtime rule for them if offline casting matters.
+3. `shared/sim/systems.js` gained `spellbook` at the end of `SYSTEMS`, and `shared/sim/loadout.js` one line in
+   `abilityForSlot`. Both are marked `// matrix-sync`. Neither file was on this stream's list; they were the
+   smallest place for the hook.
+4. `game/src/ui/index.js` mounts `./spellbook/index.js` beside the other late panels; `game/src/main.js` imports
+   `@shared/eteru/index.js` at the end of the post-title list.
+5. Bindings: the spellbook listens for N itself. To make it rebindable add `spellbook: ['KeyN']` to the
+   bindings table and a pad button, and a touch shortcut in `touch.js`.
+6. `shared/ability-elements.js` is not on this branch. When it lands, `tests/ability-categories.test.mjs`
+   compares its `SCHOOL_ELEMENT` with the mirror in `shared/eteru/index.js` and fails if they differ.
+7. Eteru's 18 upstream ultimates are spellbook casts for the ultimate slot. They are not the thirty new Oath
+   Ultimates and are not labelled as such.
+
+### Open decisions and what remains
+
+- Ten catalogue casts in default kits have a school outside their Oath element's family (listed in
+  ABILITY_ELEMENTS.md). They were left as they are so that kits and saves do not change. If the taxonomy must be
+  strict, they need a new school or a new Oath, which is a design decision.
+- Discoveries and saga rewards do not grant casts; unlocks are level, attunement and rifts only.
+- The phone layout shows three list rows above the detail pane; it works but is cramped. The lock reasons
+  wrapped in a narrow column in the screenshot; the stylesheet was adjusted afterwards and not looked at again.
+- The cast table ships twice (client chunk and worker). Serving it once as JSON would save about 0.4 MB.
+- `npm run test:canon` reports one failure (`source-asset-implementation-evidence`, 15 line mismatches). It is
+  the same on the integration branch without this work.
+- Riders are plain: haste, and a second off other cooldowns. Wards, sanctuaries and empowerments use the
+  caster's element boon, as native self casts do.
