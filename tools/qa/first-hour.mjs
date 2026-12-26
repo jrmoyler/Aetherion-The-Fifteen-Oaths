@@ -236,7 +236,7 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
       const known = S.sanctuaries.find((s) => dist(s.shrine, point) < 420 && p.discovered.has(s.oathId));
       if (left > 650 && known && dist(known.shrine, p) > 500 && !hunters().length && p.combatUntil <= S.t && S.t >= p.travelAt) { send({ t: 'travel', shrine: known.oathId }); tick(); wait(1500); continue; }
       if (rift()) { bend = null; continue; }
-      if (hunters(p.mount ? 9 : 16).length) { fight(); continue; }
+      if (hunters(p.mount ? 9 : 16).length) { if (!fight()) tick(); continue; }
       if (p.hp < 0.45 * p.mhp && p.lava < MOLTEN_THRESHOLD) breathe();
       if (!p.mount && left > 90 && skill !== 'casual' && S.t > rode && p.combatUntil <= S.t && !S.inSafe(p.x, p.z) && p.campaignStep >= 3) { rode = S.t + 8000; send({ t: 'mount', on: true }); }
       const way = routedWaypoint(p, point);
