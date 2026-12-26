@@ -139,7 +139,7 @@ export default {
     dress: { rim: { items: ['planter', 'statue', 'urn'], step: 9 }, tiers: { items: ['urn', 'statue'], step: 6.5, vines: true } },
     banner: { color: '#ece4d2', trim: '#c8a050', emblem: '#b08a3a' },
     mats: {
-      pave: ['stone.marble'], border: ['stone.marble', { tint: '#d2cabb' }], ground: ['paving.flagstone', { tint: '#d6d0c4' }],
+      pave: ['stone.marble', { roughness: 0.24 }], border: ['stone.marble', { tint: '#d2cabb' }], ground: ['paving.flagstone', { tint: '#d6d0c4' }],
       wall: ['stone.marble', { tint: '#e9e4da' }], trim: ['stone.marble', { tint: '#b5a995' }], metal: ['metal.gold'], inlay: ['metal.gold'],
       roof: ['stone.marble', { tint: '#f1ece2' }], house: ['plaster.lime', { tint: '#ebe5d8' }], found: ['stone.limestone', { tint: '#b5a58e' }],
       wood: ['wood.lacquer', { tint: '#6a5030' }], leaves: ['foliage.leaves', { tint: '#2a4422' }], bark: ['bark.living'], dark: ['stone.basalt', { tint: '#3a3632' }],
@@ -149,10 +149,10 @@ export default {
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * TAU + TAU / 32; const r0 = 15.4, r1 = i % 2 ? 30 : 35.5;
         const [x, z] = polar((r0 + r1) / 2, a);
-        S.d.box(mat, x, y, z, 0.2, 0.025, r1 - r0, { ry: a });
+        S.d.box(mat, x, y, z, 0.32, 0.035, r1 - r0, { ry: a });
       }
-      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const a = Math.atan2(sx, sz); const [x, z] = polar(29, a); S.d.box(mat, x, y, z, 0.32, 0.025, 15, { ry: a }); }
-      S.d.ring(mat, 0, y, 0, 26.5, 26.7, 0.025, 96);
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const a = Math.atan2(sx, sz); const [x, z] = polar(29, a); S.d.box(mat, x, y, z, 0.40, 0.035, 15, { ry: a }); }
+      S.d.ring(mat, 0, y, 0, 26.5, 26.86, 0.035, 96);
     },
     hall(S) {
       const h = 7;
@@ -230,14 +230,14 @@ export default {
     dress: { rim: null, tiers: { items: ['statue', 'urn', 'lantern'], step: 7 } },
     banner: { color: '#1c1f3a', trim: '#a8acb8', emblem: '#c8ccd8' },
     mats: {
-      pave: ['paving.slab', { tint: '#454857', roughness: 0.36 }], border: ['stone.darkgranite', { tint: '#2c2d36' }], ground: ['paving.flagstone', { tint: '#3a3c46', roughness: 0.5 }],
-      wall: ['stone.darkgranite', { tint: '#5c606e' }], trim: ['stone.darkgranite', { tint: '#6c707e' }], metal: ['metal.steel', { tint: '#b8bcc8' }],
-      inlay: ['metal.steel', { tint: '#8f94a6' }], roof: ['metal.steel', { tint: '#8a8ea0' }], meteor: ['metal.iron', { tint: '#3a3a46' }],
-      house: ['stone.darkgranite', { tint: '#3b3c45' }], found: ['stone.darkgranite', { tint: '#2e2f37' }],
+      pave: ['paving.slab', { tint: '#464a5c', roughness: 0.18 }], border: ['stone.darkgranite', { tint: '#323442' }], ground: ['paving.flagstone', { tint: '#3d404e', roughness: 0.42 }],
+      wall: ['stone.darkgranite', { tint: '#626778' }], trim: ['stone.darkgranite', { tint: '#767b8e' }], metal: ['metal.steel', { tint: '#c8cee0' }],
+      inlay: ['stone.marble', { tint: '#c8d4ec', roughness: 0.22 }], roof: ['metal.steel', { tint: '#949ab0' }], meteor: ['metal.iron', { tint: '#4a4e64' }],
+      house: ['stone.darkgranite', { tint: '#484a58' }], found: ['stone.darkgranite', { tint: '#363844' }],
     },
     inlayExtra(S, mat, y) {
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; const [x, z] = polar(26, a); S.d.box(mat, x, y, z, 0.2, 0.025, 22, { ry: a }); }
-      S.d.ring(mat, 0, y, 0, 25, 25.3, 0.025, 96); S.d.ring(mat, 0, y, 0, 31, 31.2, 0.025, 112);
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; const [x, z] = polar(24, a); S.d.box(mat, x, y, z, 0.28, 0.035, 26, { ry: a }); }
+      for (const [r, w] of [[11, 0.28], [18, 0.28], [25, 0.36], [31, 0.30]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.035, 112);
     },
     rim: (S) => ({ type: 'stone', rail: S.M.trim, post: S.M.wall }),
     hall(S) {
@@ -294,8 +294,8 @@ export default {
   'oath-11': {
     plaza: 'square', glow: '#a070ff', flame: '#a070ff', lamp: 'brazier', emblemScale: 0, centerRings: false,
     dress: { rim: { items: ['statue', 'urn'], step: 12 }, tiers: { items: ['statue', 'urn'], step: 8 } },
-    // austere court: one hairline ring and the cross axis, everything else bare stone
-    inlayExtra(S, mat, y) { S.d.ring(mat, 0, y, 0, 11, 11.14, 0.025, 96); S.d.box(mat, 0, y, 0, 0.1, 0.025, 72); S.d.box(mat, 0, y, 0, 72, 0.025, 0.1); },
+    // austere court: crisp dark-iron ring and cross axis, everything else bare stone
+    inlayExtra(S, mat, y) { S.d.ring(mat, 0, y, 0, 11, 11.28, 0.035, 96); S.d.box(mat, 0, y, 0, 0.24, 0.035, 72); S.d.box(mat, 0, y, 0, 72, 0.035, 0.24); },
     banner: { color: '#8a2a30', trim: '#a8a8b0', emblem: '#d6d6dc' },
     mats: {
       pave: ['paving.slab', { tint: '#d0ccc4', roughness: 0.6 }], border: ['stone.limestone', { tint: '#a19d96' }], ground: ['paving.flagstone', { tint: '#aaa69f' }],
@@ -349,23 +349,23 @@ export default {
     dress: { rim: null, tiers: { items: ['urn', 'brazier', 'urn', 'statue'], step: 6 } },
     banner: { color: '#6a1016', trim: '#c8a060', emblem: '#e0bc78' },
     mats: {
-      pave: ['paving.slab', { tint: '#4a3e3a' }], border: ['stone.sandstone', { tint: '#7a4c42' }], ground: ['paving.flagstone', { tint: '#5a443e' }],
+      pave: ['paving.slab', { tint: '#4e403c', roughness: 0.22 }], border: ['stone.sandstone', { tint: '#7a4c42' }], ground: ['paving.flagstone', { tint: '#5a443e' }],
       wall: ['stone.sandstone', { tint: '#b4805e' }], red: ['stone.sandstone', { tint: '#8a3e32' }], trim: ['stone.sandstone', { tint: '#c49a78' }],
-      metal: ['metal.iron', { tint: '#4a3e38' }], gold: ['metal.gold', { tint: '#c89a58' }], inlay: ['metal.gold', { tint: '#b08a52' }], roof: ['tile.roof', { tint: '#4a2a28' }],
+      metal: ['metal.iron', { tint: '#4a3e38' }], gold: ['metal.gold', { tint: '#c89a58' }], inlay: ['metal.gold', { tint: '#c8a05e' }], roof: ['tile.roof', { tint: '#4a2a28' }],
       rglass: ['crystal.amethyst', { tint: '#c0101e', emissiveIntensity: 2.4 }], drape: ['cloth.banner', { tint: '#8a141c' }],
       bloom: ['foliage.leaves', { tint: '#8a1420' }], leaves: ['foliage.leaves', { tint: '#3e4a2a' }],
       house: ['stone.sandstone', { tint: '#8e5a4c' }], found: ['stone.sandstone', { tint: '#5e3a34' }], dark: ['stone.basalt', { tint: '#1a1210' }],
     },
     inlayExtra(S, mat, y) {
       // carved ritual court: centre circle with cross, axial runs ending in rectangular keys
-      for (const [r, w] of [[7.6, 0.28], [6.9, 0.1], [2.6, 0.22]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.025, 96);
-      S.d.box(mat, 0, y, 0, 15.4, 0.025, 0.18); S.d.box(mat, 0, y, 0, 0.18, 0.025, 15.4);
+      for (const [r, w] of [[7.6, 0.30], [6.8, 0.20], [2.6, 0.26]]) S.d.ring(mat, 0, y, 0, r, r + w, 0.035, 96);
+      S.d.box(mat, 0, y, 0, 15.4, 0.035, 0.24); S.d.box(mat, 0, y, 0, 0.24, 0.035, 15.4);
       for (const s of [-1, 1]) {
-        S.d.box(mat, 0, y, s * 20, 0.2, 0.025, 25); for (const x of [-0.7, 0.7]) S.d.box(mat, x, y, s * 20, 0.08, 0.025, 25);
-        const zc = s * 31; S.d.box(mat, 0, y, zc - 3.6, 9, 0.025, 0.2); S.d.box(mat, 0, y, zc + 3.6, 9, 0.025, 0.2); S.d.box(mat, -4.5, y, zc, 0.2, 0.025, 7.4); S.d.box(mat, 4.5, y, zc, 0.2, 0.025, 7.4);
+        S.d.box(mat, 0, y, s * 20, 0.26, 0.035, 25); for (const x of [-0.75, 0.75]) S.d.box(mat, x, y, s * 20, 0.18, 0.035, 25);
+        const zc = s * 31; S.d.box(mat, 0, y, zc - 3.6, 9, 0.035, 0.24); S.d.box(mat, 0, y, zc + 3.6, 9, 0.035, 0.24); S.d.box(mat, -4.5, y, zc, 0.24, 0.035, 7.4); S.d.box(mat, 4.5, y, zc, 0.24, 0.035, 7.4);
       }
-      for (const z of [-36.2, 36.2]) S.d.box(mat, 0, y, z, 72.4, 0.025, 0.16); for (const x of [-36.2, 36.2]) S.d.box(mat, x, y, 0, 0.16, 0.025, 72.4);
-      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { S.d.ring(mat, sx * 22, y, sz * 22, 2.4, 2.62, 0.025, 40); S.d.box(mat, sx * 22, y, sz * 22, 6, 0.025, 0.12); S.d.box(mat, sx * 22, y, sz * 22, 0.12, 0.025, 6); }
+      for (const z of [-36.2, 36.2]) S.d.box(mat, 0, y, z, 72.4, 0.035, 0.24); for (const x of [-36.2, 36.2]) S.d.box(mat, x, y, 0, 0.24, 0.035, 72.4);
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { S.d.ring(mat, sx * 22, y, sz * 22, 2.4, 2.66, 0.035, 40); S.d.box(mat, sx * 22, y, sz * 22, 6, 0.035, 0.20); S.d.box(mat, sx * 22, y, sz * 22, 0.20, 0.035, 6); }
     },
     rim: (S) => ({ type: 'solid', rail: S.M.wall, post: S.M.trim, h: 1.2, postEvery: 6, cap: (x, y, z) => S.d.box(S.M.gold, x, y - 0.1, z, 0.3, 0.5, 0.3) }),
     hall(S) {
@@ -428,9 +428,9 @@ export default {
     dress: { rim: { items: ['statue', 'bench', 'planter'], step: 9 }, tiers: { items: ['statue', 'urn'], step: 7 } },
     banner: { color: '#b84a5a', trim: '#c8a050', emblem: '#f2e8d8' },
     mats: {
-      pave: ['stone.marble', { tint: '#e6dccb' }], border: ['wood.lacquer', { tint: '#2a3450' }], ground: ['stone.marble', { tint: '#d6cdbd' }],
-      wall: ['stone.marble', { tint: '#e3d9c9' }], navy: ['wood.lacquer', { tint: '#26304a' }], trim: ['wood.lacquer', { tint: '#2a3450' }], metal: ['metal.gold', { tint: '#c8a050' }],
-      inlay: ['wood.lacquer', { tint: '#28324c' }], roof: ['wood.lacquer', { tint: '#2a3450' }], mirror: ['metal.steel', { tint: '#dfe6f0', roughness: 0.08, mirror: true }],
+      pave: ['stone.marble', { tint: '#e6dccb' }], border: ['wood.lacquer', { tint: '#38496e' }], ground: ['stone.marble', { tint: '#d6cdbd' }],
+      wall: ['stone.marble', { tint: '#e3d9c9' }], navy: ['wood.lacquer', { tint: '#344468' }], trim: ['wood.lacquer', { tint: '#3a4b72' }], metal: ['metal.gold', { tint: '#c8a050' }],
+      inlay: ['wood.lacquer', { tint: '#36466a' }], roof: ['wood.lacquer', { tint: '#38496e' }], mirror: ['metal.steel', { tint: '#8aa8cc', roughness: 0.04, mirror: true }],
       red: ['cloth.banner', { tint: '#b84a5a', backFaceCulling: false }], house: ['plaster.lime', { tint: '#e6dccb' }], found: ['stone.marble', { tint: '#bdb4a4' }],
     },
     inlayExtra(S, mat, y) {
@@ -484,14 +484,14 @@ export default {
     dress: { rim: { items: ['bench', 'urn', 'lantern'], step: 10, r: 47 }, tiers: { items: ['urn', 'statue'], step: 7 } },
     banner: { color: '#e8dcc0', trim: '#b8904a', emblem: '#8a6a34' },
     mats: {
-      pave: ['paving.slab', { tint: '#6e6d6a' }], border: ['stone.darkgranite', { tint: '#3a3e44' }], ground: ['paving.flagstone', { tint: '#5e5e5c' }],
-      wall: ['stone.darkgranite', { tint: '#3f444c' }], trim: ['stone.darkgranite', { tint: '#4d535c' }], metal: ['metal.brass', { tint: '#b8904a' }], inlay: ['metal.brass'],
-      roof: ['stone.slate', { tint: '#2c3a40' }], glass: ['glass.tinted', { tint: '#8a8a80' }], face: ['plaster.lime', { tint: '#e8dcc0' }],
-      house: ['stone.darkgranite', { tint: '#464b53' }], found: ['stone.darkgranite', { tint: '#383c42' }], cube: ['stone.basalt', { tint: '#202226' }],
+      pave: ['paving.slab', { tint: '#6e6d6a', roughness: 0.42 }], border: ['stone.darkgranite', { tint: '#464b54' }], ground: ['paving.flagstone', { tint: '#5e5e5c' }],
+      wall: ['stone.darkgranite', { tint: '#525964' }], trim: ['stone.darkgranite', { tint: '#68707e' }], metal: ['metal.brass', { tint: '#c89e52' }], inlay: ['metal.brass', { tint: '#d8b264' }],
+      roof: ['stone.slate', { tint: '#34444c' }], glass: ['glass.tinted', { tint: '#8a8a80' }], face: ['plaster.lime', { tint: '#e8dcc0' }],
+      house: ['stone.darkgranite', { tint: '#545a64' }], found: ['stone.darkgranite', { tint: '#444952' }], cube: ['stone.basalt', { tint: '#2a2d34' }],
     },
     inlayExtra(S, mat, y) {
-      for (const r of [20, 24.5, 30.5, 34]) S.d.ring(mat, 0, y, 0, r, r + 0.22, 0.025, 112);
-      S.d.ring(mat, 9, y, -5, 17, 17.15, 0.025, 96, { a0: 1.0, arc: 4.2 }); S.d.ring(mat, -7, y, 6, 15, 15.15, 0.025, 96, { a0: 3.8, arc: 3.6 });
+      for (const r of [20, 24.5, 30.5, 34]) S.d.ring(mat, 0, y, 0, r, r + 0.30, 0.035, 112);
+      S.d.ring(mat, 9, y, -5, 17, 17.26, 0.035, 96, { a0: 1.0, arc: 4.2 }); S.d.ring(mat, -7, y, 6, 15, 15.26, 0.035, 96, { a0: 3.8, arc: 3.6 });
     },
     rim: (S) => ({ type: 'stone', rail: S.M.trim, post: S.M.wall, cap: (x, y, z) => S.d.sphere(S.M.metal, x, y + 0.08, z, 0.18, 8) }),
     hall(S) {
@@ -547,14 +547,14 @@ export default {
     mats: {
       pave: ['concrete.panel', { tint: '#8e8e8c' }], border: ['concrete.panel', { tint: '#5c5e62' }], ground: ['concrete.panel', { tint: '#77787a' }],
       wall: ['concrete.panel', { tint: '#6e7074' }], trim: ['metal.steel', { tint: '#4a4c50' }], metal: ['metal.steel'], orange: ['concrete.panel', { tint: '#d0661c' }],
-      inlay: ['concrete.panel', { tint: '#d06a20' }], roof: ['metal.steel', { tint: '#5a5c60' }], dark: ['metal.steel', { tint: '#26282c' }],
+      inlay: ['concrete.panel', { tint: '#d06a20' }], roof: ['metal.steel', { tint: '#5a5c60' }], dark: ['metal.steel', { tint: '#3a3f48' }],
       house: ['metal.steel', { tint: '#6a6c70' }], found: ['concrete.panel', { tint: '#5a5c60' }], wood: ['wood.weathered', { tint: '#5a4a3a' }],
     },
     inlayExtra(S, mat, y) {
-      for (const x of [-18, -16.6, 16.6, 18]) S.d.box(S.M.metal, x, y, 0, 0.14, 0.06, 73);
-      for (let z = -36; z <= 36; z += 1.4) for (const x of [-17.3, 17.3]) S.d.box(S.M.dark, x, y - 0.01, z, 2.2, 0.04, 0.3);
-      S.d.ring(mat, 0, y, 0, 26, 26.5, 0.025, 96); S.d.ring(mat, 0, y, 0, 5.4, 6.0, 0.025, 48); S.d.ring(mat, 0, y, 0, 3.2, 3.4, 0.025, 40);
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const [x, z] = polar(30, a); S.d.box(mat, x, y, z, 0.4, 0.025, 3, { ry: a }); }
+      for (const x of [-18, -16.6, 16.6, 18]) S.d.box(S.M.metal, x, y + 0.03, 0, 0.22, 0.08, 73);
+      for (let z = -36; z <= 36; z += 1.4) for (const x of [-17.3, 17.3]) S.d.box(S.M.dark, x, y, z, 2.2, 0.04, 0.34);
+      S.d.ring(mat, 0, y, 0, 26, 26.5, 0.035, 96); S.d.ring(mat, 0, y, 0, 5.4, 6.0, 0.035, 48); S.d.ring(mat, 0, y, 0, 3.2, 3.48, 0.035, 40);
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const [x, z] = polar(30, a); S.d.box(mat, x, y, z, 0.42, 0.035, 3, { ry: a }); }
     },
     rim: (S) => ({ type: 'solid', rail: S.M.wall, post: S.M.orange, h: 1.0, postEvery: 6 }),
     hall(S) {

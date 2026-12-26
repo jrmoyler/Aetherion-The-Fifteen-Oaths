@@ -7,6 +7,7 @@ import { matDef, getProtos } from './architecture/kit.js';
 import { architectureMaterial } from './worldMaterials.js';
 import { cliffMaterial } from './ground/cliff.js';
 import { surfaceMaps, familyOf, bannerTexture, fallMaps, lavaMaps } from './architecture/surfaces.js';
+import { createWaterfallMaterial, createPoolWaterMaterial, createLavaMaterial, createFlameMaterial } from './architecture/elements.js';
 import { emblemPolys } from './architecture/emblems.js';
 
 const KEY_COLORS = {
@@ -55,6 +56,7 @@ function sway(mat, wind, banner) {
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
 export function buildSanctuaries(ctx, { stream = false } = {}) {
   const wind = { value: new THREE.Vector3() };
+  const elTime = { value: 0 };
   const foreground = createForegroundCutaway();
   const group=new THREE.Group();group.name='Fifteen canonical sanctuary cities';
   const metas=computeMetas(), cache=new Map(), anims=[];
@@ -97,21 +99,20 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     } else if(liquid){
       const fm=fallMaps(low?128:256);
       if(key==='liquid.fall'){
-        mat=new THREE.MeshStandardMaterial({color,map:fm.fall,roughness:.35,metalness:0,transparent:true,depthWrite:false,side:THREE.DoubleSide,emissive:new THREE.Color(color).multiplyScalar(.18)});
-        fm.fall.repeat.set(1/3.2,1/9);
+        mat=createWaterfallMaterial(color, fm, { time: elTime, low });
       } else {
-        mat=architectureMaterial(color,{roughness:.06,metalness:.15,envBoost:4,macro:.05,wear:0,grime:0});
-        mat.normalMap=fm.ripple;mat.normalScale.set(.35,.35);fm.ripple.repeat.set(1/7,1/7);
-        if(key==='liquid.reagent'){mat.emissive.set(color);mat.emissiveIntensity=.42;}else{mat.emissive.set(color);mat.emissiveIntensity=.06;}
+        mat=createPoolWaterMaterial(color, fm, { time: elTime, isReagent: key==='liquid.reagent', low });
       }
       scroll.add(fm);
     } else if(key==='emissive.lava'){
       const lm=lavaMaps(low?128:256);
-      mat=new THREE.MeshStandardMaterial({color:'#ffffff',map:lm.map,normalMap:lm.normalMap,emissiveMap:lm.emissiveMap,emissive:new THREE.Color(opts.emissive||'#ff5a14'),emissiveIntensity:Math.min(opts.emissiveIntensity||2.2,2.6),roughness:.82});
+      mat=createLavaMaterial(lm, opts, { time: elTime, low });
       lavaScroll.add(lm);
+    } else if(key==='emissive.flame'){
+      mat=createFlameMaterial(opts.emissive||color, { wind, time: elTime });
     } else if(glow||key.startsWith('glass.')||key.startsWith('crystal.')){
       mat=architectureMaterial(color,{roughness:glow?.6:.08,metalness:.1,envBoost:glow?1:3,macro:.04,wear:0,grime:0});
-      if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.42;}
+      if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.52;mat.roughness=.08;mat.envMapIntensity=3.2;}
     } else if(key==='rock.cliff'){
       const tone=new THREE.Color(color),pale=Math.min(tone.r,tone.g,tone.b)>.7;   // the snow-capped ranges are tinted almost white
       mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.09?'none':'turf')});
@@ -121,19 +122,20 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       const rough=opts.roughness!=null?opts.roughness/.8:undefined;
       // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade.
       const scuffed=opts.trodden&&metal,floor=scuffed?'#'+new THREE.Color(color).multiplyScalar(.5).getHexString():color;
-      mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:key.startsWith('stone.marble')?1.6:1,
+      const glossyStone = opts.roughness != null && opts.roughness <= 0.32;
+      mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:glossyStone?2.3:key.startsWith('stone.marble')?1.8:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
-      if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.18;mat.transparent=true;mat.opacity=.88;}
-      if(opts.mirror){mat.emissive.set('#9fb4d0');mat.emissiveIntensity=.32;mat.metalness=1;}
+      if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.22;mat.roughness=.10;mat.envMapIntensity=2.6;mat.transparent=true;mat.opacity=.88;}
+      if(opts.mirror){mat.color.set('#5e7fa6');mat.emissive.set('#28466e');mat.emissiveIntensity=.14;mat.metalness=.96;mat.roughness=.04;mat.envMapIntensity=2.1;}
     }
     mat.name=id;
-    if(glow&&key!=='emissive.lava'){mat.emissive.set(opts.emissive||color);mat.color.set(opts.emissive||color);mat.emissiveIntensity=Math.min(opts.emissiveIntensity||1,1.8)*.62;}
-    if(liquid&&key!=='liquid.fall'){mat.transparent=true;mat.opacity=.86;mat.depthWrite=false;}
+    if(glow&&key!=='emissive.lava'&&key!=='emissive.flame'){mat.emissive.set(opts.emissive||color);mat.color.set(opts.emissive||color);mat.emissiveIntensity=Math.min(opts.emissiveIntensity||1,1.8)*.62;}
+    if(liquid&&key!=='liquid.fall'){mat.transparent=true;mat.opacity=.88;mat.depthWrite=false;}
     if(key.startsWith('glass.')){mat.transparent=true;mat.opacity=.38;mat.depthWrite=false;mat.metalness=.3;mat.roughness=.05;}
     if(opts.zOffset){mat.polygonOffset=true;mat.polygonOffsetFactor=opts.zOffset;mat.polygonOffsetUnits=opts.zOffsetUnits||-2;}
-    if(key.startsWith('cloth.')||oath||key.startsWith('foliage.'))mat.side=THREE.DoubleSide;
+    if(key.startsWith('cloth.')||oath||key.startsWith('foliage.')||opts.backFaceCulling===false)mat.side=THREE.DoubleSide;
     if (oath || key.startsWith('foliage.')) sway(mat, wind, !!oath);
-    if (!opts.trodden) foreground.bind(mat, key);
+    if (!opts.trodden && key !== 'emissive.flame' && key !== 'liquid.fall') foreground.bind(mat, key);
     cache.set(id,mat);return mat;
   }
   const env={ctx,scene:group,collision:ctx.collision,lightBudget:32,qDensity:.85,coarse:low, // one town on every tier: the same houses, the same walls to bump into
@@ -244,15 +246,17 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
   group.shrineAt=(x,z)=>group.sanctuaries.find(s=>Math.hypot(x-s.shrine.x,z-s.shrine.z)<12)||null;
   group.update=(dt)=>{
     dt=Math.min(dt||0,.1);time+=dt;
+    const reduced = Boolean(ctx.actors?.orbit?.reducedMotion);
+    if (!reduced) elTime.value += dt;
     const player=ctx.actors?.player,position=player?.root?.position||player?.mesh?.position||player?.position||ctx.camera?.position;
-    const air = ctx.actors?.orbit?.reducedMotion ? null : ctx.world?.wind;
+    const air = reduced ? null : ctx.world?.wind;
     wind.value.set(air?.x ?? 0, air?.z ?? 0, time);
     foreground.update(ctx.camera, ctx.cinematicActive ? null : player);
     practical.update(dt,position,ctx.render?.timeOfDay ?? 12);
     if (position) updateCities(position);
     for(const a of anims)if(a.city.visible)a.update(a.spin,time,dt);
-    for(const fm of scroll){fm.fall.offset.y=(fm.fall.offset.y+dt*.55)%1;fm.ripple.offset.x=(fm.ripple.offset.x+dt*.004)%1;fm.ripple.offset.y=(fm.ripple.offset.y+dt*.0025)%1;}
-    for(const lm of lavaScroll){lm.emissiveMap.offset.x=lm.map.offset.x=lm.normalMap.offset.x=(lm.map.offset.x+dt*.006)%1;}
+    for(const fm of scroll){if(!reduced){fm.fall.offset.y=(fm.fall.offset.y+dt*.55)%1;fm.ripple.offset.x=(fm.ripple.offset.x+dt*.004)%1;fm.ripple.offset.y=(fm.ripple.offset.y+dt*.0025)%1;}}
+    for(const lm of lavaScroll){if(!reduced){lm.emissiveMap.offset.x=lm.map.offset.x=lm.normalMap.offset.x=(lm.map.offset.x+dt*.006)%1;}}
   };
   ctx.architecture=group;ctx.scene.add(group);return group;
 }

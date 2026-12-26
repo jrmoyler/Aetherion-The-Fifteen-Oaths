@@ -69,8 +69,9 @@ export function architectureMaterial(color, o = {}) {
         archWear = (1. - smoothstep(.012, .085, d)) * (.55 + archNoise(vArchWorld * 7.) * .9);
         if (vEdge.w > 0.) {
           float reach = min(1.7, fh * .45);
-          archGrime = (1. - smoothstep(0., reach, vEdge.y)) * .42;                    // contact grime / AO at the base
-          archGrime += (1. - smoothstep(0., min(.45, fh * .2), fh - vEdge.y)) * .14;  // shadowed under the cap / eave
+          float contact = (1. - smoothstep(0., min(.55, fh * .22), vEdge.y)) * .28;    // tight ground-contact AO
+          archGrime = contact + (1. - smoothstep(0., reach, vEdge.y)) * .36;          // contact grime / AO at the base
+          archGrime += (1. - smoothstep(0., min(.45, fh * .2), fh - vEdge.y)) * .16;  // shadowed under the cap / eave
           float streak = archNoise(vec3((vArchWorld.x + vArchWorld.z) * 2.1, vArchWorld.y * .16, 3.));
           float runoff = smoothstep(.55, .85, streak) * (1. - vEdge.y / max(fh, .01));
           archGrime += runoff * (.16 + .12 * uSurfaceAmbient.x);

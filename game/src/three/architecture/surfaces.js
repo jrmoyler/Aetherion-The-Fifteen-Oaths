@@ -143,8 +143,8 @@ function hexTiles(N, seed, H, T, R) {
     const qy = Math.floor(py / (1.5 * r));
     for (let jy = qy - 1; jy <= qy + 1; jy++) { const off = (jy & 1) * w / 2; const qx = Math.floor((px - off) / w); for (let jx = qx - 1; jx <= qx + 1; jx++) { const cx = jx * w + off, cy = jy * 1.5 * r; const d = Math.hypot(px - cx, py - cy); if (d < best) { second = best; best = d; bid = ((jx % 4) + 4) % 4 * 31 + ((jy % 4) + 4) % 4; } else if (d < second) second = d; } }
     const e = (second - best) * ppm * 0.5; const face = smooth(0.012 * ppm, 0.04 * ppm, e);
-    const rr = hash(bid, 9, seed), g = tap(hi, N, x, y), m = tap(mid, N, x, y);
-    H[i] = face * (0.8 + 0.1 * m); T[i] = face * (0.86 + rr * 0.2 + (m - 0.5) * 0.12 + (g - 0.5) * 0.06 + (tap(lo, N, x, y) - 0.5) * 0.1) + (1 - face) * (0.63 + 0.10 * l); R[i] = face * (0.72 + (g - 0.5) * 0.1) + (1 - face);
+    const rr = hash(bid, 9, seed), g = tap(hi, N, x, y), m = tap(mid, N, x, y), l = tap(lo, N, x, y);
+    H[i] = face * (0.8 + 0.1 * m); T[i] = face * (0.86 + rr * 0.2 + (m - 0.5) * 0.12 + (g - 0.5) * 0.06 + (l - 0.5) * 0.1) + (1 - face) * (0.63 + 0.10 * l); R[i] = face * (0.72 + (g - 0.5) * 0.1) + (1 - face);
   }
   void s; return { tile, normal: 1, strength: 3 };
 }

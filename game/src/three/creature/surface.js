@@ -92,12 +92,12 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
     metalnessFactor = .95; roughnessFactor = clamp(.24 + .2 * soft + .3 * cut, .14, .7); kitH = -cut * .3 + rim * .3; kitLit = cut * (.22 + .5 * uHeat + 1.2 * uCharge);
   } else if (kind == 3) {   // stone: chisel planes, grit, a pale chipped edge, mineral veins
     float grit = kNoise(p * 46.), vein = kRidge(p * 7. + soft * 1.5 + vSeed, 34.);
-    base *= .55 + .5 * soft + .35 * grit; base = mix(base, base * 1.7 + .03, edge * .7); base = mix(base, uKitGlow * .5, vein * .35);
-    roughnessFactor = clamp(.92 - .2 * edge, .5, 1.); metalnessFactor = 0.; kitH = soft * .5 + grit * .25 - vein * .4; kitLit = vein * (.06 + .5 * uHeat + 1.1 * uCharge);
-  } else if (kind == 4) {   // ice and crystal: dark clear heart, bright rim, fracture planes caught in the light, light held in the base
-    float frac = kRidge(p * vec3(5., 3., 5.) + vSeed, 18.), deep = kNoise(p * 2. + normalize(vViewPosition) * 1.5);
-    base = mix(base * (.35 + .5 * deep), base * 1.15 + .05, t * .55 + .2 * frac); roughnessFactor = .07 + .22 * grain * (1. - t); metalnessFactor = 0.;
-    kitH = frac * .3; kitRim = 1.; kitLit = (1. - t) * (1. - t) * .3 + frac * .22 + t * .06 + uHeat * .12 + uCharge * .55 * (1. - t * .6);
+    base *= .52 + .54 * soft + .38 * grit; base = mix(base, base * 1.85 + .04, edge * .82); base = mix(base, uKitGlow * .62, vein * .44);
+    roughnessFactor = clamp(.90 - .24 * edge, .45, 1.); metalnessFactor = 0.; kitH = soft * .65 + grit * .34 - vein * .55; kitLit = vein * (.12 + .55 * uHeat + 1.15 * uCharge);
+  } else if (kind == 4) {   // ice and crystal: deep refractive glacial heart, crisp rim, glowing fracture planes
+    float frac = kRidge(p * vec3(5., 3., 5.) + vSeed, 16.), deep = kNoise(p * 2. + normalize(vViewPosition) * 1.5);
+    base = mix(base * vec3(.24, .54, .78) * (.55 + .55 * deep), base * 1.24 + .08, t * .52 + .32 * frac); roughnessFactor = .04 + .16 * grain * (1. - t); metalnessFactor = 0.;
+    kitH = frac * .42; kitRim = 1.35; kitLit = (1. - t) * (1. - t) * .36 + frac * .34 + t * .08 + uHeat * .14 + uCharge * .6 * (1. - t * .6);
   } else if (kind == 5) {   // paper: laid fibre, foxed edges, lines of script, a rubric, an illuminated corner
     float fibre = kNoise(p * vec3(60., 14., 60.)), side = abs(vLoc.x), marg = smoothstep(.82, .78, side) * step(.1, t) * step(t, .9);
     vec2 uv = vec2(vLoc.x * 7. + 50., t * 15.) * (1. + 2. * step(1.5, vLoc.z)); float word = kGlyph(uv, vSeed) * step(.16, kHash(vec3(floor(uv * vec2(.5, 1.)), vSeed))), red = step(.82, kHash(vec3(floor(uv.y), vSeed, 2.)));

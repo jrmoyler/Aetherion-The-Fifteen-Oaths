@@ -348,20 +348,20 @@ const LOBES = /* glsl */`
       reflectedLight.directSpecular += lc * (s1 * .03 * (diffuseColor.rgb * 4. + .1) + s2 * .3 * diffuseColor.rgb) * wrap;
     }
     // fuzz: coat edges glow with the light that scatters through the tips
-    reflectedLight.directDiffuse += lc * diffuseColor.rgb * crFres * clamp(nl + .2, 0., 1.) * .28 * crSheen;
+    reflectedLight.directDiffuse += lc * (diffuseColor.rgb * 1.15 + vec3(.02, .018, .015)) * crFres * clamp(nl + .28, 0., 1.) * .44 * crSheen;
   #elif CR_SURF == 4
-    reflectedLight.directDiffuse += lc * diffuseColor.rgb * vec3(1.25, .9, .75) * clamp(-nl, 0., 1.) * .45;
+    reflectedLight.directDiffuse += lc * diffuseColor.rgb * vec3(1.25, .9, .75) * clamp(-nl, 0., 1.) * .52;
   #elif CR_SURF == 8 || CR_SURF == 9 || CR_SURF == 13
-    reflectedLight.directDiffuse += lc * diffuseColor.rgb * crFres * clamp(nl + .5, 0., 1.) * .5 * crSheen;
+    reflectedLight.directDiffuse += lc * diffuseColor.rgb * crFres * clamp(nl + .5, 0., 1.) * .56 * crSheen;
   #endif
   #if CR_SURF == 2 || CR_SURF == 3 || CR_SURF == 5 || CR_SURF == 7 || CR_SURF == 10 || CR_SURF == 14
     // thin coat glint (keratin, scale wax, chitin lacquer, crystal, paint) over the base lobe
-    float coat = pow(clamp(dot(normal, Hh), 0., 1.), 48.) * clamp(nl, 0., 1.) * (.04 + .96 * pow(1. - clamp(dot(crV, Hh), 0., 1.), 5.) + .25);
+    float coat = pow(clamp(dot(normal, Hh), 0., 1.), 44.) * clamp(nl, 0., 1.) * (.06 + .94 * pow(1. - clamp(dot(crV, Hh), 0., 1.), 5.) + .28);
     vec3 film = vec3(1.);
     #if CR_SURF == 5 || CR_SURF == 3
       film = .6 + .4 * cos(6.2832 * (crNV * 1.3 + vec3(0., .33, .67)));
     #endif
-    reflectedLight.directSpecular += lc * film * coat * crClear * .22;
+    reflectedLight.directSpecular += lc * film * coat * crClear * .34;
   #endif
   }
 #endif
@@ -371,20 +371,20 @@ const LOBES = /* glsl */`
   {
     float k = 0.;
   #if CR_SURF == 0 || CR_SURF == 1
-    k = .16;
+    k = .24;
   #elif CR_SURF == 3 || CR_SURF == 2
-    k = .22;
+    k = .30;
   #elif CR_SURF == 5
-    k = .32;
+    k = .40;
   #elif CR_SURF == 10 || CR_SURF == 11 || CR_SURF == 4
-    k = .14;
+    k = .18;
   #elif CR_SURF == 6 || CR_SURF == 8 || CR_SURF == 13
-    k = .06;
+    k = .12;
   #endif
-    reflectedLight.indirectSpecular += irradiance * pow(1. - crNV, 4.) * k;
+    reflectedLight.indirectSpecular += irradiance * pow(1. - crNV, 3.6) * k;
   }
   #if CR_SURF == 0 || CR_SURF == 1 || CR_SURF == 9 || CR_SURF == 13
-    reflectedLight.indirectDiffuse += irradiance * diffuseColor.rgb * crFres * .5 * crSheen;
+    reflectedLight.indirectDiffuse += irradiance * (diffuseColor.rgb + vec3(.012)) * crFres * .68 * crSheen;
   #endif
 #endif
 }

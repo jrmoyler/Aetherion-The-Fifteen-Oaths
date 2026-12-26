@@ -13,7 +13,7 @@ const COWER = { R: [-.13, .3, .24], L: [.13, .3, .24] };
 export function makePerson(gltf, look, parent) {
   const holder = new Group(); holder.name = 'citizen'; parent.add(holder);
   const body = createModelBody(gltf, holder), k = body.height / 1.8, S = body.sockets, skin = body.meshes.find((m) => m.isSkinnedMesh), prop = gltf.scene.userData.aetherion?.held ? null : PROPS[look.job]; // most people came with their own tools
-  skin.castShadow = false; skin.frustumCulled = false;
+  skin.castShadow = true; skin.receiveShadow = true; skin.frustumCulled = false;
   body.animator.stride = gltf.scene.userData.aetherion?.stride ?? 1;
   dyeCloth(skin, ...look.dyes);
   const item = prop && new Mesh(propGeometry(prop.make), propMaterial()), pen = prop?.write && new Mesh(propGeometry(prop.write), propMaterial());
