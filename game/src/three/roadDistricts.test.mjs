@@ -94,3 +94,20 @@ test('a missing model backs off and retries while travel remains possible',async
   assert.ok(ctx.collision.count>0);
   roads.dispose();
 });
+
+test('moving assemblies turn on their bearings and respect reduced motion',async()=>{
+  for(const [n,name] of [[6,'Armillary'],[8,'Pendulum'],[9,'Spindle'],[17,'Shell'],[19,'Sundial'],[21,'SkyRays'],[26,'PaperSun']]){
+    const site=DISTRICTS[n-1],ctx=setup(),roads=streamRoads(ctx,load);
+    await roads.ready(site.x,site.z);
+    const pivot=ctx.scene.getObjectByName(name).parent;
+    const snapshot=()=>{ pivot.updateMatrix(); return pivot.matrix.toArray(); };
+    const initial=snapshot();
+    roads.update(.1,site);
+    const moved=snapshot();
+    assert.notDeepEqual(moved,initial);
+    ctx.actors={orbit:{reducedMotion:true}};
+    roads.update(.1,site);
+    assert.deepEqual(snapshot(),moved);
+    roads.dispose();
+  }
+});

@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DISTRICTS } from '../../../shared/districts.js';
 import { roadYaw } from '../../../shared/road-approaches.js';
@@ -46,6 +46,45 @@ export function installRoadSolids(collision,site,root) {
   return () => solids.splice(0).forEach(shape=>collision.remove(shape));
 }
 
+// The Blender meshes share site coordinates. Put each moving assembly on
+// its actual bearing, leaving approaches, supports and collision stationary.
+const mechanisms = {
+  6: ['Armillary', [0,7.15,-2], (p,t)=>{ p.rotation.y=t*.16; }],
+  8: ['Pendulum', [0,13.84,-1], (p,t)=>{ p.rotation.z=.23*Math.sin(t*Math.sqrt(9.81/8.84)); }],
+  9: ['Spindle', [0,10.6,0], (p,t)=>{ p.rotation.y=t*.39; p.position.y=10.6+.14*Math.sin(t*1.34); }],
+  17: ['Shell', [0,9.7,-1], (p,t)=>{ p.rotation.z=.042*Math.sin(t*.7); }],
+  19: ['Sundial', [0,6.5,-3.72], (p,t)=>{ p.rotation.z=-t*.092; }],
+  21: ['SkyRays', [0,9,0], (p,t)=>{ p.position.y=9+.36*Math.sin(t*.61); p.rotation.z=.08*Math.cos(t*.61); }],
+  26: ['PaperSun', [0,11.88,0], (p,t)=>{ p.rotation.y=.24*Math.sin(t*.48); p.rotation.z=.043*Math.sin(t*1.15); }],
+};
+
+function rig(root,n) {
+  const lights=new Set();
+  root.traverse(node=>{
+    if(node.material?.name==='Candlelight') lights.add(node.material);
+  });
+  const [name,origin,pose]=mechanisms[n]??[];
+  const moving=name && root.getObjectByName(name);
+  const pivot=new Group();
+  if(moving) {
+    pivot.position.fromArray(origin);
+    moving.position.sub(pivot.position);
+    pivot.add(moving);
+    root.add(pivot);
+  }
+  let last;
+  return (seconds, choice)=>{
+    if(moving) pose(pivot,seconds);
+    if(choice!==last) {
+      // A local promise keeps the lamps warm. A road pact adopts the blue
+      // signal used by the travelling company at the other end of a route.
+      for(const light of lights) light.emissive.set(choice==='share'?0x58bfc7:0xfaa559);
+      last=choice;
+    }
+    for(const light of lights) light.emissiveIntensity=(choice?1.16:.84)+.07*Math.sin(2.7*seconds+n);
+  };
+}
+
 function release(root) {
   root.removeFromParent();
   const resources=new Set();
@@ -60,17 +99,18 @@ export function streamRoads(ctx,loader=load) {
   const flights=roadFlights(ctx);
   const entries=DISTRICTS.map(site=>({site,retry:0,near:false}));
   const range=ctx.quality?.name==='low'?170:270;
-  let elapsed=0,disposed=false;
+  let elapsed=0,seconds=0,disposed=false;
 
   function retire(e) {
     e.near=false;
     e.clear?.();e.clear=null;
     if(e.root) release(e.root);
-    e.root=null;e.festival=null;
+    e.root=null;e.festival=null;e.animate=null;
   }
   function decorate(e) {
     const visit=ctx.net?.you?.districts?.visits?.[e.site.n];
     if(e.festival) e.festival.visible=!!visit?.returned;
+    e.animate(seconds,visit?.choice);
   }
   function approach(e) {
     e.near=true;
@@ -87,6 +127,7 @@ export function streamRoads(ctx,loader=load) {
         if(mesh.isMesh) { mesh.receiveShadow=true;mesh.castShadow=ctx.quality?.name!=='low'; }
       });
       e.festival=root.getObjectByName('Festival');
+      e.animate=rig(root,site.n);
       decorate(e);
       if(ctx.collision) e.clear=installRoadSolids(ctx.collision,site,root);
       ctx.scene.add(root);
@@ -104,6 +145,7 @@ export function streamRoads(ctx,loader=load) {
     update(dt,p) {
       if(disposed || !p || (loader===load && typeof document==='undefined')) return;
       elapsed+=dt;
+      if(!ctx.actors?.orbit?.reducedMotion) seconds+=Math.min(dt,.1);
       flights.update(dt,p);
       for (const e of entries) {
         const dx=p.x-e.site.x,dz=p.z-e.site.z,r=range+(e.near?42:0);
