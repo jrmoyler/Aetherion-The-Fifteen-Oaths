@@ -119,7 +119,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
   const inks = floor.inks.map(rgb), previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   const contact = { value: null };
   mat.addEventListener('dispose', () => contact.value?.dispose());
-  mat.customProgramCacheKey = () => `${key}:floor-4:${floor.id}:${part}:${low}`;
+  mat.customProgramCacheKey = () => `${key}:floor-5:${floor.id}:${part}:${low}`;
   mat.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);
     shader.uniforms.uContact = contact; shader.uniforms.uDusk = dusk; contact.value ??= contactMap(floor);
@@ -175,7 +175,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       reflectedLight.directSpecular/=1.+max(max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g),reflectedLight.directSpecular.b)/.3;`)
       .replace('#include <normal_fragment_maps>', low ? '' : `if(vTop>.5){ float tilt=1.-smoothstep(25.,90.,vViewPosition.z)*.7; normal=normalize(normal+(vFloorX*floorNormal.x+vFloorZ*floorNormal.y)*normalScale.x*tilt); }`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance+=(diffuseColor.rgb+.012)*${rgb(PLANS[floor.id].light)}*near.b*uDusk*${f(LAMPLIGHT)};`);
+      totalEmissiveRadiance+=sqrt(diffuseColor.rgb+.004)*.5*${rgb(PLANS[floor.id].light)}*near.b*uDusk*${f(LAMPLIGHT)};`);
     if (o.ember) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float heat=seam*smoothstep(9.,0.,rim)*smoothstep(.35,.75,mid+.25*big)*(1.-inkEdge); totalEmissiveRadiance+=${rgb(o.ember)}*heat*1.35; }`);
   };

@@ -279,6 +279,13 @@ export class OrbitCamera {
     // Obstruction pull-in must be immediate: smoothing can leave the camera inside a wall.
     if (allowed < this.curDist) this.curDist = allowed;
     else this.curDist += (allowed - this.curDist) * (1 - Math.exp(-3.5 * dt));
+    // Pivot, shoulder and boom can each be clear while a slim post stands inside their triangle, between hero and lens.
+    const seen = (t) => (col?.segmentHit?.(ap.x, desiredPivotY, ap.z, px + bx * t, py + by * t, pz + bz * t, .04) ?? 1) === 1;
+    if (!seen(this.curDist)) {
+      let low = 0, high = this.curDist;
+      for (let pass = 0; pass < 6; pass++) { const mid = (low + high) * .5; if (seen(mid)) low = mid; else high = mid; }
+      this.curDist = low;
+    }
     const d = this.curDist;
     let cx = px + bx * d, cy = py + by * d, cz = pz + bz * d;
     const gh = world?.heightAt ? world.heightAt(cx, cz) : -1e9;
