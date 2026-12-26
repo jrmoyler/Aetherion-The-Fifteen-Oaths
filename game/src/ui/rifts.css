@@ -39,7 +39,7 @@
 
 /* reward reveal */
 .rf-reveal { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: min(380px, calc(100vw - 32px)); padding: 14px 18px 12px;
-  background: linear-gradient(180deg, rgba(24, 35, 57, .95), rgba(var(--slate, 15, 20, 30), .94)); border: 1px solid var(--rule-2); border-top: 2px solid var(--gold, #c9a866);
+  background: linear-gradient(180deg, #182339, #0f141e); border: 1px solid var(--rule-2); border-top: 2px solid var(--gold, #c9a866);
   border-radius: 4px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5), 0 0 40px rgba(130, 100, 255, .2); text-align: center; cursor: pointer; }
 .rf-reveal[hidden] { display: none; }
 .rf-reveal.is-in { animation: rf-in .45s cubic-bezier(.2, .9, .3, 1.2); }

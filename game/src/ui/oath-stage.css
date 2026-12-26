@@ -173,3 +173,6 @@
  .ae-cc--live .ae-bar-preview { padding-top:8px; }
  .ae-cc--live .ae-oath-card .nm { font-size:13px; }
 }
+/* Dark accents (blood, void) lose small text on the painting: words take the accent mixed with the page's own ivory. */
+#ui .ae-cc--live .ae-oath-stage__heading p { color:#f1ead8; }
+#ui .ae-cc--live :is(.ae-class-kind,.ae-section-label,.ae-cc__opening strong) { color:color-mix(in srgb,var(--accent) 45%,#f1ead8); }

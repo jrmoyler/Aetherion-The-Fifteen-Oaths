@@ -38,7 +38,7 @@
   #ui .ae-settings__head { padding: 10px 16px 8px; }
   #ui .ae-settings__tabs, #ui .is-menu .ae-settings__tabs { padding: 10px 16px; }
   #ui .is-menu .ae-settings__tabs { padding-top: 0; }
-  #ui .ae-settings:not(.is-menu) .ae-settings__tabs { flex-wrap: nowrap; overflow-x: auto; }
+  #ui .ae-settings:not(.is-menu) .ae-settings__tabs { flex-wrap: wrap; }
   .ae-settings__tab { flex: none; padding: 0 13px; }
 }
 @media (max-height: 480px) {

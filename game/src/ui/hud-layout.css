@@ -78,7 +78,7 @@
 }
 /* A running rift is its own instructor: lessons wait. A fallen hero reads one thing only. */
 #ui:has(.rf-tracker.is-active:not([hidden])) .ae-notes { visibility: hidden; }
-#ui:has(.ae-death:not([hidden])) :is(.rf-layer, .ae-notes, .ae-toasts, .ae-castbar, .ae-interact, .ae-touch, .ae-touch-ui, .ae-ult) { visibility: hidden; }
+#ui:has(.ae-death:not([hidden])) :is(.rf-layer, .bossbar, .ae-unit--target, .ae-notes, .ae-toasts, .ae-castbar, .ae-interact, .ae-touch, .ae-touch-ui, .ae-ult) { visibility: hidden; }
 #ui .ae-death__box { box-sizing: border-box; width: min(780px, 100vw); padding: 20px 24px; background: radial-gradient(closest-side, rgba(6, 4, 6, .82), transparent); }
 #ui .ae-death p { font-size: 17px; line-height: 1.4; color: #dccfc0; text-wrap: balance; }
 #ui .ae-death h2 { font-size: clamp(30px, 8vmin, 64px); letter-spacing: .08em; padding-left: .08em; }
