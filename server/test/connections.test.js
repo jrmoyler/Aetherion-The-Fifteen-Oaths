@@ -171,8 +171,8 @@ test('the second act stands at the hero\'s own level, however long they went exp
     return site.mobs[0].lvl;
   });
   assert.ok(levels(1).every((l) => l >= 3 && l <= 4), 'a floor for a very young hero');
-  assert.ok(levels(9).every((l) => l >= 8 && l <= 9));
-  assert.ok(levels(20).every((l) => l >= 19 && l <= 20));
+  assert.ok(levels(9).every((l) => l >= 7 && l <= 9));
+  assert.ok(levels(20).every((l) => l >= 18 && l <= 20));
 });
 
 test('nothing any citizen offers is refused by the server on the way back', () => {

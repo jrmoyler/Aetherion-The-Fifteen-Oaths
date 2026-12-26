@@ -34,7 +34,7 @@ export const RIFT = {
   perRegion: 2,
   worldMax: 24,
   intervalMs: [90000, 150000],
-  steady: 1.5, steadyAfter: 3, // once a hero has closed this many, tears come this much less often: the road is for other things too
+  steady: 1.15, steadyAfter: 3, // once a hero has closed this many, tears come a little less often: the road is for other things too
   strayTier: 2, stray: 0.5, // from this tier, how often a tear opens on another realm and its creatures
   introDelayMs: 6000, // after the story's opening fight (campaign step 4)
   firstMs: 35000, // characters outside the story: first rift after this long in the wilds
@@ -170,7 +170,7 @@ function spawnMob(S, r, spec, idx, count, targets) {
   const hpScale = clamp(0.55 + 0.08 * r.tier, 0.55, 1.25) * (0.85 + 0.12 * r.wave) * (r.participants.size > 1 ? 1 : loneHp(r.tier));
   const lvl = clamp(r.level + (spec.warden ? 1 : 0), 1, 30);
   const m = createMob(S, spec.def.id, x, z, lvl, {
-    hpMul: hpScale * RIFT_FIGHT_HP * (spec.warden ? 0.6 + 0.04 * r.tier : 1),
+    hpMul: hpScale * RIFT_FIGHT_HP * (spec.warden ? 0.75 + 0.05 * r.tier : 1),
     ...(spec.warden && { name: `Rift Warden ${spec.def.name}`, scale: 1.2, script: wardenScript(spec.def, r.tier), afx: wardenAffixes(r.tier) }), // creature-sim: a script and affixes by tier
     fields: { temp: true, respawnMs: 0, rift: r.id, riftWave: r.wave, leash: RIFT.arena + 30 },
   });

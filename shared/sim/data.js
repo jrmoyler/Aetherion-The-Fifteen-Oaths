@@ -11,7 +11,7 @@
 export const ELEMENT_STATUS = {
   fire: ['burn', 0.45, 4, 0.12],      // DoT: magnitude x hit damage per second
   frost: ['chill', 0.6, 3, 0.4],      // slow 40%
-  storm: ['shock', 0.25, 0.7, 1],     // brief stun
+  storm: ['shock', 0.35, 0.7, 1],     // brief stun
   water: ['soak', 0.6, 5, 0.15],      // slow 15%, primes storm/frost reactions
   earth: ['root', 0.3, 1.4, 1],
   wind: ['stagger', 0.35, 0.5, 3],    // knockback (m) + brief stun
