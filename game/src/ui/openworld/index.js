@@ -128,6 +128,6 @@ export function createOpenWorldUI(ui) {
       b.onclick = () => ui.toggleWindow(id); nav.insertBefore(b, settings);
     }
   }
-  api.mount = (hudEl) => { const nav = hudEl.querySelector('.ae-command-dock') ?? ui.root.querySelector('.ae-command-dock'); if (nav) dock(nav); hudEl.append(hint, give); };
+  api.mount = (hudEl) => { const nav = hudEl.querySelector('.ae-command-dock') ?? ui.root.querySelector('.ae-command-dock'); if (nav) dock(nav); (hudEl.querySelector('.ae-notes') ?? hudEl).append(hint); hudEl.append(give); };
   return api;
 }

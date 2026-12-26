@@ -1,0 +1,18 @@
+#ui .ae-notes > .ae-recap { padding: 16px 18px 8px; border: 1px solid var(--rule); border-left: 2px solid var(--gold); border-radius: 2px; background: rgba(10, 16, 24, .94); box-shadow: 0 6px 22px rgba(0, 0, 0, .35); color: #f1ead8; font: 14px/1.5 var(--sans); }
+#ui .ae-recap h3 { margin: 0; font: 500 22px/1.2 var(--serif); }
+#ui .ae-recap p { margin: 8px 0 0; }
+#ui .ae-recap .where { margin-top: 2px; color: #d9cda9; }
+#ui .ae-recap .story { color: #cdc7ba; }
+#ui .ae-recap b { display: block; font: 600 12px/1.4 var(--sans); color: var(--gold-2); }
+#ui .ae-recap .acts { display: flex; gap: 6px; margin: 8px 0 0 -10px; }
+#ui .ae-recap button { min-height: 44px; padding: 0 10px; border: 0; background: none; color: #f1ead8; font: 600 14px var(--sans); cursor: pointer; }
+#ui .ae-recap .ae-recap__go { color: var(--gold-2); }
+#ui .ae-recap button:hover, #ui .ae-recap button:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+#ui .ae-notes:has(.ae-recap) > :is(.cn-device, .cn-coach, .ae-ow-hint) { display: none; }
+#ui.is-touch .ae-notes > .ae-recap { padding: 10px 14px 2px; font-size: 13px; line-height: 1.4; }
+#ui.is-touch .ae-recap h3 { font-size: 18px; }
+#ui.is-touch .ae-recap p { margin-top: 4px; }
+#ui.is-touch .ae-recap .story { display: none; }
+#ui.is-touch .ae-recap b { display: inline; margin-right: 6px; }
+#ui.is-touch .ae-recap .acts { margin-top: 0; }
+@media (max-height: 760px) { #ui .ae-recap .story { display: none; } }

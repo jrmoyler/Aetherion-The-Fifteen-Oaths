@@ -42,7 +42,7 @@ export function createWorldMap(ui) {
   const close = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close map', html: ICONS.close });
   const sub = h('span', { class: 'ae-tb-sub' }, '');
   const win = h('div', { class: 'ae-window ae-map ae-panel', hidden: true, role: 'dialog', 'aria-label': 'World map' },
-    h('div', { class: 'ae-titlebar' }, h('span', { class: 'ae-tab-num' }, 'IV'), h('h2', null, h('span', { class: 'ae-map__prefix' }, 'The Continent of '), 'Aetherion'), sub,
+    h('div', { class: 'ae-titlebar' }, h('h2', null, h('span', { class: 'ae-map__prefix' }, 'The Continent of '), 'Aetherion'), sub,
       h('button', { class: 'ae-roads-link', type: 'button', onclick: () => ui.roads.open() }, 'Districts'), close),
     h('div', { class: 'ae-map__body' }, view, legend));
   close.addEventListener('click', () => { ui.sfx('close'); ui.closeWindow('map'); });

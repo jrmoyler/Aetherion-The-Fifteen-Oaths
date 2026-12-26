@@ -35,7 +35,7 @@
   padding: 7px 9px;
 }
 #ui.is-touch .ae-story-objective__action { font-size: 16px; }
-#ui.is-touch .ae-story-objective__hint { font-size: 11px; }
+#ui.is-touch .ae-story-objective__hint { font-size: 12px; }
 .ae-story-objective[hidden] { display: none !important; }
 .ae-journal { width: min(680px, 92vw); }
 .ae-journal__banner { height: clamp(96px, 18vh, 140px); margin: -18px -18px 14px; background: #10151f center 70% / cover no-repeat; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }

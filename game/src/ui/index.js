@@ -19,6 +19,7 @@ import { createDialogs } from './dialog.js';
 import { createWorldMap } from './worldmap.js';
 import { createCharPanel } from './charpanel.js';
 import { createSettings } from './settings.js';
+import './menu.css';
 import { createTouch } from './touch.js';
 import { createGamepadUI } from './gamepad.js';
 import { enterImmersive } from './pwa.js';
@@ -26,6 +27,7 @@ import { createAudio } from '../audio/index.js';
 import { createSocial } from './social/index.js';
 import { createRifts } from './rifts.js';
 import { createOpenWorldUI } from './openworld/index.js';
+import './hud-layout.css';
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 
@@ -447,7 +449,7 @@ function build(ctx) {
       gs.setCharacter(ch);
       const o = OATH_BY_ID[ch.oath];
       root.style.setProperty('--accent', o.accent); root.style.setProperty('--accent-rgb', rgbTriplet(o.accent));
-      loading.show(`Crossing into ${o.name}`, 0.04);
+      loading.setHero(ch); loading.show(`Crossing into ${o.name}`, 0.04);
       return ch;
     },
     async beginArrival() {
@@ -466,6 +468,7 @@ function build(ctx) {
         // Arrival already names the realm. Keep the first objective in view.
         hud.setRegion(o, { announce: false });
         quests.refresh(); storyObjective.refresh();
+        if (ctx.resumingStory) setTimeout(() => import('./recap.js').then((m) => m.showRecap(ui)).catch((err) => failed('recap', err)), 1500); // after the first state of the saved story has arrived
         if (storyFallback) notify.toast(storyFallback, 'info');
         if (ui.failed.length) notify.toast(`Part of the interface did not load (${ui.failed.map((f) => f.name).join(', ')}). Reload to try again.`, 'error'); // connect
         chat.system(ui.welcomeLine?.() ?? `Welcome to Aetherion, ${gs.character?.name}.`); // connect: names the keys or buttons of this device

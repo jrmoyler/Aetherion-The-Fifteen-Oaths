@@ -49,12 +49,12 @@ export function createShell(ui, { device, controlName }) {
   // ---- how this device plays, once per kind of device
   const told = (() => { try { return new Set(JSON.parse(localStorage.getItem(HINT_KEY) || '[]')); } catch { return new Set(); } })();
   const note = h('div', { class: 'cn-device', hidden: true, role: 'status' });
-  ui.hud.el.append(note);
+  (ui.hud.notes ?? ui.hud.el).append(note);
   let hideAt = 0;
   const TEXT = {
-    kbm: () => `Click the view to look around with the mouse. ${['forward', 'left', 'back', 'right'].map(controlName).join(' ')} move, ${controlName('slot0')} attacks, ${controlName('menu') ?? 'Esc'} frees the cursor and opens the Menu, where every window and key is listed.`,
-    pad: () => 'Controller ready. Left stick moves, right stick looks, the face and shoulder buttons fight. Start opens the Menu, where every window is listed and buttons can be changed.',
-    touch: () => 'Left thumb moves, drag anywhere on the right to look, and the buttons on the right fight. Menu (top) lists every window. Landscape gives the most room.',
+    kbm: () => `${['forward', 'left', 'back', 'right'].map(controlName).join(' ')} to move, right-drag to look, ${controlName('slot0')} to attack. ${controlName('menu') ?? 'Esc'} opens the Menu, which lists every window and key.`,
+    pad: () => 'Left stick to move, right stick to look, face and shoulder buttons to fight. Start opens the Menu, which lists every window and button.',
+    touch: () => `Left thumb to move, drag the right side to look. Menu lists every window.${innerHeight > innerWidth ? ' Turn the phone sideways for more room.' : ''}`,
   };
   function tell(kind) {
     if (told.has(kind) || !gs.inGame) return;

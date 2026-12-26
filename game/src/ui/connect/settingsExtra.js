@@ -59,7 +59,7 @@ export function createSettingsExtra(ui, { coach }) {
   ctx.bus.on('net:you', () => queueMicrotask(() => { diff.paint(current()); }));
   const tips = h('button', { class: 'ae-btn ae-btn--sm', type: 'button' }, 'Show every tip again');
   tips.onclick = () => { ui.sfx('click'); coach?.reset(); tips.textContent = 'Tips will return as you play'; };
-  const play = S.sec('★', 'Play',
+  const play = S.sec('Play',
     diff.row, diffNote,
     S.toggle('sprintToggle', 'Sprint: press once (off: hold)'),
     S.toggle('coach', 'Tips while playing'),
@@ -70,13 +70,13 @@ export function createSettingsExtra(ui, { coach }) {
   const paintSwatches = () => swatches.replaceChildren(...Object.entries(RARITY).map(([k, r]) => h('span', { style: { color: `var(--rar-${k})` } }, `◆ ${r.label}`)), h('span', { style: { color: 'var(--telegraph)' } }, '▲ Danger on the ground'));
   const palette = seg('Colours', 'palette', Object.entries(PALETTES).map(([id, p]) => [id, p.label]), (v) => { prefs.set('palette', v); paintSwatches(); });
   paintSwatches();
-  const access = S.sec('◆', 'Accessibility',
+  const access = S.sec('Accessibility',
     palette.row, swatches,
     seg('Text size', 'textSize', [[1, 'Standard'], [1.15, 'Large'], [1.3, 'Largest']]).row,
     S.slider('toastTime', 'Messages stay', 0.6, 3, 0.1, (v) => `${v.toFixed(1)}×`),
     S.slider('flash', 'Screen flashes', 0, 1, 0.05, (v) => `${Math.round(v * 100)}`),
     S.toggle('devOverlay', 'Performance overlay (F3)'),
-    h('p', { class: 'ae-note' }, 'Impact shake is under Camera. Reduce motion, under Display, also stills the camera and the interface.'));
+    h('p', { class: 'ae-note' }, 'Impact shake is under Controls. Reduce motion, under Display, also stills the camera and the interface.'));
   S.body.prepend(play, access);
   S.extra.push(paintDiff);
   return { apply };

@@ -62,7 +62,7 @@ export function mount(ui, ctx) {
   const keyCap = btn.querySelector('.ae-ult__key');
   function render() {
     keyCap.textContent = ctx.input?.device === 'gamepad' ? 'LT+RB' : firstKey(ctx.input?.BINDINGS, 'ult') || 'U';
-    const u = you; def = u ? ULTIMATE_BY_ID[u.id] : null; btn.hidden = !def; if (!def) return;
+    const u = you; def = u ? ULTIMATE_BY_ID[u.id] : null; btn.hidden = !def || !u.unlocked; if (!def) return;   // nothing to press, nothing to show
     const s = SCHOOLS[def.school], p = u.unlocked ? Math.max(0, Math.min(1, u.charge / (u.max || ULT_CHARGE_MAX))) : 0, ready = u.unlocked && p >= 1 && !u.active;
     btn.style.setProperty('--el', s.color); btn.style.setProperty('--p', `${(p * 360).toFixed(1)}deg`);
     btn.classList.toggle('is-ready', ready); btn.classList.toggle('is-active', !!u.active); btn.classList.toggle('is-locked', !u.unlocked);

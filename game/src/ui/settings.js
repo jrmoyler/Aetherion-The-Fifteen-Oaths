@@ -1,8 +1,8 @@
-// Settings window: quality tier (core/quality.js saveQuality + reload), audio volumes,
-// mouse sensitivity, invert Y, show FPS, reduced motion, minimap rotation, key reference.
-// In the world it is also the Menu: its first row opens every other window, so each one can be reached with
-// nothing but this window (Esc, the pad's Start, the touch Menu button). ui/connect adds Play, Accessibility
-// and key rebinding through the returned { body, sec, row, slider, toggle, keys }.
+// The Menu (Esc, the pad's Start, the touch Menu button) and the settings behind it.
+// In the world it opens on one short page: return to the world first, then every other window, then the settings by
+// subject. A subject opens as its own page with the others as tabs, so nothing sits at the end of a long scroll. From
+// the title screen only the settings are shown. ui/connect adds Play, Accessibility and key rebinding, ui/gamepad adds
+// Controller, each as a section in `body`; every section in there becomes a tab by its heading.
 import { h, setForcedReducedMotion } from './dom.js';
 import { ICONS } from './icons.js';
 import { prefs } from './prefs.js';
@@ -11,32 +11,53 @@ import { saveQuality, TIERS } from '../core/quality.js';
 export function createSettings(ui) {
   const { ctx } = ui;
   const close = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close settings', html: ICONS.close });
-  const resume = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, 'Return to world');
+  const resume = h('button', { class: 'ae-btn ae-btn--primary', type: 'button', 'data-nav-default': '' }, 'Return to world');
   resume.onclick = () => ui.closeWindow('settings');
   const pauseStatus = h('p', { class: 'ae-note ae-pause-status', role: 'status' });
-  const returnBar = h('div', { class: 'ae-settings__return', hidden: true }, pauseStatus, resume);
-  // [window, label, binding action]; a window that failed to load is left out
-  const HUB = [['journal', 'Journal', 'quest'], ['map', 'World map', 'map'], ['character', 'Character', 'inventory'], ['mastery', 'Oath Mastery', 'mastery'], ['records', 'Records', 'records'],
-    ['covenant', 'Covenant', 'covenant'], ['wilds', 'Craft', 'wilds'], ['camp', 'Camp', 'camp'], ['world', 'Shared world', null]];
+  const returnBar = h('div', { class: 'ae-settings__return', hidden: true }, resume, pauseStatus);
+  // [window, label, what it is for, binding action]; a window that failed to load is left out
+  const HUB = [['journal', 'Journal', 'Your chapter and its next step', 'quest'], ['map', 'World map', 'Travel, shrines and roads', 'map'], ['character', 'Character', 'Equipment, bag and techniques', 'inventory'],
+    ['spellbook', 'Spellbook', 'Every technique you can learn', 'spellbook'], ['mastery', 'Oath Mastery', 'Spend rift shards', 'mastery'], ['covenant', 'Covenant', 'Your company and shared work', 'covenant'],
+    ['wilds', 'Craft', 'Turn what you gather into gear', 'wilds'], ['camp', 'Camp', 'Rest, store and build', 'camp'], ['records', 'Records', 'Best times, streaks and feats', 'records'], ['world', 'Shared world', 'Who is here, party and trade', null]];
   const hub = h('nav', { class: 'ae-menu-hub', 'aria-label': 'Windows', hidden: true });
   const keyOf = (action) => { const code = ctx.input?.BINDINGS?.[action]?.[0] ?? ''; return code.replace(/^(Key|Digit)/, ''); };
   function drawHub() {
-    hub.hidden = !ui.gs.inGame;
-    if (hub.hidden) return;
-    // The first window is where a controller's focus starts: "Return to world" sits to the right, and a press of
-    // down from there passes under the whole row (ui/gamepad.js prefers what lies straight below).
-    hub.replaceChildren(...HUB.filter(([id]) => ui.hasWindow?.(id) && (id !== 'world' || ui.root.classList.contains('has-world'))).map(([id, label, action], i) => {
-      const b = h('button', { type: 'button', class: 'ae-btn ae-btn--sm', 'data-action': action, 'data-nav-default': i ? null : '' }, h('span', null, label), action && !ui.touchMode && keyOf(action) ? h('kbd', null, keyOf(action)) : null);
+    if (!ui.gs.inGame) return;
+    hub.replaceChildren(...HUB.filter(([id]) => ui.hasWindow?.(id) && (id !== 'world' || ui.root.classList.contains('has-world'))).map(([id, label, what, action]) => {
+      const b = h('button', { type: 'button', class: 'ae-hub', 'data-action': action }, h('span', { class: 'n' }, label), h('small', null, what), action && !ui.touchMode && keyOf(action) ? h('kbd', null, keyOf(action)) : null);
       b.onclick = () => { ui.sfx('click'); ui.openWindow(id); };
       return b;
     }));
   }
   const body = h('div', { class: 'ae-settings__body ae-scroll', style: { flex: 1, minHeight: 0 } });
+  const title = h('h2', null, 'Settings'), saved = h('span', { class: 'ae-tb-sub' }, 'Saved automatically');
+  const back = h('button', { class: 'ae-btn ae-btn--sm ae-settings__back', type: 'button', hidden: true }, 'Back to menu');
+  const tabs = h('nav', { class: 'ae-settings__tabs', 'aria-label': 'Settings' });
+  const tabsHead = h('h3', { class: 'ae-settings__head' }, 'Settings');
   const win = h('div', { class: 'ae-window ae-settings ae-panel', hidden: true, role: 'dialog', 'aria-label': 'Settings' },
-    h('div', { class: 'ae-titlebar' }, h('span', { class: 'ae-tab-num' }, 'III'), h('h2', null, 'Settings'), h('span', { class: 'ae-tb-sub' }, 'Saved automatically'), close), returnBar, hub, body);
+    h('div', { class: 'ae-titlebar' }, back, title, saved, close), returnBar, hub, tabsHead, tabs, body);
   close.addEventListener('click', () => { ui.sfx('close'); ui.closeWindow('settings'); });
 
-  const sec = (n, title, ...rows) => h('section', { class: 'ae-set-sec' }, h('h3', null, h('b', null, n), title), ...rows);
+  // ---- pages
+  const ORDER = ['Play', 'Display', 'Audio', 'Controls', 'Controller', 'Accessibility'];
+  let page = null; // null: the menu itself; otherwise the heading of the open section
+  const sections = () => [...body.querySelectorAll(':scope > .ae-set-sec')].map((el) => [el.dataset.name ??= el.querySelector('h3')?.lastChild?.textContent ?? '', el])
+    .sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+  function show(next, focus = false) {
+    const list = sections(), inGame = !!ui.gs.inGame;
+    page = next && list.some(([name]) => name === next) ? next : inGame ? null : list[0]?.[0] ?? null;
+    win.classList.toggle('is-menu', page === null);
+    title.textContent = page === null ? 'Menu' : 'Settings'; win.setAttribute('aria-label', title.textContent); close.setAttribute('aria-label', `Close ${title.textContent.toLowerCase()}`);
+    saved.hidden = page === null; back.hidden = page === null || !inGame;
+    returnBar.hidden = hub.hidden = tabsHead.hidden = page !== null; body.hidden = page === null;
+    for (const [name, el] of list) el.hidden = name !== page;
+    tabs.replaceChildren(...list.map(([name]) => { const b = h('button', { type: 'button', class: 'ae-settings__tab', 'aria-current': name === page ? 'page' : null }, name); b.onclick = () => { ui.sfx('click'); show(name, true); }; return b; }));
+    body.scrollTop = 0;
+    if (focus) (page === null ? resume : tabs.querySelector('[aria-current]'))?.focus({ preventScroll: true });
+  }
+  back.onclick = () => { ui.sfx('click'); show(null, true); };
+
+  const sec = (title, ...rows) => h('section', { class: 'ae-set-sec', 'data-name': title }, h('h3', null, title), ...rows);
   const row = (label, control, value) => h('div', { class: 'ae-set-row' }, h('label', null, label), control, value || h('span'));
 
   function slider(key, label, min, max, step, fmt) {
@@ -84,33 +105,32 @@ export function createSettings(ui) {
   drawKeys();
 
   body.append(
-    sec('01', 'Display',
+    sec('Display',
       row('Graphics quality', seg, h('span')),
       h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' } }, h('span', { class: 'ae-note' }, 'Changing quality reloads the page.'), apply),
       toggle('showFps', 'Show frame rate', (v) => ui.hud?.showFps(v)),
       field,
       toggle('reduceMotion', 'Reduce motion', (v) => setForcedReducedMotion(v)),
-      toggle('minimapRotate', 'Rotate minimap')),
-    sec('02', 'Audio',
+      toggle('minimapRotate', 'Rotate minimap'),
+      ...(ui.touchMode ? [] : [toggle('menuBar', 'Always show the menu buttons')])),
+    sec('Audio',
       slider('master', 'Master volume', 0, 1, 0.01, pct), slider('music', 'Music', 0, 1, 0.01, pct),
       slider('sfx', 'Effects', 0, 1, 0.01, pct), slider('ambience', 'Ambience', 0, 1, 0.01, pct),
       h('button', { type: 'button', class: 'ae-btn ae-btn--sm', onclick: () => ui.audio?.previewWarning?.() }, 'Preview dodge warning')),
-    sec('03', 'Controls',
+    sec('Controls',
       slider('sensitivity', 'Look sensitivity', 0.2, 3, 0.05, (v) => `${v.toFixed(2)}×`),
-      toggle('invertY', 'Invert vertical look')),
-    sec('04', 'Camera',
-      slider('cameraFov', 'Lens / field of view', 39, 80, 1, (v) => v < 40 ? '24 mm' : `${v}°`),
+      toggle('invertY', 'Invert vertical look'),
+      slider('cameraFov', 'Lens / field of view', 39, 80, 1, (v) => v < 40 ? 'Auto' : `${v}°`),
       slider('cameraShake', 'Impact shake', 0, 1, 0.05, pct),
-      toggle('cameraLead', 'Look ahead while moving')),
-    sec('05', 'Key reference', keyList),
+      toggle('cameraLead', 'Look ahead while moving'),
+      h('h4', { class: 'ae-set-sub' }, 'Keys'), keyList),
   );
 
-  const api = { win, body, sec, row, slider, toggle, keys: keyList, drawHub, extra: [], onOpen() {
-    drawHub(); for (const fn of api.extra) { try { fn(); } catch (e) { console.warn('[ui] settings', e); } }
+  const api = { win, body, sec, row, slider, toggle, keys: keyList, drawHub, show, extra: [], onOpen() {
+    drawHub(); show(null); for (const fn of api.extra) { try { fn(); } catch (e) { console.warn('[ui] settings', e); } }
     const stats = ctx.engine?.fieldStats?.();
     field.hidden = !stats;
     if (stats) field.textContent = `Last ${stats.seconds.toFixed(1)} s of play · ${stats.fps.toFixed(1)} fps · ${ctx.engine.getRenderWidth()} × ${ctx.engine.getRenderHeight()} · 95% of frames within ${Math.ceil(stats.p95)} ms · ${stats.stalls} at 50 ms or longer`;
-    returnBar.hidden = !ui.gs.inGame;
     pauseStatus.textContent = ctx.net?.mode === 'online' ? 'Shared world · it carries on while this menu is open.' : (ctx.net?.paused ? 'Realm paused · take your time.' : 'Controls suspended · return to continue your journey.');
   } };
   ui.settings = api;

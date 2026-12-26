@@ -162,7 +162,7 @@ export function mount(ui) {
     detail.replaceChildren(...[big, h('h2', null, r.label), hint,
       h('dl', { class: 'sb__facts' }, ...[['School', SCHOOL_LABEL(r.school)], ['Oath element', OATHS.find((o) => o.element === r.element)?.elementLabel ?? r.element],
         ['Shape', SHAPE_LABEL[r.cast]], tier && ['Tier', tier.label], a.range ? ['Reach', `${a.range} m`] : null, r.cast === 'zone' && a.radius ? ['Radius', `${a.radius} m`] : null,
-        r.catalogue ? ['Source', r.uid.split('/')[0]] : ['Source', `Eteru #${r.id}`]].filter(Boolean).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
+        r.catalogue ? null : ['Source', `Eteru #${r.id}`]].filter(Boolean).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])),
       locks.length ? h('ul', { class: 'sb__locks', 'aria-label': 'What this asks of you' }, ...locks.map((t) => h('li', null, t))) : null,
       slots, watch ? h('div', { class: 'sb__slots' }, watch) : null, said].filter(Boolean));
   }

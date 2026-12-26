@@ -19,7 +19,7 @@ export function createCoach(ui, { controlName, has }) {
   const text = h('span');
   const ok = h('button', { type: 'button', 'aria-label': 'Dismiss this tip' }, 'Got it');
   const el = h('div', { class: 'cn-coach', hidden: true, role: 'status', 'aria-live': 'polite' }, h('p', null, kicker, text), ok);
-  ui.hud.el.append(el);
+  (ui.hud.notes ?? ui.hud.el).append(el);
 
   let showing = null, shownAt = 0, quietUntil = 0;
   let stagger = false, styled = false, broken = 0; // prowess: a stagger bar is up, a rank is showing, a finisher is open until
@@ -83,7 +83,7 @@ export function createCoach(ui, { controlName, has }) {
 
   function tick() {
     if (!gs.inGame) return;
-    const blocked = !gs.alive || ctx.cinematicActive || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false;
+    const blocked = !gs.alive || ctx.cinematicActive || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false || !!ui.hud.notes?.querySelector('.cn-device:not([hidden])'); // one note at a time
     const s = snapshot();
     if (learn(coach, s).length) { save(); if (showing && coach.done.has(showing.id)) { showing = null; el.hidden = true; quietUntil = t() + 2500; } }
     if (blocked) { el.hidden = true; return; }
