@@ -33,7 +33,7 @@ const LOADERS = {
   collective: () => import('./source-packs/collective.js'),
   sandbox: () => import('./source-packs/sandbox.js'),
 };
-const ALIASES = { codex: 'sandbox', atlas: 'sandbox', 'matrix-new': 'sandbox', 'matrix-expansion': 'sandbox', 'matrix-atelier': 'sandbox' };
+const ALIASES = { eteru: 'sandbox', codex: 'sandbox', atlas: 'sandbox', 'matrix-new': 'sandbox', 'matrix-expansion': 'sandbox', 'matrix-atelier': 'sandbox' };
 const BUFFS = { boost: 'ElectricBoost', magic: 'MagicBoost', fire: 'FireBoost' };
 export const SOURCE_ABILITY_IDS = Object.freeze(Object.values(ABILITIES_BY_OATH).flat().map(a => a.id));
 const known = new Set(SOURCE_ABILITY_IDS);
@@ -213,6 +213,7 @@ export async function createSourceAbilities(ctx) {
     return h;
   }
 
+  let eteruPack; // matrix-sync
   function busy(s) {
     return s.manager.active.length || s.buffs.size || [...handles].some(h => h.sessionKey === s.key);
   }
@@ -270,7 +271,8 @@ export async function createSourceAbilities(ctx) {
     };
   }
   function cast(ab, opts={}) {
-    if (!known.has(ab.id)) return null;
+    const eteru = ab.id.startsWith('eteru/'); // matrix-sync: Eteru casts load their own renderer on demand
+    if (!known.has(ab.id) && !eteru) return null;
     rigs.prepare(ab.id); // an unequipped spell from another player can finish loading during its windup
     for(const h of [...handles])if(h.done)h.stop();
     while(handles.size>=32)handles.values().next().value.stop();
@@ -299,6 +301,11 @@ export async function createSourceAbilities(ctx) {
     if (!s) return null;
     s.seen.add(id); s.touched=elapsed;
     let instance, fallback, releaseAura, stopped=false, delay=Math.max(0,opts.castTime??opts.ant??0);
+    let pending = eteru; // matrix-sync
+    const prepared = !eteru ? null : (eteruPack ??= import('./source-packs/eteru.js')).then(m => m.prepareEteruCast(s.manager, ab, modules.sandbox, ctx)).then(() => { pending = false; }, error => {
+      console.warn('[vfx] Eteru cast unavailable, using elemental fallback', ab.id, error);
+      pending = false; if (stopped) return; fallback = opts.onRigUnavailable?.(); if (!fallback) handle.stop();
+    });
     const isBuff=pack==='linear-ext' && BUFFS[id];
     const spawn=()=>{
       if (!rigs.ready(ab.id)) {
@@ -330,10 +337,11 @@ export async function createSourceAbilities(ctx) {
     const handle={ sourceId:ab.id, sourcePack:pack, sessionKey:s.key,
       get instance(){return instance;}, get done(){return stopped || fallback?.done || !!instance && (ownership.get(instance)!==token || (isBuff ? !instance.active : !instance.isActive));},
       stop(){if(stopped)return;stopped=true;handles.delete(handle);fallback?.stop();if(!instance || ownership.get(instance)!==token)return;if(isBuff){releaseAura?.();instance.cancel();instance.dispose();s.buffs.delete(instance);}else{const index=s.manager.active.indexOf(instance);if(index>=0){s.manager.active.splice(index,1);instance.destroy();s.manager.pools.get(expansion.get(ab.id)?.ID??id)?.release(instance);}}},
-      advance(dt){if(stopped)return;if(!instance && !fallback){delay-=dt;if(delay<=0)spawn();}if(isBuff&&instance)instance.update(dt);if(handle.done)handle.stop();},
+      advance(dt){if(stopped)return;if(!instance && !fallback){delay-=dt;if(delay<=0 && !pending)spawn();}if(isBuff&&instance)instance.update(dt);if(handle.done)handle.stop();},
     };
+    if (prepared) handle.ready = prepared;
     handles.add(handle);
-    if (delay === 0) {
+    if (delay === 0 && !pending) {
       try { spawn(); }
       catch (error) { handle.stop(); throw error; }
     }

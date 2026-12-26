@@ -30,7 +30,9 @@ import * as camp from './camp.js';
 import * as saga from './saga.js';
 import * as records from './records.js'; // connect: best times, streaks, achievements, difficulty
 
-export const SYSTEMS = [covenant, wilds, camp, saga, records];
+import * as spellbook from './spellbook.js'; // matrix-sync: Eteru casts in the loadout
+
+export const SYSTEMS = [covenant, wilds, camp, saga, records, spellbook];
 
 /** Call a hook on every system. */
 export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }

@@ -2,10 +2,12 @@
 // retains bounded slot costs; damage and windup follow the selected shape.
 // Foreign techniques (shared/sim/covenant.js) take the same slot costs, within foreignSlots.
 import { equippedAbilityForSlot, hotbarFor } from '../abilities.js';
+import { eteruForSlot, isEteruId } from '../eteru/index.js'; // matrix-sync
 import { HIGH_STANDING, attuneTier, foreignSlotsFor, XP_PER_LEVEL } from '../covenant.js';
 
-export function abilityForSlot(oath, cls, slot, id, learned) {
-  return equippedAbilityForSlot(oath, cls, slot, id, learned);
+export function abilityForSlot(oath, cls, slot, id, learned, p) {
+  // matrix-sync: an Eteru cast the character has unlocked sits in a slot like any other technique
+  return equippedAbilityForSlot(oath, cls, slot, id, learned) ?? (isEteruId(id) ? eteruForSlot(p, slot, id) : null);
 }
 
 const OWN_ONLY = 'Choose five unique abilities belonging to your Oath.';
@@ -19,7 +21,7 @@ export function foreignSlots(p) {
 /** Resolve five ids for a character: {selected} or {error}, one plain sentence. */
 export function selectLoadout(p, ids) {
   const c = p.covenant;
-  const selected = ids.map((id, i) => abilityForSlot(p.oath, p.cls, i + 1, id, c?.learned));
+  const selected = ids.map((id, i) => abilityForSlot(p.oath, p.cls, i + 1, id, c?.learned, p));
   if (selected.some((a) => !a)) return { error: c?.learned.length ? 'Choose five unique abilities of your Oath, or foreign ones you have learned.' : OWN_ONLY };
   const limit = foreignSlots(p), foreign = selected.filter((a) => a.foreign).length;
   if (foreign > limit) return { error: `You can carry ${limit} foreign technique${limit === 1 ? '' : 's'} for now. Deepen your own element to carry more.` };
@@ -35,7 +37,7 @@ export function restoreLoadout(oath, cls, ids, p) {
   const defaults = hotbarFor(oath, cls);
   if (!Array.isArray(ids) || ids.length !== 5 || new Set(ids).size !== 5) return defaults;
   const learned = p?.covenant?.learned ?? [];
-  const selected = ids.map((id, i) => abilityForSlot(oath, cls, i + 1, id, learned));
+  const selected = ids.map((id, i) => abilityForSlot(oath, cls, i + 1, id, learned, p));
   if (!selected.every(Boolean)) return defaults;
   let left = p ? foreignSlots(p) : 0;
   for (let i = 0; i < 5; i++) {

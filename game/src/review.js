@@ -8,6 +8,7 @@ import sourceEnvironmentUrl from '../../runtime/ability-matrix/packs/handcast/pu
 import { initVFX } from './three/vfx.js';
 import { createPostprocessing } from './three/postprocessing.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
+import '@shared/eteru/index.js'; // matrix-sync: Eteru casts resolve by id on the review stage
 const $=id=>document.getElementById(id),abilities=Object.values(ABILITY_BY_ID),report={created:new Date().toISOString(),rendered:true,casts:[],errors:[]};
 let frame=0,auto=false,vfx,selected=0;
 // ?audit=1: deterministic stepping for tools/qa/effects-render-audit.mjs (no free-running loop).
@@ -87,7 +88,7 @@ function exposeAudit(){
     },
     rawCapture(){renderer.setRenderTarget(null);renderer.render(scene,camera);return canvas.toDataURL();},
     reset(){vfx.stopAll();for(let i=0;i<3;i++)tick(1/60,false);},
-    async cast(id){selected=abilities.findIndex(a=>a.id===id);const ab=abilities[selected];const before=report.errors.length;let handle=null;
+    async cast(id){selected=abilities.findIndex(a=>a.id===id);const ab=abilities[selected]??ABILITY_BY_ID[id];/* matrix-sync: Eteru casts are looked up by id */const before=report.errors.length;let handle=null;
       try{handle=window.__review.last=vfx.castEffect(ab,{caster,pos:new THREE.Vector3(0,0,8),target:new THREE.Vector3(0,0,0),element:ab.element});}catch(e){error(e);}
       await handle?.ready;
       return {id,sourceId:handle?.sourceId??null,sourcePack:handle?.sourcePack??null,errors:report.errors.slice(before).map(e=>e.message)};},
