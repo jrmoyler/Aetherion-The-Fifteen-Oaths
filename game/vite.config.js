@@ -1,4 +1,5 @@
-import { reliefAsset } from './reliefAsset.js';
+import { roadTables } from './roadTables.js';
+import { reliefAsset as terrain } from './reliefAsset.js';
 import { abilityChunks } from './abilityChunks.js';
 import { burstForm } from './burstForm.js';
 import { defineConfig } from 'vite';
@@ -41,3 +42,9 @@ export default defineConfig({
     }),
   ],
 });
+
+// Resolve identical files for the title, the minimap and the simulation.
+// Only the entry build emits files and adds preload tags.
+function reliefAsset(publish = false) {
+  return [terrain(publish), roadTables(publish)];
+}
