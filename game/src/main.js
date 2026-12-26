@@ -273,8 +273,6 @@ async function startClient() {
     try { await playArrival(ctx, character); } catch (error) { console.warn('[arrival] Continuing to the realm', error); }
   }
   ctx.ui.enterGame(); ctx.input.setEnabled(!unavailable);
-  // ultimates: the Oath Ultimate shows load after the title, and their recipes one Oath at a time
-  import('./three/ultimates/index.js').then((m) => { ctx.ultimates = m.initUltimates(ctx); const id = ctx.net?.you?.ult?.id ?? ctx.ui?.state?.you?.ult?.id; if (id) ctx.ultimates.director.preload(id); }).catch((err) => console.warn('[ultimates] unavailable', err));
   bus.emit('game:start', character);
   syncPause();
   ctx.dispose = () => {

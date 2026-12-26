@@ -4,8 +4,11 @@ import './ultimate.css';
 import { ULTIMATE_BY_ID, ULT_CHARGE_MAX, ULT_UNLOCK_LEVEL } from '@shared/ultimates.js';
 import { SCHOOLS, ELEMENT_LABEL, elementOf, schoolOf } from '@shared/ability-elements.js';
 import { createUltimateAudio, PEAK_STAGES } from '../audio/ultimates.js';
+import { gameplayInputAllowed } from '../combat/input-actions.js';
+import { Vector3 } from 'three';
 
 export const ULT_KEY = 'KeyU';
+const fwd = new Vector3();
 const AGAIN = { beat: 'Strike on the beat', close: 'Close it', recall: 'Recall', release: 'Release' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const glyph = (school, size = 14) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${SCHOOLS[school]?.glyph ?? ''}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -29,6 +32,23 @@ export function mount(ui, ctx) {
   let you = null, def = null, steer = 0, cardTimer = 0, wasReady = false;
 
   ui.elementBadge = (v) => elementBadge(v, { element: ui.gs?.oath?.()?.element });
+  // the hotbar tooltip gains the badge without touching its builder (kept out of the title bundle)
+  const tipOf = ui.showAbilityTip;
+  if (tipOf) ui.showAbilityTip = (v, target) => { tipOf(v, target); try { root.querySelector('.ae-tooltip:not([hidden]) .n')?.insertAdjacentHTML('beforeend', ui.elementBadge(v)); } catch { /* the plain tooltip stands */ } };
+
+  /** Aim for the ultimate, the way casts aim: at the target when there is one, else along the camera. */
+  function aimFor(d) {
+    const p = ctx.actors?.player, pos = p?.position; if (!pos || p.alive === false || !gameplayInputAllowed(ctx.input)) return null;
+    const tid = ctx.combat?.target ?? null, t = tid != null ? ctx.actors?.get?.(tid) : null, tp = t && t.alive !== false ? t.position : null;
+    let dx, dz;
+    if (tp) { dx = tp.x - pos.x; dz = tp.z - pos.z; } else { const cam = ctx.actors?.camera ?? ctx.camera; let f = null; try { f = cam?.getWorldDirection?.(fwd); } catch { f = null; } if (f) { dx = f.x; dz = f.z; } else { const ry = p.root?.rotation?.y ?? 0; dx = Math.sin(ry); dz = Math.cos(ry); } }
+    const len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, range = d.range || 0;
+    const reach = d.shape === 'self' ? 0 : tp ? Math.min(len, range) : d.shape === 'zone' ? Math.min(range, 9) : range;
+    const r = (v, n = 2) => +v.toFixed(n);
+    return { target: tp ? tid : undefined, dir: { x: r(ux, 3), z: r(uz, 3) }, aim: { x: r(pos.x + ux * reach), y: r(pos.y), z: r(pos.z + uz * reach) } };
+  }
+  /** Fire, press again, or (steer) update the aim of a running ultimate. */
+  function send(steer) { const a = def && aimFor(def); if (!a) return false; try { ctx.net?.send?.(steer ? { t: 'ult', op: 'steer', aim: a.aim } : { t: 'ult', target: a.target, dir: a.dir, aim: a.aim }); } catch (err) { console.warn('[ultimate] send', err); return false; } return true; }
 
   function render() {
     const u = you; def = u ? ULTIMATE_BY_ID[u.id] : null; btn.hidden = !def; if (!def) return;
@@ -46,7 +66,7 @@ export function mount(ui, ctx) {
     card.innerHTML = who ? `<div class="ae-ultcard__who">${esc(who)}</div><div class="ae-ultcard__name">${esc(d.name)}</div>` : `<div class="ae-ultcard__name">${esc(d.name)}</div><div class="ae-ultcard__line">${esc(d.tagline)}</div>${elementBadge(d)}`;
     card.hidden = false; card.classList.remove('is-in'); void card.offsetWidth; card.classList.add('is-in'); clearTimeout(cardTimer); cardTimer = setTimeout(() => { card.hidden = true; }, who ? 1400 : 2200);
   }
-  const fire = () => { if (!def || !you?.unlocked) return; if (!you.active && you.charge < (you.max || ULT_CHARGE_MAX)) { btn.classList.remove('is-denied'); void btn.offsetWidth; btn.classList.add('is-denied'); return; } ctx.combat?.ult?.(false); };
+  const fire = () => { if (!def || !you?.unlocked) return; if (!you.active && you.charge < (you.max || ULT_CHARGE_MAX)) { btn.classList.remove('is-denied'); void btn.offsetWidth; btn.classList.add('is-denied'); return; } send(false); };
   btn.addEventListener('click', (e) => { e.preventDefault(); fire(); btn.blur(); });
   const key = (e) => { if (e.code !== ULT_KEY || e.repeat || e.ctrlKey || e.metaKey || e.altKey || ui.keyCapture) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return; fire(); };
   addEventListener('keydown', key);
@@ -60,10 +80,12 @@ export function mount(ui, ctx) {
       else if (e.op === 'fail' && mine) { card.innerHTML = `<div class="ae-ultcard__name">Interrupted</div><div class="ae-ultcard__line">Half the charge is returned.</div>`; card.hidden = false; clearTimeout(cardTimer); cardTimer = setTimeout(() => { card.hidden = true; }, 1600); }
     }),
     // a steered ultimate follows the reticle: ten aim updates a second while it runs
-    ctx.addUpdate?.((dt) => { if (!you?.active || def?.input !== 'steer') return; steer += dt; if (steer >= 0.1) { steer = 0; ctx.combat?.ult?.(true); } }, 60),
+    ctx.addUpdate?.((dt) => { if (!you?.active || def?.input !== 'steer') return; steer += dt; if (steer >= 0.1) { steer = 0; send(true); } }, 60),
   ];
   // test worlds: ?ult=1 fills the meter on arrival (the offline simulation answers /ult; a server ignores it)
   if (ctx.params?.get?.('ult') === '1') setTimeout(() => { try { ctx.net?.send?.({ t: 'chat', text: '/ult', channel: 'say' }); } catch { /* offline stub */ } }, 2500);
   if (ctx.net?.you?.ult) { you = ctx.net.you.ult; render(); }
-  return { fire, get state() { return you; }, dispose() { removeEventListener('keydown', key); for (const off of offs) off?.(); btn.remove(); card.remove(); } };
+  // the shows themselves: the director and one recipe module per Oath, fetched here so the title bundle carries none of it
+  let stage = null; import('../three/ultimates/index.js').then((m) => { stage = m.initUltimates(ctx); ctx.ultimates = stage; if (you?.id) stage.director.preload(you.id); }).catch((err) => console.warn('[ultimates] shows unavailable', err));
+  return { fire, send, get state() { return you; }, dispose() { removeEventListener('keydown', key); for (const off of offs) off?.(); stage?.dispose(); btn.remove(); card.remove(); } };
 }
