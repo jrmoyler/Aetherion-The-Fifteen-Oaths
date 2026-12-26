@@ -58,7 +58,7 @@ test('a full run of every ultimate throws nothing, ends, and hides itself', asyn
       assert.equal(d.active, 1, `${def.id} started`);
       const stages = stagesOf(def.mech);
       for (let round = 0; round < 3; round++) for (const [i, st] of stages.entries()) { d.handle({ ...fake(st, round * 2 + i), src: 'c1', id: def.id }); for (let f = 0; f < 12; f++) d.update(1 / 30); }
-      d.handle({ type: 'ult', op: 'end', src: 'c1', id: def.id }); for (let f = 0; f < 60; f++) d.update(1 / 30);
+      d.handle({ type: 'ult', op: 'end', src: 'c1', id: def.id }); for (let f = 0; f < 90; f++) d.update(1 / 30); // aftermath may linger up to two seconds
       assert.equal(d.active, 0, `${def.id} released`);
       if (def.camera?.length) assert.ok(bus.some(([n]) => n === 'camera:shake' || n === 'camera:kick'), `${def.id} moved the camera`);
       if (def.perform?.length) assert.ok(bus.some(([n]) => n === 'clip'), `${def.id} played a hero clip`);

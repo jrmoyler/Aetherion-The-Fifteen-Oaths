@@ -30,10 +30,11 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;
 vec2 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(h21(i+g),h21(i+g+7.7));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(a,b);}
 `;
 const HEAD = /* glsl */`uniform float uTime,uGrow,uFade,uSeed,uA,uB;uniform int uKind;uniform vec3 uCore,uMid,uRim;varying vec2 vUv;`;
+const gramp = /* glsl */`vec3 gramp(float k){return mix(uRim,uMid,smoothstep(0.,.75,k))*.82;}`;
 const ramp = /* glsl */`vec3 ramp(float k){return mix(uRim,uMid,smoothstep(0.,.6,k))+uCore*pow(clamp(k,0.,1.),3.)*.45;}`;
 
 // ---- ground disc: nine procedural floor treatments. uA is the fuse (0..1 fill), uB a free angle/amount.
-const DISC_F = HEAD + NOISE + ramp + /* glsl */`
+const DISC_F = HEAD + NOISE + gramp + /* glsl */`
 void main(){
   vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x); if(r>1.) discard;
   float rim=(1.-smoothstep(.9,1.,r)), grow=(1.-smoothstep(uGrow-.12,uGrow,r)), k=0.;
@@ -48,7 +49,7 @@ void main(){
   else { float m=fbm(p*5.+uSeed)*fbm(p*11.-uSeed); float vein=(1.-smoothstep(.0,.04,abs(fbm(p*3.+uSeed)-.5))); k=m*2.2+vein*.6; k*=(1.-smoothstep(.3,1.,r))+.3; }           // growth
   float fuse=uA>0.?(1.-smoothstep(.0,.04,abs(r-uA)))*1.5+step(r,uA)*.18:0.;
   float al=clamp((k*grow+fuse)*rim*uFade,0.,1.);
-  gl_FragColor=vec4(ramp(clamp(k,0.,1.3))*al,al);
+  gl_FragColor=vec4(gramp(clamp(k,0.,1.))*al,al);
 }`;
 // ---- darkness: a soft ground shadow (normal blending) that sets an emissive effect off against bright ground.
 const SHADE_F = HEAD + NOISE + /* glsl */`
@@ -81,11 +82,11 @@ void main(){ float fr=pow(1.-abs(dot(normalize(vNw),normalize(vVw))),2.2), k=fr;
   gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al);
 }`;
 // ---- ring: a flat shock ring; the mesh scale is its radius.
-const RING_F = HEAD + NOISE + ramp + /* glsl */`
-void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x); float w=uA; float band=smoothstep(1.-w,1.-w*.35,r)*(1.-smoothstep(.985,1.,r)); float n=.6+.6*fbm(vec2(a*6.+uSeed,uTime*2.)); float k=band*n; float al=clamp(k*uFade,0.,1.)*.85; gl_FragColor=vec4(ramp(clamp(k,0.,1.))*al,al); }`;
+const RING_F = HEAD + NOISE + gramp + /* glsl */`
+void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x); float w=uA; float band=smoothstep(1.-w,1.-w*.35,r)*(1.-smoothstep(.985,1.,r)); float n=.6+.6*fbm(vec2(a*6.+uSeed,uTime*2.)); float k=band*n; float al=clamp(k*uFade,0.,1.)*.8; gl_FragColor=vec4(gramp(clamp(k,0.,1.))*al,al); }`;
 // ---- arc: a ground sector (slashes, sweeps, cones). uA = half angle (rad), uB = inner radius (0..1).
-const ARC_F = HEAD + NOISE + ramp + /* glsl */`
-void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.x,-p.y); if(r>1.||abs(a)>uA) discard; float edge=(1.-smoothstep(uA-.12,uA,abs(a))); float lead=smoothstep(uGrow-.35,uGrow,r)*step(r,uGrow); float body=smoothstep(uB,uB+.1,r)*step(r,uGrow)*.35; float n=.7+.5*fbm(vec2(a*5.,r*8.-uTime*3.)); float k=(lead*1.3+body)*n*edge; float al=clamp(k*uFade,0.,1.); gl_FragColor=vec4(ramp(clamp(k,0.,1.2))*al,al); }`;
+const ARC_F = HEAD + NOISE + gramp + /* glsl */`
+void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.x,-p.y); if(r>1.||abs(a)>uA) discard; float edge=(1.-smoothstep(uA-.12,uA,abs(a))); float lead=smoothstep(uGrow-.35,uGrow,r)*step(r,uGrow); float body=smoothstep(uB,uB+.1,r)*step(r,uGrow)*.35; float n=.7+.5*fbm(vec2(a*5.,r*8.-uTime*3.)); float k=(lead*1.3+body)*n*edge; float al=clamp(k*uFade,0.,1.); gl_FragColor=vec4(gramp(clamp(k,0.,1.))*al,al); }`;
 // ---- strand: two crossed ribbons from uP0 to uP1. uA = width (m), uB = jitter (m): 0 is a beam, >0 a bolt.
 const STRAND_V = /* glsl */`uniform vec3 uP0,uP1;uniform float uA,uB,uSeed,uGrow;attribute float aT,aSide,aPlane;varying vec2 vUv;
 float hh(float n){return fract(sin(n*91.345)*47453.5453);} float nz(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hh(i),hh(i+1.),f)-.5;}
@@ -117,7 +118,7 @@ const KINDS = Object.freeze({
 });
 
 const EASE = { lin: (t) => t, out: (t) => 1 - (1 - t) ** 3, in: (t) => t * t * t, io: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 };
-const scratch = new THREE.Object3D();
+const scratch = new THREE.Object3D(); scratch.rotation.order = 'YXZ';
 const nop = () => {};
 
 /** Shared geometry, built once per kit and disposed with it. */
@@ -145,6 +146,10 @@ function geometries() {
   g.glass = new THREE.LatheGeometry([[0, 0], [0.45, 0.02], [0.5, 0.1], [0.08, 0.5], [0.5, 0.9], [0.45, 0.98], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
   g.plumb = new THREE.LatheGeometry([[0, 0], [0.34, 0.42], [0.4, 0.62], [0.16, 0.92], [0.05, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
   g.figure = new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.24, 0.5], [0.36, 0.98], [0.34, 1.34], [0.12, 1.44], [0.17, 1.56], [0.17, 1.72], [0, 1.82]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
+  // a pile-driver: square head, collar, and a rod that runs up out of frame (non-indexed parts joined)
+  const join = (...parts) => { const pos = [], nor = []; for (const q of parts) { const n = q.index ? q.toNonIndexed() : q; pos.push(...n.attributes.position.array); nor.push(...n.attributes.normal.array); if (n !== q) n.dispose(); q.dispose(); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return o; };
+  g.maul = join(new THREE.BoxGeometry(1, 0.62, 1).translate(0, 0.31, 0), new THREE.BoxGeometry(1.14, 0.1, 1.14).translate(0, 0.67, 0), new THREE.CylinderGeometry(0.3, 0.42, 0.34, 8).translate(0, 0.89, 0), new THREE.CylinderGeometry(0.15, 0.15, 7, 8).translate(0, 4.5, 0));
+  g.flask = new THREE.LatheGeometry([[0, 0], [0.3, 0.02], [0.48, 0.2], [0.5, 0.38], [0.4, 0.56], [0.16, 0.7], [0.13, 0.94], [0.2, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
   g.wedge = new THREE.CylinderGeometry(0, 0.5, 1, 4, 1).translate(0, 0.5, 0);
   return g;
 }
@@ -208,7 +213,7 @@ const TWEENS = 96;
 export class Show {
   constructor(kit, def) {
     this.kit = kit; this.def = def; this.group = new THREE.Group(); this.group.visible = false;
-    this.layers = []; this.handlers = new Map(); this.t = 0; this.live = false; this.ending = 0; this.frame = null;
+    this.layers = []; this.handlers = new Map(); this.t = 0; this.live = false; this.ending = 0; this.frame = null; this.linger = 0;
     this.tw = Array.from({ length: TWEENS }, () => ({ on: false, set: null, a: 0, b: 0, t: 0, d: 1, delay: 0, ease: EASE.out, done: null }));
     this.origin = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, 1); this.yaw = 0;
     this.ground = (x, z) => 0; this.actor = () => null; this.self = true; this.calm = false; this.flashScale = 1;
@@ -223,6 +228,8 @@ export class Show {
   /** Put a layer on the ground at (x, z), dy above it, and show it. */
   at(l, x, z, dy = 0) { if (!l) return null; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + (l.lift ?? 0) + dy, z); if (l.u?.uFade) l.u.uFade.value = 1; return l; }
   hide(l) { if (l) l.mesh.visible = false; }
+  /** Mark a layer as aftermath: it outlives the end of the ultimate by `this.linger` seconds. */
+  stay(l) { if (l) l.stay = true; return l; }
   /** World position of an entity (or the caster with no id) into `out`; false when it is not on screen. */
   where(id, out) { const a = this.actor(id); const p = a?.position; if (!p) return false; out.set(p.x, p.y, p.z); return true; }
   /** Keep a layer on the caster. */
@@ -287,7 +294,7 @@ export class Show {
     this.group.visible = true; this.live = true; this.ending = 0; this.t = 0;
     this.emit('start', ev);
   }
-  end(ev) { if (!this.live) return; this.emit('end', ev); this.ending = 0.7; for (const l of this.layers) if (l.mesh.visible && l.u?.uFade) this.go(l.u.uFade, 0, 0.6, 0, 'in'); else if (l.mesh.visible && l.lit) this.run((v) => { l.mesh.scale.y = v; }, l.mesh.scale.y, 0.001, 0.6, 0, 'in'); else if (l.light) this.run((v) => { l.mesh.intensity = v; }, l.mesh.intensity, 0, 0.5); }
+  end(ev) { if (!this.live) return; this.emit('end', ev); const L = this.linger; this.ending = 0.7 + L; for (const l of this.layers) if (l.mesh.visible && l.u?.uFade) this.go(l.u.uFade, 0, 0.6, l.stay ? L : 0, 'in'); else if (l.mesh.visible && l.lit) this.run((v) => { l.mesh.scale.y = v; }, l.mesh.scale.y, 0.001, 0.6, l.stay ? L : 0, 'in'); else if (l.light) this.run((v) => { l.mesh.intensity = v; }, l.mesh.intensity, 0, 0.5); }
   update(dt) {
     if (!this.live) return false;
     this.t += dt; this.casterAt = this.where(null, this.cpos) ? this.cpos : null;

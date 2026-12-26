@@ -32,7 +32,7 @@ window.__shoot = async ({ id, events, snaps, times, big }) => {
     director.update(dt);
     if (ti < times.length && t >= times[ti]) { renderer.render(scene, camera); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); frames.push(c); ti++; }
   }
-  director.handle({ type: 'ult', op: 'end', src: 'c1', id }); for (let i = 0; i < 80; i++) director.update(dt);
+  director.handle({ type: 'ult', op: 'end', src: 'c1', id }); for (let i = 0; i < 240; i++) director.update(dt);
   return frames;
 };
 /** Lay rows of [label, frames] out as one sheet and return it as a JPEG data URL. */

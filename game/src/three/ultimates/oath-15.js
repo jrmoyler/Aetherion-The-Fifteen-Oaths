@@ -2,19 +2,26 @@
 // Railbreaker: a charge held to the green, then one line through everything.
 export default {
   ninja(s, k) {
-    const hammers = s.add(k.solid('force', k.geo.hammer, { count: 5, color: '#5a5f6a', glowAmt: 0.45, rough: 0.35, metal: 0.95, flat: false })), lane = s.add(k.disc('force', 'grid', 1)), rings = [0, 1].map(() => s.add(k.ring('force', 0.25)));
-    const dents = [0, 1].map(() => s.add(k.disc('force', 'crack', 4))), sparks = s.add(k.motes('force', 'burst', 300, 5, 4, 0.45)), weld = s.add(k.strand('tech', 0.5, 0.5)), drop = s.add(k.pillar('force', 'light', 1.2, 22, 0.6));
-    const dust = s.opt(1, () => k.motes('earth', 'fountain', 260, 5, 2.5, 0.5)), lamp = s.add(k.light('force', 7));
-    let px = 0, pz = 0, has = false;
-    s.on('start', () => { has = false; });
-    s.on('call', (e) => { const n = e.strokes ?? 5, len = (e.first ?? 3) + (n - 1) * (e.spacing ?? 3) + (e.r ?? 3.6), cx = e.x + e.dx * len / 2, cz = e.z + e.dz * len / 2; lane.mesh.scale.set(e.r ?? 3.6, 1, len / 2); lane.mesh.rotation.y = Math.atan2(e.dx, e.dz); s.at(lane, cx, cz); s.go(lane.u.uGrow, 1.2, 0.3, 0, 'out', 0);
-      s.at(hammers, e.x, e.z); hammers.mesh.scale.set(1, 1, 1); for (let i = 0; i < 5; i++) hammers.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); });
-    s.on('stroke', (e) => { const i = e.i % 5, hp = hammers.mesh.position, gy = s.ground(e.x, e.z) - hp.y, r = e.r ?? 3.6, w = e.weld ? 1.25 : 1;
-      s.pulse(drop, e.x, e.z, { grow: 0.08, hold: 0.02, fade: 0.25 }); s.run((v) => hammers.place(i, e.x - hp.x, gy + v, e.z - hp.z, i * 0.9, 2.4 * w, 2.4 * w, 2.4 * w), 26, 0, 0.1, 0, 'in', () => {
-        s.ringOut(rings[e.i % 2], e.x, e.z, 0.5, r * 1.4 * w, 0.4); s.pulse(dents[e.i % 2], e.x, e.z, { grow: 0.1, hold: 1.2, fade: 0.8 }); s.puff(sparks, e.x, e.z, 0.6, 0.5); s.puff(dust, e.x, e.z, 0.8); s.flash(lamp, e.x, e.z, 2.5, 0.8 * w, 0.4);
-        if (e.weld && has) s.beam(weld, px, pz, 0.4, e.x, e.z, 0.4, { grow: 0.08, hold: 0.2, fade: 0.4 }); px = e.x; pz = e.z; has = true;
-        s.run((v) => hammers.place(i, e.x - hp.x, gy, e.z - hp.z, i * 0.9, 2.4 * w, v, 2.4 * w), 2.4 * w, 0.001, 0.3, 0.5, 'in'); });
-      if (e.i >= 4) s.out(lane, 0.6, 0.3); });
+    const W = 2.6;
+    const hammers = s.stay(s.add(k.solid('force', k.geo.maul, { count: 5, color: '#7d848f', glowAmt: 0.1, rough: 0.45, metal: 0.35 }))), slabs = s.stay(s.add(k.solid('earth', k.geo.slab, { count: 20, color: '#5b5348', glowAmt: 0.06, rough: 0.95 }))), lane = s.add(k.disc('force', 'grid', 1));
+    const seam = s.stay(s.add(k.disc('fire', 'crack', 1))), dents = [0, 1].map(() => s.stay(s.add(k.disc('fire', 'molten', 4.2)))), ring = s.add(k.ring('force', 0.25)), sparks = s.add(k.motes('fire', 'burst', 320, 6, 6, 0.5)), drop = s.add(k.pillar('force', 'light', 1.4, 24, 0.6));
+    const ring2 = s.opt(1, () => k.ring('force', 0.25)), dust = s.opt(1, () => k.motes('earth', 'fountain', 260, 6, 4, 0.55)), weld = s.opt(1, () => k.strand('fire', 0.7, 0.4)), lamp = s.add(k.light('force', 7));
+    const hx = [0, 0, 0, 0, 0], hz = [0, 0, 0, 0, 0], hh = [0, 0, 0, 0, 0]; let px = 0, pz = 0, has = false, up = 0; s.linger = 1.8;
+    const put = (i) => hammers.place(i, hx[i], hh[i] + up, hz[i], 0.6 + i * 0.4, W, W, W);
+    // the marked line: grid, the seam it will become, and five drivers waiting above their marks
+    const lay = (x, z, dx, dz, first, sp, r) => { const len = first + 4 * sp + r, cx = x + dx * len / 2, cz = z + dz * len / 2, a = Math.atan2(dx, dz); lane.mesh.scale.set(r, 1, len / 2); lane.mesh.rotation.y = a; s.at(lane, cx, cz); seam.mesh.scale.set(r * 0.9, 1, len / 2); seam.mesh.rotation.y = a; seam.mesh.position.set(cx, s.ground(cx, cz) + 0.09, cz);
+      for (const l of [hammers, slabs]) { l.mesh.visible = true; l.mesh.position.set(x, s.ground(x, z), z); l.mesh.scale.set(1, 1, 1); } for (let i = 0; i < 5; i++) { const d = first + i * sp; hx[i] = dx * d; hz[i] = dz * d; put(i); } };
+    s.on('start', (e) => { has = false; up = 0; const c = s.where(null, s.v) ? s.v : e, x = c.x, z = c.z, dx = e.dx ?? 0, dz = e.dz ?? 1; for (let i = 0; i < 5; i++) hh[i] = 7.5 + i * 1.2; for (let i = 0; i < 20; i++) slabs.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001);
+      lay(x, z, dx, dz, 3, 3, 3.6); s.go(lane.u.uGrow, 1.2, 0.25, 0, 'out', 0); s.hide(seam); s.pulse(drop, x + dx * 3, z + dz * 3, { grow: 0.15, hold: 0.15, fade: 0.3 }); });
+    s.on('call', (e) => lay(e.x, e.z, e.dx, e.dz, e.first ?? 3, e.spacing ?? 3, e.r ?? 3.6));
+    s.on('stroke', (e) => { const i = e.i % 5, r = e.r ?? 3.6, w = e.weld ? 1.25 : 1, hp = hammers.mesh.position, gy = s.ground(e.x, e.z) - hp.y; hx[i] = e.x - hp.x; hz[i] = e.z - hp.z;
+      s.pulse(drop, e.x, e.z, { grow: 0.06, hold: 0.04, fade: 0.3 });
+      s.run((v) => { hh[i] = gy + v; put(i); }, hh[i] - gy, -0.25, 0.09, 0, 'in', () => {
+        s.ringOut(e.i % 2 && ring2 ? ring2 : ring, e.x, e.z, 0.5, r * 1.5 * w, 0.4); s.pulse(dents[e.i % 2], e.x, e.z, { grow: 0.08, hold: -1 }); s.puff(sparks, e.x, e.z, 0.7, 0.6); s.puff(dust, e.x, e.z, 0.9); s.flash(lamp, e.x, e.z, 2.5, 0.8 * w, 0.4);
+        s.run((v) => { for (let q = 0; q < 4; q++) { const a = q * 1.5708 + i * 0.7 + 0.5, d = 2.3 + (q % 2) * 0.5; slabs.place(i * 4 + q, hx[i] + Math.sin(a) * d, gy - 0.3, hz[i] + Math.cos(a) * d, a, 1.5, (1.6 + (q % 3) * 0.5) * v, 0.35, 0.75 * v); } }, 0.05, 1, 0.18, 0, 'back');
+        if (has) s.beam(weld, px, pz, 0.3, e.x, e.z, 0.3, { grow: 0.08, hold: 0.5, fade: 0.6 }); px = e.x; pz = e.z; has = true;
+        if (e.i === 0) { seam.mesh.visible = true; seam.u.uFade.value = 1; s.go(seam.u.uGrow, 1.2, 1.4, 0, 'lin', 0); }
+        if (e.i >= 4) { s.out(lane, 0.5); s.run((v) => { up = v; for (let q = 0; q < 5; q++) put(q); }, 0, 60, 0.6, 0.75, 'in'); } }); });
   },
   sorcerer(s, k) {
     const gauge = s.follow(s.add(k.disc('tech', 'grid', 3))), sight = s.add(k.strand('tech', 0.08, 0)), slug = s.add(k.strand('tech', 1.6, 0.04)), arc = s.add(k.strand('storm', 0.5, 0.9, 0.8)), core = s.opt(1, () => k.strand('light', 0.5, 0, 0.9));
