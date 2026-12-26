@@ -12,7 +12,7 @@ import { Kit, mix } from './kit.js';
 /** Added triangles and draw calls allowed per creature, by tier. Tested in creature.test.mjs for every combination. */
 export const BUDGET = Object.freeze({
   game: { tris: 0, draws: 0 }, pet: { tris: 700, draws: 3 }, common: { tris: 700, draws: 3 }, veteran: { tris: 1500, draws: 3 },
-  elite: { tris: 2800, draws: 4 }, boss: { tris: 7000, draws: 5 },
+  elite: { tris: 2800, draws: 4 }, rank: { tris: 7000, draws: 4 }, boss: { tris: 45000, low: 20000, draws: 5 },
 });
 /** Visual size by tier over the def's own scale (the sim's collision radius is unchanged). */
 export const TIER_SCALE = Object.freeze({ common: 1, veteran: 1.07, elite: 1.16, boss: 1, pet: 1, game: 1 });

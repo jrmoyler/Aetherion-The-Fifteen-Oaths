@@ -238,7 +238,7 @@ function createActors(ctx) {
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
 
-  function addShadows(body) { if (!body || !ctx.render?.addShadowCaster) return; for (const m of body.meshes) ctx.render.addShadowCaster(m, false); }
+  function addShadows(body) { if (!body || !ctx.render?.addShadowCaster) return; for (const m of body.meshes) if (!m.userData.noShadow) ctx.render.addShadowCaster(m, false); }
   function removeShadows(body) { if (!body || !ctx.render?.removeShadowCaster) return; for (const m of body.meshes) ctx.render.removeShadowCaster(m); }
 
   // --------------------------------------------------------------- spawn / despawn

@@ -1,6 +1,6 @@
 // Built anatomy for creatures: horns, plates, spines, crowns, crystals, gears, fins, relics.
 //
-// A kit is every added piece of one creature merged into at most three skinned meshes (hide, metal, glow), each
+// A kit is every added piece of one creature merged into at most four skinned meshes (hide, metal, glow, veil), each
 // vertex bound rigidly to one joint of the creature's own skeleton. So a horn follows the head through every take,
 // costs no extra node, socket or matrix, and a boss in full regalia adds three draw calls, not sixty.
 //
@@ -9,11 +9,13 @@
 //   group 0  always there          group 1  phase-one armour, shed later
 //   group 2  revealed in phase two  group 3  revealed in the final phase
 // Geometry is cached per recipe and shared; materials and uniforms belong to the instance (fade, charge, phase).
+// What a piece is made of, and what it looks like close to, is in surface.js.
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry,
-  Matrix3, Matrix4, MeshDepthMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, RGBADepthPacking,
-  SkinnedMesh, Sphere, TorusGeometry, Vector2, Vector3,
+  Matrix3, Matrix4, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, RGBADepthPacking,
+  SkinnedMesh, Sphere, TorusGeometry, Vector2, Vector3, AdditiveBlending, DoubleSide,
 } from 'three';
+import { KIND, lifeUniforms, patchSurface, patchVeil } from './surface.js';
 
 const UP = new Vector3(0, 1, 0);
 const units = new Map();
@@ -98,50 +100,59 @@ export function measureRig(meshes) {
   return rig;
 }
 
-const MATS = ['hide', 'metal', 'glow'];
+/** The meshes a kit can have. `veil` is light you see through; only bosses use it. */
+export const MATS = Object.freeze(['hide', 'metal', 'glow', 'veil']);
+const PART_KIND = { shard: 'ice', plate: 'iron', box: 'iron', fin: 'membrane', petal: 'leaf', feather: 'horn', rock: 'stone', ring: 'brass', band: 'brass', gear: 'brass', vial: 'liquid', rod: 'brass', mask: 'porcelain', frame: 'iron' };
+const defaultKind = (part, mat) => mat === 'glow' ? 'energy' : mat === 'metal' ? (PART_KIND[part] === 'brass' ? 'brass' : 'iron') : PART_KIND[part] ?? 'horn';
 /** Collects pieces, then builds the merged skinned geometry. */
 export class Kit {
-  constructor(rig) { this.rig = rig; this.bins = { hide: [], metal: [], glow: [] }; this.tris = 0; this.pieces = 0; }
+  /** `parts`: the shapes to build from; bosses bring finer ones (parts.js). */
+  constructor(rig, parts = PARTS) { this.rig = rig; this.parts = parts; this.bins = { hide: [], metal: [], glow: [], veil: [] }; this.tris = 0; this.pieces = 0; }
   /**
    * part   a PARTS key
    * bone   joint the piece rides on
    * at     Vector3 in bind space (rig.on / rig.at), or null to skip quietly
    * dir    the way the piece points (its +Y); need not be unit length
    * size   [radius, length, depth?]
-   * opts   { color, tip, mat: hide|metal|glow, group, roll, spin: [x, y, z, rate], sway, pivot: Vector3 }
+   * opts   { color, tip, mat: hide|metal|glow|veil, kind: a KIND of surface.js, group, roll, spin: [x, y, z, rate], sway, pivot: Vector3, flip: mirrored in x }
    */
   add(part, bone, at, dir, size, opts = {}) {
     const b = this.rig.bones.get(bone); if (!b || !at) return this;
-    const geometry = PARTS[part](); let [r, len, depth = r] = size; if (part === 'ring') len = Math.min(len, r * 1.4);
+    const geometry = (this.parts[part] ?? PARTS[part])(); let [r, len, depth = r] = size; if (part === 'ring') len = Math.min(len, r * 1.4);
     _d.set(dir[0], dir[1], dir[2]); if (_d.lengthSq() < 1e-8) _d.copy(UP); _d.normalize();
     _q.setFromUnitVectors(UP, _d); if (opts.roll) _q.multiply(_r.setFromAxisAngle(UP, opts.roll));
-    _m.compose(at, _q, _s.set(r, len, depth)); _n.getNormalMatrix(_m);
+    _m.compose(at, _q, _s.set(opts.flip ? -r : r, len, depth)); _n.getNormalMatrix(_m);
     const p = geometry.attributes.position, n = geometry.attributes.normal, ix = geometry.index;
     const bin = this.bins[MATS.includes(opts.mat) ? opts.mat : 'hide'];
     _c.set(opts.color ?? '#8a8f98'); _c2.set(opts.tip ?? opts.color ?? '#8a8f98');
     const pivot = opts.pivot ?? at, spin = opts.spin ?? [0, 1, 0, 0];
     const axis = _s.set(spin[0], spin[1], spin[2]).normalize();
-    const piece = { pos: new Float32Array(p.count * 3), nor: new Float32Array(p.count * 3), col: new Float32Array(p.count * 3), index: null, bone: b.index, pivot: [pivot.x, pivot.y, pivot.z], spin: [axis.x, axis.y, axis.z, spin[3] ?? 0], fx: [opts.group ?? 0, opts.sway ?? 0] };
+    const piece = { pos: new Float32Array(p.count * 3), nor: new Float32Array(p.count * 3), col: new Float32Array(p.count * 3), index: null, bone: b.index, pivot: [pivot.x, pivot.y, pivot.z], spin: [axis.x, axis.y, axis.z, spin[3] ?? 0], fx: [opts.group ?? 0, opts.sway ?? 0], loc: new Float32Array(p.count * 4) };
+    const mat = opts.mat ?? 'hide', kind = typeof opts.kind === 'number' ? opts.kind : KIND[opts.kind ?? defaultKind(part, mat)], own = geometry.attributes.kind, dye = geometry.attributes.dye, local = geometry.attributes.loc ?? p;
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i), t = Math.min(1, Math.max(0, y)), shade = .6 + .4 * t;
       _v.fromBufferAttribute(p, i).applyMatrix4(_m).toArray(piece.pos, i * 3);
       _v.fromBufferAttribute(n, i).applyMatrix3(_n).normalize().toArray(piece.nor, i * 3);
       piece.col[i * 3] = (_c.r + (_c2.r - _c.r) * t) * shade; piece.col[i * 3 + 1] = (_c.g + (_c2.g - _c.g) * t) * shade; piece.col[i * 3 + 2] = (_c.b + (_c2.b - _c.b) * t) * shade;
+      if (dye && dye.getW(i) > 0) for (let k = 0; k < 3; k++) piece.col[i * 3 + k] += (dye.getComponent(i, k) - piece.col[i * 3 + k]) * dye.getW(i);
+      piece.loc[i * 4] = local.getX(i); piece.loc[i * 4 + 1] = local.getY(i); piece.loc[i * 4 + 2] = local.getZ(i); piece.loc[i * 4 + 3] = own && own.getX(i) >= 0 ? own.getX(i) : kind;
     }
     if (ix) { piece.index = new Uint32Array(ix.count); for (let i = 0; i < ix.count; i++) piece.index[i] = ix.getX(i); }
+    if (opts.flip) { piece.index ??= Uint32Array.from({ length: p.count }, (_, i) => i); for (let i = 0; i < piece.index.length; i += 3) { const t = piece.index[i + 1]; piece.index[i + 1] = piece.index[i + 2]; piece.index[i + 2] = t; } }
     this.tris += (ix ? ix.count : p.count) / 3; this.pieces++;
     bin.push(piece); return this;
   }
-  /** → { hide, metal, glow } BufferGeometry or null each, plus { tris, pieces }. */
+  /** → { hide, metal, glow, veil } BufferGeometry or null each, plus { tris, pieces, shed: [x, y, z, bone, ...] of the armour that falls }. */
   build() {
-    const out = { tris: Math.round(this.tris), pieces: this.pieces };
+    const out = { tris: Math.round(this.tris), pieces: this.pieces, shed: [] };
+    for (const name of MATS) for (const p of this.bins[name]) if (p.fx[0] === 1) { const n = p.pos.length / 3, c = [0, 0, 0]; for (let i = 0; i < p.pos.length; i++) c[i % 3] += p.pos[i] / n; out.shed.push(...c, p.bone); }
     for (const name of MATS) {
       const list = this.bins[name]; if (!list.length) { out[name] = null; continue; }
       let count = 0, icount = 0; for (const p of list) { count += p.pos.length / 3; icount += p.index ? p.index.length : p.pos.length / 3; }
-      const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), col = new Float32Array(count * 3), si = new Uint16Array(count * 4), sw = new Float32Array(count * 4), piv = new Float32Array(count * 3), spin = new Float32Array(count * 4), fx = new Float32Array(count * 2), index = new Uint32Array(icount);
+      const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), col = new Float32Array(count * 3), si = new Uint16Array(count * 4), sw = new Float32Array(count * 4), piv = new Float32Array(count * 3), spin = new Float32Array(count * 4), fx = new Float32Array(count * 2), loc = new Float32Array(count * 4), index = new Uint32Array(icount);
       let v = 0, k = 0;
       for (const p of list) {
-        const n = p.pos.length / 3; pos.set(p.pos, v * 3); nor.set(p.nor, v * 3); col.set(p.col, v * 3);
+        const n = p.pos.length / 3; pos.set(p.pos, v * 3); nor.set(p.nor, v * 3); col.set(p.col, v * 3); loc.set(p.loc, v * 4);
         for (let i = 0; i < n; i++) { si[(v + i) * 4] = p.bone; sw[(v + i) * 4] = 1; piv.set(p.pivot, (v + i) * 3); spin.set(p.spin, (v + i) * 4); fx.set(p.fx, (v + i) * 2); }
         if (p.index) for (let i = 0; i < p.index.length; i++) index[k++] = v + p.index[i]; else for (let i = 0; i < n; i++) index[k++] = v + i;
         v += n;
@@ -149,47 +160,57 @@ export class Kit {
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setAttribute('color', new BufferAttribute(col, 3));
       g.setAttribute('skinIndex', new BufferAttribute(si, 4)); g.setAttribute('skinWeight', new BufferAttribute(sw, 4));
-      g.setAttribute('aPivot', new BufferAttribute(piv, 3)); g.setAttribute('aSpin', new BufferAttribute(spin, 4)); g.setAttribute('aFx', new BufferAttribute(fx, 2));
+      g.setAttribute('aPivot', new BufferAttribute(piv, 3)); g.setAttribute('aSpin', new BufferAttribute(spin, 4)); g.setAttribute('aFx', new BufferAttribute(fx, 2)); g.setAttribute('aLoc', new BufferAttribute(loc, 4));
       g.setIndex(new BufferAttribute(count > 65535 ? index : new Uint16Array(index), 1));
       g.computeBoundingBox(); g.boundingSphere = new Sphere(g.boundingBox.getCenter(new Vector3()), g.boundingBox.getSize(new Vector3()).length());
       out[name] = g;
     }
-    this.bins = { hide: [], metal: [], glow: [] };
+    this.bins = { hide: [], metal: [], glow: [], veil: [] };
     return out;
   }
 }
 
 const HEAD = /* glsl */`
 attribute vec3 aPivot; attribute vec4 aSpin; attribute vec2 aFx;
-uniform float uKitTime; uniform vec4 uGrow;
+uniform float uKitTime, uStagger; uniform vec4 uGrow;
 vec3 kitTurn(vec3 v, vec3 axis, float a) { float c = cos(a), s = sin(a); return v * c + cross(axis, v) * s + axis * dot(axis, v) * (1. - c); }
-float kitAngle() { return aFx.y > 0. ? aFx.y * sin(uKitTime * aSpin.w + dot(aPivot, vec3(3.1, 1.7, 2.3))) : uKitTime * aSpin.w; }
-float kitGrow() { return aFx.x < .5 ? uGrow.x : aFx.x < 1.5 ? uGrow.y : aFx.x < 2.5 ? uGrow.z : uGrow.w; }`;
+float kitAngle() { return aFx.y > 0. ? aFx.y * sin(uKitTime * aSpin.w + dot(vec3(abs(aPivot.x), aPivot.yz), vec3(3.1, 1.7, 2.3))) : uKitTime * aSpin.w; }
+// A boss's pieces unfold one after another, each a little past its size and back; at 0 and 1 this is the plain growth.
+float kitGrow() {
+  float g = aFx.x < .5 ? uGrow.x : aFx.x < 1.5 ? uGrow.y : aFx.x < 2.5 ? uGrow.z : uGrow.w;
+  float d = uStagger * fract(dot(aPivot, vec3(1.37, .81, 2.13))) * .5, k = clamp((g - d) / max(1. - d, .01), 0., 1.2); return k * (1. + uStagger * .55 * sin(min(k, 1.) * 3.14159) * k); }`;
 function animate(shader, uniforms, normals) {
-  shader.uniforms.uKitTime = uniforms.time; shader.uniforms.uGrow = uniforms.grow;
+  shader.uniforms.uKitTime = uniforms.time; shader.uniforms.uGrow = uniforms.grow; shader.uniforms.uStagger = uniforms.stagger;
   shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = aPivot + kitTurn(transformed - aPivot, aSpin.xyz, kitAngle()) * kitGrow();');
   if (normals) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = kitTurn(objectNormal, aSpin.xyz, kitAngle());');
 }
 
 /**
- * Meshes for a built kit, bound to the creature's skeleton. `glow` is the element colour; returns
- * { meshes, uniforms: { time, grow }, glow: material|null, dispose() }. Geometry is not disposed here (shared).
+ * Meshes for a built kit, bound to the creature's skeleton. `glow` is the element colour; `life` the uniforms a boss
+ * shares with its skin (surface.js); `span` is one rig unit in metres. Returns { meshes, uniforms: { time, grow,
+ * stagger, life }, glow: material|null, dispose() }. Geometry is not disposed here (shared).
  */
-export function kitMeshes(built, rig, { glow = '#ffffff', shadows = true, wetness = 0 } = {}) {
-  const uniforms = { time: { value: 0 }, grow: { value: [1, 1, 0, 0] } };
+export function kitMeshes(built, rig, { glow = '#ffffff', shadows = true, wetness = 0, low = false, life = null, stagger = 0, span = 2 } = {}) {
+  const uniforms = { time: { value: 0 }, grow: { value: [1, 1, 0, 0] }, stagger: { value: stagger }, life: life ?? lifeUniforms(glow) };
+  const surface = { ...uniforms.life, uKitGlow: { value: new Color(glow) }, uGrain: { value: 1 / (rig.unit || 1) }, uKitSpan: { value: span } };
+  if (!life) surface.uClock = uniforms.time;
   const meshes = [], materials = [];
   let glowMaterial = null, depth = null;
   for (const name of MATS) {
     const geometry = built[name]; if (!geometry) continue;
-    const material = new MeshStandardMaterial({ vertexColors: true, roughness: name === 'metal' ? .34 : name === 'glow' ? .4 : .78 - .2 * wetness, metalness: name === 'metal' ? .88 : 0, flatShading: false });
+    const veil = name === 'veil', lit = name === 'glow';
+    const material = veil ? new MeshBasicMaterial({ color: glow, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending })
+      : new MeshStandardMaterial({ vertexColors: true, roughness: name === 'metal' ? .34 : lit ? .4 : .78 - .2 * wetness, metalness: name === 'metal' ? .88 : 0, side: life && name === 'hide' ? DoubleSide : 0 });
     material.name = 'kit-' + name;
-    if (name === 'glow') { material.emissive.set(glow); material.emissiveIntensity = .95; material.color.multiplyScalar(.5); glowMaterial = material; }
-    material.onBeforeCompile = (shader) => animate(shader, uniforms, true);
-    material.customProgramCacheKey = () => 'creature-kit';
+    if (lit) { material.emissive.set(glow); material.emissiveIntensity = .95; material.color.multiplyScalar(.5); glowMaterial = material; }
+    material.onBeforeCompile = (shader) => { animate(shader, uniforms, true); if (veil) patchVeil(shader, surface); else patchSurface(shader, surface, { glow: lit, low }); };
+    material.customProgramCacheKey = () => `creature-kit2|${veil ? 'veil' : lit ? 'glow' : 'solid'}|${low ? 'low' : 'full'}`;
     const mesh = new SkinnedMesh(geometry, material);
-    mesh.name = 'kit__' + name; mesh.userData.kit = true; mesh.frustumCulled = false; mesh.castShadow = shadows && name !== 'glow'; mesh.receiveShadow = name !== 'glow';
-    if (mesh.castShadow) {
+    mesh.name = 'kit__' + name; mesh.userData.kit = true; mesh.userData.noShadow = veil || lit; mesh.frustumCulled = false; mesh.castShadow = shadows && !veil && !lit; mesh.receiveShadow = !veil && !lit;
+    if (veil) mesh.renderOrder = 3;
+    // Always there: the world hands out shadows by distance later, and folded-away pieces must not cast one.
+    if (!mesh.userData.noShadow) {
       depth ??= (() => { const d = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }); d.onBeforeCompile = (shader) => animate(shader, uniforms, false); d.customProgramCacheKey = () => 'creature-kit-depth'; return d; })();
       mesh.customDepthMaterial = depth;
     }

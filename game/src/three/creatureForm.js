@@ -5,6 +5,7 @@
 // sockets are untouched, so a thicker serpent still swims, bites and dies on its own animations.
 import { BufferAttribute, Matrix4, Vector3 } from 'three';
 import { variantsFor } from './character/primitive-geometry.js';
+import { proportion } from './creatureProportions.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v)), smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 
@@ -65,6 +66,10 @@ function headdress(position, kind, { y: brimY, z: cz, r: brimR, height }) {
 const plans = new WeakMap();
 /** Give a mob's body its own plan. Geometry is shared between every creature of the same species. */
 export function shapeCreature(body, creature) {
+  shapeSpecies(body, creature);
+  proportion(body, creature);   // each Oath boss has a body plan of its own
+}
+function shapeSpecies(body, creature) {
   const { girth, headdress: hat } = formOf(creature); if (!girth && !hat) return;
   for (const mesh of body.meshes) {
     if (!mesh.isSkinnedMesh || !mesh.geometry.attributes.skinIndex) continue;

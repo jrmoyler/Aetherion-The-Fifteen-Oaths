@@ -97,7 +97,7 @@ test('tier and Oath dress: every archetype, tier and element stays in budget and
         for (const k of ['hide', 'metal', 'glow']) built[k]?.dispose();
       }
     }
-    for (const rank of ['warden', 'herald']) { const b = buildDress(rig, { archetype: arch, element: 'fire', tier: 'elite', rank, palette: {} }); assert.ok(b.tris <= BUDGET.boss.tris && b.glow, `${arch} ${rank}`); }
+    for (const rank of ['warden', 'herald']) { const b = buildDress(rig, { archetype: arch, element: 'fire', tier: 'elite', rank, palette: {} }); assert.ok(b.tris <= BUDGET.rank.tris && b.glow, `${arch} ${rank}`); }
     const pet = buildDress(rig, { archetype: arch, element: 'nature', tier: 'pet', palette: {} }); assert.ok(pet.tris <= BUDGET.pet.tris);
   }
   assert.equal(rankOf('Rift Warden Ashmaw'), 'warden'); assert.equal(rankOf('Herald of the Kiln'), 'herald'); assert.equal(rankOf('Ash Hound'), null);
