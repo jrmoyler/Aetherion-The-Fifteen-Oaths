@@ -211,11 +211,41 @@ export function createTravel(ctx, assets) {
     rigs.delete(a);
   }
 
+  // ---- loft meter and the few words a player needs: a thin bar over the hotbar while the wing is out or refilling
+  let bar = null, fill = null, hinted = false;
+  const offs = [];
+  const say = (text, kind = 'info') => { try { ctx.ui?.toast?.(text, kind); } catch { /* no HUD yet */ } };
+  const REFUSED = { roof: 'There is no room for a mount under a roof.', room: 'There is no room for a mount here.', water: 'A mount will not come into the water.', air: 'Call a mount from the ground.' };
+  if (ctx.bus?.on) {
+    offs.push(ctx.bus.on('player:glide', (e) => {
+      if (!e?.on || hinted) return; hinted = true;
+      const touch = document.getElementById('ui')?.classList.contains('is-touch');
+      say(touch ? 'Wing open. Stick forward dives, back flares, sideways banks. Jump folds it.' : 'Wing open. Forward dives, back flares, A / D bank. Jump folds it.');
+    }));
+    offs.push(ctx.bus.on('player:mount-refused', (e) => { if (REFUSED[e?.why]) say(REFUSED[e.why]); }));
+  }
+  function meter(loft, gliding) {
+    const show = gliding || loft < GLIDE.loft - 0.5;
+    if (!bar) {
+      if (!show || typeof document === 'undefined') return;
+      bar = document.createElement('div'); fill = document.createElement('div');
+      bar.setAttribute('role', 'meter'); bar.setAttribute('aria-label', 'Loft'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+      bar.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22%);transform:translateX(-50%);width:min(190px,34vw);height:7px;border-radius:4px;background:rgba(10,14,20,.62);border:1px solid rgba(240,223,180,.55);overflow:hidden;pointer-events:none;z-index:6;transition:opacity .25s';
+      fill.style.cssText = 'height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,#f0dfb4,#9fd4f0)';
+      bar.append(fill); (document.getElementById('ui') ?? document.body).append(bar);
+    }
+    bar.style.opacity = show ? '1' : '0';
+    const k = Math.max(0, Math.min(1, loft / GLIDE.loft));
+    fill.style.transform = `scaleX(${k.toFixed(3)})`;
+    fill.style.background = k < GLIDE.loftMin / GLIDE.loft * 1.6 ? '#e0683a' : 'linear-gradient(90deg,#f0dfb4,#9fd4f0)';
+    bar.setAttribute('aria-valuenow', String(Math.round(k * 100)));
+  }
+
   return {
-    setMode, update,
+    setMode, update, meter,
     /** The actor's body was rebuilt (assets arrived): hang the new one. */
     rebind(a) { const r = rigs.get(a); if (r && r.mv) { releasePivot(a, r); mountPivot(a, r); } },
     forget(a) { const r = rigs.get(a); if (r) drop(a, r); },
-    dispose() { disposed = true; for (const [a, r] of [...rigs]) drop(a, r); },
+    dispose() { disposed = true; for (const off of offs) off?.(); bar?.remove(); for (const [a, r] of [...rigs]) drop(a, r); },
   };
 }

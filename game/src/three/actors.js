@@ -93,7 +93,7 @@ function createActors(ctx) {
       const heading = storyHeading(player.position, ctx.ui?.state?.quests);
       if (heading != null) controller.yaw = player.root.rotation.y = heading;
     },
-    dispose() { disposed = true; for (const off of cleanup) off(); orbit.dispose(); assets.dispose(); for (const actor of [...entities.values()]) finalize(actor); player?.contactShadow?.dispose(); player?.dispose(); },
+    dispose() { disposed = true; for (const off of cleanup) off(); orbit.dispose(); travel.dispose(); assets.dispose(); for (const actor of [...entities.values()]) finalize(actor); player?.contactShadow?.dispose(); player?.dispose(); },
     lineup,
   };
 
@@ -560,7 +560,7 @@ function createActors(ctx) {
     const rt = now - INTERP_DELAY, animationNow = actionTime();
     if (controller) controller.update(dt);
     // motion: the local wing opens with the controller, not a snapshot later; blinks hide the body in transit
-    if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; }
+    if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
     travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
     const cam = orbit.cam.position;
