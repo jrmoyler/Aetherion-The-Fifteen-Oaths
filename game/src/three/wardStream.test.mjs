@@ -65,3 +65,40 @@ test('delayed kit is released after teardown and never spawns stale solids',asyn
   await wait;
   assert.ok(disposed);assert.equal(scene.children.length,0);assert.equal(collision.count,0);
 });
+
+test('low tier respects reduced motion and reuses the library across a district change',async()=>{
+  const scene=new Scene(),collision=new CollisionWorld();
+  const orbit={reducedMotion:true};
+  const ctx={scene,collision,actors:{orbit},quality:{name:'low'},net:{you:{districts:{visits:{}}}}};
+  let loads=0,releases=0;
+  const stream=streamWards(ctx,async low=>{
+    assert.ok(low);
+    loads++;
+    return {...kit,dispose:()=>{releases++;}};
+  });
+  const [first,second]=wards;
+  await stream.ready(first.site.x,first.site.z);
+  const group=scene.children[0];
+  assert.equal(scene.children.length,1);
+  assert.ok(collision.count>0);
+  assert.ok(group.children.every(mesh=>!mesh.castShadow));
+  const sign=group.children.find(m=>m.name==='Filigree · brass' && !m.frustumCulled);
+  const before=sign.instanceMatrix.array.slice();
+  stream.update(.1,first.site);
+  assert.equal(kit.time.value,0);
+  assert.deepEqual(sign.instanceMatrix.array,before);
+  ctx.net.you.districts.visits[1]={work:1};
+  stream.update(.1,first.site);
+  assert.notDeepEqual(sign.instanceMatrix.array,before,'seal responds to a shift even with motion off');
+  orbit.reducedMotion=false;
+  stream.update(.1,first.site);
+  assert.ok(kit.time.value>0);
+  stream.update(.1,second.site);
+  assert.equal(loads,1);
+  assert.equal(group.parent,null);
+  assert.equal(scene.children.length,1);
+  stream.dispose();
+  assert.equal(scene.children.length,0);
+  assert.equal(collision.count,0);
+  assert.equal(releases,1);
+});

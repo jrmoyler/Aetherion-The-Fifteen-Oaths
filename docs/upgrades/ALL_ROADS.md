@@ -12,24 +12,38 @@ At Lower Eddy, Iven offers two uses for the pear cuttings. One earns stronger lo
 * Carry one consignment at a time. The destination, payout and next market appear in the journal. Each two-minute watch replenishes stock. Inbound flocks accompany an extra crate. Cargo purchases use the displayed quote, which the simulation checks before charging.
 * Reach three favour with a circle to earn an invitation. Members get better road prices and an 8% discount at associated sanctuary merchants. Personal decisions, trust, stock, cargo, rewards and affiliations travel with the save. Co-op companions can make different choices.
 
+## Inside a district
+
+After choosing a side, walk through the gate. Take the left bend at the Lantern Mycelium. Look for hanging guild signs on the four halls. The book marks the scriptorium, the gear marks the machinist, the bowl marks the supper room and the flask marks the apothecary. Approach a counter and use the normal interaction prompt. Each shift earns 2 gold, with 9 gold for the last one. A seal appears over each completed doorway. Your journal lists the rooms in street order.
+
+The server identifies the hall by position, checks the local decision and rejects duplicate requests. A four-bit mask on the visit stores shifts per character. A missing mask means no shifts completed. Shifts have no effect on campaign completion. The fourth shift brings the total to 15 gold per district.
+
+## Art review
+
+[Courts 01–16](../qa/all-roads/01-16.jpg) · [Courts 17–32](../qa/all-roads/17-32.jpg) · [Interiors and streets](../qa/all-roads/Guilds.jpg)
+
+These are Three.js inspection renders of the playable district groups in isolation. They use a common sky, flat ground and a fixed light to compare silhouettes and materials. They omit the world terrain, weather, crowds, HUD and surrounding gameplay. The production browser test below captures actual gameplay.
+
 ## Scope and reproduction
 
-The World Kit supplied the survey, illustrated plates and story text. Each site has a bespoke walkable Blender model at the surveyed public entrance. The journal presents the wider setting, including offshore, mobile and subterranean destinations. The drawings show more than the modeled footprint. The game does not load separate city interiors or reproduce every activity described on the plates.
+The World Kit supplied the survey, illustrated plates and story text. Each entrance leads to a graded street, four furnished workshops and a landmark court on the continuous map. The 32 districts share eight lot plans, eight architectural treatments, four trades and a Blender library. The court models interpret the illustrations at street scale. Their moving displays are scenery. The game does not simulate all the activities in the construction briefs below. For example, the Axis Deep balconies cannot be entered, the airship cannot be boarded and the Fulgur course cannot be raced.
 
-The glTF files use metres and +Y up, with local +Z facing the surveyed approach. Each group uses vertex colours and shared finishes. The client streams nearby groups, registers their ground-level collision, moves seven articulated displays and retires their resources on departure. Migrating birds follow realm-to-gate routes and remain outside combat targeting. Their clocks and the economy use the same personal watch. Reduced motion holds the display mechanisms and wing beats still.
+The glTF files use metres and +Y up, with local +Z facing the surveyed approach. Each entrance has its own model. [The shared workshop library and surface sources](../../game/public/districts/SOURCES.md) provide the pieces instanced in the streets and courts. The gallery, fork and independent lot positions use the same local coordinates as the simulation. The 2.5D collider models walls, furnishings, plinths and walkable paving. The low tier halves each scan dimension before GPU upload and skips ward shadow casting. Reduced motion freezes the animation clock but still updates completed work.
 
-Run from the repository root with Blender 4.3.2 and Node 22.15 or newer. Run the browser check with a Playwright Chromium installation or set PLAYWRIGHT_CHROMIUM_EXECUTABLE.
+Migrating birds follow realm-to-gate routes outside combat targeting. Their clocks and the economy use the same personal watch. A new camp cannot occupy a district. Previously saved camps are preserved.
+
+Run from the repository root with Node 22.15 or newer. The existing gates were authored with Blender 4.3.2. Use Blender 5.3.1 for the shared kit. Both sets of exports are checked in. Run the browser check with a Playwright Chromium installation or set PLAYWRIGHT_CHROMIUM_EXECUTABLE.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P tools/blender/districts.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/wards.py
 npm run mmo:install
-node --test server/test/districts.test.js game/src/ui/roads.test.mjs game/src/three/roadDistricts.test.mjs
+node --test server/test/districts.test.js game/src/ui/roads.test.mjs game/src/three/roadDistricts.test.mjs game/src/three/wardStream.test.mjs
 npm --prefix game run build
 npm --prefix game run test:release
 node game/test/all-roads.browser.mjs
 ```
 
-The browser check uses a disposable offline character and a fixed starting position near Axis Deep. The simulation tests use scripted placement. They check decisions, persistence, co-op isolation, trade and routes independently of campaign completion. They do not measure hardware frame rate or constitute a human playthrough.
+The browser check uses a disposable offline character at Axis Deep and test spawns at the gate and scriptorium. Set ROADS_CAPTURE to a writable directory for screenshots. The route tests sample a 0.47 m radius capsule at roughly 20 cm intervals along the street and into each workspace. The simulation tests use scripted placement. They check decisions, persistence, co-op isolation, trade and routes independently of campaign completion. They do not measure hardware frame rate or constitute a human playthrough.
 
 ## World Kit construction notes
 
