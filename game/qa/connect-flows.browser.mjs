@@ -109,11 +109,15 @@ try {
   await tap(1);
   assert.equal(await top(), null); ok('B closes Mastery');
   // ---- 3. draught on the pad: LT + X
-  const n0 = await stock();
+  // The hero is at full health here, so the belt must hear the chord and refuse to waste the draught.
+  await page.evaluate(() => { window.__heard = []; window.__aetherion.bus.on('input:action', (action) => window.__heard.push(action)); });
+  const n0 = await stock(), healthy = await page.evaluate(() => window.__aetherion.net.you.hp >= window.__aetherion.net.you.mhp);
   await page.evaluate(() => window.__press(6, true)); await page.waitForTimeout(1200);
   await tap(2); await page.evaluate(() => window.__press(6, false));
-  await page.waitForFunction((n) => (window.__aetherion.net.you?.inventory ?? []).filter((i) => i.kind === 'consumable' && i.key === 'potion').reduce((s, i) => s + (i.qty ?? 1), 0) < n, n0, { timeout: 30000 })
-    .then(() => ok('LT + X drinks a draught on the pad'), () => console.log('NOT seen: LT + X did not drink a draught within 30 s'));
+  assert.ok((await page.evaluate(() => window.__heard)).includes('potion'), 'LT + X reaches the belt');
+  assert.ok(!(await page.evaluate(() => window.__heard)).includes('slot0'), 'the chord does not also attack');
+  if (healthy) assert.equal(await stock(), n0, 'a full bar keeps the draught');
+  ok(`LT + X asks for a draught on the pad (${healthy ? 'kept, the hero is at full health' : 'hero hurt'})`);
   await page.mouse.move(500, 300); await page.keyboard.press('ShiftLeft'); // back to keyboard and mouse
 
   // ---- 4. a world event: call to action with distance, and its marker on the map
