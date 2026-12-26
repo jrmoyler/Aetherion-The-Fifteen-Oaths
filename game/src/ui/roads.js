@@ -46,11 +46,17 @@ export function createRoads(ui) {
   function view(place) {
     if (!site) { indexScroll = body.scrollTop; lastRow = document.activeElement?.dataset.road; }
     site = place;
-    say('');
-    refresh(true);
+    showPage();
     body.scrollTop = place ? 0 : indexScroll;
     const previous = !place && lastRow && body.querySelector(`[data-road="${lastRow}"]`);
     (previous || (place ? back : win)).focus({ preventScroll: true });
+  }
+  function showPage() {
+    say('');
+    refresh(true);
+    // The offline world can pause between crossing the threshold and the
+    // discovery tick. Ask the simulation to check range immediately in that case.
+    if (site && local(site) && !status(site.n).seen) act(site, 'visit');
   }
   function action(p) {
     const place = DISTRICTS.find(d => distance(p, d) <= DISTRICT_RANGE);
@@ -97,7 +103,7 @@ export function createRoads(ui) {
     if (cargo) {
       const origin = status(cargo.n);
       const dest = sites.get(origin.next);
-      if (dest) page.append(button('Deliver ' + origin.goods + ' · ' + dest.name, () => view(dest), 'cargo'));
+      if (dest) page.append(button(`Deliver ${origin.goods} · ${dest.name} · ${status(dest.n).payout}g`, () => view(dest), 'cargo'));
     }
     if (gs.districtTarget) page.append(row(gs.districtTarget, 'pin'),
       button('Stop following', () => { pin(null); refresh(true); }, 'stop', 'ae-roads-link'));
@@ -123,13 +129,21 @@ export function createRoads(ui) {
     if (gs.districtTarget === place) nav.append(button('Stop following', () => { pin(null); refresh(true); }, 'stop'));
     else if (!here) nav.append(button('Follow district', () => { pin(place); exit(); }, 'follow', 'ae-btn ae-btn--primary'));
     nav.append(button('Mark on map', () => { pin(place); ui.openWindow('map'); }, 'map'));
+    const trade = h('h4', { tabIndex: '-1' }, 'Trade route');
+    if (s.seen) {
+      const price = s.payout ? `Offer · ${s.payout}g` : s.stock ? `Market · ${s.price}g` : 'Sold out';
+      nav.append(button(price, () => {
+        trade.focus({ preventScroll: true });
+        trade.scrollIntoView({ block: 'start' });
+      }, 'market'));
+    }
     page.append(nav, h('h4', null, place.title));
     if (s.seen) {
       page.append(h('p', null, place.arrival));
       if (s.choice) page.append(h('h4', null, s.choice === 'keep' ? 'Local choice' : 'Road choice'), note(s.decision), h('p', null, place.secret));
       if (s.returned) page.append(h('h4', null, 'On your return'), h('p', null, place.returnVisit));
       page.append(note(`${s.contact} · Trust ${s.trust}  ·  ${s.society} · Favour ${s.favor}`));
-    } else page.append(h('p', null, 'Reach the entrance to meet the locals and discover their story.'));
+    } else if (!here) page.append(h('p', null, 'Reach the entrance to meet the locals and discover their story.'));
     if (s.description) page.append(h('p', null, s.description));
     const market = a => a.op === 'buy' || a.op === 'deliver';
     const controls = options => options.length ? line(...options.map(a =>
@@ -141,8 +155,9 @@ export function createRoads(ui) {
     }
     const destination = sites.get(s.next);
     if (s.seen && destination) {
-      page.append(h('h4', null, 'Trade route'), note(`${s.goods} · ${s.stock} in stock · ${s.price}g each · You have ${gs.you.gold ?? 0}g`));
+      page.append(trade, note(`${s.goods} · ${s.stock} in stock · ${s.price}g each · You have ${gs.you.gold ?? 0}g`));
       if (here) page.append(controls(s.actions.filter(market)));
+      if (s.payout) page.append(note(`Current delivery offer · ${s.payout}g`));
       page.append(row(destination, 'trade'));
     }
     for (const t of trails(gs.you.districts)) if (t.steps.includes(n)) page.append(trailCard(t));
@@ -168,6 +183,6 @@ export function createRoads(ui) {
   return {
     win, journal, action, open, refresh,
     clearPin() { if (gs.districtTarget) pin(null); },
-    onOpen() { say(''); refresh(true); body.scrollTop = 0; },
+    onOpen() { showPage(); body.scrollTop = 0; },
   };
 }

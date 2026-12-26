@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../../shared/sim/index.js';
+import { groundRefusal } from '../../shared/sim/camp.js';
 import { restore } from '../../shared/sim/districts.js';
 import { DISTRICTS } from '../../shared/districts.js';
 import { districtStatus, trails, WATCH_MS, SOCIETIES } from '../../shared/district-life.js';
@@ -225,4 +226,17 @@ test('both border chroniclers recall the chosen outcome and point to a buyer for
   for (const oath of ['oath-04', 'oath-07']) assert.ok(ask(oath).includes(status(1).outcome));
   visit(1); act(1, 'buy', status(1).price);
   assert.ok(ask('oath-04').includes(DISTRICTS[status(1).next - 1].name));
+});
+
+test('new camp construction keeps all 32 gate approaches clear without erasing existing camps', () => {
+  const { x, z } = DISTRICTS[0];
+  const camp = { camps: [{ x, z, ry: 0, parts: [] }], storage: { ore: 3 } };
+  const { S, sim } = world({ ...hello, camp });
+  for (const d of DISTRICTS) {
+    assert.ok(groundRefusal(S, d.x, d.z));
+    assert.ok(groundRefusal(S, (d.x + d.from[0]) / 2, (d.z + d.from[1]) / 2));
+  }
+  const restored = sim.serialize('a').camp;
+  assert.deepEqual(restored.camps, camp.camps);
+  assert.deepEqual(restored.storage, camp.storage);
 });
