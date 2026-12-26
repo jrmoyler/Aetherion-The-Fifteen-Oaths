@@ -34,7 +34,7 @@ export function arrivalPlan(oath, position, yaw = 0, duration = ARRIVAL_SECONDS,
   return { oath, hero, yaw, duration, shots: [
     { title: oath.name, subtitle: 'The Archivist died protecting a fragment of the Weave. Now you carry it.', from: point(-39, 26, 21), to: point(-24, 16, 13), lookFrom: point(19, 0, 5), lookTo: point(8, 0, 3), fov: [56, 49] },
     { title: 'Your oath', subtitle: `${opening} ${covenant}`, from: point(5.1, 3.8, 2.4), to: point(4.5, -2.7, 2.1), lookFrom: point(0, 0, 1.15), lookTo: point(0, 0, 1.3), fov: [43, 39] },
-    { title: origin?.title || 'The Broken Ward', subtitle: origin?.alarm || 'The evacuation road is under attack. Find your sanctuary’s chronicler.', from: point(-10, 5.4, 5.2), to: point(-5.92, .38, 3.42), lookFrom: point(1, 0, 1.8), lookTo: point(0, .38, 1.65), fov: [48, 51.5662] },
+    { title: origin?.title || 'The Broken Ward', subtitle: origin?.alarm || 'The evacuation road is under attack. Find your sanctuary’s chronicler.', from: point(-10, 5.4, 5.2), to: point(-5.55, -.61, 2.37), lookFrom: point(1, 0, 1.8), lookTo: point(0, -.61, 1.1), fov: [48, 46] },
   ] };
 }
 
@@ -45,6 +45,13 @@ export function sampleArrival(plan, seconds) {
   return { index, progress, title: shot.title, subtitle: shot.subtitle,
     position: shot.from.clone().lerp(shot.to, t), look: shot.lookFrom.clone().lerp(shot.lookTo, t),
     fov: THREE.MathUtils.lerp(...shot.fov, t), effect: index === 1 ? Math.sin(Math.PI * clamp(fraction)) : index === 2 ? .28 * (1 - t) : 0 };
+}
+
+/** Let the closing shot end exactly on a gameplay view `{ position, look, fov }`. */
+export function endOnPlay(plan, rest) {
+  const shot = plan.shots.at(-1);
+  shot.to.copy(rest.position); shot.lookTo.copy(rest.look); shot.fov[1] = rest.fov;
+  return plan;
 }
 
 /** Bounded, oath-specific, solid ribbon/crystal geometry; every resource is owned here. */
@@ -131,10 +138,12 @@ export async function playArrival(ctx, character, { signal, duration = ARRIVAL_S
       const now = performance.now(), dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
       if (finished || document.hidden) return;
       elapsed += dt;
+      // The last shot lands on the view play starts with, measured where the hero really stands (walls, slope, zoom, lens).
+      if (orbit && elapsed > plan.duration * .7) endOnPlay(plan, orbit.settle(yaw));
       const frame = sampleArrival(plan, elapsed);
       camera.position.copy(frame.position);
       const floor = ctx.world?.heightAt?.(camera.position.x, camera.position.z);
-      if (Number.isFinite(floor)) camera.position.y = Math.max(camera.position.y, floor + 1.6);
+      if (Number.isFinite(floor)) camera.position.y = Math.max(camera.position.y, floor + (frame.index === 2 ? .3 : 1.6));
       camera.lookAt(frame.look); camera.fov = frame.fov; camera.updateProjectionMatrix();
       if (ctx.net?.paused) player.body?.animator?.update?.(dt);
       effect.update(elapsed, frame.effect); overlay.update(frame);
@@ -149,7 +158,7 @@ export async function playArrival(ctx, character, { signal, duration = ARRIVAL_S
     for (const off of cleanup.reverse()) off?.(); effect.dispose(); overlay.el.remove();
     document.body.classList.remove('ae-arrival-active'); if (ui) ui.inert = priorInert;
     ctx.cinematicActive = false; if (ctx.cancelArrival === cancel) delete ctx.cancelArrival;
-    if (orbit) { orbit.intro = null; orbit.yaw = yaw; orbit.pivotInit = false; orbit.curDist = orbit.dist; orbit.update(1 / 60); }
+    if (orbit) { orbit.settle(yaw); }
     else { camera.position.copy(restore.position); camera.quaternion.copy(restore.quaternion); camera.fov = restore.fov; camera.updateProjectionMatrix(); }
     ctx.input?.setEnabled(wasEnabled); if (previousFocus?.isConnected) previousFocus.focus?.({ preventScroll: true });
     if (activeArrivals.get(ctx) === session) activeArrivals.delete(ctx); closeSession();

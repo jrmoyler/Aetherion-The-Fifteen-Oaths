@@ -44,6 +44,18 @@ export class ComboTracker {
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/**
+ * The three weights of your own strikes, read from the clip that is swinging: openers are light and quick, the third
+ * blow and dashes are heavy, the last of a chain is the finisher. Stop, kick, sparks, number and sound all scale by it.
+ */
+export const STRIKE_TIERS = Object.freeze({
+  light: { id: 'light', rank: 0, stop: 0, kick: 1, fov: 0, sparks: 5, number: 1, react: 0, vfx: 0.42 },
+  heavy: { id: 'heavy', rank: 1, stop: 18, kick: 1.35, fov: 0.7, sparks: 11, number: 1.14, react: 0.15, vfx: 0.6 },
+  finisher: { id: 'finisher', rank: 2, stop: 38, kick: 1.8, fov: 1.8, sparks: 20, number: 1.3, react: 0.35, vfx: 0.86 },
+});
+/** `last`: this strike closes its weapon's chain, whatever clip that is. */
+export const strikeTier = (clip, last = false) => STRIKE_TIERS[last || /^(attack_4|heavy_slam)$/.test(clip ?? '') ? 'finisher' : /^(attack_3|dash_strike)$/.test(clip ?? '') ? 'heavy' : 'light'];
+
 /** 0..1 weight of a hit: damage relative to the victim's max HP, with crits and kills pushed up. */
 export function hitSeverity({ dmg = 0, mhp = 100, crit = false, kill = false } = {}) {
   if (!(dmg > 0)) return 0;
@@ -58,27 +70,28 @@ export function hitSeverity({ dmg = 0, mhp = 100, crit = false, kill = false } =
  * Presentation freeze for a heavy hit, in ms (0 = none). Light hits never stop, heavy / crit hits
  * land in 40..90 ms, killing blows take the full 90. DoT ticks never stop.
  */
-export function hitStopMs({ dmg = 0, mhp = 100, crit = false, kill = false, dot = false, feel = null } = {}) {
+export function hitStopMs({ dmg = 0, mhp = 100, crit = false, kill = false, dot = false, feel = null, tier = null } = {}) {
   if (dot || !(dmg > 0)) return 0;
   const s = hitSeverity({ dmg, mhp, crit, kill });
   // A weapon class brings its own weight (feel.hitStop, seconds): a maul stops on every blow, a dagger barely.
-  const weapon = feel && feel.hitStop > 0 ? Math.round(clamp(feel.hitStop * 1000, 0, 120)) : 0;
+  // Within a chain the later blows hold longer, so three taps never feel like the same tap three times.
+  const extra = tier?.stop ?? 0, weapon = (feel && feel.hitStop > 0) || extra ? Math.round(clamp((feel?.hitStop ?? 0.03) * 1000 + extra, 0, 130)) : 0;
   if (kill) return Math.max(90, weapon);
   if (!crit && s < 0.3) return weapon >= 40 ? weapon : 0;
   return Math.max(weapon, Math.round(clamp(40 + (s - 0.3) / 0.7 * 50, 40, 90)));
 }
 
 /** Camera response to a hit: `taken` hits shake, dealt hits kick (short directional punch). */
-export function cameraFor({ dmg = 0, mhp = 100, crit = false, kill = false, taken = false, dot = false, feel = null } = {}) {
+export function cameraFor({ dmg = 0, mhp = 100, crit = false, kill = false, taken = false, dot = false, feel = null, tier = null } = {}) {
   if (!(dmg > 0)) return { shake: 0, duration: 0, kick: 0, fov: 0 };
   const s = hitSeverity({ dmg, mhp, crit, kill });
   if (taken) return { shake: +(0.14 + s * 0.6).toFixed(3), duration: +(0.18 + s * 0.2).toFixed(3), kick: dot ? 0 : +(0.05 + s * 0.15).toFixed(3), fov: 0 };
   if (dot) return { shake: 0, duration: 0, kick: 0, fov: 0 };
   return {
-    shake: +Math.max(crit || kill ? 0.12 + s * 0.22 : 0.04 + s * 0.08, clamp((feel?.shake ?? 0) * 0.5, 0, 0.4)).toFixed(3),
-    duration: +(crit || kill ? 0.2 : 0.12).toFixed(3),
-    kick: +(0.04 + s * 0.16).toFixed(3),
-    fov: crit || kill ? +(1.2 + s * 1.8).toFixed(2) : 0,
+    shake: +clamp(Math.max(crit || kill ? 0.12 + s * 0.22 : 0.04 + s * 0.08, clamp((feel?.shake ?? 0) * 0.5, 0, 0.4)) * (tier?.kick ?? 1), 0, 0.55).toFixed(3),
+    duration: +(crit || kill || tier?.rank === 2 ? 0.2 : 0.12).toFixed(3),
+    kick: +((0.04 + s * 0.16) * (tier?.kick ?? 1)).toFixed(3),
+    fov: +Math.max(crit || kill ? 1.2 + s * 1.8 : 0, tier?.fov ?? 0).toFixed(2),
   };
 }
 
@@ -103,7 +116,8 @@ export function floaterStyle(f = {}) {
     default: break;
   }
   if (kind === 'damage' || crit) {
-    scale *= 1 + share * 0.6 + Math.min(combo, 30) * 0.008;
+    scale *= (1 + share * 0.6 + Math.min(combo, 30) * 0.008) * (f.weight ?? 1);
+    if (f.weight > 1) { pop += (f.weight - 1) * 1.6; life += 0.15; }
     if (f.dot) { scale *= 0.72; life *= 0.8; rise *= 0.6; arc *= 0.4; pop = 1.05; }
     color = f.taken ? '#ff6a5a' : crit ? '#ffd24a' : elementColor(f.element, '#ffe6c0');
     if (f.taken && crit) color = '#ff3b3b';

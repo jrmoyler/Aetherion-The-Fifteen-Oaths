@@ -104,7 +104,7 @@ export async function init(ctx) {
       case '__paused':
         state.localTime = m.time; state.localStamp = performance.now();
         break;
-      case 'ev': if (m.e && SOCIAL_EV.has(m.e.type)) { try { social.onEvent(m.e); } catch (err) { console.warn('[net] social', err); } } bus.emit('net:ev', m.e); break;
+      case 'ev': if (m.e && SOCIAL_EV.has(m.e.type)) { try { social.onEvent(m.e); } catch (err) { console.warn('[net] social', err); } } if (!ctx.holdBlow?.(m.e)) bus.emit('net:ev', m.e); break;
       case 'you': {
         // partial updates omit unchanged inventory/equipment/quests/discovered: merge into the full state
         const y = m.you;

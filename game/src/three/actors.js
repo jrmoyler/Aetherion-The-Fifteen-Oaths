@@ -15,6 +15,7 @@ import { BodyFactory } from './models.js';
 import { AssetLibrary } from './models.js';
 import { OrbitCamera } from './camera.js';
 import { PlayerController, TUNING } from '../actors/controller.js';
+import { strikeTier } from '../combat/juice-logic.js';
 import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
@@ -335,7 +336,7 @@ function createActors(ctx) {
     if (you.hp != null) setAlive(player, you.hp > 0);
   }
   function setAlive(a, alive) {
-    if (a.alive === alive) return;
+    if (a.alive === alive || (!alive && ctx.awaitsBlow?.(a.id))) return;
     a.alive = alive;
     a.deadT = 0;
     if (!alive) {
@@ -460,7 +461,8 @@ function createActors(ctx) {
         if (a.alive && (e.amount ?? 0) > 0 && !e.dot) {
           a.playAnim('hit');
           const src = api.get(e.src), share = (e.amount ?? 0) / Math.max(1, a.mhp ?? 100);
-          const k = Math.min(1, 0.25 + share * 2.2 + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
+          const own = src === player && src?.strikeContact > 0 && String(e.ability ?? '').startsWith('basic/') ? strikeTier(src.lastMove, src.strikeLast).react : 0;
+          const k = Math.min(1, 0.25 + share * 2.2 + own + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
           startReaction(a, k, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
           boneFlinch(a, src, k);
         }
@@ -503,8 +505,7 @@ function createActors(ctx) {
     // Never run a second orbit after arrival or when resuming a save.
     orbit.intro = null;
     const heading = storyHeading(player?.position, ctx.ui?.state?.quests);
-    if (heading != null) orbit.yaw = heading;
-    orbit.update(0);
+    orbit.settle(heading ?? orbit.yaw);
   });
 
   // --------------------------------------------------------------- picking
@@ -642,7 +643,7 @@ function createActors(ctx) {
       if (a.kind === 'mob') creatures.creatureFrame(a, dt, animationNow, creatureEnv); // creature-client
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
-      a.body.animator.update(dt * hs);
+      a.body.animator.update(dt * hs); a.body.arsenalHandle?.rest?.(dt * hs, a.body.animator);
       const detailed = a.rank < detailLimit;
       a.body.updateCoat?.(d, detailed);
       a.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion, detailed ? d : Infinity);
@@ -658,7 +659,7 @@ function createActors(ctx) {
     if (player?.body) {
       const hs = ctx.juice?.animScale?.(player) ?? 1;
       player.body.animator.interval = 0; feedGraph(player, true);
-      player.body.animator.update(dt * hs); if (!player.alive) player.deadT += dt;
+      player.body.animator.update(dt * hs); player.body.arsenalHandle?.rest?.(dt * hs, player.body.animator); if (!player.alive) player.deadT += dt;
       player.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion);
       applyReaction(player, dt, hs);
       player.contactShadow?.update(controller?.deck ? deckGround : shadowGround, shadowWater, now);

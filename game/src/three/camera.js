@@ -3,12 +3,15 @@
 import { Vector3 } from 'three';
 import { prefs } from '../ui/prefs.js';
 
-export const CAM = { minDist: 2.5, maxDist: 18, defaultDist: 6.2, minPitch: -0.45, maxPitch: 1.3, sens: 0.0032, touchSens: 0.0045, fov: 0.9, sprintFov: 1.0, lag: 12, shoulder: 0.66 };
+export const CAM = { minDist: 2.5, maxDist: 18, defaultDist: 5.6, pitch: 0.11, minPitch: -0.45, maxPitch: 1.3, sens: 0.0032, touchSens: 0.0045, fov: 0.9, lag: 12, shoulder: 0.66 };
+/** While travelling without touching the look, a view left steep (or low) drifts back to the edge of this band and stops there. */
+export const REST = { low: 0.02, high: 0.3, after: 1.8, rate: 0.55 };
 // Depth precision: a 24-bit depth buffer resolves ~z²/(near·2²⁴) metres, so the near plane is the
 // single biggest lever against z-fighting on a 12 km far plane. 0.3 m keeps 3× the resolution of the
 // old 0.1 m (2 cm at 250 m instead of 80 m) and the body is faded out when the camera comes closer.
-// Match the full-frame horizontal gate used for the 35 mm village still.
-export const fieldOfView = aspect => 360/Math.PI * Math.atan(18/(35*Math.max(1,aspect)));
+// About 46 degrees at 16:9: the horizon sits a quarter of the way down, the hero stands in the lower middle third.
+// A wide window trades some height for width, a portrait phone gains height so that the sides are not a slot.
+export const fieldOfView = aspect => 360/Math.PI * Math.atan(aspect >= 1 ? .53/Math.pow(aspect,.38) : .53 + .1*(1-aspect));
 export const NEAR_PLANE = 0.3;
 /** Camera–pivot distance below which the local player's body fades out (it would cut the near plane). */
 export const BODY_FADE_DIST = 1.35;
@@ -24,7 +27,7 @@ export class OrbitCamera {
     cam.fov = CAM.fov * 180 / Math.PI;
     cam.inertia = 0;
     this.cam = cam;
-    this.yaw = 0; this.pitch = 0.3; this.dist = CAM.defaultDist; this.curDist = CAM.defaultDist;
+    this.yaw = 0; this.pitch = CAM.pitch; this.dist = CAM.defaultDist; this.curDist = CAM.defaultDist;
     this.pivot = new Vector3(0, 0, 0); this.pivotInit = false;
     this.target = null; // actor
     this.shake = 0; this.shakeDur = 0; this.shakeT = 0;
@@ -50,9 +53,10 @@ export class OrbitCamera {
     media?.addEventListener?.('change', refresh);
     this.cleanup.push(() => media?.removeEventListener?.('change', refresh));
     this.lead = new Vector3(); this.previousPosition = null;
+    this.lookIdle = 0; this.speed = 0; this.combatT = 0; this.combatK = 0; this.sprintK = 0; this.slopeK = 0;
     const offShake = ctx.bus?.on('camera:shake', (e) => { if (this.reducedMotion) return; const s = e?.strength ?? 0.3; if (s >= this.shake * 0.7) { this.shake = Math.min(1.5, s); this.shakeDur = e?.duration ?? 0.35; this.shakeT = 0; } });
     if (offShake) this.cleanup.push(offShake);
-    const offShow = ctx.bus?.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'ult' && (e.src == null || e.src === ctx.net?.selfId)) this.showT = e.op === 'start' ? 12 : e.op === 'end' ? Math.min(this.showT ?? 0, 1.2) : e.op === 'fail' ? 0 : this.showT; });
+    const offShow = ctx.bus?.on('net:ev', (p) => { const e = p?.e ?? p; this.noteCombat(e); if (e?.type === 'ult' && (e.src == null || e.src === ctx.net?.selfId)) this.showT = e.op === 'start' ? 12 : e.op === 'end' ? Math.min(this.showT ?? 0, 1.2) : e.op === 'fail' ? 0 : this.showT; });
     const offKick = ctx.bus?.on('camera:kick', (e) => this.punch(e?.strength ?? 0.1, e?.fov ?? 0, e?.dir));
     if (offKick) this.cleanup.push(offKick); if (offShow) this.cleanup.push(offShow);
     // left-drag orbits the camera (input only tracks right-drag / pointer lock)
@@ -88,6 +92,23 @@ export class OrbitCamera {
     if (fov > 0) this.fovPunch = Math.min(6, Math.max(this.fovPunch, fov * this.shakeScale));
   }
 
+  /** A blow given or taken opens the view for a few seconds, so that wind-ups and marks on the ground are readable. */
+  noteCombat(e) {
+    const self = this.ctx.net?.selfId ?? this.target?.id;
+    if (e?.type === 'hit' && self != null && e.src !== e.dst && (e.src === self || e.dst === self)) this.combatT = 4.5;
+  }
+
+  /** Cut to the resting view behind the hero at `yaw`: what play looks like before anyone touches the camera. */
+  settle(yaw = this.yaw) {
+    this.intro = this.focusTurn = null;
+    this.yaw = this.lastYaw = yaw; this.pitch = this.lastPitch = CAM.pitch;
+    this.pivotInit = false; this.curDist = this.dist;
+    this.shake = this.kick = this.fovPunch = this.lookIdle = this.speed = this.combatT = this.combatK = this.sprintK = this.slopeK = 0;
+    this.lead.set(0, 0, 0); this.fovSmooth = null;
+    this.update(0);
+    return { position: this.cam.position, look: this.look, fov: this.cam.fov };
+  }
+
   faceHeading(heading) {
     if (!Number.isFinite(heading) || this.ctx.input?.gameplayEnabled === false) return;
     this.intro = null;
@@ -102,12 +123,12 @@ export class OrbitCamera {
     const t = turn.t = this.reducedMotion ? 1 : Math.min(1, turn.t + dt / .36);
     const eased = t * t * (3 - 2 * t);
     this.yaw = turn.yaw + turn.arc * eased;
-    this.pitch = turn.pitch + (.24 - turn.pitch) * eased;
+    this.pitch = turn.pitch + (CAM.pitch - turn.pitch) * eased;
     if (t === 1) this.focusTurn = null;
   }
 
   addLook(dx, dy, sens) {
-    this.focusTurn = null;
+    this.focusTurn = null; this.lookIdle = 0;
     this.yaw -= dx * sens;
     this.pitch = Math.max(CAM.minPitch, Math.min(CAM.maxPitch, this.pitch + dy * sens));
     if (this.intro) this.intro = null;
@@ -132,6 +153,28 @@ export class OrbitCamera {
   startIntro() {
     if (this.reducedMotion || !this.target || this.ctx.params?.get?.('nointro') === '1') return;
     this.intro = { t: 0, dur: 4.2, yaw0: this.yaw + Math.PI * 0.85, yaw1: this.yaw, d0: 15, p0: 0.5 };
+  }
+
+  /** The camera's own small habits. None of them runs against a hand on the look, and none with reduced motion. */
+  assist(dt, p, a) {
+    const calm = !this.reducedMotion, ease = (rate) => 1 - Math.exp(-rate * dt);
+    this.lookIdle += dt; this.combatT = Math.max(0, this.combatT - dt);
+    this.combatK += ((calm && this.combatT > 0 ? 1 : 0) - this.combatK) * ease(this.combatT > 0 ? 2.4 : 1.1);
+    this.sprintK += ((calm && a.sprinting ? 1 : 0) - this.sprintK) * ease(a.sprinting ? 6 : 4);
+    const travelling = calm && this.leadEnabled && this.speed > 1.5 && this.lookIdle > REST.after && !this.intro && !this.focusTurn;
+    if (travelling && !(this.combatT > 0) && !a.controller?.swimming) {
+      const rest = Math.max(REST.low, Math.min(REST.high, this.pitch));
+      this.pitch += (rest - this.pitch) * ease(REST.rate);
+    }
+    // On a hillside look along the ground: up the climb, down the descent.
+    let slope = 0;
+    const height = this.ctx.world?.heightAt;
+    if (calm && this.leadEnabled && height && !a.controller?.swimming) {
+      const x = Math.sin(this.yaw) * 7, z = Math.cos(this.yaw) * 7, rise = height(p.x + x, p.z + z) - height(p.x - x * .5, p.z - z * .5);
+      if (Number.isFinite(rise)) slope = Math.max(-.13, Math.min(.16, -.45 * rise / 10.5));
+      if (Math.abs(slope) < .02) slope = 0;
+    }
+    this.slopeK += (slope - this.slopeK) * ease(1.4);
   }
 
   update(dt) {
@@ -210,6 +253,7 @@ export class OrbitCamera {
     // collision-tested camera origin. Teleports reset it instead of whipping.
     if (this.previousPosition) {
       this.tmp.copy(ap).sub(this.previousPosition);
+      if (dt > 0) this.speed += (Math.min(30, Math.hypot(this.tmp.x, this.tmp.z) / dt) - this.speed) * (1 - Math.exp(-8 * dt));
       if (dt > 0 && !this.reducedMotion && this.leadEnabled) {
         this.tmp.multiplyScalar(.10 / dt); this.tmp.y = 0; this.tmp.clampLength(0, .8);
       } else { this.tmp.set(0,0,0); this.lead.set(0,0,0); }
@@ -218,16 +262,18 @@ export class OrbitCamera {
     this.previousPosition = this.previousPosition || new Vector3(); this.previousPosition.copy(ap);
     if (this.reducedMotion || !this.leadEnabled) this.lead.set(0,0,0);
 
+    this.assist(dt, ap, a);
     // Movement is camera-relative. Re-centering yaw on the actor here
     // would turn a held diagonal (or a targeted attack) into a spiral.
-    let yaw = this.yaw, pitch = this.pitch, dist = this.dist * (1 + (this.reducedMotion ? 0 : (this.target?.rush ?? 0) * 0.3)); // motion: pull back with speed
+    let yaw = this.yaw, pitch = this.pitch, dist = this.dist * (1 + .16 * this.combatK - .09 * this.sprintK) * (1 + (this.reducedMotion ? 0 : (this.target?.rush ?? 0) * 0.3)); // motion: pull back with speed
     // A boss is twice a hero's height or more: step back and up while one is fighting nearby, so its wind-up and the marks on the ground stay in view.
     this.bossT = (this.bossT ?? 0) - dt;
     if (this.bossT <= 0) { this.bossT = .25; this.bossNear = this.bossPresence(ap); }
     // Your own ultimate is worth seeing whole: the same step back while it runs, unless motion is reduced.
     const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .55 : 0); this.showT = Math.max(0, (this.showT ?? 0) - dt);
     this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
-    dist *= 1 + 1.2 * this.bossK; pitch += .05 * this.bossK;
+    dist *= 1 + .8 * this.bossK;
+    pitch = Math.min(CAM.maxPitch, pitch + .06 * this.bossK + .07 * this.combatK * (1 - this.bossK) + this.slopeK);
     if (this.intro) {
       const I = this.intro; I.t += dt;
       const u = Math.min(1, I.t / I.dur), e = u * u * (3 - 2 * u);
@@ -238,11 +284,11 @@ export class OrbitCamera {
       if (u >= 1) this.intro = null;
     }
     // shoulder offset (right), smaller when zoomed out
-    const shoulder = CAM.shoulder * Math.min(1, 4.5 / Math.max(dist, 2.5)) + 0.08;
+    const shoulder = CAM.shoulder * Math.min(1, 4.5 / Math.max(dist, 2.5)) * Math.min(1, .3 + .7 * cam.aspect) + 0.08; // a portrait frame has no side to give away
     const rx = -Math.cos(yaw), rz = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const bx = -Math.sin(yaw) * cp, by = sp, bz = -Math.cos(yaw) * cp;
-    const { x: anchorX, z: anchorZ } = this.pivot, py = this.pivot.y + 1.9 * this.bossK; // hero low in the frame, the boss's head in it
+    const { x: anchorX, z: anchorZ } = this.pivot, py = this.pivot.y + 1.4 * this.bossK; // hero low in the frame, the boss's head in it
     // Leave the boom origin outside the padded wall, including contacts at full shoulder reach.
     const shoulderMargin = 0.005;
     const shoulderSweep = shoulder + shoulderMargin;
@@ -295,7 +341,7 @@ export class OrbitCamera {
     // Keep feet and nearby danger marks above the hotbar. Ease back to
     // eye height when a wall pulls the boom in or the hero is swimming.
     const lens = this.baseFov || fieldOfView(cam.aspect);
-    const aimDrop = .29 + Math.max(0, (49-lens)*.031);
+    const aimDrop = .3 + Math.max(0, (52-lens)*.033);
     const framing = swimming ? .08 : -aimDrop * Math.max(0, Math.min(1, (d - 2) / 3));
     // When the boom retracts the velocity lead can be longer than the
     // camera-to-pivot vector. Ease it out before that can reverse the view.
@@ -328,11 +374,11 @@ export class OrbitCamera {
     this.bodyFade = Math.max(0, Math.min(1, (d - NEAR_PLANE * 1.5) / (BODY_FADE_DIST - NEAR_PLANE * 1.5)));
     // FOV kick
     // motion: speed past a sprint (a dive, a gallop) opens the lens, on top of the player's own FOV setting
-    const fovT = lens + (a.sprinting && !this.reducedMotion ? 2 : 0) + (this.reducedMotion ? 0 : (a.rush ?? 0) * 9);
+    const fovT = lens + (this.reducedMotion ? 0 : (a.rush ?? 0) * 9);
     if (this.fovSmooth == null || this.lastAspect !== cam.aspect) this.fovSmooth = fovT;
     this.lastAspect = cam.aspect;
-    this.fovSmooth += (fovT - this.fovSmooth) * (1 - Math.exp(-dt * (a.sprinting ? 6 : 4)));
+    this.fovSmooth += (fovT - this.fovSmooth) * (1 - Math.exp(-dt * 5));
     this.fovPunch = this.fovPunch > 0.01 ? this.fovPunch * Math.exp(-9 * dt) : 0;
-    cam.fov = this.fovSmooth - this.fovPunch; cam.updateProjectionMatrix();
+    cam.fov = this.fovSmooth + 5 * this.sprintK - this.fovPunch; cam.updateProjectionMatrix();
   }
 }

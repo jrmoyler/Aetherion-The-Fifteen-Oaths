@@ -46,8 +46,8 @@ function harness() {
   for (const [key, value] of Object.entries({ document, matchMedia: () => ({ matches: false }), performance: { now: () => now }, addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events) })) { original.set(key, Object.getOwnPropertyDescriptor(globalThis, key)); Object.defineProperty(globalThis, key, { value, configurable: true, writable: true }); }
   let animationUpdates = 0;
   const ctx = { camera: new THREE.PerspectiveCamera(), scene: new THREE.Scene(), canvas: new Element('canvas'), quality: { name: 'low' }, net: { paused: true },
-    actors: { player: { position: new THREE.Vector3(), body: { setFade() {}, animator: { update() { animationUpdates++; } } } }, orbit: { dist: 6, update() {} } },
-    input: { get padCaptureReason() { return { enabled }; }, setEnabled(v) { enabled = v; } }, bus: { emit() {} }, world: { heightAt: () => 0 },
+    actors: { player: { position: new THREE.Vector3(), body: { setFade() {}, animator: { update() { animationUpdates++; } } } }, orbit: { settle: () => ({ position: new THREE.Vector3(0, 2, -5), look: new THREE.Vector3(0, 1, 0), fov: 46 }) } },
+    input: { get padCaptureReason() { return { enabled }; }, setEnabled(v) { enabled = v; } }, bus: { emit() {}, on: () => () => {} }, world: { heightAt: () => 0 },
     addUpdate(fn, order) { assert.equal(order, 0); update = fn; return () => { update = null; }; }, params: new URLSearchParams() };
   return { ctx, document, body, ui, tick(ms) { now += ms; update?.(0); }, get updates() { return animationUpdates; }, get updating() { return !!update; }, restore() { for (const [key, descriptor] of original) { if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key]; } } };
 }
@@ -86,5 +86,29 @@ test('a second arrival cancels the first before taking camera ownership', async 
     assert.equal(h.ctx.cinematicActive, true); assert.equal(h.body.children.length, 1);
     h.ctx.cancelArrival(); assert.equal((await second).reason, 'cancelled');
     assert.equal(h.body.children.length, 0); assert.equal(h.ctx.scene.children.length, 0);
+  } finally { h.restore(); }
+});
+
+test('the film ends on the exact view play starts with, facing the first task', async () => {
+  const { OrbitCamera, CAM } = await import('./camera.js');
+  const h = harness();
+  try {
+    Object.assign(h.ctx.camera, { aspect: 16 / 9 }); h.ctx.input.state = {}; h.ctx.world.heightAt = (x, z) => z * .05;
+    const root = new THREE.Group(); root.scaling = root.scale; root.position.set(4, 0, -7);
+    const player = h.ctx.actors.player; player.position = root.position; player.root = root;
+    const orbit = h.ctx.actors.orbit = new OrbitCamera(h.ctx); orbit.follow(player);
+    orbit.pitch = .9; // whatever was left over before the film
+    h.ctx.ui = { state: { quests: [{ id: 'q', chapter: 1, waypoint: { x: 34, z: -7 } }] } };
+    const result = playArrival(h.ctx, { oath: 'oath-01' }, { duration: 2 });
+    for (let i = 0; i < 19; i++) h.tick(100);
+    h.tick(99);
+    const last = { p: h.ctx.camera.position.clone(), q: h.ctx.camera.quaternion.clone(), fov: h.ctx.camera.fov };
+    h.tick(10); assert.equal((await result).reason, 'completed');
+    const cut = h.ctx.camera;
+    assert.ok(last.p.distanceTo(cut.position) < .01, `jump of ${last.p.distanceTo(cut.position)} m`);
+    assert.ok(last.q.angleTo(cut.quaternion) < .002 && Math.abs(last.fov - cut.fov) < .02);
+    assert.equal(orbit.pitch, CAM.pitch); assert.ok(Math.abs(orbit.yaw - Math.PI / 2) < 1e-6);
+    orbit.update(1 / 60); assert.ok(last.p.distanceTo(cut.position) < .02, 'the first frame of play does not move');
+    orbit.dispose();
   } finally { h.restore(); }
 });

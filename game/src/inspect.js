@@ -68,6 +68,7 @@ window.__carry = async (wid, o = {}) => {
   for (const held of [...(body.carried ?? [])]) held.dispose();
   const { carryArsenal } = await import('./three/arsenal.js'), { tickForge } = await import('./three/forge/clock.js');
   const w = wid ? await carryArsenal(body, wid, { lod: o.lod ?? 1, actorRoot: root, rarity: o.rarity ?? 0, element: o.element ?? null, stowed: !!o.stowed }) : null;
+  if (o.rest) w?.rest?.(0, { state: 'loco', slots: [], combatW: o.fight ?? 0 }); // as the game holds it between actions
   tickForge(0, o.t ?? 1.7); root.updateMatrixWorld(true);
   if (o.cam) { camera.position.set(...o.cam); if (o.fov) { camera.fov = o.fov; camera.updateProjectionMatrix(); } camera.lookAt(...(o.look ?? [0, .95, 0])); }
   renderer.render(scene, camera); window.__weapon = w;

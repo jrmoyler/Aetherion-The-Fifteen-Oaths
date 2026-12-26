@@ -4,13 +4,14 @@
 // at its authored `grip.primary`, in both hands, strapped to the left arm, worn on the forearm or shoulder, or as a
 // folded device on the belt. Out of combat it can be stowed across the back. Each carry owns its materials, so a
 // body's fade and its disposal never touch another character's weapon, and nothing is left behind on a swap.
-import { Group, Box3, Vector3, Quaternion, Euler, Matrix4, Object3D } from 'three';
+import { Group, Box3, BufferGeometry, Vector3, Quaternion, Euler, Matrix4, Object3D } from 'three';
 import { loadModel } from './models.js';
 import { arsenalWeaponMaterial } from './char-material-forge.js';
 import { canonWeapon, arsenalForGear } from '../../../shared/arsenal.js';
 import { weaponEntry, weaponClassOf, rarityIndex, lookElement, readGear } from './forge/contract.js';
 import { BASIS, holdPlan, loaderName, gripPoint } from './forge/holds.js';
 import { cloneSurface } from './forge/clone.js';
+import { carryRest } from './anim-carry.js';
 
 export { cloneSurface };
 
@@ -155,13 +156,23 @@ async function loadBuilt(entry, lod, quality, rarity) {
 
 /** Keep one half of a pair that was modelled side by side (`side` -1: weapon -X, +1: weapon +X). */
 function halfOf(model, side) {
-  const half = model.clone(true), box = new Box3();
-  for (const child of [...half.children]) {
-    if (!child.isMesh) continue;
-    box.setFromObject(child);
-    if ((box.min.x + box.max.x) * side < 0) half.remove(child);
-  }
+  const half = model.clone(true), sided = [];
+  half.traverse((node) => { if (node.isMesh) sided.push(node); });
+  // The forge merges meshes by material, so one mesh holds the steel of both blades: cut it by triangle, not by mesh.
+  for (const mesh of sided) { const geometry = sideOf(mesh.geometry, side); if (geometry) mesh.geometry = geometry; else mesh.removeFromParent(); }
   return half;
+}
+/** The triangles of `source` on one side of x = 0 (shared vertices, own index), or null when there are none. */
+const sidedGeometry = new WeakMap();
+function sideOf(source, side) {
+  let pair = sidedGeometry.get(source); if (!pair) sidedGeometry.set(source, pair = {});
+  if (side in pair) return pair[side];
+  const at = source.attributes.position, count = source.index?.count ?? at.count, vertex = (i) => (source.index ? source.index.getX(i) : i), keep = [];
+  for (let i = 0; i + 2 < count; i += 3) { const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2); if ((at.getX(a) + at.getX(b) + at.getX(c)) * side >= 0) keep.push(a, b, c); }
+  if (!keep.length) return (pair[side] = null);
+  if (keep.length === count) return (pair[side] = source);
+  const cut = new BufferGeometry(); for (const [name, attribute] of Object.entries(source.attributes)) cut.setAttribute(name, attribute);
+  cut.setIndex(keep); cut.boundingSphere = source.boundingSphere; return (pair[side] = cut);
 }
 
 /**
@@ -324,6 +335,8 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
       if (body.arsenalWeapon === id && !list?.some((other) => other.id === id)) body.arsenalWeapon = null;
     },
   };
+  /** `rest(dt, animator)`: how the weapon rides between actions (anim-carry.js); null for worn and aimed pieces. */
+  handle.rest = carryRest(handle, actorRoot);
   follow(body);
   body.carried.push(handle); body.arsenalWeapon = id;
   handle.setFade(body.carriedFade ?? 1);

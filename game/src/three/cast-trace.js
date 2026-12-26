@@ -38,7 +38,7 @@ export function createCastTraces(ctx, root, bodies) {
     const { a, b, age, u } = strip.rows;
     const melee = ab.shape === 'melee', line = ab.shape === 'line', zone = ab.shape === 'zone';
     const moving = line || zone;
-    const charge = melee ? Math.max(0, (contactTime(caster.lastMove) ?? .16) - .12) : opts.castTime ?? 0;
+    const charge = melee ? Math.max(0, (caster.strikeContact || contactTime(caster.lastMove) || .16) - .12) : opts.castTime ?? 0;
     const yaw = facingOf(caster, opts.dir);
     const dx = Math.sin(yaw), dz = Math.cos(yaw);
     const from = new Vector3(), to = new Vector3().copy(opts.target ?? caster.position);

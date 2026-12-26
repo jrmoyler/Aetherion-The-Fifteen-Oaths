@@ -99,7 +99,7 @@ export function createSettings(ui) {
       slider('sensitivity', 'Look sensitivity', 0.2, 3, 0.05, (v) => `${v.toFixed(2)}×`),
       toggle('invertY', 'Invert vertical look')),
     sec('04', 'Camera',
-      slider('cameraFov', 'Lens / field of view', 39, 80, 1, (v) => v < 40 ? '35 mm' : `${v}°`),
+      slider('cameraFov', 'Lens / field of view', 39, 80, 1, (v) => v < 40 ? '24 mm' : `${v}°`),
       slider('cameraShake', 'Impact shake', 0, 1, 0.05, pct),
       toggle('cameraLead', 'Look ahead while moving')),
     sec('05', 'Key reference', keyList),

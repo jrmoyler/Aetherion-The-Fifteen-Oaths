@@ -104,7 +104,8 @@ test('the pinned cloth stays finite and outside the torso across stalls and turn
 test('lens and volumetric pass follow the active projection',()=>{
   const camera=new PerspectiveCamera(fieldOfView(16/9),16/9,.3,500);
   camera.filmGauge=36;
-  assert.ok(Math.abs(camera.getFocalLength()-35)<1e-6);
+  // 24 mm, no longer the 35 mm of the village still: at 35 the horizon lay above the frame in play.
+  assert.ok(Math.abs(camera.getFocalLength()-23.8)<.1, camera.getFocalLength());
   const mist=valleyMist(camera);
   assert.equal(mist.enabled,false);
   assert.equal(mist.uniforms.inverseLens.value,camera.projectionMatrixInverse);

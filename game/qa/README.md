@@ -48,3 +48,11 @@ node qa/before-after.mjs BEFORE_DIR AFTER_DIR --out qa/out/before-after --title 
 ```
 
 Pairs images by name (any mix of png, jpg and webp), and writes one labelled pair per name plus paged sheets. Options: `--match text`, `--rows 3`, `--width 900`, `--labels "Before,After"`. To compare two versions of the heroes, render stills in each checkout with the same `plates/` and point this at the two `stills/` folders.
+
+## Listening with numbers
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium node qa/audio-probe.mjs [out.json]
+```
+
+Renders every procedural sound alone through the real engine in an `OfflineAudioContext` and prints its loudness, peak, spectral centroid, share of harsh energy (2.5 to 6 kHz), length, and how alike two takes are. It finds sounds that clip, vanish, hiss or repeat; it does not replace ears.
