@@ -6,7 +6,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CREATURES, ARCHETYPES } from '../../../../shared/creatures.js';
 import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { MOVES, MOVE_IDS, ATTACK_CONTACT, ROAR_PEAK, strikePlan, clipContact, moveOf, telegraphOf, insideTelegraph, chargeAt, beats } from './strike.js';
-import { measureRig } from './kit.js';
+import { Bone, Matrix4, Mesh, MeshStandardMaterial, Scene, Skeleton, Vector3 } from 'three';
+import { Kit, MATS, measureRig } from './kit.js';
+import { STYLE, Spectacle } from './spectacle.js';
+import { SKINNED, patchSkin, skinBoss } from './bossSkin.js';
+import { lifeUniforms } from './surface.js';
+import { PROPORTIONS, planBody, proportion, shiftClips } from '../creatureProportions.js';
 import { buildDress, BUDGET, ELEMENTS, TIER_SCALE, rankOf } from './dress.js';
 import { BOSSES, BOSS_IDS, buildBoss, growFor } from './bosses.js';
 import { PET_BODIES, PET_ARCHETYPES, petBody, petOf } from './pets.js';
@@ -24,8 +29,8 @@ function load(name) {
 }
 async function rigOf(name) { const g = await load(name), meshes = []; g.scene.updateMatrixWorld(true); g.scene.traverse((n) => n.isMesh && meshes.push(n)); return measureRig(meshes); }
 const archetypes = Object.keys(ARCHETYPES);
-const finiteBox = (built) => ['hide', 'metal', 'glow'].every((k) => { const b = built[k]?.boundingBox; return !built[k] || [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite); });
-const draws = (built) => ['hide', 'metal', 'glow'].filter((k) => built[k]).length;
+const finiteBox = (built) => MATS.every((k) => { const b = built[k]?.boundingBox; return !built[k] || [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite); });
+const draws = (built) => MATS.filter((k) => built[k]).length;
 
 test('strike timing lands the contact frame at wind for every archetype clip', async () => {
   for (const arch of archetypes) {
@@ -73,11 +78,12 @@ test('all fifteen bosses have a build with finite bounds inside the boss budget,
     for (const low of [false, true]) {
       const built = buildBoss(rig, c.id, element, c.tint, low);
       assert.ok(built.tris > 400, `${c.id} is more than trim (${built.tris})`);
-      assert.ok(built.tris <= BUDGET.boss.tris, `${c.id} ${built.tris} tris within ${BUDGET.boss.tris}`);
-      assert.ok(draws(built) <= 3 && finiteBox(built), `${c.id} draws and bounds`);
-      const groups = new Set(); for (const k of ['hide', 'metal', 'glow']) { const a = built[k]?.attributes.aFx; if (a) for (let i = 0; i < a.count; i++) groups.add(a.getX(i)); }
+      const cap = low ? BUDGET.boss.low : BUDGET.boss.tris; assert.ok(built.tris <= cap, `${c.id} ${built.tris} tris within ${cap}`);
+      assert.ok(built.shed.length % 4 === 0 && built.shed.every(Number.isFinite), `${c.id} knows what to throw off`);
+      assert.ok(draws(built) <= BUDGET.boss.draws && finiteBox(built), `${c.id} draws and bounds`);
+      const groups = new Set(); for (const k of MATS) { const a = built[k]?.attributes.aFx; if (a) for (let i = 0; i < a.count; i++) groups.add(a.getX(i)); }
       assert.ok(groups.has(2) && groups.has(3), `${c.id} has a second and a final form`);
-      for (const k of ['hide', 'metal', 'glow']) built[k]?.dispose();
+      for (const k of MATS) built[k]?.dispose();
     }
     assert.ok(BOSSES[c.id].title.length > 3);
   }
@@ -97,7 +103,7 @@ test('tier and Oath dress: every archetype, tier and element stays in budget and
         for (const k of ['hide', 'metal', 'glow']) built[k]?.dispose();
       }
     }
-    for (const rank of ['warden', 'herald']) { const b = buildDress(rig, { archetype: arch, element: 'fire', tier: 'elite', rank, palette: {} }); assert.ok(b.tris <= BUDGET.boss.tris && b.glow, `${arch} ${rank}`); }
+    for (const rank of ['warden', 'herald']) { const b = buildDress(rig, { archetype: arch, element: 'fire', tier: 'elite', rank, palette: {} }); assert.ok(b.tris <= BUDGET.rank.tris && b.glow, `${arch} ${rank}`); }
     const pet = buildDress(rig, { archetype: arch, element: 'nature', tier: 'pet', palette: {} }); assert.ok(pet.tris <= BUDGET.pet.tris);
   }
   assert.equal(rankOf('Rift Warden Ashmaw'), 'warden'); assert.equal(rankOf('Herald of the Kiln'), 'herald'); assert.equal(rankOf('Ash Hound'), null);
@@ -147,5 +153,56 @@ test('every affix is its own shape, one draw, within its stated triangles, and b
     if (v.kind !== 'beam') assert.ok(across > .8, `${id}: ${across.toFixed(2)} m² of silhouette`);
     const key = v.mesh.geometry.uuid + ':' + (v.kind === 'core'); assert.ok(!seen.has(key), `${id} looks like ${seen.get(key)}`); seen.set(key, id);
     v.release(); assert.equal(root.children.length, 0);
+  }
+});
+
+test('every boss has its own body plan, skin and spectacle, and no two share one', () => {
+  const ids = [...BOSS_IDS].sort();
+  assert.deepEqual(Object.keys(PROPORTIONS).sort(), ids); assert.deepEqual([...SKINNED].sort(), ids); assert.deepEqual(Object.keys(STYLE).sort(), ids);
+  assert.equal(new Set(ids.map((id) => JSON.stringify(STYLE[id]))).size, 15);
+  for (const id of ids) {
+    const chunk = '#include <common>\n#include <clipping_planes_fragment>\n#include <normal_fragment_begin>\n#include <emissivemap_fragment>', shader = { uniforms: {}, vertexShader: '#include <common>\n#include <skinning_vertex>\n#include <project_vertex>', fragmentShader: chunk };
+    patchSkin(shader, lifeUniforms(), id); assert.ok(!/undefined|NaN/.test(shader.fragmentShader + shader.vertexShader) && shader.fragmentShader.includes('uSkinUnit'), id);
+    const once = shader.fragmentShader; patchSkin(shader, lifeUniforms(), id); assert.equal(shader.fragmentShader, once, 'a second pass changes nothing');
+  }
+});
+
+test('a skin changes the program key once, and a body worn again keeps one patch', () => {
+  const mesh = new Mesh(undefined, new MeshStandardMaterial({ name: 'body' })), a = lifeUniforms(), b = lifeUniforms();
+  skinBoss([mesh], 'gravemass', a); const key = mesh.material.customProgramCacheKey(); assert.ok(key.endsWith('|boss-gravemass'));
+  skinBoss([mesh], 'gravemass', b); assert.equal(mesh.material.customProgramCacheKey(), key);
+  const other = new Mesh(undefined, new MeshStandardMaterial({ name: 'body' })); skinBoss([other], 'gravemass', a, { low: true }); assert.notEqual(other.material.customProgramCacheKey(), key, 'the low tier compiles its own');
+});
+
+test('a mirrored piece is a true reflection: same bulk, faces still outward', async () => {
+  const rig = await rigOf('golem'), volume = (g) => { let v = 0; const p = g.attributes.position, ix = g.index, a = new Vector3(), b = new Vector3(), c = new Vector3(); for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(p, ix.getX(i)); b.fromBufferAttribute(p, ix.getX(i + 1)); c.fromBufferAttribute(p, ix.getX(i + 2)); v += a.dot(b.cross(c)) / 6; } return v; };
+  const make = (flip) => new Kit(rig).add('spike', 'chest', new Vector3(0, 0, 0), [0, 1, 0], [.3, 1], { flip }).build().hide;
+  const plain = volume(make(false)), mirrored = volume(make(true)); assert.ok(plain > 0 && Math.abs(plain - mirrored) < 1e-4, `${plain} ${mirrored}`);
+});
+
+test('a reshaped boss keeps its bind pose at rest and its takes follow the moved joints', async () => {
+  for (const c of CREATURES.filter((x) => x.role === 'boss')) {
+    const g = await load(c.archetype); let mesh = null; g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) mesh ??= n; });
+    const plan = planBody(mesh.skeleton, PROPORTIONS[c.id]); assert.ok(plan.shift.size > 3, `${c.id} moves joints`);
+    for (const m of plan.inverses) assert.ok(m.elements.every(Number.isFinite), c.id);
+    const raw = g.animations, moved = shiftClips(raw, { id: `${c.id}-test`, shift: plan.shift }); assert.equal(moved.length, raw.length); assert.equal(shiftClips(raw, { id: `${c.id}-test`, shift: plan.shift }), moved, 'made once');
+    const name = [...plan.shift.keys()].find((n) => raw[0].tracks.some((t) => t.name === `${n}.position`)); if (!name) continue;
+    const before = raw[0].tracks.find((t) => t.name === `${name}.position`).values, after = moved[0].tracks.find((t) => t.name === `${name}.position`).values;
+    assert.ok(Math.abs(after[1] - before[1] - plan.shift.get(name).y) < 1e-4, `${c.id} ${name}`);
+  }
+  assert.equal(proportion({ meshes: [] }, { role: 'common', id: 'gravemass' }), null, 'only bosses are reshaped');
+});
+
+test('a spectacle draws only while something happens, stays finite and leaves nothing behind', () => {
+  const scene = new Scene(), root = new Mesh(); root.position.set(3, 1, 2); root.updateMatrixWorld(true);
+  const bone = new Bone(), skeleton = new Skeleton([bone]), ground = (x) => x * .01;
+  for (const id of BOSS_IDS) for (const low of [false, true]) {
+    const s = new Spectacle(scene, id, { low }); assert.ok(!s.busy && s.draws === 0, `${id} idle`);
+    s.shock(root, 6, ground); s.pillar(root, 1, 4); s.burst(root, 3); s.throwOff([0, 1, 0, 0, .3, 1.2, 0, 0], skeleton, new Matrix4(), root, .2);
+    s.update(1 / 60, 1, 1, ground); assert.equal(s.draws, 4); assert.ok(s.bits.count <= (low ? 10 : 26));
+    for (let i = 0; i < 90; i++) s.update(1 / 30, 1, 1, ground);
+    assert.ok(s.bits.instanceMatrix.array.every(Number.isFinite) && s.wave.geometry.attributes.position.array.every(Number.isFinite), id);
+    for (let i = 0; i < 60; i++) s.update(1 / 30, 1, 1, ground); assert.ok(!s.busy && s.draws === 0, `${id} ends`);
+    s.dispose(); assert.equal(scene.children.length, 0);
   }
 });

@@ -1,6 +1,6 @@
 import { weatherCloth } from './character/heroSurfaces.js';
 import { regalia } from './estateRegalia.js';
-import { Color, Matrix4 } from 'three';
+import { Color, Matrix4, Vector3 } from 'three';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { applyFinish } from './denizenSurfaces.js';
@@ -95,6 +95,7 @@ export function dressDenizen(body, desc, library, wet, compact) {
     const bind = new Matrix4().copy(body.root.matrixWorld).invert().multiply(socket.matrixWorld);
     bind.setPosition(0, 0, 0).invert().decompose(piece.position, piece.quaternion, piece.scale);
     piece.material = source.material.clone();
+    if (creature && body.ornament) { const [k, at] = body.ornament; if (at) piece.position.add(new Vector3(...at).multiply(piece.scale).applyQuaternion(piece.quaternion)); piece.scale.multiplyScalar(k); }
     if (!creature && joint === 'head' && body.groom?.H) piece.scale.multiplyScalar(body.groom.H / .22);
     // This court uses a taller authored skull. The standard circlet crossed
     // its pupils. Raise the three pieces together along the bind-pose up axis.

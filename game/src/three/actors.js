@@ -237,11 +237,11 @@ function createActors(ctx) {
     }
   }
   // creature-client: what the creature runtime may reach.
-  const creatureEnv = { quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
+  const creatureEnv = { get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
 
-  function addShadows(body) { if (!body || !ctx.render?.addShadowCaster) return; for (const m of body.meshes) ctx.render.addShadowCaster(m, false); }
+  function addShadows(body) { if (!body || !ctx.render?.addShadowCaster) return; for (const m of body.meshes) if (!m.userData.noShadow) ctx.render.addShadowCaster(m, false); }
   function removeShadows(body) { if (!body || !ctx.render?.removeShadowCaster) return; for (const m of body.meshes) ctx.render.removeShadowCaster(m); }
 
   // --------------------------------------------------------------- spawn / despawn

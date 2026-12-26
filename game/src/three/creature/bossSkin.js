@@ -1,0 +1,141 @@
+// The skin of the fifteen Oath bosses: what each body is made of, drawn over its family surface (creatureSkin.js).
+// One branch per boss picked by a define, evaluated in bind space so nothing swims. Every skin has veins: `sLit` rises
+// with the phase (uHeat) and floods during a wind-up (uCharge), which is how a strike announces itself on the body.
+import { NOISE, LIFE_PARS, LIFE_VERTEX, LIFE_FRAGMENT, LIFE_CUT, liveProject } from './surface.js';
+
+// In: p (bind metres / unit, about 2 tall), n (bind normal), h (0 foot .. 1 crown), nv (facing), slot 0 body 1 second 2 accent 3 lit, c (albedo so far).
+// Out: c, rough, metal, sLit (veins), sRim, sH (height).
+const SKINS = {
+  // Cast iron over a fire: cooling plates, and the melt showing in the seams, hottest at the chest.
+  'furnace-wyrm-vahl': `
+    p *= 1.9; float big = kRidge(p * 1.9 + 3., 30.), fine = kRidge(p * 4.4 + big, 34.), crust = kNoise(p * 14.), slag = kNoise(p * 3.), belly = smoothstep(.3, -.6, n.y) * smoothstep(.8, .3, h);
+    if (slot == 1) { float ember = smoothstep(.6, .85, kNoise(p * 4. + vec3(0., -uClock * .12, 0.))); c = mix(c * .5, vec3(.03, .014, .012), smoothstep(.35, .75, slag) * .8); sLit = ember * .16 + big * .2; }
+    else { c = mix(vec3(.022, .02, .022), vec3(.095, .08, .072), crust * .6 + slag * .4); rough = .34 + .45 * crust; metal = .6; float seam = max(big, fine * .7); sLit = seam * (.35 + 1.1 * belly + .5 * uHeat); sH = crust * .5 + slag * .4 - seam * 1.2; }`,
+  // Old glacier: dark blue in the depth, pale where it is thin, trapped air and fracture planes.
+  'glacier-librarian': `
+    float deep = kNoise(p * 2.2 + V * .5), plane_ = kRidge(p * vec3(3.4, 1.6, 3.4) + V * .25, 16.), air = smoothstep(.7, .86, kNoise(p * 24. + V * .8)), snow = smoothstep(.45, .85, n.y + .25 * kNoise(p * 9.));
+    c = mix(vec3(.03, .13, .25), vec3(.3, .56, .7), pow(1. - nv, 1.5) * .8 + deep * .35); c += plane_ * .22 + air * .14; c = mix(c, vec3(.82, .89, .95), snow * .85);
+    rough = mix(.12 + .15 * deep, .85, snow); metal = 0.; sRim = .55; sLit = (plane_ * .22 + (1. - nv) * .05) * (1. - snow) + uHeat * plane_ * .4; sH = snow * .5 + plane_ * .2;`,
+  // Sheet copper that has stood in the rain: riveted plates, verdigris under every ledge, charge crawling the seams.
+  'thunderhead-colossus': `
+    vec3 g = abs(fract(p * vec3(2.4, 2., 2.4)) - .5); float seam = 1. - smoothstep(.0, .028, min(g.x, min(g.y, g.z)) ), riv = smoothstep(.05, .03, length(fract(p * 9.6) - .5) * .5) * step(min(g.x, g.y), .1);
+    if (slot == 2) seam = riv = 0.; float ver = smoothstep(.48, .86, kNoise(p * 3.2) * .7 + kNoise(p * 11.) * .3 - n.y * .22 + .1), arc = kRidge(vec3(p.x * 4., p.y * 2.5 - uClock * .7, p.z * 4.), 22.);
+    c = mix(vec3(.36, .15, .07) * (.7 + .5 * kNoise(p * 14.)), vec3(.09, .3, .25) * (.6 + .7 * kNoise(p * 20.)), ver); c *= 1. - .6 * seam; c = mix(c, vec3(.7, .4, .22), riv * .6);
+    if (slot == 2) { c = mix(vec3(.5, .24, .1), c, ver * .8); arc *= .4; } rough = mix(.28, .8, ver); metal = mix(.95, .2, ver); sH = -seam * .8 + riv * .8 + ver * .15; sLit = seam * (.12 + .5 * uHeat) + arc * (.1 + .7 * uHeat + 1.2 * uCharge);`,
+  // Deep-water hide: black and wet, a pale throat, rows of photophores firing head to tail.
+  'abyssal-maw': `
+    float mott = kNoise(p * 4.), sheen = kNoise(p * 26.), belly = smoothstep(.1, -.6, n.y); vec2 q = vec2(atan(n.x, n.y) * 2.2, p.z * 7. + p.y * 7.);
+    float spot = smoothstep(.2, .06, length(fract(q) - .5)) * step(.45, kHash(vec3(floor(q), 1.))), run = .5 + .5 * sin(q.y * .6 - uClock * 2.6);
+    c = mix(vec3(.008, .02, .035), vec3(.03, .11, .15), mott); c = mix(c, vec3(.32, .24, .24) * (.7 + .4 * mott), belly * .75); if (slot == 1) c = mix(c, uVein * .3, .5);
+    rough = .16 + .2 * sheen; metal = 0.; sRim = .4; sLit = spot * (.35 + .9 * run) * (1. - belly * .7) + uHeat * kRidge(p * 5., 14.) * .5; sH = sheen * .2 + spot * .5;`,
+  // Sediment in bands, and amethyst wherever a block has split.
+  'geode-titan': `
+    float warp = kNoise(p * 1.7) * .9, band = fract(p.y * 5. + warp * 2.), layer = kNoise(vec3(1., floor(p.y * 5. + warp * 2.) * 7.3, 2.)), grit = kNoise(p * 40.);
+    float split = smoothstep(.6, .68, kNoise(p * 2.4 + 9.)); float f = clamp(kRidge(p * vec3(6., 3., 6.) + n * 1.4, 6.) * .7 + kNoise(p * 4. + V * .8) * .45, 0., 1.), spark = smoothstep(.93, .97, kNoise(p * 30. + V * 6.));
+    c = mix(vec3(.19, .15, .12), vec3(.42, .33, .25), layer) * (.65 + .5 * grit); c *= .7 + .3 * smoothstep(0., .1, band); c = mix(c, mix(vec3(.05, .012, .12), vec3(.42, .2, .72), f), split);
+    if (slot == 2) c = mix(vec3(.05, .012, .13), vec3(.45, .22, .78), f); float gem = slot == 2 ? 1. : split; rough = mix(.93, .1 + .2 * f, gem); metal = 0.; sH = -smoothstep(.1, 0., band) * .5 + grit * .2 + gem * f * .6; sLit = gem * (.05 + spark * .9 + f * .25 * uHeat) + kRidge(p * 2.4 + 9., 20.) * .1;`,
+  // Black lacquer with a score written on it: five lines, notes, a hem of red.
+  'hollow-chorus': `
+    float a = atan(p.x, p.z + .05), y = p.y * 5. + a * .55, sys = fract(y), stave = kLine(abs(fract(sys * 8.) - .5), .05) * step(sys, .62); vec2 q = vec2(a * 7., floor(sys * 16.));
+    float note = smoothstep(.34, .22, length(vec2(fract(q.x) - .5, (fract(sys * 16.) - .5) * .5))) * step(.86, kHash(vec3(floor(q.x), q.y, floor(y)))) * step(sys, .6), fold = kNoise(vec3(a * 5., p.y * .7, 1.));
+    c = vec3(.022, .017, .02) + .05 * fold; if (slot == 1) c = mix(vec3(.24, .02, .015), vec3(.5, .05, .03), fold); if (slot == 2) c = vec3(.72, .55, .32); float gild = max(stave * .6, note) * (slot == 2 ? 0. : 1.);
+    c = mix(c, vec3(.75, .56, .28), gild); rough = mix(.34 + .3 * fold, .3, gild); metal = slot == 2 ? .9 : gild * .9; sRim = .15; sLit = gild * (.12 + .45 * uHeat + .4 * sin(y * 3. - uClock * 3.) * uHeat); sH = gild * .2 + fold * .5;`,
+  // Bark of a dozen trees: graft scars bound round every limb, sap running gold in the furrows.
+  'elder-graft-behemoth': `
+    float kind_ = floor(p.y * 2.3 + kNoise(p * 1.4) * 1.3), who = kHash(vec3(kind_, 3., 8.)), scar = 1. - smoothstep(.0, .09, abs(fract(p.y * 2.3 + kNoise(p * 1.4) * 1.3) - .5) - .42);
+    float fur = kRidge(vec3(p.x * 7., p.y * (1.2 + 2. * who), p.z * 7.) + who * 9., 4.), cork = kNoise(p * vec3(26., 7., 26.)), moss = smoothstep(.35, .8, n.y + .4 * kNoise(p * 6.) - .1);
+    vec3 pale = mix(vec3(.2, .13, .08), vec3(.42, .37, .3), who); c = mix(pale * (.5 + .7 * cork), vec3(.035, .024, .016), fur); float seam = smoothstep(.93, 1., scar) ; c = mix(c, vec3(.3, .22, .12), seam * .5);
+    c = mix(c, vec3(.1, .17, .035) * (.6 + kNoise(p * 40.)), moss * .85); if (slot == 1) c = mix(c, vec3(.12, .2, .05), .5); rough = .9; metal = 0.; sH = cork * .4 - fur + moss * .5; sLit = fur * smoothstep(.45, .8, kNoise(vec3(p.x * 2., p.y * 2. - uClock * .2, p.z * 2.))) * (.18 + .8 * uHeat) * (1. - moss);`,
+  // Smoked glass over liquor: it swirls inside the shell, amber at the bottom, green at the top.
+  'mother-of-vials': `
+    vec3 q = p + V * .22; float sw = kNoise(vec3(q.x * 3., q.y * 3. - uClock * .25, q.z * 3.) + kNoise(q * 2.)), bub = smoothstep(.8, .88, kNoise(vec3(q.x * 13., q.y * 13. - uClock * 1.1, q.z * 13.))), plate_ = kRidge(p * 3.2, 14.);
+    vec3 liq = mix(vec3(.5, .2, .02), vec3(.22, .42, .02), smoothstep(.15, .6, h) * .6 + sw * .5); c = mix(vec3(.018, .02, .014), liq * .5, smoothstep(.35, .75, sw) * nv); if (slot == 2) c = vec3(.5, .34, .14) * (.7 + .5 * kNoise(p * 20.));
+    rough = slot == 2 ? .3 : .08; metal = slot == 2 ? .9 : 0.; sRim = slot == 2 ? 0. : .5; sLit = slot == 2 ? 0. : nv * (smoothstep(.5, .8, sw) * .22 + bub * .5) + plate_ * .1 + uHeat * sw * nv * .4; sH = plate_ * -.4;`,
+  // Porcelain broken and mended with gold, lit from inside.
+  'seraph-last-light': `
+    float cr = max(kRidge(p * 2.2 + 5., 26.), kRidge(p * 5. + 1., 34.) * .7), glaze = kNoise(p * 3.), fold = kNoise(vec3(atan(p.x, p.z) * 5., p.y * .8, 2.)), hem = kLine(abs(fract(p.y * 3.) - .5), .03);
+    c = mix(vec3(.72, .66, .56), vec3(.93, .9, .84), glaze) * (.8 + .25 * fold); if (slot == 1) c *= vec3(.86, .8, .7); if (slot == 2) c = vec3(.8, .58, .22); float au = clamp(cr + hem * .5, 0., 1.); c = mix(c, vec3(.75, .5, .16), au);
+    metal = slot == 2 ? .95 : au * .95; rough = mix(.2, .28, au); sRim = .3; sLit = cr * (.35 + .8 * uHeat) + (1. - nv) * .08; sH = -cr * .5 + fold * .3;`,
+  // A hole in the scene with stars in it, and tomb-rock where the hole has not reached.
+  'gravemass': `
+    float rock = smoothstep(.42, .56, kNoise(p * 1.9 + 4.) + .16 * kNoise(p * 9.)), grit = kNoise(p * 30.), edge = smoothstep(.0, .5, rock) * (1. - smoothstep(.5, 1., rock));
+    vec3 q = p * 3. + V * 1.4; float st = pow(kHash(floor(q * 11.)), 60.) * smoothstep(.5, .1, length(fract(q * 11.) - .5)), neb = kNoise(q * .9 + uClock * .03) * kNoise(q * 2.1);
+    c = mix(vec3(.002, .001, .005), vec3(.13, .12, .15) * (.5 + .8 * grit), rock); if (slot == 2) c = mix(c, vec3(.2, .13, .4), .6); rough = mix(.5, .95, rock); metal = 0.; sRim = .7 * (1. - rock);
+    sLit = (1. - rock) * (st * 2.4 + neb * (.18 + .3 * uHeat)) + edge * (.35 + .5 * uHeat); sH = rock * 1.2 + grit * .3 * rock;`,
+  // Court black: velvet that swallows light, and the statute running down it in columns too small to read.
+  'absent-magistrate': `
+    float a = atan(p.x, p.z + .05), fold = kNoise(vec3(a * 5.5, p.y * .6, 3.)); vec2 q = vec2(a * 5. + 40., -p.y * 11. - uClock * .06); float col = step(.42, kHash(vec3(floor(q.x * .5), 1., 7.))), word = kGlyph(q, 2.) * col;
+    c = vec3(.014, .01, .018) + vec3(.035, .024, .045) * pow(1. - nv, 1.2) + fold * .012; if (slot == 1) c = mix(vec3(.1, .008, .02), vec3(.2, .02, .04), fold); if (slot == 2) c = vec3(.58, .42, .18);
+    rough = slot == 2 ? .3 : .95; metal = slot == 2 ? .95 : 0.; sRim = .22; sLit = slot == 2 ? 0. : word * (.1 + .55 * uHeat) * smoothstep(1., .5, h); sH = fold * .7;`,
+  // Flayed for the vow: fibre laid along the limb, the old hide in rags, words cut into both.
+  'crimson-rite': `
+    p *= 1.6; float fib = kNoise(vec3(p.x * 34., p.y * 5., p.z * 8.)), strand = kRidge(vec3(p.x * 13., p.y * 2.5, p.z * 4.), 3.), hide = smoothstep(.5, .58, kNoise(p * 2.7 + 2.) + .1 * fib), rag = smoothstep(.44, .5, kNoise(p * 2.7 + 2.) + .1 * fib) * (1. - hide);
+    vec2 q = vec2(p.z * 6. + p.x * 2.5 + 40., p.y * 3.4), f = fract(q) - .5; float tally = kHash(vec3(floor(q), 5.)), n3 = f.x * 5. + f.y * (tally > .75 ? 1.6 : -1.2), px = fwidth(n3) * .5; float cutt = smoothstep(.13 + px, .13 - px, abs(fract(n3) - .5) + .1 * smoothstep(.1, .4, abs(f.y))) * smoothstep(.4, .28, abs(f.y)) * step(abs(f.x), .4) * step(.5, tally) * (1. - .7 * smoothstep(.25, .6, px));
+    if (slot == 1) { c = mix(vec3(.17, .012, .016), vec3(.42, .05, .05), kNoise(p * 4.)); sLit = kRidge(p * 4., 16.) * (.16 + .5 * uHeat); rough = .5; }
+    else { c = mix(mix(vec3(.13, .008, .01), vec3(.42, .05, .04), strand * .7 + fib * .3), vec3(.05, .032, .036) * (.6 + .8 * fib), hide); c = mix(c, vec3(.55, .36, .28), rag * .6); rough = mix(.24 + .2 * fib, .7, hide); sLit = cutt * (.3 + .8 * uHeat) + strand * (1. - hide) * .05; sH = strand * .7 * (1. - hide) + hide * .8 - cutt * .5; }
+    metal = 0.;`,
+  // One sheet of paper: creases where it was folded, printing that no longer lines up, ink soaking up from the hands and feet.
+  'the-unfolded': `
+    vec3 w = p * 3.1; float c1 = abs(fract(w.x + w.y * .58) - .5), c2 = abs(fract(w.x - w.y * .58 + w.z * .4) - .5), c3 = abs(fract(w.y * 1.16 + w.z * .3) - .5), cr = max(max(kLine(c1, .012), kLine(c2, .012)), kLine(c3, .012));
+    float tone = kHash(vec3(floor(w.x + w.y * .58), floor(w.x - w.y * .58 + w.z * .4), floor(w.y * 1.16 + w.z * .3))), fibre = kNoise(p * vec3(50., 16., 50.)); vec2 q = vec2((p.x + p.z) * 9. + 40., p.y * 17.); float word = kGlyph(q, floor(tone * 5.)) * step(.45, tone);
+    float soak = smoothstep(.34, .0, h + .16 * kNoise(p * 5.)); c = mix(vec3(.62, .56, .52), vec3(.9, .86, .78), tone) * (.88 + .16 * fibre); c = mix(c, vec3(.12, .05, .13), word * .7); c = mix(c, vec3(.06, .015, .08), soak); c = mix(c, vec3(1.), cr * .5 * (1. - soak));
+    if (slot == 2) c = mix(c, uVein * .5, .5); rough = .82; metal = 0.; sH = tone * .8 - cr * .3; sLit = cr * (.12 + .7 * uHeat) + soak * kRidge(p * 6., 12.) * .3;`,
+  // Cloisonné: teal enamel cells in brass wire, minute marks, wear to the metal at the corners.
+  'escapement-engine': `
+    vec2 q = vec2(atan(p.x, p.z) * 3.2, p.y * 4.6), id = floor(q), f = fract(q) - .5; float pet = abs(length(f) - .3 - .06 * cos(atan(f.y, f.x) * 6.)), wire = max(kLine(pet, .016), kLine(.5 - max(abs(f.x), abs(f.y)), .022)), tick = kLine(abs(fract(q.y * 6.) - .5), .08) * step(.4, abs(f.x));
+    float cel = kHash(vec3(id, 4.)), en = kNoise(p * 9.); c = mix(vec3(.012, .11, .13), vec3(.03, .26, .26), cel * .6 + en * .4); c = mix(c, vec3(.55, .05, .05), step(length(f), .2) * step(.6, cel)); wire = max(wire, tick);
+    if (slot != 0) { c = vec3(.62, .42, .17) * (.65 + .5 * en); wire = 1.; } c = mix(c, slot == 0 ? vec3(.75, .52, .22) : c, wire); rough = mix(.14, .3, wire); metal = wire * .95; sH = wire * .5; sRim = .15; sLit = slot == 0 ? wire * (.05 + .45 * uHeat) : 0.;`,
+  // Rolled plate: panel lines, bolts, hazard chevrons half worn away, and heat in the joints.
+  'bulwark-prime': `
+    vec3 g = abs(fract(p * vec3(1.9, 1.7, 1.9) + .13) - .5); float seam = 1. - smoothstep(.012, .03, min(g.x, min(g.y, g.z))), bolt_ = smoothstep(.09, .06, length(abs(g.xy) - vec2(.4))) + smoothstep(.09, .06, length(abs(g.zy) - vec2(.4)));
+    float brush = kNoise(p * vec3(8., 60., 8.)), wear = smoothstep(.45, .7, kNoise(p * 5.) * .6 + kNoise(p * 19.) * .4), zone = step(.62, kHash(floor(p * vec3(1.9, 1.7, 1.9) + .13) + 4.)), chev = step(.5, fract((p.x + p.z) * 4.5 + abs(fract(p.y * 1.7) - .5) * 5.));
+    vec3 steel = vec3(.17, .19, .21) * (.7 + .5 * brush), paint = mix(vec3(.05, .05, .055), vec3(.75, .32, .05), chev); c = mix(steel, paint, zone * (1. - wear)); if (slot == 2) c = mix(vec3(.5, .2, .04), steel, wear); c *= 1. - .7 * seam; c += clamp(bolt_, 0., 1.) * .07;
+    rough = mix(.34 + .25 * brush, .62, zone * (1. - wear)); metal = mix(.9, .1, zone * (1. - wear)); sH = -seam * 1.2 + clamp(bolt_, 0., 1.) * .9; sLit = seam * (.1 + .7 * uHeat);`,
+};
+export const SKINNED = Object.freeze(Object.keys(SKINS));
+const SLOT = { body: 0, secondary: 1, accent: 2, glow: 3 };
+const worn = new WeakMap();
+
+/** Give every material of a boss's body its skin and the shared life uniforms. Safe to call again on the same body. */
+export function skinBoss(meshes, id, life, { unit = 1, box = [0, 2], low = false } = {}) {
+  for (const mesh of meshes) {
+    const m = mesh.material; if (!m?.isMeshStandardMaterial || mesh.userData.kit) continue;
+    const uniforms = { ...life, uSkinUnit: { value: 1 / unit }, uSkinBox: { value: [box[0], box[1]] }, uSlot: { value: SLOT[m.name] ?? 2 } };
+    if (worn.has(m)) { Object.assign(worn.get(m), uniforms); m.needsUpdate = true; continue; }
+    worn.set(m, uniforms);
+    const prev = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
+    m.onBeforeCompile = (shader, renderer) => { prev?.call(m, shader, renderer); patchSkin(shader, uniforms, id, low); };
+    m.customProgramCacheKey = () => `${key ? key() : ''}|boss-${id}${low ? '-low' : ''}`;
+    m.needsUpdate = true;
+  }
+}
+
+export function patchSkin(shader, uniforms, id, low = false) {
+  if (shader.fragmentShader.includes('uSkinUnit')) return;
+  Object.assign(shader.uniforms, uniforms);
+  shader.vertexShader = liveProject(shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vSkinP; varying vec3 vSkinN; varying vec3 vLifeW;')
+    .replace('#include <skinning_vertex>', `#include <skinning_vertex>\nvSkinP = position; vSkinN = normal;${LIFE_VERTEX}`));
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\nuniform float uSkinUnit; uniform vec2 uSkinBox; uniform float uSlot; varying vec3 vSkinP; varying vec3 vSkinN;\n${NOISE}${LIFE_PARS}${LIFE_FRAGMENT}`)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${LIFE_CUT}`)
+    .replace('#include <normal_fragment_begin>', `
+float sLit = 0., sRim = 0., sH = 0.;
+if (uSlot < 2.5) {
+  int slot = int(uSlot + .5); vec3 p = vSkinP * uSkinUnit, n = normalize(vSkinN), V = normalize(vViewPosition), c = diffuseColor.rgb; float h = clamp((vSkinP.y - uSkinBox.x) / max(uSkinBox.y - uSkinBox.x, .01), 0., 1.);
+  float nv = clamp(abs(dot(normalize(vNormal), V)), 0., 1.), rough = roughnessFactor, metal = metalnessFactor;
+  {${SKINS[id]}
+  }
+  float shade = clamp(dot(diffuseColor.rgb, vec3(.3, .6, .1)) * 1.6 + .55, .55, 1.15); diffuseColor.rgb = c * shade; roughnessFactor = clamp(rough, .05, 1.); metalnessFactor = clamp(metal, 0., 1.);
+}
+#include <normal_fragment_begin>`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${low ? '' : 'normal = kBump(-vViewPosition, normal, sH * .022 / uSkinUnit * .5);'}`)
+    .replace('#include <lights_physical_fragment>', `{
+  float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), fr = pow(1. - nv, 2.6);
+  // Charge climbs the veins from the feet, then holds: the body is lit just before it lands the blow.
+  float climb = smoothstep(0., .25, uCharge * 1.3 - clamp((vSkinP.y - uSkinBox.x) / max(uSkinBox.y - uSkinBox.x, .01), 0., 1.) * .3), beat = .85 + .15 * sin(uClock * (2. + 5. * uHeat));
+  totalEmissiveRadiance += uVein * min(1.5, sLit * beat * (1. + 2.4 * climb * uCharge) + sRim * fr * (.3 + .3 * uHeat) + fr * uCharge * .35 + uFlash * (fr * .9 + sLit));
+  if (lifeEdge > 0.) totalEmissiveRadiance = mix(totalEmissiveRadiance, uBurn * 1.8, lifeEdge);
+}
+#include <lights_physical_fragment>`);
+}

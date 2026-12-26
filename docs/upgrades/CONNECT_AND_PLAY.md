@@ -564,7 +564,10 @@ Hostile creatures, bosses and pets now differ by silhouette, move on the sim's t
 | `game/src/three/creature/strike.js` | Pure. `MOVES` (the 13 move ids: clip, performance, ground shape, danger), `moveOf(event, archetype, script)`, `strikePlan(wind, contact, duration)`, charge and beat curves, `telegraphOf`. |
 | `game/src/three/creature/kit.js` | Code-built anatomy merged into at most three skinned meshes per creature (hide, metal, glow), rigidly bound to the creature's own skeleton, animated in the vertex shader (spin, sway, grow and shed by group). |
 | `game/src/three/creature/dress.js` | Tier dress (common, veteran, elite), fifteen Oath element styles, Rift Warden halo, Herald standards, raptor feathers. `BUDGET`, `TIER_SCALE`. |
-| `game/src/three/creature/bosses.js` | The fifteen boss builds and their phase groups. Its own chunk (22.9 KB), loaded the first time a boss is in view. |
+| `game/src/three/creature/bosses.js` | The fifteen boss builds and their phase groups. Its own chunk (87.4 KB with the three files below), loaded the first time a boss is in view. |
+| `game/src/three/creature/parts.js`, `bossSkin.js`, `spectacle.js` | Boss-only: the finer parts (masks, tomes, gears, flasks, boughs), one body skin per boss, and what a boss does to the ground and air around it. |
+| `game/src/three/creature/surface.js` | The procedural surface of every kit part (stone, brass, ice, paper, gilt, liquid and the rest), the see-through veils (hex field, script, accretion disc, door, flame) and the shared life uniforms. |
+| `game/src/three/creatureProportions.js` | One body plan per boss: joints moved, skin reshaped in bind space, takes shifted to match. |
 | `game/src/three/creature/flight.js` | Pure flight and hover state (take-off, beat, bank, dive pitch, landing flare, altitude shadow). |
 | `game/src/three/creature/visuals.js` | Rank ring, altitude shadow, affix visuals, loading silhouette, throat light: one shader, shared geometry. |
 | `game/src/three/creature/pets.js` | `PET_BODIES`: summoning ability id → archetype, friendly tint, scale. |
@@ -588,27 +591,29 @@ Every archetype has three tiers that differ in outline, not only in tint: a comm
 
 ### What changed, by boss
 
-Each build has four groups: worn always, shed in phase two, grown in phase two, grown in the final phase. The motif is the one in `DISTINCT_CREATURE_DESIGNS`.
+Each build has four groups: worn always, shed in phase two, grown in phase two, grown in the final phase. Each boss also has its own body plan (`creatureProportions.js`) and its own skin (`bossSkin.js`), so two bosses on one GLB no longer share a silhouette.
 
-| Boss | Opening | Phase two | Final |
-|---|---|---|---|
-| Furnace Wyrm Vahl | six shuttered chimney plates, horns, slag-rake tail | plates blow off, ember spines | great horns, fan of fire |
-| The Glacier Librarian | cryostasis ward frame, circling catalogue, icicle beard | frame lights, crown of ice | wings of ice pages |
-| Thunderhead Colossus | probe fins, relay spine with charged tips | storm rings and orbiting charges | mast and crown of conductors |
-| The Abyssal Maw | leviathan fins, tusks, hood frills | brood lights along the flanks | dorsal sail, lure over the mouth |
-| Geode Titan | rock crust, tuning forks | crust struck off, geode shards | crown of crystal, back spires |
-| The Hollow Chorus | five masks circling | second ring of seven | organ pipes and feathers |
-| Elder Graft Behemoth | bough crown with fruit | blossom | root thorns through arms and back |
-| Mother of Vials | racked vials, condenser coils, siphon | vials leave the rack and circle | the retort, leg spikes |
-| Seraph of the Last Light | iris of light, four shields | shields gone, outer ring of rays | six wings |
-| Gravemass | ballast sacs, orbiting stones | outer ring of stones and light | black sun |
-| The Absent Magistrate | three sealed doorways, crown | seals break, doors lit | horns, ring of shards |
-| The Crimson Rite | pact anchors in the back, horns | anchors torn out, blood spines | turning crown of thorns |
-| The Unfolded | five screens | fan of pages behind | outer ring, halo of prisms |
-| The Escapement Engine | great wheel, pendulum, shoulder gears | orbiting gears | the dial and its hand |
-| Bulwark Prime | projector, tool arm, core, barrier wall | wall fails, antennas and drones | mast and ring |
+| Boss | Body and skin | Opening | Phase two | Final |
+|---|---|---|---|---|
+| Furnace Wyrm Vahl | squat iron drake, glowing casting cracks | chimneys, furnace grate, tusks | grate blows open | mane and chimneys on fire |
+| The Glacier Librarian | tall thin ice | bookcase on the back, spectacles, ledger and lamp | crown of ice, loose pages | wings of written pages |
+| Thunderhead Colossus | huge fists, weathered copper | three coils, a dynamo, pauldrons | arcs between the coils | a turning storm ring overhead |
+| The Abyssal Maw | black eel, lit spots | lure, tusk jaw, frills | gill crest and great tusks | tentacles out of a pool |
+| Geode Titan | one arm larger, stone over amethyst | geode for a back, rock ribs | the chest opens on crystal | crystal crown and shards |
+| The Hollow Chorus | small conductor in red | organ on the back, five masks | second rank of pipes, stave rings | one great face with a halo of pipes |
+| Elder Graft Behemoth | trunk on roots | canopy, iron braces, bark over the hollow | blossom, a flame in the hollow | the whole wood |
+| Mother of Vials | small spider, enamel green | a flask taller than a man, stoppered vials | vials circle, the neck vents | glass spines, great vials |
+| Seraph of the Last Light | cracked porcelain and gold | six wings, watching eyes, engraved shields | shields gone, more eyes | gimbal rings of eyes |
+| Gravemass | night stone, no head | a hole with an accretion disc | the disc tilts and widens | gravestones in orbit |
+| The Absent Magistrate | court black, no face | scales, gavel, a sealed door behind | the door opens | a circle of lit doors, a crown |
+| The Crimson Rite | long-legged, flayed, tally scars | antlers, lantern, chain, ribs outside | ribs open and burn | blood antlers, spears |
+| The Unfolded | folded paper on crane legs | paper fans, a bound book for a chest | the book opens into script | a wheel of printed pages |
+| The Escapement Engine | clock case, cloisonné shanks | dial, great wheel, pendulum, case doors | the movement comes out | an armillary of rings |
+| Bulwark Prime | gatehouse, hazard paint | towers, portcullis, shield, hex-field wards you see him through | wards fall, guns rise | tower, drones, small wards |
 
-`intro`, `phase` and `enrage` play the `roar` take, flash the lit anatomy and emit the existing `camera:shake` / `camera:kick` bus events; `camera.js` is untouched. On death the build collapses into the body over 1.6 s while the lit parts flare. Rift Wardens (name starts "Rift Warden") wear a turning halo of rift glass and a violet ring; Heralds ("Herald of …") carry two standards and a crown of rays. Both get the boss bar and follow `sc`.
+Beats are staged by `bossStage` in `creature/index.js`: arrival (the body burns in through its element, shockwave, column), phase (armour thrown off as debris, shockwave over the terrain, then the new form unfolds), and death over 4.6 s (collapse, dissolve or crush to a point, by boss). Veins in skin and kit fill from the feet up through every wind-up. Reduced motion drops the column, motes and debris and keeps the ground wave; the flash setting scales the light.
+
+`intro`, `phase` and `enrage` play the `roar` take, flash the lit anatomy and emit the existing `camera:shake` / `camera:kick` bus events; `camera.js` is untouched. On ordinary creatures the build collapses into the body over 1.6 s on death while the lit parts flare. Rift Wardens (name starts "Rift Warden") wear a turning halo of rift glass and a violet ring; Heralds ("Herald of …") carry two standards and a crown of rays. Both get the boss bar and follow `sc`.
 
 ### Strikes
 
@@ -631,7 +636,8 @@ The sim spawns a pet with `model: <ability id>`, which named no creature, so pet
 | common, pet | ≤ 700 | ≤ 3 kit (+1 ring for a pet) |
 | veteran | ≤ 1,500 | ≤ 3 |
 | elite | ≤ 2,800 | ≤ 3 kit + 1 ring |
-| boss | ≤ 7,000 | ≤ 3 kit + 1 ring |
+| Warden, Herald | ≤ 7,000 | ≤ 4 kit + 1 ring |
+| boss | ≤ 45,000 (10,700 to 44,700 built); ≤ 20,000 on `low` | ≤ 5 kit + 1 ring, +4 only during a beat |
 | each affix | ≤ 320 | 1 (at most 3 affixes shown, 1 on `low`) |
 
 Kit geometry is shared per recipe with a reference count and disposed with its last user; materials and uniforms are per creature and released on despawn. Nothing allocates per frame. On `low`: thinner ridges, no elite ring, one affix. Beyond 34 m affix visuals and the throat light are dropped; beyond 60 m the ring and altitude shadow.
@@ -639,7 +645,7 @@ Kit geometry is shared per recipe with a reference count and disposed with its l
 ### Bytes
 
 - Title bundle: +2.1 KB minified (the new shapes in `strike-warning.js`, which the title's `game` chunk already held, and the one-line hook in `ui/index.js`). The move table itself loads with the world.
-- After the title: creature runtime about 39.5 KB minified in the `actors` chunk, `creature-motion.js` +4.8 KB, `strike` 5.4 KB, `bosses` 22.9 KB (on demand), `bossbar` 4.9 KB JS + 2.7 KB CSS.
+- After the title: creature runtime about 39.5 KB minified in the `actors` chunk, `creature-motion.js` +4.8 KB, `strike` 5.4 KB, `bosses` 87.4 KB, 29.4 KB gzipped (on demand); the boss rework added 100 KB minified in all, 24.9 KB of it in `actors`; all emitted JS went from 29,551,536 to 29,651,641 bytes, 51,641 over the 29,600,000 limit in `test/release-size.mjs`, which was not raised, `bossbar` 4.9 KB JS + 2.7 KB CSS.
 - `npm run test:release` at this commit: title 3,203,822 of 3,200,000, total 24,761,480 of 24,600,000. Both limits were already passed by the merged streams before this section's 2.1 KB.
 
 ### How to stage it
@@ -662,7 +668,7 @@ From `game/`: `CHROMIUM=/usr/bin/google-chrome node qa/creature-stage.mjs after 
 - The contact frame is the forge's keyed fraction of the clip, not measured per clip at run time; `clipContact` measures it and the test only checks it falls inside the take.
 - wraith and wisp tier trim is nearly invisible from the front; their tiers still read mostly by species and colour.
 - Veteran and elite shoulder plates on bipeds are plain slabs.
-- Boss builds are large next to the body on the drakes; sizes were tuned from two rounds of stills.
+- The gilt and cloth script on the Magistrate and the clock doors is coarse up close.
 - Town NPCs were not touched: role costume and props, idle business, quest markers at 40 m and reactions to player and weather remain to do.
 - The stag mount is dark because `three/mount/index.js` builds it with `createModelBody` and never calls `dressDenizen`; the creature atlases carry relief in grey and get their colour there. That file belongs to motion, so it was left; passing the body through `dressDenizen(body, { kind: 'mob', oath, creature: { archetype: 'stag', oath, role: 'game', tint } }, wardrobe, wet, compact)` should fix it, untested.
 ## creature-sim

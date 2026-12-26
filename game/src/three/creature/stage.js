@@ -3,7 +3,8 @@
 // graph, then the creature runtime in ./index.js when it exists), so a sheet shows what the game draws.
 //
 //   node game/qa/creature-stage.mjs            (writes the sheets under docs/upgrades/evidence/connect-and-play/creatures)
-//   spec: { id, role?, pose: 'idle'|'strike'|'air'|'roar', move, wind, at, phase, afx, sc, yaw, pet, label, sub }
+//   spec: { id, role?, pose: 'idle'|'strike'|'air'|'roar', move, wind, at, phase, afx, sc, yaw, pet, label, sub,
+//     event: 'intro'|'phase'|'down' (seen `at` seconds after it), silhouette: true, zoom }
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AssetLibrary, BodyFactory } from '../models.js';
@@ -13,7 +14,7 @@ import { OATH_BY_ID } from '@shared/oaths.js';
 import { installAnimGraph } from '../anim-graph.js';
 import { addContactShadow } from '../contactShadow.js';
 
-const W = 512, H = 512;
+let W = 512, H = 512, floor;
 let renderer, scene, camera, assets, factory, kit, runtime, hero, previous;
 
 async function boot(quality) {
@@ -24,7 +25,7 @@ async function boot(quality) {
   scene = new T.Scene(); scene.background = new T.Color('#27313f'); scene.fog = new T.FogExp2('#27313f', .012);
   const pm = new T.PMREMGenerator(renderer), room = new RoomEnvironment();
   scene.environment = pm.fromScene(room, .035).texture; scene.environmentIntensity = .4; room.dispose(); pm.dispose();
-  const floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: 0x4a5560, roughness: .86 }));
+  floor = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: 0x4a5560, roughness: .86 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   const key = new T.DirectionalLight(0xffe4c4, 3), rim = new T.DirectionalLight(0x9fcfff, 3.2);
   key.position.set(-5, 9, 6); rim.position.set(3, 4, -5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
@@ -45,8 +46,9 @@ async function boot(quality) {
 export const hasRuntime = async () => { await boot('high'); return !!runtime; };
 
 /** Render one spec; resolves to a JPEG data URL plus what was measured. */
-export async function tile(spec, quality = 'high') {
+export async function tile(spec, quality = 'high', size2 = 512) {
   await boot(quality);
+  if (size2 !== W) { W = H = size2; renderer.setSize(W, H); }
   const base = CREATURE_BY_ID[spec.id];
   if (!base && !spec.pet) throw new Error('Unknown creature ' + spec.id);
   let creature = base && spec.role && spec.role !== base.role ? { ...base, role: spec.role, scale: spec.role === 'boss' ? base.scale : undefined } : base;
@@ -81,6 +83,11 @@ export async function tile(spec, quality = 'high') {
     if (runtime && !spec.before) runtime.beginStrike?.(actor, ev, now, env); else graph.playAnim('attack');
     const until = spec.at ?? ev.wind; for (let t = 0; t < until; t += 1 / 60) step(1 / 60);
   }
+  if (spec.event && runtime) {
+    if (spec.event === 'down') { actor.alive = false; graph.playAnim('death'); }
+    runtime.bossEvent?.(actor, { op: spec.event, phase: spec.to ?? 2, phases: 3 }, env, now);
+    for (let t = 0; t < (spec.at ?? 1); t += 1 / 30) step(1 / 30);
+  }
   root.updateMatrixWorld(true);
   contact.update(() => 0, () => -Infinity, now, 1);
   // Frame on what is drawn.
@@ -101,16 +108,26 @@ export async function tile(spec, quality = 'high') {
   if (spec.far) { camera.position.set(Math.sin(yaw) * spec.far, 4, Math.cos(yaw) * spec.far); camera.lookAt(mid); }
   camera.fov = spec.far ? 2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(27.5)) * 250 / 1080)) : 24; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   renderer.render(scene, camera);
-  const data = renderer.domElement.toDataURL('image/jpeg', .9);
+  const data = spec.silhouette ? silhouette() : renderer.domElement.toDataURL('image/jpeg', .9);
   const info = { id: spec.id, tris: Math.round(tris), draws, height: +size.y.toFixed(2), finite: Number.isFinite(size.x + size.y + size.z), extra: actor.kitStats ?? null };
   contact.dispose(); runtime?.releaseBody?.(actor); root.removeFromParent();
   previous?.dispose(); previous = body;
   return { data, info };
 }
 
+/** The outline alone: what covers both a black and a white backdrop is the creature. */
+function silhouette() {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }), bg = scene.background, fog = scene.fog, shots = [];
+  floor.visible = false; scene.fog = null;
+  for (const c of ['#000000', '#ffffff']) { scene.background = new T.Color(c); renderer.render(scene, camera); g.drawImage(renderer.domElement, 0, 0); shots.push(g.getImageData(0, 0, W, H)); }
+  floor.visible = true; scene.background = bg; scene.fog = fog;
+  const [a, b] = shots; for (let i = 0; i < a.data.length; i += 4) { const k = Math.abs(a.data[i + 1] - b.data[i + 1]); a.data[i] = a.data[i + 1] = a.data[i + 2] = 20 + k * .85; a.data[i + 3] = 255; }
+  g.putImageData(a, 0, 0); return cv.toDataURL('image/jpeg', .9);
+}
+
 /** Compose tiles into one labelled sheet. `specs` may carry label/sub; `cols` tiles per row. */
 export async function sheet(specs, { cols = 4, cell = 320, title = '', quality = 'high', jpeg = .8 } = {}) {
-  const tiles = []; for (const s of specs) tiles.push(await tile(s, quality));
+  const tiles = []; for (const s of specs) tiles.push(await tile(s, quality, Math.max(512, cell)));
   const canvas = document.createElement('canvas'), head = title ? 44 : 0, row = cell + 46;
   canvas.width = cols * cell; canvas.height = head + Math.ceil(specs.length / cols) * row;
   const g = canvas.getContext('2d'); g.fillStyle = '#10161f'; g.fillRect(0, 0, canvas.width, canvas.height); g.textAlign = 'center';
