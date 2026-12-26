@@ -1,6 +1,7 @@
 // Contact sheets of weapons on a hero, drawn in the inspector with one page and one WebGL context.
 //   node qa/arsenal-sheet.mjs OUTDIR forged            every forged GLB weapon in hand, 25 a sheet
 //   node qa/arsenal-sheet.mjs OUTDIR forge [kind]      code-built weapons: one sheet a kind, fifteen elements
+//   node qa/arsenal-sheet.mjs OUTDIR kinds             every code-built kind in three elements
 //   node qa/arsenal-sheet.mjs OUTDIR rarity            five rarities of a few weapons, forged and code-built
 //   node qa/arsenal-sheet.mjs OUTDIR stow              the same weapons slung on the back
 //   node qa/arsenal-sheet.mjs OUTDIR list id[,id…]     any ids ('swords/saber', 'elemental/fire-blade'), option JSON as 4th argument
@@ -18,8 +19,9 @@ const forged = allWeaponIds().filter((id) => !weaponEntry(id)?.build);
 const sheets = [];
 if (mode === 'forged') for (let i = 0; i < forged.length; i += 25) sheets.push({ name: `hands-forged-${1 + i / 25}`, items: forged.slice(i, i + 25).map((id) => ({ id, label: short(id), o: { ...FRONT, rarity: 1 } })) });
 else if (mode === 'forge') for (const kind of arg ? [arg] : Object.keys(PROCEDURAL_KINDS)) sheets.push({ name: `elemental-${kind}`, items: ELEMENTS.map((e) => ({ id: `arsenal:elemental/${e}-${kind}`, label: `${e} ${kind}`, o: { ...FRONT, rarity: 3 } })) });
-else if (mode === 'rarity') sheets.push({ name: 'rarity-ladder', items: ['swords/saber', 'heavy_impact/war-hammer', 'polearms/glaive', 'elemental/frost-blade', 'elemental/storm-spear', 'elemental/cosmic-staff'].flatMap((w) => [0, 1, 2, 3, 4].map((rarity) => ({ id: `arsenal:${w}`, label: `${w.split('/')[1]} · ${['common', 'uncommon', 'rare', 'epic', 'legendary'][rarity]}`, o: { ...FRONT, rarity, element: w.includes('hammer') ? 'fire' : w.includes('glaive') ? 'storm' : 'frost' } }))) });
-else if (mode === 'stow') sheets.push({ name: 'stowed-on-back', items: ['swords/saber', 'swords/greatsword', 'polearms/glaive', 'archery/longbow', 'shields/kite-shield', 'heavy_impact/war-hammer', 'casting_implements/staff', 'short_blades/twin-shortblade', 'firearms/rifle', 'elemental/fire-greatblade'].filter((w) => weaponEntry(`arsenal:${w}`)).map((w) => ({ id: `arsenal:${w}`, label: `${w} (stowed)`, o: { ...BACK, rarity: 2, stowed: true } })) });
+else if (mode === 'kinds') sheets.push({ name: 'elemental-kinds', COLS: 6, items: Object.keys(PROCEDURAL_KINDS).flatMap((kind, i) => [0, 5, 10].map((k) => { const e = ELEMENTS[(i + k) % 15]; return { id: `arsenal:elemental/${e}-${kind}`, label: `${e} ${kind}`, o: { ...FRONT, rarity: 3 } }; })) });
+else if (mode === 'rarity') sheets.push({ name: 'rarity-ladder', items: ['swords/saber', 'heavy_impact/warhammer', 'polearms/glaive', 'elemental/frost-blade', 'elemental/storm-spear', 'elemental/cosmic-staff'].flatMap((w) => [0, 1, 2, 3, 4].map((rarity) => ({ id: `arsenal:${w}`, label: `${w.split('/')[1]} · ${['common', 'uncommon', 'rare', 'epic', 'legendary'][rarity]}`, o: { ...FRONT, rarity, element: w.includes('hammer') ? 'fire' : w.includes('glaive') ? 'storm' : 'frost' } }))) });
+else if (mode === 'stow') sheets.push({ name: 'stowed-on-back', items: ['swords/saber', 'swords/greatsword', 'polearms/glaive', 'archery/longbow', 'shields/kite-shield', 'heavy_impact/warhammer', 'casting_implements/staff', 'short_blades/twin-shortblade', 'firearms/rifle', 'elemental/fire-greatblade'].filter((w) => weaponEntry(`arsenal:${w}`)).map((w) => ({ id: `arsenal:${w}`, label: `${w} (stowed)`, o: { ...BACK, rarity: 2, stowed: true } })) });
 else sheets.push({ name: process.env.NAME ?? 'list', items: arg.split(',').map((w) => ({ id: `arsenal:${w}`, label: w, o: { ...FRONT, ...(extra ? JSON.parse(extra) : {}) } })) });
 
 mkdirSync(outDir, { recursive: true });

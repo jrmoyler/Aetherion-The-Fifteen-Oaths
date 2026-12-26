@@ -146,9 +146,9 @@ const KIND = {
   },
   daggers(c) { // one dagger; index.js stands a mirrored twin beside it as blade.right / blade.left
     grip(c, -.055, .05, .015); pommel(c, -.055, .02); guard(c, .06, .1, .016);
-    const b = blade(c, { y: .06, length: .34, width: .042, thick: .009, segments: 16 });
+    const b = blade(c, { y: .06, length: .34, width: .042, thick: .009, segments: c.fine ? 16 : 10 });
     c.nodes['grip.secondary'] = [0, 0, 0];
-    ornament(c, c.style.ornaments[0], { y: .07, r: .028, up: .08 });
+    if (c.fine) ornament(c, c.style.ornaments[0], { y: .07, r: .028, up: .08 });
     motesAround(c, [0, .1, 0], [b.tip[0], b.tip[1], 0], .03);
   },
   spear(c) {

@@ -10,6 +10,9 @@ import { arsenalWeaponMaterial } from './char-material-forge.js';
 import { canonWeapon, arsenalForGear } from '../../../shared/arsenal.js';
 import { weaponEntry, weaponClassOf, rarityIndex, lookElement } from './forge/contract.js';
 import { BASIS, holdPlan, loaderName, gripPoint } from './forge/holds.js';
+import { cloneSurface } from './forge/clone.js';
+
+export { cloneSurface };
 
 const base = () => `${import.meta.env?.BASE_URL ?? '/'}assets/arsenal/`;
 const AXES = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
@@ -27,15 +30,6 @@ export function arsenalWeaponOf(item, oath, cls) {
 /** Everything a carry needs from an item (or from another player's public gear): `{ id, rarity, element }`. */
 export function weaponLook(item, oath, cls) {
   return { id: arsenalWeaponOf(item, oath, cls), rarity: rarityIndex(item), element: lookElement(item, oath) };
-}
-
-/** A material clone that keeps its shader patch and the uniforms it shares (three's own clone() drops both). */
-export function cloneSurface(material) {
-  const twin = material.clone();
-  if (Object.hasOwn(material, 'onBeforeCompile')) twin.onBeforeCompile = material.onBeforeCompile;
-  if (Object.hasOwn(material, 'customProgramCacheKey')) twin.customProgramCacheKey = material.customProgramCacheKey;
-  twin.userData = { ...material.userData };
-  return twin;
 }
 
 const namedNode = (model, name) => model.getObjectByName(loaderName(name)) ?? model.getObjectByName(name) ?? null;

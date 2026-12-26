@@ -227,7 +227,8 @@ export async function init(ctx) {
       const castTime = ab.castTime ?? 0;
       // animation
       let anim;
-      if (ab.kind === 'basic') anim = ab.shape === 'melee' ? `attack_${(state.combo++ % 3) + 1}` : 'cast_release';
+      // arsenal-client: a weapon class names its own clip chain; the actor steps through it (anim-moves selectMove)
+      if (ab.kind === 'basic') anim = ab.clips?.length ? ab.clips[state.combo++ % ab.clips.length] : ab.shape === 'melee' ? `attack_${(state.combo++ % 3) + 1}` : 'cast_release';
       else if (castTime >= 0.4) anim = 'cast_channel';
       else anim = ab.shape === 'zone' ? 'cast_aoe' : 'cast_release';
       try { p.playAnim?.(anim, { speed: 1, ability: ab, slot, ultimate: slot === 5, target: tgt ?? aim }); p.lastActionAt = now / 1000; } catch { /* optional */ }
@@ -360,7 +361,9 @@ export async function init(ctx) {
     const p = player();
     const amount = Math.round(e.amount ?? 0);
     let feel = { combo: 0 };
-    try { feel = juice?.onHit(e, dst) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
+    // arsenal-client: your basic attack lands with its weapon class's weight
+    const weaponFeel = selfSrc && !e.dot && String(e.ability ?? '').startsWith('basic/') ? state.hotbar[0]?.feel ?? null : null;
+    try { feel = juice?.onHit(e, dst, weaponFeel) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
     if (amount <= 0 && !e.absorbed) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: 'Miss', kind: 'miss', element, taken: selfDst });
     else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo });
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });

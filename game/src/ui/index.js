@@ -164,6 +164,7 @@ function build(ctx) {
   // ---------- windows
   const worldmap = createWorldMap(ui);
   const charpanel = createCharPanel(ui);
+  ui.swapWeapons = charpanel.swapWeapons; // arsenal-client: exchange drawn and stowed weapon; bind a key to this
   const settings = createSettings(ui);
   windows.map = { win: worldmap.win, onOpen: worldmap.onOpen };
   windows.character = { win: charpanel.win, onOpen: charpanel.onOpen };
