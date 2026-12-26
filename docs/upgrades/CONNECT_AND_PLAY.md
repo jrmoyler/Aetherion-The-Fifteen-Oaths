@@ -478,3 +478,77 @@ The title grew by 2.9 KB (window slots, swap and event hunks); it is inside the 
 - Codex cards are names only, without icons. The loot presentation itself is left to whoever listens to `arsenal:found`.
 - Gamepad focus was not exercised; the new controls are ordinary buttons in the window's existing order.
 - `combat-route.test.mjs` now expects `cast_projectile` for a sorcerer's basic attack, because the weapon class names the clip.
+
+## wildlife
+
+All 318 animals of [animaJS](https://github.com/maxliebscher/animaJS) (MIT, 53 packs) live in the fifteen realms, placed by habitat, streamed around the player and held inside a budget per quality tier. They are ambient and local to each client: no collision, no targeting, nothing on the network, ray casts disabled.
+
+### What was built
+
+- `game/src/three/wildlife/habitats.js`: 67 communities (a red deer family, the birds of a hedge, a dairy herd, the cats of a town) and a table of which realm holds which on six kinds of ground (open land, shore, water, deep water, the farm ring outside a city wall, inside the walls). 265 species are simulated by the library's wildlife layer; the other 53 (insects without a simulation profile) are shown beside the player by `micro.js`, a few kinds at a time, changing every 14 m, drawn 2.5 times life size.
+- `placement.js`: 96 m cells, four hashed spots a cell (no `Math.random`). A spot is refused on lava, within 7 m of a road, on a rock face, at the waterline and at the city wall; only the city set stands inside the walls; farms stand within 150 m outside them. The same rule is given to the simulation as its `walkable` test, so animals do not wander on to that ground either.
+- `manager.js`: wakes the nearest sites (one animaJS world and one draw layer each), sleeps them with a distance margin and a pause, steps and draws them nearest first, and hides any layer that would take the frame over its draw calls or triangles. `packs.js` loads a pack's small distant file first and its full-detail file only when one of its animals is close on a tier that allows it; unused packs are dropped after 20 s, full detail after 30 s, libraries are released with `disposeAnimalLibrary` once no layer draws them.
+- `sites.js`: starting positions, food and cover for a site, perches on real trunks where `world.trunkHit` finds one, and game-scale flight (buzzards circle at 30 m, not at the library's garden scale).
+- Behaviour comes from the library: herds with young, grazing and ruminating, flocks, hunting pairs, glow-worms and bats after dusk, shelter in rain. The hero is an observer whose noise grows with speed; a cast or a hit on `net:ev` and `player:splash` frighten everything near for 1.4 s. The hour is `ctx.render.timeOfDay`, the weather `ctx.render.weather`. Communities whose cast would lie up at noon are told the nearest twilight, so deer graze by day.
+- `terrain.js`: footing from `world.heightAt`, cached on the lattice of the terrain mesh.
+- `index.js` binds it to the game: `ctx.wildlife = { update, stats(), setEnabled(), dispose(), manager }`, update order 43, `?wildlife=0` turns it off.
+- `game/scripts/sync-animals.mjs` hard-links (or copies) the packs from `node_modules/animajs/assets` to `game/public/animals/` (ignored by git) before `dev` and `build`; a second run takes 0.1 s. `ANIMALS_NEAR=0` leaves out the full-detail files (17 MB instead of 266 MB); the game then draws everything with the distant models.
+- Licences: `game/public/licenses/animajs.txt` (animaJS MIT and the Insect World notice by xr843), `animajs-insect-world.txt`, `animajs-third-party.md` and `animajs-motion.md` (the upstream motion credits, verbatim).
+
+### Habitat table (summary)
+
+| realm | open land | water and shore | city edge |
+|---|---|---|---|
+| volcanic (sparse) | basking reptiles, cliff raptors, crows, jackals, bats | gulls | carters, goats, barn owl |
+| glacial (sparse) | reindeer, mountain hares and ptarmigan, wolves, owls | geese, gulls, fish | farm dogs, goats, beef cattle |
+| alpine | chamois, ibex, marmots, mouflon, bear, lynx, grouse | waterfowl, waders, fish | goats, beef cattle, sheep |
+| coast | hares, field birds, fox, butterflies, raptors, swifts | gulls, waders, otters, waterfowl, geese, fish | poultry, farm pond, sheep, paddock |
+| canyon (sparse) | reptiles, mouflon, cliff raptors, kestrel and voles, jackals | beaver bank, waders, waterfowl | goats, carters, camelids |
+| cliffs | cliff raptors, hares, field birds, partridges, crows | gulls, waders, waterfowl, geese | sheep, paddock, goats |
+| forest | red, roe and fallow deer, boar, bison, elk, wolves, bear, lynx, woodland birds, night prowlers, owls | beaver bank, otters, pond life | pigs, paddock, rabbitry |
+| marsh | boar, elk, roe deer, pond life, glow-worms, bats | waders, beaver bank, otters, waterfowl, geese, fish | water buffalo, farm pond, pigs |
+| meadow | hares, field birds, butterflies, fox, kestrel, roe deer, voles, partridges | waders, pond life, waterfowl, geese, fish | dairy herd, sheep, paddock, poultry, pigs, rabbitry, carters |
+| highland | red deer, wolves, bear, lynx, grouse, mountain hares, owls | beaver bank, waders, geese | beef cattle, sheep, paddock |
+| badlands (sparse) | reptiles, jackals, raptors, ground squirrels, crows | waders | carters, goats, camelids |
+| crimson | fallow deer, hedge and woodland birds, butterflies, fox | waders, pond life, waterfowl | peafowl, rabbitry, paddock, poultry |
+| terraces | butterflies, field birds, hares, partridges, swifts | waders, pond life, waterfowl, geese | water buffalo, goats, camelids, poultry, peafowl |
+| plateau | bison, ground squirrels, raptors, reptiles, jackals | waders, geese | camelids, paddock, beef cattle |
+| industrial (sparse) | crows, fox, bats, swifts | gulls | carters, farm dogs, barn owl |
+
+Every city has cats, dogs, pigeons and sparrows, wall lizards, and rats, mice and a raccoon at night. The test `habitats.test.mjs` fails if any pack or species of the catalogue is unplaced, if a species is cast in a habitat it does not live in, or if a farm animal stands anywhere but at a city's edge.
+
+### Old creature sets
+
+The new layer complements `realmCreatures.js` (high flocks, whale, savanna herds, caribou and moose stay). Doubling was avoided in two places: the meadow's `villageLivestock` set is stood down through the new `ctx.creatures.suppress(ids)` while wildlife runs, and the highland has no animaJS reindeer or elk beside the old caribou and moose. `realmCreatures.js` now gives ultra the high counts (it fell through to medium).
+
+### Budgets (hard caps, `budget.js`)
+
+| tier | sites | animals | full-detail animals | draw calls | triangles | packs | pack bytes | insects |
+|---|---|---|---|---|---|---|---|---|
+| low | 3 | 26 | 0 | 12 | 70,000 | 6 | 3.5 MB | 2 |
+| medium | 5 | 60 | 2 | 34 | 260,000 | 10 | 22 MB | 5 |
+| high | 8 | 110 | 5 | 64 | 560,000 | 14 | 42 MB | 9 |
+| ultra | 11 | 160 | 8 | 100 | 1,000,000 | 18 | 70 MB | 14 |
+
+Draw calls and triangles are those of the main pass; on high and ultra the animals also cast shadows, which the shadow pass draws again.
+
+### Measured
+
+- JS: one lazy chunk `wildlife-*.js`, 633,775 bytes (265,558 gzip), fetched after the world is up; it is not in the title and not in the precache. The title grew by the one import line. `all` JS after the build is 25,316,880; without the wildlife chunk it is 24,683,105, already over the 24,600,000 limit, which this stream left alone.
+- Offline: the chunk and `/animals/*.glb` are left out of the precache and cached at first use (`aetherion-wildlife-code-v1`, `aetherion-animals-v1`, 120 entries for 106 files). The precache stays at 171 entries.
+- Repository: about 1.0 MB added (source and tests 180 KB, licences 141 KB, seven stills 720 KB). The packs are not committed: 266 MB arrive in `node_modules` and are linked into `public/animals`; a build copies them into `dist`.
+- Headless Chromium (SwiftShader, 960x540, the world stage of `qa/world-stage.js`), same view with the layer on and off: low tier, a sheep flock at the meadow's edge, +5 draw calls and +11,332 triangles (114 against 109 calls); high tier, +17 draw calls and +242,616 triangles with shadows (487 against 470), of which 13 calls and 101,880 triangles in the main pass. Other high-tier views reported 7 to 18 calls and 25,000 to 64,000 triangles for 4 to 10 animals in view, with 33 to 63 animals simulated in 4 to 8 sites and 9 to 20 MB of packs.
+- Cost of the update in that browser: 0.8 to 4.5 ms a frame (software rendering machine). In node, a walk on ultra averaged 1.6 ms.
+- Tests: 39 in `game/src/three/wildlife/*.test.mjs` (the manager tests run the real library with the distant models parsed from disk).
+
+Stills: `docs/upgrades/evidence/connect-and-play/wildlife/` (meadow sheep, meadow roe deer with fawn, marsh swans and ducks on the water, forest red deer with calf, plateau bison, paddock horses at dusk, the meadow on the low tier).
+
+### Not verified
+
+- Nothing was seen in the full game with a hero: the stills come from the world stage (terrain, flora, water, sky, no actors). Fleeing from the hero and from spells is tested in node, not watched.
+- The city set (cats, dogs, pigeons) was not seen standing right: the stage has no building collision, and the one city still showed a basin, not the animals. They may cross basins or clip buildings where `collision.blocked` does not cover them.
+- Birds in the air, raptors, fish, the night shift, rain, the near-camera insects and harnessed horses were simulated and counted but not looked at. Flower-visiting insects hover round a point 0.4 m up where no flower need be.
+- An alpine still showed mountain hares and ptarmigan only as specks on a slope; steep realms were not judged.
+- Full-detail models were drawn in two stills (two sheep, one mouflon); the swap from distant to full detail was not watched in motion.
+- Deployment size: `dist` grows by 266 MB. Whether the host accepts that was not tried; `ANIMALS_NEAR=0` is the fallback.
+- No real phone was used; the low tier's numbers are from the software renderer.
