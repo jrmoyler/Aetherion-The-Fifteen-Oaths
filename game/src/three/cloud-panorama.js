@@ -32,12 +32,15 @@ export function createCloudPanorama(renderer, cloudMat, tier) {
         #ifdef FRAY
           // The panorama is far coarser than the screen, so its edges come up soft. Real vapour is ragged at every scale:
           // finer billows than the march can hold are bitten out of the thin parts, on the cloud's own deck and in its own wind.
-          vec2 q = (uEye.xz + d.xz / max(d.y, .05) * uDeck + uWind) / 210.; float near = smoothstep(.05, .22, d.y), n = 0., a = .5;
-          for (int i = 0; i < 4; i++) { n += a * billow(q); q = mat2(1.6, 1.2, -1.2, 1.6) * q + 7.3; a *= .55; }
+          vec2 q = (uEye.xz + d.xz / (d.y + .4) * uDeck + uWind) / 210.; float near = smoothstep(.09, .34, d.y), n = 0., a = .5; vec2 span = fwidth(q); float wide = max(span.x, span.y);
+          // On a flat deck they would be drawn out toward the horizon like brush strokes; bent down with the sky they stay round.
+          // Billows narrower than a pixel or two (the deck is seen edge-on far away) would smear into brush strokes: leave them out.
+          for (int i = 0; i < 4; i++) { n += a * mix(.52, billow(q), 1. - smoothstep(.18, .5, wide)); wide *= 2.; q = mat2(1.6, 1.2, -1.2, 1.6) * q + 7.3; a *= .55; }
           float thin = c.a * (1. - c.a) * 4., bite = (n - .52) * near, cut = clamp(c.a + bite * thin * 1.15, 0., 1.);
           c.rgb *= cut / max(c.a, .004) * (1. + bite * .32 * smoothstep(.35, .95, c.a)); c.a = cut;
         #endif
-        gl_FragColor = c; }` });
+        // The lowest clouds sink into the haze that the sea and the far land end in.
+        gl_FragColor = c * smoothstep(.0, .06, d.y); }` });
 
   function paint(from, to) {
     const target = renderer.getRenderTarget(), auto = renderer.autoClear, shadow = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;

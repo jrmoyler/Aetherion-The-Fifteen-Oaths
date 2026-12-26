@@ -99,6 +99,8 @@ void surfAt(vec3 wp, out vec4 A, out vec4 B){
 const CLIFFS = { coast: { rock: [.74, .71, .64], rows: 0, strata: .35 } };
 const PER_REALM = `
 varying vec3 vGroundMask; varying float vTrueY; flat varying float vBtRealm;
+// The road's worn edge: paving in the middle, trodden earth beside it, and grass biting in from the verge.
+float trackAt(vec2 at) { float ragged = sin(at.x * .83 + sin(at.y * .61) * 1.9) * .026 + sin(at.y * 1.9 + at.x * 1.3) * .014 + sin(at.x * 4.7 - at.y * 3.9) * .008; return smoothstep(.62, .83, vGroundMask.x + ragged); }
 uniform vec4 uBtRock[${N}], uBtTD[${N}]; uniform vec3 uBtTE[${N}], uBtTF[${N}], uBtGlow[${N}]; uniform vec2 uBtTB[${N}];
 #define uRock uBtRock[int(vBtRealm + 0.5)]
 #define uTD uBtTD[int(vBtRealm + 0.5)]
@@ -150,7 +152,7 @@ export function realmTerrainMaterial(quality = 'high') {
     shader.fragmentShader = fragment
       .replace('#include <roughnessmap_fragment>', `
         { // Aetherion's roads and plazas stay legible: trodden earth over rock, strata and shore bands
-          float road = clamp(max(vGroundMask.x, vGroundMask.y*0.6), 0.0, 1.0);
+          float road = clamp(max(trackAt(vWP.xz), vGroundMask.y*0.6), 0.0, 1.0);
           vec3 bed = vColor.rgb*(0.8 + 0.3*n1)*(0.92 + 0.16*n2)*(1.0 - 0.3*sWet);
           // Worn limestone courses survive where the road is still intact.
           // Use world metres, the existing erosion samples and a pixel footprint

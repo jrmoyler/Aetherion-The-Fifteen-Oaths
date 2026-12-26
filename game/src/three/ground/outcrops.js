@@ -57,19 +57,14 @@ export function* planningOutcrops(ix, iz, tile, share = 1) {
   return { crags, blocks };
 }
 
-// The uphill side of a buttress is inside the hill: only what can come out of the ground is drawn.
-function exposed(P, I) {
-  const kept = [];
-  for (let t = 0; t < I.length; t += 3) { const k = [I[t], I[t + 1], I[t + 2]]; if (k.some((v) => P[v * 3 + 2] < WIDE * .42 || P[v * 3 + 1] > TALL * .66)) kept.push(...k); }
-  return kept;
-}
-
 /** paint(colour, region biome entry, x, z, height) fills in the bare rock colour the terrain shows at a spot. */
 export function createOutcrops(tier, paint) {
   const low = tier === 'low', shapes = [], materials = new Map(), dummy = new THREE.Object3D(), colour = new THREE.Color();
+  // Sheer courses stepping back to ledges, as bedded rock breaks: a smooth taper would stand there like a tent.
+  // Closed all the way round: from a ridge or the far bank the uphill side is seen too, and an open one is a floating shell.
   const shape = (n, far = low) => shapes[n + (far ? 4 : 0)] ??= (() => {
-    const { P, N, I } = cragGeometry([[0, WIDE * 1.06], [TALL * .4, WIDE], [TALL * .68, WIDE * .9], [TALL * .82, WIDE * .7], [TALL * .93, WIDE * .42], [TALL, WIDE * .16]], 71 + n * 29, far ? .5 : 1.6), g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(exposed(P, I)); g.name = `outcrop-${n}`; return g;
+    const { P, N, I } = cragGeometry([[0, WIDE * 1.08], [TALL * .3, WIDE * 1.02], [TALL * .34, WIDE * .9], [TALL * .6, WIDE * .86], [TALL * .65, WIDE * .7], [TALL * .86, WIDE * .66], [TALL * .91, WIDE * .48], [TALL, WIDE * .4]], 71 + n * 29, far ? .5 : 1.6), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.name = `outcrop-${n}`; return g;
   })();
   const stone = (cover) => { if (!materials.has(cover)) { const m = cliffMaterial('#ffffff', { low, cover }); m.name = `outcrop-${cover}`; materials.set(cover, m); } return materials.get(cover); };
   return {

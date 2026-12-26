@@ -123,5 +123,5 @@ export function createLean(quality, { reduce } = {}) {
       entry.next = 0;
     }
   }
-  return { add, update, dispose() { disposed = true; worker?.terminate(); waiting.clear(); for (const entry of entries) entry.gone = true; entries.clear(); } };
+  return { add, update, get pending() { return waiting.size; }, dispose() { disposed = true; worker?.terminate(); waiting.clear(); for (const entry of entries) entry.gone = true; entries.clear(); } };
 }
