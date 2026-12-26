@@ -9,7 +9,7 @@ import { buildWard } from './wardArchitecture.js';
 import { streamWards } from './wardStream.js';
 import { installRoadSolids } from './roadDistricts.js';
 import { heightAt,lavaAt,waterLevelAt } from '../../../shared/terrain.js';
-import { wards,atHall,halls } from '../../../shared/ward-plan.js';
+import { wards,atHall } from '../../../shared/ward-plan.js';
 
 registerHooks({resolve(id,context,next){
   return next(id.startsWith('@shared/')?new URL('../../../shared/'+id.slice(8),import.meta.url).href:id,context);
@@ -21,7 +21,7 @@ async function read(name){
 }
 const kit=craftKit(await read('Craft'));
 for(const ward of wards)test(ward.site.name+' · walk from gate to all four counters',async()=>{
-  const {site,rooms}=ward;
+  const {site,rooms,halls}=ward;
   const world=new CollisionWorld();
   const clear=installRoadSolids(world,site,await read(site.id));
   const b=buildWard(kit,ward,world);
@@ -49,7 +49,7 @@ for(const ward of wards)test(ward.site.name+' · walk from gate to all four coun
   for(let i=0;i<=200;i++)step(0,i*.2);
   for(const {i,...point} of rooms){
     const [u,d]=halls[i];
-    for(let j=0;j<=64;j++)step(Math.sign(u)*j*.2,d);
+    for(let j=0;j<=64;j++)step((u-1.45*Math.sign(u))*j/64,d);
     assert.equal(atHall(point,site.n),i);
   }
   clear();b.dispose();

@@ -155,9 +155,19 @@ export function createRoads(ui) {
         const job=tradeAt(n,room);
         if(!s.choice)page.append(note('Meet the keeper at the entrance and choose who to help first.'));
         else if(done & (1<<room))page.append(note(trades[job]+' · Your shift is complete.'));
-        else if(gs.alive)page.append(button(tasks[job]+' · '+(count===3?9:2)+'g',()=>{
-          ctx.net.send({t:'district',op:'work',n});
-        },'work','ae-btn ae-btn--primary'));
+        else if(gs.alive){
+          const destination=DISTRICTS[s.next-1].name;
+          page.append(note([
+            'Record the shipment of '+s.goods+' bound for '+destination+'.',
+            'Check the carrier for '+s.contact+' before the run to '+destination+'.',
+            'The crew heading to '+destination+' needs a hot meal.',
+            'Pack a medical kit for the road to '+destination+'.'
+          ][job]));
+          page.append(button(tasks[job]+' · '+(count===3?9:2)+'g',()=>{
+            say('');
+            if(!ctx.net.send({t:'district',op:'work',n}))say('The district could not be reached. Check your connection.');
+          },'work','ae-btn ae-btn--primary'));
+        }
       }
       const route=n===23?'Turn left at the gate. ':'Walk through the gate. ';
       page.append(note(route+'Visit the counters inside the four halls.'));

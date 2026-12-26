@@ -140,11 +140,12 @@ export function initCitizens(ctx) {
       const ward=wards[site.n-1];
       for(const {i} of ward.rooms){
         const dir=i%2?1:-1;
-        const {x,z}=ward.world(dir*16.54,i<2?18:34);
+        const [u,d]=ward.halls[i];
+        const {x,z}=ward.world(u+dir*2.54,d);
         const realm=site.ids[i%site.ids.length];
         emit(340000+site.n*10+i,'oath-'+String(realm).padStart(2,'0'),
           ['scribe','porter','baker','pilgrim'][(site.n+i-1)%4],x,z,ward.yaw-dir*Math.PI/2,0,null);
-        const visitor=ward.world(dir*2.33,i<2?18:34);
+        const visitor=ward.world(dir*2.33,d);
         emit(350000+site.n*10+i,'oath-'+String(realm).padStart(2,'0'),
           trades[(site.n+i)%trades.length],visitor.x,visitor.z,ward.yaw,3.8,null);
       }

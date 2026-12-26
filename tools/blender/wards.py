@@ -363,6 +363,84 @@ for s in [-1,1]:
         circle(x,1.57*s,.75,.61,.052,brass,n=12)
     box(0,1.63*s,.65,8.6,.082,.12,brass)
 end('Locomotive')
+# Double-sided enamel trade reliefs. The lane is readable before the interaction prompt.
+for mark in range(4):
+    tube((0,-.044,0),(0,.044,0),.65,ink,n=32)
+    for s in (-1,1):
+        y=s*.065
+        circle(0,y,0,.64,.043,brass)
+        circle(0,y,0,.54,.012,gold)
+        if mark==0:
+            for u in [-1,1]:
+                for j in range(5):
+                    a=.07*j
+                    box(u*(a+.041),y,.039*sin(j*.8),.084,.04,.48,bone)
+                for j in range(4):
+                    box(u*.18,y*1.37,.12-.07*j,.21,.018,.023,ink)
+        if mark==1:
+            for j in range(10):
+                a=j*tau/10
+                tube((.14*sin(a),y,.14*cos(a)),(.45*sin(a),y,.45*cos(a)),.033,gold,.06)
+            circle(0,y,0,.31,.059,brass)
+            circle(0,y,0,.14,.041,ivory)
+        if mark==2:
+            lathe(0,y*1.56,-.32,[(0,.12),(.16,.29),(.29,.38)],clay)
+            lathe(0,y*1.56,-.075,[(0,.39),(.046,.39)],gold)
+            for j in range(-1,2):
+                path([(.15*j+.041*sin(.81*i),y*1.88,.03+.046*i) for i in range(8)],.021,ivory)
+        if mark==3:
+            lathe(0,y*1.81,-.35,[(0,.17),(.19,.29),(.4,.14),(.66,.12)],teal)
+            lathe(0,y*1.81,.31,[(0,.16),(.069,.16)],gold)
+            box(0,y*6.23,-.11,.26,.018,.075,bone)
+            box(0,y*6.23,-.11,.073,.018,.26,bone)
+    end(['Codex','Cog','Broth','Remedy'][mark])
+# A chased and riveted votive mask. Front looks toward local -Y.
+for side in [-1,1]:
+    def shell(j,k):
+        h,w,d=[(-3.6,.15,.41),(-2.49,1.28,1.1),(-1.26,1.93,1.52),
+               (-.29,2.49,1.45),(.38,2.35,1.41),(1.8,2.04,1.31),(2.9,.6,.81)][j]
+        t=pi*.53*k/10
+        return (side*w*sin(t),-d*cos(t),h)
+    for j in range(6):
+        for k in range(10):
+            add([shell(j,k),shell(j+1,k),shell(j+1,k+1),shell(j,k+1)],[(0,1,2,3)],
+                ['211725','322435','3b343f','2f2231','201c2a'][(k+j)%5])
+    for k in [0,3,7,10]:
+        path([shell(j,k) for j in range(7)],.052,brass)
+    for i in range(7):
+        x=side*(.16+i*.29)
+        tube((x,-1.47+.073*i,.09+i*.133),(x*1.58,-.58,2+i*.39),.28,iron if i%2 else brass,.04)
+        tube((x,-1.47+.067*i,-.88+i*.079),(x*.66,-1.59,-3.29+i*.22),.13,brass if i%2 else ink,.015)
+    for i in range(29):
+        def horn(k):
+            t=k*pi/28
+            return (side*(1.73+2.79*sin(t)+t*.24),.11-.76*sin(t*2),.47+2.66*(1-cos(t)))
+        r=.79-.026*i
+        tube(horn(i),horn(i+1),r,ivory if i%5 else brass,r-.019,14)
+        if i%3==0: orb(*horn(i),r*1.03,r*1.03,r*1.03,bone if i%2 else brass)
+    for j in range(4):
+        circle(side*(2.4+.51*j),0,-.8-.27*j,.23,.047,brass)
+        path([(side*(2.4+.51*j),0,-.79-.27*j),(side*(2.4+.51*j),0,-3-.51*j)],.023,gold)
+        orb(side*(2.4+.51*j),0,-3-.51*j,.09,.11,.32,red)
+orb(0,-1.5,.87,.32,.18,.62,red)
+end('Votive')
+# Shadow-play receiver. Relief knots form ears, muzzle, paws and nine tapering tails.
+orb(0,0,0,1.51,.06,.53,ink,20)
+orb(-1.36,0,.41,.75,.064,.61,ink)
+tube((-1.53,0,.39),(-2.68,0,.18),.4,ink,.061)
+for s in [-1,1]:
+    tube((-1.49+s*.29,0,.77),(-1.41+s*.55,0,1.59),.19,ink,.01)
+    for x in [-1,1]:
+        knee=(x+.28*s,0,-.64)
+        tube((x,0,0),knee,.27,ink,.12)
+        tube(knee,(x+.49*s-.44,0,-1.09+.23*s),.12,ink,.06)
+for j in range(9):
+    def tail(i):
+        t=i/16
+        return (1+(.67+j*.36)*t+.14*sin(t*6),0,.11+(.94-j*.25)*t+1.09*sin(t*pi)+.21*sin(t*9))
+    for i in range(16):
+        tube(tail(i),tail(i+1),.035+.129*sin(i*pi/16),ink,.035+.129*sin((i+1)*pi/16),5)
+end('Fox')
 # The procedural components have local coordinates and zeroed transforms.
 bpy.ops.export_scene.gltf(filepath=str(Path('game/public/districts/Craft.glb').resolve()),
     export_format='GLB',export_materials='NONE',export_vertex_color='ACTIVE',export_all_vertex_colors=True,

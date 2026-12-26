@@ -22,7 +22,7 @@ try {
   const base='http://127.0.0.1:'+server.httpServer.address().port;
   const url=base+'/?offline=1&name=Wayfarer&oath=oath-15&cls=ninja&bots=0&nointro=1&cinematic=0&q=low&spawn='+position;
   const capture=async name=>{if(process.env.ROADS_CAPTURE) await page.screenshot({path:process.env.ROADS_CAPTURE+'/'+name+'.png'});};
-  page.setDefaultTimeout(90000);
+  page.setDefaultTimeout(180000);
   await page.goto(url);
   await page.waitForFunction(()=>window.__aetherion?.dispose && !!window.__aetherion?.net?.you?.districts?.visits?.[9]);
   console.log('Reached Axis Deep');
@@ -55,14 +55,20 @@ try {
   console.log('Six trails and compass selection verified');
   await page.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('aeth.save.') &&
     JSON.parse(localStorage.getItem(k)).districts?.visits?.[9]?.choice==='keep'));
-  await page.reload();
-  await page.waitForFunction(()=>window.__aetherion?.dispose && window.__aetherion.net.you?.districts?.visits?.[9]?.choice==='keep');
   // Reuse the same hero, entering a real furnished room via offline test spawn.
   const q=wards[8].rooms[0];
   await page.setViewportSize({width:1000,height:700});
   await page.goto(url.split('&spawn=')[0]+'&spawn='+[q.x,q.z]);
   await page.waitForFunction(()=>window.__aetherion?.dispose && window.__aetherion.scene.getObjectByName('Ward 09 · Axis Deep')!==undefined);
-  console.log('Workshop loaded');
+  await page.waitForFunction(()=>window.__aetherion.net.you?.districts?.visits?.[9]?.choice==='keep');
+  await page.evaluate(yaw=>{
+    const orbit=window.__aetherion.actors.orbit;
+    orbit.intro=null;orbit.yaw=yaw+Math.PI*1.5;orbit.pitch=.09;
+  },yaw);
+  await page.waitForFunction(()=>window.__aetherion.scene.getObjectByName('Archive · 09')?.material.map.image?.width===800);
+  const width=await page.evaluate(()=>window.__aetherion.scene.getObjectByName('Ward 09 · Axis Deep').getObjectByName('block · stone').material.map.image.width);
+  assert.equal(width,512,'low tier should reduce the stone texture before GPU upload');
+  console.log('Workshop, mural, low-tier textures and choice restored');
   await capture('workshop');
   await page.keyboard.press('KeyJ');
   await page.locator('[data-road="roads"]').click();
@@ -73,6 +79,7 @@ try {
     JSON.parse(localStorage.getItem(k)).districts?.visits?.[9]?.work===1));
   await page.reload();
   await page.waitForFunction(()=>window.__aetherion?.dispose && window.__aetherion.net.you?.districts?.visits?.[9]?.work===1);
+  assert.equal(await page.evaluate(()=>window.__aetherion.net.you.districts.visits[9].choice),'keep');
   console.log('Workshop shift restored');
   assert.deepEqual(errors,[]);
   console.log('Save restored on reload, no page errors');

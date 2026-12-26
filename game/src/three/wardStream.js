@@ -6,12 +6,14 @@ import { buildWard } from './wardArchitecture.js';
 // belongs to the current active set, never to a scene that has been torn down.
 export function streamWards(ctx,load=loadCraft){
   const active=new Map();
-  const radius=ctx.quality?.name==='low'?124:190;
+  const low=ctx.quality?.name==='low';
+  const radius=low?124:190;
   const enabled=load!==loadCraft || typeof document!=='undefined';
   let kit,pending,disposed=false,elapsed=0,retryAt=0,seconds=0;
   function enter(ward){
     if(active.has(ward))return;
     const work=buildWard(kit,ward,ctx.collision);
+    if(low)for(const mesh of work.group.children)mesh.castShadow=false;
     active.set(ward,work);
     ctx.scene.add(work.group);
   }
@@ -27,7 +29,7 @@ export function streamWards(ctx,load=loadCraft){
         continue;
       }
       if(!kit){
-        if(!pending&&elapsed>=retryAt) pending=load().then(bundle=>{
+        if(!pending&&elapsed>=retryAt) pending=load(low).then(bundle=>{
           if(disposed) bundle.dispose();
           else kit=bundle;
         }).catch(err=>{

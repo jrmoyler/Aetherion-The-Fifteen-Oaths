@@ -16,12 +16,24 @@ function surface(finish,textures) {
   // Each batch contains many sizes. Tile in metres, including cut ends, without
   // stretching knots or stone courses across entire elevations.
   m.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+    // Analytic occlusion under the four roof footprints and pools of warm
+    // bounced light. No per-room PointLights or extra shadow passes.
+    shader.vertexShader='varying vec3 vWard;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+      vWard=(instanceMatrix*vec4(position,1.)).xyz;
       #include <uv_vertex>
       vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
       vec2 span=abs(normal.y)>.6 ? size.xz : abs(normal.x)>.6 ? size.zy : size.xy;
       vec2 tile=uv*span/${finish==='cloth'?'1.3':finish==='roof'?'2.8':'3.6'}+fract(instanceMatrix[3].xz*.73);
       vMapUv=vNormalMapUv=vRoughnessMapUv=vMetalnessMapUv=vAoMapUv=tile;
+    `);
+    shader.fragmentShader='varying vec3 vWard;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 room=vec2(abs(vWard.x)-14.,abs(vWard.z+26.)-8.);
+      float cover=(1.-smoothstep(4.22,5.08,max(abs(room.x),abs(room.y))))*(1.-smoothstep(5.5,6.8,vWard.y));
+      float candle=1./(1.+dot(room,room)*.18);
+      float edge=1.-smoothstep(0.,.84,vWard.y);
+      diffuseColor.rgb*=1.-cover*(.5-.33*candle)-edge*.13;
+      totalEmissiveRadiance+=cover*diffuseColor.rgb*vec3(.53,.295,.12)*candle;
     `);
   };
   m.customProgramCacheKey=()=>finish;
@@ -46,6 +58,24 @@ export function craftKit(model,maps={}) {
     lamp:new T.MeshBasicMaterial({toneMapped:false}),
     shade:new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.46}),
   };
+  const time={value:0};
+  mat.verdure.onBeforeCompile=s=>{
+    s.uniforms.wardTime=time;
+    s.vertexShader='uniform float wardTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float phase=dot(instanceMatrix[3].xz,vec2(.48,.23))+position.z*.56;
+      float leaf=step(color.r*.54,color.g)*min(1.,abs(position.y)*.76);
+      transformed.x+=leaf*(.063*sin(phase+wardTime*1.4)+.025*sin(phase*2.1+wardTime*3.3));
+    `);
+  };
+  if(mat.water.normalMap)mat.water.onBeforeCompile=s=>{
+    s.uniforms.wardTime=time;
+    s.vertexShader='uniform float wardTime;\n'+s.vertexShader.replace('#include <uv_vertex>',`
+      #include <uv_vertex>
+      vec2 size=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
+      vNormalMapUv=uv*size*.19+wardTime*vec2(.023,.041);
+    `);
+  };
   mat.vellum.onBeforeCompile=s=>{
     s.vertexShader='varying vec2 vStain;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vStain=uv;');
     s.fragmentShader='varying vec2 vStain;\n'+s.fragmentShader.replace('#include <color_fragment>',`
@@ -63,29 +93,47 @@ export function craftKit(model,maps={}) {
     s.fragmentShader='varying vec2 shadeUV;\n'+s.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=1.-smoothstep(.06,1.,length(shadeUV));\n#include <opaque_fragment>');
   };
   for(const key of Object.keys(finishes)) mat[key]=maps[key]?surface(key,maps[key]):mat.patina;
-  return {mat,geo,dispose(){
+  return {mat,geo,time,dispose(){
     for(const r of new Set([...Object.values(mat),...Object.values(geo),...Object.values(maps).flat()])) r.dispose();
   }};
 }
 
-export async function loadCraft(){
+export async function loadCraft(low=false){
   const loader=new T.TextureLoader();
   const model=new GLTFLoader().loadAsync(root+'Craft.glb');
   const maps={};
+  const loaded=new Set();
   const surfaces=Object.entries(finishes).map(async ([key,name])=>{
-    maps[key]=await Promise.all(['diff','nor_gl','arm'].map(async channel=>{
+    const channels=await Promise.allSettled(['diff','nor_gl','arm'].map(async channel=>{
       const t=await loader.loadAsync(root+'surfaces/'+name+'_'+channel+'.webp');
+      loaded.add(t);
+      // Retain a canvas for context restore. Downsample before the first
+      // upload so the mobile tier keeps one quarter of the surface texels.
+      if(low && t.image.width>512){
+        const image=document.createElement('canvas');
+        image.width=image.height=512;
+        const ctx=image.getContext('2d');
+        if(ctx){
+          ctx.drawImage(t.image,0,0,512,512);
+          t.image=image;
+          t.needsUpdate=true;
+        }
+      }
       if(channel==='diff') t.colorSpace=T.SRGBColorSpace;
       t.wrapS=t.wrapT=T.RepeatWrapping;
-      t.anisotropy=4;
+      t.anisotropy=low?2:4;
       return t;
     }));
+    if(channels.every(c=>c.status==='fulfilled'))maps[key]=channels.map(c=>c.value);
+    else console.warn('[All Roads] Missing texture for',name);
   });
   const results=await Promise.allSettled([model,...surfaces]);
   if(results[0].status==='rejected'){
-    Object.values(maps).flat().forEach(t=>t.dispose());
+    loaded.forEach(t=>t.dispose());
     throw results[0].reason;
   }
+  for(const t of Object.values(maps).flat())loaded.delete(t);
+  loaded.forEach(t=>t.dispose());
   return craftKit(results[0].value.scene,maps);
 }
 
@@ -152,9 +200,25 @@ export function masonry(kit,ward,collision) {
       group.add(mesh);
     }
   }
+  const owned=[];
+  function painting(x,y,z,spin){
+    // The archive displays the corresponding 10:3 road illustration.
+    if(typeof document==='undefined')return;
+    const map=new T.TextureLoader().load((import.meta.env?.BASE_URL??'./')+'ui/roads/'+site.id+'.webp');
+    map.colorSpace=T.SRGBColorSpace;
+    const material=new T.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.37,roughness:.86});
+    const geometry=new T.PlaneGeometry(6,1.8);
+    const panel=new T.Mesh(geometry,material);
+    panel.name='Archive · '+site.id;
+    panel.position.set(x,y,z).applyMatrix4(frame);
+    panel.rotation.y=spin+angle;
+    group.add(panel);
+    owned.push(material,geometry,map);
+  }
   const dynamic=new Set();
-  return {group,bay,box,craft,part,line,solid,shade,finish,move(m,f){dynamic.add(m);move(m,f);},
+  return {group,bay,painting,box,craft,part,line,solid,shade,finish,move(m,f){dynamic.add(m);move(m,f);},
     update(t,progress,near){
+      kit.time.value=t;
       for(const mesh of close) mesh.visible=near;
       for(const fn of moving) fn(t,progress);
       for(const mesh of anim) mesh.instanceMatrix.needsUpdate=true;
@@ -162,6 +226,7 @@ export function masonry(kit,ward,collision) {
     dispose(){
       group.removeFromParent();
       for(const mesh of group.children) mesh.dispose?.();
+      owned.forEach(r=>r.dispose());
       solids.forEach(s=>collision.remove(s));
     }};
 }

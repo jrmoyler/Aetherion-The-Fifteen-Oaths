@@ -1,4 +1,4 @@
-import { halls,tradeAt } from '../../../shared/ward-plan.js';
+import { tradeAt } from '../../../shared/ward-plan.js';
 import { masonry } from './wardKit.js';
 import { monument } from './wardMonuments.js';
 
@@ -14,7 +14,7 @@ const palettes=[
   [0xc6dadd,0x507467,0x709a8d,0x94ffea,'Orchard']
 ];
 const styles=[0,1,2,3,6,2,0,0,4,5,2,6,1,4,2,3,7,0,3,6,4,2,7,3,5,6,4,0,1,5,0,3];
-const gild=0xd7a358,oak=0xb27a49,soot=0x463935;
+const cream=0xffedbd,gild=0xd7a358,oak=0xb27a49,soot=0x463935;
 const entries=['Desk','Bench','Supper','Apothecary'];
 export function roomType(n,i){return entries[tradeAt(n,i)];}
 
@@ -55,6 +55,88 @@ export function buildWard(kit,ward,collision){
     for(let j=-2;j<=2;j++)box('wood',oak,x+j*width/5,y,z+.15,.065,h,.07);
     for(let j=-1;j<=1;j++)box('metal',metal,x,y+j*h*.32,z+.17,width,.055,.08);
     box('stone',stone,x,y-h/2-.14,z+.19,width+.48,.2,.45);
+  }
+  // Guild signs face both directions along the street. Use the same mark at
+  // the counter, where it is legible from a third-person camera.
+  function tradeSign(i){
+    const mark=['Codex','Cog','Broth','Remedy'][tradeAt(n,i)];
+    const side=i%2 ? 1 : -1;
+    const x=side*2.45;
+    line([x,3.72,4.4],[x,3.72,6.84],.065,metal);
+    line([x,4.33,4.49],[x,3.72,5.33],.054,metal);
+    for(const z of [5.69,6.38])line([x,3.72,z],[x,3.13,z],.027,gild);
+    craft(mark,x,2.67,6.04,.92,Math.PI/2);
+    craft(mark,0,.58,-.54,.48);
+  }
+  function elevation(h){
+    for(const s of [-1,1]){
+      const x=4.59*s;
+      switch(style){
+        case 0: // Orchard loggias and a vine-clad bower.
+          for(let j=0;j<6;j++)box('wood',oak,0,5.57,4.85+.42*j,10,.14,.14);
+          box('wood',oak,x,5.52,6.18,.23,.31,3.23);
+          line([x,3.08,4.51],[x,5.53,7.39],.096,oak,'wood');
+          for(let j=0;j<2;j++)craft('Ivy',s*(2.3+1.75*j),5.59,7.14,1.12,0,0xffffff,true);
+          break;
+        case 1: // Exposed district heating, side-mounted flywheels and snow guards.
+          for(const y of [4.97,5.34]){
+            line([s*.01,y,5.07],[s*4.91,y,5.07],.14,metal,'metal');
+            for(let j=0;j<5;j++)box('metal',gild,s*(.23+j),y,5.07,.12,.33,.33);
+          }
+          craft('Wheel',s*3.45,5.19,5.31,.83);
+          for(let j=0;j<15;j++)part('taper','pane',0xc0e6ff,s*(.19+j*.32),h-.39,5.73,.12,.53+.49*Math.sin(j*2.1)**2,.12,0,Math.PI);
+          break;
+        case 2: // Inlaid running frieze and desert sun shades.
+          for(let j=0;j<11;j++){
+            const a=s*(.21+.425*j);
+            box('cloth',silk,a,h-.88,4.59,.38,.82,.24);
+            box('metal',gild,a,h-.94,4.79,.18,.18,.11,0,0,Math.PI/4);
+          }
+          line([x,4,4.48],[x,6.26,6.68],.1,gild);
+          part('Sail','enamel',s<0?cream:silk,s*2.4,6.44,5.62,2.5,3,4.8,Math.PI/2,0,.08);
+          break;
+        case 3: // Double ribbed conservatory bay above each window.
+          for(let j=0;j<=5;j++){
+            const a=j*Math.PI/10;
+            line([s*2,4+1.65*Math.cos(a),4.62+1.67*Math.sin(a)],[s*4.73,4+1.65*Math.cos(a),4.62+1.67*Math.sin(a)],.044,gild);
+          }
+          part('dome','pane',0x81c5cc,3.38*s,4,4.58,1.49,1.71,1.74);
+          line([x,2,4.49],[x,4,6.26],.12,gild);
+          break;
+        case 4: // Ceramic ribs, louvres and recessed signal strips.
+          box('metal',0x364564,x,h/2,4.95,.88,h,.88);
+          box('lamp',light,x,h/2,5.41,.08,h-.4,.063);
+          for(let j=0;j<10;j++){
+            box('metal',metal,x,h-.5-j*.44,5.38,1,.22,.42);
+            box('metal',metal,s*2.37,h+.22*j,5.1,4.81,.11,.75+.06*j);
+          }
+          break;
+        case 5: // Pierced copper finials and crimson lancets.
+          part('taper','metal',metal,x,h+1.31,4.64,.87,4,.87);
+          for(let j=0;j<4;j++)line([x,h+.46,4.68+j*.12],[s*.1,h+3.68-j*.46,4.68+j*.12],.091,metal);
+          box('cloth',silk,x,3.57,5.01,.79,5.2,.12);
+          craft('Filigree',x,2.24,5.14,.44);
+          break;
+        case 6: // Layered end rafters, noren and projecting screens.
+          for(let j=0;j<9;j++)box('wood',oak,s*(.26+.53*j),h-.47,5.34,.13,.23,2.08,0,-.09);
+          box('wood',silk,s*2.52,h-.57,6.25,5.16,.21,.21);
+          for(let j=0;j<4;j++){
+            const a=s*(.24+j*.48);
+            box('cloth',silk,a,4.01,5.42,.46,1.13,.05);
+            box('cloth',gild,a,3.59,5.46,.43,.061,.02);
+          }
+          break;
+        case 7: // Shell balconies with suspended pearl drops.
+          for(let j=0;j<9;j++){
+            const a=s*(.26+j*.52),y=4.93+.43*Math.sin(j*.77);
+            line([a,6.34,5.37],[a,y,5.37],.022,gild);
+            part('globe','lamp',light,a,y,5.37,.117,.19,.117);
+          }
+          box('metal',metal,2.48*s,6.33,5.1,5.03,.2,1.97);
+          craft('Ivy',x*.8,6.28,6.07,1.22,0,0x7ebfc8,true);
+          break;
+      }
+    }
   }
   function hall([x,depth],i){
     const sign=Math.sign(x),type=roomType(n,i);
@@ -132,6 +214,8 @@ export function buildWard(kit,ward,collision){
         box('wood',oak,(j-6)*.77,H+h/2,4.35,.77,h,.35);
       }
     }
+    tradeSign(i);
+    elevation(H);
     if(tower)window(0,7.64,4.51,1.88,1.94);
     box('cloth',silk,0,.137,.42,3.56,.026,6.27);
     for(let k=0;k<6;k++){
@@ -158,7 +242,11 @@ export function buildWard(kit,ward,collision){
       lamp(s*1.21,2.8,-3.71,.48);
       if(vines)craft('Ivy',s*2.97,2.93,-3.29,.67,0,0xffffff,true);
     }
-    if(type==='Bench'){
+    if(type==='Desk'){
+      box('wood',soot,4.29,2.8,0,.16,2.15,6.36);
+      box('metal',gild,4.19,2.8,0,.068,1.96,6.16);
+      work.painting(4.14,2.8,0,-Math.PI/2);
+    }else if(type==='Bench'){
       for(const s of [-1,1])craft('Wheel',3.38*s,3.84,-3.63,.71);
     }else if(type==='Supper'){
       for(const s of [-1,1])craft('Chair',2.91*s,.12,1.68,1,-s*1.48);
@@ -170,7 +258,7 @@ export function buildWard(kit,ward,collision){
     line([0,6,0],[0,4.18,0],.035,metal);
     part('ring','patina',gild,0,4.18,0,1,1,1,0,Math.PI/2);
     for(let j=0;j<6;j++)lamp(Math.sin(j*Math.PI/3),4.1,Math.cos(j*Math.PI/3),.61);
-    if(busy || (n+i)%3===1){
+    if(![0,2,4,5,6].includes(style) && (busy || (n+i)%3===1)){
       part('Sail','enamel',silk,0,4.12,5.98,3.26,4.52,9.6,Math.PI/2);
       for(let k=0;k<23;k++)part('carved','cloth',k%4===0?gild:silk,k*.407-4.47,3.68,7.43,.37,.38,.095,0,0,0,true);
       for(const s of [-1,1]){
@@ -187,8 +275,8 @@ export function buildWard(kit,ward,collision){
     box('stone',stone,s*3.74,.131,-33.5,.48,.025,52.9);
     box('patina',metal,s*3.43,.139,-33.5,.065,.023,52.9);
     for(const depth of [10,26,42]){
-      const x=s*(depth===56?17:8);
-      if(!vault||depth===56){
+      const x=s*8;
+      if(!vault){
         craft(depth===26&&eastern?'Maple':tree,x,.12,-depth,.93,(depth+n)*.8,snowy?0xcbe2ff:0xffffff);
         solid(x,-depth,.83,.83);
         shade(x,-depth,7,6);
@@ -224,7 +312,7 @@ export function buildWard(kit,ward,collision){
       box('stone',stone,i*1.29,.137,z,.61,.035,.61,Math.PI/4);
     }
   }
-  halls.forEach(hall);
+  ward.halls.forEach(hall);
   bay(0,0);
   if(busy||eastern) for(let j=0;j<4;j++){
     const d=8+j*8;

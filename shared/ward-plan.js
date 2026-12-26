@@ -1,7 +1,13 @@
 // Local X is across the avenue. Depth runs away from the entrance along -Z.
 // The Lantern Mycelium takes the west branch to avoid an existing camp.
 import { DISTRICTS } from './districts.js';
-export const halls = [[-14,18],[14,18],[-14,34],[14,34]];
+// Survey offsets for four lots in metres. Keep the square plan in the two
+// monumental precincts. Other streets widen into courts or stagger their bays.
+const plans=[
+  [0,0,0,0], [-.7,-.7,1.3,1.3], [1.3,1.3,-.64,-.64], [.17,1.27,.17,1.27],
+  [1.17,-.49,-.49,1.17], [1.33,.55,1.33,.55], [.65,.65,.65,.65], [-.65,1.38,1.38,-.65]
+];
+const planBySite=[1,2,5,6,4,7,3,2,0,0,3,1,4,6,2,5,6,1,3,7,1,4,0,1,6,4,3,0,2,7,5,0];
 export const wards = DISTRICTS.map(site=>{
   const {x,z,from,n}=site;
   const gateYaw=Math.atan2(from[0]-x,from[1]-z);
@@ -13,8 +19,10 @@ export const wards = DISTRICTS.map(site=>{
     return d<10 ? {x:x-d*Math.sin(gateYaw),z:z-d*Math.cos(gateYaw)} : world(0,d);
   }
   function local(p) { return [c*(p.x-origin.x)-s*(p.z-origin.z),-s*(p.x-origin.x)-c*(p.z-origin.z)]; }
+  const offsets=plans[planBySite[n-1]];
+  const halls=offsets.map((offset,i)=>[(i%2?1:-1)*(14+offset),(i<2?18:34)+Math.max(0,offset)]);
   const rooms=halls.map(([u,d],i)=>({...world(u-Math.sign(u)*1.45,d),i}));
-  return {site,origin,path,yaw,c,s,world,local,rooms};
+  return {site,origin,path,yaw,c,s,world,local,halls,rooms};
 });
 const cells=new Map();
 const key=(x,z)=>Math.floor(x/128)*128+Math.floor(z/128);
