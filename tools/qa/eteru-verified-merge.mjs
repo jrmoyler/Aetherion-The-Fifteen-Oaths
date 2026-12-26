@@ -8,7 +8,8 @@ let limits = null;
 for (const name of readdirSync(dir).filter((n) => /^result-.*\.json$/.test(n)).sort()) {
   const r = JSON.parse(readFileSync(path.join(dir, name)));
   limits ??= r.limits;
-  for (const n of r.passed) passed.add(n);
+  // A pass must have measured the source effect itself: no bounds means the elemental fallback drew instead.
+  for (const n of r.passed) { if (r.metrics[n]?.span === undefined) failed[n] = 'fallback: the source effect did not load'; else passed.add(n); }
   Object.assign(failed, r.failed);
 }
 for (const n of Object.keys(failed)) passed.delete(Number(n));

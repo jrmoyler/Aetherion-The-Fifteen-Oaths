@@ -41,6 +41,7 @@ const check = (n) => page.evaluate(async ({ n, LIMITS, THUMB, sheet }) => {
     const cast = await Promise.race([R.cast('eteru/' + n), new Promise((res) => setTimeout(() => res({ errors: ['timed out preparing'] }), 60000))]);
     if (cast.errors.length || cast.sourceId !== 'eteru/' + n) return { fail: 'cast: ' + (cast.errors[0] ?? 'no source handle') };
     const inst = R.last?.instance;
+    if (!inst?.fx) return { fail: 'fallback: the source effect did not load' };
     let best = null, bounds = null, err = null;
     const before = R.report.errors.length;
     // three moments across the cast's own lifetime
