@@ -434,7 +434,7 @@ export function stagger(S, m, sec, why) {
 function clearObjective(S, m, won) {
   const o = m.bs.obj;
   m.bs.obj = null; m.bs.guard = 1;
-  if (o.aura?.guard) removeStatus(S, m, 'shield');
+  if (o.aura?.guard) { m.pub = { ...m.pub, shielded: false }; S.ev({ type: 'boss', op: 'shield', on: false, ...view(m) }, m.x, m.z); }
   if (won && o.clear) stagger(S, m, o.clear.stagger, 'cleared');
 }
 
@@ -479,7 +479,7 @@ export function bossReset(S, m) {
   const was = m.bs;
   m.bs = null;
   if (was.scales) m.mhp = was.hp1;
-  m.windMul = 1; m.moves = null; m.onMoveDone = null;
+  m.windMul = 1; m.moves = [];
   if (m.alive) S.ev({ type: 'boss', op: 'reset', ...view(m) }, m.x, m.z);
 }
 export const bossDown = (S, m) => { if (m.script) { bossEv(S, m, 'down', { ms: m.bs ? Math.round(S.t - m.bs.started) : 0 }); m.bs = null; } };
@@ -490,9 +490,9 @@ export function scriptMoveDone(S, m, cast) {
   if (!bs) return;
   if (cast.adds && mv.summon?.persist) {
     bs.obj = { adds: cast.adds, clear: mv.summon.clear, aura: mv.summon.aura };
-    if (mv.summon.aura?.guard) { bs.guard = mv.summon.aura.guard; applyStatus(S, m, 'shield', 3600, 0, m); }
+    if (mv.summon.aura?.guard) { bs.guard = mv.summon.aura.guard; m.pub = { ...m.pub, shielded: true }; S.ev({ type: 'boss', op: 'shield', on: true, ...view(m) }, m.x, m.z); }
   }
-  if (mv.clean && cast.hits === 0 && cast.near > 0) { stagger(S, m, mv.clean, 'clean'); return; }
+  if (mv.clean && cast.hits === 0 && cast.near && S.ents.get(cast.tgt)?.alive) { stagger(S, m, mv.clean, 'clean'); return; }
   const next = bs.chain?.[mv.id] ?? mv.then;
   if (next && m.script.moves[next]) bs.forced.unshift(m.script.moves[next]);
 }

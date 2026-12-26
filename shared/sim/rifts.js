@@ -17,6 +17,7 @@ import { campaignFinished } from './campaign.js';
 import { CREATURES } from '../creatures.js';
 import { OATHS, xpForLevel, wildXp } from '../oaths.js';
 import { createMob, engage } from './mobs.js';
+import { wardenScript, wardenAffixes } from './bosses.js';
 import { makeGear } from './items.js';
 import { landOk, SAFE_RADIUS } from './world.js';
 import { masteryBonuses, masteryView } from './mastery.js';
@@ -160,7 +161,7 @@ function spawnMob(S, r, spec, idx, count, targets) {
   const lvl = clamp(r.level + (spec.warden ? 1 : 0), 1, 30);
   const m = createMob(S, spec.def.id, x, z, lvl, {
     hpMul: hpScale * (spec.warden ? 0.6 + 0.04 * r.tier : 1),
-    ...(spec.warden && { name: `Rift Warden ${spec.def.name}`, scale: 1.2 }),
+    ...(spec.warden && { name: `Rift Warden ${spec.def.name}`, scale: 1.2, script: wardenScript(spec.def, r.tier), afx: wardenAffixes(r.tier) }), // creature-sim: a script and affixes by tier
     fields: { temp: true, respawnMs: 0, rift: r.id, riftWave: r.wave, leash: RIFT.arena + 30 },
   });
   m.home = { x: r.x, z: r.z };

@@ -5,7 +5,10 @@
 //   - a stun, a death, a leash reset or a broken channel cancels everything still pending from that cast;
 //   - what the paint on the ground shows is exactly what `teleHits` tests, so the shape is the truth.
 import { TEAM_MOB, dealDamage, applyStatus, isStunned, schedule, launchBolt, BOLT_TURN, hostile, HEIGHT_REACH, LOW_REACH, heightOver } from './combat.js';
-import { createMob, engage, mobDmg } from './mobs.js';
+
+// mobs.js hands these over when it loads (it imports this file, so importing it back would make a cycle).
+let createMob, engage, mobDmg;
+export function bindMobs(fns) { ({ createMob, engage, mobDmg } = fns); }
 import { CREATURES } from '../creatures.js';
 import { segDist2, q2 } from './util.js';
 
@@ -208,7 +211,9 @@ function hitInst(S, m, it) {
   if (isStunned(m)) { cancelCast(S, m, 'stunned'); return; }
   const tgt = S.ents.get(cast.tgt);
   if (mv.follow && !t.locked && tgt?.alive) { t.x = tgt.x; t.z = tgt.z; }
+  if (mv.scaleByAdds && cast.adds) cast.scale = Math.max(0.34, cast.adds.filter((a) => a.alive).length / cast.adds.length);
   it.amount = moveDamage(m, mv) * (cast.scale ?? 1);
+  if (tgt?.alive && t.shape !== 'self' && t.shape !== 'summon' && Math.hypot(tgt.x - t.x, tgt.z - t.z) <= reachOf(t) + 2) cast.near = true;
   OPS[mv.op]?.pre?.(S, m, it, tgt);
   m.anim = 'attack';
   if (cast.glide) { m.x = cast.glide.x1; m.z = cast.glide.z1; m.alt = 0; m.y = S.groundY(m.x, m.z); m.air = false; S.grid.move(m); cast.glide = null; }
@@ -250,6 +255,7 @@ export function finish(S, m, cast) {
   const rest = (mv.tired ?? 0) * 1000;
   cast.until = S.t + Math.max(rest, (mv.recover ?? 0.25) * 1000);
   cast.done = true;
+  if (cast.adds && mv.summon && !mv.summon.persist && mv.summon.inert) for (const a of cast.adds) if (a.alive) S.despawnMob(a);
   if (rest) m.strikeUntil = S.t + rest;
   const tgt = S.ents.get(cast.tgt);
   if (cast.hits === 0 && mv.tired && tgt?.alive && tgt.k === 'p' && mv.shape !== 'strike' && mv.shape !== 'self') {
@@ -268,6 +274,7 @@ export function cancelCast(S, m, reason = 'cancelled') {
   m.casting = null; m.dash = null;
   if (!cast) return;
   OPS[cast.mv.op]?.cancel?.(S, m, cast, reason);
+  if (cast.adds && cast.mv.summon && !cast.mv.summon.persist && cast.mv.summon.inert) for (const a of cast.adds) if (a.alive) S.despawnMob(a);
   if (cast.glide && m.alt > (m.fight?.hover ?? 0)) m.altGoal = m.fight?.hover ?? 0;
   S.ev({ type: 'interrupt', id: m.id, slot: -1, reason, move: cast.mv.id }, m.x, m.z);
 }
@@ -333,7 +340,7 @@ export function spawnAdds(S, m, spec) {
   let n = Math.round(spec.n + (spec.per ?? 0) * (party - 1));
   if (m.echo) n = Math.max(1, Math.ceil(n / 2));
   const def = CREATURES.find((c) => c.id === spec.def) ?? CREATURES.find((c) => c.oath === m.oath && c.role === (spec.def ?? 'common'));
-  const cx = spec.at === 'home' ? m.home.x : m.x, cz = spec.at === 'home' ? m.home.z : m.z;
+  const cx = spec.x ?? (spec.at === 'home' ? m.home.x : m.x), cz = spec.z ?? (spec.at === 'home' ? m.home.z : m.z);
   const a0 = S.rng() * Math.PI * 2, ring = spec.ring ?? 6;
   const out = [];
   const top = [...m.threat.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => S.ents.get(id)).find((e) => e?.alive);
@@ -347,7 +354,7 @@ export function spawnAdds(S, m, spec) {
     });
     if (spec.hpFrac) ad.mhp = ad.hp = Math.max(1, Math.round(m.mhp * spec.hpFrac * (m.echo ? 0.6 : 1)));
     if (spec.speed0) ad.speed = 0;
-    if (spec.life) ad.expireAt = S.t + spec.life * 1000;
+    if (spec.life) { ad.expireAt = S.t + spec.life * 1000; ad.expire = spec.expire; }
     if (spec.prop) ad.pub = { ...ad.pub, ...pub };
     ad.home = { x: ad.x, z: ad.z };
     if (top && !spec.inert) engage(S, ad, top);
