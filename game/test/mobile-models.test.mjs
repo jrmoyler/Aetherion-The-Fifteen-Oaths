@@ -23,7 +23,7 @@ test('mobile texture copies keep aspect ratio and release each shared bitmap onc
   let closed = 0;
   const image = { width: 2048, height: 1024, close() { closed++; } };
   const maps = [{image}, {image}, {image:{width:64,height:64}}];
-  await fitMaps(maps, textureLimit('/assets/characters/residents/oath-02-sorcerer.glb'), async (_, width, height) => ({width, height}));
+  await fitMaps(maps, textureLimit('/assets/characters/folk/king.glb'), async (_, width, height) => ({width, height}));
   assert.deepEqual(maps[0].image, {width:512, height:256});
   assert.equal(maps[1].image, maps[0].image);
   assert.equal(closed, 1);

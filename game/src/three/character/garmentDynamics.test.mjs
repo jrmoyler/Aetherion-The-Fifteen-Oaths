@@ -111,27 +111,6 @@ test('run, roll, cast and turn without changing shared geometry or a second acto
   assert.equal(mesh.customDepthMaterial, undefined);
 });
 
-test('residents preserve cloth layering, depth pass and existing rigid skin and hair', async () => {
-  const gltf = await load('residents/oath-13-ninja');
-  for (const role of ['warden', 'trainer', 'artisan', 'quartermaster', 'chronicler', 'oathkeeper']) {
-    const body = actor(gltf);
-    const { mesh } = wearSheet(body, { kind: 'npc', oath: 'oath-13', cls: 'ninja', role }, 'low');
-    const old = mesh.customDepthMaterial;
-    const cloth = garmentDynamics(body, { resident: true });
-    assert.ok(cloth.stats.panels.length === 6 && cloth.stats.panels.every(Boolean), role + ' ' + cloth.stats.panels);
-    const { gdOut, sm } = mesh.geometry.attributes, dir = new Vector3();
-    for (let i = 0; i < sm.count; i++) {
-      if (sm.getZ(i) >= 3.5 && sm.getZ(i) < 5.5) assert.equal(dir.fromBufferAttribute(gdOut, i).length(), 0);
-    }
-    for (const pass of [compile(mesh), compile(mesh, true)]) {
-      assert.match(pass.vertexShader, /gdOffset;[\s\S]*#include <skinning_vertex>[\s\S]*csHang/);
-    }
-    cloth.dispose();
-    assert.equal(mesh.customDepthMaterial, old);
-    body.dispose();
-  }
-});
-
 test('fixed-step gust response agrees at 30, 60 and 120 Hz, settles and switches off outside the phone budget', async () => {
   const gltf = await load('oath-09-sorcerer'), wind = { x: 3, z: -2 };
   function sample(rate, compact) {

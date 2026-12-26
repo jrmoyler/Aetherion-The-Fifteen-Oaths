@@ -11,7 +11,6 @@ import { costumeDepthMaterial, costumeMaterial } from './material.js';
 import { heldWeaponIndices, seatHeads } from './weapon-islands.js';
 import { distributeTwist } from './kernel.js';
 import { bindDigits, registerDigits } from './digits.js';
-import { residentRecipe } from './residents.js';
 import { recipeFor } from './recipes/index.js';
 import { probeRim } from '../../char-material-rim.js';
 
@@ -90,7 +89,7 @@ function hideBaked(body, rig, recipe) {
 
 /** Dress a body from its sheet recipe. Returns a handle, or null when the hero has no recipe or no usable rig. */
 export function wearSheet(body, desc, quality = 'high') {
-  const recipe = residentRecipe(sheetRecipe(desc), desc.kind === 'npc' ? desc.role : null); if (!recipe) return null;
+  const recipe = sheetRecipe(desc); if (!recipe) return null;
   const rig = rigOf(body); if (!rig) return null;
   rig.H = body.groom?.H;
   rig.unarmed = Boolean(desc.noWeapon);

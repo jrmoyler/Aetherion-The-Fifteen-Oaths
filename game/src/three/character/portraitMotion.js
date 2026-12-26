@@ -36,39 +36,3 @@ export function portraitMotion(seed, lids, eyes, pulse) {
   }
   return { gaze, pose };
 }
-
-// The Rime court has separate sculpted eyes and lashes. Its landmarks are
-// metres in mesh space and differ from the plate worn by the playable hero.
-export function animateRimeEyes(body) {
-  const eyes = body.meshes.find(m => m.material.name === 'human_eyes');
-  if (!eyes || body.animator.poseFace) return;
-  const motion = portraitMotion(2, [], []), closure = {value:0};
-  body.animator.poseFace = (dt, graph) => { closure.value = motion.pose(dt, graph) ?? closure.value; };
-  for (const {material} of body.meshes) {
-    const part = material.name;
-    if (!['human_skin','human_eyes','human_lashes'].includes(part)) continue;
-    const prev = material.onBeforeCompile, key = material.customProgramCacheKey();
-    const motionCode = part === 'human_eyes' ? `
-      vec2 eye = position.xy - vec2(sign(position.x)*.032,1.925);
-      float dome = max(0.,position.z-.196);
-      transformed.xy += dome*rimeFocus;
-      transformed.z -= dot(eye,rimeFocus) + .003*rimeClosed;
-    ` : `
-      vec2 eye = vec2(abs(position.x)-.032, position.y-1.922);
-      float mask = ${part === 'human_skin' ? `(1.-smoothstep(.012,.023,abs(eye.x)))
-        * (1.-smoothstep(.007,.018,abs(eye.y))) * smoothstep(.184,.201,position.z)` : '1.'};
-      float seal = rimeClosed * mask;
-      transformed.y -= seal*(eye.y+.002);
-      transformed.z += seal*max(.0,.215-position.z);
-    `;
-    material.onBeforeCompile = (shader, renderer) => {
-      prev.call(material, shader, renderer);
-      shader.uniforms.rimeClosed = closure;
-      shader.uniforms.rimeFocus = {value:motion.gaze};
-      shader.vertexShader = 'uniform float rimeClosed; uniform vec2 rimeFocus;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n'+motionCode);
-    };
-    material.customProgramCacheKey = () => key+'|rime-'+part;
-    material.needsUpdate = true;
-  }
-}
