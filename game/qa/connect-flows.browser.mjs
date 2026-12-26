@@ -152,6 +152,7 @@ try {
   // ---- 8. rebinding: Menu, change the draught key, see it on the belt, and find it after a reload
   await page.keyboard.press('Escape');
   assert.equal(await top(), 'settings');
+  await page.locator('.ae-settings__tab', { hasText: /^Controls$/ }).click(); // the keys live on the Controls page of the Menu
   const row = page.locator('.cn-bind', { hasText: 'Restorative Draught' });
   await row.scrollIntoViewIfNeeded();
   await row.locator('button').first().click();
@@ -165,7 +166,7 @@ try {
   await shot(page, '08-rebinding'); ok('draught rebound to V');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('aetherion.keyBindings.v1'))), { potion: ['KeyY'] });
   assert.equal(await page.evaluate(() => document.querySelector('.ae-belt__slot[data-action="potion"] .key')?.textContent), 'Y'); ok('the belt prints the new key');
-  await page.locator('.ae-menu-hub').scrollIntoViewIfNeeded().catch(() => {});
+  await page.locator('.ae-settings__back').click();
   assert.ok((await page.locator('.ae-menu-hub button').allInnerTexts()).join('|').includes('Records'));
   await page.keyboard.press('Escape');
 

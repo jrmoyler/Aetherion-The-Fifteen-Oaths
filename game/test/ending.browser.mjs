@@ -55,8 +55,11 @@ try {
   await activate(page.getByRole('button', { name: 'Close journal' }));
   if (touch) await menus.getByRole('button', { name: 'Menu' }).tap();
   else await page.keyboard.press('Escape');
+  // The Menu opens on its own page; each settings subject is a tab.
+  await activate(page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Display' }));
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await settings.getByText(/95% of frames/).waitFor();
+  await activate(settings.getByRole('button', { name: 'Audio' }));
   await activate(settings.getByRole('button', { name: 'Preview dodge warning' }));
   assert.equal(await page.evaluate(() => window.__aetherion.ui.audio.context.state), 'running');
   assert.deepEqual(errors, []);

@@ -404,7 +404,7 @@ export function createGamepadUI(ui) {
   if (settingsBody) buildControllerSection(settingsBody);
 
   function buildControllerSection(body) {
-    const sec = h('section', { class: 'ae-set-sec ae-set-pad' }, h('h3', null, h('b', null, '05'), 'Controller'));
+    const sec = h('section', { class: 'ae-set-sec ae-set-pad' }, h('h3', null, 'Controller'));
     statusLine = h('p', { class: 'ae-note ae-pad-status' });
     const row = (label, control, value) => h('div', { class: 'ae-set-row' }, h('label', null, label), control, value || h('span'));
     const slider = (key, label, min, max, step, def, fmt) => {
@@ -440,9 +440,7 @@ export function createGamepadUI(ui) {
       row('Button glyphs', seg),
       h('div', { class: 'ae-padmap-head' }, h('span', { class: 'ae-note' }, 'Select an action, then press the new button (hold LT for a chord).'), reset),
       layoutGrid);
-    // sits just before the keyboard reference
-    const keyRef = [...body.querySelectorAll('.ae-set-sec')].find((x) => x.querySelector('.ae-keys'));
-    if (keyRef) { body.insertBefore(sec, keyRef); keyRef.classList.add('ae-set-keys'); } else body.append(sec);
+    body.append(sec); // its own page in the settings
     renderControllerSection();
   }
   function renderControllerSection() {
