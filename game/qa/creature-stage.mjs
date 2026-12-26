@@ -3,7 +3,7 @@
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { CREATURES, ARCHETYPES } from '../../shared/creatures.js';
+import { CREATURES, ARCHETYPES, WILDLIFE } from '../../shared/creatures.js';
 import { OATHS } from '../../shared/oaths.js';
 
 const mode = process.argv[2] ?? 'after', only = process.argv[3];
@@ -20,6 +20,7 @@ const jobs = {
   'bosses-b': () => ({ specs: bosses.slice(8).map((c) => ({ id: c.id, before, hero: true, label: c.name })), cols: 4, cell: 330, title: `Oath bosses 09–15 (${mode}), grey figure = hero height` }),
 };
 const afterOnly = {
+  'huntables': () => ({ specs: WILDLIFE.map((c) => ({ id: c.id, label: c.name })), cols: 6, cell: 240, title: 'What the realms hunt' }),
   'boss-phases': () => ({ specs: bosses.flatMap((c) => [{ id: c.id, phase: 3, hero: true, label: `${c.name} · final phase` }]), cols: 5, cell: 264, title: 'Oath bosses, final phase' }),
   'oath-dress': () => ({ specs: OATHS.map((o) => ({ id: 'ember-hound', oathDress: o.id, label: `hound · ${o.element}` })), cols: 5, cell: 264, title: 'One hound in fifteen realms (code-built Oath dress)' }),
   'affixes': () => ({ specs: ['shielded', 'volatile', 'hasted', 'linked', 'vampiric', 'frenzied'].map((a) => ({ id: 'slag-golem', role: 'elite', afx: [a], label: a })).concat([{ id: 'slag-golem', role: 'elite', sc: 1.2, warden: true, label: 'Rift Warden' }, { id: 'slag-golem', role: 'boss', herald: true, sc: .7, label: 'Herald' }]), cols: 4, cell: 300, title: 'Elite affixes, Rift Warden, Herald' }),
