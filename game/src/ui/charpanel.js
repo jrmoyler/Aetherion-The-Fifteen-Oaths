@@ -1,7 +1,10 @@
 // Character & inventory panel (I): paperdoll equipment slots, bag grid, stats — from net:you.
 import { h, esc, fmtNum } from './dom.js';
 import { emblemSVG } from './emblems.js';
-import { ICONS, itemIcon, rarityOf } from './icons.js';
+import { ICONS, itemIcon, rarityOf, paintForgeIcons } from './icons.js';
+import './arsenal.css';
+
+const BAG_SLOTS = 40;
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { createOathStage } from './oath-stage.js';
 import { ARMOR_SLOTS, dressBody } from '../three/equipBody.js';
@@ -12,10 +15,9 @@ import { biomeLabel } from './heroProfile.js';
 // Slot keys are the simulation's own (shared/sim/data.js GEAR_SLOTS); anything else would never be filled.
 const LEFT = [['head', 'Head'], ['chest', 'Chest'], ['hands', 'Hands']];
 const RIGHT = [['legs', 'Legs'], ['feet', 'Feet'], ['trinket', 'Trinket']];
-const WEAP = [['weapon', 'Weapon']];
+const WEAP = [['weapon', 'Weapon'], ['offhand', 'Off hand'], ['weapon2', 'Second']];
 /** The forged piece whose outline stands in an empty slot. */
 const SHAPES = { Head: 'armor-helmet-01', Chest: 'armor-chest-01', Hands: 'armor-glove-01', Legs: 'armor-legs-01', Feet: 'armor-boot-01', Trinket: 'armor-accessory-01' };
-const BAG_SLOTS = 30;
 /** The simulation keeps chances as fractions; older saves sent whole percentages. */
 export const percent = (value, base) => `${Math.round((value ?? base / 100) * (value > 1 ? 1 : 100))}%`;
 
@@ -48,14 +50,39 @@ export function createCharPanel(ui) {
   const body = win.querySelector('.ae-char__body');
   const equipmentTab = h('button', { type: 'button', class: 'ae-btn', 'aria-pressed': 'true' }, 'Equipment & attributes');
   const loadoutTab = h('button', { type: 'button', class: 'ae-btn', 'aria-pressed': 'false' }, 'Oath techniques');
-  const tabs = h('div', { class: 'ae-char__tabs', role: 'group', 'aria-label': 'Character sections' }, equipmentTab, loadoutTab);
+  const codexTab = h('button', { type: 'button', class: 'ae-btn', 'aria-pressed': 'false' }, 'Arsenal codex');
+  const tabs = h('div', { class: 'ae-char__tabs', role: 'group', 'aria-label': 'Character sections' }, equipmentTab, loadoutTab, codexTab);
   body.before(tabs); body.after(loadout.el);
-  function selectTab(isLoadout) {
-    body.hidden = isLoadout; loadout.el.hidden = !isLoadout;
-    equipmentTab.setAttribute('aria-pressed', String(!isLoadout)); loadoutTab.setAttribute('aria-pressed', String(isLoadout));
+  // The codex (every forged and elemental weapon, found or not) is built the first time its tab is opened.
+  let codex = null;
+  function selectTab(which) {
+    const isLoadout = which === true || which === 'loadout', isCodex = which === 'codex';
+    body.hidden = isLoadout || isCodex; loadout.el.hidden = !isLoadout; if (codex) codex.el.hidden = !isCodex;
+    equipmentTab.setAttribute('aria-pressed', String(!isLoadout && !isCodex)); loadoutTab.setAttribute('aria-pressed', String(isLoadout)); codexTab.setAttribute('aria-pressed', String(isCodex));
     if (isLoadout) loadout.refresh(true);
+    if (isCodex) Promise.all([import('./arsenal-codex.js'), loadTools()]).then(([{ createCodex }]) => { if (!codex) { codex = createCodex(); loadout.el.after(codex.el); } codex.el.hidden = codexTab.getAttribute('aria-pressed') !== 'true'; codex.refresh(tools?.found); }).catch((error) => console.warn('[ui] Codex unavailable', error));
   }
-  equipmentTab.onclick = () => selectTab(false); loadoutTab.onclick = () => selectTab(true);
+  equipmentTab.onclick = () => selectTab(false); loadoutTab.onclick = () => selectTab(true); codexTab.onclick = () => selectTab('codex');
+  // Bag tools: what is shown and in what order (the pack itself is the simulation's).
+  const view = { filter: 'all', sort: 'pack' };
+  const count = h('span', { class: 'count ae-num' });
+  const sortBtn = h('button', { type: 'button', class: 'ae-btn', 'aria-label': 'Change bag order' });
+  const toolbar = h('div', { class: 'ae-bagtools', role: 'group', 'aria-label': 'Bag tools' }, h('span', { class: 'sp' }), sortBtn, count);
+  bag.before(toolbar);
+  // Ordering, comparison and the codex record come with the first opening, so the title page does not carry them.
+  let tools = null, filterBtns = [];
+  function loadTools() {
+    return loadTools.pending ??= import('./arsenal-bag.js').then((mod) => {
+      tools = { ...mod, found: mod.loadFound() };
+      filterBtns = mod.bagToolbar({ h, toolbar, sortBtn, view, changed: () => { sig = ''; render(); } });
+      sig = ''; render();
+    }).catch((error) => console.warn('[ui] Bag tools unavailable', error));
+  }
+  const send = (message) => { ui.sfx?.('click'); ui.ctx.net?.send?.(message); tip.hidden = true; };
+  /** Exchange the drawn and the stowed weapon. The key for it belongs to the input map: it calls this. */
+  const swapWeapons = () => { const eq = gs.you?.equipment ?? {}; if (eq.weapon || eq.weapon2) send({ t: 'swap' }); };
+  const swapBtn = h('button', { type: 'button', class: 'ae-btn ae-swap', title: 'Swap drawn and second weapon' }, 'Swap');
+  swapBtn.onclick = swapWeapons;
   close.addEventListener('click', () => { ui.sfx('close'); ui.closeWindow('character'); });
 
   // What a click does to an item, as the simulation understands it.
@@ -113,6 +140,8 @@ export function createCharPanel(ui) {
       item.text ? h('p', null, item.text) : null,
       stats.length ? h('ul', null, ...stats.map(([k, v]) => { const d = held ? v - (held.stats?.[k] ?? 0) : 0; return h('li', null, `+${v} ${k}`, d ? h('em', { class: d > 0 ? 'up' : 'down' }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`) : null); })) : null,
       held ? h('p', { class: 'hint' }, `Replaces ${held.name}`) : null));
+    tools?.studyExtras({ h, study, item, equippedSlot, worn, character: gs.character || {}, send, confirm: ui.dialogs?.confirm });
+    paintForgeIcons(study);
   }
 
   let sig = '', shown = '';
@@ -133,13 +162,22 @@ export function createCharPanel(ui) {
     LEFT.forEach(([k, l]) => colL.append(slotEl(eq[k], l, eq[k] ? k : null)));
     RIGHT.forEach(([k, l]) => colR.append(slotEl(eq[k], l, eq[k] ? k : null)));
     WEAP.forEach(([k, l]) => weap.append(slotEl(eq[k], l, eq[k] ? k : null)));
+    weap.append(swapBtn); swapBtn.disabled = !(eq.weapon || eq.weapon2);
 caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div class="s">${esc(eq.weapon?.name || o[c.cls]?.weapon || '')}</div>`;
     worn = eq;
-    const look = JSON.stringify([c.oath, c.cls, eq.weapon?.arsenal, ARMOR_SLOTS.map((slot) => eq[slot]?.arsenal)]);
+    const look = JSON.stringify([c.oath, c.cls, eq.weapon?.arsenal, eq.weapon?.rarity, eq.weapon?.element, eq.offhand?.arsenal, eq.weapon2?.arsenal, ARMOR_SLOTS.map((slot) => eq[slot]?.arsenal)]);
     if (stage && look !== shown && c.oath && c.cls) { shown = look; stage.update(c.oath, c.cls); }
     bag.innerHTML = '';
     const items = Array.isArray(inv) ? inv : Object.values(inv);
-    for (let i = 0; i < BAG_SLOTS; i++) bag.append(slotEl(items[i] || null, ''));
+    const listed = tools ? tools.bagView(items, view) : items.filter(Boolean), held = items.filter(Boolean).length;
+    for (let i = 0; i < Math.max(BAG_SLOTS, listed.length); i++) bag.append(slotEl(listed[i] || null, ''));
+    count.textContent = `${held} / ${BAG_SLOTS}`;
+    sortBtn.textContent = `Order: ${tools?.SORTS.find(([id]) => id === view.sort)?.[1] ?? 'Pack'}`;
+    for (const [id, b] of filterBtns) b.setAttribute('aria-pressed', String(id === view.filter));
+    // Anything new in the pack or on the body goes in the codex, and is announced for the loot presentation.
+    const fresh = tools ? tools.noteFound(tools.found, [...items, ...Object.values(eq)]) : [];
+    if (fresh.length) ui.ctx.bus?.emit?.('arsenal:found', { keys: fresh });
+    paintForgeIcons(win);
     const first = items.find(Boolean); showStudy(eq.weapon || first || null, '', eq.weapon ? 'weapon' : null);
     gold.innerHTML = `<span>Covenant marks</span><span class="ae-num">${fmtNum(you.gold ?? you.coins ?? you.marks ?? 0)}</span>`;
     win.style.setProperty('--accent', o.accent);
@@ -157,5 +195,5 @@ caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div clas
     stats.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   }
 
-  return { win, render, onOpen: () => { sig = ''; (stage ??= newStage()).show(); render(); }, onClose: () => stage?.dispose() };
+  return { win, render, swapWeapons, onOpen: () => { sig = ''; loadTools(); (stage ??= newStage()).show(); render(); }, onClose: () => stage?.dispose() };
 }
