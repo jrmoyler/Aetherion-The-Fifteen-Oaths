@@ -11,6 +11,7 @@ import { canonWeapon, arsenalForGear } from '../../../shared/arsenal.js';
 import { weaponEntry, weaponClassOf, rarityIndex, lookElement, readGear } from './forge/contract.js';
 import { BASIS, holdPlan, loaderName, gripPoint } from './forge/holds.js';
 import { cloneSurface } from './forge/clone.js';
+import { carryRest } from './anim-carry.js';
 
 export { cloneSurface };
 
@@ -324,6 +325,8 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
       if (body.arsenalWeapon === id && !list?.some((other) => other.id === id)) body.arsenalWeapon = null;
     },
   };
+  /** `rest(dt, animator)`: how the weapon rides between actions (anim-carry.js); null for worn and aimed pieces. */
+  handle.rest = carryRest(handle, actorRoot);
   follow(body);
   body.carried.push(handle); body.arsenalWeapon = id;
   handle.setFade(body.carriedFade ?? 1);

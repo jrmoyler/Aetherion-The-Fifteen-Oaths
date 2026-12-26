@@ -643,7 +643,7 @@ function createActors(ctx) {
       if (a.kind === 'mob') creatures.creatureFrame(a, dt, animationNow, creatureEnv); // creature-client
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
-      a.body.animator.update(dt * hs);
+      a.body.animator.update(dt * hs); a.body.arsenalHandle?.rest?.(dt * hs, a.body.animator);
       const detailed = a.rank < detailLimit;
       a.body.updateCoat?.(d, detailed);
       a.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion, detailed ? d : Infinity);
@@ -659,7 +659,7 @@ function createActors(ctx) {
     if (player?.body) {
       const hs = ctx.juice?.animScale?.(player) ?? 1;
       player.body.animator.interval = 0; feedGraph(player, true);
-      player.body.animator.update(dt * hs); if (!player.alive) player.deadT += dt;
+      player.body.animator.update(dt * hs); player.body.arsenalHandle?.rest?.(dt * hs, player.body.animator); if (!player.alive) player.deadT += dt;
       player.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion);
       applyReaction(player, dt, hs);
       player.contactShadow?.update(controller?.deck ? deckGround : shadowGround, shadowWater, now);
