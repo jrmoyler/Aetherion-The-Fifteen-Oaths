@@ -750,6 +750,34 @@ Rift creatures carry 0.78 of their old health (`RIFT_FIGHT_HP`), story echoes 0.
 - Boss fights are asserted with a sorcerer bot only (15 skilled wins, 15 passive deaths). A ninja bot won 14 of 15 in calibration before the last tuning; that is not a test. Parties of 2 to 8 are tested for scaling numbers, not played.
 - Rift wave creatures get no affixes beyond the Warden's. The `dodged` event is the motion stream's; this stream does not emit it.
 
+## prowess (what was built)
+
+What good play earns in a fight. Rules in `shared/sim/prowess.js`, every number in `prowess-rules.js`; client in `game/src/ui/prowess.js` and `prowessView.js`. The same simulation runs online and offline, and nothing in it rolls a die.
+
+### Stagger meter (elites and every scripted creature)
+- 0 to 100. A basic strike gives 0.7 for each second of the weapon's own cooldown, the fourth in a row 2.4 a second more, a technique 2.4 once a cast, a reaction 6 (once a second), stepping out of a blow 7, a counterstrike 14, a perfect dodge 20. Elites take 1.7 times as much. Each extra hero divides the gain by a further 0.6. Damage over time gives nothing.
+- After 7 s with nothing added it drains 5 a second. It is forgotten when the creature leaves the fight or falls.
+- Full: the creature is staggered (boss 4 s, elite 3.5 s) and exposed. No poise is taken while broken or for 6 s after. Each break by the meter lowers later gains by a quarter, to 45% at the least.
+- It never cuts a signature short. During a signature, a flight, an objective, a guard or a queued beat the meter fills and waits. Answering the signature breaks the boss at once, for as long as that mechanic says, opens a finisher and keeps half the meter.
+
+### Finisher
+- `{t:'finisher', target}`. Refused when dead, mounted, stunned, casting, out of reach (3.6 m past the creature's edge, 2.5 m in height), or when the target is not broken. One for each break: the first press takes the window from everyone.
+- Lands 0.5 s later for 4.5% of a boss's full health, 20% of an elite's, and never more than 14 s of the hero's own basic damage. It cannot crit, react or be multiplied. The hero cannot be struck for 0.9 s, is healed 8% and gains 8 ultimate charge.
+- Interact, a pressed attack, or a tap on the prompt. A held attack does not fire it.
+
+### Perfect dodge
+Still a counter opening for the next strike (x1.5). That answer now also takes 1 s off every technique's wait and fills the meter, and the dodge itself fills it too.
+
+### Style
+- D, C 18, B 38, A 60, S 82, of 100. Raised by techniques not among your last three, the fourth basic strike, perfect dodges, counters, reactions, breaks and finishers; up to half as fast again after 30 s untouched. A blow costs 18 or 40% of the meter, whichever is more. Repeating one button gives next to nothing, and the rank ebbs faster the higher it is.
+- A boss's grade is the rank held for at least half the fight, one better when untouched. It is kept in `records.bosses[key].rank` (best) and sent on the `record` event. Pay for each kill: C 1, B 2, A 4, S 7 gold for each creature level, with 5, 10, 18, 30% of a boss kill's XP. Nothing when the boss is eight or more levels below the hero.
+
+### Bosses
+Move choice no longer runs down a fixed list: the signature comes when it is ready, nothing repeats while another move is ready, and otherwise a boss picks between the two moves it has left longest. Twelve bosses gained a move, five gained a follow-up (`chain`), each telegraphed for 0.9 s or more with a safe answer: Vahl (Ember Ring, Tail Lash), the Librarian (Lamp Toll, Second Toll), the Colossus (Grounding Cross), the Maw (Coil Crush), the Titan (Crystal Spires, Shoulder Check, Aftershock), the Chorus (Falling Voices, slower blinks), the Behemoth (Limb Sweep, Thorn Ring), the Mother (Needle Legs), the Seraph (Refraction), the Rite (Open Vein), the Engine (Quarter Hour), the Bulwark (Piston Stamp, Rear Vent).
+
+### Not verified
+Tuning has been judged by scripted heroes only; no person has fought these. The bots never dodge-roll on purpose, so how often a good player lands a perfect dodge is not measured. A gamepad press was not tried in a browser; it goes through the same action as the keyboard.
+
 ## ultimates (what was built)
 
 Thirty Oath Ultimates, one per Oath and discipline, as a charged action beside the hotbar (not a hotbar slot, not in saves' loadouts). Meter 0 to 100; unlocked at level 8 or after one rift clear. Key U or the ring button on the HUD. Skipped by instruction: the co-op Oath Convergence.

@@ -98,7 +98,7 @@ export function createJuice(ctx, { isSelf, actorOf, elementOfActor }) {
   }
 
   const api = {
-    onHit, onDeath, update,
+    onHit, onDeath, update, freeze,
     /** Animation-rate multiplier for an actor (hit-stop). 1 = normal. Read by three/actors.js. */
     animScale(actor) {
       if (!actor) return 1;

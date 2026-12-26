@@ -241,8 +241,8 @@
 //   'hit'       adds kb?:{x,z,up} (metres) on heavy strikes against players: the client applies the shove
 //   'boss'      {op:'intro'|'phase'|'enrage'|'down'|'break'|'reset'|'shield', id, name, title, phase, phases,
 //                text? (intro beat, phase name), marks? (health fractions where each later phase starts, on intro), enrageIn? (seconds, on intro when an enrage is scheduled), sec?, why?:'broken'|'cleared'|'clean'|'grounded'|'poise' (break), on? (shield), ms? (down)}
-//   'poise'     {id, v, op?:'broken'|'closed', sec?, why?}   stagger meter of an elite or scripted creature, 0-100. broken = a
-//               finisher is open for sec; closed = it ran out, was taken, or the creature left the fight
+//   'poise'     {id, v, op?:'broken'|'closed', sec?, why?, reach?}   stagger meter of an elite or scripted creature, 0-100. broken = a
+//               finisher is open for sec to a hero within reach metres of its centre; closed = it ran out, was taken, or the creature left the fight
 //   'finisher'  {op:'start', src, dst, wind, x, z}   near src: lands wind seconds later as a 'hit' with ability 'finisher'
 //               {op:'fail', reason}   private: dead|mounted|stunned|casting|target|closed|range
 //   'style'     {v, rank, why?}       private: the hero's style meter, 0-100, D to S

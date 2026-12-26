@@ -13,7 +13,7 @@
 import { REACTIONS } from './data.js';
 import { FAMILY_LABEL, arsenalEntry } from '../arsenal.js';
 import { OATHS } from '../oaths.js';
-import { RANKS, gradeBoss } from './prowess.js';
+import { RANKS, gradeBoss } from './prowess-rules.js';
 
 export const id = 'records';
 

@@ -8,6 +8,9 @@
 .bossbar__fill, .bossbar__lag { position: absolute; inset: 0 auto 0 0; width: 100%; transform-origin: left center; }
 .bossbar__lag { background: #fff2c9; opacity: .55; transition: transform .7s ease-out .25s; }
 .bossbar__fill { background: linear-gradient(180deg, var(--boss, #e5533c), color-mix(in srgb, var(--boss, #e5533c) 62%, #000)); transition: transform .12s linear; }
+.bossbar__poise { height: 5px; margin-top: 2px; background: #0b0d12d9; border: 1px solid #ffffff24; border-radius: 2px; overflow: hidden; } /* stagger meter */
+.bossbar__poisefill { height: 100%; transform: scaleX(0); transform-origin: left center; background: #ffd98a; transition: transform .2s linear; }
+.bossbar__poise.is-full .bossbar__poisefill { background: #fff6df; box-shadow: 0 0 8px #ffd98a; }
 .bossbar__mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #000a; }
 .bossbar__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 12px; min-height: 16px; }
 .bossbar__pips { display: flex; gap: 5px; }
@@ -29,3 +32,19 @@
 @media (max-width: 720px) { .bossbar { top: max(52px, 7vh); } .bossbar__title { display: none; } }
 /* The boss's name takes the place of the realm line under the compass. */
 #ui:has(.bossbar.is-on) :is(.ae-region-chip, .cn-cta) { opacity: 0; pointer-events: none; } /* the fight owns this strip */
+#ui:has(.bossbar.is-on) .ae-unit--target.is-boss { visibility: hidden; } /* one bar for one boss */
+@media (min-width: 721px) and (max-width: 1180px) { #ui:not(.is-touch) .bossbar { width: calc(100vw - 592px); } } /* between the story panel and the map */
+/* Touch, sideways: between the vitals and the top buttons; a coach line waits under it. */
+@media (orientation: landscape) {
+  #ui.is-touch .bossbar { left: calc(var(--touch-left) + var(--touch-vitals-width) + 10px); right: calc(var(--touch-right) + var(--touch-map-width) + 108px); width: auto; transform: none; top: calc(var(--touch-top) + 24px); }
+  #ui.is-touch .bossbar__title { display: none; }
+  #ui.is-touch .bossbar__name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #ui.is-touch:has(.bossbar.is-on) .cn-coach { top: calc(var(--touch-top) + 116px); left: calc(var(--touch-left) + var(--touch-vitals-width) + 10px); right: calc(var(--touch-right) + var(--touch-map-width) + 108px); transform: none; }
+}
+/* Touch, upright: the fight takes the story panel's place, left of the top buttons. */
+@media (orientation: portrait) {
+  #ui.is-touch .bossbar { left: var(--touch-left); right: calc(var(--touch-right) + 104px); width: auto; transform: none; top: calc(var(--touch-top) + 108px); }
+  #ui.is-touch .bossbar__name { font-size: 16px; }
+  #ui.is-touch:has(.bossbar.is-on) .ae-story-objective { visibility: hidden; }
+  #ui.is-touch:has(.bossbar.is-on) .cn-coach { top: calc(var(--touch-top) + 202px); left: var(--touch-left); right: calc(var(--touch-right) + 104px); transform: none; }
+}

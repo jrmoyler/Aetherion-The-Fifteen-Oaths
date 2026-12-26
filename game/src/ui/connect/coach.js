@@ -22,6 +22,7 @@ export function createCoach(ui, { controlName, has }) {
   ui.hud.el.append(el);
 
   let showing = null, shownAt = 0, quietUntil = 0;
+  let stagger = false, styled = false, broken = 0; // prowess: a stagger bar is up, a rank is showing, a finisher is open until
   let hurtAt = -1e9, foughtAt = -1e9, threatAt = -1e9;
   const t = () => performance.now();
   function hide(counted) {
@@ -46,6 +47,10 @@ export function createCoach(ui, { controlName, has }) {
     else if (e.type === 'cast' && gs.isSelf(e.src) && String(e.ability).startsWith('item/')) did(e.ability === 'item/ether' ? 'ether' : 'potion');
     else if (e.type === 'cast' && e.castTime > 0 && !gs.isSelf(e.src) && isEnemy(e.src)) { const a = gs.actor(e.src)?.position, me = gs.pos(); if (a && Math.hypot(a.x - me.x, a.z - me.z) < 16) threatAt = t(); }
     else if (e.type === 'ult' && e.op === 'start' && (e.src == null || gs.isSelf(e.src))) did('ult');
+    else if (e.type === 'poise') { stagger = e.v > 0; if (e.op) broken = e.op === 'broken' ? t() + e.sec * 1000 : 0; }
+    else if (e.type === 'finisher' && e.op === 'start' && gs.isSelf(e.src)) did('finisher');
+    else if (e.type === 'dodged' && e.perfect && gs.isSelf(e.dst)) did('perfect');
+    else if (e.type === 'style') { styled = e.v >= 4; if ('BAS'.includes(e.rank)) did('style'); }
     else if (e.type === 'dodge' && gs.isSelf(e.id ?? e.src)) did('dodge');
   });
   const isEnemy = (id) => { try { const a = gs.actor(id); return !!a && (ctx.combat?.isEnemy?.(id) ?? ctx.combat?.isEnemy?.(a) ?? (a.kind === 'mob' && a.alive !== false)); } catch { return false; } };
@@ -61,7 +66,7 @@ export function createCoach(ui, { controlName, has }) {
     if (mv === 'glide') did('glide'); if (mv === 'ride') did('mount');
     if (st.sprint && (st.moveX || st.moveY)) did('sprint');   // held while moving, whichever was pressed first
     return {
-      enemyNear, inCombat: now - foughtAt < 6000 || !!document.querySelector('.bossbar.is-on'), hurt: now - hurtAt < 4000, threat: now - threatAt < 2500,
+      enemyNear, inCombat: now - foughtAt < 6000 || !!document.querySelector('.bossbar.is-on'), hurt: now - hurtAt < 4000, threat: now - threatAt < 2500, broken: broken > now, stagger, styled,
       slots: view.map((v) => !!v && !v.locked), ultReady: !!(ctx.net?.you?.ult?.unlocked && ctx.net.you.ult.charge >= (ctx.net.you.ult.max || 100) && !ctx.net.you.ult.active), sigReady: !!view[5] && !view[5].locked && (cds[5] ?? 0) <= clock,
       hp: gs.hp, mhp: gs.mhp, mp: gs.mp, mmp: gs.mmp, potions: count('potion'), ethers: count('ether'),
       moving: !!(st.moveX || st.moveY), airborne: mv === 'fall' || mv === 'jump' || gs.self()?.airborne === true,
