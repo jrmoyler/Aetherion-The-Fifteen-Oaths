@@ -42,13 +42,16 @@ try {
   await page.addInitScript(() => {
     const pad = { id: 'Test Pad (STANDARD GAMEPAD)', index: 0, connected: false, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
     window.__pad = pad;
+    // The hint stays 16 s of real time, which a loaded machine can spend inside one slow frame: note it from in here.
+    new MutationObserver(() => { const note = document.querySelector('.cn-device:not([hidden])'); if (note) window.__hint = note.textContent; })
+      .observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
     window.__press = (i, on) => { pad.connected = true; pad.buttons[i] = { pressed: on, touched: on, value: on ? 1 : 0 }; pad.timestamp = performance.now(); };
     navigator.getGamepads = () => (pad.connected ? [pad] : []);
   });
   await page.goto(`${base}?offline=1&q=low&oath=oath-09&cls=ninja&name=Connect&cinematic=0&nointro=1&spawn=256,470`); // 110 m down the road from the first objective
   await page.waitForFunction(() => !!window.__aetherion?.dispose, null, { timeout: 240000 });
   await page.evaluate(() => { const c = window.__aetherion; c.actors.orbit.intro = null; window.__worldEv = []; c.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'world') window.__worldEv.push(e); }); });
-  await page.waitForSelector('.cn-device:not([hidden])', { timeout: 60000 });
+  await page.waitForFunction(() => /move/.test(window.__hint ?? ''), null, { timeout: 60000 });
   await shot(page, '00-first-run-device-hint'); ok('first-run device hint');
   await page.getByRole('button', { name: 'Understood' }).click({ timeout: 3000 }).catch(() => {});
   await page.waitForSelector('.cn-records', { state: 'attached', timeout: 60000 });
