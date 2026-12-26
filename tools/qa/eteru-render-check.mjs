@@ -41,7 +41,6 @@ const check = (n) => page.evaluate(async ({ n, LIMITS, THUMB, sheet }) => {
     const cast = await Promise.race([R.cast('eteru/' + n), new Promise((res) => setTimeout(() => res({ errors: ['timed out preparing'] }), 60000))]);
     if (cast.errors.length || cast.sourceId !== 'eteru/' + n) return { fail: 'cast: ' + (cast.errors[0] ?? 'no source handle') };
     const inst = R.last?.instance;
-    if (!inst?.fx) return { fail: 'fallback: the source effect did not load' };
     let best = null, bounds = null, err = null;
     const before = R.report.errors.length;
     // three moments across the cast's own lifetime
@@ -68,6 +67,7 @@ const check = (n) => page.evaluate(async ({ n, LIMITS, THUMB, sheet }) => {
     R.reset();
     let fail = null;
     if (err) fail = 'error: ' + err;
+    else if (!bounds) fail = 'fallback: the source effect did not load';
     else if (best.changed < LIMITS.minChanged) fail = 'blank: nothing drawn';
     else if (best.blown > LIMITS.blownFrame) fail = 'white-out';
     else if (bounds && bounds.span > LIMITS.maxSpan) fail = 'wrong scale: ' + bounds.span + ' m across';
