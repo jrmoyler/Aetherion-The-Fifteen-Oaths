@@ -17,6 +17,7 @@ import { BOSSES, BOSS_IDS, buildBoss, growFor } from './bosses.js';
 import { PET_BODIES, PET_ARCHETYPES, petBody, petOf } from './pets.js';
 import { affixLook, AFFIX_LOOK, VISUAL_TRIS } from './visuals.js';
 import { newFlight, stepFlight, altitudeShadow, canFly, hovers } from './flight.js';
+import { sparing } from './trim.js';
 import { strideReach } from '../creature-motion.js';
 
 globalThis.self ??= globalThis;
@@ -204,5 +205,14 @@ test('a spectacle draws only while something happens, stays finite and leaves no
     assert.ok(s.bits.instanceMatrix.array.every(Number.isFinite) && s.wave.geometry.attributes.position.array.every(Number.isFinite), id);
     for (let i = 0; i < 60; i++) s.update(1 / 30, 1, 1, ground); assert.ok(!s.busy && s.draws === 0, `${id} ends`);
     s.dispose(); assert.equal(scene.children.length, 0);
+  }
+});
+
+test('flat trim casts no shadow and is left out far away, comes back near, and a boss keeps all of it', () => {
+  for (const boss of [false, true]) {
+    const meshes = ['stag_1', 'stag__head__inlay', 'stag__head__ormolu'].map((name) => Object.assign(new Mesh(undefined, new MeshStandardMaterial()), { name })), [coat, ...trim] = meshes, update = sparing(meshes, boss);
+    assert.ok(trim.every((m) => m.userData.noShadow) && !coat.userData.noShadow);
+    const seen = [20, 46, 42, 38].map((d) => { update(d); return trim.every((m) => m.visible); });
+    assert.deepEqual(seen, boss ? [true, true, true, true] : [true, false, false, true]); assert.ok(coat.visible);
   }
 });

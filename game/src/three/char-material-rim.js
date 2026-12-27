@@ -7,7 +7,7 @@
 // The uniforms are shared module objects, so all materials read the same values; the probe below refreshes
 // them once per rendered frame from the scene's own key and hemisphere lights, which atmosphere.js already
 // tints per realm mood.
-import { Color, Vector3 } from 'three';
+import { Color, ShaderChunk, Vector3, Vector4 } from 'three';
 import { rimParams } from './char-material-model.js';
 
 export const RIM_UNIFORMS = {
@@ -39,6 +39,49 @@ export const RIM_GLSL = /* glsl */`
 }
 `;
 
+/**
+ * A lamp or a spell held at arm's length throws hundreds of times the sun's light on the sleeve beside it, and a white robe
+ * became one flat shape in the colour of the spell. What point and spot lights give a body is bent toward a ceiling, a
+ * little under the noon sun: it still glows on the side of the flame, and its folds and its own colour stay.
+ */
+export const LOCAL_LIGHT = .55;
+const NEAR_LIGHTS = /* glsl */`
+{
+  vec3 took = reflectedLight.directDiffuse / max(diffuseColor.rgb, vec3(.04)); float most = max(took.r, max(took.g, took.b)), shine = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b));
+  if (most > 1e-4) reflectedLight.directDiffuse *= ${LOCAL_LIGHT} * (1. - exp(-most / ${LOCAL_LIGHT})) / most;
+  if (shine > 1e-4) reflectedLight.directSpecular *= .7 * (1. - exp(-shine / .7)) / shine;
+}
+`;
+/** three's lighting loop with the ceiling between the local lights and the sun (read late: world-lights.js patches it). */
+export function gentleLights(chunk = ShaderChunk.lights_fragment_begin) {
+  const at = [chunk.indexOf('float keyShadow'), chunk.indexOf('#if ( NUM_DIR_LIGHTS')].filter((i) => i > 0);
+  return at.length ? chunk.slice(0, Math.min(...at)) + NEAR_LIGHTS + chunk.slice(Math.min(...at)) : chunk;
+}
+
+/**
+ * An enemy is never a hole in the dark: while there is a fight (fight-clarity.js raises w), its outline carries a pale
+ * light of its own, more the darker its coat and the darker the hour. It is part of the body's own shader: every tier.
+ */
+export const FOE_RIM = { cmFoeRim: { value: new Vector4(.74, .82, 1, 0) } };
+const FOE_GLSL = /* glsl */`
+if (cmFoeRim.w > .003) {
+  float edge = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), coat = 1. - smoothstep(.015, .2, dot(diffuseColor.rgb, vec3(.21, .72, .07)));
+  reflectedLight.directDiffuse += cmFoeRim.rgb * cmFoeRim.w * (smoothstep(.5, 1., edge) + .02) * (.16 + .84 * coat);
+}
+`;
+const outlined = new WeakSet();
+export function withFoeRim(material) {
+  if (!material?.isMeshStandardMaterial || material.name === 'glow' || outlined.has(material)) return material;
+  outlined.add(material);
+  const prev = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = function (shader, renderer) {
+    prev.call(this, shader, renderer); if (shader.fragmentShader.includes('cmFoeRim;')) return; Object.assign(shader.uniforms, FOE_RIM);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 cmFoeRim;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FOE_GLSL}`);
+  };
+  material.customProgramCacheKey = () => `${key()}|foe1`; material.needsUpdate = true;
+  return material;
+}
+
 const installed = new WeakSet();
 /** Adds the rim term to a material (idempotent, chains any existing onBeforeCompile). */
 export function withRim(material) {
@@ -51,9 +94,10 @@ export function withRim(material) {
     Object.assign(shader.uniforms, RIM_UNIFORMS);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${RIM_PARS}`)
+      .replace('#include <lights_fragment_begin>', gentleLights())
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${RIM_GLSL}`);
   };
-  material.customProgramCacheKey = () => `${key ? key() : ''}|rim3`;
+  material.customProgramCacheKey = () => `${key ? key() : ''}|rim4`;
   material.userData.cmRim = true;
   material.needsUpdate = true;
   return material;

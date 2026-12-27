@@ -4,10 +4,11 @@ import { Quaternion, Vector3 } from 'three';
 // bounce the view on every crossing. Only cut their fragments between the
 // camera and the upper body. The feather uses a stationary screen pattern.
 export function createForegroundCutaway() {
-  const chest = { value: new Vector3() }, inverse = new Quaternion();
+  const chest = { value: new Vector3() }, hero = { value: new Vector3(0, -1e5, 0) }, inverse = new Quaternion();
   function update(camera, player) {
     const p = player?.position;
-    if (!camera || !p) { chest.value.set(0, 0, 0); return; }
+    if (!camera || !p) { chest.value.set(0, 0, 0); hero.value.set(0, -1e5, 0); return; }
+    hero.value.copy(p); hero.value.y += (player.body?.height || 1.8) * .5;
     // MeshStandardMaterial's vViewPosition points from fragment to eye.
     chest.value.subVectors(camera.position, p);
     chest.value.y -= (player.body?.height || 1.8) * .72;
@@ -25,7 +26,7 @@ export function createForegroundCutaway() {
   // reads as a beast seen through and not as one that lost its head.
   function bindBody(material, who) { open(material, 'foreground-body-1', 1.5, 2.2, who.aside ??= { value: 0 }); }
   // Crags, sea stacks and trees: what the boom does not collide with opens around the hero, and is gone at the lens.
-  function bindScenery(material) { open(material, 'foreground-scenery-1', 2.2, 2.4, null, '#include <clipping_planes_fragment>'); return material; }
+  function bindScenery(material) { open(material, 'foreground-scenery-2', 4.2, 2.4, null, '#include <clipping_planes_fragment>', .4); return material; }
   const eye = new Vector3(), line = new Vector3(), spot = new Vector3();
   function stepAside(camera, player, bodies, dt) {
     const p = player?.position; if (!camera) return;
@@ -41,12 +42,12 @@ export function createForegroundCutaway() {
       const v = a.aside.value; a.aside.value = v < want ? Math.min(want, v + dt * 5) : Math.max(want, v - dt * 3);
     });
   }
-  function open(material, tag, reach, lens, aside, at) {
+  function open(material, tag, reach, lens, aside, at, clear) {
     if (!material?.isMeshStandardMaterial || material.userData.cutaway === chest) return;
     material.userData.cutaway = chest;
-    cut(material, tag, reach, lens, aside, at); material.needsUpdate = true;
+    cut(material, tag, reach, lens, aside, at, clear); material.needsUpdate = true;
   }
-  function cut(material, tag, reach = .81, lens = 0, aside = null, at = '#include <alphatest_fragment>') {
+  function cut(material, tag, reach = .81, lens = 0, aside = null, at = '#include <alphatest_fragment>', clear = .2) {
     const previous = material.onBeforeCompile;
     const program = material.customProgramCacheKey();
     material.customProgramCacheKey = () => program + ':' + tag;
@@ -59,7 +60,7 @@ export function createForegroundCutaway() {
           if (vViewPosition.z < uHeroView.z - .12) {
             vec2 delta = vViewPosition.xy * (uHeroView.z / vViewPosition.z) - uHeroView.xy;
             float d2 = dot(delta, delta);
-            float open = smoothstep(${(reach * .2).toFixed(3)}, ${reach.toFixed(3)}, d2);
+            float open = smoothstep(${(reach * clear).toFixed(3)}, ${reach.toFixed(3)}, d2);
             ${lens ? `open = min(open, smoothstep(${(lens * .6).toFixed(2)}, ${lens.toFixed(2)}, vViewPosition.z));` : ''}
             ${aside ? 'open *= 1. - .62 * uAside;' : ''}
             if (open < 1.) {
@@ -69,7 +70,7 @@ export function createForegroundCutaway() {
           }`);
     };
   }
-  return { update, bind, bindGiant, bindBody, bindScenery, stepAside };
+  return { hero, update, bind, bindGiant, bindBody, bindScenery, stepAside };
 }
 /** One for the whole landscape: its materials are made long before there is a hero to clear the view for. */
 export const scenery = createForegroundCutaway();

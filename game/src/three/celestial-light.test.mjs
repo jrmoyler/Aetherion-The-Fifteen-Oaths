@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DirectionalLight, Vector3 } from 'three';
-import { createShadowTracker, updateCelestialKey } from './celestial-light.js';
+import { cloudElevation, createShadowTracker, domeSun, twilightOf, updateCelestialKey } from './celestial-light.js';
 
 test('noon and midnight have distinct keys aligned to the visible celestial bodies', () => {
   const light = new DirectionalLight(), offset = new Vector3();
@@ -69,4 +69,15 @@ test('the solar arc peaks at the realm altitude and sets below the horizon at ni
   assert.ok(solarDirection(0, 1.2, .6, v).y < 0);
   const morning = solarDirection(8, 0, .6, v.clone()), evening = solarDirection(16, 0, .6, new Vector3());
   assert.ok(Math.abs(morning.y - evening.y) < 1e-9 && morning.x < 0 && evening.x > 0);
+});
+
+test('sky and ground go through dusk together: no night sky over a lit ground, no jump anywhere', () => {
+  assert.ok(twilightOf(0).dark < .02 && twilightOf(0).ember > .95, 'at sunset the sky glows and is not dark');
+  assert.equal(twilightOf(.08).dark, 0); assert.equal(twilightOf(-.3).dark, 1); assert.equal(twilightOf(-.3).daylight, 0); assert.equal(twilightOf(.5).daylight, 1);
+  let last = twilightOf(.4), cloud = cloudElevation(.4);
+  for (let el = .395; el > -.4; el -= .005) {
+    const now = twilightOf(el, {}); assert.ok(now.dark >= last.dark && now.daylight <= last.daylight); assert.ok(now.dark - last.dark < .05 && last.daylight - now.daylight < .05);
+    assert.ok(now.dark + now.daylight < 1.02, `both at ${el}`); const c = cloudElevation(el); assert.ok(c < cloud); last = now; cloud = c;
+  }
+  const low = domeSun(new Vector3(.9, -.3, .2), new Vector3()); assert.ok(low.y > .06 && Math.abs(low.length() - 1) < 1e-9); assert.ok(domeSun(new Vector3(.6, .8, 0), low).y > .79);
 });

@@ -6,8 +6,10 @@
 //   bossEvent(actor, event, env, now)  intro | phase | enrage | down
 //   releaseBody(actor) / forget(actor) body swap / despawn
 // env: { calm? (reduced motion), flashScale? (0..1), quality, groundAt(x, z), scene, bus, linkPartner?(actor), stage? }
+import { sparing } from './trim.js';
 import { Color } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { withFoeRim } from '../char-material-rim.js';
 import { startLunge } from '../juice-react.js';
 import { lungeDistance } from '../anim-moves.js';
 import { measureRig, kitMeshes, MATS } from './kit.js';
@@ -59,7 +61,7 @@ function lightCap(material) { const e = material.emissive ?? _c.set(0); return 1
 function wear(S, actor, built, key, env) {
   if (!built || !built.tris) { if (key) unshare(key); return null; }
   const kit = kitMeshes(built, S.rig, { glow: S.glow, shadows: !!env.stage, low: S.low, life: S.life, stagger: S.life ? .55 : 0 });
-  for (const m of kit.meshes) { S.body.meshes.push(m); if (S.tier === 'boss') env.cutaway?.bindGiant(m.material); else env.cutaway?.bindBody(m.material, actor); }
+  for (const m of kit.meshes) { if (S.tier !== 'pet') withFoeRim(m.material); S.body.meshes.push(m); if (S.tier === 'boss') env.cutaway?.bindGiant(m.material); else env.cutaway?.bindBody(m.material, actor); }
   kit.key = key; S.kits.push(kit); S.tris += built.tris; S.draws += kit.meshes.length;
   kit.uniforms.grow.value = S.grow;
   if (kit.glow) { const cap = lightCap(kit.glow); S.lights.push({ material: kit.glow, idle: Math.min(kit.glow.emissiveIntensity, cap / 2.4), cap }); }
@@ -81,6 +83,8 @@ export function adoptBody(actor, env, { url = '' } = {}) {
     px: actor.root.position.x, pz: actor.root.position.z, ry: actor.root.rotation.y, speed: 0, yawVel: 0, appear: env.stage ? 1 : 0 };
   states.set(actor, S);
   for (const mesh of body.meshes) if (tier === 'boss') env.cutaway?.bindGiant(mesh.material); else env.cutaway?.bindBody(mesh.material, actor);
+  if (tier !== 'pet') for (const mesh of body.meshes) withFoeRim(mesh.material);
+  S.trim = sparing(body.meshes, tier === 'boss');
   const ghost = ghosts.get(actor); if (ghost) ghost.leaving = true;
   S.scale = sizeOf(actor, creature, tier);
   actor.root.scale.setScalar(S.scale);
@@ -163,6 +167,7 @@ export function creatureFrame(actor, dt, now, env) {
   if (!S) return;
   const root = actor.root, p = root.position, fade = Math.max(0, actor.fade ?? 1), near = (actor.dist ?? 0) < 60, lively = (actor.dist ?? 0) < 34 || S.tier === 'boss';
   S.t += dt;
+  S.trim?.(actor.dist);
   // Speed and turn rate from what the root actually did.
   if (dt > 0) {
     const vx = (p.x - S.px) / dt, vz = (p.z - S.pz) / dt; let dy = root.rotation.y - S.ry; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI;

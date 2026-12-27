@@ -19,7 +19,7 @@ export const REALM_SPECIES = Object.freeze({
   marsh: [['marshCypress', 4, 17], ['marshWillow', 3, 10.5], ['marshAlder', 3, 8.5]],
   glacial: [['taigaSpruce', 4, 15], ['taigaSpruceTall', 2, 19], ['taigaKrumm', 3, 5.5]],
   alpine: [['alpineFir', 4, 18], ['alpineLarch', 3, 17], ['alpinePine', 2, 12], ['alpineDwarf', 3, 4]],
-  highland: [['taigaSpruce', 4, 13], ['alpinePine', 2, 12], ['taigaKrumm', 3, 4.6]],
+  highland: [['taigaSpruce', 4, 13], ['taigaSpruceTall', 2, 16], ['taigaKrumm', 3, 4.6]],
   coast: [['coconut', 4, 12], ['island', 3, 11], ['datePalm', 2, 11]],
   cliffs: [['vilOak', 3, 14], ['forestBeech', 2, 18], ['vilPoplar', 2, 17], ['shrub', 2, 5]],
   canyon: [['canyonCotton', 3, 13], ['canyonJuniper', 4, 5.5], ['canyonPinyon', 3, 7.5]],
