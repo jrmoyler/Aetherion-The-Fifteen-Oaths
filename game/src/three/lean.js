@@ -44,7 +44,7 @@ export function createLean(quality, { reduce } = {}) {
     };
     mesh.onAfterShadow = () => { mesh.geometry.setDrawRange(start, length); if (mesh.isInstancedMesh && state.away) mesh.count = count; };
   }
-  const eligible = (mesh) => mesh.isMesh && mesh.geometry?.index && mesh.geometry.attributes.normal && !Array.isArray(mesh.material) && !mesh.material.transparent && !PLAIN.test(`${mesh.name}|${mesh.material.name}`);
+  const eligible = (mesh) => mesh.isMesh && mesh.geometry?.index && mesh.geometry.attributes.normal && !Array.isArray(mesh.material) && !mesh.material.transparent && !mesh.material.userData.leaf && !PLAIN.test(`${mesh.name}|${mesh.material.name}`);
 
   function instanced(mesh, entry) {
     const geometry = mesh.geometry, still = mesh.instanceMatrix.usage !== DynamicDrawUsage; if (!geometry.boundingSphere) geometry.computeBoundingSphere();

@@ -63,6 +63,8 @@ export function readCoach(raw) {
 export const writeCoach = (c) => JSON.stringify({ done: [...c.done], shown: c.shown, cast: [...c.cast], did: [...c.did], off: c.off });
 /** The player dismissed a lesson, or it timed out unheeded: count it, and drop it after MAX_SHOWINGS. */
 export function dismiss(coach, id) { if (LESSON_BY_ID[id]) coach.shown[id] = Math.min(MAX_SHOWINGS, (coach.shown[id] ?? 0) + 1); return coach; }
+/** "Got it" means it: the lesson does not come back. */
+export function acknowledge(coach, id) { if (LESSON_BY_ID[id]) coach.shown[id] = MAX_SHOWINGS; return coach; }
 
 /** Lessons finished by what the player has just been seen to do; returns the ids newly learned. `s.cast`/`s.did` default to the coach's own. */
 export function learn(coach, s) {
@@ -75,11 +77,12 @@ export function learn(coach, s) {
 export function nextLesson(coach, s) {
   if (coach.off) return null;
   s.cast ??= coach.cast; s.did ??= coach.did;
+  let best = null; // among lessons whose moment is right, one not yet read comes before one that was ignored
   for (const l of LESSONS) {
     if (coach.done.has(l.id) || (coach.shown[l.id] ?? 0) >= MAX_SHOWINGS) continue;
     if (s.has && !l.keys.some((k) => s.has(k))) continue;
-    if (l.when(s)) return l;
+    if (l.when(s) && (!best || (coach.shown[l.id] ?? 0) < (coach.shown[best.id] ?? 0))) best = l;
   }
-  return null;
+  return best;
 }
 export const progress = (coach) => ({ done: coach.done.size, of: LESSONS.length });

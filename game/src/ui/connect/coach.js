@@ -4,7 +4,7 @@
 import { h } from '../dom.js';
 import { prefs } from '../prefs.js';
 import { trackedObjective } from '../questNavigation.js';
-import { COACH_KEY, LESSONS, dismiss, learn, nextLesson, readCoach, writeCoach } from './coachLogic.js';
+import { COACH_KEY, acknowledge, dismiss, learn, nextLesson, readCoach, writeCoach } from './coachLogic.js';
 
 const HOLD_MS = 14000;   // a lesson stays this long unless it is done or dismissed first
 const REST_MS = 9000;    // quiet time between two lessons
@@ -30,7 +30,7 @@ export function createCoach(ui, { controlName, has }) {
     if (counted) dismiss(coach, showing.id);
     showing = null; el.hidden = true; quietUntil = t() + REST_MS; save();
   }
-  ok.onclick = (e) => { e.stopPropagation(); ui.sfx('click'); hide(true); };
+  ok.onclick = (e) => { e.stopPropagation(); ui.sfx('click'); acknowledge(coach, showing?.id); hide(false); };
 
   // ---- what the player has been seen to do
   const did = (act) => { if (!coach.did.has(act)) { coach.did.add(act); save(); } };
@@ -98,7 +98,6 @@ export function createCoach(ui, { controlName, has }) {
     if (!lesson) return;
     showing = lesson; shownAt = t();
     text.textContent = words(lesson, s);
-    kicker.textContent = `Tip · ${coach.done.size + 1} of ${LESSONS.length}`;
     el.hidden = false; el.classList.remove('is-in'); void el.offsetWidth; el.classList.add('is-in');
   }
   setInterval(() => { try { tick(); } catch (e) { console.warn('[coach]', e); } }, 400);

@@ -120,14 +120,16 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
       mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.17?'none':'turf')});
     } else {
       const fam=familyOf(key);
-      const maps=fam?surfaceMaps(fam[0],fam[1],texSize):null;
+      const maps=fam&&!(opts.trodden&&metal)?surfaceMaps(fam[0],fam[1],texSize):null;
       const rough=opts.roughness!=null?opts.roughness/.8:undefined;
-      // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade.
-      const scuffed=opts.trodden&&metal,floor=scuffed?'#'+new THREE.Color(color).multiplyScalar(.5).getHexString():color;
+      // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade, and it
+      // must be the same brass as the rings the floor draws around it (floors.js), on every tier.
+      const scuffed=opts.trodden&&metal,floor=color;
       const laid=FLOOR_PLANS.get(id);
       const glossyStone = !laid && opts.roughness != null && opts.roughness <= 0.32;
-      mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:glossyStone?2.3:key.startsWith('stone.marble')?1.8:1,
+      mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.2:metal?.88:0,roughness:scuffed?.55:rough,envBoost:scuffed?1:metal?3.4:glossyStone?2.3:key.startsWith('stone.marble')?1.8:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
+      if(scuffed)mat.userData.leaf=true;   // thinner than any level of detail can keep (lean.js)
       if(laid)layFloor(mat,laid,opts.part,low,dusk);
       if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.22;mat.roughness=.10;mat.envMapIntensity=2.6;mat.transparent=true;mat.opacity=.88;}
       if(opts.mirror){mat.color.set('#5e7fa6');mat.emissive.set('#28466e');mat.emissiveIntensity=.14;mat.metalness=.96;mat.roughness=.04;mat.envMapIntensity=2.1;}
