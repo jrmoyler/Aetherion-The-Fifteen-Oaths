@@ -190,8 +190,8 @@ export class AnimGraph {
   }
 
   /** Next basic-attack step (1..4) for this body, honouring the combo window. */
-  nextCombo(now) {
-    const max = this.clips.has('attack_4') ? 4 : 3;
+  nextCombo(now, chain = 0) {
+    const max = chain >= 3 ? chain : this.clips.has('attack_4') ? 4 : 3; // a weapon's own chain ends where its clips end
     return this.combo.next(now, max, step => this.clips.get(`attack_${step}`)?.duration ?? 0.6);
   }
 

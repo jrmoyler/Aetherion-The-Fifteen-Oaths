@@ -16,12 +16,17 @@
 //     Damage over time and ultimates themselves give none.
 //   - Bosses are never moved, held, frozen or removed. Stuns and roots on a boss become a short slow
 //     (applyStatus does that); pulls, shoves and cages skip them; "remove outright" becomes bonus damage.
+//   - What a boss is spared it pays for: every blow of an ultimate lands on one with that ultimate's BOSS_WEIGHT, so all
+//     thirty are worth about three and a half of the hero's own signature against a lone boss, crowd or no crowd.
+//   - An ultimate is never thrown at nobody. With no enemy it could reach it is refused and the charge kept ('reach'); a
+//     short fan turns to face whoever is in reach; and one that still strikes nothing gives half its charge back.
 //   - Every timeline is driven by the simulation clock and S.rng, so the same inputs replay the same way.
 //   - Tallies (the Court's sentence, the debt, the understudies, the Covenant's share) ignore ultimate
 //     damage, so two ultimates cannot feed each other without bound.
-import { ULTIMATE_BY_ID, ULT_CHARGE_MAX, ULT_UNIT, ULT_UNLOCK_LEVEL, ultimateFor } from '../ultimates.js';
+import { BOSS_WEIGHT, BOSS_WORTH, MENDS, ultimateReach, ULTIMATE_BY_ID, ULT_CHARGE_MAX, ULT_UNIT, ULT_UNLOCK_LEVEL, ULT_UNLOCK_STEP, ultimateFor } from '../ultimates.js';
 import { STATUSES } from './data.js';
 import { applyStatus, dealDamage, hasStatus, heal, hostile, isStunned, removeStatus, statusKind } from './combat.js';
+import { speak } from './identity.js';
 import { clamp, q2, segDist2 } from './util.js';
 import { WORLD_HALF } from '../terrain.js';
 
@@ -40,7 +45,7 @@ const movable = (e) => e.k === 'm' && !isBoss(e) && !e.own;
 const d2 = (a, x, z) => (a.x - x) ** 2 + (a.z - z) ** 2;
 const power = (p) => p.stats?.power ?? p.pow ?? 1;
 
-export const unlocked = (p) => !!p.ult && (p.ult.forced || (p.lvl ?? 1) >= ULT_UNLOCK_LEVEL || (p.riftClears ?? 0) >= 1);
+export const unlocked = (p) => !!p.ult && (p.ult.forced || (p.lvl ?? 1) >= ULT_UNLOCK_LEVEL || (p.riftClears ?? 0) >= 1 || (p.chainStep ?? 1) >= ULT_UNLOCK_STEP || (p.campaignStep ?? 1) >= ULT_UNLOCK_STEP);
 const activeOf = (S, p) => S.ults.find((a) => a.p === p) ?? null;
 
 // ---------------------------------------------------------------------------------------------- system hooks
@@ -103,12 +108,28 @@ const byDist = (x, z) => (a, b) => d2(a, x, z) - d2(b, x, z) || (a.idn ?? 0) - (
 
 const TICK = Object.freeze({ noCrit: true, statusMul: 0.3 });
 /** One blow of the ultimate, in multiples of ULT_UNIT. */
-function strike(S, a, e, mult, opts) { return e?.alive ? dealDamage(S, a.p, e, ULT_UNIT * mult, a.def.element, a.def.id, opts) : 0; }
+function strike(S, a, e, mult, opts) {
+  if (!e?.alive) return 0;
+  a.landed = true;
+  return settle(a, e, dealDamage(S, a.p, e, ULT_UNIT * worth(a, e, mult), a.def.element, a.def.id, opts));
+}
+/** What a blow is worth on this enemy, in ULT_UNITs. On a boss it is weighted until the ultimate has paid its full worth;
+ *  what a busy fight adds beyond that lands at its natural strength, so a long tally cannot fell a boss alone. */
+function worth(a, e, units) {
+  if (!isBoss(e)) return units;
+  return Math.max(units, Math.min(units * (BOSS_WEIGHT[a.def.id] ?? 1), BOSS_WORTH - (a.paid?.get(e.id) ?? 0) / capOf(a, 1)));
+}
+function settle(a, e, dealt) {
+  if (dealt > 0 && isBoss(e)) (a.paid ??= new Map()).set(e.id, (a.paid.get(e.id) ?? 0) + dealt);
+  return dealt;
+}
 /** A blow of a known size (a tally paid back): the caster's power and the target's armour are not applied twice. */
 function repay(S, a, e, amount) {
   if (!e?.alive || amount < 1) return 0;
   const armor = e.stats?.armor ?? e.armor ?? 0;
-  return dealDamage(S, a.p, e, amount * (100 + armor) / 100, a.def.element, a.def.id, { raw: true, noCrit: true, noStatus: true, followup: true });
+  a.landed = true;
+  const due = worth(a, e, amount / capOf(a, 1)) * capOf(a, 1);
+  return settle(a, e, dealDamage(S, a.p, e, due * (100 + armor) / 100, a.def.element, a.def.id, { raw: true, noCrit: true, noStatus: true, followup: true }));
 }
 const capOf = (a, mult) => ULT_UNIT * mult * power(a.p);
 
@@ -153,13 +174,19 @@ function leash(p, aim, range) {
 // ---------------------------------------------------------------------------------------------- firing
 function fail(S, p, reason) { S.evTo(p, { type: 'ult', op: 'fail', src: p.id, reason }); }
 
+function validLock(S, p, e, range) {
+  return e?.alive && S.ents.get(e.id) === e && hostile(p, e) && Math.hypot(e.x - p.x, e.z - p.z) <= range;
+}
+
 function onMessage(S, p, msg) {
   const u = p.ult;
   if (!u) return;
-  const aim = msg.aim && isNum(msg.aim.x) && isNum(msg.aim.z) ? { x: msg.aim.x, z: msg.aim.z } : null;
+  let aim = msg.aim && isNum(msg.aim.x) && isNum(msg.aim.z) ? { x: msg.aim.x, z: msg.aim.z } : null;
   const a = activeOf(S, p);
   if (a) {
     if (aim) a.aim = aim;
+    // Coalesce steering to simulation ticks. The charging sight and the
+    // server use the same bearing, even when the caster walks sideways.
     if (msg.op !== 'steer' && a.live && a.mech.input) a.mech.input(S, a);
     return;
   }
@@ -186,6 +213,20 @@ function onMessage(S, p, msg) {
   const at = def.shape === 'zone' ? leash(p, aim ?? target ?? { x: p.x + Math.sin(p.ry) * def.range * 0.6, z: p.z + Math.cos(p.ry) * def.range * 0.6 }, def.range)
     : def.shape === 'target' ? { x: target.x, z: target.z } : { x: p.x, z: p.z };
   dir = dir ?? dirTo(p, aim ?? target, null) ?? { x: Math.sin(p.ry), z: Math.cos(p.ry) };
+  // Never at nobody: somebody has to be where it goes, or it stays in hand with its charge.
+  if (def.shape !== 'target') {
+    const reach = ultimateReach(def), close = foes(S, p, p.x, p.z, reach).sort(byDist(p.x, p.z));
+    if (!close.length) {
+      const wounded = MENDS.has(def.mech) && allies(S, p, p.x, p.z, def.radius).some((f) => f.hp < f.mhp * 0.7);
+      if (!wounded) return S.evTo(p, { type: 'ult', op: 'fail', src: p.id, id: def.id, reason: 'reach', reach: Math.round(reach) });
+    } else if (def.shape === 'zone') {
+      const ring = def.radius; // match the hit query, which already includes creature radius
+      if (!foes(S, p, at.x, at.z, ring).length) { const t = leash(p, close[0], def.range); at.x = t.x; at.z = t.z; aim = null; dir = dirTo(p, close[0], dir); }
+    } else if (def.shape === 'line' && def.mech !== 'rail') {
+      const cos = def.n.arc && def.n.reach ? def.n.arc : 0.8;
+      if (!close.some((e) => inArc(p, dir, e, reach, cos))) dir = dirTo(p, close[0], dir);
+    }
+  }
   p.ry = Math.atan2(dir.x, dir.z);
 
   u.charge = 0; u.active = true; p.youDirty = true; p.saveDirty = true;
@@ -198,20 +239,28 @@ function onMessage(S, p, msg) {
   S.ults.push(rec);
   S.ev({ type: 'ult', op: 'start', src: p.id, id: def.id, ...pt(at.x, at.z), dx: q2(dir.x), dz: q2(dir.z), target: target?.id ?? null, windup: def.windup, duration: def.duration }, p.x, p.z);
   after(S, rec, def.windup, () => {
+    // A target can die, despawn or travel while the cast winds up. Never
+    // teleport to a stale coordinate or debit a blood stake against a corpse.
+    if (def.shape === 'target' && !validLock(S, p, target, def.range + 4)) {
+      finish(S, rec, true);
+      return;
+    }
     rec.live = true; rec.t0 = S.t; rec.end = S.t + (def.duration - def.windup) * 1000;
     rec.mech.fire(S, rec);
+    if (p.mastery?.perks?.spoken) speak(S, p, 8000);
   });
 }
 
 function finish(S, a, cancelled = false) {
   if (a.done) return;
   a.done = true;
+  const missed = !cancelled && !a.landed && !MENDS.has(a.def.mech); // everyone had left: half the charge comes back
   if (a.live && !cancelled) a.mech.end?.(S, a);
   a.mech.cleanup?.(S, a);
   const u = a.p.ult;
-  if (u) { u.active = false; if (cancelled && !a.live) u.charge = CHARGE.refund; }
+  if (u) { u.active = false; if ((cancelled && !a.live) || missed) u.charge = CHARGE.refund; }
   a.p.youDirty = true;
-  S.ev({ type: 'ult', op: 'end', src: a.p.id, id: a.def.id, ...(cancelled ? { cancelled: true } : {}) }, a.p.x, a.p.z);
+  S.ev({ type: 'ult', op: 'end', src: a.p.id, id: a.def.id, ...(cancelled ? { cancelled: true } : missed ? { missed: true } : {}) }, a.p.x, a.p.z);
 }
 
 export function tick(S, dt) {
@@ -359,7 +408,7 @@ const MECH = {
     fire(S, a) { a.i = 0; a.seen = new Set(); a.cur = a.target; a.lone = 0; MECH.chain.hop(S, a); },
     hop(S, a) {
       const n = a.n, p = a.p, e = a.cur;
-      if (!e?.alive) return;
+      if (!validLock(S, p, e, a.i ? n.hop + 4 : a.def.range + 4)) return;
       const dx = e.x - p.x, dz = e.z - p.z, l = Math.hypot(dx, dz) || 1, gap = 1.3 + (e.radius ?? 0.5);
       const from = pt(p.x, p.z);
       if (l > gap) relocate(S, p, e.x - (dx / l) * gap, e.z - (dz / l) * gap);
@@ -408,8 +457,11 @@ const MECH = {
   // 04 ninja — Undertow: a rip that carries ordinary enemies to its far end, then a breaker.
   undertow: {
     fire(S, a) {
-      const n = a.n, p = a.p, d = a.dir, x0 = p.x, z0 = p.z, x1 = x0 + d.x * n.length, z1 = z0 + d.z * n.length;
+      const n = a.n, p = a.p, d = a.dir, x0 = p.x, z0 = p.z;
+      let x1 = x0 + d.x * n.length, z1 = z0 + d.z * n.length;
       const list = onSeg(S, p, x0, z0, x1, z1, n.width).sort(byDist(x0, z0)).slice(0, n.drag);
+      const rock = list.find(isBoss); // a boss is not carried: the water breaks where it stands
+      if (rock) { const l = clamp((rock.x - x0) * d.x + (rock.z - z0) * d.z, 3, n.length); x1 = x0 + d.x * l; z1 = z0 + d.z * l; }
       stage(S, a, 'rip', { from: pt(x0, z0), to: pt(x1, z1), carried: list.filter(movable).map((e) => e.id) });
       list.forEach((e, i) => {
         strike(S, a, e, n.pass, { statusMul: 0.5 });
@@ -962,6 +1014,14 @@ const MECH = {
       a.charging = true; a.c0 = S.t;
       stage(S, a, 'charge', { full: n.full, green: n.green, vent: n.vent });
       after(S, a, n.vent, () => MECH.rail.release(S, a));
+    },
+    step(S, a) {
+      if (!a.charging || S.t < (a.sightAt ?? 0)) return;
+      a.sightAt = S.t + 100;
+      const d = dirTo(a.p, a.aim, a.dir);
+      if (a.sight && Math.hypot(a.sight.x - d.x, a.sight.z - d.z) < .003) return;
+      a.sight = d;
+      stage(S, a, 'sight', { dx: d.x, dz: d.z });
     },
     input(S, a) { if (S.t - a.c0 >= 200) MECH.rail.release(S, a); },
     release(S, a) {

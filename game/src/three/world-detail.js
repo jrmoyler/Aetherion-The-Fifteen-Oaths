@@ -15,6 +15,14 @@ function distanceSquared(x, z, minX, minZ, maxX, maxZ) {
   return dx * dx + dz * dz;
 }
 
+// At a grazing sun angle the far shadow volume can intersect nearly every
+// loaded rock tile, including the ones behind the player. Keep the nearest
+// edge in range, then retain it for another 18 metres on the way out.
+export function rockShadows(x, z, bounds, active) {
+  const radius = 112 + (active ? HYSTERESIS : 0);
+  return distanceSquared(x, z, ...bounds) <= radius * radius;
+}
+
 export function detailRanges(tier, camera) {
   const { cover } = DETAIL[tier] ?? DETAIL.high;
   const fov = camera?.isPerspectiveCamera && camera.fov > 0 ? camera.fov : 60;
@@ -45,7 +53,8 @@ export function createCoverCells(group, items, buildCover) {
       if (inRange && !cell.batch) {
         cell.batch = buildCover(cell.items);
         cell.items = null;
-        group.add(cell.batch);
+        cell.batch.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
+        group.add(cell.batch); cell.batch.updateMatrixWorld(true);
       }
       if (cell.batch) cell.batch.visible = inRange;
       if (inRange) visible++;

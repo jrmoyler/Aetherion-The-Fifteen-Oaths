@@ -30,7 +30,7 @@ function bench(kit, rig, low) {
     for (let i = 0; i < count; i++) {
       const a = (o.from ?? 0) + (i + (o.phase ?? 0)) / (o.arc ? count - 1 : count) * (o.arc ?? TAU), cx = Math.cos(a), sx = Math.sin(a), tilt = o.tilt ?? 0, w = (o.wave ?? 0) * Math.sin(a * 3 + 1);
       const p = flat ? [c[0] + cx * r, c[1] + w + sx * r * tilt, c[2] + sx * r] : [c[0] + cx * r, c[1] + sx * r, c[2] + w];
-      const dir = o.dir === 'up' ? [0, 1, 0] : flat ? [cx, o.lift ?? .35, sx] : [cx, sx, o.lift ?? 0];
+      const dir = o.tangent ? [-sx, cx, 0] : o.dir === 'up' ? [0, 1, 0] : flat ? [cx, o.lift ?? .35, sx] : [cx, sx, o.lift ?? 0];
       const s = typeof size === 'function' ? size(i, a) : size, x = o.each ? o.each(i, a) : null;
 const own = x?.spin || (x?.sway ? [flat ? -sx : 0, flat ? 0 : 1, flat ? cx : 0, 1.8 + .3 * (i % 3)] : null);   // turns or sways about itself, not about the ring
       put(typeof part === 'function' ? part(i) : part, bone, p, dir, s, { ...o, ...x, about: own ? null : c, spin: own ?? (flat ? [0, 1, -tilt, o.rate ?? 0] : [0, 0, 1, o.rate ?? 0]), roll: o.face ? Math.PI / 2 - a : (x?.roll ?? o.roll) });
@@ -93,7 +93,12 @@ export const BOSSES = Object.freeze({
     both('cluster', 'chest', [.84, y0 + 2.08, z], [.45, 1, -.1], [.3, .62, .28], { color: deep, tip: ice, kind: 'ice' });
     put('cluster', 'chest', [.18, y0 + 2.12, z - .04], [-.1, 1, 0], [.24, .4, .2], { color: deep, tip: ice, kind: 'ice' });
     // Spectacles, and a beard of icicles.
-    both('ring', 'head', [.13, .12, .37], [.12, .1, 1], [.115, .1, .115], { color: '#d8b060', mat: 'metal' });
+    // Dark glass behind the brass rims leaves room for the gaze against the white beard.
+    both('orb', 'head', [.14, .10, .27], [0, 0, 1], [.134, .106, .082], { color: '#142e46', kind: 'iron' });
+    both('ring', 'head', [.14, .10, .38], [.12, .1, 1], [.134, .147, .082], { color: '#ffca70', mat: 'metal', kind: 'gilt' });
+    both('shard2', 'head', [.14, .072, .376], [0, 1, 0], [.02, .056, .021], { color: ice, kind: 'energy' });
+    both('shard2', 'head', [.014, .14, .385], [1, .24, -.21], [.036, .315, .054], { color: deep, tip: ice, kind: 'ice' });
+    put('rod', 'head', [-.035, .138, .394], [1, 0, 0], [.014, .07], { color: '#ffca70', mat: 'metal' });
     for (let i = -4; i <= 4; i++) put('shard2', 'head', [i * .055, -.1 + .02 * Math.abs(i), .27 - .015 * Math.abs(i)], [i * .06, -1, .2], [.042, .82 - .13 * Math.abs(i), .042], { color: ice, tip: deep, kind: 'ice' });
     // Mantle.
     both('cluster', 'upperarm', [.06, .02, -.04], [.75, 1, -.2], [.3, .5, .28], { color: deep, tip: ice, kind: 'ice' });
@@ -103,7 +108,7 @@ export const BOSSES = Object.freeze({
     put('chain', 'hand_R', [.0, -.74, .16], [0, 1, 0], [.045, .5], { color: '#b08a48', mat: 'metal' });
     put('lantern', 'hand_R', [.0, -1.28, .16], [0, 1, 0], [.21, .56, .21], { color: '#b08a48', mat: 'metal' });
     // The catalogue in attendance.
-    ring('chest', [0, .5, .1], 1.62, low ? 2 : 4, 'openbook', [.27, .36, .3], { dir: 'up', rate: .3, wave: .22, face: true, phase: .5, color: '#5a2430', kind: 'leather' });
+    ring('chest', [0, -.26, .1], 1.62, low ? 2 : 4, 'openbook', [.27, .36, .3], { dir: 'up', rate: .3, wave: .22, face: true, phase: .5, color: '#5a2430', kind: 'leather' });
     // Two: loose leaves in a gale, and the case shines through.
     ring('chest', [0, .1, 0], 1.45, 13, 'page', (i) => [.15, .4, .12], { dir: 'up', rate: .75, wave: .8, face: true, color: '#e9e2d0', kind: 'paper', group: 2 });
     put('pane', 'chest', [0, y0 + .1, z + .1], [0, 1, 0], [.84, 1.9, -.1], { color: P.glow, mat: 'veil', kind: VEIL.script, group: 2 });
@@ -177,10 +182,10 @@ export const BOSSES = Object.freeze({
   // A landslide with one great fist. Hero: the split geode of its chest.
   'geode-titan': { family: 'biped', title: 'The Split Heart', recipe({ put, both, ring, low }, P) {
     const rock = '#6a5e54', dark = '#3a332e', amy = '#4a1a98', pale = '#b98aee';
-    put('geode', 'chest', [0, .12, .72], [0, 1, .12], [.62, .66, .62], { color: rock, tip: '#8a7a6a', kind: 'stone' });
+    put('geode', 'chest', [0, -.18, .94], [0, 1, -.12], [.50, .38, .46], { color: rock, tip: '#8a7a6a', kind: 'stone' });
     // The hump: a second geode broken open on the back, so it reads from behind.
-    put('geode', 'chest', [-.12, .92, -.7], [0, .8, .5], [.98, 1.0, .9], { color: dark, tip: rock, kind: 'stone', roll: Math.PI });
-    for (let i = 0; i < 6; i++) put(['rock', 'rock2', 'rock3'][i % 3], 'chest', [[-.72, .7, -.45, .5, -.05, .86][i], [.5, .52, .88, .94, 1.06, .16][i], [-.1, -.16, .1, -.02, .16, .24][i]], [rand(i) - .5, 1, 0], [.36, .5, .34], { color: dark, tip: rock, roll: i * 1.7 });
+    put('geode', 'chest', [-.08, .435, -.89], [0, 1, .12], [.91, .78, .61], { color: dark, tip: rock, kind: 'stone', roll: Math.PI });
+    for (let i = 0; i < 6; i++) put(['rock', 'rock2', 'rock3'][i % 3], 'chest', [[-.72, .7, -.45, .5, -.05, .86][i], [.5, .52, .55, .61, .78, .16][i], [-.1, -.16, .1, -.02, .16, .24][i]], [rand(i) - .5, 1, 0], [.36, .5, .34], { color: dark, tip: rock, roll: i * 1.7 });
     // The right arm is the mountain.
     for (let i = 0; i < 5; i++) put(['rock3', 'rock', 'rock2'][i % 3], i < 3 ? 'forearm_R' : 'hand_R', [[.3, -.22, .1, .2, -.24][i], [.02, -.3, -.55, -.1, -.3][i], [.06, .1, .32, .34, .24][i]], [.3, 1, .1], [.42, .58, .4], { color: dark, tip: rock, roll: i * 2.1 });
     put('cluster', 'forearm_R', [.34, .02, -.12], [.9, 1, -.55], [.5, 1.05, .46], { color: amy, tip: pale, kind: 'ice' });
@@ -188,11 +193,20 @@ export const BOSSES = Object.freeze({
     put('cluster', 'upperarm_R', [.34, .0, -.06], [.9, 1, -.2], [.4, .72, .36], { color: amy, tip: pale, kind: 'ice' });
     put('rock2', 'upperarm_L', [-.2, -.1, 0], [-.4, 1, 0], [.34, .44, .32], { color: dark, tip: rock });
     put('cluster', 'chest', [-.78, .62, -.35], [-.5, 1, -.3], [.36, .62, .36], { color: amy, tip: pale, kind: 'ice' });
-    // Head: a chip off the block, with a shelf of a brow.
-    put('rock3', 'head', [0, .06, .08], [0, .3, 1], [.34, .3, .16], { color: dark, tip: rock });
-    both('shard', 'head', [.2, .16, -.04], [.55, 1, -.3], [.09, .44], { color: amy, tip: pale, kind: 'ice' });
+    // The upper geode used to eclipse the eyes. A split basalt visor sits ahead of the
+    // quartz lip and follows the actual head, including its recoil on the hammer blow.
+    put('rock3', 'head', [0, .14, .06], [0, .18, 1], [.43, .53, .32], { color: dark, tip: rock });
+    both('rock2', 'head', [.06, .25, .49], [1, .4, -.33], [.11, .42, .19], { color: '#312636', tip: rock });
+    both('shard', 'head', [.235, .25, .16], [.55, 1, -.3], [.114, .55], { color: amy, tip: pale, kind: 'ice' });
+    both('shard2', 'head', [.028, .13, .538], [1, .26, -.12], [.053, .265, .058], { color: pale, kind: 'energy' });
+    both('shard2', 'head', [.32, .18, .32], [-.22, -1, .42], [.084, .31, .095], { color: amy, tip: pale, kind: 'ice' });
+    put('shard', 'head', [0, .26, .51], [0, 1, -.35], [.089, .31, .08], { color: amy, tip: pale, kind: 'ice' });
+    // Violet light is visible through the narrow split even before the slabs fall.
+    put('shard', 'chest', [0, -.53, 1.04], [0, 1, -.08], [.11, .68, .12], { color: pale, kind: 'energy' });
     // Phase one keeps it shut: slabs over the heart.
-    for (const [x, y, z, w, h, t] of [[-.52, -.36, .92, 1.0, .24, .12], [-.42, -.02, 1.0, .95, .25, -.1], [-.56, .32, .98, 1.1, .26, .07]]) put('rock3', 'chest', [x, y, z], [1, t, 0], [h, w, .3], { color: rock, tip: '#5a5046', group: 1, roll: 1.2 + t * 9 });
+    for (let i = 0; i < 3; i++) {
+      both('rock3', 'chest', [.08, -.43 + .22 * i, .99], [1, .1 * (i - 1), -.24], [.19, i === 1 ? .58 : .5, .24], { color: rock, tip: '#5a5046', group: 1, roll: .9 + i * .7 });
+    }
     both('rock3', 'thigh', [.16, -.3, .14], [.1, 1, 0], [.36, .5, .36], { color: dark, tip: rock });
     // Two: the seam runs up the spine.
     for (let i = 0; i < 6; i++) put('cluster', i < 4 ? 'chest' : 'spine1', [(i % 2 ? .3 : -.3) * (i ? 1 : 0), [1.42, 1.3, 1.1, .75, .3, .1][i], [-.42, -.6, -.95, -1.1, -.95, -1.0][i]], [(i % 2 ? .4 : -.4), 1, -.35 - .14 * i], [.42, 1.25 - .13 * i, .4], { color: amy, tip: pale, kind: 'ice', group: 2 });
@@ -293,9 +307,9 @@ export const BOSSES = Object.freeze({
   } },
   // Six wings and too many eyes. Hero: the wings; at the end, the wheels.
   'seraph-last-light': { family: 'wraith', title: 'The Last Light', recipe({ put, both, ring, low }, P) {
-    const pearl = '#f6f0e4', gold = '#d8a83c', sun = '#fff0b0';
+    const pearl = '#cbbfa8', gold = '#d8a83c', sun = '#fff0b0';
     // Three pairs: raised, spread, folded down.
-    const wing = (bone, off, base, step, n, len, w, o) => { for (let i = 0; i < n; i++) { const a = base - i * step, L = len * (1 - .5 * (i / n) ** 1.3); both('feather', bone, [off[0] + .035 * i, off[1] - .015 * i, off[2] - .012 * i], [Math.cos(a), Math.sin(a), -.22], [w, L, .035], { color: i % 3 ? pearl : '#fffaf0', tip: gold, kind: 'porcelain', roll: 0, sway: .045, spin: [0, 0, 1, 1.25], ...o }); } };
+    const wing = (bone, off, base, step, n, len, w, o) => { for (let i = 0; i < n; i++) { const a = base - i * step, L = len * (1 - .5 * (i / n) ** 1.3); both('feather', bone, [off[0] + .035 * i, off[1] - .015 * i, off[2] - .012 * i], [Math.cos(a), Math.sin(a), -.22], [w, L, .035], { color: i % 3 ? pearl : '#dfd4bd', tip: gold, kind: 'porcelain', roll: 0, sway: .045, spin: [0, 0, 1, 1.25], ...o }); } };
     wing('chest', [.08, .22, -.2], 1.32, .15, low ? 5 : 8, 2.0, .125, {});
     wing('chest', [.1, .1, -.24], .42, .15, low ? 4 : 7, 1.65, .115, {});
     wing('chest', [.08, -.06, -.2], -.62, .15, low ? 3 : 6, 1.5, .11, {});
@@ -311,7 +325,7 @@ export const BOSSES = Object.freeze({
     // The guard: four engraved shields that keep station.
     ring('chest', [0, -.1, 0], 1.0, 4, 'shield', [.32, .92, .3], { dir: 'up', rate: .4, face: true, phase: .5, color: gold, tip: '#f4d890', mat: 'metal', kind: 'gilt', group: 1 });
     // Two: the wings double.
-    wing('chest', [.06, .28, -.3], 1.5, .17, 6, 2.55, .13, { color: '#ffe9b0', tip: '#fff8e0', group: 2 });
+    wing('chest', [.06, .28, -.3], 1.5, .17, 6, 2.55, .13, { color: '#c9a45c', tip: '#e6d4a6', group: 2 });
     ring('head', [0, .26, -.26], .56, 20, 'shard2', (i) => [.022, i % 2 ? .4 : .75, .012], { plane: 'z', rate: -.2, color: sun, mat: 'glow', group: 2 });
     // Final: wheels within wheels, their rims full of eyes.
     for (const [r, axis, rate] of [[1.5, [1, .3, 0], .7], [1.75, [-.3, 1, .4], -.55], [2.0, [.2, .25, 1], .45]]) {
@@ -327,14 +341,21 @@ export const BOSSES = Object.freeze({
     put('orb', 'chest', [0, .92, -.2], [0, 1, 0], [.5, 1.0, .5], { color: '#000000', kind: 'nothing' });
     put('disc', 'chest', [0, 1.42, -.2], [.16, 1, .36], [1.55, 1, 1.55], { color: lit, mat: 'veil', kind: VEIL.disc });
     put('hoop', 'chest', [0, 1.42, -.2], [0, .25, 1], [.56, 1, .56], { color: '#fff0ff', mat: 'glow' });
+    // Broken comet tails graze the edge of the well, counter to the floating rubble.
+    ring('chest', [0, 1.42, -.2], .69, low ? 7 : 13, 'shard2', (i) => [.012 + .03 * rand(i), .17 + .26 * rand(i + 39), .025], {
+      plane: 'z', rate: -1.15, color: lit, kind: 'energy', tangent: true,
+    });
     // Slabs from a hundred yards, standing where they fell.
     const graves = [[-.62, .62, -.3, -.5, .3], [.66, .58, -.34, .55, -.2], [-.36, .38, -1.0, -.25, .1], [.32, .42, -1.06, .3, -.2], [0, .16, -1.4, .05, 0], [-.86, .2, .1, -.95, .4], [.88, .16, .06, .95, -.4]];
     graves.forEach(([x, y, z, lx, r], i) => put('stele', 'chest', [x, y - .12, z], [lx, 1, -.25], [.24, .85 + .2 * rand(i), .24], { color: rock, tip: '#8a8698', kind: 'stone', roll: r + (z < -.8 ? Math.PI : 0) }));
     // Fists that have been dropped from a height.
     for (let i = 0; i < 4; i++) both(['rock', 'rock3', 'rock2', 'rock'][i], i < 2 ? 'forearm' : 'hand', [[.18, -.16, .16, -.2][i], [-.1, -.5, -.05, -.24][i], [.04, .24, .34, .3][i]], [.2, 1, .1], [.36, .52, .34], { color: dark, tip: rock, roll: i * 1.9 });
     both('band', 'forearm', [0, -.28, .1], [0, 1, .15], [.44, .7, .44], { color: '#5a5470', mat: 'metal' });
-    // A shell of its own rubble hides the hole at first.
-    for (let i = 0; i < 5; i++) put('rock', 'chest', [.62 * Math.cos(i * 1.257 + .3), 1.0 + .2 * (i % 2), -.2 + .62 * Math.sin(i * 1.257 + .3)], [Math.cos(i * 1.257 + .3) * .6, 1, Math.sin(i * 1.257 + .3) * .6], [.42, .85, .32], { color: dark, tip: rock, roll: i * 2, group: 1 });
+    // Shield the well without masking its centre from straight ahead.
+    for (let i = 0; i < 5; i++) {
+      const a = i * TAU / 5 - OUT, x = Math.cos(a), z = Math.sin(a);
+      put('rock', 'chest', [.62 * x, 1 + .2 * (i % 2), -.2 + .62 * z], [.6 * x, 1, .6 * z], [.42, .85, .32], { color: dark, tip: rock, roll: i * 2, group: 1 });
+    }
     ring('chest', [0, .5, 0], 1.7, 9, (i) => ['rock', 'rock2', 'rock3'][i % 3], (i) => [.13 + .1 * rand(i), .22 + .16 * rand(i + 3), .14], { dir: 'up', rate: .35, wave: .35, tilt: .25, color: dark, tip: rock });
     both('shard2', 'head', [.12, .1, .02], [.6, 1, -.2], [.06, .34], { color: '#5a48a0', tip: '#d8c8ff', kind: 'ice' });
     // Two: it opens, and starts to pull.

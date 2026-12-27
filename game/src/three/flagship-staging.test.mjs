@@ -1,16 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { FLAGSHIP, aegisLattice, pyreSpire, sinkMaelstrom, sinkWell, stageFlagship, tempestDust, tuneFlagships } from './flagship-staging.js';
+import { AdditiveBlending, BufferGeometry, CustomBlending, Group, Mesh, OneMinusSrcAlphaFactor, ShaderMaterial } from 'three';
+import { FLAGSHIP, PACE, aegisLattice, glowCovers, keepCasterClear, survivePaleGround, pyreSpire, sinkMaelstrom, sinkWell, stageFlagship, tempestDust, tuneFlagships } from './flagship-staging.js';
 
 const pack = new URL('../../../runtime/ability-matrix/packs/', import.meta.url);
 const read = (path) => readFile(new URL(path, pack), 'utf8');
 
 test('every tuned slider still exists in its imported pack', async () => {
-  for (const [name, spells] of Object.entries(FLAGSHIP)) {
+  for (const table of [FLAGSHIP, PACE]) for (const [name, spells] of Object.entries(table)) {
     const { settings } = await import(new URL(`${name}/src/config/settings.js`, pack));
     for (const [id, values] of Object.entries(spells)) for (const key of Object.keys(values)) assert.ok(key in settings[id], `${name}/${id}.${key}`);
   }
+});
+
+test('the slow rites strike within a second and a quarter of the release, near the numbers', async () => {
+  const modules = {}; for (const name of ['casting', 'linear-extended', 'linear-ext', 'collective']) modules[name] = { settings: structuredClone((await import(new URL(`${name}/src/config/settings.js`, pack))).settings) };
+  tuneFlagships(modules); const { gyro, tome, amethyst, dragon } = modules.casting.settings;
+  for (const [name, at] of Object.entries({ gyro: gyro.summonTime + gyro.chargeTime, tome: tome.conjureTime + tome.growTime + tome.openTime, dragon: dragon.portalOpen * .7 + dragon.arriveTime,
+    amethyst: amethyst.drawTime + amethyst.riseTime + amethyst.hoverTime + amethyst.aimTime + amethyst.riseStagger * 12, reliquary: modules.casting.settings.reliquary.igniteAt, rend: modules['linear-extended'].settings.rend.chargeTime })) assert.ok(at <= 1.25, `${name} ${at}`);
 });
 
 test('tuning touches known sliders only', () => {
@@ -59,4 +67,22 @@ test('a pyre burns with real flame, patches its shared material once and lets th
   assert.ok(nodes[0].visible); assert.equal(nodes[0].position.z, 2); assert.equal(synced, 2);
   pyre.phase = 'fade'; pyre.fadeTime = 2; pyre._sync(1); assert.equal(nodes[0].visible, false);
   pyre.dispose(); assert.equal(freed, 1);
+});
+
+test('daylight: an additive glow covers pale ground by as much as it is bright, once', () => {
+  const m = new ShaderMaterial({ blending: AdditiveBlending, fragmentShader: 'void main() { gl_FragColor = vec4(1.0, .6, .1, .5); }' });
+  assert.equal(glowCovers(m), true);
+  assert.match(m.fragmentShader, /void packMain\(\)/); assert.equal(m.fragmentShader.match(/void main\(\)/g).length, 1);
+  assert.equal(m.blending, CustomBlending); assert.equal(m.blendDst, OneMinusSrcAlphaFactor);
+  assert.equal(glowCovers(m), false, 'not wrapped twice'); assert.equal(glowCovers(new ShaderMaterial()), false, 'solid layers are left alone');
+  const root = new Group(); survivePaleGround(root);
+  const late = new Mesh(new BufferGeometry(), new ShaderMaterial({ blending: AdditiveBlending, fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' }));
+  root.add(late); assert.equal(late.material.userData.covers, true, 'layers a pool adds later are covered too');
+});
+
+test('a muzzle burst at the hand never swallows the caster; one at the target keeps its size', () => {
+  const seen = [], bursts = { spawn(mode, position, options) { seen.push(options.endRadius); } };
+  keepCasterClear(bursts, () => ({ x: 0, z: 0 }));
+  bursts.spawn(0, { x: .4, z: .3 }, { endRadius: 3 }); bursts.spawn(0, { x: 0, z: 9 }, { endRadius: 3 }); bursts.spawn(0, { x: .2, z: 0 }, { endRadius: .3 });
+  assert.deepEqual(seen, [.62, 3, .3]);
 });

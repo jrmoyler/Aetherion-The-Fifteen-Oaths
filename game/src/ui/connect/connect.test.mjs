@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { MENU_MESSAGES, QUIET_MESSAGES } from '../../net/menuMessages.js';
 import { createHost } from '../../net/simHost.js';
 import * as K from './keybinds.js';
-import { LESSONS, MAX_SHOWINGS, dismiss, learn, nextLesson, readCoach, writeCoach } from './coachLogic.js';
+import { LESSONS, MAX_SHOWINGS, dismiss, learn, nextLesson, readCoach, writeCoach, TOUCH_BRIEF } from './coachLogic.js';
 import { applyWorldEvent, callToAction, compass, describe, eventMarkers } from './eventData.js';
 import { achievementRows, bossRows, fmtTime, pace, riftRows, shareLine } from './recordsView.js';
 import { PALETTES, luminance, paletteVars } from './palette.js';
@@ -135,7 +135,9 @@ test('coach: glide and mount only where the controls exist; dismissed tips give 
   c.did.add('sprint'); learn(c, far);
   assert.equal(nextLesson(c, far), null);
   assert.equal(nextLesson(c, scene({ ...far, canGlide: true })).id, 'glide');
-  assert.equal(nextLesson(c, scene({ ...far, canGlide: true, has: (a) => a !== 'glide' })), null);
+  // The glider has no button of its own: it is the jump button, pressed again in the air.
+  assert.match(nextLesson(c, scene({ ...far, canGlide: true })).say({ jump: 'Space' }), /^Space in the air opens your glider/);
+  assert.equal(nextLesson(c, scene({ ...far, canGlide: true, has: (a) => a !== 'jump' })), null);
   assert.equal(nextLesson(c, scene({ ...far, canMount: true })).id, 'mount');
   for (let i = 0; i < MAX_SHOWINGS; i++) dismiss(c, 'mount');
   assert.equal(nextLesson(c, scene({ ...far, canMount: true })), null);
@@ -143,6 +145,21 @@ test('coach: glide and mount only where the controls exist; dismissed tips give 
   assert.deepEqual([...back.done], ['sprint']); assert.deepEqual(back.shown, { mount: MAX_SHOWINGS });
   for (const raw of ['{', 'null', '[]', '{"done":["nope",3],"shown":{"x":9},"cast":[9,"1"],"did":["fly"]}']) { const f = readCoach(raw); assert.equal(f.done.size + f.cast.size + f.did.size + Object.keys(f.shown).length, 0, raw); }
   for (const l of LESSONS) assert.equal(typeof l.say(new Proxy({}, { get: () => 'X' }), scene({ cast: new Set(), did: new Set() })), 'string', l.id);
+});
+
+test('coach: every lesson that can come up in a fight has a one-line form', () => {
+  const long = new Proxy({}, { get: () => 'Triangle' }), s = scene({ cast: new Set(), did: new Set(), inCombat: true });
+  for (const l of LESSONS.filter((x) => !/!s\.inCombat/.test(String(x.when)))) { assert.ok(l.brief, `${l.id} has no short form`); assert.ok(l.brief(long, s).length <= 44, `${l.id}: ${l.brief(long, s)}`); }
+  const touch = { dodge: 'Dodge', interact: 'Interact', ...TOUCH_BRIEF };
+  for (const l of LESSONS.filter((x) => x.brief)) { const said = l.brief(touch, s); assert.ok(said.length <= 44 && !/undefined/.test(said), `${l.id}: ${said}`); }
+  assert.equal(LESSONS.find((l) => l.id === 'techniques').brief(touch, s), 'Try the technique keys.');
+});
+
+test('records view: a boss of the story and the same boss in its lair are told apart, and an unsplit record is left alone', () => {
+  const both = { bosses: { gorgon: { name: 'Stone Gorgon', ms: 9e4, n: 1 }, 'story:gorgon': { name: 'Stone Gorgon', ms: 6e4, n: 1 }, 'herald:oath-05': { name: 'Herald', ms: 2e5, n: 1 } } };
+  assert.deepEqual(bossRows(both).map((x) => x.place), ['Story', 'Lair', null]);
+  assert.equal(achievementRows(both).find((f) => f.id === 'five-bosses').have, 1);
+  assert.deepEqual(bossRows({ bosses: { gorgon: { name: 'Stone Gorgon', ms: 9e4, n: 1 } } }).map((x) => x.place), [null]);
 });
 
 test('coach: a finisher is taught while a foe is broken, a perfect dodge once dodging is known, style while it shows', () => {

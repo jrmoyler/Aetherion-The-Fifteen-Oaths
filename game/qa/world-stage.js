@@ -28,7 +28,7 @@ export async function open({ tier = 'high', oath = 'oath-09', width = 1280, heig
   lights = createWorldLights(scene, quality);
   ctx = { renderer, scene, camera, canvas, bus: new Bus(), quality, postprocessing, collision: new CollisionWorld(), clock: { time: 0, dt: 0, frame: 0 },
     params: new URLSearchParams(`oath=${oath}`), addUpdate() { return () => {}; }, character: { oath },
-    render: { ...lights, addShadowCaster() {}, removeShadowCaster() {}, setWeather() {} } };
+    render: { ...lights, get timeOfDay() { return atmosphere?.timeOfDay ?? 12; }, addShadowCaster() {}, removeShadowCaster() {}, setWeather() {} } };
   renderer.setPixelRatio(1); renderer.setSize(width, height, false); postprocessing.resize(width, height, 1);
   ctx.world = await initWorld(ctx); atmosphere = initAtmosphere(ctx); ctx.surface = initSurfaceState(ctx);
   window.ctx = ctx; return true;
@@ -47,10 +47,14 @@ export async function shot({ oath, eye, look, hour = 15, fov = 53, abs = false, 
   } else ctx.clock.time += step;
   ctx.world.update(step || .001); if (draw) atmosphere.update(step);
   for (let s = ctx.world.stats(); s.pending || s.landmarks; s = ctx.world.stats()) ctx.world.update(0);
+  // Leaner copies of the architecture arrive from a worker; look at what a player sees once they have.
+  for (let n = 0; settle && ctx.world.stats().refining && n < 600; n++) await new Promise((done) => setTimeout(done, 100));
   // The game's key light follows the hero, a few metres in front of the camera.
   const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize().multiplyScalar(8).add(camera.position);
   d.y = Math.max(heightAt(d.x, d.z), 0);
   lights.track(d, atmosphere.sunOffset, camera);
+  // Trees are dealt to the shadow maps from where the light stood a frame ago.
+  if (settle) for (let i = 0; i < 12; i++) ctx.world.update(.001);
   if (code) await new Function('ctx', 'THREE', `return (async()=>{${code}})()`)(ctx, THREE);
   ctx.scene.updateMatrixWorld(); if (!draw) return { eye: E }; const r = ctx.renderer; r.info.autoReset = false; r.info.reset();
   const t = performance.now(); ctx.postprocessing.render(step || .016, {}); r.getContext().finish();

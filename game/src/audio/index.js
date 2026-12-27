@@ -13,10 +13,11 @@ import { createAmbience } from './ambience.js';
 import { createMusic } from './music.js';
 import { createSfx } from './sfx.js';
 import { createCombatTracker, createMusicDirector, createThrottle, bestRarity } from './adaptive.js';
+import { strikeTier } from '../combat/juice-logic.js';
 import { OATH_BY_ID, SANCTUARY } from '@shared/oaths.js';
 import { hotbarFor, ABILITY_BY_ID } from '@shared/abilities.js';
 
-const SURFACE = { glacial: 'snow', coast: 'sand', marsh: 'water', alpine: 'stone', canyon: 'stone', badlands: 'sand', plateau: 'stone', industrial: 'stone', terraces: 'stone' };
+const SURFACE = { meadow: 'grass', forest: 'grass', highland: 'grass', cliffs: 'grass', volcanic: 'stone', glacial: 'snow', coast: 'sand', marsh: 'water', alpine: 'stone', canyon: 'stone', badlands: 'sand', plateau: 'stone', industrial: 'metal', terraces: 'wood' };
 const nowS = () => performance.now() / 1000;
 
 /** opts.listener() -> {x, z, heading}; opts.isSelf(id); opts.actorPos(id); opts.character() */
@@ -119,14 +120,15 @@ export function createAudio(ctx, opts = {}) {
       const mine = isSelf(e.src), onMe = isSelf(e.dst);
       const el = e.element || ABILITY_BY_ID[e.ability]?.element;
       if (onMe) {
+        if (e.dot) { if (throttle.allow('dot', nowS(), 1.2)) sfx.hurt(0.03, false); return; } // a burn ticks, it does not punch
         heat(1.2);
         const frac = mhp > 0 ? (Number(e.amount) || 0) / mhp : 0.1;
         sfx.hurt(frac, !!e.crit);
-        sfx.impact(el, null, null, !!e.crit, { mine: false });
+        if (e.block || frac > 0.12) sfx.impact(el, null, null, !!e.crit, { mine: false, block: !!e.block }); // the body blow already speaks for a light hit
       } else {
         if (mine) heat(0.8);
         // arsenal-client: your basic attack sounds like its weapon; a blocked hit rings on the shield
-        sfx.impact(el, posOf(e, e.dst), L, !!e.crit, { mine, weapon: mine && String(e.ability ?? '').startsWith('basic/') ? weaponVoice : null, block: !!e.block });
+        sfx.impact(el, posOf(e, e.dst), L, !!e.crit, { mine, weapon: mine && String(e.ability ?? '').startsWith('basic/') ? weaponVoice : null, block: !!e.block, tier: mine && String(e.ability ?? '').startsWith('basic/') ? strikeTier(ctx.actors?.player?.lastMove, ctx.actors?.player?.strikeLast).id : null });
       }
       lastImpactT = nowS();
     },
@@ -141,6 +143,7 @@ export function createAudio(ctx, opts = {}) {
       if (mine) heat(0.5);
       sfx.kill(a?.element || null, opts.actorPos?.(e.id), L, { mine, big });
     },
+    dodged(e) { if (e.perfect && isSelf(e.dst)) sfx.move('perfectDodge'); },
     interrupt(e) { if (isSelf(e.id)) sfx.interrupt(); },
     loot(e) { if (isSelf(e.id)) pendingLoot = { rarity: bestRarity(e.items) || 'common', t: nowS() }; },
     riftOpen(e, L) {
@@ -180,17 +183,37 @@ export function createAudio(ctx, opts = {}) {
     if (n >= 3 && (n % 5 === 0 || n === 3) && throttle.allow('combo', nowS(), 0.15)) sfx.combo(n);
   });
 
+  // the body in motion
+  const surfaceHere = () => { const p = ctx.actors?.player?.position; return p ? surfaceAt(p) : 'earth'; };
+  bus.on('player:jump', () => sfx.move('jump'));
+  bus.on('player:dodge', () => { acc = 0; sfx.move('dodge'); });
+  bus.on('player:step-in', () => { acc = 0; sfx.move('stepIn'); });
+  bus.on('player:land', (p) => { acc = 0; const f = Math.min(1, Math.max(0, ((p?.impactSpeed ?? 0) - 4) / 14)); sfx.move(p?.kind === 'hard' || p?.kind === 'crash' ? 'landHard' : 'land', f); sfx.footstep(surfaceHere(), 1.2); });
+  bus.on('player:glide', ({ on }) => { sfx.move(on ? 'glideOpen' : 'glideClose'); if (!on) sfx.wind(0); });
+  bus.on('player:mount', ({ on }) => { if (on) sfx.move('mount'); });
+  // The walk cycle is phase-locked to the measured heel strikes (three/anim-graph.js), so the step sounds as the foot lands.
+  let foot = -1;
+  const gait = () => { const an = ctx.actors?.player?.body?.animator; return Number.isFinite(an?.phase) ? an : null; };
+  const offBody = ctx.addUpdate?.(() => {
+    const me = ctx.actors?.player, c = me?.controller; if (!E.ready || !c) return;
+    sfx.wind(c.glide && !ctx.net?.paused ? c.glide.s : 0);
+    const an = gait(); if (!an) return;
+    const half = an.phase < .5 ? 0 : 1, v = c.groundSpeed ?? 0;
+    if (half !== foot && foot >= 0 && an.state === 'loco' && c.grounded && !c.mount && v > .6 && !ctx.net?.paused) sfx.footstep(surfaceHere(), Math.max(.45, Math.min(1.5, v / 6)));
+    foot = half;
+  }, 70);
+
   // footsteps from player:moved cadence
   let last = null, acc = 0, lastT = 0;
   bus.on('player:moved', (p) => {
-    if (!p || !Number.isFinite(p.x)) return;
+    if (!p || !Number.isFinite(p.x) || (gait() && !ctx.actors.player.controller?.mount)) return;
     const now = performance.now();
     if (last) {
       const dt = Math.max(0.001, (now - lastT) / 1000);
       const d = Math.hypot(p.x - last.x, p.z - last.z); const dy = Math.abs((p.y ?? 0) - (last.y ?? 0));
       const speed = d / dt;
       if (speed > 18 || dt > 0.6) acc = 0; // teleport / stall
-      else if (dy / dt < 4) { // grounded-ish
+      else if (dy / dt < 4 && ctx.actors?.player?.controller?.grounded !== false) {
         acc += d;
         const stride = speed > 7 ? 2.4 : speed > 4.5 ? 2.0 : 1.5;
         if (acc >= stride) { acc = 0; sfx.footstep(surfaceAt(p), Math.min(1.5, speed / 6)); }
@@ -200,8 +223,12 @@ export function createAudio(ctx, opts = {}) {
   });
   function surfaceAt(p) {
     const o = OATH_BY_ID[region]; if (!o) return 'earth';
+    try { // what is really underfoot: rain, puddles and snow speak over the paving
+      const s = ctx.surface?.sample?.(p.x, p.z);
+      if (ctx.world?.isWater?.(p.x, p.z) || (s?.wetness ?? 0) > .75) return 'water';
+      if ((s?.snow ?? 0) > .35) return 'snow';
+    } catch { /* ignore */ }
     if (Math.hypot(p.x - o.center[0], p.z - o.center[1]) < SANCTUARY.cityRadius) return 'stone';
-    try { if (ctx.world?.isWater?.(p.x, p.z)) return 'water'; } catch { /* ignore */ }
     return SURFACE[o.biome] || 'earth';
   }
   bus.on('world:weather', (w) => amb.setWeather(w?.kind, w?.intensity));
@@ -217,7 +244,7 @@ export function createAudio(ctx, opts = {}) {
       for (const ev of ['pointerdown', 'keydown', 'touchend']) removeEventListener(ev, unlock, true);
       document.removeEventListener('visibilitychange', visibility);
       clearInterval(poll);
-      subscriptions.forEach(off => off?.());
+      subscriptions.forEach(off => off?.()); offBody?.();
       music.stop(); amb.dispose(); sfx.dispose(); E.dispose();
     },
     unlock,

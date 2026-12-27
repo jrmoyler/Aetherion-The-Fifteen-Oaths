@@ -1,5 +1,6 @@
 // creature-client: strike timing, boss builds, tier dress, pets, affixes, flight. Run: node --test src/three/creature/
 import test from 'node:test';
+import { registerHooks } from 'node:module';
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -17,6 +18,7 @@ import { BOSSES, BOSS_IDS, buildBoss, growFor } from './bosses.js';
 import { PET_BODIES, PET_ARCHETYPES, petBody, petOf } from './pets.js';
 import { affixLook, AFFIX_LOOK, VISUAL_TRIS } from './visuals.js';
 import { newFlight, stepFlight, altitudeShadow, canFly, hovers } from './flight.js';
+import { sparing } from './trim.js';
 import { strideReach } from '../creature-motion.js';
 
 globalThis.self ??= globalThis;
@@ -205,4 +207,66 @@ test('a spectacle draws only while something happens, stays finite and leaves no
     for (let i = 0; i < 60; i++) s.update(1 / 30, 1, 1, ground); assert.ok(!s.busy && s.draws === 0, `${id} ends`);
     s.dispose(); assert.equal(scene.children.length, 0);
   }
+});
+
+test('flat trim casts no shadow and is left out far away, comes back near, and a boss keeps all of it', () => {
+  for (const boss of [false, true]) {
+    const meshes = ['stag_1', 'stag__head__inlay', 'stag__head__ormolu'].map((name) => Object.assign(new Mesh(undefined, new MeshStandardMaterial()), { name })), [coat, ...trim] = meshes, update = sparing(meshes, boss);
+    assert.ok(trim.every((m) => m.userData.noShadow) && !coat.userData.noShadow);
+    const seen = [20, 46, 42, 38].map((d) => { update(d); return trim.every((m) => m.visible); });
+    assert.deepEqual(seen, boss ? [true, true, true, true] : [true, false, false, true]); assert.ok(coat.visible);
+  }
+});
+
+test('elite crowns mount to the skull below antlers, canopy and swept crests', async () => {
+  for (const [archetype, limit] of [['stag', .09], ['treant', .28], ['raptor', .14]]) {
+    const rig = await rigOf(archetype), head = rig.bones.get('head');
+    const built = buildDress(rig, { archetype, tier: 'elite', element: 'fire' });
+    let seen = false;
+    for (const mat of MATS) {
+      const a = built[mat]?.attributes;
+      if (!a) continue;
+      for (let i = 0; i < a.position.count; i++) {
+        if (a.skinIndex.getX(i) !== head.index) continue;
+        seen = true;
+        assert.ok(a.aPivot.getY(i) - head.pos.y < limit, archetype);
+        assert.ok(a.aPivot.getZ(i) > head.pos.z, archetype);
+      }
+      built[mat].dispose();
+    }
+    assert.ok(seen, archetype);
+  }
+});
+
+test('wind-up opens the ridge, respects calm and releases on a break, reset or death', async () => {
+  const hooks = registerHooks({ resolve(id, context, next) {
+    return next(id.startsWith('@shared/') ? new URL('../../../../shared/' + id.slice(8), import.meta.url).href : id, context);
+  } });
+  try {
+    const { adoptBody, beginStrike, bossEvent, creatureFrame, releaseBody } = await import('./index.js');
+    const root = (await load('hound')).scene, meshes = [];
+    root.traverse(m => { if (m.isSkinnedMesh) meshes.push(m); });
+    const base = CREATURES.find(c => c.id === 'ember-hound');
+    const actor = { root, id: 'qa', kind: 'mob', creature: { ...base, role: 'elite' }, body: { meshes, animator: { playAnim() {} } } };
+    const env = { quality: { name: 'low' }, flashScale: .35 };
+    const state = adoptBody(actor, env);
+    try {
+      const kit = state.kits[0], { bristle, life } = kit.uniforms;
+      assert.ok(kit.meshes.some(m => m.geometry.attributes.aFx.array.some(v => v < 0)));
+      for (const op of ['break', 'reset', 'down']) {
+        assert.ok(beginStrike(actor, { move: 'bite', wind: 1 }, 0, env));
+        creatureFrame(actor, .016, .8, env);
+        assert.ok(bristle.value > .5 && bristle.value < 1);
+        assert.equal(life.uStrikePulse.value, bristle.value);
+        assert.equal(life.uStrikeGain.value, .35);
+        creatureFrame(actor, .016, .82, { ...env, calm: true });
+        assert.equal(bristle.value, 0);
+        assert.equal(life.uStrikePulse.value, 0);
+        assert.ok(life.uCharge.value > .5);
+        bossEvent(actor, { op }, env, .83);
+        creatureFrame(actor, .016, .85, env);
+        assert.equal(bristle.value + life.uCharge.value + state.act.gather + state.act.release, 0, op);
+      }
+    } finally { releaseBody(actor); }
+  } finally { hooks.deregister(); }
 });

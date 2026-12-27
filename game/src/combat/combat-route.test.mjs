@@ -14,14 +14,14 @@ const { init } = await import('./index.js');
 async function battle(cls = 'ninja') {
   const bus = new Bus(), events = [], animations = [], actors = new Map(), keys = new Set();
   const player = { id: 'p', kind: 'player', alive: true, position: new Vector3(), playAnim: clip => animations.push(clip) };
-  let tick, time = 0;
+  const ticks = []; let time = 0;
   const ctx = {
     bus, scene: new Scene(), character: { oath: 'oath-09', cls },
     actors: { player, get: id => actors.get(id), forEach: fn => actors.forEach(fn) },
     collision: { blocked: (x, z, tx) => tx > 3 },
     net: { selfId: player.id, send: e => events.push(e), entities: new Map() },
     input: { state: {}, gameplayEnabled: true, consume: key => keys.delete(key), isDown: () => false },
-    addUpdate: fn => { tick = fn; },
+    addUpdate: (fn, order) => { ticks.push({ fn, order }); ticks.sort((a, b) => a.order - b.order); },
     gameplayNow: () => time,
   };
   const combat = await init(ctx);
@@ -30,7 +30,7 @@ async function battle(cls = 'ninja') {
     actors.set(id, a);
     return a;
   }
-  return { add, animations, events, ctx, combat, keys, step: ms => { time += ms; tick(.016); } };
+  return { add, animations, events, ctx, combat, keys, step: ms => { time += ms; for (const t of ticks) t.fn(.016); } };
 }
 
 test('cycle and nearest agree on visibility, allegiance, vertical separation, walls and facing', async () => {
@@ -143,7 +143,7 @@ for (const encounter of ['ambush', 'breach']) {
         const messages = sim.tick(1 / TICK_HZ);
         enemy.position.set(mob.x, mob.y, mob.z);
         for (const { msg } of messages) {
-          if (msg.e?.type === 'hit' && msg.e.src === 'p' && msg.e.dst === mob.id) hits.push(msg.e.ability);
+          if (msg.e?.type === 'hit' && msg.e.src === 'p' && site.mobs.some((m) => m.id === msg.e.dst)) hits.push(msg.e.ability);
           if (msg.t === 'ev' || msg.t === 'you') ctx.bus.emit('net:' + msg.t, msg);
         }
         step(1000 / TICK_HZ);
@@ -153,9 +153,10 @@ for (const encounter of ['ambush', 'breach']) {
     assert.equal(combat.target, mob.id);
     advance(.4);
     assert.ok(hits.includes('basic/sorcerer'));
-    assert.ok(combat.cast(1));
+    const zone = combat.hotbar.findIndex((a, i) => i && a.shape === 'zone'); // which key holds it is the hero's own business
+    assert.ok(combat.cast(zone));
     advance(1.3);
-    assert.ok(hits.includes(combat.hotbar[1].id), JSON.stringify(hits));
+    assert.ok(hits.includes(combat.hotbar[zone].id), JSON.stringify(hits));
     // The basic attack plays its weapon class's clip (shared/weapon-classes.js): a sorcerer's implement throws.
     assert.deepEqual(animations, ['cast_projectile', 'cast_channel', 'cast_aoe']);
     combat.dispose();
@@ -229,9 +230,10 @@ test('HUD-edge points and stale gamepad cursors place free zones in front of the
     ctx.input.device = device;
     ctx.scene.pointerX = device === 'kbm' ? 400 : 20;
     ctx.scene.pointerY = device === 'kbm' ? 480 : 180;
-    assert.ok(combat.cast(2));
+    const zone = combat.hotbar.findIndex((a, i) => i && a.shape === 'zone');
+    assert.ok(combat.cast(zone));
     assert.equal(events.at(-1).aim.x, 0);
-    assert.equal(events.at(-1).aim.z, -8);
+    assert.equal(events.at(-1).aim.z, -Math.min(8, combat.hotbar[zone].range));
     combat.dispose();
   }
 });

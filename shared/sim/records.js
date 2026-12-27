@@ -6,7 +6,7 @@
 //                  ach:{<id>:<server ms earned>}, prog:{dodges, reactions:[name], classes:[family], shrines}}
 //   client -> { t:'records', op:'board' }                    ask for the world's leaderboard
 //             { t:'records', op:'difficulty', value }        'story' | 'standard' | 'veteran', out of combat only
-//   event  <- { type:'record', kind:'rift'|'boss'|'streak'|'achievement', key, ms, prev, best, noHit, name, n, rank?, prevRank?, gold?, xp? }   private
+//   event  <- { type:'record', kind:'rift'|'boss'|'streak'|'achievement', key, ms, prev, best, noHit, name, n, rank?, prevRank?, gold?, xp?, shards? }   private
 //             { type:'records', board:[{id,name,oath,lvl,rifts:{<tier>:ms},bosses,flawless,ach,streak}] }      private
 //
 // Other streams can report feats this file cannot see with note(S, p, 'dodge' | 'glide' | 'ride' | 'class', key).
@@ -17,11 +17,14 @@ import { RANKS, gradeBoss } from './prowess-rules.js';
 
 export const id = 'records';
 
-/** Damage multipliers by chosen difficulty: `dealt` is the player's damage to creatures, `taken` is what creatures do. */
+/**
+ * Damage multipliers by chosen difficulty: `dealt` is the player's damage to creatures, `taken` is what creatures do.
+ * `reward` multiplies rift shards and what a style grade pays; `loot` is added to the odds of a better piece. Never less than Standard.
+ */
 export const DIFFICULTY = Object.freeze({
-  story: Object.freeze({ id: 'story', label: 'Story', dealt: 1.25, taken: 0.6 }),
-  standard: Object.freeze({ id: 'standard', label: 'Standard', dealt: 1, taken: 1 }),
-  veteran: Object.freeze({ id: 'veteran', label: 'Veteran', dealt: 0.9, taken: 1.4 }),
+  story: Object.freeze({ id: 'story', label: 'Story', dealt: 1.25, taken: 0.6, reward: 1, loot: 0 }),
+  standard: Object.freeze({ id: 'standard', label: 'Standard', dealt: 1, taken: 1, reward: 1, loot: 0 }),
+  veteran: Object.freeze({ id: 'veteran', label: 'Veteran', dealt: 0.9, taken: 1.8, reward: 1.5, loot: 0.4 }),
 });
 export const difficultyOf = (p) => DIFFICULTY[p?.records?.diff] ?? DIFFICULTY.standard;
 /** What one blow is multiplied by. Players never scale each other, and summoned pets take ordinary damage. */
@@ -34,30 +37,33 @@ export function difficultyMul(credit, dst) {
 
 export const WEAPON_FAMILIES = Object.freeze(Object.keys(FAMILY_LABEL));
 export const REACTION_NAMES = Object.freeze(REACTIONS.map((r) => r.name));
-const LIFE_MARKS = [10, 25, 50, 100, 250];
+/** Foes felled without falling -> shards, paid the first time each length is reached. */
+export const LIFE_MARKS = Object.freeze({ 10: 1, 25: 2, 50: 4, 100: 8, 250: 20 });
+/** Shards a boss or a warden has paid in all once it has been graded this well. Raising a grade pays the difference. */
+export const GRADE_SHARDS = Object.freeze({ D: 0, C: 1, B: 2, A: 4, S: 7 });
 const SWIFT_MS = 75000;
 
-/** id, name, what to do, and how far along (`of` is the goal when there is one). */
+/** id, name, what to do, the Weave Shards it pays once, and how far along (`of` is the goal when there is one). */
 export const ACHIEVEMENTS = Object.freeze([
-  { id: 'first-seal', group: 'Rifts', name: 'Mender', text: 'Seal a Fracture Rift.' },
-  { id: 'swift-seal', group: 'Rifts', name: 'Before the Echo', text: 'Seal a rift in under 75 seconds.' },
-  { id: 'clean-seal', group: 'Rifts', name: 'Untouched Thread', text: 'Seal a rift without taking a hit.' },
-  { id: 'deep-seal', group: 'Rifts', name: 'Deep Weave', text: 'Seal a rift of tier 4 or higher.' },
-  { id: 'seal-streak', group: 'Rifts', name: 'Five in the Loom', text: 'Seal five rifts in a row without losing one.', of: 5 },
-  { id: 'first-boss', group: 'Bosses', name: 'Lairbreaker', text: 'Fell a boss in its lair.' },
-  { id: 'clean-boss', group: 'Bosses', name: 'Not a Scratch', text: 'Fell a boss without taking a hit.' },
-  { id: 'herald', group: 'Bosses', name: 'Road Warden', text: 'Fell a Herald on the open road.' },
-  { id: 'five-bosses', group: 'Bosses', name: 'Five Banners', text: 'Fell the bosses of five different realms.', of: 5 },
-  { id: 'veteran-boss', group: 'Bosses', name: 'The Hard Way', text: 'Fell a boss on Veteran difficulty.' },
-  { id: 'life-25', group: 'Skill', name: 'Unbroken', text: 'Defeat 25 foes without falling.', of: 25 },
-  { id: 'dodges', group: 'Skill', name: 'Hair’s Breadth', text: 'Slip ten blows with a perfect dodge.', of: 10 },
-  { id: 'first-reaction', group: 'Skill', name: 'Catalyst', text: 'Set off an elemental reaction.' },
-  { id: 'all-reactions', group: 'Skill', name: 'Full Spectrum', text: 'Set off every kind of elemental reaction.', of: REACTION_NAMES.length },
-  { id: 'all-classes', group: 'Skill', name: 'Master of Arms', text: 'Wield a weapon of every class.', of: WEAPON_FAMILIES.length },
-  { id: 'first-glide', group: 'Exploration', name: 'Reedwing', text: 'Take to the air and glide.' },
-  { id: 'first-ride', group: 'Exploration', name: 'In the Saddle', text: 'Ride a mount.' },
-  { id: 'five-shrines', group: 'Exploration', name: 'Wayfarer', text: 'Attune the shrines of five sanctuaries.', of: 5 },
-  { id: 'all-shrines', group: 'Exploration', name: 'Fifteen Oaths', text: 'Attune the shrine of every sanctuary.', of: OATHS.length },
+  { id: 'first-seal', shards: 2, group: 'Rifts', name: 'Mender', text: 'Seal a Fracture Rift.' },
+  { id: 'swift-seal', shards: 6, group: 'Rifts', name: 'Before the Echo', text: 'Seal a rift in under 75 seconds.' },
+  { id: 'clean-seal', shards: 10, group: 'Rifts', name: 'Untouched Thread', text: 'Seal a rift without taking a hit.' },
+  { id: 'deep-seal', shards: 6, group: 'Rifts', name: 'Deep Weave', text: 'Seal a rift of tier 4 or higher.' },
+  { id: 'seal-streak', shards: 8, group: 'Rifts', name: 'Five in the Loom', text: 'Seal five rifts in a row without losing one.', of: 5 },
+  { id: 'first-boss', shards: 6, group: 'Bosses', name: 'Lairbreaker', text: 'Fell a boss in its lair.' },
+  { id: 'clean-boss', shards: 12, group: 'Bosses', name: 'Not a Scratch', text: 'Fell a boss without taking a hit.' },
+  { id: 'herald', shards: 12, group: 'Bosses', name: 'Road Warden', text: 'Fell a Herald on the open road.' },
+  { id: 'five-bosses', shards: 15, group: 'Bosses', name: 'Five Banners', text: 'Fell the bosses of five different realms.', of: 5 },
+  { id: 'veteran-boss', shards: 12, group: 'Bosses', name: 'The Hard Way', text: 'Fell a boss on Veteran difficulty.' },
+  { id: 'life-25', shards: 4, group: 'Skill', name: 'Unbroken', text: 'Defeat 25 foes without falling.', of: 25 },
+  { id: 'dodges', shards: 5, group: 'Skill', name: 'Hair’s Breadth', text: 'Slip ten blows with a perfect dodge.', of: 10 },
+  { id: 'first-reaction', shards: 2, group: 'Skill', name: 'Catalyst', text: 'Set off an elemental reaction.' },
+  { id: 'all-reactions', shards: 12, group: 'Skill', name: 'Full Spectrum', text: 'Set off every kind of elemental reaction.', of: REACTION_NAMES.length },
+  { id: 'all-classes', shards: 12, group: 'Skill', name: 'Master of Arms', text: 'Wield a weapon of every class.', of: WEAPON_FAMILIES.length },
+  { id: 'first-glide', shards: 2, group: 'Exploration', name: 'Reedwing', text: 'Take to the air and glide.' },
+  { id: 'first-ride', shards: 2, group: 'Exploration', name: 'In the Saddle', text: 'Ride a mount.' },
+  { id: 'five-shrines', shards: 6, group: 'Exploration', name: 'Wayfarer', text: 'Attune the shrines of five sanctuaries.', of: 5 },
+  { id: 'all-shrines', shards: 25, group: 'Exploration', name: 'Fifteen Oaths', text: 'Attune the shrine of every sanctuary.', of: OATHS.length },
 ]);
 export const ACHIEVEMENT_BY_ID = Object.freeze(Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a])));
 
@@ -66,7 +72,7 @@ const pos = (v, max = 1e9) => (typeof v === 'number' && Number.isFinite(v) && v 
 const streak = (v) => ({ cur: pos(obj(v).cur, 1e6), best: pos(obj(v).best, 1e6) });
 export const empty = () => ({
   diff: 'standard', rifts: {}, bosses: {}, streaks: { life: streak(), seal: streak(), hunt: streak() },
-  ach: {}, prog: { dodges: 0, reactions: [], classes: [], shrines: 0 }, v: 0,
+  ach: {}, split: true, prog: { dodges: 0, reactions: [], classes: [], shrines: 0 }, v: 0,
 });
 
 /** Anything a save can hold becomes a well-formed record; an old save without one becomes an empty one. */
@@ -79,7 +85,10 @@ export function restore(saved) {
   }
   for (const [key, raw] of Object.entries(obj(s.bosses)).slice(0, 200)) {
     const e = obj(raw), ms = pos(e.ms);
-    if (key.length <= 64 && ms) r.bosses[key] = { name: String(e.name ?? key).slice(0, 60), ms, n: Math.max(1, pos(e.n, 1e6)), noHit: e.noHit === true, ...(RANKS.includes(e.rank) && { rank: e.rank }) };
+    // Wardens used to be filed among the lair bosses with a time of one millisecond, which nothing could ever beat.
+    if (/Rift Warden/.test(String(e.name)) && !key.startsWith('warden:')) continue;
+    const file = s.split !== true && LAIR(key) && !key.startsWith(STORY_KEY) && ms < OLD_ECHO_MS ? STORY_KEY + key : key;
+    if (file.length <= 64 && ms) r.bosses[file] = { name: String(e.name ?? key).slice(0, 60), ms, n: Math.max(1, pos(e.n, 1e6)), noHit: e.noHit === true, ...(RANKS.includes(e.rank) && { rank: e.rank }) };
   }
   for (const k of Object.keys(r.streaks)) r.streaks[k] = streak(obj(s.streaks)[k]);
   for (const [k, at] of Object.entries(obj(s.ach))) if (ACHIEVEMENT_BY_ID[k] && pos(at, 1e15)) r.ach[k] = pos(at, 1e15);
@@ -128,8 +137,8 @@ export function tick(S) {
       continue;
     }
     live.dead = false;
-    if (p.mv === 'glide') grant(S, p, 'first-glide');
-    if (p.mv === 'ride' || p.mt) grant(S, p, 'first-ride');
+    if (p.mo?.mode === 'glide') grant(S, p, 'first-glide');
+    if (p.mount) grant(S, p, 'first-ride');
     const shrines = p.discovered?.size ?? 0;
     if (shrines !== r.prog.shrines) {
       r.prog.shrines = shrines; touch(p);
@@ -151,14 +160,22 @@ export function kill(S, p, mob) {
   const fresh = life.cur > life.best;
   if (fresh) life.best = life.cur;
   touch(p);
-  if (fresh && LIFE_MARKS.includes(life.cur)) S.evTo(p, { type: 'record', kind: 'streak', key: 'life', n: life.cur, best: true });
+  if (fresh && LIFE_MARKS[life.cur]) S.evTo(p, { type: 'record', kind: 'streak', key: 'life', n: life.cur, best: true, shards: pay(p, LIFE_MARKS[life.cur]) });
   if (life.cur >= 25) grant(S, p, 'life-25');
   if (isBoss(mob)) fell(S, p, mob);
 }
 
 // ---------- what the realm reports ----------
 export const isBoss = (m) => !!m && m.k === 'm' && (m.role === 'boss' || m.worldBoss === true);
-export const bossKey = (m) => (m.worldBoss ? `herald:${m.oath}` : String(m.def?.id ?? m.model ?? m.name));
+/** A Rift Warden is an elite with a boss's script: timed and graded like one, but a tear in the field is not a lair. */
+export const isWarden = (m) => !!m && m.k === 'm' && !!m.rift && !!m.script;
+const LAIR = (k) => !/^(herald|warden):/.test(k);
+/** The story fights an echo of a lair's boss: same body, far less of it. Its times are its own. */
+export const STORY_KEY = 'story:';
+/** Before the two were told apart one entry held both. Nobody fells a lair boss in under this long, so a faster best was an echo's. */
+export const OLD_ECHO_MS = 60000;
+const realmsFelled = (r) => new Set(Object.keys(r.bosses).filter(LAIR).map((k) => k.replace(STORY_KEY, ''))).size;
+export const bossKey = (m) => (isWarden(m) ? `warden:${m.def?.id ?? m.oath}` : m.worldBoss ? `herald:${m.oath}` : `${m.echo ? STORY_KEY : ''}${m.def?.id ?? m.model ?? m.name}`);
 /** The class of weapon an item is: the arsenal-sim stream's `wclass`, else the Arsenal family in its key. */
 export function familyOf(item) {
   if (!item) return null;
@@ -172,11 +189,14 @@ export function familyOf(item) {
 
 function touch(p) { p.records.v++; p.youDirty = true; p.saveDirty = true; }
 
+/** Weave Shards for a thing done well: they buy Mastery ranks and, at an artisan, a finer weapon. */
+function pay(p, shards) { if (shards > 0 && p.mastery) p.mastery.shards += shards; return shards; }
+
 function grant(S, p, key) {
   const r = p.records;
   if (r.ach[key] || !ACHIEVEMENT_BY_ID[key]) return false;
   r.ach[key] = S.serverTime(); touch(p);
-  S.evTo(p, { type: 'record', kind: 'achievement', key, name: ACHIEVEMENT_BY_ID[key].name });
+  S.evTo(p, { type: 'record', kind: 'achievement', key, name: ACHIEVEMENT_BY_ID[key].name, shards: pay(p, ACHIEVEMENT_BY_ID[key].shards) });
   return true;
 }
 
@@ -202,8 +222,8 @@ function observe(S, e) {
   if (e.type === 'boss') {
     if (e.title) S.records.titles.set(e.id, String(e.title).slice(0, 60));
     // A boss that falls by a road other than S.kill is still credited to those who fought it.
-    if (e.op === 'down' && !S.records.felled.has(e.id)) {
-      const mob = S.ents.get(e.id);
+    const mob = e.op === 'down' ? S.ents.get(e.id) : null;
+    if (mob && (isBoss(mob) || isWarden(mob)) && !S.records.felled.has(e.id)) {
       for (const pid of mob?.credit?.keys?.() ?? []) { const p = S.players.get(pid); if (p?.records) fell(S, p, mob); }
     }
     return;
@@ -219,7 +239,7 @@ function onHit(S, e) {
   if (dst.k === 'p' && dst.recordsLive && e.amount > 0) dst.recordsLive.hurtAt = S.t;
   if (credit?.k !== 'p' || !credit.recordsLive || dst.k !== 'm') return;
   if (e.rx) note(S, credit, 'reaction', e.rx);
-  if (!isBoss(dst)) return;
+  if (!isBoss(dst) && !isWarden(dst)) return;
   // The clock starts with the first blow, and starts again if the boss had recovered to full.
   const fights = credit.recordsLive.fights;
   if (!fights.has(dst.id) || dst.hp + e.amount >= dst.mhp) fights.set(dst.id, S.t);
@@ -238,15 +258,20 @@ function fell(S, p, mob) {
   if (best) e.ms = ms;
   if (noHit) e.noHit = true;
   const grade = gradeBoss(S, p, mob, noHit), prevRank = e.rank ?? null; // null when the fight was too short to judge
-  if (grade && RANKS.indexOf(grade.rank) > RANKS.indexOf(prevRank)) e.rank = grade.rank;
+  let shards = 0;
+  if (grade && RANKS.indexOf(grade.rank) > RANKS.indexOf(prevRank)) {
+    e.rank = grade.rank;
+    if (mob.lvl >= p.lvl - 7) shards = pay(p, GRADE_SHARDS[grade.rank] - (GRADE_SHARDS[prevRank] ?? 0));
+  }
   const hunt = r.streaks.hunt;
   hunt.cur++; if (hunt.cur > hunt.best) hunt.best = hunt.cur;
   touch(p);
-  S.evTo(p, { type: 'record', kind: 'boss', key, name: e.name, ms, prev, best, noHit, n: e.n, ...(grade && { rank: grade.rank, prevRank, gold: grade.gold, xp: grade.xp }) });
+  S.evTo(p, { type: 'record', kind: 'boss', key, name: e.name, ms, prev, best, noHit, n: e.n, ...(grade && { rank: grade.rank, prevRank, gold: grade.gold, xp: grade.xp, ...(shards && { shards }) }) });
+  if (isWarden(mob)) return;
   if (mob.worldBoss) grant(S, p, 'herald'); else grant(S, p, 'first-boss');
   if (noHit) grant(S, p, 'clean-boss');
   if (difficultyOf(p).id === 'veteran') grant(S, p, 'veteran-boss');
-  if (Object.keys(r.bosses).filter((k) => !k.startsWith('herald:')).length >= 5) grant(S, p, 'five-bosses');
+  if (realmsFelled(r) >= 5) grant(S, p, 'five-bosses');
 }
 
 /** Called by rifts.js for each participant paid for a seal. Returns what the result card shows. */

@@ -169,6 +169,7 @@ async function loadCombatCheckpoint(page) {
   await page.goto(destination.href);
   const resume = page.getByRole('button', { name: 'Continue Story', exact: true });
   await resume.click({ timeout: appTimeout });
+  await leaveRecap(page);
   await page.waitForFunction(() => window.__aetherion?.input?.gameplayEnabled, null, { timeout: appTimeout });
   await page.evaluate(() => {
     const client = window.__aetherion;
@@ -180,6 +181,13 @@ async function loadCombatCheckpoint(page) {
     });
   });
   return waitForStage(page, 2);
+}
+
+/** A resumed story opens on its recap, with the world held still behind it, until the player says go. */
+async function leaveRecap(page) {
+  const recap = page.locator('.ae-recap:visible'); await recap.waitFor({ timeout: appTimeout });
+  await recap.getByRole('button', { name: 'Continue' }).click();
+  await recap.waitFor({ state: 'hidden', timeout: appTimeout });
 }
 
 async function checkTouchControls(page, portrait) {
@@ -273,7 +281,10 @@ try {
         const off = window.__aetherion.actors.orbit.yaw - heading;
         return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < .05;
       }, storyHeading(spawn, [spawn.active]), { timeout: actionTimeout });
-      if (touch) await activate(page.getByRole('navigation', { name: 'Game menus' }).getByRole('button', { name: 'Journal' }));
+      if (touch) {
+        await page.getByRole('button', { name: 'More controls', exact: true }).tap();
+        await activate(page.getByRole('navigation', { name: 'Game menus' }).getByRole('button', { name: 'Journal' }));
+      }
       else await page.keyboard.press('KeyJ');
       const journal = page.getByRole('dialog', { name: 'Story journal' });
       assert.match(await journal.innerText(), /The Broken Ward/i);
@@ -318,6 +329,7 @@ try {
         const resume = page.getByRole('button', { name: /^Continue Story\b/i });
         await resume.waitFor({ timeout: appTimeout });
         await activate(resume);
+        await leaveRecap(page);
         await page.waitForFunction(() => window.__aetherion?.ui?.state?.inGame, null, { timeout: appTimeout });
         // The check polls on frames, and the first one after a reload compiles the whole scene: allow it the loading time.
         record.resumed = await waitForStage(page, 2, appTimeout);

@@ -263,8 +263,13 @@ const FIT = {
   helmet(piece, { J, M }) {
     // Forged helms put their origin at the base of the skull with the crown about 27 cm above it.
     const scale = clamp((M.crown - J.head.y) / .215, .86, 1.2);
-    const translate = new Vector3(0, M.crown + .012 - .27 * scale, J.head.z + .012);
-    return [{ map: seat(new Vector3(scale, scale, scale), translate, (_, skin) => skin.push(['head', 1])) }];
+    // A shallow skull pivot can bury the brow under the painted hair.
+    // Seat the front over the actual face, then use the same local clearance
+    // as the chest pieces. Limit widening so long braids cannot stretch a helm.
+    const front = clamp(M.faceFront - .112 * scale, J.head.z + .012, J.head.z + .04);
+    const translate = new Vector3(J.head.x, M.crown + .012 - .27 * scale, front);
+    const map = seat(new Vector3(scale, scale, scale), translate, (_, skin) => skin.push(['head', 1]));
+    return [{ map, bones: new Set(['head']), margin: .004, widen: 1.14 }];
   },
   mask(piece, { J, M }) {
     const scale = clamp((M.crown - J.head.y) / .215, .86, 1.2) * .96;
@@ -428,19 +433,24 @@ function collect(piece, rig, out) {
   }
 }
 
+const TRIM = new Set(['chest', 'robe', 'belt', 'accessory']);
 /**
  * Dress a body in forged armor. `ids` are Arsenal armor ids ("arsenal:armor/chest/03"); unknown ids are skipped.
  * Resolves to a handle with dispose(), or null when the body has no usable skeleton or nothing could be worn.
  */
 export async function wearArmor(body, ids, wearer) {
-  const wanted = [...new Set(ids)].filter((id) => ARSENAL_ARMOR_MESHES[id] && FIT[ARSENAL_ARMOR_MESHES[id].family]);
+  // 'trim' in front of the ids keeps the hero's own costume: a robe or cuirass is worn as a sash in its colours, a belt and
+  // a pendant as they are, and what would cover the head, the hands or the legs is carried but not seen.
+  const trim = ids.includes('trim');
+  const wanted = [...new Set(ids)].filter((id) => ARSENAL_ARMOR_MESHES[id] && FIT[ARSENAL_ARMOR_MESHES[id].family] && (!trim || TRIM.has(ARSENAL_ARMOR_MESHES[id].family)));
   const rig = rigOf(body);
   if (!rig || !wanted.length) return null;
   const hero = recipeFor(wearer ? `${wearer.oath}-${wearer.cls}` : body.sheetCostume?.id);
-  const fieldFamily = (id) => hero && /^arsenal:armor\/(robe|chest)\/01$/.exec(id)?.[1];
+  // Robes of every make are cut over the hero's costume (the loose gown they were modelled as hid whoever wore it).
+  const fieldFamily = (id) => { const [, family, make] = /^arsenal:armor\/(robe|chest)\/(\d\d)$/.exec(id) ?? []; return hero && family && (trim || family === 'robe' || make === '01') ? { family: trim ? 'sash' : family, make: +make } : null; };
   const pieces = (await Promise.all(wanted.map(async (id) => {
     const family = fieldFamily(id);
-    if (family) return { id, field: family };
+    if (family) return { id, field: family.family, make: family.make };
     try { return await pieceData(id); }
     catch (error) { console.warn('[arsenal] Armor unavailable', id, error); return null; }
   }))).filter(Boolean);
@@ -458,7 +468,7 @@ export async function wearArmor(body, ids, wearer) {
   }
   for (const piece of pieces) {
     if (piece.field) {
-      const { geometry } = buildFieldArmor(hero, piece.field, rig);
+      const { geometry } = buildFieldArmor(hero, piece.field, rig, piece.make);
       const motion = geometry.userData.motion;
       const mesh = bind(geometry, costumeMaterial(motion, body.materialQuality ?? 'high', body.cmPulse), `field-${piece.field}`);
       mesh.customDepthMaterial = costumeDepthMaterial(motion);
@@ -476,10 +486,15 @@ export async function wearArmor(body, ids, wearer) {
     const material = forgeMaterial(kind, clamp(data.roughness / data.weight, .32, .95), body.materialQuality ?? 'high');
     bind(geometry, material, kind);
   }
+  // Only fitted headgear hides the loose locks. Failed loads and trim
+  // mode keep the original silhouette, including when swapping outfits.
+  const coversHead = pieces.some(p => p.family === 'helmet' || p.family === 'mask');
+  const uncover = coversHead && meshes.length ? body.coverHair?.() : null;
   return {
     ids: pieces.map((piece) => piece.id), meshes,
     triangles: meshes.reduce((sum, mesh) => sum + mesh.geometry.index.count / 3, 0),
     dispose() {
+      uncover?.();
       for (const mesh of meshes) {
         mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose();
         mesh.customDepthMaterial?.dispose();

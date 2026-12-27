@@ -6,6 +6,7 @@ import { TAU, polar, rot2, stairs, terrace, colBox, banner, catenary, balustrade
 import { cragGeometry } from './crag.js';
 import { sampleTerrain } from '@shared/terrain.js';
 import { buildCamps } from '@shared/sim/world.js';
+import { OATH_BY_ID, ROUTES } from '@shared/oaths.js';
 
 /** Raised terrace spanning x0..x1, z0..z1 with a front staircase (from plaza level y0) at stairX. */
 export function terraceStairs(S, o) {
@@ -14,6 +15,21 @@ export function terraceStairs(S, o) {
   const run = o.run ?? Math.max(3, (h - y0) / 0.22 * 0.36); const w = o.stairW ?? 12;
   (S.terraces ??= []).push({ x0, x1, z0, z1, h, w, coping: !!o.coping, stairXs: o.stairXs ?? [o.stairX ?? 0] });
   for (const sx of (o.stairXs ?? [o.stairX ?? 0])) stairs(S, o.stairMat ?? mat, sx, z0 - run / 2, 0, w, run, y0, h, { cheek: o.cheek });
+  // The face of a terrace is the longest wall on the square: plinth, piers and a string course break it into bays.
+  if (h - y0 > 1.8 && !S.d.dry) {
+    const trim = o.coping ?? S.M.trim, stairXs = [...(o.stairXs ?? [o.stairX ?? 0])].sort((a, b) => a - b), runs = []; let from = x0;
+    for (const sx of stairXs) { runs.push([from, sx - w / 2 - .5]); from = sx + w / 2 + .5; } runs.push([from, x1]);
+    for (const [a, b] of runs) {
+      const long = b - a, n = Math.round(long / 5.2); if (n < 1) continue;
+      S.d.box(trim, (a + b) / 2, y0 - .3, z0 - .1, long, .75, .34); S.d.box(trim, (a + b) / 2, h - .62, z0 - .06, long, .18, .24);
+      for (let i = 0; i <= n; i++) {
+        const x = a + .35 + (long - .7) * i / n;
+        S.d.box(mat, x, y0 - .3, z0 - .16, .8, h - y0 + .1, .36); S.d.box(trim, x, y0 - .3, z0 - .22, 1.05, .9, .5); S.d.box(trim, x, h - .5, z0 - .2, 1.05, .3, .5);
+        // A sunk panel in every bay, framed.
+        if (i < n) { const c = x + (long - .7) / n / 2, pw = (long - .7) / n - 2, ph = h - y0 - 1.75; if (pw > .8 && ph > .5) { S.d.box(trim, c, y0 + .75, z0 - .03, pw + .3, ph + .3, .1); S.d.box(S.M.found, c, y0 + .9, z0 - .06, pw, ph, .1); } }
+      }
+    }
+  }
   if (o.rail) {
     const ys = h + (o.coping ? 0.2 : 0);
     const segs = [];
@@ -84,11 +100,12 @@ export function blockWall(S, mat, x0, z0, x1, z1, h, o = {}) {
 export function gear(S, x, y, z, ry, R, mat, speed = 0.2, o = {}) {
   const teeth = o.teeth ?? Math.max(10, Math.round(R * 5));
   S.animMesh(`gear${x.toFixed(0)}_${z.toFixed(0)}_${y.toFixed(0)}`, x, y, z, ry, (b) => {
-    b.cyl(mat, 0, 0, -0.25, R * 0.9, R * 0.9, 0.5, 32, { rx: Math.PI / 2 });
-    b.torus(mat, 0, 0, 0, R * 0.92, 0.16, 32, 5, { rx: Math.PI / 2 });
-    for (let i = 0; i < teeth; i++) { const a = (i / teeth) * TAU; b.box(mat, Math.sin(a) * (R + 0.18), Math.cos(a) * (R + 0.18) - 0.22, 0, 0.42, 0.44, 0.56, { rz: -a }); }
-    b.cyl(o.hub ?? mat, 0, 0, -0.45, R * 0.22, R * 0.22, 0.9, 16, { rx: Math.PI / 2 });
-    if (o.cutouts !== false) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.beam(o.hub ?? mat, [0, 0, -0.3], [Math.sin(a) * R * 0.85, Math.cos(a) * R * 0.85, -0.3], 0.3, 0.3); }
+    // A wheel you can see the sky through: rim, spokes, hub. A solid disc of brass only mirrors the sun.
+    const hoop = (m, r0, r1, t) => b.lathe(m, 0, 0, 0, [[r0, -t], [r1, -t], [r1, -t], [r1, t], [r1, t], [r0, t], [r0, t], [r0, -t]], 26, { rx: Math.PI / 2 });
+    const iron = o.hub ?? S.M.trim, spokes = R > 4.5 ? 8 : 6;
+    hoop(iron, R * .72, R * .97, .2); hoop(mat, R * .8, R * .9, .27); hoop(mat, 0, R * .2, .3);
+    for (let i = 0; i < teeth; i++) { const a = (i / teeth) * TAU; b.box(iron, Math.sin(a) * (R + 0.18), Math.cos(a) * (R + 0.18) - 0.22, 0, 0.42, 0.44, 0.4, { rz: -a }); }
+    for (let i = 0; i < spokes; i++) { const a = (i / spokes) * TAU, s = Math.sin(a), c = Math.cos(a); b.beam(iron, [s * R * .15, c * R * .15, 0], [s * R * .76, c * R * .76, 0], .2 + R * .05, .26); b.cyl(mat, s * R * .435, c * R * .435, -.3, .09 * R ** .5, .09 * R ** .5, .6, 8, { rx: Math.PI / 2 }); }
   }, (node, t, dt) => { node.rotation.z += speed * dt; });
 }
 
@@ -105,7 +122,9 @@ export function relayPylon(S, x, z, h, o = {}) {
   const H = H0 + bodyH;
   // lantern chamber
   S.b.box(body, x, H, z, T * 2.8, 0.6, T * 2.8);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; const r = T * 1.25; S.d.box(glow, x + Math.sin(a) * r, H + 0.7, z + Math.cos(a) * r, T * 1.4, 2.4, 0.12, { ry: a }); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; const r = T * 1.25; S.d.box(S.M.dark, x + Math.sin(a) * r, H + 0.6, z + Math.cos(a) * r, T * 1.7, 2.6, 0.1, { ry: a });
+    // three lancets of leaded glass, not one white sheet
+    for (const u of [-1, 0, 1]) { const [px, pz] = rot2(u * T * .5, r + .07, a); S.d.box(glow, x + px, H + .95, z + pz, T * .3, u ? 1.6 : 1.95, .06, { ry: a }); for (const v of [.55, 1.1]) S.d.box(cu, x + px * 1.004, H + .95 + v, z + pz * 1.004, T * .32, .07, .08, { ry: a }); } }
   for (const [cx, cz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) S.b.box(body, x + cx * T * 1.25, H + 0.6, z + cz * T * 1.25, 0.6, 2.6, 0.6);
   S.b.box(body, x, H + 0.6, z, T * 2.2, 2.4, T * 2.2);
   S.d.box(cu, x, H + 3.2, z, T * 3.1, 0.4, T * 3.1);
@@ -164,7 +183,22 @@ export function leafClumps(S, mat, x, y, z, r, n, rand) {
   for (let i = 0; i < n; i++) {
     const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * r * 0.8, h = (rand() - 0.3) * r * 0.9;
     const cr = r * (0.28 + rand() * 0.22);
-    S.b.sphere(mat, x + Math.sin(a) * d, y + h - cr * 0.3, z + Math.cos(a) * d, cr, 8, { sy: 0.72 + rand() * 0.25, sx: 0.9 + rand() * 0.3, ry: rand() * 3 });
+    const sy = 0.72 + rand() * 0.25, sx = 0.9 + rand() * 0.3, turn = rand() * 3;
+    foliage(S.b, mat, x + Math.sin(a) * d, y + h - cr * 0.3, z + Math.cos(a) * d, cr, sx, sy, turn);
+  }
+}
+
+/** One bough's leaves: a small dark heart, and sprays that lift off it so the edge is broken and light comes through. */
+function foliage(b, mat, x, y, z, r, sx, sy, turn) {
+  if (b.dry) return;
+  b.sphere(mat, x, y, z, r * .62, 6, { sy, sx, ry: turn });
+  const n = 27;
+  for (let i = 0; i < n; i++) {
+    const up = 1 - 1.75 * (i + .5) / n, a = turn + i * 2.399963, q = Math.sqrt(1 - Math.min(1, up * up)), out = [Math.sin(a) * q * sx, up * sy, Math.cos(a) * q * sx];
+    const long = r * (.68 + .22 * Math.sin(i * 7.3 + turn)), wide = r * .3, c = [x + out[0] * r * .52, y + out[1] * r * .52, z + out[2] * r * .52];
+    const along = [out[0] + .25 * Math.cos(a), out[1] + .35, out[2] - .25 * Math.sin(a)], across = [Math.cos(a), .2 * Math.sin(i * 3.1), -Math.sin(a)];
+    const at = (l, w, lift) => [0, 1, 2].map(k => c[k] + along[k] * long * l + across[k] * wide * w + (k === 1 ? lift * r : 0));
+    b.quad(mat, [c, at(.55, 1, .02), at(1.15, 0, -.16), at(.6, -1, .05)]);
   }
 }
 
@@ -301,13 +335,23 @@ export function freeSpots(S, r, prefs, margin = 6) {
 /** Natural-rock (stratified cliff) variant of a masonry material id, keeping its tint. */
 export function cliffOf(mat, more) { const def = matDef(mat); if (!def || !def.key || !/^stone\./.test(def.key) || /marble/.test(def.key)) return mat; return Mat('rock.cliff', { tint: def.opts.tint ?? { 'stone.basalt': '#2e2b28', 'stone.sandstone': '#b8946a', 'stone.limestone': '#c8c0b0', 'stone.darkgranite': '#44464c', 'stone.slate': '#3e434b', 'stone.shale': '#5e5650' }[def.key] ?? '#777068', ...more }); }
 
+/** Metres from a spot in the city's frame to the middle of the nearest road, however far. */
+function routeGap(S, x, z) {
+  const [wx, wz] = S.world(x, z); let near = Infinity;
+  for (const [from, to] of ROUTES) { const [ax, az] = OATH_BY_ID[from].center, [bx, bz] = OATH_BY_ID[to].center, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((wx - ax) * dx + (wz - az) * dz) / (dx * dx + dz * dz))); near = Math.min(near, Math.hypot(wx - ax - dx * t, wz - az - dz * t)); }
+  return near;
+}
+
 /** Horizon crag range: tall stratified rock masses on an arc beyond the city (skyline framing). */
 export function horizonCrags(S, mat, a0, a1, r0, r1, n, w = [30, 60], h = [40, 90], o = {}) {
   const rand = S.rand;
   for (let i = 0; i < n; i++) {
     const a = a0 + (a1 - a0) * ((i + rand() * 0.8) / n); const r = r0 + rand() * (r1 - r0); const [x, z] = polar(r, a);
     if (!S.clear(x, z, 8)) continue; const g = S.gy(x, z); if (o.minGround != null && g > o.minGround) continue; if (o.maxGround != null && g < o.maxGround) continue;
-    rockMass(S, mat, x, z, w[0] + rand() * (w[1] - w[0]), h[0] + rand() * (h[1] - h[0]), { n: 3 + Math.floor(rand() * 2), y: o.y ?? g });
+    const wide = w[0] + rand() * (w[1] - w[0]), tall = h[0] + rand() * (h[1] - h[0]), blocks = 3 + Math.floor(rand() * 2);
+    // A crag as wide as a street is long must not stand in the road: it moves along the arc until the way is open.
+    let at = [x, z, g]; for (let k = 0; k < 24 && routeGap(S, at[0], at[1]) < wide * .85 + 8; k++) { const [px, pz] = polar(r, a + (k % 2 ? -1 : 1) * Math.ceil((k + 1) / 2) * .06); at = [px, pz, S.gy(px, pz)]; }
+    rockMass(S, mat, at[0], at[1], wide, tall, { n: blocks, y: o.y ?? at[2] });
   }
 }
 /** One tower of a skyline: battered foot, three stages stepping in behind corner buttresses, lancets, corbelled parapet, spire. */

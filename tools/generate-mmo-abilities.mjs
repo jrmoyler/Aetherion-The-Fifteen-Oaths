@@ -2,12 +2,51 @@
 // Sandbox timings are rescaled into live-world cooldowns / mana costs; source fields are kept for traceability.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { tuneTechnique } from '../shared/technique-tuning.js';
+import { IDENTITY } from '../shared/oath-identity.js';
 
 // Ten kit techniques the Matrix files under a school from another Oath's family. Their Oath, look and name decide:
 // an ability's school belongs to its element (shared/ability-elements.js), so a badge never contradicts the kit it sits in.
 const KIT_SCHOOL = {
   'linear-ext/electrical': 'storm', 'casting/gyro': 'storm', 'casting/chains': 'holy', 'casting/lance': 'light', 'linear-extended/cascade': 'arcane',
   'atlas/chakram': 'force', 'atlas/refractor': 'tech', 'handcast/flux': 'blood', 'handcast/voidslash': 'void', 'handcast/shard': 'shadow',
+};
+
+/**
+ * The thirty default bars, chosen by hand to serve each hero's rule (shared/oath-identity.js): four techniques, then the
+ * signature. The two heroes of one Oath may share at most two; as written they share none.
+ */
+const BARS = {
+  'oath-01': { ninja: ['linear/meteor', 'codex/solarlash', 'linear-ext/firePortal', 'linear-ext/fire', 'collective/swarm'],
+    sorcerer: ['matrix-atelier/chimneycoil', 'linear-ext/pyre', 'handcast/phoenix', 'linear-extended/ward', 'casting/dragon'] },
+  'oath-02': { ninja: ['linear/ice', 'codex/whiteout', 'codex/avalanche', 'matrix-atelier/iceauger', 'handcast/frost'],
+    sorcerer: ['handcast/glacial', 'codex/permafrost', 'vfx-shots/cryo', 'linear/glacier', 'codex/calving'] },
+  'oath-03': { ninja: ['collective/chain', 'atlas/relay', 'codex/balllightning', 'linear-ext/boost', 'linear/thunder'],
+    sorcerer: ['linear-ext/electrical', 'matrix-atelier/stormstitch', 'linear/snare', 'vfx-shots-2/tempest', 'casting/gyro'] },
+  'oath-04': { ninja: ['codex/riptide', 'codex/glasstide', 'codex/pearltempest', 'vfx-shots/mercury', 'casting/shark'],
+    sorcerer: ['codex/maelstrom', 'matrix-atelier/nautiluswake', 'codex/brine', 'linear-extended/ink', 'linear-ext/kraken'] },
+  'oath-05': { ninja: ['linear-ext/earth', 'collective/dune', 'matrix-new/obsidianwall', 'linear-extended/quake', 'codex/keystone'],
+    sorcerer: ['codex/facetvolley', 'matrix-new/geode', 'codex/basalt', 'matrix-new/crystallineheart', 'casting/amethyst'] },
+  'oath-06': { ninja: ['codex/zephyr', 'matrix-new/gale', 'collective/sonic', 'codex/shearwall', 'collective/tempest'],
+    sorcerer: ['codex/sirennote', 'codex/downburst', 'codex/crosscut', 'codex/vortexbell', 'codex/overtone'] },
+  'oath-07': { ninja: ['codex/seedstorm', 'codex/thornvolley', 'collective/spore', 'linear-ext/portal', 'casting/reliquary'],
+    sorcerer: ['codex/pollen', 'matrix-atelier/samara-return', 'codex/bloomcrown', 'linear-extended/growth', 'vfx-shots-2/sakura'] },
+  'oath-08': { ninja: ['linear-extended/venom', 'codex/miasma', 'codex/bilelance', 'codex/noxioushalo', 'handcast/toxic'],
+    sorcerer: ['codex/plague', 'matrix-atelier/gall-retort', 'codex/acidchoir', 'codex/sporecoffin', 'codex/vitriol'] },
+  'oath-09': { ninja: ['codex/noonblade', 'codex/haloguillotine', 'casting/chains', 'codex/seraph', 'casting/lance'],
+    sorcerer: ['linear/beam', 'collective/prism', 'codex/photonwell', 'linear-extended/rend', 'matrix-new/starfall'] },
+  'oath-10': { ninja: ['codex/pulsar', 'codex/redshift', 'codex/cometharpoon', 'casting/wolf', 'collective/graviton'],
+    sorcerer: ['codex/nebula', 'codex/masslance', 'codex/darkwell', 'linear-extended/astral', 'casting/tome'] },
+  'oath-11': { ninja: ['handcast/voidslash', 'matrix-new/voidstep', 'codex/nightfall', 'matrix-new/umbra', 'codex/umbral'],
+    sorcerer: ['codex/eclipseneedle', 'codex/wraiths', 'codex/shadepuppet', 'codex/voidbloom', 'handcast/shard'] },
+  'oath-12': { ninja: ['codex/arterial', 'codex/heartstake', 'codex/sanguine', 'codex/clotarmor', 'collective/crimson'],
+    sorcerer: ['handcast/flux', 'codex/hemorrhage', 'codex/baptism', 'matrix-new/bloodroot', 'vfx-shots-2/eclipse'] },
+  'oath-13': { ninja: ['matrix-new/aetherblade', 'codex/doppel', 'codex/glyphs', 'linear-ext/magic', 'matrix-new/mirage'],
+    sorcerer: ['codex/leywhip', 'atlas/echoes', 'codex/runemeteor', 'linear-extended/cascade', 'vfx-shots-2/paper'] },
+  'oath-14': { ninja: ['collective/blink', 'codex/pendulum', 'codex/secondself', 'atlas/parallax', 'collective/chrono'],
+    sorcerer: ['atlas/recall', 'atlas/stillpoint', 'codex/hourglass', 'codex/stasisbell', 'codex/chronowell'] },
+  'oath-15': { ninja: ['atlas/chakram', 'codex/gimbal', 'vfx-shots-2/blades', 'linear-extended/cyber', 'codex/railgun'],
+    sorcerer: ['collective/aegis', 'atlas/polarity', 'atlas/reversal', 'handcast/drone', 'codex/orbital'] },
 };
 
 /** Validate source identity before adapting settings into the gameplay budget. */
@@ -67,32 +106,14 @@ export function generateAbilities(reg, supplement) {
       ...(s.hint && s.hint !== s.label ? { hint: s.hint } : {}),
     });
   }
-  // Deterministic kit assignment: ninja prefers line/self, sorcerer prefers zone/summon.
   const kits = {};
   for (const [oath, list] of Object.entries(out)) {
-    // Keep every established distinct slot. Blood shipped four originals, so
-    // its fifth slot must come from that Oath's expansion instead of duplicating
-    // the basic technique and making the default loadout impossible to save.
-    const defaults = list.filter(a => originalIds.has(a.id));
-    const lines = defaults.filter((a) => a.shape === 'line' || a.shape === 'self');
-    const zones = defaults.filter((a) => a.shape === 'zone' || a.shape === 'summon' || a.shape === 'ring');
-    const pick = (pref, other) => {
-      const kit = [...pref, ...other].slice(0, 5);
-      for (const a of list) {
-        if (kit.length >= 5) break;
-        if (a.id.startsWith('codex/') && !kit.includes(a) && pref.some(p => p.shape === a.shape)) kit.push(a);
-      }
-      return kit;
-    };
-    const n = pick(lines, zones), so = pick(zones, lines);
-    const scale = (a, slot) => ({
-      id: a.id, slot,
-      cooldown: slot === 4 ? 45 : [6, 9, 13, 18][slot],
-      mana: slot === 4 ? 45 : [12, 18, 24, 30][slot],
-      damage: a.shape === 'self' ? 0 : Math.round((slot === 4 ? 95 : [32, 40, 52, 64][slot]) * (a.shape === 'zone' ? 0.85 : 1)),
-      castTime: slot === 4 ? 0.9 : a.shape === 'zone' ? 0.45 : 0.25,
+    const bar = (cls) => BARS[oath][cls].map((id, slot) => {
+      const a = list.find((x) => x.id === id);
+      if (!a) throw new Error(`${oath} ${cls}: no technique ${id}`);
+      return { id, slot, ...tuneTechnique(a, slot === 4, IDENTITY[oath][cls].power) };
     });
-    kits[oath] = { ninja: n.map((a, i) => scale(a, i)), sorcerer: so.map((a, i) => scale(a, i)) };
+    kits[oath] = { ninja: bar('ninja'), sorcerer: bar('sorcerer') };
   }
   return { abilities: out, kits };
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { PerspectiveCamera, Vector3, Group } from 'three';
-import { OrbitCamera } from './camera.js';
+import { OrbitCamera, CAM, REST } from './camera.js';
 
 registerHooks({ resolve(id, context, next) {
   return next(id.startsWith('@shared/') ? new URL('../../../shared/' + id.slice(8), import.meta.url).href : id, context);
@@ -26,25 +26,36 @@ test('first movement cancels intro and returns control to player framing', () =>
 test('captured mouse look and zoom cannot change orbit', () => {
   const { ctx, camera } = setup(); camera.intro = null;
   ctx.input.gameplayEnabled = false; ctx.input.state.lookDX = 100; ctx.input.state.zoom = 1;
-  camera.update(1 / 60); assert.equal(camera.yaw, 0); assert.equal(camera.dist, 6.2);
+  camera.update(1 / 60); assert.equal(camera.yaw, 0); assert.equal(camera.dist, CAM.defaultDist);
 });
 
 test('obstruction pulls camera in immediately and recovery is smooth', () => {
   const { ctx, camera } = setup(); camera.intro = null;
   const probes = [];
   ctx.collision = {
-    segmentHit(...args) { probes.push(args); return probes.length === 1 ? 1 : 0.18; }
+    segmentHit(...args) { probes.push(args); return probes.length === 2 ? 0.18 : 1; } // shoulder, boom, then hero to lens
   };
   camera.update(1 / 60);
   const near = camera.curDist;
   assert.ok(Math.abs(near - camera.dist * 0.18) < 1e-6);
-  assert.equal(probes.length, 2);
+  assert.equal(probes.length, 3);
   const [x0, y0, z0, x1, y1, z1, padding] = probes[1];
   assert.ok(y1 > y0 && z1 < z0 && padding >= camera.cam.near);
   assert.equal(x0, x1);
   ctx.collision.segmentHit = () => 1; camera.update(1 / 60);
   assert.ok(camera.curDist > near); assert.ok(camera.curDist < camera.dist);
   assert.ok(camera.cam.position instanceof Vector3);
+});
+
+test('a slim post between hero and lens pulls the camera in front of it', () => {
+  const { ctx, camera, actor } = setup(); camera.intro = null;
+  camera.update(1 / 60);
+  const p = actor.root.position, eye = ctx.camera.position.clone(), k = .2;
+  ctx.collision = new CollisionWorld();
+  ctx.collision.addCircle(p.x + (eye.x - p.x) * k, p.z + (eye.z - p.z) * k, .02, -2, 8);
+  assert.ok(ctx.collision.segmentHit(p.x, p.y + 1.584, p.z, eye.x, eye.y, eye.z, .025) < 1);
+  camera.update(1 / 60);
+  assert.equal(ctx.collision.segmentHit(p.x, p.y + 1.584, p.z, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z, .025), 1);
 });
 
 test('a wall beside the shoulder leaves a parallel camera boom clear', () => {
@@ -231,7 +242,7 @@ test('a fighting boss makes the camera step back, and its death lets it return',
   ctx.actors = { forEach: (fn) => fn(boss) };
   camera.update(1 / 60); const near = camera.curDist;
   for (let i = 0; i < 240; i++) camera.update(1 / 60);
-  assert.ok(camera.curDist > near * 1.4 && camera.dist === 6.2, 'the chosen zoom itself is not changed');
+  assert.ok(camera.curDist > near * 1.4 && camera.dist === CAM.defaultDist, 'the chosen zoom itself is not changed');
   boss.alive = false; for (let i = 0; i < 400; i++) camera.update(1 / 60);
   assert.ok(camera.curDist < near * 1.1);
 });
@@ -245,3 +256,95 @@ test('your own ultimate is framed whole while it runs; another hero\'s does not 
   ult({ op: 'start', src: 'me' }); run(2); assert.ok(camera.curDist > near * 1.3);
   ult({ op: 'end', src: 'me' }); run(6); assert.ok(camera.curDist < near * 1.1);
 });
+
+const project = (camera, x, y, z) => { camera.cam.updateMatrixWorld(); return new Vector3(x, y, z).project(camera.cam); };
+const run = (camera, seconds, each) => { for (let i = 0; i < seconds * 60; i++) { each?.(i); camera.update(1 / 60); } };
+
+test('the resting view shows the hero in the lower middle and a quarter of sky, at every window shape', () => {
+  for (const aspect of [16 / 9, 21 / 9, 844 / 390, 4 / 3, 390 / 844]) {
+    const { camera } = setup();
+    camera.cam.aspect = aspect; camera.settle(0);
+    const horizon = project(camera, 0, camera.cam.position.y, 5000).y, head = project(camera, 0, 1.8, 0), feet = project(camera, 0, 0, 0);
+    assert.ok(horizon > .25 && horizon < .68, `${aspect}: horizon at ${horizon}`);
+    assert.ok(head.y < horizon, `${aspect}: the head stays under the skyline`);
+    assert.ok(feet.y > -.47 && feet.y < -.35, `${aspect}: feet at ${feet.y}, above the hotbar`);
+    assert.ok(head.x < 0 && head.x > -.45, `${aspect}: hero left of the reticle, on screen (${head.x})`);
+    camera.dispose();
+  }
+});
+
+test('a view left steep drifts back while travelling, never while standing, looking or with reduced motion', () => {
+  const travel = (seconds, { look = false, move = true, reduced = false } = {}) => {
+    const { camera, actor, ctx } = setup(); camera.intro = null; camera.pitch = .9; camera.reducedMotion = reduced;
+    run(camera, seconds, () => { if (move) actor.root.position.z += .1; ctx.input.state.lookDX = look ? .001 : 0; });
+    camera.dispose(); return camera.pitch;
+  };
+  assert.equal(travel(1), .9, 'a hand that has just left the look is not overruled');
+  assert.ok(travel(9) < REST.high + .03 && travel(9) >= REST.high, 'it stops at the edge of the band, not at one fixed angle');
+  assert.equal(travel(9, { look: true }), .9); assert.equal(travel(9, { move: false }), .9); assert.equal(travel(9, { reduced: true }), .9);
+});
+
+test('blows open the view, sprinting closes it, reduced motion does neither', () => {
+  const { camera, actor, ctx } = setup(); camera.intro = null; ctx.net = { selfId: 'me' };
+  run(camera, 1); const rest = camera.curDist, high = camera.cam.position.y;
+  camera.noteCombat({ type: 'hit', src: 'other', dst: 'third' }); run(camera, 2); assert.ok(Math.abs(camera.curDist - rest) < .01);
+  camera.noteCombat({ type: 'hit', src: 'me', dst: 'mob' }); run(camera, 2);
+  assert.ok(camera.curDist > rest * 1.1 && camera.cam.position.y > high + .4);
+  run(camera, 12); assert.ok(camera.curDist < rest * 1.02, 'the fight is over');
+  actor.sprinting = true; run(camera, 1); assert.ok(camera.curDist < rest * .93 && camera.cam.fov > 54);
+  camera.reducedMotion = true; run(camera, 4); assert.ok(Math.abs(camera.curDist - rest) < .02);
+  camera.dispose();
+});
+
+test('the camera looks along a hillside', () => {
+  const at = (grade) => { const { camera, ctx } = setup(); camera.intro = null; ctx.world.heightAt = (x, z) => z * grade; run(camera, 4); camera.dispose(); return camera.slopeK; };
+  assert.ok(at(.3) < -.08); assert.ok(at(-.3) > .08); assert.equal(at(0), 0);
+});
+
+test('a boss is framed from its entrance: whole hero below, its head under the name bar', () => {
+  const boss = { creature: { role: 'boss' }, alive: true, hp: 10, mhp: 10, position: new Vector3(0, 0, 9), body: { height: 7 }, root: { scale: { y: 1 } } };
+  for (const aspect of [16 / 9, 390 / 844]) {
+    const { orbit, step } = bossRig(aspect, boss); for (let i = 0; i < 240; i++) step();
+    assert.ok(orbit.bossK > .9, 'counted although unhurt'); orbit.cam.updateMatrixWorld();
+    const head = new Vector3(0, 7, 9).project(orbit.cam), feet = new Vector3(0, 0, 0).project(orbit.cam);
+    // The hero and the ground at the feet come first now (a fight was lost behind the hotbar): the head may touch the bar.
+    assert.ok(head.y < .7, `head at ${head.y}`); assert.ok(feet.y > -.82 && feet.y < head.y, `feet at ${feet.y}`);
+  }
+  boss.position.set(0, 0, 60); assert.equal(bossRig(1, boss).orbit.bossPresence(new Vector3()), 0);
+});
+const { CREATURE_BY_ID } = await import('../../../shared/creatures.js');
+test('every lair boss, near and far, on every window: the hero and the ground at the feet stay in the clear', () => {
+  const bosses = Object.values(CREATURE_BY_ID).filter((c) => c.role === 'boss' && /^oath-\d\d$/.test(c.oath)); assert.ok(new Set(bosses.map((c) => c.oath)).size === 15);
+  // Pixels the hotbar with the technique's name over it (or the potions, or the thumbs' buttons) takes at the bottom, and the boss's bar with its cast at the top.
+  for (const [w, h, bottom, top] of [[960, 540, 128, 184], [1366, 768, 128, 184], [1920, 1080, 128, 184], [844, 390, 52, 125], [390, 844, 200, 165]]) for (const c of bosses) for (const [x, z] of [[0, 3], [0, 8], [2, 16], [0, 24], [0, -5], [6, 1]]) {
+    // Crowns, wings and arms reach up to 2.2 times the body's own height (bossTall): take the worst.
+    const scale = c.scale ?? 1, boss = { creature: c, alive: true, hp: 10, mhp: 10, position: new Vector3(x, 0, z), body: { height: 2.6 * 2.2 }, root: { scale: { y: scale } } };
+    const { orbit, step } = bossRig(w / h, boss); orbit.ctx.canvas = { clientHeight: h };
+    const px = (X, Y, Z) => { const v = new Vector3(X, Y, Z).project(orbit.cam); return [(v.x * .5 + .5) * w, (.5 - v.y * .5) * h]; };
+    for (let i = 0; i < 240; i++) {
+      step(); if (!i || i % 12 && i !== 239) continue; orbit.cam.updateMatrixWorld();
+      const at = `${c.id} at ${x},${z} on ${w}x${h}, frame ${i}`;
+      for (const [X, Z] of [[0, 0], [0, -.9], [.7, 0], [-.7, 0]]) { const [u, v] = px(X, 0, Z); const clear = h - (i < 75 ? Math.min(104, bottom) : bottom); assert.ok(v < clear, `ground ${v | 0} under ${clear}: ${at}`); assert.ok(u > 0 && u < w, at); }
+      const [, head] = px(0, 1.8, 0); assert.ok(i < 75 || head > top,   // the boom needs its two seconds to run out
+        `head ${head | 0} over ${top}: ${at}`);
+    }
+  }
+});
+
+test('a targeted boss winding up behind a hero who stands still brings the view round; the player outranks it', () => {
+  const play = (change = () => {}, seconds = 3) => {
+    const boss = { id: 'm1', creature: { role: 'boss' }, alive: true, hp: 9, mhp: 10, strikeUntil: 99, position: new Vector3(1, 0, -9), body: { height: 5 }, root: { scale: { y: 1 } } }, { orbit, step } = bossRig(16 / 9, boss);
+    const state = { moveX: 0, moveY: 0 }; Object.assign(orbit.ctx, { combat: { target: 'm1' }, gameplayNow: () => 5000, input: { gameplayEnabled: true, state } }); let fastest = 0;
+    for (let i = 0; i < seconds * 30; i++) { change({ orbit, boss, state, i }); const was = orbit.yaw; step(); state.lookDX = 0; fastest = Math.max(fastest, Math.abs(orbit.yaw - was) * 30); }
+    const to = Math.atan2(1, -9) - orbit.yaw; return { off: Math.abs(Math.atan2(Math.sin(to), Math.cos(to))), yaw: orbit.yaw, fastest };
+  };
+  const seen = play(); assert.ok(seen.off < .55, `${seen.off} from the boss`); assert.ok(seen.fastest < 2, 'unhurried');
+  assert.equal(play(({ orbit }) => { orbit.reducedMotion = true; }).yaw, 0); assert.equal(play(({ orbit }) => { orbit.leadEnabled = false; }).yaw, 0);
+  assert.equal(play(({ state }) => { state.moveY = 1; }).yaw, 0); assert.equal(play(({ boss }) => { boss.strikeUntil = 0; }).yaw, 0); assert.equal(play(({ orbit }) => { orbit.ctx.combat.target = 'm2'; }).yaw, 0);
+  let mine; play(({ orbit, state, i }) => { if (i === 50) { state.lookDX = 40; mine = orbit.yaw - 40 * CAM.touchSens; } if (i === 60) assert.ok(Math.abs(orbit.yaw - mine) < 1e-9, 'a touch of the look stops it dead'); });
+});
+function bossRig(aspect, boss) {
+  const orbit = new OrbitCamera({ camera: new PerspectiveCamera(), quality: { drawDistance: 1500 }, scene: {}, params: new URLSearchParams(), actors: { forEach: (f) => f(boss) } }); orbit.cam.aspect = aspect;
+  const root = { position: new Vector3(), rotation: { y: 0 }, scaling: { y: 1 } }; orbit.follow({ root, body: { height: 1.8 } });
+  return { orbit, step: () => orbit.update(1 / 30) };
+}

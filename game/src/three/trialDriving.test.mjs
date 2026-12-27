@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { Group } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { wards } from '../../../shared/ward-plan.js';
 import { trialFor,trialHeight,TRIAL_COUNTDOWN } from '../../../shared/ward-trials.js';
 import { createSim } from '../../../shared/sim/index.js';
@@ -20,7 +21,7 @@ const { CollisionWorld }=await import('../core/collision.js');
 const { PlayerController }=await import('../actors/controller.js');
 async function read(name){
   const b=readFileSync(new URL('../../public/districts/'+name+'.glb',import.meta.url));
-  return (await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
+  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
 }
 const kit=craftKit(await read('Craft'));
 

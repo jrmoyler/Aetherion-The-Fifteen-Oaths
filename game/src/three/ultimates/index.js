@@ -7,6 +7,7 @@
 // Loaded after the title (main.js imports this file dynamically). Recipes are one module per Oath and are
 // imported the first time that Oath's ultimate is needed; the local player's own is fetched as soon as
 // the server names it, so the first cast does not wait on the network.
+import { guardEffects } from '../fight-clarity.js';
 import { ULTIMATE_BY_ID } from '../../../../shared/ultimates.js';
 import { combatFloor } from '../../combat/surface.js';
 import { createKit, Show, ultTier, reducedTier, ULT_BUDGET } from './kit.js';
@@ -33,7 +34,7 @@ export function createDirector({ scene, quality = () => 'medium', ground = () =>
   function acquire(def, tier) {
     const key = `${def.id}|${tier}`; let list = pool.get(key); if (!list) pool.set(key, (list = []));
     let show = list.find((x) => !x.live);
-    if (!show) { if (list.length >= 3) return null; show = buildShow(kitFor(tier), def, modules.get(def.oath).ready); list.push(show); scene.add(show.group); }
+    if (!show) { if (list.length >= 3) return null; show = buildShow(kitFor(tier), def, modules.get(def.oath).ready); list.push(show); scene.add(guardEffects(show.group)); }
     return show;
   }
   function begin(e, def) {

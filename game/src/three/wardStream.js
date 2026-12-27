@@ -1,10 +1,11 @@
+import { shadowBatch } from './shadowBatch.js';
 import { wards } from '../../../shared/ward-plan.js';
 import { loadCraft } from './wardKit.js';
 import { buildWard } from './wardArchitecture.js';
 
 // Keep one shared library while moving between settlements. A late response
 // belongs to the current active set, never to a scene that has been torn down.
-export function streamWards(ctx,load=loadCraft){
+export function streamWards(ctx,load=loadCraft,lean=null){
   const active=new Map();
   const low=ctx.quality?.name==='low';
   const radius=low?124:190;
@@ -14,8 +15,17 @@ export function streamWards(ctx,load=loadCraft){
     if(active.has(ward))return;
     const work=buildWard(kit,ward,ctx.collision);
     if(low)for(const mesh of work.group.children)mesh.castShadow=false;
+    const meshes = [...work.group.children];
+    if(ctx.quality?.name==='medium' && ctx.quality.shadows){
+      const batch=shadowBatch(work.group,meshes), end=work.dispose;
+      if(batch)work.dispose=()=>{batch.dispose();end();};
+    }
     active.set(ward,work);
+    // Shown once its shaders are linked, so that riding up to a settlement never stops the game.
+    const {warm}=ctx.render??{};
+    if(warm){work.group.visible=false;warm(work.group).then(()=>{work.group.visible=true;});}
     ctx.scene.add(work.group);
+    if(lean){work.group.updateMatrixWorld(true);const release=lean.add(meshes),end=work.dispose;work.dispose=()=>{release();end();};}
   }
   function update(dt,p){
     if(!enabled||!p||disposed)return;
@@ -41,7 +51,11 @@ export function streamWards(ctx,load=loadCraft){
       enter(ward);
       const state=ctx.net?.you?.districts?.visits?.[site.n];
       active.get(ward).stage?.(ctx.net?.you?.districts?.trial,ctx.net?.serverTime?.()??0,ctx.collision);
-      active.get(ward).update(seconds,state?.work??0,dist<84);
+      const work=active.get(ward);
+      // Indoor props and fine filigree sit inside the ward. Retain them a
+      // little longer on departure to avoid flicker at the streaming boundary.
+      work.near=ctx.quality?.name==='medium' ? dist<(work.near?56:48) : dist<84;
+      work.update(seconds,state?.work??0,work.near);
     }
   }
   let request=0;

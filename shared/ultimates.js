@@ -18,8 +18,10 @@
 export const ULT_UNIT = 95;
 /** A full meter. */
 export const ULT_CHARGE_MAX = 100;
-/** Level at which the Oath Ultimate opens; one cleared rift opens it early. */
-export const ULT_UNLOCK_LEVEL = 8;
+/** Level at which the Oath Ultimate opens; one cleared rift, or the road to the opening chapter's last battle, opens it early. */
+export const ULT_UNLOCK_LEVEL = 5;
+/** The step of an Oath's chain that sends a hero against the lair boss: nobody fights it without their ultimate. */
+export const ULT_UNLOCK_STEP = 7;
 
 const def = (oath, cls, element, school, name, mech, d) => Object.freeze({
   id: `ultimate/${oath}-${cls}`, oath, cls, name, element, school, kind: 'ultimate', mech,
@@ -107,7 +109,7 @@ export const ULTIMATES = Object.freeze([
     shape: 'line', range: 14, windup: 0.35, duration: 1.3,
     tagline: 'What the current takes, it delivers.',
     lore: 'Covenant ferrymen say water is received, used and passed onward. Their fighters apply the rule to people.',
-    hook: 'A fourteen-metre rip that carries every ordinary enemy it crosses to its far end, then breaks over them. Aim it at your party, at a cliff of crystal, at another ultimate. You choose where the fight happens next.',
+    hook: 'A fourteen-metre rip that carries every ordinary enemy it crosses to its far end, then breaks over them. Aim it at your party, at a cliff of crystal, at another ultimate. You choose where the fight happens next. It cannot carry a boss, so it breaks over the boss instead.',
     counter: 'A lane of white water shows the path. Bosses are struck but not carried.',
     n: { length: 14, width: 2.5, drag: 8, pass: 0.7, breakDelay: 0.55, breaker: 1.35, breakRadius: 5 },
     telegraph: { shape: 'line', length: 14, width: 2.5 },
@@ -359,7 +361,7 @@ export const ULTIMATES = Object.freeze([
     lore: 'The Road allows second chances and is strict about their size. One place, a handful of people, five seconds. Nothing anyone else chose is undone.',
     hook: 'You set a mark on yourself and every ally within ten metres. Five seconds later, or sooner if you press again, everyone marked returns to where they stood, with whatever health they had then if it was more, and the place they left behind is struck. Mark before the dangerous thing, recall after it.',
     counter: 'The mark is a visible clock on the ground. Whoever returns, returns exactly there.',
-    n: { span: 5, earliest: 1, echo: 1.6, echoRadius: 7, slow: 3, leash: 60 },
+    n: { span: 5, earliest: 1, echo: 1.6, echoRadius: 10, slow: 3, leash: 60 },
     telegraph: { shape: 'circle', radius: 10 },
     perform: [[0, 'cast_buff'], [5.2, 'cast_release']],
     camera: [[0, 'kick', 0.3], [5.5, 'kick', 0.8]],
@@ -400,3 +402,42 @@ export const ultimateFor = (oath, cls) => ULTIMATE_BY_ID[ULTIMATE_BY_KIT[oath]?.
 export const isUltimateId = (id) => typeof id === 'string' && Object.hasOwn(ULTIMATE_BY_ID, id);
 /** Look an id up in the ultimates first, then in whatever catalogue the caller has (ABILITY_BY_ID). */
 export const abilityOrUltimate = (id, catalogue = null) => ULTIMATE_BY_ID[id] ?? catalogue?.[id] ?? null;
+
+/** Metres from the hero within which an ultimate can find its first enemy. A second or two of walking is allowed for stances. */
+export function ultimateReach(def) {
+  const n = def.n;
+  switch (def.mech) {
+    case 'dashes': return n.length * n.dashes;
+    case 'undertow': return n.length + n.breakRadius;
+    case 'column': return 3 + n.speed * n.walk + def.radius;
+    case 'barrage': return n.first + n.spacing * (n.strokes - 1) + def.radius;
+    case 'rimestance': return n.reach + 6;
+    case 'cadence': return n.crescendoRadius;
+    case 'vow': return 9; // it answers blows: somebody has to be near enough to swing
+    case 'rescue': return n.washRadius;
+    case 'veins': return n.novaRadius + 6;
+    case 'understudies': return 14;
+    case 'overclock': return n.reach;
+    case 'mirror': return n.foldRadius;
+    case 'rewind': return n.echoRadius;
+    default: return (def.shape === 'zone' ? def.range : 0) + (n.length ?? n.reach ?? def.radius) || def.range;
+  }
+}
+/** These also mend or guard people, so they may be spent on a wounded friend with no enemy near. */
+export const MENDS = new Set(['rescue', 'grove', 'vow', 'mirror', 'veins', 'rewind']);
+
+/** The most an ultimate's weighted blows come to on one boss, in ULT_UNITs. */
+export const BOSS_WORTH = 8.5;
+/** How much harder each ultimate's blows land on a boss, so that against one lone boss every hero's is worth a little over three
+ *  of that hero's own signature. Measured, not guessed: after changing an ultimate or a hero's signature, run
+ *  server/test/ultimates.test.js with ULT_REPORT=1 and move the weight by what it prints. */
+export const BOSS_WEIGHT = Object.freeze({
+  'ultimate/oath-01-ninja': 1.27, 'ultimate/oath-01-sorcerer': 1.33, 'ultimate/oath-02-ninja': 1, 'ultimate/oath-02-sorcerer': 1.45,
+  'ultimate/oath-03-ninja': 2.05, 'ultimate/oath-03-sorcerer': 1.64, 'ultimate/oath-04-ninja': 2.69, 'ultimate/oath-04-sorcerer': 6.8,
+  'ultimate/oath-05-ninja': 2.47, 'ultimate/oath-05-sorcerer': 1.76, 'ultimate/oath-06-ninja': 1, 'ultimate/oath-06-sorcerer': 1.72,
+  'ultimate/oath-07-ninja': 3.5, 'ultimate/oath-07-sorcerer': 2.24, 'ultimate/oath-08-ninja': 2.57, 'ultimate/oath-08-sorcerer': 1.99,
+  'ultimate/oath-09-ninja': 7.6, 'ultimate/oath-09-sorcerer': 3.2, 'ultimate/oath-10-ninja': 1.89, 'ultimate/oath-10-sorcerer': 1.94,
+  'ultimate/oath-11-ninja': 1.15, 'ultimate/oath-11-sorcerer': 2.21, 'ultimate/oath-12-ninja': 2.47, 'ultimate/oath-12-sorcerer': 2.21,
+  'ultimate/oath-13-ninja': 5.7, 'ultimate/oath-13-sorcerer': 4.95, 'ultimate/oath-14-ninja': 6.84, 'ultimate/oath-14-sorcerer': 1.93,
+  'ultimate/oath-15-ninja': 2.61, 'ultimate/oath-15-sorcerer': 1.19,
+});

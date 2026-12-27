@@ -57,6 +57,13 @@ export function withClassDetail(material, { quality = 'high', cls = 'forged', cl
   #if CM_EDGE
     float edge = cmEdge(normalize(vNormal), -vViewPosition) * cmD.w;
     float metalW = cmW.x;
+    // Folded steel layers in bind space. Suppress the fine lines beyond the
+    // resolving distance and leave bright, polished cutting edges clean.
+    float foldPhase = 950. * (vCmP.x + .27 * vCmP.z) + 3. * sin(32. * vCmP.y + 8. * vCmP.z);
+    float folds = sin(foldPhase) * (1. - smoothstep(.6, 2.9, fwidth(foldPhase)))
+                * metalW * (1. - clamp(edge, 0., 1.));
+    roughnessFactor += .073 * folds;
+    diffuseColor.rgb *= 1. + .055 * folds;
     diffuseColor.rgb *= 1. + edge * .4 * metalW;
     roughnessFactor = clamp(roughnessFactor - edge * .2 * metalW + edge * .14 * (1. - metalW), .06, 1.);
     cmCoat = 1. - edge * .7;

@@ -7,12 +7,16 @@ const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x);
 
 export function portraitMotion(seed, lids, eyes, pulse) {
   let clock = seed * .317 + .7, combat = 0;
-  const gaze = new Vector2();
+  const gaze = new Vector2(), tension = new Vector2();
   function pose(dt, animator) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     clock += dt;
     const dead = animator.state === 'dead';
-    const active = /^(attack|cast)/.test(animator.action);
+    const active = !dead && (animator.channel || /^(attack|cast|ultimate|strike)/.test(animator.action));
+    const hurt = !dead && /hit|hurt|stagger/.test(animator.action || animator.state);
+    // Brows lead the jaw into a cast. Both settle independently of frame rate.
+    tension.x += ((hurt ? 1 : active ? .72 : 0) - tension.x) * (1 - Math.exp(-dt * (active || hurt ? 13 : 5)));
+    tension.y += ((hurt ? .8 : active ? .42 : 0) - tension.y) * (1 - Math.exp(-dt * (active || hurt ? 8 : 4)));
     combat = active ? 1 : Math.max(0, combat - dt * .45);
     if (pulse) pulse.value = inlayPulse(clock, Math.min(1, combat * 1.4));
 
@@ -34,5 +38,5 @@ export function portraitMotion(seed, lids, eyes, pulse) {
              .024 * amount * ((1 - t) * Math.cos(b) + t * Math.cos(b + 4.81)));
     return blink;
   }
-  return { gaze, pose };
+  return { gaze, tension, pose };
 }

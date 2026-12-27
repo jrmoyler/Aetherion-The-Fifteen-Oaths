@@ -1,5 +1,6 @@
 // Shared authored asset pipeline. Each actor gets an independent skeleton/mixer;
 // immutable geometry and textures remain shared to keep crowds within mobile budgets.
+import { figures } from './figures.js';
 import { Group, AnimationMixer, LoopOnce, LoopRepeat, Box3, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -66,7 +67,7 @@ export function createModelBody(gltf, parent, combatTiming = false) {
     if (!node.isMesh) return;
     node.castShadow = true; node.receiveShadow = true; node.frustumCulled = !node.isSkinnedMesh;
     node.material = Array.isArray(node.material) ? node.material.map(m => m.clone()) : node.material.clone();
-    meshes.push(node);
+    meshes.push(node); if (node.isSkinnedMesh) figures.add(node);
   });
   root.updateMatrixWorld(true);
   const box = new Box3().setFromObject(root), size = box.getSize(new Vector3());
@@ -189,6 +190,7 @@ export function createModelBody(gltf, parent, combatTiming = false) {
       }
     },
     dispose() {
+      for (const mesh of meshes) figures.delete(mesh);
       this.garments?.dispose();
       mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent();
       for (const skeleton of new Set(meshes.map(mesh => mesh.skeleton))) skeleton?.dispose();

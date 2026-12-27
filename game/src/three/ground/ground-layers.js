@@ -113,7 +113,7 @@ void soil(int layer, vec2 p, out vec4 c, out vec4 r) {
 export const GROUND_COLOUR = /* glsl */`
 {
   vec3 kindOf = uSoil[int(vBtRealm + .5)]; vec4 c, r, c2, r2; float lawn = smoothstep(.35, .8, vTurf) * (kindOf.y == 1. ? 1. : 0.), far = length(vViewPosition);
-  float road = clamp(max(vGroundMask.x, vGroundMask.y * .6), 0., 1.), grown = smoothstep(.12, .6, vTurf + (n2 - .5) * .3) * (1. - road);
+  float road = clamp(max(trackAt(vWP.xz), vGroundMask.y * .6), 0., 1.), grown = smoothstep(.12, .6, vTurf + (n2 - .5) * .3) * (1. - road);
   // Ground painted green is turf even where no blade is planted; pebbles in that colour are green cobbles.
   grown = max(grown, smoothstep(.1, .3, (vColor.g - max(vColor.r, vColor.b)) / (vColor.g + .001)) * (1. - road));
   // A bank is seen from its side as well as from above, or its grass and gravel smear down it in streaks. Turned a quarter,

@@ -49,24 +49,24 @@ export function createShell(ui, { device, controlName }) {
   // ---- how this device plays, once per kind of device
   const told = (() => { try { return new Set(JSON.parse(localStorage.getItem(HINT_KEY) || '[]')); } catch { return new Set(); } })();
   const note = h('div', { class: 'cn-device', hidden: true, role: 'status' });
-  ui.hud.el.append(note);
+  (ui.hud.notes ?? ui.hud.el).append(note);
   let hideAt = 0;
   const TEXT = {
-    kbm: () => `Click the view to look around with the mouse. ${['forward', 'left', 'back', 'right'].map(controlName).join(' ')} move, ${controlName('slot0')} attacks, ${controlName('menu') ?? 'Esc'} frees the cursor and opens the Menu, where every window and key is listed.`,
-    pad: () => 'Controller ready. Left stick moves, right stick looks, the face and shoulder buttons fight. Start opens the Menu, where every window is listed and buttons can be changed.',
-    touch: () => 'Left thumb moves, drag anywhere on the right to look, and the buttons on the right fight. Menu (top) lists every window. Landscape gives the most room.',
+    kbm: () => `${['forward', 'left', 'back', 'right'].map(controlName).join(' ')} to move, right-drag to look, ${controlName('slot0')} to attack. ${controlName('menu') ?? 'Esc'} opens the Menu, which lists every window and key.`,
+    pad: () => `Left stick to move, right stick to look, face and shoulder buttons to fight. ${ui.controls.button('START')} opens the Menu, which lists every window and button.`,
+    touch: () => `Move on the left. Look on the right. Tap More, then Menu.${innerHeight > innerWidth ? ' Turn the phone sideways for more room.' : ''}`,
   };
   function tell(kind) {
     if (told.has(kind) || !gs.inGame) return;
     told.add(kind); try { localStorage.setItem(HINT_KEY, JSON.stringify([...told])); } catch { /* private browsing */ }
-    const ok = h('button', { class: 'ae-btn ae-btn--sm', type: 'button' }, 'Understood');
+    const ok = h('button', { class: 'ae-btn ae-btn--sm', type: 'button' }, 'Got it');
     ok.onclick = () => { note.hidden = true; };
     note.replaceChildren(h('div', null, TEXT[kind]()), ok);
     note.hidden = false; hideAt = performance.now() + 16000;
   }
   setInterval(() => {
     if (!note.hidden && (performance.now() > hideAt || ui.anyWindow())) note.hidden = true;
-    if (gs.inGame && !ctx.cinematicActive && note.hidden) tell(device());
+    if (gs.inGame && !ctx.cinematicActive && !ui.bossUp && note.hidden) tell(device());
   }, 1000);
   return { show, paint, tell };
 }

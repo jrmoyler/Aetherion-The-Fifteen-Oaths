@@ -3,6 +3,7 @@
 // none otherwise; nothing is allocated after construction, the motes live entirely in the vertex shader.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Points, Quaternion, ShaderMaterial, Vector3 } from 'three';
 import { CUT, NOISE } from './surface.js';
+import { guardEffects } from '../fight-clarity.js';
 import { FINE, THRIFTY } from './parts.js';
 
 const RINGS = 7, SPOKES = 40, MOTES = 220, MOTES_LOW = 80, DEBRIS = 26, DEBRIS_LOW = 10;
@@ -85,7 +86,7 @@ export class Spectacle {
     this.p = new Float32Array(this.count * 3); this.v = new Float32Array(this.count * 3); this.w = new Float32Array(this.count * 4); this.k = new Float32Array(this.count); this.turn = new Float32Array(this.count); this.age = 9;
     this.runs = { wave: 1, column: 1, motes: 1 }; this.len = { wave: 1, column: 1, motes: 1 }; this.power = { wave: 0, column: 0, motes: 0 };
   }
-  #mesh(m) { m.frustumCulled = false; m.visible = false; m.userData.noFrame = true; m.renderOrder = 4; this.scene?.add(m); return m; }
+  #mesh(m) { m.frustumCulled = false; m.visible = false; m.userData.noFrame = true; m.renderOrder = 4; this.scene?.add(guardEffects(m)); return m; }
   get busy() { return this.age < 3 || this.runs.wave < 1 || this.runs.column < 1 || this.runs.motes < 1; }
   get draws() { return [this.wave, this.column, this.motes, this.bits].filter((m) => m.visible).length; }
 

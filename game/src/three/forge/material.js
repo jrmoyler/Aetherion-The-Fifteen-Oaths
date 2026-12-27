@@ -51,9 +51,9 @@ const SURFACE = {
   frost: `vec2 c = fgCell(p * 26.); float rime = smoothstep(.3, .9, fr + fgNoise(p * 60.) * .55);
     albedo = mix(albedo, vec3(.74, .9, 1.), clamp(rime * .7 + m * .45, 0., 1.)); rough = mix(rough, .08 + c.x * .3, m); metal = mix(metal, .15, m * .85);
     float spark = step(.988, fgHash(floor(p * 140.) + floor(t * 3.)));
-    glow = FG_MID * m * (.22 + .3 * c.x + .5 * fr) + FG_CORE * (spark * rime * .9 + m * smoothstep(.05, 0., c.y) * .35);`,
+    glow = FG_MID * m * (.22 + .3 * c.x + .5 * fr) + FG_CORE * (spark * rime * .9 + m * (1. - smoothstep(0., .05, c.y)) * .35);`,
   storm: `float line = abs(fgNoise(vec3(p.x * 34., p.y * 7. + t * 3.2, floor(t * 14.) * .37 + p.z * 20.)) - .5);
-    float arc = smoothstep(.07, 0., line) * m; float flick = .45 + .55 * step(.5, fgHash(vec3(floor(t * 17.), 1., 2.)));
+    float arc = (1. - smoothstep(0., .07, line)) * m; float flick = .45 + .55 * step(.5, fgHash(vec3(floor(t * 17.), 1., 2.)));
     albedo = mix(albedo, albedo * vec3(.55, .6, .85), m * .4);
     glow = FG_MID * m * .22 + FG_CORE * arc * flick * 1.5;`,
   water: `float w = sin(p.y * 30. - t * 3.4 + fgNoise(p * 9. + t * .4) * 5.) * .5 + .5;
@@ -62,7 +62,7 @@ const SURFACE = {
   earth: `vec2 c = fgCell(p * 17.); albedo *= .72 + .5 * c.x; rough = mix(rough, .3 + .6 * c.x, .7);
     float geode = m * smoothstep(.45, .85, c.x);
     albedo = mix(albedo, FG_RIM * .6 + .1, geode * .7); rough = mix(rough, .1, geode);
-    glow = FG_MID * geode * (.45 + .25 * sin(t * 1.3 + c.x * 20.)) + FG_CORE * m * smoothstep(.06, 0., c.y) * .55;`,
+    glow = FG_MID * geode * (.45 + .25 * sin(t * 1.3 + c.x * 20.)) + FG_CORE * m * (1. - smoothstep(0., .06, c.y)) * .55;`,
   wind: `float s = fgNoise(vec3(p.x * 9., p.y * 30. - t * 6., p.z * 9.)); float streak = smoothstep(.6, .95, s);
     albedo = mix(albedo, vec3(.86, 1., .95), m * .4); rough = mix(rough, .18, m * .6);
     glow = FG_MID * m * streak * .75 + FG_CORE * fr * m * .2;`,
@@ -84,7 +84,7 @@ const SURFACE = {
     albedo = mix(albedo, vec3(.006, .004, .012), m * .96); rough = mix(rough, .7, m); metal = mix(metal, 0., m);
     glow = FG_MID * pow(fr, 2.2) * m * 1.7 + FG_RIM * m * wisp * .1;`,
   blood: `float beat = pow(.5 + .5 * sin(t * 4.4), 6.) + .6 * pow(.5 + .5 * sin(t * 4.4 - 1.1), 6.);
-    float vein = smoothstep(.09, 0., abs(fgNoise(p * vec3(30., 8., 30.)) - .5));
+    float vein = (1. - smoothstep(0., .09, abs(fgNoise(p * vec3(30., 8., 30.)) - .5)));
     albedo = mix(albedo, vec3(.2, .008, .015), m * .85); rough = mix(rough, .07, m);
     glow = FG_MID * m * (.1 + vein * (.3 + .65 * beat));`,
   arcane: `vec2 uv = vec2(atan(p.z, p.x) * 1.2 + p.x * 24., p.y * 16. - t * .35); vec2 id = floor(uv), f = fract(uv) - .5; float h = fgHash(vec3(id, 1.));
@@ -95,7 +95,7 @@ const SURFACE = {
     albedo = mix(albedo, albedo * vec3(1.05, .9, .6), m * .4); rough = mix(rough, .22, m * .6);
     glow = FG_MID * m * (.16 + .7 * marks) + FG_CORE * m * exp(-beat * 7.) * .45;`,
   tech: `vec3 g = p * 46.; float trace = clamp(step(.88, fract(g.y)) + step(.9, fract(g.x + g.z)) * step(.5, fgHash(floor(g.yyy))), 0., 1.);
-    float run = smoothstep(.12, 0., abs(fract(a * 1.5 - t * .7) - .5));
+    float run = (1. - smoothstep(0., .12, abs(fract(a * 1.5 - t * .7) - .5)));
     albedo = mix(albedo, albedo * vec3(.5, .62, .7), m * .5); rough = mix(rough, .25, m * .5);
     glow = FG_MID * m * trace * .4 + FG_CORE * m * trace * run * 1.2;`,
 };
@@ -105,7 +105,7 @@ const TIER = [
   'rough *= .86; glow *= .75;',
   'rough *= .72;',
   'rough *= .62; glow *= 1.12 * (.9 + .1 * sin(t * 2.3));',
-  'rough *= .52; glow *= 1.22; { float at = fract(t * .27) * 1.7 - .35; glow += FG_CORE * smoothstep(.06, 0., abs(a - at)) * (.35 + .65 * metal); }',
+  'rough *= .52; glow *= 1.22; { float at = fract(t * .27) * 1.7 - .35; glow += FG_CORE * (1. - smoothstep(0., .06, abs(a - at))) * (.35 + .65 * metal); }',
 ];
 
 const VERTEX_ANIM = /* glsl */`
@@ -143,6 +143,13 @@ export function forgeSurface({ element = 'arcane', tier = 0, quality = 'high' } 
           float metal = vFgSurf.x, rough = vFgSurf.y;
           float fr = pow(1. - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0., 1.), 2.);
           ${cheap ? 'glow = FG_MID * m * .5;' : SURFACE[key]}
+          // Keep physical fittings distinct: even an ice blade has dry leather
+          // and unlit enamel. The powered material owns only the masked area.
+          float powered = smoothstep(0., .09, m);
+          albedo = mix(diffuseColor.rgb, albedo, powered);
+          rough = mix(vFgSurf.y, rough, powered);
+          metal = mix(vFgSurf.x, metal, powered);
+          glow *= powered;
           ${TIER[rarity]}
           diffuseColor.rgb = albedo; metalnessFactor = clamp(metal, 0., 1.); roughnessFactor = clamp(rough, .04, 1.);
           fgGlow = min(glow, vec3(${FX_HDR_CEILING.toFixed(1)}));
@@ -157,21 +164,21 @@ export function forgeSurface({ element = 'arcane', tier = 0, quality = 'high' } 
 // How each element's shell moves. mote: 1 rise, 2 fall, 3 orbit, 4 jitter, 5 drift. sheath: GLSL for the strip's
 // alpha from c (x across -1..1, y along 0..1), n (scrolling noise), t.
 const FX = {
-  fire: { mote: 1, rate: .9, flow: 2.6, sheath: 'smoothstep(1., 0., abs(c.x) * 1.15 + (1. - n) * 1.1) * (.55 + .45 * n)' },
+  fire: { mote: 1, rate: .9, flow: 2.6, sheath: '(1. - smoothstep(0., 1., abs(c.x) * 1.15 + (1. - n) * 1.1)) * (.55 + .45 * n)' },
   frost: { mote: 2, rate: .35, flow: .25, sheath: 'pow(1. - abs(c.x), 3.) * (.35 + .4 * step(.62, n))' },
-  storm: { mote: 4, rate: 9., flow: 7., sheath: 'smoothstep(.16, 0., abs(c.x + (n - .5) * 1.3)) * step(.35, fgHash(vec3(floor(t * 15.), seed, 3.)))' },
+  storm: { mote: 4, rate: 9., flow: 7., sheath: '(1. - smoothstep(0., .16, abs(c.x + (n - .5) * 1.3))) * step(.35, fgHash(vec3(floor(t * 15.), seed, 3.)))' },
   water: { mote: 2, rate: .7, flow: 1.6, sheath: 'pow(1. - abs(c.x), 2.) * (.3 + .5 * smoothstep(.4, .9, sin(c.y * 26. - t * 4. + n * 5.) * .5 + .5))' },
   earth: { mote: 5, rate: .25, flow: .15, sheath: 'pow(1. - abs(c.x), 4.) * .35 * step(.45, n)' },
   wind: { mote: 5, rate: 1.4, flow: 4.5, sheath: 'smoothstep(.75, 1., n) * (1. - abs(c.x)) * .9' },
   nature: { mote: 5, rate: .4, flow: .4, sheath: 'pow(1. - abs(c.x), 3.) * .3 * (.5 + .5 * sin(t * 1.1 - c.y * 6.))' },
-  poison: { mote: 2, rate: .6, flow: -.9, sheath: 'smoothstep(1., .1, abs(c.x) + (1. - n) * .9) * .6' },
+  poison: { mote: 2, rate: .6, flow: -.9, sheath: '(1. - smoothstep(.1, 1., abs(c.x) + (1. - n) * .9)) * .6' },
   light: { mote: 1, rate: .5, flow: .8, sheath: 'pow(1. - abs(c.x), 2.5) * (.6 + .2 * sin(t * 2.1) + .2 * n)' },
   cosmic: { mote: 3, rate: .5, flow: .2, sheath: 'pow(1. - abs(c.x), 3.) * (.25 + .6 * step(.8, n))' },
-  shadow: { mote: 5, rate: .5, flow: -.7, sheath: 'smoothstep(1., 0., abs(c.x) + (1. - n) * .8) * .55' },
+  shadow: { mote: 5, rate: .5, flow: -.7, sheath: '(1. - smoothstep(0., 1., abs(c.x) + (1. - n) * .8)) * .55' },
   blood: { mote: 2, rate: .8, flow: -1.2, sheath: 'pow(1. - abs(c.x), 3.) * (.25 + .5 * pow(.5 + .5 * sin(t * 4.4), 6.))' },
   arcane: { mote: 3, rate: .8, flow: .5, sheath: 'pow(1. - abs(c.x), 3.) * (.3 + .5 * step(.6, fgHash(vec3(floor(c.y * 14. - t * .5), seed, 1.))))' },
   time: { mote: 3, rate: 1., flow: .3, sheath: 'pow(1. - abs(c.x), 3.) * (.25 + .6 * exp(-fract(t) * 6.))' },
-  tech: { mote: 4, rate: 5., flow: 3., sheath: 'step(abs(c.x), .5) * smoothstep(.14, 0., abs(fract(c.y * 2. - t * .8) - .5)) + pow(1. - abs(c.x), 4.) * .2' },
+  tech: { mote: 4, rate: 5., flow: 3., sheath: 'step(abs(c.x), .5) * (1. - smoothstep(0., .14, abs(fract(c.y * 2. - t * .8) - .5))) + pow(1. - abs(c.x), 4.) * .2' },
 };
 
 /**
@@ -182,7 +189,7 @@ const FX = {
 export function forgeFx({ element = 'arcane', strength = 1, quality = 'high' } = {}) {
   const key = FX[element] ? element : 'arcane', pal = fxPalette(key), fx = FX[key];
   const core = hdr(pal.core, 1.8), mid = hdr(pal.mid, 1.6);
-  const material = new MeshBasicMaterial({ name: `forge-fx-${key}`, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false });
+  const material = new MeshBasicMaterial({ name: `forge-fx-${key}`, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, forceSinglePass: true, fog: false });
   material.opacity = Math.max(0, Math.min(1, strength));
   material.onBeforeCompile = (shader) => {
     shader.uniforms.fgTime = FORGE_CLOCK;
@@ -209,7 +216,9 @@ export function forgeFx({ element = 'arcane', strength = 1, quality = 'high' } =
           fxLife = step(.42, fgHash(vec3(fxSeed, floor(fxT * 9.), 7.)));
         } else {
           float ang = fxSeed * 6.2832 + fxT * aFx2.z;
-          transformed += (normal * cos(ang) + normalize(cross(normal, vec3(.31, .87, .37))) * sin(ang)) * aFx2.w;
+          // normal is the authored axis of the ring (edge or shield normal).
+          vec3 tangent = normalize(cross(normal, abs(normal.y) < .9 ? vec3(0.,1.,0.) : vec3(1.,0.,0.)));
+          transformed += (tangent * cos(ang) + cross(normal, tangent) * sin(ang)) * aFx2.w;
         }
         vFx = vec4(fxKind, fxSeed, fxLife, aFx2.y); vFxC = fxCorner;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -222,15 +231,21 @@ export function forgeFx({ element = 'arcane', strength = 1, quality = 'high' } =
           vec3 tint = ${v3(mid)};
           if (kind < .5) {
             float n = fgNoise(vec3(c.x * 2.2 + seed * 9., c.y * 9. - t * ${fx.flow.toFixed(2)}, t * .35));
-            alpha = clamp(${fx.sheath}, 0., 1.) * smoothstep(0., .08, c.y) * smoothstep(1., .9, c.y);
+            alpha = clamp(${fx.sheath}, 0., 1.) * smoothstep(0., .08, c.y) * (1. - smoothstep(.9, 1., c.y));
             tint = mix(${v3(mid)}, ${v3(core)}, pow(1. - abs(c.x), 4.) * .7);
           } else if (kind < 1.5) {
             float d = length(vFxC); alpha = pow(max(0., 1. - d), 2.2) * vFx.z; tint = mix(${v3(mid)}, ${v3(core)}, pow(max(0., 1. - d), 6.));
           } else if (kind < 2.5) {
-            alpha = smoothstep(1., .15, abs(vFxC.x)) * vFx.z; tint = ${v3(core)};
+            alpha = (1. - smoothstep(.15, 1., abs(vFxC.x))) * vFx.z; tint = ${v3(core)};
           } else {
-            vec2 g = vFxC * .5 + .5; vec2 q = floor(g * 3.);
-            alpha = step(.42, fgHash(vec3(q, floor(seed * 64.)))) * step(max(abs(vFxC.x), abs(vFxC.y)), .92) * (.55 + .45 * sin(t * 2. + seed * 40.));
+            // A cut diamond with one of four interior strokes. Silhouette must
+            // survive minification, so do not use a random 3x3 pixel mask.
+            vec2 q = vec2(vFxC.x * (step(.5, fract(seed * 9.)) * 2. - 1.), vFxC.y);
+            float band = abs(abs(q.x) * 1.33 + abs(q.y) - .72);
+            float spine = abs(q.x - q.y * (step(.5, fract(seed * 5.)) * .6));
+            float d = min(band - .14, max(spine - .09, abs(q.y) - .96));
+            float aa = max(fwidth(d) * .55, .015);
+            alpha = (1. - smoothstep(-aa, aa, d)) * (.55 + .45 * sin(t * 2. + seed * 40.));
           }
           diffuseColor.rgb = min(tint, vec3(${FX_HDR_CEILING.toFixed(1)})); diffuseColor.a *= alpha;
         }`);

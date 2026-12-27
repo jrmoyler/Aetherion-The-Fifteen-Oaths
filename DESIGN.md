@@ -8,7 +8,7 @@ Onboarding uses two required choices with a persistent footer and an optional lo
 
 ## Playable command layer
 
-The HUD keeps the world sightline open: vitals upper left, target upper centre, navigation upper right, six abilities bottom centre, and a labelled command strip beneath them on desktop. Use existing ink, parchment and covenant accent tokens; serif headings and 12–14px sans-serif operational labels. Command buttons have 44px minimum targets, explicit keyboard hints and visible focus. No new icon libraries or ornamental SVGs are introduced.
+The HUD keeps the world sightline open: vitals upper left, target upper centre, navigation upper right, six abilities bottom centre, and a labelled menu strip in the lower right corner on desktop. Use existing ink, parchment and covenant accent tokens; serif headings and 12–14px sans-serif operational labels. Command buttons have 44px minimum targets, explicit keyboard hints and visible focus. No new icon libraries or ornamental SVGs are introduced.
 
 The legacy field guide advances after actual movement, targeting, casting and conversation. The story HUD instead teaches controls alongside the current objective. Completion is saved per browser; a reset control makes instruction discoverable again. On phones the guide starts compact inside the existing flow dock. Touch utilities retain at least 44 physical pixels and readable labels. In-game settings show a clear return-to-world action and truthful local/online pause status. Modal windows trap focus and restore it on close; reduced-motion preferences continue to suppress ornamental animation.
 
@@ -56,3 +56,13 @@ Use the live story waypoint for the arrival camera and the first forward step. T
 ### Witness record
 
 After the ward decision the journal carries an illustrated record of the choice and its consequences. Use the original home realm panorama, gold chapter label, ivory serif title and the shared journal scroll area. On the final conversation, allow the player to read the witness statement before showing the completion card. Subsequent visits retain the record and the next available tasks without replaying the celebration.
+
+## The playing screen, the Menu and the first minutes
+
+Bottom centre belongs to the action bar alone. Prompts and the cast bar stack upward from its top edge (`--bar-top` in `hud-layout.css`). The menu strip names every window until four of them have been opened, then draws in to the Menu button and opens on hover or focus; it also draws in during a fight. Passing notes (device help, the coach, first discoveries, the returning player's recap) share one lane, `ui.hud.notes`, and never appear two at a time or over a control. A system's control arrives with the system: no Mastery chip before the first shard, no Ultimate before it is unlocked. `test/hud-clear.browser.mjs` checks this with everything shown at once.
+
+The Menu (Esc, Start, touch Menu) opens on Return to world, then the windows, then settings by subject; a subject is a page with tabs, never part of one long scroll. The loading screen shows the chosen hero in front of the chosen realm and says first how that Oath fights. Text is at least 12px in windows and 11px on HUD counters.
+
+## Field sightlines on phones
+
+Keep vitals, target, joystick and casting cluster available while moving. In portrait the two-column drawer temporarily takes the map’s place above the Map and More keys. In landscape it opens beside the map. Map stays one tap away. Use the existing parchment labels on ink, 44 px targets, brass focus and pressed states. Opening the drawer should keep gameplay running. Picking a destination, closing the drawer or rotating must restore the compact layout without swallowing an active pointer. The drawer appears immediately, including with reduced motion.

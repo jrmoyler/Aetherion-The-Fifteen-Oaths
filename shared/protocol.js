@@ -175,7 +175,7 @@
 //     covenant, wilds, camp, saga, records. An old save has none of them and loads with each system's empty state.
 //   PlayerState.records { diff, rifts:{[tier]:{ms,n,noHit}}, bosses:{[key]:{name,ms,n,noHit,rank?}},
 //                         streaks:{life,seal,hunt:{cur,best}}, ach:{[id]:serverMs}, prog:{dodges,reactions[],classes[],shrines} }
-//     boss key = creature id, or 'herald:<oath>' for a world-event Herald. ms = best time; noHit = done once untouched.
+//     boss key = creature id, 'herald:<oath>' for a world-event Herald, or 'warden:<creature id>' for a rift's last foe. ms = best time; noHit = done once untouched.
 //   welcome.world.events: [{id, kind, region, until, x, z, mob, text}]   world events already running (same fields as 'world' below)
 //   GameEvents:
 //   'opening'  {src, dst}                           near src: player dst out-stepped src's strike and may counter (1.6 s)
@@ -187,9 +187,10 @@
 //              so a client that can see it draws it where it walks); text = what a surge is made of
 //   'record'   {kind:'rift', key:tier, ms, prev, best, noHit, n}        private: a rift sealed; best = a new personal best
 //              {kind:'boss', key, name, ms, prev, best, noHit, n,       private: a boss felled, timed from the first blow;
-//               rank?:'D'..'S', prevRank?, gold?, xp?}                  rank = the style grade, gold and xp = what it paid
-//              {kind:'streak', key:'life', n, best:true}                private: 10/25/50/100/250 foes without falling
-//              {kind:'achievement', key, name}                          private: a feat earned (shared/sim/records.js ACHIEVEMENTS)
+//               rank?:'D'..'S', prevRank?, gold?, xp?, shards?}         rank = the style grade, the rest = what it paid;
+//               shards only when the grade is a new best for that foe
+//              {kind:'streak', key:'life', n, best:true, shards?}       private: 10/25/50/100/250 foes without falling
+//              {kind:'achievement', key, name, shards}                  private: a feat earned (shared/sim/records.js ACHIEVEMENTS)
 //   'records'  {board:[{id, name, oath, lvl, me, top, topMs, rifts:{[tier]:ms}, bosses, flawless, ach, streak}]}   private, answers op 'board'
 //   'riftClear' gains record:{ms, prev, best, noHit, streak}             the same result, on the reward card
 //
@@ -211,9 +212,10 @@
 // SERVER -> CLIENT
 //   welcome.world.rifts: [RiftState]   RiftState {id, x, y, z, tier, oath, expiresAt, active, wave, waves, timeLimit, deadline}
 //     (expiresAt/deadline are server ms like cooldowns; deadline 0 while open)
+//     from = the neighbouring realm it opened on, when not the ground's own: its creatures and gear are from there
 //   PlayerState.mastery {shards, perks:{[perkId]: rank}}, PlayerState.riftClears (sent when changed)
 //   GameEvents:
-//   'riftOpen'     {id, x, y, z, tier, oath, expiresAt}                          global
+//   'riftOpen'     {id, x, y, z, tier, oath, expiresAt, from?}                       global
 //   'riftStart'    {id, waves, timeLimit, deadline, tier, x, z}                  global
 //   'riftWave'     {id, wave, waves, count}                                      near the rift (interest radius)
 //   'riftProgress' {id, wave, left, total}                                       near the rift: a wave creature died
@@ -231,6 +233,7 @@
 // Perks (shared/sim/mastery.js PERKS; tiers unlock at 0 / 5 / 12 ranks bought; cost per rank 2,4,6,9,13 + 2 per tier above 1):
 //   vigor +4% max HP, edge +4% damage, bulwark +6% armor (tier 1, 5 ranks); focus -3% cooldowns, sight +2% crit (5 ranks),
 //   binder +15% shards (3) (tier 2); hunger heal 3% max HP on kill (3), riftborn +5% damage & HP (2) (tier 3).
+//   One choice per tier (a pair, one held at a time, change free): answer | slipstream, threefold | clean, spoken | unbroken.
 
 // creature-sim (shared/sim/moves.js, bosses.js, mobs.js). Everything hostile does is a move; each emits one `cast` event per
 // painted instance, `wind` seconds before it lands:

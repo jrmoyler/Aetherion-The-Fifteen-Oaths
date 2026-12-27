@@ -1,0 +1,73 @@
+/* The Menu and its settings pages (settings.js). */
+#ui .ae-settings { width: min(780px, calc(100vw - 32px)); max-height: min(740px, calc(100dvh - 32px - var(--sat) - var(--sab))); }
+#ui .ae-settings:not(.is-menu) { height: min(740px, calc(100dvh - 32px - var(--sat) - var(--sab))); }
+#ui .ae-settings [hidden] { display: none; }
+#ui .ae-settings .ae-titlebar { flex: none; }
+#ui .ae-settings__back { min-height: 44px; margin-right: 4px; }
+#ui .ae-settings.is-menu { overflow-y: auto; }
+#ui .ae-settings .ae-settings__return { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 8px 20px; padding: 20px 24px 16px; border: 0; background: none; }
+#ui .ae-settings .ae-settings__return[hidden] { display: none; }
+#ui .ae-settings__return .ae-btn { width: auto; min-width: 232px; min-height: 52px; font: 600 16px var(--sans); border-radius: 2px; }
+#ui .ae-settings__return .ae-note { flex: 1 1 200px; max-width: none; font: 14px/1.45 var(--sans); color: #c9c3b6; }
+#ui .ae-menu-hub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 24px 20px; border: 0; }
+.ae-hub { position: relative; display: grid; align-content: start; gap: 3px; min-height: 64px; padding: 10px 44px 10px 14px; text-align: left; cursor: pointer; color: #f1ead8; background: rgba(241, 234, 216, .045); border: 1px solid rgba(201, 168, 102, .22); border-radius: 2px; }
+.ae-hub .n { font: 600 16px/1.25 var(--sans); }
+.ae-hub small { font: 13px/1.35 var(--sans); color: #b8b2a7; }
+.ae-hub kbd { position: absolute; right: 12px; top: 12px; min-width: 22px; text-align: center; font: 600 12px/1 var(--sans); padding: 4px 5px; border: 1px solid var(--rule-2); border-radius: 2px; background: rgba(0, 0, 0, .3); color: #d9cda9; }
+.ae-hub:hover, .ae-hub:focus-visible { background: rgba(201, 168, 102, .14); border-color: var(--gold); }
+#ui.is-pad .ae-hub kbd { display: none; }
+#ui .ae-settings__head { margin: 0; padding: 14px 24px 8px; border-top: 1px solid var(--rule); font: 500 16px/1.3 var(--serif); color: #d9cda9; }
+#ui .ae-settings__tabs { display: flex; flex: none; flex-wrap: wrap; gap: 6px; padding: 12px 24px; border-bottom: 1px solid var(--rule); }
+#ui .is-menu .ae-settings__tabs { padding: 0 24px 22px; border: 0; }
+.ae-settings__tab { min-height: 44px; padding: 0 16px; cursor: pointer; font: 500 14px var(--sans); color: #d3ccbd; background: transparent; border: 1px solid rgba(201, 168, 102, .26); border-radius: 2px; }
+.ae-settings__tab:hover, .ae-settings__tab:focus-visible { color: #fff6de; border-color: var(--gold); }
+#ui .ae-settings__tab[aria-current], #ui .ae-settings__tab[aria-current]:is(:hover, :focus-visible) { color: #10161f; background: #d3b375; border-color: #d3b375; font-weight: 600; }
+#ui .ae-settings .ae-set-sec { border: 0; padding: 18px 0; }
+#ui .ae-settings .ae-set-sec h3 { font: 500 24px/1.2 var(--serif); font-variant: normal; letter-spacing: 0; margin: 0 0 12px; border: 0; padding: 0; }
+.ae-set-sub { margin: 22px 0 8px; font: 500 18px/1.3 var(--serif); color: #d9cda9; }
+#ui .ae-settings .ae-set-row > label { font: 14px/1.4 var(--sans); }
+#ui .ae-settings .ae-set-row .v { font: 600 13px var(--sans); }
+#ui .ae-settings .ae-note { font: 13px/1.55 var(--sans); color: #bdb7ab; }
+@media (max-width: 600px) {
+  #ui .ae-settings .ae-settings__return { padding: 14px 16px 12px; }
+  #ui .ae-settings__return .ae-btn { width: 100%; }
+  #ui .ae-settings__return .ae-note { flex-basis: 100%; font-size: 13px; }
+  #ui .ae-menu-hub { grid-template-columns: 1fr 1fr; padding: 0 16px 14px; }
+  .ae-hub { align-content: center; padding: 8px 12px; min-height: 56px; }
+  .ae-hub small { display: none; }
+  #ui .ae-settings__head { padding: 10px 16px 8px; }
+  #ui .ae-settings__tabs, #ui .is-menu .ae-settings__tabs { padding: 10px 16px; }
+  #ui .is-menu .ae-settings__tabs { padding-top: 0; }
+  #ui .ae-settings:not(.is-menu) .ae-settings__tabs { flex-wrap: wrap; }
+  .ae-settings__tab { flex: none; padding: 0 13px; }
+}
+@media (max-height: 480px) {
+  #ui .ae-settings { width: min(780px, calc(100vw - 24px - var(--sal) - var(--sar))); max-height: calc(100dvh - 12px); }
+  #ui .ae-settings:not(.is-menu) { height: calc(100dvh - 12px); }
+  #ui .ae-settings .ae-settings__return { padding: 8px 16px; }
+  #ui .ae-settings__return .ae-btn { min-height: 44px; }
+  .ae-hub small { display: none; }
+  .ae-hub { align-content: center; min-height: 44px; padding: 4px 12px; }
+  #ui .ae-menu-hub { grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 0 16px 10px; }
+  .ae-hub .n { font-size: 15px; }
+  #ui .ae-settings__head { padding: 8px 16px 6px; }
+  #ui .ae-settings__tabs, #ui .is-menu .ae-settings__tabs { padding: 4px 16px 8px; flex-wrap: nowrap; overflow-x: auto; }
+  .ae-settings__tab { flex: none; }
+}
+
+/* Every window: a press never needs aim. Rows and small buttons give at least 44 px, whatever they look like. */
+#ui .ae-window .ae-x, #ui .rf-panel .rf-x { width: 44px; height: 44px; min-width: 44px; }
+#ui .ae-window :is(.ae-btn--sm, .ae-seg button, .cn-bind button, .rf-buy, .sb__chip, .sb__bar input, .sb__bar select, .sb__side select, .ae-trade__gold input, .ae-trade__foot .ae-btn) { min-height: 44px; }
+#ui .ae-window .ae-iconbtn { min-width: 44px; min-height: 44px; }
+#ui .ae-window .ae-toggle::before { content: ""; position: absolute; inset: -9px -6px; }
+#ui .ae-window .ae-range { height: 44px; }
+#ui .ae-invite__btns .ae-btn, #ui .ae-ctxmenu button { min-height: 44px; }
+#ui .ae-settings > .ae-titlebar > .ae-tb-sub[hidden] + .ae-x { margin-left: auto; }
+/* The key list is its own grid; the old two-column key table must not lay it out in one line. */
+#ui .cn-keys .cn-binds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; padding: 0; border: 0; }
+#ui .cn-keys .cn-binds h4 { grid-column: 1 / -1; margin: 16px 0 4px; }
+#ui .cn-keys .cn-bind { display: flex; align-items: center; gap: 6px; min-height: 48px; font-size: 14px; }
+#ui .cn-keys .cn-bind > span { flex: 1; }
+#ui .cn-keys .cn-bind-msg { border: 0; }
+@media (max-width: 620px) { #ui .cn-keys .cn-binds { grid-template-columns: minmax(0, 1fr); } }
+#ui .cn-keys .cn-bind button { min-width: 44px; }

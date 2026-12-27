@@ -7,7 +7,7 @@ export const DEFAULTS = {
   cameraFov: 0, cameraShake: 0.65, cameraLead: true,
   sensitivity: 1, invertY: false, showFps: false, reduceMotion: false, minimapRotate: false,
   // Settings added with the Play and Accessibility sections (ui/connect/settingsExtra.js)
-  palette: 'standard', textSize: 1, toastTime: 1, sprintToggle: false, flash: 1, coach: true, devOverlay: false,
+  palette: 'standard', textSize: 1, toastTime: 1, sprintToggle: false, flash: 1, coach: true, devOverlay: false, menuBar: false, oathLook: true,
 };
 
 let cur = { ...DEFAULTS };
@@ -30,3 +30,8 @@ export function loadCharacter() {
   return null;
 }
 export function saveCharacter(c) { try { localStorage.setItem(CHAR_KEY, JSON.stringify(c)); } catch { /* ignore */ } }
+/** Forget the hero played last, if it is this one. */
+export function forgetCharacter(c) {
+  const last = loadCharacter();
+  if (last && last.name === c.name && last.oath === c.oath && last.cls === c.cls) try { localStorage.removeItem(CHAR_KEY); } catch { /* ignore */ }
+}

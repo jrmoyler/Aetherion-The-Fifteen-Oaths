@@ -292,7 +292,7 @@ All of them live in the lazy chunk `ui/connect/` (35 KB) loaded after the title,
 - Nineteen feats: Mender, Before the Echo (rift under 75 s), Untouched Thread, Deep Weave (tier 4+), Five in the Loom, Lairbreaker, Not a Scratch, Road Warden (a Herald), Five Banners, The Hard Way (a boss on Veteran), Unbroken (25 foes), Hair's Breadth (ten perfect dodges), Catalyst, Full Spectrum (12 reactions), Master of Arms (15 weapon classes), Reedwing (glide), In the Saddle (ride), Wayfarer (5 shrines), Fifteen Oaths.
 - Events: the agreed record event is a GameEvent like the others, so it is `{type:'record', kind:'rift'|'boss'|'streak'|'achievement', key, ms, prev, best, noHit, name, n}` inside `{t:'ev'}` (the note above wrote `ev:'record'`). `riftClear` also carries `record:{ms, prev, best, noHit, streak}`. `{t:'records', op:'board'}` returns this world's standings. All documented in the header of `shared/protocol.js`.
 - Client: the Records window (bests, streaks, feats with progress, standings of the world, a one-line summary with a Copy button); the rift result card shows the time, "New best" with the margin, and "Untouched"; the rift tracker shows the running clock against your best for the tier; a new best or feat gets a banner.
-- Difficulty: Story (you deal x1.25, take x0.6), Standard, Veteran (deal x0.9, take x1.4), per player, so friends in one world can differ; refused in combat. `difficultyOf(player)` and `difficultyMul(credit, dst)` are exported.
+- Difficulty: Story (you deal x1.25, take x0.6), Standard, Veteran (deal x0.9, take x1.8), per player, so friends in one world can differ; refused in combat. `difficultyOf(player)` and `difficultyMul(credit, dst)` are exported.
 
 ### Settings added
 

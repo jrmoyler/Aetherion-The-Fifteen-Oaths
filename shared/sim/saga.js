@@ -18,12 +18,13 @@ import { OATH_LEADERS, OATH_CIVICS, SEATS } from './data.js';
 import { campaignFinished } from './campaign.js';
 import * as covenant from './covenant.js';
 import * as wilds from './wilds.js';
+import { held as keepersAt } from './roads.js';
 
 export const id = 'saga';
 const REACH = 9;              // m, to the NPC a decision is taken in front of
 const SITE_R = { scout: 14, camp: 14, hold: 32, cast: 30, rift: 70, hunt: 75 };
 const HUNT_RETRY = 12000, WAVE_MS = 16000, IDLE_MS = 45000;
-const HP_MUL = { common: 1, veteran: 0.85, elite: 0.6, boss: 0.26 }; // for one pair of hands
+const HP_MUL = { common: 1, veteran: 0.85, elite: 0.6, boss: 0.38 }; // for one pair of hands
 /** Every further player at the place when a creature comes adds half its health again. */
 const crowd = (S, site, owner) => { let n = 0; S.pgrid.forEachNear(site.x, site.z, 60, (o) => { if (o.alive && !o.bot && (!S.sharedStory || (o.party ?? o.id) === (owner.party ?? owner.id)) && near2(o, site) < 60 * 60) n++; }); return 1 + 0.5 * Math.min(7, Math.max(0, n - 1)); };
 const HELP_KINDS = new Set(['aid', 'restore', 'defend', 'build']);
@@ -303,7 +304,7 @@ function tickStep(S, p, q, a, dt) {
   const step = q.steps[a.step], site = siteFor(S, p, q, step), d2 = site ? near2(site, p) : 0;
   const inside = site && d2 < SITE_R[step.do] ** 2;
   switch (step.do) {
-    case 'scout': if (inside) credit(S, p, q, a, 1, true); break;
+    case 'scout': if (!keepersAt(S, p, site, `${q.id}:${a.step}`) && inside) credit(S, p, q, a, 1, true); break;
     case 'camp':
       if (inside) {
         const rested = p.boons?.rested?.until; // set by shared/sim/camp.js on lying down

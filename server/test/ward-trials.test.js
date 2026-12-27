@@ -25,14 +25,14 @@ function fixture(n,saved=null) {
     }
   }
   function walk(q,speed=7) {
-    const x=p.x,z=p.z;
+    const x=p.x,z=p.z,flagged=p.violations; // a forged packet earlier in a test is refused and counted; walking never is
     const steps=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)*20/speed);
     for(let i=1;i<=steps;i++) {
       const a=x+(q.x-x)*i/steps,b=z+(q.z-z)*i/steps;
       sim.handle('a',{t:'move',x:a,z:b,y:S.groundY(a,b),ry:0,anim:'run'});
       advance();
     }
-    assert.equal(p.violations,0);
+    assert.equal(p.violations,flagged,'an honest walk is never flagged');
   }
   const trial=()=>p.districtClock.trial;
   function start(){
@@ -148,7 +148,10 @@ test('skips and forged elevation do not advance gates, and a cold reload abandon
   const f=fixture(15),course=trialFor(15);
   f.start();
   const q=course.points[0];
+  const at={x:f.p.x,y:f.p.y,z:f.p.z};
   f.sim.handle('a',{t:'move',x:q.x,z:q.z,y:q.h+wards[14].site.y+70});
+  assert.equal(f.p.violations,1,'a body 70 m in the air without a wing is refused');
+  assert.deepEqual({x:f.p.x,y:f.p.y,z:f.p.z},at,'and does not move the player');
   f.advance(1400);
   assert.equal(f.trial().index,0);
   const side=wards[14].world(5,12);

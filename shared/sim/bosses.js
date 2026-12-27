@@ -59,6 +59,7 @@ const RAW = {
   },
   // 02 frost: kill the wardstones before the cast completes.
   'glacier-librarian': {
+    dmg: BOSS_DMG * 1.3,
     title: 'The Unthawing Custodian', intro: 'Frost closes the aisles. The Librarian sets down its lamp.',
     signature: 'absolute-zero',
     counter: 'Absolute Zero is powered by the wardstones it raises. Each one broken weakens the cast; break them all and the cast shatters, leaving the Custodian cracked open for six seconds.',
@@ -183,14 +184,15 @@ const RAW = {
   // 08 poison: destroy the egg sacs before they hatch.
   'mother-of-vials': {
     title: 'The Patient Still', intro: 'Glass ticks in the dark above you. She has been listening.',
+    hp: SOLO_HP * 0.82, // half the fight is the brood
     signature: 'egg-sacs',
     counter: 'She hangs egg sacs that hatch after twelve seconds, one brood-spider each. Burst every sac first and she recoils for five seconds. Sidestep her web: it roots, and she pounces on whoever is held.',
     moves: {
       'snare-web': bolt('bolt', 'Snare Web', { wind: 0.8, cd: 9, dmg: 0.4, speed: 15, range: [5, 22], status: ['root', 1.6, 1], then: 'pounce' }),
       pounce: circle('dive', 'Pounce', { r: 4, wind: 1.3, cd: 0, dmg: 1.7, leap: true, tired: 1.2, kb: 4 }),
       'needle-legs': line('dive', 'Needle Legs', { len: 13, width: 2.4, wind: 1.2, cd: 11, dmg: 1.3, range: [0, 13], repeat: 3, every: 0, fan: true, turn: 38 * DEG, rot: -38 * DEG }),
-      'egg-sacs': mv('summon', 'Egg Sacs', 'summon', { wind: 1.4, cd: 36, op: 'objective',
-        summon: { def: 'vat-spider', n: 3, per: 0.5, hpFrac: 0.012, ring: 9, inert: true, prop: 'sac', name: 'Egg Sac', scale: 0.7, obj: 'sac', when: 'hit', life: 12, persist: true, clear: { stagger: 5 }, expire: { spawn: { def: 'common', n: 1, hp: 0.6, ring: 1 } } } }),
+      'egg-sacs': mv('summon', 'Egg Sacs', 'summon', { wind: 1.4, cd: 44, op: 'objective',
+        summon: { def: 'vat-spider', n: 3, per: 0.5, hpFrac: 0.012, ring: 9, inert: true, prop: 'sac', name: 'Egg Sac', scale: 0.7, obj: 'sac', when: 'hit', life: 12, persist: true, clear: { stagger: 5 }, expire: { spawn: { def: 'common', n: 1, hp: 0.3, ring: 1 } } } }),
       'caustic-rain': circle('bolt', 'Caustic Rain', { r: 3.2, wind: 1.1, cd: 12, dmg: 1.1, range: [0, 26], repeat: 5, every: 0.6, retarget: true, linger: { sec: 5, dmg: 0.2 } }),
       'fang-sweep': cone('sweep', 'Fang Sweep', { r: 6.5, angle: 70 * DEG, wind: 0.9, cd: 8, dmg: 1.4, range: [0, 6.5] }),
     },
@@ -365,21 +367,40 @@ const RIFT_MOVES = [
 ];
 const scripted = (list) => Object.fromEntries(list.map((m) => [m.id, m]));
 
-/** Rift Warden: its archetype's whole kit plus one to three rift moves that rotate with the tier, and a call for help below half. */
-export function wardenScript(def, tier) {
+/**
+ * Rift Warden: its archetype's whole kit plus one to three rift moves, and a call for help below half. `turn` picks which
+ * rift moves and affixes this one carries; without it they follow the tier.
+ */
+export function wardenScript(def, tier, turn = tier) {
   const arch = FIGHT[def.archetype];
   const own = arch.moves.filter((m) => m.air !== 'dive');
-  const rift = [0, 1, 2].slice(0, tier >= 7 ? 3 : tier >= 4 ? 2 : 1).map((k) => RIFT_MOVES[(tier + k) % 3]);
+  const rift = [0, 1, 2].slice(0, tier >= 7 ? 3 : tier >= 4 ? 2 : 1).map((k) => RIFT_MOVES[(turn + k) % 3]);
   const call = mv('summon', 'Rift Call', 'summon', { id: 'rift-call', wind: 1.2, cd: 60, summon: { def: 'common', n: 1, per: 0.5, hp: 0.6, ring: 6, when: 'hit' } });
   const ids = [...rift, ...own].map((m) => m.id);
   return {
-    id: `warden-${def.id}-${tier}`, title: 'Rift Warden', intro: null, element: OATH_BY_ID[def.oath].element, gap: 4.5, basic: arch.basic,
+    id: `warden-${def.id}-${tier}${turn === tier ? '' : `-${turn}`}`, title: 'Rift Warden', intro: null, element: OATH_BY_ID[def.oath].element, gap: 4.5, basic: arch.basic,
     moves: scripted([...rift, ...own, call]), flight: 'archetype', warden: true,
     phases: [P(1, 'Sealed', ids), P(0.5, 'Torn', ids, tier >= 3 ? ['rift-call'] : [])],
   };
 }
 /** Affixes a warden of this tier carries: one, two from tier 4, three from tier 8, rotating so no two tiers read alike. */
-export const wardenAffixes = (tier) => { const pool = AFFIX_IDS.filter((a) => a !== 'linked' && a !== 'shielded'); /* a tear is on a clock: nothing that only stalls */ return Array.from({ length: tier >= 8 ? 3 : tier >= 4 ? 2 : 1 }, (_, k) => pool[(tier + k) % pool.length]); };
+export const wardenAffixes = (tier, turn = tier) => { const pool = AFFIX_IDS.filter((a) => a !== 'linked' && a !== 'shielded'); /* a tear is on a clock: nothing that only stalls */ return Array.from({ length: tier >= 8 ? 3 : tier >= 4 ? 2 : 1 }, (_, k) => pool[(turn + k) % pool.length]); };
+
+/**
+ * The finale of the opening story: the realm guardian's own script, and one thing that must be answered. The hand closes on
+ * where the hero stands: slow, wide, painted for three seconds. Walk out and the echo has spent itself (it staggers);
+ * stand in it and a third of the hero's health is gone, whatever their level.
+ */
+export const HAND_SHARE = 0.42;
+const finales = new Map();
+export function finaleScript(sc) {
+  if (!finales.has(sc.id)) {
+    const hand = circle('nova', 'The Closing Hand', { id: 'closing-hand', r: 6.5, wind: 3, cd: 12, dmg: 1, range: [0, 60], op: 'hand', clean: 4 });
+    finales.set(sc.id, { ...sc, moves: { ...sc.moves, 'closing-hand': hand },
+      phases: sc.phases.map((ph) => ({ ...ph, moves: ['closing-hand', ...ph.moves], enter: ['closing-hand', ...(ph.enter ?? [])] })) });
+  }
+  return finales.get(sc.id);
+}
 
 /** Herald: a roaming world boss built on its archetype, with a quake to jump and a call that scales with the crowd. */
 export function heraldScript(def) {
@@ -397,7 +418,7 @@ export function heraldScript(def) {
 }
 
 // ------------------------------------------------------------------------------------------------ runtime
-const view = (m) => ({ id: m.id, name: m.name, title: m.script.title, phase: m.bs ? m.bs.phase + 1 : 1, phases: m.script.phases.length });
+const view = (m) => ({ id: m.id, name: m.name, title: m.script.title, phase: m.bs ? m.bs.phase + 1 : 1, phases: m.script.phases.length, ...(m.echo && { echo: true }) });
 const bossEv = (S, m, op, extra) => S.ev({ type: 'boss', op, ...view(m), ...extra }, m.x, m.z);
 
 function setPhase(S, m, i) {
@@ -409,6 +430,25 @@ function setPhase(S, m, i) {
   const chain = sc.chain?.[i];
   m.bs.chain = chain ?? null;
   for (const id of ph.enter ?? []) if (sc.moves[id]) m.bs.forced.push(sc.moves[id]);
+}
+
+/** Seconds a guardian stands warded while one phase turns into the next: a breath for both, and the mark of a new fight. */
+export const TURN_S = 2.6;
+/** Health a scripted creature cannot be taken below in one phase: every phase is met, however hard the blow. Method of the creature. */
+export function phaseFloor() {
+  const next = this.script.phases[(this.bs?.phase ?? 0) + 1];
+  return next ? Math.floor(next.at * this.mhp) : 0;
+}
+/** Who comes second: one that walks. A thing that circles overhead only draws a melee hero away from the fight. */
+function secondOf(m, want) {
+  const kin = (want > 1 ? ['veteran', 'common', 'elite'] : ['common', 'veteran', 'elite']).map((role) => CREATURES.find((c) => c.oath === m.oath && c.role === role));
+  return (kin.find((c) => c && !(FIGHT[c.archetype].hover > 0) && !FIGHT[c.archetype].fly) ?? kin[0]).id;
+}
+function turn(S, m, on) {
+  m.bs.turnUntil = on ? S.t + (m.script.warden ? TURN_S / 2 : TURN_S) * 1000 : 0;
+  if (m.bs.guard < 1) return; // its own ward is already showing
+  m.pub = { ...m.pub, shielded: on };
+  S.ev({ type: 'boss', op: 'shield', on, ...view(m) }, m.x, m.z);
 }
 
 function partySize(S, m) {
@@ -434,10 +474,19 @@ export function soloHealth(m) {
 }
 
 /** A scripted creature takes notice: the intro beat, party scaling, phase one. */
+/** The opening finale teaches, it does not wall anyone in: each time it has felled this hero it comes back with less, down to THIN_LEAST. */
+export const THIN = 0.2, THIN_LEAST = 0.4;
+function thin(S, m, t) {
+  const falls = t?.finaleFalls ?? 0, left = Math.max(THIN_LEAST, 1 - THIN * falls);
+  m.whole ??= m.mhp; m.thin = left; m.dmgMul = left;
+  m.mhp = m.hp = Math.round(m.whole * left);
+  if (falls) S.sysTo(t, 'The echo is thinner than it was. Step out when the ground is marked.');
+}
 export function bossStart(S, m, t) {
   const sc = m.script;
+  if (m.finale) thin(S, m, t);
   const story = !!m.camp?.storyEncounter || !!sc.warden; // short beats where a clock is running
-  m.bs = { phase: 0, n: 1, hp1: m.mhp, scales: !!(m.lair || m.worldBoss), started: S.t, enrageAt: sc.enrage && !story ? S.t + sc.enrage * 1000 : Infinity, enraged: false, forced: [], hist: [], nextSec: 0, obj: null, guard: 1, aloft: false };
+  m.bs = { phase: 0, n: 1, hp1: m.mhp, scales: !!(m.lair || m.worldBoss), started: S.t, enrageAt: sc.enrage && !story ? S.t + sc.enrage * 1000 : Infinity, enraged: false, forced: [], hist: [], nextSec: 0, obj: null, guard: 1, turnUntil: 0, aloft: false };
   setPhase(S, m, 0);
   scaleTo(m, partySize(S, m));
   bossEv(S, m, 'intro', { text: sc.intro ?? null, marks: sc.phases.slice(1).map((p) => p.at), ...(Number.isFinite(m.bs.enrageAt) && { enrageIn: Math.round((m.bs.enrageAt - S.t) / 1000) }) });
@@ -481,11 +530,15 @@ export function bossTick(S, m) {
   }
   const frac = m.hp / m.mhp;
   let want = bs.phase;
-  while (want + 1 < sc.phases.length && frac <= sc.phases[want + 1].at) want++;
+  if (bs.turnUntil && S.t >= bs.turnUntil) turn(S, m, false);
+  if (want + 1 < sc.phases.length && frac <= sc.phases[want + 1].at) want++; // one at a time
   if (want > bs.phase) {
     setPhase(S, m, want);
     bossEv(S, m, 'phase', { text: sc.phases[want].name });
     S.system(`${m.name}: ${sc.phases[want].name}.`, m.x, m.z, 400, m.scope);
+    turn(S, m, true);
+    // An echo in a story does not come alone twice: a second attacker answers each change of phase.
+    if (m.echo && !(sc.phases[want].enter ?? []).some((id) => sc.moves[id]?.summon)) spawnAdds(S, m, { def: secondOf(m, want), n: 2, hp: want > 1 ? 1 : 1.5, ring: 8 });
   }
   if (!bs.enraged && S.t >= bs.enrageAt) {
     bs.enraged = true;
@@ -507,6 +560,7 @@ export function bossReset(S, m) {
   const was = m.bs;
   m.bs = null;
   if (was.scales) m.mhp = was.hp1;
+  if (m.pub?.shielded) m.pub = { ...m.pub, shielded: false };
   m.windMul = 1; m.moves = [];
   if (m.alive) S.ev({ type: 'boss', op: 'reset', ...view(m) }, m.x, m.z);
 }
@@ -536,6 +590,7 @@ OPS.takeoff = {
 };
 OPS.land = { hit(S, m) { m.altGoal = m.fight?.hover ?? 0; if (m.bs) m.bs.aloft = false; } };
 OPS.objective = {};
+OPS.hand = { pre(S, m, it, tgt) { if (tgt?.mhp) it.amount = tgt.mhp * HAND_SHARE * (m.thin ?? 1); } };
 OPS.polarity = {
   pre(S, m, it, tgt) { if (tgt?.alive && Math.hypot(tgt.x - m.x, tgt.z - m.z) <= 7) { it.amount *= 0.35; it.cast.grounded = true; } },
   done(S, m, cast) { if (cast.grounded) stagger(S, m, 5, 'grounded'); else applyStatus(S, m, 'empower', 14, 0.15, m); },

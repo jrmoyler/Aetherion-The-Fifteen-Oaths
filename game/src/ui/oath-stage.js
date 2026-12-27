@@ -12,7 +12,7 @@ import './oath-stage.css';
 
 // Mean tone of the ground in each realm's painting (tools/art/realm_backdrops.py), so court and painting meet.
 const FLOORS = { 'oath-01': '#605452', 'oath-02': '#8290a1', 'oath-03': '#646367', 'oath-04': '#bdb5ae', 'oath-05': '#be9f89', 'oath-06': '#b6a89b', 'oath-07': '#c49971', 'oath-08': '#97877d', 'oath-09': '#d8c8b6', 'oath-10': '#54555c', 'oath-11': '#9c9590', 'oath-12': '#60504c', 'oath-13': '#d0c1b6', 'oath-14': '#908780', 'oath-15': '#99938f' };
-const DIM = .5;
+const DIM = .5, VISTA_Z = -8.4;
 
 /** Ringed flagstones with a fifteen-mark inlay, drawn grey and tinted by the realm. */
 function pavement(seed) {
@@ -32,6 +32,13 @@ function pavement(seed) {
   for (let i = 0; i < 9000; i++) { const w = 1 + rnd() * 2.4; g.fillStyle = rnd() < .5 ? 'rgba(30,26,24,.10)' : 'rgba(255,250,240,.09)'; g.fillRect(rnd() * size, rnd() * size, w, w); }
   for (let i = 0; i < 26; i++) { let x = rnd() * size, y = rnd() * size, a = rnd() * 6.3; g.strokeStyle = 'rgba(40,34,30,.34)'; g.lineWidth = .7 + rnd(); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (rnd() - .5) * 1.1; x += Math.cos(a) * 11; y += Math.sin(a) * 11; g.lineTo(x, y); } g.stroke(); }
   return c;
+}
+
+/** Mean colour of a painting's top edge, so the open air above it is the same air. */
+function skyOf(image) {
+  const c = document.createElement('canvas'); c.width = 8; c.height = 1; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(image, 0, image.height * .02, image.width, image.height * .1, 0, 0, 8, 1); const d = g.getImageData(0, 0, 8, 1).data; let r = 0, u = 0, b = 0;
+  for (let i = 0; i < 32; i += 4) { r += d[i]; u += d[i + 1]; b += d[i + 2]; } return `rgb(${r >> 3},${u >> 3},${b >> 3})`;
 }
 
 /** Soft daylight dome: no hard lamps for glazed armour to mirror as white bars. */
@@ -55,9 +62,17 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     h('div', { class: 'ae-oath-stage__status' }, status, retry),
     h('div', { class: 'ae-oath-stage__tools' }, left, right, pose));
   let renderer, scene, camera, controls, anchor, set, body, rim, observer, frame, environment, motes;
-  let undress = null, active = false, version = 0, selection, last = 0, poseTime = 0, stature = 1.8;
+  let vista = null, undress = null, active = false, version = 0, selection, last = 0, poseTime = 0, stature = 1.8;
   const factory = new BodyFactory({ quality: { name: 'high' } });
-  const clearSet = () => { set?.traverse(n => { if (n.isMesh) { n.geometry.dispose(); n.material.map?.dispose(); n.material.dispose(); } }); set?.removeFromParent(); set = null; };
+  const clearSet = () => { set?.traverse(n => { if (n.isMesh) { n.geometry.dispose(); n.material.map?.dispose(); n.material.dispose(); } }); set?.removeFromParent(); set = vista = null; };
+  /** The painting is never tiled: it grows until it spans the view (with room to orbit), its floor line staying put. */
+  function fitVista() {
+    if (!vista) return;
+    const away = camera.position.distanceTo(controls.target) - VISTA_Z, across = 2 * away * Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+    const lean = Math.abs(camera.view?.offsetX ?? 0) / Math.max(1, el.clientWidth), k = Math.max(1, across * (1.12 + 2 * lean) / vista.userData.width);
+    vista.scale.set(k, k, 1); const sunk = .1 + .35 * (k - 1); vista.position.y = vista.userData.height * k / 2 - sunk;
+    vista.userData.base.value = .015 + .96 * sunk / (vista.userData.height * k);   // where the ground line crosses the painting
+  }
   /** The threshold: a paved court under the hero, the realm's painting behind, out of focus. */
   function decorate(o) {
     clearSet(); set = new THREE.Group(); scene.add(set);
@@ -68,16 +83,22 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     // The court dissolves into the painted ground instead of ending at a rim.
     floor.material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= 1. - smoothstep(.62, .98, length(vMapUv * 2. - 1.));'); };
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; set.add(floor);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshBasicMaterial({ color: far, toneMapped: false })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.01; set.add(ground);
+    // Beyond the court the same flagstones run on, larger and quieter, until the painted ground takes over: no flat apron.
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshBasicMaterial({ color: far, map: paving, toneMapped: false })); apron.rotation.x = -Math.PI / 2; apron.position.y = -.01;
+    apron.material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `vec2 q = (vMapUv - .5) * 120.; float away = length(q);
+      float slab = texture2D(map, q / 13.6 + .5).g; diffuseColor.rgb *= mix(1., .62 + .62 * slab, 1. - smoothstep(4.6, 6.6, away));`); };
+    set.add(apron);
     // The chosen Oath is the lit mark of the fifteen on the ring.
     const mark = new THREE.Mesh(new THREE.RingGeometry(1.262, 1.338, 24, 1, Math.PI * 1.5 - .09, .18), new THREE.MeshBasicMaterial({ color: new THREE.Color(o.accent).multiplyScalar(1.5) })); mark.rotation.x = -Math.PI / 2; mark.position.y = .004; set.add(mark);
     new THREE.TextureLoader().load(new URL(`./ui/realm/${o.id.slice(5)}.webp`, document.baseURI).href, (map) => {
       if (!set || selection?.oath !== o.id) { map.dispose(); return; }
-      map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.MirroredRepeatWrapping; map.repeat.set(.98, .97); map.offset.set(.01, .01);
-      const height = 4.15, width = height * map.image.width / map.image.height, reach = Math.max(1, 34 / width); map.repeat.x *= reach; map.offset.x = .5 - map.repeat.x / 2;
-      const vista = new THREE.Mesh(new THREE.PlaneGeometry(width * reach, height), new THREE.MeshBasicMaterial({ map, color: new THREE.Color(DIM, DIM, DIM), toneMapped: false, fog: false, transparent: true, depthWrite: false }));
-      vista.material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= smoothstep(0., .2, vMapUv.y);'); };
-      vista.position.set(0, height / 2 - .1, -8.4); set.add(vista);
+      map.colorSpace = THREE.SRGBColorSpace; map.repeat.set(.97, .96); map.offset.set(.015, .015);
+      const height = 4.15, width = height * map.image.width / map.image.height, sky = skyOf(map.image);
+      scene.background = scene.background.clone().set(sky).multiplyScalar(DIM);
+      vista = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map, color: new THREE.Color(DIM, DIM, DIM), toneMapped: false, fog: false, transparent: true, depthWrite: false }));
+      const base = { value: 0 };
+      vista.material.onBeforeCompile = (shader) => { shader.uniforms.base = base; shader.fragmentShader = `uniform float base;\n${shader.fragmentShader}`.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= smoothstep(base, base + .2, vMapUv.y) * (1. - smoothstep(.8, .97, vMapUv.y));'); };
+      vista.position.z = VISTA_Z; vista.userData = { width, height, base }; set.add(vista); fitVista();
     });
     motes.material.color.set(o.accent); rim.color.set(o.accent).lerp(new THREE.Color('#ffffff'), .45);
   }
@@ -92,13 +113,14 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
   function resize() {
     if (!renderer) return;
     const width = Math.max(1, el.clientWidth), height = Math.max(1, el.clientHeight), box = el.getBoundingClientRect(), free = focus?.();
-    const cx = free ? (free.left + free.right) / 2 - box.left : width / 2, top = free ? free.top - box.top : height * .04, low = free ? free.bottom - box.top : height * .96, tall = Math.max(80, low - top);
+    const cx = free ? (free.left + free.right) / 2 - box.left : width * (width > height * 1.15 ? .68 : .5),   // a wide small stage keeps its left for the name and the buttons
+       top = free ? free.top - box.top : height * .04, low = free ? free.bottom - box.top : height * .96, tall = Math.max(80, low - top);
     el.style.setProperty('--tools-y', `${Math.round(height - low - 56)}px`);
     renderer.setSize(width, height, false); camera.aspect = width / height;
-    const wide = free ? Math.max(80, free.right - free.left) : width, room = Math.max(stature * 1.1 / tall, stature * .5 / wide);   // metres per pixel
+    const wide = free ? Math.max(80, free.right - free.left) : 2 * Math.min(cx, width - cx), room = Math.max(stature * 1.1 / tall, stature * .5 / wide);   // metres per pixel
     const reach = room * height / (2 * Math.tan(camera.fov * Math.PI / 360)), away = camera.position.clone().sub(controls.target).setLength(reach);
     controls.target.set(0, stature * .5, 0); camera.position.copy(controls.target).add(away);
-    camera.setViewOffset(width, height, width / 2 - cx, height / 2 - (top + low) / 2, width, height); controls.update();
+    camera.setViewOffset(width, height, width / 2 - cx, height / 2 - (top + low) / 2, width, height); controls.update(); fitVista();
   }
   function frameLoop(now) {
     if (!active) { frame = 0; return; }
@@ -171,7 +193,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       anchor.traverse((node) => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
       for (let i = 0; i < 24; i++) body.animator.update(.05);
       frameHero();
-      status.textContent = dress ? '' : o[cls].weapon; el.dataset.ready = 'true'; el.dataset.status = 'ready'; el.dataset.model = `./assets/characters/${oath}-${cls}.glb`; pose.disabled = false;
+      status.textContent = ''; el.dataset.ready = 'true'; el.dataset.status = 'ready'; el.dataset.model = `./assets/characters/${oath}-${cls}.glb`; pose.disabled = false;
     } catch (error) {
       if (!active || request !== version) return;
       drop(); el.dataset.status = 'error'; status.textContent = 'Your hero could not load. Retry to restore the preview.'; retry.hidden = false;

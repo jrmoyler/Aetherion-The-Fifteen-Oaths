@@ -10,13 +10,16 @@ import { SAFE_RADIUS } from './world.js';
 import { inScope } from './social.js';
 import { clamp, wrapAngle, q2 } from './util.js';
 import { startMove, cancelCast, tickCast, spawnAdds, bindMobs } from './moves.js';
-import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, popImage } from './bosses.js';
+import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, phaseFloor, finaleScript, popImage } from './bosses.js';
 import { clearPoise } from './prowess.js';
 
 export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
 /** Metres from its lair a scripted boss will follow a target. */
 export const ARENA = 40;
+/** Past the opening, creatures use what they know more often: the marks are where the danger is, so there are more of them to read. */
+const PRESS = 0.5, PRESS_FROM = 9;
+const gapOf = (role, lvl) => GAP[role] * (role !== 'boss' && role !== 'game' && lvl >= PRESS_FROM ? PRESS : 1);
 /** Seconds between one special move and the next: a pack of commons must not bury a hero in paint. */
 const GAP = { game: 8, common: 7, veteran: 4.5, elite: 2.8, boss: 2.4 };
 export const ECHO_HP = 0.72;
@@ -66,9 +69,10 @@ export function createMob(S, defId, x, z, lvl, extra = {}) {
   m.mhp = m.hp = mobHp(lvl, role) * (extra.hpMul ?? 1);
   m.speed0 = m.speed;
   const story = m.camp?.storyEncounter;
-  const script = extra.script ?? (role === 'boss' ? BOSS_SCRIPTS[def.id] : null);
+  const canon = extra.script ?? (role === 'boss' ? BOSS_SCRIPTS[def.id] : null), script = canon && m.finale ? finaleScript(canon) : canon;
   if (script) {
     m.script = script; m.bs = null; m.basic = script.basic ?? fight.basic;
+    if (script.phases.length > 1) m.phaseFloor = phaseFloor;
     m.onMoveDone = scriptMoveDone; m.onBroken = scriptBroken; m.air = false;
     soloHealth(m);
     if (m.echo) m.mhp = m.hp = Math.round(m.mhp * ECHO_HP); // an echo runs the whole script, so it carries less health than the old one-trick echo
@@ -105,6 +109,7 @@ function mitigate(S, src, m, opts) {
     if (a <= g.arc) mul *= g.mul;
   }
   if (m.bs && m.bs.guard < 1) mul *= m.bs.guard;
+  else if (m.bs?.turnUntil > S.t) mul *= 0.12;
   if (m.link) { const o = S.ents.get(m.link); if (o?.alive && (o.x - m.x) ** 2 + (o.z - m.z) ** 2 < 196) mul *= 0.5; }
   return mul;
 }
@@ -250,6 +255,10 @@ function flightTick(S, m, t, d, dt) {
 }
 
 // ------------------------------------------------------------------------------------------------ choosing
+/** A guardian calls for nobody while this many of its helpers (per hero in the fight) still stand: a slow fight stays a fight. */
+export const BROOD = 3;
+const crowded = (S, m) => S.mobs.filter((x) => x.alive && !x.obj && x.encounterOwner === m.id).length >= BROOD * (m.bs.n ?? 1);
+
 function pickMove(S, m, d) {
   const aloft = m.alt > (m.fight.hover ?? 0) + 1.5, used = (m.used ??= {});
   let a = null, b = null, again = null; // the two ready moves unused for longest, and the last one again
@@ -258,6 +267,7 @@ function pickMove(S, m, d) {
     if (aloft ? !mv.air : mv.air === 'only') continue;
     if (mv.range && (d < mv.range[0] || d > mv.range[1])) continue;
     if (m.bs && (mv.op === 'takeoff' || mv.summon?.persist) && (m.bs.aloft || m.bs.obj)) continue;
+    if (m.bs && mv.summon && crowded(S, m)) continue;
     if (mv.id === m.script?.signature) { a = mv; b = null; break; }
     if (mv.id === m.lastMove) { again = mv; continue; }
     const at = used[mv.id] ?? -1;
@@ -446,9 +456,11 @@ export function thinkMob(S, m, dt) {
         let best = null, bd = Infinity;
         S.pgrid.forEachNear(m.x, m.z, ar + 4, (p) => {
           if (!p.alive || p.invis || (m.scope && !inScope(m.scope, p))) return;
-          // A level-22 roaming Herald can patrol the required second-witness road.
-          // Give new heroes safe passage until they attack or finish the story.
-          if (m.worldBoss && p.campaignStep != null && !campaignFinished(p) && m.lvl > p.lvl + 6) return;
+          // The story sends a level-4 hero through country whose camps reach level 16, and a level-22 Herald can walk
+          // the same road. Nothing that far above them looks up until they attack it or finish the story.
+          // Nor does a passing pack join a story fight already under way: that fight is measured for the hero alone.
+          const ambient = !m.camp?.storyEncounter && !m.saga && !m.rift && m.encounterOwner == null;
+          if (ambient && (p.storyFightUntil > S.t || (p.campaignStep != null && !campaignFinished(p) && m.lvl > p.lvl + 6))) return;
           // much stronger players are ignored at range
           const r = p.lvl > m.lvl + 6 ? ar * 0.4 : ar;
           const d = (p.x - m.x) ** 2 + (p.z - m.z) ** 2;
@@ -461,11 +473,17 @@ export function thinkMob(S, m, dt) {
     case 'chase': {
       const t = topThreat(S, m);
       const hd = Math.hypot(m.x - m.home.x, m.z - m.home.z);
-      // A lair boss holds its arena instead of being walked off it: it resets only when its target leaves, never for where its own moves carried it.
-      const arena = m.script && m.lair;
-      const gone = arena ? Math.hypot(t?.x - m.home.x, t?.z - m.home.z) > ARENA + 35 : hd > m.leash || Math.hypot(t?.x - m.x, t?.z - m.z) > m.leash + 30;
+      // A lair boss, or its echo in a story, holds its arena instead of being walked off it: it resets only when its
+      // target leaves, never for where its own moves (or a hero stepping out of them) carried it.
+      const arena = m.script && (m.lair || m.echo);
+      // An echo's hero may be driven a long way by its marks: staying near the echo itself also counts, out to twice the arena.
+      const out = arena && t ? Math.hypot(t.x - m.home.x, t.z - m.home.z) : 0, off = t ? Math.hypot(t.x - m.x, t.z - m.z) : 0;
+      const past = out - (ARENA + 35), drift = m.echo && past > 0 ? Math.max(off - 45, past - (ARENA + 35)) : past;
+      if (arena && t?.k === 'p' && drift > -14 && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} will not follow much farther. Go back, or the fight starts over.`); }
+      const gone = arena ? !t || drift > 0 : hd > m.leash || Math.hypot(t?.x - m.x, t?.z - m.z) > m.leash + 30;
       if (!t || gone || (t.k === 'p' && inSanctuary(S, t))) { resetMob(S, m); break; }
       m.tgt = t.id;
+      if (t.k === 'p' && m.camp?.storyEncounter) t.storyFightUntil = S.t + 2000;
       if (m.script) {
         if (!m.bs) { bossStart(S, m, t); break; }
         bossTick(S, m);
@@ -488,7 +506,7 @@ export function thinkMob(S, m, dt) {
         if (mv) {
           face(m, t);
           startMove(S, m, mv, t);
-          m.gcd = S.t + (mv.wind + ((mv.repeat ?? 1) - 1) * (mv.every ?? 0) + (m.script?.gap ?? GAP[m.role] ?? 3)) * 1000 + S.rng() * 500;
+          m.gcd = S.t + (mv.wind + ((mv.repeat ?? 1) - 1) * (mv.every ?? 0) + (m.script?.gap ?? (gapOf(m.role, m.lvl) || 3))) * 1000 + S.rng() * 500;
           break;
         }
       }

@@ -1,5 +1,6 @@
 // One reusable burst for the local player's foot contact. Positions are world
 // units relative to touchdown and the existing surface state selects the medium.
+import { guardEffects } from './fight-clarity.js';
 import { BufferGeometry, Color, Float32BufferAttribute, Points, ShaderMaterial } from 'three';
 
 export function createLandingParticles(ctx) {
@@ -53,7 +54,8 @@ export function createLandingParticles(ctx) {
   particles.name = 'LandingParticles';
   particles.frustumCulled = false;
   const stop = () => particles.removeFromParent();
-  const off = ctx.bus?.on?.('player:land', ({x, y, z, impactSpeed}) => {
+  // A landing throws the most; a roll and a push-off scuff the same ground with less.
+  const kick = ({x, y, z, impactSpeed}) => {
     if (![x, y, z, impactSpeed].every(Number.isFinite) || impactSpeed < 2.5) return;
     const surface = ctx.surface?.sample?.(x, z);
     const snow = (surface?.snow ?? 0) > .35;
@@ -64,8 +66,9 @@ export function createLandingParticles(ctx) {
     uniforms.pixelScale.value = (ctx.renderer?.domElement?.height ?? 720) * .7;
     uniforms.age.value = 0;
     particles.position.set(x, y + .02, z);
-    ctx.scene.add(particles);
-  });
+    ctx.scene.add(guardEffects(particles));
+  };
+  const offs = [['player:land', null], ['player:dodge', 5.5], ['player:jump', 3.4]].map(([type, force]) => ctx.bus?.on?.(type, (p) => { if (!p?.air) kick(force ? { ...p, impactSpeed: force } : p); }));
   return {
     update(dt) {
       if (!particles.parent) return;
@@ -73,6 +76,6 @@ export function createLandingParticles(ctx) {
       if (uniforms.age.value >= .55) stop();
     },
     stop,
-    dispose() { off?.(); stop(); geometry.dispose(); material.dispose(); },
+    dispose() { for (const off of offs) off?.(); stop(); geometry.dispose(); material.dispose(); },
   };
 }

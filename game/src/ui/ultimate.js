@@ -6,12 +6,13 @@ import { SCHOOLS, ELEMENT_LABEL, elementOf, schoolOf } from '@shared/ability-ele
 import { ABILITIES_BY_OATH, hotbarFor } from '@shared/abilities.js';
 import { abilityIcon } from './painted-icons.js';
 import { createUltimateAudio, PEAK_STAGES } from '../audio/ultimates.js';
+import { createIdentityMeter } from './identityMeter.js';
 import { firstKey } from './connect/keybinds.js';
 import { gameplayInputAllowed } from '../combat/input-actions.js';
 import { Vector3 } from 'three';
 
 const fwd = new Vector3();
-const REFUSED = { target: 'It needs an enemy in reach. Pick a target first.', charge: 'Not charged yet. Fighting fills it.', stunned: 'Not while you are stunned.', casting: 'Finish the cast in hand first.', mounted: 'Dismount first.', locked: `Unlocks at level ${ULT_UNLOCK_LEVEL}, or with your first rift.` };
+const REFUSED = { reach: 'Nobody is close enough. Your charge is kept.', target: 'It needs an enemy in reach. Pick a target first.', charge: 'Not charged yet. Fighting fills it.', stunned: 'Not while you are stunned.', casting: 'Finish the cast in hand first.', mounted: 'Dismount first.', locked: `Unlocks at level ${ULT_UNLOCK_LEVEL}, or with your first rift.` };
 const AGAIN = { beat: 'Strike on the beat', close: 'Close it', recall: 'Recall', release: 'Release' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dot = '<i class="ae-el__dot" aria-hidden="true"></i>';
@@ -35,6 +36,7 @@ export function mount(ui, ctx) {
   btn.innerHTML = '<span class="ae-ult__ring"></span><span class="ae-ult__glyph"></span><span class="ae-ult__key">U</span><span class="ae-ult__label"></span>';
   const card = document.createElement('div'); card.className = 'ae-ultcard'; card.hidden = true; card.setAttribute('role', 'status'); card.setAttribute('aria-live', 'polite');
   root.append(btn, card);
+  const vow = createIdentityMeter(ctx); root.querySelector('.ae-actionbar')?.prepend(vow.el);
   const el = { glyph: btn.querySelector('.ae-ult__glyph'), label: btn.querySelector('.ae-ult__label') };
   const voices = createUltimateAudio(ui.audio);
   const selfId = () => ctx.net?.selfId ?? null;
@@ -61,8 +63,8 @@ export function mount(ui, ctx) {
 
   const keyCap = btn.querySelector('.ae-ult__key');
   function render() {
-    keyCap.textContent = ctx.input?.device === 'gamepad' ? 'LT+RB' : firstKey(ctx.input?.BINDINGS, 'ult') || 'U';
-    const u = you; def = u ? ULTIMATE_BY_ID[u.id] : null; btn.hidden = !def; if (!def) return;
+    keyCap.textContent = ui.controls?.name('ult') ?? firstKey(ctx.input?.BINDINGS, 'ult') ?? 'U';
+    const u = you; def = u ? ULTIMATE_BY_ID[u.id] : null; btn.hidden = !def || !u.unlocked; if (!def) return;   // nothing to press, nothing to show
     const s = SCHOOLS[def.school], p = u.unlocked ? Math.max(0, Math.min(1, u.charge / (u.max || ULT_CHARGE_MAX))) : 0, ready = u.unlocked && p >= 1 && !u.active;
     btn.style.setProperty('--el', s.color); btn.style.setProperty('--p', `${(p * 360).toFixed(1)}deg`);
     btn.classList.toggle('is-ready', ready); btn.classList.toggle('is-active', !!u.active); btn.classList.toggle('is-locked', !u.unlocked);
@@ -81,17 +83,18 @@ export function mount(ui, ctx) {
   const fire = () => { if (!def || !you?.unlocked) return; if (!you.active && you.charge < (you.max || ULT_CHARGE_MAX)) { btn.classList.remove('is-denied'); void btn.offsetWidth; btn.classList.add('is-denied'); return; } send(false); };
   btn.addEventListener('click', (e) => { e.preventDefault(); fire(); btn.blur(); });
   const offs = [
+    ...['input:device', 'input:pad', 'input:bindings'].map((on) => ctx.bus.on(on, () => render())),
     ctx.bus.on('input:action', (a) => { if (a === 'ult' && !ui.anyWindow?.()) fire(); }),   // key, pad chord: core/input.js owns the binding
     ctx.bus.on('net:you', (p) => { const y = p?.you ?? p; if (y?.ult) { you = y.ult; render(); } }),
     ctx.bus.on('net:ev', (p) => {
       const e = p?.e ?? p; if (e?.type !== 'ult') return; const d = ULTIMATE_BY_ID[e.id ?? you?.id]; if (!d) return; const mine = e.src == null || e.src === selfId();
       if (e.op === 'start') { show(d, mine ? null : (ui.gs?.actor?.(e.src)?.name || 'An ally')); voices.play(d, 'windup', { self: mine }); }
       else if (e.op === 'stage') voices.play(d, PEAK_STAGES.has(e.stage) ? 'peak' : 'stage', { self: mine });
-      else if (e.op === 'end') { voices.play(d, 'end', { self: mine }); if (mine && e.cancelled) note('Interrupted', 'Part of the charge is returned.'); }
-      else if (e.op === 'fail' && mine && REFUSED[e.reason]) note(d.name, REFUSED[e.reason]);
+      else if (e.op === 'end') { voices.play(d, 'end', { self: mine }); if (mine && e.cancelled) note('Interrupted', 'Part of the charge is returned.'); else if (mine && e.missed) note(d.name, 'It found nobody. Half the charge is returned.'); }
+      else if (e.op === 'fail' && mine && REFUSED[e.reason]) note(d.name, e.reach ? `Nobody within ${e.reach} m. Your charge is kept.` : REFUSED[e.reason]);
     }),
     // a steered ultimate follows the reticle: ten aim updates a second while it runs
-    ctx.addUpdate?.((dt) => { if (!you?.active || def?.input !== 'steer') return; steer += dt; if (steer >= 0.1) { steer = 0; send(true); } }, 60),
+    ctx.addUpdate?.((dt) => { if (!you?.active || (def?.input !== 'steer' && def?.mech !== 'rail')) return; steer += dt; if (steer >= 0.1) { steer = 0; send(true); } }, 60),
   ];
   // test worlds: ?ult=1 fills the meter on arrival (the offline simulation answers /ult; a server ignores it)
   // Asked again until it is charged once: the realm may still be waking when the HUD mounts.
@@ -99,5 +102,5 @@ export function mount(ui, ctx) {
   if (ctx.net?.you?.ult) { you = ctx.net.you.ult; render(); }
   // the shows themselves: the director and one recipe module per Oath, fetched here so the title bundle carries none of it
   let stage = null; import('../three/ultimates/index.js').then((m) => { stage = m.initUltimates(ctx); ctx.ultimates = stage; if (you?.id) stage.director.preload(you.id); }).catch((err) => console.warn('[ultimates] shows unavailable', err));
-  return { fire, send, get state() { return you; }, dispose() { for (const off of offs) off?.(); stage?.dispose(); btn.remove(); card.remove(); } };
+  return { fire, send, get state() { return you; }, dispose() { for (const off of offs) off?.(); vow.dispose(); stage?.dispose(); btn.remove(); card.remove(); } };
 }

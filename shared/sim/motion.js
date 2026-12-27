@@ -262,12 +262,26 @@ const newMo = () => ({
 });
 const mo = (p) => (p.mo ??= newMo());
 
+/** A sprint against a run (TUNING.sprintFactor in game/src/actors/controller.js). A dodge every 0.75 s is slower than this. */
+export const SPRINT = 1.45, CRUISE = 1.28;
+// Seconds at normal run speed. Thirty-two seconds of sprint before easing to a road pace.
+// Charging actual horizontal distance also counts hops, rolls and changes of direction.
+export const STRIDE_RESERVE = (SPRINT - CRUISE) * 32;
+export function strideLeft(left, dt, metres, speed) {
+  return Math.min(STRIDE_RESERVE, left + CRUISE * dt - metres / speed);
+}
+export function strideFactor(left) {
+  return CRUISE + (SPRINT - CRUISE) * clamp(left / .34, 0, 1);
+}
+/** Tolerance on the sustained speed of any mode, and the metres a late or bunched run of messages may bring at once. */
+export const SPEED_SLACK = 1.1, SPEED_BURST = 6;
+
 /** Horizontal speed (m/s) the current mode allows before the usual tolerance. */
 export function modeSpeed(p) {
   const m = p.mo?.mode;
   if (m === 'glide') return GLIDE.maxSpeed + 5.6; // full dive with the strongest tail wind
   if (m === 'ride') return MOUNT.gallop + 1.5;
-  return CLASSES[p.cls].moveSpeed * 1.8;
+  return CLASSES[p.cls].moveSpeed * SPRINT;
 }
 
 /** Public motion tag for snapshots: 'glide' | 'ride' | ''. Clears a mount left on a corpse. */

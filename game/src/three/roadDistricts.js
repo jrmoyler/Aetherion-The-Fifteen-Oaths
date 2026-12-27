@@ -1,12 +1,13 @@
 import { Group, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DISTRICTS } from '../../../shared/districts.js';
 import { roadYaw } from '../../../shared/road-approaches.js';
 import { heightAt } from '../../../shared/terrain.js';
 import { roadFlights } from './roadFlights.js';
 
 const url = (import.meta.env?.BASE_URL ?? './') + 'districts/';
-const load = async site => (await new GLTFLoader().loadAsync(url+site.id+'.glb')).scene;
+const load = async site => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url+site.id+'.glb')).scene;
 
 // Slice foundations into half-metre cells at walking height. The collision
 // world measures positive rotation towards +Z, opposite to Three's Y axis.
@@ -95,7 +96,7 @@ function release(root) {
   resources.forEach(resource=>resource.dispose());
 }
 
-export function streamRoads(ctx,loader=load) {
+export function streamRoads(ctx,loader=load,lean=null) {
   const flights=roadFlights(ctx);
   const entries=DISTRICTS.map(site=>({site,retry:0,near:false}));
   const range=ctx.quality?.name==='low'?170:270;
@@ -128,7 +129,8 @@ export function streamRoads(ctx,loader=load) {
     if(e.root) { decorate(e);return; }
     if(e.pending || elapsed<e.retry) return;
     const site=e.site;
-    e.pending=loader(site).then(root=>{
+    e.pending=loader(site).then(async root=>{
+      await ctx.render?.warm?.(root);
       if(disposed || !e.near) { release(root);return; }
       e.root=root;
       root.name='District '+site.id+' · '+site.name;
@@ -142,6 +144,12 @@ export function streamRoads(ctx,loader=load) {
       decorate(e);
       if(ctx.collision) e.clear=installRoadSolids(ctx.collision,site,root);
       ctx.scene.add(root);
+      if(lean) {
+        // The moving assembly and the festival's dressing stay as made: levels are dealt by where a part stands.
+        const still=[];root.updateMatrixWorld(true);
+        root.traverse(mesh=>{if(mesh.isMesh && !Object.values(mechanisms).some(([name])=>name===mesh.name||name===mesh.parent?.name)) still.push(mesh);});
+        const leave=lean.add(still),solids=e.clear;e.clear=()=>{leave();solids?.();};
+      }
     }).catch(error=>{
       retire(e);e.retry=elapsed+12;
       console.warn('[All Roads]',site.name,error.message);

@@ -11,7 +11,7 @@
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
 import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
-import { selectLoadout, restoreLoadout } from './loadout.js';
+import { BAR_VERSION, onFirstBar, selectLoadout, restoreLoadout } from './loadout.js';
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
@@ -19,6 +19,8 @@ import { makeRng, clamp, q2, randomToken, Grid, Ring } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
+import { makeRoom, payFor } from './bag.js';
+import { wayHome } from './roads.js';
 import { shopOptions, artisanOptions, armoryChoose, equipSlot, swapWeapons } from './armory.js'; // arsenal-sim
 import {
   TEAM_PLAYER, hostile, resolveAbility, processDelayed, tickStatuses, applyStatus, clearStatuses, isStunned,
@@ -30,7 +32,7 @@ import { originView } from './origins.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
 import { openingMob, tickEncounters } from './encounters.js';
-import { modeSpeed, claimMode, checkMove, noteMove, motionAnim, motionTag, motionMessage, clearOfLava, dismount, castTo } from './motion.js'; // motion
+import { STRIDE_RESERVE, strideLeft, modeSpeed, SPEED_SLACK, SPEED_BURST, claimMode, checkMove, noteMove, motionAnim, motionTag, motionMessage, clearOfLava, dismount, castTo } from './motion.js'; // motion
 import { initEvents, tickEvents, startEvent, activeEvents } from './events.js';
 import {
   initSocial, initPlayerSocial, handleSocial, socialChat, tickSocial, resyncSocial, onDisconnect, removeSocial, updatePvpZone,
@@ -198,6 +200,8 @@ class Sim {
     const tok = typeof hello.token === 'string' && /^[a-f0-9]{16,64}$/.test(hello.token) ? hello.token : null;
     if (!saved && tok && this.persistence?.load) { try { saved = this.persistence.load(tok); } catch { saved = null; } }
     if (saved && (saved.oath !== oath || saved.cls !== cls)) saved = null;
+    const newBar = onFirstBar(oath, cls, saved);
+    if (newBar) saved = { ...saved, loadout: undefined };
     const token = saved && tok ? tok : randomToken(16);
     const o = OATH_BY_ID[oath];
     const home = OATH_BY_ID[extra.home] ? extra.home : oath;
@@ -214,7 +218,7 @@ class Sim {
       wardDecision: saved?.wardDecision === 'relief' || saved?.wardDecision === 'evidence' ? saved.wardDecision : null,
       campaignStep: this.opts.campaign && !extra.bot ? campaignStart(saved) : null,
       combatUntil: 0, stunImmune: 0, deadAt: 0, regenAt: 0,
-      budget: 20, budgetT: 0, corrAt: 0, corrGrace: 0, lastSeq: -1, violations: 0,
+      stride: STRIDE_RESERVE, budget: 20, budgetT: 0, corrAt: 0, corrGrace: 0, lastSeq: -1, violations: 0,
       chatTokens: 5, chatT: 0, travelAt: 0, youDirty: true, youAt: 0, saveDirty: false,
       known: new Map(), phase: 0, pets: [], h: 0, hx: NaN, hz: NaN,
       lava: 0, lavaMs: 0, lavaWarningAt: 0,
@@ -224,6 +228,7 @@ class Sim {
     // Oath Mastery + rift record (absent in older saves: empty mastery)
     p.mastery = restoreMastery(saved?.mastery);
     p.riftClears = Number.isInteger(saved?.riftClears) && saved.riftClears > 0 ? saved.riftClears : 0;
+    p.riftEase = isNum(saved?.riftEase) ? clamp(saved.riftEase, 0, 5) : 0;
     p.mastTokens = 4; p.mastT = 0;
     if (saved) {
       p.inventory = Array.isArray(saved.inventory) ? saved.inventory.slice(0, 40) : [];
@@ -262,6 +267,7 @@ class Sim {
       }
       if (this.botTarget > 0) this.nextBotCheck = 0;
       restoreParty(this, p);
+      if (newBar) this.sysTo(p, 'Your Oath fights by a rule of its own now, and your techniques have changed to suit it. The old ones are still in your loadout.');
       this.persist(p);
     }
     return this.welcome(p);
@@ -311,11 +317,11 @@ class Sim {
     }
     const loadoutSig = p.hotbar.map((a) => a.id).join('|') + '|' + (p.basic?.sig ?? ''); // arsenal-sim: slot 0 follows the weapon in hand
     if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.basic ? [p.basic, ...p.hotbar.slice(1)] : p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
-    const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}`;
+    const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}|${Object.keys(p.mastery.perks)}`;
     if (!partial || p.sentMastery !== mSig) { y.mastery = masteryView(p.mastery); y.riftClears = p.riftClears; p.sentMastery = mSig; }
     if (!p.bot) for (const s of SYSTEMS) {
       if (!s.view) continue;
-      const sig = s.sig?.(p) ?? null, sent = (p.sentSystems ??= {});
+      const sig = s.sig?.(p, this) ?? null, sent = (p.sentSystems ??= {});
       if (!partial || sig === null || sent[s.id] !== sig) { y[s.id] = s.view(p, this); sent[s.id] = sig; }
     }
     if (partial) y.partial = true;
@@ -352,10 +358,10 @@ class Sim {
 
   serialize(p) {
     return {
-      loadout: p.hotbar.slice(1).map((a) => a.id),
+      loadout: p.hotbar.slice(1).map((a) => a.id), bar: BAR_VERSION,
       v: 1, token: p.token, name: p.name, oath: p.oath, cls: p.cls, lvl: p.lvl, xp: Math.floor(p.xp), gold: p.gold,
       hp: Math.ceil(p.hp), mp: Math.floor(p.mp), inventory: p.inventory, equipment: p.equipment,
-      mastery: masteryView(p.mastery), riftClears: p.riftClears ?? 0,
+      mastery: masteryView(p.mastery), riftClears: p.riftClears ?? 0, riftEase: p.riftEase ?? 0,
       quests: [...p.quests.values()], discovered: [...p.discovered], chainStep: p.chainStep, bountiesDone: p.bountiesDone ?? 0, honor: p.honor ?? 0, pvpKills: p.pvpKills ?? 0,
       ...(p.campaignStep != null && { campaignStep: p.campaignStep }),
       ...(p.wardDecision && { wardDecision: p.wardDecision }),
@@ -385,7 +391,7 @@ class Sim {
   }
 
   giveItem(p, item) {
-    if (addItem(p, item)) { p.youDirty = true; p.saveDirty = true; return true; }
+    if (addItem(p, item) || (makeRoom(this, p) && addItem(p, item))) { p.youDirty = true; p.saveDirty = true; return true; }
     this.sysTo(p, 'Your packs are full.');
     return false;
   }
@@ -446,14 +452,16 @@ class Sim {
     p.violations++;
     if (this.t - p.corrAt < 250) return;
     p.corrAt = this.t; p.corrGrace = this.t + 500;
-    p.budget = this.maxSpeed(p) * 1.2;
+    // A refused position must never mint distance, whatever the refusal reason.
+    p.budget = Math.min(p.budget, 0);
+    if (reason === 'speed' && p.stride < 0) p.stride = -1.8; // repeated overruns cost a second's recovery
     this.ev({ type: 'teleport', id: p.id, x: q2(p.x), y: q2(p.y), z: q2(p.z), ry: q2(p.ry), reason }, p.x, p.z);
   }
 
   maxSpeed(p) {
     const mm = moveMul(p);
     const lenient = 1 - (1 - Math.min(mm, 1.5)) * 0.6; // slows/roots are client-applied; be lenient for latency
-    return modeSpeed(p) * Math.max(0.2, lenient) * 1.2 + 0.5; // motion: the cap follows the mode (ground, glide, ride)
+    return modeSpeed(p) * Math.max(0.2, lenient) * SPEED_SLACK + 0.5; // motion: the cap follows the mode (ground, glide, ride)
   }
 
   onMove(p, m) {
@@ -464,12 +472,24 @@ class Sim {
     const ms = this.maxSpeed(p);
     const elapsed = (this.t - p.budgetT) / 1000;
     p.budgetT = this.t;
-    p.budget = Math.min(p.budget + ms * elapsed, ms * 1.25 + 8);
+    p.budget = Math.min(p.budget + ms * elapsed, ms * 1.25 + SPEED_BURST);
     let x = m.x, z = m.z;
     const dx = x - p.x, dz = z - p.z;
     const d = Math.hypot(dx, dz);
+    // A body sliding off a slope too steep to stand on, or falling, outruns its own legs. The ground decides how far it fell, not the client.
+    if (p.y - m.y > 0.8 * d && p.y - m.y < 6 && d < 6) {
+      const drop = p.y - Math.max(m.y, this.groundY(x, z));
+      if (drop > 0.8 * d) p.budget += Math.min(drop, d) * 0.5;
+    }
+    // A second, long-window budget. Packet bunching may borrow up to 0.8 s of
+    // run distance, but that debt survives corrections and animation changes.
+    const foot = p.mo.mode === 'ground';
+    const run = CLASSES[p.cls].moveSpeed * Math.max(1, moveMul(p));
+    const remaining = strideLeft(p.stride, elapsed, foot ? d : 0, run);
+    // Time still passes when a packet is refused. Only accepted distance costs stamina.
+    p.stride = strideLeft(p.stride, elapsed, 0, run);
     if (d > 35) { if (this.t > p.corrGrace) this.correct(p, 'teleport'); return; }
-    if (d > p.budget + 0.75) { if (this.t > p.corrGrace) this.correct(p, 'speed'); return; }
+    if (d > p.budget + 0.75 || remaining < -.8) { if (this.t > p.corrGrace) this.correct(p, 'speed'); return; }
     if (Math.abs(x) > WORLD_HALF || Math.abs(z) > WORLD_HALF) { this.correct(p, 'bounds'); return; }
     p.budget -= d;
     // Reuse the terrain sample for contact damage. At a channel edge even
@@ -483,6 +503,7 @@ class Sim {
     // cliffs. The ceiling now follows the ground the player launched from (shared/sim/motion.js).
     const refused = checkMove(this, p, x, y, z, d, elapsed);
     if (refused) { p.budget += d; if (this.t > p.corrGrace) this.correct(p, refused); return; }
+    p.stride = remaining;
     p.x = x; p.y = y; p.z = z; noteMove(p);
     p.hov = Math.max(0, y - Math.max(h, surface)); // creature-sim: height off the ground, for the combat height test
     if (isNum(m.ry)) p.ry = m.ry;
@@ -728,6 +749,8 @@ class Sim {
       const lead = first('homeOffer', this, p, n);
       if (lead) content.options.push(lead);
     }
+    const way = wayHome(p, n);
+    if (way && !wasFinished) content.options.unshift(way);
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, ...content });
     return true;
   }
@@ -869,6 +892,11 @@ class Sim {
       clearStatuses(p); applyStatus(this, p, 'invuln', 3, 1, p); p.invuln = true; p.invulnUntil = this.t + 3000;
     }
     p.casting = null;
+    // Whoever fell to the wilds with an empty belt is handed one draught, so that one fall does not make the next.
+    if (!stuck && !p.bot && p.fellTo === 'road' && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
+    p.fellTo = null;
+    const back = stuck ? null : roadsideOf(p.fellAt); p.fellAt = null;
+    if (back) return this.place(p, back.x, back.z, 'respawn');
     if (camp) return this.place(p, camp.x, camp.z, 'respawn');
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
   }
@@ -956,12 +984,18 @@ class Sim {
     this.grid.insert(m);
   }
 
-  kill(dst, src) {
+  kill(dst, src, what = '') {
     if (!dst.alive) return;
     dst.alive = false; dst.hp = 0; dst.anim = 'dead'; dst.casting = null;
     clearStatuses(dst);
     const credit = src && src.own ? this.ents.get(src.own) : src;
-    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null }, dst.x, dst.z);
+    if (dst.k === 'p') {
+      const last = dst.storyFightUntil > this.t && [...dst.quests.values()].some((q) => q.encounter === 'return-7');
+      if (last) dst.finaleFalls = (dst.finaleFalls ?? 0) + 1;
+      dst.fellAt = last ? this.storyEncounters.find((s) => s.storyEncounter === 'return-7' && Math.hypot(s.x - dst.x, s.z - dst.z) < 160) ?? null : null;
+    }
+    const wake = dst.k === 'p' ? roadsideOf(dst.fellAt) : null;
+    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }), ...(wake && { wake: [q2(wake.x), q2(wake.z)] }) }, dst.x, dst.z);
     if (dst.k === 'm' && dst.rift) onRiftMobKilled(this, dst);
     // Oath Mastery 'Weave Hunger': the killing player heals a share of maximum health
     if (dst.k === 'm' && !dst.own && credit?.k === 'p' && credit.alive && credit.mastery) {
@@ -971,9 +1005,9 @@ class Sim {
     if (dst.k === 'p') {
       this.stats.deaths++;
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
-      dst.deadAt = this.t; dst.tgt = null;
+      dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
-      if (!dst.bot) this.sysTo(dst, `You were slain${src ? ` by ${src.name}` : ''}. Respawn at your nearest attuned shrine.`);
+      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${wake ? 'You will wake on the road nearby.' : 'Respawn at your nearest attuned shrine.'}`);
       dst.youDirty = true;
       return;
     }
@@ -999,7 +1033,12 @@ class Sim {
       this.giveXp(p, (baseXp * wildXp(p.lvl) * f * (1 + 0.2 * (n - 1))) / n);
       const loot = rollLoot(this.rng, dst, p);
       p.gold += loot.gold;
-      const got = loot.items.filter((it) => addItem(p, it));
+      const got = loot.items.filter((it) => {
+        if (addItem(p, it) || (makeRoom(this, p) && addItem(p, it))) return true;
+        const paid = payFor(p, it); loot.gold += paid;
+        if (!p.bot) this.sysTo(p, `No room for ${it.name}: ${paid} gold instead.`);
+        return false;
+      });
       this.evTo(p, { type: 'loot', id: p.id, src: dst.id, gold: loot.gold, items: got.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
       if (dst.role === 'boss' && !p.bot) this.system(`${p.name} helped defeat ${dst.name}!`, dst.x, dst.z, 600, dst.scope);
       onKill(this, p, dst);
@@ -1229,6 +1268,14 @@ class Sim {
       events: activeEvents(this), counters: { ...this.stats },
     };
   }
+}
+
+/** Whoever falls to the story's last fight wakes on the road in front of it, out of its sight, not a realm's walk away. */
+function roadsideOf(site) {
+  const o = site?.approach?.origin; if (!o) return null;
+  const d = Math.hypot(o.x - site.x, o.z - site.z); if (d < 1) return null;
+  const k = Math.min(1, 62 / d);
+  return { x: site.x + (o.x - site.x) * k, z: site.z + (o.z - site.z) * k };
 }
 
 export function createSim(opts = {}) {

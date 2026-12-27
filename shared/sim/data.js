@@ -11,13 +11,13 @@
 export const ELEMENT_STATUS = {
   fire: ['burn', 0.45, 4, 0.12],      // DoT: magnitude x hit damage per second
   frost: ['chill', 0.6, 3, 0.4],      // slow 40%
-  storm: ['shock', 0.25, 0.7, 1],     // brief stun
+  storm: ['shock', 0.35, 0.7, 1],     // brief stun
   water: ['soak', 0.6, 5, 0.15],      // slow 15%, primes storm/frost reactions
   earth: ['root', 0.3, 1.4, 1],
   wind: ['stagger', 0.35, 0.5, 3],    // knockback (m) + brief stun
   nature: ['root', 0.3, 1.6, 1],
   poison: ['poison', 0.55, 6, 0.08],  // stacking DoT
-  light: ['radiant', 1, 0, 0.12],     // caster heals 12% of damage dealt
+  light: ['radiant', 1, 0, 0.12],     // caster heals 12% of damage dealt and draws back LIGHT_MANA
   cosmic: ['gravity', 0.4, 2.5, 0.3], // slow 30%
   shadow: ['weaken', 0.4, 5, 0.15],   // target deals 15% less damage
   blood: ['bleed', 0.5, 5, 0.1],      // DoT + 15% lifesteal on the hit
@@ -25,6 +25,9 @@ export const ELEMENT_STATUS = {
   time: ['slow', 0.45, 3, 0.3],       // slow 30%; caster cooldowns tick 0.5 s
   tech: ['sunder', 0.4, 6, 0.3],      // armor -30%
 };
+
+/** Share of full mana a direct strike of light gives back: Daybreak outlasts what it cannot catch. */
+export const LIGHT_MANA = 0.015;
 
 /** Status catalogue: kind drives the simulation, fx id is what clients display. */
 export const STATUSES = {

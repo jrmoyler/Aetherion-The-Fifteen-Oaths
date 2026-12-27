@@ -10,26 +10,32 @@ import { createServer } from 'vite';
 import { buildCamps } from '../../shared/sim/world.js';
 const out = fileURLToPath(new URL('../../validation/playable-upgrade/', import.meta.url));
 await mkdir(out, {recursive:true});
-const camp = buildCamps(15015).filter(c=>c.oath==='oath-01').sort((a,b)=>a.level-b.level)[0];
+const camps = buildCamps(15015).filter(c=>c.oath==='oath-01').sort((a,b)=>a.level-b.level), camp = camps[0], hard = camps.at(-1); // a gentle first fight, and one a new hero cannot win
 const server = await createServer({root:fileURLToPath(new URL('../',import.meta.url)),server:{host:'127.0.0.1',port:0,hmr:false,watch:{ignored:['**/*']}}});
 await server.listen();
 const baseUrl = process.env.AETHERION_BASE_URL || `http://127.0.0.1:${server.httpServer.address().port}`;
 const browser = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || '/tmp/chromium', args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-const page = await browser.newPage({viewport:{width:800,height:600}});
 const errors=[], failures=[];
-page.on('pageerror',e=>errors.push(e.message));
-page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
-page.on('response',r=>{if(r.status()>=400) failures.push(`${r.status()} ${r.url()}`);});
-const result={scenario:{camp,spawn:{x:camp.x+24,z:camp.z},oath:'oath-01',cls:'sorcerer'},checks:{}};
-try {
- await page.goto(`${baseUrl}/?offline=1&q=low&bots=0&oath=oath-01&cls=sorcerer&name=CombatReview&spawn=${camp.x+24},${camp.z}&nointro=1`);
- await page.waitForFunction(()=>window.__aetherion?.ui?.state?.inGame,null,{timeout:120000});
- console.log('combat: entered game');
+let page;
+/** A new hero beside a camp, by the supported offline spawn URL, in a browser with no saved heroes. */
+const enter=async(at,name)=>{
+ await page?.context().close();
+ page=await (await browser.newContext({viewport:{width:800,height:600}})).newPage();
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
+ page.on('response',r=>{if(r.status()>=400) failures.push(`${r.status()} ${r.url()}`);});
+ await page.goto(`${baseUrl}/?offline=1&q=low&bots=0&oath=oath-01&cls=sorcerer&name=${name}&spawn=${at.x},${at.z}&nointro=1`);
+ await page.waitForFunction(()=>window.__aetherion?.ui?.state?.inGame,null,{timeout:300000});
  await page.evaluate(()=>{
    window.__combatEvidence=[];
    const c=window.__aetherion;
    c.bus.on('net:ev',e=>{if(['cast','hit','death','xp','loot','fail'].includes(e.type))window.__combatEvidence.push(JSON.parse(JSON.stringify(e)));});
  });
+};
+const result={scenario:{camp,spawn:{x:camp.x+24,z:camp.z},oath:'oath-01',cls:'sorcerer'},checks:{}};
+try {
+ await enter({x:camp.x+24,z:camp.z},'CombatReview');
+ console.log('combat: entered game');
 
  await page.keyboard.press('Tab');
  await page.waitForFunction(()=>!!window.__aetherion.combat.target,null,{timeout:15000});
@@ -48,14 +54,10 @@ try {
  result.checks.mouseHoldCastCount=await page.evaluate(()=>window.__combatEvidence.filter(e=>e.type==='cast'&&e.src===window.__aetherion.net.selfId&&e.slot===0).length);
  await page.mouse.up();
  await page.keyboard.down('Digit1');
- await page.waitForFunction(()=>window.__combatEvidence.some(e=>e.type==='death'&&e.id===window.__aetherion.net.selfId),null,{timeout:30000});
+ await page.waitForFunction(()=>window.__combatEvidence.some(e=>e.type==='death'&&e.killer===window.__aetherion.net.selfId),null,{timeout:180000});
  await page.keyboard.up('Digit1');
- result.checks.playerDeath=true;
+ console.log('combat: enemy defeated');
 
- await page.screenshot({path:`${out}/combat-death.png`});
- await page.getByRole('button',{name:'Return to the Shrine',exact:true}).click({timeout:15000});
- await page.waitForFunction(()=>window.__aetherion.net.you.hp>0 && window.__aetherion.actors.player.alive,null,{timeout:15000});
- result.checks.shrineRespawn=true;
  result.runtime=await page.evaluate(()=>{
    const c=window.__aetherion, events=window.__combatEvidence;
    return {self:c.net.selfId,hp:c.net.you.hp,level:c.net.you.lvl,xp:c.net.you.xp,frames:c.clock.frame,model:c.actors.player.bodyUrl,
@@ -68,7 +70,21 @@ try {
  result.checks.targetDamage=result.runtime.hits.filter(e=>e.dst===result.targetBefore.id).reduce((sum,e)=>sum+e.amount,0);
  assert.ok(result.runtime.casts.some(e=>e.slot>0),'Technique input reaches authoritative simulation');
  assert.ok(result.runtime.hits.length>0,'Attacks deal authoritative damage');
- assert.ok(result.runtime.hp>0,'Shrine restores player health');
+ assert.ok(result.checks.enemyDefeated,'The first fight can be won');
+ assert.ok(result.checks.targetDamage>0,'The chosen target takes the damage');
+
+ await enter(hard,'CombatFall');
+ await page.keyboard.press('Tab');
+ await page.waitForFunction(()=>!!window.__aetherion.combat.target,null,{timeout:30000});
+ await page.keyboard.down('Digit1'); // a camp may let a stranger stand; it does not forgive a blow
+ await page.waitForFunction(()=>window.__combatEvidence.some(e=>e.type==='death'&&e.id===window.__aetherion.net.selfId),null,{timeout:180000});
+ await page.keyboard.up('Digit1');
+ result.checks.playerDeath=true; console.log('combat: hero fell');
+ await page.screenshot({path:`${out}/combat-death.png`});
+ await page.getByRole('button',{name:/^Return to .*shrine$/i}).click({timeout:15000});
+ await page.waitForFunction(()=>window.__aetherion.net.you.hp>0 && window.__aetherion.actors.player.alive,null,{timeout:60000});
+ await page.waitForFunction(()=>!document.querySelector('.ae-death:not([hidden])'),null,{timeout:30000}); // the screen goes when the hero is up
+ result.checks.shrineRespawn=true;
  await page.screenshot({path:`${out}/combat-respawn.png`});
  assert.deepEqual(errors,[]); assert.deepEqual(failures,[]);
  result.status='passed';

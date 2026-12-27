@@ -17,7 +17,7 @@ const RESPAWN_MS = 12000;
 export function openingMob(S, site, storyMember, fields) {
   const champion = site.storyEncounter === 'breach';
   const offset = champion ? 0 : (storyMember * 2 - 1) * 4;
-  const extra = { hpMul: champion ? .35 : .56, fields: { camp: site, storyMember, respawnMs: champion ? 32000 : 24000, ...fields } };
+  const extra = { hpMul: champion ? .8 : 1.4, fields: { camp: site, storyMember, respawnMs: champion ? 32000 : 24000, ...fields } };
   if (champion) {
     extra.name = ORIGINS[site.oath].sentinel;
     extra.fields.armor = 5;
@@ -87,7 +87,7 @@ export function tickEncounters(S) {
       const m = site.mobs.find((o) => o.storyMember === member && (o.alive || o.respawnMs > 0));
       if (wanted && !m) {
         const fields = { scope: site, respawnMs: RESPAWN_MS };
-        site.mobs.push(pick.q.site ? returnMob(S, site, pick.q, member, fields) : openingMob(S, site, member, fields));
+        site.mobs.push(pick.q.site ? returnMob(S, site, pick.q, member, fields, pick.p.lvl) : openingMob(S, site, member, fields));
       } else if (!wanted && m) strike(S, m);
     }
     site.mobs = site.mobs.filter((m) => m.alive || m.respawnMs > 0);

@@ -19,11 +19,11 @@ export function createFieldGuide(ui) {
   let device = ctx.input?.device ?? (ui.touchMode ? 'touch' : 'kbm');
   let talkGoal = null;
   const steps = [
-    ['move', 'Find your footing', 'I · ARRIVAL', { kbm: 'Move with WASD. Hold Shift to sprint; drag to look around.', touch: 'Move with the left thumbstick. Drag the right side to look around.', gamepad: 'Move with the left stick. Look with the right stick; press L3 to sprint.' }],
-    ['talk', 'Hear the terms', 'II · THE COVENANT', { kbm: 'Follow the destination below. Within eight metres, press F to speak.', touch: 'Follow the destination below. Tap “Speak” when you reach the citizen.', gamepad: 'Follow the destination below. Press D-pad right when you reach the citizen.' }],
-    ['target', 'Read your opponent', 'III · THE WILDS', { kbm: 'Approach the marked camp. Tab selects a nearby hostile.', touch: 'Approach the marked camp. Tap the target control to select a hostile.', gamepad: 'Approach the marked camp. R3 selects the nearest hostile; D-pad left cycles targets.' }],
-    ['cast', 'Invoke your Oath', 'IV · FIRST INVOCATION', { kbm: '1 is your basic attack. 2–5 cast techniques; R casts your signature technique, U your Oath Ultimate once it is charged. Let the cast finish.', touch: 'Tap an ability and let its cast finish. Mana and cooldowns govern your next action.', gamepad: 'X attacks. Y, RB, LB and RT cast techniques; LT + RT casts the ultimate. Let the cast finish.' }],
-    ['hit', 'Make it count', 'V · FIRST CONTACT', { kbm: 'Close to attack range. Hold 1, or click the world then hold left mouse, to attack. C dodges.', touch: 'Stay in range and tap your attack. Use Dodge to evade an incoming strike.', gamepad: 'Stay in range and hold X to attack. B dodges an incoming strike.' }],
+    ['move', 'Find your footing', 'I · ARRIVAL', { kbm: 'Move with {forward} {left} {back} {right}. Hold {sprint} to sprint; drag to look around.', touch: 'Move with the left thumbstick. Drag the right side to look around.', gamepad: 'Move with the left stick. Look with the right stick; press {sprint} to sprint.' }],
+    ['talk', 'Hear the terms', 'II · THE COVENANT', { kbm: 'Follow the destination below. Within eight metres, press {interact} to speak.', touch: 'Follow the destination below. Tap “Speak” when you reach the citizen.', gamepad: 'Follow the destination below. Press {interact} when you reach the citizen.' }],
+    ['target', 'Read your opponent', 'III · THE WILDS', { kbm: 'Approach the marked camp. {target} selects a nearby hostile.', touch: 'Approach the marked camp. Tap the target control to select a hostile.', gamepad: 'Approach the marked camp. {targetNearest} selects the nearest hostile; {target} cycles targets.' }],
+    ['cast', 'Invoke your Oath', 'IV · FIRST INVOCATION', { kbm: '{slot0} is your basic attack. {slot1} to {slot4} cast techniques; {slot5} casts your signature technique, {ult} your Oath Ultimate once it is charged. Let the cast finish.', touch: 'Tap an ability and let its cast finish. Mana and cooldowns govern your next action.', gamepad: '{slot0} attacks. {slot1}, {slot2}, {slot3} and {slot4} cast techniques; {slot5} casts your signature technique, {ult} your Oath Ultimate once it is charged. Let the cast finish.' }],
+    ['hit', 'Make it count', 'V · FIRST CONTACT', { kbm: 'Close to attack range. Hold {slot0}, or click the world then hold left mouse, to attack. {dodge} dodges.', touch: 'Stay in range and tap your attack. Use Dodge to evade an incoming strike.', gamepad: 'Stay in range and hold {slot0} to attack. {dodge} dodges an incoming strike.' }],
   ];
   const heading = h('button', { type: 'button', class: 'ae-guide__head', 'aria-expanded': 'true' });
   const chapter = h('span', { class: 'ae-onboarding__chapter' });
@@ -51,7 +51,7 @@ export function createFieldGuide(ui) {
     heading.textContent = `${content.hidden ? '+ ' : '− '}Prologue${content.hidden && step ? ' · ' + step[1] : ''}`;
     chapter.textContent = step?.[2] ?? 'PROLOGUE COMPLETE';
     title.textContent = step?.[1] ?? 'The road is open';
-    hint.textContent = step ? step[3][device] || step[3].kbm : 'Your actions have opened the journey. Follow your covenant tasks, strengthen your equipment, and return to a shrine when you need to recover.';
+    hint.textContent = step ? ui.controls.fill(step[3][device] || step[3].kbm, device) : 'Your actions have opened the journey. Follow your covenant tasks, strengthen your equipment, and return to a shrine when you need to recover.';
     reset.hidden = completed.size < steps.length;
     progress.textContent = `${completed.size} / ${steps.length} chapters learned through play`;
     milestones.forEach((node, i) => { node.setAttribute('data-state', completed.has(steps[i][0]) ? 'complete' : step?.[0] === steps[i][0] ? 'active' : 'pending'); });
@@ -71,6 +71,7 @@ export function createFieldGuide(ui) {
     }
   }
   ctx.bus.on('input:device', (e) => { device = e.device; render(); });
+  for (const on of ['input:bindings', 'input:pad']) ctx.bus.on(on, () => render());
   ctx.bus.on('combat:target', (e) => { if (e?.id != null && ctx.combat?.isEnemy?.(e.id)) mark('target'); });
   ctx.bus.on('net:ev', (payload) => {
     const e = payload?.e ?? payload;
@@ -122,7 +123,8 @@ export function createFieldGuide(ui) {
       if (road && (!nearby || nearby.idle || (nearby === work && road.d < work.d))) nearby = road;
       prompt.hidden = !nearby;
       prompt.className = `ae-interact ae-panel${!nearby?.idle ? '' : nearby.placing ? ' is-refused' : ' is-idle'}`;
-      if (nearby) prompt.textContent = `${nearby.idle ? '' : device === 'kbm' ? '[F] ' : device === 'gamepad' ? '[D-pad →] ' : ''}${nearby.label}`;
+      const key = nearby?.idle ? null : ui.controls.name('interact');
+      if (nearby) prompt.textContent = `${key ? `[${key}] ` : ''}${nearby.label}`;
     }
     if (interacting) {
       if (nearby?.run) nearby.run();

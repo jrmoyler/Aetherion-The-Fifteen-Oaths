@@ -1,0 +1,30 @@
+/* The wait before a realm: the chosen hero stands in front of the place they are about to enter. */
+.ae-loading__realm, .ae-loading__hero { display: none; }
+#ui .ae-loading.has-hero { display: block; background: #0a0f17; overflow: hidden; }
+.ae-loading.has-hero .ae-loading__realm { display: block; position: absolute; inset: -12px; background: center / cover no-repeat; filter: blur(3px) brightness(.88); }
+.ae-loading.has-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 12, 19, .94) 0%, rgba(8, 12, 19, .8) 34%, rgba(8, 12, 19, .1) 66%, rgba(8, 12, 19, .35) 100%), linear-gradient(0deg, rgba(8, 12, 19, .85), transparent 26%); }
+.ae-loading.has-hero .ae-loading__hero { display: block; position: absolute; z-index: 1; right: 6vw; bottom: 0; width: 46vw; height: 94%; }
+.ae-loading__hero::before { content: ''; position: absolute; left: 18%; right: 18%; bottom: 1%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .7), transparent); }
+.ae-loading__hero img { position: absolute; left: 50%; bottom: 3%; max-width: 100%; height: 95%; object-fit: contain; object-position: 50% 100%; transform: translateX(-50%); }
+#ui .ae-loading.has-hero .ae-loading__inner { position: absolute; z-index: 2; left: calc(max(5vw, 24px) + var(--sal)); top: 50%; transform: translateY(-50%); width: min(520px, 44vw); text-align: left; }
+#ui .ae-loading.has-hero .ae-loading__ring { width: 88px; height: 88px; margin: 0 0 18px -4px; }
+#ui .ae-loading.has-hero .ae-loading__ring .core { inset: 20px; }
+#ui .ae-loading.has-hero .ae-loading__word { padding: 0; font: 500 clamp(30px, 4.2vw, 56px)/1.05 var(--serif); letter-spacing: .01em; text-transform: none; }
+#ui .ae-loading.has-hero .ae-loading__sub { margin: 10px 0 30px; padding: 0; font: 500 16px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: #e6d6ac; }
+#ui .ae-loading.has-hero .ae-loading__meta { font-size: 13px; letter-spacing: 0; color: #d3ccbd; }
+#ui .ae-loading.has-hero .ae-loading__tip { display: block; margin: 26px 0 0; max-width: none; min-height: 5.4em; padding: 14px 16px; font-size: 15px; line-height: 1.5; border: 0; border-left: 2px solid var(--accent); border-radius: 0; background: rgba(8, 12, 19, .72); }
+#ui .ae-loading.has-hero .ae-loading__tip b { display: block; margin-bottom: 6px; font: 600 13px/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--accent); }
+#ui .ae-loading.has-hero .ae-quote { display: none; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .ae-loading.has-hero::after { background: linear-gradient(0deg, rgba(8, 12, 19, .97) 0%, rgba(8, 12, 19, .9) 40%, rgba(8, 12, 19, 0) 62%); }
+  .ae-loading.has-hero .ae-loading__hero { right: 0; left: 0; width: auto; top: calc(12px + var(--sat)); height: 56%; bottom: auto; }
+  #ui .ae-loading.has-hero .ae-loading__inner { top: auto; bottom: calc(22px + var(--sab)); left: 20px; width: calc(100% - 40px); transform: none; }
+  #ui .ae-loading.has-hero .ae-loading__ring { display: none; }
+  #ui .ae-loading.has-hero .ae-loading__sub { margin: 6px 0 18px; font-size: 15px; }
+  #ui .ae-loading.has-hero .ae-loading__tip { margin-top: 16px; font-size: 14px; padding: 10px 12px; }
+}
+@media (max-height: 480px) {
+  #ui .ae-loading.has-hero .ae-loading__ring { display: none; }
+  #ui .ae-loading.has-hero .ae-loading__sub { margin: 4px 0 14px; font-size: 14px; }
+  #ui .ae-loading.has-hero .ae-loading__tip { margin-top: 12px; padding: 8px 12px; min-height: 0; font-size: 13px; }
+}

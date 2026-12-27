@@ -125,7 +125,18 @@ function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refS
   const il = buf.idx(n - 1);
   emit(buf.a[il * 3], buf.a[il * 3 + 1], buf.a[il * 3 + 2], buf.b[il * 3], buf.b[il * 3 + 1], buf.b[il * 3 + 2], buf.t[il], written ? out.speed[written - 1] : 0);
   if (overflow) return -1;
-  for (let k = 0; k < written; k++) out.u[k] = written > 1 ? k / (written - 1) : 1;
+  // Texture coordinates follow distance along the cutting edge. Uniform
+  // index spacing squeezed motifs into the last few centimetres at low speed
+  // and made them jump whenever the subdivision count changed.
+  let length = 0;
+  out.u[0] = 0;
+  for (let k = 1; k < written; k++) {
+    const j = k * 3, b = out.b;
+    length += Math.hypot(b[j] - b[j-3], b[j+1] - b[j-2], b[j+2] - b[j-1]);
+    out.u[k] = length;
+  }
+  for (let k = 1; k < written - 1; k++) out.u[k] = length > 1e-6 ? out.u[k] / length : k / (written - 1);
+  out.u[written - 1] = 1;
   return written >= 2 ? written : 0;
 }
 
@@ -188,7 +199,7 @@ const RIBBON_FRAGMENT = /* glsl */`
     if (s == 1) { float n = rn(vec2(u * 8.0, edge * 2.6 - uTime * 6.0)); return vec3(smoothstep(-0.05, 0.1, n + edge * 0.55 - old * 1.25 - 0.18), edge * 0.35 * n, 0.0); }
     if (s == 2) { float f = fract(u * 7.0), cut = 0.25 + 0.6 * abs(f * 2.0 - 1.0); return vec3(step(cut, edge + 0.12) * 1.35, step(0.5, f) * 0.4, step(f, 0.5) * 0.22); }
     if (s == 3) { float z = 0.62 + 0.5 * (rl(u * 13.0 + floor(uTime * 20.0) * 3.0) - 0.5), d = abs(edge - z); return vec3(0.22 + 2.2 * (1.0 - smoothstep(0.05, 0.13, d)), 1.0 - smoothstep(0.02, 0.09, d), 0.0); }
-    if (s == 4) { float w = 0.12 * sin(u * 17.0 - uTime * 7.0), foam = smoothstep(0.74, 0.8, edge + w); return vec3(0.75 + foam * 0.7, foam * 0.75 + 0.35 * smoothstep(0.05, 0.0, abs(edge - 0.5 - w)), 0.0); }
+    if (s == 4) { float w = 0.12 * sin(u * 17.0 - uTime * 7.0), foam = smoothstep(0.74, 0.8, edge + w); return vec3(0.75 + foam * 0.7, foam * 0.75 + 0.35 * (1. - smoothstep(0.0, 0.05, abs(edge - 0.5 - w))), 0.0); }
     if (s == 5) { float g = rn(vec2(u * 15.0, edge * 5.0)); return vec3(step(0.38 + old * 0.4, g) * 1.3, 0.0, step(g, 0.6) * 0.45); }
     if (s == 6) { float l = max(max(1.0 - abs(edge - 0.94) * 14.0, 1.0 - abs(edge - 0.68) * 17.0), 1.0 - abs(edge - 0.42) * 20.0); return vec3(max(0.12, l * 1.7), l * 0.4, 0.0); }
     if (s == 7) { float lobe = abs(sin(u * 19.0)); return vec3(step(0.42 + 0.42 * (1.0 - lobe), edge + 0.1) * 1.3, 0.0, (1.0 - lobe) * 0.45); }
@@ -219,6 +230,15 @@ const RIBBON_FRAGMENT = /* glsl */`
     vec3 cut = torn(edge); col = mix(mix(col, uCore, clamp(cut.y, 0.0, 1.0)), uRim * .1, cut.z);
     if (uStyle > .5) body = max(body, smoothstep(.18, .62, edge) * .72);
     float alpha = cut.x * pow(fresh, 1.15) * max(body, ink * .65) * (.5 + .5 * streak) * uOpacity;
+    // One continuous cutting edge and its coloured shoulder. The art
+    // behind it can tear away completely without hiding the trajectory.
+    float width = clamp(fwidth(edge), .012, .175);
+    float path = mix(.845, 1., uMode) - edge;
+    float stroke = 1. - smoothstep(.012, .049 + width, abs(path));
+    float shoulder = 1. - smoothstep(.035, .175 + width, abs(path));
+    float trace = max(stroke, .54 * shoulder) * smoothstep(.02,.55,fresh);
+    col = mix(col, mix(uMid, uCore, stroke), trace);
+    alpha = max(alpha, trace * uOpacity * .95);
     alpha *= smoothstep(0.0, 0.12, vU);
     gl_FragColor = vec4(min(col, vec3(2.0)), clamp(alpha, 0.0, 1.0));
     #include <tonemapping_fragment>

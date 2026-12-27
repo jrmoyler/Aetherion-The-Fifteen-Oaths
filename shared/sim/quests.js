@@ -86,7 +86,7 @@ export function addQuest(S, p, def) {
   if (!def || p.quests.has(def.id)) return null;
   const q = { ...def, progress: 0, done: false };
   p.quests.set(q.id, q);
-  if (q.site) stageReturn(S, q);
+  if (q.site) stageReturn(S, q, p.lvl);
   S.evTo(p, { type: 'quest', id: p.id, quest: questView(q, S, p) });
   p.youDirty = true; p.saveDirty = true;
   // Discovery is permanent: arriving here after exploration must never strand the chain.
@@ -114,7 +114,7 @@ export function restoreCampaignQuest(S, p) {
     for (let n = 0; members.size < credited; n++) members.add(n);
     const q = { ...next, done: false, progress: credited, storyMembers: [...members].slice(0, credited) };
     p.quests.set(q.id, q);
-    stageReturn(S, q);
+    stageReturn(S, q, p.lvl);
     return;
   }
   // A finished quest advances the step atomically. A stale payload for an active

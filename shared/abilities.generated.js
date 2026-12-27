@@ -8039,170 +8039,170 @@ export const KITS = {
    {
     "id": "linear/ice",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
+    "cooldown": 4.5,
+    "mana": 9,
+    "damage": 16,
+    "castTime": 0.15
    },
    {
-    "id": "handcast/glacial",
+    "id": "codex/whiteout",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
-    "castTime": 0.25
+    "cooldown": 6,
+    "mana": 11,
+    "damage": 20,
+    "castTime": 0.2
    },
    {
     "id": "codex/avalanche",
     "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 26,
     "castTime": 0.25
    },
    {
-    "id": "linear/glacier",
+    "id": "matrix-atelier/iceauger",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
+    "cooldown": 12,
+    "mana": 21,
+    "damage": 37,
+    "castTime": 0.35
    },
    {
     "id": "handcast/frost",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 38,
+    "mana": 38,
+    "damage": 45,
+    "castTime": 0.7
    }
   ],
   "sorcerer": [
    {
-    "id": "linear/glacier",
+    "id": "handcast/glacial",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
-   },
-   {
-    "id": "handcast/frost",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 17,
+    "castTime": 0.3
    },
    {
     "id": "codex/permafrost",
+    "slot": 1,
+    "cooldown": 9,
+    "mana": 16,
+    "damage": 27,
+    "castTime": 0.4
+   },
+   {
+    "id": "vfx-shots/cryo",
     "slot": 2,
     "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
+    "mana": 22,
+    "damage": 33,
+    "castTime": 0.3
    },
    {
-    "id": "linear/ice",
+    "id": "linear/glacier",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
+    "cooldown": 19,
+    "mana": 31,
+    "damage": 52,
+    "castTime": 0.7
    },
    {
-    "id": "handcast/glacial",
+    "id": "codex/calving",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 50,
+    "mana": 50,
+    "damage": 62,
+    "castTime": 1.1
    }
   ]
  },
  "oath-03": {
   "ninja": [
    {
-    "id": "linear/thunder",
-    "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
-   },
-   {
-    "id": "linear-ext/boost",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 0,
-    "castTime": 0.25
-   },
-   {
     "id": "collective/chain",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
-    "castTime": 0.25
+    "slot": 0,
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 29,
+    "castTime": 0.15
    },
    {
     "id": "atlas/relay",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
+    "slot": 1,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 38,
+    "castTime": 0.2
    },
    {
     "id": "codex/balllightning",
+    "slot": 2,
+    "cooldown": 10,
+    "mana": 18,
+    "damage": 53,
+    "castTime": 0.3
+   },
+   {
+    "id": "linear-ext/boost",
+    "slot": 3,
+    "cooldown": 16,
+    "mana": 22,
+    "damage": 0,
+    "castTime": 0.15
+   },
+   {
+    "id": "linear/thunder",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 32,
+    "mana": 32,
+    "damage": 64,
+    "castTime": 0.6
    }
   ],
   "sorcerer": [
    {
-    "id": "linear/snare",
+    "id": "linear-ext/electrical",
     "slot": 0,
     "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
+    "mana": 11,
+    "damage": 20,
+    "castTime": 0.35
+   },
+   {
+    "id": "matrix-atelier/stormstitch",
+    "slot": 1,
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 29,
+    "castTime": 0.3
+   },
+   {
+    "id": "linear/snare",
+    "slot": 2,
+    "cooldown": 13,
+    "mana": 22,
+    "damage": 40,
     "castTime": 0.45
    },
    {
-    "id": "linear-ext/electrical",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
+    "id": "vfx-shots-2/tempest",
+    "slot": 3,
+    "cooldown": 17,
+    "mana": 28,
+    "damage": 50,
+    "castTime": 0.6
    },
    {
     "id": "casting/gyro",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
-   },
-   {
-    "id": "matrix-new/ionstorm",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "linear/thunder",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 54,
+    "mana": 54,
+    "damage": 65,
+    "castTime": 1
    }
   ]
  },
@@ -8211,170 +8211,170 @@ export const KITS = {
    {
     "id": "linear/meteor",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
-   },
-   {
-    "id": "linear-ext/fire",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 0,
-    "castTime": 0.25
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 18,
+    "castTime": 0.2
    },
    {
     "id": "codex/solarlash",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
-    "castTime": 0.25
-   },
-   {
-    "id": "linear-ext/pyre",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
+    "slot": 1,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 23,
+    "castTime": 0.2
    },
    {
     "id": "linear-ext/firePortal",
+    "slot": 2,
+    "cooldown": 14,
+    "mana": 24,
+    "damage": 35,
+    "castTime": 0.3
+   },
+   {
+    "id": "linear-ext/fire",
+    "slot": 3,
+    "cooldown": 18,
+    "mana": 24,
+    "damage": 0,
+    "castTime": 0.2
+   },
+   {
+    "id": "collective/swarm",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 36,
+    "mana": 36,
+    "damage": 42,
+    "castTime": 0.7
    }
   ],
   "sorcerer": [
    {
-    "id": "linear-ext/pyre",
+    "id": "matrix-atelier/chimneycoil",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
+    "cooldown": 5.5,
+    "mana": 11,
+    "damage": 17,
+    "castTime": 0.25
    },
    {
-    "id": "linear-ext/firePortal",
+    "id": "linear-ext/pyre",
     "slot": 1,
     "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
+    "mana": 16,
+    "damage": 23,
+    "castTime": 0.4
+   },
+   {
+    "id": "handcast/phoenix",
+    "slot": 2,
+    "cooldown": 14,
+    "mana": 24,
+    "damage": 32,
     "castTime": 0.45
    },
    {
     "id": "linear-extended/ward",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
-   },
-   {
-    "id": "handcast/phoenix",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
+    "cooldown": 20,
+    "mana": 33,
+    "damage": 46,
+    "castTime": 0.65
    },
    {
     "id": "casting/dragon",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 52,
+    "mana": 52,
+    "damage": 52,
+    "castTime": 1.1
    }
   ]
  },
  "oath-09": {
   "ninja": [
    {
-    "id": "linear/beam",
+    "id": "codex/noonblade",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 21,
+    "castTime": 0.15
    },
    {
-    "id": "linear-extended/rend",
+    "id": "codex/haloguillotine",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 28,
+    "castTime": 0.2
    },
    {
     "id": "casting/chains",
     "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
+    "cooldown": 11,
+    "mana": 19,
+    "damage": 42,
+    "castTime": 0.35
+   },
+   {
+    "id": "codex/seraph",
+    "slot": 3,
+    "cooldown": 15,
+    "mana": 25,
+    "damage": 48,
+    "castTime": 0.4
    },
    {
     "id": "casting/lance",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "collective/prism",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
+    "cooldown": 42,
+    "mana": 42,
+    "damage": 70,
     "castTime": 0.9
    }
   ],
   "sorcerer": [
    {
-    "id": "linear-extended/rend",
+    "id": "linear/beam",
     "slot": 0,
     "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
-   },
-   {
-    "id": "casting/chains",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
-   },
-   {
-    "id": "casting/lance",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
+    "mana": 11,
+    "damage": 28,
     "castTime": 0.45
    },
    {
     "id": "collective/prism",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
+    "slot": 1,
+    "cooldown": 9,
+    "mana": 16,
+    "damage": 39,
     "castTime": 0.45
+   },
+   {
+    "id": "codex/photonwell",
+    "slot": 2,
+    "cooldown": 13,
+    "mana": 22,
+    "damage": 47,
+    "castTime": 0.45
+   },
+   {
+    "id": "linear-extended/rend",
+    "slot": 3,
+    "cooldown": 20,
+    "mana": 33,
+    "damage": 73,
+    "castTime": 0.7
    },
    {
     "id": "matrix-new/starfall",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 55,
+    "mana": 55,
+    "damage": 88,
+    "castTime": 1.2
    }
   ]
  },
@@ -8384,83 +8384,83 @@ export const KITS = {
     "id": "codex/riptide",
     "slot": 0,
     "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
+    "mana": 11,
+    "damage": 29,
+    "castTime": 0.2
+   },
+   {
+    "id": "codex/glasstide",
+    "slot": 1,
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 37,
+    "castTime": 0.2
+   },
+   {
+    "id": "codex/pearltempest",
+    "slot": 2,
+    "cooldown": 10,
+    "mana": 18,
+    "damage": 45,
     "castTime": 0.25
    },
    {
-    "id": "linear-ext/kraken",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
-   },
-   {
-    "id": "linear-ext/aether",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
-   },
-   {
-    "id": "linear-extended/ink",
+    "id": "vfx-shots/mercury",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
+    "cooldown": 15,
+    "mana": 25,
+    "damage": 56,
+    "castTime": 0.4
    },
    {
     "id": "casting/shark",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 40,
+    "mana": 40,
+    "damage": 78,
+    "castTime": 0.8
    }
   ],
   "sorcerer": [
    {
-    "id": "linear-ext/kraken",
+    "id": "codex/maelstrom",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 25,
+    "castTime": 0.4
    },
    {
-    "id": "linear-ext/aether",
+    "id": "matrix-atelier/nautiluswake",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 31,
+    "castTime": 0.3
+   },
+   {
+    "id": "codex/brine",
+    "slot": 2,
+    "cooldown": 12,
+    "mana": 21,
+    "damage": 40,
     "castTime": 0.45
    },
    {
     "id": "linear-extended/ink",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
-   },
-   {
-    "id": "casting/shark",
     "slot": 3,
     "cooldown": 18,
     "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
+    "damage": 55,
+    "castTime": 0.6
    },
    {
-    "id": "codex/maelstrom",
+    "id": "linear-ext/kraken",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 48,
+    "mana": 48,
+    "damage": 65,
+    "castTime": 1
    }
   ]
  },
@@ -8469,84 +8469,84 @@ export const KITS = {
    {
     "id": "linear-ext/earth",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
-   },
-   {
-    "id": "linear-extended/quake",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
-    "castTime": 0.25
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 45,
+    "castTime": 0.3
    },
    {
     "id": "collective/dune",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
-    "castTime": 0.25
+    "slot": 1,
+    "cooldown": 9,
+    "mana": 16,
+    "damage": 55,
+    "castTime": 0.3
    },
    {
     "id": "matrix-new/obsidianwall",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
+    "slot": 2,
+    "cooldown": 12,
+    "mana": 21,
+    "damage": 70,
+    "castTime": 0.35
    },
    {
-    "id": "casting/amethyst",
+    "id": "linear-extended/quake",
+    "slot": 3,
+    "cooldown": 17,
+    "mana": 28,
+    "damage": 97,
+    "castTime": 0.45
+   },
+   {
+    "id": "codex/keystone",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
+    "cooldown": 46,
+    "mana": 46,
+    "damage": 99,
     "castTime": 0.9
    }
   ],
   "sorcerer": [
    {
-    "id": "casting/amethyst",
+    "id": "codex/facetvolley",
     "slot": 0,
     "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
+    "mana": 11,
+    "damage": 25,
+    "castTime": 0.25
    },
    {
     "id": "matrix-new/geode",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
-   },
-   {
-    "id": "matrix-new/crystallineheart",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 29,
     "castTime": 0.45
    },
    {
     "id": "codex/basalt",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
+    "slot": 2,
+    "cooldown": 11,
+    "mana": 19,
+    "damage": 39,
     "castTime": 0.45
    },
    {
-    "id": "linear-ext/earth",
+    "id": "matrix-new/crystallineheart",
+    "slot": 3,
+    "cooldown": 15,
+    "mana": 25,
+    "damage": 48,
+    "castTime": 0.45
+   },
+   {
+    "id": "casting/amethyst",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 44,
+    "mana": 44,
+    "damage": 72,
+    "castTime": 1
    }
   ]
  },
@@ -8555,170 +8555,170 @@ export const KITS = {
    {
     "id": "codex/seedstorm",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 37,
+    "castTime": 0.2
+   },
+   {
+    "id": "codex/thornvolley",
+    "slot": 1,
+    "cooldown": 9,
+    "mana": 16,
+    "damage": 47,
     "castTime": 0.25
    },
    {
-    "id": "linear-ext/portal",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
+    "id": "collective/spore",
+    "slot": 2,
+    "cooldown": 12,
+    "mana": 21,
+    "damage": 58,
+    "castTime": 0.4
    },
    {
-    "id": "linear-extended/growth",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
+    "id": "linear-ext/portal",
+    "slot": 3,
+    "cooldown": 16,
+    "mana": 27,
+    "damage": 63,
+    "castTime": 0.3
    },
    {
     "id": "casting/reliquary",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "collective/spore",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 44,
+    "mana": 44,
+    "damage": 88,
+    "castTime": 0.8
    }
   ],
   "sorcerer": [
    {
-    "id": "linear-ext/portal",
+    "id": "codex/pollen",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 16,
+    "castTime": 0.35
+   },
+   {
+    "id": "matrix-atelier/samara-return",
+    "slot": 1,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 23,
+    "castTime": 0.3
+   },
+   {
+    "id": "codex/bloomcrown",
+    "slot": 2,
+    "cooldown": 11,
+    "mana": 19,
+    "damage": 30,
     "castTime": 0.45
    },
    {
     "id": "linear-extended/growth",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
-   },
-   {
-    "id": "casting/reliquary",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
-   },
-   {
-    "id": "collective/spore",
     "slot": 3,
     "cooldown": 18,
     "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
+    "damage": 48,
+    "castTime": 0.6
    },
    {
-    "id": "codex/pollen",
+    "id": "vfx-shots-2/sakura",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 48,
+    "mana": 48,
+    "damage": 54,
+    "castTime": 1
    }
   ]
  },
  "oath-13": {
   "ninja": [
    {
-    "id": "linear-ext/magic",
+    "id": "matrix-new/aetherblade",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 0,
-    "castTime": 0.25
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 24,
+    "castTime": 0.15
    },
    {
-    "id": "matrix-new/aetherblade",
+    "id": "codex/doppel",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
-    "castTime": 0.25
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 36,
+    "castTime": 0.2
    },
    {
     "id": "codex/glyphs",
     "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
+    "cooldown": 11,
+    "mana": 19,
+    "damage": 47,
     "castTime": 0.25
-   },
-   {
-    "id": "linear-extended/cascade",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "matrix-new/mirage",
-    "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
-   }
-  ],
-  "sorcerer": [
-   {
-    "id": "linear-extended/cascade",
-    "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
-   },
-   {
-    "id": "matrix-new/mirage",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
-   },
-   {
-    "id": "atlas/echoes",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
    },
    {
     "id": "linear-ext/magic",
     "slot": 3,
     "cooldown": 18,
-    "mana": 30,
+    "mana": 24,
     "damage": 0,
+    "castTime": 0.2
+   },
+   {
+    "id": "matrix-new/mirage",
+    "slot": 4,
+    "cooldown": 40,
+    "mana": 40,
+    "damage": 67,
+    "castTime": 0.7
+   }
+  ],
+  "sorcerer": [
+   {
+    "id": "codex/leywhip",
+    "slot": 0,
+    "cooldown": 4.5,
+    "mana": 9,
+    "damage": 14,
     "castTime": 0.25
    },
    {
-    "id": "matrix-new/aetherblade",
+    "id": "atlas/echoes",
+    "slot": 1,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 20,
+    "castTime": 0.4
+   },
+   {
+    "id": "codex/runemeteor",
+    "slot": 2,
+    "cooldown": 10,
+    "mana": 18,
+    "damage": 26,
+    "castTime": 0.45
+   },
+   {
+    "id": "linear-extended/cascade",
+    "slot": 3,
+    "cooldown": 15,
+    "mana": 25,
+    "damage": 36,
+    "castTime": 0.45
+   },
+   {
+    "id": "vfx-shots-2/paper",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 48,
+    "mana": 48,
+    "damage": 50,
+    "castTime": 1
    }
   ]
  },
@@ -8727,342 +8727,342 @@ export const KITS = {
    {
     "id": "linear-extended/venom",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 18,
+    "castTime": 0.15
    },
    {
     "id": "codex/miasma",
     "slot": 1,
-    "cooldown": 9,
+    "cooldown": 10,
     "mana": 18,
-    "damage": 40,
+    "damage": 23,
+    "castTime": 0.2
+   },
+   {
+    "id": "codex/bilelance",
+    "slot": 2,
+    "cooldown": 13,
+    "mana": 22,
+    "damage": 28,
     "castTime": 0.25
    },
    {
-    "id": "linear-extended/acid",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
+    "id": "codex/noxioushalo",
+    "slot": 3,
+    "cooldown": 17,
+    "mana": 28,
+    "damage": 31,
+    "castTime": 0.4
    },
    {
     "id": "handcast/toxic",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "codex/plague",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 40,
+    "mana": 40,
+    "damage": 35,
+    "castTime": 0.7
    }
   ],
   "sorcerer": [
    {
-    "id": "linear-extended/acid",
+    "id": "codex/plague",
     "slot": 0,
     "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
+    "mana": 11,
+    "damage": 12,
+    "castTime": 0.4
    },
    {
-    "id": "handcast/toxic",
+    "id": "matrix-atelier/gall-retort",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 16,
+    "castTime": 0.3
    },
    {
-    "id": "codex/plague",
+    "id": "codex/acidchoir",
     "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
+    "cooldown": 12,
+    "mana": 21,
+    "damage": 20,
     "castTime": 0.45
    },
    {
-    "id": "linear-extended/venom",
+    "id": "codex/sporecoffin",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
+    "cooldown": 15,
+    "mana": 25,
+    "damage": 25,
+    "castTime": 0.45
    },
    {
-    "id": "codex/miasma",
+    "id": "codex/vitriol",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 46,
+    "mana": 46,
+    "damage": 34,
+    "castTime": 1
    }
   ]
  },
  "oath-15": {
   "ninja": [
    {
-    "id": "linear-extended/cyber",
-    "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
-   },
-   {
     "id": "atlas/chakram",
+    "slot": 0,
+    "cooldown": 4.5,
+    "mana": 9,
+    "damage": 24,
+    "castTime": 0.15
+   },
+   {
+    "id": "codex/gimbal",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
+    "cooldown": 6,
+    "mana": 11,
+    "damage": 31,
+    "castTime": 0.2
+   },
+   {
+    "id": "vfx-shots-2/blades",
+    "slot": 2,
+    "cooldown": 8.5,
+    "mana": 15,
+    "damage": 35,
     "castTime": 0.25
    },
    {
-    "id": "atlas/refractor",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
+    "id": "linear-extended/cyber",
+    "slot": 3,
+    "cooldown": 11,
+    "mana": 19,
+    "damage": 48,
     "castTime": 0.25
    },
    {
     "id": "codex/railgun",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
-   },
-   {
-    "id": "handcast/monowheel",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 35,
+    "mana": 35,
+    "damage": 69,
+    "castTime": 0.8
    }
   ],
   "sorcerer": [
    {
-    "id": "handcast/monowheel",
-    "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
-   },
-   {
-    "id": "handcast/drone",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
-    "castTime": 0.25
-   },
-   {
     "id": "collective/aegis",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
+    "slot": 0,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 15,
+    "castTime": 0.4
    },
    {
     "id": "atlas/polarity",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
+    "slot": 1,
+    "cooldown": 10,
+    "mana": 18,
+    "damage": 21,
     "castTime": 0.45
    },
    {
     "id": "atlas/reversal",
+    "slot": 2,
+    "cooldown": 14,
+    "mana": 24,
+    "damage": 27,
+    "castTime": 0.45
+   },
+   {
+    "id": "handcast/drone",
+    "slot": 3,
+    "cooldown": 22,
+    "mana": 36,
+    "damage": 40,
+    "castTime": 0.3
+   },
+   {
+    "id": "codex/orbital",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 52,
+    "mana": 52,
+    "damage": 43,
+    "castTime": 1.1
    }
   ]
  },
  "oath-10": {
   "ninja": [
    {
-    "id": "linear-extended/astral",
+    "id": "codex/pulsar",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 25,
+    "castTime": 0.2
    },
    {
-    "id": "casting/tome",
+    "id": "codex/redshift",
     "slot": 1,
-    "cooldown": 9,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 33,
+    "castTime": 0.2
+   },
+   {
+    "id": "codex/cometharpoon",
+    "slot": 2,
+    "cooldown": 10,
     "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
+    "damage": 45,
+    "castTime": 0.25
    },
    {
     "id": "casting/wolf",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
+    "slot": 3,
+    "cooldown": 15,
+    "mana": 25,
+    "damage": 65,
+    "castTime": 0.4
    },
    {
     "id": "collective/graviton",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "codex/nebula",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 38,
+    "mana": 38,
+    "damage": 69,
+    "castTime": 0.8
    }
   ],
   "sorcerer": [
    {
-    "id": "linear-extended/astral",
+    "id": "codex/nebula",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 25,
+    "castTime": 0.4
+   },
+   {
+    "id": "codex/masslance",
+    "slot": 1,
+    "cooldown": 9,
+    "mana": 16,
+    "damage": 34,
+    "castTime": 0.35
+   },
+   {
+    "id": "codex/darkwell",
+    "slot": 2,
+    "cooldown": 14,
+    "mana": 24,
+    "damage": 42,
     "castTime": 0.45
+   },
+   {
+    "id": "linear-extended/astral",
+    "slot": 3,
+    "cooldown": 21,
+    "mana": 34,
+    "damage": 61,
+    "castTime": 0.7
    },
    {
     "id": "casting/tome",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
-   },
-   {
-    "id": "casting/wolf",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
-   },
-   {
-    "id": "collective/graviton",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "codex/nebula",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 56,
+    "mana": 56,
+    "damage": 75,
+    "castTime": 1.2
    }
   ]
  },
  "oath-12": {
   "ninja": [
    {
-    "id": "handcast/flux",
+    "id": "codex/arterial",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 22,
+    "castTime": 0.15
+   },
+   {
+    "id": "codex/heartstake",
+    "slot": 1,
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 33,
+    "castTime": 0.2
    },
    {
     "id": "codex/sanguine",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
-    "castTime": 0.25
+    "slot": 2,
+    "cooldown": 11,
+    "mana": 19,
+    "damage": 45,
+    "castTime": 0.3
+   },
+   {
+    "id": "codex/clotarmor",
+    "slot": 3,
+    "cooldown": 15,
+    "mana": 25,
+    "damage": 53,
+    "castTime": 0.4
    },
    {
     "id": "collective/crimson",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
-   },
-   {
-    "id": "matrix-new/bloodroot",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "codex/arterial",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 36,
+    "mana": 36,
+    "damage": 58,
+    "castTime": 0.7
    }
   ],
   "sorcerer": [
    {
-    "id": "collective/crimson",
+    "id": "handcast/flux",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 13,
+    "castTime": 0.3
+   },
+   {
+    "id": "codex/hemorrhage",
+    "slot": 1,
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 19,
+    "castTime": 0.45
+   },
+   {
+    "id": "codex/baptism",
+    "slot": 2,
+    "cooldown": 12,
+    "mana": 21,
     "damage": 27,
     "castTime": 0.45
    },
    {
     "id": "matrix-new/bloodroot",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
-   },
-   {
-    "id": "handcast/flux",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
-    "castTime": 0.25
-   },
-   {
-    "id": "codex/sanguine",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
+    "cooldown": 19,
+    "mana": 31,
+    "damage": 38,
+    "castTime": 0.65
    },
    {
-    "id": "codex/hemorrhage",
+    "id": "vfx-shots-2/eclipse",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 50,
+    "mana": 50,
+    "damage": 48,
+    "castTime": 1.1
    }
   ]
  },
@@ -9072,168 +9072,168 @@ export const KITS = {
     "id": "handcast/voidslash",
     "slot": 0,
     "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
+    "mana": 11,
+    "damage": 22,
+    "castTime": 0.15
    },
    {
     "id": "matrix-new/voidstep",
     "slot": 1,
     "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
-    "castTime": 0.25
+    "mana": 16,
+    "damage": 31,
+    "castTime": 0.1
    },
    {
     "id": "codex/nightfall",
     "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
+    "cooldown": 12,
+    "mana": 21,
+    "damage": 42,
     "castTime": 0.25
    },
    {
-    "id": "handcast/shard",
+    "id": "matrix-new/umbra",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
+    "cooldown": 16,
+    "mana": 27,
     "damage": 54,
-    "castTime": 0.45
+    "castTime": 0.35
    },
    {
-    "id": "matrix-new/umbra",
+    "id": "codex/umbral",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 34,
+    "mana": 34,
+    "damage": 50,
+    "castTime": 0.6
    }
   ],
   "sorcerer": [
    {
-    "id": "handcast/shard",
+    "id": "codex/eclipseneedle",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 18,
+    "castTime": 0.25
    },
    {
-    "id": "matrix-new/umbra",
+    "id": "codex/wraiths",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
+    "cooldown": 8,
+    "mana": 15,
+    "damage": 24,
+    "castTime": 0.4
+   },
+   {
+    "id": "codex/shadepuppet",
+    "slot": 2,
+    "cooldown": 12,
+    "mana": 21,
     "damage": 34,
     "castTime": 0.45
    },
    {
-    "id": "codex/wraiths",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
-    "castTime": 0.45
-   },
-   {
-    "id": "handcast/voidslash",
+    "id": "codex/voidbloom",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
+    "cooldown": 17,
+    "mana": 28,
+    "damage": 45,
+    "castTime": 0.6
    },
    {
-    "id": "matrix-new/voidstep",
+    "id": "handcast/shard",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 46,
+    "mana": 46,
+    "damage": 56,
+    "castTime": 1
    }
   ]
  },
  "oath-06": {
   "ninja": [
    {
-    "id": "collective/sonic",
+    "id": "codex/zephyr",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
-    "castTime": 0.25
+    "cooldown": 4,
+    "mana": 8,
+    "damage": 21,
+    "castTime": 0.1
    },
    {
     "id": "matrix-new/gale",
     "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
-    "castTime": 0.25
+    "cooldown": 5.5,
+    "mana": 11,
+    "damage": 27,
+    "castTime": 0.15
    },
    {
-    "id": "codex/zephyr",
+    "id": "collective/sonic",
     "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
+    "cooldown": 7.5,
+    "mana": 14,
+    "damage": 35,
+    "castTime": 0.2
+   },
+   {
+    "id": "codex/shearwall",
+    "slot": 3,
+    "cooldown": 10,
+    "mana": 18,
+    "damage": 46,
     "castTime": 0.25
    },
    {
     "id": "collective/tempest",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "codex/downburst",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 30,
+    "mana": 30,
+    "damage": 53,
+    "castTime": 0.6
    }
   ],
   "sorcerer": [
    {
-    "id": "collective/tempest",
+    "id": "codex/sirennote",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
+    "cooldown": 5,
+    "mana": 10,
+    "damage": 20,
+    "castTime": 0.25
    },
    {
     "id": "codex/downburst",
     "slot": 1,
-    "cooldown": 9,
+    "cooldown": 7,
+    "mana": 13,
+    "damage": 25,
+    "castTime": 0.4
+   },
+   {
+    "id": "codex/crosscut",
+    "slot": 2,
+    "cooldown": 10,
     "mana": 18,
-    "damage": 34,
+    "damage": 36,
+    "castTime": 0.3
+   },
+   {
+    "id": "codex/vortexbell",
+    "slot": 3,
+    "cooldown": 13,
+    "mana": 22,
+    "damage": 39,
     "castTime": 0.45
    },
    {
-    "id": "collective/sonic",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
-    "castTime": 0.25
-   },
-   {
-    "id": "matrix-new/gale",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
-   },
-   {
-    "id": "codex/zephyr",
+    "id": "codex/overtone",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
+    "cooldown": 42,
+    "mana": 42,
+    "damage": 55,
     "castTime": 0.9
    }
   ]
@@ -9243,84 +9243,84 @@ export const KITS = {
    {
     "id": "collective/blink",
     "slot": 0,
-    "cooldown": 6,
-    "mana": 12,
-    "damage": 32,
+    "cooldown": 9,
+    "mana": 16,
+    "damage": 43,
+    "castTime": 0.1
+   },
+   {
+    "id": "codex/pendulum",
+    "slot": 1,
+    "cooldown": 12,
+    "mana": 21,
+    "damage": 58,
     "castTime": 0.25
    },
    {
-    "id": "atlas/recall",
-    "slot": 1,
-    "cooldown": 9,
-    "mana": 18,
-    "damage": 40,
-    "castTime": 0.25
+    "id": "codex/secondself",
+    "slot": 2,
+    "cooldown": 16,
+    "mana": 27,
+    "damage": 74,
+    "castTime": 0.3
    },
    {
     "id": "atlas/parallax",
-    "slot": 2,
-    "cooldown": 13,
-    "mana": 24,
-    "damage": 52,
-    "castTime": 0.25
+    "slot": 3,
+    "cooldown": 20,
+    "mana": 33,
+    "damage": 82,
+    "castTime": 0.1
    },
    {
     "id": "collective/chrono",
-    "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 54,
-    "castTime": 0.45
-   },
-   {
-    "id": "atlas/stillpoint",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 81,
-    "castTime": 0.9
+    "cooldown": 50,
+    "mana": 50,
+    "damage": 92,
+    "castTime": 0.7
    }
   ],
   "sorcerer": [
    {
-    "id": "collective/chrono",
+    "id": "atlas/recall",
     "slot": 0,
     "cooldown": 6,
-    "mana": 12,
-    "damage": 27,
-    "castTime": 0.45
+    "mana": 11,
+    "damage": 16,
+    "castTime": 0.25
    },
    {
     "id": "atlas/stillpoint",
     "slot": 1,
     "cooldown": 9,
-    "mana": 18,
-    "damage": 34,
-    "castTime": 0.45
+    "mana": 16,
+    "damage": 22,
+    "castTime": 0.4
    },
    {
     "id": "codex/hourglass",
     "slot": 2,
     "cooldown": 13,
-    "mana": 24,
-    "damage": 44,
+    "mana": 22,
+    "damage": 28,
     "castTime": 0.45
    },
    {
-    "id": "collective/blink",
+    "id": "codex/stasisbell",
     "slot": 3,
-    "cooldown": 18,
-    "mana": 30,
-    "damage": 64,
-    "castTime": 0.25
+    "cooldown": 17,
+    "mana": 28,
+    "damage": 36,
+    "castTime": 0.55
    },
    {
-    "id": "atlas/recall",
+    "id": "codex/chronowell",
     "slot": 4,
-    "cooldown": 45,
-    "mana": 45,
-    "damage": 95,
-    "castTime": 0.9
+    "cooldown": 44,
+    "mana": 44,
+    "damage": 41,
+    "castTime": 1
    }
   ]
  }

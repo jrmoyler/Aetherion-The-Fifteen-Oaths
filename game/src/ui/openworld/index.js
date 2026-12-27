@@ -52,7 +52,7 @@ export function createOpenWorldUI(ui) {
     if (you.covenant && you.covenant !== last) {
       if (gs.inGame) for (const n of covenantNotices(last, you.covenant, own)) {
         if (n.kind === 'standing') ui.toast(n.title, n.up ? 'good' : 'warn');
-        else if (n.up) ui.notify?.celebrate?.({ kind: 'chapter', kicker: n.kicker, title: n.title, sub: n.sub, oath: OATH_BY_ID[n.oath] });
+        else if (n.up) ui.notify?.celebrate?.({ kind: 'chapter', kicker: n.kicker, title: n.title, sub: n.sub, oath: OATH_BY_ID[n.oath], still: () => last === you.covenant || !covenantNotices(you.covenant, last, own).some((m) => m.kind === n.kind && m.oath === n.oath) });
       }
       last = you.covenant;
     }
@@ -74,6 +74,7 @@ export function createOpenWorldUI(ui) {
   function action(p) {
     const spot = ctx.openworld?.placing;
     if (spot) return { d: -1, label: spot.why || 'Pitch camp here', idle: !!spot.why, placing: true, run() { const no = ctx.openworld.confirmPlacing(); if (no) ui.toast(no, 'warn'); } };
+    if (ui.bossFight || gs.inCombat) return null; // carcasses and herbs wait for the end of a fight
     const e = ctx.openworld?.nearest?.(p, (o) => { const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
     const a = e && objectAction(e, gs.you); if (!a) return null;
     return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) ui.openWindow(a.open); else if (a.send) ctx.net?.send?.(a.send); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };
@@ -93,7 +94,7 @@ export function createOpenWorldUI(ui) {
   });
 
   // ---------- first words
-  const told = readTold(read(HINTS_KEY)), title = h('strong'), text = h('p'), shut = h('button', { type: 'button', class: 'ae-ow-hint__x', 'aria-label': 'Dismiss' }, 'Understood');
+  const told = readTold(read(HINTS_KEY)), title = h('strong'), text = h('p'), shut = h('button', { type: 'button', class: 'ae-ow-hint__x', 'aria-label': 'Dismiss' }, 'Got it');
   const hint = h('aside', { class: 'ae-ow-hint ae-panel', hidden: true, role: 'status', 'aria-live': 'polite' }, title, text, shut);
   let device = ctx.input?.device ?? (ui.touchMode ? 'touch' : 'kbm'), rest = 3, shown = 0;
   shut.onclick = () => { hint.hidden = true; shown = 0; rest = 8; };
@@ -113,10 +114,11 @@ export function createOpenWorldUI(ui) {
     if (!gs.alive || ctx.cinematicActive || document.querySelector('.ae-moments > *')) return;
     if (shown > 0) { shown -= step; if (shown <= 0) { hint.hidden = true; rest = 10; } return; }
     if ((rest -= step) > 0) return;
+    if (document.querySelector('.ae-notes > :is(.cn-device, .cn-coach):not([hidden]), .bossbar.is-on, .ae-combat-danger:not([hidden])')) return; // one note at a time, and none that starts in a fight
     const s = around(), k = nextHint(s, told); rest = 1;
     if (!k) return;
     told.add(k.id); write(HINTS_KEY, JSON.stringify([...told]));
-    title.textContent = k.title; text.textContent = k.text(s.device); hint.hidden = false; shown = 14; ui.sfx('hover');
+    title.textContent = k.title; text.textContent = k.text(s.device, ui.controls?.name); hint.hidden = false; shown = 14; ui.sfx('hover');
   }, 58);
   api.replayHints = () => { told.clear(); write(HINTS_KEY, '[]'); };
 
@@ -128,6 +130,6 @@ export function createOpenWorldUI(ui) {
       b.onclick = () => ui.toggleWindow(id); nav.insertBefore(b, settings);
     }
   }
-  api.mount = (hudEl) => { const nav = hudEl.querySelector('.ae-command-dock') ?? ui.root.querySelector('.ae-command-dock'); if (nav) dock(nav); hudEl.append(hint, give); };
+  api.mount = (hudEl) => { const nav = hudEl.querySelector('.ae-command-dock') ?? ui.root.querySelector('.ae-command-dock'); if (nav) dock(nav); (hudEl.querySelector('.ae-notes') ?? hudEl).append(hint); hudEl.append(give); };
   return api;
 }

@@ -92,3 +92,66 @@ test('registered heroes blink on their own clock and settle their gaze through t
   assert.equal(portraitGaze.value.length(),0);
   body.dispose();
 });
+
+test('brow and jaw follow the attack and release independently on the live material', async () => {
+  const id = 'oath-09-sorcerer', gltf = await rig(id);
+  const body = new BodyFactory().createGltf(gltf, {kind:'player', oath:'oath-09', cls:'sorcerer'}, new Group());
+  fitHeroSurfaces(body, '/characters/'+id+'.glb', undefined, false, false);
+  const graph = installAnimGraph(body,gltf,{kind:'player',identity:id,quality:'high'});
+  const { portraitTension: { value } } = compile(body.meshes.find(m => m.material.name === id).material).uniforms;
+  graph.poseFace(.12, { action:'cast_release' });
+  assert.ok(value.x > value.y && value.y > .2);
+  for (let n = 0; n < 80; n++) graph.poseFace(.025, { state: 'loco' });
+  assert.ok(value.length() < .001);
+  body.dispose();
+});
+
+test('local silhouette locks follow the head, fit under gear, and retire with the rig', async () => {
+  const { dressCharacter } = await import('./dress.js');
+  for (const id of ['oath-01-ninja', 'oath-08-sorcerer', 'oath-09-sorcerer']) {
+    const gltf = await rig(id);
+    for (const [local, compact] of [[true,false], [true,true], [false,false]]) {
+      const body = new BodyFactory().createGltf(gltf, { kind:'player', oath:id.slice(0,7), cls:id.slice(8) }, new Group());
+      const count = body.meshes.length;
+      dressCharacter(body, './assets/characters/'+id+'.glb', { local, compact });
+      const hair = body.silhouetteHair;
+      if (!local) {
+        assert.equal(hair, undefined);
+        body.dispose();
+        continue;
+      }
+      await body.surfaceReady;
+      const graph = installAnimGraph(body, gltf, {kind:'player', identity:id, quality:'high'});
+      assert.equal(body.meshes.length, count + 1);
+      assert.equal(hair.parent, body.sockets.head);
+      assert.ok(hair.userData.noShadow);
+      assert.ok(hair.geometry.index.count / 3 <= (compact ? 1500 : 5800));
+      const shader = compile(body.meshes[0].material);
+      assert.equal(shader.fragmentShader.includes('float twill'), !compact);
+      assert.equal(shader.uniforms.portraitCrop.value > -.1, id === 'oath-01-ninja');
+      const lock = new Vector3(), skull = new Vector3();
+      graph.playAnim('cast_release');
+      for (let i = 0; i < 10; i++) {
+        graph.update(.04);
+        body.root.updateMatrixWorld(true);
+        hair.parent.getWorldPosition(skull);
+        const positions = hair.geometry.attributes.position;
+        for (let j = 0; j < positions.count; j += 19) {
+          hair.localToWorld(lock.fromBufferAttribute(positions, j));
+          assert.ok(lock.distanceTo(skull) < .34, id+' detached from head');
+        }
+      }
+      const helmet = body.coverHair(), mask = body.coverHair();
+      helmet(); helmet();
+      assert.equal(hair.visible, false);
+      mask();
+      assert.equal(hair.visible, true);
+      body.setFade(.46);
+      assert.equal(hair.material.opacity, .46);
+      let releases = 0;
+      hair.geometry.addEventListener('dispose', () => releases++);
+      body.dispose();
+      assert.equal(releases, 1);
+    }
+  }
+});

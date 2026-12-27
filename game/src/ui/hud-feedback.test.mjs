@@ -49,7 +49,7 @@ test('xp labels and tips are stable', () => {
   assert.equal(xpLabel(-3), '+0 XP');
   assert.equal(tipAt('kbm', 0), LOADING_TIPS.kbm[0]);
   assert.equal(tipAt('touch', LOADING_TIPS.touch.length + 1), LOADING_TIPS.touch[1]);
-  assert.equal(tipAt('gamepad', -1), LOADING_TIPS.kbm.at(-1));
+  assert.equal(tipAt('gamepad', -1), LOADING_TIPS.gamepad.at(-1));
 });
 
 test('rift markers tolerate missing or malformed input', () => {

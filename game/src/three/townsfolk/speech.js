@@ -9,16 +9,21 @@ export function makeSpeech(ctx) {
   if (typeof document === 'undefined' || !document.body) return { say() {}, update() {}, dispose() {} };
   const layer = document.createElement('div'), style = document.createElement('style'); layer.id = 'town-talk'; layer.setAttribute('aria-hidden', 'true'); style.textContent = CSS; layer.append(style);
   const slots = [0, 1].map(() => { const el = document.createElement('p'); layer.append(el); return { el, who: null, left: 0 }; }); document.body.append(layer);
+  // Words behind a panel are noise: look now and then where the quest card, the tip and the map stand.
+  let cards = [], look = 0;
   return {
     say(who, words) { if (slots.some((s) => s.who === who && s.left > 0)) return false; const slot = slots.find((s) => s.left <= 0); if (!slot) return false; slot.who = who; slot.left = LIFE; slot.el.textContent = words; slot.size = null; return true; },
     update(dt) {
+      if ((look -= dt) <= 0 && slots.some((s) => s.left > 0)) { look = .5; cards = [...document.querySelectorAll('.ae-story-objective, .ae-notes, .ae-minimap')].filter((el) => el.offsetHeight).map((el) => el.getBoundingClientRect()); }
       for (const s of slots) {
         if (s.left <= 0) { if (s.who) { s.who = null; s.el.style.opacity = 0; } continue; }
         s.left -= dt; at.set(s.who.x, s.who.y + 2.12 * s.who.scale, s.who.z); const near = s.who.distance < 13; at.project(ctx.camera);
         const on = near && !s.who.hidden && at.z < 1 && Math.abs(at.x) < .92 && Math.abs(at.y) < .9 && !ctx.cinematicActive && s.left > .2;
-        s.el.style.opacity = on ? 1 : 0; if (!on) continue;
+        if (!on) { s.el.style.opacity = 0; continue; }
         s.size ??= [s.el.offsetWidth, s.el.offsetHeight];
-        s.el.style.transform = `translate(${Math.round((at.x + 1) / 2 * innerWidth - s.size[0] * .3)}px,${Math.round((1 - at.y) / 2 * innerHeight - s.size[1])}px)`;
+        const x = Math.round((at.x + 1) / 2 * innerWidth - s.size[0] * .3), y = Math.round((1 - at.y) / 2 * innerHeight - s.size[1]);
+        s.el.style.opacity = x + s.size[0] > innerWidth || cards.some((c) => x < c.right && x + s.size[0] > c.left && y < c.bottom && y + s.size[1] > c.top) ? 0 : 1;
+        s.el.style.transform = `translate(${x}px,${y}px)`;
       }
     },
     dispose() { layer.remove(); },

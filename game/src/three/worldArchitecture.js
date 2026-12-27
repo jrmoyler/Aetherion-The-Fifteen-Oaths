@@ -1,9 +1,11 @@
+import { shadowBatch } from './shadowBatch.js';
 import * as THREE from 'three';
 import { createForegroundCutaway } from './foreground.js';
 import { createPracticalLights } from './practical-lights.js';
 import { computeMetas, makeContext, cityGen, toWorld } from './architecture/gen.js';
 import { Frame, Builder } from './architecture/builder.js';
-import { matDef, getProtos } from './architecture/kit.js';
+import { matDef, getProtos, FLOOR_PLANS } from './architecture/kit.js';
+import { layFloor } from './architecture/floors.js';
 import { architectureMaterial } from './worldMaterials.js';
 import { cliffMaterial } from './ground/cliff.js';
 import { surfaceMaps, familyOf, bannerTexture, fallMaps, lavaMaps } from './architecture/surfaces.js';
@@ -54,7 +56,8 @@ function sway(mat, wind, banner) {
 // Use the full authored city plans: stepped foundries, archive vaults, water
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
-export function buildSanctuaries(ctx, { stream = false } = {}) {
+export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
+  const dusk = { value: 0 };             // 0 by day, 1 at night: lamps, and the light they throw on the paving
   const wind = { value: new THREE.Vector3() };
   const elTime = { value: 0 };
   const foreground = createForegroundCutaway();
@@ -115,16 +118,20 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.52;mat.roughness=.08;mat.envMapIntensity=3.2;}
     } else if(key==='rock.cliff'){
       const tone=new THREE.Color(color),pale=Math.min(tone.r,tone.g,tone.b)>.7;   // the snow-capped ranges are tinted almost white
-      mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.09?'none':'turf')});
+      mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.17?'none':'turf')});
     } else {
       const fam=familyOf(key);
-      const maps=fam?surfaceMaps(fam[0],fam[1],texSize):null;
+      const maps=fam&&!(opts.trodden&&metal)?surfaceMaps(fam[0],fam[1],texSize):null;
       const rough=opts.roughness!=null?opts.roughness/.8:undefined;
-      // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade.
-      const scuffed=opts.trodden&&metal,floor=scuffed?'#'+new THREE.Color(color).multiplyScalar(.5).getHexString():color;
-      const glossyStone = opts.roughness != null && opts.roughness <= 0.32;
-      mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.4:metal?.88:0,roughness:scuffed?1.1:rough,envBoost:scuffed?1:metal?3.4:glossyStone?2.3:key.startsWith('stone.marble')?1.8:1,
+      // Metal let into a floor is scuffed by every foot that crosses it: it must not mirror the sky like a blade, and it
+      // must be the same brass as the rings the floor draws around it (floors.js), on every tier.
+      const scuffed=opts.trodden&&metal,floor=color;
+      const laid=FLOOR_PLANS.get(id);
+      const glossyStone = !laid && opts.roughness != null && opts.roughness <= 0.32;
+      mat=architectureMaterial(floor,{maps,porous:fam?.[0]==='ashlar' && fam[1]!=='marble',metalness:scuffed?.2:metal?.88:0,roughness:scuffed?.55:rough,envBoost:scuffed?1:metal?3.4:glossyStone?2.3:key.startsWith('stone.marble')?1.8:1,
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
+      if(scuffed)mat.userData.leaf=true;   // thinner than any level of detail can keep (lean.js)
+      if(laid)layFloor(mat,laid,opts.part,low,dusk);
       if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.22;mat.roughness=.10;mat.envMapIntensity=2.6;mat.transparent=true;mat.opacity=.88;}
       if(opts.mirror){mat.color.set('#5e7fa6');mat.emissive.set('#28466e');mat.emissiveIntensity=.14;mat.metalness=.96;mat.roughness=.04;mat.envMapIntensity=2.1;}
     }
@@ -138,7 +145,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     if (!opts.trodden && key !== 'emissive.flame' && key !== 'liquid.fall') foreground.bind(mat, key);
     cache.set(id,mat);return mat;
   }
-  const env={ctx,scene:group,collision:ctx.collision,lightBudget:32,qDensity:.85,coarse:low, // one town on every tier: the same houses, the same walls to bump into
+  const env={ctx,scene:group,collision:ctx.collision,lightBudget:46,qDensity:.85,coarse:low, // one town on every tier: the same houses, the same walls to bump into
     animMesh(S,name,x,y,z,ry,build,update){
       const pivot=new THREE.Group(),spin=new THREE.Group();
       pivot.position.set(x,y,z);pivot.rotation.y=ry; pivot.add(spin);S.city.add(pivot);
@@ -173,11 +180,18 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     yield;
     detail.push(...S.inst.build(city, m.id, getProtos(), material));
     m.detail = detail.map(p => p.mesh);
+    if (ctx.quality?.name === 'medium' && ctx.quality.shadows) {
+      // Keep structure and dressing separate so the latter retires with its props.
+      shadowBatch(city, main.map(p => p.mesh));
+      const detailShadow = shadowBatch(city, m.detail);
+      if (detailShadow) m.detail.push(detailShadow.batch);
+    }
     city.userData = {
       oathId: m.id, source: 'canonical architecture city plans', meshes: main.length + detail.length,
       vertices: main.reduce((s,p)=>s+(p.verts||0),0) + detail.reduce((s,p)=>s+(p.verts||0),0),
       instances: detail.reduce((s,p)=>s+(p.count||0),0),
     };
+    if (lean) { city.updateWorldMatrix(true, true); lean.add([...main, ...detail].map((p) => p.mesh)); }
     m.built = true;
     m.assembly = null;
   }
@@ -216,6 +230,22 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       }
     }
   };
+  // The plaza pieces come over the wire once a town is near enough to see them; their bodies are already in place.
+  const waiting = new Set();
+  let kit = null, pieceMaterials = null;
+  function furnish(m) {
+    m.pieces = {};
+    const job = (kit ??= import('./architecture/plazaKit.js')).then(async k => {
+      pieceMaterials ??= k.createPlazaMaterials({ low, wind, dusk, foreground });
+      const pieces = await k.furnish(m, pieceMaterials, { low, shadows: !!ctx.quality?.shadows });
+      pieces.group.visible = false; m.city.add(pieces.group); m.pieces = pieces;       // the next frame shows them
+    }).catch(error => {
+      // Bodies without models would be walls of air: ask again shortly.
+      console.warn('[plaza]', error); kit = null; setTimeout(() => { m.pieces = null; }, 8000);
+    }).finally(() => waiting.delete(job));
+    waiting.add(job);
+  }
+  group.furnished = () => Promise.all(waiting);
   function updateCities(position) {
     let next, nearest = radius + 250;
     for (const m of metas) {
@@ -238,6 +268,8 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
         m.detailed = detailed;
         for (const mesh of m.detail) mesh.visible = detailed;
       }
+      if (detailed && m.built && !m.pieces && typeof document !== 'undefined') furnish(m);
+      if (m.pieces?.group) { m.pieces.group.visible = detailed; if (detailed) m.pieces.update(position.x, position.z); }
     }
     if (next) (next.assembly ??= assemble(next)).next();
   }
@@ -252,6 +284,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
     const air = reduced ? null : ctx.world?.wind;
     wind.value.set(air?.x ?? 0, air?.z ?? 0, time);
     foreground.update(ctx.camera, ctx.cinematicActive ? null : player);
+    dusk.value = 1 - Math.min(1, Math.max(0, Math.sin(((ctx.render?.timeOfDay ?? 12) - 6) / 12 * Math.PI)) * 2.2);
     practical.update(dt,position,ctx.render?.timeOfDay ?? 12);
     if (position) updateCities(position);
     for(const a of anims)if(a.city.visible)a.update(a.spin,time,dt);

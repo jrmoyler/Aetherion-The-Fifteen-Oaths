@@ -9,7 +9,7 @@ import { OATH_BY_ID } from '@shared/oaths.js';
 import { HitFlashes, StatusVisuals } from './feedback.js';
 import { createStrikeWarnings } from './strike-warning.js';
 import { createArenas } from './arenas.js';
-import { ActionBuffer, reconcileCooldown } from './timing.js';
+import { ActionBuffer, ContactGate, reconcileCooldown } from './timing.js';
 import { replaceHotbar } from './loadout.js';
 import { gameplayInputAllowed, readCombatActions } from './input-actions.js';
 import { assessLock, compareLocks, lockReach } from './targeting.js';
@@ -20,6 +20,7 @@ const ELEMENT_FLASH = {
   fire: '#ff8a3c', frost: '#bfefff', storm: '#cfe0ff', water: '#8fe6ff', earth: '#ffd7a0', wind: '#e6fbff', nature: '#c8ff9a', poison: '#b6ff3d',
   light: '#fff4c0', cosmic: '#d8b8ff', shadow: '#b48cff', blood: '#ff5a6a', arcane: '#e0a8ff', time: '#ffe0a0', tech: '#a8f0ff',
 };
+const STEP_IN = 1.5; // metres a basic melee strike may close by itself
 const isTouch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
 
@@ -37,10 +38,11 @@ export async function init(ctx) {
   const recentFxBySrc = new Map(); // src -> t (a cast effect already showed an impact)
   const lastImpactAt = new Map(); // dst -> t
   let toastAt = -Infinity;
-  const actionBuffer = new ActionBuffer(180);
-  let release = null, nextHeldScan = 0;
+  const actionBuffer = new ActionBuffer(250);
+  let release = null, nextHeldScan = 0, stepIn = null;
   let pruneAt = 0;
   const cancelRelease = () => { release = null; };
+  const sendStep = () => { const s = stepIn; stepIn = null; if (!s) return; state.cooldowns[s.slot] = nowMs() + s.cd; localCasts.get(s.slot).t = nowMs(); s.go(); };
   function finishRelease() {
     const pending = release;
     release = null;
@@ -59,6 +61,10 @@ export async function init(ctx) {
   const selfId = () => ctx.net?.selfId ?? player()?.id ?? null;
   const isSelf = (id) => id != null && (id === selfId() || id === player()?.id);
   const actorOf = (id) => { try { return id == null ? null : (isSelf(id) ? player() : ctx.actors?.get?.(id)) ?? null; } catch { return null; } };
+  const gate = new ContactGate((id) => isSelf(id));
+  const passOn = (e) => bus.emit('net:ev', e);
+  ctx.holdBlow = (e) => gate.hold(e, nowMs());
+  ctx.awaitsBlow = (id) => gate.awaits(id);
   const elementOfActor = (a) => (a?.element ?? OATH_BY_ID[a?.oath]?.element ?? null);
   const groundY = (x, z, fallback = 0) => { try { const h = combatFloor(ctx.world, x, z, fallback); return Number.isFinite(h) ? h : fallback; } catch { return fallback; } };
   const warnings = createStrikeWarnings(ctx, groundY);
@@ -205,13 +211,19 @@ export async function init(ctx) {
       if (tgt && !isEnemy(tgt)) tgt = null; // friendly players, neutral NPCs and allied pets are never attacked
       if (ab.shape !== 'self' && ab.shape !== 'summon') {
         const locked = tgt;
-        if (tgt && !assessLock(ctx, p.position, tgt, lockReach(ab, tgt), camForward())) tgt = null;
+        let near = 0; // a blade that falls just short is carried in by a step (controller.stepIn)
+        if (slot === 0 && ab.shape === 'melee' && p.controller?.canStepIn?.()) near = STEP_IN;
+        if (tgt && !assessLock(ctx, p.position, tgt, lockReach(ab, tgt) + near, camForward())) tgt = null;
         if (!tgt) {
           const melee = ab.shape === 'melee';
           const cone = melee ? -1 : ctx.input?.state?.pointerLocked ? .94 : .35;
           // Keep free aiming available. Only an explicit lock gets the projectile
           // travel allowance. Never let held attacks drain resources into empty air.
           tgt = findEnemy(ab.range ?? 10, cone, melee ? ab : null);
+          if (!tgt && near) { // nobody in reach: someone a step away, in front of the camera
+            const ahead = findEnemy((ab.range ?? 3) + STEP_IN + 1, .5);
+            if (ahead && assessLock(ctx, p.position, ahead, lockReach(ab, ahead) + near, camForward())) tgt = ahead;
+          }
           if (tgt) setTarget(tgt.id);
           else if (locked || repeat) {
             if (locked && !repeat) {
@@ -247,7 +259,14 @@ export async function init(ctx) {
       try { handle = ctx.vfx?.castEffect?.(ab, visual); }
       catch (error) { console.warn('[combat] cast presentation', ab.id, error); }
       // network
-      try { ctx.net?.send?.({ t: 'cast', slot, target: tgt?.id ?? null, aim: { x: +aim.x.toFixed(2), y: +aim.y.toFixed(2), z: +aim.z.toFixed(2) }, dir: { x: +dir.x.toFixed(3), z: +dir.z.toFixed(3) }, to: ctx.actors?.player?.controller?.castMoveTo?.(ab, aim, dir) /* motion: where walls let a blink or dash end */ }); } catch (err) { console.warn('[combat] send', err); }
+      const go = () => { try { ctx.net?.send?.({ t: 'cast', slot, target: tgt?.id ?? null, aim: { x: +aim.x.toFixed(2), y: +aim.y.toFixed(2), z: +aim.z.toFixed(2) }, dir: { x: +dir.x.toFixed(3), z: +dir.z.toFixed(3) }, to: ctx.actors?.player?.controller?.castMoveTo?.(ab, aim, dir) /* motion: where walls let a blink or dash end */ }); } catch (err) { console.warn('[combat] send', err); } };
+      const reach = tgt && ab.shape === 'melee' ? lockReach(ab, tgt) - .3 : Infinity;
+      const short = reach < Infinity ? Math.hypot(tgt.position.x - p.position.x, tgt.position.z - p.position.z) - reach : 0;
+      if (slot === 0 && short > .3 && p.controller?.stepIn?.(tgt.position.x, tgt.position.z, short)) {
+        // The body leaves the ground this frame; the sim hears the swing once the step has closed the gap.
+        stepIn = { slot, go, tgt, reach, cd: Math.max(0, ab.cooldown ?? 0) * 1000, due: now + 200 };
+      } else go();
+      if (slot === 0 && ab.shape === 'melee') gate.swing(now, (p.strikeContact ?? 0) * 1000);
       localCasts.set(slot, { t: now, handle, ability: ab.id });
       recentFxBySrc.set(selfId(), now);
       // cooldowns / cast bar
@@ -366,7 +385,7 @@ export async function init(ctx) {
     const weaponFeel = selfSrc && !e.dot && String(e.ability ?? '').startsWith('basic/') ? state.hotbar[0]?.feel ?? null : null;
     try { feel = juice?.onHit(e, dst, weaponFeel) ?? feel; } catch (err) { console.warn('[combat] juice hit', err); }
     if (amount <= 0 && !e.absorbed) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: 'Miss', kind: 'miss', element, taken: selfDst });
-    else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo });
+    else if (amount > 0) bus.emit('combat:floater', { x: hx, y: hy, z: hz, text: String(amount), kind: e.crit ? 'crit' : 'damage', element, taken: selfDst, own: selfSrc, dot: !!e.dot, amount, mhp: dst?.mhp ?? null, combo: feel.combo, weight: feel.tier?.number ?? 1 });
     if (e.block) bus.emit('combat:floater', { x: hx, y: hy + 0.5, z: hz, text: 'Blocked', kind: 'status', element, taken: selfDst }); // arsenal-client
     if (e.absorbed) bus.emit('combat:floater', { x: hx, y: hy + 0.35, z: hz, text: `${Math.round(e.absorbed)} absorbed`, kind: 'status', element, taken: selfDst });
     if (e.counter && selfSrc) bus.emit('combat:floater', { x: hx, y: hy + 0.95, z: hz, text: 'Counterstrike', kind: 'crit', own: true });
@@ -384,7 +403,7 @@ export async function init(ctx) {
     const last = lastImpactAt.get(e.dst) ?? -1e9;
     if (element && (amount > 0 || e.absorbed) && now - last > (e.dot ? 900 : 140)) {
       lastImpactAt.set(e.dst, now);
-      ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.catalyst || e.mutation ? .63 : e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : castShown ? 0.35 : 0.65, { shake: false });
+      ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.catalyst || e.mutation ? .63 : e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : feel.tier?.vfx ?? (castShown ? 0.35 : 0.65), { shake: false });
     }
     // Camera shake / kick and hit-stop are scaled by damage in juice.js (camera:shake, camera:kick).
     if (!juice && selfDst && amount > 0) bus.emit('camera:shake', { strength: Math.min(0.6, 0.12 + amount / Math.max(1, p?.mhp ?? state.you?.mhp ?? 150) * 1.6), duration: 0.25 });
@@ -469,6 +488,7 @@ export async function init(ctx) {
 
   // ------------------------------------------------------------------------------------------ wiring
   try {
+    bus.on('player:dodge', () => { if (stepIn) sendStep(); });
     bus.on('game:character', (c) => setHotbar(c));
     bus.on('game:start', (c) => { if (c && !state.hotbar.length) setHotbar(c); });
     bus.on('net:you', (p) => { try { onYou(p?.you ?? p); } catch (err) { console.warn('[combat] you', err); } });
@@ -480,10 +500,14 @@ export async function init(ctx) {
   let arenas = null;
   try { arenas = createArenas(ctx); } catch (err) { console.warn('[combat] arenas', err); }
 
-  ctx.addUpdate?.((dt) => {
-    contacts.update(dt);
-    try { arenas?.update(dt); } catch (err) { console.warn('[combat] arenas', err); arenas = null; }
+  // Input is read before the bodies are posed (three/actors.js, 20): a press turns, swings and sounds on its own frame.
+  ctx.addUpdate?.(() => {
     try {
+      if (stepIn) {
+        const p = player(), t = stepIn.tgt.position;
+        if (!p || p.alive === false) stepIn = null;
+        else if (nowMs() >= stepIn.due || Math.hypot(t.x - p.position.x, t.z - p.position.z) <= stepIn.reach) { p.controller?.flushMove?.(); sendStep(); }
+      }
       if (release && nowMs() >= release.due) finishRelease();
       const inp = ctx.input;
       if (inp) {
@@ -503,6 +527,14 @@ export async function init(ctx) {
           }
         }
       }
+    } catch (err) { console.warn('[combat] input', err); }
+    gate.release(nowMs(), passOn);
+  }, 15);
+
+  ctx.addUpdate?.((dt) => {
+    contacts.update(dt);
+    try { arenas?.update(dt); } catch (err) { console.warn('[combat] arenas', err); arenas = null; }
+    try {
       if (state.target != null && !actorOf(state.target)) setTarget(null);
       if (state.castBar && nowMs() > state.castBar.end + 100) state.castBar = null;
       const now = nowMs();
@@ -520,7 +552,7 @@ export async function init(ctx) {
 
   return {
     hotbar: state.hotbar,
-    dispose() { contacts.dispose(); warnings.dispose(); arenas?.dispose(); juice?.dispose(); flashes.clear?.(); cancelRelease(); actionBuffer.clear(); },
+    dispose() { gate.flush(passOn); ctx.holdBlow = ctx.awaitsBlow = null; stepIn = null; contacts.dispose(); warnings.dispose(); arenas?.dispose(); juice?.dispose(); flashes.clear?.(); cancelRelease(); actionBuffer.clear(); },
     get target() { return state.target; },
     set target(id) { setTarget(id); },
     setTarget,

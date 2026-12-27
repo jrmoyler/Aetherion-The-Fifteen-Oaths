@@ -3,12 +3,13 @@
 import { ABILITY_BY_ID } from '../abilities.js';
 import { CATALYSTS, MUTATIONS } from '../matrix.js';
 import { elementOf } from '../ability-elements.js'; // ultimates
-import { ELEMENT_STATUS, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
+import { ELEMENT_STATUS, LIGHT_MANA, STATUSES, ELEMENT_MOD, REACTIONS, SELF_BUFF } from './data.js';
 import { clamp, segDist2 } from './util.js';
 import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } from './social.js';
 import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
 import { resolveWeaponBasic, blockFactor, MELEE_RISE } from './armory.js'; // arsenal-sim
 import { difficultyMul } from './records.js';
+import { identityCast, identityStrike, identityLanded, identityFell } from './identity.js'; // the rule each hero lives by
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
 // creature-sim: height in combat. A ground strike reaches feet at most HEIGHT_REACH above the striker; a move marked
@@ -91,7 +92,7 @@ export function removeStatus(S, dst, id) {
   if (i >= 0) { dst.st.splice(i, 1); dst.fxVer++; }
 }
 
-export function clearStatuses(dst) { dst.imprint = null; if (dst.st.length) { dst.st.length = 0; dst.fxVer++; } }
+export function clearStatuses(dst) { dst.imprint = null; dst.marks = null; if (dst.st.length) { dst.st.length = 0; dst.fxVer++; } }
 
 /** Per tick: DoT/HoT ticks and expiry for every entity carrying statuses. */
 export function tickStatuses(S) {
@@ -194,6 +195,8 @@ function matrixContact(S, src, dst, ab, base) {
     catalyst:contact && catalystKey, mutation:mutation && mutationKey };
 }
 
+/** The most of a hero's full health one blow from an ordinary creature can take. */
+export const BLOW_MAX = 0.7;
 export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (!dst || !dst.alive || dst.invuln || dst.k === 'o') return 0;
   if (src && !hostile(src, dst)) return 0;
@@ -217,6 +220,8 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     mul *= result.factor;
     matrix = result; rx = result.name;
   }
+  const vow = direct && src.k === 'p' && !opts.retaliation ? identityStrike(S, src, dst, abilityId, base, opts.cast) : null;
+  if (vow) mul *= vow.mul;
   const opening = dst.counterOpening;
   const counter = opening && src?.id === opening.player && S.t < opening.until && !opts.dot;
   if (counter) {
@@ -260,6 +265,8 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (pvp) mul *= PVP_DAMAGE_MUL;
   mul *= difficultyMul(credit, dst); // each player's chosen difficulty (shared/sim/records.js)
   let amount = Math.max(1, Math.round(opts.fixed ? base : base * mul)); // fixed: a finisher deals its named share, no more
+  // A creature short of a guardian never takes a hero from full to nothing in one blow: the first mark is the lesson.
+  if (src?.k === 'm' && dst.k === 'p' && src.role !== 'boss' && !src.own) amount = Math.min(amount, Math.max(1, Math.round(dst.mhp * BLOW_MAX)));
   // shields absorb first
   const sh = hasStatus(dst, 'shield');
   let absorbed = 0;
@@ -270,6 +277,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   // duels end at 1 HP: the opponent can never kill a duellist
   let duelWon = false;
   if (pvp && dst.duelLive && credit.duel === dst.duel && dst.hp - amount < 1) { amount = Math.max(0, Math.ceil(dst.hp) - 1); duelWon = true; }
+  if (dst.phaseFloor) amount = Math.min(amount, Math.max(1, Math.ceil(dst.hp - dst.phaseFloor()))); // a guardian answers for every phase of its fight
   if (dst.mo) onStruck(S, dst, amount); // motion: a heavy blow throws a rider, any blow shuts a wing
   dst.hp -= amount;
   dst.combatUntil = S.t + 6000;
@@ -289,7 +297,9 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (absorbed) hit.absorbed = absorbed;
   if (block < 1) hit.block = true;
   // Names are not unique (Holy has two different Absolution effects).
-  if (rx) hit.rx = rx;
+  const tag = vow?.tag ?? opts.tag;
+  if (tag || rx) hit.rx = [tag, rx].filter(Boolean).join(' · ');
+  if (tag && !rx) hit.tag = true; // a hero's own rule spoke, not a reaction (prowess.js pays reactions only)
   if (matrix?.catalyst) hit.catalyst = matrix.catalyst;
   if (matrix?.mutation) hit.mutation = matrix.mutation;
   if (opts.dot) hit.dot = true;
@@ -298,9 +308,13 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   S.stats.hits++;
   // lifesteal / radiant healing
   if (src && src.alive && element === 'blood' && !opts.dot) heal(S, src, src, amount * 0.15);
-  if (src && src.alive && element === 'light' && !opts.dot) heal(S, src, src, amount * ELEMENT_STATUS.light[3]);
+  if (src && src.alive && element === 'light' && !opts.dot) {
+    heal(S, src, src, amount * ELEMENT_STATUS.light[3]);
+    if (src.k === 'p' && src.mp < src.mmp && !opts.followup) { src.mp = Math.min(src.mmp, src.mp + src.mmp * LIGHT_MANA); src.youDirty = true; }
+  }
   if (duelWon) { dst.hp = Math.max(1, dst.hp); S.duelDefeat(dst, credit); return amount; }
-  if (dst.hp <= 0) { dst.hp = 0; S.kill(dst, src); return amount; }
+  if (dst.hp <= 0) { dst.hp = 0; identityFell(S, dst); S.kill(dst, src, abilityId === 'lava' ? 'the molten ground' : ''); if (vow) identityLanded(S, src, dst, vow, amount); return amount; }
+  if (vow) identityLanded(S, src, dst, vow, amount);
   if (opts.inflict) applyStatus(S, dst, opts.inflict[0], opts.inflict[1], opts.inflict[2] ?? 1, src); // creature-sim: a move's own status
   // on-hit element status
   if (element && !opts.dot && !opts.noStatus) {
@@ -511,7 +525,8 @@ export function areaDamage(S, src, it, x, z, r) {
 export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   const shape = ab.shape;
   const el = elementOf(ab, c); // ultimates: one resolver for element (shared/ability-elements.js)
-  const base = ab.damage;
+  const cast = identityCast(S, c, ab, slot); // the hero's rule: stored force, answers, coats of crystal
+  const base = ab.damage * (cast?.mul ?? 1), first = cast ? { cast } : undefined;
   let d = dir;
   if (target && target !== c) {
     const dx = target.x - c.x, dz = target.z - c.z, l = Math.hypot(dx, dz);
@@ -560,7 +575,7 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
       src: c.id, team: c.team, x: c.x, z: c.z, dx: d.x, dz: d.z, speed, left,
       r: ab.radius ?? 0.6, amount: portion, element: el, ability: ab.id,
       home: lock?.id ?? null, lock: lock?.id ?? null, only: lock?.id ?? null, turn: ab.turn ?? BOLT_TURN.player,
-      opts: { statusMul: ab.statusMul ?? (ab.kind === 'basic' ? 0.5 : 1) },
+      opts: { statusMul: ab.statusMul ?? (ab.kind === 'basic' ? 0.5 : 1), ...first },
     };
     for (let i = 1; i < repeat; i++) schedule(S, interval * i, {
       kind:'volley', src:c.id, team:c.team, bolt:{ ...bolt, opts:followup },
@@ -576,7 +591,7 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
       if (segDist2(e.x, e.z, c.x, c.z, ex, ez) > rr * rr) continue;
       const t = Math.max(0, (e.x - c.x) * d.x + (e.z - c.z) * d.z);
       for (let i = 0; i < repeat; i++) schedule(S, i * interval + (ab.speed ? Math.min(1, t / ab.speed) : 0), {
-        kind: 'hit', src: c.id, team: c.team, dst: e.id, opts: i ? followup : undefined, amount: portion, element: el, ability: ab.id, corridor: { x: c.x, z: c.z, ex, ez, radius: r } });
+        kind: 'hit', src: c.id, team: c.team, dst: e.id, opts: i ? followup : first, amount: portion, element: el, ability: ab.id, corridor: { x: c.x, z: c.z, ex, ez, radius: r } });
       if (++n >= 8) break;
     }
   } else if (shape === 'zone') {
@@ -588,14 +603,14 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
     const r = Math.max(1.5, ab.radius ?? 3);
     const delay = ab.speed ? Math.min(1, Math.min(l, range) / ab.speed) : 0.25;
     for (let i = 0; i < repeat; i++) schedule(S, delay + i * interval, {
-      kind: 'area', src: c.id, team: c.team, x: px, z: pz, r, opts: i ? { ...followup, domain:ab.family === 'worldshape' } : undefined, amount: portion, element: el, ability: ab.id, max: 12 });
+      kind: 'area', src: c.id, team: c.team, x: px, z: pz, r, opts: i ? { ...followup, domain:ab.family === 'worldshape' } : first, amount: portion, element: el, ability: ab.id, max: 12 });
     if (ult) schedule(S, delay + 1, { kind: 'zonetick', src: c.id, team: c.team, x: px, z: pz, r, amount: base * 0.3, element: el, ability: ab.id, left: 3, opts: { noCrit: true, statusMul: 0.6, followup: !!ab.family } });
   } else if (shape === 'self') {
     if (ab.family === 'stance' || ab.family === 'counter') {
       const guard = ab.family === 'counter';
       applyStatus(S, c, ab.family, guard ? 2 : 8, guard ? .5 : .12, c);
       Object.assign(hasStatus(c, ab.family), {
-        beat:0, element:el, ability:ab.id, power:Math.round((ult ? 95 : [32,40,52,64][slot-1]) * (guard ? 1 : .55)),
+        beat:0, element:el, ability:ab.id, power:Math.round((ult ? 95 : 64) * (guard ? 1 : .55)),
       });
     } else if (ab.healing) {
       heal(S, c, c, c.mhp * (ult ? .16 : .08));

@@ -20,16 +20,35 @@ import { KIND, lifeUniforms, patchSurface, patchVeil } from './surface.js';
 const UP = new Vector3(0, 1, 0);
 const units = new Map();
 const unit = (key, make) => { let g = units.get(key); if (!g) units.set(key, g = make()); return g; };
-const facet = (g) => { const f = g.toNonIndexed(); f.computeVertexNormals(); return f; };
+const facet = (g) => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; };
 const lathe = (profile, sides) => new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), sides);
 function bend(g, amount) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) + amount * y * y); } g.computeVertexNormals(); return g; }
 
+/** A shoulder guard: three overlapping lames cupped over the joint, longest along X, crowned along +Y, its rim tucked in. */
+function pauldron() {
+  const pos = [], idx = [], N = 6, rows = [[-1, .1, .62], [-.42, .86, .98], [-.42, .7, .86], [.2, 1, 1], [.2, .8, .86], [.72, .74, .72], [1.12, .3, .16]];
+  for (const [x, top, wide] of rows) for (let i = 0; i <= N; i++) { const s = i / N * 2 - 1, edge = Math.abs(s) === 1; pos.push(x - .12 * s * s, edge ? -.35 : top * (1 - .72 * s * s), s * wide); }
+  for (let r = 0; r + 1 < rows.length; r++) for (let i = 0; i < N; i++) { const a = r * (N + 1) + i, b = a + N + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); return facet(g);
+}
+
 /** Unit pieces: base at the origin, one unit long along +Y, one unit of radius. Scaled when placed. */
 export const PARTS = {
-  spike: () => unit('spike', () => new ConeGeometry(1, 1, 5, 1).translate(0, .5, 0)),
+  // A carinated spine with a buried collar, fluted shoulder and swept point.
+  spike: () => unit('spike', () => {
+    const g = facet(lathe([[.68, -.08], [1, .13], [.68, .38], [.33, .76], [0, 1]], 5));
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getY(i);
+      p.setZ(i, p.getZ(i) * .78 - 1.12 * t * t);
+    }
+    g.computeVertexNormals();
+    return g;
+  }),
   horn: () => unit('horn', () => bend(new ConeGeometry(1, 1, 6, 5).translate(0, .5, 0), 2.6)),
   shard: () => unit('shard', () => facet(lathe([[0, 0], [.78, .16], [1, .34], [.62, .78], [0, 1]], 6))),
   plate: () => unit('plate', () => { const g = new BoxGeometry(2, 1, 2, 1, 2, 1).translate(0, .5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y > .9 ? .55 : y > .4 ? 1 : .8; p.setX(i, p.getX(i) * k); } return facet(g); }),
+  pauldron: () => unit('pauldron', pauldron),
   box: () => unit('box', () => new BoxGeometry(2, 1, 2).translate(0, .5, 0)),
   fin: () => unit('fin', () => facet(lathe([[0, 0], [1, .06], [.72, .5], [.2, .9], [0, 1]], 4)).scale(1, 1, .09)),
   petal: () => unit('petal', () => facet(lathe([[0, 0], [.62, .22], [1, .5], [.5, .86], [0, 1]], 4)).scale(1, 1, .16)),
@@ -102,7 +121,7 @@ export function measureRig(meshes) {
 
 /** The meshes a kit can have. `veil` is light you see through; only bosses use it. */
 export const MATS = Object.freeze(['hide', 'metal', 'glow', 'veil']);
-const PART_KIND = { shard: 'ice', plate: 'iron', box: 'iron', fin: 'membrane', petal: 'leaf', feather: 'horn', rock: 'stone', rock2: 'stone', rock3: 'stone', geode: 'stone', stele: 'stone', shard2: 'ice', cluster: 'ice', foliage: 'leaf', bough: 'bark', page: 'paper', fold: 'paper', openbook: 'leather', tusk: 'bone', rib: 'bone', ring: 'brass', band: 'brass', gear: 'brass', vial: 'liquid', rod: 'brass', mask: 'porcelain', frame: 'iron' };
+const PART_KIND = { shard: 'ice', plate: 'iron', pauldron: 'iron', box: 'iron', fin: 'membrane', petal: 'leaf', feather: 'horn', rock: 'stone', rock2: 'stone', rock3: 'stone', geode: 'stone', stele: 'stone', shard2: 'ice', cluster: 'ice', foliage: 'leaf', bough: 'bark', page: 'paper', fold: 'paper', openbook: 'leather', tusk: 'bone', rib: 'bone', ring: 'brass', band: 'brass', gear: 'brass', vial: 'liquid', rod: 'brass', mask: 'porcelain', frame: 'iron' };
 const defaultKind = (part, mat) => mat === 'glow' ? 'energy' : mat === 'metal' ? (PART_KIND[part] === 'brass' ? 'brass' : 'iron') : PART_KIND[part] ?? 'horn';
 /** Collects pieces, then builds the merged skinned geometry. */
 export class Kit {
@@ -172,15 +191,18 @@ export class Kit {
 
 const HEAD = /* glsl */`
 attribute vec3 aPivot; attribute vec4 aSpin; attribute vec2 aFx;
-uniform float uKitTime, uStagger; uniform vec4 uGrow;
+uniform float uKitTime, uStagger, uBristle; uniform vec4 uGrow;
 vec3 kitTurn(vec3 v, vec3 axis, float a) { float c = cos(a), s = sin(a); return v * c + cross(axis, v) * s + axis * dot(axis, v) * (1. - c); }
-float kitAngle() { return aFx.y > 0. ? aFx.y * sin(uKitTime * aSpin.w + dot(vec3(abs(aPivot.x), aPivot.yz), vec3(3.1, 1.7, 2.3))) : uKitTime * aSpin.w; }
+// Negative sway marks a hinged spine. Its base stays planted as the tip lifts during a strike.
+float kitAngle() {
+  if (aFx.y < 0.) return -aFx.y * uBristle;
+  return aFx.y > 0. ? aFx.y * sin(uKitTime * aSpin.w + dot(vec3(abs(aPivot.x), aPivot.yz), vec3(3.1, 1.7, 2.3))) : uKitTime * aSpin.w; }
 // A boss's pieces unfold one after another, each a little past its size and back; at 0 and 1 this is the plain growth.
 float kitGrow() {
   float g = aFx.x < .5 ? uGrow.x : aFx.x < 1.5 ? uGrow.y : aFx.x < 2.5 ? uGrow.z : uGrow.w;
   float d = uStagger * fract(dot(aPivot, vec3(1.37, .81, 2.13))) * .5, k = clamp((g - d) / max(1. - d, .01), 0., 1.2); return k * (1. + uStagger * .55 * sin(min(k, 1.) * 3.14159) * k); }`;
 function animate(shader, uniforms, normals) {
-  shader.uniforms.uKitTime = uniforms.time; shader.uniforms.uGrow = uniforms.grow; shader.uniforms.uStagger = uniforms.stagger;
+  shader.uniforms.uBristle = uniforms.bristle; shader.uniforms.uKitTime = uniforms.time; shader.uniforms.uGrow = uniforms.grow; shader.uniforms.uStagger = uniforms.stagger;
   shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = aPivot + kitTurn(transformed - aPivot, aSpin.xyz, kitAngle()) * kitGrow();');
   if (normals) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = kitTurn(objectNormal, aSpin.xyz, kitAngle());');
@@ -192,7 +214,7 @@ function animate(shader, uniforms, normals) {
  * stagger, life }, glow: material|null, dispose() }. Geometry is not disposed here (shared).
  */
 export function kitMeshes(built, rig, { glow = '#ffffff', shadows = true, wetness = 0, low = false, life = null, stagger = 0, span = 2 } = {}) {
-  const uniforms = { time: { value: 0 }, grow: { value: [1, 1, 0, 0] }, stagger: { value: stagger }, life: life ?? lifeUniforms(glow) };
+  const uniforms = { time: { value: 0 }, bristle: { value: 0 }, grow: { value: [1, 1, 0, 0] }, stagger: { value: stagger }, life: life ?? lifeUniforms(glow) };
   const surface = { ...uniforms.life, uKitGlow: { value: new Color(glow) }, uGrain: { value: 1 / (rig.unit || 1) }, uKitSpan: { value: span } };
   if (!life) surface.uClock = uniforms.time;
   const meshes = [], materials = [];

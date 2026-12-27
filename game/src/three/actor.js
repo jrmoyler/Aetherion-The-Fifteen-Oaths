@@ -3,7 +3,7 @@ import { setTravelDirection } from './character/locomotion.js';
 import { Group } from 'three';
 import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { selectMove, isStrike, lungeDistance } from './anim-moves.js';
-import { contactTime } from './combat-clips.js';
+import { contactTime, strikeLead } from './combat-clips.js';
 import { startLunge } from './juice-react.js';
 
 const KIND = { p: 'player', m: 'mob', n: 'npc' };
@@ -79,16 +79,20 @@ export class Actor {
     if (name !== 'cast_channel' && (opts.ability || /^attack(_\d)?$/.test(name))) {
       const ab = opts.ability ?? { kind: 'basic', shape: 'melee' };
       const melee = ab.kind === 'basic' && (ab.shape === 'melee' || this.kind === 'mob');
-      const comboStep = melee && an.nextCombo ? an.nextCombo(now) : +(name.match(/_(\d)$/)?.[1] ?? 1);
+      const comboStep = melee && an.nextCombo ? an.nextCombo(now, ab.clips?.length) : +(name.match(/_(\d)$/)?.[1] ?? 1);
+      this.strikeLast = melee && ab.clips?.length >= 3 && comboStep === ab.clips.length;
       clip = selectMove(ab, { cls: this.cls, ultimate: !!opts.ultimate, has, comboStep }).clip;
       // Remote sorcerer casts arrive as release requests: keep an explicit cast_aoe / cast_release choice when the
       // ability itself is unknown.
       if (!opts.ability && this.kind === 'mob') clip = has('attack') ? 'attack' : clip;
     }
     if (clip === 'cast_channel') this.channelSlot = opts.slot;
-    an.playAnim(clip, opts);
+    // Your own basic strike opens part-way into a long wind-up, so press to contact never exceeds a third of a second.
+    const lead = opts.slot === 0 && isStrike(clip) ? strikeLead(clip) : 0;
+    an.playAnim(clip, lead ? { ...opts, time: lead } : opts);
     this.lastMove = clip;
-    if (isStrike(clip) && this.alive !== false) this.lungeFor(clip, opts.target);
+    this.strikeContact = isStrike(clip) ? Math.max(0, (contactTime(clip) ?? .16) - lead) : 0;
+    if (isStrike(clip) && this.alive !== false) this.lungeFor(clip, opts.target, lead);
   }
   // The combat module owns predicted releases. A matching network echo must
   // not retrigger a combo step, even after a long pause or a delayed release.
@@ -107,14 +111,14 @@ export class Actor {
     if (animator?.channel || animator?.action === 'cast_channel') animator.clearActions?.(.08);
   }
 
-  lungeFor(clip, target) {
+  lungeFor(clip, target, lead = 0) {
     const body = this.body; if (!body) return;
     const t = target?.position ?? target ?? null;
     const gap = t && Number.isFinite(t.x) ? Math.hypot(t.x - this.root.position.x, t.z - this.root.position.z) : Infinity;
     const reach = (this.radius ?? 0.4) + (target?.radius ?? 0.45) * (target?.root?.scaling?.x || 1) + 0.15;
     const dist = lungeDistance(clip === 'attack' ? 'attack' : clip, gap, reach);
     const dur = body.animator.clips?.get?.(clip)?.duration ?? 0.6;
-    startLunge(this, dist, body.animator.strikeLunge?.(clip)?.contact ?? contactTime(clip) ?? dur * 0.35, dur);
+    startLunge(this, dist, (body.animator.strikeLunge?.(clip)?.contact ?? contactTime(clip) ?? dur * 0.35) - lead, dur - lead);
   }
   /** facing helper for combat (local player) */
   faceToward(x, z, dur) { if (this.controller) this.controller.faceToward(x, z, dur); else this.targetRy = Math.atan2(x - this.root.position.x, z - this.root.position.z); }

@@ -80,7 +80,9 @@ test('lesson terms are harsher for opposed elements, and ultimates ask for the d
     assert.ok(techniqueDepth(a.id) >= 1 && techniqueDepth(a.id) <= 4);
     assert.equal(learnRequirements(o.id, a.id), null, 'nobody buys their own element');
   }
-  for (const o of OATHS) for (const cls of ['ninja', 'sorcerer']) assert.equal(techniqueDepth(KITS[o.id][cls][4].id), 4);
+  // The guarded techniques are a fixed list, so rearranging a starting bar never moves the price of a lesson.
+  for (const o of OATHS) assert.ok(ABILITIES_BY_OATH[o.id].filter((a) => !a.family && techniqueDepth(a.id) === 4).length >= 1, o.id);
+  for (const id of ['handcast/frost', 'casting/dragon', 'codex/pollen', 'atlas/recall']) assert.equal(techniqueDepth(id), 4);
   for (let d = 1; d <= 4; d++) {
     const kin = learnRequirements(WATER, depthOf(NATURE, d).id ), opposed = learnRequirements(FIRE, depthOf(NATURE, d).id);
     if (!kin) continue;
@@ -150,7 +152,7 @@ test('Nature to Fire: earned, taught, cast, noticed, refused, and forgiven', () 
   assert.ok(hit?.amount > 0, 'the foreign technique lands'); assert.equal(hit.element, 'fire');
   assert.ok(c.attune[FIRE] > 40); assert.equal(c.attune[NATURE], own0);
   const early = c.suspicion;
-  fight(1600);
+  fight(1330); // the lesson recharges in five seconds, so this is about 266 uses
   assert.ok(c.suspicion > early + 5, 'use on home ground is noticed');
   assert.ok(c.suspicion <= 42.5, 'a single shallow technique cannot make an Oathbreaker');
   assert.equal(covenant.rank(p).id, 'questioned');

@@ -52,24 +52,37 @@ export function conTier(playerLevel, targetLevel) {
 export const xpLabel = (n) => `+${Math.max(0, Math.round(Number(n) || 0)).toLocaleString('en-US')} XP`;
 
 /** Loading-screen tips that teach controls and the point of the game. */
+/** '{action}' stands for the control bound to it now (controlNames.js). */
 export const LOADING_TIPS = {
   kbm: [
-    'WASD moves · Shift sprints · hold the right mouse button to turn the camera.',
-    'Tab picks a target. Press 1 for your basic strike, 2–5 for techniques , R for your signature and U for your charged Oath Ultimate.',
-    'C dodges through danger. A well-timed dodge beats a thicker health bar.',
-    'Follow the gold marker on the compass and minimap — it always points to your next objective.',
-    'Q drinks a Restorative Draught, X a Focus Ether. Keep a few on your belt.',
-    'Attune each sanctuary shrine you find to unlock fast travel from the world map (M).',
+    '{forward} {left} {back} {right} move you, {sprint} sprints. Hold the right mouse button to turn the camera.',
+    '{target} picks a target. {slot0} is your basic strike, {slot1} to {slot4} your techniques and {slot5} your signature.',
+    '{dodge} dodges through danger. A well-timed dodge beats a thicker health bar.',
+    'Follow the gold marker on the compass and minimap. It always points to your next objective.',
+    '{potion} drinks a Restorative Draught, {ether} a Focus Ether. Keep a few on your belt.',
+    'Attune each sanctuary shrine you find to unlock fast travel from the world map ({map}).',
     'Every level adds health and mana. Fight foes near your level for the richest experience.',
-    'Rarer spoils glow brighter: Rare blue, Epic violet, Legendary amber. Equip them from the Character window (I).',
+    'Rarer spoils glow brighter: Rare blue, Epic violet, Legendary amber. Equip them from the Character window ({inventory}).',
     'Violet diamonds on the minimap mark open rifts. Seal them for the realm and its rewards.',
-    'The Journal (J) holds your current chapter, its objective and a reminder of the controls.',
+    'The Journal ({quest}) holds your current chapter, its objective and a reminder of the controls.',
+  ],
+  gamepad: [
+    'The left stick moves and the right stick looks. Push the left stick all the way to sprint.',
+    '{target} picks a target. {slot0} is your basic strike, {slot1} to {slot4} your techniques and {slot5} your signature.',
+    '{dodge} dodges through danger. A well-timed dodge beats a thicker health bar.',
+    'Follow the gold marker on the compass and minimap. It always points to your next objective.',
+    '{potion} drinks a Restorative Draught, {ether} a Focus Ether. Keep a few with you.',
+    'Attune each sanctuary shrine you find to unlock fast travel from the world map ({map}).',
+    'Every level adds health and mana. Fight foes near your level for the richest experience.',
+    'Rarer spoils glow brighter: Rare blue, Epic violet, Legendary amber. Equip them from the Character window ({inventory}).',
+    'Violet diamonds on the minimap mark open rifts. Seal them for the realm and its rewards.',
+    'The Journal ({quest}) holds your current chapter, its objective and a reminder of the controls.',
   ],
   touch: [
     'Left stick moves. Drag anywhere on the world to look around.',
     'Tap Target to pick a foe, then Attack. Hold Attack for repeated strikes.',
     'Tap Dodge to evade. A well-timed dodge beats a thicker health bar.',
-    'Follow the gold marker on the minimap — it always points to your next objective.',
+    'Follow the gold marker on the minimap. It always points to your next objective.',
     'Your potions sit beside your techniques. Tap one when the red runs low.',
     'Attune each sanctuary shrine you find to unlock fast travel from the world map.',
     'Every level adds health and mana. Fight foes near your level for the richest experience.',

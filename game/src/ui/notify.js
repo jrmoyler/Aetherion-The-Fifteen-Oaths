@@ -21,12 +21,21 @@ export function createNotify(ui) {
     setTimeout(() => el.remove(), ms);
   };
 
-  function toast(text, kind = 'info', ms = 3600) {
+  // While a boss bar is up only what the fight itself says appears. The rest waits; `still` tells whether it is true by then.
+  const held = [];
+  ui.ctx?.bus?.on?.('boss:up', (up) => {
+    if (up) return recall();
+    setTimeout(() => { if (!ui.bossUp) for (const [args, still] of held.splice(0).filter(([, still]) => !still || still()).slice(-2)) toast(...args); }, 1500);
+  });
+
+  function toast(text, kind = 'info', ms = 3600, still = null) {
     const s = String(text ?? '');
     if (COVERED.some((re) => re.test(s))) return;
     const shrine = s.match(/^Shrine attuned:\s*(.+)$/i);
     if (shrine) { attuned(shrine[1]); return; }
+    if (ui.bossUp && (kind === 'info' || kind === 'good')) { held.push([[text, kind, ms], still]); return; }
     const t = h('div', { class: `ae-toast ${kind}` }, h('span', { class: 'ae-diamond' }), h('span', null, s));
+    for (const old of [...toasts.children]) if (old.textContent === s) old.remove(); // said again, not said twice
     toasts.append(t);
     while (toasts.children.length > 4) toasts.firstElementChild.remove();
     setTimeout(() => leave(t), ms * (Number(prefs.get('toastTime')) || 1)); // Settings: how long messages stay
@@ -72,10 +81,21 @@ export function createNotify(ui) {
   });
 
   // ---------- centre moments (queued so a quest reward, a level and its spoils never overlap)
-  const queue = []; let busy = false;
+  let queue = [], busy = false, up = null;
   const stage = h('div', { class: 'ae-moments', role: 'status', 'aria-live': 'assertive' });
-  function enqueue(build, { front = false, ms = 2900 } = {}) {
-    (front ? queue.unshift.bind(queue) : queue.push.bind(queue))({ build, ms });
+  /** A boss came into view under a card: take the card back and show it after the fight. */
+  function recall() {
+    stage.replaceChildren();
+    if (!up) return;
+    clearTimeout(up.timer);
+    // A short glimpse shouldn't consume the reward. A newer level supersedes it.
+    if (performance.now() < up.until - 600 && !(up.job.kind && queue.some(j => j.kind === up.job.kind))) queue.unshift(up.job);
+    up = null;
+    next();
+  }
+  function enqueue(build, { front = false, ms = 2900, still = null, kind = '' } = {}) {
+    if (kind) queue = queue.filter((j) => j.kind !== kind); // three levels in one fight are one card: the last
+    (front ? queue.unshift.bind(queue) : queue.push.bind(queue))({ build, ms, still, kind });
     // Dialogue can arrive later in the same simulation batch as its reward.
     if (!busy) { busy = true; queueMicrotask(next); }
   }
@@ -84,7 +104,7 @@ export function createNotify(ui) {
     if (!queue.length) { busy = false; return; }
     busy = true;
     // Dialogue owns the player's attention, including the final witness account.
-    if (ui.anyWindow?.()) {
+    if (ui.anyWindow?.() || ui.bossUp || ui.gs?.inCombat) {
       setTimeout(next, 250);
       return;
     }
@@ -93,10 +113,11 @@ export function createNotify(ui) {
     if (banner && waited < 5000) { waited += 400; setTimeout(next, 400); return; }
     waited = 0;
     const job = queue.shift();
+    if (job.still && !job.still()) { next(); return; }
     const el = job.build();
     stage.replaceChildren(el);
     const hold = (prefersReducedMotion() ? job.ms + 400 : job.ms) * (Number(prefs.get('toastTime')) || 1);
-    setTimeout(() => { leave(el, 420); setTimeout(next, prefersReducedMotion() ? 50 : 300); }, hold);
+    up = { job, until: performance.now() + hold, timer: setTimeout(() => { up = null; leave(el, 420); setTimeout(next, prefersReducedMotion() ? 50 : 300); }, hold) };
   }
   const accentOf = (o) => o?.accent || 'var(--gold)';
   const setAccent = (el, color) => { if (!color || color.startsWith('var')) return; el.style.setProperty('--accent', color); el.style.setProperty('--accent-rgb', rgbTriplet(color)); };
@@ -119,11 +140,11 @@ export function createNotify(ui) {
       setAccent(el, accentOf(oath));
       el.setAttribute('aria-label', `Level ${n} attained`);
       return el;
-    }, { front: true, ms: 3400 });
+    }, { front: true, ms: 3400, kind: 'level' });
   }
 
   /** Generic moment card: quest completion, chapter completion, attunement. */
-  function celebrate({ kind = 'quest', kicker = 'Task complete', title = '', sub = '', oath = null, sound = 'questDone' } = {}) {
+  function celebrate({ kind = 'quest', kicker = 'Task complete', title = '', sub = '', oath = null, sound = 'questDone', still = null } = {}) {
     if (sound) ui.sfx(sound);
     enqueue(() => {
       const el = h('div', { class: `ae-moment ae-moment--${kind}` },
@@ -134,14 +155,14 @@ export function createNotify(ui) {
         sub ? h('div', { class: 'ae-moment__sub' }, sub) : null);
       setAccent(el, kind === 'quest' ? null : accentOf(oath || playerOath()));
       return el;
-    }, { ms: kind === 'chapter' ? 3600 : 2700 });
+    }, { ms: kind === 'chapter' ? 3600 : 2700, still });
   }
   function attuned(name) {
     const oath = OATH_BY_NAME[String(name).trim().toLowerCase()] || null;
     celebrate({ kind: 'shrine', kicker: 'Shrine attuned', title: oath?.name || name, sub: 'Fast travel unlocked on the world map', oath, sound: null });
   }
 
-  const api = { els: [toasts, loot, stage], toast, showLoot, showGold, levelUp, celebrate, esc };
+  const api = { els: [toasts, loot, stage], toast, showLoot, showGold, levelUp, celebrate, recall, esc };
   ui.notify ||= api;
   return api;
 }

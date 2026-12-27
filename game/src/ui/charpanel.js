@@ -9,6 +9,7 @@ import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { createOathStage } from './oath-stage.js';
 import { ARMOR_SLOTS, dressBody } from '../three/equipBody.js';
 import { createLoadout } from './loadout.js';
+import { prefs } from './prefs.js';
 import { ARSENAL_WEAPONS, FAMILY_LABEL, arsenalEntry, arsenalLength } from '@shared/arsenal.js';
 import { biomeLabel } from './heroProfile.js';
 
@@ -34,17 +35,25 @@ export function createCharPanel(ui) {
   const newStage = () => { const made = createOathStage({ fps: 30, focus: clear, dress: (body, look, root) => dressBody(body, look, worn, root) }); made.el.setAttribute('aria-label', 'Your hero'); caption.before(made.el); return made; };
   const caption = h('div', { class: 'cap' }), fig = h('div', { class: 'fig' }, caption);
   const doll = h('div', { class: 'ae-paperdoll' }, colL, fig, colR, weap);
+  // The same choice as in Settings: the costume of the Oath with armour as trim, or every piece as it was made.
+  const keepLook = h('button', { class: 'ae-toggle', type: 'button', role: 'switch', 'aria-label': 'Keep my Oath look' });
+  const paintLook = () => keepLook.setAttribute('aria-checked', prefs.get('oathLook') === false ? 'false' : 'true');
+  keepLook.addEventListener('click', () => { prefs.set('oathLook', prefs.get('oathLook') === false); ui.sfx('click'); });
+  prefs.subscribe((k) => { if (k !== 'oathLook') return; paintLook(); const c = gs.character; if (stage && c?.oath && c?.cls) stage.update(c.oath, c.cls); });
+  paintLook();
+  const look = h('div', { class: 'ae-looks' }, keepLook, h('span', null, 'Keep my Oath look'));
+  const note = h('p', { class: 'ae-bag__note', hidden: true });
   const bag = h('div', { class: 'ae-bag', role: 'grid', 'aria-label': 'Bag' });
   const gold = h('div', { class: 'ae-gold' });
   const study = h('div', { class: 'ae-study', 'aria-live': 'off' });
   const stats = h('dl', { class: 'ae-statlist' });
   const tip = h('div', { class: 'ae-tooltip ae-panel', hidden: true });
   const win = h('div', { class: 'ae-window ae-char ae-panel', hidden: true, role: 'dialog', 'aria-label': 'Character' },
-    h('div', { class: 'ae-titlebar' }, h('span', { class: 'ae-tab-num' }, 'II'), h('h2', null, 'Character'), sub, close),
+    h('div', { class: 'ae-titlebar' }, h('h2', null, 'Character'), sub, close),
     h('div', { class: 'ae-char__body' },
-      h('div', { class: 'ae-char__col ae-scroll' }, h('div', { class: 'ae-section-label', style: { marginBottom: '10px' } }, h('b', null, '01'), 'Equipment'), doll),
-      h('div', { class: 'ae-char__col ae-scroll' }, h('div', { class: 'ae-section-label', style: { marginBottom: '10px' } }, h('b', null, '02'), 'Bag'), bag, gold, study),
-      h('div', { class: 'ae-char__col ae-scroll' }, h('div', { class: 'ae-section-label', style: { marginBottom: '10px' } }, h('b', null, '03'), 'Attributes'), stats)),
+      h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Equipment'), doll, look),
+      h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Bag'), bag, note, study, gold),
+      h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Attributes'), stats)),
     tip);
   const loadout = createLoadout(ui);
   const body = win.querySelector('.ae-char__body');
@@ -144,6 +153,15 @@ export function createCharPanel(ui) {
     paintForgeIcons(study);
   }
 
+  /** Is this piece an improvement on what is worn in its place? Weapons by damage a second, the rest by their stats. */
+  function better(item, eq, c) {
+    if (item.kind !== 'gear' || !item.slot) return false;
+    const held = eq[item.slot]; if (!held) return true;
+    if (item.slot === 'weapon') return (tools?.weaponSummary(item, c.cls, c.oath, held)?.delta ?? 0) > 0;
+    const sum = (i) => Object.values(i.stats ?? {}).reduce((n, v) => n + (Number(v) || 0), 0);
+    return sum(item) > sum(held);
+  }
+
   let sig = '', shown = '';
   function render() {
     const you = gs.you || {};
@@ -170,8 +188,14 @@ caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div clas
     bag.innerHTML = '';
     const items = Array.isArray(inv) ? inv : Object.values(inv);
     const listed = tools ? tools.bagView(items, view) : items.filter(Boolean), held = items.filter(Boolean).length;
-    for (let i = 0; i < Math.max(BAG_SLOTS, listed.length); i++) bag.append(slotEl(listed[i] || null, ''));
-    count.textContent = `${held} / ${BAG_SLOTS}`;
+    // What is held, and room for a little more: the free space is a number, not a wall of empty squares.
+    for (let i = 0; i < Math.max(12, Math.ceil((listed.length + 1) / 6) * 6); i++) {
+      const cell = slotEl(listed[i] || null, '');
+      if (listed[i] && better(listed[i], eq, c)) { cell.classList.add('is-better'); cell.append(h('span', { class: 'better' }, 'Better')); }
+      bag.append(cell);
+    }
+    note.textContent = held ? listed.length ? '' : 'Nothing of this kind in the bag.' : 'Your bag is empty. Foes, chests and rifts fill it.'; note.hidden = !note.textContent;
+    count.textContent = `${held} of ${BAG_SLOTS}`;
     sortBtn.textContent = `Order: ${tools?.SORTS.find(([id]) => id === view.sort)?.[1] ?? 'Pack'}`;
     for (const [id, b] of filterBtns) b.setAttribute('aria-pressed', String(id === view.filter));
     // Anything new in the pack or on the body goes in the codex, and is announced for the loot presentation.

@@ -9,7 +9,7 @@ export function createFrame(ui, id, title) {
   const close = h('button', { type: 'button', class: 'ae-x', 'aria-label': 'Close', html: ICONS.close });
   close.onclick = () => ui.closeWindow(id);
   const tabs = h('nav', { class: 'ae-ow__tabs', 'aria-label': 'Life in the realms' }, ...PAGES.map(([page, label, key]) => {
-    const b = h('button', { type: 'button', class: 'ae-ow__tab', 'aria-current': page === id ? 'page' : null }, h('span', null, label), h('kbd', null, key));
+    const b = h('button', { type: 'button', class: 'ae-ow__tab', 'data-action': page, 'aria-current': page === id ? 'page' : null }, h('span', null, label), h('kbd', null, key));
     b.onclick = () => { if (page !== id) { ui.sfx('click'); ui.openWindow(page); } };
     return b;
   }));

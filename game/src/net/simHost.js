@@ -22,6 +22,7 @@ export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit 
   let paused = false;
   let saveAt = now() + 15000;
   let timer = null;
+  let failures = 0; // ticks in a row that threw: the world is standing still although the host still answers
 
   function tick() {
     if (!running) return;
@@ -34,8 +35,10 @@ export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit 
       }
       if (batch) emit(batch);
       if (now() >= saveAt) { saveAt = now() + 15000; sim.saveAll(); }
+      failures = 0;
     } catch (e) {
-      console.error('[net/local] tick failed', e);
+      if (failures < 3) console.error('[net/local] tick failed', e);
+      if (++failures === 40) emit([{ t: '__broken' }]);
     }
   }
 
@@ -57,6 +60,7 @@ export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit 
       if (frameDriven && !paused) tick();
       return;
     }
+    if (msg.t === '__alive') { emit([{ t: '__alive' }]); return; }
     if (msg.t === '__checkpoint') {
       if (running && sim.hasPlayer(pid)) sim.saveAll();
       return;
@@ -84,7 +88,13 @@ export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit 
     if (msg.t === 'hello') {
       const saved = msg.__saved ?? null;
       delete msg.__saved;
-      const w = sim.hasPlayer(pid) ? sim.resume(pid) : sim.addPlayer(pid, msg, saved);
+      let w;
+      try { w = sim.hasPlayer(pid) ? sim.resume(pid) : sim.addPlayer(pid, msg, saved); }
+      catch (e) {
+        console.error('[net/local] hero refused', e);
+        emit([{ t: '__failed', msg: 'This hero’s save could not be opened. Nothing was changed. Go back to the title to save a copy of it or play another hero.' }]);
+        return;
+      }
       // The objective and the F prompt are usable as soon as loading ends.
       // Send the nearby actors in the same batch, before any time can pass.
       if (frameDriven) {

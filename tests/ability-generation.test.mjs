@@ -28,16 +28,16 @@ test('a preset cannot silently change identity or inject nonfinite combat geomet
   }
 });
 
-test('source refresh preserves the established default kits', () => {
-  const original = generateAbilities(registry, { ...supplement, castables: [] });
-  const expanded = generateAbilities(registry, supplement);
-  for (const [oath, classes] of Object.entries(original.kits)) {
-    for (const [cls, kit] of Object.entries(classes)) {
-      const full = expanded.kits[oath][cls];
-      assert.deepEqual(full.slice(0, kit.length), kit);
-      assert.equal(full.length, 5);
-      assert.equal(new Set(full.map(a => a.id)).size, 5);
-      assert.ok(full.every(a => expanded.abilities[oath].some(b => b.id === a.id)));
-    }
+// The thirty bars used to be derived from the catalogue's order, so the test compared a catalogue without the supplement. They
+// are now chosen by hand (BARS in the generator), so what a source refresh must not do is change a name on a bar or lose one.
+test('a source refresh neither moves nor silently drops a technique on a starting bar', () => {
+  const { kits, abilities } = generateAbilities(registry, supplement);
+  const shuffled = generateAbilities(registry, { ...supplement, castables: [...supplement.castables].reverse() }).kits;
+  for (const [oath, classes] of Object.entries(kits)) for (const [cls, kit] of Object.entries(classes)) {
+    assert.deepEqual(shuffled[oath][cls], kit);
+    assert.equal(kit.length, 5);
+    assert.equal(new Set(kit.map(a => a.id)).size, 5);
+    assert.ok(kit.every(a => abilities[oath].some(b => b.id === a.id)));
   }
+  assert.throws(() => generateAbilities(registry, { ...supplement, castables: [] }), /no technique/);
 });

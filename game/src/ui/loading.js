@@ -1,12 +1,15 @@
 // Loading screen driven by the `loading` bus event ({p, label}).
-// A turning covenant sigil, a live progress rule and rotating tips that teach controls and goals.
+// Once a hero is chosen it is about that hero: the realm being entered, the figure, how the Oath fights, then tips.
+import './loading.css';
 import { h, anim, clamp, isCoarse, rgbTriplet } from './dom.js';
 import { QUOTES } from './lore.js';
 import { emblemSVG } from './emblems.js';
-import { OATHS } from '@shared/oaths.js';
+import { OATH_BY_ID } from '@shared/oaths.js';
 import { tipAt } from './hud-feedback.js';
+import { theOath } from './words.js';
+import { biomeLabel, loadSavedHero } from './heroProfile.js';
 
-export function createLoading(root) {
+export function createLoading(root, controls = null) {
   const fill = h('div', { class: 'ae-progress__fill' });
   const spark = h('div', { class: 'ae-progress__spark', 'aria-hidden': 'true' });
   const label = h('span', null, 'Kindling');
@@ -15,7 +18,8 @@ export function createLoading(root) {
   const qCite = h('cite');
   const quote = h('blockquote', { class: 'ae-quote' }, qText, qCite);
   const tipText = h('span');
-  const tip = h('p', { class: 'ae-loading__tip' }, h('b', null, 'Tip'), tipText);
+  const tipHead = h('b', null, 'Tip');
+  const tip = h('p', { class: 'ae-loading__tip' }, tipHead, tipText);
   const core = h('div', { class: 'core', html: emblemSVG('oath-09') });
   const sigil = h('div', { class: 'ae-loading__ring', 'aria-hidden': 'true' },
     h('i', { class: 'ae-sigil__halo' }), h('i', { class: 'ae-sigil__orbit ae-sigil__orbit--a' }), h('i', { class: 'ae-sigil__orbit ae-sigil__orbit--b' }), core);
@@ -31,11 +35,12 @@ export function createLoading(root) {
     if (!slow.hidden) slowText.textContent = `Still on “${label.textContent}” after ${s} seconds. A first visit compiles shaders and can take a minute on a slow device.`;
   }, 2000);
   const progress = h('div', { class: 'ae-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Loading' }, fill, spark);
-  const el = h('div', { class: 'ae-loading', role: 'status', 'aria-live': 'polite' },
+  const word = h('div', { class: 'ae-loading__word' }, 'Aetherion'), sub = h('div', { class: 'ae-loading__sub' }, 'The Fifteen Oaths');
+  const realm = h('div', { class: 'ae-loading__realm', 'aria-hidden': 'true' }), figure = h('div', { class: 'ae-loading__hero', 'aria-hidden': 'true' });
+  const el = h('div', { class: 'ae-loading', role: 'status', 'aria-live': 'polite' }, realm, figure,
     h('div', { class: 'ae-loading__inner' },
       sigil,
-      h('div', { class: 'ae-loading__word' }, 'Aetherion'),
-      h('div', { class: 'ae-loading__sub' }, 'The Fifteen Oaths'),
+      word, sub,
       progress,
       h('div', { class: 'ae-loading__meta' }, label, pct),
       tip,
@@ -43,29 +48,37 @@ export function createLoading(root) {
       quote));
   root.append(el);
 
-  const device = isCoarse() ? 'touch' : 'kbm';
+  const device = () => controls?.device() ?? (isCoarse() ? 'touch' : 'kbm');
   let qi = Math.floor(Math.random() * QUOTES.length);
   let ti = Math.floor(Math.random() * 6);
   let timer = null;
-  let coreIdx = 8;
-  const setOath = (o) => { el.style.setProperty('--accent', o.accent); el.style.setProperty('--accent-rgb', rgbTriplet(o.accent)); };
-  setOath(OATHS[coreIdx]);
+  let fights = null; // how the chosen Oath plays: said first, then the general tips
+  function setHero(hero) {
+    const o = OATH_BY_ID[hero?.oath]; if (!o || !o[hero.cls]) return;
+    el.classList.add('has-hero');
+    el.style.setProperty('--accent', o.accent); el.style.setProperty('--accent-rgb', rgbTriplet(o.accent));
+    core.innerHTML = emblemSVG(o.id);
+    word.textContent = o.name; sub.textContent = `${hero.name ? `${hero.name}, ` : ''}${o[hero.cls].title} · ${biomeLabel(o.biome)}`;
+    const at = (path) => new URL(path, document.baseURI).href;
+    realm.style.backgroundImage = `url('${at(`./ui/realm/${o.id.slice(5)}.webp`)}')`;
+    const art = h('img', { src: at(`./ui/hero/${o.id}-${hero.cls}.webp`), alt: '', decoding: 'async' });
+    art.onload = () => figure.replaceChildren(art); art.onerror = () => figure.replaceChildren();
+    import('./playstyle.js').then(({ playstyle }) => { fights = playstyle(o.id, hero.cls).fight; if (!el.hidden) say(`How ${theOath(o.name)} fights`, fights); }).catch(() => {});
+  }
+  const say = (head, text) => { tipHead.textContent = head; tipText.textContent = text; };
   const nextQuote = () => {
     const [t, c] = QUOTES[qi % QUOTES.length]; qi++;
     qText.textContent = `“${t}”`; qCite.textContent = c;
-    tipText.textContent = tipAt(device, ti++);
     // Text appears at full opacity: a fade stalls half-visible while shaders compile on the main thread.
-    for (const n of [core]) { n.classList.remove('is-in'); void n.offsetWidth; n.classList.add('is-in'); }
-    coreIdx = (coreIdx + 1) % OATHS.length;
-    core.innerHTML = emblemSVG(OATHS[coreIdx].id);
-    setOath(OATHS[coreIdx]);
+    say('Tip', controls ? controls.fill(tipAt(device(), ti++)) : tipAt('touch', ti++));
   };
-  const startQuotes = () => { if (!timer) { nextQuote(); timer = setInterval(nextQuote, 7000); } };
+  const startQuotes = () => { if (!timer) { nextQuote(); timer = setInterval(nextQuote, 9000); } };
   startQuotes();
+  setHero(loadSavedHero()); // a returning player sees their own hero from the first frame
 
   let value = 0;
   return {
-    el,
+    el, setHero,
     get visible() { return !el.hidden; },
     set(p, text) {
       const next = clamp(Number(p) || 0, 0, 1);

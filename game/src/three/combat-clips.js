@@ -30,6 +30,11 @@ const cache = new WeakMap(), measuredCache = new WeakMap();
 /** Gameplay contact time (s) of a prepared clip, or null when it is not a timed combat clip. */
 export const contactTime = name => COMBAT_TIMING[String(name).toLowerCase()]?.contact ?? null;
 
+/** Longest wind-up (s) your own basic strike may show between the press and the contact. */
+export const PRESS_TO_CONTACT = .3;
+/** How far into its wind-up a strike starts when you press it: the slow finishers open already coiled. */
+export const strikeLead = name => Math.max(0, (contactTime(name) ?? 0) - PRESS_TO_CONTACT);
+
 /**
  * Retime combat clips. `measure(clip, guess)` (optional) returns the authored contact fraction for 'auto' entries;
  * results are cached separately for measured and unmeasured calls.

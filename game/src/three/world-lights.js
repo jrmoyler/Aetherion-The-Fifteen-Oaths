@@ -6,7 +6,9 @@
 import * as THREE from 'three';
 import { createShadowTracker } from './celestial-light.js';
 
-const FAR_REACH = { medium: 150, high: 230, ultra: 280 }, NEAR_REACH = { medium: 46, high: 40, ultra: 44 };
+// Medium has only 1024 texels. Keep about 21 cm per texel and fade
+// the outer band while it is still detailed enough to resolve a railing.
+const FAR_REACH = { medium: 108, high: 230, ultra: 280 }, NEAR_REACH = { medium: 46, high: 40, ultra: 44 };
 let patched = false;
 /** Blend the companion cascade in. `keyShadow` (0 shaded .. 1 lit) stays in scope for materials that need it. */
 export function patchCascades() {
@@ -55,13 +57,20 @@ export function createWorldLights(scene, quality) {
   let distant = null, followFar = null;
   if (quality.shadows && far) {
     distant = make(far, Math.min(quality.shadowSize, 2048), -.0012, .35, 900);
+    // Focus sits 430 m down the light axis. Avoid fetching entire towns
+    // through the back of the map when the sun is near the horizon.
+    if (quality.name === 'medium') {
+      Object.assign(distant.shadow.camera, { near: 180, far: 592 });
+      distant.shadow.camera.updateProjectionMatrix();
+      distant.shadow.bias *= 900 / (592 - 180);
+    }
     distant.color.setScalar(0); distant.intensity = 0; distant.shadow.autoUpdate = false;
     scene.add(distant, distant.target); followFar = createShadowTracker(distant);
   }
   const ahead = new THREE.Vector3(), centre = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0), lastSun = new THREE.Vector3(), sunUnit = new THREE.Vector3(), wide = new THREE.Vector3();
   const nearFocus = new THREE.Vector3(), nearSun = new THREE.Vector3();
   const nearHz = quality.name === 'ultra' && !quality.handheld ? 60 : 30;
-  let nextNear = -Infinity, nextFar = -Infinity;
+  let nextNear = -Infinity, nextFar = -Infinity, nearLast = false;
   if (quality.shadows) sun.shadow.autoUpdate = false;
   function invalidate() {
     nextNear = nextFar = -Infinity;
@@ -80,14 +89,19 @@ export function createWorldLights(scene, quality) {
     sunUnit.copy(offset).normalize();
     // Reuse the previous light-space projection between updates. A turn,
     // teleport or abrupt sky change immediately invalidates either cascade.
-    if (now >= nextNear || nearFocus.distanceToSquared(centre) > 1 || nearSun.distanceToSquared(sunUnit) > 1e-6) {
+    wide.copy(focus).addScaledVector(ahead, far * .5);
+    // Something has to be drawn again at once after a leap or a change of light; otherwise the two maps take turns, and
+    // the one that waits keeps, for one frame, a picture that still lies where it was drawn.
+    const moved = nearFocus.distanceToSquared(centre), turned = nearSun.distanceToSquared(sunUnit), leap = moved > 400 || turned > 1e-4, nearDue = now >= nextNear || moved > 1 || turned > 1e-6;
+    const wantFar = distant && !(now < nextFar && wide.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6);
+    const farDue = wantFar && (leap || !nearDue || !nearLast); nearLast = leap || (nearDue && !farDue);
+    if (nearLast) {
       nextNear = now + 1000 / nearHz - 1;
       nearFocus.copy(centre); nearSun.copy(sunUnit);
       sun.shadow.needsUpdate = true;
     }
-    if (!distant) return;
-    centre.copy(focus).addScaledVector(ahead, far * .5);
-    if (now < nextFar && centre.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6) return;
+    if (!farDue) return;
+    centre.copy(wide);
     nextFar = now + 399; last.copy(centre); lastSun.copy(sunUnit);
     followFar(centre, wide.copy(sunUnit).multiplyScalar(430)); distant.updateMatrixWorld(); distant.shadow.needsUpdate = true;
   }

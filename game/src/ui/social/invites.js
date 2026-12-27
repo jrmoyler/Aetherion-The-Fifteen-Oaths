@@ -34,13 +34,14 @@ export function createInvites(env) {
     remove(key);
     const name = String(e.name || 'Someone').replace(/[<>&"]/g, '');
     const o = OATH_BY_ID[e.oath];
-    const bar = h('i');
-    const yes = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, k.yes, h('kbd', null, 'Alt+Y'));
-    const no = h('button', { class: 'ae-btn', type: 'button' }, k.no, h('kbd', null, 'Alt+N'));
+    const bar = h('i'), on = ui.controls?.device(), keys = !on || on === 'kbm';
+    const yes = h('button', { class: 'ae-btn ae-btn--primary', type: 'button' }, k.yes, h('kbd', { hidden: !keys }, 'Alt+Y'));
+    const no = h('button', { class: 'ae-btn', type: 'button' }, k.no, h('kbd', { hidden: !keys }, 'Alt+N'));
     const root = h('div', { class: 'ae-invite ae-panel', role: 'alertdialog', 'aria-label': k.kick, style: o ? `--accent:${o.accent}` : '' },
       h('div', { class: 'ae-invite__em', html: o ? emblemSVG(o.id, { title: false }) : '' }),
       h('div', { class: 'ae-invite__kick' }, k.kick + (e.lvl ? ` · level ${e.lvl}` : '')),
       h('div', { class: 'ae-invite__txt', html: k.text(name) }),
+      on === 'gamepad' ? h('div', { class: 'ae-invite__txt' }, `Open the Menu with ${ui.controls.button('START')} to answer.`) : null,
       h('div', { class: 'ae-invite__btns' }, no, yes),
       h('div', { class: 'ae-invite__timer' }, bar));
     yes.addEventListener('click', () => respond(key, true));

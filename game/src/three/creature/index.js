@@ -6,8 +6,10 @@
 //   bossEvent(actor, event, env, now)  intro | phase | enrage | down
 //   releaseBody(actor) / forget(actor) body swap / despawn
 // env: { calm? (reduced motion), flashScale? (0..1), quality, groundAt(x, z), scene, bus, linkPartner?(actor), stage? }
+import { sparing } from './trim.js';
 import { Color } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { withFoeRim } from '../char-material-rim.js';
 import { startLunge } from '../juice-react.js';
 import { lungeDistance } from '../anim-moves.js';
 import { measureRig, kitMeshes, MATS } from './kit.js';
@@ -59,7 +61,7 @@ function lightCap(material) { const e = material.emissive ?? _c.set(0); return 1
 function wear(S, actor, built, key, env) {
   if (!built || !built.tris) { if (key) unshare(key); return null; }
   const kit = kitMeshes(built, S.rig, { glow: S.glow, shadows: !!env.stage, low: S.low, life: S.life, stagger: S.life ? .55 : 0 });
-  for (const m of kit.meshes) S.body.meshes.push(m);
+  for (const m of kit.meshes) { if (S.tier !== 'pet') withFoeRim(m.material); S.body.meshes.push(m); if (S.tier === 'boss') env.cutaway?.bindGiant(m.material); else env.cutaway?.bindBody(m.material, actor); }
   kit.key = key; S.kits.push(kit); S.tris += built.tris; S.draws += kit.meshes.length;
   kit.uniforms.grow.value = S.grow;
   if (kit.glow) { const cap = lightCap(kit.glow); S.lights.push({ material: kit.glow, idle: Math.min(kit.glow.emissiveIntensity, cap / 2.4), cap }); }
@@ -80,6 +82,9 @@ export function adoptBody(actor, env, { url = '' } = {}) {
     phase: 0, grow: [0, 1, 0, 0], growTo: [1, 1, 0, 0], flash: 0, down: 0, enraged: false, boss: null, life: null, show: null, shed: null, heat: 0, stage: null,
     px: actor.root.position.x, pz: actor.root.position.z, ry: actor.root.rotation.y, speed: 0, yawVel: 0, appear: env.stage ? 1 : 0 };
   states.set(actor, S);
+  for (const mesh of body.meshes) if (tier === 'boss') env.cutaway?.bindGiant(mesh.material); else env.cutaway?.bindBody(mesh.material, actor);
+  if (tier !== 'pet') for (const mesh of body.meshes) withFoeRim(mesh.material);
+  S.trim = sparing(body.meshes, tier === 'boss');
   const ghost = ghosts.get(actor); if (ghost) ghost.leaving = true;
   S.scale = sizeOf(actor, creature, tier);
   actor.root.scale.setScalar(S.scale);
@@ -101,8 +106,8 @@ export function adoptBody(actor, env, { url = '' } = {}) {
         S.life = lifeUniforms(glow); S.style = mod.STYLE[creature.id]; S.life.uCut.value = S.style.rise; S.life.uLife.value = S.appear; S.fall = mod.FALL; S.shed = built.shed;
         mod.skinBoss(body.meshes, creature.id, S.life, { unit: S.rig.unit, box: [0, body.height ?? 2], low });
         wear(S, actor, built, key, env);
-        if (env.cutaway) for (const mesh of body.meshes) env.cutaway.bindGiant(mesh.material);
         if (env.scene) S.show = new mod.Spectacle(env.scene, creature.id, { glow, low });
+        env.warm?.(actor.root); for (const part of ['wave', 'column', 'motes', 'bits']) if (S.show?.[part]) env.warm?.(S.show[part]);
         S.title = mod.BOSSES[creature.id].title; S.growFor = mod.growFor;
         applyPhase(S, S.phase);
       }).catch((e) => console.warn('[creature] boss build unavailable', e));
@@ -162,6 +167,7 @@ export function creatureFrame(actor, dt, now, env) {
   if (!S) return;
   const root = actor.root, p = root.position, fade = Math.max(0, actor.fade ?? 1), near = (actor.dist ?? 0) < 60, lively = (actor.dist ?? 0) < 34 || S.tier === 'boss';
   S.t += dt;
+  S.trim?.(actor.dist);
   // Speed and turn rate from what the root actually did.
   if (dt > 0) {
     const vx = (p.x - S.px) / dt, vz = (p.z - S.pz) / dt; let dy = root.rotation.y - S.ry; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI;
@@ -182,7 +188,6 @@ export function creatureFrame(actor, dt, now, env) {
     if (S.down > 0 && !S.life) to *= i === 0 ? 1 - S.down * S.down : Math.max(0, 1 - S.down * 3);
     S.grow[i] += (to - S.grow[i]) * Math.min(1, dt * (to > S.grow[i] ? 3.2 : 5.5));
   }
-  for (const kit of S.kits) kit.uniforms.time.value = S.t;
   S.flash = Math.max(0, S.flash - dt / .9);
   if (S.stage) bossStage(S, actor, dt, env);
   // Strike in flight.
@@ -194,6 +199,16 @@ export function creatureFrame(actor, dt, now, env) {
     const b = beats(el, K.wind);
     act.act = K.move.act; act.gather = b.gather; act.release = b.release; act.charge = chargeAt(el, K.wind); act.gain = K.gain;
     if (b.done || dead) { S.strike = null; act.gather = act.release = act.charge = 0; }
+  }
+  // Non-boss kits have private surface uniforms. Feed them the same strike
+  // envelope as the actor's eyes, including on Low. Calm keeps the colour cue.
+  for (const kit of S.kits) {
+    const wind = env.calm ? 0 : act.charge;
+    kit.uniforms.bristle.value = wind;
+    kit.uniforms.time.value = S.t;
+    kit.uniforms.life.uStrikePulse.value = wind;
+    kit.uniforms.life.uStrikeGain.value = env.flashScale ?? 1;
+    if (!S.life) kit.uniforms.life.uCharge.value = act.charge;
   }
   if (S.motion) S.motion.glow = Math.min(1.2, .3 * S.phase + (S.enraged ? .3 : 0) + S.flash * 1.4 + (S.down > 0 ? (1 - S.down) * 1.2 : 0));
   // Breath gathering in the throat.
@@ -321,6 +336,13 @@ export function bossEvent(actor, e, env, now = 0) {
   const graph = actor.body?.animator, bus = env?.bus;
   const roar = () => { if (actor.alive === false) return; graph?.playAnim?.('roar', { blend: .14 }); const d = graph?.clips?.get?.('roar')?.duration ?? 2, w = d * ROAR_PEAK;
     S.strike = { t0: now, wind: w, move: { ...MOVES.roar, id: 'roar', wind: w }, plan: { delay: 0, speed: 1, time: 0 }, started: true, landed: false, boss: true, gain: 1.6 }; actor.strikeUntil = now + d * .8; };
+  // Stop the entire performance. Leaving the held pose behind on a stagger
+  // locks the jaw and keeps the body charged until the next cast.
+  if (e.op === 'break' || e.op === 'reset' || e.op === 'down') {
+    S.strike = null;
+    actor.strikeUntil = 0;
+    S.act.gather = S.act.release = S.act.charge = 0;
+  }
   if (S.life && ['intro', 'phase', 'enrage', 'down'].includes(e.op) && !(e.op === 'phase' && Math.max(0, Math.min(2, Number.isFinite(e.phase) ? e.phase - 1 : S.phase + 1)) === S.phase)) S.stage = { op: e.op, t: 0 };
   if (e.op === 'intro') { roar(); S.flash = 1; bus?.emit('camera:shake', { strength: .3, duration: .7 }); bus?.emit('camera:kick', { strength: .25, fov: 2.5, dir: { x: 0, z: 0 } }); }
   else if (e.op === 'phase') {
@@ -329,7 +351,7 @@ export function bossEvent(actor, e, env, now = 0) {
   } else if (e.op === 'enrage') { S.enraged = true; S.flash = 1; roar(); bus?.emit('camera:shake', { strength: .35, duration: .6 }); }
   else if (e.op === 'shield') actor.shielded = !!e.on;   // its wards stand, or the last one just fell
   else if (e.op === 'reset') { S.enraged = false; actor.shielded = false; applyPhase(S, 0); }   // it gave up the chase and healed: back to its first form
-  else if (e.op === 'break') { S.strike = null; actor.strikeUntil = 0; S.flash = 1; bus?.emit('camera:shake', { strength: .3, duration: .4 }); }
+  else if (e.op === 'break') { S.flash = 1; bus?.emit('camera:shake', { strength: .3, duration: .4 }); }
   else if (e.op === 'down') { S.flash = 1; actor.shielded = false; bus?.emit('camera:shake', { strength: .55, duration: 1.1 }); }
   return true;
 }

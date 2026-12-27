@@ -31,6 +31,17 @@ const folds = /* glsl */`
                     gdRest.y + .16*gdRest.z - sleeve*.68*abs(gdRest.x)) / ${PERIOD};
   vec4 gradient = (texture2D(gdFold,chart) * 2. - 1.) * ${GRADIENT.toFixed(1)};
   vec2 ridge = gradient.rg * (.0024 + .0035*room) + gradient.ba * (.0006 + .006*gather);
+  // Woven twill follows the panel, including its bias on the sleeves.
+  // Filter the thread pitch before even one period spans fewer than two
+  // pixels. The normal, dye and specular response share the same warp.
+  vec2 thread = chart * vec2(168.,212.);
+  vec2 coverage = 1. - smoothstep(vec2(.18),vec2(.46),fwidth(thread));
+  vec2 yarn = sin(thread*6.2831853) * coverage;
+  float twill = yarn.x*yarn.y;
+  float nap = cloth * smoothstep(.29,.68,roughnessFactor);
+  diffuseColor.rgb *= 1. + nap*(.05*twill + .025*yarn.x);
+  roughnessFactor = clamp(roughnessFactor + nap*.043*twill,0.,1.);
+  ridge += nap * .041 * yarn;
   vec3 a = cross(dy,normal), b = cross(normal,dx);
   float det = dot(dx,a);
   vec3 slope = (a*dot(ridge,dFdx(chart)) + b*dot(ridge,dFdy(chart))) * sign(det) / max(abs(det),1.e-9);

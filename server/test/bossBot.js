@@ -13,15 +13,16 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
  * Fight the lair boss `bossId` alone. skilled: steps out of telegraphs and answers the signature mechanic;
- * otherwise it only attacks. Returns { won, died, seconds, events (boss ops seen), moves (move ids seen), log }.
+ * otherwise it only attacks. oath: whose bar it carries (the boss's own by default). support: it also calls on boons and
+ * helpers. Returns { won, died, seconds, events (boss ops seen), moves (move ids seen), log }.
  */
-export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 15015, limit = 520, level } = {}) {
+export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 15015, limit = 520, level, oath, support = false } = {}) {
   const sim = createSim({ seed, bots: 0, firstEventMs: 1e9 });
   const S = sim._S;
   const boss = S.mobs.find((m) => m.model === bossId && m.lair);
   assert.ok(boss, `no lair boss ${bossId}`);
   const id = 'h1';
-  sim.addPlayer(id, { name: 'Hero', oath: boss.oath, cls });
+  sim.addPlayer(id, { name: 'Hero', oath: oath ?? boss.oath, cls });
   const p = S.players.get(id);
   p.lvl = level ?? boss.lvl; computeStats(p); p.hp = p.mhp; p.mp = p.mmp;
   const a0 = Math.atan2(boss.home.x, boss.home.z);
@@ -31,7 +32,7 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
   for (const m of [...S.mobs]) if (m !== boss && m.alive && !m.encounterOwner && dist(m, boss) < 220) S.despawnMob(m);
   const send = (message) => { const clean = validate(message); if (!clean) assert.fail(JSON.stringify(message)); sim.handle(id, clean); };
   const dangers = [], ops = [], moves = new Set(), casts = [], taken = {};
-  let lastMove = {};
+  let lastMove = {}, dodgeAt = 0;
   let recess = false, charge = null, broken = 0, finished = 0; // broken: until when a finisher is open
   const stride = CLASSES[cls].moveSpeed * 1.3 / TICK_HZ;
   const range = CLASSES[cls].basicRange - 0.9;
@@ -77,6 +78,7 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
       const zone = dangers.find((d) => teleHits(d.tele, p.x, p.z, 1.2));
       if (zone) {
         // the shortest walk that ends outside every painted shape, tried along sixteen bearings (and the shape's own way out)
+        if (support && S.t > dodgeAt) { dodgeAt = S.t + 2500; send({ t: 'dodge' }); }
         const inAny = (x, z) => dangers.some((d) => teleHits(d.tele, x, z, 1.2));
         const own = teleEscape(zone.tele, p.x, p.z);
         let best = own, bd = Infinity;
@@ -110,8 +112,8 @@ export function fightBoss(bossId, { cls = 'sorcerer', skilled = true, seed = 150
     if (d > range) { step(enemy.x - p.x, enemy.z - p.z); continue; }
     if (!p.casting) {
       for (let slot = p.hotbar.length - 1; slot >= 0; slot--) {
-        if (p.cds[slot] > S.t || !p.hotbar[slot] || (p.hotbar[slot].cost ?? 0) > p.mp) continue;
-        if (p.hotbar[slot].shape === 'summon' || p.hotbar[slot].shape === 'self') continue;
+        if (p.cds[slot] > S.t || !p.hotbar[slot] || (p.hotbar[slot].mana ?? 0) > p.mp) continue;
+        if (!support && (p.hotbar[slot].shape === 'summon' || p.hotbar[slot].shape === 'self')) continue;
         send({ t: 'target', id: enemy.id });
         send({ t: 'cast', slot, target: enemy.id, aim: { x: enemy.x, y: enemy.y, z: enemy.z } });
         break;

@@ -30,6 +30,7 @@ try {
     await page.waitForSelector('.ae-title:not([hidden])', { timeout: 180000 });
     await page.waitForSelector('.ae-title__alone:not([hidden])', { timeout: 30000 });
     assert.equal(await page.locator('.ae-title__worlds').isHidden(), true);
+    await page.locator('.ae-title__alone summary').click(); // one line until it is asked
     assert.match(await page.locator('.ae-title__alone').innerText(), /No game server answers/);
     assert.equal(await page.getByRole('button', { name: /Begin Story|Continue Story/ }).isVisible(), true);
     await shot(page, '07-title-no-server'); ok('title explains that no server is reachable and hides Host/Join');
@@ -53,7 +54,7 @@ try {
   await page.evaluate(() => { const c = window.__aetherion; c.actors.orbit.intro = null; window.__worldEv = []; c.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'world') window.__worldEv.push(e); }); });
   await page.waitForFunction(() => /move/.test(window.__hint ?? ''), null, { timeout: 60000 });
   await shot(page, '00-first-run-device-hint'); ok('first-run device hint');
-  await page.getByRole('button', { name: 'Understood' }).click({ timeout: 3000 }).catch(() => {});
+  await page.getByRole('button', { name: 'Got it' }).click({ timeout: 3000 }).catch(() => {});
   await page.waitForSelector('.cn-records', { state: 'attached', timeout: 60000 });
   const C = () => window.__aetherion;
   const tap = async (i, hold = 1500) => { await page.evaluate((b) => window.__press(b, true), i); await page.waitForTimeout(hold); await page.evaluate((b) => window.__press(b, false), i); await page.waitForTimeout(hold); };
@@ -152,6 +153,7 @@ try {
   // ---- 8. rebinding: Menu, change the draught key, see it on the belt, and find it after a reload
   await page.keyboard.press('Escape');
   assert.equal(await top(), 'settings');
+  await page.locator('.ae-settings__tab', { hasText: /^Controls$/ }).click(); // the keys live on the Controls page of the Menu
   const row = page.locator('.cn-bind', { hasText: 'Restorative Draught' });
   await row.scrollIntoViewIfNeeded();
   await row.locator('button').first().click();
@@ -165,7 +167,7 @@ try {
   await shot(page, '08-rebinding'); ok('draught rebound to V');
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('aetherion.keyBindings.v1'))), { potion: ['KeyY'] });
   assert.equal(await page.evaluate(() => document.querySelector('.ae-belt__slot[data-action="potion"] .key')?.textContent), 'Y'); ok('the belt prints the new key');
-  await page.locator('.ae-menu-hub').scrollIntoViewIfNeeded().catch(() => {});
+  await page.locator('.ae-settings__back').click();
   assert.ok((await page.locator('.ae-menu-hub button').allInnerTexts()).join('|').includes('Records'));
   await page.keyboard.press('Escape');
 

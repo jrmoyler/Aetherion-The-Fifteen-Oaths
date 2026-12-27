@@ -1,18 +1,19 @@
 // Keyboard rebinding over core/input.js BINDINGS. That table stays plain data; what the player changed is kept
 // apart (localStorage) and written into the table's arrays, which the input module reads on every key press.
+import { keyLabel } from '../controlNames.js';
 export const KEY_STORE = 'aetherion.keyBindings.v1';
 export const SLOTS = 2; // a main key and an alternate
 
 export const ACTION_LABELS = {
-  forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump', sprint: 'Sprint', dodge: 'Dodge roll',
-  walkToggle: 'Walk / run', glide: 'Glide', mount: 'Mount', interact: 'Interact / speak',
+  forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', jump: 'Jump (again in the air: glide)', sprint: 'Sprint', dodge: 'Dodge roll',
+  walkToggle: 'Walk / run', mount: 'Mount', interact: 'Interact / speak',
   slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V', slot5: 'Signature technique', ult: 'Oath Ultimate',
   swap: 'Swap weapons', potion: 'Restorative Draught', ether: 'Focus Ether', target: 'Cycle target', guide: 'Face the objective',
   map: 'World map', inventory: 'Character & bag', quest: 'Journal', mastery: 'Oath Mastery', records: 'Records', spellbook: 'Spellbook', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp',
   chat: 'Chat', menu: 'Menu / release cursor',
 };
 const GROUP_OF = [
-  ['Movement', ['forward', 'back', 'left', 'right', 'jump', 'sprint', 'dodge', 'walkToggle', 'glide', 'mount', 'interact']],
+  ['Movement', ['forward', 'back', 'left', 'right', 'jump', 'sprint', 'dodge', 'walkToggle', 'mount', 'interact']],
   ['Combat', ['slot0', 'slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'ult', 'swap', 'potion', 'ether', 'target', 'guide']],
   ['Windows', ['map', 'inventory', 'quest', 'mastery', 'records', 'spellbook', 'covenant', 'wilds', 'camp', 'chat', 'menu']],
 ];
@@ -20,22 +21,7 @@ const GROUP_OF = [
 export const LOCKED = new Set(['menu']);
 const REFUSED = /^(Escape|F\d{1,2}|Meta(Left|Right)|OS(Left|Right)|ContextMenu|PrintScreen|CapsLock|NumLock|ScrollLock|Pause|Unidentified|)$/;
 
-const NAMES = {
-  Space: 'Space', Tab: 'Tab', Enter: 'Enter', Escape: 'Esc', Backspace: 'Backspace', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
-  Backslash: '\\', Semicolon: ';', Quote: '\'', Comma: ',', Period: '.', Slash: '/', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
-  ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Alt', AltRight: 'Right Alt',
-  Insert: 'Ins', Delete: 'Del', Home: 'Home', End: 'End', PageUp: 'PgUp', PageDown: 'PgDn',
-};
-/** What is printed on the key. */
-export function keyLabel(code) {
-  if (!code) return '';
-  if (NAMES[code]) return NAMES[code];
-  let m;
-  if ((m = /^Key([A-Z])$/.exec(code))) return m[1];
-  if ((m = /^Digit(\d)$/.exec(code))) return m[1];
-  if ((m = /^Numpad(.+)$/.exec(code))) return `Num ${m[1]}`;
-  return code;
-}
+export { keyLabel };
 export const actionLabel = (action) => ACTION_LABELS[action] ?? action.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 /** Keys of an action as one string: "I / B". */
 export const keysOf = (bindings, action) => (bindings?.[action] ?? []).map(keyLabel).join(' / ');

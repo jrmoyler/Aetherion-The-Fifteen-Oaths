@@ -32,6 +32,10 @@ try {
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?offline=1&q=low&cinematic=0&nointro=1`);
   const activate = locator => touch ? locator.tap() : locator.click();
   await activate(page.getByRole('button', { name: 'Continue Story', exact: true }));
+  // A resumed story opens on its recap, with the world held still behind it, until the player says go.
+  const recap = page.locator('.ae-recap:visible'); await recap.waitFor();
+  console.log(await recap.innerText()); assert.equal(await page.evaluate(() => window.__aetherion.input.gameplayEnabled), false);
+  await activate(recap.getByRole('button', { name: 'Continue' }));
   await page.waitForFunction(() => window.__aetherion?.input?.gameplayEnabled);
   console.log(await page.locator('.ae-story-objective:visible').innerText());
   if (touch) await page.locator('.ae-interact:visible').tap();
@@ -41,7 +45,10 @@ try {
   await activate(page.locator('.ae-dialog .ae-opt').first());
   await page.waitForFunction(() => window.__aetherion.net.you.campaignComplete);
   const menus = page.getByRole('navigation', { name: 'Game menus' });
-  if (touch) await menus.getByRole('button', { name: 'Journal' }).tap();
+  if (touch) {
+    await page.getByRole('button', { name: 'More controls', exact: true }).tap();
+    await menus.getByRole('button', { name: 'Journal' }).tap();
+  }
   else await page.keyboard.press('KeyJ');
   const journal = page.getByRole('dialog', { name: 'Story journal' });
   const text = await journal.innerText();
@@ -53,10 +60,16 @@ try {
   assert.equal(await page.evaluate(token => JSON.parse(localStorage.getItem('aeth.save.' + token)).chainStep, checkpoint.saved.token), 9);
   if (process.env.AETHERION_SCREENSHOT) await page.screenshot({ path: process.env.AETHERION_SCREENSHOT });
   await activate(page.getByRole('button', { name: 'Close journal' }));
-  if (touch) await menus.getByRole('button', { name: 'Menu' }).tap();
+  if (touch) {
+    await page.getByRole('button', { name: 'More controls', exact: true }).tap();
+    await menus.getByRole('button', { name: 'Menu' }).tap();
+  }
   else await page.keyboard.press('Escape');
+  // The Menu opens on its own page; each settings subject is a tab.
+  await activate(page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Display' }));
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await settings.getByText(/95% of frames/).waitFor();
+  await activate(settings.getByRole('button', { name: 'Audio' }));
   await activate(settings.getByRole('button', { name: 'Preview dodge warning' }));
   assert.equal(await page.evaluate(() => window.__aetherion.ui.audio.context.state), 'running');
   assert.deepEqual(errors, []);

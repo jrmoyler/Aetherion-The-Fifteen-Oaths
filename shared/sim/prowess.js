@@ -165,7 +165,7 @@ function strike(S, p, m, h) {
     for (let i = 1; i < p.cds.length; i++) if (p.cds[i] > S.t) p.cds[i] = Math.max(S.t, p.cds[i] - COUNTER_REFUND_MS);
     p.youDirty = true;
   }
-  if (h.rx && S.t - o.rxAt >= POISE.reactionMs) { o.rxAt = S.t; pressPoise(S, m, POISE.reaction); addStyle(S, p, STYLE.reaction, 'reaction'); }
+  if (h.rx && !h.tag && S.t - o.rxAt >= POISE.reactionMs) { o.rxAt = S.t; pressPoise(S, m, POISE.reaction); addStyle(S, p, STYLE.reaction, 'reaction'); }
   if (basic) {
     const cd = Math.min(2, p.basic?.cooldown ?? CLASSES[p.cls]?.basicCooldown ?? 1);
     if (S.t - o.chainAt < cd * 300) return; // the same swing through a second body

@@ -35,14 +35,16 @@ test('no buttress stands on a road, in a plaza or in the lava', () => {
   }
 });
 
-test('distant tiles share a coarser cut and every shape is freed once', () => {
-  const outcrops = createOutcrops('high', (colour) => colour.set('#888'));
-  const crags = tiles.map(([x, z]) => planOutcrops(x, z, TILE).crags).find((list) => list.length > 20), group = outcrops.build(crags);
-  assert.ok(group instanceof Group && group.children.length > 0);
-  const near = group.children.map((m) => m.geometry), count = (g) => g.index.count;
-  outcrops.detail(group, true); const far = group.children.map((m) => m.geometry);
-  near.forEach((g, i) => assert.ok(count(far[i]) < count(g) * .7));
-  outcrops.detail(group, false); assert.deepEqual(group.children.map((m) => m.geometry), near);
-  let freed = 0; for (const g of new Set([...near, ...far])) g.addEventListener('dispose', () => freed++);
-  outcrops.dispose(); assert.equal(freed, new Set([...near, ...far]).size);
+// Distance is the business of lean.js, which cuts these shapes down for far tiles and shadow maps.
+test('a tile stands in few draws, the low tier in a coarser cut, and every shape is freed once', () => {
+  const crags = tiles.map(([x, z]) => planOutcrops(x, z, TILE).crags).find((list) => list.length > 20), count = (g) => g.index.count, sizes = {};
+  for (const tier of ['high', 'low']) {
+    const outcrops = createOutcrops(tier, (colour) => colour.set('#888')), group = outcrops.build(crags), covers = new Set(group.children.map((m) => m.material));
+    assert.ok(group instanceof Group && group.children.length > 0 && group.children.length <= covers.size * 2);
+    assert.equal(group.children.reduce((n, m) => n + m.count, 0), crags.length);
+    const shapes = new Set(group.children.map((m) => m.geometry)); sizes[tier] = count(group.children[0].geometry);
+    let freed = 0; for (const g of shapes) g.addEventListener('dispose', () => freed++);
+    outcrops.dispose(); assert.equal(freed, shapes.size);
+  }
+  assert.ok(sizes.low < sizes.high * .7);
 });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createControlNames } from '../src/ui/controlNames.js';
 
 // A small DOM boundary double exercises the actual update/event handlers without WebGL.
 const source = await readFile(new URL('../src/ui/fieldguide.js', import.meta.url), 'utf8');
@@ -18,6 +19,7 @@ function fixture(saved = null) {
     combat: {isEnemy: id => id === 'enemy'}, net: { send: msg => requests.push(msg) }, architecture: { sanctuaries: [] },
   }, gs: { inGame: true, alive: true, pos: () => ({ ...position }), isSelf: id => id === 'self', quests: new Map([['first',{id:'first',kind:'talk',waypoint:{x:10,z:0,label:'Mara'}}]]), actor:id=>entities.find(a=>a.id===id), forEachEntity: fn => entities.forEach(fn) },
   anyWindow: () => blocked, toast: text => notices.push(text) };
+  ui.controls = createControlNames({ device: 'kbm', BINDINGS: { interact: ['KeyF'] }, padBindings: { interact: 'A' } }); // as ui/index.js gives it
   const guide = createFieldGuide(ui);
   return { ui, guide, handlers, requests, notices, position, entities, storage, tick: () => update(.3), block: value => blocked = value };
 }

@@ -2,7 +2,7 @@ import { h } from './dom.js';
 import { objectiveGuidance, routedWaypoint, storyHeading, trackedObjective } from './questNavigation.js';
 import './story-hud.css';
 
-function hintFor(quest, device, near) {
+function hintFor(quest, device, near, key) {
   if (quest.chapter === 'The Counterseal' && quest.storyStep === 1 && !near) return 'Open the map and select your home shrine to travel.';
   if (quest.chapter === 'No Single Witness' && quest.kind === 'kill') {
     if (!near) return 'Equip your strongest gear and check your potions.';
@@ -11,12 +11,11 @@ function hintFor(quest, device, near) {
   if (quest.kind === 'kill') {
     if (!near) return 'Follow the gold marker. Ready your attack.';
     if (device === 'touch') return 'Tap Target, then Attack. Use Dodge to evade.';
-    if (device === 'gamepad') return 'R3 targets. X attacks. B dodges.';
-    return 'Tab targets. Hold 1 to attack. C dodges.';
+    return `${key(device === 'gamepad' ? 'targetNearest' : 'target')} targets. Hold ${key('slot0')} to attack. ${key('dodge')} dodges.`;
   }
   if (quest.kind === 'talk' || quest.kind === 'interact') {
-    if (near) return device === 'touch' ? 'Tap the interaction prompt.' : device === 'gamepad' ? 'Press D-pad right to interact.' : 'Press F to interact.';
-    return device === 'touch' ? 'Left stick to move. Drag to look.' : device === 'gamepad' ? 'Left stick to move. Right stick to look.' : 'WASD to move. Right-drag to look.';
+    if (near) return device === 'touch' ? 'Tap the interaction prompt.' : `Press ${key('interact')} to interact.`;
+    return device === 'touch' ? 'Left stick to move. Drag to look.' : device === 'gamepad' ? 'Left stick to move. Right stick to look.' : `${['forward', 'left', 'back', 'right'].map(key).join(' ')} to move. Right-drag to look.`;
   }
   return 'Follow the gold marker.';
 }
@@ -37,17 +36,16 @@ export function createStoryObjective(ui) {
   }
   el.addEventListener('click', () => { faceMarker(); el.blur(); });
   ctx.bus.on('input:action', action => { if (action === 'guide') faceMarker(); });
-  let device = ui.touchMode ? 'touch' : 'kbm';
   let elapsed = 0, lastLabel = null;
   function refresh(dt = .2) {
     elapsed += dt;
     if (elapsed < .15) return;
     elapsed = 0;
-    const quest = trackedObjective(gs.quests);
+    const quest = trackedObjective(gs.quests), device = ui.controls.device();
     const showing = gs.inGame && !!quest?.chapter && gs.alive && !ui.anyWindow();
     el.hidden = !showing;
     if (!showing) return;
-    const label = device === 'kbm' ? 'G · Face' : 'Face marker';
+    const guide = ui.controls.name('guide'), label = guide ? `${guide} · Face marker` : 'Face marker';
     if (focus.textContent !== label) focus.textContent = label;
     const position = gs.pos();
     const waypoint = routedWaypoint(position, quest.waypoint);
@@ -71,9 +69,9 @@ export function createStoryObjective(ui) {
       : guidance?.label || '';
     focus.hidden = guidance?.distance <= 8;
     const near = (guidance?.distance ?? Infinity) <= (quest.kind === 'kill' ? 32 : quest.kind === 'interact' ? 12 : 8);
-    hint.textContent = waypoint !== quest.waypoint ? 'Follow the gold marker through the gate.' : hintFor(quest, device, near);
+    hint.textContent = waypoint !== quest.waypoint ? 'Follow the gold marker through the gate.' : hintFor(quest, device, near, (action) => ui.controls.name(action) ?? 'its control');
   }
-  ctx.bus.on('input:device', event => { device = event.device; refresh(); });
+  for (const on of ['input:device', 'input:bindings', 'input:pad']) ctx.bus.on(on, () => refresh());
   ctx.addUpdate?.(refresh, 61);
   return { el, refresh };
 }

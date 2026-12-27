@@ -1,3 +1,4 @@
+import { strideFactor } from '../../shared/sim/motion.js';
 // Drive the same local campaign protocol as a client. No spawn overrides, quest
 // callbacks, edits to player state, scripted deaths or fabricated inventory.
 // Static building collisions and rendering are client-side browser checks.
@@ -42,19 +43,19 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
     for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].until < S.t) dangers.splice(i, 1);
     return events;
   };
-  const stride = CLASSES[cls].moveSpeed * 1.45 / TICK_HZ;
+  const stride = () => CLASSES[cls].moveSpeed * strideFactor(p.stride) / TICK_HZ;
   /** Step straight out of any telegraph the player stands in. Returns true when it moved. */
   function evade() {
     const zone = dangers.find(d => teleHits(d.tele, p.x, p.z, 1.5));
     if (!zone) return false;
     const away = teleEscape(zone.tele, p.x, p.z);
-    const x = p.x + away.x * stride, z = p.z + away.z * stride;
+    const x = p.x + away.x * stride(), z = p.z + away.z * stride();
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(x - p.x, z - p.z), anim: 'run' });
     return true;
   }
   function walk(goal) {
     if (evade()) return;
-    const fraction = Math.min(1, stride / distance(p, goal));
+    const fraction = Math.min(1, stride() / distance(p, goal));
     const x = p.x + (goal.x - p.x) * fraction;
     const z = p.z + (goal.z - p.z) * fraction;
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(x - p.x, z - p.z), anim: 'run' });
@@ -91,7 +92,7 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
     // A shared world stages this company's own copy as the hero approaches.
     if (mode === 'shared') for (let i = 0; i < 6; i++) tick();
     const camp = (mode === 'shared' ? S.staged : S.storyEncounters).find(site => !site.resolved && distance(site, waypoint) < .1);
-    const limit = S.t + 90000;
+    const limit = S.t + (step.endsWith('-7') ? 300000 : 90000); // this hero only ever presses the basic attack: a finale of 50 to 100 s for a whole kit may take it five minutes
     while (objective()?.id === step) {
       if (S.t > limit) assert.fail('Fight stalled at step ' + step + ' ' + JSON.stringify(camp.mobs.map(m => [m.model,m.state,m.hp,m.mhp,distance(m,p),p.hp,m.alt,m.invuln,m.st.map(s=>s.id)])));
       const potion = p.inventory.find(i => i.key === 'potion');
@@ -100,6 +101,8 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
       const enemy = (adds.length ? adds : camp.mobs).filter(m => m.alive).sort((a,b) => distance(p,a) - distance(p,b))[0];
       assert.ok(enemy);
       if (evade()) { tick(); continue; }
+      // Steps out of danger all lead away from the foe: walk back in before the fight is left behind.
+      if (distance(p, waypoint) > 45) { walk(waypoint); tick(); continue; }
       if (distance(p, enemy) > CLASSES[cls].basicRange - .9) walk(enemy);
       else if (!p.casting && p.cds[0] <= S.t) {
         send({ t: 'target', id: enemy.id });

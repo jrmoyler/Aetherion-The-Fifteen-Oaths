@@ -54,7 +54,7 @@ export function createRifts(ui) {
 
   // ---------- HUD: mastery button ----------
   const btnCount = h('b', null, '0');
-  const button = h('button', { class: 'rf-mastery-btn', type: 'button', title: 'Oath Mastery (K)', 'aria-label': 'Open Oath Mastery' },
+  const button = h('button', { class: 'rf-mastery-btn', type: 'button', title: 'Oath Mastery (K)', 'aria-label': 'Open Oath Mastery', hidden: true },
     h('span', { class: 'rf-shard-ico', 'aria-hidden': 'true' }), btnCount, h('small', null, 'Mastery'));
   button.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
 
@@ -77,9 +77,9 @@ export function createRifts(ui) {
   const pMsg = h('div', { class: 'rf-msg', 'aria-live': 'polite' });
   const pTiers = h('div', { class: 'rf-tiers' });
   const closeBtn = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close Oath Mastery', html: ICONS.close });
-  const pEmpty = h('p', { class: 'ae-note rf-empty', hidden: true }, 'You hold no Weave Shards yet. Violet diamonds on the minimap are Fracture Rifts: walk into one, clear its three waves before the timer ends, and the shards are yours.');
+  const pEmpty = h('p', { class: 'ae-note rf-empty', hidden: true }, 'You hold no Weave Shards yet. Violet diamonds on the minimap are Fracture Rifts: walk into one, clear its three waves before the timer ends, and the shards are yours. Feats, trials and well-fought bosses pay them too.');
   const panel = h('div', { class: 'ae-window ae-panel rf-panel', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Oath Mastery' },
-    h('div', { class: 'ae-titlebar' }, h('h2', null, 'Oath Mastery'), h('span', { class: 'ae-tb-sub' }, 'Every rank is permanent'), closeBtn),
+    h('div', { class: 'ae-titlebar' }, h('h2', null, 'Oath Mastery'), h('span', { class: 'ae-tb-sub' }, 'Ranks are kept, choices can change'), closeBtn),
     h('div', { class: 'rf-panel__body ae-scroll' },
       h('div', { class: 'rf-wallet' }, h('span', { class: 'rf-shard-ico', 'aria-hidden': 'true' }), pShards, h('span', null, ' Weave Shards'), h('span', { class: 'rf-dot' }, '·'), pSpent),
       pEmpty, pMsg, pTiers));
@@ -102,14 +102,14 @@ export function createRifts(ui) {
         const chk = checkPurchase(mastery, perk.id);
         const pips = h('div', { class: 'rf-pips' }, ...Array.from({ length: perk.max }, (_, i) => h('i', { class: i < rank ? 'on' : '' })));
         const buy = h('button', { type: 'button', class: 'rf-buy', disabled: !chk.ok },
-          cost == null ? 'Mastered' : chk.reason === 'locked' ? 'Locked' : `Rank ${rank + 1} · ${cost}`);
+          cost == null ? (perk.pick ? 'Chosen' : 'Mastered') : chk.reason === 'locked' ? 'Locked' : chk.change ? 'Change to this' : perk.pick ? `Choose for ${cost} shards` : `Rank ${rank + 1} for ${cost} shard${cost === 1 ? '' : 's'}`);
         buy.addEventListener('click', () => {
           if (!checkPurchase(mastery, perk.id).ok) return;
           if (ctx.net?.send?.({ t: 'mastery', op: 'buy', perk: perk.id }) === false) { pMsg.textContent = 'The realm did not answer. Try again in a moment.'; return; }
           buy.disabled = true;
         });
         grid.append(h('div', { class: `rf-perk${rank ? ' has-rank' : ''}${rank >= perk.max ? ' is-max' : ''}` },
-          h('div', { class: 'rf-perk-head' }, h('strong', null, perk.name), h('span', null, `${rank}/${perk.max}`)),
+          h('div', { class: 'rf-perk-head' }, h('strong', null, perk.name), h('span', null, perk.pick ? 'Choose one' : `${rank}/${perk.max}`)),
           h('p', null, perk.text), pips, buy));
       }
       sec.append(grid);
@@ -180,7 +180,9 @@ export function createRifts(ui) {
     if (!m || typeof m !== 'object') return;
     mastery = { shards: m.shards ?? 0, perks: { ...(m.perks ?? {}) } };
     btnCount.textContent = String(mastery.shards);
-    button.classList.toggle('can-buy', PERKS.some((p) => checkPurchase(mastery, p.id).ok));
+    // The chip arrives with the first shard, not before the player knows what a shard is.
+    button.hidden = !mastery.shards && !Object.values(mastery.perks).some(Boolean);
+    button.classList.toggle('can-buy', PERKS.some((p) => { const c = checkPurchase(mastery, p.id); return c.ok && !c.change; }));
     if (!panel.hidden) renderPanel();
     bus.emit('mastery:changed', mastery);
   }
@@ -238,7 +240,7 @@ export function createRifts(ui) {
       case 'mastery':
         setMastery(e);
         if (e.result) {
-          if (e.result.ok) { const perk = PERKS.find((p) => p.id === e.result.perk); pMsg.textContent = `${perk?.name ?? 'Perk'} rank ${e.result.rank} bound to your Oath.`; ui.sfx?.('confirm'); }
+          if (e.result.ok) { const perk = PERKS.find((p) => p.id === e.result.perk); pMsg.textContent = `${perk?.name ?? 'Perk'}${perk?.pick ? '' : ` rank ${e.result.rank}`} bound to your Oath.`; ui.sfx?.('confirm'); }
           else pMsg.textContent = REASON_TEXT[e.result.reason] ?? 'Purchase refused';
         }
         break;
@@ -247,7 +249,8 @@ export function createRifts(ui) {
   });
 
   // ---------- mount ----------
-  const layer = h('div', { class: 'rf-layer' }, tracker, button, reveal);
+  const layer = h('div', { class: 'rf-layer' }, button, reveal);
+  if (ui.hud?.column) ui.hud.notes.after(tracker); else layer.prepend(tracker);
   if (!managed) layer.append(panel);
   ui.root.append(layer);
   const syncShown = () => { layer.hidden = !gs.inGame; };

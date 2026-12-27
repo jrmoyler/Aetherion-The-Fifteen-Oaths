@@ -15,7 +15,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(rendere
 const scene = new THREE.Scene(); scene.background = new THREE.Color(night ? '#0b0f1a' : '#8fa6ba');
 const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 400); scene.add(camera);
 scene.add(new THREE.HemisphereLight('#dfeaff', '#4a4a3a', night ? 0.35 : 1.1)); const sun = new THREE.DirectionalLight('#fff2dc', night ? 0.3 : 1.6); sun.position.set(-8, 14, -6); scene.add(sun);
-scene.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#66754f', roughness: 1 })));
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: q.get('pale') === '1' ? '#d8d2c6' : '#66754f', roughness: 1 })));
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .26, .12, 1.9)); composer.addPass(new OutputPass());
 const dummy = (id, color, x, z, extra) => { const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 1.05, 4, 12).translate(0, 0.9, 0), new THREE.MeshStandardMaterial({ color, roughness: 0.7 })); mesh.position.set(x, 0, z); scene.add(mesh); return { id, mesh, position: mesh.position, alive: true, body: { height: 1.8, radius: .4 }, facing: 0, ...extra }; };
@@ -47,6 +47,17 @@ window.__shoot = ({ act, el, times, far = q.get('far') === '1' }) => {
       const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); out.push(c); ti++; }
   }
   return out;
+};
+/** One technique, cast for real from behind the caster at play distance, on ground of either tone. */
+window.__tech = async ({ id, cls, times }) => {
+  const { ABILITY_BY_ID } = await import('../../shared/abilities.js'), ab = ABILITY_BY_ID[id]; vfx.stopAll(); await vfx.prepare([ab]);
+  caster.cls = cls; caster.position.set(0, 0, 0); caster.mesh.visible = foe.mesh.visible = true; foe.position.set(0, 0, 7);
+  camera.position.set(1.4, 4.2, -7.2); camera.lookAt(0, 1.1, 3.6); camera.updateMatrixWorld();
+  const cast = { ...ab, castTime: ab.castTime ?? .25 }, h = vfx.castEffect(cast, { caster, element: ab.element, local: true, target: foeAt(), targetActor: foe, dir: { x: 0, z: 1 }, castTime: cast.castTime });
+  await Promise.race([h?.ready, new Promise((r) => setTimeout(r, 4000))]);
+  const out = []; let ti = 0;
+  for (let i = 0, t = 0; ti < times.length; i++, t = i * dt) { for (const fn of steps) fn(dt); if (t >= times[ti] - 1e-6) { composer.render(); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); out.push(c); ti++; } }
+  foe.position.set(0, 0, 3.2); return out;
 };
 window.__sheet = (rows, heads) => {
   const c = document.createElement('canvas'), n = Math.max(...rows.map((r) => r.frames.length)), top = 20; c.width = n * W; c.height = top + rows.length * H; const g = c.getContext('2d'); g.fillStyle = '#15171c'; g.fillRect(0, 0, c.width, c.height);

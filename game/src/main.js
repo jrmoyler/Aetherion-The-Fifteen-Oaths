@@ -1,4 +1,5 @@
 import { watchDisplay, releaseInstanceBindings } from './core/displayGuard.js';
+import { createOfflineFill } from './core/offlineFill.js';
 import { canvasPixelRatio, createFieldStats, fieldPixelRatio } from './core/fieldStats.js';
 import { initOathlight } from './three/oathlight.js';
 // Three.js client: simulation and UI are independent of the render graph.
@@ -7,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import sourceEnvironmentUrl from '../../runtime/ability-matrix/packs/handcast/public/hdri/spruit_sunrise.hdr?url';
 import { createGameClock } from './core/gameClock.js';
 import { Bus } from './core/bus.js';
-import { detectQuality } from './core/quality.js';
+import { createTierWatch, detectQuality, isTouch } from './core/quality.js';
 import { createInput } from './core/input.js';
 import { CollisionWorld } from './core/collision.js';
 import { createFrameBudget } from './core/frameBudget.js';
@@ -18,6 +19,7 @@ import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
 import { initObjectiveBeacon } from './three/objectiveBeacon.js';
 import { createPostprocessing } from './three/postprocessing.js';
+import { createWarm } from './three/warm.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { heightAt } from '@shared/terrain.js';
 
@@ -32,6 +34,8 @@ async function startClient() {
   // touch lower because every surface there is in full sun.
   renderer.toneMappingExposure = quality.shadows ? .95 : .86;
   renderer.shadowMap.enabled = quality.shadows;
+  // Reading a program's log waits for the driver. Shader mistakes are caught in development and by the browser tests.
+  if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#aebcc4');
@@ -47,7 +51,7 @@ async function startClient() {
   scene.environment = envTarget.texture;
   scene.environmentIntensity = .32;
   // Sky fill, the sun and its two shadow maps: crisp near the player, carried on to the far trees (world-lights.js).
-  const { hemi, sun, track: trackKeyLight, invalidate: invalidateLights } = createWorldLights(scene, quality);
+  const { hemi, sun, distant, track: trackKeyLight, invalidate: invalidateLights } = createWorldLights(scene, quality);
   const updaters = [];
   const gameClock = createGameClock();
   const storyStart = performance.now();
@@ -55,6 +59,7 @@ async function startClient() {
   const fieldStats = createFieldStats();
   let consecutive = false;
   const budget = createFrameBudget({ targetMs: 1000/60, maxScale: quality.renderScale });
+  const watchTier = createTierWatch(quality); let nextWatch = 0;
   let frameMs = 16.7, stopped = false, timeOfDay = 16;
   const ctx = {
     renderer, scene, camera, canvas, bus, quality, postprocessing, frameDrivenStory: true,
@@ -64,12 +69,15 @@ async function startClient() {
     clock: { time: 0, dt: 0, frame: 0 }, params: new URLSearchParams(location.search),
     addUpdate(fn, order = 50) { const item = { fn, order }; updaters.push(item); updaters.sort((a,b) => a.order-b.order); return () => { const i = updaters.indexOf(item); if(i >= 0) updaters.splice(i,1); }; },
     setLoading(p, label) { bus.emit('loading', { p, label }); },
-    render: { sun, hemi, addShadowCaster(mesh) { mesh.castShadow = quality.shadows; }, removeShadowCaster(mesh) { mesh.castShadow = false; }, get timeOfDay() { return timeOfDay; }, setTimeOfDay(h) { timeOfDay = h; }, setTimeScale() {}, attachCamera() {}, setWeather(kind, intensity) { bus.emit('world:weather', { kind, intensity }); }, setRegionGrade() {} },
+    render: { sun, distant, hemi, addShadowCaster(mesh) { mesh.castShadow = quality.shadows; }, removeShadowCaster(mesh) { mesh.castShadow = false; }, get timeOfDay() { return timeOfDay; }, setTimeOfDay(h) { timeOfDay = h; }, setTimeScale() {}, attachCamera() {}, setWeather(kind, intensity) { bus.emit('world:weather', { kind, intensity }); }, setRegionGrade() {} },
   };
   window.__aetherion = ctx;
   ctx.render.sceneDepth = postprocessing.depthTexture;
+  ctx.render.warm = createWarm(renderer, scene, camera, () => postprocessing.sceneTarget);
   // Source ability shaders sample the unfiltered equirectangular HDR directly;
   // the world's filtered PMREM texture is a different layout and cannot replace it.
+  // Collected behind the game once somebody is playing; a visit that never gets past the title downloads nothing more.
+  ctx.offline = createOfflineFill({ handheld: quality.handheld || isTouch() });
   ctx.input.setEnabled(false);
   let redraw = true;
   // Commit resizes inside the next draw. Mobile address bars can send many
@@ -172,6 +180,7 @@ async function startClient() {
     if (playing && consecutive) {
       fieldStats.record(raw);
       if (postprocessing.enabled && budget.sample(raw) !== null) resize();
+      if (now > nextWatch) { nextWatch = now + 1000; const lower = watchTier(frameMs, budget.spent); if (lower) bus.emit('quality:learned', { from: quality.name, to: lower }); }
     }
     if (pendingSize) applySize();
     consecutive = playing;
@@ -201,12 +210,14 @@ async function startClient() {
     ctx.input.endFrame();
   }
   ctx.setLoading(1, 'Your covenant awaits');
+  if (import.meta.env?.PROD) setTimeout(() => ctx.offline.ahead(), 1500);
   const character = await ctx.ui.chooseCharacter();
+  ctx.offline.enter();
   ctx.character = character;
   const center = OATH_BY_ID[character.oath].center;
   ctx.setLoading(.1, 'Shaping the continent');
   const sourceEnvironmentReady = import('three/addons/loaders/HDRLoader.js').then(({ HDRLoader }) =>
-    new HDRLoader().loadAsync(quality.handheld ?
+    new HDRLoader().loadAsync(quality.handheld || quality.name === 'low' || quality.name === 'medium' ?
     './assets/spruit-mobile.hdr' : sourceEnvironmentUrl)).then(texture => {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
@@ -266,6 +277,8 @@ async function startClient() {
     spawn && ctx.world.ready(spawn.x, spawn.z, { nearOnly: true }),
   ]);
   ctx.world.update(0);
+  // Everything that stands ready, shown or not, is linked behind the loading screen.
+  await ctx.render.warm(scene, 6000);
   worldVisible = true;
   last = performance.now();
   frameMs = 16.7;
@@ -276,8 +289,10 @@ async function startClient() {
   }
   ctx.ui.enterGame(); ctx.input.setEnabled(!unavailable);
   bus.emit('game:start', character);
+  const fillSoon = setTimeout(() => ctx.offline.run().catch(() => {}), 20000);
   syncPause();
   ctx.dispose = () => {
+    clearTimeout(fillSoon); ctx.offline.dispose();
     display.dispose();
     trial?.dispose();
     recovery?.remove();
@@ -293,7 +308,7 @@ async function startClient() {
 startClient().catch(err => {
   console.error(err);
   window.__aetherion?.bus.emit('fatal', err);
-  retryNotice('The realm could not open.');
+  if (!err?.plain) retryNotice('The realm could not open.');
 });
 function retryNotice(message) {
   const box = document.createElement('section');

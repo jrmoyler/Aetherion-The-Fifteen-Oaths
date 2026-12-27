@@ -54,8 +54,8 @@ const SKINS = {
   // Porcelain broken and mended with gold, lit from inside.
   'seraph-last-light': `
     float cr = max(kRidge(p * 2.2 + 5., 26.), kRidge(p * 5. + 1., 34.) * .7), glaze = kNoise(p * 3.), fold = kNoise(vec3(atan(p.x, p.z) * 5., p.y * .8, 2.)), hem = kLine(abs(fract(p.y * 3.) - .5), .03);
-    c = mix(vec3(.74, .68, .58), vec3(.95, .92, .86), glaze) * (.82 + .24 * fold); if (slot == 1) c *= vec3(.88, .82, .72); if (slot == 2) c = vec3(.88, .66, .26); float au = clamp(cr + hem * .55, 0., 1.); c = mix(c, vec3(.84, .58, .20), au);
-    metal = slot == 2 ? .96 : au * .96; rough = mix(.12, .22, au); sRim = .58; sLit = cr * (.52 + .95 * uHeat) + (1. - nv) * .14; sH = -cr * .7 + fold * .38;`,
+    c = mix(vec3(.50, .44, .35), vec3(.74, .69, .60), glaze) * (.70 + .36 * fold); if (slot == 1) c *= vec3(.88, .82, .72); if (slot == 2) c = vec3(.88, .66, .26); float au = clamp(cr + hem * .55, 0., 1.); c = mix(c, vec3(.84, .58, .20), au);
+    metal = slot == 2 ? .96 : au * .96; rough = mix(.12, .22, au); sRim = .34; sLit = cr * (.52 + .95 * uHeat) + (1. - nv) * .06; sH = -cr * .7 + fold * .38;`,
   // A hole in the scene with stars in it, and tomb-rock where the hole has not reached.
   'gravemass': `
     float rock = smoothstep(.42, .56, kNoise(p * 1.9 + 4.) + .16 * kNoise(p * 9.)), grit = kNoise(p * 30.), edge = smoothstep(.0, .5, rock) * (1. - smoothstep(.5, 1., rock));
@@ -134,7 +134,8 @@ if (uSlot < 2.5) {
   float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), fr = pow(1. - nv, 2.6);
   // Charge climbs the veins from the feet, then holds: the body is lit just before it lands the blow.
   float climb = smoothstep(0., .25, uCharge * 1.3 - clamp((vSkinP.y - uSkinBox.x) / max(uSkinBox.y - uSkinBox.x, .01), 0., 1.) * .3), beat = .85 + .15 * sin(uClock * (2. + 5. * uHeat));
-  totalEmissiveRadiance += uVein * min(1.5, sLit * beat * (1. + 2.4 * climb * uCharge) + sRim * fr * (.3 + .3 * uHeat) + fr * uCharge * .35 + uFlash * (fr * .9 + sLit));
+  // What is already pale in the sun does not glow as well, or a charging angel is a hole in the picture.
+  totalEmissiveRadiance += uVein * kPale(diffuseColor.rgb) * min(1.5, sLit * beat * (1. + 2.4 * climb * uCharge) + sRim * fr * (.3 + .3 * uHeat) + fr * uCharge * .35 + uFlash * (fr * .9 + sLit));
   if (lifeEdge > 0.) totalEmissiveRadiance = mix(totalEmissiveRadiance, uBurn * 1.8, lifeEdge);
 }
 #include <lights_physical_fragment>`);

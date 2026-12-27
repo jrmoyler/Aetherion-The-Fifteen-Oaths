@@ -61,7 +61,10 @@ export function weatherCloth(m, wet = { value: 0 }, relief = false) {
         float boot = 1.-smoothstep(.09,.39,restHeight);
         float film = clamp(costumeRain*(.51+.31*boot+.15*metalnessFactor),0.,1.);
         diffuseColor.rgb *= 1.-film*.22*(1.-metalnessFactor);
-        roughnessFactor = mix(roughnessFactor,min(.23,roughnessFactor),film);`);
+        roughnessFactor = mix(roughnessFactor,min(.23,roughnessFactor),film);
+        // A wet highlight breaks first along the metal embroidery and fittings.
+        float burnish = smoothstep(.48, .9, metalnessFactor);
+        roughnessFactor = mix(roughnessFactor, max(.16, roughnessFactor * .74), burnish);`);
     if (relief) shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       // Small-scale relief from changes in painted dye. Attenuate in the

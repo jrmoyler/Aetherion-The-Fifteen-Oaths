@@ -39,8 +39,8 @@ export function createSocial(ui) {
   const world = createWorldPanel(env);
 
   const hud = ui.hud?.el ?? ui.root;
-  // Touch has a scrolling dock under the objective; elsewhere the chip and party head the left column.
-  (hud.querySelector('.ae-help-dock') ?? hud).append(world.chip, party.el);
+  // The border's name, the world's code and the party stand in the left column, under the objective and its tip.
+  (ui.hud?.column ?? hud).append(duel.border, world.chip, party.el);
   hud.append(invites.el, pvp.badge, ...duel.els);
   ui.root.append(trade.win, menu.el);
 

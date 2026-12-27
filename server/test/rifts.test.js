@@ -71,14 +71,17 @@ test('rift lifecycle: opens near a player in the wilds, starts on entry, three w
   assert.ok(clear.xp > 0 && clear.shards >= 6 && clear.items.length >= 1);
   assert.ok(['uncommon', 'rare', 'epic', 'legendary'].includes(clear.items[0].rarity));
   assert.ok(clear.items.every((i) => typeof i.name === 'string' && i.rarity));
-  assert.equal(p.mastery.shards, clear.shards);
+  // The clear pays its shards, and the feats a first clear earns pay theirs (shared/sim/records.js): nothing else does.
+  const feats = of('record').filter((e) => e.kind === 'achievement');
+  assert.ok(feats.length);
+  assert.equal(p.mastery.shards, clear.shards + of('record').reduce((n, e) => n + (e.shards ?? 0), 0));
   assert.equal(p.riftClears, 1);
   assert.ok(p.lvl > lvl0 || p.xp > xp0);
   assert.ok(p.inventory.length > inv0);
   assert.equal(of('riftClose').at(-1).reason, 'clear');
   assert.equal(S.rifts.list.length, 0);
   const m = of('mastery').at(-1);
-  assert.equal(m.shards, clear.shards);
+  assert.equal(m.shards, p.mastery.shards, 'the purse the client shows is the whole of it');
   // the clear is private to the participant and ordered after the last progress event
   const evs = of('riftProgress');
   assert.equal(evs.at(-1).left, 0);

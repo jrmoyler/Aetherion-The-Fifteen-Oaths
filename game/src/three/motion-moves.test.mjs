@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Bone, Group, Quaternion, Vector3, AnimationClip, QuaternionKeyframeTrack, AnimationMixer } from 'three';
+import { Bone, Group, Quaternion, Vector3, AnimationClip, QuaternionKeyframeTrack, AnimationMixer, VectorKeyframeTrack } from 'three';
 import { MOTION_BANK } from './motion-bank.generated.js';
 import { HAND_BANK } from './character/sheets/hand-bank.generated.js';
-import { performedMoves, withPerformedMoves } from './motion-moves.js';
+import { performedMoves, taller, withPerformedMoves } from './motion-moves.js';
 import { loadPerformances } from './performances.js';
 import { COMBAT_TIMING, prepareCombatClips } from './combat-clips.js';
 
@@ -57,4 +57,13 @@ test('idle hand takes start and end relaxed, so they chain without a jump', () =
     for (const f of [0, take.frames - 1]) for (let i = 0; i < 45; i++) assert.ok(Math.abs(q[f * 45 + i] / 32767) < .02, `${name} frame ${f}`);
   }
   for (const clip of Object.values(MOTION_BANK.clips)) assert.ok(clip.contact > .1 && clip.contact < .9);
+});
+
+test('a robed caster bends less, on the same clock and with the same arms', () => {
+  const bent = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -1.2), up = new Quaternion();
+  const clip = new AnimationClip('cast_aoe', 1, [new QuaternionKeyframeTrack('thighL.quaternion', [0, 1], [...up.toArray(), ...bent.toArray()]),
+    new QuaternionKeyframeTrack('forearmL.quaternion', [0, 1], [...up.toArray(), ...bent.toArray()]), new VectorKeyframeTrack('hips.position', [0, 1], [0, 1, 0, 0, .7, .05])]);
+  const made = taller(clip, .5), [thigh, arm, hips] = made.tracks;
+  assert.ok(Math.abs(new Quaternion().fromArray(thigh.values, 4).angleTo(up) - .6) < 1e-3); assert.deepEqual([...arm.values], [...clip.tracks[1].values]);
+  assert.ok(hips.values[4] > .84 && hips.values[4] < .9); assert.deepEqual([...hips.times], [0, 1]); assert.ok(Math.abs(clip.tracks[2].values[4] - .7) < 1e-6, 'the shipped clip is untouched');
 });

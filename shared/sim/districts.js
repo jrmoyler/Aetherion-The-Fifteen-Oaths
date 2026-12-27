@@ -107,6 +107,9 @@ function beginTrial(S,p,n) {
   publishTrial(p);
 }
 
+/** Weave Shards for the first gold medal on a course, beside its coin. */
+export const GOLD_SHARDS=5;
+
 function finishTrial(S,p,course,elapsed) {
   const visit=p.districts.visits[course.n];
   const first=!visit.best;
@@ -115,12 +118,14 @@ function finishTrial(S,p,course,elapsed) {
   const gain=(first ? course.reward : 0)+(gold ? course.goldBonus : 0);
   visit.runs=Math.min(99999,(visit.runs || 0)+1);
   if (beat) visit.best=elapsed;
+  const shards=gold ? GOLD_SHARDS : 0;
   p.gold+=gain;
+  p.mastery.shards+=shards;
   p.districtClock.result={n:course.n,ms:elapsed};
   p.districtClock.trial=null;
   touch(p);
   S.sysTo(p,course.name+' · '+medalFor(course.n,elapsed)+' · '+(elapsed/1000).toFixed(2)+'s'+
-    (beat ? ' · Personal best' : '')+(gain ? ' · +'+gain+'g' : ''));
+    (beat ? ' · Personal best' : '')+(gain ? ' · +'+gain+'g' : '')+(shards ? ' · +'+shards+' Weave Shards' : ''));
 }
 
 function raceTick(S,p,trial) {

@@ -10,13 +10,14 @@ import { trialHeight } from '../../../shared/ward-trials.js';
 import { MOVE_HZ } from '@shared/protocol.js';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { currentAt, windAt, waveHeightAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO } from '@shared/environment.js';
-import { GLIDE, MOUNT, LANDING, CASTER_MOVES, openGlide, stepGlide, drainLoft, liftAt, landingKind, stepMount, motionFromStatuses, casterMoveTarget, walkLine } from '@shared/sim/motion.js';
+import { SPRINT, STRIDE_RESERVE, strideLeft, strideFactor, GLIDE, MOUNT, LANDING, CASTER_MOVES, openGlide, stepGlide, drainLoft, liftAt, landingKind, stepMount, motionFromStatuses, casterMoveTarget, walkLine } from '@shared/sim/motion.js';
 
 export const TUNING = {
   accelGround: 11, decelGround: 13, accelAir: 2.2,
-  turnRate: 13, walkFactor: 0.38, sprintFactor: 1.45, backFactor: 1.0,
+  turnRate: 13, walkFactor: 0.38, sprintFactor: SPRINT, backFactor: 1.0,
   gravity: 24, jumpVel: 7.0, coyote: 0.12, jumpBuffer: 0.14, terminal: 42,
-  dodgeTime: DODGE_DURATION, dodgeSpeed: 9.5, dodgeIFrames: [0.06, 0.42], dodgeCooldown: 0.75,
+  dodgeTime: DODGE_DURATION, dodgeSpeed: 9.5, dodgeIFrames: [0.06, 0.42], dodgeCooldown: 0.75, dodgeBuffer: 0.2,
+  stepInSpeed: 9, stepInTime: 0.2, // a melee strike closes the last metre itself
   stepUp: 0.55, stepDown: 0.65, slopeLimitDeg: 48, radius: 0.38,
   swimDepth: SWIM_DEPTH, swimFactor: 0.55, swimSprint: 1.24, buoyancy: 8,
 };
@@ -34,13 +35,15 @@ export class PlayerController {
     this.clearance = 0;
     this.yaw = actor.root.rotation.y;
     this.grounded = true; this.lastGrounded = 0; this.jumpReq = -1; this.airT = 0;
-    this.dodgeT = -1; this.dodgeCd = 0; this.dodgeDir = { x: 0, z: 1 };
+    this.dodgeT = -1; this.dodgeCd = 0; this.dodgeReq = -1; this.dodgeDir = { x: 0, z: 1 };
+    this.step_ = { t: 0, x: 0, z: 0, v: 0 };
     this.swimming = false; this.walking = false;
     this.time = 0;
     this.sendT = 0; this.heartbeatT = 0; this.seq = 0;
     this.last = { x: NaN, y: 0, z: 0, ry: 0, anim: '' };
     this.region = null; this.regionT = 0;
     this.movedT = 0; this.lastEmit = { x: NaN, z: NaN };
+    this.stride = STRIDE_RESERVE;
     this.speed = CLASSES[actor.cls]?.moveSpeed ?? 6.2;
     this.faceOverride = null; this.faceT = 0;
     this.prevJumpHeld = false;
@@ -194,7 +197,7 @@ export class PlayerController {
     r.position.set(x, Math.max(y ?? g, g), z);
     if (ry != null) { this.yaw = ry; r.rotation.y = ry; }
     this.vel.x = this.vel.y = this.vel.z = 0;
-    this.dodgeT = -1; this.dodgeCd = 0;
+    this.dodgeT = -1; this.dodgeCd = 0; this.dodgeReq = -1; this.step_.t = 0;
     if (this.glide) { this.glide = null; this.actor.body?.animator?.setState?.('fall'); this.ctx.bus?.emit('player:glide', { on: false, reason: 'teleport' }); }
     this.script = null; this.hidden = false; this.knockT = 0; this.staggerT = 0; this.rollT = -1; this.apexY = r.position.y; this.glideLock = true;
     if (this.mount) { this.mount.speed = 0; if (ry != null) this.mount.yaw = ry; }
@@ -214,6 +217,26 @@ export class PlayerController {
     if (Math.hypot(x - p.x, z - p.z) < 0.05) return;
     this.faceOverride = Math.atan2(x - p.x, z - p.z); this.faceT = dur;
   }
+
+  /** A melee strike may step in only from the feet, and never against the way the player is steering. */
+  canStepIn() { return this.grounded && !this.mount && !this.swimming && !this.glide && !this.script && this.dodgeT < 0 && this.knockT <= 0 && this.staggerT <= 0 && !this.status.held && !this.frozen; }
+  /** Close `dist` metres toward a point through the ordinary walking path (walls, slopes and the sim's speed rule all apply). */
+  stepIn(x, z, dist) {
+    const p = this.actor.root.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+    if (!this.canStepIn() || !(dist > 0) || d < .05) return false;
+    const st = this.ctx.input?.state, mx = st?.moveX ?? 0, my = st?.moveY ?? 0;
+    if (Math.hypot(mx, my) > .3) {
+      const cy = this.getCameraYaw(), lat = this.actor.root.isObject3D ? -1 : 1;
+      const wx = Math.sin(cy) * my + lat * Math.cos(cy) * mx, wz = Math.cos(cy) * my - lat * Math.sin(cy) * mx;
+      if ((wx * dx + wz * dz) / d < -.2 * Math.hypot(wx, wz)) return false;
+    }
+    const T = TUNING, v = Math.min(T.stepInSpeed, this.speed * T.sprintFactor) * this.status.mul;
+    Object.assign(this.step_, { x: dx / d, z: dz / d, v, t: Math.min(T.stepInTime, dist / v) });
+    this.ctx.bus?.emit('player:step-in', { x: p.x, y: p.y, z: p.z });
+    return true;
+  }
+  /** Tell the sim where the feet are now, so a swing is judged from here and not from the last heartbeat. */
+  flushMove() { const p = this.actor.root.position; this.sendT = 0; this.sync(0, p.x, p.y, p.z); }
 
   groundAt(x, z, yHint) {
     // Sample the pavement below the moving deck, ignoring raised rail tops.
@@ -285,7 +308,7 @@ export class PlayerController {
     let speed = this.speed * mag * this.status.mul;
     if (this.walking || (mag > 0 && mag < 0.45)) speed = this.speed * T.walkFactor * (this.walking ? 1 : Math.max(0.5, mag / 0.45));
     const sprinting = st.sprint && mag > 0.5 && !this.walking && this.grounded && !this.swimming && !riding;
-    if (sprinting) speed *= T.sprintFactor;
+    if (sprinting) speed *= strideFactor(this.stride);
 
     // ---- jump / dodge requests
     const jumpHeld = !!st.jump;
@@ -294,7 +317,11 @@ export class PlayerController {
     if (!jumpHeld) this.glideLock = false;
     this.prevJumpHeld = jumpHeld;
     this.dodgeCd -= dt;
-    if (input?.consume?.('dodge') && alive && !this.frozen && !held && !knocked && !riding && this.dodgeT < 0 && this.dodgeCd <= 0 && !this.swimming) {
+    // A press a breath too early (cooldown, stagger, still in the air) is kept and answered when the body can.
+    if (input?.consume?.('dodge') && alive && !this.frozen) this.dodgeReq = this.time;
+    if (this.dodgeReq >= 0 && this.time - this.dodgeReq > T.dodgeBuffer) this.dodgeReq = -1;
+    if (this.dodgeReq >= 0 && alive && !this.frozen && !held && !knocked && !riding && this.dodgeT < 0 && this.dodgeCd <= 0 && !this.swimming) {
+      this.dodgeReq = -1; this.step_.t = 0;
       this.dodgeT = 0; this.dodgeCd = T.dodgeCooldown; this.rollT = -1;
       // The sim grants the i-frames: without this message a dodge is only a step.
       try { ctx.net?.send?.({ t: 'dodge' }); } catch { /* offline */ }
@@ -302,7 +329,7 @@ export class PlayerController {
       this.dodgeDir.x = dx; this.dodgeDir.z = dz;
       this.yaw = Math.atan2(dx, dz);
       a.body?.animator.setState('dodge');
-      ctx.bus?.emit('player:dodge', { x: pos.x, y: pos.y, z: pos.z });
+      ctx.bus?.emit('player:dodge', { x: pos.x, y: pos.y, z: pos.z, air: !this.grounded });
     }
 
     // ---- horizontal velocity
@@ -330,6 +357,9 @@ export class PlayerController {
       const s = T.dodgeSpeed * (k < 0.7 ? 1 : Math.max(0, (1 - k) / 0.3));
       this.vel.x = this.dodgeDir.x * s; this.vel.z = this.dodgeDir.z * s;
       if (k >= 1) { this.dodgeT = -1; a.body?.animator.setState('loco'); }
+    } else if (this.step_.t > 0 && !riding && !knocked && !held && !this.swimming) {
+      this.step_.t -= dt; this.vel.x = this.step_.x * this.step_.v; this.vel.z = this.step_.z * this.step_.v;
+      if (this.step_.t <= 0) { this.vel.x *= .35; this.vel.z *= .35; } // plant the foot
     } else if (riding && this.grounded && !knocked) {
       // The mount carries its own speed and heading: no strafing, a turning circle that widens with pace.
       stepMount(riding, { x: wx, z: wz }, held ? 0 : mag, !!st.sprint, dt, this.status.mul);
@@ -403,11 +433,14 @@ export class PlayerController {
       ny = this.clipRise(nx, nz, pos.y, ny, h * .95);
       this.grounded = false; this.airT = 0; this.lastGrounded = this.time;
     } else {
-      const canJump = this.time - this.lastGrounded <= T.coyote && this.dodgeT < 0;
+      // Once the untouchable part of a roll is over it can be jumped out of.
+      const rolled = this.dodgeT < 0 || (this.rollT < 0 && this.dodgeT >= T.dodgeIFrames[1]);
+      const canJump = this.time - this.lastGrounded <= T.coyote && rolled;
       if (this.jumpReq >= 0 && this.time - this.jumpReq <= T.jumpBuffer && canJump && alive && !this.frozen) {
+        this.dodgeT = -1; this.step_.t = 0;
         this.vel.y = riding ? MOUNT.jumpVel : T.jumpVel; this.grounded = false; this.lastGrounded = -1; this.jumpReq = -1; this.glideLock = false;
         a.body?.animator.setState('jump');
-        ctx.bus?.emit('player:jump', {});
+        ctx.bus?.emit('player:jump', { x: nx, y: pos.y, z: nz });
       }
       else if (!this.grounded && !riding && alive && !this.frozen && !held && !knocked && this.dodgeT < 0 && !canJump
         && this.clearance >= GLIDE.minOpen && this.loft >= GLIDE.loftMin
@@ -486,6 +519,8 @@ export class PlayerController {
       else if (riding) anim.setState('ride');
       else if (anim.state === 'swim' || anim.state === 'dead' || anim.state === 'ride' || anim.state === 'glide') anim.setState(this.grounded ? 'loco' : 'fall');
     }
+    const base = this.speed * Math.max(.2, this.status.mul);
+    this.stride = Math.max(0, strideLeft(this.stride, dt, riding ? 0 : Math.hypot(nx - ox, nz - oz), base));
     // Drive the sprint lens with actual displacement. Pushing against a
     // wall can leave the requested velocity high even at a dead stop.
     a.sprinting = sprinting && this.groundSpeed > this.speed * 1.1 && this.dodgeT < 0;

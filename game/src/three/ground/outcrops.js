@@ -11,6 +11,8 @@ const COVER = { glacial: 'snow', highland: 'snow', canyon: 'none', badlands: 'no
 /** Upward part of the ground normal below which rock shows. */
 export const SHEER = .73;
 const TALL = 14, WIDE = 5, STEP = 5.4;
+// Bare country is laid down flat: its cliffs end in one level rim. Peaks of their own height beside each other read as a saw.
+const LEVEL = new Set(['canyon', 'badlands', 'plateau', 'crimson']);
 const roll = (a, b, c) => { let v = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -49,45 +51,43 @@ export function* planningOutcrops(ix, iz, tile, share = 1) {
     for (let k = 1; k <= 5; k++) top = Math.max(top, heightAt(x + ux * k * 3, z + uz * k * 3));
     for (let k = 1; k <= 5; k++) foot = Math.min(foot, heightAt(x - ux * k * 3, z - uz * k * 3));
     const drop = top - foot, tall = clamp(drop * (.6 + .45 * roll(a, b, 9)), 6, 27), wide = clamp(tall * (.26 + .14 * roll(a, b, 10)), 2.8, 7.5);
-    const summit = Math.min(ground + tall * (.12 + .2 * roll(a, b, 11)), top - (verge ? 2.2 : .5) + 1.4 * roll(a, b, 12));
-    if (near < 26 && breaksRoad(x - ux * wide * .35, z - uz * wide * .35, wide * 1.75, summit)) continue;
+    const biome = regionAt(x, z).biome, level = LEVEL.has(biome);
+    const summit = Math.min(ground + tall * (level ? .25 + .05 * roll(a, b, 11) : .12 + .2 * roll(a, b, 11)), top - (verge ? 2.2 : .5) + (level ? .5 : 1.4) * roll(a, b, 12));
+    if (near < 26 && breaksRoad(x - ux * wide * .35, z - uz * wide * .35, wide * (level ? 2.1 : 1.75), summit)) continue;
     // Standing out from the slope, not back into the ground people walk on above it.
-    crags.push({ x: x - ux * wide * .35, y: summit - tall, z: z - uz * wide * .35, turn: Math.atan2(ux, uz) + (roll(a, b, 13) - .5) * .7, lean: (roll(a, b, 14) - .3) * .12, wide: wide * (1 + .7 * roll(a, b, 15)), tall, deep: wide, shape: Math.floor(roll(a, b, 16) * 4), biome: regionAt(x, z).biome, ground });
+    crags.push({ x: x - ux * wide * .35, y: summit - tall, z: z - uz * wide * .35, turn: Math.atan2(ux, uz) + (roll(a, b, 13) - .5) * .7, lean: (roll(a, b, 14) - .3) * .12, wide: wide * ((level ? 1.35 : 1) + .7 * roll(a, b, 15)), tall, deep: wide, shape: Math.floor(roll(a, b, 16) * 4), biome, ground });
   }
   return { crags, blocks };
 }
 
-// The uphill side of a buttress is inside the hill: only what can come out of the ground is drawn.
-function exposed(P, I) {
-  const kept = [];
-  for (let t = 0; t < I.length; t += 3) { const k = [I[t], I[t + 1], I[t + 2]]; if (k.some((v) => P[v * 3 + 2] < WIDE * .42 || P[v * 3 + 1] > TALL * .66)) kept.push(...k); }
-  return kept;
-}
-
 /** paint(colour, region biome entry, x, z, height) fills in the bare rock colour the terrain shows at a spot. */
+const FROZEN = new THREE.Color('#7f8b99');
 export function createOutcrops(tier, paint) {
   const low = tier === 'low', shapes = [], materials = new Map(), dummy = new THREE.Object3D(), colour = new THREE.Color();
-  const shape = (n, far = low) => shapes[n + (far ? 4 : 0)] ??= (() => {
-    const { P, N, I } = cragGeometry([[0, WIDE * 1.06], [TALL * .4, WIDE], [TALL * .68, WIDE * .9], [TALL * .82, WIDE * .7], [TALL * .93, WIDE * .42], [TALL, WIDE * .16]], 71 + n * 29, far ? .5 : 1.6), g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(exposed(P, I)); g.name = `outcrop-${n}`; return g;
+  // Sheer courses stepping back to ledges, as bedded rock breaks: a smooth taper would stand there like a tent.
+  // Closed all the way round: from a ridge or the far bank the uphill side is seen too, and an open one is a floating shell.
+  const shape = (n, level, icy) => shapes[(level ? 4 : icy ? 8 : 0) + n] ??= (() => {
+    const { P, N, I } = cragGeometry(level ? [[0, WIDE * 1.12], [TALL * .4, WIDE * 1.04], [TALL * .44, WIDE * .96], [TALL * .74, WIDE * .92], [TALL * .78, WIDE * .84], [TALL * .96, WIDE * .8], [TALL, WIDE * .72]] : [[0, WIDE * 1.08], [TALL * .3, WIDE * 1.02], [TALL * .34, WIDE * .9], [TALL * .6, WIDE * .86], [TALL * .65, WIDE * .7], [TALL * .86, WIDE * .66], [TALL * .91, WIDE * .48], [TALL, WIDE * .4]], 71 + n * 29, low ? .5 : 1.6, level ? .8 : 0, icy ? .8 : .42), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.name = `outcrop-${n}`; return g;
   })();
   const stone = (cover) => { if (!materials.has(cover)) { const m = cliffMaterial('#ffffff', { low, cover }); m.name = `outcrop-${cover}`; materials.set(cover, m); } return materials.get(cover); };
   return {
     build(crags) {
       const group = new THREE.Group(), sets = new Map(); group.name = 'Outcrops';
-      for (const c of crags) { const key = `${c.shape}:${COVER[c.biome] ?? 'turf'}`; if (!sets.has(key)) sets.set(key, []); sets.get(key).push(c); }
+      // Two of the four cuts to a tile, another two next door: they are stretched and turned one by one, and each cut is a draw.
+      const cut = crags.length ? Math.floor(Math.abs(crags[0].x) + Math.abs(crags[0].z)) % 4 : 0;
+      for (const c of crags) { const key = `${(cut + c.shape % 2) % 4}:${COVER[c.biome] ?? 'turf'}:${LEVEL.has(c.biome) ? 1 : 0}`; if (!sets.has(key)) sets.set(key, []); sets.get(key).push(c); }
       for (const [key, list] of sets) {
-        const [n, cover] = key.split(':'), mesh = new THREE.InstancedMesh(shape(+n), stone(cover), list.length); mesh.name = `outcrop-${key}`; mesh.userData.shape = +n;
+        const [n, cover, level] = key.split(':'), mesh = new THREE.InstancedMesh(shape(+n, +level, cover === 'snow'), stone(cover), list.length); mesh.name = `outcrop-${key}`;
         list.forEach((c, i) => {
           dummy.position.set(c.x, c.y, c.z); dummy.rotation.set(c.lean, c.turn, 0, 'YXZ'); dummy.scale.set(c.wide / WIDE, c.tall / TALL, c.deep / WIDE); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
-          paint(colour, c); mesh.setColorAt(i, colour);
+          // Under snow the rock is the blue-grey of the cliffs around it, not a warm brown showing through white.
+          paint(colour, c); if (cover === 'snow') colour.lerp(FROZEN, .7); mesh.setColorAt(i, colour);
         });
         mesh.castShadow = !low; mesh.receiveShadow = !low; mesh.computeBoundingSphere(); group.add(mesh);
       }
       return group;
     },
-    /** Tiles beyond the next one over stand their buttresses in a coarser cut of the same shape. */
-    detail(group, far) { for (const mesh of group.children) mesh.geometry = shape(mesh.userData.shape, low || far); },
     dispose() { for (const g of shapes) g?.dispose(); for (const m of materials.values()) m.dispose(); },
   };
 }

@@ -19,7 +19,7 @@ export const REALM_SPECIES = Object.freeze({
   marsh: [['marshCypress', 4, 17], ['marshWillow', 3, 10.5], ['marshAlder', 3, 8.5]],
   glacial: [['taigaSpruce', 4, 15], ['taigaSpruceTall', 2, 19], ['taigaKrumm', 3, 5.5]],
   alpine: [['alpineFir', 4, 18], ['alpineLarch', 3, 17], ['alpinePine', 2, 12], ['alpineDwarf', 3, 4]],
-  highland: [['taigaSpruce', 4, 13], ['alpinePine', 2, 12], ['taigaKrumm', 3, 4.6]],
+  highland: [['taigaSpruce', 4, 13], ['taigaSpruceTall', 2, 16], ['taigaKrumm', 3, 4.6]],
   coast: [['coconut', 4, 12], ['island', 3, 11], ['datePalm', 2, 11]],
   cliffs: [['vilOak', 3, 14], ['forestBeech', 2, 18], ['vilPoplar', 2, 17], ['shrub', 2, 5]],
   canyon: [['canyonCotton', 3, 13], ['canyonJuniper', 4, 5.5], ['canyonPinyon', 3, 7.5]],
@@ -32,6 +32,8 @@ export const REALM_SPECIES = Object.freeze({
 });
 // Leaf tint per realm, multiplied over the species' own colours (white leaves the species as authored).
 const REALM_TINT = { crimson: 0xd98a86, volcanic: 0xa79a84, glacial: 0xdfe8ee, badlands: 0xc9bf9a, industrial: 0xb9bdb0 };
+// A red cast over dark green is black. These turn wine and garnet instead: the tint lifts the red it asks for.
+const LEAF = { crimson: { shrub: [3.4, 1.05, 1.3], cypress: [3, 1.1, 1.5] } };
 
 // Ground cover per realm, built with Biome Triad's own clump, fern and broadleaf builders. Blade recipes follow the
 // worlds' (sedge, seagrass, dune oats, barley, dry tuft). Each entry: [kind, options, share]; `density` is the share
@@ -103,7 +105,7 @@ export function createRealmFlora(ctx, wind) {
 
   return {
     /** Wind around `target`; `eye` is where the camera is, which decides how much of each tree is drawn. */
-    update(target, reduced, eye) { motion.update(target, reduced); forest.view(eye ?? target); },
+    update(target, reduced, camera, lights) { motion.update(target, reduced); forest.view(camera?.position ?? target, camera, lights); },
     /** Stand one tile's trees: a list of { key, x, y, z, height, turn, colour }, height in metres. */
     plant: (plants) => forest.plant(plants),
     /** Grow the species these plants need, a step at a time (yield* it before `plant`). */
@@ -116,7 +118,7 @@ export function createRealmFlora(ctx, wind) {
       for (const entry of list) { at -= entry[1]; if (at <= 0) return { key: entry[0], height: entry[2] }; }
       return { key: list[0][0], height: list[0][2] };
     },
-    tint(biome, shade) { return tint.set(REALM_TINT[biome] ?? 0xffffff).multiplyScalar(shade).clone(); },
+    tint(biome, shade, key) { const own = LEAF[biome]?.[key]; return (own ? tint.setRGB(...own) : tint.set(REALM_TINT[biome] ?? 0xffffff)).multiplyScalar(shade).clone(); },
     /** Pick a ground-cover recipe for a realm from two 0..1 rolls; null where the realm leaves the spot bare. */
     chooseCover(biome, roll, pick) {
       const cover = REALM_COVER[biome]; if (!cover || roll > cover.density) return null;
@@ -147,7 +149,9 @@ export function createRealmFlora(ctx, wind) {
     /** One tile's boulders from a list of { biome, x, y, z, sx, sy, sz, turn, shade }, tinted to the realm's bedrock. */
     boulders(items) {
       const group = new THREE.Group(), byShape = new Map(); group.name = 'Flora (boulders)';
-      for (const item of items) { const shape = `${Math.floor(item.turn * 7) % 3}:${item.biome}`; item.colour = realmRock(item.biome).multiplyScalar(1.7 * item.shade); if (!byShape.has(shape)) byShape.set(shape, []); byShape.get(shape).push(item); }
+      // Each tile breaks its rock one way, so a tile costs one draw; the next tile over breaks it another.
+      const cut = items.length ? Math.floor(Math.abs(items[0].x) + Math.abs(items[0].z)) % 3 : 0;
+      for (const item of items) { const shape = `${cut}:${item.biome}`; item.colour = realmRock(item.biome).multiplyScalar(1.7 * item.shade); if (!byShape.has(shape)) byShape.set(shape, []); byShape.get(shape).push(item); }
       for (const [shape, list] of byShape) group.add(instances(boulder(parseInt(shape)), rockMaterial(list[0].biome), list, (item) => [item.sx, item.sy, item.sz], !low));
       return group;
     },

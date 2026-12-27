@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { BIOME_SKY, BIOME_CLOUD_DEFAULT, BIOME_CLOUD_STEPS, createBiomeSky } from './biome-sky.generated.js';
 import { BIOME_WORLDS } from './biome-worlds.generated.js';
 import { REALM_WORLD } from './realmAir.js';
+import { cloudElevation } from './celestial-light.js';
 import { createCloudPanorama } from './cloud-panorama.js';
 
 /** Cloud march steps per Aetherion quality tier: the source's Fast / Balanced / Ultra presets. */
@@ -68,11 +69,11 @@ export function initRealmSky(ctx, sky) {
   B.rain.name = 'Biome Triad rain'; B.flakes.name = 'Biome Triad flakes';
 
   // Bloom guard: a soft shoulder on the cloud radiance, applied where the source writes its colour.
-  B.CL.uGain = { value: CLOUD_GAIN }; B.CL.uCeil = { value: CLOUD_CEILING };
+  B.CL.uGain = { value: new THREE.Vector3(CLOUD_GAIN, CLOUD_GAIN, CLOUD_GAIN) }; B.CL.uCeil = { value: CLOUD_CEILING };
   const write = 'gl_FragColor = vec4(u, a);';
   if (!B.cloudMat.fragmentShader.includes(write)) throw new Error('realmSky: cloud shader changed, bloom guard not applied');
   B.cloudMat.fragmentShader = B.cloudMat.fragmentShader
-    .replace('uniform vec2 uWind;', 'uniform float uGain, uCeil; uniform vec2 uWind;')
+    .replace('uniform vec2 uWind;', 'uniform float uCeil; uniform vec3 uGain; uniform vec2 uWind;')
     .replace(write, 'u *= uGain; { float m = max(u.r, max(u.g, u.b)); u *= uCeil*(1.0 - exp(-m/uCeil))/max(m, 1e-4); }\n      ' + write);
   B.cloudMat.needsUpdate = true;
 
@@ -100,7 +101,11 @@ export function initRealmSky(ctx, sky) {
     Object.assign(goalClouds, next.clouds); Object.assign(goalSky, next.sky);
     if (first) { Object.assign(B.cloudState, goalClouds); Object.assign(skyNow, goalSky); }   // no deck sweeping through the camera on load
     auroraGoal = next.world === 'arctic' ? 1 : 0;
-    if (auroraGoal && !aurora) { aurora = B.auroraMesh(); aurora.name = 'Biome Triad aurora'; scene.add(aurora); }
+    if (auroraGoal && !aurora) { aurora = B.auroraMesh(); aurora.name = 'Biome Triad aurora'; 
+      // The rays fade at whole numbers of u, but the source starts each curtain part of the way to the next one, which
+      // cuts it off along a straight line. Start them all on a whole number.
+      const uv = aurora.geometry.attributes.uv, each = uv.count / 5; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + Math.floor(i / each) * .63); uv.needsUpdate = true;
+      scene.add(aurora); }
   }
 
   /** direction: unit vector to the sun. weather: { kind, intensity }. biome: the realm biome under the player. */
@@ -115,7 +120,7 @@ export function initRealmSky(ctx, sky) {
     S.time += dt; S.pos.copy(camera.position);
 
     activeDef.ground = settings.ground;
-    const el = Math.asin(Math.max(-1, Math.min(1, direction.y)));
+    const el = cloudElevation(Math.asin(Math.max(-1, Math.min(1, direction.y))));
     const cloudDrift = B.CL.uWind.value, dx = cloudDrift.x, dz = cloudDrift.y;
     if (ctx.actors?.orbit?.reducedMotion && wx.precip?.lightning) active.precip = { ...wx.precip, lightning: false };
     env = B.update({ sky, sun: cloudSun, hemi: cloudHemi, S, Q, active, activeDef, dt, sunDir: direction, el, rainK: wx.rainK, fogK: wx.fogK });
@@ -134,6 +139,7 @@ export function initRealmSky(ctx, sky) {
       }
     }
     if (dt > 0 || !painted) { panorama?.update(camera.position, direction, Q.cloud); painted = true; }
+    B.stars.material.opacity *= starShare;
     hemi.intensity *= 1 + S.flash * 4;   // lightning lifts the game's sky light too, for a fifth of a second
 
     B.moon.position.copy(S.pos).addScaledVector(B.moonDir, 8000 * reach);
@@ -148,6 +154,10 @@ export function initRealmSky(ctx, sky) {
     }
   }
 
+  /** How bright the realm's stars stand and the colour of its moon (nightSky.js). */
+  let starShare = 1; const lit = new THREE.Vector3();
+  // Moonlit cloud takes the moon's tint and stands well under it: a white deck at midnight is what made every night grey.
+  const night = (stars, moon) => { starShare = stars; B.moon.material.color.copy(moon); B.CL.uGain.value.setScalar(CLOUD_GAIN).lerp(lit.set(moon.r, moon.g, moon.b).multiplyScalar(CLOUD_GAIN * .4), env.night); };
   function dispose() {
     panorama?.dispose(); B.cloudMat.dispose();
     for (const object of [B.clouds, B.stars, B.moon, B.rain, B.flakes, aurora]) {
@@ -157,7 +167,7 @@ export function initRealmSky(ctx, sky) {
     B.tex.glow?.dispose(); B.tex.flake?.dispose();
   }
   return {
-    update, dispose, source: B, repaint: () => panorama?.repaint(), reset() { panorama?.reset(); painted = false; }, // redrawn on the next update, even with the clock stopped
+    update, dispose, night, source: B, repaint: () => panorama?.repaint(), reset() { panorama?.reset(); painted = false; }, // redrawn on the next update, even with the clock stopped
      get cloudTexture() { return panorama?.texture ?? null; },
     get settings() { return settings; },
     get state() { return { biome: biomeNow, world: settings?.world, clouds: { ...B.cloudState }, sky: { ...skyNow }, cover: B.CL.uCover.value, dark: B.CL.uDark.value, steps: Q.cloud, night: env.night, stars: B.stars.material.opacity, aurora: aurora?.material.uniforms.uInt.value ?? 0, flakes: B.flakes.visible ? B.flakes.geometry.drawRange.count : 0, rain: B.rain.visible }; },

@@ -48,11 +48,25 @@ const pigment = /* glsl */`
   vec2 orbit = vec2(abs(face.x) - .148, face.y);
   float outer = smoothstep(.044,.085,abs(orbit.x));
   float lidLine = -.018 + .014*outer + orbit.x*.042;
-  float closing = mix(.044,lidLine,portraitBlink);
+  // Compression precedes the jaw response. Restrict the squint to the
+  // opening so it never smears the temple, fringe or nose bridge.
+  float pinch = portraitTension.x * (1. - outer);
+  float closing = mix(.044 - .022*pinch,lidLine,portraitBlink);
   float aperture = (1.-outer) * (1.-smoothstep(.028,.052,abs(face.y)));
   float covered = aperture * smoothstep(closing-.006,closing+.005,face.y)
                           * smoothstep(.0,.27,portraitBlink);
   vec2 chartPoint = face - portraitGaze * vec2(.091,.062) * aperture;
+  chartPoint.y += .32 * pinch * face.y * aperture;
+  // Move the inner brow down and in, leaving the corners of the eyes fixed.
+  float brow = smoothstep(.025, .063, face.y) * (1. - smoothstep(.082, .15, face.y))
+             * (1. - smoothstep(.035, .112, abs(orbit.x + .042)));
+  chartPoint.xy += vec2(sign(face.x) * .006, .014) * brow * portraitTension.x;
+  float mouth = (1. - smoothstep(.0, .07, abs(face.y + .295)))
+              * (1. - smoothstep(.045, .14, abs(face.x)));
+  // A shallow opening follows the painted lip seam. Corners stay sewn.
+  float seam = face.y + .295 - .004*smoothstep(.014,.09,abs(face.x));
+  float part = mouth * portraitTension.y;
+  chartPoint.y -= part * clamp(seam * .72, -.014, .014);
   chartPoint.y = mix(chartPoint.y,.042 + (face.y-lidLine)*.20,covered);
   vec2 tileUV = clamp(chartPoint / vec2(.8,1.) + vec2(.5,.495), .012, .988);
   vec3 pigment = texture2D(portraitMap, (portraitChart.zw + tileUV) / vec2(6.,5.)).rgb;
@@ -63,9 +77,27 @@ const pigment = /* glsl */`
   float lip = (1. - smoothstep(.012, .044, abs(face.y+.295)))
               * (1. - smoothstep(.082, .16, abs(face.x)));
   diffuseColor.rgb = mix(diffuseColor.rgb, pigment, skinWeight * (.85+.15*covered));
+  float lipGap = 1. - smoothstep(.0, .006, abs(seam)-part*.009);
+  diffuseColor.rgb *= 1. - .76 * lipGap * skinWeight * smoothstep(.0,.42,part);
   metalnessFactor *= 1. - skinWeight;
   roughnessFactor = mix(roughnessFactor, .54 - .15 * lip, skinWeight);
-  roughnessFactor = mix(roughnessFactor, .21, cornea);
+  roughnessFactor = mix(roughnessFactor, .18, cornea);
+  // The catchlight travels with the iris, behind the lid. Filter it away
+  // before a subpixel highlight can sparkle on a distant face.
+  vec2 pupil = vec2(face.x - sign(face.x) * .148, face.y) - portraitGaze * vec2(.091,.062);
+  float resolution = max(fwidth(face.x), fwidth(face.y));
+  float closeEye = (1. - smoothstep(.005, .014, resolution)) * cornea;
+  float glint = 1. - smoothstep(.002, .007 + resolution * .35, length(pupil - vec2(-.009, .006)));
+  float limbal = 1. - smoothstep(.002, .007, abs(length(pupil) - .021));
+  diffuseColor.rgb *= 1. - .20 * limbal * closeEye;
+  diffuseColor.rgb += vec3(.42, .45, .5) * glint * closeEye;
+  // The tear meniscus catches a second, narrow line of sky light.
+  float wetLine = 1. - smoothstep(.001,.004,abs(face.y - lidLine));
+  diffuseColor.rgb += vec3(.075,.085,.09) * wetLine * closeEye * (1. - portraitBlink);
+  // Subtle warm colour in cheeks, with a cooler transition under the brow.
+  float cheek = 1. - smoothstep(.02, .12, length(vec2(orbit.x, face.y + .12)));
+  diffuseColor.rgb *= 1. + skinWeight * (cheek * vec3(.065,-.012,-.022) - brow * .07);
+
 `;
 
 // Physical scale detail only perceptible at conversational range. Attenuate
@@ -103,24 +135,32 @@ export function fitPortrait(material, key, animator) {
     previous.call(material, shader, renderer);
     Object.assign(shader.uniforms, {
       portraitOrigin: { value: origin }, portraitChart: { value: chart },
-      portraitBlink: blink, portraitGaze: {value:eyes.gaze},
+      portraitTension: { value: eyes.tension }, portraitBlink: blink, portraitGaze: {value:eyes.gaze},
       portraitMap: sampler, portraitReady: ready,
       portraitCrop: { value: [90,82,77].includes(sheet) ? -.067 : -.436 },
       portraitFringe: { value: sheet === 66 ? 1 : 0 },
     });
-    const coords = 'varying vec3 vPortrait; uniform vec4 portraitChart;\n';
+    const coords = 'varying vec3 vPortrait; uniform vec4 portraitChart; uniform vec2 portraitTension; uniform float portraitCrop, portraitReady;\n';
     shader.vertexShader = coords + 'uniform vec3 portraitOrigin;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
-      vPortrait = (position - portraitOrigin) * vec3(portraitChart.xy, 1.);`);
+      vPortrait = (position - portraitOrigin) * vec3(portraitChart.xy, 1.);
+      // Lower and retract the jaw as the lips part. The
+      // deformation precedes skinning and fades at the chin/neck boundary.
+      float jaw = (1. - smoothstep(-.39,-.28,vPortrait.y))
+                * smoothstep(-.56,-.45,vPortrait.y)
+                * (1. - smoothstep(.13,.31,abs(vPortrait.x)))
+                * smoothstep(-.058,-.004,vPortrait.z)
+                * (1. - step(-.1,portraitCrop)) * portraitReady;
+      transformed.yz -= vec2(.006,.0018) * jaw * portraitTension.y;`);
     shader.fragmentShader = coords + `
       uniform sampler2D portraitMap;
       uniform vec2 portraitGaze; uniform float portraitBlink;
-      uniform float portraitReady, portraitCrop, portraitFringe;
+      uniform float portraitFringe;
     ` + shader.fragmentShader
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + pigment)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + detail);
   };
-  material.customProgramCacheKey = () => program() + '|portrait-1';
+  material.customProgramCacheKey = () => program() + '|portrait-3';
   material.needsUpdate = true;
   // The material can compile before a distant actor is close enough to
   // start streaming. Binding the sampler later keeps that program live.

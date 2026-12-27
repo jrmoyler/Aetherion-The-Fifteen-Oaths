@@ -130,15 +130,31 @@ try {
   await page.getByRole('button', { name: 'Dodge', exact: true }).tap();
   assert.deepEqual((await snapshot()).actions, ['dodge']);
 
+  const dodge = page.getByRole('button', { name: 'Dodge', exact: true });
+  await dodge.evaluate(el => el.dispatchEvent(new PointerEvent('click', { detail: 0, pointerType: 'touch', pointerId: 10 })));
+  assert.deepEqual((await snapshot()).actions, [], 'A touch compatibility click is not another press');
+  await dodge.press('Enter');
+  assert.deepEqual((await snapshot()).actions, ['dodge'], 'Keyboard activation still works');
+
   const toolbar = page.getByRole('navigation', { name: 'Game menus' });
+  const more = toolbar.locator('.ae-shortcuts-toggle');
+  assert.equal(await toolbar.locator('button:visible').count(), 2);
+  await more.tap();
+  assert.equal(await toolbar.locator('button:visible').count(), 6);
+  assert.equal(await more.getAttribute('aria-expanded'), 'true');
+  await more.press('Escape');
+  assert.equal(await more.getAttribute('aria-expanded'), 'false');
   await toolbar.getByRole('button', { name: 'World map' }).tap();
   assert.equal((await snapshot()).menu, 'map');
   await page.getByRole('button', { name: 'Target', exact: true }).tap();
   assert.deepEqual((await snapshot()).actions, [], 'Actions are blocked while a window owns input');
   await page.evaluate(() => window.fixture.resume());
+  await more.tap();
   await toolbar.getByRole('button', { name: 'Journal', exact: true }).tap();
   assert.equal((await snapshot()).menu, 'journal');
   await page.evaluate(() => { window.fixture.resume(); window.fixture.online(); });
+  assert.equal(await toolbar.locator('button:visible').count(), 2);
+  await more.tap();
   await toolbar.getByRole('button', { name: 'Chat', exact: true }).tap();
   assert.equal((await snapshot()).menu, 'chat');
 

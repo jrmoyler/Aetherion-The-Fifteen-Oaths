@@ -4,6 +4,7 @@
 // blow, drinks, eats, runs when the fight is lost and heals before the next, spends its shards and its gold, and camps
 // where it can before a stand. `naive` leaves all of that out but the telegraphs and the draughts.
 import assert from 'node:assert/strict';
+import { strideFactor } from '../../shared/sim/motion.js';
 import { CLASSES, OATHS, OATH_BY_ID, ROUTES } from '../../shared/oaths.js';
 import { TICK_HZ } from '../../shared/protocol.js';
 import { createSim } from '../../shared/sim/index.js';
@@ -29,7 +30,21 @@ function roads(from, to) {
   return out;
 }
 
-export function player(hello, { saved = null, options = {}, decide = {}, naive = false } = {}) {
+/**
+ * How well a hand plays. see: ms before a mark is noticed; blind: share of marks never acted on; swat: one heavy blow in
+ * this many is slipped; drink/flee: share of health at which it drinks, or gives a fight up; rest: health it waits for.
+ * Without a skill the bot plays as it always has.
+ */
+export const SKILLS = Object.freeze({
+  careless: { see: 700, blind: 0.6, swat: 0, drink: 0.3, flee: 0, rest: 0.35 },
+  average: { see: 400, blind: 0.25, swat: 3, drink: 0.45, flee: 0.18, rest: 0.6 },
+  good: { see: 220, blind: 0.05, swat: 1.4, drink: 0.55, flee: 0.28, rest: 0.8 },
+});
+
+export function player(hello, { saved = null, options = {}, decide = {}, naive = false, skill = null, watch = null } = {}) {
+  const K = skill ? SKILLS[skill] : { see: naive ? 0 : 250, blind: 0, swat: 2, drink: 0.5, flee: 0.28, rest: 0.8 };
+  let dice = 0x2f6e2b1; // the bot's own dice: they never touch the simulation's stream
+  const roll = () => { dice = (Math.imul(dice, 1664525) + 1013904223) >>> 0; return dice / 4294967296; };
   const sim = createSim({ campaign: true, seed: 15015, bots: 0, rifts: true, firstEventMs: 1e12, ...options });
   const S = sim._S, id = 'c1';
   sim.addPlayer(id, saved ? { ...hello, token: saved.token } : hello, saved);
@@ -59,12 +74,13 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
         const fallen = S.ents.get(e.id);
         if (fallen?.role === 'boss' && fallen.saga) log.bosses.push(fallen.saga.split(':')[0]);
       }
-      const from = S.t + (naive ? 0 : 250);
+      const from = S.t + K.see;
       // every painted shape (circle, ring, cone, line), read as the client draws it; a mark that follows us is run from once it locks
-      if (e.type === 'cast' && e.telegraph && e.aim && e.radius) { if (!(e.follow === id && !e.locked)) dangers.push({ tele: teleOf(e), x: e.aim.x, z: e.aim.z, r: e.radius, from, until: S.t + (e.castTime ?? 0) * 1000 + 100 }); }
-      else if (!naive && e.type === 'cast' && e.strike && e.target === id && ['elite', 'boss'].includes(S.ents.get(e.src)?.role) && heavy++ % 2) dangers.push({ x: e.strike.x, z: e.strike.z, r: e.strike.reach - 1, from, until: S.t + e.castTime * 1000 + 50 });
+      if (e.type === 'cast' && e.telegraph && e.aim && e.radius) { if (!(e.follow === id && !e.locked) && !(skill && roll() < K.blind)) dangers.push({ tele: teleOf(e), x: e.aim.x, z: e.aim.z, r: e.radius, from, until: S.t + (e.castTime ?? 0) * 1000 + 100 }); }
+      else if (!naive && e.type === 'cast' && e.strike && e.target === id && ['elite', 'boss'].includes(S.ents.get(e.src)?.role) && (skill ? K.swat && heavy++ % K.swat < 1 : heavy++ % 2)) dangers.push({ x: e.strike.x, z: e.strike.z, r: e.strike.reach - 1, from, until: S.t + e.castTime * 1000 + 50 });
       if (e.type === 'death' && e.id === id) { const k = S.ents.get(e.killer); log.falls.push({ quest: doing?.id ?? null, kind: doing?.kind ?? 'road', lvl: p.lvl, by: k ? `${k.role} ${k.lvl}${k.rift ? ' rift' : k.saga ? ' scene' : k.camp ? ' camp' : ''}` : 'ground', foes: S.mobs.filter((m) => m.alive && m.threat.has(id)).length }); }
     }
+    watch?.(events, sim._S, p, log);
     for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].until < S.t) dangers.splice(i, 1);
     const low = p.hp < .3 * p.mhp;
     log.low = Math.min(log.low, p.hp / p.mhp);
@@ -83,7 +99,7 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
   const ranged = CLASSES[hello.cls].basicRange > 10;
   const stride = CLASSES[hello.cls].moveSpeed * 1.45 / TICK_HZ;
   function step(goal) {
-    const d = dist(p, goal), f = d > 0 ? Math.min(1, stride / d) : 0;
+    const d = dist(p, goal), f = d > 0 ? Math.min(1, stride * strideFactor(p.stride) / 1.45 / d) : 0;
     const x = p.x + (goal.x - p.x) * f, z = p.z + (goal.z - p.z) * f;
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(goal.x - p.x, goal.z - p.z), anim: 'run' });
   }
@@ -102,7 +118,7 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
   /** Break off a losing fight: away from the crowd, over ground that will carry us, until nothing follows. */
   function retreat() {
     const foes = near();
-    if (!flee && (naive || !foes.length || p.hp > .28 * p.mhp || drink())) return false;
+    if (!flee && (naive || !foes.length || p.hp > K.flee * p.mhp || drink())) return false;
     if (!flee) { flee = { until: S.t + 25000 }; log.retreats++; }
     if (S.t > flee.until || !foes.length) { flee = null; return false; }
     if (p.hp < .5 * p.mhp) drink();
@@ -114,8 +130,9 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
     return true;
   }
   /** Catch breath between fights, as anyone does who means to win the next one. */
-  function breathe(share = .8) {
+  function breathe(share = K.rest) {
     if (naive || near().length) return;
+    if (skill) share = Math.min(share, K.rest);
     if (!p.boons?.food) { const kind = ['feast', 'stew', 'roast', 'broth', 'forage-mix'].find((k) => p.wilds?.materials[k]); if (kind && p.combatUntil <= S.t) send({ t: 'wilds', op: 'eat', kind }); }
     for (let i = 0; i < 700 && p.alive && p.hp < share * p.mhp && !near().length; i++) if (!tick()) return;
   }
@@ -168,7 +185,7 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
     if (!foes.length) return false;
     if (retreat()) return true;
     const foe = foes.sort((a, b) => dist(a, p) - dist(b, p))[0];
-    if (p.hp < .5 * p.mhp) drink();
+    if (p.hp < K.drink * p.mhp) drink();
     if (!evade()) {
       if (dist(p, foe) > CLASSES[hello.cls].basicRange - .9) step(foe);
       else if (!p.casting) {
@@ -206,7 +223,8 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
     const limit = S.t + 900000;
     while (dist(p, goal) > radius) {
       assert.ok(S.t < limit, `Route stalled at ${Math.round(p.x)},${Math.round(p.z)} for ${JSON.stringify(goal)}`);
-      if (S.mobs.some((m) => m.alive && m.threat.has(p.id) && m.state === 'chase' && dist(m, p) < 14) && p.hp > 0) { fight(); continue; }
+      // A guardian under the ground cannot be fought, and fight() says so without a tick: waiting on it here stopped the clock for good (tidal-6).
+      if (S.mobs.some((m) => m.alive && !m.own && m.threat.has(p.id) && m.state === 'chase' && dist(m, p) < 14) && p.hp > 0 && fight()) continue;
       if (p.hp < .5 * p.mhp && p.lava < MOLTEN_THRESHOLD) breathe();
       if (tear()) continue;
       if (bend !== goal && dist(p, bend) < 2) bend = goal;
@@ -295,5 +313,5 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
     doing = null;
     log.quests.push(questId);
   }
-  return { sim, S, p, id, saga, send, tick, go, fight, accept, follow, followStep: (q) => follow(q, null, true), log, play(q, onWait) { accept(q); follow(q, onWait); } };
+  return { sim, S, p, id, saga, send, tick, go, fight, dialog, dress, shop, breathe, near, accept, follow, followStep: (q) => follow(q, null, true), log, play(q, onWait) { accept(q); follow(q, onWait); } };
 }

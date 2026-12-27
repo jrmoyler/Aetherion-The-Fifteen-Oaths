@@ -1,4 +1,5 @@
-import { createForegroundCutaway } from './foreground.js';
+import { createForegroundCutaway, scenery } from './foreground.js';
+import { prefs } from '../ui/prefs.js';
 import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
 // nameplates, selection ring. API per game/CONTRACTS.md.
@@ -7,6 +8,7 @@ import { tickForge } from './forge/clock.js'; // arsenal-client
 import { wearArmor } from './arsenal-armor.js';
 import { addContactShadow } from './contactShadow.js';
 import { Vector3, Raycaster, Vector2 } from 'three';
+import { createView } from './in-view.js';
 import { OATH_BY_ID, OATHS, CLASSES } from '@shared/oaths.js';
 import { CREATURES, ARCHETYPES } from '@shared/creatures.js';
 import { heightAt } from '@shared/terrain.js';
@@ -15,6 +17,7 @@ import { BodyFactory } from './models.js';
 import { AssetLibrary } from './models.js';
 import { OrbitCamera } from './camera.js';
 import { PlayerController, TUNING } from '../actors/controller.js';
+import { strikeTier } from '../combat/juice-logic.js';
 import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
@@ -24,6 +27,7 @@ import { createTravel } from './mount/index.js'; // motion
 import { dressDenizen } from './denizens.js';
 import { castRole, dyesOf } from './townsfolk/cast.js';
 import { dyeCloth } from './townsfolk/dye.js';
+import { forerunner } from './creature/forerunner.js'; // the realm's creatures, fetched before they are met
 import * as creatures from './creature/index.js'; // creature-client: mob dress, flight, strikes, boss beats
 const outfitKey = (oath, cls) => `${oath}-${cls}`;
 
@@ -46,6 +50,7 @@ function createActors(ctx) {
   const assets = new AssetLibrary(ctx);
   const travel = createTravel(ctx, assets); // motion: glider and mount bodies
   const factory = new BodyFactory(ctx);
+  const ahead = compact ? null : forerunner(assets); cleanup.push(() => ahead?.stop()); // phones keep only what they show
   const orbit = new OrbitCamera(ctx);
   const plates = new Nameplates(ctx);
   const entities = new Map();
@@ -117,10 +122,12 @@ function createActors(ctx) {
   // Forged armor: the local player wears each armor piece they have equipped, fitted and skinned to their own body.
   const ARMOR_SLOTS = ['head', 'chest', 'hands', 'legs', 'feet', 'trinket'];
   let equippedArmor = '';
+  cleanup.push(prefs.subscribe((key) => { if (key === 'oathLook') for (const actor of entities.values()) dressArmor(actor); }));
   function dressArmor(actor) {
     if (!actor?.body || actor.disposed || actor.kind !== 'player') return;
     // arsenal-client: other adventurers wear what their public gear names, except on the low tier.
-    const body = actor.body, want = actor === player ? equippedArmor : ctx.quality?.name === 'low' ? '' : (Array.isArray(actor.gear?.a) ? actor.gear.a.filter((key) => typeof key === 'string').slice(0, 6).join('|') : '');
+    // With "keep Oath look" (prefs.oathLook, on unless switched off) the costume stays and the gear shows as trim.
+    const body = actor.body, worn = actor === player ? equippedArmor : ctx.quality?.name === 'low' ? '' : (Array.isArray(actor.gear?.a) ? actor.gear.a.filter((key) => typeof key === 'string').slice(0, 6).join('|') : ''), want = worn && prefs.get('oathLook') !== false ? `trim|${worn}` : worn;
     if (body.armorPending?.outfit === want) return;
     // Invalidate an older load even when the requested outfit is already visible.
     body.armorPending = null;
@@ -230,6 +237,9 @@ function createActors(ctx) {
       if (actor === player) { if (controller) controller.actor = player; addShadows(nb); }
       carryWeapon(actor); dressArmor(actor);
       if (actor.kind === 'mob') creatures.adoptBody(actor, creatureEnv, { url }); // creature-client
+      else if (actor !== player && !actor.isSelf) for (const mesh of nb.meshes) cutaway.bindBody(mesh.material, actor);
+      // The first of its kind fades in once its shaders are linked, instead of stopping the game as it steps into view.
+      if (actor !== player && !actor.isSelf && ctx.render?.warm) { actor.warming = nb; ctx.render.warm(actor.root, 1200).finally(() => { if (actor.warming === nb) actor.warming = null; }); }
     } catch (e) {
       if (nb && actor.body !== nb) nb.dispose();
       console.warn('[actors] GLB swap failed', url, e);
@@ -240,7 +250,7 @@ function createActors(ctx) {
   }
   // creature-client: what the creature runtime may reach.
   const cutaway = createForegroundCutaway(); // bosses between the lens and the hero
-  const creatureEnv = { cutaway, get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
+  const creatureEnv = { cutaway, warm: (object) => ctx.render?.warm?.(object), get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
 
@@ -335,7 +345,7 @@ function createActors(ctx) {
     if (you.hp != null) setAlive(player, you.hp > 0);
   }
   function setAlive(a, alive) {
-    if (a.alive === alive) return;
+    if (a.alive === alive || (!alive && ctx.awaitsBlow?.(a.id))) return;
     a.alive = alive;
     a.deadT = 0;
     if (!alive) {
@@ -460,7 +470,8 @@ function createActors(ctx) {
         if (a.alive && (e.amount ?? 0) > 0 && !e.dot) {
           a.playAnim('hit');
           const src = api.get(e.src), share = (e.amount ?? 0) / Math.max(1, a.mhp ?? 100);
-          const k = Math.min(1, 0.25 + share * 2.2 + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
+          const own = src === player && src?.strikeContact > 0 && String(e.ability ?? '').startsWith('basic/') ? strikeTier(src.lastMove, src.strikeLast).react : 0;
+          const k = Math.min(1, 0.25 + share * 2.2 + own + (e.crit ? 0.35 : 0)) * (a === player ? 0.45 : 1);
           startReaction(a, k, src ? a.position.x - src.position.x : 0, src ? a.position.z - src.position.z : 0);
           boneFlinch(a, src, k);
         }
@@ -503,8 +514,7 @@ function createActors(ctx) {
     // Never run a second orbit after arrival or when resuming a save.
     orbit.intro = null;
     const heading = storyHeading(player?.position, ctx.ui?.state?.quests);
-    if (heading != null) orbit.yaw = heading;
-    orbit.update(0);
+    orbit.settle(heading ?? orbit.yaw);
   });
 
   // --------------------------------------------------------------- picking
@@ -585,7 +595,7 @@ function createActors(ctx) {
   }
 
   // --------------------------------------------------------------- frame update
-  let lastUpdate = performance.now();
+  let lastUpdate = performance.now(); const view = createView();
   function update(dt) {
     if (disposed) return;
     const now = actionTime(), clock = performance.now(), wall = (clock - lastUpdate) / 1000; lastUpdate = clock;
@@ -596,12 +606,13 @@ function createActors(ctx) {
     if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
     travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
-    cutaway.update(orbit.cam, ctx.cinematicActive ? null : player);
-    const cam = orbit.cam.position;
+    cutaway.update(orbit.cam, ctx.cinematicActive ? null : player); scenery.update(orbit.cam, ctx.cinematicActive ? null : player); cutaway.stepAside(orbit.cam, ctx.cinematicActive ? null : player, entities, dt);
+    const cam = orbit.cam.position; view.aim(ctx.cinematicActive ? null : orbit.cam);
     // visibility cap + shadow casters (every 0.5 s)
     sortT -= dt;
     if (sortT <= 0) {
       sortT = 0.5;
+      if (player?.bodyUrl) ahead?.follow(player.root.position);
       const list = [...entities.values()];
       for (const a of list) a.dist = a.root.position.distanceTo(cam);
       list.sort((a, b) => a.dist - b.dist);
@@ -624,7 +635,7 @@ function createActors(ctx) {
       if (a.castUntil && animationNow >= a.castUntil) { a.castUntil = 0; a.body?.animator && (a.body.animator.channel = false); a.playAnim('cast_release', { ability: ABILITY_BY_ID[a.castAbility] ?? undefined, ultimate: a.castSlot === 5, target: lookActor(a) }); }
       // fade in / out
       const inward = a.fadeDir > 0 && a.shown !== false;
-      if (a.fade !== (inward ? 1 : 0) && (a.bodyUrl || !inward)) { a.fade = fadeStep(a.fade, inward, dt, wall); a.body?.setFade(a.fade); }
+      if (a.fade !== (inward ? 1 : 0) && (a.bodyUrl && !a.warming || !inward)) { a.fade = fadeStep(a.fade, inward, dt, wall); a.body?.setFade(a.fade); }
       if (!inward && a.fade <= 0) {
         if (a.fadeDir < 0) { pending.push(a); continue; }
         if (a.visible) {
@@ -635,6 +646,8 @@ function createActors(ctx) {
         }
       }
       if (!a.visible || !a.body) { a.contactShadow.mesh.visible = false; continue; }
+      // Nobody sees a body behind the camera, unless it still throws a shadow into the picture (a boss is left alone).
+      a.body.setVisible(shadowSet.has(a) || a.creature?.role === 'boss' || view.sees(a.root.position, 3 + 2 * (a.body.height ?? 1.8) * (a.root.scale?.y ?? 1)));
       // animation LOD
       const d = a.dist;
       if (inward && d < 22 && a.rank < caps.lively) a.body.loadSurface?.();
@@ -642,7 +655,7 @@ function createActors(ctx) {
       if (a.kind === 'mob') creatures.creatureFrame(a, dt, animationNow, creatureEnv); // creature-client
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
-      a.body.animator.update(dt * hs);
+      a.body.animator.update(dt * hs); a.body.arsenalHandle?.rest?.(dt * hs, a.body.animator);
       const detailed = a.rank < detailLimit;
       a.body.updateCoat?.(d, detailed);
       a.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion, detailed ? d : Infinity);
@@ -658,7 +671,7 @@ function createActors(ctx) {
     if (player?.body) {
       const hs = ctx.juice?.animScale?.(player) ?? 1;
       player.body.animator.interval = 0; feedGraph(player, true);
-      player.body.animator.update(dt * hs); if (!player.alive) player.deadT += dt;
+      player.body.animator.update(dt * hs); player.body.arsenalHandle?.rest?.(dt * hs, player.body.animator); if (!player.alive) player.deadT += dt;
       player.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion);
       applyReaction(player, dt, hs);
       player.contactShadow?.update(controller?.deck ? deckGround : shadowGround, shadowWater, now);

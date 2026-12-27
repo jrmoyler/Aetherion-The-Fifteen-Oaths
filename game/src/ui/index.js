@@ -2,11 +2,12 @@
 // Contract (game/CONTRACTS.md): init(ctx) -> { chooseCharacter, enterGame, toast, log, showDialog }.
 import './ui.css';
 import { h, esc, isCoarse, setForcedReducedMotion, rgbTriplet } from './dom.js';
-import { prefs } from './prefs.js';
+import { forgetCharacter, prefs, saveCharacter } from './prefs.js';
 import { createState } from './state.js';
 import { createLoading } from './loading.js';
+import { createControlNames } from './controlNames.js';
 import { createTitle } from './title.js';
-import { loadSavedHero } from './heroProfile.js';
+import { loadSavedHero, validHero } from './heroProfile.js';
 import { createFieldGuide } from './fieldguide.js';
 import { createHud } from './hud.js';
 import { createFloaters } from './floaters.js';
@@ -19,6 +20,7 @@ import { createDialogs } from './dialog.js';
 import { createWorldMap } from './worldmap.js';
 import { createCharPanel } from './charpanel.js';
 import { createSettings } from './settings.js';
+import './menu.css';
 import { createTouch } from './touch.js';
 import { createGamepadUI } from './gamepad.js';
 import { enterImmersive } from './pwa.js';
@@ -26,6 +28,7 @@ import { createAudio } from '../audio/index.js';
 import { createSocial } from './social/index.js';
 import { createRifts } from './rifts.js';
 import { createOpenWorldUI } from './openworld/index.js';
+import './hud-layout.css';
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 
@@ -72,10 +75,13 @@ function build(ctx) {
   const winLayer = h('div', { class: 'ae-layer' });
   root.append(hudLayer, screens, winLayer);
 
-  const loading = createLoading(screens);
+  ui.controls = createControlNames(ctx.input, () => prefs.get('padGlyphs') || 'auto', () => !!ui.touchMode); // what every prompt calls a control
+  const loading = createLoading(screens, ui.controls);
+  ui.loadingUp = () => loading.visible;
+  ctx.bus.on('input:device', () => creation?.relabel());
   loading.show('Kindling the renderer', 0);
   const notify = createNotify(ui);
-  ui.toast = (t, k) => notify.toast(t, k);
+  ui.toast = (t, k, ms, still) => notify.toast(t, k, ms, still);
   const dialogs = createDialogs(ui);
   ui.dialogs = dialogs;
 
@@ -146,8 +152,10 @@ function build(ctx) {
   hudLayer.append(dialogs.death);
   const guide = createFieldGuide(ui); ui.guide = guide;
   // Keep expandable help panels in document flow on touch screens.
-  if (touchMode) hud.el.append(h('div', { class: 'ae-help-dock' }, storyObjective.el, quests.el, guide.el));
-  else hud.el.append(storyObjective.el, guide.el);
+  // One column under the vitals: what to do, then the one tip there may be (hud.notes), then the rift tracker (rifts.js).
+  hud.column = h('div', { class: touchMode ? 'ae-help-dock' : 'ae-tale' }, storyObjective.el, hud.notes);
+  if (touchMode) hud.column.append(quests.el, guide.el); else hud.el.append(guide.el);
+  hud.el.append(hud.column);
   hud.el.append(guide.prompt);
   hud.showFps(!!prefs.get('showFps'));
   ui.log = (text) => chat.system(text);
@@ -159,7 +167,8 @@ function build(ctx) {
   ui.showAbilityTip = (v, el) => {
     const r = el.getBoundingClientRect(); const rr = root.getBoundingClientRect();
     tip.style.setProperty('--rc', v.accent);
-    tip.innerHTML = `<div class="n">${esc(v.name)}</div><div class="r">${v.ult ? 'Signature' : v.kind === 'basic' ? 'Basic attack' : 'Technique'} · key ${v.key}</div><p>${esc(v.desc)}</p>
+    const key = el.dataset.action ? ui.controls.name(el.dataset.action) : v.key;
+    tip.innerHTML = `<div class="n">${esc(v.name)}</div><div class="r">${v.ult ? 'Signature' : v.kind === 'basic' ? 'Basic attack' : 'Technique'}${key ? ` · ${esc(key)}` : ''}</div><p>${esc(v.desc)}</p>
       <p class="ae-num" style="font-size:12px">${v.cooldown ? `${v.cooldown}s cooldown` : ''}${v.mana ? ` · ${v.mana} mana` : ''}${v.castTime ? ` · ${v.castTime}s cast` : ' · instant'}</p>`;
     tip.hidden = false;
     const tw = 250; let x = r.left - rr.left + r.width / 2 - tw / 2; x = Math.max(8, Math.min(rr.width - tw - 8, x));
@@ -207,9 +216,11 @@ function build(ctx) {
   };
   const title = createTitle(screens, {
     onPlay: () => chooseTitleAction('story'),
-    onChangeHero: () => chooseTitleAction('create'),
+    onNewHero: () => chooseTitleAction('create'),
+    onRemove: (hero) => { ctx.net?.saves?.remove(hero); forgetCharacter(hero); },
+    onCopy: (hero) => { import('./heroFile.js').then((m) => m.saveHeroFile(ctx.net.saves, hero)).catch((err) => failed('hero file', err)); },
     onWorld: (world) => { ctx.net?.selectWorld?.(world); chooseTitleAction('online'); },
-    peekWorld: (code) => ctx.net?.peek?.(code, loadSavedHero()) ?? Promise.resolve({ ok: false, msg: 'Shared worlds are not available here.' }),
+    peekWorld: (code) => ctx.net?.peek?.(code, title.hero) ?? Promise.resolve({ ok: false, msg: 'Shared worlds are not available here.' }),
     onSettings: () => ui.openWindow('settings'),
     onClickSound: () => ui.sfx('click'), version: VERSION,
   });
@@ -218,6 +229,12 @@ function build(ctx) {
 
   // ---------- fatal
   const fatal = (err) => {
+    if (err?.plain) { // something the player can act on: words, not a stack
+      loading.hide();
+      root.append(h('div', { class: 'ae-fatal', role: 'alertdialog', 'aria-label': 'Your hero' }, h('div', { class: 'ae-panel' }, h('div', { class: 'ae-titlebar' }, h('h2', null, 'This hero cannot enter')),
+        h('p', { class: 'ae-fatal__plain' }, err.message), h('div', { style: { padding: '0 18px 18px', display: 'flex', justifyContent: 'flex-end' } }, h('button', { class: 'ae-btn ae-btn--primary', type: 'button', onclick: () => location.reload() }, 'Back to the title')))));
+      return;
+    }
     const box = h('div', { class: 'ae-fatal', role: 'alertdialog' },
       h('div', { class: 'ae-panel' }, h('div', { class: 'ae-titlebar' }, h('h2', null, 'The Weave has frayed')),
         h('pre', null, String(err?.stack || err?.message || err || 'Unknown error')),
@@ -353,7 +370,7 @@ function build(ctx) {
         case 'heal': if (gs.isSelf(e.dst) || gs.isSelf(e.src)) chat.combat(`${esc(nameOf(e.src))} heal${gs.isSelf(e.src) ? '' : 's'} ${esc(nameOf(e.dst))} for <span class="heal">${Math.round(e.amount)}</span>.`); break;
         case 'status': if (gs.isSelf(e.dst)) hud.addStatus(e.status, e.dur); break;
         case 'death':
-          if (gs.isSelf(e.id)) { gs.alive = false; ui.touch?.reset(); hud.hideBanner(); dialogs.showDeath(gs.actor(e.killer)?.name); chat.combat('You have fallen.'); }
+          if (gs.isSelf(e.id)) { gs.alive = false; ui.touch?.reset(); hud.hideBanner(); dialogs.showDeath(gs.isSelf(e.killer) ? null : gs.actor(e.killer)?.name ?? e.by, e.wake); chat.combat('You have fallen.'); }
           else if (gs.isSelf(e.killer)) chat.combat(`You defeated ${esc(nameOf(e.id))}.`);
           break;
         case 'xp': if (mine(e.id)) { if (Number.isFinite(e.total)) gs.xp = e.total; if (Number.isFinite(e.next)) gs.next = e.next; chat.combat(`<span class="xp">+${Math.round(e.amount)} experience</span>`); } break;
@@ -403,26 +420,40 @@ function build(ctx) {
     await Promise.race([loadingReady, new Promise((r) => setTimeout(r, 60000))]);
     await loading.hide();
     audio?.setScene('title');
-    const hero = loadSavedHero();
-    const resume = !!hero && !!ctx.net?.hasLocalSave?.(hero);
+    // Everyone kept in this browser, the latest first. A hero who has only played in shared worlds has no save here.
+    ui.titleHeroes = () => {
+      const kept = (ctx.net?.saves?.heroes() ?? []).filter(validHero), last = loadSavedHero();
+      return last && !kept.some((k) => k.name === last.name && k.oath === last.oath && k.cls === last.cls) ? [...kept, last] : kept;
+    };
+    ui.refreshTitle = () => { if (!title.el.hidden && !gs.inGame) title.setHeroes(ui.titleHeroes()); };
     for (;;) {
-      title.show({ hero, resume, offerOnline: ctx.net?.offerOnline, lastWorld: ctx.net?.lastWorld });
+      title.show({ heroes: ui.titleHeroes(), offerOnline: ctx.net?.offerOnline, lastWorld: ctx.net?.lastWorld });
       const action = await new Promise((resolve) => { titlePlay = resolve; });
       titlePlay = null;
+      const hero = title.hero && { name: title.hero.name, oath: title.hero.oath, cls: title.hero.cls };
       const reuseHero = hero && action !== 'create';
       if (!reuseHero && !creation) {
         // Returning players can enter directly without constructing the picker.
         // Keep the title visible until the next screen is ready.
         const { createCharacterScreen } = await import('./create.js');
-        creation = createCharacterScreen(screens, { sfx: ui.sfx });
+        creation = createCharacterScreen(screens, { sfx: ui.sfx, controls: ui.controls, taken: (ch) => ctx.net?.saves?.of(ch).save ?? null });
       }
       await title.hide();
       const ch = reuseHero ? hero : await creation.open();
       if (!reuseHero) await creation.hide();
       if (!ch) continue;
-      ctx.resumingStory = Boolean(resume && action === 'story' && ctx.net?.mode === 'offline');
+      if (reuseHero) saveCharacter(ch);
+      ctx.resumingStory = Boolean(ctx.net?.mode === 'offline' && ctx.net.hasLocalSave?.(ch));
       return ch;
     }
+  }
+
+  // A saved story opens on what happened before, with the local world standing still behind it. A few frames run first,
+  // so that the camera, the hero and everyone near them stand where they belong in the picture that is held.
+  function resumeStory() {
+    const card = import('./recap.js');
+    let frames = 0;
+    const off = ctx.addUpdate?.((dt) => { if (dt > 0) frames++; if (frames >= 3 && !ui.anyWindow()) { off?.(); card.then((m) => { if (gs.alive) m.showRecap(ui); }).catch((err) => failed('recap', err)); } }, 61);
   }
 
   // connect: records, key bindings, coaching, event markers and the menu hub load apart from the title bundle
@@ -447,7 +478,7 @@ function build(ctx) {
       gs.setCharacter(ch);
       const o = OATH_BY_ID[ch.oath];
       root.style.setProperty('--accent', o.accent); root.style.setProperty('--accent-rgb', rgbTriplet(o.accent));
-      loading.show(`Crossing into ${o.name}`, 0.04);
+      loading.setHero(ch); loading.show(`Crossing into ${o.name}`, 0.04);
       return ch;
     },
     async beginArrival() {
@@ -466,6 +497,7 @@ function build(ctx) {
         // Arrival already names the realm. Keep the first objective in view.
         hud.setRegion(o, { announce: false });
         quests.refresh(); storyObjective.refresh();
+        if (ctx.resumingStory) resumeStory();
         if (storyFallback) notify.toast(storyFallback, 'info');
         if (ui.failed.length) notify.toast(`Part of the interface did not load (${ui.failed.map((f) => f.name).join(', ')}). Reload to try again.`, 'error'); // connect
         chat.system(ui.welcomeLine?.() ?? `Welcome to Aetherion, ${gs.character?.name}.`); // connect: names the keys or buttons of this device
@@ -482,7 +514,7 @@ function build(ctx) {
       loadRoads(),
       openworld.load((id, s) => { windows[id] = { win: s.win, onOpen: s.onOpen }; winLayer.append(s.win); }),
     ]),
-    openWindow: ui.openWindow, closeWindow, state: gs, audio,
+    openWindow: ui.openWindow, closeWindow, state: gs, audio, controls: ui.controls,
   };
   window.__aetherionUI = api;
   return api;
