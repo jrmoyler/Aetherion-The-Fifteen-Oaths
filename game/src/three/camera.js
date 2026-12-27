@@ -20,9 +20,9 @@ export const BODY_FADE_DIST = 1.35;
 const HEAD_ROOM = .34;
 /**
  * How far under the middle of the screen the ground in front of the hero's feet may lie, in half screens. The hotbar is as
- * many pixels tall on every window, so a low window leaves less. Thumbs cover the lower corners of an upright phone.
+ * many pixels tall on every window (with the name of the technique over it), so a low window leaves less. Thumbs cover the lower corners of an upright phone.
  */
-export const feetRoom = (aspect, height = 768) => aspect < .8 ? .46 : Math.max(.5, Math.min(.68, 1 - (height < 480 ? 120 : 212) / height));
+export const feetRoom = (aspect, height = 768) => aspect < .8 ? .46 : Math.max(.5, Math.min(.68, 1 - (height < 480 ? 120 : 262) / height));
 /** The ground around the feet that has to be seen with them, metres towards the lens. */
 const FOOTING = 1;
 // Measured once from the body as it stands: crowns, towers and wings are what the name bar would cut off.

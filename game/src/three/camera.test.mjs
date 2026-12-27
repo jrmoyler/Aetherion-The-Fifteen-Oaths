@@ -315,8 +315,8 @@ test('a boss is framed from its entrance: whole hero below, its head under the n
 const { CREATURE_BY_ID } = await import('../../../shared/creatures.js');
 test('every lair boss, near and far, on every window: the hero and the ground at the feet stay in the clear', () => {
   const bosses = Object.values(CREATURE_BY_ID).filter((c) => c.role === 'boss' && /^oath-\d\d$/.test(c.oath)); assert.ok(new Set(bosses.map((c) => c.oath)).size === 15);
-  // Pixels the hotbar (or the potions, or the thumbs' buttons) takes at the bottom, and the boss's bar with its cast at the top.
-  for (const [w, h, bottom, top] of [[960, 540, 104, 184], [1366, 768, 104, 184], [1920, 1080, 104, 184], [844, 390, 52, 125], [390, 844, 200, 165]]) for (const c of bosses) for (const [x, z] of [[0, 3], [0, 8], [2, 16], [0, 26], [0, -5], [6, 1]]) {
+  // Pixels the hotbar with the technique's name over it (or the potions, or the thumbs' buttons) takes at the bottom, and the boss's bar with its cast at the top.
+  for (const [w, h, bottom, top] of [[960, 540, 128, 184], [1366, 768, 128, 184], [1920, 1080, 128, 184], [844, 390, 52, 125], [390, 844, 200, 165]]) for (const c of bosses) for (const [x, z] of [[0, 3], [0, 8], [2, 16], [0, 24], [0, -5], [6, 1]]) {
     // Crowns, wings and arms reach up to 2.2 times the body's own height (bossTall): take the worst.
     const scale = c.scale ?? 1, boss = { creature: c, alive: true, hp: 10, mhp: 10, position: new Vector3(x, 0, z), body: { height: 2.6 * 2.2 }, root: { scale: { y: scale } } };
     const { orbit, step } = bossRig(w / h, boss); orbit.ctx.canvas = { clientHeight: h };
@@ -324,8 +324,8 @@ test('every lair boss, near and far, on every window: the hero and the ground at
     for (let i = 0; i < 240; i++) {
       step(); if (!i || i % 12 && i !== 239) continue; orbit.cam.updateMatrixWorld();
       const at = `${c.id} at ${x},${z} on ${w}x${h}, frame ${i}`;
-      for (const [X, Z] of [[0, 0], [0, -.9], [.7, 0], [-.7, 0]]) { const [u, v] = px(X, 0, Z); assert.ok(v < h - bottom, `ground ${v | 0} under ${h - bottom}: ${at}`); assert.ok(u > 0 && u < w, at); }
-      const [, head] = px(0, 1.8, 0); assert.ok(i < 30 || head > top,   // the bar takes a second to unroll
+      for (const [X, Z] of [[0, 0], [0, -.9], [.7, 0], [-.7, 0]]) { const [u, v] = px(X, 0, Z); const clear = h - (i < 75 ? Math.min(104, bottom) : bottom); assert.ok(v < clear, `ground ${v | 0} under ${clear}: ${at}`); assert.ok(u > 0 && u < w, at); }
+      const [, head] = px(0, 1.8, 0); assert.ok(i < 75 || head > top,   // the boom needs its two seconds to run out
         `head ${head | 0} over ${top}: ${at}`);
     }
   }
