@@ -11,6 +11,22 @@ export function solarDirection(hour, azimuth, altitude, out) {
   return out.set(flat * Math.sin(az), Math.sin(elevation), flat * Math.cos(az));
 }
 
+/**
+ * What the hour does, as one curve that sky, stars, clouds, fog and ground light all read, so that none of them reaches
+ * night before the others. `daylight` is the sun's share of the light on the ground; `dark` is how far the sky has gone
+ * to its night colours: nothing until the sun is under, all of it an hour and a half later; `ember` is the glow between.
+ */
+export function twilightOf(elevation, out = {}) {
+  out.daylight = smooth(-0.12, 0.22, elevation);
+  out.dark = 1 - smooth(-0.22, -0.02, elevation);
+  out.ember = Math.exp(-(((elevation - 0.01) / 0.1) ** 2));
+  return out;
+}
+/** The dome's own scattering goes black the moment the sun sets, so its sun waits just above the skyline while `dark` takes over. */
+export const domeSun = (direction, out) => { out.copy(direction); if (out.y < 0.07) { out.y = 0.07; out.normalize(); } return out; };
+/** Biome Triad's clouds and stars have a shorter dusk of their own (elevation -0.12 to 0.02): stretch it over ours. */
+export const cloudElevation = (el) => (el >= 0.02 ? el : 0.02 + (el - 0.02) * (0.14 / 0.24));
+
 // One shadow-casting key follows the solar disc during the day and the visible
 // Biome Triad moon after dusk. Both fade to zero at the horizon handoff.
 export function updateCelestialKey(light, offset, solarDirection, weather) {
