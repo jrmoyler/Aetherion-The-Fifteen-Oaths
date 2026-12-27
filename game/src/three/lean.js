@@ -74,6 +74,9 @@ export function createLean(quality, { reduce } = {}) {
   }
   const eligible = (mesh) => mesh.isMesh && mesh.geometry?.index && mesh.geometry.attributes.normal && !Array.isArray(mesh.material) && !mesh.material.transparent && !mesh.material.userData.leaf && !PLAIN.test(`${mesh.name}|${mesh.material.name}`);
 
+  /** The owner disposes what its mesh holds, so on release the mesh holds its own geometry again; the view is ours to free. */
+  function lend(mesh, g, entry) { const own = mesh.geometry; mesh.geometry = g; entry.back.push(() => { if (mesh.geometry === g) mesh.geometry = own; delete mesh.onBeforeShadow; delete mesh.onAfterShadow; }); }
+
   function instanced(mesh, entry) {
     const geometry = mesh.geometry, still = mesh.instanceMatrix.usage !== DynamicDrawUsage; if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     const radius = geometry.boundingSphere.radius, total = mesh.count, length = (geometry.index ?? geometry.attributes.position).count, facets = length / 3, simple = !eligible(mesh) || facets < 24;
@@ -112,7 +115,7 @@ export function createLean(quality, { reduce } = {}) {
       const pool = { mesh: twin, state: { level: 0, scale: widest, away: null } }; shadows(twin, part, pool.state); entry.own.push(twin.geometry, twin); return pool;
     }
     if (simple) { if (still && mesh.castShadow) shadows(mesh, whole, pools[0].state); return; }
-    levels(geometry, [.012, .04, .13].map((e) => e * radius)).then(([p]) => { if (entry.gone) return; part = p; mesh.geometry = view(geometry, p); entry.own.push(mesh.geometry); shadows(mesh, p, pools[0].state); entry.stale = true; }).catch(() => {});
+    levels(geometry, [.012, .04, .13].map((e) => e * radius)).then(([p]) => { if (entry.gone) return; part = p; lend(mesh, view(geometry, p), entry); entry.own.push(mesh.geometry); shadows(mesh, p, pools[0].state); entry.stale = true; }).catch(() => {});
   }
 
   function merged(mesh, entry) {
@@ -121,7 +124,7 @@ export function createLean(quality, { reduce } = {}) {
       if (entry.gone) return; const single = parts.length === 1;
       for (const part of parts) {
         const g = view(geometry, part), piece = single ? mesh : new Mesh(g, mesh.material), state = { level: 0, scale: 1, away: null }; entry.own.push(g);
-        if (single) mesh.geometry = g; else { piece.name = mesh.name; piece.castShadow = mesh.castShadow; piece.receiveShadow = mesh.receiveShadow; piece.matrixAutoUpdate = false; mesh.add(piece); }
+        if (single) lend(mesh, g, entry); else { piece.name = mesh.name; piece.castShadow = mesh.castShadow; piece.receiveShadow = mesh.receiveShadow; piece.matrixAutoUpdate = false; mesh.add(piece); }
         const centre = new Vector3(...part.sphere).applyMatrix4(mesh.matrixWorld); shadows(piece, part, state);
         entry.deals.push(() => { const d = Math.max(0, centre.distanceTo(eye) - part.sphere[3]); entry.near = Math.min(entry.near, d); state.level = coarsest(part.errors, d / tier.reach); g.setDrawRange(...part.ranges[state.level]); });
       }
@@ -136,11 +139,11 @@ export function createLean(quality, { reduce } = {}) {
    * slack: how much more error rough things such as crags may show than dressed stone.
    */
   function add(meshes, { keep = 1, slack = 1 } = {}) {
-    const entry = { keep, slack, deals: [], own: [], at: new Vector3(1e9, 0, 0), near: 0, stale: true, gone: false, next: 0 };
+    const entry = { keep, slack, deals: [], own: [], back: [], at: new Vector3(1e9, 0, 0), near: 0, stale: true, gone: false, next: 0 };
     // What is dealt by distance stands still, so its matrix need not be composed again every frame.
     for (const mesh of meshes) if (mesh.isMesh && !PLAIN.test(mesh.name)) { mesh.updateMatrix(); mesh.matrixAutoUpdate = false; }
     for (const mesh of [...meshes]) if (mesh.isInstancedMesh) instanced(mesh, entry); else if (mesh.isMesh) { mesh.updateWorldMatrix(true, false); merged(mesh, entry); }
-    entries.add(entry); return () => { entry.gone = true; entries.delete(entry); for (const item of entry.own) item.dispose(); };
+    entries.add(entry); return () => { entry.gone = true; entries.delete(entry); for (const give of entry.back) give(); for (const item of entry.own) item.dispose(); };
   }
   /** Once a frame. Whoever moved far enough for it to matter is dealt again, a little each frame. */
   function update(position) {

@@ -22,7 +22,9 @@ await settled();
 // The renderer listens for the end of every geometry it uploads: whoever is listened to and not yet gone is held.
 if (process.env.WHO) await page.evaluate(() => {
   let g; __aetherion.scene.traverse((o) => { g ??= o.geometry; }); let proto = g; while (!Object.hasOwn(proto, 'addEventListener')) proto = Object.getPrototypeOf(proto);
-  const add = proto.addEventListener, drop = proto.removeEventListener; window.__held = new Map(); window.__round = 0;
+  const add = proto.addEventListener, drop = proto.removeEventListener; window.__held = new Map(); window.__round = 0; window.__made = new WeakMap();
+  let shape = g; while (!Object.hasOwn(shape, 'setIndex')) shape = Object.getPrototypeOf(shape);
+  Error.stackTraceLimit = 20; const index = shape.setIndex; shape.setIndex = function (...a) { __made.set(this, new Error().stack.split('\n').slice(2, 7).map((l) => l.trim().replace(/https?:\/\/[^/]+/, '')).join(' < ')); return index.apply(this, a); };
   proto.addEventListener = function (type, f) { if (type === 'dispose' && this.isBufferGeometry && !__held.has(this)) __held.set(this, __round); return add.call(this, type, f); };
   proto.dispatchEvent = ((send) => function (e) { if (e.type === 'dispose') __held.delete(this); return send.call(this, e); })(proto.dispatchEvent);
 });
@@ -40,7 +42,7 @@ for (let round = 0; round < rounds; round++) for (const to of route) {
 }
 if (process.env.WHO) for (const line of await page.evaluate(() => {
   const there = new Set(), count = {}; __aetherion.scene.traverse((o) => { if (o.geometry) there.add(o.geometry); });
-  for (const [g, round] of __held) if (round && !there.has(g)) { const k = `round ${round + 1} · ${window.__seen?.get(g) ?? 'never seen'} · ${g.type} ${g.name} · ${Object.entries(g.attributes).map(([n, a]) => `${n}:${a.count}`).join(' ')} · index ${g.index?.count ?? 0} · ${Object.keys(g.userData ?? {})}`; count[k] = (count[k] ?? 0) + 1; }
+  for (const [g, round] of __held) if (round && !there.has(g)) { const k = `round ${round + 1} · ${window.__seen?.get(g) ?? 'never seen'} · ${g.type} ${g.name} · ${Object.entries(g.attributes).map(([n, a]) => `${n}:${a.count}`).join(' ')} · index ${g.index?.count ?? 0} · ${Object.keys(g.userData ?? {})} · made ${window.__made.get(g) ?? '?'}`; count[k] = (count[k] ?? 0) + 1; }
   return Object.entries(count).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} x ${k}`);
 })) console.log(line);
 if (errors.length) console.log(errors.slice(0, 5));
