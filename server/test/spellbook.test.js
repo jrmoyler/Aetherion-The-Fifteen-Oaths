@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSim } from '../../shared/sim/index.js';
 import { OATH_BY_ID } from '../../shared/oaths.js';
-import { ABILITY_BY_ID, KITS, hotbarFor } from '../../shared/abilities.js';
+import { ABILITY_BY_ID, hotbarFor } from '../../shared/abilities.js';
 import { eteruRows, eteruAbility, eteruForSlot, eteruLocks, eteruRow, ETERU_TIERS, ETERU_COUNT, ETERU_PLAYABLE } from '../../shared/eteru/index.js';
+import { SLOT_BUDGET } from '../../shared/technique-tuning.js';
 import { validate } from '../lib/validate.js';
 
 const FIRE = 'oath-01', START = 1_700_000_000_000;
@@ -33,8 +34,8 @@ test('the catalogue is whole and some of it is playable', () => {
 test('a cast of your own element is slotted through the real message, tuned to the slot, and cast', () => {
   const w = world(), { p } = w, row = pick((r) => r.element === 'fire' && r.cast === 'line' && !r.ultimate);
   w.run(1); w.send({ t: 'loadout', slot: 2, ability: row.uid });
-  const a = p.hotbar[2], kit = KITS[FIRE].sorcerer[1];
-  assert.equal(a.id, row.uid); assert.equal(a.cooldown, kit.cooldown); assert.equal(a.mana, kit.mana); assert.equal(a.foreign, undefined);
+  const a = p.hotbar[2], budget = SLOT_BUDGET[1];
+  assert.equal(a.id, row.uid); assert.equal(a.cooldown, budget.cooldown); assert.equal(a.mana, budget.mana); assert.equal(a.foreign, undefined);
   assert.ok(a.damage >= 40 * 0.85 - 1 && a.damage <= 40 * 1.15 + 1, 'damage stays within 15% of the slot budget');
   assert.equal(a.element, 'fire'); assert.ok(a.school);
   w.send({ t: 'cast', slot: 2, aim: { x: p.x + 5, y: p.y, z: p.z } }); w.run(1);

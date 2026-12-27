@@ -1,6 +1,5 @@
-// Authoritative Oath loadouts. Catalog defines presentation/geometry; each class slot
-// retains bounded slot costs; damage and windup follow the selected shape.
-// Foreign techniques (shared/sim/covenant.js) take the same slot costs, within foreignSlots.
+// Authoritative Oath loadouts. The catalogue defines presentation and geometry; each technique carries its own recharge,
+// cost and power (shared/technique-tuning.js). Foreign techniques (shared/sim/covenant.js) are priced alike, within foreignSlots.
 import { equippedAbilityForSlot, hotbarFor } from '../abilities.js';
 import { eteruForSlot, isEteruId } from '../eteru/index.js'; // matrix-sync
 import { HIGH_STANDING, attuneTier, foreignSlotsFor, XP_PER_LEVEL } from '../covenant.js';
@@ -30,6 +29,21 @@ export function selectLoadout(p, ids) {
     return { error: 'A foreign technique can be your signature only when you have mastered its element and hold high standing or an accord.' };
   }
   return { selected };
+}
+
+/** Written into every save. Saves without it date from when both heroes of an Oath carried nearly the same bar. */
+export const BAR_VERSION = 2;
+/** Fingerprints of those thirty first bars, Oath by Oath, ninja then sorcerer. */
+const FIRST_BARS = '1bvwphs qgn78u 15j7wat opu07n 9t01vu 1jaq1lb 3g1cma 13fdu5n u16zes 32ddmz t9i6mr 19urazh 1v6tjd6 pdpx6i 1bhi8gj 1mq6gwb znt3qu rqrdzv mseh41 mseh41 9ttrrc a6tyrx 1ma0jtm cjkxh0 1uemiux 9r9bed 1wlewwi caxpab 10n3t98 80mv5x'.split(' ');
+export function barPrint(ids) {
+  let n = 2166136261;
+  for (const c of ids.join('|')) n = Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0;
+  return n.toString(36);
+}
+/** True for an old save still on the bar it was given: it moves to the hero's new one. A bar the player chose stays theirs. */
+export function onFirstBar(oath, cls, saved) {
+  if (saved?.bar >= BAR_VERSION || !Array.isArray(saved?.loadout) || saved.loadout.length !== 5) return false;
+  return FIRST_BARS[(Number(oath.slice(5)) - 1) * 2 + (cls === 'sorcerer' ? 1 : 0)] === barPrint(saved.loadout);
 }
 
 /** Rebuild a saved hotbar. A foreign entry that no longer holds gives way to a technique of the Oath. */

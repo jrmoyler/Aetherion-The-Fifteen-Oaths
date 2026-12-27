@@ -37,7 +37,9 @@ import * as prowess from './prowess.js'; // stagger meters, finishers and the st
 
 import * as spellbook from './spellbook.js'; // matrix-sync: Eteru casts in the loadout
 
-export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess];
+import * as identity from './identity.js'; // the rule each of the thirty heroes lives by
+
+export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, identity];
 
 /** Call a hook on every system. */
 export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }

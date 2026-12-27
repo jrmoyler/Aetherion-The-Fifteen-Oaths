@@ -233,6 +233,7 @@
 // Perks (shared/sim/mastery.js PERKS; tiers unlock at 0 / 5 / 12 ranks bought; cost per rank 2,4,6,9,13 + 2 per tier above 1):
 //   vigor +4% max HP, edge +4% damage, bulwark +6% armor (tier 1, 5 ranks); focus -3% cooldowns, sight +2% crit (5 ranks),
 //   binder +15% shards (3) (tier 2); hunger heal 3% max HP on kill (3), riftborn +5% damage & HP (2) (tier 3).
+//   One choice per tier (a pair, one held at a time, change free): answer | slipstream, threefold | clean, spoken | unbroken.
 
 // creature-sim (shared/sim/moves.js, bosses.js, mobs.js). Everything hostile does is a move; each emits one `cast` event per
 // painted instance, `wind` seconds before it lands:

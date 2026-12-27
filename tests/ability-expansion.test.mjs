@@ -56,8 +56,11 @@ test('offensive spells replacing self buffs deal damage; default restoration is 
       const offensive = list.find(a => a.shape === 'line' || a.shape === 'zone');
       const equipped = abilityForSlot(oath, cls, slot, offensive.id);
       assert.ok(equipped.damage > 0);
-      assert.equal(equipped.mana, defaults[slot].mana);
-      assert.equal(equipped.cooldown, defaults[slot].cooldown);
+      // A technique carries its own recharge and cost to whatever slot it is given; only the last slot asks for a signature.
+      if (slot < 5) for (const other of [1, 2, 3, 4]) {
+        const moved = abilityForSlot(oath, cls, other, offensive.id);
+        for (const k of ['mana', 'cooldown', 'damage', 'castTime']) assert.equal(moved[k], equipped[k]);
+      }
       swaps++;
     }
   }
