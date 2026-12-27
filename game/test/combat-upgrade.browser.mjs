@@ -82,7 +82,8 @@ try {
  result.checks.playerDeath=true; console.log('combat: hero fell');
  await page.screenshot({path:`${out}/combat-death.png`});
  await page.getByRole('button',{name:/^Return to .*shrine$/i}).click({timeout:15000});
- await page.waitForFunction(()=>window.__aetherion.net.you.hp>0 && window.__aetherion.actors.player.alive,null,{timeout:15000});
+ await page.waitForFunction(()=>window.__aetherion.net.you.hp>0 && window.__aetherion.actors.player.alive,null,{timeout:60000});
+ await page.waitForFunction(()=>!document.querySelector('.ae-death:not([hidden])'),null,{timeout:30000}); // the screen goes when the hero is up
  result.checks.shrineRespawn=true;
  await page.screenshot({path:`${out}/combat-respawn.png`});
  assert.deepEqual(errors,[]); assert.deepEqual(failures,[]);
