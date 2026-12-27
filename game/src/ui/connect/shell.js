@@ -54,7 +54,7 @@ export function createShell(ui, { device, controlName }) {
   const TEXT = {
     kbm: () => `${['forward', 'left', 'back', 'right'].map(controlName).join(' ')} to move, right-drag to look, ${controlName('slot0')} to attack. ${controlName('menu') ?? 'Esc'} opens the Menu, which lists every window and key.`,
     pad: () => `Left stick to move, right stick to look, face and shoulder buttons to fight. ${ui.controls.button('START')} opens the Menu, which lists every window and button.`,
-    touch: () => `Left thumb moves, right side looks. Menu lists every window.${innerHeight > innerWidth ? ' Turn the phone sideways for more room.' : ''}`,
+    touch: () => `Move on the left. Look on the right. Tap More, then Menu.${innerHeight > innerWidth ? ' Turn the phone sideways for more room.' : ''}`,
   };
   function tell(kind) {
     if (told.has(kind) || !gs.inGame) return;

@@ -195,7 +195,9 @@ try {
     await page.waitForFunction(() => window.fieldCheck.restored && window.__aetherion.input.gameplayEnabled);
     assert.equal(await page.locator('section[role=alert]').count(), 0);
     const frames = await page.evaluate(() => window.fieldCheck.frames);
-    await page.waitForFunction(n => window.fieldCheck.frames >= n + 3, frames);
+    // Let in-flight previews expire. A stale geometry listener can issue
+    // INVALID_OPERATION several frames after the world looks healthy.
+    await page.waitForFunction(n => window.fieldCheck.frames >= n + 24, frames);
     await page.evaluate(()=>clearInterval(window.reportInterval));
     await checkScreen('resumed');
   }

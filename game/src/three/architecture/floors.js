@@ -6,6 +6,7 @@
 // Here every ring and strip is drawn by its exact coverage of the pixel (`cov`), so it fades instead.
 import * as THREE from 'three';
 import { PLANS } from './plazaLayout.js';
+import { PIECES } from './plaza-pieces.js';
 
 const f = (v) => { const s = (+v).toFixed(4); return s.includes('.') ? s : s + '.'; };
 const rgb = (hex) => { const c = new THREE.Color(hex); return `vec3(${f(c.r)},${f(c.g)},${f(c.b)})`; };
@@ -37,7 +38,7 @@ export const FLOORS = {
 const LAMPLIGHT = 1.9;
 const N = 192, SPAN = 88; // contact map: 88 m of floor in 46 cm cells, softened by the filter
 /** Dirt that props collect round their feet (r), the lanes feet have kept clean (g), and lamplight after dark (b). */
-function contactMap(floor) {
+export function contactMap(floor) {
   const data = new Uint8Array(N * N * 4), cell = SPAN / N, at = (v) => (v + SPAN / 2) / cell - .5;
   const splat = (x, z, r, ch, amount) => {
     const reach = r + 1.5;
@@ -47,6 +48,23 @@ function contactMap(floor) {
     }
   };
   for (const [x, z, r] of floor.splats) splat(x, z, r, 0, 1);
+  // The fourth channel was unused. Bake a compact penumbra following the
+  // actual orientation of each base, independent of sun shadows and grime.
+  for (const [x, z, radius, , piece] of floor.splats) {
+    if (!piece) continue;
+    const [kind, width, , depth] = PIECES[floor.id][piece.name];
+    const c = Math.cos(piece.ry), s = Math.sin(piece.ry), reach = radius + 1.2;
+    const weight = piece.name === 'seat' ? .50 : .85;
+    for (let j = Math.max(1, Math.ceil(at(z - reach))); j <= Math.min(N - 2, at(z + reach)); j++) {
+      for (let i = Math.max(1, Math.ceil(at(x - reach))); i <= Math.min(N - 2, at(x + reach)); i++) {
+        const dx = (i + .5) * cell - SPAN / 2 - x, dz = (j + .5) * cell - SPAN / 2 - z;
+        const d = kind === 'round' ? Math.hypot(dx, dz) - width :
+          Math.hypot(Math.max(0, Math.abs(dx*c - dz*s) - width/2), Math.max(0, Math.abs(dx*s + dz*c) - depth/2));
+        const k = (j * N + i) * 4 + 3;
+        data[k] = Math.max(data[k], 255 * weight * Math.max(0, 1 - Math.max(0, d) / 1.2) ** 3);
+      }
+    }
+  }
   for (const [x0, z0, x1, z1, w] of floor.lanes) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)); for (let k = 0; k <= n; k++) splat(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n, w, 1, 1); }
   // Lamplight falls off with distance and adds up where two lamps meet; the outermost cells stay dark, for they repeat outwards.
   const lamps = floor.splats.filter((s) => s[3]);
@@ -119,7 +137,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
   const inks = floor.inks.map(rgb), previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   const contact = { value: null };
   mat.addEventListener('dispose', () => contact.value?.dispose());
-  mat.customProgramCacheKey = () => `${key}:floor-5:${floor.id}:${part}:${low}`;
+  mat.customProgramCacheKey = () => `${key}:floor-6:${floor.id}:${part}:${low}`;
   mat.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);
     shader.uniforms.uContact = contact; shader.uniforms.uDusk = dusk; contact.value ??= contactMap(floor);
@@ -164,7 +182,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       vec3 metal=mix(${inks[0]},${inks[1]},inkTrim/max(ink,.001))*(.8+.35*mid)*mix(1.,.62,smoothstep(.45,.9,fine*.5+big*.5)*(1.-foot));
       diffuseColor.rgb=mix(diffuseColor.rgb,metal,ink); floorRough=mix(floorRough,.46+.2*fine,ink); floorMetal=inkMetal*.45; floorNormal=mix(floorNormal,vec3(0.,0.,1.),ink*.8);` : ''}
       diffuseColor.rgb=mix(diffuseColor.rgb,driftInk,drift); floorRough=mix(floorRough,.95,drift); floorMetal*=1.-drift; floorNormal=mix(floorNormal,vec3(0.,0.,1.),drift*.6);
-      diffuseColor.rgb*=1.-.34*near.r*(1.-drift*.5);
+      diffuseColor.rgb*=(1.-.34*near.r*(1.-drift*.5))*(1.-.62*near.a);
       // Standing water lies in the low, open parts: dark, smooth, and broken up, so the sun glitters in pools and not in one sheet.
       float pool=${plan.wet ? `smoothstep(${f(.86 - plan.wet * .42)},${f(1.02 - plan.wet * .42)},floorNoise(p*.19+8.)*.75+mid*.25+seam*.1)*(1.-drift)` : '0.'};
       diffuseColor.rgb*=1.-.42*pool; floorRough=mix(floorRough,.17,pool*.86); floorNormal=mix(floorNormal,vec3(0.,0.,1.),pool*.8);`)
@@ -175,7 +193,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       reflectedLight.directSpecular/=1.+max(max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g),reflectedLight.directSpecular.b)/.3;`)
       .replace('#include <normal_fragment_maps>', low ? '' : `if(vTop>.5){ float tilt=1.-smoothstep(25.,90.,vViewPosition.z)*.7; normal=normalize(normal+(vFloorX*floorNormal.x+vFloorZ*floorNormal.y)*normalScale.x*tilt); }`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance+=sqrt(diffuseColor.rgb+.004)*.5*${rgb(PLANS[floor.id].light)}*near.b*uDusk*${f(LAMPLIGHT)};`);
+      totalEmissiveRadiance+=sqrt(diffuseColor.rgb+.004)*.5*${rgb(PLANS[floor.id].light)}*near.b*(1.-.8*near.a)*uDusk*${f(LAMPLIGHT)};`);
     if (o.ember) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float heat=seam*smoothstep(9.,0.,rim)*smoothstep(.35,.75,mid+.25*big)*(1.-inkEdge); totalEmissiveRadiance+=${rgb(o.ember)}*heat*1.35; }`);
   };

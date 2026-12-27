@@ -174,3 +174,31 @@ test('a common pair sharing one material is finished once: twice would not compi
   const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
   metal.onBeforeCompile(shader); assert.equal(shader.vertexShader.match(/uniform vec3 fgAxis/g).length, 1);
 });
+
+test('the orbit axis of legendary glyphs follows the shield or blade, with a single shell pass', () => {
+  for (const [kind, axis] of [['shield', [0, 0, 1]], ['blade', [0, 1, 0]], ['bow', [1, 0, 0]]]) {
+    const group = buildProceduralWeapon(proceduralRecord('fire', kind), { rarity: 4 });
+    const mesh = group.getObjectByName('forge.fx');
+    assert.equal(mesh.material.forceSinglePass, true);
+    const { aFx, normal } = mesh.geometry.attributes;
+    let glyphs = 0;
+    for (let i = 0; i < aFx.count; i++) {
+      if (aFx.getZ(i) !== 3) continue;
+      glyphs++;
+      assert.deepEqual(new Vector3().fromBufferAttribute(normal, i).toArray(), axis);
+    }
+    assert.ok(glyphs >= 32);
+    group.userData.dispose();
+  }
+});
+
+test('elemental finishes use defined interpolation ranges at every tier', () => {
+  for (const element of ELEMENTS) for (const tier of [0, 4]) for (const make of [forgeSurface, forgeFx]) {
+    const material = make({ element, tier }), shader = STUB();
+    material.onBeforeCompile(shader);
+    for (const [, a, b] of shader.fragmentShader.matchAll(/smoothstep\(\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,/g)) {
+      assert.ok(Number(a) < Number(b), element + ' requires ordered smoothstep edges');
+    }
+    material.dispose();
+  }
+});

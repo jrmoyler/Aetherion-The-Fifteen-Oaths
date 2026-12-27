@@ -107,3 +107,22 @@ test('the packed models match their bodies and stay within the budget', () => {
   }
   assert.ok(total < 4.4 * 1024 * 1024, `${total} bytes of plaza models`);
 });
+
+test('contact shade follows each base without darkening the clear approach or changing lamp spill', async () => {
+  const { contactMap } = await load('/src/three/architecture/floors.js');
+  for (const { m } of towns) {
+    const map = contactMap({ id: m.id, splats: m.splats, lanes: [] });
+    const { width: n, data } = map.image;
+    const sample = (x, z, ch) => 4 * (Math.floor((z / 88 + .5) * n) * n + Math.floor((x / 88 + .5) * n)) + ch;
+    for (const p of m.plaza) {
+      assert.ok(data[sample(p.x, p.z, 3)] > 90, m.id + ' ' + p.name);
+      if (p.name === 'lamp') assert.ok(data[sample(p.x, p.z, 2)] > 100);
+      if (p.name === 'rack') {
+        const c = Math.cos(p.ry), s = Math.sin(p.ry);
+        assert.ok(data[sample(p.x+c, p.z-s, 3)] > data[sample(p.x+s, p.z+c, 3)], m.id);
+      }
+    }
+    assert.equal(data[sample(0, 0, 3)], 0);
+    map.dispose();
+  }
+});

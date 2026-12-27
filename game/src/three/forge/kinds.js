@@ -2,6 +2,7 @@
 // Each returns `{ mesh: WeaponMesh, nodes, fx }` in the contract's frame: metres, origin at the grip, the weapon
 // along +Y, width on X, thickness on Z. `nodes` are the named points (grip.primary, grip.secondary, edge.base,
 // edge.tip, vfx.muzzle); `fx` describes where the element's shell goes (forge/fx.js turns it into geometry).
+import { crossguard, bowLimbs, shieldFace, reliquary, hammerHead, ferrule, lashLinks } from './relief.js';
 import { Color } from 'three';
 import { styleOf } from './elements.js';
 import { fxPalette } from '../fx-palette.js';
@@ -62,6 +63,7 @@ function guard(c, y, w, flat = .02) {
     case 'fins': bar(w * .5, flat * 1.3, flat * 1.3); for (const k of [-1, 1]) c.add(box(.01, .06, flat * 1.6), xf(k * w * .3, y + .012, 0, 0, 0, -k * .35), t); c.add(box(w * .3, .006, flat * 1.4), xf(0, y, 0), c.inlay); break;
     default: bar();
   }
+  crossguard(c, y, w, flat);
 }
 /** A blade standing at `y`, cut the way the element cuts it. Registers its glow, its shell path and the edge nodes. */
 function blade(c, { y, length, width, thick = .012, segments = 30, nodes = true, mirror = false }) {
@@ -93,6 +95,7 @@ function blade(c, { y, length, width, thick = .012, segments = 30, nodes = true,
 function haft(c, y0, y1, r = .016, bands = 3) {
   const len = y1 - y0;
   c.add(cyl(r, r * .92, len, c.seg(10, 6)), xf(0, (y0 + y1) / 2, 0), c.haft);
+  ferrule(c, c.kind === 'hammer' ? .758 : c.kind === 'axe' ? .56 : y1, r);
   for (let i = 0; i < (c.fine ? bands : 1); i++) { const y = y0 + len * (i + 1) / (bands + 1) + (i === bands - 1 ? len * .12 : 0); c.add(cyl(r * 1.22, r * 1.22, .014, c.seg(10, 6)), xf(0, y, 0), i % 2 ? c.inlay : c.trim); }
   c.add(cone(r * 1.15, .05, c.seg(8, 5)), xf(0, y0 - .025, 0, PI), c.trim);
 }
@@ -176,6 +179,7 @@ const KIND = {
   },
   hammer(c) {
     haft(c, -.14, .84, .018, 3);
+    hammerHead(c);
     const head = c.style.guard === 'block' || c.element === 'earth' ? rock(.085) : box(.2, .11, .11);
     c.add(head, xf(0, .82, 0, 0, 0, 0, c.element === 'earth' ? 1.5 : 1, 1, 1), { ...c.blade, glow: (x) => Math.min(1, Math.abs(x) / .1) ** 3 * .9 });
     for (const k of [-1, 1]) { c.add(cyl(.06, .052, .03, c.seg(8, 6)), xf(k * .112, .82, 0, 0, 0, PI / 2), { ...c.trim, glow: .2 }); c.add(cyl(.045, .045, .008, c.seg(8, 6)), xf(k * .13, .82, 0, 0, 0, PI / 2), c.inlay); }
@@ -188,6 +192,7 @@ const KIND = {
   bow(c) { // modelled around its grip; the arrow leaves along +X and the string is on -X
     const limb = (k) => [[0, k * .07, 0], [.03, k * .28, 0], [.0, k * .52, 0], [-.1, k * .7, 0], [-.07, k * .76, 0]];
     for (const k of [-1, 1]) {
+      bowLimbs(c, k);
       c.add(tube(limb(k), .012, c.seg(22, 8), c.fine ? 6 : 4), null, { ...c.haft, glow: (x, y) => Math.max(0, Math.abs(y) - .3) * 1.4 });
       c.add(shard(.02), xf(-.07, k * .78, 0, 0, 0, k * .4, 1, 1.8, 1), c.core);
       ornament(c, c.style.ornaments[0], { x: .0, y: k * .5 - (k > 0 ? 0 : .04), r: .03, up: .08 });
@@ -204,6 +209,7 @@ const KIND = {
     const y = .78, s = c.style;
     // the head: a cage of prongs around the element's heart
     for (let i = 0; i < (c.fine ? 4 : 3); i++) { const a = i / (c.fine ? 4 : 3) * PI * 2, cx = Math.cos(a), cz = Math.sin(a); c.add(tube([[cx * .012, y - .05, cz * .012], [cx * .06, y + .02, cz * .06], [cx * .065, y + .1, cz * .065], [cx * .03, y + .17, cz * .03]], .0065, c.seg(10, 4), 4), null, c.trim); }
+    reliquary(c, y + .075, .102);
     const heart = s.guard === 'shards' || s.guard === 'rune' || s.guard === 'block' ? shard(.04) : ball(.036, c.seg(12, 7), c.seg(10, 5));
     c.add(heart, xf(0, y + .075, 0, 0, .4, 0, 1, heart.type === 'OctahedronGeometry' ? 1.6 : 1, 1), c.core, [0, y + .075, 0, animCode(2, 1.3)]);
     c.add(lathe([[.017, -.06], [.03, -.045], [.022, -.02], [.03, 0]], c.seg(12, 6)), xf(0, y - .02, 0), c.trim);
@@ -216,6 +222,7 @@ const KIND = {
     grip(c, -.06, .05, .016); pommel(c, -.06, .02);
     c.add(lathe([[.016, .05], [.05, .07], [.058, .085], [.03, .1]], c.seg(14, 6)), null, c.trim);
     const s = c.style, crystal = s.guard === 'shards' || s.guard === 'rune' || s.guard === 'block' || s.guard === 'gear';
+    reliquary(c, .2, .106);
     c.add(crystal ? shard(.05) : ball(.05, c.seg(14, 8), c.seg(10, 6)), xf(0, .2, 0, 0, .5, 0, 1, crystal ? 1.5 : 1, 1), c.core, [0, .2, 0, animCode(2, 1.1)]);
     for (let i = 0; i < (c.fine ? 3 : 2); i++) { const a = i / 3 * PI * 2; c.add(tube([[Math.cos(a) * .04, .09, Math.sin(a) * .04], [Math.cos(a) * .085, .15, Math.sin(a) * .085], [Math.cos(a) * .07, .26, Math.sin(a) * .07]], .005, c.seg(8, 4), 4), null, c.trim); }
     Object.assign(c.nodes, { 'grip.secondary': [0, .2, 0], 'edge.base': [0, .1, 0], 'edge.tip': [0, .3, 0], 'vfx.muzzle': [0, .2, 0] });
@@ -226,6 +233,7 @@ const KIND = {
   whip(c) {
     grip(c, -.08, .1, .017); pommel(c, -.08, .022);
     const lash = [[0, .1, 0], [.03, .3, 0], [.16, .52, 0], [.38, .62, 0], [.6, .5, 0], [.72, .3, 0], [.86, .28, 0]];
+    lashLinks(c, lash);
     c.add(tube(lash, .0085, c.seg(44, 14), c.fine ? 6 : 4), null, { ...c.haft, glow: (x) => Math.min(1, .25 + x) });
     for (let i = 1; i < lash.length - 1; i++) if (c.fine || i % 2) c.add(shard(.014), xf(lash[i][0], lash[i][1], 0, 0, 0, i, 1, 1.6, 1), c.core);
     c.add(cone(.014, .07, c.seg(6, 4)), xf(.9, .275, 0, 0, 0, -PI / 2 - .1), { ...c.blade, glow: 1 });
@@ -238,6 +246,7 @@ const KIND = {
     const s = c.style, z = .06, n = c.seg(24, 10), pts = [];
     // outline: a kite whose rim the element cuts
     for (let i = 0; i < n; i++) { const a = i / n * PI * 2, k = 1 + .09 * (s.edge(i / n, 1) - 1) * 2.2, down = Math.sin(a) < 0 ? 1 + .45 * Math.abs(Math.sin(a)) ** 1.5 : 1; pts.push([Math.cos(a) * .27 * k, Math.sin(a) * .3 * k * down]); }
+    shieldFace(c, pts, z);
     c.add(plate(pts, .028, .009, 2), xf(0, 0, z), { ...c.blade, glow: (x, y) => Math.min(1, (Math.hypot(x, y) / .3) ** 4) });
     c.add(lathe([[0, .05], [.045, .04], [.075, .012], [.09, 0]], c.seg(16, 8)), xf(0, 0, z + .012, PI / 2), c.trim); // boss
     c.add(ball(.03, c.seg(10, 6), c.seg(8, 5)), xf(0, 0, z + .05), c.core);

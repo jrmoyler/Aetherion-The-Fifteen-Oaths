@@ -45,7 +45,10 @@ try {
   await activate(page.locator('.ae-dialog .ae-opt').first());
   await page.waitForFunction(() => window.__aetherion.net.you.campaignComplete);
   const menus = page.getByRole('navigation', { name: 'Game menus' });
-  if (touch) await menus.getByRole('button', { name: 'Journal' }).tap();
+  if (touch) {
+    await page.getByRole('button', { name: 'More controls', exact: true }).tap();
+    await menus.getByRole('button', { name: 'Journal' }).tap();
+  }
   else await page.keyboard.press('KeyJ');
   const journal = page.getByRole('dialog', { name: 'Story journal' });
   const text = await journal.innerText();
@@ -57,7 +60,10 @@ try {
   assert.equal(await page.evaluate(token => JSON.parse(localStorage.getItem('aeth.save.' + token)).chainStep, checkpoint.saved.token), 9);
   if (process.env.AETHERION_SCREENSHOT) await page.screenshot({ path: process.env.AETHERION_SCREENSHOT });
   await activate(page.getByRole('button', { name: 'Close journal' }));
-  if (touch) await menus.getByRole('button', { name: 'Menu' }).tap();
+  if (touch) {
+    await page.getByRole('button', { name: 'More controls', exact: true }).tap();
+    await menus.getByRole('button', { name: 'Menu' }).tap();
+  }
   else await page.keyboard.press('Escape');
   // The Menu opens on its own page; each settings subject is a tab.
   await activate(page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Display' }));

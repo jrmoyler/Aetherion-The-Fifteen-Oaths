@@ -39,7 +39,7 @@ export const PROPORTIONS = Object.freeze({
     [/^jaw$/, { s: [2.1, 1.9, 2.05], at: [0, -.12, 0] }], [/^tongue$/, { s: 1.5 }], [/^head$/, { s: [2.05, 1.7, 1.85], at: [0, .06, .04] }], [/^neck_end|^spine9/, { thick: 1.6 }], [/^hood/, { s: [1.5, 1.35, 1.2], at: [.1, 0, -.02] }], [/^spine[78]/, { thick: 1.45, long: 1.05 }], [/^spine[56]/, { thick: 1.3, long: 1.08 }], [/^spine/, { thick: 1.12 }], [/^tail[456]/, { thick: .8 }]] },
   // A landslide with fists: wide, low, no neck, and one arm twice the other.
   'geode-titan': { ornament: [1.08, [0, -.04, 0]], rules: [
-    [/^(head|neck)$/, { s: [.82, .74, .82], at: [0, -.13, .14] }], [/^chest$/, { s: [1.36, 1.02, 1.42], at: [0, -.04, .06] }], [/^spine1$/, { s: [1.42, 1, 1.5] }], [/^hips$/, { s: [1.36, 1, 1.4] }],
+    [/^head$/, { s: [.92, .92, .87], at: [0, .08, .18] }], [/^neck$/, { s: [.86, .98, .84], at: [0, -.05, .15] }], [/^chest$/, { s: [1.36, 1.02, 1.42], at: [0, -.04, .06] }], [/^spine1$/, { s: [1.42, 1, 1.5] }], [/^hips$/, { s: [1.36, 1, 1.4] }],
     [/upperarm_R|upperarmR/, { thick: 1.6, long: 1.02, at: [.14, .06, 0] }], [/forearm_R|forearmR/, { thick: 2.1, long: 1.05 }], [/hand_R|handR/, { s: 2.05 }], [/upperarm/, { thick: 1.05, at: [.08, -.02, 0] }], [/forearm/, { thick: 1.12 }], [/hand/, { s: 1.1 }],
     [/thigh/, { thick: 1.3, long: .74, at: [.1, 0, 0] }], [/shin/, { thick: 1.4, long: .72 }], [/foot|toe/, { s: [1.35, .95, 1.2] }]] },
   // The one that conducts: no waist to speak of, a long throat, arms that reach the last row.

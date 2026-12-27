@@ -203,6 +203,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   let pending = null;
   const offs = [];
   const on = (type, fn) => { const off = ctx.bus?.on?.(type, fn); if (typeof off === 'function') offs.push(off); };
+  // A cast can outlive the WebGL context. Release the renderer's old buffer
+  // and VAO listeners now. Three re-uploads the CPU geometry on the next
+  // draw, without resetting the warning, delaying release or replaying a hit.
+  on('render:lost', () => {
+    for (const effect of effects) effect.releaseBindings?.();
+  });
   on('net:ev', (p) => {
     const e = p?.e ?? p;
     if (e?.type !== 'hit') return;
@@ -307,6 +313,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   function dodge(a, element) {
     const p = a?.position; if (!p) return null;
     const c = colors(fxKey(null, element ?? a.element ?? a.look?.element ?? 'wind')), air = colors('wind'), h = heightOf(a), quiet = calm(), from = new Vector3().copy(p), F = sys.forms;
+    const right = new Vector3(1, 0, 0);
     let age = 0, next = 0, left = quiet ? 1 : tier.name === 'low' ? 2 : 4, alive = true;
     F.spawn(FORM.gust, FACE.ground, p.x, (p.y ?? 0) + .06, p.z, 0, 0, 0, 0, 0, 0, .7, .7, .4, 0, air.form.mid, air.form.core, 0, 1, -5, .8, .04, 0, Math.random());
     return add({
@@ -315,8 +322,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         age += dt; if (age > .5 || !left || a.alive === false) { alive = false; return false; }
         if (age >= next) {
           next += .075; left--;
-          F.spawn(FORM.ghost, FACE.axis, p.x, p.y ?? 0, p.z, 0, 0, 0, 0, 1, 0, .62, h, .32, .02, c.form.mid, c.form.core, 0, 1, 0, 0, .01, 0, Math.random());
-          _aim.copy(p).sub(from); if (_aim.lengthSq() > .01) { _aim.normalize(); shapes(c, { x: p.x, y: (p.y ?? 0) + .5, z: p.z, gy: p.y ?? 0 }, { size: .5, amount: .4, skin: false }); if (!quiet) sparks(air, p.x, (p.y ?? 0) + .5, p.z, tierCount(3, tier), .5, _aim.multiplyScalar(-1), .5); }
+          _aim.copy(p).sub(from);
+          const cam = camera();
+          if (cam?.quaternion) right.set(1, 0, 0).applyQuaternion(cam.quaternion);
+          const side = _aim.dot(right) < 0 ? -1 : 1;
+          F.spawn(FORM.ghost, FACE.axis, p.x, p.y ?? 0, p.z, 0, 0, 0, 0, 1, 0, h * .48, h, .32, .02, c.form.mid, c.form.core, 0, 1, 0, 0, .01, 0, side * (.1 + .9 * Math.random()));
+          if (_aim.lengthSq() > .01) { _aim.normalize(); shapes(c, { x: p.x, y: (p.y ?? 0) + .5, z: p.z, gy: p.y ?? 0 }, { size: .5, amount: .4, skin: false }); if (!quiet) sparks(air, p.x, (p.y ?? 0) + .5, p.z, tierCount(3, tier), .5, _aim.multiplyScalar(-1), .5); }
         }
         return true;
       },
@@ -546,6 +557,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
       // Keep the preview independent of pooled hand glows. A busy brawl
       // can recycle a spark, but must never erase a cast's footprint.
       preview = add({
+        releaseBindings() { if (!ended) marker.releaseBindings(); },
         update(dt) {
           if (ended) return false;
           const charging = time < castTime;

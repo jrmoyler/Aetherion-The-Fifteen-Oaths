@@ -15,7 +15,7 @@ export const CUT = Object.freeze({ rise: 0, sink: 1, core: 2, chunks: 3 });
 
 /** Uniforms one creature shares across its materials. Plain creatures keep the defaults for ever. */
 export function lifeUniforms(glow = '#ffffff', edge = glow) {
-  return { uCharge: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uLife: { value: 1 }, uCut: { value: 0 }, uFoot: { value: new Vector3() }, uTall: { value: 3 }, uVein: { value: new Color(glow) }, uBurn: { value: new Color(edge) }, uClock: { value: 0 }, uForm: { value: new Vector3(1, 1, 1) }, uWell: { value: new Vector3() } };
+  return { uStrikePulse: { value: 0 }, uStrikeGain: { value: 1 }, uCharge: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uLife: { value: 1 }, uCut: { value: 0 }, uFoot: { value: new Vector3() }, uTall: { value: 3 }, uVein: { value: new Color(glow) }, uBurn: { value: new Color(edge) }, uClock: { value: 0 }, uForm: { value: new Vector3(1, 1, 1) }, uWell: { value: new Vector3() } };
 }
 
 export const NOISE = /* glsl */`
@@ -41,7 +41,7 @@ float kGlyph(vec2 uv, float seed) {
 
 export const LIFE_PARS = /* glsl */`
 float kPale(vec3 c) { return 1. - .82 * smoothstep(.22, .62, dot(c, vec3(.3, .6, .1))); }
-uniform float uCharge, uHeat, uFlash, uLife, uCut, uTall, uClock; uniform vec3 uFoot, uVein, uBurn;
+uniform float uStrikePulse, uStrikeGain, uCharge, uHeat, uFlash, uLife, uCut, uTall, uClock; uniform vec3 uFoot, uVein, uBurn;
 varying vec3 vLifeW;`;
 export const LIFE_VERTEX = /* glsl */`
 vLifeW = (modelMatrix * vec4(transformed, 1.)).xyz;`;
@@ -161,6 +161,14 @@ const KIT_EMIT = /* glsl */`
 #else
   if (int(vLoc.w + .5) == 8) totalEmissiveRadiance += mix(deep, hot, smoothstep(.36, 1.05, kitLit + fres * .3)) * (1.1 + .5 * uHeat + .7 * uCharge);
   else totalEmissiveRadiance += kitTint * kPale(diffuseColor.rgb) * min(1.5, kitLit * 1.25 + kitRim * fres * (.28 + .5 * uCharge) + uFlash * fres * .8);
+  // A band runs up each plate and catches its bevel at contact. Use the raw
+  // strike clock here, because danger-scaled light can saturate well before a hit.
+  if (uStrikePulse > 0.) {
+    float crest = clamp(vLoc.y, 0., 1.);
+    float wave = 1. - smoothstep(.035, .19, abs(crest - uStrikePulse));
+    float raised = smoothstep(.65, 1., uStrikePulse) * fres;
+    totalEmissiveRadiance += hot * kPale(diffuseColor.rgb) * uStrikePulse * uStrikeGain * (.45 * wave + .48 * raised);
+  }
 #endif
   if (lifeEdge > 0.) totalEmissiveRadiance = mix(totalEmissiveRadiance, uBurn * 1.8, lifeEdge);
 }`;

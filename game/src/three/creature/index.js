@@ -188,7 +188,6 @@ export function creatureFrame(actor, dt, now, env) {
     if (S.down > 0 && !S.life) to *= i === 0 ? 1 - S.down * S.down : Math.max(0, 1 - S.down * 3);
     S.grow[i] += (to - S.grow[i]) * Math.min(1, dt * (to > S.grow[i] ? 3.2 : 5.5));
   }
-  for (const kit of S.kits) kit.uniforms.time.value = S.t;
   S.flash = Math.max(0, S.flash - dt / .9);
   if (S.stage) bossStage(S, actor, dt, env);
   // Strike in flight.
@@ -200,6 +199,16 @@ export function creatureFrame(actor, dt, now, env) {
     const b = beats(el, K.wind);
     act.act = K.move.act; act.gather = b.gather; act.release = b.release; act.charge = chargeAt(el, K.wind); act.gain = K.gain;
     if (b.done || dead) { S.strike = null; act.gather = act.release = act.charge = 0; }
+  }
+  // Non-boss kits have private surface uniforms. Feed them the same strike
+  // envelope as the actor's eyes, including on Low. Calm keeps the colour cue.
+  for (const kit of S.kits) {
+    const wind = env.calm ? 0 : act.charge;
+    kit.uniforms.bristle.value = wind;
+    kit.uniforms.time.value = S.t;
+    kit.uniforms.life.uStrikePulse.value = wind;
+    kit.uniforms.life.uStrikeGain.value = env.flashScale ?? 1;
+    if (!S.life) kit.uniforms.life.uCharge.value = act.charge;
   }
   if (S.motion) S.motion.glow = Math.min(1.2, .3 * S.phase + (S.enraged ? .3 : 0) + S.flash * 1.4 + (S.down > 0 ? (1 - S.down) * 1.2 : 0));
   // Breath gathering in the throat.
@@ -327,6 +336,13 @@ export function bossEvent(actor, e, env, now = 0) {
   const graph = actor.body?.animator, bus = env?.bus;
   const roar = () => { if (actor.alive === false) return; graph?.playAnim?.('roar', { blend: .14 }); const d = graph?.clips?.get?.('roar')?.duration ?? 2, w = d * ROAR_PEAK;
     S.strike = { t0: now, wind: w, move: { ...MOVES.roar, id: 'roar', wind: w }, plan: { delay: 0, speed: 1, time: 0 }, started: true, landed: false, boss: true, gain: 1.6 }; actor.strikeUntil = now + d * .8; };
+  // Stop the entire performance. Leaving the held pose behind on a stagger
+  // locks the jaw and keeps the body charged until the next cast.
+  if (e.op === 'break' || e.op === 'reset' || e.op === 'down') {
+    S.strike = null;
+    actor.strikeUntil = 0;
+    S.act.gather = S.act.release = S.act.charge = 0;
+  }
   if (S.life && ['intro', 'phase', 'enrage', 'down'].includes(e.op) && !(e.op === 'phase' && Math.max(0, Math.min(2, Number.isFinite(e.phase) ? e.phase - 1 : S.phase + 1)) === S.phase)) S.stage = { op: e.op, t: 0 };
   if (e.op === 'intro') { roar(); S.flash = 1; bus?.emit('camera:shake', { strength: .3, duration: .7 }); bus?.emit('camera:kick', { strength: .25, fov: 2.5, dir: { x: 0, z: 0 } }); }
   else if (e.op === 'phase') {
@@ -335,7 +351,7 @@ export function bossEvent(actor, e, env, now = 0) {
   } else if (e.op === 'enrage') { S.enraged = true; S.flash = 1; roar(); bus?.emit('camera:shake', { strength: .35, duration: .6 }); }
   else if (e.op === 'shield') actor.shielded = !!e.on;   // its wards stand, or the last one just fell
   else if (e.op === 'reset') { S.enraged = false; actor.shielded = false; applyPhase(S, 0); }   // it gave up the chase and healed: back to its first form
-  else if (e.op === 'break') { S.strike = null; actor.strikeUntil = 0; S.flash = 1; bus?.emit('camera:shake', { strength: .3, duration: .4 }); }
+  else if (e.op === 'break') { S.flash = 1; bus?.emit('camera:shake', { strength: .3, duration: .4 }); }
   else if (e.op === 'down') { S.flash = 1; actor.shielded = false; bus?.emit('camera:shake', { strength: .55, duration: 1.1 }); }
   return true;
 }

@@ -201,19 +201,47 @@ export function createTouch(ui) {
   const firstUtility = cluster.firstElementChild;
   // motion: the same button dismounts; it says which
   ctx.bus?.on?.('player:mount', ({ on }) => { const b = cluster.querySelector('.ae-tbtn--mount'); if (!b) return; b.classList.toggle('is-on', !!on); b.setAttribute('aria-label', on ? 'Dismount' : 'Mount'); const c = b.querySelector('.ae-touch-label'); if (c) c.textContent = on ? 'Dismount' : 'Mount'; });
+  // The map stays reachable with one thumb even while the other is steering.
+  const shortcuts = h('div', { class: 'ae-shortcuts', id: 'ae-shortcuts', hidden: true });
+  const more = h('button', { type: 'button', class: 'ae-iconbtn ae-shortcuts-toggle',
+    'aria-expanded': 'false', 'aria-controls': shortcuts.id, 'aria-label': 'More controls' },
+    h('span', { class: 'ae-shortcuts-dots', 'aria-hidden': 'true' }), caption('More'));
+  function expand(open) {
+    shortcuts.hidden = !open;
+    more.setAttribute('aria-expanded', String(open));
+    more.lastChild.textContent = open ? 'Close' : 'More';
+    more.setAttribute('aria-label', open ? 'Close controls' : 'More controls');
+  }
+  more.addEventListener('click', () => expand(shortcuts.hidden));
+  top.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || shortcuts.hidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    expand(false);
+    more.focus({ preventScroll: true });
+  });
+  for (const layer of [look, move, cluster]) layer.addEventListener('pointerdown', () => {
+    if (!shortcuts.hidden) expand(false);
+  });
   function addShortcuts() {
     const middle = ctx.net?.mode === 'online' ? ['chat', 'chat', 'Chat'] : ['journal', 'quest', 'Journal'];
     const links = [['map', 'map', 'Map'], ['character', 'bag', 'Gear'], middle, ['settings', 'gear', 'Menu']];
-    top.replaceChildren();
+    expand(false);
+    shortcuts.replaceChildren();
     links.splice(3, 0, ['covenant', null, 'Realms']); // Covenant, Craft and Camp share one window
     for (const [id, icon, label] of links) {
       const button = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': id === 'map' ? 'World map' : id === 'covenant' ? 'Covenant, craft and camp' : label }, icon ? fieldIcon(icon) : h('span', { class: 'ae-utility-icon ae-tent-icon', 'aria-hidden': 'true', html: TENT }));
       button.append(caption(label));
       button.addEventListener('click', () => {
+        if (!shortcuts.hidden) {
+          expand(false);
+          if (id !== 'map') more.focus({ preventScroll: true });
+        }
         if (id === 'chat') ui.chat.focus();
         else ui.toggleWindow(id);
       });
-      top.append(button);
+      if (id === 'map') top.replaceChildren(button, more, shortcuts);
+      else shortcuts.append(button);
     }
   }
 
@@ -233,6 +261,7 @@ export function createTouch(ui) {
   }
 
   function reset() {
+    if (!shortcuts.hidden) expand(false);
     if (stick) endStick(stick.id);
     const looking = [...looks.keys()];
     looks.clear();

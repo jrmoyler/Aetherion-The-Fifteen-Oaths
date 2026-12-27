@@ -56,6 +56,12 @@ const FRAGMENT = /* glsl */`
   float soft(float d, float w) { return 1.0 - smoothstep(w * 0.6, w, abs(d)); } // for lines that jump, where a derivative would speckle
   float line(float d, float w) { return aa(w * 0.8 - abs(d)); }
   float hexd(vec2 p) { p = abs(p); return max(p.x * 0.866 + p.y * 0.5, p.y); }
+  // Tapered brush stroke for the fleeting silhouette of a dodge.
+  float stroke(vec2 p, vec2 from, vec2 to, float start, float endWidth) {
+    vec2 d = to - from;
+    float u = clamp(dot(p - from, d) / dot(d,d), 0., 1.);
+    return mix(start, endWidth, u) - length(p - from - d * u);
+  }
   void main() {
     int k = int(vS.x + 0.5); vec2 p = vP; float s = vS.y * 61.0, t = vS.z, T = vS.w * uMotion;
     float y = p.y * 0.5 + 0.5, r = length(p), out_ = 1.0 - smoothstep(0.62, 1.0, t);
@@ -64,8 +70,10 @@ const FRAGMENT = /* glsl */`
       float wob = (n1(y * 2.6 - T * 7.0 + s) - 0.5) * 1.1 * y, w = 0.82 * pow(1.0 - y, 0.7) * smoothstep(-0.05, 0.22, y);
       float d = w - abs(p.x + wob), hole = n2(vec2(p.x * 2.6 + s, y * 3.4 - T * 6.0));
       a = smoothstep(0.0, 0.07, d) * smoothstep(-0.1, 0.08, hole + 0.75 - t * 1.75 + (y - 0.4) * 0.25);
-      float heat = clamp(d * 2.1 + 0.25 - y * 0.55 - t * 0.55, 0.0, 1.0);
-      c = mix(vMid * vec3(0.72, 0.3, 0.25), vMid, smoothstep(0.02, 0.26, heat)); c = mix(c, vCore, smoothstep(0.38, 0.75, heat)); e = 0.25 * a; out_ = 1.0;
+      float tongues = n2(vec2((p.x + wob) * 5. + s, y * 2. - T * 5.));
+      a *= smoothstep(-.08, .06, d - .31 * y * (1. - tongues));
+      float heat = clamp(d * 1.54 + .46 * tongues - y * .64 - t * .48, 0.0, 1.0);
+      c = mix(vMid * vec3(0.72, 0.3, 0.25), vMid, smoothstep(0.02, 0.26, heat)); c = mix(c, vCore, smoothstep(0.38, 0.75, heat)); e = .16 * a * heat; out_ = 1.0;
     } else if (k == 1) {     // ice: a cut spike, one face lit and one in shade, a hot edge between them
       float w = 0.62 * min(1.0, (1.0 - y) * 2.1) * min(1.0, 0.55 + y * 1.6), ridge = p.x - 0.16 + y * 0.12;
       a = aa(w - abs(p.x)); c = ridge < 0.0 ? mix(vMid, vec3(1.0), 0.42) : vMid * 0.46;
@@ -120,12 +128,41 @@ const FRAGMENT = /* glsl */`
       out_ = step(t, 0.5 + 0.5 * h1(floor(p.x * 5.0) + floor(p.y * 5.0) * 7.0 + s));
     } else if (k == 15) {    // critical: an inked star, long on one diagonal
       vec2 q = abs(p); float long_ = pow(max(0.0, 1.0 - q.y), 2.4) * 0.26 - q.x, wide = pow(max(0.0, 1.0 - q.x * 1.45), 2.4) * 0.22 - q.y; float d = max(long_, wide) - 0.09 * smoothstep(0.5, 0.95, max(q.y, q.x * 1.45)); vec2 g = abs(vec2(p.x + p.y, p.x - p.y)) * 0.707; float fade = 0.09 * smoothstep(0.25, 0.47, max(g.x, g.y)); d = max(d, max(pow(max(0.0, 1.0 - g.y * 2.1), 2.0) * 0.15 - g.x, pow(max(0.0, 1.0 - g.x * 2.1), 2.0) * 0.15 - g.y) - fade);
-      float cut = t * t * 0.16; a = smoothstep(cut - 0.05, cut - 0.03, d); c = mix(ink, vMid, smoothstep(cut - 0.012, cut + 0.012, d)); c = mix(c, vCore * uFlash + vMid * (1.0 - uFlash), smoothstep(cut + 0.045, cut + 0.1, d)); out_ = 1.0 - smoothstep(0.8, 1.0, t);
+      // The star opens into an interrupted pressure ring, leaving the target
+      // readable as its follow-through starts. Both share one instance.
+      float cut = t * t * .2;
+      float ang = atan(p.y, p.x) * 3.;
+      float speed = t * (2. - t);
+      float band = r - (.21 + .56 * speed) + .035 * sin(ang + s);
+      float sparks = aa(.128 - abs(band)) * step(.54, cos(ang * 4. + s)) * aa(.03 - abs(sin(ang * 4. + s)));
+      float ring = aa(.045 * (1. - t) - abs(band)) * smoothstep(.04,.19,t) * smoothstep(-.35,.2,sin(ang + s));
+      a = aa(d + .032 - cut);
+      c = mix(ink, vMid, aa(d - cut));
+      c = mix(c, mix(vMid, vCore, uFlash), smoothstep(cut + .045, cut + .1, d));
+      c = mix(c, vMid, (1. - a) * .7);
+      a = max(a, max(ring, sparks * .65));
+      out_ = 1. - smoothstep(.45, 1., t);
     } else if (k == 16) {    // mending: a rounded cross
       vec2 q = abs(p); float d = min(max(q.x - 0.27, q.y - 0.8), max(q.x - 0.8, q.y - 0.27)); a = 1.0 - smoothstep(0.0, 0.05, d); c = mix(vMid * 0.5, vMid, 1.0 - smoothstep(-0.13, -0.06, d)); c = mix(c, vCore, 1.0 - smoothstep(-0.22, -0.14, d)); 
-    } else {                 // echo: the figure that was here a moment ago, cut into bands
-      float body = 0.52 * smoothstep(0.02, 0.3, y) * (1.0 - smoothstep(0.7, 0.82, y)) + 0.1, d = max(body * step(y, 0.8) - abs(p.x), 0.3 - length(vec2(p.x, (y - 0.87) * 3.1))); if (y < 0.36) d = min(d, abs(p.x) - 0.05); float band = step(fract(y * 7.0 - T * 2.0), 0.72 - t * 0.6);
-      float edge = 1.0 - smoothstep(0.02, 0.14, d); a = step(0.0, d) * mix(0.3, 0.85, edge) * band; c = mix(vMid * 0.8, vCore, edge * 0.5); 
+    } else {                 // dodge: a low sprint dissolving into windblown ink
+      // seed's sign records which way the wearer broke across the camera.
+      vec2 q = vec2(p.x * sign(vS.y), p.y);
+      float fold = n1(q.y * 9. + s) - .5;
+      q.x += (.04 + .23 * t) * fold + .15 * t;
+      float hood = .148 - length((q - vec2(.43,.57)) * vec2(.94,.85));
+      float torso = stroke(q, vec2(.25,.29), vec2(-.09,-.08), .204, .142);
+      float arm = max(stroke(q,vec2(.24,.3),vec2(.49,.03),.09,.07),
+                      stroke(q,vec2(.49,.03),vec2(.73,.23),.07,.052));
+      float cape = max(stroke(q,vec2(.19,.33),vec2(-.87,.16),.13,.002),
+                       stroke(q,vec2(.12,.22),vec2(-.72,-.08),.11,.001));
+      float stride = max(stroke(q,vec2(-.09,-.12),vec2(-.79,-.75),.14,.03),
+                         stroke(q,vec2(-.1,-.14),vec2(.39,-.25),.146,.102));
+      stride = max(stride,stroke(q,vec2(.39,-.25),vec2(.23,-.86),.105,.035));
+      float d = max(max(hood, torso), max(arm, max(cape, stride)));
+      float edge = 1. - smoothstep(.012, .074, d);
+      float fade = n2(vec2(q.x * 2.7 + t * 1.6, q.y * 16. + s)) + q.x * .21;
+      a = aa(d) * smoothstep(-.1,.17,fade + .31 - t * 1.14) * (.16 + .58 * edge);
+      c = mix(vMid * .38, vCore, edge * .86);
     }
     a = clamp(a * out_, 0.0, 1.0) * vLens; e *= out_ * vLens * uFlash;
     if (a + e < 0.01) discard;

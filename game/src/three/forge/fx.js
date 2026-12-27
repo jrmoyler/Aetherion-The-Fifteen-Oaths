@@ -46,8 +46,9 @@ export function shellGeometry(fx, { tier = 0, lod = 1, key = 'fx' } = {}) {
   // glyphs: the element's own at rare and up, and a rune ring for every legendary
   const glyphs = fx.glyphs && !far ? (tier >= 4 ? Math.max(8, budget.glyphs ?? 0) : tier >= 2 ? budget.glyphs ?? 0 : 0) : 0;
   if (glyphs) {
-    const g = fx.glyphs, n = g.normal, u = Math.abs(n[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
-    for (let i = 0; i < glyphs; i++) quad(g.centre, u, 3, i / glyphs, .011, 0, tier >= 4 ? .9 : .5, g.radius);
+    const g = fx.glyphs, length = Math.hypot(...g.normal);
+    const axis = length > 1e-6 ? g.normal.map(v => v / length) : [0, 1, 0];
+    for (let i = 0; i < glyphs; i++) quad(g.centre, axis, 3, i / glyphs, .014, 0, tier >= 4 ? .9 : .5, g.radius);
   }
   if (!count) return null;
   const geometry = new BufferGeometry();

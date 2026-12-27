@@ -93,3 +93,17 @@ test('reduced motion and the flash setting are honoured while an effect is runni
   for (const m of s.fx.root.children) if (m.visible && m.name.startsWith('FxFlash')) assert.equal(m.material.uniforms.uIntensity.value, 0);
   s.fx.dispose();
 });
+
+test('dodge echoes lean with the movement in camera space', () => {
+  for (const [yaw, expected] of [[0, 1], [Math.PI, -1]]) {
+    const s = stage();
+    s.ctx.camera.rotation.y = yaw;
+    s.fx.dodge(s.me, 'fire');
+    s.me.position.x = .4;
+    s.fx.update(1/60);
+    const i = s.field.data.findIndex((v, k) => k % 28 === 14 && v === FORM.ghost);
+    assert.ok(i >= 0);
+    assert.equal(Math.sign(s.field.data[i+1]), expected);
+    s.fx.dispose();
+  }
+});

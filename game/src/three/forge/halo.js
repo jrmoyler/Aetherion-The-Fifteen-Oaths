@@ -40,9 +40,9 @@ void main() {
   float body = mix(.45, 1., smoothstep(0., .6, up)) * mix(1., .4, smoothstep(.72, 1., up)), d = length(vec2(vAt.x / body, over));
   float glow = pow(max(0., 1. - d), 2.2), lick = noise(vec2(vAt.x * 2.6, vAt.y * 1.6 - hTime * 3.4 * hLook.y)) * noise(vec2(vAt.x * 5. + 3., vAt.y * 3.1 - hTime * 5.6 * hLook.y));
   glow *= mix(1., .45 + 2.1 * lick, hLook.y * .75);
-  float climb = fract(hTime * .42) * 1.6 - .3, flare = hLook.x * exp(-pow((up - climb) * 9., 2.)) * pow(max(0., 1. - d), 1.4);
+  float climb = fract(hTime * .42) * 1.6 - .3, flare = hLook.x * exp(-pow(abs(up - climb) * 9., 2.)) * pow(max(0., 1. - d), 1.4);
   vec2 cell = vec2(vAt.x * 3., vAt.y * 1.5 - hTime * 2.1), id = floor(cell); vec2 spot = fract(cell) - .5 - (vec2(hash(id), hash(id + 7.)) - .5) * .6;
-  float spark = hLook.x * step(.7, hash(id + 3.)) * smoothstep(.17, .0, length(spot * vec2(1., 1.6))) * smoothstep(1., .5, d) * smoothstep(.15, .5, up);
+  float spark = hLook.x * step(.7, hash(id + 3.)) * (1. - smoothstep(.0, .17, length(spot * vec2(1., 1.6)))) * (1. - smoothstep(.5, 1., d)) * smoothstep(.15, .5, up);
   vec3 lit = (mix(hOuter, hInner, clamp(glow * 1.5, 0., 1.)) * glow + hInner * (flare * .8 + spark)) * hSize.y * hFade;
   gl_FragColor = vec4(min(lit, vec3(1.5)), min(.88, (glow + flare + spark) * hSize.y * hFade * 1.05));
   #include <tonemapping_fragment>
@@ -54,7 +54,7 @@ export function rarityHalo(from, to, tier, element = 'arcane') {
   const look = HALO[tier]; if (!look) return null;
   const pal = fxPalette(element), gold = hdr('#ff9c1c', 1.1), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), fade = { value: 1 };
   const material = new ShaderMaterial({
-    name: `rarity-halo-${tier}`, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide,
+    name: `rarity-halo-${tier}`, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
     uniforms: { hFrom: { value: new Vector3(...from) }, hTo: { value: new Vector3(...to) }, hSize: { value: new Vector4(look.wide, look.strength, look.past, 0) }, hLook: { value: new Vector3(tier >= 4 ? 1 : 0, look.flow, 0) },
       hInner: { value: new Vector3(...mix(hdr(pal.mid, 1.05), gold, look.gold)) }, hOuter: { value: new Vector3(...mix(hdr(pal.mid, .8), hdr(pal.rim, 1.3), .6)) }, hTime: FORGE_CLOCK, hFade: fade },

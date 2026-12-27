@@ -83,7 +83,7 @@ export function createPlazaMaterials({ low, wind, dusk, foreground }) {
     const mat = out[name] = architectureMaterial('#ffffff', { roughness: o.roughness, metalness: o.metalness ?? 0, envBoost: o.envBoost, macro: .08 });
     mat.name = `plaza.${name}`; mat.color.set('#ffffff'); mat.vertexColors = true; if (o.two) mat.side = THREE.DoubleSide;
     const maps = o.grain && !low ? surfaceMaps(o.grain[0], '', 256) : null, before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.customProgramCacheKey = () => `${key}:plaza-2:${name}:${!!maps}`;
+    mat.customProgramCacheKey = () => `${key}:plaza-3:${name}:${!!maps}`;
     mat.onBeforeCompile = function (shader, renderer) {
       before.call(this, shader, renderer);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPiece, vPieceN;${name === 'cloth' ? '\nuniform vec3 uCityWind;' : ''}`)
@@ -112,7 +112,15 @@ export function createPlazaMaterials({ low, wind, dusk, foreground }) {
           normal = normalize(normal - ridge / max(1., length(ridge)*4.));
           roughnessFactor = clamp(roughnessFactor + (.68 - grain)*.27, .12, 1.);`);
       }
-      if (name === 'glow') shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=ink*(.42+1.5*uDusk);');
+      if (name === 'glow') {
+        // Backlit glass retains a coloured body at dusk. At grazing angles
+        // narrow highlights pick out the shoulder of the vessel or lantern.
+        shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
+          float fresnel = rim * rim * rim;
+          totalEmissiveRadiance += ink * (.35 + 1.35*uDusk) * (1. - .62*rim)
+            + sqrt(ink) * fresnel * (.58 + .32*uDusk);`);
+      }
     };
     foreground.bind(mat, `metal.gold`);          // any of them may stand between the lens and the hero
   }

@@ -258,3 +258,36 @@ test('small devices reclaim idle floor pools before a longer active windup', asy
   assert.equal(vfx.sourceStats.sessions, 0);
   vfx.dispose();
 });
+
+test('live line and zone warnings release old GPU bindings without restarting a cast', async () => {
+  const { Bus } = await import('../core/bus.js');
+  const scene = new Scene(), bus = new Bus(), caster = { position: new Vector3() };
+  const fx = createFxLayer({ scene, bus });
+  for (const shape of ['line', 'zone']) {
+    fx.cast({ ...ABILITY_BY_ID['linear/ice'], shape, speed: 24, range: 12 },
+      { caster, local: true, castTime: .5, target: new Vector3(0, 0, 9) });
+    const name = shape === 'line' ? 'LineWindup' : 'ZoneWindup';
+    const mesh = scene.getObjectByName(name);
+    const releases = [];
+    function bind(generation) {
+      mesh.geometry.addEventListener('dispose', function release() {
+        mesh.geometry.removeEventListener('dispose', release);
+        releases.push(generation);
+      });
+    }
+    bind(1);
+    fx.update(.125);
+    bus.emit('render:lost');
+    assert.deepEqual(releases, [1]);
+    assert.equal(scene.getObjectByName(name), mesh);
+    assert.equal(mesh.material.uniforms.progress.value, .25);
+    bind(2);
+    fx.update(.125);
+    assert.equal(mesh.material.uniforms.progress.value, .5);
+    fx.update(1);
+    assert.equal(mesh.parent, null);
+    assert.deepEqual(releases, [1, 2]);
+  }
+  fx.dispose();
+  assert.equal(bus.map.get('render:lost').size, 0);
+});

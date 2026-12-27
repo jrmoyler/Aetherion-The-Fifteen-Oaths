@@ -72,10 +72,29 @@ def rack(p):
     """Wind chimes tuned to the pass."""
     for s in (-1, 1): p.box('stone', LIB, s * 1.4, 0, 0, .5, .35, .8, bevel=.05); p.tube('wood', OAD, [(s * 1.4, .3, 0), (s * 1.45, 1.6, 0), (s * 1.25, 2.75, 0)], .085, 7, smooth=3)
     p.tube('wood', OAK, [(-1.75, 2.55, 0), (-.9, 2.85, 0), (0, 2.95, 0), (.9, 2.85, 0), (1.75, 2.55, 0)], .09, 7, smooth=3)
+    # A cord through the bow carries the striker behind the centre pipe.
+    brass = '#c99551'
+    p.tube('wood', OAD, [(0, 2.94, 0), (0, 2.81, .15), (0, .95, .15)], .016, 5)
     for i in range(9):
-        x = -1.12 + i * .28; top = 2.9 - .1 * abs(i - 4) / 2; h = 1.75 - .13 * i
-        p.tube('cloth', '#8c7a58', [(x, top, 0), (x, top - .25, 0)], .01, 3); p.cyl('metal' if i % 2 else 'wood', '#b59a62' if i % 2 else REE, x, top - .25 - h, 0, .075, .075, h, 8)
-    p.ball('stone', CLA, 0, .95, -.0, .16, 10); p.tube('cloth', RED, [(0, .8, 0), (0, .35, 0)], lambda t: .03 + .03 * t, 5)
+        x = (i - 4) * .28
+        top = 2.94 - .146 * x * x
+        bottom = top - .25 - (1.75 - .13 * i)
+        p.tube('wood', OAD, [(x, top, 0), (x, top - .27, 0)], .014, 4)
+        p.cyl('metal' if i % 2 else 'wood', '#b59a62' if i % 2 else REE,
+              x, bottom, 0, .075, .075, top - .25 - bottom, 10)
+        p.cyl('metal', brass, x, top - .29, 0, .09, .053, .068, 9)
+        if not p.far:
+            p.ring('cloth', RED, x, top, 0, .097, .023, 10, 4, rz=PI / 2)
+            for dy in (.026, .092):
+                p.cyl('metal', OAD, x, bottom + dy, 0, .079, .079, .019, 10)
+            p.cyl('wood', '#271609', x, bottom - .002, 0, .059, .059, .005, 9)
+    p.ball('stone', CLA, 0, .95, .15, .16, 12)
+    p.ring('metal', brass, 0, .95, .15, .16, .018, 16, 5)
+    p.cyl('metal', brass, 0, .72, .15, .025, .062, .1, 8)
+    p.plate('cloth', RED, [(-.025, .26), (-.12, .06), (-.065, -.09), (0, -.26),
+                           (.065, -.09), (.12, .06), (.025, .26)], 0, .48, .15, .016, bevel=0)
+    for side in (-1, 1):
+        p.ring('metal', brass, 0, .52, .15 + side * .012, .054, .009, 10, 4, rx=PI / 2)
 
 
 @K06.piece(('round', .85, 2.4))
@@ -246,13 +265,43 @@ def rack(p):
     p.box('stone', GRD, 0, 0, 0, 3., .25, .9, bevel=.04); rnd = random.Random(6)
     for s in (-1, 1): p.box('metal', IRO, s * 1.38, .25, -.32, .08, 2.1, .08, bevel=.01); p.box('metal', IRO, s * 1.38, .25, .32, .08, 2.1, .08, bevel=.01)
     for y in (.5, 1.25, 1.98): p.box('wood', '#4b3a30', 0, y, 0, 2.9, .07, .74, bevel=.015); p.box('metal', BRS, 0, y + .18, -.36, 2.8, .03, .025, bevel=0)
-    for y in (.57, 1.32, 2.05):
-        x = -1.2
-        while x < 1.25:
-            r = rnd.uniform(.09, .15); h = rnd.uniform(.28, .52); ink = rnd.choice((VEN, VEH, '#9ac430', PUR, '#8a4aa0'))
-            if y < 2 or rnd.random() < .5: p.lathe('glow' if ink != PUR else 'stone', ink, x, y, rnd.uniform(-.1, .12), [(r * .8, 0), (r, .05), (r * (.95 if rnd.random() < .5 else .5), h * .7), (r * .35, h * .82), (r * .35, h)], 9); p.cyl('wood', '#8a6a48', x, y + h, 0, r * .3, r * .34, .06, 6) if False else None
-            x += r * 2 + rnd.uniform(.05, .13)
-    p.plate('metal', BRS, [(-1.5, 0), (1.5, 0), (.9, .32), (0, .5), (-.9, .32)], 0, 2.35, 0, .08)
+    # Alternate bulb flasks, cylindrical jars and sloping alembic bottles.
+    # Leave the centre of the top board clear for the maker's seal.
+    parchment, wax = '#ead39d', '#792331'
+    for row, y in enumerate((.57, 1.32, 2.05)):
+        for i in range(8):
+            if row == 2 and i in (3, 4):
+                continue
+            x, z = (i - 3.5) * .318, rnd.uniform(-.175, -.118)
+            h = rnd.uniform(.29, .49) if row != 2 else rnd.uniform(.27, .395)
+            r = rnd.uniform(.104, .144)
+            kind = (i + row) % 3
+            neck = r * (.33, .61, .26)[kind]
+            ink = rnd.choice((VEN, VEH, '#91bb23', PUR, '#743a89', '#16857b'))
+            shoulder = ((.94, .58), (.99, .76), (.66, .54))[kind]
+            with p.push(x, y, z):
+                p.lathe('stone' if ink == PUR else 'glow', ink, 0, 0, 0,
+                        [(.72*r, 0), (r, .14*h), (r, .43*h), (shoulder[0]*r, shoulder[1]*h),
+                         (neck, .84*h), (neck, h)], 12, gloss=.46)
+                p.cyl('wood', '#9c5e39', 0, h-.004, 0, neck*.92, neck*1.08, .046, 8)
+                if p.far:
+                    continue
+                p.cyl('metal', BRS, 0, h-.028, 0, neck+.011, neck+.011, .032, 12)
+                p.cyl('wood', parchment, 0, .19*h, 0, r+.003, r+.003, .21*h, 12)
+                p.cyl('stone', wax, 0, .29*h, -r, .023, .019, .012, 7, rx=-PI/2)
+                if kind == 0:
+                    p.ring('metal', BRS, r*.63, h*.72, 0, r*.48, .013, 10, 4, rx=PI/2)
+    for hand in (-1, 1):
+        p.beam('metal', BRS, (hand*1.38, 2.33, -.32), (hand*1.38, 2.33, .32), .085, .08)
+    p.plate('metal', BRD, [(-1.5, 0), (1.5, 0), (.9, .32), (0, .5), (-.9, .32)], 0, 2.35, 0, .08)
+    for side in (-1, 1):
+        z = .062 * side
+        p.ring('metal', '#ecc675', 0, 2.57, z, .187, .022, 24, 5, rx=PI/2)
+        p.plate('glow', VEN, [(-.085, 0), (0, -.11), (.085, 0), (0, .14)], 0, 2.57, z, .038)
+        for hand in (-1, 1):
+            p.beam('metal', BRS, (.2*hand, 2.49, z), (1.23*hand, 2.42, z), .038, .05, bevel=0)
+            for i in range(4):
+                p.ball('metal', BRS, hand*(.34+i*.18), 2.6-.034*i, z, .052-.006*i, 7, rows=4)
 
 
 @K08.piece(('round', .9, 1.4))
@@ -413,10 +462,33 @@ def rack(p):
     """Transit ring, for timing the low stars."""
     p.box('stone', NIB, 0, 0, 0, 2.7, .35, 1., bevel=.06)
     for s in (-1, 1): p.box('stone', NIG, s * .95, .3, 0, .6, .85, .8, bevel=.07, rz=s * .22, taper=.85)
-    n = 28 if not p.far else 14; p.plate('stone', NIG, [(0, 0)] if False else [(math.sin(a) * 1.42, math.cos(a) * 1.42) for a in (TAU * i / n for i in range(n))], 0, 1.85, .16, .1, bevel=.02)
-    p.ring('stone', NIG, 0, 1.85, 0, 1.3, .24, 30, 8, rx=PI / 2); p.ring('metal', SIL, 0, 1.85, -.2, 1.3, .04, 36, 5, rx=PI / 2); p.ring('glow', VIO, 0, 1.85, 0.02, .98, .035, 30, 5, rx=PI / 2)
+    n = 28 if not p.far else 14; p.plate('stone', NIG, [(math.sin(a) * 1.42, math.cos(a) * 1.42) for a in (TAU * i / n for i in range(n))], 0, 1.85, .045, .18, bevel=.02)
+    p.ring('stone', NIG, 0, 1.85, 0, 1.3, .24, 30, 8, rx=PI / 2); p.ring('metal', SIL, 0, 1.85, -.2, 1.3, .04, 36, 5, rx=PI / 2)
     for x, y, a in ring(12, 1.3): p.box('metal', SIL, x, 1.85 + y, -.24, .07, .18, .05, rz=-a, bevel=0)
-    p.ball('stone', VOI, .25, 2.05, -.02, .36, 14, gloss=.3); p.ball('metal', SIL, -.42, 1.5, -.05, .12, 8); p.ball('glow', VIH, .55, 1.4, -.05, .08, 8)
+    # Inset orbits and star fixes on both faces of the transit clock.
+    for side in (-1, 1):
+        z = -.049 if side < 0 else .139
+        with p.push(0, 1.85, z, ry=0 if side < 0 else PI):
+            p.ring('glow', VIO, 0, 0, 0, .98, .035, 36, 5, rx=PI/2)
+            for radius, pitch in ((.53, .55), (.89, -.36)):
+                with p.push(rz=pitch):
+                    p.ring('metal', SIL, 0, 0, 0, radius, .014, 36, 4, rx=PI/2, oval=.72)
+            for i, (x, y, a) in enumerate(ring(48, 1.125)):
+                if i % 4 and p.far:
+                    continue
+                p.box('metal', SIL, x, y, -.035, .027, .068 if i % 4 else .136, .033, rz=-a, bevel=0)
+            with p.push(.25, .2, 0, rz=-.34):
+                p.lathe('stone', VOI, 0, 0, 0, [(.36, -.012), (.35, .08), (.31, .16), (.24, .23),
+                                              (.14, .28), (0, .30)], 24, rx=-PI/2, gloss=.32)
+                p.ring('metal', SIL, 0, 0, -.08, .465, .022, 32, 5, rx=1.16)
+            p.ball('metal', SIL, -.42, -.35, -.02, .12, 10)
+            p.ball('glow', VIH, .55, -.45, -.02, .08, 8)
+            if not p.far:
+                stars = [(-.78, .05), (-.47, .24), (-.59, .52), (-.32, .65), (-.15, .82)]
+                for i, (x, y) in enumerate(stars):
+                    p.ball('glow', VIH, x, y, -.014, .036 if i % 2 else .052, 8, rows=4)
+                    if i:
+                        p.beam('metal', SIL, (*stars[i-1], -.008), (x, y, -.008), .015, .019, bevel=0)
 
 
 @K10.piece(('round', .7, 1.7))

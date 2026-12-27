@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadModel, BodyFactory } from './three/models.js';
 import { referenceFacesReady } from './three/character/reference-face.js';
+import { dressCharacter } from './three/character/dress.js';
 import { installAnimGraph } from './three/anim-graph.js';
 const q = new URLSearchParams(location.search), id = q.get('id') ?? 'oath-04-ninja', view = q.get('view') ?? 'face';
 const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true, preserveDrawingBuffer: true });
@@ -18,6 +19,7 @@ const camera = new THREE.PerspectiveCamera(view === 'face' ? 22 : 30, innerWidth
 const root = new THREE.Group(); scene.add(root);
 const gltf = await loadModel(`./assets/characters/${id}.glb`);
 const body = new BodyFactory({ quality: { name: q.get('q') ?? 'high' } }).createGltf(gltf, { kind: 'p', oath: id.slice(0, 7), cls: id.slice(8) }, root);
+if (!q.has('plain')) dressCharacter(body, `./assets/characters/${id}.glb`, { compact: q.has('compact') });
 if (!q.has('plain')) installAnimGraph(body, gltf, { kind: 'player', identity: id, ground: () => 0 });
 body.animator.update(.016);
 for (const m of body.meshes) { const n = m.material?.name ?? ''; if ((q.has('nogear') && n.startsWith('gear')) || (q.has('nohair') && n.startsWith('hair'))) m.visible = false; }
@@ -48,7 +50,7 @@ if (!q.get('armor') && q.get('clip')) {
   for (let i = 0; i < +(q.get('frames') ?? 12); i++) body.animator.update(.05);
   root.updateMatrixWorld(true);
 }
-await referenceFacesReady();
+await Promise.all([referenceFacesReady(), body.surfaceReady]);
 const head = body.groom?.anchor.children[0] ?? body.sockets.head;
 const hp = new THREE.Vector3(); (head ?? root).getWorldPosition(hp);
 const yaw = +(q.get('yaw') ?? .35);

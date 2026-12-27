@@ -214,3 +214,17 @@ test('status bodies follow the actor, carry a shell on medium+, and end with the
   assert.equal(low.stats.shells, 0, 'low tier: particles only');
   fx.dispose(); low.dispose();
 });
+
+test('cutting-edge motifs stay spaced by distance when a swing slows or stops', () => {
+  const buf = new TrailBuffer(8), rows = ribbonRows(8);
+  for (const [i, x] of [0, .6, .75, 1].entries()) buf.push(i * .01, x, 0, 0, x, 1, 0);
+  const count = buildRibbon(buf, .04, rows, { maxSub: 1 });
+  assert.equal(count, 4);
+  assert.ok(Math.abs(rows.u[1] - .6) < 1e-6);
+  assert.equal(rows.u[2], .75);
+  buf.clear();
+  for (let i = 0; i < 4; i++) buf.push(i * .01, 0, 0, 0, 0, 1, 0, 0);
+  assert.equal(buildRibbon(buf, .04, rows, { maxSub: 1 }), 4);
+  assert.ok(rows.u.every(Number.isFinite));
+  assert.equal(rows.u[3], 1);
+});

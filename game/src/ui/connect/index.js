@@ -18,7 +18,7 @@ import { fmtTime } from './recordsView.js';
 
 const WINDOW_LABEL = { quest: 'Journal', map: 'World map', inventory: 'Character', mastery: 'Oath Mastery', records: 'Records', spellbook: 'Spellbook', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp' };
 const TOUCH = { forward: 'the left thumb', slot0: 'The attack button', slot1: 'the first technique button', slot2: 'the second technique button', slot3: 'the third technique button', slot4: 'the fourth technique button',
-  slot5: 'the signature button', ult: 'The charge ring', dodge: 'Dodge', jump: 'Jump', sprint: 'Pushing the stick to its edge', potion: 'Tapping the draught beside your techniques', ether: 'Tapping the ether beside your techniques', target: 'Target', interact: 'Interact', menu: 'Menu' };
+  slot5: 'the signature button', ult: 'The charge ring', dodge: 'Dodge', jump: 'Jump', sprint: 'Pushing the stick to its edge', potion: 'Tapping the draught beside your techniques', ether: 'Tapping the ether beside your techniques', target: 'Target', interact: 'Interact', map: 'Tap Map', inventory: 'Tap More, then Gear', menu: 'Tap More, then Menu' };
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 export function mount(ui) {
@@ -35,7 +35,7 @@ export function mount(ui) {
     const d = device();
     if (d === 'kbm') return keybinds.label(action) || null;
     if (d === 'pad') return padName(action) ?? (WINDOW_LABEL[action] ? `${ui.controls.button('START')}, then ${WINDOW_LABEL[action]},` : null);
-    return TOUCH[action] ?? (WINDOW_LABEL[action] ? `Menu, then ${WINDOW_LABEL[action]},` : null);
+    return TOUCH[action] ?? (WINDOW_LABEL[action] ? `Tap More, Menu, then ${WINDOW_LABEL[action]}` : null);
   };
   ui.controlName = controlName;
   /** "Press K to spend shards", worded for the device. */
@@ -46,7 +46,7 @@ export function mount(ui) {
   };
   ui.welcomeLine = () => {
     const who = `Welcome to Aetherion, ${gs.character?.name ?? 'wayfarer'}.`;
-    if (device() === 'touch') return `${who} Menu (top of the screen) lists every window: journal, map, character, mastery, records, covenant.`;
+    if (device() === 'touch') return `${who} Tap More, then Menu to find the journal, map, character, mastery, records and covenant.`;
     if (device() === 'pad') return `${who} ${ui.controls.button('START')} opens the Menu, which lists every window and lets you change buttons.`;
     const k = (a) => keybinds.label(a) || '—';
     return `${who} ${k('quest')} journal · ${k('map')} map · ${k('inventory')} character · ${k('covenant')} covenant · ${k('mastery')} mastery · ${k('records')} records. ${k('menu')} opens the Menu, which lists every window and every key.`;

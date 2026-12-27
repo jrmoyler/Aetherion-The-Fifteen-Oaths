@@ -153,7 +153,8 @@ export function zoneWindup(scene, world, target, radius, accent) {
   scene.add(guardEffects(mesh));
   return {
     update(progress) { material.uniforms.progress.value = progress; },
-    dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); },
+    releaseBindings() { geometry.dispose(); material.dispose(); },
+    dispose() { mesh.removeFromParent(); this.releaseBindings(); },
   };
 }
 
@@ -225,6 +226,7 @@ export function lineWindup(scene, world, origin, direction, length, radius, acce
       material.uniforms.progress.value = progress;
       material.uniforms.front.value = front;
     },
-    dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); },
+    releaseBindings() { geometry.dispose(); material.dispose(); },
+    dispose() { mesh.removeFromParent(); this.releaseBindings(); },
   };
 }

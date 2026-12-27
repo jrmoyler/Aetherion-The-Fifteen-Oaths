@@ -281,7 +281,10 @@ try {
         const off = window.__aetherion.actors.orbit.yaw - heading;
         return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < .05;
       }, storyHeading(spawn, [spawn.active]), { timeout: actionTimeout });
-      if (touch) await activate(page.getByRole('navigation', { name: 'Game menus' }).getByRole('button', { name: 'Journal' }));
+      if (touch) {
+        await page.getByRole('button', { name: 'More controls', exact: true }).tap();
+        await activate(page.getByRole('navigation', { name: 'Game menus' }).getByRole('button', { name: 'Journal' }));
+      }
       else await page.keyboard.press('KeyJ');
       const journal = page.getByRole('dialog', { name: 'Story journal' });
       assert.match(await journal.innerText(), /The Broken Ward/i);

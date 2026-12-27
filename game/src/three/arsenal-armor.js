@@ -263,8 +263,13 @@ const FIT = {
   helmet(piece, { J, M }) {
     // Forged helms put their origin at the base of the skull with the crown about 27 cm above it.
     const scale = clamp((M.crown - J.head.y) / .215, .86, 1.2);
-    const translate = new Vector3(0, M.crown + .012 - .27 * scale, J.head.z + .012);
-    return [{ map: seat(new Vector3(scale, scale, scale), translate, (_, skin) => skin.push(['head', 1])) }];
+    // A shallow skull pivot can bury the brow under the painted hair.
+    // Seat the front over the actual face, then use the same local clearance
+    // as the chest pieces. Limit widening so long braids cannot stretch a helm.
+    const front = clamp(M.faceFront - .112 * scale, J.head.z + .012, J.head.z + .04);
+    const translate = new Vector3(J.head.x, M.crown + .012 - .27 * scale, front);
+    const map = seat(new Vector3(scale, scale, scale), translate, (_, skin) => skin.push(['head', 1]));
+    return [{ map, bones: new Set(['head']), margin: .004, widen: 1.14 }];
   },
   mask(piece, { J, M }) {
     const scale = clamp((M.crown - J.head.y) / .215, .86, 1.2) * .96;
@@ -481,10 +486,15 @@ export async function wearArmor(body, ids, wearer) {
     const material = forgeMaterial(kind, clamp(data.roughness / data.weight, .32, .95), body.materialQuality ?? 'high');
     bind(geometry, material, kind);
   }
+  // Only fitted headgear hides the loose locks. Failed loads and trim
+  // mode keep the original silhouette, including when swapping outfits.
+  const coversHead = pieces.some(p => p.family === 'helmet' || p.family === 'mask');
+  const uncover = coversHead && meshes.length ? body.coverHair?.() : null;
   return {
     ids: pieces.map((piece) => piece.id), meshes,
     triangles: meshes.reduce((sum, mesh) => sum + mesh.geometry.index.count / 3, 0),
     dispose() {
+      uncover?.();
       for (const mesh of meshes) {
         mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose();
         mesh.customDepthMaterial?.dispose();

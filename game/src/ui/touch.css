@@ -370,3 +370,41 @@
   outline: 2px solid #fff0cb;
   outline-offset: 1px;
 }
+
+/* Use the existing 2 x 3 footprint when expanded. In the field two rows
+   return to the world and accept camera drags just like open sky. */
+.ae-shortcuts:not([hidden]) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: span 2;
+  grid-template-columns: repeat(2, 44px);
+  grid-template-rows: repeat(2, 44px);
+  gap: 4px;
+}
+.ae-shortcuts-dots {
+  width: 5px;
+  height: 5px;
+  margin-block: 8px;
+  border-radius: 50%;
+  background: #f0dfb4;
+  box-shadow: -8px 0 #f0dfb4, 8px 0 #f0dfb4;
+}
+#ui .ae-touch__top .ae-shortcuts-toggle[aria-expanded="true"] {
+  border-color: #f1c77a;
+  background: #463623;
+}
+@media (orientation: portrait) {
+  /* Replace the minimap while the four extra shortcuts are open. Keep the
+     potion belt stationary and the Close key exactly where More was. */
+  #ui.is-touch:has(.ae-shortcuts-toggle[aria-expanded="true"]) .ae-minimap {
+    visibility: hidden;
+  }
+  #ui.is-touch .ae-shortcuts:not([hidden]) {
+    position: absolute;
+    top: calc(-1 * clamp(89px, var(--touch-map-height) + 15px, 96px));
+    right: 0;
+    grid-row: auto;
+    height: clamp(88px, var(--touch-map-height) + 11px, 92px);
+    row-gap: clamp(0px, var(--touch-map-height) - 77px, 4px);
+  }
+}

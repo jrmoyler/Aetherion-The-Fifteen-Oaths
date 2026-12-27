@@ -22,6 +22,24 @@ const SPINE = { quad: ['hips', 'spine1', 'spine2', 'chest', 'neck1'], raptor: ['
 const SHOULDER = { quad: ['scap_L', 'scap_R'], raptor: ['arm_L', 'arm_R'], biped: ['upperarm_L', 'upperarm_R'], wraith: ['upperarm_L', 'upperarm_R'], serpent: ['hood_L', 'hood_R'], spider: ['femur2_L', 'femur2_R'], wisp: [] };
 const HAUNCH = { quad: ['thigh_L', 'thigh_R'], raptor: ['thigh_L', 'thigh_R'], biped: ['thigh_L', 'thigh_R'], wraith: [], serpent: [], spider: ['femur4_L', 'femur4_R'], wisp: [] };
 const HEAD = { spider: 'hips', wisp: 'core' };
+// Measured on the sculpted skull, in bind metres relative to the head joint.
+// Using the joint's outermost vertices puts the crown on the tips of antlers,
+// treetop branches, the wraith's hat or the flying raptor's swept crest.
+const BROW = {
+  hound: [.075, .045, .09], stag: [.064, .044, .092], boar: [.118, .061, .117],
+  drake: [.175, .128, .14], raptor: [.101, .096, .112], serpent: [.142, .06, .173],
+  golem: [.218, .158, .133], construct: [.116, .116, .064], treant: [.215, .236, .148],
+  spider: [.09, .1, .33], wraith: [.089, .118, .084],
+};
+function brow(rig, arch, head, lateral) {
+  const centre = rig.at(head), seat = BROW[arch];
+  if (!centre || !seat) {
+    const at = rig.on(head, 'up', .02);
+    if (at) at.x += lateral * rig.girth(head) * .75;
+    return at;
+  }
+  return centre.clone().add(v(lateral * seat[0], seat[1] - .018 * Math.abs(lateral), seat[2]));
+}
 const TAIL = { quad: ['tail4', 'tail6'], raptor: ['tail5'], serpent: ['tail7'] };
 
 /**
@@ -97,6 +115,16 @@ export function buildDress(rig, spec) {
     const len = .2 * u * K * swell * jitter, r = .05 * u * K * st.thin * (st.part === 'spike' || st.part === 'horn' ? 1 : .9);
     const dir = upright ? [.25 * (hash(seed, i + 9) - .5), .55 + .5 * p.t, -1] : [.3 * (hash(seed, i + 9) - .5), 1, st.lean];
     const at = p.at.clone(); let opts = { color: A, tip: B, mat: st.mat ?? 'hide', sway: st.sway ?? 0, roll: hash(seed, i + 3) * 6.28 };
+    // Seat the root in the moving hide. Raked spines rise during a wind-up,
+    // with the longer vanes near the shoulders opening furthest.
+    if (!st.float && !st.gear) {
+      at.addScaledVector(v(...dir).normalize(), -.035 * u);
+      if (st.part === 'spike' || st.part === 'shard' || st.part === 'horn') {
+        opts.sway = -(.16 + .22 * p.t);
+        opts.spin = [1, 0, 0, 0];
+        if (st.part === 'spike') opts.roll *= .045;
+      }
+    }
     if (st.float) { at.addScaledVector(v(dir[0], dir[1], dir[2]).normalize(), st.float * u * .5 * K); opts = { ...opts, pivot: p.at, spin: [0, 1, .2, st.spin * (i % 2 ? 1 : -1) * (.6 + .5 * hash(seed, i))] }; }
     if (st.gear) opts = { ...opts, spin: [dir[0], dir[1], dir[2], st.spin * (i % 2 ? 1 : -1)], roll: 0 };
     if (st.sway) opts.spin = [1, 0, 0, 1.6 + hash(seed, i)];
@@ -104,9 +132,12 @@ export function buildDress(rig, spec) {
     kit.add(st.part, p.bone, at, st.gear ? [dir[0] + (i % 2 ? .9 : -.9), .25, 0] : dir, size, opts);
     // Between the big pieces, the element's light: embers, crystal cores, charged tips, fruit, sacs.
     if (st.accent && (tier !== 'common' || i % 2 === 0) && !spec.low) {
-      const tipAt = st.tipGlow || st.gear ? at.clone().addScaledVector(v(dir[0], dir[1], dir[2]).normalize(), st.gear ? 0 : len) : at.clone().add(v((hash(seed, i + 20) - .5) * .12 * u, 0, .05 * u));
       const gs = st.sacs ? .055 * u * K : .032 * u * K;
-      kit.add(st.accent, p.bone, tipAt, dir, st.accent === 'orb' ? [gs, gs * 2, gs] : st.accent === 'box' ? [gs * .7, gs, gs * .7] : [gs * .9, len * .55, gs * .9], { color: glow, mat: st.accentMat ?? 'glow', pivot: opts.pivot, spin: opts.pivot ? opts.spin : undefined });
+      // The orb's origin is its base. Sink it a radius into the rod and grow
+      // both around the foot, so the two cannot separate during materialisation.
+      const tipAt = st.tipGlow ? at.clone().addScaledVector(v(...dir).normalize(), len - gs)
+        : st.gear ? at : at.clone().add(v((hash(seed, i + 20) - .5) * .12 * u, 0, .05 * u));
+      kit.add(st.accent, p.bone, tipAt, dir, st.accent === 'orb' ? [gs, gs * 2, gs] : st.accent === 'box' ? [gs * .7, gs, gs * .7] : [gs * .9, len * .55, gs * .9], { color: glow, mat: st.accentMat ?? 'glow', pivot: st.tipGlow ? at : opts.pivot, spin: opts.pivot ? opts.spin : undefined });
     }
   });
   // --- rank: veteran -----------------------------------------------------------------------------------------
@@ -120,17 +151,16 @@ export function buildDress(rig, spec) {
     }
     // brow horns
     for (const s of [-1, 1]) {
-      const at = rig.on(head, 'up', .02); if (!at) break;
-      at.x += s * rig.girth(head) * .55;
+      const at = brow(rig, spec.archetype, head, s * .74); if (!at) break;
       kit.add('horn', head, at, [s * .55, 1, -.5], [.034 * u * K, .22 * u * K], { color: mix(A, '#d8c9a8', .35), tip: B, roll: s > 0 ? Math.PI : 0 });
     }
   }
   // --- rank: elite -------------------------------------------------------------------------------------------
   if (tier === 'elite') {
-    const top = rig.on(head, 'up', .02);
+    const top = rig.at(head);
     if (top && spec.tier !== 'boss') for (let i = 0; i < 5; i++) {
-      const a = (i - 2) / 2, at = top.clone(); at.x += a * rig.girth(head) * .7; at.z -= Math.abs(a) * .04 * u;
-      kit.add(i === 2 ? 'shard' : 'spike', head, at, [a * .7, 1, -.25], [.03 * u * K, (i === 2 ? .3 : .2 - .03 * Math.abs(a)) * u * K], { color: i === 2 ? glow : mix(A, '#e8d9b0', .5), tip: i === 2 ? glow : B, mat: i === 2 ? 'glow' : 'metal' });
+      const a = (i - 2) / 2, at = brow(rig, spec.archetype, head, a * .89);
+      kit.add(i === 2 ? 'shard' : 'spike', head, at, [a * .7, 1, -.25], [.03 * u * K, (i === 2 ? .226 : .173 - .03 * Math.abs(a)) * u * K], { color: i === 2 ? glow : mix(A, '#e8d9b0', .5), tip: i === 2 ? glow : B, mat: i === 2 ? 'glow' : 'metal' });
     }
     for (const bone of HAUNCH[family]) {
       const f = flank(rig, bone, .35); if (!f) continue;
