@@ -23,6 +23,10 @@
 @media (min-width: 1160px) and (max-width: 1439px) {
   #ui:not(.is-touch) .ae-command-dock { grid-template-columns: repeat(3, auto); }
 }
+/* a pad's names ("L2 + Create") are wider than keys: two columns, or the strip runs under the action bar */
+@media (min-width: 1160px) and (max-width: 1599px) {
+  #ui.is-pad:not(.is-touch) .ae-command-dock { grid-template-columns: repeat(2, auto); }
+}
 @media (min-width: 601px) and (max-width: 1159px) {
   #ui:not(.is-touch) .ae-command-dock { grid-template-columns: repeat(2, auto); }
 }

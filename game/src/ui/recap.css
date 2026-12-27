@@ -19,4 +19,5 @@
   .ae-recap .acts { padding: 10px 18px 14px; }
 }
 @media (max-height: 460px) { .ae-recap .ten { display: none; } }
-#ui.ae-text-l .ae-recap { font-size: 18px; } #ui.ae-text-xl .ae-recap { font-size: 20px; }
+/* larger text comes from the window's own zoom (connect.css): the card grows with it */
+@media (min-width: 601px) { #ui.ae-text-l .ae-recap { width: min(600px, calc(100vw - 24px)); } #ui.ae-text-xl .ae-recap { width: min(680px, calc(100vw - 24px)); } }

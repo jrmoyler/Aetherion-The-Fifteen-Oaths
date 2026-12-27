@@ -132,7 +132,7 @@ export async function playArrival(ctx, character, { signal, duration = ARRIVAL_S
     listen(overlay.skip, 'click', () => finish('skipped'));
     listen(document, 'keydown', e => { if (['Space', 'Escape', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); finish('skipped'); } else if (e.code === 'Tab') { e.preventDefault(); overlay.skip.focus(); } }, true);
     // The pad: input.js reports presses here while play is held; the hint names the button of the pad in hand.
-    const nameSkip = () => { const c = ctx.ui?.controls, d = c?.device() ?? 'kbm'; overlay.hint.textContent = d === 'gamepad' ? `${c.button('A')} or ${c.button('B')} to skip` : d === 'touch' ? '' : 'Space or Esc to skip'; };
+    const nameSkip = () => { const c = ctx.ui?.controls, d = c?.device() ?? 'kbm'; overlay.hint.textContent = d === 'gamepad' ? `${c.button('A')} or ${c.button('B')} to skip` : d === 'touch' ? '' : ctx.input?.pad?.connected ? `Space, Esc or ${c.button('A')} to skip` : 'Space or Esc to skip'; };
     nameSkip(); cleanup.push(ctx.bus?.on('input:device', nameSkip), ctx.bus?.on('gamepad:nav', e => { if (['A', 'B', 'START'].includes(e?.btn)) finish('skipped'); }));
     listen(signal, 'abort', () => finish('aborted'));
     listen(ctx.canvas, 'webglcontextlost', () => finish('context-lost'));
