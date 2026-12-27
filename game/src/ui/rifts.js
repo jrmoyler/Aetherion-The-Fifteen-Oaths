@@ -102,14 +102,14 @@ export function createRifts(ui) {
         const chk = checkPurchase(mastery, perk.id);
         const pips = h('div', { class: 'rf-pips' }, ...Array.from({ length: perk.max }, (_, i) => h('i', { class: i < rank ? 'on' : '' })));
         const buy = h('button', { type: 'button', class: 'rf-buy', disabled: !chk.ok },
-          cost == null ? 'Mastered' : chk.reason === 'locked' ? 'Locked' : `Rank ${rank + 1} for ${cost} shard${cost === 1 ? '' : 's'}`);
+          cost == null ? (perk.pick ? 'Chosen' : 'Mastered') : chk.reason === 'locked' ? 'Locked' : chk.change ? 'Change to this' : perk.pick ? `Choose for ${cost} shards` : `Rank ${rank + 1} for ${cost} shard${cost === 1 ? '' : 's'}`);
         buy.addEventListener('click', () => {
           if (!checkPurchase(mastery, perk.id).ok) return;
           if (ctx.net?.send?.({ t: 'mastery', op: 'buy', perk: perk.id }) === false) { pMsg.textContent = 'The realm did not answer. Try again in a moment.'; return; }
           buy.disabled = true;
         });
         grid.append(h('div', { class: `rf-perk${rank ? ' has-rank' : ''}${rank >= perk.max ? ' is-max' : ''}` },
-          h('div', { class: 'rf-perk-head' }, h('strong', null, perk.name), h('span', null, `${rank}/${perk.max}`)),
+          h('div', { class: 'rf-perk-head' }, h('strong', null, perk.name), h('span', null, perk.pick ? 'Choose one' : `${rank}/${perk.max}`)),
           h('p', null, perk.text), pips, buy));
       }
       sec.append(grid);
@@ -182,7 +182,7 @@ export function createRifts(ui) {
     btnCount.textContent = String(mastery.shards);
     // The chip arrives with the first shard, not before the player knows what a shard is.
     button.hidden = !mastery.shards && !Object.values(mastery.perks).some(Boolean);
-    button.classList.toggle('can-buy', PERKS.some((p) => checkPurchase(mastery, p.id).ok));
+    button.classList.toggle('can-buy', PERKS.some((p) => { const c = checkPurchase(mastery, p.id); return c.ok && !c.change; }));
     if (!panel.hidden) renderPanel();
     bus.emit('mastery:changed', mastery);
   }
@@ -240,7 +240,7 @@ export function createRifts(ui) {
       case 'mastery':
         setMastery(e);
         if (e.result) {
-          if (e.result.ok) { const perk = PERKS.find((p) => p.id === e.result.perk); pMsg.textContent = `${perk?.name ?? 'Perk'} rank ${e.result.rank} bound to your Oath.`; ui.sfx?.('confirm'); }
+          if (e.result.ok) { const perk = PERKS.find((p) => p.id === e.result.perk); pMsg.textContent = `${perk?.name ?? 'Perk'}${perk?.pick ? '' : ` rank ${e.result.rank}`} bound to your Oath.`; ui.sfx?.('confirm'); }
           else pMsg.textContent = REASON_TEXT[e.result.reason] ?? 'Purchase refused';
         }
         break;

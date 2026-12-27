@@ -10,7 +10,7 @@ export const opening = (text, count = 2) => (String(text ?? '').match(/[^.!?]+[.
 /** One thing worth ten minutes, most useful first. `window` is what its button opens. */
 export function suggestion({ you = {}, level = 1, xp = 0, next = 0, pos = { x: 0, z: 0 }, rifts = [], shrines = new Set(), realms = [] }) {
   const mastery = { shards: you.mastery?.shards ?? 0, perks: you.mastery?.perks ?? {} };
-  if (mastery.shards && PERKS.some((p) => checkPurchase(mastery, p.id)?.ok)) return { text: `Spend your ${mastery.shards} Weave Shards on a mastery.`, window: 'mastery', label: 'Open Mastery' };
+  if (mastery.shards && PERKS.some((p) => { const c = checkPurchase(mastery, p.id); return c?.ok && !c.change; })) return { text: `Spend your ${mastery.shards} Weave Shards on a mastery.`, window: 'mastery', label: 'Open Mastery' };
   const rift = rifts.filter((r) => Number.isFinite(r.x) && !r.active).sort((a, b) => away(a, pos) - away(b, pos))[0];
   if (rift && away(rift, pos) < 900) return { text: `Seal the rift ${away(rift, pos)} m away for shards and gear.`, window: 'map', label: 'Show on map' };
   if (next > 0 && xp / next >= .7) return { text: `You are ${Math.ceil((1 - xp / next) * 100)}% short of level ${level + 1}. A camp or two will do it.`, window: 'map', label: 'Open the map' };
