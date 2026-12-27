@@ -17,7 +17,7 @@ export function createSettings(ui) {
   const returnBar = h('div', { class: 'ae-settings__return', hidden: true }, resume, pauseStatus);
   // [window, label, what it is for, binding action]; a window that failed to load is left out
   const HUB = [['journal', 'Journal', 'Your chapter and its next step', 'quest'], ['map', 'World map', 'Travel, shrines and roads', 'map'], ['character', 'Character', 'Equipment, bag and techniques', 'inventory'],
-    ['spellbook', 'Spellbook', 'Every technique you can learn', 'spellbook'], ['mastery', 'Oath Mastery', 'Spend rift shards', 'mastery'], ['covenant', 'Covenant', 'Your company and shared work', 'covenant'],
+    ['spellbook', 'Spellbook', 'Every technique you can learn', 'spellbook'], ['mastery', 'Oath Mastery', 'Spend Weave Shards', 'mastery'], ['covenant', 'Covenant', 'Your company and shared work', 'covenant'],
     ['wilds', 'Craft', 'Turn what you gather into gear', 'wilds'], ['camp', 'Camp', 'Rest, store and build', 'camp'], ['records', 'Records', 'Best times, streaks and feats', 'records'], ['world', 'Shared world', 'Who is here, party and trade', null]];
   const hub = h('nav', { class: 'ae-menu-hub', 'aria-label': 'Windows', hidden: true });
   const keyOf = (action) => { const code = ctx.input?.BINDINGS?.[action]?.[0] ?? ''; return code.replace(/^(Key|Digit)/, ''); };

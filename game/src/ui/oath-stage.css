@@ -59,6 +59,12 @@
  .ae-cc--live .ae-bar-preview { border-top:1px solid var(--rule); padding-top:12px; }
  .ae-cc--live .ae-cc__selected { visibility:hidden; }
 }
+/* Short windows: a two-line name over a two-line element still fits its card. */
+@media(min-width:1101px) and (min-height:620px) and (max-height:799px) {
+ .ae-cc--live .ae-oath-card .em { flex-basis:30px; width:30px; height:30px; margin-bottom:2px; }
+ .ae-cc--live .ae-oath-card .nm { font-size:13px; line-height:1.1; }
+ #ui .ae-cc--live .ae-oath-card .el { letter-spacing:0; line-height:1.1; }
+}
 @media(max-width:1100px), (max-height:619px) {
  .ae-cc--live > .ae-oath-stage { flex:0 0 clamp(170px,39dvh,420px); min-height:170px; margin-top:8px; }
  .ae-cc--live .ae-oath-stage__heading { inset:12px 14px auto; }
