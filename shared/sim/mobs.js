@@ -10,13 +10,16 @@ import { SAFE_RADIUS } from './world.js';
 import { inScope } from './social.js';
 import { clamp, wrapAngle, q2 } from './util.js';
 import { startMove, cancelCast, tickCast, spawnAdds, bindMobs } from './moves.js';
-import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, popImage } from './bosses.js';
+import { BOSS_SCRIPTS, bossStart, bossTick, bossReset, bossDown, scriptMoveDone, scriptBroken, soloHealth, phaseFloor, finaleScript, popImage } from './bosses.js';
 import { clearPoise } from './prowess.js';
 
 export const RESPAWN_MS = { game: 0, common: 45000, veteran: 75000, elite: 150000, boss: 900000 };
 const LEASH = { game: 38, common: 42, veteran: 48, elite: 56, boss: 70 };
 /** Metres from its lair a scripted boss will follow a target. */
 export const ARENA = 40;
+/** Past the opening, creatures use what they know more often: the marks are where the danger is, so there are more of them to read. */
+const PRESS = 0.5, PRESS_FROM = 9;
+const gapOf = (role, lvl) => GAP[role] * (role !== 'boss' && role !== 'game' && lvl >= PRESS_FROM ? PRESS : 1);
 /** Seconds between one special move and the next: a pack of commons must not bury a hero in paint. */
 const GAP = { game: 8, common: 7, veteran: 4.5, elite: 2.8, boss: 2.4 };
 export const ECHO_HP = 0.72;
@@ -66,9 +69,10 @@ export function createMob(S, defId, x, z, lvl, extra = {}) {
   m.mhp = m.hp = mobHp(lvl, role) * (extra.hpMul ?? 1);
   m.speed0 = m.speed;
   const story = m.camp?.storyEncounter;
-  const script = extra.script ?? (role === 'boss' ? BOSS_SCRIPTS[def.id] : null);
+  const canon = extra.script ?? (role === 'boss' ? BOSS_SCRIPTS[def.id] : null), script = canon && m.finale ? finaleScript(canon) : canon;
   if (script) {
     m.script = script; m.bs = null; m.basic = script.basic ?? fight.basic;
+    if (script.phases.length > 1) m.phaseFloor = phaseFloor;
     m.onMoveDone = scriptMoveDone; m.onBroken = scriptBroken; m.air = false;
     soloHealth(m);
     if (m.echo) m.mhp = m.hp = Math.round(m.mhp * ECHO_HP); // an echo runs the whole script, so it carries less health than the old one-trick echo
@@ -105,6 +109,7 @@ function mitigate(S, src, m, opts) {
     if (a <= g.arc) mul *= g.mul;
   }
   if (m.bs && m.bs.guard < 1) mul *= m.bs.guard;
+  else if (m.bs?.turnUntil > S.t) mul *= 0.12;
   if (m.link) { const o = S.ents.get(m.link); if (o?.alive && (o.x - m.x) ** 2 + (o.z - m.z) ** 2 < 196) mul *= 0.5; }
   return mul;
 }
@@ -492,7 +497,7 @@ export function thinkMob(S, m, dt) {
         if (mv) {
           face(m, t);
           startMove(S, m, mv, t);
-          m.gcd = S.t + (mv.wind + ((mv.repeat ?? 1) - 1) * (mv.every ?? 0) + (m.script?.gap ?? GAP[m.role] ?? 3)) * 1000 + S.rng() * 500;
+          m.gcd = S.t + (mv.wind + ((mv.repeat ?? 1) - 1) * (mv.every ?? 0) + (m.script?.gap ?? (gapOf(m.role, m.lvl) || 3))) * 1000 + S.rng() * 500;
           break;
         }
       }
