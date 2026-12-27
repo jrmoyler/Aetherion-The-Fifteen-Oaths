@@ -59,7 +59,7 @@ function lightCap(material) { const e = material.emissive ?? _c.set(0); return 1
 function wear(S, actor, built, key, env) {
   if (!built || !built.tris) { if (key) unshare(key); return null; }
   const kit = kitMeshes(built, S.rig, { glow: S.glow, shadows: !!env.stage, low: S.low, life: S.life, stagger: S.life ? .55 : 0 });
-  for (const m of kit.meshes) S.body.meshes.push(m);
+  for (const m of kit.meshes) { S.body.meshes.push(m); if (S.tier === 'boss') env.cutaway?.bindGiant(m.material); else env.cutaway?.bindBody(m.material, actor); }
   kit.key = key; S.kits.push(kit); S.tris += built.tris; S.draws += kit.meshes.length;
   kit.uniforms.grow.value = S.grow;
   if (kit.glow) { const cap = lightCap(kit.glow); S.lights.push({ material: kit.glow, idle: Math.min(kit.glow.emissiveIntensity, cap / 2.4), cap }); }
@@ -80,6 +80,7 @@ export function adoptBody(actor, env, { url = '' } = {}) {
     phase: 0, grow: [0, 1, 0, 0], growTo: [1, 1, 0, 0], flash: 0, down: 0, enraged: false, boss: null, life: null, show: null, shed: null, heat: 0, stage: null,
     px: actor.root.position.x, pz: actor.root.position.z, ry: actor.root.rotation.y, speed: 0, yawVel: 0, appear: env.stage ? 1 : 0 };
   states.set(actor, S);
+  for (const mesh of body.meshes) if (tier === 'boss') env.cutaway?.bindGiant(mesh.material); else env.cutaway?.bindBody(mesh.material, actor);
   const ghost = ghosts.get(actor); if (ghost) ghost.leaving = true;
   S.scale = sizeOf(actor, creature, tier);
   actor.root.scale.setScalar(S.scale);
@@ -101,8 +102,8 @@ export function adoptBody(actor, env, { url = '' } = {}) {
         S.life = lifeUniforms(glow); S.style = mod.STYLE[creature.id]; S.life.uCut.value = S.style.rise; S.life.uLife.value = S.appear; S.fall = mod.FALL; S.shed = built.shed;
         mod.skinBoss(body.meshes, creature.id, S.life, { unit: S.rig.unit, box: [0, body.height ?? 2], low });
         wear(S, actor, built, key, env);
-        if (env.cutaway) for (const mesh of body.meshes) env.cutaway.bindGiant(mesh.material);
         if (env.scene) S.show = new mod.Spectacle(env.scene, creature.id, { glow, low });
+        env.warm?.(actor.root); for (const part of ['wave', 'column', 'motes', 'bits']) if (S.show?.[part]) env.warm?.(S.show[part]);
         S.title = mod.BOSSES[creature.id].title; S.growFor = mod.growFor;
         applyPhase(S, S.phase);
       }).catch((e) => console.warn('[creature] boss build unavailable', e));

@@ -428,19 +428,24 @@ function collect(piece, rig, out) {
   }
 }
 
+const TRIM = new Set(['chest', 'robe', 'belt', 'accessory']);
 /**
  * Dress a body in forged armor. `ids` are Arsenal armor ids ("arsenal:armor/chest/03"); unknown ids are skipped.
  * Resolves to a handle with dispose(), or null when the body has no usable skeleton or nothing could be worn.
  */
 export async function wearArmor(body, ids, wearer) {
-  const wanted = [...new Set(ids)].filter((id) => ARSENAL_ARMOR_MESHES[id] && FIT[ARSENAL_ARMOR_MESHES[id].family]);
+  // 'trim' in front of the ids keeps the hero's own costume: a robe or cuirass is worn as a sash in its colours, a belt and
+  // a pendant as they are, and what would cover the head, the hands or the legs is carried but not seen.
+  const trim = ids.includes('trim');
+  const wanted = [...new Set(ids)].filter((id) => ARSENAL_ARMOR_MESHES[id] && FIT[ARSENAL_ARMOR_MESHES[id].family] && (!trim || TRIM.has(ARSENAL_ARMOR_MESHES[id].family)));
   const rig = rigOf(body);
   if (!rig || !wanted.length) return null;
   const hero = recipeFor(wearer ? `${wearer.oath}-${wearer.cls}` : body.sheetCostume?.id);
-  const fieldFamily = (id) => hero && /^arsenal:armor\/(robe|chest)\/01$/.exec(id)?.[1];
+  // Robes of every make are cut over the hero's costume (the loose gown they were modelled as hid whoever wore it).
+  const fieldFamily = (id) => { const [, family, make] = /^arsenal:armor\/(robe|chest)\/(\d\d)$/.exec(id) ?? []; return hero && family && (trim || family === 'robe' || make === '01') ? { family: trim ? 'sash' : family, make: +make } : null; };
   const pieces = (await Promise.all(wanted.map(async (id) => {
     const family = fieldFamily(id);
-    if (family) return { id, field: family };
+    if (family) return { id, field: family.family, make: family.make };
     try { return await pieceData(id); }
     catch (error) { console.warn('[arsenal] Armor unavailable', id, error); return null; }
   }))).filter(Boolean);
@@ -458,7 +463,7 @@ export async function wearArmor(body, ids, wearer) {
   }
   for (const piece of pieces) {
     if (piece.field) {
-      const { geometry } = buildFieldArmor(hero, piece.field, rig);
+      const { geometry } = buildFieldArmor(hero, piece.field, rig, piece.make);
       const motion = geometry.userData.motion;
       const mesh = bind(geometry, costumeMaterial(motion, body.materialQuality ?? 'high', body.cmPulse), `field-${piece.field}`);
       mesh.customDepthMaterial = costumeDepthMaterial(motion);

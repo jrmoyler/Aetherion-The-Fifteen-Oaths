@@ -15,6 +15,7 @@ import * as BT from './biome-landmarks.generated.js';
 import { REALM_WORLD } from './realmAir.js';
 import { cragGeometry } from './architecture/crag.js';
 import { cliffMaterial } from './ground/cliff.js';
+import { bake } from './landmarkBake.js';
 
 const TAU = Math.PI * 2;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -536,7 +537,7 @@ const UNIQUE = {
 };
 
 /** Builds one realm's meshes in small steps so no single frame carries the whole realm. */
-function realmBuilder(plan, kits, quality) {
+function realmBuilder(plan, kits, quality, lean) {
   const group = new THREE.Group(), own = [], steps = [], low = quality === 'low';
   group.name = `Landmarks ${plan.id} (${plan.world})`;
   const lists = new Map(); let small = 0;
@@ -555,7 +556,7 @@ function realmBuilder(plan, kits, quality) {
   let egypt = null; const slots = { S: null, count: 0 };
   if (unique.some((it) => ['pyramid', 'sphinx', 'temple', 'mudhouse'].includes(it.kind)) || plan.items.some((it) => it.kind === 'mudhouse')) steps.unshift(() => { egypt = BT.RECIPES.egyptMonuments({ group: new THREE.Group(), cx: () => 0, nw: () => -58 }); });
   if (unique.some((it) => it.kind === 'house')) steps.unshift(() => { kits.village(); slots.S = BT.vilSlots(); });
-  for (const it of unique) steps.push(() => { const node = UNIQUE[it.kind](it, kits, own, egypt, slots); if (node) { node.name = it.kind; group.add(node); } });
+  for (const it of unique) steps.push(() => { const node = UNIQUE[it.kind](it, kits, own, egypt, slots); if (node) { node.name = it.kind; group.add(node); if (node.isGroup) { for (const ring of node.userData.rings ?? []) ring.userData.moves = true; bake(node, own); } } });
   if (plan.items.some((it) => it.kind === 'mudhouse')) steps.push(() => {
     const byVariant = new Map();
     for (const it of plan.items) if (it.kind === 'mudhouse') { if (!byVariant.has(it.variant)) byVariant.set(it.variant, []); byVariant.get(it.variant).push({ p: new THREE.Vector3(it.x, it.y, it.z), s: new THREE.Vector3(...it.s), ry: it.ry, c: new THREE.Color(...it.tint) }); }
@@ -565,6 +566,8 @@ function realmBuilder(plan, kits, quality) {
     const village = kits.village();
     for (const slot of BT.VIL_SLOTS) { const geo = BT.vilFinish(slots.S[slot], slot === 'glass'); if (!geo) continue; own.push(geo); const mesh = shadowed(new THREE.Mesh(geo, village.matOf[slot])); mesh.name = `houses (${slot})`; group.add(mesh); }
   });
+  // Once everything stands, the far parts are drawn with fewer triangles like the rest of the world (lean.js).
+  if (lean) steps.push(() => { const stone = []; group.updateMatrixWorld(true); group.traverse((n) => { if (n.isMesh && !n.isSkinnedMesh && !n.userData.moves && !Array.isArray(n.material) && !n.material.transparent && !n.material.alphaTest && n.material.side !== THREE.DoubleSide) stone.push(n); }); const release = lean.add(stone); own.push({ dispose: release }); });
   return { group, steps, own };
 }
 
@@ -572,7 +575,7 @@ function realmBuilder(plan, kits, quality) {
  * Landmarks for the running game. A realm is planned, and its footprints made solid, when the player first comes
  * within `planRange` of its city; its meshes are built within `buildRange` and hidden beyond `showRange`.
  */
-export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150, showRange = 1500 } = {}) {
+export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150, showRange = 1500, lean = null } = {}) {
   const collision = ctx.collision, canDraw = typeof document !== 'undefined' && !!ctx.scene;
   const kits = canDraw ? makeKits(ctx) : null, planned = new Map(), realms = new Map(), queue = [];
   const tmp = new THREE.Vector3();
@@ -596,7 +599,7 @@ export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150,
       const made = planned.get(oath.id) ?? (d < planRange ? plan(oath) : null);
       if (!made || !canDraw || !made.items.length) continue;
       let realm = realms.get(oath.id);
-      if (!realm && d < buildRange) { realm = realmBuilder(made, kits, ctx.quality?.name); ctx.scene.add(realm.group); realms.set(oath.id, realm); queue.push(...realm.steps.map((step) => [oath.id, step])); }
+      if (!realm && d < buildRange) { realm = realmBuilder(made, kits, ctx.quality?.name, lean); ctx.scene.add(realm.group); realms.set(oath.id, realm); queue.push(...realm.steps.map((step) => [oath.id, step])); }
       if (realm) realm.group.visible = d < showRange;
     }
     if (!canDraw) return;

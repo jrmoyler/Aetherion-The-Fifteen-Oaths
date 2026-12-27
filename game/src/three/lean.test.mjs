@@ -50,3 +50,11 @@ test('cloth and transparent parts keep every vertex, and a merged cliff is parte
   const [near, far] = [...cliff.children].sort((p, q) => p.geometry.boundingSphere.center.x - q.geometry.boundingSphere.center.x);
   assert.equal(near.geometry.drawRange.count, a.index.count); assert.ok(far.geometry.drawRange.count < a.index.count); lean.dispose();
 });
+
+test('an owner who disposes its meshes after the release frees every geometry, the one it brought and the levels made of it', async () => {
+  const lean = createLean({ name: 'medium' }, { reduce }), solid = new THREE.Mesh(ball(), new THREE.MeshStandardMaterial()), row = new THREE.InstancedMesh(ball(), new THREE.MeshStandardMaterial(), 40), held = new Set(), m = new THREE.Matrix4();
+  for (let i = 0; i < 40; i++) row.setMatrixAt(i, m.makeTranslation(i * 25, 0, 0));
+  const hold = (g) => { if (held.has(g)) return; held.add(g); g.addEventListener('dispose', () => held.delete(g)); }, watch = () => { for (const mesh of [solid, row]) mesh.traverse((o) => { if (o.geometry) hold(o.geometry); }); };
+  watch(); const release = lean.add([solid, row]); await settle(); lean.update({ x: 0, y: 2, z: 10 }); watch(); assert.ok(held.size > 2, 'levels are in use');
+  release(); for (const mesh of [solid, row]) mesh.geometry.dispose(); assert.equal(held.size, 0); lean.dispose();
+});

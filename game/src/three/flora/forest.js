@@ -8,6 +8,7 @@
 // What is drawn is only what is looked at. Trees are sorted by distance every couple of metres; from that list the eye
 // is dealt the ones between the sides of its view, and each shadow map the ones that can throw a shadow into it.
 // The sharp map is cast by the middle tree (its leaves are the same sprays, thinned), the wide map by the photograph.
+import { scenery } from '../foreground.js';
 import * as THREE from 'three';
 import { growTree } from './tree-forms.js';
 import { paintingLeaves, FOLIAGE } from './leaf-atlas.js';
@@ -68,7 +69,7 @@ export function createForest(ctx, motion) {
         { float away = distance(instanceMatrix[3].xz, uEye.xz); vFade = vec2(smoothstep(uRange.x, uRange.y, away), smoothstep(uRange.z, uRange.w, away)); }`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFade;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${DITHER}`);
     };
-    material.customProgramCacheKey = () => `forest-${key}`; return material;
+    material.customProgramCacheKey = () => `forest-${key}`; scenery.bindScenery(material); return material;
   }
   function leafMaterial(name, sp, height) {
     const maps = sp.atlas, m = new THREE.MeshStandardMaterial({ name, map: maps?.map ?? null, normalMap: maps?.normalMap ?? null, color: maps ? 0xffffff : 0x4c6240, alphaTest: .42, side: THREE.DoubleSide, vertexColors: true, roughness: sp.needle ? .78 : .56, metalness: 0 });

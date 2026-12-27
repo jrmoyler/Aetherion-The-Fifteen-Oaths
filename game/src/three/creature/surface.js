@@ -40,6 +40,7 @@ float kGlyph(vec2 uv, float seed) {
 `;
 
 export const LIFE_PARS = /* glsl */`
+float kPale(vec3 c) { return 1. - .82 * smoothstep(.22, .62, dot(c, vec3(.3, .6, .1))); }
 uniform float uCharge, uHeat, uFlash, uLife, uCut, uTall, uClock; uniform vec3 uFoot, uVein, uBurn;
 varying vec3 vLifeW;`;
 export const LIFE_VERTEX = /* glsl */`
@@ -159,7 +160,7 @@ const KIT_EMIT = /* glsl */`
   totalEmissiveRadiance = mix(deep, hot, smoothstep(.36, 1.05, kitLit + fres * .3)) * max(max(totalEmissiveRadiance.r, totalEmissiveRadiance.g), totalEmissiveRadiance.b) * 1.35;
 #else
   if (int(vLoc.w + .5) == 8) totalEmissiveRadiance += mix(deep, hot, smoothstep(.36, 1.05, kitLit + fres * .3)) * (1.1 + .5 * uHeat + .7 * uCharge);
-  else totalEmissiveRadiance += kitTint * min(1.5, kitLit * 1.25 + kitRim * fres * (.28 + .5 * uCharge) + uFlash * fres * .8);
+  else totalEmissiveRadiance += kitTint * kPale(diffuseColor.rgb) * min(1.5, kitLit * 1.25 + kitRim * fres * (.28 + .5 * uCharge) + uFlash * fres * .8);
 #endif
   if (lifeEdge > 0.) totalEmissiveRadiance = mix(totalEmissiveRadiance, uBurn * 1.8, lifeEdge);
 }`;

@@ -1,3 +1,4 @@
+import { guardEffects } from './fight-clarity.js';
 /** Runs the imported Ability Matrix classes in the game's actual Three.js scene.
  * No iframe, colour-palette translation or substitute particle effect is involved.
  * Original geometry, GLSL, presets, timings and particle services stay together.
@@ -61,7 +62,7 @@ export function sourceRenderPasses(root) {
 export async function createSourceAbilities(ctx) {
   const modules = Object.fromEntries(await Promise.all(Object.entries(LOADERS).map(async ([key, load]) => [key, await load()])));
   tuneFlagships(modules);
-  const root = new Group(); root.name = 'AbilityMatrix:original-source'; ctx.scene.add(root);
+  const root = new Group(); root.name = 'AbilityMatrix:original-source'; ctx.scene.add(guardEffects(root));
   // Matrix Expansion casts register on the native sandbox engine exactly as the source app installs them
   // (settings, metadata, element lookup, then one pool per manager); only the editor folders are left out.
   const expansion = new Map();

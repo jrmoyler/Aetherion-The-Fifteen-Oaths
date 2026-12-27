@@ -1,5 +1,6 @@
 // The common robe is an open field tabard. The common cuirass is a leather
 // harness with overlapping plates. Both are cut over the hero's oath costume.
+import { Color } from 'three';
 import { buildCostume } from './sheets/costume.js';
 import { B } from './sheets/builders-b.js';
 import { dome, MAT, TAU } from './sheets/kernel.js';
@@ -50,7 +51,11 @@ function brigandine(c, { mage }) {
   }
 }
 
-export function buildFieldArmor(hero, family, rig) {
+// The cloth and metal of each make, from plain to legendary. The first make takes the hero's own colours.
+const MAKES = [null, null, { field: '#3d5266', edging: '#a9b4bd' }, { field: '#3f5a3a', edging: '#b98d4f' }, { field: '#4a2f5e', edging: '#c9b27a' }, { field: '#6a2430', edging: '#dcb75e' }];
+
+/** family: robe (a tabard in panels), chest (leather and plates) or sash (one band and a belt, for "keep Oath look"). */
+export function buildFieldArmor(hero, family, rig, make = 1) {
   const mage = hero.id.endsWith('-sorcerer');
   const tones = hero.palette;
   const palette = {
@@ -59,21 +64,27 @@ export function buildFieldArmor(hero, family, rig) {
     edging: tones.gold ?? tones.copper ?? tones.brass ?? tones.piping ?? '#978267',
     plate: tones.ivoryShade ?? tones.steel ?? tones.ceramic ?? '#8a8275',
   };
+  // Dyed for the hero who wears it: the make's colour over the Oath's own cloth, so a find belongs to the costume.
+  const own = palette.field; Object.assign(palette, MAKES[make]);
+  if (MAKES[make]) palette.field = `#${new Color(own).lerp(new Color(palette.field), .5).getHexString()}`;
+  const fine = family === 'robe' && make > 2, cloth = family !== 'chest';
   const parts = [
-    { use: 'b.strip', path: shoulderPath, closed: true, width: mage ? .073 : .053,
-      color: family === 'robe' ? 'field' : 'binding', mat: family === 'robe' ? 'cloth' : 'leather',
-      thick: .005, border: 'edging', studs: family === 'robe' ? 0 : 5, stud: 'edging' },
+    { use: 'b.strip', path: shoulderPath, closed: true, width: family === 'sash' ? .044 : mage ? .073 : .053,
+      color: cloth ? 'field' : 'binding', mat: cloth ? 'cloth' : 'leather',
+      thick: .005, border: 'edging', studs: cloth ? 0 : 5, stud: 'edging' },
   ];
   if (family === 'robe') {
     // Leave the sword side open. The longer caster's back panel swings from
     // the pelvis and has the same leg-clearance response as the base clothing.
-    for (const at of [50, 148]) {
-      parts.push({ use: 'b.hang', at, top: ['belt', .020], bottom: mage ? .51 : .78,
-        width: [.045, mage ? .077 : .051], point: .045, skew: at === 50 ? -.38 : .30,
-        flare: mage ? 1.28 : 1.10, lean: mage ? .028 : .012, off: .038, thick: .004,
-        color: 'field', border: 'edging', borderWidth: .004, stripe: { color: 'binding', n: 2, width: .08 } });
-    }
-  } else {
+    const panel = (at, width, skew, bottom) => parts.push({ use: 'b.hang', at, top: ['belt', .020], bottom, width, point: .045, skew,
+      flare: mage ? 1.28 : 1.10, lean: mage ? .028 : .012, off: .038, thick: .004,
+      color: 'field', border: 'edging', borderWidth: fine ? .006 : .004, stripe: { color: 'binding', n: 2, width: .08 } });
+    const low = mage ? .51 : .78, wide = mage ? .077 : .051;
+    if (fine) {   // a surcoat: a matched pair in front, one broad fall behind
+      for (const side of [-1, 1]) panel(side * 30, [.05, wide], side * -.12, low);
+      panel(180, [.085, mage ? .125 : .1], 0, mage ? .46 : .68);
+    } else for (const at of [50, 148]) panel(at, [.045, wide], at === 50 ? -.38 : .30, low);
+  } else if (family === 'chest') {
     parts.push({ use: 'brigandine', mage });
   }
   parts.push({ use: 'belt', y: 'belt', rise: .013, tilt: -.015, height: .033,

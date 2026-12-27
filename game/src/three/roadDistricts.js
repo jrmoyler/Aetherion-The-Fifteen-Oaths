@@ -96,7 +96,7 @@ function release(root) {
   resources.forEach(resource=>resource.dispose());
 }
 
-export function streamRoads(ctx,loader=load) {
+export function streamRoads(ctx,loader=load,lean=null) {
   const flights=roadFlights(ctx);
   const entries=DISTRICTS.map(site=>({site,retry:0,near:false}));
   const range=ctx.quality?.name==='low'?170:270;
@@ -144,6 +144,12 @@ export function streamRoads(ctx,loader=load) {
       decorate(e);
       if(ctx.collision) e.clear=installRoadSolids(ctx.collision,site,root);
       ctx.scene.add(root);
+      if(lean) {
+        // The moving assembly and the festival's dressing stay as made: levels are dealt by where a part stands.
+        const still=[];root.updateMatrixWorld(true);
+        root.traverse(mesh=>{if(mesh.isMesh && !Object.values(mechanisms).some(([name])=>name===mesh.name||name===mesh.parent?.name)) still.push(mesh);});
+        const leave=lean.add(still),solids=e.clear;e.clear=()=>{leave();solids?.();};
+      }
     }).catch(error=>{
       retire(e);e.retry=elapsed+12;
       console.warn('[All Roads]',site.name,error.message);

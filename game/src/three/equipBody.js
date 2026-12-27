@@ -1,3 +1,4 @@
+import { prefs } from '../ui/prefs.js';
 // Put a player's gear on a body that stands outside the world: the character window and previews.
 import { wearArmor } from './arsenal-armor.js';
 
@@ -10,7 +11,7 @@ export async function dressBody(body, { oath, cls }, equipment = {}, actorRoot =
   const { loadoutParts, carryArsenal } = await import('./arsenal.js');
   const parts = loadoutParts({ equipment: Object.keys(equipment).length ? equipment : null, oath, cls });
   const [worn, ...carried] = await Promise.all([
-    armor.length ? wearArmor(body, armor, { oath, cls, root: actorRoot }).catch(() => null) : null,
+    armor.length ? wearArmor(body, prefs.get('oathLook') !== false ? ['trim', ...armor] : armor, { oath, cls, root: actorRoot }).catch(() => null) : null,
     ...parts.map((part) => carryArsenal(body, part.id, { lod: 1, actorRoot, rarity: part.rarity, element: part.element, stowed: part.stowed }).catch(() => null)),
   ]);
   return () => { worn?.dispose(); for (const handle of carried) handle?.dispose(); };

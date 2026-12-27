@@ -1,3 +1,4 @@
+import { guardEffects } from './fight-clarity.js';
 import { combatFloor } from '../combat/surface.js';
 import { Vector3 } from 'three';
 import { fxKey } from './fx-palette.js';
@@ -65,7 +66,7 @@ export function createMatrixAdditions(ctx, fx) {
         }
         if (!shot && !mesh) {
           mesh = field(ctx, ab, key, center, radius);
-          ctx.scene.add(mesh);
+          ctx.scene.add(guardEffects(mesh));
         }
         if (phase < 0) {
           // The outline is drawn while the spell is still on its way, so it never lands out of nowhere.
@@ -78,7 +79,7 @@ export function createMatrixAdditions(ctx, fx) {
           if (spot) {
             const yaw = Math.atan2(target.x - origin.x, target.z - origin.z);
             mesh = field(ctx, ab, key, spot, line ? 1 : Math.min(1.8, Math.max(.8, radius * 1.2)), line ? { yaw, length: ab.range, pace: ab.range / ab.speed } : { yaw, family: 'landing' });
-            ctx.scene.add(mesh); marked = phase;
+            ctx.scene.add(guardEffects(mesh)); marked = phase;
           }
         }
         if (mesh && shot) {

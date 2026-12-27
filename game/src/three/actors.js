@@ -1,4 +1,5 @@
-import { createForegroundCutaway } from './foreground.js';
+import { createForegroundCutaway, scenery } from './foreground.js';
+import { prefs } from '../ui/prefs.js';
 import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
 // nameplates, selection ring. API per game/CONTRACTS.md.
@@ -120,10 +121,12 @@ function createActors(ctx) {
   // Forged armor: the local player wears each armor piece they have equipped, fitted and skinned to their own body.
   const ARMOR_SLOTS = ['head', 'chest', 'hands', 'legs', 'feet', 'trinket'];
   let equippedArmor = '';
+  cleanup.push(prefs.subscribe((key) => { if (key === 'oathLook') for (const actor of entities.values()) dressArmor(actor); }));
   function dressArmor(actor) {
     if (!actor?.body || actor.disposed || actor.kind !== 'player') return;
     // arsenal-client: other adventurers wear what their public gear names, except on the low tier.
-    const body = actor.body, want = actor === player ? equippedArmor : ctx.quality?.name === 'low' ? '' : (Array.isArray(actor.gear?.a) ? actor.gear.a.filter((key) => typeof key === 'string').slice(0, 6).join('|') : '');
+    // With "keep Oath look" (prefs.oathLook, on unless switched off) the costume stays and the gear shows as trim.
+    const body = actor.body, worn = actor === player ? equippedArmor : ctx.quality?.name === 'low' ? '' : (Array.isArray(actor.gear?.a) ? actor.gear.a.filter((key) => typeof key === 'string').slice(0, 6).join('|') : ''), want = worn && prefs.get('oathLook') !== false ? `trim|${worn}` : worn;
     if (body.armorPending?.outfit === want) return;
     // Invalidate an older load even when the requested outfit is already visible.
     body.armorPending = null;
@@ -233,6 +236,9 @@ function createActors(ctx) {
       if (actor === player) { if (controller) controller.actor = player; addShadows(nb); }
       carryWeapon(actor); dressArmor(actor);
       if (actor.kind === 'mob') creatures.adoptBody(actor, creatureEnv, { url }); // creature-client
+      else if (actor !== player && !actor.isSelf) for (const mesh of nb.meshes) cutaway.bindBody(mesh.material, actor);
+      // The first of its kind fades in once its shaders are linked, instead of stopping the game as it steps into view.
+      if (actor !== player && !actor.isSelf && ctx.render?.warm) { actor.warming = nb; ctx.render.warm(actor.root, 1200).finally(() => { if (actor.warming === nb) actor.warming = null; }); }
     } catch (e) {
       if (nb && actor.body !== nb) nb.dispose();
       console.warn('[actors] GLB swap failed', url, e);
@@ -243,7 +249,7 @@ function createActors(ctx) {
   }
   // creature-client: what the creature runtime may reach.
   const cutaway = createForegroundCutaway(); // bosses between the lens and the hero
-  const creatureEnv = { cutaway, get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
+  const creatureEnv = { cutaway, warm: (object) => ctx.render?.warm?.(object), get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
 
@@ -599,7 +605,7 @@ function createActors(ctx) {
     if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
     travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
-    cutaway.update(orbit.cam, ctx.cinematicActive ? null : player);
+    cutaway.update(orbit.cam, ctx.cinematicActive ? null : player); scenery.update(orbit.cam, ctx.cinematicActive ? null : player); cutaway.stepAside(orbit.cam, ctx.cinematicActive ? null : player, entities, dt);
     const cam = orbit.cam.position;
     // visibility cap + shadow casters (every 0.5 s)
     sortT -= dt;
@@ -628,7 +634,7 @@ function createActors(ctx) {
       if (a.castUntil && animationNow >= a.castUntil) { a.castUntil = 0; a.body?.animator && (a.body.animator.channel = false); a.playAnim('cast_release', { ability: ABILITY_BY_ID[a.castAbility] ?? undefined, ultimate: a.castSlot === 5, target: lookActor(a) }); }
       // fade in / out
       const inward = a.fadeDir > 0 && a.shown !== false;
-      if (a.fade !== (inward ? 1 : 0) && (a.bodyUrl || !inward)) { a.fade = fadeStep(a.fade, inward, dt, wall); a.body?.setFade(a.fade); }
+      if (a.fade !== (inward ? 1 : 0) && (a.bodyUrl && !a.warming || !inward)) { a.fade = fadeStep(a.fade, inward, dt, wall); a.body?.setFade(a.fade); }
       if (!inward && a.fade <= 0) {
         if (a.fadeDir < 0) { pending.push(a); continue; }
         if (a.visible) {

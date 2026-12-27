@@ -300,3 +300,19 @@ test('the camera looks along a hillside', () => {
   const at = (grade) => { const { camera, ctx } = setup(); camera.intro = null; ctx.world.heightAt = (x, z) => z * grade; run(camera, 4); camera.dispose(); return camera.slopeK; };
   assert.ok(at(.3) < -.08); assert.ok(at(-.3) > .08); assert.equal(at(0), 0);
 });
+
+test('a boss is framed from its entrance: whole hero below, its head under the name bar', () => {
+  const boss = { creature: { role: 'boss' }, alive: true, hp: 10, mhp: 10, position: new Vector3(0, 0, 9), body: { height: 7 }, root: { scale: { y: 1 } } };
+  for (const aspect of [16 / 9, 390 / 844]) {
+    const { orbit, step } = bossRig(aspect, boss); for (let i = 0; i < 240; i++) step();
+    assert.ok(orbit.bossK > .9, 'counted although unhurt'); orbit.cam.updateMatrixWorld();
+    const head = new Vector3(0, 7, 9).project(orbit.cam), feet = new Vector3(0, 0, 0).project(orbit.cam);
+    assert.ok(head.y < .5, `head at ${head.y}`); assert.ok(feet.y > -.82 && feet.y < head.y, `feet at ${feet.y}`);
+  }
+  boss.position.set(0, 0, 60); assert.equal(bossRig(1, boss).orbit.bossPresence(new Vector3()), 0);
+});
+function bossRig(aspect, boss) {
+  const orbit = new OrbitCamera({ camera: new PerspectiveCamera(), quality: { drawDistance: 1500 }, scene: {}, params: new URLSearchParams(), actors: { forEach: (f) => f(boss) } }); orbit.cam.aspect = aspect;
+  const root = { position: new Vector3(), rotation: { y: 0 }, scaling: { y: 1 } }; orbit.follow({ root, body: { height: 1.8 } });
+  return { orbit, step: () => orbit.update(1 / 30) };
+}

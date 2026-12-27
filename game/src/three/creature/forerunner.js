@@ -17,6 +17,7 @@ export function forerunner(assets, { idle = fn => (globalThis.requestIdleCallbac
   async function run(oath) {
     busy = true;
     try {
+      import('./bosses.js').catch(() => {}); // its crown and wings are code: at hand before the intro plays
       for (const kind of [null, ...kindsOf(oath)]) {
         if (stopped || realm !== oath) break;
         const url = kind ? await assets.creatureUrl(kind, oath) : `${assets.base}denizens.glb`;
