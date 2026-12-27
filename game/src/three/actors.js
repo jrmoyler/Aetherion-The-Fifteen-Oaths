@@ -1,4 +1,4 @@
-import { createForegroundCutaway } from './foreground.js';
+import { createForegroundCutaway, scenery } from './foreground.js';
 import { prefs } from '../ui/prefs.js';
 import { storyHeading } from '../ui/questNavigation.js';
 // actors/ — characters, local controller, camera, remote entities, creatures, NPCs,
@@ -605,7 +605,7 @@ function createActors(ctx) {
     if (controller && player) { travel.setMode(player, controller.gliding ? 'glide' : controller.mounted ? 'ride' : ''); player.root.visible = !controller.hidden; travel.meter(controller.loft, controller.gliding); }
     travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
-    cutaway.update(orbit.cam, ctx.cinematicActive ? null : player); cutaway.stepAside(orbit.cam, ctx.cinematicActive ? null : player, entities, dt);
+    cutaway.update(orbit.cam, ctx.cinematicActive ? null : player); scenery.update(orbit.cam, ctx.cinematicActive ? null : player); cutaway.stepAside(orbit.cam, ctx.cinematicActive ? null : player, entities, dt);
     const cam = orbit.cam.position;
     // visibility cap + shadow casters (every 0.5 s)
     sortT -= dt;

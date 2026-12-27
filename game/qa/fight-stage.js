@@ -8,7 +8,7 @@ import { installAnimGraph } from '../src/three/anim-graph.js';
 import { dressDenizen } from '../src/three/denizens.js';
 import * as creatures from '../src/three/creature/index.js';
 import { OrbitCamera } from '../src/three/camera.js';
-import { createForegroundCutaway } from '../src/three/foreground.js';
+import { createForegroundCutaway, scenery } from '../src/three/foreground.js';
 import { clarity, LIGHT_CAP, createFightClarity } from '../src/three/fight-clarity.js';
 import { createDirector } from '../src/three/ultimates/index.js';
 import { initVFX } from '../src/three/vfx.js';
@@ -47,8 +47,8 @@ async function stand(id, { hero, creature, wear, x, z, ry = 0 }) {
 }
 const draw = () => { const r = ctx.renderer; ctx.scene.updateMatrixWorld(); ctx.postprocessing.render(DT, ctx.vfx?.renderPasses ?? {}); r.getContext().finish(); const c = document.createElement('canvas'); c.width = r.domElement.width; c.height = r.domElement.height; c.getContext('2d').drawImage(r.domElement, 0, 0); return c; };
 function pair() {
-  rule.update(1); cutaway.update(orbit.cam, actors.get('c1')); cutaway.stepAside(orbit.cam, actors.get('c1'), actors, 1); const count = clarity.uFightCount.value, lens = clarity.uFightLens.value.clone();
-  const on = draw(); clarity.uFightCount.value = 0; clarity.uFightLens.value.set(0, .01); clarity.uFightCeiling.value = 1e3; cutaway.update(null);
+  rule.update(1); cutaway.update(orbit.cam, actors.get('c1')); scenery.update(orbit.cam, actors.get('c1')); cutaway.stepAside(orbit.cam, actors.get('c1'), actors, 1); const count = clarity.uFightCount.value, lens = clarity.uFightLens.value.clone();
+  const on = draw(); clarity.uFightCount.value = 0; clarity.uFightLens.value.set(0, .01); clarity.uFightCeiling.value = 1e3; cutaway.update(null); scenery.update(null);
   const off = draw(); clarity.uFightCount.value = count; clarity.uFightLens.value.copy(lens); clarity.uFightCeiling.value = LIGHT_CAP; return [off, on];
 }
 function step() {
@@ -61,7 +61,7 @@ const white = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, 
 export async function run(job) {
   const [x, z] = job.at, yaw = job.yaw ?? 0, rel = (dx, dz) => [x + dx * Math.cos(yaw) + dz * Math.sin(yaw), z - dx * Math.sin(yaw) + dz * Math.cos(yaw)];
   for (const a of actors.values()) a.root.visible = false;
-  const hero = await stand('c1', { hero: job.hero, wear: job.wear, x, z, ry: yaw }); let i = 0; hero.cls = job.hero.split('-')[2];
+  const hero = await stand('c1', { hero: job.hero, wear: job.wear, x, z, ry: yaw + (job.face ?? 0) }); let i = 0; hero.cls = job.hero.split('-')[2];
   for (const [creature, dx, dz, ry = Math.PI] of job.foes) { const [fx, fz] = rel(dx, dz); await stand(`m${++i}`, { creature, x: fx, z: fz, ry: yaw + ry }); }
   ctx.combat.target = i ? 'm1' : null;
   const c = OATH_BY_ID[job.oath].center; // the world is settled and lit where the hero stands

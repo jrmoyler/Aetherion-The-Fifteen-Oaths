@@ -24,6 +24,8 @@ export function createForegroundCutaway() {
   // `who.aside` rises while that body stands in the way (stepAside): all of it thins, so that what is left of a stag
   // reads as a beast seen through and not as one that lost its head.
   function bindBody(material, who) { open(material, 'foreground-body-1', 1.5, 2.2, who.aside ??= { value: 0 }); }
+  // Crags, sea stacks and trees: what the boom does not collide with opens around the hero, and is gone at the lens.
+  function bindScenery(material) { open(material, 'foreground-scenery-1', 2.2, 2.4, null, '#include <clipping_planes_fragment>'); return material; }
   const eye = new Vector3(), line = new Vector3(), spot = new Vector3();
   function stepAside(camera, player, bodies, dt) {
     const p = player?.position; if (!camera) return;
@@ -39,12 +41,12 @@ export function createForegroundCutaway() {
       const v = a.aside.value; a.aside.value = v < want ? Math.min(want, v + dt * 5) : Math.max(want, v - dt * 3);
     });
   }
-  function open(material, tag, reach, lens, aside) {
+  function open(material, tag, reach, lens, aside, at) {
     if (!material?.isMeshStandardMaterial || material.userData.cutaway === chest) return;
     material.userData.cutaway = chest;
-    cut(material, tag, reach, lens, aside); material.needsUpdate = true;
+    cut(material, tag, reach, lens, aside, at); material.needsUpdate = true;
   }
-  function cut(material, tag, reach = .81, lens = 0, aside = null) {
+  function cut(material, tag, reach = .81, lens = 0, aside = null, at = '#include <alphatest_fragment>') {
     const previous = material.onBeforeCompile;
     const program = material.customProgramCacheKey();
     material.customProgramCacheKey = () => program + ':' + tag;
@@ -53,7 +55,7 @@ export function createForegroundCutaway() {
       shader.uniforms.uHeroView = chest; if (aside) shader.uniforms.uAside = aside;
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\nuniform vec3 uHeroView;${aside ? 'uniform float uAside;' : ''}`)
-        .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+        .replace(at, `${at}
           if (vViewPosition.z < uHeroView.z - .12) {
             vec2 delta = vViewPosition.xy * (uHeroView.z / vViewPosition.z) - uHeroView.xy;
             float d2 = dot(delta, delta);
@@ -67,5 +69,7 @@ export function createForegroundCutaway() {
           }`);
     };
   }
-  return { update, bind, bindGiant, bindBody, stepAside };
+  return { update, bind, bindGiant, bindBody, bindScenery, stepAside };
 }
+/** One for the whole landscape: its materials are made long before there is a hero to clear the view for. */
+export const scenery = createForegroundCutaway();

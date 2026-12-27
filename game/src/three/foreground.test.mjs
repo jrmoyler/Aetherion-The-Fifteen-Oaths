@@ -61,3 +61,10 @@ test('a giant between the lens and the hero is opened wider, cleared at the lens
   assert.ok(m.customProgramCacheKey().endsWith(':foreground-giant-1'));
   const veil = { isMeshBasicMaterial: true, userData: {} }; cutaway.bindGiant(veil); assert.deepEqual(veil.userData, {});
 });
+
+test('crags and trees open between the lens and the hero too', async () => {
+  const { scenery } = await import('./foreground.js'), { MeshStandardMaterial, ShaderLib } = await import('three'), m = scenery.bindScenery(new MeshStandardMaterial());
+  const shader = { uniforms: {}, fragmentShader: ShaderLib.standard.fragmentShader, vertexShader: '' }; m.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /#include <clipping_planes_fragment>\s+if \(vViewPosition\.z < uHeroView\.z/); assert.ok(shader.uniforms.uHeroView);
+  assert.match(m.customProgramCacheKey(), /foreground-scenery/); assert.equal(scenery.bindScenery(m), m);
+});
