@@ -1,4 +1,5 @@
 // Bounded Three.js combat effects. Gameplay damage remains server authoritative.
+import { createFightClarity, guardEffects } from './fight-clarity.js';
 import {
   Group, Vector3, Color, BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial,
   Mesh, MeshBasicMaterial, RingGeometry, IcosahedronGeometry, TorusGeometry,
@@ -36,6 +37,7 @@ const pointFragment = `uniform vec3 tint; uniform vec3 core; uniform float opaci
 const vec = (p) => new Vector3(p?.x ?? 0, p?.y ?? 0, p?.z ?? 0);
 
 export async function initVFX(ctx) {
+  const clarity = createFightClarity(ctx);
   const source = await createSourceAbilities(ctx);
   const offKit = ctx.bus?.on?.('combat:hotbar', ({ hotbar }) => {
     // During boot main.js prepares the confirmed save after welcome. Don't
@@ -65,7 +67,7 @@ export async function initVFX(ctx) {
     const palette = opts.palette;
     const colors = (palette?.c ?? []).map(c => new Color(c)).sort((a,b) => (b.r+b.g+b.b)-(a.r+a.g+a.b));
     const style = { ...base, color: colors[2]?.getHexString() ? `#${colors[2].getHexString()}` : base.color, core: colors[0] ? `#${colors[0].getHexString()}` : base.core };
-    const root = new Group(); scene.add(root);
+    const root = guardEffects(new Group()); scene.add(root);
     const origin = vec(opts.pos ?? opts.caster?.position), target = vec(opts.target ?? origin);
     const radius = Math.min(10, Math.max(.4, opts.radius ?? 2));
     const anticipation = Math.min(4, Math.max(0, opts.ant ?? opts.castTime ?? 0));
@@ -196,7 +198,7 @@ export async function initVFX(ctx) {
       return passes;
     },
     get activeCount(){return active.size+source.activeCount+additions.activeCount;},
-    dispose(){offKit?.();this.stopAll();landing.dispose();additions.dispose();fx.dispose();source.dispose();},
+    dispose(){offKit?.();this.stopAll();landing.dispose();additions.dispose();fx.dispose();source.dispose();clarity.dispose();},
   };
   ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);additions.update(d);fx.update(d);for(const h of [...active])h.update(d);},35);
   if (typeof window !== 'undefined' && import.meta.env?.DEV) window.__fx = api; // dev/QA handle (FX lab, screenshots)

@@ -293,9 +293,9 @@ export const BOSSES = Object.freeze({
   } },
   // Six wings and too many eyes. Hero: the wings; at the end, the wheels.
   'seraph-last-light': { family: 'wraith', title: 'The Last Light', recipe({ put, both, ring, low }, P) {
-    const pearl = '#f6f0e4', gold = '#d8a83c', sun = '#fff0b0';
+    const pearl = '#cbbfa8', gold = '#d8a83c', sun = '#fff0b0';
     // Three pairs: raised, spread, folded down.
-    const wing = (bone, off, base, step, n, len, w, o) => { for (let i = 0; i < n; i++) { const a = base - i * step, L = len * (1 - .5 * (i / n) ** 1.3); both('feather', bone, [off[0] + .035 * i, off[1] - .015 * i, off[2] - .012 * i], [Math.cos(a), Math.sin(a), -.22], [w, L, .035], { color: i % 3 ? pearl : '#fffaf0', tip: gold, kind: 'porcelain', roll: 0, sway: .045, spin: [0, 0, 1, 1.25], ...o }); } };
+    const wing = (bone, off, base, step, n, len, w, o) => { for (let i = 0; i < n; i++) { const a = base - i * step, L = len * (1 - .5 * (i / n) ** 1.3); both('feather', bone, [off[0] + .035 * i, off[1] - .015 * i, off[2] - .012 * i], [Math.cos(a), Math.sin(a), -.22], [w, L, .035], { color: i % 3 ? pearl : '#dfd4bd', tip: gold, kind: 'porcelain', roll: 0, sway: .045, spin: [0, 0, 1, 1.25], ...o }); } };
     wing('chest', [.08, .22, -.2], 1.32, .15, low ? 5 : 8, 2.0, .125, {});
     wing('chest', [.1, .1, -.24], .42, .15, low ? 4 : 7, 1.65, .115, {});
     wing('chest', [.08, -.06, -.2], -.62, .15, low ? 3 : 6, 1.5, .11, {});
@@ -311,7 +311,7 @@ export const BOSSES = Object.freeze({
     // The guard: four engraved shields that keep station.
     ring('chest', [0, -.1, 0], 1.0, 4, 'shield', [.32, .92, .3], { dir: 'up', rate: .4, face: true, phase: .5, color: gold, tip: '#f4d890', mat: 'metal', kind: 'gilt', group: 1 });
     // Two: the wings double.
-    wing('chest', [.06, .28, -.3], 1.5, .17, 6, 2.55, .13, { color: '#ffe9b0', tip: '#fff8e0', group: 2 });
+    wing('chest', [.06, .28, -.3], 1.5, .17, 6, 2.55, .13, { color: '#c9a45c', tip: '#e6d4a6', group: 2 });
     ring('head', [0, .26, -.26], .56, 20, 'shard2', (i) => [.022, i % 2 ? .4 : .75, .012], { plane: 'z', rate: -.2, color: sun, mat: 'glow', group: 2 });
     // Final: wheels within wheels, their rims full of eyes.
     for (const [r, axis, rate] of [[1.5, [1, .3, 0], .7], [1.75, [-.3, 1, .4], -.55], [2.0, [.2, .25, 1], .45]]) {

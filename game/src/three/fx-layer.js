@@ -1,3 +1,4 @@
+import { guardEffects } from './fight-clarity.js';
 import { createCastTraces } from './cast-trace.js';
 import { combatFloor } from '../combat/surface.js';
 // Action-FX layer around the Ability Matrix source effects: weapon trails, cast anticipation
@@ -47,7 +48,7 @@ const DONE = Object.freeze({ done: true, stop() {}, update() {} });
 
 export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   const tier = fxTier(ctx.quality);
-  const root = new Group(); root.name = 'ActionFX'; ctx.scene.add(root);
+  const root = new Group(); root.name = 'ActionFX'; ctx.scene.add(guardEffects(root));
   const sys = createFxSystems(root, tier, { getLightPool });
   const effects = new Set();
   const bodies = boltBodies(ctx.actors?.orbit?.reducedMotion);

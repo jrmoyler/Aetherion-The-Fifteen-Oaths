@@ -1,3 +1,4 @@
+import { guardEffects } from './fight-clarity.js';
 import { combatFloor } from '../combat/surface.js';
 import {
   AdditiveBlending, BufferGeometry, Color, DoubleSide, DynamicDrawUsage,
@@ -149,7 +150,7 @@ export function zoneWindup(scene, world, target, radius, accent) {
   mesh.renderOrder = 3;
   mesh.name = 'ZoneWindup';
   mesh.position.copy(target);
-  scene.add(mesh);
+  scene.add(guardEffects(mesh));
   return {
     update(progress) { material.uniforms.progress.value = progress; },
     dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); },
@@ -217,7 +218,7 @@ export function lineWindup(scene, world, origin, direction, length, radius, acce
   mesh.name = 'LineWindup';
   mesh.position.copy(origin);
   mesh.renderOrder = 3;
-  scene.add(mesh);
+  scene.add(guardEffects(mesh));
   return {
     update(progress, front = -1) {
       material.uniforms.progress.value = progress;
