@@ -16,7 +16,7 @@ const SYL_A = ['Ka', 'Ve', 'Sor', 'Ta', 'Mi', 'Ira', 'Do', 'Ese', 'Ry', 'Ha', 'L
 const SYL_B = ['ren', 'sha', 'lin', 'mar', 'vek', 'dra', 'nis', 'tho', 'wen', 'kai', 'ros', 'el', 'th', 'vai', 'dan'];
 const randomName = () => { const r = (a) => a[Math.floor(Math.random() * a.length)]; return r(SYL_A) + r(SYL_B) + (Math.random() < 0.4 ? r(SYL_B) : ''); };
 
-export function createCharacterScreen(root, { sfx, taken = () => null } = {}) {
+export function createCharacterScreen(root, { sfx, taken = () => null, controls = null } = {}) {
   const last = loadSavedHero();
   const state = { oath: last?.oath ?? 'oath-09', cls: last?.cls ?? 'ninja', name: last ? randomName() : 'Wayfarer', slot: 1, pane: 0 };
   let resolveFn = null;
@@ -175,6 +175,7 @@ export function createCharacterScreen(root, { sfx, taken = () => null } = {}) {
     });
   }
 
+  const slotName = (a) => [a.ult && 'Signature', controls ? controls.name(`slot${state.slot}`) : a.key].filter(Boolean).join(' · ');
   function renderSlots() {
     const view = hotbarView(state.oath, state.cls);
     slotsEl.innerHTML = '';
@@ -194,7 +195,7 @@ export function createCharacterScreen(root, { sfx, taken = () => null } = {}) {
     ].filter(Boolean);
     ledger.innerHTML = `<thead><tr><th>Technique</th><th>Shape</th><th>Range</th><th>CD</th><th>Mana</th></tr></thead><tbody>${view.map((v, i) =>
       `<tr data-i="${i}" class="${i === state.slot ? 'is-sel' : ''}"><td><span class="k">${v.key}</span>${esc(v.name)}</td><td>${shapeLabel(v.shape)}</td><td>${v.range ?? '—'} m</td><td>${v.cooldown ?? '—'} s</td><td>${v.mana || '—'}</td></tr>`).join('')}</tbody>`;
-    abDetail.innerHTML = `<h4 style="color:${a.accent}"><span style="color:var(--text)">${esc(a.name)}</span><small>${a.ult ? 'Signature · R' : `Key ${a.key}`}</small></h4>
+    abDetail.innerHTML = `<h4 style="color:${a.accent}"><span style="color:var(--text)">${esc(a.name)}</span><small>${slotName(a)}</small></h4>
       <p>${esc(a.desc)}</p><div class="ae-stats">${st.map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`).join('')}</div>`;
   }
 
@@ -250,6 +251,8 @@ export function createCharacterScreen(root, { sfx, taken = () => null } = {}) {
   placeStage();
 
   return {
+    /** Another device is in hand: the technique on show names its button. */
+    relabel() { const view = hotbarView(state.oath, state.cls), a = view[state.slot] ?? view[0], at = abDetail.querySelector('h4 small'); if (a && at) at.textContent = slotName(a); },
     el,
     open() {
       // Preview the same first memory the campaign will use. Keep the title
