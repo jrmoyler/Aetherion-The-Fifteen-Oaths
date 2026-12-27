@@ -33,16 +33,16 @@ const seed=(x,z)=>{let v=Math.imul(x|0,374761393)^Math.imul(z|0,668265263);v=Mat
 function still(root){root.updateMatrixWorld(true);root.traverse(o=>{o.matrixAutoUpdate=false;});}
 export async function initWorld(ctx){
   const districts=streamEstates(ctx);
-  const roads=streamRoads(ctx);
   // Settlements and cities are drawn at the detail their distance deserves.
   const lean=createLean(ctx.quality);
+  const roads=streamRoads(ctx,undefined,lean);
   const wards=streamWards(ctx,undefined,lean);
   const scene=ctx.scene, tier=ctx.quality?.name, low=tier==='low', medium=tier==='medium';
   const chunks=new Map(), jobs=[], trunks=createTrunkGrid();
   let focusX=0, focusZ=0, cell='', disposed=false;
   let viewX=0, viewZ=0, ranges=detailRanges(tier,ctx.camera);
   const details=createBiomeDetails(ctx);
-  const landmarks=createRealmLandmarks(ctx);
+  const landmarks=createRealmLandmarks(ctx,{lean});
   const terrainMat=terrainMaterial(ctx.quality?.name);
   const wind={time:{value:0},coverRange:{value:ranges.cover}};
   const flora=createRealmFlora(ctx,wind);
@@ -209,7 +209,7 @@ export async function initWorld(ctx){
     // Ferns, flowers and pebbles are only worth drawing within a stone's throw.
     const litter=details.build(ix,iz,TILE,group);
     group.updateMatrixWorld(true);
-    const leave=[lean.add(litter,{keep:.2}),lean.add(stands.children)],clear=()=>{for(const done of leave)done();};
+    const leave=[lean.add(litter,{keep:.2}),lean.add(stands.children,{slack:1.8})],clear=()=>{for(const done of leave)done();};
     const tile={
       ix, iz, group, surface, resolution, fell, clear,
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],

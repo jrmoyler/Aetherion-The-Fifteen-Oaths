@@ -3,6 +3,7 @@
 // than a few pixels are left out, and shadow maps get the level their texels can resolve.
 //
 // Levels are made once in a worker (leanMesh.js). Until they arrive everything is drawn as authored.
+import { figures } from './figures.js';
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, Sphere, Vector3 } from 'three';
 
 // reach: metres at which one metre of error becomes acceptable (a pixel at 1080p is about 1/935 of the distance);
@@ -10,10 +11,12 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedMesh, Matri
 const TIERS = { low: { reach: 210, speck: 260 }, medium: { reach: 380, speck: 520 }, high: { reach: 640, speck: 950 }, ultra: { reach: 1000, speck: 1400 } };
 const PLAIN = /cloth|banner|foliage|leaves|liquid|flame|verdure|shade|halo|water|hem|damask/;   // moves by its vertices, or is made of loose cards
 const HEAVY = 3500, WORTH = 2200;
+// Bodies: the error allowed in metres, and the distance that earns it. Within arm's reach of the lens they stay as made.
+const BODY_ERRORS = [.006, .016, .045], BODY_REACH = 620, BODY_CLOSE = 7;
 
 export function createLean(quality, { reduce } = {}) {
   const tier = TIERS[quality?.name] ?? TIERS.medium, entries = new Set(), known = new WeakMap(), waiting = new Map(), eye = new Vector3(), at = new Vector3(), m = new Matrix4();
-  let worker = null, serial = 0, disposed = false;
+  let worker = null, serial = 0, turn = 0, disposed = false;
   function ask(job) {
     if (reduce) return Promise.resolve(reduce(job));
     if (typeof Worker === 'undefined') return Promise.reject(new Error('no worker'));
@@ -44,6 +47,31 @@ export function createLean(quality, { reduce } = {}) {
     };
     mesh.onAfterShadow = () => { mesh.geometry.setDrawRange(start, length); if (mesh.isInstancedMesh && state.away) mesh.count = count; };
   }
+  /** Bodies share a handful of views of one model, one to a level: whoever walks away changes to a coarser one. */
+  const wardrobe = new WeakMap(), whole = new WeakMap();
+  function dressed(geometry) {
+    let set = wardrobe.get(geometry); if (set) return set;
+    wardrobe.set(geometry, set = { views: null, errors: [0], ranges: null });
+    if (!geometry.index || geometry.index.count < 3000 || !geometry.attributes.normal || Object.keys(geometry.morphAttributes).length) return set;
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere(); const size = Math.max(.5, geometry.boundingSphere.radius);
+    levels(geometry, BODY_ERRORS.map((e) => e * size)).then(([part]) => {
+      if (disposed) return; set.errors = part.errors; set.ranges = part.ranges;
+      set.views = part.ranges.map((range) => { const g = view(geometry, part); g.setDrawRange(...range); g.boundingBox = geometry.boundingBox; g.userData = geometry.userData; whole.set(g, geometry); return g; });
+      const gone = () => { geometry.removeEventListener('dispose', gone); wardrobe.delete(geometry); for (const g of set.views) g.dispose(); }; geometry.addEventListener('dispose', gone);
+    }).catch(() => {});
+    return set;
+  }
+  const spot = new Vector3();
+  function figure(mesh) {
+    const own = whole.get(mesh.geometry) ?? mesh.geometry, set = dressed(own); if (!set.views) return;
+    mesh.getWorldPosition(spot); const scale = mesh.matrixWorld.getMaxScaleOnAxis() || 1, d = spot.distanceTo(eye) - own.boundingSphere.radius * scale;
+    let level = d < BODY_CLOSE ? 0 : coarsest(set.errors, d / BODY_REACH / scale); const now = set.views.indexOf(mesh.geometry);
+    if (now > level && coarsest(set.errors, d * 1.12 / BODY_REACH / scale) >= now) level = now;   // no flutter at the line
+    if (now !== level) mesh.geometry = set.views[level];
+    if (mesh.userData.leanShadow) return; mesh.userData.leanShadow = true; let start = 0, count = 0;
+    mesh.onBeforeShadow = (_r, _o, _c, light) => { const g = mesh.geometry, s = wardrobe.get(whole.get(g)); start = g.drawRange.start; count = g.drawRange.count; if (s?.ranges) g.setDrawRange(...s.ranges[Math.max(s.views.indexOf(g), coarsest(s.errors, light.right * .0006 / scale))]); };
+    mesh.onAfterShadow = () => mesh.geometry.setDrawRange(start, count);
+  }
   const eligible = (mesh) => mesh.isMesh && mesh.geometry?.index && mesh.geometry.attributes.normal && !Array.isArray(mesh.material) && !mesh.material.transparent && !mesh.material.userData.leaf && !PLAIN.test(`${mesh.name}|${mesh.material.name}`);
 
   function instanced(mesh, entry) {
@@ -64,8 +92,8 @@ export function createLean(quality, { reduce } = {}) {
       order.sort((a, b) => away[a] - away[b]);
       // Deal nearest first; a level that would save little joins the finer one before it and spares a draw call.
       const wanted = part.errors.map(() => 0), light = facets * total < HEAVY;
-      for (let n = 0; n < shown; n++) { const i = order[n]; wanted[light ? 0 : coarsest(part.errors, away[i] / tier.reach / places[i * 4 + 3])]++; }
-      if (light) { wanted[0] = 0; wanted[coarsest(part.errors, nearest / tier.reach / widest)] = shown; }
+      for (let n = 0; n < shown; n++) { const i = order[n]; wanted[light ? 0 : coarsest(part.errors, away[i] / tier.reach * entry.slack / places[i * 4 + 3])]++; }
+      if (light) { wanted[0] = 0; wanted[coarsest(part.errors, nearest / tier.reach * entry.slack / widest)] = shown; }
       for (let l = 0; l < wanted.length - 1; l++) if (wanted[l]) for (let k = l + 1; k < wanted.length; k++) if (wanted[k] && wanted[k] * (part.ranges[l][1] - part.ranges[k][1]) / 3 < WORTH) { wanted[l] += wanted[k]; wanted[k] = 0; }
       let n = 0, used = 0;
       for (let l = 0; l < wanted.length; l++) {
@@ -105,9 +133,10 @@ export function createLean(quality, { reduce } = {}) {
   /**
    * Take over the meshes of a finished group. Returns a release function; the group's owner still disposes the meshes.
    * keep: how much sooner than a building part these are left out, for slight things such as ferns.
+   * slack: how much more error rough things such as crags may show than dressed stone.
    */
-  function add(meshes, { keep = 1 } = {}) {
-    const entry = { keep, deals: [], own: [], at: new Vector3(1e9, 0, 0), near: 0, stale: true, gone: false, next: 0 };
+  function add(meshes, { keep = 1, slack = 1 } = {}) {
+    const entry = { keep, slack, deals: [], own: [], at: new Vector3(1e9, 0, 0), near: 0, stale: true, gone: false, next: 0 };
     // What is dealt by distance stands still, so its matrix need not be composed again every frame.
     for (const mesh of meshes) if (mesh.isMesh && !PLAIN.test(mesh.name)) { mesh.updateMatrix(); mesh.matrixAutoUpdate = false; }
     for (const mesh of [...meshes]) if (mesh.isInstancedMesh) instanced(mesh, entry); else if (mesh.isMesh) { mesh.updateWorldMatrix(true, false); merged(mesh, entry); }
@@ -116,6 +145,7 @@ export function createLean(quality, { reduce } = {}) {
   /** Once a frame. Whoever moved far enough for it to matter is dealt again, a little each frame. */
   function update(position) {
     if (!position || disposed) return; eye.copy(position); const until = performance.now() + 1.2;
+    if (turn++ % 6 === 0 && tier !== TIERS.low) for (const mesh of figures) figure(mesh);
     for (const entry of entries) {
       if (!entry.next && !entry.stale && entry.at.distanceTo(eye) < Math.max(3, entry.near * .06)) continue;
       if (!entry.next) { entry.stale = false; entry.near = Infinity; entry.at.copy(eye); }

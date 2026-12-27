@@ -61,7 +61,7 @@ export function createWorldLights(scene, quality) {
   const ahead = new THREE.Vector3(), centre = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0), lastSun = new THREE.Vector3(), sunUnit = new THREE.Vector3(), wide = new THREE.Vector3();
   const nearFocus = new THREE.Vector3(), nearSun = new THREE.Vector3();
   const nearHz = quality.name === 'ultra' && !quality.handheld ? 60 : 30;
-  let nextNear = -Infinity, nextFar = -Infinity;
+  let nextNear = -Infinity, nextFar = -Infinity, nearLast = false;
   if (quality.shadows) sun.shadow.autoUpdate = false;
   function invalidate() {
     nextNear = nextFar = -Infinity;
@@ -80,10 +80,13 @@ export function createWorldLights(scene, quality) {
     sunUnit.copy(offset).normalize();
     // Reuse the previous light-space projection between updates. A turn,
     // teleport or abrupt sky change immediately invalidates either cascade.
-    // The wide map takes its turn alone: both in one frame would make every twenty-fourth frame the heaviest by far.
     wide.copy(focus).addScaledVector(ahead, far * .5);
-    const farDue = distant && !(now < nextFar && wide.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6);
-    if ((now >= nextNear && !farDue) || nearFocus.distanceToSquared(centre) > 1 || nearSun.distanceToSquared(sunUnit) > 1e-6) {
+    // Something has to be drawn again at once after a leap or a change of light; otherwise the two maps take turns, and
+    // the one that waits keeps, for one frame, a picture that still lies where it was drawn.
+    const moved = nearFocus.distanceToSquared(centre), turned = nearSun.distanceToSquared(sunUnit), leap = moved > 400 || turned > 1e-4, nearDue = now >= nextNear || moved > 1 || turned > 1e-6;
+    const wantFar = distant && !(now < nextFar && wide.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6);
+    const farDue = wantFar && (leap || !nearDue || !nearLast); nearLast = leap || (nearDue && !farDue);
+    if (nearLast) {
       nextNear = now + 1000 / nearHz - 1;
       nearFocus.copy(centre); nearSun.copy(sunUnit);
       sun.shadow.needsUpdate = true;
