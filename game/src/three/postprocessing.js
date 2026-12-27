@@ -148,6 +148,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     releaseAttachments();
   }
   return {
+    /** What the scene is drawn into, or null for the canvas. */
+    get sceneTarget() { return enabled ? sceneTarget ?? composer.renderTarget2 : null; },
     get enabled() { return enabled; }, depthTexture: depthTarget.texture,
     /** Live uniforms of the finishing grade (null without the HDR chain); the atmosphere drives them per realm. */
     mist,
@@ -184,7 +186,6 @@ export function createPostprocessing(renderer, scene, camera, quality) {
         }
       }
       if (!enabled) { renderer.render(scene, camera); return; }
-      if (passes.distortion) auxiliary(distortionTarget, 2, null, distortionClear, 0);
       distortionPass.enabled = Boolean(passes.distortion);
       grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
       // Exposure smear is limited to quick pans on the high tiers. Avoid
@@ -195,8 +196,14 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       // RenderPass turns off automatic clears until it finishes. Restore
       // the flag on failures too, or a direct redraw inherits stale depth.
       const autoClear = renderer.autoClear;
-      try { composer.render(dt); }
-      finally { renderer.autoClear = autoClear; }
+      try {
+        // Every pass below sees the same moment: the scene's matrices are composed once, not once a pass.
+        if (!passes.depth) scene.updateMatrixWorld?.();
+        scene.matrixWorldAutoUpdate = false;
+        if (passes.distortion) auxiliary(distortionTarget, 2, null, distortionClear, 0);
+        composer.render(dt);
+      }
+      finally { renderer.autoClear = autoClear; scene.matrixWorldAutoUpdate = true; }
     },
     /** Only the offscreen targets change with the frame budget. Assigning canvas.width
      * clears the presented image even when the new dimensions are identical. */

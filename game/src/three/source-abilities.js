@@ -4,6 +4,7 @@
  */
 import { Group, Vector3, Vector2, PerspectiveCamera, DataTexture, RGBAFormat, UnsignedByteType } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { LightPool } from '../../../runtime/ability-matrix/packs/linear/src/effects/LightPool.js';
 import { keepCasterClear, stageFlagship, survivePaleGround, tuneFlagships } from './flagship-staging.js';
 import { stageAtelier } from './atelier-staging.js';
@@ -90,7 +91,7 @@ export async function createSourceAbilities(ctx) {
   const compact = ctx.quality?.name === 'low' || ctx.quality?.name === 'medium' || !!globalThis.matchMedia?.('(pointer: coarse)').matches;
   const rigs = summonLoader(compact ? 1 : 3);
   if (typeof window !== 'undefined' && ctx.renderer) {
-    const loader = new GLTFLoader();
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const base = `${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/handcast/models/`;
     const castingBase = `${import.meta.env?.BASE_URL ?? '/'}assets/ability-source/casting/models/`;
     ctx.setLoading?.(.55, 'Binding covenant spirits');

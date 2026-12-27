@@ -27,11 +27,20 @@ try {
   for (const atlas of ['world-tiles.webp', 'equipment-atlas.webp']) {
     assert(cache.some(url => url.endsWith(`/ui/${atlas}`)), `${atlas} precached`);
   }
-  assert(cache.some(url => /simWorker.*\.js$/.test(url)), 'offline simulation worker cached');
   assert(cache.some(url => url.endsWith('/assets/characters/manifest.json')), 'character catalog precached before visiting every model');
-  for (const rig of ['handcast/models/drone.glb', 'casting/models/dragon.glb', 'linear-extended/models/snake.glb']) {
-    assert(cache.some(url => url.endsWith(`/assets/ability-source/${rig}`)), `${rig} precached for offline startup`);
-  }
+  // The install is the title only. Models and effect packs follow once somebody is playing (src/core/offlineFill.js).
+  assert(cache.length < 110, `first install holds ${cache.length} files`);
+  assert(!cache.some(url => /\.(glb|hdr)$/.test(url)), 'no model is part of the first install');
+  // Run the background fill as the game does, for the simulation and one summoned spirit, and see it kept.
+  const plan = await page.evaluate(async () => (await fetch('./offline.json')).json());
+  const wanted = [/simWorker/, /handcast\/models\/drone\.glb$/, /casting\/models\/amethyst_stones\.glb$/, /linear-extended\/models\/snake\.glb$/, /districts\/01\.glb$/].map(test => plan.files.find(([url]) => test.test(url))?.[0]);
+  assert(wanted.every(Boolean), 'the fill list names the simulation, the spirits and the settlements');
+  const kept = await page.evaluate(async files => {
+    for (const url of files) await (await fetch(url, { priority: 'low' })).arrayBuffer();
+    for (let tries = 0; tries < 40; tries++) { const held = await Promise.all(files.map(url => caches.match(url, { ignoreSearch: true }))); if (held.every(Boolean)) return files.length; await new Promise(done => setTimeout(done, 250)); }
+    return 0;
+  }, wanted);
+  assert.equal(kept, wanted.length, 'files fetched by the fill are held by the service worker');
   await context.setOffline(true);
   const response = await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
   assert.equal(response.status(), 200);
@@ -49,6 +58,8 @@ try {
   });
   assert.equal(catalog.status, 200);
   assert(catalog.data && typeof catalog.data === 'object', 'offline character catalog is JSON, not navigation fallback HTML');
+  const offlineFiles = await page.evaluate(async files => (await Promise.all(files.map(async url => { const answer = await fetch(url); return answer.ok && (await answer.arrayBuffer()).byteLength > 0; }))).every(Boolean), wanted);
+  assert(offlineFiles, 'filled files answer without a network');
   const evidence = { testedAt: new Date().toISOString(), passed: true, offlineReload: true, cachedEntries: cache.length, offlineTitle: true, offlineIcons: true, offlineCharacterCatalog: true, browser: 'Chromium headless', limitations: ['Desktop browser simulation only; physical Android/iOS install not tested', 'This test checks the offline shell and catalog, not every unvisited 3D asset'] };
   if (process.env.PWA_EVIDENCE_PATH) {
     await mkdir(dirname(process.env.PWA_EVIDENCE_PATH), { recursive: true });

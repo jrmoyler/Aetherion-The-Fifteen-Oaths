@@ -1,6 +1,7 @@
 import { canopyMaterials } from './wardCanopy.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const root=(import.meta.env?.BASE_URL??'./')+'districts/';
@@ -131,10 +132,10 @@ export function craftKit(model,maps={},canopy=null) {
 
 export async function loadCraft(low=false){
   const loader=new T.TextureLoader();
-  const model=new GLTFLoader().loadAsync(root+'Craft.glb');
+  const model=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(root+'Craft.glb');
   // The mobile tier keeps the original clear streets, without loading or
   // uploading detail meshes. A missing optional kit never blocks a visit.
-  const canopy=low?null:new GLTFLoader().loadAsync(root+'Canopy.glb');
+  const canopy=low?null:new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(root+'Canopy.glb');
   const maps={};
   const loaded=new Set();
   const surfaces=Object.entries(finishes).map(async ([key,name])=>{

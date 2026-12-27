@@ -45,7 +45,8 @@ export function createCoverCells(group, items, buildCover) {
       if (inRange && !cell.batch) {
         cell.batch = buildCover(cell.items);
         cell.items = null;
-        group.add(cell.batch);
+        cell.batch.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
+        group.add(cell.batch); cell.batch.updateMatrixWorld(true);
       }
       if (cell.batch) cell.batch.visible = inRange;
       if (inRange) visible++;

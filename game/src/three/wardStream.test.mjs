@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { Scene,Matrix4 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { craftKit } from './wardKit.js';
 import { buildWard } from './wardArchitecture.js';
 import { streamWards } from './wardStream.js';
@@ -17,7 +18,7 @@ registerHooks({resolve(id,context,next){
 const {CollisionWorld}=await import('../core/collision.js');
 async function read(name){
   const b=readFileSync(new URL('../../public/districts/'+name+'.glb',import.meta.url));
-  return (await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
+  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
 }
 const library=await read('Craft');
 const kit=craftKit(library);

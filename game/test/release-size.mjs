@@ -1,6 +1,6 @@
 // Run after Vite and Workbox. Count every title module, including preloads,
 // and all emitted JS under assets (workers and review tooling included).
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 const dist = new URL('../dist/', import.meta.url);
@@ -8,24 +8,29 @@ const read = path => readFileSync(new URL(path, dist));
 const markup = read('index.html').toString();
 const initial = new Set([...markup.matchAll(/(?:src|href)="\.\/assets\/([^"]+\.js)"/g)].map(m => m[1]));
 const modules = readdirSync(new URL('assets/', dist)).filter(name => name.endsWith('.js'));
+// The offline copy comes in two parts: what the service worker installs before anybody has pressed Play, and the list
+// that core/offlineFill.js works through behind the game. Every file the game can need must be in one of them.
+const serviceWorker = read('sw.js').toString();
+const plan = JSON.parse(read('offline.json')), later = new Set(plan.files.map(([url]) => url));
+const installed = [...new Set([...serviceWorker.matchAll(/url:"([^"]+)"/g)].map((m) => m[1]))];
+const offline = (path) => installed.some((url) => url.includes(path)) || [...later].some((url) => url.includes(path));
 const terrain = modules.filter(name => name.startsWith('relief-'));
 assert.equal(terrain.length, 1);
 assert.ok(initial.has(terrain[0]));
-assert.ok(read('sw.js').includes(terrain[0]), 'offline terrain missing');
+assert.ok(installed.includes('assets/' + terrain[0]), 'the title needs its terrain without a network');
 const casts = modules.filter(name => name.startsWith('casts-'));
 assert.equal(casts.length, 1);
 assert.ok(!initial.has(casts[0]), 'the spellbook table must wait until after the title');
-assert.ok(read('sw.js').includes(casts[0]), 'offline spellbook rules missing');
+assert.ok(offline(casts[0]), 'offline spellbook rules missing');
 const castSample = read('assets/' + casts[0]).subarray(200000, 200200);
-const serviceWorker = read('sw.js').toString();
 for (let i = 1; i <= 15; i++) {
   const sheet = 'assets/icons/oath-' + String(i).padStart(2, '0') + '.webp';
-  assert.ok(serviceWorker.includes(sheet), 'offline hotbar missing ' + sheet);
+  assert.ok(offline(sheet), 'offline hotbar missing ' + sheet);
 }
 for (let i = 1; i <= 32; i++) {
   const plate = String(i).padStart(2, '0');
   for (const file of ['districts/' + plate + '.glb', 'ui/roads/' + plate + '.webp']) {
-    assert.ok(serviceWorker.includes(file), 'offline district missing ' + file);
+    assert.ok(offline(file), 'offline district missing ' + file);
   }
 }
 for (const prefix of ['ability-data-', 'district-gates-', 'district-text-']) {
@@ -33,19 +38,30 @@ for (const prefix of ['ability-data-', 'district-gates-', 'district-text-']) {
   assert.equal(matches.length, 1, 'expected one shared table for ' + prefix);
   const [file] = matches;
   assert.equal(initial.has(file), prefix !== 'district-text-', 'unexpected title dependency ' + file);
-  assert.ok(serviceWorker.includes(file), 'missing offline table ' + file);
+  assert.ok(offline(file), 'missing offline table ' + file);
   const worker = modules.find(name => name.startsWith('simWorker-'));
   assert.ok(read('assets/' + worker).includes(file), 'simulation must share ' + file);
 }
-assert.ok(serviceWorker.includes('districts/Craft.glb'), 'missing workshop library');
-assert.ok(serviceWorker.includes('districts/Canopy.glb'), 'missing canopy library');
+assert.ok(offline('districts/Craft.glb'), 'missing workshop library');
+assert.ok(offline('districts/Canopy.glb'), 'missing canopy library');
 for(const name of ['castle_brick_01','grey_roof_tiles','medieval_wood','metal_plate','monastery_stone_floor','quatrefoil_jacquard_fabric']) {
   for(const channel of ['diff','arm','nor_gl']) {
     const path='districts/surfaces/'+name+'_'+channel+'.webp';
-    assert.ok(serviceWorker.includes(path), 'offline surface missing '+path);
+    assert.ok(offline(path), 'offline surface missing '+path);
   }
 }
 const sample = read('assets/' + terrain[0]).subarray(900, 1100);
+// A first visit installs the title and nothing else: no world, no models, no effect packs.
+const sizeOf = (url) => statSync(new URL(url, dist)).size, install = installed.reduce((sum, url) => sum + sizeOf(url), 0), fill = plan.files.reduce((sum, [, size]) => sum + size, 0);
+for (const name of initial) assert.ok(installed.includes('assets/' + name), 'the title cannot start offline without ' + name);
+for (const url of ['index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'ui/world-tiles.webp', 'ui/equipment-atlas.webp', 'ui/hero-portraits.webp', 'assets/characters/manifest.json']) assert.ok(installed.includes(url), 'shell without ' + url);
+for (const url of installed) assert.ok(!/\.(glb|hdr|ktx2|bin)$/.test(url) && !later.has(url), 'too much for a first visit: ' + url);
+for (const [url, size] of plan.files) assert.equal(sizeOf(url), size, 'the fill list names a file that is not there: ' + url);
+for (const url of plan.enter) assert.ok(later.has(url), 'fetched ahead of Play but not kept: ' + url);
+assert.ok(plan.enter.some((url) => /\/world-/.test(url)), 'the world is not fetched ahead of Play');
+assert.ok(modules.filter((name) => /^simWorker-/.test(name)).every((name) => offline(name)), 'offline play needs the simulation');
+assert.ok(installed.length <= 80 && install < 7_000_000, `first install is ${installed.length} files, ${install} bytes`);
+assert.ok(fill < 72_000_000, `the whole offline copy is ${fill} bytes`);
 let largest = 0, all = 0, title = 0, zipped = 0;
 for (const name of modules) {
   const data = read('assets/' + name);
@@ -64,7 +80,7 @@ for (let i = 1; i <= 15; i++) {
   assert.ok(modules.some((name) => name !== chunk && read('assets/' + name).includes(chunk)), 'nothing loads ' + chunk);
 }
 for (const name of modules) assert.ok(!read('assets/' + name).includes('import.meta.glob'), 'unresolved import.meta.glob in ' + name);
-console.log({ largest, title, titleGzip: zipped, all });
+console.log({ install, installFiles: installed.length, fill, fillFiles: later.size, largest, title, titleGzip: zipped, all });
 assert.ok(largest < 2_700_000, 'individual JS file exceeds budget');
 assert.ok(title < 3_200_000 && zipped < 1_200_000, 'title JS exceeds budget');
 // Raised from 24.6 MB for the connect-and-play upgrade (thirty ultimates, fifteen boss scripts, weapons, animals, and 4,930 spellbook casts in on-demand packs); everything added loads after the title (docs/upgrades/CONNECT_AND_PLAY.md).

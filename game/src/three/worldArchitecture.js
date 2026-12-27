@@ -55,7 +55,7 @@ function sway(mat, wind, banner) {
 // Use the full authored city plans: stepped foundries, archive vaults, water
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
-export function buildSanctuaries(ctx, { stream = false } = {}) {
+export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
   const dusk = { value: 0 };             // 0 by day, 1 at night: lamps, and the light they throw on the paving
   const wind = { value: new THREE.Vector3() };
   const elTime = { value: 0 };
@@ -117,7 +117,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.52;mat.roughness=.08;mat.envMapIntensity=3.2;}
     } else if(key==='rock.cliff'){
       const tone=new THREE.Color(color),pale=Math.min(tone.r,tone.g,tone.b)>.7;   // the snow-capped ranges are tinted almost white
-      mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.09?'none':'turf')});
+      mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.17?'none':'turf')});
     } else {
       const fam=familyOf(key);
       const maps=fam?surfaceMaps(fam[0],fam[1],texSize):null;
@@ -182,6 +182,7 @@ export function buildSanctuaries(ctx, { stream = false } = {}) {
       vertices: main.reduce((s,p)=>s+(p.verts||0),0) + detail.reduce((s,p)=>s+(p.verts||0),0),
       instances: detail.reduce((s,p)=>s+(p.count||0),0),
     };
+    if (lean) { city.updateWorldMatrix(true, true); lean.add([...main, ...detail].map((p) => p.mesh)); }
     m.built = true;
     m.assembly = null;
   }

@@ -275,7 +275,8 @@ export function streamEstates(ctx) {
           entry.value.group.visible=distance<405;
           if(distance<405) entry.value.update(p,reduced);
         } else if(!entry.pending && elapsed>=entry.retry) {
-          entry.pending=assembleEstate(site,ctx,state).then(value=>{
+          entry.pending=assembleEstate(site,ctx,state).then(async value=>{
+            await ctx.render?.warm?.(value.group);
             if(disposed || !entry.near) {value.dispose();return;}
             entry.remove=ctx.collision && installEstateSolids(ctx.collision,site);
             entry.value=value;

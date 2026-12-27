@@ -80,14 +80,16 @@ export function createWorldLights(scene, quality) {
     sunUnit.copy(offset).normalize();
     // Reuse the previous light-space projection between updates. A turn,
     // teleport or abrupt sky change immediately invalidates either cascade.
-    if (now >= nextNear || nearFocus.distanceToSquared(centre) > 1 || nearSun.distanceToSquared(sunUnit) > 1e-6) {
+    // The wide map takes its turn alone: both in one frame would make every twenty-fourth frame the heaviest by far.
+    wide.copy(focus).addScaledVector(ahead, far * .5);
+    const farDue = distant && !(now < nextFar && wide.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6);
+    if ((now >= nextNear && !farDue) || nearFocus.distanceToSquared(centre) > 1 || nearSun.distanceToSquared(sunUnit) > 1e-6) {
       nextNear = now + 1000 / nearHz - 1;
       nearFocus.copy(centre); nearSun.copy(sunUnit);
       sun.shadow.needsUpdate = true;
     }
-    if (!distant) return;
-    centre.copy(focus).addScaledVector(ahead, far * .5);
-    if (now < nextFar && centre.distanceToSquared(last) < 64 && sunUnit.distanceToSquared(lastSun) < 1e-6) return;
+    if (!farDue) return;
+    centre.copy(wide);
     nextFar = now + 399; last.copy(centre); lastSun.copy(sunUnit);
     followFar(centre, wide.copy(sunUnit).multiplyScalar(430)); distant.updateMatrixWorld(); distant.shadow.needsUpdate = true;
   }

@@ -100,7 +100,11 @@ export function initRealmSky(ctx, sky) {
     Object.assign(goalClouds, next.clouds); Object.assign(goalSky, next.sky);
     if (first) { Object.assign(B.cloudState, goalClouds); Object.assign(skyNow, goalSky); }   // no deck sweeping through the camera on load
     auroraGoal = next.world === 'arctic' ? 1 : 0;
-    if (auroraGoal && !aurora) { aurora = B.auroraMesh(); aurora.name = 'Biome Triad aurora'; scene.add(aurora); }
+    if (auroraGoal && !aurora) { aurora = B.auroraMesh(); aurora.name = 'Biome Triad aurora'; 
+      // The rays fade at whole numbers of u, but the source starts each curtain part of the way to the next one, which
+      // cuts it off along a straight line. Start them all on a whole number.
+      const uv = aurora.geometry.attributes.uv, each = uv.count / 5; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + Math.floor(i / each) * .63); uv.needsUpdate = true;
+      scene.add(aurora); }
   }
 
   /** direction: unit vector to the sun. weather: { kind, intensity }. biome: the realm biome under the player. */

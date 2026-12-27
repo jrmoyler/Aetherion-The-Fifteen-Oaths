@@ -20,9 +20,11 @@ function gradeBody({ base, disk }) {
   return `vec3 skyC = ${base} * skyGain * uSkyTint;
 			float sunward = max( cosTheta, 0.0 );
 			float band = 1.0 - smoothstep( -0.03, 0.26, direction.y );
-			vec3 horizonC = uHorizon * ( 1.0 + uHaze * pow( sunward, 5.0 ) );
+			// At the very horizon the dome is exactly the fog colour, sunward too, or the sea ends in a ruled line.
+			float clear = smoothstep( 0.0, 0.075, direction.y );
+			vec3 horizonC = uHorizon * ( 1.0 + uHaze * pow( sunward, 5.0 ) * clear );
 			skyC = mix( skyC, horizonC, band * band * ( 3.0 - 2.0 * band ) );
-			skyC += uGlow * ( pow( sunward, 60.0 ) * 1.4 + pow( sunward, 8.0 ) * 0.22 ) * ( 1.0 - ${disk} );
+			skyC += uGlow * ( pow( sunward, 60.0 ) * 1.4 + pow( sunward, 8.0 ) * 0.22 ) * clear * ( 1.0 - ${disk} );
 			// The dome stays under the bloom threshold. The sun disk may be brighter, but is capped
 			// below the threshold too: an unbounded disk fed the bloom a core that veiled the sky.
 			skyC = mix( min( skyC, vec3( .97 ) ), min( skyC, vec3( 1.7 ) ), ${disk} );

@@ -21,7 +21,10 @@ export function classifyGpu(renderer) {
   const r = String(renderer || '').toLowerCase();
   if (!r) return 'unknown';
   if (/swiftshader|llvmpipe|softpipe|mesa offscreen|basic render/.test(r)) return 'software';
-  if (/\b(rtx|gtx|geforce|quadro|radeon (rx|pro|vii)|rx \d{3,4}|arc a\d|apple m\d|apple gpu)\b/.test(r)) return 'discrete';
+  // Names that sound like a card but are not: Radeon graphics inside a processor ("Radeon(TM) Graphics", "Vega 8
+  // Graphics", "780M") and the smallest GeForce chips. Taken for 'unknown' or 'discrete' they were handed the high tier.
+  if (/radeon(\(tm\))? (rx )?(graphics|vega \d{1,2}\b(?! ?(56|64))|\d{3}m\b|r[2-7]\b|hd \d)|geforce (mx ?\d|gt ?\d|9\d0m|8\d0m)/.test(r) && !/vega (56|64)/.test(r)) return 'integrated';
+  if (/\b(rtx|gtx|geforce|quadro|radeon (rx|pro|vii)|rx \d{3,4}|arc(\(tm\))? [ab]\d+m?|apple m\d|apple gpu)\b/.test(r)) return 'discrete';
   if (/intel|iris|uhd|hd graphics|adreno|mali|powervr|apple a\d/.test(r)) return 'integrated';
   return 'unknown';
 }
@@ -65,7 +68,25 @@ export function detectQuality() {
   const cores = navigator.hardwareConcurrency ?? 8;
   const touch = isTouch();
   const gpu = touch ? 'unknown' : probeGpu();
-  return { ...TIERS[pickTier({ touch, mem, cores, gpu })], gpu };
+  const name = pickTier({ touch, mem, cores, gpu }), known = ORDER.indexOf(learned());
+  return { ...TIERS[known >= 0 && known < ORDER.indexOf(name) ? ORDER[known] : name], gpu, auto: true };
+}
+
+// A guess from names is only a guess. When a device the game chose for itself cannot hold its tier even at the lowest
+// resolution, the next visit starts one tier down. A tier the player picks is never overruled.
+const ORDER = ['low', 'medium', 'high', 'ultra'], LEARNED = 'aetherion.quality.learned';
+function learned() { try { return localStorage.getItem(LEARNED); } catch { return null; } }
+/** Watches a running game. Call about once a second with the average frame time and whether resolution relief is used up. */
+export function createTierWatch(quality, { patience = 45, slowMs = 30 } = {}) {
+  let trouble = 0, done = !quality.auto || quality.name === 'low';
+  return (averageMs, spent) => {
+    if (done) return null;
+    trouble = Math.max(0, trouble + (spent && averageMs > slowMs ? 1 : -2));
+    if (trouble < patience) return null;
+    done = true; const lower = ORDER[ORDER.indexOf(quality.name) - 1];
+    try { localStorage.setItem(LEARNED, lower); } catch { /* private mode */ }
+    return lower;
+  };
 }
 
 export function saveQuality(name) { try { localStorage.setItem('aetherion.quality', name); } catch { /* ignore */ } }

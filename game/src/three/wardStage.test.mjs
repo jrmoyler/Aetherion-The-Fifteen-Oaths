@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { Matrix4 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { wards } from '../../../shared/ward-plan.js';
 import { trialFor,trialHeight } from '../../../shared/ward-trials.js';
 import { craftKit } from './wardKit.js';
@@ -14,7 +15,7 @@ registerHooks({resolve(id,context,next){
 }});
 const { CollisionWorld }=await import('../core/collision.js');
 const file=readFileSync(new URL('../../public/districts/Craft.glb',import.meta.url));
-const kit=craftKit((await new GLTFLoader().parseAsync(
+const kit=craftKit((await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(
   file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'')).scene);
 
 for(const n of [9,15,16]) test(trialFor(n).name+' · every segment and lift clears the live capsule',()=>{

@@ -103,7 +103,7 @@ export function createRealmFlora(ctx, wind) {
 
   return {
     /** Wind around `target`; `eye` is where the camera is, which decides how much of each tree is drawn. */
-    update(target, reduced, eye) { motion.update(target, reduced); forest.view(eye ?? target); },
+    update(target, reduced, camera, lights) { motion.update(target, reduced); forest.view(camera?.position ?? target, camera, lights); },
     /** Stand one tile's trees: a list of { key, x, y, z, height, turn, colour }, height in metres. */
     plant: (plants) => forest.plant(plants),
     /** Grow the species these plants need, a step at a time (yield* it before `plant`). */
@@ -147,7 +147,9 @@ export function createRealmFlora(ctx, wind) {
     /** One tile's boulders from a list of { biome, x, y, z, sx, sy, sz, turn, shade }, tinted to the realm's bedrock. */
     boulders(items) {
       const group = new THREE.Group(), byShape = new Map(); group.name = 'Flora (boulders)';
-      for (const item of items) { const shape = `${Math.floor(item.turn * 7) % 3}:${item.biome}`; item.colour = realmRock(item.biome).multiplyScalar(1.7 * item.shade); if (!byShape.has(shape)) byShape.set(shape, []); byShape.get(shape).push(item); }
+      // Each tile breaks its rock one way, so a tile costs one draw; the next tile over breaks it another.
+      const cut = items.length ? Math.floor(Math.abs(items[0].x) + Math.abs(items[0].z)) % 3 : 0;
+      for (const item of items) { const shape = `${cut}:${item.biome}`; item.colour = realmRock(item.biome).multiplyScalar(1.7 * item.shade); if (!byShape.has(shape)) byShape.set(shape, []); byShape.get(shape).push(item); }
       for (const [shape, list] of byShape) group.add(instances(boulder(parseInt(shape)), rockMaterial(list[0].biome), list, (item) => [item.sx, item.sy, item.sz], !low));
       return group;
     },

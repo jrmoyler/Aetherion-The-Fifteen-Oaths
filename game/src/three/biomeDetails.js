@@ -79,7 +79,7 @@ export function createBiomeDetails(ctx){
   const mineral=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,metalness:.08});
   const transform=new THREE.Object3D(),tint=new THREE.Color();let disposed=false;
   function build(ix,iz,size,parent){
-    if(disposed)return;
+    const made=[];if(disposed)return made;
     const lists={fern:[],reed:[],flower:[],crystal:[],scree:[]};
     const budget=low?50:medium?110:180;
     for(let i=0;i<budget;i++){
@@ -104,8 +104,9 @@ export function createBiomeDetails(ctx){
         const s=.7+p.r*.8;transform.position.set(p.x,p.y,p.z);transform.rotation.set(0,p.r*6.283,0);
         transform.scale.set(kind==='scree'?s*.42:s,kind==='scree'?s*.19:s,kind==='scree'?s*.33:s);transform.updateMatrix();mesh.setMatrixAt(i,transform.matrix);
         tint.set(p.biome==='crimson'?'#bd8a80':p.biome==='glacial'?'#deefff':p.biome==='volcanic'?'#6e6861':p.biome==='canyon'?'#d3b38c':'#ffffff');mesh.setColorAt(i,tint);
-      });mesh.computeBoundingSphere();parent.add(mesh);
+      });mesh.computeBoundingSphere();parent.add(mesh);made.push(mesh);
     }
+    return made;
   }
   return {build,update(t){time.value=t;},dispose(){disposed=true;Object.values(geometries).forEach(g=>g.dispose());plant.dispose();mineral.dispose();}};
 }

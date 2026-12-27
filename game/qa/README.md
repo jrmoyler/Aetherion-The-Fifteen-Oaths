@@ -56,3 +56,14 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium node qa/audio-probe.mjs [out.js
 ```
 
 Renders every procedural sound alone through the real engine in an `OfflineAudioContext` and prints its loudness, peak, spectral centroid, share of harsh energy (2.5 to 6 kHz), length, and how alike two takes are. It finds sounds that clip, vanish, hiss or repeat; it does not replace ears.
+
+## Frame ledger
+
+```sh
+npx vite preview --port 4184 &                       # a finished build
+TIERS=low,medium,high OATHS=1,9,13 node qa/perf.mjs qa/out/perf.json
+```
+
+Plays the real game with every GPU draw stubbed out and books each frame's calls and triangles by pass (main, near shadow, far shadow, screen) and subsystem on the plaza, at the gate and on the road, then walks the road and reports script time per frame, long tasks, garbage and memory. Budgets: low 0.7 M triangles and 200 calls, medium 1.8 M and 300, high 3.5 M. It says nothing about GPU time; nothing in it is a frame rate.
+
+`qa/world-stage.mjs` photographs the open country from a list of eyes and hours.

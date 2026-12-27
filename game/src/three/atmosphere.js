@@ -12,6 +12,8 @@ import { realmWeather } from './realmWeather.js';
 import { initRealmSky } from './realmSky.js';
 import { gradeSkyShader, skyGradeUniforms } from './sky-grade.js';
 
+// Realms of dark stone need more light in the shade, or their slopes close up into silhouettes.
+const FILL={volcanic:1.55,alpine:1.4,badlands:1.25,crimson:1.2,industrial:1.2,highland:1.15};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrapHour=h=>((h%24)+24)%24;
 export function initAtmosphere(ctx){
@@ -35,10 +37,10 @@ export function initAtmosphere(ctx){
   if(ctx.params?.has?.('timescale')&&Number.isFinite(initialScale))scale=clamp(initialScale,0,500);
   const sunOffset=new THREE.Vector3(),direction=new THREE.Vector3(),dayFog=new THREE.Color('#b5c7c4'),nightFog=new THREE.Color('#141f30'),sunsetFog=new THREE.Color('#c98a62');
   // The realm mood eases across borders like the air does: every number below is lerped toward the realm's own.
-  const moodKey=['az','alt','fog','sat','contrast','vignette','exposure'],moodNow={},moodGoal={};
+  const moodKey=['az','alt','fog','sat','contrast','vignette','exposure','fill'],moodNow={fill:1},moodGoal={fill:1};
   const moodCol={horizon:[new THREE.Color(),new THREE.Color()],glow:[new THREE.Color(),new THREE.Color()],sun:[new THREE.Color(),new THREE.Color()],sky:[new THREE.Color(),new THREE.Color()],ground:[new THREE.Color(),new THREE.Color()],zenith:[new THREE.Color(),new THREE.Color()]};
   const gradeCol={shadow:[[0,0,0],[0,0,0]],light:[[1,1,1],[1,1,1]]};
-  function setMood(biome,snap){const m=realmMood(biome);for(const k of moodKey){moodGoal[k]=m[k];if(snap)moodNow[k]=m[k];}
+  function setMood(biome,snap){const m=realmMood(biome);for(const k of moodKey){moodGoal[k]=k==='fill'?FILL[biome]??1:m[k];if(snap)moodNow[k]=moodGoal[k];}
     for(const k in moodCol){if(k==='zenith')moodCol[k][1].setRGB(...m.zenith);else moodCol[k][1].set(m[k]);if(snap)moodCol[k][0].copy(moodCol[k][1]);}
     for(const k in gradeCol){gradeCol[k][1]=hexRGB(m[k]);if(snap)gradeCol[k][0]=gradeCol[k][1].slice();}}
   setMood(OATH_BY_ID[ctx.params?.get?.('oath')]?.biome??'meadow',true);
@@ -78,9 +80,9 @@ export function initAtmosphere(ctx){
     updateCelestialKey(sun, sunOffset, direction, intensity);
     if(direction.y>0)sun.color.multiply(tmp.copy(moodCol.sun[0]).lerp(warm.set(1,1,1),.25));
     // Open shade sits about two and a half stops under the sun, as it does outdoors: form without black holes.
-    scene.environmentIntensity=(2.1-daylight*1.45)*(1-intensity*.2);
+    scene.environmentIntensity=(2.1-daylight*(1.45-.07*moodNow.fill))*(1-intensity*.2);
     hemi.color.copy(moodCol.sky[0]).lerp(tmp.set('#3d5484'),night*.85);hemi.groundColor.copy(moodCol.ground[0]).multiplyScalar(.5+daylight*.5);
-    hemi.intensity=(.95+daylight*.7)*(1-intensity*.12);
+    hemi.intensity=(.95+daylight*.78*moodNow.fill)*(1-intensity*.12);
     if(ctx.renderer)ctx.renderer.toneMappingExposure=baseExposure*moodNow.exposure*(1+night*.3)*(1+intensity*.08);
     if(scene.fog){
       // Aerial perspective: the realm's horizon by day, its warm sunset band at twilight, and in-scattered sunlight

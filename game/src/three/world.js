@@ -1,4 +1,5 @@
 import { streamWards } from './wardStream.js';
+import { createLean } from './lean.js';
 import { approachWeight } from '../../../shared/road-approaches.js';
 import { streamRoads } from './roadDistricts.js';
 import { streamEstates } from './estates.js';
@@ -17,6 +18,7 @@ import {createRealmLandmarks} from './realmLandmarks.js';
 import {createRealmCreatures} from './realmCreatures.js';
 import {createDeferredCover,detailRanges} from './world-detail.js';
 import {createTrunkGrid} from './trunk-grid.js';
+import {createRoadside} from './roadside.js';
 import {createGroundAtlas} from './ground/ground-atlas.js';
 import {growthAt} from './ground/growth.js';
 import {createGrass} from './ground/grass.js';
@@ -27,10 +29,14 @@ const SNOW_LINE={glacial:34,alpine:150,highland:104};
 const DENSITY={forest:1,marsh:.9,meadow:.6,coast:.7,cliffs:.75,glacial:.55,alpine:.6,highland:.45,crimson:.7,terraces:.55,canyon:.3,plateau:.3,badlands:.22,volcanic:.14,industrial:.16};
 const colors={volcanic:0x45413b,glacial:0xc5d1cd,alpine:0x727d6a,coast:0x9c9a72,canyon:0x9a805a,cliffs:0x78866b,forest:0x4a6840,marsh:0x526a45,meadow:0x6e8150,highland:0x7a7966,badlands:0x74695b,crimson:0x76504a,terraces:0x77755e,plateau:0x817b60,industrial:0x6a6a5a};
 const seed=(x,z)=>{let v=Math.imul(x|0,374761393)^Math.imul(z|0,668265263);v=Math.imul(v^(v>>>13),1274126177);return((v^(v>>>16))>>>0)/4294967296;};
+/** Ground does not move: place it once instead of composing its matrices every frame. */
+function still(root){root.updateMatrixWorld(true);root.traverse(o=>{o.matrixAutoUpdate=false;});}
 export async function initWorld(ctx){
   const districts=streamEstates(ctx);
   const roads=streamRoads(ctx);
-  const wards=streamWards(ctx);
+  // Settlements and cities are drawn at the detail their distance deserves.
+  const lean=createLean(ctx.quality);
+  const wards=streamWards(ctx,undefined,lean);
   const scene=ctx.scene, tier=ctx.quality?.name, low=tier==='low', medium=tier==='medium';
   const chunks=new Map(), jobs=[], trunks=createTrunkGrid();
   let focusX=0, focusZ=0, cell='', disposed=false;
@@ -45,11 +51,13 @@ export async function initWorld(ctx){
   const rocks=new Map(),rockOf=biome=>{if(!rocks.has(biome))rocks.set(biome,realmRock(biome));return rocks.get(biome);},snowColour=new THREE.Color('#e6ecee');
   // Bare rock as the terrain paints it on a face, for the buttresses that stand in one.
   const PAINTED={canyon:.18,badlands:.2,crimson:.6,volcanic:.3};
+  const roadside=createRoadside(ctx,trunks,rockOf);
   const outcrops=createOutcrops(tier,(c,spot)=>{
     const {biome}=spot,region=regionAt(spot.x,spot.z),own=rockOf(biome);
     if(biome==='coast'){c.set('#d6cebd');return;}
     if(PAINTED[biome]&&paintGround(c,region,spot.x,spot.z,Math.max(spot.ground,1),.3,0,facePaint).painted)c.lerp(own,1-PAINTED[biome]);else c.copy(own);
     c.multiplyScalar((biome==='volcanic'?1.9:1)*(.9+.25*seed(spot.x*7,spot.z*7)));
+    const bright=c.r*.21+c.g*.72+c.b*.07;if(bright<.085)c.multiplyScalar(.085/Math.max(bright,.02));
   });
   const facePaint={};
   // Pause work only between complete rows. The scene retains the old surface
@@ -68,7 +76,7 @@ export async function initWorld(ctx){
       for (let i = 0; i < p.count; i++) {
         const v = sampleTerrain(x+p.getX(i), z+p.getZ(i), sample);
         grid[i] = v.h;
-        fields[3*i] = v.roadW;
+        fields[3*i] = v.road;
         fields[3*i+1] = v.plaza;
         fields[3*i+2] = v.lava;
         if (i % stride === res) yield;
@@ -78,7 +86,7 @@ export async function initWorld(ctx){
       const wx=x+p.getX(i),wz=z+p.getZ(i),o=regionAt(wx,wz);
       let up;
       if (grid) {
-        sample.h = grid[i]; sample.roadW = fields[i*3]; sample.plaza = fields[i*3+1]; sample.lava = fields[i*3+2];
+        sample.h = grid[i]; sample.road = fields[i*3]; sample.plaza = fields[i*3+1]; sample.lava = fields[i*3+2];
         const u = i % stride, v = Math.floor(i / stride);
         const hx = (u+offset <= res ? grid[i+offset] : heightAt(wx+2.5,wz))
                  - (u >= offset ? grid[i-offset] : heightAt(wx-2.5,wz));
@@ -94,8 +102,11 @@ export async function initWorld(ctx){
       // The distant underlay is coarse: keep each of its vertices under the real ground around it so it never
       // rises through the detailed tiles in a hollow.
       if(size!==TILE){const e=size/res*.5;y=Math.min(y,heightAt(wx-e,wz),heightAt(wx+e,wz),heightAt(wx,wz-e),heightAt(wx,wz+e),heightAt(wx-e,wz-e),heightAt(wx+e,wz+e),heightAt(wx-e,wz+e),heightAt(wx+e,wz-e))-2;}
-      if(size===TILE) s.roadW=Math.max(s.roadW,approachWeight(wx,wz));
-      p.setY(i,y);masks.set([s.roadW,s.plaza,s.lava],i*3);
+      // The land is levelled far to either side of a road, but only the road itself is trodden. The mask falls off
+      // evenly with the distance, so it survives coarse tiles; the shader finds the worn edge in it.
+      let lane=s.road<18?1-s.road/18:0;if(size===TILE){const w=approachWeight(wx,wz);if(w>0)lane=Math.max(lane,.5+.5*w);}
+      s.roadW=THREE.MathUtils.smoothstep(lane,.58,.84);
+      p.setY(i,y);masks.set([lane,s.plaza,s.lava],i*3);
       // Steep ground shows the bedrock of the realm's Biome Triad world; cold realms carry snow on what is not too steep.
       // The realm's Biome Triad world colours its own ground (shore, strata, ice, snow) against these heights and slopes.
       paintGround(c,o,wx,wz,s.h,up,s.lava,painted);kinds[i]=painted.kind;realms[i]=painted.index;
@@ -116,9 +127,6 @@ export async function initWorld(ctx){
   }
   function updateTileDetail(tile) {
     tile.visibleCoverCells = tile.updateCover(viewX, viewZ, ranges.cover);
-    const [x0,z0,x1,z1]=tile.bounds,away=Math.hypot(Math.max(x0-viewX,0,viewX-x1),Math.max(z0-viewZ,0,viewZ-z1));
-    // A band between the two distances keeps a tile from flickering back and forth at its edge.
-    const far=away>(tile.coarse?95:115);if(far!==tile.coarse){tile.coarse=far;outcrops.detail(tile.stands,far);}
   }
   function* build({ix, iz, resolution}) {
     const key=ix+','+iz, existing=chunks.get(key);
@@ -127,6 +135,7 @@ export async function initWorld(ctx){
       const replacement=yield* terrain(x,z,TILE,resolution);
       existing.group.remove(existing.surface);
       existing.group.add(replacement);
+      still(replacement);
       // Keep surface first for mesh inspection after crossing LOD boundaries.
       existing.group.children.unshift(existing.group.children.pop());
       existing.group.userData.resolution = resolution;
@@ -197,9 +206,12 @@ export async function initWorld(ctx){
     yield* flora.prepare(plants);
     const {trunks: footprints, remove: fell}=flora.plant(plants);
     group.userData.trunks=footprints;
-    details.build(ix,iz,TILE,group);
+    // Ferns, flowers and pebbles are only worth drawing within a stone's throw.
+    const litter=details.build(ix,iz,TILE,group);
+    group.updateMatrixWorld(true);
+    const leave=[lean.add(litter,{keep:.2}),lean.add(stands.children)],clear=()=>{for(const done of leave)done();};
     const tile={
-      ix, iz, group, surface, resolution, fell, stands,
+      ix, iz, group, surface, resolution, fell, clear,
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
       updateCover:createDeferredCover(ix*TILE, iz*TILE, TILE, group, sampleCover, flora.cover),
       removeTrunks:trunks.add(footprints),
@@ -207,6 +219,7 @@ export async function initWorld(ctx){
     updateTileDetail(tile);
     group.name='Terrain '+key;
     scene.add(group);
+    still(group);
     chunks.set(key,tile);
   }
   function drain(work) {
@@ -227,6 +240,7 @@ export async function initWorld(ctx){
   }
   function unload(tile) {
     tile.removeTrunks();
+    tile.clear();
     tile.fell();
     scene.remove(tile.group);
     tile.surface.geometry.dispose();
@@ -270,7 +284,7 @@ export async function initWorld(ctx){
   // Ocean extends beyond the entire continent; land clips the surface naturally.
   // Sea and marsh pool are Biome Triad water; the sea takes the look of the realm the player stands in.
   const water=realmWater(ctx,{atlas:canvas?atlas:null,hidden:grass?[grass.group]:[]});
-  const architecture=buildSanctuaries(ctx, { stream: true });
+  const architecture=buildSanctuaries(ctx, { stream: true, lean });
   // Coarse continent underlay closes the horizon while near tiles stream in.
   const horizon=drain(terrain(0,0,5800,low?64:medium?96:128));horizon.position.y=-1.8;horizon.name='Continuous distant continent';scene.add(horizon);
   // Each realm's ambient wildlife, from its Biome Triad world (scenery only: no collision, no targeting, no simulation).
@@ -287,7 +301,7 @@ export async function initWorld(ctx){
     const playerPosition=player?.position ?? player?.root?.position;
     const cameraPosition=ctx.camera?.position;
     const target=playerPosition ?? cameraPosition;
-    flora.update(playerPosition,ctx.actors?.orbit?.reducedMotion,cameraPosition);
+    flora.update(playerPosition,ctx.actors?.orbit?.reducedMotion,ctx.camera,ctx.render);
     if(playerPosition||(!cell&&target))focus(target.x,target.z);
     updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
     grass?.update(ctx.camera,playerPosition,wind.now,ctx.actors?.orbit?.reducedMotion);
@@ -298,7 +312,9 @@ export async function initWorld(ctx){
     districts.update(dt,target);
     roads.update(dt,target);
     wards.update(dt,target);
+    roadside.update(dt,target);
     creatures.update(dt,target);
+    lean.update(cameraPosition??target);
   }
   async function ready(x=focusX,z=focusZ,{nearOnly=false}={}) {
     if(disposed)return false;
@@ -324,6 +340,8 @@ export async function initWorld(ctx){
     districts.dispose();
     roads.dispose();
     wards.dispose();
+    roadside.dispose();
+    lean.dispose();
     details.dispose();
     landmarks.dispose();
     for(const tile of chunks.values())unload(tile);
@@ -337,7 +355,7 @@ export async function initWorld(ctx){
     for(const tile of chunks.values()){
       coverCells+=tile.visibleCoverCells;
     }
-    return {terrainNodes:chunks.size,pending:jobs.length,trees:flora.stats(),coverCells,landmarks:landmarks.stats().pending};
+    return {terrainNodes:chunks.size,pending:jobs.length,trees:flora.stats(),coverCells,landmarks:landmarks.stats().pending,refining:lean.pending};
   }
   return {dispose,wetness:districts.wetness,heightAt,normalAt,sampleTerrain,lavaAt,regionAt,groundAt:(x,z,y)=>ctx.collision?.groundAt(x,z,y)??heightAt(x,z),isWater,resolveTrunks:trunks.resolve,trunkHit:trunks.hit,waterLevel:SEA_LEVEL,waterLevelAt,focus,ready,update,architecture,water,stats,wind:{gust:0}};
 }

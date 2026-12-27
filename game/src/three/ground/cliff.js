@@ -7,6 +7,8 @@ const COVER = { snow: [.86, .9, .96], turf: [.075, .1, .03], none: [0, 0, 0] };
 /** cover: what settles on ledges ('turf', 'snow' or 'none'). */
 export function cliffMaterial(color, { low = false, cover = 'turf' } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: .95, metalness: 0 }); m.envMapIntensity = .7;
+  // Fresh stone is never as dark as a swatch of its shadow: below this it swallows its own relief.
+  { const bright = m.color.r * .21 + m.color.g * .72 + m.color.b * .07; if (bright < .1) m.color.multiplyScalar(.1 / Math.max(bright, .02)); }
   if (typeof document === 'undefined') return m;
   const layers = groundLayers(low ? 256 : 512), l = `${LAYERS.rock}.`, big = (SPAN[LAYERS.rock] * 3.1).toFixed(2), fine = (SPAN[LAYERS.rock] * .7).toFixed(2);
   m.onBeforeCompile = (shader) => {
