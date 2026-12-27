@@ -47,3 +47,9 @@ test('a body behind the lens takes no slot, and the ceiling leaves room for a bl
   const camera = new PerspectiveCamera(53, 1, .1, 500); camera.updateMatrixWorld();
   assert.equal(placeBody(0, camera, 0, 0, 10, 2, .5, PROTECT.hero), false); assert.ok(LIGHT_CAP > 1.9, 'the edges of a spectacle still bloom');
 });
+
+test('layers are thinner on an upright screen, solids are cut on the spot where the hero stands, and a foe is never behind less than three quarters', () => {
+  const source = guardFragment('void main() { gl_FragColor = vec4(1.); }', 'veil');
+  assert.match(source, /uFightField\.x < uFightField\.y\) thin \*= \.62/); assert.match(source, /step\(z, b\.z \+ \.15\)/);
+  assert.ok(PROTECT.target.thin >= .7 && PROTECT.danger.thin >= .7 && PROTECT.hero.thin > PROTECT.danger.thin);
+});

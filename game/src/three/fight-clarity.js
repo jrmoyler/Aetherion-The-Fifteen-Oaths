@@ -4,6 +4,7 @@
 //     cyan becomes a full cyan and not white;
 //   - around the hero, the target, whoever is winding up a strike and the marks they paint on the ground, that ceiling
 //     comes down and layers thin out: strongly in front of a body, a little behind it, so its outline survives;
+//   - on an upright phone, which shows only the middle of a dome or a cloud, every layer is thinner;
 //   - an effect dissolves before it reaches the lens, and a solid one (a summon, a falling rock) opens on the line
 //     between the lens and the hero, and lets the foe behind it be made out.
 //
@@ -45,6 +46,7 @@ vec3 fightGuard() {
     if (i == 0) solid = min(solid, mix(1., smoothstep(.75, 1.5, d), step(z, b.z + .15)));   // also what stands on the very spot he does
     else if (s.z > .61) solid = min(solid, mix(1., .42 + .58 * smoothstep(.6, 1.25, d), step(z, b.z - 1.)));   // the foe shows through a wall of rock, and the wall stands
   }
+  if (uFightField.x < uFightField.y) thin *= .62;   // an upright screen looks out from inside what a wide one sees whole
   return vec3(thin, cap, solid);
 }`;
 // How a material puts its light on the screen decides what "less of it" means.
@@ -84,7 +86,7 @@ export function guardMaterial(material) {
   };
   // The default key is the text of the hook, which is now this one for everybody: keep what the material had.
   const own = key === Object.getPrototypeOf(material).customProgramCacheKey ? () => hook.toString() : () => key.call(material);
-  material.customProgramCacheKey = () => `${own()}|fight-3:${tailOf(material)}`;
+  material.customProgramCacheKey = () => `${own()}|fight-4:${tailOf(material)}`;
   material.needsUpdate = true;
   return true;
 }
