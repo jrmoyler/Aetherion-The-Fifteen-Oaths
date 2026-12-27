@@ -66,7 +66,7 @@ export function createShell(ui, { device, controlName }) {
   }
   setInterval(() => {
     if (!note.hidden && (performance.now() > hideAt || ui.anyWindow())) note.hidden = true;
-    if (gs.inGame && !ctx.cinematicActive && note.hidden) tell(device());
+    if (gs.inGame && !ctx.cinematicActive && !ui.bossUp && note.hidden) tell(device());
   }, 1000);
   return { show, paint, tell };
 }

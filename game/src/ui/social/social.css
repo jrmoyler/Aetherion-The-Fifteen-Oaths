@@ -100,8 +100,10 @@
 .ae-duel-strip .edge { font: 600 12px var(--sans); color: var(--text-2); letter-spacing: .04em; }
 .ae-duel-strip .edge.is-warn { color: var(--bad); }
 .ae-duel-strip .ae-btn { min-height: 30px; padding: 2px 12px; font-size: 13px; }
-.ae-war-strip { bottom: calc(216px + var(--sab)); border-color: rgba(255, 74, 58, .6); color: #ffd8cc; padding: 4px 18px; pointer-events: none; }
-.ae-war-strip i { width: 8px; height: 8px; background: var(--rel-hostile); transform: rotate(45deg); box-shadow: 0 0 8px var(--rel-hostile); }
+#ui .ae-war-strip { display: block; position: static; transform: none; flex: none; border-color: rgba(255, 74, 58, .6); color: #ffd8cc; padding: 6px 12px; pointer-events: none; font: 600 12px/1.3 var(--sans); letter-spacing: 0; white-space: normal; background: rgba(10, 16, 24, .9); }
+#ui .ae-war-strip[hidden] { display: none; }
+.ae-war-strip i:last-child { display: none; }
+.ae-war-strip i { display: inline-block; margin-right: 9px; width: 8px; height: 8px; background: var(--rel-hostile); transform: rotate(45deg); box-shadow: 0 0 8px var(--rel-hostile); }
 .ae-banner.ae-banner--war .ae-banner__name { color: #ffd2c4; }
 .ae-banner.ae-banner--war .ae-banner__rule { color: var(--rel-hostile); }
 .ae-banner.ae-banner--duel .ae-banner__rule { color: var(--rel-duel); }
@@ -144,7 +146,6 @@
   .ae-trade__body { grid-template-columns: 1fr; }
   .ae-trade__side { border-right: 0; border-bottom: 1px solid var(--rule-faint); }
   .ae-duel-strip { bottom: calc(148px + var(--sab)); font-size: 13px; }
-  .ae-war-strip { bottom: calc(182px + var(--sab)); font-size: 13px; }
   .ae-pvp-badge { left: calc(var(--gut) + var(--sal) + 40px); top: calc(var(--gut) + var(--sat) + 44px); }
 }
 .is-touch .ae-party { left: auto; right: calc(var(--gut) + var(--sar)); top: calc(var(--gut) + var(--sat) + 206px); width: 190px; }
@@ -152,4 +153,4 @@
 .is-touch .ae-ctxmenu button { min-height: 46px; }
 
 .is-touch .ae-duel-strip { bottom: auto; top: calc(var(--gut) + var(--sat) + 56px); }
-.is-touch .ae-war-strip { bottom: auto; top: calc(var(--gut) + var(--sat) + 90px); }
+

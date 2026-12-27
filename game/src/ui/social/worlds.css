@@ -22,7 +22,6 @@
 .ae-worldchip b { color:var(--gold-2); font-weight:600; letter-spacing:.08em; }
 .ae-worldchip:hover, .ae-worldchip:focus-visible { border-color:var(--gold); outline:none; }
 .ae-worldchip { margin-top:8px; }
-.has-world .ae-party { margin-top:58px; }
 
 #ui .ae-world { left:50%; top:50%; transform:translate(-50%,-50%); width:min(440px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); display:flex; flex-direction:column; }
 #ui .ae-world[hidden] { display:none; }
@@ -42,11 +41,10 @@
 #ui .ae-world__list .ae-btn { flex:none; width:auto; min-height:44px; }
 .ae-world__list .is-away { opacity:.6; }
 
-@media (max-width: 1640px) { .ae-worldchip { top:calc(var(--gut) + var(--sat) + 206px); } }
-@media (max-width: 980px), (max-height: 560px) { .ae-worldchip { top:calc(var(--gut) + var(--sat) + 204px); } #ui:has(.ae-unit--target:not([hidden])) .ae-worldchip { top:calc(var(--sat) + 236px); } .ae-worldchip small { display:none; } }
-#ui.is-touch .ae-help-dock > :is(.ae-worldchip, .ae-party) { position:relative; inset:auto; flex:none; margin:0; }
-#ui.is-touch .ae-help-dock > .ae-worldchip { align-self:flex-start; }
-#ui.is-touch .ae-help-dock > .ae-party { width:100%; }
+@media (max-width: 980px), (max-height: 560px) { .ae-worldchip small { display:none; } }
+#ui :is(.ae-help-dock, .ae-tale) > :is(.ae-worldchip, .ae-party) { position:relative; inset:auto; flex:none; margin:0; }
+#ui :is(.ae-help-dock, .ae-tale) > .ae-worldchip { align-self:flex-start; }
+#ui :is(.ae-help-dock, .ae-tale) > .ae-party { width:100%; }
 /* a landscape phone has no height left in the dock: the party stands beside it (fixed escapes the dock's clipping) */
 @media (orientation: landscape) and (max-height: 560px) {
   #ui.is-touch .ae-help-dock > .ae-party { position:fixed; left:calc(var(--touch-left) + var(--touch-vitals-width) + 8px); top:calc(var(--touch-top) + 100px); width:168px; }

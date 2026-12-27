@@ -41,12 +41,9 @@
   #ui.is-touch .bossbar { left: calc(var(--touch-left) + var(--touch-vitals-width) + 10px); right: calc(var(--touch-right) + var(--touch-map-width) + 108px); width: auto; transform: none; top: calc(var(--touch-top) + 24px); }
   #ui.is-touch .bossbar__title { display: none; }
   #ui.is-touch .bossbar__name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #ui.is-touch:has(.bossbar.is-on) .cn-coach { top: calc(var(--touch-top) + 116px); left: calc(var(--touch-left) + var(--touch-vitals-width) + 10px); right: calc(var(--touch-right) + var(--touch-map-width) + 108px); transform: none; }
 }
 /* Touch, upright: the fight takes the story panel's place, left of the top buttons. */
 @media (orientation: portrait) {
   #ui.is-touch .bossbar { left: var(--touch-left); right: calc(var(--touch-right) + 104px); width: auto; transform: none; top: calc(var(--touch-top) + 108px); }
   #ui.is-touch .bossbar__name { font-size: 16px; }
-  #ui.is-touch:has(.bossbar.is-on) .ae-story-objective { visibility: hidden; }
-  #ui.is-touch:has(.bossbar.is-on) .cn-coach { top: calc(var(--touch-top) + 202px); left: var(--touch-left); right: calc(var(--touch-right) + 104px); transform: none; }
 }

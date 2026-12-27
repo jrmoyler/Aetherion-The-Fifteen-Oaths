@@ -18,7 +18,8 @@
   .ae-slot .cdt { font-size: calc(16px * var(--t)); }
   .ae-touch-label { font-size: calc(10.5px * min(var(--t), 1.15)); letter-spacing: -.01em; } /* as large as "Interact" fits its key */
   .ae-buff span, .ae-xpbar__lbl { font-size: calc(11px * var(--t)); }
-  .ae-command { font-size: calc(12px * var(--t)); }
+  .ae-command, .ae-ult__label { font-size: calc(12px * var(--t)); }
+  .ae-ult__key { font-size: calc(11px * var(--t)); }
   .ae-minimap .ae-titlebar { font-size: calc(13px * var(--t)); }
   .ae-minimap__foot { font-size: calc(11px * var(--t)); letter-spacing: 0; }
   .ae-minimap__n { font-size: calc(12px * var(--t)); }
@@ -70,7 +71,6 @@
 .cn-padkeys { margin-top: 10px; font-size: 13px; color: var(--text-2); }
 
 /* ---- coach: one line of teaching above the hotbar, never in the way ---- */
-#ui:not(.is-touch):has(.cn-coach:not([hidden])) .cn-device { bottom: calc(212px + var(--sab, 0px)); }
 .cn-coach { position: absolute; left: 50%; bottom: calc(128px + var(--sab, 0px)); transform: translateX(-50%); z-index: 12; display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 24px));
   padding: 9px 10px 9px 14px; background: linear-gradient(100deg, rgba(14, 22, 34, .93), rgba(18, 27, 41, .88)); border: 1px solid rgba(201, 168, 102, .5); border-left: 3px solid var(--gold, #c9a866); border-radius: 4px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, .45); font: 14px/1.4 var(--sans); color: var(--text, #e9e3d4); pointer-events: auto; }
@@ -80,7 +80,6 @@
 .cn-coach button { flex: none; min-width: 44px; min-height: 36px; padding: 0 10px; border: 1px solid var(--rule-2); background: #121b28f2; color: var(--text); font: 500 14px var(--sans); cursor: pointer; }
 .cn-coach.is-in { animation: cn-rise .35s ease-out; }
 @keyframes cn-rise { from { opacity: 0; transform: translateX(-50%) translateY(8px); } }
-#ui.is-touch .cn-coach { bottom: auto; top: calc(var(--touch-top, 64px) + 58px + var(--sat, 0px)); font-size: 13px; }
 .ae-reduce .cn-coach.is-in, .ae-reduce .cn-bind button.is-listening { animation: none; }
 
 /* ---- world-event call to action ---- */
@@ -103,9 +102,7 @@
 .cn-device { position: absolute; left: 50%; bottom: calc(128px + var(--sab, 0px)); transform: translateX(-50%); z-index: 13; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(620px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 14px; background: rgba(12, 18, 28, .94); border: 1px solid rgba(201, 168, 102, .5); border-radius: 4px; font: 14px/1.45 var(--sans); color: var(--text, #e9e3d4); pointer-events: auto; }
 .cn-device[hidden] { display: none; }
 .cn-device button { flex: none; }
-#ui.is-touch .cn-device { bottom: auto; top: 30%; }
 /* news waits below the event marker instead of covering it */
-#ui:not(.is-touch):has(.cn-cta:not([hidden])):not(:has(.bossbar.is-on)) .ae-toasts { top: calc(var(--sat, 0px) + 146px); }
 
 /* Settings, Heroes, and what is said when a hero cannot be kept (heroesPanel.js, saveGuard.js). */
 .ae-heroes { margin: 12px 0 0; padding: 0; list-style: none; }
