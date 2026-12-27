@@ -8041,7 +8041,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 4.5,
     "mana": 9,
-    "damage": 22,
+    "damage": 16,
     "castTime": 0.15
    },
    {
@@ -8049,7 +8049,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 6,
     "mana": 11,
-    "damage": 28,
+    "damage": 20,
     "castTime": 0.2
    },
    {
@@ -8057,7 +8057,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 8,
     "mana": 15,
-    "damage": 36,
+    "damage": 26,
     "castTime": 0.25
    },
    {
@@ -8065,7 +8065,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 12,
     "mana": 21,
-    "damage": 52,
+    "damage": 37,
     "castTime": 0.35
    },
    {
@@ -8073,7 +8073,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 38,
     "mana": 38,
-    "damage": 64,
+    "damage": 45,
     "castTime": 0.7
    }
   ],
@@ -8083,7 +8083,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 20,
+    "damage": 17,
     "castTime": 0.3
    },
    {
@@ -8091,7 +8091,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 9,
     "mana": 16,
-    "damage": 32,
+    "damage": 27,
     "castTime": 0.4
    },
    {
@@ -8099,7 +8099,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 13,
     "mana": 22,
-    "damage": 39,
+    "damage": 33,
     "castTime": 0.3
    },
    {
@@ -8107,7 +8107,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 19,
     "mana": 31,
-    "damage": 61,
+    "damage": 52,
     "castTime": 0.7
    },
    {
@@ -8115,7 +8115,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 50,
     "mana": 50,
-    "damage": 72,
+    "damage": 62,
     "castTime": 1.1
    }
   ]
@@ -8127,7 +8127,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 34,
+    "damage": 29,
     "castTime": 0.15
    },
    {
@@ -8135,7 +8135,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 7,
     "mana": 13,
-    "damage": 45,
+    "damage": 38,
     "castTime": 0.2
    },
    {
@@ -8143,7 +8143,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 10,
     "mana": 18,
-    "damage": 63,
+    "damage": 53,
     "castTime": 0.3
    },
    {
@@ -8159,7 +8159,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 32,
     "mana": 32,
-    "damage": 76,
+    "damage": 64,
     "castTime": 0.6
    }
   ],
@@ -8169,7 +8169,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 6,
     "mana": 11,
-    "damage": 23,
+    "damage": 20,
     "castTime": 0.35
    },
    {
@@ -8177,7 +8177,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 34,
+    "damage": 29,
     "castTime": 0.3
    },
    {
@@ -8185,7 +8185,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 13,
     "mana": 22,
-    "damage": 47,
+    "damage": 40,
     "castTime": 0.45
    },
    {
@@ -8193,7 +8193,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 17,
     "mana": 28,
-    "damage": 58,
+    "damage": 50,
     "castTime": 0.6
    },
    {
@@ -8201,7 +8201,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 54,
     "mana": 54,
-    "damage": 76,
+    "damage": 65,
     "castTime": 1
    }
   ]
@@ -8213,7 +8213,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 26,
+    "damage": 18,
     "castTime": 0.2
    },
    {
@@ -8221,7 +8221,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 7,
     "mana": 13,
-    "damage": 34,
+    "damage": 23,
     "castTime": 0.2
    },
    {
@@ -8229,7 +8229,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 14,
     "mana": 24,
-    "damage": 51,
+    "damage": 35,
     "castTime": 0.3
    },
    {
@@ -8245,7 +8245,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 36,
     "mana": 36,
-    "damage": 61,
+    "damage": 42,
     "castTime": 0.7
    }
   ],
@@ -8255,7 +8255,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5.5,
     "mana": 11,
-    "damage": 19,
+    "damage": 17,
     "castTime": 0.25
    },
    {
@@ -8263,7 +8263,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 9,
     "mana": 16,
-    "damage": 26,
+    "damage": 23,
     "castTime": 0.4
    },
    {
@@ -8271,7 +8271,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 14,
     "mana": 24,
-    "damage": 36,
+    "damage": 32,
     "castTime": 0.45
    },
    {
@@ -8279,7 +8279,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 20,
     "mana": 33,
-    "damage": 51,
+    "damage": 46,
     "castTime": 0.65
    },
    {
@@ -8287,7 +8287,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 52,
     "mana": 52,
-    "damage": 58,
+    "damage": 52,
     "castTime": 1.1
    }
   ]
@@ -8299,7 +8299,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 29,
+    "damage": 21,
     "castTime": 0.15
    },
    {
@@ -8307,7 +8307,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 7,
     "mana": 13,
-    "damage": 38,
+    "damage": 28,
     "castTime": 0.2
    },
    {
@@ -8315,7 +8315,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 11,
     "mana": 19,
-    "damage": 58,
+    "damage": 42,
     "castTime": 0.35
    },
    {
@@ -8323,7 +8323,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 15,
     "mana": 25,
-    "damage": 67,
+    "damage": 48,
     "castTime": 0.4
    },
    {
@@ -8331,7 +8331,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 42,
     "mana": 42,
-    "damage": 97,
+    "damage": 70,
     "castTime": 0.9
    }
   ],
@@ -8341,7 +8341,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 6,
     "mana": 11,
-    "damage": 34,
+    "damage": 28,
     "castTime": 0.45
    },
    {
@@ -8349,7 +8349,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 9,
     "mana": 16,
-    "damage": 46,
+    "damage": 39,
     "castTime": 0.45
    },
    {
@@ -8357,7 +8357,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 13,
     "mana": 22,
-    "damage": 56,
+    "damage": 47,
     "castTime": 0.45
    },
    {
@@ -8365,7 +8365,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 20,
     "mana": 33,
-    "damage": 87,
+    "damage": 73,
     "castTime": 0.7
    },
    {
@@ -8373,7 +8373,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 55,
     "mana": 55,
-    "damage": 104,
+    "damage": 88,
     "castTime": 1.2
    }
   ]
@@ -8385,7 +8385,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 6,
     "mana": 11,
-    "damage": 33,
+    "damage": 29,
     "castTime": 0.2
    },
    {
@@ -8393,7 +8393,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 42,
+    "damage": 37,
     "castTime": 0.2
    },
    {
@@ -8401,7 +8401,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 10,
     "mana": 18,
-    "damage": 51,
+    "damage": 45,
     "castTime": 0.25
    },
    {
@@ -8409,7 +8409,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 15,
     "mana": 25,
-    "damage": 63,
+    "damage": 56,
     "castTime": 0.4
    },
    {
@@ -8417,7 +8417,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 40,
     "mana": 40,
-    "damage": 88,
+    "damage": 78,
     "castTime": 0.8
    }
   ],
@@ -8427,7 +8427,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 7,
     "mana": 13,
-    "damage": 31,
+    "damage": 25,
     "castTime": 0.4
    },
    {
@@ -8435,7 +8435,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 37,
+    "damage": 31,
     "castTime": 0.3
    },
    {
@@ -8443,7 +8443,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 12,
     "mana": 21,
-    "damage": 48,
+    "damage": 40,
     "castTime": 0.45
    },
    {
@@ -8451,7 +8451,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 18,
     "mana": 30,
-    "damage": 67,
+    "damage": 55,
     "castTime": 0.6
    },
    {
@@ -8459,7 +8459,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 48,
     "mana": 48,
-    "damage": 79,
+    "damage": 65,
     "castTime": 1
    }
   ]
@@ -8487,7 +8487,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 12,
     "mana": 21,
-    "damage": 71,
+    "damage": 70,
     "castTime": 0.35
    },
    {
@@ -8513,7 +8513,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 6,
     "mana": 11,
-    "damage": 31,
+    "damage": 25,
     "castTime": 0.25
    },
    {
@@ -8521,7 +8521,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 35,
+    "damage": 29,
     "castTime": 0.45
    },
    {
@@ -8529,7 +8529,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 11,
     "mana": 19,
-    "damage": 47,
+    "damage": 39,
     "castTime": 0.45
    },
    {
@@ -8537,7 +8537,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 15,
     "mana": 25,
-    "damage": 58,
+    "damage": 48,
     "castTime": 0.45
    },
    {
@@ -8545,7 +8545,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 44,
     "mana": 44,
-    "damage": 86,
+    "damage": 72,
     "castTime": 1
    }
   ]
@@ -8557,7 +8557,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 7,
     "mana": 13,
-    "damage": 42,
+    "damage": 37,
     "castTime": 0.2
    },
    {
@@ -8565,7 +8565,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 9,
     "mana": 16,
-    "damage": 52,
+    "damage": 47,
     "castTime": 0.25
    },
    {
@@ -8573,7 +8573,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 12,
     "mana": 21,
-    "damage": 65,
+    "damage": 58,
     "castTime": 0.4
    },
    {
@@ -8581,7 +8581,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 16,
     "mana": 27,
-    "damage": 71,
+    "damage": 63,
     "castTime": 0.3
    },
    {
@@ -8589,7 +8589,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 44,
     "mana": 44,
-    "damage": 98,
+    "damage": 88,
     "castTime": 0.8
    }
   ],
@@ -8599,7 +8599,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 20,
+    "damage": 16,
     "castTime": 0.35
    },
    {
@@ -8607,7 +8607,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 7,
     "mana": 13,
-    "damage": 29,
+    "damage": 23,
     "castTime": 0.3
    },
    {
@@ -8615,7 +8615,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 11,
     "mana": 19,
-    "damage": 39,
+    "damage": 30,
     "castTime": 0.45
    },
    {
@@ -8623,7 +8623,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 18,
     "mana": 30,
-    "damage": 61,
+    "damage": 48,
     "castTime": 0.6
    },
    {
@@ -8631,7 +8631,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 48,
     "mana": 48,
-    "damage": 69,
+    "damage": 54,
     "castTime": 1
    }
   ]
@@ -8643,7 +8643,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 33,
+    "damage": 24,
     "castTime": 0.15
    },
    {
@@ -8651,7 +8651,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 49,
+    "damage": 36,
     "castTime": 0.2
    },
    {
@@ -8659,7 +8659,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 11,
     "mana": 19,
-    "damage": 65,
+    "damage": 47,
     "castTime": 0.25
    },
    {
@@ -8675,7 +8675,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 40,
     "mana": 40,
-    "damage": 92,
+    "damage": 67,
     "castTime": 0.7
    }
   ],
@@ -8685,7 +8685,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 4.5,
     "mana": 9,
-    "damage": 17,
+    "damage": 14,
     "castTime": 0.25
    },
    {
@@ -8693,7 +8693,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 7,
     "mana": 13,
-    "damage": 23,
+    "damage": 20,
     "castTime": 0.4
    },
    {
@@ -8701,7 +8701,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 10,
     "mana": 18,
-    "damage": 30,
+    "damage": 26,
     "castTime": 0.45
    },
    {
@@ -8709,7 +8709,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 15,
     "mana": 25,
-    "damage": 42,
+    "damage": 36,
     "castTime": 0.45
    },
    {
@@ -8717,7 +8717,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 48,
     "mana": 48,
-    "damage": 57,
+    "damage": 50,
     "castTime": 1
    }
   ]
@@ -8729,7 +8729,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 8,
     "mana": 15,
-    "damage": 25,
+    "damage": 18,
     "castTime": 0.15
    },
    {
@@ -8737,7 +8737,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 10,
     "mana": 18,
-    "damage": 30,
+    "damage": 23,
     "castTime": 0.2
    },
    {
@@ -8745,7 +8745,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 13,
     "mana": 22,
-    "damage": 38,
+    "damage": 28,
     "castTime": 0.25
    },
    {
@@ -8753,7 +8753,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 17,
     "mana": 28,
-    "damage": 42,
+    "damage": 31,
     "castTime": 0.4
    },
    {
@@ -8761,7 +8761,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 40,
     "mana": 40,
-    "damage": 47,
+    "damage": 35,
     "castTime": 0.7
    }
   ],
@@ -8771,7 +8771,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 6,
     "mana": 11,
-    "damage": 15,
+    "damage": 12,
     "castTime": 0.4
    },
    {
@@ -8779,7 +8779,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 20,
+    "damage": 16,
     "castTime": 0.3
    },
    {
@@ -8787,7 +8787,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 12,
     "mana": 21,
-    "damage": 25,
+    "damage": 20,
     "castTime": 0.45
    },
    {
@@ -8795,7 +8795,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 15,
     "mana": 25,
-    "damage": 31,
+    "damage": 25,
     "castTime": 0.45
    },
    {
@@ -8803,7 +8803,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 46,
     "mana": 46,
-    "damage": 41,
+    "damage": 34,
     "castTime": 1
    }
   ]
@@ -8815,7 +8815,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 4.5,
     "mana": 9,
-    "damage": 29,
+    "damage": 24,
     "castTime": 0.15
    },
    {
@@ -8823,7 +8823,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 6,
     "mana": 11,
-    "damage": 37,
+    "damage": 31,
     "castTime": 0.2
    },
    {
@@ -8831,7 +8831,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 8.5,
     "mana": 15,
-    "damage": 42,
+    "damage": 35,
     "castTime": 0.25
    },
    {
@@ -8839,7 +8839,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 11,
     "mana": 19,
-    "damage": 57,
+    "damage": 48,
     "castTime": 0.25
    },
    {
@@ -8847,7 +8847,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 35,
     "mana": 35,
-    "damage": 82,
+    "damage": 69,
     "castTime": 0.8
    }
   ],
@@ -8857,7 +8857,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 7,
     "mana": 13,
-    "damage": 18,
+    "damage": 15,
     "castTime": 0.4
    },
    {
@@ -8865,7 +8865,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 10,
     "mana": 18,
-    "damage": 24,
+    "damage": 21,
     "castTime": 0.45
    },
    {
@@ -8873,7 +8873,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 14,
     "mana": 24,
-    "damage": 32,
+    "damage": 27,
     "castTime": 0.45
    },
    {
@@ -8881,7 +8881,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 22,
     "mana": 36,
-    "damage": 46,
+    "damage": 40,
     "castTime": 0.3
    },
    {
@@ -8889,7 +8889,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 52,
     "mana": 52,
-    "damage": 50,
+    "damage": 43,
     "castTime": 1.1
    }
   ]
@@ -8901,7 +8901,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 30,
+    "damage": 25,
     "castTime": 0.2
    },
    {
@@ -8909,7 +8909,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 7,
     "mana": 13,
-    "damage": 39,
+    "damage": 33,
     "castTime": 0.2
    },
    {
@@ -8917,7 +8917,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 10,
     "mana": 18,
-    "damage": 53,
+    "damage": 45,
     "castTime": 0.25
    },
    {
@@ -8925,7 +8925,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 15,
     "mana": 25,
-    "damage": 77,
+    "damage": 65,
     "castTime": 0.4
    },
    {
@@ -8933,7 +8933,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 38,
     "mana": 38,
-    "damage": 81,
+    "damage": 69,
     "castTime": 0.8
    }
   ],
@@ -8943,7 +8943,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 7,
     "mana": 13,
-    "damage": 30,
+    "damage": 25,
     "castTime": 0.4
    },
    {
@@ -8951,7 +8951,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 9,
     "mana": 16,
-    "damage": 40,
+    "damage": 34,
     "castTime": 0.35
    },
    {
@@ -8959,7 +8959,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 14,
     "mana": 24,
-    "damage": 50,
+    "damage": 42,
     "castTime": 0.45
    },
    {
@@ -8967,7 +8967,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 21,
     "mana": 34,
-    "damage": 72,
+    "damage": 61,
     "castTime": 0.7
    },
    {
@@ -8975,7 +8975,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 56,
     "mana": 56,
-    "damage": 89,
+    "damage": 75,
     "castTime": 1.2
    }
   ]
@@ -8987,7 +8987,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 28,
+    "damage": 22,
     "castTime": 0.15
    },
    {
@@ -8995,7 +8995,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 42,
+    "damage": 33,
     "castTime": 0.2
    },
    {
@@ -9003,7 +9003,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 11,
     "mana": 19,
-    "damage": 56,
+    "damage": 45,
     "castTime": 0.3
    },
    {
@@ -9011,7 +9011,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 15,
     "mana": 25,
-    "damage": 66,
+    "damage": 53,
     "castTime": 0.4
    },
    {
@@ -9019,7 +9019,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 36,
     "mana": 36,
-    "damage": 72,
+    "damage": 58,
     "castTime": 0.7
    }
   ],
@@ -9029,7 +9029,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 15,
+    "damage": 13,
     "castTime": 0.3
    },
    {
@@ -9037,7 +9037,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 21,
+    "damage": 19,
     "castTime": 0.45
    },
    {
@@ -9045,7 +9045,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 12,
     "mana": 21,
-    "damage": 31,
+    "damage": 27,
     "castTime": 0.45
    },
    {
@@ -9053,7 +9053,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 19,
     "mana": 31,
-    "damage": 43,
+    "damage": 38,
     "castTime": 0.65
    },
    {
@@ -9061,7 +9061,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 50,
     "mana": 50,
-    "damage": 54,
+    "damage": 48,
     "castTime": 1.1
    }
   ]
@@ -9073,7 +9073,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 6,
     "mana": 11,
-    "damage": 26,
+    "damage": 22,
     "castTime": 0.15
    },
    {
@@ -9081,7 +9081,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 9,
     "mana": 16,
-    "damage": 38,
+    "damage": 31,
     "castTime": 0.1
    },
    {
@@ -9089,7 +9089,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 12,
     "mana": 21,
-    "damage": 50,
+    "damage": 42,
     "castTime": 0.25
    },
    {
@@ -9097,7 +9097,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 16,
     "mana": 27,
-    "damage": 66,
+    "damage": 54,
     "castTime": 0.35
    },
    {
@@ -9105,7 +9105,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 34,
     "mana": 34,
-    "damage": 61,
+    "damage": 50,
     "castTime": 0.6
    }
   ],
@@ -9115,7 +9115,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 20,
+    "damage": 18,
     "castTime": 0.25
    },
    {
@@ -9123,7 +9123,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 8,
     "mana": 15,
-    "damage": 28,
+    "damage": 24,
     "castTime": 0.4
    },
    {
@@ -9131,7 +9131,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 12,
     "mana": 21,
-    "damage": 39,
+    "damage": 34,
     "castTime": 0.45
    },
    {
@@ -9139,7 +9139,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 17,
     "mana": 28,
-    "damage": 52,
+    "damage": 45,
     "castTime": 0.6
    },
    {
@@ -9147,7 +9147,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 46,
     "mana": 46,
-    "damage": 65,
+    "damage": 56,
     "castTime": 1
    }
   ]
@@ -9159,7 +9159,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 4,
     "mana": 8,
-    "damage": 25,
+    "damage": 21,
     "castTime": 0.1
    },
    {
@@ -9167,7 +9167,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 5.5,
     "mana": 11,
-    "damage": 33,
+    "damage": 27,
     "castTime": 0.15
    },
    {
@@ -9175,7 +9175,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 7.5,
     "mana": 14,
-    "damage": 44,
+    "damage": 35,
     "castTime": 0.2
    },
    {
@@ -9183,7 +9183,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 10,
     "mana": 18,
-    "damage": 56,
+    "damage": 46,
     "castTime": 0.25
    },
    {
@@ -9191,7 +9191,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 30,
     "mana": 30,
-    "damage": 65,
+    "damage": 53,
     "castTime": 0.6
    }
   ],
@@ -9201,7 +9201,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 5,
     "mana": 10,
-    "damage": 23,
+    "damage": 20,
     "castTime": 0.25
    },
    {
@@ -9209,7 +9209,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 7,
     "mana": 13,
-    "damage": 28,
+    "damage": 25,
     "castTime": 0.4
    },
    {
@@ -9217,7 +9217,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 10,
     "mana": 18,
-    "damage": 40,
+    "damage": 36,
     "castTime": 0.3
    },
    {
@@ -9225,7 +9225,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 13,
     "mana": 22,
-    "damage": 44,
+    "damage": 39,
     "castTime": 0.45
    },
    {
@@ -9233,7 +9233,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 42,
     "mana": 42,
-    "damage": 62,
+    "damage": 55,
     "castTime": 0.9
    }
   ]
@@ -9245,7 +9245,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 9,
     "mana": 16,
-    "damage": 49,
+    "damage": 43,
     "castTime": 0.1
    },
    {
@@ -9253,7 +9253,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 12,
     "mana": 21,
-    "damage": 66,
+    "damage": 58,
     "castTime": 0.25
    },
    {
@@ -9261,7 +9261,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 16,
     "mana": 27,
-    "damage": 85,
+    "damage": 74,
     "castTime": 0.3
    },
    {
@@ -9269,7 +9269,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 20,
     "mana": 33,
-    "damage": 93,
+    "damage": 82,
     "castTime": 0.1
    },
    {
@@ -9277,7 +9277,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 50,
     "mana": 50,
-    "damage": 105,
+    "damage": 92,
     "castTime": 0.7
    }
   ],
@@ -9287,7 +9287,7 @@ export const KITS = {
     "slot": 0,
     "cooldown": 6,
     "mana": 11,
-    "damage": 18,
+    "damage": 16,
     "castTime": 0.25
    },
    {
@@ -9295,7 +9295,7 @@ export const KITS = {
     "slot": 1,
     "cooldown": 9,
     "mana": 16,
-    "damage": 25,
+    "damage": 22,
     "castTime": 0.4
    },
    {
@@ -9303,7 +9303,7 @@ export const KITS = {
     "slot": 2,
     "cooldown": 13,
     "mana": 22,
-    "damage": 33,
+    "damage": 28,
     "castTime": 0.45
    },
    {
@@ -9311,7 +9311,7 @@ export const KITS = {
     "slot": 3,
     "cooldown": 17,
     "mana": 28,
-    "damage": 42,
+    "damage": 36,
     "castTime": 0.55
    },
    {
@@ -9319,7 +9319,7 @@ export const KITS = {
     "slot": 4,
     "cooldown": 44,
     "mana": 44,
-    "damage": 47,
+    "damage": 41,
     "castTime": 1
    }
   ]

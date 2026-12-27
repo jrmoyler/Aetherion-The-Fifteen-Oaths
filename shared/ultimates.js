@@ -431,12 +431,12 @@ export const BOSS_WORTH = 8.5;
  *  of that hero's own signature. Measured, not guessed: after changing an ultimate or a hero's signature, run
  *  server/test/ultimates.test.js with ULT_REPORT=1 and move the weight by what it prints. */
 export const BOSS_WEIGHT = Object.freeze({
-  'ultimate/oath-01-ninja': 1.48, 'ultimate/oath-01-sorcerer': 1.51, 'ultimate/oath-02-ninja': 1.04, 'ultimate/oath-02-sorcerer': 1.68,
-  'ultimate/oath-03-ninja': 2.48, 'ultimate/oath-03-sorcerer': 1.91, 'ultimate/oath-04-ninja': 3.03, 'ultimate/oath-04-sorcerer': 8.24,
-  'ultimate/oath-05-ninja': 2.47, 'ultimate/oath-05-sorcerer': 2.08, 'ultimate/oath-06-ninja': 1.1, 'ultimate/oath-06-sorcerer': 1.95,
-  'ultimate/oath-07-ninja': 3.89, 'ultimate/oath-07-sorcerer': 2.81, 'ultimate/oath-08-ninja': 2.91, 'ultimate/oath-08-sorcerer': 2.45,
-  'ultimate/oath-09-ninja': 10, 'ultimate/oath-09-sorcerer': 3.77, 'ultimate/oath-10-ninja': 2.23, 'ultimate/oath-10-sorcerer': 2.3,
-  'ultimate/oath-11-ninja': 1.3, 'ultimate/oath-11-sorcerer': 2.54, 'ultimate/oath-12-ninja': 2.99, 'ultimate/oath-12-sorcerer': 2.52,
-  'ultimate/oath-13-ninja': 7.82, 'ultimate/oath-13-sorcerer': 5.59, 'ultimate/oath-14-ninja': 7.85, 'ultimate/oath-14-sorcerer': 2.18,
-  'ultimate/oath-15-ninja': 2.95, 'ultimate/oath-15-sorcerer': 1.32,
+  'ultimate/oath-01-ninja': 1.27, 'ultimate/oath-01-sorcerer': 1.33, 'ultimate/oath-02-ninja': 1, 'ultimate/oath-02-sorcerer': 1.45,
+  'ultimate/oath-03-ninja': 2.05, 'ultimate/oath-03-sorcerer': 1.64, 'ultimate/oath-04-ninja': 2.69, 'ultimate/oath-04-sorcerer': 6.8,
+  'ultimate/oath-05-ninja': 2.47, 'ultimate/oath-05-sorcerer': 1.76, 'ultimate/oath-06-ninja': 1, 'ultimate/oath-06-sorcerer': 1.72,
+  'ultimate/oath-07-ninja': 3.5, 'ultimate/oath-07-sorcerer': 2.24, 'ultimate/oath-08-ninja': 2.57, 'ultimate/oath-08-sorcerer': 1.99,
+  'ultimate/oath-09-ninja': 7.6, 'ultimate/oath-09-sorcerer': 3.2, 'ultimate/oath-10-ninja': 1.89, 'ultimate/oath-10-sorcerer': 1.94,
+  'ultimate/oath-11-ninja': 1.15, 'ultimate/oath-11-sorcerer': 2.21, 'ultimate/oath-12-ninja': 2.47, 'ultimate/oath-12-sorcerer': 2.21,
+  'ultimate/oath-13-ninja': 5.7, 'ultimate/oath-13-sorcerer': 4.95, 'ultimate/oath-14-ninja': 6.84, 'ultimate/oath-14-sorcerer': 1.93,
+  'ultimate/oath-15-ninja': 2.61, 'ultimate/oath-15-sorcerer': 1.19,
 });
