@@ -11,7 +11,7 @@ export const NIGHTS = Object.freeze({
   canyon: { zenith: '#110b26', horizon: '#41243a', river: '#d08a6c', flow: 1.15, axis: [-.75, .35, .4], stars: 1, moon: '#ffe3c4' },
   cliffs: { zenith: '#0b1026', horizon: '#2b2f52', river: '#8f88dc', flow: .8, axis: [.55, .55, .55], stars: .85, moon: '#e6e2ff' },
   forest: { zenith: '#05141a', horizon: '#14342f', river: '#6fc09a', flow: .55, axis: [-.3, .6, -.7], stars: .85, moon: '#e4f7dc' },
-  marsh: { zenith: '#0a1414', horizon: '#26361f', river: '#a3b34f', flow: .45, axis: [.6, .6, -.2], stars: .55, moon: '#eaf2b0' },
+  marsh: { zenith: '#0f221f', horizon: '#435a30', river: '#b9cc5e', flow: .8, axis: [.6, .6, -.2], stars: .75, moon: '#eaf2b0' },
   meadow: { zenith: '#070f30', horizon: '#2a3558', river: '#e2c48c', flow: .95, axis: [.35, .4, .85], stars: 1, moon: '#fff0cf' },
   highland: { zenith: '#080e24', horizon: '#222c52', river: '#7a8ff0', flow: .7, axis: [-.8, .4, -.1], stars: .8, moon: '#d8e2ff' },
   badlands: { zenith: '#0c0820', horizon: '#46301f', river: '#e0b070', flow: 1.3, axis: [.25, .3, -.9], stars: 1, moon: '#ffe9bf' },
