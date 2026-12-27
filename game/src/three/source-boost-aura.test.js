@@ -21,6 +21,8 @@ test('original aura GLSL has actor-local colours, height and envelopes with shar
   assert.equal(previousCalls,2);
   assert.match(shaderA.fragmentShader,/uAuraVeinSharp/);
   assert.match(shaderA.vertexShader,/vAuraBind = transformed/);
+  // The hero stays a body: the charge is capped before it is added, whatever the preset asks for.
+  assert.match(shaderA.fragmentShader,/aura \*= mix\(0\.2, 0\.8, [^;]+1\. \+ max\(aura\.r[^;]+;\s+totalEmissiveRadiance \+= aura;/);
   assert.notEqual(shaderA.uniforms.uAuraStrength,shaderB.uniforms.uAuraStrength);
   assert.notEqual(shaderA.uniforms.uAuraColorRim,shaderB.uniforms.uAuraColorRim);
   assert.equal(shaderA.uniforms.uAuraBaseY.value,7);assert.equal(shaderB.uniforms.uAuraBaseY.value,24);

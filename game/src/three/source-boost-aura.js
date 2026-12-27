@@ -1,6 +1,19 @@
 /** Per-actor binding of the original Ability Matrix FresnelAura body shader. */
 import { createIsolatedFresnelAura } from '../../../runtime/ability-matrix/packs/linear-ext/src/materials/FresnelAura.js';
 
+// The source charge was tuned for one dark figure on a black stage. In the open it painted the whole hero flat white or violet
+// for as long as the buff held. It burns along the outline as before, and only glimmers where the body faces the lens.
+const FLAT = 'totalEmissiveRadiance += aura;';
+export const AURA_FRONT = .2, AURA_EDGE = .8;
+function keepBody(material) {
+  const compile=material.onBeforeCompile,key=material.customProgramCacheKey;
+  material.onBeforeCompile=function(shader,renderer) {
+    compile.call(this,shader,renderer);
+    shader.fragmentShader=shader.fragmentShader.replace(FLAT,`aura *= mix(${AURA_FRONT}, ${AURA_EDGE}, smoothstep(.25, .85, 1. - ndv)) / (1. + max(aura.r, max(aura.g, aura.b)));\n    ${FLAT}`);
+  };
+  material.customProgramCacheKey=function(){return key.call(this)+'|body-kept';};
+}
+
 export function createSourceBoostAuras(environment) {
   const actors = new Map();
   function restore(entry) {
@@ -26,6 +39,7 @@ export function createSourceBoostAuras(environment) {
         clone.onBeforeCompile=material.onBeforeCompile;
         clone.customProgramCacheKey=()=>material.customProgramCacheKey();
         entry.channel.apply(clone,environment);
+        keepBody(clone);
         clone.needsUpdate=true;entry.clones.set(material,clone);return clone;
       };
       const replacement=Array.isArray(original)?original.map(patch):patch(original);
