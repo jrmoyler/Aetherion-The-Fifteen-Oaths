@@ -34,6 +34,7 @@
   #ui:not(.is-touch) .ae-command kbd { display: none; }
   #ui:not(.is-touch) .ae-command { padding-inline: 7px; font-size: 12px; }
 }
+@media (max-width: 1279px) { #ui.is-pad:not(.is-touch) .ae-command:not([data-action="menu"]) kbd { display: none; } } /* two buttons to a name are too wide beside the bar */
 
 /* ---- the realm line under the compass: only for a place inside the realm, on a plate that can be read over snow or sand */
 #ui .ae-region-chip { top: calc(var(--gut) + var(--sat) + 36px); padding: 4px 12px; border: 0; border-radius: 2px; background: rgba(9, 14, 22, .82); color: #f1ead8; font: 500 13px/1.3 var(--serif); font-variant: normal; letter-spacing: .02em; }

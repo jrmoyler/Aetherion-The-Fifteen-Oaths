@@ -74,7 +74,7 @@ export function createOpenWorldUI(ui) {
   function action(p) {
     const spot = ctx.openworld?.placing;
     if (spot) return { d: -1, label: spot.why || 'Pitch camp here', idle: !!spot.why, placing: true, run() { const no = ctx.openworld.confirmPlacing(); if (no) ui.toast(no, 'warn'); } };
-    if (ui.bossFight) return null; // carcasses and herbs wait for the end of a boss fight
+    if (ui.bossFight || gs.inCombat) return null; // carcasses and herbs wait for the end of a fight
     const e = ctx.openworld?.nearest?.(p, (o) => { const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
     const a = e && objectAction(e, gs.you); if (!a) return null;
     return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) ui.openWindow(a.open); else if (a.send) ctx.net?.send?.(a.send); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };

@@ -357,7 +357,6 @@ function build(ctx) {
 
   const nameOf = (id) => (gs.isSelf(id) ? 'you' : gs.actor(id)?.name || 'something');
   const abName = (id) => ABILITY_BY_ID[id]?.name || (String(id || '').startsWith('basic') ? 'attack' : 'technique');
-  let foe = null; // the last to hurt the hero: the creature a death event names may already be out of sight
   const mine = (id) => id == null || gs.selfId == null || gs.isSelf(id);
   ctx.bus.on('net:ev', (p) => {
     const e = p?.e ?? p; if (!e?.type) return;
@@ -365,13 +364,13 @@ function build(ctx) {
       switch (e.type) {
         case 'hit': {
           if (gs.isSelf(e.src)) chat.combat(`Your ${esc(abName(e.ability))} hits ${esc(nameOf(e.dst))} for <span class="dmg">${Math.round(e.amount)}</span>${e.crit ? ' <b>(critical)</b>' : ''}.`);
-          else if (gs.isSelf(e.dst)) { foe = { id: e.src, name: gs.actor(e.src)?.name ?? (foe?.id === e.src ? foe?.name : null) }; chat.combat(`${esc(foe.name || 'something')}’s ${esc(abName(e.ability))} hits you for <span class="dmg">${Math.round(e.amount)}</span>.`); }
+          else if (gs.isSelf(e.dst)) chat.combat(`${esc(nameOf(e.src))}’s ${esc(abName(e.ability))} hits you for <span class="dmg">${Math.round(e.amount)}</span>.`);
           break;
         }
         case 'heal': if (gs.isSelf(e.dst) || gs.isSelf(e.src)) chat.combat(`${esc(nameOf(e.src))} heal${gs.isSelf(e.src) ? '' : 's'} ${esc(nameOf(e.dst))} for <span class="heal">${Math.round(e.amount)}</span>.`); break;
         case 'status': if (gs.isSelf(e.dst)) hud.addStatus(e.status, e.dur); break;
         case 'death':
-          if (gs.isSelf(e.id)) { gs.alive = false; ui.touch?.reset(); hud.hideBanner(); dialogs.showDeath(gs.isSelf(e.killer) ? null : gs.actor(e.killer)?.name ?? (foe && foe.id === e.killer ? foe.name : null)); chat.combat('You have fallen.'); }
+          if (gs.isSelf(e.id)) { gs.alive = false; ui.touch?.reset(); hud.hideBanner(); dialogs.showDeath(gs.isSelf(e.killer) ? null : gs.actor(e.killer)?.name ?? e.by); chat.combat('You have fallen.'); }
           else if (gs.isSelf(e.killer)) chat.combat(`You defeated ${esc(nameOf(e.id))}.`);
           break;
         case 'xp': if (mine(e.id)) { if (Number.isFinite(e.total)) gs.xp = e.total; if (Number.isFinite(e.next)) gs.next = e.next; chat.combat(`<span class="xp">+${Math.round(e.amount)} experience</span>`); } break;
