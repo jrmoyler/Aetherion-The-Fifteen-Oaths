@@ -18,13 +18,13 @@ export function parseSave(text, ch = null) {
   if (!isObject(s) || typeof s.oath !== 'string' || typeof s.cls !== 'string') return null;
   if (s.lvl !== undefined && !(Number.isFinite(s.lvl) && s.lvl >= 1)) return null;
   if (ch && (s.oath !== ch.oath || s.cls !== ch.cls)) return null;
-  return s;
+  return sound(s) ? s : null; // text that parses can still hold what the simulation cannot walk through
 }
 
-/** Every value the simulation walks through without asking has the shape it expects. Only files from outside need this. */
+/** Every value the simulation walks through without asking has the shape it expects. */
 function sound(s) {
   const lists = ['inventory', 'quests', 'discovered'], maps = ['equipment', 'saga', 'wilds', 'camp', 'covenant', 'mastery', 'records'];
-  return Number.isInteger(s.lvl) && lists.every((k) => s[k] == null || Array.isArray(s[k])) && maps.every((k) => s[k] == null || isObject(s[k]))
+  return (s.lvl === undefined || Number.isInteger(s.lvl)) && lists.every((k) => s[k] == null || Array.isArray(s[k])) && maps.every((k) => s[k] == null || isObject(s[k]))
     && ['inventory', 'quests'].every((k) => (s[k] ?? []).every(isObject)) && ['xp', 'gold', 'chainStep', 'bountiesDone'].every((k) => s[k] == null || Number.isFinite(s[k]));
 }
 

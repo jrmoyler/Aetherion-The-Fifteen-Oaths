@@ -148,3 +148,8 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Depth audit, high tier, all 15 sanctuaries:** clean but for slivers of a few dozen pixels. `west` in 01 and 13 and `lane` in 15 report a line where the audit's own camera stands inside a roof or post; raise the eye and it is gone.
 - **Local tests** in `tests/` need `npm ci` in `runtime/ability-matrix` and in `runtime/ability-matrix/packs/sandbox`; with them all of `npm test` passes.
 - **Not verified:** frame rate on a real GPU, real phones, a person playing the whole story, many shared worlds at once.
+
+## Tied together (27 Dec 2026)
+- Thirty hero rules, real danger, fights on the road, saves that recover, readable effects and a 6 MB first visit: `docs/upgrades/TIED_TOGETHER.md` has the table, the rules worth keeping and the known limits. It wins over earlier sections on hero kits, ultimates, saves, precaching and difficulty.
+- **Looking at it:** Playwright drives a `vite preview` of `game/dist`; the software renderer runs below one frame a second, so browser tests need long limits and a quiet machine. `story-first-play` also needs the game server on port 8787.
+- **Not verified:** frame rate on a real GPU, sound, real phones and controllers, balance with real players.

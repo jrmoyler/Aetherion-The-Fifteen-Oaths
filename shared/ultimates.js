@@ -413,6 +413,7 @@ export function ultimateReach(def) {
     case 'barrage': return n.first + n.spacing * (n.strokes - 1) + def.radius;
     case 'rimestance': return n.reach + 6;
     case 'cadence': return n.crescendoRadius;
+    case 'vow': return 9; // it answers blows: somebody has to be near enough to swing
     case 'rescue': return n.washRadius;
     case 'veins': return n.novaRadius + 6;
     case 'understudies': return 14;

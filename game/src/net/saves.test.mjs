@@ -90,3 +90,15 @@ test('files that are not heroes are refused in words', () => {
   assert.match(s.open(JSON.stringify(good), { knows: () => false }).error, /damaged/);
 });
 test('the hero key is the one earlier versions used', () => assert.equal(heroKey(ch), 'aeth.tok.offline.local.Dana|oath-09|ninja'));
+test('a save that parses but holds what the world cannot open also falls back to the backup', () => {
+  for (const junk of [{ inventory: [null] }, { quests: 'none' }, { equipment: [] }, { gold: 'much' }, { lvl: 3.5 }]) {
+    const { box, s } = setup();
+    s.write(tok, save(4, 0)); s.write(tok, save(5, 4 * MIN));
+    const bad = JSON.stringify(save(6, 5 * MIN, junk));
+    box.setItem('aeth.save.' + tok, bad);
+    const got = s.of(ch);
+    assert.equal(got.from, 'backup', JSON.stringify(junk)); assert.equal(got.save.lvl, 4);
+    assert.ok(s.write(tok, save(5, 6 * MIN))); // playing on does not throw away what was found
+    assert.equal(s.keptText(s.kept()[0].key), bad);
+  }
+});

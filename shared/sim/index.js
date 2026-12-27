@@ -451,7 +451,8 @@ class Sim {
     p.violations++;
     if (this.t - p.corrAt < 250) return;
     p.corrAt = this.t; p.corrGrace = this.t + 500;
-    p.budget = this.maxSpeed(p) * 1.2;
+    if (reason === 'speed') p.budget = Math.min(p.budget, 0); // being put back earns nothing: running ahead again only costs more time
+    else p.budget = this.maxSpeed(p) * 1.2;
     this.ev({ type: 'teleport', id: p.id, x: q2(p.x), y: q2(p.y), z: q2(p.z), ry: q2(p.ry), reason }, p.x, p.z);
   }
 

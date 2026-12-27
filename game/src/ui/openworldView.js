@@ -48,7 +48,7 @@ function amends(own, rank, loyalty, suspicion) {
     out.push('Use the techniques of your own Oath, and leave foreign ones out of your slots for a while.');
   }
   if (suspicion >= 30) out.push('An accord with a realm you learn from quiets the suspicion those lessons raise.');
-  if (loyalty < 45) out.push(`Serve ${home}: drive off what threatens it, help its people, restore what was picked bare.`);
+  if (loyalty < 45) out.push(`Serve the ${home}: drive off what threatens it, help its people, restore what was picked bare.`);
   return out;
 }
 

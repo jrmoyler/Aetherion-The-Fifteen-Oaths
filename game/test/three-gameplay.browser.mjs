@@ -15,6 +15,8 @@ try {
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || (existsSync(chromium.executablePath()) ? undefined : existsSync(fallback) ? fallback : undefined);
   browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  // This test measures worn armour, so the costume must give way to it ("Keep my Oath look" is on by default).
+  await page.addInitScript(() => localStorage.setItem('aetherion.settings', JSON.stringify({ oathLook: false })));
   const errors = [], failures = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
