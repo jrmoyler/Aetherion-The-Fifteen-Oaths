@@ -9,6 +9,7 @@ import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { createOathStage } from './oath-stage.js';
 import { ARMOR_SLOTS, dressBody } from '../three/equipBody.js';
 import { createLoadout } from './loadout.js';
+import { prefs } from './prefs.js';
 import { ARSENAL_WEAPONS, FAMILY_LABEL, arsenalEntry, arsenalLength } from '@shared/arsenal.js';
 import { biomeLabel } from './heroProfile.js';
 
@@ -34,6 +35,13 @@ export function createCharPanel(ui) {
   const newStage = () => { const made = createOathStage({ fps: 30, focus: clear, dress: (body, look, root) => dressBody(body, look, worn, root) }); made.el.setAttribute('aria-label', 'Your hero'); caption.before(made.el); return made; };
   const caption = h('div', { class: 'cap' }), fig = h('div', { class: 'fig' }, caption);
   const doll = h('div', { class: 'ae-paperdoll' }, colL, fig, colR, weap);
+  // The same choice as in Settings: the costume of the Oath with armour as trim, or every piece as it was made.
+  const keepLook = h('button', { class: 'ae-toggle', type: 'button', role: 'switch', 'aria-label': 'Keep my Oath look' });
+  const paintLook = () => keepLook.setAttribute('aria-checked', prefs.get('oathLook') === false ? 'false' : 'true');
+  keepLook.addEventListener('click', () => { prefs.set('oathLook', prefs.get('oathLook') === false); ui.sfx('click'); });
+  prefs.subscribe((k) => { if (k !== 'oathLook') return; paintLook(); const c = gs.character; if (stage && c?.oath && c?.cls) stage.update(c.oath, c.cls); });
+  paintLook();
+  const look = h('div', { class: 'ae-looks' }, keepLook, h('span', null, 'Keep my Oath look'));
   const note = h('p', { class: 'ae-bag__note', hidden: true });
   const bag = h('div', { class: 'ae-bag', role: 'grid', 'aria-label': 'Bag' });
   const gold = h('div', { class: 'ae-gold' });
@@ -43,7 +51,7 @@ export function createCharPanel(ui) {
   const win = h('div', { class: 'ae-window ae-char ae-panel', hidden: true, role: 'dialog', 'aria-label': 'Character' },
     h('div', { class: 'ae-titlebar' }, h('h2', null, 'Character'), sub, close),
     h('div', { class: 'ae-char__body' },
-      h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Equipment'), doll),
+      h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Equipment'), doll, look),
       h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Bag'), bag, note, study, gold),
       h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Attributes'), stats)),
     tip);

@@ -13,7 +13,7 @@ export function createSaveGuard(ui) {
   const title = h('h2', null, ''), lead = h('p', { class: 'ae-guard__lead' }), rest = h('p'), said = h('p', { class: 'ae-note', role: 'status' }), acts = h('div', { class: 'ae-guard__acts' });
   const win = h('div', { class: 'ae-window ae-guard ae-panel', hidden: true, role: 'alertdialog', 'aria-label': 'Your hero' }, h('div', { class: 'ae-titlebar' }, title), h('div', { class: 'ae-guard__body' }, lead, rest, said, acts));
   ui.registerWindow('guard', { win, onOpen: () => requestAnimationFrame(() => requestAnimationFrame(() => acts.querySelector('button')?.focus({ preventScroll: true }))) });
-  const button = (label, fn, kind = '') => h('button', { class: `ae-btn${kind}`, type: 'button', onclick: () => { ui.sfx('click'); fn(); } }, label);
+  const button = (label, fn, kind = '', back = false) => h('button', { class: `ae-btn${kind}`, type: 'button', ...(back && { 'data-nav-back': '' }), onclick: () => { ui.sfx('click'); fn(); } }, label);
   const close = () => ui.closeWindow('guard');
   const copy = () => { const name = saveHeroFile(ctx.net.saves, gs.character); said.textContent = name ? `Saved as ${name} in your downloads.` : 'There is nothing to save yet.'; };
   function fill(head, first, second, ...buttons) { title.textContent = head; win.setAttribute('aria-label', head); lead.textContent = first; rest.textContent = second; said.textContent = ''; acts.replaceChildren(...buttons); }
@@ -25,7 +25,7 @@ export function createSaveGuard(ui) {
   const waiting = []; // shown one at a time, once the player stands in the world with nothing else open
   function trouble(why) {
     const [first, second] = WHY[why] ?? WHY.blocked;
-    fill('Your hero is not being saved', first, second, button('Save a copy to a file', copy, ' ae-btn--primary'), button('Play on without saving', close));
+    fill('Your hero is not being saved', first, second, button('Save a copy to a file', copy, ' ae-btn--primary'), button('Play on without saving', close, '', true));
   }
   function onSave(e) {
     if (e.recovered) {
@@ -49,7 +49,7 @@ export function createSaveGuard(ui) {
     const at = ctx.net.saves.of(gs.character).save?.savedAt, ago = at ? Math.max(0, Math.round((ctx.net.serverTime() - at) / 1000)) : null;
     fill('The world has stopped', 'The part of the game that runs the world has stopped answering. This can happen when a device runs short of memory.',
       ago === null ? 'Reload to go back in from your last save.' : `Your hero was saved ${ago < 90 ? 'moments ago' : `${Math.round(ago / 60)} minutes ago`}. Reload and you will stand where you were then.`,
-      button('Reload', () => location.reload(), ' ae-btn--primary'), button('Wait a little longer', close));
+      button('Reload', () => location.reload(), ' ae-btn--primary'), button('Wait a little longer', close, '', true));
     ui.openWindow('guard');
   });
   return { win };

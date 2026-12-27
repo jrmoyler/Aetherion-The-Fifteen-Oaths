@@ -59,7 +59,7 @@ export function createShell(ui, { device, controlName }) {
   function tell(kind) {
     if (told.has(kind) || !gs.inGame) return;
     told.add(kind); try { localStorage.setItem(HINT_KEY, JSON.stringify([...told])); } catch { /* private browsing */ }
-    const ok = h('button', { class: 'ae-btn ae-btn--sm', type: 'button' }, 'Understood');
+    const ok = h('button', { class: 'ae-btn ae-btn--sm', type: 'button' }, 'Got it');
     ok.onclick = () => { note.hidden = true; };
     note.replaceChildren(h('div', null, TEXT[kind]()), ok);
     note.hidden = false; hideAt = performance.now() + 16000;

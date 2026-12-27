@@ -147,6 +147,18 @@ test('coach: glide and mount only where the controls exist; dismissed tips give 
   for (const l of LESSONS) assert.equal(typeof l.say(new Proxy({}, { get: () => 'X' }), scene({ cast: new Set(), did: new Set() })), 'string', l.id);
 });
 
+test('coach: every lesson that can come up in a fight has a one-line form', () => {
+  const long = new Proxy({}, { get: () => 'Triangle' }), s = scene({ cast: new Set(), did: new Set(), inCombat: true });
+  for (const l of LESSONS.filter((x) => !/!s\.inCombat/.test(String(x.when)))) { assert.ok(l.brief, `${l.id} has no short form`); assert.ok(l.brief(long, s).length <= 44, `${l.id}: ${l.brief(long, s)}`); }
+});
+
+test('records view: a boss of the story and the same boss in its lair are told apart, and an unsplit record is left alone', () => {
+  const both = { bosses: { gorgon: { name: 'Stone Gorgon', ms: 9e4, n: 1 }, 'story:gorgon': { name: 'Stone Gorgon', ms: 6e4, n: 1 }, 'herald:oath-05': { name: 'Herald', ms: 2e5, n: 1 } } };
+  assert.deepEqual(bossRows(both).map((x) => x.place), ['Story', 'Lair', null]);
+  assert.equal(achievementRows(both).find((f) => f.id === 'five-bosses').have, 1);
+  assert.deepEqual(bossRows({ bosses: { gorgon: { name: 'Stone Gorgon', ms: 9e4, n: 1 } } }).map((x) => x.place), [null]);
+});
+
 test('coach: a finisher is taught while a foe is broken, a perfect dodge once dodging is known, style while it shows', () => {
   const c = readCoach(null); c.did.add('dodge'); c.cast.add(0); learn(c, scene());
   assert.equal(nextLesson(c, scene({ broken: true, stagger: true, inCombat: true })).id, 'finisher');

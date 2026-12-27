@@ -7,7 +7,9 @@
   --touch-bottom: calc(var(--sab) + var(--touch-inset));
   --touch-key: clamp(44px, 13vw, 56px);
   --touch-gap: 5px;
-  --touch-grid-height: calc(var(--touch-key) * 4 + var(--touch-gap) * 3);
+  --touch-grid-height: calc(var(--touch-key) * 5 + var(--touch-gap) * 4);
+  /* Attack is four keys in one, in the corner under the thumb. The Oath Ultimate (ultimate.js) stands on its upper edge. */
+  --touch-attack: calc(var(--touch-key) * 2 + var(--touch-gap));
   --touch-move-width: clamp(116px, 33vw, 164px);
   --touch-move-height: 138px;
   --touch-map-width: clamp(92px, 27vw, 122px);
@@ -77,10 +79,11 @@
   grid-template-columns: repeat(3, var(--touch-key));
   grid-auto-rows: var(--touch-key);
   grid-template-areas:
-    'mount ultimate target'
-    'four three interact'
-    'two one attack'
-    'jump dodge attack';
+    'mount target interact'
+    'four three signature'
+    'two one .'
+    'dodge attack attack'
+    'jump attack attack';
   gap: var(--touch-gap);
 }
 #ui .ae-cluster .ae-tbtn, #ui .ae-touch__top .ae-iconbtn {
@@ -115,7 +118,7 @@
 .ae-tbtn--slot-2 { grid-area: two; }
 .ae-tbtn--slot-3 { grid-area: three; }
 .ae-tbtn--slot-4 { grid-area: four; }
-.ae-tbtn--slot-5 { grid-area: ultimate; }
+.ae-tbtn--slot-5 { grid-area: signature; }
 .ae-tbtn--jump { grid-area: jump; }
 .ae-tbtn--dodge { grid-area: dodge; }
 .ae-tbtn--target { grid-area: target; }
@@ -137,6 +140,7 @@
 }
 .ae-tbtn--slot-5 .mana { top: 1px; bottom: auto; }
 .ae-tbtn--slot-5 .ae-touch-label, .ae-tbtn--interact .ae-touch-label { font-size: 11px; }
+#ui .ae-cluster .ae-tbtn--slot-0 .ae-touch-label { padding: 5px 0; font-size: 14px; }
 #ui .ae-cluster .ae-tbtn.is-down, #ui .ae-touch__top .ae-iconbtn:active {
   border-color: #ffdf9a;
   box-shadow: inset 0 0 0 2px #ffdf9a80;
@@ -294,17 +298,18 @@
     --touch-key: clamp(44px, 9dvh, 56px);
     --touch-grid-width: calc(var(--touch-key) * 5 + var(--touch-gap) * 4);
     --touch-move-width: clamp(116px, 21vw, 150px);
-    --touch-grid-height: calc(var(--touch-key) * 2 + var(--touch-gap));
+    --touch-grid-height: calc(var(--touch-key) * 3 + var(--touch-gap) * 2);
     --touch-map-width: clamp(84px, 15vw, 120px);
     --touch-map-height: calc(var(--touch-map-width) - 10px);
     --touch-vitals-width: min(196px, 30vw);
     --touch-dock-top: calc(var(--touch-top) + 57px);
   }
   .ae-cluster {
-    grid-template-columns: repeat(6, var(--touch-key));
+    grid-template-columns: repeat(5, var(--touch-key));
     grid-template-areas:
-      'mount ultimate four three two one'
-      '. target interact jump dodge attack';
+      'mount target four signature .'
+      'three two one attack attack'
+      'interact jump dodge attack attack';
   }
   .ae-touch__top {
     right: calc(var(--touch-right) + var(--touch-map-width) + 6px);

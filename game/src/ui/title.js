@@ -38,8 +38,8 @@ export function createTitle(root, { onPlay, onNewHero, onRemove, onCopy, onWorld
   const worldStatus = h('p', { id: 'ae-join-status', class: 'ae-title__status', role: 'status', 'aria-live': 'polite' });
   // Co-op needs a server. It is asked for once per visit; with none, Host and Join give way to a line that says so.
   const retry = h('button', { class: 'ae-btn ae-btn--sm', type: 'button' }, 'Look again');
-  const alone = h('div', { class: 'ae-title__alone', hidden: true },
-    h('p', null, h('b', null, 'Playing together is not available here.'), ' No game server answers at this address. Your own story plays without one.'),
+  const alone = h('details', { class: 'ae-title__alone', hidden: true }, h('summary', null, 'Playing together is off here'),
+    h('p', null, 'No game server answers at this address. Your own story plays without one.'),
     h('p', { class: 'ae-note' }, 'To host for friends, run ', h('code', null, 'npm --prefix server start'), ' on one computer and have everyone open the game from that computer’s address.'), retry);
   let reachable = null; // null: not asked yet
   const settings = h('button', { class: 'ae-btn', type: 'button' }, 'Settings');

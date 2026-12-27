@@ -73,6 +73,7 @@ export function createSettings(ui) {
   function toggle(key, label, onChange) {
     const b = h('button', { class: 'ae-toggle', type: 'button', role: 'switch', 'aria-checked': prefs.get(key) ? 'true' : 'false', 'aria-label': label });
     b.addEventListener('click', () => { const nv = !prefs.get(key); prefs.set(key, nv); b.setAttribute('aria-checked', nv ? 'true' : 'false'); ui.sfx('click'); onChange?.(nv); });
+    prefs.subscribe((k, v) => { if (k === key) b.setAttribute('aria-checked', v ? 'true' : 'false'); }); // the same switch may stand elsewhere too
     return row(label, b);
   }
 

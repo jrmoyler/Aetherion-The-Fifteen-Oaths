@@ -57,7 +57,10 @@
 #ui.is-touch .ae-notes > :is(.cn-device, .cn-coach) { font-size: 13px; line-height: 1.4; padding: 9px 10px 9px 12px; gap: 10px; }
 #ui.is-touch .ae-notes .ae-ow-hint { padding: 9px 12px; gap: 2px; }
 #ui.is-touch .ae-notes .ae-ow-hint p { font-size: 13px; line-height: 1.35; }
-#ui.is-touch .ae-ult { z-index: 25; bottom: calc(var(--touch-bottom) + var(--touch-grid-height) + 26px); right: var(--touch-right); }
+/* the ultimate stands on Attack's upper edge, in the cell the grid leaves free; its name is in its card when it fires */
+#ui.is-touch .ae-ult { z-index: 25; bottom: calc(var(--touch-bottom) + var(--touch-attack) + var(--touch-gap)); right: var(--touch-right); width: var(--touch-key); height: var(--touch-key); }
+#ui.is-touch .ae-ult__ring { inset: 0; }
+#ui.is-touch .ae-ult__label { display: none; }
 #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 160px); right: calc(var(--touch-right) + 50px); width: 54px; min-width: 0; min-height: 52px; padding: 4px 2px; }
 #ui.is-touch .rf-mastery-btn small { font-size: 11px; letter-spacing: 0; text-transform: none; }
 #ui.is-touch .rf-tracker { top: calc(var(--touch-top) + var(--touch-map-height) + 165px); left: var(--touch-left); background: rgba(10, 16, 24, .92); }
@@ -77,8 +80,15 @@
   #ui.is-touch .rf-rv-hint { display: none; }
   #ui.is-touch:has(.bossbar.is-on) :is(.ae-notes, .rf-tracker) { top: calc(var(--touch-top) + 116px); }
   #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 12px); right: var(--touch-right); }
-  #ui.is-touch .ae-ult { right: calc(var(--touch-right) + 62px); top: calc(var(--touch-top) + var(--touch-map-height) + 14px); bottom: auto; width: 48px; height: 48px; }
 }
+/* In a fight a tip is one line, and while a blow is coming there is none: the warning has the screen to itself. */
+#ui .ae-notes > .cn-coach.is-brief { flex-wrap: nowrap; gap: 6px; width: max-content; padding: 0 0 0 12px; white-space: nowrap; }
+#ui .ae-notes > .cn-coach.is-brief > button { width: 44px; padding: 0; border: 0; background: none; font-size: 0; }
+#ui .ae-notes > .cn-coach.is-brief > button::after { content: '×'; font: 22px/1 var(--sans); }
+#ui.is-touch .ae-notes > .cn-coach.is-brief { font-size: 12.5px; gap: 0; max-width: 100%; box-sizing: border-box; white-space: normal; } /* a very narrow lane may need a second line */
+#ui .ae-notes > .cn-coach.is-brief small { display: none; }
+#ui .ae-notes > .cn-coach.is-brief > :first-child { flex: 1 1 auto; min-width: 0; }
+body:has(> .ae-combat-danger:not([hidden])) #ui .cn-coach, #ui:has(.bossbar__cast.is-on) .cn-coach { visibility: hidden; }
 /* A running rift is its own instructor: lessons wait. A fallen hero reads one thing only. */
 #ui:has(.rf-tracker.is-active:not([hidden])) .ae-notes { visibility: hidden; }
 #ui:has(.ae-death:not([hidden])) :is(.rf-layer, .bossbar, .ae-unit--target, .ae-notes, .ae-toasts, .ae-castbar, .ae-interact, .ae-touch, .ae-touch-ui, .ae-ult) { visibility: hidden; }

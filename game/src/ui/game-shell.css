@@ -92,7 +92,12 @@
 #ui .ae-window { background:linear-gradient(145deg,#121c29fa,#080e17fc 75%); }
 #ui .ae-titlebar { border-bottom:1px solid #bda47138; background:linear-gradient(90deg,#bda4710d,transparent 75%); }
 #ui .ae-titlebar h2 { letter-spacing:.035em; font-weight:500; }
-#ui .ae-btn { border-radius:2px; transition:background-color .16s,border-color .16s,color .16s; }
+/* One button everywhere: a plain plate, and a gold one for the thing to do next. Size and place are the window's own business. */
+#ui .ae-btn { border-radius:2px; border-color:#89744da0; background:#121b28f2; color:#efe6d3; font-family:var(--sans); font-weight:500; font-variant:normal; letter-spacing:0; text-transform:none; transition:background-color .16s,border-color .16s,color .16s; }
+#ui .ae-btn::before { display:none; }
+#ui .ae-btn[aria-pressed="true"] { border-color:var(--gold-2); background:#2b2f35; color:#fff6e2; }
+#ui .ae-btn--primary { background:#c9a866; border-color:#e6cd8e; color:#10151d; font-weight:650; }
+#ui .ae-window .ae-btn--primary::after, #ui .ae-cc .ae-btn--primary::after { display:none; }
 #ui .ae-btn:hover { border-color:#d8bc80; }
 #ui button:focus-visible,#ui input:focus-visible,#ui select:focus-visible {
  outline:2px solid #efd69e; outline-offset:3px;

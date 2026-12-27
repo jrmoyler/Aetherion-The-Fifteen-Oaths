@@ -21,13 +21,18 @@ export function pace(elapsedMs, bestMs) {
 }
 
 export const riftRows = (records) => Object.entries(records?.rifts ?? {}).map(([tier, e]) => ({ tier: Number(tier), ms: e.ms, n: e.n, noHit: !!e.noHit })).sort((a, b) => b.tier - a.tier);
-export const bossRows = (records) => Object.entries(records?.bosses ?? {}).map(([key, e]) => ({ key, name: e.name, ms: e.ms, n: e.n, noHit: !!e.noHit, ...(e.rank && { rank: e.rank }), herald: key.startsWith('herald:'), warden: key.startsWith('warden:') })).sort((a, b) => a.ms - b.ms);
+// A boss met in the story and the same boss in its lair are two fights with two clocks. The story's carries a word for it in its key.
+const TOLD = /(^|[:|])(story|saga|tale|quest|chapter)(?=[:|]|$)/;
+const told = (key, e) => e?.story === true || TOLD.test(key);
+/** 'Story' or 'Lair' where both kinds are on the page; null where there is nothing to tell apart. */
+const place = (key, e, split) => (told(key, e) ? 'Story' : split && !/^(herald|warden):/.test(key) ? 'Lair' : null);
+export const bossRows = (records) => Object.entries(records?.bosses ?? {}).map(([key, e], _, all) => ({ key, place: place(key, e, all.some(([k, x]) => told(k, x))), name: e.name, ms: e.ms, n: e.n, noHit: !!e.noHit, ...(e.rank && { rank: e.rank }), herald: key.startsWith('herald:'), warden: key.startsWith('warden:') })).sort((a, b) => a.ms - b.ms);
 
 /** Every achievement with how far along it is. */
 export function achievementRows(records) {
   const r = records ?? {}, g = r.prog ?? {}, s = r.streaks ?? {};
   const have = {
-    'seal-streak': s.seal?.best, 'five-bosses': Object.keys(r.bosses ?? {}).filter((k) => !/^(herald|warden):/.test(k)).length, 'life-25': s.life?.best, dodges: g.dodges,
+    'seal-streak': s.seal?.best, 'five-bosses': Object.entries(r.bosses ?? {}).filter(([k, e]) => !/^(herald|warden):/.test(k) && !told(k, e)).length, 'life-25': s.life?.best, dodges: g.dodges,
     'all-reactions': g.reactions?.length, 'all-classes': g.classes?.length, 'five-shrines': g.shrines, 'all-shrines': g.shrines,
   };
   return ACHIEVEMENTS.map((a) => {
