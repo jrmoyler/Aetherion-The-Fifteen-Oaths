@@ -78,7 +78,7 @@ const haste = (m, mv, t) => {
   return Math.max(WARN_MIN / mv.wind, WARN_LEAST, 1 - (m.lvl - WARN_FROM) * WARN_STEP);
 };
 export const sting = (lvl, shape, role) => (role === 'boss' ? 1 : PLAIN.has(shape) ? CHIP : Math.max(1, Math.min(MARK_MAX, 1 + (lvl - MARK_FROM) * MARK_STEP)));
-export const moveDamage = (m, mv) => mobDmg(m.lvl, m.role) * (mv.dmg ?? 1) * (m.dmgMul ?? 1) * (m.script?.dmg ?? 1) * (m.echo ? (m.finale ? 0.55 : ECHO_DMG) : 1) * sting(m.lvl, mv.shape, m.role);
+export const moveDamage = (m, mv) => mobDmg(m.lvl, m.role) * (mv.dmg ?? 1) * (m.soft ?? 1) * (m.dmgMul ?? 1) * (m.script?.dmg ?? 1) * (m.echo ? (m.finale ? 0.55 : ECHO_DMG) : 1) * sting(m.lvl, mv.shape, m.role);
 
 /** Hooks for moves that do more than paint a shape: { start, show, pre, hit, done, cancel }. Filled by mobs.js and bosses.js. */
 export const OPS = {};

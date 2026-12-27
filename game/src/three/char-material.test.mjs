@@ -7,7 +7,7 @@ import {
   GARMENT_CLASSIFY, rimParams, inlayPulse, hsv,
 } from './char-material-model.js';
 import { buildDetailField, detailSample, DETAIL_SIZE, bindDetail, detailUsers } from './char-material-detail.js';
-import { withRim, RIM_UNIFORMS, updateRim } from './char-material-rim.js';
+import { withRim, withFoeRim, gentleLights, FOE_RIM, LOCAL_LIGHT, RIM_UNIFORMS, updateRim } from './char-material-rim.js';
 import { withClassDetail, garmentMaterial, forgeMaterial, arsenalWeaponMaterial } from './char-material-forge.js';
 import { skinLobes, finishSkin, finishEye } from './char-material-skin.js';
 import { costumeMaterial } from './character/sheets/material.js';
@@ -206,4 +206,14 @@ test('layer occlusion: a shell in front of a surface darkens it, open surfaces s
   const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('normal', new Float32BufferAttribute(N, 3));
   ensureOcclusion(g); const first = g.attributes.cmAo; ensureOcclusion(g);
   assert.ok(first && g.attributes.cmAo === first && first.count === P.length / 3);
+});
+
+test('a spell in the hand cannot bleach the sleeve: lamps are capped before the sun is added', () => {
+  const chunk = gentleLights(), cap = chunk.indexOf('took'), sun = chunk.indexOf('NUM_DIR_LIGHTS'), lamp = chunk.lastIndexOf('NUM_SPOT_LIGHTS', cap);
+  assert.ok(lamp > 0 && lamp < cap && cap < sun, 'after the point and spot lights, before the sun');
+  const given = (l) => LOCAL_LIGHT * (1 - Math.exp(-l / LOCAL_LIGHT)); assert.ok(given(200) <= LOCAL_LIGHT); assert.ok(given(.05) > .047, 'a faint light is left alone');
+});
+test('a foe carries an outline in its own shader once, on any tier', () => {
+  const m = withFoeRim(new awaitThree.MeshStandardMaterial()); withFoeRim(m); const shader = { uniforms: {}, fragmentShader: awaitThree.ShaderLib.standard.fragmentShader, vertexShader: '' };
+  m.onBeforeCompile(shader); assert.equal(shader.uniforms.cmFoeRim, FOE_RIM.cmFoeRim); assert.equal(shader.fragmentShader.split('uniform vec4 cmFoeRim;').length, 2); assert.match(m.customProgramCacheKey(), /foe1$/); assert.equal(FOE_RIM.cmFoeRim.value.w, 0, 'none without a fight');
 });

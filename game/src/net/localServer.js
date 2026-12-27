@@ -29,7 +29,7 @@ export async function createLocalServer({ seed = 15015, bots = 30, onBatch, pref
   };
 }
 
-const BEAT_MS = 5000, MISSES = 6; // half a minute of silence, counted only while the page itself is running
+const BEAT_MS = 3000, MISSES = 4; // a dozen seconds of silence, counted only while the page itself is running
 
 function startWorker(seed, bots, onBatch, frameDriven, onHealth) {
   return new Promise((resolve, reject) => {

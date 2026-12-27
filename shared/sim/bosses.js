@@ -184,14 +184,15 @@ const RAW = {
   // 08 poison: destroy the egg sacs before they hatch.
   'mother-of-vials': {
     title: 'The Patient Still', intro: 'Glass ticks in the dark above you. She has been listening.',
+    hp: SOLO_HP * 0.82, // half the fight is the brood
     signature: 'egg-sacs',
     counter: 'She hangs egg sacs that hatch after twelve seconds, one brood-spider each. Burst every sac first and she recoils for five seconds. Sidestep her web: it roots, and she pounces on whoever is held.',
     moves: {
       'snare-web': bolt('bolt', 'Snare Web', { wind: 0.8, cd: 9, dmg: 0.4, speed: 15, range: [5, 22], status: ['root', 1.6, 1], then: 'pounce' }),
       pounce: circle('dive', 'Pounce', { r: 4, wind: 1.3, cd: 0, dmg: 1.7, leap: true, tired: 1.2, kb: 4 }),
       'needle-legs': line('dive', 'Needle Legs', { len: 13, width: 2.4, wind: 1.2, cd: 11, dmg: 1.3, range: [0, 13], repeat: 3, every: 0, fan: true, turn: 38 * DEG, rot: -38 * DEG }),
-      'egg-sacs': mv('summon', 'Egg Sacs', 'summon', { wind: 1.4, cd: 36, op: 'objective',
-        summon: { def: 'vat-spider', n: 3, per: 0.5, hpFrac: 0.012, ring: 9, inert: true, prop: 'sac', name: 'Egg Sac', scale: 0.7, obj: 'sac', when: 'hit', life: 12, persist: true, clear: { stagger: 5 }, expire: { spawn: { def: 'common', n: 1, hp: 0.6, ring: 1 } } } }),
+      'egg-sacs': mv('summon', 'Egg Sacs', 'summon', { wind: 1.4, cd: 44, op: 'objective',
+        summon: { def: 'vat-spider', n: 3, per: 0.5, hpFrac: 0.012, ring: 9, inert: true, prop: 'sac', name: 'Egg Sac', scale: 0.7, obj: 'sac', when: 'hit', life: 12, persist: true, clear: { stagger: 5 }, expire: { spawn: { def: 'common', n: 1, hp: 0.3, ring: 1 } } } }),
       'caustic-rain': circle('bolt', 'Caustic Rain', { r: 3.2, wind: 1.1, cd: 12, dmg: 1.1, range: [0, 26], repeat: 5, every: 0.6, retarget: true, linger: { sec: 5, dmg: 0.2 } }),
       'fang-sweep': cone('sweep', 'Fang Sweep', { r: 6.5, angle: 70 * DEG, wind: 0.9, cd: 8, dmg: 1.4, range: [0, 6.5] }),
     },

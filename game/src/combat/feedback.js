@@ -10,12 +10,15 @@ export const STATUS_VISUAL = {
 };
 const IGNORE = new Set(['combat', 'stagger', 'radiant']);
 const WHITE = new Color(0xffffff);
+export const HERO_BLUSH = .22;
 
 export class HitFlashes {
   constructor() { this.list = []; }
   // Private material clones prevent one hit from flashing every actor sharing a GLTF material.
   // `white`: the first third of the pulse is a white-hot emissive "pop" before it cools to the element tint.
+  // A hero only blushes: the light is capped, so face, cloth and hands stay readable under any blow taken or warded.
   flash(actor, color = new Color(0xffffff), strength = 0.65, dur = 0.18, white = false) {
+    const soft = actor?.kind === 'player'; if (soft) { strength = Math.min(strength, HERO_BLUSH); white = false; }
     actor?.root?.traverse?.((m) => {
       if (!m.isMesh || !m.material || m.isPoints || m.isSprite) return;
       const old = this.list.find((f) => f.m === m);
@@ -23,9 +26,13 @@ export class HitFlashes {
       const original = m.material;
       const list = Array.isArray(original) ? original : [original];
       if (!list.some((mat) => mat.emissive)) return; // unlit materials cannot pulse; skip the clone
-      const materials = list.map((mat) => mat.clone());
+      const materials = list.map((mat) => {
+        // clone() drops the shader hooks: the body lost its rim light for the flash and a second program was compiled in mid-fight.
+        const copy = mat.clone(); for (const hook of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(mat, hook)) copy[hook] = mat[hook];
+        return copy;
+      });
       m.material = Array.isArray(original) ? materials : materials[0];
-      this.list.push({ m, t: 0, dur, s: strength, c: color.clone(), white, original, materials,
+      this.list.push({ m, soft, t: 0, dur, s: strength, c: color.clone(), white, original, materials,
         base: materials.map((mat) => ({ color: mat.emissive?.clone(), intensity: mat.emissiveIntensity ?? 1 })) });
     });
   }
@@ -45,7 +52,7 @@ export class HitFlashes {
         if (!mat.emissive) return;
         mat.emissive.copy(f.base[j].color).lerp(f.c, k);
         if (hot > 0) mat.emissive.lerp(WHITE, hot * 0.9);
-        mat.emissiveIntensity = f.base[j].intensity + k * 2 + hot * 1.5;
+        mat.emissiveIntensity = f.base[j].intensity + (f.soft ? 0 : k * 2 + hot * 1.5);
       });
     }
   }

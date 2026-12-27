@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { BIOME_SKY, BIOME_CLOUD_DEFAULT, BIOME_CLOUD_STEPS, createBiomeSky } from './biome-sky.generated.js';
 import { BIOME_WORLDS } from './biome-worlds.generated.js';
 import { REALM_WORLD } from './realmAir.js';
+import { cloudElevation } from './celestial-light.js';
 import { createCloudPanorama } from './cloud-panorama.js';
 
 /** Cloud march steps per Aetherion quality tier: the source's Fast / Balanced / Ultra presets. */
@@ -119,7 +120,7 @@ export function initRealmSky(ctx, sky) {
     S.time += dt; S.pos.copy(camera.position);
 
     activeDef.ground = settings.ground;
-    const el = Math.asin(Math.max(-1, Math.min(1, direction.y)));
+    const el = cloudElevation(Math.asin(Math.max(-1, Math.min(1, direction.y))));
     const cloudDrift = B.CL.uWind.value, dx = cloudDrift.x, dz = cloudDrift.y;
     if (ctx.actors?.orbit?.reducedMotion && wx.precip?.lightning) active.precip = { ...wx.precip, lightning: false };
     env = B.update({ sky, sun: cloudSun, hemi: cloudHemi, S, Q, active, activeDef, dt, sunDir: direction, el, rainK: wx.rainK, fogK: wx.fogK });

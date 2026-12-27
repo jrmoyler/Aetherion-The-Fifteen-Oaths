@@ -14,6 +14,7 @@
 // handful of uniforms shared by every guarded material, so a frame costs one small update and no extra pass, and the
 // rule holds on the low tier, which has no post chain. Every root that holds effects is handed to guardEffects() once;
 // what its pools add later is guarded when it is added.
+import { FOE_RIM } from './char-material-rim.js';
 import { AdditiveBlending, CustomBlending, NormalBlending, OneFactor, Vector2, Vector3, Vector4 } from 'three';
 
 export const SLOTS = 7;
@@ -53,7 +54,7 @@ vec3 fightGuard() {
 const TAILS = {
   add: 'gl_FragColor.rgb *= g.x * min(1., g.y / max(l * gl_FragColor.a, 1e-4));',
   glow: 'gl_FragColor *= g.x * min(1., g.y / max(l, 1e-4));',
-  veil: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= g.x;',
+  veil: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= g.x * mix(g.x, 1., smoothstep(.03, .22, l));',   // black smoke hides a black hound: it thins twice
   solid: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= g.z) discard; gl_FragColor.rgb *= min(1., max(g.y, .8) / max(l, 1e-4));',
 };
 /** Which of the four a material is, or null when the rule has no business with it. */
@@ -86,7 +87,7 @@ export function guardMaterial(material) {
   };
   // The default key is the text of the hook, which is now this one for everybody: keep what the material had.
   const own = key === Object.getPrototypeOf(material).customProgramCacheKey ? () => hook.toString() : () => key.call(material);
-  material.customProgramCacheKey = () => `${own()}|fight-4:${tailOf(material)}`;
+  material.customProgramCacheKey = () => `${own()}|fight-5:${tailOf(material)}`;
   material.needsUpdate = true;
   return true;
 }
@@ -129,6 +130,8 @@ export function createFightClarity(ctx) {
     const p = hero.position, boom = Math.hypot(camera.position.x - p.x, camera.position.y - p.y - 1.2, camera.position.z - p.z);
     // Glass balls and curtains go before they are half-way to the hero, whatever the boom's length.
     clarity.uFightLens.value.set(Math.min(1.2, boom * .22), Math.max(1.6, Math.min(5.5, boom * .72)));
+    // Foes wear a rim while a fight is on: by day for what stands in dark smoke, at night much more.
+    const rim = FOE_RIM.cmFoeRim.value, wantRim = found.length ? .22 + .2 * (ctx.render?.dark ?? 0) : 0; rim.w += (wantRim - rim.w) * (1 - Math.exp(-3 * dt));
     let n = 0;
     const put = (x, y, z, h, r, rule, flat) => { if (n < SLOTS && placeBody(n, camera, x, y, z, h, r, rule, flat)) n++; };
     const tallOf = (a) => (a.body?.height ?? a.height ?? 1.8) * (a.root?.scale?.y ?? 1), wideOf = (a, h) => Math.max(.42, Math.min(h * .42, (a.body?.radius ?? a.radius ?? .45) * (a.root?.scale?.x ?? 1)));
@@ -152,5 +155,5 @@ export function createFightClarity(ctx) {
     clarity.uFightCount.value = n;
   }
   const stop = ctx.addUpdate?.(update, 58);
-  return { update, dispose() { stop?.(); clarity.uFightCount.value = 0; } };
+  return { update, dispose() { stop?.(); clarity.uFightCount.value = 0; FOE_RIM.cmFoeRim.value.w = 0; } };
 }

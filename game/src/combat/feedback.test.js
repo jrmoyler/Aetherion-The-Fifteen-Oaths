@@ -20,7 +20,18 @@ test('authoritative status snapshots preserve live effects and renew expired one
 });
 
 import { Group, Mesh, MeshStandardMaterial, BoxGeometry, Color } from 'three';
-import { HitFlashes } from './feedback.js';
+import { HitFlashes, HERO_BLUSH } from './feedback.js';
+test('a hero who is hit blushes and is never painted flat, while a foe still pops', () => {
+  const patched = Object.assign(new MeshStandardMaterial(), { onBeforeCompile() {}, customProgramCacheKey: () => 'body|rim' });
+  const light = kind => {
+    const hit = new Mesh(new BoxGeometry(), patched), root = new Group().add(hit), flashes = new HitFlashes(); let most = 0;
+    flashes.flash({ root, kind }, new Color('#ffcf60'), 1, .26, true); assert.equal(hit.material.customProgramCacheKey(), 'body|rim'); assert.equal(hit.material.onBeforeCompile, patched.onBeforeCompile);
+    flashes.flash({ root, kind }, new Color('#ffcf60'), .75, .18, true);
+    for (let i = 0; i < 30; i++) { flashes.update(.01); const m = hit.material; most = Math.max(most, m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b)); }
+    return most;
+  };
+  const most = light('player'); assert.ok(most > .1 && most <= HERO_BLUSH + 1e-6, `${most}`); assert.ok(light('mob') > 1.5);
+});
 test('hit flashes isolate shared GLTF materials and restore exact originals', () => {
   const shared = new MeshStandardMaterial({ emissive: '#112233' });
   const root = new Group(); const hit = new Mesh(new BoxGeometry(), shared), other = new Mesh(new BoxGeometry(), shared);

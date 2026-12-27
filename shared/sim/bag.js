@@ -1,6 +1,6 @@
 // The pack: forty places that never stop a hero. When loot finds it full, plain pieces nobody would wear are broken
 // down on the spot into coin, ingots and leather; a better piece than the one worn is never touched, nor anything rare
-// and recent. Whatever still will not fit is paid for, so no drop is lost without a word.
+// or epic until the hero has outgrown it. Whatever still will not fit is paid for, so no drop is lost without a word.
 import { MATERIALS } from '../crafting.js';
 import { RARITIES } from './data.js';
 
@@ -10,13 +10,14 @@ export const BAG_FREE = 8;
 const RANK = Object.fromEntries(RARITIES.map((r, i) => [r.id, i]));
 const worn = (i) => (i?.stats?.power || 0) * 2 + (i?.stats?.hp || 0) + (i?.stats?.armor || 0) * 2 + ((i?.stats?.crit || 0) + (i?.stats?.haste || 0)) * 3;
 
-/** 0: keep it. 1: plain and no better than what is worn. 2: rare, but outgrown by five levels. */
+/** 0: keep it. 1: plain and no better than what is worn. 2: rare, outgrown by three levels. 3: epic, outgrown by six. */
 export function spare(p, it) {
   if (it.kind !== 'gear' || it.sold === false) return 0;
   const on = p.equipment[it.slot];
   if (!on || worn(it) > worn(on)) return 0;
   if (RANK[it.rarity] <= 1) return 1;
-  return RANK[it.rarity] === 2 && it.lvl < p.lvl - 4 ? 2 : 0;
+  if (RANK[it.rarity] === 2) return it.lvl <= p.lvl - 3 ? 2 : 0;
+  return RANK[it.rarity] === 3 && it.lvl <= p.lvl - 6 ? 3 : 0;
 }
 
 /** Break spare gear down until BAG_FREE places are open. Returns how many pieces went. */
@@ -33,7 +34,7 @@ export function makeRoom(S, p) {
   const got = { ingot: Math.ceil(metal / 2), leather: Math.ceil((gone.size - metal) / 4) };
   if (p.wilds?.materials) for (const [k, n] of Object.entries(got)) if (n && MATERIALS[k]) p.wilds.materials[k] = Math.min(999, (p.wilds.materials[k] ?? 0) + n);
   const parts = Object.entries(got).filter(([k, n]) => n && p.wilds?.materials && MATERIALS[k]).map(([k, n]) => `${n} ${MATERIALS[k].name}`);
-  S.sysTo(p, `Your pack was full: ${gone.size} plain piece${gone.size > 1 ? 's' : ''} broken down for ${[`${gold} gold`, ...parts].join(', ')}.`);
+  S.sysTo(p, `Your pack was full: ${gone.size} outgrown piece${gone.size > 1 ? 's' : ''} broken down for ${[`${gold} gold`, ...parts].join(', ')}.`);
   p.youDirty = true; p.saveDirty = true;
   return gone.size;
 }

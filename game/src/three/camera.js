@@ -16,9 +16,15 @@ export const NEAR_PLANE = 0.3;
 /** Camera–pivot distance below which the local player's body fades out (it would cut the near plane). */
 export const BODY_FADE_DIST = 1.35;
 
-// Shares of the half screen: a boss's head stays below the bar with its name, the hero's feet above the hotbar.
-// Thumbs cover the lower corners of an upright phone, so there the hero stands higher.
-const HEAD_ROOM = .34, FEET_ROOM = .66, FEET_ROOM_UPRIGHT = .46;
+// Shares of the half screen: a boss's head stays below the bar with its name if there is room for it.
+const HEAD_ROOM = .34;
+/**
+ * How far under the middle of the screen the ground in front of the hero's feet may lie, in half screens. The hotbar is as
+ * many pixels tall on every window (with the name of the technique over it), so a low window leaves less. Thumbs cover the lower corners of an upright phone.
+ */
+export const feetRoom = (aspect, height = 768) => aspect < .8 ? .46 : Math.max(.5, Math.min(.68, 1 - (height < 480 ? 120 : 262) / height));
+/** The ground around the feet that has to be seen with them, metres towards the lens. */
+const FOOTING = 1;
 // Measured once from the body as it stands: crowns, towers and wings are what the name bar would cut off.
 const measured = new WeakMap(), box = new Box3();
 const bossTall = (a) => {
@@ -163,17 +169,35 @@ export class OrbitCamera {
     return most;
   }
   /**
-   * Where to look so that the boss's head clears the bar with its name and the hero's feet clear the hotbar.
-   * Angles above the horizon, seen from the lens; `pitch` is where the camera looks anyway. A boss beside or behind the
-   * view changes nothing.
+   * Where to look in a boss fight. The hero's body and the ground at their feet stay above the hotbar, whatever the boss
+   * and wherever it stands; within that, its head clears the bar with its name, and is cropped when both do not fit.
+   * Angles above the horizon, seen from the lens; `pitch` is where the camera looks anyway.
    */
   frameBoss(pitch, cx, cy, cz, feet) {
-    const b = this.boss, k = this.bossK; if (!b?.position || k < .02) return pitch;
-    const x = b.position.x - cx, z = b.position.z - cz, away = Math.hypot(x, z), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), side = (x * fx + z * fz) / (away || 1);
-    if (side < .8) return pitch;
-    const half = Math.tan(this.cam.fov * Math.PI / 360), top = Math.atan2(b.position.y + bossTall(b) - cy, away), low = Math.atan2(feet.y - cy, Math.hypot(feet.x - cx, feet.z - cz));
-    const least = top - Math.atan(half * HEAD_ROOM), most = low + Math.atan(half * (this.cam.aspect < .8 ? FEET_ROOM_UPRIGHT : FEET_ROOM)), want = least <= most ? Math.max(least, Math.min(most, pitch)) : least * .6 + most * .4;
-    return pitch + (want - pitch) * k * Math.min(1, (side - .8) / .1);
+    const b = this.boss, half = Math.tan(this.cam.fov * Math.PI / 360); let want = pitch;
+    if (b?.position) {
+      const x = b.position.x - cx, z = b.position.z - cz, away = Math.hypot(x, z), side = (x * Math.sin(this.yaw) + z * Math.cos(this.yaw)) / (away || 1);
+      const least = Math.atan2(b.position.y + bossTall(b) - cy, away) - Math.atan(half * HEAD_ROOM);
+      if (side > .8 && least > pitch) want += (least - pitch) * this.bossK * Math.min(1, (side - .8) / .1);
+    }
+    const low = Math.atan2(feet.y - cy, Math.max(.3, Math.hypot(feet.x - cx, feet.z - cz) - FOOTING));
+    return Math.min(want, low + Math.atan(half * feetRoom(this.cam.aspect, this.ctx.canvas?.clientHeight || undefined)));
+  }
+  /**
+   * The boss you have targeted winds up behind your back: standing still, the view comes round to it, unhurried, until it
+   * is inside the picture. A hand on the look or a step in any direction ends it at once (steps follow the camera, so a
+   * turn under them would lead you astray). Off with reduced motion, and with the camera's other habits.
+   */
+  faceCaster(dt, p, st) {
+    const b = this.boss, now = (this.ctx.gameplayNow?.() ?? 0) / 1000;
+    const on = b?.position && !this.reducedMotion && this.leadEnabled && !this.intro && !this.focusTurn && !this.drag && this.lookIdle > .8 && !st?.moveX && !st?.moveY && this.ctx.input?.gameplayEnabled !== false
+      && b.id != null && b.id === this.ctx.combat?.target && (b.strikeUntil ?? 0) > now;
+    const turn = on ? Math.atan2(b.position.x - p.x, b.position.z - p.z) - this.yaw : 0, off = Math.atan2(Math.sin(turn), Math.cos(turn)), over = Math.abs(off) - .45;
+    // Starts for one that is out of the picture, and then carries through.
+    if (!on || over <= 0) this.turning = false; else if (over > .3) this.turning = true;
+    const speed = this.turning ? Math.sign(off) * Math.min(1.9, over * 2.6) : 0;
+    this.turnSpeed = on ? (this.turnSpeed ?? 0) + (speed - (this.turnSpeed ?? 0)) * (1 - Math.exp(-5 * dt)) : 0;
+    this.yaw += this.turnSpeed * dt;
   }
   startIntro() {
     if (this.reducedMotion || !this.target || this.ctx.params?.get?.('nointro') === '1') return;
@@ -200,6 +224,7 @@ export class OrbitCamera {
       if (Math.abs(slope) < .02) slope = 0;
     }
     this.slopeK += (slope - this.slopeK) * ease(1.4);
+    this.faceCaster(dt, p, this.ctx.input?.state);
   }
 
   update(dt) {
@@ -394,7 +419,7 @@ export class OrbitCamera {
     cam.position.set(cx, cy, cz);
     // Preserve the view direction when a tight corner retracts the boom to zero.
     if (d < NEAR_PLANE) { lx = cx - bx; ly = cy - by; lz = cz - bz; }
-    else if (this.bossK > .02 && this.boss) {
+    else if (this.bossK > .02) {
       const flat = Math.hypot(lx - cx, lz - cz), now = Math.atan2(ly - cy, flat), then = this.frameBoss(now, cx, cy, cz, ap);
       ly = cy + Math.tan(Math.max(-1.3, Math.min(1.3, then))) * flat;
     }

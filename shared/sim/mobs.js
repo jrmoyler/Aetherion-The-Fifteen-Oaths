@@ -256,7 +256,7 @@ function flightTick(S, m, t, d, dt) {
 
 // ------------------------------------------------------------------------------------------------ choosing
 /** A guardian calls for nobody while this many of its helpers (per hero in the fight) still stand: a slow fight stays a fight. */
-export const BROOD = 4;
+export const BROOD = 3;
 const crowded = (S, m) => S.mobs.filter((x) => x.alive && !x.obj && x.encounterOwner === m.id).length >= BROOD * (m.bs.n ?? 1);
 
 function pickMove(S, m, d) {
@@ -476,7 +476,11 @@ export function thinkMob(S, m, dt) {
       // A lair boss, or its echo in a story, holds its arena instead of being walked off it: it resets only when its
       // target leaves, never for where its own moves (or a hero stepping out of them) carried it.
       const arena = m.script && (m.lair || m.echo);
-      const gone = arena ? Math.hypot(t?.x - m.home.x, t?.z - m.home.z) > ARENA + 35 : hd > m.leash || Math.hypot(t?.x - m.x, t?.z - m.z) > m.leash + 30;
+      // An echo's hero may be driven a long way by its marks: staying near the echo itself also counts, out to twice the arena.
+      const out = arena && t ? Math.hypot(t.x - m.home.x, t.z - m.home.z) : 0, off = t ? Math.hypot(t.x - m.x, t.z - m.z) : 0;
+      const past = out - (ARENA + 35), drift = m.echo && past > 0 ? Math.max(off - 45, past - (ARENA + 35)) : past;
+      if (arena && t?.k === 'p' && drift > -14 && !(m.warnedAt > S.t - 9000)) { m.warnedAt = S.t; S.sysTo(t, `${m.name} will not follow much farther. Go back, or the fight starts over.`); }
+      const gone = arena ? !t || drift > 0 : hd > m.leash || Math.hypot(t?.x - m.x, t?.z - m.z) > m.leash + 30;
       if (!t || gone || (t.k === 'p' && inSanctuary(S, t))) { resetMob(S, m); break; }
       m.tgt = t.id;
       if (t.k === 'p' && m.camp?.storyEncounter) t.storyFightUntil = S.t + 2000;

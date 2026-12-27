@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 registerHooks({ resolve(specifier, context, next) { return next(specifier.startsWith('@shared/') ? new URL(`../../../shared/${specifier.slice(8)}`, import.meta.url).href : specifier, context); } });
-const { createRoadside, waystones, kerbstones } = await import('./roadside.js');
+const { createRoadside, poolDrape, waystones, kerbstones } = await import('./roadside.js');
 const { sampleTerrain } = await import('../../../shared/terrain.js');
 const { OATH_BY_ID, ROUTES } = await import('../../../shared/oaths.js');
 const middle = ([a, b]) => { const p = OATH_BY_ID[a].center, q = OATH_BY_ID[b].center; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
@@ -31,4 +31,9 @@ test('it stands on every tier, in open country as on a road, and leaves nothing 
       roadside.dispose(); assert.equal(scene.children.length, 0); assert.equal(solid.size, 0);
     }
   } finally { delete globalThis.document; }
+});
+
+test('a lantern lights the ground as it lies, over the edge of a raised road too', () => {
+  const bank = (x) => (x > 1 ? -4 : 0), at = poolDrape(10, 20, (x) => bank(x - 10)); assert.equal(at.length % 3, 0);
+  for (let i = 0; i < at.length; i += 3) { assert.ok(Math.abs(at[i + 1] - bank(at[i] - 10) - .1) < 1e-5); assert.ok(Math.abs(at[i] - 10) <= 4.5 && Math.abs(at[i + 2] - 20) <= 4.5); }
 });

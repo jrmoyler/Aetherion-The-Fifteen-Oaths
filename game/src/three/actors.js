@@ -8,6 +8,7 @@ import { tickForge } from './forge/clock.js'; // arsenal-client
 import { wearArmor } from './arsenal-armor.js';
 import { addContactShadow } from './contactShadow.js';
 import { Vector3, Raycaster, Vector2 } from 'three';
+import { createView } from './in-view.js';
 import { OATH_BY_ID, OATHS, CLASSES } from '@shared/oaths.js';
 import { CREATURES, ARCHETYPES } from '@shared/creatures.js';
 import { heightAt } from '@shared/terrain.js';
@@ -594,7 +595,7 @@ function createActors(ctx) {
   }
 
   // --------------------------------------------------------------- frame update
-  let lastUpdate = performance.now();
+  let lastUpdate = performance.now(); const view = createView();
   function update(dt) {
     if (disposed) return;
     const now = actionTime(), clock = performance.now(), wall = (clock - lastUpdate) / 1000; lastUpdate = clock;
@@ -606,7 +607,7 @@ function createActors(ctx) {
     travel.update(dt, entities);
     if (!ctx.cinematicActive) orbit.update(dt);
     cutaway.update(orbit.cam, ctx.cinematicActive ? null : player); scenery.update(orbit.cam, ctx.cinematicActive ? null : player); cutaway.stepAside(orbit.cam, ctx.cinematicActive ? null : player, entities, dt);
-    const cam = orbit.cam.position;
+    const cam = orbit.cam.position; view.aim(ctx.cinematicActive ? null : orbit.cam);
     // visibility cap + shadow casters (every 0.5 s)
     sortT -= dt;
     if (sortT <= 0) {
@@ -645,6 +646,8 @@ function createActors(ctx) {
         }
       }
       if (!a.visible || !a.body) { a.contactShadow.mesh.visible = false; continue; }
+      // Nobody sees a body behind the camera, unless it still throws a shadow into the picture (a boss is left alone).
+      a.body.setVisible(shadowSet.has(a) || a.creature?.role === 'boss' || view.sees(a.root.position, 3 + 2 * (a.body.height ?? 1.8) * (a.root.scale?.y ?? 1)));
       // animation LOD
       const d = a.dist;
       if (inward && d < 22 && a.rank < caps.lively) a.body.loadSurface?.();

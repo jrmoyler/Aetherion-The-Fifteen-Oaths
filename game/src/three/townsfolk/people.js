@@ -5,6 +5,7 @@ import { loadModel } from '../models.js';
 import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { castTrade, dyesOf } from './cast.js';
 import { makePerson } from './person.js';
+import { createView } from '../in-view.js';
 
 const VARIETY = { low: 3, medium: 4, high: 6, ultra: 6 }, CASTERS = { low: 0, medium: 2, high: 6, ultra: 10 };
 
@@ -18,7 +19,7 @@ export function makePeople(ctx, capacity) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDisc;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= 1. - smoothstep(.1, 1., length(vDisc));');
   };
   group.add(shadow);
-  const ready = [], at = new Vector3(), flat = new Quaternion(), size = new Vector3(), matrix = new Matrix4(); let disposed = false;
+  const ready = [], at = new Vector3(), flat = new Quaternion(), size = new Vector3(), matrix = new Matrix4(); let disposed = false; const view = createView();
 
   function wake(who) {
     const id = castTrade(who.job, who.oathId, who.seed, VARIETY[tier] ?? 4), url = `${base}${id}.glb`, entry = { who, person: null, fade: 0, wanted: true };
@@ -38,6 +39,7 @@ export function makePeople(ctx, capacity) {
       }
       // One new body a frame: cloning a skeleton is the only costly step.
       while (ready.length) { const [e, gltf] = ready.shift(); if (live.get(e.who.seed) !== e || e.person) continue; try { e.person = makePerson(gltf, e.who, group); e.person.fade(0); } catch (error) { console.warn('[townsfolk] Body failed', error); } break; }
+      view.aim(ctx.cinematicActive ? null : ctx.camera);
       for (const [seed, e] of live) {
         const { person, who } = e;
         if (!person) { if (!e.wanted) live.delete(seed); continue; }
@@ -46,7 +48,7 @@ export function makePeople(ctx, capacity) {
         person.holder.visible = e.fade > .01; if (!person.holder.visible) continue;
         if (who.cue) { person.play(who.cue, { blend: .2 }); who.cue = null; }
         person.pose(dt, { x: who.x, y: who.y, z: who.z, yaw: who.yaw, speed: who.pace, look: who.look, fear: who.fear, time: time + who.phase, distance: who.distance });
-        person.fade(e.fade);
+        person.fade(e.fade); person.holder.visible = person.skin.castShadow || view.sees(person.holder.position, 3.5);
         if (discs < shadow.instanceMatrix.count) { shadow.setMatrixAt(discs++, matrix.compose(at.set(who.x, who.y + .025, who.z), flat, size.setScalar(1.35 * who.scale * e.fade))); }
       }
       shadow.count = discs; shadow.instanceMatrix.needsUpdate = true;
