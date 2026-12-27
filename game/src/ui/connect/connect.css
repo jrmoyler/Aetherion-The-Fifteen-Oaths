@@ -87,3 +87,25 @@
 #ui.is-touch .cn-device { bottom: auto; top: 30%; }
 /* news waits below the event marker instead of covering it */
 #ui:not(.is-touch):has(.cn-cta:not([hidden])):not(:has(.bossbar.is-on)) .ae-toasts { top: calc(var(--sat, 0px) + 146px); }
+
+/* Settings, Heroes, and what is said when a hero cannot be kept (heroesPanel.js, saveGuard.js). */
+.ae-heroes { margin: 12px 0 0; padding: 0; list-style: none; }
+.ae-heroes li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.ae-heroes b { display: block; font: 600 16px/1.3 var(--serif); color: #f1ead8; }
+.ae-heroes small { font: 13px/1.4 var(--sans); color: #bdb7ab; }
+.ae-heroes__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ae-heroes__ask { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--gold); }
+.ae-heroes__ask[hidden], .ae-heroes__acts [hidden] { display: none; }
+.ae-heroes__ask p { margin: 0 0 10px; font: 14px/1.5 var(--sans); color: #f1ead8; }
+#ui .ae-heroes__said { min-height: 1.6em; margin: 10px 0; color: var(--ok); }
+#ui .ae-heroes__said.is-bad { color: #ffc2b4; }
+#ui .ae-guard { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+#ui .ae-guard[hidden] { display: none; }
+.ae-guard__body { padding: 18px 22px 22px; font: 15px/1.55 var(--sans); color: #d9d3c6; }
+.ae-guard__body p { margin: 0 0 10px; }
+.ae-guard__lead { color: #f1ead8; font-weight: 600; }
+.ae-guard__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+#ui .ae-guard__acts .ae-btn { flex: 1 1 180px; min-height: 48px; }
+.ae-guard-chip { min-height: 44px; padding: 8px 14px; cursor: pointer; pointer-events: auto; text-align: left; font: 600 14px/1.35 var(--sans); color: #ffe9e2; background: #5a2018; border: 1px solid #d98672; border-radius: 2px; }
+.ae-guard-chip[hidden] { display: none; }
+.ae-fatal__plain { margin: 0; padding: 18px; font: 15px/1.55 var(--sans); }

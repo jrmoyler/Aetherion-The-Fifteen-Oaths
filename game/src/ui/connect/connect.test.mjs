@@ -135,7 +135,9 @@ test('coach: glide and mount only where the controls exist; dismissed tips give 
   c.did.add('sprint'); learn(c, far);
   assert.equal(nextLesson(c, far), null);
   assert.equal(nextLesson(c, scene({ ...far, canGlide: true })).id, 'glide');
-  assert.equal(nextLesson(c, scene({ ...far, canGlide: true, has: (a) => a !== 'glide' })), null);
+  // The glider has no button of its own: it is the jump button, pressed again in the air.
+  assert.match(nextLesson(c, scene({ ...far, canGlide: true })).say({ jump: 'Space' }), /^Space in the air opens your glider/);
+  assert.equal(nextLesson(c, scene({ ...far, canGlide: true, has: (a) => a !== 'jump' })), null);
   assert.equal(nextLesson(c, scene({ ...far, canMount: true })).id, 'mount');
   for (let i = 0; i < MAX_SHOWINGS; i++) dismiss(c, 'mount');
   assert.equal(nextLesson(c, scene({ ...far, canMount: true })), null);

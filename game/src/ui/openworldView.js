@@ -13,6 +13,8 @@ import {
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const span = (v, a, b) => (b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 1);
 const realmName = (id) => OATH_BY_ID[id]?.name ?? 'an unknown realm';
+/** What a recipe still waits for: "Still needed: 2 Herbs and 1 Stone." */
+const wanting = (short) => `Still needed: ${list(short.map((i) => { const n = i.need - i.have; return `${n} ${n === 1 ? i.name.replace(/^Herbs$/, 'Herb') : i.name}`; }))}.`;
 const list = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 
 // ---------------------------------------------------------------------------------------------- covenant
@@ -176,7 +178,7 @@ export function wildsView(wilds, camp, { now = 0, region = null } = {}) {
     const short = inputs.filter((i) => !i.ok);
     const why = !known ? `Asks crafting ${r.skill}. Yours is ${skill}.`
       : !near ? r.oath && hand.has(r.station) ? `Only a foundry raised in ${realmName(r.oath)} can work this.` : `Needs a ${STATIONS.find((s) => s.id === r.station).name.toLowerCase()} close by${r.oath ? `, raised in ${realmName(r.oath)}` : ''}.`
-        : short.length ? `Short ${list(short.map((i) => `${i.need - i.have} ${i.name}`))}.` : '';
+        : short.length ? wanting(short) : '';
     return { id, name: r.name, station: r.station ?? null, oath: r.oath ?? null, skill: r.skill, inputs, max: known && near ? Math.max(0, max) : 0, ready: known && near && max > 0, known, near, why, out: outcome(r) };
   });
   // Fifteen realms of foundry work would bury the rest: show what this foundry or this pouch can speak to.
@@ -205,7 +207,7 @@ export function campView(camp, wilds, pos = null) {
     const parts = Object.entries(STRUCTURES).filter(([k]) => k !== 'camp').map(([id, def]) => {
       const cost = Object.entries(structureCost(id, c.oath)).map(([m, n]) => ({ id: m, name: materialName(m), need: n, have: num(have[m]), ok: num(have[m]) >= n }));
       const built = c.parts.includes(id), wants = def.needs.filter((k) => !c.parts.includes(k)).map((k) => STRUCTURES[k].name), short = cost.filter((i) => !i.ok);
-      const why = built ? '' : !c.mine ? 'Only its owner may raise this.' : wants.length ? `First raise: ${list(wants)}.` : short.length ? `Short ${list(short.map((i) => `${i.need - i.have} ${i.name}`))}.` : !near ? 'Stand at the camp to build.' : '';
+      const why = built ? '' : !c.mine ? 'Only its owner may raise this.' : wants.length ? `First raise: ${list(wants)}.` : short.length ? wanting(short) : !near ? 'Stand at the camp to build.' : '';
       return { id, name: def.name, text: def.text, cost, built, why, ready: !built && !why };
     });
     return { id: c.id, kind: c.kind, oath: c.oath, realm: realmName(c.oath), level: c.level, mine: c.mine, wake: c.wake, near, x: c.x, z: c.z, parts,

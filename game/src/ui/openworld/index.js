@@ -116,7 +116,7 @@ export function createOpenWorldUI(ui) {
     const s = around(), k = nextHint(s, told); rest = 1;
     if (!k) return;
     told.add(k.id); write(HINTS_KEY, JSON.stringify([...told]));
-    title.textContent = k.title; text.textContent = k.text(s.device); hint.hidden = false; shown = 14; ui.sfx('hover');
+    title.textContent = k.title; text.textContent = k.text(s.device, ui.controls?.name); hint.hidden = false; shown = 14; ui.sfx('hover');
   }, 58);
   api.replayHints = () => { told.clear(); write(HINTS_KEY, '[]'); };
 

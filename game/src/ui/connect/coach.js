@@ -37,7 +37,7 @@ export function createCoach(ui, { controlName, has }) {
   ctx.bus.on('combat:cast', (p) => { const slot = Number(p?.slot); if (!p?.interrupted && slot >= 0 && slot <= 5 && !coach.cast.has(slot)) { coach.cast.add(slot); save(); } foughtAt = t(); });
   ctx.bus.on('input:action', (a) => {
     if (!gs.inGame) return;
-    if (a === 'dodge' || a === 'glide' || a === 'mount') did(a);
+    if (a === 'dodge' || a === 'mount') did(a);
     if (a === 'sprint' && (ctx.input.state.moveX || ctx.input.state.moveY)) did('sprint');
   });
   ctx.bus.on('ui:pause', (p) => { if (p?.paused && ['map', 'mastery', 'records'].includes(p.reason)) did(p.reason); });
@@ -71,7 +71,7 @@ export function createCoach(ui, { controlName, has }) {
       hp: gs.hp, mhp: gs.mhp, mp: gs.mp, mmp: gs.mmp, potions: count('potion'), ethers: count('ether'),
       moving: !!(st.moveX || st.moveY), airborne: mv === 'fall' || mv === 'jump' || gs.self()?.airborne === true,
       goalDistance: goal ? Math.hypot(goal.x - me.x, goal.z - me.z) : 0,
-      canGlide: has('glide'), canMount: has('mount'), shrines: gs.shrines.size, shards: ui.rifts?.mastery?.shards ?? 0,
+      canGlide: has('jump'), canMount: has('mount'), shrines: gs.shrines.size, shards: ui.rifts?.mastery?.shards ?? 0,
       bests: Object.keys(you.records?.rifts ?? {}).length + Object.keys(you.records?.bosses ?? {}).length,
       has,
     };

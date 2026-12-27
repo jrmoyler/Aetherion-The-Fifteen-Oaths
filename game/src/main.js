@@ -308,7 +308,7 @@ async function startClient() {
 startClient().catch(err => {
   console.error(err);
   window.__aetherion?.bus.emit('fatal', err);
-  retryNotice('The realm could not open.');
+  if (!err?.plain) retryNotice('The realm could not open.');
 });
 function retryNotice(message) {
   const box = document.createElement('section');

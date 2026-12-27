@@ -1,6 +1,7 @@
 // matrix-sync: the Spellbook (N). Every cast in the game by element and school: the game's own catalogue and the
 // 4,930 Eteru casts of the Ability Matrix. Browse, read what a cast does and what it asks of you, watch it, slot it.
 // Loaded after the title; the catalogue table and the thumbnail sheets load on first opening.
+import { theOath } from '../words.js';
 import { h } from '../dom.js';
 import { ICONS } from '../icons.js';
 import { abilityIcon } from '../painted-icons.js';
@@ -23,7 +24,7 @@ export function mount(ui) {
     if (!r.catalogue) return data.eteruLocks(me(), r);
     if (r.kind === 'mechanic' || r.kind === 'foundry') return ['A Matrix technique: it is worked at the Foundry, not slotted.'];
     const own = r.oath === me().oath, learned = me().covenant?.learned?.includes(r.uid);
-    return own || learned ? [] : [`A technique of ${OATH_BY_ID[r.oath]?.name ?? 'another Oath'}. Learn it through the Covenant (O).`];
+    return own || learned ? [] : [`A technique of ${OATH_BY_ID[r.oath] ? theOath(OATH_BY_ID[r.oath].name) : 'another Oath'}. Learn it through your Covenant.`];
   };
   const isOpen = (r) => locksOf(r).length === 0;
 

@@ -1,4 +1,5 @@
 // The Covenant screen (O): what your clan makes of you, and how each of the fifteen realms receives you.
+import { theOath } from '../words.js';
 import { h } from '../dom.js';
 import { emblemSVG } from '../emblems.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
@@ -55,7 +56,7 @@ export function createCovenantScreen(ui) {
     const marks = RANKS.filter((r) => !r.low && r.min > 0).map((r) => r.min / 100);
     frame.draw(
       pane('self', 'is-side',
-        h('header', { class: 'ae-ow-rank' }, tile('rank', v.rank.id, 72, v.rank.name), h('div', null, h('small', null, `Of ${v.realms[0].name}`), h('h3', null, v.rank.name), h('p', null, v.rank.perk))),
+        h('header', { class: 'ae-ow-rank' }, tile('rank', v.rank.id, 72, v.rank.name), h('div', null, h('small', null, `Of ${theOath(v.realms[0].name)}`), h('h3', null, v.rank.name), h('p', null, v.rank.perk))),
         h('div', { class: 'ae-ow-gauge' }, h('span', null, 'Loyalty'), h('b', null, v.loyalty), meter(v.loyalty / 100, { label: 'Loyalty', marks })),
         h('div', { class: 'ae-ow-gauge' }, h('span', null, 'Suspicion'), h('b', null, v.suspicion), meter(v.suspicion / 100, { label: 'Suspicion', tone: 'red', marks: [.3, .6, .8] })),
         v.next ? h('p', { class: 'ae-ow-next' }, h('strong', null, `Next: ${v.next.name}. `), v.next.need, h('span', null, v.next.perk)) : h('p', { class: 'ae-ow-next' }, 'Your clan has no higher name to give.'),

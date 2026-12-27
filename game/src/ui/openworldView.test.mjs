@@ -50,7 +50,7 @@ test('recipes say what is missing: skill, station, realm or stock', () => {
   const of = (v, id) => v.stations.flatMap((s) => s.recipes).find((r) => r.id === id);
   const v = V.wildsView(wilds, { stations: [], camps: [], nearCamp: null });
   assert.equal(of(v, 'camp-kit').max, 1); assert.equal(of(v, 'camp-kit').ready, true);
-  assert.match(of(v, 'salve').why, /Short 2 Herbs/);
+  assert.match(of(v, 'salve').why, /^Still needed: 2 Herbs/);
   assert.match(of(v, 'roast').why, /fire ring close by/);
   assert.match(of(v, 'stew').why, /Asks crafting 3/);
   const atFire = V.wildsView(wilds, { stations: ['fire'], camps: [{ id: 'c', oath: own }], nearCamp: 'c' });
@@ -65,7 +65,7 @@ test('camp parts are offered in building order with the reason they wait', () =>
   const camp = { camps: [{ id: 'c', kind: 'camp', x: 0, z: 0, oath: own, level: 1, stations: [], parts: [], mine: true, wake: false }], nearCamp: 'c', stations: [], storage: { timber: 4 } };
   const v = V.campView(camp, { materials: { timber: 3, stone: 2 } }, { x: 3, z: 4 });
   const part = (id) => v.camps[0].parts.find((p) => p.id === id);
-  assert.match(part('fire').why, /Short 1 Stone/); assert.match(part('rack').why, /First raise: Fire Ring/);
+  assert.match(part('fire').why, /^Still needed: 1 Stone/); assert.match(part('rack').why, /First raise: Fire Ring/);
   assert.equal(v.camps[0].distance, 5); assert.equal(v.storage.used, 4); assert.equal(v.storage.open, true);
   assert.equal(V.campView(camp, { materials: { timber: 3, stone: 3 } }).camps[0].parts[0].ready, true);
 });

@@ -3,6 +3,7 @@
 // performance overlay and the words that name a control on the device in hand. ui/index.js loads it once.
 import './connect.css';
 import { prefs } from '../prefs.js';
+import { bindingSVG } from '../gamepad.js';
 import { ACHIEVEMENT_BY_ID } from '@shared/sim/records.js';
 import { createKeybinds } from './keybinds.js';
 import { createKeybindsPanel } from './keybindsPanel.js';
@@ -11,6 +12,8 @@ import { createEvents } from './events.js';
 import { createCoach } from './coach.js';
 import { createSettingsExtra } from './settingsExtra.js';
 import { createShell } from './shell.js';
+import { createHeroesPanel } from './heroesPanel.js';
+import { createSaveGuard } from './saveGuard.js';
 import { fmtTime } from './recordsView.js';
 
 const WINDOW_LABEL = { quest: 'Journal', map: 'World map', inventory: 'Character', mastery: 'Oath Mastery', records: 'Records', spellbook: 'Spellbook', covenant: 'Covenant', wilds: 'Craft', camp: 'Camp' };
@@ -25,13 +28,13 @@ export function mount(ui) {
   ui.keybinds = keybinds;
 
   // ---- the name of a control on the device in hand
-  const device = () => (ui.touchMode ? 'touch' : ui.root.classList.contains('is-pad') ? 'pad' : 'kbm');
-  const padName = (action) => { const b = input.padBindings?.[action]; return b ? b.replace('+', ' + ') : null; };
+  const device = () => { const d = ui.controls.device(); return d === 'gamepad' ? 'pad' : d; };
+  const padName = (action) => ui.controls.name(action, 'gamepad');
   const has = (action) => (device() === 'touch' ? action in TOUCH || action in WINDOW_LABEL : device() === 'pad' ? !!padName(action) || action in WINDOW_LABEL : !!keybinds.table[action]?.length);
   const controlName = (action) => {
     const d = device();
     if (d === 'kbm') return keybinds.label(action) || null;
-    if (d === 'pad') return padName(action) ?? (WINDOW_LABEL[action] ? `Start, then ${WINDOW_LABEL[action]},` : null);
+    if (d === 'pad') return padName(action) ?? (WINDOW_LABEL[action] ? `${ui.controls.button('START')}, then ${WINDOW_LABEL[action]},` : null);
     return TOUCH[action] ?? (WINDOW_LABEL[action] ? `Menu, then ${WINDOW_LABEL[action]},` : null);
   };
   ui.controlName = controlName;
@@ -44,7 +47,7 @@ export function mount(ui) {
   ui.welcomeLine = () => {
     const who = `Welcome to Aetherion, ${gs.character?.name ?? 'wayfarer'}.`;
     if (device() === 'touch') return `${who} Menu (top of the screen) lists every window: journal, map, character, mastery, records, covenant.`;
-    if (device() === 'pad') return `${who} Start opens the Menu, which lists every window and lets you change buttons.`;
+    if (device() === 'pad') return `${who} ${ui.controls.button('START')} opens the Menu, which lists every window and lets you change buttons.`;
     const k = (a) => keybinds.label(a) || '—';
     return `${who} ${k('quest')} journal · ${k('map')} map · ${k('inventory')} character · ${k('covenant')} covenant · ${k('mastery')} mastery · ${k('records')} records. ${k('menu')} opens the Menu, which lists every window and every key.`;
   };
@@ -52,13 +55,19 @@ export function mount(ui) {
   // ---- keys printed on the HUD follow the bindings
   function relabel() {
     for (const el of ui.root.querySelectorAll('[data-action]')) {
-      const key = keybinds.label(el.dataset.action); if (!key) continue;
+      const action = el.dataset.action, key = ui.controls.name(action), pad = ui.controls.device() === 'gamepad';
       const mark = el.querySelector(':scope > kbd, :scope > .key');
-      if (mark && mark.textContent !== key) mark.textContent = key;
-      if (el.dataset.name) { el.title = `${el.dataset.name} (${key})`; el.setAttribute('aria-label', `${el.dataset.name}, key ${key}`); }
+      if (mark) { // a pad shows its glyphs on the dock; the hotbar has its own (gamepad.js)
+        const bind = pad && mark.matches('kbd') ? input.padBindings?.[action] : null, sig = bind ? `${bind}|${ui.controls.style()}` : key ?? '';
+        if (mark._sig !== sig) { mark._sig = sig; if (bind) mark.innerHTML = bindingSVG(bind, ui.controls.style()); else mark.textContent = key ?? ''; }
+        if (mark.matches('kbd')) mark.hidden = !sig;
+      }
+      if (el.dataset.name) { el.title = key ? `${el.dataset.name} (${key})` : el.dataset.name; el.setAttribute('aria-label', key ? `${el.dataset.name}, ${pad ? 'button' : 'key'} ${key}` : el.dataset.name); }
     }
   }
   keybinds.onChange(relabel);
+  for (const on of ['input:device', 'input:pad', 'input:bindings']) ctx.bus.on(on, relabel);
+  prefs.subscribe((k) => { if (k === 'padGlyphs') relabel(); });
   ui.on('hotbar', () => queueMicrotask(relabel));
   ctx.bus.on('combat:hotbar', () => setTimeout(relabel, 0));
   ctx.bus.on('game:start', () => setTimeout(relabel, 0));
@@ -75,6 +84,8 @@ export function mount(ui) {
   const coach = createCoach(ui, { controlName, has });
   coachBox.coach = coach;
   createSettingsExtra(ui, { coach });
+  if (ui.settings?.body) createHeroesPanel(ui);
+  createSaveGuard(ui);
   const shell = createShell(ui, { device, controlName });
   ui.settings?.drawHub?.();
 

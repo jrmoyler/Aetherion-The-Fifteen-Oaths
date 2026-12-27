@@ -30,3 +30,8 @@ export function loadCharacter() {
   return null;
 }
 export function saveCharacter(c) { try { localStorage.setItem(CHAR_KEY, JSON.stringify(c)); } catch { /* ignore */ } }
+/** Forget the hero played last, if it is this one. */
+export function forgetCharacter(c) {
+  const last = loadCharacter();
+  if (last && last.name === c.name && last.oath === c.oath && last.cls === c.cls) try { localStorage.removeItem(CHAR_KEY); } catch { /* ignore */ }
+}

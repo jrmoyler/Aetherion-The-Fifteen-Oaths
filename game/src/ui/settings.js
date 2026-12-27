@@ -39,7 +39,7 @@ export function createSettings(ui) {
   close.addEventListener('click', () => { ui.sfx('close'); ui.closeWindow('settings'); });
 
   // ---- pages
-  const ORDER = ['Play', 'Display', 'Audio', 'Controls', 'Controller', 'Accessibility'];
+  const ORDER = ['Play', 'Display', 'Audio', 'Controls', 'Controller', 'Accessibility', 'Heroes'];
   let page = null; // null: the menu itself; otherwise the heading of the open section
   const sections = () => [...body.querySelectorAll(':scope > .ae-set-sec')].map((el) => [el.dataset.name ??= el.querySelector('h3')?.lastChild?.textContent ?? '', el])
     .sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));

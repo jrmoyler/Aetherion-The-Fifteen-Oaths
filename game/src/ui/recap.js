@@ -1,26 +1,33 @@
-// "Previously": a short card for a player who picks a saved story up again. It stands in the notes lane beside the
-// fight, takes no focus, stops nothing, and leaves on its own, at the first fight or when it is closed.
+// "Previously": what a player reads who picks a saved story up again. It is a window like any other, so the local world
+// stands still behind it, the pad and the keyboard reach its buttons, and it stays until the player is ready.
 import { h } from './dom.js';
 import { OATHS } from '@shared/oaths.js';
 import { recapOf } from './recapLogic.js';
+import { wantsLore } from './heroStage.js';
 import './recap.css';
 
-const HOLD_MS = 40000;
+const MOVES = ['forward', 'back', 'left', 'right'];
 
 export function showRecap(ui) {
   const { ctx, gs } = ui;
-  const r = recapOf({ quests: gs.quests, realm: gs.regionHere(), you: gs.you, level: gs.level, xp: gs.xp, next: gs.next, pos: gs.pos(), rifts: ctx.rifts ?? [], shrines: gs.shrines, realms: OATHS });
-  const shut = h('button', { type: 'button', class: 'ae-recap__shut' }, 'Close'), go = h('button', { type: 'button', class: 'ae-recap__go' }, r.ten.label);
-  const el = h('section', { class: 'ae-recap', role: 'status', 'aria-label': 'Previously' },
-    h('h3', null, 'Previously'), h('p', { class: 'where' }, r.where), r.story ? h('p', { class: 'story' }, r.story) : null,
-    h('p', { class: 'next' }, h('b', null, 'Next'), r.next), h('p', { class: 'ten' }, h('b', null, 'Ten minutes'), r.ten.text),
-    h('div', { class: 'acts' }, go, shut));
-  const offs = [];
-  const close = () => { clearTimeout(timer); el.remove(); for (const off of offs) off?.(); };
-  const timer = setTimeout(close, HOLD_MS);
-  shut.onclick = (e) => { e.stopPropagation(); ui.sfx('click'); close(); };
-  go.onclick = (e) => { e.stopPropagation(); ui.sfx('click'); close(); ui.openWindow(r.ten.window); };
-  offs.push(ctx.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'hit' && (gs.isSelf(e.src) || gs.isSelf(e.dst))) close(); }));
-  (ui.hud.notes ?? ui.hud.el).prepend(el);
-  return { el, close };
+  const go = h('button', { type: 'button', class: 'ae-btn ae-btn--primary', 'data-nav-default': '', 'data-nav-back': '', 'data-nav-start': '' }, 'Continue'), other = h('button', { type: 'button', class: 'ae-btn' }, '');
+  const where = h('p', { class: 'where' }), happened = h('p'), chose = h('p'), next = h('p', { class: 'next' }), ten = h('p', { class: 'ten' });
+  const win = h('section', { class: 'ae-window ae-recap ae-panel', hidden: true, role: 'dialog', 'aria-label': 'Previously', 'data-back': 'Continue' },
+    h('div', { class: 'ae-recap__body ae-scroll' }, h('h2', null, 'Previously'), where, happened, chose, next, ten), h('div', { class: 'acts' }, go, other));
+  let lore = null, last = null;
+  function draw() {
+    last = recapOf({ quests: gs.quests, realm: gs.regionHere(), you: gs.you ?? {}, level: gs.level, xp: gs.xp, next: gs.next, pos: gs.pos(), rifts: ctx.rifts ?? [], shrines: gs.shrines, realms: OATHS, character: gs.character, lore });
+    where.textContent = last.where; happened.textContent = last.happened; chose.textContent = last.chose; chose.hidden = !last.chose;
+    next.replaceChildren(h('b', null, 'Next'), last.next); ten.replaceChildren(h('b', null, 'With ten minutes'), last.ten.text); other.textContent = last.ten.label;
+  }
+  const close = () => ui.closeWindow('recap');
+  go.onclick = close;
+  other.onclick = () => { ui.sfx('click'); ui.openWindow(last.ten.window); };
+  // Walking off is an answer too.
+  win.addEventListener('keydown', (e) => { if (MOVES.some((a) => ctx.input?.BINDINGS?.[a]?.includes(e.code)) && !e.code.startsWith('Arrow')) { e.preventDefault(); close(); } });
+  const off = ctx.bus.on('net:you', () => queueMicrotask(draw)); // the first word of the realm can arrive after the card
+  ui.registerWindow('recap', { win, onOpen() { draw(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!win.hidden) go.focus({ preventScroll: true }); })); }, onClose() { off?.(); win.remove(); } });
+  ui.openWindow('recap');
+  if (!lore && (gs.you?.saga?.done?.length || wantsLore(gs.you))) import('@shared/saga/index.js').then((m) => { lore = m; if (!win.hidden) draw(); }).catch(() => {});
+  return { win, close };
 }

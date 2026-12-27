@@ -10,6 +10,7 @@
 import './gamepad.css';
 import { h, esc } from './dom.js';
 import { prefs } from './prefs.js';
+import { buttonName } from './controlNames.js';
 import { PAD_REBINDABLE } from '../core/input.js';
 
 // ------------------------------------------------------------------ glyphs
@@ -17,12 +18,8 @@ const XB = { A: '#79b860', B: '#d0574e', X: '#4f8fd0', Y: '#e0b84a' };
 const PS = { A: '#8fb0e6', B: '#e0706a', X: '#d595c4', Y: '#62c0a4' };
 const FACE = { A: 1, B: 1, X: 1, Y: 1 };
 const LABEL = {
-  xbox: { LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', L3: 'L', R3: 'R' },
-  ps: { LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', L3: 'L', R3: 'R' },
-};
-const NAME = {
-  xbox: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', BACK: 'View', START: 'Menu', L3: 'L3', R3: 'R3', UP: 'D-pad up', DOWN: 'D-pad down', LEFT: 'D-pad left', RIGHT: 'D-pad right', HOME: 'Guide', LS: 'Left stick', RS: 'Right stick' },
-  ps: { A: 'Cross', B: 'Circle', X: 'Square', Y: 'Triangle', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', BACK: 'Create', START: 'Options', L3: 'L3', R3: 'R3', UP: 'D-pad up', DOWN: 'D-pad down', LEFT: 'D-pad left', RIGHT: 'D-pad right', HOME: 'PS', LS: 'Left stick', RS: 'Right stick' },
+  xbox: { LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', L3: 'L3', R3: 'R3', BACK: 'View', START: 'Menu', UP: '↑', DOWN: '↓', LEFT: '←', RIGHT: '→' },
+  ps: { LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', L3: 'L3', R3: 'R3', BACK: 'Create', START: 'Options', UP: '↑', DOWN: '↓', LEFT: '←', RIGHT: '→' },
 };
 const INK = '#efe6cf';
 const BODY = '#121a27';
@@ -35,7 +32,6 @@ export function glyphSVG(btn, style = 'xbox') {
 export function bindingSVG(bind, style) {
   return String(bind || '').split('+').map((b) => glyphSVG(b, style)).join('<i class="ae-pg-plus">+</i>');
 }
-export const buttonName = (btn, style) => String(btn || '').split('+').map((b) => NAME[style === 'ps' ? 'ps' : 'xbox'][b] || b).join(' + ');
 
 const ACTION_LABEL = {
   jump: 'Jump', dodge: 'Dodge roll', slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V',
@@ -53,7 +49,8 @@ function visible(el) {
   const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return false;
   const b = el.getBoundingClientRect(); return b.width > 2 && b.height > 2;
 }
-function focusables(scope) { return [...scope.querySelectorAll(FOCUSABLE)].filter(visible); }
+// An invitation has no window of its own: the pad reaches it from the Menu.
+function focusables(scope) { return [...scope.querySelectorAll(FOCUSABLE), ...(scope.classList.contains('ae-settings') ? document.querySelectorAll('.ae-invite button') : [])].filter(visible); }
 function pickDir(cur, list, dir) {
   const a = cur.getBoundingClientRect();
   const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
@@ -125,7 +122,7 @@ export function createGamepadUI(ui) {
   ctx.bus.on('input:device', applyDevice);
   ctx.bus.on('input:pad', (p) => {
     refreshGlyphs();
-    if (p?.connected) ui.toast?.(`Controller connected — ${style() === 'ps' ? 'PlayStation' : 'Xbox'} layout`, 'info');
+    if (p?.connected) ui.toast?.(`Controller connected. ${style() === 'ps' ? 'PlayStation' : 'Xbox'} layout`, 'info');
     else if (p && !p.connected) ui.toast?.('Controller disconnected', 'warn');
     statusLine && renderControllerSection();
   });
@@ -256,7 +253,7 @@ export function createGamepadUI(ui) {
     else if (s.classList.contains('ae-title')) kind = 'title';
     else if (s === ui.dialogs?.death) kind = 'death';
     else if (s.classList.contains('ae-dialog')) kind = 'dialog';
-    const sig = `${kind}|${style()}`;
+    const sig = `${kind}|${style()}|${s.dataset.back ?? ''}`;
     if (!force && sig === barSig && !bar.hidden) return;
     barSig = sig;
     const H = {
@@ -266,7 +263,7 @@ export function createGamepadUI(ui) {
       map: [['LS', 'Pan'], ['LT+RT', 'Zoom'], ['A', 'Select / travel'], ['R3', 'Centre'], ['B', 'Close']],
       dialog: [['A', 'Choose'], ['B', 'Leave']],
       death: [['A', 'Return to the shrine']],
-      menu: [['A', 'Select'], ['B', 'Close']],
+      menu: [['A', 'Select'], ['B', s.dataset.back ?? 'Close']],
     }[kind];
     bar.innerHTML = H.map(([b, l]) => hint(b, l)).join('');
     bar.hidden = false;
@@ -314,12 +311,13 @@ export function createGamepadUI(ui) {
       }
       case 'B':
         if (s === osk.el) { osk.hide(); return; }
+        if (clickIf([...s.querySelectorAll('[data-nav-back]')].find(visible))) return;
         if (s.classList.contains('ae-window')) { clickIf(s.querySelector('.ae-titlebar .ae-x')) || clickIf(s.querySelector('.ae-x')); return; }
         if (cc) { const back = s.querySelector('.ae-cc__nav .ae-btn:not(.ae-btn--primary)'); if (back && !back.disabled) clickIf(back); }
         return;
       case 'START':
         if (s === osk.el) { osk.done(); return; }
-        if (s.classList.contains('ae-window')) { clickIf(s.querySelector('.ae-titlebar .ae-x')); return; }
+        if (s.classList.contains('ae-window')) { clickIf(s.querySelector('[data-nav-start]')) || clickIf(s.querySelector('.ae-titlebar .ae-x')); return; }
         if (cc) { clickIf(s.querySelector('.ae-cc__nav .ae-btn--primary:not([hidden])')); return; }
         if (s === ui.dialogs?.death) { clickIf(s.querySelector('.ae-btn--primary')); return; }
         if (s.classList.contains('ae-title')) clickIf(s.querySelector('.ae-btn--primary'));
