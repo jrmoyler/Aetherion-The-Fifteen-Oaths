@@ -32,7 +32,7 @@ export const bossRows = (records) => Object.entries(records?.bosses ?? {}).map((
 export function achievementRows(records) {
   const r = records ?? {}, g = r.prog ?? {}, s = r.streaks ?? {};
   const have = {
-    'seal-streak': s.seal?.best, 'five-bosses': Object.entries(r.bosses ?? {}).filter(([k, e]) => !/^(herald|warden):/.test(k) && !told(k, e)).length, 'life-25': s.life?.best, dodges: g.dodges,
+    'seal-streak': s.seal?.best, 'five-bosses': new Set(Object.keys(r.bosses ?? {}).filter((k) => !/^(herald|warden):/.test(k)).map((k) => k.replace('story:', ''))).size, 'life-25': s.life?.best, dodges: g.dodges,
     'all-reactions': g.reactions?.length, 'all-classes': g.classes?.length, 'five-shrines': g.shrines, 'all-shrines': g.shrines,
   };
   return ACHIEVEMENTS.map((a) => {
