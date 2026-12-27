@@ -141,7 +141,7 @@ export function createFightClarity(ctx) {
       actors.forEach?.((a) => {
         if (a === hero || a.kind !== 'mob' || a.alive === false || !a.position) return;
         const d = Math.hypot(a.position.x - p.x, a.position.z - p.z); if (d > 40) return;
-        const mine = a.id === target, danger = a.creature?.role === 'boss' || (a.strikeUntil ?? 0) > now;
+        const mine = a.id === target, danger = a.creature?.role === 'boss' || d < 25 && tallOf(a) > 3 || (a.strikeUntil ?? 0) > now;   // a giant is a danger whatever its rank
         if (mine || danger || d < 5) found.push({ a, mine, danger, rank: mine ? 0 : danger ? 10 + d : 60 + d });
       });
       found.sort((a, b) => a.rank - b.rank);

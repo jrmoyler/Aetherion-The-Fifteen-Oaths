@@ -53,3 +53,10 @@ test('layers are thinner on an upright screen, solids are cut on the spot where 
   assert.match(source, /uFightField\.x < uFightField\.y\) thin \*= \.62/); assert.match(source, /step\(z, b\.z \+ \.15\)/);
   assert.ok(PROTECT.target.thin >= .7 && PROTECT.danger.thin >= .7 && PROTECT.hero.thin > PROTECT.danger.thin);
 });
+
+test('a giant near the hero keeps its outline although nobody has targeted it, a distant small beast does not take a slot', () => {
+  const camera = new PerspectiveCamera(50, 1.8, .1, 500); camera.position.set(0, 3, 8); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
+  const player = { kind: 'player', position: new Vector3(), body: { height: 1.8 } }, giant = { id: 'g', kind: 'mob', position: new Vector3(3, 0, -9), body: { height: 4.5 } }, dog = { id: 'd', kind: 'mob', position: new Vector3(-3, 0, -9), body: { height: 1 } };
+  const rule = createFightClarity({ camera, actors: { player, forEach: (f) => [player, giant, dog].forEach(f) }, renderer: { getDrawingBufferSize: (v) => v.set(800, 450) }, scene: { children: [] } });
+  rule.update(1); assert.equal(clarity.uFightCount.value, 2); assert.equal(clarity.uFightShape.value[1].z, PROTECT.danger.thin); rule.dispose();
+});
