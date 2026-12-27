@@ -6,14 +6,41 @@ const VERT = /* glsl */`
 varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vP; varying float vNear; uniform float uPulse;
 void main() { vUv = uv; vP = position; vec4 mv = modelViewMatrix * vec4(position * (1. + uPulse), 1.); vNear = smoothstep(.5, 1.6, -mv.z); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`;
 const FRAG = /* glsl */`
-uniform vec3 uColor; uniform float uOpacity; uniform float uTime; uniform int uMode;
+uniform vec3 uColor; uniform float uOpacity; uniform float uTime; uniform float uPhase; uniform float uHeat; uniform float uCalm; uniform int uMode;
 varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vP; varying float vNear;
 void main() {
   vec3 col = uColor; float a = 0.; vec2 p = vUv * 2. - 1.; float d = length(p);
   float rim = 1. - abs(dot(normalize(vN), normalize(vV)));
   if (uMode == 0) { a = pow(rim, 1.6) * (.6 + .4 * sin(vP.y * 9. - uTime * 2.2)) + .05 + .1 * step(.93, fract(vP.y * 3. + atan(vP.z, vP.x) * .955)); }
-  else if (uMode == 1) { float ang = atan(p.y, p.x); a = smoothstep(.76, .82, d) * (1. - smoothstep(.93, 1., d)) * (.5 + .5 * step(.5, fract(ang * 1.9099 + uTime * .12)))
-      + smoothstep(.56, .6, d) * (1. - smoothstep(.62, .66, d)) * .55 + (1. - smoothstep(0., .8, d)) * .12; }
+  else if (uMode == 1) {
+    float ang = atan(p.y, p.x), spd = mix(1., .18, uCalm), t = uTime * spd;
+    float p1 = smoothstep(.2, .95, uPhase), p2 = smoothstep(1.2, 1.95, uPhase), heat = clamp(uHeat, 0., 1.2);
+    // Phase 0: crisp Oath sigil border & inner ward line
+    float outerBand = smoothstep(.78, .83, d) * (1. - smoothstep(.92, .98, d));
+    float sigil = .52 + .48 * step(.46, fract(ang * 1.9099 + t * .14));
+    float borderTrim = smoothstep(.91, .94, d) * (1. - smoothstep(.95, .99, d)) * .7;
+    float innerLine = smoothstep(.55, .59, d) * (1. - smoothstep(.61, .65, d)) * .55;
+    float baseGlow = (1. - smoothstep(0., .82, d)) * (.11 + .06 * heat);
+    // Phase 1: counter-rotating inner rune ring + harmonic spokes
+    float runeBand = smoothstep(.64, .67, d) * (1. - smoothstep(.72, .76, d));
+    float runePat = step(.35, fract(ang * 3.8197 - t * .28)) * (.45 + .55 * step(.24, fract(ang * 11.459 - t * .28)));
+    float spokeSpan = smoothstep(.57, .62, d) * (1. - smoothstep(.79, .85, d));
+    float spokes = pow(max(0., cos(ang * 6. + t * .18)), 14.) * spokeSpan * (.55 + .45 * heat);
+    // Phase 2 / Enraged: fractured outer ward + radial heat-flicker embers
+    float fracArc = fract(ang * 2.5465 + t * .24);
+    float fracture = mix(1., smoothstep(.08, .18, fracArc) * (1. - smoothstep(.76, .88, fracArc)), p2);
+    float crackEdge = p2 * outerBand * (1. - smoothstep(.02, .12, abs(fracArc - .13)));
+    float sector = floor(ang * 5.093 + 32.), radStep = fract(d * 5.5 - t * .85 + fract(sin(sector * 43.17) * 91.3));
+    float emberAng = abs(fract(ang * 5.093 + .15 * sin(t * 2.4 + sector)) - .5);
+    float ember = p2 * smoothstep(.52, .64, d) * (1. - smoothstep(.9, 1., d))
+      * (1. - smoothstep(.04, .16, emberAng)) * (1. - smoothstep(.06, .24, abs(radStep - .5)))
+      * (.55 + .45 * sin(t * 7. + sector * 3.7)) * mix(1., .25, uCalm);
+    a = outerBand * sigil * fracture + borderTrim * (.6 + .4 * fracture) + innerLine + baseGlow
+      + p1 * (runeBand * runePat * .78 + spokes * .68)
+      + crackEdge * .7 + ember * .85;
+    float hot = clamp((p1 * spokes + crackEdge + ember) * (.35 + .4 * heat), 0., .65);
+    col = mix(uColor, mix(uColor, vec3(1., .95, .88), .55), hot) * (1. + .22 * heat * (1. - .5 * uCalm));
+  }
   else if (uMode == 2) { a = 1. - smoothstep(.1, 1., d); a *= a; }
   else if (uMode == 3) { a = pow(rim, 1.5) * .85 + (.5 + .5 * sin(vP.y * 24. - uTime * 7.)) * .16; }
   else if (uMode == 4) { a = (1. - vUv.x) * smoothstep(0., .3, fract(vUv.x * 2. - uTime * 3.2)) * (1. - abs(vUv.y - .5) * 2.); }
@@ -25,6 +52,7 @@ void main() {
   else if (uMode == 8) { float s = vUv.x, y = vUv.y, id = floor(s + .001), x = abs(fract(s) - .5) * 2., reach = .72 + .28 * sin(uTime * 9. + id * 2.4) * sin(uTime * 5.3 + id * 4.1), w = (1. - y / reach) * (.75 + .25 * sin(y * 11. - uTime * 12. + id * 1.7)); float in_ = w - x;
       a = step(y, reach) * smoothstep(0., .12, in_) * .95; col = mix(vec3(1.25, .62, .26), uColor * vec3(.8, .55, .55), smoothstep(.04, .5, in_)); }
   else { a = .55 + pow(rim, 1.4); col = uColor * (.72 + .5 * abs(vN.y) + .25 * max(0., vN.x)); }
+  col = min(col, vec3(1.8));
   gl_FragColor = vec4(col, clamp(a, 0., 1.) * uOpacity * vNear);
 }`;
 export const MODE = Object.freeze({ shell: 0, ring: 1, blob: 2, ghost: 3, streak: 4, beam: 5, core: 6, speed: 7, rage: 8 });
@@ -57,7 +85,7 @@ export const VISUAL_TRIS = Object.freeze({ shell: 320, ring: 2, blob: 2, ghost: 
 
 function make(geometry, mode, color, { additive = true, opacity = 1, depthTest = true } = {}) {
   const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest, side: DoubleSide, blending: additive ? AdditiveBlending : NormalBlending,
-    uniforms: { uColor: { value: new Color(color) }, uOpacity: { value: opacity }, uTime: { value: 0 }, uPulse: { value: 0 }, uMode: { value: mode } } });
+    uniforms: { uColor: { value: new Color(color) }, uOpacity: { value: opacity }, uTime: { value: 0 }, uPulse: { value: 0 }, uPhase: { value: 0 }, uHeat: { value: 0 }, uCalm: { value: 0 }, uMode: { value: mode } } });
   const mesh = new Mesh(geometry, material); mesh.frustumCulled = false; mesh.userData.noFrame = true; mesh.renderOrder = 2; users++;
   mesh.userData.release = () => { mesh.removeFromParent(); material.dispose(); if (--users <= 0 && shared) { for (const g of Object.values(shared)) g.dispose(); shared = null; users = 0; } };
   return mesh;

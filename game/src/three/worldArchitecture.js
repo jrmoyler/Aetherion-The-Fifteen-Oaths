@@ -27,7 +27,7 @@ const KEY_COLORS = {
 // cover a taut pavilion or a shield without moving its attachment points.
 function sway(mat, wind, banner) {
   const previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => key + (banner ? ':standard' : ':leaves');
+  mat.customProgramCacheKey = () => key + (banner ? ':standard-v2' : ':leaves');
   mat.onBeforeCompile = function(shader, renderer) {
     previous.call(this, shader, renderer);
     shader.uniforms.uCityWind = wind;
@@ -50,6 +50,35 @@ function sway(mat, wind, banner) {
         transformed.xz += localWind * (smoothstep(.78, 6., position.y) + .33 * smoothstep(.12, 2.9, -position.y)) *
           (.012 + .009 * sin(wave) + .004 * sin(wave * 3.7));`}
       `);
+    if (banner) {
+      // Subtle woven velvet grazing sheen on hanging oath standards.
+      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        {
+          float bannerRim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5);
+          vec3 bannerSheen = (diffuseColor.rgb * .5 + vec3(.05)) * bannerRim * (.24 + .38 * clamp(length(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse), 0., 1.2));
+          reflectedLight.indirectSpecular += min(bannerSheen, vec3(.42));
+        }`);
+    }
+  };
+}
+
+// View-dependent Fresnel edge brilliance and core depth gradient for architectural crystals and glacial ice.
+// Clamped strictly below the 1.9 bloom threshold so facets gleam without washing out.
+function crystalline(mat, isIce) {
+  const previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.customProgramCacheKey = () => key + (isIce ? ':ice-v2' : ':crystal-v2');
+  mat.onBeforeCompile = function(shader, renderer) {
+    previous.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      {
+        float ndv = clamp(abs(dot(normal, normalize(vViewPosition))), 0., 1.);
+        float fresnel = pow(1. - ndv, ${isIce ? '3.0' : '2.6'});
+        float depthGrad = clamp(.45 + .55 * ndv * (.72 + .28 * sin(vArchWorld.y * 1.35 + (vArchWorld.x + vArchWorld.z) * .55)), 0., 1.);
+        vec3 coreCol = ${isIce ? 'vec3(.22, .62, .86)' : 'diffuseColor.rgb'};
+        vec3 rimCol = ${isIce ? 'vec3(.82, .95, 1.)' : 'sqrt(max(diffuseColor.rgb, vec3(.04)))'};
+        vec3 crystRad = coreCol * depthGrad * ${isIce ? '.28' : '.42'} + rimCol * fresnel * ${isIce ? '.72' : '.92'};
+        totalEmissiveRadiance = min(totalEmissiveRadiance * (.72 + .28 * depthGrad) + crystRad, vec3(1.80));
+      }`);
   };
 }
 
@@ -115,7 +144,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
       mat=createFlameMaterial(opts.emissive||color, { wind, time: elTime });
     } else if(glow||key.startsWith('glass.')||key.startsWith('crystal.')){
       mat=architectureMaterial(color,{roughness:glow?.6:.08,metalness:.1,envBoost:glow?1:3,macro:.04,wear:0,grime:0});
-      if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.52;mat.roughness=.08;mat.envMapIntensity=3.2;}
+      if(key.startsWith('crystal.')){mat.emissive.set(color);mat.emissiveIntensity=(opts.emissiveIntensity||1)*.52;mat.roughness=.08;mat.envMapIntensity=3.2;crystalline(mat,false);}
     } else if(key==='rock.cliff'){
       const tone=new THREE.Color(color),pale=Math.min(tone.r,tone.g,tone.b)>.7;   // the snow-capped ranges are tinted almost white
       mat=cliffMaterial(pale?'#8d98a4':color,{low,cover:opts.cover??(pale||(tone.b>.2&&tone.b>tone.r*1.35)?'snow':tone.r>tone.g*1.35||tone.r+tone.g+tone.b<.17?'none':'turf')});
@@ -132,7 +161,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
         normal:key.startsWith('paving.')||key.startsWith('concrete.')?.8:1,macro:metal?.06:key.startsWith('cloth.')?.05:.14});
       if(scuffed)mat.userData.leaf=true;   // thinner than any level of detail can keep (lean.js)
       if(laid)layFloor(mat,laid,opts.part,low,dusk);
-      if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.22;mat.roughness=.10;mat.envMapIntensity=2.6;mat.transparent=true;mat.opacity=.88;}
+      if(key.startsWith('ice.')){mat.emissive.set(color);mat.emissiveIntensity=.22;mat.roughness=.10;mat.envMapIntensity=2.6;mat.transparent=true;mat.opacity=.88;crystalline(mat,true);}
       if(opts.mirror){mat.color.set('#5e7fa6');mat.emissive.set('#28466e');mat.emissiveIntensity=.14;mat.metalness=.96;mat.roughness=.04;mat.envMapIntensity=2.1;}
     }
     mat.name=id;

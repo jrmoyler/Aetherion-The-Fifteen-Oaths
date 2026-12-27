@@ -83,43 +83,80 @@ export function createPlazaMaterials({ low, wind, dusk, foreground }) {
     const mat = out[name] = architectureMaterial('#ffffff', { roughness: o.roughness, metalness: o.metalness ?? 0, envBoost: o.envBoost, macro: .08 });
     mat.name = `plaza.${name}`; mat.color.set('#ffffff'); mat.vertexColors = true; if (o.two) mat.side = THREE.DoubleSide;
     const maps = o.grain && !low ? surfaceMaps(o.grain[0], '', 256) : null, before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.customProgramCacheKey = () => `${key}:plaza-3:${name}:${!!maps}`;
+    const triRelief = !!(maps && name !== 'cloth');
+    mat.customProgramCacheKey = () => `${key}:plaza-4:${name}:${!!maps}`;
     mat.onBeforeCompile = function (shader, renderer) {
       before.call(this, shader, renderer);
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPiece, vPieceN;${name === 'cloth' ? '\nuniform vec3 uCityWind;' : ''}`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPiece=position; vPieceN=normal;${name === 'cloth' ? `
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPiece, vPieceN;${triRelief ? '\nvarying vec3 vPieceX, vPieceZ;' : ''}${name === 'cloth' ? '\nuniform vec3 uCityWind;' : ''}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvPiece=position; vPieceN=normal;${triRelief ? '\nvPieceX=normalize(normalMatrix*vec3(1.,0.,0.)); vPieceZ=normalize(normalMatrix*vec3(0.,0.,1.));' : ''}${name === 'cloth' ? `
           float loose=1.-color.a; vec2 blow=vec2(dot(uCityWind.xy,modelMatrix[0].xz),dot(uCityWind.xy,modelMatrix[2].xz));
           transformed.xz+=blow*loose*loose*(.05+.03*sin(uCityWind.z*2.1+position.x*.8+position.z*.6-loose*5.));` : ''}`);
-      if (name === 'cloth') shader.uniforms.uCityWind = wind;
+      if (name === 'cloth' || name === 'glow') shader.uniforms.uCityWind = wind;
       if (maps) shader.uniforms.uGrain = { value: maps.map };
+      if (triRelief) {
+        shader.uniforms.uGrainNormal = { value: maps.normalMap };
+        shader.uniforms.uGrainRough = { value: maps.roughnessMap };
+      }
       if (name === 'glow') shader.uniforms.uDusk = dusk;
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPiece, vPieceN;${maps ? '\nuniform sampler2D uGrain;' : ''}${name === 'glow' ? '\nuniform float uDusk;' : ''}`)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPiece, vPieceN;${triRelief ? '\nvarying vec3 vPieceX, vPieceZ;\nuniform sampler2D uGrainNormal, uGrainRough;' : ''}${maps ? '\nuniform sampler2D uGrain;' : ''}${name === 'glow' ? '\nuniform float uDusk;\nuniform vec3 uCityWind;' : ''}`)
         // Colours are stored as square roots: eight bits then hold the darks. Alpha is how rough the maker left it.
         .replace('#include <color_fragment>', `vec3 ink=vColor.rgb*vColor.rgb; diffuseColor.rgb*=ink;
-          ${maps ? `vec3 side=pow(abs(vPieceN),vec3(5.)); side/=side.x+side.y+side.z; vec3 at=vPiece/${o.grain[1].toFixed(2)};
+          float groundAO=1.-smoothstep(0.,.55,max(0.,vPiece.y-.16));
+          float skyUp=smoothstep(.45,.95,vPieceN.y)*(1.-groundAO*.6);
+          ${maps ? `vec3 side=pow(abs(vPieceN),vec3(5.)); side/=max(side.x+side.y+side.z,1.e-5); vec3 at=vPiece/${o.grain[1].toFixed(2)};
           float grain=texture2D(uGrain,at.zy).r*side.x+texture2D(uGrain,at.xz).r*side.y+texture2D(uGrain,at.xy).r*side.z;
-          diffuseColor.rgb*=mix(1.,grain*1.32,${o.grain[2].toFixed(2)});` : ''}`)
-        .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(roughness*${name === 'cloth' ? '1.' : 'vColor.a'},.12,1.);`);
-      if (maps && name !== 'cloth') {
-        // Same triplanar grain as the albedo, with surface-specific gloss and
-        // a shallow slope normal. Preserve the baked AO in vertex colours.
+          diffuseColor.rgb*=mix(1.,grain*1.32,${o.grain[2].toFixed(2)});` : ''}
+          ${name !== 'glow' ? `
+          diffuseColor.rgb*=1.-groundAO*${name === 'cloth' ? '.12' : '.26'};
+          ${name === 'metal'
+            ? 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.76,.86,.84),skyUp*.16);'
+            : name !== 'cloth'
+              ? 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.88+vec3(.07,.068,.062),skyUp*.22);'
+              : ''}` : ''}`)
+        .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(roughness*${name === 'cloth' ? '1.' : 'vColor.a'},.12,1.);
+          ${triRelief ? `
+          float grainR=texture2D(uGrainRough,at.zy).g*side.x+texture2D(uGrainRough,at.xz).g*side.y+texture2D(uGrainRough,at.xy).g*side.z;
+          roughnessFactor=clamp(mix(roughnessFactor,roughnessFactor*(.74+.52*grainR),.65)+(.68-grain)*.16,.12,1.);` : ''}
+          ${name === 'metal' ? `
+          float inkLum=dot(ink,vec3(.3,.59,.11));
+          float metalCrevice=1.-smoothstep(.04,.28,inkLum);
+          float metalBevel=smoothstep(.32,.75,inkLum)*(1.-groundAO);
+          roughnessFactor=clamp(roughnessFactor+metalCrevice*.28-metalBevel*.16+groundAO*.18+skyUp*.08,.12,1.);` : name !== 'glow' ? `
+          roughnessFactor=clamp(roughnessFactor+groundAO*.18+skyUp*.08,.12,1.);` : ''}`);
+      if (triRelief) {
+        // Real triplanar normal-map relief blended cleanly in view space with distance fade.
         shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition);
-          vec3 across = cross(dp2, normal), along = cross(normal, dp1);
-          float area = dot(dp1, across);
-          float relief = ${name === 'stone' ? '.0035' : name === 'wood' ? '.002' : '.0008'};
-          vec3 ridge = (across*dFdx(grain) + along*dFdy(grain)) * sign(area) * relief / max(abs(area), 1.e-8);
-          normal = normalize(normal - ridge / max(1., length(ridge)*4.));
-          roughnessFactor = clamp(roughnessFactor + (.68 - grain)*.27, .12, 1.);`);
+          {
+            vec3 nx=texture2D(uGrainNormal,at.zy).xyz*2.-1.;
+            vec3 ny=texture2D(uGrainNormal,at.xz).xyz*2.-1.;
+            vec3 nz=texture2D(uGrainNormal,at.xy).xyz*2.-1.;
+            vec3 deltaObj=vec3(ny.x*side.y+nz.x*side.z,nx.y*side.x+nz.y*side.z,nx.x*side.x+ny.y*side.y);
+            vec3 pY=normalize(cross(vPieceZ,vPieceX));
+            float nStrength=${name === 'stone' ? '.42' : name === 'wood' ? '.36' : '.24'}*(1.-smoothstep(22.,68.,vViewPosition.z)*.75);
+            vec3 deltaView=(vPieceX*deltaObj.x+pY*deltaObj.y+vPieceZ*deltaObj.z)*nStrength;
+            deltaView-=normal*dot(deltaView,normal);
+            normal=normalize(normal+deltaView);
+          }`);
+      }
+      if (name === 'cloth') {
+        // Velvet grazing sheen scaled by incident light so folds catch soft edge lustre.
+        shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          {
+            float clothRim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6);
+            vec3 velvet=(diffuseColor.rgb*.55+vec3(.06))*clothRim*(.28+.42*clamp(length(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse),0.,1.2));
+            reflectedLight.indirectSpecular+=min(velvet,vec3(.45));
+          }`);
       }
       if (name === 'glow') {
-        // Backlit glass retains a coloured body at dusk. At grazing angles
-        // narrow highlights pick out the shoulder of the vessel or lantern.
+        // Backlit glass & crystal with position-phased living shimmer strictly below the 1.9 bloom threshold.
         shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          float rim = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
-          float fresnel = rim * rim * rim;
-          totalEmissiveRadiance += ink * (.35 + 1.35*uDusk) * (1. - .62*rim)
-            + sqrt(ink) * fresnel * (.58 + .32*uDusk);`);
+          {
+            float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+            float fresnel=rim*rim*rim;
+            float pulse=.92+.08*sin(uCityWind.z*2.4+vPiece.x*.9+vPiece.y*1.7+vPiece.z*.8);
+            vec3 glowRad=(ink*(.35+1.32*uDusk)*(1.-.62*rim)+sqrt(ink)*fresnel*(.55+.30*uDusk))*pulse;
+            totalEmissiveRadiance=min(totalEmissiveRadiance+glowRad,vec3(1.85));
+          }`);
       }
     };
     foreground.bind(mat, `metal.gold`);          // any of them may stand between the lens and the hero

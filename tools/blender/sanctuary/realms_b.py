@@ -439,7 +439,21 @@ def relic(p):
     plinth(p, NIB, 1.9, .6, 2, SIL); p.box('stone', NIG, 0, .6, 0, .7, 1.5, .5, bevel=.06, taper=.75); p.box('metal', SIL, 0, 1.0, -.25, .1, .8, .05, bevel=0); p.box('metal', SIL, 0, 2.05, 0, .72, .1, .5)
     n = 17; out = [(math.sin(a) * 1.15, math.cos(a) * 1.15) for a in (PI * (.16 + 1.68 * i / (n - 1)) for i in range(n))]; inn = [(math.sin(a) * .86, .16 + math.cos(a) * .86) for a in (PI * (1.86 - 1.72 * i / (n - 1)) for i in range(n))]
     p.plate('stone', NIG, out + inn, 0, 3.25, 0, .26, bevel=.05)
-    p.ring('metal', SIL, 0, 3.25, 0, 1.17, .045, 34, 5, rx=PI / 2, start=PI * .16 + PI, arc=PI * 1.68) if False else None
+    # Silver crescent outer & inner rims + astrolabe collars
+    m = 22 if not p.far else 12
+    p.tube('metal', SIL, [(math.sin(a) * 1.17, 3.25 + math.cos(a) * 1.17, 0) for a in (PI * (.16 + 1.68 * i / m) for i in range(m + 1))], .045, 5)
+    if not p.far:
+        p.tube('metal', SIL, [(math.sin(a) * .85, 3.41 + math.cos(a) * .85, 0) for a in (PI * (.14 + 1.72 * i / 18) for i in range(19))], .026, 5)
+        # Graduated astrolabe degree studs along the crescent outer spine
+        for i in range(9):
+            a = PI * (.32 + 1.36 * i / 8)
+            p.ball('metal', '#d0d6e8', math.sin(a) * 1.22, 3.25 + math.cos(a) * 1.22, 0, .032 if i % 2 == 0 else .022, 6, rows=3)
+        # Astrolabe pedestal collars and crescent cradle brackets
+        for y, sx, sz in ((1.02, .68, .50), (1.62, .62, .46)):
+            p.box('metal', SIL, 0, y, 0, sx, .065, sz, bevel=.01)
+        for s in (-1, 1):
+            p.tube('metal', SIL, [(s * .28, 2.08, 0), (s * .46, 2.18, 0), (s * .68, 2.34, 0)], .028, 5, smooth=2)
+        p.ring('metal', '#d0d6e8', 0, 3.4, 0, .74, .02, 28, 4, rx=.45, ry=.8)
     p.ball('stone', VOI, 0, 3.4, 0, .42, 16, gloss=.3); p.ring('glow', VIO, 0, 3.4, 0, .5, .035, 28, 5, rx=PI / 2); p.ring('metal', SIL, 0, 3.4, 0, .62, .03, 30, 5, rx=1.1, rz=.3)
     for s in (-1, 1): p.lathe('metal', SIL, s * .58, 4.28, 0, [(.09, 0), (0, .4)], 6, rz=s * .5)
 

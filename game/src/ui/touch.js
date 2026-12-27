@@ -56,6 +56,8 @@ export function createTouch(ui) {
   let stick = null;
   const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx}px, ${dy}px)`; };
 
+  const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch {} };
+
   move.addEventListener('pointerdown', e => {
     if (stick || !canStart(e)) return;
     e.preventDefault();
@@ -78,6 +80,8 @@ export function createTouch(ui) {
     setKnob(dx * scale * KNOB_TRAVEL, dy * scale * KNOB_TRAVEL);
     ctx.input?.setVirtualMove?.(dx * scale, -dy * scale);
     ctx.input?.setVirtualSprint?.(stick.sprint);
+    if (magnitude > 0) joy.style.setProperty('--joy-angle', `${(Math.atan2(dy, dx) * 180 / Math.PI + 90).toFixed(1)}deg`);
+    joy.classList.toggle('is-moving', magnitude > 0);
     joy.classList.toggle('is-sprint', stick.sprint);
   });
   function endStick(id) {
@@ -86,7 +90,8 @@ export function createTouch(ui) {
     releaseCapture(move, id);
     joy.style.removeProperty('left');
     joy.style.removeProperty('top');
-    joy.classList.remove('is-active', 'is-sprint');
+    joy.style.removeProperty('--joy-angle');
+    joy.classList.remove('is-active', 'is-sprint', 'is-moving');
     setKnob(0, 0);
     ctx.input?.setVirtualMove?.(0, 0);
     ctx.input?.setVirtualSprint?.(false);
@@ -148,6 +153,7 @@ export function createTouch(ui) {
       if (!capture(button, e.pointerId)) return;
       captures.set(button, { id: e.pointerId, action, held });
       button.classList.add('is-down');
+      haptic(8);
       if (held) ctx.input?.hold?.(action, true);
       else ctx.input?.press?.(action);
       onPress?.();

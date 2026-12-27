@@ -7,7 +7,7 @@
 // Each surface drives albedo breakup, roughness, metalness and a derivative bump from the same signal, and
 // fur gets a strand-aligned highlight and a soft fuzz lobe. No textures, no extra draws: one program per
 // surface kind, shared by every creature that uses it.
-import { Box3, Vector4 } from 'three';
+import { Box3, Color, Vector4 } from 'three';
 
 export const SURFACES = ['fur', 'mane', 'horn', 'scale', 'membrane', 'chitin', 'stone', 'crystal', 'bark',
   'moss', 'paint', 'gunmetal', 'brass', 'cloth', 'energy'];
@@ -107,7 +107,7 @@ const VERTEX_FLOW = /* glsl */`
 }
 `;
 const FRAGMENT_PARS = /* glsl */`
-uniform vec4 crBox, crNose; uniform float crHound; uniform float crGrain; uniform float crWet; uniform float crLong; uniform float crSeed;
+uniform vec4 crBox, crNose, crOath; uniform float crHound; uniform float crGrain; uniform float crWet; uniform float crLong; uniform float crSeed;
 varying vec3 vCrP; varying vec3 vCrN; varying vec3 vCrF;
 ${NOISE}${FLOW}`;
 
@@ -313,6 +313,16 @@ float crH = 0., crSheen = 0., crClear = 0.;
   diffuseColor.rgb*=1.-.26*film;
   roughnessFactor=mix(roughnessFactor,.185,.69*film);
   crSheen*=1.-.53*film;
+  // Subtle Oath realm weathering: scorch/rime/verdigris micro-crack sheen modulated by Oath palette.
+  if (crOath.w > .001) {
+    float wCrack = pow(max(0., 1. - abs(crNoise(p * 11.5 * crGrain + crSeed * 13.))), 12.) * crLod(p, .05 / crGrain);
+    float wRime = smoothstep(.32, .84, up * .55 + macro * .45 + .18 * mid) * smoothstep(.22, .85, hgt);
+    float wMask = clamp(wCrack * .78 + wRime * .28, 0., 1.) * crOath.w;
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * .65, crOath.rgb, .62), wMask * .46);
+    roughnessFactor = mix(roughnessFactor, .28, wCrack * crOath.w * .55);
+    crClear = max(crClear, wCrack * crOath.w * .52);
+    crH -= wCrack * crOath.w * .42;
+  }
 #endif
 }
 `;
@@ -410,6 +420,13 @@ const EMISSIVE = /* glsl */`
 const nose = {
   hound: [0, .888, .845, .032], stag: [0, 1.4, .915, .045], boar: [0, .53, 1.022, .064],
 };
+// Oath weathering accent tints (scorch, rime, verdigris, salt, amethyst dust, sap, tarnish, ash).
+const OATH_WEATHER = {
+  'oath-01': '#b84214', 'oath-02': '#9ad6f4', 'oath-03': '#4c9486', 'oath-04': '#4ab6c4', 'oath-05': '#8e5ad0',
+  'oath-06': '#c8b698', 'oath-07': '#84a83a', 'oath-08': '#6c9c2c', 'oath-09': '#d8b458', 'oath-10': '#6854b8',
+  'oath-11': '#4c3a6e', 'oath-12': '#9a1c28', 'oath-13': '#c4b0dc', 'oath-14': '#b8944a', 'oath-15': '#9c6430',
+};
+const _oathCol = new Color();
 const installed = new WeakSet();
 
 /**
@@ -424,10 +441,12 @@ export function withCreatureSkin(material, surface, { grain = 1, box = [0, 1], l
   installed.add(material);
   let hash = 2166136261;
   for (const c of creature?.id ?? '') hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  const oathHex = OATH_WEATHER[creature?.oath] ?? creature?.tint?.accent ?? creature?.tint?.glow ?? null;
+  const oathVec = oathHex ? (_oathCol.set(oathHex), new Vector4(_oathCol.r, _oathCol.g, _oathCol.b, .36)) : new Vector4(0, 0, 0, 0);
   // Keep material-dependent values out of the shader source. A stag and a
   // hound must share the fur program without inheriting the first coat length.
   const uniforms = { crSeed: { value: (hash >>> 0) / 4294967296 }, crLong: { value: long },
-    crWet: optsWet,
+    crWet: optsWet, crOath: { value: oathVec },
     crHound: { value: creature?.archetype === 'hound' ? 1 : 0 },
     crNose: { value: new Vector4(...(nose[creature?.archetype] ?? [0,0,0,.001])) },
     crBox: { value: new Vector4(box[0], box[1], 0, 0) }, crGrain: { value: grain } };

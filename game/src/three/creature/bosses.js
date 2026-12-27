@@ -56,26 +56,32 @@ export const BOSSES = Object.freeze({
     for (let i = -2; i <= 2; i++) put('rod', 'chest', [i * .125, -.5, .76], [0, 1, .3], [.026, .68 - Math.abs(i) * .05], { color: iron, mat: 'metal', group: 1 });
     put('flame', 'chest', [0, -.5, .8], [0, 1, .45], [.34, 1.0, .34], { color: hot, mat: 'veil', kind: VEIL.flame, group: 2 });
     both('flame', 'chest', [.12, -.4, .84], [.35, .6, 1], [.2, .8, .2], { color: hot, mat: 'veil', kind: VEIL.flame, group: 2 });
-    // Anvil head: brow slab, ram horns, underslung tusks.
+    // Anvil head: brow slab, furnace-grate crown ribs, ram horns, underslung tusks.
     put('plate', 'head', [0, .26, .02], [0, .12, 1], [.2, .62, .14], { color: iron, tip: '#6a5a4a', mat: 'metal' });
+    for (let i = -2; i <= 2; i++) put('rib', 'head', [i * .085, .31, .06 - .03 * Math.abs(i)], [i * .28, 1, -.22], [.14, .44 - .04 * Math.abs(i), .14], { color: '#382e28', tip: iron, mat: 'metal', roll: OUT });
+    put('gap', 'head', [0, .33, .14], [0, .2, 1], [.17, .24, .1], { color: hot, mat: 'glow' });
     both('horn', 'head', [.3, .36, -.14], [.8, .55, -.5], [.15, .78], { color: '#2a201a', tip: '#d8a070', roll: -.5 });
     both('tusk', 'jaw', [.24, .0, .44], [.42, 1, .3], [.055, .36], { color: '#7a5a40', tip: '#f0dcb8', kind: 'bone' });
     both('tusk', 'jaw', [.12, .0, .6], [.2, 1, .35], [.035, .2], { color: '#7a5a40', tip: '#f0dcb8', kind: 'bone' });
-    // Foundry shoulders.
+    // Foundry shoulders: riveted multi-tier pauldrons + glowing vent slats.
     both('plate', 'scap', [.3, -.16, .1], [.25, 1, 0], [.34, .62, .3], { color: iron, tip: brick, mat: 'metal', roll: OUT });
+    both('plate', 'scap', [.24, .08, -.02], [.55, .92, -.12], [.36, .54, .24], { color: '#362c26', tip: '#7a6454', mat: 'metal', roll: OUT });
+    both('bracket', 'scap', [.32, -.02, .14], [.45, 1, .1], [.22, .16, .24], { color: '#2c221d', tip: iron, mat: 'metal', roll: OUT });
     both('orb', 'scap', [.44, .1, .1], [1, .2, 0], [.09, .1, .09], { color: hot, mat: 'glow' });
     both('band', 'fore', [0, -.2, .04], [0, 1, 0], [.26, .4, .26], { color: iron, mat: 'metal' });
     // The slag rake.
     put('rock3', 'tail6', [0, -.08, -.34], [0, 1, -.2], [.26, .5, .26], { color: '#2a201c', tip: brick });
     for (let i = -2; i <= 2; i++) put('blade', 'tail6', [i * .09, .12, -.42], [i * .42, .6, -1], [.1, .66 - .08 * Math.abs(i), .03], { color: '#1c1614', tip: i % 2 ? '#6a3a20' : hot, mat: 'metal', roll: OUT });
-    // Two: the stacks blow fire and the seams of the back open.
+    // Two: the stacks blow fire, embers rise, and the seams of the back open.
     both('flame', 'chest', [.58, 1.5, -.33], [.16, 1, -.22], [.36, 1.6, .36], { color: hot, mat: 'veil', kind: VEIL.flame, group: 2 });
     both('flame', 'spine1', [.45, .94, -.32], [.2, 1, -.35], [.2, .9, .2], { color: hot, mat: 'veil', kind: VEIL.flame, group: 2 });
     both('flame', 'spine2', [.53, 1.22, -.25], [.2, 1, -.3], [.28, 1.25, .28], { color: hot, mat: 'veil', kind: VEIL.flame, group: 2 });
+    put('flame', 'chest', [0, -.1, .1], [0, 1, 0], [1.35, 2.3, 1.35], { color: hot, mat: 'veil', kind: VEIL.embers, group: 2 });
     for (let i = 0; i < 5; i++) put('cluster', i < 3 ? 'chest' : 'spine2', [0, [.76, .74, .7, .62, .5][i], [.44, .12, -.2, .1, -.2][i]], [0, 1, -.35], [.24, .5 - .05 * i, .3], { color: '#1a1210', tip: hot, kind: 'stone', group: 2 });
-    // Final: a collar of bell-mouth blades and a corona at the throat.
+    // Final: a collar of bell-mouth blades, a corona at the throat, and rising ash storm.
     ring('neck1', [0, .42, .2], .5, 11, 'blade', (i) => [.13, .95 - .25 * Math.abs(Math.sin(i * 2.6)), .04], { plane: 'z', lift: -.5, arc: Math.PI * 1.2, from: -.1 * Math.PI, color: '#2a1c16', tip: hot, mat: 'metal', group: 3 });
     ring('neck1', [0, .42, .1], .46, 7, 'flame', (i) => [.26, 1.0 + .4 * rand(i), .26], { plane: 'z', lift: -.8, arc: Math.PI * 1.1, from: -.05 * Math.PI, color: hot, mat: 'veil', kind: VEIL.flame, group: 3 });
+    put('flame', 'spine2', [0, .2, 0], [0, 1, 0], [1.85, 2.8, 1.85], { color: '#ffae4a', mat: 'veil', kind: VEIL.embers, group: 3 });
     both('horn', 'head', [.14, .44, -.02], [.35, 1, -.4], [.09, .8], { color: '#2a201a', tip: hot, roll: OUT, group: 3 });
   } },
   // A stooped keeper under a whole wall of books. Hero: the shelf on its back.
@@ -207,15 +213,28 @@ export const BOSSES = Object.freeze({
     for (let i = 0; i < 3; i++) {
       both('rock3', 'chest', [.08, -.43 + .22 * i, .99], [1, .1 * (i - 1), -.24], [.19, i === 1 ? .58 : .5, .24], { color: rock, tip: '#5a5046', group: 1, roll: .9 + i * .7 });
     }
+    // Crystal-veined basalt forearm bracers on both arms, pierced by amethyst spurs.
+    both('band', 'forearm', [0, -.26, .06], [0, 1, .1], [.46, .72, .46], { color: dark, tip: rock, kind: 'stone' });
+    both('plate', 'forearm', [.26, -.34, .18], [.75, .9, .3], [.32, .56, .2], { color: dark, tip: rock, kind: 'stone' });
+    both('shard', 'forearm', [.32, -.16, -.08], [.95, .75, -.4], [.11, .68, .11], { color: amy, tip: pale, kind: 'ice' });
+    both('shard2', 'forearm', [.26, -.38, .12], [.85, .35, .45], [.085, .48, .085], { color: amy, tip: pale, kind: 'ice' });
+    // Dorsal amethyst spine crest ascending spine1 -> chest behind the split geode hump.
+    for (let i = 0; i < (low ? 4 : 6); i++) {
+      const b = i < 2 ? 'spine1' : 'chest';
+      const y = [-.06, .32, .72, 1.05, 1.28, 1.46][i], z = [-.78, -.88, -.96, -.82, -.62, -.42][i];
+      put(i % 2 ? 'shard2' : 'shard', b, [0, y, z], [0, 1, -.45 - .05 * i], [.14 + .02 * i, .72 + .18 * i, .14 + .02 * i], { color: amy, tip: pale, kind: 'ice' });
+    }
     both('rock3', 'thigh', [.16, -.3, .14], [.1, 1, 0], [.36, .5, .36], { color: dark, tip: rock });
-    // Two: the seam runs up the spine.
+    // Two: the seam runs up the spine and amethyst dust motes rise.
     for (let i = 0; i < 6; i++) put('cluster', i < 4 ? 'chest' : 'spine1', [(i % 2 ? .3 : -.3) * (i ? 1 : 0), [1.42, 1.3, 1.1, .75, .3, .1][i], [-.42, -.6, -.95, -1.1, -.95, -1.0][i]], [(i % 2 ? .4 : -.4), 1, -.35 - .14 * i], [.42, 1.25 - .13 * i, .4], { color: amy, tip: pale, kind: 'ice', group: 2 });
     both('shard', 'chest', [.42, .15, .98], [1, .5, .5], [.11, .7], { color: amy, tip: pale, kind: 'ice', group: 2 });
     both('shard2', 'chest', [.34, -.2, 1.0], [1, -.4, .6], [.09, .55], { color: amy, tip: pale, kind: 'ice', group: 2 });
+    put('flame', 'chest', [0, -.4, .1], [0, 1, 0], [1.4, 2.4, 1.4], { color: pale, mat: 'veil', kind: VEIL.embers, group: 2 });
     // Final: what it has shaken loose goes round it.
     ring('chest', [0, .3, 0], 1.95, 9, (i) => i % 3 ? 'shard' : 'cluster', (i) => i % 3 ? [.14, .8, .14] : [.36, .6, .36], { dir: 'up', rate: .55, wave: .45, color: amy, tip: pale, kind: 'ice', group: 3 });
     put('shard', 'chest', [0, 1.25, -.5], [0, 1, -.25], [.26, 1.9, .26], { color: amy, tip: pale, kind: 'ice', group: 3 });
     both('shard', 'chest', [.5, 1.05, -.5], [.55, 1, -.25], [.2, 1.45, .2], { color: amy, tip: pale, kind: 'ice', group: 3 });
+    put('flame', 'chest', [0, -.2, 0], [0, 1, 0], [1.95, 2.9, 1.95], { color: '#d8b4ff', mat: 'veil', kind: VEIL.embers, group: 3 });
   } },
   // The one who conducts what is not there. Hero: the organ it stands before.
   'hollow-chorus': { family: 'wraith', title: 'Every Voice but One', recipe({ put, both, ring, low }, P) {
@@ -360,11 +379,13 @@ export const BOSSES = Object.freeze({
     both('shard2', 'head', [.12, .1, .02], [.6, 1, -.2], [.06, .34], { color: '#5a48a0', tip: '#d8c8ff', kind: 'ice' });
     // Two: it opens, and starts to pull.
     put('disc', 'chest', [0, 1.42, -.2], [-.5, .8, .5], [2.2, 1, 2.2], { color: '#ff9ad8', mat: 'veil', kind: VEIL.disc, group: 2 });
+    put('flame', 'chest', [0, .35, -.2], [0, 1, 0], [1.45, 2.2, 1.45], { color: lit, mat: 'veil', kind: VEIL.embers, group: 2 });
     ring('chest', [0, 1.42, -.2], 1.5, 11, (i) => i % 2 ? 'stele' : 'rock2', (i) => i % 2 ? [.14, .5, .14] : [.17, .3, .17], { rate: 1.1, tilt: .4, wave: .1, lift: .2, color: dark, tip: '#8a8698', kind: 'stone', group: 2 });
     ring('chest', [0, .62, .62], .42, 6, 'shard', [.07, .52, .07], { plane: 'z', lift: .5, color: '#5a48a0', tip: '#e8dcff', kind: 'ice', group: 2 });
     // Final: the light bends round it.
     for (const [r, axis, rate] of [[1.05, [1, .2, .1], 1.3], [1.3, [.2, 1, .5], -1], [1.95, [.3, .5, 1], .7]]) put('hoop', 'chest', [0, 1.42, -.2], axis, [r, 1, r], { color: lit, mat: 'glow', group: 3, spin: [...axis, rate] });
     ring('chest', [0, 1.7, -.2], 2.2, 8, 'stele', [.24, 1.15, .24], { dir: 'up', rate: -.5, wave: .5, face: true, color: rock, tip: '#c0b8e0', kind: 'stone', group: 3 });
+    put('flame', 'chest', [0, .2, -.2], [0, 1, 0], [2.05, 2.75, 2.05], { color: '#ff9ad8', mat: 'veil', kind: VEIL.embers, group: 3 });
   } },
   // The bench is empty and the sentence stands. Hero: the great doors behind an unlit hood.
   'absent-magistrate': { family: 'wraith', title: 'Judgment in Absentia', recipe({ put, both, ring, low }, P) {
@@ -400,8 +421,13 @@ export const BOSSES = Object.freeze({
     const horn = '#4a1a18', bone = '#e4d6bc', blood = '#ff2a3a', iron = '#3a3030';
     both('bough', 'head', [.1, .2, -.24], [.8, 1, -.55], [.105, 1.55, .105], { color: horn, tip: bone, kind: 'horn' });
     both('bough', 'head', [.13, .12, -.36], [1.1, .5, -.9], [.075, 1.05, .075], { color: horn, tip: bone, kind: 'horn', roll: 1.4 });
-    // Ribs worn on the outside.
+    // Crown of fractured blood-thorns arching over the brow between the antlers.
+    put('shard', 'head', [0, .24, .06], [0, 1, -.2], [.05, .44, .04], { color: '#5a0a14', tip: blood, kind: 'ice' });
+    for (let i = 1; i <= 3; i++) both(i % 2 ? 'horn' : 'shard2', 'head', [.075 * i, .21 - .025 * i, .04 - .05 * i], [.32 * i, 1 - .14 * i, -.35], [.038, .42 - .05 * i, .035], { color: '#4a0810', tip: blood, kind: i % 2 ? 'horn' : 'ice', roll: i * .4 });
+    // Ribs worn on the outside, plus a sculpted ribcage gorget clasping neck1 and chest.
     for (let i = 0; i < 7; i++) both('rib', i < 3 ? 'chest' : i < 5 ? 'spine2' : 'spine1', [.035, [.5, .52, .5, .42, .4, .4, .34][i], [.3, .1, -.1, .16, -.02, .32, .14][i]], [.05, -1, .1], [.42 - .022 * i, 1.12 - .09 * i, .24], { color: '#a8937a', tip: bone, kind: 'bone' });
+    put('plate', 'chest', [0, .14, .46], [0, .85, .55], [.26, .42, .16], { color: iron, tip: bone, mat: 'metal', kind: 'iron' });
+    for (let i = 0; i < 3; i++) both('rib', 'neck1', [.08, .36 - .12 * i, .3 - .04 * i], [.45, -.75, .65], [.24 - .02 * i, .52 - .05 * i, .16], { color: '#b8a48a', tip: bone, kind: 'bone', roll: .35 });
     put('orb', 'chest', [0, -.34, .08], [0, 1, 0], [.15, .42, .22], { color: blood, mat: 'glow' });
     for (let i = 0; i < 9; i++) { const b = i < 4 ? 'neck2' : i < 7 ? 'neck1' : 'chest', y = [.62, .42, .22, .04, .52, .3, .1, .5, .42][i], z = [.1, -.04, -.16, -.24, .04, -.12, -.28, .02, -.24][i]; put('spike', b, [0, y, z], [0, .65, -1], [.05, .44 - .015 * Math.abs(i - 4), .035], { color: horn, tip: bone, kind: 'bone' }); }
     // The stakes it was bound with, and the chain still through them.
@@ -416,24 +442,30 @@ export const BOSSES = Object.freeze({
     for (let i = 0; i < 5; i++) both('rib', i < 3 ? 'chest' : 'spine2', [.1, [.3, .3, .28, .22, .2][i], [.32, .1, -.12, .2, 0][i]], [1, .75 - .12 * i, .05], [.34, 1.25 - .1 * i, .2], { color: '#c8b498', tip: blood, kind: 'bone', group: 2 });
     both('flame', 'chest', [.2, .1, .05], [.7, 1, -.3], [.34, 1.25, .34], { color: blood, mat: 'veil', kind: VEIL.flame, group: 2 });
     both('flame', 'spine2', [.18, .15, 0], [.7, 1, -.4], [.3, 1.0, .3], { color: blood, mat: 'veil', kind: VEIL.flame, group: 2 });
+    put('flame', 'chest', [0, -.15, .05], [0, 1, 0], [1.25, 2.0, 1.25], { color: blood, mat: 'veil', kind: VEIL.embers, group: 2 });
     // Final: a crown of spears drawn out of its own body.
     ring('neck2', [0, .5, -.35], .62, 11, 'spike', (i) => [.06, i % 2 ? .95 : 1.5, .03], { plane: 'z', arc: Math.PI * 1.25, from: -.125 * Math.PI, lift: -.25, color: '#5a0a14', tip: blood, kind: 'ice', group: 3 });
     ring('neck2', [0, .5, -.4], .6, 1, 'hoop', [.62, 1, .62], { color: blood, mat: 'glow', group: 3 });
     both('bough', 'head', [.05, .24, -.18], [.32, 1, -.3], [.1, 1.8, .1], { color: '#5a0a14', tip: blood, kind: 'horn', group: 3, roll: 2.6 });
+    put('flame', 'spine2', [0, .0, 0], [0, 1, 0], [1.7, 2.5, 1.7], { color: '#ff5a68', mat: 'veil', kind: VEIL.embers, group: 3 });
   } },
   // A letter that would not stay folded. Hero: the paper wings.
   'the-unfolded': { family: 'biped', title: 'That Which Was Folded', recipe({ put, both, ring, low }, P) {
-    const paper = '#f2eadb', shade = '#cdbfd8', ink = '#2a1c30', lit = P.glow;
+    const paper = '#f2eadb', shade = '#cdbfd8', ink = '#2a1c30', gilt = '#d8b058', lit = P.glow;
     both('fold', 'chest', [.1, .4, -.18], [.95, .85, -.35], [1.35, 2.1, .9], { color: paper, tip: shade, kind: 'paper', sway: .06, spin: [0, 0, 1, 1.1] });
     both('fold', 'chest', [.1, .1, -.18], [1, -.1, -.4], [1.1, 1.5, .8], { color: shade, tip: paper, kind: 'paper', sway: .07, spin: [0, 0, 1, 1.3] });
-    // A crane's head on a pleated neck.
+    // A crane's head on a pleated neck, framed by a floating gilded origami halo seal.
     put('spike', 'head', [0, .1, .06], [0, -.12, 1], [.1, .72, .07], { color: paper, tip: ink, kind: 'paper' });
     put('fold', 'head', [0, .16, -.04], [0, 1, -.65], [.42, .72, .4], { color: paper, tip: lit, kind: 'paper' });
+    put('ring', 'head', [0, .24, -.26], [0, .06, 1], [.46, .46, .46], { color: gilt, tip: '#fff0c8', mat: 'metal', kind: 'gilt', spin: [0, .06, 1, .35] });
+    ring('head', [0, .24, -.28], .5, low ? 6 : 8, 'fold', (i) => [.18, i % 2 ? .32 : .48, .18], { plane: 'z', rate: .35, color: paper, tip: gilt, kind: 'paper' });
     for (let i = 0; i < 4; i++) put('ring', 'neck', [0, -.1 + i * .07, 0], [0, 1, .2], [.13 - .012 * i, .2, .13 - .012 * i], { color: paper, kind: 'paper' });
-    // Skirt and streamers cut from the same sheet.
+    // Skirt and streamers cut from the same sheet, plus layered paper-fold pauldrons.
     ring('hips', [0, .06, 0], .16, 9, 'fold', (i) => [.5, .95 + .2 * (i % 2), .35], { lift: -1.25, color: paper, tip: shade, kind: 'paper' });
     both('page', 'forearm', [.06, .02, -.04], [.8, .9, -.7], [.12, .72, .1], { color: paper, tip: shade, kind: 'paper' });
     both('fold', 'upperarm', [.04, .08, 0], [.9, .7, 0], [.42, .55, .5], { color: paper, tip: shade, kind: 'paper' });
+    both('fold', 'upperarm', [.06, .18, -.02], [.62, 1, -.18], [.54, .76, .54], { color: paper, tip: gilt, kind: 'paper' });
+    both('page', 'upperarm', [.02, .22, .06], [.85, .55, .2], [.18, .48, .12], { color: gilt, tip: '#fff0c8', mat: 'metal', kind: 'gilt' });
     both('blade', 'hand', [0, -.42, .06], [0, -1, .2], [.07, .6, .02], { color: paper, tip: ink, kind: 'paper' });
     // The seal and boards that kept it shut.
     both('box', 'chest', [.24, -.2, .28], [0, 1, .02], [.22, .82, .045], { color: '#4a1c3a', tip: '#6a2c50', kind: 'leather', group: 1, roll: .28 });
@@ -441,13 +473,16 @@ export const BOSSES = Object.freeze({
     put('orb', 'chest', [0, .1, .42], [0, 0, 1], [.12, .1, .12], { color: '#b02040', kind: 'porcelain', group: 1 });
     // Leaves that have already escaped.
     ring('chest', [0, .1, 0], 1.25, 7, 'page', [.17, .46, .16], { dir: 'up', rate: .35, wave: .5, face: true, color: paper, tip: '#ffffff', kind: 'paper' });
-    // Two: unfold once more.
+    // Two: unfold once more, with outer gilded halo seal and rising gilded motes.
     both('fold', 'chest', [.06, .5, -.26], [.35, 1.2, -.3], [1.5, 2.9, 1], { color: paper, tip: lit, kind: 'paper', group: 2, sway: .05, spin: [0, 0, 1, .9] });
     both('fold', 'chest', [.06, -.1, -.26], [.75, -.9, -.4], [1.2, 1.9, .9], { color: shade, tip: lit, kind: 'paper', group: 2, sway: .05, spin: [0, 0, 1, 1] });
+    put('ring', 'chest', [0, .52, -.36], [0, .06, 1], [.95, .95, .95], { color: gilt, tip: lit, mat: 'metal', kind: 'gilt', group: 2, spin: [0, .06, 1, -.42] });
     ring('chest', [0, .25, 0], 1.05, 3, 'pane', [.42, 1.05, .3], { dir: 'up', rate: -.45, face: true, color: lit, mat: 'veil', kind: VEIL.script, group: 2 });
+    put('flame', 'chest', [0, -.25, 0], [0, 1, 0], [1.3, 2.2, 1.3], { color: lit, mat: 'veil', kind: VEIL.embers, group: 2 });
     // Final: the whole sheet, a star with the creature as its crease.
     ring('chest', [0, .5, -.42], .25, 10, 'fold', (i) => [1.15, i % 2 ? 2.1 : 3.0, 1], { plane: 'z', rate: .1, lift: -.12, color: paper, tip: lit, kind: 'paper', group: 3 });
     ring('chest', [0, .5, -.3], 1.5, 10, 'shard2', [.05, .55, .05], { plane: 'z', rate: .1, color: lit, mat: 'glow', group: 3 });
+    put('flame', 'chest', [0, -.1, -.1], [0, 1, 0], [1.9, 2.8, 1.9], { color: '#ffe6b0', mat: 'veil', kind: VEIL.embers, group: 3 });
   } },
   // A long-case clock that has begun to walk. Hero: the dial, telling a time that is nearly up.
   'escapement-engine': { family: 'biped', title: 'The Second That Waits', recipe({ put, both, ring, low }, P) {
@@ -498,22 +533,31 @@ export const BOSSES = Object.freeze({
     // The other hand is a ram.
     put('barrel', 'hand_R', [.02, -.18, .06], [0, -.25, 1], [.32, .8, .32], { color: paint, tip: steel, mat: 'metal' });
     put('band', 'forearm_R', [0, -.24, .06], [0, 1, .1], [.44, .9, .44], { color: dark, mat: 'metal' });
+    // Sculpted leg plates & articulated knee greaves.
     both('plate', 'thigh', [.1, -.52, .3], [0, 1, .1], [.4, .72, .26], { color: steel, tip: paint, mat: 'metal' });
     both('plate', 'shin', [0, -.36, .3], [0, 1, .05], [.38, .66, .24], { color: dark, tip: steel, mat: 'metal' });
+    both('bracket', 'shin', [0, .06, .34], [0, 1, .14], [.36, .24, .26], { color: paint, tip: steel, mat: 'metal' });
+    both('plate', 'shin', [.22, -.02, .22], [.45, 1, .28], [.22, .38, .18], { color: steel, tip: paint, mat: 'metal', kind: 'iron' });
+    // Articulated rune-etched bastion crest rising behind the helm & collar.
     put('bracket', 'head', [0, .1, .1], [0, 1, 0], [.26, .2, .26], { color: paint, tip: steel, mat: 'metal' });
+    put('plate', 'head', [0, .28, -.06], [0, 1, -.18], [.24, .56, .16], { color: steel, tip: paint, mat: 'metal', kind: 'iron' });
+    both('blade', 'head', [.2, .26, -.08], [.45, 1, -.22], [.1, .52, .05], { color: dark, tip: amber, mat: 'metal', kind: 'iron' });
+    if (!low) both('plate', 'chest', [.34, .92, -.16], [.32, 1, -.24], [.28, .54, .16], { color: steel, tip: paint, mat: 'metal', kind: 'iron' });
     // The field: three panes of light you can see it through.
     for (let i = -1; i <= 1; i++) put('pane', 'hips', [i * 1.38, -1.1, 1.85 - .55 * Math.abs(i)], [0, 1, 0], [.76, 2.9, .5], { color: amber, mat: 'veil', kind: VEIL.hex, group: 1, roll: i * .72 });
     ring('hips', [0, 1.6, .3], 1.75, 3, 'drone', [.2, .3, .2], { arc: Math.PI * .8, from: Math.PI * .1, dir: 'up', face: true, color: steel, tip: paint, mat: 'metal', group: 1 });
-    // Two: no more wall; guns.
+    // Two: no more wall; guns & reactor sparks.
     both('barrel', 'chest', [.72, 1.52, -.1], [.06, .1, 1], [.13, 1.0, .13], { color: dark, tip: amber, mat: 'metal', group: 2 });
     both('barrel', 'chest', [1.18, 1.52, -.1], [.06, .1, 1], [.13, 1.0, .13], { color: dark, tip: amber, mat: 'metal', group: 2 });
     for (let i = 0; i < 6; i++) put('barrel', 'chest', [-.4 + (i % 3) * .4, .5 + Math.floor(i / 3) * .4, -.95], [0, 1, -.7], [.16, .6, .16], { color: dark, tip: steel, mat: 'metal', group: 2 });
     both('spike', 'forearm', [.36, -.1, -.1], [.9, .7, -.4], [.12, .7, .06], { color: paint, tip: steel, mat: 'metal', group: 2 });
+    put('flame', 'chest', [0, -.2, .1], [0, 1, 0], [1.5, 2.4, 1.5], { color: amber, mat: 'veil', kind: VEIL.embers, group: 2 });
     // Final: the field comes back as a crown, and the reactor stands clear.
     ring('chest', [0, .5, 0], 2.05, 6, 'pane', [.72, 1.5, .4], { dir: 'up', rate: .5, face: true, color: amber, mat: 'veil', kind: VEIL.hex, group: 3 });
     put('barrel', 'chest', [0, .95, -.5], [0, 1, -.2], [.34, 1.25, .34], { color: steel, tip: paint, mat: 'metal', group: 3 });
     ring('chest', [0, 2.35, -.75], .62, 8, 'spike', [.08, .6, .05], { lift: .3, rate: .8, color: amber, mat: 'glow', group: 3 });
     ring('chest', [0, 2.6, 0], 1.5, 5, 'drone', [.24, .36, .24], { dir: 'up', rate: -.7, face: true, color: steel, tip: paint, mat: 'metal', group: 3 });
+    put('flame', 'chest', [0, .1, -.2], [0, 1, 0], [2.1, 2.9, 2.1], { color: amber, mat: 'veil', kind: VEIL.embers, group: 3 });
   } },
 });
 export const BOSS_IDS = Object.freeze(Object.keys(BOSSES));

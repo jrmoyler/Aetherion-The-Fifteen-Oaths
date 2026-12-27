@@ -13,7 +13,14 @@ const $=id=>document.getElementById(id),abilities=Object.values(ABILITY_BY_ID),r
 let frame=0,auto=false,vfx,selected=0;
 // ?audit=1: deterministic stepping for tools/qa/effects-render-audit.mjs (no free-running loop).
 const AUDIT=new URLSearchParams(location.search).has('audit');window.__reviewReport=report;
-if(AUDIT){document.querySelector('main').style.display='none';}
+const mainEl=document.querySelector('main'),drawerToggle=$('drawer-toggle'),reviewBody=$('review-body');
+if(AUDIT){mainEl.style.display='none';}
+else if(drawerToggle&&reviewBody){
+  const setOpen=open=>{reviewBody.hidden=!open;mainEl.classList.toggle('is-compact',!open);drawerToggle.setAttribute('aria-expanded',String(open));drawerToggle.textContent=open?'Hide':'Controls';};
+  setOpen(innerWidth>=680);
+  drawerToggle.addEventListener('click',()=>setOpen(reviewBody.hidden));
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!reviewBody.hidden){setOpen(false);drawerToggle.focus({preventScroll:true});}});
+}
 const STILL = AUDIT && new URLSearchParams(location.search).has('still');
 $('progress').max = abilities.length;
 $('auto').textContent = 'Auto review all ' + abilities.length;

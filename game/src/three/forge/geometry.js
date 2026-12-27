@@ -71,14 +71,29 @@ export class WeaponMesh {
  * @param o.taper (t) => 0..1 overall width; o.fuller true for a flat channel between two ridges
  * Returns the geometry and `tip` [x, y].
  */
+const smooth01 = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+
 export function bladeGeometry({ length, width, thick, segments = 24, edge = () => 1, bend = () => 0, taper = (t) => 1 - t ** 3, fuller = false, single = false }) {
-  const rows = [];
+  const rows = [], concaveFuller = fuller && segments >= 16;
   for (let i = 0; i <= segments; i++) {
     const t = i / segments, w = width * .5 * Math.max(.0001, taper(t)), cx = bend(t), th = thick * .5 * Math.max(.04, Math.min(1, taper(t) * 1.6));
     const left = cx - w * (single ? .28 : edge(t, -1)), right = cx + w * edge(t, 1), y = t * length;
     // cross-section, counter-clockwise seen from the tip: left edge, back ridge(s), right edge, front ridge(s)
-    rows.push(fuller ? [[left, y, 0], [cx - w * .3, y, -th], [cx + w * .3, y, -th], [right, y, 0], [cx + w * .3, y, th], [cx - w * .3, y, th]]
-      : [[left, y, 0], [cx + (single ? -w * .2 : 0), y, -th], [right, y, 0], [cx + (single ? -w * .2 : 0), y, th]]);
+    if (concaveFuller) {
+      // Recessed fuller channel between twin ridges, fading cleanly into a solid ricasso (t <= 0.08) and diamond point (t >= 0.72).
+      const groove = smooth01(.08, .14, t) * (1 - smooth01(.64, .72, t));
+      const trough = th * (1 - .52 * groove);
+      const rwL = Math.min(w * .3, Math.max(1e-4, (cx - left) * .68));
+      const rwR = Math.min(w * .3, Math.max(1e-4, (right - cx) * .68));
+      rows.push([
+        [left, y, 0], [cx - rwL, y, -th], [cx, y, -trough], [cx + rwR, y, -th],
+        [right, y, 0], [cx + rwR, y, th], [cx, y, trough], [cx - rwL, y, th],
+      ]);
+    } else if (fuller) {
+      rows.push([[left, y, 0], [cx - w * .3, y, -th], [cx + w * .3, y, -th], [right, y, 0], [cx + w * .3, y, th], [cx - w * .3, y, th]]);
+    } else {
+      rows.push([[left, y, 0], [cx + (single ? -w * .2 : 0), y, -th], [right, y, 0], [cx + (single ? -w * .2 : 0), y, th]]);
+    }
   }
   const ring = rows[0].length, position = [], index = [];
   // one strip of vertices per facet so normals stay crisp across a ridge

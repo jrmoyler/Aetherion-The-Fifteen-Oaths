@@ -5,7 +5,10 @@ import { Bus } from '../core/bus.js';
 import { FX_HDR_CEILING, FX_KEYS, FX_PALETTE, DECAL_VARIANT, DEBRIS_SHAPE, STATUS_FX, fxKey, fxTier, hdr, impactLevel, linear, tierCount } from './fx-palette.js';
 import { BLOOM_INPUT_CEILING } from './postprocessing.js';
 import { Emission, ObjectPool, ParticleStore } from './fx-pool.js';
-import { TrailBuffer, buildRibbon, centripetal, ribbonRows } from './fx-trail.js';
+import { TrailBuffer, buildRibbon, centripetal, createRibbonMesh, ribbonRows } from './fx-trail.js';
+import { decalMaterial, ringMaterial, sigilMaterial, streakMaterial } from './fx-materials.js';
+import { createRiftVisuals } from './rift-visual.js';
+import { guardMaterial } from './fight-clarity.js';
 import { SWINGS, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
 import { createFxLayer } from './fx-layer.js';
 import { ABILITIES_BY_OATH } from '../../../shared/abilities.generated.js';
@@ -228,3 +231,109 @@ test('cutting-edge motifs stay spaced by distance when a swing slows or stops', 
   assert.ok(rows.u.every(Number.isFinite));
   assert.equal(rows.u[3], 1);
 });
+
+function assertSmoothstepOrdered(source, label) {
+  const re = /smoothstep\(\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,/g;
+  let m, count = 0;
+  while ((m = re.exec(source))) {
+    count++;
+    assert.ok(parseFloat(m[1]) < parseFloat(m[2]), `${label}: smoothstep(${m[1]}, ${m[2]}, ...) must satisfy a < b`);
+  }
+  assert.ok(count > 0, `${label}: expected smoothstep calls`);
+}
+
+test('anime crescent ribbon pinches tail and tip around a full belly at u~0.65 and clamps shader output <= 2.0', () => {
+  const buf = new TrailBuffer(16), rows = ribbonRows(64);
+  for (let i = 0; i <= 10; i++) buf.push(i * 0.01, i * 0.2, 0, 0, i * 0.2, 1, 0);
+  const n = buildRibbon(buf, 0.1, rows, { life: 1, maxSub: 2, refSpeed: 1, minWidth: 1, taper: 0, crescent: 1 });
+  assert.ok(n >= 10);
+  const w = (k) => Math.hypot(rows.a[k * 3] - rows.b[k * 3], rows.a[k * 3 + 1] - rows.b[k * 3 + 1], rows.a[k * 3 + 2] - rows.b[k * 3 + 2]);
+  const midIdx = rows.u.slice(0, n).reduce((best, u, k) => (Math.abs(u - 0.65) < Math.abs(rows.u[best] - 0.65) ? k : best), 0);
+  assert.ok(w(0) < w(midIdx) * 0.25, 'tail pinches sharp');
+  assert.ok(w(n - 1) < w(midIdx) * 0.4, 'leading tip pinches into a crescent horn');
+  assert.ok(w(midIdx) > 0.9, 'belly stays full around u~0.65');
+  const ribbon = createRibbonMesh(16, 0);
+  const fs = ribbon.mesh.material.fragmentShader;
+  assert.match(fs, /min\(col,\s*vec3\(2\.0\)\)/);
+  assert.match(fs, /fresnel/);
+  assert.match(fs, /filament/);
+  assertSmoothstepOrdered(fs, 'RIBBON_FRAGMENT');
+  ribbon.dispose();
+});
+
+test('melee sweeps emit tangential sparks & embers on high tier and streak quads taper tails to 0.15 * w', () => {
+  const { fx } = layer({ name: 'high' });
+  const caster = { cls: 'ninja', position: new Vector3(), alive: true };
+  fx.melee('fire', { caster, local: true, dir: { x: 0, z: 1 } });
+  for (let i = 0; i < 6; i++) fx.update(0.04);
+  assert.ok(fx.stats.sparks > 0, 'high-tier melee sweep emits tangential sparks');
+  assert.ok(fx.stats.glow > 0, 'high-tier melee sweep emits fine elemental embers');
+  // Verify streak quad tail width is tapered to 0.15 * head width
+  const streaks = fx.systems.streaks;
+  const P = streaks.mesh.geometry.attributes.position.array;
+  const tailW = Math.hypot(P[3] - P[0], P[4] - P[1], P[5] - P[2]);
+  const headW = Math.hypot(P[9] - P[6], P[10] - P[7], P[11] - P[8]);
+  assert.ok(headW > 0 && Math.abs(tailW / headW - 0.15) < 1e-4, `tail/head ratio ${(tailW / headW).toFixed(3)}`);
+  assert.ok(fx.root.children.filter(m => m.visible).length <= 8, 'melee draws stay tightly bounded');
+  fx.dispose();
+});
+
+test('upgraded deep WebGL fx-materials shaders clamp <= 2.0 and keep smoothstep(a < b)', () => {
+  const ring = ringMaterial(), decal = decalMaterial(), sigil = sigilMaterial(), streak = streakMaterial();
+  assert.match(ring.fragmentShader, /ripple/);
+  assert.match(ring.fragmentShader, /fxGlow/);
+  assert.match(decal.fragmentShader, /fxCrackCells/);
+  assert.match(decal.fragmentShader, /min\(col \* \(1\.0 - hot\) \+ glow,\s*vec3\(2\.0\)\)/);
+  assert.match(sigil.fragmentShader, /fxRuneGlyph/);
+  assert.match(sigil.fragmentShader, /beadDist/);
+  assert.match(sigil.fragmentShader, /fxGlow/);
+  assert.ok(streak.uniforms.uCore && streak.uniforms.uMid, 'streakMaterial exposes uCore and uMid');
+  assert.match(streak.fragmentShader, /fxGlow/);
+  for (const [name, mat] of [['ring', ring], ['decal', decal], ['sigil', sigil], ['streak', streak]]) {
+    assertSmoothstepOrdered(mat.fragmentShader, name);
+    mat.dispose();
+  }
+});
+
+test('rift visuals clamp shaders <= 2.0, guard effects for fight clarity, and gate layer-2 vortex distortion by tier & reducedMotion', () => {
+  for (const [label, quality, reducedMotion, expectDistort] of [
+    ['high', { name: 'high' }, false, true],
+    ['high reducedMotion', { name: 'high' }, true, false],
+    ['medium', { name: 'medium' }, false, false],
+    ['low', { name: 'low' }, false, false],
+  ]) {
+    const scene = new Scene(), camera = new PerspectiveCamera();
+    camera.position.set(0, 4, 15);
+    const ctx = { scene, camera, quality, actors: { orbit: { reducedMotion } } };
+    const rv = createRiftVisuals(ctx);
+    assert.equal(rv.root.userData.fightGuarded, true, `${label}: root is wrapped with guardEffects`);
+    assert.equal(ctx.riftVisuals, rv, `${label}: exposed on ctx for vfx renderPasses`);
+    rv.sync([{ id: 'r1', x: 0, y: 0, z: 0, tier: 5, active: true }]);
+    rv.update(0.2);
+    assert.equal(rv.distorting, expectDistort, `${label}: distorting=${expectDistort}`);
+    const portal = rv.root.getObjectByName('RiftPortalDisc');
+    const ward = rv.root.getObjectByName('RiftWardRing');
+    const beam = rv.root.getObjectByName('RiftLightBeam');
+    const distort = rv.root.getObjectByName('RiftVortexDistortion');
+    assert.ok(portal && ward && beam);
+    assert.equal(guardMaterial(portal.material), false, 'portal material already guarded by guardEffects');
+    assert.equal(guardMaterial(ward.material), false, 'ward ring material already guarded by guardEffects');
+    assert.equal(guardMaterial(beam.material), false, 'beam material already guarded by guardEffects');
+    for (const [name, mat] of [['portal', portal.material], ['ward', ward.material], ['beam', beam.material]]) {
+      assert.match(mat.fragmentShader, /vec3\(2\.0\)/, `${name} clamps <= 2.0`);
+      if (name !== 'beam') assertSmoothstepOrdered(mat.fragmentShader, name);
+    }
+    if (quality.name === 'high') {
+      assert.ok(distort, 'high tier builds vortex distortion disc');
+      assert.equal(distort.layers.isEnabled(2), true, 'distortion disc lives on layer 2');
+      assert.equal(distort.visible, expectDistort);
+      assertSmoothstepOrdered(distort.material.fragmentShader, 'rift-distort');
+    } else {
+      assert.equal(distort, undefined, `${label}: no distortion disc allocated`);
+    }
+    rv.dispose();
+    assert.equal(rv.distorting, false);
+    assert.equal(ctx.riftVisuals, null);
+  }
+});
+

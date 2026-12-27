@@ -14,7 +14,96 @@ const gaze = {
   spider: [.29, .58, .58, 0],
 };
 
+// Non-animal eye plans: [outward angle rad, mode (0 golem grille/rune, 1 construct optical lens, 2 treant sap hollow, 3 wraith ember slit), seat].
+const visorGaze = {
+  golem: [.28, 0, 0],
+  construct: [1.05, 1, 0],
+  treant: [.24, 2, 0],
+  wraith: [.18, 3, 0],
+};
+
+/** Styled emissive eye shader for golem (furnace-grille runes), construct (faceted optical aperture), treant (sap hollows), and wraith (spectral ember slits). */
+export function fitVisorEyes(mesh, arch) {
+  const plan = visorGaze[arch];
+  if (!plan || !mesh.isSkinnedMesh || !mesh.skeleton) return;
+  const joint = mesh.skeleton.bones.findIndex(b => b.name === 'head');
+  if (joint < 0) return;
+  const [angle, mode, seat] = plan;
+  const m = mesh.material, prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.customProgramCacheKey = () => key + '|visor1';
+  m.onBeforeCompile = (shader, renderer) => {
+    prev.call(m, shader, renderer);
+    shader.uniforms.eyeJoint = { value: joint };
+    shader.uniforms.eyeSeat = { value: seat };
+    shader.uniforms.eyeMode = { value: mode };
+    shader.uniforms.eyeShape = { value: new Vector4(Math.sin(angle), Math.cos(angle), mode, 0) };
+    const vary = 'varying vec4 vEye; varying float vEyeSide; uniform vec4 eyeShape; uniform float eyeMode;';
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + vary + ' uniform float eyeJoint, eyeSeat;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float eyeSgn = position.x < 0. ? -1. : 1.;
+        vec3 axis = vec3(eyeSgn * eyeShape.x, 0., eyeShape.y);
+        vEyeSide = eyeSgn;
+        vEye = vec4(dot(normal, vec3(axis.z, 0., -axis.x)), normal.y, dot(normal, axis),
+                    1. - step(.5, abs(skinIndex.x - eyeJoint)));
+        transformed += axis * vEye.w * eyeSeat;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + vary)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec3 globe = normalize(vEye.xyz + vec3(0., 0., .00001));
+        vec2 iris = globe.xy;
+        float pixel = max(.008, length(fwidth(iris)));
+        float focus = vEye.w * (1. - smoothstep(.35, 1.45, pixel));
+        float radial = length(iris);
+        float ang = atan(iris.y, iris.x + .00001);
+        float lit = 1., rough = .14, met = 0.;
+        if (eyeMode < .5) {
+          // Golem: recessed furnace-grille bars + glowing carved rune core
+          float grille = smoothstep(.18, .44, abs(sin(iris.x * 13.5)));
+          float brow = 1. - smoothstep(.34, .78, iris.y);
+          float rune = 1. - smoothstep(.22, .62, length(iris * vec2(1.4, .82)));
+          float rim = smoothstep(.36, .74, globe.z);
+          lit = .07 + rim * brow * (.28 + .72 * grille) * (.48 + .52 * rune);
+          rough = mix(.58, .18, grille * rim); met = (1. - grille) * .45;
+        } else if (eyeMode < 1.5) {
+          // Construct: faceted hexagonal optical lens + segmented iris aperture
+          float hex = max(abs(iris.x) * .866 + abs(iris.y) * .5, abs(iris.y));
+          float bezel = 1. - smoothstep(.54, .72, hex);
+          float blades = .52 + .48 * smoothstep(.08, .26, abs(sin(ang * 3. + .52)));
+          float ring = 1. - smoothstep(.03, .09, abs(radial - .44));
+          float core = 1. - smoothstep(.11, .27, radial);
+          float front = smoothstep(.32, .72, globe.z);
+          lit = .05 + front * bezel * (.26 * blades + .48 * ring + .82 * core);
+          rough = mix(.34, .06, bezel * front); met = (1. - bezel) * .55;
+        } else if (eyeMode < 2.5) {
+          // Treant: sap-lit bark eye hollows with warm pooled resin meniscus
+          float hollow = smoothstep(.38, .82, globe.z);
+          float grain = .68 + .32 * sin(iris.x * 18. + sin(iris.y * 8.) * 1.4);
+          float pool = 1. - smoothstep(.16, .74, length((iris - vec2(0., -.08)) * vec2(1.12, 1.32)));
+          float edge = smoothstep(.25, .62, radial) * (1. - smoothstep(.62, .88, radial));
+          lit = .04 + hollow * (.24 * grain + .66 * pool + .22 * edge);
+          rough = mix(.68, .14, hollow * pool); met = 0.;
+        } else {
+          // Wraith: razor spectral ember slits recessed in a dark cowl cavity
+          float cav = smoothstep(.42, .84, globe.z) * (1. - smoothstep(.18, .62, iris.y));
+          float tilt = iris.y - .22 * iris.x * vEyeSide;
+          float slit = 1. - smoothstep(.14, .4, length(vec2(iris.x * .66, tilt * 2.5)));
+          float halo = 1. - smoothstep(.3, .82, length(vec2(iris.x * .72, tilt * 1.6)));
+          lit = .02 + cav * (.86 * slit + .26 * halo);
+          rough = mix(.82, .16, slit * cav); met = 0.;
+        }
+        lit = clamp(lit, .02, 1.0);
+        totalEmissiveRadiance *= mix(1., lit, focus);
+        totalEmissiveRadiance = min(totalEmissiveRadiance, vec3(1.82));
+        diffuseColor.rgb *= mix(1., lit, focus);
+        roughnessFactor = mix(roughnessFactor, rough, vEye.w);
+        metalnessFactor = mix(metalnessFactor, met, vEye.w);`);
+  };
+  m.needsUpdate = true;
+}
+
 export function fitEyes(mesh, arch) {
+  if (visorGaze[arch]) { fitVisorEyes(mesh, arch); return; }
   const plan = gaze[arch];
   if (!plan || !mesh.isSkinnedMesh || !mesh.skeleton) return;
   const joint = mesh.skeleton.bones.findIndex(b => b.name === (arch === 'spider' ? 'hips' : 'head'));
@@ -53,6 +142,7 @@ export function fitEyes(mesh, arch) {
         float lidShade = 1. - smoothstep(.24, .72, iris.y);
         float pigment = .012 + band * lidShade * (.37 + .14*fiber + .3*exp(-5.*abs(pupil-1.2)));
         totalEmissiveRadiance *= mix(1., pigment, focus);
+        totalEmissiveRadiance = min(totalEmissiveRadiance, vec3(1.82));
         diffuseColor.rgb *= mix(1., pigment, focus);
         roughnessFactor = mix(roughnessFactor, .115, vEye.w);
         metalnessFactor *= 1.-vEye.w;`);
