@@ -8,8 +8,8 @@ class TimeUp extends Error {}
 const DAMAGE_MS = 8000;
 
 export function session({ skill = 'average', cls = 'ninja', oath = 'oath-09', minutes = 60, seed = 15015, difficulty = null } = {}) {
-  const out = { skill, cls, oath, levels: [], falls: [], hurt: { marked: 0, strike: 0, other: 0 }, calm: 0, calmAt: null, wardens: [], bosses: [], chapters: {}, bagFull: null, quests: [], kinds: {}, idleMs: 0 };
-  const marks = new Map(), recent = [];
+  const out = { skill, cls, oath, levels: [], falls: [], hurt: { marked: 0, strike: 0, other: 0 }, calm: 0, calmAt: null, wardens: [], bosses: [], chapters: {}, bagFull: null, quests: [], kinds: {}, idleMs: 0, worst: 0, low: 1 };
+  const marks = new Map(), recent = [], seen = new Map();
   let calmFrom = 0, minute = 0, boss = null;
   const bot = player({ name: 'Traveler', oath, cls }, {
     skill, options: { seed }, watch(events, S, p) {
@@ -17,17 +17,17 @@ export function session({ skill = 'average', cls = 'ninja', oath = 'oath-09', mi
         if (e.type === 'cast' && e.src) marks.set(`${e.src}|${e.ability}`, e.telegraph ? 'marked' : 'strike');
         if (e.type === 'hit' && e.dst === p.id && e.amount > 0) {
           const kind = !e.src ? (e.ability?.startsWith('mob/') ? 'marked' : 'other') : marks.get(`${e.src}|${e.ability}`) ?? 'other';
-          out.hurt[kind] += e.amount; recent.push({ t: S.t, kind, n: e.amount, by: e.ability });
+          out.hurt[kind] += e.amount; out.worst = Math.max(out.worst, e.amount / p.mhp); if (p.hp > 0) out.low = Math.min(out.low, p.hp / p.mhp); recent.push({ t: S.t, kind, n: e.amount, by: e.ability });
         }
         if (e.type === 'death' && e.id === p.id) {
           const last = recent.filter((r) => r.t > S.t - DAMAGE_MS), sum = (k) => last.filter((r) => r.kind === k).reduce((a, r) => a + r.n, 0);
           const k = S.ents.get(e.killer);
           out.falls.push({ min: +(S.t / 60000).toFixed(1), lvl: p.lvl, by: k ? `${k.role} ${k.name} ${k.lvl}` : 'ground', move: last.at(-1)?.by, marked: Math.round(sum('marked') / (sum('marked') + sum('strike') + sum('other') || 1) * 100) });
         }
-        if (e.type === 'boss' && e.op === 'intro') boss = { id: e.id, title: e.title, at: S.t, phases: 1 };
+        if (e.type === 'boss' && e.op === 'intro') { boss = { id: e.id, title: e.title, at: S.t, phases: 1 }; const m = S.ents.get(e.id); if (m) seen.set(e.id, { rift: m.rift, def: m.def, script: m.script, afx: m.afx, name: m.name }); }
         if (e.type === 'boss' && e.op === 'phase' && boss?.id === e.id) boss.phases = e.phase;
         if (e.type === 'boss' && e.op === 'down') {
-          const m = S.ents.get(e.id);
+          const m = seen.get(e.id);
           const sig = m ? `${m.def.id}/${[...Object.keys(m.script.moves)].join(',')}/${m.afx ?? ''}` : e.title;
           if (m?.rift) out.wardens.push({ who: m.def.id, name: m.name, sig, s: Math.round(e.ms / 1000) });
           else out.bosses.push({ who: e.title, s: Math.round(e.ms / 1000), min: Math.round(S.t / 60000), phases: e.phase });
@@ -87,7 +87,7 @@ if (isMain) {
     const r = session({ skill, cls, oath, minutes: +arg('min', 40), seed: +arg('seed', 15015), difficulty: arg('difficulty', null) });
     if (process.argv.includes('--json')) { console.log(JSON.stringify(r)); continue; }
     const h = r.hurt.marked + r.hurt.strike + r.hurt.other || 1;
-    console.log(`${skill} ${oath} ${cls}: ${r.minutes} min, falls ${r.deaths} (${(r.deaths / r.minutes * 60).toFixed(1)}/h, first 10 min ${r.falls.filter((f) => f.min < 10).length}), kills ${r.kills}, fighting ${Math.round(r.fightShare * 100)}%, longest calm ${r.calm}s ${r.calmAt?.q ?? ''}, lvl@10/20/30/40 ${[10, 20, 30, 40].map((m) => r.levels[m] ?? '-').join('/')}, campaign ${r.chapters.done ?? '-'} min, hurt marked ${Math.round(r.hurt.marked / h * 100)}% strike ${Math.round(r.hurt.strike / h * 100)}%, rifts ${r.rifts} wardens ${r.wardenKinds}k/${r.wardenSigs}s/${r.wardenRepeats} repeats, bag ${r.bag} full@${r.bagFull ?? '-'}, gold ${r.gold}, corr ${r.violations}${r.error ? ` ERROR ${r.error}` : ''}`);
+    console.log(`${skill} ${oath} ${cls}: ${r.minutes} min, falls ${r.deaths} (${(r.deaths / r.minutes * 60).toFixed(1)}/h, first 10 min ${r.falls.filter((f) => f.min < 10).length}), kills ${r.kills}, fighting ${Math.round(r.fightShare * 100)}%, longest calm ${r.calm}s ${r.calmAt?.q ?? ''}, lvl@10/20/30/40 ${[10, 20, 30, 40].map((m) => r.levels[m] ?? '-').join('/')}, campaign ${r.chapters.done ?? '-'} min, hurt marked ${Math.round(r.hurt.marked / h * 100)}% strike ${Math.round(r.hurt.strike / h * 100)}%, rifts ${r.rifts} wardens ${r.wardenKinds}k/${r.wardenSigs}s/${r.wardenRepeats} repeats, bag ${r.bag} full@${r.bagFull ?? '-'}, gold ${r.gold}, worst blow ${Math.round(r.worst * 100)}%, lowest ${Math.round(r.low * 100)}%, corr ${r.violations}${r.error ? ` ERROR ${r.error}` : ''}`);
     for (const f of r.falls) console.log(`   fell ${f.min}m L${f.lvl} to ${f.by} (${f.move}); ${f.marked}% marked`);
     for (const b of r.bosses) console.log(`   boss ${b.who} ${b.s}s at ${b.min}m, reached phase ${b.phases}`);
   }
