@@ -4,10 +4,11 @@ import { Quaternion, Vector3 } from 'three';
 // bounce the view on every crossing. Only cut their fragments between the
 // camera and the upper body. The feather uses a stationary screen pattern.
 export function createForegroundCutaway() {
-  const chest = { value: new Vector3() }, inverse = new Quaternion();
+  const chest = { value: new Vector3() }, hero = { value: new Vector3(0, -1e5, 0) }, inverse = new Quaternion();
   function update(camera, player) {
     const p = player?.position;
-    if (!camera || !p) { chest.value.set(0, 0, 0); return; }
+    if (!camera || !p) { chest.value.set(0, 0, 0); hero.value.set(0, -1e5, 0); return; }
+    hero.value.copy(p); hero.value.y += (player.body?.height || 1.8) * .5;
     // MeshStandardMaterial's vViewPosition points from fragment to eye.
     chest.value.subVectors(camera.position, p);
     chest.value.y -= (player.body?.height || 1.8) * .72;
@@ -69,7 +70,7 @@ export function createForegroundCutaway() {
           }`);
     };
   }
-  return { update, bind, bindGiant, bindBody, bindScenery, stepAside };
+  return { hero, update, bind, bindGiant, bindBody, bindScenery, stepAside };
 }
 /** One for the whole landscape: its materials are made long before there is a hero to clear the view for. */
 export const scenery = createForegroundCutaway();

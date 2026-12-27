@@ -54,22 +54,31 @@ const DITHER = /* glsl */`
   { float mark = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
     if (vFade.x < mark || 1. - vFade.y < mark) discard; }`;
 
+// A crown between the lens and the hero hides the whole fight, not only the hero: all of that tree thins, crown and wood
+// alike, and reads as a tree seen through. It asks where the line of sight passes: under the branches nothing changes.
+const ASIDE = /* glsl */`
+  { vec3 stem = instanceMatrix[3].xyz, line = uHero - uEye; float size = length(instanceMatrix[1].xyz), wide = uGirth.x * size, len2 = max(dot(line.xz, line.xz), .01);
+    float at = clamp(dot(stem.xz - uEye.xz, line.xz) / len2, 0., 1.), off = distance(stem.xz, uEye.xz + line.xz * at);
+    float height = (uEye.y + line.y * max(0., at - wide * .5 / sqrt(len2)) - stem.y) / (uGirth.y * size);
+    vAside = uHero.y < -9e4 ? 0. : (1. - smoothstep(wide * .6, wide * 1.05, off)) * smoothstep(.1, .26, height) * (1. - smoothstep(.92, 1.08, height)); }`;
+const THIN = '\n  if (vAside > 0. && fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= 1. - .74 * vAside) discard;';
+
 export function createForest(ctx, motion) {
   const tier = ctx.quality?.name ?? 'high', low = tier === 'low', [nearEnd, midEnd] = RANGE[tier] ?? RANGE.high, shadows = Boolean(ctx.quality?.shadows);
   const eye = { value: new THREE.Vector3() }, sunward = { value: new THREE.Vector3(0, 1, 0) }, kinds = new Map(), stands = new Set(), dummy = new THREE.Object3D();
   const root = new THREE.Group(); root.name = 'Forest'; ctx.scene?.add(root);
 
   /** Fade range [in from, in to, out from, out to] in metres from the eye, read by both the vertex and the pools. */
-  function fading(material, from, to) {
+  function fading(material, from, to, girth) {
     const sway = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? '', range = { value: new THREE.Vector4(from ? from - BLEND : -2, from ? from - BLEND * .5 : -1, to - BLEND * .5, to) };
     material.onBeforeCompile = (shader, renderer) => {
-      sway?.call(material, shader, renderer); shader.uniforms.uEye = eye; shader.uniforms.uRange = range;
+      sway?.call(material, shader, renderer); shader.uniforms.uEye = eye; shader.uniforms.uRange = range; shader.uniforms.uHero = scenery.hero; shader.uniforms.uGirth = girth;
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
-        uniform vec3 uEye; uniform vec4 uRange; varying vec2 vFade;`).replace('#include <begin_vertex>', `#include <begin_vertex>
-        { float away = distance(instanceMatrix[3].xz, uEye.xz); vFade = vec2(smoothstep(uRange.x, uRange.y, away), smoothstep(uRange.z, uRange.w, away)); }`);
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFade;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${DITHER}`);
+        uniform vec3 uEye, uHero; uniform vec2 uGirth; uniform vec4 uRange; varying vec2 vFade; varying float vAside;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+        { float away = distance(instanceMatrix[3].xz, uEye.xz); vFade = vec2(smoothstep(uRange.x, uRange.y, away), smoothstep(uRange.z, uRange.w, away)); }${ASIDE}`);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFade; varying float vAside;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${DITHER}${THIN}`);
     };
-    material.customProgramCacheKey = () => `forest-${key}`; scenery.bindScenery(material); return material;
+    material.customProgramCacheKey = () => `forest-2-${key}`; scenery.bindScenery(material); return material;
   }
   function leafMaterial(name, sp, height) {
     const maps = sp.atlas, m = new THREE.MeshStandardMaterial({ name, map: maps?.map ?? null, normalMap: maps?.normalMap ?? null, color: maps ? 0xffffff : 0x4c6240, alphaTest: .42, side: THREE.DoubleSide, vertexColors: true, roughness: sp.needle ? .78 : .56, metalness: 0 });
@@ -191,7 +200,7 @@ export function createForest(ctx, motion) {
       sp = { key, form, height: tree.H, spread: tree.S, trunk: tree.trunk, needle: Boolean(FOLIAGE[form.leaf].needles), atlas, bark, parts: [], casters: [], resources: [] };
       const add = (tint, geometry, kind, from, to, sharp) => {
         const m = kind === 'leaf' ? leafMaterial(`forest-leaf-${key}`, sp, tree.H) : motion.sway(new THREE.MeshStandardMaterial({ name: `forest-wood-${key}`, map: sp.bark?.map ?? null, normalMap: sp.bark?.normalMap ?? null, color: tint, vertexColors: true, roughness: .93, metalness: 0 }), key, tree.H, 'wood');
-        fading(m, from, to); sp.parts.push({ pool: pool(geometry, m), from: from ? from - BLEND : -1, to, sp, list: [] }); sp.resources.push(m, geometry);
+        fading(m, from, to, { value: new THREE.Vector2(tree.S * .5, tree.H) }); sp.parts.push({ pool: pool(geometry, m), from: from ? from - BLEND : -1, to, sp, list: [] }); sp.resources.push(m, geometry);
         if (sharp) { const d = depthMaterial(m, sp, tree.H, kind), none = unseen(m); sp.casters.push({ pool: pool(geometry, none, d, 'sharp'), sp, list: [] }); sp.resources.push(d, none); }
       };
       if (nearEnd) { add(form.wood, tree.near.wood, 'wood', 0, nearEnd, false); add(0, tree.near.leaf, 'leaf', 0, nearEnd, false); }
