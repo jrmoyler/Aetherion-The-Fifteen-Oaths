@@ -60,9 +60,9 @@ export const MATERIALS = {
   'camp-kit': { name: 'Camp Kit', kind: 'kit', text: 'Canvas, cord and stakes. Enough to call a patch of ground yours for the night.' },
 };
 for (const o of OATHS) {
-  MATERIALS[`raw-${o.index}`] = { name: RAW[o.index - 1], kind: 'raw', oath: o.id, text: `Gathered in the lands of ${o.name}.` };
+  MATERIALS[`raw-${o.index}`] = { name: RAW[o.index - 1], kind: 'raw', oath: o.id, text: `Gathered in the lands of the ${o.name.replace(/^The /, '')}.` };
   // Same key as the material items creatures drop (sim/items.js makeMaterial): those in the inventory count too.
-  MATERIALS[`res-${o.index}`] = { name: cap(RESOURCES[o.index - 1]), kind: 'refined', oath: o.id, text: `What ${o.name} sends to its neighbours.` };
+  MATERIALS[`res-${o.index}`] = { name: cap(RESOURCES[o.index - 1]), kind: 'refined', oath: o.id, text: `What the ${o.name.replace(/^The /, '')} sends to its neighbours.` };
 }
 
 /** Resource nodes. `gives` is the yield of one working; `raw` stands for the realm's own raw-N. */

@@ -39,7 +39,7 @@ export function createSettings(ui) {
   close.addEventListener('click', () => { ui.sfx('close'); ui.closeWindow('settings'); });
 
   // ---- pages
-  const ORDER = ['Play', 'Display', 'Audio', 'Controls', 'Controller', 'Accessibility'];
+  const ORDER = ['Play', 'Display', 'Audio', 'Controls', 'Controller', 'Accessibility', 'Heroes'];
   let page = null; // null: the menu itself; otherwise the heading of the open section
   const sections = () => [...body.querySelectorAll(':scope > .ae-set-sec')].map((el) => [el.dataset.name ??= el.querySelector('h3')?.lastChild?.textContent ?? '', el])
     .sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
@@ -73,6 +73,7 @@ export function createSettings(ui) {
   function toggle(key, label, onChange) {
     const b = h('button', { class: 'ae-toggle', type: 'button', role: 'switch', 'aria-checked': prefs.get(key) ? 'true' : 'false', 'aria-label': label });
     b.addEventListener('click', () => { const nv = !prefs.get(key); prefs.set(key, nv); b.setAttribute('aria-checked', nv ? 'true' : 'false'); ui.sfx('click'); onChange?.(nv); });
+    prefs.subscribe((k, v) => { if (k === key) b.setAttribute('aria-checked', v ? 'true' : 'false'); }); // the same switch may stand elsewhere too
     return row(label, b);
   }
 

@@ -16,9 +16,9 @@ const SYL_A = ['Ka', 'Ve', 'Sor', 'Ta', 'Mi', 'Ira', 'Do', 'Ese', 'Ry', 'Ha', 'L
 const SYL_B = ['ren', 'sha', 'lin', 'mar', 'vek', 'dra', 'nis', 'tho', 'wen', 'kai', 'ros', 'el', 'th', 'vai', 'dan'];
 const randomName = () => { const r = (a) => a[Math.floor(Math.random() * a.length)]; return r(SYL_A) + r(SYL_B) + (Math.random() < 0.4 ? r(SYL_B) : ''); };
 
-export function createCharacterScreen(root, { sfx } = {}) {
+export function createCharacterScreen(root, { sfx, taken = () => null } = {}) {
   const last = loadSavedHero();
-  const state = { oath: last?.oath ?? 'oath-09', cls: last?.cls ?? 'ninja', name: last?.name ?? 'Wayfarer', slot: 1, pane: 0 };
+  const state = { oath: last?.oath ?? 'oath-09', cls: last?.cls ?? 'ninja', name: last ? randomName() : 'Wayfarer', slot: 1, pane: 0 };
   let resolveFn = null;
   let leaving = false;
   const stage = createOathStage({ focus: () => { if (mobileStage.matches) return null; const c = col2.getBoundingClientRect(), d = dossier.getBoundingClientRect(); return { left: c.left, right: c.right, top: c.top + (innerHeight > 800 ? 74 : 46), bottom: d.top - 58 }; } });
@@ -211,7 +211,10 @@ export function createCharacterScreen(root, { sfx } = {}) {
   function selectClass(c) { state.cls = c; renderClasses(); renderSlots(); stage.update(state.oath, state.cls); }
 
   function checkName(showError) {
-    const r = validateName(nameInput.value);
+    let r = validateName(nameInput.value);
+    // The same name under the same Oath and style is the same hero: say so instead of quietly opening the old save.
+    const old = r.ok && taken({ name: r.name, oath: state.oath, cls: state.cls });
+    if (old) r = { ok: false, msg: `You already have ${r.name} here, at level ${old.lvl ?? 1}. Choose another name, or go back to the title to continue.` };
     nameInput.setAttribute('aria-invalid', r.ok || !showError ? 'false' : 'true');
     nameErr.textContent = r.ok || !showError ? '' : r.msg;
     return r;

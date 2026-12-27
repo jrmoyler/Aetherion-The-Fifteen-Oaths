@@ -10,7 +10,7 @@ const MAX_LINES = 160;
 export function createChat(ui) {
   const { ctx } = ui;
   const log = h('div', { class: 'ae-chat__log ae-scroll', role: 'log', 'aria-live': 'polite', 'aria-label': 'Chat' });
-  const input = h('input', { type: 'text', maxlength: '240', placeholder: 'Press Enter to speak', 'aria-label': 'Chat message', autocomplete: 'off', enterkeyhint: 'send' });
+  const input = h('input', { type: 'text', maxlength: '240', placeholder: 'Say something', 'aria-label': 'Chat message', autocomplete: 'off', enterkeyhint: 'send' });
   let channel = 'say';
   let tab = 'all';
   const chanBtn = h('button', { class: 'ae-chat__chan', type: 'button', title: 'Change channel (/s /w /o)' }, CH_LABEL[channel]);
@@ -19,7 +19,10 @@ export function createChat(ui) {
     b.addEventListener('click', () => setTab(id));
     return b;
   });
-  const open = h('button', { class: 'ae-chat__open', type: 'button', 'aria-expanded': 'false' }, 'Chat', ui.touchMode ? '' : h('span', null, ' · Enter'));
+  // Only a keyboard has a key for chat; a pad opens it with nothing, so nothing is printed.
+  const openKey = h('span'), nameKey = () => { const k = ui.controls.name('chat'); openKey.textContent = k ? ` · ${k}` : ''; };
+  nameKey(); ctx.bus.on('input:device', nameKey);
+  const open = h('button', { class: 'ae-chat__open', type: 'button', 'aria-expanded': 'false' }, 'Chat', openKey);
   const el = h('div', { class: 'ae-chat ae-int' }, open, h('div', { class: 'ae-chat__tabs', role: 'tablist' }, tabEls), log, h('div', { class: 'ae-chat__input' }, chanBtn, input));
   open.addEventListener('click', () => focus());
   const lines = [];
@@ -76,7 +79,7 @@ export function createChat(ui) {
       const cmd = m[1].toLowerCase();
       const map = { s: 'say', say: 'say', w: 'world', world: 'world', o: 'oath', oath: 'oath' };
       if (map[cmd]) { ch = map[cmd]; setChannel(ch); body = m[2]; if (!body) return; }
-      else if (cmd === 'help') { add('system', 'Channels: <b>/s</b> say, <b>/w</b> world, <b>/o</b> oath. Keys: <b>M</b> map, <b>I</b> character, <b>Esc</b> menu.'); return; }
+      else if (cmd === 'help') { add('system', 'Channels: <b>/s</b> say, <b>/w</b> world, <b>/o</b> oath. ' + [['map', 'map'], ['inventory', 'character'], ['menu', 'menu']].map(([a, what]) => [ui.controls.name(a), what]).filter(([k]) => k).map(([k, what]) => `<b>${esc(k)}</b> ${what}`).join(', ')); return; }
       else if (cmd === 'loc') { const p = ui.gs.pos(); add('system', `Position ${Math.round(p.x)}, ${Math.round(p.z)} — ${esc(ui.gs.region?.name || '')}`); return; }
       else if (cmd === 'ult') { try { ctx.net?.send?.({ t: 'chat', text, channel: ch }); } catch { /* offline stub */ } return; } // ultimates: test-world command, answered by the offline simulation
       else { add('error', `Unknown command /${esc(cmd)}. Try /help.`); return; }

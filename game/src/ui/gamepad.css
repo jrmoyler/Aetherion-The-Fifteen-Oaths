@@ -9,6 +9,7 @@ svg.ae-pg { display: block; width: 100%; height: 100%; flex: none; }
 .ae-pglyph.is-chord svg.ae-pg { width: 15px; height: 15px; }
 .ae-pglyph.is-chord { height: 15px; }
 #ui.is-pad .ae-pglyph { display: flex; }
+#ui:not(.is-pad) .ae-x > .ae-pglyph { display: none !important; } /* no window's own button styles may bring it back */
 #ui.is-pad .ae-slot .key,
 #ui.is-pad .ae-ledger .k,
 #ui.is-pad .ae-opt > b { display: none; }
@@ -45,6 +46,10 @@ svg.ae-pg { display: block; width: 100%; height: 100%; flex: none; }
 .ae-padbar .it { display: inline-flex; align-items: center; gap: 7px; }
 .ae-padbar svg.ae-pg { width: 22px; height: 22px; }
 @media (max-width: 720px) { .ae-padbar { gap: 10px; font-size: 13px; padding: 6px 10px; } .ae-padbar svg.ae-pg { width: 18px; height: 18px; } }
+
+/* A window ends above the prompt bar: nothing it holds is hidden by the words that explain it. */
+#ui.is-pad { --pad-room: 84px; }
+#ui.is-pad:has(.ae-padbar:not([hidden])) .ae-window { max-height: calc(100dvh - 116px - var(--sat, 0px) - var(--sab, 0px)); }
 
 /* on-screen keyboard */
 .ae-osk { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 92; width: min(620px, calc(100% - 24px)); pointer-events: auto; }

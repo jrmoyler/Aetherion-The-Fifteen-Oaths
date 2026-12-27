@@ -4,7 +4,9 @@
 //                you, entities, welcome, status, disconnect() }
 // Bus events: net:welcome (welcome msg), net:snap ({time, timeOfDay, ents: full EntityState[], gone, changed}),
 //             net:ev (GameEvent), net:you (PlayerState), net:status ({mode, connected, reconnecting?, transport?}),
-//             net:error ({msg, code?}), net:world ({code, name, cap, players} | null), net:story-fallback ({msg?}).
+//             net:error ({msg, code?}), net:world ({code, name, cap, players} | null), net:story-fallback ({msg?}),
+//             net:save ({ok, why} when storing the hero starts to fail or works again, {recovered, at} when a backup was used,
+//             {lost} when neither copy could be read), net:stopped ({}) when the local simulation has died.
 //
 // Online: WebSocket to ?server=wss://host/ws or same-origin /ws (Vite dev proxies /ws to :8787), JSON frames
 // (a frame may carry an array of messages), reconnect with exponential backoff + token resume, ping/RTT and
@@ -18,6 +20,7 @@ import { MENU_MESSAGES as PAUSED_MENU_MESSAGES, QUIET_MESSAGES } from './menuMes
 import { PROTOCOL_VERSION, TICK_HZ } from '@shared/protocol.js';
 import { createLocalServer } from './localServer.js';
 import { createSocialStore } from './social.js';
+import { createSaves } from './saves.js';
 
 const CONNECT_TIMEOUT_MS = 2500;
 const LAST_WORLD = 'aeth.world.last'; // {server, code} of the last hosted or joined world
@@ -34,6 +37,8 @@ export async function init(ctx) {
   const { bus } = ctx;
   // Diagnostic runs have no access to the player's saves or world tokens.
   const storage = ctx.fieldTrial ? { get: () => null, set: () => {} } : LS;
+  const saves = createSaves(ctx.fieldTrial ? { length: 0, key: () => null, getItem: () => null, setItem() {}, removeItem() {} } : () => localStorage,
+    { onTrouble: (e) => { if (!ctx.fieldTrial) bus.emit('net:save', e); } });
   const frameDriven = ctx.frameDrivenStory === true;
   let storyEpoch = 0, sentTicks = 0;
   const params = ctx.params ?? new URLSearchParams(globalThis.location?.search ?? '');
@@ -61,11 +66,10 @@ export async function init(ctx) {
   let pingTimer = null;
   let welcomeWaiter = null;
 
-  const localTokenKey = ch => `aeth.tok.offline.local.${ch.name}|${ch.oath}|${ch.cls}`;
   // A hero has one character per world. The open world keeps the key online play has always used.
   const plainCode = (c) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const worldTokenKey = (code, ch) => `aeth.tok.${code ? `world.${plainCode(code)}` : 'online'}.${serverUrl()}.${ch.name}|${ch.oath}|${ch.cls}`;
-  const tokenKey = () => state.mode === 'offline' ? localTokenKey(character) : destination?.host ? null : worldTokenKey(destination?.code, character);
+  const tokenKey = () => state.mode === 'offline' ? null : destination?.host ? null : worldTokenKey(destination?.code, character);
 
   function status(extra = {}) {
     bus.emit('net:status', { mode: state.mode, connected: state.connected, transport: state.transport, ...extra });
@@ -92,11 +96,11 @@ export async function init(ctx) {
     // A new local character is persisted before its welcome is delivered.
     if (m.t === '__save') {
       if (state.mode === 'offline' && typeof m.token === 'string' && m.data) {
-        storage.set(`aeth.save.${m.token}`, JSON.stringify(m.data));
+        saves.write(m.token, m.data);
       }
       return;
     }
-    if (!state.welcome && m.t !== 'welcome' && m.t !== 'pong' && m.t !== 'error') return; // pre-join broadcasts
+    if (!state.welcome && m.t !== 'welcome' && m.t !== 'pong' && m.t !== 'error' && m.t !== '__failed') return; // pre-join broadcasts
     switch (m.t) {
       case 'snap':
         if (state.mode === 'offline') { state.localTime = m.time; state.localStamp = performance.now(); }
@@ -121,7 +125,8 @@ export async function init(ctx) {
         if (destination?.host && world?.code) destination = { code: world.code };
         if (world?.code) storage.set(LAST_WORLD, JSON.stringify({ server: serverUrl(), code: world.code }));
         refused = '';
-        if (tokenKey()) storage.set(tokenKey(), m.token);
+        if (state.mode === 'offline') saves.claim(character, m.token);
+        else if (tokenKey()) storage.set(tokenKey(), m.token);
         ents.clear();
         social.onWelcome(m);
         syncClock(m.serverTime, 0);
@@ -151,9 +156,20 @@ export async function init(ctx) {
           break;
         }
         bus.emit('net:error', m); break;
+      case '__failed': // the hero could not be put into the world: nothing has been written
+        welcomeWaiter?.reject(Object.assign(new Error(m.msg), { plain: true })); welcomeWaiter = null; break;
+      case '__broken': stopped(); break;
       case '__ready': break;
       default: break;
     }
+  }
+
+  /** The local simulation no longer answers. The player is told; the last save is untouched. */
+  let halted = false;
+  function stopped(back = false) {
+    if (halted === !back) return;
+    halted = !back;
+    bus.emit('net:stopped', { back });
   }
 
   function syncClock(serverMs, rtt) {
@@ -178,13 +194,16 @@ export async function init(ctx) {
   function hello() {
     const msg = { t: 'hello', name: character.name, oath: character.oath, cls: character.cls, v: PROTOCOL_VERSION };
     const key = tokenKey();
-    token = token ?? (key && storage.get(key));
+    const kept = state.mode === 'offline' ? saves.of(character) : null;
+    token = token ?? (kept ? kept.token : key && storage.get(key));
     if (token) msg.token = token;
     if (state.mode === 'online' && destination) { if (destination.host) msg.host = true; else msg.world = String(destination.code).slice(0, 24); }
     if (state.mode === 'offline') {
       const sp = params.get('spawn');
       if (sp) { const [x, z] = sp.split(',').map(Number); if (Number.isFinite(x) && Number.isFinite(z)) msg.spawn = { x, z }; }
-      if (token) { try { const s = storage.get(`aeth.save.${token}`); if (s) msg.__saved = JSON.parse(s); } catch { /* corrupt save */ } }
+      if (kept.save) msg.__saved = kept.save;
+      if (kept.from === 'backup') bus.emit('net:save', { recovered: true, at: kept.save.savedAt });
+      if (kept.from === 'unreadable') bus.emit('net:save', { lost: true });
     }
     return msg;
   }
@@ -266,7 +285,7 @@ export async function init(ctx) {
   function warmOffline() {
     if (!localPromise) {
       const bots = Number(params.get('bots') ?? 0);
-      localPromise = createLocalServer({ frameDriven, seed: Number(params.get('seed') ?? 15015), bots: Number.isFinite(bots) ? bots : 0, onBatch: (batch) => { for (const m of batch) onMessage(m); } });
+      localPromise = createLocalServer({ frameDriven, seed: Number(params.get('seed') ?? 15015), bots: Number.isFinite(bots) ? bots : 0, onBatch: (batch) => { for (const m of batch) onMessage(m); }, onHealth: (alive) => { if (state.connected) stopped(alive); } });
       localPromise.catch(() => {});
     }
     return localPromise;
@@ -305,14 +324,9 @@ export async function init(ctx) {
   const api = {
     get mode() { return state.mode; },
     get offerOnline() { return !forceOffline; },
-    hasLocalSave(ch) {
-      const savedToken = storage.get(localTokenKey(ch));
-      if (!savedToken) return false;
-      try {
-        const saved = JSON.parse(storage.get(`aeth.save.${savedToken}`));
-        return saved?.oath === ch.oath && saved?.cls === ch.cls;
-      } catch { return false; }
-    },
+    /** The heroes kept in this browser and their files (net/saves.js). */
+    saves,
+    hasLocalSave: (ch) => !!saves.of(ch).save,
     selectMode(mode) {
       if (character) return;
       state.mode = forceOffline || mode !== 'online' ? 'offline' : 'online';

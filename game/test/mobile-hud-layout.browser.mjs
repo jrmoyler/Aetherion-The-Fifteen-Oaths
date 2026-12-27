@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 test('mobile story, navigation and combat remain reachable in both orientations', async () => {
-  const styles = await Promise.all(['ui', 'game-shell', 'onboarding', 'story-hud', 'touch', 'hud-layout'].map(name =>
+  const styles = await Promise.all(['ui', 'game-shell', 'onboarding', 'story-hud', 'touch', 'ultimate', 'prowess', 'hud-layout'].map(name =>
     readFile(new URL(`../src/ui/${name}.css`, import.meta.url), 'utf8')));
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   try {
@@ -39,6 +39,7 @@ test('mobile story, navigation and combat remain reachable in both orientations'
             <div class="ae-actionbar ae-panel"><div class="ae-hotrow"><div class="ae-belt"><button class="ae-belt__slot">HP</button><button class="ae-belt__slot">MP</button></div></div></div>
           </div>
           <div class="ae-touch-ui"><div class="ae-cluster">${actions}</div><div class="ae-touch__top">${'<button class="ae-iconbtn">Menu</button>'.repeat(4)}</div></div>
+          <button class="ae-ult ae-int"></button><div class="pw-style"><span class="pw-style__word">Style</span><b class="pw-style__rank">A</b><span class="pw-style__why">Fresh technique</span></div>
         </div>`);
       const state = `${width}×${height}`;
       assert.equal(await page.locator('.ae-chat').isVisible(), false, `${state}: idle chat should be hidden`);
@@ -50,6 +51,17 @@ test('mobile story, navigation and combat remain reachable in both orientations'
         assert.ok(rect.x >= left && rect.x + rect.width <= width - right && rect.y >= top && rect.y + rect.height <= height - bottom, `${state}: button outside safe area`);
         await button.tap({ timeout: 1500 });
       }
+      // Attack is clearly the biggest key, the ultimate stands on its edge, and neither covers another key or the style rank.
+      const { attack, others, ult, style } = await page.evaluate(() => {
+        const box = (el) => { const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height }; };
+        return { attack: box(document.querySelector('.ae-tbtn--slot-0')), others: [...document.querySelectorAll('.ae-cluster button:not(.ae-tbtn--slot-0), .ae-touch__top button')].map(box), ult: box(document.querySelector('.ae-ult')), style: box(document.querySelector('.pw-style')) };
+      });
+      const apart = (a, b) => a.x + a.width <= b.x + .5 || b.x + b.width <= a.x + .5 || a.y + a.height <= b.y + .5 || b.y + b.height <= a.y + .5;
+      for (const b of others.slice(0, 10)) assert.ok(attack.width * attack.height > 3 * b.width * b.height, `${state}: Attack is not clearly the biggest key`);
+      assert.ok(ult.width >= 44 && ult.height >= 44, `${state}: ultimate undersized`);
+      assert.ok(attack.y - (ult.y + ult.height) >= 0 && attack.y - (ult.y + ult.height) <= 12 && ult.x >= attack.x, `${state}: the ultimate is not beside Attack`);
+      for (const b of [attack, ...others]) { assert.ok(apart(ult, b), `${state}: the ultimate covers a key`); assert.ok(apart(style, b), `${state}: a key covers the style rank`); }
+      assert.ok(apart(ult, style), `${state}: the ultimate covers the style rank`);
       const move = await page.locator('.ae-touch__move').boundingBox();
       const dock = await page.locator('.ae-help-dock').boundingBox();
       assert.ok(dock.y + dock.height < move.y, `${state}: dock overlaps the movement pad`);

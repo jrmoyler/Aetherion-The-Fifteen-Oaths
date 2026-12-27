@@ -99,9 +99,9 @@ function overlayFor(oath) {
   const title = document.createElement('h1'), subtitle = document.createElement('p'); subtitle.setAttribute('aria-live', 'polite');
   const progress = document.createElement('progress'); progress.max = 1; progress.value = 0; progress.setAttribute('aria-label', 'Arrival progress');
   const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'ae-arrival__skip'; skip.textContent = 'Enter the realm'; skip.setAttribute('aria-label', 'Skip arrival and enter the realm');
-  const hint = document.createElement('span'); hint.className = 'ae-arrival__hint'; hint.textContent = 'Space / Esc to skip';
+  const hint = document.createElement('span'); hint.className = 'ae-arrival__hint'; hint.textContent = '';
   copy.append(chapter, title, subtitle, progress); el.append(top, copy, skip, hint);
-  return { el, skip, update(frame) { chapter.textContent = `${String(frame.index + 1).padStart(2, '0')} / 03`; if (title.textContent !== frame.title) { title.textContent = frame.title; subtitle.textContent = frame.subtitle; } progress.value = frame.progress; } };
+  return { el, skip, hint, update(frame) { chapter.textContent = `${String(frame.index + 1).padStart(2, '0')} / 03`; if (title.textContent !== frame.title) { title.textContent = frame.title; subtitle.textContent = frame.subtitle; } progress.value = frame.progress; } };
 }
 
 /** Resolves on completion, skip, abort, context loss, or supersession. Never leaves input locked. */
@@ -131,6 +131,9 @@ export async function playArrival(ctx, character, { signal, duration = ARRIVAL_S
     document.exitPointerLock?.(); overlay.skip.focus({ preventScroll: true });
     listen(overlay.skip, 'click', () => finish('skipped'));
     listen(document, 'keydown', e => { if (['Space', 'Escape', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); finish('skipped'); } else if (e.code === 'Tab') { e.preventDefault(); overlay.skip.focus(); } }, true);
+    // The pad: input.js reports presses here while play is held; the hint names the button of the pad in hand.
+    const nameSkip = () => { const c = ctx.ui?.controls, d = c?.device() ?? 'kbm'; overlay.hint.textContent = d === 'gamepad' ? `${c.button('A')} or ${c.button('B')} to skip` : d === 'touch' ? '' : ctx.input?.pad?.connected ? `Space, Esc or ${c.button('A')} to skip` : 'Space or Esc to skip'; };
+    nameSkip(); cleanup.push(ctx.bus?.on('input:device', nameSkip), ctx.bus?.on('gamepad:nav', e => { if (['A', 'B', 'START'].includes(e?.btn)) finish('skipped'); }));
     listen(signal, 'abort', () => finish('aborted'));
     listen(ctx.canvas, 'webglcontextlost', () => finish('context-lost'));
     listen(globalThis, 'pagehide', cancel);

@@ -19,9 +19,11 @@ export function validateName(raw) {
   if (/^(admin|moderator|gm|system|archivist)$/i.test(n)) return { ok: false, msg: 'That name is reserved.' };
   return { ok: true, name: n };
 }
+/** A hero this version can put on screen. Names kept by earlier versions pass as they are. */
+export const validHero = (hero) => !!hero && Object.hasOwn(OATH_BY_ID, hero.oath) && ['ninja', 'sorcerer'].includes(hero.cls);
 export function loadSavedHero() {
   const hero = loadCharacter();
-  if (!hero || !Object.hasOwn(OATH_BY_ID, hero.oath) || !['ninja', 'sorcerer'].includes(hero.cls)) return null;
+  if (!validHero(hero)) return null;
   const name = validateName(hero.name);
   return name.ok ? { oath: hero.oath, cls: hero.cls, name: name.name } : null;
 }

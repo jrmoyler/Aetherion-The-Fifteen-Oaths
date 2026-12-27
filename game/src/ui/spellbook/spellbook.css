@@ -50,7 +50,8 @@
 /* A phone on its side: the casts and the chosen one stand side by side, and the filters are one line. */
 @media (max-width: 1000px) and (max-height: 560px) {
   .sb__body { grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: auto minmax(0, 1fr); }
-  .sb__side { grid-column: 1 / -1; padding: 2px 12px; align-items: center; }
+  .sb__side { grid-column: 1 / -1; padding: 2px 12px; align-items: center; flex-flow: row wrap; gap: 4px 14px; border-right: 0; border-bottom: 1px solid var(--rule-faint); overflow: visible; }
+  .sb__side > * { flex: none; max-width: 100%; } .sb__side > :last-child { display: flex; flex-wrap: wrap; column-gap: 16px; }
   .sb__side h3 { display: none; } .sb__side > :last-child > * { font-size: 13px; }
   .sb__bar { padding: 4px 12px; flex-wrap: nowrap; } .sb__bar input[type=search] { min-width: 90px; } .sb__count { display: none; }
   .sb__detail { border-top: 0; border-left: 1px solid var(--rule-faint); max-height: none; }

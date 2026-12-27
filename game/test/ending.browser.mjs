@@ -32,6 +32,10 @@ try {
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?offline=1&q=low&cinematic=0&nointro=1`);
   const activate = locator => touch ? locator.tap() : locator.click();
   await activate(page.getByRole('button', { name: 'Continue Story', exact: true }));
+  // A resumed story opens on its recap, with the world held still behind it, until the player says go.
+  const recap = page.locator('.ae-recap:visible'); await recap.waitFor();
+  console.log(await recap.innerText()); assert.equal(await page.evaluate(() => window.__aetherion.input.gameplayEnabled), false);
+  await activate(recap.getByRole('button', { name: 'Continue' }));
   await page.waitForFunction(() => window.__aetherion?.input?.gameplayEnabled);
   console.log(await page.locator('.ae-story-objective:visible').innerText());
   if (touch) await page.locator('.ae-interact:visible').tap();

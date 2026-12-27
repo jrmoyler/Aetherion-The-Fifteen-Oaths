@@ -6,9 +6,10 @@ import { QUOTES } from './lore.js';
 import { emblemSVG } from './emblems.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { tipAt } from './hud-feedback.js';
+import { theOath } from './words.js';
 import { biomeLabel, loadSavedHero } from './heroProfile.js';
 
-export function createLoading(root) {
+export function createLoading(root, controls = null) {
   const fill = h('div', { class: 'ae-progress__fill' });
   const spark = h('div', { class: 'ae-progress__spark', 'aria-hidden': 'true' });
   const label = h('span', null, 'Kindling');
@@ -47,7 +48,7 @@ export function createLoading(root) {
       quote));
   root.append(el);
 
-  const device = isCoarse() ? 'touch' : 'kbm';
+  const device = () => controls?.device() ?? (isCoarse() ? 'touch' : 'kbm');
   let qi = Math.floor(Math.random() * QUOTES.length);
   let ti = Math.floor(Math.random() * 6);
   let timer = null;
@@ -62,14 +63,14 @@ export function createLoading(root) {
     realm.style.backgroundImage = `url('${at(`./ui/realm/${o.id.slice(5)}.webp`)}')`;
     const art = h('img', { src: at(`./ui/hero/${o.id}-${hero.cls}.webp`), alt: '', decoding: 'async' });
     art.onload = () => figure.replaceChildren(art); art.onerror = () => figure.replaceChildren();
-    import('./playstyle.js').then(({ playstyle }) => { fights = playstyle(o.id, hero.cls).fight; if (!el.hidden) say(`How ${o.name.replace(/^Oath of (the )?/, '')} fights`, fights); }).catch(() => {});
+    import('./playstyle.js').then(({ playstyle }) => { fights = playstyle(o.id, hero.cls).fight; if (!el.hidden) say(`How ${theOath(o.name)} fights`, fights); }).catch(() => {});
   }
   const say = (head, text) => { tipHead.textContent = head; tipText.textContent = text; };
   const nextQuote = () => {
     const [t, c] = QUOTES[qi % QUOTES.length]; qi++;
     qText.textContent = `“${t}”`; qCite.textContent = c;
     // Text appears at full opacity: a fade stalls half-visible while shaders compile on the main thread.
-    say('Tip', tipAt(device, ti++));
+    say('Tip', controls ? controls.fill(tipAt(device(), ti++)) : tipAt('touch', ti++));
   };
   const startQuotes = () => { if (!timer) { nextQuote(); timer = setInterval(nextQuote, 9000); } };
   startQuotes();

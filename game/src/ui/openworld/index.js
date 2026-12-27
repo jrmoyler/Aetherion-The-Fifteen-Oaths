@@ -93,7 +93,7 @@ export function createOpenWorldUI(ui) {
   });
 
   // ---------- first words
-  const told = readTold(read(HINTS_KEY)), title = h('strong'), text = h('p'), shut = h('button', { type: 'button', class: 'ae-ow-hint__x', 'aria-label': 'Dismiss' }, 'Understood');
+  const told = readTold(read(HINTS_KEY)), title = h('strong'), text = h('p'), shut = h('button', { type: 'button', class: 'ae-ow-hint__x', 'aria-label': 'Dismiss' }, 'Got it');
   const hint = h('aside', { class: 'ae-ow-hint ae-panel', hidden: true, role: 'status', 'aria-live': 'polite' }, title, text, shut);
   let device = ctx.input?.device ?? (ui.touchMode ? 'touch' : 'kbm'), rest = 3, shown = 0;
   shut.onclick = () => { hint.hidden = true; shown = 0; rest = 8; };
@@ -113,10 +113,11 @@ export function createOpenWorldUI(ui) {
     if (!gs.alive || ctx.cinematicActive || document.querySelector('.ae-moments > *')) return;
     if (shown > 0) { shown -= step; if (shown <= 0) { hint.hidden = true; rest = 10; } return; }
     if ((rest -= step) > 0) return;
+    if (document.querySelector('.ae-notes > :is(.cn-device, .cn-coach):not([hidden]), .bossbar.is-on, .ae-combat-danger:not([hidden])')) return; // one note at a time, and none that starts in a fight
     const s = around(), k = nextHint(s, told); rest = 1;
     if (!k) return;
     told.add(k.id); write(HINTS_KEY, JSON.stringify([...told]));
-    title.textContent = k.title; text.textContent = k.text(s.device); hint.hidden = false; shown = 14; ui.sfx('hover');
+    title.textContent = k.title; text.textContent = k.text(s.device, ui.controls?.name); hint.hidden = false; shown = 14; ui.sfx('hover');
   }, 58);
   api.replayHints = () => { told.clear(); write(HINTS_KEY, '[]'); };
 

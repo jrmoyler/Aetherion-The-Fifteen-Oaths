@@ -26,7 +26,7 @@ export function createMinimap(ui) {
   const net = h('span', { class: 'ae-net is-offline' }, h('i'), h('span', null, 'Offline'));
   const zin = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': 'Zoom in', html: ICONS.plus });
   const zout = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': 'Zoom out', html: ICONS.minus });
-  const mapBtn = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': 'World map (M)', title: 'World map (M)', html: ICONS.map });
+  const mapBtn = h('button', { class: 'ae-iconbtn', type: 'button', 'data-action': 'map', 'data-name': 'World map', 'aria-label': 'World map', title: 'World map', html: ICONS.map });
   const view = h('div', { class: 'ae-minimap__view' }, canvas, h('span', { class: 'ae-minimap__n' }, 'N'));
   const el = h('div', { class: 'ae-minimap ae-panel ae-int' },
     h('div', { class: 'ae-titlebar' }, em, title, h('div', { class: 'ae-minimap__btns' }, zout, zin, mapBtn)),

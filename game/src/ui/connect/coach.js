@@ -4,7 +4,7 @@
 import { h } from '../dom.js';
 import { prefs } from '../prefs.js';
 import { trackedObjective } from '../questNavigation.js';
-import { COACH_KEY, acknowledge, dismiss, learn, nextLesson, readCoach, writeCoach } from './coachLogic.js';
+import { COACH_KEY, acknowledge, dismiss, learn, nextLesson, readCoach, writeCoach, TOUCH_BRIEF } from './coachLogic.js';
 
 const HOLD_MS = 14000;   // a lesson stays this long unless it is done or dismissed first
 const REST_MS = 9000;    // quiet time between two lessons
@@ -23,7 +23,7 @@ export function createCoach(ui, { controlName, has }) {
 
   let showing = null, shownAt = 0, quietUntil = 0;
   let stagger = false, styled = false, broken = 0; // prowess: a stagger bar is up, a rank is showing, a finisher is open until
-  let hurtAt = -1e9, foughtAt = -1e9, threatAt = -1e9;
+  let hurtAt = -1e9, foughtAt = -1e9, threatAt = -1e9, windsUntil = -1e9;
   const t = () => performance.now();
   function hide(counted) {
     if (!showing) return;
@@ -37,7 +37,7 @@ export function createCoach(ui, { controlName, has }) {
   ctx.bus.on('combat:cast', (p) => { const slot = Number(p?.slot); if (!p?.interrupted && slot >= 0 && slot <= 5 && !coach.cast.has(slot)) { coach.cast.add(slot); save(); } foughtAt = t(); });
   ctx.bus.on('input:action', (a) => {
     if (!gs.inGame) return;
-    if (a === 'dodge' || a === 'glide' || a === 'mount') did(a);
+    if (a === 'dodge' || a === 'mount') did(a);
     if (a === 'sprint' && (ctx.input.state.moveX || ctx.input.state.moveY)) did('sprint');
   });
   ctx.bus.on('ui:pause', (p) => { if (p?.paused && ['map', 'mastery', 'records'].includes(p.reason)) did(p.reason); });
@@ -45,7 +45,7 @@ export function createCoach(ui, { controlName, has }) {
     const e = p?.e ?? p; if (!e?.type) return;
     if (e.type === 'hit') { if (gs.isSelf(e.dst)) hurtAt = foughtAt = t(); else if (gs.isSelf(e.src)) foughtAt = t(); }
     else if (e.type === 'cast' && gs.isSelf(e.src) && String(e.ability).startsWith('item/')) did(e.ability === 'item/ether' ? 'ether' : 'potion');
-    else if (e.type === 'cast' && e.castTime > 0 && !gs.isSelf(e.src) && isEnemy(e.src)) { const a = gs.actor(e.src)?.position, me = gs.pos(); if (a && Math.hypot(a.x - me.x, a.z - me.z) < 16) threatAt = t(); }
+    else if (e.type === 'cast' && e.castTime > 0 && !gs.isSelf(e.src) && isEnemy(e.src)) { const a = gs.actor(e.src)?.position, me = gs.pos(); if (a && Math.hypot(a.x - me.x, a.z - me.z) < 16) { threatAt = t(); windsUntil = Math.max(windsUntil, t() + Math.min(8, e.wind || e.castTime) * 1000 + 150); } }
     else if (e.type === 'ult' && e.op === 'start' && (e.src == null || gs.isSelf(e.src))) did('ult');
     else if (e.type === 'poise') { stagger = e.v > 0; if (e.op) broken = e.op === 'broken' ? t() + e.sec * 1000 : 0; }
     else if (e.type === 'finisher' && e.op === 'start' && gs.isSelf(e.src)) did('finisher');
@@ -66,27 +66,30 @@ export function createCoach(ui, { controlName, has }) {
     if (mv === 'glide') did('glide'); if (mv === 'ride') did('mount');
     if (st.sprint && (st.moveX || st.moveY)) did('sprint');   // held while moving, whichever was pressed first
     return {
-      enemyNear, inCombat: now - foughtAt < 6000 || !!document.querySelector('.bossbar.is-on'), hurt: now - hurtAt < 4000, threat: now - threatAt < 2500, broken: broken > now, stagger, styled,
+      enemyNear, inCombat: now - foughtAt < 6000 || !!document.querySelector('.bossbar.is-on'), hurt: now - hurtAt < 4000, threat: now - threatAt < 6000, broken: broken > now, stagger, styled,
       slots: view.map((v) => !!v && !v.locked), ultReady: !!(ctx.net?.you?.ult?.unlocked && ctx.net.you.ult.charge >= (ctx.net.you.ult.max || 100) && !ctx.net.you.ult.active), sigReady: !!view[5] && !view[5].locked && (cds[5] ?? 0) <= clock,
       hp: gs.hp, mhp: gs.mhp, mp: gs.mp, mmp: gs.mmp, potions: count('potion'), ethers: count('ether'),
       moving: !!(st.moveX || st.moveY), airborne: mv === 'fall' || mv === 'jump' || gs.self()?.airborne === true,
       goalDistance: goal ? Math.hypot(goal.x - me.x, goal.z - me.z) : 0,
-      canGlide: has('glide'), canMount: has('mount'), shrines: gs.shrines.size, shards: ui.rifts?.mastery?.shards ?? 0,
+      canGlide: has('jump'), canMount: has('mount'), shrines: gs.shrines.size, shards: ui.rifts?.mastery?.shards ?? 0,
       bests: Object.keys(you.records?.rifts ?? {}).length + Object.keys(you.records?.bosses ?? {}).length,
       has,
     };
   }
   const words = (lesson, s) => {
-    const k = new Proxy({}, { get: (_, action) => controlName(action) ?? 'its control' });
-    return lesson.say(k, s);
+    const brief = s.inCombat && lesson.brief, short = brief && ui.controls.device() === 'touch' ? TOUCH_BRIEF : {};
+    const k = new Proxy({}, { get: (_, action) => short[action] ?? controlName(action) ?? 'its control' });
+    const said = brief ? lesson.brief(k, s) : lesson.say(k, s);
+    return said[0].toUpperCase() + said.slice(1);
   };
 
   function tick() {
     if (!gs.inGame) return;
-    const blocked = !gs.alive || ctx.cinematicActive || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false || !!ui.hud.notes?.querySelector('.cn-device:not([hidden])'); // one note at a time
+    const blocked = !gs.alive || ctx.cinematicActive || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false || !!ui.hud.notes?.querySelector(':is(.cn-device, .ae-ow-hint):not([hidden])'); // one note at a time
     const s = snapshot();
     if (learn(coach, s).length) { save(); if (showing && coach.done.has(showing.id)) { showing = null; el.hidden = true; quietUntil = t() + 2500; } }
-    if (blocked) { el.hidden = true; return; }
+    if (blocked || t() < windsUntil) { el.hidden = true; return; } // while a foe winds up, its warning is the only thing to read
+    el.classList.toggle('is-brief', s.inCombat);
     if (showing) {
       el.hidden = false;
       if (t() - shownAt > HOLD_MS) hide(true); else text.textContent = words(showing, s);

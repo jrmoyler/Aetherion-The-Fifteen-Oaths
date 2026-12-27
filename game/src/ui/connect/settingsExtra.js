@@ -62,6 +62,8 @@ export function createSettingsExtra(ui, { coach }) {
   const play = S.sec('Play',
     diff.row, diffNote,
     S.toggle('sprintToggle', 'Sprint: press once (off: hold)'),
+    S.toggle('oathLook', 'Keep my Oath look'),
+    h('p', { class: 'ae-note' }, 'On: armour you wear shows as trim on your Oath’s own clothes. Off: you wear every piece as it was made.'),
     S.toggle('coach', 'Tips while playing'),
     h('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, tips));
 

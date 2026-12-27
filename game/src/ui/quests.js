@@ -22,10 +22,15 @@ export function createQuests(ui) {
   const journalClose = h('button', { type: 'button', class: 'ae-x', 'aria-label': 'Close journal', html: ICONS.close });
   journalClose.addEventListener('click', () => ui.closeWindow('journal'));
   const journalObjective = h('section', { class: 'ae-journal__objective' });
-  const controls = h('details', { class: 'ae-journal__controls' }, h('summary', null, 'Controls'),
-    h('p', null, ui.touchMode
+  // Named afresh each time the page is unfolded: the device and the bindings may have changed.
+  const controlWords = h('p'), controls = h('details', { class: 'ae-journal__controls' }, h('summary', null, 'Controls'), controlWords);
+  const wordControls = () => { const on = ui.controls.device(), say = (text) => ui.controls.fill(text, on, 'no key');
+    controlWords.textContent = on === 'touch'
       ? 'Move with the left stick and drag the world to look. Target selects an enemy. Hold Attack for repeated strikes. Tap Dodge to evade. When an interaction appears, tap its prompt.'
-      : 'WASD moves, Shift sprints and dragging with the right mouse button turns the camera. Tab targets, 1 attacks, 2–5 cast techniques, R casts your signature technique, U unleashes your Oath Ultimate once it is charged, C dodges and F interacts. O opens your covenant, L your craft and H your camps. On a controller, use the sticks to move and look, R3 to target, X to attack, B to dodge and D-pad right to interact.'));
+      : on === 'gamepad'
+        ? say('The left stick moves and the right stick looks; push the left stick all the way to sprint. {targetNearest} targets the nearest foe and {target} the next. {slot0} attacks, {slot1}, {slot2}, {slot3} and {slot4} cast techniques, {slot5} casts your signature technique, and {ult} unleashes your Oath Ultimate once it is charged. {dodge} dodges, {interact} interacts. {covenant} opens your covenant, {wilds} your craft and {camp} your camps.')
+        : say('{forward} {left} {back} {right} move, {sprint} sprints and dragging with the right mouse button turns the camera. {target} targets, {slot0} attacks, {slot1} to {slot4} cast techniques, {slot5} casts your signature technique, {ult} unleashes your Oath Ultimate once it is charged, {dodge} dodges and {interact} interacts. {covenant} opens your covenant, {wilds} your craft and {camp} your camps.'); };
+  wordControls(); controls.addEventListener('toggle', wordControls);
   const record = h('section', { class: 'ae-witness-record', hidden: true });
   const journalTasks = h('div');
   const journal = h('div', { class: 'ae-window ae-panel ae-journal', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Story journal' },

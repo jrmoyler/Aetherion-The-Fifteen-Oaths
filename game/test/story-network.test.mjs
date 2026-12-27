@@ -8,6 +8,7 @@ const moduleURL = new URL('../src/net/index.js', import.meta.url);
 const pathMap = {
   '@shared/protocol.js': new URL('../../../shared/protocol.js', moduleURL),
   './localServer.js': new URL('./localServer.js', moduleURL),
+  './saves.js': new URL('./saves.js', moduleURL),
   './social.js': new URL('./social.js', moduleURL),
   './menuMessages.js': new URL('./menuMessages.js', moduleURL),
 };
