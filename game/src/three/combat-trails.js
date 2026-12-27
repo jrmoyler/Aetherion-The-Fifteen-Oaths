@@ -204,10 +204,11 @@ export function lineWindup(scene, world, origin, direction, length, radius, acce
         float ink = smoothstep(.92,.97,x);
         float d = abs(fract((z * metres + x * .56) / 2.1 - progress + .5) - .5);
         float arrow = (1. - smoothstep(.018,.064,d)) * (1. - smoothstep(.42,.56,x));
-        float wave = front < 0. ? 0. : 1. - smoothstep(.08,1.55,abs(front-z) * metres);
-        float alpha = .09 + edge * .62 + arrow * .62 + wave * .68;
+        // The wave gathers over the first steps, so it never lies as a white slab under the caster.
+        float wave = front < 0. ? 0. : (1. - smoothstep(.08,1.55,abs(front-z) * metres)) * smoothstep(.4,3.2,z * metres);
+        float alpha = .09 + edge * .62 + arrow * .62 + wave * .5;
         if (front >= 0.) alpha *= wave;
-        vec3 hue = mix(tint, vec3(1.), .3 * arrow + .55 * wave);
+        vec3 hue = mix(tint, vec3(1.), .3 * arrow + .28 * wave);
         gl_FragColor = vec4(mix(hue, vec3(.015,.018,.036), ink), min(1.,alpha));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
