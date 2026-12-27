@@ -12,12 +12,14 @@ export const untried = (s) => [1, 2, 3, 4].filter((i) => s.slots?.[i] && !s.cast
  * shown they know it. `keys` are the actions whose key, button or touch control the words name. `brief` is the same
  * lesson in one line, for the middle of a fight.
  */
+/** What the touch controls are called in those one-line forms, where the full names would fill the screen. */
+export const TOUCH_BRIEF = { slot0: 'Attack', slot1: 'the technique keys', slot2: 'the technique keys', slot3: 'the technique keys', slot4: 'the technique keys', slot5: 'the signature key', ult: 'the round key', potion: 'the red flask', ether: 'the blue flask' };
 export const LESSONS = [
   { id: 'strike', keys: ['slot0'], when: (s) => s.enemyNear, done: (s) => s.cast.has(0),
     brief: (k) => `Hold ${k.slot0} to keep striking.`,
     say: (k) => `${k.slot0} is your basic attack. Hold it to keep striking; it costs nothing.` },
   { id: 'techniques', keys: ['slot1', 'slot2', 'slot3', 'slot4'], when: (s) => s.enemyNear && s.cast.has(0) && untried(s).length > 0, done: (s) => s.cast.has(0) && untried(s).length === 0,
-    brief: (k, s) => `Try ${untried(s).slice(0, 2).map((i) => k[`slot${i}`]).join(' or ')}.`,
+    brief: (k, s) => `Try ${[...new Set(untried(s).slice(0, 2).map((i) => k[`slot${i}`]))].join(' or ')}.`,
     say: (k, s) => { const left = untried(s); return `Techniques spend mana and wait on a cooldown. Try ${left.map((i) => k[`slot${i}`]).join(', ')}${left.length < 4 ? ` — ${4 - left.length} of 4 learned` : ''}.`; } },
   { id: 'dodge', keys: ['dodge'], when: (s) => s.inCombat && (s.threat || s.hurt), done: (s) => s.did.has('dodge'),
     brief: (k) => `${k.dodge} rolls clear of a blow.`,

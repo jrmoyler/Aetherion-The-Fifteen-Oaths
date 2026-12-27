@@ -70,6 +70,8 @@
   #ui.is-touch .ae-notes:has(.cn-device:not([hidden])) { top: auto; bottom: calc(var(--touch-bottom) + var(--touch-move-height) + 10px); right: auto; width: calc(100vw - var(--touch-left) - var(--touch-right) - var(--touch-key) * 3 - var(--touch-gap) * 2 - 10px); }
   #ui.is-touch .ae-notes > .cn-device > :first-child { flex-basis: 100%; }
   #ui.is-touch .rf-reveal { top: calc(var(--touch-top) + var(--touch-map-height) + 214px); }
+  /* a fight tip or the save warning stands under the objective: the card keeps what to do and where, and drops its help */
+  #ui.is-touch:has(.ae-notes > :is(.cn-coach.is-brief, .ae-guard-chip):not([hidden])) .ae-story-objective :is(.ae-story-objective__hint, .ae-story-objective__focus) { display: none; }
 }
 @media (orientation: landscape) {
   /* the band between the vitals and the menu keys, under the compass and the target's frame */
@@ -81,6 +83,10 @@
   #ui.is-touch:has(.bossbar.is-on) :is(.ae-notes, .rf-tracker) { top: calc(var(--touch-top) + 116px); }
   #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 12px); right: var(--touch-right); }
 }
+@media (orientation: landscape) and (max-width: 740px) {
+  /* narrow: a full note is tall enough to reach the keys, so it keeps to their left; a one-line tip may pass above them */
+  #ui.is-touch:not(:has(.cn-coach.is-brief:not([hidden]))) .ae-notes { right: max(var(--lane-right), calc(var(--touch-right) + var(--touch-grid-width) + 8px)); }
+}
 /* In a fight a tip is one line, and while a blow is coming there is none: the warning has the screen to itself. */
 #ui .ae-notes > .cn-coach.is-brief { flex-wrap: nowrap; gap: 6px; width: max-content; padding: 0 0 0 12px; white-space: nowrap; }
 #ui .ae-notes > .cn-coach.is-brief > button { width: 44px; padding: 0; border: 0; background: none; font-size: 0; }
@@ -88,15 +94,17 @@
 #ui.is-touch .ae-notes > .cn-coach.is-brief { font-size: 12.5px; gap: 0; max-width: 100%; box-sizing: border-box; white-space: normal; } /* a very narrow lane may need a second line */
 #ui .ae-notes > .cn-coach.is-brief small { display: none; }
 #ui .ae-notes > .cn-coach.is-brief > :first-child { flex: 1 1 auto; min-width: 0; }
-body:has(> .ae-combat-danger:not([hidden])) #ui .cn-coach, #ui:has(.bossbar__cast.is-on) .cn-coach { visibility: hidden; }
+body:has(> .ae-combat-danger:not([hidden])) #ui :is(.cn-coach, .ae-ow-hint), #ui:has(.bossbar__cast.is-on) :is(.cn-coach, .ae-ow-hint) { visibility: hidden; }
 /* A running rift is its own instructor: lessons wait. A fallen hero reads one thing only. */
 #ui:has(.rf-tracker.is-active:not([hidden])) .ae-notes { visibility: hidden; }
 #ui:has(.ae-death:not([hidden])) :is(.rf-layer, .bossbar, .ae-unit--target, .ae-notes, .ae-toasts, .ae-castbar, .ae-interact, .ae-touch, .ae-touch-ui, .ae-ult) { visibility: hidden; }
 #ui .ae-death__box { box-sizing: border-box; width: min(780px, 100vw); padding: 20px 24px; background: radial-gradient(closest-side, rgba(6, 4, 6, .82), transparent); }
 #ui .ae-death p { font-size: 17px; line-height: 1.4; color: #dccfc0; text-wrap: balance; }
 #ui .ae-death h2 { font-size: clamp(30px, 8vmin, 64px); letter-spacing: .08em; padding-left: .08em; }
-/* a very short phone: the note's button shares the title's line, so the note ends above the keys */
-@media (orientation: portrait) and (max-height: 620px) {
+/* a short phone: the note's button shares a line with its words, so the note ends above the keys */
+@media (orientation: portrait) and (max-height: 700px) {
+  #ui.is-touch .ae-notes > .cn-coach { flex-wrap: nowrap; font-size: 12.5px; line-height: 1.35; padding: 6px 6px 6px 12px; }
+  #ui.is-touch .ae-notes > .cn-coach > :first-child { flex: 1 1 0; }
   #ui.is-touch .ae-notes .ae-ow-hint { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 2px 10px 6px; gap: 0 10px; }
   #ui.is-touch .ae-notes .ae-ow-hint strong { font-size: 16px; }
   #ui.is-touch .ae-notes .ae-ow-hint p { grid-row: 2; grid-column: 1 / -1; font-size: 12px; line-height: 1.3; }

@@ -113,6 +113,7 @@ export function createOpenWorldUI(ui) {
     if (!gs.alive || ctx.cinematicActive || document.querySelector('.ae-moments > *')) return;
     if (shown > 0) { shown -= step; if (shown <= 0) { hint.hidden = true; rest = 10; } return; }
     if ((rest -= step) > 0) return;
+    if (document.querySelector('.ae-notes > :is(.cn-device, .cn-coach):not([hidden]), .bossbar.is-on, .ae-combat-danger:not([hidden])')) return; // one note at a time, and none that starts in a fight
     const s = around(), k = nextHint(s, told); rest = 1;
     if (!k) return;
     told.add(k.id); write(HINTS_KEY, JSON.stringify([...told]));

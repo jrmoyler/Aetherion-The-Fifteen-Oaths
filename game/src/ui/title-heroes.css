@@ -33,3 +33,13 @@
   #ui .ae-hero-list { position:absolute; left:calc(100% + 14px); top:0; width:270px; max-height:min(268px, 100%); }
 }
 @media (max-height:560px) { .ae-hero-face { width:44px; height:44px; } #ui .ae-hero-card { padding:5px 6px; } }
+@media (max-height:430px) {
+  #ui .ae-title .ae-logo__word { font-size:36px; }
+  #ui .ae-title .ae-logo__sub { font-size:12px; }
+  #ui .ae-title__menu, #ui .ae-title__chapter { margin-top:6px; }
+  #ui .ae-title__chapter { margin-bottom:4px; }
+  #ui .ae-title__synopsis { font-size:14px; line-height:1.4; }
+  #ui .ae-title__menu { gap:6px; }
+  #ui .ae-title__utilities { margin-top:6px; }
+  #ui .ae-title__foot { display:none; }
+}

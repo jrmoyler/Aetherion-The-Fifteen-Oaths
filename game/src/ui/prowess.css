@@ -21,6 +21,6 @@
 #ui.is-touch .pw-finish { z-index: 25; } /* above the look layer, or a tap turns the camera */
 @media (max-width: 720px) { .pw-style { right: 16px; top: calc(36% - 60px); } }
 @media (orientation: landscape) { #ui.is-touch .pw-style { right: calc(var(--touch-right) + 78px); top: calc(var(--touch-top) + var(--touch-map-height) + 14px); width: 92px; } } /* the free strip left of the ultimate */
-@media (orientation: landscape) and (max-width: 700px) { #ui.is-touch .pw-style { width: 40px; text-align: center; } #ui.is-touch :is(.pw-style__word, .pw-style__why) { display: none; } } /* room for the letter alone */
+@media (orientation: landscape) and (max-width: 700px) { #ui.is-touch .pw-style { top: max(calc(var(--touch-top) + var(--touch-map-height) + 14px), calc(var(--touch-top) + var(--touch-key) * 2 + var(--touch-gap) * 3)); width: 40px; text-align: center; } #ui.is-touch :is(.pw-style__word, .pw-style__why) { display: none; } } /* room for the letter alone */
 @media (orientation: portrait) { #ui.is-touch .pw-style { left: calc(var(--touch-left) + 4px); right: auto; top: max(42%, calc(var(--touch-top) + var(--touch-map-height) + 222px)); width: 112px; text-align: left; } #ui.is-touch .pw-style__bar { right: auto; left: 0; transform-origin: 0 50%; } }
 @media (prefers-reduced-motion: reduce) { .pw-style.is-up .pw-style__rank { animation: none; } .pw-style__bar { transition: none; } }

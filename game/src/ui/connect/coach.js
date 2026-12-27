@@ -4,7 +4,7 @@
 import { h } from '../dom.js';
 import { prefs } from '../prefs.js';
 import { trackedObjective } from '../questNavigation.js';
-import { COACH_KEY, acknowledge, dismiss, learn, nextLesson, readCoach, writeCoach } from './coachLogic.js';
+import { COACH_KEY, acknowledge, dismiss, learn, nextLesson, readCoach, writeCoach, TOUCH_BRIEF } from './coachLogic.js';
 
 const HOLD_MS = 14000;   // a lesson stays this long unless it is done or dismissed first
 const REST_MS = 9000;    // quiet time between two lessons
@@ -77,14 +77,15 @@ export function createCoach(ui, { controlName, has }) {
     };
   }
   const words = (lesson, s) => {
-    const k = new Proxy({}, { get: (_, action) => controlName(action) ?? 'its control' });
-    const said = s.inCombat && lesson.brief ? lesson.brief(k, s) : lesson.say(k, s);
+    const brief = s.inCombat && lesson.brief, short = brief && ui.controls.device() === 'touch' ? TOUCH_BRIEF : {};
+    const k = new Proxy({}, { get: (_, action) => short[action] ?? controlName(action) ?? 'its control' });
+    const said = brief ? lesson.brief(k, s) : lesson.say(k, s);
     return said[0].toUpperCase() + said.slice(1);
   };
 
   function tick() {
     if (!gs.inGame) return;
-    const blocked = !gs.alive || ctx.cinematicActive || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false || !!ui.hud.notes?.querySelector('.cn-device:not([hidden])'); // one note at a time
+    const blocked = !gs.alive || ctx.cinematicActive || ui.anyWindow() || ui.dialogs?.deathOpen || prefs.get('coach') === false || !!ui.hud.notes?.querySelector(':is(.cn-device, .ae-ow-hint):not([hidden])'); // one note at a time
     const s = snapshot();
     if (learn(coach, s).length) { save(); if (showing && coach.done.has(showing.id)) { showing = null; el.hidden = true; quietUntil = t() + 2500; } }
     if (blocked || t() < windsUntil) { el.hidden = true; return; } // while a foe winds up, its warning is the only thing to read

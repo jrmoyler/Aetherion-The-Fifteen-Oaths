@@ -16,7 +16,7 @@
   .ae-portrait .lvl { font-size: calc(12px * var(--t)); }
   .ae-slot :is(.key, .mana, .qty) { font-size: calc(11.5px * var(--t)); line-height: 1.15; }
   .ae-slot .cdt { font-size: calc(16px * var(--t)); }
-  .ae-touch-label { font-size: calc(10.5px * var(--t)); }
+  .ae-touch-label { font-size: calc(10.5px * min(var(--t), 1.15)); letter-spacing: -.01em; } /* as large as "Interact" fits its key */
   .ae-buff span, .ae-xpbar__lbl { font-size: calc(11px * var(--t)); }
   .ae-command { font-size: calc(12px * var(--t)); }
   .ae-minimap .ae-titlebar { font-size: calc(13px * var(--t)); }
