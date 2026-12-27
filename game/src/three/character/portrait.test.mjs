@@ -92,3 +92,16 @@ test('registered heroes blink on their own clock and settle their gaze through t
   assert.equal(portraitGaze.value.length(),0);
   body.dispose();
 });
+
+test('brow and jaw follow the attack and release independently on the live material', async () => {
+  const id = 'oath-09-sorcerer', gltf = await rig(id);
+  const body = new BodyFactory().createGltf(gltf, {kind:'player', oath:'oath-09', cls:'sorcerer'}, new Group());
+  fitHeroSurfaces(body, '/characters/'+id+'.glb', undefined, false, false);
+  const graph = installAnimGraph(body,gltf,{kind:'player',identity:id,quality:'high'});
+  const { portraitTension: { value } } = compile(body.meshes.find(m => m.material.name === id).material).uniforms;
+  graph.poseFace(.12, { action:'cast_release' });
+  assert.ok(value.x > value.y && value.y > .2);
+  for (let n = 0; n < 80; n++) graph.poseFace(.025, { state: 'loco' });
+  assert.ok(value.length() < .001);
+  body.dispose();
+});

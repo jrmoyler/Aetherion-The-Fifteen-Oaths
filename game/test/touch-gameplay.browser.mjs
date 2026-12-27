@@ -130,6 +130,12 @@ try {
   await page.getByRole('button', { name: 'Dodge', exact: true }).tap();
   assert.deepEqual((await snapshot()).actions, ['dodge']);
 
+  const dodge = page.getByRole('button', { name: 'Dodge', exact: true });
+  await dodge.evaluate(el => el.dispatchEvent(new PointerEvent('click', { detail: 0, pointerType: 'touch', pointerId: 10 })));
+  assert.deepEqual((await snapshot()).actions, [], 'A touch compatibility click is not another press');
+  await dodge.press('Enter');
+  assert.deepEqual((await snapshot()).actions, ['dodge'], 'Keyboard activation still works');
+
   const toolbar = page.getByRole('navigation', { name: 'Game menus' });
   await toolbar.getByRole('button', { name: 'World map' }).tap();
   assert.equal((await snapshot()).menu, 'map');

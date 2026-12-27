@@ -10,11 +10,11 @@ import { trialHeight } from '../../../shared/ward-trials.js';
 import { MOVE_HZ } from '@shared/protocol.js';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { currentAt, windAt, waveHeightAt, thermalAt, SWIM_DEPTH, FLOAT_RATIO } from '@shared/environment.js';
-import { GLIDE, MOUNT, LANDING, CASTER_MOVES, openGlide, stepGlide, drainLoft, liftAt, landingKind, stepMount, motionFromStatuses, casterMoveTarget, walkLine } from '@shared/sim/motion.js';
+import { SPRINT, STRIDE_RESERVE, strideLeft, strideFactor, GLIDE, MOUNT, LANDING, CASTER_MOVES, openGlide, stepGlide, drainLoft, liftAt, landingKind, stepMount, motionFromStatuses, casterMoveTarget, walkLine } from '@shared/sim/motion.js';
 
 export const TUNING = {
   accelGround: 11, decelGround: 13, accelAir: 2.2,
-  turnRate: 13, walkFactor: 0.38, sprintFactor: 1.45, backFactor: 1.0,
+  turnRate: 13, walkFactor: 0.38, sprintFactor: SPRINT, backFactor: 1.0,
   gravity: 24, jumpVel: 7.0, coyote: 0.12, jumpBuffer: 0.14, terminal: 42,
   dodgeTime: DODGE_DURATION, dodgeSpeed: 9.5, dodgeIFrames: [0.06, 0.42], dodgeCooldown: 0.75, dodgeBuffer: 0.2,
   stepInSpeed: 9, stepInTime: 0.2, // a melee strike closes the last metre itself
@@ -43,6 +43,7 @@ export class PlayerController {
     this.last = { x: NaN, y: 0, z: 0, ry: 0, anim: '' };
     this.region = null; this.regionT = 0;
     this.movedT = 0; this.lastEmit = { x: NaN, z: NaN };
+    this.stride = STRIDE_RESERVE;
     this.speed = CLASSES[actor.cls]?.moveSpeed ?? 6.2;
     this.faceOverride = null; this.faceT = 0;
     this.prevJumpHeld = false;
@@ -307,7 +308,7 @@ export class PlayerController {
     let speed = this.speed * mag * this.status.mul;
     if (this.walking || (mag > 0 && mag < 0.45)) speed = this.speed * T.walkFactor * (this.walking ? 1 : Math.max(0.5, mag / 0.45));
     const sprinting = st.sprint && mag > 0.5 && !this.walking && this.grounded && !this.swimming && !riding;
-    if (sprinting) speed *= T.sprintFactor;
+    if (sprinting) speed *= strideFactor(this.stride);
 
     // ---- jump / dodge requests
     const jumpHeld = !!st.jump;
@@ -518,6 +519,8 @@ export class PlayerController {
       else if (riding) anim.setState('ride');
       else if (anim.state === 'swim' || anim.state === 'dead' || anim.state === 'ride' || anim.state === 'glide') anim.setState(this.grounded ? 'loco' : 'fall');
     }
+    const base = this.speed * Math.max(.2, this.status.mul);
+    this.stride = Math.max(0, strideLeft(this.stride, dt, riding ? 0 : Math.hypot(nx - ox, nz - oz), base));
     // Drive the sprint lens with actual displacement. Pushing against a
     // wall can leave the requested velocity high even at a dead stop.
     a.sprinting = sprinting && this.groundSpeed > this.speed * 1.1 && this.dodgeT < 0;

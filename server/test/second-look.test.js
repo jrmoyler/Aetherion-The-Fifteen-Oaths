@@ -10,23 +10,24 @@ import { ultimateReach, ULTIMATES } from '../../shared/ultimates.js';
 
 const world = (o) => { const sim = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, ...o }), S = sim._S; sim.addPlayer('h', { name: 'H', oath: 'oath-09', cls: 'ninja' }); return { sim, S, p: S.players.get('h') }; };
 
-/** Average speed over 30 s for a client that claims `k` times walking speed, as a share of walking speed. */
-function pace(k, obeys) {
+/** Average speed for a client that claims `k` times walking speed, as a share of walking speed. */
+function pace(k, obeys, seconds = 30) {
   const { sim, S, p } = world(), v = CLASSES.ninja.moveSpeed, dt = 0.05;
   let x = p.x, z = p.z, went = 0;
-  for (let t = 0; t < 30; t += dt) {
-    x += v * k * dt * (Math.floor(t / 5) % 2 ? -1 : 1);
+  for (let t = 0; t < seconds - 1e-6; t += dt) {
+    x += v * (typeof k === 'function' ? k(t) : k) * dt * (Math.floor(t / 5) % 2 ? -1 : 1);
     const a = p.x, b = p.z;
     sim.handle('h', { t: 'move', x, y: S.groundY(x, z), z, ry: 0, anim: 'run' });
     went += Math.hypot(p.x - a, p.z - b);
     for (const o of sim.tick(dt)) if (obeys && o.msg?.e?.type === 'teleport' && o.msg.e.id === 'h') { x = p.x; z = p.z; }
   }
-  return went / 30 / v;
+  return went / seconds / v;
 }
 test('running faster than a sprint gets a client there later, whether or not it accepts being put back', () => {
-  const sprint = pace(1.6, true);
-  assert.ok(Math.abs(sprint - 1.6) < 0.02, `an honest sprint is untouched: ${sprint}`);
-  for (const k of [2, 2.3, 3]) for (const obeys of [true, false]) assert.ok(pace(k, obeys) < sprint, `${k}x ${obeys ? 'obeying' : 'ignoring'}: ${pace(k, obeys)}`);
+  assert.ok(Math.abs(pace(1.6, true, 4) - 1.6) < .02, 'a short burst with jitter is untouched');
+  const sprint = pace(t => t < 32 ? 1.45 : 1.28, true, 80);
+  assert.ok(Math.abs(sprint - 1.348) < .005, `honest road pace: ${sprint}`);
+  for (const k of [1.45, 1.6, 1.7, 2, 2.3, 3]) for (const obeys of [true, false]) assert.ok(pace(k, obeys, 80) < sprint, `${k}x ${obeys ? 'obeying' : 'ignoring'}: ${pace(k, obeys, 80)}`);
 });
 
 const gear = (n, rarity, lvl, power) => ({ id: `g${n}`, kind: 'gear', slot: 'weapon', rarity, lvl, name: 'Blade', value: 5, qty: 1, stats: { power } });

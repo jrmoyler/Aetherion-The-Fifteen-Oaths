@@ -263,7 +263,16 @@ const newMo = () => ({
 const mo = (p) => (p.mo ??= newMo());
 
 /** A sprint against a run (TUNING.sprintFactor in game/src/actors/controller.js). A dodge every 0.75 s is slower than this. */
-export const SPRINT = 1.45;
+export const SPRINT = 1.45, CRUISE = 1.28;
+// Seconds at normal run speed. Thirty-two seconds of sprint before easing to a road pace.
+// Charging actual horizontal distance also counts hops, rolls and changes of direction.
+export const STRIDE_RESERVE = (SPRINT - CRUISE) * 32;
+export function strideLeft(left, dt, metres, speed) {
+  return Math.min(STRIDE_RESERVE, left + CRUISE * dt - metres / speed);
+}
+export function strideFactor(left) {
+  return CRUISE + (SPRINT - CRUISE) * clamp(left / .34, 0, 1);
+}
 /** Tolerance on the sustained speed of any mode, and the metres a late or bunched run of messages may bring at once. */
 export const SPEED_SLACK = 1.1, SPEED_BURST = 6;
 

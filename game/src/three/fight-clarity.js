@@ -23,12 +23,13 @@ export const PROTECT = Object.freeze({
   hero: Object.freeze({ thin: .86, cap: .34, room: 1.15 }),
   target: Object.freeze({ thin: .74, cap: .46, room: 1.05 }),
   danger: Object.freeze({ thin: .8, cap: .42, room: 1.05 }),
+  hound: Object.freeze({ thin: .96, cap: .32, room: 1.22 }),
   mark: Object.freeze({ thin: .6, cap: .4, room: 1 }),
 });
 export const LIGHT_CAP = 2.7;
 
 const body = Array.from({ length: SLOTS }, () => new Vector4(0, 0, -1, 0)), shape = Array.from({ length: SLOTS }, () => new Vector4(1, 1, 0, 9));
-/** Shared by every guarded material. body: screen x, y (-1..1), view depth, unused; shape: 1/half width, 1/half height, thin, cap. */
+/** Shared by every guarded material. body: screen x, y (-1..1), view depth, projected half-thickness in metres; shape: 1/half width, 1/half height, thin, cap. */
 export const clarity = { uFightBody: { value: body }, uFightShape: { value: shape }, uFightCount: { value: 0 }, uFightField: { value: new Vector2(1, 1) }, uFightLens: { value: new Vector2(1.2, 4) }, uFightCeiling: { value: LIGHT_CAP } };
 
 const PARS = /* glsl */`
@@ -45,7 +46,13 @@ vec3 fightGuard() {
     thin *= 1. - s.z * over * mix(.42, 1., front);
     cap = min(cap, mix(uFightCeiling, mix(s.w * 1.7, s.w, front), over * .72 + near * .28));
     if (i == 0) solid = min(solid, mix(1., smoothstep(.75, 1.5, d), step(z, b.z + .15)));   // also what stands on the very spot he does
-    else if (s.z > .61) solid = min(solid, mix(1., .42 + .58 * smoothstep(.6, 1.25, d), step(z, b.z - 1.)));   // the foe shows through a wall of rock, and the wall stands
+    else if (s.z > .61) {
+      // Let a solid cross behind a body, never through its visible face. The old
+      // one-metre gap left a solid centred on the victim entirely opaque.
+      float cover = 1. - smoothstep(b.z + .15, b.z + b.w + .35, z);
+      solid = min(solid, mix(1., smoothstep(.82, 1.28, d), cover));
+      thin *= 1. - cover * over * s.z;
+    }
   }
   if (uFightField.x < uFightField.y) thin *= .62;   // an upright screen looks out from inside what a wide one sees whole
   return vec3(thin, cap, solid);
@@ -87,7 +94,7 @@ export function guardMaterial(material) {
   };
   // The default key is the text of the hook, which is now this one for everybody: keep what the material had.
   const own = key === Object.getPrototypeOf(material).customProgramCacheKey ? () => hook.toString() : () => key.call(material);
-  material.customProgramCacheKey = () => `${own()}|fight-5:${tailOf(material)}`;
+  material.customProgramCacheKey = () => `${own()}|fight-6:${tailOf(material)}`;
   material.needsUpdate = true;
   return true;
 }
@@ -110,7 +117,7 @@ export function placeBody(i, camera, x, y, z, height, radius, rule, flat = false
   _v.set(x, y + (flat ? 0 : height * .52), z).applyMatrix4(camera.matrixWorldInverse);
   const depth = -_v.z; if (depth < .4) return false;
   const e = camera.projectionMatrix.elements, sx = e[0] / depth, sy = e[5] / depth;
-  body[i].set(_v.x * sx, _v.y * sy, depth, 0);
+  body[i].set(_v.x * sx, _v.y * sy, depth, radius);
   // A mark lies on the ground: as tall on the screen as the slope of the view makes it.
   const tall = flat ? radius * Math.max(.12, Math.abs(_top.set(0, 1, 0).transformDirection(camera.matrixWorldInverse).z)) : height * .5 * rule.room;
   shape[i].set(1 / Math.max(.02, radius * rule.room * sx), 1 / Math.max(.02, tall * sy), rule.thin, rule.cap);
@@ -145,12 +152,21 @@ export function createFightClarity(ctx) {
         if (a === hero || a.kind !== 'mob' || a.alive === false || !a.position) return;
         const d = Math.hypot(a.position.x - p.x, a.position.z - p.z); if (d > 40) return;
         const mine = a.id === target, danger = a.creature?.role === 'boss' || d < 25 && tallOf(a) > 3 || (a.strikeUntil ?? 0) > now;   // a giant is a danger whatever its rank
-        if (mine || danger || d < 5) found.push({ a, mine, danger, rank: mine ? 0 : danger ? 10 + d : 60 + d });
+        const hound = a.creature?.archetype === 'hound' || a.model === 'hound';
+        if (mine || danger || d < 5 || (hound && d < 14)) found.push({ a, mine, hound, rank: mine ? 0 : danger ? 10 + d : 60 + d });
       });
       found.sort((a, b) => a.rank - b.rank);
       for (const o of ctx.scene?.children ?? []) if (o.isMesh && /-windup$/.test(o.name)) { o.geometry.boundingSphere ?? o.geometry.computeBoundingSphere(); marks.push(o); }
     }
-    for (const { a, mine } of found) { if (n >= SLOTS - Math.min(2, marks.length)) break; if (a.alive === false) continue; const t = tallOf(a); put(a.position.x, a.position.y, a.position.z, t, wideOf(a, t), mine ? PROTECT.target : PROTECT.danger); }
+    for (const { a, mine, hound } of found) {
+      if (n >= SLOTS - Math.min(2, marks.length)) break;
+      if (a.alive === false) continue;
+      const t = tallOf(a);
+      // Quadrupeds present their long axis broadside. A humanoid capsule leaves
+      // both muzzle and tail outside the clearing when the animal turns.
+      const width = hound ? Math.max(wideOf(a, t), t * 1.04) : wideOf(a, t);
+      put(a.position.x, a.position.y, a.position.z, t, width, hound ? PROTECT.hound : mine ? PROTECT.target : PROTECT.danger);
+    }
     for (const m of marks) { const s = m.geometry.boundingSphere; if (m.parent && s) put(s.center.x, s.center.y, s.center.z, 0, Math.min(6, s.radius), PROTECT.mark, true); }
     clarity.uFightCount.value = n;
   }

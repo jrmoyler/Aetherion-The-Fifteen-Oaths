@@ -53,6 +53,13 @@ const pigment = /* glsl */`
   float covered = aperture * smoothstep(closing-.006,closing+.005,face.y)
                           * smoothstep(.0,.27,portraitBlink);
   vec2 chartPoint = face - portraitGaze * vec2(.091,.062) * aperture;
+  // Move the inner brow down and in, leaving the corners of the eyes fixed.
+  float brow = smoothstep(.025, .063, face.y) * (1. - smoothstep(.082, .15, face.y))
+             * (1. - smoothstep(.035, .112, abs(orbit.x + .042)));
+  chartPoint.xy += vec2(sign(face.x) * .006, .014) * brow * portraitTension.x;
+  float mouth = (1. - smoothstep(.0, .07, abs(face.y + .295)))
+              * (1. - smoothstep(.045, .14, abs(face.x)));
+  chartPoint.y += mouth * portraitTension.y * clamp((face.y + .295) * .35, -.009, .009);
   chartPoint.y = mix(chartPoint.y,.042 + (face.y-lidLine)*.20,covered);
   vec2 tileUV = clamp(chartPoint / vec2(.8,1.) + vec2(.5,.495), .012, .988);
   vec3 pigment = texture2D(portraitMap, (portraitChart.zw + tileUV) / vec2(6.,5.)).rgb;
@@ -65,7 +72,20 @@ const pigment = /* glsl */`
   diffuseColor.rgb = mix(diffuseColor.rgb, pigment, skinWeight * (.85+.15*covered));
   metalnessFactor *= 1. - skinWeight;
   roughnessFactor = mix(roughnessFactor, .54 - .15 * lip, skinWeight);
-  roughnessFactor = mix(roughnessFactor, .21, cornea);
+  roughnessFactor = mix(roughnessFactor, .18, cornea);
+  // The catchlight travels with the iris, behind the lid. Filter it away
+  // before a subpixel highlight can sparkle on a distant face.
+  vec2 pupil = vec2(face.x - sign(face.x) * .148, face.y) - portraitGaze * vec2(.091,.062);
+  float resolution = max(fwidth(face.x), fwidth(face.y));
+  float closeEye = (1. - smoothstep(.005, .014, resolution)) * cornea;
+  float glint = 1. - smoothstep(.002, .007 + resolution * .35, length(pupil - vec2(-.009, .006)));
+  float limbal = 1. - smoothstep(.002, .007, abs(length(pupil) - .021));
+  diffuseColor.rgb *= 1. - .20 * limbal * closeEye;
+  diffuseColor.rgb += vec3(.42, .45, .5) * glint * closeEye;
+  // Subtle warm colour in cheeks, with a cooler transition under the brow.
+  float cheek = 1. - smoothstep(.02, .12, length(vec2(orbit.x, face.y + .12)));
+  diffuseColor.rgb *= 1. + skinWeight * (cheek * vec3(.065,-.012,-.022) - brow * .07);
+
 `;
 
 // Physical scale detail only perceptible at conversational range. Attenuate
@@ -103,7 +123,7 @@ export function fitPortrait(material, key, animator) {
     previous.call(material, shader, renderer);
     Object.assign(shader.uniforms, {
       portraitOrigin: { value: origin }, portraitChart: { value: chart },
-      portraitBlink: blink, portraitGaze: {value:eyes.gaze},
+      portraitTension: { value: eyes.tension }, portraitBlink: blink, portraitGaze: {value:eyes.gaze},
       portraitMap: sampler, portraitReady: ready,
       portraitCrop: { value: [90,82,77].includes(sheet) ? -.067 : -.436 },
       portraitFringe: { value: sheet === 66 ? 1 : 0 },
@@ -114,13 +134,13 @@ export function fitPortrait(material, key, animator) {
       vPortrait = (position - portraitOrigin) * vec3(portraitChart.xy, 1.);`);
     shader.fragmentShader = coords + `
       uniform sampler2D portraitMap;
-      uniform vec2 portraitGaze; uniform float portraitBlink;
+      uniform vec2 portraitGaze, portraitTension; uniform float portraitBlink;
       uniform float portraitReady, portraitCrop, portraitFringe;
     ` + shader.fragmentShader
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + pigment)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + detail);
   };
-  material.customProgramCacheKey = () => program() + '|portrait-1';
+  material.customProgramCacheKey = () => program() + '|portrait-2';
   material.needsUpdate = true;
   // The material can compile before a distant actor is close enough to
   // start streaming. Binding the sampler later keeps that program live.

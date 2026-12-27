@@ -155,9 +155,14 @@ export function createTouch(ui) {
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       button.addEventListener(type, e => { if (captures.get(button)?.id === e.pointerId) endAction(button); });
     }
+    // Leave native activation intact without also opening chat or jumping.
+    button.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    });
     // Keyboard and assistive-technology activation do not send a pointerdown.
     button.addEventListener('click', e => {
-      if (e.detail !== 0) return;
+      // A touch-generated click can have zero detail too. Its pointer already fired.
+      if (e.detail !== 0 || e.pointerType) return;
       ctx.input?.press?.(action);
       onPress?.();
     });

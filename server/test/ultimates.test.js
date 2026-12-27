@@ -336,3 +336,30 @@ test('a mending ultimate may still be spent on the wounded with no enemy near', 
   p.hp = p.mhp * 0.4; fire(sim, p); run(sim, 1.2);
   assert.equal(p.ult.charge, 0); assert.ok(p.hp > p.mhp * 0.6);
 });
+
+test('a broken lock cancels before taking health or carrying the caster', () => {
+  for (const oath of ['oath-03', 'oath-12']) for (const gone of [true, false]) {
+    const sim = mkSim(), p = arena(sim, join(sim, oath, 'ninja')), m = dummy(sim, p, 6);
+    const before = [p.x, p.z, p.hp];
+    charge(p); fire(sim, p, { target: m.id });
+    if (gone) sim._S.despawnMob(m);
+    else { m.x += 60; sim._S.grid.move(m); }
+    const events = evs(run(sim, .6), 'ult');
+    assert.deepEqual([p.x, p.z, p.hp], before);
+    assert.equal(p.ult.charge, CHARGE.refund);
+    assert.ok(events.some(e => e.op === 'end' && e.cancelled));
+  }
+});
+
+test('steering Railbreaker moves the sight and resolves the shot on that line', () => {
+  const sim = mkSim(), p = arena(sim, join(sim, 'oath-15', 'sorcerer'));
+  const front = dummy(sim, p, 9), side = dummy(sim, p, 0, 9);
+  charge(p); fire(sim, p, { aim: front });
+  run(sim, .6);
+  sim.handle(p.id, { t: 'ult', op: 'steer', aim: side });
+  const events = evs(run(sim, .5), 'ult');
+  assert.ok(events.some(e => e.stage === 'sight' && e.dx > .99));
+  fire(sim, p);
+  run(sim, .2);
+  assert.ok(side.hp < side.mhp && front.hp === front.mhp);
+});

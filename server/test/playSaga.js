@@ -4,6 +4,7 @@
 // blow, drinks, eats, runs when the fight is lost and heals before the next, spends its shards and its gold, and camps
 // where it can before a stand. `naive` leaves all of that out but the telegraphs and the draughts.
 import assert from 'node:assert/strict';
+import { strideFactor } from '../../shared/sim/motion.js';
 import { CLASSES, OATHS, OATH_BY_ID, ROUTES } from '../../shared/oaths.js';
 import { TICK_HZ } from '../../shared/protocol.js';
 import { createSim } from '../../shared/sim/index.js';
@@ -98,7 +99,7 @@ export function player(hello, { saved = null, options = {}, decide = {}, naive =
   const ranged = CLASSES[hello.cls].basicRange > 10;
   const stride = CLASSES[hello.cls].moveSpeed * 1.45 / TICK_HZ;
   function step(goal) {
-    const d = dist(p, goal), f = d > 0 ? Math.min(1, stride / d) : 0;
+    const d = dist(p, goal), f = d > 0 ? Math.min(1, stride * strideFactor(p.stride) / 1.45 / d) : 0;
     const x = p.x + (goal.x - p.x) * f, z = p.z + (goal.z - p.z) * f;
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(goal.x - p.x, goal.z - p.z), anim: 'run' });
   }

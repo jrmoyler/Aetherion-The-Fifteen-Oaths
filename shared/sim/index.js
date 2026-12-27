@@ -32,7 +32,7 @@ import { originView } from './origins.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
 import { openingMob, tickEncounters } from './encounters.js';
-import { modeSpeed, SPEED_SLACK, SPEED_BURST, claimMode, checkMove, noteMove, motionAnim, motionTag, motionMessage, clearOfLava, dismount, castTo } from './motion.js'; // motion
+import { STRIDE_RESERVE, strideLeft, modeSpeed, SPEED_SLACK, SPEED_BURST, claimMode, checkMove, noteMove, motionAnim, motionTag, motionMessage, clearOfLava, dismount, castTo } from './motion.js'; // motion
 import { initEvents, tickEvents, startEvent, activeEvents } from './events.js';
 import {
   initSocial, initPlayerSocial, handleSocial, socialChat, tickSocial, resyncSocial, onDisconnect, removeSocial, updatePvpZone,
@@ -218,7 +218,7 @@ class Sim {
       wardDecision: saved?.wardDecision === 'relief' || saved?.wardDecision === 'evidence' ? saved.wardDecision : null,
       campaignStep: this.opts.campaign && !extra.bot ? campaignStart(saved) : null,
       combatUntil: 0, stunImmune: 0, deadAt: 0, regenAt: 0,
-      budget: 20, budgetT: 0, corrAt: 0, corrGrace: 0, lastSeq: -1, violations: 0,
+      stride: STRIDE_RESERVE, budget: 20, budgetT: 0, corrAt: 0, corrGrace: 0, lastSeq: -1, violations: 0,
       chatTokens: 5, chatT: 0, travelAt: 0, youDirty: true, youAt: 0, saveDirty: false,
       known: new Map(), phase: 0, pets: [], h: 0, hx: NaN, hz: NaN,
       lava: 0, lavaMs: 0, lavaWarningAt: 0,
@@ -452,8 +452,9 @@ class Sim {
     p.violations++;
     if (this.t - p.corrAt < 250) return;
     p.corrAt = this.t; p.corrGrace = this.t + 500;
-    if (reason === 'speed') p.budget = Math.min(p.budget, 0); // being put back earns nothing: running ahead again only costs more time
-    else p.budget = this.maxSpeed(p) * 1.2;
+    // A refused position must never mint distance, whatever the refusal reason.
+    p.budget = Math.min(p.budget, 0);
+    if (reason === 'speed' && p.stride < 0) p.stride = -1.8; // repeated overruns cost a second's recovery
     this.ev({ type: 'teleport', id: p.id, x: q2(p.x), y: q2(p.y), z: q2(p.z), ry: q2(p.ry), reason }, p.x, p.z);
   }
 
@@ -480,8 +481,15 @@ class Sim {
       const drop = p.y - Math.max(m.y, this.groundY(x, z));
       if (drop > 0.8 * d) p.budget += Math.min(drop, d) * 0.5;
     }
+    // A second, long-window budget. Packet bunching may borrow up to 0.8 s of
+    // run distance, but that debt survives corrections and animation changes.
+    const foot = p.mo.mode === 'ground';
+    const run = CLASSES[p.cls].moveSpeed * Math.max(1, moveMul(p));
+    const remaining = strideLeft(p.stride, elapsed, foot ? d : 0, run);
+    // Time still passes when a packet is refused. Only accepted distance costs stamina.
+    p.stride = strideLeft(p.stride, elapsed, 0, run);
     if (d > 35) { if (this.t > p.corrGrace) this.correct(p, 'teleport'); return; }
-    if (d > p.budget + 0.75) { if (this.t > p.corrGrace) this.correct(p, 'speed'); return; }
+    if (d > p.budget + 0.75 || remaining < -.8) { if (this.t > p.corrGrace) this.correct(p, 'speed'); return; }
     if (Math.abs(x) > WORLD_HALF || Math.abs(z) > WORLD_HALF) { this.correct(p, 'bounds'); return; }
     p.budget -= d;
     // Reuse the terrain sample for contact damage. At a channel edge even
@@ -495,6 +503,7 @@ class Sim {
     // cliffs. The ceiling now follows the ground the player launched from (shared/sim/motion.js).
     const refused = checkMove(this, p, x, y, z, d, elapsed);
     if (refused) { p.budget += d; if (this.t > p.corrGrace) this.correct(p, refused); return; }
+    p.stride = remaining;
     p.x = x; p.y = y; p.z = z; noteMove(p);
     p.hov = Math.max(0, y - Math.max(h, surface)); // creature-sim: height off the ground, for the combat height test
     if (isNum(m.ry)) p.ry = m.ry;

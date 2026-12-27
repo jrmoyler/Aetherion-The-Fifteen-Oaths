@@ -174,6 +174,10 @@ function leash(p, aim, range) {
 // ---------------------------------------------------------------------------------------------- firing
 function fail(S, p, reason) { S.evTo(p, { type: 'ult', op: 'fail', src: p.id, reason }); }
 
+function validLock(S, p, e, range) {
+  return e?.alive && S.ents.get(e.id) === e && hostile(p, e) && Math.hypot(e.x - p.x, e.z - p.z) <= range;
+}
+
 function onMessage(S, p, msg) {
   const u = p.ult;
   if (!u) return;
@@ -181,6 +185,8 @@ function onMessage(S, p, msg) {
   const a = activeOf(S, p);
   if (a) {
     if (aim) a.aim = aim;
+    // Coalesce steering to simulation ticks. The charging sight and the
+    // server use the same bearing, even when the caster walks sideways.
     if (msg.op !== 'steer' && a.live && a.mech.input) a.mech.input(S, a);
     return;
   }
@@ -214,7 +220,7 @@ function onMessage(S, p, msg) {
       const wounded = MENDS.has(def.mech) && allies(S, p, p.x, p.z, def.radius).some((f) => f.hp < f.mhp * 0.7);
       if (!wounded) return S.evTo(p, { type: 'ult', op: 'fail', src: p.id, id: def.id, reason: 'reach', reach: Math.round(reach) });
     } else if (def.shape === 'zone') {
-      const ring = def.radius + 4;
+      const ring = def.radius; // match the hit query, which already includes creature radius
       if (!foes(S, p, at.x, at.z, ring).length) { const t = leash(p, close[0], def.range); at.x = t.x; at.z = t.z; aim = null; dir = dirTo(p, close[0], dir); }
     } else if (def.shape === 'line' && def.mech !== 'rail') {
       const cos = def.n.arc && def.n.reach ? def.n.arc : 0.8;
@@ -233,6 +239,12 @@ function onMessage(S, p, msg) {
   S.ults.push(rec);
   S.ev({ type: 'ult', op: 'start', src: p.id, id: def.id, ...pt(at.x, at.z), dx: q2(dir.x), dz: q2(dir.z), target: target?.id ?? null, windup: def.windup, duration: def.duration }, p.x, p.z);
   after(S, rec, def.windup, () => {
+    // A target can die, despawn or travel while the cast winds up. Never
+    // teleport to a stale coordinate or debit a blood stake against a corpse.
+    if (def.shape === 'target' && !validLock(S, p, target, def.range + 4)) {
+      finish(S, rec, true);
+      return;
+    }
     rec.live = true; rec.t0 = S.t; rec.end = S.t + (def.duration - def.windup) * 1000;
     rec.mech.fire(S, rec);
     if (p.mastery?.perks?.spoken) speak(S, p, 8000);
@@ -396,7 +408,7 @@ const MECH = {
     fire(S, a) { a.i = 0; a.seen = new Set(); a.cur = a.target; a.lone = 0; MECH.chain.hop(S, a); },
     hop(S, a) {
       const n = a.n, p = a.p, e = a.cur;
-      if (!e?.alive) return;
+      if (!validLock(S, p, e, a.i ? n.hop + 4 : a.def.range + 4)) return;
       const dx = e.x - p.x, dz = e.z - p.z, l = Math.hypot(dx, dz) || 1, gap = 1.3 + (e.radius ?? 0.5);
       const from = pt(p.x, p.z);
       if (l > gap) relocate(S, p, e.x - (dx / l) * gap, e.z - (dz / l) * gap);
@@ -1002,6 +1014,14 @@ const MECH = {
       a.charging = true; a.c0 = S.t;
       stage(S, a, 'charge', { full: n.full, green: n.green, vent: n.vent });
       after(S, a, n.vent, () => MECH.rail.release(S, a));
+    },
+    step(S, a) {
+      if (!a.charging || S.t < (a.sightAt ?? 0)) return;
+      a.sightAt = S.t + 100;
+      const d = dirTo(a.p, a.aim, a.dir);
+      if (a.sight && Math.hypot(a.sight.x - d.x, a.sight.z - d.z) < .003) return;
+      a.sight = d;
+      stage(S, a, 'sight', { dx: d.x, dz: d.z });
     },
     input(S, a) { if (S.t - a.c0 >= 200) MECH.rail.release(S, a); },
     release(S, a) {

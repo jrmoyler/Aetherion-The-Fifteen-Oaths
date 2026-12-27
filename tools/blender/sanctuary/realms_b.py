@@ -283,6 +283,14 @@ def hero(p):
         for i, (x, z, a) in enumerate(ring(n, r, .31 * (n + r * 10))):
             p.petal('stone', ink, x, y, z, length, width, curl, lean, ry=a, th=.07, cup=.32, rows=7, gloss=.55); p.petal('metal', GOL, x * 1.02, y - .015, z * 1.02, length * 1.045, width * .2, curl, lean, ry=a, th=.1, cup=.0, rows=7)
     p.ball('glow', SUN, 0, 2.95, 0, .72, 18); p.ball('glow', SUH, 0, 2.95, 0, .735, 6, rows=5)
+    # A solar calendar around the equator. Long hands mark the four quarters.
+    if not p.far:
+        for i, (x, z, a) in enumerate(ring(24, 1.)):
+            length = .21 if i % 6 == 0 else .105 if i % 3 == 0 else .058
+            with p.push(x, 2.95, z, ry=a):
+                p.box('metal', GOL, 0, -.024, length*.5, .056, .048, length+.038, bevel=.008)
+                if i % 6 == 0:
+                    p.ball('glow', SUH, 0, 0, length, .066, 8, rows=4)
     for k in range(3): p.ring('metal', GOL, 0, 2.95, 0, 1.0 + .13 * k, .032, 36, 5, rx=(0, 1.1, -1.1)[k], ry=k * .5)
     for x, z, a in ring(12, 1.0): p.lathe('metal', GOL, x * .35, 2.0, z * .35, [(.02, 0), (.02, .5), (.05, .56), (0, .62)], 5, rx=.3 * math.cos(a), rz=-.3 * math.sin(a))
 
@@ -292,6 +300,16 @@ def relic(p):
     """Reliquary lantern of the first watch."""
     plinth(p, MAR, 2.4, .6, 2, GOL, 6); p.lathe('stone', MAB, 0, .65, 0, [(.8, 0), (.62, .2), (.55, .7), (.85, .95)], 6, flat=True); p.lathe('metal', GOL, 0, 1.58, 0, [(.92, 0), (.96, .06), (.9, .14)], 6, flat=True)
     p.lathe('glow', SUN, 0, 1.72, 0, [(.5, 0), (.6, .3), (.6, 1.3), (.42, 1.6)], 6, flat=True); p.lathe('glow', SUH, 0, 2.0, 0, [(.2, 0), (.62, .35), (.2, .9)], 6, flat=True)
+    # Pierced bronze lancets around the six windows of the reliquary.
+    if not p.far:
+        for x, z, a in ring(6, .65, PI/6):
+            with p.push(x, 1.73, z, ry=a):
+                for side in (-1, 1):
+                    p.tube('metal', GOL, [(side*.28, 0, 0), (side*.28, .83, 0),
+                           (side*.19, 1.11, 0), (0, 1.36, 0)], .025, 5)
+                p.ring('metal', GOL, 0, .82, 0, .176, .022, 16, 5, rx=PI/2)
+                p.beam('metal', GOL, (0, 0, 0), (0, .65, 0), .04, .04, bevel=0)
+                p.beam('metal', GOL, (0, .99, 0), (0, 1.37, 0), .04, .04, bevel=0)
     for x, z, a in ring(6, .74): p.lathe('stone', MAR, x, 1.7, z, [(.13, 0), (.09, .1), (.08, 1.4), (.14, 1.55)], 8, gloss=.6); p.petal('metal', GOL, x * 1.1, 3.3, z * 1.1, .75, .32, -.7, .8, ry=a, th=.05)
     p.lathe('metal', GOL, 0, 3.25, 0, [(.95, 0), (.98, .1), (.6, .3), (.45, .65), (.14, .95), (.18, 1.05), (0, 1.5)], 6, flat=True)
 
@@ -300,6 +318,10 @@ def relic(p):
 def lamp(p):
     plinth(p, MAB, .85, .28, 2, GOL, 8); p.lathe('stone', MAR, 0, .3, 0, [(.18, 0), (.11, .14), (.09, 1.5), (.16, 1.65)], 12, gloss=.6)
     p.lathe('metal', GOL, 0, 1.92, 0, [(.18, 0), (.2, .05), (.08, .14)], 12); p.lathe('glow', SUH, 0, 2.42, -.03, [(.2, 0), (.2, .1)], 16, rx=PI / 2); p.ring('metal', GOL, 0, 2.42, .02, .27, .035, 22, 6, rx=PI / 2)
+    # A cradle between the stem and its halo, with fine radial spokes to the lens.
+    p.lathe('metal', GOL, 0, 2.01, .02, [(.066, 0), (.038, .075), (.067, .15)], 10)
+    for x, y, a in ring(6):
+        p.beam('metal', GOL, (x*.18, 2.42+y*.18, .02), (x*.28, 2.42+y*.28, .02), .024, .026, bevel=0)
     for x, y, a in ring(12, .34): p.box('metal', GOL, x, 2.42 + y, .02, .06, .22 if round(a * 12 / TAU) % 2 else .13, .03, rz=-a, bevel=0, taper=.2)
 
 

@@ -60,3 +60,19 @@ test('a giant near the hero keeps its outline although nobody has targeted it, a
   const rule = createFightClarity({ camera, actors: { player, forEach: (f) => [player, giant, dog].forEach(f) }, renderer: { getDrawingBufferSize: (v) => v.set(800, 450) }, scene: { children: [] } });
   rule.update(1); assert.equal(clarity.uFightCount.value, 2); assert.equal(clarity.uFightShape.value[1].z, PROTECT.danger.thin); rule.dispose();
 });
+
+test('a broadside hound receives a full clearing before it is in melee range', () => {
+  const camera = new PerspectiveCamera(50, 1.8, .1, 500);
+  camera.position.set(0, 3, 8); camera.lookAt(0, 1, 0);
+  const player = { position: new Vector3() };
+  const hound = { id: 'dog', kind: 'mob', creature: { archetype: 'hound' }, body: { height: 1 }, position: new Vector3(0, 0, -9) };
+  const rule = createFightClarity({ camera, actors: { player, forEach: f => f(hound) } });
+  rule.update(1);
+  assert.equal(clarity.uFightCount.value, 2);
+  assert.ok(clarity.uFightBody.value[1].w >= 1);
+  assert.equal(clarity.uFightShape.value[1].z, PROTECT.hound.thin);
+  hound.alive = false;
+  rule.update(.02);
+  assert.equal(clarity.uFightCount.value, 1);
+  rule.dispose();
+});

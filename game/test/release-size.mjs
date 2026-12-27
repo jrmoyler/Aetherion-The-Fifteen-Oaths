@@ -17,6 +17,9 @@ const offline = (path) => installed.some((url) => url.includes(path)) || [...lat
 const terrain = modules.filter(name => name.startsWith('relief-'));
 assert.equal(terrain.length, 1);
 assert.ok(initial.has(terrain[0]));
+const original = await import('../../shared/biome-relief.generated.js');
+const shipped = await import(new URL('assets/' + terrain[0], dist));
+assert.deepEqual({ ...shipped }, { ...original }, 'every terrain cell and biome must round-trip exactly');
 assert.ok(installed.includes('assets/' + terrain[0]), 'the title needs its terrain without a network');
 const casts = modules.filter(name => name.startsWith('casts-'));
 assert.equal(casts.length, 1);

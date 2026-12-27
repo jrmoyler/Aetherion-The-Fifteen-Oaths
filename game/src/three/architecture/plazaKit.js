@@ -83,7 +83,7 @@ export function createPlazaMaterials({ low, wind, dusk, foreground }) {
     const mat = out[name] = architectureMaterial('#ffffff', { roughness: o.roughness, metalness: o.metalness ?? 0, envBoost: o.envBoost, macro: .08 });
     mat.name = `plaza.${name}`; mat.color.set('#ffffff'); mat.vertexColors = true; if (o.two) mat.side = THREE.DoubleSide;
     const maps = o.grain && !low ? surfaceMaps(o.grain[0], '', 256) : null, before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-    mat.customProgramCacheKey = () => `${key}:plaza-1:${name}:${!!maps}`;
+    mat.customProgramCacheKey = () => `${key}:plaza-2:${name}:${!!maps}`;
     mat.onBeforeCompile = function (shader, renderer) {
       before.call(this, shader, renderer);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPiece, vPieceN;${name === 'cloth' ? '\nuniform vec3 uCityWind;' : ''}`)
@@ -100,6 +100,18 @@ export function createPlazaMaterials({ low, wind, dusk, foreground }) {
           float grain=texture2D(uGrain,at.zy).r*side.x+texture2D(uGrain,at.xz).r*side.y+texture2D(uGrain,at.xy).r*side.z;
           diffuseColor.rgb*=mix(1.,grain*1.32,${o.grain[2].toFixed(2)});` : ''}`)
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(roughness*${name === 'cloth' ? '1.' : 'vColor.a'},.12,1.);`);
+      if (maps && name !== 'cloth') {
+        // Same triplanar grain as the albedo, with surface-specific gloss and
+        // a shallow slope normal. Preserve the baked AO in vertex colours.
+        shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition);
+          vec3 across = cross(dp2, normal), along = cross(normal, dp1);
+          float area = dot(dp1, across);
+          float relief = ${name === 'stone' ? '.0035' : name === 'wood' ? '.002' : '.0008'};
+          vec3 ridge = (across*dFdx(grain) + along*dFdy(grain)) * sign(area) * relief / max(abs(area), 1.e-8);
+          normal = normalize(normal - ridge / max(1., length(ridge)*4.));
+          roughnessFactor = clamp(roughnessFactor + (.68 - grain)*.27, .12, 1.);`);
+      }
       if (name === 'glow') shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=ink*(.42+1.5*uDusk);');
     };
     foreground.bind(mat, `metal.gold`);          // any of them may stand between the lens and the hero

@@ -94,7 +94,7 @@ export function mount(ui, ctx) {
       else if (e.op === 'fail' && mine && REFUSED[e.reason]) note(d.name, e.reach ? `Nobody within ${e.reach} m. Your charge is kept.` : REFUSED[e.reason]);
     }),
     // a steered ultimate follows the reticle: ten aim updates a second while it runs
-    ctx.addUpdate?.((dt) => { if (!you?.active || def?.input !== 'steer') return; steer += dt; if (steer >= 0.1) { steer = 0; send(true); } }, 60),
+    ctx.addUpdate?.((dt) => { if (!you?.active || (def?.input !== 'steer' && def?.mech !== 'rail')) return; steer += dt; if (steer >= 0.1) { steer = 0; send(true); } }, 60),
   ];
   // test worlds: ?ult=1 fills the meter on arrival (the offline simulation answers /ult; a server ignores it)
   // Asked again until it is charged once: the realm may still be waking when the HUD mounts.

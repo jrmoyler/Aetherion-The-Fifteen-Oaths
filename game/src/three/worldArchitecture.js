@@ -1,3 +1,4 @@
+import { shadowBatch } from './shadowBatch.js';
 import * as THREE from 'three';
 import { createForegroundCutaway } from './foreground.js';
 import { createPracticalLights } from './practical-lights.js';
@@ -179,6 +180,12 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
     yield;
     detail.push(...S.inst.build(city, m.id, getProtos(), material));
     m.detail = detail.map(p => p.mesh);
+    if (ctx.quality?.name === 'medium' && ctx.quality.shadows) {
+      // Keep structure and dressing separate so the latter retires with its props.
+      shadowBatch(city, main.map(p => p.mesh));
+      const detailShadow = shadowBatch(city, m.detail);
+      if (detailShadow) m.detail.push(detailShadow.batch);
+    }
     city.userData = {
       oathId: m.id, source: 'canonical architecture city plans', meshes: main.length + detail.length,
       vertices: main.reduce((s,p)=>s+(p.verts||0),0) + detail.reduce((s,p)=>s+(p.verts||0),0),

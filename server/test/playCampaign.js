@@ -1,3 +1,4 @@
+import { strideFactor } from '../../shared/sim/motion.js';
 // Drive the same local campaign protocol as a client. No spawn overrides, quest
 // callbacks, edits to player state, scripted deaths or fabricated inventory.
 // Static building collisions and rendering are client-side browser checks.
@@ -42,19 +43,19 @@ export function campaign(oath, cls, choice, { checkpointAtEnd = false, checkpoin
     for (let i = dangers.length - 1; i >= 0; i--) if (dangers[i].until < S.t) dangers.splice(i, 1);
     return events;
   };
-  const stride = CLASSES[cls].moveSpeed * 1.45 / TICK_HZ;
+  const stride = () => CLASSES[cls].moveSpeed * strideFactor(p.stride) / TICK_HZ;
   /** Step straight out of any telegraph the player stands in. Returns true when it moved. */
   function evade() {
     const zone = dangers.find(d => teleHits(d.tele, p.x, p.z, 1.5));
     if (!zone) return false;
     const away = teleEscape(zone.tele, p.x, p.z);
-    const x = p.x + away.x * stride, z = p.z + away.z * stride;
+    const x = p.x + away.x * stride(), z = p.z + away.z * stride();
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(x - p.x, z - p.z), anim: 'run' });
     return true;
   }
   function walk(goal) {
     if (evade()) return;
-    const fraction = Math.min(1, stride / distance(p, goal));
+    const fraction = Math.min(1, stride() / distance(p, goal));
     const x = p.x + (goal.x - p.x) * fraction;
     const z = p.z + (goal.z - p.z) * fraction;
     send({ t: 'move', x, z, y: S.groundY(x, z), ry: Math.atan2(x - p.x, z - p.z), anim: 'run' });

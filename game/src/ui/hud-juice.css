@@ -320,3 +320,36 @@
   color: #f6ecd8;
   font-variant-numeric: tabular-nums;
 }
+
+/* Reserve the centre of the camera for the character, even during a level-up. */
+#ui.in-combat .ae-moments { visibility: hidden; }
+#ui .ae-moments, #ui.is-touch .ae-moments {
+  top: calc(var(--sat, 0px) + 6vh);
+  width: min(460px, 46vw);
+}
+#ui .ae-moment {
+  box-sizing: border-box; width: 100%; padding: 7px 12px;
+  background: linear-gradient(90deg, transparent, rgba(9,15,23,.88) 16% 84%, transparent);
+}
+#ui .ae-moment::before, #ui .ae-moment__burst, #ui .ae-moment__seal { display: none; }
+#ui .ae-moment__em { width: 32px; height: 32px; margin-bottom: 3px; }
+#ui .ae-moment__rule { width: 72%; margin: 4px auto; }
+#ui .ae-moment__title, #ui.is-touch .ae-moment__title {
+  font-size: clamp(18px, 3.4vmin, 28px); letter-spacing: .015em; margin-top: 3px;
+}
+#ui .ae-moment__num, #ui.is-touch .ae-moment__num { font-size: clamp(34px, 6vh, 56px); }
+#ui .ae-moment__sub, #ui .ae-moment__title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+@media (orientation: portrait) {
+  #ui .ae-moments, #ui.is-touch .ae-moments { top: calc(var(--sat, 0px) + 16vh); width: 90vw; }
+}
+@media (max-height: 560px) {
+  #ui .ae-moments, #ui.is-touch .ae-moments { top: calc(var(--sat, 0px) + 3vh); width: 44vw; }
+  #ui .ae-moment__em, #ui .ae-moment__rule { display: none; }
+  #ui .ae-moment__sub { font-size: 13px; line-height: 1.2; }
+  #ui .ae-moment__kick { letter-spacing: .12em; }
+  #ui .ae-moment__title, #ui.is-touch .ae-moment__title { font-size: 17px; }
+  #ui .ae-moment__chips { gap: 2px; }
+  #ui .ae-moment .ae-chip { padding: 2px 5px; }
+}

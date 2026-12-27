@@ -1,3 +1,4 @@
+import { shadowBatch } from './shadowBatch.js';
 import { wards } from '../../../shared/ward-plan.js';
 import { loadCraft } from './wardKit.js';
 import { buildWard } from './wardArchitecture.js';
@@ -14,12 +15,17 @@ export function streamWards(ctx,load=loadCraft,lean=null){
     if(active.has(ward))return;
     const work=buildWard(kit,ward,ctx.collision);
     if(low)for(const mesh of work.group.children)mesh.castShadow=false;
+    const meshes = [...work.group.children];
+    if(ctx.quality?.name==='medium' && ctx.quality.shadows){
+      const batch=shadowBatch(work.group,meshes), end=work.dispose;
+      if(batch)work.dispose=()=>{batch.dispose();end();};
+    }
     active.set(ward,work);
     // Shown once its shaders are linked, so that riding up to a settlement never stops the game.
     const {warm}=ctx.render??{};
     if(warm){work.group.visible=false;warm(work.group).then(()=>{work.group.visible=true;});}
     ctx.scene.add(work.group);
-    if(lean){work.group.updateMatrixWorld(true);const release=lean.add(work.group.children),end=work.dispose;work.dispose=()=>{release();end();};}
+    if(lean){work.group.updateMatrixWorld(true);const release=lean.add(meshes),end=work.dispose;work.dispose=()=>{release();end();};}
   }
   function update(dt,p){
     if(!enabled||!p||disposed)return;
