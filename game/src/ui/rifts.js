@@ -249,7 +249,8 @@ export function createRifts(ui) {
   });
 
   // ---------- mount ----------
-  const layer = h('div', { class: 'rf-layer' }, tracker, button, reveal);
+  const layer = h('div', { class: 'rf-layer' }, button, reveal);
+  if (ui.hud?.column) ui.hud.notes.after(tracker); else layer.prepend(tracker);
   if (!managed) layer.append(panel);
   ui.root.append(layer);
   const syncShown = () => { layer.hidden = !gs.inGame; };

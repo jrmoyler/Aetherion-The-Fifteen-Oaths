@@ -12,7 +12,7 @@ export function createDuelUi(env) {
   const forfeit = h('button', { class: 'ae-btn ae-btn--sm', type: 'button', title: 'Yield the duel (/forfeit)' }, 'Forfeit');
   const strip = h('div', { class: 'ae-duel-strip', hidden: true, role: 'status' }, h('span', null, 'Duel'), vs, edge, forfeit);
   const warName = h('span', null, '');
-  const warStrip = h('div', { class: 'ae-war-strip', hidden: true, role: 'status' }, h('i'), h('span', null, 'Contested border ·'), warName, h('i'));
+  const warStrip = h('div', { class: 'ae-war-strip', hidden: true, role: 'status' }, h('i'), h('span', null, 'Contested border · '), warName, h('i'));
   // big centre banner (shared .ae-banner look)
   const bKick = h('div', { class: 'ae-banner__kick' }, '');
   const bName = h('div', { class: 'ae-banner__name' }, '');
@@ -64,13 +64,17 @@ export function createDuelUi(env) {
       ui.sfx(won ? 'questDone' : 'close');
     }
   });
+  // A border crossed in sight of a boss is announced after the fight, if the hero still stands in it.
+  let zone = null, unsaid = false;
+  const border = (z) => { unsaid = ui.bossUp; if (!unsaid) { showBanner('Contested Border', z.name, 'Everyone here may attack you — and you them', 'war'); ui.sfx('region'); } };
+  env.bus.on('boss:up', (up) => { if (up && zone && !banner.hidden && banner.classList.contains('ae-banner--war')) { banner.hidden = true; unsaid = true; } else if (!up && zone && unsaid) border(zone); });
   env.bus.on('social:warzone', (z) => {
+    zone = z || null;
     warStrip.hidden = !z;
     if (z) {
       warName.textContent = z.name;
-      showBanner('Contested Border', z.name, 'Everyone here may attack you — and you them', 'war');
-      ui.sfx('region');
-    } else ui.toast('You leave the contested border.', 'info');
+      border(z);
+    } else ui.toast('You leave the contested border.', 'info', undefined, () => !zone);
   });
 
   function update() {
@@ -81,5 +85,5 @@ export function createDuelUi(env) {
     edge.classList.toggle('is-warn', d < 6);
   }
 
-  return { els: [count, strip, warStrip, banner], update };
+  return { els: [count, strip, banner], border: warStrip, update };
 }

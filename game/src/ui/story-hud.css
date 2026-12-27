@@ -1,11 +1,9 @@
 .ae-story-objective {
-  position: absolute;
-  z-index: 4;
-  top: calc(var(--sat) + var(--gut) + 106px);
-  left: calc(var(--sal) + var(--gut));
+  position: relative;
   display: grid;
   gap: 4px;
-  width: min(280px, 45vw);
+  width: 100%;
+  box-sizing: border-box;
   padding: 9px 12px;
   border: 1px solid rgba(227, 189, 116, .3);
   border-left: 2px solid #e3bd74;

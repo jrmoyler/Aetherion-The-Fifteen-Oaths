@@ -5,6 +5,7 @@
 .ae-recap p { margin: 10px 0 0; text-wrap: pretty; }
 .ae-recap p[hidden] { display: none; }
 .ae-recap .where { margin-top: 2px; font-size: 14px; color: #d9cda9; }
+.ae-recap .spare { padding: 8px 12px; border-left: 2px solid var(--warn); background: #ffffff0d; font-size: 14px; color: #f4ecdb; }
 .ae-recap .next { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); color: #f4ecdb; }
 .ae-recap .ten { font-size: 14px; color: #cdc7ba; }
 .ae-recap b { display: block; font: 600 13px/1.4 var(--sans); color: var(--gold-2); }

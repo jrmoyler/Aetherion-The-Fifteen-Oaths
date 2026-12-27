@@ -74,7 +74,7 @@
   border-radius: 50%;
   font: 600 14px var(--sans);
 }
-.ae-roads__row strong { font: 600 20px/1.2 var(--serif); }
+.ae-roads__row strong { font: 600 17px/1.25 var(--sans); }
 .ae-roads__row small { display: block; color: #bcc8cd; font: 13px/1.3 var(--sans); letter-spacing: normal; }
 .ae-roads__row span:last-child { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 .ae-roads__row span:last-child small { color: #efcc89; }

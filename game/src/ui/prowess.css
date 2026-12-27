@@ -4,7 +4,6 @@
 .pw-finish__key { min-width: 24px; padding: 2px 7px; border-radius: 5px; background: #ffe2a3; color: #231204; font-size: 14px; text-align: center; }
 .pw-finish__key[hidden] { display: none; }
 .pw-finish__left { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ffd98a; transform-origin: 0 50%; }
-#ui:not(.is-touch):has(.cn-coach:not([hidden])) .pw-finish { bottom: calc(216px + var(--sab, 0px)); } /* over a coach line, never under it */
 #ui:has(.pw-finish) .ae-interact:not(.pw-finish) { visibility: hidden; }
 .pw-style { --rank: #b9b4a6; position: absolute; right: clamp(calc(var(--gut, 16px) + var(--sar, 0px) + 262px), 22vw, 340px); top: calc(40% - 62px); z-index: 5; width: 128px; pointer-events: none; text-align: right; color: var(--rank); text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px #000a; font: 600 12px/16px var(--sans); }
 .pw-style[hidden] { display: none; }

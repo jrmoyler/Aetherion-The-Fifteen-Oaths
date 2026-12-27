@@ -52,7 +52,7 @@ export function createOpenWorldUI(ui) {
     if (you.covenant && you.covenant !== last) {
       if (gs.inGame) for (const n of covenantNotices(last, you.covenant, own)) {
         if (n.kind === 'standing') ui.toast(n.title, n.up ? 'good' : 'warn');
-        else if (n.up) ui.notify?.celebrate?.({ kind: 'chapter', kicker: n.kicker, title: n.title, sub: n.sub, oath: OATH_BY_ID[n.oath] });
+        else if (n.up) ui.notify?.celebrate?.({ kind: 'chapter', kicker: n.kicker, title: n.title, sub: n.sub, oath: OATH_BY_ID[n.oath], still: () => last === you.covenant || !covenantNotices(you.covenant, last, own).some((m) => m.kind === n.kind && m.oath === n.oath) });
       }
       last = you.covenant;
     }
@@ -74,6 +74,7 @@ export function createOpenWorldUI(ui) {
   function action(p) {
     const spot = ctx.openworld?.placing;
     if (spot) return { d: -1, label: spot.why || 'Pitch camp here', idle: !!spot.why, placing: true, run() { const no = ctx.openworld.confirmPlacing(); if (no) ui.toast(no, 'warn'); } };
+    if (ui.bossFight || gs.inCombat) return null; // carcasses and herbs wait for the end of a fight
     const e = ctx.openworld?.nearest?.(p, (o) => { const a = objectAction(o, gs.you); return !!a && !a.idle; }) ?? ctx.openworld?.nearest?.(p, (o) => !!objectAction(o, gs.you) && Math.hypot(o.x - p.x, o.z - p.z) < 3);
     const a = e && objectAction(e, gs.you); if (!a) return null;
     return { ...a, d: Math.hypot(e.x - p.x, e.z - p.z), run() { if (a.open) ui.openWindow(a.open); else if (a.send) ctx.net?.send?.(a.send); else ui.toast(e.obj === 'node' ? 'Picked bare. Give it time, or set a Replanting Bundle here.' : 'This is not yours to change.', 'info'); } };

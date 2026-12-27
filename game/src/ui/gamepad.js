@@ -130,17 +130,18 @@ export function createGamepadUI(ui) {
 
   // ---- glyph injection
   const bindOf = (action) => input.padBindings[action];
-  function injectSlot(el, i) {
+  function injectSlot(el, action) {
     if (!el) return;
     let g = el.querySelector(':scope > .ae-pglyph');
     if (!g) { g = h('span', { class: 'ae-pglyph' }); el.append(g); }
-    const b = bindOf(`slot${i}`) || '';
+    const b = bindOf(action) || '';
     const sig = `${b}|${style()}`;
     if (g._sig !== sig) { g._sig = sig; g.innerHTML = bindingSVG(b, style()); g.classList.toggle('is-chord', b.includes('+')); }
   }
   function injectAll() {
-    root.querySelectorAll('.ae-hotbar').forEach((hb) => hb.querySelectorAll('.ae-slot').forEach((s, i) => injectSlot(s, i)));
-    root.querySelectorAll('.ae-bar-preview .slots').forEach((sl) => sl.querySelectorAll('.ae-slot').forEach((s, i) => injectSlot(s, i)));
+    root.querySelectorAll('.ae-hotbar').forEach((hb) => hb.querySelectorAll('.ae-slot').forEach((s, i) => injectSlot(s, s.dataset.action || `slot${i}`)));
+    root.querySelectorAll('.ae-belt__slot').forEach((s) => injectSlot(s, s.dataset.action));
+    root.querySelectorAll('.ae-bar-preview .slots').forEach((sl) => sl.querySelectorAll('.ae-slot').forEach((s, i) => injectSlot(s, `slot${i}`)));
     root.querySelectorAll('.ae-x').forEach((x) => {
       let g = x.querySelector('.ae-pglyph'); if (!g) { g = h('span', { class: 'ae-pglyph ae-pglyph--x' }); x.append(g); }
       if (g._s !== style()) { g._s = style(); g.innerHTML = glyphSVG('B', style()); }

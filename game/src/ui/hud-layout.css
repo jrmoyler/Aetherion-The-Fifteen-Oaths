@@ -34,70 +34,93 @@
   #ui:not(.is-touch) .ae-command kbd { display: none; }
   #ui:not(.is-touch) .ae-command { padding-inline: 7px; font-size: 12px; }
 }
+@media (max-width: 1279px) { #ui.is-pad:not(.is-touch) .ae-command:not([data-action="menu"]) kbd { display: none; } } /* two buttons to a name are too wide beside the bar */
 
 /* ---- the realm line under the compass: only for a place inside the realm, on a plate that can be read over snow or sand */
 #ui .ae-region-chip { top: calc(var(--gut) + var(--sat) + 36px); padding: 4px 12px; border: 0; border-radius: 2px; background: rgba(9, 14, 22, .82); color: #f1ead8; font: 500 13px/1.3 var(--serif); font-variant: normal; letter-spacing: .02em; }
 #ui .ae-region-chip:not([data-ground]), #ui:has(.bossbar.is-on) .ae-region-chip { display: none; }
 #ui .ae-compass { background: linear-gradient(90deg, transparent, rgba(9, 14, 22, .74) 16%, rgba(9, 14, 22, .74) 84%, transparent); border-block-color: transparent; }
 
-/* ---- notes */
-.ae-notes { position: absolute; z-index: 25; left: calc(var(--gut) + var(--sal)); bottom: calc(var(--bar-top) + 14px); width: min(348px, 27vw); display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; pointer-events: none; }
-#ui:has(.ae-chat.is-active) .ae-notes { bottom: calc(270px + var(--sab)); }
-#ui .ae-notes > * { position: static; inset: auto; transform: none; animation: none; width: auto; max-width: none; margin: 0; pointer-events: auto; }
-#ui .ae-notes > :is(.cn-device, .cn-coach) { padding: 12px 12px 12px 14px; gap: 12px; border: 1px solid var(--rule); border-left: 2px solid var(--gold); border-radius: 2px; background: rgba(10, 16, 24, .94); box-shadow: 0 6px 22px rgba(0, 0, 0, .35); font: 14px/1.45 var(--sans); color: #f1ead8; }
-#ui .ae-notes > :is(.cn-device, .cn-coach) { flex-wrap: wrap; }
-#ui .ae-notes > :is(.cn-device, .cn-coach) > :first-child { flex: 1 1 200px; }
-#ui .ae-notes > * > button { min-height: 44px; }
-#ui .ae-notes .cn-coach small { text-transform: none; letter-spacing: 0; font: 600 12px/1.4 var(--sans); color: var(--gold-2); }
-#ui .ae-notes .ae-ow-hint { padding: 14px; }
-#ui .ae-notes [hidden] { display: none; }
-@media (min-width: 601px) and (max-width: 1099px) { #ui:not(.is-touch) .ae-notes { width: min(300px, 30vw); } }
-@media (max-width: 600px) { #ui:not(.is-touch) .ae-notes { width: auto; right: var(--gut); bottom: calc(var(--bar-top) + 74px); } }
+/* ---- the column under the vitals: what to do, the one tip there may be, the rift, the border, the party. Nothing that explains
+   itself stands anywhere else, so the hero, whoever is spoken to, the target and the keys are never under a box. */
+.ae-tale { position: absolute; z-index: 25; top: calc(var(--sat) + var(--gut) + 106px); left: calc(var(--sal) + var(--gut)); width: min(290px, 30vw); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.ae-notes { flex: none; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.ae-notes:not(:has(> :not([hidden]))) { display: none; }
+#ui .ae-notes > * { position: relative; inset: auto; transform: none; animation: none; width: auto; max-width: none; margin: 0; pointer-events: auto; }
+#ui .ae-notes > :is(.cn-device, .cn-coach, .ae-ow-hint) { display: block; padding: 10px 40px 11px 12px; border: 1px solid var(--rule); border-left: 2px solid var(--gold); border-radius: 2px; background: rgba(10, 16, 24, .94); box-shadow: none; font: 14px/1.4 var(--sans); color: #f1ead8; }
+#ui .ae-notes .cn-coach :is(small, small + *) { display: inline; }
+#ui .ae-notes .cn-coach small { margin-right: 6px; font: 600 1em/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--gold-2); }
+#ui .ae-notes .ae-ow-hint strong { display: block; font: 600 14px/1.3 var(--sans); color: var(--gold-2); }
+#ui .ae-notes .ae-ow-hint p { font: inherit; color: inherit; }
+#ui .ae-notes > :is(.cn-device, .cn-coach, .ae-ow-hint) > button { position: absolute; top: 0; right: 0; width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: 0; color: var(--gold); }
+#ui .ae-notes > :is(.cn-device, .cn-coach, .ae-ow-hint) > button::after { content: '×'; font: 22px/1 var(--sans); }
+#ui .ae-notes [hidden], #ui .ae-notes > [hidden] { display: none; }
+/* while a tip is up the objective keeps what to do and where, and drops its help */
+#ui:has(.ae-notes > :not([hidden])) .ae-story-objective :is(.ae-story-objective__hint, .ae-story-objective__focus) { display: none; }
+/* the prologue's guide fills this place itself: its notes stand in the left corner */
+#ui:not(.is-touch):has(.ae-hud > .ae-guide:not([hidden])) .ae-notes { position: fixed; left: calc(var(--gut) + var(--sal)); bottom: calc(var(--bar-top) + 14px); width: min(290px, 30vw); }
+#ui .rf-tracker { position: relative; inset: auto; flex: none; box-sizing: border-box; min-width: 0; max-width: none; width: 100%; background: rgba(10, 16, 24, .92); box-shadow: none; }
+#ui .rf-sub { white-space: normal; }
+@media (max-width: 600px) { #ui:not(.is-touch) .ae-tale { width: min(250px, calc(100vw - 156px)); } }
+#ui.is-touch .ae-help-dock > * { flex: none; }
+#ui.is-touch .ae-notes > :is(.cn-device, .cn-coach, .ae-ow-hint) { font-size: 13px; line-height: 1.35; padding: 7px 36px 8px 9px; }
 
-/* touch, upright: the open band under the menu keys, above the ultimate and the action keys. The two flasks stand in the
-   right-hand column beside and below Menu; laid in a row, the Menu key covered the health flask. */
-#ui.is-touch .ae-notes { left: var(--touch-left); right: calc(var(--touch-right) + 54px); width: auto; bottom: auto; top: calc(var(--touch-top) + var(--touch-map-height) + 165px); }
-#ui.is-touch:has(.rf-mastery-btn:not([hidden])) .ae-notes { right: calc(var(--touch-right) + 110px); }
-#ui.is-touch .ae-notes > :is(.cn-device, .cn-coach) { font-size: 13px; line-height: 1.4; padding: 9px 10px 9px 12px; gap: 10px; }
-#ui.is-touch .ae-notes .ae-ow-hint { padding: 9px 12px; gap: 2px; }
-#ui.is-touch .ae-notes .ae-ow-hint p { font-size: 13px; line-height: 1.35; }
+/* ---- a boss fight: the bar speaks for the boss, so the frame of any other target stands under the vitals, clear of it, and
+   refusals ("Move 6 m closer") read in the left corner. Rifts, borders and events come back when it is over (`boss:up`). */
+#ui:has(.bossbar.is-on) :is(.rf-tracker:not(.is-mine), .ae-war-strip, .cn-device, .cn-coach, .ae-ow-hint, .ae-story-objective__hint, .ae-story-objective__focus) { display: none; }
+#ui.is-touch:has(.bossbar.is-on) .ae-story-objective { display: none; }
+#ui:not(.is-touch):has(.bossbar.is-on) .ae-unit--target { left: calc(var(--sal) + var(--gut)); top: calc(var(--sat) + var(--gut) + 106px); transform: none; width: min(290px, 30vw); }
+#ui:not(.is-touch):has(.bossbar.is-on):has(.ae-unit--target:not([hidden], .is-boss)) .ae-tale { top: calc(var(--sat) + var(--gut) + 206px); }
+
+/* ---- passing words ("Move 6 m closer") read in the left corner: the centre holds the target, the hero and the cards. */
+#ui:not(.is-touch) .ae-toasts { left: calc(var(--sal) + var(--gut)); top: auto; bottom: calc(var(--bar-top) + 14px); transform: none; align-items: flex-start; max-width: 30vw; }
+#ui:not(.is-touch):has(.ae-chat.is-active) .ae-toasts { bottom: calc(270px + var(--sab)); }
+#ui.is-touch { --toast-lift: calc(var(--touch-bottom) + var(--touch-move-height) + 8px); }
+#ui.is-touch:has(.ae-lootcard) { --toast-lift: calc(var(--touch-bottom) + var(--touch-move-height) + 150px); }
+#ui.is-touch .ae-toasts { left: var(--touch-left); top: auto; bottom: var(--toast-lift); transform: none; align-items: flex-start; }
+/* a card is up on a small screen, or a tip: the column keeps only what cannot wait */
+#ui.is-touch:has(.ae-moments > *) .ae-help-dock > :is(.ae-notes, .rf-tracker:not(.is-active), .ae-war-strip) { visibility: hidden; }
+#ui.is-touch:has(.ae-notes > :not([hidden])) :is(.rf-tracker:not(.is-active), .ae-war-strip) { display: none; }
+@media (max-height: 600px) { #ui:has(.ae-notes > :not([hidden])) :is(.rf-tracker:not(.is-active), .ae-war-strip) { display: none; } }
+#ui.is-touch .ae-toast { min-width: 0; padding: 7px 12px 7px 10px; gap: 7px; text-align: left; justify-content: flex-start; }
+/* a card rises where the frame of a target stands: its emblem gives way */
+#ui:has(.ae-unit--target:not([hidden])) :is(.ae-moment__seal, .ae-moment__em) { visibility: hidden; }
+@media (max-height: 560px) { #ui.ae-text-xl:has(.ae-notes > :not([hidden])) .ae-story-objective { display: none; } }
+@media (max-height: 340px) { #ui.is-touch:has(.ae-toast) .ae-notes { visibility: hidden; } }
+@media (max-height: 700px) { #ui.is-touch:has(.ae-notes > :not([hidden])) .ae-story-objective { display: none; } }
+
 /* the ultimate stands on Attack's upper edge, in the cell the grid leaves free; its name is in its card when it fires */
 #ui.is-touch .ae-ult { z-index: 25; bottom: calc(var(--touch-bottom) + var(--touch-attack) + var(--touch-gap)); right: var(--touch-right); width: var(--touch-key); height: var(--touch-key); }
 #ui.is-touch .ae-ult__ring { inset: 0; }
 #ui.is-touch .ae-ult__label { display: none; }
 #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 160px); right: calc(var(--touch-right) + 50px); width: 54px; min-width: 0; min-height: 52px; padding: 4px 2px; }
 #ui.is-touch .rf-mastery-btn small { font-size: 11px; letter-spacing: 0; text-transform: none; }
-#ui.is-touch .rf-tracker { top: calc(var(--touch-top) + var(--touch-map-height) + 165px); left: var(--touch-left); background: rgba(10, 16, 24, .92); }
 @media (orientation: portrait) {
   #ui.is-touch .ae-belt { flex-direction: column; }
-  /* The first words stand on open ground above the stick: any higher and they hide the hero and whoever is waiting. */
-  #ui.is-touch .ae-notes:has(.cn-device:not([hidden])) { top: auto; bottom: calc(var(--touch-bottom) + var(--touch-move-height) + 10px); right: auto; width: calc(100vw - var(--touch-left) - var(--touch-right) - var(--touch-key) * 3 - var(--touch-gap) * 2 - 10px); }
-  #ui.is-touch .ae-notes > .cn-device > :first-child { flex-basis: 100%; }
   #ui.is-touch .rf-reveal { top: calc(var(--touch-top) + var(--touch-map-height) + 214px); }
-  /* a fight tip or the save warning stands under the objective: the card keeps what to do and where, and drops its help */
-  #ui.is-touch:has(.ae-notes > :is(.cn-coach.is-brief, .ae-guard-chip):not([hidden])) .ae-story-objective :is(.ae-story-objective__hint, .ae-story-objective__focus) { display: none; }
+  /* passing words stand on open ground above the stick, and above fresh spoils */
+  #ui.is-touch .ae-toasts { max-width: calc(100vw - var(--touch-left) - var(--touch-right) - var(--touch-key) * 3 - var(--touch-gap) * 3); }
+  #ui.is-touch:is(.ae-text-l, .ae-text-xl) .ae-toasts { max-width: 34vw; }
+  #ui.is-touch.ae-text-xl:has(.ae-notes > :not([hidden])) .ae-story-objective { display: none; }
+  /* the vitals are taller in the largest text: the frame of a target, and the column with it, start lower */
+  #ui.is-touch.ae-text-xl:not(:has(.bossbar.is-on)) .ae-unit--target { top: calc(var(--touch-top) + 82px); }
+  #ui.is-touch.ae-text-xl:not(:has(.bossbar.is-on)):has(.ae-unit--target:not([hidden])) .ae-help-dock { top: calc(var(--touch-top) + 142px); }
+  /* the bar takes the objective's place; what is left of the column, and the frame of another target, stand under it */
+  #ui.is-touch:has(.bossbar.is-on) .ae-unit--target { top: calc(var(--touch-top) + 206px); }
+  #ui.is-touch:has(.bossbar.is-on) .ae-help-dock { top: calc(var(--touch-top) + 256px); }
 }
 @media (orientation: landscape) {
   /* the band between the vitals and the menu keys, under the compass and the target's frame */
   #ui.is-touch { --lane-left: calc(var(--touch-left) + var(--touch-vitals-width) + 10px); --lane-right: calc(var(--touch-right) + var(--touch-map-width) + 108px); }
-  #ui.is-touch .ae-notes, #ui.is-touch:has(.rf-mastery-btn:not([hidden])) .ae-notes { left: var(--lane-left); right: var(--lane-right); top: calc(var(--touch-top) + 76px); }
-  #ui.is-touch .rf-tracker { left: var(--lane-left); top: calc(var(--touch-top) + 76px); }
   #ui.is-touch .rf-reveal { top: calc(var(--touch-top) + 52px); width: min(340px, 40vw); padding-block: 10px; }
   #ui.is-touch .rf-rv-hint { display: none; }
-  #ui.is-touch:has(.bossbar.is-on) :is(.ae-notes, .rf-tracker) { top: calc(var(--touch-top) + 116px); }
+  #ui.is-touch:has(.bossbar.is-on) .ae-unit--target { left: var(--touch-left); top: var(--touch-dock-top); width: var(--touch-vitals-width); transform: none; }
+  #ui.is-touch:has(.bossbar.is-on):has(.ae-unit--target:not([hidden], .is-boss)) .ae-help-dock { top: calc(var(--touch-dock-top) + 48px); }
+  /* little height: the objective's help gives way */
+  #ui.is-touch:has(.rf-tracker:not([hidden])) .ae-story-objective :is(.ae-story-objective__hint, .ae-story-objective__focus) { display: none; }
   #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 12px); right: var(--touch-right); }
 }
-@media (orientation: landscape) and (max-width: 740px) {
-  /* narrow: a full note is tall enough to reach the keys, so it keeps to their left; a one-line tip may pass above them */
-  #ui.is-touch:not(:has(.cn-coach.is-brief:not([hidden]))) .ae-notes { right: max(var(--lane-right), calc(var(--touch-right) + var(--touch-grid-width) + 8px)); }
-}
 /* In a fight a tip is one line, and while a blow is coming there is none: the warning has the screen to itself. */
-#ui .ae-notes > .cn-coach.is-brief { flex-wrap: nowrap; gap: 6px; width: max-content; padding: 0 0 0 12px; white-space: nowrap; }
-#ui .ae-notes > .cn-coach.is-brief > button { width: 44px; padding: 0; border: 0; background: none; font-size: 0; }
-#ui .ae-notes > .cn-coach.is-brief > button::after { content: '×'; font: 22px/1 var(--sans); }
-#ui.is-touch .ae-notes > .cn-coach.is-brief { font-size: 12.5px; gap: 0; max-width: 100%; box-sizing: border-box; white-space: normal; } /* a very narrow lane may need a second line */
-#ui .ae-notes > .cn-coach.is-brief small { display: none; }
-#ui .ae-notes > .cn-coach.is-brief > :first-child { flex: 1 1 auto; min-width: 0; }
 body:has(> .ae-combat-danger:not([hidden])) #ui :is(.cn-coach, .ae-ow-hint), #ui:has(.bossbar__cast.is-on) :is(.cn-coach, .ae-ow-hint) { visibility: hidden; }
 /* A running rift is its own instructor: lessons wait. A fallen hero reads one thing only. */
 #ui:has(.rf-tracker.is-active:not([hidden])) .ae-notes { visibility: hidden; }
@@ -105,11 +128,3 @@ body:has(> .ae-combat-danger:not([hidden])) #ui :is(.cn-coach, .ae-ow-hint), #ui
 #ui .ae-death__box { box-sizing: border-box; width: min(780px, 100vw); padding: 20px 24px; background: radial-gradient(closest-side, rgba(6, 4, 6, .82), transparent); }
 #ui .ae-death p { font-size: 17px; line-height: 1.4; color: #dccfc0; text-wrap: balance; }
 #ui .ae-death h2 { font-size: clamp(30px, 8vmin, 64px); letter-spacing: .08em; padding-left: .08em; }
-/* a short phone: the note's button shares a line with its words, so the note ends above the keys */
-@media (orientation: portrait) and (max-height: 700px) {
-  #ui.is-touch .ae-notes > .cn-coach { flex-wrap: nowrap; font-size: 12.5px; line-height: 1.35; padding: 6px 6px 6px 12px; }
-  #ui.is-touch .ae-notes > .cn-coach > :first-child { flex: 1 1 0; }
-  #ui.is-touch .ae-notes .ae-ow-hint { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 2px 10px 6px; gap: 0 10px; }
-  #ui.is-touch .ae-notes .ae-ow-hint strong { font-size: 16px; }
-  #ui.is-touch .ae-notes .ae-ow-hint p { grid-row: 2; grid-column: 1 / -1; font-size: 12px; line-height: 1.3; }
-}

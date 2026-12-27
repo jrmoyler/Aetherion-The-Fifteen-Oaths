@@ -11,7 +11,7 @@
 #ui .ae-settings__return .ae-note { flex: 1 1 200px; max-width: none; font: 14px/1.45 var(--sans); color: #c9c3b6; }
 #ui .ae-menu-hub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 24px 20px; border: 0; }
 .ae-hub { position: relative; display: grid; align-content: start; gap: 3px; min-height: 64px; padding: 10px 44px 10px 14px; text-align: left; cursor: pointer; color: #f1ead8; background: rgba(241, 234, 216, .045); border: 1px solid rgba(201, 168, 102, .22); border-radius: 2px; }
-.ae-hub .n { font: 500 18px/1.2 var(--serif); }
+.ae-hub .n { font: 600 16px/1.25 var(--sans); }
 .ae-hub small { font: 13px/1.35 var(--sans); color: #b8b2a7; }
 .ae-hub kbd { position: absolute; right: 12px; top: 12px; min-width: 22px; text-align: center; font: 600 12px/1 var(--sans); padding: 4px 5px; border: 1px solid var(--rule-2); border-radius: 2px; background: rgba(0, 0, 0, .3); color: #d9cda9; }
 .ae-hub:hover, .ae-hub:focus-visible { background: rgba(201, 168, 102, .14); border-color: var(--gold); }
@@ -49,7 +49,7 @@
   .ae-hub small { display: none; }
   .ae-hub { align-content: center; min-height: 44px; padding: 4px 12px; }
   #ui .ae-menu-hub { grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 0 16px 10px; }
-  .ae-hub .n { font-size: 16px; }
+  .ae-hub .n { font-size: 15px; }
   #ui .ae-settings__head { padding: 8px 16px 6px; }
   #ui .ae-settings__tabs, #ui .is-menu .ae-settings__tabs { padding: 4px 16px 8px; flex-wrap: nowrap; overflow-x: auto; }
   .ae-settings__tab { flex: none; }

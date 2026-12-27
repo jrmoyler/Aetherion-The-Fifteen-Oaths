@@ -54,7 +54,7 @@
  .ae-cc--live .ae-cls-card .ae-class-portrait { float:none; grid-row:1 / 3; margin:0 0 10px; }
  .ae-cc--live .ae-cls-card :is(p,.facts,.w) { grid-column:1 / -1; }
  .ae-cc--live .ae-class-kind { font-size:12px; letter-spacing:.04em; margin:2px 0 4px; }
- .ae-cc--live .ae-cls-card .t { font-size:18px; line-height:1.15; margin:0; }
+ .ae-cc--live .ae-cls-card .t { font-size:15px; line-height:1.2; letter-spacing:0; margin:0; }
  .ae-cc--live .ae-cc__nav { margin-top:10px; padding-top:0; }
  .ae-cc--live .ae-bar-preview { border-top:1px solid var(--rule); padding-top:12px; }
  .ae-cc--live .ae-cc__selected { visibility:hidden; }

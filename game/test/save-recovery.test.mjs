@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Bus } from '../src/core/bus.js';
+import { OATH_BY_ID } from '../../shared/oaths.js';
 
 const moduleURL = new URL('../src/net/index.js', import.meta.url);
 let source = await readFile(moduleURL, 'utf8');
@@ -40,9 +41,12 @@ test('with no readable copy the damaged one is kept and the player is told, neve
   assert.deepEqual(again.told, [{ lost: true }]); assert.notEqual(again.token, token);
   assert.equal(box.get('aeth.save.' + token), '{"lvl":10,'); assert.ok([...box].some(([k, v]) => k.startsWith('aeth.kept.Dana|') && v === '{"lvl":10,'));
 });
-test('a save the simulation cannot open is refused in words and left as it was', async () => {
+// Junk that parses now falls back to the spare copy (net/saves.test.mjs), so the refusal is what is left for a fault in the simulation itself.
+test('a save the simulation cannot open is refused in words and left as it was', async (t) => {
   const token = box.get('aeth.tok.offline.local.Dana|oath-09|ninja');
-  const text = JSON.stringify({ ...JSON.parse(box.get('aeth.save.' + token)), discovered: 7 }); box.set('aeth.save.' + token, text);
+  const text = box.get('aeth.save.' + token);
+  const oath = OATH_BY_ID[hero.oath], put = (d) => Object.defineProperty(OATH_BY_ID, hero.oath, { configurable: true, enumerable: true, ...d });
+  put({ get() { if (/addPlayer/.test(new Error().stack)) throw new TypeError('a fault while the hero is placed'); return oath; } }); t.after(() => put({ value: oath, writable: true }));
   await assert.rejects(play(), (e) => e.plain && /could not be opened/.test(e.message));
   assert.equal(box.get('aeth.save.' + token), text);
 });
@@ -54,9 +58,9 @@ test('a worker that falls silent is reported, and reported again when it answers
   const got = [], server = await createLocalServer({ onBatch: (b) => got.push(b), onHealth: (alive) => health.push(alive) });
   try {
     t.mock.timers.tick(60_000); assert.deepEqual(health, []);
-    answers = false; t.mock.timers.tick(25_000); assert.deepEqual(health, []); t.mock.timers.tick(10_000); assert.deepEqual(health, [false]);
+    answers = false; t.mock.timers.tick(9_000); assert.deepEqual(health, []); t.mock.timers.tick(7_000); assert.deepEqual(health, [false]);
     answers = true; t.mock.timers.tick(5_000); assert.deepEqual(health, [false, true]);
-    answers = false; worker.onerror({ message: 'x' }); t.mock.timers.tick(15_000); assert.deepEqual(health, [false, true, false], 'after an error it is given less time');
+    answers = false; worker.onerror({ message: 'x' }); t.mock.timers.tick(9_000); assert.deepEqual(health, [false, true, false], 'after an error it is given less time');
     assert.deepEqual(got, [], 'the pulse is not passed on');
   } finally { server.close(); delete globalThis.Worker; }
 });

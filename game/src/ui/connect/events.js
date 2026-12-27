@@ -40,7 +40,7 @@ export function createEvents(ui) {
     list = applyWorldEvent(list, e);
     if (e.state === 'start' && gs.inGame && EVENT_KINDS[e.kind]) {
       const m = markers().find((x) => x.kind === e.kind && (e.id == null || x.id === e.id));
-      if (m?.distance != null) ui.toast(`${m.title}: ${Math.round(m.distance)} m ${compass(m.bearing)}. It is marked on your map.`, 'info');
+      if (m?.distance != null) ui.toast(`${m.title}: ${Math.round(m.distance)} m ${compass(m.bearing)}. It is marked on your map.`, 'info', undefined, () => markers().some((x) => x.id === m.id));
     }
     draw();
   });

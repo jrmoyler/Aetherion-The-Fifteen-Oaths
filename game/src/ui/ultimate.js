@@ -63,7 +63,7 @@ export function mount(ui, ctx) {
 
   const keyCap = btn.querySelector('.ae-ult__key');
   function render() {
-    keyCap.textContent = ctx.input?.device === 'gamepad' ? 'LT+RB' : firstKey(ctx.input?.BINDINGS, 'ult') || 'U';
+    keyCap.textContent = ui.controls?.name('ult') ?? firstKey(ctx.input?.BINDINGS, 'ult') ?? 'U';
     const u = you; def = u ? ULTIMATE_BY_ID[u.id] : null; btn.hidden = !def || !u.unlocked; if (!def) return;   // nothing to press, nothing to show
     const s = SCHOOLS[def.school], p = u.unlocked ? Math.max(0, Math.min(1, u.charge / (u.max || ULT_CHARGE_MAX))) : 0, ready = u.unlocked && p >= 1 && !u.active;
     btn.style.setProperty('--el', s.color); btn.style.setProperty('--p', `${(p * 360).toFixed(1)}deg`);
@@ -83,6 +83,7 @@ export function mount(ui, ctx) {
   const fire = () => { if (!def || !you?.unlocked) return; if (!you.active && you.charge < (you.max || ULT_CHARGE_MAX)) { btn.classList.remove('is-denied'); void btn.offsetWidth; btn.classList.add('is-denied'); return; } send(false); };
   btn.addEventListener('click', (e) => { e.preventDefault(); fire(); btn.blur(); });
   const offs = [
+    ...['input:device', 'input:pad', 'input:bindings'].map((on) => ctx.bus.on(on, () => render())),
     ctx.bus.on('input:action', (a) => { if (a === 'ult' && !ui.anyWindow?.()) fire(); }),   // key, pad chord: core/input.js owns the binding
     ctx.bus.on('net:you', (p) => { const y = p?.you ?? p; if (y?.ult) { you = y.ult; render(); } }),
     ctx.bus.on('net:ev', (p) => {

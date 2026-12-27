@@ -24,7 +24,8 @@ try{
  await page.screenshot({path:'validation/playable-upgrade/pause.png'});
  await page.getByRole('button',{name:'Return to world'}).click();
  await page.waitForFunction(()=>!window.__aetherion.net.paused);
- await page.keyboard.down('KeyW');await page.waitForTimeout(1500);await page.keyboard.up('KeyW');
+ await page.keyboard.down('KeyW'); // held until the hero has walked: a slow renderer draws two frames in a second and a half
+ await page.waitForFunction(p=>{const q=window.__aetherion.actors.player.position;return Math.hypot(q.x-p[0],q.z-p[2])>.1},before.pos,{timeout:20000});await page.keyboard.up('KeyW');
  const resumed=await page.evaluate(()=>{const c=window.__aetherion;return {clock:c.clock.time,pos:c.actors.player.position.toArray(),enabled:c.input.gameplayEnabled}});
  assert.ok(resumed.clock>before.clock);assert.equal(resumed.enabled,true);
  assert.ok(Math.hypot(resumed.pos[0]-before.pos[0],resumed.pos[2]-before.pos[2])>.1);
