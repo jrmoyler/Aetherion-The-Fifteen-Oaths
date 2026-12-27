@@ -307,9 +307,41 @@ test('a boss is framed from its entrance: whole hero below, its head under the n
     const { orbit, step } = bossRig(aspect, boss); for (let i = 0; i < 240; i++) step();
     assert.ok(orbit.bossK > .9, 'counted although unhurt'); orbit.cam.updateMatrixWorld();
     const head = new Vector3(0, 7, 9).project(orbit.cam), feet = new Vector3(0, 0, 0).project(orbit.cam);
-    assert.ok(head.y < .5, `head at ${head.y}`); assert.ok(feet.y > -.82 && feet.y < head.y, `feet at ${feet.y}`);
+    // The hero and the ground at the feet come first now (a fight was lost behind the hotbar): the head may touch the bar.
+    assert.ok(head.y < .7, `head at ${head.y}`); assert.ok(feet.y > -.82 && feet.y < head.y, `feet at ${feet.y}`);
   }
   boss.position.set(0, 0, 60); assert.equal(bossRig(1, boss).orbit.bossPresence(new Vector3()), 0);
+});
+const { CREATURE_BY_ID } = await import('../../../shared/creatures.js');
+test('every lair boss, near and far, on every window: the hero and the ground at the feet stay in the clear', () => {
+  const bosses = Object.values(CREATURE_BY_ID).filter((c) => c.role === 'boss' && /^oath-\d\d$/.test(c.oath)); assert.ok(new Set(bosses.map((c) => c.oath)).size === 15);
+  // Pixels the hotbar (or the potions, or the thumbs' buttons) takes at the bottom, and the boss's bar with its cast at the top.
+  for (const [w, h, bottom, top] of [[960, 540, 104, 190], [1366, 768, 104, 190], [1920, 1080, 104, 190], [844, 390, 52, 125], [390, 844, 215, 165]]) for (const c of bosses) for (const [x, z] of [[0, 3], [0, 8], [2, 16], [0, 26], [0, -5], [6, 1]]) {
+    // Crowns, wings and arms reach up to 2.2 times the body's own height (bossTall): take the worst.
+    const scale = c.scale ?? 1, boss = { creature: c, alive: true, hp: 10, mhp: 10, position: new Vector3(x, 0, z), body: { height: 2.6 * 2.2 }, root: { scale: { y: scale } } };
+    const { orbit, step } = bossRig(w / h, boss); orbit.ctx.canvas = { clientHeight: h };
+    const px = (X, Y, Z) => { const v = new Vector3(X, Y, Z).project(orbit.cam); return [(v.x * .5 + .5) * w, (.5 - v.y * .5) * h]; };
+    for (let i = 0; i < 240; i++) {
+      step(); if (!i || i % 12 && i !== 239) continue; orbit.cam.updateMatrixWorld();
+      const at = `${c.id} at ${x},${z} on ${w}x${h}, frame ${i}`;
+      for (const [X, Z] of [[0, 0], [0, -.9], [.7, 0], [-.7, 0]]) { const [u, v] = px(X, 0, Z); assert.ok(v < h - bottom, `ground ${v | 0} under ${h - bottom}: ${at}`); assert.ok(u > 0 && u < w, at); }
+      const [, head] = px(0, 1.85, 0); assert.ok(i < 30 || head > top,   // the bar takes a second to unroll
+        `head ${head | 0} over ${top}: ${at}`);
+    }
+  }
+});
+
+test('a targeted boss winding up behind a hero who stands still brings the view round; the player outranks it', () => {
+  const play = (change = () => {}, seconds = 3) => {
+    const boss = { id: 'm1', creature: { role: 'boss' }, alive: true, hp: 9, mhp: 10, strikeUntil: 99, position: new Vector3(1, 0, -9), body: { height: 5 }, root: { scale: { y: 1 } } }, { orbit, step } = bossRig(16 / 9, boss);
+    const state = { moveX: 0, moveY: 0 }; Object.assign(orbit.ctx, { combat: { target: 'm1' }, gameplayNow: () => 5000, input: { gameplayEnabled: true, state } }); let fastest = 0;
+    for (let i = 0; i < seconds * 30; i++) { change({ orbit, boss, state, i }); const was = orbit.yaw; step(); state.lookDX = 0; fastest = Math.max(fastest, Math.abs(orbit.yaw - was) * 30); }
+    const to = Math.atan2(1, -9) - orbit.yaw; return { off: Math.abs(Math.atan2(Math.sin(to), Math.cos(to))), yaw: orbit.yaw, fastest };
+  };
+  const seen = play(); assert.ok(seen.off < .55, `${seen.off} from the boss`); assert.ok(seen.fastest < 2, 'unhurried');
+  assert.equal(play(({ orbit }) => { orbit.reducedMotion = true; }).yaw, 0); assert.equal(play(({ orbit }) => { orbit.leadEnabled = false; }).yaw, 0);
+  assert.equal(play(({ state }) => { state.moveY = 1; }).yaw, 0); assert.equal(play(({ boss }) => { boss.strikeUntil = 0; }).yaw, 0); assert.equal(play(({ orbit }) => { orbit.ctx.combat.target = 'm2'; }).yaw, 0);
+  let mine; play(({ orbit, state, i }) => { if (i === 50) { state.lookDX = 40; mine = orbit.yaw - 40 * CAM.touchSens; } if (i === 60) assert.ok(Math.abs(orbit.yaw - mine) < 1e-9, 'a touch of the look stops it dead'); });
 });
 function bossRig(aspect, boss) {
   const orbit = new OrbitCamera({ camera: new PerspectiveCamera(), quality: { drawDistance: 1500 }, scene: {}, params: new URLSearchParams(), actors: { forEach: (f) => f(boss) } }); orbit.cam.aspect = aspect;
