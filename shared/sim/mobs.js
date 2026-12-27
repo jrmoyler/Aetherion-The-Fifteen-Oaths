@@ -255,6 +255,10 @@ function flightTick(S, m, t, d, dt) {
 }
 
 // ------------------------------------------------------------------------------------------------ choosing
+/** A guardian calls for nobody while this many of its helpers (per hero in the fight) still stand: a slow fight stays a fight. */
+export const BROOD = 4;
+const crowded = (S, m) => S.mobs.filter((x) => x.alive && !x.obj && x.encounterOwner === m.id).length >= BROOD * (m.bs.n ?? 1);
+
 function pickMove(S, m, d) {
   const aloft = m.alt > (m.fight.hover ?? 0) + 1.5, used = (m.used ??= {});
   let a = null, b = null, again = null; // the two ready moves unused for longest, and the last one again
@@ -263,6 +267,7 @@ function pickMove(S, m, d) {
     if (aloft ? !mv.air : mv.air === 'only') continue;
     if (mv.range && (d < mv.range[0] || d > mv.range[1])) continue;
     if (m.bs && (mv.op === 'takeoff' || mv.summon?.persist) && (m.bs.aloft || m.bs.obj)) continue;
+    if (m.bs && mv.summon && crowded(S, m)) continue;
     if (mv.id === m.script?.signature) { a = mv; b = null; break; }
     if (mv.id === m.lastMove) { again = mv; continue; }
     const at = used[mv.id] ?? -1;

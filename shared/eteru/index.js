@@ -5,7 +5,8 @@
 // A row is `playable` only when upstream's review gate and this game's own in-scene check both passed it;
 // the rest are reference-only: the spellbook lists them, nothing can slot or cast them.
 import { OATH_BY_ELEMENT, OATH_BY_ID, MAX_LEVEL } from '../oaths.js';
-import { ABILITY_BY_ID, KITS } from '../abilities.js';
+import { ABILITY_BY_ID } from '../abilities.js';
+import { SLOT_BUDGET } from '../technique-tuning.js';
 import { attuneTier } from '../covenant.js';
 import { ETERU_TABLE, ETERU_PIN, ETERU_COUNT, ETERU_PLAYABLE } from './rows.generated.js';
 
@@ -60,7 +61,7 @@ export function eteruRow(id) {
 
 // ---------- gameplay: upstream's eleven actions on the game's ability shapes
 // Slot budgets are the game's own (shared/abilities.js); upstream power only leans a cast inside +-15%.
-const SLOT_DAMAGE = [32, 40, 52, 64, 95];
+const SLOT_DAMAGE = SLOT_BUDGET.map((s) => s.damage);
 const MEDIAN = { line: 37.1, zone: 42.9, ultimate: 77 };
 const round = (v, p = 100) => Math.round(v * p) / p;
 const DESC = {
@@ -130,7 +131,7 @@ export const eteruUnlocked = (p, row) => eteruLocks(p, row).length === 0;
 export function eteruForSlot(p, slot, id) {
   const row = eteruRow(id);
   if (!row || !p || !Number.isInteger(slot) || slot < 1 || slot > 5 || row.ultimate !== (slot === 5)) return null;
-  const tuning = KITS[p.oath]?.[p.cls]?.[slot - 1];
+  const tuning = SLOT_BUDGET[slot - 1];
   if (!tuning || !eteruUnlocked(p, row)) return null;
   const a = eteruAbility(id), foreign = a.oath !== p.oath;
   return {

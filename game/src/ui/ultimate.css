@@ -27,3 +27,14 @@
 .ae-elfilter__n { opacity: .7; font-weight: 400; margin-left: 2px; }
 @media (max-width: 760px), (pointer: coarse) { .ae-ult { width: 60px; height: 60px; bottom: calc(238px + env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); } .ae-ult__key { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ae-ult.is-ready, .ae-ult.is-denied, .ae-ultcard.is-in { animation: none; } .ae-ult { transition: none; } }
+
+/* What the hero holds right now (identityMeter.js): a row of pips over the techniques, lit while the Oath is spoken. */
+#ui .ae-vow { display:flex; align-items:center; justify-content:center; gap:8px; min-height:14px; pointer-events:none; }
+#ui .ae-vow[hidden] { display:none; }
+#ui .ae-vow__label { font:600 12px/1 var(--sans); letter-spacing:.06em; color:#e8dcc0; text-shadow:0 1px 3px #000; }
+#ui .ae-vow__pips { display:flex; gap:4px; }
+#ui .ae-vow__pips i { width:9px; height:9px; border:1px solid #cbb27c99; background:#0a0f16cc; transform:rotate(45deg); }
+#ui .ae-vow__pips i.is-lit { background:rgb(var(--ab-rgb, 232 200 130)); border-color:#fff3d2; }
+#ui .ae-vow.is-full .ae-vow__pips i.is-lit, #ui .ae-vow.is-loud .ae-vow__pips i { box-shadow:0 0 7px 1px #ffd98a; }
+#ui .ae-vow.is-loud .ae-vow__label { color:#ffe2a0; }
+#ui.is-touch .ae-vow { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--touch-bottom) + var(--touch-grid-height) + 14px); }

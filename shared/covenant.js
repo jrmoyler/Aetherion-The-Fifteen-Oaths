@@ -2,7 +2,7 @@
 // standing, attunement and the terms of a foreign lesson. No simulation state lives here, so the
 // client may import it to explain a price or a refusal. Rules in play: shared/sim/covenant.js.
 import { OATHS, OATH_BY_ID, OATH_BY_ELEMENT } from './oaths.js';
-import { ABILITIES_BY_OATH, ABILITY_BY_ID, KITS } from './abilities.js';
+import { ABILITIES_BY_OATH, ABILITY_BY_ID } from './abilities.js';
 
 const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
 
@@ -93,7 +93,14 @@ const HOME = new Map();
 for (const [oath, list] of Object.entries(ABILITIES_BY_OATH)) for (const a of list) HOME.set(a.id, oath);
 /** Oath that teaches a technique, or null. */
 export const oathOfAbility = (id) => HOME.get(id) ?? null;
-const ULTIMATES = new Set(Object.values(KITS).flatMap((k) => Object.values(k).map((list) => list[4]?.id)));
+// The techniques the realms guard most closely. A fixed list, not each hero's present signature: what a lesson costs, and what
+// a saved hero has already been taught, must not move when a starting bar is rearranged.
+const ULTIMATES = new Set((
+  'handcast/frost handcast/glacial codex/balllightning linear/thunder linear-ext/firePortal casting/dragon collective/prism ' +
+  'matrix-new/starfall casting/shark codex/maelstrom casting/amethyst linear-ext/earth collective/spore codex/pollen ' +
+  'matrix-new/mirage matrix-new/aetherblade codex/plague codex/miasma handcast/monowheel atlas/reversal codex/nebula codex/arterial ' +
+  'codex/hemorrhage matrix-new/umbra matrix-new/voidstep codex/downburst codex/zephyr atlas/stillpoint atlas/recall '
+).trim().split(' '));
 
 /** Depth of a technique: 1 first lessons, 2 trained, 3 deep, 4 the realm's ultimates. */
 export function techniqueDepth(id) {

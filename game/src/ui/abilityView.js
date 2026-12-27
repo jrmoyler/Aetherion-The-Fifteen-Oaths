@@ -1,6 +1,7 @@
 // Presentation helpers for hotbar abilities (icons, accent, generated rules text).
 import { hotbarFor } from '@shared/abilities.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { identityOf } from '@shared/oath-identity.js';
 import { buffText, hitText } from '@shared/ability-text.js';
 import { rgbTriplet } from './dom.js';
 
@@ -54,13 +55,13 @@ export const shapeLabel = (s) => ({ line: 'Line', zone: 'Area', self: 'Self', su
 export function hotbarView(oathId, cls, live = null) {
   let bar = [];
   try { bar = (live && live.length) ? live : hotbarFor(oathId, cls); } catch (e) { console.warn('[ui] hotbarFor', e); }
-  const oath = OATH_BY_ID[oathId] || OATH_BY_ID['oath-09'];
+  const oath = OATH_BY_ID[oathId] || OATH_BY_ID['oath-09'], own = identityOf(oathId, cls);
   return bar.slice(0, 6).map((a, i) => {
     const accent = a.accent || oath.accent;
     return {
       ...a, index: i, key: SLOT_KEYS[i], accent, accentRgb: rgbTriplet(accent),
       glyphSvg: abilityIcon(a, cls),
-      desc: describe(a, cls), ult: i === 5,
+      desc: [describe(a, cls), own && (i ? a.shape !== 'self' && own.tech : own.cut) && `${own.name}: ${i ? own.tech : own.cut}`].filter(Boolean).join(' '), ult: i === 5,
     };
   });
 }

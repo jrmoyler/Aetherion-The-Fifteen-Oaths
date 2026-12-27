@@ -59,6 +59,7 @@ const RAW = {
   },
   // 02 frost: kill the wardstones before the cast completes.
   'glacier-librarian': {
+    dmg: BOSS_DMG * 1.3,
     title: 'The Unthawing Custodian', intro: 'Frost closes the aisles. The Librarian sets down its lamp.',
     signature: 'absolute-zero',
     counter: 'Absolute Zero is powered by the wardstones it raises. Each one broken weakens the cast; break them all and the cast shatters, leaving the Custodian cracked open for six seconds.',

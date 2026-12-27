@@ -11,7 +11,7 @@
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
 import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
-import { selectLoadout, restoreLoadout } from './loadout.js';
+import { BAR_VERSION, onFirstBar, selectLoadout, restoreLoadout } from './loadout.js';
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
@@ -200,6 +200,8 @@ class Sim {
     const tok = typeof hello.token === 'string' && /^[a-f0-9]{16,64}$/.test(hello.token) ? hello.token : null;
     if (!saved && tok && this.persistence?.load) { try { saved = this.persistence.load(tok); } catch { saved = null; } }
     if (saved && (saved.oath !== oath || saved.cls !== cls)) saved = null;
+    const newBar = onFirstBar(oath, cls, saved);
+    if (newBar) saved = { ...saved, loadout: undefined };
     const token = saved && tok ? tok : randomToken(16);
     const o = OATH_BY_ID[oath];
     const home = OATH_BY_ID[extra.home] ? extra.home : oath;
@@ -264,6 +266,7 @@ class Sim {
       }
       if (this.botTarget > 0) this.nextBotCheck = 0;
       restoreParty(this, p);
+      if (newBar) this.sysTo(p, 'Your Oath fights by a rule of its own now, and your techniques have changed to suit it. The old ones are still in your loadout.');
       this.persist(p);
     }
     return this.welcome(p);
@@ -313,11 +316,11 @@ class Sim {
     }
     const loadoutSig = p.hotbar.map((a) => a.id).join('|') + '|' + (p.basic?.sig ?? ''); // arsenal-sim: slot 0 follows the weapon in hand
     if (!partial || p.sentLoadout !== loadoutSig) { y.hotbar = p.basic ? [p.basic, ...p.hotbar.slice(1)] : p.hotbar; y.loadout = p.hotbar.slice(1).map((a) => a.id); p.sentLoadout = loadoutSig; }
-    const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}`;
+    const mSig = `${p.mastery.shards}|${ranksSpent(p.mastery)}|${p.riftClears}|${Object.keys(p.mastery.perks)}`;
     if (!partial || p.sentMastery !== mSig) { y.mastery = masteryView(p.mastery); y.riftClears = p.riftClears; p.sentMastery = mSig; }
     if (!p.bot) for (const s of SYSTEMS) {
       if (!s.view) continue;
-      const sig = s.sig?.(p) ?? null, sent = (p.sentSystems ??= {});
+      const sig = s.sig?.(p, this) ?? null, sent = (p.sentSystems ??= {});
       if (!partial || sig === null || sent[s.id] !== sig) { y[s.id] = s.view(p, this); sent[s.id] = sig; }
     }
     if (partial) y.partial = true;
@@ -354,7 +357,7 @@ class Sim {
 
   serialize(p) {
     return {
-      loadout: p.hotbar.slice(1).map((a) => a.id),
+      loadout: p.hotbar.slice(1).map((a) => a.id), bar: BAR_VERSION,
       v: 1, token: p.token, name: p.name, oath: p.oath, cls: p.cls, lvl: p.lvl, xp: Math.floor(p.xp), gold: p.gold,
       hp: Math.ceil(p.hp), mp: Math.floor(p.mp), inventory: p.inventory, equipment: p.equipment,
       mastery: masteryView(p.mastery), riftClears: p.riftClears ?? 0,

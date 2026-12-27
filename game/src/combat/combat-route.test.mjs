@@ -143,7 +143,7 @@ for (const encounter of ['ambush', 'breach']) {
         const messages = sim.tick(1 / TICK_HZ);
         enemy.position.set(mob.x, mob.y, mob.z);
         for (const { msg } of messages) {
-          if (msg.e?.type === 'hit' && msg.e.src === 'p' && msg.e.dst === mob.id) hits.push(msg.e.ability);
+          if (msg.e?.type === 'hit' && msg.e.src === 'p' && site.mobs.some((m) => m.id === msg.e.dst)) hits.push(msg.e.ability);
           if (msg.t === 'ev' || msg.t === 'you') ctx.bus.emit('net:' + msg.t, msg);
         }
         step(1000 / TICK_HZ);
@@ -153,9 +153,10 @@ for (const encounter of ['ambush', 'breach']) {
     assert.equal(combat.target, mob.id);
     advance(.4);
     assert.ok(hits.includes('basic/sorcerer'));
-    assert.ok(combat.cast(1));
+    const zone = combat.hotbar.findIndex((a, i) => i && a.shape === 'zone'); // which key holds it is the hero's own business
+    assert.ok(combat.cast(zone));
     advance(1.3);
-    assert.ok(hits.includes(combat.hotbar[1].id), JSON.stringify(hits));
+    assert.ok(hits.includes(combat.hotbar[zone].id), JSON.stringify(hits));
     // The basic attack plays its weapon class's clip (shared/weapon-classes.js): a sorcerer's implement throws.
     assert.deepEqual(animations, ['cast_projectile', 'cast_channel', 'cast_aoe']);
     combat.dispose();
@@ -229,9 +230,10 @@ test('HUD-edge points and stale gamepad cursors place free zones in front of the
     ctx.input.device = device;
     ctx.scene.pointerX = device === 'kbm' ? 400 : 20;
     ctx.scene.pointerY = device === 'kbm' ? 480 : 180;
-    assert.ok(combat.cast(2));
+    const zone = combat.hotbar.findIndex((a, i) => i && a.shape === 'zone');
+    assert.ok(combat.cast(zone));
     assert.equal(events.at(-1).aim.x, 0);
-    assert.equal(events.at(-1).aim.z, -8);
+    assert.equal(events.at(-1).aim.z, -Math.min(8, combat.hotbar[zone].range));
     combat.dispose();
   }
 });
