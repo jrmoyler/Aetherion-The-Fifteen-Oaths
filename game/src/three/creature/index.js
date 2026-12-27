@@ -6,6 +6,7 @@
 //   bossEvent(actor, event, env, now)  intro | phase | enrage | down
 //   releaseBody(actor) / forget(actor) body swap / despawn
 // env: { calm? (reduced motion), flashScale? (0..1), quality, groundAt(x, z), scene, bus, linkPartner?(actor), stage? }
+import { sparing } from './trim.js';
 import { Color } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { withFoeRim } from '../char-material-rim.js';
@@ -83,6 +84,7 @@ export function adoptBody(actor, env, { url = '' } = {}) {
   states.set(actor, S);
   for (const mesh of body.meshes) if (tier === 'boss') env.cutaway?.bindGiant(mesh.material); else env.cutaway?.bindBody(mesh.material, actor);
   if (tier !== 'pet') for (const mesh of body.meshes) withFoeRim(mesh.material);
+  S.trim = sparing(body.meshes, tier === 'boss');
   const ghost = ghosts.get(actor); if (ghost) ghost.leaving = true;
   S.scale = sizeOf(actor, creature, tier);
   actor.root.scale.setScalar(S.scale);
@@ -165,6 +167,7 @@ export function creatureFrame(actor, dt, now, env) {
   if (!S) return;
   const root = actor.root, p = root.position, fade = Math.max(0, actor.fade ?? 1), near = (actor.dist ?? 0) < 60, lively = (actor.dist ?? 0) < 34 || S.tier === 'boss';
   S.t += dt;
+  S.trim?.(actor.dist);
   // Speed and turn rate from what the root actually did.
   if (dt > 0) {
     const vx = (p.x - S.px) / dt, vz = (p.z - S.pz) / dt; let dy = root.rotation.y - S.ry; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI;
