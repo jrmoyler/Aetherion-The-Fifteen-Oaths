@@ -14,13 +14,14 @@ function noise(u, v, wrap, seed) {
  * envelope: [[height, radius], ...] from foot to top. Returns { P, N, I } around the foot's centre.
  * Vertices sit every couple of metres; the finer relief belongs to the material.
  */
-export function cragGeometry(envelope, seed, detail = 1) {
+/** crest: 0 every buttress ends at its own height, 1 they all reach the rim, as in flat-bedded country. */
+export function cragGeometry(envelope, seed, detail = 1, crest = 0) {
   const height = envelope.at(-1)[0], foot = envelope[0][1], joints = 5 + Math.floor(hash(seed, 1) * 4);
   const cols = Math.max(20, Math.min(72, Math.round(foot * TAU / 1.7 * detail))), rows = Math.max(12, Math.min(58, Math.round(height / 1.5 * detail)));
   const envelopeAt = (y) => { for (let k = 1; k < envelope.length; k++) if (y <= envelope[k][0]) { const [y0, r0] = envelope[k - 1], [y1, r1] = envelope[k]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return envelope.at(-1)[1]; };
   // Buttresses: uneven widths, each with its own reach and its own top.
   const edges = [0]; for (let k = 0; k < joints; k++) edges.push(edges[k] + .55 + hash(seed, k, 2)); const total = edges[joints];
-  const reach = [], tops = []; for (let k = 0; k < joints; k++) { reach.push(.84 + .22 * hash(seed, k, 3)); tops.push(k === Math.floor(hash(seed, 9) * joints) ? 1 : .62 + .38 * Math.pow(hash(seed, k, 4), .7)); }
+  const reach = [], tops = []; for (let k = 0; k < joints; k++) { reach.push(.84 + .22 * hash(seed, k, 3)); tops.push(k === Math.floor(hash(seed, 9) * joints) ? 1 : 1 - (1 - .62 - .38 * Math.pow(hash(seed, k, 4), .7)) * (1 - crest)); }
   // Beds: thickness 2 to 7 m, hard ones proud of the soft ones below them.
   const beds = [[0, .3]]; while (beds.at(-1)[0] < height) beds.push([beds.at(-1)[0] + 2 + 5 * hash(seed, beds.length, 5), hash(seed, beds.length, 6)]);
   const shape = (u, y) => {
@@ -29,7 +30,7 @@ export function cragGeometry(envelope, seed, detail = 1) {
     const blend = .5 + .5 * step(0, .16, into), own = reach[k] * blend + reach[next] * (1 - blend), gully = 1 - step(0, .13, into);
     const sag = y + (noise(u * 4, 3, 4, seed + 11) - .5) * 5; let b = 0; while (b < beds.length - 2 && sag > beds[b + 1][0]) b++;
     const climb = (sag - beds[b][0]) / (beds[b + 1][0] - beds[b][0]), proud = beds[b][1] + (beds[b + 1][1] - beds[b][1]) * step(.86, 1, climb);
-    const top = height * (tops[k] * blend + tops[next] * (1 - blend)) + (noise(u * 9, 5, 9, seed + 13) - .5) * height * .09, over = y - top, r = envelopeAt(y);
+    const top = height * (tops[k] * blend + tops[next] * (1 - blend)) + (noise(u * 9, 5, 9, seed + 13) - .5) * height * .09 * (1 - crest * .6), over = y - top, r = envelopeAt(y);
     // Past its own top a buttress steps back to the body behind it; loose ground banks up at the foot.
     const cut = step(-.03 * height, .035 * height, over) * .34, scree = Math.pow(1 - y / height, 7) * .16;
     // Joints and beds cut the face into blocks; each has slipped or lost a skin of its own.
