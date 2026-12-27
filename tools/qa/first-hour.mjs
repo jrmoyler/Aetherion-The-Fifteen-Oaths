@@ -106,7 +106,7 @@ export function playHour({ oath, cls, skill = 'average', minutes = 60, seed = 15
         break;
       }
       case 'death': {
-        if (e.id === id) { const k = S.ents.get(e.killer); R.deaths.push({ t: secs(), lvl: p.lvl, by: k ? `${k.name} (${k.role} ${k.lvl}${k.rift ? ', rift' : k.saga ? ', saga' : ''})` : 'ground' }); news('falls to ' + (k?.name ?? 'the ground')); break; }
+        if (e.id === id) { const k = S.ents.get(e.killer); R.deaths.push({ t: secs(), lvl: p.lvl, by: k ? `${k.name} (${k.role} ${k.lvl}${k.rift ? ', rift' : k.saga ? ', saga' : ''})` : e.by || 'ground' }); news('falls to ' + (k?.name ?? 'the ground')); break; }
         const m = opened.get(e.id)?.m; // kept from the first blow: a warden is gone from the world by the time its death is read
         if (m && opened.has(e.id)) {
           const role = m.riftWave && m.script ? 'warden' : m.role === 'boss' ? 'boss' : m.wild ? 'game' : m.role;

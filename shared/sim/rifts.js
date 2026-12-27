@@ -47,6 +47,8 @@ export const RIFT = {
 export const RIFT_FIGHT_HP = 0.78;
 export const loneHp = (tier) => clamp(1.1 - 0.07 * tier, 0.42, 1);
 
+/** A rift lost makes the next ones a step gentler (a tier, a level, and a little off every marked blow); each one sealed takes half a step back. */
+export function easeRift(p, won) { p.riftEase = clamp((p.riftEase ?? 0) + (won ? -0.5 : 1), 0, 5); }
 export const riftTier = (lvl) => clamp(1 + Math.floor((lvl - 1) / 3), 1, 10);
 
 export function initRifts(S, opts = {}) {
@@ -116,10 +118,11 @@ export function findRiftSpot(S, p) {
 }
 
 export function openRift(S, spot, owner = null, lvl = owner?.lvl ?? 1) {
-  const R = S.rifts;
+  const R = S.rifts, by = Math.floor(owner?.riftEase ?? 0);
+  lvl = Math.max(1, lvl - by);
   const r = {
     id: S.nextId('rift'), x: spot.x, y: spot.y ?? S.groundY(spot.x, spot.z), z: spot.z, oath: spot.oath ?? S.regionOf(spot.x, spot.z),
-    tier: riftTier(lvl), level: clamp(lvl, 1, 30), state: 'open', openedAt: S.t, expiresAt: S.t + RIFT.openMs,
+    tier: clamp(riftTier(lvl + by) - by, 1, 10), soft: 1 - 0.08 * by, level: clamp(lvl, 1, 30), state: 'open', openedAt: S.t, expiresAt: S.t + RIFT.openMs,
     wave: 0, deadline: 0, nextWaveAt: 0, mobs: [], participants: new Set(), absentSince: 0, owner: owner?.id ?? null,
   };
   // A tear can open on somewhere else. The ground, the tier and the realm it counts for stay here; what walks out does not.
@@ -206,7 +209,7 @@ function spawnMob(S, r, spec, idx, count, targets) {
   const m = createMob(S, spec.def.id, x, z, lvl, {
     hpMul: hpScale * RIFT_FIGHT_HP * (spec.warden ? 0.75 + 0.05 * r.tier : 1) * (spec.hp ?? 1),
     ...(spec.warden && { name: `Rift Warden ${spec.def.name}`, scale: 1.2, script: wardenScript(spec.def, r.tier, r.turn), afx: wardenAffixes(r.tier, r.turn) }), // creature-sim: a script and affixes by tier
-    fields: { temp: true, respawnMs: 0, rift: r.id, riftWave: r.wave, riftSpec: spec, leash: RIFT.arena + 30, ...(spec.anchor && { inert: true }) },
+    fields: { temp: true, respawnMs: 0, rift: r.id, soft: r.soft, riftWave: r.wave, riftSpec: spec, leash: RIFT.arena + 30, ...(spec.anchor && { inert: true }) },
   });
   m.home = { x: r.x, z: r.z };
   m.oath = r.from ?? r.oath; // whoever they were, they count for the realm the tear opens on
@@ -269,7 +272,7 @@ function clearRift(S, r) {
       if (S.giveItem(p, it)) items.push(it);
     }
     p.mastery.shards += shards;
-    p.riftClears = (p.riftClears ?? 0) + 1;
+    p.riftClears = (p.riftClears ?? 0) + 1; easeRift(p, true);
     S.deed(p, { kind: 'riftClear', x: r.x, z: r.z, oath: r.oath });
     p.gold += gold;
     S.giveXp(p, xp);
@@ -289,6 +292,7 @@ function failRift(S, r, reason) {
     const shards = 1, xp = Math.round(xpForLevel(p.lvl) * wildXp(p.lvl) * 0.03);
     p.mastery.shards += shards;
     S.giveXp(p, xp);
+    easeRift(p, false);
     riftLost(S, p); // connect: a collapse ends the sealing streak
     S.evTo(p, { type: 'riftFail', id: r.id, reason, xp, shards });
     S.evTo(p, masteryEvent(p));

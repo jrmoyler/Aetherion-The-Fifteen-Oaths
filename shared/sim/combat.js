@@ -313,7 +313,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     if (src.k === 'p' && src.mp < src.mmp && !opts.followup) { src.mp = Math.min(src.mmp, src.mp + src.mmp * LIGHT_MANA); src.youDirty = true; }
   }
   if (duelWon) { dst.hp = Math.max(1, dst.hp); S.duelDefeat(dst, credit); return amount; }
-  if (dst.hp <= 0) { dst.hp = 0; identityFell(S, dst); S.kill(dst, src); if (vow) identityLanded(S, src, dst, vow, amount); return amount; }
+  if (dst.hp <= 0) { dst.hp = 0; identityFell(S, dst); S.kill(dst, src, abilityId === 'lava' ? 'the molten ground' : ''); if (vow) identityLanded(S, src, dst, vow, amount); return amount; }
   if (vow) identityLanded(S, src, dst, vow, amount);
   if (opts.inflict) applyStatus(S, dst, opts.inflict[0], opts.inflict[1], opts.inflict[2] ?? 1, src); // creature-sim: a move's own status
   // on-hit element status

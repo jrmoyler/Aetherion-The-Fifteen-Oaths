@@ -228,6 +228,7 @@ class Sim {
     // Oath Mastery + rift record (absent in older saves: empty mastery)
     p.mastery = restoreMastery(saved?.mastery);
     p.riftClears = Number.isInteger(saved?.riftClears) && saved.riftClears > 0 ? saved.riftClears : 0;
+    p.riftEase = isNum(saved?.riftEase) ? clamp(saved.riftEase, 0, 5) : 0;
     p.mastTokens = 4; p.mastT = 0;
     if (saved) {
       p.inventory = Array.isArray(saved.inventory) ? saved.inventory.slice(0, 40) : [];
@@ -360,7 +361,7 @@ class Sim {
       loadout: p.hotbar.slice(1).map((a) => a.id), bar: BAR_VERSION,
       v: 1, token: p.token, name: p.name, oath: p.oath, cls: p.cls, lvl: p.lvl, xp: Math.floor(p.xp), gold: p.gold,
       hp: Math.ceil(p.hp), mp: Math.floor(p.mp), inventory: p.inventory, equipment: p.equipment,
-      mastery: masteryView(p.mastery), riftClears: p.riftClears ?? 0,
+      mastery: masteryView(p.mastery), riftClears: p.riftClears ?? 0, riftEase: p.riftEase ?? 0,
       quests: [...p.quests.values()], discovered: [...p.discovered], chainStep: p.chainStep, bountiesDone: p.bountiesDone ?? 0, honor: p.honor ?? 0, pvpKills: p.pvpKills ?? 0,
       ...(p.campaignStep != null && { campaignStep: p.campaignStep }),
       ...(p.wardDecision && { wardDecision: p.wardDecision }),
@@ -885,6 +886,8 @@ class Sim {
     // Whoever fell to the wilds with an empty belt is handed one draught, so that one fall does not make the next.
     if (!stuck && !p.bot && p.fellTo === 'road' && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
     p.fellTo = null;
+    const back = stuck ? null : roadsideOf(p.fellAt); p.fellAt = null;
+    if (back) return this.place(p, back.x, back.z, 'respawn');
     if (camp) return this.place(p, camp.x, camp.z, 'respawn');
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
   }
@@ -972,12 +975,12 @@ class Sim {
     this.grid.insert(m);
   }
 
-  kill(dst, src) {
+  kill(dst, src, what = '') {
     if (!dst.alive) return;
     dst.alive = false; dst.hp = 0; dst.anim = 'dead'; dst.casting = null;
     clearStatuses(dst);
     const credit = src && src.own ? this.ents.get(src.own) : src;
-    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null }, dst.x, dst.z);
+    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }) }, dst.x, dst.z);
     if (dst.k === 'm' && dst.rift) onRiftMobKilled(this, dst);
     // Oath Mastery 'Weave Hunger': the killing player heals a share of maximum health
     if (dst.k === 'm' && !dst.own && credit?.k === 'p' && credit.alive && credit.mastery) {
@@ -988,9 +991,9 @@ class Sim {
       this.stats.deaths++;
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
       dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
-      if (dst.storyFightUntil > this.t && [...dst.quests.values()].some((q) => q.encounter === 'return-7')) dst.finaleFalls = (dst.finaleFalls ?? 0) + 1;
+      if (dst.storyFightUntil > this.t && [...dst.quests.values()].some((q) => q.encounter === 'return-7')) { dst.finaleFalls = (dst.finaleFalls ?? 0) + 1; dst.fellAt = this.storyEncounters.find((s) => s.storyEncounter === 'return-7' && Math.hypot(s.x - dst.x, s.z - dst.z) < 160) ?? null; }
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
-      if (!dst.bot) this.sysTo(dst, `You were slain${src ? ` by ${src.name}` : ''}. Respawn at your nearest attuned shrine.`);
+      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. Respawn at your nearest attuned shrine.`);
       dst.youDirty = true;
       return;
     }
@@ -1251,6 +1254,14 @@ class Sim {
       events: activeEvents(this), counters: { ...this.stats },
     };
   }
+}
+
+/** Whoever falls to the story's last fight wakes on the road in front of it, out of its sight, not a realm's walk away. */
+function roadsideOf(site) {
+  const o = site?.approach?.origin; if (!o) return null;
+  const d = Math.hypot(o.x - site.x, o.z - site.z); if (d < 1) return null;
+  const k = Math.min(1, 62 / d);
+  return { x: site.x + (o.x - site.x) * k, z: site.z + (o.z - site.z) * k };
 }
 
 export function createSim(opts = {}) {

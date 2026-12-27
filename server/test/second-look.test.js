@@ -5,9 +5,10 @@ import { createSim } from '../../shared/sim/index.js';
 import { CLASSES } from '../../shared/oaths.js';
 import { spare, makeRoom, BAG_SIZE } from '../../shared/sim/bag.js';
 import { ARENA } from '../../shared/sim/mobs.js';
+import { easeRift, openRift, riftTier } from '../../shared/sim/rifts.js';
 import { ultimateReach, ULTIMATES } from '../../shared/ultimates.js';
 
-const world = () => { const sim = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9 }), S = sim._S; sim.addPlayer('h', { name: 'H', oath: 'oath-09', cls: 'ninja' }); return { sim, S, p: S.players.get('h') }; };
+const world = (o) => { const sim = createSim({ seed: 15015, bots: 0, firstEventMs: 1e9, ...o }), S = sim._S; sim.addPlayer('h', { name: 'H', oath: 'oath-09', cls: 'ninja' }); return { sim, S, p: S.players.get('h') }; };
 
 /** Average speed over 30 s for a client that claims `k` times walking speed, as a share of walking speed. */
 function pace(k, obeys) {
@@ -74,4 +75,33 @@ test('a story boss driven off with its hero warns, keeps its wounds, and gives u
 test('the vow answers blows, so it waits for somebody near enough to swing', () => {
   const vow = Object.values(ULTIMATES).find((d) => d.mech === 'vow');
   assert.ok(ultimateReach(vow) <= 9);
+});
+
+test('losing rifts makes the next ones gentler, and sealing them brings the strength back', () => {
+  const { sim, S, p } = world(); p.lvl = 15;
+  const open = () => openRift(S, { x: p.x + 60, z: p.z }, p);
+  const full = open(); assert.equal(full.tier, riftTier(15)); assert.equal(full.soft, 1);
+  easeRift(p, false); easeRift(p, false);
+  const soft = open();
+  assert.equal(soft.tier, full.tier - 2); assert.equal(soft.level, 13); assert.ok(soft.soft < 0.9);
+  const kept = sim.removePlayer('h'); sim.addPlayer('h', { name: 'H', oath: 'oath-09', cls: 'ninja' }, kept);
+  const q = S.players.get('h'); assert.equal(q.riftEase, 2, 'a reload does not forget');
+  for (let i = 0; i < 4; i++) easeRift(q, true);
+  assert.equal(openRift(S, { x: q.x + 60, z: q.z }, q).tier, riftTier(q.lvl));
+  for (let i = 0; i < 40; i++) easeRift(q, false);
+  assert.ok(q.riftEase <= 5);
+});
+
+test('a fall names its cause, and one at the last fight of the story wakes beside the road to it', () => {
+  const { sim, S, p } = world({ campaign: true });
+  const by = (src, what) => { p.alive = true; p.hp = 1; S.kill(p, src, what); return sim.tick(0.05).find((o) => o.msg?.e?.type === 'death' && o.msg.e.id === 'h').msg.e.by; };
+  assert.equal(by(null, 'the molten ground'), 'the molten ground');
+  assert.equal(by(S.mobs[0], ''), S.mobs[0].name);
+  const road = S.storyEncounters.find((s) => s.oath === 'oath-09' && s.approach?.origin);
+  p.fellAt = { x: road.x, z: road.z, approach: road.approach };
+  S.respawn(p);
+  const d = Math.hypot(p.x - road.x, p.z - road.z);
+  assert.ok(d > 20 && d < 70, `woke ${d} m away`);
+  p.alive = false; S.respawn(p);
+  assert.ok(Math.hypot(p.x - road.x, p.z - road.z) !== d, 'only that once');
 });
