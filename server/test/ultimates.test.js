@@ -6,7 +6,7 @@ import { createSim } from '../../shared/sim/index.js';
 import { createMob } from '../../shared/sim/mobs.js';
 import { applyStatus, dealDamage, hasStatus } from '../../shared/sim/combat.js';
 import { OATHS, OATH_BY_ID } from '../../shared/oaths.js';
-import { ULTIMATES, ULTIMATE_BY_KIT, ULT_UNIT, ULT_UNLOCK_LEVEL, ultimateFor } from '../../shared/ultimates.js';
+import { ULTIMATES, ULTIMATE_BY_KIT, ULT_UNIT, ULT_UNLOCK_LEVEL, ULT_UNLOCK_STEP, ultimateFor, ultimateReach } from '../../shared/ultimates.js';
 import { CHARGE, MECHANICS, grantCharge } from '../../shared/sim/ultimates.js';
 import { SCHOOL_IDS, categoryProblems, elementOf, schoolOf } from '../../shared/ability-elements.js';
 import { validate as validateClientMessage } from '../lib/validate.js';
@@ -63,7 +63,7 @@ test('the ult message validates; unknown ops are refused', () => {
   assert.equal(validateClientMessage({ t: 'ult', op: 'win' }), null);
 });
 
-test('locked until level 8 or a cleared rift; an old save gains the slot from fields it already has', () => {
+test('locked until level 5, a cleared rift or the road to the lair; an old save gains the slot from fields it already has', () => {
   const sim = mkSim();
   const p = join(sim, 'oath-01', 'ninja');
   arena(sim, p);
@@ -76,13 +76,17 @@ test('locked until level 8 or a cleared rift; an old save gains the slot from fi
   assert.equal(sim._S.youState(p).ult.unlocked, true);
   p.lvl = 1; p.riftClears = 1;
   assert.equal(sim._S.youState(p).ult.unlocked, true);
+  // The opening chapter ends at a lair boss: whoever the story sends there has it, whatever their level.
+  p.riftClears = 0; p.chainStep = ULT_UNLOCK_STEP;
+  assert.equal(sim._S.youState(p).ult.unlocked, true);
+  assert.ok(ULT_UNLOCK_LEVEL < 7, 'the finale is fought at about level 7');
   // a save written before this system existed has no `ult` key at all
   const save = sim._S.serialize ? sim._S.serialize(p) : null;
   if (save) {
     delete save.ult; save.lvl = 12;
     const sim2 = mkSim();
     const q = join(sim2, 'oath-01', 'ninja', 'c2', save);
-    assert.deepEqual({ ...sim2._S.youState(q).ult }, { id: 'ultimate/oath-01-ninja', unlocked: true, charge: 0, max: 100, active: false, level: 8 });
+    assert.deepEqual({ ...sim2._S.youState(q).ult }, { id: 'ultimate/oath-01-ninja', unlocked: true, charge: 0, max: 100, active: false, level: ULT_UNLOCK_LEVEL });
   }
 });
 
@@ -123,6 +127,7 @@ test('firing spends the meter, a stun in the wind-up refunds half, and it cannot
   const sim = mkSim();
   const p = join(sim, 'oath-05', 'ninja');
   arena(sim, p); charge(p);
+  dummy(sim, p, 5); // an ultimate needs somebody to be for
   fire(sim, p);
   assert.equal(p.ult.charge, 0);
   assert.equal(p.ult.active, true);
@@ -261,6 +266,7 @@ test('the rescue mends and cleanses the party; the rewind returns people and nev
 
   def = ULTIMATES.find((u) => u.mech === 'rewind');
   sim = mkSim(); p = join(sim, def.oath, def.cls); arena(sim, p); charge(p);
+  dummy(sim, p, 6);
   const x0 = p.x, z0 = p.z; p.hp = p.mhp * 0.9;
   fire(sim, p); run(sim, 0.8);
   p.x += 6; sim._S.grid.move(p); sim._S.pgrid.move(p); p.hp = p.mhp * 0.3;
@@ -270,4 +276,63 @@ test('the rescue mends and cleanses the party; the rewind returns people and nev
   assert.ok(Math.hypot(p.x - x0, p.z - z0) < 0.01);
   assert.ok(p.hp >= p.mhp * 0.89);
   assert.ok(evs(out, 'ult').some((e) => e.stage === 'recall'));
+});
+
+/** Everything one hero does to a lone boss: with the signature alone, or with the ultimate and plain attacks. */
+function onLoneBoss(def, what) {
+  const sim = mkSim(), p = join(sim, def.oath, def.cls); arena(sim, p);
+  const S = sim._S, m = dummy(sim, p, def.cls === 'ninja' ? 3.5 : 9, 0, { role: 'boss', radius: 1.5 }), at = { x: m.x, z: m.z };
+  let total = 0;
+  if (what === 'ult') { charge(p); fire(sim, p, { aim: at, target: m.id }); } else sim.handle(p.id, { t: 'cast', slot: 5, target: m.id, aim: at, dir: { x: 0, z: 1 } });
+  const out = run(sim, what === 'ult' ? def.duration + 2 : 11, (i) => {
+    p.stats.crit = 0; p.hp = p.mhp;
+    if (what !== 'ult') return;
+    if (i > 12 && p.cds[0] <= S.t) sim.handle(p.id, { t: 'cast', slot: 0, target: m.id, dir: { x: 0, z: 1 } });
+    sim.handle(p.id, { t: 'ult', op: 'steer', aim: at });
+    if (def.mech === 'rail' || def.mech === 'cadence') PLAY[def.mech](sim, p, m, i * DT);
+  });
+  for (const h of evs(out, 'hit')) if (h.src === p.id && h.dst === m.id && (what !== 'ult' || h.ability === def.id)) total += h.amount;
+  return total;
+}
+
+test('against a lone boss every ultimate is worth at least three of the hero’s own signature, and none is worth six', () => {
+  const report = [], bad = [];
+  for (const def of ULTIMATES) {
+    const r = onLoneBoss(def, 'signature'), u = onLoneBoss(def, 'ult'), x = u / r;
+    report.push(`${def.id} ${def.name}: signature ${r.toFixed(0)}, ultimate ${u.toFixed(0)}, x${x.toFixed(2)}`);
+    if (!(x >= 3 && x <= 6)) bad.push(report.at(-1));
+  }
+  if (process.env.ULT_REPORT) console.log(report.join('\n'));
+  assert.deepEqual(bad, []);
+});
+
+test('an ultimate is never thrown at nobody: out of reach it is refused with the distance and keeps its charge', () => {
+  for (const def of ULTIMATES.filter((u) => u.shape !== 'target')) {
+    const sim = mkSim(), p = join(sim, def.oath, def.cls); arena(sim, p); charge(p);
+    const S = sim._S; for (const m of [...S.mobs]) if (Math.hypot(m.x - p.x, m.z - p.z) < 90) S.despawnMob(m);
+    const reach = ultimateReach(def), far = dummy(sim, p, reach + 5);
+    fire(sim, p, { target: far.id, aim: { x: far.x, z: far.z } });
+    const fail = evs(run(sim, 0.1), 'ult').find((e) => e.op === 'fail');
+    assert.equal(fail?.reason, 'reach', def.id); assert.equal(fail.reach, Math.round(reach)); assert.equal(p.ult.charge, 100); assert.equal(!!p.ult.active, false);
+  }
+});
+
+test('a short fan turns to face whoever is in reach, and one that finds nobody after all gives half back', () => {
+  const def = ULTIMATES.find((u) => u.mech === 'assay');
+  let sim = mkSim(), p = join(sim, def.oath, def.cls); arena(sim, p); charge(p);
+  const near = dummy(sim, p, -4); // behind
+  fire(sim, p); let out = run(sim, 2);
+  assert.ok(evs(out, 'hit').some((h) => h.dst === near.id && h.ability === def.id));
+  sim = mkSim(); p = join(sim, def.oath, def.cls); arena(sim, p); charge(p);
+  const gone = dummy(sim, p, 4); fire(sim, p); sim._S.despawnMob(gone);
+  out = run(sim, 2);
+  assert.ok(evs(out, 'ult').some((e) => e.op === 'end' && e.missed)); assert.equal(p.ult.charge, CHARGE.refund);
+});
+
+test('a mending ultimate may still be spent on the wounded with no enemy near', () => {
+  const def = ULTIMATES.find((u) => u.mech === 'rescue');
+  const sim = mkSim(), p = join(sim, def.oath, def.cls); arena(sim, p); charge(p);
+  for (const m of [...sim._S.mobs]) if (Math.hypot(m.x - p.x, m.z - p.z) < 90) sim._S.despawnMob(m);
+  p.hp = p.mhp * 0.4; fire(sim, p); run(sim, 1.2);
+  assert.equal(p.ult.charge, 0); assert.ok(p.hp > p.mhp * 0.6);
 });
