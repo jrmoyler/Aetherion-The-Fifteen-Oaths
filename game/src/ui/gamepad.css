@@ -9,6 +9,7 @@ svg.ae-pg { display: block; width: 100%; height: 100%; flex: none; }
 .ae-pglyph.is-chord svg.ae-pg { width: 15px; height: 15px; }
 .ae-pglyph.is-chord { height: 15px; }
 #ui.is-pad .ae-pglyph { display: flex; }
+#ui:not(.is-pad) .ae-x > .ae-pglyph { display: none !important; } /* no window's own button styles may bring it back */
 #ui.is-pad .ae-slot .key,
 #ui.is-pad .ae-ledger .k,
 #ui.is-pad .ae-opt > b { display: none; }
