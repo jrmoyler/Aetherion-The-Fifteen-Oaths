@@ -66,8 +66,8 @@ export function createOutcrops(tier, paint) {
   const low = tier === 'low', shapes = [], materials = new Map(), dummy = new THREE.Object3D(), colour = new THREE.Color();
   // Sheer courses stepping back to ledges, as bedded rock breaks: a smooth taper would stand there like a tent.
   // Closed all the way round: from a ridge or the far bank the uphill side is seen too, and an open one is a floating shell.
-  const shape = (n, level) => shapes[level ? n + 4 : n] ??= (() => {
-    const { P, N, I } = cragGeometry(level ? [[0, WIDE * 1.12], [TALL * .4, WIDE * 1.04], [TALL * .44, WIDE * .96], [TALL * .74, WIDE * .92], [TALL * .78, WIDE * .84], [TALL * .96, WIDE * .8], [TALL, WIDE * .72]] : [[0, WIDE * 1.08], [TALL * .3, WIDE * 1.02], [TALL * .34, WIDE * .9], [TALL * .6, WIDE * .86], [TALL * .65, WIDE * .7], [TALL * .86, WIDE * .66], [TALL * .91, WIDE * .48], [TALL, WIDE * .4]], 71 + n * 29, low ? .5 : 1.6, level ? .8 : 0), g = new THREE.BufferGeometry();
+  const shape = (n, level, icy) => shapes[(level ? 4 : icy ? 8 : 0) + n] ??= (() => {
+    const { P, N, I } = cragGeometry(level ? [[0, WIDE * 1.12], [TALL * .4, WIDE * 1.04], [TALL * .44, WIDE * .96], [TALL * .74, WIDE * .92], [TALL * .78, WIDE * .84], [TALL * .96, WIDE * .8], [TALL, WIDE * .72]] : [[0, WIDE * 1.08], [TALL * .3, WIDE * 1.02], [TALL * .34, WIDE * .9], [TALL * .6, WIDE * .86], [TALL * .65, WIDE * .7], [TALL * .86, WIDE * .66], [TALL * .91, WIDE * .48], [TALL, WIDE * .4]], 71 + n * 29, low ? .5 : 1.6, level ? .8 : 0, icy ? .8 : .42), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.name = `outcrop-${n}`; return g;
   })();
   const stone = (cover) => { if (!materials.has(cover)) { const m = cliffMaterial('#ffffff', { low, cover }); m.name = `outcrop-${cover}`; materials.set(cover, m); } return materials.get(cover); };
@@ -78,7 +78,7 @@ export function createOutcrops(tier, paint) {
       const cut = crags.length ? Math.floor(Math.abs(crags[0].x) + Math.abs(crags[0].z)) % 4 : 0;
       for (const c of crags) { const key = `${(cut + c.shape % 2) % 4}:${COVER[c.biome] ?? 'turf'}:${LEVEL.has(c.biome) ? 1 : 0}`; if (!sets.has(key)) sets.set(key, []); sets.get(key).push(c); }
       for (const [key, list] of sets) {
-        const [n, cover, level] = key.split(':'), mesh = new THREE.InstancedMesh(shape(+n, +level), stone(cover), list.length); mesh.name = `outcrop-${key}`;
+        const [n, cover, level] = key.split(':'), mesh = new THREE.InstancedMesh(shape(+n, +level, cover === 'snow'), stone(cover), list.length); mesh.name = `outcrop-${key}`;
         list.forEach((c, i) => {
           dummy.position.set(c.x, c.y, c.z); dummy.rotation.set(c.lean, c.turn, 0, 'YXZ'); dummy.scale.set(c.wide / WIDE, c.tall / TALL, c.deep / WIDE); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
           // Under snow the rock is the blue-grey of the cliffs around it, not a warm brown showing through white.

@@ -26,9 +26,10 @@ function gradeBody({ base, disk }) {
 				float off = dot( direction, normalize( uPole ) );
 				float cloud = farSuns( direction * 4.0 + 3.0 ) * .6 + farSuns( direction * 11.0 ) * .4;
 				float river = exp( - pow( off * 3.4 + ( cloud - .5 ) * .8, 2.0 ) ) * smoothstep( .03, .4, direction.y );
-				float lane = smoothstep( .38, .66, farSuns( direction * 6.5 + 9.0 ) * .7 + farSuns( direction * 17.0 ) * .3 );
+				float dust = farSuns( direction * 6.5 + 9.0 ) * .5 + farSuns( direction * 15.0 ) * .3 + farSuns( direction * 34.0 ) * .2;
+				float lane = smoothstep( .3, .72, dust );
 				float grain = pow( farSuns( direction * 330.0 ), 6.0 );
-				dark += uRiver * uFlow * river * ( .035 + .15 * lane * cloud + 1.1 * grain * lane );
+				dark += uRiver * uFlow * river * ( .045 + .17 * lane * ( .4 + cloud ) + .65 * grain * ( .25 + lane ) );
 				skyC = mix( skyC, dark, uNight );
 			}
 			float sunward = max( cosTheta, 0.0 );

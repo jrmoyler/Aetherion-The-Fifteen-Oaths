@@ -164,7 +164,7 @@ export async function initWorld(ctx){
       // Species and size come from the Biome Triad world this realm corresponds to.
       const pick=flora.choose(o.biome,seed(i+91,ix*77+iz*13));if(!pick)continue;
       const vary=seed(i+33,ix*19+iz*71);
-      plants.push({key:pick.key,x:px,y:s.h-.12,z:pz,height:pick.height*(.72+vary*.56),turn:r*8,colour:flora.tint(o.biome,.86+vary*.28)});
+      plants.push({key:pick.key,x:px,y:s.h-.12,z:pz,height:pick.height*(.72+vary*.56),turn:r*8,colour:flora.tint(o.biome,.86+vary*.28,pick.key)});
     }
     function sampleCover() {
       const cover = [];

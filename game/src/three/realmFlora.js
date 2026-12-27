@@ -32,6 +32,8 @@ export const REALM_SPECIES = Object.freeze({
 });
 // Leaf tint per realm, multiplied over the species' own colours (white leaves the species as authored).
 const REALM_TINT = { crimson: 0xd98a86, volcanic: 0xa79a84, glacial: 0xdfe8ee, badlands: 0xc9bf9a, industrial: 0xb9bdb0 };
+// A red cast over dark green is black. These turn wine and garnet instead: the tint lifts the red it asks for.
+const LEAF = { crimson: { shrub: [3.4, 1.05, 1.3], cypress: [3, 1.1, 1.5] } };
 
 // Ground cover per realm, built with Biome Triad's own clump, fern and broadleaf builders. Blade recipes follow the
 // worlds' (sedge, seagrass, dune oats, barley, dry tuft). Each entry: [kind, options, share]; `density` is the share
@@ -116,7 +118,7 @@ export function createRealmFlora(ctx, wind) {
       for (const entry of list) { at -= entry[1]; if (at <= 0) return { key: entry[0], height: entry[2] }; }
       return { key: list[0][0], height: list[0][2] };
     },
-    tint(biome, shade) { return tint.set(REALM_TINT[biome] ?? 0xffffff).multiplyScalar(shade).clone(); },
+    tint(biome, shade, key) { const own = LEAF[biome]?.[key]; return (own ? tint.setRGB(...own) : tint.set(REALM_TINT[biome] ?? 0xffffff)).multiplyScalar(shade).clone(); },
     /** Pick a ground-cover recipe for a realm from two 0..1 rolls; null where the realm leaves the spot bare. */
     chooseCover(biome, roll, pick) {
       const cover = REALM_COVER[biome]; if (!cover || roll > cover.density) return null;

@@ -17,7 +17,8 @@ export const NEAR_PLANE = 0.3;
 export const BODY_FADE_DIST = 1.35;
 
 // Shares of the half screen: a boss's head stays below the bar with its name, the hero's feet above the hotbar.
-const HEAD_ROOM = .34, FEET_ROOM = .66;
+// Thumbs cover the lower corners of an upright phone, so there the hero stands higher.
+const HEAD_ROOM = .34, FEET_ROOM = .66, FEET_ROOM_UPRIGHT = .46;
 // Measured once from the body as it stands: crowns, towers and wings are what the name bar would cut off.
 const measured = new WeakMap(), box = new Box3();
 const bossTall = (a) => {
@@ -171,7 +172,7 @@ export class OrbitCamera {
     const x = b.position.x - cx, z = b.position.z - cz, away = Math.hypot(x, z), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), side = (x * fx + z * fz) / (away || 1);
     if (side < .8) return pitch;
     const half = Math.tan(this.cam.fov * Math.PI / 360), top = Math.atan2(b.position.y + bossTall(b) - cy, away), low = Math.atan2(feet.y - cy, Math.hypot(feet.x - cx, feet.z - cz));
-    const least = top - Math.atan(half * HEAD_ROOM), most = low + Math.atan(half * FEET_ROOM), want = least <= most ? Math.max(least, Math.min(most, pitch)) : least * .6 + most * .4;
+    const least = top - Math.atan(half * HEAD_ROOM), most = low + Math.atan(half * (this.cam.aspect < .8 ? FEET_ROOM_UPRIGHT : FEET_ROOM)), want = least <= most ? Math.max(least, Math.min(most, pitch)) : least * .6 + most * .4;
     return pitch + (want - pitch) * k * Math.min(1, (side - .8) / .1);
   }
   startIntro() {
@@ -297,7 +298,7 @@ export class OrbitCamera {
     const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .55 : 0); this.showT = Math.max(0, (this.showT ?? 0) - dt);
     this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
     const tall = this.boss ? Math.max(0, Math.min(1, (bossTall(this.boss) - 4) / 5)) : 0; this.bossTallK = (this.bossTallK ?? 0) + (tall - (this.bossTallK ?? 0)) * (1 - Math.exp(-1.6 * dt));
-    dist *= 1 + (.8 + .55 * this.bossTallK) * this.bossK;
+    dist *= 1 + (.8 + (this.cam.aspect < .8 ? .9 : .55) * this.bossTallK) * this.bossK;
     pitch = Math.min(CAM.maxPitch, pitch + .06 * this.bossK + .07 * this.combatK * (1 - this.bossK) + this.slopeK);
     if (this.intro) {
       const I = this.intro; I.t += dt;

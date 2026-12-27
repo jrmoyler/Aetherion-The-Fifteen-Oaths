@@ -14,8 +14,9 @@ function noise(u, v, wrap, seed) {
  * envelope: [[height, radius], ...] from foot to top. Returns { P, N, I } around the foot's centre.
  * Vertices sit every couple of metres; the finer relief belongs to the material.
  */
-/** crest: 0 every buttress ends at its own height, 1 they all reach the rim, as in flat-bedded country. */
-export function cragGeometry(envelope, seed, detail = 1, crest = 0) {
+/** crest: 0 every buttress ends at its own height, 1 they all reach the rim, as in flat-bedded country.
+ *  worn: how far each facet is softened toward its neighbours; ice and snow leave rounder rock than sun does. */
+export function cragGeometry(envelope, seed, detail = 1, crest = 0, worn = .42) {
   const height = envelope.at(-1)[0], foot = envelope[0][1], joints = 5 + Math.floor(hash(seed, 1) * 4);
   const cols = Math.max(20, Math.min(72, Math.round(foot * TAU / 1.7 * detail))), rows = Math.max(12, Math.min(58, Math.round(height / 1.5 * detail)));
   const envelopeAt = (y) => { for (let k = 1; k < envelope.length; k++) if (y <= envelope[k][0]) { const [y0, r0] = envelope[k - 1], [y1, r1] = envelope[k]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return envelope.at(-1)[1]; };
@@ -53,7 +54,7 @@ export function cragGeometry(envelope, seed, detail = 1, crest = 0) {
   for (let t = 0; t < I.length; t += 3) {
     const k = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map((q) => P[k[1] + q] - P[k[0] + q]), v = [0, 1, 2].map((q) => P[k[2] + q] - P[k[0] + q]);
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-9) continue;
-    const own = n.map((x) => x / l), soft = own.reduce((sum, x, q) => sum + x * (N[k[0] + q] + N[k[1] + q] + N[k[2] + q]), 0) > .15 ? .42 : 0;
+    const own = n.map((x) => x / l), soft = own.reduce((sum, x, q) => sum + x * (N[k[0] + q] + N[k[1] + q] + N[k[2] + q]), 0) > .15 ? worn : 0;
     for (const c of k) { const m = own.map((x, q) => x * (1 - soft) + N[c + q] * soft), d = Math.hypot(...m) || 1; Q.push(P[c], P[c + 1], P[c + 2]); M.push(m[0] / d, m[1] / d, m[2] / d); }
   }
   return { P: Q, N: M, I: Array.from({ length: Q.length / 3 }, (_, k) => k) };
