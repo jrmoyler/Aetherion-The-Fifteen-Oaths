@@ -6,7 +6,9 @@
 import * as THREE from 'three';
 import { createShadowTracker } from './celestial-light.js';
 
-const FAR_REACH = { medium: 150, high: 230, ultra: 280 }, NEAR_REACH = { medium: 46, high: 40, ultra: 44 };
+// Medium has only 1024 texels. Keep about 21 cm per texel and fade
+// the outer band while it is still detailed enough to resolve a railing.
+const FAR_REACH = { medium: 108, high: 230, ultra: 280 }, NEAR_REACH = { medium: 46, high: 40, ultra: 44 };
 let patched = false;
 /** Blend the companion cascade in. `keyShadow` (0 shaded .. 1 lit) stays in scope for materials that need it. */
 export function patchCascades() {
@@ -55,6 +57,13 @@ export function createWorldLights(scene, quality) {
   let distant = null, followFar = null;
   if (quality.shadows && far) {
     distant = make(far, Math.min(quality.shadowSize, 2048), -.0012, .35, 900);
+    // Focus sits 430 m down the light axis. Avoid fetching entire towns
+    // through the back of the map when the sun is near the horizon.
+    if (quality.name === 'medium') {
+      Object.assign(distant.shadow.camera, { near: 180, far: 592 });
+      distant.shadow.camera.updateProjectionMatrix();
+      distant.shadow.bias *= 900 / (592 - 180);
+    }
     distant.color.setScalar(0); distant.intensity = 0; distant.shadow.autoUpdate = false;
     scene.add(distant, distant.target); followFar = createShadowTracker(distant);
   }

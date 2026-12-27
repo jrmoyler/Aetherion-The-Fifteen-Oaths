@@ -338,11 +338,11 @@
           {
             "source_path": "packs/sandbox/src/vendor/runtimes/handcast.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/handcast.js",
-            "line": 62,
+            "line": 64,
             "matched_literals": [
               "drone.glb"
             ],
-            "code_excerpt": "const drone = await assets.loadGLTF('./models/drone.glb');"
+            "code_excerpt": "assets.loadGLTF('./models/drone.glb'),"
           },
           {
             "source_path": "packs/sandbox/src/vendor/handcast/core/App.js",
@@ -752,7 +752,7 @@
           {
             "source_path": "packs/sandbox/src/world/Ground.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/world/Ground.js",
-            "line": 22,
+            "line": 25,
             "matched_literals": [
               "color.jpg"
             ],
@@ -1109,7 +1109,7 @@
           {
             "source_path": "packs/sandbox/src/config/settings.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/config/settings.js",
-            "line": 1652,
+            "line": 1682,
             "matched_literals": [
               "snake.glb"
             ],
@@ -1118,7 +1118,7 @@
           {
             "source_path": "packs/sandbox/src/core/App.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/core/App.js",
-            "line": 43,
+            "line": 79,
             "matched_literals": [
               "snake.glb"
             ],
@@ -1284,7 +1284,7 @@
           {
             "source_path": "packs/sandbox/src/world/Ground.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/world/Ground.js",
-            "line": 25,
+            "line": 28,
             "matched_literals": [
               "ao.jpg"
             ],
@@ -1702,11 +1702,11 @@
           {
             "source_path": "packs/sandbox/src/vendor/runtimes/handcast.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/handcast.js",
-            "line": 64,
+            "line": 65,
             "matched_literals": [
               "monowheelArmyBot.glb"
             ],
-            "code_excerpt": "const monowheel = await assets.loadGLTF('./models/monowheelArmyBot.glb');"
+            "code_excerpt": "assets.loadGLTF('./models/monowheelArmyBot.glb'),"
           },
           {
             "source_path": "packs/sandbox/src/vendor/handcast/core/App.js",
@@ -1994,11 +1994,11 @@
           {
             "source_path": "packs/sandbox/src/vendor/runtimes/casting.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/casting.js",
-            "line": 59,
+            "line": 57,
             "matched_literals": [
               "magical_gyroscope.glb"
             ],
-            "code_excerpt": "const gyro = await assets.loadGLTF('./models/magical_gyroscope.glb');"
+            "code_excerpt": "assets.loadGLTF('./models/magical_gyroscope.glb'),"
           },
           {
             "source_path": "packs/sandbox/src/vendor/casting/assets/GyroscopeRig.js",
@@ -2132,11 +2132,11 @@
           {
             "source_path": "packs/sandbox/src/vendor/runtimes/casting.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/casting.js",
-            "line": 50,
+            "line": 54,
             "matched_literals": [
               "shark.glb"
             ],
-            "code_excerpt": "const shark = await assets.loadGLTF('./models/shark.glb');"
+            "code_excerpt": "assets.loadGLTF('./models/shark.glb'),"
           },
           {
             "source_path": "packs/sandbox/src/vendor/casting/assets/SharkRig.js",
@@ -2640,7 +2640,7 @@
           {
             "source_path": "packs/sandbox/src/world/Ground.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/world/Ground.js",
-            "line": 23,
+            "line": 26,
             "matched_literals": [
               "normal.jpg"
             ],
@@ -2772,11 +2772,11 @@
           {
             "source_path": "packs/sandbox/src/vendor/runtimes/casting.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/casting.js",
-            "line": 63,
+            "line": 59,
             "matched_literals": [
               "arcane_tome.glb"
             ],
-            "code_excerpt": "m.tome = buildTomeRig(await assets.loadGLTF('./models/arcane_tome.glb').catch(() => null));"
+            "code_excerpt": "optional('./models/arcane_tome.glb'),"
           },
           {
             "source_path": "packs/sandbox/src/vendor/casting/assets/TomeRig.js",
@@ -3094,11 +3094,11 @@
           {
             "source_path": "packs/sandbox/src/vendor/runtimes/casting.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/casting.js",
-            "line": 64,
+            "line": 60,
             "matched_literals": [
               "wildroot_reliquary.glb"
             ],
-            "code_excerpt": "m.reliquary = buildReliquaryRig(await assets.loadGLTF('./models/wildroot_reliquary.glb').catch(() => null));"
+            "code_excerpt": "optional('./models/wildroot_reliquary.glb')"
           },
           {
             "source_path": "packs/sandbox/src/vendor/casting/assets/ReliquaryRig.js",
@@ -3706,7 +3706,7 @@
           {
             "source_path": "packs/sandbox/src/core/App.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/core/App.js",
-            "line": 42,
+            "line": 78,
             "matched_literals": [
               "spruit_sunrise.hdr"
             ],
@@ -4021,11 +4021,11 @@
           {
             "source_path": "packs/sandbox/src/vendor/runtimes/casting.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/casting.js",
-            "line": 62,
+            "line": 58,
             "matched_literals": [
               "amethyst_stones.glb"
             ],
-            "code_excerpt": "m.amethyst = buildAmethystRig(await assets.loadGLTF('./models/amethyst_stones.glb').catch(() => null));"
+            "code_excerpt": "optional('./models/amethyst_stones.glb'),"
           },
           {
             "source_path": "packs/sandbox/src/vendor/casting/assets/AmethystRig.js",
@@ -4424,11 +4424,11 @@
           {
             "source_path": "packs/sandbox/src/vendor/runtimes/casting.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/vendor/runtimes/casting.js",
-            "line": 53,
+            "line": 55,
             "matched_literals": [
               "wolf.glb"
             ],
-            "code_excerpt": "const wolf = await assets.loadGLTF('./models/wolf.glb').catch(() => null);"
+            "code_excerpt": "optional('./models/wolf.glb'),"
           },
           {
             "source_path": "packs/sandbox/src/vendor/casting/assets/WolfRig.js",
@@ -4993,7 +4993,7 @@
           {
             "source_path": "packs/sandbox/src/world/Ground.js",
             "repository_path": "runtime/ability-matrix/packs/sandbox/src/world/Ground.js",
-            "line": 24,
+            "line": 27,
             "matched_literals": [
               "roughness.jpg"
             ],

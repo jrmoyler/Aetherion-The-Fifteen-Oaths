@@ -8,7 +8,7 @@ import { OATH_BY_ID, CLASSES, wildXp, WILD_XP } from '../../shared/oaths.js';
 import { CREATURES, FIGHT } from '../../shared/creatures.js';
 import { createMob } from '../../shared/sim/mobs.js';
 import { dealDamage, applyStatus, BLOW_MAX } from '../../shared/sim/combat.js';
-import { sting, startMove, WARN_MIN } from '../../shared/sim/moves.js';
+import { markedImpact, sting, startMove, WARN_MIN } from '../../shared/sim/moves.js';
 import { BOSS_SCRIPTS, finaleScript, HAND_SHARE, TURN_S } from '../../shared/sim/bosses.js';
 import { ROAD, OPENING, wayHome, held } from '../../shared/sim/roads.js';
 import { openRift } from '../../shared/sim/rifts.js';
@@ -275,4 +275,17 @@ test('the story echo and the lair boss keep separate records, and an old mixed o
 });
 test('what the wilds teach holds its worth past the old wall at thirteen', () => {
   assert.equal(wildXp(13), 1); assert.equal(wildXp(15), 1); assert.ok(wildXp(16) > 0.8); assert.equal(wildXp(22), WILD_XP);
+});
+
+test('a shared mark scales per player without compounding pools or boss attacks', () => {
+  const m = { lvl: 12, role: 'elite' }, hit = { shape: 'circle', linger: { sec: 3 } };
+  const player = diff => ({ k: 'p', records: { diff } });
+  const standard = player('standard');
+  assert.equal(markedImpact(m, hit, standard, 50), 80);
+  assert.equal(markedImpact(m, hit, player('story'), 50), 50);
+  assert.equal(markedImpact(m, hit, { k: 'm' }, 50), 50);
+  for (const move of [{ as: 'pool' }, { shape: 'strike' }, { shape: 'bolt' }, { ...hit, repeat: 3 }])
+    assert.equal(markedImpact(m, move, standard, 50), 50);
+  for (const overrides of [{ lvl: 8 }, { role: 'boss' }, { script: {} }, { own: 'summoner' }, { encounterOwner: 'guardian' }])
+    assert.equal(markedImpact({ ...m, ...overrides }, hit, standard, 50), 50);
 });

@@ -105,7 +105,11 @@ async function loadForged(id, entry, lod, quality) {
   const model = gltf.scene.clone(true), own = [];
   model.traverse((node) => {
     if (!node.isMesh) return;
-    node.castShadow = true; node.receiveShadow = false;
+    // The blade and stock carry the silhouette. Pins, wrapped cord and
+    // micro-bevels are smaller than a medium shadow texel but stay visible.
+    const fitting = /^(peened pin|cord|edge|pin|stitch|rivet)/i;
+    node.castShadow = quality !== 'medium' || !fitting.test(node.material?.name ?? '');
+    node.receiveShadow = false;
     // Forged metal response (brushed/hammered detail, worn edges, rim). The upgraded twin is shared per source
     // material and tier; this carry draws with its own copy so a fade or a rarity finish stays on this weapon.
     const one = (m) => { const twin = cloneSurface(arsenalWeaponMaterial(m, quality)); if (STAIN[id] && /^wood/.test(m.name)) twin.color.multiply(STAIN[id]); own.push(twin); return twin; };

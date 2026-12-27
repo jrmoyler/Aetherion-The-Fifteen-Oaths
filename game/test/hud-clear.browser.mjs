@@ -70,6 +70,26 @@ try {
       return { cards: [...cards], strip, rift, herald };
     });
     if (after.cards.join() !== 'Early card,Late card' || !after.strip || !after.rift || !after.herald) wrong.push(`${width}x${height} after the fight: ${JSON.stringify(after)}`);
+    // An ordinary encounter can interrupt a card as well. A newer level
+    // replaces the interrupted one. Both touch and desktop must return it.
+    const report = await page.evaluate(async () => {
+      const {ctx, ui} = stage;
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const card = () => document.querySelector('.ae-moment--level');
+      ctx.bus.emit('net:ev', { type: 'level', id: ctx.net.selfId, level: 12 });
+      for (let i = 0; i < 70 && !card(); i++) await wait(100);
+      if (!card()) return 'level card did not appear';
+      ctx.bus.emit('net:ev', { type: 'hit', src: 'hound', dst: ctx.net.selfId, amount: 4 });
+      await wait(250);
+      if (!ui.state.inCombat || card()) return 'card stayed over a normal fight';
+      ctx.bus.emit('net:ev', { type: 'level', id: ctx.net.selfId, level: 13 });
+      ctx.bus.emit('net:ev', { type: 'level', id: ctx.net.selfId, level: 14 });
+      for (let i = 0; i < 100 && !card(); i++) await wait(100);
+      if (ui.state.inCombat || card()?.querySelector('.ae-moment__num')?.textContent !== '14') return 'lost latest level after combat';
+      await wait(800);
+      if (card()?.getBoundingClientRect().bottom > innerHeight * .48) return 'level card covers centre';
+    });
+    if (report) wrong.push(`${width}x${height}: ${report}`);
     await context.close();
   }
   assert.deepEqual([...new Set(wrong)], []); console.log('PASS nothing covers a control at seven sizes, and a boss fight keeps the screen');

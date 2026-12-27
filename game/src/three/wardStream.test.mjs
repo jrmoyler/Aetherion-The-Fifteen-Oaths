@@ -136,3 +136,26 @@ test('pieces of one finish that stand still are drawn as one, in the same place 
   assert.ok(Math.abs(p.getX(0)-g.attributes.position.getX(0)-5)<1e-4&&Math.abs(p.getZ(0)-g.attributes.position.getZ(0)+3)<1e-4);
   assert.ok(Math.abs(one.shape.attributes.color.getX(0)-g.attributes.color.getX(0)*.2158605)<1e-3);
 });
+
+test('medium wards retain close detail at the boundary and release their shadow batches', async () => {
+  const scene = new Scene(), collision = new CollisionWorld();
+  const { site } = wards[15];
+  const ctx = { scene, collision, quality: { name: 'medium', shadows: true } };
+  const stream = streamWards(ctx, async () => ({ ...kit, dispose() {} }));
+  await stream.ready(site.x, site.z);
+  const group = scene.children[0];
+  const count = d => {
+    stream.update(.05, { x: site.x + d, z: site.z });
+    return group.children.filter(m => m.visible).length;
+  };
+  const full = count(0);
+  assert.equal(count(52), full);
+  const far = count(62);
+  assert.ok(far < full);
+  assert.equal(count(52), far);
+  assert.equal(count(46), full);
+  assert.ok(group.getObjectByName('Rigid shadow casters'));
+  stream.dispose();
+  assert.equal(group.getObjectByName('Rigid shadow casters'), undefined);
+  assert.equal(collision.count, 0);
+});

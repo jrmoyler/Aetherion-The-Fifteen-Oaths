@@ -203,6 +203,18 @@ const kbOf = (t, e, f) => {
   return { x: q2(dx / l * f), z: q2(dz / l * f), up: q2(Math.min(6, 2 + f * 0.4)) };
 };
 
+// Scale the first, avoidable impact per recipient. Two players sharing a
+// mark can have different difficulty settings. Never scale its pool ticks,
+// repeated volleys, opening fights or a scripted boss's authored damage.
+export function markedImpact(m, mv, target, amount) {
+  if (target.k !== 'p' || target.records?.diff === 'story' || m.lvl <= MARK_FROM ||
+      m.role === 'boss' || m.script || m.own || m.encounterOwner || (mv.repeat ?? 1) > 1 ||
+      !['circle', 'line', 'cone', 'ring'].includes(mv.shape)) return amount;
+  const weight = sting(m.lvl, mv.shape, m.role);
+  const later = Math.min(8, 1 + (m.lvl - MARK_FROM) * 2.4);
+  return amount * (later / weight);
+}
+
 /** Strike everything hostile to `m` standing in `t`. Returns the number of bodies struck. */
 export function strikeShape(S, m, mv, t, amount, hitSet) {
   const cx = t.shape === 'line' ? t.x + t.dx * t.len / 2 : t.x, cz = t.shape === 'line' ? t.z + t.dz * t.len / 2 : t.z;
@@ -216,7 +228,7 @@ export function strikeShape(S, m, mv, t, amount, hitSet) {
     const kb = mv.kb ?? (mv.shape === 'strike' ? 0 : HEAVY_KB[mv.as] ?? 0); // heavy blows shove (slam, charge, nova) unless the move says kb: 0
     if (kb && e.k === 'p') opts.kb = kbOf(t, e, kb);
     if (mv.status) opts.inflict = mv.status;
-    dealDamage(S, m, e, amount, mv.element ?? m.element, `mob/${mv.as}`, opts);
+    dealDamage(S, m, e, markedImpact(m, mv, e, amount), mv.element ?? m.element, `mob/${mv.as}`, opts);
     if (++n >= 16) break;
   }
   if (n && m.script?.leech && m.alive && !mv.noLeech) { const back = m.mhp * m.script.leech * n; m.hp = Math.min(m.mhp, m.hp + back); S.ev({ type: 'heal', src: m.id, dst: m.id, amount: Math.round(back) }, m.x, m.z); }

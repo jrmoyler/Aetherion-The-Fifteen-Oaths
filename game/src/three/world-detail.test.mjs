@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, PerspectiveCamera, OrthographicCamera, Scene } from 'three';
-import { createCoverCells, detailRanges } from './world-detail.js';
+import { createCoverCells, detailRanges, rockShadows } from './world-detail.js';
 import { createForest } from './flora/forest.js';
 import { createTrunkGrid } from './trunk-grid.js';
 
@@ -75,4 +75,13 @@ test('distant cover skips terrain samples and builds only once on approach', asy
   assert.equal(update(300, 0, 120), 0);
   assert.equal(update(30, 0, 120), 1);
   assert.equal(samples, 1);
+});
+
+test('rock shadows retain nearby tile edges without toggling on the boundary', () => {
+  const bounds = [-160, 0, 0, 160];
+  assert.ok(rockShadows(-159, 1, bounds, false));
+  assert.ok(rockShadows(111, 140, bounds, false));
+  assert.ok(!rockShadows(116, 140, bounds, false));
+  assert.ok(rockShadows(116, 140, bounds, true));
+  assert.ok(!rockShadows(101, -100, bounds, true));
 });

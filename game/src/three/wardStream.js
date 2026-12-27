@@ -51,7 +51,11 @@ export function streamWards(ctx,load=loadCraft,lean=null){
       enter(ward);
       const state=ctx.net?.you?.districts?.visits?.[site.n];
       active.get(ward).stage?.(ctx.net?.you?.districts?.trial,ctx.net?.serverTime?.()??0,ctx.collision);
-      active.get(ward).update(seconds,state?.work??0,dist<84);
+      const work=active.get(ward);
+      // Indoor props and fine filigree sit inside the ward. Retain them a
+      // little longer on departure to avoid flicker at the streaming boundary.
+      work.near=ctx.quality?.name==='medium' ? dist<(work.near?56:48) : dist<84;
+      work.update(seconds,state?.work??0,work.near);
     }
   }
   let request=0;

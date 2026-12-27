@@ -16,7 +16,7 @@ import {terrainResolution,addTerrainSkirt,terrainSkirtDepth} from './terrain-det
 import {createBiomeDetails} from './biomeDetails.js';
 import {createRealmLandmarks} from './realmLandmarks.js';
 import {createRealmCreatures} from './realmCreatures.js';
-import {createDeferredCover,detailRanges} from './world-detail.js';
+import {createDeferredCover,detailRanges,rockShadows} from './world-detail.js';
 import {createTrunkGrid} from './trunk-grid.js';
 import {createRoadside} from './roadside.js';
 import {createGroundAtlas} from './ground/ground-atlas.js';
@@ -126,6 +126,13 @@ export async function initWorld(ctx){
     const m=new THREE.Mesh(g,terrainMat);m.position.set(x,0,z);m.receiveShadow=true;return m;
   }
   function updateTileDetail(tile) {
+    if (medium) {
+      const cast = rockShadows(viewX, viewZ, tile.bounds, tile.castingRocks);
+      if (cast !== tile.castingRocks) {
+        tile.castingRocks = cast;
+        for (const mesh of tile.boulders.children) mesh.castShadow = cast;
+      }
+    }
     tile.visibleCoverCells = tile.updateCover(viewX, viewZ, ranges.cover);
   }
   function* build({ix, iz, resolution}) {
@@ -202,7 +209,8 @@ export async function initWorld(ctx){
     const {crags,blocks}=yield* planningOutcrops(ix,iz,TILE,low?.55:1);
     yield;
     const stands=outcrops.build(crags);group.add(stands);rocks.push(...blocks);
-    group.add(flora.boulders(rocks));
+    const boulders=flora.boulders(rocks);
+    group.add(boulders);
     yield* flora.prepare(plants);
     const {trunks: footprints, remove: fell}=flora.plant(plants);
     group.userData.trunks=footprints;
@@ -211,7 +219,7 @@ export async function initWorld(ctx){
     group.updateMatrixWorld(true);
     const leave=[lean.add(litter,{keep:.2}),lean.add(stands.children,{slack:1.8})],clear=()=>{for(const done of leave)done();};
     const tile={
-      ix, iz, group, surface, resolution, fell, clear,
+      ix, iz, group, surface, resolution, fell, clear, boulders,
       bounds:[ix*TILE,iz*TILE,(ix+1)*TILE,(iz+1)*TILE],
       updateCover:createDeferredCover(ix*TILE, iz*TILE, TILE, group, sampleCover, flora.cover),
       removeTrunks:trunks.add(footprints),

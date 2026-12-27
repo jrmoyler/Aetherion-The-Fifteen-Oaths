@@ -1,0 +1,318 @@
+{
+  "graphics": {
+    "measurement": "Medium, 1280 x 720, 48 frames per position. Draws stubbed for call accounting. No physical device frame times.",
+    "spots": [
+      {
+        "oath": "oath-09",
+        "place": "plaza",
+        "hour": 10.0,
+        "peakCalls": 266,
+        "averageCalls": 225,
+        "peakTriangles": 1049951,
+        "originalPeakCalls": 312
+      },
+      {
+        "oath": "oath-09",
+        "place": "plaza",
+        "hour": 18.5,
+        "peakCalls": 275,
+        "averageCalls": 229,
+        "peakTriangles": 1254831
+      },
+      {
+        "oath": "oath-09",
+        "place": "gate",
+        "hour": 10.0,
+        "peakCalls": 287,
+        "averageCalls": 244,
+        "peakTriangles": 1422319,
+        "originalPeakCalls": 338
+      },
+      {
+        "oath": "oath-09",
+        "place": "gate",
+        "hour": 18.5,
+        "peakCalls": 298,
+        "averageCalls": 245,
+        "peakTriangles": 1495707
+      },
+      {
+        "oath": "oath-09",
+        "place": "road",
+        "hour": 10.0,
+        "peakCalls": 233,
+        "averageCalls": 201,
+        "peakTriangles": 1309286,
+        "originalPeakCalls": 275
+      },
+      {
+        "oath": "oath-09",
+        "place": "road",
+        "hour": 18.5,
+        "peakCalls": 254,
+        "averageCalls": 210,
+        "peakTriangles": 1614239
+      },
+      {
+        "oath": "oath-15",
+        "place": "plaza",
+        "hour": 10.0,
+        "peakCalls": 204,
+        "averageCalls": 167,
+        "peakTriangles": 732955,
+        "originalPeakCalls": 219
+      },
+      {
+        "oath": "oath-15",
+        "place": "plaza",
+        "hour": 18.5,
+        "peakCalls": 178,
+        "averageCalls": 177,
+        "peakTriangles": 763799
+      },
+      {
+        "oath": "oath-15",
+        "place": "gate",
+        "hour": 10.0,
+        "peakCalls": 222,
+        "averageCalls": 186,
+        "peakTriangles": 1072106,
+        "originalPeakCalls": 288
+      },
+      {
+        "oath": "oath-15",
+        "place": "gate",
+        "hour": 18.5,
+        "peakCalls": 235,
+        "averageCalls": 193,
+        "peakTriangles": 1081960
+      },
+      {
+        "oath": "oath-15",
+        "place": "road",
+        "hour": 10.0,
+        "peakCalls": 265,
+        "averageCalls": 223,
+        "peakTriangles": 1076550,
+        "originalPeakCalls": 326
+      },
+      {
+        "oath": "oath-15",
+        "place": "road",
+        "hour": 18.5,
+        "peakCalls": 276,
+        "averageCalls": 235,
+        "peakTriangles": 1130884
+      },
+      {
+        "oath": "oath-03",
+        "place": "plaza",
+        "hour": 10.0,
+        "peakCalls": 267,
+        "averageCalls": 226,
+        "peakTriangles": 1208887,
+        "originalPeakCalls": 309
+      },
+      {
+        "oath": "oath-03",
+        "place": "plaza",
+        "hour": 18.5,
+        "peakCalls": 228,
+        "averageCalls": 206,
+        "peakTriangles": 1224634
+      },
+      {
+        "oath": "oath-03",
+        "place": "gate",
+        "hour": 10.0,
+        "peakCalls": 253,
+        "averageCalls": 208,
+        "peakTriangles": 1635586,
+        "originalPeakCalls": 314
+      },
+      {
+        "oath": "oath-03",
+        "place": "gate",
+        "hour": 18.5,
+        "peakCalls": 251,
+        "averageCalls": 212,
+        "peakTriangles": 1585488
+      },
+      {
+        "oath": "oath-03",
+        "place": "road",
+        "hour": 10.0,
+        "peakCalls": 205,
+        "averageCalls": 172,
+        "peakTriangles": 1567820,
+        "originalPeakCalls": 244
+      },
+      {
+        "oath": "oath-03",
+        "place": "road",
+        "hour": 18.5,
+        "peakCalls": 212,
+        "averageCalls": 178,
+        "peakTriangles": 1610429
+      }
+    ]
+  },
+  "audio": {
+    "measurement": "OfflineAudioContext, individual cues at default gain",
+    "cues": 101,
+    "maxPeakDbfs": -3.7,
+    "minPeakDbfs": -45.5
+  },
+  "sessions": {
+    "difficulty": "standard",
+    "skill": "average",
+    "seed": 15015,
+    "driver": "server/test/stakes.mjs",
+    "results": [
+      {
+        "oath": "oath-09",
+        "cls": "ninja",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 110,
+        "violations": 0,
+        "lowest": 0.61,
+        "fightShare": 0.23,
+        "rifts": 4,
+        "openingMinutes": 7.71
+      },
+      {
+        "oath": "oath-09",
+        "cls": "sorcerer",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 76,
+        "violations": 0,
+        "lowest": 0.28,
+        "fightShare": 0.22,
+        "rifts": 2,
+        "openingMinutes": 8.2
+      },
+      {
+        "oath": "oath-03",
+        "cls": "ninja",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 104,
+        "violations": 0,
+        "lowest": 0.29,
+        "fightShare": 0.22,
+        "rifts": 2,
+        "openingMinutes": 7.97
+      },
+      {
+        "oath": "oath-03",
+        "cls": "sorcerer",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 101,
+        "violations": 0,
+        "lowest": 0.03,
+        "fightShare": 0.28,
+        "rifts": 3,
+        "openingMinutes": 8.74
+      },
+      {
+        "oath": "oath-15",
+        "cls": "ninja",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 94,
+        "violations": 0,
+        "lowest": 0.04,
+        "fightShare": 0.25,
+        "rifts": 3,
+        "openingMinutes": 7.94
+      },
+      {
+        "oath": "oath-15",
+        "cls": "sorcerer",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 81,
+        "violations": 0,
+        "lowest": 0.08,
+        "fightShare": 0.31,
+        "rifts": 4,
+        "openingMinutes": 9.38
+      },
+      {
+        "oath": "oath-12",
+        "cls": "ninja",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 91,
+        "violations": 0,
+        "lowest": 0.44,
+        "fightShare": 0.22,
+        "rifts": 2,
+        "openingMinutes": 6.8
+      },
+      {
+        "oath": "oath-12",
+        "cls": "sorcerer",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 83,
+        "violations": 0,
+        "lowest": 0.46,
+        "fightShare": 0.26,
+        "rifts": 5,
+        "openingMinutes": 7.8
+      },
+      {
+        "oath": "oath-06",
+        "cls": "ninja",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 91,
+        "violations": 0,
+        "lowest": 0.05,
+        "fightShare": 0.26,
+        "rifts": 3,
+        "openingMinutes": 7.51
+      },
+      {
+        "oath": "oath-06",
+        "cls": "sorcerer",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 89,
+        "violations": 0,
+        "lowest": 0.49,
+        "fightShare": 0.25,
+        "rifts": 3,
+        "openingMinutes": 8.24
+      },
+      {
+        "oath": "oath-01",
+        "cls": "ninja",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 96,
+        "violations": 0,
+        "lowest": 0.1,
+        "fightShare": 0.29,
+        "rifts": 4,
+        "openingMinutes": 7.5
+      },
+      {
+        "oath": "oath-01",
+        "cls": "sorcerer",
+        "minutes": 40,
+        "deaths": 0,
+        "kills": 95,
+        "violations": 0,
+        "lowest": 0.3,
+        "fightShare": 0.26,
+        "rifts": 4,
+        "openingMinutes": 8.19
+      }
+    ]
+  }
+}
