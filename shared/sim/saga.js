@@ -18,6 +18,7 @@ import { OATH_LEADERS, OATH_CIVICS, SEATS } from './data.js';
 import { campaignFinished } from './campaign.js';
 import * as covenant from './covenant.js';
 import * as wilds from './wilds.js';
+import { held as keepersAt } from './roads.js';
 
 export const id = 'saga';
 const REACH = 9;              // m, to the NPC a decision is taken in front of
@@ -303,7 +304,7 @@ function tickStep(S, p, q, a, dt) {
   const step = q.steps[a.step], site = siteFor(S, p, q, step), d2 = site ? near2(site, p) : 0;
   const inside = site && d2 < SITE_R[step.do] ** 2;
   switch (step.do) {
-    case 'scout': if (inside) credit(S, p, q, a, 1, true); break;
+    case 'scout': if (!keepersAt(S, p, site, `${q.id}:${a.step}`) && inside) credit(S, p, q, a, 1, true); break;
     case 'camp':
       if (inside) {
         const rested = p.boons?.rested?.until; // set by shared/sim/camp.js on lying down

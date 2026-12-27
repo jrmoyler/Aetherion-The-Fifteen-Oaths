@@ -19,6 +19,8 @@ import { makeRng, clamp, q2, randomToken, Grid, Ring } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
+import { makeRoom, payFor } from './bag.js';
+import { wayHome } from './roads.js';
 import { shopOptions, artisanOptions, armoryChoose, equipSlot, swapWeapons } from './armory.js'; // arsenal-sim
 import {
   TEAM_PLAYER, hostile, resolveAbility, processDelayed, tickStatuses, applyStatus, clearStatuses, isStunned,
@@ -30,7 +32,7 @@ import { originView } from './origins.js';
 import { campaignFinished, CAMPAIGN_END, campaignStart, stageCampaignWitnesses } from './campaign.js';
 import { spawnBot, thinkBot } from './bots.js';
 import { openingMob, tickEncounters } from './encounters.js';
-import { modeSpeed, claimMode, checkMove, noteMove, motionAnim, motionTag, motionMessage, clearOfLava, dismount, castTo } from './motion.js'; // motion
+import { modeSpeed, SPEED_SLACK, SPEED_BURST, claimMode, checkMove, noteMove, motionAnim, motionTag, motionMessage, clearOfLava, dismount, castTo } from './motion.js'; // motion
 import { initEvents, tickEvents, startEvent, activeEvents } from './events.js';
 import {
   initSocial, initPlayerSocial, handleSocial, socialChat, tickSocial, resyncSocial, onDisconnect, removeSocial, updatePvpZone,
@@ -385,7 +387,7 @@ class Sim {
   }
 
   giveItem(p, item) {
-    if (addItem(p, item)) { p.youDirty = true; p.saveDirty = true; return true; }
+    if (addItem(p, item) || (makeRoom(this, p) && addItem(p, item))) { p.youDirty = true; p.saveDirty = true; return true; }
     this.sysTo(p, 'Your packs are full.');
     return false;
   }
@@ -453,7 +455,7 @@ class Sim {
   maxSpeed(p) {
     const mm = moveMul(p);
     const lenient = 1 - (1 - Math.min(mm, 1.5)) * 0.6; // slows/roots are client-applied; be lenient for latency
-    return modeSpeed(p) * Math.max(0.2, lenient) * 1.2 + 0.5; // motion: the cap follows the mode (ground, glide, ride)
+    return modeSpeed(p) * Math.max(0.2, lenient) * SPEED_SLACK + 0.5; // motion: the cap follows the mode (ground, glide, ride)
   }
 
   onMove(p, m) {
@@ -464,10 +466,15 @@ class Sim {
     const ms = this.maxSpeed(p);
     const elapsed = (this.t - p.budgetT) / 1000;
     p.budgetT = this.t;
-    p.budget = Math.min(p.budget + ms * elapsed, ms * 1.25 + 8);
+    p.budget = Math.min(p.budget + ms * elapsed, ms * 1.25 + SPEED_BURST);
     let x = m.x, z = m.z;
     const dx = x - p.x, dz = z - p.z;
     const d = Math.hypot(dx, dz);
+    // A body sliding off a slope too steep to stand on, or falling, outruns its own legs. The ground decides how far it fell, not the client.
+    if (p.y - m.y > 0.8 * d && p.y - m.y < 6 && d < 6) {
+      const drop = p.y - Math.max(m.y, this.groundY(x, z));
+      if (drop > 0.8 * d) p.budget += Math.min(drop, d) * 0.5;
+    }
     if (d > 35) { if (this.t > p.corrGrace) this.correct(p, 'teleport'); return; }
     if (d > p.budget + 0.75) { if (this.t > p.corrGrace) this.correct(p, 'speed'); return; }
     if (Math.abs(x) > WORLD_HALF || Math.abs(z) > WORLD_HALF) { this.correct(p, 'bounds'); return; }
@@ -728,6 +735,8 @@ class Sim {
       const lead = first('homeOffer', this, p, n);
       if (lead) content.options.push(lead);
     }
+    const way = wayHome(p, n);
+    if (way && !wasFinished) content.options.unshift(way);
     this.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, ...content });
     return true;
   }
@@ -869,6 +878,9 @@ class Sim {
       clearStatuses(p); applyStatus(this, p, 'invuln', 3, 1, p); p.invuln = true; p.invulnUntil = this.t + 3000;
     }
     p.casting = null;
+    // Whoever fell to the wilds with an empty belt is handed one draught, so that one fall does not make the next.
+    if (!stuck && !p.bot && p.fellTo === 'road' && !p.inventory.some((i) => i.key === 'potion')) addItem(p, makeConsumable(this.rng, 'potion', 1));
+    p.fellTo = null;
     if (camp) return this.place(p, camp.x, camp.z, 'respawn');
     this.place(p, best.spawn.x + (this.rng() - 0.5) * 8, best.spawn.z + (this.rng() - 0.5) * 6, stuck ? 'stuck' : 'respawn');
   }
@@ -971,7 +983,7 @@ class Sim {
     if (dst.k === 'p') {
       this.stats.deaths++;
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
-      dst.deadAt = this.t; dst.tgt = null;
+      dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
       if (!dst.bot) this.sysTo(dst, `You were slain${src ? ` by ${src.name}` : ''}. Respawn at your nearest attuned shrine.`);
       dst.youDirty = true;
@@ -999,7 +1011,12 @@ class Sim {
       this.giveXp(p, (baseXp * wildXp(p.lvl) * f * (1 + 0.2 * (n - 1))) / n);
       const loot = rollLoot(this.rng, dst, p);
       p.gold += loot.gold;
-      const got = loot.items.filter((it) => addItem(p, it));
+      const got = loot.items.filter((it) => {
+        if (addItem(p, it) || (makeRoom(this, p) && addItem(p, it))) return true;
+        const paid = payFor(p, it); loot.gold += paid;
+        if (!p.bot) this.sysTo(p, `No room for ${it.name}: ${paid} gold instead.`);
+        return false;
+      });
       this.evTo(p, { type: 'loot', id: p.id, src: dst.id, gold: loot.gold, items: got.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, qty: i.qty })) });
       if (dst.role === 'boss' && !p.bot) this.system(`${p.name} helped defeat ${dst.name}!`, dst.x, dst.z, 600, dst.scope);
       onKill(this, p, dst);
