@@ -8,7 +8,7 @@ const CSS = `
 .jx-edge,.jx-low{position:absolute;inset:0;opacity:0;will-change:opacity}
 .jx-edge{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(150,10,6,.55) 82%,rgba(190,16,8,.9) 100%)}
 .jx-low{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 46%,rgba(70,0,0,.45) 78%,rgba(120,0,0,.85) 100%)}
-.jx-combo{position:absolute;right:clamp(16px,22vw,340px);top:40%;text-align:right;opacity:0;transform-origin:100% 50%;will-change:transform,opacity;
+.jx-combo{position:absolute;right:clamp(272px,22vw,340px);top:40%;text-align:right;opacity:0;transform-origin:100% 50%;will-change:transform,opacity;
   font:800 italic 44px/1 var(--sans,system-ui,sans-serif);color:#f2e6c8;letter-spacing:.02em;
   text-shadow:0 0 2px #000,0 2px 4px #000,0 0 16px rgba(0,0,0,.6);-webkit-text-stroke:.6px rgba(0,0,0,.55)}
 .jx-combo b{font-weight:900}
