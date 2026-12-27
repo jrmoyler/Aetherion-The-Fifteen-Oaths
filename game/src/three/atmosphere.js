@@ -98,7 +98,7 @@ export function initAtmosphere(ctx){
       scene.fog.density=(.0019+intensity*(kind==='fog'||kind==='mist'?.005:.0014))*airDensity*moodNow.fog;
       u.uHorizon.value.copy(scene.fog.color);
     }
-    u.uNight.value=night*night*(1-intensity*.75);u.uFlow.value=nightNow.flow;u.uNightHigh.value.copy(nightCol.zenith[0]);u.uNightLow.value.copy(nightCol.horizon[0]);u.uRiver.value.copy(nightCol.river[0]);
+    u.uNight.value=night*night*(1-intensity*.4);u.uFlow.value=nightNow.flow;u.uNightHigh.value.copy(nightCol.zenith[0]);u.uNightLow.value.copy(nightCol.horizon[0]);u.uRiver.value.copy(nightCol.river[0]);
     realmSky?.night?.(nightNow.stars,nightCol.moon[0]);
     u.uSkyTint.value.copy(moodCol.zenith[0]).lerp(warm.set(1-night*.55,1-night*.32,1+night*.2),Math.min(1,night*.95+intensity*.6));
     u.uGlow.value.copy(moodCol.glow[0]).multiplyScalar(daylight*(1-intensity*.8)*(.55+twilight*.6));

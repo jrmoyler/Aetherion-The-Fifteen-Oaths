@@ -173,6 +173,54 @@ export async function loadCraft(low=false){
   return craftKit(results[0].value.scene,maps,results[1].value?.scene);
 }
 
+// A settlement holds many crafted pieces that stand there once or twice: a desk, a wheel, a pantry. Each kind would be
+// a draw of its own, and one more in the shadow map. Those that never move and share a finish are set into one piece.
+// Only finishes whose shader reads nothing from the instance can be: their colour goes into the vertices.
+// What hangs over the lane keeps its own name and box, so that the clear passage under it can be proved.
+const GATHER=new Set(['enamel','brass']), OVERHEAD=new Set(['Arcade','Pendant','Silk','SilkHem']);
+export function gather(batches,kit,dynamic=new Set()){
+  const sets=new Map(), out=[];
+  for(const [key,b] of batches){
+    const g=kit.geo[b.shape];
+    if(!GATHER.has(b.finish)||OVERHEAD.has(b.shape)||b.items.length>8||!g?.index||!g.attributes.color||!g.attributes.uv||g.index.count*b.items.length>30000||b.items.some(i=>dynamic.has(i.matrix)))continue;
+    const k=b.finish+!!b.detail;
+    if(!sets.has(k))sets.set(k,[]);
+    sets.get(k).push([key,b]);
+  }
+  for(const list of sets.values()){
+    if(list.length<2)continue;
+    let verts=0,corners=0;
+    for(const [,b] of list){const g=kit.geo[b.shape];verts+=g.attributes.position.count*b.items.length;corners+=g.index.count*b.items.length;}
+    const position=new Float32Array(verts*3),normal=new Float32Array(verts*3),color=new Float32Array(verts*3),uv=new Float32Array(verts*2),index=new Uint32Array(corners);
+    const v=new T.Vector3(),c=new T.Color(),turn=new T.Matrix3();let at=0,i=0;
+    for(const [key,b] of list){
+      const g=kit.geo[b.shape],{position:P,normal:N,color:C,uv:U}=g.attributes;
+      for(const item of b.items){
+        turn.getNormalMatrix(item.matrix);c.set(item.color);
+        const flip=item.matrix.determinant()<0;
+        for(let k=0;k<g.index.count;k+=3){
+          const x=g.index.getX(k),y=g.index.getX(k+1),z=g.index.getX(k+2);
+          index[i++]=at+x;index[i++]=at+(flip?z:y);index[i++]=at+(flip?y:z);
+        }
+        for(let k=0;k<P.count;k++,at++){
+          v.fromBufferAttribute(P,k).applyMatrix4(item.matrix).toArray(position,at*3);
+          v.fromBufferAttribute(N,k).applyMatrix3(turn).normalize().toArray(normal,at*3);
+          color[at*3]=C.getX(k)*c.r;color[at*3+1]=C.getY(k)*c.g;color[at*3+2]=C.getZ(k)*c.b;
+          uv[at*2]=U.getX(k);uv[at*2+1]=U.getY(k);
+        }
+      }
+      batches.delete(key);
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.BufferAttribute(position,3));geometry.setAttribute('normal',new T.BufferAttribute(normal,3));
+    geometry.setAttribute('color',new T.BufferAttribute(color,3));geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+    geometry.setIndex(new T.BufferAttribute(index,1));
+    const [,first]=list[0];
+    out.push({shape:geometry,finish:first.finish,detail:first.detail,items:[{color:0xffffff,matrix:new T.Matrix4()}]});
+  }
+  return out;
+}
+
 // Build once per visit. Instance writes are grouped by surface and mesh,
 // including separate near-only batches for cutlery, stacked goods and moulding.
 export function masonry(kit,ward,collision) {
@@ -216,11 +264,12 @@ export function masonry(kit,ward,collision) {
     const initial=m.clone();
     moving.push((t,progress)=>{m.copy(initial);fn(m,t,progress);});
   }
-  const anim=new Set();
+  const anim=new Set(),owned=[];
   function finish(){
-    for(const {shape,finish,items,detail} of batches.values()){
-      const mesh=new T.InstancedMesh(kit.geo[shape],kit.mat[finish],items.length);
-      mesh.name=shape+' · '+finish;
+    for(const {shape,finish,items,detail} of [...gather(batches,kit,dynamic),...batches.values()]){
+      const mesh=new T.InstancedMesh(shape.isBufferGeometry?shape:kit.geo[shape],kit.mat[finish],items.length);
+      if(shape.isBufferGeometry)owned.push(shape);
+      mesh.name=(shape.isBufferGeometry?'gathered':shape)+' · '+finish;
       mesh.castShadow=!detail && !['shade','pane','lamp','water','halo','damask','hem'].includes(finish);
       mesh.receiveShadow=finish!=='shade' && finish!=='halo';
       items.forEach(({matrix,color},i)=>{
@@ -236,7 +285,6 @@ export function masonry(kit,ward,collision) {
       group.add(mesh);
     }
   }
-  const owned=[];
   function painting(x,y,z,spin){
     // The archive displays the corresponding 10:3 road illustration.
     if(typeof document==='undefined')return;
