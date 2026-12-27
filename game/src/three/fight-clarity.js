@@ -19,8 +19,8 @@ export const SLOTS = 7;
 /** What each kind of body asks for: `thin` how far layers fade in front of it, `cap` the light allowed over it, `room` its margin in body widths. */
 export const PROTECT = Object.freeze({
   hero: Object.freeze({ thin: .86, cap: .34, room: 1.15 }),
-  target: Object.freeze({ thin: .62, cap: .5, room: 1.05 }),
-  danger: Object.freeze({ thin: .72, cap: .45, room: 1.05 }),
+  target: Object.freeze({ thin: .74, cap: .46, room: 1.05 }),
+  danger: Object.freeze({ thin: .8, cap: .42, room: 1.05 }),
   mark: Object.freeze({ thin: .6, cap: .4, room: 1 }),
 });
 export const LIGHT_CAP = 2.7;
@@ -42,7 +42,7 @@ vec3 fightGuard() {
     float over = 1. - smoothstep(.7, 1.7, d), near = 1. - smoothstep(1., 3.2, d), front = smoothstep(-.9, .5, b.z - z);
     thin *= 1. - s.z * over * mix(.42, 1., front);
     cap = min(cap, mix(uFightCeiling, mix(s.w * 1.7, s.w, front), over * .72 + near * .28));
-    if (i == 0) solid = min(solid, mix(1., smoothstep(.75, 1.5, d), step(z, b.z - .5)));
+    if (i == 0) solid = min(solid, mix(1., smoothstep(.75, 1.5, d), step(z, b.z + .15)));   // also what stands on the very spot he does
     else if (s.z > .61) solid = min(solid, mix(1., .42 + .58 * smoothstep(.6, 1.25, d), step(z, b.z - 1.)));   // the foe shows through a wall of rock, and the wall stands
   }
   return vec3(thin, cap, solid);
@@ -84,7 +84,7 @@ export function guardMaterial(material) {
   };
   // The default key is the text of the hook, which is now this one for everybody: keep what the material had.
   const own = key === Object.getPrototypeOf(material).customProgramCacheKey ? () => hook.toString() : () => key.call(material);
-  material.customProgramCacheKey = () => `${own()}|fight-2:${tailOf(material)}`;
+  material.customProgramCacheKey = () => `${own()}|fight-3:${tailOf(material)}`;
   material.needsUpdate = true;
   return true;
 }
