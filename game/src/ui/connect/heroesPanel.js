@@ -2,11 +2,11 @@
 import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { validHero } from '../heroProfile.js';
-import { playedAgo } from '../heroStage.js';
+import { levelShown, playedAgo } from '../heroStage.js';
 import { saveHeroFile, saveText } from '../heroFile.js';
 
 const same = (a, b) => !!a && !!b && a.name === b.name && a.oath === b.oath && a.cls === b.cls;
-const who = (k) => `${k.name}, level ${k.save?.lvl ?? 1}`;
+const who = (k) => `${k.name}, level ${levelShown(k.save)}`;
 
 export function createHeroesPanel(ui) {
   const { ctx, gs } = ui, S = ui.settings, saves = () => ctx.net?.saves;
@@ -21,7 +21,7 @@ export function createHeroesPanel(ui) {
     const s = saves(); if (!s) return;
     const kept = s.heroes().filter(validHero);
     list.replaceChildren(...kept.map((k) => h('li', null,
-      h('div', null, h('b', null, k.name), h('small', null, `${OATH_BY_ID[k.oath].name} · ${k.save ? `Level ${k.save.lvl ?? 1}` : 'Damaged save'}${same(k, gs.inGame && gs.character) ? ' · Playing now' : k.savedAt ? ` · ${playedAgo(k.savedAt)}` : ''}`)),
+      h('div', null, h('b', null, k.name), h('small', null, `${OATH_BY_ID[k.oath].name} · ${k.save ? `Level ${levelShown(k.save)}` : 'Damaged save'}${same(k, gs.inGame && gs.character) ? ' · Playing now' : k.savedAt ? ` · ${playedAgo(k.savedAt)}` : ''}`)),
       button('Save to a file', () => { const name = saveHeroFile(s, k); say(name ? `Saved as ${name} in your downloads.` : 'There is nothing to save for this hero.', !name); }))),
     ...s.kept().filter(validHero).map((k) => h('li', null,
       h('div', null, h('b', null, k.name), h('small', null, 'Damaged save, set aside. It cannot be played.')),
@@ -47,7 +47,7 @@ export function createHeroesPanel(ui) {
     if (!f.exists) { finish(f); return; }
     say('');
     const mine = saves().of(f.hero).save, keep = button(`Keep the one here`, () => { ask.hidden = true; say('Nothing was changed.'); bring.focus(); });
-    ask.replaceChildren(h('p', null, `You already have ${f.hero.name} here${mine ? `, at level ${mine.lvl ?? 1}` : ''}. The file holds level ${f.save.lvl}. Replace the one here?`), h('div', { class: 'ae-heroes__acts' }, keep, button('Replace it', () => finish(f))));
+    ask.replaceChildren(h('p', null, `You already have ${f.hero.name} here${mine ? `, at level ${levelShown(mine)}` : ''}. The file holds level ${levelShown(f.save)}. Replace the one here?`), h('div', { class: 'ae-heroes__acts' }, keep, button('Replace it', () => finish(f))));
     ask.hidden = false; keep.focus();
   });
   S.body.append(S.sec('Heroes', h('p', { class: 'ae-note' }, 'Heroes are kept in this browser only. A file is a copy you can keep, or carry to another device.'), list, ask, said,

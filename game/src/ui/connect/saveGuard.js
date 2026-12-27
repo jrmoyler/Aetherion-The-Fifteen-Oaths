@@ -30,7 +30,9 @@ export function createSaveGuard(ui) {
   function onSave(e) {
     if (e.recovered) {
       const at = e.at > 0 ? new Date(e.at) : null, when = at ? ` from ${at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : '';
-      waiting.push(() => { const text = `Your last save could not be read. You are back at the spare copy${when}.`; ui.toast(text, 'warn'); ui.log(`${text} The damaged one is kept under Settings, Heroes.`); return false; });
+      // The recap says it to a player who picks a story up again; without one it is a passing word, once the loading screen has gone.
+      const text = ui.recovered = `Your last save could not be read. You are back at the spare copy${when}.`;
+      waiting.push(() => { if (!ctx.resumingStory) ui.toast(text, 'warn', 9000); ui.log(`${text} The damaged one is kept under Settings, Heroes.`); return false; });
     } else if (e.lost) {
       waiting.push(() => { const kept = ctx.net.saves.kept().filter((k) => k.name === gs.character?.name).at(-1);
         fill('This is a new start', `The save of ${gs.character?.name} could not be read, and neither could its spare copy.`, 'The damaged save has not been deleted. It is kept under Settings, Heroes, and you can save it to a file.', button('Begin again', close, ' ae-btn--primary'),
@@ -40,7 +42,7 @@ export function createSaveGuard(ui) {
   }
   bus.on('net:save', onSave);
   if (ctx.net?.saves?.failing) onSave({ ok: false });
-  ctx.addUpdate?.(() => { while (waiting.length && gs.inGame && gs.alive && !ui.anyWindow() && !ctx.cinematicActive) if (waiting.shift()()) ui.openWindow('guard'); }, 61);
+  ctx.addUpdate?.(() => { while (waiting.length && gs.inGame && gs.alive && !ui.anyWindow() && !ctx.cinematicActive && !ui.loadingUp?.()) if (waiting.shift()()) ui.openWindow('guard'); }, 61);
 
   // The simulation runs beside the page. When it dies nothing moves, hits or answers any more, and only a reload brings it back.
   bus.on('net:stopped', ({ back } = {}) => {

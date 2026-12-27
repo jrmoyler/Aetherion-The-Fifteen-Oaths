@@ -1,4 +1,6 @@
 // Where a saved hero stands, in the words the title shows. Pure, and small enough for the title: it reads only the save.
+import { MAX_LEVEL } from '../../../shared/oaths.js';
+
 /** The first sentences of a text. */
 export const opening = (text, count = 2) => (String(text ?? '').match(/[^.!?]+[.!?]+(?:["”’])?\s*/g) ?? [String(text ?? '')]).slice(0, count).join('').trim();
 
@@ -25,3 +27,6 @@ export function playedAgo(at, now = Date.now()) {
   if (min < 14 * 24 * 60) return n(Math.round(min / 1440), 'day');
   return `Played ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`;
 }
+
+/** The level a list shows: a file edited past the last level is still played at the last level. */
+export const levelShown = (save) => Math.min(save?.lvl ?? 1, MAX_LEVEL);

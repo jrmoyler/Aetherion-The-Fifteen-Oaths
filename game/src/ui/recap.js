@@ -11,9 +11,9 @@ const MOVES = ['forward', 'back', 'left', 'right'];
 export function showRecap(ui) {
   const { ctx, gs } = ui;
   const go = h('button', { type: 'button', class: 'ae-btn ae-btn--primary', 'data-nav-default': '', 'data-nav-back': '', 'data-nav-start': '' }, 'Continue'), other = h('button', { type: 'button', class: 'ae-btn' }, '');
-  const where = h('p', { class: 'where' }), happened = h('p'), chose = h('p'), next = h('p', { class: 'next' }), ten = h('p', { class: 'ten' });
+  const where = h('p', { class: 'where' }), happened = h('p'), chose = h('p'), spare = h('p', { class: 'spare', hidden: !ui.recovered }, ui.recovered ? `${ui.recovered} The damaged one is kept under Settings, Heroes.` : ''), next = h('p', { class: 'next' }), ten = h('p', { class: 'ten' });
   const win = h('section', { class: 'ae-window ae-recap ae-panel', hidden: true, role: 'dialog', 'aria-label': 'Previously', 'data-back': 'Continue' },
-    h('div', { class: 'ae-recap__body ae-scroll' }, h('h2', null, 'Previously'), where, happened, chose, next, ten), h('div', { class: 'acts' }, go, other));
+    h('div', { class: 'ae-recap__body ae-scroll' }, h('h2', null, 'Previously'), where, spare, happened, chose, next, ten), h('div', { class: 'acts' }, go, other));
   let lore = null, last = null;
   function draw() {
     last = recapOf({ quests: gs.quests, realm: gs.regionHere(), you: gs.you ?? {}, level: gs.level, xp: gs.xp, next: gs.next, pos: gs.pos(), rifts: ctx.rifts ?? [], shrines: gs.shrines, realms: OATHS, character: gs.character, lore });

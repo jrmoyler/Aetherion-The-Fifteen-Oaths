@@ -7,7 +7,7 @@ import './title-heroes.css';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { pwa } from './pwa.js';
 import { artHTML } from './art.js';
-import { playedAgo, stageOf, wantsLore } from './heroStage.js';
+import { levelShown, playedAgo, stageOf, wantsLore } from './heroStage.js';
 
 const OPENING = ['Chapter I · The Broken Ward', 'The Archivist is dead. Their last Weave fragment is in your hands. Clear the evacuation road and discover who broke the ward.'];
 
@@ -130,7 +130,7 @@ export function createTitle(root, { onPlay, onNewHero, onRemove, onCopy, onWorld
   // ---- the heroes kept here: the one on the card is the one every button below plays
   let heroes = [], current = null, lore = null;
   const oathName = (hero) => OATH_BY_ID[hero.oath].name;
-  const levelOf = (hero) => (hero.save ? `Level ${hero.save.lvl ?? 1}` : hero.from === 'unreadable' ? 'Save damaged' : 'Not started');
+  const levelOf = (hero) => (hero.save ? `Level ${levelShown(hero.save)}` : hero.from === 'unreadable' ? 'Save damaged' : 'Not started');
   const face = (hero) => h('span', { class: 'ae-hero-face', 'aria-hidden': 'true', html: artHTML(hero.oath, hero.cls) });
   function drawCard() {
     card.hidden = !current;
@@ -139,7 +139,7 @@ export function createTitle(root, { onPlay, onNewHero, onRemove, onCopy, onWorld
     remove.onclick = () => { onClickSound?.(); askRemove(); };
     const copy = current.from === 'unreadable' ? h('button', { class: 'ae-hero-card__remove', type: 'button' }, 'Save a copy') : null;
     if (copy) copy.onclick = () => { onClickSound?.(); onCopy(current); };
-    card.replaceChildren(face(current), h('div', { class: 'ae-hero-card__who' }, h('b', null, current.name), h('span', null, `${oathName(current)} · ${levelOf(current)}`), h('small', null, playedAgo(current.savedAt))),
+    card.replaceChildren(face(current), h('div', { class: 'ae-hero-card__who' }, h('b', null, current.name), h('span', null, `${oathName(current)} · ${levelOf(current)}`), h('small', null, current.from === 'backup' ? 'Your last save is damaged. This is the spare copy. ' : '', playedAgo(current.savedAt))),
       ...(current.from ? [h('div', { class: 'ae-hero-card__acts' }, copy, remove)] : []));
   }
   function askRemove() {
