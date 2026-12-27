@@ -8,6 +8,7 @@
 // env: { calm? (reduced motion), flashScale? (0..1), quality, groundAt(x, z), scene, bus, linkPartner?(actor), stage? }
 import { Color } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { withFoeRim } from '../char-material-rim.js';
 import { startLunge } from '../juice-react.js';
 import { lungeDistance } from '../anim-moves.js';
 import { measureRig, kitMeshes, MATS } from './kit.js';
@@ -59,7 +60,7 @@ function lightCap(material) { const e = material.emissive ?? _c.set(0); return 1
 function wear(S, actor, built, key, env) {
   if (!built || !built.tris) { if (key) unshare(key); return null; }
   const kit = kitMeshes(built, S.rig, { glow: S.glow, shadows: !!env.stage, low: S.low, life: S.life, stagger: S.life ? .55 : 0 });
-  for (const m of kit.meshes) { S.body.meshes.push(m); if (S.tier === 'boss') env.cutaway?.bindGiant(m.material); else env.cutaway?.bindBody(m.material, actor); }
+  for (const m of kit.meshes) { if (S.tier !== 'pet') withFoeRim(m.material); S.body.meshes.push(m); if (S.tier === 'boss') env.cutaway?.bindGiant(m.material); else env.cutaway?.bindBody(m.material, actor); }
   kit.key = key; S.kits.push(kit); S.tris += built.tris; S.draws += kit.meshes.length;
   kit.uniforms.grow.value = S.grow;
   if (kit.glow) { const cap = lightCap(kit.glow); S.lights.push({ material: kit.glow, idle: Math.min(kit.glow.emissiveIntensity, cap / 2.4), cap }); }
@@ -81,6 +82,7 @@ export function adoptBody(actor, env, { url = '' } = {}) {
     px: actor.root.position.x, pz: actor.root.position.z, ry: actor.root.rotation.y, speed: 0, yawVel: 0, appear: env.stage ? 1 : 0 };
   states.set(actor, S);
   for (const mesh of body.meshes) if (tier === 'boss') env.cutaway?.bindGiant(mesh.material); else env.cutaway?.bindBody(mesh.material, actor);
+  if (tier !== 'pet') for (const mesh of body.meshes) withFoeRim(mesh.material);
   const ghost = ghosts.get(actor); if (ghost) ghost.leaving = true;
   S.scale = sizeOf(actor, creature, tier);
   actor.root.scale.setScalar(S.scale);
