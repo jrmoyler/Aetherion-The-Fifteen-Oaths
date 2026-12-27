@@ -60,46 +60,78 @@ function kerbGeometry() {
   const plain = g.toNonIndexed(); g.dispose(); plain.computeVertexNormals(); return plain;
 }
 
+const DISC = /* glsl */`uniform float uGlow; varying vec2 vAt; varying vec3 vTint; varying float vPower;
+      void main() { float r = length(vAt); if (r > 1. || uGlow < .01) discard; float soft = (1. - r) * (1. - r); gl_FragColor = vec4(vTint * soft * (1. + 2.2 * soft * soft) * vPower * uGlow, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`;
+const POOL = 9, GRID = 11;
+/** The ground under one lantern's light as GRID x GRID points [x, y, z, ...], a finger above it. Pure. */
+export function poolDrape(x, z, ground = heightAt) {
+  const at = new Float32Array(GRID * GRID * 3);
+  for (let j = 0, i = 0; j < GRID; j++) for (let k = 0; k < GRID; k++, i += 3) { const px = x + (k / (GRID - 1) - .5) * POOL, pz = z + (j / (GRID - 1) - .5) * POOL; at[i] = px; at[i + 1] = ground(px, pz) + .1; at[i + 2] = pz; }
+  return at;
+}
+
 export function createRoadside(ctx, trunks, stoneOf) {
   if (typeof document === 'undefined' || !ctx.scene) return { update() {}, dispose() {}, stats: () => ({ posts: 0, kerbs: 0 }) };
   const tier = ctx.quality?.name ?? 'medium', [near, far] = SHOW[tier] ?? SHOW.medium, group = new THREE.Group(); group.name = 'Roadside';
   const stone = new THREE.MeshStandardMaterial({ name: 'waystone', roughness: .92, vertexColors: true }), kerb = new THREE.MeshStandardMaterial({ name: 'kerb', roughness: .95 });
   const glass = new THREE.MeshBasicMaterial({ name: 'lantern', toneMapped: true }), glow = { value: 0 }, count = Math.ceil(far * 2 / POST) * 6;
-  // The light around a lantern and the pool it throws on the road, as two soft discs: no real light, no cost per pixel elsewhere.
+  // The light around a lantern and the pool it throws on the road, as two soft discs of light: no real light, no cost per pixel elsewhere.
   const halo = new THREE.ShaderMaterial({ name: 'lantern halo', transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uGlow: glow, uTime: { value: 0 }, uFog: { value: 0 } },
     vertexShader: `uniform float uTime, uFog; varying vec2 vAt; varying vec3 vTint; varying float vPower;
-      void main() { vAt = position.xy * 2.; vTint = instanceColor; vec3 root = instanceMatrix[3].xyz; bool pool = normal.z > .5; float t = uTime * 2.1 + root.x * 1.7 + root.z;
-        float flicker = .9 + .06 * sin(t * 3.1) + .04 * sin(t * 7.7 + 1.); vec4 eye = viewMatrix * vec4(root + vec3(0., pool ? .12 : 2.6, 0.), 1.); float away = length(eye.xyz);
-        vPower = flicker * (pool ? .4 * smoothstep(90., 30., away) : .62) * exp(-uFog * uFog * away * away * .6);
-        if (pool) eye = viewMatrix * vec4(root + vec3(position.x, dot(position.xy, instanceMatrix[0].xy), position.y) * 9. + vec3(0., .1, 0.), 1.); else { eye.xy += position.xy * (1.9 + away * .012); eye.z += .5; }
-        gl_Position = projectionMatrix * eye;
-        // The pool lies on ground that is never quite flat: let it win over a hand's breadth of it.
-        if (pool) gl_Position.z -= .0009 * gl_Position.w; }`,
-    fragmentShader: `uniform float uGlow; varying vec2 vAt; varying vec3 vTint; varying float vPower;
-      void main() { float r = length(vAt); if (r > 1. || uGlow < .01) discard; float soft = (1. - r) * (1. - r); gl_FragColor = vec4(vTint * soft * (1. + 2.2 * soft * soft) * vPower * uGlow, 1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }` });
-  const card = new THREE.PlaneGeometry(1, 1), pool = card.clone(); card.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+      void main() { vAt = position.xy * 2.; vTint = instanceColor; vec3 root = instanceMatrix[3].xyz; float t = uTime * 2.1 + root.x * 1.7 + root.z;
+        float flicker = .9 + .06 * sin(t * 3.1) + .04 * sin(t * 7.7 + 1.); vec4 eye = viewMatrix * vec4(root + vec3(0., 2.6, 0.), 1.); float away = length(eye.xyz);
+        vPower = flicker * .62 * exp(-uFog * uFog * away * away * .6);
+        eye.xy += position.xy * (1.9 + away * .012); eye.z += .5; gl_Position = projectionMatrix * eye; }`,
+    fragmentShader: DISC });
+  // The pool is draped: each vertex lies on the ground, and how far it is from the flame in all three directions decides how
+  // much light it gets, so a bank that falls away from a raised road goes dark instead of carrying a stretched disc.
+  const spill = new THREE.ShaderMaterial({ name: 'lantern pool', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: halo.uniforms,
+    vertexShader: `uniform float uTime, uFog; attribute vec3 lamp; attribute vec3 tint; varying vec2 vAt; varying vec3 vTint; varying float vPower;
+      void main() { vec3 off = position - lamp; vAt = vec2(length(off.xz), max(0., abs(off.y) - .25) * 1.5) / ${(POOL / 2).toFixed(2)}; vTint = tint; float t = uTime * 2.1 + lamp.x * 1.7 + lamp.z;
+        vec4 eye = viewMatrix * vec4(position, 1.); float away = length(eye.xyz);
+        vPower = (.9 + .06 * sin(t * 3.1) + .04 * sin(t * 7.7 + 1.)) * .4 * smoothstep(90., 30., away) * exp(-uFog * uFog * away * away * .6);
+        gl_Position = projectionMatrix * eye; gl_Position.z -= .0009 * gl_Position.w; }`,
+    fragmentShader: DISC });
+  const card = new THREE.PlaneGeometry(1, 1);
   const make = (geometry, material, size, shadow) => { const m = new THREE.InstancedMesh(geometry, material, size); m.count = 0; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.castShadow = shadow && tier !== 'low'; m.receiveShadow = shadow && tier !== 'low'; m.matrixAutoUpdate = false; m.name = `Roadside ${material.name}`; group.add(m); return m; };
-  const posts = make(postGeometry(), stone, count, true), lamps = make(new THREE.OctahedronGeometry(.2, 1).scale(1, 1.25, 1).translate(0, 2.6, 0), glass, count, false), halos = make(card, halo, count, false), pools = tier === 'low' ? null : make(pool, halo, count, false);
-  const stones = near ? make(kerbGeometry(), kerb, Math.ceil(near * 2 / KERB) * 5, true) : null; halos.renderOrder = 4; if (pools) { pools.renderOrder = 3; pools.frustumCulled = false; }
+  // Only the lamps close enough to throw a visible pool have one (their light has faded out by ninety metres).
+  function spread() {
+    const lamps = 12, points = GRID * GRID, g = new THREE.BufferGeometry(), index = [];
+    for (const [name, size] of [['position', 3], ['lamp', 3], ['tint', 3]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(lamps * points * size), size).setUsage(THREE.DynamicDrawUsage));
+    for (let n = 0; n < lamps; n++) for (let j = 0; j < GRID - 1; j++) for (let k = 0; k < GRID - 1; k++) { const a = n * points + j * GRID + k; index.push(a, a + GRID, a + 1, a + 1, a + GRID, a + GRID + 1); }
+    g.setIndex(index); g.setDrawRange(0, 0); const m = new THREE.Mesh(g, spill); m.name = 'Roadside lantern pool'; m.renderOrder = 3; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; group.add(m);
+    const drapes = new Map(); m.lay = (list, x, z) => {
+      const close = list.map((w) => ({ w, d: Math.hypot(w.x - x, w.z - z) })).filter((e) => e.d < 106).sort((a, b) => a.d - b.d).slice(0, lamps), { position, lamp, tint } = g.attributes, keep = new Set(close.map((e) => e.w.key));
+      close.forEach(({ w }, n) => {
+        if (!drapes.has(w.key)) drapes.set(w.key, poolDrape(w.x, w.z)); position.array.set(drapes.get(w.key), n * points * 3); glowOf(w);
+        for (let i = n * points; i < (n + 1) * points; i++) { lamp.setXYZ(i, w.x, w.y, w.z); tint.setXYZ(i, lit.r, lit.g, lit.b); }
+      });
+      for (const key of drapes.keys()) if (!keep.has(key)) drapes.delete(key);
+      m.count = close.length; g.setDrawRange(0, close.length * (GRID - 1) ** 2 * 6); for (const a of [position, lamp, tint]) a.needsUpdate = true;
+    };
+    return m;
+  }
+  const posts = make(postGeometry(), stone, count, true), lamps = make(new THREE.OctahedronGeometry(.2, 1).scale(1, 1.25, 1).translate(0, 2.6, 0), glass, count, false), halos = make(card, halo, count, false), pools = tier === 'low' ? null : spread();
+  const stones = near ? make(kerbGeometry(), kerb, Math.ceil(near * 2 / KERB) * 5, true) : null; halos.renderOrder = 4;
   ctx.scene.add(group);
   const dummy = new THREE.Object3D(), colour = new THREE.Color(), dim = new THREE.Color(), last = new THREE.Vector2(1e9, 0), lit = new THREE.Color(); let clear = null, time = 0;
-  const write = (mesh) => { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; mesh.visible = mesh.count > 0; if (!mesh.count) return; mesh.computeBoundingSphere(); if (mesh === halos || mesh === pools) mesh.boundingSphere.radius += 12; };
+  const write = (mesh) => { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; mesh.visible = mesh.count > 0; if (!mesh.count) return; mesh.computeBoundingSphere(); if (mesh === halos) mesh.boundingSphere.radius += 12; };
   const rock = (x, z, shade) => { const { biome } = regionAt(x, z); colour.copy(stoneOf(biome)); const bright = colour.r * .21 + colour.g * .72 + colour.b * .07; dim.setRGB(bright, bright, bright); colour.lerp(dim, .45).multiplyScalar(shade * Math.max(1, .16 / Math.max(.03, bright))); return colour; };
+  // Lamp oil burns warm everywhere; the city ahead only colours it.
+  function glowOf(w) { return lit.set('#ffb765').lerp(dim.set(OATH_BY_ID[w.oath].palette.glow), .16); }
   function lay(x, z) {
     const list = waystones(x, z, far).slice(0, count);
     list.forEach((w, i) => {
       dummy.position.set(w.x, w.y, w.z); dummy.rotation.set((roll(w.key, 3) - .5) * .07, w.turn, (roll(w.key, 5) - .5) * .07, 'XYZ'); dummy.scale.setScalar(1); dummy.updateMatrix();
       for (const mesh of [posts, lamps, halos]) mesh.setMatrixAt(i, dummy.matrix);
-      // The pool lies along the bank it falls on; it has no turn of its own, so the slope travels in its first column.
-      if (pools) { dummy.matrix.elements[0] = (heightAt(w.x + 3, w.z) - heightAt(w.x - 3, w.z)) / 6; dummy.matrix.elements[1] = (heightAt(w.x, w.z + 3) - heightAt(w.x, w.z - 3)) / 6; pools.setMatrixAt(i, dummy.matrix); }
       posts.setColorAt(i, rock(w.x, w.z, .95 + .25 * roll(w.key, 9)));
-      // Lamp oil burns warm everywhere; the city ahead only colours it.
-      lit.set('#ffb765').lerp(dim.set(OATH_BY_ID[w.oath].palette.glow), .16); for (const mesh of [lamps, halos, pools]) mesh?.setColorAt(i, lit);
+      glowOf(w); for (const mesh of [lamps, halos]) mesh.setColorAt(i, lit);
     });
-    for (const mesh of [posts, lamps, halos, pools]) if (mesh) { mesh.count = list.length; write(mesh); }
+    for (const mesh of [posts, lamps, halos]) { mesh.count = list.length; write(mesh); }
+    pools?.lay(list, x, z);
     clear?.(); clear = trunks?.add(list.map((w) => [w.x, w.z, .42, w.y + 3.3])) ?? null;
     if (!stones) return;
     const kerbs = kerbstones(x, z, near).slice(0, stones.instanceMatrix.count); stones.count = kerbs.length;
@@ -111,10 +143,10 @@ export function createRoadside(ctx, trunks, stoneOf) {
       if (!at) return; time += dt; if (Math.hypot(at.x - last.x, at.z - last.y) > 14) { last.set(at.x, at.z); lay(at.x, at.z); }
       // Lit from an hour before sunset until the sun is well up.
       const hour = ctx.render?.timeOfDay ?? 12, night = Math.max(THREE.MathUtils.smoothstep(hour, 16.6, 18.6), 1 - THREE.MathUtils.smoothstep(hour, 5.6, 7.4));
-      glow.value = night; halos.visible = halos.count > 0 && night > .01; if (pools) pools.visible = halos.visible;
+      glow.value = night; halos.visible = halos.count > 0 && night > .01; if (pools) pools.visible = halos.visible && pools.count > 0;
       glass.color.setRGB(.25 + night * .95, .22 + night * .5, .18 + night * .12); halo.uniforms.uTime.value = ctx.actors?.orbit?.reducedMotion ? 0 : time; halo.uniforms.uFog.value = ctx.scene.fog?.density ?? 0;
     },
     stats: () => ({ posts: posts.count, kerbs: stones?.count ?? 0 }),
-    dispose() { clear?.(); group.removeFromParent(); for (const mesh of group.children) { mesh.geometry.dispose(); mesh.dispose(); } for (const m of [stone, kerb, glass, halo]) m.dispose(); },
+    dispose() { clear?.(); group.removeFromParent(); for (const mesh of group.children) { mesh.geometry.dispose(); mesh.dispose?.(); } for (const m of [stone, kerb, glass, halo, spill]) m.dispose(); },
   };
 }
