@@ -6,11 +6,11 @@ import { withRim } from '../char-material-rim.js';
 
 function kiln(lock) {
   // The part sits over the right eye, with the longer forelock swept left.
-  lock(4, [19,1780,57], [-16,1788,84], [-44,1762,108], [-66,1711,101]);
-  lock(3, [12,1772,79], [-10,1772,107], [-19,1734,117], [-37,1696,95]);
-  lock(3, [19,1766,77], [9,1751,103], [-8,1726,105], [-10,1697,89]);
-  lock(3, [22,1766,45], [50,1769,74], [72,1746,78], [82,1701,78]);
-  lock(4, [32,1750,58], [51,1732,98], [56,1703,83], [68,1683,68]);
+  lock(5.2, [19,1778,50], [-14,1782,74], [-40,1758,92], [-58,1716,86]);
+  lock(4.2, [12,1770,68], [-8,1768,91], [-18,1738,98], [-32,1706,84]);
+  lock(3.8, [18,1764,68], [8,1752,89], [-5,1730,92], [-10,1706,80]);
+  lock(4.0, [22,1764,42], [48,1765,67], [68,1744,70], [76,1706,68]);
+  lock(4.4, [30,1750,52], [48,1734,84], [54,1708,74], [64,1690,62]);
   for (const s of [-1,1]) {
     for (let i=0; i<6; i++) {
       const x = -7 + s*(77 - 1.6*i), y = 1760 - i*12 + s*4, z = 54 - i*23;
@@ -214,35 +214,35 @@ function sweptMane(lock, { cx, crownY, foreZ, tempX, eyeY, backZ }) {
   }
 }
 
-// Sleek asymmetric anime bob with dramatic left-eye fringe (Theatre Sorcerer).
+// Sleek asymmetric anime bob with sculpted side-swept fringe (Theatre Sorcerer).
 function asymmetricBob(lock, { cx, crownY, foreY, foreZ, tempX, eyeY, backZ }) {
-  // Dramatic sweeping fringe across the viewer's left eye (matches portraitFringe)
-  lock(4.0, [cx + 26, crownY - 14, foreZ - 42], [cx - 8, foreY + 16, foreZ + 2], [cx - 42, eyeY + 8, foreZ + 12], [cx - 64, eyeY - 56, foreZ - 4]);
-  lock(3.4, [cx + 20, crownY - 18, foreZ - 34], [cx - 18, foreY + 6, foreZ + 10], [cx - 52, eyeY - 6, foreZ + 6], [cx - 72, eyeY - 64, foreZ - 14]);
-  lock(2.4, [cx + 12, crownY - 22, foreZ - 28], [cx - 6, foreY + 2, foreZ + 12], [cx - 24, eyeY - 4, foreZ + 10], [cx - 34, eyeY - 42, foreZ + 2]);
-  // Shorter tucked side on viewer's right
-  lock(3.2, [cx + 24, crownY - 14, foreZ - 40], [cx + 56, foreY + 6, foreZ - 8], [cx + 80, eyeY - 6, foreZ - 12], [cx + 76, eyeY - 66, foreZ - 28]);
-  lock(2.4, [cx + 30, crownY - 20, foreZ - 32], [cx + 66, foreY - 4, foreZ - 14], [cx + 86, eyeY - 22, foreZ - 24], [cx + 82, eyeY - 78, foreZ - 40]);
-  // Tapered bob curtain around cheeks and nape
+  // Side-swept asymmetric fringe hugging the sculpted brow & left temple (no detached eye wires)
+  lock(5.2, [cx + 22, crownY - 12, foreZ - 42], [cx - 6, foreY + 14, foreZ - 8], [cx - 40, eyeY + 18, foreZ - 2], [cx - 66, eyeY - 18, foreZ - 22]);
+  lock(4.4, [cx + 18, crownY - 16, foreZ - 36], [cx - 18, foreY + 8, foreZ - 4], [cx - 52, eyeY + 6, foreZ - 8], [cx - 72, eyeY - 28, foreZ - 28]);
+  lock(3.8, [cx + 12, crownY - 18, foreZ - 32], [cx - 4, foreY + 10, foreZ - 4], [cx - 26, eyeY + 20, foreZ - 2], [cx - 46, eyeY + 2, foreZ - 14]);
+  // Sleek tucked side sweep on viewer's right
+  lock(4.2, [cx + 24, crownY - 12, foreZ - 40], [cx + 54, foreY + 8, foreZ - 16], [cx + 76, eyeY + 4, foreZ - 26], [cx + 72, eyeY - 34, foreZ - 40]);
+  lock(3.4, [cx + 28, crownY - 18, foreZ - 34], [cx + 62, foreY - 2, foreZ - 22], [cx + 80, eyeY - 10, foreZ - 34], [cx + 74, eyeY - 46, foreZ - 48]);
+  // Tapered bob curtain hugging the temples and nape contour
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
-      const a = .18 + i * .34, x = cx + s * (tempX * (.98 - i * .06)), z = foreZ - 34 - i * 32;
-      const drop = (s < 0 ? 106 : 92) - i * 8;
-      lock(3.3 - (i % 3) * .5,
-        [cx + s * (tempX * (.58 - i * .04)), crownY - 12 - i * 6, z + 10],
-        [x + s * 10, eyeY + 22 - i * 4, z - 6],
-        [x + s * 6, eyeY - drop * .5, z - 14],
-        [x - s * 10, eyeY - drop, z - 10 - a * 6]);
+      const a = .18 + i * .34, x = cx + s * (tempX * (.92 - i * .05)), z = foreZ - 42 - i * 28;
+      const drop = (s < 0 ? 74 : 64) - i * 6;
+      lock(4.2 - (i % 3) * .5,
+        [cx + s * (tempX * (.56 - i * .04)), crownY - 10 - i * 5, z + 6],
+        [x + s * 6, eyeY + 20 - i * 4, z - 8],
+        [x + s * 2, eyeY - drop * .48, z - 16],
+        [x - s * 14, eyeY - drop, z - 12 - a * 5]);
     }
   }
   // Crown-to-back curtain locks
   for (let i = 0; i < 6; i++) {
     const f = (i - 2.5) / 2.5, x = cx + f * (tempX * .64);
-    lock(3.2 - (i % 2) * .7,
+    lock(3.8 - (i % 2) * .7,
       [x * .65, crownY - 4, (foreZ + backZ) * .5],
-      [x, crownY - 18, backZ + 12],
-      [x * 1.05, eyeY - 12, backZ - 12],
-      [x * .9, eyeY - 76 + Math.abs(f) * 14, backZ - 4]);
+      [x, crownY - 16, backZ + 12],
+      [x * 1.04, eyeY - 10, backZ - 10],
+      [x * .88, eyeY - 68 + Math.abs(f) * 14, backZ - 4]);
   }
 }
 
@@ -281,14 +281,14 @@ function sculpt([build, shade], compact) {
     const seed = (i * .37) % 1;
     for (let j = 0; j <= steps; j++) {
       const t = j / steps, center = path.getPointAt(t);
-      const r = width * (.018 + Math.sin(Math.PI * t) ** .65 * (1.1 - .62 * t));
+      const r = width * ((1 - t) * .016 + Math.sin(Math.PI * t) ** .72 * (1.16 - .82 * t) * Math.pow(Math.max(0, 1 - t), .32));
       const rootShade = .78 + .26 * Math.min(1, t * 2.4);
       const tan = tangents[j];
       const start = positions.length / 3;
       for (let k = 0; k < sides; k++) {
         const theta = k * 2 * Math.PI / sides;
         const point = center.clone().addScaledVector(normals[j], r * Math.cos(theta))
-          .addScaledVector(binormals[j], .76 * r * Math.sin(theta));
+          .addScaledVector(binormals[j], .58 * r * Math.sin(theta));
         point.multiplyScalar(.001).toArray(positions, positions.length);
         base.clone().multiplyScalar(tone * rootShade * (k % 2 ? .84 : 1.12)).toArray(colors, colors.length);
         uvs.push(seed + k / sides, t);

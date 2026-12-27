@@ -128,7 +128,7 @@ if (showHud) {
       toggle.setAttribute('aria-expanded', String(open));
       toggle.textContent = open ? 'Close' : 'Controls';
     };
-    setOpen(innerWidth >= 680);
+    setOpen(innerWidth >= 1120 && view !== 'face');
     toggle.addEventListener('click', () => setOpen(drawer.hidden));
     addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !drawer.hidden) { setOpen(false); toggle.focus({ preventScroll: true }); }
