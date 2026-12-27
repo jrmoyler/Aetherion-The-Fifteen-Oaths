@@ -366,7 +366,7 @@ function build(ctx) {
         case 'heal': if (gs.isSelf(e.dst) || gs.isSelf(e.src)) chat.combat(`${esc(nameOf(e.src))} heal${gs.isSelf(e.src) ? '' : 's'} ${esc(nameOf(e.dst))} for <span class="heal">${Math.round(e.amount)}</span>.`); break;
         case 'status': if (gs.isSelf(e.dst)) hud.addStatus(e.status, e.dur); break;
         case 'death':
-          if (gs.isSelf(e.id)) { gs.alive = false; ui.touch?.reset(); hud.hideBanner(); dialogs.showDeath(gs.actor(e.killer)?.name); chat.combat('You have fallen.'); }
+          if (gs.isSelf(e.id)) { gs.alive = false; ui.touch?.reset(); hud.hideBanner(); dialogs.showDeath(gs.actor(e.killer)?.name ?? e.by, e.wake); chat.combat('You have fallen.'); }
           else if (gs.isSelf(e.killer)) chat.combat(`You defeated ${esc(nameOf(e.id))}.`);
           break;
         case 'xp': if (mine(e.id)) { if (Number.isFinite(e.total)) gs.xp = e.total; if (Number.isFinite(e.next)) gs.next = e.next; chat.combat(`<span class="xp">+${Math.round(e.amount)} experience</span>`); } break;

@@ -76,12 +76,12 @@ export function createDialogs(ui) {
     respawn.disabled = true; respawn.textContent = 'Returning…';
     setTimeout(() => hideDeath(), 2500);
   });
-  function showDeath(by) {
+  function showDeath(by, road) {
     if (!death.hidden) return;
     killer.textContent = by ? `Struck down by ${by}. The Weave holds your thread.` : 'The Weave holds your thread.';
     // Say where the thread leads before the player commits to it.
     try {
-      const gs = ui.gs, w = wakePlace({ pos: gs.pos(), shrines: gs.shrines, home: gs.character?.oath, camps: gs.you?.camp?.camps, duel: !!gs.you?.duel });
+      const gs = ui.gs, at = gs.pos(), w = road ? { label: 'Rise on the road', name: 'the roadside in front of this fight', distance: Math.hypot(road[0] - at.x, road[1] - at.z) } : wakePlace({ pos: gs.pos(), shrines: gs.shrines, home: gs.character?.oath, camps: gs.you?.camp?.camps, duel: !!gs.you?.duel });
       wakeLabel = w.label;
       where.textContent = `You will wake at ${w.name}, ${Math.round(w.distance)} m from here, with three fifths of your health and mana. What you carry stays with you.`;
     } catch { wakeLabel = 'Return to the Shrine'; where.textContent = ''; }

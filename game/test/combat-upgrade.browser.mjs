@@ -81,7 +81,7 @@ try {
  await page.keyboard.up('Digit1');
  result.checks.playerDeath=true; console.log('combat: hero fell');
  await page.screenshot({path:`${out}/combat-death.png`});
- await page.getByRole('button',{name:'Return to the Shrine',exact:true}).click({timeout:15000});
+ await page.getByRole('button',{name:/^Return to .*shrine$/i}).click({timeout:15000});
  await page.waitForFunction(()=>window.__aetherion.net.you.hp>0 && window.__aetherion.actors.player.alive,null,{timeout:15000});
  result.checks.shrineRespawn=true;
  await page.screenshot({path:`${out}/combat-respawn.png`});

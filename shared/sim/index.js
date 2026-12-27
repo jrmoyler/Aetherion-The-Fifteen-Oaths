@@ -980,7 +980,13 @@ class Sim {
     dst.alive = false; dst.hp = 0; dst.anim = 'dead'; dst.casting = null;
     clearStatuses(dst);
     const credit = src && src.own ? this.ents.get(src.own) : src;
-    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }) }, dst.x, dst.z);
+    if (dst.k === 'p') {
+      const last = dst.storyFightUntil > this.t && [...dst.quests.values()].some((q) => q.encounter === 'return-7');
+      if (last) dst.finaleFalls = (dst.finaleFalls ?? 0) + 1;
+      dst.fellAt = last ? this.storyEncounters.find((s) => s.storyEncounter === 'return-7' && Math.hypot(s.x - dst.x, s.z - dst.z) < 160) ?? null : null;
+    }
+    const wake = dst.k === 'p' ? roadsideOf(dst.fellAt) : null;
+    this.ev({ type: 'death', id: dst.id, killer: credit?.id ?? src?.id ?? null, ...(dst.k === 'p' && { by: src?.name || what }), ...(wake && { wake: [q2(wake.x), q2(wake.z)] }) }, dst.x, dst.z);
     if (dst.k === 'm' && dst.rift) onRiftMobKilled(this, dst);
     // Oath Mastery 'Weave Hunger': the killing player heals a share of maximum health
     if (dst.k === 'm' && !dst.own && credit?.k === 'p' && credit.alive && credit.mastery) {
@@ -991,9 +997,8 @@ class Sim {
       this.stats.deaths++;
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
       dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
-      if (dst.storyFightUntil > this.t && [...dst.quests.values()].some((q) => q.encounter === 'return-7')) { dst.finaleFalls = (dst.finaleFalls ?? 0) + 1; dst.fellAt = this.storyEncounters.find((s) => s.storyEncounter === 'return-7' && Math.hypot(s.x - dst.x, s.z - dst.z) < 160) ?? null; }
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
-      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. Respawn at your nearest attuned shrine.`);
+      if (!dst.bot) this.sysTo(dst, `You were slain${src?.name || what ? ` by ${src?.name || what}` : ''}. ${wake ? 'You will wake on the road nearby.' : 'Respawn at your nearest attuned shrine.'}`);
       dst.youDirty = true;
       return;
     }

@@ -99,9 +99,22 @@ test('a fall names its cause, and one at the last fight of the story wakes besid
   assert.equal(by(S.mobs[0], ''), S.mobs[0].name);
   const road = S.storyEncounters.find((s) => s.oath === 'oath-09' && s.approach?.origin);
   p.fellAt = { x: road.x, z: road.z, approach: road.approach };
-  S.respawn(p);
+  p.alive = false; S.respawn(p);
   const d = Math.hypot(p.x - road.x, p.z - road.z);
   assert.ok(d > 20 && d < 70, `woke ${d} m away`);
   p.alive = false; S.respawn(p);
   assert.ok(Math.hypot(p.x - road.x, p.z - road.z) !== d, 'only that once');
+});
+
+test('the death event says where a fall at the last fight will wake, and that is where the hero wakes', () => {
+  const { sim, S, p } = world({ campaign: true });
+  const road = S.storyEncounters.find((s) => s.oath === 'oath-09' && s.approach?.origin);
+  S.storyEncounters.push({ ...road, storyEncounter: 'return-7', mobs: [] });
+  p.quests.set('last', { id: 'last', encounter: 'return-7', kind: 'kill' });
+  p.x = road.x + 5; p.z = road.z; p.storyFightUntil = S.t + 2000;
+  S.kill(p, null);
+  const e = sim.tick(0.05).find((o) => o.msg?.e?.type === 'death' && o.msg.e.id === 'h').msg.e;
+  assert.ok(Array.isArray(e.wake)); assert.equal(p.finaleFalls, 1);
+  S.respawn(p);
+  assert.ok(Math.hypot(p.x - e.wake[0], p.z - e.wake[1]) < 8, 'the screen told the truth');
 });
