@@ -984,6 +984,7 @@ class Sim {
       this.stats.deaths++;
       if (isPvp(credit, dst)) onPvpKill(this, credit, dst); // honor + kill credit; no item loss, normal shrine respawn
       dst.deadAt = this.t; dst.tgt = null; dst.fellTo = isPvp(credit, dst) ? 'player' : 'road';
+      if (dst.storyFightUntil > this.t && [...dst.quests.values()].some((q) => q.encounter === 'return-7')) dst.finaleFalls = (dst.finaleFalls ?? 0) + 1;
       for (const pet of dst.pets ?? []) if (this.ents.has(pet.id)) this.despawnMob(pet);
       if (!dst.bot) this.sysTo(dst, `You were slain${src ? ` by ${src.name}` : ''}. Respawn at your nearest attuned shrine.`);
       dst.youDirty = true;

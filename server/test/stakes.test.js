@@ -136,6 +136,22 @@ test('the finale runs every phase, turns between them, and asks one thing that m
   const hurt = seen.filter((e) => e.type === 'hit' && e.dst === p.id).map((e) => e.amount / p.mhp);
   assert.ok(Math.max(...hurt) > HAND_SHARE * 0.4 && Math.max(...hurt) < 0.75, `standing in the hand costs a good share, whatever the level (${Math.max(...hurt)})`);
 });
+test('the finale walls nobody in: each fall to it brings it back with less', () => {
+  const sim = world({ campaign: true }), S = sim._S;
+  const p = join(sim, old({ lvl: 9, chainStep: 7, quests: [{ id: `chain-${OATH}-7`, step: 7, kind: 'kill', goal: 1, progress: 0 }] }));
+  const m = S.mobs.find((x) => x.finale), size = [];
+  for (let k = 0; k < 5; k++) {
+    put(S, p, m.x + 5, m.z);
+    for (let i = 0; i < 400 && !m.bs; i++) { p.hp = p.mhp; sim.tick(DT); }
+    assert.ok(m.bs); size.push(m.mhp);
+    p.invuln = false; for (let i = 0; i < 600 && p.alive; i++) { p.hp = Math.min(p.hp, 5); sim.tick(DT); }
+    assert.equal(p.alive, false);
+    S.respawn(p); put(S, p, p.x + 400, p.z);
+    for (let i = 0; i < 1200 && m.bs; i++) sim.tick(DT);
+  }
+  assert.ok(size[1] < size[0] && size[2] < size[1] && size[4] === size[3], size.join());
+  assert.ok(size[4] >= size[0] * 0.39);
+});
 test('second attackers walk wherever the realm has one that does', () => {
   for (const [id, sc] of Object.entries(BOSS_SCRIPTS)) {
     const f = finaleScript(sc);

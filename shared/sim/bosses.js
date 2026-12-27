@@ -416,7 +416,7 @@ export function heraldScript(def) {
 }
 
 // ------------------------------------------------------------------------------------------------ runtime
-const view = (m) => ({ id: m.id, name: m.name, title: m.script.title, phase: m.bs ? m.bs.phase + 1 : 1, phases: m.script.phases.length });
+const view = (m) => ({ id: m.id, name: m.name, title: m.script.title, phase: m.bs ? m.bs.phase + 1 : 1, phases: m.script.phases.length, ...(m.echo && { echo: true }) });
 const bossEv = (S, m, op, extra) => S.ev({ type: 'boss', op, ...view(m), ...extra }, m.x, m.z);
 
 function setPhase(S, m, i) {
@@ -472,8 +472,17 @@ export function soloHealth(m) {
 }
 
 /** A scripted creature takes notice: the intro beat, party scaling, phase one. */
+/** The opening finale teaches, it does not wall anyone in: each time it has felled this hero it comes back with less, down to THIN_LEAST. */
+export const THIN = 0.2, THIN_LEAST = 0.4;
+function thin(S, m, t) {
+  const falls = t?.finaleFalls ?? 0, left = Math.max(THIN_LEAST, 1 - THIN * falls);
+  m.whole ??= m.mhp; m.thin = left; m.dmgMul = left;
+  m.mhp = m.hp = Math.round(m.whole * left);
+  if (falls) S.sysTo(t, 'The echo is thinner than it was. Step out when the ground is marked.');
+}
 export function bossStart(S, m, t) {
   const sc = m.script;
+  if (m.finale) thin(S, m, t);
   const story = !!m.camp?.storyEncounter || !!sc.warden; // short beats where a clock is running
   m.bs = { phase: 0, n: 1, hp1: m.mhp, scales: !!(m.lair || m.worldBoss), started: S.t, enrageAt: sc.enrage && !story ? S.t + sc.enrage * 1000 : Infinity, enraged: false, forced: [], hist: [], nextSec: 0, obj: null, guard: 1, turnUntil: 0, aloft: false };
   setPhase(S, m, 0);
@@ -579,7 +588,7 @@ OPS.takeoff = {
 };
 OPS.land = { hit(S, m) { m.altGoal = m.fight?.hover ?? 0; if (m.bs) m.bs.aloft = false; } };
 OPS.objective = {};
-OPS.hand = { pre(S, m, it, tgt) { if (tgt?.mhp) it.amount = tgt.mhp * HAND_SHARE; } };
+OPS.hand = { pre(S, m, it, tgt) { if (tgt?.mhp) it.amount = tgt.mhp * HAND_SHARE * (m.thin ?? 1); } };
 OPS.polarity = {
   pre(S, m, it, tgt) { if (tgt?.alive && Math.hypot(tgt.x - m.x, tgt.z - m.z) <= 7) { it.amount *= 0.35; it.cast.grounded = true; } },
   done(S, m, cast) { if (cast.grounded) stagger(S, m, 5, 'grounded'); else applyStatus(S, m, 'empower', 14, 0.15, m); },

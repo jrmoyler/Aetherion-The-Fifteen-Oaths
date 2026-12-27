@@ -53,7 +53,7 @@ export function mount(ui) {
     for (const m of marks) { const d = el('bossbar__mark'); d.style.left = `${m * 100}%`; track.append(d); }
     S.phases = Math.max(1, meta.phases ?? marks.length + 1);
     pips.replaceChildren(...Array.from({ length: S.phases }, () => el('bossbar__pip')));
-    const rec = gs?.you?.records?.bosses?.[kind === 'herald' ? `herald:${a.creature?.oath ?? a.oath}` : a.creature?.id ?? a.model];
+    const rec = gs?.you?.records?.bosses?.[kind === 'herald' ? `herald:${a.creature?.oath ?? a.oath}` : `${meta.echo ? 'story:' : ''}${a.creature?.id ?? a.model}`]; // the story's echo of a guardian is timed apart from the lair
     S.best = rec?.ms ? `Best ${best(rec.ms)}` : '';
     root.classList.add('is-on'); root.classList.toggle('is-enraged', S.enraged);
   }
@@ -86,7 +86,7 @@ export function mount(ui) {
     const e = ev?.e ?? ev; if (!e) return;
     if ((e.type ?? e.ev) === 'boss') {
       const id = e.id ?? e.src, meta = S.seen.get(id) ?? {};
-      if (e.name) meta.name = e.name; if (e.title) meta.title = e.title; if (Number.isFinite(e.phases)) meta.phases = e.phases; if (Number.isFinite(e.phase)) meta.phase = e.phase - 1; // the simulation counts from 1
+      if (e.name) meta.name = e.name; if (e.title) meta.title = e.title; if (e.echo) meta.echo = true; if (Number.isFinite(e.phases)) meta.phases = e.phases; if (Number.isFinite(e.phase)) meta.phase = e.phase - 1; // the simulation counts from 1
       const learned = e.marks && !meta.marks; if (Array.isArray(e.marks)) meta.marks = e.marks;
       if (e.op === 'enrage') meta.enraged = true;
       if (e.op === 'break') meta.staggered = now() + (e.sec ?? 3);
