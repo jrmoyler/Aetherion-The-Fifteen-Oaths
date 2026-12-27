@@ -18,26 +18,48 @@ export function createForegroundCutaway() {
   }
   // A boss is wider than the boom is long. When it stands between the lens and the hero, open a larger hole, and
   // clear whatever is right against the lens, so the player never looks out from inside it.
-  function bindGiant(material) {
+  function bindGiant(material) { open(material, 'foreground-giant-1', 2.6, 4.5); }
+  // Anyone else who steps between the lens and the hero, a stag as much as a friend: a hole of the hero's own size, and
+  // only what is about to touch the lens thins out, so that a beast fighting at the hero's side stays whole.
+  // `who.aside` rises while that body stands in the way (stepAside): all of it thins, so that what is left of a stag
+  // reads as a beast seen through and not as one that lost its head.
+  function bindBody(material, who) { open(material, 'foreground-body-1', 1.5, 2.2, who.aside ??= { value: 0 }); }
+  const eye = new Vector3(), line = new Vector3(), spot = new Vector3();
+  function stepAside(camera, player, bodies, dt) {
+    const p = player?.position; if (!camera) return;
+    if (p) { eye.copy(camera.position); line.copy(p).sub(eye); line.y += (player.body?.height || 1.8) * .62; }
+    const long = line.length();
+    bodies.forEach((a) => {
+      if (!a.aside) return; let want = 0;
+      if (p && a !== player && a.visible !== false && long > .5) {
+        const scale = a.root?.scale?.y ?? 1, tall = (a.body?.height ?? 1.8) * scale, wide = Math.max(.45, (a.body?.radius ?? .5) * scale);
+        spot.copy(a.position).sub(eye); spot.y += tall * .5; const along = spot.dot(line) / long;
+        if (along > -.3 && along < long - .35) { spot.addScaledVector(line, -along / long); want = Math.hypot(spot.x, spot.z) < wide + .55 && Math.abs(spot.y) < tall * .5 + .8 ? 1 : 0; }
+      }
+      const v = a.aside.value; a.aside.value = v < want ? Math.min(want, v + dt * 5) : Math.max(want, v - dt * 3);
+    });
+  }
+  function open(material, tag, reach, lens, aside) {
     if (!material?.isMeshStandardMaterial || material.userData.cutaway === chest) return;
     material.userData.cutaway = chest;
-    cut(material, 'foreground-giant-1', 2.6, 4.5); material.needsUpdate = true;
+    cut(material, tag, reach, lens, aside); material.needsUpdate = true;
   }
-  function cut(material, tag, reach = .81, lens = 0) {
+  function cut(material, tag, reach = .81, lens = 0, aside = null) {
     const previous = material.onBeforeCompile;
     const program = material.customProgramCacheKey();
     material.customProgramCacheKey = () => program + ':' + tag;
     material.onBeforeCompile = function (shader, renderer) {
       previous.call(this, shader, renderer);
-      shader.uniforms.uHeroView = chest;
+      shader.uniforms.uHeroView = chest; if (aside) shader.uniforms.uAside = aside;
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uHeroView;')
+        .replace('#include <common>', `#include <common>\nuniform vec3 uHeroView;${aside ? 'uniform float uAside;' : ''}`)
         .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
           if (vViewPosition.z < uHeroView.z - .12) {
             vec2 delta = vViewPosition.xy * (uHeroView.z / vViewPosition.z) - uHeroView.xy;
             float d2 = dot(delta, delta);
             float open = smoothstep(${(reach * .2).toFixed(3)}, ${reach.toFixed(3)}, d2);
             ${lens ? `open = min(open, smoothstep(${(lens * .6).toFixed(2)}, ${lens.toFixed(2)}, vViewPosition.z));` : ''}
+            ${aside ? 'open *= 1. - .62 * uAside;' : ''}
             if (open < 1.) {
               float pattern = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
               if (pattern >= open) discard;
@@ -45,5 +67,5 @@ export function createForegroundCutaway() {
           }`);
     };
   }
-  return { update, bind, bindGiant };
+  return { update, bind, bindGiant, bindBody, stepAside };
 }
