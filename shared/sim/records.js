@@ -72,7 +72,7 @@ const pos = (v, max = 1e9) => (typeof v === 'number' && Number.isFinite(v) && v 
 const streak = (v) => ({ cur: pos(obj(v).cur, 1e6), best: pos(obj(v).best, 1e6) });
 export const empty = () => ({
   diff: 'standard', rifts: {}, bosses: {}, streaks: { life: streak(), seal: streak(), hunt: streak() },
-  ach: {}, prog: { dodges: 0, reactions: [], classes: [], shrines: 0 }, v: 0,
+  ach: {}, split: true, prog: { dodges: 0, reactions: [], classes: [], shrines: 0 }, v: 0,
 });
 
 /** Anything a save can hold becomes a well-formed record; an old save without one becomes an empty one. */
@@ -87,7 +87,8 @@ export function restore(saved) {
     const e = obj(raw), ms = pos(e.ms);
     // Wardens used to be filed among the lair bosses with a time of one millisecond, which nothing could ever beat.
     if (/Rift Warden/.test(String(e.name)) && !key.startsWith('warden:')) continue;
-    if (key.length <= 64 && ms) r.bosses[key] = { name: String(e.name ?? key).slice(0, 60), ms, n: Math.max(1, pos(e.n, 1e6)), noHit: e.noHit === true, ...(RANKS.includes(e.rank) && { rank: e.rank }) };
+    const file = s.split !== true && LAIR(key) && !key.startsWith(STORY_KEY) && ms < OLD_ECHO_MS ? STORY_KEY + key : key;
+    if (file.length <= 64 && ms) r.bosses[file] = { name: String(e.name ?? key).slice(0, 60), ms, n: Math.max(1, pos(e.n, 1e6)), noHit: e.noHit === true, ...(RANKS.includes(e.rank) && { rank: e.rank }) };
   }
   for (const k of Object.keys(r.streaks)) r.streaks[k] = streak(obj(s.streaks)[k]);
   for (const [k, at] of Object.entries(obj(s.ach))) if (ACHIEVEMENT_BY_ID[k] && pos(at, 1e15)) r.ach[k] = pos(at, 1e15);
@@ -169,7 +170,12 @@ export const isBoss = (m) => !!m && m.k === 'm' && (m.role === 'boss' || m.world
 /** A Rift Warden is an elite with a boss's script: timed and graded like one, but a tear in the field is not a lair. */
 export const isWarden = (m) => !!m && m.k === 'm' && !!m.rift && !!m.script;
 const LAIR = (k) => !/^(herald|warden):/.test(k);
-export const bossKey = (m) => (isWarden(m) ? `warden:${m.def?.id ?? m.oath}` : m.worldBoss ? `herald:${m.oath}` : String(m.def?.id ?? m.model ?? m.name));
+/** The story fights an echo of a lair's boss: same body, far less of it. Its times are its own. */
+export const STORY_KEY = 'story:';
+/** Before the two were told apart one entry held both. Nobody fells a lair boss in under this long, so a faster best was an echo's. */
+export const OLD_ECHO_MS = 60000;
+const realmsFelled = (r) => new Set(Object.keys(r.bosses).filter(LAIR).map((k) => k.replace(STORY_KEY, ''))).size;
+export const bossKey = (m) => (isWarden(m) ? `warden:${m.def?.id ?? m.oath}` : m.worldBoss ? `herald:${m.oath}` : `${m.echo ? STORY_KEY : ''}${m.def?.id ?? m.model ?? m.name}`);
 /** The class of weapon an item is: the arsenal-sim stream's `wclass`, else the Arsenal family in its key. */
 export function familyOf(item) {
   if (!item) return null;
@@ -265,7 +271,7 @@ function fell(S, p, mob) {
   if (mob.worldBoss) grant(S, p, 'herald'); else grant(S, p, 'first-boss');
   if (noHit) grant(S, p, 'clean-boss');
   if (difficultyOf(p).id === 'veteran') grant(S, p, 'veteran-boss');
-  if (Object.keys(r.bosses).filter(LAIR).length >= 5) grant(S, p, 'five-bosses');
+  if (realmsFelled(r) >= 5) grant(S, p, 'five-bosses');
 }
 
 /** Called by rifts.js for each participant paid for a seal. Returns what the result card shows. */

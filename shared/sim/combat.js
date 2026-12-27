@@ -194,6 +194,8 @@ function matrixContact(S, src, dst, ab, base) {
     catalyst:contact && catalystKey, mutation:mutation && mutationKey };
 }
 
+/** The most of a hero's full health one blow from an ordinary creature can take. */
+export const BLOW_MAX = 0.7;
 export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (!dst || !dst.alive || dst.invuln || dst.k === 'o') return 0;
   if (src && !hostile(src, dst)) return 0;
@@ -260,6 +262,8 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (pvp) mul *= PVP_DAMAGE_MUL;
   mul *= difficultyMul(credit, dst); // each player's chosen difficulty (shared/sim/records.js)
   let amount = Math.max(1, Math.round(opts.fixed ? base : base * mul)); // fixed: a finisher deals its named share, no more
+  // A creature short of a guardian never takes a hero from full to nothing in one blow: the first mark is the lesson.
+  if (src?.k === 'm' && dst.k === 'p' && src.role !== 'boss' && !src.own) amount = Math.min(amount, Math.max(1, Math.round(dst.mhp * BLOW_MAX)));
   // shields absorb first
   const sh = hasStatus(dst, 'shield');
   let absorbed = 0;
@@ -270,6 +274,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   // duels end at 1 HP: the opponent can never kill a duellist
   let duelWon = false;
   if (pvp && dst.duelLive && credit.duel === dst.duel && dst.hp - amount < 1) { amount = Math.max(0, Math.ceil(dst.hp) - 1); duelWon = true; }
+  if (dst.phaseFloor) amount = Math.min(amount, Math.max(1, Math.ceil(dst.hp - dst.phaseFloor()))); // a guardian answers for every phase of its fight
   if (dst.mo) onStruck(S, dst, amount); // motion: a heavy blow throws a rider, any blow shuts a wing
   dst.hp -= amount;
   dst.combatUntil = S.t + 6000;

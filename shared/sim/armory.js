@@ -141,13 +141,41 @@ export function artisanOptions(S, p, n, fresh) {
     const o = OATH_BY_ID[n.oath], cost = forgeCost(S, p, n);
     return [...Object.entries(PROCEDURAL_KINDS).map(([kind]) => ({ id: `forge:${kind}`, label: `${PROCEDURAL_WEAPONS[elementalKey(o.element, kind)].name} (${cost.gold}g, ${costText(cost.mats)})` })), { id: 'back', label: 'Back' }];
   }
+  if (p.shopPage === 'reforge') return [...Object.keys(p.equipment).map((slot) => reforgeOffer(S, p, n, slot)).filter(Boolean)
+    .map((o) => ({ id: `reforge:${o.slot}`, label: `${o.it.name}, ${o.at + 1} of ${REFORGE_MAX} (${o.gold}g, ${costText(o.mats)})` })), { id: 'back', label: 'Back' }];
   const options = [];
   const w = p.equipment.weapon;
   if (w) options.push({ id: 'temper', label: `Temper ${w.name} (${S.price(p, n, S.temperCost(w))}g)` });
+  const kit = kitOffer(S, p, n);
+  if (kit.steps > 1) options.push({ id: 'temper-kit', label: `Temper everything you wear (${kit.gold}g)` });
+  if (Object.values(p.equipment).some((it) => it && (it.ref ?? 0) < REFORGE_MAX)) options.push({ id: 'reforge', label: 'Reforge what you wear' });
   const up = w && bindOffer(w);
   if (up) options.push({ id: 'bind', label: `Bind ${w.name}: ${w.rarity} to ${up.rarity} (${up.shards} Weave Shards, you have ${p.mastery?.shards ?? 0})` });
   options.push({ id: 'forge', label: `Forge an arm in ${OATH_BY_ID[n.oath].elementLabel.toLowerCase()}` }, { id: 'salvage', label: 'Trade materials for coin' });
   return options;
+}
+
+const temperCap = (p) => Math.min(p.lvl + 2, MAX_LEVEL + 5);
+const temperOnce = (it) => { it.lvl++; for (const k in it.stats) if (k !== 'block') it.stats[k] = Math.round(it.stats[k] * 1.08 + 1); };
+/** Bring every worn piece up to the hero's own level, the furthest behind first, for as long as the coin lasts: {steps, gold, plan}. */
+export function kitOffer(S, p, n) {
+  const plan = Object.values(p.equipment).filter((it) => it?.stats).map((it) => ({ it, lvl: it.lvl }));
+  let gold = 0, steps = 0;
+  for (;;) {
+    const low = plan.filter((x) => x.lvl < Math.min(p.lvl, temperCap(p))).sort((a, b) => a.lvl - b.lvl)[0];
+    if (!low) break;
+    const cost = S.price(p, n, S.temperCost(low));
+    if (gold + cost > p.gold) break;
+    gold += cost; low.lvl++; steps++;
+  }
+  return { steps, gold, plan };
+}
+/** A worn piece can be reforged this many times. Each asks more than the last, and none ever makes it worse. */
+export const REFORGE_MAX = 5, REFORGE_BY = 1.03;
+export function reforgeOffer(S, p, n, slot) {
+  const it = Object.hasOwn(p.equipment, slot) ? p.equipment[slot] : null, at = it?.ref ?? 0;
+  if (!it?.stats || at >= REFORGE_MAX) return null;
+  return { slot, it, at, gold: S.price(p, n, (60 + it.lvl * 22) * (at + 1)), mats: { [slot === 'weapon' || slot === 'offhand' ? 'ingot' : 'leather']: at + 1 } };
 }
 
 /** Weave Shards an artisan binds into the drawn weapon to raise it to this rarity: what shards are for once Mastery is bought. */
@@ -218,6 +246,26 @@ export function armoryChoose(S, p, n, opt) {
     for (const k in w.stats) if (k !== 'block') w.stats[k] = Math.round(w.stats[k] * 1.08 + 1);
     computeStats(p);
     return `"Done. ${w.name} is stronger now."`;
+  }
+  if (opt === 'temper-kit') {
+    const kit = kitOffer(S, p, n);
+    if (!kit.steps) return '"Nothing you wear is behind you, or your purse is."';
+    p.gold -= kit.gold;
+    for (const { it, lvl } of kit.plan) while (it.lvl < lvl) temperOnce(it);
+    computeStats(p);
+    return `"All of it, then. ${kit.steps} heats, ${kit.gold} gold. It fits you again."`;
+  }
+  if (opt === 'reforge') { p.shopPage = 'reforge'; return `"Coin and metal, and it comes back better than it went in. Five times for any one piece, and each asks more than the last." You carry ${p.gold} gold.`; }
+  if (opt.startsWith('reforge:')) {
+    const o = reforgeOffer(S, p, n, opt.slice(8));
+    if (!o) return '"There is no more to be had out of it."';
+    if (p.gold < o.gold) return `"That is ${o.gold} gold."`;
+    const miss = p.wilds ? lacking(p, o.mats) : costText(o.mats);
+    if (miss) return `"You are short ${miss}."`;
+    spend(p, o.mats); p.gold -= o.gold; o.it.ref = o.at + 1;
+    for (const k in o.it.stats) if (k !== 'block') o.it.stats[k] = Math.max(o.it.stats[k] + 1, Math.round(o.it.stats[k] * REFORGE_BY));
+    computeStats(p);
+    return `"${o.it.name}. Feel the difference?"`;
   }
   if (opt === 'bind') {
     const w = p.equipment.weapon, up = w && bindOffer(w);

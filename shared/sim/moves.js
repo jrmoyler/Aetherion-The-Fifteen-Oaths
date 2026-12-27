@@ -65,7 +65,20 @@ export function teleOf(e) {
 const reachOf = (t) => (t.shape === 'line' ? t.len + t.width : t.r);
 
 // ------------------------------------------------------------------------------------------------ starting a move
-export const moveDamage = (m, mv) => mobDmg(m.lvl, m.role) * (mv.dmg ?? 1) * (m.dmgMul ?? 1) * (m.script?.dmg ?? 1) * (m.echo ? 0.55 : 1);
+/**
+ * Where the danger is. A plain strike or bolt is a nuisance that cannot be stepped out of, so it carries little; a mark on
+ * the ground can be, so it carries the fight, and more of it as the hero grows. Up to level 8, the first ten minutes, a mark is worth what it always was.
+ */
+export const CHIP = 0.6, MARK_FROM = 8, MARK_STEP = 1.2, MARK_MAX = 5, ECHO_DMG = 0.8;
+const PLAIN = new Set(['strike', 'bolt']);
+/** Past level nine creatures give a little less warning, never less than WARN_MIN seconds of it. Guardians and wardens keep their written pace, and so does everything on the story difficulty. */
+export const WARN_MIN = 1, WARN_FROM = 9, WARN_STEP = 0.08, WARN_LEAST = 0.7;
+const haste = (m, mv, t) => {
+  if (m.script || PLAIN.has(mv.shape) || m.lvl <= WARN_FROM || mv.wind <= WARN_MIN || t?.records?.diff === 'story') return 1;
+  return Math.max(WARN_MIN / mv.wind, WARN_LEAST, 1 - (m.lvl - WARN_FROM) * WARN_STEP);
+};
+export const sting = (lvl, shape, role) => (role === 'boss' ? 1 : PLAIN.has(shape) ? CHIP : Math.max(1, Math.min(MARK_MAX, 1 + (lvl - MARK_FROM) * MARK_STEP)));
+export const moveDamage = (m, mv) => mobDmg(m.lvl, m.role) * (mv.dmg ?? 1) * (m.dmgMul ?? 1) * (m.script?.dmg ?? 1) * (m.echo ? (m.finale ? 0.55 : ECHO_DMG) : 1) * sting(m.lvl, mv.shape, m.role);
 
 /** Hooks for moves that do more than paint a shape: { start, show, pre, hit, done, cancel }. Filled by mobs.js and bosses.js. */
 export const OPS = {};
@@ -121,7 +134,7 @@ export function startMove(S, m, mv, t) {
   const l = Math.hypot(t.x - m.x, t.z - m.z);
   if (l > 0.05 && !mv.keepFacing) m.ry = Math.atan2(t.x - m.x, t.z - m.z);
   const n = mv.repeat ?? 1, every = mv.every ?? 0;
-  const wind = mv.wind * (m.windMul ?? 1);
+  const wind = mv.wind * (m.windMul ?? 1) * haste(m, mv, t);
   const cast = {
     mv, seq, tgt: t.id, n, left: n, hits: 0, startHp: m.hp, t0: S.t, wind,
     base: { dx: Math.sin(m.ry), dz: Math.cos(m.ry), tx: t.x, tz: t.z },

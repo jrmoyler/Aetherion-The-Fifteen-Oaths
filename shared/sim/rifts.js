@@ -127,11 +127,35 @@ export function openRift(S, spot, owner = null, lvl = owner?.lvl ?? 1) {
     const roads = S.sanctuaries.find((s) => s.oathId === r.oath)?.neighbours ?? [];
     if (roads.length) r.from = roads[Math.floor(R.rng() * roads.length)];
   }
+  shapeRift(S, r, owner);
   R.list.push(r);
   const v = riftView(S, r);
   S.ev({ type: 'riftOpen', id: r.id, x: v.x, y: v.y, z: v.z, tier: r.tier, oath: r.oath, ...(r.from && { from: r.from }), expiresAt: v.expiresAt }, 0, 0, true);
-  if (owner && !owner.bot) S.sysTo(owner, `A Fracture Rift (tier ${r.tier}) tears open ${Math.round(Math.hypot(r.x - owner.x, r.z - owner.z))} m away${r.from ? `, and ${OATH_BY_ID[r.from].name} is on the other side` : ''}. Step inside to seal it.`);
+  if (owner && !owner.bot) S.sysTo(owner, `A Fracture Rift (tier ${r.tier}) tears open ${Math.round(Math.hypot(r.x - owner.x, r.z - owner.z))} m away${r.from ? `, and ${OATH_BY_ID[r.from].name} is on the other side` : ''}. ${TEARS[r.kind].sign}Step inside to seal it.`);
   return r;
+}
+
+/** What a tear asks for. `sign` is what a hero sees of it from outside. The first one a hero meets is always the plain one. */
+export const TEARS = Object.freeze({
+  waves: { sign: '' },
+  swarm: { sign: 'It is crowded in there. ' },
+  vanguard: { sign: 'Few shapes move in it, and none of them small. ' },
+  anchors: { sign: 'Something is holding it open. ' },
+});
+/** Choose this tear's kind, its warden and what the warden carries, so that no hero meets the same one twice running. */
+function shapeRift(S, r, owner) {
+  const rng = S.rifts.rng, past = owner?.riftPast ?? [], pick = (list, was) => { const fresh = list.filter((x) => !was.includes(x)); return (fresh.length ? fresh : list)[Math.floor(rng() * (fresh.length || list.length))]; };
+  const seasoned = (owner?.riftClears ?? 0) >= 1 || r.tier >= 3;
+  r.kind = 'waves'; r.turn = r.tier; r.warden = null;
+  if (!owner) return;
+  if (!seasoned) { owner.riftPast = [{ kind: 'waves', warden: CREATURES.find((c) => c.oath === (r.from ?? r.oath) && c.role === 'elite').id }]; return; }
+  r.kind = pick(Object.keys(TEARS), past.slice(-1).map((x) => x.kind));
+  r.turn = r.tier + Math.floor(rng() * 12);
+  // Half the wardens belong to the ground; the rest have walked through from any of the fifteen realms.
+  const elites = CREATURES.filter((c) => c.role === 'elite'), home = elites.find((c) => c.oath === (r.from ?? r.oath))?.id;
+  const met = past.slice(-4).map((x) => x.warden);
+  r.warden = !met.includes(home) && rng() < 0.5 ? home : pick(elites.map((c) => c.id), met);
+  owner.riftPast = [...past, { kind: r.kind, warden: r.warden }].slice(-4);
 }
 
 function removeRift(S, r, reason) {
@@ -156,10 +180,20 @@ function waveRoster(r, wave, extra, alone) {
   const roster = CREATURES.filter((c) => c.oath === (r.from ?? r.oath));
   const common = roster.find((c) => c.role === 'common'), vet = roster.find((c) => c.role === 'veteran') ?? common;
   const elite = roster.find((c) => c.role === 'elite') ?? vet;
-  const n = r.tier >= 3 ? 1 : 0;
+  const n = r.tier >= 3 ? 1 : 0, chief = { def: CREATURES.find((c) => c.id === r.warden) ?? elite, warden: true };
+  const many = (count, spec) => Array.from({ length: count }, () => ({ ...spec }));
+  if (r.kind === 'swarm') {
+    if (wave < 3) return many(3 + wave + extra, { def: common, hp: 0.55 });
+    return [...many(2 + extra, { def: common, hp: 0.55 }), chief];
+  }
+  if (r.kind === 'vanguard') {
+    if (wave < 3) return many(wave + (extra > 1 ? 1 : 0), { def: vet, hp: 1.15 });
+    return [...many(extra ? 1 : 0, { def: vet }), { ...chief, hp: 1.2 }];
+  }
+  if (r.kind === 'anchors' && wave === 2) return [...many(2, { def: vet, anchor: true }), ...many(2 + extra, { def: common, hp: 0.8 })];
   if (wave === 1) return Array.from({ length: 2 + n + extra }, () => ({ def: common }));
   if (wave === 2) return [...Array.from({ length: 1 + (alone ? 0 : n) + extra }, () => ({ def: common })), ...Array.from({ length: 1 + (r.tier >= 5 && !alone ? 1 : 0) }, () => ({ def: vet }))];
-  return [...(r.tier >= 2 ? [{ def: vet }] : []), ...(extra > 1 ? [{ def: common }] : []), { def: elite, warden: true }];
+  return [...(r.tier >= 2 ? [{ def: vet }] : []), ...(extra > 1 ? [{ def: common }] : []), chief];
 }
 
 function spawnMob(S, r, spec, idx, count, targets) {
@@ -170,11 +204,13 @@ function spawnMob(S, r, spec, idx, count, targets) {
   const hpScale = clamp(0.55 + 0.08 * r.tier, 0.55, 1.25) * (0.85 + 0.12 * r.wave) * (r.participants.size > 1 ? 1 : loneHp(r.tier));
   const lvl = clamp(r.level + (spec.warden ? 1 : 0), 1, 30);
   const m = createMob(S, spec.def.id, x, z, lvl, {
-    hpMul: hpScale * RIFT_FIGHT_HP * (spec.warden ? 0.75 + 0.05 * r.tier : 1),
-    ...(spec.warden && { name: `Rift Warden ${spec.def.name}`, scale: 1.2, script: wardenScript(spec.def, r.tier), afx: wardenAffixes(r.tier) }), // creature-sim: a script and affixes by tier
-    fields: { temp: true, respawnMs: 0, rift: r.id, riftWave: r.wave, leash: RIFT.arena + 30 },
+    hpMul: hpScale * RIFT_FIGHT_HP * (spec.warden ? 0.75 + 0.05 * r.tier : 1) * (spec.hp ?? 1),
+    ...(spec.warden && { name: `Rift Warden ${spec.def.name}`, scale: 1.2, script: wardenScript(spec.def, r.tier, r.turn), afx: wardenAffixes(r.tier, r.turn) }), // creature-sim: a script and affixes by tier
+    fields: { temp: true, respawnMs: 0, rift: r.id, riftWave: r.wave, riftSpec: spec, leash: RIFT.arena + 30, ...(spec.anchor && { inert: true }) },
   });
   m.home = { x: r.x, z: r.z };
+  m.oath = r.from ?? r.oath; // whoever they were, they count for the realm the tear opens on
+  if (spec.anchor) { m.name = 'Rift Anchor'; m.home = { x, z }; m.speed = 0; m.pub = { ...m.pub, prop: 'anchor' }; return m; }
   let best = null, bd = Infinity;
   for (const p of targets) { const dd = (p.x - x) ** 2 + (p.z - z) ** 2; if (dd < bd) { bd = dd; best = p; } }
   if (best) engage(S, m, best);
@@ -320,8 +356,7 @@ export function tickRifts(S) {
       const m = r.mobs[i];
       if (m.riftDead || (m.alive && S.ents.has(m.id) && m.state !== 'return')) continue;
       if (m.alive && S.ents.has(m.id)) S.despawnMob(m);
-      const spec = { def: m.def, warden: m.name.startsWith('Rift Warden') };
-      r.mobs[i] = spawnMob(S, r, spec, i, r.mobs.length, here);
+      r.mobs[i] = spawnMob(S, r, m.riftSpec, i, r.mobs.length, here);
     }
     if (r.mobs.every((m) => m.riftDead)) {
       if (r.wave >= RIFT.waves) { clearRift(S, r); continue; }
