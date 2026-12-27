@@ -79,7 +79,7 @@ export function createRifts(ui) {
   const closeBtn = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close Oath Mastery', html: ICONS.close });
   const pEmpty = h('p', { class: 'ae-note rf-empty', hidden: true }, 'You hold no Weave Shards yet. Violet diamonds on the minimap are Fracture Rifts: walk into one, clear its three waves before the timer ends, and the shards are yours. Feats, trials and well-fought bosses pay them too.');
   const panel = h('div', { class: 'ae-window ae-panel rf-panel', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Oath Mastery' },
-    h('div', { class: 'ae-titlebar' }, h('h2', null, 'Oath Mastery'), h('span', { class: 'ae-tb-sub' }, 'Every rank is permanent'), closeBtn),
+    h('div', { class: 'ae-titlebar' }, h('h2', null, 'Oath Mastery'), h('span', { class: 'ae-tb-sub' }, 'Ranks are kept, choices can change'), closeBtn),
     h('div', { class: 'rf-panel__body ae-scroll' },
       h('div', { class: 'rf-wallet' }, h('span', { class: 'rf-shard-ico', 'aria-hidden': 'true' }), pShards, h('span', null, ' Weave Shards'), h('span', { class: 'rf-dot' }, '·'), pSpent),
       pEmpty, pMsg, pTiers));
