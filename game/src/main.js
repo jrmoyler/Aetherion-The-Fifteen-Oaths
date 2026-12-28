@@ -11,6 +11,8 @@ import { Bus } from './core/bus.js';
 import { createTierWatch, detectQuality, isTouch } from './core/quality.js';
 import { createInput } from './core/input.js';
 import { CollisionWorld } from './core/collision.js';
+import { installSkinBounds } from './three/skinBounds.js';
+import { graphicsProblem, openRenderer } from './core/graphicsSupport.js';
 import { createFrameBudget } from './core/frameBudget.js';
 import * as UI from './ui/index.js';
 import * as Net from './net/index.js';
@@ -20,14 +22,17 @@ import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
 import { initObjectiveBeacon } from './three/objectiveBeacon.js';
 import { createPostprocessing } from './three/postprocessing.js';
-import { createWarm } from './three/warm.js';
+import { createProgramGate, createWarm } from './three/warm.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { heightAt } from '@shared/terrain.js';
 
 async function startClient() {
   const canvas = document.getElementById('game');
+  const problem = graphicsProblem();
+  if (problem) throw Object.assign(new Error(problem.message), { graphics: problem });
   const bus = new Bus(), quality = detectQuality();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  installSkinBounds();
+  const renderer = openRenderer((options) => new THREE.WebGLRenderer({ canvas, ...options }));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // Base exposure; the atmosphere scales it per realm and by night. Ambient is kept well under the sun key
@@ -59,7 +64,9 @@ async function startClient() {
   bus.on('game:paused', ({ paused }) => gameClock.setPaused(paused));
   const fieldStats = createFieldStats();
   let consecutive = false;
-  const budget = createFrameBudget({ targetMs: 1000/60, maxScale: quality.renderScale });
+  const budget = createFrameBudget({ targetMs: 1000/60, maxScale: quality.renderScale, strained: quality.gpu === 'software' });
+  const showStrain = () => { postprocessing.strained = budget.strained; document.documentElement.classList.toggle('ae-lite', quality.name === 'low' || budget.strained); };
+  showStrain();
   const watchTier = createTierWatch(quality); let nextWatch = 0;
   let frameMs = 16.7, stopped = false, timeOfDay = 16;
   const ctx = {
@@ -74,7 +81,9 @@ async function startClient() {
   };
   window.__aetherion = ctx;
   ctx.render.sceneDepth = postprocessing.depthTexture;
-  ctx.render.warm = createWarm(renderer, scene, camera, () => postprocessing.sceneTarget);
+  const gate = createProgramGate(renderer, scene, camera, () => postprocessing.sceneTarget);
+  ctx.render.gate = gate;
+  ctx.render.warm = createWarm(renderer, scene, camera, () => postprocessing.sceneTarget, gate.pass);
   // Source ability shaders sample the unfiltered equirectangular HDR directly;
   // the world's filtered PMREM texture is a different layout and cannot replace it.
   // Collected behind the game once somebody is playing; a visit that never gets past the title downloads nothing more.
@@ -88,7 +97,7 @@ async function startClient() {
   function applySize() {
     if (!innerWidth || !innerHeight) return;
     pendingSize = false;
-    const ratio = fieldPixelRatio(quality, innerWidth, innerHeight, devicePixelRatio, budget.scale);
+    const ratio = fieldPixelRatio(quality, innerWidth, innerHeight, devicePixelRatio, budget.scale, budget.strained);
     postprocessing.resize(innerWidth, innerHeight, ratio, canvasPixelRatio(quality, innerWidth, innerHeight, devicePixelRatio));
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   }
@@ -117,6 +126,7 @@ async function startClient() {
       recovery ??= retryNotice('Recovering graphics… If the view stays blank, you can reload.');
       envTarget.dispose();
       postprocessing.contextLost();
+      gate.reset();
       releaseInstanceBindings(scene);
       invalidateLights();
       bus.emit('render:lost');
@@ -130,8 +140,11 @@ async function startClient() {
     },
   });
   ctx.engine.displayStats = display.stats;
+  /** From here on nothing new is linked while a frame waits for it. All that is there now has its programs. */
+  function openGate() { const there = []; scene.traverse((o) => { if (o.material) there.push(o); }); gate.pass(there); gate.on = true; }
   function finishResume() {
     if (!display.presented()) return;
+    if (worldVisible && !gate.on) openGate();
     unavailable = false;
     syncPause();
     ctx.input.setEnabled(!!ctx.dispose);
@@ -180,7 +193,7 @@ async function startClient() {
     const playing = !unavailable && !ctx.net?.paused && !ctx.cinematicActive;
     if (playing && consecutive) {
       fieldStats.record(raw);
-      if (postprocessing.enabled && budget.sample(raw) !== null) { postprocessing.lean = budget.lean; resize(); }
+      if (budget.sample(raw) !== null) { postprocessing.lean = budget.lean; showStrain(); resize(); }
       if (now > nextWatch) { nextWatch = now + 1000; const lower = watchTier(frameMs, budget.spent); if (lower) bus.emit('quality:learned', { from: quality.name, to: lower }); }
     }
     if (pendingSize) applySize();
@@ -205,6 +218,7 @@ async function startClient() {
         renderer.render(scene, camera);
       }
       if (renderer.getContext().isContextLost()) return display.lose();
+      gate.flush();
       if (display.waiting) finishResume();
       redraw = false;
     }
@@ -279,8 +293,10 @@ async function startClient() {
     spawn && ctx.world.ready(spawn.x, spawn.z, { nearOnly: true }),
   ]);
   ctx.world.update(0);
+  scene.add((await import('./combat/strike-warning.js')).warningSamples());
   // Everything that stands ready, shown or not, is linked behind the loading screen.
-  await ctx.render.warm(scene, 6000);
+  await ctx.render.warm(scene, 6000, 200);
+  openGate();
   worldVisible = true;
   last = performance.now();
   frameMs = 16.7;
@@ -291,6 +307,7 @@ async function startClient() {
   }
   ctx.ui.enterGame(); ctx.input.setEnabled(!unavailable);
   bus.emit('game:start', character);
+  if (quality.gpu === 'software') ctx.ui.toast?.('This browser draws without the graphics card, so the picture is kept simple. Turning on hardware acceleration in its settings makes the game sharper and faster.', 'info', 12000);
   const fillSoon = setTimeout(() => ctx.offline.run().catch(() => {}), 20000);
   syncPause();
   ctx.dispose = () => {
@@ -310,8 +327,18 @@ async function startClient() {
 startClient().catch(err => {
   console.error(err);
   window.__aetherion?.bus.emit('fatal', err);
-  if (!err?.plain) retryNotice('The realm could not open.');
+  if (err?.graphics) graphicsNotice(err.graphics.message);
+  else if (!err?.plain) retryNotice('The realm could not open.');
 });
+// Nothing here can be fixed by a lower setting, so none is offered.
+function graphicsNotice(message) {
+  const box = document.createElement('section'); box.id = 'no-graphics'; box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;inset:0;display:grid;place-content:center;gap:16px;justify-items:center;text-align:center;color:#f4eee1;background:#0d1015;padding:24px;font:17px/1.5 system-ui;z-index:2147483647';
+  const title = document.createElement('h1'); title.textContent = 'Aetherion cannot start in this browser'; title.style.cssText = 'font-size:24px;margin:0';
+  const text = document.createElement('p'); text.textContent = message; text.style.cssText = 'max-width:34em;margin:0';
+  const again = document.createElement('button'); again.textContent = 'Try again'; again.style.cssText = 'padding:12px 20px;cursor:pointer'; again.onclick = () => location.reload();
+  box.append(title, text, again); document.body.append(box);
+}
 function retryNotice(message) {
   const box = document.createElement('section');
   box.setAttribute('role','alert');

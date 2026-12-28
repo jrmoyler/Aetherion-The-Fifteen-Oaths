@@ -10,6 +10,7 @@ import { architectureMaterial } from './worldMaterials.js';
 import { cliffMaterial } from './ground/cliff.js';
 import { surfaceMaps, familyOf, bannerTexture, fallMaps, lavaMaps } from './architecture/surfaces.js';
 import { createWaterfallMaterial, createPoolWaterMaterial, createLavaMaterial, createFlameMaterial } from './architecture/elements.js';
+import { createCityYard, unload } from './architecture/cityShip.js';
 import { emblemPolys } from './architecture/emblems.js';
 
 const KEY_COLORS = {
@@ -56,7 +57,8 @@ function sway(mat, wind, banner) {
 // Use the full authored city plans: stepped foundries, archive vaults, water
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
-export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
+const WAIT = Symbol('the worker is busy');
+export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stream ? createCityYard() : null } = {}) {
   const dusk = { value: 0 };             // 0 by day, 1 at night: lamps, and the light they throw on the paving
   const wind = { value: new THREE.Vector3() };
   const elTime = { value: 0 };
@@ -169,7 +171,14 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
     // Replaying the seeded plan must never add a second set of colliders.
     const S = initial ?? makeContext(m, false, { ...env, collision: null });
     const city = S.city = m.city;
-    if (!initial) yield* cityGen(S);
+    if (!initial) {
+      // The stone comes from the worker. Here the plan is only walked for the parts that move.
+      let city = null, lost = !yard || yard.broken;
+      if (!lost) { m.order = yard.order(m.id, { coarse: env.coarse, qDensity: env.qDensity, lightBudget: env.lightBudget }).then((c) => { city = c; }, () => { lost = true; }); while (!city && !lost) yield WAIT; m.order = null; }
+      if (city) S.b.dry = S.d.dry = S.inst.dry = true;
+      yield* cityGen(S);
+      if (city) unload(S, city);
+    }
     // Warm one new material per step while approaching a distant city.
     for (const id of new Set([...S.b.buckets.keys(), ...S.d.buckets.keys()])) {
       if (!cache.has(id)) { material(id); yield; }
@@ -194,6 +203,9 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
     if (lean) { city.updateWorldMatrix(true, true); lean.add([...main, ...detail].map((p) => p.mesh)); }
     m.built = true;
     m.assembly = null;
+    // During play it is shown once its shaders are linked.
+    const ready = () => { m.shown = true; };
+    if (stream && !m.arrival && ctx.render?.warm) ctx.render.warm(city, 4000).then(ready); else ready();
   }
 
   for (const m of metas) {
@@ -208,6 +220,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
     const S = plan(m, !stream);
     lightSources.push(...S.lights);
     if (!stream) for (const _ of assemble(m,S)) {}
+    m.shown = m.built;
     const world=(x,y,z)=>{const [wx,wz]=toWorld(m,x,z);return {x:wx,y:m.Y+y,z:wz};};
     const shrine=S.shrine||{x:0,y:.9,z:31},sp=S.spawn?.local||[0,.16,-12];
     group.sanctuaries.push({oathId:m.id,center:m.oath.center,y:m.Y,shrine:world(shrine.x,shrine.y,shrine.z),spawn:{...world(...sp),ry:m.theta},npcSpots:S.npcs,qa:S.qa});
@@ -219,11 +232,14 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
   group.prepare = async position => {
     if (!position) return;
     let deadline = performance.now() + 12;
-    for (const m of metas) {
+    const far = (m) => Math.hypot(position.x - m.cx, position.z - m.cz);
+    for (const m of [...metas].sort((a, b) => far(a) - far(b))) {
       if (m.built || Math.hypot(position.x - m.cx, position.z - m.cz) >= radius) continue;
+      m.arrival = true;
       const job = m.assembly ??= assemble(m);
-      while (!job.next().done) {
-        if (performance.now() >= deadline) {
+      for (let step = job.next(); !step.done; step = job.next()) {
+        if (step.value === WAIT) { await m.order; deadline = performance.now() + 12; }
+        else if (performance.now() >= deadline) {
           await new Promise(resolve => setTimeout(resolve, 0));
           deadline = performance.now() + 12;
         }
@@ -251,18 +267,13 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
     for (const m of metas) {
       const distance = Math.hypot(position.x - m.cx, position.z - m.cz);
       const visible = distance < radius;
-      if (!m.built && visible) {
-        // A teleport or resumed game can bypass prefetch. Finish before rendering.
-        const job = m.assembly ?? assemble(m);
-        while (!job.next().done) {}
-      } else if (!m.built && distance < nearest && distance < m.lastDistance) {
-        // Only prefetch while actually approaching the city. An idle camera or
-        // a retreat should not compete with a nearby encounter for frame time.
+      // The nearest town in sight comes first. Out of sight, only one the player is walking towards.
+      if (!m.built && distance < nearest && (visible || distance < m.lastDistance)) {
         nearest = distance;
         next = m;
       }
       m.lastDistance = distance;
-      m.city.visible = visible;
+      m.city.visible = visible && !!m.shown;
       const detailed = visible && distance < (low ? 420 : 620) + (m.detailed ? 24 : 0);
       if (m.detailed !== detailed && m.built) {
         m.detailed = detailed;
@@ -271,8 +282,14 @@ export function buildSanctuaries(ctx, { stream = false, lean = null } = {}) {
       if (detailed && m.built && !m.pieces && typeof document !== 'undefined') furnish(m);
       if (m.pieces?.group) { m.pieces.group.visible = detailed; if (detailed) m.pieces.update(position.x, position.z); }
     }
-    if (next) (next.assembly ??= assemble(next)).next();
+    // A jump across the map lands in front of unbuilt walls. Their bodies stand since the start (`plan`); the sight of them
+    // follows within moments, and the game does not stop for it.
+    if (next) {
+      const job = next.assembly ??= assemble(next), end = performance.now() + (nearest < 700 ? 8 : 3);
+      for (let step = job.next(); !step.done && step.value !== WAIT && performance.now() < end; step = job.next());
+    }
   }
+  group.dispose=()=>yard?.dispose();
   const practical=createPracticalLights(ctx.quality,lightSources);group.add(practical.group);
   let time=0;
   group.shrineAt=(x,z)=>group.sanctuaries.find(s=>Math.hypot(x-s.shrine.x,z-s.shrine.z)<12)||null;

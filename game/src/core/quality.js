@@ -49,7 +49,8 @@ export function pickTier({ touch, mem, cores, gpu }) {
   if (gpu === 'software') return 'low';
   if (gpu === 'discrete') return cores >= 4 ? 'high' : 'medium';
   if (gpu === 'integrated') return cores >= 8 && mem >= 8 ? 'medium' : 'low';
-  return cores >= 8 && mem >= 8 ? 'high' : 'medium';
+  // The browser keeps the name to itself (and some report neither memory nor cores): start in the middle.
+  return 'medium';
 }
 
 export function detectQuality() {

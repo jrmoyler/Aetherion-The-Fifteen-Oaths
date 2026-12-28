@@ -134,7 +134,7 @@ function createMirror(ctx, scale) {
       const ratio = Math.min(scale, 1280 / Math.max(size.x, size.y));
       const w = Math.max(64, Math.round(size.x * ratio)), h = Math.max(64, Math.round(size.y * ratio));
       if (target.width !== w || target.height !== h) target.setSize(w, h);
-      if (!refresh(eye, time)) return;
+      if (!refresh(eye, time, ctx.postprocessing?.strained)) return;
       const hide = hiddenObjects();
       // Reflect the eye in y = level. The image is turned over once more in clip space so triangles keep their winding.
       flip.makeScale(1, -1, 1).setPosition(0, 2 * level, 0); camera.matrixAutoUpdate = false; camera.matrixWorldAutoUpdate = false;

@@ -2,36 +2,37 @@
 // whatever its trade carries. citizens.js decides what it does; this module only poses it.
 import { Group, Mesh, Quaternion, Vector3 } from 'three';
 import { createModelBody } from '../models.js';
-import { applyWorldRotation, rotateBoneToward, solveTwoBone, setWorldQuaternion } from '../anim-ik.js';
+import { applyWorldRotation, rotateBoneToward, solveTwoBone } from '../anim-ik.js';
 import { GAIT_SPEED } from '../character/locomotion.js';
 import { dyeCloth } from './dye.js';
 import { PROPS, propGeometry, propMaterial } from './props.js';
 
-const UP = new Vector3(0, 1, 0), a = new Vector3(), b = new Vector3(), c = new Vector3(), t = new Vector3(), ob = new Vector3(), oc = new Vector3(), pole = new Vector3(), q = new Quaternion(), hand = new Quaternion(), chest = new Vector3(), ahead = new Vector3();
-const COWER = { R: [-.13, .3, .24], L: [.13, .3, .24] };
+const UP = new Vector3(0, 1, 0), a = new Vector3(), b = new Vector3(), c = new Vector3(), t = new Vector3(), ob = new Vector3(), oc = new Vector3(), pole = new Vector3(), q = new Quaternion(), chest = new Vector3(), ahead = new Vector3();
+const COWER = { R: [-.15, .16, .3], L: [.15, .16, .3] }; // palms up before the chest: any higher and sleeves cover the face
 
 export function makePerson(gltf, look, parent) {
   const holder = new Group(); holder.name = 'citizen'; parent.add(holder);
-  const body = createModelBody(gltf, holder), k = body.height / 1.8, S = body.sockets, skin = body.meshes.find((m) => m.isSkinnedMesh), prop = gltf.scene.userData.aetherion?.held ? null : PROPS[look.job]; // most people came with their own tools
+  const body = createModelBody(gltf, holder), k = body.height / 1.8, S = body.sockets, skin = body.meshes.find((m) => m.isSkinnedMesh), figure = gltf.scene.userData.aetherion ?? {};
+  // How far each sleeve lets its arm go (tools/characters/folk/gestures.mjs).
+  const free = (side, pose) => figure.reach?.[side]?.[pose] ?? 1, prop = figure.held || Math.min(free('R', 'carry'), free('L', 'carry')) < .8 ? null : PROPS[look.job]; // most people came with their own tools
   skin.castShadow = true; skin.receiveShadow = true; skin.frustumCulled = false;
-  body.animator.stride = gltf.scene.userData.aetherion?.stride ?? 1;
+  body.animator.stride = figure.stride ?? 1;
   dyeCloth(skin, ...look.dyes);
   const item = prop && new Mesh(propGeometry(prop.make), propMaterial()), pen = prop?.write && new Mesh(propGeometry(prop.write), propMaterial());
   for (const m of [item, pen]) if (m) { m.scale.setScalar(k); m.receiveShadow = true; holder.add(m); if (prop.turn && m === item) m.rotation.set(...prop.turn, 'YXZ'); }
   holder.scale.setScalar(look.scale);
-  const hands = !!gltf.scene.userData.aetherion?.held; // full hands stay where they are
+  const hands = !!figure.held; // full hands stay where they are
   let playing = '', grip = 0, held = 0, wait = 0, opacity = 1, still = 0, talk = 0;
   const own = Math.random() * 40, tempo = .85 + Math.random() * .3, wide = .75 + Math.random() * .5; // nobody shifts their weight on anybody else's beat
 
-  /** Bring one hand to a point in chest space, weighted. */
+  /** Bring one hand to a point in chest space, weighted. The hand goes with the forearm: held to its old heading it would break at the wrist. */
   function reach(side, x, y, z, w) {
     const upper = S[`upperarm.${side}`], fore = S[`forearm.${side}`], palm = S[`hand.${side}`]; if (!upper || !fore || !palm || w < .01) return;
-    upper.getWorldPosition(a); fore.getWorldPosition(b); palm.getWorldPosition(c); palm.getWorldQuaternion(hand);
+    upper.getWorldPosition(a); fore.getWorldPosition(b); palm.getWorldPosition(c);
     t.set(x * k, y * k, z * k).add(chest); holder.localToWorld(t); t.lerp(c, 1 - w);
     pole.set(side === 'L' ? .5 : -.5, -1, -.35).applyQuaternion(holder.quaternion);
     solveTwoBone(a, b, c, t, pole, ob, oc);
     rotateBoneToward(upper, a, b, ob); fore.getWorldPosition(b); palm.getWorldPosition(c); rotateBoneToward(fore, b, c, t);
-    setWorldQuaternion(palm, hand);
   }
   const lean = (bone, axis, angle) => { if (bone && Math.abs(angle) > 1e-4) { q.setFromAxisAngle(axis, angle); applyWorldRotation(bone, q); } };
   /** The idle clip is a soldier's. People stand on one hip, then the other, look about them, and talk with their hands. */
@@ -56,8 +57,8 @@ export function makePerson(gltf, look, parent) {
       holder.updateWorldMatrix(true, true);
       livingWeight(state.time, state.look);
       const spine = S.spine2 ?? S.spine1; spine.getWorldPosition(chest); holder.worldToLocal(chest);
-      const free = playing || state.fear > .15 ? 0 : 1, T = state.time, ease = Math.min(1, dt * 7);
-      grip += (free - grip) * ease; held += ((!hands && state.fear > .15 && state.speed < .2 ? 1 : 0) - held) * ease;
+      const idle = playing || state.fear > .15 ? 0 : 1, T = state.time, ease = Math.min(1, dt * 7);
+      grip += (idle - grip) * ease; held += ((!hands && state.fear > .15 && state.speed < .2 ? 1 : 0) - held) * ease;
       if (item) {
         const [x, y, z] = prop.at, beat = prop.sway ? Math.sin(T * (state.speed > .2 ? 9 : 1.6)) * prop.sway : 0, sweep = prop.sweep ? Math.sin(T * 2.1) * .17 : 0;
         item.position.set((x + sweep) * k, y * k + beat, z * k).add(chest);
@@ -74,14 +75,14 @@ export function makePerson(gltf, look, parent) {
         }
       }
       // Hands with nothing in them mark the words, in bursts, one more than the other.
-      still += ((state.speed < .2 && free ? 1 : 0) - still) * ease;
+      still += ((state.speed < .2 && idle ? 1 : 0) - still) * ease;
       if (!item && !hands) {
         const beat = T * tempo + own, say = state.distance < 26 && T ? Math.max(0, Math.sin(beat * .45) * 1.6 - .5) : 0; talk += (Math.min(1, say) * still - talk) * Math.min(1, dt * 4);
         const R = talk * .8, L = talk * Math.max(0, Math.sin(beat * .83)) * .8;
-        reach('R', -.2 - Math.sin(beat * 2.3) * .05, -.2 + Math.sin(beat * 4.1) * .06, .27 + Math.sin(beat * 3.1) * .04, R);
-        reach('L', .21 + Math.sin(beat * 2.7) * .04, -.22 + Math.sin(beat * 3.7) * .05, .25, L);
+        reach('R', -.2 - Math.sin(beat * 2.3) * .05, -.2 + Math.sin(beat * 4.1) * .06, .27 + Math.sin(beat * 3.1) * .04, R * free('R', 'offer'));
+        reach('L', .21 + Math.sin(beat * 2.7) * .04, -.22 + Math.sin(beat * 3.7) * .05, .25, L * free('L', 'offer'));
       }
-      if (held > .02) for (const side of ['R', 'L']) reach(side, ...COWER[side], held);
+      if (held > .02) for (const side of ['R', 'L']) reach(side, ...COWER[side], held * free(side, 'guard'));
     },
     fade(v) { if (Math.abs(v - opacity) < .004) return; opacity = v; body.setFade(v); if (item) item.visible = item.visible && v > .6; if (pen) pen.visible = item.visible; },
     get opacity() { return opacity; },

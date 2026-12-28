@@ -56,7 +56,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
   const clearColor = new Color(), distortionClear = new Color(.5, .5, 0);
   let mist, shafts, blur, composer, sceneTarget, scenePass, bloom, output, distortionPass, distortionTarget, ao, grade, fxaa, upscale;
   const field = new Vector2(1, 1), surface = new Vector2();
-  let checkTarget = true, previousRatio;
+  let checkTarget = true, previousRatio, eased = false;
   if (enabled) {
     // High and Ultra resolve MSAA exactly once, for the scene. The two
     // composer buffers contain only colour and never sample their own depth.
@@ -161,6 +161,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     features, disable,
     /** Set while the graphics card cannot keep up even at the lowest resolution: no light shafts, no motion blur. */
     lean: false,
+    /** Set when that was not enough: no contact shadows and no bloom either, and the mirror of the water is drawn less often. */
+    strained: false,
     /** The live passes, for QA and settings (null without the HDR chain). */
     passes: composer ? { sceneTarget, ao, shafts, blur, distortion: distortionPass, bloom, output, grade, fxaa, upscale } : null,
     /** Pixels the scene is drawn at, whatever the canvas measures. */
@@ -196,6 +198,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
       // The orbit camera says how open the shutter is: the player's setting, and nothing with reduced motion.
       if (blur) blur.enabled = blur.advance(dt, this.lean ? 0 : camera.userData?.shutter ?? 0);
+      if (eased !== this.strained) { eased = this.strained; if (ao) ao.enabled = !eased; if (bloom) bloom.enabled = !eased; }
       if (shafts) shafts.enabled = !this.lean && shafts.ready();
       // RenderPass turns off automatic clears until it finishes. Restore
       // the flag on failures too, or a direct redraw inherits stale depth.

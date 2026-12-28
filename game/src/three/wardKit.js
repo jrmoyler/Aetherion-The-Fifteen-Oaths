@@ -178,6 +178,13 @@ export async function loadCraft(low=false){
 // Only finishes whose shader reads nothing from the instance can be: their colour goes into the vertices.
 // What hangs over the lane keeps its own name and box, so that the clear passage under it can be proved.
 const GATHER=new Set(['enamel','brass']), OVERHEAD=new Set(['Arcade','Pendant','Silk','SilkHem']);
+// Whatever a model file packs its numbers in, as plain ones, once per shape.
+const plains=new WeakMap();
+function plain(a,size){
+  let out=plains.get(a);
+  if(!out){out=new Float32Array(a.count*size);for(let i=0;i<a.count;i++){out[i*size]=a.getX(i);out[i*size+1]=a.getY(i);if(size>2)out[i*size+2]=a.getZ(i);}plains.set(a,out);}
+  return out;
+}
 export function gather(batches,kit,dynamic=new Set()){
   const sets=new Map(), out=[];
   for(const [key,b] of batches){
@@ -192,10 +199,12 @@ export function gather(batches,kit,dynamic=new Set()){
     let verts=0,corners=0;
     for(const [,b] of list){const g=kit.geo[b.shape];verts+=g.attributes.position.count*b.items.length;corners+=g.index.count*b.items.length;}
     const position=new Float32Array(verts*3),normal=new Float32Array(verts*3),color=new Float32Array(verts*3),uv=new Float32Array(verts*2),index=new Uint32Array(corners);
-    const v=new T.Vector3(),c=new T.Color(),turn=new T.Matrix3();let at=0,i=0;
+    const c=new T.Color(),turn=new T.Matrix3();let at=0,i=0;
     for(const [key,b] of list){
       const g=kit.geo[b.shape],{position:P,normal:N,color:C,uv:U}=g.attributes;
+      const p=plain(P,3),q=plain(N,3),tone=plain(C,3),map=plain(U,2),r=turn.elements;
       for(const item of b.items){
+        const m=item.matrix.elements;
         turn.getNormalMatrix(item.matrix);c.set(item.color);
         const flip=item.matrix.determinant()<0;
         for(let k=0;k<g.index.count;k+=3){
@@ -203,10 +212,12 @@ export function gather(batches,kit,dynamic=new Set()){
           index[i++]=at+x;index[i++]=at+(flip?z:y);index[i++]=at+(flip?y:z);
         }
         for(let k=0;k<P.count;k++,at++){
-          v.fromBufferAttribute(P,k).applyMatrix4(item.matrix).toArray(position,at*3);
-          v.fromBufferAttribute(N,k).applyMatrix3(turn).normalize().toArray(normal,at*3);
-          color[at*3]=C.getX(k)*c.r;color[at*3+1]=C.getY(k)*c.g;color[at*3+2]=C.getZ(k)*c.b;
-          uv[at*2]=U.getX(k);uv[at*2+1]=U.getY(k);
+          const o=at*3,s=k*3,x=p[s],y=p[s+1],z=p[s+2],a=q[s],b=q[s+1],d=q[s+2];
+          position[o]=m[0]*x+m[4]*y+m[8]*z+m[12];position[o+1]=m[1]*x+m[5]*y+m[9]*z+m[13];position[o+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
+          const nx=r[0]*a+r[3]*b+r[6]*d,ny=r[1]*a+r[4]*b+r[7]*d,nz=r[2]*a+r[5]*b+r[8]*d,l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+          normal[o]=nx/l;normal[o+1]=ny/l;normal[o+2]=nz/l;
+          color[o]=tone[s]*c.r;color[o+1]=tone[s+1]*c.g;color[o+2]=tone[s+2]*c.b;
+          uv[at*2]=map[k*2];uv[at*2+1]=map[k*2+1];
         }
       }
       batches.delete(key);

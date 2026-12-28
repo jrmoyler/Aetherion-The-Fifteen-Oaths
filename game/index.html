@@ -23,6 +23,20 @@
   <noscript>Aetherion requires JavaScript to play. Enable JavaScript and reload.</noscript>
   <canvas id="game" tabindex="0" aria-label="Aetherion game world"></canvas>
   <div id="ui"></div>
+  <script>
+    // Plain script on purpose: it also runs where the game's own code cannot even be read.
+    (function () {
+      function tooOld() {
+        if (document.getElementById('too-old')) return;
+        var box = document.createElement('p'); box.id = 'too-old'; box.setAttribute('role', 'alert');
+        box.style.cssText = 'position:fixed;top:0;left:0;right:0;margin:0;padding:24px;color:#f4eee1;background:#182028;font:17px/1.5 sans-serif;z-index:2147483647';
+        box.appendChild(document.createTextNode('This browser is too old for Aetherion. A current Chrome, Edge, Firefox or Safari (15.4 or newer) can run it.'));
+        document.body.appendChild(box);
+      }
+      if (!('noModule' in document.createElement('script'))) tooOld();
+      window.addEventListener('error', function (e) { if (!window.__aetherion && e.error instanceof SyntaxError) tooOld(); });
+    })();
+  </script>
   <script type="module" src="./src/ui/pwa-register.js"></script>
   <script type="module" src="./src/main.js"></script>
 </body>

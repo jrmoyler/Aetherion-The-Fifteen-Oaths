@@ -120,3 +120,15 @@ test('a graphics card that misses 60 Hz by half answers relief and is not mistak
 test('fast screens are never asked for more than sixty', () => {
   for (const hz of [75, 90, 120, 144, 165]) { const b = createFrameBudget(); for (let i = 0; i < 4000; i++) b.sample(1000 / hz * (hz >= 120 && i % 7 === 0 ? 2 : 1)); assert.equal(b.scale, 1, `${hz} Hz`); }
 });
+
+test('a device that is still too slow at the lowest resolution gets a softer picture, and the tier below it always helps', () => {
+  const run = (budget, ms, n) => { for (let i = 0; i < n; i++) budget.sample(ms); };
+  const slow = createFrameBudget({ maxScale: .8 }); run(slow, 30, 60); assert.equal(slow.strained, false, 'not before the usual relief is used up');
+  run(slow, 45, 900); assert.equal(slow.strained, true); run(slow, 15, 12000); assert.deepEqual([slow.strained, slow.scale], [false, .8]);
+  const nearly = createFrameBudget({ maxScale: .8 }); run(nearly, 20.5, 6000); assert.equal(nearly.strained, false, 'almost sixty is not worth a soft picture');
+  const software = createFrameBudget({ strained: true }); run(software, 10, 12000); assert.equal(software.strained, true, 'drawn by the processor: that does not change');
+  for (const tier of Object.values(TIERS)) for (const [w, h, dpr] of [[1280, 720, 1], [1920, 1080, 1], [2560, 1440, 1]]) {
+    const usual = fieldPixelRatio(tier, w, h, dpr, .5), least = fieldPixelRatio(tier, w, h, dpr, .5, true);
+    assert.ok(least <= usual && w * h * least * least <= Math.max(w * h * (.5 / tier.renderScale) ** 2, 518400) + 1); if (tier.name === 'low') assert.ok(least ** 2 < usual ** 2 * .75, `${w}x${h}`);
+  }
+});

@@ -125,6 +125,8 @@ export async function initWorld(ctx){
     g.computeVertexNormals();if(size===TILE)addTerrainSkirt(g,res,terrainSkirtDepth(x,z,size,ctx.quality?.name,heightAt));
     const m=new THREE.Mesh(g,terrainMat);m.position.set(x,0,z);m.receiveShadow=true;return m;
   }
+  // While the game runs, meadows are laid out a little per frame.
+  let playing = false, sampling = false, coverEnd = 0;
   function updateTileDetail(tile) {
     if (medium) {
       const cast = rockShadows(viewX, viewZ, tile.bounds, tile.castingRocks);
@@ -133,7 +135,9 @@ export async function initWorld(ctx){
         for (const mesh of tile.boulders.children) mesh.castShadow = cast;
       }
     }
-    tile.visibleCoverCells = tile.updateCover(viewX, viewZ, ranges.cover);
+    const cells = tile.updateCover(viewX, viewZ, ranges.cover, playing ? Math.max(.2, coverEnd - performance.now()) : Infinity);
+    if (cells < 0) sampling = true;
+    tile.visibleCoverCells = Math.max(0, cells);
   }
   function* build({ix, iz, resolution}) {
     const key=ix+','+iz, existing=chunks.get(key);
@@ -173,10 +177,11 @@ export async function initWorld(ctx){
       const vary=seed(i+33,ix*19+iz*71);
       plants.push({key:pick.key,x:px,y:s.h-.12,z:pz,height:pick.height*(.72+vary*.56),turn:r*8,colour:flora.tint(o.biome,.86+vary*.28,pick.key)});
     }
-    function sampleCover() {
+    function* sampleCover() {
       const cover = [];
       const offLimits = (s,x,z) => s.h<=waterLevelAt(x,z)+.4||s.road<=6||s.plaza>=.1||s.lava>.1||cultivated(x,z);
       for(let i=0;i<(low?220:medium?500:900);i++){
+        if (i % 40 === 39) yield;
         const px=ix*TILE+seed(i+892,iz+ix*39)*TILE,pz=iz*TILE+seed(i+352,ix+iz*61)*TILE;const s=sampleTerrain(px,pz,{}),o=regionAt(px,pz);
         if(offLimits(s,px,pz))continue;
         const r=seed(i,ix+iz),index=flora.chooseCover(o.biome,seed(i+5,ix*3+iz*11),seed(i+9,ix*13+iz*5));if(index==null)continue;
@@ -199,6 +204,7 @@ export async function initWorld(ctx){
       }
       // Reeds hide the line where the marsh's banks go under.
       if(regionAt((ix+.5)*TILE,(iz+.5)*TILE).biome==='marsh')for(let i=0;i<(low?500:medium?1600:3200);i++){
+        if (i % 80 === 79) yield;
         const px=(ix+seed(i+41,iz*7+ix*51))*TILE,pz=(iz+seed(i+613,ix*5+iz*29))*TILE,depth=waterLevelAt(px,pz)-heightAt(px,pz);
         if(depth>.75||depth<-.3||noise2(px*.06+3,pz*.06)<-.15+Math.abs(depth-.2)*.4)continue;
         const r=seed(i,ix-iz);cover.push({biome:'marsh',index:REED,x:px,y:waterLevelAt(px,pz)-depth-.03,z:pz,scale:.7+r*.55,turn:r*9});
@@ -284,7 +290,8 @@ export async function initWorld(ctx){
   function updateView(x,z) {
     if(!Number.isFinite(x)||!Number.isFinite(z))return;
     const next=detailRanges(tier,ctx.camera);
-    if(viewX===x&&viewZ===z&&next.cover===ranges.cover)return;
+    if(viewX===x&&viewZ===z&&next.cover===ranges.cover&&!sampling)return;
+    sampling=false; coverEnd=performance.now()+2.5;
     viewX=x; viewZ=z; ranges=next;
     wind.coverRange.value=ranges.cover;
     for(const tile of chunks.values())updateTileDetail(tile);
@@ -311,10 +318,12 @@ export async function initWorld(ctx){
     const target=playerPosition ?? cameraPosition;
     flora.update(playerPosition,ctx.actors?.orbit?.reducedMotion,ctx.camera,ctx.render);
     if(playerPosition||(!cell&&target))focus(target.x,target.z);
+    playing=true;
     updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
     grass?.update(ctx.camera,playerPosition,wind.now,ctx.actors?.orbit?.reducedMotion);
     // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.
     stream();
+    playing=false;
     landmarks.update(dt,focusX,focusZ);
     water.update(Math.min(dt,.1),regionAt(focusX,focusZ).biome,target);
     districts.update(dt,target);
@@ -354,6 +363,7 @@ export async function initWorld(ctx){
     landmarks.dispose();
     for(const tile of chunks.values())unload(tile);
     chunks.clear();jobs.length=0;
+    architecture.dispose();
     water.dispose();scene.remove(architecture,horizon);creatures.dispose();flora.dispose();outcrops.dispose();grass?.dispose();atlas.dispose();
     horizon.geometry.dispose();terrainMat.dispose();
     architecture.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();if(m.isInstancedMesh)m.dispose();}});

@@ -21,7 +21,7 @@ test('pickTier maps device hints to tiers', () => {
   assert.equal(pickTier({ touch: false, mem: 16, cores: 12, gpu: 'integrated' }), 'medium');
   assert.equal(pickTier({ touch: false, mem: 4, cores: 4, gpu: 'integrated' }), 'low');
   assert.equal(pickTier({ touch: false, mem: 32, cores: 16, gpu: 'software' }), 'low');
-  assert.equal(pickTier({ touch: false, mem: 8, cores: 8, gpu: 'unknown' }), 'high');
+  assert.equal(pickTier({ touch: false, mem: 8, cores: 8, gpu: 'unknown' }), 'medium', 'a card nobody can name is not trusted with the high tier');
   assert.equal(pickTier({ touch: false, mem: 4, cores: 4, gpu: 'unknown' }), 'medium');
 });
 

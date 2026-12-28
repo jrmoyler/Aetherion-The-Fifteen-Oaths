@@ -79,7 +79,8 @@ test('fifteen native Three cities preserve finite geometry and collision metadat
   for (let i=0; i<15; i++) {
     const {x,y,z} = staged.sanctuaries[i].spawn;
     camera.position.set(x,y,z);
-    staged.update(.016);
+    // A jump across the map never stops the game: the town follows within moments, a few milliseconds a frame.
+    for (let n = 0; n < 3000 && !staged.children[i].visible; n++) staged.update(.016);
     assert.ok(staged.children[i].visible);
     assert.deepEqual(staged.children[i].userData, group.children[i].userData);
   }

@@ -130,6 +130,7 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Performed motion:** Motion Lab takes and Handcraft hands are baked in Blender 5.3.1 (`tools/blender/motion/`) into `motion-bank.generated.js` and `sheets/hand-bank.generated.js`. `motion-moves.js` fits them to each hero under the existing clip names, so combat timing is unchanged. The banks load with the first hero (`performances.js`), because they do not compress and would break the title-size budget. Tests that need them call `await loadPerformances()`.
 - **Spells:** imported packs stay as imported. `atelier-staging.js` and `flagship-staging.js` retune them from the game side, so each spell's own sculpture leads the shared glow and rings.
 - **People of the cities** (`three/townsfolk/`, `three/citizens.js`): 42 public-domain figures, rigged by `tools/characters/folk` into `assets/characters/folk/<id>.glb` (quest givers) and `<id>-far.glb` (passers-by). `townsfolk/cast.js` says who lives in which city. They must never share a body, face or costume with a hero.
+- **Townsfolk heads and hands:** `folk/faces.mjs` gives each head its own share of the texture; `folk/gestures.mjs` makes the hand clips per body and stores how far each sleeve lets its arm go (`reach`), which `person.js` obeys. Never copy a hero's clip onto them: figures sculpted with their hands in their lap throw the arms over the head. `townsfolk/hands.test.mjs` guards wrists and elbows.
 - **UI:** below 980 px wide or 560 px high the character window scrolls as one page. Columns with their own scroll collapse to strips in an auto-row grid.
 - **Finished heroes (Dec 2026):** all 30 `characters/oath-NN-*.glb` are complete meshes made from `assets/references/reference-062..091` with image-to-3D models (Meshy 7.5, TRELLIS, Rodin 2.5 on Krea), then rigged to the game's own skeleton and given the game's own clips, retargeted, with cloth motion baked into extra bones. They are tagged `authored-v1` plus `hands: 'empty'`, so face, hair and sheet costume are not built in code for them, and `arsenal.js` puts the equipped weapon in the right hand (`GRIP`) instead of on the back. About 33,000 to 34,700 triangles each. `docs/heroes/` shows each one beside its sheet. The forge, re-rig, refine and tailoring tools below apply to the *old* bodies: do not run them over these files.
 - **Old townsfolk bodies** (`characters/residents/`) were deleted on 26 Dec 2026. The sheet recipes remain because field armour is cut from them.
@@ -154,6 +155,15 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Looking at it:** Playwright drives a `vite preview` of `game/dist`; the software renderer runs below one frame a second, so browser tests need long limits and a quiet machine. `story-first-play` also needs the game server on port 8787.
 - **Not verified:** frame rate on a real GPU, sound, real phones and controllers, balance with real players.
 
+## Smoothness and old machines (28 Dec 2026)
+- **No frame waits for a shader:** `three/warm.js` prepares programs ahead; its gate (`ctx.render.gate`) leaves something new out for the few frames its program takes, and gives materials made alike the program that is there. A warning on the ground must never be late: `warningSamples()` is prepared at load. A test that draws frames by hand must call `gate.flush()` between them.
+- **Three draws see-through two-sided surfaces twice** and turns `material.side` round in between, so never use `side` to recognise them.
+- **Lost graphics context:** everything the gate knows goes with it (`gate.reset()`); it opens again in `finishResume`.
+- **Cities are built in a worker** (`architecture/cityWorker.js`, on the main thread if that fails) and appear over several updates.
+- **Relief order:** resolution, then shafts and blur, then `strained` (below the usual resolution floor, without ambient occlusion, bloom and glass blur). Software rendering starts strained. A graphics card nobody can name gets medium.
+- **Browsers:** WebGL 2 is required. `core/graphicsSupport.js` says what is wrong and what helps; the plain script in `index.html` speaks where modules do not run. No regex lookbehind: Safari before 16.4 cannot read the file at all.
+- **Not explained:** Chromium's software renderer now and then stops for seconds in its own process. All shaders together link in under 4 s, 88 ms at most, so it is not those.
+
 ## Light, shadow, motion and skin (28 Dec 2026)
 | Technique | Where | Tiers |
 | --- | --- | --- |
@@ -172,7 +182,6 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Seeing it:** `game/qa/motion-live.mjs` compares shutter open and shut in the real game; the hero must stay sharp.
 - **Hero surfaces are baked from their paint:** `tools/characters/bake_surfaces.py` (2 min for all 30) writes the mask (AO, roughness, metalness) and the relief. Where metal, glass and enamel are is written by eye in `hero_materials.py`, because grey cloth and grey steel are the same paint. Rebake after changing a hero's mesh or paint.
 - **Metal:** painted metal already holds painted reflections. Keep its roughness at .4 or more and its relief low, or it turns to crumpled foil.
-- **Mended meshes:** `tools/characters/tuck_under.py` was run once on oath-09-sorcerer, oath-14-ninja and oath-12-sorcerer. If those are exported again, run it again. What shows through a robe in a pose is a layer bound to other bones, not a fault in the paint.
+- **Mended meshes:** `tools/characters/tuck_under.py` was run once on oath-09-sorcerer, oath-14-ninja and oath-12-sorcerer. oath-09-sorcerer then had `--sleeves`, which binds a wide sleeve and its lining as one. If those are exported again, run it again. What shows through a robe in a pose is a layer bound to other bones, not a fault in the paint.
 - **When the card cannot keep up:** resolution goes first, then light shafts and motion blur (`frameBudget.lean`), then one tier lower on the next visit. Settings shows the measured frame rate and the 95th percentile.
-- **Known limit:** in some poses a small patch of oath-09-sorcerer's left sleeve lining shows through the sleeve.
 - **Not verified:** frame rate on a real GPU. Ultra's shadow filter and the shafts are the likeliest to cost.

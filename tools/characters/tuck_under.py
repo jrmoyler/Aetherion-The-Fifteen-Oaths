@@ -3,6 +3,7 @@
 
     python3 tools/characters/tuck_under.py oath-09-sorcerer oath-14-ninja      what lies under cloth stays under it
     python3 tools/characters/tuck_under.py --scraps oath-12-sorcerer           loose flakes under the soles are dropped
+    python3 tools/characters/tuck_under.py --sleeves oath-09-sorcerer          (after the first) a sleeve and its lining swing as one
 
 A robe, its lining and the limbs beneath follow different bones. Where they lie a finger apart on the resting body, one swings
 through the other. Covered cloth is therefore bound to the bones of the cloth that covers it, point for point, and a covered
@@ -78,10 +79,35 @@ def drop(j, b, prim, keep):
     raw = keep.astype({5123: '<u2', 5125: '<u4'}[i['componentType']]).tobytes(); b[o:o + len(raw)] = raw; i['count'] = keep.size
 
 
+def sleeves(j, b, prim, wide=.03):
+    """A wide sleeve and its lining were bound layer by layer. Every point of the cloth takes the mean binding of all cloth near it."""
+    at = prim['attributes']; get = lambda i: accessor(j, bytes(b), i); pos, tris = get(at['POSITION']).astype('f8'), get(prim['indices']).reshape(-1, 3).astype(int)
+    joints, weights = get(at['JOINTS_0']).astype(int), get(at['WEIGHTS_0']).astype('f8'); names = [j['nodes'][i].get('name', '') for i in j['skins'][0]['joints']]
+    full = np.zeros((len(pos), len(names))); np.add.at(full, (np.arange(len(pos))[:, None], joints), weights)
+    pick = lambda *keys: np.array([n.startswith(keys) for n in names]); hand = full[:, pick('hand', 'thumb', 'fingers')].sum(1)
+    home = np.linalg.inv(get(j['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype('f8'))[:, :3, 3]
+    done = 0
+    for side in 'LR':
+        # The arm itself, near the line from elbow to wrist, is no cloth.
+        a, c = (home[names.index(n + '.' + side)] for n in ('forearm', 'hand')); t = np.clip((pos - a) @ (c - a) / ((c - a) @ (c - a)), 0, 1.3); off = np.linalg.norm(pos - a - t[:, None] * (c - a), axis=1)
+        mine = np.array([n.endswith('.' + side) and n.startswith(('upperarm', 'forearm')) or n.startswith('cuff' + side) for n in names]); cloth = np.flatnonzero((full[:, mine].sum(1) > .6) & (hand < .05) & (off > .045))
+        out = np.zeros((len(cloth), len(names)))
+        for n in range(0, len(cloth), 256):
+            near = np.exp(-((pos[cloth[n:n + 256], None] - pos[None, cloth]) ** 2).sum(2) / (2 * wide * wide)); near[near < .01] = 0; out[n:n + 256] = near @ full[cloth] / near.sum(1, keepdims=True)
+        # Where the cloth ends it stays sewn to what it hangs on.
+        rim = np.ones(len(pos), bool); rim[cloth] = False; edge = pos[np.unique(tris[(rim[tris].any(1)) & (~rim[tris]).any(1)])]
+        far = np.array([np.linalg.norm(edge - q, axis=1).min() for q in pos[cloth]]) if len(edge) else np.full(len(cloth), 1.); k = np.clip(far / .04, 0, 1)[:, None]; full[cloth] = full[cloth] * (1 - k) + out * k; done += len(cloth)
+        for q in cloth: top = np.argsort(-full[q])[:4]; joints[q] = top; weights[q] = full[q, top] / full[q, top].sum()
+    for key, data in (('JOINTS_0', joints), ('WEIGHTS_0', weights)):
+        a = j['accessors'][at[key]]; v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); raw = data.astype({5121: 'u1', 5123: '<u2', 5126: '<f4'}[a['componentType']]).tobytes(); b[o:o + len(raw)] = raw
+    print('  sleeve points bound together:', done)
+
+
 def main(args):
     scraps = '--scraps' in args
-    for hero in [a for a in args if a != '--scraps']:
+    for hero in [a for a in args if not a.startswith('--')]:
         path = CAST / f'{hero}.glb'; j, b = glb(path); b = bytearray(b); prim = j['meshes'][0]['primitives'][0]; at = prim['attributes']
+        if '--sleeves' in args: sleeves(j, b, prim); write(path, j, b); continue
         if hero in DARN: darn(j, b, prim, DARN[hero])
         pos, nor = accessor(j, bytes(b), at['POSITION']).astype('f8'), accessor(j, bytes(b), at['NORMAL']).astype('f8'); tris = accessor(j, bytes(b), prim['indices']).reshape(-1, 3).astype(int)
         spots, same = np.unique(np.round(pos, 5), axis=0, return_inverse=True); same = same.ravel()

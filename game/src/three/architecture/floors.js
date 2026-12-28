@@ -68,11 +68,15 @@ export function contactMap(floor) {
   for (const [x0, z0, x1, z1, w] of floor.lanes) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)); for (let k = 0; k <= n; k++) splat(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n, w, 1, 1); }
   // Lamplight falls off with distance and adds up where two lamps meet; the outermost cells stay dark, for they repeat outwards.
   const lamps = floor.splats.filter((s) => s[3]);
-  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
-    const x = (i + .5) * cell - SPAN / 2, z = (j + .5) * cell - SPAN / 2, rim = Math.min(1, Math.min(i, j, N - 1 - i, N - 1 - j) / 12); let sum = 0;
-    for (const [lx, lz, r, power] of lamps) { const d = Math.max(0, Math.hypot(x - lx, z - lz) - r * .6); if (d < 12) sum += power * (1 - d / 12) ** 2 / (1 + d * d / 14); }
-    data[(j * N + i) * 4 + 2] = 255 * Math.min(1, sum * .62) * rim;
+  const sum = new Float64Array(N * N);
+  for (const [lx, lz, r, power] of lamps) {
+    const reach = 12 + r * .6;
+    for (let j = Math.max(1, Math.ceil(at(lz - reach))); j <= Math.min(N - 2, at(lz + reach)); j++) for (let i = Math.max(1, Math.ceil(at(lx - reach))); i <= Math.min(N - 2, at(lx + reach)); i++) {
+      const x = (i + .5) * cell - SPAN / 2 - lx, z = (j + .5) * cell - SPAN / 2 - lz, d = Math.max(0, Math.sqrt(x * x + z * z) - r * .6);
+      if (d < 12) sum[j * N + i] += power * (1 - d / 12) ** 2 / (1 + d * d / 14);
+    }
   }
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) data[(j * N + i) * 4 + 2] = 255 * Math.min(1, sum[j * N + i] * .62) * Math.min(1, Math.min(i, j, N - 1 - i, N - 1 - j) / 12);
   const map = new THREE.DataTexture(data, N, N); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
   return map;
 }

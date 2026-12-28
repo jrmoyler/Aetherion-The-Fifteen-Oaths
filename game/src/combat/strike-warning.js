@@ -3,7 +3,7 @@ import { combatFloor } from './surface.js';
 // Terrain samples keep the rim visible on banks and roads. A brighter fill sweeps out from the
 // creature as the wind-up runs, so the moment the sweep reaches the rim is the moment the blow lands;
 // the last 18 % flashes hot to say "now".
-import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, DoubleSide, AdditiveBlending, NormalBlending } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, DoubleSide, AdditiveBlending, NormalBlending } from 'three';
 // creature-client: `move` picks the shape (line for a charge or bolt, cone for a breath, ring for a nova, a growing
 // shadow under a dive) and `wind` times it; strikes aimed at other players nearby are drawn too, dimmer.
 // The move table loads with the world, not the title: until it has, only the sim's own sectors and zones are drawn.
@@ -12,6 +12,18 @@ const loadMoves = () => import('../three/creature/strike.js').then((m) => { move
 
 const SEG = 24;
 const PLAYER_RADIUS = .45; // shared/sim/index.js player collision radius
+
+const edgeMaterial = () => new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false, toneMapped: false });
+const fillMaterial = (shadow) => new MeshBasicMaterial({ color: shadow ? 0x05070a : 0xff5a1a, transparent: true, opacity: 0.16, side: DoubleSide, depthWrite: false, toneMapped: false, blending: shadow ? NormalBlending : AdditiveBlending });
+/** One unseen mark of each kind for the loading screen to prepare: the first warning of a visit must not come late. */
+export function warningSamples() {
+  const group = new Group(); group.name = 'Warning samples'; group.visible = false;
+  for (const material of [edgeMaterial(), fillMaterial(false), fillMaterial(true)]) {
+    const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(9), 3)); if (material.vertexColors) geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(9), 3)); geometry.setIndex([0, 1, 2]);
+    group.add(new Mesh(geometry, material));
+  }
+  return group;
+}
 
 export function inDanger(w, position) {
   if (!position) return false;
@@ -159,9 +171,7 @@ export function createStrikeWarnings(ctx, groundY) {
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     geometry.setIndex(indices);
-    const mesh = new Mesh(geometry, new MeshBasicMaterial({
-      vertexColors: true, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false, toneMapped: false,
-    }));
+    const mesh = new Mesh(geometry, edgeMaterial());
     mesh.name = shadow ? 'dive-windup' : line ? 'line-windup' : area ? 'area-windup' : 'claw-windup'; mesh.renderOrder = 3;
     // Sweep fill: a fan (apex + SEG+1 edge vertices) re-laid on the terrain as it grows.
     // A ring's fill is a band between its eye and the advancing front, so the eye stays visibly clear.
@@ -171,9 +181,7 @@ export function createStrikeWarnings(ctx, groundY) {
     const fillGeometry = new BufferGeometry();
     fillGeometry.setAttribute('position', new Float32BufferAttribute(fillPos, 3));
     fillGeometry.setIndex(fillIdx);
-    const fill = new Mesh(fillGeometry, new MeshBasicMaterial({
-      color: shadow ? 0x05070a : 0xff5a1a, transparent: true, opacity: 0.16, side: DoubleSide, depthWrite: false, toneMapped: false, blending: shadow ? NormalBlending : AdditiveBlending,
-    }));
+    const fill = new Mesh(fillGeometry, fillMaterial(shadow));
     fill.name = area ? 'area-windup-fill' : 'claw-windup-fill'; fill.renderOrder = 4; fill.frustumCulled = false;
     mesh.add(fill);
     ctx.scene.add(mesh);
