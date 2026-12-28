@@ -57,7 +57,8 @@ node --test game/src/three/heroSurfaces.test.mjs
 node game/test/mirror.browser.mjs
 ```
 
-`bake_surfaces.py` reads the shipped GLBs and writes 512 × 512 WebP files under
+`bake_surfaces.py` here made the first masks, now kept in `tools/characters/masks/`. The shipped files come from
+`tools/characters/bake_surfaces.py`, which keeps their occlusion. The first bake reads the GLBs and writes 512 × 512 WebP files under
 `game/public/assets/characters/surfaces/`. Red stores bind-pose contact occlusion
 from twelve rays per vertex. Green and blue estimate roughness and metallic trim
 from each costume recipe, paint contrast and joint weights. These are artistic

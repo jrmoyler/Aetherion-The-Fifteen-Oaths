@@ -5,7 +5,7 @@ const HELD = [20, 25, 1000 / 30];
 /** Measure foreground presentation intervals, not simulation time. A vsync-capped
  * display cannot report spare headroom as FPS above its refresh rate. */
 export function createFrameBudget({ maxScale = 1, minScale = Math.min(0.5, maxScale), targetMs = 1000 / 60 } = {}) {
-  let scale = maxScale, elapsed = 0, frames = 0, stable = 0, missed = 0, severe = 0, bounded = 0;
+  let scale = maxScale, elapsed = 0, frames = 0, stable = 0, missed = 0, severe = 0, bounded = 0, lean = false;
   // The interval being aimed for. It is the target, unless the screen has shown that it presents no faster than `goal`.
   let goal = targetMs, held = 0, beat = 0, wait = 40, doubt = 0;
   const steady = HELD.map(() => 0);
@@ -16,6 +16,9 @@ export function createFrameBudget({ maxScale = 1, minScale = Math.min(0.5, maxSc
     get scale() { return scale; },
     /** Nothing left to give: the picture is as coarse as it is allowed to get. */
     get spent() { return scale <= minScale; },
+    /** The dear extras (light shafts, motion blur) are off: from the moment resolution is spent until all of it is back,
+     * so that they never flicker at the edge. */
+    get lean() { return lean; },
     /** Frame interval in ms the budget is working towards. */
     get goal() { return goal; },
     reset() { clear(); stable = 0; },
@@ -47,7 +50,7 @@ export function createFrameBudget({ maxScale = 1, minScale = Math.min(0.5, maxSc
         if (++stable >= 6) { next = Math.min(maxScale, scale + .04); stable = 0; }
       } else stable = 0;
       if (next === scale) return null;
-      scale = Number(next.toFixed(2)); return scale;
+      scale = Number(next.toFixed(2)); lean = scale <= minScale || (lean && scale < maxScale); return scale;
     },
   };
 }

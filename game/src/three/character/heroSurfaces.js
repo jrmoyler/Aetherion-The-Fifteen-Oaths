@@ -4,6 +4,7 @@ import { DataTexture, TextureLoader } from 'three';
 import { smoothPortrait } from './portraitNormals.js';
 import { fitPortrait } from './portrait.js';
 import { scatterSkin } from './heroSkin.js';
+import { withRelief } from './heroRelief.js';
 import { probeRim, withRim } from '../char-material-rim.js';
 
 // Matches the author's dry factor. Binding it up front prevents a second
@@ -17,16 +18,17 @@ function assign(material, map) {
   material.aoMap = material.roughnessMap = material.metalnessMap = map;
 }
 
-function request(url, material, load) {
+/** Share one picture between every hero that wears it. `take(map)` binds it, and is given null when the material goes. */
+function request(url, material, load, take = map => assign(material, map ?? dry)) {
   let entry = live.get(url);
   if (!entry) {
-    entry = { users: new Set() };
+    entry = { users: new Map() };
     live.set(url, entry);
     entry.ready = Promise.resolve().then(() => load(url)).then(texture => {
       if (!entry.users.size) { texture.dispose(); return false; }
       texture.flipY = false;
       entry.texture = texture;
-      for (const m of entry.users) assign(m, texture);
+      for (const bind of entry.users.values()) bind(texture);
       return true;
     }, () => {
       // Old offline caches can contain only the GLB. Keep the painted hero
@@ -35,12 +37,12 @@ function request(url, material, load) {
       return false;
     });
   }
-  entry.users.add(material);
-  if (entry.texture) assign(material, entry.texture);
+  entry.users.set(material, take);
+  if (entry.texture) take(entry.texture);
   material.addEventListener('dispose', function release() {
     material.removeEventListener('dispose', release);
     entry.users.delete(material);
-    assign(material, dry);
+    take(null);
     if (entry.users.size) return;
     if (live.get(url) === entry) live.delete(url);
     entry.texture?.dispose();
@@ -50,7 +52,7 @@ function request(url, material, load) {
 
 // Wicking darkens the hem more than the chest. Use rest height so the
 // tide mark follows the garment through rolls, steps and upper-body casts.
-export function weatherCloth(m, wet = { value: 0 }, relief = false) {
+export function weatherCloth(m, wet = { value: 0 }) {
   const prior = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (shader, renderer) => {
     prior.call(m, shader, renderer);
@@ -66,25 +68,12 @@ export function weatherCloth(m, wet = { value: 0 }, relief = false) {
         // A wet highlight breaks first along the metal embroidery and fittings.
         float burnish = smoothstep(.48, .9, metalnessFactor);
         roughnessFactor = mix(roughnessFactor, max(.16, roughnessFactor * .74), burnish);`);
-    if (relief) shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      // Small-scale relief from changes in painted dye. Attenuate in the
-      // distance and limit slopes across UV seams or grazing silhouettes.
-      {
-        vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
-        vec3 u = cross(dy,normal), v = cross(normal,dx);
-        float depth = dot(dx,u);
-        float h = dot(diffuseColor.rgb,vec3(.21,.72,.07));
-        float nearDetail = 1.-smoothstep(.004,.016,max(length(dx),length(dy)));
-        vec3 slope = .0018 * (u*dFdx(h)+v*dFdy(h)) * sign(depth) / max(abs(depth),1.e-8);
-        normal = normalize(normal - nearDetail * slope / max(1.,length(slope)*4.));
-      }`);
   };
-  m.customProgramCacheKey = () => key() + (relief ? '|paint-relief' : '|wicking');
+  m.customProgramCacheKey = () => key() + '|wicking';
   m.needsUpdate = true;
 }
 
-// Phones stream only their own 512² mask and, for exposed faces, the shared atlas.
+// Phones stream only their own 512² mask and, for exposed faces, the shared atlas; the relief map is for everyone else.
 // Nearby remote heroes opt in after visibility and animation budgets are known.
 export function fitHeroSurfaces(body, url, wet, local, compact, load = path => loader.loadAsync(path)) {
   const match = url.match(/\/characters\/(oath-\d{2}-(?:ninja|sorcerer))\.glb$/);
@@ -95,17 +84,18 @@ export function fitHeroSurfaces(body, url, wet, local, compact, load = path => l
   mesh.geometry = smoothPortrait(mesh.geometry);
   probeRim(mesh);
   withRim(m);
-  weatherCloth(m, wet, !compact);
+  weatherCloth(m, wet);
   if (compact && !local) return;
   const loadPortrait = fitPortrait(m, match[1], body.animator);
+  const relief = compact ? null : withRelief(m);
   if (!compact) scatterSkin(mesh, Boolean(loadPortrait));
   assign(m, dry);
   m.roughness = m.metalness = 1;
   m.aoMapIntensity = .76;
-  const path = url.replace(match[0], '/characters/surfaces/' + match[1] + '.webp');
+  const path = suffix => url.replace(match[0], '/characters/surfaces/' + match[1] + suffix + '.webp');
   body.loadSurface = () => {
     body.loadSurface = null;
-    body.surfaceReady = Promise.all([request(path, m, load), loadPortrait?.()]).then(([surface]) => surface);
+    body.surfaceReady = Promise.all([request(path(''), m, load), loadPortrait?.(), relief && request(path('-normal'), m, load, relief)]).then(([surface]) => surface);
   };
   if (local) body.loadSurface();
 }

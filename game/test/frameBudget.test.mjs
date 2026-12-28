@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createFrameBudget } from '../src/core/frameBudget.js';
+test('light shafts and motion blur go when resolution is spent, and return only when all of it is back', () => {
+  const budget = createFrameBudget({ maxScale: 1, minScale: .5 });
+  const run = (ms, until) => { for (let n = 0; n < 40000 && !until(); n++) budget.sample(ms); assert.ok(until()); };
+  run(41, () => budget.scale < 1); assert.equal(budget.lean, false);
+  run(41, () => budget.spent); assert.equal(budget.lean, true);
+  run(16.6, () => budget.scale > .7); assert.equal(budget.lean, true);
+  run(16.6, () => budget.scale === 1); assert.equal(budget.lean, false);
+});
+
 test('sustained slow frames lower scale within bounds, fast recovery is deliberately slower', () => {
   const b = createFrameBudget();
   for(let i=0;i<2000;i++) b.sample(40);

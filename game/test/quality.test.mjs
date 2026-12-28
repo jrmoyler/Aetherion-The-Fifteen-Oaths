@@ -32,6 +32,7 @@ test('auto detect never selects ultra; every tier declares the render knobs', ()
   for (const t of Object.values(TIERS)) {
     assert.ok(t.msaa >= 1 && t.anisotropy >= 1 && ['medium', 'high'].includes(t.shadowFilter), t.name);
     assert.equal(typeof t.softShadows, 'boolean', t.name);
+    assert.equal(t.water, { low: 'simple', medium: 'sky', high: 'reflective', ultra: 'reflective' }[t.name]);
   }
   assert.equal(TIERS.low.msaa, 1); assert.equal(TIERS.high.msaa, 4); assert.equal(TIERS.ultra.softShadows, true);
 });

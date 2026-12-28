@@ -159,6 +159,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
     mist,
     grade: grade?.uniforms ?? null,
     features, disable,
+    /** Set while the graphics card cannot keep up even at the lowest resolution: no light shafts, no motion blur. */
+    lean: false,
     /** The live passes, for QA and settings (null without the HDR chain). */
     passes: composer ? { sceneTarget, ao, shafts, blur, distortion: distortionPass, bloom, output, grade, fxaa, upscale } : null,
     /** Pixels the scene is drawn at, whatever the canvas measures. */
@@ -193,8 +195,8 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       distortionPass.enabled = Boolean(passes.distortion);
       grade.uniforms.time.value = (grade.uniforms.time.value + 1.618) % 97;
       // The orbit camera says how open the shutter is: the player's setting, and nothing with reduced motion.
-      if (blur) blur.enabled = blur.advance(dt, camera.userData?.shutter ?? 0);
-      if (shafts) shafts.enabled = shafts.ready();
+      if (blur) blur.enabled = blur.advance(dt, this.lean ? 0 : camera.userData?.shutter ?? 0);
+      if (shafts) shafts.enabled = !this.lean && shafts.ready();
       // RenderPass turns off automatic clears until it finishes. Restore
       // the flag on failures too, or a direct redraw inherits stale depth.
       const autoClear = renderer.autoClear;

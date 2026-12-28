@@ -19,14 +19,22 @@ export function skinReach(names, indices, weights) {
   return out;
 }
 
+/** How much of a pixel is skin, by its paint and by what carries it. Shared with heroRelief.js. */
+const FLESH = /* glsl */`#define HERO_SKIN
+varying float vHeroSkin;
+float heroFlesh(vec3 paint) {
+  // Flesh runs from red-brown to rose: red leads, blue trails, green lies between, and it is never vivid.
+  vec3 tone = sqrt(max(paint, 0.));
+  float hi = max(tone.r, max(tone.g, tone.b)), lo = min(tone.r, min(tone.g, tone.b)), sat = (hi - lo) / max(hi, .02);
+  float hue = tone.r >= hi - .001 && tone.b <= tone.g + .03 ? (tone.g - lo) / max(hi - lo, .01) : 0.;
+  return vHeroSkin * smoothstep(.16, .30, hue) * (1. - smoothstep(.74, .88, hue)) * smoothstep(.07, .17, sat) * (1. - smoothstep(.58, .74, sat)) * smoothstep(.12, .28, hi);
+}
+`;
+
 const SCATTER = /* glsl */`
 #if NUM_DIR_LIGHTS > 0
 {
-  // Flesh runs from red-brown to rose: red leads, blue trails, green lies between, and it is never vivid.
-  vec3 tone = sqrt(max(diffuseColor.rgb, 0.));
-  float hi = max(tone.r, max(tone.g, tone.b)), lo = min(tone.r, min(tone.g, tone.b)), sat = (hi - lo) / max(hi, .02);
-  float hue = tone.r >= hi - .001 && tone.b <= tone.g + .03 ? (tone.g - lo) / max(hi - lo, .01) : 0.;
-  float skin = vHeroSkin * smoothstep(.16, .30, hue) * (1. - smoothstep(.74, .88, hue)) * smoothstep(.07, .17, sat) * (1. - smoothstep(.58, .74, sat)) * smoothstep(.12, .28, hi);
+  float skin = heroFlesh(diffuseColor.rgb);
   #ifdef HERO_PORTRAIT
     skin = max(skin, skinWeight * (1. - cornea));
   #endif
@@ -66,7 +74,7 @@ export function scatterSkin(mesh, portrait = false) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aHeroSkin; varying float vHeroSkin;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHeroSkin = aHeroSkin;');
-    shader.fragmentShader = `${portrait ? '#define HERO_PORTRAIT\n' : ''}varying float vHeroSkin; uniform float cmSelfShade;\n${shader.fragmentShader
+    shader.fragmentShader = `${portrait ? '#define HERO_PORTRAIT\n' : ''}${FLESH}uniform float cmSelfShade;\n${shader.fragmentShader
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${SCATTER}`)}`;
   };
   m.customProgramCacheKey = () => `${key()}|hero-skin${portrait ? '-face' : ''}`;

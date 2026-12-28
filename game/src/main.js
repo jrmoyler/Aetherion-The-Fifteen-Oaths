@@ -180,7 +180,7 @@ async function startClient() {
     const playing = !unavailable && !ctx.net?.paused && !ctx.cinematicActive;
     if (playing && consecutive) {
       fieldStats.record(raw);
-      if (postprocessing.enabled && budget.sample(raw) !== null) resize();
+      if (postprocessing.enabled && budget.sample(raw) !== null) { postprocessing.lean = budget.lean; resize(); }
       if (now > nextWatch) { nextWatch = now + 1000; const lower = watchTier(frameMs, budget.spent); if (lower) bus.emit('quality:learned', { from: quality.name, to: lower }); }
     }
     if (pendingSize) applySize();

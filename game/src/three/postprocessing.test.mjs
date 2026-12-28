@@ -174,9 +174,13 @@ test('the High pass sequence never samples the active attachment and recovers it
   world.fog = new FogExp2('#fff', .002); world.userData.keyLights = { sun: key(), distant: key() }; camera.userData.shutter = 1;
   camera.position.x += .1; p.render(1 / 60);
   assert.ok(p.passes.blur.enabled && p.passes.shafts.enabled);
-  camera.userData.shutter = 0; p.render(1 / 60);
+  // A card that cannot keep up is spared both, moving camera or not.
+  p.lean = true; camera.position.x += .1; p.render(1 / 60);
+  assert.ok(!p.passes.blur.enabled && !p.passes.shafts.enabled);
+  p.lean = false; camera.userData.shutter = 0; p.render(1 / 60);
   assert.equal(p.passes.blur.enabled, false);
-  assert.equal(displays, 6);
+  assert.ok(p.passes.shafts.enabled);
+  assert.equal(displays, 7);
   fail = true;
   assert.throws(() => p.render(1 / 60), /lost scene target/);
   assert.equal(renderer.autoClear, true);

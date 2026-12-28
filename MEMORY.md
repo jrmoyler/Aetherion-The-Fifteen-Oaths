@@ -133,7 +133,7 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **UI:** below 980 px wide or 560 px high the character window scrolls as one page. Columns with their own scroll collapse to strips in an auto-row grid.
 - **Finished heroes (Dec 2026):** all 30 `characters/oath-NN-*.glb` are complete meshes made from `assets/references/reference-062..091` with image-to-3D models (Meshy 7.5, TRELLIS, Rodin 2.5 on Krea), then rigged to the game's own skeleton and given the game's own clips, retargeted, with cloth motion baked into extra bones. They are tagged `authored-v1` plus `hands: 'empty'`, so face, hair and sheet costume are not built in code for them, and `arsenal.js` puts the equipped weapon in the right hand (`GRIP`) instead of on the back. About 33,000 to 34,700 triangles each. `docs/heroes/` shows each one beside its sheet. The forge, re-rig, refine and tailoring tools below apply to the *old* bodies: do not run them over these files.
 - **Old townsfolk bodies** (`characters/residents/`) were deleted on 26 Dec 2026. The sheet recipes remain because field armour is cut from them.
-- **Finished heroes, known limits:** the hand has a thumb and one block of fingers (the code-built costumes had 30 finger joints); knees can show through the robe in the `cast_aoe` crouch on 06, 10, 14 and 15-sorcerer; long robes stretch in deep poses; 10-ninja is 2.15 m tall and slides a foot in `heavy_slam`; HUD portraits still show the old faces.
+- **Finished heroes, known limits:** the hand has a thumb and one block of fingers (the code-built costumes had 30 finger joints); knees can show through the robe in the `cast_aoe` crouch on 06, 10, 14 and 15-sorcerer; long robes stretch in deep poses; 10-ninja is 2.15 m tall and slides a foot in `heavy_slam`.
 - **Robes:** hems hang from the hips (`sheets/clearance.js`), never from foot or toe bones.
 - **Captures:** `game/qa/README.md` explains the showcase stills, film and before/after sheets. Do not edit `game/src` while a capture runs: hot reload breaks the shot.
 - **Not verified:** frame rate on a real GPU, real phones.
@@ -162,11 +162,17 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 | Motion blur | `three/motionBlur.js` from scene depth, with a capsule for each of the 8 nearest bodies | high, ultra |
 | Skin scattering | `three/character/heroSkin.js` on the finished heroes; townsfolk have theirs in `townsfolk/dye.js` | all but low and handhelds |
 | Ambient occlusion | GTAO in `postprocessing.js`, baked AO in the ORM maps | GTAO high, ultra |
-| Planar reflection | `three/ground/water.js` | high, ultra |
+| Planar reflection | `three/ground/water.js`, for `water: 'reflective'`; medium is `'sky'`, no mirror, to keep its draw budget | high, ultra |
+| Hero relief and micro detail | `three/character/heroRelief.js`: one normal map per hero, plus thread, leather grain and pores close up | all but low and handhelds |
 - **Shadow map kind:** always take `renderer.shadowMap.type` from `shadowMapType(quality)`. Ultra reads raw depth, the others a hardware compare; the light shafts ask the map itself which it is.
 - **The patch matches code, not comments:** the published three.js build strips comments from its shader chunks. `softShadows.test.mjs` runs against that build, so a three.js update that moves the seams fails there first.
 - **`shadow.radius`** means texels with PCF and penumbra per unit of depth on ultra; `shadowRadius()` works it out.
 - **Motion blur is never forced:** Settings has a slider down to 0 and Reduce motion switches it off. The shutter is a fixed time, so a low frame rate does not smear more.
 - **Shaft density follows the realm's fog.** It is capped in `airDensity`; raise it and dawn turns into a white veil.
 - **Seeing it:** `game/qa/motion-live.mjs` compares shutter open and shut in the real game; the hero must stay sharp.
+- **Hero surfaces are baked from their paint:** `tools/characters/bake_surfaces.py` (2 min for all 30) writes the mask (AO, roughness, metalness) and the relief. Where metal, glass and enamel are is written by eye in `hero_materials.py`, because grey cloth and grey steel are the same paint. Rebake after changing a hero's mesh or paint.
+- **Metal:** painted metal already holds painted reflections. Keep its roughness at .4 or more and its relief low, or it turns to crumpled foil.
+- **Mended meshes:** `tools/characters/tuck_under.py` was run once on oath-09-sorcerer, oath-14-ninja and oath-12-sorcerer. If those are exported again, run it again. What shows through a robe in a pose is a layer bound to other bones, not a fault in the paint.
+- **When the card cannot keep up:** resolution goes first, then light shafts and motion blur (`frameBudget.lean`), then one tier lower on the next visit. Settings shows the measured frame rate and the 95th percentile.
+- **Known limit:** in some poses a small patch of oath-09-sorcerer's left sleeve lining shows through the sleeve.
 - **Not verified:** frame rate on a real GPU. Ultra's shadow filter and the shafts are the likeliest to cost.
