@@ -1,7 +1,9 @@
 // Device capability tiers. Every visual module reads ctx.quality and must degrade gracefully.
 //   renderScale   internal resolution multiplier (dynamic resolution may lower it further)
 //   msaa          hardware multisample count on the scene render target (1 = FXAA only)
-//   shadowFilter  'medium' | 'high' PCF kernel; softShadows = contact-hardening (PCSS) on top
+//   shadowFilter  'medium' (1 texel) | 'high' (wider) PCF disc; softShadows = contact hardening instead (three/softShadows.js)
+//   ssao          GTAO, and with it the resolved scene depth that light shafts and motion blur read (high, ultra)
+//   water         'reflective' has a mirror on high and ultra only; medium shades the sky into the water (three/ground/water.js)
 //   anisotropy    texture anisotropic filtering level (clamped to the GPU cap)
 const TIERS = {
   low: { name: 'low', renderScale: 0.8, shadows: false, shadowSize: 1024, cascades: 1, ssao: false, bloom: false, grass: 0.15, drawDistance: 650, particles: 0.35, water: 'simple', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 4 },

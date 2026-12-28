@@ -15,6 +15,7 @@ import { createFrameBudget } from './core/frameBudget.js';
 import * as UI from './ui/index.js';
 import * as Net from './net/index.js';
 import { createWorldLights } from './three/world-lights.js';
+import { shadowMapType } from './three/softShadows.js';
 import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
 import { initObjectiveBeacon } from './three/objectiveBeacon.js';
@@ -36,7 +37,7 @@ async function startClient() {
   renderer.shadowMap.enabled = quality.shadows;
   // Reading a program's log waits for the driver. Shader mistakes are caught in development and by the browser tests.
   if (import.meta.env?.PROD) renderer.debug.checkShaderErrors = false;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = shadowMapType(quality);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#aebcc4');
   scene.fog = new THREE.FogExp2('#aebcc4', .0018);
@@ -252,6 +253,7 @@ async function startClient() {
   ctx.vfx = await initVFX(ctx);
   ctx.setLoading(.78, 'Equipping your hero');
   ctx.actors = await initActors(ctx);
+  if (postprocessing.passes?.blur) postprocessing.passes.blur.bodies = (each) => ctx.actors.forEach(each);
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
   const disposeOathlight = initOathlight(ctx);

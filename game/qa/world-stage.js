@@ -11,6 +11,7 @@ import { initAtmosphere } from '../src/three/atmosphere.js';
 import { initSurfaceState } from '../src/three/surfaceState.js';
 import { initWorld } from '../src/three/world.js';
 import { createWorldLights } from '../src/three/world-lights.js';
+import { shadowMapType } from '../src/three/softShadows.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { heightAt } from '@shared/terrain.js';
 
@@ -21,7 +22,7 @@ export async function open({ tier = 'high', oath = 'oath-09', width = 1280, heig
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = quality.shadows ? .95 : .86;
-  renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = shadowMapType(quality);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(53, width / height, .3, 4000);
   scene.fog = new THREE.FogExp2('#aebcc4', .0018);
   const postprocessing = createPostprocessing(renderer, scene, camera, quality);

@@ -112,6 +112,8 @@ export function createSettings(ui) {
       toggle('showFps', 'Show frame rate', (v) => ui.hud?.showFps(v)),
       field,
       toggle('reduceMotion', 'Reduce motion', (v) => setForcedReducedMotion(v)),
+      // Drawn on High and Ultra only (three/motionBlur.js); reduced motion switches it off whatever this says.
+      ...(['high', 'ultra'].includes(ctx.quality?.name) ? [slider('motionBlur', 'Motion blur', 0, 1, 0.05, pct)] : []),
       toggle('minimapRotate', 'Rotate minimap'),
       ...(ui.touchMode ? [] : [toggle('menuBar', 'Always show the menu buttons')])),
     sec('Audio',

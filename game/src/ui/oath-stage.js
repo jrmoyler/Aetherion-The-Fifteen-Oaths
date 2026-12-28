@@ -146,7 +146,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-      renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
       scene = new THREE.Scene(); scene.fog = new THREE.Fog('#080b11', 7, 14);
       const pmrem = new THREE.PMREMGenerator(renderer), room = studio(); environment = pmrem.fromScene(room, .02); room.children[0].geometry.dispose(); room.children[0].material.dispose(); pmrem.dispose();
       scene.environment = environment.texture; scene.environmentIntensity = .85;

@@ -36,8 +36,6 @@ export class OrbitCamera {
   constructor(ctx) {
     this.ctx = ctx;
     const cam = ctx.camera;
-    this.pan = { x:0, y:0 };
-    if (cam.userData) cam.userData.panExposure = this.pan;
     cam.near = NEAR_PLANE;
     cam.far = Math.max(1500, (ctx.quality?.drawDistance ?? 1500) * 1.4);
     cam.fov = CAM.fov * 180 / Math.PI;
@@ -63,6 +61,7 @@ export class OrbitCamera {
       this.baseFov = override >= 40 ? Math.min(80,override) : 0;
       this.shakeScale = Math.max(0, Math.min(1, Number(prefs.get('cameraShake')) || 0));
       this.leadEnabled = Boolean(prefs.get('cameraLead'));
+      this.shutter = Math.max(0, Math.min(1, Number(prefs.get('motionBlur')) || 0));
       if (this.reducedMotion) { this.shake = 0; this.intro = null; this.kick = 0; this.fovPunch = 0; }
     };
     refresh(); this.cleanup.push(prefs.subscribe(refresh));
@@ -117,7 +116,7 @@ export class OrbitCamera {
   /** Cut to the resting view behind the hero at `yaw`: what play looks like before anyone touches the camera. */
   settle(yaw = this.yaw) {
     this.intro = this.focusTurn = null;
-    this.yaw = this.lastYaw = yaw; this.pitch = this.lastPitch = CAM.pitch;
+    this.yaw = yaw; this.pitch = CAM.pitch;
     this.pivotInit = false; this.curDist = this.dist;
     this.shake = this.kick = this.fovPunch = this.lookIdle = this.speed = this.combatT = this.combatK = this.sprintK = this.slopeK = 0;
     this.lead.set(0, 0, 0); this.fovSmooth = null;
@@ -252,15 +251,8 @@ export class OrbitCamera {
       cam.lookAt(c);
       return;
     }
-    const pan = this.pan;
-    const delta = this.yaw - (this.lastYaw ?? this.yaw);
-    pan.x = pan.y = 0;
-    if (!this.intro && !this.reducedMotion && Math.abs(delta) < .3 && dt>0) {
-      const exposure = .0018 / Math.max(1/240,dt);
-      pan.x = Math.min(.003, Math.max(-.003, exposure * delta));
-      pan.y = Math.min(.004, Math.max(-.004, exposure * (this.pitch - (this.lastPitch ?? this.pitch))));
-    }
-    this.lastYaw = this.yaw; this.lastPitch = this.pitch;
+    // Motion blur (motionBlur.js): never in the opening orbit, never with reduced motion.
+    if (cam.userData) cam.userData.shutter = this.intro || this.reducedMotion ? 0 : this.shutter;
     const h = (a.body?.height ?? 1.8) * (a.root.scaling.y || 1);
     const ap = a.root.position;
     const swimming = a.controller?.swimming;

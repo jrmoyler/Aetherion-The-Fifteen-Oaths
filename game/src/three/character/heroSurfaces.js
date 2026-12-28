@@ -3,6 +3,7 @@
 import { DataTexture, TextureLoader } from 'three';
 import { smoothPortrait } from './portraitNormals.js';
 import { fitPortrait } from './portrait.js';
+import { scatterSkin } from './heroSkin.js';
 import { probeRim, withRim } from '../char-material-rim.js';
 
 // Matches the author's dry factor. Binding it up front prevents a second
@@ -97,6 +98,7 @@ export function fitHeroSurfaces(body, url, wet, local, compact, load = path => l
   weatherCloth(m, wet, !compact);
   if (compact && !local) return;
   const loadPortrait = fitPortrait(m, match[1], body.animator);
+  if (!compact) scatterSkin(mesh, Boolean(loadPortrait));
   assign(m, dry);
   m.roughness = m.metalness = 1;
   m.aoMapIntensity = .76;
