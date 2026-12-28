@@ -21,6 +21,7 @@ test('the scattering chains onto whatever the material already compiles', () => 
   assert.equal(prior, 1);
   assert.match(shader.fragmentShader, /^#define HERO_PORTRAIT/);
   assert.match(shader.fragmentShader, /cmSelfShade, directionalLightShadows/);
+  assert.match(shader.fragmentShader, /#ifdef SHADOW_PLANE\s+shadowPlane =/, 'compiles without the soft shadow patch');
   assert.match(material.customProgramCacheKey(), /hero-skin-face$/);
   assert.equal(scatterSkin({ geometry: new BufferGeometry(), material }), false, 'a body without a skeleton is left alone');
 });

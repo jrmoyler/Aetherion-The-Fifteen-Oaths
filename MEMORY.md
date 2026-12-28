@@ -153,3 +153,20 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - Thirty hero rules, real danger, fights on the road, saves that recover, readable effects and a 6 MB first visit: `docs/upgrades/TIED_TOGETHER.md` has the table, the rules worth keeping and the known limits. It wins over earlier sections on hero kits, ultimates, saves, precaching and difficulty.
 - **Looking at it:** Playwright drives a `vite preview` of `game/dist`; the software renderer runs below one frame a second, so browser tests need long limits and a quiet machine. `story-first-play` also needs the game server on port 8787.
 - **Not verified:** frame rate on a real GPU, sound, real phones and controllers, balance with real players.
+
+## Light, shadow, motion and skin (28 Dec 2026)
+| Technique | Where | Tiers |
+| --- | --- | --- |
+| Soft shadows | `three/softShadows.js` patches three's own `getShadow`: contact hardening (ultra), 12-tap disc (high), 5-tap (medium) | medium up |
+| Volumetric light | `three/lightShafts.js` marches both sun shadow maps at half resolution | high, ultra |
+| Motion blur | `three/motionBlur.js` from scene depth, with a capsule for each of the 8 nearest bodies | high, ultra |
+| Skin scattering | `three/character/heroSkin.js` on the finished heroes; townsfolk have theirs in `townsfolk/dye.js` | all but low and handhelds |
+| Ambient occlusion | GTAO in `postprocessing.js`, baked AO in the ORM maps | GTAO high, ultra |
+| Planar reflection | `three/ground/water.js` | high, ultra |
+- **Shadow map kind:** always take `renderer.shadowMap.type` from `shadowMapType(quality)`. Ultra reads raw depth, the others a hardware compare; the light shafts ask the map itself which it is.
+- **The patch matches code, not comments:** the published three.js build strips comments from its shader chunks. `softShadows.test.mjs` runs against that build, so a three.js update that moves the seams fails there first.
+- **`shadow.radius`** means texels with PCF and penumbra per unit of depth on ultra; `shadowRadius()` works it out.
+- **Motion blur is never forced:** Settings has a slider down to 0 and Reduce motion switches it off. The shutter is a fixed time, so a low frame rate does not smear more.
+- **Shaft density follows the realm's fog.** It is capped in `airDensity`; raise it and dawn turns into a white veil.
+- **Seeing it:** `game/qa/motion-live.mjs` compares shutter open and shut in the real game; the hero must stay sharp.
+- **Not verified:** frame rate on a real GPU. Ultra's shadow filter and the shafts are the likeliest to cost.

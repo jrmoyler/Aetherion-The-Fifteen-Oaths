@@ -93,6 +93,6 @@ export function patchSoftShadows() {
   patched = true;
   // Keep `shadowPlane` in scope for the cascades even when the filter could not be fitted.
   ShaderChunk.shadowmap_pars_fragment = (next === before ? before.replace('#ifdef USE_SHADOWMAP', '#ifdef USE_SHADOWMAP\nvec2 shadowPlane = vec2( 0.0 );') : next)
-    .replace('vec2 shadowPlane = vec2( 0.0 );', `vec2 shadowPlane = vec2( 0.0 );\n${SHADOW_PLANE}`);
+    .replace('vec2 shadowPlane = vec2( 0.0 );', `#define SHADOW_PLANE\nvec2 shadowPlane = vec2( 0.0 );\n${SHADOW_PLANE}`);
   return next !== before;
 }

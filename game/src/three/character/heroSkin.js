@@ -6,7 +6,6 @@
 // it, and light through thin parts (ears, nostrils, fingers) seen against the sun.
 import { BufferAttribute } from 'three';
 import { SELF_SHADE } from '../char-material-rim.js';
-import { patchCascades } from '../world-lights.js';
 
 const HEAD = /^(head|neck|jaw)/, LIMB = /^(hand|thumb|finger|forearm|upperarm)/;
 /** 0..1 per vertex: could this be skin, by the bones that move it? Heads fully, arms and hands a little less. */
@@ -38,7 +37,11 @@ const SCATTER = /* glsl */`
     // A head shades its own far side. Ask again with a hand's breadth of leeway: only what stands clear of the body counts.
     float open = 1.;
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-      if (receiveShadow) { shadowPlane = vec2(0.); open = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowIntensity, directionalLightShadows[0].shadowBias - cmSelfShade, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]); }
+      #ifdef SHADOW_PLANE
+        shadowPlane = vec2(0.);
+      #endif
+      // Plain three.js, without the soft shadow patch, compiles this as well.
+      if (receiveShadow) { open = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowIntensity, directionalLightShadows[0].shadowBias - cmSelfShade, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]); }
     #endif
     // Thin parts have an edge towards the eye and the sun behind them.
     float thin = pow(1. - clamp(dot(normal, eye), 0., 1.), 2.) * vHeroSkin, through = pow(clamp(dot(-toSun, eye) * .6 + .4, 0., 1.), 3.);
@@ -55,7 +58,6 @@ const SCATTER = /* glsl */`
 export function scatterSkin(mesh, portrait = false) {
   const g = mesh.geometry, m = mesh.material, { skinIndex, skinWeight } = g.attributes;
   if (!skinIndex || !skinWeight || !mesh.skeleton) return false;
-  patchCascades();
   if (!g.attributes.aHeroSkin) g.setAttribute('aHeroSkin', new BufferAttribute(skinReach(mesh.skeleton.bones.map((b) => b.name), skinIndex, skinWeight), 1, true));
   const prior = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (shader, renderer) => {
