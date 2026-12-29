@@ -17,6 +17,7 @@ function look(oath) {
   const o = OATH_BY_ID[oath], p = o.palette, wood = new THREE.Color(TIMBER[o.index - 1]), own = mix(o.accent, p.accent, .5);
   const L = { o, wood, pale: mix(wood, '#e0c69a', .45), dark: mix(wood, '#241a14', .4), cloth: mix(p.accent, own, .4), cream: mix('#e6dcc4', p.secondary, .22), clay: mix('#b4673f', p.trim, .38), slip: mix(p.accent, '#f0e2c4', .2), stone: mix(p.stone, '#a9a296', .45), iron: mix(p.trim, '#4a4a4c', .55), glow: mix(p.glow, '#fff0c8', .35), wicker: mix('#c39a58', wood, .25),
     goods: [mix(p.accent, '#c8432e', .35), mix('#d9a437', p.accent, .2), mix('#7f9a4a', p.trim, .25), mix('#e8dcc0', p.accent, .15)] };
+  const near = Math.hypot(L.cloth.r - L.cream.r, L.cloth.g - L.cream.g, L.cloth.b - L.cream.b); if (near < .3) L.cream = mix(p.trim, '#3a2c26', .45); // pale cloth is trimmed dark, or its stripes and emblem vanish
   looks.set(oath, L); return L;
 }
 

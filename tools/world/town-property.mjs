@@ -67,6 +67,7 @@ for (const m of computeMetas()) {
     const r = PROPERTY[sub].r; let best = null;
     for (const [i, a] of anchors.entries()) for (const p of good) {
       const d = Math.hypot(p.x - a.x, p.z - a.z); if (d > 9) continue;
+      if (sub === 'stall' && markets.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 7)) continue; // never across another trader's counter
       if (placed.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + r + (q.r + r > 2.2 ? PASS : PASS - .3))) continue;
       // Either snug against its wall or a full stride away from it: never a gap that half holds a body.
       const f = floor(p.x, p.z, r); if (!f) continue; const off = f.wall - r; if (off > 1 && off < PASS) continue;

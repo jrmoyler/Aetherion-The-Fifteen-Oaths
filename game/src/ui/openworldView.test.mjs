@@ -93,3 +93,12 @@ test('no em dashes in anything these screens say', () => {
   const v = JSON.stringify([V.covenantView(cov({ suspicion: 60 }), own), V.wildsView({ materials: { timber: 1 }, skills: {}, xp: {}, quota: { [own]: { taken: 9, limit: 8 } } }, { stations: [], camps: [] }), V.RELATION_WORDS, V.STATIONS]);
   assert.ok(!v.includes('\u2014'));
 });
+
+test('damaged town property offers mending at its price; sound pieces offer nothing', () => {
+  const e = { k: 'o', obj: 'prop', id: 'prop-01-0', sub: 'jars', name: "potter's jars", stage: 'broken' }, rich = { wilds: { materials: { timber: 9, stone: 9 } } };
+  assert.equal(V.objectAction({ ...e, stage: 'whole' }, rich), null);
+  assert.equal(V.objectAction({ ...e, sub: 'constructor' }, rich), null);
+  assert.deepEqual(V.objectAction(e, rich).send, { t: 'interact', id: 'prop-01-0' });
+  assert.match(V.objectAction(e, rich).label, /^Raise the potter's jars \(\d (stone|timber)/);
+  assert.match(V.objectAction({ ...e, stage: 'cracked' }, {}).label, /^Mend the potter's jars \(6 coins\)$/);
+});
