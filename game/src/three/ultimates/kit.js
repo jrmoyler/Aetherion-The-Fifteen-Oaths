@@ -210,7 +210,7 @@ export function createKit(tierName = 'medium') {
     /** Ground treatment of radius r. */
     disc(key, kind, r, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, DISC_F, uni(key, KINDS.disc[kind], i))); m.scale.set(r, 1, r); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; const l = layer(m, 2, { order: 2 }); l.lift = 0.07; l.u.uGrow.value = 1.2; return l; },
     /** The ground itself, changed: an opaque coat of radius r that shows on snow. */
-    ground(key, kind, r, len = r) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, GROUND_F, uni(key, KINDS.ground[kind], 1), { dark: true })); m.scale.set(r, 1, len); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; const l = layer(m, 2, { order: 1.5 }); l.lift = 0.06; l.u.uGrow.value = 1.2; l.u.uA.value = 1; return l; },
+    ground(key, kind, r, len = r) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, GROUND_F, uni(key, KINDS.ground[kind], 1), { dark: true })); m.scale.set(r, 1, len); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; const l = layer(m, 2, { order: 1.5 }); l.lift = 0.1; l.tilt = len; m.rotation.order = 'YXZ'; l.u.uGrow.value = 1.2; l.u.uA.value = 1; return l; },
     /** Soft darkness on the ground under an effect: the lighting beat. strength 0..1. */
     shade(key, r, strength = 0.6) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, SHADE_F, uni(key, 0, 1), { dark: true })); m.scale.set(r, 1, r); const l = layer(m, 2, { order: 1 }); l.lift = 0.04; l.u.uA.value = strength; return l; },
     pillar(key, kind, r, h, i = 1) { const m = new THREE.Mesh(geo.pillar, glow(PILLAR_V, PILLAR_F, uni(key, KINDS.pillar[kind], i), { body: kind === 'crown' ? 0.85 : kind === 'flame' ? 0.8 : 0.55 }));  m.scale.set(r, h, r); return layer(m, 560); },
@@ -275,7 +275,7 @@ export class Show {
     this.tw = Array.from({ length: TWEENS }, () => ({ on: false, set: null, a: 0, b: 0, t: 0, d: 1, delay: 0, ease: EASE.out, done: null }));
     this.origin = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, 1); this.yaw = 0;
     this.ground = (x, z) => 0; this.actor = () => null; this.self = true; this.calm = false; this.flashScale = 1;
-    this.cpos = new THREE.Vector3(); this.casterAt = null; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.b = { x: 0, y: 0, z: 0, dx: 0, dz: 1, yaw: 0 }; this.eye = null; this.hold = 0; this.bulk = 0;
+    this.cpos = new THREE.Vector3(); this.casterAt = null; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.b = { x: 0, y: 0, z: 0, dx: 0, dz: 1, yaw: 0 }; this.eye = null; this.wall = null; this.hold = 0; this.bulk = 0;
   }
   add(l) { if (!l) return null; this.layers.push(l); this.group.add(l.mesh); l.s0 = l.mesh.scale.clone(); l.e0 = l.mesh.material?.emissiveIntensity; return l; }
   /** A layer only the richer tiers carry (level 1 = medium and up, 2 = high). */
@@ -284,10 +284,13 @@ export class Show {
   /** Per-frame hook (dt, t): only for motion a tween cannot express. Must not allocate. */
   each(fn) { this.frame = fn; return this; }
   /** Put a layer on the ground at (x, z), dy above it, and show it. */
-  at(l, x, z, dy = 0) { if (!l) return null; l.used = true; l.leaving = false; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + (l.lift ?? 0) + dy, z); if (l.u?.uFade) l.u.uFade.value = 1; return l; }
-  /** Where a great form should stand: d metres past (x, z) as the viewer sees it, and clear of the target when that is a boss, so it towers behind the fight and never hides it.
+  at(l, x, z, dy = 0) { if (!l) return null; l.used = true; l.leaving = false; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + (l.lift ?? 0) + dy, z); if (l.tilt) this.lay(l, x, z); if (l.u?.uFade) l.u.uFade.value = 1; return l; }
+  /** Lay a ground coat along the slope it is on, so a hillside does not cut it in half. */
+  lay(l, x, z) { const m = l.mesh, e = Math.min(5, l.tilt * 0.55), s = Math.sin(m.rotation.y), c = Math.cos(m.rotation.y), f = this.ground(x + s * e, z + c * e), b = this.ground(x - s * e, z - c * e), r = this.ground(x + c * e, z - s * e), q = this.ground(x - c * e, z + s * e), lim = (v) => Math.max(-0.45, Math.min(0.45, Math.atan(v / (2 * e)) || 0)); m.rotation.x = -lim(f - b); m.rotation.z = lim(r - q); m.position.y = Math.max(m.position.y, (f + b + r + q) / 4 + l.lift); }
+  /** Where a great form should stand: d metres past (x, z) as the viewer sees it, and clear of the target when that is a boss (side: metres to its right as well), and never on the far side of a wall. so it towers behind the fight and never hides it.
    *  Writes this.b: x, z, y (ground) and yaw, the heading from the viewer to it (a mesh turned to yaw has its back to you, yaw + PI its face). */
-  beyond(x, z, d = 0) { const b = this.b, cam = this.eye?.(), c = this.casterAt; let dx = cam ? -cam.matrixWorld.elements[8] : c ? x - c.x : 0, dz = cam ? -cam.matrixWorld.elements[10] : c ? z - c.z : 0, l = Math.hypot(dx, dz); if (l < (cam ? 0.05 : 1.5)) { dx = this.dir.x; dz = this.dir.z; l = Math.hypot(dx, dz) || 1; } dx /= l; dz /= l; if (d > 0) d += 2.8 * this.bulk; b.dx = dx; b.dz = dz; b.x = x + dx * d; b.z = z + dz * d; b.y = this.ground(b.x, b.z); b.yaw = Math.atan2(dx, dz); return b; }
+  beyond(x, z, d = 0, side = 0) { const b = this.b, cam = this.eye?.(), c = this.casterAt; let dx = cam ? -cam.matrixWorld.elements[8] : c ? x - c.x : 0, dz = cam ? -cam.matrixWorld.elements[10] : c ? z - c.z : 0, l = Math.hypot(dx, dz); if (l < (cam ? 0.05 : 1.5)) { dx = this.dir.x; dz = this.dir.z; l = Math.hypot(dx, dz) || 1; } dx /= l; dz /= l; if (d > 0) d += 2.8 * this.bulk; b.dx = dx; b.dz = dz; side *= this.bulk; if (this.wall && d > 0) { const y = this.ground(x, z) + 1.6, f = this.wall(x, y, z, x + dx * d, y, z + dz * d); if (f < 1) { side += Math.sign(side || 1) * (1 - f) * d * 0.6 * this.bulk; d = Math.max(0, f * d - 1.2); } if (side && this.wall(x, y, z, x - dz * side, y, z + dx * side) < 1 && this.wall(x, y, z, x + dz * side, y, z - dx * side) >= 1) side = -side; }
+    b.x = x + dx * d - dz * side; b.z = z + dz * d + dx * side; b.y = this.ground(b.x, b.z); b.yaw = Math.atan2(dx, dz); return b; }
   /** The aftermath is being put away: a show stops posing its forms and lets them sink. */
   get sinking() { return this.ending > 0 && this.ending < 0.72; }
   /** Scale a layer evenly from a to b times k. */

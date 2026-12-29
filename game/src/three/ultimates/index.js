@@ -27,7 +27,7 @@ export function buildShow(kit, def, recipes) {
   return show;
 }
 
-export function createDirector({ scene, quality = () => 'medium', ground = () => 0, actor = () => null, selfId = () => null, emit = () => {}, calm = () => false, flashScale = () => 1, shake = () => 1, eye = null, daylight = () => 1, load = loadOath }) {
+export function createDirector({ scene, quality = () => 'medium', ground = () => 0, actor = () => null, selfId = () => null, emit = () => {}, calm = () => false, flashScale = () => 1, shake = () => 1, eye = null, wall = null, daylight = () => 1, load = loadOath }) {
   let dusk = null; // made with the first ultimate of your own
   const kits = new Map(), pool = new Map(), live = new Map(), modules = new Map(), pending = new Map();
   const kitFor = (tier) => { let k = kits.get(tier); if (!k) kits.set(tier, (k = createKit(tier))); return k; };
@@ -46,7 +46,7 @@ export function createDirector({ scene, quality = () => 'medium', ground = () =>
     const show = acquire(def, tier); if (!show) return;
     const old = live.get(e.src); if (old && old !== show) old.live = false, old.group.visible = false;
     show.self = mine; show.calm = calm(); show.flashScale = flashScale(); show.ground = ground; show.actor = (id) => actor(id ?? e.src);
-    show.cam = 0; show.clip = 0; show.src = e.src; show.eye = mine ? eye : null; live.set(e.src, show); show.begin(e); if (mine) darken(def);
+    show.cam = 0; show.clip = 0; show.src = e.src; show.eye = mine ? eye : null; show.wall = wall; live.set(e.src, show); show.begin(e); if (mine) darken(def);
   }
   function handle(e) {
     const def = ULTIMATE_BY_ID[e.id]; if (!def) return;
@@ -90,7 +90,7 @@ export function initUltimates(ctx) {
   const floor = (x, z) => { const y = ctx.actors?.player?.position?.y ?? 0; try { const h = combatFloor(ctx.world, x, z, y); return Number.isFinite(h) ? h : y; } catch { return y; } };
   const director = createDirector({
     scene: ctx.scene, quality: () => ctx.quality?.name ?? 'medium', ground: floor, actor: (id) => ctx.actors?.get?.(id) ?? null, selfId: () => ctx.net?.selfId ?? null,
-    emit: (name, payload) => ctx.bus.emit(name, payload), calm: () => Boolean(media?.matches || prefs?.get?.('reduceMotion')), flashScale: () => ctx.flashScale ?? 1, shake: () => 1, eye: () => ctx.camera ?? null, daylight: () => 1 - 0.75 * (ctx.render?.dark ?? 0),
+    emit: (name, payload) => ctx.bus.emit(name, payload), calm: () => Boolean(media?.matches || prefs?.get?.('reduceMotion')), flashScale: () => ctx.flashScale ?? 1, shake: () => 1, eye: () => ctx.camera ?? null, wall: (...seg) => ctx.collision?.segmentHit?.(...seg, 0.3) ?? 1, daylight: () => 1 - 0.75 * (ctx.render?.dark ?? 0),
   });
   const offs = [
     ctx.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'ult' && e.op !== 'ready') director.handle(e); }),

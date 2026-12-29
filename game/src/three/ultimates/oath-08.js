@@ -27,7 +27,7 @@ export default {
     s.each((dt, t) => { if (!still.mesh.visible || s.sinking) return; const q = 1 - Math.exp(-3.2 * dt); if (on) { x += (tx - x) * q; z += (tz - z) * q; } const g = s.ground(x, z), a = A * big * (0.75 + 0.25 * up), step = on ? t * 5.2 : 0, bob = on ? 0.05 * Math.abs(Math.sin(step)) : 0, m = still.mesh, fall = tip * 1.38, lean = on ? 0.045 * Math.sin(step) : 0;
       m.position.set(x - Math.cos(yaw) * 1.1 * tip, g + a * (bob - 0.95 * (1 - up)) + 1.6 * tip * big, z + Math.sin(yaw) * 1.1 * tip); m.scale.setScalar(a); m.rotation.set(0.03 * Math.cos(step), yaw + PI, lean + fall, 'YXZ'); legs.mesh.position.set(x, g, z); legs.mesh.scale.setScalar(a);
       for (let i = 0; i < 3; i++) { const b = yaw + 0.55 + i * 2.0944, lift = on ? 0.09 * Math.max(0, Math.sin(step + i * 2.1)) : 0; legs.place(i, Math.sin(b) * 0.19, 0.33 + lift - 0.95 * (1 - up) - 0.1 * tip, Math.cos(b) * 0.19, b, 1, 1, 1, -lift * 2.4 + (i === 1 ? 0.9 * tip : 0)); }
-      pool.mesh.position.set(x, g + 0.06, z); pool.mesh.scale.set(r * 1.25 * (1 + 0.35 * tip), 1, r * 1.25 * (1 + 0.35 * tip)); if (shade) shade.mesh.position.set(x, g + 0.04, z);
+      s.lay(pool, x, z); pool.mesh.position.set(x, g + 0.1, z); pool.mesh.scale.set(r * 1.25 * (1 + 0.35 * tip), 1, r * 1.25 * (1 + 0.35 * tip)); if (shade) shade.mesh.position.set(x, g + 0.04, z);
       if (bubbles.mesh.visible) { bubbles.mesh.position.set(x, g, z); bubbles.mesh.scale.set(r * 0.7, 1, r * 0.7); } if (head?.mesh.visible) head.mesh.position.set(x, g + a * 1.02, z); });
   },
 };
