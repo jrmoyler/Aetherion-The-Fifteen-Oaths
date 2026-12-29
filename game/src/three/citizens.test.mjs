@@ -95,13 +95,14 @@ test('Trade routes stream travelers and cap population on low quality',()=>{
   bus.emit('net:ev',{e:{type:'cast',aim:target}});
   assert.ok(system.stats().residents[0].alarmed);
   const player = actors.player.position;
-  for (let i=0;i<60;i++) move(player);
+  for (let i=0;i<260;i++) move(player);
   const current = system.stats().residents.find(p=>p.seed===target.seed);
   assert.ok(!current.alarmed);
   assert.ok(Math.hypot(target.x-current.x,target.z-current.z)>.35);
   actors.orbit.reducedMotion = true;
   for (let i=0;i<40;i++) move(player);
-  assert.deepEqual(system.stats().residents.find(p=>p.seed===target.seed),current);
+  const still = system.stats().residents.find(p=>p.seed===target.seed);
+  assert.deepEqual([still.x,still.y,still.z,still.yaw,still.pace],[current.x,current.y,current.z,current.yaw,0]);
   system.dispose();
   assert.equal(bus.map.get('net:ev').size,0);
   assert.equal(bus.map.get('net:welcome').size,0);

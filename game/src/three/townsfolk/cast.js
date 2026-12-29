@@ -41,5 +41,34 @@ const LINES = {
   gardener: ['Do not step on that one.', 'It bites if you water it late.', 'Everything grows back.'], goodwife: ['Eggs. Fresh ones.', 'You look thin.', 'Home before dark, I said.'], shepherd: ['Lost one near the ridge.', 'They hear things before we do.'],
   doctor: ['Any cough? Any at all?', 'Do not drink from the pools.', 'You will live. Probably.'], tailor: ['That seam will not hold.', 'I can take that in.', 'Stand straight.'], cane: ['I walked that road twice.', 'Slow is also a speed.'], philosopher: ['Who taught you to hurry?', 'I wrote that down somewhere.'], judge: ['Speak clearly.', 'It will be noted.'],
 };
-const FRIGHT = ['Get back!', 'Not here!', 'Run!'], CHEER = ['Did you see that?', 'It is down!', 'Remember that name.'];
-export const lineFor = (job, mood, roll, body) => { const list = mood === 'fear' ? FRIGHT : mood === 'cheer' ? CHEER : job !== 'guard' && LINES[body] || LINES[job] || LINES.pilgrim; return list[Math.abs(Math.floor(roll)) % list.length]; };
+/** What people say when something happens. {n}: the name you go by here, {el}: the element. Ten or so each. */
+export const SAY = {
+  notice: ['Did you hear that?', 'What was that?', 'Somebody is practising.', 'That shook the shutters.', 'Aim it at the sky, please.', 'Every week, somebody new.', 'My ears.', 'Is that allowed here?', 'Good form. Wrong place.', 'There it goes again.'],
+  yield: ['Give them room.', 'Step back, step back.', 'I am moving, I am moving.', 'Mind the street!', 'Watch where that lands.', 'Not over here!', 'Wider. They need it wider.', 'Excuse me. Quickly.', 'Someone will lose a hat.', 'Round the side, come on.'],
+  feared: ['That is {el}. Keep it away from us.', '{el}? Here?', 'We do not play with {el} here.', 'Put the {el} out!', 'My mother warned me about {el}.', 'Not {el}. Anything but {el}.', 'Who let {el} through the gate?', 'You know what {el} does to this place?', 'Take the {el} outside the walls.', 'I can smell the {el} from here.'],
+  fight: ['Get inside!', 'Behind the wall, quick!', 'Not here!', 'Leave it, leave it, run!', 'Heads down!', 'Fetch the watch!', 'Away from the street!', 'Where is my brother?', 'Under cover, all of you!', 'Do not stop to look!'],
+  boss: ['It is inside the walls!', 'Look at the size of it!', 'Run! Do not look back!', 'Out of its reach!', 'Somebody has to stop that!', 'It can see us!', 'Leave the cart!', 'To the houses! Go!', 'I thought they were only stories!', 'Keep something solid behind you!'],
+  hide: ['Is it still there?', 'Keep down.', 'Do not breathe so loud.', 'I cannot look.', 'Tell me when it is over.', 'Who is winning?', 'Stay behind me.', 'We should have gone to my sister\'s.', 'I can see its feet.', 'Quiet. Listen.'],
+  after: ['Is it over?', 'You first.', 'Count everyone.', 'My legs are still shaking.', 'Look at the state of the street.', 'I left my basket somewhere.', 'Slowly. It may come back.', 'We are all here. We are all here.', 'I need to sit down.', 'Well. That was a morning.'],
+  cheer: ['Did you see that?', 'It is down!', 'Remember that face.', 'The drinks are on my cousin!', 'They stood and it fell!', 'We owe you a supper.', 'I will tell this one badly for years.', 'The whole street thanks you!', 'You kept us whole.', 'Nobody else would have stayed.'],
+  broke: ['That was ours.', 'Who is going to mend that?', 'It stood there since my father\'s time.', 'Look what you did.', 'Do you know what that cost?', 'You break it and walk on. Of course.', 'We only just painted it.', 'Somebody worked on that all winter.', 'The warden will hear of this.', 'Oh, not that one.'],
+  mend: ['It looks better than before.', 'You did not have to. Thank you.', 'There. Good as it was.', 'Good hands.', 'Not many come back to fix it.', 'That holds. That holds well.', 'I will tell the others who did that.', 'Now that is a kindness.'],
+  shun: ['Keep walking.', 'That is the one they talk about.', 'Eyes down. They will pass.', 'We are closed.', 'I have nothing for you.', 'Not in front of the children.', 'Someone should fetch the warden.', 'I know what you did.', 'Come away. Come away now.', 'You are not welcome at my door.'],
+  shunned: ['That is the {n}.', 'Careful. {n}.', 'We know you, {n}.', 'Hide the good plates. {n}.', '{n}. Of all the days.', 'The {n} is back.', 'Mend it or leave, {n}.', 'I would not turn my back on the {n}.', 'They let the {n} walk about?', 'You heard what the {n} did?'],
+  warm: ['Good to see you.', 'You are always welcome here.', 'My door is open.', 'Safe road, friend.', 'They speak well of you.', 'Come by for soup.', 'The street feels safer already.', 'You did right by us.', 'Look who it is.', 'Tell me you ate something.'],
+  hailed: ['It is the {n}!', 'Walk well, {n}.', 'The {n}, on our street!', 'My son wants to be a {n}.', 'Here is to you, {n}.', '{n}! Over here!', 'We sleep better, {n}.', 'Make way for the {n}.', 'That is the {n}. The very one.', 'Anything you need, {n}.'],
+  gather: ['Again! Do that again!', 'Watch the hands.', 'I could look at this all day.', 'Give them a little room, everyone.', 'See? That is how it is done.', 'My cousin does it slower.', 'Best seat in the city.', 'Oh, that was a good one.', 'Do the big one!', 'Hush. They are thinking.'],
+};
+export const lineFor = (job, mood, roll, body) => { const list = SAY[mood] ?? (job !== 'guard' && LINES[body] || LINES[job] || LINES.pilgrim); return list[Math.abs(Math.floor(roll)) % list.length]; };
+/** A chooser that remembers: no line comes back while any of the last few is still in people's ears. */
+export function makeWords(memory = 6) {
+  const said = []; let at = 0;
+  return (mood, roll, names = {}) => {
+    const list = SAY[mood], n = list.length;
+    for (let i = 0; i < n; i++) {
+      const raw = list[(Math.abs(Math.floor(roll)) + i) % n]; if (said.includes(raw) || /\{(\w+)\}/.test(raw) && raw.match(/\{(\w+)\}/g).some((k) => !names[k.slice(1, -1)])) continue;
+      said[at++ % memory] = raw; return raw.replace(/\{(\w+)\}/g, (_, k) => names[k]).replace(/^./, (c) => c.toUpperCase());
+    }
+    return null;
+  };
+}
