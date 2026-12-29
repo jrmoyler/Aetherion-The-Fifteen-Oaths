@@ -177,6 +177,7 @@ export function craftKit(model,maps={},canopy=null,low=false) {
     water:new T.MeshStandardMaterial({roughness:.19,metalness:.21,normalMap:maps.metal?.[1]??null,normalScale:new T.Vector2(.19,.19)}),
     lamp:new T.MeshBasicMaterial({toneMapped:false}),
     shade:new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.46}),
+    beam:new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.2,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false}),
   };
   const time={value:0};
   if(canopy){
@@ -274,6 +275,41 @@ export async function loadCraft(low=false){
   return craftKit(results[0].value.scene,maps,results[1].value?.scene,low);
 }
 
+// What stands in the court at the end of a street belongs to that street alone (tools/blender/courts.py): one file each,
+// fetched on the way there and let go with the ward. A court whose file does not come is plainer, never a blocked road.
+export async function loadCourt(n,low=false){
+  if(n===9)return null;   // Axis Deep is built from the shared library
+  try{
+    const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(root+'courts/'+String(n).padStart(2,'0')+'.glb');
+    await finishDistrict(scene,{low});
+    return scene;
+  }catch(err){
+    console.warn('[All Roads] court',n,err.message);
+    return null;
+  }
+}
+/** The shared kit with one court's own pieces added. `drop` frees only what the court brought. */
+export function courtKit(kit,scene){
+  if(!scene)return {...kit,drop(){}};
+  const geo={...kit.geo},pieces={...kit.pieces},mat={...kit.mat},own=[];
+  scene.traverse(o=>{
+    if(!o.isMesh)return;
+    const {name}=o.material,finish=name.startsWith('Sculpt')||name==='ghost'||name==='clear'?name:'made '+name;
+    const shape='court '+o.name;
+    geo[shape]=o.geometry;own.push(o.geometry);
+    if(!mat[finish]){
+      if(finish==='ghost')mat[finish]=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.42,depthWrite:false,roughness:.2,emissive:0x35589c,emissiveIntensity:.5,side:T.DoubleSide});
+      else if(finish==='clear')mat[finish]=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.55,depthWrite:false,roughness:.14,metalness:.05,side:T.DoubleSide});
+      else mat[finish]=o.material;
+      own.push(mat[finish]);
+    }
+    for(const v of Object.values(o.material))if(v?.isTexture)own.push(v);
+    const key=(o.parent?.isGroup&&o.parent.parent&&o.parent.name&&o.name.startsWith(o.parent.name)?o.parent.name:o.name).replace(/_/g,' ');
+    (pieces[key]??=[]).push([shape,finish]);
+  });
+  return {...kit,geo,pieces,mat,drop(){for(const r of new Set(own))r.dispose();}};
+}
+
 // A settlement holds many crafted pieces that stand there once or twice: a desk, a wheel, a pantry. Each kind would be
 // a draw of its own, and one more in the shadow map. Those that never move and share a finish are set into one piece.
 // Only finishes whose shader reads nothing from the instance can be: their colour goes into the vertices.
@@ -361,6 +397,7 @@ export function masonry(kit,ward,collision) {
   function box(f,c,x,y,z,w,h,d,...rot){return part('block',f,c,x,y,z,w,h,d,...rot);}
   // One matrix for all the stuffs of a piece, so that moving it moves the whole.
   function craft(name,x,y,z,scale=1,spin=0,c=0xffffff,detail=false){
+    if(!kit.pieces[name]){absent.add(name);return new T.Matrix4();}   // a court file that never came
     const [first,...rest]=kit.pieces[name],m=part(first[0],first[1],c,x,y,z,scale,scale,scale,spin,0,0,detail);
     for(const [shape,finish] of rest){
       const key=shape+finish+detail;
@@ -384,15 +421,34 @@ export function masonry(kit,ward,collision) {
   function shade(x,z,w,d,y=.127){box('shade',0x170e09,x,y,z,w,.002,d);}
   function move(m,fn){
     const initial=m.clone();
-    moving.push((t,progress)=>{m.copy(initial);fn(m,t,progress);});
+    moving.push((t,progress)=>{m.copy(initial);fn(m,t,progress,turned,choice);});
   }
-  const anim=new Set(),owned=[];
+  // Every plate has two States. `turned` runs from the first to the second once the traveller has chosen here, and what
+  // depends on it alone is only worked out while it changes.
+  const staged=new Set(),settle=[],size=new T.Vector3();
+  let turned=-1,choice=null,was=0,spotted=true;
+  function when(m,fn){
+    const initial=m.clone();
+    staged.add(m);
+    settle.push(()=>{m.copy(initial);fn(m,turned,choice);});
+    return m;
+  }
+  function show(m,amount=s=>s){return when(m,(k,s,c)=>k.scale(size.setScalar(Math.max(1e-4,Math.min(1,amount(s,c))))));}
+  function turn(visit,t){
+    const goal=visit?.choice?1:0,step=t===was?1:Math.abs(t-was)/2.4;was=t;
+    const next=turned<0?goal:turned+Math.max(-step,Math.min(step,goal-turned));
+    if(next===turned&&choice===(visit?.choice??null))return;
+    turned=next;choice=visit?.choice??null;
+    for(const fn of settle)fn();
+    for(const mesh of reset)mesh.instanceMatrix.needsUpdate=true;
+  }
+  const absent=new Set(),anim=new Set(),reset=new Set(),owned=[];
   function finish(){
-    for(const {shape,finish,items,detail} of [...gather(batches,kit,dynamic),...batches.values()]){
+    for(const {shape,finish,items,detail} of [...gather(batches,kit,new Set([...dynamic,...staged])),...batches.values()]){
       const mesh=new T.InstancedMesh(shape.isBufferGeometry?shape:kit.geo[shape],kit.mat[finish],items.length);
       if(shape.isBufferGeometry)owned.push(shape);
       mesh.name=(shape.isBufferGeometry?'gathered':shape)+' · '+finish;
-      mesh.castShadow=!detail && !['shade','pane','made glass','lamp','water','halo','damask','hem'].includes(finish);
+      mesh.castShadow=!detail && !['shade','pane','made glass','lamp','water','halo','damask','hem','beam','ghost','clear'].includes(finish);
       mesh.receiveShadow=finish!=='shade' && finish!=='halo';
       items.forEach(({matrix,color},i)=>{
         mesh.setMatrixAt(i,matrix);
@@ -400,9 +456,12 @@ export function masonry(kit,ward,collision) {
         if(dynamic.has(matrix)){
           anim.add(mesh);
           moving.push(()=>mesh.setMatrixAt(i,matrix));
+        }else if(staged.has(matrix)){
+          reset.add(mesh);
+          settle.push(()=>mesh.setMatrixAt(i,matrix));
         }
       });
-      if(anim.has(mesh)){mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);}
+      if(anim.has(mesh)||reset.has(mesh)){mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);}
       if(detail) close.push(mesh);
       group.add(mesh);
     }
@@ -422,9 +481,13 @@ export function masonry(kit,ward,collision) {
     owned.push(material,geometry,map);
   }
   const dynamic=new Set();
-  return {group,bay,painting,box,craft,part,line,solid,shade,finish,move(m,f){dynamic.add(m);move(m,f);},
-    update(t,progress,near){
+  return {group,absent,bay,painting,box,craft,part,line,solid,shade,finish,when,show,mat:kit.mat,soft:!!kit.geo.aureole,has:name=>!!kit.pieces[name],
+    move(m,f){dynamic.add(m);move(m,f);return m;},
+    glint(m,f){dynamic.add(m);move(m,(k,t)=>{if(spotted)k.scale(size.setScalar(1e-4));else f(k,t);});},
+    update(t,progress,near,visit){
       kit.time.value=t;
+      spotted=!visit?.seen||!!visit.found;
+      turn(visit,t);
       for(const mesh of close) mesh.visible=near;
       for(const fn of moving) fn(t,progress);
       for(const mesh of anim) mesh.instanceMatrix.needsUpdate=true;
@@ -434,5 +497,6 @@ export function masonry(kit,ward,collision) {
       for(const mesh of group.children) mesh.dispose?.();
       owned.forEach(r=>r.dispose());
       solids.forEach(s=>collision.remove(s));
+      kit.drop?.();
     }};
 }

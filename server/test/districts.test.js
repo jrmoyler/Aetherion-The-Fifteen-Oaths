@@ -272,3 +272,34 @@ test('128 shifts require a local player, survive reconnect and pay once per coun
     assert.equal(next.p.districts.visits[site.n].work,15);
   }
 });
+
+test('the clue of each plate is found in its court, once, and only by somebody standing there', async () => {
+  const { clueAt, CLUE_GOLD } = await import('../../shared/district-clues.js');
+  const { STORIES } = await import('../../shared/district-stories.js');
+  const { p, S, act, visit, sim, status } = world();
+  const heard = []; const tell = S.sysTo; S.sysTo = (who, text) => { heard.push(text); return tell.call(S, who, text); };
+  const stand = (n) => { const c = clueAt(n); p.x = c.x; p.z = c.z; p.y = S.groundY(p.x, p.z); S.grid.move(p); S.pgrid.move(p); };
+  stand(4); act(4, 'look'); assert.equal(p.districts.visits[4]?.found ?? false, false, 'a stranger has nothing to look for');
+  for (const d of DISTRICTS) {
+    visit(d.n); const gold = p.gold;
+    act(d.n, 'look'); assert.equal(p.gold, gold, 'not from the gate of ' + d.name);
+    act(d.n, 'keep'); assert.ok(!heard.some((t) => t.includes(STORIES[d.n].secret)), 'the decision does not give it away');
+    stand(d.n); const before = p.gold; act(d.n, 'look'); act(d.n, 'look');
+    assert.equal(p.gold, before + CLUE_GOLD); assert.ok(status(d.n).found);
+    assert.equal(heard.filter((t) => t.includes(STORIES[d.n].secret)).length, 1);
+  }
+  const saved = sim.serialize(p.id);
+  assert.deepEqual(restore(saved.districts), p.districts);
+  assert.ok(JSON.stringify(saved.districts).length < 5000);
+});
+
+test('a save from before the clues keeps the details it had already been told', () => {
+  const old = restore({ visits: { 1: { seen: true, choice: 'keep' }, 2: { seen: true, choice: null }, 3: { seen: true, choice: 'share', found: false } } });
+  assert.deepEqual([1, 2, 3].map((n) => old.visits[n].found), [true, false, false]);
+});
+
+test('two trails set out from the estates the atlas names', async () => {
+  const { ESTATES } = await import('../../shared/estates.js');
+  const at = trails(null).filter((t) => t.start).map((t) => { const e = ESTATES.find((x) => x.id === t.start); return [t.steps[0], e.label, e.x, e.z]; });
+  assert.deepEqual(at, [[26, 'The Empty Approach', 1410, 45], [24, 'Heliotrope Gardens', 100, 340]]);
+});

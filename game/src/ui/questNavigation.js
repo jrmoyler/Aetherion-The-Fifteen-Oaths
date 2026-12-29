@@ -10,6 +10,15 @@ export function trackDistrict(quests, site) {
   });
 }
 
+/** The estate a story trail sets out from, marked like a district. */
+export function trackTrailStart(quests, trail, estate) {
+  roadPins.set(quests, {
+    id: 'trail:' + estate.id, district: null, chapter: 'All Roads · ' + trail.name,
+    objective: estate.label, title: trail.name, text: trail.text, kind: 'interact',
+    waypoint: { x: estate.x, z: estate.z, label: estate.label },
+  });
+}
+
 /**
  * The one objective the marker leads to. A tale of the saga (`saga`, see openworldView.sagaObjective) leads when the player
  * chose to follow it, or when the campaign has no thread of its own.

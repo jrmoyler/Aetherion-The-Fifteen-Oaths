@@ -33,7 +33,7 @@ for (let i = 1; i <= 15; i++) {
 }
 for (let i = 1; i <= 32; i++) {
   const plate = String(i).padStart(2, '0');
-  for (const file of ['districts/' + plate + '.glb', 'ui/roads/' + plate + '.webp']) {
+  for (const file of ['districts/' + plate + '.glb', 'ui/roads/' + plate + '.webp', 'ui/roads/sheets/' + plate + '.webp', ...(i === 9 ? [] : ['districts/courts/' + plate + '.glb'])]) {
     assert.ok(offline(file), 'offline district missing ' + file);
   }
 }
@@ -100,4 +100,5 @@ assert.ok(title < 3_200_000 && zipped < 1_200_000, 'title JS exceeds budget');
 // Raised from 24.6 MB for the connect-and-play upgrade (thirty ultimates, fifteen boss scripts, weapons, animals, and 4,930 spellbook casts in on-demand packs); everything added loads after the title (docs/upgrades/CONNECT_AND_PLAY.md).
 // The long story (some 63,000 words) is held by the offline realm's worker and by the journal's lazy index.
 // Raised from 29.6 MB for the city worker (313 kB with its own copy of three's geometry): towns are built off the main thread, which used to stop the game for up to three seconds. It loads after the title.
-assert.ok(all < 29_900_000, 'combined JS exceeds budget');
+// Raised from 29.90 MB for the thirty-one courts laid out after their atlas plates, each in two States (docs/upgrades/ALL_ROADS.md). They load after the title; their models are separate files, one a court.
+assert.ok(all < 29_950_000, 'combined JS exceeds budget');

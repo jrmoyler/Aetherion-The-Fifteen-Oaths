@@ -7,7 +7,9 @@ import { STORIES } from '@shared/district-stories.js';
 import { DISTRICTS } from '@shared/districts.js';
 import { DISTRICT_RANGE, districtStatus, trails } from '@shared/district-life.js';
 import { migration } from '@shared/migrations.js';
-import { trackDistrict } from './questNavigation.js';
+import { trackDistrict, trackTrailStart } from './questNavigation.js';
+import { ESTATES } from '@shared/estates.js';
+import { atClue, clueAt } from '@shared/district-clues.js';
 import { h } from './dom.js';
 import { ICONS } from './icons.js';
 import './roads.css';
@@ -18,7 +20,7 @@ const button = (label, onclick, key, cls = 'ae-btn') =>
   h('button', { type: 'button', class: cls, onclick, 'data-road': key }, label);
 const line = (...children) => h('div', { class: 'ae-roads__line' }, ...children);
 const note = text => h('p', { class: 'ae-roads__note' }, text);
-const stateLabel = s => s.returned ? 'Revisited' : s.choice ? 'Secret found' : s.seen ? 'Visited' : 'Unvisited';
+const stateLabel = s => s.returned ? 'Revisited' : s.found && s.choice ? 'Secret found' : s.choice ? 'Decided' : s.seen ? 'Visited' : 'Unvisited';
 
 export function createRoads(ui) {
   const { ctx, gs } = ui;
@@ -31,6 +33,7 @@ export function createRoads(ui) {
   const win = h('div', { class: 'ae-roads ae-window ae-panel', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'District journal' },
     h('div', { class: 'ae-titlebar' }, h('h2', null, 'All Roads'), back, close), body, notice);
   const journal = button('All Roads · Districts and story trails', () => open(), 'roads', 'ae-roads-link ae-roads-journal');
+  let trailStart = null, sheet = false;
   let site = null, tab = 'Nearby', signature = '', indexScroll = 0, lastRow = null;
   const status = n => districtStatus(gs.you.districts, n);
   const local = place => gs.alive && distance(gs.pos(), place) <= DISTRICT_RANGE;
@@ -38,6 +41,7 @@ export function createRoads(ui) {
 
   function pin(place) {
     gs.districtTarget = place;
+    trailStart = null;
     trackDistrict(gs.quests, place);
     ui.emit('quests');
   }
@@ -51,6 +55,7 @@ export function createRoads(ui) {
   function view(place) {
     if (!site) { indexScroll = body.scrollTop; lastRow = document.activeElement?.dataset.road; }
     site = place;
+    sheet = false;
     showPage();
     body.scrollTop = place ? 0 : indexScroll;
     const previous = !place && lastRow && body.querySelector(`[data-road="${lastRow}"]`);
@@ -67,6 +72,12 @@ export function createRoads(ui) {
     const active = gs.you.districts?.trial;
     if (active) return { label: 'Trial menu', d: 0, run: () => open(sites.get(active.n)) };
     for(const {site:place,rooms} of wards){
+      if(distance(p,place)>84) continue;
+      const seen=status(place.n);
+      if(seen.seen&&!seen.found&&gs.alive&&atClue(p,place.n)){
+        const clue=clueAt(place.n);
+        return {label:clue.label,d:Math.hypot(p.x-clue.x,p.z-clue.z),run:()=>{open(place);look(place);}};
+      }
       if(distance(p,place)>45) continue;
       const i=atHall(p,place.n);
       if(i<0) continue;
@@ -84,6 +95,12 @@ export function createRoads(ui) {
     if (!ctx.net?.send?.(msg)) say('The district could not be reached. Check your connection.');
   }
 
+  // The clue stands in the court, well past the gate, so it is checked against its own spot.
+  function look(place) {
+    say('');
+    if (!ctx.net?.send?.({ t: 'district', op: 'look', n: place.n })) say('The district could not be reached. Check your connection.');
+  }
+
   function row(place, key) {
     const s = status(place.n);
     const here = local(place);
@@ -95,11 +112,22 @@ export function createRoads(ui) {
     return b;
   }
 
+  function startOf(t) {
+    const estate = ESTATES.find(e => e.id === t.start);
+    if (!estate) return null;
+    const pinned = trailStart === t.start;
+    return button(pinned ? 'Stop following · ' + estate.label : 'Begins at ' + estate.label + ' · ' + Math.round(distance(gs.pos(), estate)) + ' m', () => {
+      pin(null);
+      if (!pinned) { trailStart = t.start; trackTrailStart(gs.quests, t, estate); ui.emit('quests'); }
+      refresh(true);
+    }, 'begin-' + t.start);
+  }
   function trailCard(t) {
     const next = sites.get(t.steps[t.progress]);
     return h('section', { class: 'ae-roads__trail' },
       h('small', null, next ? `Trail · ${t.progress} / ${t.steps.length}` : 'Trail complete'),
       h('h3', null, t.name), h('p', null, t.text),
+      t.start && !t.progress && startOf(t),
       next && next !== site && button('Next stop · ' + next.name, () => view(next), 'trail-' + next.n));
   }
 
@@ -183,7 +211,13 @@ export function createRoads(ui) {
     const caption = h('header', { class: 'ae-roads__plate' },
       h('img', { src: new URL('./ui/roads/' + id + '.webp', document.baseURI).href, alt: '' }),
       h('div', null, h('small', null, `${id} · ${place.kind} · ${stateLabel(s)}`), h('h3', null, name)));
-    const page = h('article', null, caption, note(`${place.place} · ${here ? 'Here' : Math.round(distance(gs.pos(), place)) + ' m'}`));
+    // The whole plate: section, modular kit and the court's two States.
+    const plate = button(sheet ? 'Hide design sheet' : 'Open design sheet', () => { sheet = !sheet; refresh(true); }, 'sheet', 'ae-roads-link');
+    plate.setAttribute('aria-expanded', String(sheet));
+    const art = sheet && h('img', { class: 'ae-roads__sheet', loading: 'lazy', width: 1536, height: 1024,
+      src: new URL('./ui/roads/sheets/' + id + '.webp', document.baseURI).href,
+      alt: `Design sheet for ${name}: the district in section, its modular kit and its two states` });
+    const page = h('article', null, caption, plate, art, note(`${place.place} · ${here ? 'Here' : Math.round(distance(gs.pos(), place)) + ' m'}`));
     const nav = line();
     if (gs.districtTarget === place) nav.append(button('Stop following', () => { pin(null); refresh(true); }, 'stop'));
     else if (!here) nav.append(button('Follow district', () => { pin(place); exit(); }, 'follow', 'ae-btn ae-btn--primary'));
@@ -227,7 +261,9 @@ export function createRoads(ui) {
     page.append(h('h4', null, place.title));
     if (s.seen) {
       page.append(h('p', null, STORIES[n].arrival));
-      if (s.choice) page.append(h('h4', null, s.choice === 'keep' ? 'Local choice' : 'Road choice'), note(s.decision), h('p', null, STORIES[n].secret));
+      if (s.choice) page.append(h('h4', null, s.choice === 'keep' ? 'Local choice' : 'Road choice'), note(s.decision));
+      page.append(h('h4', null, 'Look closer'), s.found ? h('p', null, STORIES[n].secret) : note(clueAt(n).label + '. A small light marks the place, in the court at the end of the street.'));
+      if (!s.found && gs.alive && atClue(gs.pos(), n)) page.append(button(clueAt(n).label, () => look(place), 'look', 'ae-btn ae-btn--primary'));
       if (s.returned) page.append(h('h4', null, 'On your return'), h('p', null, STORIES[n].returnVisit));
       page.append(note(`${s.contact} · Trust ${s.trust}  ·  ${s.society} · Favour ${s.favor}`));
     } else if (!here) page.append(h('p', null, 'Reach the entrance to meet the locals and discover their story.'));
@@ -253,7 +289,7 @@ export function createRoads(ui) {
 
   function refresh(force = false) {
     if (win.hidden) return;
-    const key = JSON.stringify([gs.you.districts, gs.you.gold, gs.alive, site && local(site),site && atHall(gs.pos(),site.n)]);
+    const key = JSON.stringify([gs.you.districts, gs.you.gold, gs.alive, site && local(site),site && atClue(gs.pos(),site.n),site && atHall(gs.pos(),site.n)]);
     if (!force && signature === key) return;
     signature = key;
     const focus = body.contains(document.activeElement) && document.activeElement.dataset.road;
@@ -269,7 +305,7 @@ export function createRoads(ui) {
   });
   return {
     win, journal, action, open, refresh, dispose: clock.dispose,
-    clearPin() { if (gs.districtTarget) pin(null); },
+    clearPin() { if (gs.districtTarget || trailStart) pin(null); },
     onOpen() { showPage(); body.scrollTop = 0; },
   };
 }
