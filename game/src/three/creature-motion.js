@@ -15,7 +15,7 @@ const MOTION = {
 };
 
 // Four-legged strikes: metres the body draws back and sinks before the blow, and is thrown forward in it.
-const LUNGE = { hound: [.2, .11, .42], boar: [.16, .04, .3], stag: [.16, .08, .3] };
+const LUNGE = { hound: [.14, .1, .28], boar: [.1, .04, .18], stag: [.1, .05, .16] };
 // The upright part of a serpent, which rears and throws itself at the target.
 const RISE = ['spine3', 'spine4', 'spine5', 'spine6'];
 
@@ -228,7 +228,7 @@ export class DenizenMotion {
   // golem's arms through the floor. Lay those joints down in turn, from the body out.
   collapse(graph) {
     const death = graph.sources.get('dead');
-    if (!death || !this.body.length) return;
+    if (!death || !this.boss || !this.body.length) return;   // every other body was laid down when it was built
     const k = death.w * smooth01((death.t / (graph.clips.get('death')?.duration ?? 1.6) - .16) / .5);
     if (k < .001) return;
     graph.root.getWorldPosition(right);
@@ -339,7 +339,7 @@ export class DenizenMotion {
         pitch(jaw, .16 * g + .5 * r); if (upright) arms((b, s) => roll(b, s * .3 * g));
         break;
       case 'coil':     // crouched low and drawn back, head down, then thrown
-        if (LUNGE[this.family]) this.lunge(graph, .9 * g, 0); else { this.heave(-.14 * g * this.size * this.sizeK); pitch(chest, .22 * g - .2 * r); }
+        if (LUNGE[this.family]) this.lunge(graph, .3 * g, 0); else { this.heave(-.14 * g * this.size * this.sizeK); pitch(chest, .22 * g - .2 * r); }
         pitch(head, .26 * g - .12 * r); pitch(neck, .12 * g);
         break;
       case 'spread':   // everything opens: wings, arms, shards; it rises on the breath before the burst

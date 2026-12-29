@@ -2,7 +2,7 @@
 // Open Covenant: the wielder's veins laid open on the ground, closed in a single beat.
 export default {
   ninja(s, k) {
-    const weight = s.add(k.solid('blood', k.geo.plumb, { color: '#5a1420', glowAmt: 0.35, rough: 0.3, metal: 0.65 })), term = s.add(k.disc('blood', 'clock', 4.5)), tether = s.add(k.strand('blood', 0.3, 0.3));
+    const weight = s.add(k.solid('blood', k.geo.plumb, { stuff: 'ice', color: '#5a1420', glowAmt: 0.35, rough: 0.3, metal: 0.65 })), term = s.add(k.disc('blood', 'clock', 4.5)), tether = s.add(k.strand('blood', 0.3, 0.3));
     const paid = s.add(k.strand('blood', 0.9, 0.4)), splash = s.add(k.motes('blood', 'burst', 300, 6, 5, 0.5)), ring = s.add(k.ring('blood', 0.22)), stain = s.stay(s.add(k.disc('blood', 'growth', 5.5))), sig = s.add(k.disc('blood', 'sigil', 3)), crown = s.add(k.pillar('blood', 'crown', 3, 4.6)); s.stay(weight);
     const spears = s.opt(1, () => s.stay(k.solid('blood', k.geo.spike, { count: 9, color: '#8c1226', glowAmt: 0.4, rough: 0.2, metal: 0.2 }))), crown2 = s.opt(1, () => k.pillar('blood', 'crown', 1.7, 7)), quake = s.opt(1, () => s.stay(k.disc('blood', 'crack', 5)));
     const coins = s.opt(1, () => k.motes('blood', 'gather', 200, 4, 2, 0.22)), lamp = s.add(k.light('blood', 5));

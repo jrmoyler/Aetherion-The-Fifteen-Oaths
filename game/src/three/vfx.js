@@ -2,9 +2,10 @@
 import { createFightClarity, guardEffects } from './fight-clarity.js';
 import {
   Group, Vector3, Color, BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial,
-  Mesh, MeshBasicMaterial, RingGeometry, IcosahedronGeometry, TorusGeometry,
-  Line, LineBasicMaterial, AdditiveBlending, DoubleSide, PlaneGeometry,
+  Mesh, MeshBasicMaterial, RingGeometry, SphereGeometry,
+  AdditiveBlending, DoubleSide, PlaneGeometry,
 } from 'three';
+import { crescent, sliver, splinter, stroke } from './sliver.js';
 
 export const ELEMENT_STYLES = {
   fire: { color: '#ff6b24', core: '#ffefad', motion: 'rise', form: 'flame' },
@@ -92,28 +93,28 @@ export async function initVFX(ctx) {
     if (spray) root.add(spray.mesh);
     let shockwave = null, flash = null;
     if (kind === 'impact') {
-      shockwave = new Mesh(new RingGeometry(.85, 1, 48), material(style.color));
+      shockwave = new Mesh(new RingGeometry(.85, 1, 128), material(style.color));
       shockwave.name = 'ImpactShockwave'; shockwave.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), groundNormal(ctx.world, origin));
       shockwave.position.y = .045; root.add(shockwave);
       flash = new Mesh(new PlaneGeometry(1, 1), glowMaterial(style.core));
       flash.name = 'ImpactFlash'; flash.position.y = .8; root.add(flash);
     }
-    function ring(r, thickness, tilt = -Math.PI / 2) { const m = new Mesh(new RingGeometry(r, r + thickness, 56), material(style.color,.65)); m.rotation.x = tilt; m.position.y = .08; root.add(m); accents.push(m); return m; }
+    function ring(r, thickness, tilt = -Math.PI / 2) { const m = new Mesh(new RingGeometry(r, r + thickness, 128), material(style.color,.65)); m.rotation.x = tilt; m.position.y = .08; root.add(m); accents.push(m); return m; }
     // Topology varies with the force rather than recolouring one generic particle cloud.
     if (kind === 'melee') {
-      const slash = new Mesh(new TorusGeometry(1.5,.055,5,36,Math.PI * 1.3),material(style.core));
+      const slash = new Mesh(crescent(1.5,.16,Math.PI * 1.3),material(style.core));
       slash.name = 'MeleeArc'; slash.rotation.x = Math.PI / 2.7; slash.position.y = 1; root.add(slash); accents.push(slash);
     } else if (['crystal','rock','leaf','shard','grid'].includes(style.form)) {
-      for (let i=0;i<7;i++) { const m=new Mesh(new IcosahedronGeometry(style.form==='rock'?.3:.16,0),material(i%2?style.color:style.core)); const a=i/7*Math.PI*2;m.position.set(Math.cos(a)*radius*.6,.2,Math.sin(a)*radius*.6);m.scale.set(.5,style.form==='leaf'?.4:2.5,.5);m.rotation.z=a;root.add(m);accents.push(m); }
+      for (let i=0;i<7;i++) { const m=new Mesh(style.form==='leaf'?sliver().scale(.16,.16,.05):splinter(i+1).scale(...(style.form==='rock'?[.3,.3,.3]:[.16,.16,.16])),material(i%2?style.color:style.core)); const a=i/7*Math.PI*2;m.position.set(Math.cos(a)*radius*.6,.2,Math.sin(a)*radius*.6);m.scale.set(.5,style.form==='leaf'?.4:2.5,.5);m.rotation.z=a;root.add(m);accents.push(m); }
     } else if (style.form === 'lightning') {
-      for(let branch=0;branch<3;branch++){ const pts=[];for(let i=0;i<13;i++)pts.push(new Vector3((i%2?.25:-.25)*(1+branch*.3),i/12*2.8,branch*.2));const g=new BufferGeometry().setFromPoints(pts);const line=new Line(g,new LineBasicMaterial({color:style.core,transparent:true,opacity:.85,blending:AdditiveBlending,depthWrite:false}));root.add(line);accents.push(line); }
+      for(let branch=0;branch<3;branch++){ const bolt=new Mesh(stroke(2.8,.5+branch*.15,signature+branch*7+1),material(style.core,.85));bolt.name='Bolt';root.add(bolt);accents.push(bolt); }
     } else if (['orbit','sigil','clock','halo','void','ripple','spiral'].includes(style.form)) {
       ring(radius*.6,.035); ring(radius*.85,.025,style.form==='orbit'?Math.PI/3:-Math.PI/2);
-      if(style.form==='clock'||style.form==='sigil')for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const g=new BufferGeometry().setFromPoints([new Vector3(Math.cos(a)*radius*.72,.1,Math.sin(a)*radius*.72),new Vector3(Math.cos(a)*radius*.84,.1,Math.sin(a)*radius*.84)]);const line=new Line(g,new LineBasicMaterial({color:style.core,transparent:true,opacity:.8}));root.add(line);accents.push(line);}
+      if(style.form==='clock'||style.form==='sigil')for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const mark=new Mesh(sliver('x').scale(radius*.06,.012,.022*radius),material(style.core,.8));mark.name='Mark';mark.position.set(Math.cos(a)*radius*.78,.1,Math.sin(a)*radius*.78);mark.rotation.y=-a;root.add(mark);accents.push(mark);}
     }
     // Telegraph footprint only; clearly separates the cast windup from release.
     const telegraph = kind === 'zone' ? ring(radius,.035) : null;
-    if (projectile) { const core=new Mesh(new IcosahedronGeometry(.13,1),material(style.core));core.position.y=1.15;root.add(core);accents.push(core); }
+    if (projectile) { const core=new Mesh(new SphereGeometry(.13,20,14),material(style.core));core.position.y=1.15;root.add(core);accents.push(core); }
     function stop() { if(done)return;done=true;active.delete(handle);root.removeFromParent();root.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}}); }
     const handle = { get done(){return done;}, stop, update(dt) {
       age += dt; if(age >= life){stop();return;}
@@ -146,7 +147,7 @@ export async function initVFX(ctx) {
         flash.scale.setScalar(radius * (.65 + phase*2));
         flash.material.opacity = Math.max(0, 1-phase/.14) * .8;
       }
-      accents.forEach((m,i)=>{m.material.opacity=(windup?.2:.75)*fade;if(m===telegraph){m.material.opacity=(windup?.35:.65)*fade;return;}if(m.isLine&&style.form==='lightning')m.rotation.y=Math.sin(age*36+i)*1.2;else if(kind==='melee'){m.rotation.z=phase*8;m.scale.setScalar(.65+phase*.8);}else {m.rotation.y+=dt*(i%2?1:-1);if(['crystal','rock','leaf','shard','grid'].includes(style.form)){m.position.y=.15+Math.sin(Math.min(1,phase)*Math.PI)*(i%2?.9:1.4);}}});
+      accents.forEach((m,i)=>{m.material.opacity=(windup?.2:.75)*fade;if(m===telegraph){m.material.opacity=(windup?.35:.65)*fade;return;}if(m.name==='Bolt')m.rotation.y=Math.sin(age*36+i)*1.2;else if(kind==='melee'){m.rotation.z=phase*8;m.scale.setScalar(.65+phase*.8);}else {m.rotation.y+=dt*(i%2?1:-1);if(['crystal','rock','leaf','shard','grid'].includes(style.form)){m.position.y=.15+Math.sin(Math.min(1,phase)*Math.PI)*(i%2?.9:1.4);}}});
     } };
     active.add(handle);return handle;
   }

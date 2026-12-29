@@ -41,13 +41,15 @@ export async function shot({ oath, eye, look, hour = 15, fov = 53, abs = false, 
   const camera = ctx.camera, E = [o[0] + eye[0], y(eye), o[1] + eye[2]], L = [o[0] + look[0], y(look), o[1] + look[2]];
   camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...E); camera.lookAt(...L); camera.updateMatrixWorld();
   if (settle) {
+    await ctx.world.architecture?.prepare?.({ x: E[0], z: E[2] });   // a town in sight stands before the picture is taken
     ctx.world.focus(E[0], E[2]); while (ctx.world.stats().pending) await ctx.world.ready(E[0], E[2]);
     atmosphere.setWeather(weather?.[0] ?? 'clear', weather?.[1] ?? 0); atmosphere.setTimeScale(0);
     for (let i = 0; i < 3; i++) ctx.world.update(.1);
     ctx.clock.time = time; if (draw) { for (let i = 0; i < 50; i++) { atmosphere.setTimeOfDay(hour); atmosphere.update(.25); } atmosphere.realmSky?.repaint(); }
   } else ctx.clock.time += step;
   ctx.world.update(step || .001); if (draw) atmosphere.update(step);
-  for (let s = ctx.world.stats(); s.pending || s.landmarks; s = ctx.world.stats()) ctx.world.update(0);
+  for (let s = ctx.world.stats(); s.pending || s.landmarks; s = ctx.world.stats()) { ctx.world.update(0); if (s.landmarks) await new Promise((done) => setTimeout(done)); }
+  if (settle) { ctx.world.update(.001); await ctx.world.architecture?.furnished?.(); ctx.world.update(.001); }
   // Leaner copies of the architecture arrive from a worker; look at what a player sees once they have.
   for (let n = 0; settle && ctx.world.stats().refining && n < 600; n++) await new Promise((done) => setTimeout(done, 100));
   // The game's key light follows the hero, a few metres in front of the camera.

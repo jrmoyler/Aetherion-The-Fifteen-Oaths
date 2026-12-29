@@ -1,7 +1,8 @@
 import { loadSagaSeal } from './sagaSeal.js';
 import { createGuidingThread } from './guidingThread.js';
-import { DoubleSide, Group, Mesh, MeshBasicMaterial, OctahedronGeometry, RingGeometry } from 'three';
+import { DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry } from 'three';
 import { routedWaypoint, trackedObjective } from '../ui/questNavigation.js';
+import { sliver } from './sliver.js';
 import { initStoryScenery } from './storyScenery.js';
 
 export function trackedDestination(quests) {
@@ -16,12 +17,12 @@ export function initObjectiveBeacon(ctx) {
   const group = new Group();
   group.name = 'Tracked covenant destination';
   group.visible = false;
-  const ground = new Mesh(new RingGeometry(1.35, 1.55, 36), new MeshBasicMaterial({
+  const ground = new Mesh(new RingGeometry(1.35, 1.55, 96), new MeshBasicMaterial({
     color: 0xd9b86f, transparent: true, opacity: .7, side: DoubleSide, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   }));
   ground.rotation.x = -Math.PI / 2;
-  const pointer = new Mesh(new OctahedronGeometry(.32), new MeshBasicMaterial({
+  const pointer = new Mesh(sliver('y', 20, 16).scale(.24, .44, .24), new MeshBasicMaterial({
     color: 0xffd79b, transparent: true, opacity: .96, depthTest: false, depthWrite: false, toneMapped: false,
   }));
   pointer.renderOrder = 20;

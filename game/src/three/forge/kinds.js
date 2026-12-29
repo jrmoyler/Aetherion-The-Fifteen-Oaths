@@ -2,7 +2,7 @@
 // Each returns `{ mesh: WeaponMesh, nodes, fx }` in the contract's frame: metres, origin at the grip, the weapon
 // along +Y, width on X, thickness on Z. `nodes` are the named points (grip.primary, grip.secondary, edge.base,
 // edge.tip, vfx.muzzle); `fx` describes where the element's shell goes (forge/fx.js turns it into geometry).
-import { crossguard, bowLimbs, shieldFace, reliquary, hammerHead, ferrule, lashLinks } from './relief.js';
+import { crossguard, bowLimbs, shieldFace, reliquary, hammerHead, forgedHead, ferrule, lashLinks } from './relief.js';
 import { Color } from 'three';
 import { styleOf } from './elements.js';
 import { fxPalette } from '../fx-palette.js';
@@ -180,10 +180,10 @@ const KIND = {
   hammer(c) {
     haft(c, -.14, .84, .018, 3);
     hammerHead(c);
-    const head = c.style.guard === 'block' || c.element === 'earth' ? rock(.085) : box(.2, .11, .11);
+    const head = c.style.guard === 'block' || c.element === 'earth' ? rock(.085) : forgedHead();
     c.add(head, xf(0, .82, 0, 0, 0, 0, c.element === 'earth' ? 1.5 : 1, 1, 1), { ...c.blade, glow: (x) => Math.min(1, Math.abs(x) / .1) ** 3 * .9 });
-    for (const k of [-1, 1]) { c.add(cyl(.06, .052, .03, c.seg(8, 6)), xf(k * .112, .82, 0, 0, 0, PI / 2), { ...c.trim, glow: .2 }); c.add(cyl(.045, .045, .008, c.seg(8, 6)), xf(k * .13, .82, 0, 0, 0, PI / 2), c.inlay); }
-    c.add(cyl(.028, .028, .15, c.seg(10, 6)), xf(0, .82, 0), c.trim);
+    if (c.element === 'earth') for (const k of [-1, 1]) c.add(cyl(.052, .046, .022, c.seg(8, 6)), xf(k * .112, .82, 0, 0, 0, PI / 2), { ...c.trim, glow: .2 });
+    c.add(cyl(.02, .023, .13, c.seg(8, 6)), xf(0, .81, 0), c.trim);
     c.nodes['grip.secondary'] = [0, .34, 0]; c.nodes['edge.base'] = [.13, .77, 0]; c.nodes['edge.tip'] = [.13, .87, 0]; c.nodes['vfx.muzzle'] = [.14, .82, 0];
     c.fx.paths.push({ points: [[-.13, .82, 0], [0, .9, 0], [.13, .82, 0]], half: .06 });
     ornaments(c, { y: .89, r: .06, up: .12 });

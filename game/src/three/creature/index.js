@@ -19,6 +19,7 @@ import { MOVES, moveOf, strikePlan, chargeAt, chargeGain, beats, ROAR_PEAK } fro
 import { newFlight, stepFlight, altitudeShadow, canFly, hovers } from './flight.js';
 import { auraRing, altitudeBlob, ghostShape, throatLight, affixVisual } from './visuals.js';
 import { petBody as petTable, petOf } from './pets.js';
+import { isKin } from './kinSkin.js';
 import { propFrame, dropProp } from './props.js';
 
 export { BUDGET };
@@ -91,15 +92,15 @@ export function adoptBody(actor, env, { url = '' } = {}) {
   const graph = body.animator, motion = graph?.denizen ?? null;
   S.motion = motion;
   // Existing lit anatomy (eyes, enamel, inlays) charges with the strike on every tier, not only on bosses.
-  for (const mesh of body.meshes) { const m = mesh.material; if (!m?.emissive || !(m.name === 'glow' || mesh.name.endsWith('__inlay'))) continue; S.lights.push({ material: m, idle: m.emissiveIntensity, cap: Math.max(m.emissiveIntensity, lightCap(m)) }); }
+  for (const mesh of body.meshes) { const m = mesh.material; if (!m?.emissive || !(m.name === 'glow' || m.name === 'kin' || mesh.name.endsWith('__inlay'))) continue; S.lights.push({ material: m, idle: m.emissiveIntensity, cap: Math.max(m.emissiveIntensity, lightCap(m)) }); }
   if (tier !== 'game') {
     S.rig = measureRig(body.meshes);
     if (S.rig) {
       const recipe = tier === 'boss' && !rank;
       // Bosses wear their own build (below); everything else wears the dress of its tier, Oath and office.
       if (!recipe) {
-        const variant = /-\d\d\.glb/.test(url), key = ['dress', url, creature.id, tier, rank, element, low].join('|');
-        wear(S, actor, share(key, () => buildDress(S.rig, { archetype: arch, element, tier, rank, palette: tint, variant, low, seed: 1 + hashOf(creature.id) * 50 })), key, env);
+        const sculpted = isKin(body), key = ['dress', url, creature.id, tier, rank, element, low].join('|');
+        wear(S, actor, share(key, () => buildDress(S.rig, { archetype: arch, element, tier, rank, palette: tint, sculpted, low, seed: 1 + hashOf(creature.id) * 50 })), key, env);
       } else S.boss = loadBosses().then((mod) => {
         if (states.get(actor) !== S || actor.body !== body || !mod.BOSSES[creature.id]) return;
         const key = ['boss', url, creature.id, low].join('|'), built = share(key, () => mod.buildBoss(S.rig, creature.id, element, tint, low));

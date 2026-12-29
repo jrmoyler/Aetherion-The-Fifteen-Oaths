@@ -30,10 +30,12 @@ def grid(offset,w,h,wrap=True):
             faces.append((a,b,b+w,a+w))
 
 
-def cord(points,r,tint,k=5):
+def cord(points,r,tint,k=11):
     """Transport the sweep frame so curls have continuous normals."""
     offset=len(positions)
     path=list(map(Vector,points))
+    along=[0]
+    for a,b in zip(path,path[1:]): along.append(along[-1]+(b-a).length)
     axis=None
     for i,p in enumerate(path):
         t=(path[min(i+1,len(path)-1)]-path[max(0,i-1)]).normalized()
@@ -43,16 +45,16 @@ def cord(points,r,tint,k=5):
         radius=r(v) if callable(r) else r
         for j in range(k):
             a=tau*j/k
-            point(p+radius*(axis*cos(a)+b*sin(a)),tint,j/k,v)
+            point(p+radius*(axis*cos(a)+b*sin(a)),tint,j/k*tau*radius,along[i])  # metres
     grid(offset,k,len(path)-1)
 
 
-def lathe(x,y,z,profile,tint,k=8):
+def lathe(x,y,z,profile,tint,k=24):
     offset=len(positions)
     for j,(h,r) in enumerate(profile):
         for i in range(k):
             a=i*tau/k
-            point((x+r*cos(a),y+r*sin(a),z+h),tint,i/k,j/len(profile))
+            point((x+r*cos(a),y+r*sin(a),z+h),tint,i/k*tau*max(q for _,q in profile),h)
     grid(offset,k,len(profile)-1)
 
 
@@ -75,20 +77,20 @@ def output(name):
 
 # Bowed beam and hammered bronze strips. Each spring line has an acanthus curl.
 for y,r,c in [(0,.14,(.24,.15,.12)),(.109,.05,gold),(-.109,.05,gold)]:
-    cord([(4.43*cos(i*pi/48),y,2.86*sin(i*pi/48)) for i in range(49)],r,c)
+    cord([(4.43*cos(i*pi/72),y,2.86*sin(i*pi/72)) for i in range(73)],r,c)
 for s in (-1,1):
     x=s*4.43
     lathe(x,0,0,[(-.36,.16),(-.24,.29),(-.16,.22),(.04,.32),(.16,.32),(.45,.11)],gold)
     cord([(x,0,.05),(x,0,3.24)],.113,bronze)
     lathe(x,0,3.23,[(-.35,.09),(-.21,.25),(-.04,.11),(.14,.17),(.5,.005)],gold)
-    cord([(s*(4.43-4.42*i/32),0,.22+3.41*sqrt(i/32)) for i in range(33)],.069,gold)
+    cord([(s*(4.43-4.42*i/64),0,.22+3.41*sqrt(i/64)) for i in range(33)],.069,gold)
     for k in range(1,5):
         a=(k+.3)*pi/10
         X,H,T=4.43*cos(a),2.86*sin(a),.22+3.41*sqrt(1-cos(a))
         cord([(X*s,0,H),((X-.18)*s,0,(H+T)/2),(X*s,0,T),((X+.18)*s,0,(H+T)/2),(X*s,0,H)],.037,pearl)
-    cord([(s*(3.78+.65*(1-i/35)*cos(tau*i/21)),0,1.71+.65*(1-i/35)*sin(tau*i/21)) for i in range(35)],lambda t:.071-.051*t,gold)
+    cord([(s*(3.78+.65*(1-i/70)*cos(tau*i/42)),0,1.71+.65*(1-i/70)*sin(tau*i/42)) for i in range(70)],lambda t:.071-.051*t,gold)
 for r,tint in [(.45,bronze),(.33,gold)]:
-    cord([(r*cos(tau*i/24),-.09,3.25+r*sin(tau*i/24)) for i in range(25)],.047,tint)
+    cord([(r*cos(tau*i/48),-.09,3.25+r*sin(tau*i/48)) for i in range(49)],.047,tint)
 for j in range(8):
     a=tau*j/8
     cord([(0,-.06,3.25),(.3*cos(a),-.09,3.25+.3*sin(a))],.038,pearl)
@@ -114,25 +116,25 @@ for v in (0,.78,.97):
 for i in range(1,16):
     x,y,z=silk(i/16,1)
     h=.21 if i%2 else .35
-    lathe(x,y,z,[(-h,.017),(-h+.02,.045),(-.106,.016),(-.067,.048),(-.026,.025),(0,.014)],gold,6)
+    lathe(x,y,z,[(-h,.017),(-h+.02,.045),(-.106,.016),(-.067,.048),(-.026,.025),(0,.014)],gold,10)
 output('SilkHem')
 
 for r in [.61,.92,.98]:
-    cord([(r*cos(i*tau/40),r*sin(i*tau/40),0) for i in range(41)],.019,gold if r!=.92 else bronze,4)
+    cord([(r*cos(i*tau/72),r*sin(i*tau/72),0) for i in range(73)],.019,gold if r!=.92 else bronze,4)
 for j in range(16):
     a=tau*j/16
     r=.86 if j%2==0 else .54
     cord([(k*cos(a+w),k*sin(a+w),.009) for k,w in [(.13,0),(.39,.156),(r,0),(.39,-.156),(.13,0)]],.018,pearl if j%2 else gold,4)
 output('Windrose')
 
-lathe(0,0,0,[(-1.45,.006),(-1.31,.084),(-1.23,.063),(-1.18,.22),(-1.1,.18),(-.71,.41),(-.38,.22),(-.29,.1),(-.11,.045),(0,.045)],verdigris,12)
+lathe(0,0,0,[(-1.45,.006),(-1.31,.084),(-1.23,.063),(-1.18,.22),(-1.1,.18),(-.71,.41),(-.38,.22),(-.29,.1),(-.11,.045),(0,.045)],verdigris,32)
 for i in range(8):
     a=tau*i/8
     cord([(r*cos(a),r*sin(a),h) for h,r in [(-1.24,.07),(-1.16,.22),(-1.09,.23),(-.71,.43),(-.38,.25),(-.29,.11)]],.024,gold)
 for h,r in [(-.39,.27),(-.74,.44),(-1.11,.27)]:
-    lathe(0,0,h,[(-.048,r*.9),(-.03,r),(.03,r),(.048,.89*r)],gold,12)
+    lathe(0,0,h,[(-.048,r*.9),(-.03,r),(.03,r),(.048,.89*r)],gold,32)
 output('Pendant')
 
-bpy.ops.export_scene.gltf(filepath=str(Path('game/public/districts/Canopy.glb').resolve()),
+bpy.ops.export_scene.gltf(filepath=str((Path(__import__('os').environ.get('DISTRICT_OUT','game/public/districts'))/'Canopy.glb').resolve()),
     export_format='GLB',export_materials='NONE',export_vertex_color='ACTIVE',
     export_all_vertex_colors=True,export_attributes=True,export_animations=False,export_yup=True)

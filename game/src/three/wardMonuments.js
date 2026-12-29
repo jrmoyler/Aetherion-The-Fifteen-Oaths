@@ -50,8 +50,7 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
     craft(tree,x,.1,z,k,x*.46,col); solid(x,z,k*.72,k*.72); shade(x,z,k*5,k*5);
   }
   function barrel(x,z,size=1){
-    cylinder(x,.12+.65*size,z,.46*size,1.3*size,cream,'wood');
-    for(const y of [.23,.72,1.14])cylinder(x,.12+size*y,z,.5*size,.08,metal);
+    craft('Barrel',x,.12,z,size,x*2.7+z);
     solid(x,z,size,size,1.4*size);
   }
   const sides=[-1,1];
@@ -116,7 +115,7 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       }
       for(let i=-2;i<=2;i++){
         const x=i*4.8,y=10+.11*i*i;
-        part('Sail','enamel',gold,x,y,1.825,4.8,7,7.3);
+        part('Sail','made cloth',gold,x,y,1.825,4.8,7,7.3);
         for(const side of sides)for(const end of sides){
           const u=x+side*2.4;
           line([u,13,end*3.5],[u,y+(side>0?1.33:0),end*1.825],.043,gold);
@@ -134,15 +133,12 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       for(const x of heart?[-3.1,3.1]:[0]){
         const r=heart?4.2:7;
         part('dome','pane',heart?0xcf172c:0x76e3dd,x,.72,0,r,11,5.19);
-        for(let j=0;j<12;j++)part('ring','patina',metal,x,.72,0,r,11,1.8,PI*j/12);
+        for(let j=0;j<12;j++)part('rib','patina',metal,x,.72,0,r,11,1.8,PI*j/12);
         for(let j=0;j<4;j++)ring(x,.77+j*2.35,0,r*sqrt(1-(j*.214)**2),gold,PI/2);
         spire(x,12.53,0,.35,2.4,gold);
       }
       if(n===17){
-        for(let j=0;j<72;j++){
-          const pt=k=>[.29*Math.exp(k*.041)*cos(k*.22),5.2+.29*Math.exp(k*.041)*sin(k*.22),5];
-          line(pt(j),pt(j+1),.1+j*.005,cream);
-        }
+        craft('Nautilus',0,5.2,5.1);
         move(craft('Whale',0,15,0,2),(m,t)=>{m.elements[12]=13*sin(t*.19);m.elements[13]+=sin(t*.37);m.multiply(turn.makeRotationY(.19*t));});
       }
       if(heart)for(const s of sides)tower(s*10,-3,14,1.87);
@@ -176,7 +172,9 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
         if(n===19) {
           const x=8*sin(a),z=8*cos(a);
           cylinder(x,3,z,.16,6,gold);
-          sphere(x,6,z,1.87,1.87,.31,0xe7bf82,'metal');
+          const face=part('drum','patina',0xd9e6ea,x,6,z,1.87,.09,1.87,a,PI/2);
+          ring(x,6,z,1.9,gold,0,a);
+          move(face,(m,t)=>m.multiply(turn.makeRotationX(.09*sin(t*.4+i))));
         }
       }
       float(sphere(0,10,0,1.86,1.86,1.86,light,'lamp'),.6);
@@ -259,7 +257,7 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       }
       float(craft('Votive',0,9.73,-1.32),.61);
       solid(0,-6,25,.63,20);
-      craft('Chair',0,.12,0,3.15);solid(0,0,2.62,2.24,4);
+      craft('Throne',0,.12,0,.94);solid(0,0,2.62,2.24,4);
       for(const s of sides){
         cylinder(s*1.16,2.36,-.69,.15,4.48,gold);
         spire(s*1.16,4.93,-.69,.28,1.24,night);
@@ -280,22 +278,9 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       break;
     }
     case 11:{
-      sphere(0,2,0,7,2.95,4.6,stone,'wall'); solid(0,0,13,9,5);
-      for(let j=0;j<5;j++){
-        let a=[(j-2)*2.4,3,-1];
-        for(let i=0;i<3;i++){
-          const b=[a[0]+(j-2)*1.51,a[1]+(j===0?1.6:4.65)-i*.59,a[2]+i*.86];
-          line(a,b,1.18-i*.22,stone,'wall');
-          const axis=b.map((v,k)=>v-a[k]);
-          for(const fraction of [.13,.81]){
-            const p=a.map((v,k)=>v+fraction*axis[k]);
-            line(p,p.map((v,k)=>v+.049*axis[k]),1.28-i*.216,metal,'metal');
-          }
-          sphere(...b,1.21-i*.2,1.23-i*.19,1.19-i*.22,stone,'wall');
-          a=b;
-        }
-        lamp(...a);
-      }
+      craft('Hand',0,.12,-.6,1,0,stone);solid(0,0,13,9,5);
+      for(let i=0;i<4;i++)cylinder(0,.3+i*.42,-.4,6.6-i*.62,.44,i%2?stone:metal,i%2?'wall':'metal');
+      for(let j=0;j<5;j++)lamp((j-2)*2.9,2.1,3.1-Math.abs(j-2)*.5,.9);
       for(let k=0;k<7;k++){
         const x=(k-3)*1.5,z=3.76-.047*x*x;
         box('metal',metal,x,1.68,z,1.39,2.67,1);
@@ -316,16 +301,11 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
         }else if(n===18)for(let j=0;j<6;j++)
           sphere(x+.26*(j%2),.149,i*2+1+j*.79,.16,.021,.23,night);
       }
-      if(n===18)for(const s of sides){
+      if(n===18){craft('Bough',0,.1,.6);for(const s of sides){
         const x=s*8.1;
-        line([x,.14,1],[x*.83,7,0],.66,oak,'wood');
-        for(let j=0;j<8;j++){
-          const point=i=>[s*6.72*cos(i*PI/16),7+3.5*sin(i*PI/16),0];
-          line(point(j),point(j+1),.51,oak,'wood');
-          craft('Ivy',...point(j),1.42,0,0xffffff,true);
-        }
+        for(let j=0;j<4;j++)craft('Ivy',s*(1+j*1.5),10.3-j*j*.16,.3,1.42,0,0xffffff,true);
         solid(x,1,1.47,1.49);
-      }
+      }}
       if(n===12)float(craft('Ray',0,11,0,1.33,-1.26,0xff7b37),1.11);
       break;
     }
@@ -357,13 +337,9 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       for(let j=-3;j<=3;j++){
         const x=j*5,y=11+3*cos(j*1.7);
         if(n===20){
-          const sail=part('Sail','enamel',j%2?silk:gold,x,y,0,3.8,5,4.54,.4,1.45,.79);
-          move(sail,(m,t)=>m.multiply(turn.makeRotationY(.15*cos(t+j))));
           const reel=[-10,-10,-4,-4,4,10,10][j+3];
-          line([x,y,0],[reel,1.4,3.52],.028,gold);
-          line([x,y,0],[x,y-2,0],.061,metal);
-          line([x-1.43,y+1.42,0],[x+1.43,y-1.42,0],.046,metal);
-          for(let i=0;i<5;i++)line([x+sin(i),y-2-i,0],[x+sin(i+1),y-3-i,0],.096,silk);
+          move(craft('Kite',x,y,0,1.25,.2*j,j%2?silk:gold),(m,t)=>{m.elements[12]+=.5*sin(t*.5+j);m.elements[13]+=.4*sin(t*.9+j*2);m.multiply(turn.makeRotationZ(.16*sin(t*.7+j)));});
+          line([x,y,0],[reel,1.4,3.52],.014,cream);
         }else float(craft('Ray',x,y,j*1.34,.96,-.66),1.4,.71,j);
       }
       for(const x of [-10,-4,4,10]){
@@ -378,7 +354,7 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
         const x=j*7;
         craft('Carrier',x,.12,0,1.34,-.2);
         solid(x,0,5.46,2,4);
-        part('Sail','enamel',j%2?silk:cream,x,5.64,0,6.8,6,6.93,.1*j);
+        part('Sail','made cloth',j%2?silk:cream,x,5.64,0,6.8,6,6.93,.1*j);
         for(const s of sides){
           cylinder(x+2.9*s,2.79,2.74,.09,5.58,oak,'wood');
           solid(x+2.9*s,2.74,.19,.19);
@@ -391,19 +367,14 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
       for(let i=0;i<19;i++){
         const x=sin(i*2.4)*(5+9*(i/19)),z=cos(i*2.4)*6;
         const h=1.6+11*(i%7)/6,r=h*.34;
-        line([x,.1,z],[x+.6,h,z],r*.21,cream);
+        craft(i%3?'Toadstool':'Toadstool Russet',x,.1,z,h/6.2,i*1.7);
         solid(x+.22,z,r*.51,r*.51,h);
-        for(let k=0;k<5;k++){
-          const a=k*tau/5;
-          const anchor=[x+1.74*cos(a),.15,z+1.74*sin(a)];
-          line([x+.1,.64,z],anchor,.087,0x71664a,'wood');
-          line(anchor,[anchor[0]+.56*cos(a+.35),.16,anchor[2]+.89*sin(a+.35)],.021,light,'lamp');
-          if(k%2)craft('Wildflowers',...anchor,.77,a,0x94c89a,true);
+        for(let k=0;k<3;k++){
+          const a=(k+i*.3)*tau/3;
+          craft('Wildflowers',x+1.9*cos(a),.12,z+1.9*sin(a),.77,a,0x94c89a,true);
         }
-        float(part('dome','patina',i%3?0x338e86:gold,x+.6,h,z,r,r*.53,r),.045,1,i);
         for(let j=0;j<16;j++){
           const a=j*PI/8;
-          line([x+.6,h-.68,z],[x+.6+r*cos(a),h,z+r*sin(a)],.065,light,'lamp');
           float(sphere(x+r*cos(a),h*.62,z+r*sin(a),.044,.046,.044,light,'lamp'),.74,.83,j);
         }
       }
@@ -416,7 +387,7 @@ export function monument(w,n,{stone,silk,metal,light,lamp,tree}){
         for(let i=0;i<3;i++){
           box('stone',cream,x,1+i*.68,-2-i,8,1.4+i*1.37,1.32);
           box('water',0x91d9cc,x,1.76+i*1.37,-2-i,7.69,.15,1.33);
-          for(let j=-2;j<=2;j++)box('pane',0xa7fffa,x+j*1.53,1.21+i*1.37,-1.31-i,1.46,1.32,.21);
+          box('water',0xb4e4e0,x,1.21+i*1.37,-1.34-i,7.6,1.36,.1);
         }
         archway(x,-5,4);
       }

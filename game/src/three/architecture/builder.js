@@ -534,7 +534,12 @@ export class Instancer {
     const out = [];
     for (const [proto, arr] of this.sets) {
       const P = protos[proto]; if (!P) continue;
-      const parts = P.parts();
+      let parts = P.parts();
+      const own = opts.swap?.(proto, arr, parts, name);       // a modelled piece in place of the plan's shape (townPieces.js)
+      if (own) {
+        parts = own.rest;
+        for (const mesh of own.meshes) { place(mesh, scene, opts); out.push({ mesh, mat: mesh.material.name, count: mesh.count, proto }); }
+      }
       for (const part of parts) {
         const mesh = new THREE.InstancedMesh(part.geometry,resolveMat(part.mat),arr.length/16);
         mesh.name=`${name}:inst:${proto}:${part.mat}`;

@@ -77,15 +77,24 @@ export function reliquary(c, y, radius) {
   }
 }
 
+/** A smith's head: two eight-sided faces with worn chamfers, drawn in to a waist around the eye. Lies along x. */
+export function forgedHead() {
+  const g = lathe([[0, -.132], [.05, -.132], [.059, -.124], [.064, -.098], [.061, -.082], [.044, -.058], [.04, -.03], [.046, 0], [.04, .03], [.044, .058], [.061, .082], [.064, .098], [.059, .124], [.05, .132], [0, .132]], 8);
+  const flat = g.toNonIndexed(); g.dispose(); flat.rotateY(Math.PI / 8); flat.rotateZ(Math.PI / 2); flat.scale(1, 1.06, .96); flat.computeVertexNormals(); return flat;
+}
 export function hammerHead(c) {
+  // A cheek plate with one inlaid rune on each side, held by a collar that runs down the haft.
   for (const face of sides) {
-    c.add(plate([[-.065, 0], [0, -.07], [.065, 0], [0, .07]], .022, .004), xf(0, .82, face * .055), brass);
-    c.add(plate(diamond, .28, .04), xf(0, .817, face * .069, 0, 0, 0, .052, .042, .038), enamel);
-    c.add(shard(1), xf(0, .82, face * .074, 0, 0, 0, .022, .037, .012), c.core);
+    c.add(plate([[-.03, -.05], [.03, -.05], [.038, 0], [.026, .046], [-.026, .046], [-.038, 0]], .012, .003), xf(0, .82, face * .046), brass);
+    c.add(shard(1), xf(0, .82, face * .052, 0, 0, 0, .012, .027, .007), c.core);
     if (!c.fine) continue;
-    c.add(lathe([[.053, 0], [.065, .003], [.068, .014], [.055, .018]], 12), xf(face * .097, .82, 0, 0, 0, -face * Math.PI / 2), brass);
-    for (const k of sides) for (const d of sides) c.add(shard(.007), xf(k * .074, .82 + d * .035, face * .056), brass);
+    c.add(ringOf(.0595, .0042, 5, 8), xf(face * .094, .82, 0, Math.PI / 8, Math.PI / 2), brass);
+    c.add(tube([[-.02, -.03, 0], [-.024, 0, 0], [-.016, .03, 0]], .0015, 8, 4), xf(0, .82, face * .053), enamel);
+    c.add(tube([[.02, -.03, 0], [.024, 0, 0], [.016, .03, 0]], .0015, 8, 4), xf(0, .82, face * .053), enamel);
+    for (const k of sides) c.add(shard(.004), xf(0, .82 + k * .04, face * .053), brass);
   }
+  c.add(cyl(.027, .031, .03, 8), xf(0, .768, 0), brass);
+  if (c.fine) c.add(lathe([[0, .022], [.012, .02], [.021, .01], [.024, 0]], 8), xf(0, .866, 0), brass);
 }
 
 // Long shafts read as continuous poles from the play camera. Break the

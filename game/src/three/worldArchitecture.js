@@ -167,6 +167,17 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     return context;
   }
 
+  // Furniture every town shares, modelled once. Should it fail to arrive, the plans' own shapes stand and the next town asks again.
+  let town = null, kit = null, pieceMaterials = null;
+  function askTown() {
+    const asked = town = { swap: null, pending: null };
+    asked.pending = Promise.all([(kit ??= import('./architecture/plazaKit.js')), import('./architecture/townPieces.js')]).then(async ([k, t]) => {
+      const pieces = await t.loadTown((import.meta.env?.BASE_URL ?? '/') + 'assets/sanctuary/');
+      pieceMaterials ??= k.createPlazaMaterials({ low, wind, dusk, foreground });
+      asked.swap = t.createTownPieces(pieces, pieceMaterials, { low, key: (id) => matDef(id)?.key ?? id, colour: (id) => { const def = matDef(id) ?? {}; return def.opts?.tint ?? KEY_COLORS[def.key ?? id] ?? '#887b67'; } });
+    }).catch((error) => { console.warn('[town]', error); kit = null; if (town === asked) town = null; }).finally(() => { asked.pending = null; });
+  }
+
   function* assemble(m, initial) {
     // Replaying the seeded plan must never add a second set of colliders.
     const S = initial ?? makeContext(m, false, { ...env, collision: null });
@@ -178,6 +189,9 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
       if (city) S.b.dry = S.d.dry = S.inst.dry = true;
       yield* cityGen(S);
       if (city) unload(S, city);
+      if (town === null && typeof document !== 'undefined') askTown();
+      while (town?.pending) { m.order = town.pending; yield WAIT; }
+      m.order = null;
     }
     // Warm one new material per step while approaching a distant city.
     for (const id of new Set([...S.b.buckets.keys(), ...S.d.buckets.keys()])) {
@@ -187,7 +201,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     yield;
     const detail = yield* S.d.building(city, m.id + ':detail', material);
     yield;
-    detail.push(...S.inst.build(city, m.id, getProtos(), material));
+    detail.push(...S.inst.build(city, m.id, getProtos(), material, { swap: town?.swap }));
     m.detail = detail.map(p => p.mesh);
     if (ctx.quality?.name === 'medium' && ctx.quality.shadows) {
       // Keep structure and dressing separate so the latter retires with its props.
@@ -248,7 +262,6 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
   };
   // The plaza pieces come over the wire once a town is near enough to see them; their bodies are already in place.
   const waiting = new Set();
-  let kit = null, pieceMaterials = null;
   function furnish(m) {
     m.pieces = {};
     const job = (kit ??= import('./architecture/plazaKit.js')).then(async k => {

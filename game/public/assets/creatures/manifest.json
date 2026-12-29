@@ -1,210 +1,11 @@
 [
  {
-  "id": "boar",
-  "archetype": "boar",
-  "oath": null,
-  "file": "/assets/creatures/boar.glb",
-  "bytes": 1816940,
-  "tris": 15988,
-  "height": 1.3,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "construct",
-  "archetype": "construct",
-  "oath": null,
-  "file": "/assets/creatures/construct.glb",
-  "bytes": 1720404,
-  "tris": 10924,
-  "height": 2.4,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "construct-oath-13",
-  "archetype": "construct",
-  "oath": "oath-13",
-  "file": "/assets/creatures/construct-oath-13.glb",
-  "bytes": 2118088,
-  "tris": 10770,
-  "height": 2.4,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "construct-oath-14",
-  "archetype": "construct",
-  "oath": "oath-14",
-  "file": "/assets/creatures/construct-oath-14.glb",
-  "bytes": 2021532,
-  "tris": 13718,
-  "height": 2.4,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "drake",
-  "archetype": "drake",
-  "oath": null,
-  "file": "/assets/creatures/drake.glb",
-  "bytes": 2195296,
-  "tris": 13968,
-  "height": 2.6,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "drake-oath-01",
-  "archetype": "drake",
-  "oath": "oath-01",
-  "file": "/assets/creatures/drake-oath-01.glb",
-  "bytes": 2564200,
-  "tris": 18524,
-  "height": 2.6,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "golem",
-  "archetype": "golem",
-  "oath": null,
-  "file": "/assets/creatures/golem.glb",
-  "bytes": 2125860,
-  "tris": 10878,
-  "height": 3.2,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "golem-oath-02",
-  "archetype": "golem",
-  "oath": "oath-02",
-  "file": "/assets/creatures/golem-oath-02.glb",
-  "bytes": 2066948,
-  "tris": 11806,
-  "height": 3.2,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "golem-oath-05",
-  "archetype": "golem",
-  "oath": "oath-05",
-  "file": "/assets/creatures/golem-oath-05.glb",
-  "bytes": 2200260,
-  "tris": 11198,
-  "height": 3.2,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "golem-oath-10",
-  "archetype": "golem",
-  "oath": "oath-10",
-  "file": "/assets/creatures/golem-oath-10.glb",
-  "bytes": 2233296,
-  "tris": 12402,
-  "height": 3.2,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "golem-oath-15",
-  "archetype": "golem",
-  "oath": "oath-15",
-  "file": "/assets/creatures/golem-oath-15.glb",
-  "bytes": 1763760,
-  "tris": 11588,
-  "height": 3.2,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
   "id": "hound",
   "archetype": "hound",
-  "oath": null,
   "file": "/assets/creatures/hound.glb",
-  "bytes": 2063340,
-  "tris": 18302,
-  "height": 1.1,
+  "bytes": 1299972,
+  "tris": 19462,
+  "height": 1.12,
   "clips": [
    "idle",
    "walk",
@@ -216,103 +17,12 @@
   ]
  },
  {
-  "id": "hound-oath-01",
-  "archetype": "hound",
-  "oath": "oath-01",
-  "file": "/assets/creatures/hound-oath-01.glb",
-  "bytes": 2138352,
-  "tris": 18650,
-  "height": 1.1,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "hound-oath-02",
-  "archetype": "hound",
-  "oath": "oath-02",
-  "file": "/assets/creatures/hound-oath-02.glb",
-  "bytes": 2168384,
-  "tris": 18686,
-  "height": 1.1,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "hound-oath-15",
-  "archetype": "hound",
-  "oath": "oath-15",
-  "file": "/assets/creatures/hound-oath-15.glb",
-  "bytes": 2140004,
-  "tris": 19502,
-  "height": 1.1,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "raptor",
-  "archetype": "raptor",
-  "oath": null,
-  "file": "/assets/creatures/raptor.glb",
-  "bytes": 1895776,
-  "tris": 12180,
-  "height": 1.9,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "serpent",
-  "archetype": "serpent",
-  "oath": null,
-  "file": "/assets/creatures/serpent.glb",
-  "bytes": 1575428,
-  "tris": 11680,
-  "height": 1.4,
-  "clips": [
-   "idle",
-   "walk",
-   "run",
-   "attack",
-   "hit",
-   "death",
-   "roar"
-  ]
- },
- {
-  "id": "spider",
-  "archetype": "spider",
-  "oath": null,
-  "file": "/assets/creatures/spider.glb",
-  "bytes": 1907316,
-  "tris": 17160,
-  "height": 1.2,
+  "id": "boar",
+  "archetype": "boar",
+  "file": "/assets/creatures/boar.glb",
+  "bytes": 1381440,
+  "tris": 19102,
+  "height": 1.32,
   "clips": [
    "idle",
    "walk",
@@ -326,10 +36,9 @@
  {
   "id": "stag",
   "archetype": "stag",
-  "oath": null,
   "file": "/assets/creatures/stag.glb",
-  "bytes": 1764976,
-  "tris": 14351,
+  "bytes": 1229356,
+  "tris": 19586,
   "height": 2.1,
   "clips": [
    "idle",
@@ -342,13 +51,12 @@
   ]
  },
  {
-  "id": "treant",
-  "archetype": "treant",
-  "oath": null,
-  "file": "/assets/creatures/treant.glb",
-  "bytes": 2190372,
-  "tris": 17172,
-  "height": 3.6,
+  "id": "raptor",
+  "archetype": "raptor",
+  "file": "/assets/creatures/raptor.glb",
+  "bytes": 1341968,
+  "tris": 19652,
+  "height": 1.72,
   "clips": [
    "idle",
    "walk",
@@ -360,13 +68,29 @@
   ]
  },
  {
-  "id": "wisp",
-  "archetype": "wisp",
-  "oath": null,
-  "file": "/assets/creatures/wisp.glb",
-  "bytes": 1439468,
-  "tris": 6138,
-  "height": 1.6,
+  "id": "drake",
+  "archetype": "drake",
+  "file": "/assets/creatures/drake.glb",
+  "bytes": 1114612,
+  "tris": 19644,
+  "height": 2.75,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "golem",
+  "archetype": "golem",
+  "file": "/assets/creatures/golem.glb",
+  "bytes": 1407300,
+  "tris": 19696,
+  "height": 3.2,
   "clips": [
    "idle",
    "walk",
@@ -380,11 +104,10 @@
  {
   "id": "wraith",
   "archetype": "wraith",
-  "oath": null,
   "file": "/assets/creatures/wraith.glb",
-  "bytes": 1811248,
-  "tris": 14462,
-  "height": 2.4,
+  "bytes": 938016,
+  "tris": 18353,
+  "height": 2.75,
   "clips": [
    "idle",
    "walk",
@@ -396,13 +119,122 @@
   ]
  },
  {
-  "id": "wraith-oath-09",
-  "archetype": "wraith",
-  "oath": "oath-09",
-  "file": "/assets/creatures/wraith-oath-09.glb",
-  "bytes": 1832300,
-  "tris": 14470,
-  "height": 2.4,
+  "id": "treant",
+  "archetype": "treant",
+  "file": "/assets/creatures/treant.glb",
+  "bytes": 1328820,
+  "tris": 19314,
+  "height": 3.6,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "construct",
+  "archetype": "construct",
+  "file": "/assets/creatures/construct.glb",
+  "bytes": 1116936,
+  "tris": 18549,
+  "height": 2.5,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "spider",
+  "archetype": "spider",
+  "file": "/assets/creatures/spider.glb",
+  "bytes": 1472112,
+  "tris": 18614,
+  "height": 0.95,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "crab",
+  "archetype": "spider",
+  "of": [
+   "tideshell-skitterer",
+   "tidepool-crab"
+  ],
+  "file": "/assets/creatures/crab.glb",
+  "bytes": 1038664,
+  "tris": 19894,
+  "height": 0.95,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "serpent",
+  "archetype": "serpent",
+  "file": "/assets/creatures/serpent.glb",
+  "bytes": 920980,
+  "tris": 18412,
+  "height": 1.65,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "wisp",
+  "archetype": "wisp",
+  "file": "/assets/creatures/wisp.glb",
+  "bytes": 906200,
+  "tris": 18574,
+  "height": 1.7,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "drone",
+  "archetype": "wisp",
+  "of": [
+   "impulse-drone",
+   "handcast/drone"
+  ],
+  "file": "/assets/creatures/drone.glb",
+  "bytes": 831728,
+  "tris": 18758,
+  "height": 0.95,
   "clips": [
    "idle",
    "walk",

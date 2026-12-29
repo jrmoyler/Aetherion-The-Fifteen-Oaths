@@ -91,9 +91,9 @@ export function createRiftVisuals(ctx) {
   const shared = {
     disc: new THREE.CircleGeometry(1, low ? 40 : 72),
     ring: new THREE.PlaneGeometry(2, 2),
-    beam: new THREE.CylinderGeometry(0.9, 0.35, 70, low ? 8 : 16, 1, true),
-    shard: new THREE.OctahedronGeometry(0.28, 0),
-    rim: new THREE.TorusGeometry(3.15, 0.07, 6, low ? 32 : 64),
+    beam: new THREE.CylinderGeometry(0.9, 0.35, 70, low ? 12 : 32, 1, true),
+    shard: new THREE.LatheGeometry([[0.001, -0.5], [0.1, -0.24], [0.13, 0.08], [0.001, 0.46]].map((p) => new THREE.Vector2(...p)), 6),
+    rim: new THREE.TorusGeometry(3.15, 0.07, low ? 6 : 12, low ? 48 : 128),
   };
   const shardMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const portals = new Map();

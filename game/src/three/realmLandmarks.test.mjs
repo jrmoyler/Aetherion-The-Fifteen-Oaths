@@ -57,7 +57,9 @@ test('near a realm its footprints become solid, and without a canvas nothing is 
   landmarks.dispose();
 });
 
-test('with a canvas every realm builds its meshes from the copied builders', () => {
+for (const reached of [true, false]) test(`with a canvas every realm builds its meshes, ${reached ? 'carved pieces and all' : 'with the plain shapes when the carved ones cannot be had'}`, async (t) => {
+  const { readFileSync } = await import('node:fs'), wilds = readFileSync(new URL('../../public/assets/sanctuary/wilds.bin', import.meta.url)); t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async (url) => { assert.match(url, /assets\/sanctuary\/wilds\.bin$/); if (!reached) throw new Error('offline'); return new Response(wilds); });
   const context2d = new Proxy({}, { get: (_, key) => /ImageData$/.test(String(key)) ? (...args) => ({ data: new Uint8ClampedArray(Math.max(4, (args.at(-2) | 0) * (args.at(-1) | 0) * 4)) }) : () => context2d, set: () => true });
   globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context2d, style: {} }) };
   const errors = [], original = console.error; console.error = (...args) => errors.push(args.join(' '));
@@ -65,10 +67,11 @@ test('with a canvas every realm builds its meshes from the copied builders', () 
     for (const oath of OATHS) {
       const scene = new THREE.Scene(), landmarks = createRealmLandmarks({ scene, collision: null, quality: { name: 'high' } }, { planRange: 300, buildRange: 300 });
       landmarks.update(.016, ...oath.center);
-      for (let i = 0; i < 80 && landmarks.stats().pending; i++) landmarks.update(.016, ...oath.center);
+      for (let i = 0; i < 400 && landmarks.stats().pending; i++) { landmarks.update(.016, ...oath.center); await new Promise((done) => setTimeout(done, i > 90 ? 5 : 0)); }
+      assert.equal(landmarks.stats().pending, 0, `${oath.biome} is finished`);
       const plan = planRealm(oath.id);
       if (!plan.items.length) continue;
-      let meshes = 0, vertices = 0; scene.traverse((node) => { if (node.isMesh) { meshes++; vertices += node.geometry.attributes.position.count; assert.ok(Number.isFinite(node.geometry.attributes.position.array[0])); } });
+      let meshes = 0, vertices = 0; scene.traverse((node) => { if (node.isMesh) { meshes++; vertices += node.geometry.attributes.position.count; assert.ok(Number.isFinite(node.geometry.attributes.position.array[0])); if (node.name === 'sphinx') assert.equal(node.material.name === 'sandstone', reached); } });
       assert.ok(meshes >= 1 && vertices > 500, `${oath.biome}: ${meshes} meshes, ${vertices} vertices`);
       landmarks.dispose();
     }
@@ -93,4 +96,10 @@ test('solid landmarks stop a walker, and the rope bridge deck can be walked', as
   assert.ok(deck - heightAt(mx, mz) > 4, 'there is a drop under the span');
   assert.ok(Math.abs(collision.groundAt(mx, mz, deck + .2, .6) - deck) < .5, `deck height at mid-span (${collision.groundAt(mx, mz, deck + .2, .6)} vs ${deck})`);
   assert.ok(Math.abs(collision.groundAt(mx, mz, heightAt(mx, mz), .6) - heightAt(mx, mz)) < 1e-6, 'under the bridge the ground is the ravine floor');
+});
+
+test('nothing wild stands in a settlement or in a city\'s outlying rock, and the rock\'s plan is up to date', async () => {
+  const { footprints } = await import('../../../tools/world/city-footprints.mjs'), { CITY_FOOTPRINTS } = await import('./cityFootprints.generated.js'), { wardDistance, outworkDistance } = await import('./realmLandmarks.js');
+  assert.deepEqual(JSON.parse(JSON.stringify(CITY_FOOTPRINTS)), JSON.parse(JSON.stringify(await footprints())), 'run node tools/world/city-footprints.mjs');
+  for (const { id } of OATHS) for (const item of planRealm(id).items) { if (item.sky) continue; const where = `${id} ${item.kind} at ${item.x.toFixed()}, ${item.z.toFixed()}`; assert.ok(wardDistance(item.x, item.z) > 0, `${where} is in a settlement`); assert.ok(outworkDistance(item.x, item.z) > 0, `${where} is in the rock`); }
 });

@@ -103,5 +103,117 @@
   "artifact": "dcc153ac565b9d692592d49cae73a42477cee19c62177b6a1dd13f8605b7b348",
   "sha256": "fc19eb997f0fc3c5eaa74b2e63aa260820932023ad07d28adf5ef30e93f3db4b",
   "license": "CC0-1.0"
+ },
+ "dire-wolf": {
+  "title": "Dire Wolf",
+  "page": "https://mint.gg/free-3d-models/dire-wolf",
+  "artifact": "fb37f4b249d334c7f904dd6cc040e6f5d9ba227760be275bafafe8a4ca630f73",
+  "sha256": "cdebae7d276e45ed9e10ed29b217d19e4d515d7e942f7c26f32419e0509f8a82",
+  "license": "CC0-1.0"
+ },
+ "wild-boar": {
+  "title": "Wild Boar",
+  "page": "https://mint.gg/free-3d-models/wild-boar",
+  "artifact": "b5649c47975ba42e257e5c17b38a1631e60ce3f12bbac99d652b9b39314e8f1c",
+  "sha256": "7b0a5b2a02b54ff356dad8936289fb12259dd20697e3e1ba8626032f0f5b40a1",
+  "license": "CC0-1.0"
+ },
+ "elk-bull": {
+  "title": "Elk Bull",
+  "page": "https://mint.gg/free-3d-models/elk-bull",
+  "artifact": "e4065f12b3aefeaa157cf5fce22babd0a4e9c0dfb3ad741dd8204372a55801ce",
+  "sha256": "5ccbd676b46be693401116379e64568ac13d6c86e425235e2ee0a3b2efe23803",
+  "license": "CC0-1.0"
+ },
+ "utahraptor-dinosaur": {
+  "title": "Utahraptor Dinosaur",
+  "page": "https://mint.gg/free-3d-models/utahraptor-dinosaur",
+  "artifact": "11db3ab8700c2cd3c92bda54b3df8bdafe18fc960b0e9e70b6d8eb7624c42881",
+  "sha256": "5acae287de11bcd0b84d2ca426b5d24ef6c004d5e559d320da807c39d9f48d24",
+  "license": "CC0-1.0"
+ },
+ "red-winged-dragon": {
+  "title": "Red Winged Dragon",
+  "page": "https://mint.gg/free-3d-models/red-winged-dragon",
+  "artifact": "94be8cac8abb096228f24f0024b47a9eef798716cd87863c041df0334c7a16f7",
+  "sha256": "3676c5eee2acb2f6ca903fb03dc99625094eca0710b345841be364afc7c17aaf",
+  "license": "CC0-1.0"
+ },
+ "armored-skeleton-knight": {
+  "title": "Armored Skeleton Knight",
+  "page": "https://mint.gg/free-3d-models/armored-skeleton-knight",
+  "artifact": "79dfb87177cd3c5c15177b8133342201cadc8475af85e0c13e39d23c0408f02f",
+  "sha256": "4cb57fff5d10744a24361f638c19caf9bfb6b8a0aacfb6c3995441b1e9af3500",
+  "license": "CC0-1.0"
+ },
+ "wolf-spider": {
+  "title": "Wolf Spider",
+  "page": "https://mint.gg/free-3d-models/wolf-spider",
+  "artifact": "3c3250032d3a28bffc01251e6caa8158a22ca33d31f64943421bcba46d623dac",
+  "sha256": "6565bbd3f7b9f75f5985eefe9ef426d4e17ccb9451cdc58b0eafa61cb9f74499",
+  "license": "CC0-1.0"
+ },
+ "red-king-crab": {
+  "title": "Red King Crab",
+  "page": "https://mint.gg/free-3d-models/red-king-crab",
+  "artifact": "045d213940594a5b23b593656dd23c05f827e98567e3dbe6a067a21b30943601",
+  "sha256": "718f70c01d377f21afbe013ba83c6235151a4553e25ae7d1cc0ec1beabb628a0",
+  "license": "CC0-1.0"
+ },
+ "basilisk-serpent": {
+  "title": "Basilisk Serpent",
+  "page": "https://mint.gg/free-3d-models/basilisk-serpent",
+  "artifact": "16e7a3d9c3b397572aa3d382db2ef4f4d60953f5959580b0f693bb55d354385a",
+  "sha256": "bdec7b2b52109518caf8ed6898274b65d877108011f534f478c8b7b9da845d4c",
+  "license": "CC0-1.0"
+ },
+ "lions-mane-jellyfish": {
+  "title": "Lion's Mane Jellyfish",
+  "page": "https://mint.gg/free-3d-models/lions-mane-jellyfish",
+  "artifact": "8c45198c71827f14b00026d22913f3c368799b9e84204491a0aa5543ffcc9383",
+  "sha256": "be941fcdf49c42cb1b4778be504a3e15ec6f6f44134a59c6399fd3794b00c378",
+  "license": "CC0-1.0"
+ },
+ "sci-fi-hover-drone": {
+  "title": "Sci-Fi Hover Drone",
+  "page": "https://mint.gg/free-3d-models/sci-fi-hover-drone",
+  "artifact": "fb41b563c4a01ee6fe070c414125fd77f6224f5a8b3256e6e9f148a88db3a858",
+  "sha256": "75d35e319dc64c8d9f2d65526930f2f4ceceeba9d16bb1a99ef0bb7fc4125a6d",
+  "license": "CC0-1.0"
+ },
+ "black-armored-knight": {
+  "title": "Black Armored Knight",
+  "page": "https://mint.gg/free-3d-models/black-armored-knight",
+  "artifact": "392e9d482c0eab133bd260d5c57ca6240cab72c7220f07c94ed8b1da47f5b7c5",
+  "sha256": "2da486e08ac65241154ef7b5cd92d7b72dabd371c3233b82e66db3f02d681e3b",
+  "license": "CC0-1.0"
+ },
+ "valkyrie-warrior": {
+  "title": "Valkyrie Warrior",
+  "page": "https://mint.gg/free-3d-models/valkyrie-warrior",
+  "artifact": "8912965cef8f1aa71880444d1cb2f7b4a339002e93c68c4805bb7f8203badba8",
+  "sha256": "a8199c1641dc660e9e828ae6d22c2a7d59fa859dd5eb49c129e68364e5915839",
+  "license": "CC0-1.0"
+ },
+ "anubis-statue": {
+  "title": "Anubis Statue",
+  "page": "https://mint.gg/free-3d-models/anubis-statue",
+  "artifact": "9c83b68968498ed615df415c52ec3d84b1bf681c3bd642c415f40f86ee567981",
+  "sha256": "b3dfd80917d965293a4111c7559ebc46651a7e94f27ed28405e0f4af0860039f",
+  "license": "CC0-1.0"
+ },
+ "termite-mound": {
+  "title": "Termite Mound",
+  "page": "https://mint.gg/free-3d-models/termite-mound",
+  "artifact": "273b6e5027faf0a97a27d661d356e0906fcdae21fb4d1ffbc7518077f375741b",
+  "sha256": "40bb18fe4d84a99ff9b2e33dac9143733842e5f4912b861e0545b858a628515a",
+  "license": "CC0-1.0"
+ },
+ "wooden-canoe": {
+  "title": "Wooden Canoe",
+  "page": "https://mint.gg/free-3d-models/wooden-canoe",
+  "artifact": "5f075b3d3dfa9ba746f1c449b24768c1a1384e5299e6a7db62dd8af57fa8c0d8",
+  "sha256": "d8e767fb6309a279cada9ddc13921cef5fa3bd3233b08fb617023bcdb06eb325",
+  "license": "CC0-1.0"
  }
 }

@@ -11,7 +11,7 @@ import { createModelBody } from '../models.js';
 import { dressDenizen } from '../denizens.js';
 import { travelPose } from './astride.js';
 import { buildGlider } from './wing.js';
-import { buildTack } from './tack.js';
+import { buildTack, hideOf } from './tack.js';
 
 const AT = new Vector3(), TO = new Vector3();
 const HANG = 1.05;         // m above the feet where the body pivots under the wing
@@ -58,8 +58,9 @@ export function createTravel(ctx, assets) {
       // size the animal so its back is at saddle height, whatever the model's own scale
       const h = body.height || 2.1, k = (MOUNT.saddle / 0.62) / h; // the back sits at about 0.62 of a stag's height, antlers included
       holder.scale.setScalar(k);
-      // The shipped stag, in its own units: back at 1.17, barrel .33 wide. The seat is a hand above that.
-      r.back = 1.17 * k; r.tack = buildTack(oath, 1.17, 1.57, .172); holder.add(r.tack.root);
+      // The shipped stag, in its own units: its back is at 1.17. The harness rides on the spine, so it moves as the back does.
+      r.back = 1.17 * k; r.tack = buildTack(oath, hideOf(body.meshes.find((m) => m.isSkinnedMesh).geometry, 1.17), 1.17); holder.add(r.tack.root);
+      r.saddle = body.sockets?.spine2; if (r.saddle) { holder.updateWorldMatrix(true, true); r.saddle.attach(r.tack.root); r.saddleY = r.saddle.getWorldPosition(AT).y - holder.getWorldPosition(TO).y; }
       body.animator?.setState?.('loco');
     }).catch((err) => console.warn('[travel] mount body', err));
   }
@@ -143,7 +144,9 @@ export function createTravel(ctx, assets) {
         // Hips on the seat, whatever the rider's length of leg: read where they are and lift the body by the rest.
         const hips = on && r.inner && a.body?.sockets?.hips;
         if (hips) { hips.getWorldPosition(AT); a.body.root.worldToLocal(AT); r.seatY = (r.back ?? 1.13) + .14 - AT.y * a.body.root.scale.y; r.inner.position.z = ease(r.inner.position.z, -.02 - AT.z, 10, dt); }
-        r.lift = ease(r.lift, on ? (r.seatY ?? MOUNT.saddle) : 0, 10, dt);
+        // The rider goes with the saddle, which goes with the back.
+        const sway = on && r.saddle && r.steed ? r.saddle.getWorldPosition(AT).y - r.steedHolder.getWorldPosition(TO).y - r.saddleY : 0;
+        r.lift = ease(r.lift, on ? (r.seatY ?? MOUNT.saddle) + Math.max(-.12, Math.min(.12, sway)) : 0, on && r.lift > .3 ? 22 : 10, dt);
         if (on && r.steed?.animator) {
           const an = r.steed.animator;
           an.speed = speed; an.forward = 1; an.lateral = 0;

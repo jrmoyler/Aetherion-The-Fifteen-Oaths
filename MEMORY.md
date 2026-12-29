@@ -191,4 +191,13 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Same joint names, clip names and contact frames as the family** (drake, golem and so on), so strikes and motion need no boss-specific code. `creature/bossBodies.test.mjs` checks it.
 - **The material is called `sculpt`.** That name makes `denizens.js` leave the body undressed and `bossSkin.js` use `patchSculpt`: textures stay as painted, and the fight only drives the emissive map (phase, wind-up, hit).
 - **What grows, burns, orbits and is shed** is code, in `creature/bosses.js`: group 1 falls off at phase two, 2 opens then, 3 in the final phase. Offsets are metres from a joint in the bind pose of the new bodies.
-- **Offline, before a boss was ever met,** `AssetLibrary` falls back to its family's body with the old `SKINS`. The files are not in the offline fill (it has under 2 MB to spare); the realm's own boss is fetched ahead by `forerunner.js` and cached.
+- **Offline:** the bosses are part of the offline copy like everything else. `AssetLibrary` falls back to the family's body only when a file cannot be had.
+
+## No stand-ins, and the whole game offline (29 Dec 2026)
+- **Everything a player sees is a finished piece.** Sculpted: creatures (`tools/creatures/bosses/kin.py`), roadside scenes (`tools/blender/districts.py`), settlement pieces (`craft.py`), town furniture and wild landmarks (`tools/blender/sanctuary/town.py`, `wilds.py`). In code: `three/wildShapes.js` (rock, ice, wood), `three/sliver.js` (spell shapes), `three/ultimates`. Do not add bare boxes, balls or cones.
+- **One body per creature family**, painted without an Oath; `creature/kinSkin.js` mixes each creature's colours into it. The material is called `kin`. The bare rigs the bodies are fitted to live in `tools/creatures/rigs`; the game does not load them.
+- **The offline copy is everything the game can load** (about 670 MB), listed in `dist/offline.json` by `vite.config.js`. A new file under `public/` joins by itself; `offlineCaches.js` says which shelf it stands on. Only the title is installed at first (under 7 MB).
+- **Who downloads what:** on a good line the rest comes quietly behind the game; phones that do not say what line they are on get code only; metered lines keep what they visit. Settings, Offline has the button for all of it.
+- **Proof:** `tests/whole-game-offline.browser.mjs` presses that button, takes the server away, checks every file and enters each realm. Run it after changing the build, the service worker or `offlineFill.js`.
+- **After changing a city:** `node tools/world/city-footprints.mjs`, or landmarks may stand in its rock (a test notices).
+- **`createRealmLandmarks` waits for `wilds.bin`** by leaving a step in its queue. Code that empties the queue in a loop must give the page a turn in between.

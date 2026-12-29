@@ -1,6 +1,6 @@
-"""Build the fifteen Oath bosses.
+"""Build the fifteen Oath bosses, or with --kin the ordinary creatures (kin.py).
 
-    python3 tools/creatures/bosses/build.py [id part ...]      (numpy, scipy, Pillow; sources are fetched once, checked by hash)
+    python3 tools/creatures/bosses/build.py [--kin] [id part ...]      (numpy, scipy, Pillow; sources are fetched once, checked by hash)
 
 A sculpt from the CC0 library is hung on the skeleton of the boss's creature family, given that family's seven clips
 (retargeted bone by bone), repainted for its Oath, and written to game/public/assets/creatures/bosses/<id>.glb.
@@ -22,11 +22,14 @@ from PIL import Image
 import paint
 import quat as Q
 import rig
+from rest import settle
 from cast import CAST, MINT
 from glb import Glb, Writer
+from kin import KIN
 
 HERE = Path(__file__).parent
 CREATURES = HERE.parents[2] / 'game/public/assets/creatures'
+RIGS = HERE.parent / 'rigs'                            # the skeleton and the seven takes of each family
 CACHE = Path(os.environ.get('BOSS_CACHE', Path(tempfile.gettempdir()) / 'aetherion-boss-sources'))
 SOURCES = json.loads((HERE / 'sources.json').read_text())
 PAINT = 1024 if os.environ.get('DRAFT') else 2048
@@ -96,14 +99,14 @@ def cloth_joints(family, pos, verts, span, to_bind):
         pos[j] = [axis[0] + way[0] * r * .92, y, axis[2] + way[1] * r * .92]
 
 
-def ground(clips, verts, joints, weights, pos, rest, hips):
+def ground(clips, verts, joints, weights, pos, rest, hips, deep=.04):
     """Nothing sinks: lift the hips where a frame would push the body through the floor (in all but the fall, gently)."""
     pick = np.argsort(verts[:, 1])[:1200] if len(verts) > 1200 else np.arange(len(verts))
     some = np.unique(np.concatenate([pick, np.arange(0, len(verts), 9)]))
     level = verts[:, 1].min()
     for clip, (times, world, at) in clips.items():
         low = np.array([rig.skin(verts[some], joints[some], weights[some], pos, rest, world[k], at[k])[:, 1].min() for k in range(len(times))])
-        lift = np.maximum(0, level - low) if clip != 'death' else np.maximum(0, level - .04 - low)
+        lift = np.maximum(0, level - low) if clip != 'death' else np.maximum(0, -deep - low)
         if clip in ('walk', 'run'):                       # planted on its lowest foot, as far as the gait lets it
             lift = level - low
             lift = np.clip(lift, -.12, None)
@@ -114,8 +117,9 @@ def ground(clips, verts, joints, weights, pos, rest, hips):
 
 
 def build(boss):
-    spec = CAST[boss]
-    glb, family = source(spec['source']), rig.Family(Glb(CREATURES / f"{spec['family']}.glb"))
+    kin = boss in KIN
+    spec = KIN[boss] if kin else CAST[boss]
+    glb, family = source(spec['source']), rig.Family(Glb(RIGS / f"{spec['family']}.glb"))
     prim = glb.json['meshes'][0]['primitives'][0]
     raw = glb.accessor(prim['attributes']['POSITION']).astype(float)
     normal, uv = glb.accessor(prim['attributes']['NORMAL']).astype(float), glb.accessor(prim['attributes']['TEXCOORD_0']).astype(float)
@@ -129,8 +133,9 @@ def build(boss):
     base = raw[:, 1].min()
     k = spec['height'] / (raw[:, 1].max() - base)
     wide = np.array(spec.get('widen', (1, 1, 1))) * k
-    origin = np.array([spec['joints']['hips'][0], base, spec['joints']['hips'][2]])
-    to_bind = lambda p: (np.asarray(p, float) - origin) * wide
+    origin = np.array([spec['joints']['hips'][0], base, spec.get('centre', spec['joints']['hips'][2])])       # a beast stands with its middle over the spot, not its hips
+    lift = np.array([0, spec.get('lift', 0), 0])          # what floats is not measured from its lowest thread
+    to_bind = lambda p: (np.asarray(p, float) - origin) * wide + lift
     verts = to_bind(raw)
     normal = Q.unit(normal / wide)
 
@@ -183,7 +188,9 @@ def build(boss):
     joints, weights = rig.four(full)
     ratio = pos[family.names.index('hips')][1] / family.world_p[family.names.index('hips')][1]
     clips = rig.retarget(family, pos, rest, spec, ratio)
-    ground(clips, verts, joints, weights, pos, rest, family.names.index('hips'))
+    if kin:
+        clips['death'] = settle(family, clips['death'], verts, joints, weights, pos, rest, .02 * spec['height'], spec.get('fall'))
+    ground(clips, verts, joints, weights, pos, rest, family.names.index('hips'), .5 if spec.get('fall') else .04)
 
     # Surface.
     maps = prim['material'], glb.json['materials'][prim['material']]
@@ -191,12 +198,12 @@ def build(boss):
     pick = lambda info: np.asarray(glb.image(info['index']).resize((PAINT, PAINT)), np.float32) / 255
     where = texel_map(uv[: len(uv)], faces, verts.astype(np.float32), PAINT).astype(float)
     s = paint.Surface(pick(material['pbrMetallicRoughness']['baseColorTexture']).astype(float), pick(material['pbrMetallicRoughness']['metallicRoughnessTexture']).astype(float), where)
-    spec['paint'](s)
+    spec['paint'](s, *([(where - lift) / wide + origin] if kin else []))
     bumps = pick(material['normalTexture']).astype(float)
     if s.bump is not None:
         bumps = paint.relief(bumps, s.bump)
     out = Writer()
-    images = [webp(s.c, PAINT, 82), webp(np.stack([s.ao, s.rough, s.metal], -1), SMALL, 80), webp(bumps, PAINT if spec['height'] > 2 else SMALL, 78), webp(s.glow, SMALL, 80)]
+    images = [webp(s.c, PAINT, 82), webp(np.stack([s.ao, s.rough, s.metal], -1), SMALL, 80), webp(bumps, PAINT if spec['height'] > 2 else SMALL, 78), webp(s.glow, SMALL, 88 if kin else 80)]
     images = [{'bufferView': out.view(i), 'mimeType': 'image/webp'} for i in images]
 
     # Skeleton: the family's names under one root, in the order parents first.
@@ -244,30 +251,32 @@ def build(boss):
                 channels.append({'sampler': len(samplers) - 1, 'target': {'node': j, 'path': 'translation'}})
         animations.append({'name': clip, 'samplers': samplers, 'channels': channels})
     tex = lambda i: {'index': i}
-    path = CREATURES / 'bosses' / f'{boss}.glb'
+    path = CREATURES / ('' if kin else 'bosses') / f'{boss}.glb'
     path.parent.mkdir(exist_ok=True)
     out.save(path, {
         'scene': 0, 'scenes': [{'nodes': [n + 1]}], 'nodes': nodes, 'skins': [skin], 'meshes': [{'name': boss, 'primitives': [primitive]}],
         'extensionsUsed': ['EXT_texture_webp', 'KHR_mesh_quantization'], 'extensionsRequired': ['EXT_texture_webp', 'KHR_mesh_quantization'],
         'images': images, 'samplers': [{'magFilter': 9729, 'minFilter': 9987}],
         'textures': [{'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': i}}} for i in range(4)],
-        'materials': [{'name': 'sculpt', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': tex(0), 'metallicRoughnessTexture': tex(1)}, 'occlusionTexture': tex(1), 'normalTexture': tex(2), 'emissiveTexture': tex(3), 'emissiveFactor': [1, 1, 1]}],
+        'materials': [{'name': 'kin' if kin else 'sculpt', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': tex(0), 'metallicRoughnessTexture': tex(1)}, 'occlusionTexture': tex(1), 'normalTexture': tex(2), 'emissiveTexture': tex(3), 'emissiveFactor': [1, 1, 1]}],
         'animations': animations})
-    return {'id': boss, 'archetype': spec['family'], 'file': f'/assets/creatures/bosses/{boss}.glb', 'bytes': path.stat().st_size, 'tris': len(faces), 'height': spec['height'], 'clips': rig.CLIPS}
+    return {'id': boss, 'archetype': spec['family'], **({'of': spec['of']} if 'of' in spec else {}), 'file': f"/assets/creatures/{'' if kin else 'bosses/'}{boss}.glb", 'bytes': path.stat().st_size, 'tris': len(faces), 'height': spec['height'], 'clips': rig.CLIPS}
 
 
 if __name__ == '__main__':
-    chosen = [b for b in CAST if not sys.argv[1:] or any(a in b for a in sys.argv[1:])]
-    listing = CREATURES / 'bosses' / 'manifest.json'
+    asked = [a for a in sys.argv[1:] if a != '--kin']
+    table, folder = (KIN, CREATURES) if '--kin' in sys.argv else (CAST, CREATURES / 'bosses')
+    chosen = [b for b in table if not asked or any(a in b for a in asked)]
+    listing = folder / 'manifest.json'
     for boss in chosen:
         entry = build(boss)
         print(boss, entry['bytes'], entry['tris'], flush=True)
-        (CREATURES / 'bosses' / f'.{boss}.json').write_text(json.dumps(entry))
+        (folder / f'.{boss}.json').write_text(json.dumps(entry))
     known = {e['id']: e for e in json.loads(listing.read_text())} if listing.exists() else {}
-    for part in (CREATURES / 'bosses').glob('.*.json'):
+    for part in folder.glob('.*.json'):
         entry = json.loads(part.read_text())
         known[entry['id']] = entry
-    listing.write_text(json.dumps([known[b] for b in CAST if b in known], indent=1) + '\n')
-    if len(known) == len(CAST) and not sys.argv[1:]:
-        for part in (CREATURES / 'bosses').glob('.*.json'):
+    listing.write_text(json.dumps([known[b] for b in table if b in known], indent=1) + '\n')
+    if not asked:
+        for part in folder.glob('.*.json'):
             part.unlink()

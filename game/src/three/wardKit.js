@@ -2,7 +2,8 @@ import { canopyMaterials } from './wardCanopy.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { finishDistrict } from './districtFinish.js';
+import { grained } from './stuff.js';
 
 const root=(import.meta.env?.BASE_URL??'./')+'districts/';
 const finishes={
@@ -11,6 +12,80 @@ const finishes={
 };
 const tint=new T.Color();
 const up=new T.Vector3(0,1,0);
+
+// Blocks, posts and drums are one unit shape each, stretched to every size a street needs. Their edges are eased by the
+// same few centimetres whatever the size: `aEase` says which way a point draws in from the sharp corner, and the shader
+// moves it there. A flat face keeps its own normal to the edge, so the light rolls over the chamfer between two faces.
+function easedBlock(){
+  const position=[],normal=[],uv=[],ease=[],index=[],at=new Map();
+  for(let axis=0;axis<3;axis++)for(const s of [-1,1])for(const a of [-1,1])for(const b of [-1,1]){
+    const p=[0,0,0],n=[0,0,0],e=[0,0,0],u=(axis+1)%3,v=(axis+2)%3;
+    p[axis]=s;p[u]=a;p[v]=b;n[axis]=s;e[u]=-a;e[v]=-b;
+    at.set([axis,...p].join(),position.length/3);
+    position.push(...p.map(k=>k/2));normal.push(...n);ease.push(...e);
+    // Read the same way round as a plain box: across, then up.
+    const [x,y]=axis===0?[-p[2]*s,p[1]]:axis===1?[p[0],-p[2]*s]:[p[0]*s,p[1]];
+    uv.push(x/2+.5,y/2+.5);
+  }
+  const P=(axis,...p)=>at.get([axis,...p].join());
+  const face=(...q)=>{ // wound outward from the middle of the block
+    const [a,b,c]=q.map(i=>new T.Vector3().fromArray(position,i*3).addScaledVector(new T.Vector3().fromArray(ease,i*3),.1));
+    const out=b.clone().sub(a).cross(c.clone().sub(a)).dot(a.clone().add(b).add(c))>0;
+    for(let i=1;i<q.length-1;i++)index.push(...(out?[q[0],q[i],q[i+1]]:[q[0],q[i+1],q[i]]));
+  };
+  const put=(i,j,k,x,y,z)=>{const p=[0,0,0];p[i]=x;p[j]=y;p[k]=z;return p;};
+  for(let i=0;i<3;i++){
+    const j=(i+1)%3,k=(i+2)%3;
+    for(const s of [-1,1]){
+      face(...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>P(i,...put(i,j,k,s,a,b))));
+      for(const t of [-1,1]){const [m,n]=[-1,1].map(x=>put(i,j,k,s,t,x));face(P(i,...m),P(i,...n),P(j,...n),P(j,...m));}
+    }
+  }
+  for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])face(P(0,x,y,z),P(1,x,y,z),P(2,x,y,z));
+  return shaped(position,normal,uv,ease,index);
+}
+function shaped(position,normal,uv,ease,index){
+  const g=new T.BufferGeometry();
+  for(const [name,list,size] of [['position',position,3],['normal',normal,3],['uv',uv,2],['aEase',ease,3]])g.setAttribute(name,new T.Float32BufferAttribute(list,size));
+  g.setIndex(index);
+  return g;
+}
+function easedDrum(sides){
+  const position=[],normal=[],uv=[],ease=[],index=[];
+  for(const y of [-1,1])for(const cap of [0,1])for(let i=0;i<=sides;i++){
+    const a=i/sides*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+    position.push(c,y/2,s);normal.push(...(cap?[0,y,0]:[c,0,s]));ease.push(...(cap?[-c,0,-s]:[0,-y,0]));
+    uv.push(...(cap?[c,s]:[a,y/2+.5]));   // times the radius: metres
+  }
+  const row=sides+1,quad=(a,b)=>{for(let i=0;i<sides;i++)index.push(a+i,b+i,a+i+1,a+i+1,b+i,b+i+1);};
+  quad(row,0);quad(0,row*2);quad(row*2,row*3);          // chamfer, wall, chamfer
+  for(const [start,flip] of [[row,1],[row*3,0]])for(let i=1;i<sides-1;i++)index.push(start,start+i+flip,start+i+1-flip);
+  // From the foot: the lower cap looks down, the upper one up.
+  for(let i=index.length-(sides-2)*3;i<index.length;i+=3)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];
+  for(let i=index.length-(sides-2)*6;i<index.length-(sides-2)*3;i+=3)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];
+  return shaped(position,normal,uv,ease,index);
+}
+function eased(m){
+  const before=m.onBeforeCompile,key=m.customProgramCacheKey.call(m);
+  m.onBeforeCompile=(shader,renderer)=>{
+    before.call(m,shader,renderer);
+    shader.vertexShader='attribute vec3 aEase;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vec3 full=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+        transformed+=aEase*min(.035,.16*min(full.x,min(full.y,full.z)))/full;
+      #endif`);
+  };
+  m.customProgramCacheKey=()=>'eased-'+key;
+  return m;
+}
+// Grain in metres on every size of one shape, and never the same patch twice.
+const everySize=shader=>{shader.vertexShader=shader.vertexShader.replace('vPropP = position;',`
+  #ifdef USE_INSTANCING
+    vPropP=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz))+fract(instanceMatrix[3].xyz*.37)*7.;
+  #else
+    vPropP=position;
+  #endif`);};
+const worked=(m,grain,key)=>grained(m,{grain,key:'-ward'+key,also:everySize});
 function surface(finish,textures,detail) {
   const [map,normalMap,arm]=textures;
   const m=new T.MeshStandardMaterial({map,normalMap,aoMap:arm,roughnessMap:arm,metalnessMap:arm,
@@ -67,20 +142,37 @@ function surface(finish,textures,detail) {
   return m;
 }
 
-export function craftKit(model,maps={},canopy=null) {
-  const geo={block:new T.BoxGeometry(),carved:new RoundedBoxGeometry(1,1,1,1,.055),
-    ring:new T.TorusGeometry(1,.046,7,48),bar:new T.CylinderGeometry(1,1,1,10),
-    taper:new T.CylinderGeometry(.1,1,1,16),globe:new T.SphereGeometry(1,16,10),
-    dome:new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2)};
-  model.traverse(o=>{if(o.isMesh) geo[o.name]=o.geometry;});
-  canopy?.traverse(o=>{if(o.isMesh) geo[o.name]=o.geometry;});
+// Large hoops, drums and globes get more sides than the hundreds of small ones.
+const GRAND={ring:['hoop',1.6],bar:['drum',.34],globe:['orb',.6]};
+export function craftKit(model,maps={},canopy=null,low=false) {
+  const fine=low?.6:1,n=v=>Math.round(v*fine);
+  const block=easedBlock();
+  // Masonry and tiles are laid in metres: a round thing is 2 pi radii about, and a dome's side is a quarter of that.
+  const laid=(g,v=1)=>{const {uv}=g.attributes;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*Math.PI*2,uv.getY(i)*v);return g;};
+  const geo={block,
+    ring:new T.TorusGeometry(1,.046,n(10),n(56)),hoop:new T.TorusGeometry(1,.046,n(14),n(144)),
+    rib:new T.TorusGeometry(1,.046,n(12),n(64),Math.PI),
+    bar:easedDrum(n(14)),drum:easedDrum(n(56)),
+    taper:laid(new T.CylinderGeometry(.1,1,1,n(40),3)),globe:laid(new T.SphereGeometry(1,n(22),n(14)),Math.PI),orb:laid(new T.SphereGeometry(1,n(64),n(40)),Math.PI),
+    dome:laid(new T.SphereGeometry(1,n(64),n(24),0,Math.PI*2,0,Math.PI/2),Math.PI/2)};
+  // A crafted piece is a mesh for each stuff it is made of: `pieces` says which, and in what finish each is drawn.
+  const pieces={},made={};
+  finishDistrict(model,{low});
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    geo[o.name]=o.geometry;
+    const finish=o.material.name.startsWith('Sculpt')?o.material.name:'made '+o.material.name;
+    made[finish]=o.material;
+    const name=(o.parent?.isGroup&&o.parent.parent&&o.parent.name&&o.name.startsWith(o.parent.name)?o.parent.name:o.name).replace(/_/g,' ');
+    (pieces[name]??=[]).push([o.name,finish]);
+  });
+  canopy?.traverse(o=>{if(o.isMesh){geo[o.name]=o.geometry;pieces[o.name]=[[o.name,'brass']];}});
   const mat={
     vellum:new T.MeshStandardMaterial({roughness:.62,emissive:0x452300,emissiveIntensity:.4}),
-    silk:new T.MeshStandardMaterial({roughness:.65,side:T.DoubleSide,map:maps.cloth?.[0]??null}),
+    silk:new T.MeshStandardMaterial({roughness:.82,side:T.DoubleSide,map:maps.cloth?.[0]??null}),
     brass:new T.MeshStandardMaterial({color:0xdac094,roughness:.44,metalness:.52,side:T.DoubleSide,vertexColors:true,normalMap:maps.metal?.[1]??null,normalScale:new T.Vector2(.18,.18)}),
-    verdure:new T.MeshStandardMaterial({roughness:.81,side:T.DoubleSide,vertexColors:true,normalMap:maps.wood?.[1]??null,normalScale:new T.Vector2(.24,.24)}),
-    enamel:new T.MeshStandardMaterial({roughness:.46,metalness:.24,side:T.DoubleSide,vertexColors:true}),
-    patina:new T.MeshStandardMaterial({roughness:.39,metalness:.38}),
+    enamel:worked(new T.MeshStandardMaterial({roughness:.5,metalness:.1,side:T.DoubleSide,vertexColors:true}),[9,.0016,.2],'-enamel'),
+    patina:worked(new T.MeshStandardMaterial({roughness:.4,metalness:.72}),[13,.0012,.16],'-patina'),
     pane:new T.MeshStandardMaterial({roughness:.18,transparent:true,depthWrite:false,opacity:.33,side:T.DoubleSide}),
     water:new T.MeshStandardMaterial({roughness:.19,metalness:.21,normalMap:maps.metal?.[1]??null,normalScale:new T.Vector2(.19,.19)}),
     lamp:new T.MeshBasicMaterial({toneMapped:false}),
@@ -91,15 +183,22 @@ export function craftKit(model,maps={},canopy=null) {
     geo.aureole=new T.PlaneGeometry(1,1);
     Object.assign(mat,canopyMaterials(maps,time));
   }
-  mat.verdure.onBeforeCompile=s=>{
-    s.uniforms.wardTime=time;
-    s.vertexShader='uniform float wardTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      float phase=dot(instanceMatrix[3].xz,vec2(.48,.23))+position.z*.56;
-      float leaf=step(color.r*.54,color.g)*min(1.,abs(position.y)*.76);
-      transformed.x+=leaf*(.063*sin(phase+wardTime*1.4)+.025*sin(phase*2.1+wardTime*3.3));
-    `);
-  };
+  Object.assign(mat,made);
+  if(made['made leaves']){
+    const leaves=made['made leaves'],before=leaves.onBeforeCompile;
+    leaves.onBeforeCompile=s=>{
+      before(s);
+      s.uniforms.wardTime=time;
+      s.vertexShader='uniform float wardTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        #ifdef USE_INSTANCING
+          float phase=dot(instanceMatrix[3].xz,vec2(.48,.23))+position.z*.56;
+          transformed.x+=min(1.,abs(position.y)*.4)*(.05*sin(phase+wardTime*1.4)+.02*sin(phase*2.1+wardTime*3.3+position.x*2.));
+        #endif
+      `);
+    };
+    leaves.customProgramCacheKey=()=>'ward-leaves';
+  }
   if(mat.water.normalMap)mat.water.onBeforeCompile=s=>{
     s.uniforms.wardTime=time;
     s.vertexShader='uniform float wardTime;\n'+s.vertexShader.replace('#include <uv_vertex>',`
@@ -125,8 +224,10 @@ export function craftKit(model,maps={},canopy=null) {
     s.fragmentShader='varying vec2 shadeUV;\n'+s.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=1.-smoothstep(.06,1.,length(shadeUV));\n#include <opaque_fragment>');
   };
   for(const key of Object.keys(finishes)) mat[key]=maps[key]?surface(key,maps[key],!!canopy):mat.patina;
-  return {mat,geo,time,dispose(){
-    for(const r of new Set([...Object.values(mat),...Object.values(geo),...Object.values(maps).flat()])) r.dispose();
+  for(const key of new Set([...Object.keys(finishes),'patina','vellum','lamp','pane','water','shade']))if(!mat[key].userData.eased){eased(mat[key]);mat[key].userData.eased=true;}
+  return {mat,geo,pieces,time,dispose(){
+    const pictures=Object.values(made).flatMap(m=>Object.values(m).filter(v=>v?.isTexture));
+    for(const r of new Set([...Object.values(mat),...Object.values(geo),...Object.values(maps).flat(),...pictures])) r.dispose();
   }};
 }
 
@@ -170,14 +271,14 @@ export async function loadCraft(low=false){
   }
   for(const t of Object.values(maps).flat())loaded.delete(t);
   loaded.forEach(t=>t.dispose());
-  return craftKit(results[0].value.scene,maps,results[1].value?.scene);
+  return craftKit(results[0].value.scene,maps,results[1].value?.scene,low);
 }
 
 // A settlement holds many crafted pieces that stand there once or twice: a desk, a wheel, a pantry. Each kind would be
 // a draw of its own, and one more in the shadow map. Those that never move and share a finish are set into one piece.
 // Only finishes whose shader reads nothing from the instance can be: their colour goes into the vertices.
 // What hangs over the lane keeps its own name and box, so that the clear passage under it can be proved.
-const GATHER=new Set(['enamel','brass']), OVERHEAD=new Set(['Arcade','Pendant','Silk','SilkHem']);
+const GATHER=new Set(['enamel','brass',...['wood','paint','stone','metal','iron','bone','cloth','paper','skin','bark','glass'].map(s=>'made '+s)]), OVERHEAD=new Set(['Arcade','Pendant','Silk','SilkHem']);
 // Whatever a model file packs its numbers in, as plain ones, once per shape.
 const plains=new WeakMap();
 function plain(a,size){
@@ -244,6 +345,9 @@ export function masonry(kit,ward,collision) {
   let angle=0;
   function bay(x,z,a=0) {frame.makeRotationY(a).setPosition(x,0,z);angle=a;}
   function part(shape,finish,color,x,y,z,w=1,h=w,d=w,spin=0,tilt=0,roll=0,detail=false){
+    if(shape==='carved')shape='block';
+    const [grand,from]=GRAND[shape]??[];
+    if(grand&&Math.max(w,d)>from)shape=grand;
     const key=shape+finish+detail;
     if(!batches.has(key)) batches.set(key,{shape,finish,detail,items:[]});
     pose.position.set(x,y,z);
@@ -255,9 +359,16 @@ export function masonry(kit,ward,collision) {
     return matrix;
   }
   function box(f,c,x,y,z,w,h,d,...rot){return part('block',f,c,x,y,z,w,h,d,...rot);}
-  function craft(name,x,y,z,scale=1,spin=0,c=0xffffff,detail=false){const finish=['Maple','Orchard','Ivy','Wildflowers'].includes(name)?'verdure':
-      ['Filigree','Lattice','Pillar','Voussoirs'].includes(name)?'brass':'enamel';
-    return part(name,finish,c,x,y,z,scale,scale,scale,spin,0,0,detail);}
+  // One matrix for all the stuffs of a piece, so that moving it moves the whole.
+  function craft(name,x,y,z,scale=1,spin=0,c=0xffffff,detail=false){
+    const [first,...rest]=kit.pieces[name],m=part(first[0],first[1],c,x,y,z,scale,scale,scale,spin,0,0,detail);
+    for(const [shape,finish] of rest){
+      const key=shape+finish+detail;
+      if(!batches.has(key))batches.set(key,{shape,finish,detail,items:[]});
+      batches.get(key).items.push({color:c,matrix:m});
+    }
+    return m;
+  }
   function solid(x,z,w,d,h=4,a=0,floor=false){
     if(!collision) return;
     const p=new T.Vector3(x,0,z).applyMatrix4(frame);
@@ -266,7 +377,7 @@ export function masonry(kit,ward,collision) {
   }
   function line(a,b,r,c,f='patina'){
     const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A);
-    const m=part('bar',f,c,0,0,0);
+    const m=part('bar',f,c,0,0,0,r);
     m.compose(A.lerp(B,.5),new T.Quaternion().setFromUnitVectors(up,v.clone().normalize()),new T.Vector3(r,v.length(),r)).premultiply(frame);
     return m;
   }
@@ -281,7 +392,7 @@ export function masonry(kit,ward,collision) {
       const mesh=new T.InstancedMesh(shape.isBufferGeometry?shape:kit.geo[shape],kit.mat[finish],items.length);
       if(shape.isBufferGeometry)owned.push(shape);
       mesh.name=(shape.isBufferGeometry?'gathered':shape)+' · '+finish;
-      mesh.castShadow=!detail && !['shade','pane','lamp','water','halo','damask','hem'].includes(finish);
+      mesh.castShadow=!detail && !['shade','pane','made glass','lamp','water','halo','damask','hem'].includes(finish);
       mesh.receiveShadow=finish!=='shade' && finish!=='halo';
       items.forEach(({matrix,color},i)=>{
         mesh.setMatrixAt(i,matrix);

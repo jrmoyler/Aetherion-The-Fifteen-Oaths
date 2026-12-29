@@ -97,10 +97,11 @@ export function flank(rig, bone, raise = .5) {
 /**
  * Build the dress for one creature.
  * spec: { archetype, element, tier: common|veteran|elite|boss|pet, rank: null|'warden'|'herald', palette: { body, accent, glow },
- *         variant: bool (already has an Oath body of its own), low: bool, seed }
+ *         sculpted: bool (a finished animal, kin.py: it wears no growths and no armour, only its office), low: bool, seed }
  * Returns Kit.build() output; tris 0 when the creature wears nothing extra.
  */
 export function buildDress(rig, spec) {
+  const plain = spec.sculpted;
   const kit = new Kit(rig), family = FAMILY[spec.archetype] ?? 'quad', st = ELEMENT_STYLE[spec.element] ?? ELEMENT_STYLE.earth;
   const tier = spec.tier === 'boss' ? 'elite' : spec.tier, u = rig.unit, seed = spec.seed ?? 1;
   const glow = spec.palette?.glow ?? '#ffffff', accent = spec.palette?.accent ?? st.b;
@@ -108,7 +109,7 @@ export function buildDress(rig, spec) {
   const head = HEAD[spec.archetype] ?? 'head', upright = family === 'biped' || family === 'wraith';
   const K = tier === 'elite' ? 1.55 : tier === 'veteran' ? 1.22 : tier === 'pet' ? .8 : .9;
   // --- the ridge: the Oath's element growing down the back ---------------------------------------------------
-  const count = spec.tier === 'boss' ? 0 : tier === 'elite' ? 8 : tier === 'veteran' ? 6 : spec.variant ? 0 : 4;
+  const count = plain || spec.tier === 'boss' ? 0 : tier === 'elite' ? 8 : tier === 'veteran' ? 6 : 4;
   const pts = ridge(rig, family, Math.ceil(count * (spec.low ? .6 : 1) * (st.gear ? .5 : 1)));
   pts.forEach((p, i) => {
     const swell = .6 + .8 * Math.sin(Math.PI * (.12 + .8 * p.t)), jitter = .85 + .3 * hash(seed, i);
@@ -141,7 +142,7 @@ export function buildDress(rig, spec) {
     }
   });
   // --- rank: veteran -----------------------------------------------------------------------------------------
-  if (tier === 'veteran' || tier === 'elite') {
+  if (!plain && (tier === 'veteran' || tier === 'elite')) {
     const trim = st.mat === 'metal' || spec.archetype === 'construct' ? 'metal' : 'hide';
     for (const bone of SHOULDER[family]) {
       const f = flank(rig, bone, upright ? 1.1 : .7); if (!f) continue;
@@ -156,7 +157,7 @@ export function buildDress(rig, spec) {
     }
   }
   // --- rank: elite -------------------------------------------------------------------------------------------
-  if (tier === 'elite') {
+  if (!plain && tier === 'elite') {
     const top = rig.at(head);
     if (top && spec.tier !== 'boss') for (let i = 0; i < 5; i++) {
       const a = (i - 2) / 2, at = brow(rig, spec.archetype, head, a * .89);
@@ -175,7 +176,7 @@ export function buildDress(rig, spec) {
     }
   }
   // Spirits carry rank as light: a wraith a nimbus of rays behind the hood, a wisp a turning ring of shards.
-  if ((family === 'wraith' || family === 'wisp') && (tier === 'veteran' || tier === 'elite')) {
+  if (!plain && (family === 'wraith' || family === 'wisp') && (tier === 'veteran' || tier === 'elite')) {
     const elite = tier === 'elite', c = rig.at(head);
     if (c && family === 'wraith') {
       const at = c.clone().add(v(0, .1 * u, -.14 * u)), n = elite ? 9 : 5;
@@ -209,7 +210,7 @@ export function buildDress(rig, spec) {
     for (let i = 0; i < 7; i++) { const a = (i - 3) / 3 * 1.25; kit.add('petal', head, crown.clone(), [Math.sin(a), Math.cos(a), -.2], [.035 * u, (.34 - .05 * Math.abs(i - 3)) * u, .012 * u], { color: '#ffe9a8', mat: 'glow' }); }
   }
   // Raptors that fly get the feathers to do it with: a fan down each forearm.
-  if (spec.archetype === 'raptor') for (const bone of ['forearm_L', 'forearm_R', 'arm_L', 'arm_R']) {
+  if (!plain && spec.archetype === 'raptor') for (const bone of ['forearm_L', 'forearm_R', 'arm_L', 'arm_R']) {
     const b = rig.bones.get(bone); if (!b) continue;
     const s = b.pos.x >= 0 ? 1 : -1, n = spec.low || bone.startsWith('arm') ? 2 : 3;
     for (let i = 0; i < n; i++) kit.add('feather', bone, b.pos.clone().add(v(0, -.02 * u * i, -.03 * u * i)), [s * (.9 - .12 * i), -.25 - .12 * i, -.55 - .1 * i], [.05 * u, (.34 - .04 * i) * u * (bone.startsWith('arm') ? .8 : 1), .008 * u], { color: mix(spec.palette?.body ?? A, A, .5), tip: B });

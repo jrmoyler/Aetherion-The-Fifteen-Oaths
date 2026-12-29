@@ -1,5 +1,6 @@
 import { watchDisplay, releaseInstanceBindings } from './core/displayGuard.js';
 import { createOfflineFill } from './core/offlineFill.js';
+import { RETIRED_CACHES } from '../offlineCaches.js';
 import { canvasPixelRatio, createFieldStats, fieldPixelRatio } from './core/fieldStats.js';
 import { initOathlight } from './three/oathlight.js';
 // Three.js client: simulation and UI are independent of the render graph.
@@ -87,7 +88,7 @@ async function startClient() {
   // Source ability shaders sample the unfiltered equirectangular HDR directly;
   // the world's filtered PMREM texture is a different layout and cannot replace it.
   // Collected behind the game once somebody is playing; a visit that never gets past the title downloads nothing more.
-  ctx.offline = createOfflineFill({ handheld: quality.handheld || isTouch() });
+  ctx.offline = createOfflineFill({ handheld: quality.handheld || isTouch(), retired: RETIRED_CACHES, busy: () => !!document.getElementById('ui')?.classList.contains('in-combat') });
   ctx.input.setEnabled(false);
   let redraw = true;
   // Commit resizes inside the next draw. Mobile address bars can send many

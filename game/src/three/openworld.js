@@ -9,6 +9,8 @@ import { InstancePool, hashId, openWorldMaterials } from './openworld/kit.js';
 import { CAMP_LAYOUT, FOUNDRY_FLUE, FOUNDRY_MOUTH, campModel, campShapes, elementHeat, foundryModel, nodeModel, realmTint } from './openworld/models.js';
 import { createChips, createFireLights, createHearth } from './openworld/fire.js';
 import { createModelBody } from './models.js';
+import { dressDenizen } from './denizens.js';
+import { CREATURES, WILDLIFE } from '../../../shared/creatures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
@@ -91,10 +93,12 @@ export function initOpenWorld(ctx) {
     const state = { holder, body: null, gone: false, settled: false }, assets = ctx.actors?.assets;
     holder.position.set(e.x, heightAt(e.x, e.z), e.z); holder.rotation.y = e.ry ?? 0; holder.scale.setScalar(e.scale ?? 1);
     shade(e.id, e.x, e.z, 2.4);
-    if (assets) assets.creatureUrl(e.sub, e.oath).then((url) => url && assets.load(url)).then((gltf) => {
+    const creature = [...WILDLIFE, ...CREATURES].find((c) => c.archetype === e.sub && c.oath === e.oath) ?? { id: null, archetype: e.sub, role: 'game', oath: e.oath };
+    if (assets) assets.creatureUrl(e.sub, e.oath, creature.id).then((url) => url && assets.load(url)).then((gltf) => {
       if (!gltf || state.gone || disposed) return;
       state.body = createModelBody(gltf, holder); state.body.setVisible?.(true); state.body.setFade?.(1);
       for (const m of state.body.meshes) { m.castShadow = ctx.quality?.shadows !== false; m.receiveShadow = true; }
+      dressDenizen(state.body, { kind: 'mob', oath: e.oath, creature }, null, ctx.world?.wetness);
       state.body.animator.setState('dead');
       for (let i = 0; i < 60; i++) state.body.animator.update(.1);
     }).catch((err) => console.warn('[openworld] carcass', err));

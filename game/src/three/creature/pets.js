@@ -14,7 +14,7 @@ export const PET_ARCHETYPES = Object.freeze(['hound', 'boar', 'stag', 'raptor', 
 export const PET_TINT = Object.freeze({ body: '#cfd8d2', secondary: '#9fb4aa', accent: '#5fae8a', glow: '#8dffc0' });
 export const PET_SCALE = .62;
 // Authored standing height of each archetype in metres; a pet is scaled to stand a little over a metre.
-const NATIVE = { hound: 1.1, boar: 1.4, stag: 2.1, raptor: 2.9, drake: 2.9, golem: 3.2, wraith: 2.75, spider: 1.5, serpent: 2, construct: 2.9, treant: 3.6, wisp: 2.5 };
+const NATIVE = { hound: 1.12, boar: 1.32, stag: 2.1, raptor: 1.72, drake: 2.75, golem: 3.2, wraith: 2.75, spider: .95, serpent: 1.65, construct: 2.5, treant: 3.6, wisp: 1.9 };
 export const petScale = (archetype) => Math.min(.8, Math.max(.3, 1.15 / (NATIVE[archetype] ?? 2)));
 
 /** A summoned creature: the simulation names a real one, which then wears friendly colours and a companion's rank. */

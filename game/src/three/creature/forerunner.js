@@ -9,19 +9,22 @@ export function realmAt(x, z) {
   for (const o of OATHS) { const d = (o.center[0] - x) ** 2 + (o.center[1] - z) ** 2; if (d < least) { least = d; best = o.id; } }
   return best;
 }
-export const kindsOf = oath => [...new Set(CREATURES.filter(c => c.oath === oath).map(c => c.archetype))];
+export const kindsOf = oath => CREATURES.filter(c => c.oath === oath).sort((a, b) => (a.role === 'boss') - (b.role === 'boss'));
 
-/** `follow(position)` as often as you like: one file at a time, a realm at a time, never on a metered line. */
-export function forerunner(assets, { idle = fn => (globalThis.requestIdleCallback ?? setTimeout)(fn), thrifty = !!globalThis.navigator?.connection?.saveData } = {}) {
+/** `follow(position)` as often as you like: one file at a time, a realm at a time, never on a metered line.
+ *  Without `bodies` (phones, which keep only what they show) it readies what costs nothing to keep. */
+export function forerunner(assets, { bodies = true, idle = fn => (globalThis.requestIdleCallback ?? setTimeout)(fn), thrifty = !bodies || !!globalThis.navigator?.connection?.saveData } = {}) {
   const fetched = new Set(); let realm = null, busy = false, stopped = false;
   async function run(oath) {
     busy = true;
     try {
+      const kinds = kindsOf(oath);
+      import('./props.js').then(m => m.propsAhead(kinds.filter(k => k.role === 'boss').map(k => k.id), idle)).catch(() => {});
+      if (thrifty) return;
       import('./bosses.js').catch(() => {}); // its crown and wings are code: at hand before the intro plays
-      const lord = CREATURES.find(c => c.role === 'boss' && c.oath === oath);
-      for (const kind of [null, ...kindsOf(oath), lord]) {
+      for (const kind of [null, ...kinds]) {
         if (stopped || realm !== oath) break;
-        const url = kind?.id ? await assets.creatureUrl(kind.archetype, oath, kind.id) : kind ? await assets.creatureUrl(kind, oath) : `${assets.base}denizens.glb`;
+        const url = kind ? await assets.creatureUrl(kind.archetype, oath, kind.id) : `${assets.base}denizens.glb`;
         if (!url || fetched.has(url)) continue;
         await new Promise(done => idle(done));
         if (stopped) break;
@@ -30,7 +33,7 @@ export function forerunner(assets, { idle = fn => (globalThis.requestIdleCallbac
     } finally { busy = false; }
   }
   return {
-    follow(at) { if (stopped || thrifty || busy || !at) return; const next = realmAt(at.x, at.z); if (next !== realm) { realm = next; run(next); } },
+    follow(at) { if (stopped || busy || !at) return; const next = realmAt(at.x, at.z); if (next !== realm) { realm = next; run(next); } },
     fetched, stop() { stopped = true; },
   };
 }

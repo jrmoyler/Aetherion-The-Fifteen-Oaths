@@ -15,7 +15,7 @@ export default {
       s.ringOut(ring, e.x, e.z, 0.5, 8, 0.45); s.puff(chips, e.x, e.z, 0.7, 1); s.pulse(mist, e.x, e.z, { grow: 0.3, hold: 0.4, fade: 0.8 }); s.flash(lamp, e.x, e.z, 2.5, 1); });
   },
   sorcerer(s, k) {
-    const stacks = s.add(k.solid('frost', k.geo.slab, { count: 14, color: '#9fd4f2', glowAmt: 0.45, rough: 0.12, metal: 0.25, opacity: 0.9 })), floor = s.add(k.disc('frost', 'frost', 7)), seal = s.add(k.disc('frost', 'sigil', 7));
+    const stacks = s.add(k.solid('frost', k.geo.pane, { count: 14, color: '#9fd4f2', glowAmt: 0.45, rough: 0.12, metal: 0.25, opacity: 0.9 })), floor = s.add(k.disc('frost', 'frost', 7)), seal = s.add(k.disc('frost', 'sigil', 7));
     const dome = s.add(k.dome('frost', 'frost', 7)), ring = s.add(k.ring('frost', 0.2)), chips = s.add(k.motes('frost', 'burst', 380, 8, 5, 0.5)), cold = s.add(k.shade('frost', 10, 0.45));
     const snow = s.opt(1, () => k.motes('frost', 'fall', 420, 7, 7, 0.3)), mist = s.opt(1, () => k.pillar('frost', 'vapour', 7, 3, 0.5)), lamp = s.add(k.light('frost', 8, 30));
     seal.u.uB.value = 6;

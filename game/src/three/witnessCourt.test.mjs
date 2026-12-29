@@ -37,7 +37,8 @@ test('the archive streams at all fifteen campaign contacts with bounded and disp
       g.computeBoundingBox();
       assert.ok(g.boundingSphere.radius < 5, court.oathId);
       assert.ok(g.boundingBox.max.y > 4.5 && g.boundingBox.max.y < 6);
-      assert.ok(g.attributes.position.count < 18000);
+      assert.ok(g.attributes.position.count < 32000);   // one archive stands within sight at a time
+      assert.equal(g.groups.length, g.userData.stuffs.length);
       assert.ok(g.attributes.color.array.every(Number.isFinite));
       g.addEventListener('dispose', () => disposed++);
     }

@@ -48,7 +48,7 @@ Migrating birds follow realm-to-gate routes outside combat targeting. Their cloc
 Run from the repository root with Node 22.15 or newer. The existing gates were authored with Blender 4.3.2. Use Blender 5.3.1 for the shared kit. Both sets of exports are checked in. Run the browser check with a Playwright Chromium installation or set PLAYWRIGHT_CHROMIUM_EXECUTABLE.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P tools/blender/wards.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender/craft.py
 npm run mmo:install
 node --test server/test/ward-trials.test.js game/src/core/trialEcho.test.mjs game/src/three/wardStage.test.mjs game/src/three/wardCanopy.test.mjs game/src/three/trialDriving.test.mjs
 node --test server/test/districts.test.js game/src/ui/roads.test.mjs game/src/three/roadDistricts.test.mjs game/src/three/wardStream.test.mjs

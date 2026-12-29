@@ -438,3 +438,29 @@ def preview(kits, path, columns=7, cell=4.2, size=(1680, 1000), samples=24):
     scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = samples; scene.cycles.use_denoising = False; scene.cycles.max_bounces = 3
     scene.render.resolution_x, scene.render.resolution_y = size; scene.view_settings.view_transform = 'AgX'
     scene.render.filepath = path; scene.render.image_settings.file_format = 'PNG'; bpy.ops.render.render(write_still=True)
+
+
+def carve(p, path, tall, faces, y=0., cut=0., surface='stone', ink='#e9e5dc', turn=0., stretch=(1, 1, 1)):
+    """A figure carved in stone: `tall` metres high standing on y, facing -Z. `cut` leaves off that share of the foot (its display disc);
+    `turn` is a further yaw, `stretch` an uneven scale."""
+    for x in list(bpy.data.objects): bpy.data.objects.remove(x)
+    bpy.ops.import_scene.gltf(filepath=path)
+    parts = [x for x in bpy.data.objects if x.type == 'MESH']
+    bpy.ops.object.select_all(action='DESELECT')
+    for x in parts: x.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    if len(parts) > 1: bpy.ops.object.join()
+    body = bpy.context.object
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0008)
+    low = min(v.co.z for v in body.data.vertices); high = max(v.co.z for v in body.data.vertices); floor = low + (high - low) * cut
+    if cut:
+        bpy.ops.mesh.bisect(plane_co=(0, 0, floor), plane_no=(0, 0, 1), clear_inner=True, use_fill=True)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    m = body.modifiers.new('thin', 'DECIMATE'); m.ratio = min(1, (faces * (.28 if p.far else 1)) / len(body.data.polygons)); bpy.ops.object.modifier_apply(modifier='thin')
+    V = [v.co for v in body.data.vertices]; k = tall / (high - floor)
+    cx, cy = (min(v.x for v in V) + max(v.x for v in V)) / 2, (min(v.y for v in V) + max(v.y for v in V)) / 2
+    c, s = math.cos(turn), math.sin(turn)
+    at = [(-(v.x - cx) * k, y + (v.z - floor) * k * stretch[1], (v.y - cy) * k) for v in V]
+    at = [((x * c + z * s) * stretch[0], h, (z * c - x * s) * stretch[2]) for x, h, z in at]
+    p._mesh(at, [tuple(f.vertices) for f in body.data.polygons], surface, ink)

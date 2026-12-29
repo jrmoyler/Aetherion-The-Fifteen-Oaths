@@ -141,7 +141,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
   const inks = floor.inks.map(rgb), previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   const contact = { value: null };
   mat.addEventListener('dispose', () => contact.value?.dispose());
-  mat.customProgramCacheKey = () => `${key}:floor-6:${floor.id}:${part}:${low}`;
+  mat.customProgramCacheKey = () => `${key}:floor-7:${floor.id}:${part}:${low}`;
   mat.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);
     shader.uniforms.uContact = contact; shader.uniforms.uDusk = dusk; contact.value ??= contactMap(floor);
@@ -184,7 +184,15 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       ${pave ? `
       float ink=clamp(inkMetal+inkTrim,0.,1.); diffuseColor.rgb*=1.-.5*clamp(inkEdge-ink,0.,1.);
       vec3 metal=mix(${inks[0]},${inks[1]},inkTrim/max(ink,.001))*(.8+.35*mid)*mix(1.,.62,smoothstep(.45,.9,fine*.5+big*.5)*(1.-foot));
-      diffuseColor.rgb=mix(diffuseColor.rgb,metal,ink); floorRough=mix(floorRough,.46+.2*fine,ink); floorMetal=inkMetal*.45; floorNormal=mix(floorNormal,vec3(0.,0.,1.),ink*.8);` : ''}
+      // Cast in lengths that end where the slabs do, each a little darker or paler than the next; tarnished in blotches,
+      // and scratched bright by boots. It is as old as the stone it lies in.
+      float near_=1.-smoothstep(.01,.05,max(ew.x,ew.y)), blotch=smoothstep(.36,.62,floorNoise(p*1.6+21.)*.62+floorNoise(p*6.3+4.)*.38);
+      float scuff=smoothstep(.66,.9,floorNoise(vec2(p.x+p.y*.4,p.y-p.x*.4)*vec2(34.,5.)))*near_;
+      metal*=(.8+.36*idh)*(1.-.55*seam)*(1.-.12*near_*floorNoise(p*47.)); metal=mix(metal,vec3(dot(metal,vec3(.3,.55,.15))),.22)*.86;
+      metal=mix(metal,metal*vec3(.36,.38,.38),blotch*(.8-.3*foot)); metal*=1.+.45*scuff;
+      // Where most feet have passed the stone shows through.
+      metal=mix(metal,diffuseColor.rgb,.75*smoothstep(.5,.74,floorNoise(p*2.9+9.)*.55+floorNoise(p*11.)*.45));
+      diffuseColor.rgb=mix(diffuseColor.rgb,metal,ink); floorRough=mix(floorRough,.42+.2*fine+.24*blotch-.12*scuff,ink); floorMetal=inkMetal*(.45-.25*blotch); floorNormal=mix(floorNormal,vec3(0.,0.,1.),ink*.55);` : ''}
       diffuseColor.rgb=mix(diffuseColor.rgb,driftInk,drift); floorRough=mix(floorRough,.95,drift); floorMetal*=1.-drift; floorNormal=mix(floorNormal,vec3(0.,0.,1.),drift*.6);
       diffuseColor.rgb*=(1.-.34*near.r*(1.-drift*.5))*(1.-.62*near.a);
       // Standing water lies in the low, open parts: dark, smooth, and broken up, so the sun glitters in pools and not in one sheet.

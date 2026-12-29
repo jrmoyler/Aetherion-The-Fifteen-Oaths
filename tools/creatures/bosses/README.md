@@ -35,3 +35,20 @@ What grows, burns, turns and falls off is not in the file: see `src/three/creatu
 | the-unfolded | [Insectoid Alien](https://mint.gg/free-3d-models/insectoid-alien) |
 | escapement-engine | [Giant Robot](https://mint.gg/free-3d-models/giant-robot) |
 | bulwark-prime | [Heavy Combat Mech](https://mint.gg/free-3d-models/heavy-combat-mech) |
+
+# The creature families
+
+    BOSS_CACHE=/some/dir python3 tools/creatures/bosses/build.py --kin [family ...]
+
+The same steps give every other creature its body: `kin.py` holds the fourteen (hound, boar, stag, raptor, drake, golem, wraith,
+treant, construct, spider, crab, serpent, wisp, drone), `rest.py` how a dead body comes to lie. The skeletons and takes come from
+the bare rigs in `tools/creatures/rigs`. They are painted without an Oath: the game mixes the colours of each creature into the
+masks of its maps (`src/three/creature/kinSkin.js`), so one file serves all of a family.
+
+The other names in `sources.json` are statues and wild pieces of `tools/blender/sanctuary/town.py` and `wilds.py`, which take a
+folder of these sculpts (`--sculpts`), each file named `<slug>.glb`. All are CC0 1.0, from the mint.gg free library.
+
+| Where | Sculpts |
+| --- | --- |
+| Families | [Dire Wolf](https://mint.gg/free-3d-models/dire-wolf), [Wild Boar](https://mint.gg/free-3d-models/wild-boar), [Elk Bull](https://mint.gg/free-3d-models/elk-bull), [Utahraptor Dinosaur](https://mint.gg/free-3d-models/utahraptor-dinosaur), [Red Winged Dragon](https://mint.gg/free-3d-models/red-winged-dragon), [Armored Skeleton Knight](https://mint.gg/free-3d-models/armored-skeleton-knight), [Wolf Spider](https://mint.gg/free-3d-models/wolf-spider), [Red King Crab](https://mint.gg/free-3d-models/red-king-crab), [Basilisk Serpent](https://mint.gg/free-3d-models/basilisk-serpent), [Lion's Mane Jellyfish](https://mint.gg/free-3d-models/lions-mane-jellyfish), [Sci-Fi Hover Drone](https://mint.gg/free-3d-models/sci-fi-hover-drone), and the sculpts of some bosses |
+| Towns and wilds | [Black Armored Knight](https://mint.gg/free-3d-models/black-armored-knight), [Valkyrie Warrior](https://mint.gg/free-3d-models/valkyrie-warrior), [Anubis Statue](https://mint.gg/free-3d-models/anubis-statue), [Termite Mound](https://mint.gg/free-3d-models/termite-mound), [Wooden Canoe](https://mint.gg/free-3d-models/wooden-canoe), Angel with White Wings |

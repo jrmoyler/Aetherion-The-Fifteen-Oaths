@@ -24,7 +24,7 @@ const skinned = (gltf) => { let mesh = null; gltf.scene.updateMatrixWorld(true);
 test('every Oath boss ships a body of its own: one draw, a full set of maps, a known source', () => {
   const manifest = JSON.parse(readFileSync(new URL('bosses/manifest.json', dir))), sources = JSON.parse(readFileSync(new URL('../../../../tools/creatures/bosses/sources.json', import.meta.url)));
   assert.deepEqual(manifest.map((e) => e.id).sort(), bosses.map((c) => c.id).sort());
-  assert.equal(Object.keys(sources).length, 15); for (const s of Object.values(sources)) assert.ok(s.license === 'CC0-1.0' && s.page && /^[0-9a-f]{64}$/.test(s.sha256));
+  assert.ok(Object.keys(sources).length >= 15); for (const s of Object.values(sources)) assert.ok(s.license === 'CC0-1.0' && s.page && /^[0-9a-f]{64}$/.test(s.sha256));
   for (const { id, archetype, bytes, tris, clips } of manifest) {
     const glb = readFileSync(new URL(`bosses/${id}.glb`, dir)), doc = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
     assert.equal(archetype, bosses.find((c) => c.id === id).archetype); assert.equal(glb.length, bytes, id); assert.ok(bytes < 2_600_000, `${id} is ${bytes} bytes`);

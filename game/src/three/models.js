@@ -15,6 +15,7 @@ import { applyGroom } from './character/groom.js';
 import { freeRobe } from './character/baked-robe.js';
 import { sheetRecipe, wearSheet } from './character/sheets/wear.js';
 import { loadPerformances } from './performances.js';
+import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { appleTouch, isTouch } from '../core/quality.js';
 const cache = new Map();
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -35,28 +36,33 @@ export class AssetLibrary {
   characterUrl(key) { return `${this.base}characters/${key}.glb`; }
   // Townsfolk are dressed in code over the forged bodies the heroes used to share; the heroes themselves are finished meshes.
   folkUrl(key) { return `${this.base}characters/folk/${key}.glb`; }
-  /** The body of a creature. `boss`: the id of an Oath boss, which has one of its own. */
-  async creatureUrl(arch, oath, boss = null) {
-    const dir = `${this.base}creatures/`;
-    if (boss) {
-      this.bossFiles ??= fetch(`${dir}bosses/manifest.json`).then(async (response) => new Set(response.ok ? (await response.json()).map(({ id }) => id) : [])).catch(() => new Set());
-      if ((await this.bossFiles).has(boss)) {
-        const url = `${dir}bosses/${boss}.glb`; this.stand.set(url, () => this.creatureUrl(arch, oath)); return url;
+  /**
+   * The body of a creature: its family's, unless it has one of its own. `id`: the creature (or the pet it became).
+   * The fifteen bosses are in bosses/; a few others (a crab is no spider) are named by the manifest.
+   */
+  async creatureUrl(arch, oath, id = null) {
+    const dir = `${this.base}creatures/`, who = id?.replace(/^pet:/, '');
+    if (CREATURE_BY_ID[who]?.role === 'boss') {
+      this.bossFiles ??= fetch(`${dir}bosses/manifest.json`).then(async (response) => new Set(response.ok ? (await response.json()).map((e) => e.id) : [])).catch(() => new Set());
+      if ((await this.bossFiles).has(who)) {
+        const url = `${dir}bosses/${who}.glb`; this.stand.set(url, () => this.creatureUrl(arch, oath)); return url;
       }
     }
     this.creatureFiles ??= fetch(`${dir}manifest.json`).then(async response => {
       if (!response.ok) throw new Error('Creature manifest unavailable');
       const entries = await response.json();
-      return new Map(entries.map(({ id, file }) => [id, file.split('/').pop()]));
+      return new Map(entries.flatMap(({ id, of = [], file }) => [id, ...of].map((name) => [name, file.split('/').pop()])));
     }).catch(() => null);
     const files = await this.creatureFiles;
     // Offline installs can still have the generic GLB cached without its manifest.
     if (!files) return `${dir}${arch}.glb`;
-    const file = files.get(`${arch}-${oath}`) ?? files.get(arch);
-    return file ? dir + file : null;
+    const file = files.get(who) ?? files.get(arch);
+    if (!file) return null;
+    if (file !== files.get(arch)) this.stand.set(dir + file, () => this.creatureUrl(arch, oath));
+    return dir + file;
   }
-  // Without a network a boss that was never met wears the body of its family instead.
-  async load(url) { try { return await loadModel(url); } catch { if (this.stand.has(url)) return this.load(await this.stand.get(url)()); try { return await loadModel(url.replace(/-oath-\d\d(?=\.glb)/, '')); } catch (error) { console.warn('[assets] Model unavailable', url, error); return null; } } }
+  // Without a network a creature whose own body was never met wears the body of its family instead.
+  async load(url) { try { return await loadModel(url); } catch { if (this.stand.has(url)) return this.load(await this.stand.get(url)()); try { return await loadModel(url); } catch (error) { console.warn('[assets] Model unavailable', url, error); return null; } } }
   dispose() { this.listeners.clear(); }
 }
 const aliases = { dead: 'death', jump: 'jump_start', fall: 'jump_loop', emote: 'emote_bow', attack: 'attack_1' };
