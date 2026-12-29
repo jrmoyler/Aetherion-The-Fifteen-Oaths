@@ -1,31 +1,29 @@
-// Oath 11, shadow. No Witnesses: steps through the dark, a blade left standing where each one ended.
-// The Court Adjourns: the lights go out over a ring of seats, and the sentence is read when they return.
+// Oath 11, shadow. No Witnesses: somebody seven metres tall and quite black stands up out of the ground, and is behind each of
+// them in turn. The Court Adjourns: a ring of empty seats, a floor inlaid in silver, and a gavel that waits six seconds.
+import { formsB, hush, spread, form, facing } from './forms-b.js';
 export default {
   ninja(s, k) {
-    const H = 7.6;
-    const steps = [0, 1].map(() => s.add(k.strand('shadow', 1.1, 0.35))), knives = s.stay(s.add(k.solid('shadow', k.geo.sword, { count: 4, color: '#6d5c92', glowAmt: 0.3, rough: 0.25, metal: 0.75 }))), dark = s.add(k.shade('shadow', 12, 0.7));
-    const gone = s.add(k.pillar('void', 'void', 2, 13)), cut = s.add(k.arc('shadow', 5.5, 1.3, 0.15)), echoes = s.add(k.phantom('shadow', k.geo.duelist, 4, 0.9));
-    const wisps = s.add(k.motes('shadow', 'gather', 260, 3.5, 4, 0.5)), mark = s.stay(s.add(k.disc('void', 'crack', 7)));
-    const third = s.opt(1, () => k.strand('shadow', 1.1, 0.35)), ring = s.opt(1, () => k.ring('shadow', 0.2)), slam = s.opt(1, () => k.ring('void', 0.35)), smoke = s.opt(1, () => k.motes('shadow', 'burst', 300, 6, 4, 0.5)), lamp = s.add(k.light('shadow', 4));
-    const lines = third ? [...steps, third] : steps; let n = 0; s.linger = 1.8;
-    s.on('start', (e) => { n = 0; const c = s.where(null, s.v) ? s.v : e, x = c.x, z = c.z; s.at(dark, x, z); s.go(dark.u.uGrow, 1, 0.2, 0, 'out', 0); s.at(knives, x, z); knives.clear(); s.at(echoes, x, z); echoes.clear(); echoes.mesh.scale.set(1, 1, 1);
-      s.pulse(gone, x, z, { grow: 0.12, hold: 0.25, fade: 0.4 }); s.puff(wisps, x, z, 0.4, 1); s.ringOut(ring, x, z, 6, 0.4, 0.3); });
-    s.on('step', (e) => { const f = e.from ?? e, i = n++ % 4, kp = knives.mesh.position, gy = s.ground(e.x, e.z) - kp.y, ry = Math.atan2(e.x - f.x, e.z - f.z);
-      s.beam(lines[e.i % lines.length], f.x, f.z, 1.1, e.x, e.z, 1.1, { grow: 0.05, hold: 0.35, fade: 0.5 }); cut.mesh.rotation.y = ry + 3.14159; dark.mesh.position.set(e.x, s.ground(e.x, e.z) + (dark.lift ?? 0.05), e.z); s.pulse(cut, e.x, e.z, { grow: 0.1, hold: 0.08, fade: 0.35 });
-      echoes.place(i, f.x - kp.x, s.ground(f.x, f.z) - kp.y, f.z - kp.z, ry, 1.35, 1.35, 1.35, 0.22);
-      const ox = Math.sin(i * 1.9) * 1.3, oz = Math.cos(i * 1.9) * 1.3, lean = 0.13 * (i % 2 ? 1 : -1);
-      s.run((v) => knives.place(i, e.x - kp.x + ox, gy + v, e.z - kp.z + oz, 0.35 + i * 0.5, H, H, H, 3.14159 + lean, lean * 0.7), 24, H - 0.9, 0.1, 0, 'in', () => { s.ringOut(slam, e.x + ox, e.z + oz, 0.4, 4.5, 0.35); s.pulse(gone, e.x, e.z, { grow: 0.08, hold: 0.15, fade: 0.45 }); s.puff(wisps, e.x, e.z, 0.45, 1); s.flash(lamp, e.x, e.z, 2, 0.7, 0.4); }); });
-    s.on('removed', (e) => { s.pulse(mark, e.x, e.z, { grow: 0.1, hold: -1 }); s.puff(smoke, e.x, e.z, 0.6, 1); s.ringOut(ring, e.x, e.z, 3, 0.2, 0.3); });
-    s.on('veil', (e) => { s.out(dark, 1.2, 0.6); s.out(echoes, 0.5); if (e.x != null) { s.pulse(mark, e.x, e.z, { grow: 0.2, hold: -1 }); s.puff(smoke, e.x, e.z, 0.8, 1); s.pulse(gone, e.x, e.z, { grow: 0.1, hold: 0.2, fade: 0.5 }); } });
+    const F = formsB(k), K = 6, S = 3.3, ink = s.add(F.sky('ink')), pools = [0, 1].map(() => s.stay(s.add(F.mark('shadow')))), one = s.stay(s.add(F.form('reaper', 2, { edge: [0.7, 0.75, 0.9] }))), cut = s.add(F.form('cut', 0, { edge: [1, 1, 1.2] })), knives = s.stay(s.add(F.form('knife', K)));
+    const ring = s.add(k.ring('shadow', 0.3)), wisps = s.add(k.motes('shadow', 'burst', 300, 6, 5, 0.6)), smoke = s.opt(1, () => k.motes('void', 'burst', 300, 8, 6, 0.7)), slam = s.opt(1, () => k.ring('void', 0.35)), lamp = s.add(k.light('shadow', 4));
+    const f = {}; let n = 0, px = 0, pz = 0, pa = 0, y0 = 0; s.linger = 2.1; cut.mesh.rotation.order = 'YXZ';
+    const stand = (i, x, z, a, y, lean = 0, w = S) => one.place(i, x, s.ground(x, z) - y0 + y, z, a, w, w, w, lean);
+    s.on('start', (e) => { facing(s, e, f); n = 0; hush(s, ink, f.x, f.z, { d: 0.2 }); px = f.x + f.dx * 12; pz = f.z + f.dz * 12; pa = f.yaw + 3.1416; for (const l of [one, knives]) { s.at(l, 0, 0); l.mesh.position.y = 0; l.clear(); l.u.uFade.value = 1; } y0 = 0; spread(s, pools[0], px, pz, 6.5, 0.25); s.run((v) => stand(0, px, pz, pa, v, 0.1), -5, 0, 0.26, 0, 'out'); s.ringOut(ring, px, pz, 8, 1, 0.3); });
+    s.on('step', (e) => { const i = n++, side = i % 2 ? 1 : -1, ox = px, oz = pz, oa = pa; px = e.x + f.dx * 3.4 + f.dz * side * 2.6; pz = e.z + f.dz * 3.4 - f.dx * side * 2.6; pa = Math.atan2(e.x - px, e.z - pz); const x = px, z = pz, a = pa;
+      s.run((v) => stand(1, ox, oz, oa, -8 * v, 0, S * (1 - 0.3 * v)), 0, 1, 0.22, 0, 'in'); s.run((v) => { if (px === x) stand(0, x, z, a + (1 - v) * side * 1.6, -2.5 * (1 - v), 0.3 * v); }, 0, 1, 0.13, 0, 'out');
+      s.at(cut, e.x, e.z, 2.3); form(s, cut, 0.03); cut.mesh.scale.setScalar(5.2); s.run((v) => cut.mesh.rotation.set(0.12, f.yaw + 3.1416, v * side + (side > 0 ? 0.4 : 2.4)), -2.4, 0.5, 0.13, 0, 'out', () => s.out(cut, 0.16, 0.02));
+      const q = i % K, kx = e.x + Math.sin(i * 2.3) * 1.6, kz = e.z + Math.cos(i * 2.3) * 1.6, g = s.ground(kx, kz), H = 4.6; s.run((v) => knives.place(q, kx, g + v, kz, f.yaw + 0.4 * side, H, H, H, 3.1416 + 0.14 * side, 0.12 * side), 16, H * 0.78, 0.11, 0.05, 'in', () => { spread(s, pools[i % 2], e.x, e.z, 5.6, 0.14); s.ringOut(slam ?? ring, e.x, e.z, 0.4, 7, 0.4); s.puff(wisps, e.x, e.z, 0.5, 1); s.flash(lamp, e.x, e.z, 2, 0.7, 0.4); }); });
+    s.on('removed', (e) => { s.puff(smoke, e.x, e.z, 0.7, 1); s.ringOut(ring, e.x, e.z, 5, 0.3, 0.3); });
+    s.on('veil', () => { const x = px, z = pz, a = pa; s.run((v) => stand(0, x, z, a, -9 * v, 0), 0, 1, 0.5, 0.35, 'in'); s.out(ink, 1, 0.5); });
   },
   sorcerer(s, k) {
-    const R = 10, night = s.add(k.dome('void', 'dark', R)), dark = s.add(k.shade('void', R * 1.4, 0.9)), seats = s.add(k.solid('void', k.geo.wedge, { count: 9, color: '#2a1a40', glowAmt: 0.8, rough: 0.4, metal: 0.6 })), seal = s.add(k.disc('void', 'sigil', R));
-    const eyes = s.add(k.motes('void', 'orbit', 300, R * 0.9, 4, 0.35)), verdict = s.add(k.pillar('void', 'void', 2.2, 14)), ring = s.add(k.ring('void', 0.28)), fall = s.add(k.motes('shadow', 'burst', 340, R, 5, 0.5));
-    const read = s.opt(1, () => k.pillar('light', 'light', 0.4, 14, 0.8)), scar = s.opt(1, () => k.disc('void', 'crack', R * 0.7)), lamp = s.add(k.light('void', 6));
-    seal.u.uB.value = 9;
-    s.on('start', (e) => s.pulse(seal, e.x, e.z, { hold: -1 }));
-    s.on('dark', (e) => { const r = e.r ?? R; night.mesh.scale.setScalar(r); s.at(night, e.x, e.z); s.go(night.u.uGrow, 1, 0.5, 0, 'out', 0); s.at(dark, e.x, e.z); s.go(dark.u.uGrow, 1, 0.4, 0, 'out', 0); s.at(seats, e.x, e.z); s.ringOf(seats, 9, r * 0.85, 5, 1.6, 0.25); s.rise(seats, 1, 0.5, { ease: 'out' }); s.at(eyes, e.x, e.z, 1); });
-    s.on('sentence', (e) => { const r = e.r ?? R; s.out(night, 0.25); s.out(eyes, 0.2); s.out(seal, 0.5); s.run((v) => s.ringOf(seats, 9, v, 5, 1.6, 0.25 + (1 - v / (r * 0.85)) * 0.9), r * 0.85, r * 0.3, 0.2, 0, 'in'); s.out(seats, 0.5, 0.5);
-      s.pulse(verdict, e.x, e.z, { grow: 0.14, hold: 0.4, fade: 0.7, delay: 0.15 }); s.pulse(read, e.x, e.z, { grow: 0.1, hold: 0.2, fade: 0.4, delay: 0.15 }); s.ringOut(ring, e.x, e.z, 0.5, r * 1.4, 0.55, 0.18); s.puff(fall, e.x, e.z, 0.9, 1.5, 0.18); s.pulse(scar, e.x, e.z, { grow: 0.2, hold: 1.5, fade: 1, delay: 0.18 }); s.out(dark, 1, 0.4); s.flash(lamp, e.x, e.z, 4, 1.2); });
+    const F = formsB(k), Q = 7, ink = s.add(F.sky('ink')), court = s.stay(s.add(F.mark('shadow'))), seats = s.stay(s.add(F.form('throne', Q, { edge: [0.6, 0.65, 0.8] }))), gavel = s.stay(s.add(F.form('gavel', 0, { brief: true, edge: [0.7, 0.75, 0.9] }))), block = s.stay(s.add(F.form('block', 0, { edge: [0.7, 0.75, 0.9] })));
+    const ring = s.add(k.ring('shadow', 0.35)), ring2 = s.add(k.ring('light', 0.15, 0.7)), fall = s.add(k.motes('shadow', 'burst', 340, 10, 7, 0.6)), eyes = s.opt(1, () => k.motes('void', 'orbit', 240, 8, 4, 0.35)), smoke = s.opt(1, () => k.motes('void', 'burst', 300, 11, 6, 0.7)), lamp = s.add(k.light('light', 6));
+    const f = {}; let x = 0, z = 0, r = 9, phi = 0.24, held = false, lean = 0, rise = 0; s.linger = 2.2; court.u.uA.value = 1; gavel.mesh.rotation.order = 'YXZ';
+    const swing = (p) => { phi = p; const g = s.ground(x, z), A = 7.2; gavel.mesh.position.set(x - f.dz * (A - A * Math.cos(p)), g + 2.2 + A * Math.sin(p), z + f.dx * (A - A * Math.cos(p))); gavel.mesh.rotation.set(0, f.yaw + 3.1416, -p); };
+    const sit = () => { const y0 = seats.mesh.position.y; for (let i = 0; i < Q; i++) { const a = f.yaw + (i / (Q - 1) - 0.5) * 3.5, X = Math.sin(a) * r * 0.98, Z = Math.cos(a) * r * 0.98; seats.place(i, X, s.ground(x + X, z + Z) - y0 - 8 * (1 - rise) , Z, a + 3.1416, 1.2 + (i === 3 ? 0.25 : 0), 1.2 + (i === 3 ? 0.35 : 0), 1.2, lean); } };
+    s.on('start', (e) => { facing(s, e, f); x = e.x; z = e.z; r = s.def.radius; held = true; lean = 0; rise = 0; hush(s, ink, x, z, { d: 0.25 }); spread(s, court, x, z, r, 0.4); s.at(gavel, x, z); form(s, gavel, 0.15); swing(0.24); s.at(block, x, z); form(s, block, 0.2); s.at(seats, x, z); seats.u.uFade.value = 1; s.run((v) => { rise = v; sit(); }, 0.1, 1, 0.4, 0, 'back'); });
+    s.on('dark', (e) => { if (e.r) r = e.r; if (Math.hypot(e.x - x, e.z - z) > 0.3) { x = e.x; z = e.z; s.at(block, x, z); s.at(seats, x, z); spread(s, court, x, z, r, 0.3); sit(); } s.at(eyes, x, z, 1); s.ringOut(ring, x, z, r * 1.5, 1, 0.5); });
+    s.on('sentence', () => { held = false; s.run(swing, phi, -0.045, 0.1, 0, 'in', () => { s.ringOut(ring, x, z, 1, r * 1.9, 0.6); s.ringOut(ring2, x, z, 1, r * 1.3, 0.4); s.puff(fall, x, z, 0.9, 1); s.puff(smoke, x, z, 1.1, 1); s.flash(lamp, x, z, 4, 1.3); s.run(swing, -0.045, 0.1, 0.12, 0, 'out', () => s.run(swing, 0.1, -0.045, 0.1, 0, 'in')); s.run((v) => { lean = v; sit(); }, 0, 0.24, 0.3, 0, 'back'); }); s.out(eyes, 0.2); s.out(ink, 1.1, 0.7); });
+    s.each((dt, t) => { if (held) swing(0.24 + 0.05 * Math.sin(t * 1.7)); });
   },
 };
