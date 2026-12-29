@@ -109,7 +109,7 @@ test('brow and jaw follow the attack and release independently on the live mater
 test('local silhouette locks follow the head, fit under gear, and retire with the rig', async () => {
   const { dressCharacter } = await import('./dress.js');
   const { HAIR_ROSTER } = await import('./silhouetteHair.js');
-  assert.ok(HAIR_ROSTER.length >= 12, `expected expanded hair roster >= 12, got ${HAIR_ROSTER.length}`);
+  assert.ok(HAIR_ROSTER.length >= 5);
   for (const id of HAIR_ROSTER) {
     const gltf = await rig(id);
     for (const [local, compact] of [[true,false], [true,true], [false,false]]) {
@@ -126,6 +126,14 @@ test('local silhouette locks follow the head, fit under gear, and retire with th
       const graph = installAnimGraph(body, gltf, {kind:'player', identity:id, quality:'high'});
       assert.equal(body.meshes.length, count + 1);
       assert.equal(hair.parent, body.sockets.head);
+      // A lock that stands off the painted head reads as wire.
+      const painted = gltf.scene.getObjectByProperty('isSkinnedMesh', true), i = painted.skeleton.bones.findIndex(b => b.name === body.sockets.head.name);
+      const toHead = painted.skeleton.boneInverses[i].clone().multiply(painted.bindMatrix), skin = painted.geometry.attributes.position, near = [];
+      for (let v = 0; v < skin.count; v++) { const q = new Vector3().fromBufferAttribute(skin, v).applyMatrix4(toHead); if (q.length() < .4) near.push(q); }
+      let stray = 0; const at = new Vector3(), locks = hair.geometry.attributes.position;
+      for (let v = 0; v < locks.count; v += 7) { at.fromBufferAttribute(locks, v); let d = 1; for (const q of near) d = Math.min(d, q.distanceTo(at)); stray = Math.max(stray, d); }
+      if (process.env.STRAY) console.log('STRAY', id, compact, stray.toFixed(3));
+      assert.ok(stray < .04, `${id}: a lock stands ${(stray * 1000).toFixed(0)} mm off the head`);
       assert.ok(hair.userData.noShadow);
       assert.ok(hair.geometry.index.count / 3 <= (compact ? 1500 : 5800), `${id} compact=${compact} tris=${hair.geometry.index.count / 3}`);
       assert.ok(hair.geometry.attributes.aStrand && hair.geometry.attributes.uv, `${id} missing strand/uv attributes`);

@@ -207,13 +207,15 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       ${low ? '' : `
       // Analytic/derivative bevel & carved inlay-groove normal perturbation.
       {
-        float bevelH=-(rub*.42+seam*.78)*(1.-inkEdge)-inkGroove*.72;
+        // Only the groove round the metal: the slabs have their bevel in the normal map, and a hairline seam taken by
+        // differences between pixels comes out as a dotted stair.
+        float bevelH=-inkGroove*.72;
         vec2 dpx=dFdx(p), dpy=dFdy(p);
         float det=dpx.x*dpy.y-dpx.y*dpy.x;
         if(abs(det)>1.e-7){
           float dhx=dFdx(bevelH), dhy=dFdy(bevelH);
           vec2 grad=vec2(dhx*dpy.y-dhy*dpx.y,dhy*dpx.x-dhx*dpy.x)/det;
-          float fade=1./(1.+max(length(dpx),length(dpy))*16.);
+          float fade=1.-smoothstep(.006,.016,max(length(dpx),length(dpy)));
           grad=grad/max(1.,length(grad)*.45)*fade;
           floorNormal.xy-=grad*.34;
         }
