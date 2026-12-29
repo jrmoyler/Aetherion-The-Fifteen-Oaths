@@ -1,1 +1,108 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetherion — source ability review</title><link rel="icon" href="data:,"><style>*{box-sizing:border-box}body{margin:0;background:#111820;color:#e6e9ef;font:15px system-ui}canvas{display:block;width:100vw;height:100vh}main{position:absolute;top:12px;left:12px;right:12px;max-width:680px;padding:16px;background:#111820ed;border:1px solid #526275;border-radius:8px}h1{font-size:20px;margin:0 0 8px}p{margin:8px 0;color:#c0ccd8}select,button{font:inherit;padding:9px;color:inherit;background:#243446;border:1px solid #8294a8;border-radius:4px}select{width:100%;margin-bottom:10px}nav{display:flex;gap:7px;flex-wrap:wrap}button:disabled{opacity:.45}output{display:block;margin-top:10px}details{margin-top:8px}pre{white-space:pre-wrap;max-height:130px;overflow:auto;color:#ffb8a8;font-size:12px}a{color:#b4d9ff}#identity{font:12px monospace}progress{width:100%;margin-top:9px}</style></head><body><canvas aria-label="Three.js ability review stage"></canvas><main><h1>Aetherion · Ability Matrix review</h1><p>Original spell effects, mechanics, Foundry casts and summon models. Drag to orbit; scroll to zoom. The mannequin is a training target.</p><label for="ability">Ability</label><select id="ability" disabled></select><nav><button id="cast" disabled>Cast</button><button id="next" disabled>Next ability</button><button id="auto" disabled>Auto review all</button><button id="stop" disabled>Stop</button><button id="download">Download report</button><a href="./">Return to game</a></nav><output id="status" role="status">Loading original source assets…</output><div id="identity"></div><progress id="progress" max="1" value="0"></progress><details open><summary>Render errors <span id="error-count">0</span></summary><pre id="errors">None</pre></details></main><script type="module" src="/src/review.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Aetherion — source ability review</title>
+  <link rel="icon" href="data:,">
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:#111820;color:#e6e9ef;font:15px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden}
+    canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+    main{
+      position:fixed;
+      top:max(12px,env(safe-area-inset-top,0px));
+      left:max(12px,env(safe-area-inset-left,0px));
+      right:max(12px,env(safe-area-inset-right,0px));
+      max-width:680px;
+      max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+      overflow:auto;
+      overscroll-behavior:contain;
+      padding:14px 16px;
+      background:#111820ed;
+      border:1px solid #526275;
+      border-radius:10px;
+      touch-action:pan-y;
+    }
+    main.is-compact{
+      width:fit-content;
+      max-width:calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+      padding:4px 4px 4px 14px;
+      border-radius:999px;
+      overflow:visible;
+    }
+    .review-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    h1{font-size:18px;margin:0;text-wrap:balance}
+    main.is-compact h1{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+    #review-body[hidden]{display:none}
+    p{margin:8px 0;color:#c0ccd8;text-wrap:pretty}
+    label{display:block;margin-bottom:4px;font-size:13px;color:#c0ccd8}
+    select,button,nav a{
+      font:inherit;
+      min-height:44px;
+      min-width:44px;
+      padding:9px 12px;
+      color:inherit;
+      background:#243446;
+      border:1px solid #8294a8;
+      border-radius:6px;
+      cursor:pointer;
+      touch-action:manipulation;
+      transition:transform 70ms ease-out,border-color 90ms ease-out;
+    }
+    #drawer-toggle{border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;flex-shrink:0}
+    button:active{transform:scale(0.96)}
+    select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #fff0cb;outline-offset:2px}
+    select{width:100%;margin-bottom:10px}
+    nav{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+    nav a{display:inline-flex;align-items:center;text-decoration:none;background:transparent;border-color:#526275;color:#b4d9ff}
+    button:disabled{opacity:.45;cursor:default}
+    output{display:block;margin-top:10px}
+    details{margin-top:8px}
+    summary{min-height:36px;display:flex;align-items:center;cursor:pointer}
+    pre{white-space:pre-wrap;max-height:130px;overflow:auto;color:#ffb8a8;font-size:12px}
+    #identity{font:12px monospace;overflow-wrap:anywhere;margin-top:4px}
+    progress{width:100%;margin-top:9px}
+    @media (max-width:680px){
+      main{padding:12px}
+      p{font-size:13px}
+      nav button,nav a{flex:1 1 auto;justify-content:center}
+    }
+    @media (prefers-reduced-motion:reduce){
+      select,button,nav a{transition:none}
+      button:active{transform:none}
+    }
+  </style>
+</head>
+<body>
+  <canvas aria-label="Three.js ability review stage"></canvas>
+  <main>
+    <div class="review-head">
+      <h1>Aetherion · Ability Matrix review</h1>
+      <button id="drawer-toggle" type="button" aria-expanded="true" aria-controls="review-body">Hide</button>
+    </div>
+    <div id="review-body">
+      <p>Original spell effects, mechanics, Foundry casts and summon models. Drag to orbit; scroll to zoom. The mannequin is a training target.</p>
+      <label for="ability">Ability</label>
+      <select id="ability" disabled></select>
+      <nav>
+        <button id="cast" disabled>Cast</button>
+        <button id="next" disabled>Next ability</button>
+        <button id="auto" disabled>Auto review all</button>
+        <button id="stop" disabled>Stop</button>
+        <button id="download">Download report</button>
+        <a href="./">Return to game</a>
+      </nav>
+      <output id="status" role="status">Loading original source assets…</output>
+      <div id="identity"></div>
+      <progress id="progress" max="1" value="0"></progress>
+      <details open>
+        <summary>Render errors <span id="error-count">0</span></summary>
+        <pre id="errors">None</pre>
+      </details>
+    </div>
+  </main>
+  <script type="module" src="/src/review.js"></script>
+</body>
+</html>
+

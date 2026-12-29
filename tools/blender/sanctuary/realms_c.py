@@ -21,7 +21,7 @@ def broken(p, x, z, w, d, h, ry, seed, ink=ASH, y=0):
 
 @K11.piece(('box', 4.6, 8.0, 2.4))
 def hero(p):
-    """The empty seat: two halves of a court door, and what stands between them."""
+    """The empty seat: two halves of a court door, a high judicial throne, and ward-chains."""
     for i in range(3): p.box('stone', ASD if i % 2 else ASH, 0, i * .24, 0, 5.2 - i * .7, .26, 3.0 - i * .5, bevel=.04)
     for s in (-1, 1):
         p.box('stone', ASH, s * 1.45, .7, .1, 1.1, 5.0 + (s > 0) * .9, 1.0, bevel=.07, taper=.88); p.box('stone', ASD, s * 1.45, 1.1, -.42, .7, 3.6, .08, bevel=.02)
@@ -31,8 +31,30 @@ def hero(p):
         for i in range(4): p.rock('stone', ASH if i % 2 else ASD, s * (1.05 + .32 * i), 5.75 + (s > 0) * .85 + .45 * rnd.random(), .1 + rnd.uniform(-.3, .3), .5 - .06 * i, .45, .45, i + 7, detail=1)
     p.ball('stone', VOI, 0, 4.2, .05, .92, 20, gloss=.15); p.ring('glow', VLT, 0, 4.2, .05, 1.0, .03, 40, 5, rx=PI / 2); p.ring('metal', BLA, 0, 4.2, .05, 1.2, .07, 36, 6, rx=PI / 2)
     for i in range(6): a = i * TAU / 6 + .2; p.tube('metal', BLA, [(math.sin(a) * 1.18, 4.2 + math.cos(a) * 1.18, .05), (math.sin(a) * 1.45, 4.2 + math.cos(a) * 1.5, .12), (math.copysign(1.1, math.sin(a)), 4.2 + math.cos(a) * 2.1, .1)], .04, 5)
+    # Ward-chains anchoring the suspended void ring to the fractured court piers
+    if not p.far:
+        for s in (-1, 1):
+            p.chain('metal', BLA, (s * 1.18, 4.2, .05), (s * 1.02, 2.65, -.38), .34, .026, 10)
+            p.chain('metal', BLA, (s * 1.05, 3.65, .05), (s * .76, 1.95, .72), .26, .022, 8)
+            p.ring('metal', '#5c5a5e', s * 1.02, 2.65, -.42, .09, .022, 10, 4, rx=PI / 2)
     p.drape(WIN, 0, 2.95, -.05, .9, 2.0, trim='#5a1a22', point=.3); p.box('metal', BLA, 0, 2.95, -.05, 2.3, .08, .08)
-    p.box('stone', ASH, 0, .7, .55, 1.3, 1.1, .7, bevel=.06); p.box('stone', ASD, 0, 1.75, .85, 1.3, .9, .2, bevel=.04)
+    # Sculpted high-backed judicial throne with carved armrests and gothic pediment
+    p.box('stone', ASD, 0, .7, .55, 1.5, .18, .92, bevel=.03)
+    p.box('stone', ASH, 0, .86, .55, 1.28, .62, .72, bevel=.05)
+    p.box('stone', ASD, 0, 1.48, .84, 1.32, 1.42, .22, bevel=.04)
+    p.plate('stone', ASH, [(-.72, 0), (.72, 0), (0, .52)], 0, 2.86, .84, .24, bevel=.03)
+    for s in (-1, 1):
+        # Carved armrests & high throne side pilasters
+        p.box('stone', ASD, s * .68, 1.46, .52, .16, .34, .78, bevel=.03)
+        p.box('stone', PAL, s * .68, 1.78, .50, .2, .09, .84, bevel=.02)
+        p.box('stone', ASH, s * .66, 1.48, .84, .18, 1.46, .28, bevel=.03)
+        p.lathe('metal', BLA, s * .66, 2.94, .84, [(.08, 0), (.05, .14), (0, .34)], 6)
+    if not p.far:
+        p.box('stone', PAL, 0, 1.66, .71, .86, 1.02, .06, bevel=.015)
+        p.ring('metal', BLA, 0, 3.06, .70, .14, .022, 14, 4, rx=PI / 2)
+        p.box('cloth', WIN, 0, 1.49, .46, .92, .05, .56, bevel=.02)
+        for s in (-1, 1):
+            p.ball('metal', BLA, s * .68, 1.84, .11, .055, 7, rows=4)
 
 
 @K11.piece(('round', 1.5, 4.0))
@@ -52,16 +74,48 @@ def relic(p):
 
 @K11.piece(('round', .45, 2.8))
 def lamp(p):
-    p.box('stone', ASD, 0, 0, 0, .8, .24, .8, bevel=.05, ry=.05); p.box('stone', ASH, .02, .24, 0, .36, 1.2, .36, bevel=.05, taper=.9, rz=.02)
-    p.box('metal', BLA, 0, 1.45, 0, .56, .07, .56); p.crystal('glow', VLT, 0, 1.6, 0, .13, .62, 6, 0, 0, 3)
+    """Wrought-iron gothic court lantern with hanging shackle chains and peaked finial."""
+    p.box('stone', ASD, 0, 0, 0, .82, .24, .82, bevel=.05, ry=.05)
+    p.box('stone', ASH, .02, .24, 0, .36, 1.2, .36, bevel=.05, taper=.9, rz=.02)
+    p.lathe('metal', BLA, 0, 1.38, 0, [(.26, 0), (.36, .08), (.34, .16)], 4, ry=PI / 4, flat=True)
+    p.crystal('glow', VLT, 0, 1.6, 0, .13, .64, 6, 0, 0, 3)
     for x, z, a in ring(4, .33, PI / 4): p.box('metal', BLA, x, 1.5, z, .05, .92, .05, bevel=0)
-    p.lathe('metal', BLA, 0, 2.4, 0, [(.42, 0), (.4, .06), (.06, .34), (0, .55)], 4, ry=PI / 4, flat=True)
+    if not p.far:
+        # Gothic lancet cage ribs and hanging iron shackle chains
+        for x, z, a in ring(4, .24):
+            with p.push(x, 1.54, z, ry=a):
+                for side in (-1, 1):
+                    p.tube('metal', BLA, [(side * .18, 0, 0), (side * .18, .54, 0), (side * .1, .76, 0), (0, .86, 0)], .016, 4)
+                p.box('metal', BLA, 0, .42, 0, .36, .024, .024, bevel=0)
+        for x, z, a in ring(4, .36, PI / 4):
+            p.tube('metal', BLA, [(x, 2.38, z), (x * 1.04, 2.02, z * 1.04)], .012, 4)
+            p.ring('metal', '#5c5a5e', x * 1.04, 1.97, z * 1.04, .048, .012, 10, 4, rx=PI / 2, ry=a)
+    p.lathe('metal', BLA, 0, 2.4, 0, [(.46, 0), (.44, .06), (.22, .24), (.06, .42), (0, .64)], 4, ry=PI / 4, flat=True)
+    if not p.far:
+        p.box('metal', BLA, 0, 2.86, 0, .18, .03, .03, bevel=0)
+        p.box('metal', BLA, 0, 2.86, 0, .03, .03, .18, bevel=0)
 
 
 @K11.piece(('box', 2.4, .6, .8))
 def seat(p):
-    p.box('stone', ASD, -.8, 0, 0, .44, .42, .62, bevel=.05); p.box('stone', ASD, .72, 0, 0, .44, .42, .62, bevel=.05); p.box('stone', ASH, -.28, .42, 0, 1.75, .16, .74, bevel=.05); p.box('stone', ASH, .98, .3, .04, .62, .16, .7, bevel=.05, rz=-.34)
-    p.rock('stone', ASH, 1.3, -.05, -.25, .35, .3, .3, 5); p.rock('stone', ASD, .3, -.03, -.5, .22, .2, .22, 6); p.box('cloth', WIN, -.6, .565, 0, .62, .02, .78, bevel=0)
+    """Fractured court bench on volute console legs, moulded plinths, and draped wine cloth."""
+    for sx in (-.8, .72):
+        p.box('stone', ASD, sx, 0, 0, .54, .1, .74, bevel=.025)
+        p.box('stone', ASD, sx, .1, 0, .42, .32, .6, bevel=.045)
+        if not p.far:
+            for z in (-.31, .31):
+                p.cyl('stone', ASH, sx - .18, .3, z, .075, .075, .36, 8, rz=-PI / 2)
+            p.box('metal', BLA, sx, .36, 0, .46, .035, .64, bevel=0)
+    p.box('stone', ASH, -.28, .42, 0, 1.75, .16, .74, bevel=.05)
+    p.box('stone', ASH, .98, .3, .04, .62, .16, .7, bevel=.05, rz=-.34)
+    p.rock('stone', ASH, 1.3, -.05, -.25, .35, .3, .3, 5); p.rock('stone', ASD, .3, -.03, -.5, .22, .2, .22, 6)
+    # Draped court cloth over the intact left span
+    xs = [-.96 + .16 * j for j in range(5)] if not p.far else [-.96, -.64, -.32]
+    prof = [(.4, .26, .016), (.4, .48, .01), (.34, .592, .005), (0, .594, 0), (-.34, .592, .005), (-.4, .46, .012), (-.39, .22, .02)]
+    rows = [[(x, y + .006 * math.sin(j * 2.1 + i), z + amp * math.sin(j * 2.6)) for j, x in enumerate(xs)] for i, (z, y, amp) in enumerate(prof)]
+    p.sheet('cloth', WIN, rows, th=.02)
+    if not p.far:
+        p.sheet('cloth', '#5a1a22', [rows[-2], rows[-1]], th=.026)
 
 
 @K11.piece(('box', 3.6, 3.0, .8))
@@ -77,10 +131,28 @@ def rack(p):
 
 @K11.piece(('round', .9, .85))
 def urn(p):
-    """Evidence, boxed and tied."""
-    p.box('stone', ASD, -.1, 0, .05, 1.2, .62, .85, bevel=.05, ry=.15); p.box('stone', ASH, -.1, .62, .05, 1.28, .12, .92, bevel=.04, ry=.15)
-    for x in (-.34, .3): p.box('cloth', WIN, x - .1, 0, .05 - x * .15, .06, .76, .96, bevel=0, ry=.15)
-    p.ball('glow', '#b32634', -.12, .74, .05, .07, 8, sy=.5); p.box('stone', PAL, .72, 0, -.3, .5, .5, .5, bevel=.05, ry=-.4); p.cyl('cloth', WIN, .72, .5, -.3, .15, .15, .3, 10); p.cyl('wood', BLA, .72, .47, -.3, .19, .19, .04, 10); p.cyl('wood', BLA, .72, .79, -.3, .19, .19, .04, 10)
+    """Evidence, iron-bracketed, padlocked, and stacked with bound court folios."""
+    with p.push(-.1, 0, .05, ry=.15):
+        p.box('stone', ASD, 0, 0, 0, 1.2, .62, .85, bevel=.05)
+        p.box('stone', ASH, 0, .62, 0, 1.28, .12, .92, bevel=.04)
+        for x in (-.34, .3): p.box('cloth', WIN, x, 0, 0, .06, .76, .96, bevel=0)
+        p.ball('glow', '#b32634', -.02, .74, 0, .07, 8, sy=.5)
+        if not p.far:
+            # Forged iron corner brackets + front padlock hasp
+            for sx in (-1, 1):
+                for sz in (-1, 1):
+                    p.box('metal', BLA, sx * .59, .02, sz * .42, .12, .6, .12, bevel=.01)
+                p.box('metal', BLA, sx * .63, .62, 0, .05, .13, .95, bevel=.008)
+            p.box('metal', BLA, 0, .48, -.455, .14, .26, .035, bevel=.006)
+            p.box('metal', '#4a474c', 0, .35, -.48, .12, .14, .06, bevel=.01)
+            p.ring('metal', '#6c6a70', 0, .49, -.47, .048, .012, 10, 4, rx=PI / 2)
+    p.box('stone', PAL, .72, 0, -.3, .5, .5, .5, bevel=.05, ry=-.4)
+    p.cyl('cloth', WIN, .72, .5, -.3, .15, .15, .3, 10); p.cyl('wood', BLA, .72, .47, -.3, .19, .19, .04, 10); p.cyl('wood', BLA, .72, .79, -.3, .19, .19, .04, 10)
+    if not p.far:
+        # Stacked bound court folios leaning beside the sealed chest
+        for i, (y, ry, ink) in enumerate(((0, -.12, '#3a2d2b'), (.09, .06, '#5c2428'), (.18, -.22, '#423836'))):
+            p.box('wood', ink, -.52, .74 + y, .14, .36, .08, .28, bevel=.01, ry=ry)
+            p.box('stone', PAL, -.52, .75 + y, .14, .33, .06, .25, bevel=0, ry=ry)
     p.tube('cloth', WIN, [(.8, .55, -.42), (.95, .2, -.6), (.7, .02, -.75), (.35, .02, -.7)], .015, 4, smooth=3)
 
 
@@ -128,18 +200,48 @@ def lamp(p):
 
 @K12.piece(('box', 2.4, .6, .8))
 def seat(p):
-    for s in (-1, 1): p.box('stone', RED, s * .88, 0, 0, .4, .4, .66, bevel=.05); p.box('metal', GOL, s * .88, .18, 0, .43, .05, .69, bevel=.01)
+    for s in (-1, 1):
+        p.box('stone', RED, s * .88, 0, 0, .4, .4, .66, bevel=.05)
+        p.box('metal', GOL, s * .88, .18, 0, .43, .05, .69, bevel=.01)
     p.box('wood', LAC, 0, .4, 0, 2.4, .11, .76, bevel=.035); p.box('metal', GOL, 0, .43, 0, 2.43, .03, .79, bevel=0); p.box('cloth', '#8c1a22', 0, .5, 0, 1.95, .1, .62, bevel=.045)
-    for s in (-1, 1): tassel(p, s * 1.1, .46, -.41, .34)
+    for s in (-1, 1):
+        # Lacquer scroll bolster ends with gilded caps
+        p.cyl('wood', LAC, s * 1.18, .55, -.37, .095, .095, .74, 10, rx=PI / 2, gloss=1.1)
+        if not p.far:
+            for z in (-.38, .38): p.cyl('metal', GOL, s * 1.18, .55, z, .072, .072, .025, 10, rx=PI / 2)
+            p.tube('wood', LAC, [(s * 1.06, .48, -.37), (s * 1.24, .52, -.37), (s * 1.22, .63, -.37)], .028, 5, smooth=2)
+            p.tube('wood', LAC, [(s * 1.06, .48, .37), (s * 1.24, .52, .37), (s * 1.22, .63, .37)], .028, 5, smooth=2)
+        tassel(p, s * 1.1, .46, -.41, .34)
 
 
 @K12.piece(('box', 3.4, 3.4, 1.0))
 def rack(p):
-    """Bell frame; the cords are answered from under the floor."""
+    """Bell frame with upturned eaves rafters, suspension cannon, and suspended striker beam."""
     p.box('stone', RED2, 0, 0, 0, 3.4, .28, 1.0, bevel=.05)
     for s in (-1, 1): p.box('stone', RED, s * 1.35, .28, 0, .46, 2.35, .6, bevel=.05, taper=.85); p.box('metal', GOL, s * 1.35, 2.58, 0, .56, .1, .68); p.box('metal', GOL, s * 1.35, .7, 0, .5, .06, .64)
-    p.box('wood', LAC, 0, 2.7, 0, 3.7, .2, .4, bevel=.04); p.plate('wood', LAC, [(-1.9, 0), (-1.75, -.12), (1.75, -.12), (1.9, 0), (1.5, .14), (0, .42), (-1.5, .14)], 0, 3.0, 0, .5, bevel=.03); p.lathe('metal', GOL, 0, 3.4, 0, [(.1, 0), (.05, .12), (0, .3)], 8)
-    p.lathe('metal', GOL, 0, 1.4, 0, [(.52, 0), (.46, .1), (.4, .6), (.26, .85), (0, .92)], 18); p.ring('metal', '#8a6630', 0, 1.62, 0, .455, .03, 22, 4); p.tube('metal', LAC, [(0, 2.3, 0), (0, 2.72, 0)], .05, 6); p.ball('metal', LAC, 0, 1.36, 0, .13, 8)
+    p.box('wood', LAC, 0, 2.7, 0, 3.7, .2, .4, bevel=.04)
+    p.plate('wood', LAC, [(-1.95, .04), (-1.75, -.12), (1.75, -.12), (1.95, .04), (1.5, .14), (0, .44), (-1.5, .14)], 0, 3.0, 0, .54, bevel=.03)
+    p.lathe('metal', GOL, 0, 3.42, 0, [(.1, 0), (.05, .12), (0, .3)], 8)
+    # Upturned eaves rafters & ridge horns
+    if not p.far:
+        for s in (-1, 1):
+            p.tube('wood', LAC, [(s * 1.48, 3.04, 0), (s * 1.88, 3.08, 0), (s * 2.12, 3.24, 0)], .055, 6, smooth=2)
+            p.ball('metal', GOL, s * 2.14, 3.26, 0, .068, 7, rows=4)
+        for i in range(9):
+            rx = -1.44 + i * .36
+            p.box('wood', RED2, rx, 2.86, 0, .06, .07, .66, bevel=0)
+    # Bell body + ornate gilded suspension cannon crown
+    p.lathe('metal', GOL, 0, 1.4, 0, [(.52, 0), (.46, .1), (.4, .6), (.26, .85), (0, .92)], 18); p.ring('metal', '#8a6630', 0, 1.62, 0, .455, .03, 22, 4)
+    p.tube('metal', LAC, [(0, 2.3, 0), (0, 2.72, 0)], .05, 6); p.ball('metal', LAC, 0, 1.36, 0, .13, 8)
+    if not p.far:
+        for s in (-1, 1):
+            p.tube('metal', GOL, [(s * .16, 2.24, 0), (s * .22, 2.48, 0), (s * .08, 2.66, 0)], .036, 5, smooth=2)
+        p.ring('metal', GOL, 0, 2.48, 0, .14, .03, 14, 5, rx=PI / 2)
+        # Suspended lacquer striker beam hung beside the bell
+        p.cyl('wood', LAC, -.58, 1.66, .48, .085, .085, 1.16, 10, rz=-PI / 2, gloss=1.0)
+        for s in (-1, 1):
+            p.cyl('metal', GOL, s * .58, 1.66, .48, .092, .092, .08, 10, rz=-PI / 2)
+            p.tube('cloth', GOL, [(s * .38, 1.72, .48), (s * .42, 2.74, .22)], .014, 4)
     for x in (-.95, -.72, .72, .95): tassel(p, x, 2.7, -.05, 1.35 if abs(x) < .8 else 1.0)
 
 
@@ -175,8 +277,14 @@ def fold(p, x, z, w, h, ry, k, slope=.35):
 
 @K13.piece(('round', 2.6, 6.6))
 def hero(p):
-    """The seventh act: a screen that folds round on itself until the front is the back."""
+    """The seventh act: a folding stage with footlights, gilded ring-tie arches, and origami chandelier."""
     plinth(p, CRD, 5.3, .5, 2, GOL, 12); n = 8
+    # Perimeter brass footlights around the stepped circular stage apron
+    for i, (x, z, a) in enumerate(ring(12, 2.48, PI / 12)):
+        if p.far and i % 2: continue
+        with p.push(x, .48, z, ry=a):
+            p.box('metal', GOL, 0, 0, 0, .26, .16, .18, bevel=.02, rx=-.25)
+            p.ball('glow', '#ffe4b8', 0, .09, -.06, .06, 6, rows=3)
     with p.push(0, .45, 0):
         for k in range(n):
             a = -.35 + k * TAU / n * .93; r = 1.95 - .1 * k; b = a + (.52 if k % 2 else -.52); fold(p, math.sin(a) * r, math.cos(a) * r, 1.32 - .035 * k, 3.3 + .36 * k, b, k)
@@ -184,6 +292,18 @@ def hero(p):
         n2 = 12
         for i in range(n2): a = i * TAU / n2; p.crystal('glow' if i % 3 == 0 else 'metal', LAV if i % 3 == 0 else MIR, math.sin(a) * .1, 1.5 + .22 * math.cos(i * 2.1), math.cos(a) * .1, .12, .75, 4, .6 + 1.7 * (i % 4) / 3, a, i, bevel=0)
         p.cyl('metal', GOL, 0, .36, 0, .05, .03, 1.2, 6)
+        # Upper gilded ring-tie arches uniting the folding screens
+        p.ring('metal', GOL, 0, 5.15, 0, 1.62, .055, 32, 5)
+        for x, z, a in ring(4, 1.62, .2):
+            p.tube('metal', GOL, [(x, 5.15, z), (x * .58, 5.88, z * .58), (0, 6.08, 0)], .042, 5, smooth=2)
+        p.lathe('metal', GOL, 0, 6.06, 0, [(.14, 0), (.07, .18), (0, .42)], 8)
+        # Suspended multi-tiered origami mask/chandelier descending from the crown
+        p.cyl('metal', GOL, 0, 3.55, 0, .025, .025, 2.5, 6)
+        for y, R, m, ink in ((4.72, .82, 8, MIR), (4.12, .56, 6, ROS), (3.58, .32, 6, LAV)):
+            p.ring('metal', GOL, 0, y, 0, R, .025, 20, 4)
+            if not p.far:
+                for j, (qx, qz, qa) in enumerate(ring(m, R)):
+                    p.plate('glow' if ink == LAV or j % 2 else 'metal', LAV if ink == LAV else (GOL if j % 2 else ink), [(-.09, 0), (.09, 0), (0, -.34)], qx, y, qz, .02, bevel=0, ry=qa)
 
 
 @K13.piece(('round', 1.35, 3.2))
@@ -205,32 +325,91 @@ def relic(p):
 
 @K13.piece(('round', .42, 3.0))
 def lamp(p):
-    plinth(p, NAV, .8, .28, 2, GOL, 8); p.box('metal', GOL, 0, .3, 0, .12, 1.4, .12, bevel=.03, ry=PI / 4); p.lathe('metal', GOL, 0, 1.7, 0, [(.08, 0), (.26, .1), (.22, .15)], 6, flat=True)
+    """Theatrical sconce lamp with gilded scroll brackets, faceted brass cage ribs, and spire finial."""
+    plinth(p, NAV, .8, .28, 2, GOL, 8)
+    p.box('metal', GOL, 0, .3, 0, .12, 1.4, .12, bevel=.03, ry=PI / 4)
+    # Turned capital collar and theatrical sconce scroll brackets
+    p.lathe('metal', GOL, 0, 1.62, 0, [(.11, 0), (.18, .08), (.28, .18), (.24, .24)], 6, flat=True)
+    if not p.far:
+        p.lathe('metal', GOL, 0, .3, 0, [(.22, 0), (.18, .08), (.11, .16)], 6, flat=True)
+        for x, z, a in ring(3, 1., .35):
+            p.tube('metal', GOL, [(x * .08, 1.28, z * .08), (x * .24, 1.42, z * .24), (x * .26, 1.62, z * .26), (x * .20, 1.76, z * .20)], .018, 4, smooth=2)
+        for x, z, a in ring(6, 1.):
+            p.tube('metal', GOL, [(x * .22, 1.84, z * .22), (x * .28, 2.24, z * .28), (x * .18, 2.66, z * .18), (0, 2.86, 0)], .015, 4)
     p.lathe('glow', '#f0dcff', 0, 1.9, 0, [(0, 0), (.24, .32), (.14, .72), (0, .92)], 6, flat=True); p.lathe('glow', LAV, 0, 1.94, 0, [(0, 0), (.21, .4), (0, .8)], 5, flat=True)
     for x, z, a in ring(3, .3): p.plate('metal', MIR, [(-.12, 0), (.12, 0), (.16, .7), (-.04, .95)], x, 1.82, z, .025, bevel=0, ry=a + .35, gloss=.5)
+    # Gilded diamond finial crowning the lantern
+    p.lathe('metal', GOL, 0, 2.82, 0, [(.05, 0), (.11, .1), (.04, .22), (0, .38)], 6, flat=True)
 
 
 @K13.piece(('box', 2.4, 1.25, .85))
 def seat(p):
-    for s in (-1, 1): p.plate('wood', NAV, [(-.32, 0), (.32, 0), (.24, .42), (-.24, .42)], s * .92, 0, 0, .1, ry=PI / 2, gloss=.6)
+    """Theatre banquette with scrolled gilded armrests and scalloped medallion apron."""
+    for s in (-1, 1):
+        p.plate('wood', NAV, [(-.32, 0), (.32, 0), (.24, .42), (-.24, .42)], s * .92, 0, 0, .1, ry=PI / 2, gloss=.6)
+        # Scrolled gilded armrests tying seat edge into the folding backrest
+        p.tube('metal', GOL, [(s * 1.12, .48, -.32), (s * 1.16, .66, -.28), (s * 1.14, .74, .02), (s * 1.1, .76, .30)], .034, 5, smooth=2)
+        if not p.far:
+            p.ball('metal', GOL, s * 1.12, .64, -.30, .048, 6, rows=3)
+            p.tube('metal', GOL, [(s * 1.12, .46, -.12), (s * 1.14, .68, -.08)], .02, 4)
     p.box('wood', NAL, 0, .4, 0, 2.4, .1, .74, bevel=.03, gloss=.6); p.box('cloth', ROS, 0, .49, -.04, 2.1, .1, .56, bevel=.045)
+    # Scalloped theatre apron with brass medallions under the front seat rail
+    if not p.far:
+        for i in range(5):
+            ax = -.84 + i * .42
+            p.plate('wood', NAV, [(-.2, .12), (.2, .12), (.16, 0), (0, -.06), (-.16, 0)], ax, .28, -.37, .035, bevel=0)
+            p.ball('metal', GOL, ax, .33, -.395, .042, 7, rows=3)
     for i in range(8): p.plate('wood', CRE if i % 2 else NAV, [(-.15, 0), (.15, 0), (.15, .62 + .1 * math.sin((i + 1) / 9 * PI)), (-.15, .62 + .1 * math.sin(i / 9 * PI))], -.98 + i * .28, .5, .3, .03, bevel=0, ry=.42 if i % 2 else -.42, gloss=.6)
     p.box('metal', GOL, 0, .5, .3, 2.3, .04, .05, bevel=0)
 
 
 @K13.piece(('box', 3.4, 3.0, 1.0))
 def rack(p):
-    """Flats from the last production."""
+    """Flats from the last production, braced with rear A-frames, hinges, pediment, and footlights."""
     for k in range(4): fold(p, -1.22 + k * .82, 0, .86, 2.3 + .28 * (k in (1, 2)), .42 if k % 2 else -.42, k + 1, .25)
     p.box('wood', CRD, 0, 0, 0, 3.4, .06, 1.0, bevel=.02)
+    # Proscenium crown pediment above the tall centre flats
+    p.plate('metal', GOL, [(-.82, 0), (.82, 0), (.56, .24), (0, .46), (-.56, .24)], 0, 2.66, -.12, .06, bevel=.012)
+    p.ball('glow', LAV, 0, 2.86, -.16, .085, 8, rows=4)
+    # Front footlight trough with glowing stage lamps
+    p.box('metal', GOL, 0, .06, -.44, 2.5, .1, .16, bevel=.015)
+    for i in range(5):
+        p.ball('glow', '#ffe4b8', -.92 + i * .46, .16, -.41, .055, 6, rows=3)
+    if not p.far:
+        # Brass knuckle hinges on the 3 vertical fold seams
+        for hx, hz in ((-.81, .17), (0, -.17), (.81, .17)):
+            for hy in (.55, 1.35, 2.1):
+                p.cyl('metal', GOL, hx, hy, hz, .032, .032, .16, 6)
+        # Rear A-frame stage braces anchored to weighted counterblocks
+        for sx in (-1.05, 0, 1.05):
+            p.beam('wood', NAV, (sx, 1.85, .18), (sx, .08, .72), .07, .07, bevel=.01)
+            p.box('metal', GOL, sx, .06, .72, .26, .16, .24, bevel=.02)
 
 
 @K13.piece(('round', .8, 1.5))
 def urn(p):
-    """Properties: a paper star the size of a man's chest, and its box."""
-    p.box('wood', NAV, 0, 0, 0, 1.0, .5, .8, bevel=.04, ry=.2, gloss=.6); p.box('metal', GOL, 0, .46, 0, 1.04, .05, .84, bevel=.01, ry=.2); g = (1 + 5 ** .5) / 2
-    v = [(s * a, t * b, 0) for s in (-1, 1) for t in (-1, 1) for a, b in ((1, g),)]; import itertools
-    with p.push(0, .95, 0, rx=.3, ry=.5, s=.29):
+    """Properties: a paper star cradled on a gilded tripod over an open brass-strapped prop trunk."""
+    with p.push(0, 0, 0, ry=.2):
+        p.box('wood', NAV, 0, 0, 0, 1.0, .5, .8, bevel=.04, gloss=.6)
+        p.box('metal', GOL, 0, .46, 0, 1.04, .05, .84, bevel=.01)
+        # Open hinged trunk lid tilted behind the star
+        with p.push(0, .5, .4, rx=1.18):
+            p.box('wood', NAV, 0, 0, -.4, 1.0, .1, .8, bevel=.025, gloss=.6)
+            p.box('metal', GOL, 0, .02, -.4, 1.04, .05, .84, bevel=.01)
+        if not p.far:
+            # Brass corner straps, front clasp, and rear knuckle hinges
+            for sx in (-1, 1):
+                for sz in (-1, 1):
+                    p.box('metal', GOL, sx * .49, .02, sz * .39, .1, .46, .1, bevel=.008)
+                p.cyl('metal', GOL, sx * .32, .48, .41, .028, .028, .12, 6, rz=PI / 2)
+            p.box('metal', GOL, 0, .32, -.42, .12, .18, .035, bevel=.006)
+            # Gilded tripod wire cradle supporting the origami star
+            p.lathe('metal', GOL, 0, .5, 0, [(.18, 0), (.12, .06), (.07, .16)], 8)
+            for x, z, a in ring(3, 1.):
+                p.tube('metal', GOL, [(x * .06, .62, z * .06), (x * .28, .72, z * .28), (x * .34, .92, z * .34)], .018, 4, smooth=2)
+    g = (1 + 5 ** .5) / 2
+    import itertools
+    with p.push(0, .98, 0, rx=.3, ry=.5, s=.29):
         P = [(0, a, b * g) for a in (-1, 1) for b in (-1, 1)] + [(a, b * g, 0) for a in (-1, 1) for b in (-1, 1)] + [(b * g, 0, a) for a in (-1, 1) for b in (-1, 1)]
         D = lambda a, b: sum((q - r) ** 2 for q, r in zip(a, b)); k = 0
         for a, b, c in itertools.combinations(range(12), 3):
@@ -293,7 +472,17 @@ def lamp(p):
 
 @K14.piece(('box', 2.4, .95, .8))
 def seat(p):
-    for s in (-1, 1): gear(p, s * 1.02, .4, .0, .4, .1, 14, BRD, rx=0, spokes=5) if False else None; p.box('stone', SLD, s * .85, 0, 0, .34, .4, .62, bevel=.05); p.ring('metal', BRA, s * 1.12, .62, .05, .2, .035, 16, 5, rz=PI / 2); p.ring('metal', BRA, s * 1.12, .55, -.14, .1, .025, 12, 5, rz=PI / 2)
+    """Escapement bench with meshing brass horological gear armrests."""
+    for s in (-1, 1):
+        p.box('stone', SLD, s * .85, 0, 0, .34, .4, .62, bevel=.05)
+        # Main spoked brass escapement wheel and meshing pinion standing in the YZ side plane
+        with p.push(s * 1.12, .56, .04, rz=PI / 2):
+            gear(p, 0, 0, 0, .28, .045, 14, BRA, rx=0, spokes=5)
+        if not p.far:
+            with p.push(s * 1.12, .48, -.26, rz=PI / 2):
+                gear(p, 0, 0, 0, .13, .042, 8, BRD, rx=0, phase=.2, spokes=4)
+            p.tube('metal', BRA, [(s * 1.12, .58, -.32), (s * 1.12, .84, -.12), (s * 1.12, .86, .28), (s * 1.08, .76, .35)], .028, 5, smooth=2)
+            p.ball('metal', BRA, s * 1.12, .56, .04, .055, 7, rows=3)
     for i in range(4): p.box('wood', '#5c4632', 0, .4, -.27 + i * .18, 2.3, .08, .155, bevel=.02)
     for i in range(2): p.box('wood', '#5c4632', 0, .62 + i * .17, .33 + i * .04, 2.2, .13, .05, bevel=.015)
 
@@ -342,11 +531,35 @@ def hero(p):
     for x, z, a in ring(4, 1., PI / 4):
         with p.push(0, .45, 0, ry=a):
             p.lathe('metal', STD, 0, 0, 2.0, [(.46, 0), (.5, .08), (.32, .28), (.2, .34)], 8, flat=True); p.ball('metal', STE, 0, .42, 2.0, .2, 10)
-            p.box('metal', STE, 0, .4, 2.0, .36, 1.75, .42, bevel=.07, rx=.22, top=(1.25, 1.2)); p.box('metal', ORA, 0, 1.0, 2.0 + .06, .44, .85, .28, bevel=.06, rx=.22, top=(.9, 1)); p.tube('metal', STD, [(.24, .7, 1.95), (.24, 1.9, 2.1)], .05, 6); p.tube('metal', STD, [(-.24, .7, 1.95), (-.24, 1.9, 2.1)], .05, 6)
+            p.box('metal', STE, 0, .4, 2.0, .36, 1.75, .42, bevel=.07, rx=.22, top=(1.25, 1.2)); p.box('metal', ORA, 0, 1.0, 2.0 + .06, .44, .85, .28, bevel=.06, rx=.22, top=(.9, 1))
+            p.tube('metal', STD, [(.24, .7, 1.95), (.24, 1.9, 2.1)], .05, 6); p.tube('metal', STD, [(-.24, .7, 1.95), (-.24, 1.9, 2.1)], .05, 6)
+            if not p.far:
+                # Hydraulic piston collars and draped actuator cables along each leg
+                for sx in (-.24, .24):
+                    p.cyl('metal', ORA, sx, 1.15, 2.02, .078, .078, .18, 8, rx=.12)
+                    p.cyl('metal', '#b0b4bc', sx, 1.33, 2.04, .044, .044, .46, 7, rx=.12)
+                p.tube('metal', '#25272b', [(.16, 2.15, 2.26), (.34, 2.42, 1.65), (.28, 2.66, 1.05)], .036, 5, smooth=2)
             p.cyl('metal', STD, -.34, 2.18, 2.36, .3, .3, .68, 12, bevel=.04, rz=-PI / 2); p.beam('metal', STE, (0, 2.2, 2.3), (0, 2.75, .95), .42, .4, bevel=.07); p.beam('metal', ORA, (0, 2.47, 2.12), (0, 2.88, 1.2), .3, .3, bevel=.05)
             p.cyl('metal', STD, -.36, 2.72, .95, .28, .28, .72, 12, bevel=.04, rz=-PI / 2); bolt(p, .3, 2.18, 2.36, .1)
     p.lathe('metal', STE, 0, 2.15, 0, [(.55, 0), (1.05, .2), (1.15, .6), (1.15, .85), (.95, 1.1)], 8, flat=True); p.lathe('metal', ORA, 0, 3.2, 0, [(.98, 0), (1.12, .1), (1.0, .75), (.55, 1.05), (0, 1.12)], 8, flat=True, bevel=.04); p.lathe('metal', STD, 0, 1.75, 0, [(.3, 0), (.42, .15), (.42, .42)], 10); p.lathe('glow', HOT, 0, 1.72, 0, [(.24, 0), (0, .01)], 10)
-    with p.push(0, 3.25, -.98): p.box('metal', STD, 0, 0, 0, 1.0, .52, .35, bevel=.06); p.box('glow', HOT, 0, .16, -.17, .74, .16, .04, bevel=.01); [p.ball('glow', '#ffe0a8', s * .3, .4, -.17, .05, 6, rows=4) for s in (-1, 1)]
+    # Armored visor lens frame with protective brow hood & side sensor pods
+    with p.push(0, 3.25, -.98):
+        p.box('metal', STD, 0, 0, 0, 1.0, .52, .35, bevel=.06)
+        p.box('glow', HOT, 0, .16, -.17, .74, .16, .04, bevel=.01)
+        if not p.far:
+            p.box('metal', STE, 0, .34, -.21, .92, .07, .18, bevel=.015, rx=.15)
+            p.box('metal', STE, 0, .10, -.19, .88, .05, .1, bevel=.01)
+            for s in (-1, 1):
+                p.box('metal', STE, s * .42, .14, -.19, .08, .22, .1, bevel=.01)
+                p.cyl('metal', STD, s * .52, .22, -.08, .09, .09, .18, 8, rx=PI / 2)
+        [p.ball('glow', '#ffe0a8', s * .3, .4, -.17, .05, 6, rows=4) for s in (-1, 1)]
+    # Louvered radiator vents on flanks and rear of the chassis
+    if not p.far:
+        for ry in (PI / 2, -PI / 2, PI):
+            with p.push(0, 3.36, 0, ry=ry):
+                p.box('metal', STD, 0, 0, -1.04, .66, .52, .12, bevel=.02)
+                for k in range(4):
+                    p.box('metal', STE, 0, .06 + k * .11, -1.11, .56, .045, .07, bevel=0, rx=.35)
     for s in (-1, 1): p.lathe('metal', STD, s * .62, 3.95, .45, [(.16, 0), (.16, .7), (.2, .75), (.2, .85), (.12, .82)], 10); p.tube('metal', STD, [(s * .6, 3.1, .9), (s * .95, 3.6, .9), (s * .8, 4.1, .55)], .07, 6, smooth=3)
     p.tube('metal', STE, [(.35, 4.2, 0), (.38, 5.3, .05)], .025, 5); p.ball('glow', '#ff5030', .38, 5.35, .05, .06, 6, rows=4)
     for x, z, a in ring(8, 1.17, PI / 8): bolt(p, x, 2.9, z, .06, PI / 2, a)
@@ -364,15 +577,54 @@ def relic(p):
 
 @K15.piece(('round', .5, 3.9))
 def lamp(p):
-    p.lathe('stone', CON, 0, 0, 0, [(.45, 0), (.45, .1), (.3, .3)], 8, flat=True); p.box('metal', STD, 0, .28, 0, .16, 2.9, .16, bevel=.02); p.box('metal', ORA, 0, .9, 0, .2, .35, .2, bevel=.02); p.beam('metal', STD, (0, 2.95, 0), (0, 3.35, -.55), .1); p.beam('metal', STE, (0, 2.3, 0), (0, 3.1, -.3), .05)
-    p.box('metal', STD, 0, 3.22, -.62, .62, .16, .36, bevel=.03, rx=.25); p.box('glow', '#ffd8a0', 0, 3.19, -.63, .52, .04, .27, bevel=0, rx=.25); p.tube('metal', STD, [(.1, .4, .06), (.13, 1.6, .1), (.08, 2.8, .06)], .02, 4)
+    """Foundry stanchion lamp with bolted flange base, gusset fins, pressure dial, and caged shade."""
+    p.lathe('stone', CON, 0, 0, 0, [(.45, 0), (.45, .1), (.32, .26)], 8, flat=True)
+    # Bolted steel flange base & 4 welded gusset fins
+    p.lathe('metal', STD, 0, .25, 0, [(.3, 0), (.3, .06), (.22, .09)], 8, flat=True)
+    if not p.far:
+        for x, z, a in ring(4, .24, PI / 4): bolt(p, x, .305, z, .032)
+        for x, z, a in ring(4, .16):
+            p.box('metal', STE, x, .30, z, .035, .44, .16, bevel=0, ry=a, rx=-.24, taper=.3)
+    p.box('metal', STD, 0, .28, 0, .16, 2.9, .16, bevel=.02); p.box('metal', ORA, 0, .9, 0, .2, .35, .2, bevel=.02)
+    # Pressure dial gauge mounted on the orange junction box
+    if not p.far:
+        p.ring('metal', '#b8904a', 0, 1.12, -.12, .085, .016, 12, 4, rx=PI / 2)
+        p.lathe('stone', '#e6dcc4', 0, 1.12, -.115, [(.075, 0), (0, .01)], 10, rx=-PI / 2)
+        p.box('metal', STD, .02, 1.12, -.13, .016, .055, .012, bevel=0, rz=-.6)
+    p.beam('metal', STD, (0, 2.95, 0), (0, 3.35, -.55), .1); p.beam('metal', STE, (0, 2.3, 0), (0, 3.1, -.3), .05)
+    # Riveted industrial shade + protective wire cage
+    p.box('metal', STD, 0, 3.22, -.62, .62, .16, .36, bevel=.03, rx=.25)
+    p.box('glow', '#ffd8a0', 0, 3.19, -.63, .52, .04, .27, bevel=0, rx=.25)
+    if not p.far:
+        for ox in (-.22, 0, .22):
+            p.ball('metal', STE, ox, 3.31, -.79, .022, 5, rows=3)
+            p.tube('metal', STE, [(ox, 3.22, -.48), (ox, 3.10, -.64), (ox, 3.16, -.78)], .012, 4)
+        p.box('metal', STE, 0, 3.10, -.64, .54, .018, .018, bevel=0)
+    p.tube('metal', STD, [(.1, .4, .06), (.13, 1.6, .1), (.08, 2.8, .06)], .02, 4)
 
 
 @K15.piece(('box', 2.4, .6, .8))
 def seat(p):
-    for s in (-1, 1): p.box('metal', STD, s * .8, 0, 0, .12, .42, .7, bevel=.02); p.box('metal', STD, s * .8, 0, 0, .4, .05, .78, bevel=.01)
-    p.box('metal', STE, 0, .4, 0, 2.4, .09, .74, bevel=.025); p.box('metal', ORA, -1.05, .485, 0, .2, .02, .7, bevel=0); p.box('metal', ORA, 1.05, .485, 0, .2, .02, .7, bevel=0)
-    for i in range(6): p.box('metal', STD, -.75 + i * .3, .487, 0, .03, .012, .6, bevel=0)
+    """Foundry bench with riveted I-beam legs, floor bolt-plates, ribbed tread deck, and pipe armrests."""
+    for s in (-1, 1):
+        # Floor anchor bolt-plate + true flanged I-beam legs
+        p.box('metal', STD, s * .8, 0, 0, .44, .055, .78, bevel=.012)
+        p.box('metal', STD, s * .8, .05, 0, .08, .36, .66, bevel=.01)
+        for z in (-.31, .31):
+            p.box('metal', STE, s * .8, .05, z, .24, .36, .055, bevel=.008)
+        if not p.far:
+            for ox in (-.16, .16):
+                for oz in (-.31, .31): bolt(p, s * .8 + ox, .055, oz, .026)
+            for y in (.15, .29):
+                p.ball('metal', ORA, s * .8 - .055, y, -.345, .018, 5, rows=3)
+                p.ball('metal', ORA, s * .8 + .055, y, -.345, .018, 5, rows=3)
+        # Tubular industrial steel armrests
+        p.tube('metal', STD, [(s * 1.1, .46, -.28), (s * 1.1, .67, -.26), (s * 1.1, .67, .26), (s * 1.1, .46, .28)], .032, 6, smooth=1)
+    p.box('metal', STE, 0, .4, 0, 2.4, .09, .74, bevel=.025)
+    p.box('metal', ORA, -1.05, .492, 0, .2, .02, .7, bevel=0); p.box('metal', ORA, 1.05, .492, 0, .2, .02, .7, bevel=0)
+    for i in range(9 if not p.far else 6):
+        rx = -.84 + i * (.21 if not p.far else .32)
+        p.box('metal', STD, rx, .495, 0, .035, .014, .62, bevel=0)
     p.lathe('metal', ORA, .5, .49, .12, [(.07, 0), (.07, .2), (.05, .24), (0, .25)], 8)
 
 

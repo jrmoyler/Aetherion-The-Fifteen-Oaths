@@ -364,7 +364,9 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const DELAY = opts.castTime > 0 ? Math.max(0, opts.castTime - .075) :
       caster?.lastMove === 'attack_4' ? .34 : caster?.lastMove === 'attack_3' ? .12 : .05;
     const ACTIVE = 0.24, LIFE = 0.2, END = DELAY + ACTIVE + LIFE;
-    let age = 0, alive = true, procedural = !!opts.strike || !caster?.body?.sockets, pathLen = 0, sparked = false, shed = 0;
+    let age = 0, alive = true, procedural = !!opts.strike || !caster?.body?.sockets, pathLen = 0, sparked = false, shed = 0, swept = 0;
+    const tang = new Vector3();
+    const emberShape = DEBRIS_SHAPE[c.pal.debris] ?? 0, emberMotion = DEBRIS_MOTION[c.pal.debris] ?? DEBRIS_MOTION.mote;
     owner.evicted = () => { alive = false; };
     const sample = (t) => {
       const u = clamp01((t - DELAY) / ACTIVE);
@@ -394,6 +396,34 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             sparked = true;
             const l = buf.last(); if (l >= 0) debris(c, c.pal.debris === 'rock' ? 'spark' : c.pal.debris, buf.b[l * 3], buf.b[l * 3 + 1], buf.b[l * 3 + 2], tierCount(4, tier), 0.5);
           }
+          // Velocity-stretched tangential sparks & fine elemental embers cast off the active cutting edge.
+          if (tier.particles > 0.5 && !calm() && (!caster?.body || opts.local || near(anchor, 25))) {
+            while (swept < 3 && age > DELAY + ACTIVE * (.24 + swept * .26)) {
+              swept++;
+              const l = buf.last(); if (l < 0) break;
+              const j = l * 3, bx = buf.b[j], by = buf.b[j + 1], bz = buf.b[j + 2];
+              const ax = buf.a[j], ay = buf.a[j + 1], az = buf.a[j + 2];
+              if (buf.count >= 2) {
+                const p = buf.idx(buf.count - 2) * 3;
+                tang.set(bx - buf.b[p], by - buf.b[p + 1], bz - buf.b[p + 2]);
+              } else {
+                tang.set(bx - anchor.x, 0, bz - anchor.z);
+              }
+              if (tang.lengthSq() > 1e-6) tang.normalize(); else tang.set(0, 0.25, 1).normalize();
+              sparks(c, bx, by, bz, tierCount(3, tier), 0.52, tang, 0.35, !!c.pal.jitter);
+              const embers = tierCount(3, tier);
+              for (let e = 0; e < embers; e++) {
+                const f = rand(0.35, 1.0);
+                const ex = ax + (bx - ax) * f, ey = ay + (by - ay) * f, ez = az + (bz - az) * f;
+                const spd = rand(1.4, 3.6);
+                sys.glow.store.spawn(ex, ey, ez, tang.x * spd + rand(-0.4, 0.4), tang.y * spd + rand(0.35, 1.15), tang.z * spd + rand(-0.4, 0.4), {
+                  color: e === 0 ? c.hot : c.glow, life: rand(0.24, 0.52),
+                  size: rand(0.032, 0.068), sizeEnd: 0.01,
+                  gravity: emberMotion.gravity * 0.4, drag: Math.max(1.8, emberMotion.drag), shape: emberShape, flicker: emberMotion.flicker,
+                });
+              }
+            }
+          }
           // Three times across the arc the blade throws off a little of its element.
           if (!caster?.body || opts.local || near(anchor, 25)) while (shed < 3 && age > DELAY + ACTIVE * (.3 + shed * .25)) {
             shed++; const l = buf.last(); if (l < 0) break;
@@ -401,7 +431,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             shapes(c, { x: bx, y: by, z: bz, gy: anchor.y ?? 0 }, { size: .42, amount: .34, dir: _aim, residue: false });
           }
         }
-        const n = buildRibbon(buf, age, ribbon.rows, { life: LIFE, maxSub: tier.trailSub, maxPoints: ribbon.maxPoints, refSpeed: 9, minWidth: 0.12 });
+        const n = buildRibbon(buf, age, ribbon.rows, { life: LIFE, maxSub: tier.trailSub, maxPoints: ribbon.maxPoints, refSpeed: 9, minWidth: 0.12, crescent: 1 });
         ribbon.upload(n, age > DELAY + ACTIVE ? 1 - (age - DELAY - ACTIVE) / LIFE : 1, clock);
         return true;
       },

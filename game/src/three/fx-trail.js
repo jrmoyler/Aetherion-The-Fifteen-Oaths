@@ -74,9 +74,12 @@ function extrapolate(a, b, out) { out[0] = 2 * a[0] - b[0]; out[1] = 2 * a[1] - 
  * minWidth (0..1 of full width at rest), taper (extra narrowing with age).
  * Returns the number of points written (0 or >= 2).
  */
+const CRESCENT_PEAK = Math.pow(0.65, 1.3) * Math.pow(0.35, 0.7);
+
 export function buildRibbon(buf, now, out, o = {}) {
   const life = o.life ?? 0.25, maxSub = o.maxSub ?? 8, maxPoints = o.maxPoints ?? (out.age.length);
   const refSpeed = o.refSpeed ?? 9, minWidth = o.minWidth ?? 0.15, taper = o.taper ?? 0.35;
+  const crescent = o.crescent ?? (taper > 0 ? 1 : 0);
   const n = buf.count;
   if (n < 2) return 0;
   // oldest sample still inside the life window, keeping one sample before it so the tail can end mid-span
@@ -84,14 +87,14 @@ export function buildRibbon(buf, now, out, o = {}) {
   while (first < n - 2 && now - buf.t[buf.idx(first + 1)] > life) first++;
   let step = o.step ?? 0.07;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const n2 = ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refSpeed, minWidth, taper);
+    const n2 = ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refSpeed, minWidth, taper, crescent);
     if (n2 >= 0) return n2;
     step *= 2; // over budget: coarser subdivision rather than dropping the newest end of the trail
   }
-  return Math.max(0, ribbonPass(buf, now, out, Math.max(first, n - Math.floor(maxPoints / 2)), n, life, step, 1, maxPoints, refSpeed, minWidth, taper));
+  return Math.max(0, ribbonPass(buf, now, out, Math.max(first, n - Math.floor(maxPoints / 2)), n, life, step, 1, maxPoints, refSpeed, minWidth, taper, crescent));
 }
 
-function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refSpeed, minWidth, taper) {
+function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refSpeed, minWidth, taper, crescent) {
   let written = 0, overflow = false;
   const emit = (ax, ay, az, bx, by, bz, t, speed) => {
     if (written >= maxPoints) { overflow = true; return; }
@@ -137,6 +140,19 @@ function ribbonPass(buf, now, out, first, n, life, step, maxSub, maxPoints, refS
   }
   for (let k = 1; k < written - 1; k++) out.u[k] = length > 1e-6 ? out.u[k] / length : k / (written - 1);
   out.u[written - 1] = 1;
+  // Anime crescent pinch profile: needle tail (u=0), full sweeping belly at u~0.65, pinched razor tip (u=1).
+  if (crescent > 0 && written >= 2) {
+    for (let k = 0; k < written; k++) {
+      const uk = out.u[k];
+      const bell = uk > 0 && uk < 1 ? (Math.pow(uk, 1.3) * Math.pow(1 - uk, 0.7)) / CRESCENT_PEAK : 0;
+      const pinch = (0.08 + 0.14 * uk) + (0.92 - 0.14 * uk) * bell;
+      const scale = 1 + (pinch - 1) * crescent;
+      const j = k * 3, bx = out.b[j], by = out.b[j + 1], bz = out.b[j + 2];
+      out.a[j] = bx + (out.a[j] - bx) * scale;
+      out.a[j + 1] = by + (out.a[j + 1] - by) * scale;
+      out.a[j + 2] = bz + (out.a[j + 2] - bz) * scale;
+    }
+  }
   return written >= 2 ? written : 0;
 }
 
@@ -174,9 +190,12 @@ const RIBBON_VERTEX = /* glsl */`
   varying float vAge;
   varying float vSide;
   varying float vU;
+  varying vec3 vViewPos;
   void main() {
     vAge = aAge; vSide = aSide; vU = aU;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mv.xyz;
+    gl_Position = projectionMatrix * mv;
   }`;
 const RIBBON_FRAGMENT = /* glsl */`
   uniform vec3 uCore;
@@ -189,6 +208,7 @@ const RIBBON_FRAGMENT = /* glsl */`
   varying float vAge;
   varying float vSide;
   varying float vU;
+  varying vec3 vViewPos;
   float rh(float n) { return fract(sin(n * 91.345) * 47453.5453); }
   float rl(float x) { float i = floor(x); return mix(rh(i), rh(i + 1.0), fract(x)); }
   float rn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float k = i.x + i.y * 57.0;
@@ -239,6 +259,16 @@ const RIBBON_FRAGMENT = /* glsl */`
     float trace = max(stroke, .54 * shoulder) * smoothstep(.02,.55,fresh);
     col = mix(col, mix(uMid, uCore, stroke), trace);
     alpha = max(alpha, trace * uOpacity * .95);
+    // View-space Fresnel edge sheen + anime hot leading-edge filament along the razor sweep.
+    vec3 dN = cross(dFdx(vViewPos), dFdy(vViewPos));
+    float dLen = length(dN);
+    float ndotv = dLen > 1e-6 ? abs(dot(dN / dLen, normalize(vViewPos))) : 1.0;
+    float fresnel = pow(clamp(1.0 - ndotv, 0.0, 1.0), 2.2);
+    float leadArc = smoothstep(0.28, 0.88, vU) * (1.0 - smoothstep(0.95, 1.0, vU) * 0.42);
+    float filament = (1.0 - smoothstep(0.004, 0.025 + width * 0.65, abs(edge - mix(0.905, 1.0, uMode)))) * leadArc * smoothstep(0.05, 0.45, fresh);
+    float sheen = fresnel * smoothstep(0.25, 0.92, edge) * fresh * (1.0 - 0.35 * uMode);
+    col += uCore * (filament * 0.95 + sheen * 0.42) + uMid * (sheen * 0.32);
+    alpha = max(alpha, max(filament * 0.98, sheen * 0.5) * uOpacity);
     alpha *= smoothstep(0.0, 0.12, vU);
     gl_FragColor = vec4(min(col, vec3(2.0)), clamp(alpha, 0.0, 1.0));
     #include <tonemapping_fragment>

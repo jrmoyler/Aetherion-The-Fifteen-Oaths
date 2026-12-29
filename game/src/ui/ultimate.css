@@ -1,5 +1,5 @@
 /* Oath Ultimate: charge ring, key hint and the name card. Colour comes from the school (--el). */
-.ae-ult { --el: #d080f0; --p: 0deg; position: absolute; right: calc(50% + 272px); bottom: calc(40px + env(safe-area-inset-bottom)); z-index: 12; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #1b1a22 0 58%, #0c0b10 100%); color: color-mix(in srgb, var(--el) 55%, #8a8794); cursor: pointer; pointer-events: auto; touch-action: manipulation; box-shadow: 0 4px 14px #0009; transition: transform .12s ease, color .2s ease; z-index: 6; }
+.ae-ult { --el: #d080f0; --p: 0deg; position: absolute; right: calc(50% + 272px); bottom: calc(40px + env(safe-area-inset-bottom)); z-index: 6; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #1b1a22 0 58%, #0c0b10 100%); color: color-mix(in srgb, var(--el) 55%, #8a8794); cursor: pointer; pointer-events: auto; touch-action: manipulation; box-shadow: 0 4px 14px #0009; transition: transform .12s ease, color .2s ease; }
 .ae-ult__ring { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--el) var(--p), #ffffff1f 0); -webkit-mask: radial-gradient(circle, #0000 0 61%, #000 63%); mask: radial-gradient(circle, #0000 0 61%, #000 63%); }
 .ae-ult__glyph { position: absolute; inset: 5px; border-radius: 50%; overflow: hidden; }
 .ae-ult:not(.is-ready, .is-active) .ae-ult__glyph { filter: saturate(.55) brightness(.72); }
@@ -27,6 +27,8 @@
 .ae-elfilter__n { opacity: .7; font-weight: 400; margin-left: 2px; }
 @media (max-width: 760px), (pointer: coarse) { .ae-ult { width: 60px; height: 60px; bottom: calc(238px + env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); } .ae-ult__key { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ae-ult.is-ready, .ae-ult.is-denied, .ae-ultcard.is-in { animation: none; } .ae-ult { transition: none; } }
+.ae-reduce .ae-ult.is-ready, .ae-reduce .ae-ult.is-denied, .ae-reduce .ae-ultcard.is-in { animation: none; }
+.ae-reduce .ae-ult { transition: none; }
 
 /* What the hero holds right now (identityMeter.js): a row of pips over the techniques, lit while the Oath is spoken. */
 #ui .ae-vow { display:flex; align-items:center; justify-content:center; gap:8px; min-height:14px; pointer-events:none; }

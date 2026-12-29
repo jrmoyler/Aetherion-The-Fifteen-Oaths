@@ -24,7 +24,8 @@ uniform vec3 cmRimColor; uniform vec3 cmRimDir; uniform vec3 cmKeyDir; uniform f
 export const RIM_GLSL = /* glsl */`
 {
   vec3 rv = normalize(vViewPosition);
-  float fres = pow(1. - clamp(dot(normal, rv), 0., 1.), cmRimPower);
+  float rimEdge = 1. - clamp(dot(normal, rv), 0., 1.);
+  float fres = pow(rimEdge, cmRimPower);
   float side = clamp(dot(normal, cmRimDir) * .55 + .45, 0., 1.);
   float up = clamp(normal.y * .5 + .65, 0., 1.);
   // Soft sky bounce preserves dark cloth under a backlit key.
@@ -36,6 +37,20 @@ export const RIM_GLSL = /* glsl */`
   // Dark cloth gains the most, so a black coat reads without white linen glowing.
   reflectedLight.indirectDiffuse += fill * away * diffuseColor.rgb * (.7 + .5 / sqrt(max(dot(diffuseColor.rgb, vec3(.21,.72,.07)), .008)));
   reflectedLight.directDiffuse += cmRimColor * fres * side * up * (diffuseColor.rgb * .9 + .26 + darkCloth * .2);
+  // Crisp anime silhouette kicker: tighter pigment-preserving specular Fresnel band on key-opposite upper edges.
+  float rimKicker = smoothstep(.58, .92, rimEdge) * side * up * clamp(1. - roughnessFactor, .12, 1.);
+  vec3 rimTint = mix(cmRimColor, cmRimColor * (diffuseColor.rgb * 1.65 + .35), .55);
+  reflectedLight.directSpecular += min(rimTint * rimKicker * .46, vec3(.48));
+  // Soft-clamp total rim-lit radiance strictly < 1.85 (bloom threshold is 1.9).
+  vec3 rimTotal = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse
+                + reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+  float rimPeak = max(rimTotal.r, max(rimTotal.g, rimTotal.b));
+  if (rimPeak > 1.4) {
+    float rimEx = rimPeak - 1.4;
+    float rimSc = (1.4 + (rimEx * .43) / (rimEx + .43)) / rimPeak;
+    reflectedLight.directDiffuse *= rimSc; reflectedLight.indirectDiffuse *= rimSc;
+    reflectedLight.directSpecular *= rimSc; reflectedLight.indirectSpecular *= rimSc;
+  }
 }
 `;
 
@@ -97,7 +112,7 @@ export function withRim(material) {
       .replace('#include <lights_fragment_begin>', gentleLights())
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${RIM_GLSL}`);
   };
-  material.customProgramCacheKey = () => `${key ? key() : ''}|rim4`;
+  material.customProgramCacheKey = () => `${key ? key() : ''}|rim5`;
   material.userData.cmRim = true;
   material.needsUpdate = true;
   return material;

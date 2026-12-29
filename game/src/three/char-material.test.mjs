@@ -159,6 +159,9 @@ test('rim patch is idempotent, shares uniforms and refreshes from the scene key 
   const m = withRim(withRim(new MeshStandardMaterial())), shader = STUB(); m.onBeforeCompile(shader);
   assert.equal(shader.fragmentShader.match(/uniform vec3 cmRimColor/g).length, 1);
   assert.equal(shader.uniforms.cmRimColor, RIM_UNIFORMS.cmRimColor);
+  assert.match(shader.fragmentShader, /smoothstep\(\.58, \.92, rimEdge\)/);
+  assert.match(shader.fragmentShader, /roughnessFactor/);
+  assert.match(shader.fragmentShader, /rimPeak > 1\.4/);
   // a minimal scene/camera stand-in
   const { Scene, DirectionalLight, HemisphereLight, PerspectiveCamera } = awaitThree;
   const scene = new Scene(), sun = new DirectionalLight('#ffd0a0', 3); sun.position.set(-1, 2, 1); sun.castShadow = true; sun.intensity = .3; sun.color.set('#b4caff');

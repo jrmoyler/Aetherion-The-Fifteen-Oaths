@@ -3,7 +3,7 @@ import { combatFloor } from './surface.js';
 // Terrain samples keep the rim visible on banks and roads. A brighter fill sweeps out from the
 // creature as the wind-up runs, so the moment the sweep reaches the rim is the moment the blow lands;
 // the last 18 % flashes hot to say "now".
-import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial, DoubleSide, AdditiveBlending, NormalBlending } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, ShaderMaterial, DoubleSide, AdditiveBlending, NormalBlending } from 'three';
 // creature-client: `move` picks the shape (line for a charge or bolt, cone for a breath, ring for a nova, a growing
 // shadow under a dive) and `wind` times it; strikes aimed at other players nearby are drawn too, dimmer.
 // The move table loads with the world, not the title: until it has, only the sim's own sectors and zones are drawn.
@@ -12,6 +12,148 @@ const loadMoves = () => import('../three/creature/strike.js').then((m) => { move
 
 const SEG = 24;
 const PLAYER_RADIUS = .45; // shared/sim/index.js player collision radius
+
+const PERIM_VS = /* glsl */`
+  attribute vec3 color;
+  varying vec3 vColor;
+  varying vec2 vUv;
+  void main() {
+    vColor = color;
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+
+const PERIM_FS = /* glsl */`
+  uniform vec3 uColor;
+  uniform float uOpacity, uTime, uSweep, uUrgent, uInner, uShadow, uMotion;
+  varying vec3 vColor;
+  varying vec2 vUv;
+  void main() {
+    float f = clamp(vUv.y, 0.0, 1.0);
+    if (uShadow > 0.5) {
+      float rim = smoothstep(0.84, 0.99, f);
+      vec3 col = mix(vec3(0.02, 0.025, 0.035), vec3(0.08, 0.07, 0.09), rim);
+      float a = clamp((0.32 + 0.55 * rim) * uOpacity, 0.0, 1.0);
+      gl_FragColor = vec4(min(col, vec3(2.0)), a);
+      return;
+    }
+    // Outer diagonal hazard chevron border + razor outer perimeter line
+    float borderBand = smoothstep(0.84, 0.91, f);
+    float outerEdge = smoothstep(0.955, 0.995, f);
+    float diag = 0.5 + 0.5 * sin((vUv.x * 24.0 + f * 9.0) * 6.2831853 - uTime * 3.6 * uMotion);
+    float hazard = smoothstep(0.38, 0.62, diag) * borderBand;
+    // Crisp inner-eye safe-zone rim on ring moves
+    float innerBand = uInner * (1.0 - smoothstep(0.015, 0.09, f));
+    float innerEdge = uInner * (1.0 - smoothstep(0.004, 0.032, f));
+    // Animated timing sweep front line tracking where the fill meets the perimeter
+    float sweepLine = (1.0 - smoothstep(0.006, 0.038, abs(f - uSweep))) * smoothstep(0.02, 0.1, uSweep);
+    // Final-18% urgent lock-in pulse (steady glow under reducedMotion)
+    float pulse = mix(0.85, 0.6 + 0.4 * cos(uTime * 22.0), uMotion);
+    float lockIn = uUrgent * pulse;
+    vec3 baseCol = vColor * (0.72 + 0.45 * hazard + 0.55 * outerEdge);
+    vec3 hotCol = mix(uColor * 1.45, vec3(1.55, 1.44, 1.25), 0.55);
+    vec3 safeCol = mix(uColor * 1.1, vec3(1.25, 1.35, 1.45), 0.45);
+    vec3 col = baseCol;
+    col = mix(col, hotCol, clamp(outerEdge * 0.5 + sweepLine * 0.65 + lockIn * (0.42 + 0.45 * borderBand), 0.0, 1.0));
+    col = mix(col, safeCol, clamp(innerEdge * 0.85 + innerBand * 0.35, 0.0, 1.0));
+    float bodyAlpha = 0.28 + 0.58 * borderBand + 0.38 * hazard + 0.45 * outerEdge + 0.55 * innerEdge + 0.32 * sweepLine + 0.25 * lockIn * borderBand;
+    float a = clamp(bodyAlpha * uOpacity, 0.0, 1.0);
+    gl_FragColor = vec4(min(col, vec3(2.0)), a);
+  }`;
+
+const FILL_VS = /* glsl */`
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+
+const FILL_FS = /* glsl */`
+  uniform vec3 uColor;
+  uniform float uOpacity, uTime, uSweep, uUrgent, uInner, uShadow, uMotion;
+  varying vec2 vUv;
+  void main() {
+    float f = clamp(vUv.y, 0.0, 1.0);
+    if (uShadow > 0.5) {
+      float core = 1.0 - smoothstep(0.75, 1.0, f);
+      vec3 col = vec3(0.02, 0.028, 0.04);
+      float a = clamp((0.55 + 0.45 * core) * uOpacity, 0.0, 1.0);
+      gl_FragColor = vec4(min(col, vec3(2.0)), a);
+      return;
+    }
+    // Advancing sweep energy gradient + razor leading wavefront + subtle scanlines
+    float grad = 0.38 + 0.62 * smoothstep(0.15, 0.96, f);
+    float front = smoothstep(0.84, 0.995, f);
+    float scan = 0.88 + 0.12 * sin(f * 24.0 - uTime * 7.5 * uMotion);
+    float innerRim = uInner * (1.0 - smoothstep(0.0, 0.065, f));
+    float pulse = mix(0.85, 0.55 + 0.45 * cos(uTime * 24.0), uMotion);
+    float lockIn = uUrgent * pulse;
+    vec3 hotFront = mix(uColor * 1.4, vec3(1.6, 1.48, 1.32), 0.52);
+    vec3 col = uColor * grad * scan;
+    col = mix(col, hotFront, clamp(front * 0.85 + lockIn * 0.5, 0.0, 1.0));
+    col += uColor * innerRim * 0.45;
+    float a = clamp((0.55 + 0.45 * grad + 0.5 * front + 0.3 * innerRim + 0.32 * lockIn) * uOpacity, 0.0, 1.0);
+    gl_FragColor = vec4(min(col, vec3(2.0)), a);
+  }`;
+
+function attachOpacityProxy(mat, initialOpacity) {
+  mat.uniforms.uOpacity.value = initialOpacity;
+  Object.defineProperty(mat, 'opacity', {
+    get() { return this.uniforms.uOpacity.value; },
+    set(v) { this.uniforms.uOpacity.value = v; },
+    enumerable: true,
+    configurable: true,
+  });
+  mat.color = mat.uniforms.uColor.value;
+  return mat;
+}
+
+function createPerimeterMaterial(shadow, inner) {
+  const mat = new ShaderMaterial({
+    name: 'StrikeWarningPerimeter',
+    uniforms: {
+      uColor: { value: new Color(shadow ? 0x05070a : 0xff5a1a) },
+      uOpacity: { value: 0.55 },
+      uTime: { value: 0 },
+      uSweep: { value: 0.04 },
+      uUrgent: { value: 0 },
+      uInner: { value: inner > 0 ? 1 : 0 },
+      uShadow: { value: shadow ? 1 : 0 },
+      uMotion: { value: 1 },
+    },
+    vertexShader: PERIM_VS,
+    fragmentShader: PERIM_FS,
+    transparent: true,
+    side: DoubleSide,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  return attachOpacityProxy(mat, 0.55);
+}
+
+function createFillMaterial(shadow, inner) {
+  const mat = new ShaderMaterial({
+    name: 'StrikeWarningFill',
+    uniforms: {
+      uColor: { value: new Color(shadow ? 0x05070a : 0xff5a1a) },
+      uOpacity: { value: 0.16 },
+      uTime: { value: 0 },
+      uSweep: { value: 0.04 },
+      uUrgent: { value: 0 },
+      uInner: { value: inner > 0 ? 1 : 0 },
+      uShadow: { value: shadow ? 1 : 0 },
+      uMotion: { value: 1 },
+    },
+    vertexShader: FILL_VS,
+    fragmentShader: FILL_FS,
+    transparent: true,
+    side: DoubleSide,
+    depthWrite: false,
+    toneMapped: false,
+    blending: shadow ? NormalBlending : AdditiveBlending,
+  });
+  return attachOpacityProxy(mat, 0.16);
+}
 
 export function inDanger(w, position) {
   if (!position) return false;
@@ -77,7 +219,15 @@ export function createStrikeWarnings(ctx, groundY) {
   let displayed = null;
   // Colour-blind palettes swap the telegraph colour (ui/connect/palette.js); repaint what is on the ground when they do.
   const tint = () => { const n = ctx.palette?.telegraph ?? 0xff5a1a, r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, m = Math.max(r, g, b, .01); return [r / m, g / m, b / m]; };
-  const paint = (w) => { const [r, g, b] = tint(), c = w.mesh.geometry.attributes.color, k = w.shadow ? .12 : 1; for (let i = 0; i < c.count; i++) { const v = w.bright[i] * k; c.setXYZ(i, v * r, v * g, v * b); } c.needsUpdate = true; if (!w.shadow) w.fill.material.color.setRGB(r, g, b); };
+  const paint = (w) => {
+    const [r, g, b] = tint(), c = w.mesh.geometry.attributes.color, k = w.shadow ? .12 : 1;
+    for (let i = 0; i < c.count; i++) { const v = w.bright[i] * k; c.setXYZ(i, v * r, v * g, v * b); }
+    c.needsUpdate = true;
+    if (!w.shadow) {
+      w.mesh.material.color.setRGB(r, g, b);
+      w.fill.material.color.setRGB(r, g, b);
+    }
+  };
   const offPalette = ctx.bus?.on?.('palette:changed', () => { for (const w of active.values()) paint(w); });
   // A point of the shape: column i of SEG, at fraction f of its reach.
   const point = (w, i, f, out) => {
@@ -140,15 +290,16 @@ export function createStrikeWarnings(ctx, groundY) {
     const pos = ctx.actors?.player?.position;
     if (pos && Math.hypot(pos.x - x, pos.z - z) > reach + 50) return;
     if (active.size >= 24) drop(active.keys().next().value);
-    const positions = [], colors = [], indices = [], bright = [];
+    const positions = [], colors = [], uvs = [], indices = [], bright = [];
     const baseY = floor(x, z, y0), shape = { x, z, heading, halfAngle, reach, line, width, inner };
     const dim = bystander ? .5 : 1;
     for (let i = 0; i <= SEG; i++) {
+      const u = i / SEG;
       for (const [f, brightness] of [[0, 0.24], [0.92, 0.36], [1, 1]]) {
         point(shape, i, f, xy);
         const px = xy[0], pz = xy[1];
         positions.push(px, (f || line || inner ? floor(px, pz, y0) : baseY) + 0.10, pz);
-        bright.push(brightness * dim); colors.push(0, 0, 0);
+        bright.push(brightness * dim); colors.push(0, 0, 0); uvs.push(u, f);
       }
       if (i < SEG) {
         const j = i * 3;
@@ -158,25 +309,40 @@ export function createStrikeWarnings(ctx, groundY) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
-    const mesh = new Mesh(geometry, new MeshBasicMaterial({
-      vertexColors: true, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false, toneMapped: false,
-    }));
+    const mesh = new Mesh(geometry, createPerimeterMaterial(shadow, inner));
     mesh.name = shadow ? 'dive-windup' : line ? 'line-windup' : area ? 'area-windup' : 'claw-windup'; mesh.renderOrder = 3;
     // Sweep fill: a fan (apex + SEG+1 edge vertices) re-laid on the terrain as it grows.
     // A ring's fill is a band between its eye and the advancing front, so the eye stays visibly clear.
-    const fillPos = new Float32Array((inner > 0 ? (SEG + 1) * 2 : SEG + 2) * 3), fillIdx = [];
+    const fillCount = inner > 0 ? (SEG + 1) * 2 : SEG + 2;
+    const fillPos = new Float32Array(fillCount * 3), fillUv = new Float32Array(fillCount * 2), fillIdx = [];
     fillPos[0] = x; fillPos[1] = baseY + 0.12; fillPos[2] = z;
+    if (inner > 0) {
+      for (let i = 0; i <= SEG; i++) {
+        const u = i / SEG, v = i * 4;
+        fillUv[v] = u; fillUv[v + 1] = 0;
+        fillUv[v + 2] = u; fillUv[v + 3] = 1;
+      }
+    } else {
+      fillUv[0] = 0.5; fillUv[1] = 0;
+      for (let i = 0; i <= SEG; i++) {
+        const v = (i + 1) * 2;
+        fillUv[v] = i / SEG; fillUv[v + 1] = 1;
+      }
+    }
     for (let i = 0; i < SEG; i++) if (inner > 0) { const a = i * 2; fillIdx.push(a, a + 1, a + 3, a, a + 3, a + 2); } else fillIdx.push(0, i + 1, i + 2);
     const fillGeometry = new BufferGeometry();
     fillGeometry.setAttribute('position', new Float32BufferAttribute(fillPos, 3));
+    fillGeometry.setAttribute('uv', new Float32BufferAttribute(fillUv, 2));
     fillGeometry.setIndex(fillIdx);
-    const fill = new Mesh(fillGeometry, new MeshBasicMaterial({
-      color: shadow ? 0x05070a : 0xff5a1a, transparent: true, opacity: 0.16, side: DoubleSide, depthWrite: false, toneMapped: false, blending: shadow ? NormalBlending : AdditiveBlending,
-    }));
+    const fill = new Mesh(fillGeometry, createFillMaterial(shadow, inner));
     fill.name = area ? 'area-windup-fill' : 'claw-windup-fill'; fill.renderOrder = 4; fill.frustumCulled = false;
     mesh.add(fill);
     ctx.scene.add(mesh);
+    const motion = ctx.actors?.orbit?.reducedMotion ? 0 : 1;
+    mesh.material.uniforms.uMotion.value = motion;
+    fill.material.uniforms.uMotion.value = motion;
     const warning = { mesh, fill, area, line, cone, shadow, width, bright, bystander, inner, src: event.src, follow: event.follow ?? null, event, movedAt: 0, start: started ?? ctx.gameplayNow?.(), elapsed: 0, duration, x, z, y0, heading, halfAngle, reach, lastSweep: -1 };
     active.set(id, warning); paint(warning);
     layFill(warning, 0.04);
@@ -198,6 +364,8 @@ export function createStrikeWarnings(ctx, groundY) {
     let soonest = null; const stale = [];
     const player = ctx.actors?.player;
     const now = ctx.gameplayNow?.();
+    const calm = !!ctx.actors?.orbit?.reducedMotion;
+    const motion = calm ? 0 : 1;
     for (const [id, warning] of active) {
       warning.elapsed = Number.isFinite(now) && Number.isFinite(warning.start)
         ? (now - warning.start) / 1000 : warning.elapsed + dt;
@@ -212,7 +380,12 @@ export function createStrikeWarnings(ctx, groundY) {
           (!soonest || warning.duration - warning.elapsed < soonest.duration - soonest.elapsed)) soonest = warning;
       const phase = warningPhase(fraction);
       warning.mesh.material.opacity = phase.opacity;
-      warning.fill.material.opacity = (warning.shadow ? .25 + .55 * fraction : ctx.actors?.orbit?.reducedMotion ? .16 + .34 * fraction : phase.fill) * (warning.bystander ? .5 : 1) * (warning.shadow ? 1 : Math.max(.3, Math.min(1, 5 / warning.reach)));   // a breath that covers the arena tints the ground, it does not flood it
+      warning.fill.material.opacity = (warning.shadow ? .25 + .55 * fraction : calm ? .16 + .34 * fraction : phase.fill) * (warning.bystander ? .5 : 1) * (warning.shadow ? 1 : Math.max(.3, Math.min(1, 5 / warning.reach)));   // a breath that covers the arena tints the ground, it does not flood it
+      const pu = warning.mesh.material.uniforms, fu = warning.fill.material.uniforms;
+      pu.uTime.value = fu.uTime.value = warning.elapsed;
+      pu.uSweep.value = fu.uSweep.value = phase.sweep;
+      pu.uUrgent.value = fu.uUrgent.value = phase.urgent;
+      pu.uMotion.value = fu.uMotion.value = motion;
       if (phase.urgent > 0 && !warning.shadow) { const [r, g, b] = tint(); warning.fill.material.color.setRGB(r, Math.min(1, g + 0.5 * phase.urgent), Math.min(1, b + 0.4 * phase.urgent)); }
       // re-lay the fan only when it grew visibly (cheap on phones)
       if (phase.sweep - warning.lastSweep > 0.03 || (phase.sweep > 0.99 && warning.lastSweep < 0.99)) layFill(warning, phase.sweep);

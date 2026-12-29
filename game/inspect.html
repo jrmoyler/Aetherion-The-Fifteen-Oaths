@@ -1,1 +1,137 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Character inspect</title><style>html,body{margin:0;background:#20242a}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas></canvas><script type="module" src="/src/inspect.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Aetherion · 3D Character Lab</title>
+  <link rel="icon" href="data:,">
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:#20242a;color:#f3ead7;font:14px/1.35 system-ui,-apple-system,sans-serif;overflow:hidden}
+    canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+    .lab-hud{
+      position:fixed;
+      top:max(10px,env(safe-area-inset-top,0px));
+      left:max(10px,env(safe-area-inset-left,0px));
+      right:max(10px,env(safe-area-inset-right,0px));
+      max-width:360px;
+      z-index:20;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      pointer-events:none;
+    }
+    .lab-hud[hidden]{display:none}
+    .lab-bar{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      width:fit-content;
+      max-width:100%;
+      padding:4px 4px 4px 12px;
+      background:#121822eb;
+      border:1px solid #dbc18b66;
+      border-radius:999px;
+      box-shadow:0 4px 18px #0008;
+      pointer-events:auto;
+    }
+    .lab-title{
+      font:600 13px/1.2 system-ui,sans-serif;
+      letter-spacing:.03em;
+      color:#f6e7c4;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      max-width:190px;
+    }
+    .lab-drawer{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      max-height:calc(100dvh - 82px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+      overflow:auto;
+      overscroll-behavior:contain;
+      padding:12px;
+      background:#121822f0;
+      border:1px solid #dbc18b55;
+      border-radius:12px;
+      box-shadow:0 8px 28px #000a;
+      pointer-events:auto;
+      touch-action:pan-y;
+    }
+    .lab-drawer[hidden]{display:none}
+    .lab-group{display:flex;flex-direction:column;gap:5px}
+    .lab-label{font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#c9b994}
+    .lab-row{display:flex;flex-wrap:wrap;gap:6px}
+    .lab-btn,.lab-select{
+      min-height:44px;
+      min-width:44px;
+      padding:8px 12px;
+      border-radius:8px;
+      border:1px solid #dbc18b66;
+      background:linear-gradient(155deg,#253445,#131d2a 75%);
+      color:#fff2d9;
+      font:600 13px/1.2 system-ui,sans-serif;
+      cursor:pointer;
+      touch-action:manipulation;
+      transition:transform 70ms ease-out,border-color 90ms ease-out,background-color 90ms ease-out;
+    }
+    .lab-bar .lab-btn{border-radius:999px;padding:8px 14px}
+    .lab-btn:active{transform:scale(0.95)}
+    .lab-btn[aria-pressed="true"],.lab-btn[aria-expanded="true"]{
+      border-color:#f4cf82;
+      background:linear-gradient(155deg,#4f3d26,#2a2117 75%);
+      color:#fff8e6;
+    }
+    .lab-btn:focus-visible,.lab-select:focus-visible{outline:2px solid #fff0cb;outline-offset:2px}
+    .lab-select{width:100%;font-weight:500;background:#16202e}
+    .lab-btn--grow{flex:1 1 auto}
+    @media (max-width:520px){
+      .lab-hud{max-width:none}
+      .lab-drawer{padding:10px}
+    }
+    @media (prefers-reduced-motion:reduce){
+      .lab-btn,.lab-select{transition:none}
+      .lab-btn:active{transform:none}
+    }
+  </style>
+</head>
+<body>
+  <canvas aria-label="3D character inspection stage"></canvas>
+  <aside id="lab-hud" class="lab-hud" aria-label="3D Lab Explore controls" hidden>
+    <div class="lab-bar">
+      <span id="lab-id" class="lab-title">3D Lab</span>
+      <button id="lab-toggle" class="lab-btn" type="button" aria-expanded="false" aria-controls="lab-drawer">Controls</button>
+    </div>
+    <div id="lab-drawer" class="lab-drawer" hidden>
+      <div class="lab-group">
+        <span class="lab-label">Camera View</span>
+        <div id="lab-views" class="lab-row" role="group" aria-label="View presets">
+          <button class="lab-btn" type="button" data-view="face" aria-pressed="false">Face</button>
+          <button class="lab-btn" type="button" data-view="full" aria-pressed="false">Full</button>
+          <button class="lab-btn" type="button" data-view="back" aria-pressed="false">Back</button>
+          <button class="lab-btn" type="button" data-view="side" aria-pressed="false">Side</button>
+          <button class="lab-btn" type="button" data-view="carry" aria-pressed="false">Carry</button>
+        </div>
+      </div>
+      <div class="lab-group">
+        <span class="lab-label">Stage</span>
+        <div class="lab-row">
+          <button id="lab-turntable" class="lab-btn lab-btn--grow" type="button">Turntable: Off</button>
+          <button id="lab-light" class="lab-btn lab-btn--grow" type="button">Light: Studio</button>
+        </div>
+      </div>
+      <div class="lab-group">
+        <label class="lab-label" for="lab-clip">Animation Clip</label>
+        <select id="lab-clip" class="lab-select"></select>
+      </div>
+      <div class="lab-group">
+        <label class="lab-label" for="lab-weapon">Weapon Equip</label>
+        <select id="lab-weapon" class="lab-select"><option value="">None</option></select>
+      </div>
+    </div>
+  </aside>
+  <script type="module" src="/src/inspect.js"></script>
+</body>
+</html>
+

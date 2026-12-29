@@ -79,21 +79,43 @@ const pigment = /* glsl */`
   diffuseColor.rgb = mix(diffuseColor.rgb, pigment, skinWeight * (.85+.15*covered));
   float lipGap = 1. - smoothstep(.0, .006, abs(seam)-part*.009);
   diffuseColor.rgb *= 1. - .76 * lipGap * skinWeight * smoothstep(.0,.42,part);
+  hsSkinMask = max(hsSkinMask, skinWeight);
   metalnessFactor *= 1. - skinWeight;
-  roughnessFactor = mix(roughnessFactor, .54 - .15 * lip, skinWeight);
-  roughnessFactor = mix(roughnessFactor, .18, cornea);
-  // The catchlight travels with the iris, behind the lid. Filter it away
-  // before a subpixel highlight can sparkle on a distant face.
+  // Differentiate T-zone and cheekbone satin sheen, drier jaw/brow, and glossy lower lip.
+  float tzone = (1. - smoothstep(.035, .105, abs(face.x))) * smoothstep(-.21, -.02, face.y)
+              * (1. - smoothstep(.07, .16, face.y));
+  float cheekBone = 1. - smoothstep(.018, .095, length(vec2(abs(face.x) - .155, face.y + .095)));
+  float dryZone = clamp(brow + smoothstep(-.26, -.41, face.y) * (1. - lip), 0., 1.);
+  float lowerLip = lip * smoothstep(.002, -.022, seam);
+  float skinRough = clamp(.55 - .11 * max(tzone, cheekBone * .85) + .08 * dryZone - .16 * lip - .10 * lowerLip, .22, .68);
+  roughnessFactor = mix(roughnessFactor, skinRough, skinWeight);
+  roughnessFactor = mix(roughnessFactor, .12, cornea);
+  // The catchlight and lower-iris caustic travel with the iris, behind the lid.
+  // Filter them away before subpixel highlights can sparkle on a distant face.
   vec2 pupil = vec2(face.x - sign(face.x) * .148, face.y) - portraitGaze * vec2(.091,.062);
   float resolution = max(fwidth(face.x), fwidth(face.y));
   float closeEye = (1. - smoothstep(.005, .014, resolution)) * cornea;
-  float glint = 1. - smoothstep(.002, .007 + resolution * .35, length(pupil - vec2(-.009, .006)));
-  float limbal = 1. - smoothstep(.002, .007, abs(length(pupil) - .021));
-  diffuseColor.rgb *= 1. - .20 * limbal * closeEye;
-  diffuseColor.rgb += vec3(.42, .45, .5) * glint * closeEye;
-  // The tear meniscus catches a second, narrow line of sky light.
+  // Upper-eyelid occlusion shadow band deepens the upper iris for crisp anime contrast.
+  float upperLidShade = smoothstep(closing - .026, closing - .003, face.y) * (1. - covered);
+  diffuseColor.rgb *= 1. - .34 * upperLidShade * closeEye;
+  float pupilR = length(pupil);
+  float limbal = 1. - smoothstep(.002, .007, abs(pupilR - .021));
+  diffuseColor.rgb *= 1. - .22 * limbal * closeEye;
+  float glint = 1. - smoothstep(.0016, .0062 + resolution * .32, length(pupil - vec2(-.0085, .0065)));
+  // Crisp secondary pinpoint catchlight on the lower-opposite side of the iris.
+  float glint2 = 1. - smoothstep(.0009, .0036 + resolution * .28, length(pupil - vec2(.0095, -.0075)));
+  // Directional lower-iris luminous bounce caustic tinted by iris pigment.
+  float irisRing = (1. - smoothstep(.018, .023, pupilR)) * smoothstep(.0065, .012, pupilR);
+  float causticArc = irisRing * smoothstep(-.001, -.016, pupil.y) * (1. - upperLidShade * .8);
+  vec3 causticCol = mix(diffuseColor.rgb * 1.35 + vec3(.08), vec3(.82, .90, .98), .35);
+  // The tear meniscus catches a narrow line of sky light.
   float wetLine = 1. - smoothstep(.001,.004,abs(face.y - lidLine));
-  diffuseColor.rgb += vec3(.075,.085,.09) * wetLine * closeEye * (1. - portraitBlink);
+  vec3 eyeLight = vec3(.40, .43, .48) * glint
+                + vec3(.24, .27, .32) * glint2
+                + causticCol * causticArc * .26
+                + vec3(.075, .085, .09) * wetLine * (1. - portraitBlink);
+  // Strictly cap additive eye luminosity < 0.55 so eyes pop without ever triggering bloom.
+  diffuseColor.rgb += min(eyeLight, vec3(.52)) * closeEye;
   // Subtle warm colour in cheeks, with a cooler transition under the brow.
   float cheek = 1. - smoothstep(.02, .12, length(vec2(orbit.x, face.y + .12)));
   diffuseColor.rgb *= 1. + skinWeight * (cheek * vec3(.065,-.012,-.022) - brow * .07);
@@ -101,7 +123,7 @@ const pigment = /* glsl */`
 `;
 
 // Physical scale detail only perceptible at conversational range. Attenuate
-// at the pixel limit. A gentle corneal bulge catches the existing world light.
+// at the pixel limit. A sharpened corneal dome catches existing world light.
 const detail = /* glsl */`
   {
     vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
@@ -111,12 +133,38 @@ const detail = /* glsl */`
     cell += dot(cell, cell.yzx + 33.33);
     float pore = smoothstep(.68, .98, fract((cell.x + cell.y) * cell.z));
     float closeUp = (1. - smoothstep(.00036, .001, pixel)) * (skinWeight - cornea);
-    float height = .0016 * cornea - .00005 * pore * closeUp;
+    float dome = max(0., 1. - dot(lens, lens)) * cornea;
+    float height = .0024 * dome * (1. + .35 * closeEye) - .00005 * pore * closeUp;
     vec3 u = cross(dy, normal), v = cross(normal, dx);
     float det = dot(dx, u);
     vec3 slope = (u*dFdx(height) + v*dFdy(height)) * sign(det) / max(abs(det),1.e-9);
     normal = normalize(normal - slope / max(1., length(slope)*2.));
     diffuseColor.rgb *= 1. - .065 * pore * closeUp;
+  }
+`;
+
+// Compact wrapped diffuse + warm crimson terminator subsurface scatter band so
+// faces stay alive and luminous in dusk, shadow, and backlit scenes (< 1.85).
+const subsurface = /* glsl */`
+  {
+    float sssMask = skinWeight * (1. - cornea);
+    if (sssMask > .002) {
+      vec3 keyDir = normalize(vec3(-.42, .68, .58));
+      vec3 keyCol = vec3(.85, .82, .78);
+      #if NUM_DIR_LIGHTS > 0
+        keyDir = directionalLights[0].direction;
+        keyCol = min(directionalLights[0].color, vec3(2.2));
+      #endif
+      float nl = dot(normal, keyDir);
+      float wrap = clamp((nl + .35) / 1.35, 0., 1.) - clamp(nl, 0., 1.);
+      float terminator = exp(-pow((nl - .03) / .14, 2.));
+      vec3 vDir = normalize(vViewPosition);
+      float back = pow(clamp(dot(vDir, -keyDir), 0., 1.), 3.) * (1. - clamp(dot(normal, vDir), 0., 1.));
+      vec3 sssTint = vec3(.96, .34, .22);
+      vec3 sss = keyCol * (diffuseColor.rgb * (wrap * .24 + back * .16)
+               + sssTint * (terminator * .18 + back * .12) * max(diffuseColor.rgb, vec3(.14)));
+      reflectedLight.directDiffuse += min(sss * sssMask, vec3(.36));
+    }
   }
 `;
 
@@ -141,6 +189,7 @@ export function fitPortrait(material, key, animator) {
       portraitFringe: { value: sheet === 66 ? 1 : 0 },
     });
     const coords = 'varying vec3 vPortrait; uniform vec4 portraitChart; uniform vec2 portraitTension; uniform float portraitCrop, portraitReady;\n';
+    const skinDecl = shader.fragmentShader.includes('float hsSkinMask') ? '' : 'float hsSkinMask = 0.;\n';
     shader.vertexShader = coords + 'uniform vec3 portraitOrigin;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', `#include <begin_vertex>
       vPortrait = (position - portraitOrigin) * vec3(portraitChart.xy, 1.);
@@ -152,15 +201,16 @@ export function fitPortrait(material, key, animator) {
                 * smoothstep(-.058,-.004,vPortrait.z)
                 * (1. - step(-.1,portraitCrop)) * portraitReady;
       transformed.yz -= vec2(.006,.0018) * jaw * portraitTension.y;`);
-    shader.fragmentShader = coords + `
+    shader.fragmentShader = coords + skinDecl + `
       uniform sampler2D portraitMap;
       uniform vec2 portraitGaze; uniform float portraitBlink;
       uniform float portraitFringe;
     ` + shader.fragmentShader
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + pigment)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + detail);
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + detail)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + subsurface);
   };
-  material.customProgramCacheKey = () => program() + '|portrait-3';
+  material.customProgramCacheKey = () => program() + '|portrait-4';
   material.needsUpdate = true;
   // The material can compile before a distant actor is close enough to
   // start streaming. Binding the sampler later keeps that program live.

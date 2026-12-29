@@ -62,7 +62,7 @@ export function architectureMaterial(color, o = {}) {
       float archMacro = archNoise(vArchWorld*.09)*.65 + archNoise(vArchWorld*.31)*.35;
       diffuseColor.rgb *= 1. - ${macro.toFixed(3)} + archMacro * ${(macro * 2).toFixed(3)};
       // weathering from builder face coordinates (vEdge = u, v, width, height[<0: horizontal face])
-      float archWear = 0., archGrime = 0.;
+      float archWear = 0., archGrime = 0., archRunoff = 0., archMoss = 0.;
       if (vEdge.z > 0.) {
         float fw = vEdge.z, fh = abs(vEdge.w);
         float d = min(min(vEdge.x, fw - vEdge.x), min(vEdge.y, fh - vEdge.y));
@@ -73,18 +73,22 @@ export function architectureMaterial(color, o = {}) {
           archGrime = contact + (1. - smoothstep(0., reach, vEdge.y)) * .36;          // contact grime / AO at the base
           archGrime += (1. - smoothstep(0., min(.45, fh * .2), fh - vEdge.y)) * .16;  // shadowed under the cap / eave
           float streak = archNoise(vec3((vArchWorld.x + vArchWorld.z) * 2.1, vArchWorld.y * .16, 3.));
-          float runoff = smoothstep(.55, .85, streak) * (1. - vEdge.y / max(fh, .01));
-          archGrime += runoff * (.16 + .12 * uSurfaceAmbient.x);
+          archRunoff = smoothstep(.55, .85, streak) * (1. - vEdge.y / max(fh, .01));
+          archGrime += archRunoff * (.16 + .12 * uSurfaceAmbient.x);
           ${o.porous ? `// Lichen favours rough, damp recesses below the stonework.
-          float moss = smoothstep(.23, .49, archGrime) * smoothstep(.39, .77, archMacro + .21 * streak);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.093, .127, .053), moss * (.46 + .26 * uSurfaceAmbient.x));` : ''}
+          archMoss = smoothstep(.23, .49, archGrime) * smoothstep(.39, .77, archMacro + .21 * streak);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.093, .127, .053), archMoss * (.46 + .26 * uSurfaceAmbient.x));` : ''}
         }
       }
       diffuseColor.rgb *= (1. + archWear * ${wear.toFixed(3)}) * (1. - min(.72, archGrime * ${grime.toFixed(3)}));`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      // Couple architectural weathering into roughness: burnished arris, matte grime/moss, slick rain runoff.
+      roughnessFactor = clamp(roughnessFactor - archWear * .10 + min(.55, archGrime * .22) + archMoss * .24, .08, 1.);
+      roughnessFactor = mix(roughnessFactor, .28, archRunoff * (.22 + .45 * uSurfaceAmbient.x));`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       radiance *= ${boost.toFixed(2)};`);
   };
-  mat.customProgramCacheKey = () => `arch-v3-${!!o.porous}-${macro}-${boost}-${wear}-${grime}`;
+  mat.customProgramCacheKey = () => `arch-v4-${!!o.porous}-${macro}-${boost}-${wear}-${grime}`;
   return mat;
 }
 /**

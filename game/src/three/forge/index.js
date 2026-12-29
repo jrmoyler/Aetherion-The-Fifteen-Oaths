@@ -11,7 +11,7 @@ import { rarityIndex, ELEMENTS } from './contract.js';
 export { KINDS, resolveKind, tickForge };
 const cache = new Map(); // `${kind}:${element}:${lod}` → { geometry, nodes, fx, style, users, triangles }
 const shells = new Map(); // `${kind}:${element}:${lod}:${tier}` → { geometry, users }
-const FX_STRENGTH = [.4, .55, .72, .88, 1];
+const FX_STRENGTH = [0, .42, .72, .88, 1];
 
 function acquire(entry, lod) {
   const element = ELEMENTS.includes(entry.build?.element) ? entry.build.element : 'arcane', kind = resolveKind(entry.build?.kind, entry.family);
@@ -50,7 +50,7 @@ export function buildProceduralWeapon(entry, { lod = 1, rarity = 0, quality = 'h
   const level = lod === 1 ? 1 : 2, tier = typeof rarity === 'number' ? Math.max(0, Math.min(4, rarity | 0)) : rarityIndex(rarity);
   const part = acquire(entry, level), group = new Group();
   group.name = `forge:${part.element}-${part.kind}`;
-  const withShell = quality !== 'low';
+  const withShell = quality !== 'low' && tier > 0;
   const shell = withShell ? acquireShell(part, tier, level) : null;
   const surface = forgeSurface({ element: part.element, tier, quality });
   const glow = shell?.geometry ? forgeFx({ element: part.element, strength: FX_STRENGTH[tier], quality }) : null;

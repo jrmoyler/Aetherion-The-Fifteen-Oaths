@@ -128,6 +128,27 @@ test('eye shader targets only the anatomical joint, preserving separate glow and
   }
 });
 
+test('visor eye shader covers golem, construct, treant, and wraith on head joint only with < 1.9 bloom clamp', async () => {
+  for (const [arch, mode] of [['golem', 0], ['construct', 1], ['treant', 2], ['wraith', 3]]) {
+    const body = (await loadRig(arch))();
+    const glow = body.meshes.find(m => m.material.name === 'glow');
+    assert.ok(glow, `${arch} has glow mesh`);
+    const m = glow.material;
+    m.emissiveIntensity = 1.5;
+    fitEyes(glow, arch);
+    const shader = { ...ShaderLib.standard, uniforms: {} };
+    m.onBeforeCompile(shader);
+    const eye = shader.uniforms.eyeJoint.value;
+    assert.equal(glow.skeleton.bones[eye].name, 'head', `${arch} targets head bone`);
+    assert.equal(shader.uniforms.eyeMode.value, mode, `${arch} selects mode ${mode}`);
+    assert.match(shader.vertexShader, /skinIndex\.x - eyeJoint/);
+    assert.match(shader.fragmentShader, /totalEmissiveRadiance \*= mix/);
+    assert.match(shader.fragmentShader, /min\(totalEmissiveRadiance, vec3\(1\.82\)\)/);
+    assert.equal(m.emissiveIntensity, 1.5);
+    assert.match(m.customProgramCacheKey(), /\|visor1$/);
+  }
+});
+
 test('wolf whiskers stay attached to the muzzle throughout the authored attack', async () => {
   const body = (await loadRig('hound-oath-02'))();
   fitCoat(body, { archetype:'hound' });

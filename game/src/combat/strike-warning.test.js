@@ -112,3 +112,53 @@ test('every scripted boss move has a performance, and every boss object has a bu
   assert.ok(props.size >= 5); for (const kind of props) assert.ok(PROP_IDS.includes(kind), kind);
   for (const kind of PROP_IDS) { const p = buildProp(kind, '#ffffff'); p.solid.geometry.computeBoundingBox(); const b = p.solid.geometry.boundingBox; assert.ok(b.min.y > -.6 && b.max.y > .5 && b.max.y < 3.2 && Number.isFinite(b.max.x), kind); p.dispose(); }
 });
+
+test('strike-warning ShaderMaterials preserve opacity/color/reducedMotion contracts and clamp <= 2.0', () => {
+  const scene = new Scene(), orbit = { reducedMotion: false }, handlers = {};
+  const ctx = {
+    scene,
+    palette: { telegraph: 0x33ccff },
+    actors: { orbit },
+    bus: { on: (name, fn) => { handlers[name] = fn; return () => {}; } },
+  };
+  const warnings = createStrikeWarnings(ctx, () => 0);
+  warnings.show({
+    type: 'cast', src: 'boss', telegraph: true, shape: 'ring', move: 'nova',
+    aim: { x: 0, y: 0, z: 0 }, dir: { x: 0, z: 1 }, radius: 10, inner: 4, wind: 1, castTime: 1,
+  });
+  const mesh = scene.getObjectByName('area-windup');
+  const fill = mesh.children[0];
+  assert.ok(mesh.material.isShaderMaterial && fill.material.isShaderMaterial, 'uses custom ShaderMaterials');
+  assert.equal(mesh.material.uniforms.uInner.value, 1, 'ring move enables inner-eye safe-zone rim');
+  assert.equal(fill.material.uniforms.uInner.value, 1);
+  // Opacity proxy stays synced with uOpacity uniform
+  mesh.material.opacity = 0.77;
+  assert.equal(mesh.material.opacity, 0.77);
+  assert.equal(mesh.material.uniforms.uOpacity.value, 0.77);
+  // Palette colour applied to both vertex color attribute and shader uColor uniform
+  assert.ok(mesh.material.uniforms.uColor.value.b > 0.99 && mesh.material.uniforms.uColor.value.r < 0.3);
+  ctx.palette.telegraph = 0xffe433;
+  handlers['palette:changed']?.();
+  assert.ok(mesh.material.uniforms.uColor.value.r > 0.99 && mesh.material.uniforms.uColor.value.g > 0.8 && mesh.material.uniforms.uColor.value.b < 0.3);
+  // Final-18% urgent pulse & reducedMotion uMotion contract
+  warnings.update(0.9);
+  assert.ok(mesh.material.uniforms.uUrgent.value > 0 && fill.material.uniforms.uUrgent.value > 0);
+  assert.equal(mesh.material.uniforms.uMotion.value, 1);
+  orbit.reducedMotion = true;
+  warnings.update(0.02);
+  assert.equal(mesh.material.uniforms.uMotion.value, 0);
+  assert.equal(fill.material.uniforms.uMotion.value, 0);
+  // Both fragment shaders clamp <= 2.0 and keep smoothstep(a < b)
+  for (const [label, mat] of [['perim', mesh.material], ['fill', fill.material]]) {
+    assert.match(mat.fragmentShader, /vec3\(2\.0\)/, `${label} clamps <= 2.0`);
+    const re = /smoothstep\(\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,/g;
+    let m, count = 0;
+    while ((m = re.exec(mat.fragmentShader))) {
+      count++;
+      assert.ok(parseFloat(m[1]) < parseFloat(m[2]), `${label}: smoothstep(${m[1]}, ${m[2]}) must have a < b`);
+    }
+    assert.ok(count > 0, `${label}: expected smoothstep calls`);
+  }
+  warnings.dispose();
+});
+

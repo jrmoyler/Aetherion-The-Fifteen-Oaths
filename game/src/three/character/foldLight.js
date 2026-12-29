@@ -2,7 +2,7 @@
 // actual skinned surface compresses, using the existing seam-free drapery atlas.
 // vGd holds compliance and the simulated excursion in metres. gdRest stays
 // attached to the garment even across a texture seam or a moving elbow.
-import { foldTexture, GRADIENT, PERIOD } from './sheets/fold-chart.js';
+import { foldHeights, foldTexture, GRADIENT, PERIOD } from './sheets/fold-chart.js';
 
 const nap = /* glsl */`
 {
@@ -10,8 +10,8 @@ const nap = /* glsl */`
   float edge = 1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.);
   // Grazing fibres scatter incident light. Wet fabric loses loft.
   float loft = fibre * smoothstep(.21,.69,roughnessFactor);
-  reflectedLight.indirectDiffuse += (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse)
-    * loft * edge * edge * .29;
+  reflectedLight.indirectDiffuse += min((reflectedLight.directDiffuse + reflectedLight.indirectDiffuse)
+    * loft * edge * edge * .29, vec3(.32));
 }`;
 
 const folds = /* glsl */`
@@ -31,6 +31,13 @@ const folds = /* glsl */`
                     gdRest.y + .16*gdRest.z - sleeve*.68*abs(gdRest.x)) / ${PERIOD};
   vec4 gradient = (texture2D(gdFold,chart) * 2. - 1.) * ${GRADIENT.toFixed(1)};
   vec2 ridge = gradient.rg * (.0024 + .0035*room) + gradient.ba * (.0006 + .006*gather);
+  // Sample crease height alongside gradient for 12-20% fold-valley micro-AO and crisp crest lift.
+  vec2 foldSample = texture2D(gdFoldH, chart).rg - .3;
+  float foldH = foldSample.r * (.45 + .55*room) + foldSample.g * (.15 + .85*gather);
+  float foldValley = smoothstep(.02, -.24, foldH) * nearFold * cloth;
+  float foldCrest = smoothstep(.04, .34, foldH) * nearFold * cloth;
+  diffuseColor.rgb *= (1. - .18 * foldValley) * (1. + .075 * foldCrest);
+  roughnessFactor = clamp(roughnessFactor + .05 * foldValley - .025 * foldCrest, 0., 1.);
   // Woven twill follows the panel, including its bias on the sleeves.
   // Filter the thread pitch before even one period spans fewer than two
   // pixels. The normal, dye and specular response share the same warp.
@@ -52,7 +59,8 @@ export function foldLight(shader, compact) {
   // Sheet-built costumes already have their own per-panel crease gradients.
   if (!compact && !shader.fragmentShader.includes('uniform sampler2D foldGradient')) {
     shader.uniforms.gdFold = { value: foldTexture() };
-    shader.fragmentShader = 'uniform sampler2D gdFold;\n' + shader.fragmentShader.replace(
+    shader.uniforms.gdFoldH = { value: foldHeights() };
+    shader.fragmentShader = 'uniform sampler2D gdFold; uniform sampler2D gdFoldH;\n' + shader.fragmentShader.replace(
       '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + folds);
   }
   shader.fragmentShader = shader.fragmentShader.replace(

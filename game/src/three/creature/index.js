@@ -208,6 +208,7 @@ export function creatureFrame(actor, dt, now, env) {
     kit.uniforms.time.value = S.t;
     kit.uniforms.life.uStrikePulse.value = wind;
     kit.uniforms.life.uStrikeGain.value = env.flashScale ?? 1;
+    kit.uniforms.life.uCalm.value = env.calm ? 1 : 0;
     if (!S.life) kit.uniforms.life.uCharge.value = act.charge;
   }
   if (S.motion) S.motion.glow = Math.min(1.2, .3 * S.phase + (S.enraged ? .3 : 0) + S.flash * 1.4 + (S.down > 0 ? (1 - S.down) * 1.2 : 0));
@@ -234,7 +235,12 @@ export function creatureFrame(actor, dt, now, env) {
   // Rank ring.
   if (S.ring) {
     const u = S.ring.material.uniforms, r = Math.max(.6, (S.creature.radius ?? .6) / Math.max(.2, S.creature.scale ?? 1)) * S.ringK;
-    S.ring.visible = near && !dead; S.ring.scale.set(r, 1, r); u.uTime.value = S.t * (1 + S.phase); u.uOpacity.value = (.5 + .16 * S.phase + .3 * act.charge + .4 * S.flash) * fade;
+    S.ring.visible = near && !dead; S.ring.scale.set(r, 1, r);
+    u.uTime.value = S.t * (env.calm ? .25 : 1 + S.phase);
+    u.uPhase.value = S.enraged ? 2 : S.phase;
+    u.uHeat.value = S.life ? S.life.uHeat.value : Math.min(1, act.charge * .7 + S.flash * .6);
+    u.uCalm.value = env.calm ? 1 : 0;
+    u.uOpacity.value = (.5 + .16 * S.phase + .3 * act.charge + .4 * S.flash) * fade;
     S.ring.position.y = (.04 - (F && !F.hover ? Math.max(0, F.alt) : 0)) / S.scale;
   }
   if (S.life) live(S, actor, dt, dead, fade, env);
@@ -248,7 +254,7 @@ function live(S, actor, dt, dead, fade, env) {
   const L = S.life, d = S.down, sc = S.scale, tall = (S.body.height ?? 2) * sc, flash = env.flashScale ?? 1;
   S.heat += (Math.min(1, S.phase * .42 + (S.enraged ? .25 : 0)) - S.heat) * Math.min(1, dt * 1.6);
   const last = d > 0 ? Math.min(1, d * 5) * (1 - Math.max(0, d - .75) * 3) : 0;   // everything it had goes up at once
-  L.uClock.value = S.t; L.uHeat.value = Math.max(S.heat, last * 1.3); L.uCharge.value = Math.max(Math.min(1, S.act.charge * S.act.gain), last); L.uFlash.value = S.flash * .8 * flash;
+  L.uClock.value = S.t; L.uCalm.value = env.calm ? 1 : 0; L.uHeat.value = Math.max(S.heat, last * 1.3); L.uCharge.value = Math.max(Math.min(1, S.act.charge * S.act.gain), last); L.uFlash.value = S.flash * .8 * flash;
   L.uFoot.value.copy(actor.root.position); L.uTall.value = tall; L.uWell.value.copy(actor.root.position);
   if (dead) {
     const k = Math.max(0, Math.min(1, (d - .24) / .7)), e = k * k * (3 - 2 * k), f = S.style.form; L.uCut.value = S.style.fall; L.uLife.value = 1 - e;

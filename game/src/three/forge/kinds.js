@@ -2,7 +2,7 @@
 // Each returns `{ mesh: WeaponMesh, nodes, fx }` in the contract's frame: metres, origin at the grip, the weapon
 // along +Y, width on X, thickness on Z. `nodes` are the named points (grip.primary, grip.secondary, edge.base,
 // edge.tip, vfx.muzzle); `fx` describes where the element's shell goes (forge/fx.js turns it into geometry).
-import { crossguard, bowLimbs, shieldFace, reliquary, hammerHead, ferrule, lashLinks } from './relief.js';
+import { crossguard, ricassoCollar, axeCheek, pommelFiligree, bowLimbs, shieldFace, reliquary, hammerHead, ferrule, lashLinks } from './relief.js';
 import { Color } from 'three';
 import { styleOf } from './elements.js';
 import { fxPalette } from '../fx-palette.js';
@@ -41,7 +41,9 @@ function pommel(c, y, r = .026) {
   else if (g === 'orbit' || g === 'sun' || g === 'crescent') c.add(ball(r, c.seg(10, 6), c.seg(8, 4)), xf(0, y - r * .8, 0), g === 'sun' ? c.inlay : c.core);
   else if (g === 'fangs' || g === 'hooks' || g === 'drops') c.add(cone(r * .8, r * 2.6, c.seg(8, 5)), xf(0, y - r * 1.3, 0, PI, 0, 0), c.trim);
   else c.add(lathe([[0, -r * 1.7], [r * .7, -r * 1.5], [r, -r * .8], [r * .75, -r * .1], [r * .5, 0]], c.seg(12, 6)), xf(0, y, 0), c.trim);
+  pommelFiligree(c, y, r);
 }
+const RADIAL_GUARDS = new Set(['sun', 'gear', 'orbit', 'shards']);
 function guard(c, y, w, flat = .02) {
   const s = c.style.guard, t = c.trim, n = c.fine ? 1 : 0;
   const bar = (len = w, h = flat * .9, d = flat) => c.add(box(len, h, d), xf(0, y, 0), t);
@@ -63,7 +65,7 @@ function guard(c, y, w, flat = .02) {
     case 'fins': bar(w * .5, flat * 1.3, flat * 1.3); for (const k of [-1, 1]) c.add(box(.01, .06, flat * 1.6), xf(k * w * .3, y + .012, 0, 0, 0, -k * .35), t); c.add(box(w * .3, .006, flat * 1.4), xf(0, y, 0), c.inlay); break;
     default: bar();
   }
-  crossguard(c, y, w, flat);
+  if (!RADIAL_GUARDS.has(s)) crossguard(c, y, w, flat);
 }
 /** A blade standing at `y`, cut the way the element cuts it. Registers its glow, its shell path and the edge nodes. */
 function blade(c, { y, length, width, thick = .012, segments = 30, nodes = true, mirror = false }) {
@@ -134,6 +136,7 @@ function glyphsAt(c, centre, normal, radius) { c.fx.glyphs = { centre, normal, r
 const KIND = {
   blade(c) {
     grip(c, -.085, .085); pommel(c, -.085); guard(c, .1, .2);
+    ricassoCollar(c, .1, .06, .012);
     const b = blade(c, { y: .1, length: .92, width: .06, thick: .012 });
     c.nodes['grip.secondary'] = [0, -.06, 0];
     ornaments(c, { y: .12, r: .05, up: .16 });
@@ -142,13 +145,15 @@ const KIND = {
   greatblade(c) {
     grip(c, -.12, .2, .019); pommel(c, -.12, .032); guard(c, .22, .3, .026);
     c.add(box(.05, .09, .016), xf(0, .27, 0), c.trim); // ricasso
-    const b = blade(c, { y: .26, length: 1.3, width: .1, thick: .016, segments: 36 });
+    ricassoCollar(c, .23, .092, .016);
+    const b = blade(c, { y: .26, length: 1.3, width: .1, thick: .016, segments: c.fine ? 36 : 30 });
     c.nodes['grip.secondary'] = [0, .15, 0];
     ornaments(c, { y: .25, r: .07, up: .22 });
     motesAround(c, [0, .35, 0], [b.tip[0], b.tip[1], 0], .07); glyphsAt(c, [0, .4, 0], [0, 1, 0], .11);
   },
   daggers(c) { // one dagger; index.js stands a mirrored twin beside it as blade.right / blade.left
     grip(c, -.055, .05, .015); pommel(c, -.055, .02); guard(c, .06, .1, .016);
+    ricassoCollar(c, .06, .042, .009);
     const b = blade(c, { y: .06, length: .34, width: .042, thick: .009, segments: c.fine ? 16 : 10 });
     c.nodes['grip.secondary'] = [0, 0, 0];
     if (c.fine) ornament(c, c.style.ornaments[0], { y: .07, r: .028, up: .08 });
@@ -157,6 +162,7 @@ const KIND = {
   spear(c) {
     haft(c, -.95, .96, .015, 4); c.add(cyl(.024, .017, .07, c.seg(10, 6)), xf(0, .98, 0), c.trim);
     guard(c, 1.0, .12, .014);
+    ricassoCollar(c, 1.0, .064, .014);
     const b = blade(c, { y: 1.0, length: .38, width: .07, thick: .014, segments: 16 });
     c.nodes['grip.secondary'] = [0, -.45, 0];
     ornaments(c, { y: .93, r: .045, up: .14 });
@@ -172,6 +178,7 @@ const KIND = {
     c.add(plate(outline, .022, .009, 2), null, { ...c.blade, glow: s.glow === 'edge' ? (x) => cut(x) ** 2 : s.glow === 'all' ? .8 : (x) => .25 + .6 * (1 - cut(x)) });
     c.add(plate([[-.012, .6], [-.1, .64], [-.012, .69]], .018, .006, 1), null, c.blade); // back spike
     c.add(cyl(.026, .026, .17, c.seg(10, 6)), xf(0, .64, 0), c.trim);
+    axeCheek(c);
     c.nodes['grip.secondary'] = [0, .34, 0]; c.nodes['edge.base'] = [.2, .47, 0]; c.nodes['edge.tip'] = [.2, .82, 0]; c.nodes['vfx.muzzle'] = [.24, .64, 0];
     c.fx.paths.push({ points: edge.filter((_, i) => i % 2 === 0).map(([x, y]) => [x, y, 0]), half: .035 });
     ornaments(c, { y: .74, r: .05, up: .12 });

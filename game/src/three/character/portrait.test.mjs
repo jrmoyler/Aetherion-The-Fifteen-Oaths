@@ -108,7 +108,9 @@ test('brow and jaw follow the attack and release independently on the live mater
 
 test('local silhouette locks follow the head, fit under gear, and retire with the rig', async () => {
   const { dressCharacter } = await import('./dress.js');
-  for (const id of ['oath-01-ninja', 'oath-08-sorcerer', 'oath-09-sorcerer']) {
+  const { HAIR_ROSTER } = await import('./silhouetteHair.js');
+  assert.ok(HAIR_ROSTER.length >= 12, `expected expanded hair roster >= 12, got ${HAIR_ROSTER.length}`);
+  for (const id of HAIR_ROSTER) {
     const gltf = await rig(id);
     for (const [local, compact] of [[true,false], [true,true], [false,false]]) {
       const body = new BodyFactory().createGltf(gltf, { kind:'player', oath:id.slice(0,7), cls:id.slice(8) }, new Group());
@@ -125,10 +127,28 @@ test('local silhouette locks follow the head, fit under gear, and retire with th
       assert.equal(body.meshes.length, count + 1);
       assert.equal(hair.parent, body.sockets.head);
       assert.ok(hair.userData.noShadow);
-      assert.ok(hair.geometry.index.count / 3 <= (compact ? 1500 : 5800));
+      assert.ok(hair.geometry.index.count / 3 <= (compact ? 1500 : 5800), `${id} compact=${compact} tris=${hair.geometry.index.count / 3}`);
+      assert.ok(hair.geometry.attributes.aStrand && hair.geometry.attributes.uv, `${id} missing strand/uv attributes`);
+      const hairShader = compile(hair.material);
+      assert.match(hairShader.vertexShader, /attribute vec4 aStrand/);
+      assert.match(hairShader.vertexShader, /uHairTime/);
+      assert.match(hairShader.fragmentShader, /spec1/);
+      assert.match(hairShader.fragmentShader, /transRim/);
+      body.garments.update(.04, { x: 4, z: -2 }, false);
+      assert.ok(hairShader.uniforms.uHairTime.value > 0 && hairShader.uniforms.uMotion.value === 1);
+      body.garments.update(.04, { x: 4, z: -2 }, true);
+      assert.equal(hairShader.uniforms.uMotion.value, 0);
       const shader = compile(body.meshes[0].material);
       assert.equal(shader.fragmentShader.includes('float twill'), !compact);
-      assert.equal(shader.uniforms.portraitCrop.value > -.1, id === 'oath-01-ninja');
+      assert.equal(shader.fragmentShader.includes('foldValley'), !compact);
+      assert.equal(shader.fragmentShader.includes('uniform sampler2D gdFoldH'), !compact);
+      if (portraits[id]) {
+        assert.equal(shader.uniforms.portraitCrop.value > -.1, ['oath-01-ninja', 'oath-05-ninja', 'oath-08-ninja'].includes(id));
+        assert.match(shader.fragmentShader, /upperLidShade/);
+        assert.match(shader.fragmentShader, /glint2/);
+        assert.match(shader.fragmentShader, /causticArc/);
+        assert.match(shader.fragmentShader, /terminator/);
+      }
       const lock = new Vector3(), skull = new Vector3();
       graph.playAnim('cast_release');
       for (let i = 0; i < 10; i++) {
