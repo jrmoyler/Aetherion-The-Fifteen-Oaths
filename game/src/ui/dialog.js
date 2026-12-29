@@ -1,6 +1,7 @@
 // NPC dialogue window (parchment sheet), confirm prompts and the death screen.
 import { h, esc, anim } from './dom.js';
 import { ICONS } from './icons.js';
+import { kilnIcon } from './painted-icons.js';
 import { wakePlace } from './wake.js';
 
 export function createDialogs(ui) {
@@ -33,6 +34,9 @@ export function createDialogs(ui) {
     const list = options.length ? options : [{ id: null, label: 'Farewell' }];
     list.forEach((o, i) => {
       const b = h('button', { class: 'ae-opt', type: 'button' }, h('b', null, `${i + 1}.`), h('span', null, o.label ?? String(o.id), o.hint ? h('small', { class: 'ae-opt__hint' }, o.hint) : ''));
+      if (o.id === 'no' && o.label === 'Stay') {
+        b.append(h('span', { style: { width: '24px', height: '24px', alignSelf: 'center' }, 'aria-hidden': 'true', html: kilnIcon('command/stay') }));
+      }
       b.addEventListener('click', () => { ui.sfx('click'); finish(o.id ?? null); });
       b.addEventListener('mouseenter', () => ui.sfx('hover'));
       opts.append(b);

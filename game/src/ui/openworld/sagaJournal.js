@@ -1,5 +1,7 @@
 // The journal's longer road: tales under way, tales offered, what was chosen, and which one the gold marker follows.
 import { h } from '../dom.js';
+import { questMarker } from '../kiln-markers.js';
+import { kilnIcon } from '../painted-icons.js';
 import { emblemSVG } from '../emblems.js';
 import { sagaView } from '../openworldView.js';
 import { act, section } from './frame.js';
@@ -18,16 +20,17 @@ export function createSagaJournal(ui) {
   const send = (m) => ctx.net?.send?.({ t: 'saga', ...m });
   const mark = (q) => h('span', { class: 'em', html: q.realmId ? emblemSVG(q.realmId, { title: false }) : '' });
   const where = (q, book = true) => h('small', null, [book ? q.book : '', q.realm === q.book ? '' : q.realm, ''].filter((s, i) => s || i === 2).join(' · '), h('span', { class: q.over ? 'is-over' : '' }, q.lvlText));
+  const badge = id => h('span', { class: 'ae-task-badge', html: kilnIcon(id), 'aria-hidden': 'true' });
   function active(q) {
     const led = q.tracked && ui.openworld.following;
-    return h('article', { class: `ae-saga__tale${led ? ' is-led' : ''}` }, mark(q), h('div', { class: 'tx' }, where(q), h('h4', null, q.title), h('p', null, q.objective, q.count ? h('b', null, ` (${q.count})`) : null),
+    return h('article', { class: `ae-saga__tale${led ? ' is-led' : ''}` }, mark(q), h('div', { class: 'tx' }, where(q), h('h4', null, badge(questMarker(q)), q.title), h('p', null, q.objective, q.count ? h('b', null, ` (${q.count})`) : null),
       q.meet ? h('p', { class: 'ae-saga__meet' }, q.meet) : null,
       q.choice ? h('div', { class: 'ae-saga__choice' }, h('p', null, q.choice.text), ...q.choice.options.map((o) => {
         const b = act(ui, `choose-${q.id}-${o.id}`, '', () => send({ op: 'choose', id: q.id, option: o.id }), { cls: 'is-wide' }); b.append(h('strong', null, o.label), o.hint ? h('small', null, o.hint) : ''); return b;
       })) : null),
-      led ? h('span', { class: 'done' }, 'Following') : act(ui, `follow-${q.id}`, 'Follow', () => { if (!q.tracked) send({ op: 'track', id: q.id }); ui.openworld.follow(true, q.id); }));
+      led ? h('span', { class: 'done' }, 'Following') : act(ui, `follow-${q.id}`, [badge('command/follow'), 'Follow'], () => { if (!q.tracked) send({ op: 'track', id: q.id }); ui.openworld.follow(true, q.id); }));
   }
-  const offer = (q) => h('article', { class: 'ae-saga__tale' }, mark(q), h('div', { class: 'tx' }, where(q, false), h('h4', null, q.title), h('p', null, q.request ? `${q.giver} · ${q.request}` : q.giver ? `${q.giver} in ${q.realm} is asking.` : '')), act(ui, `accept-${q.id}`, 'Take it up', () => send({ op: 'accept', id: q.id })));
+  const offer = (q) => h('article', { class: 'ae-saga__tale' }, mark(q), h('div', { class: 'tx' }, where(q, false), h('h4', null, badge(questMarker(q)), q.title), h('p', null, q.request ? `${q.giver} · ${q.request}` : q.giver ? `${q.giver} in ${q.realm} is asking.` : '')), act(ui, `accept-${q.id}`, 'Take it up', () => send({ op: 'accept', id: q.id })));
   function fold(key, open, cls, summary, ...children) {
     const d = h('details', { class: cls, open: folds.get(key) ?? open }, h('summary', { 'data-key': `fold-${key}` }, ...summary), ...children);
     d.addEventListener('toggle', () => { folds.set(key, d.open); if (key === 'done' && d.open) fetchLore(); });

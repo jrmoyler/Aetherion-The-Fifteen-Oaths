@@ -1,3 +1,4 @@
+import { kilnIcon } from './painted-icons.js';
 import { h } from './dom.js';
 import { objectiveGuidance, routedWaypoint, storyHeading, trackedObjective } from './questNavigation.js';
 import './story-hud.css';
@@ -22,6 +23,7 @@ function hintFor(quest, device, near, key) {
 
 export function createStoryObjective(ui) {
   const { ctx, gs } = ui;
+  const mark = h('span', { class: 'ae-story-objective__mark', 'aria-hidden': 'true', html: kilnIcon('hud/guide') });
   const chapter = h('span', { class: 'ae-story-objective__chapter' });
   const action = h('span', { class: 'ae-story-objective__action', 'aria-live': 'polite' });
   const direction = h('span', { class: 'ae-story-objective__direction' });
@@ -29,7 +31,7 @@ export function createStoryObjective(ui) {
   const focus = h('span', { class: 'ae-story-objective__focus' });
   const navigation = h('span', { class: 'ae-story-objective__navigation' }, bearing, direction, focus);
   const hint = h('span', { class: 'ae-story-objective__hint' });
-  const el = h('button', { class: 'ae-story-objective', type: 'button', hidden: true, 'aria-label': 'Face story marker' }, chapter, action, navigation, hint);
+  const el = h('button', { class: 'ae-story-objective', type: 'button', hidden: true, 'aria-label': 'Face story marker' }, mark, chapter, action, navigation, hint);
   function faceMarker() {
     if (el.hidden || ui.anyWindow() || !gs.alive || ctx.cinematicActive) return;
     ctx.actors?.orbit?.faceHeading(storyHeading(gs.pos(), gs.quests));

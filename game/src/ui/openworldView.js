@@ -1,5 +1,6 @@
 // What the Covenant, Craft and Camp screens and the saga journal say, as plain data: no DOM, no clock of its own, no network.
 // The words of a refusal come from the same tables the simulation refuses with (shared/covenant.js, shared/crafting.js).
+import { questMarker } from './kiln-markers.js';
 import { OATHS, OATH_BY_ID } from '../../../shared/oaths.js';
 import { ABILITY_BY_ID } from '../../../shared/abilities.js';
 import {
@@ -265,7 +266,7 @@ export function sagaView(saga, { lore = null, level = 0 } = {}) {
 export function sagaObjective(saga) {
   const q = saga?.active?.find((k) => k.id === saga.tracked) ?? null;
   if (!q || !Number.isFinite(q.waypoint?.x) || !Number.isFinite(q.waypoint?.z)) return null;
-  return { id: `saga:${q.id}`, title: q.title, saga: true, chapter: q.title, objective: q.objective, text: q.objective, progress: q.progress ?? 0, goal: q.need ?? 1, done: false,
+  return { id: `saga:${q.id}`, title: q.title, saga: true, marker: questMarker(q), chapter: q.title, objective: q.objective, text: q.objective, progress: q.progress ?? 0, goal: q.need ?? 1, done: false,
     kind: { talk: 'talk', choose: 'talk', kill: 'kill' }[q.kind] ?? 'visit', waypoint: { label: q.objective, ...q.waypoint } };
 }
 

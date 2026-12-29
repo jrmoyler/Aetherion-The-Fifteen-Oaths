@@ -13,6 +13,7 @@
 //             accord trial suspicion
 //   verb      hunting gathering crafting rest cook trade build learn mine sneak
 // Common synonyms (wood, campfire, workbench, hunt...) are in ALIAS. An unknown id draws the default of its kind.
+import { KILN_CELLS, COMBO_IDS } from './kiln-cells.js';
 import { ABILITY_SHEETS } from './ability-cells.js';
 import { WORLD_CELLS, WORLD_ROWS } from './world-cells.js';
 const base = import.meta.env?.BASE_URL ?? '/';
@@ -25,14 +26,50 @@ export const abilitySheet = oath => `${base}assets/icons/${oath}.webp`;
 const escape = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct = v => `${+v.toFixed(4)}%`;
 /** Percentages that show one padded cell: `view` px of picture inside a cell of view + 2 PAD. */
-function cellCSS(index, columns, rows, view) {
+function cellGeometry(index, columns, rows, view) {
   const cell = view + 2 * PAD, at = (n, count) => pct((n * cell + PAD) / (count * cell - view) * 100);
-  return `background-size:${pct(columns * cell / view * 100)} ${pct(rows * cell / view * 100)};background-position:${at(index % columns, columns)} ${at(Math.floor(index / columns), rows)}`;
+  return {
+    size: `${pct(columns * cell / view * 100)} ${pct(rows * cell / view * 100)}`,
+    position: `${at(index % columns, columns)} ${at(Math.floor(index / columns), rows)}`,
+  };
+}
+function cellCSS(index, columns, rows, view) {
+  const { size, position } = cellGeometry(index, columns, rows, view);
+  return `background-size:${size};background-position:${position}`;
 }
 export function tileHTML(index, label = '', atlas = EQUIPMENT_ATLAS, columns = 5, rows = 8, view = 192, ground = '#14161b') {
   return `<span class="ae-painted-icon" role="img" aria-label="${escape(label)}" style="display:block;width:100%;height:100%;background-color:${ground};background-image:url('${atlas}');background-repeat:no-repeat;${cellCSS(index, columns, rows, view)}"></span>`;
 }
+export function contactIcons(hit) {
+  if (hit?.type !== 'hit') return '';
+  const parts = [];
+  if (hit.catalyst) parts.push(kilnIcon('catalyst/' + hit.catalyst));
+  if (hit.mutation) parts.push(kilnIcon('mutation/' + hit.mutation));
+  if (!hit.tag && !hit.catalyst && !hit.mutation && typeof hit.rx === 'string') {
+    const combo = COMBO_IDS.get(hit.rx.split(' · ').at(-1));
+    if (combo) parts.push(kilnIcon(combo));
+  }
+  return parts.join('');
+}
+export function kilnIcon(id, label) {
+  if (typeof id === 'string' && /^eteru\/[1-9]\d{0,3}$/.test(id)) {
+    const n = Number(id.slice(6)) - 1;
+    if (n >= 4930) return '';
+    const page = Math.floor(n / 64), count = Math.min(64, 4930 - page * 64);
+    return tileHTML(n % 64, label || id, base + 'ui/kiln/eteru-' + page + '.webp', 8, Math.ceil(count / 8), 128, 'transparent');
+  }
+  const cell = KILN_CELLS.get(id);
+  if (!cell) return '';
+  const [sheet, index, columns, rows, name] = cell;
+  return tileHTML(index, label || name, base + 'ui/kiln/' + sheet + '.webp', columns, rows, 128, 'transparent');
+}
 export function abilityIcon(ability, cls = 'ninja') {
+  if (ability?.kind === 'basic' && ability.wclass) {
+    const weapon = kilnIcon('weapon/' + ability.wclass, ability.name);
+    if (weapon) return weapon;
+  }
+  const custom = kilnIcon(ability?.id, ability?.name);
+  if (custom) return custom;
   const tile = ABILITY_TILES[ability?.id];
   if (!tile) return tileHTML(cls === 'sorcerer' ? 16 : 15, ability?.name || 'Basic attack');
   // The accent stands in for the picture while its covenant's sheet arrives.
@@ -53,7 +90,8 @@ const FALLBACK = { material: 'parcel', station: 'camp', rank: 'initiate', verb: 
 export function worldTileHTML(kind, id, size, label = '') {
   const group = KINDS[kind] ?? (Object.hasOwn(WORLD_CELLS, kind) ? kind : 'material'), cells = WORLD_CELLS[group], key = String(id ?? '');
   const alias = Object.hasOwn(ALIAS[group], key) ? ALIAS[group][key] : key, cell = Object.hasOwn(cells, alias) ? cells[alias] : cells[FALLBACK[group]];
-  const html = tileHTML(cell, label || key.replace(/-/g, ' '), `${base}ui/world-tiles.webp`, 10, WORLD_ROWS);
+  const canonical = Object.hasOwn(cells, alias) ? alias : FALLBACK[group];
+  const html = kilnIcon(group + '/' + canonical, label || key.replace(/-/g, ' ')) || tileHTML(cell, label || key.replace(/-/g, ' '), `${base}ui/world-tiles.webp`, 10, WORLD_ROWS);
   if (size == null) return html;
   const length = typeof size === 'number' ? `${size}px` : escape(size);
   return html.replace('width:100%;height:100%', `flex:none;width:${length};height:${length}`);
@@ -76,4 +114,15 @@ export function equipmentTile(name = '', type = '') {
   if (/key/.test(value)) return 39;
   if (/scroll|quest/.test(value)) return 31;
   return 29;
+}
+
+// Frame layers share the atlas math with the icons. Define them once on the UI
+// root so the independently mounted HUD, touch controls and ultimate can use them.
+export function installKilnFrames(root) {
+  for (const [id, [sheet, index, columns, rows]] of KILN_CELLS) {
+    if (sheet !== 'frame') continue;
+    const { size, position } = cellGeometry(index, columns, rows, 128);
+    root.style.setProperty('--kiln-' + id.slice(6),
+      `url("${base}ui/kiln/frame.webp") ${position} / ${size} no-repeat`);
+  }
 }

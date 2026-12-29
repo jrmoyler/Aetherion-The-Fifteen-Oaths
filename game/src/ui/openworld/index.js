@@ -1,3 +1,4 @@
+import { kilnCommand } from '../kilnCommand.js';
 // The open world's share of the interface: three screens, the saga in the journal, the prompt at a node or a camp, the
 // words that come once, and the notices that say a clan has changed its mind. Contract: docs/upgrades/OPEN_WORLD.md.
 import { h } from '../dom.js';
@@ -124,11 +125,10 @@ export function createOpenWorldUI(ui) {
 
   // ---------- ways in
   function dock(nav) {
-    const settings = nav.lastElementChild;
-    for (const [id, label, key] of [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H']]) {
-      const b = h('button', { type: 'button', 'data-action': id, class: `ae-command${id === 'covenant' ? '' : ' ae-command--sub'}` }, h('span', null, label), h('kbd', null, key));
-      b.onclick = () => ui.toggleWindow(id); nav.insertBefore(b, settings);
-    }
+    // All three pages share this entry. Their tabs and direct keys stay available.
+    const b = kilnCommand('covenant', 'Covenant', 'O');
+    b.onclick = () => ui.toggleWindow('covenant');
+    nav.insertBefore(b, nav.querySelector('[data-action="spellbook"]') ?? nav.lastElementChild);
   }
   api.mount = (hudEl) => { const nav = hudEl.querySelector('.ae-command-dock') ?? ui.root.querySelector('.ae-command-dock'); if (nav) dock(nav); (hudEl.querySelector('.ae-notes') ?? hudEl).append(hint); hudEl.append(give); };
   return api;

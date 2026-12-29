@@ -1,5 +1,5 @@
 // Gamepad presentation + menu navigation.
-//  - Button glyphs drawn as inline SVG (Xbox A/B/X/Y or PlayStation Cross/Circle/Square/Triangle, chosen
+//  - Painted button glyphs (Xbox A/B/X/Y or PlayStation Cross/Circle/Square/Triangle, chosen
 //    from Gamepad.id or the "Button glyphs" setting) on hotbar slots, the creation preview, window close
 //    buttons, a floating "A" badge beside the focused control, and a contextual prompt bar.
 //  - Spatial navigation of every menu (title, character creation incl. an on-screen keyboard for the
@@ -12,26 +12,8 @@ import { h, esc } from './dom.js';
 import { prefs } from './prefs.js';
 import { buttonName } from './controlNames.js';
 import { PAD_REBINDABLE } from '../core/input.js';
-
-// ------------------------------------------------------------------ glyphs
-const XB = { A: '#79b860', B: '#d0574e', X: '#4f8fd0', Y: '#e0b84a' };
-const PS = { A: '#8fb0e6', B: '#e0706a', X: '#d595c4', Y: '#62c0a4' };
-const FACE = { A: 1, B: 1, X: 1, Y: 1 };
-const LABEL = {
-  xbox: { LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', L3: 'L3', R3: 'R3', BACK: 'View', START: 'Menu', UP: '↑', DOWN: '↓', LEFT: '←', RIGHT: '→' },
-  ps: { LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', L3: 'L3', R3: 'R3', BACK: 'Create', START: 'Options', UP: '↑', DOWN: '↓', LEFT: '←', RIGHT: '→' },
-};
-const INK = '#efe6cf';
-const BODY = '#121a27';
-
-// Platform button labels use native text and CSS; no vector markup.
-export function glyphSVG(btn, style = 'xbox') {
-  return `<span class="ae-pg" data-btn="${esc(btn)}" aria-hidden="true">${esc((LABEL[style === 'ps' ? 'ps' : 'xbox'][btn] || (style === 'ps' ? {A:'×',B:'○',X:'□',Y:'△'}[btn] : '') || btn))}</span>`;
-}
-/** Glyph(s) for a binding string ('X' or 'LT+RT'). */
-export function bindingSVG(bind, style) {
-  return String(bind || '').split('+').map((b) => glyphSVG(b, style)).join('<i class="ae-pg-plus">+</i>');
-}
+import { bindingSVG, glyphSVG } from './kilnControls.js';
+export { bindingSVG, glyphSVG };
 
 const ACTION_LABEL = {
   jump: 'Jump', dodge: 'Dodge roll', slot0: 'Basic attack', slot1: 'Technique II', slot2: 'Technique III', slot3: 'Technique IV', slot4: 'Technique V',
@@ -139,6 +121,10 @@ export function createGamepadUI(ui) {
     if (g._sig !== sig) { g._sig = sig; g.innerHTML = bindingSVG(b, style()); g.classList.toggle('is-chord', b.includes('+')); }
   }
   function injectAll() {
+    injectSlot(root.querySelector('.ae-ult'), 'ult');
+    root.querySelectorAll('.ae-hub[data-action]').forEach(b => {
+      if (bindOf(b.dataset.action)) injectSlot(b, b.dataset.action);
+    });
     root.querySelectorAll('.ae-hotbar').forEach((hb) => hb.querySelectorAll('.ae-slot').forEach((s, i) => injectSlot(s, s.dataset.action || `slot${i}`)));
     root.querySelectorAll('.ae-belt__slot').forEach((s) => injectSlot(s, s.dataset.action));
     root.querySelectorAll('.ae-bar-preview .slots').forEach((sl) => sl.querySelectorAll('.ae-slot').forEach((s, i) => injectSlot(s, `slot${i}`)));
@@ -437,7 +423,7 @@ export function createGamepadUI(ui) {
       h('div', { class: 'ae-set-row' }, h('label', null, 'Vibration'), h('div', { style: { display: 'flex', gap: '10px', alignItems: 'center' } },
         (() => { const t = toggle('padVibration', 'Vibration', P.vib).querySelector('.ae-toggle'); return t; })(), test), h('span')),
       row('Button glyphs', seg),
-      h('div', { class: 'ae-padmap-head' }, h('span', { class: 'ae-note' }, 'Select an action, then press the new button (hold LT for a chord).'), reset),
+      h('div', { class: 'ae-padmap-head' }, h('span', { class: 'ae-note ae-chord-help' }), reset),
       layoutGrid);
     body.append(sec); // its own page in the settings
     renderControllerSection();
@@ -445,6 +431,7 @@ export function createGamepadUI(ui) {
   function renderControllerSection() {
     if (!statusLine || !layoutGrid) return;
     const pad = input.pad;
+    settingsBody.querySelector('.ae-chord-help').textContent = `Select an action, then press the new button (hold ${buttonName('LT', style())} for a chord).`;
     statusLine.textContent = pad.connected ? `Connected: ${pad.id}` : 'No controller detected — connect one and press any button.';
     const b = input.padBindings;
     layoutGrid.innerHTML = '';
@@ -529,5 +516,5 @@ export function createGamepadUI(ui) {
 
   applyDevice();
   injectAll();
-  return { glyphSVG, bindingSVG, scope, focus: () => focusEl, osk };
+  return { glyphSVG, bindingSVG, injectSlot, scope, focus: () => focusEl, osk };
 }

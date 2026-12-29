@@ -1,10 +1,11 @@
 // matrix-sync: the Spellbook (N). Every cast in the game by element and school: the game's own catalogue and the
 // 4,930 Eteru casts of the Ability Matrix. Browse, read what a cast does and what it asks of you, watch it, slot it.
 // Loaded after the title; the catalogue table and the thumbnail sheets load on first opening.
+import { kilnCommand } from '../kilnCommand.js';
 import { theOath } from '../words.js';
 import { h } from '../dom.js';
 import { ICONS } from '../icons.js';
-import { abilityIcon } from '../painted-icons.js';
+import { abilityIcon, kilnIcon } from '../painted-icons.js';
 import { OATHS, OATH_BY_ID } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 import { windowRange, artCell, filterRows, orderRows, shortLock, schoolCounts, SCHOOL_LABEL, SHAPE_LABEL, ACTION_LABEL } from './model.js';
@@ -87,6 +88,8 @@ export function mount(ui) {
   const art = (el, r) => {
     el.style.setProperty('--rc', r.accent || 'var(--gold)');
     if (r.catalogue) { el.style.backgroundImage = 'none'; el.innerHTML = abilityIcon(ABILITY_BY_ID[r.uid], me().cls); return; }
+    const tile = kilnIcon(r.uid, r.label);
+    if (tile) { el.style.backgroundImage = 'none'; el.innerHTML = tile; return; }
     el.replaceChildren();
     const c = artCell(r.n), url = sheetUrl(c.sheet);
     el.style.backgroundImage = url ? `url("${url}")` : 'none'; el.style.backgroundSize = ''; el.style.backgroundPosition = `${c.x}% ${c.y}%`;
@@ -128,7 +131,7 @@ export function mount(ui) {
     shown = orderRows(rows, filterRows(rows, filter, isOpen), { carried: carried(), isOpen, element: OATH_BY_ID[me().oath]?.element });
     const counts = schoolCounts(rows, filter, isOpen);
     chips.replaceChildren(...data.ETERU_SCHOOLS.filter((s) => !filter.element || data.ETERU_SCHOOL_ELEMENT[s] === filter.element).map((s) => {
-      const b = h('button', { type: 'button', class: 'sb__chip', 'aria-pressed': String(filter.school === s) }, SCHOOL_LABEL(s), h('b', null, String(counts[s] ?? 0)));
+      const b = h('button', { type: 'button', class: 'sb__chip', 'aria-pressed': String(filter.school === s) }, h('span', { class: 'ae-kiln-school', 'aria-hidden': 'true', html: kilnIcon('school/' + s) }), SCHOOL_LABEL(s), h('b', null, String(counts[s] ?? 0)));
       b.onclick = () => { filter.school = filter.school === s ? '' : s; refresh(); };
       return b;
     }));
@@ -197,7 +200,7 @@ export function mount(ui) {
   // ---------- ways in: the 'spellbook' action (core/input.js, opened by ui/index.js), a dock button for pointer and pad, a button in the character window for touch
   const openIt = () => ui.toggleWindow('spellbook');
   const dock = ui.root.querySelector('.ae-command-dock');
-  if (dock) { const b = h('button', { type: 'button', 'data-action': 'spellbook', class: 'ae-command' }, h('span', null, 'Spellbook'), h('kbd', null, 'N')); b.onclick = openIt; dock.insertBefore(b, dock.lastElementChild); }
+  if (dock) { const b = kilnCommand('spellbook', 'Spellbook', 'N'); b.onclick = openIt; dock.insertBefore(b, dock.lastElementChild); }
   const bar = ui.root.querySelector('.ae-char .ae-titlebar');
   if (bar) { const b = h('button', { type: 'button', class: 'ae-btn sb__open' }, 'Spellbook'); b.onclick = () => ui.openWindow('spellbook'); bar.insertBefore(b, bar.lastElementChild); }
   return { open: () => ui.openWindow('spellbook'), toggle: openIt, win };

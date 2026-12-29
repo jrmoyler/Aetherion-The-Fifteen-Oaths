@@ -11,6 +11,9 @@ import { ESTATES } from '@shared/estates.js';
 import { ICONS } from './icons.js';
 import { WORLD_HALF } from '@shared/terrain.js';
 import { biomeLabel } from './heroProfile.js';
+import { questMarker } from './kiln-markers.js';
+import { kilnIcon } from './painted-icons.js';
+import { drawQuestMarker } from './quest-map.js';
 import { trackedObjective } from './questNavigation.js';
 
 const RES = 768;
@@ -26,8 +29,10 @@ export function createWorldMap(ui) {
   const zin = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': 'Zoom in', html: ICONS.plus });
   const zout = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': 'Zoom out', html: ICONS.minus });
   const loc = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': 'Centre on me', html: ICONS.locate });
-  const view = h('div', { class: 'ae-map__view' }, canvas, tip, coords, h('div', { class: 'ae-map__ctrls' }, zin, zout, loc));
+  const reticle = h('span', { class: 'ae-map__reticle', hidden: true, 'aria-hidden': 'true', html: kilnIcon('frame/reticle') });
+  const view = h('div', { class: 'ae-map__view' }, canvas, reticle, tip, coords, h('div', { class: 'ae-map__ctrls' }, zin, zout, loc));
   const shrineList = h('ul');
+  const objectiveKey = h('span', { style: { width: '18px', height: '18px' } });
   const legend = h('aside', { class: 'ae-map__legend ae-parch ae-scroll', style: { boxShadow: 'none', border: '0' } },
     h('h4', null, h('b', null, '01'), 'Sanctuaries'), shrineList,
     h('h4', null, h('b', null, '02'), 'Key'),
@@ -35,7 +40,7 @@ export function createWorldMap(ui) {
       h('i', { style: { height: '3px', background: '#e2cc96', boxShadow: '0 0 0 1px #3a2c14' } }), h('span', null, 'Covenant road'),
       h('i', { style: { width: '10px', height: '10px', background: '#e8c870', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — attuned (travel)'),
       h('i', { style: { width: '10px', height: '10px', background: '#a09884', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Shrine — unknown'),
-      h('i', { style: { width: '10px', height: '10px', background: 'radial-gradient(circle, #21170c 24%, #f7c777 28%)', transform: 'rotate(45deg)', margin: '0 4px', border: '1px solid #3a2c14' } }), h('span', null, 'Story marker'),
+      objectiveKey, h('span', null, 'Tracked objective'),
       h('i', { style: { width: '0', height: '0', borderLeft: '7px solid transparent', borderRight: '7px solid transparent', borderBottom: '12px solid #8a5a2c', margin: '0 2px' } }), h('span', null, 'Your camps'),
       h('i', { style: { width: '0', height: '0', borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderBottom: '12px solid #fff3d0', margin: '0 3px', filter: 'drop-shadow(0 0 1px #3a2c14) drop-shadow(0 0 1px #3a2c14)' } }), h('span', null, 'You')),
     h('p', { class: 'ae-note', style: { color: '#5a5446', margin: '4px 0 0' } }, 'Drag to pan · scroll or pinch to zoom · select an attuned shrine to travel.'));
@@ -255,17 +260,24 @@ export function createWorldMap(ui) {
       labels.push([left, top, left + w, top + 18]);
     }
     const goal = trackedObjective(gs.quests);
-    if (goal?.chapter) {
+    const marker = questMarker(goal);
+    if (objectiveKey.dataset.marker !== marker) {
+      objectiveKey.dataset.marker = marker;
+      objectiveKey.innerHTML = kilnIcon(marker);
+    }
+    if (goal) {
       const { x: gx, y: gy } = pin(...toScreen(goal.waypoint.x, goal.waypoint.z), 11, '#f7c777', icons, labels);
       g.font = `600 13px ${sans()}`;
-      const words = goal.waypoint.label || goal.objective, wide = g.measureText(words).width + 16;
+      const words = goal.waypoint.label || goal.objective || goal.title, wide = g.measureText(words).width + 16;
       const side = gx + 16 + wide > vw - 8 ? -1 : 1, left = side > 0 ? gx + 16 : gx - 16 - wide;
       g.strokeStyle = 'rgba(16,20,30,.86)'; g.lineWidth = 2; g.beginPath(); g.moveTo(gx + 5 * side, gy - 6); g.lineTo(gx + 16 * side, gy - 18); g.stroke();
       g.fillStyle = 'rgba(16,20,30,.86)'; g.fillRect(left, gy - 34, wide, 22);
       g.fillStyle = '#ffdda3'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(words, left + 8, gy - 23);
-      g.beginPath(); g.moveTo(gx, gy - 10); g.lineTo(gx + 10, gy); g.lineTo(gx, gy + 10); g.lineTo(gx - 10, gy); g.closePath();
-      g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2; g.fill(); g.stroke();
-      g.fillStyle = '#21170c'; g.beginPath(); g.arc(gx, gy, 2.8, 0, Math.PI * 2); g.fill();
+      if (!drawQuestMarker(g, goal, gx, gy, 22)) {
+        g.beginPath(); g.moveTo(gx, gy - 10); g.lineTo(gx + 10, gy); g.lineTo(gx, gy + 10); g.lineTo(gx - 10, gy); g.closePath();
+        g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2; g.fill(); g.stroke();
+        g.fillStyle = '#21170c'; g.beginPath(); g.arc(gx, gy, 2.8, 0, Math.PI * 2); g.fill();
+      }
       icons.push({ x: gx, y: gy, r: 11 }); labels.push([left, gy - 34, left + wide, gy - 12]);
       if (goal.district) hits.push({ kind: 'district', site: gs.districtTarget, x: gx, y: gy, r: 13 });
     }
@@ -313,14 +325,6 @@ export function createWorldMap(ui) {
     const vg = g.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.4, vw / 2, vh / 2, Math.max(vw, vh) * 0.75);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
     g.fillStyle = vg; g.fillRect(0, 0, vw, vh);
-    // gamepad reticle (stick-panned map; A selects whatever sits under it)
-    if (padMode) {
-      const cx2 = vw / 2, cy2 = vh / 2;
-      g.strokeStyle = 'rgba(255,243,208,.9)'; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(cx2, cy2, 14, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.moveTo(cx2 - 24, cy2); g.lineTo(cx2 - 8, cy2); g.moveTo(cx2 + 8, cy2); g.lineTo(cx2 + 24, cy2);
-      g.moveTo(cx2, cy2 - 24); g.lineTo(cx2, cy2 - 8); g.moveTo(cx2, cy2 + 8); g.lineTo(cx2, cy2 + 24); g.stroke();
-    }
   }
 
   function zoomAt(f, sx = vw / 2, sy = vh / 2) {
@@ -442,7 +446,7 @@ export function createWorldMap(ui) {
   // gamepad hook (ui/gamepad.js): stick pan in css px, trigger zoom, select under the centre reticle
   let padMode = false;
   win._pad = {
-    setActive(v) { v = !!v; if (padMode !== v) { padMode = v; dirty = true; if (!v) tip.hidden = true; } },
+    setActive(v) { v = !!v; if (padMode !== v) { padMode = v; reticle.hidden = !v; dirty = true; if (!v) tip.hidden = true; } },
     pan(dx, dy) {
       if (!dx && !dy) return;
       cam.x += dx / cam.s; cam.z -= dy / cam.s; clampCam(); dirty = true;
@@ -483,7 +487,7 @@ export function createWorldMap(ui) {
       requestAnimationFrame(() => {
         resize();
         const p = gs.pos(), goal = trackedObjective(gs.quests);
-        if (goal?.chapter) {
+        if (goal) {
           const w = goal.waypoint;
           cam.x = (p.x + w.x) / 2; cam.z = (p.z + w.z) / 2;
           cam.s = Math.min(1.25, vw * .68 / Math.max(1, Math.abs(p.x - w.x)), vh * .62 / Math.max(1, Math.abs(p.z - w.z)));

@@ -3,6 +3,8 @@
 // Loaded lazily from ui/index.js; reads the world through ctx.actors and the bus, writes nothing.
 import './bossbar.css';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { dangerMarker } from './kiln-markers.js';
+import { kilnIcon } from './painted-icons.js';
 import { MOVES } from '../three/creature/strike.js';
 
 const el = (cls, tag = 'div') => { const n = document.createElement(tag); n.className = cls; return n; };
@@ -25,10 +27,15 @@ const TITLE = { warden: 'Rift Warden', herald: 'Herald of the Oath' };
 export function mount(ui) {
   const { ctx, gs } = ui, host = ui.root ?? document.body;
   const root = el('bossbar'); root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'off');
+  const crest = el('bossbar__crest', 'span'), seal = el('bossbar__seal', 'span');
+  crest.setAttribute('aria-hidden', 'true');
+  crest.innerHTML = kilnIcon('frame/boss');
+  crest.prepend(seal);
   const name = el('bossbar__name'), title = el('bossbar__title'), track = el('bossbar__track'), lag = el('bossbar__lag'), fill = el('bossbar__fill'), poise = el('bossbar__poise'), poiseFill = el('bossbar__poisefill');
   const row = el('bossbar__row'), pips = el('bossbar__pips'), hp = el('bossbar__hp'), side = el('bossbar__side');
   const cast = el('bossbar__cast'), castFill = el('bossbar__castfill'), castName = el('bossbar__castname');
-  track.append(lag, fill); row.append(pips, hp, side); cast.append(castFill, castName); poise.append(poiseFill); root.append(name, title, track, poise, row, cast); host.append(root);
+  const castDanger = el('bossbar__badge bossbar__warning', 'span');
+  track.append(lag, fill); row.append(pips, hp, side); cast.append(castFill, castName, castDanger); poise.append(poiseFill); root.append(name, title, track, poise, row, cast); host.append(root);
   const now = () => (ctx.gameplayNow?.() ?? performance.now()) / 1000;
   const S = { id: null, kind: null, phase: 0, phases: 3, cast: null, enrageAt: 0, enraged: false, scanAt: 0, marks: '', title: '', seen: new Map() };
 
@@ -42,9 +49,11 @@ export function mount(ui) {
   function show(a) {
     own(true);
     const kind = bossKind(a), meta = S.seen.get(a.id) ?? {};
+    cast.classList.remove('is-on');
     S.id = a.id; S.kind = kind; S.cast = null; S.enraged = !!meta.enraged; S.enrageAt = meta.enrageAt ?? 0;
     S.phases = meta.phases ?? 3; S.phase = meta.phase ?? 0;
-    name.textContent = a.name || a.creature?.name || 'Boss';
+    seal.innerHTML = kilnIcon('seal/' + (a.creature?.oath ?? a.oath)) || kilnIcon('frame/enemy');
+    name.replaceChildren(crest, a.name || a.creature?.name || 'Boss');
     S.title = meta.title ?? (kind === 'boss' ? a.kitTitle ?? '' : TITLE[kind]);
     title.textContent = S.title;
     const oath = OATH_BY_ID[a.creature?.oath ?? a.oath];
@@ -104,13 +113,30 @@ export function mount(ui) {
       else S.scanAt = 0;
       return;
     }
+    if (S.id == null) return;
+    if (e.type === 'interrupt' && e.id === S.id && S.cast && (!e.move || e.move === S.cast.move)) {
+      S.cast = null;
+      cast.classList.remove('is-on');
+    }
     if (e.type !== 'cast' || e.src !== S.id) return;
-    const a = ctx.actors?.get?.(S.id), id = a?.creature?.id ?? a?.model, move = e.move ?? e.ability;
+    const move = e.move ?? e.ability;
     const wind = [e.wind, e.castTime].find((v) => Number.isFinite(v) && v > 0);
     if (move === 'mob/phase') { flash(); return; }
     if (!wind || wind < .45 || !(e.telegraph || e.label)) return;   // an ordinary swing does not need a cast bar
     const key = String(move).replace(/^mob\//, '');
-    S.cast = { t0: now(), wind }; castName.textContent = e.label ?? plainWords(e.move ?? key); cast.classList.add('is-on'); cast.classList.toggle('is-deadly', ((MOVES[key] ?? MOVES[e.as])?.danger ?? 1) >= 2);
+    S.cast = { t0: now(), wind, move };
+    castName.textContent = e.label ?? plainWords(e.move ?? key);
+    const tile = kilnIcon('enemy/' + key, e.label) || kilnIcon('enemy/' + e.as, e.label);
+    const warning = dangerMarker(e);
+    if (tile) {
+      const badge = el('bossbar__badge', 'span');
+      badge.setAttribute('aria-hidden', 'true');
+      badge.innerHTML = tile;
+      castName.prepend(badge);
+    }
+    castDanger.hidden = !warning;
+    castDanger.innerHTML = warning ? kilnIcon(warning) : '';
+    cast.classList.add('is-on'); cast.classList.toggle('is-deadly', ((MOVES[key] ?? MOVES[e.as])?.danger ?? 1) >= 2);
   }));
   ctx.addUpdate?.(frame, 60);
   return { root, frame, state: S, dispose() { for (const off of offs) off?.(); own(false); root.remove(); } };

@@ -14,6 +14,8 @@
 import './rifts.css';
 import { h, esc } from './dom.js';
 import { ICONS } from './icons.js';
+import { kilnIcon } from './painted-icons.js';
+import { masteryMedal } from './masteryMedal.js';
 import { PERKS, TIER_GATE, perkCost, ranksSpent, checkPurchase } from '@shared/sim/mastery.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { createRiftVisuals } from '../three/rift-visual.js';
@@ -74,6 +76,7 @@ export function createRifts(ui) {
   // ---------- mastery panel ----------
   const pShards = h('b');
   const pSpent = h('span');
+  const pMedal = h('span', { class: 'rf-medal' });
   const pMsg = h('div', { class: 'rf-msg', 'aria-live': 'polite' });
   const pTiers = h('div', { class: 'rf-tiers' });
   const closeBtn = h('button', { class: 'ae-x', type: 'button', 'aria-label': 'Close Oath Mastery', html: ICONS.close });
@@ -81,13 +84,19 @@ export function createRifts(ui) {
   const panel = h('div', { class: 'ae-window ae-panel rf-panel', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Oath Mastery' },
     h('div', { class: 'ae-titlebar' }, h('h2', null, 'Oath Mastery'), h('span', { class: 'ae-tb-sub' }, 'Ranks are kept, choices can change'), closeBtn),
     h('div', { class: 'rf-panel__body ae-scroll' },
-      h('div', { class: 'rf-wallet' }, h('span', { class: 'rf-shard-ico', 'aria-hidden': 'true' }), pShards, h('span', null, ' Weave Shards'), h('span', { class: 'rf-dot' }, '·'), pSpent),
+      h('div', { class: 'rf-wallet' }, h('span', { class: 'rf-shard-ico', 'aria-hidden': 'true' }), pShards, h('span', null, ' Weave Shards'), h('span', { class: 'rf-dot' }, '·'), pMedal, pSpent),
       pEmpty, pMsg, pTiers));
   closeBtn.addEventListener('click', () => close());
 
   function renderPanel() {
     pShards.textContent = String(mastery.shards);
     const spent = ranksSpent(mastery);
+    const medal = masteryMedal(spent);
+    if (pMedal.dataset.medal !== medal) {
+      pMedal.dataset.medal = medal;
+      pMedal.innerHTML = kilnIcon(medal);
+      pMedal.title = pMedal.firstElementChild.getAttribute('aria-label');
+    }
     pSpent.textContent = `${spent} rank${spent === 1 ? '' : 's'} bought`;
     pEmpty.hidden = mastery.shards > 0 || spent > 0;
     pTiers.innerHTML = '';

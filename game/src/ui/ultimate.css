@@ -40,3 +40,7 @@
 #ui .ae-vow.is-full .ae-vow__pips i.is-lit, #ui .ae-vow.is-loud .ae-vow__pips i { box-shadow:0 0 7px 1px #ffd98a; }
 #ui .ae-vow.is-loud .ae-vow__label { color:#ffe2a0; }
 #ui.is-touch .ae-vow { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(var(--touch-bottom) + var(--touch-grid-height) + 14px); }
+
+#ui.is-pad .ae-ult:has(> .ae-pglyph:not(:empty)) .ae-ult__key { display: none; }
+#ui.is-pad .ae-ult > .ae-pglyph { top: -4px; right: -4px; left: auto; }
+.ae-ult__recall { position: absolute; bottom: 0; right: 0; width: 42%; height: 42%; pointer-events: none; }

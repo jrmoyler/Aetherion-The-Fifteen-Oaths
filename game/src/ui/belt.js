@@ -1,7 +1,7 @@
 // Quick consumables beside the hotbar: the Restorative Draught and Focus Ether, usable by key, click or tap.
 // Before this the only way to drink either was to open the character window, which pauses the offline world.
 import { h } from './dom.js';
-import { itemIcon } from './icons.js';
+import { kilnIcon } from './painted-icons.js';
 import { CONSUMABLES } from '@shared/sim/data.js';
 
 const BELT = [
@@ -18,7 +18,7 @@ export function createBelt(ui) {
     const def = CONSUMABLES[entry.key];
     const count = h('span', { class: 'qty ae-num' }, '0');
     const button = h('button', { type: 'button', class: 'ae-slot ae-belt__slot', 'data-action': entry.action, 'data-name': def.name, title: `${def.name} (${entry.hotkey})`, 'aria-label': `${def.name}, key ${entry.hotkey}`,
-      html: `<span class="glyph">${itemIcon({ name: def.name, kind: 'consumable' })}</span><span class="key">${entry.hotkey}</span><span class="cd"></span>` });
+      html: `<span class="glyph">${kilnIcon('hud/' + entry.key, def.name)}</span><span class="key">${entry.hotkey}</span><span class="cd"></span>` });
     button.append(count);
     button.addEventListener('click', () => use(entry));
     el.append(button);

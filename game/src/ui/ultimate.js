@@ -4,7 +4,7 @@ import './ultimate.css';
 import { ULTIMATE_BY_ID, ULT_CHARGE_MAX, ULT_UNLOCK_LEVEL } from '@shared/ultimates.js';
 import { SCHOOLS, ELEMENT_LABEL, elementOf, schoolOf } from '@shared/ability-elements.js';
 import { ABILITIES_BY_OATH, hotbarFor } from '@shared/abilities.js';
-import { abilityIcon } from './painted-icons.js';
+import { abilityIcon, kilnIcon } from './painted-icons.js';
 import { createUltimateAudio, PEAK_STAGES } from '../audio/ultimates.js';
 import { createIdentityMeter } from './identityMeter.js';
 import { firstKey } from './connect/keybinds.js';
@@ -18,6 +18,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const dot = '<i class="ae-el__dot" aria-hidden="true"></i>';
 /** Painted art for the ultimate: a cast of the same school from its Oath's sheet that no starting hotbar shows. */
 function painting(def, cls) {
+  const custom = kilnIcon(def.id);
+  if (custom) return custom;
   const kit = new Set(['ninja', 'sorcerer'].flatMap((c) => hotbarFor(def.oath, c).map((a) => a.id))), own = (ABILITIES_BY_OATH[def.oath] ?? []).filter((a) => a.kind !== 'mechanic' && a.kind !== 'foundry' && !kit.has(a.id));
   const pool = own.filter((a) => a.school === def.school), from = pool.length ? pool : own;
   return abilityIcon(from[cls === 'sorcerer' ? 0 : from.length - 1], cls);
@@ -27,7 +29,8 @@ function painting(def, cls) {
 export function elementBadge(a, caster) {
   const school = schoolOf(a, caster), el = elementOf(a, caster); if (!school || !SCHOOLS[school]) return '';
   const s = SCHOOLS[school], label = s.primary || !el ? s.label : `${s.label} · ${ELEMENT_LABEL[el]}`;
-  return `<span class="ae-el" style="--el:${s.color}" title="${esc(label)}">${dot}${esc(label)}</span>`;
+  const icon = kilnIcon('school/' + school);
+  return `<span class="ae-el" style="--el:${s.color}" title="${esc(label)}">${icon ? `<span class="ae-kiln-school" aria-hidden="true">${icon}</span>` : dot}${esc(label)}</span>`;
 }
 
 export function mount(ui, ctx) {
@@ -36,6 +39,13 @@ export function mount(ui, ctx) {
   btn.innerHTML = '<span class="ae-ult__ring"></span><span class="ae-ult__glyph"></span><span class="ae-ult__key">U</span><span class="ae-ult__label"></span>';
   const card = document.createElement('div'); card.className = 'ae-ultcard'; card.hidden = true; card.setAttribute('role', 'status'); card.setAttribute('aria-live', 'polite');
   root.append(btn, card);
+  ui.gamepad?.injectSlot?.(btn, 'ult');
+  const recall = document.createElement('span');
+  recall.className = 'ae-ult__recall';
+  recall.setAttribute('aria-hidden', 'true');
+  recall.innerHTML = kilnIcon('command/recall');
+  recall.hidden = true;
+  btn.append(recall);
   const vow = createIdentityMeter(ctx); root.querySelector('.ae-actionbar')?.prepend(vow.el);
   const el = { glyph: btn.querySelector('.ae-ult__glyph'), label: btn.querySelector('.ae-ult__label') };
   const voices = createUltimateAudio(ui.audio);
@@ -69,8 +79,9 @@ export function mount(ui, ctx) {
     btn.style.setProperty('--el', s.color); btn.style.setProperty('--p', `${(p * 360).toFixed(1)}deg`);
     btn.classList.toggle('is-ready', ready); btn.classList.toggle('is-active', !!u.active); btn.classList.toggle('is-locked', !u.unlocked);
     if (el.glyph.dataset.id !== u.id) { el.glyph.dataset.id = u.id; el.glyph.innerHTML = painting(def, ui.gs?.character?.cls); }
+    recall.hidden = !(u.active && def.input === 'recall');
     el.label.textContent = !u.unlocked ? `Level ${ULT_UNLOCK_LEVEL}` : u.active ? (AGAIN[def.input] ?? def.name) : ready ? def.name : `${Math.floor(p * 100)}%`;
-    btn.setAttribute('aria-label', !u.unlocked ? `Oath Ultimate, unlocks at level ${ULT_UNLOCK_LEVEL} or your first rift` : `${def.name}, ${ready ? 'ready' : `${Math.floor(p * 100)} percent charged`}. `);
+    btn.setAttribute('aria-label', !u.unlocked ? `Oath Ultimate, unlocks at level ${ULT_UNLOCK_LEVEL} or your first rift` : !recall.hidden ? `${def.name}, Recall` : `${def.name}, ${ready ? 'ready' : `${Math.floor(p * 100)} percent charged`}. `);
     btn.title = `${def.name} (${s.label}). ${def.tagline}\n${def.hook}`;
     if (ready && !wasReady) voices.play(def, 'ready'); wasReady = ready;
   }

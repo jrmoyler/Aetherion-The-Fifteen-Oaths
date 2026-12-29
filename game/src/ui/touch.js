@@ -1,16 +1,12 @@
 // Touch input keeps movement, camera and held actions on independent pointer captures.
 import { h, clamp } from './dom.js';
+import { kilnIcon } from './painted-icons.js';
 import { slotHTML } from './abilityView.js';
 import './touch.css';
 
-const fieldIcons = ['jump', 'dodge', 'target', 'interact', 'map', 'bag', 'quest', 'gear', 'chat'];
-const TENT = '<svg viewBox="0 0 24 24" fill="none" stroke="#f0dfb4" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 19.5 12 4.5l9 15H3Zm6 0 3-6.2 3 6.2M10.6 2.8 12 4.5l1.4-1.7"/></svg>';
-// motion: the mount call. A saddle outline; no sprite cell exists for it.
-const SADDLE = '<svg viewBox="0 0 24 24" fill="none" stroke="#f0dfb4" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9c2.5 1.6 5 2 8 2s5.5-.4 8-2c0 4-1.6 6.5-4 7.5H8C5.600 15.5 4 13 4 9Zm8 7.500v3M9.500 19.500h5M7 6.500c1.500-1.200 3-1.800 5-1.800s3.500.6 5 1.800"/></svg>';
 function fieldIcon(id) {
-  if (id === 'mount') return h('span', { class: 'ae-utility-icon', 'aria-hidden': 'true', html: SADDLE });
-  return h('span', { class: 'ae-field-icon', 'aria-hidden': 'true',
-    style: { backgroundPositionX: (100 * fieldIcons.indexOf(id) / (fieldIcons.length - 1)) + '%' } });
+  const tile = id === 'mount' ? 'command/summon-mount' : 'hud/' + id;
+  return h('span', { class: 'ae-field-icon', 'aria-hidden': 'true', style: { backgroundImage: 'none' }, html: kilnIcon(tile) });
 }
 
 const KNOB_TRAVEL = 28;
@@ -205,8 +201,14 @@ export function createTouch(ui) {
     cluster.append(button);
   }
   const firstUtility = cluster.firstElementChild;
-  // motion: the same button dismounts; it says which
-  ctx.bus?.on?.('player:mount', ({ on }) => { const b = cluster.querySelector('.ae-tbtn--mount'); if (!b) return; b.classList.toggle('is-on', !!on); b.setAttribute('aria-label', on ? 'Dismount' : 'Mount'); const c = b.querySelector('.ae-touch-label'); if (c) c.textContent = on ? 'Dismount' : 'Mount'; });
+  ctx.bus?.on?.('player:mount', ({ on }) => {
+    const button = cluster.querySelector('.ae-tbtn--mount');
+    const label = on ? 'Dismount' : 'Mount';
+    button.classList.toggle('is-on', !!on);
+    button.setAttribute('aria-label', label);
+    button.querySelector('.ae-touch-label').textContent = label;
+    button.querySelector('.ae-field-icon').innerHTML = kilnIcon(on ? 'command/dismount' : 'command/summon-mount');
+  });
   // The map stays reachable with one thumb even while the other is steering.
   const shortcuts = h('div', { class: 'ae-shortcuts', id: 'ae-shortcuts', hidden: true });
   const more = h('button', { type: 'button', class: 'ae-iconbtn ae-shortcuts-toggle',
@@ -231,12 +233,12 @@ export function createTouch(ui) {
   });
   function addShortcuts() {
     const middle = ctx.net?.mode === 'online' ? ['chat', 'chat', 'Chat'] : ['journal', 'quest', 'Journal'];
-    const links = [['map', 'map', 'Map'], ['character', 'bag', 'Gear'], middle, ['settings', 'gear', 'Menu']];
+    const links = [['map', 'map', 'Map'], ['character', 'character', 'Gear'], middle, ['settings', 'menu', 'Menu']];
     expand(false);
     shortcuts.replaceChildren();
-    links.splice(3, 0, ['covenant', null, 'Realms']); // Covenant, Craft and Camp share one window
+    links.splice(3, 0, ['covenant', 'covenant', 'Realms']); // Covenant, Craft and Camp share one window
     for (const [id, icon, label] of links) {
-      const button = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': id === 'map' ? 'World map' : id === 'covenant' ? 'Covenant, craft and camp' : label }, icon ? fieldIcon(icon) : h('span', { class: 'ae-utility-icon ae-tent-icon', 'aria-hidden': 'true', html: TENT }));
+      const button = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': id === 'map' ? 'World map' : id === 'covenant' ? 'Covenant, craft and camp' : label }, fieldIcon(icon));
       button.append(caption(label));
       button.addEventListener('click', () => {
         if (!shortcuts.hidden) {

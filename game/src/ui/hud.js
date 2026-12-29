@@ -7,6 +7,9 @@ import { h, esc, fmtNum, rgbTriplet, prefersReducedMotion } from './dom.js';
 import { artHTML } from './art.js';
 import { emblemSVG } from './emblems.js';
 import { hotbarView, slotHTML } from './abilityView.js';
+import { kilnCommand } from './kilnCommand.js';
+import { contactIcons, abilityIcon, kilnIcon, installKilnFrames } from './painted-icons.js';
+import './kiln.css';
 import { statusIcon } from './icons.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { CREATURES } from '@shared/creatures.js';
@@ -75,6 +78,7 @@ function unitFrame(kind) {
 
 export function createHud(ui) {
   const { ctx, gs } = ui;
+  installKilnFrames(ui.root ?? document.getElementById('ui'));
   const root = h('div', { class: 'ae-hud is-hidden' });
 
   // ----- unit frames
@@ -87,6 +91,9 @@ export function createHud(ui) {
   pf.hp.onChange = (change, d) => { if (change === 'loss' && d <= -0.03) hitVignette(); };
   const buffs = h('div', { class: 'ae-buffs', 'aria-label': 'Status effects' });
 
+  // At most one contact pair, on the existing buff rail. No timers per hit.
+  const contacts = h('span', { class: 'ae-kiln-contact', hidden: true });
+  let contactEnd = 0;
   // ----- compass + region chip
   const PPD = 3.2; // px per degree
   const strip = h('div', { class: 'ae-compass__strip' });
@@ -136,7 +143,7 @@ export function createHud(ui) {
 
   const commands = h('nav', { class: 'ae-command-dock', 'aria-label': 'Game menus' });
   for (const [id, label, key, action] of [['map', 'World map', 'M', 'map'], ['character', 'Character', 'I', 'inventory'], ['journal', 'Journal', 'J', 'quest'], ['settings', 'Menu', 'Esc', 'menu']]) {
-    const button = h('button', { type: 'button', class: 'ae-command', 'data-action': action }, h('span', null, label), h('kbd', null, key));
+    const button = kilnCommand(action, label, key);
     button.onclick = () => ui.toggleWindow(id);
     commands.append(button);
   }
@@ -155,6 +162,15 @@ export function createHud(ui) {
   ctx.bus.on('net:ev', (payload) => {
     const e = payload?.e ?? payload, me = ctx.net?.selfId;
     if (me == null || !e) return;
+    if (e.type === 'hit' && e.src === me && (e.catalyst || e.mutation || e.rx)) {
+      const icons = contactIcons(e);
+      if (icons) {
+        contacts.innerHTML = icons;
+        if (contacts.parentNode !== buffs) buffs.append(contacts);
+        contacts.hidden = false;
+        contactEnd = (ctx.gameplayNow?.() ?? performance.now()) + 1800;
+      }
+    }
     if ((e.type === 'hit' && (e.src === me || e.dst === me) && (e.amount ?? 0) > 0) || (e.type === 'cast' && e.src === me && e.slot >= 0))
       combatUntil = (ctx.gameplayNow?.() ?? performance.now()) + 6000;
     const mine = e.id == null || ctx.net?.selfId == null || e.id === me || gs.isSelf?.(e.id);
@@ -181,6 +197,7 @@ export function createHud(ui) {
       s.addEventListener('mouseleave', () => ui.hideTip?.());
       s.addEventListener('focus', () => ui.showAbilityTip?.(v, s));
       s.addEventListener('blur', () => ui.hideTip?.());
+      s._timer = s.querySelector('.cdt');
       hotbar.append(s); slotEls.push(s);
       cds[i] = cds[i] || { end: 0, total: 1, active: false };
     });
@@ -214,7 +231,7 @@ export function createHud(ui) {
     if (!rem && slotEls[i]) {
       const button = slotEls[i];
       button.classList.remove('is-cooling');
-      button.style.setProperty('--cd', '0'); setText(button.lastChild, '');
+      button.style.setProperty('--cd', '0'); setText(button._timer, '');
     }
     cds[i] = { end: (ctx.gameplayNow?.() ?? performance.now()) + rem * 1000, total, active: rem > 0 };
     ui.touch?.setCooldown?.(i, cds[i]);
@@ -229,6 +246,7 @@ export function createHud(ui) {
     castSlot = slot;
     castStart = now; castDur = dur; castEnd = now + dur * 1000;
     castLbl.textContent = name || view[slot]?.name || 'Casting';
+    if (view[slot]) castLbl.insertAdjacentHTML('afterbegin', '<span class="ae-kiln-cast" aria-hidden="true">' + abilityIcon(view[slot], gs.character?.cls) + '</span>');
     castBar.el.hidden = dur <= .05;
     castBar.set(0, 1, ''); castBar.snap();
     cast.hidden = false; cast.style.opacity = '1';
@@ -261,7 +279,8 @@ export function createHud(ui) {
       tf.hp.reset(); tf.mp.reset();
       const accent = oath?.accent || (a.kind === 'mob' ? '#e05a50' : '#c9a866');
       tf.el.style.setProperty('--accent', accent); tf.el.style.setProperty('--accent-rgb', rgbTriplet(accent));
-      tf.portrait.innerHTML = oath ? emblemSVG(oath.id, { title: false }) : '';
+      const portrait = a.kind === 'mob' ? 'frame/enemy' : a.kind === 'npc' ? 'hud/npc' : 'portrait/' + a.oath + '-' + a.cls;
+      tf.portrait.innerHTML = kilnIcon(portrait, a.name) || (oath ? emblemSVG(oath.id, { title: false }) : '');
       tf.portrait.append(tf.lvl);
       tf.el.classList.toggle('is-hostile', a.kind === 'mob');
       tf.hp.snap();
@@ -353,6 +372,7 @@ export function createHud(ui) {
     gs.sync();
     acc += dt;
     pf.hp.tick(dt); pf.mp.tick(dt); xpBar.tick(dt); tf.hp.tick(dt); tf.mp.tick(dt);
+    if (!contacts.hidden && now >= contactEnd) contacts.hidden = true;
     // cast bar
     if (!cast.hidden) {
       const k = castDur > 0 ? (now - castStart) / (castDur * 1000) : 1;
@@ -375,12 +395,12 @@ export function createHud(ui) {
         if (c && c.active) {
           const rem = (c.end - now) / 1000;
           if (rem <= 0) {
-            c.active = false; s.style.setProperty('--cd', '0'); setText(s.lastChild, '');
+            c.active = false; s.style.setProperty('--cd', '0'); setText(s._timer, '');
             s.classList.remove('is-cooling', 'is-ready'); void s.offsetWidth; s.classList.add('is-ready');
           } else {
             if (!s.classList.contains('is-cooling')) s.classList.add('is-cooling');
             s.style.setProperty('--cd', (rem / c.total).toFixed(3));
-            setText(s.lastChild, rem >= 1.5 ? Math.ceil(rem) : rem.toFixed(1));
+            setText(s._timer, rem >= 1.5 ? Math.ceil(rem) : rem.toFixed(1));
           }
         }
         const oom = !!(v && v.mana && mana < v.mana);
@@ -417,7 +437,7 @@ export function createHud(ui) {
     root.style.setProperty('--accent', o.accent); root.style.setProperty('--accent-rgb', rgbTriplet(o.accent));
     pf.name.textContent = c.name;
     pf.sub.textContent = o[c.cls]?.title || c.cls;
-    pf.portrait.innerHTML = artHTML(o.id, c.cls);
+    pf.portrait.innerHTML = kilnIcon('portrait/' + o.id + '-' + c.cls) || artHTML(o.id, c.cls);
     pf.portrait.append(pf.lvl);
     pf.hp.set(gs.hp, gs.mhp); pf.mp.set(gs.mp, gs.mmp);
       root.classList.toggle('is-critical', gs.alive && gs.hp / Math.max(1,gs.mhp) < .25); pf.hp.snap(); pf.mp.snap();
