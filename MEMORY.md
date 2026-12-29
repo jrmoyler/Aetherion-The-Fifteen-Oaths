@@ -219,3 +219,20 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Townsfolk** treat creatures as solid, run from bosses, and cry out once per street. Quest givers are actors, not townsfolk, and stay where they are.
 - **Looking at it:** `ONLY=oaths` or `ONLY=foes` with `game/qa/combat-fx-sheet.mjs`; `PALE=1` for white ground.
 - **Not verified:** frame rate on a real iPad.
+
+## What you do is who you become (29 Dec 2026)
+- **Path** (`shared/path.js`, `shared/sim/path.js`, `ui/openworld/pathScreen.js`): ten aspects grow from real acts; the two strongest recent ones plus the Oath name the calling, with hysteresis. `S.ev` is wrapped to see hits and heals. Stats go through `pathBonuses` (items.js), casts through `tuned` (castFor), ultimates through `rider`. Offline: `/path <aspect|all> <xp>`, `/path tech <xp>`. A finished character does up to 19% more damage than a new one; keep it there.
+- **Renown** (`shared/renown.js` tables, `shared/sim/renown.js` rules): each town names a traveller for what it sees. One warning, then a label at heat 45, notorious at 85. A real fight excuses techniques and most breakage: an enemy with a target, inside the walls, or within 18 m. Bad names clear by 10 points of work (20 if notorious), or an art label by tier 3 plus 50 standing or an accord. Centre cards wait out combat, so labels toast then. Healing, shrines and story never close.
+- **Town property** (`shared/property.js`, generated `property-spots.js`, `shared/sim/property.js`): `blast`, `sweep`, `fan` and `smash` are called where hits resolve. New damaging moves must call one; new ultimate stages need a `TOLL` row. Models: `three/openworld/property.js`; kit key `timber` for slender wood, because `wood` draws board joints across it. After changing a city plan: `node tools/world/town-property.mjs`.
+- **The circle** (break, warning, name, mend, name lifted) runs through all three and is held by `server/test/town-memory.test.js`.
+- **Townsfolk** react in stages (calm, step, gather, flee, hide, back) in `citizens.js`, from `townsfolk/danger.js`. `temper.js` is seeded temperament, `cover.js` a resumable cover search, `legs.js` foot planting and crouch. Hosts brace through `a.brace`; their simulated position never moves. Avoid speeds of 2.2 to 3.4 m/s: neither the walk nor the run clip fits.
+
+## Signatures, finales and ultimates (29 Dec 2026)
+- **Signatures:** `signature-shapes.js` lays two buffers, solid `body` and thin `air`; `signature-surface.js` finishes them with two shared programs (`STUFF` is the material number, `undo` how each element comes apart). The body is instanced twice, the second copy being its ink edge, so each signature is two draws on every tier. `BURSTS` are arrivals, not hits.
+- **Finales** (fifth hotbar slot): `finales.js` (pool, plan, budget), `finales-forms.js` (15 forms). `vfx.castEffect` adds one when `opts.ultimate`. `vfx.prepare(hotbar)` prebuilds the local one; others' default kits build on first sight within 45 m.
+- **Ultimates 09 to 15** draw from `ultimates/forms-b.js`: `formsB(kit)` is cached on `kit.geo.formsB` and gives `form` (one draw), `mark` (dark ground on the terrain), `sky` (30 m inner dome) and `hole`. `linger` must be 2.2 or less. Do not flag ShaderMaterial layers `lit`.
+- **The camera shows only about 4.5 m of height 8 m ahead.** Hang tall forms low, far and beside the line from hero to target, or a giant hides them.
+- **`fight-clarity.js` cuts what stands in front of a body.** Bodies over 4.2 m (`TITAN`) are exempt from the cut for solids. Ground treatment sets `material.userData.fightGround`, or it opens a pale hole round everybody's feet.
+- **An ultimate that carries the hero** ends where the simulation says, which knows no walls. `controller.abilityMove` stops at the wall and the simulation believes one shorter landing (`p.short`).
+- **`ULT_UNLOCK_LEVEL` is 3**, and the button is shown locked before that.
+- **Not verified:** frame rate on a real iPad.

@@ -214,7 +214,7 @@ export function deed(S, p, d) {
   if (d.kind === 'harm' || d.kind === 'wreck') {
     const r = p.renown, el = S.t - r.elAt < EXCUSED_MS ? r.el : null;
     r.broke = { at: S.t, oath };
-    const n = d.kind === 'harm' ? 30 * w : 11 * w * (fighting(S, p, d.x, d.z) ? 0.25 : 1);
+    const n = d.kind === 'harm' ? 30 * w : 11 * w * (d.detail?.defending || fighting(S, p, d.x, d.z) ? 0.25 : 1);
     add(S, p, oath, 'ruin', n);
     town(p, oath).ruin = ruinEl(oath, el);
     return;
