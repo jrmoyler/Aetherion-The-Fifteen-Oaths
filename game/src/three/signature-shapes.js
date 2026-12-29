@@ -493,6 +493,6 @@ export function eruption(p, school, { kind = 'circle', reach = 4, half = PI, wid
     for (let i = 0; i < 2; i++) { const b = a + (i ? 1.1 : -1.1), w = .24 + rnd() * .22; p.group({ at: [x + sin(b) * .5 * k, -.05, z + cos(b) * .5 * k], yaw: b, pitch: .7 }, () => p.plate([[-w, -.1], [w, -.1], [w * .9, w * .9], [w * .3, w * 1.4], [-w * .5, w * 1.7], [-w * 1.1, w * .7]], .14, 0, { stuff: S.stone, born: t + .015, drift: [sin(b) * .55, .32, cos(b) * .55], tone: -.85 })); }
     if (n % 2 === 0) p.boulder([x, .25, z], .08 + rnd() * .1, { stuff: S.stone, level: 0, tone: -.7, born: t + .02, drift: [sin(a) * .9, .9 + rnd(), cos(a) * .9] });
     // What it throws up with it: a ragged collar of the element's thin half.
-    if (detail > .6 || n % 2 === 0) p.skirt([x, -.05, z], .2 * k, .95 * k, .7 * k, { n: 12, born: t, drift: [sin(a) * .3, .25, cos(a) * .3], tone: .85 });
+    if (detail > .6 || n % 2 === 0) p.skirt([x, -.05, z], .2 * k, .95 * k, .7 * k, { n: 16, born: t, drift: [sin(a) * .3, .25, cos(a) * .3], tone: .85 });
   });
 }
