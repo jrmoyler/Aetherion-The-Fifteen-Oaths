@@ -9,6 +9,7 @@ import { areaDamage, resolveAbility, launchBolt } from '../../shared/sim/combat.
 import { strikeShape } from '../../shared/sim/moves.js';
 import { createMob } from '../../shared/sim/mobs.js';
 import { blast, TOWN_REPAIR_MS } from '../../shared/sim/property.js';
+import { ULTIMATES } from '../../shared/ultimates.js';
 import { validate } from '../lib/validate.js';
 
 const DT = 1 / 20, HEX = 'ab'.repeat(16);
@@ -120,4 +121,18 @@ test('the town repairs what nobody mends, and only clients near it hear of any o
   S.t += TOWN_REPAIR_MS; const later = events(run(sim, 1.5));
   assert.equal(e.pub.stage, 'whole'); assert.ok(later.some((v) => v.op === 'mend' && v.src === null));
   assert.equal(S.property.worn.size, 0);
+});
+
+test('the strikes of the thirty ultimates tell on the street; their wards and marks do not', () => {
+  const quiet = [];
+  for (const def of ULTIMATES) {
+    const sim = make(), S = sim._S, e = piecesOf(S, def.oath).find((q) => q.pub.sub === 'crates') ?? piecesOf(S, def.oath)[4], p = join(sim, def.oath, 'p1', def.cls);
+    S.place(p, e.x + 2.5, e.z, 'test'); p.ult.forced = true; p.ult.charge = 100; p.invuln = true; p.invulnUntil = 1e12;
+    const m = createMob(S, S.camps[0].members[0], e.x, e.z + .4, 30, { fields: { respawnMs: 0, temp: true } }); m.hp = m.mhp = 1e7; m.speed = 0;
+    sim.handle(p.id, { t: 'ult', dir: { x: -1, z: 0 }, aim: { x: e.x, y: e.y, z: e.z }, target: m.id });
+    for (let i = 0; i < 12; i++) { run(sim, 1); if (i === 2 && S.ults.length) sim.handle(p.id, { t: 'ult', aim: { x: e.x, y: e.y, z: e.z } }); }
+    if (!e.wear) quiet.push(def.id);
+  }
+  // The rime stance strikes with the basic attack, and the understudies only repeat what others land.
+  assert.deepEqual(quiet, ['ultimate/oath-02-ninja', 'ultimate/oath-13-ninja']);
 });

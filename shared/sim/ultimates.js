@@ -164,7 +164,7 @@ const after = (S, a, seconds, fn) => { a.q.push({ at: S.t + seconds * 1000, n: a
 const TOLL = {
   erupt: [5], collapse: [5], breaker: [5], tide: [3], slam: [4], crescendo: [5], rest: [4], nova: [5], fold: [4], impact: [5], sentence: [4], stroke: [3],
   bar: [1.2], swell: [1.2], bloom: [2.5], drift: [.8], dash: [2, 1.2], rip: [3, 2], heave: [5, 2], shot: [5, 1.2], hop: [2.5, 1.6], step: [2, 1.6], bolt: [1],
-  verdict: [3, 1.6], due: [3, 1.6], answer: [2, 1.4], removed: [2, 1.6], crescent: [1], vial: [1.5], seed: [1.5], sweep: [4], borrow: [2],
+  verdict: [3, 1.6], due: [3, 1.6], answer: [2, 1.4], removed: [2, 1.6], sworn: [2], recall: [3], crescent: [1], vial: [1.5], seed: [1.5], sweep: [4], borrow: [2],
 };
 function wreck(S, a, name, d) {
   const n = a.n, [force, w] = TOLL[name] ?? [0], el = a.def.element, tag = a.def.id, r = d.r ?? w ?? a.def.radius;
@@ -174,6 +174,8 @@ function wreck(S, a, name, d) {
   else if (name === 'sweep') after(S, a, n.sweep / 2, () => fan(S, a.p, a, { x: Math.sin(a.base), z: Math.cos(a.base) }, n.length, Math.cos(n.arc / 2), force, el, tag));
   else if (name === 'crescent' || name === 'vial' || name === 'seed') fan(S, a.p, a.p, name === 'crescent' ? { x: d.dx, z: d.dz } : a.dir, n.reach, n.arc, force, el, tag);
   else if (name === 'borrow') blast(S, a.p, d.x, d.z, n.reach, force, el, tag);
+  else if (name === 'sworn') blast(S, a.p, d.x, d.z, 6, force, el, tag);
+  else if (name === 'recall') blast(S, a.p, d.from.x, d.from.z, n.echoRadius, force, el, tag);
   else blast(S, a.p, d.x, d.z, r, force, el, tag);
 }
 function stage(S, a, name, data) { wreck(S, a, name, data); S.ev({ type: 'ult', op: 'stage', src: a.p.id, id: a.def.id, stage: name, ...data }, a.p.x, a.p.z); }

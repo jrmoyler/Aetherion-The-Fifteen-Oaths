@@ -59,7 +59,7 @@ const clearOf = (list, x, z, r) => !list.some((c) => (c.x - x) ** 2 + (c.z - z) 
 /** A world object (entity kind 'o'): drawn by the client, never a target. */
 export function makeObject(S, fields) {
   const e = {
-    id: S.nextId('o'), k: 'o', team: 0, role: 'object', oath: null, cls: null, model: null, lvl: 1, ry: 0, anim: 'idle', hp: 1, mhp: 1, alive: true,
+    id: fields.id ?? S.nextId('o'), k: 'o', team: 0, role: 'object', oath: null, cls: null, model: null, lvl: 1, ry: 0, anim: 'idle', hp: 1, mhp: 1, alive: true,
     st: [], fxVer: 0, tgt: null, radius: 0.6, ...fields,
   };
   e.y ??= heightAt(e.x, e.z);

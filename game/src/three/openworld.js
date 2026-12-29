@@ -1,4 +1,4 @@
-// Renders world objects (entity kind 'o': resource nodes, carcasses, camps, foundries) from snapshots.
+// Renders world objects (entity kind 'o': resource nodes, carcasses, camps, foundries, town property) from snapshots.
 // Contract: docs/upgrades/OPEN_WORLD.md. Shapes: openworld/models.js. Drawing: openworld/kit.js (instanced, one set of
 // materials). Fires, smoke and struck chips: openworld/fire.js. Every tier draws every object; tiers change only detail.
 //
@@ -8,25 +8,29 @@ import { OATH_BY_ID } from '../../../shared/oaths.js';
 import { InstancePool, hashId, openWorldMaterials } from './openworld/kit.js';
 import { CAMP_LAYOUT, FOUNDRY_FLUE, FOUNDRY_MOUTH, campModel, campShapes, elementHeat, foundryModel, nodeModel, realmTint } from './openworld/models.js';
 import { createChips, createFireLights, createHearth } from './openworld/fire.js';
+import { createWreckage, propModel } from './openworld/property.js';
+import { PROPERTY } from '../../../shared/property.js';
 import { createModelBody } from './models.js';
 import { dressDenizen } from './denizens.js';
 import { CREATURES, WILDLIFE } from '../../../shared/creatures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far each object may be used from; the simulation allows a little more. */
-export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8 };
+export const REACH = { node: 4.6, carcass: 4.6, camp: 7.5, foundry: 3.8, prop: 3.9 };
 const TILT = { timber: .45, stone: .45, ore: .45, vein: .3, fibre: 0, herb: 0 };
 const NODE_SIZE = { timber: 1, fibre: 1, herb: 1, stone: 1.05, ore: 1.05, vein: 1.05 }, SHADE = { timber: 3.6, fibre: 1.9, herb: 1.9, stone: 2.9, ore: 2.9, vein: 2.4 };
 const CHIP = { timber: '#c9a373', fibre: '#bdb06a', herb: '#7ea552', stone: '#a9a49a', ore: '#b98a5c', vein: '#d9c08a', carcass: '#8a5a48' };
+const PROP_SOUND = { clay: 'frost', wood: 'earth', cloth: 'wind', metal: 'tech', stone: 'earth' }, SCUFF = { hit: .3, crack: .6, break: 1, mend: .15 };
 const CHIP_SOUND = { timber: 'earth', fibre: 'nature', herb: 'nature', stone: 'earth', ore: 'tech', vein: 'arcane', carcass: 'blood' };
 export function initOpenWorld(ctx) {
   const tier = ctx.quality?.name ?? 'high', low = tier === 'low', detail = low ? .5 : 1, heightAt = (x, z) => ctx.world.heightAt(x, z);
   const root = new THREE.Group(); root.name = 'OpenWorld'; ctx.scene.add(root);
   const time = { value: 0 }, wind = { value: 1 }, materials = openWorldMaterials({ low, time, wind });
-  const pool = new InstancePool(root, materials, { shadows: ctx.quality?.shadows !== false }), chips = createChips(root), lights = createFireLights(root, low ? 1 : 2);
-  const seen = new Map(), fires = new Map(), carcasses = new Map(), waiting = [];
+  const pool = new InstancePool(root, materials, { shadows: ctx.quality?.shadows !== false }), chips = createChips(root), wreckage = createWreckage(root, { low, reduced: () => reduced() }), lights = createFireLights(root, low ? 1 : 2);
+  const seen = new Map(), fires = new Map(), shaken = new Map(), carcasses = new Map(), waiting = [];
   const offs = [], on = (name, fn) => { const off = ctx.bus.on(name, fn); if (typeof off === 'function') offs.push(off); };
   const reduced = () => !!ctx.actors?.orbit?.reducedMotion;
+  const daylight = () => Math.max(.16, Math.min(1, (7.2 - Math.abs((ctx.render?.timeOfDay ?? 12) - 12.5)) / 2)); // dust has no light of its own
   let disposed = false;
 
   // ---------- standing things on the ground
@@ -39,6 +43,8 @@ export function initOpenWorld(ctx) {
     // What the lean does not follow is sunk instead, so no foot hangs over the low side.
     return new THREE.Matrix4().compose(new THREE.Vector3(x, (y ?? heightAt(x, z)) + lift - Math.tan(Math.min(1, lean - keep)) * span * .3, z), quat, one.setScalar(size));
   }
+  /** Town pieces stand level on the paving, whose height the simulation knows; the terrain beneath it does not count. */
+  const paved = (e, size, lift, ry = e.ry ?? 0) => new THREE.Matrix4().compose(new THREE.Vector3(e.x, e.y + lift, e.z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new THREE.Vector3(size, size, size));
   const disc = () => { const g = new THREE.CircleGeometry(.5, 20); g.rotateX(-Math.PI / 2); return [{ key: 'contact', geometry: g }]; };
   const shade = (id, x, z, size) => pool.place(`${id}:shade`, 'contact', disc, seat(x, z, 0, { size, tilt: 1.2, lift: .035, span: size * .3 }));
   const from = (e, [x, z]) => { const s = Math.sin(e.ry), c = Math.cos(e.ry); return [e.x + x * c + z * s, e.z - x * s + z * c]; };
@@ -48,7 +54,7 @@ export function initOpenWorld(ctx) {
   function forget(id) {
     const was = seen.get(id); if (!was) return;
     for (const k of was.placed) pool.remove(k);
-    fires.get(id)?.dispose(); fires.delete(id); carcasses.get(id)?.dispose(); carcasses.delete(id); seen.delete(id);
+    fires.get(id)?.dispose(); fires.delete(id); carcasses.get(id)?.dispose(); carcasses.delete(id); shaken.delete(id); seen.delete(id);
   }
   function stand(e) {
     const was = seen.get(e.id), sig = signature(e);
@@ -77,10 +83,31 @@ export function initOpenWorld(ctx) {
         const m = pool.entries.get(`${e.id}:body`).matrix, at = (v) => new THREE.Vector3(...v).applyMatrix4(m).toArray();
         fires.set(e.id, createHearth(root, { at: at([0, FOUNDRY_MOUTH[1] - .2, .12]), flue: at(FOUNDRY_FLUE), heat: elementHeat(e.sub), size: .55, reduced: reduced(), seed: 5 + hashId(e.id) % 9, low }));
       }
+    } else if (e.obj === 'prop') {
+      put('body', `prop:${e.sub}:${e.oath}:${e.stage}`, () => propModel(e.sub, e.oath, e.stage, detail), paved(e, .96 + (hashId(e.id) % 100) / 1100, 0));
+      pool.place(`${e.id}:shade`, 'contact', disc, paved(e, PROPERTY[e.sub].r * (e.stage === 'broken' ? 3.4 : 2.9), .03)); placed.push(`${e.id}:shade`);
+      shaken.delete(e.id); if (!first) shake(e, .5);
     } else if (e.obj === 'carcass') { if (!carcasses.has(e.id)) carcasses.set(e.id, lay(e)); }
     // Shapes that a change left behind, such as the canvas a shelter replaces.
     if (was) for (const k of was.placed) if (!placed.includes(k)) pool.remove(k);
     seen.set(e.id, { sig, e, placed });
+  }
+  // A struck piece rocks away from the blow and settles; the same small movement seats one that was just set right.
+  const rock = new THREE.Quaternion(), axis = new THREE.Vector3(), flatOne = new THREE.Vector3(), foot = new THREE.Vector3();
+  function shake(e, amount, from = null) {
+    const entry = pool.entries.get(`${e.id}:body`); if (!entry || reduced()) return;
+    const was = shaken.get(e.id), base = was?.base ?? entry.matrix.clone(), a = from ? Math.atan2(e.x - from.x, e.z - from.z) : hashId(e.id) % 6;
+    shaken.set(e.id, { base, t: 0, amount: amount * .11 / Math.max(.8, PROPERTY[e.sub].r), ax: Math.cos(a), az: -Math.sin(a) });
+  }
+  function rocking(dt) {
+    for (const [id, s] of shaken) {
+      const entry = pool.entries.get(`${id}:body`); if (!entry) { shaken.delete(id); continue; }
+      s.t += dt; const done = s.t > .85;
+      s.base.decompose(foot, quat, flatOne);
+      if (!done) quat.premultiply(rock.setFromAxisAngle(axis.set(s.ax, 0, s.az), s.amount * Math.sin(s.t * 21) * Math.exp(-s.t * 5)));
+      entry.matrix.compose(foot, quat, flatOne); pool.models.get(entry.name).dirty = true;
+      if (done) shaken.delete(id);
+    }
   }
   function raised(e, part) {
     const [x, z] = from(e, CAMP_LAYOUT[part] ?? [4, 0]), y = heightAt(x, z);
@@ -155,6 +182,13 @@ export function initOpenWorld(ctx) {
       const kind = e.obj === 'carcass' ? 'carcass' : e.sub;
       chips.burst(at, CHIP[kind] ?? CHIP.stone, low ? 12 : 20);
       const p = ctx.actors?.player?.position; if (p && Math.hypot(at.x - p.x, at.z - p.z) < 40) ctx.ui?.audio?.impact?.(kind === 'vein' ? OATH_BY_ID[e.oath]?.element ?? CHIP_SOUND.vein : CHIP_SOUND[kind] ?? 'earth', at, false);
+    } else if (e?.type === 'prop') {
+      const what = seen.get(e.id)?.e ?? waiting.find((w) => w.id === e.id), who = ctx.actors?.get?.(e.src), p = ctx.actors?.player?.position; if (!what) return;
+      const at = { x: what.x, y: what.y, z: what.z }, power = SCUFF[e.op === 'hit' && e.stage === 'cracked' ? 'crack' : e.op] ?? .3;
+      if (e.op === 'mend') who?.playAnim?.('interact');
+      if (p && Math.hypot(at.x - p.x, at.z - p.z) > 90) return;
+      wreckage.burst(at, what.sub, what.oath, power, e.op === 'mend' ? null : who?.position); shake(what, e.op === 'mend' ? .4 : .5 + power, who?.position);
+      if (p && Math.hypot(at.x - p.x, at.z - p.z) < 45) ctx.ui?.audio?.impact?.(PROP_SOUND[PROPERTY[what.sub].mat], at, e.op === 'break');
     } else if (e?.type === 'rest') fires.get(e.camp)?.stoke();
   });
 
@@ -204,7 +238,7 @@ export function initOpenWorld(ctx) {
     get stats() { return { ...pool.stats, objects: seen.size, fires: fires.size, carcasses: carcasses.size, waiting: waiting.length }; },
     dispose() {
       if (disposed) return; disposed = true; api.cancelPlacing(); for (const off of offs) off(); offUpdate?.(); offSettle?.();
-      for (const id of [...seen.keys()]) forget(id); pool.dispose(); materials.dispose(); chips.dispose(); lights.dispose(); moteGeo.dispose(); moteMat.dispose(); root.removeFromParent();
+      for (const id of [...seen.keys()]) forget(id); pool.dispose(); materials.dispose(); chips.dispose(); wreckage.dispose(); lights.dispose(); moteGeo.dispose(); moteMat.dispose(); root.removeFromParent();
     },
   };
 
@@ -219,7 +253,7 @@ export function initOpenWorld(ctx) {
     const near = []; for (const [id, f] of fires) { const power = f.update(dt, time.value, tall); near.push({ at: f.at, color: f.color, d: f.at.distanceTo(p), power: power * (seen.get(id)?.e.obj === 'foundry' ? 7 : 13) }); }
     near.sort((a, b) => a.d - b.d); lights.update(near.filter((f) => f.d < 90));
     for (const c of carcasses.values()) c.update();
-    chips.update(dt); if (ghost) { ghost.sent = Math.max(0, ghost.sent - dt); aim(dt); }
+    chips.update(dt); rocking(dt); wreckage.update(dt, tall, daylight()); if (ghost) { ghost.sent = Math.max(0, ghost.sent - dt); aim(dt); }
     pool.flush();
   }, 47);
   return api;

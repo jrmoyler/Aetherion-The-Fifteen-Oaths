@@ -10,6 +10,7 @@ import {
 import {
   CAMP_MAX, MATERIALS, RECIPES, SKILL_MAX, STORAGE_MAX, STRUCTURES, skillXpFor, structureCost,
 } from '../../../shared/crafting.js';
+import { MEND_COINS, PROPERTY } from '../../../shared/property.js';
 
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const span = (v, a, b) => (b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 1);
@@ -299,6 +300,11 @@ export function objectAction(e, you, now = 0) {
   if (e.obj === 'node') return e.stage !== 'spent' ? { label: `${NODE_VERB[e.sub] ?? 'Gather'} ${e.name}`, send: { t: 'wilds', op: 'gather', id: e.id } }
     : seed ? { label: `Replant ${e.name}`, send: { t: 'wilds', op: 'gather', id: e.id } } : { label: `${e.name} is picked bare`, idle: true };
   if (e.obj === 'carcass') return { label: `Dress the ${e.name}`, send: { t: 'wilds', op: 'gather', id: e.id } };
+  if (e.obj === 'prop') {
+    if (!e.stage || e.stage === 'whole' || !Object.hasOwn(PROPERTY, e.sub)) return null;
+    const cost = Object.entries(PROPERTY[e.sub].mend), paid = cost.every(([m, n]) => num(you?.wilds?.materials?.[m]) >= n);
+    return { label: `${e.stage === 'broken' ? 'Raise' : 'Mend'} the ${e.name} (${paid ? cost.map(([m, n]) => `${n} ${m}`).join(', ') : `${MEND_COINS} coins`})`, send: { t: 'interact', id: e.id } };
+  }
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
   if (e.obj === 'foundry') return mine ? { label: 'Work the foundry', open: 'wilds' } : { label: e.name, idle: true };
