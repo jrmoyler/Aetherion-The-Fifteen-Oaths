@@ -7,7 +7,7 @@ export default {
     const F = formsB(k), N = 8, dusk = s.add(F.sky('dusk')), sun = s.stay(s.add(F.form('dawn'))), oaths = s.stay(s.add(F.form('ray', N + 2))), floor = s.stay(s.add(F.mark('light')));
     const ring = s.add(k.ring('light', 0.25)), halo = s.add(k.ring('holy', 0.2)), motes = s.add(k.motes('light', 'burst', 300, 5, 5, 0.5)), rays = s.opt(1, () => k.motes('light', 'rise', 260, 7, 5, 0.32)), lamp = s.add(k.light('holy', 7));
     const f = {}, hx = new Float32Array(N), hz = new Float32Array(N), hy = new Float32Array(N); let ids = [], fly = 0, down = 0, j = 0, X = 0, Z = 0; s.linger = 2.2; floor.u.uB.value = 24; floor.u.uA.value = 4; sun.mesh.rotation.order = 'YXZ';
-    s.on('start', (e) => { facing(s, e, f); ids = []; fly = down = 0; oaths.clear(); X = f.x + f.dx * 17; Z = f.z + f.dz * 17; hush(s, dusk, f.x, f.z, { d: 0.25, hold: 1.1 });
+    s.on('start', (e) => { facing(s, e, f); ids = []; fly = down = 0; oaths.clear(); X = f.x + f.dx * 17 + f.dz * 7.5; Z = f.z + f.dz * 17 - f.dx * 7.5; hush(s, dusk, f.x, f.z, { d: 0.25, hold: 1.1 });
       spread(s, floor, f.x, f.z, 7, 0.4); s.at(sun, X, Z); form(s, sun, 0.12); sun.mesh.rotation.set(0, f.yaw + 3.1416, 0); const g = sun.mesh.position.y; s.run((v) => { sun.mesh.position.y = g + v; }, -1, 3.1, 0.42, 0, 'back'); });
     s.on('sworn', (e) => { ids = (e.ids ?? []).slice(0, N); s.at(oaths, 0, 0); oaths.mesh.position.y = 0; oaths.u.uFade.value = 1; s.run((v) => { fly = v; }, 0, 1, 0.45, 0, 'io'); s.out(floor, 1.2, 1.6); s.ringOut(halo, e.x, e.z, 0.5, e.r ?? 14, 0.8, 0.2); s.at(rays, e.x, e.z); s.out(rays, 1, 1.6); s.flash(lamp, X, Z, 5, 1, 1.2);
       const g = sun.mesh.position.y; s.run((v) => { sun.mesh.position.y = g - v; }, 0, 11, 0.9, 1.3, 'in', () => s.hide(sun)); });
