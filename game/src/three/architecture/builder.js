@@ -6,8 +6,19 @@
 // modules. A "dry" builder only records big masses (for far skyline silhouettes).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-const floats=(a)=>a instanceof Float32Array?a:new Float32Array(a);
-function geometry(b) { const g=new THREE.BufferGeometry(); for(const [name,a,size] of [['position',b.p,3],['normal',b.n,3],['uv',b.u,2],['aEdge',b.e,4]])g.setAttribute(name,new THREE.BufferAttribute(floats(a),size)); g.setIndex(Array.isArray(b.i)?b.i:new THREE.BufferAttribute(b.i,1)); if(b.sphere)g.boundingSphere=new THREE.Sphere(new THREE.Vector3(...b.sphere),b.sphere[3]);else g.computeBoundingSphere(); return g; }
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+/** A list of numbers that grows in place. A city holds a million vertices: as plain arrays they took twice their size
+ * and left as much again behind with every growth, enough for a phone to close the page. */
+class Numbers {
+  constructor(Type) { this.a = new Type(192); this.length = 0; }
+  add(...v) { const at = this.length, end = at + v.length; if (end > this.a.length) this.room(end); for (let i = 0; i < v.length; i++) this.a[at + i] = v[i]; this.length = end; }
+  room(size) { if (size <= this.a.length) return; const next = new this.a.constructor(Math.max(size, Math.ceil(this.a.length * 1.6))); next.set(this.a.subarray(0, this.length)); this.a = next; }
+  /** The numbers alone, in memory of exactly their size. */
+  done() { return this.a.slice(0, this.length); }
+}
+const floats=(a)=>a instanceof Numbers?a.done():a instanceof Float32Array?a:new Float32Array(a);
+const indices=(b,count)=>b.i instanceof Numbers?(count>65535?b.i.done():Uint16Array.from(b.i.a.subarray(0,b.i.length))):b.i;
+function geometry(b) { const g=new THREE.BufferGeometry(); for(const [name,a,size] of [['position',b.p,3],['normal',b.n,3],['uv',b.u,2],['aEdge',b.e,4]])g.setAttribute(name,new THREE.BufferAttribute(floats(a),size)); g.setIndex(new THREE.BufferAttribute(indices(b,g.attributes.position.count),1)); if(b.sphere)g.boundingSphere=new THREE.Sphere(new THREE.Vector3(...b.sphere),b.sphere[3]);else g.computeBoundingSphere(); return g; }
 /** A bucket (or a finished geometry) as arrays of its own that can be handed to another thread. */
 export function pack(b) { const g=b.isBufferGeometry?b:geometry(b),{position,normal,uv,aEdge}=g.attributes,c=g.boundingSphere,own=(a)=>b.isBufferGeometry?a.slice():a; return {p:own(position.array),n:own(normal.array),u:own(uv.array),e:own(aEdge.array),i:own(g.index.array),sphere:[c.center.x,c.center.y,c.center.z,c.radius]}; }
 function place(mesh,scene,opts) { if(opts.position)mesh.position.copy(opts.position);mesh.rotation.y=opts.rotY||0;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh); }
@@ -18,7 +29,8 @@ function bevelGeometry(x,y,z){
   const key=[x,y,z].join('|');
   if(!bevelTemplates.has(key)){
     if(bevelTemplates.size>=256){const oldest=bevelTemplates.keys().next().value;bevelTemplates.get(oldest).dispose();bevelTemplates.delete(oldest);}
-    bevelTemplates.set(key,new RoundedBoxGeometry(x,y,z,1,Math.min(.065,Math.min(x,y,z)*.065)));
+    // It comes with a vertex for every corner of every triangle; the same block needs less than a third of them.
+    bevelTemplates.set(key,mergeVertices(new RoundedBoxGeometry(x,y,z,1,Math.min(.065,Math.min(x,y,z)*.065)).deleteAttribute('uv'),1e-5));
   }
   return bevelTemplates.get(key);
 }
@@ -93,7 +105,7 @@ export class Builder {
 
   _bucket(mat) {
     let b = this.buckets.get(mat);
-    if (!b) { b = { p: [], n: [], u: [], i: [], e: [] }; this.buckets.set(mat, b); }
+    if (!b) { b = { p: new Numbers(Float32Array), n: new Numbers(Float32Array), u: new Numbers(Float32Array), i: new Numbers(Uint32Array), e: new Numbers(Float32Array) }; this.buckets.set(mat, b); }
     return b;
   }
 
@@ -123,21 +135,21 @@ export class Builder {
       const qx = R[0] * px + R[1] * py + R[2] * pz + ox, qy = R[3] * px + R[4] * py + R[5] * pz + oy, qz = R[6] * px + R[7] * py + R[8] * pz + oz;
       const nx0 = nrm[k * 3], ny0 = nrm[k * 3 + 1], nz0 = nrm[k * 3 + 2];
       const nx = R[0] * nx0 + R[1] * ny0 + R[2] * nz0, ny = R[3] * nx0 + R[4] * ny0 + R[5] * nz0, nz = R[6] * nx0 + R[7] * ny0 + R[8] * nz0;
-      b.p.push(qx, qy, qz); b.n.push(nx, ny, nz);
-      if (edge) b.e.push(edge[k * 4], edge[k * 4 + 1], edge[k * 4 + 2], edge[k * 4 + 3]); else b.e.push(0, 0, 0, 0);
-      if (uv) b.u.push(uv[k * 2], uv[k * 2 + 1]);
+      b.p.add(qx, qy, qz); b.n.add(nx, ny, nz);
+      if (edge) b.e.add(edge[k * 4], edge[k * 4 + 1], edge[k * 4 + 2], edge[k * 4 + 3]); else b.e.add(0, 0, 0, 0);
+      if (uv) b.u.add(uv[k * 2], uv[k * 2 + 1]);
       else {
         // tangent-plane projection in metres
-        if (Math.abs(ny) > 0.985) b.u.push(qx, qz);
+        if (Math.abs(ny) > 0.985) b.u.add(qx, qz);
         else {
           let tx = nz, tz = -nx; const tl = Math.hypot(tx, tz); tx /= tl; tz /= tl; // T = up x n
           const bx = ny * tz, by = nz * tx - nx * tz, bz = -ny * tx; // B = n x T
-          b.u.push(qx * tx + qz * tz, bx * qx + by * qy + bz * qz);
+          b.u.add(qx * tx + qz * tz, bx * qx + by * qy + bz * qz);
         }
       }
     }
     // indices with winding auto-correction (Three.js front face: cross(b-a,c-a) agrees with normal)
-    const P = b.p, N = b.n;
+    const P = b.p.a, N = b.n.a;
     for (let t = 0; t < idx.length; t += 3) {
       const a = base + idx[t], c1 = base + idx[t + 1], c2 = base + idx[t + 2];
       const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2];
@@ -145,7 +157,7 @@ export class Builder {
       const vx = P[c2 * 3] - ax, vy = P[c2 * 3 + 1] - ay, vz = P[c2 * 3 + 2] - az;
       const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
       const nx = N[a * 3] + N[c1 * 3] + N[c2 * 3], ny = N[a * 3 + 1] + N[c1 * 3 + 1] + N[c2 * 3 + 1], nz = N[a * 3 + 2] + N[c1 * 3 + 2] + N[c2 * 3 + 2];
-      if (cx * nx + cy * ny + cz * nz < 0) b.i.push(a, c2, c1); else b.i.push(a, c1, c2);
+      if (cx * nx + cy * ny + cz * nz < 0) b.i.add(a, c2, c1); else b.i.add(a, c1, c2);
     }
     this.verts += n;
   }
@@ -159,14 +171,14 @@ export class Builder {
     const minimum=Math.min(sx,sy,sz),maximum=Math.max(sx,sy,sz);
     if(!o.noTop&&!o.noBottom&&minimum>=.5&&maximum<=12&&o.bevel!==false){
       const g=bevelGeometry(sx,sy,sz);
-      const p=g.attributes.position,n=g.attributes.normal,indices=Array.from({length:p.count},(_,i)=>i),edge=[];
+      const p=g.attributes.position,n=g.attributes.normal,edge=[];
       for(let i=0;i<p.count;i++){
         const nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i));
         if(ny>nx&&ny>nz)edge.push(p.getX(i)+sx/2,p.getZ(i)+sz/2,sx,-sz);
         else if(nx>nz)edge.push(p.getZ(i)+sz/2,p.getY(i)+sy/2,sz,sy);
         else edge.push(p.getX(i)+sx/2,p.getY(i)+sy/2,sx,sy);
       }
-      this.emit(mat,p.array,n.array,null,indices,x,y+sy/2,z,o.rx||0,o.ry||0,o.rz||0,edge);return;
+      this.emit(mat,p.array,n.array,null,g.index.array,x,y+sy/2,z,o.rx||0,o.ry||0,o.rz||0,edge);return;
     }
     const hx = sx / 2, hy = sy / 2, hz = sz / 2;
     const P = [], N = [], I = [], E = [];

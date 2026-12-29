@@ -201,3 +201,11 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Proof:** `tests/whole-game-offline.browser.mjs` presses that button, takes the server away, checks every file and enters each realm. Run it after changing the build, the service worker or `offlineFill.js`.
 - **After changing a city:** `node tools/world/city-footprints.mjs`, or landmarks may stand in its rock (a test notices).
 - **`createRealmLandmarks` waits for `wilds.bin` and `shapes.bin`** by leaving a step in its queue. Code that empties the queue in a loop must give the page a turn in between.
+
+## Room on a phone (29 Dec 2026)
+- **What went wrong:** on an iPhone the page was closed after choosing a hero ("A problem repeatedly occurred"). That is Safari ending a page that holds too much, not a script error. The worker that builds the cities kept its numbers in plain arrays and grew past 600 MB while several cities were built at once.
+- **`architecture/builder.js` writes into typed arrays** (`Numbers`). Never collect vertices in plain arrays there.
+- **On low and handhelds a town stands only while it can be seen.** `raze` in `worldArchitecture.js` and in `realmLandmarks.js` takes it down again; bodies and lights stay. Arrival waits for the nearest town only.
+- **On handhelds the geometry of a town lives on the graphics card alone** (`forget` in `lean.js`). Do not read `attribute.array` of a town after it was drawn. When the context is lost the towns are razed and built again.
+- **`core/lastVisit.js` notices a visit that was cut off** and `quality.js` then starts the next one with `spare` graphics, whatever tier was chosen. Choosing a quality in Settings ends that.
+- **Measured** (emulated iPhone, renderer process, peak while loading): 1,620 MB before, about 700 MB after. **Not verified:** a real iPhone.

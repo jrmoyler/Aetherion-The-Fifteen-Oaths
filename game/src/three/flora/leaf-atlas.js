@@ -163,17 +163,23 @@ export function* paintingLeaves(kind, size = 1024) {
     for (const g of sheets) g.restore();
     yield;
   }
+  // The painting is always the same; a phone keeps it at half the size, a quarter of the memory. Safari holds on to a
+  // canvas long after nobody uses it, so each is emptied at once.
+  const W = Math.min(size, CELL * 2), pixels = (g) => {
+    let from = g; if (W < CELL * 2) { const c = document.createElement('canvas'); c.width = c.height = W; from = c.getContext('2d', { willReadFrequently: true }); from.imageSmoothingQuality = 'high'; from.drawImage(g.canvas, 0, 0, W, W); }
+    const image = from.getImageData(0, 0, W, W); g.canvas.width = g.canvas.height = from.canvas.width = from.canvas.height = 0; return image;
+  };
   // Colour under transparent texels: without it mipmaps fringe every leaf with black.
-  const image = sheets[0].getImageData(0, 0, CELL * 2, CELL * 2), d = image.data; let R = 0, G = 0, B = 0, N = 0;
+  const image = pixels(sheets[0]), d = image.data; let R = 0, G = 0, B = 0, N = 0;
   for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) { R += d[i]; G += d[i + 1]; B += d[i + 2]; N++; }
   R /= N; G /= N; B /= N;
   yield;
   const data = new Uint8Array(d.length);
   for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; data[i] = d[i] * a + R * (1 - a); data[i + 1] = d[i + 1] * a + G * (1 - a); data[i + 2] = d[i + 2] * a + B * (1 - a); data[i + 3] = d[i + 3]; }
   const flip = (src, w) => { const out = new Uint8Array(src.length), row = w * 4; for (let y = 0; y < w; y++) out.set(src.subarray(y * row, y * row + row), (w - 1 - y) * row); return out; };
-  const texture = (bytes, space) => { const t = new THREE.DataTexture(flip(bytes, CELL * 2), CELL * 2, CELL * 2); t.colorSpace = space; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  const texture = (bytes, space) => { const t = new THREE.DataTexture(flip(bytes, W), W, W); t.colorSpace = space; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
   const map = texture(data, THREE.SRGBColorSpace);
   yield;
-  const made = { map, normalMap: texture(new Uint8Array(sheets[1].getImageData(0, 0, CELL * 2, CELL * 2).data.buffer), THREE.NoColorSpace), canvas: sheets[0].canvas, frond: Boolean(o.frond), mean: [R / 255, G / 255, B / 255] };
+  const made = { map, normalMap: texture(new Uint8Array(pixels(sheets[1]).data.buffer), THREE.NoColorSpace), frond: Boolean(o.frond), mean: [R / 255, G / 255, B / 255] };
   cache.set(key, made); return made;
 }

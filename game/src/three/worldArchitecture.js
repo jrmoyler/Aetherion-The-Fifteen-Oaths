@@ -11,6 +11,7 @@ import { cliffMaterial } from './ground/cliff.js';
 import { surfaceMaps, familyOf, bannerTexture, fallMaps, lavaMaps } from './architecture/surfaces.js';
 import { createWaterfallMaterial, createPoolWaterMaterial, createLavaMaterial, createFlameMaterial } from './architecture/elements.js';
 import { createCityYard, unload } from './architecture/cityShip.js';
+import { forget } from './lean.js';
 import { emblemPolys } from './architecture/emblems.js';
 
 const KEY_COLORS = {
@@ -87,7 +88,7 @@ function crystalline(mat, isIce) {
 // courts, forest terraces, observatories, theatres and mechanical causeways.
 // All geometry is native BufferGeometry / InstancedMesh; no Babylon renderer.
 const WAIT = Symbol('the worker is busy');
-export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stream ? createCityYard() : null } = {}) {
+export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stream ? createCityYard(ctx.quality?.name === 'low' || ctx.quality?.handheld ? { idle: 1000 } : {}) : null } = {}) {
   const dusk = { value: 0 };             // 0 by day, 1 at night: lamps, and the light they throw on the paving
   const wind = { value: new THREE.Vector3() };
   const elTime = { value: 0 };
@@ -95,6 +96,8 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
   const group=new THREE.Group();group.name='Fifteen canonical sanctuary cities';
   const metas=computeMetas(), cache=new Map(), anims=[];
   const low=ctx.quality?.name==='low';
+  // A phone closes a page that holds too much. There a town stands only while it can be seen, and only once in memory.
+  const handheld=!!ctx.quality?.handheld, frugal=stream&&(low||handheld);
   const texSize=low?256:512,scroll=new Set(),lavaScroll=new Set();
   // One sheet supplies all fifteen standards. UV views share its decoded image.
   const standards = typeof document === 'undefined' ? null : new THREE.TextureLoader().loadAsync(
@@ -230,6 +233,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     yield;
     const detail = yield* S.d.building(city, m.id + ':detail', material);
     yield;
+    const own = [...main, ...detail].map((p) => p.mesh.geometry);
     detail.push(...S.inst.build(city, m.id, getProtos(), material, { swap: town?.swap }));
     m.detail = detail.map(p => p.mesh);
     if (ctx.quality?.name === 'medium' && ctx.quality.shadows) {
@@ -243,12 +247,22 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
       vertices: main.reduce((s,p)=>s+(p.verts||0),0) + detail.reduce((s,p)=>s+(p.verts||0),0),
       instances: detail.reduce((s,p)=>s+(p.count||0),0),
     };
-    if (lean) { city.updateWorldMatrix(true, true); lean.add([...main, ...detail].map((p) => p.mesh)); }
+    if (lean) { city.updateWorldMatrix(true, true); m.release = lean.add([...main, ...detail].map((p) => p.mesh)); }
+    if (stream && handheld) for (const g of own) { g.userData.fleeting = true; for (const a of [g.index, ...Object.values(g.attributes)]) a.onUpload(forget); }
     m.built = true;
     m.assembly = null;
     // During play it is shown once its shaders are linked.
-    const ready = () => { m.shown = true; };
+    const ready = () => { m.shown = m.built; };
     if (stream && !m.arrival && ctx.render?.warm) ctx.render.warm(city, 4000).then(ready); else ready();
+  }
+
+  /** Take a town down again. Its plan, its bodies and its lights stay; the sight of it is built anew when somebody comes back. */
+  function raze(m) {
+    m.release?.(); m.release = null;
+    m.city.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh) o.geometry.dispose(); });   // what instances are made of is shared by all towns
+    for (let i = anims.length; i--;) if (anims[i].city === m.city) anims.splice(i, 1);
+    m.city.clear(); m.city.visible = false;
+    m.built = m.shown = m.arrival = m.detailed = false; m.assembly = m.detail = m.pieces = null;
   }
 
   for (const m of metas) {
@@ -269,7 +283,8 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     group.sanctuaries.push({oathId:m.id,center:m.oath.center,y:m.Y,shrine:world(shrine.x,shrine.y,shrine.z),spawn:{...world(...sp),ry:m.theta},npcSpots:S.npcs,qa:S.qa});
   }
 
-  const radius = low ? 1300 : 1900;
+  // Beyond 900 m the fog leaves a sixteenth of a town.
+  const radius = ctx.quality?.spared ? 600 : handheld ? 900 : low ? 1300 : 1900;
   // A saved hero may be in a different realm than their home oath. Warm only
   // cities visible at the actual welcome coordinates and yield to the loader.
   group.prepare = async position => {
@@ -287,6 +302,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
           deadline = performance.now() + 12;
         }
       }
+      if (frugal) return;   // the next ones follow during play
     }
   };
   // The plaza pieces come over the wire once a town is near enough to see them; their bodies are already in place.
@@ -315,6 +331,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
         next = m;
       }
       m.lastDistance = distance;
+      if (frugal && m.built && distance > radius + 300 && (!m.pieces || m.pieces.group)) raze(m);
       m.city.visible = visible && !!m.shown;
       const detailed = visible && distance < (low ? 420 : 620) + (m.detailed ? 24 : 0);
       if (m.detailed !== detailed && m.built) {
@@ -331,7 +348,9 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
       for (let step = job.next(); !step.done && step.value !== WAIT && performance.now() < end; step = job.next());
     }
   }
-  group.dispose=()=>yard?.dispose();
+  // A lost context takes with it what was only held there.
+  const stopLost = handheld ? ctx.bus?.on?.('render:lost', () => { for (const m of metas) if (m.built) raze(m); }) : null;
+  group.dispose=()=>{stopLost?.();yard?.dispose();};
   const practical=createPracticalLights(ctx.quality,lightSources);group.add(practical.group);
   let time=0;
   group.shrineAt=(x,z)=>group.sanctuaries.find(s=>Math.hypot(x-s.shrine.x,z-s.shrine.z)<12)||null;
