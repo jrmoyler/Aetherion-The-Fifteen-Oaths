@@ -11,6 +11,7 @@ let createMob, engage, mobDmg;
 export function bindMobs(fns) { ({ createMob, engage, mobDmg } = fns); }
 import { CREATURES } from '../creatures.js';
 import { segDist2, q2 } from './util.js';
+import { smash, forceOf } from './property.js';
 
 const rot = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); return [x * c + z * s, z * c - x * s]; };
 
@@ -220,6 +221,7 @@ export function strikeShape(S, m, mv, t, amount, hitSet) {
   const cx = t.shape === 'line' ? t.x + t.dx * t.len / 2 : t.x, cz = t.shape === 'line' ? t.z + t.dz * t.len / 2 : t.z;
   const list = S.grid.query(cx, cz, reachOf(t) + 3, [], (e) => e.alive && e.k !== 'n' && e.k !== 'o' && hostile(m, e));
   const reach = mv.h === 'tall' ? Infinity : mv.h === 'low' ? LOW_REACH : HEIGHT_REACH;
+  smash(S, m, cx, cz, reachOf(t), forceOf(m, amount) * (mv.shape ? 1 : .4), mv.element ?? m.element, (e, pad) => teleHits(t, e.x, e.z, pad), `mob/${mv.as}`, hitSet); // lingering ground gnaws
   let n = 0;
   for (const e of list) {
     if (hitSet?.has(e.id) || !teleHits(t, e.x, e.z, 0.25) || heightOver(S, e) > reach) continue;

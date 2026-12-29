@@ -106,3 +106,12 @@ test('each realm shows the name it has for you, why, what clears it, and what it
   assert.deepEqual(V.labelNotice({ oath: water, name: null, was: 'Well-Boiler', why: '' }).title, 'No longer Well-Boiler');
   assert.match(V.labelNotice({ oath: water, name: 'Clear Again', was: 'Well-Boiler', tone: .15, why: 'x' }).kicker, /now calls you/);
 });
+
+test('damaged town property offers mending at its price; sound pieces offer nothing', () => {
+  const e = { k: 'o', obj: 'prop', id: 'prop-01-0', sub: 'jars', name: "potter's jars", stage: 'broken' }, rich = { wilds: { materials: { timber: 9, stone: 9 } } };
+  assert.equal(V.objectAction({ ...e, stage: 'whole' }, rich), null);
+  assert.equal(V.objectAction({ ...e, sub: 'constructor' }, rich), null);
+  assert.deepEqual(V.objectAction(e, rich).send, { t: 'interact', id: 'prop-01-0' });
+  assert.match(V.objectAction(e, rich).label, /^Raise the potter's jars \(\d (stone|timber)/);
+  assert.match(V.objectAction({ ...e, stage: 'cracked' }, {}).label, /^Mend the potter's jars \(6 coins\)$/);
+});
