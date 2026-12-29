@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bakeScan, packScan, detailSurface } from './surfaceScans.js';
-import { Builder, Frame } from './architecture/builder.js';
+import { Builder, Frame, pack } from './architecture/builder.js';
 import { getProtos, treeProto, planterProto, vineProto } from './architecture/kit.js';
 
 test('mineral detail leaves other soil layers, height and contact shade intact', () => {
@@ -32,11 +32,11 @@ test('architecture conserves tint ratios and tangent normal length with scanned 
 test('a hanging standard has an anchored top, folded hem and unit-length normals', () => {
   const b = new Builder(new Frame());
   b.cloth('flag',0,5,0,2,3,0,8,6);
-  const {p, n, u, e} = b.buckets.get('flag');
+  const {p, n, u, e} = pack(b.buckets.get('flag'));
   for (let i = 0; i < p.length/3; i++) {
     const loose = e[4*i+1];
     assert.ok(Math.abs(Math.hypot(...n.slice(3*i,3*i+3))-1) < 1e-6);
-    assert.equal(loose, 1-u[2*i+1]);
+    assert.ok(Math.abs(loose-1+u[2*i+1]) < 1e-6);
     if (i < 9) assert.ok(loose === 0 && p[3*i+2] === 0);
     else assert.ok(p[3*i+2] < 0);
   }

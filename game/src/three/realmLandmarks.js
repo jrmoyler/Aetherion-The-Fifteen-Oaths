@@ -491,6 +491,8 @@ const INSTANCED = {
   fallen: (k) => [k.taiga().logG, k.taiga().capWood], stump: (k) => [k.taiga().stG, k.taiga().capWood],
   head: (k) => wild(k.carved('colossus'), k.weathered, () => [[k.ruins().headG.clone().scale(2.2, 2.2, 2.2).translate(0, 1.8, 0)], k.ruins().basMat]), mound: (k) => wild(k.carved('mound'), k.clay, () => [k.savanna().moundG, k.savanna().moundMat]),
 };
+/** A material made for one realm, and its pictures. */
+const finish = (material) => [material, material.map, material.normalMap].filter(Boolean);
 const shadowed = (mesh) => { mesh.castShadow = mesh.receiveShadow = true; return mesh; };
 const placed = (mesh, it) => { mesh.position.set(it.x, it.y, it.z); mesh.rotation.set(it.rx, it.ry, it.rz); mesh.scale.set(...it.s); return shadowed(mesh); };
 
@@ -530,7 +532,7 @@ const UNIQUE = {
     // Built in the frame of its own site (origin at the platform centre, unturned), then turned as one piece.
     const c = Math.cos(it.ry - .12), s = Math.sin(it.ry - .12), ground = (lx, lz) => heightAt(it.x + lx * c + lz * s, it.z - lx * s + lz * c);
     const city = BT.RECIPES.sunkenCity({ UX: 0, UZ: 0, UY: it.UY, ground }), geo = BT.worldUV(mergeGeometries(city.parts), 3.2); city.parts.forEach((part) => part.dispose()); own.push(geo);
-    const mesh = shadowed(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: city.stoneTex.map, normalMap: city.stoneTex.normal, roughness: .93 })));
+    const mesh = shadowed(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: city.stoneTex.map, normalMap: city.stoneTex.normal, roughness: .93 }))); own.push(...finish(mesh.material));
     mesh.position.set(it.x, 0, it.z); mesh.rotation.y = it.ry - .12; return mesh;
   },
   archipelago(it, kits, own) {
@@ -579,7 +581,7 @@ function realmBuilder(plan, kits, quality, lean) {
   });
   const unique = plan.items.filter((it) => UNIQUE[it.kind]);
   let egypt = null; const slots = { S: null, count: 0 };
-  if (unique.some((it) => ['pyramid', 'sphinx', 'temple', 'mudhouse'].includes(it.kind)) || plan.items.some((it) => it.kind === 'mudhouse')) steps.unshift(() => { egypt = BT.RECIPES.egyptMonuments({ group: new THREE.Group(), cx: () => 0, nw: () => -58 }); });
+  if (unique.some((it) => ['pyramid', 'sphinx', 'temple', 'mudhouse'].includes(it.kind)) || plan.items.some((it) => it.kind === 'mudhouse')) steps.unshift(() => { egypt = BT.RECIPES.egyptMonuments({ group: new THREE.Group(), cx: () => 0, nw: () => -58 }); for (const m of Object.values(egypt)) if (m?.isMaterial) own.push(...finish(m)); });
   if (unique.some((it) => it.kind === 'house')) steps.unshift(() => { kits.village(); slots.S = BT.vilSlots(); });
   for (const it of unique) steps.push(() => { const node = UNIQUE[it.kind](it, kits, own, egypt, slots); if (node === false) return false; if (node) { node.name = it.kind; group.add(node); if (node.isGroup) { for (const ring of node.userData.rings ?? []) ring.userData.moves = true; bake(node, own); } } });
   if (plan.items.some((it) => it.kind === 'mudhouse')) steps.push(() => {
@@ -598,9 +600,10 @@ function realmBuilder(plan, kits, quality, lean) {
 
 /**
  * Landmarks for the running game. A realm is planned, and its footprints made solid, when the player first comes
- * within `planRange` of its city; its meshes are built within `buildRange` and hidden beyond `showRange`.
+ * within `planRange` of its city; its meshes are built within `buildRange` and hidden beyond `showRange`. With `frugal`
+ * they are given back a little farther on: a phone has no room for every realm somebody has been to.
  */
-export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150, showRange = 1500, lean = null } = {}) {
+export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150, showRange = 1500, lean = null, frugal = false } = {}) {
   const collision = ctx.collision, canDraw = typeof document !== 'undefined' && !!ctx.scene;
   const kits = canDraw ? makeKits(ctx) : null, planned = new Map(), realms = new Map(), queue = [];
   const tmp = new THREE.Vector3();
@@ -615,6 +618,13 @@ export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150,
     }
     return made;
   }
+  function raze(id, realm) {
+    ctx.scene.remove(realm.group); realms.delete(id);
+    for (let i = queue.length; i--;) if (queue[i][0] === id) queue.splice(i, 1);
+    for (const thing of realm.own) thing.dispose?.();
+    // Shapes the realms share are sent across again wherever they are still drawn.
+    realm.group.traverse((node) => { if (node.isInstancedMesh) node.dispose(); node.geometry?.dispose(); });
+  }
   function update(dt, x, z) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
     time += Math.min(dt, .1);
@@ -625,6 +635,7 @@ export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150,
       if (!made || !canDraw || !made.items.length) continue;
       let realm = realms.get(oath.id);
       if (!realm && d < buildRange) { realm = realmBuilder(made, kits, ctx.quality?.name, lean); ctx.scene.add(realm.group); realms.set(oath.id, realm); queue.push(...realm.steps.map((step) => [oath.id, step])); }
+      if (realm && frugal && d > showRange + 200) { raze(oath.id, realm); continue; }
       if (realm) realm.group.visible = d < showRange;
     }
     if (!canDraw) return;
@@ -642,8 +653,8 @@ export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150,
     for (const realm of realms.values()) for (const node of realm.group.children) if (node.userData.rings) node.userData.rings.forEach((ring, i) => { ring.rotation.z = time * (.12 + i * .05); });
   }
   function dispose() {
-    for (const realm of realms.values()) { ctx.scene.remove(realm.group); for (const thing of realm.own) thing.dispose?.(); }
-    realms.clear(); queue.length = 0;
+    for (const [id, realm] of realms) raze(id, realm);
+    queue.length = 0;
   }
   return { update, dispose, planned, stats: () => ({ planned: planned.size, built: realms.size, pending: queue.length, solids }) };
 }

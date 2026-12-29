@@ -1,3 +1,4 @@
+import { cutVisits, forgiveVisits } from './lastVisit.js';
 // Device capability tiers. Every visual module reads ctx.quality and must degrade gracefully.
 //   renderScale   internal resolution multiplier (dynamic resolution may lower it further)
 //   msaa          hardware multisample count on the scene render target (1 = FXAA only)
@@ -53,7 +54,11 @@ export function pickTier({ touch, mem, cores, gpu }) {
   return 'medium';
 }
 
-export function detectQuality() {
+/** The lightest the game can be, for a device that closed the page last time. It comes before any tier chosen earlier. */
+export const spare = (tier, cuts, phone) => cuts >= (phone ? 1 : 2) ? { ...TIERS.low, renderScale: .65, particles: .25, grass: .05, handheld: true, spared: true } : tier;
+
+export function detectQuality() { return spare(chooseTier(), cutVisits(), appleTouch() || isTouch()); }
+function chooseTier() {
   const q = new URLSearchParams(location.search).get('q');
   let stored = null;
   try { stored = localStorage.getItem('aetherion.quality'); } catch { /* private mode */ }
@@ -92,5 +97,5 @@ export function createTierWatch(quality, { patience = 45, slowMs = 30 } = {}) {
   };
 }
 
-export function saveQuality(name) { try { localStorage.setItem('aetherion.quality', name); } catch { /* ignore */ } }
+export function saveQuality(name) { forgiveVisits(); try { localStorage.setItem('aetherion.quality', name); } catch { /* ignore */ } }
 export { TIERS };

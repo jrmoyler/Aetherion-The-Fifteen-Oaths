@@ -90,7 +90,7 @@ export function createSettings(ui) {
     const b = h('button', { type: 'button', 'aria-pressed': k === current ? 'true' : 'false' }, k);
     b.addEventListener('click', () => {
       chosen = k; seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      apply.hidden = chosen === current; ui.sfx('click');
+      apply.hidden = chosen === current && !ctx.quality?.spared; ui.sfx('click');
     });
     return b;
   }));

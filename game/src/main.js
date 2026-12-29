@@ -10,6 +10,7 @@ import sourceEnvironmentUrl from '../../runtime/ability-matrix/packs/handcast/pu
 import { createGameClock } from './core/gameClock.js';
 import { Bus } from './core/bus.js';
 import { createTierWatch, detectQuality, isTouch } from './core/quality.js';
+import { noteVisit } from './core/lastVisit.js';
 import { createInput } from './core/input.js';
 import { CollisionWorld } from './core/collision.js';
 import { installSkinBounds } from './three/skinBounds.js';
@@ -229,6 +230,7 @@ async function startClient() {
   if (import.meta.env?.PROD) setTimeout(() => ctx.offline.ahead(), 1500);
   const character = await ctx.ui.chooseCharacter();
   ctx.offline.enter();
+  const leave = noteVisit();
   ctx.character = character;
   const center = OATH_BY_ID[character.oath].center;
   ctx.setLoading(.1, 'Shaping the continent');
@@ -309,9 +311,11 @@ async function startClient() {
   ctx.ui.enterGame(); ctx.input.setEnabled(!unavailable);
   bus.emit('game:start', character);
   if (quality.gpu === 'software') ctx.ui.toast?.('This browser draws without the graphics card, so the picture is kept simple. Turning on hardware acceleration in its settings makes the game sharper and faster.', 'info', 12000);
+  if (quality.spared) ctx.ui.toast?.('Your device closed the game last time, so it now runs with lighter graphics. You can change this in Settings.', 'info', 12000);
   const fillSoon = setTimeout(() => ctx.offline.run().catch(() => {}), 20000);
   syncPause();
   ctx.dispose = () => {
+    leave();
     clearTimeout(fillSoon); ctx.offline.dispose();
     display.dispose();
     trial?.dispose();

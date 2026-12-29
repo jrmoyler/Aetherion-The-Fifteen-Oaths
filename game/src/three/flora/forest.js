@@ -200,7 +200,7 @@ export function createForest(ctx, motion) {
     try {
       const tree = growTree(key); if (!tree) throw new Error('no recipe');
       const form = tree.form; yield;
-      const atlas = canPaint ? yield* paintingLeaves(form.leaf) : null, bark = canPaint ? yield* paintingBark(form.bark) : null;
+      const atlas = canPaint ? yield* paintingLeaves(form.leaf, ctx.quality?.handheld || ctx.quality?.name === 'low' ? 512 : 1024) : null, bark = canPaint ? yield* paintingBark(form.bark) : null;
       sp = { key, form, height: tree.H, spread: tree.S, trunk: tree.trunk, needle: Boolean(FOLIAGE[form.leaf].needles), atlas, bark, parts: [], casters: [], resources: [] };
       const add = (tint, geometry, kind, from, to, sharp) => {
         const m = kind === 'leaf' ? leafMaterial(`forest-leaf-${key}`, sp, tree.H) : motion.sway(new THREE.MeshStandardMaterial({ name: `forest-wood-${key}`, map: sp.bark?.map ?? null, normalMap: sp.bark?.normalMap ?? null, color: tint, vertexColors: true, roughness: .93, metalness: 0 }), key, tree.H, 'wood');

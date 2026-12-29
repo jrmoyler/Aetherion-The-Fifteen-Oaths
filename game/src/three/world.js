@@ -42,7 +42,7 @@ export async function initWorld(ctx){
   let focusX=0, focusZ=0, cell='', disposed=false;
   let viewX=0, viewZ=0, ranges=detailRanges(tier,ctx.camera);
   const details=createBiomeDetails(ctx);
-  const landmarks=createRealmLandmarks(ctx,{lean});
+  const landmarks=createRealmLandmarks(ctx,{lean,frugal:low||!!ctx.quality?.handheld,...(ctx.quality?.handheld?{buildRange:950,showRange:1100}:null)});
   const terrainMat=terrainMaterial(ctx.quality?.name);
   const wind={time:{value:0},coverRange:{value:ranges.cover}};
   const flora=createRealmFlora(ctx,wind);

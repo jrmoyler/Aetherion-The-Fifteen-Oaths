@@ -14,18 +14,23 @@ const HEAVY = 3500, WORTH = 2200;
 // Bodies: the error allowed in metres, and the distance that earns it. Within arm's reach of the lens they stay as made.
 const BODY_ERRORS = [.006, .016, .045], BODY_REACH = 620, BODY_CLOSE = 7;
 
+/** For the buffers of a geometry nobody will read or send across again (`userData.fleeting`): the graphics card's copy is enough. */
+export function forget() { this.array = null; }
+
 export function createLean(quality, { reduce } = {}) {
   const tier = TIERS[quality?.name] ?? TIERS.medium, entries = new Set(), known = new WeakMap(), waiting = new Map(), eye = new Vector3(), at = new Vector3(), m = new Matrix4();
-  let worker = null, serial = 0, turn = 0, disposed = false;
+  let worker = null, resting = 0, serial = 0, turn = 0, disposed = false;
   function ask(job) {
     if (reduce) return Promise.resolve(reduce(job));
     if (typeof Worker === 'undefined') return Promise.reject(new Error('no worker'));
     worker ??= Object.assign(new Worker(new URL('./leanWorker.js', import.meta.url), { type: 'module', name: 'aetherion-lean' }), {
-      onmessage: ({ data }) => { const w = waiting.get(data.id); waiting.delete(data.id); if (data.err) w?.reject(new Error(data.err)); else w?.resolve(data.r); },
+      onmessage: ({ data }) => { const w = waiting.get(data.id); waiting.delete(data.id); if (data.err) w?.reject(new Error(data.err)); else w?.resolve(data.r); rest(); },
       onerror: () => { for (const w of waiting.values()) w.reject(new Error('worker failed')); waiting.clear(); },
     });
     return new Promise((resolve, reject) => { const id = ++serial; waiting.set(id, { resolve, reject }); worker.postMessage({ id, job }, [job.position.buffer, job.normal.buffer, job.index.buffer]); });
   }
+  // What a worker once needed it never gives back while it lives. The next town starts a new one.
+  function rest() { clearTimeout(resting); if (!waiting.size) resting = setTimeout(() => { if (waiting.size) return; worker?.terminate(); worker = null; }, 4000); resting.unref?.(); }
   const flat = (attribute) => { if (!attribute.isInterleavedBufferAttribute && attribute.array instanceof Float32Array) return attribute.array.slice(); const out = new Float32Array(attribute.count * 3); for (let i = 0; i < attribute.count; i++) { out[i * 3] = attribute.getX(i); out[i * 3 + 1] = attribute.getY(i); out[i * 3 + 2] = attribute.getZ(i); } return out; };
   /** The levels of a geometry: [{ sphere, index: BufferAttribute, ranges: [[start, count]], errors }]. */
   function levels(geometry, errors, cell = 0) {
@@ -122,6 +127,7 @@ export function createLean(quality, { reduce } = {}) {
     const geometry = mesh.geometry, cliff = /cliff/.test(`${mesh.name}|${mesh.material.name}`); if (!eligible(mesh) || geometry.index.count < 1500) return;
     levels(geometry, cliff ? [.3, .9, 2.4] : [.05, .2, .8], cliff ? 150 : 0).then((parts) => {
       if (entry.gone) return; const single = parts.length === 1;
+      if (geometry.userData.fleeting) for (const part of parts) part.index.onUpload(forget);
       for (const part of parts) {
         const g = view(geometry, part), piece = single ? mesh : new Mesh(g, mesh.material), state = { level: 0, scale: 1, away: null }; entry.own.push(g);
         if (single) lend(mesh, g, entry); else { piece.name = mesh.name; piece.castShadow = mesh.castShadow; piece.receiveShadow = mesh.receiveShadow; piece.matrixAutoUpdate = false; mesh.add(piece); }
@@ -156,5 +162,5 @@ export function createLean(quality, { reduce } = {}) {
       entry.next = 0;
     }
   }
-  return { add, update, get pending() { return waiting.size; }, dispose() { disposed = true; worker?.terminate(); waiting.clear(); for (const entry of entries) entry.gone = true; entries.clear(); } };
+  return { add, update, get pending() { return waiting.size; }, dispose() { disposed = true; clearTimeout(resting); worker?.terminate(); waiting.clear(); for (const entry of entries) entry.gone = true; entries.clear(); } };
 }
