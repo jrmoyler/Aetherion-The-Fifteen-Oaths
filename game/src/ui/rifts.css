@@ -79,6 +79,7 @@
 .rf-panel[hidden] { display: none; }
 .rf-x { min-width: 40px; min-height: 40px; background: none; border: 1px solid var(--rule); border-radius: 4px; color: var(--text); font-size: 22px; cursor: pointer; }
 .rf-wallet { margin: 10px 0 6px; font-size: 15px; color: #c9b8ff; }
+.rf-medal { display: inline-block; width: 32px; height: 32px; vertical-align: middle; margin-right: 6px; }
 .rf-wallet b { font-size: 20px; }
 .rf-dot { margin: 0 8px; color: var(--muted); }
 .rf-wallet > span:last-child { color: var(--text-2); font-size: 13px; }

@@ -3,8 +3,12 @@ import { OATH_BY_ID } from '@shared/oaths.js';
 import { witnessRecord } from './witnessRecord.js';
 import { h, esc } from './dom.js';
 import { ICONS } from './icons.js';
+import { questMarker } from './kiln-markers.js';
+import { kilnIcon } from './painted-icons.js';
 import { objectiveGuidance, trackedObjective } from './questNavigation.js';
 import { questTransition } from './hud-feedback.js';
+
+const badge = q => h('span', { class: 'ae-task-badge', html: kilnIcon(questMarker(q)) });
 
 export function createQuests(ui) {
   const { gs } = ui;
@@ -53,7 +57,7 @@ export function createQuests(ui) {
     }
     const goal = Number(q.goal) || 0; const prog = Math.min(goal || Infinity, Number(q.progress) || 0);
     row.el.classList.toggle('is-done', !!q.done);
-    row.el.innerHTML = `<div class="qt">${esc(q.title || 'Task')}</div>${q.text ? `<div class="qx">${esc(q.text)}</div>` : ''}
+    row.el.innerHTML = `<div class="qt"><span class="ae-task-badge">${kilnIcon(questMarker(q))}</span>${esc(q.title || 'Task')}</div>${q.text ? `<div class="qx">${esc(q.text)}</div>` : ''}
       ${goal ? `<div class="qp"><div class="ae-bar ae-bar--xp"><div class="ae-bar__fill" style="transform:scaleX(${(prog / goal).toFixed(3)})"></div></div><span class="ae-num">${prog} / ${goal}</span></div>` : ''}`;
   }
 
@@ -77,7 +81,7 @@ export function createQuests(ui) {
   function renderJournal() {
     const other = [...gs.quests.values()].filter(q => !q.done && q.id !== tracked?.id);
     const { wardDecision, campaignStep, campaignComplete, oath } = gs.you || {};
-    const signature = JSON.stringify([wardDecision, campaignStep, campaignComplete, oath, tracked?.id, tracked?.objective, tracked?.text, other.map(q => [q.id, q.title, q.text])]);
+    const signature = JSON.stringify([wardDecision, campaignStep, campaignComplete, oath, tracked?.id, tracked?.objective, tracked?.text, questMarker(tracked), other.map(q => [q.id, q.title, q.text, questMarker(q)])]);
     if (signature === journalSignature) return;
     journalSignature = signature;
     const entry = witnessRecord(gs.you);
@@ -97,13 +101,13 @@ export function createQuests(ui) {
     journalObjective.replaceChildren(...[
       banner, pips,
       h('small', { class: 'ae-story-objective__chapter' }, tracked?.storyTotal ? `${tracked.chapter} · ${tracked.storyStep} of ${tracked.storyTotal}` : tracked?.chapter || 'Current objective'),
-      h('h3', null, tracked?.objective || tracked?.waypoint?.label || tracked?.title || 'Explore the realms'),
+      h('h3', null, badge(tracked), tracked?.objective || tracked?.waypoint?.label || tracked?.title || 'Explore the realms'),
       tracked?.text ? h('p', null, tracked.text) : campaignComplete
         ? h('p', null, 'Visit a warden for a bounty, hunt a regional guardian or travel to another attuned shrine.') : null,
       tracked?.waypoint || campaignComplete ? h('button', { type: 'button', class: 'ae-btn', onclick: () => ui.openWindow('map') }, tracked ? 'View destination on map' : 'Open world map') : null,
     ].filter(Boolean));
     journalTasks.replaceChildren(...other.map(q => h('section', { class: 'ae-quest' },
-      h('h3', null, q.title), h('p', null, q.text))));
+      h('h3', null, badge(q), q.title), h('p', null, q.text))));
   }
 
   return {

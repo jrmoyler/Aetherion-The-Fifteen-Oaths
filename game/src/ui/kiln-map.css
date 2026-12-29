@@ -1,0 +1,27 @@
+/* The centre of the painted bezel is clear. Measure the canvas itself, so the
+   map range, panning and off-screen pins all agree with that aperture. */
+#ui .ae-minimap.ae-kiln-map { background:none; border:0; box-shadow:none; backdrop-filter:none; }
+#ui .ae-minimap.ae-kiln-map::before, #ui .ae-kiln-map .ae-minimap__view::after { content:none; }
+#ui .ae-minimap.ae-kiln-map .ae-minimap__view {
+  cursor:pointer; touch-action:none; width:100%; height:auto; margin:0;
+  aspect-ratio:1; background:none; border:0; box-shadow:none; border-radius:50%;
+}
+#ui .ae-kiln-map canvas {
+  inset:14%; width:72%; height:72%; clip-path:circle(50%); background:none;
+  box-shadow:0 0 8px #140a05;
+}
+.ae-minimap__rim { position:absolute; inset:0; pointer-events:none; }
+#ui .ae-kiln-map .ae-minimap__n { top:11%; color:#fff0c8; text-shadow:0 1px 3px #140a05,0 0 3px #140a05; }
+#ui:not(.is-touch) .ae-kiln-map { width:clamp(134px,16vw,248px); }
+#ui.is-touch .ae-minimap.ae-kiln-map { width:var(--touch-map-height); }
+#ui .ae-kiln-map > :is(.ae-titlebar,.ae-minimap__foot) {
+  position:absolute; inset-inline:0; z-index:2; border:1px solid #936632; border-radius:5px;
+  background:#170f0af2; box-shadow:0 2px 5px #0008;
+}
+#ui .ae-kiln-map > .ae-titlebar { bottom:0; }
+#ui .ae-kiln-map > .ae-minimap__foot { top:0; padding:4px 8px; }
+#ui .ae-kiln-map:not(:hover,:focus-within) > :is(.ae-titlebar,.ae-minimap__foot) { visibility:hidden; pointer-events:none; }
+.ae-map__reticle {
+  position:absolute; top:50%; left:50%; transform:translate(-50%, -50%);
+  width:48px; height:48px; pointer-events:none; filter:drop-shadow(0 1px 2px #100604);
+}

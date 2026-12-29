@@ -15,6 +15,7 @@ export function initObjectiveBeacon(ctx) {
   const thread = createGuidingThread(ctx);
   ctx.scene.add(thread.mesh);
   const group = new Group();
+  const guide = ctx.actors?.createGuide?.(group.position);
   group.name = 'Tracked covenant destination';
   group.visible = false;
   const ground = new Mesh(new RingGeometry(1.35, 1.55, 96), new MeshBasicMaterial({
@@ -42,6 +43,7 @@ export function initObjectiveBeacon(ctx) {
     const quest = trackedObjective(state?.quests);
     const destination = quest?.waypoint;
     thread.mesh.visible = false;
+    if (guide) guide.actor.visible = false;
     if (!state?.inGame || state.you?.districts?.trial || !player?.alive || !destination || ctx.cinematicActive) {
       group.visible = false;
       return;
@@ -76,7 +78,15 @@ export function initObjectiveBeacon(ctx) {
         group.add(seal);
       }).catch(() => { /* the original pointer remains available offline */ });
     }
-    pointer.visible = !(showSeal && seal);
+    if (guide && distance <= 90 && !state.inCombat && !(showSeal && seal)) {
+      const a = guide.actor;
+      a.name = target !== destination ? 'Sanctuary road' : quest.saga ? quest.title : destination.label || quest.title;
+      a.distance = Math.round(distance);
+      a.visible = !!a.name;
+      // A placed guide replaces the floating shard. Keep the shard as a
+      // fallback when the projected marker does not fit around other panels.
+    }
+    pointer.visible = !(showSeal && seal) && !(guide?.actor.visible && guide.shown());
     if (seal) {
       seal.visible = !!showSeal;
       seal.position.copy(pointer.position);
@@ -87,6 +97,7 @@ export function initObjectiveBeacon(ctx) {
 
   return { dispose() {
     disposed = true;
+    guide?.dispose();
     if (seal) release(seal);
     off(); thread.dispose(); scenery.dispose(); group.removeFromParent();
     for (const mesh of [ground, pointer]) { mesh.geometry.dispose(); mesh.material.dispose(); }

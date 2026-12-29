@@ -81,6 +81,7 @@ function createActors(ctx) {
 
   const api = {
     camera: orbit.cam,
+    createGuide: (position) => plates.createGuide(position),
     player: null,
     entities,
     get: (id) => (id === selfId || id === 'self' ? player : entities.get(id)) ?? null,

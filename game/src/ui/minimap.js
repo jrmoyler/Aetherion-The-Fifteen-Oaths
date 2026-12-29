@@ -5,6 +5,9 @@ import { riftMarkers } from './hud-feedback.js';
 import { requestRaster, rasterToCanvas } from './terrainService.js';
 import { sanctuaries, ROUTE_SEGMENTS, ENTITY_STYLE } from './mapData.js';
 import { emblemImage, emblemSVG, emblemRect } from './emblems.js';
+import { kilnIcon } from './painted-icons.js';
+import { drawQuestMarker } from './quest-map.js';
+import './kiln-map.css';
 import { ICONS } from './icons.js';
 import { CREATURES } from '@shared/creatures.js';
 import { prefs } from './prefs.js';
@@ -27,8 +30,9 @@ export function createMinimap(ui) {
   const zin = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': 'Zoom in', html: ICONS.plus });
   const zout = h('button', { class: 'ae-iconbtn', type: 'button', 'aria-label': 'Zoom out', html: ICONS.minus });
   const mapBtn = h('button', { class: 'ae-iconbtn', type: 'button', 'data-action': 'map', 'data-name': 'World map', 'aria-label': 'World map', title: 'World map', html: ICONS.map });
-  const view = h('div', { class: 'ae-minimap__view' }, canvas, h('span', { class: 'ae-minimap__n' }, 'N'));
-  const el = h('div', { class: 'ae-minimap ae-panel ae-int' },
+  const rim = h('span', { class: 'ae-minimap__rim', 'aria-hidden': 'true', html: kilnIcon('frame/minimap') });
+  const view = h('div', { class: 'ae-minimap__view', role: 'button', tabindex: '0', 'aria-label': 'Open world map. Pinch to zoom minimap.' }, canvas, rim, h('span', { class: 'ae-minimap__n' }, 'N'));
+  const el = h('div', { class: 'ae-minimap ae-panel ae-int ae-kiln-map' },
     h('div', { class: 'ae-titlebar' }, em, title, h('div', { class: 'ae-minimap__btns' }, zout, zin, mapBtn)),
     view,
     h('div', { class: 'ae-minimap__foot' }, coords, net));
@@ -38,6 +42,31 @@ export function createMinimap(ui) {
   zout.addEventListener('click', () => { zoom = Math.min(ZOOMS.length - 1, zoom + 1); ui.sfx('click'); });
   mapBtn.addEventListener('click', () => { ui.toggleWindow('map'); });
   view.addEventListener('click', () => ui.toggleWindow('map'));
+  view.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) ui.toggleWindow('map');
+    }
+  });
+  // Mobile has no hover toolbar. A two-finger gesture changes the existing
+  // zoom index without opening the full map or moving the game camera.
+  let pinch = 0;
+  const span = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  view.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault();
+    pinch = span(e.touches);
+  }, { passive: false });
+  view.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const d = span(e.touches);
+    if (Math.abs(d - pinch) >= 16) {
+      zoom = clamp(zoom + (d > pinch ? -1 : 1), 0, ZOOMS.length - 1);
+      pinch = d;
+    }
+  }, { passive: false });
+  for (const type of ['touchend', 'touchcancel']) view.addEventListener(type, () => { pinch = 0; });
 
   // Rifts (owned by the loop module): `ctx.rifts` and/or `rifts:changed`. Both are optional.
   let rifts = null;
@@ -75,7 +104,7 @@ export function createMinimap(ui) {
 
   let cw = 0, chh = 0, dpr = 1;
   function resize() {
-    const r = view.getBoundingClientRect();
+    const r = canvas.getBoundingClientRect();
     dpr = Math.min(compact ? 2 : 3, devicePixelRatio || 1);
     cw = Math.max(1, r.width); chh = Math.max(1, r.height);
     const width = Math.round(cw * dpr), height = Math.round(chh * dpr);
@@ -89,6 +118,8 @@ export function createMinimap(ui) {
     title.textContent = oath.name;
     em.innerHTML = emblemSVG(oath.id, { title: false });
   }
+
+  const edgeScale = (x, y, inset) => Math.min(1, Math.max(0, Math.min(cw, chh) / 2 - inset) / Math.max(1, Math.hypot(x, y)));
 
   function draw() {
     if (!cw) resize();
@@ -181,7 +212,7 @@ export function createMinimap(ui) {
         const dx = (r.x - p.x) * s, dy = -(r.z - p.z) * s;
         const x = dx * Math.cos(rotation) - dy * Math.sin(rotation);
         const y = dx * Math.sin(rotation) + dy * Math.cos(rotation);
-        const edge = Math.min(1, (cw / 2 - 9) / Math.max(1, Math.abs(x)), (chh / 2 - 9) / Math.max(1, Math.abs(y)));
+        const edge = edgeScale(x, y, 9);
         const off = edge < 1;
         const k = still || !r.active ? 0.5 : 0.5 + 0.5 * Math.sin(t * 4 + String(r.id ?? '').length);
         const size = (off ? 4.5 : 5.5) + (r.tier - 1) * 0.6;
@@ -207,7 +238,7 @@ export function createMinimap(ui) {
     for (const m of ui.eventMarkers?.() ?? []) {
       const dx = (m.x - p.x) * s, dy = -(m.z - p.z) * s, rotation = rotate ? -head : 0;
       const x = dx * Math.cos(rotation) - dy * Math.sin(rotation), y = dx * Math.sin(rotation) + dy * Math.cos(rotation);
-      const edge = Math.min(1, (cw / 2 - 10) / Math.max(1, Math.abs(x)), (chh / 2 - 10) / Math.max(1, Math.abs(y)));
+      const edge = edgeScale(x, y, 10);
       g.save(); g.translate(cw / 2 + x * edge, chh / 2 + y * edge);
       g.fillStyle = '#141018'; g.strokeStyle = m.color; g.lineWidth = 2; g.beginPath();
       if (m.kind === 'worldboss') { for (let i = 0; i < 10; i++) { const r = i % 2 ? 3 : 7, a = -Math.PI / 2 + i * Math.PI / 5; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); }
@@ -217,17 +248,30 @@ export function createMinimap(ui) {
       g.restore();
     }
     const goal = trackedObjective(gs.quests);
-    if (goal?.chapter) {
+    if (goal) {
       const waypoint = routedWaypoint(p, goal.waypoint);
       const dx = (waypoint.x - p.x) * s, dy = -(waypoint.z - p.z) * s;
       const rotation = rotate ? -head : 0;
       const x = dx * Math.cos(rotation) - dy * Math.sin(rotation);
       const y = dx * Math.sin(rotation) + dy * Math.cos(rotation);
-      const scale = Math.min(1, (cw / 2 - 10) / Math.max(1, Math.abs(x)), (chh / 2 - 10) / Math.max(1, Math.abs(y)));
+      // A nearby objective is often only four pixels away. Preserve the player
+      // arrow and connect the displaced badge to the actual position.
+      const distance = Math.hypot(x, y), radius = compact ? 16 : 20;
+      const scale = edgeScale(x, y, 10);
       g.save(); g.translate(cw / 2 + x * scale, chh / 2 + y * scale);
-      g.beginPath(); g.moveTo(0, -6); g.lineTo(6, 0); g.lineTo(0, 6); g.lineTo(-6, 0); g.closePath();
-      g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2;
-      g.fill(); g.stroke(); g.restore();
+      if (distance < radius) {
+        const dx = distance ? x * (radius / distance - 1) : 0;
+        const dy = distance ? y * (radius / distance - 1) : -radius;
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(dx, dy);
+        g.lineWidth = 1; g.strokeStyle = '#f7c777'; g.stroke();
+        g.translate(dx, dy);
+      }
+      if (!drawQuestMarker(g, goal, 0, 0, compact ? 14 : 18)) {
+        g.beginPath(); g.moveTo(0, -6); g.lineTo(6, 0); g.lineTo(0, 6); g.lineTo(-6, 0); g.closePath();
+        g.fillStyle = '#f7c777'; g.strokeStyle = '#21170c'; g.lineWidth = 2;
+        g.fill(); g.stroke();
+      }
+      g.restore();
     }
     // inner frame vignette
     const vg = g.createRadialGradient(cw / 2, chh / 2, Math.min(cw, chh) * 0.35, cw / 2, chh / 2, Math.max(cw, chh) * 0.75);

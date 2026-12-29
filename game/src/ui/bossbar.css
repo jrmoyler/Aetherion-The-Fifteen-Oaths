@@ -47,3 +47,26 @@
   #ui.is-touch .bossbar { left: var(--touch-left); right: calc(var(--touch-right) + 104px); width: auto; transform: none; top: calc(var(--touch-top) + 108px); }
   #ui.is-touch .bossbar__name { font-size: 16px; }
 }
+
+.bossbar__badge { display:inline-block; width:16px; height:16px; margin-right:5px; vertical-align:middle; line-height:0; }
+.bossbar__castname { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bossbar__cast { display:flex; align-items:center; justify-content:center; height:24px; padding:0 3px; }
+.bossbar__badge { width:20px; height:20px; }
+.bossbar__warning { position:relative; flex:none; margin:0 0 0 5px; }
+.bossbar__warning[hidden] { display:none; }
+@media (max-width:960px) { .bossbar__cast { width:98%; box-sizing:border-box; } }
+.bossbar__crest { position:relative; display:inline-block; width:1.65em; height:1.65em; vertical-align:middle; margin-right:.28em; }
+.bossbar__crest > .ae-painted-icon { position:absolute; inset:0; }
+.bossbar__seal { position:absolute; inset:22%; background:#140d09; border-radius:50%; }
+
+/* Reserve the actual Kiln portrait width on each side of the centred bar. */
+@media (min-width:900px) {
+  #ui:not(.is-touch) .bossbar {
+    width:min(560px, calc(100vw - 2 * (clamp(314px,30vw,490px) + var(--gut) + 10px + max(var(--sal),var(--sar)))));
+  }
+}
+@media (orientation:portrait) {
+  #ui.is-touch .bossbar { top:calc(var(--touch-top) + 96px); }
+  #ui.is-touch .bossbar__name { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+  #ui.is-touch:has(.bossbar.is-on) .ae-hud .ae-unit--target { top:calc(var(--touch-top) + 220px); }
+}

@@ -4,10 +4,10 @@
   gap: 4px;
   width: 100%;
   box-sizing: border-box;
-  padding: 9px 12px;
-  border: 1px solid rgba(227, 189, 116, .3);
-  border-left: 2px solid #e3bd74;
-  background: linear-gradient(90deg, rgba(10, 15, 22, .94), rgba(10, 15, 22, .78));
+  padding: 9px 12px 9px clamp(30px, 3.4vw, 52px);
+  border: 0;
+  background: linear-gradient(90deg, #140e0cea 0%, #140e0cd9 72%, transparent);
+  text-shadow: 0 1px 3px #0b0603, 0 0 5px #0b0603;
   color: var(--text);
   text-align: left;
   pointer-events: auto;
@@ -23,14 +23,14 @@
   letter-spacing: .07em;
   text-transform: uppercase;
 }
-.ae-story-objective__action { font: 600 17px/1.15 var(--serif); }
+.ae-story-objective__action { font: 600 clamp(17px, 1.6vw, 24px)/1.15 var(--serif); }
 .ae-story-objective__direction { color: #fcdeb0; font: 600 12px/1.3 var(--sans); }
 .ae-story-objective__hint { color: var(--text-2); font: 12px/1.35 var(--sans); }
 #ui.is-touch .ae-help-dock .ae-story-objective {
   position: relative;
   inset: auto;
   width: 100%;
-  padding: 7px 9px;
+  padding: 7px 9px 7px 27px;
 }
 #ui.is-touch .ae-story-objective__action { font-size: 16px; }
 #ui.is-touch .ae-story-objective__hint { font-size: 12px; }
@@ -87,3 +87,12 @@
 .ae-witness-record .ae-dossier__landscape { margin-bottom: 14px; }
 .ae-witness-record h3 { font: 600 24px/1.15 var(--serif); margin: 5px 0 8px; }
 .ae-witness-record p { margin: 0; }
+.ae-task-badge { display:inline-block; width:1.35em; height:1.35em; margin-right:.4em; vertical-align:middle; }
+.ae-story-objective::before {
+  content:''; position:absolute; inset:0 auto 0 5%; width:1px;
+  background:linear-gradient(transparent,#e5a549 15%,#e5a549 27%,transparent 27% 64%,#e5a549 64%,transparent);
+}
+.ae-story-objective__mark {
+  position:absolute; left:5%; top:46%; width:clamp(30px, 3.7vw, 56px); aspect-ratio:1;
+  transform:translate(-50%, -42%); filter:drop-shadow(0 1px 3px #160a04);
+}

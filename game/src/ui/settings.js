@@ -5,6 +5,7 @@
 // Controller, each as a section in `body`; every section in there becomes a tab by its heading.
 import { h, setForcedReducedMotion } from './dom.js';
 import { ICONS } from './icons.js';
+import { kilnIcon } from './painted-icons.js';
 import { prefs } from './prefs.js';
 import { saveQuality, TIERS } from '../core/quality.js';
 import { offlineSection } from './offlineView.js';
@@ -25,7 +26,9 @@ export function createSettings(ui) {
   function drawHub() {
     if (!ui.gs.inGame) return;
     hub.replaceChildren(...HUB.filter(([id]) => ui.hasWindow?.(id) && (id !== 'world' || ui.root.classList.contains('has-world'))).map(([id, label, what, action]) => {
-      const b = h('button', { type: 'button', class: 'ae-hub', 'data-action': action }, h('span', { class: 'n' }, label), h('small', null, what), action && !ui.touchMode && keyOf(action) ? h('kbd', null, keyOf(action)) : null);
+      const mark = h('span', { class: 'ae-hub__mark', 'aria-hidden': 'true', html: kilnIcon('hud/' + (id === 'world' ? 'party' : id)) });
+      const b = h('button', { type: 'button', class: 'ae-hub', 'data-action': action }, h('span', { class: 'n' }, mark, label), h('small', null, what), action && !ui.touchMode && keyOf(action) ? h('kbd', null, keyOf(action)) : null);
+      if (action && ctx.input?.padBindings?.[action]) ui.gamepad?.injectSlot?.(b, action);
       b.onclick = () => { ui.sfx('click'); ui.openWindow(id); };
       return b;
     }));

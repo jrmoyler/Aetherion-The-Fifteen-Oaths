@@ -2,9 +2,15 @@
 // It runs during the Story as well (the field guide is hidden there), never takes focus, never pauses anything,
 // and a lesson that has been done once is never offered again. Rules and persistence: coachLogic.js.
 import { h } from '../dom.js';
+import { kilnIcon } from '../painted-icons.js';
 import { prefs } from '../prefs.js';
 import { trackedObjective } from '../questNavigation.js';
 import { COACH_KEY, acknowledge, dismiss, learn, nextLesson, readCoach, writeCoach, TOUCH_BRIEF } from './coachLogic.js';
+
+const LESSON_ART = {
+  strike: 'command/attack', mount: 'command/summon-mount', dodge: 'hud/dodge', sprint: 'hud/sprint',
+  glide: 'hud/glider', mastery: 'hud/mastery', records: 'hud/records', potion: 'hud/potion', ether: 'hud/ether', map: 'hud/map',
+};
 
 const HOLD_MS = 14000;   // a lesson stays this long unless it is done or dismissed first
 const REST_MS = 9000;    // quiet time between two lessons
@@ -15,10 +21,11 @@ export function createCoach(ui, { controlName, has }) {
   const coach = read();
   const save = () => { try { localStorage.setItem(COACH_KEY, writeCoach(coach)); } catch { /* private browsing */ } };
 
+  const picture = h('span', { 'aria-hidden': 'true', style: { width: '32px', height: '32px', flex: 'none' } });
   const kicker = h('small', null, 'Tip');
   const text = h('span');
   const ok = h('button', { type: 'button', 'aria-label': 'Dismiss this tip' }, 'Got it');
-  const el = h('div', { class: 'cn-coach', hidden: true, role: 'status', 'aria-live': 'polite' }, h('p', null, kicker, text), ok);
+  const el = h('div', { class: 'cn-coach', hidden: true, role: 'status', 'aria-live': 'polite' }, picture, h('p', null, kicker, text), ok);
   (ui.hud.notes ?? ui.hud.el).append(el);
 
   let showing = null, shownAt = 0, quietUntil = 0;
@@ -100,6 +107,8 @@ export function createCoach(ui, { controlName, has }) {
     const lesson = nextLesson(coach, s);
     if (!lesson) return;
     showing = lesson; shownAt = t();
+    picture.innerHTML = kilnIcon(LESSON_ART[lesson.id]);
+    picture.hidden = !picture.firstElementChild;
     text.textContent = words(lesson, s);
     el.hidden = false; el.classList.remove('is-in'); void el.offsetWidth; el.classList.add('is-in');
   }

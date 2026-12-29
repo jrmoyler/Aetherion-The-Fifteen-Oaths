@@ -1,5 +1,6 @@
 // Chat box with channel tabs (All / Say / World / Oath / Combat). Enter focuses; input uses
 // ctx.input.setTyping so movement keys don't leak. Sends {t:'chat', text, channel}.
+import { kilnIcon } from './painted-icons.js';
 import { h, esc } from './dom.js';
 
 const CHANNELS = ['say', 'world', 'oath'];
@@ -22,7 +23,7 @@ export function createChat(ui) {
   // Only a keyboard has a key for chat; a pad opens it with nothing, so nothing is printed.
   const openKey = h('span'), nameKey = () => { const k = ui.controls.name('chat'); openKey.textContent = k ? ` · ${k}` : ''; };
   nameKey(); ctx.bus.on('input:device', nameKey);
-  const open = h('button', { class: 'ae-chat__open', type: 'button', 'aria-expanded': 'false' }, 'Chat', openKey);
+  const open = h('button', { class: 'ae-chat__open', type: 'button', 'aria-expanded': 'false' }, h('i', { 'aria-hidden': 'true', html: kilnIcon('hud/chat') }), 'Chat', openKey);
   const el = h('div', { class: 'ae-chat ae-int' }, open, h('div', { class: 'ae-chat__tabs', role: 'tablist' }, tabEls), log, h('div', { class: 'ae-chat__input' }, chanBtn, input));
   open.addEventListener('click', () => focus());
   const lines = [];
