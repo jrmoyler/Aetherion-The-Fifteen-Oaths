@@ -659,7 +659,7 @@ function createActors(ctx) {
       if (a.kind === 'mob') creatures.creatureFrame(a, dt, animationNow, creatureEnv); // creature-client
       feedGraph(a, d < 22);
       const hs = ctx.juice?.animScale?.(a) ?? 1;
-      a.body.animator.update(dt * hs); a.body.arsenalHandle?.rest?.(dt * hs, a.body.animator);
+      a.brace?.before(); a.body.animator.update(dt * hs); a.brace?.after(dt * hs); a.body.arsenalHandle?.rest?.(dt * hs, a.body.animator); // folk: a host ducks and turns to trouble where they stand
       const detailed = a.rank < detailLimit;
       a.body.updateCoat?.(d, detailed);
       a.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion, detailed ? d : Infinity);

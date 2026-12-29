@@ -17,12 +17,14 @@ export function makeSpeech(ctx) {
       if ((look -= dt) <= 0 && slots.some((s) => s.left > 0)) { look = .5; cards = [...document.querySelectorAll('.ae-story-objective, .ae-notes, .ae-minimap')].filter((el) => el.offsetHeight).map((el) => el.getBoundingClientRect()); }
       for (const s of slots) {
         if (s.left <= 0) { if (s.who) { s.who = null; s.el.style.opacity = 0; } continue; }
-        s.left -= dt; at.set(s.who.x, s.who.y + 2.12 * s.who.scale, s.who.z); const near = s.who.distance < 13; at.project(ctx.camera);
+        s.left -= dt; at.set(s.who.x, s.who.y + 2.12 * s.who.scale, s.who.z); const near = s.who.distance < 22; at.project(ctx.camera);
         const on = near && !s.who.hidden && at.z < 1 && Math.abs(at.x) < .92 && Math.abs(at.y) < .9 && !ctx.cinematicActive && s.left > .2;
         if (!on) { s.el.style.opacity = 0; continue; }
         s.size ??= [s.el.offsetWidth, s.el.offsetHeight];
-        const x = Math.round((at.x + 1) / 2 * innerWidth - s.size[0] * .3), y = Math.round((1 - at.y) / 2 * innerHeight - s.size[1]);
-        s.el.style.opacity = x + s.size[0] > innerWidth || cards.some((c) => x < c.right && x + s.size[0] > c.left && y < c.bottom && y + s.size[1] > c.top) ? 0 : 1;
+        const x = Math.max(8, Math.min(innerWidth - s.size[0] - 8, Math.round((at.x + 1) / 2 * innerWidth - s.size[0] * .3))); let y = Math.round((1 - at.y) / 2 * innerHeight - s.size[1]);
+        const over = (c) => x < c.right && x + s.size[0] > c.left && y < c.bottom && y + s.size[1] > c.top;
+        for (const c of cards) if (over(c) && c.bottom - y < 60) y = Math.round(c.bottom + 6); // half behind a panel: step out from under it
+        s.el.style.opacity = cards.some(over) ? 0 : 1;
         s.el.style.transform = `translate(${x}px,${y}px)`;
       }
     },
