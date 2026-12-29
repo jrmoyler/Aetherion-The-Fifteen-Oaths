@@ -83,3 +83,10 @@ from `net:snap` (`ctx.actors` skips them). Everything must be drawn on all four 
 
 See [Campaign validation](CAMPAIGN_VALIDATION.md) for the three combat routes, repeatable checks
 and the limits of the evidence.
+
+## Property, renown and path
+- **Deeds:** `wreck` `{text, element, defending, n}`, once per technique, weight up to 5; `mend` `{text, own, beast}`. Raise them through `S.deed` with `x` and `z`; the covenant weighs them first, then renown and path.
+- **Property entities** are `k:'o'` with `pub:{obj:'prop', sub, oath, stage:'whole'|'cracked'|'broken'}`. Event `{type:'prop', op:'hit'|'break'|'mend', id, sub, oath, src, el, stage, x, z}`; cracking is `hit` with stage `cracked`, and `src` is null when the town repairs.
+- **`you.renown`** = `{name, towns:{[oathId]:{label, name, tone, heat, why, clear, rumour?}}}`. Events `{type:'label', id, oath, label, name, tone, was, why}` and `{type:'warden', id, oath, warn, text}`.
+- **`you.path`** = `{calling, rank, aspects, techniques, unlocks}`. Event `{type:'path', id, kind:'calling'|'rank'|'unlock'|'technique', ...}`.
+- **Townsfolk** exist on the client only and read `you.renown`, `label` and `prop`.

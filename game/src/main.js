@@ -289,7 +289,7 @@ async function startClient() {
   const spawn = ctx.actors.player?.position;
   await Promise.all([
     ctx.actors.ready?.(),
-    ctx.vfx.prepare?.(ctx.combat.hotbar),
+    ctx.vfx.prepare?.(ctx.combat.hotbar), ctx.vfx.fx?.signatures?.prepare(OATH_BY_ID[ctx.character?.oath]?.element),
     ctx.world.architecture.prepare(spawn),
     // A resumed hero may be far from the initial oath. Restore missing ground
     // around that position without waiting for distant terrain.

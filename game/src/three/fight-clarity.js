@@ -24,9 +24,11 @@ export const PROTECT = Object.freeze({
   target: Object.freeze({ thin: .74, cap: .46, room: 1.05 }),
   danger: Object.freeze({ thin: .8, cap: .42, room: 1.05 }),
   hound: Object.freeze({ thin: .96, cap: .32, room: 1.22 }),
+  // Nothing hides a colossus, and its outline fills the view: were solids cut over it, every blow against it would strike unseen.
+  titan: Object.freeze({ thin: .58, cap: .62, room: 1 }),
   mark: Object.freeze({ thin: .6, cap: .4, room: 1 }),
 });
-export const LIGHT_CAP = 2.7;
+export const LIGHT_CAP = 2.7, TITAN = 4.2;
 
 const body = Array.from({ length: SLOTS }, () => new Vector4(0, 0, -1, 0)), shape = Array.from({ length: SLOTS }, () => new Vector4(1, 1, 0, 9));
 /** Shared by every guarded material. body: screen x, y (-1..1), view depth, projected half-thickness in metres; shape: 1/half width, 1/half height, thin, cap. */
@@ -62,15 +64,20 @@ const TAILS = {
   add: 'gl_FragColor.rgb *= g.x * min(1., g.y / max(l * gl_FragColor.a, 1e-4));',
   glow: 'gl_FragColor *= g.x * min(1., g.y / max(l, 1e-4));',
   veil: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= g.x * mix(g.x, 1., smoothstep(.03, .22, l));',   // black smoke hides a black hound: it thins twice
+  // Ground treatment lies under the feet and covers nobody: thinned like a veil it leaves a pale hole round every body.
+  ground: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= mix(1., g.x, .25);',
+  // A thrown or swung solid is there for a third of a second and is the thing to look at: it opens a little, not away.
+  brief: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= mix(.62, 1., g.z)) discard;',
   solid: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= g.z) discard; gl_FragColor.rgb *= min(1., max(g.y, .8) / max(l, 1e-4));',
 };
-/** Which of the four a material is, or null when the rule has no business with it. */
+/** Which of the six a material is, or null when the rule has no business with it. */
 export function tailOf(material) {
   if (!material || material.isShadowMaterial || material.isMeshDepthMaterial || material.colorWrite === false) return null;
+  if (material.userData?.fightGround && material.transparent) return 'ground';
   if (material.blending === AdditiveBlending) return material.premultipliedAlpha ? 'glow' : 'add';
   if (material.blending === CustomBlending) return material.blendSrc === OneFactor ? 'glow' : 'veil';
   if (material.blending !== NormalBlending) return null;
-  return material.transparent ? (material.premultipliedAlpha ? 'glow' : 'veil') : 'solid';
+  return material.transparent ? (material.premultipliedAlpha ? 'glow' : 'veil') : material.userData?.fightBrief ? 'brief' : 'solid';
 }
 const MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/;
 /** Pure: the guarded fragment shader, or null when it cannot be one (no main, a second render target, already guarded). */
@@ -94,7 +101,7 @@ export function guardMaterial(material) {
   };
   // The default key is the text of the hook, which is now this one for everybody: keep what the material had.
   const own = key === Object.getPrototypeOf(material).customProgramCacheKey ? () => hook.toString() : () => key.call(material);
-  material.customProgramCacheKey = () => `${own()}|fight-6:${tailOf(material)}`;
+  material.customProgramCacheKey = () => `${own()}|fight-7:${tailOf(material)}`;
   material.needsUpdate = true;
   return true;
 }
@@ -165,7 +172,7 @@ export function createFightClarity(ctx) {
       // Quadrupeds present their long axis broadside. A humanoid capsule leaves
       // both muzzle and tail outside the clearing when the animal turns.
       const width = hound ? Math.max(wideOf(a, t), t * 1.04) : wideOf(a, t);
-      put(a.position.x, a.position.y, a.position.z, t, width, hound ? PROTECT.hound : mine ? PROTECT.target : PROTECT.danger);
+      put(a.position.x, a.position.y, a.position.z, t, width, hound ? PROTECT.hound : t > TITAN ? PROTECT.titan : mine ? PROTECT.target : PROTECT.danger);
     }
     for (const m of marks) { const s = m.geometry.boundingSphere; if (m.parent && s) put(s.center.x, s.center.y, s.center.z, 0, Math.min(6, s.radius), PROTECT.mark, true); }
     clarity.uFightCount.value = n;

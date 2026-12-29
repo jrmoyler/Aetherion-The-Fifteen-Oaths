@@ -25,6 +25,7 @@
 //   respawnAt(S, p, shrineDistance)   {x, z} when the fallen player wakes somewhere nearer than the shrine
 //   command(S, p, cmd, rest)   offline-only chat command; true when handled
 import * as districts from './districts.js';
+import * as property from './property.js'; // breakable, mendable street property
 import * as covenant from './covenant.js';
 import * as wilds from './wilds.js';
 import * as camp from './camp.js';
@@ -41,7 +42,11 @@ import * as spellbook from './spellbook.js'; // matrix-sync: Eteru casts in the 
 
 import * as identity from './identity.js'; // the rule each of the thirty heroes lives by
 
-export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity];
+import * as path from './path.js'; // what a hero becomes by what they do: aspects, technique ranks, calling, ladder
+
+import * as renown from './renown.js'; // the name each town gives you
+
+export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path, renown];
 
 /** Call a hook on every system. */
 export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }
@@ -54,3 +59,4 @@ export const messageHandler = (type) => { for (const s of SYSTEMS) if (s.message
 
 // Registered separately so additions to the core list remain independent.
 SYSTEMS.push(districts);
+SYSTEMS.push(property);

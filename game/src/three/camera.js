@@ -312,8 +312,8 @@ export class OrbitCamera {
     this.bossT = (this.bossT ?? 0) - dt;
     if (this.bossT <= 0) { this.bossT = .25; this.bossNear = this.bossPresence(ap); }
     // Your own ultimate is worth seeing whole: the same step back while it runs, unless motion is reduced.
-    const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .55 : 0); this.showT = Math.max(0, (this.showT ?? 0) - dt);
-    this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
+    const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .8 : 0), brisk = this.showT > 0 && want > (this.bossK ?? 0) ? 3.5 : 1.6; this.showT = Math.max(0, (this.showT ?? 0) - dt);
+    this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-brisk * dt));
     const tall = this.boss ? Math.max(0, Math.min(1, (bossTall(this.boss) - 4) / 5)) : 0; this.bossTallK = (this.bossTallK ?? 0) + (tall - (this.bossTallK ?? 0)) * (1 - Math.exp(-1.6 * dt));
     dist *= 1 + (.8 + (this.cam.aspect < .8 ? .9 : .55) * this.bossTallK) * this.bossK;
     pitch = Math.min(CAM.maxPitch, pitch + .06 * this.bossK + .07 * this.combatK * (1 - this.bossK) + this.slopeK);
@@ -408,6 +408,15 @@ export class OrbitCamera {
       lx += this.kickDir.x * kick * 0.35; lz += this.kickDir.z * kick * 0.35; ly -= kick * 0.12;
       this.kick *= Math.exp(-16 * dt);
     } else this.kick = 0;
+    // A giant that has walked over the lens: slide the lens round its skin. Seen from within it is only loose limbs.
+    const giant = this.boss;
+    if (giant?.position && giant.alive !== false && giant.visible !== false) {
+      const wide = Math.min(4.5, Math.max(.8, (giant.body?.radius ?? .8) * (giant.root?.scale?.x ?? 1)) * 1.15 + .5), ox = cx - giant.position.x, oz = cz - giant.position.z, off = Math.hypot(ox, oz);
+      if (off < wide && cy > giant.position.y - .3 && cy < giant.position.y + bossTall(giant) + .3) {
+        const nx = off > .05 ? ox / off : -Math.cos(yaw), nz = off > .05 ? oz / off : Math.sin(yaw), tx = giant.position.x + nx * wide, tz = giant.position.z + nz * wide;
+        if ((col?.segmentHit?.(px, py, pz, tx, cy, tz, .1) ?? 1) === 1 && (world?.heightAt?.(tx, tz) ?? -1e9) + .3 < cy) { cx = tx; cz = tz; }
+      }
+    }
     cam.position.set(cx, cy, cz);
     // Preserve the view direction when a tight corner retracts the boom to zero.
     if (d < NEAR_PLANE) { lx = cx - bx; ly = cy - by; lz = cz - bz; }

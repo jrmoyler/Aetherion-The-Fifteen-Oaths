@@ -15,6 +15,9 @@ import {
 } from './fx-palette.js';
 import { Emission } from './fx-pool.js';
 import { boltBodies } from './matrix-forms.js';
+import { createSignatures } from './signature-fx.js';
+import { flightAt } from './signature-flight.js';
+import { signatureOf } from '../../../shared/signatures.js';
 import { createFxSystems } from './fx-systems.js';
 import { FACE, FORM, formRecipe, throwForms } from './fx-forms.js';
 import { TrailBuffer, buildRibbon, billboardRows } from './fx-trail.js';
@@ -52,6 +55,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   const sys = createFxSystems(root, tier, { getLightPool });
   const effects = new Set();
   const bodies = boltBodies(ctx.actors?.orbit?.reducedMotion);
+  const signs = createSignatures(root, tier, () => ctx.render?.sun);
   const traces = createCastTraces(ctx, root, bodies);
   let clock = 0;
   const camera = () => ctx.camera ?? ctx.actors?.camera ?? null;
@@ -264,7 +268,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     if (lead && lv.level !== 'tick' && lv.level !== 'light' && SMOKY.has(c.key)) smoke(c, gx, gy + 0.1, gz, tierCount(3 * S, tier), S);
     if (lv.decal && lead) decal(c, gx, gy, gz, (lv.level === 'heavy' ? 1.0 : 0.72) * S, lv.level === 'heavy' ? 9 : 6, n);
     if (lv.light && lead) sys.light(c.light, at.x, hy + 0.4, at.z, 5 * S * (.5 + .5 * flashOf()), 4.5 * S, 0.13 + 0.05 * S);
-    if (lv.distort && lead && tier.distortion) distortion(at.x, hy, at.z, c.pal.haze ? 2.6 * S : 4 * S, c.pal.haze ? 0.75 : 0.36, c.pal.haze ? 1 : 0, c.pal.haze ? 0.55 : 0.9);
+    if (lv.distort && lead && tier.distortion) distortion(at.x, hy, at.z, c.pal.haze ? 2.2 * S : 2.6 * S, c.pal.haze ? 0.6 : 0.26, c.pal.haze ? 1 : 0, c.pal.haze ? 0.4 : 0.42);
     if (hit) lastBlow = { dst: hit.dst, key: c.key, at: clock };
     return { level: lv.level, key: c.key, get done() { return true; }, stop() {} };
   }
@@ -343,12 +347,93 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     ring(c, p.x, (p.y ?? 0) + .07, p.z, 2.4, .4, .03);
   }
 
+  // ---- what an Oath does with its hands ---------------------------------------------------------
+  /** The signature of a hero. A creature, a pet and a body with no Oath have none and keep the common effects. */
+  const oathOf = (a) => a && a.kind !== 'mob' && a.oath ? signatureOf(a.oath) : null;
+  // What each strike leaves as it lands: how far out its middle is (m), whether it breaks the floor there, and shakes.
+  const LANDS = { frost: [2.1, 1], earth: [2.05, 1.4], storm: [2.25, .8], light: [2.1, .6], tech: [2.4, .9], cosmic: [2.4, .7], time: [2, 0], water: [2.4, .5], fire: [2.35, .5] };
+  let hands = 0;
+  /** An Oath's melee strike: its own solid shape, grown at the instant the arm arrives. No common arc, no common trail. */
+  function oathStrike(sig, opts, anchor) {
+    const caster = opts.caster, key = sig.element, c = colors(key), foe = opts.targetActor;
+    const n = caster.strikeStep > 0 ? caster.strikeStep : Number.isFinite(opts.combo) ? opts.combo : ++hands, hand = n % 2 ? 1 : -1, end = caster.strikeStep > 0 ? !!caster.strikeLast : n % 3 === 0;
+    const clip = caster.lastMove, contact = caster.strikeContact > 0 ? caster.strikeContact : clip === 'cast_release' ? .16 : clip === 'attack_4' ? .34 : .14;
+    const DELAY = Math.max(.015, contact - .05), [out, crack] = LANDS[key] ?? [2.1, 0];
+    let age = 0, alive = true, grown = null;
+    const land = () => {
+      const x = anchor.x, z = anchor.z, floor = combatFloor(ctx.world, x, z, anchor.y), y = Number.isFinite(floor) && Math.abs(floor - anchor.y) < 1.2 ? floor : anchor.y ?? 0;
+      let ry = facingOf(caster, opts.dir), size = heightOf(caster) / 1.8;
+      // Drawn for a body three steps off: it reaches the skin of a giant and stands as tall as the giant deserves.
+      const to = foe?.position && foe.alive !== false ? foe.position : null, gap = to ? Math.hypot(to.x - x, to.z - z) : 0;
+      if (gap > .3) { ry = Math.atan2(to.x - x, to.z - z); size *= Math.max(.82, Math.min(1.4, (gap - (foe.body?.radius ?? .45) * .55) / 2.1 * .75 + heightOf(foe) / 1.9 * .25)); }
+      grown = signs.strike(key, { x, y, z, yaw: ry, size, hand, end });
+      const fx = x + Math.sin(ry) * out * size, fz = z + Math.cos(ry) * out * size, gy = combatFloor(ctx.world, fx, fz, y) ?? y, S = end ? 1.3 : .95, near25 = !caster.body || opts.local || near(anchor, 25);
+      if (near25) shapes(c, { x: fx, y: y + 1.05 * size, z: fz, gy }, { size: .7 * S, amount: .6, dir: _aim.set(Math.sin(ry), 0, Math.cos(ry)), residue: false });
+      debris(c, c.pal.debris, fx, y + .9 * size, fz, tierCount(end ? 12 : 7, tier), S, _aim.set(Math.sin(ry), .25, Math.cos(ry)));
+      if (crack) { const g = groundNormal(ctx.world, { x: fx, y: gy, z: fz }); ring(c, fx, gy + .06, fz, .95 * crack * S * size, .3, .05, g, 0); if (opts.local || end) decal(c, fx, gy, fz, .62 * crack * S * size, 4, g); if (SMOKY.has(key)) smoke(c, fx, gy + .1, fz, tierCount(4 * S, tier), S); }
+      if (opts.local) sys.light(c.light, fx, y + 1.3, fz, (end ? 7 : 4.5) * (.5 + .5 * flashOf()), 5, .16);
+    };
+    return add({
+      update(dt) {
+        if (!alive) return false;
+        age += dt;
+        if (caster.alive === false || caster.disposed) { this.stop(); return false; }
+        if (!grown) { if (age >= DELAY) land(); return true; }
+        if (!grown.live) alive = false;
+        return alive;
+      },
+      stop() { if (!alive) return; alive = false; grown?.stop(); },
+      get done() { return !alive; },
+    });
+  }
+
+  /** A creature drawing its element in before a heavy blow: matter runs to it from the ground, faster and faster, until it falls. */
+  function brew(key, a, wind, boss) {
+    if (!a?.position) return null;
+    const c = colors(key), kind = c.pal.debris, take = new Emission(), tall = heightOf(a), R = Math.min(6, 1.4 + tall * .9); let age = 0, alive = true, beat = 0;
+    return add({
+      update(dt) {
+        age += dt; if (!alive || age >= wind || a.alive === false || a.disposed) { alive = false; return false; }
+        const p = a.position, k = age / wind, n = take.take((boss ? 90 : 34) * tier.particles * (.35 + k), dt);
+        for (let i = 0; i < n; i++) { const w = Math.random() * 6.283, r = R * rand(.55, 1.05), life = rand(.32, .5) * (1.2 - .5 * k), x = Math.sin(w) * r, z = Math.cos(w) * r, y0 = rand(.05, .5), to = tall * rand(.4, .75);
+          sys.glow.store.spawn(p.x + x, p.y + y0, p.z + z, -x / life * .9, (to - y0) / life, -z / life * .9, { color: i % 3 ? c.glow : c.hot, life, size: rand(.06, .13) * (boss ? 1.5 : 1), sizeEnd: .03, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: 0, drag: 0 }); }
+        if (boss && k > beat / 3 && beat < 3) { beat++; ring(c, p.x, p.y + .08, p.z, R * (.6 + beat * .2), .3, .05, groundNormal(ctx.world, p), 0); sys.light(c.light, p.x, p.y + tall * .6, p.z, 4 + beat * 2.5, 6 + tall, .3); }
+        return true;
+      },
+      stop() { alive = false; }, get done() { return !alive; },
+    });
+  }
+
+  /**
+   * A creature's blow landing on the ground it marked: the element's own pieces torn up over the whole shape, a front
+   * of pressure, dust, light. `w` is the warning that has just run out (combat/strike-warning.js), in world metres.
+   */
+  function eruption(key, w = {}) {
+    const c = colors(key), reach = Math.max(.8, w.reach ?? 3), y = w.y ?? 0, at = { x: w.x, y, z: w.z }; if (!Number.isFinite(at.x + at.z) || !near(at, 90)) return null;
+    const kind = w.line ? 'line' : 'circle', half = w.area || w.line ? Math.PI : w.halfAngle ?? Math.PI, sx = Math.sin(w.heading ?? 0), cx = Math.cos(w.heading ?? 0), big = Math.min(2.2, .7 + reach * .16);
+    const h = signs.erupt(key, at, w.line || half < Math.PI ? w.heading : 0, { kind, reach, half, width: w.width, inner: w.inner });
+    // Where its weight falls: the middle of a circle, or three places down a lane or across a cone.
+    const spots = kind === 'line' || half < 2 ? [.3, .6, .9].map((f) => [w.x + sx * reach * f, w.z + cx * reach * f, .6 + f * .4]) : w.inner > 0 ? [0, 1, 2, 3].map((i) => [w.x + Math.sin(i * 1.57) * (reach + w.inner) / 2, w.z + Math.cos(i * 1.57) * (reach + w.inner) / 2, .8]) : [[w.x, w.z, 1]];
+    for (const [x, z, k] of spots) {
+      const gy = combatFloor(ctx.world, x, z, y) ?? y, S = big * k, n = groundNormal(ctx.world, { x, y: gy, z });
+      shapes(c, { x, y: gy + 1, z, gy }, { size: 1.05 * S, amount: 1.1, residue: true });
+      debris(c, 'rock', x, gy + .2, z, tierCount(12, tier), S); debris(c, c.pal.debris, x, gy + .5, z, tierCount(14, tier), S);
+      smoke(c, x, gy + .1, z, tierCount(6, tier), S); decal(c, x, gy, z, Math.min(3.2, .9 * S), 8, n);
+    }
+    const g = groundNormal(ctx.world, at);
+    if (kind !== 'line' && half > 2) { ring(c, w.x, y + .08, w.z, reach, .34, .07, g, 0); ring(c, w.x, y + .1, w.z, reach * .62, .24, .05, g, 0); }
+    const [lx, lz] = spots[spots.length >> 1]; sys.light(c.light, lx, y + 1.8, lz, 11 * (.5 + .5 * flashOf()), Math.min(16, 5 + reach), .3);
+    return h;
+  }
+
   // ---- melee weapon trails -------------------------------------------------------------------
   let swingSerial = 0;
   function melee(key, opts = {}) {
     const caster = opts.caster;
     const anchor = caster?.position ?? opts.pos;
     if (!anchor) return null;
+    const sig = oathOf(caster);
+    if (sig) return oathStrike(sig, opts, anchor);
     const c = colors(key);
     const trace = traces.start({shape: 'melee'}, opts, c);
     const owner = {}, ribbon = sys.weaponRibbons.claim(owner);
@@ -364,6 +449,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const DELAY = opts.castTime > 0 ? Math.max(0, opts.castTime - .075) :
       caster?.lastMove === 'attack_4' ? .34 : caster?.lastMove === 'attack_3' ? .12 : .05;
     const ACTIVE = 0.24, LIFE = 0.2, END = DELAY + ACTIVE + LIFE;
+    let clawed = caster?.kind !== 'mob';
     let age = 0, alive = true, procedural = !!opts.strike || !caster?.body?.sockets, pathLen = 0, sparked = false, shed = 0, swept = 0;
     const tang = new Vector3();
     const emberShape = DEBRIS_SHAPE[c.pal.debris] ?? 0, emberMotion = DEBRIS_MOTION[c.pal.debris] ?? DEBRIS_MOTION.mote;
@@ -379,6 +465,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         const prev = age; age += dt;
         if (age >= END || caster?.alive === false || caster?.disposed) { this.stop(); return false; }
         const t0 = Math.max(prev, DELAY), t1 = Math.min(age, DELAY + ACTIVE);
+        // A beast's claws leave the gashes a beast's claws leave, in its own colour and to its own size.
+        if (!clawed && age >= DELAY + .03) { clawed = true; const size = Math.max(.7, Math.min(2.6, opts.strike?.reach > .4 ? opts.strike.reach / 2.7 : height / 1.8)); signs.strike('beast', { x: anchor.x, y: anchor.y, z: anchor.z, yaw: ry, size, hand: swing % 2 ? 1 : -1, paint: c.key }); }
         if (t1 > t0 || (age >= DELAY && prev < DELAY)) {
           if (!procedural && weaponSegment(caster, base, tip, reach)) {
             const last = buf.last();
@@ -448,12 +536,13 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     F.spawn(r.kind, r.face, p.x, p.y, p.z, dx * speed, 0, dz * speed, axis ? -dx + dz * jx : roll, jy, axis ? -dz - dx * jx : 0, w, h, .11, 0, mid, c.form.core, 0, 0, r.spin, 0, .012, 0, Math.random());
     if (tier.particles > .5) F.spawn(r.kind, r.face, p.x, p.y, p.z, rand(-.8, .8), rand(-.2, .9), rand(-.8, .8), axis ? -dx + dz * jx * 2 : roll + 1, jy * 2, axis ? -dz - dx * jx * 2 : 0, w * .6, h * .6, .26, .02, mid, c.form.core, r.g * .4, 3, r.spin, 0, .03, 0, Math.random());
   }
+  let serialShot = 0;
   function projectile(key, opts = {}) {
     const caster = opts.caster;
     const from = new Vector3();
     if (caster?.position) handPoint(caster, 'R', from); else if (opts.pos) from.set(opts.pos.x, (opts.pos.y ?? 0) + 1.15, opts.pos.z); else return null;
     const to = new Vector3(opts.target?.x ?? from.x, (opts.target?.y ?? from.y - 1.15) + 1.1, opts.target?.z ?? from.z);
-    const c = colors(key);
+    const sig = oathOf(caster), c = colors(sig?.element ?? key);
     const mob = caster?.kind === 'mob';
     const lock = opts.targetActor;
     const dist = Math.hypot(to.x - from.x, to.z - from.z);
@@ -463,11 +552,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const contact = (mob ? .35 : .6) + (lock?.body?.radius ?? .5) + BOLT_GRACE;
     let yaw = Math.atan2(to.x - from.x, to.z - from.z);
     let left = dist + (lock ? mob ? 4 : 6 : 0);
-    const owner = {}, ribbon = sys.projRibbons.claim(owner);
-    ribbon.setColors(c.core, c.mid, c.rim, c.style);
+    const owner = {}, ribbon = sys.projRibbons.claim(owner), paint = sig ? signs.paintOf(sig.element) : null;
+    // An Oath's trail is in its own deep colours: the common ones go white over snow.
+    if (paint) ribbon.setColors(paint.core, paint.mid, paint.dark, c.style); else ribbon.setColors(c.core, c.mid, c.rim, c.style);
     const headOwner = {}, head = sys.flashes.claim(headOwner);
     head.u.uCore.value.set(...c.core); head.u.uRim.value.set(...c.mid); head.u.uRays.value = 4; head.u.uRayAmt.value = 0.25; head.u.uCoreSize.value = 10;
-    const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), ribbonLife = opts.local ? .25 : .16;
+    const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), shed = new Emission(), ribbonLife = (opts.local ? .25 : .16) + (sig ? .06 : 0);
     let age = 0, alive = true, arrived = false, arrivedAt = 0, comet = .045;
     p.copy(from);
     // Including the launch point keeps even a one-frame, point-blank bolt visible.
@@ -477,11 +567,25 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     head.u.uIntensity.value = 1;
     billboard(head.mesh);
     // The bolt is a thing of its school, a shard or a tongue of flame, inside a smaller glow.
-    const body = bodies.take(c.key), aim = new Vector3(), was = from.clone();
-    body.scale.setScalar(.72 * size); body.position.copy(p); body.quaternion.setFromUnitVectors(UP, aim.subVectors(to, from).normalize());
-    root.add(body);
+    // A hero's is the thing their Oath throws, on the path their Oath throws it; a creature's is as big as the creature.
+    const bulk = mob ? caster.creature?.role === 'boss' || caster.creature?.tier === 'boss' || heightOf(caster) > 3.2 ? 2.1 : heightOf(caster) > 1.9 ? 1.4 : 1 : 1;
+    const shot = sig ? signs.shot(sig.element, opts.local ? 1.5 : 1.3) : mob ? signs.shot(c.key, bulk, { mob: true }) : null, path = sig?.shot.flight ?? null, bend = {}, seed = serialShot++, drawn = from.clone();
+    const body = shot ? shot.holder : bodies.take(c.key), aim = new Vector3(), was = from.clone(), wide = sig ? 2.3 : mob ? 1.2 + bulk * .7 : 1;
+    if (!shot) { body.scale.setScalar(.72 * size); body.quaternion.setFromUnitVectors(UP, aim.subVectors(to, from).normalize()); root.add(body); }
+    body.position.copy(p); if (shot) body.rotation.set(0, yaw, 0, 'YXZ');
+    const gone = () => { if (shot) shot.stop(); else body.removeFromParent(); };
+    /** Put the picture where this Oath's path has it. The honest point `p` still decides what is hit. */
+    const pose = (u) => {
+      const b = flightAt(path, u, Math.max(1, dist), age, seed, bend), sx = Math.sin(yaw), cx = Math.cos(yaw), floor = combatFloor(ctx.world, p.x, p.z, p.y);
+      const y = b.ground > 0 && Number.isFinite(floor) ? p.y + (floor + b.up - p.y) * b.ground : p.y + b.up * (1 - b.ground);
+      drawn.set(p.x + cx * b.side - sx * b.back, y, p.z - sx * b.side - cx * b.back);
+      if (Number.isFinite(floor)) drawn.y = Math.max(floor + .3, drawn.y);
+      shot.uniforms.uSpread.value = b.spread;
+      if (aim.subVectors(drawn, was).lengthSq() > 1e-5) { const flat = Math.hypot(aim.x, aim.z), back = aim.x * sx + aim.z * cx < 0; if (path !== 'fork' && path !== 'tick' && !back) body.rotation.set(-Math.atan2(aim.y, Math.max(1e-3, flat)), Math.atan2(aim.x, aim.z), b.roll, 'YXZ'); else body.rotation.set(0, yaw, b.roll, 'YXZ'); if (b.tumble) body.rotation.x = path === 'tick' ? b.tumble : body.rotation.x * .2 + b.tumble; }
+      was.copy(drawn); body.position.copy(drawn);
+    };
     owner.evicted = headOwner.evicted = () => {
-      body.removeFromParent();
+      gone();
       sys.projRibbons.release(ribbon, owner);
       sys.flashes.release(head, headOwner);
       alive = false;
@@ -518,34 +622,45 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             const floor = combatFloor(ctx.world, p.x, p.z, p.y);
             const arc = from.y + (to.y - from.y) * u + Math.sin(Math.PI * u) * dist * .04;
             p.y = Number.isFinite(floor) ? Math.max(floor + .38, arc) : arc;
-            buf.push(age - remaining, p.x, p.y, p.z, p.x, p.y, p.z, .002);
+            if (path) pose(u);
+            const q = path ? drawn : p;
+            buf.push(age - remaining, q.x, q.y, q.z, q.x, q.y, q.z, .002);
             arrived = touches || left <= 1e-6;
           }
-          head.mesh.position.copy(p); billboard(head.mesh);
-          head.mesh.scale.setScalar(size * (0.5 + 0.04 * Math.sin(age * 60)));
-          head.u.uIntensity.value = .32;
-          if (aim.subVectors(p, was).lengthSq() > 1e-6) body.quaternion.setFromUnitVectors(UP, aim.normalize());
-          was.copy(p); body.position.copy(p);
+          const q = path ? drawn : p;
+          head.mesh.position.copy(q); billboard(head.mesh);
+          head.mesh.scale.setScalar(size * (0.5 + 0.04 * Math.sin(age * 60)) * (mob ? bulk : 1));
+          head.u.uIntensity.value = path ? .2 : .32;
+          if (!path) {
+            if (aim.subVectors(p, was).lengthSq() > 1e-6) { if (shot) body.rotation.set(-Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), Math.atan2(aim.x, aim.z), age * 7, 'YXZ'); else body.quaternion.setFromUnitVectors(UP, aim.normalize()); }
+            was.copy(p); body.position.copy(p);
+          }
           const n = wake.take(70 * tier.particles, dt);
-          for (let i = 0; i < n; i++) sys.glow.store.spawn(p.x + rand(-0.05, 0.05), p.y + rand(-0.05, 0.05), p.z + rand(-0.05, 0.05), rand(-0.4, 0.4), rand(-0.2, 0.6), rand(-0.4, 0.4),
+          for (let i = 0; i < n; i++) sys.glow.store.spawn(q.x + rand(-0.05, 0.05) * wide, q.y + rand(-0.05, 0.05) * wide, q.z + rand(-0.05, 0.05) * wide, rand(-0.4, 0.4), rand(-0.2, 0.6), rand(-0.4, 0.4),
             { color: c.glow, life: rand(0.2, 0.4), size: rand(0.05, 0.1), sizeEnd: 0.01, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: DEBRIS_MOTION[kind]?.gravity ?? 0, drag: 2 });
+          // What a thrown thing sheds on its way: bits of itself, solid enough to be seen by day.
+          if (path) for (let k = shed.take(26 * tier.particles, dt); k > 0; k--) sys.soft.store.spawn(q.x + rand(-.18, .18), q.y + rand(-.18, .18), q.z + rand(-.18, .18), rand(-.7, .7) + Math.sin(yaw) * speed * .12, rand(-.2, 1), rand(-.7, .7) + Math.cos(yaw) * speed * .12,
+            { color: k % 3 ? paint.mid : paint.dark, life: rand(.28, .55), size: rand(.05, .11), sizeEnd: .02, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: DEBRIS_MOTION[kind]?.gravity ?? 0, drag: 1.5, alpha: 1 });
           // The head wears its element: the shape is re-thrown forward with the bolt, and streams back off it.
-          for (comet += dt; comet >= .045; comet -= .045) if (!arrived) comb(c, p, yaw, speed, size);
+          for (comet += dt; comet >= .045; comet -= .045) if (!arrived && !path) comb(c, p, yaw, speed, size);
           if (arrived) {
             arrivedAt = age;
             const floor = combatFloor(ctx.world, p.x, p.z, p.y);
             this.landed = new Vector3(p.x, Number.isFinite(floor) ? floor : opts.target?.y ?? 0, p.z);
-            body.removeFromParent();
+            gone();
             sys.flashes.release(head, headOwner);
+            if (path) signs.burst(sig.element, q, yaw, opts.local ? 1.15 : 1);
+            // A shot that ends on nobody still ends as what it is.
+            if (path && !(tracking && Math.hypot(to.x - p.x, to.z - p.z) <= contact)) shapes(c, { x: p.x, y: p.y, z: p.z, gy: this.landed.y }, { size: .7, amount: .7, residue: false });
           }
         }
         const n = buildRibbon(buf, age, ribbon.rows, { life: ribbonLife, maxSub: 3, maxPoints: ribbon.maxPoints, refSpeed: 1, minWidth: 1, taper: 0 });
-        billboardRows(ribbon.rows, n, sys.eye, (WAKE[c.key] ?? .09) * size);
+        billboardRows(ribbon.rows, n, sys.eye, (WAKE[c.key] ?? .09) * size * wide);
         ribbon.upload(n, 1, clock);
         if (arrived && age > arrivedAt + ribbonLife) { this.stop(); return false; }
         return true;
       },
-      stop() { if (!alive) return; alive = false; body.removeFromParent(); sys.projRibbons.release(ribbon, owner); if (!arrived) sys.flashes.release(head, headOwner); },
+      stop() { if (!alive) return; alive = false; gone(); sys.projRibbons.release(ribbon, owner); if (!arrived) sys.flashes.release(head, headOwner); },
       get done() { return !alive; },
     });
   }
@@ -604,6 +719,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         stop() { if (!ended) marker.dispose(); ended = true; },
       });
     }
+    // Light alone vanishes on snow and at noon: every landing also breaks the ground and marks it dark.
+    const ground = (x, y, z, yaw, area, mark, normal) => { signs.erupt(c.key, { x, y, z }, yaw, area); decal(c, x, y, z, Math.min(3.2, mark), 5, normal); smoke(c, x, y + .1, z, tierCount(4, tier), .7); };
     // Ground pulses follow server area timing, including the three extra
     // one-second ticks for an ultimate. This stays readable while a cold TSL
     // pack is compiling. Mechanics/Foundry provide their own cadence.
@@ -623,11 +740,29 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           ring(c, target.x, target.y + .085, target.z, radius, .42, .04, normal);
           flash(c, target.x, target.y + .45, target.z, { life:.15, s0:.65, s1:1.4, rays:c.pal.sigil[0], rayAmt:.65 });
           debris(c, c.pal.debris, target.x, target.y + .3, target.z, tierCount(10, tier), .8);
+          if (!ult) ground(target.x, target.y, target.z, 0, { kind: 'circle', reach: radius * .62, half: Math.PI }, radius * .8, normal);
           due += 1;
           return --count > 0;
         },
         stop() { count = 0; },
       });
+    }
+    // Down a lane the same, at the end of its run.
+    if (line && !ult && !ab.family && charge) {
+      let due = castTime + Math.min(1, ab.speed ? ab.range / ab.speed : .1) * .6;
+      pulses = add({
+        update(dt) {
+          if (due < -1) return false; // broken off
+          due -= dt; return due > 1e-6 || land();
+        },
+        stop() { due = -9; },
+      });
+      const land = () => {
+        const p = caster.position, yaw = Math.atan2(dir.x, dir.z), width = Math.max(1.2, (ab.radius ?? 1) * 1.4), far = Math.min(14, ab.range);
+        signs.erupt(c.key, p, yaw, { kind: 'line', reach: far, half: Math.PI, width });
+        for (const k of [.3, .62, .92]) { const x = p.x + dir.x * far * k, z = p.z + dir.z * far * k, y = combatFloor(ctx.world, x, z, p.y) ?? p.y; decal(c, x, y, z, width * .9, 5, groundNormal(ctx.world, { x, y, z })); smoke(c, x, y + .1, z, tierCount(2, tier), .6); }
+        return false;
+      };
     }
     const owner = {};
     const sigil = charge || ult ? sys.sigils.claim(owner) : null;
@@ -800,15 +935,15 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
 
   // ---- frame ----------------------------------------------------------------------------------
   function update(dt) {
-    clock += dt; bodies.update(clock); traces.update(dt);
+    clock += dt; bodies.update(clock); traces.update(dt); signs.update(dt, camera());
     for (const e of [...effects]) { try { if (!e.update(dt)) effects.delete(e); } catch (err) { console.warn('[fx] effect', err); e.stop?.(); effects.delete(e); } }
     sys.update(dt, camera(), pixelHeight(), calm() ? .4 : 1, flashOf());
   }
-  function stopAll() { traces.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); pending = lastBlow = null; packAt = popAt = -1; }
+  function stopAll() { traces.clear(); signs.clear(); for (const e of [...effects]) e.stop(); effects.clear(); sys.clear(); pending = lastBlow = null; packAt = popAt = -1; }
 
   return {
     tier, root, systems: sys,
-    impact, melee, projectile, cast, status, killFlourish, death, heal, dodge, perfectDodge, update, stopAll,
+    impact, melee, projectile, eruption, brew, signatures: signs, cast, status, killFlourish, death, heal, dodge, perfectDodge, update, stopAll,
     get distorting() { return sys.distorting; },
     get activeCount() { return effects.size; },
     get stats() {
@@ -818,6 +953,6 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         distortion: sys.distorts?.inUse ?? 0, trails: sys.weaponRibbons.inUse, ribbons: sys.projRibbons.inUse, lights: sys.lightsInUse,
       };
     },
-    dispose() { stopAll(); for (const off of offs.splice(0)) off(); sys.dispose(); traces.dispose(); bodies.dispose(); root.removeFromParent(); },
+    dispose() { stopAll(); for (const off of offs.splice(0)) off(); sys.dispose(); traces.dispose(); bodies.dispose(); signs.dispose(); root.removeFromParent(); },
   };
 }

@@ -12,6 +12,7 @@ import { createArenas } from './arenas.js';
 import { ActionBuffer, ContactGate, reconcileCooldown } from './timing.js';
 import { replaceHotbar } from './loadout.js';
 import { gameplayInputAllowed, readCombatActions } from './input-actions.js';
+import { SHOT, basicFor, strikeClips } from '@shared/signatures.js';
 import { assessLock, compareLocks, lockReach } from './targeting.js';
 import { createContacts } from './matrix-contact.js';
 import { createJuice } from './juice.js';
@@ -199,7 +200,7 @@ export async function init(ctx) {
   function cast(slot, repeat = false) {
     if (!gameplayInputAllowed(ctx.input)) return false;
     try {
-      const ab = state.hotbar[slot]; const p = player();
+      let ab = state.hotbar[slot]; const p = player();
       if (!ab || !p || p.alive === false) return false;
       const now = nowMs();
       if (state.castBar && now < state.castBar.end) return false;
@@ -224,6 +225,12 @@ export async function init(ctx) {
             const ahead = findEnemy((ab.range ?? 3) + STEP_IN + 1, .5);
             if (ahead && assessLock(ctx, p.position, ahead, lockReach(ab, ahead) + near, camForward())) tgt = ahead;
           }
+          // Out of a blade's reach is not out of the fight: the same press throws the Oath's own shot (shared/signatures.js).
+          if (!tgt && slot === 0 && melee && basicFor(ab, p.oath, SHOT.range) !== ab) {
+            const reach = SHOT.range - 1;
+            if (locked && assessLock(ctx, p.position, locked, reach, camForward())) tgt = locked;
+            else if (!locked) tgt = findEnemy(reach, ctx.input?.state?.pointerLocked ? .8 : .35);
+          }
           if (tgt) setTarget(tgt.id);
           else if (locked || repeat) {
             if (locked && !repeat) {
@@ -233,6 +240,13 @@ export async function init(ctx) {
             return false;
           }
         }
+      }
+      if (slot === 0) {
+        // The Oath's strike at arm's length, its shot past it. A step the hero can take still counts as arm's length.
+        const gap = tgt ? Math.hypot(tgt.position.x - p.position.x, tgt.position.z - p.position.z) : NaN, body = tgt ? lockReach({ shape: 'melee', range: 0 }, tgt) - .8 : .5;
+        const step = ab.shape === 'melee' && p.controller?.canStepIn?.() ? STEP_IN : 0;
+        ab = basicFor(ab, p.oath, gap - step, body);
+        const clips = ab.shape === 'melee' && ab.form !== 'deploy' ? strikeClips(p.oath, ab.cooldown) : null; if (clips) ab = { ...ab, clips };
       }
       const { dir, aim } = computeAim(ab, tgt);
       try { p.faceToward?.(aim.x + dir.x * 0.01, aim.z + dir.z * 0.01, 0.6); } catch { /* optional */ }
@@ -353,7 +367,7 @@ export async function init(ctx) {
     };
     let h = null;
     if (ab) h = ctx.vfx?.castEffect?.({ ...ab, castTime: e.castTime ?? 0, slot: e.slot >= 1 ? e.slot - 1 : -1 }, { ...common, ultimate: e.slot === 5 });
-    else if (String(e.ability).startsWith('basic/')) h = ctx.vfx?.castEffect?.({ id: e.ability, kind: 'basic' }, common);
+    else if (String(e.ability).startsWith('basic/')) h = ctx.vfx?.castEffect?.({ id: e.ability, kind: 'basic', ...(e.shape && { shape: e.shape }) }, e.shape === 'projectile' && e.speed > 0 ? { ...common, speed: e.speed } : common);
     else if (e.telegraph || e.shape === 'zone') h = ctx.vfx?.play?.(`zone:${element}`, { ...common, pos: aimV ?? pos, target: aimV ?? tpos, radius: e.radius ?? 3, shake: tActor === player() });
     else if (/roar|phase/.test(e.ability)) h = ctx.vfx?.play?.(`burst:${element}`, { ...common, pos: pos ?? aimV, radius: e.radius ?? 6 });
     else if (String(e.ability).startsWith('item/')) h = ctx.vfx?.play?.('heal', { ...common, pos: pos ?? aimV, follow: caster ? () => caster.position : undefined });
@@ -403,7 +417,7 @@ export async function init(ctx) {
     const last = lastImpactAt.get(e.dst) ?? -1e9;
     if (element && (amount > 0 || e.absorbed) && now - last > (e.dot ? 900 : 140)) {
       lastImpactAt.set(e.dst, now);
-      ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.catalyst || e.mutation ? .63 : e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : feel.tier?.vfx ?? (castShown ? 0.35 : 0.65), { shake: false });
+      ctx.vfx?.impact?.(element, { x: hx, y: groundY(hx, hz, hy - 1.6), z: hz }, e.catalyst || e.mutation ? .63 : e.rx ? 1.15 : e.dot ? 0.35 : e.crit ? 1 : Math.max(feel.tier?.vfx ?? 0, selfSrc || selfDst ? .62 : castShown ? .45 : .65), { shake: false });
     }
     // Camera shake / kick and hit-stop are scaled by damage in juice.js (camera:shake, camera:kick).
     if (!juice && selfDst && amount > 0) bus.emit('camera:shake', { strength: Math.min(0.6, 0.12 + amount / Math.max(1, p?.mhp ?? state.you?.mhp ?? 150) * 1.6), duration: 0.25 });

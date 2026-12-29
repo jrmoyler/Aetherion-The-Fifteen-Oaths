@@ -1,4 +1,5 @@
 import { combatFloor } from './surface.js';
+import { OATH_BY_ID } from '../../../shared/oaths.js';
 // The simulation locks this sector in world coordinates when the creature plants its feet.
 // Terrain samples keep the rim visible on banks and roads. A brighter fill sweeps out from the
 // creature as the wind-up runs, so the moment the sweep reaches the rim is the moment the blow lands;
@@ -275,6 +276,14 @@ export function createStrikeWarnings(ctx, groundY) {
     if (displayed === warning) { displayed = null; meter?.update(null); }
     active.delete(id);
   }
+  /** The blow a mark warned of has fallen: tear the ground up in the creature's own element, and shake those near it. */
+  function land(w) {
+    if (!w.area && !w.line && !w.cone) return;   // an ordinary claw has its own swing to show
+    const src = ctx.actors?.get?.(w.src), p = ctx.actors?.player?.position, y = floor(w.x, w.z, w.y0), element = w.event.element ?? src?.element ?? OATH_BY_ID[src?.creature?.oath ?? src?.oath]?.element ?? 'earth';
+    ctx.vfx?.erupt?.(element, { x: w.x, y: Number.isFinite(y) ? y : w.y0, z: w.z, heading: w.heading, reach: w.reach - (w.area ? PLAYER_RADIUS : 0), halfAngle: w.halfAngle, line: w.line, area: w.area, width: w.width, inner: w.inner });
+    const far = p ? Math.hypot(p.x - w.x, p.z - w.z) : Infinity, k = Math.max(0, 1 - far / (w.reach + 14));
+    if (k > 0) ctx.bus?.emit?.('camera:shake', { strength: Math.min(.55, .16 + w.reach * .035) * k, duration: .3 });
+  }
   function show(event, bystander = false, started = null) {
     const sim = simShape(event);
     let area = !!event.telegraph && event.shape === 'zone';
@@ -380,7 +389,7 @@ export function createStrikeWarnings(ctx, groundY) {
       warning.elapsed = Number.isFinite(now) && Number.isFinite(warning.start)
         ? (now - warning.start) / 1000 : warning.elapsed + dt;
       const fraction = warning.elapsed / Math.max(0.05, warning.duration);
-      if (fraction >= 1) { drop(id); continue; }
+      if (fraction >= 1) { if (warning.elapsed - warning.duration < .5) land(warning); drop(id); continue; }
       // A following mark walks with its target until the simulation locks it (it then sends the cast again, `locked`).
       if (warning.follow != null && warning.elapsed - warning.movedAt > .1) {
         const t = warning.follow === player?.id ? player : ctx.actors?.get?.(warning.follow), at = t?.position;

@@ -26,7 +26,17 @@ const ctx = { scene, camera, renderer, bus, quality: { name: q.get('q') || 'high
 const vfx = await initVFX(ctx), dt = 1 / 60;
 const foeAt = () => new THREE.Vector3(foe.position.x, 0, foe.position.z);
 const hit = (el, crit) => { bus.emit('net:ev', { e: { type: 'hit', src: 'c', dst: 'm', element: el, crit, amount: 50 } }); vfx.impact(el, foeAt(), crit ? 1 : .65, { shake: false }); };
+const { SIGNATURES } = await import('../../shared/signatures.js');
+/** The signature of the Oath whose element this is, thrown or struck by a hero sworn to it. */
+const oathDo = (el, shape, step) => { const sig = SIGNATURES.find((x) => x.element === el); caster.oath = sig.oath; caster.strikeStep = step; caster.strikeLast = step === 3; caster.strikeContact = .1; caster.lastMove = 'attack_1';
+  vfx.castEffect({ id: 'basic/ninja', kind: 'basic', shape, element: el, speed: sig.shot.speed }, { caster, element: el, local: true, target: foeAt(), targetActor: foe, dir: { x: 0, z: 1 }, combo: step }); };
 const ACT = {
+  strike(el, t) { if (t === 0) { foe.position.set(0, 0, 2.6); oathDo(el, 'melee', 1); } },
+  closer(el, t) { if (t === 0) { foe.position.set(0, 0, 2.6); oathDo(el, 'melee', 3); } },
+  shot(el, t) { if (t === 0) { foe.position.set(0, 0, 11); oathDo(el, 'projectile', 1); } },
+  erupt(el, t) { if (t === 0) { foe.position.set(0, 0, 0); vfx.erupt(el, { x: 0, y: 0, z: 0, area: true, reach: 5, heading: 0 }); } },
+  lane(el, t) { if (t === 0) { foe.position.set(0, 0, -1); vfx.erupt(el, { x: 0, y: 0, z: 0, line: true, reach: 10, width: 2, heading: 0 }); } },
+  spit(el, t) { if (t === 0) { foe.position.set(0, 0, 11); foe.element = el; vfx.play(`basic:sorcerer:${el}`, { caster: foe, target: caster.position.clone(), targetActor: caster, dir: { x: 0, z: -1 } }); } },
   melee(el, t) { if (t === 0) { caster.cls = 'ninja'; vfx.castEffect({ id: 'basic/ninja', kind: 'basic', shape: 'melee', element: el }, { caster, element: el, local: true, target: foeAt(), targetActor: foe, dir: { x: 0, z: 1 }, combo: 1 }); } },
   windup(el, t) { if (t === 0) vfx.fx.cast({ id: 'x', shape: 'projectile', element: el, castTime: .7 }, { caster, element: el, local: true, target: foeAt(), dir: { x: 0, z: 1 }, castTime: .7 }, null); },
   bolt(el, t) { if (t === 0) vfx.castEffect({ id: 'basic/sorcerer', kind: 'basic', shape: 'projectile', element: el, speed: 16 }, { caster, element: el, local: true, target: foeAt(), targetActor: foe, dir: { x: 0, z: 1 } }); },
@@ -36,10 +46,10 @@ const ACT = {
   dodge(el, t) { if (t === 0) { ctx.character = { element: el }; caster.element = el; bus.emit('player:dodge', { x: 0, y: 0, z: 0 }); } if (t < .4) caster.position.set(Math.min(3, t * 9) - 1.5, 0, 1); },
   heal(el, t) { if (t === 0) vfx.play('heal', { caster, follow: () => caster.position }); },
 };
-const VIEW = { melee: [[1.8, 3.6, -2.9], [0, .9, 1.2]], windup: [[2.6, 2.2, 3.2], [0, .9, .2]], bolt: [[4.6, 2.2, .2], [0, 1, 1.7]], dodge: [[1.5, 2.6, -4.2], [0, .8, 1]], heal: [[2.4, 2.2, 3.4], [0, .9, 0]], far: [[7, 6, -14], [0, 1, 3]] };
+const VIEW = { strike: [[2.3, 2.9, -3.4], [-.1, 1, 1.7]], closer: [[2.3, 2.9, -3.4], [-.1, 1, 1.7]], shot: [[2.2, 2.7, -3.6], [.2, 1.1, 4.4]], spit: [[2.2, 2.7, -3.6], [.2, 1.1, 4.4]], erupt: [[0, 5.2, -10.5], [0, .6, 0]], lane: [[4.5, 4.6, -5.5], [0, .5, 4]],  melee: [[1.8, 3.6, -2.9], [0, .9, 1.2]], windup: [[2.6, 2.2, 3.2], [0, .9, .2]], bolt: [[4.6, 2.2, .2], [0, 1, 1.7]], dodge: [[1.5, 2.6, -4.2], [0, .8, 1]], heal: [[2.4, 2.2, 3.4], [0, .9, 0]], far: [[7, 6, -14], [0, 1, 3]] };
 window.__shoot = ({ act, el, times, far = q.get('far') === '1' }) => {
   const [eye, at] = VIEW[far ? 'far' : act] ?? [[2.9, 2.5, -1.2], [0, .9, 3.2]]; camera.position.set(...eye); camera.lookAt(...at); camera.updateMatrixWorld();
-  vfx.stopAll(); caster.position.set(0, 0, 0); caster.cls = 'sorcerer'; foe.mesh.visible = act !== 'heal' && act !== 'windup'; caster.mesh.visible = !['hit', 'crit', 'kill'].includes(act);
+  vfx.stopAll(); caster.position.set(0, 0, 0); foe.position.set(0, 0, 3.2); caster.oath = undefined; caster.strikeStep = 0; caster.cls = 'sorcerer'; foe.mesh.visible = act !== 'heal' && act !== 'windup'; caster.mesh.visible = !['hit', 'crit', 'kill', 'erupt', 'lane'].includes(act);
   const out = []; let ti = 0;
   for (let i = 0, t = 0; ti < times.length; i++, t = i * dt) {
     ACT[act](el, t); for (const fn of steps) fn(dt);
@@ -58,6 +68,15 @@ window.__tech = async ({ id, cls, times }) => {
   const out = []; let ti = 0;
   for (let i = 0, t = 0; ti < times.length; i++, t = i * dt) { for (const fn of steps) fn(dt); if (t >= times[ti] - 1e-6) { composer.render(); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); out.push(c); ti++; } }
   foe.position.set(0, 0, 3.2); return out;
+};
+/** A technique cast from slot five, from behind the caster at play distance; `cut` breaks it off after so many seconds. */
+window.__finale = async ({ el, shape = 'zone', radius = 5, times, cut = 0, wide = false }) => {
+  const { createFinales } = await import('../src/three/finales.js'); vfx.stopAll(); const f = window.__finales ??= createFinales(ctx); f.stopAll(); steps.includes(f.update) || steps.push(f.update);
+  caster.position.set(0, 0, 0); caster.mesh.visible = foe.mesh.visible = true; foe.position.set(0, 0, 9);
+  camera.position.set(...(wide ? [13, 6, -5] : [1.2, 4.4, -7])); camera.lookAt(0, 2.4, shape === 'self' ? 0 : 6); camera.updateMatrixWorld();
+  const run = f.cast({ element: el, shape, radius, range: 18, speed: 30, castTime: .9 }, { caster, local: true, target: foeAt(), dir: { x: 0, z: 1 }, castTime: .9 }), out = []; let ti = 0;
+  for (let i = 0, t = 0; ti < times.length; i++, t = i * dt) { if (cut && t >= cut) run.stop(); for (const fn of steps) fn(dt); if (t >= times[ti] - 1e-6) { composer.render(); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); out.push(c); ti++; } }
+  f.stopAll(); foe.position.set(0, 0, 3.2); return out;
 };
 window.__sheet = (rows, heads) => {
   const c = document.createElement('canvas'), n = Math.max(...rows.map((r) => r.frames.length)), top = 20; c.width = n * W; c.height = top + rows.length * H; const g = c.getContext('2d'); g.fillStyle = '#15171c'; g.fillRect(0, 0, c.width, c.height);

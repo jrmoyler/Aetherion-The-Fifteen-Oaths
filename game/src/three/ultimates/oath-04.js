@@ -1,25 +1,27 @@
-// Oath 04, water. Undertow: a rip current that carries, then a breaker where it lets go.
-// What the Tide Returns: the tide comes in over the fallen and the hurt and leaves them standing.
+// Oath 04, water. Undertow: a breaker stands up at the far end of the lane, takes what the current brings it, and falls on it.
+// What the Tide Returns: the sea comes in, and a whale with it.
+const PI = Math.PI;
 export default {
   ninja(s, k) {
-    const rip = s.add(k.strand('water', 3.4, 0.35)), foam = s.add(k.strand('wind', 1.1, 0.6, 0.8)), wet = s.stay(s.add(k.disc('water', 'ripple', 8))), wave = s.add(k.pillar('water', 'water', 6, 9.5, 0.4));
-    const wall = s.add(k.pillar('water', 'water', 1, 1, 0.5)), crest = s.add(k.pillar('wind', 'vapour', 1, 1, 0.4)), ring = s.add(k.ring('water', 0.3)), spray = s.add(k.motes('water', 'fountain', 360, 7, 5, 0.5)), sig = s.add(k.disc('water', 'sigil', 3));
-    const drops = s.opt(1, () => k.motes('water', 'burst', 300, 8, 6, 0.45)), pull = s.opt(1, () => k.disc('water', 'vortex', 6)), lamp = s.add(k.light('water', 6));
-    wave.u.uA.value = -3; wall.u.uA.value = -3; s.linger = 1.5;
-    // the wave wall: a broad curtain standing across the line of travel
-    const stand = (x, z, yaw) => { for (const l of [wall, crest]) { l.mesh.rotation.y = yaw; s.at(l, x, z); } wall.mesh.scale.set(7.5, 7.5, 1.4); crest.mesh.scale.set(8, 9, 2); };
-    s.on('start', (e) => { const ok = s.where(null, s.v), x = ok ? s.v.x : e.x, z = ok ? s.v.z : e.z; s.pulse(sig, x, z, { hold: 0.3 }); stand(x - (e.dx ?? 0) * 1.5, z - (e.dz ?? 1) * 1.5, Math.atan2(e.dx ?? 0, e.dz ?? 1)); s.go(wall.u.uGrow, 1, 0.28, 0, 'out', 0); s.go(crest.u.uGrow, 1, 0.3, 0, 'out', 0); });
-    s.on('rip', (e) => { const f = e.from, to = e.to; s.beam(rip, f.x, f.z, 0.4, to.x, to.z, 0.4, { grow: 0.3, hold: 0.25, fade: 0.5 }); s.beam(foam, f.x, f.z, 0.8, to.x, to.z, 0.8, { grow: 0.26, hold: 0.2, fade: 0.4 }); s.pulse(pull, to.x, to.z, { grow: 0.3, hold: 0.4 });
-      stand(f.x, f.z, Math.atan2(to.x - f.x, to.z - f.z)); wall.u.uGrow.value = 1; crest.u.uGrow.value = 1; s.run((v) => { const x = f.x + (to.x - f.x) * v, z = f.z + (to.z - f.z) * v, y = s.ground(x, z); wall.mesh.position.set(x, y, z); crest.mesh.position.set(x, y, z); }, 0, 1, 0.32, 0, 'in', () => { s.out(wall, 0.35); s.out(crest, 0.5); }); });
-    s.on('breaker', (e) => { const r = e.r ?? 5; s.pulse(wave, e.x, e.z, { grow: 0.22, hold: 0.3, fade: 0.7 }); s.pulse(wet, e.x, e.z, { grow: 0.3, hold: -1 }); s.ringOut(ring, e.x, e.z, 1, r * 1.7, 0.6); s.puff(spray, e.x, e.z, 1); s.puff(drops, e.x, e.z, 0.8, 1.5, 0.1); s.flash(lamp, e.x, e.z, 3, 1); });
+    const wave = s.add(k.solid('water', k.geo.wave, { color: '#ffffff', light: '#7fe8f0', glowAmt: 0.45, rough: 0.12, metal: 0.05 })), lane = s.add(k.ground('water', 'sea', 2.7, 8)), wet = s.stay(s.add(k.ground('water', 'sea', 7.5))), crown = s.add(k.pillar('water', 'crown', 4.6, 6)), ring = s.add(k.ring('water', 0.3)), spray = s.add(k.motes('water', 'fountain', 420, 8, 5, 0.6)), foam = s.add(k.strand('water', 1.6, 0.5)), drops = s.add(k.motes('water', 'burst', 340, 8, 6, 0.55));
+    const crown2 = s.opt(1, () => k.pillar('water', 'crown', 3, 8)), pull = s.opt(1, () => k.disc('water', 'vortex', 6)), shade = s.opt(1, () => k.shade('water', 12, 0.5)), lamp = s.add(k.light('water', 6));
+    s.linger = 2; let x = 0, z = 0, dx = 0, dz = 1, g = 0, up = 0, tip = 0, near = 0;
+    /** Just behind where the water will break: the far end of the lane, or a boss, who is not carried; never through a wall. */
+    const stand = (ax, az, bx, bz) => { const far = Math.hypot(bx - ax, bz - az), y = s.ground(ax, az) + 1.6; let d = far + 2.6 + 1.6 * s.bulk; const f = s.wall?.(ax, y, az, ax + dx * d, y, az + dz * d) ?? 1; if (f < 1) d = Math.max(far, f * d - 0.6); x = ax + dx * d; z = az + dz * d; g = s.ground(x, z); };
+    s.on('start', (e) => { const c = s.casterAt ?? e, L = s.def.range || 14; dx = e.dx ?? 0; dz = e.dz ?? 1; const d = s.bulk > 0 && s.where(e.target, s.v) ? Math.min(L, Math.max(5, Math.hypot(s.v.x - c.x, s.v.z - c.z))) : L; stand(c.x, c.z, c.x + dx * d, c.z + dz * d); up = tip = near = 0; wave.mesh.visible = true; s.run((v) => { up = v; }, 0.18, 0.62, 0.3, 0, 'out');
+      const mx = c.x + dx * L * 0.55, mz = c.z + dz * L * 0.55; lane.mesh.rotation.y = Math.atan2(dx, dz); s.at(lane, mx, mz); s.go(lane.u.uGrow, 1.2, 0.35, 0, 'out', 0.1); s.puff(spray, x, z, 0.8, 0.4); s.at(shade, x, z); if (shade) s.go(shade.u.uGrow, 1, 0.3, 0, 'out', 0); });
+    s.on('rip', (e) => { const f = e.from, to = e.to; stand(f.x, f.z, to.x, to.z); s.beam(foam, f.x, f.z, 0.5, to.x, to.z, 0.5, { grow: 0.26, hold: 0.25, fade: 0.4 }); s.pulse(pull, to.x, to.z, { grow: 0.3, hold: 0.4 }); s.run((v) => { up = v; }, up, 1, 0.42, 0, 'out'); s.puff(drops, f.x + dx * 3, f.z + dz * 3, 0.6, 0.4); });
+    s.on('breaker', (e) => { const r = e.r ?? 5; s.run((v) => { tip = v; near = v * 4.6; }, 0, 1, 0.24, 0, 'in', () => { s.pulse(crown, e.x, e.z, { grow: 0.24, hold: 0.25, fade: 0.8 }); s.pulse(crown2, e.x, e.z, { grow: 0.32, hold: 0.2, fade: 0.8 }); s.puff(spray, e.x, e.z, 1.1); s.puff(drops, e.x, e.z, 0.9, 1.5); s.ringOut(ring, e.x, e.z, 1, r * 2, 0.6); s.at(wet, e.x, e.z); s.go(wet.u.uGrow, 1.2, 0.35, 0, 'out', 0.2); s.out(wave, 0.5); s.out(lane, 1); s.flash(lamp, e.x, e.z, 3, 1); }); });
+    s.each((dt, t) => { if (!wave.mesh.visible || wave.leaving) return; const m = wave.mesh; m.position.set(x - dx * near, g - 0.15, z - dz * near); m.rotation.set(-0.62 * tip, Math.atan2(dx, dz), 0, 'YXZ'); m.scale.set(6.6 + 1.6 * s.bulk, 7.6 * up * (1 - 0.3 * tip) * (1 + 0.02 * Math.sin(t * 5)), 6.4 * (0.5 + 0.5 * up)); });
   },
   sorcerer(s, k) {
-    const R = 12, sea = s.add(k.disc('water', 'ripple', R)), ring = s.add(k.ring('water', 0.35)), ring2 = s.add(k.ring('light', 0.12, 0.8)), shell = s.add(k.dome('water', 'canopy', R * 0.9, 0.6));
-    const up = s.add(k.motes('water', 'rise', 420, R * 0.8, 5, 0.4)), gather = s.add(k.motes('water', 'gather', 300, R, 3, 0.45)), sig = s.add(k.disc('water', 'sigil', 3)), col = s.add(k.pillar('water', 'water', 1.6, 9));
-    const glow = s.opt(1, () => k.disc('light', 'sigil', R * 0.6, 0.6)), lamp = s.add(k.light('water', 8, 32));
-    col.u.uA.value = 2.5; sig.u.uB.value = 8;
-    s.on('start', (e) => { s.pulse(sig, e.x, e.z, { hold: 0.5 }); s.puff(gather, e.x, e.z, (s.def.windup || 0.6) + 0.1); });
-    s.on('tide', (e) => { const r = e.r ?? R; s.at(sea, e.x, e.z); s.go(sea.u.uGrow, 1.2, 0.7, 0, 'out', 0); s.out(sea, 1.2, 2); s.ringOut(ring, e.x, e.z, 0.5, r, 0.8); s.ringOut(ring2, e.x, e.z, 0.5, r, 0.9, 0.15);
-      s.pulse(shell, e.x, e.z, { grow: 0.6, hold: 0.8, fade: 1 }); s.pulse(col, e.x, e.z, { grow: 0.3, hold: 0.6, fade: 0.8 }); s.at(up, e.x, e.z); s.out(up, 1, 2); s.pulse(glow, e.x, e.z, { grow: 0.5, hold: 1, fade: 1 }); s.flash(lamp, e.x, e.z, 3, 1, 1.6); });
+    const R = 14, L = 9.5, whale = s.air(s.add(k.solid('water', k.geo.whale, { color: '#ffffff', light: '#7fe8f0', glowAmt: 0.35, rough: 0.16, metal: 0.05 }))), sea = s.stay(s.add(k.ground('water', 'sea', R))), crowns = [0, 1].map(() => s.add(k.pillar('water', 'crown', 2.6, 5))), ring = s.add(k.ring('water', 0.35)), ring2 = s.add(k.ring('light', 0.12, 0.9)), up = s.add(k.motes('water', 'rise', 420, R * 0.8, 5, 0.5)), spray = s.add(k.motes('water', 'burst', 380, 6, 6, 0.6));
+    const trail = s.opt(1, () => k.motes('water', 'fall', 300, 2.6, 4, 0.45)), lamp = s.add(k.light('water', 8, 32));
+    let x = 0, z = 0, g = 0, yaw = 0, u = 0, high = 5.6, on = false; s.linger = 2;
+    const side = (o) => { s.v.set(x + Math.cos(yaw) * o, 0, z - Math.sin(yaw) * o); return s.v; };
+    s.on('start', (e) => { const c = s.casterAt ?? e, b = s.beyond(c.x, c.z, 7.5 + 3 * s.bulk); x = b.x; z = b.z; g = b.y; yaw = b.yaw; high = Math.max(2.4, Math.min(5.6, Math.hypot(x - c.x, z - c.z) * 0.75) - 2.4 * s.bulk); on = true; whale.mesh.visible = true; s.at(sea, c.x, c.z); s.go(sea.u.uGrow, 1.2, 0.6, 0, 'out', 0.45); s.run((v) => { u = v; }, 0.03, 1, 1.75, 0, 'lin', () => { on = false; whale.mesh.visible = false; });
+      let q = side(-5.6); s.pulse(crowns[0], q.x, q.z, { grow: 0.25, hold: 0.2, fade: 0.7 }); s.puff(spray, q.x, q.z, 0.9, 0.6); s.wait(1.45, () => { q = side(5.4); s.pulse(crowns[1], q.x, q.z, { grow: 0.25, hold: 0.25, fade: 0.9 }); s.puff(spray, q.x, q.z, 1.1, 0.6); s.ringOut(ring, q.x, q.z, 1, 13, 0.9); }); });
+    s.on('tide', (e) => { const r = e.r ?? R; s.ringOut(ring, e.x, e.z, 0.5, r, 0.8); s.ringOut(ring2, e.x, e.z, 0.5, r, 0.9, 0.15); s.at(up, e.x, e.z); s.at(trail, x, z, 1); s.flash(lamp, e.x, e.z, 3, 1, 1.6); });
+    s.each(() => { if (!on) return; const o = -6.4 + 12.8 * u, y = -1.5 + high * 4 * u * (1 - u), rise = high * 4 * (1 - 2 * u); const q = side(o); whale.mesh.position.set(q.x, g + y, q.z); whale.mesh.scale.setScalar(L); whale.mesh.rotation.set(-Math.atan2(rise, 12.8), yaw + PI / 2, 0.55 - 1.1 * u, 'YXZ'); if (trail?.mesh.visible) trail.mesh.position.set(q.x, g + Math.max(0, y - 3.5), q.z); });
   },
 };

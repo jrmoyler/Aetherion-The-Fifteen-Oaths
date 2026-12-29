@@ -97,3 +97,16 @@ test('no ultimate ends on bare ground: something of it is still there half a sec
     d.dispose();
   }
 });
+
+test('Oaths 1 to 8: a lit solid form is up a third of a second after the press', async () => {
+  const at = (x, z) => ({ position: new THREE.Vector3(x, 0, z), playAnim() {} }), actors = { c1: at(10, 20), m1: at(12, 27) }, box = new THREE.Box3(), size = new THREE.Vector3(), one = new THREE.Matrix4(), seen = [];
+  for (const tier of ['low', 'high']) for (const def of ULTIMATES.filter((d) => +d.oath.slice(5) <= 8)) {
+    const scene = new THREE.Scene(), d = createDirector({ scene, quality: () => tier, actor: (id) => actors[id] ?? null, selfId: () => 'c1', emit() {}, load });
+    d.handle({ type: 'ult', op: 'start', src: 'c1', id: def.id, x: 10, z: 20, dx: 0, dz: 1, target: 'm1', windup: def.windup, duration: def.duration });
+    await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    for (let f = 0; f < 10; f++) d.update(1 / 30);
+    let tall = 0; scene.updateMatrixWorld(true); scene.traverseVisible((m) => { if (m.isMesh && m.material.isMeshStandardMaterial) for (let i = 0; i < (m.isInstancedMesh ? m.count : 1); i++) { if (m.isInstancedMesh) m.getMatrixAt(i, one); else one.identity(); m.geometry.computeBoundingBox(); box.copy(m.geometry.boundingBox).applyMatrix4(one.premultiply(m.matrixWorld)); if (box.max.y > -5) tall = Math.max(tall, box.getSize(size).y); } }); // spare instances are parked far below
+    seen.push(`${def.id} ${tier} ${tall.toFixed(1)}`); assert.ok(tall >= 2.5, `${def.id} ${tier}: tallest solid is ${tall.toFixed(1)} m`); d.dispose();
+  }
+  if (process.env.ULT_REPORT) console.log(seen.join('\n'));
+});
