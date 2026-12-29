@@ -21,7 +21,7 @@ export default {
   sorcerer(s, k) {
     const R = 7, mark = s.add(k.disc('fire', 'molten', R)), shade = s.add(k.shade('fire', R * 1.5, 0.7)), sig = s.add(k.disc('fire', 'sigil', 2.2));
     const fire = s.add(k.pillar('fire', 'flame', R * 0.55, 15)), core = s.opt(1, () => k.pillar('light', 'flame', R * 0.22, 19, 0.8)), ring = s.add(k.ring('fire', 0.22));
-    s.linger = 1.6; const teeth = s.stay(s.add(k.solid('fire', k.geo.wedge, { count: 11, color: '#1c1412', glowAmt: 0.06, rough: 0.9 }))), rocks = s.add(k.motes('fire', 'fountain', 340, R * 1.1, 5, 0.7));
+    s.linger = 1.6; const teeth = s.stay(s.add(k.solid('fire', k.geo.wedge, { count: 11, color: '#3a2a24', glowAmt: 0.5, rough: 0.9 }))), rocks = s.add(k.motes('fire', 'fountain', 340, R * 1.1, 5, 0.7));
     const ash = s.opt(1, () => k.motes('fire', 'rise', 380, R, 9, 0.4)), scar = s.stay(s.add(k.disc('fire', 'crack', R * 1.1))), smoke = s.opt(2, () => k.pillar('earth', 'vapour', R * 0.8, 22, 0.5)), lamp = s.add(k.light('fire', 9, 34));
     s.on('start', (e) => s.pulse(sig, e.x, e.z, { hold: 0.3 }));
     s.on('mark', (e) => { s.at(mark, e.x, e.z); mark.u.uGrow.value = 1.2; s.go(mark.u.uA, 1, e.fuse ?? 1.6, 0, 'lin', 0.02); s.at(shade, e.x, e.z); s.go(shade.u.uGrow, 1, 0.5, 0, 'out', 0); s.at(ash, e.x, e.z); });

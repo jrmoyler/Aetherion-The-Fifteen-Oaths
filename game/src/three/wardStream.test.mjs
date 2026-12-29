@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { Scene,Matrix4 } from 'three';
+import { Scene,Matrix4, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { craftKit } from './wardKit.js';
@@ -11,6 +11,8 @@ import { streamWards } from './wardStream.js';
 import { installRoadSolids } from './roadDistricts.js';
 import { heightAt,lavaAt,waterLevelAt } from '../../../shared/terrain.js';
 import { wards,atHall } from '../../../shared/ward-plan.js';
+// The sculpts carry pictures, which only a browser can decode.
+const pictures=()=>({name:'EXT_texture_webp',loadTexture:async()=>new Texture()});
 
 registerHooks({resolve(id,context,next){
   return next(id.startsWith('@shared/')?new URL('../../../shared/'+id.slice(8),import.meta.url).href:id,context);
@@ -18,7 +20,7 @@ registerHooks({resolve(id,context,next){
 const {CollisionWorld}=await import('../core/collision.js');
 async function read(name){
   const b=readFileSync(new URL('../../public/districts/'+name+'.glb',import.meta.url));
-  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
+  return (await new GLTFLoader().register(pictures).setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
 }
 const library=await read('Craft');
 const kit=craftKit(library);
@@ -104,7 +106,7 @@ test('low tier respects reduced motion and reuses the library across a district 
   assert.equal(scene.children.length,1);
   assert.ok(collision.count>0);
   assert.ok(group.children.every(mesh=>!mesh.castShadow));
-  const sign=group.children.find(m=>m.name==='Filigree · brass' && !m.frustumCulled);
+  const sign=group.children.find(m=>m.name==='Filigree · made metal' && !m.frustumCulled);
   const before=sign.instanceMatrix.array.slice();
   stream.update(.1,first.site);
   assert.equal(kit.time.value,0);

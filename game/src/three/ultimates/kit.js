@@ -11,6 +11,7 @@
 //     for every recipe. `low` thins particles, drops the light and distortion-like extras, and keeps
 //     the hero form and the ground mark, so a low-end player sees the same spell, cheaper.
 import { workedSurface } from './surface.js';
+import { solids, STUFF } from './solids.js';
 import * as THREE from 'three';
 import { FX_PALETTE, hdr } from '../fx-palette.js';
 
@@ -65,7 +66,10 @@ void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=sm
   else if(uKind==2){ float beat=floor(uTime*13.); for(int i=0;i<3;i++){ float s=float(i)*7.3+beat*1.7+uSeed, c=y*9.+float(i)*.37, i0=floor(c), f=c-i0; float cx=h21(vec2(s,3.))+(mix(h21(vec2(i0,s)),h21(vec2(i0+1.,s)),f)-.5)*.16; float d=abs(fract(x-cx+.5)-.5); float on=step(.25,h21(vec2(s,9.))); k+=on*((1.-smoothstep(.004,.013,d))*1.1+(1.-smoothstep(.0,.07,d))*.28); } top=1.-smoothstep(.75,1.,y); }
   else if(uKind==3){ float n=fbm(vec2(x*8.,y*4.+uTime*uA)); float foam=smoothstep(.6,.75,fbm(vec2(x*20.,y*9.+uTime*uA*1.6))); k=.35+n*.5+foam; }
   else if(uKind==4){ float n=fbm(vec2(x*5.+uTime*.2,y*2.5-uTime*.5+uSeed)); k=smoothstep(.3,.8,n)*.8; }
-  else if(uKind==6){ float c=x*13.; vec2 id=vec2(floor(c),uSeed); float t=abs(fract(c)-.5)*2., lim=.3+.66*h21(id)*h21(id+3.)*pow(1.-t,1.5)+.16*pow(1.-t,1.2)+.05*sin(x*25.13+uSeed); float d=lim-y, on=smoothstep(0.,.02,d); k=on*(.3+.35*y+(1.-smoothstep(.02,.09,d))*.75); float al=on*uFade*.92; gl_FragColor=vec4(ramp(clamp(k,0.,1.05))*al,al); return; }
+  else if(uKind==6){ float w=x*6.2832; vec2 q=vec2(cos(w),sin(w)); float s0=uSeed*3.; // a thrown sheet of something wet: long tongues, holes where it tears, beads let go at the lip
+    float lip=.26+.5*pow(vn(q*2.3+s0),1.4)+.3*pow(vn(q*6.5+s0),2.)+.1*vn(q*15.+s0), film=fbm(vec2(x*22.+vn(vec2(x*9.,y*3.))*1.4,y*3.2-uTime*1.7+s0)), d=lip-y+(film-.5)*.1;
+    float sheet=smoothstep(0.,.07,d)*smoothstep(-.1,.14,film-.62*smoothstep(.3,0.,d)), edge=exp(-max(d,0.)*16.)*sheet; vec2 g=vec2(x*46.,y*13.-uTime*1.1), id=floor(g); float bead=(1.-smoothstep(.16,.34,length(fract(g)-.5-.3*(vec2(h21(id),h21(id+5.))-.5))))*step(.8,h21(id+9.))*smoothstep(-.34,-.03,d)*step(d,0.);
+    float on=max(sheet*(.45+.4*film),max(edge*.85,bead)); k=.16+film*.55+edge*.4+bead*.4; float al=on*uFade*.94; gl_FragColor=vec4(ramp(clamp(k,0.,1.))*al,al); return; }
   else { float n=fbm(vec2(x*6.,y*5.-uTime*1.2)); k=pow(1.-vN,2.)*.9+smoothstep(.55,.75,n)*.8; }
   float al=clamp(k*top*foot*uFade*(.45+.55*vN),0.,1.)*.85;
   gl_FragColor=vec4(ramp(clamp(k*top,0.,1.1))*al,al);
@@ -111,10 +115,10 @@ void main(){ float t=uGrow; vR=aSeed.x*6.2832+uTime*(aSeed.z-.5)*3.; vec3 p; flo
   vK=clamp(life,0.,1.); vec4 mv=modelViewMatrix*vec4(p,1.); gl_PointSize=uSize*(.5+aSeed.w)*vK*uFade*(320./max(1.,-mv.z)); gl_Position=projectionMatrix*mv; }`;
 const MOTE_F = /* glsl */`uniform vec3 uCore,uMid;uniform float uFade;uniform int uShape;varying float vK,vR;
 void main(){ vec2 c=gl_PointCoord*2.-1.; float s=sin(vR),o=cos(vR); vec2 q=mat2(o,-s,s,o)*c; float d,a;
-  if(uShape==1){ d=abs(q.x)*2.8+abs(q.y); a=1.-smoothstep(.82,1.,d); a*=q.x>0.?1.:.62; }
-  else if(uShape==2){ d=(sqrt(abs(c.x))+sqrt(abs(c.y))); d*=d; a=1.-smoothstep(.55,1.,d); }
-  else if(uShape==3){ d=length(vec2(q.x*2.1+q.y*q.y*.7,q.y)); a=1.-smoothstep(.8,1.,d); }
-  else if(uShape==4){ d=length(c); a=(1.-smoothstep(.86,1.,d))*(.25+.75*smoothstep(.5,.85,d)); }
+  if(uShape==1){ d=abs(q.x)*2.8+abs(q.y); a=1.-smoothstep(.78,1.,d); a*=(q.x>0.?1.:.4)*(.55+.45*smoothstep(-.6,.7,q.y)); }
+  else if(uShape==2){ d=dot(c,c); float g=exp(-d*22.)*1.2+exp(-abs(c.x)*26.-abs(c.y)*3.6)*.55+exp(-abs(c.y)*26.-abs(c.x)*3.6)*.55; a=min(1.,g)*(1.-smoothstep(.6,1.,d)); }
+  else if(uShape==3){ float bend=q.x+q.y*q.y*.35; d=length(vec2(bend*2.5,q.y)); float vein=1.-smoothstep(.0,.07,abs(bend)); a=(1.-smoothstep(.72,1.,d))*(.5+.32*smoothstep(-.5,.5,bend*2.+q.y*.5)+.18*vein)*.8; }
+  else if(uShape==4){ d=length(c); float film=pow(d,5.); a=(1.-smoothstep(.88,1.,d))*(.1+.5*film)+(1.-smoothstep(.06,.2,length((c-vec2(-.34,-.38))*vec2(1.,1.4))))*.7+(1.-smoothstep(.0,.5,abs(d-.72)*6.))*.22*smoothstep(.1,.8,c.y); }
   else { d=dot(c,c); a=pow(max(0.,1.-d),1.5); }
   if(a<.01) discard; a*=min(1.,vK*1.6)*uFade; gl_FragColor=vec4(mix(uMid,uCore,pow(max(0.,1.-d),2.)*.6)*a,a); }`;
 // ---- lance: a bore of light along +z. uGrow = reach, uA = twist; it burns out in filaments, not as a flat fade.
@@ -153,8 +157,6 @@ const placer = (l, m, count) => {
 /** Shared geometry, built once per kit and disposed with it. */
 function geometries() {
   const g = {};
-  // non-indexed parts joined into one
-  const join = (...parts) => { const pos = [], nor = []; for (const q of parts) { const n = q.index ? q.toNonIndexed() : q; pos.push(...n.attributes.position.array); nor.push(...n.attributes.normal.array); if (n !== q) n.dispose(); q.dispose(); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return o; };
   g.plane = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   g.pillar = new THREE.CylinderGeometry(1, 1, 1, 28, 10, true).translate(0, 0.5, 0);
   g.dome = new THREE.SphereGeometry(1, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -167,31 +169,8 @@ function geometries() {
     g.strand.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.strand.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.strand.setAttribute('aSide', new THREE.Float32BufferAttribute(aSide, 1)); g.strand.setAttribute('aPlane', new THREE.Float32BufferAttribute(aPlane, 1));
     g.strand.setIndex(idx); g.strand.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); }
-  // authored solids (base at y = 0, about one metre tall, so recipes scale them in metres)
-  g.spike = new THREE.ConeGeometry(0.42, 1, 6, 1).translate(0, 0.5, 0);
-  g.slab = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  g.rock = (() => { const k = new THREE.IcosahedronGeometry(1, 1), p = k.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 0.78 + 0.34 * Math.abs(Math.sin(x * 5.1 + y * 3.7) * Math.cos(z * 4.3 + x * 1.9)); p.setXYZ(i, x * n, y * n, z * n); } k.computeVertexNormals(); return k; })();
-  g.blade = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.13, 0.16); s.lineTo(0.09, 0.78); s.lineTo(0, 1); s.lineTo(-0.09, 0.78); s.lineTo(-0.13, 0.16); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false }).translate(0, 0, -0.03); })();
-  // a greatsword, pommel at 0 and point at 1: diamond section, guard and grip, so it reads as a sword from any side
-  g.sword = join(new THREE.CylinderGeometry(0.075, 0.1, 0.6, 4).scale(1, 1, 0.42).translate(0, 0.56, 0), new THREE.CylinderGeometry(0, 0.075, 0.14, 4).scale(1, 1, 0.42).translate(0, 0.93, 0), new THREE.BoxGeometry(0.44, 0.045, 0.1).translate(0, 0.24, 0), new THREE.BoxGeometry(0.05, 0.1, 0.08).translate(0.2, 0.27, 0), new THREE.BoxGeometry(0.05, 0.1, 0.08).translate(-0.2, 0.27, 0), new THREE.CylinderGeometry(0.028, 0.034, 0.18, 6).translate(0, 0.14, 0), new THREE.IcosahedronGeometry(0.055, 0).translate(0, 0.03, 0));
-  // a hooded duellist, blade out along +z, about 1.8 m
-  g.duelist = join(new THREE.LatheGeometry([[0.36, 0], [0.3, 0.3], [0.19, 0.86], [0.23, 1.02], [0.29, 1.3], [0.17, 1.44], [0.07, 1.5]].map(([x, y]) => new THREE.Vector2(x, y)), 12), new THREE.SphereGeometry(0.16, 10, 8).scale(1, 1.2, 1.08).translate(0, 1.6, 0), new THREE.ConeGeometry(0.13, 0.24, 6).rotateX(-0.9).translate(0, 1.72, -0.12), new THREE.CylinderGeometry(0.055, 0.075, 0.62, 6).rotateX(1.25).translate(0.27, 1.2, 0.26), new THREE.CylinderGeometry(0.055, 0.075, 0.5, 6).rotateX(-0.45).rotateZ(-0.5).translate(-0.36, 1.12, -0.08), new THREE.CylinderGeometry(0.012, 0.045, 1.15, 4).scale(1, 1, 0.4).rotateX(1.42).translate(0.27, 1.17, 1.16), new THREE.BoxGeometry(0.24, 0.05, 0.05).translate(0.27, 1.1, 0.58));
-  // a bowed thorn branch: root at 0, tip leaning out along +z, five spines
-  g.thorn = (() => { const at = (t) => [0.5 * Math.sin(t * 2.5), 0.06 + t * 0.94 - 0.18 * t * t], parts = []; const N = 7; for (let i = 0; i < N; i++) { const [z0, y0] = at(i / N), [z1, y1] = at((i + 1) / N), r0 = 0.075 * (1 - i / N) + 0.008, r1 = 0.075 * (1 - (i + 1) / N) + 0.006, len = Math.hypot(z1 - z0, y1 - y0), a = Math.atan2(z1 - z0, y1 - y0); parts.push(new THREE.CylinderGeometry(r1, r0, len * 1.06, 5, 1, true).rotateX(a).translate(0, (y0 + y1) / 2, (z0 + z1) / 2)); if (i > 0 && i < 6) parts.push(new THREE.ConeGeometry(0.03, 0.17, 4, 1, true).rotateX(a + (i % 2 ? 1.2 : -1.2)).rotateY(i % 2 ? 0.7 : -0.7).translate(0, y0 + 0.02, z0 + (i % 2 ? 0.07 : -0.07))); } return join(...parts); })();
-  g.gate = join(new THREE.TorusGeometry(1, 0.055, 5, 24), ...[0, 1, 2].map((i) => new THREE.BoxGeometry(0.3, 0.2, 0.14).translate(0, 1.05, 0).rotateZ(i * 2.0944)));
   g.lance = new THREE.CylinderGeometry(1, 1, 1, 20, 28, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);
-  g.petal = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.42, 0.35, 0, 1); s.quadraticCurveTo(-0.42, 0.35, 0, 0); const k = new THREE.ShapeGeometry(s, 6); const p = k.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * Math.PI) * 0.22); k.computeVertexNormals(); return k; })();
-  g.hammer = new THREE.LatheGeometry([[0, 0], [0.5, 0], [0.56, 0.08], [0.56, 0.5], [0.44, 0.56], [0.14, 0.6], [0.11, 1.6], [0, 1.62]].map(([x, y]) => new THREE.Vector2(x, y)), 10);
-  g.glass = join(new THREE.LatheGeometry([[0.3, 0.06], [0.37, 0.16], [0.33, 0.3], [0.07, 0.49], [0.07, 0.51], [0.33, 0.7], [0.37, 0.84], [0.3, 0.94]].map(([x, y]) => new THREE.Vector2(x, y)), 12), new THREE.CylinderGeometry(0.5, 0.5, 0.07, 12).translate(0, 0.035, 0), new THREE.CylinderGeometry(0.5, 0.5, 0.07, 12).translate(0, 0.965, 0), ...[0, 1, 2].map((i) => new THREE.CylinderGeometry(0.035, 0.035, 0.9, 5).translate(Math.sin(i * 2.094) * 0.43, 0.5, Math.cos(i * 2.094) * 0.43)));
-  g.plumb = new THREE.LatheGeometry([[0, 0], [0.34, 0.42], [0.4, 0.62], [0.16, 0.92], [0.05, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
-  g.figure = new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.24, 0.5], [0.36, 0.98], [0.34, 1.34], [0.12, 1.44], [0.17, 1.56], [0.17, 1.72], [0, 1.82]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
-  // a pile-driver: square head, collar, and a rod that runs up out of frame 
-  g.maul = join(new THREE.BoxGeometry(1, 0.62, 1).translate(0, 0.31, 0), new THREE.BoxGeometry(1.14, 0.1, 1.14).translate(0, 0.67, 0), new THREE.CylinderGeometry(0.3, 0.42, 0.34, 8).translate(0, 0.89, 0), new THREE.CylinderGeometry(0.15, 0.15, 7, 8).translate(0, 4.5, 0));
-  // a rail cannon lying along +z: two rails and three hoops
-  g.cannon = join(new THREE.BoxGeometry(0.2, 0.2, 6).translate(0.72, 0, 3), new THREE.BoxGeometry(0.2, 0.2, 6).translate(-0.72, 0, 3), new THREE.TorusGeometry(1, 0.09, 6, 16).translate(0, 0, 1.1), new THREE.TorusGeometry(1, 0.09, 6, 16).translate(0, 0, 3), new THREE.TorusGeometry(1, 0.09, 6, 16).translate(0, 0, 4.9));
-  g.flask = new THREE.LatheGeometry([[0, 0], [0.3, 0.02], [0.48, 0.2], [0.5, 0.38], [0.4, 0.56], [0.16, 0.7], [0.13, 0.94], [0.2, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
-  g.wedge = new THREE.CylinderGeometry(0, 0.5, 1, 4, 1).translate(0, 0.5, 0);
-  return g;
+  return Object.assign(solids(), g); // stone, ice, blades, trees, people: solids.js, built when first asked for
 }
 
 export function createKit(tierName = 'medium') {
@@ -235,11 +214,11 @@ export function createKit(tierName = 'medium') {
       const m = new THREE.Points(g, glow(MOTE_V, MOTE_F, { uTime: { value: 0 }, uGrow: { value: 0 }, uFade: { value: 1 }, uA: { value: radius }, uB: { value: height }, uSize: { value: size }, uKind: { value: KINDS.motes[kind] }, uShape: { value: GRAIN[key] ?? 0 }, uCore: { value: new THREE.Vector3(...t.core) }, uMid: { value: new THREE.Vector3(...t.mid) } }));
       return layer(m, 0, { points: count });
     },
-    /** A lit solid: rock, ice, crystal, metal, wood. `glowAmt` is emissive strength (kept well under bloom), `light` its colour when it is not the school's. */
-    solid(key, geometry, { color = null, light = null, glowAmt = 0.35, rough = 0.55, metal = 0.1, count = 0, flat = true, opacity = 1 } = {}) {
+    /** A lit solid: rock, ice, crystal, metal, wood. Its geometry says what it is made of; `stuff` says otherwise. `glowAmt` is emissive strength (kept well under bloom), `light` its colour when it is not the school's. */
+    solid(key, geometry, { color = null, light = null, glowAmt = 0.35, rough = 0.55, metal = 0.1, count = 0, stuff = null, opacity = 1 } = {}) {
       const p = pal(key);
-      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color ?? p.rim), emissive: new THREE.Color(light ?? p.mid), emissiveIntensity: Math.min(1.2, glowAmt), roughness: rough, metalness: metal, flatShading: flat, transparent: opacity < 1, opacity });
-      if (opacity >= 1) workedSurface(mat);
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color ?? p.rim), emissive: new THREE.Color(light ?? p.mid), emissiveIntensity: Math.min(1.2, glowAmt), roughness: rough, metalness: metal, transparent: opacity < 1, opacity });
+      const kind = STUFF[stuff] ?? geometry.userData.stuff ?? STUFF.stone; workedSurface(mat, kind); if (kind === STUFF.leaf) mat.side = THREE.DoubleSide;
       made.push(mat);
       const tri = (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
       if (count > 0) { const m = new THREE.InstancedMesh(geometry, mat, count); m.count = count; return placer(layer(m, tri * count, { lit: true }), m, count); }
@@ -247,7 +226,7 @@ export function createKit(tierName = 'medium') {
     },
     /** One point light, where the tier allows it. Intensity is in the scene's units; recipes keep it modest. */
     light(key, intensity = 6, distance = 26) { if (!tier.light) return null; const l = new THREE.PointLight(new THREE.Color(pal(key).light ?? pal(key).mid), 0, distance, 1.6); l.visible = false; return { mesh: l, u: null, tris: 0, points: 0, light: true, peak: intensity }; },
-    dispose() { for (const m of made) m.dispose(); for (const k of Object.values(geo)) k.dispose(); },
+    dispose() { for (const m of made) m.dispose(); geo.release(); for (const k of Object.values(geo)) k.dispose?.(); },
   };
   return kit;
 }

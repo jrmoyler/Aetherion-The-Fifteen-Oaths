@@ -7,10 +7,11 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { shapeCreature } from './creatureForm.js';
 import { fitCoat, fitEyes } from './wildlife.js';
 
+// The bare animal rigs the sculpted cast is fitted to (tools/creatures/bosses/kin.py): what wears this coat.
 // Keep the original rig, skinning, index order and bind transforms. Only skip
 // image decoding, so these tests run without a DOM or a WebGL context.
 async function loadRig(name) {
-  const data = readFileSync(new URL('../../public/assets/creatures/' + name + '.glb',import.meta.url));
+  const data = readFileSync(new URL('../../../tools/creatures/rigs/' + name + '.glb',import.meta.url));
   const size = data.readUInt32LE(12);
   const glb = JSON.parse(data.subarray(20,20+size));
   delete glb.images;
@@ -86,7 +87,7 @@ test('real fur and feather roots follow the skin, including inward-wound bodies'
 });
 
 test('skeletal instances share only immutable geometry and evict it with the source', async () => {
-  const spawn = await loadRig('hound-oath-02');
+  const spawn = await loadRig('hound');
   function make() {
     const body = spawn();
     fitCoat(body,{archetype:'hound'});
@@ -110,8 +111,8 @@ test('skeletal instances share only immutable geometry and evict it with the sou
 });
 
 test('eye shader targets only the anatomical joint, preserving separate glow and boss pulses', async () => {
-  for (const name of ['hound-oath-02','stag','boar','spider','raptor','drake-oath-01','serpent']) {
-    const arch = name.split('-')[0];
+  for (const name of ['hound','stag','boar','spider','raptor','drake','serpent']) {
+    const arch = name;
     const body = (await loadRig(name))();
     const glow = body.meshes.find(m => m.material.name === 'glow');
     const m = glow.material;
@@ -150,7 +151,7 @@ test('visor eye shader covers golem, construct, treant, and wraith on head joint
 });
 
 test('wolf whiskers stay attached to the muzzle throughout the authored attack', async () => {
-  const body = (await loadRig('hound-oath-02'))();
+  const body = (await loadRig('hound'))();
   fitCoat(body, { archetype:'hound' });
   approach(body);
   const coat = body.meshes.at(-1), hide = coat.parent;

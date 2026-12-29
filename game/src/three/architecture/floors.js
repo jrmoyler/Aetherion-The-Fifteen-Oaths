@@ -68,11 +68,15 @@ export function contactMap(floor) {
   for (const [x0, z0, x1, z1, w] of floor.lanes) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)); for (let k = 0; k <= n; k++) splat(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n, w, 1, 1); }
   // Lamplight falls off with distance and adds up where two lamps meet; the outermost cells stay dark, for they repeat outwards.
   const lamps = floor.splats.filter((s) => s[3]);
-  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
-    const x = (i + .5) * cell - SPAN / 2, z = (j + .5) * cell - SPAN / 2, rim = Math.min(1, Math.min(i, j, N - 1 - i, N - 1 - j) / 12); let sum = 0;
-    for (const [lx, lz, r, power] of lamps) { const d = Math.max(0, Math.hypot(x - lx, z - lz) - r * .6); if (d < 12) sum += power * (1 - d / 12) ** 2 / (1 + d * d / 14); }
-    data[(j * N + i) * 4 + 2] = 255 * Math.min(1, sum * .62) * rim;
+  const sum = new Float64Array(N * N);
+  for (const [lx, lz, r, power] of lamps) {
+    const reach = 12 + r * .6;
+    for (let j = Math.max(1, Math.ceil(at(lz - reach))); j <= Math.min(N - 2, at(lz + reach)); j++) for (let i = Math.max(1, Math.ceil(at(lx - reach))); i <= Math.min(N - 2, at(lx + reach)); i++) {
+      const x = (i + .5) * cell - SPAN / 2 - lx, z = (j + .5) * cell - SPAN / 2 - lz, d = Math.max(0, Math.sqrt(x * x + z * z) - r * .6);
+      if (d < 12) sum[j * N + i] += power * (1 - d / 12) ** 2 / (1 + d * d / 14);
+    }
   }
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) data[(j * N + i) * 4 + 2] = 255 * Math.min(1, sum[j * N + i] * .62) * Math.min(1, Math.min(i, j, N - 1 - i, N - 1 - j) / 12);
   const map = new THREE.DataTexture(data, N, N); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
   return map;
 }
@@ -137,7 +141,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
   const inks = floor.inks.map(rgb), previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   const contact = { value: null };
   mat.addEventListener('dispose', () => contact.value?.dispose());
-  mat.customProgramCacheKey = () => `${key}:floor-7:${floor.id}:${part}:${low}`;
+  mat.customProgramCacheKey = () => `${key}:floor-8:${floor.id}:${part}:${low}`;
   mat.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);
     shader.uniforms.uContact = contact; shader.uniforms.uDusk = dusk; contact.value ??= contactMap(floor);
@@ -187,21 +191,31 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       vec3 metal=mix(${inks[0]},${inks[1]},inkTrim/max(ink,.001))*(.82+.32*mid);
       vec3 tarnish=mix(metal*.54,metal*vec3(.42,.64,.58),.32);
       metal=mix(metal*(.88+.24*burnish),tarnish,patina*.75);
+      // Cast in lengths that end where the slabs do, each a little darker or paler than the next; tarnished in blotches,
+      // and scratched bright by boots. It is as old as the stone it lies in.
+      float near_=1.-smoothstep(.01,.05,max(ew.x,ew.y)), blotch=smoothstep(.36,.62,floorNoise(p*1.6+21.)*.62+floorNoise(p*6.3+4.)*.38);
+      float scuff=smoothstep(.66,.9,floorNoise(vec2(p.x+p.y*.4,p.y-p.x*.4)*vec2(34.,5.)))*near_;
+      metal*=(.8+.36*idh)*(1.-.55*seam)*(1.-.12*near_*floorNoise(p*47.)); metal=mix(metal,vec3(dot(metal,vec3(.3,.55,.15))),.22)*.86;
+      metal=mix(metal,metal*vec3(.36,.38,.38),blotch*(.8-.3*foot)); metal*=1.+.45*scuff;
+      // Where most feet have passed the stone shows through.
+      metal=mix(metal,diffuseColor.rgb,.75*smoothstep(.5,.74,floorNoise(p*2.9+9.)*.55+floorNoise(p*11.)*.45));
       diffuseColor.rgb=mix(diffuseColor.rgb,metal,ink);
-      floorRough=mix(floorRough,mix(.60+.20*fine,.26+.10*fine,burnish),ink);
-      floorMetal=clamp(inkMetal*mix(.38,.72,burnish)+inkTrim*mix(.18,.42,burnish),0.,.72)*(1.-patina*.45);
-      floorNormal=mix(floorNormal,vec3(0.,0.,1.),ink*.8);
-      floorSheen=ink*(.35+.65*burnish)*(1.-patina*.5);` : ''}
+      floorRough=mix(floorRough,mix(.60+.20*fine,.30+.10*fine,burnish)+.14*blotch-.10*scuff,ink);
+      floorMetal=clamp(inkMetal*mix(.38,.72,burnish)+inkTrim*mix(.18,.42,burnish),0.,.72)*(1.-patina*.45)*(1.-.5*blotch);
+      floorNormal=mix(floorNormal,vec3(0.,0.,1.),ink*.55);
+      floorSheen=ink*(.35+.65*burnish)*(1.-patina*.5)*(1.-.6*blotch);` : ''}
       ${low ? '' : `
       // Analytic/derivative bevel & carved inlay-groove normal perturbation.
       {
-        float bevelH=-(rub*.42+seam*.78)*(1.-inkEdge)-inkGroove*.72;
+        // Only the groove round the metal: the slabs have their bevel in the normal map, and a hairline seam taken by
+        // differences between pixels comes out as a dotted stair.
+        float bevelH=-inkGroove*.72;
         vec2 dpx=dFdx(p), dpy=dFdy(p);
         float det=dpx.x*dpy.y-dpx.y*dpy.x;
         if(abs(det)>1.e-7){
           float dhx=dFdx(bevelH), dhy=dFdy(bevelH);
           vec2 grad=vec2(dhx*dpy.y-dhy*dpx.y,dhy*dpx.x-dhx*dpy.x)/det;
-          float fade=1./(1.+max(length(dpx),length(dpy))*16.);
+          float fade=1.-smoothstep(.006,.016,max(length(dpx),length(dpy)));
           grad=grad/max(1.,length(grad)*.45)*fade;
           floorNormal.xy-=grad*.34;
         }

@@ -50,3 +50,15 @@ re-running is idempotent and byte-for-byte deterministic.
 
 `verify_refinement.py` compares animation accessors with the pre-anim-forge source, so it no longer
 applies to the shipped files.
+
+# Hero surfaces and mended cloth
+
+```sh
+python3 tools/characters/bake_surfaces.py [hero ...]        # needs numpy, scipy, Pillow; about 2 minutes for all 30
+python3 tools/characters/tuck_under.py oath-09-sorcerer     # once, on a freshly exported file; see its header
+python3 tools/characters/tuck_under.py --sleeves oath-09-sorcerer   # once, after the line above
+```
+
+`bake_surfaces.py` reads each hero's paint and writes `game/public/assets/characters/surfaces/<hero>.webp` (512, AO / roughness /
+metalness) and `<hero>-normal.webp` (1024, relief; green points up the picture's v axis, so `normalScale` is (1, 1)). The occlusion is
+taken from `masks/`, the first bake by `tools/blender/heroes`. `hero_materials.py` marks metal, glass and enamel on each body.

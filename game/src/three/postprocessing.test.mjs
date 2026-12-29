@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Scene, PerspectiveCamera, SRGBColorSpace } from 'three';
+import { DepthTexture, DirectionalLight, FogExp2, Scene, PerspectiveCamera, SRGBColorSpace } from 'three';
 import { createPostprocessing } from './postprocessing.js';
 import { TIERS } from '../core/quality.js';
 
@@ -10,6 +10,8 @@ test('real Three pass constructors resize and release at every quality tier', ()
   const p=createPostprocessing(renderer,new Scene(),new PerspectiveCamera(),{...tier,name});
   assert.equal(p.features.ambientOcclusion,name==='high'||name==='ultra');
   assert.equal(p.features.bloom,name!=='low');
+  assert.equal(p.features.lightShafts,name==='high'||name==='ultra');
+  assert.equal(p.features.motionBlur,name==='high'||name==='ultra');
   p.resize(1280,720,1);p.resize(390,844,.6);
   assert.equal(p.depthTexture.image.width,117);assert.equal(p.depthTexture.image.height,253);
   p.dispose();
@@ -167,6 +169,18 @@ test('the High pass sequence never samples the active attachment and recovers it
   }
   assert.equal(draws, 4);
   assert.equal(displays, 4);
+  // The same with sunlit air and a moving camera: both passes join the chain and neither reads what it writes.
+  const key = () => { const l = new DirectionalLight('#fff', 3); l.shadow.map = { depthTexture: new DepthTexture(4, 4) }; return l; };
+  world.fog = new FogExp2('#fff', .002); world.userData.keyLights = { sun: key(), distant: key() }; camera.userData.shutter = 1;
+  camera.position.x += .1; p.render(1 / 60);
+  assert.ok(p.passes.blur.enabled && p.passes.shafts.enabled);
+  // A card that cannot keep up is spared both, moving camera or not.
+  p.lean = true; camera.position.x += .1; p.render(1 / 60);
+  assert.ok(!p.passes.blur.enabled && !p.passes.shafts.enabled);
+  p.lean = false; camera.userData.shutter = 0; p.render(1 / 60);
+  assert.equal(p.passes.blur.enabled, false);
+  assert.ok(p.passes.shafts.enabled);
+  assert.equal(displays, 7);
   fail = true;
   assert.throws(() => p.render(1 / 60), /lost scene target/);
   assert.equal(renderer.autoClear, true);

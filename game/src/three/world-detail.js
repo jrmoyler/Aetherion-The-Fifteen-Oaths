@@ -66,11 +66,20 @@ export function createCoverCells(group, items, buildCover) {
 // A resident tile can be hundreds of metres outside the cover radius. Defer
 // sampling all candidates until at least one of its cells could be visible.
 export function createDeferredCover(x0, z0, size, group, sampleCover, buildCover) {
-  let update;
-  return (x, z, range) => {
+  // `sampleCover` may be a generator: then it is done a few milliseconds per call, and -1 says that it is not finished.
+  let update, work;
+  return (x, z, range, budget = Infinity) => {
     if (!update) {
       if (distanceSquared(x, z, x0, z0, x0 + size, z0 + size) > range * range) return 0;
-      update = createCoverCells(group, sampleCover(), buildCover);
+      work ??= sampleCover();
+      let items = work;
+      if (typeof work.next === 'function') {
+        const end = performance.now() + budget; let step;
+        do { step = work.next(); } while (!step.done && performance.now() < end);
+        if (!step.done) return -1;
+        items = step.value;
+      }
+      update = createCoverCells(group, items, buildCover); work = null;
     }
     return update(x, z, range);
   };

@@ -3,7 +3,7 @@
 export default {
   ninja(s, k) {
     const H = 7.6;
-    const steps = [0, 1].map(() => s.add(k.strand('shadow', 1.1, 0.35))), knives = s.stay(s.add(k.solid('shadow', k.geo.sword, { count: 4, color: '#4b3b6e', glowAmt: 0.16, rough: 0.25, metal: 0.75 }))), dark = s.add(k.shade('shadow', 12, 0.7));
+    const steps = [0, 1].map(() => s.add(k.strand('shadow', 1.1, 0.35))), knives = s.stay(s.add(k.solid('shadow', k.geo.sword, { count: 4, color: '#6d5c92', glowAmt: 0.3, rough: 0.25, metal: 0.75 }))), dark = s.add(k.shade('shadow', 12, 0.7));
     const gone = s.add(k.pillar('void', 'void', 2, 13)), cut = s.add(k.arc('shadow', 5.5, 1.3, 0.15)), echoes = s.add(k.phantom('shadow', k.geo.duelist, 4, 0.9));
     const wisps = s.add(k.motes('shadow', 'gather', 260, 3.5, 4, 0.5)), mark = s.stay(s.add(k.disc('void', 'crack', 7)));
     const third = s.opt(1, () => k.strand('shadow', 1.1, 0.35)), ring = s.opt(1, () => k.ring('shadow', 0.2)), slam = s.opt(1, () => k.ring('void', 0.35)), smoke = s.opt(1, () => k.motes('shadow', 'burst', 300, 6, 4, 0.5)), lamp = s.add(k.light('shadow', 4));
@@ -19,7 +19,7 @@ export default {
     s.on('veil', (e) => { s.out(dark, 1.2, 0.6); s.out(echoes, 0.5); if (e.x != null) { s.pulse(mark, e.x, e.z, { grow: 0.2, hold: -1 }); s.puff(smoke, e.x, e.z, 0.8, 1); s.pulse(gone, e.x, e.z, { grow: 0.1, hold: 0.2, fade: 0.5 }); } });
   },
   sorcerer(s, k) {
-    const R = 10, night = s.add(k.dome('void', 'dark', R)), dark = s.add(k.shade('void', R * 1.4, 0.9)), seats = s.add(k.solid('void', k.geo.wedge, { count: 9, color: '#120a1c', glowAmt: 0.6, rough: 0.4, metal: 0.6 })), seal = s.add(k.disc('void', 'sigil', R));
+    const R = 10, night = s.add(k.dome('void', 'dark', R)), dark = s.add(k.shade('void', R * 1.4, 0.9)), seats = s.add(k.solid('void', k.geo.wedge, { count: 9, color: '#2a1a40', glowAmt: 0.8, rough: 0.4, metal: 0.6 })), seal = s.add(k.disc('void', 'sigil', R));
     const eyes = s.add(k.motes('void', 'orbit', 300, R * 0.9, 4, 0.35)), verdict = s.add(k.pillar('void', 'void', 2.2, 14)), ring = s.add(k.ring('void', 0.28)), fall = s.add(k.motes('shadow', 'burst', 340, R, 5, 0.5));
     const read = s.opt(1, () => k.pillar('light', 'light', 0.4, 14, 0.8)), scar = s.opt(1, () => k.disc('void', 'crack', R * 0.7)), lamp = s.add(k.light('void', 6));
     seal.u.uB.value = 9;

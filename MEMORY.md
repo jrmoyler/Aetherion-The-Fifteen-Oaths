@@ -130,10 +130,11 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Performed motion:** Motion Lab takes and Handcraft hands are baked in Blender 5.3.1 (`tools/blender/motion/`) into `motion-bank.generated.js` and `sheets/hand-bank.generated.js`. `motion-moves.js` fits them to each hero under the existing clip names, so combat timing is unchanged. The banks load with the first hero (`performances.js`), because they do not compress and would break the title-size budget. Tests that need them call `await loadPerformances()`.
 - **Spells:** imported packs stay as imported. `atelier-staging.js` and `flagship-staging.js` retune them from the game side, so each spell's own sculpture leads the shared glow and rings.
 - **People of the cities** (`three/townsfolk/`, `three/citizens.js`): 42 public-domain figures, rigged by `tools/characters/folk` into `assets/characters/folk/<id>.glb` (quest givers) and `<id>-far.glb` (passers-by). `townsfolk/cast.js` says who lives in which city. They must never share a body, face or costume with a hero.
+- **Townsfolk heads and hands:** `folk/faces.mjs` gives each head its own share of the texture; `folk/gestures.mjs` makes the hand clips per body and stores how far each sleeve lets its arm go (`reach`), which `person.js` obeys. Never copy a hero's clip onto them: figures sculpted with their hands in their lap throw the arms over the head. `townsfolk/hands.test.mjs` guards wrists and elbows.
 - **UI:** below 980 px wide or 560 px high the character window scrolls as one page. Columns with their own scroll collapse to strips in an auto-row grid.
 - **Finished heroes (Dec 2026):** all 30 `characters/oath-NN-*.glb` are complete meshes made from `assets/references/reference-062..091` with image-to-3D models (Meshy 7.5, TRELLIS, Rodin 2.5 on Krea), then rigged to the game's own skeleton and given the game's own clips, retargeted, with cloth motion baked into extra bones. They are tagged `authored-v1` plus `hands: 'empty'`, so face, hair and sheet costume are not built in code for them, and `arsenal.js` puts the equipped weapon in the right hand (`GRIP`) instead of on the back. About 33,000 to 34,700 triangles each. `docs/heroes/` shows each one beside its sheet. The forge, re-rig, refine and tailoring tools below apply to the *old* bodies: do not run them over these files.
 - **Old townsfolk bodies** (`characters/residents/`) were deleted on 26 Dec 2026. The sheet recipes remain because field armour is cut from them.
-- **Finished heroes, known limits:** the hand has a thumb and one block of fingers (the code-built costumes had 30 finger joints); knees can show through the robe in the `cast_aoe` crouch on 06, 10, 14 and 15-sorcerer; long robes stretch in deep poses; 10-ninja is 2.15 m tall and slides a foot in `heavy_slam`; HUD portraits still show the old faces.
+- **Finished heroes, known limits:** the hand has a thumb and one block of fingers (the code-built costumes had 30 finger joints); knees can show through the robe in the `cast_aoe` crouch on 06, 10, 14 and 15-sorcerer; long robes stretch in deep poses; 10-ninja is 2.15 m tall and slides a foot in `heavy_slam`.
 - **Robes:** hems hang from the hips (`sheets/clearance.js`), never from foot or toe bones.
 - **Captures:** `game/qa/README.md` explains the showcase stills, film and before/after sheets. Do not edit `game/src` while a capture runs: hot reload breaks the shot.
 - **Not verified:** frame rate on a real GPU, real phones.
@@ -153,3 +154,50 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - Thirty hero rules, real danger, fights on the road, saves that recover, readable effects and a 6 MB first visit: `docs/upgrades/TIED_TOGETHER.md` has the table, the rules worth keeping and the known limits. It wins over earlier sections on hero kits, ultimates, saves, precaching and difficulty.
 - **Looking at it:** Playwright drives a `vite preview` of `game/dist`; the software renderer runs below one frame a second, so browser tests need long limits and a quiet machine. `story-first-play` also needs the game server on port 8787.
 - **Not verified:** frame rate on a real GPU, sound, real phones and controllers, balance with real players.
+
+## Smoothness and old machines (28 Dec 2026)
+- **No frame waits for a shader:** `three/warm.js` prepares programs ahead; its gate (`ctx.render.gate`) leaves something new out for the few frames its program takes, and gives materials made alike the program that is there. A warning on the ground must never be late: `warningSamples()` is prepared at load. A test that draws frames by hand must call `gate.flush()` between them.
+- **Three draws see-through two-sided surfaces twice** and turns `material.side` round in between, so never use `side` to recognise them.
+- **Lost graphics context:** everything the gate knows goes with it (`gate.reset()`); it opens again in `finishResume`.
+- **Cities are built in a worker** (`architecture/cityWorker.js`, on the main thread if that fails) and appear over several updates.
+- **Relief order:** resolution, then shafts and blur, then `strained` (below the usual resolution floor, without ambient occlusion, bloom and glass blur). Software rendering starts strained. A graphics card nobody can name gets medium.
+- **Browsers:** WebGL 2 is required. `core/graphicsSupport.js` says what is wrong and what helps; the plain script in `index.html` speaks where modules do not run. No regex lookbehind: Safari before 16.4 cannot read the file at all.
+- **Not explained:** Chromium's software renderer now and then stops for seconds in its own process. All shaders together link in under 4 s, 88 ms at most, so it is not those.
+
+## Light, shadow, motion and skin (28 Dec 2026)
+| Technique | Where | Tiers |
+| --- | --- | --- |
+| Soft shadows | `three/softShadows.js` patches three's own `getShadow`: contact hardening (ultra), 12-tap disc (high), 5-tap (medium) | medium up |
+| Volumetric light | `three/lightShafts.js` marches both sun shadow maps at half resolution | high, ultra |
+| Motion blur | `three/motionBlur.js` from scene depth, with a capsule for each of the 8 nearest bodies | high, ultra |
+| Skin scattering | `three/character/heroSkin.js` on the finished heroes; townsfolk have theirs in `townsfolk/dye.js` | all but low and handhelds |
+| Ambient occlusion | GTAO in `postprocessing.js`, baked AO in the ORM maps | GTAO high, ultra |
+| Planar reflection | `three/ground/water.js`, for `water: 'reflective'`; medium is `'sky'`, no mirror, to keep its draw budget | high, ultra |
+| Hero relief and micro detail | `three/character/heroRelief.js`: one normal map per hero, plus thread, leather grain and pores close up | all but low and handhelds |
+- **Shadow map kind:** always take `renderer.shadowMap.type` from `shadowMapType(quality)`. Ultra reads raw depth, the others a hardware compare; the light shafts ask the map itself which it is.
+- **The patch matches code, not comments:** the published three.js build strips comments from its shader chunks. `softShadows.test.mjs` runs against that build, so a three.js update that moves the seams fails there first.
+- **`shadow.radius`** means texels with PCF and penumbra per unit of depth on ultra; `shadowRadius()` works it out.
+- **Motion blur is never forced:** Settings has a slider down to 0 and Reduce motion switches it off. The shutter is a fixed time, so a low frame rate does not smear more.
+- **Shaft density follows the realm's fog.** It is capped in `airDensity`; raise it and dawn turns into a white veil.
+- **Seeing it:** `game/qa/motion-live.mjs` compares shutter open and shut in the real game; the hero must stay sharp.
+- **Hero surfaces are baked from their paint:** `tools/characters/bake_surfaces.py` (2 min for all 30) writes the mask (AO, roughness, metalness) and the relief. Where metal, glass and enamel are is written by eye in `hero_materials.py`, because grey cloth and grey steel are the same paint. Rebake after changing a hero's mesh or paint.
+- **Metal:** painted metal already holds painted reflections. Keep its roughness at .4 or more and its relief low, or it turns to crumpled foil.
+- **Mended meshes:** `tools/characters/tuck_under.py` was run once on oath-09-sorcerer, oath-14-ninja and oath-12-sorcerer. oath-09-sorcerer then had `--sleeves`, which binds a wide sleeve and its lining as one. If those are exported again, run it again. What shows through a robe in a pose is a layer bound to other bones, not a fault in the paint.
+- **When the card cannot keep up:** resolution goes first, then light shafts and motion blur (`frameBudget.lean`), then one tier lower on the next visit. Settings shows the measured frame rate and the 95th percentile.
+- **Not verified:** frame rate on a real GPU. Ultra's shadow filter and the shafts are the likeliest to cost.
+
+## Oath bosses (29 Dec 2026)
+- **Bodies are files, one per boss:** `assets/creatures/bosses/<id>.glb`, made by `tools/creatures/bosses/build.py` from CC0 sculpts (sources and hashes in `sources.json`, steps in its README). Change paint, joints or movement there and rebuild that boss; about a minute each.
+- **Same joint names, clip names and contact frames as the family** (drake, golem and so on), so strikes and motion need no boss-specific code. `creature/bossBodies.test.mjs` checks it.
+- **The material is called `sculpt`.** That name makes `denizens.js` leave the body undressed and `bossSkin.js` use `patchSculpt`: textures stay as painted, and the fight only drives the emissive map (phase, wind-up, hit).
+- **What grows, burns, orbits and is shed** is code, in `creature/bosses.js`: group 1 falls off at phase two, 2 opens then, 3 in the final phase. Offsets are metres from a joint in the bind pose of the new bodies.
+- **Offline:** the bosses are part of the offline copy like everything else. `AssetLibrary` falls back to the family's body only when a file cannot be had.
+
+## No stand-ins, and the whole game offline (29 Dec 2026)
+- **Everything a player sees is a finished piece.** Sculpted: creatures (`tools/creatures/bosses/kin.py`), roadside scenes (`tools/blender/districts.py`), settlement pieces (`craft.py`), town furniture and wild landmarks (`tools/blender/sanctuary/town.py`, `wilds.py`). In code: `three/wildShapes.js` (rock, ice, wood; baked by `tools/world/wild-shapes.mjs`), `three/sliver.js` (spell shapes), `three/ultimates`. Do not add bare boxes, balls or cones.
+- **One body per creature family**, painted without an Oath; `creature/kinSkin.js` mixes each creature's colours into it. The material is called `kin`. The bare rigs the bodies are fitted to live in `tools/creatures/rigs`; the game does not load them.
+- **The offline copy is everything the game can load** (about 670 MB), listed in `dist/offline.json` by `vite.config.js`. A new file under `public/` joins by itself; `offlineCaches.js` says which shelf it stands on. Only the title is installed at first (under 7 MB).
+- **Who downloads what:** on a good line the rest comes quietly behind the game; phones that do not say what line they are on get code only; metered lines keep what they visit. Settings, Offline has the button for all of it.
+- **Proof:** `tests/whole-game-offline.browser.mjs` presses that button, takes the server away, checks every file and enters each realm. Run it after changing the build, the service worker or `offlineFill.js`.
+- **After changing a city:** `node tools/world/city-footprints.mjs`, or landmarks may stand in its rock (a test notices).
+- **`createRealmLandmarks` waits for `wilds.bin` and `shapes.bin`** by leaving a step in its queue. Code that empties the queue in a loop must give the page a turn in between.

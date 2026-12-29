@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { Box3, Matrix4 } from 'three';
+import { Box3, Matrix4, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { craftKit } from './wardKit.js';
 import { buildWard } from './wardArchitecture.js';
 import { wards } from '../../../shared/ward-plan.js';
+// The sculpts carry pictures, which only a browser can decode.
+const pictures=()=>({name:'EXT_texture_webp',loadTexture:async()=>new Texture()});
 
 async function read(name) {
   const bytes=readFileSync(new URL('../../public/districts/'+name+'.glb',import.meta.url));
   if(name==='Canopy')assert.ok(bytes.length<700*1024);
-  const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  const gltf=await new GLTFLoader().register(pictures).setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
   return gltf.scene;
 }
 const [model,canopy]=await Promise.all(['Craft','Canopy'].map(read));

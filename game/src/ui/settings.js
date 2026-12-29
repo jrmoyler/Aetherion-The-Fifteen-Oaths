@@ -7,6 +7,7 @@ import { h, setForcedReducedMotion } from './dom.js';
 import { ICONS } from './icons.js';
 import { prefs } from './prefs.js';
 import { saveQuality, TIERS } from '../core/quality.js';
+import { offlineSection } from './offlineView.js';
 
 export function createSettings(ui) {
   const { ctx } = ui;
@@ -39,7 +40,7 @@ export function createSettings(ui) {
   close.addEventListener('click', () => { ui.sfx('close'); ui.closeWindow('settings'); });
 
   // ---- pages
-  const ORDER = ['Play', 'Display', 'Audio', 'Controls', 'Controller', 'Accessibility', 'Heroes'];
+  const ORDER = ['Play', 'Display', 'Audio', 'Controls', 'Controller', 'Accessibility', 'Offline', 'Heroes'];
   let page = null; // null: the menu itself; otherwise the heading of the open section
   const sections = () => [...body.querySelectorAll(':scope > .ae-set-sec')].map((el) => [el.dataset.name ??= el.querySelector('h3')?.lastChild?.textContent ?? '', el])
     .sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
@@ -112,6 +113,8 @@ export function createSettings(ui) {
       toggle('showFps', 'Show frame rate', (v) => ui.hud?.showFps(v)),
       field,
       toggle('reduceMotion', 'Reduce motion', (v) => setForcedReducedMotion(v)),
+      // Drawn on High and Ultra only (three/motionBlur.js); reduced motion switches it off whatever this says.
+      ...(['high', 'ultra'].includes(ctx.quality?.name) ? [slider('motionBlur', 'Motion blur', 0, 1, 0.05, pct)] : []),
       toggle('minimapRotate', 'Rotate minimap'),
       ...(ui.touchMode ? [] : [toggle('menuBar', 'Always show the menu buttons')])),
     sec('Audio',
@@ -127,7 +130,10 @@ export function createSettings(ui) {
       h('h4', { class: 'ae-set-sub' }, 'Keys'), keyList),
   );
 
-  const api = { win, body, sec, row, slider, toggle, keys: keyList, drawHub, show, extra: [], onOpen() {
+  const offline = offlineSection(ctx.offline, { h, sfx: () => ui.sfx('click') });
+  if (offline) body.append(sec('Offline', ...offline.rows));
+
+  const api = { win, body, sec, row, slider, toggle, keys: keyList, drawHub, show, extra: offline ? [offline.refresh] : [], onOpen() {
     drawHub(); show(null); for (const fn of api.extra) { try { fn(); } catch (e) { console.warn('[ui] settings', e); } }
     const stats = ctx.engine?.fieldStats?.();
     field.hidden = !stats;

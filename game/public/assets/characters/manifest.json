@@ -789,7 +789,7 @@
   "height": 1.838,
   "build_seconds": 46.4,
   "bytes": 4980896,
-  "tris": 33987,
+  "tris": 33597,
   "clips": [
    "idle",
    "idle_combat",
@@ -1065,7 +1065,7 @@
   "height": 1.763,
   "build_seconds": 37.2,
   "bytes": 5370336,
-  "tris": 34237,
+  "tris": 34191,
   "clips": [
    "idle",
    "idle_combat",

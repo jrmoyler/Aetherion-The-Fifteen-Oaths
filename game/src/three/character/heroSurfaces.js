@@ -4,6 +4,8 @@ import { Color, DataTexture, TextureLoader } from 'three';
 import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { smoothPortrait } from './portraitNormals.js';
 import { fitPortrait } from './portrait.js';
+import { scatterSkin } from './heroSkin.js';
+import { withRelief } from './heroRelief.js';
 import { bindDetail } from '../char-material-detail.js';
 import { probeRim, withRim } from '../char-material-rim.js';
 
@@ -18,16 +20,17 @@ function assign(material, map) {
   material.aoMap = material.roughnessMap = material.metalnessMap = map;
 }
 
-function request(url, material, load) {
+/** Share one picture between every hero that wears it. `take(map)` binds it, and is given null when the material goes. */
+function request(url, material, load, take = map => assign(material, map ?? dry)) {
   let entry = live.get(url);
   if (!entry) {
-    entry = { users: new Set() };
+    entry = { users: new Map() };
     live.set(url, entry);
     entry.ready = Promise.resolve().then(() => load(url)).then(texture => {
       if (!entry.users.size) { texture.dispose(); return false; }
       texture.flipY = false;
       entry.texture = texture;
-      for (const m of entry.users) assign(m, texture);
+      for (const bind of entry.users.values()) bind(texture);
       return true;
     }, () => {
       // Old offline caches can contain only the GLB. Keep the painted hero
@@ -36,12 +39,12 @@ function request(url, material, load) {
       return false;
     });
   }
-  entry.users.add(material);
-  if (entry.texture) assign(material, entry.texture);
+  entry.users.set(material, take);
+  if (entry.texture) take(entry.texture);
   material.addEventListener('dispose', function release() {
     material.removeEventListener('dispose', release);
     entry.users.delete(material);
-    assign(material, dry);
+    take(null);
     if (entry.users.size) return;
     if (live.get(url) === entry) live.delete(url);
     entry.texture?.dispose();
@@ -51,7 +54,7 @@ function request(url, material, load) {
 
 // Multi-class PBR micro-detail driven by ORM weights (masked off portrait skin)
 // using the shared procedural cmDetailTex: brushed/Damascus metal, pebbled leather,
-// and clearcoat-equivalent lacquer glare.
+// and clearcoat-equivalent lacquer glare. It works on colour and polish only: the relief itself is heroRelief.js.
 const DETAIL_METAL_LEATHER = /* glsl */`
 {
   vec3 hsDx = dFdx(-vViewPosition), hsDy = dFdy(-vViewPosition);
@@ -70,7 +73,6 @@ const DETAIL_METAL_LEATHER = /* glsl */`
       float damascus = sin(foldPhase) * (1. - smoothstep(.55, 2.6, fwidth(foldPhase))) * (1. - bevel * .7);
       diffuseColor.rgb *= 1. + nearDetail * metalW * (.048 * damascus + .22 * bevel);
       roughnessFactor = clamp(roughnessFactor + nearDetail * metalW * (.065 * brush + .055 * damascus - .16 * bevel), .08, 1.);
-      hsDetailH += brush * .00045 * metalW;
     }
     // Leather & oilskin (0.38..0.72 non-metal): pebbled Worley grain + convex edge scuff.
     float leatherW = (1. - smoothstep(.42, .56, metalnessFactor))
@@ -81,22 +83,8 @@ const DETAIL_METAL_LEATHER = /* glsl */`
       float grain = (texture2D(cmDetailTex, ql.zy).g * an.x + texture2D(cmDetailTex, ql.xz).g * an.y + texture2D(cmDetailTex, ql.xy).g * an.z) * 2. - 1.;
       diffuseColor.rgb *= 1. + nearDetail * leatherW * (.055 * grain + .11 * bevel);
       roughnessFactor = clamp(roughnessFactor + nearDetail * leatherW * (.065 * grain + .08 * bevel), .12, 1.);
-      hsDetailH += grain * .0007 * leatherW;
     }
   }
-}`;
-
-const DETAIL_NORMAL = /* glsl */`
-// Small-scale relief from painted dye and multi-class PBR detail. Attenuate
-// in the distance and keep portrait skin untouched.
-{
-  vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
-  vec3 u = cross(dy, normal), v = cross(normal, dx);
-  float depth = dot(dx, u);
-  float h = dot(diffuseColor.rgb, vec3(.21, .72, .07)) * .0018 + hsDetailH;
-  float nearDetail = (1. - smoothstep(.004, .016, max(length(dx), length(dy)))) * (1. - hsSkinMask);
-  vec3 slope = (u * dFdx(h) + v * dFdy(h)) * sign(depth) / max(abs(depth), 1.e-8);
-  normal = normalize(normal - nearDetail * slope / max(1., length(slope) * 4.));
 }`;
 
 // Lacquer/enamel/porcelain dual Fresnel clearcoat-equivalent specular lobe (when relief is active)
@@ -164,7 +152,7 @@ export function weatherCloth(m, wet = { value: 0 }, relief = false, accent = nul
     const skinDecl = shader.fragmentShader.includes('float hsSkinMask') ? '' : 'float hsSkinMask = 0.;\n';
     const fragVars = 'varying float restHeight; uniform float costumeRain; uniform vec3 hsOathAccent;\n'
       + skinDecl
-      + (relief ? 'varying vec3 hsRestP; varying vec3 hsRestN; uniform sampler2D cmDetailTex; float hsDetailH = 0.;\n' : '');
+      + (relief ? 'varying vec3 hsRestP; varying vec3 hsRestN; uniform sampler2D cmDetailTex;\n' : '');
     shader.fragmentShader = fragVars + shader.fragmentShader.replace(
       '#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         float boot = 1.-smoothstep(.09,.39,restHeight);
@@ -176,14 +164,12 @@ export function weatherCloth(m, wet = { value: 0 }, relief = false, accent = nul
         roughnessFactor = mix(roughnessFactor, max(.16, roughnessFactor * .74), burnish);`
         + (relief ? '\n' + DETAIL_METAL_LEATHER : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${OATH_AND_COAT(relief)}`);
-    if (relief) shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${DETAIL_NORMAL}`);
   };
-  m.customProgramCacheKey = () => key() + (relief ? '|paint-relief-2' : '|wicking-2');
+  m.customProgramCacheKey = () => key() + (relief ? '|paint-relief-3' : '|wicking-2');
   m.needsUpdate = true;
 }
 
-// Phones stream only their own 512² mask and, for exposed faces, the shared atlas.
+// Phones stream only their own 512² mask and, for exposed faces, the shared atlas; the relief map is for everyone else.
 // Nearby remote heroes opt in after visibility and animation budgets are known.
 export function fitHeroSurfaces(body, url, wet, local, compact, load = path => loader.loadAsync(path)) {
   const match = url.match(/\/characters\/(oath-\d{2}-(?:ninja|sorcerer))\.glb$/);
@@ -198,13 +184,15 @@ export function fitHeroSurfaces(body, url, wet, local, compact, load = path => l
   weatherCloth(m, wet, !compact, accent);
   if (compact && !local) return;
   const loadPortrait = fitPortrait(m, match[1], body.animator);
+  const relief = compact ? null : withRelief(m);
+  if (!compact) scatterSkin(mesh, Boolean(loadPortrait));
   assign(m, dry);
   m.roughness = m.metalness = 1;
   m.aoMapIntensity = .76;
-  const path = url.replace(match[0], '/characters/surfaces/' + match[1] + '.webp');
+  const path = suffix => url.replace(match[0], '/characters/surfaces/' + match[1] + suffix + '.webp');
   body.loadSurface = () => {
     body.loadSurface = null;
-    body.surfaceReady = Promise.all([request(path, m, load), loadPortrait?.()]).then(([surface]) => surface);
+    body.surfaceReady = Promise.all([request(path(''), m, load), loadPortrait?.(), relief && request(path('-normal'), m, load, relief)]).then(([surface]) => surface);
   };
   if (local) body.loadSurface();
 }

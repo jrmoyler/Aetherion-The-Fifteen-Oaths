@@ -2,7 +2,7 @@
 // As It Was: afterimages pinned to a dial; the dial runs backwards and they are where they were.
 export default {
   ninja(s, k) {
-    const dial = s.follow(s.add(k.disc('motion', 'clock', 6.5))), glass = s.follow(s.add(k.solid('time', k.geo.glass, { color: '#c98f35', glowAmt: 0.4, rough: 0.15, metal: 0.6, flat: false })), 2.4), blur = s.follow(s.add(k.motes('motion', 'orbit', 360, 3.8, 4.5, 0.32)));
+    const dial = s.follow(s.add(k.disc('motion', 'clock', 6.5))), glass = s.follow(s.add(k.solid('time', k.geo.glass, { color: '#c98f35', glowAmt: 0.4, rough: 0.15, metal: 0.6 })), 2.4), blur = s.follow(s.add(k.motes('motion', 'orbit', 360, 3.8, 4.5, 0.32)));
     const tick = s.add(k.ring('motion', 0.16)), streak = s.follow(s.add(k.pillar('motion', 'light', 2.2, 9, 0.45))), owed = s.follow(s.add(k.disc('time', 'clock', 6.5, 0.6))), heavy = s.add(k.shade('time', 6, 0.6)), sand = s.follow(s.add(k.motes('time', 'fall', 220, 1.8, 4.5, 0.3)));
     const flashR = s.opt(1, () => k.ring('light', 0.12, 0.9)), lamp = s.add(k.light('motion', 5));
     let mode = 0, ang = 0; s.air(glass); s.linger = 1.2; s.stay(owed);
@@ -12,7 +12,7 @@ export default {
     s.each((dt) => { if (!mode) return; ang += dt * (mode === 1 ? -9 : 1.1); dial.u.uB.value = ang; owed.u.uB.value = ang; if (mode === 1) glass.mesh.rotation.y += dt * 3; if (mode === 2 && s.casterAt) heavy.mesh.position.set(s.casterAt.x, s.casterAt.y + 0.04, s.casterAt.z); });
   },
   sorcerer(s, k) {
-    const R = 12, dial = s.add(k.disc('time', 'clock', R)), ghosts = s.add(k.solid('time', k.geo.figure, { count: 6, color: '#f0d890', glowAmt: 1, rough: 0.3, flat: false, opacity: 0.4 })), pins = s.add(k.solid('time', k.geo.spike, { count: 6, color: '#e8c278', glowAmt: 0.9, rough: 0.2, metal: 0.7 }));
+    const R = 12, dial = s.add(k.disc('time', 'clock', R)), ghosts = s.add(k.solid('time', k.geo.figure, { count: 6, color: '#f0d890', glowAmt: 1, rough: 0.3, opacity: 0.4 })), pins = s.add(k.solid('time', k.geo.spike, { count: 6, stuff: 'metal', color: '#e8c278', glowAmt: 0.9, rough: 0.2, metal: 0.7 }));
     const back = [0, 1].map(() => s.add(k.strand('time', 0.5, 0.15))), inR = s.add(k.ring('time', 0.2)), gather = s.add(k.motes('time', 'gather', 340, R, 4, 0.4)), sand = s.add(k.motes('time', 'rise', 300, R * 0.8, 4, 0.28));
     const rim = s.opt(1, () => k.ring('light', 0.06, 0.8)), glow = s.add(k.pillar('time', 'light', 1.8, 13, 0.5)), back3 = s.opt(1, () => k.strand('time', 0.5, 0.15)), lamp = s.add(k.light('time', 7, 30));
     let marks = [], spin = 0, ang = 1.5708, x = 0, z = 0;

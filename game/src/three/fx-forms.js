@@ -1,6 +1,6 @@
 // The shapes that tell one element from another at a glance: tongues of flame, ice spikes, lightning forks, a
-// splash crown, tumbling rock, wind crescents, shoots, bubbles, light shafts, a gravity lens, ink, blood threads,
-// paper, clock faces, hex cells. Each is one quad drawn by one shader, and every live form in the game is one
+// splash crown, tumbling rock, wind crescents, shoots, bubbles, light shafts, a gravity lens, smoke, blood drops,
+// leaves of script, dials, field cells. None has a drawn outline: each is shaded as the stuff it stands for. Each is one quad drawn by one shader, and every live form in the game is one
 // instanced draw. A form is written once, when it is born (position, velocity, axis, colours), and then moves on
 // the GPU, so the CPU cost of a fight is the hits, not the frames. Premultiplied blending lets the same draw hold
 // solid silhouettes (rock, ink, paper) and pure light (rays), which is what keeps them readable in daylight.
@@ -66,85 +66,90 @@ const FRAGMENT = /* glsl */`
     int k = int(vS.x + 0.5); vec2 p = vP; float s = vS.y * 61.0, t = vS.z, T = vS.w * uMotion;
     float y = p.y * 0.5 + 0.5, r = length(p), out_ = 1.0 - smoothstep(0.62, 1.0, t);
     vec3 c = vMid, ink = vMid * 0.16; float a = 0.0, e = 0.0; // colour, cover, added light
-    if (k == 0) {            // flame: a licking tongue, hollowed from below as it dies
-      float wob = (n1(y * 2.6 - T * 7.0 + s) - 0.5) * 1.1 * y, w = 0.82 * pow(1.0 - y, 0.7) * smoothstep(-0.05, 0.22, y);
-      float d = w - abs(p.x + wob), hole = n2(vec2(p.x * 2.6 + s, y * 3.4 - T * 6.0));
-      a = smoothstep(0.0, 0.07, d) * smoothstep(-0.1, 0.08, hole + 0.75 - t * 1.75 + (y - 0.4) * 0.25);
-      float tongues = n2(vec2((p.x + wob) * 5. + s, y * 2. - T * 5.));
-      a *= smoothstep(-.08, .06, d - .31 * y * (1. - tongues));
-      float heat = clamp(d * 1.54 + .46 * tongues - y * .64 - t * .48, 0.0, 1.0);
-      c = mix(vMid * vec3(0.72, 0.3, 0.25), vMid, smoothstep(0.02, 0.26, heat)); c = mix(c, vCore, smoothstep(0.38, 0.75, heat)); e = .16 * a * heat; out_ = 1.0;
-    } else if (k == 1) {     // ice: a cut spike, one face lit and one in shade, a hot edge between them
-      float w = 0.62 * min(1.0, (1.0 - y) * 2.1) * min(1.0, 0.55 + y * 1.6), ridge = p.x - 0.16 + y * 0.12;
-      a = aa(w - abs(p.x)); c = ridge < 0.0 ? mix(vMid, vec3(1.0), 0.42) : vMid * 0.46;
-      c = mix(c, vCore, line(ridge, 0.07) * 0.9); c = mix(c, vMid * 0.24, smoothstep(w - 0.13, w - 0.04, abs(p.x)));
-      a *= 0.94; out_ = step(t + 0.0, 0.7 + 0.3 * n2(p * 5.0 + s));
+    if (k == 0) {            // fire: gusts climb the tongue, bend it and tear scraps from its tip; no edge is ever drawn
+      float up = T * 2.4, n = n2(vec2(p.x * 1.5 + s, y * 1.5 - up)), m = n2(vec2(p.x * 3.6 - s, y * 3.2 - up * 1.8)), f = n2(vec2(p.x * 8.0 + s, y * 6.5 - up * 2.9));
+      float x = p.x + (n - 0.5) * 1.35 * y + (m - 0.5) * 0.5 * y, w = 0.64 * pow(1.0 - y, 0.75) * smoothstep(-0.1, 0.22, y) + 0.04;
+      float heat = 1.0 - abs(x) / w - (m * 0.75 + f * 0.5 - 0.3) * (0.32 + 1.6 * y) - t * t * (0.7 + 0.9 * y);
+      a = smoothstep(0.0, 0.55, heat) * smoothstep(1.0, 0.78, y) * smoothstep(1.0, 0.7, abs(p.x)) * smoothstep(0.0, 0.08, y);
+      float h = clamp(heat * (1.35 - y * 0.7), 0.0, 1.0); c = mix(vMid * vec3(0.55, 0.16, 0.1), vMid, smoothstep(0.04, 0.42, h)); c = mix(c, vCore, smoothstep(0.45, 0.95, h));
+      e = 0.32 * a * h; a *= 0.92 - 0.3 * h; out_ = 1.0;
+    } else if (k == 1) {     // ice: a broken-off spike with cut faces, cloudy flaws inside it and light caught along its edges
+      float chip = (l1(y * 6.0 + s) - 0.5) * 0.12, w = 0.5 * min(1.0, (1.0 - y) * 1.9) * min(1.0, 0.6 + y * 1.4) + chip * (1.0 - y), r1 = p.x - 0.13 + y * 0.12, r2 = p.x + 0.2 - y * 0.1;
+      float d = w - abs(p.x), flaw = n2(vec2(p.x * 3.2 + y * 6.0 + s, y * 7.0 - p.x * 2.0)) * 0.7 + n2(vec2(p.x * 8.0 - y * 15.0, y * 9.0 + s)) * 0.3;
+      float face = r1 > 0.0 ? 0.2 : r2 > 0.0 ? 0.86 : 0.46; c = mix(vMid * 0.26, mix(vMid, vec3(1.0), 0.5), face * (0.8 + 0.3 * flaw) * (0.72 + 0.4 * y));
+      float edge = exp(-max(d, 0.0) * 17.0) + exp(-abs(r1) * 34.0) * 0.6 + exp(-abs(r2) * 34.0) * 0.4; c += mix(vMid, vec3(1.0), 0.6) * edge * 0.3; c += vec3(0.3) * smoothstep(0.7, 0.8, flaw) * smoothstep(0.9, 0.8, flaw);
+      a = smoothstep(0.0, 0.045, d) * (0.62 + 0.36 * min(1.0, edge + flaw * 0.5)) * smoothstep(0.0, 0.1, y); out_ = smoothstep(0.0, 0.2, 1.0 - t * 1.25 + 0.25 * flaw);
     } else if (k == 2) {     // lightning: a jagged fork that re-strikes, then an afterimage with pieces missing
       float beat = floor(vS.w * 22.0 * uMotion), q = s + (t < 0.55 ? beat * 7.0 : 31.0), taper = min(1.0, (1.0 - y) * 5.0) * min(1.0, 0.35 + y * 4.0);
       float x1 = (l1(y * 7.0 + q) - 0.5) * 1.1 * taper, x2 = x1 + (y - 0.42) * (h1(q) > 0.5 ? 1.5 : -1.5) + (l1(y * 11.0 + q * 2.0) - 0.5) * 0.3;
       float w = 0.15 * (1.0 - y * 0.5), m = soft(p.x - x1, w), b = step(0.42, y) * step(y, 0.82) * soft(p.x - x2, w * 0.62), halo = exp(-abs(p.x - x1) * 7.0) * 0.4;
       float gap = t < 0.55 ? 1.0 : step(0.45, h1(floor(y * 13.0) + s)); m = max(m, b) * gap;
       float hot = soft(p.x - x1, w * 0.5); c = mix(vMid, vCore, max(hot, b * 0.6)); if (t >= 0.55) c = vMid * 0.7; a = m; e = halo * gap * (1.0 - t); if (m < 0.01) c = vMid;
-    } else if (k == 3) {     // water: a thrown sheet with a scalloped, foaming lip that falls back
-      float rise = sin(3.14159 * pow(t, 0.62)), lip = (0.45 + 0.42 * n1(p.x * 3.2 + s) + 0.2 * pow(abs(sin(p.x * 6.0 + s)), 5.0)) * rise * (1.0 - p.x * p.x * 0.75);
-      float d = lip - y; a = aa(d) * aa(0.97 - abs(p.x)); float foam = 1.0 - smoothstep(0.05, 0.14, d), run = smoothstep(0.62, 0.9, n2(vec2(p.x * 9.0 + s, y * 2.0 + T * 5.0)));
-      c = mix(vMid * 0.3, vMid * 1.05, smoothstep(0.0, 0.75, y)); c = mix(c, vCore * 0.85, max(foam * 0.85, run * 0.35)); a *= mix(0.55, 0.95, foam); out_ = 1.0;
-      vec2 g = vec2(p.x * 5.0, 0.0); float cell = floor(g.x + s), dx = fract(g.x + s) - 0.5, dy = (y - lip - 0.05 - 0.3 * h1(cell + 3.0) * t) * 5.0, drop = step(length(vec2(dx, dy)), 0.16 + 0.12 * h1(cell)) * step(0.45, h1(cell + 9.0)) * step(0.12, rise); if (drop > a) { a = drop; c = vCore * 0.8; }
-    } else if (k == 4) {     // rock: a chipped polygon, lit from above
-      float n = 5.0 + floor(h1(s) * 3.0), ang = atan(p.y, p.x), f = floor(ang / 6.2832 * n), m = (f + 0.5) / n * 6.2832, rad = 0.62 + 0.3 * h1(f + s);
-      float d = rad - r * cos(ang - m) / cos(3.14159 / n) * 0.86; a = clamp(d / max(fwidth(r), 1e-4) + 0.5, 0.0, 1.0); float lit = 0.55 + 0.75 * clamp(0.5 + 0.7 * sin(m + 0.4), 0.0, 1.0);
-      c = vMid * lit * (dot(p, vec2(0.6, 0.8)) + 0.12 > 0.0 ? 1.0 : 0.62); c = mix(c, vCore * 0.5, (1.0 - smoothstep(0.02, 0.14, d)) * smoothstep(0.1, 0.4, p.y)); out_ = 1.0 - smoothstep(0.82, 1.0, t);
-    } else if (k == 5) {     // wind: three crescents that chase each other round and thin out
-      float ang = atan(p.y, p.x) / 6.2832; for (int i = 0; i < 3; i++) { float fi = float(i), rr = 0.88 - fi * 0.2, u = fract(ang + fi * 0.37 + s - t * 0.55);
-        float len = 0.36 + 0.16 * sin(3.1416 * t), w = 0.075 * sin(3.14159 * clamp(u / len, 0.0, 1.0)) * (1.0 - t * 0.6); float m = step(u, len) * (1.0 - smoothstep(w * 0.7, w + 0.006, abs(r - rr))); a = max(a, m * (1.0 - fi * 0.18)); c = mix(c, vCore * 0.8, m * smoothstep(0.55, 1.0, u / len)); }
-      a *= 0.78;
+    } else if (k == 3) {     // water: a thrown sheet, thin enough to see through, torn into holes and beads at its lip
+      float rise = sin(3.14159 * pow(t, 0.62)), lip = (0.42 + 0.46 * n1(p.x * 2.1 + s) + 0.1 * n1(p.x * 6.5 + s * 2.0)) * rise * (1.0 - p.x * p.x * 0.8), d = lip - y;
+      float sway = 0.35 * n1(y * 3.0 + s), run = n2(vec2((p.x + sway) * 3.6 + s, y * 2.4 - T * 1.8)), fine = n2(vec2((p.x - sway) * 8.5 - s, y * 7.5 - T * 2.6)), film = run * 0.62 + fine * 0.38;
+      a = smoothstep(0.0, 0.1, d + (fine - 0.5) * 0.12) * smoothstep(1.0, 0.72, abs(p.x)); float foam = 1.0 - smoothstep(0.02, 0.2, d + (film - 0.5) * 0.2);
+      a *= smoothstep(-0.12, 0.12, film - 0.52 * smoothstep(0.28, 0.0, d) - 0.3 * t); c = mix(vMid * 0.2, mix(vMid, vec3(dot(vMid, vec3(0.3, 0.55, 0.15))), 0.35) * 0.8, film); c = mix(c, vCore * 0.95, max(foam * 0.8, smoothstep(0.66, 0.84, film) * 0.7)); a *= mix(0.42, 0.88, max(foam, smoothstep(0.55, 0.85, film))); out_ = 1.0;
+      for (int i = 0; i < 6; i++) { float fi = float(i), bx = (h1(s + fi) - 0.5) * 1.7, by = (0.45 + 0.6 * h1(s + fi * 3.1)) * rise + 0.05, br = 0.022 + 0.035 * h1(s + fi * 7.3); float bead = 1.0 - smoothstep(0.55, 1.0, length(vec2(p.x - bx * (0.55 + 0.45 * t), (y - by) * 1.7)) / br); if (bead > a) { a = bead * 0.9; c = mix(vMid * 0.5, vCore, 0.75); } }
+    } else if (k == 4) {     // rock: a broken lump, lit from above, grained and pitted, with a dusty lower side
+      float bump = n2(p * 2.1 + s) * 0.6 + n2(p * 5.2 - s) * 0.28 + n2(p * 12.0 + s) * 0.12, d = 0.5 + 0.42 * bump - r;
+      a = smoothstep(0.0, 0.035, d); float sx = n2((p + vec2(0.07, 0.0)) * 2.1 + s) * 0.6 + n2((p + vec2(0.07, 0.0)) * 5.2 - s) * 0.4, sy = n2((p + vec2(0.0, 0.07)) * 2.1 + s) * 0.6 + n2((p + vec2(0.0, 0.07)) * 5.2 - s) * 0.4, sz = n2(p * 2.1 + s) * 0.6 + n2(p * 5.2 - s) * 0.4;
+      vec3 nn = normalize(vec3(p * 1.1 + vec2(sz - sx, sz - sy) * 5.0, 0.75)); float lit = 0.2 + 0.95 * max(0.0, dot(nn, normalize(vec3(0.45, 0.8, 0.5))));
+      c = vMid * lit * (0.55 + 0.75 * bump) * (0.8 + 0.4 * n2(p * 19.0 + s)); out_ = 1.0 - smoothstep(0.78, 1.0, t);
+    } else if (k == 5) {     // wind: strands of dust and light drawn round by a gust that opens and thins
+      float th = atan(p.y, p.x) + r * 2.2 - T * 8.0 + s, grow = 0.4 + 0.45 * t; vec2 o = vec2(cos(th), sin(th));
+      float gust = smoothstep(0.42, 0.78, n2(o * 1.3 + s)), strand = n2(vec2(r * 17.0 + s + n2(o * 2.0) * 1.6, 2.0)) * 0.6 + n2(vec2(r * 41.0 - s + n2(o * 1.5 + 4.0) * 2.0, 9.0)) * 0.4;
+      float band = exp(-pow((r - grow) * mix(5.0, 3.6, t), 2.0)) * smoothstep(1.0, 0.8, r); a = gust * band * smoothstep(0.46, 0.86, strand) * 0.5 + gust * band * 0.05; c = mix(vMid * 0.8, vCore, strand); e = 0.12 * a;
     } else if (k == 6) {     // growth: a shoot that climbs and unfolds paired leaves
       float grow = 1.0 - pow(1.0 - min(1.0, t * 3.2), 2.0), bend = sin(y * 2.4 + s) * 0.22 * y; float stem = line(p.x - bend, 0.075 * (1.3 - y)) * step(y, grow); a = stem; c = vMid * 0.42;
       for (int i = 0; i < 5; i++) { float fi = float(i), yy = 0.2 + fi * 0.17, open = clamp((grow - yy) * 6.0, 0.0, 1.0), side = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0; vec2 o = vec2((p.x - sin(yy * 2.4 + s) * 0.22 * yy) * side, (y - yy) * 1.7);
         vec2 lp = vec2(o.x * 0.86 + o.y * 0.5, -o.x * 0.5 + o.y * 0.86) / max(0.05, open * (1.05 - fi * 0.12)); float leaf = step(abs(lp.y), 0.2 * sin(3.14159 * clamp(lp.x / 0.72, 0.0, 1.0))) * step(0.0, lp.x) * step(lp.x, 0.72) * step(0.05, open); if (leaf > 0.0) { a = 1.0; c = lp.y > 0.0 ? mix(vMid, vCore, 0.35) : vMid * 0.55; } }
-    } else if (k == 7) {     // bubble: skin, glint, and a burst into a broken ring
-      float pop = smoothstep(0.78, 0.86, t), rad = 0.78 + pop * 0.2; float skin = line(r - rad, 0.13 - pop * 0.05); if (pop > 0.0) skin *= step(0.5, fract(atan(p.y, p.x) / 6.2832 * 7.0 + s));
-      float glint = step(length(p - vec2(-0.3, 0.34)), 0.15) * (1.0 - pop); c = mix(vMid, vCore, glint + 0.35 * skin * step(0.0, p.y)); a = max(max(skin, glint), (1.0 - pop) * 0.42 * step(r, rad)); if (skin + glint < 0.1) c = vMid * 0.5; out_ = 1.0 - smoothstep(0.92, 1.0, t);
+      { float grain = n2(vec2(p.x * 11.0 + s, y * 9.0)), veins = smoothstep(0.4, 0.5, abs(fract((p.x * 0.6 + y) * 13.0) - 0.5) + 0.12 * grain); c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))) * vec3(0.85, 1.0, 0.6), 0.45); c *= (0.3 + 0.32 * y + 0.42 * grain) * (1.0 - 0.2 * veins); }
+    } else if (k == 7) {     // bubble: a film that thickens to its rim, a window of sky in it, slime running down; it bursts into droplets
+      float pop = smoothstep(0.76, 0.84, t), rad = 0.7 + 0.04 * sin(T * 6.0 + s) * (1.0 - pop) + pop * 0.24, film = pow(clamp(r / rad, 0.0, 1.0), 4.0), slime = n2(vec2(p.x * 3.0 + s, p.y * 2.0 + T * 0.8));
+      float inside = smoothstep(rad, rad - 0.05, r), window_ = smoothstep(0.24, 0.1, length((p - vec2(-0.25, 0.3)) * vec2(1.0, 1.5))) * n1(p.x * 9.0 + 4.0); a = inside * (0.12 + 0.55 * film + 0.18 * slime * step(p.y, 0.2)) * (1.0 - pop);
+      c = mix(vMid * 0.35, vMid, film + 0.3 * slime); c = mix(c, vCore, window_ * 0.9 + 0.25 * film * smoothstep(0.0, 0.8, p.y)); a = max(a, window_ * 0.75 * (1.0 - pop) * inside);
+      float ang = atan(p.y, p.x) / 6.2832 * 11.0, cell = floor(ang + s), bead = smoothstep(0.09, 0.03, length(vec2((fract(ang + s) - 0.5) * 0.5 * r, r - rad + 0.16 * h1(cell)))) * pop * step(0.35, h1(cell + 3.0)); if (bead > a) { a = bead; c = vMid * 0.9; } out_ = 1.0 - smoothstep(0.9, 1.0, t);
     } else if (k == 8) {     // light: a straight shaft, hard edged at its root and gone by its tip
       float w = 0.16 + 0.6 * y, d = w - abs(p.x), f = pow(1.0 - y, 1.1); a = smoothstep(0.0, 0.14, d) * f * 0.55; float hot = smoothstep(w * 0.5, w, d) * f; c = mix(vMid, vCore, hot); e = hot * 0.7 + a * 0.3; out_ = (1.0 - t) * (1.0 - t);
-    } else if (k == 9) {     // gravity: a black disc, a bright ring round it, arms falling in
-      float fall = 1.0 - smoothstep(0.72, 1.0, t), R = 0.3 * fall + 0.02, ang = atan(p.y, p.x); float arms = pow(0.5 + 0.5 * sin(ang * 3.0 - log(r + 0.06) * 7.0 - T * 17.0 + s), 5.0) * smoothstep(1.0, 0.45, r + t * 0.35);
-      float rim = line(r - R - 0.05, 0.075); a = max(step(r, R), max(rim, arms * 0.78)); c = mix(vMid, vCore, max(rim, arms * arms * 0.35)); if (r < R) c = vec3(0.004, 0.0, 0.012); e = exp(-abs(r - R) * 9.0) * 0.35; out_ = 1.0 - smoothstep(0.9, 1.0, t);
-    } else if (k == 10) {    // ink: a blot with reaching fingers, eaten away from inside
-      float ang = atan(p.y, p.x), reach = 0.4 + 0.24 * n1(ang * 2.2 + s) + 0.38 * pow(n1(ang * 4.4 + s * 2.0 + T * 0.7), 3.0); reach *= 0.75 + 0.35 * t; float d = reach - r + (n2(p * 4.0 + s) - 0.5) * 0.12, ate = n2(p * 3.4 + s + T * 0.4);
-      float live = smoothstep(0.0, 0.05, ate + 0.42 - t * 1.4); a = smoothstep(0.0, 0.03, d) * live; float rim = (1.0 - smoothstep(0.02, 0.11, d)) + (1.0 - smoothstep(0.0, 0.16, ate + 0.42 - t * 1.4)); c = mix(vMid * 0.05, vMid * 1.15, clamp(rim, 0.0, 1.0)); out_ = 1.0;
-    } else if (k == 11) {    // blood: three thrown threads, each ending in a bead
-      for (int i = 0; i < 3; i++) { float fi = float(i), tip = 0.98 - 0.2 * h1(s + fi), tail = max(0.0, t * 1.15 - 0.15) * tip, x = (fi - 1.0) * 0.52 * y + sin(y * (3.0 + fi) + s + T * 3.0) * 0.14 * y; float w = 0.055 + 0.05 * y; float m = step(tail, y) * step(y, tip) * (1.0 - smoothstep(w * 0.7, w, abs(p.x - x)));
-        float xt = (fi - 1.0) * 0.52 * tip + sin(tip * (3.0 + fi) + s + T * 3.0) * 0.14 * tip; float bead = step(length(vec2(p.x - xt, (y - tip + 0.07) * 1.9)), 0.15); m = max(m, bead); if (m > a) { a = m; c = mix(vMid * 0.55, vMid, step(x, p.x)); c = mix(c, vCore, step(length(vec2(p.x - xt + 0.05, (y - tip + 0.04) * 1.9)), 0.05)); } }
-    } else if (k == 12) {    // paper: a card that turns over in the air, printed on one side
-      float turn = cos(T * 9.0 + s), w = max(0.06, abs(turn)) * 0.62; vec2 q = vec2(p.x / w, p.y / 0.88); a = step(abs(q.x), 1.0) * step(abs(q.y), 1.0) * step(q.x + q.y, 1.62); c = turn > 0.0 ? mix(vMid, vec3(0.95, 0.9, 1.0), 0.72) : vMid * 0.55;
-      float mark = max(line(length(q * vec2(0.8, 1.0)) - 0.46, 0.13), line(q.x - q.y * 0.2, 0.1) * step(abs(q.y), 0.72)); if (turn > 0.0) c = mix(c, vMid * 0.35, mark); c = mix(c, vCore, step(1.36, q.x + q.y)); out_ = step(t, 0.55 + 0.45 * n2(q * 4.0 + s));
-    } else if (k == 13) {    // time: a clock face wound backwards in ticks and wiped away
-      float ang = atan(p.x, p.y) / 6.2832 + 0.5, tick = abs(fract(ang * 12.0 + 0.5) - 0.5), big = step(0.5, fract(ang * 6.0)); a = max(line(r - 0.92, 0.06), line(tick, 0.075) * step(0.7 - 0.08 * big, r) * step(r, 0.86));
-      float h = floor(t * 11.0) / 11.0, back = -h * 6.2832 * 1.2 + s; vec2 d1 = vec2(sin(back), cos(back)), d2 = vec2(sin(back * 0.25), cos(back * 0.25)); a = max(a, max(line(dot(p, vec2(d1.y, -d1.x)), 0.06) * step(0.0, dot(p, d1)) * step(r, 0.66), line(dot(p, vec2(d2.y, -d2.x)), 0.08) * step(0.0, dot(p, d2)) * step(r, 0.44)));
-      a *= step(fract(ang + 0.5), 1.02 - smoothstep(0.45, 1.0, t)); c = mix(vMid, vCore, 0.35 * step(r, 0.7)); a = max(a, 0.16 * step(r, 0.9) * (1.0 - t)); if (a < 0.2) c = vMid * 0.4; out_ = 1.0;
-    } else if (k == 14) {    // tech: a cell that switches on in segments and drops out in blocks
-      float d = hexd(p), seg = floor((atan(p.y, p.x) / 6.2832 + 0.5) * 6.0), on = step(h1(seg + s) * 0.18, t); a = max(line(d - 0.84, 0.09) * on, line(d - 0.62, 0.045) * 0.8); float scan = step(0.5, fract(p.y * 5.0 + T * 3.0)); a = max(a, step(d, 0.8) * (0.2 + 0.2 * scan)); c = mix(vMid, vCore, line(d - 0.84, 0.05)); if (d < 0.58) c = vMid * 0.6;
-      out_ = step(t, 0.5 + 0.5 * h1(floor(p.x * 5.0) + floor(p.y * 5.0) * 7.0 + s));
-    } else if (k == 15) {    // critical: an inked star, long on one diagonal
-      vec2 q = abs(p); float long_ = pow(max(0.0, 1.0 - q.y), 2.4) * 0.26 - q.x, wide = pow(max(0.0, 1.0 - q.x * 1.45), 2.4) * 0.22 - q.y; float d = max(long_, wide) - 0.09 * smoothstep(0.5, 0.95, max(q.y, q.x * 1.45)); vec2 g = abs(vec2(p.x + p.y, p.x - p.y)) * 0.707; float fade = 0.09 * smoothstep(0.25, 0.47, max(g.x, g.y)); d = max(d, max(pow(max(0.0, 1.0 - g.y * 2.1), 2.0) * 0.15 - g.x, pow(max(0.0, 1.0 - g.x * 2.1), 2.0) * 0.15 - g.y) - fade);
-      // The star opens into an interrupted pressure ring, leaving the target
-      // readable as its follow-through starts. Both share one instance.
-      float cut = t * t * .2;
-      float ang = atan(p.y, p.x) * 3.;
-      float speed = t * (2. - t);
-      float band = r - (.21 + .56 * speed) + .035 * sin(ang + s);
-      float sparks = aa(.128 - abs(band)) * step(.54, cos(ang * 4. + s)) * aa(.03 - abs(sin(ang * 4. + s)));
-      float ring = aa(.045 * (1. - t) - abs(band)) * smoothstep(.04,.19,t) * smoothstep(-.35,.2,sin(ang + s));
-      a = aa(d + .032 - cut);
-      c = mix(ink, vMid, aa(d - cut));
-      c = mix(c, mix(vMid, vCore, uFlash), smoothstep(cut + .045, cut + .1, d));
-      c = mix(c, vMid, (1. - a) * .7);
-      a = max(a, max(ring, sparks * .65));
-      out_ = 1. - smoothstep(.45, 1., t);
-    } else if (k == 16) {    // mending: a rounded cross
-      vec2 q = abs(p); float d = min(max(q.x - 0.27, q.y - 0.8), max(q.x - 0.8, q.y - 0.27)); a = 1.0 - smoothstep(0.0, 0.05, d); c = mix(vMid * 0.5, vMid, 1.0 - smoothstep(-0.13, -0.06, d)); c = mix(c, vCore, 1.0 - smoothstep(-0.22, -0.14, d)); 
-    } else {                 // dodge: a low sprint dissolving into windblown ink
+    } else if (k == 9) {     // gravity: a point nothing leaves, light bent round it, brighter on the side that turns toward you
+      float fall = 1.0 - smoothstep(0.72, 1.0, t), R = 0.24 * fall + 0.02, ang = atan(p.y, p.x), wind_ = ang - log(r + 0.06) * 2.4 - T * 6.0 + s; vec2 o = vec2(cos(wind_), sin(wind_));
+      float gas = n2(o * 1.6 + s) * 0.6 + n2(o * 3.7 + r * 5.0) * 0.4, disc = exp(-max(r - R, 0.0) * 4.6) * smoothstep(1.0, 0.6, r), beam = 0.6 + 0.55 * cos(ang - 0.7 + s);
+      float ring = exp(-abs(r - R - 0.025) * 46.0) * beam, arms = smoothstep(0.42, 0.85, gas) * disc * (0.5 + 0.5 * beam), hole = 1.0 - smoothstep(R - 0.03, R + 0.01, r);
+      a = max(hole, clamp(ring + arms * 0.85 + disc * 0.16, 0.0, 1.0)); c = mix(vMid, vCore, clamp(ring + arms * arms * 0.5, 0.0, 1.0)); c = mix(c, vec3(0.004, 0.0, 0.012), hole); e = (ring * 0.4 + arms * 0.25) * (1.0 - hole); out_ = 1.0 - smoothstep(0.88, 1.0, t);
+    } else if (k == 10) {    // shadow: smoke that folds in on itself, darkest at the heart, lit faintly where it thins
+      float ang = atan(p.y, p.x); vec2 q = p + 0.22 * vec2(n2(p * 2.0 + s + T * 0.5), n2(p * 2.0 - s - T * 0.4)) - 0.11; q = mat2(cos(r * 1.6 - T * 0.5), -sin(r * 1.6 - T * 0.5), sin(r * 1.6 - T * 0.5), cos(r * 1.6 - T * 0.5)) * q;
+      float puff = n2(q * 2.3 + s) * 0.55 + n2(q * 5.1 - s) * 0.3 + n2(q * 11.0 + s) * 0.15, dens = clamp((puff * 1.5 + 0.35 - r * (1.35 - 0.3 * t) - t * 0.75) * 2.2, 0.0, 1.0);
+      a = dens * 0.94 * smoothstep(1.0, 0.8, r); float thin = dens * (1.0 - dens) * 4.0; c = mix(vMid * 0.03, vMid * 0.55, thin * (0.4 + puff * 0.6)); e = thin * 0.14 * (1.0 - t); out_ = 1.0;
+    } else if (k == 11) {    // blood: thrown drops, long while they are fast and round as they slow, wet along one side
+      for (int i = 0; i < 8; i++) { float fi = float(i), v = 0.45 + 0.55 * h1(s + fi * 3.7), go = (1.0 - exp(-4.0 * t)) * v, an = (h1(s + fi) - 0.5) * 1.5, fast = exp(-5.0 * t); vec2 at = vec2(sin(an) * go * 1.05, cos(an) * go * 0.98 - 0.42 * t * t);
+        vec2 dir = normalize(vec2(sin(an), cos(an) * 0.98 - 1.1 * t)), o = vec2(p.x - at.x, (y - at.y) * 1.6); float al = dot(o, dir), ac = dot(o, vec2(dir.y, -dir.x)), rr = (0.03 + 0.055 * h1(s + fi * 5.9)) * (1.0 - 0.4 * t), ln = rr * (1.4 + 5.0 * fast);
+        float taper = clamp(0.75 + al / ln * 0.45, 0.25, 1.1), q = 1.0 - length(vec2(ac / (rr * taper), al / ln)), m = smoothstep(0.0, 0.3, q); if (m > a) { a = m; c = mix(vMid * 0.28, vMid * 0.72, clamp(q + ac / rr * 0.4, 0.0, 1.0)) + vMid * 0.55 * smoothstep(0.6, 0.95, q + ac / rr * 0.35); } } out_ = 1.0 - smoothstep(0.75, 1.0, t);
+    } else if (k == 12) {    // arcane: a leaf of written light turning in the air, burning away from one corner
+      float turn = cos(T * 9.0 + s), w = max(0.07, abs(turn)) * 0.6; vec2 q = vec2(p.x / w, p.y / 0.86); float d = min(1.0 - abs(q.x), 1.0 - abs(q.y)), fibre = n2(q * vec2(5.0, 9.0) + s);
+      float burn = n2(q * 2.4 + s) * 0.7 + 0.3 * (q.x + q.y) * 0.5 + 0.55 - t * 1.35, leaf = smoothstep(0.0, 0.06, d) * smoothstep(0.0, 0.05, burn), lip = exp(-abs(burn) * 16.0) * smoothstep(0.0, 0.06, d);
+      float row = fract(q.y * 3.2 + 0.5), script = smoothstep(0.32, 0.2, abs(row - 0.5)) * smoothstep(0.42, 0.6, n1(q.x * 7.0 + floor(q.y * 3.2 + 0.5) * 17.0 + s)) * smoothstep(0.86, 0.7, abs(q.x)); float hem = exp(-max(d, 0.0) * 13.0);
+      a = leaf * (0.2 + 0.24 * fibre + 0.5 * script + 0.36 * hem); c = mix(vMid * (turn > 0.0 ? 0.62 : 0.32), vCore, clamp(script * 0.8 + hem * 0.45, 0.0, 1.0)); a = max(a, lip); c = mix(c, vCore, lip); e = (script * 0.22 + hem * 0.15) * leaf + lip * 0.5; out_ = 1.0;
+    } else if (k == 13) {    // time: a dial of thin light wound backwards, its marks unravelling into sparks as the hand passes them
+      float ang = atan(p.x, p.y) / 6.2832 + 0.5, tk = abs(fract(ang * 60.0 + 0.5) - 0.5) / 60.0 * 6.2832 * r, tb = abs(fract(ang * 12.0 + 0.5) - 0.5) / 12.0 * 6.2832 * r, wear = 0.55 + 0.45 * n2(p * 7.0 + s);
+      float rim = exp(-abs(r - 0.88) * 70.0) + 0.5 * exp(-abs(r - 0.62) * 90.0), marks = exp(-tk * 130.0) * step(0.8, r) * step(r, 0.87) * 0.7 + exp(-tb * 90.0) * smoothstep(0.66, 0.68, r) * step(r, 0.87);
+      float back = -t * 7.5 + s; vec2 d1 = vec2(sin(back), cos(back)), d2 = vec2(sin(back * 0.25), cos(back * 0.25)); float h1_ = exp(-abs(dot(p, vec2(d1.y, -d1.x))) * 75.0) * step(0.0, dot(p, d1)) * smoothstep(0.62, 0.5, r), h2_ = exp(-abs(dot(p, vec2(d2.y, -d2.x))) * 55.0) * step(0.0, dot(p, d2)) * smoothstep(0.42, 0.32, r);
+      float sweep = fract((atan(p.x, p.y) - back) / 6.2832), trail = exp(-sweep * 6.0) * smoothstep(0.9, 0.55, r) * smoothstep(0.02, 0.3, r) * 0.32, halo = (exp(-abs(r - 0.88) * 11.0) + exp(-r * 5.0)) * 0.16;
+      float gone = smoothstep(0.0, 0.25, n2(vec2(ang * 23.0 + s, r * 6.0)) + 0.75 - t * 1.4), light = (rim + marks + h1_ + h2_) * wear * gone; a = clamp(light + trail + halo, 0.0, 1.0) * smoothstep(1.0, 0.94, r); c = mix(vMid * 0.8, vCore, clamp(light, 0.0, 1.0) * 0.8); e = (light * 0.35 + halo) * 0.8; out_ = 1.0;
+    } else if (k == 14) {    // tech: a field cell projected in thin light, scanned through, dropping out where it fails
+      float d = hexd(p), seg = floor((atan(p.y, p.x) / 6.2832 + 0.5) * 6.0), on = step(h1(seg + s) * 0.18, t), rim = exp(-abs(d - 0.84) * 48.0) * on, inner = exp(-abs(d - 0.68) * 80.0) * 0.55;
+      float scan = exp(-abs(fract(p.y * 0.5 - T * 1.6 + s) - 0.5) * 16.0), grid = exp(-min(abs(fract(p.x * 5.0) - 0.5), abs(fract(p.y * 5.0) - 0.5)) * 22.0) * 0.3, body = smoothstep(0.86, 0.8, d), fail = n2(vec2(floor(p.y * 14.0), s)) * 0.7 + n2(p * 2.0 + s) * 0.5;
+      float light = rim + inner + body * (scan * 0.35 + grid); a = clamp(light + body * 0.1, 0.0, 1.0); c = mix(vMid * 0.8, vCore, clamp(rim + scan * 0.3, 0.0, 1.0)); e = light * 0.28; out_ = smoothstep(0.0, 0.12, fail + 0.7 - t * 1.6);
+    } else if (k == 15) {    // critical: a burst of light with two long glints through it, opening into a thin ring of pressed air
+      float cs = cos(s), sn = sin(s) * 0.25; vec2 q = p; float core = exp(-r * r * mix(26.0, 60.0, t)), far = smoothstep(1.0, 0.35, r);
+      float g1 = exp(-abs(q.x + q.y * 0.18 * cs) * mix(34.0, 90.0, t)) * exp(-abs(q.y) * 2.6), g2 = exp(-abs(q.y - q.x * 0.22 * cs) * mix(46.0, 110.0, t)) * exp(-abs(q.x) * 3.6), ang = atan(p.y, p.x);
+      float rays = pow(n1(ang * 7.0 + s), 5.0) * exp(-r * 3.4) * 1.3 * smoothstep(0.05, 0.2, r), speed = t * (2.0 - t), band = r - (0.2 + 0.62 * speed), air = exp(-abs(band) * mix(30.0, 60.0, t)) * smoothstep(0.03, 0.2, t) * (0.35 + 0.65 * n1(ang * 3.0 + s));
+      float light = (core * 1.25 + g1 + g2 * 0.75 + rays) * far; a = clamp(light, 0.0, 1.0); c = mix(vMid, mix(vMid, vCore, uFlash), smoothstep(0.25, 0.9, light)); a = max(a * (0.7 + 0.3 * uFlash), air * 0.42 * far); e = light * 0.35;
+      out_ = (1.0 - t) * (1.0 - smoothstep(0.55, 1.0, t));
+    } else if (k == 16) {    // mending: a mote of warm light that drifts up and draws a fine thread of itself behind it
+      float x = p.x + sin(p.y * 2.6 + T * 2.2 + s) * 0.16 * (0.55 - p.y), head = length(vec2(x, p.y - 0.5) * vec2(1.0, 0.8)), tail = exp(-abs(x) * mix(30.0, 11.0, smoothstep(-0.9, 0.5, p.y))) * smoothstep(-0.95, 0.45, p.y) * smoothstep(0.62, 0.45, p.y);
+      float mote = exp(-head * head * 46.0), halo = exp(-head * 5.0) * 0.4; a = clamp(mote + tail * 0.55 + halo * 0.5, 0.0, 1.0) * smoothstep(1.0, 0.75, abs(p.x)); c = mix(vMid, vCore, smoothstep(0.3, 0.9, mote)); e = (mote + halo + tail * 0.4) * 0.5; out_ = 1.0 - smoothstep(0.5, 1.0, t);
+    } else {                 // dodge: the air keeps the shape of a runner for a moment, then the wind has it
       // seed's sign records which way the wearer broke across the camera.
       vec2 q = vec2(p.x * sign(vS.y), p.y);
       float fold = n1(q.y * 9. + s) - .5;
@@ -159,10 +164,9 @@ const FRAGMENT = /* glsl */`
                          stroke(q,vec2(-.1,-.14),vec2(.39,-.25),.146,.102));
       stride = max(stride,stroke(q,vec2(.39,-.25),vec2(.23,-.86),.105,.035));
       float d = max(max(hood, torso), max(arm, max(cape, stride)));
-      float edge = 1. - smoothstep(.012, .074, d);
-      float fade = n2(vec2(q.x * 2.7 + t * 1.6, q.y * 16. + s)) + q.x * .21;
-      a = aa(d) * smoothstep(-.1,.17,fade + .31 - t * 1.14) * (.16 + .58 * edge);
-      c = mix(vMid * .38, vCore, edge * .86);
+      // A body remembered by light, not outlined: soft at its borders, streaked along the way it went.
+      float streak = n2(vec2(q.x * 1.6 + t * 1.6, q.y * 19. + s)) * .6 + n2(vec2(q.x * 3.1 - t, q.y * 41. - s)) * .4, full = smoothstep(-.02, .13, d + (streak - .5) * .1);
+      a = full * smoothstep(-.12, .3, streak + q.x * .24 + .28 - t * 1.25) * (.2 + .38 * streak); c = mix(vMid * .7, vCore, .25 + .5 * streak); e = .1 * a;
     }
     a = clamp(a * out_, 0.0, 1.0) * vLens; e *= out_ * vLens * uFlash;
     if (a + e < 0.01) discard;

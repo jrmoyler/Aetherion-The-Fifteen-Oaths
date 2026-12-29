@@ -1757,6 +1757,7 @@
   "trunk": []
  },
  "shamma": {
+  "mend": true,
   "name": "Ethiopian Woman in Habesha Dress",
   "page": "https://mint.gg/free-3d-models/ethiopian-woman-in-habesha-dress",
   "url": "https://cdn.mint.gg/owned-artifacts/cb51c7a3753537243bacf27e3b4ebc48b94be2c44323da8a28072c20c37e3d01",
@@ -2121,6 +2122,7 @@
   "page": "https://mint.gg/free-3d-models/indian-old-man-in-dhoti",
   "url": "https://cdn.mint.gg/owned-artifacts/6c0f91ae165d1862ae21a8a09d10b94fef5a51b0acac71a7ff4c46222ce22df9",
   "sha256": "03e29462c874cb5415b1036deb163300f7f5567fe25394daa337fa7d2b3964f5",
+  "lens": [[0.2485, 0.088], [0.6991, 0.1434]],
   "tall": 1.72,
   "base": 0,
   "cx": 0,

@@ -1,10 +1,11 @@
-import { Color, InstancedMesh, MeshBasicMaterial, Object3D, OctahedronGeometry } from 'three';
+import { Color, InstancedMesh, MeshBasicMaterial, Object3D } from 'three';
+import { sliver } from './sliver.js';
 
 // One draw call for a short, ground-following trail. Stop at walls and ledges:
 // the thread suggests a heading, it cannot promise a path through architecture.
 export function createGuidingThread(ctx) {
   const count = 12;
-  const mesh = new InstancedMesh(new OctahedronGeometry(1), new MeshBasicMaterial({
+  const mesh = new InstancedMesh(sliver('z'), new MeshBasicMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
   }), count);
   mesh.name = 'The guiding thread';

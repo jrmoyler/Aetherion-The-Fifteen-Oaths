@@ -44,11 +44,20 @@ function fernGeometry(){
   }
   return f.done();
 }
-function reedGeometry(){const parts=[];for(let i=0;i<5;i++){
-  const a=i*2.39996,x=Math.cos(a)*.22,z=Math.sin(a)*.22,h=.8+i*.17;
-  const stem=new THREE.CylinderGeometry(.016,.024,h,4);stem.translate(x,h/2,z);parts.push(colored(stem,'#68754a'));
-  const head=new THREE.CylinderGeometry(.052,.045,.26,5);head.translate(x,h,z);parts.push(colored(head,'#56452f'));
-}return combine(parts);}
+// Bulrushes: bowed stems, each with a felted head and its spike, among long blades that fold over at the tip.
+function reedGeometry(){
+  const parts=[],f=foliage();
+  for(let i=0;i<5;i++){
+    const a=i*2.39996,x=Math.cos(a)*.2,z=Math.sin(a)*.2,h=.9+i*.17,bow=.1+.04*(i%3),at=t=>[x+Math.cos(a)*bow*t*t,h*t,z+Math.sin(a)*bow*t*t];
+    const turned=(rows,color,n)=>{const g=new THREE.CylinderGeometry(1,1,1,n,rows.length-1,true),p=g.attributes.position;for(let k=0;k<p.count;k++){const row=rows[Math.floor(k/(n+1))],c=at(row[1]/h);p.setXYZ(k,c[0]+p.getX(k)*row[0],row[1],c[2]+p.getZ(k)*row[0]);}g.computeVertexNormals();return colored(g,color);};
+    parts.push(turned([[.007,h+.12],[.01,h*.5],[.014,0]],'#6f7a4c',5),turned([[.004,h+.14],[.02,h+.125],[.03,h+.09],[.033,h],[.03,h-.1],[.012,h-.125]],i%2?'#5a4330':'#664a33',8));
+    for(let k=0;k<3;k++){
+      const b=a+k*2.1+i,c=Math.cos(b),q=Math.sin(b),l=.75+.2*((i+k)%3),px=t=>[x*.7+c*.3*t*t*l,(t<.8?t:.8+(t-.8)*.1)*l*1.15,z*.7+q*.3*t*t*l],w=t=>.017*(1-t*t*.9);
+      for(let j=0;j<4;j++){const t=j/4,u=(j+1)/4,m=px(t),n=px(u),W=w(t),V=w(u),A=[m[0]-q*W,m[1],m[2]+c*W],B=[m[0]+q*W,m[1],m[2]-c*W],C=[n[0]-q*V,n[1],n[2]+c*V],D=[n[0]+q*V,n[1],n[2]-c*V],hue=(i+k)%2?'#6d8049':'#7d8b52';f.tri(A,B,C,hue,.65+.35*t);f.tri(B,D,C,hue,.65+.35*u);}
+    }
+  }
+  return combine([...parts.map(g=>{const q=g.toNonIndexed();q.deleteAttribute('uv');g.dispose();return q;}),f.done()]);
+}
 // Five stems with narrow leaves; each head is a cupped ring of eight petals round a raised eye, tipped to the light.
 function flowerGeometry(){
   const f=foliage();
@@ -63,9 +72,20 @@ function flowerGeometry(){
   }
   return f.done();
 }
-function crystalGeometry(){const parts=[];for(let i=0;i<3;i++){
-  const a=i*2.4,h=.3+i*.18,g=new THREE.CylinderGeometry(0,.11,h,5,1);g.rotateZ((i-1)*.23);g.translate(Math.cos(a)*.13,h/2,Math.sin(a)*.13);parts.push(colored(g,'#a4c9cc'));
-}return combine(parts);}
+// A cluster of quartz: six-sided points of unequal faces, milky at the root and clear at the tip, leaning out of one bed.
+function crystalGeometry(){
+  const pos=[],col=[],root=new THREE.Color('#7f7a72'),tip=new THREE.Color('#c4dcdf'),ink=new THREE.Color(),R=(i,k)=>hash(i*31+7,k*17+3);
+  for(let i=0;i<9;i++){
+    const main=i<3,a=i*2.4,h=main?.62-i*.13:.12+R(i,1)*.2,r=h*(main?.17:.22),lean=main?.12+i*.13:.5+R(i,2)*.4,off=main?.05+i*.05:.13+R(i,3)*.12;
+    const up=new THREE.Vector3(Math.cos(a)*lean,1,Math.sin(a)*lean).normalize(),u=new THREE.Vector3(1,0,0).cross(up).normalize(),v=up.clone().cross(u),o=new THREE.Vector3(Math.cos(a)*off,-.05,Math.sin(a)*off);
+    const ring=(t,q)=>Array.from({length:6},(_,k)=>{const b=k*Math.PI/3+R(i,k+5)*.35,rr=r*q*(.82+.36*R(i,k+20));return o.clone().addScaledVector(up,h*(t+(t>.5?.1*R(i,k+40):0))).addScaledVector(u,Math.cos(b)*rr).addScaledVector(v,Math.sin(b)*rr);});
+    const foot=ring(0,1.06),neck=ring(.68,.94),top=o.clone().addScaledVector(up,h).addScaledVector(u,r*.2);
+    const tri=(...q)=>q.forEach(([p,t])=>{pos.push(p.x,p.y,p.z);ink.copy(root).lerp(tip,t);col.push(ink.r,ink.g,ink.b);});
+    for(let k=0;k<6;k++){const n=(k+1)%6;tri([foot[k],0],[foot[n],0],[neck[k],.75]);tri([foot[n],0],[neck[n],.75],[neck[k],.75]);tri([neck[k],.75],[neck[n],.75],[top,1]);}
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+  g.computeBoundingSphere();return g;
+}
 export function createBiomeDetails(ctx){
   const low=ctx.quality?.name==='low',medium=ctx.quality?.name==='medium';
   const time={value:0},geometries={fern:fernGeometry(),reed:reedGeometry(),flower:flowerGeometry(),crystal:crystalGeometry(),scree:colored(weatheredRock(1,2),'#8f8879')};

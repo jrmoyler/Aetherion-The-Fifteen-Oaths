@@ -36,7 +36,7 @@ function light(name = 'studio') {
 async function body(who) {
   const root = new T.Group(); scene.add(root); let b, desc, gltf;
   if (who.citizen) { // a passer-by as the streets pose them
-    const id = castTrade(who.citizen, who.oath, who.seed ?? 3, 6); gltf = await assets.load(`/assets/characters/folk/${id}.glb`);
+    const id = who.id ?? castTrade(who.citizen, who.oath, who.seed ?? 3, 6); gltf = await assets.load(`/assets/characters/folk/${id}.glb`);
     const person = makePerson(gltf, { job: who.citizen, scale: 1, dyes: dyesOf(who.oath, id, OATH_BY_ID[who.oath].palette) }, root); let T0 = 0;
     return { root, b: person.body, travel: { tick() {}, dispose() { person.dispose(); }, person: (dt, s) => person.pose(dt, { x: 0, y: 0, z: 0, yaw: 0, speed: s.speed ?? 0, look: s.gaze ?? 0, fear: s.fear ?? 0, time: T0 += dt, distance: 4 }) } };
   }

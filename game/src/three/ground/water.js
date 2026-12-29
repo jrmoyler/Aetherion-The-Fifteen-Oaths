@@ -134,7 +134,7 @@ function createMirror(ctx, scale) {
       const ratio = Math.min(scale, 1280 / Math.max(size.x, size.y));
       const w = Math.max(64, Math.round(size.x * ratio)), h = Math.max(64, Math.round(size.y * ratio));
       if (target.width !== w || target.height !== h) target.setSize(w, h);
-      if (!refresh(eye, time)) return;
+      if (!refresh(eye, time, ctx.postprocessing?.strained)) return;
       const hide = hiddenObjects();
       // Reflect the eye in y = level. The image is turned over once more in clip space so triangles keep their winding.
       flip.makeScale(1, -1, 1).setPosition(0, 2 * level, 0); camera.matrixAutoUpdate = false; camera.matrixWorldAutoUpdate = false;
@@ -162,7 +162,7 @@ function createMirror(ctx, scale) {
 
 /** One body of water. `shared` holds the uniforms both bodies use. */
 export function createWaterBody(ctx, { pool, level, atlas, shared, hide }) {
-  const quality = ctx.quality?.name ?? 'high', low = quality === 'low', plain = typeof document === 'undefined' || !atlas, reflective = !plain && ctx.postprocessing?.enabled !== false && (quality === 'high' || quality === 'ultra');
+  const quality = ctx.quality?.name ?? 'high', low = quality === 'low', plain = typeof document === 'undefined' || !atlas, reflective = !plain && ctx.postprocessing?.enabled !== false && (ctx.quality?.water ?? 'reflective') === 'reflective';
   const geometry = waterGrid(low, pool ? MARSH_RADIUS * 2 : 6000), mirror = reflective ? createMirror(ctx, quality === 'ultra' ? .75 : .5) : null;
   // Without a canvas (tests, server) the same sheet in a stock material.
   const material = plain ? new THREE.MeshStandardMaterial({ roughness: .06, transparent: true, opacity: .8 }) : new THREE.ShaderMaterial({

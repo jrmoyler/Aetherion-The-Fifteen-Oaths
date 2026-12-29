@@ -244,7 +244,12 @@ test('wind-up opens the ridge, respects calm and releases on a break, reset or d
   } });
   try {
     const { adoptBody, beginStrike, bossEvent, creatureFrame, releaseBody } = await import('./index.js');
-    const root = (await load('hound')).scene, meshes = [];
+    // A finished animal grows no ridge; what answers the wind-up on it is its own light.
+    { const { scene } = await load('hound'), own = []; scene.traverse((m) => { if (m.isSkinnedMesh) own.push(m); });
+      const beast = { root: scene, id: 'own', kind: 'mob', creature: { ...CREATURES.find((c) => c.id === 'ember-hound'), role: 'elite' }, body: { meshes: own, animator: { playAnim() {} } } }, S = adoptBody(beast, { quality: { name: 'low' } });
+      assert.equal(S.kits.length, 0); assert.ok(S.lights.length && S.lights.every((l) => l.cap > l.idle), 'the coat can light up'); releaseBody(beast); }
+    // Bare rigs and bodies without a sculpt still wear one.
+    const rig = await readFile(new URL('../../../../tools/creatures/rigs/hound.glb', import.meta.url)), root = (await new GLTFLoader().parseAsync(rig.buffer.slice(rig.byteOffset, rig.byteOffset + rig.byteLength), '')).scene, meshes = [];
     root.traverse(m => { if (m.isSkinnedMesh) meshes.push(m); });
     const base = CREATURES.find(c => c.id === 'ember-hound');
     const actor = { root, id: 'qa', kind: 'mob', creature: { ...base, role: 'elite' }, body: { meshes, animator: { playAnim() {} } } };

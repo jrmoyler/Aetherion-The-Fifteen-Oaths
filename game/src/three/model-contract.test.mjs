@@ -146,7 +146,7 @@ test('complete authored replacements retain head geometry, hair and PBR material
   a.dispose(); b.dispose(); geometry.dispose(); material.dispose();
 });
 
-test('creature requests select only shipped regional or generic models from the manifest', async t => {
+test('every Oath asks for the one shipped body of an animal, and an unknown animal has none', async t => {
   const { readFile } = await import('node:fs/promises');
   const manifest = JSON.parse(await readFile(new URL('../../public/assets/creatures/manifest.json', import.meta.url)));
   const fetchManifest = t.mock.method(globalThis, 'fetch', async url => {
@@ -158,7 +158,20 @@ test('creature requests select only shipped regional or generic models from the 
     assets.creatureUrl('stag', 'oath-09'), assets.creatureUrl('wraith', 'oath-09'), assets.creatureUrl('absent', 'oath-09'),
   ]);
   assert.equal(stag, './assets/creatures/stag.glb');
-  assert.equal(wraith, './assets/creatures/wraith-oath-09.glb');
+  assert.equal(wraith, './assets/creatures/wraith.glb');
   assert.equal(missing, null);
   assert.equal(fetchManifest.mock.callCount(), 1);
+});
+
+test('an Oath boss is asked for by name, and wears its family body when it cannot be reached', async t => {
+  const { readFile } = await import('node:fs/promises'), read = async (p) => JSON.parse(await readFile(new URL('../../public/assets/creatures/' + p, import.meta.url)));
+  let online = true;
+  t.mock.method(globalThis, 'fetch', async url => { if (!online) throw new Error('offline'); return { ok: true, json: () => read(url.split('/creatures/')[1]) }; });
+  const assets = new AssetLibrary({});
+  const url = await assets.creatureUrl('golem', 'oath-10', 'gravemass');
+  assert.equal(url, './assets/creatures/bosses/gravemass.glb');
+  assert.equal(await assets.creatureUrl('golem', 'oath-10', 'nobody'), './assets/creatures/golem.glb');
+  assert.equal(await assets.stand.get(url)(), './assets/creatures/golem.glb');
+  online = false;
+  assert.equal(await new AssetLibrary({}).creatureUrl('golem', 'oath-10', 'gravemass'), './assets/creatures/golem.glb');
 });

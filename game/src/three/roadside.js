@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OATH_BY_ID, ROUTES, regionAt } from '@shared/oaths.js';
 import { heightAt, sampleTerrain, waterLevelAt } from '@shared/terrain.js';
 import { cultivated } from '@shared/estates.js';
+import { grained } from './stuff.js';
 
 const EDGE = 5.3, KERB = 2.15, POST = 46, SHOW = { low: [0, 170], medium: [80, 260], high: [120, 380], ultra: [150, 460] };
 const roll = (a, b) => { let v = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
@@ -41,13 +42,26 @@ export function kerbstones(x, z, reach) {
 }
 
 function part(g, shade) { const c = new Float32Array(g.attributes.position.count * 3).fill(shade); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }
-function postGeometry() {
-  const at = (g, x, y, z) => g.translate(x, y, z), parts = [
-    part(at(new THREE.CylinderGeometry(.42, .52, .7, 6), 0, .1, 0), .8), part(at(new THREE.CylinderGeometry(.2, .31, 1.75, 6), 0, 1.3, 0), 1), part(at(new THREE.CylinderGeometry(.36, .24, .2, 6), 0, 2.24, 0), .9),
-    part(at(new THREE.CylinderGeometry(.1, .47, .36, 6), 0, 3.02, 0), .62), part(at(new THREE.CylinderGeometry(.05, .09, .2, 5), 0, 3.28, 0), .62),
-  ];
-  for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + .5; parts.push(part(at(new THREE.BoxGeometry(.07, .56, .07), Math.sin(a) * .27, 2.6, Math.cos(a) * .27), .7)); }
-  const g = mergeGeometries(parts); g.computeVertexNormals(); parts.forEach((p) => p.dispose()); return g;
+/** A waystone: a dressed shaft on a sunken foot, worn by weather and shoulders, with an iron cage for the flame under a stone cap. */
+function postGeometry(fine = true) {
+  const turn = fine ? 18 : 10, parts = [], wobble = (a, y) => .5 * Math.sin(a * 3 + y * 2.3) + .3 * Math.sin(a * 7 - y * 5.1) + .2 * Math.sin(a * 11 + y * 13.7);
+  // Between square and round: four broad faces with the corners taken off, narrowing upwards.
+  const stone = (profile, square, wear, shade) => {
+    const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), turn), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-4) continue; const a = Math.atan2(z, x), box = 1 + (Math.min(1.22, 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)))) - 1) * square, k = box * (1 + wear * wobble(a, y));
+      p.setXYZ(i, x * k, y + wear * .5 * r * Math.sin(a * 2 + 1.3), z * k);
+    }
+    g.computeVertexNormals(); const n = g.attributes.normal, rows = profile.length; for (let j = 0; j < rows; j++) { const q = j, w = turn * rows + j, x = n.getX(q) + n.getX(w), y = n.getY(q) + n.getY(w), z = n.getZ(q) + n.getZ(w), l = Math.hypot(x, y, z) || 1; for (const i of [q, w]) n.setXYZ(i, x / l, y / l, z / l); }
+    parts.push(part(g, shade));
+  };
+  stone([[.5, -.3], [.53, .05], [.5, .28], [.44, .38], [.34, .44], [.3, .47]], .8, .05, .78);
+  stone([[.3, .44], [.295, .8], [.27, 1.2], [.245, 1.6], [.225, 1.98], [.235, 2.06], [.3, 2.12], [.34, 2.18], [.345, 2.25], [.31, 2.29], [.0, 2.3]], .9, .035, 1);
+  stone([[0, 2.86], [.36, 2.86], [.42, 2.9], [.4, 2.95], [.27, 3.05], [.15, 3.17], [.1, 3.26], [.115, 3.31], [.08, 3.38], [0, 3.4]], .55, .04, .66);
+  // The cage: four bars that belly out round the flame, and two hoops. Iron, so nearly black.
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .4, at = (r, y) => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); parts.push(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([at(.23, 2.27), at(.29, 2.45), at(.29, 2.68), at(.24, 2.89)]), fine ? 8 : 4, .02, fine ? 6 : 4), .2)); }
+  if (fine) for (const [r, y] of [[.27, 2.36], [.285, 2.74]]) parts.push(part(new THREE.TorusGeometry(r, .014, 5, 24).rotateX(Math.PI / 2).translate(0, y, 0), .2));
+  const g = mergeGeometries(parts); parts.forEach((q) => q.dispose()); return g;
 }
 
 /** A dressed kerbstone, a metre long before it is scaled: worn arrises, a top that is no longer level, chipped ends. */
@@ -76,7 +90,7 @@ export function poolDrape(x, z, ground = heightAt) {
 export function createRoadside(ctx, trunks, stoneOf) {
   if (typeof document === 'undefined' || !ctx.scene) return { update() {}, dispose() {}, stats: () => ({ posts: 0, kerbs: 0 }) };
   const tier = ctx.quality?.name ?? 'medium', [near, far] = SHOW[tier] ?? SHOW.medium, group = new THREE.Group(); group.name = 'Roadside';
-  const stone = new THREE.MeshStandardMaterial({ name: 'waystone', roughness: .92, vertexColors: true }), kerb = new THREE.MeshStandardMaterial({ name: 'kerb', roughness: .95 });
+  const stone = grained(new THREE.MeshStandardMaterial({ name: 'waystone', roughness: .92, vertexColors: true }), { grain: [7, .012, .5] }), kerb = grained(new THREE.MeshStandardMaterial({ name: 'kerb', roughness: .95 }), { grain: [5, .012, .45] });
   const glass = new THREE.MeshBasicMaterial({ name: 'lantern', toneMapped: true }), glow = { value: 0 }, count = Math.ceil(far * 2 / POST) * 6;
   // The light around a lantern and the pool it throws on the road, as two soft discs of light: no real light, no cost per pixel elsewhere.
   const halo = new THREE.ShaderMaterial({ name: 'lantern halo', transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uGlow: glow, uTime: { value: 0 }, uFog: { value: 0 } },
@@ -93,7 +107,9 @@ export function createRoadside(ctx, trunks, stoneOf) {
       void main() { vec3 off = position - lamp; vAt = vec2(length(off.xz), max(0., abs(off.y) - .25) * 1.5) / ${(POOL / 2).toFixed(2)}; vTint = tint; float t = uTime * 2.1 + lamp.x * 1.7 + lamp.z;
         vec4 eye = viewMatrix * vec4(position, 1.); float away = length(eye.xyz);
         vPower = (.9 + .06 * sin(t * 3.1) + .04 * sin(t * 7.7 + 1.)) * .4 * smoothstep(90., 30., away) * exp(-uFog * uFog * away * away * .6);
-        gl_Position = projectionMatrix * eye; gl_Position.z -= .0009 * gl_Position.w; }`,
+        gl_Position = projectionMatrix * eye;
+        // Laid just proud of the paving, by a hand's breadth near and more far off, never so much that it lies over the post's foot.
+        vec4 proud = projectionMatrix * (eye + vec4(0., 0., .04 + away * .008, 0.)); gl_Position.z = proud.z / proud.w * gl_Position.w; }`,
     fragmentShader: DISC });
   const card = new THREE.PlaneGeometry(1, 1);
   const make = (geometry, material, size, shadow) => { const m = new THREE.InstancedMesh(geometry, material, size); m.count = 0; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.castShadow = shadow && tier !== 'low'; m.receiveShadow = shadow && tier !== 'low'; m.matrixAutoUpdate = false; m.name = `Roadside ${material.name}`; group.add(m); return m; };
@@ -114,7 +130,7 @@ export function createRoadside(ctx, trunks, stoneOf) {
     };
     return m;
   }
-  const posts = make(postGeometry(), stone, count, true), lamps = make(new THREE.OctahedronGeometry(.2, 1).scale(1, 1.25, 1).translate(0, 2.6, 0), glass, count, false), halos = make(card, halo, count, false), pools = tier === 'low' ? null : spread();
+  const posts = make(postGeometry(tier !== 'low'), stone, count, true), lamps = make(new THREE.LatheGeometry([[.001, -.25], [.07, -.24], [.13, -.17], [.15, -.07], [.125, .06], [.07, .17], [.03, .25], [.001, .31]].map(([r, y]) => new THREE.Vector2(r, y)), tier === 'low' ? 8 : 16).translate(0, 2.6, 0), glass, count, false), halos = make(card, halo, count, false), pools = tier === 'low' ? null : spread();
   const stones = near ? make(kerbGeometry(), kerb, Math.ceil(near * 2 / KERB) * 5, true) : null; halos.renderOrder = 4;
   ctx.scene.add(group);
   const dummy = new THREE.Object3D(), colour = new THREE.Color(), dim = new THREE.Color(), last = new THREE.Vector2(1e9, 0), lit = new THREE.Color(); let clear = null, time = 0;

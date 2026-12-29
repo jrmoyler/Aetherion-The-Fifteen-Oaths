@@ -5,6 +5,7 @@
 // zero intensity; the directional block of three's lighting chunk is patched once to blend the two for every material.
 import * as THREE from 'three';
 import { createShadowTracker } from './celestial-light.js';
+import { patchSoftShadows, shadowRadius } from './softShadows.js';
 
 // Medium has only 1024 texels. Keep about 21 cm per texel and fade
 // the outer band while it is still detailed enough to resolve a railing.
@@ -13,6 +14,7 @@ let patched = false;
 /** Blend the companion cascade in. `keyShadow` (0 shaded .. 1 lit) stays in scope for materials that need it. */
 export function patchCascades() {
   if (patched) return; patched = true;
+  patchSoftShadows();
   const chunk = THREE.ShaderChunk.lights_fragment_begin, start = chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
   const end = chunk.indexOf('#endif', chunk.indexOf('#pragma unroll_loop_end', start)) + 6;
   if (start < 0 || end < start) { console.warn('[light] three.js lighting chunk changed; distant shadows are off'); return; }
@@ -26,7 +28,11 @@ float keyShadow = 1.0;
       float inNear = 1.0 - smoothstep( .40, .49, max( abs( nearUv.x - .5 ), abs( nearUv.y - .5 ) ) );
       float inFar = 1.0 - smoothstep( .42, .49, max( abs( farUv.x - .5 ), abs( farUv.y - .5 ) ) );
       float nearShadow = 1.0, farShadow = 1.0;
+      // Derivatives are only defined outside the branches.
+      vec2 nearPlane = receiverPlane( nearUv, .8 ), farPlane = receiverPlane( farUv, 1.6 );
+      shadowPlane = nearPlane;
       if ( inNear > 0.0 ) nearShadow = getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
+      shadowPlane = farPlane;
       if ( inNear < 1.0 && inFar > 0.0 ) farShadow = mix( 1.0, getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ), inFar );
       keyShadow = mix( farShadow, nearShadow, inNear );
     }
@@ -52,6 +58,7 @@ export function createWorldLights(scene, quality) {
   };
   const near = NEAR_REACH[quality.name] ?? 60, far = FAR_REACH[quality.name] ?? 0;
   const sun = make(near, quality.shadowSize, -.0003, .035, 400);
+  sun.shadow.radius = shadowRadius(quality, sun.shadow.camera);
   scene.add(hemi, sun, sun.target);
   const followNear = createShadowTracker(sun);
   let distant = null, followFar = null;
@@ -64,9 +71,12 @@ export function createWorldLights(scene, quality) {
       distant.shadow.camera.updateProjectionMatrix();
       distant.shadow.bias *= 900 / (592 - 180);
     }
+    distant.shadow.radius = shadowRadius(quality, distant.shadow.camera, true);
     distant.color.setScalar(0); distant.intensity = 0; distant.shadow.autoUpdate = false;
     scene.add(distant, distant.target); followFar = createShadowTracker(distant);
   }
+  // The light shafts read the same two maps (lightShafts.js).
+  scene.userData.keyLights = { sun, distant };
   const ahead = new THREE.Vector3(), centre = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0), lastSun = new THREE.Vector3(), sunUnit = new THREE.Vector3(), wide = new THREE.Vector3();
   const nearFocus = new THREE.Vector3(), nearSun = new THREE.Vector3();
   const nearHz = quality.name === 'ultra' && !quality.handheld ? 60 : 30;

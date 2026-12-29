@@ -1,0 +1,257 @@
+[
+ {
+  "id": "furnace-wyrm-vahl",
+  "archetype": "drake",
+  "file": "/assets/creatures/bosses/furnace-wyrm-vahl.glb",
+  "bytes": 1397940,
+  "tris": 18984,
+  "height": 3.35,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "glacier-librarian",
+  "archetype": "golem",
+  "file": "/assets/creatures/bosses/glacier-librarian.glb",
+  "bytes": 1308280,
+  "tris": 19770,
+  "height": 3.3,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "thunderhead-colossus",
+  "archetype": "golem",
+  "file": "/assets/creatures/bosses/thunderhead-colossus.glb",
+  "bytes": 1912376,
+  "tris": 19216,
+  "height": 3.3,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "abyssal-maw",
+  "archetype": "serpent",
+  "file": "/assets/creatures/bosses/abyssal-maw.glb",
+  "bytes": 981980,
+  "tris": 18646,
+  "height": 2.55,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "geode-titan",
+  "archetype": "golem",
+  "file": "/assets/creatures/bosses/geode-titan.glb",
+  "bytes": 1724604,
+  "tris": 19696,
+  "height": 3.05,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "hollow-chorus",
+  "archetype": "wraith",
+  "file": "/assets/creatures/bosses/hollow-chorus.glb",
+  "bytes": 1034844,
+  "tris": 18353,
+  "height": 2.75,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "elder-graft-behemoth",
+  "archetype": "treant",
+  "file": "/assets/creatures/bosses/elder-graft-behemoth.glb",
+  "bytes": 1355252,
+  "tris": 19314,
+  "height": 3.75,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "mother-of-vials",
+  "archetype": "spider",
+  "file": "/assets/creatures/bosses/mother-of-vials.glb",
+  "bytes": 1196068,
+  "tris": 23568,
+  "height": 1.75,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "seraph-last-light",
+  "archetype": "wraith",
+  "file": "/assets/creatures/bosses/seraph-last-light.glb",
+  "bytes": 977576,
+  "tris": 16906,
+  "height": 2.7,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "gravemass",
+  "archetype": "golem",
+  "file": "/assets/creatures/bosses/gravemass.glb",
+  "bytes": 1151600,
+  "tris": 18922,
+  "height": 3.2,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "absent-magistrate",
+  "archetype": "wraith",
+  "file": "/assets/creatures/bosses/absent-magistrate.glb",
+  "bytes": 854860,
+  "tris": 15468,
+  "height": 2.75,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "crimson-rite",
+  "archetype": "drake",
+  "file": "/assets/creatures/bosses/crimson-rite.glb",
+  "bytes": 1288116,
+  "tris": 18890,
+  "height": 3.6,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "the-unfolded",
+  "archetype": "construct",
+  "file": "/assets/creatures/bosses/the-unfolded.glb",
+  "bytes": 1746840,
+  "tris": 19934,
+  "height": 2.9,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "escapement-engine",
+  "archetype": "construct",
+  "file": "/assets/creatures/bosses/escapement-engine.glb",
+  "bytes": 1283876,
+  "tris": 17077,
+  "height": 3.0,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ },
+ {
+  "id": "bulwark-prime",
+  "archetype": "golem",
+  "file": "/assets/creatures/bosses/bulwark-prime.glb",
+  "bytes": 1077840,
+  "tris": 19704,
+  "height": 3.15,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "attack",
+   "hit",
+   "death",
+   "roar"
+  ]
+ }
+]

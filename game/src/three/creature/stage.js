@@ -60,7 +60,7 @@ export async function tile(spec, quality = 'high', size2 = 512) {
     if (!pet) throw new Error('No pet body for ' + spec.pet);
     creature = pet.creature; arch = pet.creature.archetype; desc = { kind: 'mob', identity: spec.pet, model: spec.pet, oath: pet.creature.oath, creature };
   }
-  const url = await assets.creatureUrl(arch, desc.oath);
+  const url = await assets.creatureUrl(arch, desc.oath, creature?.id);
   const gltf = await assets.load(url);
   const root = new T.Group(); scene.add(root);
   const sc = (creature.scale ?? 1) * (spec.sc ?? 1); root.scale.setScalar(sc);

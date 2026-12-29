@@ -5,6 +5,7 @@ import { DISTRICTS } from '../../../shared/districts.js';
 import { roadYaw } from '../../../shared/road-approaches.js';
 import { heightAt } from '../../../shared/terrain.js';
 import { roadFlights } from './roadFlights.js';
+import { finishDistrict } from './districtFinish.js';
 
 const url = (import.meta.env?.BASE_URL ?? './') + 'districts/';
 const load = async site => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url+site.id+'.glb')).scene;
@@ -17,7 +18,7 @@ export function installRoadSolids(collision,site,root) {
   const cells=new Map(), solids=[], ground=heightAt(site.x,site.z);
   const a=new Vector3(),b=new Vector3(),d=new Vector3();
   root.getObjectByName('Trailhead_'+site.id)?.traverse(mesh=>{
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || mesh.material.name==='leaves') return;   // foliage gives way
     const {attributes:{position},index}=mesh.geometry;
     for(let i=0;i<index.count;i+=3) {
       a.fromBufferAttribute(position,index.getX(i));
@@ -92,6 +93,7 @@ function release(root) {
   root.traverse(node=>{
     if(!node.isMesh) return;
     resources.add(node.geometry);resources.add(node.material);
+    if(node.material.name.startsWith('Sculpt')) for(const map of ['map','normalMap','roughnessMap']) if(node.material[map]) resources.add(node.material[map]);
   });
   resources.forEach(resource=>resource.dispose());
 }
@@ -130,6 +132,7 @@ export function streamRoads(ctx,loader=load,lean=null) {
     if(e.pending || elapsed<e.retry) return;
     const site=e.site;
     e.pending=loader(site).then(async root=>{
+      if(typeof document!=='undefined') await finishDistrict(root,{low:ctx.quality?.name==='low'});
       await ctx.render?.warm?.(root);
       if(disposed || !e.near) { release(root);return; }
       e.root=root;

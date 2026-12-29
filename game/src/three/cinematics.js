@@ -1,6 +1,7 @@
 import { storyHeading } from '../ui/questNavigation.js';
 // Arrival is rendered in the live world. No video, image planes, or disconnected scene.
 import * as THREE from 'three';
+import { sliver, splinter } from './sliver.js';
 import { OATH_BY_ID } from '../../../shared/oaths.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -63,7 +64,7 @@ export function createCovenantEffect(oath, hero, quality = 'high') {
   const add = (geometry, phase, tilt = 0) => { geometries.add(geometry); const mesh = new THREE.Mesh(geometry, material); mesh.rotation.z = tilt; group.add(mesh); pieces.push({ mesh, phase }); return mesh; };
   const element = oath.element;
   if (['frost', 'earth', 'tech', 'time', 'poison'].includes(element)) {
-    const geometry = element === 'tech' ? new THREE.BoxGeometry(.12, .72, .12) : element === 'time' ? new THREE.BoxGeometry(.045, .4, .12) : new THREE.OctahedronGeometry(.23);
+    const geometry = element === 'tech' ? new THREE.CapsuleGeometry(.035, .6, 6, 14) : element === 'time' ? sliver().scale(.028, .3, .07) : ['frost', 'earth'].includes(element) ? splinter(3).scale(.13, .23, .13) : sliver().scale(.12, .24, .12);
     for (let i = 0; i < count; i++) {
       const angle = i / count * Math.PI * 2, mesh = add(geometry, angle);
       mesh.position.set(Math.sin(angle) * 1.25, .65 + (i % 3) * .27, Math.cos(angle) * 1.25);
@@ -80,7 +81,7 @@ export function createCovenantEffect(oath, hero, quality = 'high') {
         points.push(new THREE.Vector3(Math.sin(a) * r, rise, Math.cos(a) * r));
       }
       const curve = new THREE.CatmullRomCurve3(points);
-      const mesh = add(new THREE.TubeGeometry(curve, segments, element === 'storm' ? .012 : .022, 4, false), j * Math.PI, ['cosmic', 'arcane', 'shadow'].includes(element) ? j * Math.PI / 3 : 0);
+      const mesh = add(new THREE.TubeGeometry(curve, segments, element === 'storm' ? .012 : .022, 10, false), j * Math.PI, ['cosmic', 'arcane', 'shadow'].includes(element) ? j * Math.PI / 3 : 0);
       mesh.rotation.y = j * Math.PI;
       if (element === 'light') { mesh.rotation.x = j ? Math.PI / 2 : 0; mesh.position.y = .6; }
     }

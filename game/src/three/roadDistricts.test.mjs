@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { Scene, Box3 } from 'three';
+import { Scene, Box3, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DISTRICTS } from '../../../shared/districts.js';
@@ -19,7 +19,9 @@ registerHooks({resolve(id,context,next) {
 const { CollisionWorld }=await import('../core/collision.js');
 const load=async site=>{
   const bytes=readFileSync(new URL('../../public/districts/'+site.id+'.glb',import.meta.url));
-  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')).scene;
+  // The sculpts carry pictures, which only a browser can decode.
+  const pictures=()=>({name:'EXT_texture_webp',loadTexture:async()=>new Texture()});
+  return (await new GLTFLoader().register(pictures).setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')).scene;
 };
 const setup=()=>({
   scene:new Scene(), collision:new CollisionWorld(),

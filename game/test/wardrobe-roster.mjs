@@ -27,14 +27,13 @@ let total = 0;
 // Resolve through the gameplay manifest, including Oath-specific variants.
 // The environment test supplies local bytes in place of HTTP and image decode.
 const assets = new AssetLibrary({assetBase:'./assets/'});
-const manifest = JSON.parse(await readFile(new URL('../public/assets/creatures/manifest.json',import.meta.url)));
-assets.creatureFiles = Promise.resolve(new Map(manifest.map(x=>[x.id,x.file.split('/').pop()])));
+globalThis.fetch = async (url) => new Response(await readFile(new URL('../public/assets/'+String(url).split('assets/')[1],import.meta.url)));
 const rigs = new Map();
 const creatures = [...CREATURES,...WILDLIFE];
-let coats = 0, bosses = 0;
+let bosses = 0;
 for (const creature of creatures) {
   const {id,archetype,oath,role} = creature;
-  const url = await assets.creatureUrl(archetype,oath);
+  const url = await assets.creatureUrl(archetype,oath,id);
   assert.ok(url, id);
   if (!rigs.has(url)) rigs.set(url, await load(url.slice('./assets/'.length)));
   const source = rigs.get(url), desc = {kind:'mob',model:id,oath};
@@ -56,15 +55,11 @@ for (const creature of creatures) {
     mesh.skeleton.update();
     assert.ok(mesh.skeleton.boneMatrices.every(Number.isFinite),id);
   }
-  if (['stag','hound','boar','raptor','spider'].includes(archetype)) {
-    const coat = body.meshes.find(m=>m.material.name==='guard-hairs');
-    assert.ok(coat?.visible && coat.geometry.attributes.position.count>0,id);
-    body.updateCoat(Infinity,false);
-    assert.equal(coat.visible,false);
-    coats++;
-  }
+  // Everybody wears a finished sculpt: one skinned draw, and no growths or armour pinned on. (Its maps: src/three/cast-assets.test.mjs.)
+  const own = body.meshes.filter(m=>m.isSkinnedMesh);
+  assert.deepEqual(own.map(m=>m.material.name),[role==='boss'?'sculpt':'kin'],id);
   if (role==='boss') {
-    assert.ok(body.strikeLights?.length,id);
+    assert.ok(url.endsWith('/bosses/'+id+'.glb'),id);
     bosses++;
   }
   body.dispose();
@@ -73,4 +68,4 @@ for (const creature of creatures) {
 }
 assert.equal(total,90);
 assert.equal(bosses,15);
-console.log(creatures.length+' creatures and animals, '+bosses+' boss telegraphs, '+coats+' coats across '+rigs.size+' rigs');
+console.log(creatures.length+' creatures and animals, '+bosses+' bosses, '+rigs.size+' bodies');

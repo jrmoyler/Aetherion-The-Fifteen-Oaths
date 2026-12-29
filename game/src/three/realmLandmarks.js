@@ -7,6 +7,8 @@
 //   planRealm(oathId)   pure and cheap: where each landmark stands and which footprints are solid. No meshes.
 //   createRealmLandmarks(ctx)   as the player nears a realm: makes its footprints solid in ctx.collision, builds its
 //                               meshes a step a frame, and hides them again when the player is far away.
+import { wards } from '@shared/ward-plan.js';
+import { CITY_FOOTPRINTS } from './cityFootprints.generated.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt, MARSH_LEVEL, SEA_LEVEL, waterLevelAt } from '@shared/terrain.js';
@@ -15,6 +17,7 @@ import * as BT from './biome-landmarks.generated.js';
 import { REALM_WORLD } from './realmAir.js';
 import { cragGeometry } from './architecture/crag.js';
 import { cliffMaterial } from './ground/cliff.js';
+import { createWildKit } from './wildKit.js';
 import { bake } from './landmarkBake.js';
 
 const TAU = Math.PI * 2;
@@ -26,8 +29,8 @@ const CENTRES = OATHS.map((oath) => oath.center);
 const ROADS = ROUTES.map(([a, b]) => [...OATH_BY_ID[a].center, ...OATH_BY_ID[b].center]);
 const MARSH = OATH_BY_ID['oath-08'].center;
 /** Clear ground kept between a landmark's footprint and a city ring, and between it and a road's centreline. */
-function stackGeometry(seed) {
-  const { P, N, I } = cragGeometry([[0, 6.4], [6, 5.6], [15, 4.3], [21, 3.4], [24, 2.2]], seed), g = new THREE.BufferGeometry(), kx = 1 / 6.4, ky = 5.7 / 24;
+function stackGeometry(seed, tall = 5.7) {
+  const { P, N, I } = cragGeometry([[0, 6.4], [6, 5.6], [15, 4.3], [21, 3.4], [24, 2.2]], seed), g = new THREE.BufferGeometry(), kx = 1 / 6.4, ky = tall / 24;
   g.setAttribute('position', new THREE.Float32BufferAttribute(P.map((v, i) => i % 3 === 1 ? (v - 12) * ky : v * kx), 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(N.map((v, i) => i % 3 === 1 ? v / ky : v / kx), 3)); g.normalizeNormals();
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); return g;
@@ -41,8 +44,17 @@ export function roadDistance(x, z) {
   for (const [ax, az, bx, bz] of ROADS) { const vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz))); best = Math.min(best, Math.hypot(x - ax - vx * t, z - az - vz * t)); }
   return best;
 }
-/** True when a footprint of radius r at (x, z) touches neither a city ring nor a road. */
-export const clearOf = (x, z, r = 0) => cityDistance(x, z) > SANCTUARY.cityRadius + CITY_MARGIN + r && roadDistance(x, z) > ROAD_MARGIN + r;
+// A settlement's buildings lie within this of its middle; nothing wild stands among them.
+const WARDS = wards.map((ward) => ward.world(0, 32)), WARD_REACH = 54;
+export function wardDistance(x, z) { let best = 1e9; for (const c of WARDS) best = Math.min(best, Math.hypot(x - c.x, z - c.z)); return best; }
+/** How far a spot is from the rock and masonry a city sets beyond its own ring (negative inside it). */
+export function outworkDistance(x, z) {
+  let best = 1e9;
+  for (const oath of OATHS) { const dx = x - oath.center[0], dz = z - oath.center[1], f = CITY_FOOTPRINTS[oath.id]; if (dx * dx + dz * dz > 360000) continue; for (let i = 0; i < f.length; i += 3) best = Math.min(best, Math.hypot(f[i] - dx, f[i + 1] - dz) - f[i + 2]); }
+  return best;
+}
+/** True when a footprint of radius r at (x, z) touches neither a city, its outlying rock, a settlement nor a road. */
+export const clearOf = (x, z, r = 0) => cityDistance(x, z) > SANCTUARY.cityRadius + CITY_MARGIN + r && roadDistance(x, z) > ROAD_MARGIN + r && wardDistance(x, z) > WARD_REACH + r && outworkDistance(x, z) > r + 2;
 /** Lowest, highest and mean ground under a disc. */
 function relief(x, z, r) {
   let min = heightAt(x, z), max = min, sum = min, n = 1;
@@ -334,8 +346,8 @@ const PLANNERS = {
     const couch = plan.find({ r: 30, min: 210, max: 520, tries: 200 }, (x, z) => -relief(x, z, 24).span);
     if (couch) {
       const toCity = Math.atan2(plan.center[1] - couch.z, plan.center[0] - couch.x), ry = -toCity, g = relief(couch.x, couch.z, 20);   // local +X (the gaze) toward the city
-      plan.put('sphinx', couch.x, g.mean - 1.2 * K, couch.z, { ry, s: [K, K, K], r: 26 });
-      plan.box(couch.x, couch.z, 46 * K, 12 * K, ry, g.min - 2, g.mean + 12 * K); const [hx, hz] = local(couch.x, couch.z, ry, 30 * K, 0); plan.circle(hx, hz, 7 * K, g.min - 2, g.mean + 26 * K);
+      plan.put('sphinx', couch.x, g.min - .3, couch.z, { ry, s: [1, 1, 1], r: 18 });
+      plan.box(couch.x, couch.z, 14.6, 4.8, ry, g.min - 2, g.min + 11); const [hx, hz] = local(couch.x, couch.z, ry, 5, 0); plan.circle(hx, hz, 3.2, g.min - 2, g.min + 22);
       plan.claim(couch.x, couch.z, 30);
     }
     const court = plan.find({ r: 50, min: 230, max: 540, tries: 260 }, (x, z) => { const g = relief(x, z, 38); return g.span < 5 ? -g.span : null; });
@@ -391,7 +403,7 @@ const PLANNERS = {
       for (let n = 0; n < 3; n++) {
         const d = 58 + n * 12, side = n % 2 ? 1 : -1, [x, z] = local(site.x, site.z, ry, side * 27, d), h = heightAt(x, z);
         if (!clearOf(x, z, 4)) continue;
-        plan.put('head', x, h - .15, z, { ry: ry + (side < 0 ? Math.PI / 2 : -Math.PI / 2), s: [2.2, 2.2, 2.2], r: 3 }); plan.circle(x, z, 2, h - 1, h + 4.2);
+        plan.put('head', x, h - 1.9, z, { ry: ry + (side < 0 ? Math.PI / 2 : -Math.PI / 2), s: [1, 1, 1], r: 3 }); plan.circle(x, z, 1.5, h - 1, h + 7);
       }
     } else plan.notes.push('no terrace for the temple');
   },
@@ -441,8 +453,15 @@ export const planAll = () => OATHS.map((oath) => planRealm(oath.id));
 const once = (make) => { let made; return () => (made ??= make()); };
 /** Biome Triad's geometry and materials for each world, made the first time a realm needs them and then shared. */
 function makeKits(ctx) {
+  const low = ctx?.quality?.name === 'low', rock = (colour, cover, o = {}) => Object.assign(cliffMaterial(colour, { low, cover }), { vertexColors: true, ...o });
   const R = BT.RECIPES, far = (mat) => { if (mat.userData.far) mat.userData.far.value = 1e6; return mat; };
   const kits = {
+    ...createWildKit({ low }),
+    ice: once(() => rock('#dcedf4', 'snow', { name: 'glacier ice', roughness: .42, envMapIntensity: 1 })), spire: once(() => rock('#c9754b', 'none', { name: 'banded rock' })), boulder: once(() => cliffMaterial('#b39a7e', { low, cover: 'none' })),
+    bark: once(() => new THREE.MeshStandardMaterial({ name: 'bark', vertexColors: true, map: BT.tex.bark, roughness: .95, envMapIntensity: .7 })),
+    walls: once(() => [[stackGeometry(71, 2.3), stackGeometry(143, 2.3)], cliffMaterial('#7d6f66', { low, cover: 'none' })]),
+    sandstone: once(() => rock('#cda877', 'none', { name: 'sandstone' })), weathered: once(() => rock('#a5a295', 'turf', { name: 'weathered stone' })), clay: once(() => rock('#a06f4e', 'none', { name: 'termite clay' })),
+    plank: once(() => new THREE.MeshStandardMaterial({ name: 'plank', vertexColors: true, color: '#a98a68', roughness: .85 })),
     // The same stone as the crags ashore, cut at life size (6 m by 24 m) and handed over in the unit box the plan scales.
     stacks: once(() => [[1, 2, 3].map((n) => stackGeometry(n * 37)), cliffMaterial('#d9d2c2', { low: ctx?.quality?.name === 'low' })]),
     sea: once(() => { const kit = R.seaRockKit(); far(kit.lMat); return kit; }),
@@ -459,16 +478,18 @@ function makeKits(ctx) {
   };
   return kits;
 }
-/** Geometry variants and material for each instanced kind. */
+/** A finished piece in its own material; nothing yet while it is on its way; Biome Triad's plain shape when it cannot be had. */
+const wild = (made, dress, plain) => made === undefined ? null : made ? [[made].flat(), dress()] : plain();
+/** Geometry variants and material for each instanced kind; null when its pieces are still on their way. */
 const INSTANCED = {
-  colonnade: (k) => [k.volcano().colG, k.volcano().basMat], ledge: (k) => [k.volcano().crG, k.volcano().wallRock], buttress: (k) => [k.volcano().crG, k.volcano().wallRock], snag: (k) => [k.volcano().snagG, k.volcano().charMat],
-  berg: (k) => [k.arctic().bergG, k.arctic().bergM], floe: (k) => [k.arctic().floeG, k.arctic().floeMat], inukshuk: (k) => [[k.arctic().inG], k.arctic().stoneMat], cabin: (k) => [[k.alpine().cabin], k.alpine().woodMat],
-  serac: (k) => [k.alpine().serac, k.alpine().iceM], iceblock: (k) => [k.alpine().ice, k.alpine().iceM], cairn: (k) => [[k.alpine().cairn], k.arctic().stoneMat],
-  seastack: (k) => k.stacks(), headland: (k) => [k.sea().hdGeo, k.sea().seaRock], driftwood: (k) => [[k.sea().lG], k.sea().lMat],
-  hoodoo: (k) => [k.canyon().hooG, k.canyon().hooMat], log: (k) => [k.forest().logG, k.forest().logMat],
-  marshsnag: (k) => [[BT.marshSnagGeo(6622)], k.marsh().woodMat], knee: (k) => [[BT.marshKneeGeo(6621)], k.marsh().kneeMat],
+  colonnade: (k) => [k.volcano().colG, k.volcano().basMat], ledge: (k) => [k.volcano().crG, k.volcano().wallRock], buttress: (k) => k.walls(), snag: (k) => wild(k.shaped('burnt'), k.bark, () => [k.volcano().snagG, k.volcano().charMat]),
+  berg: (k) => wild(k.shaped('berg'), k.ice, () => [k.arctic().bergG, k.arctic().bergM]), floe: (k) => [k.arctic().floeG, k.arctic().floeMat], inukshuk: (k) => [[k.arctic().inG], k.arctic().stoneMat], cabin: (k) => [[k.alpine().cabin], k.alpine().woodMat],
+  serac: (k) => wild(k.shaped('serac'), k.ice, () => [k.alpine().serac, k.alpine().iceM]), iceblock: (k) => wild(k.shaped('iceblock'), k.ice, () => [k.alpine().ice, k.alpine().iceM]), cairn: (k) => [[k.alpine().cairn], k.arctic().stoneMat],
+  seastack: (k) => k.stacks(), headland: (k) => [k.sea().hdGeo, k.sea().seaRock], driftwood: (k) => wild(k.shaped('drift'), k.bark, () => [[k.sea().lG], k.sea().lMat]),
+  hoodoo: (k) => wild(k.shaped('spires'), k.spire, () => [k.canyon().hooG, k.canyon().hooMat]), log: (k) => wild(k.shaped('logs'), k.bark, () => [k.forest().logG, k.forest().logMat]),
+  marshsnag: (k) => wild(k.shaped('dead'), k.bark, () => [[BT.marshSnagGeo(6622)], k.marsh().woodMat]), knee: (k) => [[BT.marshKneeGeo(6621)], k.marsh().kneeMat],
   fallen: (k) => [k.taiga().logG, k.taiga().capWood], stump: (k) => [k.taiga().stG, k.taiga().capWood],
-  head: (k) => [[k.ruins().headG], k.ruins().basMat], mound: (k) => [k.savanna().moundG, k.savanna().moundMat],
+  head: (k) => wild(k.carved('colossus'), k.weathered, () => [[k.ruins().headG.clone().scale(2.2, 2.2, 2.2).translate(0, 1.8, 0)], k.ruins().basMat]), mound: (k) => wild(k.carved('mound'), k.clay, () => [k.savanna().moundG, k.savanna().moundMat]),
 };
 const shadowed = (mesh) => { mesh.castShadow = mesh.receiveShadow = true; return mesh; };
 const placed = (mesh, it) => { mesh.position.set(it.x, it.y, it.z); mesh.rotation.set(it.rx, it.ry, it.rz); mesh.scale.set(...it.s); return shadowed(mesh); };
@@ -481,7 +502,7 @@ const UNIQUE = {
     if (it.capped) { const cap = new THREE.ConeGeometry(it.base * .012 + .5, it.height * .045, 4).rotateY(Math.PI / 4), tip = new THREE.Mesh(cap, egypt.gold); own.push(cap); tip.position.set(it.x, it.y + it.height - it.height * .012, it.z); tip.rotation.y = it.ry; group.add(tip); }
     return group;
   },
-  sphinx(it, kits, own, egypt) { const geo = BT.sphinxGeo(); own.push(geo); return placed(new THREE.Mesh(geo, egypt.limeMat), it); },
+  sphinx(it, kits, own, egypt) { const g = kits.carved('guardian'); if (g) return placed(new THREE.Mesh(g, kits.sandstone()), it); if (g === undefined) return false; const geo = BT.sphinxGeo(); own.push(geo); return placed(new THREE.Mesh(geo, egypt.limeMat), { ...it, s: [.5, .5, .5] }); },
   temple(it, kits, own, egypt) {
     // The recipe builds the temple at its source spot; shift it so its platform centre is the group origin.
     const temple = egypt.temple, holder = new THREE.Group();
@@ -492,13 +513,16 @@ const UNIQUE = {
   alcove(it, kits) { const geo = BT.canyonCaveGeo(it.cave, kits.canyon().colorAt); return shadowed(new THREE.Mesh(geo, kits.canyon().rockMat)); },
   ropebridge(it, kits) { const mesh = shadowed(new THREE.Mesh(BT.alpineBridgeGeo(it.L, it.ya, it.yb, it.sag), kits.alpine().bridgeMat)); mesh.position.set(it.x, 0, it.z); mesh.rotation.y = it.ry; return mesh; },
   giantlog(it, kits) { return placed(new THREE.Mesh(BT.forestLogGeo(99, it.L, it.Rr, false, true), kits.forest().logMat), it); },
-  hollowlog(it, kits) { return placed(new THREE.Mesh(BT.forestLogGeo(90, it.L, it.Rr, true), kits.forest().logMat), it); },
-  logbridge(it, kits) { return placed(new THREE.Mesh(BT.forestLogGeo(77, it.L, it.Rr, false), kits.forest().logMat), it); },
+  hollowlog(it, kits, own) { const g = kits.shaped('hollow'); if (g) return placed(new THREE.Mesh(g[0], kits.bark()), it); if (g === undefined) return false; const geo = BT.forestLogGeo(90, it.L, it.Rr, true); own.push(geo); return placed(new THREE.Mesh(geo, kits.forest().logMat), it); },
+  logbridge(it, kits, own) { const g = kits.shaped('bridge'); if (g) return placed(new THREE.Mesh(g[0], kits.bark()), { ...it, s: [it.L / 16, it.Rr / .9, it.Rr / .9] }); if (g === undefined) return false; const geo = BT.forestLogGeo(77, it.L, it.Rr, false); own.push(geo); return placed(new THREE.Mesh(geo, kits.forest().logMat), it); },
   stilthut(it, kits) { const hut = kits.marsh().hut.clone(); return placed(hut, it); },
-  punt(it, kits) { const punt = kits.marsh().punt.clone(); return placed(punt, it); },
+  punt(it, kits) { const g = kits.carved('canoe'); if (g === undefined) return false; return placed(g ? new THREE.Mesh(g, kits.plank()) : kits.marsh().punt.clone(), it); },
   kopje(it, kits, own) {
+    const stones = kits.shaped('boulders'); if (stones === undefined) return false;
     // The source's own stacking loop, run on this ground; its instanced blocks land in `group`.
     const group = new THREE.Group(); BT.RECIPES.savannaKopjes({ R: BT.rng(it.seed), savannaKopjes: [it.K], heightAt, group });
+    // The stacking is the source's, the stones are ours: split and weathered instead of balls.
+    if (stones) group.children.forEach((set, i) => set.traverse((node) => { if (node.isInstancedMesh) { node.geometry = stones[i % stones.length]; node.material = kits.boulder(); } }));
     group.traverse((node) => { if (node.isInstancedMesh) own.push({ dispose: () => node.dispose() }); });
     return group;
   },
@@ -549,14 +573,15 @@ function realmBuilder(plan, kits, quality, lean) {
     lists.get(key).list.push({ p: new THREE.Vector3(it.x, it.y, it.z), s: new THREE.Vector3(...it.s), ry: it.ry, rx: it.rx, rz: it.rz, c: it.tint ? new THREE.Color(...it.tint) : null });
   }
   for (const { kind, variant, list } of lists.values()) steps.push(() => {
-    const [geos, mat] = INSTANCED[kind](kits), tiled = BT.instTiled(geos[variant % geos.length], mat, list, { tile: 400, shadow: !low });
+    const made = INSTANCED[kind](kits); if (!made) return false;
+    const [geos, mat] = made, tiled = BT.instTiled(geos[variant % geos.length], mat, list, { tile: 400, shadow: !low });
     tiled.traverse((node) => { if (node.isInstancedMesh) own.push({ dispose: () => node.dispose() }); }); tiled.name = kind; group.add(tiled);
   });
   const unique = plan.items.filter((it) => UNIQUE[it.kind]);
   let egypt = null; const slots = { S: null, count: 0 };
   if (unique.some((it) => ['pyramid', 'sphinx', 'temple', 'mudhouse'].includes(it.kind)) || plan.items.some((it) => it.kind === 'mudhouse')) steps.unshift(() => { egypt = BT.RECIPES.egyptMonuments({ group: new THREE.Group(), cx: () => 0, nw: () => -58 }); });
   if (unique.some((it) => it.kind === 'house')) steps.unshift(() => { kits.village(); slots.S = BT.vilSlots(); });
-  for (const it of unique) steps.push(() => { const node = UNIQUE[it.kind](it, kits, own, egypt, slots); if (node) { node.name = it.kind; group.add(node); if (node.isGroup) { for (const ring of node.userData.rings ?? []) ring.userData.moves = true; bake(node, own); } } });
+  for (const it of unique) steps.push(() => { const node = UNIQUE[it.kind](it, kits, own, egypt, slots); if (node === false) return false; if (node) { node.name = it.kind; group.add(node); if (node.isGroup) { for (const ring of node.userData.rings ?? []) ring.userData.moves = true; bake(node, own); } } });
   if (plan.items.some((it) => it.kind === 'mudhouse')) steps.push(() => {
     const byVariant = new Map();
     for (const it of plan.items) if (it.kind === 'mudhouse') { if (!byVariant.has(it.variant)) byVariant.set(it.variant, []); byVariant.get(it.variant).push({ p: new THREE.Vector3(it.x, it.y, it.z), s: new THREE.Vector3(...it.s), ry: it.ry, c: new THREE.Color(...it.tint) }); }
@@ -604,7 +629,7 @@ export function createRealmLandmarks(ctx, { planRange = 1400, buildRange = 1150,
     }
     if (!canDraw) return;
     // One step a frame: a kit of geometry, a monument, or a batch of instances.
-    if (queue.length) { const [id, step] = queue.shift(); try { step(); } catch (error) { console.error(`landmarks ${id}:`, error); } }
+    if (queue.length) { const [id, step] = queue.shift(); try { if (step() === false) queue.unshift([id, step]); } catch (error) { console.error(`landmarks ${id}:`, error); } }
     // The copied materials light themselves from Biome Triad's shared sun and wind uniforms.
     const sun = ctx.render?.sun, hemi = ctx.render?.hemi, camera = ctx.camera;
     if (sun && camera) {

@@ -1,8 +1,9 @@
 // Creature roster shared by the simulation (stats/AI), the client (model + tint) and the
-// creature forge (Blender archetypes). Model resolution on the client:
-//   /assets/creatures/<archetype>-<oath>.glb  ->  /assets/creatures/<archetype>.glb  ->  procedural fallback
-// Archetype GLB contract: Y-up metres, faces +Z, origin at ground; clips idle, walk, run, attack, hit, death (+ roar);
-// materials named body / secondary / accent / glow so the client can tint with `tint` (hex per slot).
+// creature pipeline (tools/creatures/bosses). Model resolution on the client:
+//   an Oath boss  /assets/creatures/bosses/<id>.glb  ->  any animal  /assets/creatures/<archetype>.glb
+// One sculpted body serves every Oath that has the animal and is dyed with that creature's `tint` (creature/kinSkin.js).
+// GLB contract: Y-up metres, faces +Z, origin at ground; clips idle, walk, run, attack, hit, death (+ roar);
+// one material, `sculpt` for a boss painted as it is, `kin` for an animal to be dyed.
 
 export const ARCHETYPES = {
   hound: { label: 'quadruped canine', height: 1.1, speed: 7.5, gait: 'quadruped' },

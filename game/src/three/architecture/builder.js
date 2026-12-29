@@ -6,7 +6,10 @@
 // modules. A "dry" builder only records big masses (for far skyline silhouettes).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-function geometry(b) { const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2)); g.setAttribute('aEdge',new THREE.Float32BufferAttribute(b.e,4)); g.setIndex(b.i); g.computeBoundingSphere(); return g; }
+const floats=(a)=>a instanceof Float32Array?a:new Float32Array(a);
+function geometry(b) { const g=new THREE.BufferGeometry(); for(const [name,a,size] of [['position',b.p,3],['normal',b.n,3],['uv',b.u,2],['aEdge',b.e,4]])g.setAttribute(name,new THREE.BufferAttribute(floats(a),size)); g.setIndex(Array.isArray(b.i)?b.i:new THREE.BufferAttribute(b.i,1)); if(b.sphere)g.boundingSphere=new THREE.Sphere(new THREE.Vector3(...b.sphere),b.sphere[3]);else g.computeBoundingSphere(); return g; }
+/** A bucket (or a finished geometry) as arrays of its own that can be handed to another thread. */
+export function pack(b) { const g=b.isBufferGeometry?b:geometry(b),{position,normal,uv,aEdge}=g.attributes,c=g.boundingSphere,own=(a)=>b.isBufferGeometry?a.slice():a; return {p:own(position.array),n:own(normal.array),u:own(uv.array),e:own(aEdge.array),i:own(g.index.array),sphere:[c.center.x,c.center.y,c.center.z,c.radius]}; }
 function place(mesh,scene,opts) { if(opts.position)mesh.position.copy(opts.position);mesh.rotation.y=opts.rotY||0;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh); }
 
 const TAU = Math.PI * 2;
@@ -531,7 +534,12 @@ export class Instancer {
     const out = [];
     for (const [proto, arr] of this.sets) {
       const P = protos[proto]; if (!P) continue;
-      const parts = P.parts();
+      let parts = P.parts();
+      const own = opts.swap?.(proto, arr, parts, name);       // a modelled piece in place of the plan's shape (townPieces.js)
+      if (own) {
+        parts = own.rest;
+        for (const mesh of own.meshes) { place(mesh, scene, opts); out.push({ mesh, mat: mesh.material.name, count: mesh.count, proto }); }
+      }
       for (const part of parts) {
         const mesh = new THREE.InstancedMesh(part.geometry,resolveMat(part.mat),arr.length/16);
         mesh.name=`${name}:inst:${proto}:${part.mat}`;
@@ -547,6 +555,8 @@ export class Instancer {
 
 /** Build a prototype's parts from a builder callback (local frame). Cached per proto name. */
 const PROTO_CACHE = new Map();
+/** Take over a prototype whose parts were built elsewhere. */
+export function adoptProto(name, parts) { if (!PROTO_CACHE.has(name)) PROTO_CACHE.set(name, parts.map((b) => ({ mat: b.mat, geometry: geometry(b) }))); }
 export function makeProto(name, fn) {
   return {
     parts() {

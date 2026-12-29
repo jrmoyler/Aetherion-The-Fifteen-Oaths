@@ -36,7 +36,7 @@ export function soFar({ you = {}, quests = [], oath, cls = 'ninja', lore = null 
     chose: tale.choice ? `In “${tale.choice.title}” you chose: ${tale.choice.label.replace(/[.!?]$/, '')}.` : decision || `You serve ${theOath(OATH_BY_ID[oath].name)}.`,
   };
   const happened = {
-    1: `The Archivist died at Daybreak and left you a fragment of the Weave. ${o.alarm.split(/(?<=\.)\s/).at(-1)}`,
+    1: `The Archivist died at Daybreak and left you a fragment of the Weave. ${o.alarm.slice(o.alarm.lastIndexOf('. ') + 1).trim()}`,
     2: `You found ${witness} at the plaza and heard what went wrong on the road.`,
     3: `You cleared the road, and ${witness} gave the signal.`,
     4: `You broke the ${o.sentinel} at the breach and recovered ${o.clue}.`,

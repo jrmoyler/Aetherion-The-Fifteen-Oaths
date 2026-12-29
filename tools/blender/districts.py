@@ -1,74 +1,199 @@
 """Aetherion | All Roads. Build the 32 trailheads from the World Kit.
 
-blender -b --factory-startup --python-exit-code 1 -P tools/blender/districts.py
-Optional arguments after -- select individual plate numbers, e.g. -- 9 10.
+    DISTRICT_CACHE=/some/dir python tools/blender/districts.py [plate ...]
+
+Runs in Blender's Python (pip install bpy==5.3.1 numpy), or as
+    blender -b --factory-startup --python-exit-code 1 -P tools/blender/districts.py -- 9 10
+Then: python3 tools/webp-glb.py game/public/districts/NN.glb && node tools/pack-glb.mjs game/public/districts/NN.glb
 Metres, Z up in Blender. Visitors arrive from -Y (local +Z in glTF).
 The central lane uses the real terrain. For each entrance the sculptures
 and small buildings sit on deep piles, with the skyline above head height.
+
+Every part is made OF something ("stuff"): one material per stuff, whose grain the game draws from the UVs, which are in
+metres with V along the grain (src/three/districtFinish.js). Edges are eased, round things are round, cloth hangs, leaves
+are leaves, and the light that does not reach into corners is baked into the pigment. Animals, boats and the tram are
+CC0 sculpts named in districts.sources.json, fetched once into DISTRICT_CACHE and checked by sha256.
 """
 
 from contextlib import contextmanager, nullcontext
-
-import bpy
+import hashlib
+import json
 import math
+import os
 import random
 import sys
+import urllib.request
 from math import sin, cos, pi, tau
 from pathlib import Path
-from mathutils import Vector as V
 
-DEST = Path(__file__).resolve().parents[2] / "game/public/districts"
-DEST.mkdir(exist_ok=True, parents=True)
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector as V, noise
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import tessellate_polygon
 
-# Each finish is batched once per object. Colours are sRGB, converted by Blender.
-stone, lime, dark, wood, oak, ivory = "907961", "dac6a4", "30323e", "643928", "aa683d", "ffebca"
+DEST = Path(os.environ.get("DISTRICT_OUT", Path(__file__).resolve().parents[2] / "game/public/districts"))
+SOURCES = json.loads(Path(__file__).with_suffix(".sources.json").read_text())
+CACHE = Path(os.environ.get("DISTRICT_CACHE", "/tmp/aetherion-districts"))
+
+# Colours are sRGB, converted by Blender. '#' is metal, '!' gives light.
+stone, lime, dark, wood, oak, ivory = "907961", "cdbb9e", "3a3b42", "5a3b2a", "94643f", "e6d8bd"
 red, blue, moss, wine, rose, cyan, ice, jade = (
-    "bd3926",
-    "25577d",
-    "52754c",
-    "7c1830",
-    "ef8a87",
-    "3ba7a6",
-    "a4dbde",
-    "116561",
+    "9c3a2a",
+    "2c4d69",
+    "5b6d43",
+    "6a2430",
+    "d98d88",
+    "4d9793",
+    "a9cfd2",
+    "2f6a60",
 )
-gold, brass, steel, iron, copper = "#eab45f", "#b7793d", "#7f949f", "#3b3741", "#cb7147"
+gold, brass, steel, iron, copper = "#d9ac5c", "#a87843", "#7f8f99", "#38363c", "#b06a45"
 lamp, fire, plasma, glacial = "!ffd68a", "!ff6131", "!72e6ff", "!c6fff6"
 U = V((0, 0, 1))
 Y = V((0, 1, 0))
 X = V((1, 0, 0))
 sides = (-1, 1)
+# What a colour is made of unless a builder says otherwise with `of`.
+STUFF = {stone: "stone", lime: "stone", dark: "stone", wood: "wood", oak: "wood", ivory: "bone", ice: "glass"}
+STUFF.update({gold: "metal", brass: "metal", copper: "metal", steel: "iron", iron: "iron"})
+LOOKS = {  # metalness, roughness: what the file says, before the game adds the grain
+    "stone": (0, 0.86), "wood": (0, 0.74), "paint": (0, 0.58), "bone": (0, 0.55), "glass": (0, 0.16), "metal": (0.9, 0.36),
+    "iron": (0.75, 0.52), "cloth": (0, 0.9), "bark": (0, 0.95), "leaves": (0, 0.7), "brick": (0, 0.92), "tile": (0, 0.8),
+    "water": (0, 0.08), "paper": (0, 0.85), "Candlelight": (0, 0.43), "skin": (0, 0.6), "velvet": (0, 0.95), "pearl": (0, 0.28), "mirror": (0.8, 0.16),
+}
+over = {}
 
 
 def reset():
-    global verts, polys, colors, finishes, smooth
-    verts, polys, colors, finishes, smooth = [], [], [], [], []
+    global verts, polys, colors, finishes, smooth, uvs
+    verts, polys, colors, finishes, smooth, uvs = [], [], [], [], [], []
 
 
-def shape(v, f, col, soft=False):
+@contextmanager
+def of(stuff):
+    """Everything painted in here (metal and lights aside) is made of this."""
+    old = over.get("stuff")
+    over["stuff"] = stuff
+    yield
+    over["stuff"] = old
+
+
+def finish_of(col):
+    if col[0] == "!":
+        return "Candlelight"
+    if col[0] == "#":
+        return STUFF[col]
+    return over.get("stuff") or STUFF.get(col, "paint")
+
+
+def slot(name):
+    if name not in slots:
+        metal, rough = LOOKS[name]
+        mat = bpy.data.materials.new(name)
+        mat.use_nodes = True
+        mat.use_backface_culling = False
+        tree = mat.node_tree
+        shader = tree.nodes.get("Principled BSDF")
+        vertex = tree.nodes.new("ShaderNodeVertexColor")
+        vertex.layer_name = "Pigment"
+        tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
+        shader.inputs["Metallic"].default_value = metal
+        shader.inputs["Roughness"].default_value = rough
+        if name == "Candlelight":
+            shader.inputs["Emission Color"].default_value = (0.38, 0.25, 0.12, 1)
+            shader.inputs["Emission Strength"].default_value = 0.84
+        slots[name] = len(materials)
+        materials.append(mat)
+    return slots[name]
+
+
+def shape(v, f, col, soft=False, uv=None, stuff=None):
+    """Faces over points. `uv`: one pair per corner of every face; left out, each face is laid flat."""
     start = len(verts)
+    v = [V(p) for p in v]
     verts.extend(v)
-    finish = {"#": 1, "!": 2}.get(col[0], 0)
+    name = stuff or finish_of(col)
     value = bytes.fromhex(col[-6:])
     # Colour variation between individual planks and masonry blocks.
-    gain = rng.uniform(0.89, 1.04) if not finish else 1
-    colors.extend([(*[min(255, round(i * gain)) for i in value], 255)] * len(v))
+    gain = rng.uniform(0.86, 1.05) if col[0] not in "#!" else 1
+    colors.extend([tuple(min(255, i * gain) for i in value)] * len(v))
+    shift = (rng.uniform(0, 40), rng.uniform(0, 40)) if name != "leaves" else (0, 0)
+    if uv is None:
+        uv = []
+        for face in f:
+            p = [v[i] for i in face]
+            n = sum((a.cross(b) for a, b in zip(p, p[1:] + p[:1])), V((0, 0, 0)))
+            n = n.normalized() if n.length else U
+            b = Y if abs(n.z) > 0.7 else U
+            b = (b - n * b.dot(n)).normalized()
+            a = b.cross(n)
+            uv.extend([(q.dot(a), q.dot(b)) for q in p])
+    uvs.extend([(a + shift[0], b + shift[1]) for a, b in uv])
     polys.extend([tuple(start + i for i in face) for face in f])
-    finishes.extend([finish] * len(f))
+    finishes.extend([slot(name) if isinstance(name, str) else name] * len(f))
     smooth.extend([soft] * len(f))
+
+
+def hidden_light(mesh, reach=2.6, rays=18):
+    """How much of the sky's light reaches each point: the share of rays that leave without meeting anything near."""
+    tree = BVHTree.FromPolygons(verts, polys)
+    n = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get("normal", n)
+    n = n.reshape(-1, 3)
+    golden = pi * (3 - math.sqrt(5))
+    ball = np.array([(cos(i * golden) * math.sqrt(1 - z * z), sin(i * golden) * math.sqrt(1 - z * z), z) for i, z in ((i, 1 - (2 * i + 1) / (rays * 2)) for i in range(rays * 2))])
+    out = np.ones(len(n))
+    cast = tree.ray_cast
+    for i, p in enumerate(verts):
+        m = V(n[i])
+        o = p + m * 0.012
+        seen = total = 0.0
+        for d in ball[ball @ n[i] > 0.12]:
+            w = float(d @ n[i]) * (1 if d[2] > -0.1 else 0.45)
+            total += w
+            hit = cast(o, V(d), reach)
+            seen += w * (1 if hit[0] is None else (hit[3] / reach) ** 0.6)
+        out[i] = seen / total if total else 1
+    return out
 
 
 def finish(name):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], polys)
+    layer = mesh.uv_layers.new(name="Metres")
+    layer.data.foreach_set("uv", np.asarray(uvs, np.float32).ravel())
     mesh.update()
-    assert not mesh.validate(), name
-    attr = mesh.color_attributes.new("Pigment", "BYTE_COLOR", "POINT")
-    attr.data.foreach_set("color_srgb", [v / 255 for c in colors for v in c])
+    shade = np.asarray(colors, float) / 255
+    light = np.asarray([materials[k].name in ("Candlelight", "leaves") for k in finishes])
+    glow = np.zeros(len(verts), bool)
+    for face, on in zip(polys, light):
+        if on:
+            glow[list(face)] = True
+    ao = 0.34 + 0.66 * hidden_light(mesh)
+    height = np.clip(np.asarray([p.z for p in verts]) / 1.1 + 0.35, 0, 1)
+    ao *= 0.74 + 0.26 * height  # splashed and trodden foot
+    ao[glow] = 1
+    shade = np.where(shade <= 0.04045, shade / 12.92, ((shade + 0.055) / 1.055) ** 2.4) * ao[:, None]
+    attr = mesh.color_attributes.new("Pigment", "FLOAT_COLOR", "POINT")
+    attr.data.foreach_set("color", np.concatenate([shade, np.ones((len(shade), 1))], 1).astype(np.float32).ravel())
     for material in materials:
         mesh.materials.append(material)
     mesh.polygons.foreach_set("material_index", finishes)
-    mesh.polygons.foreach_set("use_smooth", smooth)
+    mesh.polygons.foreach_set("use_smooth", [True] * len(polys))
+    mesh.set_sharp_from_angle(angle=math.radians(40))
+    grown = np.zeros(len(verts), bool)
+    for face, on in zip(polys, smooth):
+        if on:
+            grown[list(face)] = True
+    edges = np.empty(len(mesh.edges) * 2, int)
+    mesh.edges.foreach_get("vertices", edges)
+    sharp = mesh.attributes.get("sharp_edge")
+    if sharp:
+        flags = np.empty(len(mesh.edges), bool)
+        sharp.data.foreach_get("value", flags)
+        sharp.data.foreach_set("value", flags & ~grown[edges.reshape(-1, 2)].all(1))
+    mesh.validate()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     reset()
@@ -77,26 +202,67 @@ def finish(name):
 @contextmanager
 def mechanism(name):
     """Export one rigid component in site coordinates so the game can drive its pivot."""
-    global verts, polys, colors, finishes, smooth
-    fixed = verts, polys, colors, finishes, smooth
+    global verts, polys, colors, finishes, smooth, uvs
+    fixed = verts, polys, colors, finishes, smooth, uvs
     reset()
     yield
     finish(name)
-    verts, polys, colors, finishes, smooth = fixed
+    verts, polys, colors, finishes, smooth, uvs = fixed
 
 
-def close_loft(rows, col, caps=True, soft=False):
+def close_loft(rows, col, caps=True, soft=False, stuff=None):
+    """Rings of points joined into a skin; U runs round it and V along it, both in metres."""
+    rows = [[V(p) for p in row] for row in rows]
     n = len(rows[0])
     end = n * (len(rows) - 1)
     f = [(j + i, j + (i + 1) % n, j + n + (i + 1) % n, j + n + i) for j in range(0, end, n) for i in range(n)]
+    girth = max(sum((row[i] - row[i - 1]).length for i in range(n)) for row in rows)
+    along = [0]
+    for a, b in zip(rows, rows[1:]):
+        along.append(along[-1] + sum((q - p).length for p, q in zip(a, b)) / n)
+    uv = []
+    for j in range(len(rows) - 1):
+        for i in range(n):
+            a, b = girth * i / n, girth * (i + 1) / n
+            uv.extend([(a, along[j]), (b, along[j]), (b, along[j + 1]), (a, along[j + 1])])
     if caps:
         f.extend([tuple(reversed(range(n))), tuple(range(end, end + n))])
-    shape([v for row in rows for v in row], f, col, soft)
+        for row, order in ((rows[0], reversed(range(n))), (rows[-1], range(n))):
+            mid = sum(row, V((0, 0, 0))) / n
+            a = (row[0] - mid).normalized() if (row[0] - mid).length else X
+            c = (row[n // 4] - mid)
+            c = (c - a * c.dot(a)).normalized() if c.length else Y
+            uv.extend([((row[i] - mid).dot(a), (row[i] - mid).dot(c)) for i in order])
+    shape([v for row in rows for v in row], f, col, soft, uv, stuff)
 
 
-def tube(points, r, col, n=6, soft=False, closed=False):
+def around(r, n=0):
+    """Enough sides that a ring of this radius reads as round."""
+    return max(n, min(40, int(7 + 9 * math.sqrt(max(r, 0.002)) * 1.6))) if r > 0.03 else max(5, min(n, 6))
+
+
+def bend(pts, radii, step):
+    """A smooth line through the given points, with its thickness."""
+    out, thick = [], []
+    for i in range(len(pts) - 1):
+        a, b, c, d = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        n = max(1, min(10, math.ceil((c - b).length / step)))
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3))
+            thick.append(radii[i] + (radii[i + 1] - radii[i]) * t)
+    return out + [pts[-1]], thick + [radii[-1]]
+
+
+def tube(points, r, col, n=6, soft=False, closed=False, curve=True, knots=0, exact=False, stuff=None):
     pts = list(map(V, points))
-    radii = [r] * len(pts) if isinstance(r, (int, float)) else r
+    radii = [r] * len(pts) if isinstance(r, (int, float)) else list(r)
+    if curve and not closed and 2 < len(pts) < 24:
+        pts, radii = bend(pts, radii, max(0.1, max(radii) * 0.9))
+    elif len(pts) == 2 and (pts[1] - pts[0]).length > 1.6 and max(radii) > 0.06:
+        k = min(12, math.ceil((pts[1] - pts[0]).length / 1.2))  # so that shade can change along it
+        pts, radii = [pts[0].lerp(pts[1], i / k) for i in range(k + 1)], [radii[0] + (radii[1] - radii[0]) * i / k for i in range(k + 1)]
+    n = n if exact else around(max(radii), n)
     rows = []
     for i, p in enumerate(pts):
         a = pts[i - 1] if i or closed else p
@@ -109,43 +275,92 @@ def tube(points, r, col, n=6, soft=False, closed=False):
             if u.length < 0.01:
                 u = t.orthogonal().normalized()
         v = t.cross(u)
-        rows.append([p + radii[i] * (cos(tau * k / n) * u + sin(tau * k / n) * v) for k in range(n)])
-    close_loft(rows + [rows[0]] if closed else rows, col, not closed, soft)
+        row = []
+        for k in range(n):
+            d = cos(tau * k / n) * u + sin(tau * k / n) * v
+            swell = 1 + knots * (noise.noise(p * 1.3 + d * 1.7) + 0.6 * noise.noise(p * 0.8 / max(radii[i], 0.1) + d * 4.1)) if knots else 1
+            row.append(p + radii[i] * swell * d)
+        rows.append(row)
+    close_loft(rows + [rows[0]] if closed else rows, col, not closed, soft, stuff)
 
 
-def rod(p, q, r, col, n=7):
-    tube([p, q], r, col, n)
+def rod(p, q, r, col, n=7, **more):
+    tube([p, q], r, col, n, **more)
 
 
-def post(x, y, a, b, r, col, n=10):
-    rod((x, y, a), (x, y, b), r, col, n)
+def post(x, y, a, b, r, col, n=10, **more):
+    rod((x, y, a), (x, y, b), r, col, n, **more)
 
 
-def box(x, y, z, w, d, h, col, angle=0):
-    a = V((cos(angle), sin(angle), 0)) * w / 2
-    b = U.cross(a).normalized() * d / 2
-    p = V((x, y, z))
-    close_loft(
-        [[p + i * a + j * b + k * h / 2 * U for i, j in [(-1, -1), (1, -1), (1, 1), (-1, 1)]] for k in sides],
-        col,
-    )
+def turned(x, y, z, profile, col, n=0):
+    """Something turned on a lathe: (radius, height) pairs from the foot up."""
+    k = around(max(r for r, _ in profile), n)
+    close_loft([[(x + r * cos(tau * i / k), y + r * sin(tau * i / k), z + h) for i in range(k)] for r, h in profile], col)
+
+
+def box(x, y, z, w, d, h, col, angle=0, ease=None):
+    """A worked block or board: eased edges, faces cut small enough to hold shade, and not quite true."""
+    size = (w, d, h)
+    least = min(size)
+    c = (min(0.05, 0.16 * least) if ease is None else ease) if least > 0.07 else 0
+    lines = []
+    for s in size:
+        k = max(1, min(14, round((s - 2 * c) / 0.7)))
+        inner = [-s / 2 + c + (s - 2 * c) * i / k for i in range(k + 1)]
+        lines.append([-s / 2] + inner + [s / 2] if c else inner)
+    top = [len(q) - 1 for q in lines]
+    turn = Matrix.Rotation(angle, 3, "Z")
+    at, pts, faces, uv = {}, [], [], []
+    name = finish_of(col)
+    rough = {"stone": 0.016, "wood": 0.007}.get(name, 0) if least > 0.24 else 0
+    grain = max(range(3), key=lambda i: size[i])
+
+    def point(key):
+        if key not in at:
+            p = V([lines[i][key[i]] for i in range(3)])
+            if c:
+                q = V([max(-size[i] / 2 + c, min(size[i] / 2 - c, p[i])) for i in range(3)])
+                e = p - q
+                p = q + e.normalized() * c if e.length else q
+            p = turn @ p + V((x, y, z))
+            if rough:
+                p += noise.noise_vector(p * 1.9) * rough
+            at[key] = len(pts)
+            pts.append(p)
+        return at[key]
+
+    for axis in range(3):
+        a, b = [(1, 2), (2, 0), (0, 1)][axis]
+        for end in (0, top[axis]):
+            for i in range(top[a]):
+                for j in range(top[b]):
+                    ring = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                    if not end:
+                        ring.reverse()
+                    face = []
+                    for p, q in ring:
+                        key = [0, 0, 0]
+                        key[axis], key[a], key[b] = end, p, q
+                        face.append(point(tuple(key)))
+                        s, t = lines[a][p], lines[b][q]
+                        uv.append((t, s) if grain == a else (s, t))
+                    faces.append(tuple(face))
+    shape(pts, faces, col, False, uv)
 
 
 def oval(x, y, z, w, d, h, col, n=10, bands=6):
+    n = max(n, around(max(w, d)))
+    bands = max(bands, round(n * 0.55))
     rows = []
     for j in range(bands + 1):
-        b = pi * (j / bands - 0.5) * 0.98
-        rows.append(
-            [
-                (x + w * cos(b) * cos(tau * i / n), y + d * cos(b) * sin(tau * i / n), z + h * sin(b))
-                for i in range(n)
-            ]
-        )
+        b = pi * (j / bands - 0.5) * 0.985
+        rows.append([(x + w * cos(b) * cos(tau * i / n), y + d * cos(b) * sin(tau * i / n), z + h * sin(b)) for i in range(n)])
     close_loft(rows, col, True, True)
 
 
 def arc(x, y, z, r, s, col, a=0, b=tau, v=U, n=24, axis=X):
     closed = abs(b - a - tau) < 0.0001
+    n = max(n, min(96, int(r * abs(b - a) / 0.16)))
     tube(
         [
             V((x, y, z)) + r * (cos(t) * axis + sin(t) * v)
@@ -156,79 +371,133 @@ def arc(x, y, z, r, s, col, a=0, b=tau, v=U, n=24, axis=X):
         6,
         True,
         closed,
+        False,
     )
 
 
-def panel(points, col):
-    shape(points, [tuple(range(len(points)))], col)
+def panel(points, col, billow=0.07, fine=0.42, stuff=None):
+    """A sheet stretched between its corners. Cloth is woven finely enough to belly out and to wrinkle."""
+    pts = [V(p) for p in points]
+    name = stuff or (finish_of(col) if over.get("stuff") or col[0] in "#!" else "cloth")
+    tris = [tuple(t) for t in tessellate_polygon([pts])]
+    n = sum((a.cross(b) for a, b in zip(pts, pts[1:] + pts[:1])), V((0, 0, 0))).normalized()
+    rim = list(zip(pts, pts[1:] + pts[:1]))
+    if name == "cloth":
+        for _ in range(5):
+            if max((pts[a] - pts[b]).length for t in tris for a, b in zip(t, t[1:] + t[:1])) < fine:
+                break
+            mid, fresh = {}, []
+
+            def half(a, b):
+                key = (min(a, b), max(a, b))
+                if key not in mid:
+                    mid[key] = len(pts)
+                    pts.append((pts[a] + pts[b]) / 2)
+                return mid[key]
+
+            for a, b, c in tris:
+                d, e, g = half(a, b), half(b, c), half(c, a)
+                fresh += [(a, d, g), (d, b, e), (g, e, c), (d, e, g)]
+            tris = fresh
+
+        def inset(p):
+            return min((p - (a + (b - a) * max(0, min(1, (p - a).dot(b - a) / max(1e-9, (b - a).length_squared))))).length for a, b in rim)
+
+        depth = [inset(p) for p in pts]
+        most = max(depth) or 1
+        size = max((a - b).length for a, b in rim)
+        pts = [p + n * (billow * size * (1 - (1 - q / most) ** 2) + 0.035 * min(1, q * 5) * noise.noise(p * 2.7)) for p, q in zip(pts, depth)]
+    a = (rim[0][1] - rim[0][0]).normalized()
+    b = n.cross(a)
+    shape(pts, tris, col, name == "cloth", [(pts[i].dot(a), pts[i].dot(b)) for t in tris for i in t], name)
 
 
 def column(x, y, h, col=wood, r=0.18, start=-3):
-    post(x, y, start, h, r, col)
+    post(x, y, start, h, [r * 1.06, r * 0.94], col)
+    foot = max(0.0, start)
+    if foot == 0:
+        turned(x, y, -0.6, [(r * 1.7, 0), (r * 1.7, 0.78), (r * 1.5, 0.86), (r * 1.22, 0.92), (r * 1.1, 1.02)], stone if finish_of(col) != "stone" else col)
     for z in (1.2, h - 0.24):
-        post(x, y, z - 0.13, z + 0.13, r * 1.45, brass)
-        post(x, y, z + 0.13, z + 0.18, r * 1.62, gold)
-    post(x, y, h, h + 0.2, r * 1.64, col)
-    oval(x, y, h + 0.26, r, r, r * 1.6, gold)
+        turned(x, y, z - 0.13, [(r, 0), (r * 1.34, 0.02), (r * 1.4, 0.07), (r * 1.26, 0.12), (r * 1.26, 0.18), (r * 1.46, 0.23), (r * 1.46, 0.27), (r, 0.31)], brass)
+    turned(x, y, h - 0.02, [(r, 0), (r * 1.3, 0.05), (r * 1.62, 0.14), (r * 1.62, 0.22)], col)
+    turned(x, y, h + 0.2, [(r * 0.5, 0), (r * 0.55, 0.04), (r * 0.95, 0.12), (r, 0.2), (r * 0.7, 0.3), (r * 0.3, 0.36), (r * 0.24, 0.42), (r * 0.04, 0.5)], gold)
 
 
 def beacon(x, y, z, r=0.2, color=lamp):
-    oval(x, y, z, r, r, r * 1.58, color)
-    for k in sides:
-        post(x, y, z + k * r * 1.4, z + k * r * 1.4 + 0.09, r * 0.86, brass)
-        for j in sides:
-            post(x + j * r * 0.8, y + k * r * 0.6, z - r * 1.3, z + r * 1.3, 0.024, iron, 4)
-    post(x, y, z + r * 1.6, z + r * 2.5, 0.032, gold)
+    """A caged lantern: glass bellied between two turned caps."""
+    turned(x, y, z, [(r * 0.55, -r * 1.3), (r * 0.86, -r * 0.8), (r * 0.94, 0), (r * 0.8, r * 0.8), (r * 0.5, r * 1.3)], color)
+    turned(x, y, z, [(r * 0.2, -r * 1.75), (r * 0.8, -r * 1.55), (r * 0.98, -r * 1.42), (r * 0.98, -r * 1.24), (r * 0.6, -r * 1.2)], brass)
+    turned(x, y, z, [(r * 0.6, r * 1.2), (r * 1.12, r * 1.26), (r * 1.08, r * 1.36), (r * 0.62, r * 1.72), (r * 0.24, r * 1.95), (r * 0.12, r * 2.5)], brass)
+    for k in range(6):
+        a = tau * k / 6
+        d = V((cos(a), sin(a), 0)) * r
+        p = V((x, y, z))
+        tube([p + d * 0.9 - U * r * 1.3, p + d * 1.05, p + d * 0.9 + U * r * 1.3], 0.014 + r * 0.03, iron, 5)
 
 
 def clock(x, y, z, r):
-    rod((x, y, z), (x, y + 0.23, z), r, ivory, 28)
-    arc(x, y, z, r, 0.11, gold)
-    arc(x, y - 0.025, z, r * 0.68, 0.026, brass)
-    for i in range(12):
-        d = V((sin(tau * i / 12), 0, cos(tau * i / 12)))
-        p = V((x, y - 0.02, z))
-        rod(p + d * r * 0.72, p + d * r * 0.9, 0.026, iron, 4)
-    rod((x, y - 0.06, z), (x + 0.32 * r, y - 0.06, z + 0.72 * r), 0.045, dark)
-    rod((x, y - 0.06, z), (x - 0.45 * r, y - 0.06, z + 0.23 * r), 0.055, dark)
-    oval(x, y - 0.09, z, 0.12, 0.08, 0.12, copper)
+    rod((x, y, z), (x, y + 0.23, z), r, ivory, 48)
+    arc(x, y, z, r, 0.09, gold)
+    arc(x, y + 0.02, z, r + 0.1, 0.05, iron)
+    arc(x, y - 0.012, z, r * 0.66, 0.016, brass)
+    arc(x, y - 0.012, z, r * 0.92, 0.016, brass)
+    p = V((x, y - 0.012, z))
+    for i in range(60):
+        d = V((sin(tau * i / 60), 0, cos(tau * i / 60)))
+        if i % 5:
+            rod(p + d * r * 0.87, p + d * r * 0.91, 0.01, iron, 4)
+        else:
+            for k in (-1, 0, 1) if i % 15 == 0 else (0,):
+                e = d.cross(Y) * 0.05 * r * k
+                rod(p + e + d * r * 0.7, p + e + d * r * 0.86, 0.018 * r + 0.004, iron, 4)
+    for d, l, w in ((V((0.32, 0, 0.72)), 1, 0.05), (V((-0.45, 0, 0.23)), 1.15, 0.07)):
+        q = p - Y * (0.05 if l == 1 else 0.035)
+        e = d.normalized().cross(Y) * w * r
+        with of("iron"):
+            shape([q - d * r * 0.16, q + e, q + d * r * l, q - e], [(0, 1, 2, 3)], iron)
+    turned_hub = [(0.07 * r, 0), (0.09 * r, 0.02), (0.07 * r, 0.06), (0.02 * r, 0.075)]
+    k = 12
+    close_loft([[p + V((q * cos(tau * i / k), -h - 0.02, q * sin(tau * i / k))) for i in range(k)] for q, h in turned_hub], copper)
 
 
 def festoon(x, y, z, end, sag, col):
     a, b = V((x, y, z)), V(end)
-    pts = [a.lerp(b, i / 12) - U * sag * sin(pi * i / 12) for i in range(13)]
-    tube(pts, 0.025, brass, 4)
+    pts = [a.lerp(b, i / 24) - U * sag * sin(pi * i / 24) for i in range(25)]
+    tube(pts, 0.017, wood, 5, True)
     for i in range(1, 12):
-        p = pts[i]
+        p = pts[i * 2]
         if i % 2:
-            panel([p - X * 0.24, p - U * 0.58 + Y * 0.12, p + X * 0.24], col)
+            panel([p - X * 0.24, p - U * 0.58 + Y * 0.1, p + X * 0.24], col, 0.12, 0.2)
         else:
-            oval(*p, 0.095, 0.095, 0.14, lamp, 6, 3)
+            turned(p.x, p.y, p.z - 0.3, [(0.02, 0), (0.075, 0.04), (0.095, 0.12), (0.06, 0.2)], lamp)
+            turned(p.x, p.y, p.z - 0.11, [(0.065, 0), (0.06, 0.03), (0.02, 0.06), (0.015, 0.11)], brass)
 
 
 def dome(x, y, z, r, h, col, frame=brass):
-    oval(x, y, z, r, r, h, col, 16, 10)
-    for i in range(7):
-        a = pi * i / 7
-        arc(x, y, z, r, 0.058, frame, 0, pi, U * h / r, 12, V((cos(a), sin(a), 0)))
-    for ratio in (0, 0.55, 0.86):
-        arc(x, y, z + h * ratio, r * math.sqrt(1 - ratio**2), 0.08, gold, v=Y)
-    post(x, y, z + h, z + h + 0.52, 0.06, brass)
-    oval(x, y, z + h + 0.42, 0.14, 0.14, 0.18, lamp)
+    with of("glass"):
+        oval(x, y, z, r, r, h, col, 36, 20)
+    for i in range(9):
+        a = pi * i / 9
+        arc(x, y, z, r * 1.005, 0.034, frame, 0, pi, U * h / r, 30, V((cos(a), sin(a), 0)))
+    for ratio in (0, 0.33, 0.62, 0.86):
+        arc(x, y, z + h * ratio, r * math.sqrt(1 - ratio**2), 0.05 if ratio else 0.09, frame, v=Y)
+    turned(x, y, z + h - 0.06, [(0.34, 0), (0.36, 0.06), (0.2, 0.12), (0.09, 0.2), (0.07, 0.42)], brass)
+    oval(x, y, z + h + 0.46, 0.13, 0.13, 0.17, lamp)
 
 
 def vessel(x, y, z, r, h, col):
     # Staved hull with raised prow.
-    for j in range(4):
-        q = (j + 1) / 4
-        pts = [(x + i * r, y, z + h * (q * 0.68 + i * i * 0.42)) for i in (-1, -0.72, 0, 0.72, 1)]
+    for j in range(7):
+        q = (j + 1) / 7
+        pts = [(x + i * r, y, z + h * (q * 0.68 + i * i * 0.42)) for i in (-1, -0.86, -0.72, -0.4, 0, 0.4, 0.72, 0.86, 1)]
         for k in sides:
             tube(
-                [(a, b + k * (1 - ((a - x) / r) ** 2) * q * r * 0.29, c) for a, b, c in pts],
-                0.09,
-                gold if j == 3 else col,
+                [(a, b + k * (1 - ((a - x) / r) ** 2) * math.sqrt(q) * r * 0.27, c) for a, b, c in pts],
+                0.085,
+                brass if j == 6 else col,
+                8,
             )
-    oval(x, y, z + 0.34 * h, r * 0.87, r * 0.21, h * 0.31, wood)
+    oval(x, y, z + 0.34 * h, r * 0.87, r * 0.2, h * 0.31, wood)
     for i in range(5):
         box(x + (i - 2) * r * 0.26, y, z + 0.67 * h, 0.14, r * 0.45, 0.07, oak)
 
@@ -236,14 +505,176 @@ def vessel(x, y, z, r, h, col):
 def archway(y, z, r, col, frame=gold):
     for s in sides:
         column(s * r, y, z, col, 0.23)
-        rod((s * r, y, z - 0.75), (s * r * 0.65, y, z + r * 0.59), 0.09, frame)
-    arc(0, y, z, r, 0.23, col, 0, pi)
-    arc(0, y - 0.14, z, r + 0.17, 0.07, frame, 0, pi)
-    for j in range(1, 12):
-        t = pi * j / 12
+        tube([(s * r, y, z - 0.9), (s * r * 0.86, y, z - 0.1), (s * r * 0.65, y, z + r * 0.59)], [0.07, 0.05, 0.03], frame)
+    arc(0, y, z, r, 0.2, col, 0, pi)
+    for k in sides:
+        arc(0, y + 0.1 * k, z, r + 0.17, 0.045, frame, 0, pi)
+        arc(0, y + 0.1 * k, z, r - 0.17, 0.035, frame, 0, pi)
+    for j in range(1, 16):
+        t = pi * j / 16
         a = V((cos(t), 0, sin(t)))
         p = V((0, y, z))
-        rod(p + (r - 0.27) * a, p + (r + 0.3) * a, 0.08, frame, 5)
+        rod(p + (r - 0.24) * a, p + (r + 0.27) * a, 0.05, frame, 6)
+
+
+# Growing things -------------------------------------------------------------------------------------------------------
+def leaf(p, out, size, col):
+    """One leaf: folded along its rib, drooping from its stalk."""
+    d = (out + V((rng.gauss(0, 0.5), rng.gauss(0, 0.5), rng.gauss(-0.25, 0.45)))).normalized()
+    s = d.cross(V((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1)))).normalized()
+    k = d.cross(s)
+    pts = [p, p + d * size * 0.45 + s * size * 0.34 + k * size * 0.1, p + d * size - k * size * 0.16, p + d * size * 0.45 - s * size * 0.34 + k * size * 0.1]
+    shape(pts, [(0, 1, 2), (0, 2, 3)], col, False, [(0.5, 0.01), (0.99, 0.45), (0.5, 0.99), (0.5, 0.01), (0.5, 0.99), (0.01, 0.45)], "leaves")
+
+
+def spray(p, out, reach, count, size, cols):
+    """A twig's worth of leaves round a point."""
+    for _ in range(count):
+        d = V((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 0.8))).normalized()
+        q = p + d * reach * rng.uniform(0.25, 1) ** 0.6
+        leaf(q, (d + out * 0.4), size * rng.uniform(0.7, 1.25), rng.choice(cols))
+
+
+def grow(p, d, length, r, depth, col, cols, count, size, spread=0.62, rise=0.16, reach=0.55, tips=None, keep=None):
+    """A limb that forks until it carries leaves. `keep`: a test every fork must pass."""
+    side = V((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 0.5)))
+    bow = (side - d * side.dot(d)).normalized() * length * 0.13
+    q = p + d * length
+    if keep and not keep(q, 0.2):
+        return
+    tube([p, p.lerp(q, 0.5) + bow, q], [r, r * 0.82, r * 0.64], col, 7, True, stuff="bark", knots=0.1 if r > 0.08 else 0)
+    if depth == 0:
+        if tips is not None:
+            tips.append((q, d))
+        if not keep or keep(q, reach + size):
+            spray(q, d, reach, count, size, cols)
+        return
+    start = rng.uniform(0, tau)
+    a = d.orthogonal().normalized()
+    b = d.cross(a)
+    forks = 3 if depth > 1 or rng.random() < 0.5 else 2
+    for i in range(forks):
+        t = start + tau * i / forks + rng.gauss(0, 0.25)
+        e = (d + (a * cos(t) + b * sin(t)) * spread * rng.uniform(0.75, 1.3) + U * rise).normalized()
+        l = length * rng.uniform(0.62, 0.86)
+        if keep and not keep(q + e * l, 0.1):
+            e = (e + V((math.copysign(1.1, q.x), 0, 0.5))).normalized()
+        grow(q, e, l, r * 0.62, depth - 1, col, cols, count, size, spread, rise, reach, tips, keep)
+
+
+def roots(x, y, z, r, col, count=6, reach=1.5):
+    for i in range(count):
+        a = tau * i / count + rng.uniform(-0.3, 0.3)
+        d = V((cos(a), sin(a), 0))
+        l = reach * rng.uniform(0.7, 1.2)
+        p = V((x, y, z))
+        tube([p + d * r * 0.35 + U * r * 1.7, p + d * r * 0.95 + U * r * 0.5, p + d * l * 0.7 + U * 0.02, p + d * l - U * 0.45], [r * 0.42, r * 0.36, r * 0.2, r * 0.07], col, 8, True, stuff="bark", knots=0.12)
+
+
+def shrub(x, y, z, r, h, cols, count=150, size=0.13):
+    for i in range(count):
+        t, k = rng.uniform(0, tau), rng.uniform(-0.35, 1)
+        d = V((cos(t) * math.sqrt(1 - k * k), sin(t) * math.sqrt(1 - k * k), k))
+        leaf(V((x + d.x * r * 0.85, y + d.y * r * 0.85, z + d.z * h * 0.9)), d, size * rng.uniform(0.8, 1.2), rng.choice(cols))
+
+
+def reed(x, y, h, col=moss):
+    top = V((x + rng.uniform(0.1, 0.4), y + rng.uniform(-0.2, 0.2), h))
+    tube([(x, y, -2), (x, y, h * 0.6), top], [0.034, 0.024, 0.012], col, 6, stuff="leaves")
+    for i in range(3):
+        a = rng.uniform(0, tau)
+        d = V((cos(a), sin(a), 0))
+        p = V((x, y, h * (0.1 + 0.17 * i)))
+        q = p + d * 0.45 + U * 0.5
+        s = d.cross(U) * 0.045
+        shape([p - s, p + s, q + s * 0.8, q - s * 0.8, q + d * 0.35 - U * 0.12], [(0, 1, 2, 3), (3, 2, 4)], col, True, stuff="leaves")
+    return top
+
+
+# Sculpts --------------------------------------------------------------------------------------------------------------
+def fetch(name):
+    entry = SOURCES[name]
+    path = CACHE / f"{name}.glb"
+    if not path.exists():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        # The library's own CDN turns away the default agent.
+        ask = urllib.request.Request("https://cdn.mint.gg/owned-artifacts/" + entry["artifact"], headers={"User-Agent": "curl/8"})
+        path.write_bytes(urllib.request.urlopen(ask, timeout=120).read())
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"], name
+    return path
+
+
+def sculpture(name, most):
+    """(points in a unit box standing on z = 0, triangles, corner UVs, material) of a sculpt, thinned to `most` triangles."""
+    key = (name, most)
+    if key not in sculpts:
+        old = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(fetch(name)))
+        fresh = [o for o in bpy.data.objects if o not in old]
+        points, tris, corners, base = [], [], [], 0
+        mat = None
+        for o in fresh:
+            if o.type != "MESH":
+                continue
+            total = sum(len(q.data.loop_triangles) or len(q.data.polygons) for q in fresh if q.type == "MESH")
+            if total > most:
+                m = o.modifiers.new("thin", "DECIMATE")
+                m.ratio = most / total
+            me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+            me.calc_loop_triangles()
+            points += [o.matrix_world @ v.co for v in me.vertices]
+            uv = me.uv_layers.active.data if me.uv_layers else None
+            for t in me.loop_triangles:
+                tris.append(tuple(base + i for i in t.vertices))
+                corners += [tuple(uv[i].uv) if uv else (0, 0) for i in t.loops]
+            base = len(points)
+            mat = mat or (o.data.materials[0] if o.data.materials else None)
+        for o in fresh:
+            bpy.data.objects.remove(o)
+        lo = V([min(p[i] for p in points) for i in range(3)])
+        hi = V([max(p[i] for p in points) for i in range(3)])
+        mid = (lo + hi) / 2
+        points = [V((p.x - mid.x, p.y - mid.y, p.z - lo.z)) for p in points]
+        # Points cut apart along texture seams are one point: otherwise the seam shows in the light.
+        seen, index, weld = {}, [], []
+        for p in points:
+            k = (round(p.x, 5), round(p.y, 5), round(p.z, 5))
+            if k not in seen:
+                seen[k] = len(weld)
+                weld.append(p)
+            index.append(seen[k])
+        keep = [(t, corners[i * 3 : i * 3 + 3]) for i, t in enumerate(tuple(index[i] for i in t) for t in tris) if len(set(t)) == 3]
+        if mat:
+            mat.name = "Sculpt " + name
+            mat.use_backface_culling = False
+        sculpts[key] = weld, [t for t, _ in keep], [c for _, cs in keep for c in cs], mat, hi - lo
+    return sculpts[key]
+
+
+def sculpt(name, at, scale, yaw=0, tint="ffffff", most=9000, stuff=None, tilt=None, pose=None, soft=True):
+    """Stand a sculpt somewhere. With `stuff` it is only the form: cut in that, in the colour `tint`."""
+    points, tris, corners, mat, _ = sculpture(name, most)
+    turn = Matrix.Rotation(yaw, 3, "Z")
+    if tilt:
+        turn = turn @ Matrix.Rotation(tilt[0], 3, tilt[1])
+    s = V(scale) if not isinstance(scale, (int, float)) else V((scale,) * 3)
+    pts = [turn @ V((p.x * s.x, p.y * s.y, p.z * s.z)) + V(at) for p in points]
+    if pose:
+        pts = [V(pose(p)) for p in pts]
+    if stuff:
+        shape(pts, tris, tint, soft, None, stuff)
+        return pts
+    if mat.name not in slots:
+        slots[mat.name] = len(materials)
+        materials.append(mat)
+    start = len(verts)
+    verts.extend(pts)
+    colors.extend([tuple(bytes.fromhex(tint))] * len(pts))
+    polys.extend([tuple(start + i for i in t) for t in tris])
+    uvs.extend(corners)
+    finishes.extend([slots[mat.name]] * len(tris))
+    smooth.extend([soft] * len(tris))
+    return pts
 
 
 def lower_eddy(n):
@@ -264,7 +695,8 @@ def lower_eddy(n):
         arc(x + s * 1.1, y, 9.1, 1.1, 0.24, lime, 0, pi, axis=Y)
     beacon(x, y, 8.6, 0.56)
     clock(x, -0.44, 5.65, 1.08)
-    post(x, y, 10.42, 14, [1.94, 0.04], jade, 8)
+    with of("tile"):
+        post(x, y, 10.42, 14, [1.94, 0.04], jade, 8, exact=True)
     post(x, y, 14, 15, 0.045, gold)
     for i in range(4):
         x, y = 3.6, 3 * i - 4.5
@@ -294,7 +726,8 @@ def thaw_kilns(n):
         y = i * 3 - 4.5
         h = 6 + i * 1.3
         post(4, y, -3, 2, 1.37, dark)
-        post(4, y, 2, h, [1.33, 0.8], red)
+        with of("brick"):
+            post(4, y, 2, h, [1.33, 0.8], red, 28)
         for j in range(5):
             z = 2 + (h - 2) * j / 4
             post(4, y, z, z + 0.2, 1.42 - j * 0.13, iron)
@@ -337,7 +770,8 @@ def shared_saddle(n):
             q = V((2.8, y * 1.24, 7.3 + i * 1.44))
             panel(
                 [p, q, q + Y * 2.1 * sides[i] + U * 2.4, p + Y * 1.1 * sides[i] + U * 0.7],
-                gold if i else red,
+                "c99a4c" if i else red,
+                0.1 * sides[i],
             )
     for s in sides:
         for i in range(-5, 6):
@@ -356,7 +790,8 @@ def glass_weirs_white_baths(n):
         col = lime if n == 24 else stone
         post(x, y, -3, z, 2.55, col, 22)
         post(x, y, z - 0.52, z - 0.25, 2.76, col, 22)
-        post(x, y, z, z + 0.04, 2.44, cyan, 24)
+        with of("water"):
+            post(x, y, z, z + 0.04, 2.44, cyan, 40)
         arc(x, y, z, 2.48, 0.136, ivory, v=Y)
         if n == 4:
             dome(x, y, z + 1.4, 1.86, 1.6, jade)
@@ -364,7 +799,7 @@ def glass_weirs_white_baths(n):
                 post(x + s * 2, y, z, z + 1.52, 0.09, brass)
             for j in range(5):
                 t = 0.65 * j
-                oval(x + 2.08 * cos(t), y - 2.08 * sin(t), z + 0.4, 0.2, 0.2, 0.46, moss)
+                shrub(x + 2.08 * cos(t), y - 2.08 * sin(t), z + 0.45, 0.3, 0.6, [moss, "6f8a4b", "48603a"])
         else:
             for j in range(6):
                 a = pi + j * 0.145
@@ -376,7 +811,9 @@ def glass_weirs_white_baths(n):
                     ],
                     0.085,
                     ice,
-                    5,
+                    8,
+                    True,
+                    stuff="water",
                 )
             tube([(x, y + 1, z), (x, y + 1, z + 1.4), (x, y, z + 1.4), (x, y, z + 1.1)], 0.14, brass)
             arc(x, y + 1, z + 1.82, 0.27, 0.045, gold, v=Y)
@@ -389,18 +826,15 @@ def spare_chair(n):
     for s in sides:
         x = s * 3.95
         box(x, 0, 1.27, 1.9, 12, 0.19, oak)
-        box(x, 0, 1.38, 1.03, 12, 0.032, wine)
+        with of("cloth"):
+            box(x, 0, 1.38, 1.03, 12.3, 0.024, wine)
         for i in range(-2, 3):
             y = i * 2.3
             post(x, y, -3, 1.28, 0.16, wood)
             post(x - s * 0.52, y, 1.4, 1.46, 0.3, ivory)
             post(x - s * 0.52, y, 1.46, 1.48, 0.23, red)
             beacon(x, y + 0.6, 1.72, 0.13)
-            box(x - s * 1.36, y, 0.83, 0.72, 0.8, 0.14, wood)
-            for k in sides:
-                for j in sides:
-                    post(x - s * 1.36 + 0.28 * k, y + 0.32 * j, -3, 0.89, 0.05, brass)
-            box(x - s * 1.69, y, 1.36, 0.08, 0.76, 1, wine)
+            sculpt("medieval-wooden-chair", (x - s * 1.42, y, 0), 0.98, s * pi / 2, "c79c78", 1500)
             column(x + s * 1.39, y, 5, lime, 0.22)
             if i < 2:
                 arc(x + s * 1.39, y + 1.15, 4.25, 1.15, 0.2, lime, 0, pi, axis=Y)
@@ -452,10 +886,8 @@ def parallax_fair_borrowed_hour_starless_inlet(n):
             x = (-4, 4, 4)[i]
             y = (-3, -3, 3)[i]
             column(x, y, 2.7, iron)
-            for j in range(3):
-                arc(x, y, 3.74, 1, 0.05, gold, v=U * cos(j * 0.93) + Y * sin(j * 0.93))
-            rod((x - 0.93, y, 3.26), (x + 1.56, y, 4.54), [0.12, 0.32], brass)
-            beacon(x, y, 3.74, 0.15, glacial)
+            sculpt("brass-refracting-telescope", (x, y, 2.86), 1.25, (0.5, -0.6, 2.4)[i], most=9000)
+            beacon(x, y - 0.5, 1.9, 0.13, glacial)
 
 
 def unlisted_port(n):
@@ -478,11 +910,9 @@ def unlisted_port(n):
         box(-4, 1, h, 2.87, 2.72, 0.14, brass)
     for s in sides:
         for i in range(20):
-            x = s * rng.uniform(3, 6)
-            y = rng.uniform(-6, -2)
-            h = rng.uniform(1, 2.7)
-            tube([(x, y, -2), (x, y, h - 0.4), (x + 0.31, y, h)], [0.058, 0.03, 0.02], moss)
-            oval(x + 0.31, y, h, 0.064, 0.064, 0.21, gold, 5, 3)
+            p = reed(s * rng.uniform(3, 6), rng.uniform(-6, -2), rng.uniform(1, 2.7))
+            for _ in range(9):
+                leaf(p + U * rng.uniform(-0.2, 0.1), U + X * rng.uniform(-0.6, 0.6), 0.16, rng.choice(["d9ac5c", "c98f3f", "e6cd8c"]))
 
 
 def axis_deep(n):
@@ -506,11 +936,11 @@ def axis_deep(n):
         arc(0, 0, z, 3, 0.19, brass, v=Y)
         arc(0, 0, z, 2.68, 0.048, plasma, v=Y)
     with mechanism("Spindle"):
-        post(0, 0, 4.7, 10.6, [0.04, 2.2], dark, 8)
-        post(0, 0, 10.6, 15.4, [2.2, 0.04], iron, 8)
+        post(0, 0, 4.7, 10.6, [0.04, 2.2], dark, 8, exact=True)
+        post(0, 0, 10.6, 15.4, [2.2, 0.04], iron, 8, exact=True)
         for i in range(8):
             a = tau * i / 8
-            tube([(0, 0, 4.75), (2.23 * cos(a), 2.23 * sin(a), 10.6), (0, 0, 15.42)], 0.034, plasma)
+            tube([(0, 0, 4.75), (2.23 * cos(a), 2.23 * sin(a), 10.6), (0, 0, 15.42)], 0.034, plasma, curve=False)
     for x in (-5.63, 5.63):
         column(x, 0.56, 14.91, steel, 0.24)
         for y in (-3, 3):
@@ -562,65 +992,111 @@ def cathedral_of_want(n):
 
 def walking_quarry(n):
     """The Walking Quarry"""
-    oval(-4, 2, 3.56, 2.26, 3.85, 1.45, stone)
-    post(-4, 2, -3, 3.5, [2.34, 1.88], dark, 9)
-    for i in range(5):
-        y = i * 1.6 - 1.2
-        l = [3.44, 9.6, 8.64, 7.64, 6.35][i]
-        a = V((-3, y, 4.23))
-        for j in range(3):
-            b = a + V((l / 3, 0.15 * (i - 2), [1.14, 1.12, 0.34][j]))
-            r = 0.77 - j * 0.12
-            rod(a, b, [r, r - 0.1], stone)
-            oval(*a, r, r, r, stone, 7, 4)
-            rod(a.lerp(b, 0.62), a.lerp(b, 0.79), r + 0.03, brass)
-            a = b
+
+    # A hand of stone comes up out of the verge and closes over the road.
+    def reach(p):
+        rise = p.z - 3.6
+        if rise < 0:
+            return p
+        r, t = 6.4, rise / 6.4
+        lean = p.x + 5.2
+        return V((-5.2 + r - (r - lean) * cos(t), p.y, 3.6 + (r - lean) * sin(t)))
+
+    sculpt("open-palm-hand", (-4.95, 1.6, -1.6), (6, 4, 7), pi / 2, stone, 16000, "stone", pose=reach)
+    for i in range(9):
+        a = tau * i / 9
+        r = rng.uniform(0.3, 0.8)
+        x, y = -5 + 1.9 * cos(a), 1.6 + 3 * sin(a)
+        rock(x, y, 0.1, r, stone)
     for i in range(3):
         x, y = 4.35, -4 + i * 3
         column(x, y, 4.2, wood)
         rod((x, y, 4), (x + 1.64, y, 4.55), 0.16, oak)
-        post(x + 1.56, y, 2.1, 4.5, 0.041, iron)
-        post(x + 1.56, y, 1.35, 2.14, [0.42, 0.64], wood)
+        rod((x, y, 3), (x + 0.95, y, 4.32), 0.09, oak)
+        tube([(x + 1.56, y, 2.6), (x + 1.56, y, 4.5)], 0.024, iron)
+        sculpt("medieval-wooden-bucket", (x + 1.56, y, 1.2), 0.82, 0.4 * i, "b9a68e", 2600)
 
 
 def cinder_orchard_lantern_mycelium(n):
     """The Cinder Orchard / The Lantern Mycelium"""
+    clear = lambda p, r: abs(p.x) - r > 1.75 or p.z - r > 3.4
+    inside = lambda p, r: clear(p, r) and max(abs(p.x), abs(p.y)) + r < 7.9
     for s in sides:
         for i in range(4):
             x, y = s * (4.4 + i % 2 * 0.75), i * 3 - 4.5
             h = rng.uniform(4.5, 8)
-            col = fire if n == 12 else [plasma, lamp, glacial, plasma][i]
-            tube(
-                [(x, y, -3), (x + s * 0.55, y, 2), (x, y, h)],
-                [0.79, 0.44, 0.21],
-                wood if n == 12 else lime,
-                9,
-            )
-            for j in range(6):
-                a = tau * j / 6
-                d = V((cos(a), sin(a), 0))
-                p = V((x, y, h))
-                if n == 12:
-                    q = p + d * 1.92 + U * rng.uniform(0.4, 1.86)
-                    tube([p - U * 1.48, p + d, q], [0.28, 0.17, 0.05], wood)
-                    oval(*q, 0.47, 0.5, 0.82, rng.choice([wine, red, oak]), 7, 4)
-                    oval(*(q - U * 0.51), 0.22, 0.21, 0.3, col, 7, 4)
-                    for k in sides:
-                        t = q + V((0.29 * k, -0.28, 0.15 * k))
-                        oval(*t, 0.23, 0.16, 0.46, red if k == 1 else gold, 6, 3)
-                else:
-                    tube([p - U * 0.94, p + d * 1.22, p + d * 2.15], [0.11, 0.09, 0.024], col)
-                    tube(
-                        [(x, y, 1), (x + cos(a), y + sin(a), 0.5), (x + 2 * cos(a), y + 2 * sin(a), -0.52)],
-                        [0.094, 0.061, 0.02],
-                        col,
-                    )
-            if n == 23:
-                post(x, y, h, h + 0.12, 2.2, col, 16)
-                oval(x, y, h + 0.11, 2.28, 2.28, 0.68, jade if i % 2 == 0 else copper, 16)
-                for j in range(8):
-                    a = tau * j / 8
-                    oval(x + 1.78 * cos(a), y + 1.78 * sin(a), h + 0.53, 0.12, 0.12, 0.09, col, 6, 3)
+            if n == 12:
+                r = 0.42
+                top = V((x + s * 0.2, y, h * 0.55))
+                tube([(x, y, -3), (x, y, 0), (x + s * 0.42, y + 0.1, h * 0.3), top], [0.62, 0.56, 0.38, 0.32], "453028", 12, True, stuff="bark", knots=0.16)
+                roots(x, y, 0, 0.6, "453028")
+                tips = []
+                for k in range(4):
+                    a = tau * k / 4 + rng.uniform(-0.3, 0.3)
+                    d = V((cos(a) * 0.75, sin(a) * 0.75, 0.85)).normalized()
+                    grow(top - U * 0.25 * k, d, h * 0.2, 0.17, 2, "453028", [wine, red, "b5502c", "cf7a35", "8a2c22"], 62, 0.25, tips=tips, keep=inside)
+                # Fruit that smoulders under the leaves.
+                for p, d in rng.sample(tips, min(9, len(tips))):
+                    q = p - U * 0.3
+                    if inside(q, 0.3):
+                        tube([p, p - U * 0.16], 0.012, wood, 5, stuff="bark")
+                        turned(q.x, q.y, q.z - 0.1, [(0.02, 0), (0.09, 0.03), (0.125, 0.12), (0.1, 0.21), (0.03, 0.25)], fire)
+            else:
+                mushroom(x, y, h, [plasma, lamp, glacial, plasma][i], "2f5f56" if i % 2 == 0 else "8a5238", s)
+
+
+def rock(x, y, z, r, col):
+    k, rows = 14, []
+    for j in range(10):
+        b = pi * (j / 9 - 0.5) * 0.98
+        rows.append([])
+        for i in range(k):
+            d = V((cos(b) * cos(tau * i / k), cos(b) * sin(tau * i / k), sin(b)))
+            f = 1 + 0.45 * noise.noise(d * 1.4 + V((x, y, r)) * 3) + 0.12 * noise.noise(d * 4 + V((y, x, r)))
+            rows[-1].append((x + d.x * r * f * 1.2, y + d.y * r * f, z + d.z * r * f * 0.8))
+    close_loft(rows, col, True, False, "stone")
+
+
+def mushroom(x, y, h, glow, cap, s):
+    """A fungus as tall as a house: a fibrous stem with a torn skirt, a rolled cap, and gills that shine."""
+    pale = "cbbd9f"
+    tube([(x, y, -3), (x, y, 0.2), (x + s * 0.4, y, h * 0.4), (x, y, h - 0.1)], [0.7, 0.62, 0.36, 0.3], pale, 18, True, stuff="bark", knots=0.1)
+    roots(x, y, 0, 0.62, pale, 7, 1.9)
+    r, k = 2.25, 44
+    wave = lambda a, w: 1 + w * (0.05 * sin(3 * a + x) + 0.03 * sin(7 * a + y))
+    skirt = []
+    for q, z in [(0.3, h * 0.72), (0.42, h * 0.72 - 0.1), (0.62, h * 0.72 - 0.34), (0.66, h * 0.72 - 0.5)]:
+        skirt.append([(x + s * 0.1 + q * cos(tau * i / k) * (1 + (q - 0.3) * 0.4 * sin(i * 2.1)), y + q * sin(tau * i / k), z - (q - 0.3) * 0.3 * abs(sin(i * 1.7))) for i in range(k)])
+    close_loft(skirt, pale, False, True, "bone")
+    rows = []
+    for q, z in [(0.3, 0.32), (r * 0.6, 0.2), (r * 0.93, -0.02), (r * 0.985, -0.1), (r, -0.02), (r * 0.98, 0.14), (r * 0.9, 0.36), (r * 0.72, 0.62), (r * 0.48, 0.8), (r * 0.22, 0.89), (0.04, 0.91)]:
+        rows.append([])
+        for i in range(k):
+            a = tau * i / k
+            u = q * wave(a, q / r)
+            rows[-1].append((x + u * cos(a), y + u * sin(a), h + z * 1.05 + 0.05 * noise.noise((u * cos(a) * 1.6, u * sin(a) * 1.6, x))))
+    close_loft(rows, cap, True, True, "skin")
+    for i in range(56):  # gills
+        a = tau * i / 56
+        d = V((cos(a), sin(a), 0))
+        e = V((-sin(a), cos(a), 0)) * 0.012
+        p = V((x, y, h))
+        q = r * wave(a, 1) * 0.92
+        pts = [p + d * 0.34 + U * 0.3, p + d * q * 0.6 + U * 0.2, p + d * q + U * 0.0, p + d * q * 0.97 - U * 0.07, p + d * q * 0.6 - U * 0.05, p + d * 0.36 + U * 0.02]
+        shape([o + e for o in pts] + [o - e for o in pts], [(0, 1, 4, 5), (1, 2, 3, 4), (11, 10, 7, 6), (10, 9, 8, 7), (5, 4, 10, 11), (4, 3, 9, 10)], glow)
+    for i in range(16):  # spores' lamps on the cap
+        a, q = rng.uniform(0, tau), r * math.sqrt(rng.uniform(0.02, 0.75))
+        t = q / r
+        z = h + 1.05 * (0.91 - 0.62 * t**2.4) - 0.02
+        w = rng.uniform(0.05, 0.12)
+        oval(x + q * cos(a), y + q * sin(a), z, w, w, w * 0.5, glow, 8, 5)
+    for i in range(9):  # threads
+        a = tau * i / 9 + rng.uniform(-0.2, 0.2)
+        p = V((x + q * 0 + 1.25 * cos(a), y + 1.25 * sin(a), h + 0.12))
+        l = rng.uniform(0.5, 1.5)
+        if h - l > 3.4:
+            tube([p, p - U * l * 0.5 + X * 0.05, p - U * l], [0.012, 0.01, 0.006], glow, 5)
+            oval(*(p - U * l), 0.035, 0.035, 0.06, glow, 6, 4)
 
 
 def aurora_fleet_fulgur_race(n):
@@ -639,38 +1115,16 @@ def aurora_fleet_fulgur_race(n):
                     oval(x + k * 0.75, y, 9.58 - abs(k) * 0.6, 0.1, 0.1, 0.19, plasma)
             festoon(-3.25, y, 6.58, (3.25, y, 6.58), 0.51, blue)
     for s in sides:
-        start = len(verts)
-        x = 2.82 * s if n == 13 else 5.46 * s
-        scale = 0.75 if n == 13 else 1.25
-        post(x, 0, -3, 6.5 * scale, 0.097, oak)
-        for j in range(10):
-            y = scale * 2.1 * (1 - j / 10)
-            z = scale * (1.25 + 0.46 * j)
-            p = V((x, 0, z))
-            v = V((s * 0.37 * scale * sin(pi * j / 10), -y, 0))
-            q = p + U * 0.46 * scale
-            w = V((s * 0.37 * scale * sin(pi * (j + 1) / 10), -y + 0.21 * scale, 0))
-            panel(
-                [p, p + v, q] if j == 9 else [p, p + v, q + w, q],
-                (blue if s > 0 else red) if j % 4 != 1 else ivory,
-            )
-            rod(p, p + v, 0.038, oak)
-            rod(p + v, q + w, 0.034, brass)
+        x = 2.85 * s if n == 13 else 5.5 * s
+        size = 1.95 if n == 13 else 4.5
+        keel = 1.15 if n == 13 else 1.0
+        # Drawn up on trestles, heeled a little as if the wind already had them.
+        sculpt("arabian-dhow", (x, 0, keel), size, 0 if s < 0 else pi, "ffd2b8" if s < 0 else "c9dcf2", 12000, tilt=(0.06 * s, "Y"))
         for k in sides:
-            tube(
-                [(x + k * 0.46 * scale, i * scale, scale * (0.37 + 0.12 * i * i)) for i in range(-3, 4)],
-                0.078,
-                steel,
-            )
-            rod((x, 0, 6.3 * scale), (x + k * 0.46 * scale, 2.6 * scale, scale * 1.4), 0.029, wood)
-            post(x + k * 0.46 * scale, 0, -3, 0.54 * scale, 0.082, oak)
-        oval(x, 0, 0.87 * scale, 0.51 * scale, 2.93 * scale, 0.42 * scale, wood)
-        panel([(x, 0, 6.5 * scale), (x, scale * 1.64, 6.15 * scale), (x, 0, 5.88 * scale)], red)
-        # Hoist and skew the cloth to catch the wind across the trail.
-        for idx in range(start, len(verts)):
-            a, b, c = verts[idx]
-            offset = (-0.27 if s > 0 else 0.37) if n == 13 else 0.54 * s
-            verts[idx] = (a - b * s * (0.26 if n == 13 else 0.49), b, c + offset)
+            y = k * size * 0.42
+            for j in sides:
+                rod((x + j * size * 0.16, y, -3), (x + j * size * 0.05, y, keel + size * 0.2), 0.05 * size**0.5, wood)
+            box(x, y, keel + size * 0.06, size * 0.36, 0.1 * size**0.5, 0.1 * size**0.5, oak)
         if n == 13:
             column(s * 2.99, 2.77, 5.94, oak, 0.11)
             for j in range(3):
@@ -713,17 +1167,21 @@ def bone_library(n):
                 True,
             )
             beacon(s * 2.97, y, 5.74, 0.3, glacial)
-        arc(s * 1.74, -5, 7.35, 1.44, 0.12, ivory, 2.22, 6.57, axis=X * s)
-        oval(s * 0.68, -5.5, 9, 0.2, 0.18, 0.24, plasma)
-    rod((0, -5, 10.56), (0, 6, 10.56), 0.42, lime)
-    oval(0, -5, 9, 1.13, 0.95, 1.38, lime)
-    tube([(0, -5.74, 8.96), (0, -6, 7), (0, -6.7, 6), (0.6, -7, 6.51)], [0.48, 0.3, 0.24, 0.14], ivory, 10)
+    tube([(0, y, 10.56 + 0.1 * sin(y)) for y in range(-5, 7)], 0.2, lime, 12, True, stuff="bone")
+    for j in range(16):  # the spine, bone by bone
+        y = -5 + j * 0.72
+        turned(0, y, 10.4, [(0.1, 0), (0.36, 0.04), (0.4, 0.2), (0.3, 0.34), (0.12, 0.4)], ivory)
+        tube([(0, y, 10.7), (0, y + 0.12, 11.05), (0, y + 0.2, 11.3)], [0.13, 0.1, 0.04], ivory, 8, True)
+    sculpt("elephant-skull", (0, -5.3, 7.3), 2.0, 0, "f2e2c4", 14000)
+    for s in sides:
+        oval(s * 0.62, -5.75, 9.25, 0.13, 0.12, 0.15, plasma)
 
 
 def cloud_mercy(n):
     """Cloud Mercy"""
     # Moored clinic. Silken envelope, brass ribs, winged solar insignia.
-    oval(0, 1, 9.42, 6.57, 2.35, 2.36, ivory, 28, 16)
+    with of("cloth"):
+        oval(0, 1, 9.42, 6.57, 2.35, 2.36, ivory, 44, 30)
     for j in range(-5, 6):
         x = 1.14 * j
         r = 2.36 * math.sqrt(1 - (x / 6.57) ** 2)
@@ -760,7 +1218,7 @@ def pearl_below(n):
             pts.append(p)
             if i % 2 == 0:
                 arc(*p, r * 0.31, 0.067, gold, axis=V((cos(a), 0, sin(a))), v=Y, n=14)
-        tube(pts, [0.15 * math.exp(0.183 * tau * 2.13 * i / 80) for i in range(81)], ice, 12, True)
+        tube(pts, [0.15 * math.exp(0.183 * tau * 2.13 * i / 80) for i in range(81)], "d8d6cc", 26, True, stuff="pearl")
     for s in sides:
         for i in range(3):
             x, y = s * 3.55, 3 * i - 3
@@ -774,60 +1232,34 @@ def pearl_below(n):
 
 def elder_track(n):
     """The Elder Track"""
-    # Long-necked fossil spans the trail. Lookout behind the shoulder.
-    oval(-4.1, 1, 4.2, 2.02, 3.54, 1.64, moss, 16, 10)
-    for s in sides:
-        for k in sides:
-            x, y = -4.1 + s * 0.94, 1 + k * 1.9
-            tube(
-                [(x, y, -3), (x, y, 0.6), (x, y - 0.37, 2.3), (x, y, 4.2)],
-                [0.62, 0.59, 0.48, 0.72],
-                moss,
-                10,
-                True,
-            )
-            for j in (-1, 0, 1):
-                oval(x + j * 0.28, y - 0.54, 0.32, 0.13, 0.21, 0.21, lime)
-    spine = [
-        (-4, 0, 4),
-        (-3.72, -1.5, 6.8),
-        (-2.14, -2.6, 9),
-        (0.11, -3.27, 9.65),
-        (2.5, -3.7, 8.35),
-        (4.1, -3.9, 5.85),
-    ]
-    tube(spine, [1.5, 1.1, 0.82, 0.56, 0.5, 0.34], moss, 14, True)
-    tube([(x, y - 0.59, z - 0.13) for x, y, z in spine], [0.7, 0.64, 0.44, 0.3, 0.24, 0.22], lime, 10, True)
-    oval(4.4, -4, 5.74, 0.88, 0.59, 0.61, moss)
-    oval(4.73, -4.37, 5.93, 0.13, 0.13, 0.13, gold)
+    # One of the old walkers waits beside the road, its head level with the lookout.
+    sculpt("apatosaurus", (-5.3, 0.4, -0.05), 7.1, 0, "f0f4d8", 22000)
     for s in sides:
         column(4.2, 2.3 * s, 4.75, wood)
     box(4.2, 0, 4.8, 3.25, 5, 0.42, oak)
     for j in range(9):
         post(2.6, j * 0.58 - 2.32, 4.85, 6, 0.08, wood)
     box(2.6, 0, 6, 0.19, 5, 0.13, wood)
-    tube(
-        [(-4.1, 3, 4.4), (-4.68, 5.26, 4), (-6.42, 6.4, 3.3), (-7.41, 6.73, 4.1)],
-        [1.16, 0.79, 0.38, 0.04],
-        moss,
-        11,
-        True,
-    )
-    for a, b in zip(spine, spine[1:]):
-        for j in range(4):
-            p = V(a).lerp(V(b), j / 4)
-            p.z += 0.49 if p.z > 8 else 0.54
-            rod(p, p + V((0, 0.56, 1.01)), [0.19, 0.01], stone)
     for k in sides:
-        for j in range(6):
-            a = tau * j / 6
-            p = V((k * 3.81, -4.82, 0.95))
-            d = V((cos(a), sin(a), 0))
-            tube([p - U * 2, p + U * 0.37, p + d * 1.53 + U * 0.95], [0.17, 0.17, 0.041], moss)
-            for i in range(4):
-                q = p + d * 0.36 * i + U * (0.39 + i * 0.14)
-                e = U.cross(d) * 0.46
-                panel([q, q + e + d * 0.36, q + d * 0.43, q - e + d * 0.36], jade if i % 2 else moss)
+        for m in range(3):
+            fern(k * (3.2 + 0.9 * m), -5.4 + 1.1 * (m % 2), 0.95 + 0.2 * m)
+
+
+def fern(x, y, r):
+    for j in range(9):
+        a = tau * j / 9 + rng.uniform(-0.2, 0.2)
+        d = V((cos(a), sin(a), 0))
+        p = V((x, y, -0.05))
+        at = lambda t: p + d * r * t * 1.1 + U * r * (1.25 * t - 0.95 * t * t)
+        tube([at(t / 6) for t in range(7)], [0.02 - 0.0025 * t for t in range(7)], moss, 5, stuff="leaves")
+        for i in range(1, 14):
+            t = i / 14
+            w = r * 0.34 * sin(pi * t**0.7)
+            for s in sides:
+                e = (U.cross(d) * s + d * 0.45 - U * 0.15).normalized()
+                f = d * 0.035 * r
+                q = at(t)
+                shape([q - f, q + e * w, q + f], [(0, 1, 2)], rng.choice([moss, "6c8a48", "46643a"]), stuff="leaves")
 
 
 def sunken_sun(n):
@@ -838,7 +1270,8 @@ def sunken_sun(n):
             post(x, 0.5, j * 0.81 - 3, j * 0.81 + 1, 2.6 - j * 0.42, lime, 12)
             arc(x, 0.5, j * 0.81 + 1, 2.55 - j * 0.42, 0.11, brass, v=Y, n=12)
         post(x, 0.5, 3.43, 5.35, 0.16, brass)
-        rod((x, 0.5, 6.2), (x, 0.57, 6.2), 1.19, steel, 24)
+        with of("mirror"):
+            rod((x, 0.5, 6.2), (x, 0.57, 6.2), 1.19, "8fa0a8", 48)
         arc(x, 0.5, 6.2, 1.22, 0.146, gold)
     archway(4.2, 5.72, 3.3, lime)
     with mechanism("Sundial"):
@@ -859,9 +1292,11 @@ def kite_parliament_sky_nursery(n):
             x = 3.55 * s
             column(x, y, 3.5 + i * 0.62, oak)
             if n == 20:
-                rod((x - 0.42, y, 2), (x + 0.42, y, 2), 0.51, red)
+                sculpt("taiko-drum", (x, y - 0.55 * s * 0, 1.35), 0.86, 0.35 * s, "ffffff", 5000)
                 for k in sides:
-                    arc(x + k * 0.42, y, 2, 0.62, 0.094, brass, axis=Y, n=12)
+                    rod((x + k * 0.5, y - 0.35, 0), (x + k * 0.28, y + 0.35, 1.7), 0.05, wood)
+                    rod((x + k * 0.5, y + 0.35, 0), (x + k * 0.28, y - 0.35, 1.7), 0.05, wood)
+                box(x, y, 1.42, 0.95, 1.05, 0.09, oak)
             else:
                 post(x, y, 1, 4.71 + i * 0.66, 0.36, brass)
                 post(x, y, 4.33 + i * 0.66, 4.83 + i * 0.66, [0.37, 0.69], gold)
@@ -874,31 +1309,28 @@ def kite_parliament_sky_nursery(n):
                 else V((0, 2 - i * 5, 10.67 - 3 * i))
             )
             r = (2 if i == 0 else 1.11) if n == 20 else 2.76 - i * 0.96
-            col = (red, ivory, rose)[i % 3] if n == 20 else blue
+            if n == 21:
+                sculpt("giant-manta-ray", (p.x, p.y, p.z - 0.4), r * 1.75, 0.15 * i, "9fb6d6", 9000)
+                for s in sides:
+                    for j in range(4):
+                        q = p + V((s * r * (0.3 + 0.3 * j), r * (0.1 + 0.05 * j), 0.1 * r + 0.06 * j * r))
+                        oval(*q, 0.045, 0.07, 0.03, plasma, 8, 5)
+                continue
+            col = (red, "e2d2b0", rose)[i % 3]
             for s in sides:
                 a = p + V((s * 2 * r, 0.32 * r, 0.44 * r))
                 b = p - Y * r
                 c = p + V((s * 0.68 * r, 0.68 * r, -0.37 * r))
                 d = p + Y * r * 1.18
-                for f, color in [([b, a, p], col), ([p, a, c], gold if n == 20 else cyan), ([c, d, p], col)]:
-                    panel(f, color)
-                tube([a, b, p, d], 0.029, brass)
-                tube(
-                    [
-                        d,
-                        d + V((s * 0.31, 1, -0.36)),
-                        d + V((s * 0.66, 0.61, -1.33)),
-                        d + V((s * 1.21, 1, -1.94)),
-                    ],
-                    [0.11, 0.073, 0.041, 0.017],
-                    col,
-                )
-            if n == 20:
-                rod(p, (sides[i % 2] * 3.55, 3.4 * (i % 3) - 3.4, 2.2), 0.017, wood, 4)
-            else:
-                oval(*p, 0.39 * r, r, 0.22 * r, blue, 14, 8)
-                for s in sides:
-                    oval(*(p + V((s * 0.25 * r, -r * 0.73, 0.06 * r))), 0.12, 0.14, 0.13, plasma)
+                for f, color in [([b, a, p], col), ([p, a, c], "c99a4c"), ([c, d, p], col)]:
+                    panel(f, color, 0.05 * s, 0.3)
+                tube([a, b, p, d], 0.022, wood, curve=False)
+                rod(p, a, 0.018, wood)
+                tail = [d, d + V((s * 0.31, 1, -0.36)), d + V((s * 0.66, 0.61, -1.33)), d + V((s * 1.21, 1, -1.94))]
+                line, _ = bend(tail, [0.1] * 4, 0.12)
+                for g, h in zip(line, line[1:]):
+                    shape([g - X * 0.07, g + X * 0.07, h + X * 0.07, h - X * 0.07], [(0, 1, 2, 3)], col, True, stuff="cloth")
+            tube([p, p.lerp(V((sides[i % 2] * 3.55, 3.4 * (i % 3) - 3.4, 2.4)), 0.5) - U * 0.25, (sides[i % 2] * 3.55, 3.4 * (i % 3) - 3.4, 2.4)], 0.01, wood, 4)
 
 
 def silk_mirage(n):
@@ -952,18 +1384,14 @@ def crimson_hospice(n):
                 p = V((x + 2.33 * cos(a), 2.33 * sin(a), 3.4 + k * 0.73))
                 q = V((x + 2.33 * cos(a + pi / 4), 2.33 * sin(a + pi / 4), 3.4 + k * 0.73))
                 rod(p, q, 0.072, gold)
-                panel([p, q, q + U * 0.69, p + U * 0.69], red if k == 1 else wine)
+                with of("glass"):
+                    panel([p, q, q + U * 0.69, p + U * 0.69], red if k == 1 else wine)
         dome(x, 0, 5.48, 2.39, 3.6, wine, iron)
         for i in range(3):
             y = -3.4 - i * 1.28
-            post(x, y, -3, 1.17, 0.08, moss)
-            for j in range(7):
-                a = tau * j / 7
-                p = V((x, y, 1.17))
-                d = V((cos(a), sin(a), 0))
-                v = U.cross(d) * 0.18
-                panel([p, p + d * 0.28 + v, p + d * 0.56 + U * 0.34, p + d * 0.28 - v], rose)
-            oval(x, y, 1.37, 0.12, 0.12, 0.11, lamp)
+            tube([(x, y, -1), (x + 0.05, y, 0.5), (x, y, 1.1)], [0.06, 0.045, 0.035], moss, 8, stuff="leaves")
+            sculpt("white-lotus-flower", (x, y, 1.0), 0.52, i, "e88f8b", 3000)
+            beacon(x + s * 0.55, y + 0.4, 0.55, 0.1)
         tube(
             [(s * 4.6, 0, 5.7), (s * 2.2, 0, 8.5), (s * 0.97, 0, 8.92), (0, 0, 8.4)],
             [0.24, 0.18, 0.13, 0.1],
@@ -980,7 +1408,8 @@ def paper_sun(n):
         for y in (-4, 4):
             column(s * 4.56, y, 9.46, red, 0.22)
             rod((s * 4.56, y, 9.46), (0, 0, 11.88), 0.061, wood)
-        box(s * 4.56, 0, 5.32, 0.19, 7.9, 7.93, lamp)
+        with of("paper"):
+            box(s * 4.56, 0, 5.32, 0.05, 7.9, 7.93, "f0dcae")
         for i in range(9):
             box(s * 4.56, i - 4, 5.32, 0.3, 0.08, 7.94, wood)
         for i in range(4):
@@ -1007,10 +1436,19 @@ def paper_sun(n):
             (-1.52, 4.97),
             (-2.3, 5.05),
         ]
-        panel([(x, y, z) for y, z in fox], dark)
+        with of("paper"):
+            panel([(x, y, z) for y, z in fox], "1d1b20")
         oval(x - s * 0.048, -1.72, 5.45, 0.11, 0.12, 0.11, fire)
     with mechanism("PaperSun"):
-        oval(0, 0, 8.27, 3.15, 3.15, 3.42, lamp, 28, 14)
+        k, bands, rows = 96, 28, []  # pleated between its ribs
+        for j in range(bands + 1):
+            t = pi * (j / bands - 0.5) * 0.96
+            rows.append([])
+            for i in range(k):
+                a = tau * i / k
+                q = 3.15 * cos(t) * (1 - 0.035 * sin(12 * a) ** 2) * (1 - 0.012 * (j % 2))
+                rows[-1].append((q * cos(a), q * sin(a), 8.27 + 3.42 * sin(t)))
+        close_loft(rows, lamp, True, True)
         for i in range(24):
             a = tau * i / 24
             arc(0, 0, 8.27, 3.16, 0.05, copper, -1.34, 1.34, v=U * 1.085, n=14, axis=V((cos(a), sin(a), 0)))
@@ -1018,7 +1456,7 @@ def paper_sun(n):
             post(0, 0, 8.27 + 3.3 * s, 8.54 + 3.3 * s, 1.15, brass)
         for i in range(13):
             a = tau * i / 13
-            post(0.76 * cos(a), 0.76 * sin(a), 5, 4.23 + 0.14 * sin(a), 0.05, red)
+            tube([(0.76 * cos(a), 0.76 * sin(a), 5), (0.8 * cos(a), 0.8 * sin(a), 4.6), (0.78 * cos(a), 0.78 * sin(a), 4.2 + 0.14 * sin(a))], [0.02, 0.035, 0.05], red, 6, stuff="cloth")
 
 
 def inverted_ward(n):
@@ -1074,129 +1512,84 @@ def last_platform(n):
             x = -(j * 0.44 + 2.47)
             oval(x, y + 0.23 * j, rng.uniform(1.8, 4.63), 0.046, 0.046, 0.106, glacial, 5, 3)
     for s in sides:
-        box(4.91 + s, 0, 0.74, 0.19, 14, 0.27, steel)
-    box(4.91, 0, 2.99, 3.21, 12.74, 3.12, blue)
-    oval(4.91, 0, 4.44, 1.82, 6.83, 0.77, dark, 18, 8)
-    for z in (1.63, 2.57, 4.09, 4.43):
-        box(4.91, 0, z, 3.34, 12.84, 0.09, gold)
-    for i in range(8):
-        y = -5.42 + i * 1.55
-        box(4.91, y, 3.36, 3.32, 1.26, 1.22, wood)
-        box(4.91, y, 3.36, 3.41, 1.08, 1.03, lamp)
-        box(4.91, y, 3.36, 3.44, 0.06, 1.03, iron)
-        if i % 3 != 2:
-            rod((3.57, y, 1.26), (6.25, y, 1.26), 0.59, iron, 12)
-            arc(3.52, y, 1.26, 0.49, 0.06, brass, axis=Y, n=12)
-        box(4.91, y, -1.27, 3.45, 0.31, 3.7, wood)
-    for s in sides:
-        beacon(4.91 + s, -6.54, 2.18, 0.28)
+        box(5.2 + s * 1.05, 0, 0.12, 0.12, 15, 0.16, steel)
+    for i in range(16):
+        box(5.2, i * 0.95 - 7.1, 0, 3.3, 0.3, 0.16, wood)
+    box(5.2, 0, -1.1, 3.6, 15.4, 2.1, stone)
+    sculpt("green-vintage-tram", (5.2, 0, 0.2), 6.6, 0, "b9c6e2", 30000)
 
 
 def velvet_menagerie_house_that_roams(n):
     """The Velvet Menagerie / The House That Roams"""
-    # Silhouette seen broadside from the road. The velvet puppet is suspended;
-    # the travelling house on the shaggy, six-legged ox rests on the far verge.
-    stag = n == 30
-    x, z = (-0.5, 6.75) if stag else (-0.8, 4.16)
-    y = 2 if stag else 4.44
-    coat = wine if stag else wood
-    oval(x, y, z, 3.1, 1.04 if stag else 1.66, 1.23 if stag else 1.81, coat, 16, 9)
-    tube(
-        [
-            (x + 1.62, y, z),
-            (x + 2.97, y, z + 1.22),
-            (x + 3.55, y, z + 2.96) if stag else (x + 4.32, y, z + 0.64),
-        ],
-        [1.14, 0.81, 0.47] if stag else [1.51, 1.55, 1.07],
-        coat,
-        12,
-        True,
-    )
-    head = V((x + 3.77, y, z + 3.13) if stag else (x + 4.52, y, z + 0.61))
-    oval(*head, 1.03, 0.64, 0.77, coat, 14, 8)
-    oval(*(head + V((0.81, 0, -0.26))), 0.66, 0.49, 0.42, oak)
-    for s in sides:
-        eye = head + V((0.38, s * 0.58, 0.11))
-        oval(*eye, 0.14, 0.14, 0.11, lamp)
-        rod(head, head + V((-0.83, 0.86 * s, 0.62)), [0.32, 0.04], coat)
-        p = head + V((0, s * 0.48, 0.54))
-        if stag:
-            for j in range(4):
-                q = p + V((-0.58, 0.49 * s, 0.84))
-                rod(p, q, [0.19 - j * 0.035, 0.16 - j * 0.035], gold)
-                tube([p, p + V((0.63, 0, 0.41)), p + V((0.68, 0, 1.37))], [0.145, 0.094, 0.02], lamp)
-                p = q
-        else:
-            tube(
-                [
-                    p,
-                    p + V((0.44, 1.14 * s, 0.19)),
-                    p + V((1.18, 1.71 * s, 1.38)),
-                    p + V((0.79, 1.9 * s, 2.46)),
-                ],
-                [0.39, 0.29, 0.16, 0.03],
-                ivory,
-                11,
-                True,
-            )
-        for i in ([-1, 1] if stag else [-1, 0, 1]):
-            a = V((x + 1.94 * i, y + s * (0.59 if stag else 0.86), z))
-            b = a + V((0.46 * i, 0, -1.43))
-            c = b + V((-0.77 if stag else 0.23, 0, -1.18 if stag else -4.81))
-            tube([a, b, c], [0.56, 0.26, 0.14] if stag else [0.84, 0.58, 0.49], coat, 9)
-            oval(*b, 0.32, 0.32, 0.32, gold if stag else oak)
-            if stag:
-                rod(c, c + X * 0.41, [0.19, 0.28], gold)
-                rod(c, (c.x, c.y, 14.68), 0.026, brass)
-            else:
-                post(c.x, c.y, -3, 0.48, 0.55, iron, 9)
-    if stag:
+    # The velvet stag hangs on its strings across the road. The travelling house rides a longhaired ox on the far verge.
+    x, y = (-0.5, 2) if n == 30 else (-0.8, 4.44)
+    if n == 30:
+        size = 3.6
+        start = len(verts)
+        body = sculpt("elk-bull", (x, y, 5.1), size, pi / 2, wine, 16000, "velvet")
+        top = max(p.z for p in body)
+        # Antlers and hooves are gilded.
+        for i, p in enumerate(body):
+            if p.z > 5.1 + 0.74 * (top - 5.1) or p.z < 5.1 + 0.05 * (top - 5.1):
+                colors[start + i] = tuple(bytes.fromhex("d9ac5c"))
+        for k in range(5):
+            near = min(body, key=lambda p: abs(p.x - (x + (k - 2) * size * 0.36)) - p.z * 0.6)
+            rod(near, (near.x, y, 14.7), 0.014, brass, 5)
         for s in sides:
             column(s * 6.4, y, 14.67, red, 0.36)
-            for i in range(6):
-                d = s * (4.5 + i * 0.52)
-                post(d, y + 1, -3, 14.68, 0.37, wine if i % 2 else red)
-                beacon(d, y + 0.49, 3.64 + i, 0.18)
+            # Heavy velvet, gathered in folds and tied back.
+            rows = []
+            for j in range(25):
+                z = 14.68 - j * 0.62
+                pull = 0.55 * math.exp(-(((z - 4.2) / 1.7) ** 2))
+                rows.append([])
+                for front in (0, 1):
+                    for i in range(61):
+                        t = i / 60 if not front else 1 - i / 60
+                        d = 4.25 + 2.9 * (t * (1 - pull) + pull * 0.85)
+                        fold = 0.2 * (1 - pull * 0.6) * sin(t * 44 + 0.3 * sin(z * 0.7)) + 0.05 * sin(t * 97 + z)
+                        rows[-1].append((s * d, y + 1.2 + fold + 0.05 * front, max(-0.4, z)))
+            rows = [r for i, r in enumerate(rows) if not i or r[0][2] < rows[i - 1][0][2]]
+            close_loft(rows, red, False, True, "velvet")
+            arc(s * 6.2, y + 1.2, 4.2, 0.95, 0.07, gold, v=Y * 0.45, n=24)
+            for i in range(4):
+                beacon(s * (4.6 + i * 0.6), y + 0.6, 5.6 + i * 1.7, 0.18)
         box(0, y, 14.72, 14.85, 3, 0.48, gold)
-        rod(head, (head.x, y, 14.7), 0.034, gold)
-        for i in range(3):
-            arc(x - 1.5 + i, y, z, 1.26, 0.049, gold, axis=Y)
     else:
-        for j in range(32):
-            a = tau * j / 32
-            p = V((x + 2.88 * cos(a), y + 1.62 * sin(a), z + 0.13))
-            rod(
-                p,
-                p + V((cos(a) * 0.46, 0.23 * sin(a), -rng.uniform(1.32, 2.54))),
-                [0.41, 0.02],
-                rng.choice([wood, oak, stone]),
-            )
+        sculpt("highland-cow", (5, 0.6, -0.05), 5, 0, "8c95a6", 26000)
+        start = len(verts)
+        for s in sides:  # the saddle cloth and its fringe
+            panel([(x - 2.3, y + s * 1.3, 6.0), (x + 2.3, y + s * 1.3, 6.0), (x + 2.2, y + s * 1.95, 4.0), (x - 2.2, y + s * 1.95, 4.0)], wine, 0.03 * s)
+            for i in range(23):
+                rod((x - 2.2 + i * 0.2, y + s * 1.95, 4.02), (x - 2.2 + i * 0.2, y + s * 2.0, 3.72), [0.03, 0.045], "c99a4c", stuff="cloth")
         box(x, y, 6.06, 5.47, 3.74, 0.39, oak)
         box(x, y, 7.38, 4.71, 3.26, 2.44, wood)
         for j in range(5):
             box(x + (j - 2) * 0.83, y, 7.52, 0.64, 3.36, 1.28, lamp)
             box(x + (j - 2) * 0.83, y, 7.52, 0.07, 3.42, 1.28, oak)
         for s in sides:
-            panel(
-                [(x + 2.34 * s, y - 1.72, 8.44), (x + 2.34 * s, y + 1.72, 8.44), (x + 2.34 * s, y, 9.68)],
-                oak,
-            )
+            with of("wood"):
+                panel(
+                    [(x + 2.34 * s, y - 1.72, 8.44), (x + 2.34 * s, y + 1.72, 8.44), (x + 2.34 * s, y, 9.68)],
+                    oak,
+                )
             for j in range(3):
                 box(x + s * 2.39, y + (j - 1) * 0.86, 7.64, 0.14, 0.62, 1.35, lamp)
-            panel(
-                [
-                    (x - 2.83, y + 2.11 * s, 8.46),
-                    (x + 2.83, y + 2.11 * s, 8.46),
-                    (x + 2.26, y, 9.74),
-                    (x - 2.26, y, 9.74),
-                ],
-                wine,
-            )
+            with of("tile"):
+                panel(
+                    [
+                        (x - 2.83, y + 2.11 * s, 8.46),
+                        (x + 2.83, y + 2.11 * s, 8.46),
+                        (x + 2.26, y, 9.74),
+                        (x - 2.26, y, 9.74),
+                    ],
+                    "7c4a3a",
+                )
             rod((x - 2.83, y + s * 2.11, 8.46), (x + 2.83, y + s * 2.11, 8.46), 0.11, gold)
         post(-2.27, y, 9.07, 10.7, 0.25, stone)
         post(-2.27, y, 10.7, 10.94, 0.39, brass)
-        # Graze parallel to the road so six grounded feet stay outside the lane.
-        verts[:] = [(b - y + 4.72, -a, h) for a, b, h in verts]
+        # Graze parallel to the road so the feet stay outside the lane.
+        verts[start:] = [V((b - y + 5, -a - 0.3, h - 0.55)) for a, b, h in verts[start:]]
         for y in (-3, 3):
             column(-3.12, y, 3.26, wood)
             beacon(-3.12, y, 3.92, 0.24)
@@ -1209,22 +1602,17 @@ def fourfold_mile(n):
     for j, col in enumerate([rose, moss, red, ice]):
         y = -5.52 + j * 3.68
         archway(y, 4.27, 3.73, wood, brass)
+        shades = [[rose, "e7b5ae", "c9716f", "f0d3cb"], [moss, "7d9450", "49602f", "8f9f58"], [red, "c25a2f", "d98a3d", "7d2a22"], ["cfe3e6", "e8f1f0", "9fc4cc", ice]][j]
         for s in sides:
-            p = V((s * 4.68, y, -3))
-            tube(
-                [p, p + U * 6, p + V((-s * 1.24, 0, 9)), p + V((-s * 3.22, 0, 11.35))],
-                [0.64, 0.46, 0.32, 0.13],
-                wood,
-                9,
-            )
-            for i in range(7):
-                a = i * tau / 7
-                q = p + V((s * (cos(a) * 2 - 1.32), sin(a) * 1.16, 9.77 + rng.uniform(-1.36, 1.87)))
-                rod(p + U * 6, q, [0.22, 0.06], wood)
-                oval(*q, 1.11, 0.84, 0.83, col, 8, 4)
-                for k in range(4):
-                    t = q + V((rng.uniform(-0.77, 0.77), -0.72, rng.uniform(-0.56, 0.67)))
-                    oval(*t, 0.24, 0.16, 0.26, ivory if j == 3 else col, 5, 3)
+            p = V((s * 4.75, y, -3))
+            top = p + V((-s * 0.3, 0.1, 8.2))
+            tube([p, p + U * 3, p + V((s * 0.25, 0.1, 5.6)), top], [0.62, 0.55, 0.36, 0.27], "4a362b", 12, True, stuff="bark", knots=0.16)
+            roots(p.x, y, 0, 0.55, "4a362b", 5, 1.2)
+            inside = lambda q, r: (abs(q.x) - r > 1.75 or q.z - r > 3.5) and max(abs(q.x), abs(q.y)) + r < 7.95
+            for i in range(4):
+                a = tau * i / 4 + 0.5
+                d = V((cos(a) * 0.8 - s * 0.45, sin(a) * 0.55, 0.85)).normalized()
+                grow(top - U * 0.35 * i, d, 1.55, 0.16, 2, "4a362b", shades, 85, 0.23, keep=inside, reach=0.62)
             beacon(3.14 * s, y, 2.69, 0.27)
             if j < 3:
                 rod((s * 2.71, y, 1.16), (s * 2.71, y + 3.68, 1.16), 0.095, brass)
@@ -1267,29 +1655,12 @@ BUILDERS = {
 
 
 def build(n):
-    global rng, materials
+    global rng, materials, slots, sculpts
     rng = random.Random(150000 + n)
+    noise.seed_set(n)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    materials = []
-    for name, metal, rough in [
-        ("Stone and paint", 0, 0.77),
-        ("Worked metal", 0.62, 0.34),
-        ("Candlelight", 0, 0.43),
-    ]:
-        mat = bpy.data.materials.new(name)
-        mat.use_nodes = True
-        mat.use_backface_culling = False
-        tree = mat.node_tree
-        shader = tree.nodes.get("Principled BSDF")
-        vertex = tree.nodes.new("ShaderNodeVertexColor")
-        vertex.layer_name = "Pigment"
-        tree.links.new(vertex.outputs["Color"], shader.inputs["Base Color"])
-        shader.inputs["Metallic"].default_value = metal
-        shader.inputs["Roughness"].default_value = rough
-        if name == "Candlelight":
-            shader.inputs["Emission Color"].default_value = (0.38, 0.25, 0.12, 1)
-            shader.inputs["Emission Strength"].default_value = 0.84
-        materials.append(mat)
+    materials, slots, sculpts = [], {}, {}
+    over.clear()
     reset()
     BUILDERS[n](n)
     finish(f"Trailhead_{n:02}")
@@ -1309,6 +1680,8 @@ def build(n):
                 (s * (w + 0.09), y, 2.9),
             ],
             col,
+            0.05,
+            0.3,
         )
         arc(s * (w + 0.47), y - 0.1, 3.78, 0.228, 0.038, gold, n=12)
     festoon(-w, y, 5.27, (w, y, 5.27), 0.96, col)
@@ -1332,14 +1705,16 @@ def build(n):
     bpy.ops.export_scene.gltf(
         filepath=str(DEST / f"{n:02}.glb"),
         export_vertex_color="ACTIVE",
+        export_all_vertex_colors=False,
         export_animations=False,
-        export_texcoords=False,
+        export_texcoords=True,
+        export_image_format="AUTO",
         export_format="GLB",
         export_yup=True,
     )
 
 
 if __name__ == "__main__":
-    numbers = list(map(int, sys.argv[sys.argv.index("--") + 1 :])) if "--" in sys.argv else list(range(1, 33))
+    numbers = list(map(int, sys.argv[sys.argv.index("--") + 1 :])) if "--" in sys.argv else list(map(int, sys.argv[1:])) if __package__ is None and sys.argv[1:] and all(a.isdigit() for a in sys.argv[1:]) else list(range(1, 33))
     for number in numbers:
         build(number)

@@ -18,6 +18,8 @@ import { inlayRecorder } from './floors.js';
 const MAT_DEFS = new Map();
 /** Register a material reference: returns a string id usable as builder bucket key. */
 export function M(key, opts) { const id = opts ? `${key}|${JSON.stringify(opts)}` : key; if (!MAT_DEFS.has(id)) MAT_DEFS.set(id, { key, opts: opts || {} }); return id; }
+/** A definition made elsewhere (cityShip.js), under the id it has there. */
+export function define(id, key, opts) { if (!MAT_DEFS.has(id)) MAT_DEFS.set(id, { key, opts }); }
 /** Register a factory-backed material id (e.g. per-oath banner with a canvas texture). */
 export function MF(id, factory) { if (!MAT_DEFS.has(id)) MAT_DEFS.set(id, { factory }); return id; }
 export function matDef(id) { return MAT_DEFS.get(id); }

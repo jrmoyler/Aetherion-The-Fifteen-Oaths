@@ -146,6 +146,7 @@ const detail = /* glsl */`
 // Compact wrapped diffuse + warm crimson terminator subsurface scatter band so
 // faces stay alive and luminous in dusk, shadow, and backlit scenes (< 1.85).
 const subsurface = /* glsl */`
+#ifndef HERO_SKIN // heroSkin.js knows the whole body and its shadows; this is for the bodies without it
   {
     float sssMask = skinWeight * (1. - cornea);
     if (sssMask > .002) {
@@ -166,6 +167,7 @@ const subsurface = /* glsl */`
       reflectedLight.directDiffuse += min(sss * sssMask, vec3(.36));
     }
   }
+#endif
 `;
 
 export function fitPortrait(material, key, animator) {
@@ -210,7 +212,7 @@ export function fitPortrait(material, key, animator) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + detail)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + subsurface);
   };
-  material.customProgramCacheKey = () => program() + '|portrait-4';
+  material.customProgramCacheKey = () => program() + '|portrait-5';
   material.needsUpdate = true;
   // The material can compile before a distant actor is close enough to
   // start streaming. Binding the sampler later keeps that program live.

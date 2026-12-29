@@ -6,10 +6,12 @@ const CEILING = { low: 1.5, medium: 1.75, high: 2, ultra: 2 };
 const CANVAS = { low: 2073600, medium: 4147200, high: 8294400, ultra: 8294400 };
 // Relief stops at 960 x 540, or at nine tenths of a CSS pixel on a small screen: below that faces and signs dissolve.
 export const LEGIBLE = 518400;
+// Unless even that is too much for the device: then a soft picture that moves is worth more than a sharp one that does not.
+export const STRAINED = 248832;
 const fit = (pixels, width, height) => Math.sqrt(pixels / Math.max(1, width * height));
-export function fieldPixelRatio(quality, width, height, dpr, scale) {
+export function fieldPixelRatio(quality, width, height, dpr, scale, strained = false) {
   const full = Math.min(Math.min(dpr || 1, CEILING[quality.name]) * quality.renderScale, fit(quality.handheld ? Math.min(PIXELS[quality.name], 1152000) : PIXELS[quality.name], width, height));
-  return Math.max(Math.min(full, .9, fit(LEGIBLE, width, height)), full * (scale / quality.renderScale));
+  return Math.max(Math.min(full, strained ? .65 : .9, fit(strained ? STRAINED : LEGIBLE, width, height)), full * (scale / quality.renderScale));
 }
 /** Pixel ratio of the canvas. It does not move with dynamic relief. */
 export function canvasPixelRatio(quality, width, height, dpr) {

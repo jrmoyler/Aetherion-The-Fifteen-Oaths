@@ -263,8 +263,8 @@ float kHex(vec2 p, out vec2 id) { const vec2 s = vec2(1., 1.7320508); vec4 h = f
   } else if (kind == 4) {
     // Fire: a tongue whose edge is eaten by noise that climbs. White at the root, the element's colour, then its dark.
     float n = kNoise(vec3(vLoc.x * 2.2 + vSeed, t * 3.2 - uClock * 2.6, vSeed)) * .65 + kNoise(vec3(vLoc.x * 5., t * 7. - uClock * 4.4, vSeed + 5.)) * .35;
-    float body = 1. - smoothstep(.0, 1., side * (1. + 1.1 * t) + (n - .42) * 1.25 * smoothstep(0., .5, t)), cutt = body - t * t * 1.05; a = smoothstep(.02, .3, cutt) * smoothstep(0., .05, t) * smoothstep(.15, .5, nv + .15) * .8;
-    c = mix(deep * .9, uKitGlow, smoothstep(.1, .45, cutt)); c = mix(c, vec3(1., .96, .86), smoothstep(.5, .95, cutt) * .7);
+    float body = 1. - smoothstep(.0, 1., side * (1. + 1.1 * t) + (n - .42) * 1.25 * smoothstep(0., .5, t)), cutt = body - t * t * 1.05; a = smoothstep(.02, .3, cutt) * smoothstep(0., .05, t) * smoothstep(.15, .5, nv + .15) * (.3 + .4 * smoothstep(.25, .7, n)) * (1. - .55 * t);
+    c = mix(deep * uKitGlow * .8, deep, smoothstep(.08, .4, cutt)); c = mix(c, uKitGlow, smoothstep(.45, .9, cutt) * .75);
   } else if (kind == 5) {
     // Rising embers, ash sparks and frost-motes on a lightweight crossed ribbon ring; respects uCalm.
     float speed = mix(1., .12, uCalm), drift = uClock * speed;

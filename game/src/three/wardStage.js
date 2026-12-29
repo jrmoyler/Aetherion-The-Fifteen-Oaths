@@ -263,7 +263,7 @@ export function cloudMercy(w){
   fitting('Wheel',9.09,1.26,0,.92,-PI/2);
   for(const s of sides)casting('globe','lamp',signal,9.39,1.52,s*1.26,.12,.13,.12);
   // Ribbed linen envelope, gold stitching and a winged healer's seal.
-  casting('globe','patina',0xffdfaa,0,13,.17,16,5.75,6.55);
+  casting('globe','cloth',0xffe9c4,0,13,.17,16,5.75,6.55);
   for(let i=-7;i<=7;i++){
     const r=Math.sqrt(1-(i/8)**2);
     casting('ring','patina',i%3?brass:iron,i*2,13,.17,6.57*r,5.78*r,1.87,PI/2);

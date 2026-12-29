@@ -84,7 +84,7 @@ try {
         const kind = creature ? 'mob' : resident ? 'npc' : 'player';
         const desc = creature ? {kind,model:id,oath:creature.oath} :
           {kind,oath:id.slice(0,7),cls:id.slice(8),role:resident,noWeapon:!!resident};
-        const url = creature ? await assets.creatureUrl(creature.archetype,creature.oath)
+        const url = creature ? await assets.creatureUrl(creature.archetype,creature.oath,creature.id)
           : resident ? assets.folkUrl(id) : assets.characterUrl(id);
         const source = await assets.load(url);
         if (!source || !wardrobe) throw Error('Missing rig '+id);
@@ -115,7 +115,7 @@ try {
       const result = {frame:renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1]};
       if (control) {
         const first = pixels();
-        if (creature) body.updateCoat(80,false);
+        if (creature) for (const m of body.meshes) m.material.normalScale?.set(0,0);   // its coat, hide or plate without the relief
         else body.garments.update(0,wind,true,Infinity);
         renderer.render(scene,camera);
         const next = pixels();

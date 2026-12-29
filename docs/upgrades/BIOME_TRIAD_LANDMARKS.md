@@ -149,3 +149,11 @@ Built and checked only in Node (every realm's meshes build from the copied code 
 - Egypt monuments and the Haven archipelago are drawn at half the source's scale.
 - A realm's meshes are built one step per frame on first approach; the Haven archipelago is one step of about 1.4 s.
 - Collision is client-side (`ctx.collision`); the shared simulation does not know these solids.
+
+## Rebuilt on 29 Dec 2026
+
+The source shapes that read as blocked out were replaced; plans, counts and positions are otherwise as above.
+
+- Carved pieces, from `tools/blender/sanctuary/wilds.py`: the badlands guardian (a couching Anubis in place of the sphinx), the terraces' weathered angels (in place of the colossal heads), termite mounds, the marsh canoe. If the file cannot be fetched, the old shapes stand in.
+- Shaped in code, `game/src/three/wildShapes.js`, and baked into a file by `node tools/world/wild-shapes.mjs` (a test notices when that is forgotten): ice, banded spires, split boulders, trunks, driftwood, dead trees. The volcanic buttresses are cliff rock.
+- Nothing is placed in a settlement or in a city's outlying rock any more. The rock's plan is `game/src/three/cityFootprints.generated.js`; after changing a city, run `node tools/world/city-footprints.mjs` (a test notices when it is forgotten).

@@ -5,8 +5,10 @@
 // cast.json lists public-domain (CC0) figures and the joints measured on each. The figures are single still meshes, so this
 //   1. fetches the source (checked by sha256) and cuts off any display base,
 //   2. fits a skeleton to the pose the figure already stands in and binds the surface to it; tools stay in their hands,
-//   3. carries the town clips over from a hero skeleton as changes to that pose, keeps the feet on the ground,
+//   3. carries the walk, the idle and the bow over from a hero skeleton as changes to that pose, keeps the feet on the ground,
+//      and makes the hand gestures for each body (gestures.mjs), no further than its sleeves allow,
 //   4. writes characters/folk/<id>.glb (quest givers, 1024 px) and <id>-far.glb (a third of the triangles, 512 px).
+//      Heads have their own strip under the picture at close to the source's size (faces.mjs).
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,11 +16,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Quaternion, Vector3 } from '../../../game/node_modules/three/build/three.module.js';
+import { COMPOSE, liftHead, placeUV } from './faces.mjs';
+import { armTo, bendOf, gestures, limits } from './gestures.mjs';
 import { MeshoptSimplifier } from '../../../game/node_modules/three/examples/jsm/libs/meshopt_simplifier.module.js';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '../../..'), characters = join(root, 'game/public/assets/characters'), out = join(characters, 'folk');
 const args = process.argv.slice(2), cache = args.find((a) => a.startsWith('--cache='))?.slice(8) ?? join(tmpdir(), 'aetherion-folk'), CAST = JSON.parse(readFileSync(join(here, 'cast.json')));
-const CLIPS = { idle: 1, walk: 1, run: 1, interact: .8, emote_bow: 1, victory: .55, cast_buff: .6, hit: 1 }, FPS = 20, FAR = 6400;
+const CLIPS = { idle: 1, walk: 1, run: 1, emote_bow: .62, hit: 1 }, FPS = 20, FAR = 6400;
 const BONES = ['hips', 'spine', 'spine1', 'spine2', 'neck', 'head', 'upperarm.L', 'forearm.L', 'hand.L', 'upperarm.R', 'forearm.R', 'hand.R', 'thigh.L', 'shin.L', 'foot.L', 'toe.L', 'thigh.R', 'shin.R', 'foot.R', 'toe.R'];
 const PARENT = { spine: 'hips', spine1: 'spine', spine2: 'spine1', neck: 'spine2', head: 'neck', 'upperarm.L': 'spine2', 'forearm.L': 'upperarm.L', 'hand.L': 'forearm.L', 'upperarm.R': 'spine2', 'forearm.R': 'upperarm.R', 'hand.R': 'forearm.R', 'thigh.L': 'hips', 'shin.L': 'thigh.L', 'foot.L': 'shin.L', 'toe.L': 'foot.L', 'thigh.R': 'hips', 'shin.R': 'thigh.R', 'foot.R': 'shin.R', 'toe.R': 'foot.R' };
 const WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }, ARRAY = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -87,7 +91,7 @@ function bind(P, near, spec, J) {
 }
 
 /** Bone rotations for every clip as changes to the sculpted pose; hips placed so the lower foot always stands. */
-function animate(spec, J, motion) {
+function animate(spec, J, motion, limit) {
   const V = Object.fromEntries(BONES.map((b) => [b, new Vector3(...J[b])])), off = Object.fromEntries(BONES.map((b) => [b, PARENT[b] ? V[b].clone().sub(V[PARENT[b]]) : V[b].clone()])), clips = {}, I = new Quaternion();
   const stand = Math.min(V['toe.L'].y, V['toe.R'].y);
   for (const [name, { end, frames }] of Object.entries(motion.clips)) {
@@ -106,6 +110,17 @@ function animate(spec, J, motion) {
     }
     clips[name] = { end, count: frames.length, rot, hips };
   }
+  for (const [name, { end, at }] of Object.entries(gestures(limit))) {
+    const count = Math.round(end * FPS) + 1, rot = Object.fromEntries(BONES.map((b) => [b, []])), hips = [];
+    for (let f = 0; f < count; f++) {
+      const pose = at(f / (count - 1)), bend = bendOf(pose), world = {}, pos = {};
+      for (const b of BONES) { world[b] = bend[b] ? bend[b].clone() : PARENT[b] && !/thigh|shin|foot|toe/.test(b) ? world[PARENT[b]].clone() : I.clone(); if (PARENT[b]) pos[b] = off[b].clone().applyQuaternion(world[PARENT[b]]).add(pos[PARENT[b]]); else pos[b] = V[b].clone(); if (b === 'head') for (const [side, [spot, w, roll]] of Object.entries(pose.arms)) world[side] = armTo(side, J, world.spine2, pos.spine2, spot, w, roll);
+        const own = /arm|hand/.test(b) && world[b.slice(-1)]?.[b]; if (own) world[b] = own; }
+      hips.push(...J.hips);
+      for (const b of BONES) { const q = PARENT[b] ? world[PARENT[b]].clone().invert().multiply(world[b]) : world[b].clone(), list = rot[b], l = list.length; if (l && q.x * list[l - 4] + q.y * list[l - 3] + q.z * list[l - 2] + q.w * list[l - 1] < 0) q.set(-q.x, -q.y, -q.z, -q.w); list.push(q.x, q.y, q.z, q.w); }
+    }
+    clips[name] = { end, count, rot, hips };
+  }
   return { clips, stride: spec.robe ? .62 : .92 };
 }
 
@@ -123,21 +138,27 @@ async function source(id, spec) {
 }
 
 async function build(id, tmp, motions) {
-  const spec = CAST[id], { json, view, read } = await source(id, spec), prim = json.meshes[0].primitives[0], A = prim.attributes, src = read(A.POSITION), N = read(A.NORMAL), UV = read(A.TEXCOORD_0), all = read(prim.indices), n = src.length / 3;
+  const spec = CAST[id], { json, view, read } = await source(id, spec), prim = json.meshes[0].primitives[0], A = prim.attributes, src = read(A.POSITION); let N = read(A.NORMAL), UV = read(A.TEXCOORD_0), n = src.length / 3; const all = read(prim.indices);
   const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < src.length; i++) { lo[i % 3] = Math.min(lo[i % 3], src[i]); hi[i % 3] = Math.max(hi[i % 3], src[i]); }
-  const h = hi[1] - lo[1], mid = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2], P = new Float32Array(src.length); for (let i = 0; i < src.length; i++) P[i] = (src[i] - mid[i % 3]) / h;
-  const index = []; for (let t = 0; t < all.length; t += 3) { const f = [all[t], all[t + 1], all[t + 2]]; if (!spec.base || Math.max(...f.map((v) => P[v * 3 + 1])) > spec.base + .004) index.push(...f); }
+  const h = hi[1] - lo[1], mid = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]; let P = new Float32Array(src.length); for (let i = 0; i < src.length; i++) P[i] = (src[i] - mid[i % 3]) / h;
+  const whole = []; for (let t = 0; t < all.length; t += 3) { const f = [all[t], all[t + 1], all[t + 2]]; if (!spec.base || Math.max(...f.map((v) => P[v * 3 + 1])) > spec.base + .004) whole.push(...f); }
+  // Two pictures, one layout each: the strip is wider against the body in the small one.
+  const sheet = { near: { wide: 1024, body: 1024, strip: 512 }, far: { wide: 512, body: 512, strip: 512 } }; let index;
+  for (const s of Object.values(sheet)) { s.lifted = liftHead({ P, N, UV, index: whole, spec, wide: s.wide, tall: s.strip }); s.share = s.body / (s.body + s.strip); s.placed = placeUV({ UV, index: whole, lifted: s.lifted, body: s.share, count: n }); index = s.placed.index; }
+  { const from = sheet.near.placed.from, more = (A, w) => { const o = new Float32Array(A.length + from.length * w); o.set(A); from.forEach((v, i) => { for (let c = 0; c < w; c++) o[A.length + i * w + c] = A[v * w + c]; }); return o; };
+    for (const s of Object.values(sheet)) { s.uv = new Float32Array((n + from.length) * 2); for (let i = 0; i < n; i++) { s.uv[i * 2] = clamp(UV[i * 2]); s.uv[i * 2 + 1] = clamp(UV[i * 2 + 1]) * s.share; } s.uv.set(s.placed.uv, n * 2); }
+    P = more(P, 3); N = more(N, 3); n += from.length; }
   // One id per place, so seams in the texture are not seams in the cloth.
   const place = new Map(), weld = new Uint32Array(n), wp = []; for (let i = 0; i < n; i++) { const key = `${Math.round(P[i * 3] * 4e3)},${Math.round(P[i * 3 + 1] * 4e3)},${Math.round(P[i * 3 + 2] * 4e3)}`; if (!place.has(key)) { place.set(key, wp.length / 3); wp.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); } weld[i] = place.get(key); }
   const near = Array.from({ length: wp.length / 3 }, () => new Set()); for (let t = 0; t < index.length; t += 3) for (let k = 0; k < 3; k++) { const a = weld[index[t + k]], b = weld[index[t + (k + 1) % 3]]; if (a !== b) { near[a].add(b); near[b].add(a); } }
-  const J = rig(spec), W = bind(wp, near.map((s) => [...s]), spec, J), motion = animate(spec, J, spec.robe ? motions.robe : motions.plain), B = BONES.length, U = spec.tall;
+  const J = rig(spec), ring = near.map((s) => [...s]), W = bind(wp, ring, spec, J), limit = limits({ P: wp, W, near: ring, J, spec, bones: BONES, parent: PARENT }), motion = animate(spec, J, spec.robe ? motions.robe : motions.plain, limit), B = BONES.length, U = spec.tall;
   const material = json.materials[prim.material], tex = { base: material.pbrMetallicRoughness.baseColorTexture, mr: material.pbrMetallicRoughness.metallicRoughnessTexture, normal: material.normalTexture }, sizes = [];
-  const image = (key, px, q) => { const t = json.textures[tex[key].index], a = join(tmp, `${id}-${key}`), b = `${a}-${px}.webp`; writeFileSync(a, view(json.images[t.source].bufferView)); execFileSync('python3', ['-I', '-c', `import sys\nfrom PIL import Image\nImage.open(sys.argv[1]).convert('RGB').resize((${px},${px}),Image.LANCZOS).save(sys.argv[2],'WEBP',quality=${q},method=6)`, a, b]); return readFileSync(b); };
+  const image = (key, s, px, q) => { const t = json.textures[tex[key].index], a = join(tmp, `${id}-${key}`), b = `${a}-${px}.webp`, boxes = join(tmp, 'boxes.json'); writeFileSync(a, view(json.images[t.source].bufferView)); writeFileSync(boxes, JSON.stringify(s.lifted.boxes)); execFileSync('python3', ['-I', '-c', COMPOSE, a, b, px, Math.round(px * (s.body + s.strip) / s.wide), s.share, q, boxes, key === 'base' && spec.mend ? 1 : 0, JSON.stringify(key === 'base' ? spec.lens ?? [] : [])].map(String)); return readFileSync(b); };
   for (const far of [false, true]) {
-    let faces = index;
+    const S = sheet[far ? 'far' : 'near'], UV = S.uv; let faces = index;
     if (far) { const attrs = new Float32Array(n * 5), lock = new Uint8Array(n); for (let i = 0; i < n; i++) { attrs.set(N.subarray(i * 3, i * 3 + 3), i * 5); attrs.set(UV.subarray(i * 2, i * 2 + 2), i * 5 + 3); }
       const headed = [[], []]; for (let t = 0; t < index.length; t += 3) headed[Math.min(P[index[t] * 3 + 1], P[index[t + 1] * 3 + 1], P[index[t + 2] * 3 + 1]) > spec.neck - .02 && Math.abs(P[index[t] * 3] - spec.cx) < .13 ? 1 : 0].push(index[t], index[t + 1], index[t + 2]);
-      const seam = new Set(headed[1]); for (const v of headed[0]) if (seam.has(v)) lock[v] = 1; const face = Math.min(headed[1].length, 2000 * 3), cut = (f, want) => f.length ? [...MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(f), P, 3, attrs, 5, [.3, .3, .3, 1, 1], lock, want, .05, ['Prune', 'Permissive'])[0]] : [];
+      const seam = [new Set(headed[0].map((v) => weld[v])), new Set(headed[1].map((v) => weld[v]))]; for (let v = 0; v < n; v++) if (seam[0].has(weld[v]) && seam[1].has(weld[v])) lock[v] = 1; const face = Math.min(headed[1].length, 2000 * 3), cut = (f, want) => f.length ? [...MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(f), P, 3, attrs, 5, [.3, .3, .3, 1, 1], lock, want, .05, ['Prune', 'Permissive'])[0]] : [];
       faces = [...cut(headed[0], FAR * 3 - face), ...cut(headed[1], face)]; }
     const map = new Map(), order = [], ix = Uint16Array.from(faces, (v) => { if (!map.has(v)) { map.set(v, order.length); order.push(v); } return map.get(v); }), m = order.length; if (m > 65535) throw new Error(`${id}: ${m} vertices`);
     const chunks = [], views = [], accessors = []; let size = 0;
@@ -157,8 +178,8 @@ async function build(id, tmp, motions) {
     const animations = Object.entries(motion.clips).map(([name, c]) => { const samplers = [], channels = [], add = (node, path, keep, data, type, extra) => { samplers.push({ input: stamp(Float32Array.from(keep, (k) => c.end * k / (c.count - 1))), output: accessor(data, extra ? 5122 : 5126, type, keep.length, extra ?? {}), interpolation: 'LINEAR' }); channels.push({ sampler: samplers.length - 1, target: { node, path } }); };
       BONES.forEach((b, i) => { const keep = thin(c.count, c.rot[b], 4, .004); add(i, 'rotation', keep, Int16Array.from(keep.flatMap((k) => c.rot[b].slice(k * 4, k * 4 + 4)), (v) => Math.round(v * 32767)), 'VEC4', { normalized: true }); });
       const keep = thin(c.count, c.hips, 3, .0015); add(0, 'translation', keep, Float32Array.from(keep.flatMap((k) => [(c.hips[k * 3] - spec.cx) * U, (c.hips[k * 3 + 1] - spec.base) * U, c.hips[k * 3 + 2] * U])), 'VEC3'); return { name, samplers, channels }; });
-    const px = far ? 512 : 1024, pics = [image('base', px, 86), image('mr', px / 2, 70), image('normal', far ? 256 : 1024, far ? 72 : 80)], bind0 = accessor(inverse, 5126, 'MAT4', B);
-    const doc = { asset: { version: '2.0', generator: 'tools/characters/folk/build.mjs', copyright: `${spec.name}, CC0 1.0, ${spec.page}` }, extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'], scene: 0, scenes: [{ name: 'Scene', nodes: [B + 1], extras: { aetherion: { presentation: 'folk-v1', stride: motion.stride * (J.hips[1] - spec.base) * U / .95, hem: spec.hem && (spec.hem - spec.base) * U, held: spec.grab.some((g) => g[0].startsWith('hand')) || Math.min(...spec.arms) < .25 } } }], nodes,
+    const px = far ? 512 : 1024, pics = [image('base', S, px, far ? 80 : 81), image('mr', S, px / 2, 70), image('normal', S, far ? 256 : 1024, far ? 72 : 76)], bind0 = accessor(inverse, 5126, 'MAT4', B);
+    const doc = { asset: { version: '2.0', generator: 'tools/characters/folk/build.mjs', copyright: `${spec.name}, CC0 1.0, ${spec.page}` }, extensionsUsed: ['EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'], scene: 0, scenes: [{ name: 'Scene', nodes: [B + 1], extras: { aetherion: { presentation: 'folk-v1', stride: motion.stride * (J.hips[1] - spec.base) * U / .95, hem: spec.hem && (spec.hem - spec.base) * U, reach: limit, held: spec.grab.some((g) => g[0].startsWith('hand')) || Math.min(...spec.arms) < .25 } } }], nodes,
       meshes: [{ name: id, primitives: [{ attributes, indices, material: 0 }] }], skins: [{ joints: BONES.map((_, i) => i), skeleton: 0, inverseBindMatrices: bind0 }], materials: [{ name: `folk-${id}`, doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 1 }, metallicFactor: 1, roughnessFactor: 1 }, normalTexture: { index: 2 } }],
       samplers: [{ magFilter: 9729, minFilter: 9987 }], textures: pics.map((_, i) => ({ sampler: 0, extensions: { EXT_texture_webp: { source: i } } })), images: pics.map((p) => ({ mimeType: 'image/webp', bufferView: push(p) })), animations, accessors, bufferViews: views };
     if (size & 3) { chunks.push(Buffer.alloc(-size & 3)); size += -size & 3; } doc.buffers = [{ byteLength: size }];
@@ -166,7 +187,7 @@ async function build(id, tmp, motions) {
     const head = Buffer.alloc(20), sep = Buffer.alloc(8); head.write('glTF'); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + text.length + size, 8); head.writeUInt32LE(text.length, 12); head.write('JSON', 16); sep.writeUInt32LE(size); sep.write('BIN\0', 4);
     writeFileSync(join(out, `${id}${far ? '-far' : ''}.glb`), Buffer.concat([head, text, sep, ...chunks])); sizes.push(`${ix.length / 3} tris ${(28 + text.length + size) >> 10} KB`);
   }
-  console.log(id.padEnd(12), sizes.join(' | '));
+  console.log(id.padEnd(12), sizes.join(' | '), `face ${sheet.near.lifted.scale.toFixed(2)}/${sheet.far.lifted.scale.toFixed(2)}`, ['R', 'L'].map((k) => Object.values(limit[k]).join(' ')).join(' / '));
 }
 
 await MeshoptSimplifier.ready; mkdirSync(out, { recursive: true });

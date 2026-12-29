@@ -5,6 +5,7 @@ import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { applyFinish } from './denizenSurfaces.js';
 import { probeRim, withRim } from './char-material-rim.js';
+import { dressKin, isKin } from './creature/kinSkin.js';
 import { shapeCreature } from './creatureForm.js';
 import { fitCoat, fitEyes } from './wildlife.js';
 import { bodyBox, grainFor, surfaceFor, withCreatureSkin } from './creatureSkin.js';
@@ -41,6 +42,14 @@ export function dressDenizen(body, desc, library, wet, compact) {
       if (mesh.isSkinnedMesh && m.map && m.name.startsWith('oath-')) weatherCloth(m, wet);
     }
   }
+  // An Oath boss is sculpted, painted and rigged as one figure (tools/creatures/bosses): nothing here may recolour or dress it.
+  if (creature && body.meshes.some((mesh) => mesh.material.name === 'sculpt')) {
+    probeRim(body.meshes[0]);
+    for (const { material } of body.meshes) withRim(material);
+    return;
+  }
+  // Every other creature is a sculpt too, shared by the Oaths that have the animal and dyed for each.
+  if (creature && isKin(body)) return dressKin(body, creature, palette, wet);
   if (creature) {
     // Preserve the body's per-texel AO, roughness, metal and tangent-space bake.
     // Only the sculpted additions have metric UVs and an explicit finish tag.

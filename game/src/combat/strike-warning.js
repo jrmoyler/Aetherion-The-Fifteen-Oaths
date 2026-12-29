@@ -3,7 +3,7 @@ import { combatFloor } from './surface.js';
 // Terrain samples keep the rim visible on banks and roads. A brighter fill sweeps out from the
 // creature as the wind-up runs, so the moment the sweep reaches the rim is the moment the blow lands;
 // the last 18 % flashes hot to say "now".
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, ShaderMaterial, DoubleSide, AdditiveBlending, NormalBlending } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, ShaderMaterial, DoubleSide, AdditiveBlending, NormalBlending } from 'three';
 // creature-client: `move` picks the shape (line for a charge or bolt, cone for a breath, ring for a nova, a growing
 // shadow under a dive) and `wind` times it; strikes aimed at other players nearby are drawn too, dimmer.
 // The move table loads with the world, not the title: until it has, only the sim's own sectors and zones are drawn.
@@ -153,6 +153,16 @@ function createFillMaterial(shadow, inner) {
     blending: shadow ? NormalBlending : AdditiveBlending,
   });
   return attachOpacityProxy(mat, 0.16);
+}
+
+/** One unseen mark of each kind for the loading screen to prepare: the first warning of a visit must not come late. */
+export function warningSamples() {
+  const group = new Group(); group.name = 'Warning samples'; group.visible = false;
+  for (const material of [createPerimeterMaterial(false, 0), createFillMaterial(false, 0), createFillMaterial(true, 0)]) {
+    const geometry = new BufferGeometry(); for (const [name, size] of [['position', 3], ['color', 3], ['uv', 2]]) geometry.setAttribute(name, new Float32BufferAttribute(new Float32Array(3 * size), size)); geometry.setIndex([0, 1, 2]);
+    group.add(new Mesh(geometry, material));
+  }
+  return group;
 }
 
 export function inDanger(w, position) {

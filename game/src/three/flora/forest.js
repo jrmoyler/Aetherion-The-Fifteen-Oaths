@@ -111,11 +111,15 @@ export function createForest(ctx, motion) {
 
   /** Photograph the tree from eight sides: colour in one texture, surface direction in the other. */
   function* photograph(sp, tree, again) {
-    const renderer = ctx.renderer, size = low ? 128 : 256, targets = again ?? [0, 1].map((i) => { const t = new THREE.WebGLRenderTarget(size * 4, size * 2, { depthBuffer: true, samples: 4 }); t.texture.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.anisotropy = 4; return t; });
+    const renderer = ctx.renderer, size = low ? 128 : nearEnd < 30 ? 256 : 384, targets = again ?? [0, 1].map((i) => { const t = new THREE.WebGLRenderTarget(size * 4, size * 2, { depthBuffer: true, samples: 4 }); t.texture.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.texture.generateMipmaps = true; t.texture.minFilter = THREE.LinearMipmapLinearFilter; t.texture.anisotropy = 4; return t; });
     const half = tree.S / 2, H = tree.H, camera = new THREE.OrthographicCamera(-half, half, H, 0, .1, tree.S * 4), stage = new THREE.Scene();
     const pass = (map, color, cut, normals) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true, uniforms: { map: { value: map }, tint: { value: new THREE.Color(color) }, cut: { value: cut } },
       vertexShader: 'varying vec2 vUv; varying vec3 vN, vC, vAt; void main(){ vUv = uv; vN = normal; vC = color; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float cut; varying vec2 vUv; varying vec3 vN, vC, vAt; ${SNOW} void main(){ vec4 t = texture2D(map, vUv); if (t.a * 1.25 < cut) discard; ${normals ? 'gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.);' : `gl_FragColor = vec4(${cut && SNOWY.test(sp.key) ? 'snowed(t.rgb * tint * vC, vAt, vC.g)' : 't.rgb * tint * vC'}, 1.);`} }` });
+      fragmentShader: `uniform sampler2D map; uniform vec3 tint; uniform float cut; varying vec2 vUv; varying vec3 vN, vC, vAt; ${SNOW} void main(){ vec4 t = texture2D(map, vUv); if (t.a < cut) discard;
+        // A leaf is smaller than a dot of this picture, and averaged away it leaves a smooth green balloon. Keep what the eye
+        // reads as foliage at that range: sprays that catch the light beside others in shade, and gaps between them.
+        float spray = 1.; if (cut > 0.) { float fine = snowPatch(vAt * 5.5), broad = snowPatch(vAt * 1.7 + 9.); if (fine * .6 + broad * .4 < .27) discard; spray = .5 + .75 * smoothstep(.25, .75, fine) + .3 * (broad - .3); }
+        ${normals ? 'gl_FragColor = vec4(normalize(normalize(vN) + (cut > 0. ? .9 : 0.) * (vec3(snowPatch(vAt * 5.5 + 21.), snowPatch(vAt * 5.5 + 47.), snowPatch(vAt * 5.5 + 83.)) - .5)) * .5 + .5, 1.);' : `gl_FragColor = vec4(${cut && SNOWY.test(sp.key) ? 'snowed(t.rgb * tint * vC, vAt, vC.g)' : 't.rgb * tint * vC * spray'}, 1.);`} }` });
     for (const [n, target] of targets.entries()) {
     yield;
     const save = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new THREE.Color()), auto: renderer.autoClear, shadow: renderer.shadowMap.autoUpdate };

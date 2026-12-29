@@ -9,7 +9,7 @@ import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedMesh, Matri
 // reach: metres at which one metre of error becomes acceptable (a pixel at 1080p is about 1/935 of the distance);
 // speck: metres at which a part of one metre's radius is left out.
 const TIERS = { low: { reach: 210, speck: 260 }, medium: { reach: 380, speck: 520 }, high: { reach: 640, speck: 950 }, ultra: { reach: 1000, speck: 1400 } };
-const PLAIN = /cloth|banner|foliage|leaves|liquid|flame|verdure|shade|halo|water|hem|damask/;   // moves by its vertices, or is made of loose cards
+const PLAIN = /cloth|banner|foliage|leaves|liquid|flame|shade|halo|water|hem|damask/;   // moves by its vertices, or is made of loose cards
 const HEAVY = 3500, WORTH = 2200;
 // Bodies: the error allowed in metres, and the distance that earns it. Within arm's reach of the lens they stay as made.
 const BODY_ERRORS = [.006, .016, .045], BODY_REACH = 620, BODY_CLOSE = 7;

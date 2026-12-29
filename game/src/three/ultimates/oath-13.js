@@ -5,7 +5,7 @@ export default {
     const S = 1.55;
     const cast = s.stay(s.add(k.phantom('illusion', k.geo.duelist, 3))), stage = s.stay(s.follow(s.add(k.disc('illusion', 'sigil', 6)))), lines = [0, 1].map(() => s.add(k.strand('illusion', 0.6, 0.25)));
     const cut = s.add(k.arc('illusion', 4.5, 1, 0.2)), glitter = s.add(k.motes('illusion', 'burst', 260, 4, 5, 0.45)), bow = s.add(k.ring('illusion', 0.2)), dust = s.follow(s.add(k.motes('illusion', 'orbit', 260, 5, 5, 0.3))), spots = s.add(k.pillar('illusion', 'light', 1, 8, 0.4));
-    const masks = s.opt(1, () => k.solid('illusion', k.geo.petal, { count: 9, color: '#f2e6f4', glowAmt: 0.35, rough: 0.35, flat: false }));
+    const masks = s.opt(1, () => k.solid('illusion', k.geo.petal, { count: 9, color: '#f2e6f4', glowAmt: 0.35, rough: 0.35 }));
     const line3 = s.opt(1, () => k.strand('illusion', 0.6, 0.25)), lamp = s.add(k.light('illusion', 5));
     const ls = line3 ? [...lines, line3] : lines, lunge = [0, 0, 0]; let on = false, grow = 0, bowv = 0, tx = 0, tz = 0; stage.u.uB.value = 3; s.linger = 1.6;
     s.on('start', (e) => { on = true; bowv = 0; lunge.fill(0); const ok = s.where(null, s.v), x = ok ? s.v.x : e.x, z = ok ? s.v.z : e.z; tx = x + (e.dx ?? 0) * 8; tz = z + (e.dz ?? 1) * 8; s.run((v) => { grow = v; }, 0.02, 1, 0.3, 0, 'back');

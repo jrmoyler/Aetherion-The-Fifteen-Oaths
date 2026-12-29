@@ -34,7 +34,7 @@ async function stand(id, { hero, creature, wear, x, z, ry = 0 }) {
   if (a && a.want !== want) { creatures.forget(a); a.root.removeFromParent(); a.body.dispose?.(); actors.delete(id); a = null; }
   if (!a) {
     const c = CREATURE_BY_ID[creature], root = new THREE.Group(); root.scaling = root.scale; ctx.scene.add(root);
-    const url = hero ? assets.characterUrl(hero) : await assets.creatureUrl(c.archetype, c.oath), gltf = await assets.load(url), [, n, cls] = hero?.split('-') ?? [];
+    const url = hero ? assets.characterUrl(hero) : await assets.creatureUrl(c.archetype, c.oath, c.id), gltf = await assets.load(url), [, n, cls] = hero?.split('-') ?? [];
     const desc = hero ? { kind: 'player', identity: id, oath: `oath-${n}`, cls } : { kind: 'mob', identity: creature, model: creature, oath: c.oath, creature: c };
     const body = factory.createGltf(gltf, desc, root); if (c) dressDenizen(body, desc, kit, { value: 0 }, ctx.quality.name === 'low');
     installAnimGraph(body, gltf, { kind: desc.kind, creature: c, quality: ctx.quality.name, ground: heightAt });

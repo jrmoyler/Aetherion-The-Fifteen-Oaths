@@ -46,7 +46,7 @@ export async function render(id,frameCount=1){
   const oath=creature?.oath??'oath-'+String([1,4,5,8,9,11][roles.indexOf(role)]??Number(id.slice(5,7))).padStart(2,'0');
   const cls=role?undefined:id.slice(8);
   const desc={kind:creature?'mob':role?'npc':'player',identity:id,role,model:creature?.id,oath,cls:creature?undefined:cls,noWeapon:!!role};
-  const gltf=await assets.load(creature?await assets.creatureUrl(creature.archetype,oath):role?assets.folkUrl(castRole(role,oath)):assets.characterUrl(oath+'-'+cls));
+  const gltf=await assets.load(creature?await assets.creatureUrl(creature.archetype,oath,creature.id):role?assets.folkUrl(castRole(role,oath)):assets.characterUrl(oath+'-'+cls));
   const root=new T.Group();scene.add(root);
   const b=factory.createGltf(gltf,desc,root);
   if(creature)dressDenizen(b,desc,kit);

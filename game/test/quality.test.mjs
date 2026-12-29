@@ -21,7 +21,7 @@ test('pickTier maps device hints to tiers', () => {
   assert.equal(pickTier({ touch: false, mem: 16, cores: 12, gpu: 'integrated' }), 'medium');
   assert.equal(pickTier({ touch: false, mem: 4, cores: 4, gpu: 'integrated' }), 'low');
   assert.equal(pickTier({ touch: false, mem: 32, cores: 16, gpu: 'software' }), 'low');
-  assert.equal(pickTier({ touch: false, mem: 8, cores: 8, gpu: 'unknown' }), 'high');
+  assert.equal(pickTier({ touch: false, mem: 8, cores: 8, gpu: 'unknown' }), 'medium', 'a card nobody can name is not trusted with the high tier');
   assert.equal(pickTier({ touch: false, mem: 4, cores: 4, gpu: 'unknown' }), 'medium');
 });
 
@@ -32,6 +32,7 @@ test('auto detect never selects ultra; every tier declares the render knobs', ()
   for (const t of Object.values(TIERS)) {
     assert.ok(t.msaa >= 1 && t.anisotropy >= 1 && ['medium', 'high'].includes(t.shadowFilter), t.name);
     assert.equal(typeof t.softShadows, 'boolean', t.name);
+    assert.equal(t.water, { low: 'simple', medium: 'sky', high: 'reflective', ultra: 'reflective' }[t.name]);
   }
   assert.equal(TIERS.low.msaa, 1); assert.equal(TIERS.high.msaa, 4); assert.equal(TIERS.ultra.softShadows, true);
 });

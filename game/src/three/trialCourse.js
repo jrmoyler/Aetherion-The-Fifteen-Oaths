@@ -2,6 +2,7 @@
 // Built on demand, without postprocessing, and reused for the whole course.
 import * as T from 'three';
 import { wards } from '../../../shared/ward-plan.js';
+import { sliver } from './sliver.js';
 import { sampleEcho } from '../core/trialEcho.js';
 
 export function createCourse(scene) {
@@ -29,7 +30,7 @@ export function createCourse(scene) {
   }
   const sweep=add(dial,new T.RingGeometry(.865,.965,96,1,Math.PI/2),glow);
   sweep.rotation.x=-Math.PI/2;
-  const prism=new T.OctahedronGeometry(1);
+  const prism=sliver();
   for(const s of [-1,1]){
     const tooth=add(dial,prism,gold);
     tooth.position.set(s*.96,.45,0);
@@ -47,7 +48,7 @@ export function createCourse(scene) {
   burst.frustumCulled=false; root.add(burst);
   const gem=add(echo,prism,haze);
   gem.scale.set(.18,.48,.18);
-  add(echo,new T.TorusGeometry(.33,.016,6,28),haze).rotation.x=.75;
+  add(echo,new T.TorusGeometry(.33,.013,10,64),haze).rotation.x=.75;
   const pose=new T.Object3D();
   let lastMark=-1,flash=-1;
   const stamp=(mesh,i,x,y,z,k,h=k)=>{

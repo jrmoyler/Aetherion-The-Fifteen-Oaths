@@ -86,7 +86,7 @@ export function buildWard(kit,ward,collision){
             for(let j=0;j<5;j++)box('metal',gild,s*(.23+j),y,5.07,.12,.33,.33);
           }
           craft('Wheel',s*3.45,5.19,5.31,.83);
-          for(let j=0;j<15;j++)part('taper','pane',0xc0e6ff,s*(.19+j*.32),h-.39,5.73,.12,.53+.49*Math.sin(j*2.1)**2,.12,0,Math.PI);
+          for(let j=0;j<15;j++)part('taper','water',0xc9e2ee,s*(.19+j*.32+.07*Math.sin(j*5.3)),h-.34-.24*Math.sin(j*2.1)**2,5.73,.055+.03*Math.sin(j*3.7)**2,.42+.62*Math.sin(j*2.1)**2,.06,0,Math.PI);
           break;
         case 2: // Inlaid running frieze and desert sun shades.
           for(let j=0;j<11;j++){
@@ -95,7 +95,7 @@ export function buildWard(kit,ward,collision){
             box('metal',gild,a,h-.94,4.79,.18,.18,.11,0,0,Math.PI/4);
           }
           line([x,4,4.48],[x,6.26,6.68],.1,gild);
-          part('Sail','enamel',s<0?cream:silk,s*2.4,6.44,5.62,2.5,3,4.8,Math.PI/2,0,.08);
+          part('Sail','made cloth',s<0?cream:silk,s*2.4,6.44,5.62,2.5,3,4.8,Math.PI/2,0,.08);
           break;
         case 3: // Double ribbed conservatory bay above each window.
           for(let j=0;j<=5;j++){
@@ -202,7 +202,7 @@ export function buildWard(kit,ward,collision){
     box('wood',oak,0,H-.22,4.7,10.71,.5,.58);
     if(vault){
       part('dome',style===4?'metal':'roof',metal,0,H-.05,0,5.6,3.7,5.6);
-      for(let j=0;j<10;j++)part('ring','patina',gild,0,H,0,5.62,3.78,1.15,Math.PI*j/10);
+      for(let j=0;j<10;j++)part('rib','patina',gild,0,H,0,5.62,3.78,1.15,Math.PI*j/10);
       part('taper','patina',gild,0,H+4.5,0,.26,2,.26);
       if(tower)box('wall',stone,0,H/2+3.1,0,9.6,H-6.2,8.48);
     }else{
@@ -271,7 +271,7 @@ export function buildWard(kit,ward,collision){
     part('ring','patina',gild,0,4.18,0,1,1,1,0,Math.PI/2);
     for(let j=0;j<6;j++)lamp(Math.sin(j*Math.PI/3),4.1,Math.cos(j*Math.PI/3),.61);
     if(![0,2,4,5,6].includes(style) && (busy || (n+i)%3===1)){
-      part('Sail','enamel',silk,0,4.12,5.98,3.26,4.52,9.6,Math.PI/2);
+      part('Sail','made cloth',silk,0,4.12,5.98,3.26,4.52,9.6,Math.PI/2);
       for(let k=0;k<23;k++)part('carved','cloth',k%4===0?gild:silk,k*.407-4.47,3.68,7.43,.37,.38,.095,0,0,0,true);
       for(const s of [-1,1]){
         post(s*4.45,7.53,3.85);

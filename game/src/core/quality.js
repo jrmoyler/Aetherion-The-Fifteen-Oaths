@@ -1,11 +1,13 @@
 // Device capability tiers. Every visual module reads ctx.quality and must degrade gracefully.
 //   renderScale   internal resolution multiplier (dynamic resolution may lower it further)
 //   msaa          hardware multisample count on the scene render target (1 = FXAA only)
-//   shadowFilter  'medium' | 'high' PCF kernel; softShadows = contact-hardening (PCSS) on top
+//   shadowFilter  'medium' (1 texel) | 'high' (wider) PCF disc; softShadows = contact hardening instead (three/softShadows.js)
+//   ssao          GTAO, and with it the resolved scene depth that light shafts and motion blur read (high, ultra)
+//   water         'reflective' draws the shore into a mirror; 'sky' and 'simple' shade only the sky into the water (three/ground/water.js)
 //   anisotropy    texture anisotropic filtering level (clamped to the GPU cap)
 const TIERS = {
   low: { name: 'low', renderScale: 0.8, shadows: false, shadowSize: 1024, cascades: 1, ssao: false, bloom: false, grass: 0.15, drawDistance: 650, particles: 0.35, water: 'simple', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 4 },
-  medium: { name: 'medium', renderScale: 0.9, shadows: true, shadowSize: 1024, cascades: 2, ssao: false, bloom: true, grass: 0.45, drawDistance: 1000, particles: 0.6, water: 'reflective', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 8 },
+  medium: { name: 'medium', renderScale: 0.9, shadows: true, shadowSize: 1024, cascades: 2, ssao: false, bloom: true, grass: 0.45, drawDistance: 1000, particles: 0.6, water: 'sky', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 8 },
   high: { name: 'high', renderScale: 1, shadows: true, shadowSize: 2048, cascades: 3, ssao: true, bloom: true, grass: 0.8, drawDistance: 1500, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: false, anisotropy: 16 },
   ultra: { name: 'ultra', renderScale: 1, shadows: true, shadowSize: 4096, cascades: 4, ssao: true, bloom: true, grass: 1, drawDistance: 2200, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: true, anisotropy: 16 },
 };
@@ -47,7 +49,8 @@ export function pickTier({ touch, mem, cores, gpu }) {
   if (gpu === 'software') return 'low';
   if (gpu === 'discrete') return cores >= 4 ? 'high' : 'medium';
   if (gpu === 'integrated') return cores >= 8 && mem >= 8 ? 'medium' : 'low';
-  return cores >= 8 && mem >= 8 ? 'high' : 'medium';
+  // The browser keeps the name to itself (and some report neither memory nor cores): start in the middle.
+  return 'medium';
 }
 
 export function detectQuality() {

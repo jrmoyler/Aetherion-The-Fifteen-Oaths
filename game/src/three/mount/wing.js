@@ -47,7 +47,7 @@ function clothGeometry(side) {
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; if (side > 0) idx.push(a, a + 1, b, b, a + 1, b + 1); else idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute('aSlack', new BufferAttribute(new Float32Array(slack), 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-const tube = (points, r, sides = 5, seg = points.length * 2) => new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), seg, r, sides);
+const tube = (points, r, sides = 10, seg = points.length * 2) => new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), seg, r, sides);
 
 function half(side, cloth, wood, metal) {
   const g = new Group(), at = (t, s, up = .012) => { const [x, y, z] = surface(t, s); return [side * x, y + up, z]; };
@@ -55,8 +55,8 @@ function half(side, cloth, wood, metal) {
   add(clothGeometry(side), cloth);
   add(tube([0, .15, .3, .4, .55, .75, .9, 1].map((t) => at(t, 0)), .036, 6, 18), wood);
   for (let i = 1; i <= RIBS; i++) { const t = i / RIBS; if (t < 1) add(tube([0, .3, .65, 1.02].map((s) => at(t, s)), .016, 5, 7), wood); }
-  const claw = add(new ConeGeometry(.045, .24, 6), metal); claw.position.set(...at(ELBOW, 0)); claw.rotation.x = Math.PI / 2 - .25; claw.position.z += .1;
-  const tip = add(new ConeGeometry(.03, .2, 5), metal); tip.position.set(...at(1, 0)); tip.rotation.z = -side * 1.9;
+  const claw = add(new ConeGeometry(.045, .24, 14), metal); claw.position.set(...at(ELBOW, 0)); claw.rotation.x = Math.PI / 2 - .25; claw.position.z += .1;
+  const tip = add(new ConeGeometry(.03, .2, 14), metal); tip.position.set(...at(1, 0)); tip.rotation.z = -side * 1.9;
   const wire = add(tube([[side * .3, -.42, .5], at(ELBOW, .04, -.02)], .006, 3, 1), metal); wire.castShadow = false;
   return g;
 }
@@ -76,9 +76,9 @@ export function buildGlider(oath) {
   const left = half(1, cloth, wood, metal), right = half(-1, cloth, wood, metal);
   const add = (geometry, material, x = 0, y = 0, z = 0) => { const m = new Mesh(geometry, material); m.position.set(x, y, z); m.castShadow = true; root.add(m); return m; };
   add(tube([[0, .1, .8], [0, .07, .2], [0, .05, -.6], [0, .12, -1.35]], .032, 6, 10), wood); // keel
-  add(new ConeGeometry(.06, .3, 6), metal, 0, .1, .92).rotation.x = Math.PI / 2;
-  add(new CylinderGeometry(.021, .021, .78, 7), wood, 0, -.42, .5).rotation.z = Math.PI / 2;
-  for (const s of [-1, 1]) { add(tube([[s * .06, .06, .34], [s * .34, -.42, .5]], .017, 5, 2), wood); add(new CylinderGeometry(.03, .03, .16, 7), metal, s * .27, -.42, .5).rotation.z = Math.PI / 2; }
+  add(new ConeGeometry(.06, .3, 16), metal, 0, .1, .92).rotation.x = Math.PI / 2;
+  add(new CylinderGeometry(.021, .021, .78, 14), wood, 0, -.42, .5).rotation.z = Math.PI / 2;
+  for (const s of [-1, 1]) { add(tube([[s * .06, .06, .34], [s * .34, -.42, .5]], .017, 10, 2), wood); add(new CylinderGeometry(.03, .03, .16, 14), metal, s * .27, -.42, .5).rotation.z = Math.PI / 2; }
   // Two long pennons off the tail, in links so that they ripple.
   const pennons = [];
   for (const s of [-1, 1]) { let parent = root; for (let i = 0; i < 4; i++) { const link = new Group(); link.position.set(i ? 0 : s * .07, i ? 0 : .1, i ? -.24 : -1.3); const strip = new Mesh(new BoxGeometry(.085 - i * .014, .008, .25).translate(0, 0, -.12), i % 2 ? metal : cloth); link.add(strip); parent.add(link); parent = link; pennons.push({ link, phase: i * .9 + s }); } }

@@ -68,13 +68,13 @@ export class WeaponMesh {
  * A ridged blade standing on +Y from y = 0, flat-faceted across and smooth along.
  * @param o.length metres; o.width full width at the base; o.thick spine thickness; o.segments rows along
  * @param o.edge (t, side) => width multiplier for the left (-1) and right (+1) edge; o.bend (t) => centre offset (m)
- * @param o.taper (t) => 0..1 overall width; o.fuller true for a flat channel between two ridges
+ * @param o.taper (t) => 0..1 overall width; o.fuller true for a channel between two ridges, 'flat' for the lighter one that swords flying in numbers carry
  * Returns the geometry and `tip` [x, y].
  */
 const smooth01 = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 
 export function bladeGeometry({ length, width, thick, segments = 24, edge = () => 1, bend = () => 0, taper = (t) => 1 - t ** 3, fuller = false, single = false }) {
-  const rows = [], concaveFuller = fuller && segments >= 16;
+  const rows = [], concaveFuller = fuller && fuller !== 'flat' && segments >= 16;
   for (let i = 0; i <= segments; i++) {
     const t = i / segments, w = width * .5 * Math.max(.0001, taper(t)), cx = bend(t), th = thick * .5 * Math.max(.04, Math.min(1, taper(t) * 1.6));
     const left = cx - w * (single ? .28 : edge(t, -1)), right = cx + w * edge(t, 1), y = t * length;

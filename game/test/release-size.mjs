@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
+import { NOT_THE_GAME, OFFLINE_CACHES } from '../offlineCaches.js';
 const dist = new URL('../dist/', import.meta.url);
 const read = path => readFileSync(new URL(path, dist));
 const markup = read('index.html').toString();
@@ -64,7 +65,17 @@ for (const url of plan.enter) assert.ok(later.has(url), 'fetched ahead of Play b
 assert.ok(plan.enter.some((url) => /\/world-/.test(url)), 'the world is not fetched ahead of Play');
 assert.ok(modules.filter((name) => /^simWorker-/.test(name)).every((name) => offline(name)), 'offline play needs the simulation');
 assert.ok(installed.length <= 80 && install < 7_000_000, `first install is ${installed.length} files, ${install} bytes`);
-assert.ok(fill < 72_000_000, `the whole offline copy is ${fill} bytes`);
+// The offline copy is the whole game: every built file is installed, or listed, or named as no part of it; and every
+// listed one has a shelf in the service worker with room to spare for all of its neighbours and the releases to come.
+const built = readdirSync(dist, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => `${e.parentPath}/${e.name}`.split('/dist/')[1].replace(/^\/+/, ''));
+const forgotten = built.filter((url) => !later.has(url) && !installed.includes(url) && !NOT_THE_GAME.some((rule) => rule.test(url)));
+assert.deepEqual(forgotten, [], 'offline, the game would miss these files');
+const shelves = new Map(OFFLINE_CACHES.map((c) => [c, 0]));
+for (const url of later) { const shelf = OFFLINE_CACHES.find((c) => c.urlPattern({ url: new URL(url, 'https://game.example/'), sameOrigin: true })); assert.ok(shelf, 'the service worker would not keep ' + url); shelves.set(shelf, shelves.get(shelf) + 1); }
+for (const [{ options }, files] of shelves) assert.ok(files * 1.5 < options.expiration.maxEntries && !options.expiration.maxAgeSeconds, `${options.cacheName} holds ${files} files`);
+for (const [url, , mark] of plan.files) assert.match(mark, /^[0-9a-f]{8}$/, url);
+// No budget on its size (the owner's decision, December 2026): it is fetched behind the game, or when a player asks for it.
+assert.ok(fill < 900_000_000, `the whole offline copy is ${fill} bytes: more than a browser can be expected to keep`);
 let largest = 0, all = 0, title = 0, zipped = 0;
 for (const name of modules) {
   const data = read('assets/' + name);
@@ -88,4 +99,5 @@ assert.ok(largest < 2_700_000, 'individual JS file exceeds budget');
 assert.ok(title < 3_200_000 && zipped < 1_200_000, 'title JS exceeds budget');
 // Raised from 24.6 MB for the connect-and-play upgrade (thirty ultimates, fifteen boss scripts, weapons, animals, and 4,930 spellbook casts in on-demand packs); everything added loads after the title (docs/upgrades/CONNECT_AND_PLAY.md).
 // The long story (some 63,000 words) is held by the offline realm's worker and by the journal's lazy index.
-assert.ok(all < 29_600_000, 'combined JS exceeds budget');
+// Raised from 29.6 MB for the city worker (313 kB with its own copy of three's geometry): towns are built off the main thread, which used to stop the game for up to three seconds. It loads after the title.
+assert.ok(all < 29_900_000, 'combined JS exceeds budget');

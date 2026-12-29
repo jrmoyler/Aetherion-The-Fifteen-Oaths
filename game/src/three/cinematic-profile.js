@@ -6,6 +6,8 @@ export function cinematicProfile(quality = {}) {
   return {
     ao: Boolean(quality.ssao && high), aoScale: quality.name === 'ultra' ? .75 : .5,
     aoSamples: quality.name === 'ultra' ? 16 : 8, aoIntensity: .65,
+    // Ray steps of the light shafts, and the depth-based motion blur. Both read the resolved scene depth.
+    shafts: quality.ssao && high ? (quality.name === 'ultra' ? 28 : 18) : 0, motionBlur: Boolean(quality.ssao && high),
     bloom: Boolean(quality.bloom), bloomStrength: .26, bloomRadius: .12, bloomThreshold: 1.9,
     contrast: 1.025, saturation: .98, vignette: .08,
     practicalLights: quality.name === 'low' ? 2 : quality.name === 'medium' ? 4 : 6,
@@ -57,17 +59,13 @@ export function realmMood(biome) { return REALM_MOOD[biome] ?? NEUTRAL_MOOD; }
  */
 export const CinematicGrade = {
   uniforms: {
-    pan: { value:[0,0] }, tDiffuse: { value: null }, contrast: { value: .38 }, saturation: { value: 1.0 }, vignette: { value: .28 },
+    tDiffuse: { value: null }, contrast: { value: .38 }, saturation: { value: 1.0 }, vignette: { value: .28 },
     shadowTint: { value: [.12, .14, .2] }, lightTint: { value: [1, .96, .9] }, split: { value: .55 }, time: { value: 0 },
   },
   vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 pan; uniform float contrast, saturation, vignette, split, time; uniform vec3 shadowTint, lightTint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, saturation, vignette, split, time; uniform vec3 shadowTint, lightTint; varying vec2 vUv;
   void main(){
     vec4 tex=texture2D(tDiffuse,vUv); vec3 c=clamp(tex.rgb,0.,1.);
-    if(dot(pan,pan)>0.00000008){
-      vec2 trail=pan*smoothstep(.04,.48,length(vUv-.5));
-      c=mix(c,.5*(texture2D(tDiffuse,vUv-trail).rgb+texture2D(tDiffuse,vUv+trail).rgb),.38);
-    }
     c=mix(c,c*c*(3.-2.*c),contrast);
     float l=dot(c,vec3(.2126,.7152,.0722));
     c=mix(vec3(l),c,saturation);

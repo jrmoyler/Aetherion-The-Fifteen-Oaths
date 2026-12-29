@@ -28,7 +28,7 @@ function tablet(edge) {
     add(new T.BoxGeometry(103,3,9).translate(0,i*68,1),brass);
     add(new T.BoxGeometry(3,136,9).translate(i*50,0,1),brass);
     for (const j of [-1,1])
-      add(new T.CylinderGeometry(3,3,21,8).translate(i*54,j*46,0),brass);
+      add(new T.CylinderGeometry(3,3,21,20).translate(i*54,j*46,0),brass);
   }
   const geometry=mergeGeometries(pieces);
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));

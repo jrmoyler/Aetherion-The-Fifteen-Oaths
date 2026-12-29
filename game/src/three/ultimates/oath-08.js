@@ -2,7 +2,7 @@
 // Distillation Column: a walking still that grows on what it is fed.
 export default {
   ninja(s, k) {
-    const flask = s.add(k.solid('poison', k.geo.flask, { color: '#5f8f1c', glowAmt: 0.55, rough: 0.08, metal: 0.2, flat: false })), vials = s.add(k.solid('poison', k.geo.glass, { count: 6, color: '#7fae2a', glowAmt: 0.6, rough: 0.08, metal: 0.1, flat: false })), cone = s.add(k.arc('poison', 9, 0.5, 0.1));
+    const flask = s.add(k.solid('poison', k.geo.flask, { color: '#5f8f1c', glowAmt: 0.55, rough: 0.08, metal: 0.2 })), vials = s.add(k.solid('poison', k.geo.glass, { count: 6, color: '#7fae2a', glowAmt: 0.6, rough: 0.08, metal: 0.1 })), cone = s.add(k.arc('poison', 9, 0.5, 0.1));
     const acid = [0, 1].map(() => s.stay(s.add(k.disc('poison', 'molten', 4)))), crowns = [0, 1].map(() => s.add(k.pillar('poison', 'crown', 2.3, 4.6))), splash = s.add(k.motes('poison', 'burst', 300, 5, 5, 0.5)), sig = s.add(k.disc('poison', 'sigil', 3));
     const third = s.opt(1, () => k.pillar('poison', 'crown', 2.3, 4.6)), column = s.opt(1, () => k.pillar('poison', 'water', 0.7, 8)), ring = s.opt(1, () => k.ring('poison', 0.22)), fumes = s.opt(1, () => k.pillar('poison', 'vapour', 3, 5, 0.6)), drip = s.opt(2, () => k.motes('poison', 'fountain', 200, 3, 2.5, 0.4)), lamp = s.add(k.light('poison', 5));
     const gs = third ? [...crowns, third] : crowns; if (column) { column.u.uA.value = 4; column.u.uB.value = 0.5; } let ids = [], j = 0; sig.u.uB.value = 6; s.linger = 1.8; s.air(vials); s.air(flask);
@@ -13,7 +13,7 @@ export default {
     s.each((dt, t) => { if (!vials.mesh.visible) return; for (let i = 0; i < 6; i++) { if (i < ids.length && s.where(ids[i], s.v)) vials.place(i, s.v.x, s.v.y + 2.5 + 0.1 * Math.sin(t * 3 + i * 1.7), s.v.z, t * 0.8 + i, 0.9, 1.2, 0.9); else vials.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); } });
   },
   sorcerer(s, k) {
-    const glass = s.add(k.solid('poison', k.geo.pillar, { color: '#bfe07a', glowAmt: 0.5, rough: 0.05, flat: false, opacity: 0.3 })), vapour = s.add(k.pillar('poison', 'vapour', 1, 11)), plates = s.add(k.solid('poison', k.geo.sphere, { count: 5, color: '#3a4230', glowAmt: 0.12, rough: 0.35, metal: 0.8, flat: false }));
+    const glass = s.add(k.solid('poison', k.geo.pillar, { stuff: 'glass', color: '#bfe07a', glowAmt: 0.5, rough: 0.05, opacity: 0.3 })), vapour = s.add(k.pillar('poison', 'vapour', 1, 11)), plates = s.add(k.solid('poison', k.geo.sphere, { count: 5, stuff: 'metal', color: '#3a4230', glowAmt: 0.12, rough: 0.35, metal: 0.8 }));
     const pool = s.add(k.disc('poison', 'vortex', 1)), ring = s.add(k.ring('poison', 0.2)), bubbles = s.add(k.motes('poison', 'rise', 380, 1, 10, 0.4)), sig = s.add(k.disc('poison', 'sigil', 2.4)), burst = s.add(k.motes('poison', 'burst', 300, 7, 5, 0.45));
     const spill = s.stay(s.add(k.disc('poison', 'molten', 1))); s.stay(plates); s.linger = 1.7;
     const head = s.opt(1, () => k.pillar('poison', 'flame', 1, 4, 0.7)), crown = s.opt(1, () => k.pillar('poison', 'crown', 1, 5)), lamp = s.add(k.light('poison', 6));

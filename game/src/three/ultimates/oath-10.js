@@ -2,8 +2,8 @@
 // Predicted Impact: a reticle, a lock, and the thing the reticle promised.
 export default {
   ninja(s, k) {
-    const R = 8, core = s.add(k.solid('gravity', k.geo.sphere, { color: '#07050f', glowAmt: 0.25, rough: 0.2, metal: 0.9, flat: false })), disk = s.add(k.disc('gravity', 'vortex', R)), dark = s.add(k.shade('gravity', R * 1.6, 0.8));
-    const moons = s.add(k.solid('gravity', k.geo.rock, { count: 10, color: '#4a3f78', glowAmt: 0.45, rough: 0.8 })), halo = s.add(k.ring('cosmic', 0.12)), shock = s.add(k.ring('gravity', 0.3)), stars = s.add(k.motes('cosmic', 'orbit', 380, R, 3, 0.3));
+    const R = 8, core = s.add(k.solid('gravity', k.geo.sphere, { stuff: 'ice', color: '#07050f', glowAmt: 0.25, rough: 0.2, metal: 0.9 })), disk = s.add(k.disc('gravity', 'vortex', R)), dark = s.add(k.shade('gravity', R * 1.6, 0.8));
+    const moons = s.add(k.solid('gravity', k.geo.rock, { stuff: 'ice', count: 10, color: '#4a3f78', glowAmt: 0.45, rough: 0.8 })), halo = s.add(k.ring('cosmic', 0.12)), shock = s.add(k.ring('gravity', 0.3)), stars = s.add(k.motes('cosmic', 'orbit', 380, R, 3, 0.3));
     const debris = s.add(k.motes('gravity', 'burst', 320, R * 1.3, 6, 0.42)), scar = s.opt(1, () => s.stay(k.disc('gravity', 'crack', R * 0.8))), lens = s.opt(2, () => k.dome('cosmic', 'facets', 2.6, 0.5)), lamp = s.add(k.light('cosmic', 7));
     let x = 0, z = 0, sq = 1, live = false; s.stay(moons); s.linger = 1.6;
     s.on('start', (e) => { live = false; x = e.x; z = e.z; s.at(dark, x, z); s.go(dark.u.uGrow, 1, 0.4, 0, 'out', 0); s.ringOut(shock, x, z, R, 1, 0.4); s.at(core, x, z, 3.2); s.run((v) => core.mesh.scale.setScalar(v), 0.01, 0.8, 0.35, 0, 'back'); });

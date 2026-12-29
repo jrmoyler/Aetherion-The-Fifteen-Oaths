@@ -15,7 +15,7 @@ export default {
     s.each((dt, t) => { if (!oaths.mesh.visible) return; for (let i = 0; i < 6; i++) { if (i < ids.length && s.where(ids[i], s.v)) put(i, t, down); else oaths.place(i, 0, -90, 0, 0, 0.001, 0.001, 0.001); } });
   },
   sorcerer(s, k) {
-    const L = 16, noon = s.add(k.arc('light', L, 0.11, 0.02)), edge = s.add(k.arc('holy', L, 0.03, 0.02, 0.9)), dial = s.add(k.disc('light', 'clock', L)), gnomon = s.add(k.solid('light', k.geo.plumb, { color: '#f4d58a', glowAmt: 0.9, rough: 0.25, metal: 0.8, flat: false }));
+    const L = 16, noon = s.add(k.arc('light', L, 0.11, 0.02)), edge = s.add(k.arc('holy', L, 0.03, 0.02, 0.9)), dial = s.add(k.disc('light', 'clock', L)), gnomon = s.add(k.solid('light', k.geo.plumb, { color: '#f4d58a', glowAmt: 0.9, rough: 0.25, metal: 0.8 }));
     const shaft = s.add(k.pillar('light', 'light', 0.7, 14, 0.5)), burn = s.stay(s.add(k.arc('fire', L, 0.8, 0.12, 0.8))), scorch = s.add(k.arc('fire', L, 0.4, 0.05, 0.35)), ring = s.add(k.ring('light', 0.15)), dust = s.add(k.motes('light', 'rise', 380, L * 0.7, 4, 0.3));
     const flare = s.opt(1, () => k.motes('holy', 'burst', 260, 5, 4, 0.4)), shade = s.opt(1, () => k.shade('light', L * 1.2, 0.35)), glass = s.opt(1, () => s.stay(k.disc('fire', 'crack', L * 0.55))), lamp = s.add(k.light('light', 8, 34));
     s.stay(dial); s.stay(gnomon); s.linger = 1.8;

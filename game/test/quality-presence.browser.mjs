@@ -39,11 +39,16 @@ try {
         let changed = 0; for (let i = 0; i < full.length; i += 4) if (Math.abs(full[i] - bare[i]) + Math.abs(full[i + 1] - bare[i + 1]) + Math.abs(full[i + 2] - bare[i + 2]) > 24) changed++;
         rows.push({ name, here, share: changed / (W * H), least });
       };
+      // A body outside the picture is left out on purpose.
+camera.updateMatrixWorld(); const ahead = (a) => { const p = a.position.clone().applyMatrix4(camera.matrixWorldInverse), d = -p.z; p.applyMatrix4(camera.projectionMatrix); return d > 2 && Math.abs(p.x) < .95 && Math.abs(p.y) < .95; };
       const people = []; c.actors.forEach((a) => people.push(a)); people.sort((a, b) => a.dist - b.dist);
-      const hidden = people.filter((a) => a !== c.actors.player && a.dist < 60 && !(a.visible && a.body?.root.visible)).map((a) => a.name);
+      const hidden = people.filter((a) => a !== c.actors.player && a.dist < 60 && ahead(a) && !(a.visible && a.body?.root.visible)).map((a) => a.name);
       look(home, [2.2, 2, 3.6]); probe('hero', [c.actors.player.body.root], .01);
       const npc = people.find((a) => a.kind === 'npc'); if (npc) { look(npc.position, [1.6, 1.8, 3.4]); probe('resident', [npc.body?.root], .01); }
-      const mob = people.find((a) => a.kind === 'mob' && a.bodyUrl); if (mob) { look(mob.position, [3, 2, 5]); probe('creature', [mob.body?.root], .005); }
+      const mob = people.find((a) => a.kind === 'mob' && a.bodyUrl); if (mob) { mob.body.setVisible(true); look(mob.position, [3, 2, 5]);
+        // It has not been in the picture yet. In play its shaders arrive a few frames later; here the frames are drawn by hand.
+        for (let i = 0; i < 100 && c.render.gate.held !== window.heldBefore; i++) { window.heldBefore = c.render.gate.held; picture(); c.render.gate.flush(); await new Promise((r) => setTimeout(r, 20)); }
+        probe('creature', [mob.body?.root], .005); }
       const centre = { x: cx, y: heightAt(cx, cz), z: cz };
       // The way to the next task, wherever it is.
       const beacon = scene.getObjectByName('Tracked covenant destination'); if (beacon?.visible) { look(beacon.position, [4, 3, 7]); probe('objective', [beacon], .0015); }

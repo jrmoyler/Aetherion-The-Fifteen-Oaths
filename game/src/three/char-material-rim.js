@@ -17,6 +17,9 @@ export const RIM_UNIFORMS = {
   cmRimPower: { value: 2.8 },
 };
 
+/** About a head's breadth in the key light's shadow depth: closer blockers are the body itself (character/heroSkin.js). */
+export const SELF_SHADE = { value: .001 };
+
 /** GLSL, inserted after <lights_fragment_end>. Adds to directDiffuse so it is shadow-free and tone-mapped. */
 export const RIM_PARS = /* glsl */`
 uniform vec3 cmRimColor; uniform vec3 cmRimDir; uniform vec3 cmKeyDir; uniform float cmRimPower;
@@ -137,6 +140,7 @@ export function updateRim(renderer, scene, camera) {
   if (!camera) return;
   let keyY = .5, keyIntensity = 0, keyColor = [1, 1, 1];
   if (key) {
+    const lens = key.shadow?.camera; if (lens) SELF_SHADE.value = .32 / (lens.far - lens.near);
     key.getWorldPosition(lv); key.target.getWorldPosition(tmp); lv.sub(tmp).normalize();
     keyY = lv.y; keyIntensity = key.intensity; keyColor = [key.color.r, key.color.g, key.color.b];
     // Kicker in view space: opposite the key across the screen, from slightly above and behind the subject.

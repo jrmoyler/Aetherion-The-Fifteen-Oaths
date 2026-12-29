@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { Group } from 'three';
+import { Group, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { wards } from '../../../shared/ward-plan.js';
@@ -13,6 +13,8 @@ import * as terrain from '../../../shared/terrain.js';
 import { craftKit } from './wardKit.js';
 import { buildWard } from './wardArchitecture.js';
 import { installRoadSolids } from './roadDistricts.js';
+// The sculpts carry pictures, which only a browser can decode.
+const pictures=()=>({name:'EXT_texture_webp',loadTexture:async()=>new Texture()});
 
 registerHooks({resolve(id,context,next){
   return next(id.startsWith('@shared/')?new URL('../../../shared/'+id.slice(8),import.meta.url).href:id,context);
@@ -21,7 +23,7 @@ const { CollisionWorld }=await import('../core/collision.js');
 const { PlayerController }=await import('../actors/controller.js');
 async function read(name){
   const b=readFileSync(new URL('../../public/districts/'+name+'.glb',import.meta.url));
-  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
+  return (await new GLTFLoader().register(pictures).setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')).scene;
 }
 const kit=craftKit(await read('Craft'));
 

@@ -145,13 +145,13 @@ test('sanctuary floor, plaza prop, and architecture shaders wire deep PBR relief
     return shader;
   };
 
-  // Floor shader (:floor-7:) with bevel/groove normal perturbation, burnished inlays, meniscus + ripples, and <= 1.5 dusk Fresnel.
+  // Floor shader (:floor-8:) with bevel/groove normal perturbation, burnished inlays, meniscus + ripples, and <= 1.5 dusk Fresnel.
   const floorMaps = surfaceMaps('paving', 'flagstone', 128);
   for (const id of ['oath-01', 'oath-02']) {
     const mat = architectureMaterial('#7a7670', { maps: floorMaps });
     const floor = { id, square: id === 'oath-02', inks: ['#b8904a', '#5a4e3c'], rings: [{ x: 0, z: 0, r: 8, h: .25, ink: 0 }], strips: [], splats: [[4, 4, 1, 1]], lanes: [[0, -10, 0, 10, 2]] };
     layFloor(mat, floor, 'pave', false, { value: 1 });
-    assert.match(mat.customProgramCacheKey(), /:floor-7:/);
+    assert.match(mat.customProgramCacheKey(), /:floor-8:/);
     const shader = compile(mat);
     assert.match(shader.fragmentShader, /float bevelH=/, `${id}: bevel/inlay-groove normal perturbation`);
     assert.match(shader.fragmentShader, /float burnish=smoothstep/, `${id}: foot-burnished metal inlay`);

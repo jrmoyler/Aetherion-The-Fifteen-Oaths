@@ -2,20 +2,22 @@ import { test } from 'node:test';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { Matrix4 } from 'three';
+import { Matrix4, Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { wards } from '../../../shared/ward-plan.js';
 import { trialFor,trialHeight } from '../../../shared/ward-trials.js';
 import { craftKit } from './wardKit.js';
 import { buildWard } from './wardArchitecture.js';
+// The sculpts carry pictures, which only a browser can decode.
+const pictures=()=>({name:'EXT_texture_webp',loadTexture:async()=>new Texture()});
 
 registerHooks({resolve(id,context,next){
   return next(id.startsWith('@shared/')?new URL('../../../shared/'+id.slice(8),import.meta.url).href:id,context);
 }});
 const { CollisionWorld }=await import('../core/collision.js');
 const file=readFileSync(new URL('../../public/districts/Craft.glb',import.meta.url));
-const kit=craftKit((await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(
+const kit=craftKit((await new GLTFLoader().register(pictures).setMeshoptDecoder(MeshoptDecoder).parseAsync(
   file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'')).scene);
 
 for(const n of [9,15,16]) test(trialFor(n).name+' · every segment and lift clears the live capsule',()=>{
