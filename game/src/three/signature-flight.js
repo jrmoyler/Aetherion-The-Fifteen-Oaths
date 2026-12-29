@@ -21,7 +21,7 @@ export function flightAt(kind, u, dist, age, seed = 0, out = {}) {
     case 'fork': { const k = floor(age * 22) + seed * 7; out.side = (hash(k) - .5) * 1.5 * e; out.up = (hash(k + .5) - .5) * 1.0 * e; out.roll = hash(k + .3) * 6.28; break; }
     case 'swim':   out.side = sin(age * 10) * .62 * e; out.up = sin(age * 5 + 1) * .22 * e; out.roll = sin(age * 10 + 1.2) * .5; break;
     case 'bound':  { const hops = max(1, Math.round(dist / 4.2)); out.ground = smooth(u * 5) * (1 - smooth((u - .84) * 6.5)); out.up = .42 + abs(sin(u * PI * hops)) * .75; out.tumble = age * 13; break; }
-    case 'curve':  out.side = s * e * min(3.4, dist * .24); out.up = e * .25; out.roll = s * -.4 * e; out.tumble = 0; break;
+    case 'curve':  out.side = s * e * min(3.4, dist * .24); out.up = e * .25; out.roll = s * (-.3 - .5 * e); out.tumble = .4; break;
     case 'spiral': out.side = cos(age * 13) * .5 * e; out.up = sin(age * 13) * .5 * e; out.roll = age * 13; break;
     case 'lob':    out.up = e * (.9 + dist * .19); out.tumble = age * 9; break;
     case 'spear':  out.roll = age * 9; break;

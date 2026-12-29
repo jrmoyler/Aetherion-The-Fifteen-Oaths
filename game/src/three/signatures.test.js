@@ -7,16 +7,17 @@ registerHooks({ resolve: (id, ctx, next) => next(id.startsWith('@shared/') ? new
 const { SIGNATURES, basicFor, strikeClips, SHOT } = await import('@shared/signatures.js');
 const { OATHS } = await import('@shared/oaths.js');
 const { CLIP_IMPACT } = await import('./combat-clips.js').then((m) => ({ CLIP_IMPACT: m.contactTime }));
-const { SHOTS, STRIKES, sculptor, eruption } = await import('./signature-shapes.js');
+const { SHOTS, STRIKES, BURSTS, sculptor, creatureShot, eruption } = await import('./signature-shapes.js');
 const { flightAt, bodyMotion, maulMotion } = await import('./signature-flight.js');
 const { createSignatures, paintOf } = await import('./signature-fx.js');
+const { STUFF, surfaces } = await import('./signature-surface.js');
 const { createStrikeWarnings } = await import('../combat/strike-warning.js');
 
 const distinct = (list) => new Set(list).size === list.length;
 
 test('every Oath has its own named shot, strike, flight, body and chain', () => {
   assert.equal(SIGNATURES.length, OATHS.length);
-  for (const pick of [(s) => s.shot.name, (s) => s.shot.flight, (s) => s.strike.name, (s) => s.strike.body, (s) => SHOTS[s.element], (s) => STRIKES[s.element], (s) => String(SHOTS[s.element]), (s) => String(STRIKES[s.element])]) assert.ok(distinct(SIGNATURES.map(pick)));
+  for (const pick of [(s) => s.shot.name, (s) => s.shot.flight, (s) => s.strike.name, (s) => s.strike.body, (s) => SHOTS[s.element], (s) => STRIKES[s.element], (s) => String(BURSTS[s.element]), (s) => String(SHOTS[s.element]), (s) => String(STRIKES[s.element])]) assert.ok(distinct(SIGNATURES.map(pick)));
   for (const s of SIGNATURES) for (const c of [...s.strike.clips, ...s.strike.quick]) assert.ok(c === 'cast_release' || CLIP_IMPACT(c) > 0, c);
 });
 
@@ -43,17 +44,38 @@ test('fifteen bodies move fifteen ways and come back to rest; a creature gathers
 });
 
 test('shapes are finite, solid and light enough for a phone', () => {
-  for (const { element } of SIGNATURES) for (const make of [(p) => SHOTS[element](p), (p) => STRIKES[element](p, 1, true), (p) => eruption(p, element, { kind: 'zone', reach: 4, detail: 1 })]) {
-    const s = sculptor(); make(s.pen); const g = s.build();
-    const a = g.attributes.position; assert.ok(a.count > 20 && a.count < 9000, `${element}: ${a.count}`); for (const v of a.array) assert.ok(Number.isFinite(v));
+  for (const { element } of SIGNATURES) for (const make of [(p) => SHOTS[element](p), (p) => STRIKES[element](p, 1, true), (p) => BURSTS[element](p), (p) => creatureShot(p, element), (p) => eruption(p, element, { kind: 'zone', reach: 4, detail: 1 })]) {
+    const s = sculptor(); make(s.pen); const { body, air } = s.build();
+    assert.equal(body.instanceCount, 2, 'the body draws its own dark edge'); assert.ok(air.index.count > 0, `${element} moves some air`);
+    for (const g of [body, air]) { const n = g.attributes.position.count; assert.ok(n > 10 && n < 9000, `${element}: ${n}`); for (const name in g.attributes) for (const v of g.attributes[name].array) assert.ok(Number.isFinite(v), `${element} ${name}`); }
+    const N = body.attributes.normal.array; for (let i = 0; i < N.length; i += 3) assert.ok(Math.abs(Math.hypot(N[i], N[i + 1], N[i + 2]) - 1) < 1e-3, `${element} has whole normals`);
   }
+});
+
+test('a slow device is given fewer triangles, never another shape', () => {
+  const tris = (make, fine) => { const s = sculptor(fine); make(s.pen); const g = s.build(); return (g.body.index.count + g.air.index.count) / 3; };
+  for (const { element } of SIGNATURES) for (const make of [SHOTS[element], (p) => STRIKES[element](p, 1, true), BURSTS[element]]) { const low = tris(make, .4), high = tris(make, 1); assert.ok(low <= high && low < 2600 && high < 5000, `${element}: ${low} of ${high}`); }
+});
+
+test('two programs finish every signature, and each Oath is made of its own stuff', () => {
+  const root = new Scene(), fx = createSignatures(root, { name: 'high' }), seen = new Set();
+  fx.group.traverse((o) => { if (o.material) seen.add(o.material.vertexShader + o.material.fragmentShader + JSON.stringify(o.material.defines)); });
+  assert.equal(seen.size, 2); fx.dispose();
+  assert.ok(distinct(SIGNATURES.map((s) => paintOf(s.element).stuff)));
+  const { solid } = surfaces({}, true); for (const [name, n] of Object.entries(STUFF)) if (n >= 0 && name !== 'hot') assert.ok(solid.fragmentShader.includes(`stuff == ${n})`), name);
+});
+
+test('the light on a signature is the day it is in', () => {
+  const sun = { position: new Vector3(10, 10, 0), target: { position: new Vector3() }, intensity: 0 }, fx = createSignatures(new Scene(), { name: 'low' }, () => sun);
+  fx.strike('water', { x: 0, y: 0, z: 0, yaw: 0 }); fx.update(.01); const u = fx.group.children[0].children[0].material.uniforms;
+  assert.ok(u.uSun.value.x > .7 && Math.abs(u.uSun.value.length() - 1) < 1e-6 && u.uDay.value < .5); fx.dispose();
 });
 
 test('an unseen signature costs nothing, a seen one lives on the pool, and no two Oaths wear one colour', () => {
   for (const name of ['low', 'high']) {
     const root = new Scene(), fx = createSignatures(root, { name }); assert.equal(fx.group.visible, false);
-    for (const { element } of SIGNATURES) { fx.strike(element, { x: 0, y: 0, z: 0, yaw: 0, size: 1 }); fx.erupt(element, new Vector3(), 0, { kind: 'zone', reach: 3 }); }
-    assert.ok(fx.group.visible && fx.inUse <= 23); const pooled = fx.group.children.length;
+    for (const { element } of SIGNATURES) { fx.strike(element, { x: 0, y: 0, z: 0, yaw: 0, size: 1 }); fx.erupt(element, new Vector3(), 0, { kind: 'zone', reach: 3 }); fx.burst(element, new Vector3(), 0); }
+    assert.ok(fx.group.visible && fx.inUse <= 29); const pooled = fx.group.children.length;
     for (let i = 0; i < 200; i++) fx.update(.05); assert.equal(fx.inUse, 0); assert.equal(fx.group.visible, false);
     for (const { element } of SIGNATURES) fx.strike(element, { x: 0, y: 0, z: 0, yaw: 0, size: 1 });
     assert.equal(fx.group.children.length, pooled); fx.dispose();
