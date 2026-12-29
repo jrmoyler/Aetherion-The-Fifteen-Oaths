@@ -4,6 +4,7 @@ import { STORIES } from '../district-stories.js';
 // A private ledger per traveller. Co-op players can explore the same road without inheriting
 // a host's decisions, invites, cargo or rewards. All authoritative mutation lives here.
 import { DISTRICTS } from '../districts.js';
+import { atClue, clueAt, CLUE_GOLD } from '../district-clues.js';
 import { DISTRICT_RANGE, DEPARTURE_RANGE, WATCH_MS, SOCIETIES, districtStatus, trails, favorOf, societyOf } from '../district-life.js';
 
 export const id = 'districts';
@@ -21,7 +22,8 @@ export function restore(raw) {
     const best = bounded(v.best,trialFor(n).limit);
     state.visits[n] = {
       ...(best ? {best,runs:bounded(v.runs,99999) || 1} : {}),
-      seen: true, choice, returned, ...(choice && bounded(v.work,15) ? {work:v.work} : {}), departed: !!choice && !returned && v.departed === true,
+      // Before the clues stood in the courts, the detail was told with the decision. Whoever has read it keeps it.
+      seen: true, choice, returned, found: v.found === true || (v.found === undefined && !!choice), ...(choice && bounded(v.work,15) ? {work:v.work} : {}), departed: !!choice && !returned && v.departed === true,
       deliveries: bounded(v.deliveries, 5), watch: state.watch,
       flow: v.watch === state.watch && Number.isInteger(v.flow) && Math.abs(v.flow) <= 5 ? v.flow : 0,
     };
@@ -70,7 +72,7 @@ function approach(S, p) {
   for (const d of DISTRICTS) {
     const v = state.visits[d.n];
     if (!v && within(p, d, DISTRICT_RANGE)) {
-      state.visits[d.n] = { seen: true, choice: null, returned: false, departed: false, deliveries: 0, watch: state.watch, flow: 0 };
+      state.visits[d.n] = { seen: true, choice: null, returned: false, found: false, departed: false, deliveries: 0, watch: state.watch, flow: 0 };
       S.sysTo(p, 'Discovered ' + d.name + ' · ' + d.title);
       touch(p);
     } else if (v?.choice && !v.departed && !v.returned && !within(p, d, DEPARTURE_RANGE)) {
@@ -231,6 +233,15 @@ function district(S, p, { op, n, quote }) {
     return S.sysTo(p,d.name+' · '+trades[tradeAt(n,room)]+' · +'+pay+'g'+
       (visit.work === 15 ? ' · All four guilds have hung your colours.' : ''));
   }
+  if (op === 'look') {
+    const visit = p.districts.visits[n];
+    if (!visit || visit.found || p.districtClock.trial || p.trade || p.duel || p.combatUntil > S.t) return;
+    if (!atClue(p, n) || Math.abs(p.y - S.groundY(p.x, p.z)) > 3.5) return S.sysTo(p, 'Look for the light in the court of ' + d.name + '.');
+    visit.found = true;
+    p.gold += CLUE_GOLD;
+    touch(p);
+    return S.sysTo(p, clueAt(n).label + ' · ' + STORIES[n].secret + ' · +' + CLUE_GOLD + 'g');
+  }
   if (!within(p, d, DISTRICT_RANGE)) return S.sysTo(p, 'Move closer to ' + d.name + '.');
   // The local menu may pause the simulation just before the next proximity check.
   if (op === 'visit') return approach(S, p);
@@ -245,7 +256,7 @@ function district(S, p, { op, n, quote }) {
       const realm = op === 'keep' ? d.ids[0] : d.ids.at(-1);
       S.deed(p, { kind: 'story', oath: 'oath-' + String(realm).padStart(2, '0'),
         detail: { delta: 2, text: status.contact + ' remembers your choice at ' + d.name + '.' } });
-      S.sysTo(p, d.name + ' · ' + STORIES[n].secret);
+      S.sysTo(p, d.name + ' · ' + status.actions.find((action) => action.op === op).label + '.' + (v.found ? '' : ' There is a light in the court. Look closer.'));
       advanceTrail(S, p, n);
       break;
     }

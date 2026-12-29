@@ -138,5 +138,103 @@
   "artifact": "4d68c1060a2834161d52145cb8e218372f19279e84794ee78b22754c2cee103a",
   "sha256": "e19de89c30e1bd9bbc87a15724d61fc1cb4f8d9bb62e580818f53d2bb2577f51",
   "license": "CC0-1.0"
+ },
+ "camel": {
+  "title": "Camel",
+  "page": "https://mint.gg/free-3d-models/camel",
+  "artifact": "602123842cfbb61f37ac431be2cefa71b2c064dcbc91204fb606b67a62236e98",
+  "sha256": "005c0a3373096e28d7b5d307ca813b1691772cbaad470711d6db68226de84c71",
+  "license": "CC0-1.0"
+ },
+ "fire-phoenix-bird": {
+  "title": "Fire Phoenix Bird",
+  "page": "https://mint.gg/free-3d-models/fire-phoenix-bird",
+  "artifact": "f32f29fe022c462e7c7ad9feadda67ae6cc7814e31fc324532957912031133b2",
+  "sha256": "edd81833b31ffb6a0db5ca23e7299adecc3c09f36984cca70f201f5ff5ea8f0d",
+  "license": "CC0-1.0"
+ },
+ "spotted-salamander": {
+  "title": "Spotted Salamander",
+  "page": "https://mint.gg/free-3d-models/spotted-salamander",
+  "artifact": "dc25f3e41fa4eb455075bcb440cf14141befee89ff0a798e3e8d6e93a742fa90",
+  "sha256": "52140350809ad32b9b76d8a980326f7057df4706e3a99ab9c9ced984a77aebf1",
+  "license": "CC0-1.0"
+ },
+ "woolly-mammoth-skeleton": {
+  "title": "Woolly Mammoth Skeleton",
+  "page": "https://mint.gg/free-3d-models/woolly-mammoth-skeleton",
+  "artifact": "4916f18edd25170cee1516df1a85cda8c8f865196bca17563e48fc9942de706e",
+  "sha256": "f25b343eb6149ffc2c2bb75d41a27a31c3f7b88957fd477994039f01c70a714d",
+  "license": "CC0-1.0"
+ },
+ "covered-pioneer-wagon": {
+  "title": "Covered Pioneer Wagon",
+  "page": "https://mint.gg/free-3d-models/covered-pioneer-wagon",
+  "artifact": "1668ee9eac85e2b3c0f356c6e9e21b9f609219a326c6eac083520ffe144cfa23",
+  "sha256": "c60658e16939b085da9d131a58a4080e8e9aebcc306f90ae40c2dc801c66a50d",
+  "license": "CC0-1.0"
+ },
+ "whale-shark": {
+  "title": "Whale Shark",
+  "page": "https://mint.gg/free-3d-models/whale-shark",
+  "artifact": "88d076bf3c925fe09deac182c4606aad9f3223da325b1d80c97ce210877da803",
+  "sha256": "bc9f464338f7fdf2e14666812b09872740e0608132603a17147bc2f988ce48d0",
+  "license": "CC0-1.0"
+ },
+ "nomad-yurt-tent": {
+  "title": "Nomad Yurt Tent",
+  "page": "https://mint.gg/free-3d-models/nomad-yurt-tent",
+  "artifact": "d05bb28b6d082f1dd8aaf982ff6fa4e3029875b6e74cd60913ba2aca6a0666e5",
+  "sha256": "36e29111cd96c84309ddcc4c9051a4b9abb851bb3ab9d701413c8de6f50fb1be",
+  "license": "CC0-1.0"
+ },
+ "elkhorn-coral": {
+  "title": "Elkhorn Coral",
+  "page": "https://mint.gg/free-3d-models/elkhorn-coral",
+  "artifact": "e1317159c98b789bb2f287afa64cfcc3f7c5789dbc375904f491c4f64ed27943",
+  "sha256": "9b330fe154f40c440d7cb9cb12c94239424e1d6ec9f33f94e89e4dee4b76fa89",
+  "license": "CC0-1.0"
+ },
+ "sea-fan-coral": {
+  "title": "Sea Fan Coral",
+  "page": "https://mint.gg/free-3d-models/sea-fan-coral",
+  "artifact": "c27250cb99815939870ebaeae4a56abcb59792ae5f08d50f30681f177c4053e7",
+  "sha256": "d599b0d9069113498738ca77554f82a292f7425f8f6a3f573a4b835e0ff3eab3",
+  "license": "CC0-1.0"
+ },
+ "rooster": {
+  "title": "Rooster",
+  "page": "https://mint.gg/free-3d-models/rooster",
+  "artifact": "40a63748a49d63cd43f5d53b03edd575d1dff0f03528a574d22c3a4191f9dff1",
+  "sha256": "6df03edf1e414b51536cfd1876d63e76ef6b92093cbd17f2b77af8b0d3dc111a",
+  "license": "CC0-1.0"
+ },
+ "station-platform-clock": {
+  "title": "Station Platform Clock",
+  "page": "https://mint.gg/free-3d-models/station-platform-clock",
+  "artifact": "4eeac71fb6edd76c5f4c40a171792bdc030c10d2d92641a81136df4e2444cf4e",
+  "sha256": "d9b8fe443a3008034ea1f995c79ed777944d6438bf50008b125cd81f98ccfaa6",
+  "license": "CC0-1.0"
+ },
+ "bull-skull-with-horns": {
+  "title": "Bull Skull with Horns",
+  "page": "https://mint.gg/free-3d-models/bull-skull-with-horns",
+  "artifact": "1d32e3f173cd26837c4699ff6953d3b468b1a041a5ea34be85a98806289c0031",
+  "sha256": "56573469e1a9b4ea9b3d175d432e1ad612f9e8fc1941ecdd5f6df2e9591bf841",
+  "license": "CC0-1.0"
+ },
+ "man-kneeling-pose": {
+  "title": "Man Kneeling Pose",
+  "page": "https://mint.gg/free-3d-models/man-kneeling-pose",
+  "artifact": "51b34cf9e927a9e0847919ba594717179ec1e46f7e1f90fd4fdd1506af3f66cc",
+  "sha256": "fa79147aa4b54bbbdd96de365f2486381297854b853e3fccf0cc44250b77a4e1",
+  "license": "CC0-1.0"
+ },
+ "grey-heron": {
+  "title": "Heron",
+  "page": "https://mint.gg/free-3d-models/grey-heron",
+  "artifact": "f48ed2408719c4c3ddf53be0e4d2cdce72e5444efc2a6d4974c0e8fed44bd486",
+  "sha256": "1460b8cd87f3386dc87c80b807ef3ead3ff00721c86e9abf974274c68a01a880",
+  "license": "CC0-1.0"
  }
 }

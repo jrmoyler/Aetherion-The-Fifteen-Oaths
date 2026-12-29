@@ -12,6 +12,51 @@ At Lower Eddy, Iven offers two uses for the pear cuttings. One earns stronger lo
 * Carry one consignment at a time. The destination, payout and next market appear in the journal. Each two-minute watch replenishes stock. Inbound flocks accompany an extra crate. Cargo purchases use the displayed quote, which the simulation checks before charging.
 * Reach three favour with a circle to earn an invitation. Members get better road prices and an 8% discount at associated sanctuary merchants. Personal decisions, trust, stock, cargo, rewards and affiliations travel with the save. Co-op companions can make different choices.
 
+## Look closer
+
+Every plate hides a detail. It is no longer told with the decision: a small light marks a spot in the court at the end of the street, and standing there offers the plate's own action, such as **Shine a lantern through the rib**. It pays 5 gold once and fills in **Look closer** in the journal. A character who had already decided before this change keeps the text. The spots are in `shared/district-clues.js`, each on a line that court's trial runs, and the simulation checks the position.
+
+Two trails begin at an estate. **Trails → Begins at The Empty Approach** and **Begins at Heliotrope Gardens** put those on the compass. **Open design sheet** in any district shows its whole plate.
+
+## The courts and their two States
+
+The court at the end of each street is laid out after its atlas plate and has both of the plate's **States**. The first stands until you decide. The second follows over about two and a half seconds, and stays with the character. Some courts also tell the two decisions apart.
+
+| Plate | Before | After |
+| --- | --- | --- |
+| 01 Lower Eddy | High water, bare pears | The lane drains. The orchard or the ridge is in leaf |
+| 02 The Thaw Kilns | The channel is frozen | It runs, and there are flowers at the wall |
+| 03 Shared Saddle | Sails furled for the storm | All sails out |
+| 04 The Glass Weirs | Silted beds | Clear water and herons |
+| 05 The Spare Chair | Lamps out | Lamps lit, a second chair |
+| 06 The Parallax Fair | Five mirrors astray | They swing round and the ring is whole |
+| 07 The Unlisted Port | Screens drawn back | Screens closed, the cage lowered, the amber lamp |
+| 08 The Borrowed Hour | Freight running | Freight at rest, the signal down, the tables lit |
+| 09 Axis Deep | Red outage lamps | Blue service lamps |
+| 10 The Cathedral of Want | The horned shadow in its halo | It withdraws. Candles, or a broken chair |
+| 11 The Walking Quarry | The hand is closed | It opens as a bridge |
+| 12 The Cinder Orchard | Ash and shut cones | Yellow flowers and a chick |
+| 13 The Aurora Fleet | Ice and runners | Floes and floats |
+| 14 The Bone Library | Clouded ice | The mammoth shows |
+| 15 Fulgur Race | One course | The raised course is lit |
+| 16 Cloud Mercy | Ward | Pennants and lamps |
+| 17 The Pearl Below | Day | The spawn glows along the coral |
+| 18 The Elder Track | One elder and the prints | The herd and its calf |
+| 19 The Sunken Sun | Mirrors astray, a bud | The beam lands and the lotus opens |
+| 20 The Kite Parliament | Three kites | The whole flock |
+| 21 The Sky Nursery | The calf, its mother far off | She comes in |
+| 22 The Silk Mirage | Awnings rolled | Awnings out and lit |
+| 23 The Lantern Mycelium | Few spores | Spores, bright threads, a crossing |
+| 24 The White Baths | Taps shut | Taps run, lamps, steam |
+| 25 The Crimson Hospice | Dark glass | The heart is lit. Lilies, or a procession |
+| 26 The Paper Sun | Folded, one fox | Open, two foxes |
+| 27 The Starless Inlet | A figure only in the sky | The shore gives back its points |
+| 28 The Inverted Ward | Balconies astray | One comes down to your hand |
+| 29 The Last Platform | A short stop, a suitcase | A longer stop, the case claimed |
+| 30 The Velvet Menagerie | The stag lies down | It stands. The fawn, or the herd |
+| 31 The House That Roams | On the move | At rest, round houses set down |
+| 32 The Fourfold Mile | Bare hoops | A season to each hoop |
+
 ## Inside a district
 
 After choosing a side, walk through the gate. Take the left bend at the Lantern Mycelium. Look for hanging guild signs on the four halls. The book marks the scriptorium, the gear marks the machinist, the bowl marks the supper room and the flask marks the apothecary. Approach a counter and use the normal interaction prompt. Each shift earns 2 gold, with 9 gold for the last one. A seal appears over each completed doorway. Your journal lists the rooms in street order.
@@ -33,13 +78,15 @@ The simulation scores ordered positions, elapsed time and holds. The client send
 
 ## Art review
 
-[Lift, race and ship](../qa/all-roads/Stages.jpg) · [Courts 01–16](../qa/all-roads/01-16.jpg) · [Courts 17–32](../qa/all-roads/17-32.jpg) · [Interiors and streets](../qa/all-roads/Guilds.jpg)
+[Courts 01–16](../qa/all-roads/01-16.jpg) and [17–32](../qa/all-roads/17-32.jpg) show each court before and after the decision, rendered by `game/qa/court-sheet.mjs`.
+
+Earlier sheets: [Lift, race and ship](../qa/all-roads/Stages.jpg) · [Interiors and streets](../qa/all-roads/Guilds.jpg)
 
 These are Three.js inspection renders of the playable district groups in isolation. They use a common sky, flat ground and a fixed light to compare silhouettes and materials. They omit the world terrain, weather, crowds, HUD and surrounding gameplay. The production browser test below captures actual gameplay.
 
 ## Scope and reproduction
 
-The World Kit supplied the survey, illustrated plates and story text. Each entrance leads to a graded street, four furnished workshops and a landmark court on the continuous map. The 32 districts share eight lot plans, eight architectural treatments, four trades and a Blender library. The court models interpret the illustrations at street scale. The construction briefs below are art references. Features such as the mirror street and the shadow puppets use authored displays and timed stops.
+The World Kit supplied the survey, illustrated plates and story text. Each entrance leads to a graded street, four furnished workshops and a landmark court on the continuous map. The 32 districts share eight lot plans, eight architectural treatments, four trades and a Blender library. The court models interpret the illustrations at street scale: a flat, walkable court stands in for the cliffs, caverns and open water of the paintings. The construction briefs below are art references. Features such as the mirror street and the shadow puppets use authored displays and timed stops.
 
 The glTF files use metres and +Y up, with local +Z facing the surveyed approach. Each entrance has its own model. [The shared workshop library and surface sources](../../game/public/districts/SOURCES.md) provide the pieces instanced in the streets and courts. The gallery, fork and independent lot positions use the same local coordinates as the simulation. The 2.5D collider models walls, furnishings, plinths and walkable paving. The low tier resamples each scan to 512 × 512 before GPU upload and skips ward shadow casting. Reduced motion freezes the animation clock but still updates completed work.
 
@@ -52,6 +99,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/craft.py
 npm run mmo:install
 node --test server/test/ward-trials.test.js game/src/core/trialEcho.test.mjs game/src/three/wardStage.test.mjs game/src/three/wardCanopy.test.mjs game/src/three/trialDriving.test.mjs
 node --test server/test/districts.test.js game/src/ui/roads.test.mjs game/src/three/roadDistricts.test.mjs game/src/three/wardStream.test.mjs
+node --test game/src/three/wardCourts.test.mjs
 npm --prefix game run build
 npm --prefix game run test:release
 node game/test/all-roads.browser.mjs

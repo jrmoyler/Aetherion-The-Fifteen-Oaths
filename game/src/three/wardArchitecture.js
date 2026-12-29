@@ -1,6 +1,8 @@
+import { Matrix4 } from 'three';
 import { arcade,sideBays } from './wardCanopy.js';
 import { tradeAt } from '../../../shared/ward-plan.js';
-import { masonry } from './wardKit.js';
+import { courtKit, masonry } from './wardKit.js';
+import { clueAt } from '../../../shared/district-clues.js';
 import { monument } from './wardMonuments.js';
 
 // Limewash, textile, architectural metal, light and foliage.
@@ -15,12 +17,13 @@ const palettes=[
   [0xc6dadd,0x507467,0x709a8d,0x94ffea,'Orchard']
 ];
 const styles=[0,1,2,3,6,2,0,0,4,5,2,6,1,4,2,3,7,0,3,6,4,2,7,3,5,6,4,0,1,5,0,3];
+const turning=new Matrix4();
 const cream=0xffedbd,gild=0xd7a358,oak=0xb27a49,soot=0x463935;
 const entries=['Desk','Bench','Supper','Apothecary'];
 export function roomType(n,i){return entries[tradeAt(n,i)];}
 
-export function buildWard(kit,ward,collision){
-  const work=masonry(kit,ward,collision);
+export function buildWard(kit,ward,collision,court=null){
+  const work=masonry(court?courtKit(kit,court):kit,ward,collision);
   const {box,bay,solid,craft,line,part,shade}=work;
   const {n}=ward.site;
   const style=styles[n-1];
@@ -334,6 +337,13 @@ export function buildWard(kit,ward,collision){
   }
   if(kit.geo.Arcade)arcade(work,n,style,metal,light);
   monument(work,n,{stone,silk,metal,light,lamp,tree});
+  // A glint where the plate says to look closer, until somebody has.
+  bay(0,0);
+  const clue=clueAt(n);
+  for(const [r,y,speed] of [[.1,1.25,1.3],[.24,1.25,-.9]]){
+    const glint=r<.2 ? part('globe','lamp',light,clue.u,y,-clue.d,r) : part('ring','lamp',light,clue.u,y,-clue.d,r,r,r*.5);
+    work.glint(glint,(m,t)=>{m.elements[13]+=.09*Math.sin(t*1.7);m.multiply(turning.makeRotationY(t*speed));});
+  }
   work.finish();
   return work;
 }

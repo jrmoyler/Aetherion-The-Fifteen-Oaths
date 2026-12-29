@@ -62,10 +62,12 @@ const routes = [
     'Ask the tea seller about the empty chair.', 'Recover a cup from the ghost train.', 'Find the fifth puppeteer beneath the stag.', 'The missing passenger steps out for the curtain call.']],
 ];
 
+// Two of the trails set out from an estate rather than a district.
+const starts = { 1: 'maple', 2: 'sun' };
 export function trails(state) {
   return routes.map(([name, steps, clues], i) => {
     const progress = state?.progress?.[i] ?? 0;
-    return { name, steps, progress, text: clues[progress] };
+    return { name, steps, progress, text: clues[progress], start: starts[i] ?? null };
   });
 }
 
@@ -124,5 +126,5 @@ export function districtStatus(state, n) {
   if (cargo) lines.push('Carrying ' + stops[cargo - 1][1] + ' to ' + DISTRICTS[nextMarket(cargo) - 1].name + '.');
   else if (seen && stock > 0) actions.push({ op: 'buy', label: 'Buy ' + goods + ' · ' + price + 'g for ' + DISTRICTS[next - 1].name });
   else if (seen) lines.push('Sold out until the next caravan.');
-  return { seen, choice, decision, returned, outcome, stage, trust, society, favor, member, contact, goods, price, stock, next, payout, actions, description: lines.join(' ') };
+  return { seen, choice, found: !!visit?.found, decision, returned, outcome, stage, trust, society, favor, member, contact, goods, price, stock, next, payout, actions, description: lines.join(' ') };
 }

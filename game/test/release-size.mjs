@@ -33,7 +33,7 @@ for (let i = 1; i <= 15; i++) {
 }
 for (let i = 1; i <= 32; i++) {
   const plate = String(i).padStart(2, '0');
-  for (const file of ['districts/' + plate + '.glb', 'ui/roads/' + plate + '.webp']) {
+  for (const file of ['districts/' + plate + '.glb', 'ui/roads/' + plate + '.webp', 'ui/roads/sheets/' + plate + '.webp', ...(i === 9 ? [] : ['districts/courts/' + plate + '.glb'])]) {
     assert.ok(offline(file), 'offline district missing ' + file);
   }
 }

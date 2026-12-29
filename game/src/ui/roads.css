@@ -143,3 +143,5 @@
   #ui .ae-clock { top:6px; padding:4px 10px; width:min(330px,48vw); }
   #ui .ae-clock strong { font-size:14px; }
 }
+
+.ae-roads__sheet { display: block; width: 100%; height: auto; margin-top: 8px; border-radius: 6px; }

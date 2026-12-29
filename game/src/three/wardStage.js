@@ -142,6 +142,9 @@ export function axisDeep(w){
       box('pane',signal,i*2.29,y+.48,-2.72,2.25,.85,.065);
     }
     box('metal',brass,0,y-.39,-.66,8.2,.13,4.46);
+    // The outage: every gallery runs on its red lamps until the households have a brake or a crew.
+    w.show(box('lamp',0xff2f28,0,y-.17,1.42+.17,11.5,.1,.06),t=>1-t);
+    for(const s of sides)w.show(part('globe','lamp',0xff4a38,s*5.3,y+1.24,1.42,.17,.21,.17),t=>1-t);
     // Floor numbers in binary brass bands, with an illuminated destination indicator.
     for(let bit=0;bit<4;bit++){
       box('lamp',(j>>bit)&1?amber:ink,(1.5-bit)*.71,y-.29,1.52,.53,.24,.07);
@@ -178,6 +181,14 @@ export function cloudMercy(w){
     craft('Apothecary',s*15.65,.12,1.3,1.15,-s*PI/2);
     solid(s*15.65,1.3,1.35,3.2,1.32);
     craft('Remedy',s*14,5.23,.7,.94);
+    // The hospital stays on land while the ship is away. Pennants and lamps go up when the ward has its answer.
+    craft('Clinic',s*17.4,.12,-4,1,-s*PI/2);
+    solid(s*17.4,-4,1.3,8.3,7);
+    for(let i=0;i<7;i++){
+      const y=6.1-.5*sin(i/6*PI);
+      w.show(box('cloth',0xe07a36,s*(13.6+i*.55),y,.4+i*.35,.42,.62,.04,0,0,PI/4));
+      w.show(part('globe','lamp',amber,s*(13.9+i*.55),y+.1,.6+i*.35,.1,.13,.1));
+    }
   }
   plank('wood',pearl,0,-.16,.17,21.26,.56,11.76);
   plank('cloth',sail,0,.132,.4,19.74,.022,2.93);
@@ -262,22 +273,9 @@ export function cloudMercy(w){
   wall(9.48,0,.63,2.86,1.8);
   fitting('Wheel',9.09,1.26,0,.92,-PI/2);
   for(const s of sides)casting('globe','lamp',signal,9.39,1.52,s*1.26,.12,.13,.12);
-  // Ribbed linen envelope, gold stitching and a winged healer's seal.
-  casting('globe','cloth',0xffe9c4,0,13,.17,16,5.75,6.55);
-  for(let i=-7;i<=7;i++){
-    const r=Math.sqrt(1-(i/8)**2);
-    casting('ring','patina',i%3?brass:iron,i*2,13,.17,6.57*r,5.78*r,1.87,PI/2);
-  }
-  for(let i=0;i<16;i++){
-    const a=i*PI/8;
-    const point=k=>[15.96*sin(k),13+5.79*cos(a)*cos(k),.17+6.59*sin(a)*cos(k)];
-    for(let j=-10;j<10;j++)rig(point(j*PI/20),point((j+1)*PI/20),.037,brass);
-  }
+  // The white ribbed envelope and its red cross are one sculpt (tools/blender/courts.py), and ride with the cabin.
+  fitting('Envelope',0,13,.17);
   for(const s of sides){
-    fitting('Remedy',0,13,.17+s*6.55,2.32,s<0?PI:0,pearl);
-    for(const dir of sides)for(let i=0;i<3;i++){
-      rig([dir*1.45,13.6-.51*i,.17+s*6.5],[dir*(5.53-i),14.83-.88*i,.17+s*6.08],.13,brass);
-    }
     fitting('Wheel',-12.86,2.4,3.93*s,1.62,PI/2);
     rig([-9.5,-.13,3.93*s],[-12.86,2.4,3.93*s],.23,iron);
   }
@@ -306,6 +304,17 @@ export function fulgurRace(w){
       box('lamp',i%4<2?amber:pearl,s*1.82,.152,span/2,.088,.04,span+.095);
       if(i%4===0)box('patina',pearl,s*.26,.149,0,.74,.02,.112,s*.76);
     }
+  }
+  w.bay(0,-52);
+  craft('Race Gate',0,.12,11);
+  for(const s of sides){
+    solid(s*3.9,11,1.9,1.9,8);
+    craft('Trident',s*7.4,.12,11.2);solid(s*7.4,11.2,1.2,1.2,8);
+    craft('Fulgurite',s*10.4,.12,-1.4,1.25,s);
+    craft('Fulgurite',s*9.6,.12,2.8,.9,2+s);
+    solid(s*10.4,-1.4,1.7,1,1.6);solid(s*9.6,2.8,1.2,.8,1.2);
+    // The second course is raised, so that a hand on the rail can follow it. It is lit once the final is decided.
+    for(let j=0;j<9;j++)w.show(part('globe','lamp',signal,s*(3+j*1.45),.2,4.6-.5*sin(j*.9),.11,.09,.11));
   }
   let index=-1;
   w.stage=trial=>{index=trial?.n===15?trial.index:-1;};
