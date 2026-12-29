@@ -275,7 +275,7 @@ export class Show {
     this.tw = Array.from({ length: TWEENS }, () => ({ on: false, set: null, a: 0, b: 0, t: 0, d: 1, delay: 0, ease: EASE.out, done: null }));
     this.origin = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, 1); this.yaw = 0;
     this.ground = (x, z) => 0; this.actor = () => null; this.self = true; this.calm = false; this.flashScale = 1;
-    this.cpos = new THREE.Vector3(); this.casterAt = null; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.b = { x: 0, y: 0, z: 0, dx: 0, dz: 1, yaw: 0 }; this.eye = null; this.hold = 0;
+    this.cpos = new THREE.Vector3(); this.casterAt = null; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.b = { x: 0, y: 0, z: 0, dx: 0, dz: 1, yaw: 0 }; this.eye = null; this.hold = 0; this.bulk = 0;
   }
   add(l) { if (!l) return null; this.layers.push(l); this.group.add(l.mesh); l.s0 = l.mesh.scale.clone(); l.e0 = l.mesh.material?.emissiveIntensity; return l; }
   /** A layer only the richer tiers carry (level 1 = medium and up, 2 = high). */
@@ -285,9 +285,9 @@ export class Show {
   each(fn) { this.frame = fn; return this; }
   /** Put a layer on the ground at (x, z), dy above it, and show it. */
   at(l, x, z, dy = 0) { if (!l) return null; l.used = true; l.leaving = false; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + (l.lift ?? 0) + dy, z); if (l.u?.uFade) l.u.uFade.value = 1; return l; }
-  /** Where a great form should stand: d metres past (x, z) as the viewer sees it, so it towers behind the fight and never hides it.
+  /** Where a great form should stand: d metres past (x, z) as the viewer sees it, and clear of the target when that is a boss, so it towers behind the fight and never hides it.
    *  Writes this.b: x, z, y (ground) and yaw, the heading from the viewer to it (a mesh turned to yaw has its back to you, yaw + PI its face). */
-  beyond(x, z, d = 0) { const b = this.b, cam = this.eye?.(), c = this.casterAt; let dx = cam ? -cam.matrixWorld.elements[8] : c ? x - c.x : 0, dz = cam ? -cam.matrixWorld.elements[10] : c ? z - c.z : 0, l = Math.hypot(dx, dz); if (l < (cam ? 0.05 : 1.5)) { dx = this.dir.x; dz = this.dir.z; l = Math.hypot(dx, dz) || 1; } dx /= l; dz /= l; b.dx = dx; b.dz = dz; b.x = x + dx * d; b.z = z + dz * d; b.y = this.ground(b.x, b.z); b.yaw = Math.atan2(dx, dz); return b; }
+  beyond(x, z, d = 0) { const b = this.b, cam = this.eye?.(), c = this.casterAt; let dx = cam ? -cam.matrixWorld.elements[8] : c ? x - c.x : 0, dz = cam ? -cam.matrixWorld.elements[10] : c ? z - c.z : 0, l = Math.hypot(dx, dz); if (l < (cam ? 0.05 : 1.5)) { dx = this.dir.x; dz = this.dir.z; l = Math.hypot(dx, dz) || 1; } dx /= l; dz /= l; if (d > 0) d += 2.8 * this.bulk; b.dx = dx; b.dz = dz; b.x = x + dx * d; b.z = z + dz * d; b.y = this.ground(b.x, b.z); b.yaw = Math.atan2(dx, dz); return b; }
   /** The aftermath is being put away: a show stops posing its forms and lets them sink. */
   get sinking() { return this.ending > 0 && this.ending < 0.72; }
   /** Scale a layer evenly from a to b times k. */
@@ -364,6 +364,7 @@ export class Show {
   begin(ev) {
     for (const s of this.tw) s.on = false;
     for (const l of this.layers) { l.mesh.visible = false; l.used = false; l.gen = (l.gen ?? 0) + 1; if (l.s0) l.mesh.scale.copy(l.s0); if (l.u?.uFade) l.u.uFade.value = 1; if (l.light) l.mesh.intensity = 0; if (l.lit) { l.mesh.material.emissiveIntensity = l.e0; l.mesh.rotation.set(0, 0, 0); } }
+    { const a = ev?.target ? this.actor(ev.target) : null, tall = a ? (a.body?.height ?? a.height ?? 2) * (a.root?.scale?.y ?? 1) : 2; this.bulk = Math.min(1, Math.max(0, (tall - 2.5) / 4)) || 0; } // 0 a man, 1 a boss of six metres and more
     this.dir.set(ev?.dx ?? 0, 0, ev?.dz ?? 1); this.hold = 0; this.casterAt = this.where(null, this.cpos) ? this.cpos : null;
     this.group.visible = true; this.live = true; this.ending = 0; this.t = 0;
     this.emit('start', ev);
