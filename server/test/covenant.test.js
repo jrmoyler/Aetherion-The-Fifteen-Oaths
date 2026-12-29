@@ -308,7 +308,7 @@ test('area techniques in a quiet plaza are warned about, then remembered; a figh
   const s0 = c.standing[FIRE];
   go(); assert.equal(c.standing[FIRE], s0); assert.ok(w.said().some((t) => /Not among the houses/.test(t)));
   go(); assert.equal(c.standing[FIRE], s0, 'cooldown');
-  w.run(21); go(); assert.ok(c.standing[FIRE] < s0 - 5); assert.match(c.log[0].text, /You loosed .* inside Kiln Oath/);
+  w.run(21); go(); assert.ok(c.standing[FIRE] < s0 - 5); assert.ok(c.log.some((e) => /You loosed .* inside Kiln Oath/.test(e.text)));
   const s1 = c.standing[FIRE]; w.run(21);
   const mob = createMob(S, S.mobs[0].def.id, p.x + 30, p.z, 10, {}); mob.hp = mob.mhp = 1e7; p.invuln = true; p.invulnUntil = Infinity;
   covenant.cast(S, p, zone, 1, { x: p.x + 5, z: p.z }); assert.equal(c.standing[FIRE], s1, 'an enemy in the plaza excuses it');

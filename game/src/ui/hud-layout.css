@@ -92,11 +92,15 @@
 /* the ultimate stands on Attack's upper edge, in the cell the grid leaves free; its name is in its card when it fires */
 #ui.is-touch .ae-ult { z-index: 25; bottom: calc(var(--touch-bottom) + var(--touch-attack) + var(--touch-gap)); right: var(--touch-right); width: var(--touch-key); height: var(--touch-key); }
 #ui.is-touch .ae-ult__ring { inset: 0; }
-#ui.is-touch .ae-ult__label { display: none; }
+#ui.is-touch .ae-ult__label { top: auto; bottom: 1px; transform: translateX(-50%); padding: 0 5px; border-radius: 6px; background: #0d0c12d9; font-size: 11px; line-height: 15px; letter-spacing: 0; }
+#ui.is-touch .ae-ult.is-ready::before, #ui.is-touch .ae-ult.is-ready::after { inset: -5px; }
+/* its word rises over the keys and covers none: straight above it on a wide screen, over the whole cluster on an upright one */
+#ui.is-touch .ae-ult__say { right: 0; top: auto; bottom: calc(100% + 12px); transform: none; }
 #ui.is-touch .rf-mastery-btn { top: calc(var(--touch-top) + var(--touch-map-height) + 160px); right: calc(var(--touch-right) + 50px); width: 54px; min-width: 0; min-height: 52px; padding: 4px 2px; }
 #ui.is-touch .rf-mastery-btn small { font-size: 11px; letter-spacing: 0; text-transform: none; }
 @media (orientation: portrait) {
   #ui.is-touch .ae-belt { flex-direction: column; }
+  #ui.is-touch .ae-ult__say { bottom: calc(100% + (var(--touch-key) + var(--touch-gap)) * 2 + 12px); }
   #ui.is-touch .rf-reveal { top: calc(var(--touch-top) + var(--touch-map-height) + 214px); }
   /* passing words stand on open ground above the stick, and above fresh spoils */
   #ui.is-touch .ae-toasts { max-width: calc(100vw - var(--touch-left) - var(--touch-right) - var(--touch-key) * 3 - var(--touch-gap) * 3); }

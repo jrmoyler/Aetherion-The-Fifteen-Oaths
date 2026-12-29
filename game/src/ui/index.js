@@ -28,6 +28,7 @@ import { createAudio } from '../audio/index.js';
 import { createSocial } from './social/index.js';
 import { createRifts } from './rifts.js';
 import { createOpenWorldUI } from './openworld/index.js';
+import { rankTexts } from '@shared/path.js';
 import './hud-layout.css';
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
@@ -164,11 +165,13 @@ function build(ctx) {
   // ability tooltip above hotbar
   const tip = h('div', { class: 'ae-tooltip ae-panel', hidden: true, style: { position: 'absolute', zIndex: 30 } });
   hud.el.append(tip);
+  /** What this hero's hands have made of a technique (shared/path.js). */
+  const practice = (v) => { const r = v.kind === 'basic' ? 0 : gs.you?.path?.techniques?.[v.id]?.rank ?? 0; return r ? `<p><b>Rank ${r} of 5.</b> ${esc(rankTexts(v)[r >= 3 ? 2 : r - 1])}</p>` : ''; };
   ui.showAbilityTip = (v, el) => {
     const r = el.getBoundingClientRect(); const rr = root.getBoundingClientRect();
     tip.style.setProperty('--rc', v.accent);
     const key = el.dataset.action ? ui.controls.name(el.dataset.action) : v.key;
-    tip.innerHTML = `<div class="n">${esc(v.name)}</div><div class="r">${v.ult ? 'Signature' : v.kind === 'basic' ? 'Basic attack' : 'Technique'}${key ? ` · ${esc(key)}` : ''}</div><p>${esc(v.desc)}</p>
+    tip.innerHTML = `<div class="n">${esc(v.name)}</div><div class="r">${v.ult ? 'Signature' : v.kind === 'basic' ? 'Basic attack' : 'Technique'}${key ? ` · ${esc(key)}` : ''}</div><p>${esc(v.desc)}</p>${practice(v)}
       <p class="ae-num" style="font-size:12px">${v.cooldown ? `${v.cooldown}s cooldown` : ''}${v.mana ? ` · ${v.mana} mana` : ''}${v.castTime ? ` · ${v.castTime}s cast` : ' · instant'}</p>`;
     tip.hidden = false;
     const tw = 250; let x = r.left - rr.left + r.width / 2 - tw / 2; x = Math.max(8, Math.min(rr.width - tw - 8, x));
@@ -306,7 +309,7 @@ function build(ctx) {
     if (top === 'dialog' || !gs.inGame) return;
     // connect: window keys come from the binding table, so a rebound key still swaps windows
     const table = ctx.input?.BINDINGS ?? {}, action = Object.keys(table).find((a) => table[a].includes(e.code));
-    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', mastery: 'mastery', records: 'records', spellbook: 'spellbook' }[action];
+    const name = { quest: 'journal', map: 'map', inventory: 'character', covenant: 'covenant', wilds: 'wilds', camp: 'camp', path: 'path', mastery: 'mastery', records: 'records', spellbook: 'spellbook' }[action];
     if (name && windows[name]) { done(); ui.toggleWindow(name); }
   }, true);
 

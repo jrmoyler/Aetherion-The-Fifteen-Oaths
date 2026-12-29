@@ -55,7 +55,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   const sys = createFxSystems(root, tier, { getLightPool });
   const effects = new Set();
   const bodies = boltBodies(ctx.actors?.orbit?.reducedMotion);
-  const signs = createSignatures(root, tier);
+  const signs = createSignatures(root, tier, () => ctx.render?.sun);
   const traces = createCastTraces(ctx, root, bodies);
   let clock = 0;
   const camera = () => ctx.camera ?? ctx.actors?.camera ?? null;
@@ -552,11 +552,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const contact = (mob ? .35 : .6) + (lock?.body?.radius ?? .5) + BOLT_GRACE;
     let yaw = Math.atan2(to.x - from.x, to.z - from.z);
     let left = dist + (lock ? mob ? 4 : 6 : 0);
-    const owner = {}, ribbon = sys.projRibbons.claim(owner);
-    ribbon.setColors(c.core, c.mid, c.rim, c.style);
+    const owner = {}, ribbon = sys.projRibbons.claim(owner), paint = sig ? signs.paintOf(sig.element) : null;
+    // An Oath's trail is in its own deep colours: the common ones go white over snow.
+    if (paint) ribbon.setColors(paint.core, paint.mid, paint.dark, c.style); else ribbon.setColors(c.core, c.mid, c.rim, c.style);
     const headOwner = {}, head = sys.flashes.claim(headOwner);
     head.u.uCore.value.set(...c.core); head.u.uRim.value.set(...c.mid); head.u.uRays.value = 4; head.u.uRayAmt.value = 0.25; head.u.uCoreSize.value = 10;
-    const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), ribbonLife = opts.local ? .25 : .16;
+    const buf = new TrailBuffer(40), p = new Vector3(), wake = new Emission(), shed = new Emission(), ribbonLife = (opts.local ? .25 : .16) + (sig ? .06 : 0);
     let age = 0, alive = true, arrived = false, arrivedAt = 0, comet = .045;
     p.copy(from);
     // Including the launch point keeps even a one-frame, point-blank bolt visible.
@@ -569,7 +570,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     // A hero's is the thing their Oath throws, on the path their Oath throws it; a creature's is as big as the creature.
     const bulk = mob ? caster.creature?.role === 'boss' || caster.creature?.tier === 'boss' || heightOf(caster) > 3.2 ? 2.1 : heightOf(caster) > 1.9 ? 1.4 : 1 : 1;
     const shot = sig ? signs.shot(sig.element, opts.local ? 1.5 : 1.3) : mob ? signs.shot(c.key, bulk, { mob: true }) : null, path = sig?.shot.flight ?? null, bend = {}, seed = serialShot++, drawn = from.clone();
-    const body = shot ? shot.holder : bodies.take(c.key), aim = new Vector3(), was = from.clone(), wide = sig ? 1.9 : mob ? 1.2 + bulk * .7 : 1;
+    const body = shot ? shot.holder : bodies.take(c.key), aim = new Vector3(), was = from.clone(), wide = sig ? 2.3 : mob ? 1.2 + bulk * .7 : 1;
     if (!shot) { body.scale.setScalar(.72 * size); body.quaternion.setFromUnitVectors(UP, aim.subVectors(to, from).normalize()); root.add(body); }
     body.position.copy(p); if (shot) body.rotation.set(0, yaw, 0, 'YXZ');
     const gone = () => { if (shot) shot.stop(); else body.removeFromParent(); };
@@ -637,6 +638,9 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           const n = wake.take(70 * tier.particles, dt);
           for (let i = 0; i < n; i++) sys.glow.store.spawn(q.x + rand(-0.05, 0.05) * wide, q.y + rand(-0.05, 0.05) * wide, q.z + rand(-0.05, 0.05) * wide, rand(-0.4, 0.4), rand(-0.2, 0.6), rand(-0.4, 0.4),
             { color: c.glow, life: rand(0.2, 0.4), size: rand(0.05, 0.1), sizeEnd: 0.01, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: DEBRIS_MOTION[kind]?.gravity ?? 0, drag: 2 });
+          // What a thrown thing sheds on its way: bits of itself, solid enough to be seen by day.
+          if (path) for (let k = shed.take(26 * tier.particles, dt); k > 0; k--) sys.soft.store.spawn(q.x + rand(-.18, .18), q.y + rand(-.18, .18), q.z + rand(-.18, .18), rand(-.7, .7) + Math.sin(yaw) * speed * .12, rand(-.2, 1), rand(-.7, .7) + Math.cos(yaw) * speed * .12,
+            { color: k % 3 ? paint.mid : paint.dark, life: rand(.28, .55), size: rand(.05, .11), sizeEnd: .02, shape: DEBRIS_SHAPE[kind] ?? 0, gravity: DEBRIS_MOTION[kind]?.gravity ?? 0, drag: 1.5, alpha: 1 });
           // The head wears its element: the shape is re-thrown forward with the bolt, and streams back off it.
           for (comet += dt; comet >= .045; comet -= .045) if (!arrived && !path) comb(c, p, yaw, speed, size);
           if (arrived) {
@@ -645,6 +649,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             this.landed = new Vector3(p.x, Number.isFinite(floor) ? floor : opts.target?.y ?? 0, p.z);
             gone();
             sys.flashes.release(head, headOwner);
+            if (path) signs.burst(sig.element, q, yaw, opts.local ? 1.15 : 1);
             // A shot that ends on nobody still ends as what it is.
             if (path && !(tracking && Math.hypot(to.x - p.x, to.z - p.z) <= contact)) shapes(c, { x: p.x, y: p.y, z: p.z, gy: this.landed.y }, { size: .7, amount: .7, residue: false });
           }
@@ -714,6 +719,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         stop() { if (!ended) marker.dispose(); ended = true; },
       });
     }
+    // Light alone vanishes on snow and at noon: every landing also breaks the ground and marks it dark.
+    const ground = (x, y, z, yaw, area, mark, normal) => { signs.erupt(c.key, { x, y, z }, yaw, area); decal(c, x, y, z, Math.min(3.2, mark), 5, normal); smoke(c, x, y + .1, z, tierCount(4, tier), .7); };
     // Ground pulses follow server area timing, including the three extra
     // one-second ticks for an ultimate. This stays readable while a cold TSL
     // pack is compiling. Mechanics/Foundry provide their own cadence.
@@ -733,11 +740,29 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           ring(c, target.x, target.y + .085, target.z, radius, .42, .04, normal);
           flash(c, target.x, target.y + .45, target.z, { life:.15, s0:.65, s1:1.4, rays:c.pal.sigil[0], rayAmt:.65 });
           debris(c, c.pal.debris, target.x, target.y + .3, target.z, tierCount(10, tier), .8);
+          if (!ult) ground(target.x, target.y, target.z, 0, { kind: 'circle', reach: radius * .62, half: Math.PI }, radius * .8, normal);
           due += 1;
           return --count > 0;
         },
         stop() { count = 0; },
       });
+    }
+    // Down a lane the same, at the end of its run.
+    if (line && !ult && !ab.family && charge) {
+      let due = castTime + Math.min(1, ab.speed ? ab.range / ab.speed : .1) * .6;
+      pulses = add({
+        update(dt) {
+          if (due < -1) return false; // broken off
+          due -= dt; return due > 1e-6 || land();
+        },
+        stop() { due = -9; },
+      });
+      const land = () => {
+        const p = caster.position, yaw = Math.atan2(dir.x, dir.z), width = Math.max(1.2, (ab.radius ?? 1) * 1.4), far = Math.min(14, ab.range);
+        signs.erupt(c.key, p, yaw, { kind: 'line', reach: far, half: Math.PI, width });
+        for (const k of [.3, .62, .92]) { const x = p.x + dir.x * far * k, z = p.z + dir.z * far * k, y = combatFloor(ctx.world, x, z, p.y) ?? p.y; decal(c, x, y, z, width * .9, 5, groundNormal(ctx.world, { x, y, z })); smoke(c, x, y + .1, z, tierCount(2, tier), .6); }
+        return false;
+      };
     }
     const owner = {};
     const sigil = charge || ult ? sys.sigils.claim(owner) : null;

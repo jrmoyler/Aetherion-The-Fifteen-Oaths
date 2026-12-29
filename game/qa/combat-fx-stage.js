@@ -69,6 +69,15 @@ window.__tech = async ({ id, cls, times }) => {
   for (let i = 0, t = 0; ti < times.length; i++, t = i * dt) { for (const fn of steps) fn(dt); if (t >= times[ti] - 1e-6) { composer.render(); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); out.push(c); ti++; } }
   foe.position.set(0, 0, 3.2); return out;
 };
+/** A technique cast from slot five, from behind the caster at play distance; `cut` breaks it off after so many seconds. */
+window.__finale = async ({ el, shape = 'zone', radius = 5, times, cut = 0, wide = false }) => {
+  const { createFinales } = await import('../src/three/finales.js'); vfx.stopAll(); const f = window.__finales ??= createFinales(ctx); f.stopAll(); steps.includes(f.update) || steps.push(f.update);
+  caster.position.set(0, 0, 0); caster.mesh.visible = foe.mesh.visible = true; foe.position.set(0, 0, 9);
+  camera.position.set(...(wide ? [13, 6, -5] : [1.2, 4.4, -7])); camera.lookAt(0, 2.4, shape === 'self' ? 0 : 6); camera.updateMatrixWorld();
+  const run = f.cast({ element: el, shape, radius, range: 18, speed: 30, castTime: .9 }, { caster, local: true, target: foeAt(), dir: { x: 0, z: 1 }, castTime: .9 }), out = []; let ti = 0;
+  for (let i = 0, t = 0; ti < times.length; i++, t = i * dt) { if (cut && t >= cut) run.stop(); for (const fn of steps) fn(dt); if (t >= times[ti] - 1e-6) { composer.render(); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(renderer.domElement, 0, 0); out.push(c); ti++; } }
+  f.stopAll(); foe.position.set(0, 0, 3.2); return out;
+};
 window.__sheet = (rows, heads) => {
   const c = document.createElement('canvas'), n = Math.max(...rows.map((r) => r.frames.length)), top = 20; c.width = n * W; c.height = top + rows.length * H; const g = c.getContext('2d'); g.fillStyle = '#15171c'; g.fillRect(0, 0, c.width, c.height);
   g.font = '13px system-ui, sans-serif'; g.fillStyle = '#e8e6ef'; heads.forEach((h, x) => g.fillText(h, x * W + 6, 14));

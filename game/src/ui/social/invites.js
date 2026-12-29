@@ -71,7 +71,7 @@ export function createInvites(env) {
     const k = e.code === 'KeyY' ? true : e.code === 'KeyN' ? false : null;
     if (k == null) return;
     const newest = [...cards.keys()].pop();
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault(); e.stopImmediatePropagation(); // Y alone opens the Path
     respond(newest, k);
   }, true);
 

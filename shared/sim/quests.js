@@ -44,6 +44,7 @@ export function questWaypoint(S, p, q) {
     point = S.sanctuaries.find((s) => s.oathId === q.shrine)?.shrine;
     if (q.returning) approach = S.storyEncounters.find(s => s.oath === q.oath && s.storyEncounter === 'ambush')?.approach;
     label = `${OATH_BY_ID[q.shrine]?.name ?? 'Covenant'} shrine`;
+  } else if (q.at) { point = q.at; label = q.at.label; // renown: an errand points at its own next thing
   } else if (q.encounter) {
     const at = (kind) => S.storyEncounters?.find((site) => site.oath === q.oath && site.storyEncounter === kind);
     // Shared worlds stage later encounters per company, at the same surveyed spots.
@@ -151,6 +152,7 @@ function complete(S, p, q) {
   p.youDirty = true; p.saveDirty = true;
 }
 
+export { progress as advance }; // renown: errands are counted by the system that set them
 function progress(S, p, q, n = 1) {
   if (q.done) return;
   q.progress = Math.min(q.goal, q.progress + n);

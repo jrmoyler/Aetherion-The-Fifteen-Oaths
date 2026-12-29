@@ -27,7 +27,7 @@ export const BINDINGS = {
   jump: ['Space'], sprint: ['ShiftLeft', 'ShiftRight'], dodge: ['KeyC', 'AltLeft'], interact: ['KeyF', 'KeyE'],
   slot0: ['Digit1'], slot1: ['Digit2'], slot2: ['Digit3'], slot3: ['Digit4'], slot4: ['Digit5'], slot5: ['KeyR'], ult: ['KeyU'],
   potion: ['KeyQ'], ether: ['KeyX'], mount: ['KeyV'],
-  target: ['Tab'], map: ['KeyM'], inventory: ['KeyI', 'KeyB'], chat: ['Enter'], menu: ['Escape'], quest: ['KeyJ'], guide: ['KeyG'], covenant: ['KeyO'], wilds: ['KeyL'], camp: ['KeyH'], walkToggle: ['KeyZ'],
+  target: ['Tab'], map: ['KeyM'], inventory: ['KeyI', 'KeyB'], chat: ['Enter'], menu: ['Escape'], quest: ['KeyJ'], guide: ['KeyG'], covenant: ['KeyO'], wilds: ['KeyL'], camp: ['KeyH'], path: ['KeyY'], walkToggle: ['KeyZ'],
   mastery: ['KeyK'], records: ['KeyP'], spellbook: ['KeyN'], swap: ['KeyT'], // connect: Oath Mastery and Records windows (ui/index.js opens them)
 };
 

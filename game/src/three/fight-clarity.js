@@ -24,9 +24,11 @@ export const PROTECT = Object.freeze({
   target: Object.freeze({ thin: .74, cap: .46, room: 1.05 }),
   danger: Object.freeze({ thin: .8, cap: .42, room: 1.05 }),
   hound: Object.freeze({ thin: .96, cap: .32, room: 1.22 }),
+  // Nothing hides a colossus, and its outline fills the view: were solids cut over it, every blow against it would strike unseen.
+  titan: Object.freeze({ thin: .58, cap: .62, room: 1 }),
   mark: Object.freeze({ thin: .6, cap: .4, room: 1 }),
 });
-export const LIGHT_CAP = 2.7;
+export const LIGHT_CAP = 2.7, TITAN = 4.2;
 
 const body = Array.from({ length: SLOTS }, () => new Vector4(0, 0, -1, 0)), shape = Array.from({ length: SLOTS }, () => new Vector4(1, 1, 0, 9));
 /** Shared by every guarded material. body: screen x, y (-1..1), view depth, projected half-thickness in metres; shape: 1/half width, 1/half height, thin, cap. */
@@ -167,7 +169,7 @@ export function createFightClarity(ctx) {
       // Quadrupeds present their long axis broadside. A humanoid capsule leaves
       // both muzzle and tail outside the clearing when the animal turns.
       const width = hound ? Math.max(wideOf(a, t), t * 1.04) : wideOf(a, t);
-      put(a.position.x, a.position.y, a.position.z, t, width, hound ? PROTECT.hound : mine ? PROTECT.target : PROTECT.danger);
+      put(a.position.x, a.position.y, a.position.z, t, width, hound ? PROTECT.hound : t > TITAN ? PROTECT.titan : mine ? PROTECT.target : PROTECT.danger);
     }
     for (const m of marks) { const s = m.geometry.boundingSphere; if (m.parent && s) put(s.center.x, s.center.y, s.center.z, 0, Math.min(6, s.radius), PROTECT.mark, true); }
     clarity.uFightCount.value = n;

@@ -93,3 +93,16 @@ test('no em dashes in anything these screens say', () => {
   const v = JSON.stringify([V.covenantView(cov({ suspicion: 60 }), own), V.wildsView({ materials: { timber: 1 }, skills: {}, xp: {}, quota: { [own]: { taken: 9, limit: 8 } } }, { stations: [], camps: [] }), V.RELATION_WORDS, V.STATIONS]);
   assert.ok(!v.includes('\u2014'));
 });
+
+test('each realm shows the name it has for you, why, what clears it, and what it will not have done there', () => {
+  const water = 'oath-04', cousin = related(own, 'kin').find((id) => id !== water), renown = { name: 'Well-Boiler', towns: {
+    [water]: { label: 'art-fire', name: 'Well-Boiler', tone: -0.45, heat: 50, why: 'You worked Fire.', clear: { text: 'Ask the warden.', done: 4, need: 10 } },
+    [cousin]: { label: 'art-fire', name: 'Notorious Well-Boiler', tone: -0.34, heat: 0, why: 'Word came.', clear: null, rumour: water } } };
+  const v = V.covenantView(cov(), own, { renown }), at = (id) => v.realms.find((r) => r.id === id);
+  assert.deepEqual(at(water).called, { name: 'Well-Boiler', mark: 'ill', why: 'You worked Fire.', clear: { text: 'Ask the warden.', done: 4, need: 10 } });
+  assert.equal(at(cousin).called.mark, 'told'); assert.equal(at(own).called, null); assert.equal(v.known, 'Well-Boiler');
+  for (const r of v.realms) { assert.ok(r.customs.some((c) => c.rule === 'Forbidden') && r.customs.every((c) => c.why && !c.why.includes('\u2014'))); }
+  assert.equal(V.arrivalLine(renown, water), 'They call you Well-Boiler'); assert.equal(V.arrivalLine(renown, cousin), 'They have heard of Notorious Well-Boiler'); assert.equal(V.arrivalLine(undefined, own), '');
+  assert.deepEqual(V.labelNotice({ oath: water, name: null, was: 'Well-Boiler', why: '' }).title, 'No longer Well-Boiler');
+  assert.match(V.labelNotice({ oath: water, name: 'Clear Again', was: 'Well-Boiler', tone: .15, why: 'x' }).kicker, /now calls you/);
+});
