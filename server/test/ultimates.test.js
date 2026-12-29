@@ -63,7 +63,7 @@ test('the ult message validates; unknown ops are refused', () => {
   assert.equal(validateClientMessage({ t: 'ult', op: 'win' }), null);
 });
 
-test('locked until level 5, a cleared rift or the road to the lair; an old save gains the slot from fields it already has', () => {
+test('locked until level 3, a cleared rift or the road to the lair; an old save gains the slot from fields it already has', () => {
   const sim = mkSim();
   const p = join(sim, 'oath-01', 'ninja');
   arena(sim, p);

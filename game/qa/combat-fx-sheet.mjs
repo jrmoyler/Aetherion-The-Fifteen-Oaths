@@ -3,6 +3,7 @@
 // `oaths` sheets show what each Oath strikes with and throws, `foes` what a creature's blow does; `attack` sheets show swing, wind-up, bolt and a normal hit; `payoff` sheets show crit, kill, dodge and heal.
 // Same requirements and caveats as qa/ultimates-sheet.mjs. Q, NIGHT, CALM=1, FLASH=0..1, PORT, SCALE, FAR=1 (play distance), ONLY=attack|payoff|dodge|oaths|foes, PALE=1 (white paving).
 // ONLY=kits casts every technique of the kits whose id contains one of the given words (`oath-09-ninja`), KIT=ids casts just those.
+// ONLY=finales casts from slot five: SHAPE=zone|line|self|summon|projectile, WIDE=1 (from the side), CUT=seconds (broken off).
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
 const [out = '.', only = ''] = process.argv.slice(2), env = process.env;
@@ -31,10 +32,17 @@ try {
     }
     if (errors.length) console.log('PAGE ERRORS\n' + [...new Set(errors)].slice(0, 12).join('\n'));
     process.exitCode = 0;
+  } else if (env.ONLY === 'finales') {
+    const times = (env.TIMES ?? '.6,1.1,1.3,1.75,2.25,5.2').split(',').map(Number);
+    for (let i = 0; i < ELEMENTS.length; i += 5) {
+      const url = await page.evaluate(async ({ els, times, o }) => { const rows = []; for (const el of els) rows.push({ label: el, frames: await window.__finale({ el, times, ...o }) }); return window.__sheet(rows, times.map((t) => `${t}s`)); }, { els: ELEMENTS.slice(i, i + 5), times, o: { shape: env.SHAPE ?? 'zone', wide: env.WIDE === '1', cut: +(env.CUT ?? 0) } });
+      const file = `${out}/finales-${env.SHAPE ?? 'zone'}${env.PALE ? '-pale' : ''}${env.WIDE ? '-wide' : ''}-${1 + i / 5}.jpg`; writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); console.log(file);
+    }
+    if (errors.length) console.log('PAGE ERRORS\n' + [...new Set(errors)].slice(0, 12).join('\n'));
   } else for (const [set, cols] of Object.entries(SETS)) if ((!env.ONLY && !['dodge', 'oaths', 'foes'].includes(set)) || env.ONLY === set) for (let i = 0; i < ELEMENTS.length; i += 5) {
     const url = await page.evaluate(({ els, cols }) => window.__sheet(els.map((el) => ({ label: el, frames: cols.flatMap(([, act, times]) => window.__shoot({ act, el, times })) })), cols.flatMap(([h, , t]) => t.map((_, k) => k ? '' : h))), { els: ELEMENTS.slice(i, i + 5), cols });
     const file = `${out}/combat-${set}${env.Q ? `-${env.Q}` : ''}${env.NIGHT ? '-night' : ''}${env.FAR ? '-far' : ''}-${1 + i / 5}.jpg`, buf = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(file, buf); console.log(file, buf.length);
   }
-  if (env.ONLY !== 'kits') console.log(JSON.stringify({ peak: await page.evaluate(() => window.__peak), crowd: await page.evaluate(() => window.__crowd()) }));
+  if (!['kits', 'finales'].includes(env.ONLY)) console.log(JSON.stringify({ peak: await page.evaluate(() => window.__peak), crowd: await page.evaluate(() => window.__crowd()) }));
   if (errors.length && env.ONLY !== 'kits') console.log('PAGE ERRORS\n' + [...new Set(errors)].slice(0, 12).join('\n'));
 } finally { await browser.close(); }
