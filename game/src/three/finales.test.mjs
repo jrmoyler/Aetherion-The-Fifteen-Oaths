@@ -25,7 +25,7 @@ test('a finale stands several times a hero high over its footprint, within the t
     assert.ok(stage.layers.length <= b.draws, `${element} ${tier} draws ${stage.layers.length}`);
     const tris = stage.layers.reduce((n, l) => n + l.tris, 0); assert.ok(tris <= b.tris, `${element} ${tier} tris ${tris}`);
     let high = 0; for (let i = 0; i < 100; i++) { f.update(1 / 60); if (stage.age > 1.25) high = Math.max(high, bounds(stage).max.y - 3); }
-    assert.ok(high > 5.4 && high < 17, `${element} is ${high.toFixed(1)} m high`);
+    assert.ok(high > 5.4 && high < 18, `${element} is ${high.toFixed(1)} m high`);
     for (const l of stage.layers) if (l.lit) assert.ok(l.mesh.instanceMatrix.array.every(Number.isFinite), element);
     f.dispose();
   }

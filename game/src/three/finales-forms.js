@@ -134,8 +134,8 @@ export const FINALES = {
   /** A thunderhead gathers over the place and a bolt as thick as a tree comes out of it, again and again. */
   storm: { scar: 'crack', air: { cloud: true }, parts: { cloud: ['cloud', 3, { stuff: 'stone', color: '#4b4870', light: '#b9b0ff', glowAmt: .9, rough: 1 }], bolt: ['bolt', 5, { stuff: 'ice', color: '#6a4cff', light: '#b6aaff', glowAmt: 1.1, rough: .3 }], glass: ['blade', 7, { color: '#2b2650', light: '#8f86ff', glowAmt: .8, rough: .15 }] }, litter: ['blade', 10, .7, { color: '#2b2650', light: '#8f86ff', glowAmt: 1 }],
     pose(p, s) {
-      const up = s.t < 0 ? out(s.g, 1) : 1; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + s.t * .25; p('cloud', i, sin(a) * 1.7, 7.6 + .4 * sin(i * 2 + s.t), cos(a) * 1.7, a * 1.3, 2.2 * up, 2.1 * up, 2.2 * up); }
-      for (let i = 0; i < 5; i++) { const live = i < 2 ? s.t : s.b - (i - 2) * .06, held = i < 2 ? .42 : s.n ? .26 : 0, on = live >= 0 && live < held ? 1 - (live / held) ** 3 : 0, a = s.n * 2.1 + i * 2.4, r = i ? 1.4 + 1.9 * hash(i + s.n) : 0, step = Math.floor(live * 15); p('bolt', i, sin(a) * r, 0, cos(a) * r, step * 1.9 + i, (i ? 5 : 9) * on, on ? 7.6 : 0, (i ? 5 : 9) * on); }
+      const up = s.t < 0 ? out(s.g, 1) : 1; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + s.t * .25; p('cloud', i, sin(a) * 1.7, 6.5 + .4 * sin(i * 2 + s.t), cos(a) * 1.7, a * 1.3, 2.2 * up, 2.1 * up, 2.2 * up); }
+      for (let i = 0; i < 5; i++) { const live = i < 2 ? s.t : s.b - (i - 2) * .06, held = i < 2 ? .42 : s.n ? .26 : 0, on = live >= 0 && live < held ? 1 - (live / held) ** 3 : 0, a = s.n * 2.1 + i * 2.4, r = i ? 1.4 + 1.9 * hash(i + s.n) : 0, step = Math.floor(live * 15); p('bolt', i, sin(a) * r, 0, cos(a) * r, step * 1.9 + i, (i ? 5 : 9) * on, on ? 6.5 : 0, (i ? 5 : 9) * on); }
       for (let i = 0; i < 7; i++) { const a = i * 2.4 + 1; p('glass', i, sin(a) * (1 + i * .42), -.2, cos(a) * (1 + i * .42), a, 2.4, (1.5 + 1.5 * hash(i)) * pop(s.t - .04 - i * .02, .14), 4, .3); }
     } },
   /** The sea stands up behind the foe's back and breaks across them; smaller seas answer from the sides. */
@@ -182,7 +182,7 @@ export const FINALES = {
   /** A small broken world hangs overhead with its ring, drops, and flings the ring out along the ground. */
   cosmic: { scar: 'vortex', air: { core: true, ring: true, moon: true }, parts: { core: ['rock', 1, { stuff: 'stone', color: '#4a2f9c', light: '#d0b0ff', glowAmt: 1.2, rough: .6 }], ring: ['orbit', 2, { stuff: 'metal', color: '#8a66f0', light: '#e2ccff', glowAmt: .15, rough: .35, metal: .3 }], moon: ['rock', 7, { color: '#4a3a86', light: '#b48cff', glowAmt: .8, rough: .8 }] }, litter: ['rock', 12, .26, { color: '#3a2a70', light: '#b48cff', glowAmt: 1.1 }],
     pose(p, s) {
-      const g = s.t < 0 ? .15 + .85 * s.g : 1, d = fall(s.t, .24), rise = out(s.t - .35, .7), y = s.t < 0 ? 6.4 - 4.6 * d : 1.8 + 3.9 * rise, sq = 1 + .28 * s.k, R = 1.9 * g * sq;
+      const g = s.t < 0 ? .15 + .85 * s.g : 1, d = fall(s.t, .24), rise = out(s.t - .35, .7), y = s.t < 0 ? 5.2 - 3.4 * d : 1.8 + 2.3 * rise, sq = 1 + .28 * s.k, R = 1.9 * g * sq;
       p('core', 0, 0, y - .4 * s.k, 0, s.t * .7, R, R, R);
       const fling = s.t < 0 ? 0 : sin(clamp(s.t / .9) * PI), w = (3.6 + 2.6 * fling + .9 * s.k) * g; p('ring', 0, 0, y - fling * (y - .5), 0, s.t * 2.2, w, 4.4, w, .42 * (1 - fling)); p('ring', 1, 0, y, 0, -s.t * 1.6, 2.7 * g, 3.4, 2.7 * g, -.6, .5);
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + s.t * 1.9, r = (4.4 - 1.7 * s.k) * g, S = (.34 + .34 * hash(i)) * g; p('moon', i, sin(a) * r, y + 1.3 * sin(a * 2 + i), cos(a) * r, a, S, S, S, s.t * 2); }
