@@ -99,7 +99,7 @@
   display:flex; align-items:center; position:absolute; bottom:calc(100% + 30px);
   right:0; background:#190d09; color:#ffdda6;
 }
-@media (max-width:1159px) {
+@media (max-width:1079px) {
   #ui:not(.is-touch) .ae-hud .ae-command-dock { display:grid; grid-template-columns:repeat(3,auto); }
   #ui:not(.is-touch) .ae-command:is(:hover,:focus-visible) { z-index:2; }
 }

@@ -29,6 +29,10 @@ const CSS = `
 export function declutter(boxes) {
   const kept = [];
   for (const b of [...boxes].sort((p, q) => Number(!!q.guide) - Number(!!p.guide) || Number(q.target) - Number(p.target) || p.d - q.d)) {
+    // The same NPC may stand a few pixels below their quest label without
+    // touching it. Suppress that duplicate only while their guide is visible.
+    if (b.p?.actor.kind === 'npc' && kept.some(k => k.guide && k.p.actor.name === b.p.actor.name
+        && Math.abs(k.x - b.x) < b.w && Math.abs(k.y - b.y) < k.h)) continue;
     if (kept.every((k) => Math.abs(b.x - k.x) * 2 >= b.w + k.w || b.y - b.h >= k.y || k.y - k.h >= b.y)) kept.push(b);
   }
   return new Set(kept);

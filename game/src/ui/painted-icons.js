@@ -119,10 +119,13 @@ export function equipmentTile(name = '', type = '') {
 // Frame layers share the atlas math with the icons. Define them once on the UI
 // root so the independently mounted HUD, touch controls and ultimate can use them.
 export function installKilnFrames(root) {
+  // Production CSS lives in assets/. A relative URL inside a custom
+  // property resolves against the consuming stylesheet in some browsers.
+  const url = new URL(base + 'ui/kiln/frame.webp', document.baseURI).href;
   for (const [id, [sheet, index, columns, rows]] of KILN_CELLS) {
     if (sheet !== 'frame') continue;
     const { size, position } = cellGeometry(index, columns, rows, 128);
     root.style.setProperty('--kiln-' + id.slice(6),
-      `url("${base}ui/kiln/frame.webp") ${position} / ${size} no-repeat`);
+      `url("${url}") ${position} / ${size} no-repeat`);
   }
 }

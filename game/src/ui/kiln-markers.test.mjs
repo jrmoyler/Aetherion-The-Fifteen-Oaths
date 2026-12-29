@@ -42,3 +42,10 @@ test('the destination plate wins a crowded sightline', () => {
   const guide = { ...target, d: 8, target: false, guide: true };
   assert.deepEqual([...declutter([target,guide])], [guide]);
 });
+
+test('a quest giver is named once when their ordinary plate falls just below the guide', () => {
+  const npc = { x: 100, y: 130, w: 80, h: 16, d: 8, p: { actor: { kind: 'npc', name: 'Ivo Serr' } } };
+  const guide = { ...npc, guide: true, y: 105, h: 66, p: { actor: { name: 'Ivo Serr' } } };
+  assert.deepEqual([...declutter([npc, guide])], [guide]);
+  assert.deepEqual([...declutter([npc])], [npc]);
+});
