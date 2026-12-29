@@ -90,7 +90,7 @@ export function initUltimates(ctx) {
   const floor = (x, z) => { const y = ctx.actors?.player?.position?.y ?? 0; try { const h = combatFloor(ctx.world, x, z, y); return Number.isFinite(h) ? h : y; } catch { return y; } };
   const director = createDirector({
     scene: ctx.scene, quality: () => ctx.quality?.name ?? 'medium', ground: floor, actor: (id) => ctx.actors?.get?.(id) ?? null, selfId: () => ctx.net?.selfId ?? null,
-    emit: (name, payload) => ctx.bus.emit(name, payload), calm: () => Boolean(media?.matches || prefs?.get?.('reduceMotion')), flashScale: () => ctx.flashScale ?? 1, shake: () => 1, eye: () => ctx.camera?.position ?? null, daylight: () => 1 - 0.75 * (ctx.render?.dark ?? 0),
+    emit: (name, payload) => ctx.bus.emit(name, payload), calm: () => Boolean(media?.matches || prefs?.get?.('reduceMotion')), flashScale: () => ctx.flashScale ?? 1, shake: () => 1, eye: () => ctx.camera ?? null, daylight: () => 1 - 0.75 * (ctx.render?.dark ?? 0),
   });
   const offs = [
     ctx.bus.on('net:ev', (p) => { const e = p?.e ?? p; if (e?.type === 'ult' && e.op !== 'ready') director.handle(e); }),

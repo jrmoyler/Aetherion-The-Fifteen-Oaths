@@ -43,7 +43,11 @@ export function workedSurface(mat, stuff = 0) {
       vUs = position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
     #endif`);
     let f = `varying vec3 vUs;\n${NOISE}` + s.fragmentShader;
-    f = at(f, '#include <color_fragment>', `\n{ ${SKIN[stuff]} }`);
+    f = at(f, '#include <color_fragment>', `
+#ifdef USE_COLOR_ALPHA
+  diffuseColor.a=opacity; // the fourth number is heat, not glass
+#endif
+\n{ ${SKIN[stuff]} }`);
     f = at(f, '#include <roughnessmap_fragment>', '\nroughnessFactor=clamp(roughnessFactor*(1.25-.5*usH),.06,1.);');
     // Relief is taken from the height above and fades out before it is finer than a pixel, so nothing shimmers far away.
     f = at(f, '#include <normal_fragment_maps>', `
@@ -51,7 +55,7 @@ export function workedSurface(mat, stuff = 0) {
       normal=normalize(abs(det)*normal-sign(det)*(dFdx(usH)*r1+dFdy(usH)*r2)*${DEPTH[stuff].toFixed(4)}*fade); }`);
     f = at(f, '#include <emissivemap_fragment>', `
     #ifdef USE_COLOR_ALPHA
-      totalEmissiveRadiance*=usGlow*vColor.a+(1.-vColor.a)*(1.+.8*usNoise(vUs*2.+vec3(0.,usTime*.7,0.)));
+      totalEmissiveRadiance*=usGlow*vColor.a*${stuff === 2 ? '.08' : '1.'}+(1.-vColor.a)*(1.+.8*usNoise(vUs*2.+vec3(0.,usTime*.7,0.)));
     #else
       totalEmissiveRadiance*=usGlow;
     #endif`);

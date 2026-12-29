@@ -66,7 +66,7 @@ void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x), n=fbm(p*4.+uS
   else if(uKind==2){ float w=sin(r*30.-uTime*4.+n*5.)*.5+.5, foam=smoothstep(.72,.95,w)*smoothstep(.35,.6,m); c=mix(vec3(.012,.1,.17),vec3(.03,.32,.42),w*.6+n*.4); c=mix(c,vec3(.85,.97,.98),max(foam,smoothstep(.6,.72,edge)*smoothstep(.4,.55,m))); al*=.92; }                    // sea
   else if(uKind==3){ vec2 g=p*5.; float k=vn(g+uSeed), st=smoothstep(.42,.5,vor(g+uSeed).x), dk=1.-smoothstep(.0,.13,vor(g+uSeed).y-vor(g+uSeed).x); c=mix(vec3(.2,.13,.075),vec3(.42,.3,.18),m*.7+k*.4); c=mix(c,vec3(.018,.012,.01),dk); al*=smoothstep(.2,.5,m+dk+(1.-r)*.6); }                  // broken earth
   else if(uKind==4){ float cell=vor(p*7.+vec2(0.,uTime*.12)).x, ring=1.-smoothstep(.0,.07,abs(cell-.3)); c=mix(vec3(.035,.075,.008),vec3(.2,.42,.02),n*1.1); c=mix(c,vec3(.82,1.1,.22),ring*.75+smoothstep(.62,.8,m)*.4+smoothstep(.62,.78,edge)*.5); }           // acid
-  else if(uKind==5){ vec2 g=p*16.; float leaf=vor(g).x, fl=1.-smoothstep(.1,.2,vor(p*9.+3.).x); c=mix(vec3(.03,.11,.02),vec3(.2,.42,.06),smoothstep(.1,.6,leaf)*.7+n*.4); c=mix(c,vec3(1.1,.92,.6),fl*step(.5,h21(floor(p*9.+3.)))); al*=smoothstep(.18,.42,n+(1.-r)*.45); }                 // meadow
+  else if(uKind==5){ vec2 g=p*30.; float leaf=vor(g).x, fl=1.-smoothstep(.1,.2,vor(p*19.+3.).x); c=mix(vec3(.05,.17,.03),vec3(.22,.45,.07),smoothstep(.0,.7,leaf)*.35+n*.5+m*.25); c=mix(c,mix(vec3(1.1,1.,.8),vec3(1.1,.55,.6),step(.7,n+m*.3)),fl*step(.55,m+n*.3)); al*=smoothstep(.18,.42,n+(1.-r)*.45); }                 // meadow
   else if(uKind==6){ float q=abs(sin(p.x*13.)*sin(p.y*8.)+sin(p.x*8.)*sin(p.y*13.)), line=1.-smoothstep(.05,.3,q), rr=1.-smoothstep(.0,.03,abs(r-.86)); c=mix(vec3(.16,.09,.05),vec3(.95,.66,.32),line*.9+m*.12); al*=.35+.65*max(line,rr); }                 // a note drawn in sand
   else if(uKind==7){ float w=a+uB+log(r+.05)*3.2, arm=pow(sin(w*3.)*.5+.5,1.5), rake=sin(w*24.+m*4.)*.5+.5; c=mix(vec3(.05,.16,.14),vec3(.55,.82,.72),rake*.5+n*.3); al*=clamp(arm*1.4-.15,0.,1.)*smoothstep(.06,.2,r); }                  // furrows wound by a wind
   else if(uKind==8){ float k=0.; for(int i=0;i<3;i++){ float s=float(i); float w=a*(5.+s*4.)/6.2832+fbm(vec2(r*5.+s*9.,a*1.2))*1.5+uSeed; k=max(k,1.-smoothstep(.0,.03+.05*(1.-r),abs(fract(w)-.5)*(.35+r))); } c=mix(vec3(.05,.035,.09),vec3(.9,.86,1.6),k*uA); al*=max(k,1.-smoothstep(.05,.42,r+m*.2)); }            // the fern a lightning strike burns
@@ -83,7 +83,7 @@ void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=sm
   else if(uKind==1){ float st=pn(x,18.,y*1.2-uTime*1.4); k=(.3+.7*st)*(.25+.75*vN*vN); }
   else if(uKind==2){ float beat=floor(uTime*13.); for(int i=0;i<3;i++){ float s=float(i)*7.3+beat*1.7+uSeed, c=y*9.+float(i)*.37, i0=floor(c), f=c-i0; float cx=h21(vec2(s,3.))+(mix(h21(vec2(i0,s)),h21(vec2(i0+1.,s)),f)-.5)*.16; float d=abs(fract(x-cx+.5)-.5); float on=step(.25,h21(vec2(s,9.))); k+=on*((1.-smoothstep(.004,.013,d))*1.1+(1.-smoothstep(.0,.07,d))*.28); } top=1.-smoothstep(.75,1.,y); }
   else if(uKind==3){ float n=pn(x,8.,y*4.+uTime*uA); float foam=smoothstep(.6,.75,pn(x,20.,y*9.+uTime*uA*1.6)); k=.35+n*.5+foam; }
-  else if(uKind==4){ float n=pn(x,5.,y*2.5-uTime*.5+uSeed); k=smoothstep(.3,.8,n)*.8; }
+  else if(uKind==4){ float n=pn(x,5.,y*2.5-uTime*.5+uSeed); k=smoothstep(.34,.8,n-y*.25)*vN*vN*1.1; }
   else if(uKind==6){ float w=x*6.2832; vec2 q=vec2(cos(w),sin(w)); float s0=uSeed*3.; // a thrown sheet of something wet: long tongues, holes where it tears, beads let go at the lip
     float lip=.26+.5*pow(vn(q*2.3+s0),1.4)+.3*pow(vn(q*6.5+s0),2.)+.1*vn(q*15.+s0), film=fbm(vec2(x*22.+vn(vec2(x*9.,y*3.))*1.4,y*3.2-uTime*1.7+s0)), d=lip-y+(film-.5)*.1;
     float sheet=smoothstep(0.,.07,d)*smoothstep(-.1,.14,film-.62*smoothstep(.3,0.,d)), edge=exp(-max(d,0.)*16.)*sheet; vec2 g=vec2(x*46.,y*13.-uTime*1.1), id=floor(g); float bead=(1.-smoothstep(.16,.34,length(fract(g)-.5-.3*(vec2(h21(id),h21(id+5.))-.5))))*step(.8,h21(id+9.))*smoothstep(-.34,-.03,d)*step(d,0.);
@@ -238,9 +238,9 @@ export function createKit(tierName = 'medium') {
     /** A lit solid: rock, ice, crystal, metal, wood. Its geometry says what it is made of; `stuff` says otherwise. `glowAmt` is emissive strength (kept well under bloom), `light` its colour when it is not the school's. */
     solid(key, geometry, { color = null, light = null, glowAmt = 0.35, rough = 0.55, metal = 0.1, count = 0, stuff = null, opacity = 1 } = {}) {
       const p = pal(key);
-      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color ?? p.rim), emissive: new THREE.Color(light ?? p.mid), emissiveIntensity: Math.min(1.2, glowAmt), roughness: rough, metalness: metal, transparent: opacity < 1, opacity, vertexColors: !!geometry.attributes.color });
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color ?? p.rim), emissive: new THREE.Color(light ?? p.mid), emissiveIntensity: Math.min(1.2, glowAmt), roughness: rough, metalness: metal, transparent: true, opacity, vertexColors: !!geometry.attributes.color });
       const kind = STUFF[stuff] ?? geometry.userData.stuff ?? STUFF.stone; workedSurface(mat, kind); if (kind === STUFF.leaf) mat.side = THREE.DoubleSide;
-      made.push(mat); const cast = (l) => { l.mesh.castShadow = tier.detail > 0; return l; }; // something this size throws a shadow wherever the tier has them
+      made.push(mat); const cast = (l) => { l.mesh.renderOrder = 0.6; l.mesh.castShadow = tier.detail > 0; return l; }; // drawn just after the dusk, so the dark is behind it and not over it; and something this size throws a shadow wherever the tier has them
       const tri = (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
       if (count > 0) { const m = new THREE.InstancedMesh(geometry, mat, count); m.count = count; return placer(cast(layer(m, tri * count, { lit: true })), m, count); }
       return cast(layer(new THREE.Mesh(geometry, mat), tri, { lit: true }));
@@ -287,7 +287,9 @@ export class Show {
   at(l, x, z, dy = 0) { if (!l) return null; l.used = true; l.leaving = false; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + (l.lift ?? 0) + dy, z); if (l.u?.uFade) l.u.uFade.value = 1; return l; }
   /** Where a great form should stand: d metres past (x, z) as the viewer sees it, so it towers behind the fight and never hides it.
    *  Writes this.b: x, z, y (ground) and yaw, the heading from the viewer to it (a mesh turned to yaw has its back to you, yaw + PI its face). */
-  beyond(x, z, d = 0) { const b = this.b, e = this.eye?.(), c = e ?? this.casterAt; let dx = c ? x - c.x : 0, dz = c ? z - c.z : 0, l = Math.hypot(dx, dz); if (l < 1.5) { dx = this.dir.x; dz = this.dir.z; l = 1; } dx /= l; dz /= l; b.dx = dx; b.dz = dz; b.x = x + dx * d; b.z = z + dz * d; b.y = this.ground(b.x, b.z); b.yaw = Math.atan2(dx, dz); return b; }
+  beyond(x, z, d = 0) { const b = this.b, cam = this.eye?.(), c = this.casterAt; let dx = cam ? -cam.matrixWorld.elements[8] : c ? x - c.x : 0, dz = cam ? -cam.matrixWorld.elements[10] : c ? z - c.z : 0, l = Math.hypot(dx, dz); if (l < (cam ? 0.05 : 1.5)) { dx = this.dir.x; dz = this.dir.z; l = Math.hypot(dx, dz) || 1; } dx /= l; dz /= l; b.dx = dx; b.dz = dz; b.x = x + dx * d; b.z = z + dz * d; b.y = this.ground(b.x, b.z); b.yaw = Math.atan2(dx, dz); return b; }
+  /** The aftermath is being put away: a show stops posing its forms and lets them sink. */
+  get sinking() { return this.ending > 0 && this.ending < 0.72; }
   /** Scale a layer evenly from a to b times k. */
   swell(l, k, a, b, d, delay = 0, ease = 'back') { if (l) this.run((v) => l.mesh.scale.setScalar(k * Math.max(0.001, v)), a, b, d, delay, ease); }
   /** How hot a solid is (its emissive strength), over d seconds. */
