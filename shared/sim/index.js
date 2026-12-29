@@ -16,7 +16,7 @@ import { BAR_VERSION, onFirstBar, selectLoadout, restoreLoadout } from './loadou
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
-import { makeRng, clamp, q2, randomToken, Grid, Ring } from './util.js';
+import { makeRng, clamp, q2, randomToken, Grid, Ring, segDist2 } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
@@ -485,7 +485,9 @@ class Sim {
     }
     // A second, long-window budget. Packet bunching may borrow up to 0.8 s of
     // run distance, but that debt survives corrections and animation changes.
-    const foot = p.mo.mode === 'ground';
+    const landed = p.short && this.t < p.short.until && d > 0.5 && segDist2(x, z, p.short.x, p.short.z, p.x, p.z) < 1.5; // an ultimate's dash, stopped by a wall
+    if (landed) { p.budget += d; p.short = null; }
+    const foot = p.mo.mode === 'ground' && !landed;
     const run = CLASSES[p.cls].moveSpeed * Math.max(1, moveMul(p));
     const remaining = strideLeft(p.stride, elapsed, foot ? d : 0, run);
     // Time still passes when a packet is refused. Only accepted distance costs stamina.

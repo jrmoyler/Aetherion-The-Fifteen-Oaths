@@ -157,6 +157,9 @@ export class PlayerController {
   /** The sim moved the caster (teleport event, reason 'ability'): travel there instead of snapping. */
   abilityMove(e) {
     const r = this.actor.root.position;
+    // The sim knows no walls. A technique's end was checked before it was cast (castMoveTo); an ultimate's is stopped here.
+    const far = Math.hypot(e.x - r.x, e.z - r.z), wall = far > 0.3 && far <= 40 ? this.ctx.collision?.segmentHit?.(r.x, r.y + 1, r.z, e.x, Math.max(r.y, e.y) + 1, e.z, TUNING.radius, false) ?? 1 : 1;
+    if (wall < 1) { const k = Math.max(0, wall - 0.15 / far), x = r.x + (e.x - r.x) * k, z = r.z + (e.z - r.z) * k; e = { ...e, x, z, y: this.terrainH(x, z) }; }
     const d = Math.hypot(e.x - r.x, e.z - r.z);
     if (d < 0.3 || d > 40) return this.teleport(e.x, e.y, e.z, e.ry);
     this.closeGlide('ability');
