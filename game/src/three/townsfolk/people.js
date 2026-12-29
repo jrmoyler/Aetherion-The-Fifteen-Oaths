@@ -43,7 +43,7 @@ export function makePeople(ctx, capacity) {
       for (const [seed, e] of live) {
         const { person, who } = e;
         if (!person) { if (!e.wanted) live.delete(seed); continue; }
-        const goal = e.wanted && !who.hidden ? 1 : 0; e.fade += Math.max(-dt * 5, Math.min(dt * 2.4, goal - e.fade));
+        const goal = e.wanted && !who.hidden ? 1 : 0; e.fade += Math.max(-dt * 3.4, Math.min(dt * 2.4, goal - e.fade));
         if (!e.wanted && e.fade <= 0) { person.dispose(); live.delete(seed); continue; }
         person.holder.visible = e.fade > .01; if (!person.holder.visible) continue;
         if (who.cue) { person.play(who.cue, { blend: .2 }); who.cue = null; }

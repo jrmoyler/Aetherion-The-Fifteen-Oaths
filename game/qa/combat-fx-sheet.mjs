@@ -1,7 +1,7 @@
 // Contact sheets of everyday combat effects, one row per element.
 //   node qa/combat-fx-sheet.mjs OUTDIR [element,element…]
-// `attack` sheets show swing, wind-up, bolt and a normal hit; `payoff` sheets show crit, kill, dodge and heal.
-// Same requirements and caveats as qa/ultimates-sheet.mjs. Q, NIGHT, CALM=1, FLASH=0..1, PORT, SCALE, FAR=1 (play distance), ONLY=attack|payoff|dodge, PALE=1 (white paving).
+// `oaths` sheets show what each Oath strikes with and throws, `foes` what a creature's blow does; `attack` sheets show swing, wind-up, bolt and a normal hit; `payoff` sheets show crit, kill, dodge and heal.
+// Same requirements and caveats as qa/ultimates-sheet.mjs. Q, NIGHT, CALM=1, FLASH=0..1, PORT, SCALE, FAR=1 (play distance), ONLY=attack|payoff|dodge|oaths|foes, PALE=1 (white paving).
 // ONLY=kits casts every technique of the kits whose id contains one of the given words (`oath-09-ninja`), KIT=ids casts just those.
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -9,6 +9,8 @@ const [out = '.', only = ''] = process.argv.slice(2), env = process.env;
 const ELEMENTS = ['fire', 'frost', 'storm', 'water', 'earth', 'wind', 'nature', 'poison', 'light', 'cosmic', 'shadow', 'blood', 'arcane', 'time', 'tech'].filter((e) => !only || only.split(',').includes(e));
 const TIMES = (process.env.TIMES ?? '.2,.6,1,1.6,2.4').split(',').map(Number);
 const SETS = {
+  oaths: [['strike .12 / .2 / .32', 'strike', [.12, .2, .32]], ['closer .22', 'closer', [.22]], ['shot .06 / .13 / .21', 'shot', [.06, .13, .21]]],
+  foes: [['zone .12 / .3 / .6', 'erupt', [.12, .3, .6]], ['lane .3', 'lane', [.3]], ['spit .12 / .25', 'spit', [.12, .25]]],
   attack: [['swing .22s', 'melee', [.22]], ['wind-up .55s', 'windup', [.55]], ['bolt .12s', 'bolt', [.12]], ['hit .05s / .18s / .9s', 'hit', [.05, .18, .9]]],
   dodge: [['dodge .1s / .2s / .35s', 'dodge', [.1, .2, .35]]],
   payoff: [['crit .05s / .2s', 'crit', [.05, .2]], ['kill .1s / .35s', 'kill', [.1, .35]], ['dodge .22s', 'dodge', [.22]], ['heal .45s', 'heal', [.45]]],
@@ -29,7 +31,7 @@ try {
     }
     if (errors.length) console.log('PAGE ERRORS\n' + [...new Set(errors)].slice(0, 12).join('\n'));
     process.exitCode = 0;
-  } else for (const [set, cols] of Object.entries(SETS)) if ((!env.ONLY && set !== 'dodge') || env.ONLY === set) for (let i = 0; i < ELEMENTS.length; i += 5) {
+  } else for (const [set, cols] of Object.entries(SETS)) if ((!env.ONLY && !['dodge', 'oaths', 'foes'].includes(set)) || env.ONLY === set) for (let i = 0; i < ELEMENTS.length; i += 5) {
     const url = await page.evaluate(({ els, cols }) => window.__sheet(els.map((el) => ({ label: el, frames: cols.flatMap(([, act, times]) => window.__shoot({ act, el, times })) })), cols.flatMap(([h, , t]) => t.map((_, k) => k ? '' : h))), { els: ELEMENTS.slice(i, i + 5), cols });
     const file = `${out}/combat-${set}${env.Q ? `-${env.Q}` : ''}${env.NIGHT ? '-night' : ''}${env.FAR ? '-far' : ''}-${1 + i / 5}.jpg`, buf = Buffer.from(url.split(',')[1], 'base64'); writeFileSync(file, buf); console.log(file, buf.length);
   }

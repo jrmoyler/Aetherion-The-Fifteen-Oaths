@@ -10,6 +10,7 @@
 //
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
+import { basicFor } from '../signatures.js';
 import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
 import { BAR_VERSION, onFirstBar, selectLoadout, restoreLoadout } from './loadout.js';
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
@@ -603,7 +604,7 @@ class Sim {
   castFor(p, msg) {
     const slot = msg.slot | 0;
     if (slot < 0 || slot > 5) return;
-    const ab = (slot === 0 && p.basic) || p.hotbar[slot]; // arsenal-sim: the weapon's own basic attack
+    let ab = (slot === 0 && p.basic) || p.hotbar[slot]; // arsenal-sim: the weapon's own basic attack
     if (!ab) return this.fail(p, slot, 'empty');
     if (!p.alive) return this.fail(p, slot, 'dead');
     if (isStunned(p)) return this.fail(p, slot, 'stunned');
@@ -620,6 +621,7 @@ class Sim {
     if (!target && p.tgt) { const t = this.ents.get(p.tgt); if (t && t.alive && hostile(p, t)) target = t; }
     if (target && hostile(p, target)) {
       const d = Math.hypot(target.x - p.x, target.z - p.z);
+      if (slot === 0 && !p.bot) ab = basicFor(ab, p.oath, d, target.radius); // the Oath's strike at arm's length, its shot past it
       if (d > (ab.range ?? 10) + 8 && ab.shape !== 'zone' && ab.shape !== 'self' && ab.shape !== 'summon') { if (ab.shape !== 'line') return this.fail(p, slot, 'range'); target = null; }
     } else target = null;
     let aim = null, dir = null;

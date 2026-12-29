@@ -184,6 +184,10 @@ export async function initVFX(ctx) {
       return handle;
     },
     play(key,opts={}) {const parts=String(key).split(':');let element=opts.element??parts.find(p=>ELEMENT_STYLES[p])??(key==='heal'?'nature':'light');let kind=parts[0];if(kind==='basic'){kind=parts[1]==='ninja'?'melee':'projectile';const h=kind==='melee'?fx.melee(fxKey(null,element),opts):fx.projectile(fxKey(null,element),opts);if(h)return h;}if(kind==='death'){const h=fx.death(element,opts.pos);if(h)return h;}if(key==='heal'){const h=fx.heal(opts);if(h)return h;}if(kind==='ultimate')kind='zone';return make(element,kind,{...opts,ultimate:parts[0]==='ultimate',duration:opts.duration??(key==='levelup'?2.2:undefined)});},
+    /** A creature's marked blow landing: `mark` is the warning that ran out (combat/strike-warning.js). */
+    erupt(element, mark) { try { return fx.eruption(fxKey(null, element), mark); } catch (error) { console.warn('[fx] eruption', error); return null; } },
+    /** Matter gathering to a creature through a heavy wind-up. */
+    brew(element, actor, wind, boss) { try { return fx.brew(fxKey(null, element), actor, wind, boss); } catch (error) { console.warn('[fx] brew', error); return null; } },
     // Layered per-school impact (flash, shock ring, sparks, debris, decal, light, distortion); the
     // legacy single-mesh impact stays available as `legacyImpact` for the review tools.
     impact(element,pos,strength=1,opts={}) { return fx.impact(element,pos,strength,opts) ?? make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },

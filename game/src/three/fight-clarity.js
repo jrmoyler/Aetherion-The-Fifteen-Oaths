@@ -62,15 +62,17 @@ const TAILS = {
   add: 'gl_FragColor.rgb *= g.x * min(1., g.y / max(l * gl_FragColor.a, 1e-4));',
   glow: 'gl_FragColor *= g.x * min(1., g.y / max(l, 1e-4));',
   veil: 'gl_FragColor.rgb *= min(1., g.y / max(l, 1e-4)); gl_FragColor.a *= g.x * mix(g.x, 1., smoothstep(.03, .22, l));',   // black smoke hides a black hound: it thins twice
+  // A thrown or swung solid is there for a third of a second and is the thing to look at: it opens a little, not away.
+  brief: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= mix(.62, 1., g.z)) discard;',
   solid: 'if (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) >= g.z) discard; gl_FragColor.rgb *= min(1., max(g.y, .8) / max(l, 1e-4));',
 };
-/** Which of the four a material is, or null when the rule has no business with it. */
+/** Which of the five a material is, or null when the rule has no business with it. */
 export function tailOf(material) {
   if (!material || material.isShadowMaterial || material.isMeshDepthMaterial || material.colorWrite === false) return null;
   if (material.blending === AdditiveBlending) return material.premultipliedAlpha ? 'glow' : 'add';
   if (material.blending === CustomBlending) return material.blendSrc === OneFactor ? 'glow' : 'veil';
   if (material.blending !== NormalBlending) return null;
-  return material.transparent ? (material.premultipliedAlpha ? 'glow' : 'veil') : 'solid';
+  return material.transparent ? (material.premultipliedAlpha ? 'glow' : 'veil') : material.userData?.fightBrief ? 'brief' : 'solid';
 }
 const MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/;
 /** Pure: the guarded fragment shader, or null when it cannot be one (no main, a second render target, already guarded). */
@@ -94,7 +96,7 @@ export function guardMaterial(material) {
   };
   // The default key is the text of the hook, which is now this one for everybody: keep what the material had.
   const own = key === Object.getPrototypeOf(material).customProgramCacheKey ? () => hook.toString() : () => key.call(material);
-  material.customProgramCacheKey = () => `${own()}|fight-6:${tailOf(material)}`;
+  material.customProgramCacheKey = () => `${own()}|fight-7:${tailOf(material)}`;
   material.needsUpdate = true;
   return true;
 }

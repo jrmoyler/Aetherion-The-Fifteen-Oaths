@@ -209,3 +209,13 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **On handhelds the geometry of a town lives on the graphics card alone** (`forget` in `lean.js`). Do not read `attribute.array` of a town after it was drawn. When the context is lost the towns are razed and built again.
 - **`core/lastVisit.js` notices a visit that was cut off** and `quality.js` then starts the next one with `spare` graphics, whatever tier was chosen. Choosing a quality in Settings ends that.
 - **Measured** (emulated iPhone, renderer process, peak while loading): 1,620 MB before, about 700 MB after. **Not verified:** a real iPhone.
+
+## Oath signatures (29 Dec 2026)
+- **The Oath decides the Attack button, not the class or the weapon.** `shared/signatures.js` lists fifteen shots and fifteen strikes, each with its own flight, body movement and chain of clips. The weapon keeps rhythm, reach and damage. Within arm's length the press is the strike, past it the shot (`basicFor`; the simulation and the client ask it the same question). A blade's shot reaches 18 m at 70% damage.
+- **Shapes** are in `three/signature-shapes.js`, paths and body movement in `three/signature-flight.js`, paint and pools in `three/signature-fx.js`. They are lit solids with an ink outline, not glows: glows vanish on snow and at noon. Do not turn them into additive sprites.
+- **A path only moves the picture.** It must be back on the honest line at the target (`signatures.test.js`), or a hit is seen where none was.
+- **Creatures:** `brew` gathers matter during a wind-up of half a second or more, `maulMotion` moves the whole body, and when a warning mark runs out `strike-warning.js` calls `vfx.erupt` with the mark's own shape. A broken cast must clear its mark, or it erupts anyway.
+- **Heralds** used to turn back and heal to full 70 m from their road in the middle of a fight. They now leave only past `ROAD` in `sim/mobs.js`, and say so first.
+- **Townsfolk** treat creatures as solid, run from bosses, and cry out once per street. Quest givers are actors, not townsfolk, and stay where they are.
+- **Looking at it:** `ONLY=oaths` or `ONLY=foes` with `game/qa/combat-fx-sheet.mjs`; `PALE=1` for white ground.
+- **Not verified:** frame rate on a real iPad.

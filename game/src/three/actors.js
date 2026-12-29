@@ -22,6 +22,7 @@ import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
+import { strikeClips } from '@shared/signatures.js';
 import { dressCharacter } from './character/dress.js';
 import { createTravel } from './mount/index.js'; // motion
 import { dressDenizen } from './denizens.js';
@@ -251,7 +252,7 @@ function createActors(ctx) {
   }
   // creature-client: what the creature runtime may reach.
   const cutaway = createForegroundCutaway(); // bosses between the lens and the hero
-  const creatureEnv = { cutaway, warm: (object) => ctx.render?.warm?.(object), get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
+  const creatureEnv = { cutaway, brew: (...a) => ctx.vfx?.brew?.(...a), warm: (object) => ctx.render?.warm?.(object), get calm() { return !!orbit?.reducedMotion; }, get flashScale() { return ctx.flashScale ?? 1; }, quality: ctx.quality, groundAt: heightAt, scene, bus: ctx.bus, linkPartner(a) { let best = null, bd = 900; for (const o of entities.values()) { if (o === a || o.kind !== 'mob' || !o.alive || !o.afx?.some?.((x) => /link|tether|bond|chain/.test(x))) continue; const d = (o.position.x - a.position.x) ** 2 + (o.position.z - a.position.z) ** 2; if (d < bd) { bd = d; best = o; } } return best; } };
   assets.onChange(() => { api.forEach((a) => { if (!a.bodyUrl) tryUpgrade(a, { kind: a.kind, identity: a.id, oath: a.oath, cls: a.cls, model: a.model, runSpeed: CLASSES[a.cls]?.moveSpeed, noWeapon: a.kind === 'npc' && a.title === 'chronicler' }); }); });
   assets.start();
 
@@ -423,7 +424,9 @@ function createActors(ctx) {
       if (e && creatures.beginStrike(a, e, now, creatureEnv, target)) return;
       return a.playAnim('attack', { target });
     }
-    a.playAnim('attack', { ability: abilityOf(a, e?.ability), ultimate: e?.slot === 5, target: (e?.target && api.get(e.target)) || e?.aim || lookActor(a) });
+    let ability = abilityOf(a, e?.ability);
+    if (ability.kind === 'basic' && a.kind === 'player') { const shape = e?.shape ?? ability.shape; ability = { ...ability, shape, clips: shape === 'melee' ? strikeClips(a.oath) ?? undefined : undefined }; }
+    a.playAnim('attack', { ability, ultimate: e?.slot === 5, target: (e?.target && api.get(e.target)) || e?.aim || lookActor(a) });
   }
   function noteLook(a, id, secs = 5) { if (a && id != null && id !== a.id) { a.lookId = id; a.lookUntil = actionTime() + secs; } }
   on('net:ev', (ev) => {
@@ -662,7 +665,7 @@ function createActors(ctx) {
       a.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion, detailed ? d : Infinity);
       if (d < 22) a.body.moveRegalia?.(dt * hs, ctx.world?.wind, orbit.reducedMotion);
       if (d < 45) {
-        const m = applyReaction(a, dt, hs);
+        const m = applyReaction(a, dt, hs, orbit.reducedMotion);
         if (m !== (a._jxFade ?? 1)) { a._jxFade = m; a.body.setFade(Math.max(0, a.fade) * m); }
       }
       a.contactShadow.update(shadowGround, shadowWater, now, a.fade);
@@ -674,7 +677,7 @@ function createActors(ctx) {
       player.body.animator.interval = 0; feedGraph(player, true);
       player.body.animator.update(dt * hs); player.body.arsenalHandle?.rest?.(dt * hs, player.body.animator); if (!player.alive) player.deadT += dt;
       player.body.garments?.update(dt * hs, ctx.world?.wind, orbit.reducedMotion);
-      applyReaction(player, dt, hs);
+      applyReaction(player, dt, hs, orbit.reducedMotion);
       player.contactShadow?.update(controller?.deck ? deckGround : shadowGround, shadowWater, now);
       // camera pulled into the body (walls, corners): fade instead of clipping the near plane
       const bf = orbit.bodyFade ?? 1;

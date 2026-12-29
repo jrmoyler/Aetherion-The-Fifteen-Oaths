@@ -90,6 +90,17 @@ export function initCitizens(ctx) {
   let cities = [], sites = [], active = [];
   let time = 0, refresh = 0, elapsed = 0, lastX = 0, lastZ = 0, disposed = false;
   const probe = {x:0,y:0,z:0};
+  // Creatures are solid to a passer-by: nobody stands in a leg, walks into a fight or appears inside a boss.
+  let beasts = [], fearAt = -9;
+  function lookOut(player) {
+    beasts = [];
+    ctx.actors.forEach?.(a => {
+      if (a.kind!=='mob' || a.alive===false || a.own!=null || !a.position || distance(a.position,player)>radius+14) return;
+      const grown = a.root?.scale?.x ?? 1, great = a.role==='boss' || a.sc>1.2;
+      beasts.push({x:a.position.x,z:a.position.z,r:Math.max(.5,(a.body?.radius ?? .6)*grown)+.55,great});
+    });
+  }
+  const trodden = (x,z,room=0) => beasts.find(b=>Math.hypot(x-b.x,z-b.z)<b.r+room);
   function ground(person,x,z) {
     const city = person.city ?? cities.find(c => Math.hypot(x-c.center[0],z-c.center[1])<SANCTUARY.cityRadius);
     if (city) {
@@ -131,6 +142,7 @@ export function initCitizens(ctx) {
     active = [];
     for (const person of candidates) {
       if (active.some(other => distance(person,other)<.85)) continue;
+      if (!previous.has(person.seed) && trodden(person.x,person.z,1)) continue;
       if (person.y == null) {
         person.y = ground(person,person.x,person.z);
         if (person.y == null) continue;
@@ -156,6 +168,8 @@ export function initCitizens(ctx) {
   function step(person,x,z,player) {
     const clear = Math.hypot(player.x-x,player.z-z)>.95
       && !active.some(other=>other!==person && Math.hypot(x-other.x,z-other.z)<.85 && Math.hypot(x-other.x,z-other.z)<distance(person,other));
+    const under = clear && trodden(x,z);
+    if (under && Math.hypot(x-under.x,z-under.z)<=distance(person,under)) return false;
     const y = clear ? ground(person,x,z) : null;
     if (y == null) return false;
     person.x=x; person.z=z; person.y=y;
@@ -172,6 +186,9 @@ export function initCitizens(ctx) {
     person.alert -= dt;
     person.cooldown -= dt;
     person.business -= dt;
+    // A giant coming close is reason enough to go, before it strikes anything.
+    const near = beasts.find(b=>b.great && Math.hypot(person.x-b.x,person.z-b.z)<b.r+6.5);
+    if (near) { person.alert = Math.max(person.alert,.9); person.danger = {x:near.x,z:near.z}; person.cue = null; }
     const afraid = person.alert>0;
     person.fear += ((afraid ? 1:0)-person.fear)*Math.min(1,dt*8);
     if (!reduced && !afraid) {
@@ -200,7 +217,14 @@ export function initCitizens(ctx) {
       if (afraid && person.danger && distance(person,person.danger)<17) {
         pace = 3.6 + person.phase%.9;
         if (!step(person,person.x+Math.sin(person.yaw)*pace*dt,person.z+Math.cos(person.yaw)*pace*dt,player)) {
-          pace = 0; person.detour = (person.detour ?? 0) + (person.seed%2 ? .8:-.8);
+          // Blocked: take the first way round that is open now, instead of trying one a frame and standing there.
+          pace = 0;
+          const out = Math.atan2(person.x-person.danger.x,person.z-person.danger.z), first = person.seed%2 ? 1:-1;
+          for (const turn of [.6,-.6,1.1,-1.1,1.6,-1.6,2.1,-2.1]) {
+            const a = out+turn*first;
+            if (trodden(person.x+Math.sin(a)*.7,person.z+Math.cos(a)*.7) || ground(person,person.x+Math.sin(a)*.5,person.z+Math.cos(a)*.5)==null) continue;
+            person.detour = turn*first; break;
+          }
         }
       } else if (!afraid && person.pause<=0 && (person.range || person.strayed)) {
         // Rain hurries people along.
@@ -219,7 +243,9 @@ export function initCitizens(ctx) {
     if (afraid) { person.strayed = true; if (person.alert<dt*2) { person.detour = 0; person.heading = Math.atan2(person.originX-person.x,person.originZ-person.z); person.pause = .6; } }
     person.pace += (pace-person.pace)*Math.min(1,dt*9);
     // Never leave a foreground body on top of the player or the camera.
-    person.hidden = d<=.72 || obscuresView(person,player);
+    // Once out of sight they stay so for a moment: a figure on the edge of the view must not blink.
+    if (d<=.72 || obscuresView(person,player) || trodden(person.x,person.z,-.5)) person.unseen = .4; else person.unseen = (person.unseen ?? 0)-dt;
+    person.hidden = person.unseen>0;
   }
   const offWelcome = ctx.bus.on('net:welcome',({world})=>{
     people.show([],1,time);
@@ -240,7 +266,8 @@ export function initCitizens(ctx) {
     const target = e.aim ?? ctx.actors.get?.(e.dst ?? e.src)?.position;
     if (!target) return;
     for (const person of active) if (distance(person,target)<8) {
-      if (person.alert<=0 && person.distance<13) speech.say(person,lineFor(person.job,'fear',person.phase*3));
+      // One cry for a street, and none from the same mouth twice in a fight.
+      if (person.alert<=0 && person.distance<13 && time-fearAt>7 && time-(person.cried ?? -99)>25 && speech.say(person,lineFor(person.job,'fear',person.phase*3+time)) !== false) fearAt = person.cried = time;
       person.alert = 1.15 + person.phase*.034;
       person.danger = {x:target.x,z:target.z};
       person.cue = null;
@@ -257,6 +284,7 @@ export function initCitizens(ctx) {
     elapsed = 0;
     time += span;
     refresh -= span;
+    lookOut(player);
     if (changed || refresh<=0) stream(player);
     const reduced = !!ctx.actors.orbit?.reducedMotion;
     for (const person of active) animate(person,player,span,reduced);

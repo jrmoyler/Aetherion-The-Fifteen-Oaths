@@ -323,6 +323,9 @@ export function beginStrike(actor, event, now, env, target = null) {
   S.strike = { t0: now, wind, move, plan, started: plan.delay <= 0, landed: false, boss, gain: chargeGain(move.danger, boss) };
   actor.strikeUntil = now + plan.delay + (contact - plan.time) / plan.speed + .2;
   actor.lastActionAt = now;
+  // Its whole weight, on top of the take: every creature shares one attack clip per body, and a clip alone reads as a twitch.
+  actor._form = { t: 0, creature: true, kind: move.act, contact: wind, dur: wind + Math.max(.45, (dur - contact) * .8), hand: (S.hand = -(S.hand ?? -1)), gain: boss ? 1.25 : .8 + .15 * move.danger };
+  if (move.danger > 0 && move.wind >= .5) env.brew?.(S.element, actor, move.wind, boss);
   if (plan.delay <= 0) graph.playAnim(move.clip, { speed: plan.speed, time: plan.time });
   if (move.lunge > 0) {
     const t = target?.position ?? event.aim ?? null, p = actor.root.position;

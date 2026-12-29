@@ -5,6 +5,7 @@ import { CREATURE_BY_ID } from '@shared/creatures.js';
 import { selectMove, isStrike, lungeDistance } from './anim-moves.js';
 import { contactTime, strikeLead } from './combat-clips.js';
 import { startLunge } from './juice-react.js';
+import { signatureOf } from '@shared/signatures.js';
 
 const KIND = { p: 'player', m: 'mob', n: 'npc' };
 export const INTERP_DELAY = 0.12;
@@ -81,6 +82,7 @@ export class Actor {
       const melee = ab.kind === 'basic' && (ab.shape === 'melee' || this.kind === 'mob');
       const comboStep = melee && an.nextCombo ? an.nextCombo(now, ab.clips?.length) : +(name.match(/_(\d)$/)?.[1] ?? 1);
       this.strikeLast = melee && ab.clips?.length >= 3 && comboStep === ab.clips.length;
+      this.strikeStep = melee ? comboStep : 0;
       clip = selectMove(ab, { cls: this.cls, ultimate: !!opts.ultimate, has, comboStep }).clip;
       // Remote sorcerer casts arrive as release requests: keep an explicit cast_aoe / cast_release choice when the
       // ability itself is unknown.
@@ -93,6 +95,12 @@ export class Actor {
     this.lastMove = clip;
     this.strikeContact = isStrike(clip) ? Math.max(0, (contactTime(clip) ?? .16) - lead) : 0;
     if (isStrike(clip) && this.alive !== false) this.lungeFor(clip, opts.target, lead);
+    // The Oath moves the whole figure, not only the arm: fully through a strike, less through a spell, so no two Oaths fight alike.
+    const sig = this.kind === 'player' && opts.ability && clip !== 'cast_channel' ? signatureOf(this.oath) : null;
+    if (sig) {
+      const melee = opts.ability.kind === 'basic' && opts.ability.shape === 'melee', dur = (an.clips?.get?.(clip)?.duration ?? .6) - lead;
+      this._form = { t: 0, kind: !melee && sig.strike.body === 'whirl' ? 'uncoil' : sig.strike.body, contact: this.strikeContact || Math.max(.08, (contactTime(clip) ?? .2) - lead), dur, hand: this.strikeStep % 2 ? 1 : -1, gain: melee ? this.strikeLast ? 1.25 : 1 : .6 };
+    }
   }
   // The combat module owns predicted releases. A matching network echo must
   // not retrigger a combo step, even after a long pause or a delayed release.
