@@ -23,7 +23,7 @@ export function parseSave(text, ch = null) {
 
 /** Every value the simulation walks through without asking has the shape it expects. */
 function sound(s) {
-  const lists = ['inventory', 'quests', 'discovered'], maps = ['equipment', 'saga', 'wilds', 'camp', 'covenant', 'mastery', 'records'];
+  const lists = ['inventory', 'quests', 'discovered'], maps = ['equipment', 'saga', 'wilds', 'camp', 'covenant', 'renown', 'mastery', 'records'];
   return (s.lvl === undefined || Number.isInteger(s.lvl)) && lists.every((k) => s[k] == null || Array.isArray(s[k])) && maps.every((k) => s[k] == null || isObject(s[k]))
     && ['inventory', 'quests'].every((k) => (s[k] ?? []).every(isObject)) && ['xp', 'gold', 'chainStep', 'bountiesDone'].every((k) => s[k] == null || Number.isFinite(s[k]));
 }
