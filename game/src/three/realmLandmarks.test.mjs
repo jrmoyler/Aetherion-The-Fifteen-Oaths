@@ -58,8 +58,8 @@ test('near a realm its footprints become solid, and without a canvas nothing is 
 });
 
 for (const reached of [true, false]) test(`with a canvas every realm builds its meshes, ${reached ? 'carved pieces and all' : 'with the plain shapes when the carved ones cannot be had'}`, async (t) => {
-  const { readFileSync } = await import('node:fs'), wilds = readFileSync(new URL('../../public/assets/sanctuary/wilds.bin', import.meta.url)); t.mock.method(console, 'warn', () => {});
-  t.mock.method(globalThis, 'fetch', async (url) => { assert.match(url, /assets\/sanctuary\/wilds\.bin$/); if (!reached) throw new Error('offline'); return new Response(wilds); });
+  const { readFileSync } = await import('node:fs'), file = (name) => readFileSync(new URL('../../public/assets/sanctuary/' + name, import.meta.url)); t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async (url) => { const [, name] = url.match(/assets\/sanctuary\/((?:wilds|shapes)\.bin)$/); if (!reached) throw new Error('offline'); return new Response(file(name)); });
   const context2d = new Proxy({}, { get: (_, key) => /ImageData$/.test(String(key)) ? (...args) => ({ data: new Uint8ClampedArray(Math.max(4, (args.at(-2) | 0) * (args.at(-1) | 0) * 4)) }) : () => context2d, set: () => true });
   globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context2d, style: {} }) };
   const errors = [], original = console.error; console.error = (...args) => errors.push(args.join(' '));
@@ -102,4 +102,12 @@ test('nothing wild stands in a settlement or in a city\'s outlying rock, and the
   const { footprints } = await import('../../../tools/world/city-footprints.mjs'), { CITY_FOOTPRINTS } = await import('./cityFootprints.generated.js'), { wardDistance, outworkDistance } = await import('./realmLandmarks.js');
   assert.deepEqual(JSON.parse(JSON.stringify(CITY_FOOTPRINTS)), JSON.parse(JSON.stringify(await footprints())), 'run node tools/world/city-footprints.mjs');
   for (const { id } of OATHS) for (const item of planRealm(id).items) { if (item.sky) continue; const where = `${id} ${item.kind} at ${item.x.toFixed()}, ${item.z.toFixed()}`; assert.ok(wardDistance(item.x, item.z) > 0, `${where} is in a settlement`); assert.ok(outworkDistance(item.x, item.z) > 0, `${where} is in the rock`); }
+});
+
+test('the baked rock, ice and wood are what the code shapes, whole and closed on themselves', async () => {
+  const { readFileSync } = await import('node:fs'), { gunzipSync } = await import('node:zlib'), { SHAPES, packShapes } = await import('./wildShapes.js'), { readShapes } = await import('./wildKit.js');
+  const kept = gunzipSync(readFileSync(new URL('../../public/assets/sanctuary/shapes.bin', import.meta.url))), fresh = packShapes(Object.fromEntries(Object.entries(SHAPES).map(([name, make]) => [name, make()])));
+  const shapes = readShapes(new Uint8Array(kept).buffer), again = readShapes(fresh.buffer); assert.deepEqual(Object.keys(shapes), Object.keys(SHAPES));
+  for (const name of Object.keys(SHAPES)) again[name].forEach((g, k) => { const a = g.attributes.position.array, b = shapes[name][k]?.attributes.position.array; assert.ok(a.length === b?.length && a.every((v, i) => Math.abs(v - b[i]) < .002), `${name}: run node tools/world/wild-shapes.mjs`); });
+  for (const [name, list] of Object.entries(shapes)) for (const g of list) { const { count } = g.attributes.position; assert.ok(g.index.array.every((i) => i < count) && g.boundingSphere.radius > .3 && g.boundingSphere.radius < 20, name); const n = new THREE.Vector3(); let short = 0; for (let i = 0; i < count; i++) if (Math.abs(n.fromBufferAttribute(g.attributes.normal, i).length() - 1) > .05) short++; assert.ok(short < count * .01, `${name}: ${short} of ${count} normals`); }
 });

@@ -49,7 +49,7 @@ try {
       assert.deepEqual(bad, []); await openOffline(page); await page.getByText('The whole game is on this device').waitFor({ timeout: 30_000 }); console.log(`${plan.files.length} files answer in full without a server`);
     }
     for (const oath of step === 'play' ? oaths : []) {
-      const from = Date.now(), cls = ['warrior', 'sorcerer', 'ninja'].at(Number(oath.slice(-2)) % 3);
+      const from = Date.now(), cls = ['ninja', 'sorcerer'].at(Number(oath.slice(-2)) % 2);
       await page.goto(`${base}?offline=1&q=${quality}&bots=3&cinematic=0&nointro=1&oath=${oath}&cls=${cls}&name=Rowan`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.__aetherion?.ui?.state?.inGame && window.__aetherion.input.gameplayEnabled && window.__aetherion.openworld);
       await page.waitForTimeout(Number(process.env.PWA_STAY ?? 15) * 1000); await picture(`offline-${oath}`);

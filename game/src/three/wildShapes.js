@@ -97,11 +97,11 @@ export const BARKS = {
 const colourOf = (kind, seed, dark = 1) => (ridge, high, X, t, Y) => { const k = (.38 + .8 * ridge + .22 * noise(X * 2, t, Y * 2, seed + 11)) * dark, m = kind.moss ? step(.15, .75, high * .7 + .55 * noise(X * 1.6, t * .8, Y * 1.6, seed + 12)) * .85 : 0; return kind.bark.map((v, q) => mix(v * k, (kind.moss?.[q] ?? 0) * (.75 + .5 * noise(X * 7, t * 5, Y * 7, seed + 13)), m)); };
 
 /**
- * A fallen trunk along X, `length` long, lying on y = 0 with radius `radius`. hollow: open from end to end.
- * centred: its middle, not its underside, is at y = 0.
+ * A fallen trunk along X, `length` long, lying on y = 0, `radius` thick. hollow: open from end to end.
+ * centred: its middle is at y = 0; else it has sunk in until its middle is `bed` radii up.
  */
-export function trunkGeometry(seed, length, radius, { hollow = false, kind = 'mossy', centred = false, limbs = 5, furrow = 1 } = {}) {
-  const K = BARKS[kind], r = dice(seed), cols = radius > 1 ? 72 : 48, rows = Math.min(90, Math.max(18, Math.round(length / radius * 2.2))), lift = centred ? 0 : radius * .78, bend = noise(seed, 1, 2, 5) * radius * .5;
+export function trunkGeometry(seed, length, radius, { hollow = false, kind = 'mossy', centred = false, limbs = 5, furrow = 1, bed = .78 } = {}) {
+  const K = BARKS[kind], r = dice(seed), cols = radius > 1 ? 72 : 48, rows = Math.min(90, Math.max(18, Math.round(length / radius * 2.2))), lift = centred ? 0 : radius * bed, bend = noise(seed, 1, 2, 5) * radius * .5;
   const line = Array.from({ length: rows + 1 }, (_, i) => { const t = i / rows; return new THREE.Vector3((t - .5) * length, lift + radius * .06 * Math.sin(t * 5 + seed), bend * Math.sin(t * Math.PI) + radius * .12 * noise(t * 4, seed, 1, 6)); });
   const thick = (t) => radius * (1.12 - .26 * t + .22 * (1 - t) ** 8 + .05 * noise(t * 7, seed, 3, 7)), parts = [bark({ line, radius: thick, cols, seed, torn: [.35, hollow ? .5 : .7], colour: colourOf(K, seed), furrow })];
   if (hollow) {
@@ -130,3 +130,26 @@ export function deadTreeGeometry(seed, height, radius, { kind = 'grey', limbs = 
   return finish(parts);
 }
 function finish(parts) { const g = mergeGeometries(parts); for (const p of parts) p.dispose(); g.computeBoundingSphere(); return g; }
+
+/** Everything the landmarks need, by name (tools/world/wild-shapes.mjs bakes it; the game reads wildKit.js). */
+export const SHAPES = {
+  serac: () => [1, 2, 3].map((n) => iceGeometry(90 + n, { size: [.56, .56, .54], foot: .36 })), iceblock: () => [1, 2].map((n) => iceGeometry(60 + n, { size: [.95, .95, 1.05] })),
+  berg: () => [iceGeometry(21, { size: [.95, 1.1, 1.2] }), iceGeometry(22, { size: [1.15, .8, 1.25], flat: .3 }), iceGeometry(23, { size: [1.05, 1, .95] })],
+  spires: () => [1, 2, 3].map(spireGeometry), logs: () => [trunkGeometry(11, 16, .75), trunkGeometry(12, 12, .6), trunkGeometry(13, 20, .95)],
+  drift: () => [trunkGeometry(5, 4.2, .34, { kind: 'bleached', centred: true, limbs: 3, furrow: .7 })], dead: () => [deadTreeGeometry(6622, 11.5, .62), deadTreeGeometry(17, 9.5, .55)],
+  burnt: () => [5, 6, 7].map((n) => deadTreeGeometry(n, 8 + n % 3 * 1.6, .36, { kind: 'burnt', limbs: 6, spread: 1.35 })),
+  boulders: () => [boulderGeometry(1311, { size: [1, .7, .85], detail: 12 }), boulderGeometry(1312, { size: [1.15, .6, .92], detail: 12, split: 9 }), boulderGeometry(1313, { size: [1, .75, .9], detail: 7 })],
+  hollow: () => [trunkGeometry(90, 14, 1.75, { hollow: true, limbs: 3 })], bridge: () => [trunkGeometry(77, 16, .9, { limbs: 0, bed: .92 })],
+};
+
+/** Shapes to bytes: a header, then for each shape positions (16 bit), normals (8), colours (8, square root), UVs and indices. */
+export function packShapes(all) {
+  const head = {}, blocks = []; let at = 0; const put = (view) => { const from = at; blocks.push([from, view]); at += Math.ceil(view.byteLength / 4) * 4; return from; };
+  for (const [name, list] of Object.entries(all)) head[name] = list.map((g) => {
+    const { position: p, normal: n, color: c, uv } = g.attributes; g.computeBoundingBox(); const lo = g.boundingBox.min.toArray(), span = g.boundingBox.getSize(new THREE.Vector3()).toArray();
+    const P = Uint16Array.from(p.array, (v, i) => Math.round((v - lo[i % 3]) / span[i % 3] * 65535)), N = Int8Array.from(n.array, (v) => Math.round(clamp(v, -1, 1) * 127)), C = c && Uint8Array.from(c.array, (v) => Math.round(Math.sqrt(clamp(v / 1.5)) * 255));
+    return { n: p.count, lo, span, p: put(P), N: put(N), c: C ? put(C) : -1, uv: uv ? put(Float32Array.from(uv.array, (v) => Math.round(v * 512) / 512)) : -1, i: put(new Uint16Array(g.index.array)), t: g.index.count };
+  });
+  const text = new TextEncoder().encode(JSON.stringify(head)), start = 4 + Math.ceil(text.length / 4) * 4, out = new Uint8Array(start + at).fill(32, 4, start); new DataView(out.buffer).setUint32(0, start - 4, true); out.set(text, 4);
+  for (const [from, view] of blocks) out.set(new Uint8Array(view.buffer, view.byteOffset, view.byteLength), start + from); return out;
+}

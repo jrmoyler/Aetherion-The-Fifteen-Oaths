@@ -17,8 +17,7 @@ import * as BT from './biome-landmarks.generated.js';
 import { REALM_WORLD } from './realmAir.js';
 import { cragGeometry } from './architecture/crag.js';
 import { cliffMaterial } from './ground/cliff.js';
-import { boulderGeometry, deadTreeGeometry, iceGeometry, spireGeometry, trunkGeometry } from './wildShapes.js';
-import { gather, readPieces } from './architecture/plazaKit.js';
+import { createWildKit } from './wildKit.js';
 import { bake } from './landmarkBake.js';
 
 const TAU = Math.PI * 2;
@@ -455,21 +454,12 @@ const once = (make) => { let made; return () => (made ??= make()); };
 /** Biome Triad's geometry and materials for each world, made the first time a realm needs them and then shared. */
 function makeKits(ctx) {
   const low = ctx?.quality?.name === 'low', rock = (colour, cover, o = {}) => Object.assign(cliffMaterial(colour, { low, cover }), { vertexColors: true, ...o });
-  let pieces = null, asked = null; const shapes = new Map(), fetchCarved = async () => { const response = await fetch(`${import.meta.env?.BASE_URL ?? '/'}assets/sanctuary/wilds.bin`); if (!response.ok) throw Error(`wilds ${response.status}`); return readPieces(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); };
   const R = BT.RECIPES, far = (mat) => { if (mat.userData.far) mat.userData.far.value = 1e6; return mat; };
   const kits = {
-    ice: once(() => ({ mat: rock('#dcedf4', 'snow', { name: 'glacier ice', roughness: .42, envMapIntensity: 1 }), serac: [1, 2, 3].map((n) => iceGeometry(90 + n, { size: [.56, .56, .54], foot: .48 })), block: [1, 2].map((n) => iceGeometry(60 + n, { size: [.95, .95, 1.05] })),
-      berg: [iceGeometry(21, { size: [.95, 1.1, 1.2] }), iceGeometry(22, { size: [1.15, .8, 1.25], flat: .3 }), iceGeometry(23, { size: [1.05, 1, .95] })] })),
-    spires: once(() => [[1, 2, 3].map(spireGeometry), rock('#c9754b', 'none', { name: 'banded rock' })]),
+    ...createWildKit({ low }),
+    ice: once(() => rock('#dcedf4', 'snow', { name: 'glacier ice', roughness: .42, envMapIntensity: 1 })), spire: once(() => rock('#c9754b', 'none', { name: 'banded rock' })), boulder: once(() => cliffMaterial('#b39a7e', { low, cover: 'none' })),
     bark: once(() => new THREE.MeshStandardMaterial({ name: 'bark', vertexColors: true, map: BT.tex.bark, roughness: .95, envMapIntensity: .7 })),
-    logs: once(() => [trunkGeometry(11, 16, .75), trunkGeometry(12, 12, .6), trunkGeometry(13, 20, .95)]),
-    drift: once(() => [trunkGeometry(5, 4.2, .34, { kind: 'bleached', centred: true, limbs: 3, furrow: .7 })]),
-    dead: once(() => [deadTreeGeometry(6622, 11.5, .62), deadTreeGeometry(17, 9.5, .55)]),
-    burnt: once(() => [5, 6, 7].map((n) => deadTreeGeometry(n, 8 + n % 3 * 1.6, .36, { kind: 'burnt', limbs: 6, spread: 1.35 }))),
     walls: once(() => [[stackGeometry(71, 2.3), stackGeometry(143, 2.3)], cliffMaterial('#7d6f66', { low, cover: 'none' })]),
-    boulders: once(() => ({ mat: cliffMaterial('#b39a7e', { low, cover: 'none' }), shapes: [boulderGeometry(1311, { size: [1, .7, .85], detail: 12 }), boulderGeometry(1312, { size: [1.15, .6, .92], detail: 12, split: 9 }), boulderGeometry(1313, { size: [1, .75, .9], detail: 7 })] })),
-    /** The carved things (tools/blender/sanctuary/wilds.py): undefined while they are on their way, null when they cannot be had. */
-    carved: (name) => { if (!pieces) { asked ??= fetchCarved().then((p) => { pieces = p; }, (error) => { console.warn('[landmarks] carved pieces', error); pieces = {}; }); return undefined; } if (!pieces[name]) return null; let g = shapes.get(name); if (!g) { g = gather(pieces, [{ name, x: 0, z: 0, ry: 0 }], name === 'canoe' ? 'wood' : 'stone', low); g.translate(0, -.16, 0); shapes.set(name, g); } return g; },
     sandstone: once(() => rock('#cda877', 'none', { name: 'sandstone' })), weathered: once(() => rock('#a5a295', 'turf', { name: 'weathered stone' })), clay: once(() => rock('#a06f4e', 'none', { name: 'termite clay' })),
     plank: once(() => new THREE.MeshStandardMaterial({ name: 'plank', vertexColors: true, color: '#a98a68', roughness: .85 })),
     // The same stone as the crags ashore, cut at life size (6 m by 24 m) and handed over in the unit box the plan scales.
@@ -488,16 +478,18 @@ function makeKits(ctx) {
   };
   return kits;
 }
-/** Geometry variants and material for each instanced kind. */
+/** A finished piece in its own material; nothing yet while it is on its way; Biome Triad's plain shape when it cannot be had. */
+const wild = (made, dress, plain) => made === undefined ? null : made ? [[made].flat(), dress()] : plain();
+/** Geometry variants and material for each instanced kind; null when its pieces are still on their way. */
 const INSTANCED = {
-  colonnade: (k) => [k.volcano().colG, k.volcano().basMat], ledge: (k) => [k.volcano().crG, k.volcano().wallRock], buttress: (k) => k.walls(), snag: (k) => [k.burnt(), k.bark()],
-  berg: (k) => [k.ice().berg, k.ice().mat], floe: (k) => [k.arctic().floeG, k.arctic().floeMat], inukshuk: (k) => [[k.arctic().inG], k.arctic().stoneMat], cabin: (k) => [[k.alpine().cabin], k.alpine().woodMat],
-  serac: (k) => [k.ice().serac, k.ice().mat], iceblock: (k) => [k.ice().block, k.ice().mat], cairn: (k) => [[k.alpine().cairn], k.arctic().stoneMat],
-  seastack: (k) => k.stacks(), headland: (k) => [k.sea().hdGeo, k.sea().seaRock], driftwood: (k) => [k.drift(), k.bark()],
-  hoodoo: (k) => k.spires(), log: (k) => [k.logs(), k.bark()],
-  marshsnag: (k) => [k.dead(), k.bark()], knee: (k) => [[BT.marshKneeGeo(6621)], k.marsh().kneeMat],
+  colonnade: (k) => [k.volcano().colG, k.volcano().basMat], ledge: (k) => [k.volcano().crG, k.volcano().wallRock], buttress: (k) => k.walls(), snag: (k) => wild(k.shaped('burnt'), k.bark, () => [k.volcano().snagG, k.volcano().charMat]),
+  berg: (k) => wild(k.shaped('berg'), k.ice, () => [k.arctic().bergG, k.arctic().bergM]), floe: (k) => [k.arctic().floeG, k.arctic().floeMat], inukshuk: (k) => [[k.arctic().inG], k.arctic().stoneMat], cabin: (k) => [[k.alpine().cabin], k.alpine().woodMat],
+  serac: (k) => wild(k.shaped('serac'), k.ice, () => [k.alpine().serac, k.alpine().iceM]), iceblock: (k) => wild(k.shaped('iceblock'), k.ice, () => [k.alpine().ice, k.alpine().iceM]), cairn: (k) => [[k.alpine().cairn], k.arctic().stoneMat],
+  seastack: (k) => k.stacks(), headland: (k) => [k.sea().hdGeo, k.sea().seaRock], driftwood: (k) => wild(k.shaped('drift'), k.bark, () => [[k.sea().lG], k.sea().lMat]),
+  hoodoo: (k) => wild(k.shaped('spires'), k.spire, () => [k.canyon().hooG, k.canyon().hooMat]), log: (k) => wild(k.shaped('logs'), k.bark, () => [k.forest().logG, k.forest().logMat]),
+  marshsnag: (k) => wild(k.shaped('dead'), k.bark, () => [[BT.marshSnagGeo(6622)], k.marsh().woodMat]), knee: (k) => [[BT.marshKneeGeo(6621)], k.marsh().kneeMat],
   fallen: (k) => [k.taiga().logG, k.taiga().capWood], stump: (k) => [k.taiga().stG, k.taiga().capWood],
-  head: (k) => { const g = k.carved('colossus'); return g ? [[g], k.weathered()] : g === null ? [[k.ruins().headG.clone().scale(2.2, 2.2, 2.2).translate(0, 1.8, 0)], k.ruins().basMat] : null; }, mound: (k) => { const g = k.carved('mound'); return g ? [[g], k.clay()] : g === null ? [k.savanna().moundG, k.savanna().moundMat] : null; },
+  head: (k) => wild(k.carved('colossus'), k.weathered, () => [[k.ruins().headG.clone().scale(2.2, 2.2, 2.2).translate(0, 1.8, 0)], k.ruins().basMat]), mound: (k) => wild(k.carved('mound'), k.clay, () => [k.savanna().moundG, k.savanna().moundMat]),
 };
 const shadowed = (mesh) => { mesh.castShadow = mesh.receiveShadow = true; return mesh; };
 const placed = (mesh, it) => { mesh.position.set(it.x, it.y, it.z); mesh.rotation.set(it.rx, it.ry, it.rz); mesh.scale.set(...it.s); return shadowed(mesh); };
@@ -521,15 +513,16 @@ const UNIQUE = {
   alcove(it, kits) { const geo = BT.canyonCaveGeo(it.cave, kits.canyon().colorAt); return shadowed(new THREE.Mesh(geo, kits.canyon().rockMat)); },
   ropebridge(it, kits) { const mesh = shadowed(new THREE.Mesh(BT.alpineBridgeGeo(it.L, it.ya, it.yb, it.sag), kits.alpine().bridgeMat)); mesh.position.set(it.x, 0, it.z); mesh.rotation.y = it.ry; return mesh; },
   giantlog(it, kits) { return placed(new THREE.Mesh(BT.forestLogGeo(99, it.L, it.Rr, false, true), kits.forest().logMat), it); },
-  hollowlog(it, kits, own) { const geo = trunkGeometry(90, it.L, it.Rr, { hollow: true, limbs: 3 }); own.push(geo); return placed(new THREE.Mesh(geo, kits.bark()), it); },
-  logbridge(it, kits, own) { const geo = trunkGeometry(77, it.L, it.Rr, { limbs: 0 }); own.push(geo); return placed(new THREE.Mesh(geo, kits.bark()), it); },
+  hollowlog(it, kits, own) { const g = kits.shaped('hollow'); if (g) return placed(new THREE.Mesh(g[0], kits.bark()), it); if (g === undefined) return false; const geo = BT.forestLogGeo(90, it.L, it.Rr, true); own.push(geo); return placed(new THREE.Mesh(geo, kits.forest().logMat), it); },
+  logbridge(it, kits, own) { const g = kits.shaped('bridge'); if (g) return placed(new THREE.Mesh(g[0], kits.bark()), { ...it, s: [it.L / 16, it.Rr / .9, it.Rr / .9] }); if (g === undefined) return false; const geo = BT.forestLogGeo(77, it.L, it.Rr, false); own.push(geo); return placed(new THREE.Mesh(geo, kits.forest().logMat), it); },
   stilthut(it, kits) { const hut = kits.marsh().hut.clone(); return placed(hut, it); },
   punt(it, kits) { const g = kits.carved('canoe'); if (g === undefined) return false; return placed(g ? new THREE.Mesh(g, kits.plank()) : kits.marsh().punt.clone(), it); },
   kopje(it, kits, own) {
+    const stones = kits.shaped('boulders'); if (stones === undefined) return false;
     // The source's own stacking loop, run on this ground; its instanced blocks land in `group`.
     const group = new THREE.Group(); BT.RECIPES.savannaKopjes({ R: BT.rng(it.seed), savannaKopjes: [it.K], heightAt, group });
     // The stacking is the source's, the stones are ours: split and weathered instead of balls.
-    const { mat, shapes } = kits.boulders(); group.children.forEach((set, i) => set.traverse((node) => { if (node.isInstancedMesh) { node.geometry = shapes[i % shapes.length]; node.material = mat; } }));
+    if (stones) group.children.forEach((set, i) => set.traverse((node) => { if (node.isInstancedMesh) { node.geometry = stones[i % stones.length]; node.material = kits.boulder(); } }));
     group.traverse((node) => { if (node.isInstancedMesh) own.push({ dispose: () => node.dispose() }); });
     return group;
   },
