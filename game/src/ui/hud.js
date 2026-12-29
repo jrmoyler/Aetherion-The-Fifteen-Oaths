@@ -16,6 +16,7 @@ import { CREATURES } from '@shared/creatures.js';
 import { biomeLabel } from './heroProfile.js';
 import { createBelt } from './belt.js';
 import { sanctuaries } from './mapData.js';
+import { arrivalLine } from './openworldView.js';
 import { barDelta, conTier, xpLabel } from './hud-feedback.js';
 
 const CREATURE_BY_NAME = Object.fromEntries(CREATURES.map((c) => [c.name, c]));
@@ -325,7 +326,7 @@ export function createHud(ui) {
     banner.style.setProperty('--accent', oath.accent); banner.style.setProperty('--accent-rgb', rgbTriplet(oath.accent));
     bEm.innerHTML = emblemSVG(oath.id, { ring: true });
     bName.textContent = oath.name;
-    bSub.textContent = `${oath.elementLabel} · ${biomeLabel(oath.biome)}`;
+    bSub.textContent = arrivalLine(gs.you?.renown, oath.id) || `${oath.elementLabel} · ${biomeLabel(oath.biome)}`; // what they call you there, once they call you something
     banner.hidden = false;
     ui.sfx('region');
     if (prefersReducedMotion()) { banner.style.opacity = '1'; clearTimeout(setRegion._t); setRegion._t = setTimeout(() => { banner.hidden = true; }, 4000); return; }

@@ -29,7 +29,7 @@ export function makePeople(ctx, capacity) {
   }
   return {
     group, shadow, live,
-    /** list: people to show, nearest first; each carries x y z yaw pace look fear distance hidden. */
+    /** list: people to show, nearest first; each carries x y z yaw pace look fear distance hidden, and duck clutch hush vx vz. */
     show(list, dt, time) {
       for (const e of live.values()) e.wanted = false;
       let discs = 0, casters = ctx.quality?.shadows ? CASTERS[tier] ?? 2 : 0;
@@ -43,11 +43,11 @@ export function makePeople(ctx, capacity) {
       for (const [seed, e] of live) {
         const { person, who } = e;
         if (!person) { if (!e.wanted) live.delete(seed); continue; }
-        const goal = e.wanted && !who.hidden ? 1 : 0; e.fade += Math.max(-dt * 5, Math.min(dt * 2.4, goal - e.fade));
+        const goal = e.wanted && !who.hidden ? 1 : 0; e.fade += Math.max(-dt * 3.4, Math.min(dt * 2.4, goal - e.fade));
         if (!e.wanted && e.fade <= 0) { person.dispose(); live.delete(seed); continue; }
         person.holder.visible = e.fade > .01; if (!person.holder.visible) continue;
         if (who.cue) { person.play(who.cue, { blend: .2 }); who.cue = null; }
-        person.pose(dt, { x: who.x, y: who.y, z: who.z, yaw: who.yaw, speed: who.pace, look: who.look, fear: who.fear, time: time + who.phase, distance: who.distance });
+        who.time = time + who.phase; person.pose(dt, who);
         person.fade(e.fade); person.holder.visible = person.skin.castShadow || view.sees(person.holder.position, 3.5);
         if (discs < shadow.instanceMatrix.count) { shadow.setMatrixAt(discs++, matrix.compose(at.set(who.x, who.y + .025, who.z), flat, size.setScalar(1.35 * who.scale * e.fade))); }
       }

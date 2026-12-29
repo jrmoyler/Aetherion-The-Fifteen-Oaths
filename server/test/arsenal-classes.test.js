@@ -162,7 +162,11 @@ test('reach and arc are the class\'s own: a greatsword cleaves four, a dagger st
   assert.equal(setup('arsenal:swords/katana', ring).hits.length, 2);
   // A whip reaches where a sword cannot, all round.
   assert.deepEqual(setup('arsenal:flexible/whip', [[5, 0], [3.5, 3.5], [3.5, -3.5]]).hit, [true, true, true]);
-  assert.deepEqual(setup('arsenal:swords/katana', [[5, 0]]).hit, [false]);
+  // Past a blade's reach the press throws the Oath's shot instead: one foe, a lighter blow, never the blade itself.
+  const cut = setup('arsenal:swords/katana', [[2, 0]]).hits[0], thrown = setup('arsenal:swords/katana', [[5, 0], [5, 1.2]]);
+  assert.deepEqual(thrown.hit, [true, false]);
+  assert.ok(thrown.hits[0].amount < cut.amount);
+  assert.deepEqual(setup('arsenal:swords/katana', [[21, 0]]).hit, [false], 'and no farther than the shot flies');
   // A spear: everything in a 5 m line, nothing beside it.
   const spear = setup('arsenal:polearms/spear', [[2, 0], [3.6, 0.3], [5.2, -0.2], [2, 2.2], [1.5, -2]]);
   assert.deepEqual(spear.hit, [true, true, true, false, false]);

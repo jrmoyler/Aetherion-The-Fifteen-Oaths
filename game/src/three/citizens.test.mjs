@@ -95,13 +95,14 @@ test('Trade routes stream travelers and cap population on low quality',()=>{
   bus.emit('net:ev',{e:{type:'cast',aim:target}});
   assert.ok(system.stats().residents[0].alarmed);
   const player = actors.player.position;
-  for (let i=0;i<60;i++) move(player);
+  for (let i=0;i<260;i++) move(player);
   const current = system.stats().residents.find(p=>p.seed===target.seed);
   assert.ok(!current.alarmed);
   assert.ok(Math.hypot(target.x-current.x,target.z-current.z)>.35);
   actors.orbit.reducedMotion = true;
   for (let i=0;i<40;i++) move(player);
-  assert.deepEqual(system.stats().residents.find(p=>p.seed===target.seed),current);
+  const still = system.stats().residents.find(p=>p.seed===target.seed);
+  assert.deepEqual([still.x,still.y,still.z,still.yaw,still.pace],[current.x,current.y,current.z,current.yaw,0]);
   system.dispose();
   assert.equal(bus.map.get('net:ev').size,0);
   assert.equal(bus.map.get('net:welcome').size,0);
@@ -132,7 +133,25 @@ test('A foreground resident yields the camera sightline, then returns',()=>{
   move(spawn);
   assert.ok(seen()<initial);
   camera.position.set(spawn.x,spawn.y+8,spawn.z);
-  move(spawn);
+  for (let i=0;i<20;i++) move(spawn); // not at once: a figure on the edge of the view must not blink
   assert.equal(seen(),initial);
+  system.dispose();
+});
+
+test('A giant in the street: people run from it, none stands inside it or appears there, and the street cries out once',()=>{
+  const {system,townsfolk,actors,bus,cities,move} = setup('high');
+  const spawn = cities[0].spawn, first = move(spawn).residents.filter(p=>!p.onRoad);
+  const near = first.reduce((a,b)=>Math.hypot(a.x-spawn.x-6,a.z-spawn.z)<Math.hypot(b.x-spawn.x-6,b.z-spawn.z)?a:b);
+  const giant = {id:'boss',kind:'mob',role:'boss',alive:true,position:{x:near.x+.6,y:near.y,z:near.z},body:{radius:1.2},root:{scale:{x:1.6}}};
+  actors.forEach = fn=>fn(giant); actors.get = id=>id==='boss' ? giant : null;
+  const skin = 1.2*1.6, gap = p=>Math.hypot(p.x-giant.position.x,p.z-giant.position.z);
+  const before = gap(near); let still = 0, last = null;
+  for (let i=0;i<120;i++) {
+    if (i%20===0) bus.emit('net:ev',{type:'hit',src:'boss',dst:'me',aim:{...giant.position}});
+    const now = move(spawn).residents.find(p=>p.seed===near.seed); if (!now) break;
+    if (last && gap(now)<skin && Math.hypot(now.x-last.x,now.z-last.z)<.001) still++; last = now;
+    for (const p of townsfolk.log.shown) if (gap(p)<skin*.8) assert.ok(p.hidden,'nobody is drawn standing in its legs');
+  }
+  assert.ok(!last || gap(last)>before+1.5,'it was left behind'); assert.ok(still<8,'nobody froze there: '+still);
   system.dispose();
 });

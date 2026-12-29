@@ -10,12 +10,13 @@
 //
 // Snapshots are delta-encoded per client (see protocol.js "Snapshot deltas"); game/src/net
 // re-hydrates them so bus consumers always see full EntityState objects.
+import { basicFor } from '../signatures.js';
 import { OATHS, OATH_BY_ID, CLASSES, MAX_LEVEL, xpForLevel, wildXp, regionAt } from '../oaths.js';
 import { BAR_VERSION, onFirstBar, selectLoadout, restoreLoadout } from './loadout.js';
 import { heightAt, sampleTerrain, waterLevelAt, WORLD_HALF } from '../terrain.js';
 import { FLOAT_RATIO, MOLTEN_THRESHOLD, SWIM_DEPTH } from '../environment.js';
 import { TICK_HZ, SNAP_HZ, INTEREST_RADIUS, ANIMS, PROTOCOL_VERSION } from '../protocol.js';
-import { makeRng, clamp, q2, randomToken, Grid, Ring } from './util.js';
+import { makeRng, clamp, q2, randomToken, Grid, Ring, segDist2 } from './util.js';
 import { NPC_TEXT, OATH_LEADERS, OATH_CIVICS, CONSUMABLES, MASK_WORDS, genName } from './data.js';
 import { buildSanctuaries, buildCamps, buildLairs, buildStoryEncounters, SAFE_RADIUS, SHRINE_DISCOVER_RADIUS, levelForDistance, WAR_ZONES } from './world.js';
 import { computeStats, rollLoot, addItem, makeGear, makeConsumable } from './items.js';
@@ -41,6 +42,7 @@ import {
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
 import { SYSTEMS, each, first, messageHandler } from './systems.js';
+import { tuned } from './path.js';
 import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
 
 const DAY_SECONDS = 2400; // one in-game day = 40 real minutes
@@ -483,7 +485,9 @@ class Sim {
     }
     // A second, long-window budget. Packet bunching may borrow up to 0.8 s of
     // run distance, but that debt survives corrections and animation changes.
-    const foot = p.mo.mode === 'ground';
+    const landed = p.short && this.t < p.short.until && d > 0.5 && segDist2(x, z, p.short.x, p.short.z, p.x, p.z) < 1.5; // an ultimate's dash, stopped by a wall
+    if (landed) { p.budget += d; p.short = null; }
+    const foot = p.mo.mode === 'ground' && !landed;
     const run = CLASSES[p.cls].moveSpeed * Math.max(1, moveMul(p));
     const remaining = strideLeft(p.stride, elapsed, foot ? d : 0, run);
     // Time still passes when a packet is refused. Only accepted distance costs stamina.
@@ -603,8 +607,9 @@ class Sim {
   castFor(p, msg) {
     const slot = msg.slot | 0;
     if (slot < 0 || slot > 5) return;
-    const ab = (slot === 0 && p.basic) || p.hotbar[slot]; // arsenal-sim: the weapon's own basic attack
+    let ab = (slot === 0 && p.basic) || p.hotbar[slot]; // arsenal-sim: the weapon's own basic attack
     if (!ab) return this.fail(p, slot, 'empty');
+    if (slot > 0 && p.path) ab = tuned(p, ab); // the Path: practice shapes a technique; its id stays its own
     if (!p.alive) return this.fail(p, slot, 'dead');
     if (isStunned(p)) return this.fail(p, slot, 'stunned');
     if (p.casting) return this.fail(p, slot, 'casting');
@@ -620,6 +625,7 @@ class Sim {
     if (!target && p.tgt) { const t = this.ents.get(p.tgt); if (t && t.alive && hostile(p, t)) target = t; }
     if (target && hostile(p, target)) {
       const d = Math.hypot(target.x - p.x, target.z - p.z);
+      if (slot === 0 && !p.bot) ab = basicFor(ab, p.oath, d, target.radius); // the Oath's strike at arm's length, its shot past it
       if (d > (ab.range ?? 10) + 8 && ab.shape !== 'zone' && ab.shape !== 'self' && ab.shape !== 'summon') { if (ab.shape !== 'line') return this.fail(p, slot, 'range'); target = null; }
     } else target = null;
     let aim = null, dir = null;

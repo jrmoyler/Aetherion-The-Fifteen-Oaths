@@ -7,6 +7,7 @@ import { arsenalForGear, arsenalEntry, canonWeapon } from '../arsenal.js';
 import { basicAttackFor, blockOf } from '../weapon-classes.js';
 import { masteryBonuses } from './mastery.js';
 import { rankPerks } from '../covenant.js';
+import { pathBonuses } from '../path.js';
 
 let uid = 0;
 const nextUid = (rng) => `i${(++uid).toString(36)}${Math.floor(rng() * 1e6).toString(36)}`;
@@ -134,6 +135,7 @@ export function computeStats(p) {
   // Oath Mastery (shared/sim/mastery.js): permanent perks bought with Weave Shards.
   const mb = masteryBonuses(p.mastery);
   if (p.covenant) { const cp = rankPerks(p.covenant.loyalty, p.covenant.suspicion); mb.hpPct += cp.hpPct; mb.dmgPct += cp.dmgPct; } // clan rank
+  if (p.path) for (const [k, v] of Object.entries(pathBonuses(p.path))) mb[k] += v; // the Path: what they have become
   p.mhp = Math.round((c.hp + c.hpPerLevel * (L - 1) + g.hp) * (1 + mb.hpPct));
   p.mmp = Math.round(c.mp + c.mpPerLevel * (L - 1) + g.mp);
   p.stats = {

@@ -27,8 +27,10 @@ import { BOSS_WEIGHT, BOSS_WORTH, MENDS, ultimateReach, ULTIMATE_BY_ID, ULT_CHAR
 import { STATUSES } from './data.js';
 import { applyStatus, dealDamage, hasStatus, heal, hostile, isStunned, removeStatus, statusKind } from './combat.js';
 import { speak } from './identity.js';
+import { rider } from './path.js';
 import { clamp, q2, segDist2 } from './util.js';
 import { WORLD_HALF } from '../terrain.js';
+import { blast, fan, sweep } from './property.js';
 
 export const id = 'ult';
 
@@ -153,10 +155,33 @@ function toward(S, e, x, z, step, stop = 0.8) {
   shove(S, e, (dx / l) * m, (dz / l) * m);
 }
 function relocate(S, p, x, z) {
+  // Walls are known only to the client: it may stop short of one, once, anywhere along the way (see onMove).
+  p.short = { x: p.x, z: p.z, until: S.t + 1200 };
   S.place(p, clamp(x, -WORLD_HALF + 2, WORLD_HALF - 2), clamp(z, -WORLD_HALF + 2, WORLD_HALF - 2), 'ability');
 }
 const after = (S, a, seconds, fn) => { a.q.push({ at: S.t + seconds * 1000, n: a.seq++, fn }); };
-function stage(S, a, name, data) { S.ev({ type: 'ult', op: 'stage', src: a.p.id, id: a.def.id, stage: name, ...data }, a.p.x, a.p.z); }
+/**
+ * What the ultimate does to the street it is thrown in: the blows of its timeline, by stage, each with the footprint the stage
+ * announces. Marks, holds and wards leave things standing. [force, radius or half width when the stage names none]
+ */
+const TOLL = {
+  erupt: [5], collapse: [5], breaker: [5], tide: [3], slam: [4], crescendo: [5], rest: [4], nova: [5], fold: [4], impact: [5], sentence: [4], stroke: [3],
+  bar: [1.2], swell: [1.2], bloom: [2.5], drift: [.8], dash: [2, 1.2], rip: [3, 2], heave: [5, 2], shot: [5, 1.2], hop: [2.5, 1.6], step: [2, 1.6], bolt: [1],
+  verdict: [3, 1.6], due: [3, 1.6], answer: [2, 1.4], removed: [2, 1.6], sworn: [2], recall: [3], crescent: [1], vial: [1.5], seed: [1.5], sweep: [4], borrow: [2],
+};
+function wreck(S, a, name, d) {
+  const n = a.n, [force, w] = TOLL[name] ?? [0], el = a.def.element, tag = a.def.id, r = d.r ?? w ?? a.def.radius;
+  if (name === 'quench') for (const s of d.seams) sweep(S, a.p, ...s, n.seamRadius, 3, el, tag);
+  if (!force) return;
+  if (d.to) sweep(S, a.p, d.from.x, d.from.z, d.to.x, d.to.z, n.width ?? w, force, el, tag);
+  else if (name === 'sweep') after(S, a, n.sweep / 2, () => fan(S, a.p, a, { x: Math.sin(a.base), z: Math.cos(a.base) }, n.length, Math.cos(n.arc / 2), force, el, tag));
+  else if (name === 'crescent' || name === 'vial' || name === 'seed') fan(S, a.p, a.p, name === 'crescent' ? { x: d.dx, z: d.dz } : a.dir, n.reach, n.arc, force, el, tag);
+  else if (name === 'borrow') blast(S, a.p, d.x, d.z, n.reach, force, el, tag);
+  else if (name === 'sworn') blast(S, a.p, d.x, d.z, 6, force, el, tag);
+  else if (name === 'recall') blast(S, a.p, d.from.x, d.from.z, n.echoRadius, force, el, tag);
+  else blast(S, a.p, d.x, d.z, r, force, el, tag);
+}
+function stage(S, a, name, data) { wreck(S, a, name, data); S.ev({ type: 'ult', op: 'stage', src: a.p.id, id: a.def.id, stage: name, ...data }, a.p.x, a.p.z); }
 const pt = (x, z) => ({ x: q2(x), z: q2(z) });
 function dirTo(p, aim, fallback) {
   if (aim) { const dx = aim.x - p.x, dz = aim.z - p.z, l = Math.hypot(dx, dz); if (l > 1.5) return { x: dx / l, z: dz / l }; }
@@ -248,6 +273,7 @@ function onMessage(S, p, msg) {
     rec.live = true; rec.t0 = S.t; rec.end = S.t + (def.duration - def.windup) * 1000;
     rec.mech.fire(S, rec);
     if (p.mastery?.perks?.spoken) speak(S, p, 8000);
+    rider(S, p, rec); // the Path: what the hero's calling adds
   });
 }
 

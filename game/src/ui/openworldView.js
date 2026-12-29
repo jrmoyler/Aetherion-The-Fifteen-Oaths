@@ -10,6 +10,8 @@ import {
 import {
   CAMP_MAX, MATERIALS, RECIPES, SKILL_MAX, STORAGE_MAX, STRUCTURES, skillXpFor, structureCost,
 } from '../../../shared/crafting.js';
+import { RENOWN, elementWord } from '../../../shared/renown.js';
+import { MEND_COINS, PROPERTY } from '../../../shared/property.js';
 
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const span = (v, a, b) => (b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 1);
@@ -25,6 +27,23 @@ export const RELATION_WORDS = {
   neutral: { name: 'Unbound', text: 'Neither kin nor rival. Your clan will want to know why you study there.' },
   opposed: { name: 'Opposed', text: 'Undoes the work of your clan. A lesson here costs trust at home.' },
 };
+
+/** The name a town has given you (you.renown), with its mark: a bad name, a good one, or only talk from next door. */
+function nameIn(town) {
+  if (!town?.name) return null;
+  return { name: town.name, mark: town.rumour ? 'told' : town.tone < 0 ? 'ill' : 'well', why: town.why ?? '', clear: town.clear ? { text: town.clear.text, done: num(town.clear.done), need: num(town.clear.need, 10) } : null };
+}
+/** What a town will not have worked among its houses, and what only grates there. */
+const customsOf = (id) => [...RENOWN[id].forbids.map((f) => ({ what: elementWord(f.element), rule: 'Forbidden', why: f.why })),
+  ...RENOWN[id].jars.map((j) => ({ what: j.kind === 'ground' ? `${elementWord(j.element)} left on the ground` : elementWord(j.element), rule: 'Unwelcome', why: j.why }))];
+/** The words shown when a town gives, changes or lifts a name (event 'label'). */
+export function labelNotice(e) {
+  const at = realmName(e.oath);
+  if (!e.name) return { kicker: at, title: `No longer ${e.was}`, sub: 'They have no name for you now.', good: true };
+  return { kicker: `${at} ${e.was ? 'now calls you' : 'calls you'}`, title: e.name, sub: e.why, good: e.tone >= 0 };
+}
+/** The second line of the arrival banner, or '' where nobody has a name for you. */
+export const arrivalLine = (renown, id) => { const t = renown?.towns?.[id]; return !t?.name ? '' : t.rumour ? `They have heard of ${t.name}` : `They call you ${t.name}`; };
 
 /** The rank above, with what still stands in the way in one sentence. */
 function nextRank(rank, loyalty, suspicion) {
@@ -59,7 +78,7 @@ const since = (at, now) => {
 };
 
 /** cov = you.covenant. `now` is server time in epoch ms. Returns null until the realm has told us anything. */
-export function covenantView(cov, own, { now = 0, level = 1, gold = 0 } = {}) {
+export function covenantView(cov, own, { now = 0, level = 1, gold = 0, renown = null } = {}) {
   if (!cov || !OATH_BY_ID[own]) return null;
   const loyalty = Math.round(num(cov.loyalty)), suspicion = Math.round(num(cov.suspicion));
   const rank = RANK_BY_ID[cov.rank?.id] ?? RANK_BY_ID.initiate;
@@ -82,12 +101,13 @@ export function covenantView(cov, own, { now = 0, level = 1, gold = 0 } = {}) {
         : wants.length ? `An accord asks ${list(wants)}.` : `Your Oathkeeper would hear a request for an accord (${terms.gold} gold${terms.loyaltyCost ? `, ${terms.loyaltyCost} loyalty` : ''}).`,
       accordReady: !isOwn && !accords.includes(o.id) && !wants.length,
       learned: (cov.learned ?? []).filter((id) => learnRequirements(own, id)?.oath === o.id).length,
+      called: nameIn(renown?.towns?.[o.id]), customs: customsOf(o.id),
     };
   });
   const order = { own: 0, kin: 1, neutral: 2, opposed: 3 };
   realms.sort((a, b) => order[a.relation] - order[b.relation] || b.standing - a.standing);
   return {
-    loyalty, suspicion, rank: { ...rank }, next: nextRank(rank, loyalty, suspicion), realms, accords: [...accords],
+    loyalty, suspicion, rank: { ...rank }, next: nextRank(rank, loyalty, suspicion), realms, known: renown?.name ?? null, accords: [...accords],
     learned: (cov.learned ?? []).map((id) => foreignTechnique(id, own)).filter(Boolean), learnedMax: MAX_LEARNED, slots: num(cov.foreignSlots, 1),
     slotText: slotGrowth(cov, own, level), amends: amends(own, rank, loyalty, suspicion),
     log: (cov.log ?? []).map((l) => ({ text: l.text, when: since(num(l.at), now), good: l.stat === 'suspicion' ? l.delta < 0 : l.delta >= 0,
@@ -299,6 +319,11 @@ export function objectAction(e, you, now = 0) {
   if (e.obj === 'node') return e.stage !== 'spent' ? { label: `${NODE_VERB[e.sub] ?? 'Gather'} ${e.name}`, send: { t: 'wilds', op: 'gather', id: e.id } }
     : seed ? { label: `Replant ${e.name}`, send: { t: 'wilds', op: 'gather', id: e.id } } : { label: `${e.name} is picked bare`, idle: true };
   if (e.obj === 'carcass') return { label: `Dress the ${e.name}`, send: { t: 'wilds', op: 'gather', id: e.id } };
+  if (e.obj === 'prop') {
+    if (!e.stage || e.stage === 'whole' || !Object.hasOwn(PROPERTY, e.sub)) return null;
+    const cost = Object.entries(PROPERTY[e.sub].mend), paid = cost.every(([m, n]) => num(you?.wilds?.materials?.[m]) >= n);
+    return { label: `${e.stage === 'broken' ? 'Raise' : 'Mend'} the ${e.name} (${paid ? cost.map(([m, n]) => `${n} ${m}`).join(', ') : `${MEND_COINS} coins`})`, send: { t: 'interact', id: e.id } };
+  }
   const mine = you?.camp?.camps?.some((c) => c.id === e.id || c.id === e.camp);
   if (e.obj === 'camp') return mine ? { label: 'Open camp', open: 'camp' } : { label: `${e.name}`, idle: true };
   if (e.obj === 'foundry') return mine ? { label: 'Work the foundry', open: 'wilds' } : { label: e.name, idle: true };

@@ -19,7 +19,7 @@ export const ULT_UNIT = 95;
 /** A full meter. */
 export const ULT_CHARGE_MAX = 100;
 /** Level at which the Oath Ultimate opens; one cleared rift, or the road to the opening chapter's last battle, opens it early. */
-export const ULT_UNLOCK_LEVEL = 5;
+export const ULT_UNLOCK_LEVEL = 3;
 /** The step of an Oath's chain that sends a hero against the lair boss: nobody fights it without their ultimate. */
 export const ULT_UNLOCK_STEP = 7;
 

@@ -30,6 +30,8 @@ import { createSourceAbilities } from './source-abilities.js';
 import { createFxLayer } from './fx-layer.js';
 import { createMatrixAdditions } from './matrix-additions.js';
 import { fxKey } from './fx-palette.js';
+import { hotbarFor } from '../../../shared/abilities.js';
+import { OATH_BY_ID } from '../../../shared/oaths.js';
 import { PALETTES } from '../vfx/palettes.generated.js';
 
 const STATUS_ELEMENT = { burning:'fire', chilled:'frost', shocked:'storm', soaked:'water', rooted:'nature', poisoned:'poison', gravity:'cosmic', cursed:'shadow', bleeding:'blood', hexed:'arcane', slowed:'time', sundered:'earth', shielded:'light', haste:'wind', blessed:'nature', empowered:'tech' };
@@ -40,10 +42,22 @@ const vec = (p) => new Vector3(p?.x ?? 0, p?.y ?? 0, p?.z ?? 0);
 export async function initVFX(ctx) {
   const clarity = createFightClarity(ctx);
   const source = await createSourceAbilities(ctx);
+  // The finale of a technique cast from slot five (finales.js). It comes with the first kit that is known, not with the title.
+  let finales = null, finaleLoad = null, gone = false;
+  const withFinales = () => finaleLoad ??= import('./finales.js').then((m) => (gone ? null : finales = m.createFinales(ctx))).catch((error) => { finaleLoad = null; console.warn('[vfx] finales not loaded', error); return null; });
+  const readyFinale = (hotbar) => { const last = hotbar?.[5]; return last ? withFinales().then((f) => f?.prepare(last)) : null; };
+  // Another player's finale is built when they first come into view, one a second, not in the middle of their first cast.
+  const met = new Set(); let look = 1;
+  function meet(dt) {
+    if (!finales || (look -= dt) > 0) return; look = 1; const me = ctx.actors?.player; let next = null;
+    ctx.actors?.forEach?.((a) => { if (next || a === me || a.kind !== 'player' || !a.oath || !me?.position || met.has(`${a.oath}|${a.cls}`) || Math.hypot(a.position.x - me.position.x, a.position.z - me.position.z) > 45) return; next = a; });
+    if (next) { met.add(`${next.oath}|${next.cls}`); finales.prepare(hotbarFor(next.oath, next.cls)[5], { local: false, element: OATH_BY_ID[next.oath]?.element }); }
+  }
+  const offLost = ctx.bus?.on?.('render:restored', () => { finales?.reset(); met.clear(); readyFinale(ctx.combat?.hotbar); });
   const offKit = ctx.bus?.on?.('combat:hotbar', ({ hotbar }) => {
     // During boot main.js prepares the confirmed save after welcome. Don't
     // start loading default summons before the saved kit has arrived.
-    if (!ctx.net || ctx.net.connected) source.prepare(hotbar);
+    if (!ctx.net || ctx.net.connected) { source.prepare(hotbar); readyFinale(hotbar); }
   });
   source.prepare(ctx.combat?.hotbar);
   const landing = createLandingParticles(ctx);
@@ -151,8 +165,17 @@ export async function initVFX(ctx) {
     } };
     active.add(handle);return handle;
   }
+  /** The finale runs beside the technique's own effect and is dropped with it when the cast is broken off. */
+  function finish(ab, opts, handle) {
+    const asked = performance.now(); let run = null, cut = false;
+    if (finales) run = finales.cast(ab, opts);
+    else withFinales().then((f) => { const late = (performance.now() - asked) / 1000; if (f && !cut && late < (opts.castTime ?? 0) + 1.5) run = f.cast(ab, opts, late); });
+    if (typeof handle?.stop !== 'function') return;
+    const stop = handle.stop; handle.stop = function stopWithFinale() { cut = true; run?.stop(); return stop.call(this ?? handle); };
+  }
   const api = {
-    prepare: source.prepare,
+    /** A kit ahead of its first cast, the finale of its fifth slot included; the loading screen waits for both. */
+    prepare(hotbar) { return Promise.all([source.prepare(hotbar), readyFinale(hotbar)]).then(([kit]) => kit); },
     castEffect(ab, opts={}) {
       if (opts.castTime == null && ab.castTime != null) opts = { ...opts, castTime: opts.ant ?? ab.castTime };
       const sourceOptions = ab.id?.startsWith('vfx-shots') ? {
@@ -181,27 +204,33 @@ export async function initVFX(ctx) {
         });
       }
       try { fx.cast(ab, opts, handle); } catch (error) { console.warn('[fx] cast', error); }
+      if (opts.ultimate) try { finish(ab, opts, handle); } catch (error) { console.warn('[fx] finale', error); }
       return handle;
     },
     play(key,opts={}) {const parts=String(key).split(':');let element=opts.element??parts.find(p=>ELEMENT_STYLES[p])??(key==='heal'?'nature':'light');let kind=parts[0];if(kind==='basic'){kind=parts[1]==='ninja'?'melee':'projectile';const h=kind==='melee'?fx.melee(fxKey(null,element),opts):fx.projectile(fxKey(null,element),opts);if(h)return h;}if(kind==='death'){const h=fx.death(element,opts.pos);if(h)return h;}if(key==='heal'){const h=fx.heal(opts);if(h)return h;}if(kind==='ultimate')kind='zone';return make(element,kind,{...opts,ultimate:parts[0]==='ultimate',duration:opts.duration??(key==='levelup'?2.2:undefined)});},
+    /** A creature's marked blow landing: `mark` is the warning that ran out (combat/strike-warning.js). */
+    erupt(element, mark) { try { return fx.eruption(fxKey(null, element), mark); } catch (error) { console.warn('[fx] eruption', error); return null; } },
+    /** Matter gathering to a creature through a heavy wind-up. */
+    brew(element, actor, wind, boss) { try { return fx.brew(fxKey(null, element), actor, wind, boss); } catch (error) { console.warn('[fx] brew', error); return null; } },
     // Layered per-school impact (flash, shock ring, sparks, debris, decal, light, distortion); the
     // legacy single-mesh impact stays available as `legacyImpact` for the review tools.
     impact(element,pos,strength=1,opts={}) { return fx.impact(element,pos,strength,opts) ?? make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
     legacyImpact(element,pos,strength=1,opts={}) { return make(element,'impact',{...opts,pos,radius:Math.max(.5,strength*2),duration:.7}); },
     status(actor,kind,duration=3){return fx.status(actor,kind,duration) ?? make(STATUS_ELEMENT[kind]??'arcane','status',{caster:actor,duration:Math.min(60,duration),radius:1});},
-    stopAll(){landing.stop();source.stopAll();additions.stopAll();fx.stopAll();for(const h of [...active])h.stop();},
+    stopAll(){landing.stop();source.stopAll();additions.stopAll();fx.stopAll();finales?.stopAll();for(const h of [...active])h.stop();},
     get sourceStats(){return source.stats;},
     get fx(){return fx;},
+    get finales(){return finales;},
     get fxStats(){return fx.stats;},
     get renderPasses() {
       const passes = source.renderPasses;
       passes.distortion ||= fx.distorting || !!ctx.riftVisuals?.distorting;
       return passes;
     },
-    get activeCount(){return active.size+source.activeCount+additions.activeCount;},
-    dispose(){offKit?.();this.stopAll();landing.dispose();additions.dispose();fx.dispose();source.dispose();clarity.dispose();},
+    get activeCount(){return active.size+source.activeCount+additions.activeCount+(finales?.activeCount??0);},
+    dispose(){gone=true;offKit?.();offLost?.();this.stopAll();finales?.dispose();landing.dispose();additions.dispose();fx.dispose();source.dispose();clarity.dispose();},
   };
-  ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);additions.update(d);fx.update(d);for(const h of [...active])h.update(d);},35);
+  ctx.addUpdate?.(dt=>{const d=Math.min(.1,Math.max(0,dt));landing.update(dt);source.update(d);additions.update(d);fx.update(d);finales?.update(d);meet(d);for(const h of [...active])h.update(d);},35);
   if (typeof window !== 'undefined' && import.meta.env?.DEV) window.__fx = api; // dev/QA handle (FX lab, screenshots)
   return api;
 }

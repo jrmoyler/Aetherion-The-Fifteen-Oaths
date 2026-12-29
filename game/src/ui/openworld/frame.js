@@ -3,7 +3,7 @@
 import { h } from '../dom.js';
 import { ICONS } from '../icons.js';
 
-export const PAGES = [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H']];
+export const PAGES = [['covenant', 'Covenant', 'O'], ['wilds', 'Craft', 'L'], ['camp', 'Camp', 'H'], ['path', 'Path', 'Y']];
 
 export function createFrame(ui, id, title) {
   const close = h('button', { type: 'button', class: 'ae-x', 'aria-label': 'Close', html: ICONS.close });

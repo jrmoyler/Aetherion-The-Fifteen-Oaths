@@ -1,3 +1,4 @@
+import { bodyMotion, maulMotion } from './signature-flight.js';
 import { lungeCurve } from './anim-moves.js';
 // Body-level hit reactions layered on top of the skeletal animation, presentation only:
 // knockback lean + squash on hits, the forward lunge of melee strikes (actor._lunge, see anim-moves.js), and a
@@ -7,9 +8,10 @@ import { lungeCurve } from './anim-moves.js';
 const DEATH_HOLD = 1.15;   // s of death animation before the body starts to sink
 const DEATH_SINK = 1.4;    // s to sink and dissolve
 
+const _form = {};
 function rest(body) {
   if (!body.root) return null;
-  if (!body._jx) body._jx = { px: body.root.position.x, py: body.root.position.y, pz: body.root.position.z, rx: body.root.rotation.x, rz: body.root.rotation.z, sx: body.root.scale.x, sy: body.root.scale.y, sz: body.root.scale.z, touched: false, faded: false };
+  if (!body._jx) body._jx = { px: body.root.position.x, py: body.root.position.y, pz: body.root.position.z, rx: body.root.rotation.x, ry: body.root.rotation.y, rz: body.root.rotation.z, sx: body.root.scale.x, sy: body.root.scale.y, sz: body.root.scale.z, touched: false, faded: false };
   return body._jx;
 }
 
@@ -47,7 +49,7 @@ export function startLunge(actor, dist, contact, dur) {
  * Per-frame: apply lean/squash and death sink to `actor.body`. `scale` is the hit-stop animation rate.
  * Returns the fade multiplier the caller should apply (1 = untouched).
  */
-export function applyReaction(actor, dt, scale = 1) {
+export function applyReaction(actor, dt, scale = 1, calm = false) {
   const body = actor?.body;
   if (!body?.root) return 1;
   const r = actor._react;
@@ -56,8 +58,10 @@ export function applyReaction(actor, dt, scale = 1) {
   const L = actor._lunge;
   const lunging = !!L && L.t < L.dur && actor.alive !== false;
   if (L && !lunging) actor._lunge = null;
+  let form = actor._form;
+  if (form && ((form.t += dt * scale) >= form.dur || actor.alive === false || calm)) form = actor._form = null;
   const base = body._jx;
-  if (!reacting && !sinking && !lunging) {
+  if (!reacting && !sinking && !lunging && !form) {
     if (base?.touched) restore(body);
     return 1;
   }
@@ -86,19 +90,21 @@ export function applyReaction(actor, dt, scale = 1) {
     const sc = actor.root?.scaling?.z || actor.root?.scale?.z || 1;
     fwd = lungeCurve(L.t, L.contact, L.dur) * L.dist / sc;
   }
-  body.root.rotation.x = b.rx + lz * lean;
-  body.root.rotation.z = b.rz - lx * lean;
+  const F = form ? form.creature ? maulMotion(form.kind, form.t, form.contact, form.dur, form.hand, _form) : bodyMotion(form.kind, form.t, form.contact, form.dur, form.hand, _form) : null, g = form?.gain ?? 0;
+  body.root.rotation.x = b.rx + lz * lean + (F ? F.pitch * g : 0);
+  body.root.rotation.y = b.ry + (F ? F.yaw * (form.kind === 'whirl' ? 1 : g) : 0);
+  body.root.rotation.z = b.rz - lx * lean + (F ? F.roll * g : 0);
   body.root.scale.set(b.sx * (1 + squash * 0.5), b.sy * (1 - squash), b.sz * (1 + squash * 0.5));
-  body.root.position.x = b.px + lx * shove;
-  body.root.position.z = b.pz + lz * shove + fwd;
-  body.root.position.y = b.py - sink * sink * h * 0.55;
+  body.root.position.x = b.px + lx * shove + (F ? F.side * g : 0);
+  body.root.position.z = b.pz + lz * shove + fwd + (F ? F.fwd * g : 0);
+  body.root.position.y = b.py - sink * sink * h * 0.55 + (F ? F.up * g : 0);
   if (sink > 0) { b.faded = true; return 1 - sink; }
   return 1;
 }
 
 export function restore(body) {
   const b = body?._jx; if (!b || !body.root) return;
-  body.root.rotation.x = b.rx; body.root.rotation.z = b.rz;
+  body.root.rotation.x = b.rx; body.root.rotation.y = b.ry; body.root.rotation.z = b.rz;
   body.root.scale.set(b.sx, b.sy, b.sz);
   body.root.position.set(b.px, b.py, b.pz);
   b.touched = false;

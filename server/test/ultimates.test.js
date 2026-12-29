@@ -63,7 +63,7 @@ test('the ult message validates; unknown ops are refused', () => {
   assert.equal(validateClientMessage({ t: 'ult', op: 'win' }), null);
 });
 
-test('locked until level 5, a cleared rift or the road to the lair; an old save gains the slot from fields it already has', () => {
+test('locked until level 3, a cleared rift or the road to the lair; an old save gains the slot from fields it already has', () => {
   const sim = mkSim();
   const p = join(sim, 'oath-01', 'ninja');
   arena(sim, p);
@@ -362,4 +362,16 @@ test('steering Railbreaker moves the sight and resolves the shot on that line', 
   fire(sim, p);
   run(sim, .2);
   assert.ok(side.hp < side.mhp && front.hp === front.mhp);
+});
+
+test('a dash ultimate stopped by a wall the sim cannot see is believed once, and only along its way', () => {
+  const sim = mkSim(), p = arena(sim, join(sim, 'oath-01', 'ninja')); dummy(sim, p); sim.tick(DT);
+  const from = { x: p.x, z: p.z }; charge(p); fire(sim, p);
+  let moved = null; for (let i = 0; i < 40 && !moved; i++) moved = evs(sim.tick(DT), 'teleport')[0] ?? null;
+  assert.ok(moved && p.short, 'the sim carried the hero to the full length'); p.budget = 0; p.corrGrace = 0;
+  const at = (k, side = 0) => { const x = from.x + (moved.x - from.x) * k + side, z = from.z + (moved.z - from.z) * k; return { t: 'move', x, y: sim._S.groundY(x, z), z, ry: 0, anim: 'idle' }; };
+  const n = sim._S.stats.corrections;
+  sim.handle(p.id, at(0.4, 5)); assert.equal(p.short !== null, true); assert.equal(sim._S.stats.corrections, n + 1, 'nowhere near the way');
+  p.budget = 0; const stop = at(0.4); sim.handle(p.id, stop);
+  assert.ok(Math.hypot(p.x - stop.x, p.z - stop.z) < 0.01, 'landed at the wall'); assert.equal(p.short, null);
 });

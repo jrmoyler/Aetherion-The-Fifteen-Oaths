@@ -165,6 +165,14 @@ export function openWorldMaterials({ low = false, time = { value: 0 }, wind = { 
       const map = new THREE.DataTexture(data, N, N); map.magFilter = map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
       return new THREE.MeshBasicMaterial({ color: '#05070a', map, transparent: true, opacity: low ? .75 : .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     },
+    // Grain without board joints, for posts and slats too slender for the plank sheet: v runs along the piece.
+    timber: () => {
+      const N = 128, data = new Uint8Array(N * N * 4), rnd = seeded(77), line = Array.from({ length: N }, () => rnd()), at = (i) => line[((i % N) + N) % N];
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const w = x + 3 * Math.sin(y / N * TAU) + 1.5 * Math.sin(y / N * TAU * 3 + 1), i = Math.floor(w), f = w - i, g = at(i) * (1 - f) + at(i + 1) * f, l = 168 + 74 * g + 13 * Math.sin((w * 8 / N) * TAU); data.set([l, l, l, 255], (y * N + x) * 4); }
+      const map = new THREE.DataTexture(data, N, N); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(3, .8); map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true;
+      return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, map });
+    },
+    glaze: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }), // fired clay, lacquer, fruit
     soil: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
     leaf: () => sway(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }), time, wind),
     rock: () => boulderMaterial(low, 'none'), rockMoss: () => boulderMaterial(low, 'moss'), rockSnow: () => boulderMaterial(low, 'snow'),

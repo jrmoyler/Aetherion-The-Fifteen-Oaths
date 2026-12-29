@@ -9,6 +9,7 @@ import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } fro
 import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
 import { resolveWeaponBasic, blockFactor, MELEE_RISE } from './armory.js'; // arsenal-sim
 import { difficultyMul } from './records.js';
+import { blast, sweep, fan, forceOf } from './property.js'; // what else the blow covers
 import { identityCast, identityStrike, identityLanded, identityFell } from './identity.js'; // the rule each hero lives by
 
 export const TEAM_PLAYER = 1, TEAM_MOB = 2;
@@ -431,7 +432,8 @@ function stepBolt(S, it, src) {
     }
     const step = Math.min(it.speed * h, it.left);
     const ex = it.x + it.dx * step, ez = it.z + it.dz * step;
-    const contact = boltContact(S, src, it, it.x, it.z, ex, ez);
+    const contact = boltContact(S, src, it, it.x, it.z, ex, ez), far = contact ? contact[1] : 1;
+    sweep(S, src, it.x, it.z, it.x + (ex - it.x) * far, it.z + (ez - it.z) * far, it.r, forceOf(src, it.amount), it.element, it.ability, it.struck ??= new Set());
     if (contact) {
       const [dst, u] = contact;
       it.x += it.dx * step * u; it.z += it.dz * step * u;
@@ -467,6 +469,7 @@ export function processDelayed(S) {
     if (it.kind === 'volley') {
       if (src?.alive) launchBolt(S, it.bolt);
     } else if (it.kind === 'hit') {
+      if (it.strike && src && !isStunned(src)) fan(S, src, it.strike, it.dir, it.strike.reach, Math.cos(it.strike.halfAngle), forceOf(src, it.amount), it.element, it.ability);
       const dst = S.ents.get(it.dst);
       if (!dst?.alive) continue;
       if (it.strike) {
@@ -508,6 +511,7 @@ export function processDelayed(S) {
 export function areaDamage(S, src, it, x, z, r) {
   const team = it.team ?? src?.team;
   if (!it.world && src == null && team == null) return;
+  blast(S, it.world ? null : src, x, z, r, forceOf(it.world ? null : src, it.amount), it.element, it.ability);
   const list = S.grid.query(x, z, r + 4, [], (e) => e.alive && e.k !== 'n' && e.k !== 'o' && (it.world ? true : src ? hostile(src, e) : e.team !== team && e.team !== 0));
   let n = 0;
   for (const e of list) {
@@ -553,6 +557,7 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   if (ab.form === 'thrust' || ab.form === 'deploy') resolveWeaponBasic(S, c, ab, d, target, el); // arsenal-sim: weapon-class forms
   else if (shape === 'melee') {
     const R = range + 0.8;
+    fan(S, c, c, d, R, ab.arcCos ?? 0.34, forceOf(c, base), el, ab.id);
     const list = hostilesNear(S, c, c.x, c.z, R + 2);
     const hits = [];
     for (const e of list) {
@@ -584,6 +589,7 @@ export function resolveAbility(S, c, ab, slot, aim, dir, target) {
   } else if (shape === 'line') {
     const len = range, r = Math.max(0.8, ab.radius ?? 1);
     const ex = c.x + d.x * len, ez = c.z + d.z * len;
+    sweep(S, c, c.x, c.z, ex, ez, r, forceOf(c, base), el, ab.id);
     const list = hostilesNear(S, c, (c.x + ex) / 2, (c.z + ez) / 2, len / 2 + r + 2);
     let n = 0;
     for (const e of list) {

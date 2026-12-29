@@ -11,6 +11,7 @@ import { makeRng, segDist2 } from './util.js';
 import { makeGear, computeStats, freshItemId } from './items.js';
 import { dealDamage, launchBolt, hostile } from './combat.js';
 import { lacking, spend } from './wilds.js';
+import { sweep, forceOf } from './property.js';
 
 // ---------------------------------------------------------------------------------------------- basic attacks
 /** A ground thrust or strike does not reach a target standing this far above the attacker (the height rule). */
@@ -30,6 +31,7 @@ export function resolveWeaponBasic(S, c, ab, d, target, el) {
 function thrust(S, c, ab, d, target, el) {
   const len = ab.range + 0.8, half = ab.radius ?? 0.7;
   const ex = c.x + d.x * len, ez = c.z + d.z * len;
+  sweep(S, c, c.x, c.z, ex, ez, half, forceOf(c, ab.damage), el, ab.id);
   const near = S.grid.query(c.x + d.x * len / 2, c.z + d.z * len / 2, len / 2 + half + 4, [], (e) => e.alive && e.k !== 'n' && hostile(c, e));
   const hits = [];
   for (const e of near) {
