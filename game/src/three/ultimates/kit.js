@@ -54,23 +54,41 @@ void main(){
   gl_FragColor=vec4(gramp(clamp(k,0.,1.))*al,al);
 }`;
 // ---- darkness: a soft ground shadow (normal blending) that sets an emissive effect off against bright ground.
-const SHADE_F = HEAD + NOISE + /* glsl */`
+const SHADE_F = HEAD + NOISE + /* glsl */`// not for fightGuard
 void main(){ vec2 p=vUv*2.-1.; float r=length(p); float n=fbm(p*3.+uTime*.15); float al=(1.-smoothstep(.25+.2*n,1.,r))*uGrow*uFade; gl_FragColor=vec4(uRim*.06,al*uA); }`;
+// ---- ground: what the ultimate leaves of the ground it struck. An opaque, lit-looking coat (normal blending), so it reads on snow at
+// noon where a glow does not. uA is heat or wetness 0..1, uB a free angle. Nobody can stand behind the ground, so the fight-clarity
+// rule passes it by (it skips any shader that names fightGuard).
+const GROUND_F = HEAD + NOISE + /* glsl */`// not for fightGuard
+void main(){ vec2 p=vUv*2.-1.; float r=length(p), a=atan(p.y,p.x), n=fbm(p*4.+uSeed), m=fbm(p*13.-uSeed), edge=r+(n-.5)*.5+(m-.5)*.16, al=1.-smoothstep(.74,.92,edge); al*=1.-smoothstep(uGrow-.08,uGrow,r); vec3 c;
+  if(uKind==0){ vec2 v=vor(p*6.+uSeed+m*.4); float vein=1.-smoothstep(.02,.16,v.y-v.x); c=mix(vec3(.028,.02,.018),vec3(.11,.085,.075),m); c=mix(c,mix(vec3(1.5,.28,.02),vec3(1.9,1.1,.35),vein*vein),vein*uA*(1.1-r)*(.7+.3*sin(uTime*2.+n*20.))); }          // scorch
+  else if(uKind==1){ vec2 v=vor(p*5.+uSeed), w=vor(p*13.-uSeed); float cr=1.-smoothstep(.0,.05,v.y-v.x), hair=1.-smoothstep(.0,.05,w.y-w.x); c=mix(vec3(.05,.24,.46),vec3(.24,.62,.86),n); c=mix(c,vec3(.86,.97,1.),cr*.9+hair*.35+smoothstep(.62,.8,m)*.5); }                     // ice
+  else if(uKind==2){ float w=sin(r*30.-uTime*4.+n*5.)*.5+.5, foam=smoothstep(.72,.95,w)*smoothstep(.35,.6,m); c=mix(vec3(.012,.1,.17),vec3(.03,.32,.42),w*.6+n*.4); c=mix(c,vec3(.85,.97,.98),max(foam,smoothstep(.6,.72,edge)*smoothstep(.4,.55,m))); al*=.92; }                    // sea
+  else if(uKind==3){ vec2 g=p*5.; float k=vn(g+uSeed), st=smoothstep(.42,.5,vor(g+uSeed).x), dk=1.-smoothstep(.0,.13,vor(g+uSeed).y-vor(g+uSeed).x); c=mix(vec3(.2,.13,.075),vec3(.42,.3,.18),m*.7+k*.4); c=mix(c,vec3(.018,.012,.01),dk); al*=smoothstep(.2,.5,m+dk+(1.-r)*.6); }                  // broken earth
+  else if(uKind==4){ float cell=vor(p*7.+vec2(0.,uTime*.12)).x, ring=1.-smoothstep(.0,.07,abs(cell-.3)); c=mix(vec3(.035,.075,.008),vec3(.2,.42,.02),n*1.1); c=mix(c,vec3(.82,1.1,.22),ring*.75+smoothstep(.62,.8,m)*.4+smoothstep(.62,.78,edge)*.5); }           // acid
+  else if(uKind==5){ vec2 g=p*16.; float leaf=vor(g).x, fl=1.-smoothstep(.1,.2,vor(p*9.+3.).x); c=mix(vec3(.03,.11,.02),vec3(.2,.42,.06),smoothstep(.1,.6,leaf)*.7+n*.4); c=mix(c,vec3(1.1,.92,.6),fl*step(.5,h21(floor(p*9.+3.)))); al*=smoothstep(.18,.42,n+(1.-r)*.45); }                 // meadow
+  else if(uKind==6){ float q=abs(sin(p.x*13.)*sin(p.y*8.)+sin(p.x*8.)*sin(p.y*13.)), line=1.-smoothstep(.05,.3,q), rr=1.-smoothstep(.0,.03,abs(r-.86)); c=mix(vec3(.16,.09,.05),vec3(.95,.66,.32),line*.9+m*.12); al*=.35+.65*max(line,rr); }                 // a note drawn in sand
+  else if(uKind==7){ float w=a+uB+log(r+.05)*3.2, arm=pow(sin(w*3.)*.5+.5,1.5), rake=sin(w*24.+m*4.)*.5+.5; c=mix(vec3(.05,.16,.14),vec3(.55,.82,.72),rake*.5+n*.3); al*=clamp(arm*1.4-.15,0.,1.)*smoothstep(.06,.2,r); }                  // furrows wound by a wind
+  else if(uKind==8){ float k=0.; for(int i=0;i<3;i++){ float s=float(i); float w=a*(5.+s*4.)/6.2832+fbm(vec2(r*5.+s*9.,a*1.2))*1.5+uSeed; k=max(k,1.-smoothstep(.0,.03+.05*(1.-r),abs(fract(w)-.5)*(.35+r))); } c=mix(vec3(.05,.035,.09),vec3(.9,.86,1.6),k*uA); al*=max(k,1.-smoothstep(.05,.42,r+m*.2)); }            // the fern a lightning strike burns
+  else { vec2 v=vor(p*4.+uSeed); float f=h21(floor(p*4.+uSeed)), cr=1.-smoothstep(.0,.08,v.y-v.x); c=mix(vec3(.13,.05,.3),vec3(.5,.26,.86),v.x+f*.3); c=mix(c,vec3(1.,.82,1.4),cr*.8); }           // crystal bed
+  gl_FragColor=vec4(c,clamp(al,0.,1.)*uFade);
+}`;
 // ---- pillar: an open cylinder. kinds: flame, light, lightning, water, vapour, void.
 const PILLAR_V = /* glsl */`uniform float uTime,uGrow,uB;uniform int uKind;varying vec2 vUv;varying float vN;
 void main(){ vUv=uv; vec3 q=position; float w=sin(q.y*3.+uTime*4.)*.5+sin(q.y*7.-uTime*6.)*.25; q.xz*=uKind==6?.5+uv.y*(.45+uGrow*.6):1.+w*uB*(.3+uv.y); q.y*=uGrow; vN=abs(normalize(normalMatrix*normal).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.); }`;
 const PILLAR_F = HEAD + NOISE + ramp + /* glsl */`varying float vN;
+float pn(float x,float s,float y){ float n=fbm(vec2(x*s,y)); if(x>.82) n=mix(n,fbm(vec2((x-1.)*s,y)),smoothstep(.82,1.,x)); return n; } // no seam where the cylinder closes
 void main(){ float y=vUv.y, x=vUv.x, k=0., top=(1.-smoothstep(.3,1.,y)), foot=smoothstep(0.,.06,y);
-  if(uKind==0){ float n=fbm(vec2(x*7.,y*3.-uTime*2.6+uSeed)); k=smoothstep(.25+y*.5,.95,n+.35*(1.-y)); }
-  else if(uKind==1){ float st=fbm(vec2(x*18.,y*1.2-uTime*1.4)); k=(.3+.7*st)*(.25+.75*vN*vN); }
+  if(uKind==0){ float n=pn(x,7.,y*3.-uTime*2.6+uSeed); k=smoothstep(.25+y*.5,.95,n+.35*(1.-y)); }
+  else if(uKind==1){ float st=pn(x,18.,y*1.2-uTime*1.4); k=(.3+.7*st)*(.25+.75*vN*vN); }
   else if(uKind==2){ float beat=floor(uTime*13.); for(int i=0;i<3;i++){ float s=float(i)*7.3+beat*1.7+uSeed, c=y*9.+float(i)*.37, i0=floor(c), f=c-i0; float cx=h21(vec2(s,3.))+(mix(h21(vec2(i0,s)),h21(vec2(i0+1.,s)),f)-.5)*.16; float d=abs(fract(x-cx+.5)-.5); float on=step(.25,h21(vec2(s,9.))); k+=on*((1.-smoothstep(.004,.013,d))*1.1+(1.-smoothstep(.0,.07,d))*.28); } top=1.-smoothstep(.75,1.,y); }
-  else if(uKind==3){ float n=fbm(vec2(x*8.,y*4.+uTime*uA)); float foam=smoothstep(.6,.75,fbm(vec2(x*20.,y*9.+uTime*uA*1.6))); k=.35+n*.5+foam; }
-  else if(uKind==4){ float n=fbm(vec2(x*5.+uTime*.2,y*2.5-uTime*.5+uSeed)); k=smoothstep(.3,.8,n)*.8; }
+  else if(uKind==3){ float n=pn(x,8.,y*4.+uTime*uA); float foam=smoothstep(.6,.75,pn(x,20.,y*9.+uTime*uA*1.6)); k=.35+n*.5+foam; }
+  else if(uKind==4){ float n=pn(x,5.,y*2.5-uTime*.5+uSeed); k=smoothstep(.3,.8,n)*.8; }
   else if(uKind==6){ float w=x*6.2832; vec2 q=vec2(cos(w),sin(w)); float s0=uSeed*3.; // a thrown sheet of something wet: long tongues, holes where it tears, beads let go at the lip
     float lip=.26+.5*pow(vn(q*2.3+s0),1.4)+.3*pow(vn(q*6.5+s0),2.)+.1*vn(q*15.+s0), film=fbm(vec2(x*22.+vn(vec2(x*9.,y*3.))*1.4,y*3.2-uTime*1.7+s0)), d=lip-y+(film-.5)*.1;
     float sheet=smoothstep(0.,.07,d)*smoothstep(-.1,.14,film-.62*smoothstep(.3,0.,d)), edge=exp(-max(d,0.)*16.)*sheet; vec2 g=vec2(x*46.,y*13.-uTime*1.1), id=floor(g); float bead=(1.-smoothstep(.16,.34,length(fract(g)-.5-.3*(vec2(h21(id),h21(id+5.))-.5))))*step(.8,h21(id+9.))*smoothstep(-.34,-.03,d)*step(d,0.);
     float on=max(sheet*(.45+.4*film),max(edge*.85,bead)); k=.16+film*.55+edge*.4+bead*.4; float al=on*uFade*.94; gl_FragColor=vec4(ramp(clamp(k,0.,1.))*al,al); return; }
-  else { float n=fbm(vec2(x*6.,y*5.-uTime*1.2)); k=pow(1.-vN,2.)*.9+smoothstep(.55,.75,n)*.8; }
+  else { float n=pn(x,6.,y*5.-uTime*1.2); k=pow(1.-vN,2.)*.9+smoothstep(.55,.75,n)*.8; }
   float al=clamp(k*top*foot*uFade*(.45+.55*vN),0.,1.)*.85;
   gl_FragColor=vec4(ramp(clamp(k*top,0.,1.1))*al,al);
 }`;
@@ -136,6 +154,7 @@ const FLAT_V = /* glsl */`varying vec2 vUv;void main(){vUv=uv;gl_Position=projec
 
 const KINDS = Object.freeze({
   disc: { crack: 0, sigil: 1, ripple: 2, frost: 3, clock: 4, molten: 5, grid: 6, vortex: 7, growth: 8 },
+  ground: { scorch: 0, ice: 1, sea: 2, rubble: 3, acid: 4, meadow: 5, chladni: 6, furrow: 7, fern: 8, crystal: 9 },
   pillar: { flame: 0, light: 1, lightning: 2, water: 3, vapour: 4, void: 5, crown: 6 },
   dome: { facets: 0, frost: 1, dark: 2, canopy: 3 },
   motes: { burst: 0, rise: 1, gather: 2, fall: 3, orbit: 4, fountain: 5 },
@@ -190,9 +209,11 @@ export function createKit(tierName = 'medium') {
     tier, tierName: name, geo, KINDS, tone,
     /** Ground treatment of radius r. */
     disc(key, kind, r, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, DISC_F, uni(key, KINDS.disc[kind], i))); m.scale.set(r, 1, r); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; const l = layer(m, 2, { order: 2 }); l.lift = 0.07; l.u.uGrow.value = 1.2; return l; },
+    /** The ground itself, changed: an opaque coat of radius r that shows on snow. */
+    ground(key, kind, r, len = r) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, GROUND_F, uni(key, KINDS.ground[kind], 1), { dark: true })); m.scale.set(r, 1, len); m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; const l = layer(m, 2, { order: 1.5 }); l.lift = 0.06; l.u.uGrow.value = 1.2; l.u.uA.value = 1; return l; },
     /** Soft darkness on the ground under an effect: the lighting beat. strength 0..1. */
     shade(key, r, strength = 0.6) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, SHADE_F, uni(key, 0, 1), { dark: true })); m.scale.set(r, 1, r); const l = layer(m, 2, { order: 1 }); l.lift = 0.04; l.u.uA.value = strength; return l; },
-    pillar(key, kind, r, h, i = 1) { const m = new THREE.Mesh(geo.pillar, glow(PILLAR_V, PILLAR_F, uni(key, KINDS.pillar[kind], i), { body: kind === 'crown' ? 0.85 : kind === 'void' || kind === 'water' ? 0.5 : 0.12 }));  m.scale.set(r, h, r); return layer(m, 560); },
+    pillar(key, kind, r, h, i = 1) { const m = new THREE.Mesh(geo.pillar, glow(PILLAR_V, PILLAR_F, uni(key, KINDS.pillar[kind], i), { body: kind === 'crown' ? 0.85 : kind === 'flame' ? 0.8 : 0.55 }));  m.scale.set(r, h, r); return layer(m, 560); },
     dome(key, kind, r, i = 1) { const dark = kind === 'dark'; const m = new THREE.Mesh(geo.dome, glow(DOME_V, DOME_F, uni(key, KINDS.dome[kind], i), { dark, body: 0.35 })); m.scale.setScalar(r); return layer(m, 832, { order: dark ? 3 : 5 }); },
     ring(key, width = 0.18, i = 1) { const m = new THREE.Mesh(geo.plane, glow(FLAT_V, RING_F, uni(key, 0, i))); const l = layer(m, 2, { order: 3 }); l.lift = 0.12; l.u.uA.value = width; return l; },
     /** Ground sector, pointing along +z of the mesh; half angle in radians. */
@@ -217,18 +238,29 @@ export function createKit(tierName = 'medium') {
     /** A lit solid: rock, ice, crystal, metal, wood. Its geometry says what it is made of; `stuff` says otherwise. `glowAmt` is emissive strength (kept well under bloom), `light` its colour when it is not the school's. */
     solid(key, geometry, { color = null, light = null, glowAmt = 0.35, rough = 0.55, metal = 0.1, count = 0, stuff = null, opacity = 1 } = {}) {
       const p = pal(key);
-      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color ?? p.rim), emissive: new THREE.Color(light ?? p.mid), emissiveIntensity: Math.min(1.2, glowAmt), roughness: rough, metalness: metal, transparent: opacity < 1, opacity });
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color ?? p.rim), emissive: new THREE.Color(light ?? p.mid), emissiveIntensity: Math.min(1.2, glowAmt), roughness: rough, metalness: metal, transparent: opacity < 1, opacity, vertexColors: !!geometry.attributes.color });
       const kind = STUFF[stuff] ?? geometry.userData.stuff ?? STUFF.stone; workedSurface(mat, kind); if (kind === STUFF.leaf) mat.side = THREE.DoubleSide;
-      made.push(mat);
+      made.push(mat); const cast = (l) => { l.mesh.castShadow = tier.detail > 0; return l; }; // something this size throws a shadow wherever the tier has them
       const tri = (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
-      if (count > 0) { const m = new THREE.InstancedMesh(geometry, mat, count); m.count = count; return placer(layer(m, tri * count, { lit: true }), m, count); }
-      return layer(new THREE.Mesh(geometry, mat), tri, { lit: true });
+      if (count > 0) { const m = new THREE.InstancedMesh(geometry, mat, count); m.count = count; return placer(cast(layer(m, tri * count, { lit: true })), m, count); }
+      return cast(layer(new THREE.Mesh(geometry, mat), tri, { lit: true }));
     },
     /** One point light, where the tier allows it. Intensity is in the scene's units; recipes keep it modest. */
     light(key, intensity = 6, distance = 26) { if (!tier.light) return null; const l = new THREE.PointLight(new THREE.Color(pal(key).light ?? pal(key).mid), 0, distance, 1.6); l.visible = false; return { mesh: l, u: null, tris: 0, points: 0, light: true, peak: intensity }; },
     dispose() { for (const m of made) m.dispose(); geo.release(); for (const k of Object.values(geo)) k.dispose?.(); },
   };
   return kit;
+}
+
+/** The day goes out of the sky while your own ultimate gathers: one full-screen veil in the school's darkest shade, thinnest over the
+ *  middle of the picture. It lies under every show, so what the show is made of stands out against it, on snow at noon too. */
+export function createDusk() {
+  const material = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uK: { value: 0 }, uTint: { value: new THREE.Vector3() } },
+    vertexShader: 'varying vec2 vP;void main(){vP=position.xy;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float uK;uniform vec3 uTint;varying vec2 vP;void main(){float v=length(vP*vec2(.8,1.)-vec2(0.,-.1));gl_FragColor=vec4(uTint,uK*mix(.62,1.,smoothstep(.15,1.1,v)));}' });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material); mesh.frustumCulled = false; mesh.renderOrder = 0.5; mesh.visible = false; mesh.name = 'ultimate-dusk';
+  let k = 0, to = 0, until = 0;
+  return { mesh, start(key, depth, seconds) { const c = new THREE.Color((FX_PALETTE[key] ?? FX_PALETTE.arcane).rim); material.uniforms.uTint.value.set(c.r * 0.14 + 0.004, c.g * 0.14 + 0.004, c.b * 0.14 + 0.008); to = depth; until = seconds; }, lift() { until = 0; },
+    update(dt) { until -= dt; const want = until > 0 ? to : 0; k += (want - k) * (1 - Math.exp(-(want > k ? 11 : 2.6) * dt)); material.uniforms.uK.value = k; mesh.visible = k > 0.01; }, dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); material.dispose(); } };
 }
 
 const TWEENS = 96;
@@ -243,9 +275,9 @@ export class Show {
     this.tw = Array.from({ length: TWEENS }, () => ({ on: false, set: null, a: 0, b: 0, t: 0, d: 1, delay: 0, ease: EASE.out, done: null }));
     this.origin = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, 1); this.yaw = 0;
     this.ground = (x, z) => 0; this.actor = () => null; this.self = true; this.calm = false; this.flashScale = 1;
-    this.cpos = new THREE.Vector3(); this.casterAt = null; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3();
+    this.cpos = new THREE.Vector3(); this.casterAt = null; this.v = new THREE.Vector3(); this.v2 = new THREE.Vector3(); this.b = { x: 0, y: 0, z: 0, dx: 0, dz: 1, yaw: 0 }; this.eye = null; this.hold = 0;
   }
-  add(l) { if (!l) return null; this.layers.push(l); this.group.add(l.mesh); l.s0 = l.mesh.scale.clone(); return l; }
+  add(l) { if (!l) return null; this.layers.push(l); this.group.add(l.mesh); l.s0 = l.mesh.scale.clone(); l.e0 = l.mesh.material?.emissiveIntensity; return l; }
   /** A layer only the richer tiers carry (level 1 = medium and up, 2 = high). */
   opt(level, make) { return this.kit.tier.detail >= level ? this.add(make()) : null; }
   on(stage, fn) { this.handlers.set(stage, fn); return this; }
@@ -253,6 +285,13 @@ export class Show {
   each(fn) { this.frame = fn; return this; }
   /** Put a layer on the ground at (x, z), dy above it, and show it. */
   at(l, x, z, dy = 0) { if (!l) return null; l.used = true; l.leaving = false; l.mesh.visible = true; l.mesh.position.set(x, this.ground(x, z) + (l.lift ?? 0) + dy, z); if (l.u?.uFade) l.u.uFade.value = 1; return l; }
+  /** Where a great form should stand: d metres past (x, z) as the viewer sees it, so it towers behind the fight and never hides it.
+   *  Writes this.b: x, z, y (ground) and yaw, the heading from the viewer to it (a mesh turned to yaw has its back to you, yaw + PI its face). */
+  beyond(x, z, d = 0) { const b = this.b, e = this.eye?.(), c = e ?? this.casterAt; let dx = c ? x - c.x : 0, dz = c ? z - c.z : 0, l = Math.hypot(dx, dz); if (l < 1.5) { dx = this.dir.x; dz = this.dir.z; l = 1; } dx /= l; dz /= l; b.dx = dx; b.dz = dz; b.x = x + dx * d; b.z = z + dz * d; b.y = this.ground(b.x, b.z); b.yaw = Math.atan2(dx, dz); return b; }
+  /** Scale a layer evenly from a to b times k. */
+  swell(l, k, a, b, d, delay = 0, ease = 'back') { if (l) this.run((v) => l.mesh.scale.setScalar(k * Math.max(0.001, v)), a, b, d, delay, ease); }
+  /** How hot a solid is (its emissive strength), over d seconds. */
+  heat(l, to, d = 0.4, delay = 0, from = null) { if (!l) return; const m = l.mesh.material; this.run((v) => { m.emissiveIntensity = v; }, from ?? m.emissiveIntensity, Math.min(1.2, to), d, delay, 'out'); }
   hide(l) { if (l) l.mesh.visible = false; }
   /** A solid that hangs in the air shrinks away evenly; one that stands on the ground sinks into it. */
   air(l) { if (l) l.air = true; return l; }
@@ -322,7 +361,8 @@ export class Show {
   emit(stage, ev) { const h = this.handlers.get(stage); if (h) h(ev, this); }
   begin(ev) {
     for (const s of this.tw) s.on = false;
-    for (const l of this.layers) { l.mesh.visible = false; l.used = false; l.gen = (l.gen ?? 0) + 1; if (l.s0) l.mesh.scale.copy(l.s0); if (l.u?.uFade) l.u.uFade.value = 1; if (l.light) l.mesh.intensity = 0; }
+    for (const l of this.layers) { l.mesh.visible = false; l.used = false; l.gen = (l.gen ?? 0) + 1; if (l.s0) l.mesh.scale.copy(l.s0); if (l.u?.uFade) l.u.uFade.value = 1; if (l.light) l.mesh.intensity = 0; if (l.lit) { l.mesh.material.emissiveIntensity = l.e0; l.mesh.rotation.set(0, 0, 0); } }
+    this.dir.set(ev?.dx ?? 0, 0, ev?.dz ?? 1); this.hold = 0; this.casterAt = this.where(null, this.cpos) ? this.cpos : null;
     this.group.visible = true; this.live = true; this.ending = 0; this.t = 0;
     this.emit('start', ev);
   }
@@ -331,6 +371,7 @@ export class Show {
     if (this.plain && !this.layers.some((l) => l.stay && l.mesh.visible && !l.leaving)) { let best = null; for (const l of this.layers) if (l.auto && l.used && l.u && (!best || l.mesh.scale.x > best.mesh.scale.x)) best = l; if (best) { best.gen = (best.gen ?? 0) + 1; best.mesh.visible = true; best.leaving = false; this.drop(best.u.uFade); best.u.uFade.value = 0.5; best.u.uGrow.value = Math.max(best.u.uGrow.value, 1.2); } } for (const l of this.layers) if (l.mesh.visible && l.u?.uFade) { if (l.stay && l.auto) this.go(l.u.uFade, 0.5, 0.3, 0, 'out'); this.go(l.u.uFade, 0, 0.6, l.stay ? L : 0, 'in', l.stay && l.auto ? 0.5 : null); } else if (l.mesh.visible && l.lit) this.leave(l, 0.6, l.stay ? L : 0); else if (l.light) this.run((v) => { l.mesh.intensity = v; }, l.mesh.intensity, 0, 0.5); }
   update(dt) {
     if (!this.live) return false;
+    if (this.hold > 0) { this.hold -= dt; dt *= 0.12; } // the blow lands and everything in it holds for a few frames
     this.t += dt; this.casterAt = this.where(null, this.cpos) ? this.cpos : null;
     for (const s of this.tw) {
       if (!s.on) continue;

@@ -312,8 +312,8 @@ export class OrbitCamera {
     this.bossT = (this.bossT ?? 0) - dt;
     if (this.bossT <= 0) { this.bossT = .25; this.bossNear = this.bossPresence(ap); }
     // Your own ultimate is worth seeing whole: the same step back while it runs, unless motion is reduced.
-    const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .55 : 0); this.showT = Math.max(0, (this.showT ?? 0) - dt);
-    this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-1.6 * dt));
+    const want = Math.max(this.bossNear ?? 0, this.showT > 0 && !this.reducedMotion ? .8 : 0), brisk = this.showT > 0 && want > (this.bossK ?? 0) ? 3.5 : 1.6; this.showT = Math.max(0, (this.showT ?? 0) - dt);
+    this.bossK = (this.bossK ?? 0) + (want - (this.bossK ?? 0)) * (1 - Math.exp(-brisk * dt));
     const tall = this.boss ? Math.max(0, Math.min(1, (bossTall(this.boss) - 4) / 5)) : 0; this.bossTallK = (this.bossTallK ?? 0) + (tall - (this.bossTallK ?? 0)) * (1 - Math.exp(-1.6 * dt));
     dist *= 1 + (.8 + (this.cam.aspect < .8 ? .9 : .55) * this.bossTallK) * this.bossK;
     pitch = Math.min(CAM.maxPitch, pitch + .06 * this.bossK + .07 * this.combatK * (1 - this.bossK) + this.slopeK);

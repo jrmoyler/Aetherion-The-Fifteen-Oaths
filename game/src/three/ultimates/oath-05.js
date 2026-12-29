@@ -1,34 +1,36 @@
-// Oath 05, earth. Faultline Verdict: a crack is drawn, then the ground on it stands up.
-// The Choir Stands: a crystal colossus rises, fights and falls.
+// Oath 05, earth. Faultline Verdict: a canyon opened down the length of the fight, its walls thrown outward.
+// The Choir Stands: a crystal colossus climbs out of the ground, fights and falls.
+const PI = Math.PI;
 export default {
   ninja(s, k) {
-    const crack = s.add(k.strand('earth', 1.2, 0.5)), glow = s.add(k.strand('fire', 0.6, 0.45, 0.7)), ridge = s.stay(s.add(k.solid('earth', k.geo.slab, { count: 12, color: '#6b5138', glowAmt: 0.1, rough: 0.95 })));
-    const dust = s.add(k.motes('earth', 'burst', 320, 8, 6, 0.6)), ring = s.add(k.ring('earth', 0.25)), scar = s.stay(s.add(k.disc('earth', 'crack', 5))), sig = s.add(k.disc('earth', 'sigil', 3));
-    const stones = s.opt(1, () => s.stay(k.solid('earth', k.geo.rock, { count: 8, color: '#7a6248', glowAmt: 0.1, rough: 1 }))), haze = s.opt(1, () => k.pillar('earth', 'vapour', 6, 7, 0.5)), lamp = s.add(k.light('earth', 5));
-    sig.u.uB.value = 4; s.linger = 1.6;
-    s.on('start', (e) => { const ok = s.where(null, s.v), x = ok ? s.v.x : e.x, z = ok ? s.v.z : e.z, L = s.def.range || 22, dx = e.dx ?? 0, dz = e.dz ?? 1; s.pulse(sig, x, z, { hold: 0.3 }); s.beam(crack, x, z, 0.12, x + dx * L, z + dz * L, 0.12, { grow: 0.3, hold: -1 }); s.puff(dust, x + dx * 3, z + dz * 3, 0.5, 0.5); });
-    s.on('crack', (e) => { const d = e.fuse ?? 0.8; s.beam(crack, e.from.x, e.from.z, 0.12, e.to.x, e.to.z, 0.12, { grow: 0.1, hold: -1 }); s.beam(glow, e.from.x, e.from.z, 0.16, e.to.x, e.to.z, 0.16, { grow: d, hold: -1 }); });
-    // the verdict: twelve slabs of bedrock heaved four to seven metres out of the fault, alternately tipped
-    s.on('heave', (e) => { const x0 = e.from.x, z0 = e.from.z, dx = e.to.x - x0, dz = e.to.z - z0, yaw = Math.atan2(dx, dz), mx = x0 + dx / 2, mz = z0 + dz / 2, len = Math.hypot(dx, dz);
-      s.at(ridge, x0, z0); ridge.mesh.scale.set(1, 1, 1); for (let i = 0; i < 12; i++) { const t = (i + 0.5) / 12; ridge.place(i, dx * t, s.ground(x0 + dx * t, z0 + dz * t) - s.ground(x0, z0) - 0.4, dz * t, yaw + 1.5708 + (i % 2 ? 0.25 : -0.2), 2.8, 4.6 + (i * 5 % 4) * 0.8, 0.9, i % 2 ? 0.32 : -0.28); }
-      s.rise(ridge, 1, 0.16, { hold: (e.hedge ?? 2.5) }); s.out(crack, 0.5); s.out(glow, 0.8, 0.2);
-      if (stones) { s.at(stones, mx, mz); s.ringOf(stones, 8, 4.5, 1.5, 1.5); s.rise(stones, 1, 0.2); }
-      scar.mesh.scale.set(4.5, 1, len / 2 + 2); scar.mesh.rotation.y = yaw; s.pulse(scar, mx, mz, { grow: 0.2, hold: -1 });
-      s.puff(dust, mx, mz, 0.9, 0.8); s.pulse(haze, mx, mz, { grow: 0.4, hold: 0.4, fade: 0.9 }); s.ringOut(ring, mx, mz, 1, 11, 0.55); s.flash(lamp, mx, mz, 2.5, 1); });
+    const N = 13, walls = s.stay(s.add(k.solid('earth', k.geo.slab, { count: N, color: '#d9a56a', light: '#ffb45a', glowAmt: 0.25, rough: 0.95, metal: 0 }))), chasm = s.stay(s.add(k.ground('earth', 'scorch', 1.7, 12))), rubble = s.stay(s.add(k.ground('earth', 'rubble', 5.5, 13))), stones = s.stay(s.add(k.solid('earth', k.geo.rock, { count: 10, color: '#b98a58', glowAmt: 0.05, rough: 1, metal: 0 })));
+    const dust = s.add(k.motes('earth', 'burst', 340, 9, 7, 0.8)), ring = s.add(k.ring('earth', 0.25)), shade = s.add(k.shade('earth', 13, 0.5)), haze = s.add(k.pillar('earth', 'vapour', 5, 6, 0.9)), hedge = s.opt(1, () => s.stay(k.solid('crystal', k.geo.spike, { count: 12, color: '#ffc46a', light: '#ffb45a', glowAmt: 0.6, rough: 0.15 }))), lamp = s.add(k.light('earth', 5));
+    let x0 = 0, z0 = 0, dx = 0, dz = 1, len = 22, yaw = 0, up = 0; s.linger = 2;
+    // pairs of slabs either side of the crack, each pair taller than the one before, all tipped away from it; the keystone shuts the far end
+    const pose = () => { const y0 = s.ground(x0, z0); for (let i = 0; i < N; i++) { const end = i === N - 1, row = Math.floor(i / 2), sd = end ? 0 : i % 2 ? 1 : -1, t = end ? 1.02 : (row + 0.7) / 6.6, u = Math.min(1, Math.max(0.06, up * 1.9 - t * 0.9)), ease = u < 1 ? u * (1.35 - 0.35 * u) : 1, off = sd * (1.55 + 0.7 * t + 0.35 * (i * 7 % 3)), cx = dx * len * t + dz * off, cz = dz * len * t - dx * off, h = end ? 11 : 3 + 6.2 * t + (i * 5 % 4) * 0.5;
+      walls.place(i, cx, s.ground(x0 + cx, z0 + cz) - y0 - 0.5, cz, yaw + (sd * 0.14), end ? 5.4 : 2.1 + 0.8 * t, h * ease, 3, end ? 0.1 : 0.1 * (i % 3 - 1), -sd * (0.2 + 0.24 * ease)); } };
+    const lay = (l, w) => { l.mesh.scale.set(w, 1, len / 2 + 1.5); l.mesh.rotation.y = yaw; s.at(l, x0 + dx * len / 2, z0 + dz * len / 2); };
+    const crack = (x, z, ex, ez) => { x0 = x; z0 = z; dx = ex - x; dz = ez - z; len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len; yaw = Math.atan2(dx, dz); s.at(walls, x0, z0); walls.mesh.scale.set(1, 1, 1); };
+    s.on('start', (e) => { const c = s.casterAt ?? e, L = s.def.range || 22; up = 0; crack(c.x, c.z, c.x + (e.dx ?? 0) * L, c.z + (e.dz ?? 1) * L); lay(rubble, 5.5); s.go(rubble.u.uGrow, 0.9, 0.35, 0, 'out', 0.1); lay(chasm, 0.8); chasm.u.uA.value = 0.5; s.go(chasm.u.uGrow, 1.2, 0.4, 0, 'out', 0.2); s.run((v) => { up = v; }, 0.1, 0.3, 0.32); s.at(shade, x0 + dx * 9, z0 + dz * 9); s.go(shade.u.uGrow, 1, 0.4, 0, 'out', 0); s.puff(dust, x0 + dx * 7, z0 + dz * 7, 0.8, 0.5); });
+    s.on('crack', (e) => { const d = e.fuse ?? 0.8; crack(e.from.x, e.from.z, e.to.x, e.to.z); lay(rubble, 5.5); lay(chasm, 0.9); s.go(chasm.u.uA, 1, d); s.run((v) => { up = v + 0.02 * Math.sin(v * 90); }, up, 0.42, d, 0, 'lin'); });
+    s.on('heave', (e) => { crack(e.from.x, e.from.z, e.to.x, e.to.z); const mx = x0 + dx * len * 0.45, mz = z0 + dz * len * 0.45; s.run((v) => { up = v; }, 0.42, 1, 0.3, 0, 'out'); lay(rubble, 6.4); s.go(rubble.u.uGrow, 1.2, 0.2); lay(chasm, 2.1); s.go(chasm.u.uA, 0.3, 4, 1, 'lin');
+      s.at(stones, mx, mz); stones.mesh.scale.set(1, 1, 1); for (let i = 0; i < 10; i++) { const a = i * 2.4, r = 5 + (i * 3 % 4); stones.place(i, Math.sin(a) * r, 0.2, Math.cos(a) * r, a, 0.5 + 0.18 * (i % 4), 0.5 + 0.12 * (i % 3), 0.6); } s.rise(stones, 1, 0.25);
+      if (hedge) { s.at(hedge, x0, z0); hedge.mesh.scale.set(1, 1, 1); for (let i = 0; i < 12; i++) { const t = (i + 0.8) / 12.5 * len, o = i % 2 ? 0.8 : -0.8; hedge.place(i, dx * t + dz * o, -0.1, dz * t - dx * o, i * 1.9, 1.5, 1.7 + (i * 5 % 3) * 0.5, 1.5, 0.2, i % 2 ? -0.3 : 0.3); } s.rise(hedge, 1, 0.3, { delay: 0.15 }); }
+      s.puff(dust, mx, mz, 1.1, 0.8); s.pulse(haze, mx, mz, { grow: 0.4, hold: 0.3, fade: 1 }); s.ringOut(ring, mx, mz, 1, 13, 0.55); s.flash(lamp, mx, mz, 2.5, 1); });
+    s.each(() => { if (walls.mesh.visible) pose(); });
   },
   sorcerer(s, k) {
-    const body = s.add(k.solid('crystal', k.geo.figure, { color: '#7d5fc0', glowAmt: 0.55, rough: 0.18, metal: 0.35 })), crown = s.add(k.solid('crystal', k.geo.spike, { count: 7, color: '#e2c4ff', glowAmt: 0.9, rough: 0.1 }));
-    const bed = s.add(k.solid('crystal', k.geo.spike, { count: 10, color: '#8f6fd0', glowAmt: 0.5, rough: 0.15 })), sig = s.add(k.disc('crystal', 'sigil', 5)), ring = s.add(k.ring('crystal', 0.22)), scar = s.add(k.disc('crystal', 'crack', 5));
-    const shards = s.add(k.motes('crystal', 'burst', 300, 6, 4, 0.5)), hum = s.opt(1, () => k.motes('crystal', 'orbit', 260, 3, 6, 0.3)), aura = s.opt(2, () => k.pillar('crystal', 'light', 3, 9, 0.25)), lamp = s.add(k.light('crystal', 7));
-    let pet = null; const H = 3.4; sig.u.uB.value = 6;
-    const stand = (x, z) => { s.at(body, x, z); body.mesh.scale.set(H, body.mesh.scale.y, H); s.at(crown, x, z, 0); s.at(hum, x, z); s.at(aura, x, z); };
-    s.on('start', (e) => { pet = null; s.pulse(sig, e.x, e.z, { hold: -1 }); });
-    s.on('rise', (e) => { pet = e.pet; s.at(bed, e.x, e.z); s.ringOf(bed, 10, 2.8, 2.2, 1.2, 0.5); s.rise(bed, 1, 0.3); stand(e.x, e.z); s.rise(body, H, 0.7, { ease: 'out' });
-      for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832; crown.place(i, Math.sin(a) * 1.1, H * 1.45, Math.cos(a) * 1.1, a, 0.6, 1.4, 0.6, 0.9); } s.rise(crown, 1, 0.5, { delay: 0.5 });
-      if (aura) s.go(aura.u.uGrow, 1, 0.6, 0, 'out', 0); s.puff(shards, e.x, e.z, 0.8, 1); s.ringOut(ring, e.x, e.z, 1, 7, 0.6); s.flash(lamp, e.x, e.z, 4, 1); });
-    s.on('slam', (e) => { s.ringOut(ring, e.x, e.z, 1, (e.r ?? 5) * 1.3, 0.5); s.pulse(scar, e.x, e.z, { grow: 0.15, hold: 1, fade: 0.8 }); s.puff(shards, e.x, e.z, 0.7, 0.5); s.flash(lamp, e.x, e.z, 3, 0.8, 0.5);
-      s.run((v) => { body.mesh.scale.y = v; }, H * 0.8, H, 0.35, 0, 'back'); });
-    s.on('fall', () => { s.out(body, 0.7); s.out(crown, 0.5); s.out(bed, 0.8); s.out(hum, 0.5); s.out(aura, 0.5); s.out(sig, 0.6); pet = null; });
-    s.each(() => { if (pet && body.mesh.visible && s.where(pet, s.v)) { body.mesh.position.copy(s.v); crown.mesh.position.copy(s.v); if (hum) hum.mesh.position.copy(s.v); if (aura) aura.mesh.position.copy(s.v); } });
+    const H = 3.7, body = s.stay(s.add(k.solid('crystal', k.geo.golem, { color: '#ffffff', light: '#d28cff', glowAmt: 0.6, rough: 0.18, metal: 0.1 }))), arms = s.stay(s.add(k.solid('crystal', k.geo.arm, { count: 2, color: '#ffffff', light: '#d28cff', glowAmt: 0.6, rough: 0.18, metal: 0.1 })));
+    const bed = s.stay(s.add(k.solid('crystal', k.geo.spike, { count: 11, color: '#9a5cf0', light: '#e0b0ff', glowAmt: 0.5, rough: 0.15 }))), floor = s.stay(s.add(k.ground('crystal', 'crystal', 5.5))), ring = s.add(k.ring('crystal', 0.22)), shards = s.add(k.motes('crystal', 'burst', 340, 8, 6, 0.7)), shade = s.add(k.shade('crystal', 10, 0.55));
+    const hum = s.opt(1, () => k.motes('crystal', 'orbit', 260, 4, 8, 0.35)), dust = s.opt(1, () => k.pillar('earth', 'vapour', 4.5, 4, 0.8)), lamp = s.add(k.light('crystal', 7));
+    let pet = null, x = 0, y = 0, z = 0, yaw = 0, up = 0, arm = 0, dip = 0; s.linger = 2;
+    s.on('start', (e) => { pet = null; up = arm = dip = 0; const b = s.beyond(e.x, e.z, 1.2); x = b.x; y = b.y; z = b.z; yaw = b.yaw + PI; arm = -2.7; body.mesh.visible = arms.mesh.visible = true; s.run((v) => { up = v; }, 0.16, 0.56, 0.32); s.run((v) => { up = v; }, 0.56, 0.72, 0.5, 0.32, 'lin'); s.at(floor, x, z); s.go(floor.u.uGrow, 1.2, 0.5, 0, 'out', 0.2); s.at(shade, x, z); s.go(shade.u.uGrow, 1, 0.4, 0, 'out', 0); s.at(bed, x, z); s.ringOf(bed, 11, 3.3, 2.1, 1.8, 0.55); s.rise(bed, 1, 0.3); s.puff(shards, x, z, 0.8, 1); s.pulse(dust, x, z, { grow: 0.3, hold: 0.4, fade: 0.8 }); });
+    s.on('rise', (e) => { pet = e.pet; s.run((v) => { up = v; }, up, 1, 0.3); s.run((v) => { arm = v; }, arm, -0.25, 0.4, 0.45, 'io'); s.at(hum, x, z); s.puff(shards, x, z, 0.9, 1); s.ringOut(ring, x, z, 1, 9, 0.6); s.flash(lamp, x, z, 4, 1); });
+    s.on('raise', () => { s.run((v) => { arm = v; }, arm, -2.9, 0.38); s.run((v) => { dip = v; }, dip, -0.12, 0.38); });
+    s.on('slam', (e) => { s.run((v) => { arm = v; }, -2.9, -0.75, 0.11, 0, 'in'); s.run((v) => { dip = v; }, -0.12, 0.42, 0.11, 0, 'in', () => { s.ringOut(ring, e.x, e.z, 1, (e.r ?? 5) * 1.6, 0.5); s.puff(shards, e.x, e.z, 0.8, 0.5); s.pulse(dust, e.x, e.z, { grow: 0.2, hold: 0.2, fade: 0.6 }); s.flash(lamp, e.x, e.z, 3, 0.8, 0.5); s.at(floor, e.x, e.z); s.go(floor.u.uGrow, 1.2, 0.2, 0, 'out', 0.5); s.run((v) => { arm = v; }, -0.75, -0.25, 0.7, 0.5, 'io'); s.run((v) => { dip = v; }, 0.42, 0, 0.6, 0.45, 'io'); }); });
+    s.on('fall', () => { pet = null; s.out(hum, 0.5); });
+    s.on('end', () => { pet = null; s.out(hum, 0.5); s.run((v) => { dip = v; }, dip, 1.2, 0.9, 0.2, 'in'); s.puff(shards, x, z, 1, 1.5, 0.9); }); // it kneels, folds over and is only crystal again
+    s.each((dt, t) => { if (!body.mesh.visible) return; if (pet && s.where(pet, s.v)) { x += (s.v.x - x) * Math.min(1, dt * 6); z += (s.v.z - z) * Math.min(1, dt * 6); y = s.v.y; }
+      const m = body.mesh, by = y - (1 - up) * 2.05 * H + 0.05 * Math.sin(t * 1.6); m.position.set(x, by, z); m.scale.setScalar(H); m.rotation.set(dip, yaw, 0, 'YXZ'); arms.mesh.position.copy(m.position); arms.mesh.rotation.copy(m.rotation); arms.mesh.scale.setScalar(H); for (let i = 0; i < 2; i++) arms.place(i, i ? 0.56 : -0.56, 1.47, 0.02, 0, 1.1, 1.1, 1.1, arm + 0.06 * Math.sin(t * 1.9 + i * 2), i ? 0.2 : -0.2); });
   },
 };
