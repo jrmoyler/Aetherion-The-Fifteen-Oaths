@@ -1,8 +1,9 @@
 import { kilnCommand } from '../kilnCommand.js';
-// The open world's share of the interface: three screens, the saga in the journal, the prompt at a node or a camp, the
+// The open world's share of the interface: four screens, the saga in the journal, the prompt at a node or a camp, the
 // words that come once, and the notices that say a clan has changed its mind. Contract: docs/upgrades/OPEN_WORLD.md.
 import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
+import { ASPECT_BY_ID } from '@shared/path.js';
 import { covenantNotices, foreignLoadout, objectAction, sagaObjective } from '../openworldView.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
@@ -34,7 +35,7 @@ export function createOpenWorldUI(ui) {
   api.load = async (place) => {
     const make = await import('./screens.js');
     if (screens.covenant) return;
-    screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui);
+    screens.covenant = make.createCovenantScreen(ui); screens.wilds = make.createCraftScreen(ui); screens.camp = make.createCampScreen(ui); screens.path = make.createPathScreen(ui);
     for (const [id, s] of Object.entries(screens)) place(id, s);
   };
   api.journal = createSagaJournal(ui);
@@ -69,6 +70,16 @@ export function createOpenWorldUI(ui) {
     api.journal.refresh();
   };
   ctx.bus.on('net:ev', (payload) => { const e = payload?.e ?? payload; if (e?.type === 'system' && e.text) for (const s of Object.values(screens)) if (!s.win.hidden) s.say(e.text); });
+
+  // ---------- the Path says its news once: a name or a rank as a card, a technique's rank as a line
+  ctx.bus.on('net:ev', (payload) => {
+    const e = payload?.e ?? payload;
+    if (e?.type !== 'path' || !gs.inGame || !gs.isSelf(e.id)) return;
+    if (e.kind === 'technique') ui.toast(`${e.name}, rank ${e.rank}. ${e.text}`, 'good');
+    else if (e.kind === 'calling') ui.notify?.celebrate?.({ kind: 'chapter', kicker: 'They have a name for you', title: e.name, sub: e.text, still: () => gs.you?.path?.calling?.name === e.name });
+    else if (e.kind === 'rank') ui.notify?.celebrate?.({ kind: 'chapter', kicker: 'Your rank', title: e.name, sub: e.text });
+    else if (e.kind === 'unlock') ui.notify?.celebrate?.({ kind: 'quest', kicker: `${ASPECT_BY_ID[e.aspect]?.name ?? 'Your path'} opens`, title: e.name, sub: e.text });
+  });
 
   // ---------- the prompt
   /** What the interact key would do here: {label, d, run} or null. */
@@ -125,7 +136,7 @@ export function createOpenWorldUI(ui) {
 
   // ---------- ways in
   function dock(nav) {
-    // All three pages share this entry. Their tabs and direct keys stay available.
+    // All four pages share this entry. Their tabs and direct keys stay available.
     const b = kilnCommand('covenant', 'Covenant', 'O');
     b.onclick = () => ui.toggleWindow('covenant');
     nav.insertBefore(b, nav.querySelector('[data-action="spellbook"]') ?? nav.lastElementChild);

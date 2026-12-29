@@ -42,6 +42,7 @@ import {
 import { botInvited, botTrade, botWhispered } from './bots.js';
 import { initRifts, tickRifts, listRifts, onRiftMobKilled, riftPlayerLeft, masteryEvent, findRiftSpot, openRift } from './rifts.js';
 import { SYSTEMS, each, first, messageHandler } from './systems.js';
+import { tuned } from './path.js';
 import { restoreMastery, checkPurchase, buyPerk, masteryView, masteryBonuses, ranksSpent } from './mastery.js';
 
 const DAY_SECONDS = 2400; // one in-game day = 40 real minutes
@@ -606,6 +607,7 @@ class Sim {
     if (slot < 0 || slot > 5) return;
     let ab = (slot === 0 && p.basic) || p.hotbar[slot]; // arsenal-sim: the weapon's own basic attack
     if (!ab) return this.fail(p, slot, 'empty');
+    if (slot > 0 && p.path) ab = tuned(p, ab); // the Path: practice shapes a technique; its id stays its own
     if (!p.alive) return this.fail(p, slot, 'dead');
     if (isStunned(p)) return this.fail(p, slot, 'stunned');
     if (p.casting) return this.fail(p, slot, 'casting');

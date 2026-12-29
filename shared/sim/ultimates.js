@@ -27,6 +27,7 @@ import { BOSS_WEIGHT, BOSS_WORTH, MENDS, ultimateReach, ULTIMATE_BY_ID, ULT_CHAR
 import { STATUSES } from './data.js';
 import { applyStatus, dealDamage, hasStatus, heal, hostile, isStunned, removeStatus, statusKind } from './combat.js';
 import { speak } from './identity.js';
+import { rider } from './path.js';
 import { clamp, q2, segDist2 } from './util.js';
 import { WORLD_HALF } from '../terrain.js';
 
@@ -248,6 +249,7 @@ function onMessage(S, p, msg) {
     rec.live = true; rec.t0 = S.t; rec.end = S.t + (def.duration - def.windup) * 1000;
     rec.mech.fire(S, rec);
     if (p.mastery?.perks?.spoken) speak(S, p, 8000);
+    rider(S, p, rec); // the Path: what the hero's calling adds
   });
 }
 

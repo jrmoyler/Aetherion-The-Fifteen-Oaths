@@ -41,7 +41,9 @@ import * as spellbook from './spellbook.js'; // matrix-sync: Eteru casts in the 
 
 import * as identity from './identity.js'; // the rule each of the thirty heroes lives by
 
-export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity];
+import * as path from './path.js'; // what a hero becomes by what they do: aspects, technique ranks, calling, ladder
+
+export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path];
 
 /** Call a hook on every system. */
 export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }
