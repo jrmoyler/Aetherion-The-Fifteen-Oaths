@@ -25,6 +25,7 @@
 //   respawnAt(S, p, shrineDistance)   {x, z} when the fallen player wakes somewhere nearer than the shrine
 //   command(S, p, cmd, rest)   offline-only chat command; true when handled
 import * as districts from './districts.js';
+import * as property from './property.js'; // breakable, mendable street property
 import * as covenant from './covenant.js';
 import * as wilds from './wilds.js';
 import * as camp from './camp.js';
@@ -54,3 +55,4 @@ export const messageHandler = (type) => { for (const s of SYSTEMS) if (s.message
 
 // Registered separately so additions to the core list remain independent.
 SYSTEMS.push(districts);
+SYSTEMS.push(property);
