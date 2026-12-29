@@ -714,6 +714,8 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         stop() { if (!ended) marker.dispose(); ended = true; },
       });
     }
+    // Light alone vanishes on snow and at noon: every landing also breaks the ground and marks it dark.
+    const ground = (x, y, z, yaw, area, mark, normal) => { signs.erupt(c.key, { x, y, z }, yaw, area); decal(c, x, y, z, Math.min(3.2, mark), 5, normal); smoke(c, x, y + .1, z, tierCount(4, tier), .7); };
     // Ground pulses follow server area timing, including the three extra
     // one-second ticks for an ultimate. This stays readable while a cold TSL
     // pack is compiling. Mechanics/Foundry provide their own cadence.
@@ -733,11 +735,29 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
           ring(c, target.x, target.y + .085, target.z, radius, .42, .04, normal);
           flash(c, target.x, target.y + .45, target.z, { life:.15, s0:.65, s1:1.4, rays:c.pal.sigil[0], rayAmt:.65 });
           debris(c, c.pal.debris, target.x, target.y + .3, target.z, tierCount(10, tier), .8);
+          if (!ult) ground(target.x, target.y, target.z, 0, { kind: 'circle', reach: radius * .62, half: Math.PI }, radius * .8, normal);
           due += 1;
           return --count > 0;
         },
         stop() { count = 0; },
       });
+    }
+    // Down a lane the same, at the end of its run.
+    if (line && !ult && !ab.family && charge) {
+      let due = castTime + Math.min(1, ab.speed ? ab.range / ab.speed : .1) * .6;
+      pulses = add({
+        update(dt) {
+          if (due < -1) return false; // broken off
+          due -= dt; return due > 1e-6 || land();
+        },
+        stop() { due = -9; },
+      });
+      const land = () => {
+        const p = caster.position, yaw = Math.atan2(dir.x, dir.z), width = Math.max(1.2, (ab.radius ?? 1) * 1.4), far = Math.min(14, ab.range);
+        signs.erupt(c.key, p, yaw, { kind: 'line', reach: far, half: Math.PI, width });
+        for (const k of [.3, .62, .92]) { const x = p.x + dir.x * far * k, z = p.z + dir.z * far * k, y = combatFloor(ctx.world, x, z, p.y) ?? p.y; decal(c, x, y, z, width * .9, 5, groundNormal(ctx.world, { x, y, z })); smoke(c, x, y + .1, z, tierCount(2, tier), .6); }
+        return false;
+      };
     }
     const owner = {};
     const sigil = charge || ult ? sys.sigils.claim(owner) : null;
