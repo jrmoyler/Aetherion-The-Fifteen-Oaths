@@ -1,10 +1,12 @@
 // Companion masks for the painted, single-texture hero rigs. Keep the GLBs
 // immutable and give every live body its own material and weather response.
-import { DataTexture, TextureLoader } from 'three';
+import { Color, DataTexture, TextureLoader } from 'three';
+import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { smoothPortrait } from './portraitNormals.js';
 import { fitPortrait } from './portrait.js';
 import { scatterSkin } from './heroSkin.js';
 import { withRelief } from './heroRelief.js';
+import { bindDetail } from '../char-material-detail.js';
 import { probeRim, withRim } from '../char-material-rim.js';
 
 // Matches the author's dry factor. Binding it up front prevents a second
@@ -50,16 +52,108 @@ function request(url, material, load, take = map => assign(material, map ?? dry)
   return entry.ready;
 }
 
+// Multi-class PBR micro-detail driven by ORM weights (masked off portrait skin)
+// using the shared procedural cmDetailTex: brushed/Damascus metal, pebbled leather,
+// and clearcoat-equivalent lacquer glare. It works on colour and polish only: the relief itself is heroRelief.js.
+const DETAIL_METAL_LEATHER = /* glsl */`
+{
+  vec3 hsDx = dFdx(-vViewPosition), hsDy = dFdy(-vViewPosition);
+  float nearDetail = 1. - smoothstep(.004, .016, max(length(hsDx), length(hsDy)));
+  float nonSkin = 1. - hsSkinMask;
+  if (nearDetail > .002 && nonSkin > .002) {
+    vec3 an = pow(abs(hsRestN), vec3(4.));
+    an /= (an.x + an.y + an.z + 1.e-5);
+    float bevel = clamp(length(fwidth(normalize(vNormal))) / max(length(fwidth(-vViewPosition)) * 85., 1.e-4), 0., 1.);
+    // Steel & brass (metalnessFactor > 0.45): brushed streaks, Damascus fold contrast, convex bevel glint.
+    float metalW = smoothstep(.42, .56, metalnessFactor) * nonSkin;
+    if (metalW > .01) {
+      vec3 qm = hsRestP / .11;
+      float brush = (texture2D(cmDetailTex, qm.zy).b * an.x + texture2D(cmDetailTex, qm.xz).b * an.y + texture2D(cmDetailTex, qm.xy).b * an.z) * 2. - 1.;
+      float foldPhase = 780. * (hsRestP.x + .29 * hsRestP.z) + 2.6 * sin(28. * hsRestP.y + 7. * hsRestP.z);
+      float damascus = sin(foldPhase) * (1. - smoothstep(.55, 2.6, fwidth(foldPhase))) * (1. - bevel * .7);
+      diffuseColor.rgb *= 1. + nearDetail * metalW * (.048 * damascus + .22 * bevel);
+      roughnessFactor = clamp(roughnessFactor + nearDetail * metalW * (.065 * brush + .055 * damascus - .16 * bevel), .08, 1.);
+    }
+    // Leather & oilskin (0.38..0.72 non-metal): pebbled Worley grain + convex edge scuff.
+    float leatherW = (1. - smoothstep(.42, .56, metalnessFactor))
+                   * smoothstep(.35, .43, roughnessFactor)
+                   * (1. - smoothstep(.68, .76, roughnessFactor)) * nonSkin;
+    if (leatherW > .01) {
+      vec3 ql = hsRestP / .065;
+      float grain = (texture2D(cmDetailTex, ql.zy).g * an.x + texture2D(cmDetailTex, ql.xz).g * an.y + texture2D(cmDetailTex, ql.xy).g * an.z) * 2. - 1.;
+      diffuseColor.rgb *= 1. + nearDetail * leatherW * (.055 * grain + .11 * bevel);
+      roughnessFactor = clamp(roughnessFactor + nearDetail * leatherW * (.065 * grain + .08 * bevel), .12, 1.);
+    }
+  }
+}`;
+
+// Lacquer/enamel/porcelain dual Fresnel clearcoat-equivalent specular lobe (when relief is active)
+// plus restrained Oath accent grazing filigree tint on metallic fittings & upper-edge Fresnel.
+const OATH_AND_COAT = (relief) => /* glsl */`
+{
+  float nonSkin = 1. - hsSkinMask;
+  if (nonSkin > .002) {
+    vec3 hv = normalize(vViewPosition);
+    float hNdotV = clamp(dot(normal, hv), 0., 1.);
+    float hFres = pow(1. - hNdotV, 3.4);
+    float metalMask = smoothstep(.42, .56, metalnessFactor) * nonSkin;
+    ${relief ? `
+    // Lacquer, enamel & porcelain (roughness < 0.38, non-metal): crisp dual Fresnel clearcoat lobe.
+    float lacMask = (1. - smoothstep(.42, .56, metalnessFactor))
+                  * (1. - smoothstep(.32, .40, roughnessFactor))
+                  * step(.06, dot(diffuseColor.rgb, vec3(.21, .72, .07))) * nonSkin;
+    if (lacMask > .005) {
+      vec3 lDir = normalize(vec3(-.42, .68, .58));
+      vec3 lCol = vec3(.9, .88, .85);
+      #if NUM_DIR_LIGHTS > 0
+        lDir = directionalLights[0].direction;
+        lCol = min(directionalLights[0].color, vec3(2.2));
+      #endif
+      vec3 halfV = normalize(lDir + hv);
+      float coatSpec = pow(max(dot(normal, halfV), 0.), 144.) * .38 * smoothstep(-.05, .35, dot(normal, lDir));
+      float coatFres = (.04 + .96 * pow(1. - hNdotV, 5.)) * .26;
+      reflectedLight.directSpecular += min((lCol * coatSpec + vec3(.88, .92, .98) * coatFres) * lacMask, vec3(.45));
+    }` : ''}
+    // Restrained Oath accent grazing filigree tint on metallic fittings & upper-edge Fresnel.
+    float upperEdge = smoothstep(.05, .85, normal.y);
+    float oathWeight = (metalMask * (.20 + .46 * hFres) + upperEdge * hFres * .18 * (1. - roughnessFactor * .5)) * nonSkin;
+    reflectedLight.directSpecular += min(hsOathAccent * oathWeight * .34, vec3(.32));
+    // Soft-clamp total outgoing radiance strictly < 1.85 (bloom threshold is 1.9).
+    vec3 hsTot = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse
+               + reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+    float hsPeak = max(hsTot.r, max(hsTot.g, hsTot.b));
+    if (hsPeak > 1.35) {
+      float hsEx = hsPeak - 1.35;
+      float hsSc = (1.35 + (hsEx * .48) / (hsEx + .48)) / hsPeak;
+      reflectedLight.directDiffuse *= hsSc; reflectedLight.indirectDiffuse *= hsSc;
+      reflectedLight.directSpecular *= hsSc; reflectedLight.indirectSpecular *= hsSc;
+    }
+  }
+}`;
+
 // Wicking darkens the hem more than the chest. Use rest height so the
 // tide mark follows the garment through rolls, steps and upper-body casts.
-export function weatherCloth(m, wet = { value: 0 }) {
+export function weatherCloth(m, wet = { value: 0 }, relief = false, accent = null) {
+  const detailTex = relief ? bindDetail(m) : null;
+  const oathColor = accent ? new Color(accent) : new Color(0, 0, 0);
   const prior = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (shader, renderer) => {
     prior.call(m, shader, renderer);
     shader.uniforms.costumeRain = wet;
-    shader.vertexShader = 'varying float restHeight;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nrestHeight = position.y;');
-    shader.fragmentShader = 'varying float restHeight; uniform float costumeRain;\n' + shader.fragmentShader.replace(
+    shader.uniforms.hsOathAccent = { value: oathColor };
+    if (relief) shader.uniforms.cmDetailTex = { value: detailTex };
+    const vertVars = relief
+      ? 'varying float restHeight; varying vec3 hsRestP; varying vec3 hsRestN;\n'
+      : 'varying float restHeight;\n';
+    const vertBody = relief
+      ? '#include <begin_vertex>\nrestHeight = position.y; hsRestP = position; hsRestN = normal;'
+      : '#include <begin_vertex>\nrestHeight = position.y;';
+    shader.vertexShader = vertVars + shader.vertexShader.replace('#include <begin_vertex>', vertBody);
+    const skinDecl = shader.fragmentShader.includes('float hsSkinMask') ? '' : 'float hsSkinMask = 0.;\n';
+    const fragVars = 'varying float restHeight; uniform float costumeRain; uniform vec3 hsOathAccent;\n'
+      + skinDecl
+      + (relief ? 'varying vec3 hsRestP; varying vec3 hsRestN; uniform sampler2D cmDetailTex;\n' : '');
+    shader.fragmentShader = fragVars + shader.fragmentShader.replace(
       '#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         float boot = 1.-smoothstep(.09,.39,restHeight);
         float film = clamp(costumeRain*(.51+.31*boot+.15*metalnessFactor),0.,1.);
@@ -67,9 +161,11 @@ export function weatherCloth(m, wet = { value: 0 }) {
         roughnessFactor = mix(roughnessFactor,min(.23,roughnessFactor),film);
         // A wet highlight breaks first along the metal embroidery and fittings.
         float burnish = smoothstep(.48, .9, metalnessFactor);
-        roughnessFactor = mix(roughnessFactor, max(.16, roughnessFactor * .74), burnish);`);
+        roughnessFactor = mix(roughnessFactor, max(.16, roughnessFactor * .74), burnish);`
+        + (relief ? '\n' + DETAIL_METAL_LEATHER : ''))
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${OATH_AND_COAT(relief)}`);
   };
-  m.customProgramCacheKey = () => key() + '|wicking';
+  m.customProgramCacheKey = () => key() + (relief ? '|paint-relief-3' : '|wicking-2');
   m.needsUpdate = true;
 }
 
@@ -84,7 +180,8 @@ export function fitHeroSurfaces(body, url, wet, local, compact, load = path => l
   mesh.geometry = smoothPortrait(mesh.geometry);
   probeRim(mesh);
   withRim(m);
-  weatherCloth(m, wet);
+  const accent = OATH_BY_ID[match[1].slice(0, 7)]?.accent ?? null;
+  weatherCloth(m, wet, !compact, accent);
   if (compact && !local) return;
   const loadPortrait = fitPortrait(m, match[1], body.animator);
   const relief = compact ? null : withRelief(m);

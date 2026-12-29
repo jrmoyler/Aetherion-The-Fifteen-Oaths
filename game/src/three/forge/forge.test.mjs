@@ -193,12 +193,149 @@ test('the orbit axis of legendary glyphs follows the shield or blade, with a sin
 });
 
 test('elemental finishes use defined interpolation ranges at every tier', () => {
-  for (const element of ELEMENTS) for (const tier of [0, 4]) for (const make of [forgeSurface, forgeFx]) {
-    const material = make({ element, tier }), shader = STUB();
-    material.onBeforeCompile(shader);
+  for (const element of ELEMENTS) for (const tier of [0, 1, 2, 3, 4]) for (const quality of ['high', 'low']) {
+    const surface = forgeSurface({ element, tier, quality }), shader = STUB();
+    surface.onBeforeCompile(shader);
+    assert.ok(!shader.vertexShader.includes('dFdx') && !shader.vertexShader.includes('dFdy'), `${element} vertex shader stays derivative-free`);
+    assert.ok(!shader.fragmentShader.includes('undefined') && !shader.vertexShader.includes('undefined'), `${element} t${tier} ${quality} has no undefined`);
     for (const [, a, b] of shader.fragmentShader.matchAll(/smoothstep\(\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,/g)) {
-      assert.ok(Number(a) < Number(b), element + ' requires ordered smoothstep edges');
+      assert.ok(Number(a) < Number(b), `${element} t${tier} ${quality} requires ordered smoothstep edges (${a}, ${b})`);
     }
-    material.dispose();
+    const cap = shader.fragmentShader.match(/fgGlow = min\(glow, vec3\(([\d.]+)\)\)/);
+    assert.ok(cap && Number(cap[1]) < 1.85, `${element} t${tier} surface emissive cap stays below 1.85 (${cap?.[1]})`);
+    surface.dispose();
   }
+  for (const element of ELEMENTS) {
+    const fx = forgeFx({ element, strength: 1 }), shader = STUB();
+    fx.onBeforeCompile(shader);
+    assert.equal(fx.forceSinglePass, true);
+    for (const [, a, b] of shader.fragmentShader.matchAll(/smoothstep\(\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,/g)) {
+      assert.ok(Number(a) < Number(b), `${element} fx requires ordered smoothstep edges (${a}, ${b})`);
+    }
+    fx.dispose();
+  }
+});
+
+test('bladeGeometry carves a concave recessed fuller at LOD 1 (segments >= 16) and stays 6-vertex at LOD 2', async () => {
+  const { bladeGeometry } = await import('./geometry.js');
+  const lod1 = bladeGeometry({ length: 1, width: .08, thick: .02, segments: 24, fuller: true });
+  assert.equal(lod1.triangles, 8 * 2 * 24, 'LOD 1 fuller uses the 8-vertex concave ring');
+  const pos = lod1.geometry.getAttribute('position');
+  const sampleRow = (targetY) => {
+    let ridgeZ = 0, centerZ = Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getY(i) - targetY) > 1e-4) continue;
+      const x = Math.abs(pos.getX(i)), z = Math.abs(pos.getZ(i));
+      if (x < 1e-4) centerZ = Math.min(centerZ, z);
+      else if (z > ridgeZ) ridgeZ = z;
+    }
+    return { ridgeZ, centerZ };
+  };
+  const mid = sampleRow(10 / 24); // t ≈ 0.417 inside fuller channel
+  assert.ok(mid.ridgeZ > .009 && mid.centerZ < mid.ridgeZ * .55 && mid.centerZ > mid.ridgeZ * .42,
+    `mid-blade fuller trough is concave (${mid.centerZ.toFixed(5)} vs ridge ${mid.ridgeZ.toFixed(5)})`);
+  const ricasso = sampleRow(1 / 24); // t ≈ 0.042 <= 0.08 solid ricasso
+  assert.ok(Math.abs(ricasso.centerZ - ricasso.ridgeZ) < 1e-5, 'ricasso below t=0.08 is solid');
+  const point = sampleRow(20 / 24); // t ≈ 0.833 >= 0.72 solid diamond point
+  assert.ok(Math.abs(point.centerZ - point.ridgeZ) < 1e-5, 'point above t=0.72 is solid');
+  lod1.geometry.dispose();
+
+  const lod2 = bladeGeometry({ length: 1, width: .08, thick: .02, segments: 12, fuller: true });
+  assert.equal(lod2.triangles, 6 * 2 * 12, 'LOD 2 fuller (< 16 segments) keeps the 6-vertex profile');
+  lod2.geometry.dispose();
+
+  // Verify every procedural weapon kind at LOD 2 stays comfortably under 1,350 tris.
+  for (const kind of KINDS) for (const element of ELEMENTS) {
+    const w = buildProceduralWeapon(proceduralRecord(element, kind), { lod: 2, rarity: 4 });
+    const each = w.userData.triangles / (w.userData.forge.pair ? 2 : 1);
+    assert.ok(each < 1350, `${element} ${kind} LOD 2 (${each}) stays under 1350 tris`);
+    w.userData.dispose();
+  }
+});
+
+test('common procedural weapons omit forge.fx to save a draw call, and tier 1 emits sparse motes only', () => {
+  for (const kind of ['blade', 'daggers', 'axe']) {
+    const common = buildProceduralWeapon(proceduralRecord('fire', kind), { lod: 1, rarity: 0 });
+    const pair = common.userData.forge.pair;
+    assert.equal(common.getObjectByName('forge.fx'), undefined, `${kind} tier 0 omits forge.fx`);
+    assert.equal(common.userData.drawCalls, pair ? 2 : 1, `${kind} tier 0 saves 1 draw call per blade`);
+    for (const node of NODES) assert.ok(common.getObjectByName(node), `${kind} tier 0 preserves ${node}`);
+    common.userData.dispose();
+  }
+  const uncommon = buildProceduralWeapon(proceduralRecord('fire', 'blade'), { lod: 1, rarity: 1 });
+  const fx = uncommon.getObjectByName('forge.fx');
+  assert.ok(fx, 'tier 1 blade has subtle motes shell');
+  const kinds = new Set();
+  for (let i = 0; i < fx.geometry.attributes.aFx.count; i++) kinds.add(fx.geometry.attributes.aFx.getZ(i));
+  assert.deepEqual([...kinds], [1], 'tier 1 shell contains motes (kind 1) only, no sheath or glyphs');
+  uncommon.userData.dispose();
+});
+
+test('rarity.js uses ordered smoothsteps, stays below the 1.9 bloom cap, and steps cleanly across tiers 0..4', async () => {
+  const { finishForged } = await import('./rarity.js'), { Group, Mesh, BoxGeometry } = await import('three');
+  for (const tier of [0, 1, 2, 3, 4]) for (const element of [null, 'fire', 'frost', 'storm', 'light', 'shadow', 'nature']) {
+    const holder = new Group(), model = new Group();
+    const mat = new MeshStandardMaterial({ name: 'Tempered Steel' });
+    model.add(new Mesh(new BoxGeometry(.06, .9, .016), mat));
+    holder.add(model);
+    const finish = finishForged(holder, { rarity: tier, element, quality: 'high', lod: 1 });
+    const shader = STUB();
+    mat.onBeforeCompile(shader);
+    assert.ok(!shader.fragmentShader.includes('undefined') && !shader.vertexShader.includes('undefined'), `t${tier} ${element} shader has no undefined`);
+    for (const [, a, b] of shader.fragmentShader.matchAll(/smoothstep\(\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,/g)) {
+      assert.ok(Number(a) < Number(b), `rarity t${tier} ${element} requires ordered smoothstep (${a}, ${b})`);
+    }
+    const cap = shader.fragmentShader.match(/totalEmissiveRadiance = min\(totalEmissiveRadiance \+ fgAdd, vec3\(([\d.]+)\)\)/);
+    assert.ok(cap && Number(cap[1]) < 1.85, `rarity t${tier} emissive cap < 1.85 (${cap?.[1]})`);
+    for (const u of ['fgTint', 'fgCore']) {
+      const c = shader.uniforms[u].value;
+      assert.ok(Math.max(c.r, c.g, c.b) < 1.85, `rarity t${tier} ${element} ${u} stays below 1.85`);
+    }
+    if (tier === 0) {
+      assert.ok(!shader.fragmentShader.includes('wire'), 'tier 0 has no inlaid wire');
+      assert.equal(finish.meshes.length, 0, 'tier 0 adds no halo or shell');
+    } else if (tier === 1) {
+      assert.ok(shader.fragmentShader.includes('bevel') && shader.fragmentShader.includes('fgFold'), 'tier 1 has bevel catch and folded contrast');
+      assert.equal(finish.meshes.length, 0, 'tier 1 adds no halo or shell');
+    } else if (tier === 2) {
+      assert.equal(finish.meshes.length, 1, 'tier 2 adds tight halo only');
+      assert.equal(finish.meshes[0].name, 'forge.halo');
+    } else {
+      assert.equal(finish.meshes.length, 2, `tier ${tier} adds halo + fx shell`);
+      assert.ok(shader.fragmentShader.includes('fgRuneEmit = mix'), `tier ${tier} adds recessed fuller Oath runes`);
+    }
+    finish.release?.();
+    for (const m of finish.meshes) m.material?.dispose();
+    mat.dispose();
+  }
+});
+
+test('halo.js varies hMode across all 5 element archetypes, stays 1 quad, ordered smoothsteps, and <= 1.5 HDR', async () => {
+  const { rarityHalo, haloMode } = await import('./halo.js');
+  assert.equal(rarityHalo([0, 0, 0], [0, 1, 0], 0, 'fire'), null);
+  assert.equal(rarityHalo([0, 0, 0], [0, 1, 0], 1, 'fire'), null);
+  const expected = {
+    light: 0, time: 0, tech: 0,
+    storm: 1,
+    frost: 2, arcane: 2, cosmic: 2,
+    fire: 3, blood: 3, shadow: 3, poison: 3,
+    water: 4, wind: 4, nature: 4, earth: 4,
+  };
+  const modes = new Set();
+  for (const element of ELEMENTS) {
+    const mode = haloMode(element);
+    assert.equal(mode, expected[element], `${element} maps to halo archetype ${expected[element]}`);
+    modes.add(mode);
+    const halo = rarityHalo([0, .1, 0], [0, 1, 0], 4, element);
+    assert.equal(halo.geometry.index.count / 3, 2, `${element} halo is 1 quad (2 tris)`);
+    assert.equal(halo.material.forceSinglePass, true, `${element} halo keeps forceSinglePass`);
+    assert.equal(halo.material.uniforms.hMode.value, mode, `${element} halo passes hMode uniform`);
+    for (const [, a, b] of halo.material.fragmentShader.matchAll(/smoothstep\(\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,/g)) {
+      assert.ok(Number(a) < Number(b), `halo ${element} requires ordered smoothstep (${a}, ${b})`);
+    }
+    const clamp = halo.material.fragmentShader.match(/min\(lit, vec3\(([\d.]+)\)\)/);
+    assert.ok(clamp && Number(clamp[1]) <= 1.5, `halo output stays <= 1.5 (${clamp?.[1]})`);
+    halo.material.dispose();
+  }
+  assert.equal(modes.size, 5, 'all 5 halo archetypes are used across the 15 Oath elements');
 });

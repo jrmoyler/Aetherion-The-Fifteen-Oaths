@@ -4,13 +4,14 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { seeded } from './geometry.js';
 
-const TIER_MOTES = [0, .35, .6, 1, 1.3];
+const TIER_MOTES = [0, .28, .6, 1, 1.3];
 /**
  * @param fx    the kind builder's description { paths, arcs, glyphs, motes, budget }
  * @param o.tier 0..4 rarity; o.lod 1|2; o.key cache/seed text
  * @returns BufferGeometry or null when there is nothing to draw
  */
 export function shellGeometry(fx, { tier = 0, lod = 1, key = 'fx' } = {}) {
+  if (tier <= 0) return null;
   const rnd = seeded(key), P = [], N = [], A = [], B = [], I = [];
   let count = 0;
   const vert = (p, n, cx, cy, kind, seed, size, along, speed = 0, radius = 0) => { P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); A.push(cx, cy, kind, seed); B.push(size, along, speed, radius); return count++; };
@@ -19,8 +20,8 @@ export function shellGeometry(fx, { tier = 0, lod = 1, key = 'fx' } = {}) {
     I.push(a, b, c, a, c, d);
   };
   const budget = fx.budget ?? {}, far = lod !== 1;
-  // sheath: a ribbon in the blade's plane and a narrower one across it, so it reads from every side
-  if (budget.sheath > 0) for (const path of fx.paths) {
+  // sheath: full edge ribbon from tier 2 (Rare) upward; tier 1 (Uncommon) stays clean with sparse motes only
+  if (tier >= 2 && budget.sheath > 0) for (const path of fx.paths) {
     const pts = path.points, n = pts.length, half = path.half + budget.sheath * .5, seed = rnd();
     for (const across of far ? [0] : [0, 1]) {
       const start = count;
@@ -33,12 +34,13 @@ export function shellGeometry(fx, { tier = 0, lod = 1, key = 'fx' } = {}) {
       for (let i = 0; i < n - 1; i++) { const a = start + i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
   }
-  const motes = Math.round((budget.motes ?? 0) * TIER_MOTES[tier] * (far ? .5 : 1));
+  const rawMotes = Math.round((budget.motes ?? 0) * TIER_MOTES[tier] * (far ? .5 : 1));
+  const motes = tier === 1 && !far && (budget.motes ?? 0) > 0 ? Math.max(2, rawMotes) : rawMotes;
   for (const zone of fx.motes) for (let i = 0; i < motes; i++) {
     const t = rnd(), a = rnd() * Math.PI * 2, r = zone.r * Math.sqrt(rnd());
     quad([zone.from[0] + (zone.to[0] - zone.from[0]) * t + Math.cos(a) * r, zone.from[1] + (zone.to[1] - zone.from[1]) * t, zone.from[2] + (zone.to[2] - zone.from[2]) * t + Math.sin(a) * r], [0, 1, 0], 1, rnd(), .007 + rnd() * .008, t, .6 + rnd() * 1.2, zone.r * (1 + rnd()));
   }
-  if (!far && tier >= 1) for (const [from, to] of fx.arcs.slice(0, budget.arcs ?? 0)) {
+  if (!far && tier >= 2) for (const [from, to] of fx.arcs.slice(0, budget.arcs ?? 0)) {
     const seg = 7, seed = rnd(), start = count;
     for (let i = 0; i <= seg; i++) { const t = i / seg, p = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]; vert(p, [0, 1, 0], -1, 0, 2, seed, .0045, t); vert(p, [0, 1, 0], 1, 0, 2, seed, .0045, t); }
     for (let i = 0; i < seg; i++) { const a = start + i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }

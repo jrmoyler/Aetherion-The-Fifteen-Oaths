@@ -99,13 +99,102 @@ const SURFACE = {
     albedo = mix(albedo, albedo * vec3(.5, .62, .7), m * .5); rough = mix(rough, .25, m * .5);
     glow = FG_MID * m * trace * .4 + FG_CORE * m * trace * run * 1.2;`,
 };
-// Rarity as a material tier: worn and dull, polished, inlay glow, a slow pulse, and a glint that runs the blade.
+const SURFACE_HDR_CAP = 1.84; // strictly < 1.85 (below 1.9 bloom threshold)
+
+// Derivative normal bump (three's perturbNormalArb construction), fragment-only.
+const BUMP_GLSL = /* glsl */`
+vec3 fgBump(vec3 pos, vec3 n, float h) {
+  vec3 sx = dFdx(pos), sy = dFdy(pos);
+  vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  return normalize(max(abs(det), 1e-6) * n - grad);
+}`;
+
+const OBSIDIAN_ELEMENTS = new Set(['shadow', 'cosmic']);
+const JADE_ELEMENTS = new Set(['nature', 'water', 'earth', 'frost']);
+
+// Unpowered base-substrate pass (Damascus folded steel, volcanic/cosmic obsidian glass, jade/mineral crystal).
+function substrateGlsl(key, rarity) {
+  const damBoost = rarity === 1 ? '1.25' : '1.0';
+  let code = /* glsl */`
+    fgMetalW = smoothstep(.55, .72, vFgSurf.x);
+    float fgWarp = fgNoise(p * 20. + vec3(0., p.y * 3.5, 0.));
+    float fgDPhase = 240. * (p.x + .42 * p.z) + 4.5 * sin(26. * p.y + fgWarp * 8.5) + fgWarp * 10.;
+    float fgDam = sin(fgDPhase) * (1. - smoothstep(.55, 2.7, fwidth(fgDPhase))) * fgMetalW;
+    baseRough = clamp(baseRough + fgDam * .08 * ${damBoost}, .04, 1.);
+    baseAlbedo *= 1. + fgDam * .06 * ${damBoost};
+    fgH += fgDam * .00042 * ${damBoost};`;
+  if (OBSIDIAN_ELEMENTS.has(key)) {
+    code += /* glsl */`
+    {
+      float fgObsW = (1. - smoothstep(.42, .62, vFgSurf.x)) * (1. - smoothstep(.62, .80, vFgSurf.y));
+      vec2 fgObsC = fgCell(p * 34.);
+      float fgObsAA = 1. - smoothstep(.2, .7, length(fwidth(p * 34.)));
+      float fgObsEdge = (1. - smoothstep(0., .06, fgObsC.y)) * fgObsAA;
+      baseRough = mix(baseRough, .07 + fgObsC.x * .08, fgObsW);
+      baseAlbedo = mix(baseAlbedo, baseAlbedo * (.82 + .32 * fgObsC.x) + FG_RIM * pow(fr, 1.8) * .22 + FG_MID * fgObsEdge * .08, fgObsW);
+      fgH += ((fgObsC.x - .5) * .00055 - fgObsEdge * .0003) * fgObsW * fgObsAA;
+    }`;
+  } else if (JADE_ELEMENTS.has(key)) {
+    code += /* glsl */`
+    {
+      float fgJadeW = (1. - smoothstep(.40, .60, vFgSurf.x)) * (1. - smoothstep(.86, .96, vFgSurf.y));
+      float fgCloud = fgNoise(p * 18.) * .6 + fgNoise(p * 44. + vec3(3.1, 1.7, 2.3)) * .4;
+      float fgJadeAA = 1. - smoothstep(.18, .65, length(fwidth(p * 24.)));
+      float fgSss = pow(clamp(1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), 0., 1.), 1.5);
+      baseAlbedo = mix(baseAlbedo, baseAlbedo * (.78 + .44 * fgCloud) + mix(FG_RIM, FG_MID, .45) * fgSss * .24 * (.5 + .5 * fgCloud), fgJadeW);
+      baseRough = clamp(baseRough + (fgCloud - .5) * .09 * fgJadeW, .04, 1.);
+      fgH += (fgCloud - .5) * .00035 * fgJadeW * fgJadeAA;
+    }`;
+  }
+  return code;
+}
+
+// AA-safe fuller/spine engraved Oath rune band (weapon space).
+const RUNE_BAND_GLSL = /* glsl */`
+  {
+    float fgRSpan = smoothstep(.07, .12, a) * (1. - smoothstep(.66, .74, a));
+    float fgRBand = (1. - smoothstep(.008, .017, abs(p.x))) * fgRSpan * smoothstep(.05, .25, vFgSurf.x + m);
+    float fgRCellY = p.y * 28.;
+    fgRId = floor(fgRCellY);
+    vec2 fgRUv = vec2(p.x / .012, fract(fgRCellY) - .5);
+    fgRHash = fgHash(vec3(fgRId, 7.3, 1.9));
+    float fgRFlip = step(.5, fgRHash) * 2. - 1.;
+    vec2 fgRq = vec2(fgRUv.x * fgRFlip, fgRUv.y);
+    float fgRDia = abs(abs(fgRq.x) * .85 + abs(fgRq.y) - .34) - .065;
+    float fgRBar = max(abs(fgRq.x - fgRq.y * (.35 + .45 * fract(fgRHash * 13.))) - .055, abs(fgRq.y) - .36);
+    float fgRSdf = min(fgRDia, fgRBar);
+    float fgRAA = clamp(fwidth(fgRSdf) * .75, .01, .16);
+    float fgRCov = 1. - smoothstep(.18, .55, fwidth(fgRCellY));
+    fgRune = (1. - smoothstep(-fgRAA, fgRAA, fgRSdf)) * fgRBand * fgRCov;
+    fgGroove = (1. - smoothstep(.04 - fgRAA, .04 + fgRAA, fgRSdf)) * fgRBand * fgRCov;
+  }`;
+
+// Rarity as a material tier: weathered forged iron -> polished folded steel -> inlaid rare runes ->
+// breathing epic Oath script -> sequential mythic rune ignition + traveling blade glint.
 const TIER = [
-  'albedo *= .8; rough = min(1., rough * 1.25 + .07); glow *= .5;',
-  'rough *= .86; glow *= .75;',
-  'rough *= .72;',
-  'rough *= .62; glow *= 1.12 * (.9 + .1 * sin(t * 2.3));',
-  'rough *= .52; glow *= 1.22; { float at = fract(t * .27) * 1.7 - .35; glow += FG_CORE * (1. - smoothstep(0., .06, abs(a - at))) * (.35 + .65 * metal); }',
+  `albedo *= .80 + .08 * fgNoise(p * 55.); rough = min(1., rough * 1.24 + .08); glow *= .22;
+   albedo *= 1. - fgGroove * .44; rough = mix(rough, .74, fgGroove * .6); fgH -= fgGroove * .0006;`,
+  `float fgBevel = smoothstep(.18, .55, m) * fgMetalW;
+   albedo *= 1. + fgBevel * .10; rough = mix(rough * .86, max(.10, rough * .70), fgBevel); glow *= .55;
+   albedo *= 1. - fgGroove * .48; fgH -= fgGroove * .00065;`,
+  `rough *= .74;
+   albedo = mix(albedo * (1. - fgGroove * .54), mix(FG_RIM * .42 + vec3(.52, .45, .34), FG_MID * .48, .28), fgRune);
+   rough = mix(rough, .20, fgRune); metal = mix(metal, .92, fgRune); fgH -= fgGroove * .00065;
+   glow += FG_MID * pow(fr, 2.4) * .32 * smoothstep(.15, .45, vFgSurf.x + m);`,
+  `rough *= .64; glow *= 1.08 * (.9 + .1 * sin(t * 2.3));
+   { float fgBreath = .55 + .45 * sin(t * 2.2 - a * 5.2 + fgRHash * 3.14);
+     albedo *= 1. - fgGroove * .64; fgH -= fgGroove * .0007;
+     glow += mix(FG_MID, FG_CORE, .45) * fgRune * fgBreath * 1.15; }`,
+  `rough *= .54; glow *= 1.16;
+   { float fgWave = fract(t * .30) * 1.45 - .20;
+     float fgIgnite = exp(-pow((a - fgWave) * 7.5, 2.));
+     float fgSeq = .42 + .58 * fgIgnite + .22 * sin(t * 2.8 - fgRId * .65);
+     albedo *= 1. - fgGroove * .72; fgH -= fgGroove * .00075;
+     glow += mix(FG_MID, FG_CORE, clamp(.38 + fgIgnite * .62, 0., 1.)) * fgRune * fgSeq * 1.32;
+     float at = fract(t * .27) * 1.7 - .35;
+     glow += FG_CORE * (1. - smoothstep(0., .06, abs(a - at))) * (.35 + .65 * metal); }`,
 ];
 
 const VERTEX_ANIM = /* glsl */`
@@ -136,24 +225,30 @@ export function forgeSurface({ element = 'arcane', tier = 0, quality = 'high' } 
         if (fgKind > 3.5) transformed += objectNormal * sin(fgTime * fgSpeed + position.y * 30.) * .006;
         vFgSurf = aSurf; vFgP = position;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float fgTime;\nvarying vec4 vFgSurf;\nvarying vec3 vFgP;\nvec3 fgGlow = vec3(0.);\n${consts}\n${NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nuniform float fgTime;\nvarying vec4 vFgSurf;\nvarying vec3 vFgP;\nvec3 fgGlow = vec3(0.);\nfloat fgH = 0.;\n${consts}\n${NOISE_GLSL}${cheap ? '' : BUMP_GLSL}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         {
-          vec3 p = vFgP, albedo = diffuseColor.rgb, glow = vec3(0.); float a = vFgSurf.w, m = vFgSurf.z, t = fgTime;
-          float metal = vFgSurf.x, rough = vFgSurf.y;
+          vec3 p = vFgP, baseAlbedo = diffuseColor.rgb, glow = vec3(0.); float a = vFgSurf.w, m = vFgSurf.z, t = fgTime;
+          float baseMetal = vFgSurf.x, baseRough = vFgSurf.y;
           float fr = pow(1. - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0., 1.), 2.);
+          float fgMetalW = 0., fgGroove = 0., fgRune = 0., fgRHash = 0., fgRId = 0.;
+          fgH = 0.;
+          ${cheap ? '' : substrateGlsl(key, rarity)}
+          vec3 albedo = baseAlbedo; float metal = baseMetal, rough = baseRough;
           ${cheap ? 'glow = FG_MID * m * .5;' : SURFACE[key]}
           // Keep physical fittings distinct: even an ice blade has dry leather
           // and unlit enamel. The powered material owns only the masked area.
           float powered = smoothstep(0., .09, m);
-          albedo = mix(diffuseColor.rgb, albedo, powered);
-          rough = mix(vFgSurf.y, rough, powered);
-          metal = mix(vFgSurf.x, metal, powered);
+          albedo = mix(baseAlbedo, albedo, powered);
+          rough = mix(baseRough, rough, powered);
+          metal = mix(baseMetal, metal, powered);
           glow *= powered;
+          ${cheap ? '' : RUNE_BAND_GLSL}
           ${TIER[rarity]}
           diffuseColor.rgb = albedo; metalnessFactor = clamp(metal, 0., 1.); roughnessFactor = clamp(rough, .04, 1.);
-          fgGlow = min(glow, vec3(${FX_HDR_CEILING.toFixed(1)}));
+          fgGlow = min(glow, vec3(${SURFACE_HDR_CAP.toFixed(2)}));
         }`)
+      .replace('#include <normal_fragment_maps>', cheap ? '#include <normal_fragment_maps>' : '#include <normal_fragment_maps>\nnormal = fgBump(-vViewPosition, normal, fgH);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fgGlow;');
   };
   material.customProgramCacheKey = () => `forge-surface:${key}:${rarity}:${cheap ? 'l' : 'h'}`;

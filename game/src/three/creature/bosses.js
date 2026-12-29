@@ -59,6 +59,8 @@ export const BOSSES = Object.freeze({
     ring('neck2', [0, .1, -.14], .16, low ? 4 : 7, 'flame', (i) => [.13, .72 + .25 * rand(i), .13], { ...fire, plane: 'z', lift: -1.4, arc: Math.PI * 1.1, from: -.05 * Math.PI, group: 3 });
     both('flame', 'wing2', [.04, .5, .08], [.35, 1, -.3], [.2, 1.1, .2], { ...fire, group: 3 });
     both('flame', 'fing1', [0, .06, 0], [.4, 1, -.4], [.16, .8, .16], { ...fire, group: 3 });
+    // It sheds sparks once it opens, and a storm of them at the end.
+    for (const [r, tall, color, group] of [[1.15, 2, '#ff7a1e', 2], [1.6, 2.6, '#ffae4a', 3]]) put('flame', 'chest', [0, -.3, 0], [0, 1, 0], [r, tall, r], { color, mat: 'veil', kind: VEIL.embers, group });
   } },
   // The keeper of a drowned archive. The catalogue still comes when it calls.
   'glacier-librarian': { family: 'biped', title: 'Keeper of the Rime Archive', recipe({ put, both, ring, low }, P) {
@@ -119,6 +121,8 @@ export const BOSSES = Object.freeze({
     // Final: the whole back stands open, and what broke loose circles it.
     for (let i = 0; i < 7; i++) { const a = (i - 3) * .36; put('shard2', 'chest', [Math.sin(a) * .3, .4, -.42], [Math.sin(a), Math.cos(a), -.45], [.15, 1.85 - .16 * Math.abs(i - 3), .13], { ...am, group: 3 }); }
     ring('chest', [0, .1, 0], 1.75, low ? 5 : 9, 'shard2', (i) => [.08, .3 + .25 * rand(i), .08], { dir: 'up', rate: .45, wave: .6, ...am, group: 3 });
+    // It sheds sparks once it opens, and a storm of them at the end.
+    for (const [r, tall, color, group] of [[1.15, 2, '#e6d2ff', 2], [1.6, 2.6, '#d8b4ff', 3]]) put('flame', 'chest', [0, -.3, 0], [0, 1, 0], [r, tall, r], { color, mat: 'veil', kind: VEIL.embers, group });
   } },
   // One robe, and everybody who ever sang in it.
   'hollow-chorus': { family: 'wraith', title: 'Every Voice but One', recipe({ put, both, ring, low }, P) {
@@ -194,6 +198,8 @@ export const BOSSES = Object.freeze({
     put('orb', 'chest', [0, 1.5, -.35], [0, 1, 0], [.34, .68, .34], { color: '#030206', tip: '#0a0614', kind: 'leather', group: 3 });
     put('disc', 'chest', [0, 1.84, -.35], [.3, 1, .45], [.95, .95, .95], { color: '#d0b8ff', mat: 'veil', kind: VEIL.disc, group: 3, spin: [.3, 1, .45, 2] });
     ring('chest', [0, .4, 0], 2.05, low ? 6 : 11, 'shard2', (i) => [.07, .3 + .35 * rand(i), .07], { rate: -.5, tilt: -.3, wave: .4, color: '#22144a', tip: '#d8c4ff', kind: 'ice', group: 3 });
+    // It sheds sparks once it opens, and a storm of them at the end.
+    for (const [r, tall, color, group] of [[1.15, 2, lit, 2], [1.6, 2.6, '#ff9ad8', 3]]) put('flame', 'chest', [0, -.3, 0], [0, 1, 0], [r, tall, r], { color, mat: 'veil', kind: VEIL.embers, group });
   } },
   // The bench is empty. The sentence is not.
   'absent-magistrate': { family: 'wraith', title: 'Judgment in Absentia', recipe({ put, both, ring, low }, P) {
@@ -224,6 +230,8 @@ export const BOSSES = Object.freeze({
     // Final: the altar's window behind it, and a train of thorns.
     put('disc', 'chest', [0, .55, -.6], [0, .1, 1], [1.35, 1.35, 1.35], { color: P.glow, mat: 'veil', kind: VEIL.script, group: 3, spin: [0, .1, 1, .25] });
     for (let i = 0; i < 9; i++) { const a = (i - 4) * .36; put('horn', 'chest', [Math.sin(a) * .16, .16, -.34], [Math.sin(a), Math.cos(a) + .15, -.6], [1, 1.2 - .07 * Math.abs(i - 4)], { color: '#3a0a10', tip: blood, roll: i, group: 3 }); }
+    // It sheds sparks once it opens, and a storm of them at the end.
+    for (const [r, tall, color, group] of [[1.15, 2, '#e01c30', 2], [1.6, 2.6, '#ff5a68', 3]]) put('flame', 'chest', [0, -.3, 0], [0, 1, 0], [r, tall, r], { color, mat: 'veil', kind: VEIL.embers, group });
   } },
   // A letter that read its reader.
   'the-unfolded': { family: 'biped', title: 'That Which Was Folded', recipe({ put, both, ring, low }, P) {
@@ -238,6 +246,8 @@ export const BOSSES = Object.freeze({
     // Final: the sentence it was, and the eyes it was for.
     for (const [r, axis, rate] of [[1.2, [.2, 1, .3], .5], [1.45, [-.3, 1, .1], -.35]]) put('disc', 'chest', [0, 0, 0], axis, [r, r, r], { color: P.glow, mat: 'veil', kind: VEIL.script, group: 3, spin: [...axis, rate] });
     ring('head', [0, .2, -.3], .62, low ? 5 : 9, 'eye', (i) => [.075 + .03 * (i % 2), .12, .08], { plane: 'z', dir: 'up', each: () => ({ sway: .06 }), color: '#f4ecff', tip: ink, kind: 'porcelain', group: 3 });
+    // It sheds sparks once it opens, and a storm of them at the end.
+    for (const [r, tall, color, group] of [[1.15, 2, P.glow, 2], [1.6, 2.6, '#ffe6b0', 3]]) put('flame', 'chest', [0, -.3, 0], [0, 1, 0], [r, tall, r], { color, mat: 'veil', kind: VEIL.embers, group });
   } },
   // It keeps the hour. The hour does not thank it.
   'escapement-engine': { family: 'biped', title: 'The Second That Waits', recipe({ put, both, ring, low }, P) {
@@ -269,6 +279,8 @@ export const BOSSES = Object.freeze({
     // Final: the field comes back as a crown, and everything it has left flies.
     ring('chest', [0, .1, 0], 1.85, 6, 'pane', [.62, 1.4, .4], { dir: 'up', rate: .5, face: true, color: amber, mat: 'veil', kind: VEIL.hex, group: 3 });
     ring('chest', [0, 1.25, -.2], 1.1, 5, 'drone', [.17, .25, .17], { dir: 'up', rate: -.7, face: true, color: steel, tip: '#d8701c', mat: 'metal', group: 3 });
+    // It sheds sparks once it opens, and a storm of them at the end.
+    for (const [r, tall, color, group] of [[1.15, 2, '#ffb040', 2], [1.6, 2.6, '#ffb040', 3]]) put('flame', 'chest', [0, -.3, 0], [0, 1, 0], [r, tall, r], { color, mat: 'veil', kind: VEIL.embers, group });
   } },
 });
 export const BOSS_IDS = Object.freeze(Object.keys(BOSSES));

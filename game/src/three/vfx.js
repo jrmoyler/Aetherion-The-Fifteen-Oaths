@@ -195,7 +195,7 @@ export async function initVFX(ctx) {
     get fxStats(){return fx.stats;},
     get renderPasses() {
       const passes = source.renderPasses;
-      passes.distortion ||= fx.distorting;
+      passes.distortion ||= fx.distorting || !!ctx.riftVisuals?.distorting;
       return passes;
     },
     get activeCount(){return active.size+source.activeCount+additions.activeCount;},

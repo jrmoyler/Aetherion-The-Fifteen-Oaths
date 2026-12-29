@@ -7,16 +7,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CREATURES, ARCHETYPES } from '../../../../shared/creatures.js';
 import { OATH_BY_ID } from '../../../../shared/oaths.js';
 import { MOVES, MOVE_IDS, ATTACK_CONTACT, ROAR_PEAK, strikePlan, clipContact, moveOf, telegraphOf, insideTelegraph, chargeAt, beats } from './strike.js';
-import { Bone, Matrix4, Mesh, MeshStandardMaterial, Scene, Skeleton, Vector3 } from 'three';
-import { Kit, MATS, measureRig } from './kit.js';
+import { Bone, Matrix4, Mesh, MeshStandardMaterial, Scene, ShaderLib, Skeleton, Vector3 } from 'three';
+import { Kit, MATS, PARTS, measureRig } from './kit.js';
 import { STYLE, Spectacle } from './spectacle.js';
 import { SKINNED, patchSkin, skinBoss } from './bossSkin.js';
-import { lifeUniforms } from './surface.js';
+import { KIND, VEIL, lifeUniforms, patchSurface, patchVeil } from './surface.js';
 import { PROPORTIONS, planBody, proportion, shiftClips } from '../creatureProportions.js';
-import { buildDress, BUDGET, ELEMENTS, TIER_SCALE, rankOf } from './dress.js';
+import { buildDress, BUDGET, ELEMENTS, ELEMENT_STYLE, TIER_SCALE, rankOf } from './dress.js';
 import { BOSSES, BOSS_IDS, buildBoss, growFor } from './bosses.js';
 import { PET_BODIES, PET_ARCHETYPES, petBody, petOf } from './pets.js';
-import { affixLook, AFFIX_LOOK, VISUAL_TRIS } from './visuals.js';
+import { affixLook, AFFIX_LOOK, VISUAL_TRIS, auraRing } from './visuals.js';
 import { newFlight, stepFlight, altitudeShadow, canFly, hovers } from './flight.js';
 import { sparing } from './trim.js';
 import { strideReach } from '../creature-motion.js';
@@ -274,4 +274,80 @@ test('wind-up opens the ridge, respects calm and releases on a break, reset or d
       }
     } finally { releaseBody(actor); }
   } finally { hooks.deregister(); }
+});
+
+test('KIND.scale, KIND.chitin, VEIL.embers, and surface shaders stay bloom-safe (< 1.9) with ordered smoothsteps', () => {
+  assert.equal(typeof KIND.scale, 'number');
+  assert.equal(typeof KIND.chitin, 'number');
+  assert.notEqual(KIND.scale, KIND.chitin);
+  assert.equal(typeof VEIL.embers, 'number');
+  assert.ok((PARTS.horn().index?.count ?? PARTS.horn().attributes.position.count) / 3 <= 72, 'sculpted horn <= 72 tris');
+  const checkSmoothstep = (src, label) => {
+    for (const m of src.matchAll(/smoothstep\(\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,/g)) {
+      assert.ok(Number(m[1]) < Number(m[2]), `${label}: smoothstep(${m[1]}, ${m[2]}) must be ordered`);
+    }
+  };
+  for (const low of [false, true]) {
+    const sh = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+    patchSurface(sh, { ...lifeUniforms('#ffaa55'), uKitGlow: { value: new Vector3(1, .6, .3) }, uGrain: { value: 1 }, uKitSpan: { value: 2 } }, { low });
+    assert.ok(sh.fragmentShader.includes('min(totalEmissiveRadiance, vec3(1.82))'), 'emissive clamped < 1.9');
+    if (!low) {
+      assert.ok(sh.fragmentShader.includes(`kind == ${KIND.scale}`), 'KIND.scale handled');
+      assert.ok(sh.fragmentShader.includes(`kind == ${KIND.chitin}`), 'KIND.chitin handled');
+      assert.ok(sh.fragmentShader.includes('uStrikePulse'), 'iron/stone runic trim ignites on strike');
+    } else {
+      assert.ok(sh.fragmentShader.includes('kind == 4 || kind == 9 || kind == 11 || kind == 18'), 'KIT_LOW preserves gloss vs matte roughness');
+    }
+    checkSmoothstep(sh.fragmentShader, `surface(low=${low})`);
+  }
+  const vsh = { uniforms: {}, vertexShader: ShaderLib.basic.vertexShader, fragmentShader: ShaderLib.basic.fragmentShader };
+  patchVeil(vsh, { ...lifeUniforms('#ffaa55'), uKitGlow: { value: new Vector3(1, .6, .3) }, uGrain: { value: 1 }, uKitSpan: { value: 2 } });
+  assert.ok(vsh.fragmentShader.includes(`kind == ${VEIL.embers}`), 'VEIL.embers handled');
+  assert.ok(vsh.fragmentShader.includes('uCalm'), 'VEIL.embers respects uCalm');
+  assert.ok(vsh.fragmentShader.includes('min(c * 1.25, vec3(1.8))'), 'veil clamped < 1.9');
+  checkSmoothstep(vsh.fragmentShader, 'veil');
+});
+
+test('auraRing exposes uPhase/uHeat/uCalm uniforms, stays 1 draw / 2 tris, and clamps colour below 1.9 bloom threshold', () => {
+  const ring = auraRing('#ff7a2a');
+  try {
+    const u = ring.material.uniforms, frag = ring.material.fragmentShader;
+    assert.equal((ring.geometry.index?.count ?? ring.geometry.attributes.position.count) / 3, 2, 'auraRing stays 2 tris');
+    assert.ok('uPhase' in u && 'uHeat' in u && 'uCalm' in u, 'uPhase, uHeat, uCalm uniforms present');
+    assert.ok(frag.includes('uPhase') && frag.includes('uHeat') && frag.includes('uCalm'));
+    assert.ok(frag.includes('min(col, vec3(1.8))'), 'auraRing colour clamped < 1.9');
+    for (const m of frag.matchAll(/smoothstep\(\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,/g)) {
+      assert.ok(Number(m[1]) < Number(m[2]), `auraRing smoothstep(${m[1]}, ${m[2]}) ordered`);
+    }
+  } finally {
+    ring.userData.release();
+  }
+});
+
+test('Oath elite crowns vary across all four element families and seat cleanly below antlers and crests', async () => {
+  const families = { diadem: 'fire', tiara: 'frost', crest: 'time', laurel: 'light' };
+  assert.equal(new Set(Object.values(ELEMENT_STYLE).map((s) => s.crown)).size, 4, '4 crown families defined');
+  const rig = await rigOf('stag'), head = rig.bones.get('head');
+  const signatures = new Set();
+  for (const [family, element] of Object.entries(families)) {
+    assert.equal(ELEMENT_STYLE[element].crown, family);
+    const built = buildDress(rig, { archetype: 'stag', tier: 'elite', element, palette: { glow: '#ffaa55' } });
+    let headVerts = 0, headMetal = 0, headGlow = 0;
+    for (const mat of MATS) {
+      const a = built[mat]?.attributes;
+      if (!a) continue;
+      for (let i = 0; i < a.position.count; i++) {
+        if (a.skinIndex.getX(i) !== head.index) continue;
+        headVerts++;
+        if (mat === 'metal') headMetal++;
+        if (mat === 'glow') headGlow++;
+        assert.ok(a.aPivot.getY(i) - head.pos.y < .09, `${element} crown sits below stag antlers`);
+        assert.ok(a.aPivot.getZ(i) > head.pos.z, `${element} crown sits forward of head joint`);
+      }
+      built[mat].dispose();
+    }
+    assert.ok(headVerts > 0, `${element} has crown vertices`);
+    signatures.add(`${headVerts}:${headMetal}:${headGlow}`);
+  }
+  assert.equal(signatures.size, 4, 'each of the 4 Oath crown families produces a distinct crown build');
 });

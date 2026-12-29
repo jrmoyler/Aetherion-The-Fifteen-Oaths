@@ -290,7 +290,7 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
   for (const h of holders) h.traverse((node) => { if (node.isMesh) meshes.push(node); });
   const materials = new Set(); for (const mesh of meshes) for (const m of [mesh.material].flat()) materials.add(m);
   const edge = { base: namedNode(primary, 'edge.base'), tip: namedNode(primary, 'edge.tip'), muzzle: namedNode(primary, 'vfx.muzzle') ?? namedNode(primary, 'edge.tip') };
-  if (!entry.build && (tier > 0 || element) && lod <= 2) {
+  if (!entry.build && lod <= 2) {
     try {
       const { finishForged } = await import('./forge/rarity.js');
       for (const h of holders) {
@@ -304,7 +304,7 @@ export async function carryArsenal(body, id, { lod = 1, actorRoot = body.root, r
     const { rarityHalo } = await import('./forge/halo.js');
     for (const h of holders) {
       const a = namedNode(h, 'edge.base'), b = namedNode(h, 'edge.tip'); if (!a || !b) continue;
-      const halo = rarityHalo(a.position.toArray(), b.position.toArray(), tier, element ?? entry.element); a.parent.add(halo); meshes.push(halo); materials.add(halo.material);
+      const halo = rarityHalo(a.position.toArray(), b.position.toArray(), tier, element ?? entry.build?.element ?? entry.element); a.parent.add(halo); meshes.push(halo); materials.add(halo.material);
     }
   }
 

@@ -11,7 +11,7 @@
 // Geometry is cached per recipe and shared; materials and uniforms belong to the instance (fade, charge, phase).
 // What a piece is made of, and what it looks like close to, is in surface.js.
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry,
+  BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, IcosahedronGeometry, LatheGeometry,
   Matrix3, Matrix4, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, RGBADepthPacking,
   SkinnedMesh, Sphere, TorusGeometry, Vector2, Vector3, AdditiveBlending, DoubleSide,
 } from 'three';
@@ -22,13 +22,84 @@ const units = new Map();
 const unit = (key, make) => { let g = units.get(key); if (!g) units.set(key, g = make()); return g; };
 const facet = (g) => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; };
 const lathe = (profile, sides) => new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), sides);
-function bend(g, amount) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) + amount * y * y); } g.computeVertexNormals(); return g; }
 
 /** A shoulder guard: three overlapping lames cupped over the joint, longest along X, crowned along +Y, its rim tucked in. */
 function pauldron() {
   const pos = [], idx = [], N = 6, rows = [[-1, .1, .62], [-.42, .86, .98], [-.42, .7, .86], [.2, 1, 1], [.2, .8, .86], [.72, .74, .72], [1.12, .3, .16]];
   for (const [x, top, wide] of rows) for (let i = 0; i <= N; i++) { const s = i / N * 2 - 1, edge = Math.abs(s) === 1; pos.push(x - .12 * s * s, edge ? -.35 : top * (1 - .72 * s * s), s * wide); }
   for (let r = 0; r + 1 < rows.length; r++) for (let i = 0; i < N; i++) { const a = r * (N + 1) + i, b = a + N + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); return facet(g);
+}
+
+function horn() {
+  // Annulated keratin ridges, buried collar, 5-sided cross-section, helical sweep (70 tris <= 72 cap).
+  const g = facet(lathe([[.74, -.07], [1.06, .04], [.82, .16], [.95, .28], [.66, .44], [.75, .56], [.38, .77], [0, 1]], 5));
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = Math.max(0, y);
+    const tw = t * .72, c = Math.cos(tw), s = Math.sin(tw);
+    p.setXYZ(i, x * c - z * s + 2.35 * t * t, y, x * s + z * c - .48 * t * t * (1 - .25 * t));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/** Asymmetric 5-sided crystal prism with buried root and beveled crown (40 tris). */
+function shard() {
+  const ang = [0, 1.18, 2.52, 3.88, 5.14], rad = [1.04, .84, 1.1, .78, .95], N = 5;
+  const rows = [[-.05, .42, 0, 0], [.16, .88, -.02, .01], [.68, 1.0, .05, -.03], [.84, .62, .1, -.06]];
+  const pos = [], idx = [];
+  const ring = ([y, k, ox, oz]) => { const b = pos.length / 3; for (let i = 0; i < N; i++) pos.push(Math.cos(ang[i]) * rad[i] * k + ox, y, Math.sin(ang[i]) * rad[i] * k + oz); return b; };
+  const base = pos.length / 3; pos.push(0, -.08, 0);
+  const r = rows.map(ring);
+  const tip = pos.length / 3; pos.push(.14, 1, -.09);
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(base, r[0] + i, r[0] + j); }
+  for (let k = 0; k + 1 < r.length; k++) for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(r[k] + i, r[k + 1] + i, r[k + 1] + j, r[k] + i, r[k + 1] + j, r[k] + j); }
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(r[3] + i, tip, r[3] + j); }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); return facet(g);
+}
+/** Chamfered laminar armor plate with raised central keel and beveled edge lip (50 tris). */
+function plate() {
+  const rows = [[-.04, .82, .22, .86, -.36], [.16, 1.0, .18, 1.06, -.44], [.72, .94, .2, 1.0, -.42], [1.0, .54, .12, .62, -.28]];
+  const xs = [-1, -.74, 0, .74, 1], pos = [], idx = [];
+  for (const [y, w, lip, keel, bk] of rows) {
+    for (const s of xs) {
+      const a = Math.abs(s), z = a > .9 ? lip : a > .5 ? lip + (keel - lip) * .68 : keel;
+      pos.push(s * w, y, z);
+    }
+    pos.push(-w, y, bk, w, y, bk);
+  }
+  const S = 7; // 5 front + 2 back per row
+  for (let r = 0; r + 1 < rows.length; r++) {
+    const a = r * S, b = a + S;
+    for (let i = 0; i < 4; i++) idx.push(a + i, a + i + 1, b + i + 1, a + i, b + i + 1, b + i);
+    idx.push(a + 5, b + 5, b + 6, a + 5, b + 6, a + 6); // back
+    idx.push(a + 0, b + 0, b + 5, a + 0, b + 5, a + 5); // left rim
+    idx.push(a + 4, a + 6, b + 6, a + 4, b + 6, b + 4); // right rim
+  }
+  // bottom & top caps
+  const top = (rows.length - 1) * S;
+  idx.push(0, 5, 1, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 4);
+  idx.push(top + 0, top + 1, top + 5, top + 1, top + 2, top + 5, top + 2, top + 6, top + 5, top + 2, top + 3, top + 6, top + 3, top + 4, top + 6);
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); return facet(g);
+}
+/** Curved spine-ribbed silhouette with notched margin: rows = [y, wL, wR, xSpine, zCurve, ribHalf]. */
+function vane(rows) {
+  const pos = [], idx = [], n = rows.length;
+  pos.push(rows[0][3], rows[0][0], rows[0][4]);
+  for (let r = 1; r < n - 1; r++) {
+    const [y, wL, wR, sx, z, rib] = rows[r];
+    pos.push(sx - wL, y, z, sx, y, z + rib, sx + wR, y, z, sx, y, z - rib);
+  }
+  const tip = pos.length / 3;
+  pos.push(rows[n - 1][3], rows[n - 1][0], rows[n - 1][4]);
+  const ring = (r) => 1 + (r - 1) * 4;
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(0, ring(1) + j, ring(1) + i); }
+  for (let r = 1; r + 2 < n; r++) {
+    const a = ring(r), b = ring(r + 1);
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(a + i, a + j, b + j, a + i, b + j, b + i); }
+  }
+  const last = ring(n - 2);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; idx.push(last + i, last + j, tip); }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); return facet(g);
 }
 
@@ -45,14 +116,15 @@ export const PARTS = {
     g.computeVertexNormals();
     return g;
   }),
-  horn: () => unit('horn', () => bend(new ConeGeometry(1, 1, 6, 5).translate(0, .5, 0), 2.6)),
-  shard: () => unit('shard', () => facet(lathe([[0, 0], [.78, .16], [1, .34], [.62, .78], [0, 1]], 6))),
-  plate: () => unit('plate', () => { const g = new BoxGeometry(2, 1, 2, 1, 2, 1).translate(0, .5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y > .9 ? .55 : y > .4 ? 1 : .8; p.setX(i, p.getX(i) * k); } return facet(g); }),
+  horn: () => unit('horn', horn),
+  shard: () => unit('shard', shard),
+  plate: () => unit('plate', plate),
   pauldron: () => unit('pauldron', pauldron),
   box: () => unit('box', () => new BoxGeometry(2, 1, 2).translate(0, .5, 0)),
-  fin: () => unit('fin', () => facet(lathe([[0, 0], [1, .06], [.72, .5], [.2, .9], [0, 1]], 4)).scale(1, 1, .09)),
-  petal: () => unit('petal', () => facet(lathe([[0, 0], [.62, .22], [1, .5], [.5, .86], [0, 1]], 4)).scale(1, 1, .16)),
-  feather: () => unit('feather', () => facet(lathe([[0, 0], [1, .3], [.55, .8], [0, 1]], 3)).scale(1, 1, .12)),
+  // Curved spine-ribbed silhouettes with notched margins (fin 32t, petal 32t, feather 24t).
+  fin: () => unit('fin', () => vane([[0, 0, 0, 0, 0, 0], [.14, .88, .96, .02, -.02, .22], [.42, .94, .68, .08, -.1, .18], [.62, .56, .84, .14, -.2, .14], [.84, .44, .28, .2, -.34, .09], [1, 0, 0, .26, -.48, 0]])),
+  petal: () => unit('petal', () => vane([[0, 0, 0, 0, 0, 0], [.18, .58, .58, 0, .02, .18], [.48, 1.0, 1.0, 0, .1, .16], [.68, .72, .84, 0, .2, .12], [.86, .52, .46, 0, .34, .07], [1, 0, 0, 0, .48, 0]])),
+  feather: () => unit('feather', () => vane([[0, 0, 0, 0, 0, 0], [.24, .68, .96, .04, .04, .16], [.54, .82, .62, .12, .14, .12], [.8, .48, .56, .22, .28, .07], [1, 0, 0, .3, .42, 0]])),
   orb: () => unit('orb', () => new OctahedronGeometry(1, 1).translate(0, 1, 0).scale(1, .5, 1)),
   rock: () => unit('rock', () => facet(new IcosahedronGeometry(1, 0).translate(0, 1, 0).scale(1, .5, .86))),
   ring: () => unit('ring', () => new TorusGeometry(1, .07, 5, 28).rotateX(Math.PI / 2)),

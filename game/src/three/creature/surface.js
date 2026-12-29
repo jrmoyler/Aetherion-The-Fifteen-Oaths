@@ -8,14 +8,14 @@
 // body skin (bossSkin.js) and its kit, so the whole creature lights, burns in and comes apart as one thing.
 import { Color, Vector3 } from 'three';
 
-export const KIND = Object.freeze({ horn: 0, iron: 1, brass: 2, stone: 3, ice: 4, paper: 5, bark: 6, membrane: 7, energy: 8, liquid: 9, gilt: 10, porcelain: 11, cloth: 12, leather: 13, leaf: 14, bone: 15, nothing: 16 });
+export const KIND = Object.freeze({ horn: 0, iron: 1, brass: 2, stone: 3, ice: 4, paper: 5, bark: 6, membrane: 7, energy: 8, liquid: 9, gilt: 10, porcelain: 11, cloth: 12, leather: 13, leaf: 14, bone: 15, nothing: 16, scale: 17, chitin: 18 });
 
 /** How a body arrives and leaves. The number is the order in which the pieces of it go (see `lifeCut`). */
 export const CUT = Object.freeze({ rise: 0, sink: 1, core: 2, chunks: 3 });
 
 /** Uniforms one creature shares across its materials. Plain creatures keep the defaults for ever. */
 export function lifeUniforms(glow = '#ffffff', edge = glow) {
-  return { uStrikePulse: { value: 0 }, uStrikeGain: { value: 1 }, uCharge: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uLife: { value: 1 }, uCut: { value: 0 }, uFoot: { value: new Vector3() }, uTall: { value: 3 }, uVein: { value: new Color(glow) }, uBurn: { value: new Color(edge) }, uClock: { value: 0 }, uForm: { value: new Vector3(1, 1, 1) }, uWell: { value: new Vector3() } };
+  return { uStrikePulse: { value: 0 }, uStrikeGain: { value: 1 }, uCharge: { value: 0 }, uHeat: { value: 0 }, uFlash: { value: 0 }, uLife: { value: 1 }, uCut: { value: 0 }, uFoot: { value: new Vector3() }, uTall: { value: 3 }, uVein: { value: new Color(glow) }, uBurn: { value: new Color(edge) }, uClock: { value: 0 }, uCalm: { value: 0 }, uForm: { value: new Vector3(1, 1, 1) }, uWell: { value: new Vector3() } };
 }
 
 export const NOISE = /* glsl */`
@@ -41,7 +41,7 @@ float kGlyph(vec2 uv, float seed) {
 
 export const LIFE_PARS = /* glsl */`
 float kPale(vec3 c) { return 1. - .82 * smoothstep(.22, .62, dot(c, vec3(.3, .6, .1))); }
-uniform float uStrikePulse, uStrikeGain, uCharge, uHeat, uFlash, uLife, uCut, uTall, uClock; uniform vec3 uFoot, uVein, uBurn;
+uniform float uStrikePulse, uStrikeGain, uCharge, uHeat, uFlash, uLife, uCut, uTall, uClock, uCalm; uniform vec3 uFoot, uVein, uBurn;
 varying vec3 vLifeW;`;
 export const LIFE_VERTEX = /* glsl */`
 vLifeW = (modelMatrix * vec4(transformed, 1.)).xyz;`;
@@ -72,15 +72,23 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
   float turn = length(fwidth(vNormal)) / max(length(fwidth(vViewPosition)), 1e-4);
   float edge = smoothstep(12., 60., turn * uKitSpan) * smoothstep(.25, .6, grain * .55 + soft * .5);
 #ifdef KIT_LOW
-  base *= kind == 16 ? 0. : .78 + .4 * soft; roughnessFactor = kind == 1 || kind == 2 || kind == 10 ? .36 : .72;
+  base *= kind == 16 ? 0. : .78 + .4 * soft;
+  metalnessFactor = kind == 1 || kind == 2 || kind == 10 ? .85 : 0.;
+  roughnessFactor = kind == 4 || kind == 9 || kind == 11 || kind == 18 ? .16
+    : kind == 1 || kind == 2 || kind == 10 ? .34
+    : kind == 7 || kind == 8 || kind == 15 || kind == 17 ? .42
+    : kind == 3 || kind == 6 || kind == 12 ? .88 : .70;
   if (kind == 5) base *= 1. - .5 * step(.55, fract(vLoc.y * 9.)) * step(abs(vLoc.x), .7);
 #else
-  if (kind == 1) {          // forged iron: hammer marks, brushed grain, bright worn edges, rust in the lee, a lit inlay
+  if (kind == 1) {          // forged iron: hammer marks, brushed grain, bright worn edges, rust, engraved runic trim bevels
     float ham = kNoise(p * 9.), brush = kNoise(p * vec3(90., 9., 90.)), rust = smoothstep(.56, .8, soft * .6 + ham * .5) * (1. - edge);
     base *= .62 + .55 * ham + .16 * brush; base = mix(base, vec3(.16, .07, .03) * (.6 + grain), rust * .55);
     base = mix(base, vec3(.62, .6, .57), edge * .8); metalnessFactor = mix(.92, .25, rust * .8); roughnessFactor = clamp(.36 + .22 * brush - .16 * edge + .35 * rust, .16, .9);
-    kitH = ham * .55 + brush * .05;
-    float seam = kLine(abs(abs(vLoc.x) - .7), .025) * step(.12, t) * step(t, .86); kitH -= seam; base *= 1. - .6 * seam; kitLit = seam * (.1 + .5 * uHeat + 1.1 * uCharge);
+    float seam = kLine(abs(abs(vLoc.x) - .7), .025) * step(.12, t) * step(t, .86);
+    float rune = kGlyph(vec2(vLoc.x * 5. + 32., t * 14.), vSeed + 2.3) * step(.18, t) * step(t, .82) * step(abs(vLoc.x), .58);
+    float trim = max(seam, rune * .85);
+    kitH = ham * .55 + brush * .05 - trim; base *= 1. - .55 * trim;
+    kitLit = trim * (.10 + .52 * uHeat + 1.05 * uCharge + .78 * uStrikePulse * uStrikeGain);
   } else if (kind == 2) {   // brass and copper: polished high points, verdigris in the hollows, a turned line
     float ver = smoothstep(.5, .78, soft * .7 + grain * .35) * (1. - edge); float turnL = sin(t * 60.) * .5 + .5;
     base *= .8 + .35 * grain; base = mix(base, vec3(.07, .24, .2) * (.7 + .6 * grain), ver * .6); base = mix(base, base * 1.7 + .04, edge * .8);
@@ -91,16 +99,22 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
     float cut = (1. - clamp(rim, 0., 1.)) * (abs(vLoc.x) < .34 ? word : scroll);
     base *= .72 + .45 * soft + .2 * grain; base = mix(base, base * .28, cut); base = mix(base, base * 1.5 + .06, max(edge, clamp(rim, 0., 1.) * .4));
     metalnessFactor = .95; roughnessFactor = clamp(.24 + .2 * soft + .3 * cut, .14, .7); kitH = -cut * .3 + rim * .3; kitLit = cut * (.22 + .5 * uHeat + 1.2 * uCharge);
-  } else if (kind == 3) {   // stone: chisel planes, grit, a pale chipped edge, mineral veins
+  } else if (kind == 3) {   // stone: chisel planes, grit, pale chipped edge, mineral veins, chiseled runic trim bevels
     float grit = kNoise(p * 46.), vein = kRidge(p * 7. + soft * 1.5 + vSeed, 34.);
-    base *= .52 + .54 * soft + .38 * grit; base = mix(base, base * 1.85 + .04, edge * .82); base = mix(base, uKitGlow * .62, vein * .44);
-    roughnessFactor = clamp(.90 - .24 * edge, .45, 1.); metalnessFactor = 0.; kitH = soft * .65 + grit * .34 - vein * .55; kitLit = vein * (.12 + .55 * uHeat + 1.15 * uCharge);
+    float border = kLine(abs(abs(vLoc.x) - .74), .028) * step(.14, t) * step(t, .86);
+    float rune = kGlyph(vec2(vLoc.x * 4.5 + 18., t * 12.), vSeed + 5.7) * step(.18, t) * step(t, .82) * step(abs(vLoc.x), .6);
+    float carve = max(vein, max(border * .75, rune * .85));
+    base *= .52 + .54 * soft + .38 * grit; base = mix(base, base * 1.85 + .04, edge * .82);
+    base = mix(base, base * .42, max(border, rune) * .5); base = mix(base, uKitGlow * .62, vein * .44);
+    roughnessFactor = clamp(.90 - .24 * edge, .45, 1.); metalnessFactor = 0.;
+    kitH = soft * .65 + grit * .34 - vein * .55 - max(border, rune) * .45;
+    kitLit = carve * (.10 + .52 * uHeat + 1.05 * uCharge + .76 * uStrikePulse * uStrikeGain);
   } else if (kind == 4) {   // ice and crystal: deep refractive glacial heart, crisp rim, glowing fracture planes
     float frac = kRidge(p * vec3(5., 3., 5.) + vSeed, 16.), deep = kNoise(p * 2. + normalize(vViewPosition) * 1.5);
     base = mix(base * vec3(.24, .54, .78) * (.55 + .55 * deep), base * 1.24 + .08, t * .52 + .32 * frac); roughnessFactor = .04 + .16 * grain * (1. - t); metalnessFactor = 0.;
     kitH = frac * .42; kitRim = 1.35; kitLit = (1. - t) * (1. - t) * .36 + frac * .34 + t * .08 + uHeat * .14 + uCharge * .6 * (1. - t * .6);
   } else if (kind == 5) {   // paper: laid fibre, foxed edges, lines of script, a rubric, an illuminated corner
-    float fibre = kNoise(p * vec3(60., 14., 60.)), side = abs(vLoc.x), marg = smoothstep(.82, .78, side) * step(.1, t) * step(t, .9);
+    float fibre = kNoise(p * vec3(60., 14., 60.)), side = abs(vLoc.x), marg = (1. - smoothstep(.78, .82, side)) * step(.1, t) * step(t, .9);
     vec2 uv = vec2(vLoc.x * 7. + 50., t * 15.) * (1. + 2. * step(1.5, vLoc.z)); float word = kGlyph(uv, vSeed) * step(.16, kHash(vec3(floor(uv * vec2(.5, 1.)), vSeed))), red = step(.82, kHash(vec3(floor(uv.y), vSeed, 2.)));
     float foxed = smoothstep(.62, 1.02, max(side, abs(t - .5) * 2.) + soft * .2);
     base *= .86 + .2 * fibre; base = mix(base, base * vec3(.62, .45, .28), foxed * .75);
@@ -137,6 +151,31 @@ float kitH = 0., kitLit = 0., kitRim = 0.; vec3 kitTint = uKitGlow;
   } else if (kind == 15) {  // bone and ivory: pores, yellowed roots, hairlines
     float pore = smoothstep(.62, .8, kNoise(p * 70.)), hair = kRidge(p * vec3(12., 2., 12.), 20.);
     base *= mix(.5, 1.05, smoothstep(0., .5, t)) * (.86 + .2 * soft) * (1. - .35 * pore - .4 * hair); roughnessFactor = .46 + .2 * pore; metalnessFactor = 0.; kitH = -pore * .1 - hair * .2;
+  } else if (kind == 17) {  // scale: overlapping domed scutes + subtle thin-film iridescence
+    vec2 sp = vec2(vLoc.x * 4.5 + p.x * 6., t * 9.5 + p.y * 5.);
+    float row = floor(sp.y), odd = mod(row, 2.);
+    vec2 cell = vec2(fract(sp.x + odd * .5) - .5, fract(sp.y) - .35);
+    float d = length(cell * vec2(1.15, .92));
+    float scute = 1. - smoothstep(.32, .56, d), seam = smoothstep(.36, .54, d);
+    float id = kHash(vec3(floor(sp.x + odd * .5), row, vSeed));
+    float nvS = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.);
+    vec3 irid = .55 + .45 * cos(6.2832 * (nvS * 1.15 + id * .2 + vec3(0., .33, .67)));
+    base *= (.66 + .48 * scute) * (.86 + .28 * id) * (1. - .38 * seam) * (.85 + .25 * soft);
+    base = mix(base, base * (.8 + .75 * irid), (1. - nvS) * .36 * scute);
+    roughnessFactor = clamp(.24 + .32 * seam + .14 * grain, .14, .78); metalnessFactor = .08 * scute;
+    kitH = scute * .52 - seam * .45 + grain * .08; kitRim = .42;
+    kitLit = seam * (.04 + .38 * uHeat + .85 * uCharge);
+  } else if (kind == 18) {  // chitin: lacquered sutures + micro-pits + glossy carapace sheen
+    float sut = kRidge(p * 6.5 + soft * .9 + vSeed, 24.);
+    float pit = smoothstep(.66, .86, kNoise(p * 58. + vSeed * 3.));
+    float nvC = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.);
+    vec3 film = .62 + .38 * cos(6.2832 * (nvC * 1.35 + vec3(.08, .36, .68)));
+    base *= (.78 + .32 * soft) * (1. - .52 * sut) * (1. - .28 * pit);
+    base = mix(base, base * 1.55 + .03, edge * .55);
+    base = mix(base, base * (.85 + .55 * film), (1. - nvC) * .28 * (1. - sut));
+    roughnessFactor = clamp(.15 + .42 * sut + .28 * pit + .08 * grain, .10, .82); metalnessFactor = .12 * (1. - sut);
+    kitH = .24 - sut * .68 - pit * .26 + grain * .05; kitRim = .55;
+    kitLit = sut * (.04 + .42 * uHeat + .9 * uCharge);
   } else if (kind == 0) {   // horn: growth rings, fibre along the length, a polished tip, light in the root on a boss that burns
     float ring = sin(t * 46. + soft * 4.) * .5 + .5, fib = kNoise(p * vec3(50., 7., 50.));
     base *= .55 + .4 * fib + .25 * ring * (1. - t); base = mix(base, base * 1.5 + .02, edge * .5); roughnessFactor = mix(.66, .26, t) + .1 * ring; metalnessFactor = 0.; kitH = ring * .35 * (1. - t) + fib * .15; kitLit = smoothstep(.75, 1., t) * (.05 + .35 * uHeat + 1. * uCharge);
@@ -171,6 +210,7 @@ const KIT_EMIT = /* glsl */`
   }
 #endif
   if (lifeEdge > 0.) totalEmissiveRadiance = mix(totalEmissiveRadiance, uBurn * 1.8, lifeEdge);
+  totalEmissiveRadiance = min(totalEmissiveRadiance, vec3(1.82));
 }`;
 
 /** Patch a kit material. `glow`: the lit mesh; `low`: the thrifty program. */
@@ -189,7 +229,7 @@ export function patchSurface(shader, uniforms, { glow = false, low = false } = {
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${KIT_EMIT}`);
 }
 
-/** Veils: light you see the boss through. aLoc.w picks the weave: 0 hex-field, 1 script, 2 ripples round a hole, 3 light from a doorway, 4 fire. */
+/** Veils: light you see the boss through. aLoc.w picks the weave: 0 hex-field, 1 script, 2 ripples round a hole, 3 light from a doorway, 4 fire, 5 rising embers. */
 export function patchVeil(shader, uniforms) {
   Object.assign(shader.uniforms, uniforms);
   shader.vertexShader = shader.vertexShader
@@ -211,7 +251,7 @@ float kHex(vec2 p, out vec2 id) { const vec2 s = vec2(1., 1.7320508); vec4 h = f
   int kind = int(vLoc.w + .5); float nv = abs(dot(normalize(vVn), normalize(vVv))), fres = pow(1. - nv, 2.2), a = 0., side = abs(vLoc.x), t = vLoc.y; vec3 c = uKitGlow; vec3 deep = uKitGlow * uKitGlow;
   if (kind == 0) {
     vec2 id; float d = kHex(vec2(vLoc.x * 4.6, vLoc.y * 8.), id), aa = fwidth(d) + .004, line = 1. - smoothstep(.035, .035 + aa, d), n = kHash(vec3(id, vSeed));
-    float wave = smoothstep(.12, 0., abs(fract(t * .7 - uClock * .33 + vSeed * .1) - .5) - .02), rim = smoothstep(.86, .97, max(side, abs(t - .5) * 2.));
+    float wave = 1. - smoothstep(0., .12, abs(fract(t * .7 - uClock * .33 + vSeed * .1) - .5) - .02), rim = smoothstep(.86, .97, max(side, abs(t - .5) * 2.));
     float cell = smoothstep(.72, 1., n) * (.5 + .5 * sin(uClock * (1. + 2. * n) + n * 40.)); a = .05 + .5 * line * (.45 + wave) + .2 * cell + .75 * rim + .4 * fres + wave * .09 + uCharge * (.3 * line + .12);
     c = mix(deep, uKitGlow, clamp(line + rim, 0., 1.));
   } else if (kind == 1) {
@@ -225,11 +265,33 @@ float kHex(vec2 p, out vec2 id) { const vec2 s = vec2(1., 1.7320508); vec4 h = f
     float n = kNoise(vec3(vLoc.x * 2.2 + vSeed, t * 3.2 - uClock * 2.6, vSeed)) * .65 + kNoise(vec3(vLoc.x * 5., t * 7. - uClock * 4.4, vSeed + 5.)) * .35;
     float body = 1. - smoothstep(.0, 1., side * (1. + 1.1 * t) + (n - .42) * 1.25 * smoothstep(0., .5, t)), cutt = body - t * t * 1.05; a = smoothstep(.02, .3, cutt) * smoothstep(0., .05, t) * smoothstep(.15, .5, nv + .15) * (.3 + .4 * smoothstep(.25, .7, n)) * (1. - .55 * t);
     c = mix(deep * uKitGlow * .8, deep, smoothstep(.08, .4, cutt)); c = mix(c, uKitGlow, smoothstep(.45, .9, cutt) * .75);
+  } else if (kind == 5) {
+    // Rising embers, ash sparks and frost-motes on a lightweight crossed ribbon ring; respects uCalm.
+    float speed = mix(1., .12, uCalm), drift = uClock * speed;
+    float acc = 0., core = 0.;
+    for (int l = 0; l < 2; l++) {
+      float fl = float(l), scX = 5.5 + fl * 4.5, scY = 7. + fl * 5.;
+      float sway = sin(t * (3.5 + fl * 2.) + drift * (1.2 + fl * .4) + vSeed + fl * 4.) * (.22 - fl * .06);
+      vec2 gv = vec2((vLoc.x + sway) * scX, t * scY - drift * (1.45 + fl * .75) + vSeed * 3.1 + fl * 7.);
+      vec2 id = floor(gv), f = fract(gv) - .5;
+      float h1 = kHash(vec3(id, vSeed + fl * 11.)), h2 = kHash(vec3(id.yx, vSeed + 5.7 + fl * 13.));
+      vec2 off = vec2(h1 - .5, h2 - .5) * .56;
+      float rad = length((f - off) * vec2(1., .72));
+      float show = step(.58 + fl * .08, h1);
+      float twk = .55 + .45 * sin(drift * (3.5 + h2 * 5.) + h1 * 40.);
+      float sz = mix(.09, .18, h2);
+      float mote = (1. - smoothstep(sz * .35, sz, rad)) * show * twk;
+      acc += mote * (1. - fl * .25);
+      core += (1. - smoothstep(sz * .1, sz * .48, rad)) * show * twk;
+    }
+    float env = smoothstep(0., .14, t) * (1. - smoothstep(.76, 1., t)) * (1. - smoothstep(.74, 1., side));
+    a = clamp(acc * env * (.78 + .35 * uHeat + .45 * uCharge) * mix(1., .38, uCalm), 0., 1.);
+    c = mix(deep, mix(uKitGlow, vec3(1., .95, .86), clamp(core * .75, 0., .75)), clamp(acc, 0., 1.));
   } else {
     float n = kNoise(vec3(vLoc.x * 3., t * 3. - uClock * .4, uClock * .2)), beam = kNoise(vec3(vLoc.x * 9., 3., uClock * .25)); a = (1. - side * .7) * (.34 + .5 * n + .35 * beam) * (1. - .45 * t); c = mix(deep, uKitGlow, n);
   }
-  a = clamp(a, 0., 1.) * (1. - lifeEdge * .3); outgoingLight = c * 1.25; diffuseColor.a = a * opacity;
+  a = clamp(a, 0., 1.) * (1. - lifeEdge * .3); outgoingLight = min(c * 1.25, vec3(1.8)); diffuseColor.a = a * opacity;
 }
 #include <opaque_fragment>`);
 }
-export const VEIL = Object.freeze({ hex: 0, script: 1, disc: 2, door: 3, flame: 4 });
+export const VEIL = Object.freeze({ hex: 0, script: 1, disc: 2, door: 3, flame: 4, embers: 5 });

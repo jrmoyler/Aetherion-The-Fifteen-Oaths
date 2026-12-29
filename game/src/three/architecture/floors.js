@@ -128,7 +128,7 @@ const HEAD = `
   float floorNoise(vec2 p){ vec2 i=floor(p),k=fract(p); k=k*k*(3.-2.*k); return mix(mix(floorHash(i),floorHash(i+vec2(1,0)),k.x),mix(floorHash(i+vec2(0,1)),floorHash(i+vec2(1)),k.x),k.y); }
   // Share of a pixel \`w\` metres wide that a strip of half width h covers, d metres from its centre line.
   float cov(float d,float h,float w){ w=max(w,.0008); return clamp((h-d)/w+.5,0.,1.)-clamp((-h-d)/w+.5,0.,1.); }
-  float inkMetal, inkTrim, inkEdge, floorRough, floorMetal; vec3 floorNormal;
+  float inkMetal, inkTrim, inkEdge, floorRough, floorMetal, floorPool, floorSheen; vec3 floorNormal;
   void lay(float d,float h,float w,int ink,float mask){
     float c=cov(d,h,w)*mask; if(ink==0) inkMetal=max(inkMetal,c); else inkTrim=max(inkTrim,c);
     inkEdge=max(inkEdge,cov(d,h+.035,w)*mask);
@@ -141,7 +141,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
   const inks = floor.inks.map(rgb), previous = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   const contact = { value: null };
   mat.addEventListener('dispose', () => contact.value?.dispose());
-  mat.customProgramCacheKey = () => `${key}:floor-7:${floor.id}:${part}:${low}`;
+  mat.customProgramCacheKey = () => `${key}:floor-8:${floor.id}:${part}:${low}`;
   mat.onBeforeCompile = function (shader, renderer) {
     previous.call(this, shader, renderer);
     shader.uniforms.uContact = contact; shader.uniforms.uDusk = dusk; contact.value ??= contactMap(floor);
@@ -173,7 +173,7 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       float foot=near.g; float grime=smoothstep(.42,.86,big*.72+mid*.38)*(1.-.75*foot);
       diffuseColor.rgb=mix(diffuseColor.rgb,${rgb(plan.stain)},grime*.34);
       ${floor.id === 'oath-15' && pave ? 'float oil=smoothstep(.74,.8,floorNoise(p*.23+11.)+.12*fine); diffuseColor.rgb*=1.-.55*oil; floorRough=mix(floorRough,.34,oil*.8);' : ''}
-      inkMetal=inkTrim=inkEdge=0.; floorMetal=0.;
+      inkMetal=inkTrim=inkEdge=0.; floorMetal=0.; floorSheen=0.; floorPool=0.;
       ${pave ? inlayCode(floor) : ''}
       diffuseColor.rgb=mix(diffuseColor.rgb,seamInk,seam*(1.-inkEdge)*seamTone*1.5)*mix(shade,1.,inkEdge);
       // What the realm gathers in its corners: thick at the rim, tongues across the floor, round the feet of things.
@@ -181,9 +181,16 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       float lee=exp(-max(rim,0.)*.21)*1.15+near.r*.55+(big-.5)*.55+(mid-.5)*.4+(fine-.5)*.16-foot*.5;
       float drift=smoothstep(.62,1.02,lee*${f(drift[1])}+.12*rub)*${f(Math.min(1, .55 + drift[1] * .4))};
       vec3 driftInk=${rgb(drift[0])}*(.82+.3*fine);
+      float inkGroove=0.;
       ${pave ? `
-      float ink=clamp(inkMetal+inkTrim,0.,1.); diffuseColor.rgb*=1.-.5*clamp(inkEdge-ink,0.,1.);
-      vec3 metal=mix(${inks[0]},${inks[1]},inkTrim/max(ink,.001))*(.8+.35*mid)*mix(1.,.62,smoothstep(.45,.9,fine*.5+big*.5)*(1.-foot));
+      float ink=clamp(inkMetal+inkTrim,0.,1.); inkGroove=clamp(inkEdge-ink,0.,1.);
+      diffuseColor.rgb*=1.-.52*inkGroove;
+      // Foot-burnished metal inlays gleam along walked lanes; unwalked crevices gather matte oxide patina.
+      float burnish=smoothstep(.12,.85,foot);
+      float patina=smoothstep(.42,.88,fine*.55+big*.45)*(1.-.82*burnish);
+      vec3 metal=mix(${inks[0]},${inks[1]},inkTrim/max(ink,.001))*(.82+.32*mid);
+      vec3 tarnish=mix(metal*.54,metal*vec3(.42,.64,.58),.32);
+      metal=mix(metal*(.88+.24*burnish),tarnish,patina*.75);
       // Cast in lengths that end where the slabs do, each a little darker or paler than the next; tarnished in blotches,
       // and scratched bright by boots. It is as old as the stone it lies in.
       float near_=1.-smoothstep(.01,.05,max(ew.x,ew.y)), blotch=smoothstep(.36,.62,floorNoise(p*1.6+21.)*.62+floorNoise(p*6.3+4.)*.38);
@@ -192,12 +199,46 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       metal=mix(metal,metal*vec3(.36,.38,.38),blotch*(.8-.3*foot)); metal*=1.+.45*scuff;
       // Where most feet have passed the stone shows through.
       metal=mix(metal,diffuseColor.rgb,.75*smoothstep(.5,.74,floorNoise(p*2.9+9.)*.55+floorNoise(p*11.)*.45));
-      diffuseColor.rgb=mix(diffuseColor.rgb,metal,ink); floorRough=mix(floorRough,.42+.2*fine+.24*blotch-.12*scuff,ink); floorMetal=inkMetal*(.45-.25*blotch); floorNormal=mix(floorNormal,vec3(0.,0.,1.),ink*.55);` : ''}
-      diffuseColor.rgb=mix(diffuseColor.rgb,driftInk,drift); floorRough=mix(floorRough,.95,drift); floorMetal*=1.-drift; floorNormal=mix(floorNormal,vec3(0.,0.,1.),drift*.6);
+      diffuseColor.rgb=mix(diffuseColor.rgb,metal,ink);
+      floorRough=mix(floorRough,mix(.60+.20*fine,.30+.10*fine,burnish)+.14*blotch-.10*scuff,ink);
+      floorMetal=clamp(inkMetal*mix(.38,.72,burnish)+inkTrim*mix(.18,.42,burnish),0.,.72)*(1.-patina*.45)*(1.-.5*blotch);
+      floorNormal=mix(floorNormal,vec3(0.,0.,1.),ink*.55);
+      floorSheen=ink*(.35+.65*burnish)*(1.-patina*.5)*(1.-.6*blotch);` : ''}
+      ${low ? '' : `
+      // Analytic/derivative bevel & carved inlay-groove normal perturbation.
+      {
+        float bevelH=-(rub*.42+seam*.78)*(1.-inkEdge)-inkGroove*.72;
+        vec2 dpx=dFdx(p), dpy=dFdy(p);
+        float det=dpx.x*dpy.y-dpx.y*dpy.x;
+        if(abs(det)>1.e-7){
+          float dhx=dFdx(bevelH), dhy=dFdy(bevelH);
+          vec2 grad=vec2(dhx*dpy.y-dhy*dpx.y,dhy*dpx.x-dhx*dpy.x)/det;
+          float fade=1./(1.+max(length(dpx),length(dpy))*16.);
+          grad=grad/max(1.,length(grad)*.45)*fade;
+          floorNormal.xy-=grad*.34;
+        }
+      }`}
+      diffuseColor.rgb=mix(diffuseColor.rgb,driftInk,drift); floorRough=mix(floorRough,.95,drift); floorMetal*=1.-drift; floorSheen*=1.-drift; floorNormal=mix(floorNormal,vec3(0.,0.,1.),drift*.6);
       diffuseColor.rgb*=(1.-.34*near.r*(1.-drift*.5))*(1.-.62*near.a);
-      // Standing water lies in the low, open parts: dark, smooth, and broken up, so the sun glitters in pools and not in one sheet.
-      float pool=${plan.wet ? `smoothstep(${f(.86 - plan.wet * .42)},${f(1.02 - plan.wet * .42)},floorNoise(p*.19+8.)*.75+mid*.25+seam*.1)*(1.-drift)` : '0.'};
-      diffuseColor.rgb*=1.-.42*pool; floorRough=mix(floorRough,.17,pool*.86); floorNormal=mix(floorNormal,vec3(0.,0.,1.),pool*.8);`)
+      // Standing water lies in the low, open parts with a damp capillary meniscus ring and subtle wind ripples.
+      float pool=0., meniscus=0.;
+      ${plan.wet ? `
+      float wetH=floorNoise(p*.19+8.)*.75+mid*.25+seam*.12;
+      float wetCut=${f(.86 - plan.wet * .42)};
+      pool=smoothstep(wetCut,wetCut+.15,wetH)*(1.-drift);
+      meniscus=smoothstep(wetCut-.14,wetCut+.04,wetH)*(1.-pool*.85)*(1.-drift);` : ''}
+      floorPool=pool;
+      diffuseColor.rgb*=(1.-.22*meniscus)*(1.-.42*pool);
+      floorRough=mix(floorRough,.44,meniscus*.55);
+      floorRough=mix(floorRough,.13,pool*.90);
+      ${low ? 'floorNormal=mix(floorNormal,vec3(0.,0.,1.),pool*.85);' : `
+      if(pool>.01){
+        vec2 rip=vec2(
+          sin(p.x*7.4+p.y*4.1+uSurfaceTime*2.1)*cos(p.y*6.2-uSurfaceTime*1.4),
+          cos(p.x*5.7-p.y*7.0+uSurfaceTime*1.8)*sin(p.x*6.8+uSurfaceTime*1.3)
+        )*.06*pool;
+        floorNormal=mix(floorNormal,normalize(vec3(rip,1.)),pool*.88);
+      }`}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(floorRough,.12,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=floorMetal;')
       // A low sun lays a path across the stone; it may glitter, but it must never burn out what stands in it.
@@ -205,9 +246,15 @@ export function layFloor(mat, floor, part, low, dusk = { value: 0 }) {
       reflectedLight.directSpecular/=1.+max(max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g),reflectedLight.directSpecular.b)/.3;`)
       .replace('#include <normal_fragment_maps>', low ? '' : `if(vTop>.5){ float tilt=1.-smoothstep(25.,90.,vViewPosition.z)*.7; normal=normalize(normal+(vFloorX*floorNormal.x+vFloorZ*floorNormal.y)*normalScale.x*tilt); }`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance+=sqrt(diffuseColor.rgb+.004)*.5*${rgb(PLANS[floor.id].light)}*near.b*(1.-.8*near.a)*uDusk*${f(LAMPLIGHT)};`);
+      {
+        float graze=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
+        float lampMask=near.b*(1.-.8*near.a)*uDusk;
+        vec3 lampBase=sqrt(diffuseColor.rgb+.004)*.5*${rgb(PLANS[floor.id].light)}*lampMask*${f(LAMPLIGHT)};
+        vec3 lampGlint=${rgb(PLANS[floor.id].light)}*lampMask*graze*(floorPool*.85+floorSheen*.48+.12);
+        totalEmissiveRadiance+=min(lampBase+lampGlint,vec3(1.5));
+      }`);
     if (o.ember) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float heat=seam*smoothstep(9.,0.,rim)*smoothstep(.35,.75,mid+.25*big)*(1.-inkEdge); totalEmissiveRadiance+=${rgb(o.ember)}*heat*1.35; }`);
+      { float heat=seam*smoothstep(9.,0.,rim)*smoothstep(.35,.75,mid+.25*big)*(1.-inkEdge); totalEmissiveRadiance=min(totalEmissiveRadiance+${rgb(o.ember)}*heat*1.35,vec3(1.80)); }`);
   };
   return mat;
 }

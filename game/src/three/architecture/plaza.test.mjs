@@ -126,3 +126,118 @@ test('contact shade follows each base without darkening the clear approach or ch
     map.dispose();
   }
 });
+
+test('sanctuary floor, plaza prop, and architecture shaders wire deep PBR relief and respect the bloom safety cap', async () => {
+  const THREE = await import('three');
+  const { layFloor } = await load('/src/three/architecture/floors.js');
+  const { createPlazaMaterials } = await load('/src/three/architecture/plazaKit.js');
+  const { architectureMaterial } = await load('/src/three/worldMaterials.js');
+  const { surfaceMaps } = await load('/src/three/architecture/surfaces.js');
+  const { createForegroundCutaway } = await load('/src/three/foreground.js');
+
+  const compile = (mat) => {
+    const shader = {
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+      uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.standard.uniforms),
+    };
+    mat.onBeforeCompile(shader);
+    return shader;
+  };
+
+  // Floor shader (:floor-8:) with bevel/groove normal perturbation, burnished inlays, meniscus + ripples, and <= 1.5 dusk Fresnel.
+  const floorMaps = surfaceMaps('paving', 'flagstone', 128);
+  for (const id of ['oath-01', 'oath-02']) {
+    const mat = architectureMaterial('#7a7670', { maps: floorMaps });
+    const floor = { id, square: id === 'oath-02', inks: ['#b8904a', '#5a4e3c'], rings: [{ x: 0, z: 0, r: 8, h: .25, ink: 0 }], strips: [], splats: [[4, 4, 1, 1]], lanes: [[0, -10, 0, 10, 2]] };
+    layFloor(mat, floor, 'pave', false, { value: 1 });
+    assert.match(mat.customProgramCacheKey(), /:floor-8:/);
+    const shader = compile(mat);
+    assert.match(shader.fragmentShader, /float bevelH=/, `${id}: bevel/inlay-groove normal perturbation`);
+    assert.match(shader.fragmentShader, /float burnish=smoothstep/, `${id}: foot-burnished metal inlay`);
+    assert.match(shader.fragmentShader, /floorMetal=clamp\(inkMetal\*mix\(\.38,\.72,burnish\)/, `${id}: metalness reaches 0.72 on walked lanes`);
+    assert.match(shader.fragmentShader, /meniscus=smoothstep|float pool=0\., meniscus=0\./, `${id}: damp puddle meniscus`);
+    assert.match(shader.fragmentShader, /uSurfaceTime/, `${id}: animated puddle wind ripples`);
+    assert.match(shader.fragmentShader, /min\(lampBase\+lampGlint,vec3\(1\.5\)\)/, `${id}: dusk lamplight Fresnel clamped <= 1.5`);
+    if (id === 'oath-01') assert.match(shader.fragmentShader, /min\(totalEmissiveRadiance\+.*vec3\(1\.80\)\)/, 'ember emissive clamped < 1.9');
+    mat.dispose();
+  }
+
+  // Plaza prop shaders (:plaza-4:) keep <= 5 surface meshes, wire triplanar normal/roughness maps, grounding, velvet, and <= 1.85 glow.
+  const wind = { value: new THREE.Vector3(1, 0, 2.5) }, dusk = { value: 1 };
+  const plazaMats = createPlazaMaterials({ low: false, wind, dusk, foreground: createForegroundCutaway() });
+  assert.ok(Object.keys(plazaMats).length <= 5, 'plaza keeps <= 5 merged surface materials');
+  for (const [name, mat] of Object.entries(plazaMats)) {
+    assert.match(mat.customProgramCacheKey(), new RegExp(`:plaza-4:${name}:`));
+    const shader = compile(mat);
+    assert.match(shader.fragmentShader, /groundAO=1\.-smoothstep\(0\.,\.55,/, `${name}: 0.55m floor-contact grounding`);
+    assert.match(shader.fragmentShader, /skyUp=smoothstep/, `${name}: sky-facing patina/dust`);
+    if (name === 'stone' || name === 'metal' || name === 'wood') {
+      assert.ok(shader.uniforms.uGrainNormal?.value, `${name}: triplanar normalMap uniform wired`);
+      assert.ok(shader.uniforms.uGrainRough?.value, `${name}: triplanar roughnessMap uniform wired`);
+      assert.match(shader.fragmentShader, /texture2D\(uGrainNormal,at\.zy\)/, `${name}: real triplanar normal relief`);
+      assert.match(shader.fragmentShader, /texture2D\(uGrainRough,at\.zy\)/, `${name}: real triplanar roughness relief`);
+    }
+    if (name === 'metal') {
+      assert.match(shader.fragmentShader, /metalCrevice/, 'metal crevice roughness contrast');
+      assert.match(shader.fragmentShader, /metalBevel/, 'metal worn bevel sheen');
+    }
+    if (name === 'cloth') assert.match(shader.fragmentShader, /clothRim/, 'cloth velvet grazing sheen');
+    if (name === 'glow') {
+      assert.equal(shader.uniforms.uCityWind, wind, 'glow receives uCityWind for living shimmer');
+      assert.match(shader.fragmentShader, /uCityWind\.z/, 'glow position-phased shimmer');
+      assert.match(shader.fragmentShader, /vec3\(1\.85\)/, 'glow strictly clamped <= 1.85 (< 1.9 bloom)');
+    }
+    mat.dispose();
+  }
+
+  // Architecture material weathering roughness coupling.
+  const wallMat = architectureMaterial('#9a8f7e', { porous: true });
+  assert.match(wallMat.customProgramCacheKey(), /^arch-v4-/);
+  const wallShader = compile(wallMat);
+  assert.match(wallShader.fragmentShader, /archWear \* \.10 \+ min\(\.55, archGrime \* \.22\) \+ archMoss \* \.24/);
+  assert.match(wallShader.fragmentShader, /mix\(roughnessFactor, \.28, archRunoff/);
+  wallMat.dispose();
+});
+
+test('architectural crystal, ice, and banner shaders retain Fresnel depth and grazing sheen under bloom cap', async () => {
+  const THREE = await import('three');
+  const { buildSanctuaries } = await load('/src/three/worldArchitecture.js');
+  const { CollisionWorld } = await load('/src/core/collision.js');
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const group = buildSanctuaries({ scene, collision: new CollisionWorld(), quality: { name: 'high' }, camera, world: { wind: { x: 1, z: -2 } }, actors: { orbit: {} } }, { stream: true });
+  // Materialise oath-02 (ice + banner) and oath-05 (crystal + banner).
+  for (const idx of [1, 4]) {
+    const p = group.sanctuaries[idx].spawn;
+    await group.prepare(p);
+  }
+  let iceMat = null, crystalMat = null, bannerMat = null;
+  group.traverse((m) => {
+    const mat = m.material;
+    if (!mat?.name) return;
+    if (!iceMat && mat.name.startsWith('ice.')) iceMat = mat;
+    if (!crystalMat && mat.name.startsWith('crystal.')) crystalMat = mat;
+    if (!bannerMat && mat.name.startsWith('banner:')) bannerMat = mat;
+  });
+  assert.ok(iceMat && crystalMat && bannerMat, 'found ice, crystal, and banner materials');
+  const compile = (mat) => {
+    const shader = {
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+      uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.standard.uniforms),
+    };
+    mat.onBeforeCompile(shader);
+    return shader;
+  };
+  for (const [label, mat, tag] of [['ice', iceMat, ':ice-v2'], ['crystal', crystalMat, ':crystal-v2']]) {
+    assert.ok(mat.customProgramCacheKey().includes(tag), `${label}: cache key has ${tag}`);
+    const s = compile(mat);
+    assert.match(s.fragmentShader, /float fresnel = pow/, `${label}: view-dependent Fresnel`);
+    assert.match(s.fragmentShader, /float depthGrad = clamp/, `${label}: core depth gradient`);
+    assert.match(s.fragmentShader, /vec3\(1\.80\)/, `${label}: clamped strictly < 1.85 (< 1.9 bloom)`);
+  }
+  assert.ok(bannerMat.customProgramCacheKey().includes(':standard-v2'), 'banner cache key updated');
+  const bs = compile(bannerMat);
+  assert.match(bs.fragmentShader, /bannerSheen/, 'banner has subtle cloth grazing sheen');
+});
+

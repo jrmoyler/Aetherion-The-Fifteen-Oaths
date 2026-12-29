@@ -21,6 +21,13 @@ def standard(p, metal, cloth, trim, foot, top, h=5.6, w=1.15, drop=3., point=.35
     for y in (.52, 1.5, h - .55): p.cyl('metal', trim, 0, y, 0, .13, .13, .09, 10)
     p.tube('metal', metal, [(-w * .62, h - .62, -.1), (0, h - .5, -.1), (w * .62, h - .62, -.1)], .038, 6, smooth=4)
     for s in (-1, 1): p.ball('metal', trim, s * w * .64, h - .62, -.1, .075, 8)
+    if not p.far:
+        for x, z, a in ring(4, .21, PI / 4):
+            p.box('metal', metal, x, .42, z, .055, .58, .2, bevel=0, ry=a, rx=-.22, taper=.35)
+        for s in (-1, 1):
+            p.tube('metal', trim, [(s * .07, h - .94, -.03), (s * .25, h - .77, -.08), (s * w * .44, h - .59, -.1)], .022, 4, smooth=2)
+            p.cyl('metal', trim, s * w * .62, h - .72, -.1, .042, .054, .08, 6)
+            p.lathe('cloth', trim, s * w * .62, h - 1.0, -.1, [(.046, 0), (.036, .16), (.018, .28)], 6)
     p.drape(cloth, 0, h - .6, -.1, w, drop, trim=trim, point=point)
     top(p, h)
 
@@ -89,19 +96,42 @@ def lamp(p):
 
 @K01.piece(('box', 2.4, .55, .75))
 def seat(p):
-    for s in (-1, 1): p.box('stone', BAS, s * .85, 0, 0, .5, .38, .66, bevel=.05)
+    for s in (-1, 1):
+        p.box('stone', BAS, s * .85, 0, 0, .5, .38, .66, bevel=.05)
+        if not p.far:
+            for z in (-.35, .35):
+                p.tube('metal', IRO, [(s * 1.13, .03, z), (s * 1.15, .24, z), (s * 1.02, .34, z), (s * .58, .34, z)], .026, 5, smooth=2)
+            p.box('metal', IRO, s * 1.15, .36, 0, .05, .17, .78, bevel=.01)
+            for z in (-.26, 0, .26): p.ball('metal', TRI, s * 1.185, .445, z, .024, 6, rows=3)
     for i in range(5): p.box('stone', TER if i % 2 else TRI, -.96 + i * .48, .38, 0, .46, .13, .74, bevel=.035)
     p.box('metal', IRO, 0, .3, -.3, 2.3, .07, .06); p.box('metal', IRO, 0, .3, .3, 2.3, .07, .06)
+    if not p.far:
+        for i in range(5):
+            x = -.96 + i * .48
+            for z in (-.34, .34): p.ball('metal', TRI, x, .335, z, .022, 6, rows=3)
 
 
 @K01.piece(('box', 3.6, 1.9, .9))
 def rack(p):
-    """Heat wall: leaning fired slats in an iron frame."""
+    """Heat wall: leaning fired slats in an iron frame under an arched kiln-flue hood."""
     for s in (-1, 0, 1): p.box('stone', BAS, s * 1.55, 0, .1, .4, .4, .95, bevel=.05); p.beam('metal', IRO, (s * 1.55, .3, .45), (s * 1.55, 1.8, -.1), .12)
     for i in range(9):
         p.box('stone', TER if i % 3 else TRI, -1.52 + i * .38, .32, -.28 + .012 * (i % 2), .34, 1.62 - .1 * (i * 7 % 3), .11, bevel=.035, rx=.2)
     for y, z in ((.62, -.29), (1.5, -.1)): p.box('metal', IRO, 0, y, z, 3.5, .12, .08, rx=.2)
     for i in range(8): p.box('glow', '#b83a0c', -1.33 + i * .38, .5, -.21, .04, 1.2, .05, bevel=0, rx=.2)
+    # Arched kiln-flue hood and iron bands crowning the leaning slats
+    p.box('metal', IRO, 0, 1.78, .02, 3.56, .11, .46, bevel=.02)
+    p.plate('stone', TER, [(-1.72, 0), (1.72, 0), (1.42, .26), (.82, .38), (-.82, .38), (-1.42, .26)], 0, 1.88, .02, .42, bevel=.025)
+    for x in (-1.38, -.68, 0, .68, 1.38):
+        p.box('metal', IRO, x, 1.86, .02, .07, .41 - abs(x) * .08, .48, bevel=.01)
+    if not p.far:
+        for s in (-1, 1):
+            p.lathe('metal', IRO, s * .85, 2.24, .02, [(.18, 0), (.15, .18), (.2, .22), (.14, .26)], 10)
+            p.lathe('glow', '#c8420e', s * .85, 2.48, .02, [(.11, 0), (0, .02)], 8)
+        for i in range(7):
+            x = -1.35 + i * .45
+            p.ball('metal', TRI, x, 1.56, -.15, .026, 6, rows=3)
+            p.ball('metal', TRI, x, .68, -.34, .026, 6, rows=3)
 
 
 @K01.piece(('round', .85, 1.1))
@@ -148,56 +178,136 @@ def hero(p):
 @K02.piece(('box', 1.9, 4.6, 1.9))
 def relic(p):
     """Threshold stone: a cut obelisk that the ice has begun to climb."""
-    plinth(p, SLB, 2., .5, 2)
-    p.box('stone', SLA, 0, .5, 0, 1.0, 3.3, 1.0, bevel=.07, taper=.66)
-    p.box('stone', SLA, 0, 3.8, 0, .72, .75, .72, bevel=.04, taper=.05)
+    plinth(p, SLB, 2., .5, 2, STE)
+    p.box('stone', SLA, 0, .5, 0, 1.0, 3.22, 1.0, bevel=.07, taper=.66)
+    # Stepped cornice cap & iron pyramidion finial
+    p.lathe('stone', SLB, 0, 3.68, 0, [(.54, 0), (.58, .08), (.5, .16), (.46, .22)], 4, ry=PI / 4, flat=True)
+    p.box('stone', SLA, 0, 3.88, 0, .68, .68, .68, bevel=.04, taper=.08)
+    p.lathe('metal', STE, 0, 4.52, 0, [(.1, 0), (.05, .12), (0, .32)], 6)
     for s in (0, 1, 2, 3):
         with p.push(0, 0, 0, ry=s * PI / 2):
-            p.box('glow', ICL, 0, 1.25, -.452, .1, 1.9, .05, bevel=0, rx=.052); p.box('stone', SLB, 0, 1.0, -.475, .56, .12, .1, rx=.05)
-            for i in range(3): p.box('glow', ICE, (-.2, .2, -.2)[i], 1.6 + i * .45, -.425 + i * .025, .2, .06, .05, bevel=0)
+            # Recessed rune alcove framing the vertical ice channel
+            p.box('stone', SLB, 0, 1.0, -.475, .58, .12, .11, rx=.05)
+            p.box('stone', SLB, 0, 3.16, -.365, .44, .1, .09, rx=.05)
+            for side in (-1, 1):
+                p.box('stone', SLB, side * .17, 1.12, -.465, .07, 2.06, .08, bevel=.01, rx=.052)
+            p.box('glow', ICL, 0, 1.22, -.458, .1, 1.88, .05, bevel=0, rx=.052)
+            for i in range(3): p.box('glow', ICE, (-.2, .2, -.2)[i], 1.6 + i * .45, -.428 + i * .025, .2, .06, .05, bevel=0)
+    if not p.far:
+        # Iron collar hoops with corner rivets clamping the obelisk
+        for y, w in ((1.02, 1.04), (3.18, .80)):
+            p.box('metal', STE, 0, y, 0, w, .09, w, bevel=.012)
+            for s in (0, 1, 2, 3):
+                with p.push(0, y + .045, 0, ry=s * PI / 2):
+                    for ox in (-w * .34, 0, w * .34):
+                        p.ball('metal', '#7c848e', ox, 0, -w * .515, .025, 6, rows=3)
     for i, (x, z, a) in enumerate(ring(8, .74, .2)): p.crystal('glow', ICE if i % 2 else ICL, x, .4, z, .13 + .04 * (i % 3), .8 + .45 * (i * 5 % 4), 5, .16, a, i + 20)
-    snow(p, .1, .5, -.7, 1.1, .5, .22, 3); snow(p, 0, 3.78, 0, .85, .85, .1, 5)
+    snow(p, .1, .5, -.7, 1.1, .5, .22, 3); snow(p, 0, 3.82, 0, .82, .82, .1, 5)
 
 
 @K02.piece(('round', .42, 2.9))
 def lamp(p):
-    plinth(p, SLB, .85, .3, 2)
-    p.box('stone', SLA, 0, .3, 0, .34, 1.5, .34, bevel=.05, taper=.75)
-    p.box('metal', STE, 0, 1.78, 0, .62, .1, .62)
+    plinth(p, SLB, .85, .3, 2, STE, 8)
+    # Fluted octagonal shaft
+    p.lathe('stone', SLA, 0, .3, 0, [(.22, 0), (.18, .12), (.165, 1.38), (.21, 1.5)], 8, flat=True)
+    if not p.far:
+        for x, z, a in ring(8, .185, PI / 8):
+            p.box('stone', SLB, x, .42, z, .042, 1.24, .035, bevel=0, ry=a, taper=.88)
+        p.ring('metal', STE, 0, 1.08, 0, .188, .024, 12, 4)
+    p.lathe('metal', STE, 0, 1.76, 0, [(.26, 0), (.36, .06), (.34, .13)], 8, flat=True)
     for x, z, a in ring(4, .34, PI / 4): p.box('metal', STE, x, 1.85, z, .06, .78, .06, bevel=.01)
+    if not p.far:
+        # Frost-lancet tracery framing all four lantern bays
+        for x, z, a in ring(4, .24):
+            with p.push(x, 1.88, z, ry=a):
+                for side in (-1, 1):
+                    p.tube('metal', STE, [(side * .15, 0, 0), (side * .15, .44, 0), (side * .09, .62, 0), (0, .72, 0)], .016, 4)
+                p.box('metal', STE, 0, .34, 0, .3, .024, .024, bevel=0)
     p.crystal('glow', '#b4eaff', 0, 1.95, 0, .17, .62, 6, 0, 0, 1); p.crystal('glow', ICL, .1, 1.9, .08, .08, .4, 5, .3, 1, 2); p.crystal('glow', ICL, -.1, 1.9, -.06, .08, .36, 5, .3, 4, 3)
-    p.lathe('stone', SLB, 0, 2.6, 0, [(.52, 0), (.5, .08), (.1, .34), (0, .36)], 4, ry=PI / 4, flat=True); snow(p, 0, 2.72, 0, .62, .62, .12, 8)
-    for x, z, a in ring(6, .42): p.lathe('glow', ICL, x, 2.6, z, [(0, -.24), (.035, 0)], 5)
+    # Stepped cornice hood + frost spire finial
+    p.lathe('stone', SLB, 0, 2.58, 0, [(.54, 0), (.56, .06), (.48, .12), (.12, .38), (0, .42)], 8, flat=True)
+    p.lathe('metal', STE, 0, 2.94, 0, [(.07, 0), (.04, .1), (0, .24)], 6)
+    snow(p, 0, 2.74, 0, .62, .62, .12, 8)
+    for x, z, a in ring(6, .42): p.lathe('glow', ICL, x, 2.58, z, [(0, -.24), (.035, 0)], 5)
 
 
 @K02.piece(('box', 2.4, .6, .8))
 def seat(p):
-    for s in (-1, 1): p.box('stone', SLB, s * .8, 0, 0, .42, .42, .62, bevel=.05, taper=.88)
-    p.box('stone', SLA, 0, .42, 0, 2.4, .16, .78, bevel=.04)
-    snow(p, .75, .58, .12, .75, .5, .12, 2); p.box('cloth', '#d8d5cb', -.4, .575, 0, 1.1, .06, .66, bevel=.02)
+    for s in (-1, 1):
+        # Fluted console brackets on stepped stone foot
+        p.box('stone', SLB, s * .84, 0, 0, .5, .1, .72, bevel=.025)
+        p.box('stone', SLB, s * .84, .1, 0, .38, .3, .58, bevel=.04, taper=1.08)
+        if not p.far:
+            for z in (-.29, .29):
+                p.box('stone', SLA, s * .84, .24, z, .28, .16, .1, bevel=.025, rx=.25 if z > 0 else -.25)
+            for ox in (-.1, 0, .1):
+                p.box('stone', '#4c5766', s * .84 + ox, .11, -.3, .04, .27, .03, bevel=0)
+                p.box('stone', '#4c5766', s * .84 + ox, .11, .3, .04, .27, .03, bevel=0)
+            p.box('metal', STE, s * .84, .36, 0, .44, .035, .66, bevel=0)
+    # Bevelled two-tier stone coping
+    p.box('stone', SLB, 0, .39, 0, 2.26, .06, .68, bevel=.02)
+    p.box('stone', SLA, 0, .44, 0, 2.44, .14, .8, bevel=.045)
+    snow(p, .75, .58, .12, .75, .5, .12, 2)
+    # Draped cloth throw curving over the front and back lip of the stone coping
+    xs = [-.92 + .24 * j for j in range(6)] if not p.far else [-.92, -.32, .28]
+    prof = [(.42, .24, .02), (.425, .48, .012), (.36, .602, .006), (0, .604, 0), (-.36, .602, .006), (-.425, .46, .014), (-.42, .22, .022)]
+    rows = [[(x, y + .008 * math.sin(j * 1.9 + i * .7), z + amp * math.sin(j * 2.3)) for j, x in enumerate(xs)] for i, (z, y, amp) in enumerate(prof)]
+    p.sheet('cloth', '#d8d5cb', rows, th=.024)
+    if not p.far:
+        p.sheet('cloth', '#5c8aa4', [rows[-2], rows[-1]], th=.03)
 
 
 @K02.piece(('box', 3.4, 2.4, .9))
 def rack(p):
-    """Open shelves of ice tablets."""
-    for s in (-1, 1): p.box('stone', SLB, s * 1.5, 0, 0, .34, 2.25, .8, bevel=.05, taper=.92); p.box('stone', SLA, s * 1.5, 2.22, 0, .5, .14, .9)
-    for y in (.32, 1.2, 2.05): p.box('stone', SLA, 0, y, 0, 2.8, .1, .7)
+    """Open shelves of ice tablets beneath a carved archive pediment."""
+    for s in (-1, 1):
+        p.box('stone', SLB, s * 1.5, 0, 0, .34, 2.25, .8, bevel=.05, taper=.92)
+        p.box('stone', SLA, s * 1.5, 2.22, 0, .5, .14, .9, bevel=.03)
+        if not p.far:
+            p.box('metal', STE, s * 1.5, .28, 0, .38, .06, .84, bevel=.01)
+            for y in (.3, 1.18, 2.02):
+                p.box('stone', SLB, s * 1.28, y - .12, 0, .14, .14, .66, bevel=.02, taper=1.35)
+    for y in (.32, 1.2, 2.05): p.box('stone', SLA, 0, y, 0, 2.8, .1, .7, bevel=.02)
+    # Carved archive pediment with metal frost medallion
+    p.box('stone', SLB, 0, 2.28, 0, 3.36, .12, .82, bevel=.025)
+    p.plate('stone', SLA, [(-1.62, 0), (1.62, 0), (0, .48)], 0, 2.38, 0, .72, bevel=.03)
+    if not p.far:
+        for s in (-1, 1):
+            p.beam('stone', SLB, (s * 1.72, 2.36, 0), (0, 2.88, 0), .12, .84, bevel=.02)
+        p.ring('metal', '#b89a5a', 0, 2.55, -.38, .13, .022, 16, 4, rx=PI / 2)
+        p.ball('glow', ICL, 0, 2.55, -.38, .065, 8, rows=4)
     rnd = random.Random(4)
     for y in (.42, 1.3):
-        x = -1.25
+        x = -1.25; idx = 0
         while x < 1.2:
             w = rnd.uniform(.07, .15); h = rnd.uniform(.48, .7)
-            if rnd.random() < .82: p.box('glow' if rnd.random() < .7 else 'stone', rnd.choice((ICE, ICL, '#6fb4d0')) if w < .13 else SNO, x + w / 2, y, rnd.uniform(-.04, .06), w, h, .5, bevel=.012, rz=rnd.uniform(-.06, .12))
-            x += w + .035
-    snow(p, -.3, 2.15, 0, 2.3, .7, .16, 6)
+            if rnd.random() < .82:
+                z = rnd.uniform(-.04, .06); rz = rnd.uniform(-.06, .12)
+                p.box('glow' if rnd.random() < .7 else 'stone', rnd.choice((ICE, ICL, '#6fb4d0')) if w < .13 else SNO, x + w / 2, y, z, w, h, .5, bevel=.012, rz=rz)
+                if not p.far and idx % 3 == 0:
+                    # Brass ledger clasps binding archive tablets
+                    p.box('metal', '#b89a5a', x + w / 2, y + h * .22, z - .26, w + .018, .045, .04, bevel=0, rz=rz)
+                    p.box('metal', '#b89a5a', x + w / 2, y + h * .76, z - .26, w + .018, .045, .04, bevel=0, rz=rz)
+            x += w + .035; idx += 1
+    snow(p, -.3, 2.4, 0, 2.1, .6, .14, 6)
     for i in range(9): p.lathe('glow', ICL, -1.3 + i * .32, 2.05, -.33, [(0, -.2 - .16 * (i * 3 % 4) / 3), (.04, 0)], 5)
 
 
 @K02.piece(('round', .95, 1.3))
 def urn(p):
-    snow(p, 0, .05, 0, 2., 1.7, .34, 11)
-    for i in range(7): a = i * 2.4; r = .2 * math.sqrt(i); p.crystal('glow', (ICE, ICL, '#5aa6c4')[i % 3], math.sin(a) * r, .05, math.cos(a) * r, .2 - .014 * i, 1.35 - .13 * i, 5, .13 * i / 2, a, i + 40)
-    p.rock('stone', SLA, .62, 0, .3, .8, .5, .6, 5)
+    """Frost-cracked octagonal archive basin braced with iron rim bands."""
+    snow(p, 0, .03, 0, 1.9, 1.65, .26, 11)
+    p.lathe('stone', SLB, 0, 0, 0, [(.64, 0), (.58, .12), (.5, .22), (.68, .58), (.74, .68), (.6, .68), (.52, .38), (0, .36)], 8, flat=True)
+    p.lathe('metal', STE, 0, .54, 0, [(.71, 0), (.74, .04), (.74, .11), (.71, .14)], 8, flat=True)
+    if not p.far:
+        p.lathe('metal', STE, 0, .18, 0, [(.54, 0), (.56, .03), (.56, .08), (.54, .1)], 8, flat=True)
+        for x, z, a in ring(8, .74, PI / 8):
+            p.ball('metal', '#7c848e', x, .61, z, .026, 6, rows=3)
+        # Frost-cracked stone rim segments pushed slightly outward
+        for a, d in ((.4, .05), (2.5, .04), (4.6, .05)):
+            p.box('stone', SLA, math.sin(a) * (.66 + d), .48, math.cos(a) * (.66 + d), .34, .24, .14, bevel=.025, ry=a, rx=.14)
+    for i in range(7): a = i * 2.4; r = .19 * math.sqrt(i); p.crystal('glow', (ICE, ICL, '#5aa6c4')[i % 3], math.sin(a) * r, .32, math.cos(a) * r, .19 - .013 * i, 1.12 - .11 * i, 5, .13 * i / 2, a, i + 40)
+    p.rock('stone', SLA, .68, 0, .34, .64, .38, .5, 5)
 
 
 @K02.piece(('round', .5, 5.6))
@@ -430,12 +540,37 @@ def hero(p):
 def relic(p):
     """Hand of the first singer, risen as far as the wrist."""
     p.rock('stone', SHA, 0, -.05, 0, 2.7, .8, 2.5, 3, flat_top=True)
-    p.box('stone', SAB, 0, .3, 0, 1.05, 1.1, .85, bevel=.12, taper=1.12); p.box('stone', IRN, 0, 1.0, 0, 1.22, .16, 1.0)
+    p.box('stone', SAB, 0, .3, 0, 1.05, 1.1, .85, bevel=.12, taper=1.12)
+    # Engraved iron wrist cuff with flanged rims, ribs, and inset amethyst runes
+    p.box('metal', IRN, 0, .96, 0, 1.26, .24, 1.04, bevel=.025)
+    for y in (.95, 1.18): p.box('metal', '#b87442', 0, y, 0, 1.31, .045, 1.09, bevel=.01)
+    if not p.far:
+        for i in range(5):
+            ox = -.48 + i * .24
+            for z in (-.53, .53):
+                p.box('metal', '#3a312a', ox, .99, z, .045, .18, .03, bevel=0)
+                if i % 2 == 1: p.box('glow', AML, ox, 1.03, z * 1.02, .05, .09, .025, bevel=0)
+        for z in (-.32, 0, .32):
+            for s in (-1, 1): p.ball('metal', '#b87442', s * .65, 1.08, z, .03, 6, rows=3)
     p.box('stone', SAN, 0, 1.35, 0, 1.55, 1.1, .85, bevel=.16, taper=1.05)
+    # Articulated tapered phalanges and knuckle ridges
     for i in range(4):
-        x = -.57 + i * .38; h = (.95, 1.15, 1.05, .8)[i]
-        p.box('stone', SAN, x, 2.4, .02, .35, h * .55, .4, bevel=.08, rx=-.12); p.box('stone', SAB, x, 2.4 + h * .5, -.12, .33, h * .5, .36, bevel=.08, rx=-.75); p.crystal('glow', AME, x, 2.42, -.2, .06, .22, 5, -1.4, 0, i)
-    p.box('stone', SAN, .86, 1.6, -.12, .4, .7, .42, bevel=.1, rz=-.6); p.box('stone', SAB, 1.12, 2.1, -.25, .34, .6, .36, bevel=.09, rz=.12, rx=-.3)
+        x = -.57 + i * .38; h = (.96, 1.18, 1.08, .82)[i]
+        # Proximal phalanx
+        p.box('stone', SAN, x, 2.38, .02, .34, h * .46, .38, bevel=.07, rx=-.10, taper=.86)
+        # Middle phalanx
+        p.box('stone', SAB, x, 2.38 + h * .42, -.07, .29, h * .34, .32, bevel=.06, rx=-.48, taper=.82)
+        # Distal fingertip phalanx
+        p.box('stone', SAN, x, 2.38 + h * .70, -.23, .23, h * .24, .25, bevel=.05, rx=-.92, taper=.68)
+        if not p.far:
+            # Sculpted MCP and PIP knuckle ridges
+            p.box('stone', '#c69c6c', x, 2.34, .18, .3, .16, .14, bevel=.04, rx=-.12)
+            p.box('stone', '#c69c6c', x, 2.38 + h * .41, .06, .26, .13, .12, bevel=.035, rx=-.45)
+        p.crystal('glow', AME, x, 2.42, -.2, .06, .22, 5, -1.4, 0, i)
+    p.box('stone', SAN, .86, 1.6, -.12, .38, .66, .4, bevel=.09, rz=-.58, taper=.86)
+    p.box('stone', SAB, 1.14, 2.08, -.24, .31, .56, .33, bevel=.08, rz=.12, rx=-.32, taper=.72)
+    if not p.far:
+        p.box('stone', '#c69c6c', 1.08, 2.04, -.1, .24, .14, .14, bevel=.035, rz=-.3)
     for i in range(6): p.crystal('glow', AML if i % 2 else AME, -.35 + i * .14, 1.5 + .1 * (i % 3), -.42, .09, .42, 5, -1.25, (i - 2.5) * .3, i + 60)
     p.crystal('glow', AML, 0, 2.55, -.05, .2, .95, 6, -.1, 0, 7)
 
@@ -443,15 +578,43 @@ def relic(p):
 @K05.piece(('round', .48, 2.5))
 def lamp(p):
     p.rock('stone', SHA, 0, -.05, 0, 1.0, .35, .95, 8, flat_top=True)
-    p.box('stone', SAN, 0, .2, 0, .5, .8, .46, bevel=.07, taper=.92); p.box('stone', SAB, .02, 1.0, 0, .48, .22, .44, bevel=.05, ry=.12)
+    p.box('stone', SAN, 0, .2, 0, .5, .8, .46, bevel=.07, taper=.92)
+    p.box('stone', SAB, .02, 1.0, 0, .48, .22, .44, bevel=.05, ry=.12)
+    # Hammered copper resonance collar band
+    p.ring('metal', '#b87442', 0, 1.08, 0, .3, .038, 16, 5)
+    # Forged iron tuning-fork resonator cage framing the crystal cluster
+    p.box('metal', IRN, 0, 1.18, 0, .64, .09, .14, bevel=.015)
+    for s in (-1, 1):
+        p.tube('metal', IRN, [(s * .28, 1.22, 0), (s * .35, 1.58, 0), (s * .33, 2.08, 0), (s * .24, 2.48, 0)], .038, 6, smooth=2)
+        p.box('stone', SAN, s * .22, 1.18, .08, .15, .78 + s * .1, .28, bevel=.04, rz=-s * .06, taper=.6)
+    if not p.far:
+        p.ring('metal', '#b87442', 0, 1.78, 0, .34, .02, 16, 4)
+        for s in (-1, 1):
+            p.ball('metal', '#b87442', s * .24, 2.52, 0, .052, 7, rows=4)
+            p.box('metal', '#b87442', s * .31, 1.08, 0, .06, .09, .09, bevel=.01)
     for i in range(5): a = i * TAU / 5; p.crystal('glow', AML if i % 2 else '#c8a4ff', math.sin(a) * .1, 1.15, math.cos(a) * .1, .1, .75 - .08 * (i % 3), 5, .2, a, i)
-    for s in (-1, 1): p.box('stone', SAN, s * .22, 1.18, .04, .16, .9 + s * .12, .34, bevel=.05, rz=-s * .06, taper=.6)
 
 
 @K05.piece(('box', 2.4, .6, .85))
 def seat(p):
-    p.box('stone', SAB, -.75, 0, 0, .6, .4, .7, bevel=.07, ry=.08); p.box('stone', SHA, .78, 0, 0, .55, .4, .66, bevel=.07, ry=-.1)
-    p.box('stone', SAN, -.05, .4, 0, 2.4, .2, .82, bevel=.06, ry=.02); p.crystal('glow', AME, 1.05, .05, -.3, .08, .4, 5, .3, 2.4, 3); p.crystal('glow', AML, 1.2, .05, -.15, .06, .28, 5, .4, 1.6, 4)
+    """Split-strata sandstone bench stitched with iron cramps over an amethyst fissure."""
+    p.box('stone', SAB, -.78, 0, 0, .6, .4, .7, bevel=.07, ry=.08)
+    p.box('stone', SHA, .78, 0, 0, .56, .4, .66, bevel=.07, ry=-.1)
+    # Split sandstone seat slabs separated by an angled fault fissure
+    p.box('stone', SAN, -.64, .4, -.01, 1.16, .2, .82, bevel=.055, ry=.03, rz=.02)
+    p.box('stone', '#c69c6c', .64, .4, .01, 1.14, .2, .8, bevel=.055, ry=-.03, rz=-.025)
+    if not p.far:
+        p.box('stone', SHA, -.64, .35, -.01, 1.08, .06, .74, bevel=.02, ry=.03)
+        p.box('stone', SAB, .64, .35, .01, 1.06, .06, .72, bevel=.02, ry=-.03)
+        # Forged iron cramps stitching the split slabs across the glowing fissure
+        for z in (-.26, .04, .30):
+            p.box('metal', IRN, 0, .59, z, .48, .035, .085, bevel=.008)
+            for s in (-1, 1):
+                p.box('metal', IRN, s * .21, .53, z, .055, .08, .085, bevel=0)
+                p.ball('metal', '#b87442', s * .18, .628, z, .022, 6, rows=3)
+    # Glowing amethyst crystal seam rising through the split
+    for ox, oy, oz, r, h, ln, ry, sd in ((0, .18, -.16, .075, .44, -.12, .4, 1), (-.03, .16, .06, .085, .48, .08, 1.8, 2), (.04, .18, .22, .065, .38, .16, 3.1, 5), (1.05, .05, -.3, .08, .4, .3, 2.4, 3), (1.2, .05, -.15, .06, .28, .4, 1.6, 4)):
+        p.crystal('glow', AML if sd % 2 == 0 else AME, ox, oy, oz, r, h, 5, ln, ry, sd)
 
 
 @K05.piece(('box', 4.1, 2.2, 1.6))

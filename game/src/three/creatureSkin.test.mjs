@@ -39,3 +39,17 @@ test('the surface pass patches every hook of the standard program and chains the
     assert.equal(m.customProgramCacheKey(), key);
   }
 });
+
+test('oath weathering accent activates from creature Oath palette and stays off for non-Oath bodies', () => {
+  const oathMat = new MeshStandardMaterial();
+  withCreatureSkin(oathMat, 'scale', { creature: { id: 'kiln-drake', archetype: 'drake', oath: 'oath-01' } });
+  const sh1 = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+  oathMat.onBeforeCompile(sh1);
+  assert.ok(sh1.fragmentShader.includes('crOath'), 'shader wires crOath weathering');
+  assert.ok(sh1.uniforms.crOath.value.w > .2, 'Oath creature activates weathering accent');
+  const plainMat = new MeshStandardMaterial();
+  withCreatureSkin(plainMat, 'fur', { grain: 1 });
+  const sh2 = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+  plainMat.onBeforeCompile(sh2);
+  assert.equal(sh2.uniforms.crOath.value.w, 0, 'non-Oath body keeps weathering accent off');
+});

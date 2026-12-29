@@ -132,6 +132,26 @@ test('compact remotes never stream a mask and existing authored channels are pre
   assert.equal(authored.m.aoMap, null);
 });
 
+test('desktop hero surfaces bind shared detail tile, multi-class PBR hooks and Oath accent cleanly', async () => {
+  const { detailUsers } = await import('./char-material-detail.js');
+  const before = detailUsers();
+  const desk = rig(), mobile = rig();
+  fitHeroSurfaces(desk, path, undefined, false, false, () => new Texture());
+  fitHeroSurfaces(mobile, path, undefined, true, true, () => new Texture());
+  assert.equal(detailUsers(), before + 1, 'only !compact binds cmDetailTex');
+  const ds = compile(desk.m), ms = compile(mobile.m);
+  assert.ok(ds.uniforms.cmDetailTex?.value, 'desktop binds cmDetailTex');
+  assert.equal(ms.uniforms.cmDetailTex, undefined, 'compact omits cmDetailTex');
+  assert.match(ds.fragmentShader, /damascus/);
+  assert.match(ds.fragmentShader, /lacMask/);
+  assert.match(ds.fragmentShader, /leatherW/);
+  assert.match(ds.fragmentShader, /hsSkinMask/);
+  assert.equal(ds.uniforms.hsOathAccent.value.getHexString(), OATHS[0].accent.slice(1).toLowerCase());
+  desk.m.dispose();
+  mobile.m.dispose();
+  assert.equal(detailUsers(), before, 'shared detail texture ref count returns to baseline');
+});
+
 test('roles share woven PBR tiles and have different cloth cuts', () => {
   const meshes = NPC_ROLES.map(role => sash('#af7045', role).mesh);
   assert.equal(new Set(meshes.map(m => m.geometry.attributes.position.count)).size, NPC_ROLES.length);

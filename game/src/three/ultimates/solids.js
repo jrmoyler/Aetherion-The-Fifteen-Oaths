@@ -57,7 +57,7 @@ const bytes = (s, T) => { const raw = atob(s), b = new Uint8Array(raw.length); f
 function person(name) { const f = FIGURES[name], p = Float32Array.from(bytes(f.p, Int16Array), (v) => v / 8000), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(bytes(f.i, Uint16Array), 1)); g.computeVertexNormals(); return g; }
 /** A greatsword, pommel at 0 and point at 1: hollow-ground blade, drooping guard, bound grip, faceted pommel. */
 function sword() {
-  const blade = bladeGeometry({ length: 0.74, width: 0.13, thick: 0.034, segments: 18, taper: (t) => (t < 0.86 ? 1 - 0.3 * t : 0.742 * Math.sqrt(Math.max(0, (1 - t) / 0.14))), fuller: true }).geometry.translate(0, 0.26, 0);
+  const blade = bladeGeometry({ length: 0.74, width: 0.13, thick: 0.034, segments: 18, taper: (t) => (t < 0.86 ? 1 - 0.3 * t : 0.742 * Math.sqrt(Math.max(0, (1 - t) / 0.14))), fuller: 'flat' }).geometry.translate(0, 0.26, 0);
   const guard = limb([[-0.2, 0.225, 0], [-0.13, 0.252, 0], [0, 0.25, 0], [0.13, 0.252, 0], [0.2, 0.225, 0]], [0.026, 0.015, 0.024, 0.015, 0.026], 16, 6), grip = []; for (let i = 0; i <= 9; i++) grip.push([0.019 + (i % 2) * 0.0035 + 0.004 * Math.sin(i / 9 * Math.PI), 0.07 + i * 0.0185]);
   return join(blade, guard, lathe(grip, 8), lathe([[0, 0], [0.022, 0.004], [0.036, 0.024], [0.036, 0.044], [0.018, 0.068], [0.014, 0.074]], 8));
 }

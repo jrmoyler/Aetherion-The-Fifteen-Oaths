@@ -41,12 +41,23 @@ function skyOf(image) {
   for (let i = 0; i < 32; i += 4) { r += d[i]; u += d[i + 1]; b += d[i + 2]; } return `rgb(${r >> 3},${u >> 3},${b >> 3})`;
 }
 
-/** Soft daylight dome: no hard lamps for glazed armour to mirror as white bars. */
-function studio() {
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide,
+/** Soft Oath-tinted daylight studio dome: warm key softbox + cool Oath-accent bounce, no hard lamp bars. */
+function studio(accentHex = '#a8cfff') {
+  const accent = new THREE.Color(accentHex);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: { uAccent: { value: accent } },
     vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 d; void main(){ vec3 n=normalize(d); vec3 c=mix(vec3(.16,.14,.12),vec3(.62,.68,.78),smoothstep(-.35,.75,n.y));
-      c+=vec3(1.5,1.35,1.1)*pow(max(dot(n,normalize(vec3(-.55,.6,.6))),0.),5.); gl_FragColor=vec4(c,1.); }` }));
+    fragmentShader: `varying vec3 d; uniform vec3 uAccent; void main(){
+      vec3 n=normalize(d);
+      vec3 floorBounce=mix(vec3(.16,.14,.12), uAccent*.20 + vec3(.14,.12,.11), .32);
+      vec3 skyDome=mix(vec3(.62,.68,.78), uAccent*.34 + vec3(.52,.58,.68), .26);
+      vec3 c=mix(floorBounce, skyDome, smoothstep(-.35,.75,n.y));
+      c+=vec3(1.45,1.28,1.04)*pow(max(dot(n,normalize(vec3(-.55,.58,.6))),0.),5.);
+      c+=mix(vec3(.56,.74,1.), uAccent, .42)*.68*pow(max(dot(n,normalize(vec3(.62,.38,-.65))),0.),4.);
+      gl_FragColor=vec4(c,1.);
+    }`,
+  }));
   return new THREE.Scene().add(dome);
 }
 
@@ -56,15 +67,29 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
   const retry = h('button', { type: 'button', class: 'ae-btn ae-btn--sm', hidden: true }, 'Retry character');
   const left = h('button', { type: 'button', 'aria-label': 'Rotate character left' }, '↶');
   const right = h('button', { type: 'button', 'aria-label': 'Rotate character right' }, '↷');
+  const viewToggle = h('button', { type: 'button', 'aria-pressed': 'false', 'aria-label': 'Switch to portrait view', disabled: true }, 'Portrait');
   const pose = h('button', { type: 'button' }, 'Try stance');
-  const el = h('section', { class: 'ae-oath-stage', 'aria-label': 'Your chosen hero' }, canvas,
+  const el = h('section', { class: 'ae-oath-stage', 'aria-label': 'Your chosen hero', 'data-view': 'full' }, canvas,
     h('div', { class: 'ae-oath-stage__heading' }, title, subtitle),
     h('div', { class: 'ae-oath-stage__status' }, status, retry),
-    h('div', { class: 'ae-oath-stage__tools' }, left, right, pose));
-  let renderer, scene, camera, controls, anchor, set, body, rim, observer, frame, environment, motes;
-  let vista = null, undress = null, active = false, version = 0, selection, last = 0, poseTime = 0, stature = 1.8;
+    h('div', { class: 'ae-oath-stage__tools' }, left, right, viewToggle, pose));
+  let renderer, scene, camera, controls, anchor, set, body, hemi, rim, observer, frame, environment, envAccent = '', motes;
+  let vista = null, undress = null, active = false, version = 0, selection, last = 0, poseTime = 0, stature = 1.8, headY = 1.56, portraitMode = false;
+  const camGoal = { fov: 26, targetY: .9, reach: 4.4, active: false };
+  const tmpHead = new THREE.Vector3(), tmpDir = new THREE.Vector3();
   const factory = new BodyFactory({ quality: { name: 'high' } });
   const clearSet = () => { set?.traverse(n => { if (n.isMesh) { n.geometry.dispose(); n.material.map?.dispose(); n.material.dispose(); } }); set?.removeFromParent(); set = vista = null; };
+  function refreshEnvironment(accentHex) {
+    if (!renderer || !scene || envAccent === accentHex) return;
+    envAccent = accentHex;
+    const pmrem = new THREE.PMREMGenerator(renderer), room = studio(accentHex);
+    const next = pmrem.fromScene(room, .02);
+    room.children[0].geometry.dispose(); room.children[0].material.dispose(); pmrem.dispose();
+    environment?.dispose();
+    environment = next;
+    scene.environment = environment.texture;
+    scene.environmentIntensity = .88;
+  }
   /** The painting is never tiled: it grows until it spans the view (with room to orbit), its floor line staying put. */
   function fitVista() {
     if (!vista) return;
@@ -76,6 +101,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
   /** The threshold: a paved court under the hero, the realm's painting behind, out of focus. */
   function decorate(o) {
     clearSet(); set = new THREE.Group(); scene.add(set);
+    refreshEnvironment(o.accent);
     const stone = new THREE.Color(FLOORS[o.id]), far = stone.clone().multiplyScalar(DIM);
     scene.fog.color.copy(far); scene.background = far;
     const paving = new THREE.CanvasTexture(pavement(o.index)); paving.colorSpace = THREE.SRGBColorSpace; paving.anisotropy = 8;
@@ -100,7 +126,10 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       vista.material.onBeforeCompile = (shader) => { shader.uniforms.base = base; shader.fragmentShader = `uniform float base;\n${shader.fragmentShader}`.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= smoothstep(base, base + .2, vMapUv.y) * (1. - smoothstep(.8, .97, vMapUv.y));'); };
       vista.position.z = VISTA_Z; vista.userData = { width, height, base }; set.add(vista); fitVista();
     });
-    motes.material.color.set(o.accent); rim.color.set(o.accent).lerp(new THREE.Color('#ffffff'), .45);
+    motes.material.color.set(o.accent);
+    // Warm-key / cool-accent rim separation tailored to the chosen Oath.
+    rim.color.set('#b8d8ff').lerp(new THREE.Color(o.accent), .42);
+    hemi.color.set('#dceaff').lerp(new THREE.Color(o.accent), .16);
   }
   /** The hero as dressed, crown of hat or horns to sole: the bare model's height leaves the headwear out. */
   function standing() {
@@ -108,19 +137,68 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     body.root.traverseVisible((n) => { if (n.isSkinnedMesh) { n.computeBoundingBox(); all.union(one.copy(n.boundingBox).applyMatrix4(n.matrixWorld)); } });
     return all.isEmpty() ? body.height : THREE.MathUtils.clamp(all.max.y, 1.5, 2.6);
   }
-  function frameHero() { stature = standing(); camera.position.set(.3, stature * .56, 4.4); controls.target.set(0, stature * .5, 0); resize(); }
-  /** Fit the hero to the part of the stage no panel covers. */
-  function resize() {
-    if (!renderer) return;
+  /** Live head joint height for close portrait framing (head + upper torso). */
+  function measureHead() {
+    const head = body?.groom?.anchor?.children?.[0] ?? body?.sockets?.head;
+    if (!head || !body?.root) return stature * .84;
+    body.root.updateWorldMatrix(true, true);
+    head.getWorldPosition(tmpHead);
+    return THREE.MathUtils.clamp(tmpHead.y, 1.15, 2.35);
+  }
+  function computeView() {
     const width = Math.max(1, el.clientWidth), height = Math.max(1, el.clientHeight), box = el.getBoundingClientRect(), free = focus?.();
-    const cx = free ? (free.left + free.right) / 2 - box.left : width * (width > height * 1.15 ? .68 : .5),   // a wide small stage keeps its left for the name and the buttons
-       top = free ? free.top - box.top : height * .04, low = free ? free.bottom - box.top : height * .96, tall = Math.max(80, low - top);
-    el.style.setProperty('--tools-y', `${Math.round(height - low - 56)}px`);
-    renderer.setSize(width, height, false); camera.aspect = width / height;
-    const wide = free ? Math.max(80, free.right - free.left) : 2 * Math.min(cx, width - cx), room = Math.max(stature * 1.1 / tall, stature * .5 / wide);   // metres per pixel
-    const reach = room * height / (2 * Math.tan(camera.fov * Math.PI / 360)), away = camera.position.clone().sub(controls.target).setLength(reach);
-    controls.target.set(0, stature * .5, 0); camera.position.copy(controls.target).add(away);
-    camera.setViewOffset(width, height, width / 2 - cx, height / 2 - (top + low) / 2, width, height); controls.update(); fitVista();
+    const cx = free ? (free.left + free.right) / 2 - box.left : width * (width > height * 1.15 ? .68 : .5);
+    const top = free ? free.top - box.top : height * .04, low = free ? free.bottom - box.top : height * .96, tall = Math.max(80, low - top);
+    const wide = free ? Math.max(80, free.right - free.left) : 2 * Math.min(cx, width - cx);
+    const fov = portraitMode ? 22 : 26;
+    const targetY = portraitMode ? headY - .04 : stature * .5;
+    const room = portraitMode
+      ? Math.max(.62 / tall, .42 / wide)
+      : Math.max(stature * 1.1 / tall, stature * .5 / wide);
+    const reach = room * height / (2 * Math.tan(fov * Math.PI / 360));
+    return { width, height, cx, top, low, fov, targetY, reach };
+  }
+  function applyView(instant = false) {
+    if (!renderer || !camera || !controls) return;
+    const v = computeView();
+    el.style.setProperty('--tools-y', `${Math.round(v.height - v.low - 56)}px`);
+    renderer.setSize(v.width, v.height, false);
+    camera.aspect = v.width / v.height;
+    camera.setViewOffset(v.width, v.height, v.width / 2 - v.cx, v.height / 2 - (v.top + v.low) / 2, v.width, v.height);
+    controls.minPolarAngle = portraitMode ? 1.2 : 1.1;
+    controls.maxPolarAngle = portraitMode ? 1.62 : 1.56;
+    if (rim) rim.intensity = portraitMode ? 2.65 : 2.4;
+    if (instant || prefersReducedMotion()) {
+      camera.fov = v.fov;
+      camera.updateProjectionMatrix();
+      tmpDir.copy(camera.position).sub(controls.target);
+      if (tmpDir.lengthSq() < 1e-6) tmpDir.set(.3, .1, 4.4);
+      tmpDir.setLength(v.reach);
+      controls.target.set(0, v.targetY, 0);
+      camera.position.copy(controls.target).add(tmpDir);
+      camGoal.fov = v.fov; camGoal.targetY = v.targetY; camGoal.reach = v.reach; camGoal.active = false;
+      controls.update(); fitVista();
+    } else {
+      camGoal.fov = v.fov; camGoal.targetY = v.targetY; camGoal.reach = v.reach; camGoal.active = true;
+    }
+  }
+  function frameHero() {
+    stature = standing(); headY = measureHead();
+    camera.position.set(.3, portraitMode ? headY : stature * .56, portraitMode ? 1.6 : 4.4);
+    controls.target.set(0, portraitMode ? headY - .04 : stature * .5, 0);
+    applyView(true);
+  }
+  /** Fit the hero to the part of the stage no panel covers. */
+  function resize() { applyView(true); }
+  function setPortraitMode(next) {
+    portraitMode = !!next;
+    viewToggle.setAttribute('aria-pressed', String(portraitMode));
+    viewToggle.textContent = portraitMode ? 'Full' : 'Portrait';
+    viewToggle.setAttribute('aria-label', portraitMode ? 'Switch to full body view' : 'Switch to portrait view');
+    viewToggle.style.borderColor = portraitMode ? 'var(--stage-accent)' : '';
+    el.dataset.view = portraitMode ? 'portrait' : 'full';
+    if (body) headY = measureHead();
+    applyView(false);
   }
   function frameLoop(now) {
     if (!active) { frame = 0; return; }
@@ -134,6 +212,28 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       motes.visible = !still;
       if (!still) { const p = motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (.05 + i % 7 * .012); if (y > 2.6) y = 0; p.setXYZ(i, p.getX(i) + Math.sin(now * .0004 + i) * dt * .04, y, p.getZ(i)); } p.needsUpdate = true; }
       poseTime = Math.max(0, poseTime - dt);
+      if (camGoal.active) {
+        if (still) {
+          applyView(true);
+        } else {
+          const k = 1 - Math.exp(-dt * 8.5);
+          camera.fov += (camGoal.fov - camera.fov) * k;
+          camera.updateProjectionMatrix();
+          tmpDir.copy(camera.position).sub(controls.target);
+          const dist = tmpDir.length();
+          const nextDist = dist + (camGoal.reach - dist) * k;
+          tmpDir.setLength(nextDist);
+          controls.target.y += (camGoal.targetY - controls.target.y) * k;
+          camera.position.copy(controls.target).add(tmpDir);
+          if (Math.abs(camera.fov - camGoal.fov) < .02 && Math.abs(controls.target.y - camGoal.targetY) < .001 && Math.abs(nextDist - camGoal.reach) < .002) {
+            camera.fov = camGoal.fov; camera.updateProjectionMatrix();
+            controls.target.y = camGoal.targetY; tmpDir.setLength(camGoal.reach);
+            camera.position.copy(controls.target).add(tmpDir);
+            camGoal.active = false;
+          }
+          fitVista();
+        }
+      }
       controls.update(); renderer.render(scene, camera);
     }
   }
@@ -148,16 +248,15 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
       renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
       scene = new THREE.Scene(); scene.fog = new THREE.Fog('#080b11', 7, 14);
-      const pmrem = new THREE.PMREMGenerator(renderer), room = studio(); environment = pmrem.fromScene(room, .02); room.children[0].geometry.dispose(); room.children[0].material.dispose(); pmrem.dispose();
-      scene.environment = environment.texture; scene.environmentIntensity = .85;
+      refreshEnvironment('#a8cfff');
       camera = new THREE.PerspectiveCamera(26, 1, .05, 40);
       camera.position.set(.35, 1.1, 4.6);
       controls = new OrbitControls(camera, canvas); controls.enablePan = false; controls.enableZoom = false;
       controls.minPolarAngle = 1.1; controls.maxPolarAngle = 1.56; controls.target.set(0, .9, 0); controls.update();
-      scene.add(new THREE.HemisphereLight('#dfeaff', '#5a4a3a', .9));
-      const key = new THREE.DirectionalLight('#fff0d8', 2.7); key.position.set(-2.4, 4.2, 3.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0003; key.shadow.normalBias = .02;
+      hemi = new THREE.HemisphereLight('#dfeaff', '#5e4b3c', .92); scene.add(hemi);
+      const key = new THREE.DirectionalLight('#ffecd2', 2.75); key.position.set(-2.4, 4.2, 3.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0003; key.shadow.normalBias = .02;
       Object.assign(key.shadow.camera, { left: -1.8, right: 1.8, top: 2.4, bottom: -1.2, near: 1, far: 10 }); scene.add(key);
-      rim = new THREE.DirectionalLight('#a8cfff', 2.4); rim.position.set(2.6, 2.8, -3); scene.add(rim);
+      rim = new THREE.DirectionalLight('#b8d8ff', 2.4); rim.position.set(2.6, 2.8, -3); scene.add(rim);
       const spots = new Float32Array(54 * 3); for (let i = 0; i < 54; i++) { const a = i * 2.399, r = .6 + i % 9 * .24; spots.set([Math.cos(a) * r, i * .618 % 1 * 2.6, Math.sin(a) * r - .5], i * 3); }
       motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(spots, 3)), new THREE.PointsMaterial({ size: .016, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(motes);
       anchor = new THREE.Group(); scene.add(anchor);
@@ -177,7 +276,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
     if (!active || !boot()) return;
     if (!frame) { last = performance.now(); frame = requestAnimationFrame(frameLoop); }
     const request = ++version;
-    status.textContent = 'Summoning your hero…'; el.dataset.ready = 'false'; el.dataset.status = 'loading'; delete el.dataset.model; retry.hidden = true; pose.disabled = true;
+    status.textContent = 'Summoning your hero…'; el.dataset.ready = 'false'; el.dataset.status = 'loading'; delete el.dataset.model; retry.hidden = true; pose.disabled = true; viewToggle.disabled = true;
     const drop = () => { undress?.(); undress = null; body?.dispose(); body = null; };
     try {
       // The last hero keeps the stage until the next one is dressed, so choosing never flashes an empty floor.
@@ -193,7 +292,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       anchor.traverse((node) => { if (node.isMesh) node.castShadow = node.receiveShadow = true; });
       for (let i = 0; i < 24; i++) body.animator.update(.05);
       frameHero();
-      status.textContent = ''; el.dataset.ready = 'true'; el.dataset.status = 'ready'; el.dataset.model = `./assets/characters/${oath}-${cls}.glb`; pose.disabled = false;
+      status.textContent = ''; el.dataset.ready = 'true'; el.dataset.status = 'ready'; el.dataset.model = `./assets/characters/${oath}-${cls}.glb`; pose.disabled = false; viewToggle.disabled = false;
     } catch (error) {
       if (!active || request !== version) return;
       drop(); el.dataset.status = 'error'; status.textContent = 'Your hero could not load. Retry to restore the preview.'; retry.hidden = false;
@@ -201,6 +300,7 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
   }
   left.onclick = () => { if (anchor) anchor.rotation.y -= Math.PI / 6; };
   right.onclick = () => { if (anchor) anchor.rotation.y += Math.PI / 6; };
+  viewToggle.onclick = () => setPortraitMode(!portraitMode);
   pose.onclick = () => { body?.animator.playAnim(selection.cls === 'sorcerer' ? 'cast_release' : 'attack_1'); poseTime = 2; };
   retry.onclick = () => selection && update(selection.oath, selection.cls);
   return {
@@ -210,11 +310,11 @@ export function createOathStage({ focus, dress, fps = 60 } = {}) {
       active = false; version++; cancelAnimationFrame(frame); frame = 0;
       if (!renderer) return;
       undress?.(); undress = null; observer?.disconnect(); controls?.dispose();
-      body?.dispose(); body = null; clearSet(); environment?.dispose();
+      body?.dispose(); body = null; clearSet(); environment?.dispose(); envAccent = '';
       motes?.geometry.dispose(); motes?.material.dispose();
       renderer.dispose(); renderer.forceContextLoss();
       canvas.width = canvas.height = 1;
-      renderer = scene = camera = controls = anchor = rim = observer = environment = motes = null;
+      renderer = scene = camera = controls = anchor = hemi = rim = observer = environment = motes = null;
     },
   };
 }

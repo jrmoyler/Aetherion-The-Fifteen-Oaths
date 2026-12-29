@@ -54,7 +54,7 @@ export function flashMaterial() {
   });
 }
 
-/** Ground shock ring: a thin hot wavefront with a soft trailing band, broken up by noise. */
+/** Ground shock ring: dual-wavefront Mach shockwave with razor leading edge, trailing ripple and radial striations. */
 export function ringMaterial() {
   return new ShaderMaterial({
     name: 'FxShockRing',
@@ -67,13 +67,27 @@ export function ringMaterial() {
       void main() {
         vec2 p = vUv * 2.0 - 1.0; float r = length(p);
         if (r > 1.0) discard;
-        float d = r - uFront;
-        float w = d > 0.0 ? uWidth : uWidth * 2.2;
-        float band = exp(-(d * d) / (w * w)) * (d > 0.0 ? 1.0 : 0.4);
         float ang = atan(p.y, p.x);
-        float breakup = 0.55 + 0.45 * fxNoise(vec2(ang * 5.0 + uSeed, uFront * 6.0));
-        band *= breakup * (1.0 - smoothstep(0.85, 1.0, r));
-        vec3 col = mix(uRim, uCore, pow(band, 4.0) * 0.8) * band * uOpacity * 0.7 * vLens;
+        float d = r - uFront;
+        float wLead = max(0.012, uWidth * 0.55);
+        float wWake = max(0.028, uWidth * 2.1);
+        float w = d > 0.0 ? wLead : wWake;
+        // Razor Mach leading wavefront + hot hairline spine right at r == uFront
+        float lead = exp(-(d * d) / (w * w)) * (d > 0.0 ? 1.0 : 0.55);
+        float razor = exp(-(d * d) / max(1e-4, wLead * wLead * 0.35));
+        // Secondary trailing compression ripple chasing behind the main wavefront
+        float trailFront = uFront - max(0.085, uWidth * 2.35);
+        float dt = r - trailFront;
+        float trailW = max(0.018, uWidth * 1.15);
+        float ripple = exp(-(dt * dt) / (trailW * trailW)) * 0.44 * smoothstep(0.08, 0.25, uFront);
+        // Supersonic radial velocity striations sheared behind the leading edge
+        float wakeMask = smoothstep(-0.26, 0.0, d) * (1.0 - smoothstep(0.0, 0.03, d));
+        float shear = fxNoise(vec2(ang * 14.0 + uSeed, r * 4.5 - uFront * 8.0));
+        float rays = pow(abs(sin(ang * 9.0 + uSeed * 2.0 + shear * 1.4)), 6.0) * wakeMask * 0.42;
+        float breakup = 0.62 + 0.38 * fxNoise(vec2(ang * 5.0 + uSeed, uFront * 6.0));
+        float env = 1.0 - smoothstep(0.84, 1.0, r);
+        float band = (lead * breakup + razor * 0.58 + ripple * (0.7 + 0.3 * shear) + rays) * env;
+        vec3 col = mix(uRim, uCore, clamp(razor * 0.85 + pow(clamp(band, 0.0, 1.0), 3.0) * 0.45, 0.0, 1.0)) * band * uOpacity * 0.72 * vLens;
         if (band * uOpacity < 0.003) discard;
         gl_FragColor = fxGlow(col);
         ${TAIL}
@@ -96,6 +110,22 @@ export function decalMaterial() {
       uniform float uVariant, uHot, uFade, uSeed, uSides;
       varying vec2 vUv; varying float vLens;
       ${NOISE}
+      // 2D cellular Voronoi returning (nearest cell distance, ridge distance f2 - f1).
+      vec2 fxCrackCells(vec2 x, float seed) {
+        vec2 n = floor(x), f = fract(x);
+        float f1 = 8.0, f2 = 8.0;
+        for (int j = -1; j <= 1; j++) {
+          for (int i = -1; i <= 1; i++) {
+            vec2 g = vec2(float(i), float(j));
+            vec2 o = vec2(fxHash(n + g + seed), fxHash(n + g + seed + 31.7));
+            vec2 rv = g + 0.18 + 0.64 * o - f;
+            float d = dot(rv, rv);
+            if (d < f1) { f2 = f1; f1 = d; }
+            else if (d < f2) { f2 = d; }
+          }
+        }
+        return vec2(sqrt(f1), sqrt(f2) - sqrt(f1));
+      }
       void main() {
         vec2 p = vUv * 2.0 - 1.0; float r = length(p);
         if (r > 1.0) discard;
@@ -115,11 +145,27 @@ export function decalMaterial() {
           hot = sparkle * 0.6 * uHot + spikes * 0.25 * uHot;
         } else if (v == 2) { // wet: dark soaked ground with a lighter rim
           col = vec3(0.015, 0.02, 0.026); a = edge * 0.5 + smoothstep(0.7, 0.95, r) * edge * 0.15;
-        } else if (v == 3) { // cracks: radial fractures and a crushed centre
-          float cr = pow(1.0 - abs(sin(ang * 4.5 + n * 4.0 + uSeed)), 26.0) * (1.0 - smoothstep(0.25, 1.0, r));
-          float ring = pow(1.0 - abs(fract(r * 2.6 + n * 0.6) * 2.0 - 1.0), 18.0) * step(r, 0.8);
-          col = vec3(0.03, 0.025, 0.02); a = max(cr, ring * 0.7) * 0.9 + (1.0 - smoothstep(0.0, 0.4, r)) * 0.45 * edge;
-          hot = cr * (1.0 - smoothstep(0.0, 0.6, r)) * uHot;
+        } else if (v == 3) { // cracks: cellular Voronoi fissure ridges, beveled edges and cooling magma veins
+          float rMask = 1.0 - smoothstep(0.18, 0.98, r);
+          vec2 cp = p * 3.3 + (n - 0.5) * 0.42;
+          vec2 c1 = fxCrackCells(cp, uSeed);
+          vec2 c2 = fxCrackCells(cp * 2.15 + 4.3, uSeed + 11.0);
+          float mainFissure = 1.0 - smoothstep(0.015, 0.085, c1.y);
+          float subFissure = (1.0 - smoothstep(0.01, 0.055, c2.y)) * 0.65;
+          float radialSplit = pow(1.0 - abs(sin(ang * 5.0 + n * 3.6 + uSeed)), 24.0) * rMask;
+          float coreCrack = clamp(max(max(mainFissure, subFissure), radialSplit) * rMask, 0.0, 1.0);
+          // Beveled lit lip along the cell fracture rim so cracks read as recessed 3D stone even when cooled
+          float lipBand = smoothstep(0.03, 0.09, c1.y) * (1.0 - smoothstep(0.07, 0.16, c1.y)) * rMask;
+          float lightDir = 0.45 + 0.55 * clamp(dot(normalize(p + vec2(1e-4)), vec2(0.6, 0.8)), 0.0, 1.0);
+          float bevel = lipBand * lightDir;
+          float crater = (1.0 - smoothstep(0.0, 0.36, r)) * 0.52 * edge;
+          vec3 darkCore = vec3(0.018, 0.015, 0.013);
+          vec3 litEdge = mix(vec3(0.22, 0.19, 0.17), uMain * 0.5, 0.45);
+          col = mix(darkCore, litEdge, clamp(bevel * 1.15, 0.0, 1.0));
+          a = clamp(max(coreCrack * 0.94, bevel * 0.58) + crater, 0.0, 1.0);
+          // Cooling elemental magma veins glowing inside the deepest fracture cores
+          float veinCore = (1.0 - smoothstep(0.005, 0.055, c1.y)) * 0.85 + radialSplit * 0.55;
+          hot = clamp(veinCore, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.82, r)) * uHot;
         } else if (v == 4) { // glyph: burnt sigil rings and rune ticks
           float rings = (1.0 - smoothstep(0.0, 0.03, abs(r - 0.86))) + (1.0 - smoothstep(0.0, 0.02, abs(r - 0.68)));
           float ticks = step(0.82, fract(ang / 6.2831853 * 24.0 + uSeed)) * step(0.7, r) * step(r, 0.84);
@@ -160,7 +206,7 @@ export function decalMaterial() {
   });
 }
 
-/** Casting sigil under the caster: rings, a polygon star, rune ticks and a charge arc. */
+/** Casting sigil under the caster: counter-rotating SDF rune rings, converging radial ticks and sweeping charge bead. */
 export function sigilMaterial() {
   return new ShaderMaterial({
     name: 'FxSigil',
@@ -172,26 +218,59 @@ export function sigilMaterial() {
       varying vec2 vUv; varying float vLens;
       ${NOISE}
       float line(float d, float w) { return 1.0 - smoothstep(0.0, max(w, fwidth(d)), abs(d)); }
+      // Procedural SDF arcane rune glyph inside a local cell uv in [-1, 1]^2.
+      float fxRuneGlyph(vec2 q, float id) {
+        if (abs(q.x) > 0.78 || abs(q.y) > 0.85) return 0.0;
+        float h1 = fxHash(vec2(id, 3.1));
+        float h2 = fxHash(vec2(id, 11.7));
+        float h3 = fxHash(vec2(id, 23.4));
+        float spine = 1.0 - smoothstep(0.05, 0.14, abs(q.x - (h1 - 0.5) * 0.28));
+        float bar = step(0.32, h2) * (1.0 - smoothstep(0.05, 0.14, abs(q.y - (h2 - 0.5) * 0.7))) * step(abs(q.x), 0.55);
+        float diag = 1.0 - smoothstep(0.05, 0.15, abs(q.x * (h3 > 0.5 ? 1.0 : -1.0) - q.y * 0.72 + (h1 - 0.5) * 0.45));
+        float cap = step(0.45, h3) * (1.0 - smoothstep(0.05, 0.14, abs(abs(q.y) - 0.68))) * step(abs(q.x), 0.45);
+        return clamp(max(max(spine, bar), max(diag * 0.85, cap)), 0.0, 1.0);
+      }
       void main() {
         vec2 p = vUv * 2.0 - 1.0; float r = length(p);
         if (r > 1.0) discard;
         float ang = atan(p.y, p.x);
         float spin = uTime * 0.6;
-        float outer = line(r - 0.93, 0.018) + line(r - 0.86, 0.008);
-        float inner = line(r - 0.58, 0.012);
-        float k = 6.2831853 / uSides;
+        float outer = line(r - 0.93, 0.017) + line(r - 0.85, 0.008);
+        float inner = line(r - 0.62, 0.011) + line(r - 0.43, 0.008) * 0.75;
+        float k = 6.2831853 / max(3.0, uSides);
         float am = mod(ang + spin, k) - k * 0.5;
         float poly = cos(k * 0.5) / max(0.2, cos(am));
-        float star = line(r - 0.82 * poly, 0.012) + line(r - 0.5 * poly, 0.01) * 0.6;
-        float runeA = fract((ang - spin * 1.7) / 6.2831853 * uRunes);
-        float rune = step(0.25, runeA) * step(runeA, 0.7) * step(0.67, r) * step(r, 0.8)
-                   * step(0.35, fxNoise(vec2(floor((ang - spin * 1.7) / 6.2831853 * uRunes) * 3.1, floor(r * 30.0))));
-        // the charge arc fills clockwise from the front as the cast winds up
+        float am2 = mod(ang - spin * 0.85 + k * 0.5, k) - k * 0.5;
+        float poly2 = cos(k * 0.5) / max(0.2, cos(am2));
+        float star = line(r - 0.82 * poly, 0.012) + line(r - 0.54 * poly2, 0.01) * 0.65;
+        // Counter-rotating outer & inner SDF rune glyph rings
+        float outSec = (ang - spin * 1.45) / 6.2831853 * max(4.0, uRunes);
+        vec2 outUv = vec2((fract(outSec) - 0.5) * 2.0, ((r - 0.66) / 0.16 - 0.5) * 2.0);
+        float outerRunes = step(0.65, r) * step(r, 0.83) * fxRuneGlyph(outUv, floor(outSec) + uSides * 7.0);
+        float inCount = max(4.0, floor(uRunes * 0.65));
+        float inSec = (ang + spin * 1.95) / 6.2831853 * inCount;
+        vec2 inUv = vec2((fract(inSec) - 0.5) * 2.0, ((r - 0.45) / 0.14 - 0.5) * 2.0);
+        float innerRunes = step(0.44, r) * step(r, 0.60) * fxRuneGlyph(inUv, floor(inSec) + 37.0) * 0.82;
+        // Converging radial energy ticks drawn inward toward the caster as charge builds
+        float spokes = max(6.0, uSides * 2.0);
+        float spA = abs(fract((ang + spin * 0.35) / 6.2831853 * spokes + 0.5) - 0.5);
+        float spokeLine = 1.0 - smoothstep(0.018, 0.065, spA);
+        float inwardWave = 1.0 - smoothstep(0.06, 0.24, abs(fract(r * 4.2 + uTime * 1.35) - 0.5));
+        float ticks = spokeLine * inwardWave * smoothstep(0.12, 0.34, r) * (1.0 - smoothstep(0.68, 0.9, r)) * (0.35 + 0.65 * uProgress);
+        // Clockwise charge arc + bright sweeping spark bead right at arcA == uProgress
         float arcA = fract(-ang / 6.2831853 + 0.25);
-        float charged = step(arcA, uProgress) * line(r - 0.93, 0.03);
+        float charged = step(arcA, uProgress) * line(r - 0.93, 0.028);
+        float arcDelta = fract(uProgress - arcA);
+        float arcTail = (1.0 - smoothstep(0.0, 0.14, arcDelta)) * step(arcA, uProgress) * line(r - 0.93, 0.036);
+        float headAng = (0.25 - uProgress) * 6.2831853;
+        vec2 headPos = vec2(cos(headAng), sin(headAng)) * 0.93;
+        float beadDist = length(p - headPos);
+        float beadMask = smoothstep(0.0, 0.04, uProgress) * (1.0 - smoothstep(0.985, 1.0, uProgress) * 0.55 + uPulse * 0.55);
+        float bead = (exp(-beadDist * beadDist * 420.0) * 1.45 + exp(-beadDist * 18.0) * 0.45) * beadMask;
         float core = exp(-r * r * 9.0) * (0.15 + uProgress * 0.6 + uPulse);
-        float m = outer * 0.8 + inner * 0.6 + star * 0.7 + rune * 0.55 + charged * 1.2;
-        vec3 col = mix(uMid, uCore, clamp(charged * 0.7 + uPulse * 0.3, 0.0, 1.0)) * m + uMid * core * 0.5;
+        float m = outer * 0.78 + inner * 0.58 + star * 0.68 + (outerRunes + innerRunes) * 0.62 + ticks * 0.7 + charged * 1.15 + arcTail * 0.55;
+        vec3 col = mix(uMid, uCore, clamp(charged * 0.65 + arcTail * 0.6 + ticks * 0.45 + uPulse * 0.3, 0.0, 1.0)) * m
+                 + uCore * bead * 1.25 + uMid * core * 0.5;
         col *= uOpacity * (1.0 + uPulse * 0.5);
         if (max(col.r, max(col.g, col.b)) < 0.003) discard;
         gl_FragColor = fxGlow(col);
@@ -369,21 +448,32 @@ export function softPointsMaterial() {
   });
 }
 
-/** Camera-facing spark streak quads (head hot, tail cooling). */
+/** Camera-facing spark streak quads (head hot-core -> cooling elemental tail). */
 export function streakMaterial() {
   return new ShaderMaterial({
     name: 'FxStreaks',
+    uniforms: { uCore: { value: new Vector3(1.65, 1.6, 1.5) }, uMid: { value: new Vector3(0.76, 0.72, 0.7) } },
     vertexShader: /* glsl */`
       attribute vec3 aColor; attribute vec2 aQuad;
       varying vec3 vColor; varying vec2 vQuad;
       void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vColor = aColor * smoothstep(0.6, 2.4, -mv.z); vQuad = aQuad; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */`${COVER}
+      uniform vec3 uCore; uniform vec3 uMid;
       varying vec3 vColor; varying vec2 vQuad;
       void main() {
-        float across = 1.0 - abs(vQuad.y);
-        float m = across * across * (0.25 + 0.75 * vQuad.x);
+        float across = clamp(1.0 - abs(vQuad.y), 0.0, 1.0);
+        float along = clamp(vQuad.x, 0.0, 1.0);
+        float lum = max(vColor.r, max(vColor.g, vColor.b));
+        if (lum < 0.002) discard;
+        float coreLine = across * across;
+        float head = smoothstep(0.32, 1.0, along);
+        float tipCore = smoothstep(0.6, 0.98, along) * smoothstep(0.25, 0.95, across);
+        vec3 tailCol = vColor * uMid;
+        vec3 hotCol = mix(vColor * 1.25, uCore * lum, 0.52 * tipCore);
+        vec3 col = mix(tailCol, hotCol, head);
+        float m = coreLine * (0.18 + 0.82 * pow(along, 0.75)) + tipCore * 0.45;
         if (m < 0.01) discard;
-        gl_FragColor = fxGlow(vColor * m);
+        gl_FragColor = fxGlow(col * m);
         ${TAIL}
       }`,
     transparent: true, forceSinglePass: true, depthWrite: false, ...GLOW, side: DoubleSide,
