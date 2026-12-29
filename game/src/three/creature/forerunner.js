@@ -18,9 +18,10 @@ export function forerunner(assets, { idle = fn => (globalThis.requestIdleCallbac
     busy = true;
     try {
       import('./bosses.js').catch(() => {}); // its crown and wings are code: at hand before the intro plays
-      for (const kind of [null, ...kindsOf(oath)]) {
+      const lord = CREATURES.find(c => c.role === 'boss' && c.oath === oath);
+      for (const kind of [null, ...kindsOf(oath), lord]) {
         if (stopped || realm !== oath) break;
-        const url = kind ? await assets.creatureUrl(kind, oath) : `${assets.base}denizens.glb`;
+        const url = kind?.id ? await assets.creatureUrl(kind.archetype, oath, kind.id) : kind ? await assets.creatureUrl(kind, oath) : `${assets.base}denizens.glb`;
         if (!url || fetched.has(url)) continue;
         await new Promise(done => idle(done));
         if (stopped) break;

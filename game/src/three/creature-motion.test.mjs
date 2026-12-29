@@ -104,9 +104,9 @@ test('each boss has a bound secondary beat on its actual archetype without movin
   const manifest = JSON.parse(await readFile(new URL('creatures/manifest.json', assets), 'utf8'));
   const bosses = CREATURES.filter(c => c.role === 'boss');
   assert.equal(bosses.length, 15);
-  for (const creature of bosses) {
+  for (const [creature, sculpt] of bosses.flatMap(b => [[b, false], [b, true]])) {
     const exact = creature.archetype + '-' + creature.oath;
-    const gltf = await load('creatures/' + (manifest.some(m => m.id === exact) ? exact : creature.archetype));
+    const gltf = await load('creatures/' + (sculpt ? 'bosses/' + creature.id : manifest.some(m => m.id === exact) ? exact : creature.archetype));
     const graph = new AnimGraph(gltf.scene, gltf, { kind: 'mob', creature, quality: 'low' });
     const { accents } = graph.denizen;
     const material = { emissiveIntensity: .64 };

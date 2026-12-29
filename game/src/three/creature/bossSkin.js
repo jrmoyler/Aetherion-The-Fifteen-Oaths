@@ -100,14 +100,36 @@ const worn = new WeakMap();
 export function skinBoss(meshes, id, life, { unit = 1, box = [0, 2], low = false } = {}) {
   for (const mesh of meshes) {
     const m = mesh.material; if (!m?.isMeshStandardMaterial || mesh.userData.kit) continue;
-    const uniforms = { ...life, uSkinUnit: { value: 1 / unit }, uSkinBox: { value: [box[0], box[1]] }, uSlot: { value: SLOT[m.name] ?? 2 } };
+    const sculpt = m.name === 'sculpt', uniforms = { ...life, uSkinUnit: { value: 1 / unit }, uSkinBox: { value: [box[0], box[1]] }, uSlot: { value: SLOT[m.name] ?? 2 } };
     if (worn.has(m)) { Object.assign(worn.get(m), uniforms); m.needsUpdate = true; continue; }
     worn.set(m, uniforms);
     const prev = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
-    m.onBeforeCompile = (shader, renderer) => { prev?.call(m, shader, renderer); patchSkin(shader, uniforms, id, low); };
-    m.customProgramCacheKey = () => `${key ? key() : ''}|boss-${id}${low ? '-low' : ''}`;
+    m.onBeforeCompile = (shader, renderer) => { prev?.call(m, shader, renderer); (sculpt ? patchSculpt : patchSkin)(shader, uniforms, id, low); };
+    m.customProgramCacheKey = () => `${key ? key() : ''}|boss-${sculpt ? 'sculpt' : id}${low ? '-low' : ''}`;
     m.needsUpdate = true;
   }
+}
+
+// A sculpted boss brings its own colour, relief and a map of what glows: cracks, runes, eyes. That map is the vein here.
+// It smoulders at rest, rises with the phase, and floods from the feet up during a wind-up.
+export function patchSculpt(shader, uniforms) {
+  if (shader.fragmentShader.includes('uSkinUnit')) return;
+  Object.assign(shader.uniforms, uniforms);
+  shader.vertexShader = liveProject(shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vSkinP; varying vec3 vSkinN; varying vec3 vLifeW;')
+    .replace('#include <skinning_vertex>', `#include <skinning_vertex>\nvSkinP = position; vSkinN = normal;${LIFE_VERTEX}`));
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\nuniform float uSkinUnit; uniform vec2 uSkinBox; varying vec3 vSkinP; varying vec3 vSkinN;\n${NOISE}${LIFE_PARS}${LIFE_FRAGMENT}`)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${LIFE_CUT}`)
+    .replace('#include <lights_physical_fragment>', `{
+  float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), fr = pow(1. - nv, 3.), lit = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b));
+  float h = clamp((vSkinP.y - uSkinBox.x) / max(uSkinBox.y - uSkinBox.x, .01), 0., 1.), climb = smoothstep(0., .25, uCharge * 1.3 - h * .3);
+  float drift = .72 + .5 * kNoise(vSkinP * uSkinUnit * 5. - vec3(0., uClock * (.25 + .5 * uHeat), 0.));   // heat moves inside it
+  totalEmissiveRadiance *= min(2.6, drift * (.85 + .75 * uHeat + 1.7 * climb * uCharge + 1.2 * uFlash));
+  totalEmissiveRadiance += uVein * kPale(diffuseColor.rgb) * fr * min(.7, .08 + .12 * uHeat + .24 * uCharge + .6 * uFlash);
+  if (lifeEdge > 0.) totalEmissiveRadiance = mix(totalEmissiveRadiance, uBurn * 1.8, lifeEdge);
+}
+#include <lights_physical_fragment>`);
 }
 
 export function patchSkin(shader, uniforms, id, low = false) {

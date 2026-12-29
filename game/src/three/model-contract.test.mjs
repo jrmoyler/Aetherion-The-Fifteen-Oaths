@@ -162,3 +162,16 @@ test('creature requests select only shipped regional or generic models from the 
   assert.equal(missing, null);
   assert.equal(fetchManifest.mock.callCount(), 1);
 });
+
+test('an Oath boss is asked for by name, and wears its family body when it cannot be reached', async t => {
+  const { readFile } = await import('node:fs/promises'), read = async (p) => JSON.parse(await readFile(new URL('../../public/assets/creatures/' + p, import.meta.url)));
+  let online = true;
+  t.mock.method(globalThis, 'fetch', async url => { if (!online) throw new Error('offline'); return { ok: true, json: () => read(url.split('/creatures/')[1]) }; });
+  const assets = new AssetLibrary({});
+  const url = await assets.creatureUrl('golem', 'oath-10', 'gravemass');
+  assert.equal(url, './assets/creatures/bosses/gravemass.glb');
+  assert.equal(await assets.creatureUrl('golem', 'oath-10', 'nobody'), './assets/creatures/golem-oath-10.glb');
+  assert.equal(await assets.stand.get(url)(), './assets/creatures/golem-oath-10.glb');
+  online = false;
+  assert.equal(await new AssetLibrary({}).creatureUrl('golem', 'oath-10', 'gravemass'), './assets/creatures/golem.glb');
+});

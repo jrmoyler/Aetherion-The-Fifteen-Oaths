@@ -1,7 +1,7 @@
 // Mobile GLBs share the authored mesh, rig, animation clips and texture coordinates.
 // Reduce only the decoded copies, before any character can upload them to WebGL.
 export function textureLimit(url) {
-  return /\/characters\/oath-\d+-\w+\.glb$/.test(url) ? 1024 : 512;
+  return /\/characters\/oath-\d+-\w+\.glb$|\/creatures\/bosses\//.test(url) ? 1024 : 512;
 }
 
 function resources(scene) {

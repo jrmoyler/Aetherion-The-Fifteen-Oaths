@@ -29,14 +29,21 @@ export function loadModel(url) {
   return cache.get(url);
 }
 export class AssetLibrary {
-  constructor(ctx) { this.base = ctx.assetBase ?? './assets/'; this.listeners = new Set(); this.firstPoll = Promise.resolve(); }
+  constructor(ctx) { this.base = ctx.assetBase ?? './assets/'; this.listeners = new Set(); this.stand = new Map(); this.firstPoll = Promise.resolve(); }
   start() { for (const fn of this.listeners) fn(); }
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   characterUrl(key) { return `${this.base}characters/${key}.glb`; }
   // Townsfolk are dressed in code over the forged bodies the heroes used to share; the heroes themselves are finished meshes.
   folkUrl(key) { return `${this.base}characters/folk/${key}.glb`; }
-  async creatureUrl(arch, oath) {
+  /** The body of a creature. `boss`: the id of an Oath boss, which has one of its own. */
+  async creatureUrl(arch, oath, boss = null) {
     const dir = `${this.base}creatures/`;
+    if (boss) {
+      this.bossFiles ??= fetch(`${dir}bosses/manifest.json`).then(async (response) => new Set(response.ok ? (await response.json()).map(({ id }) => id) : [])).catch(() => new Set());
+      if ((await this.bossFiles).has(boss)) {
+        const url = `${dir}bosses/${boss}.glb`; this.stand.set(url, () => this.creatureUrl(arch, oath)); return url;
+      }
+    }
     this.creatureFiles ??= fetch(`${dir}manifest.json`).then(async response => {
       if (!response.ok) throw new Error('Creature manifest unavailable');
       const entries = await response.json();
@@ -48,7 +55,8 @@ export class AssetLibrary {
     const file = files.get(`${arch}-${oath}`) ?? files.get(arch);
     return file ? dir + file : null;
   }
-  async load(url) { try { return await loadModel(url); } catch { try { return await loadModel(url.replace(/-oath-\d\d(?=\.glb)/, '')); } catch (error) { console.warn('[assets] Model unavailable', url, error); return null; } } }
+  // Without a network a boss that was never met wears the body of its family instead.
+  async load(url) { try { return await loadModel(url); } catch { if (this.stand.has(url)) return this.load(await this.stand.get(url)()); try { return await loadModel(url.replace(/-oath-\d\d(?=\.glb)/, '')); } catch (error) { console.warn('[assets] Model unavailable', url, error); return null; } } }
   dispose() { this.listeners.clear(); }
 }
 const aliases = { dead: 'death', jump: 'jump_start', fall: 'jump_loop', emote: 'emote_bow', attack: 'attack_1' };

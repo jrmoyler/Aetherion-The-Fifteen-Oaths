@@ -193,7 +193,7 @@ function createActors(ctx) {
     let url = null;
     if (actor.prop) return; // creature-client: a wardstone or egg sac is built in creature/props.js, not a creature
     if (actor.kind === 'mob') { if ((!actor.creature && !ARCHETYPES[actor.model]) || (actor.own != null && !actor.creature?.pet)) { const pet = creatures.creatureOf(actor); if (pet) { actor.creature = pet; desc = { ...desc, creature: pet, oath: pet.oath }; } } // creature-client: pets get a body
-      const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath); }
+      const arch = actor.creature?.archetype ?? (ARCHETYPES[actor.model] ? actor.model : null); if (arch) url = await assets.creatureUrl(arch, actor.oath ?? actor.creature?.oath, actor.creature?.role === 'boss' ? actor.creature.id : null); }
     else url = resident ? assets.folkUrl(castRole(actor.title, actor.oath)) : assets.characterUrl(outfitKey(actor.oath, desc.cls));
     if (!url || disposed || actor.disposed) return;
     const wardrobeReady = actor.kind === 'mob' ? assets.load(assets.base + 'denizens.glb') : null;

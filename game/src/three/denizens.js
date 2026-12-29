@@ -41,6 +41,12 @@ export function dressDenizen(body, desc, library, wet, compact) {
       if (mesh.isSkinnedMesh && m.map && m.name.startsWith('oath-')) weatherCloth(m, wet);
     }
   }
+  // An Oath boss is sculpted, painted and rigged as one figure (tools/creatures/bosses): nothing here may recolour or dress it.
+  if (creature && body.meshes.some((mesh) => mesh.material.name === 'sculpt')) {
+    probeRim(body.meshes[0]);
+    for (const { material } of body.meshes) withRim(material);
+    return;
+  }
   if (creature) {
     // Preserve the body's per-texel AO, roughness, metal and tangent-space bake.
     // Only the sculpted additions have metric UVs and an explicit finish tag.

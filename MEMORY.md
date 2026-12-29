@@ -185,3 +185,10 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **Mended meshes:** `tools/characters/tuck_under.py` was run once on oath-09-sorcerer, oath-14-ninja and oath-12-sorcerer. oath-09-sorcerer then had `--sleeves`, which binds a wide sleeve and its lining as one. If those are exported again, run it again. What shows through a robe in a pose is a layer bound to other bones, not a fault in the paint.
 - **When the card cannot keep up:** resolution goes first, then light shafts and motion blur (`frameBudget.lean`), then one tier lower on the next visit. Settings shows the measured frame rate and the 95th percentile.
 - **Not verified:** frame rate on a real GPU. Ultra's shadow filter and the shafts are the likeliest to cost.
+
+## Oath bosses (29 Dec 2026)
+- **Bodies are files, one per boss:** `assets/creatures/bosses/<id>.glb`, made by `tools/creatures/bosses/build.py` from CC0 sculpts (sources and hashes in `sources.json`, steps in its README). Change paint, joints or movement there and rebuild that boss; about a minute each.
+- **Same joint names, clip names and contact frames as the family** (drake, golem and so on), so strikes and motion need no boss-specific code. `creature/bossBodies.test.mjs` checks it.
+- **The material is called `sculpt`.** That name makes `denizens.js` leave the body undressed and `bossSkin.js` use `patchSculpt`: textures stay as painted, and the fight only drives the emissive map (phase, wind-up, hit).
+- **What grows, burns, orbits and is shed** is code, in `creature/bosses.js`: group 1 falls off at phase two, 2 opens then, 3 in the final phase. Offsets are metres from a joint in the bind pose of the new bodies.
+- **Offline, before a boss was ever met,** `AssetLibrary` falls back to its family's body with the old `SKINS`. The files are not in the offline fill (it has under 2 MB to spare); the realm's own boss is fetched ahead by `forerunner.js` and cached.
