@@ -18,13 +18,15 @@ import { computeStats, makeConsumable } from './items.js';
 import { foreignSlots, ownInstead, restoreLoadout } from './loadout.js';
 import { SAFE_RADIUS } from './world.js';
 import { clamp } from './util.js';
+import { verdict } from '../renown.js';
+import * as renown from './renown.js'; // the name each town gives you: read here for prices, refusals and greetings
 
 export const id = 'covenant';
 
 const START_LOYALTY = 15;
 const LOG_MAX = 12;
-const DEFEND_RADIUS = SAFE_RADIUS + 170; // the approaches: camps up to about level 6
-const HARM_WARN_MS = 600000, HARM_GAP_MS = 20000;
+export const DEFEND_RADIUS = SAFE_RADIUS + 170; // the approaches: camps up to about level 6
+const HARM_GAP_MS = 20000;
 const USE_GAP_MS = 8000;       // suspicion is weighed at most this often while casting
 const QUIET_MS = 600000;       // foreign techniques unused this long: talk begins to fade
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -41,6 +43,8 @@ const DEEDS = {
   build: { loyalty: 0.8, standing: 1.5, text: (r) => `You raised a shelter in ${r} that others may use` },
   bounty: { loyalty: 1.5, standing: 5, text: (r) => `You settled a bounty for ${r}` }, // internal: a warden's board
   harm: { loyalty: -3, standing: -8, text: (r) => `You loosed destruction inside ${r}` },
+  wreck: { loyalty: -1, standing: -2.5, text: (r) => `You broke what belongs to ${r}` },          // property: weight 1 a small thing, 3 a stall or a shrine lantern
+  mend: { loyalty: 0.6, standing: 2, text: (r) => `You mended what was broken in ${r}, with your own hands` },
   overhunt: { loyalty: -1, standing: -3, text: (r) => `You took more from the land of ${r} than it can renew` },
   trespass: { loyalty: -2, standing: -6, text: (r) => `You built where ${r} had not given you leave` },
   story: { text: (r) => `Your choice was remembered in ${r}` },
@@ -110,7 +114,7 @@ function restore(S, p, raw) {
 export function join(S, p, saved) {
   const c = p.covenant = restore(S, p, saved?.covenant);
   // Transient, never saved.
-  Object.assign(c, { rev: 0, tokens: 6, tokenT: S.t, rep: null, repN: 0, usedAt: -Infinity, weighedAt: -Infinity, used: {}, warnedAt: -Infinity, harmAt: -Infinity, greeted: {}, inside: undefined, board: new Set(), bounties: p.bountiesDone ?? 0, namedAt: -Infinity });
+  Object.assign(c, { rev: 0, tokens: 6, tokenT: S.t, rep: null, repN: 0, usedAt: -Infinity, weighedAt: -Infinity, used: {}, harmAt: -Infinity, greeted: {}, inside: undefined, board: new Set(), bounties: p.bountiesDone ?? 0, namedAt: -Infinity });
   c.seen.tier = Math.max(c.seen.tier, isObj(saved?.covenant) ? 0 : tierOf(p, p.oath));
   c.named = rankOfPlayer(p).id;
   c.perks = perkKey(p);
@@ -154,6 +158,8 @@ export function standing(p, oath) {
   if (!c) return 0;
   return Math.round(oath === p.oath ? clamp(c.loyalty - c.suspicion, -100, 100) : c.standing[oath] ?? 0);
 }
+/** Techniques a player has been taught by a realm. */
+export const lessonsFrom = (p, oath) => p.covenant.learned.filter((a) => oathOfAbility(a) === oath).length;
 export const hasAccord = (p, oath) => !!p?.covenant?.accords.includes(oath);
 export const foreignTier = (p, oath) => (p?.covenant && OATH_BY_ID[oath] ? tierOf(p, oath) : 0);
 /** Both sides content: a realm that thinks well of you, and an accord from your own clan. */
@@ -228,6 +234,10 @@ export function deed(S, p, d) {
   const text = typeof d.detail?.text === 'string' ? d.detail.text : def.text(realm(d.oath));
   if (d.kind === 'story') return adjust(S, p, d.oath, num(d.detail?.delta, -40, 40, 0) * weight, text);
   let v = (own ? def.loyalty : def.standing) * weight;
+  if (d.kind === 'wreck') { // what breaks in a real fight counts for little, and a newcomer's first mistake for nothing
+    if (renown.fighting(S, p, d.x, d.z)) v *= 0.25;
+    else if (renown.caution(S, p, d.oath, 'ruin')) return;
+  }
   if (v > 0) v *= ease(S, c, `${d.kind}:${d.oath}`); // the same kindness in the same place, again
   if (own) clan(S, p, { loyalty: v, suspicion: v > 0 ? -Math.min(c.suspicion, v) : 0 }, text);
   else adjust(S, p, d.oath, v, text);
@@ -247,6 +257,11 @@ export function kill(S, p, mob) {
   if (!mob.wild && at.d < DEFEND_RADIUS) S.deed(p, { kind: 'defend', oath: at.oath, x: mob.x, z: mob.z, weight: role });
 }
 
+/** A fight that is really happening: something hostile that has chosen whom to attack, has got in among the houses, or is all but upon them. A creature idling beyond the wall is not one. */
+export function fightNear(S, p, x, z) {
+  const f = (e) => e.alive && e !== p && e.k !== 'n' && hostile(p, e) && (e.k === 'p' ? e.combatUntil > S.t : !!e.target || (!e.wild && Math.min(Math.hypot(e.x - p.x, e.z - p.z), Math.hypot(e.x - x, e.z - z)) < 18) || (!e.wild && nearestSanctuary(S, e.x, e.z).d < SAFE_RADIUS));
+  return S.grid.any(p.x, p.z, 45, f) || S.grid.any(x, z, 45, f);
+}
 /** A living enemy worth fighting, close to the caster or the aim. */
 function enemyNear(S, p, x, z, r, worthy) {
   const f = (e) => e.alive && e !== p && e.k !== 'n' && hostile(p, e) && (!worthy || (e.k === 'm' && e.lvl >= p.lvl - 7));
@@ -302,14 +317,9 @@ function ruin(S, p, ab, slot, x, z) {
   const c = p.covenant;
   if (S.t - c.harmAt < HARM_GAP_MS || p.duel) return;
   const at = nearestSanctuary(S, x, z);
-  if (at.d >= SAFE_RADIUS || enemyNear(S, p, x, z, 45, false)) return;
+  if (at.d >= SAFE_RADIUS || (p.renown ? renown.fighting(S, p, x, z) : fightNear(S, p, x, z))) return;
   c.harmAt = S.t;
-  if (S.t - c.warnedAt > HARM_WARN_MS) {
-    c.warnedAt = S.t;
-    S.sysTo(p, `A warden of ${realm(at.oath)} raises a hand. "Not among the houses. We will not ask twice."`);
-    return;
-  }
-  c.warnedAt = S.t;
+  if (renown.caution(S, p, at.oath, 'ruin', verdict(at.oath, ab))) return;
   const bitter = relation(at.oath, ab.foreign ?? p.oath) === 'opposed';
   S.deed(p, { kind: 'harm', oath: at.oath, x, z, weight: (slot === 5 ? 1.5 : 1) * (bitter ? 1.5 : 1), detail: { text: `You loosed ${ab.name} inside ${realm(at.oath)}` } });
   S.sysTo(p, `${OATH_BY_ID[at.oath].name} will remember that.`);
@@ -328,7 +338,7 @@ export function tick(S) {
     if (chain > c.seen.chain) { const n = chain - c.seen.chain; c.seen.chain = chain; clan(S, p, { loyalty: 2.5 * n, suspicion: -3 * n }, `You finished what ${realm(p.oath)} asked of you`); }
     if (act > c.seen.campaign) { const n = act - c.seen.campaign; c.seen.campaign = act; clan(S, p, { loyalty: 1.5 * n, suspicion: -2 * n }, `You carried the ward's business for ${realm(p.oath)}`); }
     const done = p.bountiesDone ?? 0;
-    if (done > c.bounties) for (const o of c.board) if (OATH_BY_ID[o] && !p.quests.has(`bounty-${o}`)) deed(S, p, { kind: 'bounty', oath: o });
+    if (done > c.bounties) for (const o of c.board) if (OATH_BY_ID[o] && !p.quests.has(`bounty-${o}`)) S.deed(p, { kind: 'bounty', oath: o });
     c.bounties = done; board(p, c);
     const tier = tierOf(p, p.oath);
     if (tier > c.seen.tier) {
@@ -354,7 +364,9 @@ export function tick(S) {
 function guards(S, p, c) {
   const at = nearestSanctuary(S, p.x, p.z), inside = at.d < SAFE_RADIUS ? at.oath : null, was = c.inside;
   c.inside = inside;
-  if (!inside || inside === was || was === undefined || S.t < (c.greeted[inside] ?? 0)) return;
+  if (!inside || inside === was || was === undefined || (S.t < (c.greeted[inside] ?? 0) && !renown.fresh(p, inside))) return;
+  const named = renown.gateLine(p, inside);
+  if (named) { renown.fresh(p, inside); c.greeted[inside] = S.t + 600000; return renown.tell(S, p, inside, named, false); }
   let line = null;
   if (inside === p.oath) {
     const r = rankOfPlayer(p);
@@ -377,6 +389,8 @@ export const price = (S, p, n) => (n.role === 'quartermaster' || n.role === 'art
 /** Who will not deal with this player. Trainers (healing), shrines, wardens, Oathkeepers and chroniclers always will. */
 export function service(S, p, n) {
   if (!p.covenant || (n.role !== 'quartermaster' && n.role !== 'artisan')) return null;
+  const named = renown.refusal(p, n);
+  if (named) return named;
   if (n.oath === p.oath) {
     const r = rankOfPlayer(p);
     if (r.id === 'oathbreaker') return n.role === 'artisan' ? '"I put our mark on everything I mend. I will not put it on that. Speak to the Oathkeeper."' : '"The stores are for the clan. Draughts I will sell to anyone who bleeds, at the door, and for more than you would like."';
@@ -392,6 +406,8 @@ export function service(S, p, n) {
 export function greet(S, p, n) {
   const c = p.covenant;
   if (!c) return null;
+  const named = renown.greeting(p, n);
+  if (named) return named;
   if (n.oath === p.oath) {
     const r = rankOfPlayer(p), [proud, wary] = VOICE[n.oath];
     if (n.role === 'oathkeeper') return r.low ? `${n.name} does not rise. "${wary}"` : r.index >= RANK_BY_ID.adept.index ? `${n.name} comes to meet you. "${proud}"` : null;
@@ -436,6 +452,7 @@ export function options(S, p, n) {
 }
 
 const TEACH_PAGE = 6;
+const INFAMOUS = '"I will close your wounds. I will not put another weapon in your hands, not with that name on you. Speak to the warden first."';
 export function choose(S, p, n, opt) {
   if (!p.covenant || !opt.startsWith('cov-') || !p.alive) return null;
   const c = p.covenant, home = n.oath === p.oath;
@@ -457,6 +474,7 @@ export function choose(S, p, n, opt) {
     const t = tierOf(p, p.oath), next = nextTierXp(t, true), slots = foreignSlots(p);
     return `"${element(p.oath)}: ${ATTUNE_TIERS[t]}. ${next ? `You are ${Math.max(1, Math.round(next - ownXp(p)))} steps of practice from ${ATTUNE_TIERS[t + 1]}. Fight with it, and vary your hand.` : 'There is nothing left that I can show you.'} With a root that deep you could carry ${slots} foreign technique${slots === 1 ? '' : 's'}, if you must."`;
   }
+  if (renown.infamous(p, n.oath)) return INFAMOUS;
   const catalog = ABILITIES_BY_OATH[n.oath], [, kind, i] = opt.split('-'), at = Number(i);
   if (!Number.isInteger(at) || at < 0) return null;
   if (kind === 'p') {
@@ -481,15 +499,15 @@ export function choose(S, p, n, opt) {
 function say(S, p, n, text, opts) { S.evTo(p, { type: 'npc', id: p.id, npc: n.id, name: n.name, role: n.role, text, options: [...opts, { id: 'bye', label: 'Farewell' }] }); return true; }
 
 function regard(S, p, n) {
-  const c = p.covenant;
+  const c = p.covenant, called = renown.clearLine(p, n.oath), way = called && ` ${called}`;
   if (n.oath !== p.oath) {
     const v = standing(p, n.oath), t = standingTier(v);
-    return `"${t.name}, at ${v}. ${v < 0 ? 'Help our people, keep our approaches clear, or pay what is owed.' : v < HIGH_STANDING ? 'Help our people and settle the warden\'s bounties, and that will change.' : 'If your own clan would put it in writing, no one would question you for carrying both.'}"`;
+    return `"${t.name}, at ${v}. ${v < 0 ? 'Help our people, keep our approaches clear, or pay what is owed.' : v < HIGH_STANDING ? 'Help our people and settle the warden\'s bounties, and that will change.' : 'If your own clan would put it in writing, no one would question you for carrying both.'}${way}"`;
   }
   const r = rankOfPlayer(p), next = RANKS[r.index + 1], loyal = Math.round(c.loyalty), sus = Math.round(c.suspicion);
-  const way = r.low ? 'Clear our approaches, settle our bounties, make amends in coin, or give up what you learned elsewhere. Any of these is a way back.'
+  const more = r.low ? 'Clear our approaches, settle our bounties, make amends in coin, or give up what you learned elsewhere. Any of these is a way back.'
     : next ? `${next.name} is earned at ${next.min} loyalty.` : 'There is no higher place to give you.';
-  return `"We call you ${r.name}. Loyalty ${loyal}, suspicion ${sus}. ${way}"`;
+  return `"We call you ${r.name}. Loyalty ${loyal}, suspicion ${sus}. ${more}${way}"`;
 }
 
 // ---------- requests ----------
@@ -502,6 +520,7 @@ function learn(S, p, abilityId) {
   const a = ABILITY_BY_ID[abilityId];
   if (c.learned.includes(abilityId)) return `You already know ${a.name}.`;
   if (!S.nearNpc(p, `n-${req.oath}-trainer`)) return `Only the trainer of ${realm(req.oath)} can teach you ${a.name}. Go and stand before them.`;
+  if (renown.infamous(p, req.oath)) return INFAMOUS;
   if (!atRest(S, p)) return 'Catch your breath before you ask for a lesson.';
   if (c.learned.length >= MAX_LEARNED) return 'You are carrying too many borrowed techniques. Forget one first.';
   const unmet = unmetTerms(req, have(p, abilityId));
@@ -563,7 +582,7 @@ function accord(S, p, oath) {
 /** Gold asked for amends, or 0 when nothing is owed. Repeated purchase grows dearer. */
 function penance(S, p, oath) {
   const c = p.covenant, own = oath === p.oath, r = rankOfPlayer(p);
-  const debt = own ? Math.max(Math.round(c.suspicion), r.low ? 10 : 0) : Math.max(0, -standing(p, oath));
+  const debt = Math.max(own ? Math.max(Math.round(c.suspicion), r.low ? 10 : 0) : Math.max(0, -standing(p, oath)), renown.shame(p, oath) ? 15 : 0);
   if (debt < 5) return 0;
   const h = c.heat[`atone:${oath}`], again = h ? h.n * 0.5 ** ((S.t - h.at) / 1000 / 2400) : 0;
   return Math.round((40 + 8 * p.lvl + 3 * debt) * (1 + again));
@@ -578,7 +597,8 @@ function atone(S, p, oath) {
   p.gold -= gold;
   ease(S, c, `atone:${oath}`, 2400);
   if (oath === p.oath) clan(S, p, { suspicion: -Math.min(c.suspicion, 15), loyalty: c.loyalty < 25 ? 3 : 0 }, `You made amends to ${realm(oath)}`);
-  else { const v = c.standing[oath]; c.standing[oath] = Math.min(0, v + 15); note(S, p, oath, 'standing', c.standing[oath] - v, `You made amends to ${realm(oath)}.`); }
+  else { const v = c.standing[oath]; c.standing[oath] = Math.max(v, Math.min(0, v + 15)); note(S, p, oath, 'standing', c.standing[oath] - v, `You made amends to ${realm(oath)}.`); }
+  renown.atoned(S, p, oath);
   S.persist(p);
   return '"It is written down, and so is what it answers. Go on. Give us no cause to turn back a page."';
 }

@@ -48,6 +48,7 @@
 //   'quest'  {id, quest:{id,title,text,progress,goal,done}}
 //   'chat'   {from, name, text, channel}
 //   'system' {text}
+//   'label' {id, oath, label, name, tone, was, why} a town gives, changes or lifts a name; 'warden' {id, oath, warn, text} a warden speaks to you
 //   'discover' {id, shrine}
 //   'teleport' {id, x, y, z, ry}                    authoritative reposition (respawn, travel, correction)
 //   'npc'    {id, npc, name, role, text, options:[{id,label}]}   NPC dialogue for the interacting player

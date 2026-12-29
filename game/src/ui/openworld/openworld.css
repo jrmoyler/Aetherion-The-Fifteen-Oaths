@@ -108,6 +108,16 @@
 .ae-ow-realm__more dl { margin: 0; display: grid; grid-template-columns: 96px 1fr; gap: 6px 16px; }
 .ae-ow-realm__more dt { color: var(--muted); }
 .ae-ow-realm__more dd { margin: 0; }
+.ae-ow-called { margin-top: 2px; font: 500 13px/1.3 var(--sans); color: #ecd195; }
+.ae-ow-called.is-ill { color: #ee9a8b; }
+.ae-ow-called.is-told { color: var(--text-2); }
+.ae-ow-name { display: grid; gap: 6px; padding: 10px 14px; background: rgba(201, 168, 102, .07); }
+.ae-ow-name.is-ill { background: rgba(184, 87, 74, .13); }
+.ae-ow-name strong { font: 500 17px/1.3 var(--serif); color: var(--text); }
+.ae-ow-mend { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13px; }
+.ae-ow-mend > :last-child { grid-column: 1 / -1; }
+.ae-ow-customs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--text-2); }
+.ae-ow-customs strong { font-weight: 600; color: var(--text); }
 
 /* craft */
 .ae-ow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }

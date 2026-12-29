@@ -43,7 +43,9 @@ import * as identity from './identity.js'; // the rule each of the thirty heroes
 
 import * as path from './path.js'; // what a hero becomes by what they do: aspects, technique ranks, calling, ladder
 
-export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path];
+import * as renown from './renown.js'; // the name each town gives you
+
+export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path, renown];
 
 /** Call a hook on every system. */
 export function each(hook, ...args) { for (const s of SYSTEMS) s[hook]?.(...args); }

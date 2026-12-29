@@ -4,7 +4,7 @@ import { kilnCommand } from '../kilnCommand.js';
 import { h } from '../dom.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { ASPECT_BY_ID } from '@shared/path.js';
-import { covenantNotices, foreignLoadout, objectAction, sagaObjective } from '../openworldView.js';
+import { covenantNotices, foreignLoadout, labelNotice, objectAction, sagaObjective } from '../openworldView.js';
 import { createSagaJournal } from './sagaJournal.js';
 import { HINTS_KEY, nextHint, readTold } from './hints.js';
 import './openworld.css';
@@ -70,6 +70,17 @@ export function createOpenWorldUI(ui) {
     api.journal.refresh();
   };
   ctx.bus.on('net:ev', (payload) => { const e = payload?.e ?? payload; if (e?.type === 'system' && e.text) for (const s of Object.values(screens)) if (!s.win.hidden) s.say(e.text); });
+  // renown: a town gives, changes or lifts a name, and its wardens speak up (their longer words would otherwise only reach the chat)
+  ctx.bus.on('net:ev', (payload) => {
+    const e = payload?.e ?? payload;
+    if (!gs.inGame || !gs.isSelf(e?.id)) return;
+    if (e.type === 'warden' && e.text?.length >= 90) ui.toast(e.text, e.warn ? 'warn' : 'info', 9000);
+    if (e.type === 'label') {
+      const n = labelNotice(e); // cards wait for a quiet moment, and whoever is wrecking a town never has one: tell them at once
+      if (gs.inCombat) ui.toast(`${n.kicker}${e.name ? ' ' : ': '}${n.title}. ${n.sub}`, n.good ? 'good' : 'warn', 7000);
+      else ui.notify?.celebrate?.({ kind: 'quest', ...n, sound: n.good ? 'questDone' : 'error' });
+    }
+  });
 
   // ---------- the Path says its news once: a name or a rank as a card, a technique's rank as a line
   ctx.bus.on('net:ev', (payload) => {
@@ -117,7 +128,7 @@ export function createOpenWorldUI(ui) {
     if (here && here !== own) gs.forEachEntity((a) => { if (a.kind === 'npc' && /-trainer$/.test(String(a.id)) && a.position && Math.hypot(a.position.x - p.x, a.position.z - p.z) < 12) state.trainer = true; });
     const home = OATH_BY_ID[here]?.center;
     return { ...state, device: ui.touchMode && device === 'kbm' ? 'touch' : device, materials: m, kits: m['camp-kit'] ?? 0, camps: you.camp?.camps?.filter((c) => c.mine).length ?? 0, night: hour >= 19 || hour < 5, abroad: !home || Math.hypot(home[0] - p.x, home[1] - p.z) > 120,
-      suspicion: you.covenant?.suspicion ?? 0, foreign: you.covenant?.learned?.length ?? 0 };
+      suspicion: you.covenant?.suspicion ?? 0, foreign: you.covenant?.learned?.length ?? 0, named: Object.values(you.renown?.towns ?? {}).some((t) => t.clear) };
   }
   let clock = 0;
   ctx.addUpdate?.((dt) => {
