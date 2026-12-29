@@ -136,3 +136,12 @@ test('the strikes of the thirty ultimates tell on the street; their wards and ma
   // The rime stance strikes with the basic attack, and the understudies only repeat what others land.
   assert.deepEqual(quiet, ['ultimate/oath-02-ninja', 'ultimate/oath-13-ninja']);
 });
+
+test('a break just after the last raider falls is still a defence, and stops being one soon after', () => {
+  const sim = make(), S = sim._S, p = join(sim), [a, b] = piecesOf(S, 'oath-09'), log = deeds(S);
+  beside(S, p, a);
+  const m = createMob(S, S.camps[0].members[0], a.x + 6, a.z, 10, { fields: { respawnMs: 0, temp: true } }); m.speed = 0; p.invuln = true; p.invulnUntil = 1e12;
+  run(sim, .5); S.grid.remove(m); S.ents.delete(m.id); m.alive = false;
+  blast(S, p, a.x, a.z, 1, 99, 'fire', 'one'); run(sim, 8); blast(S, p, b.x, b.z, 1, 99, 'fire', 'two'); run(sim, 1);
+  assert.deepEqual(log.filter((d) => d.kind === 'wreck').map((d) => d.detail.defending), [true, false]);
+});

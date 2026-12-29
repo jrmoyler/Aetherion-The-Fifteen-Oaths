@@ -19,7 +19,7 @@ import { allow, lacking, makeObject, spend } from './wilds.js';
 export const id = 'property';
 /** The town sets a piece right itself when nobody has touched it for this long. */
 export const TOWN_REPAIR_MS = 600000;
-const REACH = 3.4, DEFENCE = 35;
+const REACH = 3.4, DEFENCE = 35, GUARD = 6000;
 /** One technique is one deed: its breaks are gathered until it has been quiet this long, or has gone on this long. */
 const QUIET = 700, LONGEST = 2600;
 
@@ -32,9 +32,9 @@ export function init(S) {
       return Object.assign(e, { wear: 0, touched: 0, beast: false, breaker: null, hands: null });
     }) });
   }
-  S.property = { towns, worn: new Set(), acts: new Map() };
+  S.property = { towns, worn: new Set(), acts: new Map(), guard: new Map() };
 }
-export function leave(S, p) { S.property.acts.delete(p.id); }
+export function leave(S, p) { S.property.acts.delete(p.id); S.property.guard.delete(p.id); }
 
 const stageOf = (e, def) => (e.wear >= def.blows ? 'broken' : e.wear >= def.blows * .5 ? 'cracked' : 'whole');
 const realm = (oath) => OATH_BY_ID[oath].name.replace(/^The /, 'the ');
@@ -96,8 +96,9 @@ function blame(S, p, e, def, element, tag) {
   if (!a) acts.set(p.id, a = { tag, oath: e.oath, t0: S.t, n: 0, weight: 0, worst: null, top: 0, element: element ?? null, defending: false, x: e.x, z: e.z });
   a.at = S.t; a.n++; a.weight += def.weight;
   if (def.weight > a.top) { a.top = def.weight; a.worst = e.name; a.x = e.x; a.z = e.z; }
-  a.defending ||= S.grid.any(e.x, e.z, DEFENCE, (o) => o.alive && o.k === 'm' && !o.wild && hostile(p, o));
+  a.defending ||= threatened(S, p, e) || S.t - (S.property.guard.get(p.id) ?? -Infinity) < GUARD;
 }
+const threatened = (S, p, at) => S.grid.any(at.x, at.z, DEFENCE, (o) => o.alive && o.k === 'm' && !o.wild && hostile(p, o));
 function settle(S, p, a) {
   S.property.acts.delete(p.id);
   const more = a.n > 2 ? ` and ${a.n - 1} other things` : a.n === 2 ? ' and one other thing' : '';
@@ -139,6 +140,8 @@ export function tick(S) {
     const p = S.players.get(pid);
     if (p) settle(S, p, a); else P.acts.delete(pid);
   }
+  // The blow that fells the last raider may bring a stall down a moment later: that is still a defence.
+  if (S.tickN % 5 === 0) for (const p of S.players.values()) if (!p.bot && P.towns.some((t) => (t.x - p.x) ** 2 + (t.z - p.z) ** 2 < SAFE_RADIUS * SAFE_RADIUS) && threatened(S, p, p)) P.guard.set(p.id, S.t);
   if (S.tickN % 20) return;
   for (const e of P.worn) {
     if (S.t - e.touched < TOWN_REPAIR_MS) continue;
