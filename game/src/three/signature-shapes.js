@@ -205,7 +205,7 @@ export const SHOTS = {
     p.boulder([0, 0, 0], [.43, .4, .42], { level: 2 }); p.boulder([.16, .2, .1], [.26, .24, .28], { tone: -.35 }); p.boulder([-.2, -.16, -.12], [.27, .24, .24], { tone: -.2 });
     p.loop(circle(.415, 18).map(([x, y], i) => [x, y * .96, sin(i * 1.7) * .035]), .024, { stuff: S.hot, sides: 5, tone: .55 });
     for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; p.boulder([cos(a) * (.6 + jot(i) * .14), sin(a) * (.6 + jot(i) * .14), sin(a * 2) * .24], .05 + jot(i + 5) * .06, { level: 0, tone: -.2, spin: i % 2 ? 5 : 3.4 }); }
-    p.group({ pitch: PI / 2 }, () => p.disc([0, 0, 0], .34, .78, { tone: .8, spin: 2 })); p.disc([0, 0, 0], .34, .8, { tone: .7, spin: 2 });
+    p.disc([0, 0, 0], .36, .84, { tone: .62, spin: 2 });
   },
   // A chakram of three feathered blades about a woven ring; it never stops turning.
   wind(p) {
