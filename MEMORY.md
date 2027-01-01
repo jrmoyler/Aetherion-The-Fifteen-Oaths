@@ -241,7 +241,7 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 ## Juice and light (1 Jan 2027)
 Every card and what it became: `docs/upgrades/JUICE_AND_LIGHT.md`. Worth knowing before you touch these:
 - **Blows:** `hit:landed`, `lens:focus`, `camera:kick {dx,dz,push}` and `ground:stamp` carry a blow to sound, lens, camera and ground. Knockback is in `shared/sim/combat-knock.js`; moving boss helpers breaks the boss-fight balance tests, so only gales may.
-- **Ground:** `ctx.surface.under(x,z)` gives kind, colour and wetness, in one reused object. three's `addUpdateRange` on a texture counts four components a texel, whatever the format.
+- **Ground:** `footingAt` says what a foot meets; `groundMaterialAt` and `plaza` only say a city is near. `ctx.surface.under(x,z)` gives kind, colour and wetness, in one reused object. three's `addUpdateRange` on a texture counts four components a texel, whatever the format.
 - **Materials:** a new opaque world material goes through `weathered()` (`three/weathering.js`), which reaches `shared/` by relative path because many tests run without the alias.
 - **Air:** fog colour is patched globally in `aerial.js`, so a new fogged shader needs its uniforms. `ctx.render.air.{motes,cloudSea,giants}` are the stage hooks; call `cloudSea.settle()` for a still.
 - **Bloom** measures luminance: a saturated emitter needs the `heat` path in `postprocessing.js`.

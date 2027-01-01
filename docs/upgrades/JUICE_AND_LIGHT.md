@@ -51,6 +51,18 @@ first held against what the game did; the column "Before" says what that was.
 - **neko-animator** (MIT): the spring step in `squash.js`.
 - **GameDev-AI** (MIT): the order and fan of the impact sparks, as an idea. No code, model or texture.
 
-## What could not be judged
+## Evidence
 
-EVIDENCE_HERE
+- Server 584, client 1167, terrain 43 and cinematic 49 pass, none fail. The abilities check, the build and the size check pass.
+- In headless Chromium: the gameplay, phone layout and button suites pass; live runs on low, medium and high show no page or shader errors.
+- `juice-and-light/`: footprints from the running game; cloud sea, leviathan and low sun from the world stage.
+- The live walk found a bug that the unit tests had missed. The terrain's `plaza` weight reaches 270 m from a city, and was read
+  as paving, so nobody left prints where players start. `footingAt` in `shared/biome-ground.js` now answers for feet.
+
+## Short of the card, or not judged
+
+- **Anticipation:** a basic attack lands .16 to .3 s after the press. The card asks for under .1 s; the swings need their wind-up.
+- **Cards never received:** visual cards 01 and 13 to 17, and Visual Tricks pages 1 to 13.
+- Volcanic and industrial ground is stone and keeps no prints.
+- Frame rate on a real GPU, tablet or phone, and every sound by ear. All of it was seen on a software renderer, as stills or at about a frame a second.
+- The giants were seen in the world stage, not met by chance in play. Dust in the beams is small, and mud building up on a body was not seen live.
