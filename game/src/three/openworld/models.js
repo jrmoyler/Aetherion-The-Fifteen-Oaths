@@ -154,9 +154,9 @@ export function nodeModel(kind, oath, stage, detail = 1) {
 
 // ---------------------------------------------------------------------------------------------- camp
 /** Where each part stands round the bedroll: [x, z, turn] in the camp's own frame, open toward +z where the sleeper wakes. */
-export const CAMP_LAYOUT = { bed: [-1.5, -1.5, .25], line: [0, -2.9, 0], pack: [1.35, -2.2, -.5], fire: [0, 0, 0], shelter: [-1.2, -2.3, 0], rack: [2.9, -.4, -1.15], bench: [-3.6, .7, 1.2] };
+export const CAMP_LAYOUT = { bed: [-1.5, -1.5, .25], line: [0, -2.9, 0], pack: [1.35, -2.2, -.5], fire: [0, 0, 0], shelter: [-1.2, -2.3, 0], rack: [2.9, -.4, -1.15], bench: [-3.6, .7, 1.2], banner: [2.5, -3, .35], lanterns: [0, 2.9, 0], garden: [-3.5, -3.3, .5], trophy: [3.4, 2, -.9] };
 /** Which camp parts stand for a list of built ones. */
-export const campShapes = (parts) => ['bed', 'pack', parts.includes('shelter') ? 'shelter' : 'line', ...['fire', 'rack', 'bench'].filter((k) => parts.includes(k))];
+export const campShapes = (parts) => ['bed', 'pack', parts.includes('shelter') ? 'shelter' : 'line', ...['fire', 'rack', 'bench', 'banner', 'lanterns', 'garden', 'trophy'].filter((k) => parts.includes(k))];
 const WOOD = ['#8a6b49', '#cda873'];
 const CAMP = {
   bed(k) {
@@ -221,8 +221,49 @@ const CAMP = {
     k.block('metal', [.16, .13, .12], { at: [.74, top + .055, 0], color: '#5a5a58' }); for (const [x, c] of [[-.5, '#b8b4aa'], [-.3, '#8a6b49'], [-.1, '#b8b4aa']]) k.strut('metal', [x, top + .33, -.305], [x, top + .13, -.305], .009, { color: c });
     k.log({ r: .2, len: .46, color: WOOD[0], cut: WOOD[1], at: [.15, 0, .95], knots: 0, warp: .01 });
   },
+  banner(k, accent, rk) { // a tall staff with a cross yard; the cloth hangs in folds and its foot is cut to two points
+    k.pole([0, -.5, 0], [.02, 3.25, 0], .045).pole([-.62, 2.95, .03], [.62, 2.98, .03], .026).lash([.01, 2.96, .01], .07);
+    k.turned('metal', [[.001, 0], [.05, .01], [.03, .06], [.055, .12], [.02, .22], [.001, .3]], { at: [.02, 3.22, 0], color: '#a88a4c' });
+    for (const [z, c, w0, w1, top, len] of [[.06, accent, 1.02, .94, 2.93, 1.75], [.085, '#e2d5b2', .3, .27, 2.9, 1.32]]) k.sheet((u, v) => {
+      const x = (u - .5) * (w0 + (w1 - w0) * v), fold = .05 * Math.sin(u * Math.PI * 5 + .6) * (.25 + v), fork = v > .8 ? (v - .8) / .2 * .26 * (1 - Math.abs(u * 2 - 1)) : 0;
+      return [x, top - v * len + fork, z + fold + .05 * v * v];
+    }, w0, len, { color: c, nu: 18, nv: 14 });
+    for (const x of [-.45, -.15, .15, .45]) k.cord([x, 2.97, .03], [x, 2.9, .07], 0, { r: .009 });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .2; k.add(rk, boulder(20 + i % 4, k.detail), { at: [Math.cos(a) * .2, .05, Math.sin(a) * .2], rot: [0, a * 2, 0], scale: [.13, .1, .12] }); }
+  },
+  lanterns(k, accent, rk) { // three posts in an arc before the camp, each with a hooded lamp on an iron arm
+    for (const [x, z, h, turn] of [[-2.3, -.5, 1.62, .5], [0, .25, 1.78, 0], [2.3, -.5, 1.68, -.5]]) {
+      const sx = Math.sin(turn), cz = Math.cos(turn), lx = x + sx * .3, lz = z + cz * .3;
+      k.pole([x, -.45, z], [x + .02, h, z], .045); k.strut('metal', [x, h - .1, z], [lx, h - .02, lz], .012, { color: '#4b4742' }).cord([lx, h - .02, lz], [lx, h - .14, lz], 0, { r: .006, color: '#4a4640' });
+      k.turned('metal', [[.001, 0], [.075, 0], [.075, .018], [.06, .024], [.06, .03]], { at: [lx, h - .36, lz], color: '#6d5a40' }).turned('metal', [[.06, .17], [.095, .18], [.05, .235], [.012, .26], [.001, .265]], { at: [lx, h - .36, lz], color: '#6d5a40' });
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; k.strut('metal', [lx + Math.cos(a) * .06, h - .34, lz + Math.sin(a) * .06], [lx + Math.cos(a) * .06, h - .18, lz + Math.sin(a) * .06], .006, { color: '#6d5a40' }); }
+      k.turned('glow', [[.001, 0], [.03, .02], [.034, .05], [.012, .1], [.001, .13]], { at: [lx, h - .335, lz], color: '#ffb45a' });
+      for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + x; k.add(rk, boulder(21 + i % 3, k.detail), { at: [x + Math.cos(a) * .12, .03, z + Math.sin(a) * .12], rot: [0, a, 0], scale: [.1, .08, .1] }); }
+    }
+  },
+  garden(k, accent, rk) { // a raised bed kerbed with field stones: two rows of leaf, one of seed heads, and a cord on pegs
+    const w = 1, d = .62;
+    k.add('soil', new THREE.SphereGeometry(1, 20, 6, 0, TAU, 0, Math.PI / 2), { scale: [w, .16, d], color: '#3a2a1e' });
+    const n = 20; for (let i = 0; i < n; i++) { const a = i / n * TAU, s = .115 + k.rnd() * .04; k.add(rk, boulder(20 + i % 4, k.detail), { at: [Math.cos(a) * w * 1.02, s * .4, Math.sin(a) * d * 1.05], rot: [k.rnd(), a * 3, 0], scale: [s * 1.15, s * .9, s] }); }
+    for (let i = 0; i < 9; i++) k.add('leaf', fernPlant(3 + i % 5, { fronds: 6, len: .26 + k.rnd() * .1, leaflets: 7, dark: [.06, .16, .05], light: [.24, .46, .14] }), { at: [-.72 + (i % 5) * .36, .12, i < 5 ? -.24 : .04], rot: [0, i * 1.7, 0] });
+    for (let i = 0; i < 6; i++) { const x = -.66 + i * .26, h = .34 + k.rnd() * .1; k.strut('leaf', [x, .1, .3], [x + .03, .1 + h, .33], .007, { color: '#5f7a3a' }); for (let j = 0; j < 5; j++) { const a = j / 5 * TAU; k.strut('leaf', [x + .03, .1 + h, .33], [x + .03 + Math.cos(a) * .05, .14 + h, .33 + Math.sin(a) * .05], .009, { color: i % 2 ? '#d9c8e8' : '#e8d48a', r2: .012 }); } }
+    for (const x of [-.95, .95]) k.pole([x, -.1, .58], [x, .42, .58], .018); k.cord([-.95, .4, .58], [.95, .4, .58], .05, { r: .008 });
+    k.sheet((u, v) => [.5 + u * .16, .36 - v * .17, .585 + .012 * Math.sin(u * 8)], .16, .17, { color: accent, nu: 4, nv: 3 });
+  },
+  trophy(k, accent, rk, marks = 0) { // a squared post with a horned crown; each mark is a tooth and a ribbon on the next peg down
+    k.block('wood', [.22, 2.5, .22], { at: [0, -.4, 0], color: '#7d5f40' }).block('wood', [.34, .07, .34], { at: [0, 2.1, 0], color: '#93734b' });
+    for (const s of [-1, 1]) { let at = [s * .1, 2.2, 0]; for (let i = 1; i <= 7; i++) { const t = i / 7, to = [s * (.1 + .55 * Math.sin(t * 1.9)), 2.2 + .62 * t * t, .1 * Math.sin(t * 3)]; k.strut('wood', at, to, .05 * (1 - (i - 1) / 7.4), { color: '#d8cba8', r2: .05 * (1 - i / 7.4) }); at = to; } }
+    for (let i = 0; i < 4; i++) { const y = 1.86 - i * .4; for (const s of [-1, 1]) k.strut('wood', [s * .1, y, .04], [s * .34, y + .05, .06], .018, { color: '#a8875a' }); }
+    for (let i = 0; i < Math.min(8, marks); i++) {
+      const s = i % 2 ? 1 : -1, y = 1.86 - Math.floor(i / 2) * .4, x = s * .3;
+      k.cord([x, y + .04, .06], [x, y - .07, .07], 0, { r: .007 }).strut('wood', [x, y - .06, .07], [x + s * .03, y - .25, .1], .034, { color: '#efe4c8', r2: .004 });
+      k.sheet((u, v) => [x - s * .07 + (u - .5) * .07, y + .03 - v * .27 + .01 * Math.sin(u * 9), .085 + .02 * Math.sin(v * 8 + i)], .07, .27, { color: i % 3 ? accent : '#a8443a', nu: 3, nv: 6 });
+    }
+    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.add(rk, boulder(20 + i % 4, k.detail), { at: [Math.cos(a) * .26, .06, Math.sin(a) * .26], rot: [0, a * 2, 0], scale: [.16, .13, .15] }); }
+  },
 };
-export function campModel(part, oath, detail = 1) { const o = OATH_BY_ID[oath] ?? OATHS[6], k = new Kit(301 + part.length * 7, detail); CAMP[part](k, o.accent, rockKey(o.biome)); return k.build(); }
+/** marks: how much hangs on a trophy post. */
+export function campModel(part, oath, detail = 1, marks = 0) { const o = OATH_BY_ID[oath] ?? OATHS[6], k = new Kit(301 + part.length * 7, detail); CAMP[part](k, o.accent, rockKey(o.biome), marks); return k.build(); }
 export const CAMP_PARTS = Object.keys(CAMP);
 
 // ---------------------------------------------------------------------------------------------- foundry

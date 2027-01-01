@@ -80,7 +80,7 @@ const RAW = ['scrap', 'salt', 'ore', 'kelp', 'crystal', 'reed', 'seed', 'reagent
 const ALIAS = {
   material: { wood: 'timber', log: 'timber', fiber: 'fibre', herbs: 'herb', rock: 'stone', metal: 'ingot', 'raw-meat': 'meat', food: 'roast', fur: 'hide', vein: 'crystal', raw: 'crystal', cord: 'fibre',
     ...Object.fromEntries(RAW.flatMap((id, i) => [[`raw-${i + 1}`, id], [`res-${i + 1}`, `crate-${i + 1}`]])) },
-  station: { campfire: 'fire', tent: 'camp', 'drying-rack': 'rack', workbench: 'bench', forge: 'foundry', chest: 'storage', stash: 'storage' },
+  station: { lanterns: 'fire', banner: 'camp', trophy: 'storage', campfire: 'fire', tent: 'camp', 'drying-rack': 'rack', workbench: 'bench', forge: 'foundry', chest: 'storage', stash: 'storage' },
   rank: { reviled: 'standing-low', distrusted: 'standing-low', wary: 'standing-low', stranger: 'standing-even', welcome: 'standing-high', honoured: 'standing-high', cherished: 'standing-high' },
   verb: { hunt: 'hunting', gather: 'gathering', forage: 'gathering', craft: 'crafting', cooking: 'cook', sleep: 'rest', trading: 'trade', teach: 'learn' },
 };

@@ -1,7 +1,8 @@
 // What the Covenant, Craft and Camp screens and the saga journal say, as plain data: no DOM, no clock of its own, no network.
 // The words of a refusal come from the same tables the simulation refuses with (shared/covenant.js, shared/crafting.js).
 import { questMarker } from './kiln-markers.js';
-import { OATHS, OATH_BY_ID } from '../../../shared/oaths.js';
+import { MAX_LEVEL, OATHS, OATH_BY_ID } from '../../../shared/oaths.js';
+import { UNLOCK_BY_ID, campsFor } from '../../../shared/unlocks.js';
 import { ABILITY_BY_ID } from '../../../shared/abilities.js';
 import {
   ATTUNE_TIERS, HIGH_STANDING, MAX_ACCORDS, MAX_LEARNED, RANKS, RANK_BY_ID, STANDING_TIERS, accordShare, accordTerms, foreignSlotsFor,
@@ -220,35 +221,29 @@ export function wildsView(wilds, camp, { now = 0, region = null } = {}) {
 
 // ---------------------------------------------------------------------------------------------- camp
 /** pos = {x, z} for distances. */
-export function campView(camp, wilds, pos = null) {
+export function campView(camp, wilds, pos = null, level = MAX_LEVEL) {
   if (!camp) return null;
   const have = wilds?.materials ?? {};
   const camps = (camp.camps ?? []).map((c) => {
-    const near = c.id === camp.nearCamp;
-    const parts = Object.entries(STRUCTURES).filter(([k]) => k !== 'camp').map(([id, def]) => {
+    const near = c.id === camp.nearCamp, old = c.id === 'old-camp'; // nobody raised the old camp and nobody adds to it
+    const parts = Object.entries(STRUCTURES).filter(([k]) => k !== 'camp' && (!old || c.parts.includes(k))).map(([id, def]) => {
       const cost = Object.entries(structureCost(id, c.oath)).map(([m, n]) => ({ id: m, name: materialName(m), need: n, have: num(have[m]), ok: num(have[m]) >= n }));
       const built = c.parts.includes(id), wants = def.needs.filter((k) => !c.parts.includes(k)).map((k) => STRUCTURES[k].name), short = cost.filter((i) => !i.ok);
-      const why = built ? '' : !c.mine ? 'Only its owner may raise this.' : wants.length ? `First raise: ${list(wants)}.` : short.length ? wanting(short) : !near ? 'Stand at the camp to build.' : '';
-      return { id, name: def.name, text: def.text, cost, built, why, ready: !built && !why };
+      const why = built ? '' : num(def.lvl) > level ? `Opens at level ${def.lvl}.` : !c.mine ? 'Only its owner may raise this.' : wants.length ? `First raise: ${list(wants)}.` : short.length ? wanting(short) : !near ? 'Stand at the camp to build.' : '';
+      return { id, name: def.name, text: def.text, cost, built, locked: !built && num(def.lvl) > level, why, ready: !built && !why };
     });
-    return { id: c.id, kind: c.kind, oath: c.oath, realm: realmName(c.oath), level: c.level, mine: c.mine, wake: c.wake, near, x: c.x, z: c.z, parts,
+    return { id: c.id, kind: c.kind, oath: c.oath, realm: realmName(c.oath), level: c.level, mine: c.mine, old, title: old ? 'The old camp' : c.mine ? `Camp in ${realmName(c.oath)}` : `A friend's camp in ${realmName(c.oath)}`, canWatch: c.mine && near && level >= UNLOCK_BY_ID.watch.level && c.parts.includes('fire'), wake: c.wake, near, x: c.x, z: c.z, parts,
       distance: pos ? Math.round(Math.hypot(c.x - pos.x, c.z - pos.z)) : null,
       rest: `Rest restores you and lasts ${10 + (c.parts.includes('fire') ? 5 : 0) + (c.parts.includes('shelter') ? 10 : 0)} minutes.` };
   }).sort((a, b) => b.near - a.near || b.mine - a.mine || num(a.distance) - num(b.distance));
   const mine = camps.filter((c) => c.mine), store = camp.storage ?? {}, stored = Object.values(store).reduce((a, b) => a + b, 0);
-  const kits = num(have['camp-kit']);
+  const kits = num(have['camp-kit']), most = campsFor(level, CAMP_MAX);
   return {
-    camps, count: mine.length, max: CAMP_MAX, kits, canPlace: kits > 0 && mine.length < CAMP_MAX,
-    placeText: mine.length >= CAMP_MAX ? `You keep ${CAMP_MAX} camps already. Strike one before you pitch another.` : kits ? `${kits} Camp Kit${kits > 1 ? 's' : ''} ready.` : 'You carry no Camp Kit. Four Timber and four Fibre make one, by hand.',
+    camps, count: mine.length, max: most, kits, canPlace: kits > 0 && mine.length < most,
+    placeText: mine.length >= most ? `You keep ${most} camps already. Strike one before you pitch another.` : kits ? `${kits} Camp Kit${kits > 1 ? 's' : ''} ready.` : 'You carry no Camp Kit. Four Timber and four Fibre make one, by hand.',
     storage: { open: camps.some((c) => c.near && c.mine), used: stored, max: STORAGE_MAX,
       rows: Object.keys(MATERIALS).filter((m) => num(store[m]) || num(have[m])).map((m) => ({ id: m, name: materialName(m), held: num(have[m]), stored: num(store[m]) })) },
   };
-}
-
-/** The next useful thing at a camp, for its prompt line. */
-export function nextPart(camp, wilds, id) {
-  const c = campView(camp, wilds)?.camps.find((k) => k.id === id);
-  return c?.parts.find((p) => p.ready || (!p.built && p.why === 'Stand at the camp to build.')) ?? null;
 }
 
 // ---------------------------------------------------------------------------------------------- saga

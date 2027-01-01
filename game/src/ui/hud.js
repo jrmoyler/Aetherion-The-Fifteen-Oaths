@@ -122,7 +122,9 @@ export function createHud(ui) {
   const xpL = h('span', { class: 'ae-num' }, 'Level 1');
   const xpR = h('span', { class: 'ae-num' }, '0 / 0');
   const xpTicks = h('div', { class: 'ae-xpticks', 'aria-hidden': 'true' });
-  const xpWrap = h('div', { class: 'ae-xpbar' }, xpBar.el, xpTicks, h('div', { class: 'ae-xpbar__lbl' }, xpL, xpR));
+  const xpNext = h('button', { type: 'button', class: 'ae-xpnext ae-int', tabindex: '-1', hidden: true }); // ladder.js gives it its words
+  xpNext.onclick = () => { ui.sfx('click'); ui.openWindow('ladder'); };
+  const xpWrap = h('div', { class: 'ae-xpbar' }, xpBar.el, xpTicks, h('div', { class: 'ae-xpbar__lbl' }, xpL, xpR), xpNext);
   // "+N XP" rises off the bar's leading edge; bursts inside 300 ms merge into one tick.
   let xpTick = null, xpTickAmt = 0, xpTickAt = 0;
   function spawnXpTick(amount) {
@@ -414,6 +416,7 @@ export function createHud(ui) {
       setText(pf.lvl, gs.level);
       xpBar.set(gs.xp, gs.next);
       setText(xpL, `Level ${gs.level}`); setText(xpR, `${fmtNum(gs.xp)} / ${fmtNum(gs.next)} XP`);
+      if (ui.nextUnlock) { const line = ui.nextUnlock(gs.level); setText(xpNext, line); xpNext.hidden = !line; }
       if (gs.target != null) renderTarget(); else if (!tf.el.hidden) tf.el.hidden = true;
       // compass
       const hd = ((gs.heading() * 180) / Math.PI + 360) % 360;

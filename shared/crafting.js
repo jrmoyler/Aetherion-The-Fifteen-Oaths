@@ -128,7 +128,7 @@ for (const o of OATHS) {
 }
 
 /**
- * STRUCTURES[kind] = {name, cost, needs:[kinds], station?, text}. 'camp' is placed; the rest are upgrades to a camp, in any order
+ * STRUCTURES[kind] = {name, cost, needs:[kinds], station?, lvl?, text}. 'camp' is placed; the rest are upgrades to a camp, in any order
  * their `needs` allow. In the foundry's cost `raw` stands for the stock of the realm it is raised in.
  */
 export const STRUCTURES = {
@@ -138,6 +138,11 @@ export const STRUCTURES = {
   rack: { name: 'Drying Rack', cost: { timber: 4, fibre: 3 }, needs: ['fire'], station: 'rack', text: 'Hide becomes leather. Meat keeps.' },
   bench: { name: 'Workbench', cost: { timber: 6, stone: 3, bone: 2 }, needs: ['shelter'], station: 'bench', text: 'Coats, boots, a true edge.' },
   foundry: { name: 'Foundry', cost: { stone: 10, ore: 6, leather: 2, raw: 4 }, needs: ['rack', 'bench'], station: 'foundry', text: 'Takes the element of the realm it stands in.' },
+  // Opened by level (shared/unlocks.js). `lvl` is asked when one is raised and never when a camp is loaded.
+  banner: { name: 'Oath Banner', cost: { timber: 2, fibre: 4 }, needs: [], lvl: 4, text: 'Your colours over your own ground.' },
+  lanterns: { name: 'Lantern Posts', cost: { timber: 4, stone: 2, fibre: 1 }, needs: ['fire'], lvl: 5, text: 'Three lamps, so the camp can be seen from the road.' },
+  garden: { name: 'Herb Bed', cost: { stone: 4, fibre: 2, herb: 2 }, needs: ['shelter'], lvl: 6, text: 'Rest here to pick what has come up.' },
+  trophy: { name: 'Trophy Post', cost: { timber: 4, bone: 3, leather: 1 }, needs: ['bench'], lvl: 10, text: 'A mark for every lair emptied and every watch kept.' },
 };
 export const structureCost = (kind, oath) => Object.fromEntries(Object.entries(STRUCTURES[kind].cost).map(([m, n]) => [m === 'raw' ? `raw-${OATHS.find((o) => o.id === oath).index}` : m, n]));
 export const CAMP_MAX = 3;

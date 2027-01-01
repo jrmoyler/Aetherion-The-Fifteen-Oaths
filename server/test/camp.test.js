@@ -14,6 +14,7 @@ import { validate } from '../lib/validate.js';
 const DT = 1 / 20;
 const HEX = 'cd'.repeat(16);
 const PARTS = ['fire', 'shelter', 'rack', 'bench', 'foundry'];
+const OPENED = ['banner', 'lanterns', 'garden', 'trophy']; // raised from a level on: server/test/unlocks.test.js
 const make = (opts = {}) => createSim({ seed: 15015, bots: 0, firstEventMs: 1e12, ...opts });
 const run = (sim, seconds) => { const out = []; for (let i = 0; i < Math.round(seconds / DT); i++) out.push(...sim.tick(DT)); return out; };
 function join(sim, oath = 'oath-09', saved = null, id = 'p1') {
@@ -164,12 +165,12 @@ test('camps, store and rest leave with their owner and come back whole', () => {
   send(sim, p, { t: 'camp', op: 'rest' }); run(sim, 60);
   const before = p.camp.camps.map(({ id, ...r }) => r);
   const saved = JSON.parse(JSON.stringify(sim.removePlayer('p1')));
-  assert.equal([...S.ents.values()].filter((e) => ['camp', 'foundry'].includes(e.pub?.obj)).length, 0, 'gone from the world with their owner');
+  assert.equal([...S.ents.values()].filter((e) => ['camp', 'foundry'].includes(e.pub?.obj) && e.id !== 'old-camp').length, 0, 'gone from the world with their owner');
   // Another traveller settles on the same ground meanwhile: neither is evicted.
   const q = join(sim, 'oath-05', null, 'p2'); pitch(sim, q, at[0]);
   p = join(sim, 'oath-09', saved);
   assert.deepEqual(p.camp.camps.map(({ id, ...r }) => r), before);
-  assert.equal([...S.ents.values()].filter((e) => e.pub?.obj === 'camp').length, 3);
+  assert.equal([...S.ents.values()].filter((e) => e.pub?.obj === 'camp' && e.id !== 'old-camp').length, 3);
   assert.equal([...S.ents.values()].filter((e) => e.pub?.obj === 'foundry').length, 1);
   assert.equal(q.camp.camps.length, 1);
   assert.deepEqual(p.camp.storage, { ore: 25 });
@@ -323,7 +324,7 @@ test('camp messages and views reach the client through the you message', () => {
 test('the offline /camp helper raises a whole camp; online it does nothing', () => {
   const off = make({ allowSpawnParam: true }), p = join(off);
   off.handle(p.id, { t: 'chat', text: '/camp all' });
-  assert.deepEqual(p.camp.camps[0].parts, PARTS);
+  assert.deepEqual(p.camp.camps[0].parts, [...PARTS, ...OPENED]);
   const on = make(), q = join(on);
   on.handle(q.id, { t: 'chat', text: '/camp all' });
   assert.equal(q.camp.camps.length, 0);

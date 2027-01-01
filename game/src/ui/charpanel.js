@@ -46,14 +46,14 @@ export function createCharPanel(ui) {
   const bag = h('div', { class: 'ae-bag', role: 'grid', 'aria-label': 'Bag' });
   const gold = h('div', { class: 'ae-gold' });
   const study = h('div', { class: 'ae-study', 'aria-live': 'off' });
-  const stats = h('dl', { class: 'ae-statlist' });
+  const stats = h('dl', { class: 'ae-statlist' }), road = h('div', { class: 'ae-char__road' }); // filled by ladder.js
   const tip = h('div', { class: 'ae-tooltip ae-panel', hidden: true });
   const win = h('div', { class: 'ae-window ae-char ae-panel', hidden: true, role: 'dialog', 'aria-label': 'Character' },
     h('div', { class: 'ae-titlebar' }, h('h2', null, 'Character'), sub, close),
     h('div', { class: 'ae-char__body' },
       h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Equipment'), doll, look),
       h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Bag'), bag, note, study, gold),
-      h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Attributes'), stats)),
+      h('div', { class: 'ae-char__col ae-scroll' }, h('h3', { class: 'ae-char__head' }, 'Attributes'), stats, road)),
     tip);
   const loadout = createLoadout(ui);
   const body = win.querySelector('.ae-char__body');
@@ -217,6 +217,7 @@ caption.innerHTML = `<div class="t">${esc(o[c.cls]?.title || '')}</div><div clas
       ['Experience', `${fmtNum(gs.xp)} / ${fmtNum(gs.next)}`], ['Shrines attuned', `${gs.shrines.size} / 15`],
     ];
     stats.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+    ui.ladderStrip?.(road);
   }
 
   return { win, render, swapWeapons, onOpen: () => { sig = ''; loadTools(); (stage ??= newStage()).show(); render(); }, onClose: () => stage?.dispose() };
