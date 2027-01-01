@@ -138,27 +138,29 @@ export function floaterStyle(f = {}) {
   const amount = Number(f.amount ?? parseFloat(f.text)) || 0;
   const share = amount > 0 && f.mhp > 0 ? clamp(amount / f.mhp, 0, 1) : 0;
   const combo = Math.max(0, f.combo ?? 0);
-  let scale = 1, life = 1.15, rise = 54, arc = 26, pop = 1.35, color = '';
+  // A number is read in a glance: it pops, drifts up and is gone 0.6 s after the last blow it counts.
+  let scale = 1, life = 0.6, rise = 46, arc = 14, pop = 1.35, color = '';
   switch (kind) {
-    case 'crit': scale = 1.15; life = 1.5; rise = 70; arc = 34; pop = 1.75; break;
-    case 'kill': scale = 1.6; life = 1.6; rise = 84; arc = 0; pop = 2.1; break;
-    case 'heal': scale = 0.95; life = 1.25; rise = 60; arc = 10; pop = 1.25; break;
-    case 'xp': scale = 0.9; life = 1.9; rise = 46; arc = 0; pop = 1.15; break;
-    case 'status': scale = 0.85; life = 1.5; rise = 40; arc = 0; pop = 1.15; break;
-    case 'miss': scale = 0.85; life = 0.95; rise = 34; arc = 16; pop = 1.1; break;
+    case 'crit': scale = 1.15; rise = 56; arc = 16; pop = 1.75; break;
+    case 'kill': scale = 1.6; life = 1.2; rise = 70; arc = 0; pop = 2.1; break;
+    case 'heal': scale = 0.95; rise = 50; arc = 8; pop = 1.25; break;
+    case 'xp': scale = 0.9; life = 1.2; rise = 46; arc = 0; pop = 1.15; break;
+    case 'status': scale = 0.85; life = 1.3; rise = 40; arc = 0; pop = 1.15; break; // words, not a number: time to read them
+    case 'miss': scale = 0.85; rise = 34; arc = 10; pop = 1.1; break;
     default: break;
   }
   if (kind === 'damage' || crit) {
     scale *= (1 + share * 0.6 + Math.min(combo, 30) * 0.008) * (f.weight ?? 1);
-    if (f.weight > 1) { pop += (f.weight - 1) * 1.6; life += 0.15; }
-    if (f.dot) { scale *= 0.72; life *= 0.8; rise *= 0.6; arc *= 0.4; pop = 1.05; }
-    color = f.taken ? '#ff6a5a' : crit ? '#ffd24a' : elementColor(f.element, '#ffe6c0');
-    if (f.taken && crit) color = '#ff3b3b';
+    if (f.weight > 1) pop += (f.weight - 1) * 1.6;
+    if (f.dot) { scale *= 0.72; rise *= 0.6; arc *= 0.4; pop = 1.05; }
+    // Red is the critical you land. What you take is pale on a dark tag (ui/floaters.js), so the two never rest on hue alone.
+    color = f.taken ? '#fff0dc' : crit ? '#ff4b36' : elementColor(f.element, '#ffe6c0');
+    scale = Math.min(scale, f.taken ? 1.35 : 1.9);
   } else if (kind === 'heal') color = '#8cf08a';
   else if (kind === 'kill') color = '#fff2d0';
   // Numbers from fights that do not involve you stay small so your own read first.
   if (!f.taken && !f.own && (kind === 'damage' || crit)) scale *= 0.78;
-  return { kind, scale: +scale.toFixed(3), life: +life.toFixed(3), rise: Math.round(rise), arc: Math.round(arc), pop, color };
+  return { kind, scale: +scale.toFixed(3), life, rise: Math.round(rise), arc: Math.round(arc), pop, color };
 }
 
 /** Scale curve for a floater at progress k (0..1): snap in with overshoot, settle, then shrink as it fades. */

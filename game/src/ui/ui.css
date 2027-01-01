@@ -84,7 +84,6 @@
 .ae-btn::before { content: ''; position: absolute; inset: 3px; border: 1px solid var(--rule-faint); pointer-events: none; transition: border-color .18s; }
 .ae-btn:hover { border-color: var(--gold); color: #fff6e2; }
 .ae-btn:hover::before { border-color: rgba(201, 168, 102, .35); }
-.ae-btn:active { transform: translateY(1px); }
 .ae-btn--primary { border-color: var(--gold); color: var(--gold-2); background: linear-gradient(180deg, #2a3756, #18233a); }
 .ae-btn--primary::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; background: var(--gold); transform: translateX(-50%) rotate(45deg); box-shadow: 0 0 0 2px var(--ink); }
 .ae-btn--ghost { background: transparent; }

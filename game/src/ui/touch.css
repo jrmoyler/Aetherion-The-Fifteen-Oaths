@@ -159,12 +159,7 @@
 .ae-tbtn--slot-5 .mana { top: 1px; bottom: auto; }
 .ae-tbtn--slot-5 .ae-touch-label, .ae-tbtn--interact .ae-touch-label { font-size: 11px; }
 #ui .ae-cluster .ae-tbtn--slot-0 .ae-touch-label { padding: 5px 0; font-size: 14px; }
-#ui .ae-cluster .ae-tbtn.is-down, #ui .ae-touch__top .ae-iconbtn:active {
-  border-color: #ffdf9a;
-  box-shadow: inset 0 1px 0 #ffffff42, inset 0 0 0 2px #ffdf9a88;
-  filter: brightness(1.22);
-  transform: scale(0.93);
-}
+#ui .ae-cluster .ae-tbtn.is-down { border-color: #ffdf9a; } /* the sink itself: press.js */
 
 .ae-touch__top {
   position: absolute;
@@ -380,7 +375,7 @@
   border-radius: 5px;
   background: linear-gradient(155deg, #283746, #101820 70%);
   box-shadow: inset 0 1px #ffffff18, 0 2px 4px #0006;
-  transition: transform 70ms ease-out, border-color 90ms ease-out, box-shadow 90ms ease-out, filter 90ms ease-out;
+  transition: border-color 90ms ease-out;
 }
 #ui .ae-cluster .ae-slot { border-color: color-mix(in srgb, var(--ab, #dbc18b) 65%, #897b62); }
 #ui .ae-cluster .ae-tbtn--slot-0 {
@@ -441,13 +436,9 @@
   .ae-joy,
   .ae-joy::before,
   .ae-joy::after { transition: none; }
-  #ui .ae-cluster .ae-tbtn.is-down,
-  #ui .ae-touch__top .ae-iconbtn:active { transform: none; }
 }
 .ae-reduce #ui .ae-cluster .ae-tbtn,
 .ae-reduce #ui .ae-touch__top .ae-iconbtn,
 .ae-reduce .ae-joy,
 .ae-reduce .ae-joy::before,
 .ae-reduce .ae-joy::after { transition: none; }
-.ae-reduce #ui .ae-cluster .ae-tbtn.is-down,
-.ae-reduce #ui .ae-touch__top .ae-iconbtn:active { transform: none; }

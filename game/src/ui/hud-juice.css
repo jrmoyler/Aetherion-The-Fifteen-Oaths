@@ -76,11 +76,7 @@
 }
 
 /* ---------- ability bar ---------- */
-#ui .ae-slot { transition: transform .12s ease-out; }
-#ui .ae-slot:active { transform: scale(.93); }
-#ui .ae-slot.is-flash { animation: aej-press .22s ease-out; }
 #ui .ae-slot.is-flash::after { background: radial-gradient(circle, rgba(255, 248, 225, .8), rgba(var(--ab-rgb, 201,168,102), .3) 60%, transparent); }
-@keyframes aej-press { 0% { transform: scale(.9); } 100% { transform: scale(1); } }
 #ui .ae-slot.is-cooling .cd {
   background: conic-gradient(rgba(4, 7, 12, .76) 0 calc(var(--cd) * 360deg),
     rgba(var(--ab-rgb, 201,168,102), .95) calc(var(--cd) * 360deg) calc(var(--cd) * 360deg + 3deg), transparent 0);
@@ -280,7 +276,7 @@
 /* ---------- reduced motion: keep the information, drop the travel ---------- */
 @media (prefers-reduced-motion: reduce) {
   #ui .ae-bar.is-gain .ae-bar__glint, #ui .ae-bar--hp.is-gain, #ui .ae-bar.is-loss .ae-bar__fill, #ui .ae-portrait.is-levelup::after, #ui .ae-portrait.is-levelup .lvl,
-  #ui .ae-slot.is-flash, #ui .ae-slot.is-denied, #ui .ae-slot.is-ready .glyph, #ui .ae-lootcard::after, #ui .ae-xpbar.is-levelup .ae-bar,
+  #ui .ae-slot.is-denied, #ui .ae-slot.is-ready .glyph, #ui .ae-lootcard::after, #ui .ae-xpbar.is-levelup .ae-bar,
   #ui .ae-story-objective.is-new, #ui .ae-story-objective.is-tick .ae-story-objective__action, #ui .ae-quest.is-advanced .qt,
   #ui .ae-sigil__orbit, #ui .ae-sigil__halo, #ui .ae-progress__spark, #ui .ae-loading .is-in,
   #ui .ae-hud.is-critical .ae-unit--player .ae-bar--hp .ae-bar__fill, #ui .ae-vignette.is-hit { animation: none; }
@@ -288,11 +284,10 @@
   #ui .ae-slot.is-ready::after { animation: aej-fade .6s ease-out forwards; }
   #ui .ae-toast, #ui .ae-lootcard, #ui .ae-moment, #ui .ae-moment *, #ui .ae-xptick { animation: aej-fadein .2s linear both !important; }
   #ui .ae-moment__burst { display: none; }
-  #ui .ae-slot, #ui .ae-progress__spark { transition: none; }
-  #ui .ae-slot:active { transform: none; }
+  #ui .ae-progress__spark { transition: none; }
 }
 .ae-reduce #ui .ae-bar.is-gain .ae-bar__glint, .ae-reduce #ui .ae-bar--hp.is-gain, .ae-reduce #ui .ae-bar.is-loss .ae-bar__fill, .ae-reduce #ui .ae-portrait.is-levelup::after, .ae-reduce #ui .ae-portrait.is-levelup .lvl,
-.ae-reduce #ui .ae-slot.is-flash, .ae-reduce #ui .ae-slot.is-denied, .ae-reduce #ui .ae-slot.is-ready .glyph, .ae-reduce #ui .ae-lootcard::after, .ae-reduce #ui .ae-xpbar.is-levelup .ae-bar,
+.ae-reduce #ui .ae-slot.is-denied, .ae-reduce #ui .ae-slot.is-ready .glyph, .ae-reduce #ui .ae-lootcard::after, .ae-reduce #ui .ae-xpbar.is-levelup .ae-bar,
 .ae-reduce #ui .ae-story-objective.is-new, .ae-reduce #ui .ae-story-objective.is-tick .ae-story-objective__action, .ae-reduce #ui .ae-quest.is-advanced .qt,
 .ae-reduce #ui .ae-sigil__orbit, .ae-reduce #ui .ae-sigil__halo, .ae-reduce #ui .ae-progress__spark, .ae-reduce #ui .ae-loading .is-in,
 .ae-reduce #ui .ae-hud.is-critical .ae-unit--player .ae-bar--hp .ae-bar__fill, .ae-reduce #ui .ae-vignette.is-hit { animation: none; }
@@ -300,8 +295,7 @@
 .ae-reduce #ui .ae-slot.is-ready::after { animation: aej-fade .6s ease-out forwards; }
 .ae-reduce #ui .ae-toast, .ae-reduce #ui .ae-lootcard, .ae-reduce #ui .ae-moment, .ae-reduce #ui .ae-moment *, .ae-reduce #ui .ae-xptick { animation: aej-fadein .2s linear both !important; }
 .ae-reduce #ui .ae-moment__burst { display: none; }
-.ae-reduce #ui .ae-slot, .ae-reduce #ui .ae-progress__spark { transition: none; }
-.ae-reduce #ui .ae-slot:active { transform: none; }
+.ae-reduce #ui .ae-progress__spark { transition: none; }
 @keyframes aej-fade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes aej-fadein { from { opacity: 0; } }
 

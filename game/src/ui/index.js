@@ -1,6 +1,7 @@
 // Aetherion UI module: title, character creation, loading, HUD, windows, touch controls, PWA, audio.
 // Contract (game/CONTRACTS.md): init(ctx) -> { chooseCharacter, enterGame, toast, log, showDialog }.
 import './ui.css';
+import { createClickGate, createPress } from './press.js';
 import { h, esc, isCoarse, setForcedReducedMotion, rgbTriplet } from './dom.js';
 import { forgetCharacter, prefs, saveCharacter } from './prefs.js';
 import { createState } from './state.js';
@@ -30,6 +31,8 @@ import { createRifts } from './rifts.js';
 import { createOpenWorldUI } from './openworld/index.js';
 import { rankTexts } from '@shared/path.js';
 import './hud-layout.css';
+import './objects.css';
+import { createSceneLight, installObjects } from './objects.js';
 import { OATH_BY_ID, CLASSES } from '@shared/oaths.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
 
@@ -68,7 +71,11 @@ function build(ctx) {
     prefs.subscribe((k) => { if (['master', 'music', 'sfx', 'ambience'].includes(k)) audio.setVolumes(prefs.all()); });
   } catch (err) { console.warn('[ui] audio unavailable', err); }
   ui.audio = audio;
-  ui.sfx = (name) => { try { audio?.ui(name); } catch { /* ignore */ } };
+  const gate = createClickGate((name) => { try { audio?.ui(name); } catch { /* ignore */ } });
+  ui.sfx = gate.sfx;
+  ui.press = createPress(gate);
+  // A hotkey presses the button it stands for.
+  ctx.bus.on('input:action', (a) => { if (typeof a === 'string') ui.press.tap(root.querySelector(`[data-action="${a}"]`)); });
 
   // ---------- layers
   const screens = h('div', { class: 'ae-layer' });
@@ -254,6 +261,8 @@ function build(ctx) {
     }, -5);
   } catch (err) { console.warn('[ui] look prefs', err); }
 
+  installObjects(root);
+  try { ctx.addUpdate?.(createSceneLight(ctx, root), 60); } catch (err) { console.warn('[ui] light', err); }
   // ---------- per-frame HUD update
   try {
     ctx.addUpdate?.((dt) => {
