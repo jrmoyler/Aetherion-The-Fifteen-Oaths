@@ -156,7 +156,7 @@ SOFTWARE.
 Ajian Motion
 https://github.com/Ajian-Motion/ajian-motion
 Revision f2fcfedcf6abe4a17a82ee0635134a606dac328e
-Used here: motion tracks (Motions/BVH) of a deep landing, a hard stop, two stumbles and a saved balance, baked into src/three/motion-beats.generated.js by tools/blender/motion/bake_beats.py; the Ajian character is under another licence and is not used
+Used here: motion tracks (Motions/BVH) of a deep landing, a hard stop and two stumbles, baked into src/three/motion-beats.generated.js by tools/blender/motion/bake_beats.py; the Ajian character is under another licence and is not used
 ==============================================================================
 
 MIT License

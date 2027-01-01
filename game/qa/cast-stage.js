@@ -4,6 +4,7 @@ import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AssetLibrary, BodyFactory } from '../src/three/models.js';
 import { installAnimGraph } from '../src/three/anim-graph.js';
+import { loadBeats } from '../src/three/performances.js';
 import { carryArsenal, loadoutParts, tickCarried } from '../src/three/arsenal.js';
 import { castRole, dyesOf } from '../src/three/townsfolk/cast.js';
 import { dyeCloth } from '../src/three/townsfolk/dye.js';
@@ -62,11 +63,13 @@ async function body(who) {
 export async function row(who, shots, size) {
   await boot(); if (size && (size[0] !== W || size[1] !== H)) { [W, H] = size; r.setSize(W, H); }
   const { root, b, travel } = await body(who), an = b.animator, out = [];
+  if (shots.some((s) => s.beat || s.hard)) { await loadBeats(); an.beatsReady(); }
   for (const s of shots) {
     light(s.light); an.setState('loco'); an.speed = s.speed ?? 0; an.forward = 1;
     const step = (t) => { for (let e = 0; e < t - 1e-6; e += 1 / 60) { if (travel?.person) { travel.person(1 / 60, s); continue; } travel?.tick(1 / 60); an.update(1 / 60); tickCarried?.(b, 1 / 60, 1); } };
     if (who.travel) an.setState(who.travel);
-    step(1.6); if (s.state) an.setState(s.state); if (s.clip) an.playAnim(s.clip, s.opts ?? {}); step(s.at ?? .3);
+    step(1.6); an.hardLanding = s.hard ?? 0; if (s.beat) an.playBeat(s.beat, { mirror: s.mirror }); if (s.state) an.setState(s.state); if (s.clip) an.playAnim(s.clip, s.opts ?? {}); step(s.at ?? .3);
+    const give = Math.exp(s.stretch ?? 0); root.scale.set(give ** -.5, give, give ** -.5); // squash.js, held still
     root.updateMatrixWorld(true); const yaw = s.yaw ?? .55, d = s.dist ?? 4.6, look = s.look ?? [0, .95, 0];
     cam.fov = s.fov ?? 28; cam.aspect = W / H; cam.updateProjectionMatrix();
     cam.position.set(look[0] + Math.sin(yaw) * d, look[1] + (s.rise ?? .35), look[2] + Math.cos(yaw) * d); cam.lookAt(...look);
