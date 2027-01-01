@@ -321,7 +321,7 @@ export async function initWorld(ctx){
     if(playerPosition||(!cell&&target))focus(target.x,target.z);
     playing=true;
     updateView(cameraPosition?.x ?? focusX,cameraPosition?.z ?? focusZ);
-    grass?.update(ctx.camera,playerPosition,wind.now,ctx.actors?.orbit?.reducedMotion);
+    grass?.update(ctx.camera,wind.now,ctx.actors?.orbit?.reducedMotion);
     // Reconcile focus first so a teleport cannot spend a frame building an obsolete tile.
     stream();
     playing=false;

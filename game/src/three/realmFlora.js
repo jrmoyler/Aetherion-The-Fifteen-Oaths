@@ -93,14 +93,14 @@ export function createRealmFlora(ctx, wind) {
   function boulder(index) { return boulderShapes[index] ??= boulderGeo(41 + index * 17, low ? 2 : medium ? 3 : 4); }
 
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
-  function instances(geometry, material, list, scaleOf, shadow) {
+  function instances(geometry, material, list, scaleOf, shadow, shaded = shadow) {
     const mesh = new THREE.InstancedMesh(geometry, material, list.length);
     for (let i = 0; i < list.length; i++) {
       const item = list[i], [sx, sy, sz] = scaleOf(item);
       dummy.position.set(item.x, item.y, item.z); dummy.rotation.set(0, item.turn, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix); mesh.setColorAt(i, item.colour);
     }
-    mesh.castShadow = shadow; mesh.receiveShadow = shadow; mesh.computeBoundingSphere();
+    mesh.castShadow = shadow; mesh.receiveShadow = shaded; mesh.computeBoundingSphere();
     return mesh;
   }
 
@@ -144,7 +144,7 @@ export function createRealmFlora(ctx, wind) {
     cover(items) {
       const group = new THREE.Group(), byRecipe = new Map(); group.name = 'Flora (ground cover)';
       for (const item of items) { const key = `${item.biome}:${item.index}`; if (!byRecipe.has(key)) byRecipe.set(key, []); item.colour ??= white; byRecipe.get(key).push(item); }
-      for (const list of byRecipe.values()) group.add(instances(coverGeometry(list[0].biome, list[0].index), coverMaterial, list, (item) => [item.scale, item.scale, item.scale], false));
+      for (const list of byRecipe.values()) group.add(instances(coverGeometry(list[0].biome, list[0].index), coverMaterial, list, (item) => [item.scale, item.scale, item.scale], false, !!ctx.quality?.shadows));
       return group;
     },
     /** One tile's boulders from a list of { biome, x, y, z, sx, sy, sz, turn, shade }, tinted to the realm's bedrock. */

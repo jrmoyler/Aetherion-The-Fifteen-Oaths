@@ -42,6 +42,8 @@ export const TREADS = Object.freeze({
   spider: T('hoof', .06, .55, .8, 1.4, 3, .5, .9), serpent: T('skid', 1.1, 0, 1.6, 1.6, 1, .8),
 });
 export const treadOf = (archetype) => archetype == null ? TREADS.person : TREADS[archetype] ?? null; // nothing for what hovers
+/** How far from its middle a body parts the grass, in metres: its stance, its length and a little for legs and cloth. */
+export const wadeOf = (tread, scale = 1) => (.8 + .5 * tread.size + .45 * tread.body + tread.gauge) * scale;
 
 /**
  * Steps of one body by the ground it covers, when its animation does not say. Call with its place now; `put(x, z, yaw, side,

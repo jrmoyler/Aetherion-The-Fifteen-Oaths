@@ -132,7 +132,7 @@ export function initSurfaceState(ctx) {
     if (!ELEMENTS.includes(element) || !Number.isFinite(x) || !Number.isFinite(z)) return;
     try {
       const impact = { eventId: `cast:${surface.tick}:${sequence++}`, element, position: [x, 0, z], radius: Math.min(12, Math.max(1.5, radius)), intensity, abilityUid };
-      layer.impact(impact);
+      layer.impact(impact); marks.flatten(x, z, impact.radius * .9, Math.min(1, intensity), 2);
       if (genesis.pending.length < 32) {
         const biome = REALM_WORLD[regionAt(x, z).biome];
         if (!remaining) genesis.reset(biome);

@@ -8,6 +8,7 @@ import { windAt } from '../../../shared/environment.js';
 import { REALM_COVER, createRealmFlora } from './realmFlora.js';
 import { UNDERSTORY, leaderOffset, plantGeometry } from './realmVegetation.js';
 import { LEADERS, PLANTS } from './vegetation.generated.js';
+import { bendUniforms } from './ground/bend.js';
 
 const field = () => ({ time: { value: .8 }, coverRange: { value: 66 } });
 const herb = biome => ({ biome, x: 1, y: 2, z: 3, scale: 1, turn: .7, index: 'herb' });
@@ -86,7 +87,7 @@ test('cards, crowns and shadow casters share wind while grass reacts to the play
   const player = { x: 30, y: 2, z: -27 };
   const flow = windAt(player.x, player.z, wind.time.value);
   flora.update(player, false);
-  assert.deepEqual(cover.walkerPosition.value.toArray(), [player.x, player.y, player.z]);
+  assert.equal(cover.uBendMap, bendUniforms.uBendMap, 'flowers read what has walked through them');
   assert.equal(cover.coverRange, wind.coverRange);
   assert.ok(cover.plantBend.value.length() > wood.plantBend.value.length());
   assert.ok(Math.abs(wood.plantBend.value.x * flow.z - wood.plantBend.value.y * flow.x) < 1e-9);
@@ -99,7 +100,6 @@ test('cards, crowns and shadow casters share wind while grass reacts to the play
   flora.update(player, true);
   assert.equal(wood.plantBend.value.length(), 0);
   assert.equal(cover.plantBend.value.length(), 0);
-  assert.ok(cover.walkerPosition.value.length() > 10000);
   stand.remove(); flora.dispose();
 });
 
