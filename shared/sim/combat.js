@@ -9,6 +9,7 @@ import { pvpHostile, inScope, isPvp, diminish, onPvpDamage, PVP_DAMAGE_MUL } fro
 import { dodgeBlocks, onStruck, moveCaster } from './motion.js'; // motion
 import { resolveWeaponBasic, blockFactor, MELEE_RISE } from './armory.js'; // arsenal-sim
 import { difficultyMul } from './records.js';
+import { warded } from './rescue.js'; // a stuck hero's ward
 import { blast, sweep, fan, forceOf } from './property.js'; // what else the blow covers
 import { knock } from './combat-knock.js'; // a blow moves what it hits
 import { identityCast, identityStrike, identityLanded, identityFell } from './identity.js'; // the rule each hero lives by
@@ -276,6 +277,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     absorbed = Math.min(sh.pool, amount); sh.pool -= absorbed; amount -= absorbed;
     if (sh.pool <= 0) removeStatus(S, dst, 'shield');
   }
+  if (dst.k === 'p' && src) { const kept = warded(S, src, dst, amount); absorbed += amount - kept; amount = kept; }
   // duels end at 1 HP: the opponent can never kill a duellist
   let duelWon = false;
   if (pvp && dst.duelLive && credit.duel === dst.duel && dst.hp - amount < 1) { amount = Math.max(0, Math.ceil(dst.hp) - 1); duelWon = true; }

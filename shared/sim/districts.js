@@ -1,4 +1,5 @@
 import { trialFor, medalFor, TRIAL_COUNTDOWN } from '../ward-trials.js';
+import { trialFailed, trialWon, trialGrace } from './rescue.js';
 import { atHall, tradeAt, trades, wards } from '../ward-plan.js';
 import { STORIES } from '../district-stories.js';
 // A private ledger per traveller. Co-op players can explore the same road without inheriting
@@ -63,7 +64,7 @@ export const view = (p, S) => {
   if (result) ledger.visits[result.n].last = result.ms;
   return {
     ...ledger, watchStart: Math.round(S.wall0 + p.districtClock.start),
-    trial: trial ? {n:trial.n,index:trial.index,startedAt:trial.startedAt,enteredAt:trial.enteredAt} : null,
+    trial: trial ? {...(trial.extra && {extra:trial.extra}),n:trial.n,index:trial.index,startedAt:trial.startedAt,enteredAt:trial.enteredAt} : null,
   };
 };
 
@@ -105,7 +106,7 @@ function beginTrial(S,p,n) {
   const startedAt=S.serverTime()+TRIAL_COUNTDOWN;
   clock.nextStart=S.t+1000;
   clock.result=null;
-  clock.trial={n,index:0,startedAt,enteredAt:null,departedAt:startedAt,origin:{x:p.x,z:p.z}};
+  clock.trial={n,index:0,startedAt,enteredAt:null,departedAt:startedAt,origin:{x:p.x,z:p.z},extra:trialGrace(p,n)};
   publishTrial(p);
 }
 
@@ -114,6 +115,14 @@ export const GOLD_SHARDS=5;
 
 function finishTrial(S,p,course,elapsed) {
   const visit=p.districts.visits[course.n];
+  if (p.districtClock.trial.extra) {
+    // Run with a longer glass (rescue.js): finished, and honoured there, but no time, medal or purse of this course.
+    visit.runs=Math.min(99999,(visit.runs || 0)+1);
+    p.districtClock.trial=null;
+    touch(p);
+    S.sysTo(p,course.name+' · Finished with the longer glass · '+(elapsed/1000).toFixed(2)+'s, not recorded');
+    return trialWon(S,p,course.n);
+  }
   const first=!visit.best;
   const beat=first || elapsed < visit.best;
   const gold=elapsed <= course.par && (first || visit.best > course.par);
@@ -128,6 +137,7 @@ function finishTrial(S,p,course,elapsed) {
   touch(p);
   S.sysTo(p,course.name+' · '+medalFor(course.n,elapsed)+' · '+(elapsed/1000).toFixed(2)+'s'+
     (beat ? ' · Personal best' : '')+(gain ? ' · +'+gain+'g' : '')+(shards ? ' · +'+shards+' Weave Shards' : ''));
+  trialWon(S,p,course.n);
 }
 
 function raceTick(S,p,trial) {
@@ -140,12 +150,12 @@ function raceTick(S,p,trial) {
     if (!within(p,origin,2.5)) stopTrial(S,p,'False start. Wait for the countdown at the gate.');
     return;
   }
-  if (elapsed>course.limit) return stopTrial(S,p,'Time expired. Try again at the gate.');
+  if (elapsed>course.limit+(trial.extra || 0)) { trialFailed(S,p,n,'time'); return stopTrial(S,p,'Time expired. Try again at the gate.'); }
   const target=course.points[index],prev=course.points[index-1];
   if (prev?.h) {
     const [x,d]=ward.local(p);
     const offDeck=Math.abs(x)>10 || (n===9 ? d<45 || d>55 : d<46 || d>57);
-    if (offDeck) return stopTrial(S,p,'You left the deck. Return to the gate.');
+    if (offDeck) { trialFailed(S,p,n,'deck'); return stopTrial(S,p,'You left the deck. Return to the gate.'); }
   }
   // Score from the positions accepted by the simulation's movement checks.
   // Require time to travel between disjoint checkpoint radii as well: the

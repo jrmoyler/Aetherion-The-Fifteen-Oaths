@@ -249,7 +249,7 @@ export function createGamepadUI(ui) {
       osk: [['A', 'Type'], ['X', 'Delete'], ['Y', 'Suggest'], ['START', 'Done'], ['B', 'Close']],
       map: [['LS', 'Pan'], ['LT+RT', 'Zoom'], ['A', 'Select / travel'], ['R3', 'Centre'], ['B', 'Close']],
       dialog: [['A', 'Choose'], ['B', 'Leave']],
-      death: [['A', 'Return to the shrine']],
+      death: [['A', 'Choose']],
       menu: [['A', 'Select'], ['B', s.dataset.back ?? 'Close']],
     }[kind];
     bar.innerHTML = H.map(([b, l]) => hint(b, l)).join('');

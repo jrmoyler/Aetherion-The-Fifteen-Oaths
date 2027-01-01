@@ -17,6 +17,7 @@ import { campaignFinished } from './campaign.js';
 import { CREATURES } from '../creatures.js';
 import { OATHS, OATH_BY_ID, xpForLevel, wildXp } from '../oaths.js';
 import { createMob, engage } from './mobs.js';
+import { riftFailed, riftWon } from './rescue.js';
 import { wardenScript, wardenAffixes } from './bosses.js';
 import { makeGear } from './items.js';
 import { landOk, SAFE_RADIUS } from './world.js';
@@ -278,6 +279,7 @@ function clearRift(S, r) {
     S.giveXp(p, xp);
     // connect: the seal's time against the player's best (shared/sim/records.js)
     const record = recordRift(S, p, r.tier, S.t - (r.deadline - RIFT.timeLimit * 1000));
+    riftWon(S, p); // rescue: after the record has asked whether a ward helped
     S.evTo(p, { type: 'riftClear', id: r.id, tier: r.tier, xp, shards, gold, first, record, items: items.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity, slot: i.slot })) });
     S.evTo(p, masteryEvent(p));
     p.youDirty = true; p.saveDirty = true;
@@ -294,6 +296,7 @@ function failRift(S, r, reason) {
     S.giveXp(p, xp);
     easeRift(p, false);
     riftLost(S, p); // connect: a collapse ends the sealing streak
+    riftFailed(S, p, reason); // rescue
     S.evTo(p, { type: 'riftFail', id: r.id, reason, xp, shards });
     S.evTo(p, masteryEvent(p));
     p.youDirty = true; p.saveDirty = true;

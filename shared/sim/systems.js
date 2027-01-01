@@ -46,6 +46,8 @@ import * as path from './path.js'; // what a hero becomes by what they do: aspec
 
 import * as renown from './renown.js'; // the name each town gives you
 
+import * as rescue from './rescue.js'; // who is stuck, and the little help offered
+
 export const SYSTEMS = [covenant, wilds, camp, saga, records, ult, spellbook, prowess, roads, identity, path, renown];
 
 /** Call a hook on every system. */
@@ -60,3 +62,4 @@ export const messageHandler = (type) => { for (const s of SYSTEMS) if (s.message
 // Registered separately so additions to the core list remain independent.
 SYSTEMS.push(districts);
 SYSTEMS.push(property);
+SYSTEMS.push(rescue); // after records: a helped win is still marked when the records look at it

@@ -59,7 +59,10 @@ const V = {
   // connect: records and difficulty (shared/sim/records.js)
   records: (m) => oneOf(m.op, ['board', 'difficulty']) && (m.op !== 'difficulty' || oneOf(m.value, ['story', 'standard', 'veteran']))
     && { t: 'records', op: m.op, value: m.op === 'difficulty' ? m.value : undefined },
-  respawn: () => ({ t: 'respawn' }),
+  respawn: (m) => ({ t: 'respawn', ...(m.at === 'shrine' && { at: 'shrine' }) }),
+  // help for a stuck hero (shared/sim/rescue.js): only an offer that stands open can be answered
+  rescue: (m) => (m.op === 'help' ? typeof m.on === 'boolean' && { t: 'rescue', op: 'help', on: m.on }
+    : oneOf(m.op, ['accept', 'decline']) && str(m.key, 80) && { t: 'rescue', op: m.op, key: m.key }),
   ping: (m) => num(m.c, 1e15) && { t: 'ping', c: m.c },
   // arsenal-sim: `slot` names where it goes when that is not the item's own slot ('weapon2' stows a weapon, 'offhand'/'weapon' moves a shield)
   equip: (m) => str(m.item, 48) && optStr(m.slot, 12) && { t: 'equip', item: m.item, slot: m.slot ?? undefined },

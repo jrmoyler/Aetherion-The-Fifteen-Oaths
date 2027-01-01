@@ -12,6 +12,7 @@ import { createEvents } from './events.js';
 import { createCoach } from './coach.js';
 import { createSettingsExtra } from './settingsExtra.js';
 import { createShell } from './shell.js';
+import { createRescue } from './rescue.js';
 import { createHeroesPanel } from './heroesPanel.js';
 import { createSaveGuard } from './saveGuard.js';
 import { fmtTime } from './recordsView.js';
@@ -84,6 +85,7 @@ export function mount(ui) {
   const coach = createCoach(ui, { controlName, has });
   coachBox.coach = coach;
   createSettingsExtra(ui, { coach });
+  createRescue(ui); // hints, the one offer and the comeback line for a stuck hero
   if (ui.settings?.body) createHeroesPanel(ui);
   createSaveGuard(ui);
   const shell = createShell(ui, { device, controlName });
@@ -117,7 +119,7 @@ export function mount(ui) {
     const open = ui.hint('records', 'see your records') ?? '';
     if (e.kind === 'boss') {
       ui.notify?.celebrate({ kind: 'quest', kicker: e.best && e.prev ? 'New best' : e.n > 1 ? 'Boss felled again' : 'Boss felled', title: e.name ?? 'Boss',
-        sub: `${fmtTime(e.ms)}${e.best && e.prev ? ` · ${fmtTime(e.prev - e.ms)} faster` : !e.best && e.prev ? ` · best ${fmtTime(e.prev)}` : ''}${e.noHit ? ' · untouched' : ''}${e.rank ? ` · Style ${e.rank}` : ''}`, sound: e.best ? 'levelup' : 'questDone' });
+        sub: `${fmtTime(e.ms)}${e.best && e.prev ? ` · ${fmtTime(e.prev - e.ms)} faster` : !e.best && e.prev ? ` · best ${fmtTime(e.prev)}` : ''}${e.helped ? ' · with a ward, not recorded' : ''}${e.noHit ? ' · untouched' : ''}${e.rank ? ` · Style ${e.rank}` : ''}`, sound: e.best ? 'levelup' : 'questDone' });
       ui.log(`${e.name ?? 'Boss'} felled in ${fmtTime(e.ms)}${e.best ? ' — a new best' : ''}${e.rank ? `, style ${e.rank}${e.gold || e.xp || e.shards ? ` (${[e.gold && `+${e.gold} gold`, e.xp && `+${e.xp} XP`, e.shards && `+${e.shards} Weave Shards`].filter(Boolean).join(', ')})` : ''}` : ''}. ${open}`);
     } else if (e.kind === 'rift') {
       ui.log(`Tier ${e.key} rift sealed in ${fmtTime(e.ms)}${e.best && e.prev ? ` — ${fmtTime(e.prev - e.ms)} faster than your best` : e.best ? ' — your first time on record' : ''}. ${open}`);

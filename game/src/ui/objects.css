@@ -42,7 +42,7 @@ html.ae-reduce .is-pressed { scale: none !important; }
   /* the one in force stays down */
   :is(.ae-btn, .ae-ow-btn, .sb__chip, .ae-seg button, .ae-settings__tab):is([aria-pressed="true"], [aria-current]) { box-shadow: inset 0 2px 4px #0009, 0 1px 0 var(--scene-light); }
   .ae-btn[aria-pressed="true"] { background-color: #4b4130; }
-  .ae-notes button { background: none !important; box-shadow: none !important; }
+  .ae-notes > * > button { background: none !important; box-shadow: none !important; }
   .ae-title__menu .ae-btn--primary { background-color: #c9a866; }
   .ae-roads__pages .ae-btn--primary { text-shadow: none; }
   :is(.ae-btn, .ae-ow-btn, .ae-opt)[disabled] { box-shadow: var(--lit); }

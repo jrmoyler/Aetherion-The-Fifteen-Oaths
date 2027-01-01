@@ -57,6 +57,10 @@ export function createSettingsExtra(ui, { coach }) {
   });
   const paintDiff = () => { diff.paint(current()); if (!diffNote.textContent || gs.inGame) diffNote.textContent ||= `${DIFFICULTY[current()].label}: ${DIFF_TEXT[current()]}`; };
   ctx.bus.on('net:you', () => queueMicrotask(() => { diff.paint(current()); }));
+  // Held by the hero's save, like difficulty: the realm decides who is offered help, online and alone.
+  const help = seg('Help when stuck', null, [['on', 'On'], ['off', 'Off']], (value) => { if (gs.inGame) ctx.net?.send?.({ t: 'rescue', op: 'help', on: value === 'on' }); });
+  const paintHelp = () => help.paint(gs.you?.rescue?.help === false ? 'off' : 'on');
+  ctx.bus.on('net:you', () => queueMicrotask(paintHelp));
   const tips = h('button', { class: 'ae-btn ae-btn--sm', type: 'button' }, 'Show every tip again');
   tips.onclick = () => { ui.sfx('click'); coach?.reset(); tips.textContent = 'Tips will return as you play'; };
   const play = S.sec('Play',
@@ -65,6 +69,8 @@ export function createSettingsExtra(ui, { coach }) {
     S.toggle('oathLook', 'Keep my Oath look'),
     h('p', { class: 'ae-note' }, 'On: armour you wear shows as trim on your Oath’s own clothes. Off: you wear every piece as it was made.'),
     S.toggle('coach', 'Tips while playing'),
+    help.row,
+    h('p', { class: 'ae-note' }, 'On: after the same fall three times you get a hint, and after five a free ward for that fight, yours to refuse. It belongs to the hero you are playing.'),
     seg('Companion remarks', 'remarks', [['on', 'On'], ['rare', 'Rare'], ['off', 'Off']]).row,
     S.toggle('remarkVoice', 'Companion murmur under the words'),
     h('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, tips));
@@ -82,6 +88,6 @@ export function createSettingsExtra(ui, { coach }) {
     S.toggle('devOverlay', 'Performance overlay (F3)'),
     h('p', { class: 'ae-note' }, 'Impact shake is under Controls. Reduce motion, under Display, also stills the camera and the interface.'));
   S.body.prepend(play, access);
-  S.extra.push(paintDiff);
+  S.extra.push(paintDiff, paintHelp);
   return { apply };
 }
