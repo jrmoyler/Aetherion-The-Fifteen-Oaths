@@ -13,6 +13,19 @@ export const REST = { low: 0.02, high: 0.3, after: 1.8, rate: 0.55 };
 // A wide window trades some height for width, a portrait phone gains height so that the sides are not a slot.
 export const fieldOfView = aspect => 360/Math.PI * Math.atan(aspect >= 1 ? .53/Math.pow(aspect,.38) : .53 + .1*(1-aspect));
 export const NEAR_PLANE = 0.3;
+/** Small steps of the hero (metres) hardly stir the camera: a shuffle, a lunge, a turn on the spot. */
+export const DEAD_ZONE = .24;
+/** How fast the camera closes a gap to the hero, per second. Inside the zone it only drifts home; walking away from it is followed at once. */
+export const followRate = (gap, speed) => { const u = Math.min(1, gap / DEAD_ZONE), t = Math.min(1, Math.max(0, (speed - .8) / 2)); return CAM.lag * Math.max(.05 + .95 * u ** 4, t); };
+/** The furthest the hero may run ahead of the camera: a share of what is seen to the side at that distance, so he never leaves the picture. */
+export const longestLag = (dist, fov, aspect) => Math.min(2.2, .45 * dist * Math.tan(fov * Math.PI / 360) * Math.min(1.6, aspect));
+/** 0 at a run .. 1 in a full dive, from metres per second: a sprint shows a little, a gallop plainly. */
+export const paceOf = (speed) => Math.min(1, Math.max(0, (speed - 7) / 15)) ** .75;
+/** Any shake is over in half a second, whatever it was asked for. */
+export const LONGEST_SHAKE = .5;
+/** A blow's push along its direction, 0..1 over `PUSH_TIME` seconds: out in a frame or two, then eased home. */
+export const PUSH_TIME = .22;
+export const pushCurve = (t) => t <= 0 || t >= PUSH_TIME ? 0 : Math.min(1, t / .025) * (1 - t / PUSH_TIME) ** 2;
 /** Camera–pivot distance below which the local player's body fades out (it would cut the near plane). */
 export const BODY_FADE_DIST = 1.35;
 
@@ -46,6 +59,7 @@ export class OrbitCamera {
     this.target = null; // actor
     this.shake = 0; this.shakeDur = 0; this.shakeT = 0;
     // Hit kick: a short pull along the boom + look nudge, and a brief FOV narrowing on heavy blows.
+    this.push = { x: 0, z: 0, far: 0, t: 9 }; this.pace = 0;
     this.kick = 0; this.kickDir = { x: 0, z: 0 }; this.fovPunch = 0; this.fovSmooth = null;
     this.bodyFade = 1;
     this.intro = null;
@@ -62,17 +76,17 @@ export class OrbitCamera {
       this.shakeScale = Math.max(0, Math.min(1, Number(prefs.get('cameraShake')) || 0));
       this.leadEnabled = Boolean(prefs.get('cameraLead'));
       this.shutter = Math.max(0, Math.min(1, Number(prefs.get('motionBlur')) || 0));
-      if (this.reducedMotion) { this.shake = 0; this.intro = null; this.kick = 0; this.fovPunch = 0; }
+      if (this.reducedMotion) { this.shake = 0; this.intro = null; this.kick = 0; this.fovPunch = 0; this.push.far = 0; }
     };
     refresh(); this.cleanup.push(prefs.subscribe(refresh));
     media?.addEventListener?.('change', refresh);
     this.cleanup.push(() => media?.removeEventListener?.('change', refresh));
     this.lead = new Vector3(); this.previousPosition = null;
     this.lookIdle = 0; this.speed = 0; this.combatT = 0; this.combatK = 0; this.sprintK = 0; this.slopeK = 0;
-    const offShake = ctx.bus?.on('camera:shake', (e) => { if (this.reducedMotion) return; const s = e?.strength ?? 0.3; if (s >= this.shake * 0.7) { this.shake = Math.min(1.5, s); this.shakeDur = e?.duration ?? 0.35; this.shakeT = 0; } });
+    const offShake = ctx.bus?.on('camera:shake', (e) => { if (this.reducedMotion) return; const s = e?.strength ?? e?.intensity ?? 0.3; if (s >= this.shake * 0.7) { this.shake = Math.min(1.5, s); this.shakeDur = Math.min(LONGEST_SHAKE, Math.max(.05, e?.duration ?? 0.35)); this.shakeT = 0; } });
     if (offShake) this.cleanup.push(offShake);
     const offShow = ctx.bus?.on('net:ev', (p) => { const e = p?.e ?? p; this.noteCombat(e); if (e?.type === 'ult' && (e.src == null || e.src === ctx.net?.selfId)) this.showT = e.op === 'start' ? 12 : e.op === 'end' ? Math.min(this.showT ?? 0, 1.2) : e.op === 'fail' ? 0 : this.showT; });
-    const offKick = ctx.bus?.on('camera:kick', (e) => this.punch(e?.strength ?? 0.1, e?.fov ?? 0, e?.dir));
+    const offKick = ctx.bus?.on('camera:kick', (e) => this.punch(e?.strength ?? 0.1, e?.fov ?? 0, e?.dir ?? (e?.dx || e?.dz ? { x: e.dx ?? 0, z: e.dz ?? 0 } : null), e?.push));
     if (offKick) this.cleanup.push(offKick); if (offShow) this.cleanup.push(offShow);
     // left-drag orbits the camera (input only tracks right-drag / pointer lock)
     const canvas = ctx.canvas;
@@ -99,11 +113,13 @@ export class OrbitCamera {
      this.target = null; this.drag = null;
   }
 
-  /** Impact kick (presentation only). Respects reduced motion and scales with the camera-shake setting. */
-  punch(strength = 0.1, fov = 0, dir = null) {
+  /** Impact kick (presentation only). Respects reduced motion and scales with the camera-shake setting. `dir` (unit, world) with `push` (metres) shoves the whole view that way. */
+  punch(strength = 0.1, fov = 0, dir = null, push = 0) {
     if (this.reducedMotion || !(this.shakeScale > 0)) return;
     const s = Math.min(0.6, Math.max(0, strength)) * this.shakeScale;
     if (s >= this.kick * 0.6) { this.kick = s; this.kickDir.x = dir?.x ?? 0; this.kickDir.z = dir?.z ?? 0; }
+    const far = Math.min(.2, Math.max(0, push || 0)) * this.shakeScale, P = this.push;
+    if (dir && far > 0 && far >= P.far * pushCurve(P.t)) { P.x = dir.x ?? 0; P.z = dir.z ?? 0; P.far = far; P.t = 0; }
     if (fov > 0) this.fovPunch = Math.min(6, Math.max(this.fovPunch, fov * this.shakeScale));
   }
 
@@ -118,7 +134,7 @@ export class OrbitCamera {
     this.intro = this.focusTurn = null;
     this.yaw = yaw; this.pitch = CAM.pitch;
     this.pivotInit = false; this.curDist = this.dist;
-    this.shake = this.kick = this.fovPunch = this.lookIdle = this.speed = this.combatT = this.combatK = this.sprintK = this.slopeK = 0;
+    this.shake = this.kick = this.fovPunch = this.lookIdle = this.speed = this.combatT = this.combatK = this.sprintK = this.slopeK = this.pace = this.push.far = 0;
     this.lead.set(0, 0, 0); this.fovSmooth = null;
     this.update(0);
     return { position: this.cam.position, look: this.look, fov: this.cam.fov };
@@ -252,7 +268,9 @@ export class OrbitCamera {
       return;
     }
     // Motion blur (motionBlur.js): never in the opening orbit, never with reduced motion.
-    if (cam.userData) cam.userData.shutter = this.intro || this.reducedMotion ? 0 : this.shutter;
+    const paceGoal = this.reducedMotion || this.intro ? 0 : Math.max(paceOf(this.speed), (a.rush ?? 0) * .9);
+    this.pace += (paceGoal - this.pace) * (1 - Math.exp(-(paceGoal > this.pace ? 7 : 4) * dt));
+    if (cam.userData) { cam.userData.shutter = this.intro || this.reducedMotion ? 0 : this.shutter; cam.userData.pace = this.pace; }
     const h = (a.body?.height ?? 1.8) * (a.root.scaling.y || 1);
     const ap = a.root.position;
     const swimming = a.controller?.swimming;
@@ -271,9 +289,11 @@ export class OrbitCamera {
       this.lead.set(0, 0, 0);
       this.previousPosition = null;
     }
-    const k = 1 - Math.exp(-CAM.lag * dt), ky = 1 - Math.exp(-CAM.lag * 0.6 * dt);
+    const gap = Math.hypot(ap.x - this.pivot.x, ap.z - this.pivot.z), k = 1 - Math.exp(-followRate(gap, this.speed) * dt), ky = 1 - Math.exp(-CAM.lag * 0.6 * dt);
     this.pivot.x += (ap.x - this.pivot.x) * k;
     this.pivot.z += (ap.z - this.pivot.z) * k;
+    const lag = gap * (1 - k), most = longestLag(Math.max(CAM.minDist, this.curDist), cam.fov, cam.aspect);
+    if (lag > most) { this.pivot.x += (ap.x - this.pivot.x) * (1 - most / lag); this.pivot.z += (ap.z - this.pivot.z) * (1 - most / lag); }
     this.pivot.y += (desiredPivotY - this.pivot.y) * ky;
 
     // Follow lag can cut the inside of a corner, leave the pivot beneath a
@@ -291,15 +311,19 @@ export class OrbitCamera {
       }
     }
 
+    // Ahead of where he runs, and standing still a little to the side he faces.
     // A bounded velocity lead opens the view into travel without moving the
     // collision-tested camera origin. Teleports reset it instead of whipping.
     if (this.previousPosition) {
       this.tmp.copy(ap).sub(this.previousPosition);
       if (dt > 0) this.speed += (Math.min(30, Math.hypot(this.tmp.x, this.tmp.z) / dt) - this.speed) * (1 - Math.exp(-8 * dt));
       if (dt > 0 && !this.reducedMotion && this.leadEnabled) {
-        this.tmp.multiplyScalar(.10 / dt); this.tmp.y = 0; this.tmp.clampLength(0, .8);
+        const reach = 1.15 * Math.min(1, .35 + .5 * cam.aspect);
+        this.tmp.multiplyScalar(.15 / dt); this.tmp.y = 0; this.tmp.clampLength(0, reach);
+        const side = -Math.sin((a.root.rotation?.y ?? this.yaw) - this.yaw) * .3 * Math.max(0, 1 - this.speed / 2);   // along the camera's right
+        this.tmp.x += -Math.cos(this.yaw) * side; this.tmp.z += Math.sin(this.yaw) * side;
       } else { this.tmp.set(0,0,0); this.lead.set(0,0,0); }
-      this.lead.lerp(this.tmp, 1-Math.exp(-5*dt));
+      this.lead.lerp(this.tmp, 1-Math.exp(-(this.speed > 1 ? 4.5 : 2)*dt));
     }
     this.previousPosition = this.previousPosition || new Vector3(); this.previousPosition.copy(ap);
     if (this.reducedMotion || !this.leadEnabled) this.lead.set(0,0,0);
@@ -408,6 +432,13 @@ export class OrbitCamera {
       lx += this.kickDir.x * kick * 0.35; lz += this.kickDir.z * kick * 0.35; ly -= kick * 0.12;
       this.kick *= Math.exp(-16 * dt);
     } else this.kick = 0;
+    // push: the whole view is shoved the way the blow went and eases back. Never into a wall.
+    const P = this.push;
+    if (P.far > 0) {
+      P.t += dt; const far = P.far * pushCurve(P.t) * room; if (P.t >= PUSH_TIME) P.far = 0;
+      const tx = cx + P.x * far, tz = cz + P.z * far;
+      if (far > 0 && (col?.segmentHit?.(cx, cy, cz, tx, cy, tz, clearance) ?? 1) === 1 && (world?.trunkHit?.(cx, cz, tx, tz) ?? 1) === 1 && (world?.heightAt?.(tx, tz) ?? -1e9) + .3 <= cy) { cx = tx; cz = tz; lx += P.x * far * .8; lz += P.z * far * .8; }
+    }
     // A giant that has walked over the lens: slide the lens round its skin. Seen from within it is only loose limbs.
     const giant = this.boss;
     if (giant?.position && giant.alive !== false && giant.visible !== false) {
@@ -435,6 +466,7 @@ export class OrbitCamera {
     this.lastAspect = cam.aspect;
     this.fovSmooth += (fovT - this.fovSmooth) * (1 - Math.exp(-dt * 5));
     this.fovPunch = this.fovPunch > 0.01 ? this.fovPunch * Math.exp(-9 * dt) : 0;
-    cam.fov = this.fovSmooth + 5 * this.sprintK - this.fovPunch; cam.updateProjectionMatrix();
+    // A dash or a gallop opens the lens by itself; where sprint and rush already did, only the rest is added.
+    cam.fov = this.fovSmooth + Math.max(5 * this.sprintK, Math.min(6, 9 * this.pace) - (a.rush ?? 0) * 9 * (this.reducedMotion ? 0 : 1)) - this.fovPunch; cam.updateProjectionMatrix();
   }
 }

@@ -45,3 +45,11 @@ test('every Oath realm has a distinct, bounded mood', () => {
  assert.equal(realmMood('nowhere'),REALM_MOOD.meadow);
  assert.ok(CinematicGrade.uniforms.shadowTint&&CinematicGrade.fragmentShader.includes('vignette'));
 });
+import { lavaLights } from './practical-lights.js';
+import { lavaAt, heightAt } from '../../../shared/terrain.js';
+test('molten channels light their banks, and only they', () => {
+ const at=OATHS.find(o=>o.biome==='volcanic').center,lit=lavaLights(lavaAt,heightAt,at);
+ assert.ok(lit.length>12&&lit.length<260,String(lit.length));
+ for(const l of lit){assert.ok(lavaAt(l.x,l.z)>.9);assert.ok(l.y>heightAt(l.x,l.z)&&l.range<=20);}
+ assert.equal(lavaLights(lavaAt,heightAt,OATHS.find(o=>o.biome==='meadow').center).length,0);
+});

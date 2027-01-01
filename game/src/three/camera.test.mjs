@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { PerspectiveCamera, Vector3, Group } from 'three';
-import { OrbitCamera, CAM, REST } from './camera.js';
+import { OrbitCamera, CAM, REST, DEAD_ZONE, LONGEST_SHAKE, PUSH_TIME, paceOf } from './camera.js';
 
 registerHooks({ resolve(id, context, next) {
   return next(id.startsWith('@shared/') ? new URL('../../../shared/' + id.slice(8), import.meta.url).href : id, context);
@@ -85,7 +85,7 @@ test('live motion preferences suppress lead, shake and sprint lens changes', () 
   assert.equal(camera.lead.length(),0);assert.ok(Math.abs(camera.cam.fov-65)<.01);
   prefs.set('reduceMotion',false);prefs.set('cameraLead',true);
   for(let i=0;i<120;i++){actor.root.position.x+=.2;camera.update(1/60);}
-  assert.ok(camera.lead.length()>.5&&camera.lead.length()<=.8);
+  assert.ok(camera.lead.length()>.5&&camera.lead.length()<=1.15);
   actor.root.position.x+=500;camera.update(1/60);
   assert.ok(camera.lead.length()<.8);
  } finally {camera.dispose();for(const k of ['cameraFov','reduceMotion','cameraLead'])prefs.set(k,DEFAULTS[k]);}
@@ -348,3 +348,47 @@ function bossRig(aspect, boss) {
   const root = { position: new Vector3(), rotation: { y: 0 }, scaling: { y: 1 } }; orbit.follow({ root, body: { height: 1.8 } });
   return { orbit, step: () => orbit.update(1 / 30) };
 }
+
+test('small steps hardly stir the camera; walking off is followed, and no speed outruns the picture', () => {
+  const { camera, actor } = setup(); camera.intro = null; run(camera, 1);
+  const from = camera.pivot.x; actor.root.position.x += DEAD_ZONE * .5; run(camera, .15);
+  assert.ok(Math.abs(camera.pivot.x - from) < DEAD_ZONE * .12, `moved ${camera.pivot.x - from}`);
+  run(camera, 6); assert.ok(Math.abs(camera.pivot.x - actor.root.position.x) < .02, 'and it drifts home in the end');
+  let worst = 0; run(camera, 2, () => { actor.root.position.x += 9 / 60; }); worst = actor.root.position.x - camera.pivot.x;
+  assert.ok(worst > .3 && worst < .9, `a sprint leads by ${worst}`); camera.dispose();
+  for (const aspect of [16 / 9, 390 / 844]) for (const way of [1, -1]) {
+    const { camera: c, actor: a } = setup(); c.intro = null; c.cam.aspect = aspect; run(c, 1);
+    run(c, 1.5, () => { a.root.position.x += way * 24 / 60; const at = project(c, a.root.position.x, 1, 0); assert.ok(Math.abs(at.x) < .97, `${aspect}: ${at.x}`); }); c.dispose();
+  }
+});
+test('the view leads a little to the side a standing hero faces', () => {
+  const { camera, actor } = setup(); camera.intro = null; actor.root.rotation.y = -Math.PI / 2; run(camera, 3);
+  const right = new Vector3(1, 0, 0).applyQuaternion(camera.cam.quaternion), side = camera.lead.dot(right), faces = new Vector3(-1, 0, 0).dot(right);
+  assert.ok(faces > .9 && side > .2 && side < .35, `${side}`); actor.root.rotation.y = 0; run(camera, 4); assert.ok(camera.lead.length() < .02); camera.dispose();
+});
+test('a blow shoves the view its own way, is home in a fifth of a second, and heeds the slider, reduced motion and walls', () => {
+  const heard = {}, shove = (slider, { reduced = false, wall = false } = {}) => {
+    const { ctx, actor } = setup(); ctx.bus = { on: (n, f) => { heard[n] = f; return () => {}; } };
+    const camera = new OrbitCamera(ctx); camera.follow(actor); camera.shakeScale = slider; camera.reducedMotion = reduced; run(camera, 1);
+    const rest = camera.cam.position.clone(); if (wall) ctx.collision = { segmentHit: (ax, ay, az, bx, by, bz, pad) => bx - ax > .001 && Math.abs(az - bz) < 1e-6 && Math.abs(ay - by) < 1e-6 && pad > .3 && ax < -.2 ? 0 : 1 };
+    heard['camera:kick']({ strength: 0, dx: 1, dz: 0, push: .2 }); let far = 0, t = 0, over = 0; while (t < .6) { camera.update(1 / 60); t += 1 / 60; const off = camera.cam.position.x - rest.x; far = Math.max(far, off); if (off > .002) over = t; } camera.dispose(); return { far, over };
+  };
+  const full = shove(1); assert.ok(full.far > .1 && full.far <= .2, `${full.far}`); assert.ok(full.over <= PUSH_TIME + .02, `${full.over}`);
+  assert.ok(shove(.5).far < full.far * .6); assert.equal(shove(0).far, 0); assert.equal(shove(1, { reduced: true }).far, 0);
+});
+test('every shake is gone within half a second', () => {
+  const heard = {}, { ctx, actor } = setup(); ctx.bus = { on: (n, f) => { heard[n] = f; return () => {}; } }; const camera = new OrbitCamera(ctx); camera.follow(actor); run(camera, 1);
+  const rest = camera.cam.position.clone();
+  for (const e of [{ strength: 1.5, duration: 1.1 }, { intensity: .6 }, { strength: .3, duration: .7 }]) {
+    heard['camera:shake'](e); camera.update(1 / 60); assert.ok(camera.shake > 0 && camera.cam.position.distanceTo(rest) > 1e-4);
+    run(camera, LONGEST_SHAKE); assert.equal(camera.shake, 0); assert.ok(camera.cam.position.distanceTo(rest) < .002);
+  }
+  camera.dispose();
+});
+test('pace: none at a run, some in a sprint, plain at a gallop, full in a dive; the lens opens with it and closes again', () => {
+  assert.equal(paceOf(6.5), 0); assert.ok(paceOf(9) > .15 && paceOf(9) < .35); assert.ok(paceOf(14.5) > .5 && paceOf(14.5) < .75); assert.equal(paceOf(27), 1);
+  const { camera, actor } = setup(); camera.intro = null; run(camera, 1); const fov = camera.cam.fov;
+  run(camera, .6, () => { actor.root.position.z += 20 / 60; }); assert.ok(camera.cam.fov > fov + 3); assert.ok(camera.cam.userData.pace > .7);
+  run(camera, 2); assert.ok(Math.abs(camera.cam.fov - fov) < .1); camera.reducedMotion = true;
+  run(camera, .6, () => { actor.root.position.z += 20 / 60; }); assert.ok(camera.cam.userData.pace < .01 && Math.abs(camera.cam.fov - fov) < .1); camera.dispose();
+});

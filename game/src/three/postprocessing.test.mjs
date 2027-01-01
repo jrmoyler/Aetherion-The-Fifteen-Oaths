@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DepthTexture, DirectionalLight, FogExp2, Scene, PerspectiveCamera, SRGBColorSpace } from 'three';
-import { createPostprocessing } from './postprocessing.js';
+import { createPostprocessing, gloom, glowFor } from './postprocessing.js';
 import { TIERS } from '../core/quality.js';
 
 test('real Three pass constructors resize and release at every quality tier', () => {
@@ -12,6 +12,7 @@ test('real Three pass constructors resize and release at every quality tier', ()
   assert.equal(p.features.bloom,name!=='low');
   assert.equal(p.features.lightShafts,name==='high'||name==='ultra');
   assert.equal(p.features.motionBlur,name==='high'||name==='ultra');
+  assert.equal(p.features.depthOfField,name==='high'||name==='ultra');
   p.resize(1280,720,1);p.resize(390,844,.6);
   assert.equal(p.depthTexture.image.width,117);assert.equal(p.depthTexture.image.height,253);
   p.dispose();
@@ -172,11 +173,12 @@ test('the High pass sequence never samples the active attachment and recovers it
   // The same with sunlit air and a moving camera: both passes join the chain and neither reads what it writes.
   const key = () => { const l = new DirectionalLight('#fff', 3); l.shadow.map = { depthTexture: new DepthTexture(4, 4) }; return l; };
   world.fog = new FogExp2('#fff', .002); world.userData.keyLights = { sun: key(), distant: key() }; camera.userData.shutter = 1;
+  p.passes.focus.aperture = .01;
   camera.position.x += .1; p.render(1 / 60);
-  assert.ok(p.passes.blur.enabled && p.passes.shafts.enabled);
+  assert.ok(p.passes.focus.enabled && p.passes.blur.enabled && p.passes.shafts.enabled);
   // A card that cannot keep up is spared both, moving camera or not.
   p.lean = true; camera.position.x += .1; p.render(1 / 60);
-  assert.ok(!p.passes.blur.enabled && !p.passes.shafts.enabled);
+  assert.ok(!p.passes.focus.enabled && !p.passes.blur.enabled && !p.passes.shafts.enabled);
   p.lean = false; camera.userData.shutter = 0; p.render(1 / 60);
   assert.equal(p.passes.blur.enabled, false);
   assert.ok(p.passes.shafts.enabled);
@@ -185,4 +187,10 @@ test('the High pass sequence never samples the active attachment and recovers it
   assert.throws(() => p.render(1 / 60), /lost scene target/);
   assert.equal(renderer.autoClear, true);
   p.dispose();
+});
+
+test('glow widens with the dark and by day is what it was', () => {
+  const profile = { bloomStrength: .26, bloomRadius: .12 }, day = glowFor(gloom({ r: .6, g: .6, b: .55 }), profile), night = glowFor(gloom({ r: .01, g: .015, b: .03 }), profile);
+  assert.deepEqual(day, { strength: .26, radius: .12, heat: 0 }); assert.equal(night.heat, 1);
+  assert.ok(night.strength > .5 && night.strength < .6 && night.radius > .55 && night.radius < .7); assert.equal(gloom(null), 0);
 });

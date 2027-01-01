@@ -24,6 +24,7 @@ import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
 import { initObjectiveBeacon } from './three/objectiveBeacon.js';
 import { createPostprocessing } from './three/postprocessing.js';
+import { initLens } from './three/lens.js';
 import { createProgramGate, createWarm } from './three/warm.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { heightAt } from '@shared/terrain.js';
@@ -206,7 +207,8 @@ async function startClient() {
     // Keep menu navigation alive while the local simulation and presentation are frozen.
     for(const u of updaters) if (simDt > 0 || u.order <= 0 || u.order >= 60) u.fn(simDt);
     if (simDt > 0) ctx.net.advanceStory();
-    if (!frozen || redraw) {
+    ctx.lens?.update();
+    if (!frozen || redraw || ctx.lens?.moving) {
       const p = ctx.actors?.player?.position ?? camera.position;
       trackKeyLight(p, atmosphere.sunOffset, camera);
       try { postprocessing.render(simDt, ctx.vfx?.renderPasses); }
@@ -271,6 +273,7 @@ async function startClient() {
   ctx.setLoading(.78, 'Equipping your hero');
   ctx.actors = await initActors(ctx);
   if (postprocessing.passes?.blur) postprocessing.passes.blur.bodies = (each) => ctx.actors.forEach(each);
+  ctx.lens = initLens(ctx);
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
   const disposeOathlight = initOathlight(ctx);
@@ -325,7 +328,7 @@ async function startClient() {
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
-    ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
+    ctx.sourceEnvironmentTexture?.dispose(); ctx.lens?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
   };
   trial?.start();
 }

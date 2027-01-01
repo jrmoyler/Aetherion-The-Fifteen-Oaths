@@ -8,6 +8,8 @@ export function cinematicProfile(quality = {}) {
     aoSamples: quality.name === 'ultra' ? 16 : 8, aoIntensity: .65,
     // Ray steps of the light shafts, and the depth-based motion blur. Both read the resolved scene depth.
     shafts: quality.ssao && high ? (quality.name === 'ultra' ? 28 : 18) : 0, motionBlur: Boolean(quality.ssao && high),
+    // Samples of the disc that softens the far distance (depthOfField.js); core/quality.js says which tiers have it.
+    focus: quality.ssao && high ? quality.depthOfField ?? 0 : 0,
     bloom: Boolean(quality.bloom), bloomStrength: .26, bloomRadius: .12, bloomThreshold: 1.9,
     contrast: 1.025, saturation: .98, vignette: .08,
     practicalLights: quality.name === 'low' ? 2 : quality.name === 'medium' ? 4 : 6,
@@ -61,9 +63,11 @@ export const CinematicGrade = {
   uniforms: {
     tDiffuse: { value: null }, contrast: { value: .38 }, saturation: { value: 1.0 }, vignette: { value: .28 },
     shadowTint: { value: [.12, .14, .2] }, lightTint: { value: [1, .96, .9] }, split: { value: .55 }, time: { value: 0 },
+    // Written by lens.js: how far the corners close in over the realm's own vignette, and how near a fire or under a roof one stands.
+    corner: { value: .1 }, hearth: { value: 0 },
   },
   vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, saturation, vignette, split, time; uniform vec3 shadowTint, lightTint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float contrast, saturation, vignette, split, time, corner, hearth; uniform vec3 shadowTint, lightTint; varying vec2 vUv;
   void main(){
     vec4 tex=texture2D(tDiffuse,vUv); vec3 c=clamp(tex.rgb,0.,1.);
     c=mix(c,c*c*(3.-2.*c),contrast);
@@ -73,8 +77,12 @@ export const CinematicGrade = {
     c+=st*sh*split*.45;
     vec3 lt=lightTint/max(dot(lightTint,vec3(.3333)),1e-3);
     c*=mix(vec3(1.),lt,l*l*split*.6);
-    vec2 p=vUv*2.-1.; float edge=smoothstep(.3,1.5,dot(p,p*vec2(.82,1.)));
-    c=mix(c,c*(.55+shadowTint*1.2),edge*vignette);
+    // All four corners alike, whatever the window's shape; the middle of each side much less. A light or a warning mark
+    // out there keeps most of its brightness, and the middle of the picture is left warm.
+    vec2 p=vUv*2.-1.; float edge=smoothstep(.45,1.9,dot(p,p)); l=dot(c,vec3(.2126,.7152,.0722));
+    float shade=edge*min(.8,vignette+corner)*(1.-.6*smoothstep(.45,.9,max(c.r,max(c.g,c.b))));
+    c=mix(c,c*(.34+shadowTint*.7),shade);
+    c*=1.+(1.-edge)*(.02+.07*hearth)*vec3(1.,.55,-.2);
     c+=(fract(sin(dot(gl_FragCoord.xy+time,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
     gl_FragColor=vec4(c,1.);}`,
 };

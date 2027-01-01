@@ -11,6 +11,11 @@ export const SHUTTER = 1 / 60;
 /** Longest streak, as a share of the picture's height. */
 export const LONGEST = .03;
 export const MOVERS = 8;
+/** Speed drawn towards the edges at full pace and full strength, as a share of the picture's height at its corners. The ground
+ *  alone streaks only where it is near; at a gallop or in a dive the rest of the view has to run past too. */
+export const RUSH = .034;
+/** How long the rush is this frame: the player's slider times how fast he goes, and nothing while he walks or fights on foot. */
+export const rushFor = (strength, pace) => RUSH * Math.min(1, Math.max(0, strength) * 1.4) * Math.min(1, Math.max(0, pace - .12) / .88);
 /** Further than this in one frame is a cut, not a movement: metres, and cosine of the turn. */
 const LEAP = 4, TURN = Math.cos(.6);
 
@@ -26,7 +31,7 @@ const fragmentShader = /* glsl */`
   uniform highp vec4 movers[ ${MOVERS} ];
   uniform highp vec4 travels[ ${MOVERS} ];
   uniform vec3 upward;
-  uniform float seen, aspect;
+  uniform float seen, aspect, rush;
   uniform int count;
   vec3 viewAt( vec2 p ) { vec4 v = inverseLens * vec4( p * 2. - 1., textureLod( sceneDepth, p, 0. ).r * 2. - 1., 1. ); return v.xyz / v.w; }
   void main() {
@@ -34,21 +39,25 @@ const fragmentShader = /* glsl */`
     float depth = textureLod( sceneDepth, at, 0. ).r;
     highp vec4 past = toPast * vec4( at * 2. - 1., depth * 2. - 1., 1. );
     vec2 streak = at - ( past.xy / past.w * .5 + .5 );
-    vec3 here = viewAt( at );
+    vec3 here = viewAt( at ); float sharp = 0.;
     // Movers are in view space: xyz the feet, w the height. travels: xyz the way travelled, w the radius.
     for ( int i = 0; i < count; i ++ ) {
       vec3 d = here - movers[ i ].xyz;
       float up = dot( d, upward ), side = length( d - upward * clamp( up, 0., movers[ i ].w ) );
       float own = 1. - smoothstep( travels[ i ].w * .8, travels[ i ].w * 1.15, side );
       if ( own <= 0. ) continue;
+      sharp = max( sharp, own );
       highp vec4 was = viewToPast * vec4( here - travels[ i ].xyz, 1. );
       streak = mix( streak, at - ( was.xy / was.w * .5 + .5 ), own );
     }
     // What the player aims at stays readable.
     vec2 centred = ( at - .5 ) * vec2( aspect, 1. );
     streak *= seen * mix( .35, 1., smoothstep( .05, .34, length( centred ) ) );
+    // Out from the middle, growing to the corners, longest on what is near; nobody's body, and hardly the sky.
+    float far = length( centred );
+    streak += centred / vec2( aspect, 1. ) / max( far, .01 ) * rush * smoothstep( .26, .95, far ) * ( 1. - sharp ) * mix( .3, 1., exp( here.z / 45. ) );
     float size = length( streak * vec2( aspect, 1. ) );
-    streak *= min( 1., ${LONGEST} / max( size, 1e-6 ) );
+    streak *= min( 1., ( ${LONGEST} + rush ) / max( size, 1e-6 ) );
     vec2 pixels = streak * vec2( textureSize( tDiffuse, 0 ) );
     if ( dot( pixels, pixels ) < .6 ) { gl_FragColor = pixel; return; }
     float jitter = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) );
@@ -76,14 +85,14 @@ export class MotionBlur extends Pass {
       tDiffuse: { value: null }, sceneDepth: { value: depth }, inverseLens: { value: camera.projectionMatrixInverse },
       toPast: { value: new Matrix4() }, viewToPast: { value: new Matrix4() }, upward: { value: new Vector3(0, 1, 0) },
       movers: { value: Array.from({ length: MOVERS }, () => new Vector4()) }, travels: { value: Array.from({ length: MOVERS }, () => new Vector4()) },
-      count: { value: 0 }, seen: { value: 0 }, aspect: { value: 1 } } });
+      count: { value: 0 }, seen: { value: 0 }, rush: { value: 0 }, aspect: { value: 1 } } });
     this.quad = new FullScreenQuad(this.material);
     this.now = new Matrix4(); this.eye = new Vector3(); this.look = new Vector3(); this.nearest = [];
   }
   /** Forget the last frame: after a resize, a lost context or a cut there is no motion to show. */
   reset() { this.started = false; this.known = new WeakMap(); }
   /** Once a frame, drawn or not. True when this frame has motion worth a pass. */
-  advance(dt, strength) {
+  advance(dt, strength, pace = 0) {
     const { camera, material: { uniforms: u } } = this;
     camera.updateMatrixWorld();
     this.now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -94,7 +103,7 @@ export class MotionBlur extends Pass {
       u.viewToPast.value.multiplyMatrices(this.past, camera.matrixWorld);
       u.toPast.value.multiplyMatrices(u.viewToPast.value, camera.projectionMatrixInverse);
       u.upward.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
-      u.seen.value = seen; u.aspect.value = camera.aspect || 1;
+      u.seen.value = seen; u.rush.value = rushFor(strength, pace); u.aspect.value = camera.aspect || 1;
     }
     this.follow(seen > 0);
     // A paused game holds its last picture; keep the pose so play resumes without a jolt.
