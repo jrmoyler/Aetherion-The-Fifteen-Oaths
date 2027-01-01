@@ -2,9 +2,9 @@
 // asks the key light's own near shadow map, the one that shades the ground and the shafts. Out in the open nobody sees
 // dust, so a speck shows by how much shade stands round its light. Medium has no light shafts; there the specks alone
 // say that the light comes down in beams. Low has no shadow map and draws none.
-import { BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Sphere, Vector2, Vector3 } from 'three';
+import { BasicShadowMap, BufferAttribute, BufferGeometry, Color, Points, ShaderMaterial, Sphere, Vector2, Vector3, VSMShadowMap } from 'three';
 
-const COUNT = { medium: 240, high: 520, ultra: 700 }, BOX = [20, 8, 20];
+const COUNT = { medium: 460, high: 900, ultra: 1200 }, BOX = [25, 9, 25];
 /** How dusty each realm's air is, and what floats in it (a tint on the sunlight). */
 export const DUST = Object.freeze({
   forest: [1, '#ffeec2'], marsh: [.9, '#f2f5b8'], industrial: [1, '#ffd9ae'], canyon: [.85, '#ffe0bd'], badlands: [.85, '#ffdcc0'], plateau: [.8, '#ffe6b8'], volcanic: [.8, '#ffc9a0'],
@@ -23,25 +23,28 @@ const VERTEX = /* glsl */`
   #else
     uniform highp sampler2D uShade; float lit(vec3 p) { return step(p.z, textureLod(uShade, p.xy, 0.).r); }
   #endif
-  varying float vShow, vWide;
+  varying float vShow, vWide, vAhead;
   float sunAt(vec3 w) { vec4 p = uSunMatrix * vec4(w, 1.); vec3 q = p.xyz / p.w; vec2 d = abs(q.xy - .5); return max(d.x, d.y) > .49 || q.z > 1. ? 1. : lit(q); }
   void main() {
     const vec3 box = vec3(${BOX.map((v) => v.toFixed(1)).join(', ')});
     float t = uTime, a = seed.x * 6.28;
     vec3 drift = vec3(uWind.x * .16 * t + sin(t * .23 + a * 3.) * .5, sin(t * .17 + a) * .35 - t * .018 * (.4 + seed.y), uWind.y * .16 * t + cos(t * .19 + a * 5.) * .5);
     // They belong to the world, not to the camera: the box moves over an endless field of them.
-    vec3 w = uEye + mod(position + drift - uEye, box) - box * .5;
+    // One that would hang in the shade looks for a place in the light instead, so that beams in a dark wood are full of
+    // them and no more are needed for it; the box stands on the ground rather than half below it.
+    vec3 mid = uEye + vec3(0., 2.4, 0.), w; float here = 0.;
+    for (int i = 0; i < 6; i ++) { w = mid + mod(position + drift + float(i) * vec3(7.1, 3.3, 11.7) - mid, box) - box * .5; here = sunAt(w); if (here > .6) break; }
     vec4 eye = viewMatrix * vec4(w, 1.); float away = -eye.z;
-    float here = sunAt(w), round = (sunAt(w + vec3(1.7, .6, 0.)) + sunAt(w + vec3(-1.2, .9, 1.3)) + sunAt(w + vec3(-.3, 1.8, -1.9)) + sunAt(w + vec3(2.6, -.4, 2.2))) * .25;
+    float round = (sunAt(w + vec3(1.7, .6, 0.)) + sunAt(w + vec3(-1.2, .9, 1.3)) + sunAt(w + vec3(-.3, 1.8, -1.9)) + sunAt(w + vec3(2.6, -.4, 2.2))) * .25;
     // Dust throws light forward: it gleams between the eye and the sun, and is hardly there the other way.
-    float toward = .5 + .5 * dot(normalize(w - uEye), uToSun), glint = .7 + .3 * sin(t * (.5 + seed.z * 1.1) + a * 7.);
-    vShow = here * (.16 + .84 * smoothstep(.02, .4, 1. - round)) * (.5 + .5 * toward * toward) * glint * smoothstep(.7, 1.8, away) * smoothstep(box.x * .5, box.x * .3, length(w - uEye));
-    gl_Position = projectionMatrix * eye; gl_PointSize = clamp(uTall * (.01 + .009 * seed.y) / max(away, .5), 1.6, 6.); vWide = gl_PointSize;
+    float toward = .5 + .5 * dot(normalize(w - uEye), uToSun), ahead = toward * toward * toward * toward, glint = .7 + .3 * sin(t * (.5 + seed.z * 1.1) + a * 7.);
+    vShow = here * mix(.12 + .88 * smoothstep(.02, .4, 1. - round), 1., ahead * .6) * (.22 + .78 * ahead) * glint * smoothstep(.7, 1.8, away) * smoothstep(box.x * .5, box.x * .34, length(w - uEye)); vAhead = ahead;
+    gl_Position = projectionMatrix * eye; gl_PointSize = clamp(uTall * (.016 + .018 * seed.y * seed.y) * (1. + .5 * ahead) / max(away, .5), 2.2, uTall * .011); vWide = gl_PointSize;
     if (vShow < .01) gl_Position = vec4(2., 2., 2., 1.);
   }`;
 const FRAGMENT = /* glsl */`
-  uniform vec3 uTint; uniform float uShow; varying float vShow, vWide;
-  void main() { float d = length(gl_PointCoord - .5), a = vShow * uShow * clamp((.5 - d) * vWide * .7 + .4, 0., 1.); if (a < .01) discard; gl_FragColor = vec4(uTint, a);
+  uniform vec3 uTint; uniform float uShow; varying float vShow, vWide, vAhead;
+  void main() { float d = length(gl_PointCoord - .5), a = vShow * uShow * clamp((.5 - d) * vWide * .7 + .4, 0., 1.); if (a < .01) discard; gl_FragColor = vec4(min(uTint * (1. + 1.1 * vAhead), vec3(1.8)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -53,9 +56,11 @@ export function createAirMotes(ctx) {
   for (let i = 0; i < count * 3; i++) { at[i] = rnd() * BOX[i % 3]; seed[i] = rnd(); }
   const geometry = new BufferGeometry(); geometry.setAttribute('position', new BufferAttribute(at, 3)); geometry.setAttribute('seed', new BufferAttribute(seed, 3)); geometry.boundingSphere = new Sphere(new Vector3(), 1e5);
   const uniforms = { uShade: { value: null }, uSunMatrix: { value: null }, uEye: { value: new Vector3() }, uToSun: { value: new Vector3(0, 1, 0) }, uWind: { value: new Vector2() }, uTime: { value: 0 }, uTall: { value: 720 }, uTint: { value: new Color() }, uShow: { value: 0 } };
-  const material = new ShaderMaterial({ name: 'dust in the beams', uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false });
+  // Said at once which kind of shadow map it will read, so that the program linked behind the loading screen is the one used.
+  let kind = ctx.renderer?.shadowMap?.type !== BasicShadowMap && ctx.renderer?.shadowMap?.type !== VSMShadowMap;
+  const material = new ShaderMaterial({ name: 'dust in the beams', defines: kind ? { COMPARE: '' } : {}, uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false });
   const points = new Points(geometry, material); points.name = 'Dust in the beams'; points.frustumCulled = false; points.visible = false; points.renderOrder = 2; ctx.scene.add(points);
-  const tint = new Color('#fff'), goal = new Color(); let known = '', kind = null;
+  const tint = new Color('#fff'), goal = new Color(); let known = '';
   return {
     points,
     update(dt, { biome, daylight, wet, wind, direction }) {

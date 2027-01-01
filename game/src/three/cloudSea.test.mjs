@@ -25,6 +25,6 @@ test('nobody below it ever sees it; above it it is there, and it stands back fro
   ctx.actors.player.position.y += 60; sea.update(.1, sky, true); assert.equal(sea.uniforms.uWalker.value.w, 0, 'whole under the wing');
   for (let i = 0; i < 20; i++) sea.update(.1, sky);
   camera.position.y = DECK - 5; let white = 0; for (let i = 0; i < 30; i++) { sea.update(.05, sky); white = Math.max(white, sea.white); }
-  assert.ok(white > .9, 'a breath of white'); assert.ok(sea.white < .05); assert.equal(sea.uniforms.uShow.value, 0); assert.ok(SWELL < 40);
+  assert.ok(white > .9, 'a breath of white'); assert.ok(sea.white < .05); assert.equal(sea.uniforms.uShow.value, 0); assert.ok(SWELL < 60);
   sea.dispose(); assert.equal(scene.children.length, 0);
 });

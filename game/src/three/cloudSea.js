@@ -12,7 +12,7 @@ import { heightAt } from '../../../shared/terrain.js';
 import { AIR_PARS, AIR_UNIFORMS } from './aerial.js';
 
 /** Height of the cloud tops, and how deep the hollows between them go. Metres. */
-export const DECK = 130, SWELL = 36;
+export const DECK = 130, SWELL = 58;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /**
@@ -27,20 +27,24 @@ export function whiteOf(t, { flying = true, still = false } = {}) {
   return (flying ? 1 : .45) * (still ? .6 : 1) * (t < 0 ? 0 : t < rise ? smooth(0, rise, t) : 1 - smooth(rise + hold, rise + hold + fall, t));
 }
 
-// ---------- the billows: tileable, r height, gb slope. Heaps with sharp seams between them, smaller heaps on each.
+// ---------- the billows: tileable, r height, gb slope. Round heaps of uneven size that lean into one another with sharp
+// seams between; smaller heaps sit on the big ones, most on their crowns, as on the top of a real one.
 const N = 256;
 const hash = (x, y, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-/** Distance to the nearest heap's middle, 0..1, `n` heaps across the tile. */
+/** Height of the tallest heap here, 0..1, `n` heaps across the tile. */
 function heap(u, v, n, s) {
-  const x = u * n, y = v * n, xi = Math.floor(x), yi = Math.floor(y); let near = 4;
-  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const cx = ((xi + i) % n + n) % n, cy = ((yi + j) % n + n) % n, a = xi + i + .1 + .8 * hash(cx, cy, s) - x, b = yi + j + .1 + .8 * hash(cx, cy, s + 7) - y; near = Math.min(near, a * a + b * b); }
-  return Math.sqrt(near);
+  const x = u * n, y = v * n, xi = Math.floor(x), yi = Math.floor(y); let top = 0;
+  for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+    const cx = ((xi + i) % n + n) % n, cy = ((yi + j) % n + n) % n, a = xi + i + .15 + .7 * hash(cx, cy, s) - x, b = yi + j + .15 + .7 * hash(cx, cy, s + 7) - y, size = hash(cx, cy, s + 13), wide = .7 + .35 * size;
+    top += (Math.max(0, 1 - (a * a + b * b) / (wide * wide)) ** .72 * (.55 + .45 * size)) ** 9;
+  }
+  return Math.min(1, top ** (1 / 9)); // nearly the tallest: vapour has no edge where two heaps meet
 }
-const wave = (u, v) => Math.sin(6.2832 * (u + .15 * Math.sin(6.2832 * v))) * Math.sin(6.2832 * (v + .2 * Math.sin(6.2832 * u)));
 export function billowAt(u, v) {
-  const bend = .012, a = u + bend * Math.sin(6.2832 * (v * 5 + .3)), b = v + bend * Math.sin(6.2832 * (u * 4 + .7));
-  let h = 0, w = 0; for (const [n, k, s] of [[4, .5, 1], [9, .28, 2], [20, .15, 3], [43, .07, 4]]) { const d = Math.min(1, heap(a, b, n, s)); h += k * (1 - d * d); w += k; }
-  return clamp((h / w) * .86 + .14 * (.5 + .5 * wave(u, v)));
+  // Bent a little, or the seams would be straight lines; but hardly, for a sheared heap is a streak.
+  const a = 6.283185307, x = u + .009 * Math.sin(a * (v * 4 + .3)), y = v + .009 * Math.sin(a * (u * 3 + .7)); u = x; v = y;
+  let h = .68 * heap(u, v, 5, 1); const on = () => .35 + .65 * Math.min(1, h / .6);
+  h += .21 * heap(u, v, 12, 2) * on(); h += .08 * heap(u, v, 27, 3) * on(); h += .03 * heap(u, v, 58, 4) * on(); return clamp(h);
 }
 function* paintBillows() {
   const field = new Float32Array(N * N), data = new Uint8Array(N * N * 4);
@@ -67,7 +71,7 @@ function* surveyLand(cx, cz) {
 
 /** Rings round the eye, each a little wider than the last, so that billows are as fine near by as they need to be. */
 export function seaGrid(low) {
-  const around = low ? 64 : 144, rings = low ? 44 : 104, reach = 3900, first = 2.5, grow = Math.pow(reach / first, 1 / (rings - 1));
+  const around = low ? 72 : 200, rings = low ? 48 : 128, reach = 3900, first = 2.5, grow = Math.pow(reach / first, 1 / (rings - 1));
   const at = new Float32Array((rings * around + 1) * 3), index = []; let r = first;
   for (let k = 0; k < rings; k++, r *= grow) for (let i = 0; i < around; i++) { const a = (i + (k % 2) * .5) / around * Math.PI * 2, o = (1 + k * around + i) * 3; at[o] = Math.cos(a) * r; at[o + 2] = Math.sin(a) * r; }
   for (let i = 0; i < around; i++) index.push(0, 1 + (i + 1) % around, 1 + i);
@@ -75,9 +79,11 @@ export function seaGrid(low) {
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(at, 3)); g.setIndex(index); g.boundingSphere = new Sphere(new Vector3(), 1e5); return g;
 }
 
+/** How much of the height each of the three sizes has: heaps of 200, 75 and 26 m, with theirs on them. */
+const PART = [.56, .31, .13];
 const FIELD = /* glsl */`
   uniform sampler2D uBillow; uniform vec2 uDrift;
-  const vec3 TILE = vec3(1. / 1150., 1. / 410., 1. / 128.);
+  const vec3 TILE = vec3(1. / 1010., 1. / 370., 1. / 131.);
   vec2 P1(vec2 p) { return (p + uDrift) * TILE.x; }
   vec2 P2(vec2 p) { return (mat2(.8, .6, -.6, .8) * p + uDrift * 1.3) * TILE.y; }
   vec2 P3(vec2 p) { return (mat2(.28, -.96, .96, .28) * p + uDrift * 1.9) * TILE.z; }
@@ -88,8 +94,8 @@ const VERTEX = /* glsl */`
   void main() {
     vec3 w = vec3(position.x + cameraPosition.x, ${DECK.toFixed(1)}, position.z + cameraPosition.z);
     // Read the field as coarsely as the grid is here, or it would shimmer between the vertices.
-    float cell = max(length(position.xz) * .05, 1.5), a = textureLod(uBillow, P1(w.xz), log2(cell * ${(N / 1150).toFixed(4)})).r, b = textureLod(uBillow, P2(w.xz), log2(cell * ${(N / 410).toFixed(4)})).r;
-    vRise = a * .64 + b * .36; w.y -= (1. - vRise) * ${SWELL.toFixed(1)};
+    float cell = max(length(position.xz) * .05, 1.5), a = textureLod(uBillow, P1(w.xz), log2(cell * ${(N / 1010).toFixed(4)})).r, b = textureLod(uBillow, P2(w.xz), log2(cell * ${(N / 370).toFixed(4)})).r, c = textureLod(uBillow, P3(w.xz), log2(cell * ${(N / 131).toFixed(4)})).r;
+    vRise = a * ${PART[0]} + b * ${PART[1]} + c * ${PART[2]}; w.y -= (1. - vRise) * ${SWELL.toFixed(1)};
     vAt = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
   }`;
 const FRAGMENT = /* glsl */`
@@ -99,27 +105,28 @@ const FRAGMENT = /* glsl */`
   void main() {
     vec2 p = vAt.xz; vec3 way = vAt - cameraPosition; float away = length(way); way /= away;
     vec4 a = texture2D(uBillow, P1(p)), b = texture2D(uBillow, P2(p)), c = texture2D(uBillow, P3(p));
-    float fine = smoothstep(620., 60., away), rise = a.r * .6 + b.r * .32 + c.r * .08;
+    // What is small is let go with distance: drawn flat by the low angle it would be streaks, and cloud has none.
+    float fine = smoothstep(520., 90., away), mid = mix(.25, 1., smoothstep(2200., 500., away)), rise = mix(a.r * ${PART[0]} + b.r * ${PART[1]} + c.r * ${PART[2]}, vRise, .5);
     // --- where it is thin: over land that nearly reaches it, round somebody on foot, and everywhere as it burns off
     vec2 q = (p - uLandAt) / ${SPAN.toFixed(1)} + .5; float inside = step(max(abs(q.x - .5), abs(q.y - .5)), .5);
-    float over = vAt.y - texture2D(uLand, q).r, rag = (b.r - .5) * 9. + (c.r - .5) * 7.;
-    float thick = mix(1., smoothstep(1., 17., over + rag), inside);
+    float over = vAt.y - texture2D(uLand, q).r, rag = (b.r - .5) * 16. + (c.r - .5) * 12.;
+    float thick = mix(1., smoothstep(-2., 26., over + rag), inside);
     thick *= mix(1., smoothstep(uWalker.z, uWalker.z * 2.1, distance(p, uWalker.xy) + rag * 2.), uWalker.w);
     float closed = smoothstep(0., .2, rise + uCover * 1.25 - 1.02);
     float alpha = thick * closed * uShow; if (alpha < .015) discard;
     // --- light: slopes of all three sizes, and the shadow of the billows between here and a low sun
-    const vec3 UNIT = vec3(${[1150, 410, 128].map((t, i) => (SWELL * [.64, .3, .05][i] * SLOPE / t).toFixed(5)).join(', ')});
-    vec2 sa = (a.gb - .5) * 2. * UNIT.x, sb = (b.gb - .5) * 2. * mat2(.8, -.6, .6, .8) * UNIT.y, sc = (c.gb - .5) * 2. * mat2(.28, .96, -.96, .28) * UNIT.z * fine;
+    const vec3 UNIT = vec3(${[1010, 370, 131].map((t, i) => (SWELL * PART[i] * SLOPE / t).toFixed(5)).join(', ')});
+    vec2 sa = (a.gb - .5) * 2. * UNIT.x, sb = (b.gb - .5) * 2. * mat2(.8, .6, -.6, .8) * UNIT.y * mid, sc = (c.gb - .5) * 2. * mat2(.28, -.96, .96, .28) * UNIT.z * fine * .7;
     vec3 n = normalize(vec3(-(sa.x + sb.x + sc.x), .7, -(sa.y + sb.y + sc.y)));
-    float lit = smoothstep(-.4, .85, dot(n, uSun)), open = 1.;
+    float lit = smoothstep(-.3, .8, dot(n, uSun)), open = 1.;
     #ifdef SHADOWED
       vec2 along = uSun.xz / max(length(uSun.xz), .01); float climb = max(uSun.y / max(length(uSun.xz), .01), .09), from = rise * ${SWELL.toFixed(1)};
-      for (int i = 1; i <= 4; i ++) { float s = float(i * i) * 7.; vec2 o = p + along * s; float h = (textureLod(uBillow, P1(o), 1.).r * .64 + textureLod(uBillow, P2(o), 1.).r * .36) * ${SWELL.toFixed(1)}; open = min(open, 1. - smoothstep(0., 12., h - from - climb * s) * .7); }
+      for (int i = 1; i <= 5; i ++) { float s = float(i * i) * 8.; vec2 o = p + along * s; float h = (textureLod(uBillow, P1(o), 2.).r * ${PART[0]} + textureLod(uBillow, P2(o), 2.).r * ${PART[1]} + .05) * ${SWELL.toFixed(1)}; open = min(open, 1. - smoothstep(0., 16., h - from - climb * s) * .8); }
     #endif
     lit *= open;
     // Light goes in and comes out again: seams stay blue, crowns glow, and toward the sun every thin edge burns.
-    float deep = smoothstep(.1, .62, rise), toward = pow(max(0., dot(way, uSun)), 5.);
-    vec3 colour = mix(uShade * (.74 + .34 * deep), uTop, lit * (.55 + .45 * deep));
+    float deep = smoothstep(.16, .74, rise) * (.55 + .45 * smoothstep(.15, .6, b.r)), toward = pow(max(0., dot(way, uSun)), 5.);
+    vec3 colour = mix(uShade * (.6 + .5 * deep), uTop, lit * (.55 + .45 * deep));
     colour += uGlow * toward * (.12 + .5 * lit) * (1. - .5 * deep);
     colour += uShade * .22 * pow(1. - max(0., dot(-way, n)), 3.);
     float air = fogDensity * away * airShare(cameraPosition.y, vAt.y) * 1.15, far = max(1. - exp(-air * air), smoothstep(2500., 3800., away));
@@ -176,7 +183,7 @@ export function createCloudSea(ctx) {
       u.uDrift.value.x -= (wind?.x ?? 1) * dt * .6; u.uDrift.value.y -= (wind?.z ?? .4) * dt * .6;
       // Under the wing it is whole; whoever stands on a slope above it keeps the ground round their feet.
       const lift = body.y - Math.max(ground, DECK - SWELL); u.uWalker.value.set(body.x, body.z, 34, body === eye ? 0 : 1 - smooth(6, 30, lift));
-      if (direction.y > -.06) u.uSun.value.copy(direction).setY(Math.max(direction.y, .05)).normalize(); else u.uSun.value.copy(moon.set(-direction.x, Math.max(.35, -direction.y), -direction.z)).normalize();
+      if (direction.y > -.06) u.uSun.value.copy(direction).setY(Math.max(direction.y, .16)).normalize(); else u.uSun.value.copy(moon.set(-direction.x, Math.max(.35, -direction.y), -direction.z)).normalize();
       const day = 1 - night, dusk = Math.max(golden, .25 * day);
       u.uTop.value.copy(noon).lerp(pink, dusk * .72).multiplyScalar(.98 - golden * .06).lerp(tmp.copy(nightTop).multiplyScalar(.34), night);
       u.uShade.value.copy(blue).multiplyScalar(.8 - golden * .18).lerp(nightDeep, night);

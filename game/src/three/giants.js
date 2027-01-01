@@ -123,12 +123,13 @@ function walker() {
   return b.done();
 }
 const MAKE = { leviathan, ray, walker };
-/** What each does: metres a second, height of its own zero over sea or ground, how it moves. */
-const LIFE = { leviathan: { pace: 2.6, wave: [1.5, .045, .5], sink: 1 }, ray: { pace: 4.2, wave: [2.2, .035, .55], sink: 95 }, walker: { pace: 3.1, wave: [0, 0, .62], sink: -2 } };
+/** What each does: metres a second, height of its own zero over sea or ground, how it moves, how large it is beside its plan, how much
+ * of it the banks of air take, how bright its edge. */
+const LIFE = { leviathan: { pace: 2.6, wave: [1.5, .045, .5], sink: 1, size: 1.55, air: .2, rim: .85 }, ray: { pace: 4.2, wave: [2.2, .035, .55], sink: 135, size: 2.1, air: .3, rim: 1 }, walker: { pace: 3.1, wave: [0, 0, .62], sink: -2, size: 1.3, air: .34, rim: .5 } };
 export const giantBody = (kind) => MAKE[kind]();
 
 const VERTEX = /* glsl */`
-  attribute vec4 swing; uniform float uTime, uCalm; uniform vec3 uWave; varying vec3 vNormalW, vAt; varying float vLow;
+  attribute vec4 swing; uniform float uTime, uCalm, uTail; uniform vec3 uWave; varying vec3 vNormalW, vAt; varying float vLow;
   void main() {
     vec3 p = position, n = normal; float beat = uTime * uWave.z;
     if (swing.w > 1.5) { float a = swing.z * sin(beat * 1.3 - abs(swing.y) * 1.5) * uCalm * smoothstep(4., 80., abs(p.x)) * sign(p.x), c = cos(a), s = sin(a); p.xy = mat2(c, s, -s, c) * (p.xy - vec2(0., swing.x)) + vec2(0., swing.x); n.xy = mat2(c, s, -s, c) * n.xy; }
@@ -136,20 +137,21 @@ const VERTEX = /* glsl */`
       float a = swing.z * sin(beat * 2. + swing.y), lift = max(0., cos(beat * 2. + swing.y)), down = 1. - smoothstep(0., swing.x, p.y), c = cos(a), s = sin(a);
       p.yz = mat2(c, -s, s, c) * (p.yz - vec2(swing.x, 0.)) + vec2(swing.x, 0.); p.y += lift * down * 9.; n.yz = mat2(c, -s, s, c) * n.yz;
     }
+    float back = smoothstep(-20., -125., p.z); p.y += uTail * 62. * back * back; p.z += uTail * 30. * back * back; // the tail stands up out of the sea
     p.y += uWave.x * uCalm * sin(p.z * uWave.y + beat * 1.6); p.x += uWave.x * 2. * uCalm * sin(p.z * uWave.y * .8 + beat);
     vec4 w = modelMatrix * vec4(p, 1.); vAt = w.xyz; vLow = p.y; vNormalW = mat3(modelMatrix) * n; gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 const FRAGMENT = /* glsl */`
-  uniform float uTime, uShow, uFloor; uniform vec3 uBody, uAir, uRim, uLight; varying vec3 vNormalW, vAt; varying float vLow;
+  uniform float uTime, uShow, uFloor, uFade, uBank; uniform vec3 uBody, uAir, uRim, uLight; varying vec3 vNormalW, vAt; varying float vLow;
   float hash(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + 1.), f.x), f.y), f.z); }
   void main() {
     vec3 n = normalize(vNormalW) * (gl_FrontFacing ? 1. : -1.), way = normalize(cameraPosition - vAt);
     // Long flat banks of air pass in front of it: some part is always missing.
     vec3 q = vec3(vAt.x * .011 + uTime * .03, vAt.y * .034, vAt.z * .011); float bank = noise(q) * .65 + noise(q * 2.3 + 7.) * .35;
-    float seen = smoothstep(.34, .56, bank) * smoothstep(uFloor, uFloor + 26., vLow) * uShow; if (seen < .01) discard;
-    float edge = 1. - max(dot(n, way), 0.), rim = smoothstep(.5, .97, edge) * smoothstep(-.35, .6, dot(n, uLight)), flat_ = max(dot(n, uLight), 0.);
-    gl_FragColor = vec4(mix(uBody, uAir, .22) + uRim * (rim * .9 + flat_ * .05), seen);
+    float seen = smoothstep(uBank, uBank + .2, bank) * smoothstep(uFloor, uFloor + uFade, vLow) * uShow; if (seen < .01) discard;
+    float edge = 1. - max(dot(n, way), 0.), rim = smoothstep(.42, .92, edge) * smoothstep(-.5, .5, dot(n, uLight)), flat_ = max(dot(n, uLight), 0.);
+    gl_FragColor = vec4(mix(uBody, uAir, .22) + uRim * (rim * .95 + flat_ * .12), seen);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -166,19 +168,20 @@ function waterFor(x, z, want, far, side) {
 
 export function createGiants(ctx) {
   const group = new Group(); group.name = 'Something very large'; group.visible = false; ctx.scene.add(group);
-  const uniforms = { uTime: { value: 0 }, uCalm: { value: 1 }, uWave: { value: new Vector3() }, uShow: { value: 0 }, uFloor: { value: 0 }, uBody: { value: new Color() }, uAir: { value: new Color() }, uRim: { value: new Color() }, uLight: { value: new Vector3(0, 1, 0) } };
+  const uniforms = { uTime: { value: 0 }, uCalm: { value: 1 }, uWave: { value: new Vector3() }, uShow: { value: 0 }, uFloor: { value: 0 }, uFade: { value: 26 }, uBank: { value: .34 }, uTail: { value: 0 }, uBody: { value: new Color() }, uAir: { value: new Color() }, uRim: { value: new Color() }, uLight: { value: new Vector3(0, 1, 0) } };
   const solid = new ShaderMaterial({ name: 'giant depth', uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, colorWrite: false, forceSinglePass: true });
   const shade = new ShaderMaterial({ name: 'giant', uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true });
-  const first = new Mesh(undefined, solid), second = new Mesh(undefined, shade); first.renderOrder = 4; second.renderOrder = 4.1; solid.transparent = true; // after the sky and the land, before spells
-  group.scale.setScalar(1.3); for (const m of [first, second]) { m.frustumCulled = false; group.add(m); }
-  const bodies = {}, ahead = new Vector3(), from = new Vector3(), pale = new Color('#a9c2f2'), deep = new Color('#05080f');
+  // Built behind the loading screen: a body takes some 20 ms the first time, and that is a frame lost in play.
+  const bodies = Object.fromEntries(Object.keys(MAKE).map((kind) => [kind, MAKE[kind]()])), ahead = new Vector3(), from = new Vector3(), pale = new Color('#a9c2f2'), deep = new Color('#05080f');
+  const first = new Mesh(bodies.walker, solid), second = new Mesh(bodies.walker, shade); first.renderOrder = 4; second.renderOrder = 4.1; solid.transparent = true; // after the sky and the land, before spells
+  for (const m of [first, second]) { m.frustumCulled = false; group.add(m); }
   let now = null, done = -1;
   /** Fixes place and kind for this crossing. Whoever stands in the same 400 m shares the spot. */
   function begin(c, biome, x, z) {
     const ax = Math.round(x / 400) * 400, az = Math.round(z / 400) * 400, water = c.kind ? null : waterFor(ax, az, c.bearing, c.far, c.side), kind = c.kind ?? giantOf(biome, water !== null), a = water ?? c.bearing, life = LIFE[kind];
     from.set(ax + Math.sin(a) * c.far, 0, az + Math.cos(a) * c.far); ahead.set(Math.cos(a) * c.side, 0, -Math.sin(a) * c.side);
-    const g = bodies[kind] ??= MAKE[kind](); first.geometry = second.geometry = g;
-    uniforms.uWave.value.set(...life.wave); uniforms.uFloor.value = kind === 'walker' ? 6 : kind === 'ray' ? -40 : -2;
+    first.geometry = second.geometry = bodies[kind]; group.scale.setScalar(life.size);
+    uniforms.uWave.value.set(...life.wave); uniforms.uFloor.value = kind === 'walker' ? 6 : kind === 'ray' ? -40 : -4; uniforms.uFade.value = kind === 'leviathan' ? 5 : 26; uniforms.uBank.value = life.air;
     now = { ...c, kind, life, land: kind === 'leviathan' ? 0 : Math.max(0, heightAt(from.x, from.z)) };
     // What swims in the sky goes over the highest thing in its way, or a ridge would hide it from the valley.
     if (kind === 'ray') for (let i = 0; i <= 12; i++) now.land = Math.max(now.land, heightAt(ax + (from.x - ax) * i / 12, az + (from.z - az) * i / 12));
@@ -189,7 +192,9 @@ export function createGiants(ctx) {
     const go = (t - CROSSING / 2) * now.life.pace, x = from.x + ahead.x * go, z = from.z + ahead.z * go;
     // Uneven ground under it is taken slowly, as by something that hardly notices.
     if (now.kind === 'walker') now.land += (Math.max(0, heightAt(x, z)) - now.land) * .004;
-    group.position.set(x, now.land + now.life.sink, z); group.rotation.y = Math.atan2(ahead.x, ahead.z);
+    // The one in the sea comes up slowly, shows its back, and its tail last.
+    const up = now.kind === 'leviathan' ? smooth(4, CROSSING * .45, t) * (1 - smooth(CROSSING * .72, CROSSING, t)) : 0; uniforms.uTail.value = up * smooth(CROSSING * .3, CROSSING * .55, t);
+    group.position.set(x, now.land + now.life.sink - (now.kind === 'leviathan' ? 30 * (1 - up) : 0), z); group.rotation.y = Math.atan2(ahead.x, ahead.z);
     // A ray leans into its turn, so that the span of it is seen and not only its edge.
     group.rotation.z = now.kind === 'ray' ? now.side * (.5 + .12 * Math.sin(t * .11)) : 0;
     uniforms.uShow.value = show * smooth(0, FADE, t) * (1 - smooth(CROSSING - FADE, CROSSING, t)) * smooth(GONE_BY, GONE_AT, Math.hypot(eye.x - x, eye.z - z));
@@ -211,7 +216,7 @@ export function createGiants(ctx) {
       uniforms.uTime.value += dt; uniforms.uCalm.value = ctx.actors?.orbit?.reducedMotion ? .3 : 1;
       pose(force ? force.t ?? CROSSING / 2 : t, force ? 1 : show, eye);
       const fog = ctx.scene.fog?.color; if (fog) { uniforms.uAir.value.copy(fog); uniforms.uBody.value.copy(fog).multiplyScalar(.3).lerp(deep, .35); }
-      uniforms.uRim.value.copy(pale).multiplyScalar(.36 + .2 * (1 - night)); uniforms.uLight.value.copy(light).normalize();
+      uniforms.uRim.value.copy(pale).multiplyScalar(now.life.rim * (1 - .4 * (1 - night))); uniforms.uLight.value.copy(light).normalize();
     },
     dispose() { group.removeFromParent(); for (const g of Object.values(bodies)) g.dispose(); solid.dispose(); shade.dispose(); },
   };
