@@ -21,7 +21,7 @@ import { signatureOf } from '../../../shared/signatures.js';
 import { createFxSystems } from './fx-systems.js';
 import { FACE, FORM, formRecipe, throwForms } from './fx-forms.js';
 import { TrailBuffer, buildRibbon, billboardRows } from './fx-trail.js';
-import { facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
+import { CUT, bladeArc, slashEdge, facingOf, handPoint, swingPoint, weaponReach, weaponSegment } from './fx-weapon.js';
 import { groundNormal, lineWindup, zoneWindup } from './combat-trails.js';
 import { BOLT_GRACE, BOLT_TURN } from '../../../shared/sim/combat.js';
 import { ABILITY_BY_ID } from '../../../shared/abilities.js';
@@ -353,13 +353,13 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
   // What each strike leaves as it lands: how far out its middle is (m), whether it breaks the floor there, and shakes.
   const LANDS = { frost: [2.1, 1], earth: [2.05, 1.4], storm: [2.25, .8], light: [2.1, .6], tech: [2.4, .9], cosmic: [2.4, .7], time: [2, 0], water: [2.4, .5], fire: [2.35, .5] };
   let hands = 0;
-  /** An Oath's melee strike: its own solid shape, grown at the instant the arm arrives. No common arc, no common trail. */
+  /** An Oath's melee strike: the cut of the blade itself, then the Oath's own solid shape at the instant the arm arrives. */
   function oathStrike(sig, opts, anchor) {
     const caster = opts.caster, key = sig.element, c = colors(key), foe = opts.targetActor;
     const n = caster.strikeStep > 0 ? caster.strikeStep : Number.isFinite(opts.combo) ? opts.combo : ++hands, hand = n % 2 ? 1 : -1, end = caster.strikeStep > 0 ? !!caster.strikeLast : n % 3 === 0;
     const clip = caster.lastMove, contact = caster.strikeContact > 0 ? caster.strikeContact : clip === 'cast_release' ? .16 : clip === 'attack_4' ? .34 : .14;
     const DELAY = Math.max(.015, contact - .05), [out, crack] = LANDS[key] ?? [2.1, 0];
-    let age = 0, alive = true, grown = null;
+    let age = 0, alive = true, grown = null; const arc = bladeArc(ctx, sys, tier, caster, c, contact);
     const land = () => {
       const x = anchor.x, z = anchor.z, floor = combatFloor(ctx.world, x, z, anchor.y), y = Number.isFinite(floor) && Math.abs(floor - anchor.y) < 1.2 ? floor : anchor.y ?? 0;
       let ry = facingOf(caster, opts.dir), size = heightOf(caster) / 1.8;
@@ -378,11 +378,12 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
         if (!alive) return false;
         age += dt;
         if (caster.alive === false || caster.disposed) { this.stop(); return false; }
+        arc?.update(dt, clock);
         if (!grown) { if (age >= DELAY) land(); return true; }
-        if (!grown.live) alive = false;
+        if (!grown.live && !arc?.live) alive = false;
         return alive;
       },
-      stop() { if (!alive) return; alive = false; grown?.stop(); },
+      stop() { if (!alive) return; alive = false; grown?.stop(); arc?.stop(); },
       get done() { return !alive; },
     });
   }
@@ -437,7 +438,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
     const c = colors(key);
     const trace = traces.start({shape: 'melee'}, opts, c);
     const owner = {}, ribbon = sys.weaponRibbons.claim(owner);
-    ribbon.setColors(c.core, c.mid, c.rim, c.style);
+    ribbon.setColors(c.core, c.mid, slashEdge(c), c.style);
     const buf = new TrailBuffer(64), base = new Vector3(), tip = new Vector3();
     const swing = Number.isFinite(opts.combo) ? ((opts.combo - 1) % 3 + 3) % 3 : swingSerial++ % 3;
     const reach = opts.strike?.reach > .4 ? (opts.strike.reach - .32) / 1.05
@@ -519,7 +520,7 @@ export function createFxLayer(ctx, { getLightPool = () => null } = {}) {
             shapes(c, { x: bx, y: by, z: bz, gy: anchor.y ?? 0 }, { size: .42, amount: .34, dir: _aim, residue: false });
           }
         }
-        const n = buildRibbon(buf, age, ribbon.rows, { life: LIFE, maxSub: tier.trailSub, maxPoints: ribbon.maxPoints, refSpeed: 9, minWidth: 0.12, crescent: 1 });
+        const n = buildRibbon(buf, age, ribbon.rows, { life: LIFE, maxSub: tier.trailSub, maxPoints: ribbon.maxPoints, refSpeed: 9, minWidth: 0.12, crescent: 1, over: opts.strike ? 1 : CUT.over }); // a beast's reach is the one its warning drew
         ribbon.upload(n, age > DELAY + ACTIVE ? 1 - (age - DELAY - ACTIVE) / LIFE : 1, clock);
         return true;
       },
