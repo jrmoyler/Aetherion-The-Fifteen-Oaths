@@ -1,5 +1,5 @@
 // The standing forest: every tree on the resident tiles, drawn from one pool per species and distance.
-//   near   the full tree, some 8 000 triangles, within a few dozen metres
+//   near   the full tree, some 7 000 triangles, within a few dozen metres
 //   mid    limbs and a quarter of the sprays at twice the size
 //   far    one quad per tree, turned to the eye, showing one of eight photographs taken on this device at load.
 //          The photographs store colour and surface direction, so far trees are lit by the same sun as near ones.
@@ -8,12 +8,13 @@
 // What is drawn is only what is looked at. Trees are sorted by distance every couple of metres; from that list the eye
 // is dealt the ones between the sides of its view, and each shadow map the ones that can throw a shadow into it.
 // The sharp map is cast by the middle tree (its leaves are the same sprays, thinned), the wide map by the photograph.
+import { GUST, LEAN } from '../realmVegetation.js';
 import { scenery } from '../foreground.js';
 import * as THREE from 'three';
 import { growTree } from './tree-forms.js';
 import { paintingLeaves, FOLIAGE } from './leaf-atlas.js';
 import { paintingBark } from './bark.js';
-import { LEAF_GLOW, PAINTED_VEINS } from './leafLight.js';
+import { CROWN_GLOW, CROWN_PARS, PAINTED_VEINS } from './leafLight.js';
 
 const RANGE = { low: [0, 48], medium: [24, 82], high: [38, 125], ultra: [55, 170] }, BLEND = 7, VIEWS = 8;
 // The reach (half width in metres) that tells the wide shadow map from the sharp one.
@@ -28,7 +29,7 @@ const SNOW = /* glsl */`
 const canPaint = typeof document !== 'undefined';
 
 /** Leaves let light through: brightest looking up at the sun, still glowing on the shaded side of a lit crown. */
-const TRANSMIT = /* glsl */`${LEAF_GLOW}
+const TRANSMIT = /* glsl */`${CROWN_GLOW}
   // Skylight filters through a crown from every side; without it the undersides go black.
   #if NUM_HEMI_LIGHTS > 0
     reflectedLight.indirectDiffuse += hemisphereLights[0].skyColor * diffuseColor.rgb * vec3(1., 1.08, .7) * RECIPROCAL_PI * .55 * saturate(.6 - .5 * dot(viewMatrix[1].xyz, normal));
@@ -45,6 +46,11 @@ const EDGE = /* glsl */`
   #else
     if (diffuseColor.a < alphaTest) discard;
   #endif`;
+// Cards lean toward whoever looks at them, so that fewer are seen edge-on: by nothing when square to the eye, by most at
+// 45 degrees, by nothing again when edge-on. Never a jump, and never enough to be caught turning.
+const TURN = /* glsl */`
+  vec3 leanIn(vec3 at, vec3 mid, vec3 face, vec3 eye) { vec3 turn = cross(face, eye) * dot(face, eye) * .85; float a = length(turn); if (a < 1e-4) return at; turn /= a; vec3 v = at - mid;
+    return mid + v * cos(a) + cross(turn, v) * sin(a) + turn * dot(turn, v) * (1. - cos(a)); }`;
 const DITHER = /* glsl */`
   { float mark = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
     if (vFade.x < mark || 1. - vFade.y < mark) discard; }`;
@@ -61,6 +67,8 @@ const THIN = '\n  if (vAside > 0. && fract(52.982 * fract(dot(gl_FragCoord.xy, v
 export function createForest(ctx, motion) {
   const tier = ctx.quality?.name ?? 'high', low = tier === 'low', [nearEnd, midEnd] = RANGE[tier] ?? RANGE.high, shadows = Boolean(ctx.quality?.shadows);
   const eye = { value: new THREE.Vector3() }, sunward = { value: new THREE.Vector3(0, 1, 0) }, kinds = new Map(), stands = new Set(), dummy = new THREE.Object3D();
+  /** How far toward the sun a leaf asks for its light: [metres, the depth in metres of the widest shadow map]. */
+  const clearing = (metres) => { const { sun, distant } = ctx.scene?.userData?.keyLights ?? {}, lens = (distant ?? sun)?.shadow.camera; return { value: new THREE.Vector2(metres, lens ? lens.far - lens.near : 400) }; };
   const root = new THREE.Group(); root.name = 'Forest'; ctx.scene?.add(root);
 
   /** Fade range [in from, in to, out from, out to] in metres from the eye, read by both the vertex and the pools. */
@@ -73,19 +81,21 @@ export function createForest(ctx, motion) {
         { float away = distance(instanceMatrix[3].xz, uEye.xz); vFade = vec2(smoothstep(uRange.x, uRange.y, away), smoothstep(uRange.z, uRange.w, away)); }${ASIDE}`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFade; varying float vAside;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${DITHER}${THIN}`);
     };
-    material.customProgramCacheKey = () => `forest-2-${key}`; scenery.bindScenery(material); return material;
+    material.customProgramCacheKey = () => `forest-3-${key}`; scenery.bindScenery(material); return material;
   }
   function leafMaterial(name, sp, height) {
     const maps = sp.atlas, m = new THREE.MeshStandardMaterial({ name, map: maps?.map ?? null, normalMap: maps?.normalMap ?? null, color: maps ? 0xffffff : 0x4c6240, alphaTest: .42, side: THREE.DoubleSide, vertexColors: true, roughness: sp.needle ? .78 : .56, metalness: 0 });
     m.normalScale.setScalar(.8); m.envMapIntensity = .6; m.alphaToCoverage = (ctx.quality?.msaa ?? 1) > 1; motion.sway(m, sp.key, height, 'leaf');
-    const before = m.onBeforeCompile, transmit = { value: new THREE.Vector2(sp.needle ? .75 : 1.25, sp.key === 'blossom' ? .15 : 1) };
+    const before = m.onBeforeCompile, transmit = { value: new THREE.Vector2(sp.needle ? .7 : 1.15, sp.key === 'blossom' ? .15 : 1) }, clear = clearing(sp.spread * 1.1 + 2);
     m.onBeforeCompile = (shader, renderer) => {
-      before(shader, renderer); shader.uniforms.uTransmit = transmit;
+      before(shader, renderer); shader.uniforms.uTransmit = transmit; shader.uniforms.uClear = clear;
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 face; varying float vTip;\n${TURN}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec3 mid = hub.xyz * .01; transformed = leanIn(transformed, mid, face.xyz, normalize((uEye - (instanceMatrix * vec4(mid, 1.)).xyz) * mat3(instanceMatrix))); vTip = hub.w * .01; }`);
       if (SNOWY.test(sp.key)) {
         shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vBough;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBough = vec4(position, color.g);');
         shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vBough;\n${SNOW}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = snowed(diffuseColor.rgb, vBough.xyz, vBough.w);');
       }
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uTransmit;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vTip;`).replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${CROWN_PARS}`)
         // Mipmaps melt a spray into one paddle. Read a sharper level than the hardware would, and cut closer as the detail
         // goes, so gaps between leaves survive for as long as there are pixels to show them.
         .replace('#include <map_fragment>', `
@@ -95,9 +105,9 @@ export function createForest(ctx, motion) {
             vec3 plane = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= smoothstep(.02, .3, abs(dot(plane, normalize(vViewPosition)))); }`)
         // The crown decides which way a leaf faces, not which side of the card is seen.
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'))
-        .replace('#include <alphatest_fragment>', EDGE).replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', low || !maps ? TRANSMIT : PAINTED_VEINS + TRANSMIT);
+        .replace('#include <alphatest_fragment>', EDGE).replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', (low || !maps ? '' : PAINTED_VEINS) + '\n#define LEAF_TIP vTip\n' + TRANSMIT);
     };
-    m.customProgramCacheKey = () => `forest-leaf${sp.needle ? '-needle' : ''}${SNOWY.test(sp.key) ? '-snow' : ''}`; return m;
+    m.customProgramCacheKey = () => `forest-leaf-2${sp.needle ? '-needle' : ''}${SNOWY.test(sp.key) ? '-snow' : ''}`; return m;
   }
   function depthMaterial(source, sp, height, kind) {
     const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: source.map, alphaTest: kind === 'leaf' ? .4 : 0, side: kind === 'leaf' ? THREE.DoubleSide : THREE.FrontSide });
@@ -134,15 +144,16 @@ export function createForest(ctx, motion) {
   // Three copies the cut-out and the sides of a caster's own material onto its depth material; this one shows nothing else.
   const unseen = (m) => new THREE.MeshBasicMaterial({ name: 'forest-caster', map: m.alphaTest ? m.map : null, alphaTest: m.alphaToCoverage ? .5 : m.alphaTest, side: m.side, colorWrite: false, depthWrite: false });
   function farMaterial(sp, photos, depth) {
-    const uniforms = { uEye: eye, uSunward: sunward, uCrown: { value: sp.spread * .7 + 1 }, uNormals: { value: photos?.[1].texture ?? null }, uRange: { value: new THREE.Vector4(midEnd - BLEND, midEnd - BLEND * .5, 1e6, 2e6) }, uTransmit: { value: new THREE.Vector2(.8, sp.key === 'blossom' ? .15 : 1) } };
-    const m = depth ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: photos?.[0].texture ?? null, alphaTest: .4, side: THREE.DoubleSide })
+    const uniforms = { uEye: eye, uSunward: sunward, uCrown: { value: sp.spread * .7 + 1 }, uNormals: { value: photos?.[1].texture ?? null }, uRange: { value: new THREE.Vector4(midEnd - BLEND, midEnd - BLEND * .5, 1e6, 2e6) }, uTransmit: { value: new THREE.Vector2(sp.needle ? .7 : 1.15, sp.key === 'blossom' ? .15 : 1) }, uClear: clearing(sp.spread * .5 + 2) };
+    const swayed = !depth && Boolean(motion.blown), m = depth ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: photos?.[0].texture ?? null, alphaTest: .4, side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ name: `forest-far-${sp.key}`, map: photos?.[0].texture ?? null, color: photos ? 0xffffff : 0x4c6240, alphaTest: .34, side: THREE.DoubleSide, roughness: .9, metalness: 0 });
     if (!photos) return m;
     if (!depth) { m.alphaToCoverage = (ctx.quality?.msaa ?? 1) > 1; m.envMapIntensity = .6; }
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, uniforms);
+      Object.assign(shader.uniforms, uniforms); if (!depth) motion.blown?.(shader, sp.key);
       shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
-        uniform vec3 uEye; uniform vec4 uRange; varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn;`)
+        uniform vec3 uEye; uniform vec4 uRange; varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn;
+        ${swayed ? `uniform float windTime; uniform vec2 plantBend, plantBendLate, uTravel;${GUST}${LEAN}` : ''}`)
         // A quad turned to the eye cuts through the one its own shadow is cast by, and half the crown would go dark along a
         // straight line. It asks for its shade from in front of the crown instead: that of hills and other trees remains.
         .replace('#include <shadowmap_vertex>', `#ifdef USE_SHADOWMAP
@@ -156,21 +167,23 @@ export function createForest(ctx, motion) {
           // Undo the tree's own turn, then stand the quad square to the eye.
           vec2 cs = normalize(instanceMatrix[0].xz); vec2 own = vec2(to.x * cs.x + to.y * cs.y, -to.x * cs.y + to.y * cs.x); vTurn = vec3(cs, 0.);
           transformed = vec3(own.y * position.x, position.y, -own.x * position.x);
-          float turn = fract(atan(own.x, own.y) / 6.2831853 + 1.) * ${VIEWS}.; vCell = vec3(floor(turn), mod(floor(turn) + 1., ${VIEWS}.), smoothstep(.25, .75, fract(turn))); vView = uv; }`);
+          float turn = fract(atan(own.x, own.y) / 6.2831853 + 1.) * ${VIEWS}.; vCell = vec3(floor(turn), mod(floor(turn) + 1., ${VIEWS}.), smoothstep(.25, .75, fract(turn))); vView = uv;
+          ${swayed ? 'mat2 axes = mat2(instanceMatrix[0].xz, instanceMatrix[2].xz); transformed.xz += (treeLean(instanceMatrix[3].xz, position.y) * axes) * (instanceMatrix[1].y * position.y / dot(axes[0], axes[0]));' : ''} }`);
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn; uniform sampler2D uNormals; uniform vec2 uTransmit; float cover = 1.;
+        varying vec2 vFade, vView; varying vec3 vCell; varying vec3 vTurn; uniform sampler2D uNormals; float cover = 1.;
         vec2 cellUv(float c) { c = floor(c + .5); return (vec2(mod(c, 4.), floor(c / 4.)) + clamp(vView, .004, .996)) * vec2(.25, .5); }`)
         .replace('#include <map_fragment>', `vec4 photo = mix(texture2D(map, cellUv(vCell.x)), texture2D(map, cellUv(vCell.y)), vCell.z);
           // A cleared target is black whatever colour it was given (its alpha multiplies in), and that black is mixed into
           // every edge and mip of both photographs: divide it out, or far crowns are drawn with an outline.
           cover = max(photo.a, .06); photo.rgb /= cover; diffuseColor *= vec4(photo.rgb, min(1., photo.a * 1.25));`)
+        .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${CROWN_PARS}`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${depth ? '' : DITHER}`).replace('#include <alphatest_fragment>', EDGE)
         .replace('#include <normal_fragment_begin>', `vec3 surface = mix(texture2D(uNormals, cellUv(vCell.x)).xyz, texture2D(uNormals, cellUv(vCell.y)).xyz, vCell.z) / cover * 2. - 1.;
           surface = vec3(surface.x * vTurn.x - surface.z * vTurn.y, surface.y, surface.x * vTurn.y + surface.z * vTurn.x);
           vec3 normal = normalize((viewMatrix * vec4(surface, 0.)).xyz), nonPerturbedNormal = normal;`)
         .replace('#include <normal_fragment_maps>', '').replace('#include <lights_physical_fragment>', MATTE).replace('#include <lights_fragment_end>', TRANSMIT);
     };
-    m.customProgramCacheKey = () => `forest-far-3${depth ? '-depth' : ''}`; return m;
+    m.customProgramCacheKey = () => `forest-far-4${depth ? '-depth' : ''}`; return m;
   }
 
   /** A pool is dealt instances for one viewer: the eye, or (caster) one of the two shadow maps and nothing else. */

@@ -14,6 +14,51 @@ export const LEAF_GLOW = /* glsl */`
     vec3 thin = diffuseColor.rgb * mix(vec3(1.), vec3(1.25, 1.15, .32), uTransmit.y);
     reflectedLight.directDiffuse += min(vec3(.95), directionalLights[0].color * keyShadow * glow * thin * RECIPROCAL_PI * uTransmit.x); }
   #endif`;
+/**
+ * The same light through a whole crown. Against a low sun a tree is not evenly bright: light comes through its edge, where
+ * it has met a few leaves, and not through its middle, where it has met a hundred. The crown's own normal (which every
+ * leaf and every far card carries) says how much crown lies between a leaf and the sun: none where it turns toward the
+ * sun or stands square to it, all of it where it turns away. So each mass of leaves gets a lime rim and keeps a dark heart.
+ *   LEAF_TIP    0 at the twig .. 1 at the tip, for who can tell      LEAF_THICK  ribs, as above
+ * A crown stands in its own shadow when it stands against the sun, so the shadow map is asked from `uClear` metres
+ * nearer the sun: hills and other trees still dim it, its own leaves do not.
+ */
+export const CROWN_PARS = /* glsl */`
+  uniform vec2 uTransmit, uClear;
+  float openSun() {
+    #if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS > 0 )
+      if (!receiveShadow) return 1.;
+      vec4 at = vDirectionalShadowCoord[NUM_DIR_LIGHT_SHADOWS - 1]; vec3 q = at.xyz / at.w; q.z -= uClear.x / uClear.y; vec2 rim = abs(q.xy - .5);
+      if (max(rim.x, rim.y) > .49 || q.z > 1.) return 1.;
+      #ifdef SHADOWMAP_TYPE_PCF
+        return texture(directionalShadowMap[NUM_DIR_LIGHT_SHADOWS - 1], q);
+      #else
+        return step(q.z, textureLod(directionalShadowMap[NUM_DIR_LIGHT_SHADOWS - 1], q.xy, 0.).r);
+      #endif
+    #else
+      return 1.;
+    #endif
+  }`;
+export const CROWN_GLOW = /* glsl */`
+  #if NUM_DIR_LIGHTS > 0
+  { vec3 toSun = directionalLights[0].direction; float facing = dot(normal, toSun), most = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+    float back = pow(saturate(dot(normalize(vViewPosition), -toSun)), 4.), thin = exp(-3.6 * saturate(-facing - .1));
+    #ifdef LEAF_TIP
+      thin *= mix(.5, 1.2, LEAF_TIP);
+    #endif
+    #ifdef LEAF_THICK
+      thin *= 1. - .55 * LEAF_THICK;
+    #endif
+    // Leaves painted dark lie deep in the crown, next to the wood.
+    thin *= smoothstep(.006, .07, most) * mix(.35, 1., openSun());
+    #ifdef USE_SHADOWMAP
+      thin = mix(thin, max(thin, .7), keyShadow);
+    #endif
+    float low = 1. - smoothstep(.3, .8, dot(toSun, viewMatrix[1].xyz));
+    vec3 hue = diffuseColor.rgb / max(most, .02) * mix(vec3(1.), vec3(1.3, 1.02, .3), uTransmit.y);
+    vec3 glow = hue * back * mix(.45, 1., low) * .56 + diffuseColor.rgb * mix(vec3(1.), vec3(1.25, 1.15, .32), uTransmit.y) * saturate(.35 - facing * .65) * .5;
+    reflectedLight.directDiffuse += min(vec3(1.25), directionalLights[0].color * thin * glow * RECIPROCAL_PI * uTransmit.x); }
+  #endif`;
 // Painted leaves: the sheet already shows the ribs, as paler lines in a darker blade. Ribs are thick, so they stay dark
 // where the blade between them lights up. Only worth asking where a leaf covers a good few pixels.
 export const PAINTED_VEINS = /* glsl */`
