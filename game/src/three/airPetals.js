@@ -78,7 +78,7 @@ export function createAirPetals(ctx) {
     known = biome; const kinds = DRIFT[biome]?.slice(1); if (!kinds) return;
     for (const [i, p] of list.entries()) {
       const pick = kinds[(i * 7 % 10) < kinds[0][4] ? 0 : 1] ?? kinds[0], [shape, size, colours, fall] = pick, [w, a, c, f] = SHAPES[shape];
-      p.size = size * (.8 + p.own * .45); p.fall = fall * (.75 + p.own * .5); p.light = shape === 'seed'; form.setXYZW(i, w * (.85 + p.own * .3), a, c * (.7 + p.own * .6), f); mesh.setColorAt(i, colour.set(colours[i % colours.length]));
+      p.size = size * (1 + p.own * .6); p.fall = fall * (.75 + p.own * .5); p.light = shape === 'seed'; form.setXYZW(i, w * (.85 + p.own * .3), a, c * (.7 + p.own * .6), f); mesh.setColorAt(i, colour.set(colours[i % colours.length]));
     }
     form.needsUpdate = mesh.instanceColor.needsUpdate = true;
   }

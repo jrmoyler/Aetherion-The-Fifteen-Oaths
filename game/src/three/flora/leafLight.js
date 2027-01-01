@@ -55,7 +55,7 @@ export const CROWN_GLOW = /* glsl */`
       thin = mix(thin, max(thin, .7), keyShadow);
     #endif
     float low = 1. - smoothstep(.3, .8, dot(toSun, viewMatrix[1].xyz));
-    vec3 hue = diffuseColor.rgb / max(most, .02) * mix(vec3(1.), vec3(1.3, 1.02, .3), uTransmit.y);
+    vec3 hue = diffuseColor.rgb / max(most, .02) * mix(vec3(1.), vec3(1.02, 1.1, .28), uTransmit.y);
     vec3 glow = hue * back * mix(.45, 1., low) * .56 + diffuseColor.rgb * mix(vec3(1.), vec3(1.25, 1.15, .32), uTransmit.y) * saturate(.35 - facing * .65) * .5;
     reflectedLight.directDiffuse += min(vec3(1.25), directionalLights[0].color * thin * glow * RECIPROCAL_PI * uTransmit.x); }
   #endif`;

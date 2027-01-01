@@ -93,7 +93,7 @@ function* paintCluster(g, n, o, r) {
     for (let k = 0; k < 9; k++) { const v = (r() - .5) * .8, from = .1 + r() * .3, w = half(.45) * v * 1.6; stroke(g, hsl(h - 8 + r() * 14, s, l * (r() < .55 ? 1.24 : .8), .2), f.len * (.02 + r() * .03), [place(from, w * .5), place(from + .2, w), place(from + .3 + r() * .25, w * .9)]); }
     for (let v = 1; v < 5; v++) for (const sd of [1, -1]) { const t = .1 + v * .15; stroke(g, hsl(h - 6, s * .85, Math.min(74, l * 1.36), .34), Math.max(1.2, f.len * .009), [place(t, 0), place(t + .1, sd * half(t + .1) * .55), place(t + .15, sd * half(Math.min(.97, t + .15)) * .92)]); }
     stroke(g, hsl(h - 8, s * .8, Math.min(76, l * 1.45), .7), Math.max(2, f.len * .018), [place(0, 0), place(.95, 0)]); g.restore();
-    const lo = nrm(f.tx + d * .34, f.ty - c * .34), hi = nrm(f.tx - d * .34, f.ty + c * .34), fold = n.createLinearGradient(...place(.5, -.25), ...place(.5, .25));
+    const lo = nrm(f.tx + d * .22, f.ty - c * .22), hi = nrm(f.tx - d * .22, f.ty + c * .22), fold = n.createLinearGradient(...place(.5, -.25), ...place(.5, .25));
     fold.addColorStop(0, lo); fold.addColorStop(.47, lo); fold.addColorStop(.53, hi); fold.addColorStop(1, hi); n.fillStyle = fold; leafPath(n, o.shape, x, y, f.a, f.len); n.fill();
     yield;
   }
@@ -126,13 +126,13 @@ function* paintFrond(g, n, o, r) {
 
 // `leaf`: length as a share of the spray; `fork`: how far the leaves stand off the twig. Needles are in pixels of the sheet.
 export const FOLIAGE = {
-  oak: { shape: 'lobed', leaf: .46, leaves: 6, fork: 1.1, reach: .5, h: [74, 20], s: 42, l: [21, 38] },
-  beech: { shape: 'ovate', leaf: .42, leaves: 7, fork: 1, reach: .54, h: [78, 20], s: 46, l: [22, 41] },
-  elder: { shape: 'ovate', leaf: .4, leaves: 7, fork: 1.15, reach: .56, h: [80, 24], s: 36, l: [18, 33] },
-  apple: { shape: 'round', leaf: .36, leaves: 7, fork: 1.1, reach: .6, h: [76, 22], s: 38, l: [23, 39] },
-  poplar: { shape: 'round', leaf: .34, leaves: 7, fork: .9, reach: .62, h: [70, 18], s: 44, l: [24, 41] },
-  birch: { shape: 'ovate', leaf: .34, leaves: 7, fork: .95, reach: .62, h: [66, 18], s: 46, l: [26, 43], twig: 6, twigColour: '#4b3a30' },
-  willow: { shape: 'lance', leaf: .56, leaves: 7, fork: .5, bare: .04, reach: .4, curl: .4, h: [68, 16], s: 34, l: [26, 42], twig: 6 },
+  oak: { shape: 'lobed', leaf: .4, leaves: 7, fork: 1.1, reach: .56, h: [74, 20], s: 42, l: [21, 38] },
+  beech: { shape: 'ovate', leaf: .37, leaves: 7, fork: 1, reach: .6, h: [78, 20], s: 46, l: [22, 41] },
+  elder: { shape: 'ovate', leaf: .36, leaves: 7, fork: 1.15, reach: .61, h: [80, 24], s: 36, l: [18, 33] },
+  apple: { shape: 'round', leaf: .33, leaves: 7, fork: 1.1, reach: .63, h: [76, 22], s: 38, l: [23, 39] },
+  poplar: { shape: 'round', leaf: .31, leaves: 7, fork: .9, reach: .66, h: [70, 18], s: 44, l: [24, 41] },
+  birch: { shape: 'ovate', leaf: .31, leaves: 7, fork: .95, reach: .66, h: [66, 18], s: 46, l: [26, 43], twig: 6, twigColour: '#4b3a30' },
+  willow: { shape: 'lance', leaf: .4, leaves: 7, fork: .42, bare: .04, reach: .56, curl: .4, h: [68, 16], s: 34, l: [26, 42], twig: 6 },
   cypress: { needles: 30, needleDensity: .5, needleWidth: 5.5, shoots: 5, side: .42, fork: .95, twigs: 1, h: [82, 18], s: 34, l: [21, 38], twig: 5, needleAngle: 1.1 },
   shrub: { shape: 'small', leaf: .36, leaves: 7, fork: 1.05, reach: .62, h: [74, 28], s: 34, l: [19, 36] },
   spruce: { needles: 22, needleDensity: .55, needleWidth: 5.5, shoots: 5, side: .48, fork: .85, sweep: .35, twigs: 1, taper: true, h: [104, 26], s: 26, l: [14, 28], twig: 7, needleAngle: .9 },
@@ -143,7 +143,7 @@ export const FOLIAGE = {
   column: { needles: 22, needleDensity: .6, needleWidth: 7.5, shoots: 6, side: .36, fork: .5, twigs: 1, h: [92, 24], s: 28, l: [16, 30], twig: 6, needleAngle: .55 },
   acacia: { needles: 34, needleDensity: .3, needleWidth: 9, shoots: 5, side: .46, fork: 1, h: [72, 18], s: 34, l: [24, 38], twig: 5, needleAngle: 1.3, twigColour: '#5d5040' },
   fever: { needles: 32, needleDensity: .3, needleWidth: 8.5, shoots: 5, side: .46, fork: 1, h: [66, 16], s: 40, l: [28, 43], twig: 5, needleAngle: 1.3, twigColour: '#7a8048' },
-  baobab: { shape: 'ovate', leaf: .44, leaves: 6, fork: 1.2, reach: .48, h: [70, 20], s: 34, l: [22, 37], twig: 11 },
+  baobab: { shape: 'ovate', leaf: .4, leaves: 6, fork: 1.2, reach: .54, h: [70, 20], s: 34, l: [22, 37], twig: 11 },
   palm: { frond: true, h: [72, 18], s: 36, l: [23, 40] },
   blossom: { shape: 'ovate', leaf: .27, leaves: 5, fork: 1.2, reach: .66, h: [58, 30], s: 30, l: [30, 46], twig: 7, twigColour: '#4a3530', flower: { count: 7, size: .155, h: [338, 14], s: 50, l: [80, 91] } },
 };
