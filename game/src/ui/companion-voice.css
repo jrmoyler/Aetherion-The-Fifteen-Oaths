@@ -9,3 +9,4 @@
 #ui.ae-text-xl .ae-say { font-size: 19px; } #ui.ae-text-xl .ae-say__who { font-size: 14px; }
 #ui .ae-say.is-small { font-size: 15px; } #ui .ae-say.is-small .ae-say__who { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .ae-say, .ae-say.is-off { transition: none; } }
+.ae-reduce :is(.ae-say, .ae-say.is-off) { transition: none; }

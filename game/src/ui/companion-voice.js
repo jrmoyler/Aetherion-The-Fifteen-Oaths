@@ -18,7 +18,7 @@ export function mount(ui) {
   const words = h('span', { class: 'ae-say__text' }), el = h('div', { class: 'ae-say' }, h('b', { class: 'ae-say__who' }), words);
   const box = h('div', { class: 'ae-say-layer', role: 'status', 'aria-live': 'polite' }, el);
   el.classList.add('is-off'); root.append(box);
-  const picker = createPicker({ lines: { ...LINES, hello: HELLO }, rng: Math.random, mode: () => prefs.get('remarks') ?? 'on' });
+  const picker = createPicker({ lines: { ...LINES, hello: HELLO }, rng: () => Math.random(), mode: () => prefs.get('remarks') ?? 'on' });
   const watch = createWatch(), sighted = new Set();
   let line = null, spot = null, hushed = 0, polled = 0, placed = 0, calm = 0, blowDone = -1;
 
@@ -136,5 +136,5 @@ export function mount(ui) {
   }
   const offFrame = ctx.addUpdate?.(frame, 62);
   const offPrefs = prefs.subscribe((k, v) => { if (k === 'remarks' && v === 'off') hide(); });
-  return ctx.companion = { el, show, hide, hear, frame, dispose() { for (const off of offs) off?.(); offFrame?.(); offPrefs(); box.remove(); ctx.companion = null; } };
+  return ctx.companion = { el, show, hide, hear, frame, quiet, dispose() { for (const off of offs) off?.(); offFrame?.(); offPrefs(); box.remove(); ctx.companion = null; } };
 }
