@@ -79,8 +79,8 @@ const LAYER = (tier, amount, metal, unit) => /* glsl */`
       float score = (1. - smoothstep(.012, .05, cut)) * smoothstep(.58, .72, we) * (1. - smoothstep(.002, .01, px)) * steel * keep; diffuseColor.rgb *= 1. + score * .3; roughnessFactor += score * .16; }` : ''}
     ${metal ? `// Yellow metals go green, grey ones go red; both begin where water stands and run down from there.
     { float warm = smoothstep(1.25, 2.1, diffuseColor.r / max(diffuseColor.b, .004)), damp = uWeatherAir.x + .5 * uWeatherAir.w;
-      float age = smoothstep(.66 - .24 * damp, .9 - .2 * damp, patchy + .2 * run + .12 * (1. - smoothstep(.1, 1.1, high)) - .35 * edge) * steel * keep * min(1., .25 + damp);
-      vec3 rust = mix(vec3(.12, .042, .016), vec3(.3, .115, .035), fine), green = mix(vec3(.05, .13, .105), vec3(.16, .31, .245), fine);
+      float age = smoothstep(.68 - .24 * damp, .94 - .2 * damp, patchy + .2 * run + .12 * (1. - smoothstep(.1, 1.1, high)) - .35 * edge) * steel * keep * min(1., .25 + damp);
+      vec3 rust = mix(vec3(.12, .042, .016), vec3(.235, .1, .038), fine), green = mix(vec3(.05, .13, .105), vec3(.16, .31, .245), fine);
       float k = age * mix(.85, .42, warm); diffuseColor.rgb = mix(diffuseColor.rgb, mix(rust, green, warm), k); metalnessFactor *= 1. - k * .8; roughnessFactor = mix(roughnessFactor + (patchy - .5) * .3 * steel * weFar, .88, k); }` : ''}
     // Rain throws the soil up the foot of everything that stands.
     float splash = smoothstep(-1.2, -.3, high) * (1. - smoothstep(.04, .28 + .75 * patchy, high)) * (1. - .5 * up), tears = run * (.13 + .2 * uWeatherAir.x);
@@ -91,7 +91,7 @@ const LAYER = (tier, amount, metal, unit) => /* glsl */`
     diffuseColor.rgb = mix(diffuseColor.rgb, uWeatherSoil.rgb * 1.15, min(.5, settle * uWeatherSoil.a) * keep);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.022, .02, .019), min(.6, uWeatherAir.z * (settle * .6 + run * .3 + .1 * we)) * keep);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.52, .52, .49), uWeatherAir.w * smoothstep(.45, .8, fine + .3 * run) * (1. - smoothstep(.3, 3.4, high)) * .34 * keep);
-    float moss = (1. - steel) * smoothstep(.42, .7, uWeatherAir.x) * (1. - uWeatherAir.y) * smoothstep(.62, .84, patchy + .24 * ledge + .12 * (1. - smoothstep(0., 1.6, high)));
+    float moss = (1. - steel) * smoothstep(.42, .7, uWeatherAir.x) * (1. - uWeatherAir.y) * smoothstep(.66, .86, patchy + .24 * ledge + .12 * (1. - smoothstep(0., 1.6, high)));
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.05, .075, .022), vec3(.115, .14, .045), fine), moss * .72 * keep);
     float snow = uWeatherAir.y * smoothstep(.62, .84, up + .3 * (patchy - .5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .79, .85), snow * .85 * keep);
     roughnessFactor = clamp(mix(roughnessFactor, .95, min(1., splash * .7 + settle * max(uWeatherSoil.a, uWeatherAir.z) * .6 + moss * .8 + snow * .6) * keep), .08, 1.);
