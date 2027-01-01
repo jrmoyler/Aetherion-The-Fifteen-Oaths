@@ -16,7 +16,7 @@ export function createSkyEnvironment(renderer, scene) {
         if (uCloudy > 0. && up > .02) { vec4 cloud = textureLod(uClouds, vec2(atan(d.z, d.x) / 6.2831853, sqrt(asin(min(1., up)) / 1.5708)), 0.); sky = sky * (1. - cloud.a) + cloud.rgb * 1.15; }
         // The land: dark at the feet of whatever reflects it, paler and hazier towards the horizon, in broad patches.
         float round = atan(d.z, d.x), away = exp(min(0., up) * 5.), patches = .5 + .5 * sin(round * 5. + up * 9.) * sin(round * 3. - up * 14. + 1.7);
-        vec3 land = mix(uGround * (.62 + .5 * patches), mix(uGround, uGrowth, .55), away * .7) * (1.1 + 1.1 * away); land = mix(land, uHaze * .8, smoothstep(.6, 1., away) * .3);
+        vec3 land = mix(uGround * (.62 + .5 * patches), mix(uGround, uGrowth, .55), away * .7) * (1.4 + 1.2 * away); land = mix(land, uHaze * .8, smoothstep(.6, 1., away) * .3);
         // What stands on the horizon. All whole turns, so the ring closes; the far side from the sun is the lit one.
         float line = uRidge * (.5 + .28 * sin(round * 3. + .6) + .2 * sin(round * 7. + 2.) + .14 * sin(round * 16. + 4.) + .1 * sin(round * 29.)), lit = .5 - .5 * dot(normalize(d.xz + 1e-4), normalize(uSun.xz + 1e-4));
         vec3 stand = mix(uGrowth * (.55 + .75 * lit), uHaze, .24);

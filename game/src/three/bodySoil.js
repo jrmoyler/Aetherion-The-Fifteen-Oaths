@@ -62,6 +62,6 @@ export function soilBody(body, ctx, { floats = false } = {}) {
     here.soft = afoot ? SOFT[groundMaterialAt(x, z)] ?? .3 : 0; here.wet = Math.min(1, wet); here.snow = afoot ? Math.min(1, ground?.snow ?? 0) : 0; here.depth = Math.max(0, waterLevelAt(x, z) - y);
     soilStep(state, clock, afoot ? moved : 0, here); clock = 0; moved = 0; soil = climateOf(regionAt(x, z).biome).soil;
     const all = Math.max(state.mud, state.snow), white = all > .001 ? state.snow / (state.mud + state.snow) : 0, v = uniform.value, damp = 1 - .45 * here.wet;
-    v.set(toward(soil[0] * damp, SNOW[0], white), toward(soil[1] * damp, SNOW[1], white), toward(soil[2] * damp, SNOW[2], white), all);
+    v.set(toward(soil[0] * damp, SNOW[0], white), toward(soil[1] * damp, SNOW[1], white), toward(soil[2] * damp, SNOW[2], white), all * (1 - .2 * white));
   } };
 }

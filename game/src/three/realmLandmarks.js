@@ -462,6 +462,15 @@ export const planAll = () => OATHS.map((oath) => planRealm(oath.id));
 
 // --- drawing ---------------------------------------------------------------------------------------------------
 const once = (make) => { let made; return () => (made ??= make()); };
+/** The source sets an inukshuk's six stones apart in the air; here each is let down onto the one below, pressed in a little. */
+function stacked(g) {
+  if (g.userData.stacked) return g; g.userData.stacked = true; const p = g.attributes.position, n = p.count / 6; let floor = -.06, next = 0;
+  for (let k = 0; k < 6; k++) {
+    let low = Infinity, high = -Infinity; for (let i = k * n; i < (k + 1) * n; i++) { low = Math.min(low, p.getY(i)); high = Math.max(high, p.getY(i)); }
+    for (let i = k * n; i < (k + 1) * n; i++) p.setY(i, p.getY(i) + floor - low); next = Math.max(next, floor + high - low); if (k) { floor = next - .09; next = 0; }
+  }
+  p.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+}
 /** Biome Triad's geometry and materials for each world, made the first time a realm needs them and then shared. */
 function makeKits(ctx) {
   const low = ctx?.quality?.name === 'low', rock = (colour, cover, o = {}) => Object.assign(cliffMaterial(colour, { low, cover }), { vertexColors: true, ...o });
@@ -494,7 +503,7 @@ const wild = (made, dress, plain) => made === undefined ? null : made ? [[made].
 /** Geometry variants and material for each instanced kind; null when its pieces are still on their way. */
 const INSTANCED = {
   colonnade: (k) => [k.volcano().colG, k.volcano().basMat], ledge: (k) => [k.volcano().crG, k.volcano().wallRock], buttress: (k) => k.walls(), snag: (k) => wild(k.shaped('burnt'), k.bark, () => [k.volcano().snagG, k.volcano().charMat]),
-  berg: (k) => wild(k.shaped('berg'), k.ice, () => [k.arctic().bergG, k.arctic().bergM]), floe: (k) => [k.arctic().floeG, k.arctic().floeMat], inukshuk: (k) => [[k.arctic().inG], k.arctic().stoneMat], cabin: (k) => [[k.alpine().cabin], k.alpine().woodMat],
+  berg: (k) => wild(k.shaped('berg'), k.ice, () => [k.arctic().bergG, k.arctic().bergM]), floe: (k) => [k.arctic().floeG, k.arctic().floeMat], inukshuk: (k) => [[stacked(k.arctic().inG)], k.arctic().stoneMat], cabin: (k) => [[k.alpine().cabin], k.alpine().woodMat],
   serac: (k) => wild(k.shaped('serac'), k.ice, () => [k.alpine().serac, k.alpine().iceM]), iceblock: (k) => wild(k.shaped('iceblock'), k.ice, () => [k.alpine().ice, k.alpine().iceM]), cairn: (k) => [[k.alpine().cairn], k.arctic().stoneMat],
   seastack: (k) => k.stacks(), headland: (k) => [k.sea().hdGeo, k.sea().seaRock], driftwood: (k) => wild(k.shaped('drift'), k.bark, () => [[k.sea().lG], k.sea().lMat]),
   hoodoo: (k) => wild(k.shaped('spires'), k.spire, () => [k.canyon().hooG, k.canyon().hooMat]), log: (k) => wild(k.shaped('logs'), k.bark, () => [k.forest().logG, k.forest().logMat]),
