@@ -65,6 +65,7 @@ export function createSettingsExtra(ui, { coach }) {
     S.toggle('oathLook', 'Keep my Oath look'),
     h('p', { class: 'ae-note' }, 'On: armour you wear shows as trim on your Oath’s own clothes. Off: you wear every piece as it was made.'),
     S.toggle('coach', 'Tips while playing'),
+    S.toggle('board', 'The day’s board'),
     seg('Companion remarks', 'remarks', [['on', 'On'], ['rare', 'Rare'], ['off', 'Off']]).row,
     S.toggle('remarkVoice', 'Companion murmur under the words'),
     h('div', { style: { display: 'flex', justifyContent: 'flex-end' } }, tips));

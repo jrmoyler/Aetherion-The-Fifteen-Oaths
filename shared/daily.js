@@ -15,7 +15,7 @@ export const weekday = (day) => (((day + 3) % 7) + 7) % 7;
 
 // ---------------------------------------------------------------------------------------------- the day's gift
 export const coinsFor = (lvl) => 10 + lvl * 2;
-/** What a run of days brings, seven and round again. Small on purpose: server/economy.mjs holds the board under a twentieth of income. */
+/** What a run of days brings, seven and round again. Small on purpose: server/economy.mjs puts the whole board at about a twentieth of a light player’s income, less for anyone else. */
 const ROUND = [
   (l) => ({ gold: coinsFor(l), text: `${coinsFor(l)} coins` }),
   () => ({ item: 'potion', n: 2, text: 'two potions' }),
