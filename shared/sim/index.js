@@ -223,7 +223,7 @@ class Sim {
       stride: STRIDE_RESERVE, budget: 20, budgetT: 0, corrAt: 0, corrGrace: 0, lastSeq: -1, violations: 0,
       chatTokens: 5, chatT: 0, travelAt: 0, youDirty: true, youAt: 0, saveDirty: false,
       known: new Map(), phase: 0, pets: [], h: 0, hx: NaN, hz: NaN,
-      lava: 0, lavaMs: 0, lavaWarningAt: 0,
+      lava: 0, lavaMs: 0, lavaWarningAt: 0, tz: hello.tz, // daily.js: where the player's day turns
     };
     p.phase = this.players.size % SNAP_EVERY;
     initPlayerSocial(p, saved);

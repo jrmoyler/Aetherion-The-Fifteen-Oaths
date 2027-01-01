@@ -72,7 +72,7 @@ export function createWorlds(cfg, log) {
     w.store ??= storeOf(w);
     const hour = Number(w.meta.hour);
     w.sim = createSim({
-      seed: cfg.seed, bots: cfg.bots, campaign: 'shared', bonds: w.meta.parties ?? [],
+      seed: cfg.seed, bots: cfg.bots, campaign: 'shared', bonds: w.meta.parties ?? [], clock: () => Date.now(),
       ...(hour >= 0 && hour < 24 && { startHour: hour }),
       persistence: w.store, log, ...cfg.simOpts,
     });

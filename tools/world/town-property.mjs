@@ -1,5 +1,6 @@
 // Chooses where the breakable street property of each town stands (shared/property.js says what): beside its houses, stalls and
-// walls, on level floor, clear of roads, people, shrine, spawn and one another. Writes shared/property-spots.js.
+// walls, on level floor, clear of roads, people, shrine, spawn and one another. Writes shared/property-spots.js, and then
+// shared/gift-spots.js: what heroes may give a town (shared/gifts.js), about its square in the floor that is left.
 // node tools/world/town-property.mjs   (after changing a city plan or TOWN_STOCK)
 import { writeFileSync, existsSync } from 'node:fs';
 import { createServer } from '../../game/node_modules/vite/dist/node/index.js';
@@ -7,12 +8,15 @@ import { fileURLToPath } from 'node:url';
 
 const out = new URL('../../shared/property-spots.js', import.meta.url), RAD = Math.PI / 180;
 if (!existsSync(out)) writeFileSync(out, 'export const PROPERTY_SPOTS = {};\n');
+const giftsOut = new URL('../../shared/gift-spots.js', import.meta.url);
+if (!existsSync(giftsOut)) writeFileSync(giftsOut, 'export const GIFT_SPOTS = {};\n');
 const root = fileURLToPath(new URL('../../game/', import.meta.url)), shared = (f) => '/@fs' + fileURLToPath(new URL(`../../shared/${f}`, import.meta.url));
 const server = await createServer({ root, logLevel: 'error', server: { middlewareMode: true }, optimizeDeps: { noDiscovery: true, include: [] } });
 const { computeMetas, makeContext, cityGen, toWorld } = await server.ssrLoadModule('/src/three/architecture/gen.js');
 const { openGround } = await server.ssrLoadModule('/src/three/architecture/plazaLayout.js');
 const { CollisionWorld } = await server.ssrLoadModule('/src/core/collision.js');
 const { PROPERTY, TOWN_STOCK } = await server.ssrLoadModule(shared('property.js'));
+const { GIFTS } = await server.ssrLoadModule(shared('gifts.js'));
 const { createSim } = await server.ssrLoadModule(shared('sim/index.js'));
 const { waterLevelAt, lavaAt } = await server.ssrLoadModule(shared('terrain.js'));
 const S = createSim({ seed: 15015, bots: 0, campaign: true })._S, standing = [...S.npcs, ...createSim({ seed: 15015, bots: 0 })._S.npcs]; // some change places with the campaign
@@ -23,7 +27,7 @@ function near(c, x, z) { // metres from a point to a body's footprint
   const dx = x - c.cx, dz = z - c.cz, lx = dx * c.c + dz * c.s, lz = -dx * c.s + dz * c.c;
   return Math.hypot(Math.max(0, Math.abs(lx) - c.hw), Math.max(0, Math.abs(lz) - c.hd));
 }
-const found = {};
+const found = {}, given = {};
 for (const m of computeMetas()) {
   const world = new CollisionWorld(), C = makeContext(m, false, { ctx: {}, scene: null, collision: world, lightBudget: 46 }); C.b.dry = C.d.dry = C.inst.dry = true; for (const _ of cityGen(C)) {}
   const city = S.sanctuaries.find((s) => s.oathId === m.id), shrineZ = C.style.shrineZ ?? 31, all = [...new Set([...world.cells.values()].flat())];
@@ -81,8 +85,29 @@ for (const m of computeMetas()) {
     placed.push({ ...best, ry: home + (rnd() - .5) * (sub === 'stall' || sub === 'fence' ? .2 : .7) });
   }
   const q = (v) => Math.round(v * 100) / 100;
+  // Gifts: the pieces of one kind spread round the square where they are seen from the middle of it, the rest stand close to their first.
+  const gifts = []; given[m.id] = [];
+  for (const gift of GIFTS) {
+    const mine = [];
+    for (const [k, [sub, n]] of gift.pieces.entries()) for (let i = 0; i < n; i++) {
+      const r = PROPERTY[sub].r; let best = null;
+      for (const p of good) {
+        if (p.r > 62 || (k && Math.hypot(p.x - mine[0].x, p.z - mine[0].z) > 7)) continue;
+        if (sub === 'stall' && markets.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 7)) continue;
+        if ([...placed, ...gifts].some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + r + PASS)) continue;
+        const f = floor(p.x, p.z, r); if (!f) continue; const off = f.wall - r; if (off > 1 && off < PASS) continue;
+        const apart = k || !mine.length ? 0 : Math.min(...mine.map((o) => Math.hypot(o.x - p.x, o.z - p.z)));
+        const w = -Math.abs(p.r - 27) * .35 + Math.min(40, apart) * .3 - (k ? Math.hypot(p.x - mine[0].x, p.z - mine[0].z) * .6 : 0);
+        if (!best || w > best.w) best = { w, sub, r, x: p.x, z: p.z, ...f };
+      }
+      if (!best) { console.log(m.id, 'no room for the gift of', gift.id, sub); continue; }
+      const piece = { ...best, r, ry: Math.atan2(m.cx - best.wx, m.cz - best.wz) + (k ? (rnd() - .5) * .8 : 0) };
+      mine.push(piece); gifts.push(piece); given[m.id].push(`'${gift.id}'`, `'${sub}'`, q(piece.wx), q(piece.g), q(piece.wz), q(Math.atan2(Math.sin(piece.ry), Math.cos(piece.ry))));
+    }
+  }
   found[m.id] = placed.sort((a, b) => order.indexOf(a.sub) - order.indexOf(b.sub)).flatMap((p) => [`'${p.sub}'`, q(p.wx), q(p.g), q(p.wz), q(Math.atan2(Math.sin(p.ry), Math.cos(p.ry)))]);
   console.log(m.id, m.oath.name, `${placed.length}/${stock.length}`, 'on the plaza', placed.filter((p) => Math.hypot(p.x, p.z) < 40).length, 'against a wall', placed.filter((p) => p.wall < p.r + 1).length, 'at', load.map((l) => l.join('+')).join(' | '));
 }
 writeFileSync(out, `// GENERATED by tools/world/town-property.mjs: kind, x, floor height, z, heading of each piece, in world metres.\nexport const PROPERTY_SPOTS = {\n${Object.entries(found).map(([id, list]) => `  '${id}': [${list.join(',')}],`).join('\n')}\n};\n`);
+writeFileSync(giftsOut, `// GENERATED by tools/world/town-property.mjs: gift, kind, x, floor height, z, heading of each piece, in world metres.\nexport const GIFT_SPOTS = {\n${Object.entries(given).map(([id, list]) => `  '${id}': [${list.join(',')}],`).join('\n')}\n};\n`);
 await server.close(); process.exit(0);

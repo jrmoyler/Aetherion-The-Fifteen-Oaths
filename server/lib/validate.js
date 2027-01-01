@@ -21,7 +21,7 @@ const openWorld = (m) => str(m.op, 24) && optStr(m.id, 64) && optStr(m.kind, 48)
 const V = {
   hello: (m) => str(m.name ?? '', 40) && str(m.oath ?? '', 16) && str(m.cls ?? '', 16) && optStr(m.token, 80)
     && optStr(m.world, 24) && (m.host === undefined || typeof m.host === 'boolean') && !(m.host && m.world)
-    && { t: 'hello', name: m.name ?? '', oath: m.oath ?? '', cls: m.cls ?? '', token: m.token ?? undefined, world: m.world ?? undefined, host: m.host ?? undefined },
+    && { t: 'hello', ...(Number.isInteger(m.tz) && Math.abs(m.tz) <= 840 && { tz: m.tz }), name: m.name ?? '', oath: m.oath ?? '', cls: m.cls ?? '', token: m.token ?? undefined, world: m.world ?? undefined, host: m.host ?? undefined },
   peek: (m) => optStr(m.world, 24) && optStr(m.token, 80) && { t: 'peek', world: m.world ?? undefined, token: m.token ?? undefined },
   move: (m) => num(m.x, 1e5) && num(m.y, 1e5) && num(m.z, 1e5) && (m.ry === undefined || num(m.ry, 1e3)) && optStr(m.anim, 16) && (m.seq === undefined || num(m.seq, 2 ** 53))
     && (m.mv === undefined || m.mv === 'glide') // motion
@@ -37,6 +37,7 @@ const V = {
     && oneOf(m.op, ['visit', 'keep', 'share', 'return', 'trace', 'join', 'buy', 'deliver', 'work', 'look', 'start', 'quit'])
     && (m.op !== 'buy' || (Number.isInteger(m.quote) && m.quote > 0 && m.quote <= 100))
     && { t: 'district', op: m.op, n: m.n, ...(m.op === 'buy' && { quote: m.quote }) },
+  daily: (m) => oneOf(m.op, ['claim', 'look', 'read']) && { t: 'daily', op: m.op },
   target: (m) => optStr(m.id, 48) && { t: 'target', id: m.id ?? null },
   chat: (m) => str(m.text, 400) && (m.channel === undefined || CHANNELS.includes(m.channel)) && optStr(m.to, 48) && (m.channel !== 'whisper' || str(m.to, 48))
     && { t: 'chat', text: m.text, channel: m.channel ?? 'say', to: m.to ?? undefined },

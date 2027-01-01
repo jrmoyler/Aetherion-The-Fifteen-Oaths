@@ -60,3 +60,7 @@ export const messageHandler = (type) => { for (const s of SYSTEMS) if (s.message
 // Registered separately so additions to the core list remain independent.
 SYSTEMS.push(districts);
 SYSTEMS.push(property);
+
+import * as gifts from './gifts.js'; // economy: what heroes give the towns
+import * as daily from './daily.js'; // daily loop: the day's board
+SYSTEMS.push(gifts, daily);

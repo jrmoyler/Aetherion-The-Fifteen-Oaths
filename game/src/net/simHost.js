@@ -12,7 +12,7 @@ export function createHost({ seed = 15015, bots = 30, frameDriven = false, emit 
   MENU_MESSAGES.add('district');
   const pid = LOCAL_PLAYER_ID;
   const sim = createSim({
-    seed, bots, campaign: true, allowSpawnParam: true, firstEventMs: 75000,
+    seed, bots, campaign: true, allowSpawnParam: true, firstEventMs: 75000, clock: () => Date.now(), // the day's board goes by the player's own clock
     persistence: { load: () => null, save: (token, data) => emit([{ t: '__save', token, data }]) },
   });
   const dt = 1 / TICK_HZ;

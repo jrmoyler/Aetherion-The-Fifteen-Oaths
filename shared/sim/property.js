@@ -27,12 +27,19 @@ export function init(S) {
   const towns = [];
   for (const oath of Object.keys(TOWN_STOCK)) {
     const [x, z] = OATH_BY_ID[oath].center;
-    towns.push({ x, z, list: propertyOf(oath).map((p) => {
-      const e = makeObject(S, { id: p.id, name: p.name, oath, x: p.x, y: p.y, z: p.z, ry: p.ry, radius: PROPERTY[p.sub].r, pub: { obj: 'prop', sub: p.sub, oath, stage: 'whole' } });
-      return Object.assign(e, { wear: 0, touched: 0, beast: false, breaker: null, hands: null });
-    }) });
+    towns.push({ oath, x, z, list: propertyOf(oath).map((p) => stand(S, p)) });
   }
   S.property = { towns, worn: new Set(), acts: new Map(), guard: new Map() };
+}
+function stand(S, p) {
+  const e = makeObject(S, { id: p.id, name: p.name, oath: p.oath, x: p.x, y: p.y, z: p.z, ry: p.ry, radius: PROPERTY[p.sub].r, pub: { obj: 'prop', sub: p.sub, oath: p.oath, stage: 'whole' } });
+  return Object.assign(e, { wear: 0, touched: 0, beast: false, breaker: null, hands: null });
+}
+/** A town gains a piece (gifts.js). It breaks and is mended like any other. */
+export function raise(S, piece) {
+  const town = S.property.towns.find((t) => t.oath === piece.oath);
+  if (!town || S.ents.has(piece.id)) return null;
+  const e = stand(S, piece); town.list.push(e); return e;
 }
 export function leave(S, p) { S.property.acts.delete(p.id); S.property.guard.delete(p.id); }
 
