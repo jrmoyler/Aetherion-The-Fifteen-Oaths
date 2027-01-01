@@ -3,7 +3,7 @@
 // realm's air leaves behind (moss, snow, soot, salt, dust). It is worked out from where a pixel lies in the world, so
 // nothing tiles and no picture is fetched; the height above the ground comes from the ground atlas the grass already uses.
 import { DataTexture, FloatType, RGFormat, Vector4 } from 'three';
-import { regionAt } from '@shared/oaths.js';
+import { regionAt } from '../../../shared/oaths.js';
 import { ATLAS } from './ground/ground-atlas.js';
 
 /** What a realm's air and soil do to things: damp (rust, verdigris, moss), frost, soot and salt, 0..1; the colour of its
@@ -104,9 +104,10 @@ export function patchWeather(shader, { amount = 1, metal = true } = {}) {
   // material's own. Metal is nothing but its reflection: lift it here, where nobody has done so already.
   if (metal && !shader.fragmentShader.includes('radiance *=')) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n  radiance *= mix(1., 2.2, smoothstep(.35, .7, metalnessFactor));`);
 }
+const done = new WeakSet(); // not in userData, which a clone would copy without the shader
 /** Weather a finished material, whatever else has been done to its shader. `metal: false` leaves out rust and scratches. */
 export function weathered(material, o = {}) {
-  if (material.userData.weathered) return material; material.userData.weathered = true;
+  if (done.has(material)) return material; done.add(material);
   const own = Object.hasOwn(material, 'onBeforeCompile'), named = Object.hasOwn(material, 'customProgramCacheKey'), prior = material.onBeforeCompile, key = named ? material.customProgramCacheKey : () => own ? prior.toString() : '';
   const metal = o.metal ?? material.metalness > .3, amount = o.amount ?? 1;
   material.onBeforeCompile = (shader, renderer) => { if (own) prior.call(material, shader, renderer); patchWeather(shader, { amount, metal }); };
