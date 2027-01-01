@@ -16,7 +16,7 @@ import { createJuiceBursts } from '../three/juice-death.js';
 import { prefs } from '../ui/prefs.js';
 
 const WARM = [1, 0.62, 0.3]; // the flash of a blow, linear: the same warm light whatever the element, which the sparks carry
-const FLASH = { light: [2, 3, 0.09], heavy: [4.5, 4.5, 0.13], finisher: [8, 7, 0.17] }; // intensity, reach (m), life (s)
+const FLASH = { light: [3, 3.2, 0.09], heavy: [4.5, 4.5, 0.13], finisher: [8, 7, 0.17] }; // intensity, reach (m), life (s)
 /** What flies off a body that is not flesh. */
 const MATTER = { golem: '#b9ab95', construct: '#c6ced6', treant: '#a97f4e', serpent: '#9fb08a', spider: '#8d8078' };
 const REST_MS = 110;  // after a freeze a body moves at least this long, or a flurry would hold it still for good

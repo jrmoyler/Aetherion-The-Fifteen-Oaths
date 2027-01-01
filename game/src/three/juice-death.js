@@ -15,7 +15,7 @@ function sliver() {
 /** Seconds a sliver of a blow is seen, the freeze included. */
 export const SPRAY_LIFE = .4;
 /** By rank of the blow: speed (m/s), how wide the fan opens (rad), thickness and length (m). */
-const SPRAY = [[4.6, .95, .042, .26], [6.8, 1.1, .05, .36], [9, 1.25, .056, .46]];
+const SPRAY = [[6, 1.42, .056, .36], [7.6, 1.36, .058, .42], [9, 1.32, .06, .48]];
 const SHARE = { low: .55, medium: .8 };
 
 export function createJuiceBursts(scene, quality = 'high') {
@@ -57,8 +57,8 @@ export function createJuiceBursts(scene, quality = 'high') {
       const [speed, wide, w, l] = SPRAY[rank] ?? SPRAY[0], n = Math.max(8, Math.round(count * share)), aimed = dx || dz;
       hold = Math.min(.12, hold);
       for (let k = 0; k < n; k++) {
-        // Evenly round the line of the blow, never straight down it: that way lies the body.
-        const turn = (k + Math.random() * .8) / n * Math.PI * 2, open = aimed ? wide * (.45 + Math.random() * .55) : 1.5, v = speed * (.45 + Math.random() * .75);
+        // Evenly round the line of the blow, well off it: straight on lies the body, and a sliver seen end-on is a dot.
+        const turn = (k + Math.random() * .8) / n * Math.PI * 2, open = aimed ? wide * (.66 + Math.random() * .34) : 1.5, v = speed * (.45 + Math.random() * .75);
         const side = Math.sin(open) * Math.cos(turn) * v, up = Math.sin(open) * Math.sin(turn) * v * .8 + 1.3, on = Math.cos(open) * v;
         const chip = matter && k % 2, ax = aimed ? dx : Math.sin(turn), az = aimed ? dz : Math.cos(turn);
         (chip ? stuff.set(matter) : tint.set(color)).offsetHSL(0, 0, (Math.random() - .5) * .12);
