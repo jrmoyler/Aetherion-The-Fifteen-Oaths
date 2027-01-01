@@ -2,6 +2,7 @@
 // stone is struck, and a small fixed pool of lights so that lighting a fire never forces the world's shaders to rebuild.
 import * as THREE from 'three';
 import { flameRing } from '../fx-flames.js';
+import { createFarLights, flicker } from '../farLights.js';
 import { seeded } from './kit.js';
 
 export function createSmoke({ count = 14, color = '#8d8a88', rise = 5.5, seed = 3 } = {}) {
@@ -39,18 +40,32 @@ export function createHearth(parent, { at, heat = '#ff8a30', size = 1, flue = nu
       age += dt; flare = Math.max(0, flare - dt * .4);
       rings[0].burn({ age, burn: 1, radius: (.23 + flare * .1) * size, sweep: 0 }); rings[1].burn({ age, burn: 1, radius: (.09 + flare * .05) * size, sweep: 0 });
       smoke.uniforms.uTime.value = reduced ? time * .3 : time; smoke.uniforms.uScale.value = height;
-      return 1 + flare + (reduced ? 0 : .12 * Math.sin(time * 9 + seed) + .07 * Math.sin(time * 23 + seed * 2));
+      return flare + (reduced ? 1 : flicker(time, seed));
     },
     dispose() { for (const r of rings) r.dispose(); smoke.dispose(); },
   };
 }
 
-/** Lights exist from the start and move to the nearest fires. */
+/**
+ * Lights exist from the start and move to the nearest fires. By night a fire owns its ground: its light carries half as far
+ * again and the bodies round it are lit from a point that will not stand still. Fires too far for a light are still seen.
+ */
 export function createFireLights(scene, count) {
   const lights = Array.from({ length: count }, () => { const l = new THREE.PointLight('#ff8a3c', 0, 15, 1.7); l.name = 'OpenWorld:firelight'; scene.add(l); return l; });
+  const far = createFarLights({ near: 22, name: 'OpenWorld:fires from afar' }); scene.add(far.points); let time = 0, known = '';
   return {
-    update(near) { lights.forEach((l, i) => { const f = near[i]; if (!f) { l.intensity = 0; return; } l.position.copy(f.at); l.color.copy(f.color); l.intensity = f.power; }); },
-    dispose() { for (const l of lights) { l.removeFromParent(); l.dispose(); } },
+    /** `near`: every burning place, nearest first. */
+    update(near, { dt = 0, night = 0, calm = false } = {}) {
+      time += dt;
+      lights.forEach((l, i) => {
+        const f = near[i]; if (!f || f.d > 90) { l.intensity = 0; return; }
+        l.position.copy(f.at); if (!calm) { const s = f.at.x; l.position.x += .09 * Math.sin(time * 6.1 + s); l.position.z += .09 * Math.sin(time * 7.7 + s * 2); l.position.y += .06 * Math.sin(time * 11 + s); }
+        l.color.copy(f.color); l.distance = 15 + 9 * night; l.intensity = f.power * (1 + .7 * night);
+      });
+      let key = ''; for (const f of near) key += f.id; if (key !== known) { known = key; far.set(near.map((f) => ({ x: f.at.x, y: f.at.y, z: f.at.z, color: f.color }))); }
+      far.update(dt, night, calm);
+    },
+    dispose() { far.dispose(); for (const l of lights) { l.removeFromParent(); l.dispose(); } },
   };
 }
 

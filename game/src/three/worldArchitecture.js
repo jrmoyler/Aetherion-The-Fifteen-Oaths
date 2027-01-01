@@ -363,7 +363,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
     wind.value.set(air?.x ?? 0, air?.z ?? 0, time);
     foreground.update(ctx.camera, ctx.cinematicActive ? null : player);
     dusk.value = 1 - Math.min(1, Math.max(0, Math.sin(((ctx.render?.timeOfDay ?? 12) - 6) / 12 * Math.PI)) * 2.2);
-    practical.update(dt,position,ctx.render?.timeOfDay ?? 12);
+    practical.update(dt,position,ctx.render?.timeOfDay ?? 12,reduced);
     if (position) updateCities(position);
     for(const a of anims)if(a.city.visible)a.update(a.spin,time,dt);
     for(const fm of scroll){if(!reduced){fm.fall.offset.y=(fm.fall.offset.y+dt*.55)%1;fm.ripple.offset.x=(fm.ripple.offset.x+dt*.004)%1;fm.ripple.offset.y=(fm.ripple.offset.y+dt*.0025)%1;}}

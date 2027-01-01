@@ -250,8 +250,8 @@ export function initOpenWorld(ctx) {
     const p = ctx.actors?.player?.position ?? ctx.camera.position;
     const tall = ctx.postprocessing?.field.y ?? ctx.renderer?.getDrawingBufferSize?.(size).y ?? 900; moteMat.uniforms.uScale.value = tall;
     if ((moteClock += dt) > .4) { moteClock = 0; scatterMotes(p); }
-    const near = []; for (const [id, f] of fires) { const power = f.update(dt, time.value, tall); near.push({ at: f.at, color: f.color, d: f.at.distanceTo(p), power: power * (seen.get(id)?.e.obj === 'foundry' ? 7 : 13) }); }
-    near.sort((a, b) => a.d - b.d); lights.update(near.filter((f) => f.d < 90));
+    const near = []; for (const [id, f] of fires) { const power = f.update(dt, time.value, tall); near.push({ id, at: f.at, color: f.color, d: f.at.distanceTo(p), power: power * (seen.get(id)?.e.obj === 'foundry' ? 7 : 13) }); }
+    near.sort((a, b) => a.d - b.d); lights.update(near, { dt, night: ctx.render?.dark ?? 0, calm: reduced() });
     for (const c of carcasses.values()) c.update();
     chips.update(dt); rocking(dt); wreckage.update(dt, tall, daylight()); if (ghost) { ghost.sent = Math.max(0, ghost.sent - dt); aim(dt); }
     pool.flush();
