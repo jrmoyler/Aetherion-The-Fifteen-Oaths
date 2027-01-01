@@ -119,6 +119,7 @@ test('the night watch: refused early, three waves, paid in materials, marked on 
   run(sim, 1); assert.equal(site.e.pub.marks, 1);
   p.combatUntil = 0; assert.match(send(sim, p, { t: 'ladder', op: 'watch', id: rec.id }).join(), /quiet/);
   assert.equal(sim.serialize('p1').ladder.watch, 1);
+  const back = make(), q = join(back, 1, sim.serialize('p1')); assert.ok(q.ladder.watchAt - back._S.t > WATCH.again * 0.9, 'leaving and coming back does not shorten the quiet');
 });
 test('leaving the fire ends a watch and takes its creatures away', () => {
   const sim = make(), S = sim._S, p = join(sim, 18), rec = pitch(sim, p, ['fire']);

@@ -8,7 +8,7 @@
 //             { t:'ladder', op:'watch', id }                       keep the watch at a camp of one's own, from level 18
 //
 // Everything is decided by the level as it stands, so nothing here can be taken back and an old save is owed nothing.
-import { MAX_LEVEL, OATH_BY_ID } from '../oaths.js';
+import { MAX_LEVEL, OATH_BY_ID, xpForLevel } from '../oaths.js';
 import { CREATURES, CREATURE_BY_ID, petModel } from '../creatures.js';
 import { opens } from '../unlocks.js';
 import { MATERIALS } from '../crafting.js';
@@ -45,10 +45,11 @@ export function join(S, p, saved) {
   // A new hero has nothing to be told; a save older than the ladder is told once of all it holds (told 0).
   p.ladder = {
     v: 0, told: saved ? Math.min(n(s.told, MAX_LEVEL), p.lvl) : p.lvl, found: s.found === true, watch: n(s.watch, 999),
-    home: f.home === true, oath: OATH_BY_ID[f.oath] ? f.oath : null, pet: null, stillAt: S.t, stand: null, watchAt: 0, coldAt: 0,
+    home: f.home === true, oath: OATH_BY_ID[f.oath] ? f.oath : null, pet: null, stillAt: S.t, stand: null, again: n(s.again, WATCH.again), coldAt: 0,
   };
+  p.ladder.watchAt = S.t + p.ladder.again; // what was left of the quiet when they went
 }
-export const save = (p) => { const l = p.ladder; return { told: l.told, found: l.found, watch: l.watch, familiar: { home: l.home, oath: l.oath } }; };
+export const save = (p) => { const l = p.ladder; return { told: l.told, found: l.found, watch: l.watch, again: l.again, familiar: { home: l.home, oath: l.oath } }; };
 export function leave(S, p) { dismiss(S, p); quit(S, p); }
 export const sig = (p) => String(p.ladder.v);
 export function view(p) {
@@ -177,6 +178,14 @@ export const messages = {
   },
 };
 
+/** Offline helper for checks: /level N earns what is missing, by the same road as any other experience. */
+export function command(S, p, cmd, rest) {
+  if (cmd !== 'level') return false;
+  const to = Math.min(MAX_LEVEL, Math.floor(Number(rest)) || 0);
+  for (let guard = 0; p.lvl < to && guard < MAX_LEVEL; guard++) S.giveXp(p, xpForLevel(p.lvl) - p.xp);
+  return true;
+}
+
 export function tick(S, dt) {
   for (const p of S.players.values()) {
     if (p.bot || !p.ladder) continue;
@@ -187,6 +196,7 @@ export function tick(S, dt) {
   const old = S.oldCamp; let lit = false;
   for (const p of S.players.values()) {
     const l = p.ladder; if (p.bot || !l) continue;
+    l.again = Math.round(Math.max(0, l.watchAt - S.t));
     if (p.alive && near2(p, OLD_CAMP) < OLD_CAMP.find ** 2) {
       if (!l.found && opens('old-camp', p.lvl)) {
         l.found = true; touch(p);
