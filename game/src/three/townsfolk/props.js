@@ -2,6 +2,7 @@
 // solved onto it (person.js), so a crate is held by its sides on a tall body and a short one alike.
 // Chest space: x to the person's left, y up from the breastbone, z forward, in metres on a 1.8 m body.
 import { BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, MeshStandardMaterial, Euler, Quaternion, SphereGeometry, SplineCurve, TorusGeometry, TubeGeometry, Vector2, Vector3 } from 'three';
+import { weathered } from '../weathering.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -73,5 +74,5 @@ export function propMaterial() {
         diffuseColor.rgb *= mix(.62 + .34 * grain + .3 * stain, 1., lit); }`);
   };
   material.customProgramCacheKey = () => 'town-prop-1';
-  return material;
+  return weathered(material, { held: true, amount: .7 });
 }

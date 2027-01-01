@@ -31,13 +31,14 @@ export function soilStep(state, dt, moved, here) {
 
 const soiled = new WeakSet();
 const PARS = 'varying vec4 vSoil; uniform vec4 uSoil;\nfloat soHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\nfloat soNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(soHash(i), soHash(i + vec3(1, 0, 0)), f.x), mix(soHash(i + vec3(0, 1, 0)), soHash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(soHash(i + vec3(0, 0, 1)), soHash(i + vec3(1, 0, 1)), f.x), mix(soHash(i + vec3(0, 1, 1)), soHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }\n';
-const LAYER = `#include <metalnessmap_fragment>
+const LAYER = `
   if (uSoil.a > .01 && vSoil.w < .4) {
     // Thick at the sole, then clots, then single splashes; the line climbs as more is carried.
     float clot = soNoise(vSoil.xyz * 16.) * .6 + soNoise(vSoil.xyz * 47.) * .4, line = .03 + .3 * uSoil.a;
     float soil = smoothstep(.0, .1, line * (.35 + 1.1 * clot) - vSoil.w) * min(1., uSoil.a * 2.6), drop = smoothstep(.7, .76, clot) * smoothstep(line * 1.35, line * .5, vSoil.w) * uSoil.a;
     soil = max(soil, drop) * .86; diffuseColor.rgb = mix(diffuseColor.rgb, uSoil.rgb * (.62 + .6 * clot), soil); roughnessFactor = mix(roughnessFactor, .93, soil); metalnessFactor *= 1. - soil;
-  }`;
+  }
+`;
 
 /** Lets a loaded body carry soil. Returns { step(dt, position) }, or null where there is nothing to soil (spirits, low tier). */
 export function soilBody(body, ctx, { floats = false } = {}) {
@@ -50,7 +51,7 @@ export function soilBody(body, ctx, { floats = false } = {}) {
     material.onBeforeCompile = (shader, renderer) => {
       if (own) prior.call(material, shader, renderer); shader.uniforms.uSoil = uniform; shader.uniforms.uSoilRest = { value: new Vector4(low, 1 / tall, scale, 0) };
       shader.vertexShader = 'varying vec4 vSoil; uniform vec4 uSoilRest;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoil = vec4(position * uSoilRest.z, (position.y - uSoilRest.x) * uSoilRest.y);');
-      shader.fragmentShader = PARS + shader.fragmentShader.replace('#include <metalnessmap_fragment>', LAYER);
+      shader.fragmentShader = PARS + shader.fragmentShader.replace('#include <normal_fragment_begin>', LAYER + '#include <normal_fragment_begin>');
     };
     material.customProgramCacheKey = () => `${key.call(material)}|soil`; material.needsUpdate = true;
   }

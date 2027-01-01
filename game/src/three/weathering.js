@@ -54,13 +54,16 @@ const VERTEX = /* glsl */`
     ivec2 weSize = textureSize(uWeatherGround, 0);
     float weGround = weSize.x > 1 ? texelFetch(uWeatherGround, ivec2(floor(weAt.xz / ${ATLAS.texel.toFixed(4)} + .5)) & (weSize - 1), 0).r : -60.;
     vWeather = vec4(weAt.xyz, weGround < -59. ? 99. : weAt.y - weGround); }`;
+// What is carried, worn or ridden has no ground of its own: its marks are fixed to the thing itself, and finer.
+const FINER = 6, HELD = `
+  vWeatherN = mat3(modelMatrix) * objectNormal; vWeather = vec4(position * ${FINER}., 99.);`;
 const PARS = /* glsl */`
 varying vec4 vWeather; varying vec3 vWeatherN; uniform vec4 uWeatherAir, uWeatherSoil;
 float weHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float weNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(weHash(i), weHash(i + vec3(1, 0, 0)), f.x), mix(weHash(i + vec3(0, 1, 0)), weHash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(weHash(i + vec3(0, 0, 1)), weHash(i + vec3(1, 0, 1)), f.x), mix(weHash(i + vec3(0, 1, 1)), weHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
 // After metalness is known and before the light: colour, polish and metal all change together where something has settled.
-const LAYER = (tier, amount, metal) => /* glsl */`
+const LAYER = (tier, amount, metal, unit) => /* glsl */`
 { float weFar = (1. - smoothstep(110., 240., length(vViewPosition))) * ${amount.toFixed(2)};
   if (weFar > .01) {
     vec3 wp = vWeather.xyz, wn = normalize(vWeatherN) * (gl_FrontFacing ? 1. : -1.); float up = max(0., wn.y), wall = 1. - abs(wn.y), high = vWeather.w;
@@ -69,7 +72,7 @@ const LAYER = (tier, amount, metal) => /* glsl */`
     float trodden = smoothstep(.85, .95, up) * (1. - smoothstep(.5, 1., high)), keep = weFar * (1. - .85 * trodden), steel = smoothstep(.35, .7, metalnessFactor);
     float run = ${tier ? 'smoothstep(.56, .84, weNoise(vec3((wp.x + wp.z) * 5.2, wp.y * .45, (wp.x - wp.z) * 5.2))) * wall' : 'smoothstep(.5, .8, we) * wall * .6'};
     ${tier ? `// Rubbed edges: where the surface turns within a few centimetres.
-    float turnAt = length(fwidth(wn)) / max(length(fwidth(wp)), 1e-4), edge = smoothstep(9., 40., turnAt) * (1. - smoothstep(.01, .05, length(fwidth(wp)))) * (.35 + .9 * fine);
+    float turnAt = length(fwidth(wn)) / max(length(fwidth(wp)) / ${unit}., 1e-4), edge = smoothstep(9., 40., turnAt) * (1. - smoothstep(.01, .05, length(fwidth(wp)) / ${unit}.)) * (.35 + .9 * fine);
     diffuseColor.rgb *= 1. + edge * keep * (.2 + .25 * steel); roughnessFactor -= edge * keep * .1 * steel;` : 'const float edge = 0.;'}
     ${metal && tier > 1 ? `// A few long thin scores, seen only from close by.
     { vec3 q = vec3(wp.x + wp.y * .35, wp.y - wp.z * .3, wp.z); float px = length(fwidth(q)), cut = abs(weNoise(q * vec3(5., 62., 62.)) - .5);
@@ -95,22 +98,24 @@ const LAYER = (tier, amount, metal) => /* glsl */`
     metalnessFactor *= 1. - min(1., splash * .6 + snow * .9) * keep; } }`;
 
 /** Adds the layer to a shader that has standard chunks. For callers that build their own onBeforeCompile. */
-export function patchWeather(shader, { amount = 1, metal = true } = {}) {
+export function patchWeather(shader, { amount = 1, metal = true, held = false } = {}) {
   if (shader.fragmentShader.includes('vWeatherN')) return;
   Object.assign(shader.uniforms, weatherUniforms);
-  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform highp sampler2D uWeatherGround; varying vec4 vWeather; varying vec3 vWeatherN;').replace('#include <worldpos_vertex>', `#include <worldpos_vertex>${VERTEX}`);
-  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${LAYER(tier, amount, metal)}`);
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform highp sampler2D uWeatherGround; varying vec4 vWeather; varying vec3 vWeatherN;').replace('#include <worldpos_vertex>', `#include <worldpos_vertex>${held ? HELD : VERTEX}`);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}`); // after all that the material itself does to its colour and metal
+  const at = ['#include <normal_fragment_begin>', '#include <normal_fragment_maps>', '#include <emissivemap_fragment>'].find((chunk) => shader.fragmentShader.includes(chunk));
+  shader.fragmentShader = shader.fragmentShader.replace(at, `${LAYER(tier, amount, metal, held ? FINER : 1)}\n${at}`);
   // three.js gives every material the scene's one reflection strength, which is set low for stone and leaves, and ignores the
   // material's own. Metal is nothing but its reflection: lift it here, where nobody has done so already.
-  if (metal && !shader.fragmentShader.includes('radiance *=')) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n  radiance *= mix(1., 2.2, smoothstep(.35, .7, metalnessFactor));`);
+  if (metal && !shader.fragmentShader.includes('radiance *=')) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n  radiance *= mix(1., 1.7, smoothstep(.35, .7, metalnessFactor));`);
 }
 const done = new WeakSet(); // not in userData, which a clone would copy without the shader
-/** Weather a finished material, whatever else has been done to its shader. `metal: false` leaves out rust and scratches. */
+/** Weather a finished material, whatever else has been done to its shader. `metal: false` leaves out rust and scratches; `held` is for what moves about. */
 export function weathered(material, o = {}) {
   if (done.has(material)) return material; done.add(material);
   const own = Object.hasOwn(material, 'onBeforeCompile'), named = Object.hasOwn(material, 'customProgramCacheKey'), prior = material.onBeforeCompile, key = named ? material.customProgramCacheKey : () => own ? prior.toString() : '';
-  const metal = o.metal ?? material.metalness > .3, amount = o.amount ?? 1;
-  material.onBeforeCompile = (shader, renderer) => { if (own) prior.call(material, shader, renderer); patchWeather(shader, { amount, metal }); };
-  material.customProgramCacheKey = () => `${key.call(material)}|weather-${tier}${metal ? 'm' : ''}-${amount}`;
+  const metal = o.metal ?? material.metalness > .3, amount = o.amount ?? 1, held = !!o.held;
+  material.onBeforeCompile = (shader, renderer) => { if (own) prior.call(material, shader, renderer); patchWeather(shader, { amount, metal, held }); };
+  material.customProgramCacheKey = () => `${key.call(material)}|weather-${tier}${metal ? 'm' : ''}${held ? 'h' : ''}-${amount}`;
   return material;
 }
