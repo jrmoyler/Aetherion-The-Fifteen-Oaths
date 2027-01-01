@@ -614,6 +614,8 @@ export function initCitizens(ctx) {
     hosts.update(span,player,reduced,danger,time);
   },45);
   return {
+    /** Who is about, for what they leave behind (ground/marks.js). Read only. */
+    get folk() { return active; },
     stats: () => ({
       capacity, active:active.length,
       residents:active.map(({seed,job,oathId,x,y,z,yaw,pace,look,city,stage,gaze,startle,covered,hidden})=>
