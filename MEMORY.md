@@ -237,3 +237,15 @@ Read `docs/upgrades/MATRIX_BIOME_ARSENAL.md` first. Short version: the shipped c
 - **An ultimate that carries the hero** ends where the simulation says, which knows no walls. `controller.abilityMove` stops at the wall and the simulation believes one shorter landing (`p.short`).
 - **`ULT_UNLOCK_LEVEL` is 3**, and the button is shown locked before that.
 - **Not verified:** frame rate on a real iPad.
+
+## Juice and light (1 Jan 2027)
+Every card and what it became: `docs/upgrades/JUICE_AND_LIGHT.md`. Worth knowing before you touch these:
+- **Blows:** `hit:landed`, `lens:focus`, `camera:kick {dx,dz,push}` and `ground:stamp` carry a blow to sound, lens, camera and ground. Knockback is in `shared/sim/combat-knock.js`; moving boss helpers breaks the boss-fight balance tests, so only gales may.
+- **Ground:** `ctx.surface.under(x,z)` gives kind, colour and wetness, in one reused object. three's `addUpdateRange` on a texture counts four components a texel, whatever the format.
+- **Materials:** a new opaque world material goes through `weathered()` (`three/weathering.js`), which reaches `shared/` by relative path because many tests run without the alias.
+- **Air:** fog colour is patched globally in `aerial.js`, so a new fogged shader needs its uniforms. `ctx.render.air.{motes,cloudSea,giants}` are the stage hooks; call `cloudSea.settle()` for a still.
+- **Bloom** measures luminance: a saturated emitter needs the `heat` path in `postprocessing.js`.
+- **Buttons** get their press from `ui/press.js`; do not write `:active` styles, and mark held ones `data-hold`. `objects.css` uses `#ui#ui` with `:where()`, because window sheets load later.
+- **Sound:** every dip of the music goes through `createDucker` (`audio/adaptive.js`). `ctx.companion.hear(kind)` makes Tarin Esh remark; a new kind needs lines and an `EVENTS` entry. He is PROPOSED in the canon registry.
+- **No `<svg>` in the page** (`three-gameplay.browser.mjs` counts them). A picture in css is fine.
+- **Browser runs here** need `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium` (`CHROMIUM=` for `cast-sheet.mjs`).

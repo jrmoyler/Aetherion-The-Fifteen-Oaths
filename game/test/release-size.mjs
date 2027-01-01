@@ -102,4 +102,5 @@ assert.ok(title < 3_200_000 && zipped < 1_200_000, 'title JS exceeds budget');
 // Raised from 29.6 MB for the city worker (313 kB with its own copy of three's geometry): towns are built off the main thread, which used to stop the game for up to three seconds. It loads after the title.
 // Raised from 29.9 MB, which had 2 kB left, for the Oath signatures (46 kB: fifteen shots, fifteen strikes and what a boss's blow tears up, all drawn by code). They load after the title.
 // Raised from 29.95 MB for solid ultimates and finales, the Path, town names, breakable property and townsfolk who take cover (380 kB, all drawn or decided by code). They load after the title.
-assert.ok(all < 30_400_000, 'combined JS exceeds budget');
+// Raised from 30.4 MB for the juice-and-light pass (170 kB: footprints, weathering, cloud sea, giants, depth of field, landings, the courier's remarks; docs/upgrades/JUICE_AND_LIGHT.md). All of it drawn or decided by code.
+assert.ok(all < 30_700_000, 'combined JS exceeds budget');
