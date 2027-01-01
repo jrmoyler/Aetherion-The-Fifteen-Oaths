@@ -1,3 +1,4 @@
+import { blastFor } from './juice-logic.js';
 import { combatFloor } from './surface.js';
 import { OATH_BY_ID } from '../../../shared/oaths.js';
 // The simulation locks this sector in world coordinates when the creature plants its feet.
@@ -281,8 +282,14 @@ export function createStrikeWarnings(ctx, groundY) {
     if (!w.area && !w.line && !w.cone) return;   // an ordinary claw has its own swing to show
     const src = ctx.actors?.get?.(w.src), p = ctx.actors?.player?.position, y = floor(w.x, w.z, w.y0), element = w.event.element ?? src?.element ?? OATH_BY_ID[src?.creature?.oath ?? src?.oath]?.element ?? 'earth';
     ctx.vfx?.erupt?.(element, { x: w.x, y: Number.isFinite(y) ? y : w.y0, z: w.z, heading: w.heading, reach: w.reach - (w.area ? PLAYER_RADIUS : 0), halfAngle: w.halfAngle, line: w.line, area: w.area, width: w.width, inner: w.inner });
-    const far = p ? Math.hypot(p.x - w.x, p.z - w.z) : Infinity, k = Math.max(0, 1 - far / (w.reach + 14));
-    if (k > 0) ctx.bus?.emit?.('camera:shake', { strength: Math.min(.55, .16 + w.reach * .035) * k, duration: .3 });
+    const far = p ? Math.hypot(p.x - w.x, p.z - w.z) : Infinity, b = blastFor(w.reach, far), kind = w.event.as ?? w.event.move ?? '';
+    const at = Number.isFinite(y) ? y : w.y0, dx = far > .1 && far < Infinity ? (p.x - w.x) / far : 0, dz = far > .1 && far < Infinity ? (p.z - w.z) / far : 0, heavy = w.area && w.reach > 2.5;
+    if (b.shake > .02) ctx.bus?.emit?.('camera:shake', { strength: b.shake, duration: b.duration });
+    if (b.push > .02 && heavy && (dx || dz)) ctx.bus?.emit?.('camera:kick', { strength: b.push * .5, fov: 0, dir: { x: dx, z: dz }, dx, dz, push: b.push });
+    if (b.lens > .15 && heavy) ctx.bus?.emit?.('lens:focus', { strength: b.lens, ms: 200 });
+    if (b.near > 0) ctx.bus?.emit?.('hit:landed', { x: w.x, y: at, z: w.z, dx, dz, tier: heavy ? 'finisher' : 'heavy', crit: false, big: heavy });
+    // Only what comes down on the ground breaks it: a breath or a spoken doom leaves no hole.
+    if (w.area && b.near > 0 && (w.event.src == null || /slam|dive|burrow|charge/.test(kind))) ctx.bus?.emit?.('ground:stamp', { x: w.x, z: w.z, yaw: w.heading, kind: 'crater', size: Math.min(3, .7 + w.reach * .32), depth: Math.min(.22, .05 + w.reach * .018) });
   }
   function show(event, bystander = false, started = null) {
     const sim = simShape(event);

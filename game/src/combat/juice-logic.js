@@ -49,9 +49,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * blow and dashes are heavy, the last of a chain is the finisher. Stop, kick, sparks, number and sound all scale by it.
  */
 export const STRIKE_TIERS = Object.freeze({
-  light: { id: 'light', rank: 0, stop: 0, kick: 1, fov: 0, sparks: 5, number: 1, react: 0, vfx: 0.42 },
-  heavy: { id: 'heavy', rank: 1, stop: 18, kick: 1.35, fov: 0.7, sparks: 11, number: 1.14, react: 0.15, vfx: 0.6 },
-  finisher: { id: 'finisher', rank: 2, stop: 38, kick: 1.8, fov: 1.8, sparks: 20, number: 1.3, react: 0.35, vfx: 0.86 },
+  light: { id: 'light', rank: 0, stop: 0, kick: 1, fov: 0, push: 0.1, lens: 0, sparks: 9, number: 1, react: 0, vfx: 0.42 },
+  heavy: { id: 'heavy', rank: 1, stop: 30, kick: 1.35, fov: 0.7, push: 0.2, lens: 0.5, sparks: 18, number: 1.14, react: 0.15, vfx: 0.6 },
+  finisher: { id: 'finisher', rank: 2, stop: 60, kick: 1.8, fov: 1.8, push: 0.26, lens: 0.9, sparks: 34, number: 1.3, react: 0.35, vfx: 0.86 },
 });
 /** `last`: this strike closes its weapon's chain, whatever clip that is. */
 export const strikeTier = (clip, last = false) => STRIKE_TIERS[last || /^(attack_4|heavy_slam)$/.test(clip ?? '') ? 'finisher' : /^(attack_3|dash_strike)$/.test(clip ?? '') ? 'heavy' : 'light'];
@@ -66,33 +66,66 @@ export function hitSeverity({ dmg = 0, mhp = 100, crit = false, kill = false } =
   return clamp(s, 0, 1);
 }
 
+/** The weight a landed blow is shown with: what the swing says, or for a spell or a foe's blow, what it cost the victim. */
+export function weightOf({ severity = 0, crit = false, tier = null } = {}) {
+  const by = severity >= 0.8 ? STRIKE_TIERS.finisher : crit || severity >= 0.4 ? STRIKE_TIERS.heavy : STRIKE_TIERS.light;
+  return tier && tier.rank > by.rank ? tier : by;
+}
+
+/** Longest freeze of a blow, and of the blow that kills (ms). */
+export const STOP_MAX = 120;
 /**
- * Presentation freeze for a heavy hit, in ms (0 = none). Light hits never stop, heavy / crit hits
- * land in 40..90 ms, killing blows take the full 90. DoT ticks never stop.
+ * Presentation freeze in ms (0 = none): about 50 for an opening blow, 80 for a heavy one, 110 for a finisher, 120 for a
+ * kill. A scratch that is not your own swing stops nobody, and burns never do.
  */
 export function hitStopMs({ dmg = 0, mhp = 100, crit = false, kill = false, dot = false, feel = null, tier = null } = {}) {
   if (dot || !(dmg > 0)) return 0;
-  const s = hitSeverity({ dmg, mhp, crit, kill });
+  if (kill) return STOP_MAX;
+  const s = hitSeverity({ dmg, mhp, crit });
   // A weapon class brings its own weight (feel.hitStop, seconds): a maul stops on every blow, a dagger barely.
   // Within a chain the later blows hold longer, so three taps never feel like the same tap three times.
-  const extra = tier?.stop ?? 0, weapon = (feel && feel.hitStop > 0) || extra ? Math.round(clamp((feel?.hitStop ?? 0.03) * 1000 + extra, 0, 130)) : 0;
-  if (kill) return Math.max(90, weapon);
-  if (!crit && s < 0.3) return weapon >= 40 ? weapon : 0;
-  return Math.max(weapon, Math.round(clamp(40 + (s - 0.3) / 0.7 * 50, 40, 90)));
+  const weapon = (feel && feel.hitStop > 0) || tier ? Math.round(clamp((feel?.hitStop ?? 0.05) * 1000 + (tier?.stop ?? 0), 0, STOP_MAX)) : 0;
+  if (!crit && s < 0.3) return tier || weapon >= 40 ? weapon : 0;
+  return Math.max(weapon, Math.round(clamp(50 + (s - 0.3) / 0.7 * 50, 50, 100)));
 }
 
-/** Camera response to a hit: `taken` hits shake, dealt hits kick (short directional punch). */
+/** No shake outlives this (s). */
+export const SHAKE_MAX_S = 0.45;
+/**
+ * Camera response to a hit: `taken` hits shake, dealt hits push the camera along the blow (`push`, metres: 0.1 for an
+ * ordinary blow, twice that for a heavy one). A light blow of yours does not shake, or the eye stops noticing those that do.
+ */
 export function cameraFor({ dmg = 0, mhp = 100, crit = false, kill = false, taken = false, dot = false, feel = null, tier = null } = {}) {
-  if (!(dmg > 0)) return { shake: 0, duration: 0, kick: 0, fov: 0 };
+  if (!(dmg > 0) || dot) return { shake: 0, duration: 0, kick: 0, fov: 0, push: 0 };
   const s = hitSeverity({ dmg, mhp, crit, kill });
-  if (taken) return { shake: +(0.14 + s * 0.6).toFixed(3), duration: +(0.18 + s * 0.2).toFixed(3), kick: dot ? 0 : +(0.05 + s * 0.15).toFixed(3), fov: 0 };
-  if (dot) return { shake: 0, duration: 0, kick: 0, fov: 0 };
+  if (taken) return { shake: s < 0.06 ? 0 : +(0.14 + s * 0.6).toFixed(3), duration: +(0.18 + s * 0.2).toFixed(3), kick: +(0.05 + s * 0.15).toFixed(3), fov: 0, push: +(0.05 + s * 0.17).toFixed(3) };
+  const felt = tier?.rank === 0 && !crit && s < 0.3 && (feel?.shake ?? 0) < 0.4 ? 0 : clamp((feel?.shake ?? 0) * 0.5, 0, 0.4); // the opener of a maul is felt, of a sword not
   return {
-    shake: +clamp(Math.max(crit || kill ? 0.12 + s * 0.22 : 0.04 + s * 0.08, clamp((feel?.shake ?? 0) * 0.5, 0, 0.4)) * (tier?.kick ?? 1), 0, 0.55).toFixed(3),
+    shake: +clamp(Math.max(crit || kill ? 0.12 + s * 0.22 : s >= 0.3 ? 0.04 + s * 0.08 : 0, felt) * (tier?.kick ?? 1), 0, 0.55).toFixed(3),
     duration: +(crit || kill || tier?.rank === 2 ? 0.2 : 0.12).toFixed(3),
     kick: +((0.04 + s * 0.16) * (tier?.kick ?? 1)).toFixed(3),
     fov: +Math.max(crit || kill ? 1.2 + s * 1.8 : 0, tier?.fov ?? 0).toFixed(2),
+    push: kill ? STRIKE_TIERS.finisher.push : weightOf({ severity: s, crit, tier }).push,
   };
+}
+
+/** What a detonation `far` metres from you does to the camera: by its size up close, gone a little past its edge. */
+export function blastFor(reach, far) {
+  const near = Math.max(0, 1 - far / (reach + 14)), size = clamp(reach / 10, 0.15, 1);
+  return { near, shake: +((0.2 + size * 0.5) * near * near).toFixed(3), duration: +(0.22 + size * 0.2).toFixed(3), push: +(0.3 * size * near).toFixed(3), lens: +(near * (0.4 + size * 0.5)).toFixed(2) };
+}
+
+/**
+ * Where a blow lands: on the victim's near side, on the line to whoever struck it, at the height of the striking arm but
+ * never off the top or bottom of the body. Writes {x,y,z,dx,dz} to `out`; dx,dz is the way the blow travels.
+ */
+export function contactPoint(src, dst, out = {}) {
+  const p = dst.position, h = dst.headY ?? 1.6, r = Math.min(dst.radius ?? 0.45, 2.4);
+  let dx = 0, dz = 0;
+  if (src) { dx = p.x - src.position.x; dz = p.z - src.position.z; const d = Math.hypot(dx, dz); if (d > 0.01) { dx /= d; dz /= d; } else dx = dz = 0; }
+  const arm = src ? src.position.y + (src.headY ?? 1.7) * 0.68 : p.y + h * 0.6;
+  out.x = p.x - dx * r; out.z = p.z - dz * r; out.y = clamp(arm, p.y + h * 0.3, p.y + h * 0.72); out.dx = dx; out.dz = dz;
+  return out;
 }
 
 /**
