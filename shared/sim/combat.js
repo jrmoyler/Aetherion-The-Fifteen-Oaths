@@ -251,7 +251,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
     }
   }
   const ex = hasStatus(dst, 'expose'); if (ex) mul *= 1 + ex.mag;
-  if (dst.mitigate && src) mul *= dst.mitigate(S, src, dst, opts); // creature-sim: armoured fronts, links, boss wards (mobs.js)
+  const ward = dst.mitigate && src ? dst.mitigate(S, src, dst, opts) : 1; mul *= ward; // creature-sim: armoured fronts, links, boss wards (mobs.js)
   if (src && src.lvl && dst.lvl) mul *= clamp(1 + (src.lvl - dst.lvl) * 0.04, 0.55, 1.3);
   let crit = false;
   if (src && !opts.dot && !opts.noCrit) {
@@ -298,6 +298,7 @@ export function dealDamage(S, src, dst, base, element, abilityId, opts = {}) {
   if (contactAbility?.primedName) hit.primed = contactAbility.primedName;
   if (absorbed) hit.absorbed = absorbed;
   if (block < 1) hit.block = true;
+  if (ward < .8) hit.ward = true; // plate, a link or a boss ward took most of it: the client shows that blow cyan
   // Names are not unique (Holy has two different Absolution effects).
   const tag = vow?.tag ?? opts.tag;
   if (tag || rx) hit.rx = [tag, rx].filter(Boolean).join(' · ');

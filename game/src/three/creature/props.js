@@ -6,6 +6,7 @@ import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CylinderGeome
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE, grained, throughPosition } from '../stuff.js';
 import { weathered } from '../weathering.js';
+import { bindFlash } from '../hit-flash.js';
 
 const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
 const around = (n, make) => Array.from({ length: n }, (_, i) => make(i / n * Math.PI * 2, i));
@@ -156,7 +157,7 @@ export function propFrame(actor, dt, env, glow) {
   if (!P) {
     P = buildProp(actor.prop, glow(), (env.quality?.name ?? 'high') !== 'low');
     // The object has its own size: the scale the actor carries belongs to the creature it stands in for.
-    actor.root.scale.setScalar(1); actor.root.add(P.group); actor.propHeight = P.spec.height; live.set(actor, P);
+    actor.root.scale.setScalar(1); actor.root.add(P.group); bindFlash(actor, P.group); actor.propHeight = P.spec.height; live.set(actor, P);
   }
   P.t += dt;
   const dead = actor.alive === false, fade = Math.max(0, actor.fade ?? 1);

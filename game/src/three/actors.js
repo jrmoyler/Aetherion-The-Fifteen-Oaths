@@ -20,6 +20,7 @@ import { PlayerController, TUNING } from '../actors/controller.js';
 import { strikeTier } from '../combat/juice-logic.js';
 import { Nameplates } from './nameplates.js';
 import { startReaction, applyReaction } from './juice-react.js';
+import { bindFlash } from './hit-flash.js';
 import { flex, unflex } from './squash.js';
 import { installAnimGraph } from './anim-graph.js';
 import { ABILITY_BY_ID } from '@shared/abilities.js';
@@ -161,7 +162,7 @@ function createActors(ctx) {
       undress();
       body.armorUnfit = null; body.armorHandle = handle; body.arsenalArmor = want;
       // Followed by setFade/dispose like the rest of the body.
-      body.meshes.push(...handle.meshes);
+      body.meshes.push(...handle.meshes); bindFlash(actor);
       body.setFade(1);
     }).catch((error) => { if (body.armorPending === request) body.armorPending = null; console.warn('[arsenal] Armor fit failed', error); });
   }
@@ -185,7 +186,7 @@ function createActors(ctx) {
         // A newer loadout was asked for meanwhile, or the body was replaced: these are not wanted.
         if (body.arsenalWant !== want || actor.body !== body || actor.disposed) { for (const handle of mine) handle.dispose(); return; }
         for (const old of body.arsenalHandles ?? []) old.dispose();
-        body.arsenalHandles = mine; body.arsenalHandle = mine[0] ?? null;
+        body.arsenalHandles = mine; body.arsenalHandle = mine[0] ?? null; bindFlash(actor);
         // The carry follows the body's fade and disposal by itself (arsenal.js); it owns its materials.
         body.setFade(self ? 1 : actor.fade ?? 1);
       });
@@ -243,6 +244,7 @@ function createActors(ctx) {
       carryWeapon(actor); dressArmor(actor);
       if (actor.kind === 'mob') creatures.adoptBody(actor, creatureEnv, { url }); // creature-client
       else if (actor !== player && !actor.isSelf) for (const mesh of nb.meshes) cutaway.bindBody(mesh.material, actor);
+      bindFlash(actor, nb.root); // in the program before it is first linked
       // The first of its kind fades in once its shaders are linked, instead of stopping the game as it steps into view.
       if (actor !== player && !actor.isSelf && ctx.render?.warm) { actor.warming = nb; ctx.render.warm(actor.root, 1200).finally(() => { if (actor.warming === nb) actor.warming = null; }); }
     } catch (e) {

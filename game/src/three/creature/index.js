@@ -10,6 +10,7 @@ import { sparing } from './trim.js';
 import { Color } from 'three';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { withFoeRim } from '../char-material-rim.js';
+import { bindFlash } from '../hit-flash.js';
 import { startLunge } from '../juice-react.js';
 import { lungeDistance } from '../anim-moves.js';
 import { measureRig, kitMeshes, MATS } from './kit.js';
@@ -63,6 +64,7 @@ function wear(S, actor, built, key, env) {
   if (!built || !built.tris) { if (key) unshare(key); return null; }
   const kit = kitMeshes(built, S.rig, { glow: S.glow, shadows: !!env.stage, low: S.low, life: S.life, stagger: S.life ? .55 : 0 });
   for (const m of kit.meshes) { if (S.tier !== 'pet') withFoeRim(m.material); S.body.meshes.push(m); if (S.tier === 'boss') env.cutaway?.bindGiant(m.material); else env.cutaway?.bindBody(m.material, actor); }
+  for (const m of kit.meshes) bindFlash(actor, m);
   kit.key = key; S.kits.push(kit); S.tris += built.tris; S.draws += kit.meshes.length;
   kit.uniforms.grow.value = S.grow;
   if (kit.glow) { const cap = lightCap(kit.glow); S.lights.push({ material: kit.glow, idle: Math.min(kit.glow.emissiveIntensity, cap / 2.4), cap }); }

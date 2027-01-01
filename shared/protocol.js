@@ -99,7 +99,7 @@
 //            telegraph:true (mob/world AoE warning; resolve after castTime at aim with radius), phase (boss phase change).
 //            Mob/world ability ids: mob/claw mob/bolt mob/slam mob/nova mob/roar mob/phase pet/strike world/meteor item/<key>.
 //            src is null for world hazards.
-//   'hit'    + rx (element reaction name, e.g. 'Overload'), absorbed (shield), dot:true (status tick)
+//   'hit'    + rx (element reaction name, e.g. 'Overload'), absorbed (shield), dot:true (status tick), ward:true (armoured front, link or boss ward took most of it)
 //   'loot'   + gold, src (killed mob id)
 //   'teleport' + reason: 'speed'|'teleport'|'bounds'|'height' (movement correction) |'respawn'|'travel'|'stuck'
 //   'interrupt' {id, slot, reason}                   a cast-time cast was cancelled (moved, stunned, travel)
