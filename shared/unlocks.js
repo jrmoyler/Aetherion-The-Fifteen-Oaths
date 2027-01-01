@@ -16,7 +16,7 @@ const U = (level, id, kind, name, what, how, go, secret = null) => Object.freeze
 const LADDER = { label: 'See the road ahead', window: 'ladder' }, CAMP = { label: 'Open Camp', window: 'camp' }, MAP = { label: 'Open the map', window: 'map' };
 
 export const UNLOCKS = Object.freeze([
-  U(2, 'familiar', 'companion', 'A familiar', 'A young creature of your element falls in beside you.', 'It keeps out of fights and comes back by itself. Send it home or call it from here.', LADDER),
+  U(2, 'familiar', 'companion', 'A familiar', 'A young creature of your element falls in beside you.', 'It keeps out of fights and comes back by itself. Send it home or call it under The road ahead.', LADDER),
   U(3, 'ultimate', 'power', 'Oath Ultimate', 'The greatest thing your Oath can do, once its meter is full.', 'Fight to fill the meter, then press the Ultimate key or its button.', { label: 'See your techniques', window: 'character' }),
   U(3, 'cantrips', 'power', 'Eteru Cantrips', 'Small castings that take a technique slot.', 'Put one in a slot from the Spellbook.', { label: 'Open the Spellbook', window: 'spellbook' }),
   U(4, 'banner', 'space', 'Camp: Oath Banner', 'Your colours over your own ground.', 'Raise it at any camp of yours: timber and fibre.', CAMP),
@@ -34,7 +34,7 @@ export const UNLOCKS = Object.freeze([
   U(18, 'watch', 'mode', 'The Night Watch', 'Three waves come for your own fire, and you hold it.', 'At a camp of yours with a fire, choose Keep the watch.', CAMP),
   U(20, 'foreign-3', 'power', 'A third foreign technique', 'Room for three arts of other Oaths.', 'Know your own element to its third step.', { label: 'Open Covenant', window: 'covenant' }),
   U(22, 'rift-8', 'road', 'Rifts of the eighth depth', 'Few have come back up to describe it.', 'Violet diamonds on the map.', MAP),
-  U(24, 'shapes', 'companion', 'Shapes for your familiar', 'It can take the shape of any realm whose shrine you have attuned.', 'Choose its shape here.', LADDER),
+  U(24, 'shapes', 'companion', 'Shapes for your familiar', 'It can take the shape of any realm whose shrine you have attuned.', 'Choose its shape under The road ahead.', LADDER),
   U(25, 'eteru-ult', 'power', 'Eteru Ultimates', 'Castings of the last size.', 'Four steps of attunement and three sealed rifts, then the Spellbook.', { label: 'Open the Spellbook', window: 'spellbook' }),
   U(27, 'camp-4', 'space', 'A fourth camp', 'One more patch of ground that is yours.', 'Pitch it with a Camp Kit, as you did the first.', CAMP),
   U(28, 'rift-10', 'road', 'The deepest rifts', 'There is nothing below the tenth depth.', 'Violet diamonds on the map.', MAP),

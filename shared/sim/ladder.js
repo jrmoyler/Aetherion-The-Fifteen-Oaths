@@ -77,7 +77,7 @@ function call(S, p) {
   p.ladder.pet = e;
 }
 /** Wherever a small creature has no business being, it waits out of sight. */
-const away = (S, p) => p.ladder.home || !p.alive || p.mount || p.duel || (p.hov ?? 0) > 1.5 || !opens('familiar', p.lvl) || (!S.inSafe(p.x, p.z) && openGround(p.x, p.z, 6) == null);
+const away = (S, p) => p.ladder.home || !p.alive || p.mount || p.duel || (p.hov ?? 0) > 1.5 || !opens('familiar', p.lvl) || (!S.inSafe(p.x, p.z) && openGround(p.x, p.z, 6) == null); // 6: a hillside is fine, a cliff, lava or deep water is not
 function follow(S, p, dt) {
   const l = p.ladder, e = l.pet;
   if (S.tickN % 10 === p.idn % 10) {

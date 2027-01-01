@@ -35,6 +35,7 @@
 .ld-strip .ld-lv { width: 30px; height: 30px; font-size: 15px; }
 #ui .ld-strip .ld-row strong { font-size: 15px; }
 /* The card of a new unlock */
+#ui .ld-card { padding-bottom: 12px; background: linear-gradient(90deg, transparent, #0b1119f2 10% 90%, transparent); }
 #ui .ld-card p { max-width: 430px; margin: 4px auto 0; font: 400 16px/1.4 var(--sans); color: #f0e9da; text-shadow: 0 1px 5px #000; text-wrap: balance; }
 #ui .ld-card .how { font-size: 14px; color: #dcd4c3; }
 #ui .ld-card .ae-ow-btn { margin-top: 12px; pointer-events: auto; }
@@ -46,6 +47,7 @@
   .ld-body { grid-template-columns: 200px 1fr; }
   .ld-now { padding: 10px 12px; } .ld-level b { font-size: 32px; } .ld-fam { margin-top: 10px; padding-top: 8px; } #ui .ld-keep { margin-top: 10px; }
   .ld-row { padding: 8px 0; }
-  #ui .ld-card p { font-size: 14px; } #ui .ld-card .how { font-size: 13px; }
+  #ui .ld-card { padding-bottom: 12px; background: linear-gradient(90deg, transparent, #0b1119f2 10% 90%, transparent); }
+#ui .ld-card p { font-size: 14px; } #ui .ld-card .how { font-size: 13px; }
 }
 @media (max-width: 620px) { .ld-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .ld-now { border-right: 0; border-bottom: 1px solid var(--rule); max-height: 34dvh; } .ld-row { grid-template-columns: 42px 1fr; } .ld-row .end { grid-column: 2; justify-items: start; } }
