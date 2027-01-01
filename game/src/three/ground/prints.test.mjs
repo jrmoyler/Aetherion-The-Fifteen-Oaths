@@ -8,7 +8,7 @@ const { TREADS, treadOf, walk, footAt, strikeBetween, groundUnder, YIELD } = awa
 const { createGroundMarks, wildTread } = await import('./marks.js');
 const { clodsFor } = await import('./clods.js');
 const { OATH_BY_ID } = await import('@shared/oaths.js');
-const { heightAt } = await import('@shared/terrain.js');
+const { heightAt, sampleTerrain, normalAt, waterLevelAt } = await import('@shared/terrain.js');
 const field = (tier = 'medium') => { const f = new PrintField(PRINT_TIERS[tier]); f.centre(0, 0); return f; }, draw = (f) => { while (f.jobs.length) f.pump(1e6); };
 
 test('a boot sinks, throws up a lip, and is drawn where it stood however far the window moves', () => {
@@ -51,6 +51,14 @@ const at = (id, dx, dz) => { const o = OATH_BY_ID[id].center; return [o[0] + dx,
 test('sand and snow take a foot; paving does not, until snow lies on it', () => {
   const snow = (c) => c.setRGB(.8, .84, .9), plain = null; assert.equal(groundUnder(...at('oath-11', -288, 192), null, plain).kind, 'sand'); assert.equal(groundUnder(...at('oath-02', -288, -288), null, snow).kind, 'snow');
   assert.equal(groundUnder(...at('oath-11', 0, 0)).kind, 'none'); assert.equal(groundUnder(...at('oath-11', 0, 0), { snow: .8 }).kind, 'snow'); assert.equal(YIELD.none.depth, 0);
+});
+test('every soft realm takes a print right outside its city, where players start', async () => {
+  const { OATHS } = await import('@shared/oaths.js'), { paintGround } = await import('../realmGround.js');
+  for (const o of OATHS) {
+    if (['volcanic', 'industrial', 'alpine'].includes(o.biome)) continue; // stone
+    let open = 0, soft = 0; for (let i = 0; i < 160; i++) { const a = i * 2.39996, x = o.center[0] + Math.cos(a) * 205, z = o.center[1] + Math.sin(a) * 205, s = sampleTerrain(x, z, {}); if (s.roadW > .4 || s.lava > .05 || s.h - waterLevelAt(x, z) < .1 || normalAt(x, z, 1.5)[1] < .8) continue; open++; if (groundUnder(x, z, null, paintGround).kind !== 'none') soft++; }
+    assert.ok(open < 10 || soft / open > .9, `${o.biome}: ${soft} of ${open}`);
+  }
 });
 test('marks follow events and bodies, throw clods only at a run, and clean up after themselves', () => {
   const handlers = {}, scene = new THREE.Scene(), [x, z] = at('oath-11', -288, 192), root = new THREE.Object3D(); let animator = { state: 'loco', speed: 1.4, phase: .4 }; root.position.set(x, heightAt(x, z), z);

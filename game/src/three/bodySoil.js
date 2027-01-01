@@ -3,7 +3,7 @@
 // melts away by itself. One number a body, looked at four times a second; the face is never within its reach.
 import { Vector4 } from 'three';
 import { heightAt, waterLevelAt } from '@shared/terrain.js';
-import { groundMaterialAt } from '@shared/biome-ground.js';
+import { footingAt } from '@shared/biome-ground.js';
 import { regionAt } from '@shared/oaths.js';
 import { climateOf } from './weathering.js';
 import { bodyBox } from './creatureSkin.js';
@@ -59,7 +59,7 @@ export function soilBody(body, ctx, { floats = false } = {}) {
   return { state, uniform, step(dt, { x, y, z }) {
     const way = Math.hypot(x - px, z - pz); if (way < 6) moved += way; px = x; pz = z; clock += dt; if (clock < EVERY) return; // a longer stride than that is a jump between places
     const ground = ctx.surface?.sample?.(x, z), h = heightAt(x, z), afoot = y < h + .6, wet = Math.max(ground?.wetness ?? 0, ctx.world?.wetness?.value ?? 0);
-    here.soft = afoot ? SOFT[groundMaterialAt(x, z)] ?? .3 : 0; here.wet = Math.min(1, wet); here.snow = afoot ? Math.min(1, ground?.snow ?? 0) : 0; here.depth = Math.max(0, waterLevelAt(x, z) - y);
+    here.soft = afoot ? SOFT[footingAt(x, z)] ?? .3 : 0; here.wet = Math.min(1, wet); here.snow = afoot ? Math.min(1, ground?.snow ?? 0) : 0; here.depth = Math.max(0, waterLevelAt(x, z) - y);
     soilStep(state, clock, afoot ? moved : 0, here); clock = 0; moved = 0; soil = climateOf(regionAt(x, z).biome).soil;
     const all = Math.max(state.mud, state.snow), white = all > .001 ? state.snow / (state.mud + state.snow) : 0, v = uniform.value, damp = 1 - .45 * here.wet;
     v.set(toward(soil[0] * damp, SNOW[0], white), toward(soil[1] * damp, SNOW[1], white), toward(soil[2] * damp, SNOW[2], white), all * (1 - .2 * white));

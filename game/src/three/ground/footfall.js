@@ -1,7 +1,7 @@
 // Who steps where. Pure: what the ground gives under a foot, which foot a body is on, and where that foot comes down.
 import { sampleTerrain, normalAt, waterLevelAt } from '@shared/terrain.js';
 import { regionAt } from '@shared/oaths.js';
-import { groundMaterialAt } from '@shared/biome-ground.js';
+import { footingAt, PAVED } from '@shared/biome-ground.js';
 import * as THREE from 'three';
 import { growthAt } from './growth.js';
 
@@ -16,15 +16,15 @@ const HARD = new Set(['marble', 'masonry', 'basalt', 'stone']), FROZEN = new Set
  * terrain's own colour function. Rock, paving, lava and water keep nothing, unless snow lies on them.
  */
 export function groundUnder(x, z, surface = null, paint = null, out = { kind: 'none', colour: new THREE.Color(), wet: 0 }) {
-  const material = groundMaterialAt(x, z); sampleTerrain(x, z, s); const biome = regionAt(x, z).biome, dry = s.h - waterLevelAt(x, z), up = normalAt(x, z, 1.5)[1];
+  const material = footingAt(x, z); sampleTerrain(x, z, s); const biome = regionAt(x, z).biome, dry = s.h - waterLevelAt(x, z), up = normalAt(x, z, 1.5)[1];
   out.kind = 'none'; out.wet = Math.min(1, surface?.wetness ?? 0); out.colour.set('#8d8069');
   if (dry < .02 || s.lava > .1 || up < .72) return out;
   // Ice is walked on, not in; fallen snow takes a foot wherever it lies, on a road or a square too.
   if ((surface?.ice ?? 0) > .45) return out; const fallen = (surface?.snow ?? 0) > .35;
   const region = regionAt(x, z); if (biome === 'crimson') colour.setHex(0x76504a); else colour.setRGB(.2, .17, .12); paint?.(colour, region, x, z, s.h, up, s.lava);
   const white = FROZEN.has(biome) && Math.min(colour.r, colour.b) > .44; // what the terrain shader draws as snow
-  if (fallen || white && !(s.roadW > .5 || s.plaza > .02)) { out.kind = 'snow'; out.colour.copy(pale); return out; }
-  if (s.plaza > .02 || s.roadW > .5) return out;
+  if (fallen || white && !(s.roadW > .5 || s.plaza > PAVED)) { out.kind = 'snow'; out.colour.copy(pale); return out; }
+  if (s.plaza > PAVED || s.roadW > .5) return out;
   const grown = growthAt(biome, x, z, dry, up, s, colour); colour.lerp(grown.rgb, grown.density * .5).lerp(dust, Math.min(.5, s.roadW * .8)); out.colour.copy(colour);
   // A realm named for its stone still has earth between the rocks: only slopes and lava beds are bare.
   if (HARD.has(material) && (material === 'basalt' || material === 'masonry' || up < .9)) return out;
