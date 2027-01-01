@@ -2,7 +2,7 @@
 // ripples across the wind on sand, sastrugi along it on snow, cracks and standing water in mud, combed bands in grass, and
 // ruts in a road. All of it is worked out from world metres (nothing tiles), each as a height with its exact slope, so the
 // lee side of every ridge turns from the sun. A ridge that would be narrower than a few pixels is left out.
-import { BIOME_CLIMATE } from '@shared/biome-ground.js';
+import { BIOME_CLIMATE } from '../../../../shared/biome-ground.js';
 
 /** The wind that shaped the ground blows steadily from here (shared/environment.js swings round this heading). */
 export const PREVAILING = Object.freeze([.966, .259]);
