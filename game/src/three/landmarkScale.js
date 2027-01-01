@@ -63,7 +63,7 @@ const PIECES = {
     // A travelling cloak in folds, a hood, a pack; the face stays in the hood's shade.
     k.sheet((u, v) => { const a = u * TAU + PI, y = v, r = (sits ? .46 - .2 * y : .3 - .09 * y) * (1 - .55 * max(0, y - .86) / .14), f = 1 + .11 * (1 - y) * sin(a * 8 + 1) + .05 * sin(a * 3); return [sin(a) * r * f * (1 + .18 * max(0, y - .55) * (y < .9 ? 1 : .4)), .05 + y * (H - .28), cos(a) * r * f * (sits && y < .4 ? 1.35 : .82) + (sits ? .16 * (1 - y) : -.02)]; }, 1.5, 1.3, { color: dye, nu: 32, nv: 9 });
     k.sheet((u, v) => { const a = (u - .5) * 4.5 + PI, t = v * PI * .52, r = .145 * cos(t) + .015; return [sin(a) * r, H - .3 + .36 * sin(t) + .02, cos(a) * r * 1.15 + .035 * (1 - v)]; }, .6, .4, { color: dye, nu: 16, nv: 8 });
-    k.turned('cloth', [[0, 0], [.07, .02], [.095, .1], [.085, .19], [.04, .25], [0, .26]], { color: '#8d6a52', at: [0, H - .27, .045] });
+    k.turned('cloth', [[0, 0], [.07, .02], [.095, .1], [.085, .19], [.04, .25], [0, .26]], { color: '#3d2c23', at: [0, H - .27, .03] });
     for (const s of [-1, 1]) { k.strut('cloth', [s * .2, H - .38, 0], [s * .24, H - .68, .12], .062, { color: dye }); k.strut('cloth', [s * .24, H - .68, .12], [s * (s > 0 ? .27 : .12), H - .6, .33], .05, { color: dye, r2: .04 }); k.block('bark', [.1, .09, .26], { knock: .02, color: '#33281f', at: [s * .1, 0, sits ? .52 : .06] }); }
     k.pole([.28, 0, .4], [.27, H + .28, .28], .017, { color: '#a5875f' }); if (!sits) pack(k, [0, .82, -.34], .8); else { k.block('stone', [.8, .36, .5], { knock: .1, color: '#847c70', at: [0, 0, -.05] }); } void hem;
   },
@@ -179,11 +179,11 @@ export function createScale(ctx) {
         let { x, y, z } = site; if (site.top) { const found = tops?.(x, z, site.top); if (!found) continue; ({ x, y, z } = found); y -= .1; }
         m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, site.ry), one); for (const { key, geometry } of shape(site, dye)) { const to = alias[key] ?? key; if (!sets.has(to)) sets.set(to, []); sets.get(to).push(geometry.applyMatrix4(m)); }
       } });
-      steps.push(() => { for (const [key, list] of sets) { const geometry = mergeGeometries(list, false); for (const g of list) g.dispose(); if (!geometry) continue; geometry.computeBoundingSphere(); own.push(geometry); const mesh = new THREE.Mesh(geometry, stuff(key === 'iron' ? 'metal' : key)); mesh.name = `beside the giants (${key})`; mesh.castShadow = shadows && key !== 'glow'; mesh.receiveShadow = key !== 'glow'; group.add(mesh); } sets.clear(); });
+      steps.push(() => { for (const [key, list] of sets) { const geometry = mergeGeometries(list, false); for (const g of list) g.dispose(); if (!geometry) continue; geometry.computeBoundingSphere(); own.push(geometry); const mesh = new THREE.Mesh(geometry, stuff(key === 'iron' ? 'metal' : key)); mesh.name = `beside the giants (${key})`; mesh.castShadow = shadows && key !== 'glow'; mesh.receiveShadow = key !== 'glow'; group.add(mesh); ctx?.render?.warm?.(mesh); } sets.clear(); });
       if (flocks.length) steps.push(() => {
         const each = low ? .5 : 1, list = flocks.flatMap((f) => Array.from({ length: Math.ceil(f.n * each) }, (_, i) => ({ f, i }))), g = birdGeometry(), data = new Float32Array(list.length * 4), mesh = new THREE.InstancedMesh(g, flying(), list.length);
         list.forEach(({ f, i }, n) => { const r = (k) => { const v = sin(f.x * 12.9 + i * 78.2 + k * 37.7) * 43758.5; return v - Math.floor(v); }; mesh.setMatrixAt(n, m.makeTranslation(f.x, f.y, f.z)); const reach = f.reach * (.55 + .6 * r(1)); data.set([r(2), (5 + 2.5 * r(3)) / reach, reach, (r(4) - .35) * 9], n * 4); });
-        g.setAttribute('aFlight', new THREE.InstancedBufferAttribute(data, 4)); mesh.name = 'birds round the giants'; mesh.userData.moves = true; mesh.frustumCulled = true; mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 45; own.push(g, { dispose: () => mesh.dispose() }); group.add(mesh);
+        g.setAttribute('aFlight', new THREE.InstancedBufferAttribute(data, 4)); mesh.name = 'birds round the giants'; mesh.userData.moves = true; mesh.frustumCulled = true; mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 45; own.push(g, { dispose: () => mesh.dispose() }); group.add(mesh); ctx?.render?.warm?.(mesh);
       });
       return steps;
     },
