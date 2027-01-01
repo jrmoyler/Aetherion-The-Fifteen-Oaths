@@ -31,26 +31,36 @@ const CLOCK = {
   'codex/secondself': [1.83,0], 'codex/pendulum': [2.15,0], 'matrix-expansion/temporal-mortgage': [0.32,0.067], 'matrix-expansion/trajectory-hijack': [0.28,0.033], 'matrix-atelier/almanac-fall': [0.78,0], 'matrix-atelier/exposure-strip': [0.88,0],
   'matrix-atelier/escapement-bite': [0.37,0], 'matrix-atelier/leap-second': [0.15,0], 'matrix-atelier/vaulting-spar': [1.25,0], 'matrix-atelier/banked-slalom': [0.15,0], 'matrix-atelier/relay-handoff': [0.17,0], 'matrix-atelier/skipjack-trio': [0.5,0],
 };
+/** The twenty staged shots run on one clock of their own, and this is the second of it on which the blow falls. */
+const SHOTS = {
+  cryo: .37, prism: 3.16, solar: 2.58, aurora: 3.5, banshee: 2.02, mercury: .66, djinn: 2.36, spore: 2.08, orbital: 1.56, chrono: 1.44,
+  tempest: 1.56, starfall: 2.66, ink: 1.88, maelstrom: 1.62, sakura: 2.48, paper: 2.04, blades: 2.86, glitch: 2.4, horizon: 2.34, eclipse: 2.46,
+};
+const shotOf = (ab) => (ab?.id?.startsWith('vfx-shots') ? SHOTS[ab.id.split('/')[1]] : undefined);
 /** For the measuring script alone. */
 export const PACE_OFF = { value: false };
 /** An instant lane is struck as it is released. The eye still needs this much of it on the way. */
 export const LEAST = .14;
 const STEP = 1 / 30, FASTEST = 10;
 
-/** How much faster the cast must run until its first contact. 1 when it is on time already. */
-export function paceOf(ab, distance) {
-  const own = CLOCK[ab?.id]; if (!own || PACE_OFF.value) return 1;
-  const facts = moveFacts(ab, { distance }), due = Math.max(LEAST, facts.kind === 'lane' ? facts.sweep : facts.beats[0] ?? 0), natural = own[0] + own[1] * distance;
-  return natural > 0 ? Math.min(FASTEST, Math.max(.4, natural / due)) : 1;
+function timing(ab, distance) {
+  const own = CLOCK[ab?.id], shot = shotOf(ab); if (!own && !shot || PACE_OFF.value) return null;
+  const facts = moveFacts(ab, { distance });
+  return { natural: shot ?? own[0] + own[1] * distance, due: Math.max(LEAST, facts.kind === 'lane' ? facts.sweep : facts.beats[0] ?? 0), ground: facts.kind === 'zone' };
 }
+/** Seconds of the windup a slow cast may use: what rises from marked ground starts to rise while the caster still speaks.
+ * A lane waits for the release, because its caster may still be walking. */
+export function leadOf(ab, distance, castTime) { const t = timing(ab, distance); return t?.ground ? Math.min(castTime, Math.max(0, t.natural - t.due)) : 0; }
+/** How much faster the cast must run until its first contact. 1 when it is on time already. */
+export function paceOf(ab, distance, lead = 0) { const t = timing(ab, distance); return t && t.natural > 0 ? Math.min(FASTEST, Math.max(.4, t.natural / (t.due + lead))) : 1; }
 /** Set a cast's pace. Instances are pooled: each is wrapped once and given its pace with every cast. */
-export function keepPace(ab, instance, distance) {
-  if (!instance?.update) return instance; const pace = paceOf(ab, distance); instance.pace = pace; if (instance.paced || pace === 1) return instance; instance.paced = true;
-  const update = instance.update;
+export function keepPace(ab, instance, distance, lead = 0) {
+  if (!instance?.update) return instance; const pace = paceOf(ab, distance, lead); instance.pace = pace; instance.blowAt = shotOf(ab) ?? null; if (instance.paced || pace === 1) return instance; instance.paced = true;
+  const update = instance.update, coming = (o) => (o.blowAt ? o.t < o.blowAt : o.phase === 'travel');
   instance.update = function paced(dt, ...rest) {
-    if (this.pace === 1 || this.phase !== 'travel') return update.call(this, dt, ...rest);
+    if (this.pace === 1 || !coming(this)) return update.call(this, dt, ...rest);
     let left = dt * this.pace, out; // in small steps, so nothing it throws on the way is skipped over
-    while (left > 1e-6) { const step = Math.min(STEP, left); left -= step; out = update.call(this, step, ...rest); if (this.phase !== 'travel') { left /= this.pace; return left > 1e-4 ? update.call(this, left, ...rest) : out; } }
+    while (left > 1e-6) { const step = Math.min(STEP, left); left -= step; out = update.call(this, step, ...rest); if (!coming(this)) { left /= this.pace; return left > 1e-4 ? update.call(this, left, ...rest) : out; } }
     return out;
   };
   return instance;

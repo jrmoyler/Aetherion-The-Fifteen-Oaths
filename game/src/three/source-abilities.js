@@ -24,7 +24,7 @@ import { buildSerpentGeometry } from '../../../runtime/ability-matrix/packs/line
 import { summonLoader } from './summon-loader.js';
 import { createSourceBoostAuras } from './source-boost-aura.js';
 import { createSourceTargetReactions } from './source-targets.js';
-import { keepPace } from './fx-pace.js';
+import { keepPace, leadOf } from './fx-pace.js';
 import { ABILITIES_BY_OATH } from '../../../shared/abilities.generated.js';
 
 const LOADERS = {
@@ -176,19 +176,21 @@ export async function createSourceAbilities(ctx) {
     await Promise.all(tasks);
   }
   function shotHandle(ab,pack,id,origin,direction,distance,opts) {
-    let stopped=false, runtime, instance, fallback, delay=opts.castTime??opts.ant??0;
+    const windup=opts.castTime??opts.ant??0, lead=leadOf(ab,distance,windup);
+    let stopped=false, runtime, instance, fallback, delay=windup-lead;
     const token={};
     const floor=Math.round((opts.target?.y??origin.y)*100)/100;
     function recover(error) {
       if (stopped || fallback) return;
       console.warn('[vfx] Shot renderer unavailable, using elemental zone', ab.id, error);
-      fallback = opts.onShotUnavailable?.(Math.max(0, delay));
+      fallback = opts.onShotUnavailable?.(Math.max(0, delay + lead));
       if (!fallback) h.stop();
     }
     function launch(){
       if(stopped||!runtime||instance||fallback||delay>0)return;
       try {
-        instance=runtime.cast(id,origin.clone().setY(0),direction,distance);
+        // A cold stage arrives late: whatever is left of the windup is what the shot has to gather in.
+        instance=keepPace(ab,runtime.cast(id,origin.clone().setY(0),direction,distance),distance,Math.max(0,delay+lead));
         ownership.set(instance,token);
       } catch (error) { recover(error); }
     }
@@ -304,7 +306,7 @@ export async function createSourceAbilities(ctx) {
     const s = sessionFor(pack, ab.shape === 'zone' ? target.y : origin.y);
     if (!s) return null;
     s.seen.add(id); s.touched=elapsed;
-    let instance, fallback, releaseAura, stopped=false, delay=Math.max(0,opts.castTime??opts.ant??0);
+    let instance, fallback, releaseAura, stopped=false, lead=leadOf(ab,distance,Math.max(0,opts.castTime??opts.ant??0)), delay=Math.max(0,opts.castTime??opts.ant??0)-lead;
     let pending = eteru; // matrix-sync
     const prepared = !eteru ? null : (eteruPack ??= import('./source-packs/eteru.js')).then(m => m.prepareEteruCast(s.manager, ab, modules.sandbox, ctx)).then(() => { pending = false; }, error => {
       console.warn('[vfx] Eteru cast unavailable, using elemental fallback', ab.id, error);
@@ -313,6 +315,7 @@ export async function createSourceAbilities(ctx) {
     const isBuff=pack==='linear-ext' && BUFFS[id];
     const spawn=()=>{
       if (!rigs.ready(ab.id)) {
+        if (lead > 0) { delay = lead; lead = 0; return; } // the stand-in has no long build-up: it waits for the release
         fallback = opts.onRigUnavailable?.();
         if (!fallback) handle.stop();
         return;
@@ -336,7 +339,7 @@ export async function createSourceAbilities(ctx) {
         if(catalog==='matrix-atelier')stageAtelier(id,instance);else stageFlagship(id,instance,{reduced:ctx.actors?.orbit?.reducedMotion,detail:ctx.quality?.particles??1});
         instance.ctx={...s.context};
         if(instance.group)survivePaleGround(instance.group);
-        keepPace(ab,instance,distance);
+        keepPace(ab,instance,distance,lead);
       }
       ownership.set(instance,token);
     };
