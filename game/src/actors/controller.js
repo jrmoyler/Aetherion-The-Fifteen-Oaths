@@ -303,7 +303,7 @@ export class PlayerController {
     const rx = lateralSign * Math.cos(cy), rz = -lateralSign * Math.sin(cy);
     let mx = st.moveX ?? 0, my = st.moveY ?? 0;
     if (!alive || this.frozen) { mx = 0; my = 0; this.dodgeT = -1; this.jumpReq = -1; this.vel.x = 0; this.vel.z = 0; if (this.glide) this.closeGlide('stop'); }
-    else if (held || knocked) { mx = 0; my = 0; this.jumpReq = -1; }
+    else if (held || knocked) { mx = 0; my = 0; }
     if (this.glide) return this.stepGlide(dt, st, mx, my, lateralSign, envTime);
     let wx = fx * my + rx * mx, wz = fz * my + rz * mx;
     const mag = Math.min(1, Math.hypot(wx, wz));
@@ -315,8 +315,10 @@ export class PlayerController {
 
     // ---- jump / dodge requests
     const jumpHeld = !!st.jump;
-    const jumpPressed = !!(input?.consume?.('jump') || (jumpHeld && !this.prevJumpHeld)) && alive && !this.frozen && !held && !knocked;
-    if (jumpPressed) this.jumpReq = this.time;
+    const jumpTap = !!(input?.consume?.('jump') || (jumpHeld && !this.prevJumpHeld)) && alive && !this.frozen;
+    // Kept even while the body cannot answer (a landing stagger, the end of a knock): it jumps on the first step it can.
+    if (jumpTap) this.jumpReq = this.time;
+    const jumpPressed = jumpTap && !held && !knocked;
     if (!jumpHeld) this.glideLock = false;
     this.prevJumpHeld = jumpHeld;
     this.dodgeCd -= dt;
@@ -439,7 +441,7 @@ export class PlayerController {
       // Once the untouchable part of a roll is over it can be jumped out of.
       const rolled = this.dodgeT < 0 || (this.rollT < 0 && this.dodgeT >= T.dodgeIFrames[1]);
       const canJump = this.time - this.lastGrounded <= T.coyote && rolled;
-      if (this.jumpReq >= 0 && this.time - this.jumpReq <= T.jumpBuffer && canJump && alive && !this.frozen) {
+      if (this.jumpReq >= 0 && this.time - this.jumpReq <= T.jumpBuffer && canJump && alive && !this.frozen && !held && !knocked) {
         this.dodgeT = -1; this.step_.t = 0;
         this.vel.y = riding ? MOUNT.jumpVel : T.jumpVel; this.grounded = false; this.lastGrounded = -1; this.jumpReq = -1; this.glideLock = false;
         a.body?.animator.setState('jump');
@@ -472,6 +474,7 @@ export class PlayerController {
             this.dodgeDir.x = this.vel.x / hsLand; this.dodgeDir.z = this.vel.z / hsLand; this.yaw = Math.atan2(this.vel.x, this.vel.z);
             a.body?.animator.setState('dodge');
           } else if (kind === 'hard' || kind === 'crash') {
+            if (a.body?.animator) a.body.animator.hardLanding = kind === 'crash' ? 2 : 1;
             this.staggerT = kind === 'crash' ? LANDING.staggerCrash : LANDING.staggerHard;
             this.vel.x *= 0.2; this.vel.z *= 0.2; if (riding) riding.speed *= 0.2;
             if (this.dodgeT < 0) a.body?.animator.setState('land');

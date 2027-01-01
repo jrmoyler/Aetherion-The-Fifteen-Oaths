@@ -1,7 +1,10 @@
+/** A press this many ms before its action is ready is kept and fired on the first frame it can be. */
+export const PRESS_BUFFER_MS = 150;
 // One-slot buffer, in monotonic milliseconds. Never turns a tap into auto-fire.
 export class ActionBuffer {
   constructor(windowMs = 180) { this.windowMs = windowMs; this.pending = null; }
-  push(slot, now) { this.pending = { slot, expires: now + this.windowMs }; }
+  /** `wait`: ms until the action is ready. A slow frame (or a hit stop) between that moment and the next read of the input must not lose the press. */
+  push(slot, now, wait = 0) { this.pending = { slot, expires: now + Math.max(this.windowMs, wait + 100) }; }
   clear() { this.pending = null; }
   take(now, ready) {
     const p = this.pending;
