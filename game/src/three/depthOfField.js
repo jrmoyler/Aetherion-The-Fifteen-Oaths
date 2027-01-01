@@ -6,8 +6,8 @@
 //      enters it, which is why no halo of him hangs in the blurred wall behind;
 //   2. gather: a disc of samples, each counted only if its own circle reaches this far. A lantern becomes a small disc;
 //   3. lay the soft picture over the far pixels of the sharp one.
-// Cost in texture fetches per pixel of the picture: 2 (shrink) + taps / 4 (gather) + 3 (lay) = 7 in ordinary play with 8
-// taps, 12 on High and 15 on Ultra at full softness. Nothing at all when the picture is sharp: the pass is then left out.
+// Cost in texture fetches per pixel of the picture: 2 (shrink) + taps / 4 (gather) + 6 (lay) = 10 in ordinary play with 8
+// taps, 15 on High and 18 on Ultra at full softness. Nothing at all when the picture is sharp: the pass is then left out.
 import { HalfFloatType, NearestFilter, ShaderMaterial, WebGLRenderTarget } from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 
@@ -35,8 +35,10 @@ const shrink = /* glsl */`${circles}
       ivec2 p = min( corner + ivec2( i & 1, i >> 1 ), last );
       float c = soft( texelFetch( sceneDepth, p, 0 ).r );
       if ( c <= 0. ) continue;
-      vec3 colour = min( texelFetch( tDiffuse, p, 0 ).rgb, vec3( 12. ) );   // one burning pixel must not paint a whole disc white
-      sum += colour * c; total += c; wide = max( wide, c );
+      vec3 colour = texelFetch( tDiffuse, p, 0 ).rgb; float peak = max( colour.r, max( colour.g, colour.b ) );
+      if ( ! ( peak >= 0. && peak < 6e4 ) ) continue;   // a broken pixel stays one pixel
+      // A lone glint counts for little beside its neighbours, or one burning pixel paints a whole disc white; a lantern fills all four.
+      float w = c / ( 1. + peak ); sum += colour * min( 1., 6. / max( peak, 1e-3 ) ) * w; total += w; wide = max( wide, c );
     }
     gl_FragColor = total > 0. ? vec4( sum / total, wide ) : vec4( 0. );
   }`;
@@ -68,7 +70,9 @@ const lay = /* glsl */`${circles}
     vec4 pixel = textureLod( tDiffuse, at, 0. );
     float c = soft( textureLod( sceneDepth, at, 0. ).r );
     if ( c < .2 ) { gl_FragColor = pixel; return; }
-    vec4 far = textureLod( tSoft, at, 0. );
+    // Four filtered reads half a texel out close the gaps between the samples, or a star would show as a handful of dots.
+    vec2 h = .5 / vec2( textureSize( tSoft, 0 ) );
+    vec4 far = ( textureLod( tSoft, at + h, 0. ) + textureLod( tSoft, at - h, 0. ) + textureLod( tSoft, at + vec2( h.x, - h.y ), 0. ) + textureLod( tSoft, at + vec2( - h.x, h.y ), 0. ) ) * .25;
     gl_FragColor = vec4( mix( pixel.rgb, far.rgb / max( far.a, 1e-3 ), smoothstep( .2, 1.3, c ) * step( .01, far.a ) ), pixel.a );
   }`;
 

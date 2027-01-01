@@ -24,7 +24,6 @@ import { playArrival } from './three/cinematics.js';
 import './three/cinematics.css';
 import { initObjectiveBeacon } from './three/objectiveBeacon.js';
 import { createPostprocessing } from './three/postprocessing.js';
-import { initLens } from './three/lens.js';
 import { createProgramGate, createWarm } from './three/warm.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { heightAt } from '@shared/terrain.js';
@@ -242,11 +241,11 @@ async function startClient() {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
-  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }, { initSurfaceState }, Combat] = await Promise.all([
+  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }, { initSurfaceState }, { initLens }, Combat] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
     import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
     import('./three/openworld.js'), import('./three/atmosphere.js'),
-    import('./three/surfaceState.js'), import('./combat/index.js'), ctx.ui.loadScreens?.(),
+    import('./three/surfaceState.js'), import('./three/lens.js'), import('./combat/index.js'), ctx.ui.loadScreens?.(),
     import('@shared/eteru/index.js'), // matrix-sync: last in the list; Eteru casts answer by id for remote casts and the combat log
   ]);
   ctx.world = await initWorld(ctx);

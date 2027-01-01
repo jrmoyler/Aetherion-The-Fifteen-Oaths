@@ -190,7 +190,13 @@ test('the High pass sequence never samples the active attachment and recovers it
 });
 
 test('glow widens with the dark and by day is what it was', () => {
-  const profile = { bloomStrength: .26, bloomRadius: .12 }, day = glowFor(gloom({ r: .6, g: .6, b: .55 }), profile), night = glowFor(gloom({ r: .01, g: .015, b: .03 }), profile);
-  assert.deepEqual(day, { strength: .26, radius: .12, heat: 0 }); assert.equal(night.heat, 1);
-  assert.ok(night.strength > .5 && night.strength < .6 && night.radius > .55 && night.radius < .7); assert.equal(gloom(null), 0);
+  const profile = { bloomStrength: .26, bloomRadius: .12, bloomThreshold: 1.9 }, day = glowFor(gloom({ r: .6, g: .6, b: .55 }), profile), night = glowFor(gloom({ r: .01, g: .015, b: .03 }), profile);
+  assert.deepEqual(day, { strength: .26, radius: .12, heat: 0, threshold: 1.9, width: .01, limit: 1e4 }); assert.equal(night.heat, 1);
+  assert.ok(night.strength > .3 && night.radius > .4 && night.limit < .4 && night.threshold > 1.2); assert.equal(gloom(null), 0);
+});
+test('the bloom shaders took their patches: heat, the softer limit and the cap', () => {
+  const p = createPostprocessing({ extensions: { has: () => true }, capabilities: { maxSamples: 4 }, getPixelRatio: () => 1 }, new Scene(), new PerspectiveCamera(), TIERS.medium), { bloom } = p.passes;
+  for (const word of ['heat;', 'peak * 1.25', 'bloomCeiling /', 'pow( texel.rgb']) assert.ok(bloom.materialHighPassFilter.fragmentShader.includes(word), word);
+  for (const word of ['bloomRadius, bloomLimit;', '/ bloomLimit;']) assert.ok(bloom.compositeMaterial.fragmentShader.includes(word), word);
+  p.dispose();
 });

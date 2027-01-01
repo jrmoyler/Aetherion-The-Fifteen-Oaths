@@ -16,7 +16,7 @@ export function createFrameBudget({ maxScale = 1, minScale = Math.min(0.5, maxSc
     get scale() { return scale; },
     /** Nothing left to give: the picture is as coarse as it is allowed to get. */
     get spent() { return scale <= minScale; },
-    /** The dear extras (light shafts, motion blur) are off: from the moment resolution is spent until all of it is back,
+    /** The dear extras (light shafts, soft distance, motion blur) are off: from the moment resolution is spent until all of it is back,
      * so that they never flicker at the edge. */
     get lean() { return lean; },
     /** Even that did not help for a while: the floor of the resolution drops, and contact shadows and bloom go too.

@@ -23,15 +23,19 @@ import { DistortionShader } from '../../../runtime/ability-matrix/packs/sandbox/
 // hot white cores) untouched while bounding the halo each pixel can spread.
 export const BLOOM_INPUT_CEILING = 2.4;
 // Luminance hides heat: molten rock at (2.5, 1.0, .15) measures 1.3 and never reached the threshold, nor did any orange
-// fire or violet neon. In the dark a strongly coloured light counts by its strongest channel. Stone, snow and sky are
+// fire or violet neon. In the dark a strongly coloured light counts by its strongest channel, and a little more. Stone, snow and sky are
 // pale (the channels lie close together) and keep measuring as they did, and by day so does everything else.
 const HEAT_GLSL = `float v = luminance( texel.xyz );
 			float peak = max( texel.r, max( texel.g, texel.b ) ), pure = 1. - min( texel.r, min( texel.g, texel.b ) ) / max( peak, 1e-4 );
-			v = mix( v, max( v, peak ), heat * smoothstep( .45, .85, pure ) );`;
+			v = mix( v, max( v, peak * 1.25 ), heat * smoothstep( .45, .85, pure ) );`;
 /** 0 in daylight .. 1 in the dark, from the colour of the air (linear). Night, a cavernous realm and a storm all darken it. */
 export const gloom = (fog) => { if (!fog) return 0; const l = fog.r * .2126 + fog.g * .7152 + fog.b * .0722, t = Math.min(1, Math.max(0, (l - .035) / .3)); return 1 - t * t * (3 - 2 * t); };
 /** The bleed of a hot thing into the dark around it: wider and stronger the darker it is, and by day what it always was. */
-export const glowFor = (dark, profile) => ({ strength: profile.bloomStrength * (1 + 1.1 * dark), radius: profile.bloomRadius + .5 * dark, heat: dark });
+export const glowFor = (dark, profile) => ({ strength: profile.bloomStrength * (1 + dark), radius: profile.bloomRadius + .34 * dark, heat: dark,
+  // Flames and lamps burn at 1.1 to 1.9 and nothing merely lit comes near that at night: the threshold meets them, softly.
+  threshold: profile.bloomThreshold - .6 * dark, width: .01 + .35 * dark,
+  // A whole field of lava adds up in the wide levels of the blur where a torch does not: in the dark the bleed is held to this.
+  limit: dark > .01 ? .32 / (dark * dark) : 1e4 });
 
 function capBloomInput(bloom, ceiling) {
   const m = bloom.materialHighPassFilter;
@@ -39,8 +43,12 @@ function capBloomInput(bloom, ceiling) {
   m.fragmentShader = m.fragmentShader
     .replace('uniform float smoothWidth;', 'uniform float smoothWidth;\nuniform float bloomCeiling, heat;')
     .replace('float v = luminance( texel.xyz );', HEAT_GLSL)
-    .replace('gl_FragColor = mix( outputColor, texel, alpha );', 'texel.rgb = max( texel.rgb, vec3( 0.0 ) ) * min( 1.0, bloomCeiling / max( v, 1e-4 ) );\n\t\t\tgl_FragColor = mix( outputColor, texel, alpha );');
+    .replace('gl_FragColor = mix( outputColor, texel, alpha );', 'texel.rgb = max( texel.rgb, vec3( 0.0 ) ) * min( 1.0, bloomCeiling / max( v, 1e-4 ) );\n\t\t\ttexel.rgb *= mix( vec3( 1. ), pow( texel.rgb / max( peak, 1e-4 ), vec3( .8 ) ), heat * smoothstep( .45, .85, pure ) );   // the glow of a hot thing is redder than its heart\n\t\t\tgl_FragColor = mix( outputColor, texel, alpha );');
   m.needsUpdate = true;
+  const c = bloom.compositeMaterial; c.uniforms.bloomLimit = { value: 1e4 };
+  c.fragmentShader = c.fragmentShader.replace('uniform float bloomRadius;', 'uniform float bloomRadius, bloomLimit;')
+    .replace('float bloomAlpha', 'bloom /= 1. + max( bloom.r, max( bloom.g, bloom.b ) ) / bloomLimit;\n\t\t\t\t\tfloat bloomAlpha');
+  c.needsUpdate = true;
 }
 
 // The filmic curve bleaches any colour far over white: a stack of additive fire or lightning became one white blob.
@@ -214,7 +222,7 @@ export function createPostprocessing(renderer, scene, camera, quality) {
       if (blur) blur.enabled = blur.advance(dt, this.lean ? 0 : camera.userData?.shutter ?? 0, camera.userData?.pace ?? 0);
       if (eased !== this.strained) { eased = this.strained; if (ao) ao.enabled = !eased; if (bloom) bloom.enabled = !eased; }
       if (focus) focus.enabled = !this.lean && focus.ready();
-      if (bloom) { dark += (gloom(scene.fog?.color) - dark) * (dark < 0 ? 1 : 1 - Math.exp(-2 * dt)); const g = glowFor(dark = Math.max(0, dark), profile); bloom.strength = g.strength; bloom.radius = g.radius; bloom.materialHighPassFilter.uniforms.heat.value = g.heat; }
+      if (bloom) { dark += (gloom(scene.fog?.color) - dark) * (dark < 0 ? 1 : 1 - Math.exp(-2 * dt)); const g = glowFor(dark = Math.max(0, dark), profile); bloom.strength = g.strength; bloom.radius = g.radius; bloom.threshold = g.threshold; const h = bloom.materialHighPassFilter.uniforms; h.heat.value = g.heat; h.smoothWidth.value = g.width; bloom.compositeMaterial.uniforms.bloomLimit.value = g.limit; }
       if (shafts) shafts.enabled = !this.lean && shafts.ready();
       // RenderPass turns off automatic clears until it finishes. Restore
       // the flag on failures too, or a direct redraw inherits stale depth.
