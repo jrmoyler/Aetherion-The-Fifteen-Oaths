@@ -59,4 +59,5 @@ test('steel that got through is white, steel that was stopped is cyan, a burn is
   for (const [e, d] of [[{ amount: 3, block: true }, {}], [{ amount: 0, absorbed: 9 }, {}], [{ amount: 4, ward: true }, {}], [{ amount: 4 }, { shielded: true }]]) assert.equal(flashOfHit(e, d), WARDED);
   assert.equal(flashOfHit({ amount: 5, dot: true }, {}), null); assert.equal(flashOfHit({ amount: 0 }, {}), null);
   assert.ok(Math.max(...CLEAN, ...WARDED) < 1.9, 'under the bloom threshold'); assert.ok(WARDED[2] > WARDED[0] * 3);
+  const { actor } = dressed('mob'); new HitFlashes({ dark: () => 1 }).flash(actor); assert.ok(actor.hitFlash.value.x < 1.25, 'and under the one the dark brings down to 1.3');
 });

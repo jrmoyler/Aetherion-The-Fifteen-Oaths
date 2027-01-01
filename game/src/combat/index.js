@@ -8,6 +8,7 @@ import { hotbarFor, ABILITY_BY_ID } from '@shared/abilities.js';
 import { OATH_BY_ID } from '@shared/oaths.js';
 import { StatusVisuals } from './feedback.js';
 import { HitFlashes, flashOfHit } from '../three/hit-flash.js';
+import { gloom } from '../three/postprocessing.js';
 import { createStrikeWarnings } from './strike-warning.js';
 import { createArenas } from './arenas.js';
 import { ActionBuffer, PRESS_BUFFER_MS, ContactGate, reconcileCooldown } from './timing.js';
@@ -17,6 +18,7 @@ import { SHOT, basicFor, strikeClips } from '@shared/signatures.js';
 import { assessLock, compareLocks, lockReach } from './targeting.js';
 import { createContacts } from './matrix-contact.js';
 import { createJuice } from './juice.js';
+import { prefs } from '../ui/prefs.js';
 
 const STEP_IN = 1.5; // metres a basic melee strike may close by itself
 const isTouch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
@@ -28,7 +30,7 @@ export async function init(ctx) {
     hotbar: [], target: null, cooldowns: {}, castBar: null, gcdUntil: 0,
     you: null, character: ctx.character ?? null, combo: 0,
   };
-  const flashes = new HitFlashes({ gain: () => ctx.flashScale ?? 1, calm: () => !!(prefs.get('reduceMotion') || ctx.actors?.orbit?.reducedMotion) });
+  const flashes = new HitFlashes({ gain: () => ctx.flashScale ?? 1, calm: () => !!(prefs.get('reduceMotion') || ctx.actors?.orbit?.reducedMotion), dark: () => gloom(ctx.scene?.fog?.color) });
   const contacts = createContacts(ctx);
   const statuses = new StatusVisuals(ctx);
   const localCasts = new Map(); // slot -> {t, handle, ability}

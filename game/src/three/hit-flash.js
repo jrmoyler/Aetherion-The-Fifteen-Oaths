@@ -6,15 +6,15 @@
 import { Vector4 } from 'three';
 import { linear } from './fx-palette.js';
 
-/** Peak colours, linear. Luminance stays under the bloom threshold (1.9): a struck body is white, not a lamp. */
+/** Peak colours, linear. Luminance stays under the bloom threshold (1.9 by day, 1.3 in the dark): a struck body is white, not a lamp. */
 const peak = (c, to) => { const k = to / Math.max(...c); return c.map((v) => v * k); };
-export const CLEAN = Object.freeze([1.8, 1.75, 1.65]), WARDED = Object.freeze(peak(linear('#4DE8F4'), 1.75));
+export const CLEAN = Object.freeze([1.8, 1.75, 1.65]), WARDED = Object.freeze(peak(linear('#4DE8F4'), 1.5));
 export const HOLD = .033, GONE = .09;
 /** A hero only blushes: face, cloth and hands stay readable under any blow taken. */
 export const HERO_BLUSH = .22;
 /** Fewer than three full pops a second on one body; what lands between them is told at a third of the strength. */
 export const FULL_EVERY = .36, BETWEEN = .34;
-const CALM = .3, GIANT = .7; // reduced motion; a boss fills the screen, so it asks for less
+const CALM = .3, GIANT = .7, DIM = .34; // reduced motion; a boss fills the screen, so it asks for less
 
 /** How white a body is `age` seconds after the blow. */
 export function flashAt(age) {
@@ -50,8 +50,8 @@ export function bindFlash(actor, root = actor?.root) {
 }
 
 export class HitFlashes {
-  /** `gain()` is the player's own flash setting, 0..1; `calm()` whether they asked for less motion. */
-  constructor({ gain = () => 1, calm = () => false } = {}) { this.gain = gain; this.calm = calm; this.live = new Map(); this.clock = 0; this.told = new WeakMap(); }
+  /** `gain()` is the player's own flash setting, 0..1; `calm()` whether they asked for less motion; `dark()` how dark the air is, 0..1. */
+  constructor({ gain = () => 1, calm = () => false, dark = () => 0 } = {}) { this.gain = gain; this.calm = calm; this.dark = dark; this.live = new Map(); this.clock = 0; this.told = new WeakMap(); }
   flash(actor, color = CLEAN, strength = 1) {
     const u = actor?.hitFlash; if (!u) return 0;
     let s = strength * this.gain() * (this.calm() ? CALM : 1) * (actor.kind === 'player' ? HERO_BLUSH : actor.role === 'boss' ? GIANT : 1);
@@ -60,7 +60,7 @@ export class HitFlashes {
     const was = this.live.get(actor);
     // A lesser blow on the heels of a great one never cuts it short, nor draws it out.
     if (was && was.s * flashAt(was.age) > s) return 0;
-    u.value.set(color[0], color[1], color[2], s);
+    const lit = 1 - DIM * this.dark(); u.value.set(color[0] * lit, color[1] * lit, color[2] * lit, s);
     if (was) { was.age = 0; was.s = s; was.fresh = true; } else this.live.set(actor, { age: 0, s, fresh: true });
     return s;
   }
