@@ -8,6 +8,7 @@ test('blows on one body within 0.2 s are one number', () => {
   assert.equal(mergeInto(live, hit()), live[0]);
   assert.equal(mergeInto(live, hit({ dot: true })), live[0], 'a tick joins the blow it lands with');
   assert.equal(mergeInto([at(MERGE_WINDOW + .01)], hit()), null, 'later blows get their own');
+  assert.equal(mergeInto([{ ...at(.1), age: 1.7 }], hit()), null, 'an endless beam is told in parts');
   assert.equal(mergeInto(live, hit({ id: 'm2' })), null, 'another body, even on the same spot');
   assert.equal(mergeInto(live, hit({ own: false })), null, 'not with somebody else\'s blow');
   assert.equal(mergeInto([at(.1, { taken: true, own: false })], hit()), null, 'dealt and taken never add up');

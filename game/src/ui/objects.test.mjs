@@ -4,12 +4,12 @@ import { STUFF, createSceneLight, hourLight, lightOn, noise } from './objects.js
 
 const lum = (c) => { const f = c.slice(0, 3).map((n) => { n /= 255; return n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
-const WARM = [241, 234, 216], STONE = [184, 178, 167], INK = [42, 26, 12], BLUE = [23, 54, 95], RED = [154, 28, 16];
+const WARM = [241, 234, 216], STONE = [184, 178, 167], MUTED = [157, 150, 134], INK = [42, 26, 12], BLUE = [23, 54, 95], RED = [154, 28, 16];
 const every = (stuff, fn) => { for (let y = 0; y < 160; y += 3) for (let x = 0; x < 160; x += 3) fn(STUFF[stuff](x / 160, y / 160)); };
 
 test('words keep AA contrast on the lightest and darkest grain of each stuff', () => {
   every('oak', (c) => { assert.ok(ratio(WARM, c) >= 4.5); assert.ok(ratio(STONE, c) >= 4.5); });
-  every('slate', (c) => { assert.ok(ratio(WARM, c) >= 4.5); assert.ok(ratio(STONE, c) >= 4.5); });
+  every('slate', (c) => { assert.ok(ratio(MUTED, c) >= 4.5); assert.ok(ratio(WARM, c) >= 4.5); assert.ok(ratio(STONE, c) >= 4.5); });
   every('paper', (c) => { for (const ink of [INK, BLUE, RED]) assert.ok(ratio(ink, c) >= 4.5, `${ink} on ${c}`); });
 });
 test('a tile has no seam', () => {

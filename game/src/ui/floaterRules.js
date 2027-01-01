@@ -1,15 +1,16 @@
 // What the damage numbers do with each other: blows that land together are counted in one number, and there are never
 // so many on the screen that they hide the fight. Pure (floaterRules.test.mjs); floaters.js draws.
-export const MERGE_WINDOW = 0.2, MAX_FLOATERS = 14, MAX_FLOATERS_SMALL = 8;
+export const MERGE_WINDOW = 0.2, MERGE_SPAN = 1.6, MAX_FLOATERS = 14, MAX_FLOATERS_SMALL = 8;
 const counts = (k) => k === 'damage' || k === 'crit' || k === 'heal';
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 0.9;
 
-/** The live number this blow belongs to: same body, same side of the fight, and struck within the window. */
+/** The live number this blow belongs to: same body, same side of the fight, and struck within the window. A beam that never
+ *  pauses starts a new number every MERGE_SPAN seconds, or its sum would never leave. */
 export function mergeInto(live, f) {
   if (!counts(f.kind) || !(f.amount > 0)) return null;
   for (let i = live.length - 1; i >= 0; i--) {
     const o = live[i];
-    if (o.t > MERGE_WINDOW || !counts(o.f.kind) || (o.f.kind === 'heal') !== (f.kind === 'heal')) continue;
+    if (o.t > MERGE_WINDOW || o.age > MERGE_SPAN || !counts(o.f.kind) || (o.f.kind === 'heal') !== (f.kind === 'heal')) continue;
     if (!!o.f.taken !== !!f.taken || !!o.f.own !== !!f.own) continue;
     if (f.id != null && o.f.id != null ? o.f.id === f.id : near(o.f, f)) return o;
   }

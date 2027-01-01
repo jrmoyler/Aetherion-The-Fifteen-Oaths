@@ -1,7 +1,7 @@
 /* The interface as things, not cards: slate that is written on, oak boards held by iron corners, metal plates that sink under
    a finger, paper tickets for counts. Surface only: sizes, places and hit targets belong to the other sheets. Textures, frames
    and the light of the scene come from objects.js. `#ui#ui` because windows bring their own sheets later. */
-#ui { --scene-light: rgb(255 236 196 / .7); --scene-x: 1px; --grain: 160px 160px;
+#ui { --muted: #9d9686; --scene-light: rgb(255 236 196 / .7); --scene-x: 1px; --grain: 160px 160px;
   --lit: inset var(--scene-x) 1px 0 var(--scene-light), inset calc(var(--scene-x) * -1) -1px 0 #000b;
   --plate: var(--lit), 0 2px 0 #06080b, 0 3px 5px #0007; }
 

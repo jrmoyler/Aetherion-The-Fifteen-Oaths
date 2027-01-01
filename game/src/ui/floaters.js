@@ -66,12 +66,12 @@ export function createFloaters(ui) {
     if (!f || !Number.isFinite(f.x)) return;
     const same = mergeInto(live, f);
     if (same) { // it pops again with the new sum and lives on from this blow
-      same.f = sumOf(same.f, f); same.t = 0;
+      same.f = sumOf(same.f, f); same.t = 0; same.x = f.x; same.y = (f.y ?? 0) + 0.2; same.z = f.z;
       dress(same);
       return;
     }
     if (live.length >= (ui.touchMode ? MAX_FLOATERS_SMALL : MAX_FLOATERS)) drop(evict(live));
-    const o = { el: acquire(), f, x: f.x, y: (f.y ?? 0) + 0.2, z: f.z, t: 0, own: !!f.taken || !!f.own };
+    const o = { el: acquire(), f, x: f.x, y: (f.y ?? 0) + 0.2, z: f.z, t: 0, age: 0, own: !!f.taken || !!f.own };
     const { kind } = dress(o);
     // Numbers landing on the same body within a moment fan out into lanes instead of piling on one spot.
     let stacked = 0;
@@ -80,7 +80,7 @@ export function createFloaters(ui) {
     side = -side;
     o.side = lane === 0 ? side : Math.sign(lane);
     o.dx = lane + (Math.random() - 0.5) * 8; o.up = 20 + Math.min(3, Math.floor(stacked / LANES.length)) * 22;
-    if (f.taken && (kind === 'damage' || kind === 'crit')) { o.side = -1; o.dx = -74 - Math.abs(lane) * 0.4; o.up = -14 - stacked * 6; } // beside the hero, below the blows they deal
+    if (f.taken && (kind === 'damage' || kind === 'crit')) { o.side = -1; o.dx = -74 - Math.abs(lane) * 0.4; o.up = -14 - Math.min(stacked, 3) * 28; } // beside the hero, below the blows they deal
     live.push(o);
     // later stacked numbers sit on top of older ones
     o.el.style.zIndex = String(10 + (kind === 'kill' ? 40 : kind === 'crit' ? 20 : 0) + live.length);
@@ -94,7 +94,7 @@ export function createFloaters(ui) {
     const w = canvas.clientWidth, hh = canvas.clientHeight, still = prefersReducedMotion();
     for (let i = live.length - 1; i >= 0; i--) {
       const f = live[i];
-      f.t += dt;
+      f.t += dt; f.age += dt;
       const k = f.t / f.life;
       if (k >= 1) { drop(i); continue; }
       world.set(f.x, f.y, f.z);
@@ -102,7 +102,8 @@ export function createFloaters(ui) {
       if (out.z < -1 || out.z > 1) { f.el.style.opacity = '0'; continue; }
       const ease = 1 - (1 - k) ** 3;
       const arc = still ? STILL : arcOffset(k, f.rise, f.arc, f.side);
-      const sx = (out.x + 1) * 0.5 * w + f.dx * (f.f.taken ? 1 : ease) + arc.x;
+      let sx = (out.x + 1) * 0.5 * w + f.dx * (f.f.taken ? 1 : ease) + arc.x;
+      if (f.f.taken) sx = Math.max(52, Math.min(w - 52, sx)); // what hurts you is never cut off by the edge
       const sy = (1 - out.y) * 0.5 * hh + arc.y - f.up;
       const pop = (still ? 1 : popScale(k, f.pop)) * f.scale;
       const dist = cam.position.distanceTo(world);
