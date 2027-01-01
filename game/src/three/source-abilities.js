@@ -24,6 +24,7 @@ import { buildSerpentGeometry } from '../../../runtime/ability-matrix/packs/line
 import { summonLoader } from './summon-loader.js';
 import { createSourceBoostAuras } from './source-boost-aura.js';
 import { createSourceTargetReactions } from './source-targets.js';
+import { keepPace } from './fx-pace.js';
 import { ABILITIES_BY_OATH } from '../../../shared/abilities.generated.js';
 
 const LOADERS = {
@@ -335,6 +336,7 @@ export async function createSourceAbilities(ctx) {
         if(catalog==='matrix-atelier')stageAtelier(id,instance);else stageFlagship(id,instance,{reduced:ctx.actors?.orbit?.reducedMotion,detail:ctx.quality?.particles??1});
         instance.ctx={...s.context};
         if(instance.group)survivePaleGround(instance.group);
+        keepPace(ab,instance,distance);
       }
       ownership.set(instance,token);
     };
