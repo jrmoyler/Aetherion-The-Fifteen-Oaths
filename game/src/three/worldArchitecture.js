@@ -1,7 +1,9 @@
 import { shadowBatch } from './shadowBatch.js';
 import * as THREE from 'three';
 import { createForegroundCutaway } from './foreground.js';
-import { createPracticalLights } from './practical-lights.js';
+import { createPracticalLights, lavaLights } from './practical-lights.js';
+import { heightAt, lavaAt } from '../../../shared/terrain.js';
+import { OATHS } from '../../../shared/oaths.js';
 import { computeMetas, makeContext, cityGen, toWorld } from './architecture/gen.js';
 import { Frame, Builder } from './architecture/builder.js';
 import { matDef, getProtos, FLOOR_PLANS } from './architecture/kit.js';
@@ -356,6 +358,7 @@ export function buildSanctuaries(ctx, { stream = false, lean = null, yard = stre
   // A lost context takes with it what was only held there.
   const stopLost = handheld ? ctx.bus?.on?.('render:lost', () => { for (const m of metas) if (m.built) raze(m); }) : null;
   group.dispose=()=>{stopLost?.();yard?.dispose();};
+  for(const o of OATHS)if(o.biome==='volcanic')lightSources.push(...lavaLights(lavaAt,heightAt,o.center));
   const practical=createPracticalLights(ctx.quality,lightSources);group.add(practical.group);
   let time=0;
   group.shrineAt=(x,z)=>group.sanctuaries.find(s=>Math.hypot(x-s.shrine.x,z-s.shrine.z)<12)||null;

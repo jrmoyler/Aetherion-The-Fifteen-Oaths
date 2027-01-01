@@ -1,6 +1,20 @@
 import { Group, PointLight } from 'three';
 import { cinematicProfile } from './cinematic-profile.js';
 
+/**
+ * Molten rock lights its banks: one source over the middle of the channel every `step` metres, for the same few slots the
+ * lamps of a town share. `at(x, z)` is the lava mask (0..1), `height` the ground. Scanned once.
+ */
+export function lavaLights(at, height, [cx, cz], { reach = 330, step = 15 } = {}) {
+  const found = [];
+  for (let x = cx - reach; x <= cx + reach; x += step) for (let z = cz - reach; z <= cz + reach; z += step) {
+    let best = .9, bx = 0, bz = 0;
+    for (const [dx, dz] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) { const v = at(x + dx, z + dz); if (v > best) { best = v; bx = x + dx; bz = z + dz; } }
+    if (best > .9) found.push({ x: bx, y: height(bx, bz) + 1.9, z: bz, color: 0xff5416, range: 19, intensity: 7 });
+  }
+  return found;
+}
+
 // Only authored fixture positions contribute. Fixed slots avoid shader recompiles
 // as cities stream; no point-light shadow maps or unbounded per-fixture lights.
 export function createPracticalLights(quality, sources) {

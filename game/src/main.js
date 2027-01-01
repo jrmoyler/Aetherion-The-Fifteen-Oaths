@@ -206,7 +206,8 @@ async function startClient() {
     // Keep menu navigation alive while the local simulation and presentation are frozen.
     for(const u of updaters) if (simDt > 0 || u.order <= 0 || u.order >= 60) u.fn(simDt);
     if (simDt > 0) ctx.net.advanceStory();
-    if (!frozen || redraw) {
+    ctx.lens?.update();
+    if (!frozen || redraw || ctx.lens?.moving) {
       const p = ctx.actors?.player?.position ?? camera.position;
       trackKeyLight(p, atmosphere.sunOffset, camera);
       try { postprocessing.render(simDt, ctx.vfx?.renderPasses); }
@@ -240,11 +241,11 @@ async function startClient() {
     texture.mapping = THREE.EquirectangularReflectionMapping;
     ctx.sourceEnvironmentTexture = texture;
   }).catch(error => console.warn('[abilities] Source reflection environment unavailable', error));
-  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }, { initSurfaceState }, Combat] = await Promise.all([
+  const [{ initWorld }, { initActors }, { initVFX }, { initCitizens }, { initAquatic }, { initElementalWeather }, { initOpenWorld }, { initAtmosphere }, { initSurfaceState }, { initLens }, Combat] = await Promise.all([
     import('./three/world.js'), import('./three/actors.js'), import('./three/vfx.js'),
     import('./three/citizens.js'), import('./three/aquatic.js'), import('./three/elementalWeather.js'),
     import('./three/openworld.js'), import('./three/atmosphere.js'),
-    import('./three/surfaceState.js'), import('./combat/index.js'), ctx.ui.loadScreens?.(),
+    import('./three/surfaceState.js'), import('./three/lens.js'), import('./combat/index.js'), ctx.ui.loadScreens?.(),
     import('@shared/eteru/index.js'), // matrix-sync: last in the list; Eteru casts answer by id for remote casts and the combat log
   ]);
   ctx.world = await initWorld(ctx);
@@ -271,6 +272,7 @@ async function startClient() {
   ctx.setLoading(.78, 'Equipping your hero');
   ctx.actors = await initActors(ctx);
   if (postprocessing.passes?.blur) postprocessing.passes.blur.bodies = (each) => ctx.actors.forEach(each);
+  ctx.lens = initLens(ctx);
   ctx.combat = await Combat.init(ctx);
   const objectiveBeacon = initObjectiveBeacon(ctx);
   const disposeOathlight = initOathlight(ctx);
@@ -325,7 +327,7 @@ async function startClient() {
     ctx.elementalWeather.dispose(); ctx.aquatic.dispose(); ctx.citizens.dispose(); ctx.openworld.dispose();
     disposeOathlight(); objectiveBeacon.dispose(); ctx.input.dispose?.(); ctx.ui.dispose?.(); ctx.ui.audio?.dispose?.(); offPause();
     ctx.combat.dispose?.(); ctx.vfx.dispose?.(); ctx.actors.dispose?.(); ctx.surface.dispose(); atmosphere.dispose(); ctx.world.dispose?.();
-    ctx.sourceEnvironmentTexture?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
+    ctx.sourceEnvironmentTexture?.dispose(); ctx.lens?.dispose(); postprocessing.dispose(); envTarget.dispose(); renderer.dispose(); removeEventListener('resize', resize);
   };
   trial?.start();
 }

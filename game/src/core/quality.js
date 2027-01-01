@@ -4,13 +4,14 @@ import { cutVisits, forgiveVisits } from './lastVisit.js';
 //   msaa          hardware multisample count on the scene render target (1 = FXAA only)
 //   shadowFilter  'medium' (1 texel) | 'high' (wider) PCF disc; softShadows = contact hardening instead (three/softShadows.js)
 //   ssao          GTAO, and with it the resolved scene depth that light shafts and motion blur read (high, ultra)
+//   depthOfField  samples of the disc that softens the far distance (three/depthOfField.js); 0 = none, and it needs ssao's depth
 //   water         'reflective' draws the shore into a mirror; 'sky' and 'simple' shade only the sky into the water (three/ground/water.js)
 //   anisotropy    texture anisotropic filtering level (clamped to the GPU cap)
 const TIERS = {
-  low: { name: 'low', renderScale: 0.8, shadows: false, shadowSize: 1024, cascades: 1, ssao: false, bloom: false, grass: 0.15, drawDistance: 650, particles: 0.35, water: 'simple', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 4 },
-  medium: { name: 'medium', renderScale: 0.9, shadows: true, shadowSize: 1024, cascades: 2, ssao: false, bloom: true, grass: 0.45, drawDistance: 1000, particles: 0.6, water: 'sky', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 8 },
-  high: { name: 'high', renderScale: 1, shadows: true, shadowSize: 2048, cascades: 3, ssao: true, bloom: true, grass: 0.8, drawDistance: 1500, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: false, anisotropy: 16 },
-  ultra: { name: 'ultra', renderScale: 1, shadows: true, shadowSize: 4096, cascades: 4, ssao: true, bloom: true, grass: 1, drawDistance: 2200, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: true, anisotropy: 16 },
+  low: { name: 'low', renderScale: 0.8, shadows: false, shadowSize: 1024, cascades: 1, ssao: false, depthOfField: 0, bloom: false, grass: 0.15, drawDistance: 650, particles: 0.35, water: 'simple', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 4 },
+  medium: { name: 'medium', renderScale: 0.9, shadows: true, shadowSize: 1024, cascades: 2, ssao: false, depthOfField: 0, bloom: true, grass: 0.45, drawDistance: 1000, particles: 0.6, water: 'sky', fxaa: true, msaa: 1, shadowFilter: 'medium', softShadows: false, anisotropy: 8 },
+  high: { name: 'high', renderScale: 1, shadows: true, shadowSize: 2048, cascades: 3, ssao: true, depthOfField: 28, bloom: true, grass: 0.8, drawDistance: 1500, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: false, anisotropy: 16 },
+  ultra: { name: 'ultra', renderScale: 1, shadows: true, shadowSize: 4096, cascades: 4, ssao: true, depthOfField: 40, bloom: true, grass: 1, drawDistance: 2200, particles: 1, water: 'reflective', fxaa: true, msaa: 4, shadowFilter: 'high', softShadows: true, anisotropy: 16 },
 };
 
 // iPadOS can report a Mac platform and a fine pointer with a trackpad.
