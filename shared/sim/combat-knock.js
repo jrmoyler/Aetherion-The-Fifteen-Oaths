@@ -16,16 +16,17 @@ export function knockDistance(share, role = 'common', radius = 0.6) {
   return Math.min(KNOCK.max, KNOCK.base + share * KNOCK.per) * (KNOCK_GIVE[role] ?? 1) * clamp(0.7 / Math.max(0.1, radius), 0.5, 1);
 }
 
-/** What holds its ground: pets, props, sentries, guardians, the rooted, the unhurtable, and whoever is mid-leap or committed to a marked blow. */
-export function anchored(m) {
-  if (m.k !== 'm' || !m.alive || m.own || m.inert || m.obj || m.script || m.role === 'boss' || m.invuln || m.state === 'return' || !(m.speed0 > 0) || m.dash) return true;
+/** What holds its ground: pets, props, sentries, guardians and, for all but a gale, the helpers they call (that fight is measured around where they stand), the rooted,
+ * the unhurtable, and whoever is mid-leap or committed to a marked blow. */
+export function anchored(m, gale = 0) {
+  if (m.k !== 'm' || !m.alive || m.own || m.inert || m.obj || m.script || (m.encounterOwner != null && !gale) || m.role === 'boss' || m.invuln || m.state === 'return' || !(m.speed0 > 0) || m.dash) return true;
   const c = m.casting;
   return !!(c && !c.done && (c.glide || c.mv !== m.basic)) || !!statusKind(m, 'root');
 }
 
 /** A blow landed. `least` is a shove the blow carries of its own (a gale), in metres. */
 export function knock(S, src, m, amount, least = 0) {
-  if (!src || !S.ents || anchored(m)) return 0;
+  if (!src || !S.ents || anchored(m, least)) return 0;
   const dx = m.x - src.x, dz = m.z - src.z, d = Math.hypot(dx, dz);
   if (d < 1e-3) return 0;
   const near = d < KNOCK.far;
@@ -38,7 +39,7 @@ export function knock(S, src, m, amount, least = 0) {
   m.knocked = spent + go; m.knockedAt = S.t;
   // A blade is seen to land a little after the blow is counted, and then both bodies hold still; a shot has neither wait.
   const k = m.knock, left = k ? 1 - ease(k.f) : 0, at = S.t + (near ? KNOCK.hold : 0);
-  m.knock = { x: (k ? k.x * left : 0) + dx / d * go, z: (k ? k.z * left : 0) + dz / d * go, at: k && k.f === 0 ? Math.min(k.at, at) : at, f: 0 };
+  m.knock = { x: (k ? k.x * left : 0) + dx / d * go, z: (k ? k.z * left : 0) + dz / d * go, at: k && k.f === 0 ? Math.min(k.at, at) : at, f: 0, gale: least };
   return go;
 }
 const ease = (f) => 1 - (1 - f) * (1 - f);
@@ -47,7 +48,7 @@ const ease = (f) => 1 - (1 - f) * (1 - f);
 export function slideKnock(S, m, dt) {
   const k = m.knock;
   if (S.t < k.at) return;
-  if (anchored(m)) { m.knock = null; return; }
+  if (anchored(m, k.gale)) { m.knock = null; return; }
   const was = ease(k.f); k.f = Math.min(1, k.f + dt * 1000 / KNOCK.ms);
   const part = ease(k.f) - was, dx = k.x * part, dz = k.z * part, x = m.x + dx, z = m.z + dz;
   if (k.f >= 1) m.knock = null;

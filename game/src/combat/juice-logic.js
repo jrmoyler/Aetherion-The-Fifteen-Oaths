@@ -99,7 +99,7 @@ export function cameraFor({ dmg = 0, mhp = 100, crit = false, kill = false, take
   if (!(dmg > 0) || dot) return { shake: 0, duration: 0, kick: 0, fov: 0, push: 0 };
   const s = hitSeverity({ dmg, mhp, crit, kill });
   if (taken) return { shake: s < 0.06 ? 0 : +(0.14 + s * 0.6).toFixed(3), duration: +(0.18 + s * 0.2).toFixed(3), kick: +(0.05 + s * 0.15).toFixed(3), fov: 0, push: +(0.05 + s * 0.17).toFixed(3) };
-  const felt = clamp((feel?.shake ?? 0) * 0.5, 0, 0.4);
+  const felt = tier?.rank === 0 && !crit && s < 0.3 && (feel?.shake ?? 0) < 0.4 ? 0 : clamp((feel?.shake ?? 0) * 0.5, 0, 0.4); // the opener of a maul is felt, of a sword not
   return {
     shake: +clamp(Math.max(crit || kill ? 0.12 + s * 0.22 : s >= 0.3 ? 0.04 + s * 0.08 : 0, felt) * (tier?.kick ?? 1), 0, 0.55).toFixed(3),
     duration: +(crit || kill || tier?.rank === 2 ? 0.2 : 0.12).toFixed(3),
@@ -124,7 +124,7 @@ export function contactPoint(src, dst, out = {}) {
   let dx = 0, dz = 0;
   if (src) { dx = p.x - src.position.x; dz = p.z - src.position.z; const d = Math.hypot(dx, dz); if (d > 0.01) { dx /= d; dz /= d; } else dx = dz = 0; }
   const arm = src ? src.position.y + (src.headY ?? 1.7) * 0.68 : p.y + h * 0.6;
-  out.x = p.x - dx * r * 0.85; out.z = p.z - dz * r * 0.85; out.y = clamp(arm, p.y + h * 0.3, p.y + h * 0.82); out.dx = dx; out.dz = dz;
+  out.x = p.x - dx * r * 0.85; out.z = p.z - dz * r * 0.85; out.y = clamp(arm, p.y + h * 0.3, p.y + h * 0.72); out.dx = dx; out.dz = dz;
   return out;
 }
 

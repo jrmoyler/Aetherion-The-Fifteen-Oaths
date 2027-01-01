@@ -15,8 +15,8 @@ function sliver() {
 /** Seconds a sliver of a blow is seen, the freeze included. */
 export const SPRAY_LIFE = .4;
 /** By rank of the blow: speed (m/s), how wide the fan opens (rad), thickness and length (m). */
-const SPRAY = [[4.2, .85, .022, .13], [6.6, 1.05, .028, .2], [9, 1.25, .034, .28]];
-const SHARE = { low: .5, medium: .75 };
+const SPRAY = [[4.6, .95, .042, .26], [6.8, 1.1, .05, .36], [9, 1.25, .056, .46]];
+const SHARE = { low: .55, medium: .8 };
 
 export function createJuiceBursts(scene, quality = 'high') {
   const low = quality === 'low', share = SHARE[quality] ?? 1, MAX = low ? 90 : quality === 'medium' ? 200 : 320;
@@ -54,7 +54,7 @@ export function createJuiceBursts(scene, quality = 'high') {
      */
     spray(x, y, z, dx, dz, color, matter = null, count = 9, rank = 0, hold = 0) {
       if (!Number.isFinite(x + y + z)) return 0;
-      const [speed, wide, w, l] = SPRAY[rank] ?? SPRAY[0], n = Math.max(5, Math.round(count * share)), aimed = dx || dz;
+      const [speed, wide, w, l] = SPRAY[rank] ?? SPRAY[0], n = Math.max(8, Math.round(count * share)), aimed = dx || dz;
       hold = Math.min(.12, hold);
       for (let k = 0; k < n; k++) {
         // Evenly round the line of the blow, never straight down it: that way lies the body.
@@ -74,7 +74,7 @@ export function createJuiceBursts(scene, quality = 'high') {
       const n = Math.min(MAX, Math.round(count * share)); tint.set(color ?? '#ffffff');
       for (let k = 0; k < n; k++) {
         const a = Math.random() * Math.PI * 2, out = 1.2 + Math.random() * 3.2, r = Math.random() * .25, s = .7 + Math.random() * .8;
-        one(x + Math.cos(a) * r, y + Math.random() * 1.2, z + Math.sin(a) * r, Math.cos(a) * out, 2.5 + Math.random() * 4.5, Math.sin(a) * out, tint, .035 * s, .17 * s, .6 + Math.random() * .6, 0, 1.1);
+        one(x + Math.cos(a) * r, y + Math.random() * 1.2, z + Math.sin(a) * r, Math.cos(a) * out, 2.5 + Math.random() * 4.5, Math.sin(a) * out, tint, .05 * s, .28 * s, .6 + Math.random() * .6, 0, 1.1);
       }
     },
     update(dt) {

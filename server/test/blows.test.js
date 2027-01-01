@@ -41,7 +41,7 @@ test('a blow shoves by its share of the victim, after the hit stop, and eases to
 
 test('what stands fast: guardians, sentries, the rooted, whoever is committed to a marked blow, and burns', () => {
   const still = (r, opts) => { const { x, z } = r.m; r.hit(0.3, opts); assert.equal(r.m.knock ?? null, null); assert.deepEqual([r.m.x, r.m.z], [x, z]); };
-  still(ring('boss')); still(ring('common', { inert: true })); still(ring(), { dot: true });
+  still(ring('boss')); still(ring('common', { encounterOwner: 'x' })); still(ring('common', { inert: true })); still(ring(), { dot: true });
   const sentry = ring(); sentry.m.speed0 = 0; still(sentry);
   const root = ring(); applyStatus(root.S, root.m, 'root', 3, 1, null); still(root);
   const wind = ring(); wind.m.casting = { mv: { id: 'slam' }, done: false }; still(wind);

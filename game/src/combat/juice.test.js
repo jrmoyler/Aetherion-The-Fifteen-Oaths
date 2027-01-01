@@ -195,7 +195,7 @@ test('slivers are solid and lit, wait out the freeze, and are gone within 0.4 s'
   assert.ok(m.isMeshStandardMaterial && !m.transparent && scene.children.length === 1);
   b.spray(0, 1, 0, 0, 1, '#ff9a4a', '#b9ab95', 34, 2, 0.11); b.update(0.016); const z = () => { let most = 0; for (let i = 0; i < b.mesh.count; i++) most = Math.max(most, b.mesh.instanceMatrix.array[i * 16 + 14]); return most; };
   for (let t = 0.016; t < 0.1; t += 0.016) b.update(0.016); const held = z(); for (let i = 0; i < 6; i++) b.update(0.016);
-  assert.ok(held < 0.1 && z() > 0.25, `${held} then ${z()}`);
+  assert.ok(held < 0.12 && z() > 0.25, `${held} then ${z()}`);
   for (let t = 0.2; t < SPRAY_LIFE; t += 0.016) b.update(0.016); b.update(0.016); b.update(0.016); assert.equal(b.active, 0); assert.equal(b.mesh.visible, false);
-  const low = createJuiceBursts(scene, 'low'); assert.equal(low.spray(0, 1, 0, 0, 1, '#fff', null, 34, 2), 17); b.dispose(); low.dispose();
+  const low = createJuiceBursts(scene, 'low'); assert.equal(low.spray(0, 1, 0, 0, 1, '#fff', null, 34, 2), 19); b.dispose(); low.dispose();
 });
