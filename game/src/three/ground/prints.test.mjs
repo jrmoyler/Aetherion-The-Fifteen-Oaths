@@ -64,3 +64,11 @@ test('marks follow events and bodies, throw clods only at a run, and clean up af
   assert.equal(clodsFor(1.5, 1), 0); assert.ok(clodsFor(7, 1) > clodsFor(4, 1)); assert.ok(clodsFor(99, 1, 9) <= 14); assert.ok(clodsFor(7, 1, 1, 'low') < clodsFor(7, 1)); assert.equal(clodsFor(8, 0), 0);
   marks.dispose(); assert.equal(Object.keys(handlers).length, 0); assert.equal(scene.children.length, 0);
 });
+test('a hero leaves a print under the ankle whose heel strikes, and a roll leaves skids where it ends', () => {
+  const scene = new THREE.Scene(), [x, z] = at('oath-02', -288, -288), root = new THREE.Object3D(), foot = (dx, dz) => { const o = new THREE.Object3D(); o.position.set(dx, .08, dz); root.add(o); return o; }; root.position.set(x, heightAt(x, z), z);
+  const animator = { state: 'loco', phase: .4, rig: { legs: { L: { foot: foot(.1, 0) }, R: { foot: foot(-.1, .35) } } } }, player = { alive: true, body: { animator }, position: root.position, root, controller: { grounded: true, groundSpeed: 2 } };
+  const ctx = { scene, quality: { name: 'high' }, world: { heightAt }, actors: { player, forEach(fn) { fn(player); } }, surface: null }, marks = createGroundMarks(ctx, { sample: () => ({ snow: 1 }) }), pressed = (px, pz) => marks.field.heightAt(px, pz) < -.02;
+  marks.update(.016); animator.phase = .52; marks.update(.016); marks.update(.016); assert.equal(marks.stats().prints, 1); assert.ok(pressed(x - .1, z + .46), 'right foot, where the ankle is'); assert.ok(!pressed(x + .1, z + .1));
+  animator.phase = .9; marks.update(.016); animator.phase = .04; marks.update(.016); marks.update(.016); assert.equal(marks.stats().prints, 2); assert.ok(pressed(x + .1, z + .11), 'then the left');
+  animator.state = 'dodge'; marks.update(.016); root.position.z += 3; animator.state = 'loco'; marks.update(.016); assert.equal(marks.stats().prints, 4); assert.ok(marks.stats().clods > 0); marks.dispose();
+});

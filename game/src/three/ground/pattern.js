@@ -58,8 +58,10 @@ Pattern pat = Pattern(vec2(0.), vec3(1.), 0.);
   // Mud: water stands in the low places, and where it has dried the skin has cracked.
   float boggy = (kindOf.x == 1. && habit.y > .8 ? 1. : 0.)*(1. - .55*grown), soaked = max(boggy, sWet*(1. - snowy)*(1. - .6*grown)*(kindOf.x == 3. ? .3 : 1.))*(1. - rk)*(1. - .5*slabbed)*(1. - smoothstep(.03, .09, slope));
   if (soaked*reach > .02) {
-    float low = patchy.x*.5 + tvn(gp*.47 + 5.)*.38 + n1*.14, pool = smoothstep(.365, .345, low)*smoothstep(.1, .5, soaked), shore = smoothstep(.5, .38, low)*(1. - pool)*soaked;
-    pat.tint *= mix(vec3(1.), vec3(.52, .5, .5), pool) * mix(1., .74, shore); pat.gloss = max(pool, shore*.14); r.xy = mix(r.xy, vec2(.5), pool*.96); c.rgb = mix(c.rgb, vec3(.5), pool*.7); pat.lean *= 1. - pool; stillWater = pool;
+    float low = patchy.x*.5 + tvn(gp*.47 + 5.)*.38 + n1*.14, pool = smoothstep(.365, .345, low)*smoothstep(.1, .5, soaked), shore = smoothstep(.49, .4, low + (c.a - .5)*.08)*(1. - pool)*smoothstep(.1, .5, soaked);
+    // Round each pool the turf has drowned and the mud lies bare.
+    float muck = shore*step(.01, boggy); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105, .083, .056)*(.75 + .5*n2), muck*.85); c.rgb = mix(c.rgb, vec3(.5) + (c.rgb - .5)*.25, muck); r.xy = mix(r.xy, vec2(.5), muck*.7);
+    pat.tint *= mix(vec3(1.), vec3(.52, .5, .5), pool) * mix(1., .8, shore); pat.gloss = max(pool, shore*.14); r.xy = mix(r.xy, vec2(.5), pool*.96); c.rgb = mix(c.rgb, vec3(.5), pool*.7); pat.lean *= 1. - pool; stillWater = pool;
   }
   #ifndef SOIL_PLAIN
   float parched = max(baked, boggy*.8*(1. - pat.gloss))*bare*(1. - sWet)*(1. - smoothstep(9., 30., far))*(1. - smoothstep(.03, .1, slope));
@@ -97,6 +99,8 @@ export const PRINT_MAIN = /* glsl */`
     bool sandy = kindOf.x == 3.; float soft = 1. - snowy, wetness = clamp(max(sWet, max(wet, (kindOf.x == 1. && uGroundHabit[int(vBtRealm + .5)].y > .8 ? .8 : 0.)*(1. - .4*grown))), 0., 1.)*soft;
     // The weight has pressed it dark and close; in snow what light is left at the bottom has come through the snow.
     vec3 floor_ = mix(mix(vec3(.6, .56, .52), vec3(.74, .7, .66), sandy ? 1. : 0.), vec3(.6, .72, .9), snowy); diffuseColor.rgb *= mix(vec3(1.), floor_, sunk*.85)*mix(vec3(1.), mix(vec3(1.12), vec3(1.03), snowy), raised);
+    // A foot in wet turf goes through it: the mud comes up.
+    float through = kindOf.x == 1. ? smoothstep(.3, .7, wetness)*max(sunk, raised*.7) : 0.; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.07, .055, .037)*(1. + .5*raised), through*.85);
     // Its own wall stands between the floor and a low sun.
     #ifndef SOIL_PLAIN
     float high = max(printAt(vWP.xz + uSunWorld.xz/max(length(uSunWorld.xz), .05)*.035).x, printAt(vWP.xz + uSunWorld.xz/max(length(uSunWorld.xz), .05)*.075).x - .02); float shade = smoothstep(.006, .034, high - tread.x - .035*uSunWorld.y)*sunk; diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.66), vec3(.62, .73, .92), snowy), shade);
