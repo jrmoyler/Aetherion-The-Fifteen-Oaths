@@ -45,11 +45,14 @@ test('damage numbers: crits and big hits are larger, colour follows element / he
   const plain = floaterStyle({ kind: 'damage', text: '12', amount: 12, mhp: 400, element: 'fire', own: true });
   const crit = floaterStyle({ kind: 'crit', text: '30', amount: 30, mhp: 400, element: 'fire', own: true });
   const huge = floaterStyle({ kind: 'damage', amount: 300, mhp: 400, own: true });
-  assert.ok(crit.scale > plain.scale && crit.pop > plain.pop && crit.life > plain.life);
+  assert.ok(crit.scale > plain.scale && crit.pop > plain.pop);
+  for (const f of [plain, crit, floaterStyle({ kind: 'damage', amount: 9, dot: true }), floaterStyle({ kind: 'heal', text: '+8' })]) assert.ok(f.life <= 0.6, 'a number is gone within 0.6 s');
+  assert.equal(crit.color, '#ff4b36');
   assert.ok(huge.scale > plain.scale);
   assert.equal(plain.color, '#ff9a4a');
   assert.equal(floaterStyle({ kind: 'heal', text: '+8' }).color, '#8cf08a');
-  assert.equal(floaterStyle({ kind: 'damage', amount: 9, taken: true }).color, '#ff6a5a');
+  assert.equal(floaterStyle({ kind: 'damage', amount: 9, taken: true }).color, '#fff0dc');
+  assert.notEqual(floaterStyle({ kind: 'crit', amount: 9, taken: true }).color, crit.color, 'a critical taken never looks like one landed');
   assert.ok(floaterStyle({ kind: 'damage', amount: 9, dot: true, own: true }).scale < plain.scale);
   assert.ok(floaterStyle({ kind: 'damage', amount: 9 }).scale < floaterStyle({ kind: 'damage', amount: 9, own: true }).scale);
   assert.ok(floaterStyle({ kind: 'damage', amount: 12, mhp: 400, own: true, combo: 20 }).scale > plain.scale);

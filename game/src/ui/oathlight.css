@@ -24,8 +24,6 @@
 @media(prefers-reduced-motion:no-preference) {
  html:not(.ae-reduce) .ae-cinders i { animation:ward-rise 9s linear infinite; }
  html:not(.ae-reduce) .ae-inlay i { animation:ward-glint 7s ease-out infinite; }
- html:not(.ae-reduce) #ui .ae-title__menu .ae-btn { transition:filter .18s, transform .12s; }
- html:not(.ae-reduce) #ui .ae-title__menu .ae-btn:active { transform:scale(.98); }
 }
 @keyframes ward-rise {
  0% {transform:translate(0,8vh);opacity:0}

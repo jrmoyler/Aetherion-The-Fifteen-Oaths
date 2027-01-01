@@ -1,0 +1,83 @@
+/* The interface as things, not cards: slate that is written on, oak boards held by iron corners, metal plates that sink under
+   a finger, paper tickets for counts. Surface only: sizes, places and hit targets belong to the other sheets. Textures, frames
+   and the light of the scene come from objects.js. `#ui#ui` because windows bring their own sheets later. */
+#ui { --scene-light: rgb(255 236 196 / .7); --scene-x: 1px; --grain: 160px 160px;
+  --lit: inset var(--scene-x) 1px 0 var(--scene-light), inset calc(var(--scene-x) * -1) -1px 0 #000b;
+  --plate: var(--lit), 0 2px 0 #06080b, 0 3px 5px #0007; }
+
+/* ---- a press (press.js): `scale` is a property of its own, so no button's own transform is disturbed */
+.is-pressed { scale: .92 !important; filter: brightness(.74) !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .is-pressed { scale: none !important; } }
+html.ae-reduce .is-pressed { scale: none !important; }
+#ui#ui :is(button, summary, [role="button"]).is-pressed { --plate: inset 0 2px 4px #000c, inset 0 -1px 0 var(--scene-light); }
+
+#ui#ui {
+  /* ---- slate in an oak frame: every window */
+  .ae-window:not(.ae-dialog) { background: var(--slate) 0 0 / var(--grain), #101822; }
+  .ae-dialog { background: var(--slate) 0 0 / var(--grain), #101822; }
+  :is(.ae-window, .ae-trade, .ae-osk, .ae-fatal > .ae-panel) { border: 1px solid #0a0604; border-radius: 0; border-image: var(--frame) 32 / 32px / 8px; box-shadow: 0 0 0 8px #0a0604, 0 22px 60px 8px #000a; }
+  :is(.ae-window, .ae-trade)::before { content: none; }
+  .ae-titlebar { background: linear-gradient(#0003, #0006), var(--oak) 0 0 / var(--grain), #24160d; border-bottom: 2px solid #0b0705; box-shadow: inset 0 1px 0 rgb(255 226 170 / .1), 0 1px 0 var(--scene-light); }
+  /* cut into the wood: dark above, lit below */
+  .ae-titlebar :is(h2, h3) { color: #f4e6c8; text-shadow: 0 -1px 0 #000, 0 1px 0 #ffffff1f; }
+  .ae-window :is(.ae-set-sec h3, .ae-journal__body h3) { text-shadow: 0 -1px 0 #000; }
+
+  /* ---- plates: struck metal, a nail at each end, the edge lit by the scene */
+  :is(.ae-btn, .ae-ow-btn, .ae-hub, .ae-opt, .ae-settings__tab, .ae-seg button, .cn-bind button, .rf-buy, .rf-mastery-btn, .sb__chip, .ae-hero-row, .ae-oath-stage__tools button, .ae-ow-cancel, .ae-worldchip, .ae-interact, .pw-finish, .ae-x, .ae-story-objective__focus) {
+    border-radius: 2px; border-color: #08090b; background-image: var(--metal); background-size: var(--grain); box-shadow: var(--plate);
+  }
+  :is(.ae-btn, .ae-ow-btn, .ae-settings__tab, .ae-opt, .ae-interact) {
+    background-image: var(--nail), var(--nail), var(--metal); background-repeat: no-repeat, no-repeat, repeat;
+    background-size: 7px 7px, 7px 7px, var(--grain); background-position: 3px 50%, calc(100% - 3px) 50%, 0 0;
+  }
+  .ae-hub { background-color: #28313d; background-image: var(--nail), var(--nail), var(--nail), var(--nail), var(--metal); background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    background-size: 6px 6px, 6px 6px, 6px 6px, 6px 6px, var(--grain); background-position: 3px 3px, calc(100% - 3px) 3px, 3px calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), 0 0; }
+  .ae-btn:not(.ae-btn--primary, .ae-btn--danger, .ae-btn--ghost, [aria-pressed="true"]) { background-color: #2b333e; }
+  .ae-btn--ghost { background-color: #1c232c; }
+  :is(.ae-ow-btn:not(.is-primary), .ae-settings__tab:not([aria-current]), .ae-opt, .ae-x, .cn-bind button, .sb__chip:not([aria-pressed="true"])) { background-color: #2b333e; }
+  :is(.ae-btn, .ae-ow-btn, .ae-hub, .ae-opt, .ae-settings__tab, .ae-x):not([aria-current], [aria-pressed="true"], .ae-btn--primary, .is-primary, .ae-btn--danger):is(:hover, :focus-visible) { background-color: #3a4452; border-color: #08090b; }
+  :is(.ae-btn--primary, .ae-ow-btn.is-primary, .ae-settings__tab[aria-current]) { border-color: #3a2810; text-shadow: 0 1px 0 #ffffff59; }
+  .ae-seg { border-color: #08090b; box-shadow: inset 0 2px 4px #000a; }
+  :is(.ae-btn, .ae-ow-btn, .ae-opt)[disabled] { box-shadow: var(--lit); }
+
+  /* ---- worn paper under a count, a key, a price */
+  :is(.ae-slot .key, .ae-slot .mana, .ae-slot .qty, .ae-eq .qty, .ae-hub kbd, .ae-keys kbd, .ae-command kbd, .ae-ow__tab kbd, .ae-ult__key, .ae-quests__head .n, .ae-lootcard__q, .ae-ow-mat > b, .ae-trade .q, .ae-dialog .ae-opt b, .ae-gold, .ae-char .count, .sb__count, .pw-finish__key) {
+    color: #2a1a0c; text-shadow: none; border: 0; border-radius: 0; background: var(--paper) 0 0 / var(--grain), #e6d8b2;
+    clip-path: polygon(3px 0, 100% 0, calc(100% - 1px) 34%, 100% 62%, calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 3px), 1px 46%, 0 3px);
+  }
+  :is(.ae-quests__head .n, .ae-lootcard__q, .ae-dialog .ae-opt b, .ae-gold, .ae-char .count, .sb__count) { padding-inline: 6px; }
+  .ae-gold * { color: inherit; }
+  .ae-slot .mana { color: #17365f; }
+  .ae-slot.is-oom .mana, .ae-actionbar .ae-slot.is-oom .mana { color: #9a1c10; }
+
+  /* ---- boards of the playing screen: dark oak, iron at the corners */
+  :is(.ae-story-objective, .ae-quests, .ae-guide, .ae-tooltip, .ae-unit--target, .ae-loot, .ae-lootcard, .ae-invite, .ae-ctxmenu, .ae-chat.is-active, .ae-notes > :is(.cn-device, .cn-coach, .ae-ow-hint), .ae-region-chip, .ae-toast) {
+    border: 0 solid #0a0604; border-radius: 1px; border-image: var(--iron) 16 / 16px / 2px; text-shadow: 0 1px 2px #000;
+    background: linear-gradient(#0000, #0005), var(--oak) 0 0 / var(--grain), #24160d; box-shadow: var(--lit), 0 3px 10px #0008;
+  }
+  :is(.ae-tooltip, .ae-toast, .ae-region-chip, .ae-unit--target, .ae-ctxmenu) { background: var(--slate) 0 0 / var(--grain), #101822; }
+  :is(.ae-tooltip, .ae-unit--target, .ae-invite, .ae-guide, .ae-ctxmenu)::before { content: none; }
+  .ae-story-objective::before { background: linear-gradient(#0000, #b98a45 15% 27%, #0000 27% 64%, #b98a45 64%, #0000); }
+
+  /* the vitals: a plank behind the painted portrait, an iron strap nailed over its end */
+  .ae-hud .ae-unit--player { border-radius: 50px 1px 1px 50px; box-shadow: var(--lit), 0 3px 8px #0007;
+    background: radial-gradient(circle, #d9cfb8 0 .8px, #70695d 1.2px 2px, #07080a 2.4px 3px, #0000 3.3px) calc(100% - 1px) 4px / 8px 8px no-repeat,
+      radial-gradient(circle, #d9cfb8 0 .8px, #70695d 1.2px 2px, #07080a 2.4px 3px, #0000 3.3px) calc(100% - 1px) calc(100% - 4px) / 8px 8px no-repeat,
+      linear-gradient(90deg, #0000, #08090b 1px, #7d8189 1px 2px, #2a2d33 2px) 100% 0 / 11px 100% no-repeat, linear-gradient(#0000, #0005), var(--oak) 0 0 / var(--grain), #24160d; }
+  .ae-hud .ae-compass { background: linear-gradient(90deg, #2a2d33 7px, #7d8189 7px 8px, #08090b 8px 9px, #0000 9px calc(100% - 9px), #08090b 0 calc(100% - 8px), #7d8189 0 calc(100% - 7px), #2a2d33 0), var(--slate) 0 0 / var(--grain), #101822; box-shadow: var(--lit), 0 2px 5px #0007; }
+  .ae-hud .ae-xpbar { background: none; }
+
+  /* ---- a boss is announced on a slate plaque; the bars sit in an iron trough */
+  .bossbar::before { inset: -6px -14px; border: 0 solid; border-image: var(--iron) 16 / 16px / 2px; background: var(--slate) 0 0 / var(--grain), #101822; box-shadow: var(--lit), 0 4px 12px #0008; }
+  :is(.bossbar__track, .bossbar__cast, .bossbar__poise) { border-color: #08090b; border-radius: 0; background-color: #0a0c10; box-shadow: 0 0 0 1px #4a4d53, 0 1px 0 1px var(--scene-light); }
+  .bossbar__fill, .ae-unit .ae-bar__fill { background-blend-mode: normal; box-shadow: inset 0 2px 1px #ffffff38, inset 0 -2px 2px #0006; } /* fired enamel */
+  .bossbar__hp, .bossbar__side { opacity: 1; }
+
+  /* ---- a phone's keys are the same plates, without the nails: a thumb covers them */
+  .ae-cluster .ae-tbtn, .ae-touch__top .ae-iconbtn { border-radius: 3px; border-color: #08090b; box-shadow: var(--plate); }
+  .ae-cluster .ae-tbtn:not(.ae-slot), .ae-touch__top .ae-iconbtn { background: var(--metal) 0 0 / var(--grain), #2b333e; }
+}
+/* the board the hotbar is let into */
+#ui#ui:not(.is-touch) .ae-hud .ae-actionbar { border: 0 solid #0a0604; border-radius: 1px; border-image: var(--iron) 16 / 16px / 3px; box-shadow: var(--lit), 0 5px 14px #0009; filter: none;
+  background: linear-gradient(#0000, #0005), var(--oak) 0 0 / var(--grain), #24160d; }
+#ui { --nail: radial-gradient(circle at 42% 38%, #efe3c4 0 .7px, #8b8271 1.1px, #3a362f 2.2px, #07080a 2.6px 3px, #0000 3.3px); }
