@@ -19,8 +19,8 @@ export const STUFF = {
     return [...mix([30, 19, 12], [66, 42, 25], g * g * 1.25 * pore), 255];
   },
   slate(u, v) { // cleft in thin, slanting layers
-    const w = v + Math.sin(u * TAU) * .03, l = noise(u, w, 3, 9, 5) * .6 + noise(u, w, 14, 40, 6) * .4, fleck = hash(u * TILE | 0, v * TILE | 0, 7) > .985 ? .25 : 0;
-    return [...mix([13, 19, 28], [25, 34, 46], l * l + fleck), 255];
+    const w = v + u + Math.sin(u * TAU) * .04, n = noise(u, w, 2, 11, 5), edge = Math.abs(n - .5) < .018 ? .3 : 0; // where one layer ends over the next
+    return [...mix([18, 21, 26], [33, 37, 43], n * .45 + noise(u, w, 9, 50, 6) * .3 + hash(u * TILE | 0, v * TILE | 0, 7) * .15 + edge), 255];
   },
   paper(u, v) { // soft blotches and a few fibres
     const b = noise(u, v, 4, 4, 8) * .6 + noise(u, v, 12, 12, 9) * .25 + (noise(u, v, 11, 64, 10) > .84 ? .3 : 0);
