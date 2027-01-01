@@ -35,7 +35,7 @@ export const glowFor = (dark, profile) => ({ strength: profile.bloomStrength * (
   // Flames and lamps burn at 1.1 to 1.9 and nothing merely lit comes near that at night: the threshold meets them, softly.
   threshold: profile.bloomThreshold - .6 * dark, width: .01 + .35 * dark,
   // A whole field of lava adds up in the wide levels of the blur where a torch does not: in the dark the bleed is held to this.
-  limit: dark > .01 ? .32 / (dark * dark) : 1e4 });
+  limit: dark > .01 ? .2 / (dark * dark) : 1e4 });
 
 function capBloomInput(bloom, ceiling) {
   const m = bloom.materialHighPassFilter;
