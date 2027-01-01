@@ -98,7 +98,7 @@ const times = (n) => NUM[n] ?? 'More times than anyone counted';
 export function offerText(kind, name) {
   return kind === 'time'
     ? { title: 'A longer glass', text: `The gatekeeper will turn a longer glass for ${name}: a quarter more time, until you finish it.`, cost: 'A finish on it sets no best time and no medal.' }
-    : { title: 'A ward for this fight', text: `Tarin Esh has a courier’s ward to spare. It takes a third of every blow from ${name}, until the fight is won.`, cost: 'A warded win sets no best time, no grade and no untouched mark.' };
+    : { title: 'A ward for this fight', text: `Tarin Esh can ward you: a third off every blow from ${name}, until the fight is won.`, cost: 'A warded win sets no best time, no grade and no untouched mark.' };
 }
 export function winText(kind, n, name) {
   if (kind === 'trial') return `${times(n)} the clock beat you. Not this time.`;

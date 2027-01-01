@@ -28,12 +28,13 @@ try {
       window.say = (e) => stage.ctx.bus.emit('net:ev', { type: 'rescue', ...e });
     });
     const shot = async (name) => { if (process.env.AETHERION_CAPTURES) await page.screenshot({ path: `${process.env.AETHERION_CAPTURES}/${name}-${at}.png` }); };
-    const check = async (what, sel) => wrong.push(...(await page.evaluate((sel) => {
+    const check = async (what, sel) => wrong.push(...(await page.evaluate((sel) => { // the death screen is a screen of its own: it covers the world and has focus, as ever
       const out = [], el = document.querySelector(sel), r = el.getBoundingClientRect(), hit = (a, b) => a.x < b.right - 1 && a.right > b.x + 1 && a.y < b.bottom - 1 && a.bottom > b.y + 1;
       if (r.x < -1 || r.y < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push('leaves the screen');
-      if (el.contains(document.activeElement)) out.push('took focus');
+      const own = !!el.closest('.ae-death');
+      if (!own && el.contains(document.activeElement)) out.push('took focus');
       for (const b of el.querySelectorAll('button')) { const q = b.getBoundingClientRect(); if (q.width < 2) continue; if (!b.contains(document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2))) out.push(`${b.textContent} cannot be reached`); if (q.height < 43 || q.width < 43) out.push(`${b.textContent} is ${Math.round(q.width)}x${Math.round(q.height)}`); }
-      for (const b of document.querySelectorAll('#ui button')) { const q = b.getBoundingClientRect(); if (el.contains(b) || q.width < 2 || getComputedStyle(b).visibility === 'hidden' || b.closest('.ae-death')) continue; if (hit(r, q) && b.checkVisibility?.({ opacityProperty: true })) out.push(`covers ${b.getAttribute('aria-label') || b.textContent.trim().slice(0, 24) || b.className}`); }
+      for (const b of document.querySelectorAll('#ui button')) { const q = b.getBoundingClientRect(); if (own && !b.closest('.ae-belt') || el.contains(b) || q.width < 2 || getComputedStyle(b).visibility === 'hidden' || b.closest('.ae-death')) continue; if (hit(r, q) && b.checkVisibility?.({ opacityProperty: true })) out.push(`covers ${b.getAttribute('aria-label') || b.textContent.trim().slice(0, 24) || b.className}`); }
       return out;
     }, sel)).map((x) => `${at} ${what}: ${x}`));
 
