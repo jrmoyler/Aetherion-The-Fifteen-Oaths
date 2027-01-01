@@ -50,12 +50,16 @@ export function mount(ui) {
   function settle() {
     const view = root.getBoundingClientRect(), cs = getComputedStyle(root), safe = (k) => parseFloat(cs.getPropertyValue(k)) || 0, gut = 12, touch = root.classList.contains('is-touch');
     const walls = taken(), left = gut + safe('--sal'), right = view.width - gut - safe('--sar'), top = view.height * .16, bottom = view.height - gut - safe('--sab');
-    for (const width of spot?.width ? [spot.width] : [Math.min(400, view.width * (touch ? .6 : .3)), Math.min(250, view.width * .46), 190]) {
-      el.style.maxWidth = width + 'px';
+    // Wide, then narrow, then (for a player with very large letters on a small screen) in the ordinary size rather than not at all.
+    for (const [width, small] of spot ? [[0]] : [[Math.min(400, view.width * (touch ? .6 : .3))], [Math.min(250, view.width * .46)], [190], [190, true]]) {
+      if (width) { // the box closes round its balanced lines
+        el.classList.toggle('is-small', !!small); el.style.width = ''; el.style.maxWidth = width + 'px';
+        const s = getComputedStyle(el); el.style.width = Math.ceil(words.getBoundingClientRect().width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) + parseFloat(s.borderLeftWidth)) + 1 + 'px';
+      }
       const w = el.offsetWidth, hgt = el.offsetHeight, mid = (view.width - w) / 2;
       const columns = [{ x: left, top, bottom }, { x: mid, top: view.height * .6, bottom }, { x: mid, top: 0, bottom: view.height * .34 }, { x: right - w, top, bottom }];
-      const at = placeLine({ w, h: hgt, columns, taken: walls, keep: spot && { x: spot.x, y: spot.y } });
-      if (at) { spot = { ...at, width }; el.style.translate = `${Math.round(at.x)}px ${Math.round(at.y)}px`; return true; }
+      const at = placeLine({ w, h: hgt, columns, taken: walls, keep: spot });
+      if (at) { spot = at; el.style.translate = `${Math.round(at.x)}px ${Math.round(at.y)}px`; return true; }
     }
     return false;
   }
@@ -132,5 +136,5 @@ export function mount(ui) {
   }
   const offFrame = ctx.addUpdate?.(frame, 62);
   const offPrefs = prefs.subscribe((k, v) => { if (k === 'remarks' && v === 'off') hide(); });
-  return { el, show, hide, hear, frame, dispose() { for (const off of offs) off?.(); offFrame?.(); offPrefs(); box.remove(); } };
+  return ctx.companion = { el, show, hide, hear, frame, dispose() { for (const off of offs) off?.(); offFrame?.(); offPrefs(); box.remove(); ctx.companion = null; } };
 }

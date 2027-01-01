@@ -332,8 +332,8 @@ export function createSfx(E) {
       safe(() => {
         const c = chain(null, s.pan, s.gain * (1.1 + k * .9), .22, 'blast', s.gain > .5 ? 3 : 2, 0); if (!c) return;
         const t = E.now() + .005; strike();
-        noise(c, { kind: 'white', type: 'highpass', f0: 3200, t, a: .0005, d: .018, g: .34 });
-        noise(c, { kind: 'pink', type: 'lowpass', f0: 2600, f1: 220, t, a: .002, d: .16 + .18 * k, g: .5 }); tone(c, { type: 'triangle', f0: 320, f1: 90, t, a: .001, d: .12, g: .24 });
+        noise(c, { kind: 'white', type: 'highpass', f0: 3200, t, a: .0005, d: .022, g: .75 });
+        noise(c, { kind: 'pink', type: 'lowpass', f0: 3000, f1: 300, t, a: .002, d: .2 + .2 * k, g: 1 }); tone(c, { type: 'triangle', f0: 320, f1: 90, t, a: .001, d: .14, g: .4 });
         tone(c, { f0: 108 - 30 * k, f1: 32, t, a: .002, d: .3 + .35 * k, g: .5 }); noise(c, { kind: 'brown', type: 'lowpass', f0: 320, f1: 70, t, a: .004, d: .5 + .4 * k, g: .3 });
         crackle(c, 7, t + .05, .28, 1500, .1);
         tail(element, c, .4, t + .02, .7);
@@ -349,7 +349,7 @@ export function createSfx(E) {
         const c = chain(null, s.pan * .6, .35 + k * .65, .6, 'giant', 3, 60); if (!c) return;
         const t = E.now() + .02, lp = E.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 180 + 160 * k; lp.connect(c);
         for (const [at, d, up] of [[0, 2.6, 1], [2.9, 3.4, .84]]) {
-          tone(c, { f0: 33 * up, f1: 27 * up, t: t + at, a: d * .45, d: d * .8, g: .34 }); tone(lp, { type: 'triangle', f0: 62 * up, f1: 51 * up, t: t + at, a: d * .4, d: d * .75, g: .3 });
+          tone(c, { f0: 33 * up, f1: 27 * up, t: t + at, a: d * .45, d: d * .8, g: .22 }); tone(lp, { type: 'triangle', f0: 62 * up, f1: 51 * up, t: t + at, a: d * .4, d: d * .75, g: .3 });
           tone(lp, { type: 'sawtooth', f0: 92.6 * up, f1: 77 * up, t: t + at + .1, a: d * .45, d: d * .6, g: .12, det: 6 }); tone(lp, { type: 'sawtooth', f0: 93.4 * up, f1: 76 * up, t: t + at + .1, a: d * .45, d: d * .6, g: .12, det: -7 });
           noise(c, { kind: 'brown', type: 'lowpass', f0: 90, f1: 240 * up, t: t + at, a: d * .5, d: d * .7, g: .3 });
         }
@@ -412,7 +412,7 @@ export function createSfx(E) {
       safe(() => {
         const c = chain(null, s.pan, s.gain * (big ? 1.1 : 0.9) * (mine ? 1.6 : 1), 0.35, 'kill', mine ? 4 : 2, 0); if (!c) return;
         const t = E.now() + 0.01; strike(true);
-        noise(c, { kind: 'white', type: 'highpass', f0: 4200, t, a: .0005, d: .014, g: .3 });
+        noise(c, { kind: 'white', type: 'highpass', f0: 4200, t, a: .0005, d: .016, g: .5 });
         for (let i = 0; i < 9; i++) noise(c, { kind: 'white', type: 'bandpass', f0: R(900, 3200), q: 5, t: t + i * 0.008 + Math.random() * 0.01, a: 0.0005, d: 0.02, g: R(0.12, 0.22) });
         tone(c, { f0: big ? 95 : 120, f1: 30, t, a: 0.002, d: big ? 0.5 : 0.32, g: 0.5 });
         noise(c, { kind: 'pink', type: 'lowpass', f0: 2000, f1: 180, t, a: 0.002, d: 0.3, g: 0.28 });
@@ -537,8 +537,8 @@ export function createSfx(E) {
           case 'jump': tone(c, { f0: 150, f1: 80, t, a: .002, d: .06, g: .16 }); cloth(500, 1700, .16, .24); break;
           case 'dodge': cloth(420, 2400, .1, .4, t, .025); cloth(1500, 420, .2, .3, t + .11, .03); tone(c, { f0: 120, f1: 62, t: t + .2, a: .004, d: .09, g: .2 }); break;
           case 'stepIn': tone(c, { f0: 135, f1: 70, t, a: .002, d: .06, g: .15 }); cloth(700, 1900, .09, .2, t, .012); break;
-          case 'land': { const k = .45 + force * .8; noise(c, { kind: 'white', type: 'highpass', f0: 3600, t, a: .0005, d: .012, g: .16 * k }); tone(c, { f0: 128, f1: 46, t, a: .002, d: .1 + force * .12, g: .3 * k }); noise(c, { kind: 'pink', type: 'lowpass', f0: 1300 + force * 900, f1: 260, t, a: .002, d: .1 + force * .08, g: .4 * k }); cloth(1500, 700, .12, .14 * k, t + .03); break; }
-          case 'landHard': noise(c, { kind: 'white', type: 'highpass', f0: 3800, t, a: .0005, d: .016, g: .3 }); tone(c, { f0: 105, f1: 34, t, a: .002, d: .34, g: .5 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 2000, f1: 160, t, a: .002, d: .24, g: .5 }); crackle(c, 7, t + .02, .16, 1700, .12); break;
+          case 'land': { const k = .45 + force * .8; noise(c, { kind: 'white', type: 'highpass', f0: 3600, t, a: .0005, d: .014, g: .3 * k }); tone(c, { f0: 128, f1: 46, t, a: .002, d: .1 + force * .12, g: .3 * k }); noise(c, { kind: 'pink', type: 'lowpass', f0: 1300 + force * 900, f1: 260, t, a: .002, d: .1 + force * .08, g: .4 * k }); cloth(1500, 700, .12, .14 * k, t + .03); break; }
+          case 'landHard': noise(c, { kind: 'white', type: 'highpass', f0: 3800, t, a: .0005, d: .018, g: .5 }); tone(c, { f0: 105, f1: 34, t, a: .002, d: .34, g: .5 }); noise(c, { kind: 'pink', type: 'lowpass', f0: 2000, f1: 160, t, a: .002, d: .24, g: .5 }); crackle(c, 7, t + .02, .16, 1700, .12); break;
           case 'splash': { const k = .35 + force * .65; // the slap, the gulp under it, and the spray coming down
             noise(c, { kind: 'white', type: 'highpass', f0: 2600, t, a: .001, d: .03, g: .2 * k }); tone(c, { f0: 150 - force * 40, f1: 48, t, a: .003, d: .16 + force * .2, g: .42 * k });
             noise(c, { kind: 'pink', type: 'lowpass', f0: 1350, f1: 420, t, a: .008, d: .25 + force * .32, g: .42 * k }); noise(c, { kind: 'white', f0: 3200, q: .7, t: t + .03, a: .05, d: .3 + force * .25, g: .1 * k });
